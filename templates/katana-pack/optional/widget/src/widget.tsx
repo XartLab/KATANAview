@@ -26,15 +26,46 @@ const COLUMNS: readonly GridColumn<Row>[] = [
   { id: 'last', type: 'price', value: (row) => row.last },
   { id: 'changePercent', type: 'change', value: (row) => row.changePercent, format: { digits: 2, suffix: '%' } },
 ]
-const LAYOUT: readonly GridColumnLayout[] = [
-  { id: 'symbol', label: 'Symbol', width: 120, visible: true },
-  { id: 'name', label: 'Name', width: 120, visible: true },
-  { id: 'last', label: 'Last', width: 90, visible: true },
-  { id: 'changePercent', label: 'Change', width: 80, visible: true },
+
+// Text follows the host's language (`context.locale`). A widget is the caller here, so it carries its own small table; no i18n library needed.
+// oxlint-disable katana-i18n/no-cjk-literal -- this file runs in the widget sandbox without the app's Lingui; it carries its own en/zh table on purpose.
+const TEXT = {
+  en: {
+    symbol: 'Symbol',
+    name: 'Name',
+    last: 'Last',
+    change: 'Change',
+    instruments: 'Instruments',
+    chart: 'Mini candlestick chart',
+    noGroup: 'This widget is not in a link group, so the symbol was not changed.',
+    refused: 'The symbol could not be switched.',
+    noData: 'Could not load data.',
+  },
+  zh: {
+    symbol: '代码',
+    name: '名称',
+    last: '最新价',
+    change: '涨跌幅',
+    instruments: '品种',
+    chart: '迷你 K 线',
+    noGroup: '这个部件不在联动组里，没有切换品种。',
+    refused: '没能切换品种。',
+    noData: '数据加载失败。',
+  },
+} as const
+// oxlint-enable katana-i18n/no-cjk-literal
+const textFor = (locale: string) => (locale.toLowerCase().startsWith('zh') ? TEXT.zh : TEXT.en)
+
+// The symbol column is wide enough for the longest instrument ids (e.g. SIM1USDT-PERP.SIM); text cells are clipped with an ellipsis otherwise.
+const layout = (text: (typeof TEXT)['en' | 'zh']): readonly GridColumnLayout[] => [
+  { id: 'symbol', label: text.symbol, width: 170, visible: true },
+  { id: 'name', label: text.name, width: 120, visible: true },
+  { id: 'last', label: text.last, width: 90, visible: true },
+  { id: 'changePercent', label: text.change, width: 80, visible: true },
 ]
 
 /** Candlesticks: wick high-low, body open-close; up and down colours are the host's tokens so the up/down setting applies. */
-function MiniCandles({ bars }: { bars: readonly Bar[] }) {
+function MiniCandles({ bars, label }: { bars: readonly Bar[]; label: string }) {
   if (bars.length === 0) return <div style={{ color: 'var(--ink-400)' }}>—</div>
   const width = 400
   const height = 80
@@ -49,7 +80,7 @@ function MiniCandles({ bars }: { bars: readonly Bar[] }) {
       width="100%"
       height={height}
       role="img"
-      aria-label="Mini candlestick chart"
+      aria-label={label}
     >
       {bars.map((bar, index) => {
         const colour = bar.close >= bar.open ? 'var(--pnl-up)' : 'var(--pnl-down)'
@@ -72,7 +103,8 @@ function MiniCandles({ bars }: { bars: readonly Bar[] }) {
 }
 
 function Widget({ connection }: { connection: WidgetConnection }) {
-  const { symbol, interval, params } = useWidgetContext(connection)
+  const { symbol, group, interval, locale, params } = useWidgetContext(connection)
+  const text = textFor(locale)
   const dataset = typeof params.dataset === 'string' ? params.dataset : DEFAULT_DATASET
   const [rows, setRows] = useState<readonly Row[]>([])
   const [bars, setBars] = useState<readonly Bar[]>([])
@@ -83,7 +115,11 @@ function Widget({ connection }: { connection: WidgetConnection }) {
     // A dataset id from a parameter is a plain string, so this is the untyped overload; rows are checked by shape when drawn.
     connection.host.query(dataset, {}).then(
       (table) => current && setRows(table.rows as unknown as Row[]),
-      (reason: unknown) => current && setNotice(String(reason)),
+      (reason: unknown) => {
+        // The host's error text is for developers: it goes to the console; the user sees a localized line.
+        console.warn(reason)
+        if (current) setNotice(textFor(connection.context().locale).noData)
+      },
     )
     return () => {
       current = false
@@ -95,7 +131,10 @@ function Widget({ connection }: { connection: WidgetConnection }) {
     let current = true
     connection.host.call('bars', { symbol, interval, count: BAR_COUNT }).then(
       (next) => current && setBars(next),
-      (reason: unknown) => current && setNotice(String(reason)),
+      (reason: unknown) => {
+        console.warn(reason)
+        if (current) setNotice(textFor(connection.context().locale).noData)
+      },
     )
     return () => {
       current = false
@@ -105,8 +144,10 @@ function Widget({ connection }: { connection: WidgetConnection }) {
   const open = async (row: Row) => {
     if (!row.symbol) return
     const result = await connection.host.setLinkedSymbol(row.symbol)
-    // Not in a link group (or the host refused): nothing changed; say why instead of failing silently.
-    setNotice(result.ok ? '' : result.reason)
+    // Refused (not in a link group, no recent user gesture, unknown symbol, too fast): nothing changed. `reason` is an English line for
+    // developers, so it goes to the console; the user gets a localized sentence instead of a silent failure.
+    if (!result.ok) console.warn(result.reason)
+    setNotice(result.ok ? '' : group === null ? text.noGroup : text.refused)
   }
 
   return (
@@ -122,10 +163,10 @@ function Widget({ connection }: { connection: WidgetConnection }) {
       <div style={{ flex: 1, minHeight: 0 }}>
         <DataGrid
           columns={COLUMNS}
-          layout={LAYOUT}
+          layout={layout(text)}
           rows={rows}
           rowId={(row) => row.symbol ?? ''}
-          label="Instruments"
+          label={text.instruments}
           onOpen={(row) => void open(row)}
           isOpened={(row) => row.symbol === symbol}
         />
@@ -135,7 +176,7 @@ function Widget({ connection }: { connection: WidgetConnection }) {
         {notice ? ` · ${notice}` : ''}
       </div>
       <div style={{ flex: 'none', padding: '0 8px 8px' }}>
-        <MiniCandles bars={bars} />
+        <MiniCandles bars={bars} label={text.chart} />
       </div>
     </div>
   )

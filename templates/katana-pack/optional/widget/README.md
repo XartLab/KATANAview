@@ -1,7 +1,7 @@
 # Code widget example
 
 A table of instruments (KatanaUI `DataGrid`) with a mini candlestick chart. Click a row and the link group switches to that instrument
-(`host.setLinkedSymbol`); the chart below is drawn from the platform's `bars` for the group's current instrument.
+(`host.setLinkedSymbol`, which the host only honours while the user is working in the widget: pointer over it right after a click or key press); the chart below is drawn from the platform's `bars` for the group's current instrument.
 
 1. Move this folder's `src/` to the pack root as `widgets-src/` (one file per widget; `widget.tsx` builds to `dist/widget.js`).
 2. Merge `manifest-snippet.json` into `katana.contributes`.
