@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Widgets can switch the linked symbol, read candles and use the app''s look.** Extension widgets can now change the symbol of their link group when you click a row, fetch recent candles (open, high, low, close, volume), and get typed dataset queries from `katana-pack types`. The widget template ships a KatanaUI table with a mini candlestick chart that follows the app''s theme, fonts and up/down colors.'
+time: 2026-11-21T20:38:36.09850071+08:00
