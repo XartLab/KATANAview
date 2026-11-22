@@ -18,7 +18,7 @@ const ROW_EXTRAS = '.kc-catalog-open, .kc-pin-item'
  * 新面板目录 → 一张带搜索、按组分段的列表（#1832，#2280）。「+ → 新面板」、空格子「选择一个面板」、面板菜单「添加 / 替换面板」共用，所以最多两层菜单。
  * 顶上一个搜索框（打字过滤，↓ 进列表，Enter 选中第一项）；下面一组一段（组头与项分开画，同市场的组在前，见 catalog-view.ts），列表超高由弹层滚动。
  * 工作区里已经开着的项右边标「已开」，点它聚焦到那一格；点项本身照旧新开一份。未实装的项默认收在最后的「显示未实装（N）」里。
- * 项可以拖进某个格子（落点同拖面板标题的五个区，pane-drag.ts）：拖起来菜单就收起，Esc 取消。
+ * 「新面板」「添加面板」两个入口（draggable）的项可以拖进某个格子（落点同拖面板标题的五个区，pane-drag.ts）：拖起来菜单就收起，Esc 取消。
  * 过滤自己做：Radix 菜单没有内建的搜索框，它的「按字母跳项」会抢走输入框里的按键，所以按键在这里截住。
  * 搜索框的占位与「没有匹配」的文案照 TradingView 指标对话框的搜索（占位 Search、无结果 No results，2026-11-13 凭记忆，待核对）。
  */
@@ -28,6 +28,7 @@ export function CatalogItems({
   pinned,
   onPin,
   label,
+  draggable = false,
 }: {
   entries: readonly CatalogEntry[]
   /** 菜单的名字。搜索框不是菜单项，放进 role=menu 里 axe 报 aria-required-children（critical），所以外面那层弹层容器调用方设成 role="presentation"，
@@ -37,6 +38,9 @@ export function CatalogItems({
   onPick: (kind: PanelKind, settings?: Settings) => void
   pinned?: readonly PanelKind[]
   onPin?: (kind: PanelKind) => void
+  /** 项能不能拖进格子，由入口定：拖进去是新开一份，所以只有「新面板」「添加面板」给拖；「替换面板」「选择一个面板」是换掉、填上这一格，
+   * 拖出去另开一份就跟入口的意思混了（#2285 审查后主会话定，2026-11-23）。 */
+  draggable?: boolean
 }) {
   const { t } = useLingui()
   const Menu = useMenuParts()
@@ -62,7 +66,7 @@ export function CatalogItems({
       ? t({ message: '取消固定', context: 'tooltip' })
       : t({ message: '固定到工具栏', context: 'tooltip' })
     const at = host?.open.get(catalogKey(item))
-    const drag = host?.drag
+    const drag = draggable ? host?.drag : null
     return (
       <div className="kc-tool-menu-row" key={catalogKey(item)}>
         <Menu.Item

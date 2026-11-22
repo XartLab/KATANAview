@@ -145,7 +145,14 @@ export function AddMenu({
           <DropdownMenuSubContent role="presentation">
             <DropdownMenuLabel className="kc-add-menu-head">{t`本工作区 ${panelCount} 个面板`}</DropdownMenuLabel>
             <CatalogHostContext.Provider value={catalogHost}>
-              <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} label={t`新面板`} />
+              <CatalogItems
+                entries={catalog}
+                onPick={onWidget}
+                pinned={pinned}
+                onPin={onPin}
+                label={t`新面板`}
+                draggable
+              />
             </CatalogHostContext.Provider>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
