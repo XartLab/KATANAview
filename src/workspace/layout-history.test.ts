@@ -264,6 +264,21 @@ describe('恢复默认布局（#2278）', () => {
     expect(symbols(controller.activeWorkspace().layout)).toEqual(symbols(built))
   })
 
+  it('克隆、导入的工作区继承来源，也能恢复', () => {
+    const controller = createConsoleController(memory())
+    const first = controller.store.state.workspace.activeWorkspaceId
+    const cloned = controller.cloneWorkspaceTab('ws-clone', first)!
+    const at = (id: string) => controller.store.state.workspace.workspaces.find((item) => item.id === id)!
+    expect(at(cloned).origin).toEqual({ kind: 'default' })
+    expect(controller.resetLayoutBlocker(cloned)).toBeNull()
+
+    const template = controller.createWorkspaceFromTemplate('ws-tpl', 'cn-compare')!
+    const imported = controller.importWorkspaceTab('ws-import', at(template))!
+    expect(at(imported).origin).toEqual({ kind: 'template', template: 'cn-compare' })
+    controller.closePane(imported, at(imported).layout.panes[0].id)
+    expect(controller.resetLayout(imported).ok).toBe(true)
+  })
+
   it('来源跟着存档走：每份模板的来源都读得回来，形状不对的当不知道、不拦存档', () => {
     const state = emptyWorkspaceState()
     for (const template of WORKSPACE_TEMPLATES) {
