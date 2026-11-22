@@ -89,11 +89,12 @@ describe('交易所 · 加密货币模板（#2279）', () => {
     ])
   })
 
-  it('排序：加密货币工作区里交易所一组排第一；A 股工作区照原来的次序，交易所一组在最后', () => {
+  it('排序：对口当前市场的组最前，不限市场的「通用」其次，别的市场的组最后；跨市场照原来的次序', () => {
     const order = (market: MarketScope) => templateGroupsFor(market).map((group) => group.id)
     const ashare = BOARD_GROUPS.map((group) => group.id)
-    expect(order('crypto')).toEqual(['crypto', ...ashare])
-    expect(order('cn')).toEqual([...ashare, 'crypto'])
+    const cnOnly = ashare.filter((id) => id !== 'general')
+    expect(order('crypto')).toEqual(['crypto', 'general', ...cnOnly])
+    expect(order('cn')).toEqual([...cnOnly, 'general', 'crypto'])
     expect(order('all')).toEqual([...ashare, 'crypto'])
   })
 })
