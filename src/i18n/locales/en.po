@@ -8221,6 +8221,14 @@ msgstr "The passphrase you set when creating the API (OKX does not show it)"
 msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
 msgstr "Paste the whole apikey = … secretkey = … block shown after creation into the Paste API info box above, then enter the Passphrase."
 
+#: src/workspace/store.ts
+msgid "建这个工作区的那份「我的模板」已经删掉了"
+msgstr "The My templates entry this workspace was created from has been deleted"
+
+#: src/workspace/store.ts
+msgid "建这个工作区的那份「我的模板」读不出来了"
+msgstr "The My templates entry this workspace was created from can no longer be read"
+
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
 msgid "开为「{0}」"
