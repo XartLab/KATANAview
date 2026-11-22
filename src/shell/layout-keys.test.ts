@@ -35,6 +35,8 @@ describe('布局撤销的键', () => {
 
   it('焦点在图表、菜单、对话框、输入框里，或别处已经办过：不归布局', () => {
     expect(layoutKeyStep(key({ ctrlKey: true }, target(['.kc-chart'])), 'windows')).toBeNull()
+    // 图表工具栏在格子标题栏里、不在 .kc-chart 里面：按格子里有没有图表算（#2283 审查）
+    expect(layoutKeyStep(key({ ctrlKey: true }, target(['.kc-pane:has(.kc-chart)'])), 'windows')).toBeNull()
     expect(layoutKeyStep(key({ ctrlKey: true }, target(['[role="dialog"]'])), 'windows')).toBeNull()
     expect(layoutKeyStep(key({ ctrlKey: true }, target(['[role="menu"]'])), 'windows')).toBeNull()
     expect(layoutKeyStep(key({ ctrlKey: true }, target([], 'INPUT')), 'windows')).toBeNull()
