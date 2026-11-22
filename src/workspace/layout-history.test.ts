@@ -177,6 +177,28 @@ describe('控制器里的布局撤销（#2278）', () => {
     expect(depth().undo).toBe(own)
   })
 
+  it('克隆到旁边、窗格左右换位、Agent 整份换布局各记一步：拆分再克隆，撤销一次只撤克隆（#2283 审查）', () => {
+    const { controller, workspaceId, log, layout, depth } = setup()
+    controller.movePanel(log, 'p1', 'left')
+    const split = shape(layout())
+    const steps = depth().undo
+    controller.cloneWidget(workspaceId, 'p1')
+    expect(layout().panes.length).toBe(split.panes.length + 1)
+    expect(depth().undo).toBe(steps + 1)
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    expect(shape(layout())).toEqual(split)
+
+    expect(controller.movePane(workspaceId, 'p1', 'right')).toBe(true)
+    expect(depth().undo).toBe(steps + 1)
+    controller.undoLayout(workspaceId)
+    expect(shape(layout())).toEqual(split)
+
+    expect(controller.setWorkspaceLayout(workspaceId, WORKSPACE_TEMPLATES[0].spec()).ok).toBe(true)
+    expect(depth().undo).toBe(steps + 1)
+    controller.undoLayout(workspaceId)
+    expect(shape(layout())).toEqual(split)
+  })
+
   it('删掉工作区：它的布局历史一起丢掉', () => {
     const { controller, workspaceId } = setup()
     const other = controller.createWorkspace('ws-other')!
