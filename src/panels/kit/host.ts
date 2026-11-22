@@ -116,7 +116,15 @@ export type Prefs = {
   drawingTools: DrawingToolPrefs
   /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */
   screens: Screen[]
+  /** 我的模板（#2279）：工作区标签右键「存为模板…」存下的工作区，「从模板新建」的「我的模板」里再建。旧的偏好里没有这一项。 */
+  workspaceTemplates?: MyWorkspaceTemplate[]
 }
+
+/**
+ * 一份「我的模板」。workspace 是一份工作区导出文件的内容（workspace/model.ts 的 serializeWorkspaceState，只有这一个工作区），
+ * 由工作区那一层存、解码和搭建（workspace/templates.ts）；面板不读它。
+ */
+export type MyWorkspaceTemplate = { id: string; name: string; workspace: string }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
 export type HostWorkspaces = {

@@ -88,6 +88,10 @@ export const HOTKEY_SCOPES = {
   get paneTabs() {
     return i18n._({ id: 'hotkey.scope.paneTabs', message: '格子里的面板标签' })
   },
+  /** 焦点不在图表里（别的面板、格子标签、标签栏、空白处，#2278）；文字输入框、菜单、对话框里不算。 */
+  get workspace() {
+    return i18n._({ id: 'hotkey.scope.workspace', message: '工作区（焦点不在图表里）' })
+  },
 } as const
 export type HotkeyScope = keyof typeof HOTKEY_SCOPES
 
@@ -206,6 +210,22 @@ const ENTRIES = [
     category: 'global',
     scope: 'global',
     keys: ['Mod+/'],
+  },
+
+  // 布局的撤销、重做（#2278）：跟图表的撤销同一组键，按焦点分：焦点在图表里走图表的历史（chart.undo），在别处走工作区布局的历史。
+  {
+    id: 'workspace.undoLayout',
+    title: () => i18n._({ id: 'hotkey.workspace.undoLayout.name', message: '撤销布局' }),
+    category: 'global',
+    scope: 'workspace',
+    keys: ['Mod+Z'],
+  },
+  {
+    id: 'workspace.redoLayout',
+    title: () => i18n._({ id: 'hotkey.workspace.redoLayout.name', message: '重做布局' }),
+    category: 'global',
+    scope: 'workspace',
+    keys: ['Mod+Y', 'Mod+Shift+Z'],
   },
 
   // 问 Agent（#786）：把当前聚焦的面板里选中的东西（图表十字光标下那根、表格选中的行、日志选中的行）写成一段话放进 Agent 对话的输入框，不自动发送。
