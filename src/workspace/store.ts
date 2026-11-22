@@ -1376,12 +1376,19 @@ export function createConsoleController(
   /** 个人偏好里的一份我的模板（#2279），按它的 id 找；没有是 undefined。 */
   const myTemplateById = (id: string) => store.state.prefs.workspaceTemplates?.find((item) => item.id === id)
 
-  /** 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。 */
-  const buildWorkspace = (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } => {
+  /**
+   * 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。apply 是怎么写进去：Agent 整份换布局记一步布局历史（#2283 审查），
+   * 从模板新建的是刚建的工作区，不记。
+   */
+  const buildWorkspace = (
+    workspaceId: string,
+    spec: WorkspaceSpec,
+    apply: (change: (current: WorkspaceState) => WorkspaceState) => boolean = update,
+  ): { ok: true; ids: string[] } => {
     const layout = buildLayout(spec, (kind, settings) =>
       settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
     )
-    update((current) => ({
+    apply((current) => ({
       ...current,
       workspaces: current.workspaces.map((workspace) => {
         if (workspace.id !== workspaceId) return workspace
@@ -1925,7 +1932,9 @@ export function createConsoleController(
       by?: AgentWriter,
     ): { ok: true; ids: string[] } | ActionResult => {
       if (!hasWorkspace(workspaceId)) return fail(t`工作区不存在`)
-      return asAgent(by, workspaceId, () => buildWorkspace(workspaceId, spec))
+      return asAgent(by, workspaceId, () =>
+        buildWorkspace(workspaceId, spec, (change) => updateLayoutRecorded(workspaceId, change)),
+      )
     },
     /** settings 是新面板的初始设置（目录里的内置分析工具入口用它设好工具）；有一项不合法就不加。 */
     addWidget: (
@@ -2074,7 +2083,9 @@ export function createConsoleController(
     closePane: (workspaceId: string, paneId: PaneId) =>
       updateLayoutRecorded(workspaceId, (current) => closePane(current, workspaceId, paneId)),
     cloneWidget: (workspaceId: string, paneId: PaneId) =>
-      update((current) => clonePaneWidget(current, workspaceId, paneId, `p-${crypto.randomUUID()}`)),
+      updateLayoutRecorded(workspaceId, (current) =>
+        clonePaneWidget(current, workspaceId, paneId, `p-${crypto.randomUUID()}`),
+      ),
     closeOtherPanes: (workspaceId: string, paneId: PaneId) =>
       updateLayoutRecorded(workspaceId, (current) => isolatePane(current, workspaceId, paneId)),
     closeAllPanes: (workspaceId: string, paneId: PaneId) =>
@@ -2105,7 +2116,7 @@ export function createConsoleController(
       return moved ? { ok: true } : fail(t`没有移动：面板或格子不存在、拖在原地、放不下，或格子已满`)
     },
     movePane: (workspaceId: string, paneId: PaneId, direction: 'left' | 'right') =>
-      update((current) => movePane(current, workspaceId, paneId, direction)),
+      updateLayoutRecorded(workspaceId, (current) => movePane(current, workspaceId, paneId, direction)),
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
