@@ -137,6 +137,7 @@ import {
   duplicateWorkspace,
   findWidget,
   focusPane,
+  freshLayout,
   groupPeers,
   importWorkspace,
   applyLayoutPreset,
@@ -1365,8 +1366,15 @@ export function createConsoleController(
     if (!origin) return t`这个工作区是空白新建的或来自旧存档，不知道它的默认布局`
     if (origin.kind === 'template' && !WORKSPACE_TEMPLATES.some((item) => item.id === origin.template))
       return t`这个工作区的模板已经没有了`
+    if (origin.kind === 'myTemplate') {
+      const mine = myTemplateById(origin.template)
+      if (!mine) return t`建这个工作区的那份「我的模板」已经删掉了`
+      if (!myTemplateWorkspace(mine)) return t`建这个工作区的那份「我的模板」读不出来了`
+    }
     return null
   }
+  /** 个人偏好里的一份我的模板（#2279），按它的 id 找；没有是 undefined。 */
+  const myTemplateById = (id: string) => store.state.prefs.workspaceTemplates?.find((item) => item.id === id)
 
   /** 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。 */
   const buildWorkspace = (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } => {
@@ -1444,10 +1452,14 @@ export function createConsoleController(
     createWorkspaceFromTemplate: (id: string, templateId: string): string | null => {
       const template = WORKSPACE_TEMPLATES.find((item) => item.id === templateId)
       if (!template) {
-        const mine = store.state.prefs.workspaceTemplates?.find((item) => item.id === templateId)
+        const mine = myTemplateById(templateId)
         const source = mine ? myTemplateWorkspace(mine) : null
         if (!mine || !source) return null
-        const imported = importWorkspace(store.state.workspace, id, source)
+        // 来源记成这份我的模板：「恢复默认布局」回到存模板时的样子（#2279）。
+        const imported = importWorkspace(store.state.workspace, id, {
+          ...source,
+          origin: { kind: 'myTemplate', template: mine.id },
+        })
         const named = imported === store.state.workspace ? imported : renameWorkspace(imported, id, mine.name)
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
         return logCreated(created(named, id), '从模板新建')
@@ -2111,7 +2123,8 @@ export function createConsoleController(
     undoLayout: (workspaceId: string): ActionResult => stepLayoutHistory(workspaceId, 'undo'),
     redoLayout: (workspaceId: string): ActionResult => stepLayoutHistory(workspaceId, 'redo'),
     /**
-     * 恢复默认布局（#2278）：按工作区的来源（origin）换回新建时的格子与面板，默认工作区回到首屏的默认布局，从模板建的回到那份模板。
+     * 恢复默认布局（#2278）：按工作区的来源（origin）换回新建时的格子与面板，默认工作区回到首屏的默认布局，从模板建的回到那份模板，
+     * 从我的模板建的回到存模板时的样子（面板换新 id，#2279）。
      * 名字、联动同步项不动。来源不知道（空白新建、旧存档）或模板已经没了时不动、返回原因。恢复算一步布局改动，可以撤销。
      */
     resetLayout: (workspaceId: string): ActionResult => {
@@ -2122,11 +2135,15 @@ export function createConsoleController(
       const origin = workspace.origin
       const template =
         origin.kind === 'template' ? WORKSPACE_TEMPLATES.find((item) => item.id === origin.template) : undefined
-      const layout = template
-        ? buildLayout(template.spec(), (kind, settings) =>
-            settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
-          )
-        : defaultLayout()
+      const saved = origin.kind === 'myTemplate' ? myTemplateById(origin.template) : undefined
+      const mine = saved ? myTemplateWorkspace(saved) : null
+      const layout = mine
+        ? freshLayout(mine.layout)
+        : template
+          ? buildLayout(template.spec(), (kind, settings) =>
+              settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+            )
+          : defaultLayout()
       updateLayoutRecorded(workspaceId, (current) => withLayout(current, workspaceId, layout))
       log.info('workspace', `恢复默认布局：${workspaceName(workspaceId)}`)
       return ok()
