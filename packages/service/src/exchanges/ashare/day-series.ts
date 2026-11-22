@@ -16,17 +16,14 @@
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { isTradingDay, previousTradingDay } from '@katanaview/market'
-import {
-  CN_BOARDS,
-  CN_BREADTH,
-  CN_FUND_FLOW,
-  CN_SNAPSHOT,
-  WireError,
-  type DatasetTable,
-  type ServedSource,
-  type ServiceClock,
-} from '@katanaview/market/wire'
+import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
+import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
+import { CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { settledAt } from './archive.ts'

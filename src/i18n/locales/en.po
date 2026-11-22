@@ -1654,6 +1654,10 @@ msgstr "\"{name}\" is open in another window. A workspace opens in one window on
 msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 msgstr "\"{raw}\" is not a USDT-margined perpetual symbol (Binance, quoted in USDT / USDC)"
 
+#: src/shell/ResetLayoutDialog.tsx
+msgid "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
+msgstr "The panes and panels of \"{shown}\" go back to how they were when it was created. The current panels, with their settings, indicators and drawings, are replaced. You can take this back with Undo layout."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.limitPrice"
@@ -1739,6 +1743,10 @@ msgstr "2→3 promotion rate"
 msgid "2×2"
 msgstr "2×2"
 
+#: src/workspace/templates.ts
+msgid "2×2 四张图表，同在联动组 A，各自切周期"
+msgstr "Four charts in a 2×2 grid, all in link group A, each with its own timeframe"
+
 #: src/connections/alice-sim.ts
 msgid "24 小时成交额"
 msgstr "24h turnover"
@@ -1791,6 +1799,10 @@ msgstr "4 columns"
 #: src/shell/LayoutMenu.tsx
 msgid "4 列 × 2 行"
 msgstr "4 columns × 2 rows"
+
+#: src/workspace/templates.ts
+msgid "4 图"
+msgstr "4 charts"
 
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
@@ -2416,6 +2428,10 @@ msgstr "intent: one of {0}"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badIntent"
 msgstr "intents has an invalid intent: {id}"
+
+#: src/workspace/templates.ts
+msgid "K 线交易"
+msgstr "Chart trading"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3382,6 +3398,10 @@ msgstr "Stocks whose heat rose fastest in the last hour, with tag, concepts and 
 msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 msgstr "The whole A-share market on one screen: a market status strip on top, sector heat and the limit-up ladder in the middle, market breadth and gainer, loser and turnover rankings below, intraday moves on the right"
 
+#: src/workspace/templates.ts
+msgid "一张大图表，右边是下单面板"
+msgstr "One large chart with the order ticket on the right"
+
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
 #: src/analysis/board.ts
@@ -3825,6 +3845,14 @@ msgstr "Never expires"
 msgid "不适用"
 msgstr "N/A"
 
+#: src/workspace/templates.ts
+msgid "专业（盘口在右）"
+msgstr "Pro (order book right)"
+
+#: src/workspace/templates.ts
+msgid "专业（盘口在左）"
+msgstr "Pro (order book left)"
+
 #: src/time/zone.ts
 msgid "东京"
 msgstr "Tokyo"
@@ -4075,6 +4103,10 @@ msgstr "Exchange"
 #: src/time/zone-list.ts
 msgid "交易所 · {0}"
 msgstr "Exchange · {0}"
+
+#: src/workspace/templates.ts
+msgid "交易所 · 加密货币"
+msgstr "Exchange · Crypto"
 
 #: src/shell/SymbolSearch.tsx
 msgid "交易所：{label}"
@@ -5492,6 +5524,16 @@ msgstr "Delete \"{name}\"? The saved API key is deleted too."
 msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "Delete \"{name}\"? The path saved in the service is removed too; the TDX files are not touched."
 
+#: src/shell/AddMenu.tsx
+msgctxt "tooltip"
+msgid "删除模板"
+msgstr "Delete template"
+
+#. placeholder {0}: template.name
+#: src/shell/AddMenu.tsx
+msgid "删除模板：{0}"
+msgstr "Delete template: {0}"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除语言"
 msgstr "Delete language"
@@ -5912,6 +5954,8 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/PackDetail.tsx
 #: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
+#: src/shell/ResetLayoutDialog.tsx
+#: src/shell/SaveTemplateDialog.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 #: src/workspace/PaneFrame.tsx
@@ -6259,6 +6303,10 @@ msgstr "Name"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.badName"
 msgstr "The name is 1 to 64 characters"
+
+#: src/workspace/templates.ts
+msgid "名字要是 1 到 {MAX_MY_TEMPLATE_NAME} 个字"
+msgstr "Name must be 1 to {MAX_MY_TEMPLATE_NAME} characters"
 
 #: src/analysis/script/library.ts
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
@@ -7070,9 +7118,25 @@ msgstr "Delegate"
 msgid "字段"
 msgstr "Fields"
 
+#: src/shell/SaveTemplateDialog.tsx
+msgid "存"
+msgstr "Save"
+
 #: src/analysis/tools.ts
 msgid "存下的工具定义不合规"
 msgstr "Saved tool definition is invalid"
+
+#: src/shell/SaveTemplateDialog.tsx
+msgid "存下这个工作区的格子、面板、设置与联动组，以后在「新建 › 从模板新建 › 我的模板」里照它新建。画图不存。"
+msgstr "Saves this workspace's cells, panels, settings and link groups. Create from it later under New › New from template › My templates. Drawings are not saved."
+
+#: src/shell/SaveTemplateDialog.tsx
+msgid "存为模板"
+msgstr "Save as template"
+
+#: src/shell/App.tsx
+msgid "存为模板…"
+msgstr "Save as template…"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "它永远不能下单、读账户、读密钥。"
@@ -7360,6 +7424,11 @@ msgstr "Workspaces"
 msgid "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
 msgstr "Workspace, panels, new-panel catalog, watchlist, favorites, alerts, datasets"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.workspace"
+msgstr "Workspace (focus outside charts)"
+
 #: src/router.tsx
 #: src/shell/App.tsx
 #: src/workspace/store.ts
@@ -7444,6 +7513,18 @@ msgstr "Bottom left"
 #: src/workspace/WorkspaceCanvas.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "Left pane takes {percent}%"
+
+#: src/workspace/templates.ts
+msgid "左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+msgstr "Order ticket on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
+
+#: src/workspace/templates.ts
+msgid "左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户"
+msgstr "Order book and trades on the left, chart in the middle, order ticket on the right, positions, orders and accounts below"
+
+#: src/workspace/templates.ts
+msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+msgstr "Watchlist on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -7618,6 +7699,10 @@ msgstr "Tag \"{name}\" created"
 msgid "ledger.account.created"
 msgstr "Created account \"{name}\""
 
+#: src/panels/CatalogItems.tsx
+msgid "已开"
+msgstr "Open"
+
 #. placeholder {0}: source.offline
 #: src/connections/connection-view.ts
 msgid "已开启，{0}"
@@ -7643,6 +7728,11 @@ msgstr "Turned on; market data channel disconnected, reconnecting"
 #: src/connections/connection-view.ts
 msgid "已开启，还没配置"
 msgstr "Turned on; not set up yet"
+
+#: src/panels/CatalogItems.tsx
+msgctxt "tooltip"
+msgid "已开在工作区里，点一下跳过去"
+msgstr "Already open in this workspace; click to go to it"
 
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
@@ -7783,6 +7873,10 @@ msgstr "A tool named \"{name}\" already exists"
 #: packages/ledger/src/actions.ts
 msgid "ledger.tag.nameTaken"
 msgstr "A tag named \"{name}\" already exists"
+
+#: src/workspace/templates.ts
+msgid "已经有叫「{name}」的模板"
+msgstr "A template named “{name}” already exists"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -8479,6 +8573,15 @@ msgstr "Reset"
 msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
 
+#: src/shell/ResetLayoutDialog.tsx
+msgid "恢复默认布局"
+msgstr "Reset layout"
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "恢复默认布局…"
+msgstr "Reset layout…"
+
 #: src/time/zone.ts
 msgid "悉尼"
 msgstr "Sydney"
@@ -8592,6 +8695,10 @@ msgstr "My stuff"
 #: src/analysis/tools.ts
 msgid "我的工具"
 msgstr "Custom tool"
+
+#: src/shell/AddMenu.tsx
+msgid "我的模板"
+msgstr "My templates"
 
 #: src/analysis/script/library.ts
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
@@ -8791,6 +8898,10 @@ msgstr "Show a time range of {symbol} on the chart"
 #: src/agent/ops.ts
 msgid "把工作区「{name}」换成 Agent 交的布局"
 msgstr "Replace workspace \"{name}\" with the layout the Agent submitted"
+
+#: src/shell/ResetLayoutDialog.tsx
+msgid "把工作区的格子与面板换回新建时的样子。"
+msgstr "Put the workspace's panes and panels back to how they were when it was created."
 
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
@@ -9204,6 +9315,16 @@ msgstr "Undo"
 msgid "撤销"
 msgstr "Undo"
 
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "撤销布局"
+msgstr "Undo layout"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.undoLayout.name"
+msgstr "Undo layout"
+
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/MyStuff.tsx
 msgid "操作"
@@ -9300,6 +9421,10 @@ msgstr "No favorite instruments match"
 #: src/shell/AgentRow.tsx
 msgid "收起 {0} 的权限"
 msgstr "Collapse {0}'s permissions"
+
+#: src/panels/CatalogItems.tsx
+msgid "收起未实装（{count}）"
+msgstr "Hide not built ({count})"
 
 #: src/shell/AgentRow.tsx
 msgid "改为全部工作区"
@@ -9867,6 +9992,10 @@ msgstr "Show tool {id}"
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "显示时区"
 msgstr "Display time zone"
+
+#: src/panels/CatalogItems.tsx
+msgid "显示未实装（{count}）"
+msgstr "Show not built ({count})"
 
 #: src/analysis/ashare-tools.ts
 msgid "晋级"
@@ -10469,6 +10598,10 @@ msgstr "Review and approve…"
 msgid "标为已核对"
 msgstr "Mark as checked"
 
+#: src/workspace/templates.ts
+msgid "标准"
+msgstr "Standard"
+
 #: src/analysis/ashare-tools.ts
 msgid "标签"
 msgstr "Label"
@@ -10748,6 +10881,14 @@ msgstr "Template {op}"
 #: src/agent/ops.ts
 msgid "模板 {op} {name}"
 msgstr "Template {op} {name}"
+
+#: src/shell/SaveTemplateDialog.tsx
+msgid "模板名字"
+msgstr "Template name"
+
+#: src/workspace/templates.ts
+msgid "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
+msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
 
 #: src/workspace/pack-boards.ts
 msgid "模板要有 name 和 layout"
@@ -11122,6 +11263,10 @@ msgstr "No matches"
 msgid "没有可撤销的"
 msgstr "Nothing to undo"
 
+#: src/workspace/store.ts
+msgid "没有可撤销的布局改动"
+msgstr "No layout change to undo"
+
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.noVault"
@@ -11134,6 +11279,10 @@ msgstr "No instruments available"
 #: src/workspace/store.ts
 msgid "没有可重做的"
 msgstr "Nothing to redo"
+
+#: src/workspace/store.ts
+msgid "没有可重做的布局改动"
+msgstr "No layout change to redo"
 
 #: src/ui/loading-texts.ts
 msgid "没有回应"
@@ -11322,6 +11471,10 @@ msgstr "No such playbook; run playbook.create first"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.unknownAction"
 msgstr "No such action: {type}"
+
+#: src/workspace/store.ts
+msgid "没有这个工作区"
+msgstr "No such workspace"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -14232,6 +14385,11 @@ msgstr "All markets"
 msgid "跳到主内容"
 msgstr "Skip to main content"
 
+#. placeholder {0}: item.name
+#: src/panels/CatalogItems.tsx
+msgid "跳到已开的{0}"
+msgstr "Go to open {0}"
+
 #: src/analysis/ashare-tools.ts
 msgid "跳水与新低"
 msgstr "Dives and new lows"
@@ -14604,11 +14762,23 @@ msgstr "The entry is in place; the feature is not built yet."
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
 
+#: src/workspace/templates.ts
+msgid "这个工作区太大，存不成模板"
+msgstr "This workspace is too large to save as a template"
+
 #: src/shell/WorkspaceInUse.tsx
 #: src/shell/WorkspaceMenu.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
 msgid "这个工作区已在另一个窗口打开"
 msgstr "This workspace is already open in another window"
+
+#: src/workspace/store.ts
+msgid "这个工作区是空白新建的或来自旧存档，不知道它的默认布局"
+msgstr "This workspace was created blank or comes from an older save, so its default layout is unknown"
+
+#: src/workspace/store.ts
+msgid "这个工作区的模板已经没有了"
+msgstr "The template this workspace was created from no longer exists"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -15400,6 +15570,16 @@ msgstr "Colors"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.redo.name"
 msgstr "Redo"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.redoLayout.name"
+msgstr "Redo layout"
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "重做布局"
+msgstr "Redo layout"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market'
+import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market/catalog'
 import { translateText } from '../../i18n/translate-message'
 import {
   canon,

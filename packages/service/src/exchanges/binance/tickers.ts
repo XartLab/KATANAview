@@ -9,7 +9,9 @@
 // - 一个产品取不到（比如 U 本位被地区限制，跟目录、行情一样）不拖垮另一个：给拿得到的那半，表的来源写明缺了哪一半、为什么
 //   （source.difference），不拿半个市场冒充全市场（决策记录 0005）；两个都取不到才报错。
 
-import { CRYPTO_TICKERS, WireError, type DatasetRow, type DatasetTable, type ReasonCode } from '@katanaview/market/wire'
+import { CRYPTO_TICKERS } from '@katanaview/market/wire/crypto'
+import { WireError, type ReasonCode } from '@katanaview/market/wire/protocol'
+import { type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Catalog } from './catalog.ts'
 import { REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'

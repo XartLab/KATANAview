@@ -8,7 +8,7 @@
 // 外部下单（QMT 客户端、QMT 里的策略，没有我们的委托备注）进台账时标「外部下单」，备注写它的策略名；只检测，不拦截（decisions.md、gateway.md）。
 
 import type { ExchangeIdentity } from '@katanaview/execution'
-import { type Message, type Text } from '@katanaview/market/wire'
+import { type Message, type Text } from '@katanaview/market/wire/message'
 import { VaultError, type SecretVault } from '../../secrets/vault.ts'
 import type { ExchangeLedgerSink } from '../okx/account/ledger-sink.ts'
 import { createBridgeClient, type BridgeClient, type BridgeState } from './client.ts'

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { EngineView } from '@katanaview/market/wire'
+import type { EngineView } from '@katanaview/market/wire/engine'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
 import { until } from '../dev/binance-test-support.ts'

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { datasetTimeZone, type DatasetField } from '@katanaview/market/wire'
+import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
+import { type DatasetField } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'
 import { isUnavailable, staleOf, type Stale, type ValueFormat } from './format'
 

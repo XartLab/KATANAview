@@ -16,21 +16,18 @@ import { i18n } from '@lingui/core'
 import { translateMessage, translateText } from '../i18n/translate-message'
 import { now } from './clock'
 import { msg } from '@lingui/core/macro'
+import { createRemoteSource, endReplay, setReplay, type RemoteOptions } from '@katanaview/market/wire/remote'
 import {
-  createRemoteSource,
-  endReplay,
   hasCapability,
   servesAdjusted,
   servesBars,
-  setReplay,
   sourceInfoSchema,
   type CapabilityId,
-  type Link,
-  type RemoteOptions,
-  type RemoteSource,
   type SourceInfo,
-  textOf as sourceTextOf,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/protocol'
+import { type Link } from '@katanaview/market/wire/link'
+import { type RemoteSource } from '@katanaview/market/wire/source'
+import { textOf as sourceTextOf } from '@katanaview/market/wire/message'
 import type { Datafeed } from '@katanaview/chart'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { createServiceLink, type ServiceLink } from './service-link'

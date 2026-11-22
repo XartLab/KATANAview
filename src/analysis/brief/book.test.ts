@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { querySimCnPool, simCnPoolSpecs } from '@katanaview/market/sim'
-import type { DatasetSpec } from '@katanaview/market/wire'
+import type { DatasetSpec } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
 import { byOrder, createBriefBook, memoryBriefPort } from './book'
 import { score } from './judge'

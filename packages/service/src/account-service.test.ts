@@ -4,9 +4,8 @@ import {
   emptyAccountState,
   type AccountEvent,
   type AccountState,
-  type Text,
-  textOf,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/account'
+import { type Text, textOf } from '@katanaview/market/wire/message'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { generateToken, MAIN_PRINCIPAL } from './access.ts'
 import { FAKE_CREDENTIALS } from './dev/fake-okx-account.ts'

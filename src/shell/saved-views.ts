@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SAVED_VIEWS, SIM_VENUE, type SavedView } from '@katanaview/market'
+import { SAVED_VIEWS, SIM_VENUE, type SavedView } from '@katanaview/market/catalog'
 import { SERVICE_PREFIX } from '../connections/service-sources'
 
 /**

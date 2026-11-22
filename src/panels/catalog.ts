@@ -795,7 +795,7 @@ export function isPanelKind(kind: unknown): kind is PanelKind {
   return typeof kind === 'string' && BY_KIND.has(kind)
 }
 
-export function availableIn(entry: CatalogItem, market: MarketScope): boolean {
+export function availableIn(entry: Pick<CatalogItem, 'markets'>, market: MarketScope): boolean {
   return market === 'all' || !entry.markets || entry.markets.includes(market)
 }
 

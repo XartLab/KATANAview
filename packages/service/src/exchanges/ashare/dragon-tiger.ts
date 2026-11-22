@@ -24,14 +24,9 @@
 // （fuyao），没有东方财富的列名，只借了它「三榜：全部 / 机构 / 游资席位」的分法和机构席位单独标出的做法。
 // 金额是元，百分比是「3.66 表示 3.66%」；机构专用席位的营业部代码是 "0"（#447 调研笔记第 3 节）。请求走东方财富那一个请求口（串行、限频、熔断，http.ts）。
 
-import {
-  describeDataset,
-  WireError,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
-import { CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS } from '@katanaview/market/wire'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS } from '@katanaview/market/wire/cn/dragon-tiger'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createArchive, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'

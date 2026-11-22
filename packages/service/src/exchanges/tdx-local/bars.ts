@@ -5,8 +5,9 @@
 //   （空数组图表会当作「到头了」，用户看到的就是一张空图却没有原因）。
 // - 实时：这个源没有行情推送，按文件的修改时间与大小每 POLL_MS 看一次，变了才读最后两根推出去（通达信客户端开着时会写文件）。
 
-import type { Bar, BarsRequest } from '@katanaview/market'
-import { WireError, type ServedStatusListener } from '@katanaview/market/wire'
+import type { Bar, BarsRequest } from '@katanaview/market/datafeed'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type ServedStatusListener } from '@katanaview/market/wire/source'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseRef, type AshareSymbol } from '../ashare/symbols.ts'

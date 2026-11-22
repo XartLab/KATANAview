@@ -1,18 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { translateText } from '../../i18n/translate-message'
-import {
-  categoryName,
-  contractSize,
-  hasContractSize,
-  productName,
-  rulesFor,
-  tradesRoundTheClock,
-  venueById,
-  type Instrument,
-  type SessionPhase,
-  type SessionSpan,
-} from '@katanaview/market'
+import { categoryName, productName, venueById } from '@katanaview/market/catalog'
+import { contractSize, hasContractSize, tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
+import { rulesFor, type SessionPhase, type SessionSpan } from '@katanaview/market/rules'
 import { zoneOffsetLabel } from '../../time/zone'
 
 // 品种信息窗（#700）的各行：代码、名称、交易所、类型、最小变动价位、合约乘数、交易时段、时区、数据源。

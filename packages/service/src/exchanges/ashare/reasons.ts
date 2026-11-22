@@ -2,15 +2,10 @@
 // 涨停原因数据集 cn.limitUpReasons（#447；标准定义在市场包 wire/cn/pools.ts）：同花顺涨停揭秘（ths.ts），按交易日取，定了的那天走每日存档。
 // 日子的核对同涨停四池（pools.ts 的 tradeDate）；上游拿别的日子顶上时当作这一天没有数据。
 
-import { cnThemeMatrixRows, cnThemeRows, themeMatrixDays } from '@katanaview/market'
-import {
-  CN_LIMIT_UP_REASONS,
-  CN_THEME_MATRIX,
-  CN_THEMES,
-  describeDataset,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { cnThemeMatrixRows, cnThemeRows, themeMatrixDays } from '@katanaview/market/cn-themes'
+import { CN_LIMIT_UP_REASONS } from '@katanaview/market/wire/cn/pools'
+import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
+import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { createArchive, type Archive } from './archive.ts'
 import { closeOf, PoolUnavailableError, tradeDate } from './pools.ts'
 import type { Ths } from './ths.ts'

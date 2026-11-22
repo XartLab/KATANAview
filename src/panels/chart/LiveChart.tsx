@@ -25,7 +25,8 @@ import {
   type StudyReadout,
   type StudySpec,
 } from '@katanaview/chart'
-import { frameMs, parseSymbolRef } from '@katanaview/market'
+import { frameMs } from '@katanaview/market/frames'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { currentReplay } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'

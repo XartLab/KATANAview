@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import type { DatasetSpec } from '@katanaview/market/wire'
+import type { DatasetSpec } from '@katanaview/market/wire/dataset'
 import { datasetProvider, type DatasetChoices } from '../../connections/sources'
 
 // 看板格底下的来源行（精密仪器式的一行点阵小字，照盈亏归因的写法）：「SOURCE · 东方财富 · 30 秒刷新 · 非官方 API」。

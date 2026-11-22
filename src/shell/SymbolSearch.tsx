@@ -40,21 +40,18 @@ import {
   applyView,
   categoryName,
   emptyFilter,
-  parseSymbolQuery,
   parseSymbolRef,
   productName,
   productsFor,
-  queryChips,
-  searchInstruments,
   venueById,
   venuesFor,
-  type AssetRow,
   type Category,
-  type InstrumentRow,
   type ProductType,
   type Quote,
   type SymbolFilter,
-} from '@katanaview/market'
+} from '@katanaview/market/catalog'
+import { parseSymbolQuery, queryChips } from '@katanaview/market/query'
+import { searchInstruments, type AssetRow, type InstrumentRow } from '@katanaview/market/instruments'
 import { Badges } from '../ui/Badges'
 import { AssetIcon, assetName } from '../ui/AssetIcon'
 import { useServiceSources, type DirectoryState } from '../connections/data-sources'

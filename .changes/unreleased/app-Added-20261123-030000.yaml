@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Undo layout changes and reset a workspace to its default layout.** Splitting a pane by dragging a tab to its edge, moving a tab to another pane, closing a pane or panel, adding or replacing a panel, applying a multi-chart preset and dragging a divider can now be undone and redone, one workspace at a time; closed panels come back with their settings. Press Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) while focus is outside a chart (inside a chart these keys still undo chart edits), or use Undo layout / Redo layout in the workspace tab''s right-click menu and in Menu › Workspace. Reset layout… in the same menus puts the default workspace back to the default layout, and a workspace created from a template back to that template, after one confirmation; it can be undone too. Workspaces created blank or saved before this version have no known default, so the item is greyed out with the reason on hover.'
+time: 2026-11-23T03:00:00.000000000+08:00

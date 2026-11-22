@@ -2,7 +2,8 @@
 // 涨停原因 cn.limitUpReasons（#447）：同花顺涨停池的解析（单位、时间、空着的列）、上游拿别的日子顶上、错误码与格式不对、分页，
 // 以及整个连接器打在假上游上取一次。响应形状照 2026-10-23 核对的真接口，数据是自己写的。不连外网。
 import { describe, expect, it } from 'vite-plus/test'
-import { WireError, type ServiceClock } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { ashareAdapter } from './index.ts'

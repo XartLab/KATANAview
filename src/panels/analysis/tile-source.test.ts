@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 看板格底下的来源行写的是真正取数的那个来源，不是服务清单里第一个声明了这个数据集的（真上游验证 2026-11-14：连的是 A 股公开数据、格底写「模拟行情」）。
-import { CAPABILITY_IDS, describeDataset, CN_INDICES, type SourceInfo } from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { describeDataset } from '@katanaview/market/wire/dataset'
+import { CN_INDICES } from '@katanaview/market/wire/cn/market'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { serviceSources } from '../../connections/service-sources'
 import { providedSpecs } from './tile-source'

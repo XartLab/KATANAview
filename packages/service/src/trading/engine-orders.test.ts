@@ -5,7 +5,7 @@ import type {
   EngineOrderInstance,
   EngineOrderReply,
   EngineOrderSubmit,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/engine-orders'
 import { simAdapter } from '../dev/sim-source.ts'
 import { createManualClock } from '../dev/manual-clock.ts'
 import { createScope } from '../sources.ts'

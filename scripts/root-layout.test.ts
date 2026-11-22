@@ -27,6 +27,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.changie.yaml': 'changie 配置',
   '.changes': 'changie 变更片段目录',
   '.git-blame-ignore-revs': 'git blame 忽略的格式化提交',
+  '.githooks': '随仓库带的 git 钩子（prepare-commit-msg 自动补 DCO 签名，#2234；pnpm install 的 prepare 装上）',
   '.gitattributes': 'git 属性（换行、二进制）',
   '.gitignore': 'git 忽略规则',
   '.gitleaks.toml': '密钥扫描规则与测试假密钥放行',

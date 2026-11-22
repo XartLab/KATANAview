@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { translateText } from '../../i18n/translate-message'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice, formatQty, D, parseDec } from '@katanaview/ledger'
 import type { SortSpec } from '../kit/data-table-model'
 import type { TargetMode } from '../kit/targets'

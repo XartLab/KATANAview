@@ -3,7 +3,7 @@
 // 同时来的请求共用同一次。做法同 datasets.ts 的全市场快照：失败的不留，下一次照常重取。
 // 不把调用方的取消传给上游：几个格子共用一次请求，一个格子关了不能让别的格子跟着失败；上游请求本身有超时（http.ts）。
 
-import type { DatasetTable } from '@katanaview/market/wire'
+import type { DatasetTable } from '@katanaview/market/wire/dataset'
 
 export type TableCache = (key: string, ttlMs: number, load: () => Promise<DatasetTable>) => Promise<DatasetTable>
 

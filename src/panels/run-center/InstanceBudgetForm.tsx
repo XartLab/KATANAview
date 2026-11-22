@@ -4,9 +4,9 @@ import {
   BUDGET_FIELDS,
   isLooseningBudget,
   type EngineBudgetState,
-  type EngineGuardMode,
   type InstanceBudget,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/engine-budget'
+import { type EngineGuardMode } from '@katanaview/market/wire/engine-orders'
 import { useState } from 'react'
 import type { EngineStore } from '../../connections/engine'
 import { Button } from '../../ui/Button'
