@@ -215,6 +215,7 @@ export const watchlistSpec: PanelSpec = {
   fields,
   columns,
   tools,
+  showsOwnTitle: true,
   dialogs: { lists: ListsDialog, symbolNote: SymbolNoteDialog, hot: HotListsDialog },
   Body: WatchlistView,
   // 列表不要连接也能看能改，价格才要连接。
