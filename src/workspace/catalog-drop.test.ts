@@ -102,6 +102,25 @@ describe('dropNewWidget：从目录拖进格子', () => {
     expect(controller.store.state.workspace).toBe(before)
   })
 
+  it('拖入进布局历史：撤销一次只撤这一步，前一步点击新开的面板还在', () => {
+    const { controller, workspaceId, layout } = setup()
+    const logs = controller.addWidget(workspaceId, 'p2', 'logs')!
+    const before = layout()
+    const depth = () => controller.store.state.layoutHistory[workspaceId]?.undo ?? 0
+    const undoBefore = depth()
+    const id = controller.dropNewWidget(workspaceId, 'p1', 'bottom', 'help')
+    expect(id).not.toBeNull()
+    expect(depth()).toBe(undoBefore + 1)
+
+    expect(controller.undoLayout(workspaceId)).toEqual({ ok: true })
+    const ids = (l: typeof before) => l.panes.map((pane) => pane.widgets.map((widget) => widget.id))
+    expect(ids(layout()).flat()).not.toContain(id)
+    expect(ids(layout()).flat()).toContain(logs)
+    expect(layout().tree).toEqual(before.tree)
+    expect(ids(layout())).toEqual(ids(before))
+    expect(depth()).toBe(undoBefore)
+  })
+
   it('预览就是落下后的样子：占位面板算出的分格树与真落下的一致', () => {
     const { controller, workspaceId, layout } = setup()
     for (const zone of ['left', 'right', 'top', 'bottom', 'center'] as const) {

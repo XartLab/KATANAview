@@ -2043,7 +2043,7 @@ export function createConsoleController(
       const workspaceId = found.workspace.id
       const pane = found.workspace.layout.panes.find((item) => item.widgets.some((widget) => widget.id === besideId))
       if (!pane) return fail(t`面板不存在`)
-      const placed = update((current) =>
+      const placed = updateLayoutRecorded(workspaceId, (current) =>
         placeWidgetBeside(current, workspaceId, pane.id, instance, `p-${crypto.randomUUID()}`),
       )
       return placed ? { ok: true, id: instance.id } : fail(t`放不下：格子与这个格子的标签都满了`)
@@ -2108,7 +2108,7 @@ export function createConsoleController(
       const base = isPanelKind(kind) ? newInstanceWith(kind, settings) : null
       if (!base) return null
       const instance = { ...base, ...inheritedLink(store.state.workspace, workspaceId, targetPaneId) }
-      const placed = update((current) =>
+      const placed = updateLayoutRecorded(workspaceId, (current) =>
         placeNewPanel(current, workspaceId, instance, targetPaneId, zone, `p-${crypto.randomUUID()}`, options),
       )
       return placed ? instance.id : null
