@@ -29,13 +29,14 @@ import {
   CN_WATCH_CODES,
   createCnDetector,
   inCnWatchHours,
-  sessionOf,
   type CnWatchEvent,
   type CnWatchKind,
-  type Instrument,
-  type SessionPhase,
-} from '@katanaview/market'
-import type { DatasetRow, DatasetTable, ServedSource, SourceInfo } from '@katanaview/market/wire'
+} from '@katanaview/market/cn-watch'
+import type { Instrument } from '@katanaview/market/instruments'
+import { sessionOf, type SessionPhase } from '@katanaview/market/rules'
+import type { DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
+import type { SourceInfo } from '@katanaview/market/wire/protocol'
+import type { ServedSource } from '@katanaview/market/wire/source'
 import type { InboxStore } from '../inbox/store.ts'
 import type { SourceScope } from '../sources.ts'
 

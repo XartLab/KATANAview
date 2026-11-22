@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
-import type { Instrument } from '@katanaview/market'
+import type { Instrument } from '@katanaview/market/instruments'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import type { Watchlist } from '../kit/watchlists'

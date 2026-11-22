@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Instrument, Quote24h } from '@katanaview/market'
+import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { QuoteCard } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { DataSource } from '../../connections/sources'
