@@ -203,3 +203,47 @@ textarea {
   width: 12px;
   height: 12px;
 }
+/* 目录按组分段（#2280）：组头是一条带计数的窄栏，跟下面的项分开；第一组以外的组头上面空一截、画一条分隔线。 */
+.kc-catalog-group + .kc-catalog-group,
+.kc-catalog [role='group']:not(.kc-catalog-group) + .kc-catalog-group {
+  margin-top: 4px;
+  border-top: var(--hairline);
+}
+.kc-catalog-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 -6px;
+  padding: 6px 12px 4px;
+  background: var(--bg-300);
+  color: var(--ink-200);
+}
+.kc-catalog-count {
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}
+/* 已开的面板：项右边一个小点加「已开」，点它跳到那一格（点项本身照旧新开一份）。 */
+.kc-catalog-open {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  color: var(--signal-green);
+  font-size: var(--text-micro-size);
+  outline: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kc-catalog-open[data-highlighted] {
+  background: var(--bg-000);
+}
+.kc-catalog-open-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.kc-catalog-more {
+  color: var(--ink-300);
+}

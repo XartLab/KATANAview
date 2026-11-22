@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
-import { movePanel } from './model'
+import { movePanel, type WorkspaceState } from './model'
 import { splitterTuning } from '../styles/motion'
 import { dropZoneAt, DRAG_START_PX, type DropZone } from './pane-drop'
 import { tabIndexAfterMove, tabInsertGap } from './pane-tabs'
@@ -56,8 +56,26 @@ export type PaneDragOptions = {
   store: DragStore
   controller: ConsoleController
   workspaceId: string
-  /** 被拖的面板：按头部拖是格子里当前的，按标签拖是那个标签的。 */
-  source: { widgetId: string; label: string; fromTab: boolean; paneId: string; index: number }
+  /**
+   * 被拖的面板：按头部拖是格子里当前的，按标签拖是那个标签的。
+   * place 给了就是从面板目录拖来的新面板（#2280，catalog-drop.ts）：预览问它落下后的样子，widgetId 是它预览用的 id；不给就是 movePanel。
+   */
+  source: {
+    widgetId: string
+    label: string
+    fromTab: boolean
+    paneId: string
+    index: number
+    place?: (
+      state: WorkspaceState,
+      paneId: string,
+      zone: DropZone,
+      newPaneId: string,
+      options: { size: { width: number; height: number }; index?: number },
+    ) => WorkspaceState
+  }
+  /** 真开始拖了（拖过 4px）：从目录拖时收起菜单。 */
+  onStart?: () => void
   /** 松手落在有效的落点上。 */
   onDrop: (target: DragTarget) => void
 }
@@ -66,7 +84,15 @@ export type PaneDragOptions = {
  * 跟踪这一次按下：没拖过 4px 就是一次点击（点标签切换该标签），拖过了才进入拖动。返回取消函数（换工作区、卸载时用）。
  * 事件挂在 window 上，开始拖时再让 host 捕获指针，指针移到 iframe 或窗口外也照样收得到。
  */
-export function trackPaneDrag({ start, store, controller, workspaceId, source, onDrop }: PaneDragOptions): () => void {
+export function trackPaneDrag({
+  start,
+  store,
+  controller,
+  workspaceId,
+  source,
+  onStart,
+  onDrop,
+}: PaneDragOptions): () => void {
   const { event: down, host } = start
   let started = false
 
@@ -91,7 +117,9 @@ export function trackPaneDrag({ start, store, controller, workspaceId, source, o
     const state = controller.store.state.workspace
     const size = { width: box.width, height: box.height }
     const options = { size, ...(index === undefined ? {} : { index }) }
-    const next = movePanel(state, source.widgetId, paneId, zone, 'p-preview', options)
+    const next = source.place
+      ? source.place(state, paneId, zone, 'p-preview', options)
+      : movePanel(state, source.widgetId, paneId, zone, 'p-preview', options)
     if (next === state) return null
     if (bar && gap !== undefined) {
       // 插入线画在那条缝里（两个标签之间、或者首尾），不出标签条。
@@ -171,6 +199,7 @@ export function trackPaneDrag({ start, store, controller, workspaceId, source, o
     if (event.pointerId !== down.pointerId) return
     if (!started) {
       if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < DRAG_START_PX) return
+      onStart?.()
       started = true
       host.setPointerCapture(down.pointerId)
       document.documentElement.classList.add('is-pane-dragging')

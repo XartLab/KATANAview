@@ -22,6 +22,7 @@ import { matchHotkey } from '../hotkeys/match'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
+import { createCatalogHostStore } from '../panels/catalog-host'
 import type { ShellDialog } from '../panels/kit/types'
 import { MENU_CATALOG, panelName } from '../panels/registry'
 import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
@@ -183,6 +184,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   })
 
   const catalog = usePackCatalog(workspace?.market ?? 'all', MENU_CATALOG)
+  // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
+  const [catalogHost] = useState(createCatalogHostStore)
   if (!workspace)
     return (
       <div className="console-mode kc-app kc-route-message" role="alert">
@@ -361,6 +364,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           ))}
           <AddMenu
             catalog={catalog}
+            catalogHost={catalogHost}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
             panelCount={panelCount}
             pinned={workspace.pinned}
@@ -429,6 +433,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         controller={controller}
         openDialog={showDialog}
         onOpenWorkspace={openWorkspace}
+        catalogHost={catalogHost}
       />
       <InspectContextMenu
         controller={controller}

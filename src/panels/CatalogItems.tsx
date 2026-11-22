@@ -3,16 +3,23 @@ import { MenuItemHint, MenuItemLabel, useMenuParts } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { inputClass } from '../ui/TextInput'
 import { Pin } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Settings } from './kit/types'
-import { type CatalogEntry, type PanelKind } from './catalog'
+import { type CatalogEntry, type CatalogItem, type PanelKind } from './catalog'
+import { useCatalogHost } from './catalog-host'
 import { catalogSettings } from './catalog-settings'
+import { catalogKey, catalogSections, type CatalogSection } from './catalog-view'
 import { isBuilt } from './registry'
 
+/** 一行里正文项以外的小钮（已开、图钉）：不在 ↑ ↓ 的顺序里，← → 在它们之间走。 */
+const ROW_EXTRAS = '.kc-catalog-open, .kc-pin-item'
+
 /**
- * 新面板目录 → 一张平铺的、带搜索的列表（#1832）。「+ → 新面板」、空格子「选择一个面板」、右键「替换面板」共用，所以最多两层菜单。
- * 顶上一个搜索框（打字过滤，↓ 进列表，Enter 选中第一项），分组用小标题，过滤到整组都没有时标题也收起，列表超高由弹层滚动。
- * 过滤自己做（名字里含关键字，不分大小写）：Radix 菜单没有内建的搜索框，它的「按字母跳项」会抢走输入框里的按键，所以按键在这里截住。
+ * 新面板目录 → 一张带搜索、按组分段的列表（#1832，#2280）。「+ → 新面板」、空格子「选择一个面板」、面板菜单「添加 / 替换面板」共用，所以最多两层菜单。
+ * 顶上一个搜索框（打字过滤，↓ 进列表，Enter 选中第一项）；下面一组一段（组头与项分开画，同市场的组在前，见 catalog-view.ts），列表超高由弹层滚动。
+ * 工作区里已经开着的项右边标「已开」，点它聚焦到那一格；点项本身照旧新开一份。未实装的项默认收在最后的「显示未实装（N）」里。
+ * 项可以拖进某个格子（落点同拖面板标题的五个区，pane-drag.ts）：拖起来菜单就收起，Esc 取消。
+ * 过滤自己做：Radix 菜单没有内建的搜索框，它的「按字母跳项」会抢走输入框里的按键，所以按键在这里截住。
  * 搜索框的占位与「没有匹配」的文案照 TradingView 指标对话框的搜索（占位 Search、无结果 No results，2026-11-13 凭记忆，待核对）。
  */
 export function CatalogItems({
@@ -33,31 +40,68 @@ export function CatalogItems({
 }) {
   const { t } = useLingui()
   const Menu = useMenuParts()
+  const host = useCatalogHost()
+  const ids = useId()
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
+  const [showUnbuilt, setShowUnbuilt] = useState(false)
   // 弹层挂载后 Radix 会把焦点给菜单本身，晚一帧把焦点给搜索框，用户一打开就能打字。
   useEffect(() => {
     const id = requestAnimationFrame(() => input.current?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(id)
   }, [])
-  const needle = query.trim().toLowerCase()
-  const visible = useMemo(() => filterCatalog(entries, needle), [entries, needle])
-  const row = (entry: Extract<CatalogEntry, { type: 'item' }>): ReactNode => {
-    const { item } = entry
+  const market = host?.market ?? 'all'
+  const { sections, unbuilt } = useMemo(
+    () => catalogSections(entries, { market, query, isBuilt }),
+    [entries, market, query],
+  )
+  const row = (item: CatalogItem): ReactNode => {
     const isPinned = pinned?.includes(item.kind) ?? false
     const pinTip = isPinned
       ? t({ message: '取消固定', context: 'tooltip' })
       : t({ message: '固定到工具栏', context: 'tooltip' })
+    const at = host?.open.get(catalogKey(item))
+    const drag = host?.drag
     return (
-      <div className="kc-tool-menu-row" key={item.tool ? `${item.kind}:${item.tool}` : item.kind}>
-        <Menu.Item onSelect={() => onPick(item.kind, catalogSettings(item))}>
+      <div className="kc-tool-menu-row" key={catalogKey(item)}>
+        <Menu.Item
+          onSelect={() => onPick(item.kind, catalogSettings(item))}
+          onPointerDown={
+            drag
+              ? (event) => {
+                  const body = event.currentTarget.ownerDocument.body
+                  // 拖起来就收起菜单：在菜单外面「按一下」，Radix 照点到外面的规矩关掉整个菜单（连同上一级）。
+                  // 不用 Esc：KatanaUI 的二级菜单按 Esc 只关自己（closeSubOnEscape）；不用 element.click()：按住鼠标、指针被画布捕获时
+                  // Chrome 里 Radix 收不到这次选中，菜单不关（2026-11-23 实测）。
+                  drag(event.nativeEvent, item, () =>
+                    body.dispatchEvent(
+                      new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', isPrimary: true }),
+                    ),
+                  )
+                }
+              : undefined
+          }
+          data-catalog-drag={drag ? '' : undefined}
+        >
           <MenuItemLabel>{item.name}</MenuItemLabel>
           {!isBuilt(item.kind) && <MenuItemHint>{t`未实装`}</MenuItemHint>}
           {item.pack && (
             <MenuItemHint>{item.pack.builtin ? t`内置` : `${item.pack.id} ${item.pack.version ?? ''}`}</MenuItemHint>
           )}
         </Menu.Item>
+        {at && host && (
+          <Menu.Item
+            bare
+            className="kc-catalog-open"
+            onSelect={() => host.reveal(at)}
+            aria-label={t`跳到已开的${item.name}`}
+            title={t({ message: '已开在工作区里，点一下跳过去', context: 'tooltip' })}
+          >
+            <span className="kc-catalog-open-dot" aria-hidden="true" />
+            {t`已开`}
+          </Menu.Item>
+        )}
         {onPin && !item.tool && (
           <Menu.CheckboxItem
             bare
@@ -74,44 +118,50 @@ export function CatalogItems({
       </div>
     )
   }
-  const render = (rows: readonly CatalogEntry[]): ReactNode[] =>
-    rows.map((entry, index) => {
-      if (entry.type === 'separator') return <Menu.Separator key={`sep-${index}`} />
-      if (entry.type === 'group')
-        return (
-          <Menu.Group key={entry.name}>
-            <Menu.Label>{entry.name}</Menu.Label>
-            {render(entry.entries)}
-          </Menu.Group>
-        )
-      return row(entry)
-    })
-  const items = () => [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([data-disabled])') ?? [])]
-  // 行尾的固定钮不在 ↑ ↓ 的顺序里（main 上的行为，Base UI 的图钉不进方向键顺序）。Radix 的菜单把它当普通菜单项收进来了，
-  // 又没有「跳过」的选项（方向键由每个菜单项自己的 onKeyDown 处理，所以在捕获阶段先截住），所以 ↑ ↓ 在这里自己走一遍只含正文项的顺序（到头回绕，同 Radix）；→ 从正文项进它的固定钮，← 回来，Enter / 空格切换。
+  const group = (section: CatalogSection, index: number, key: string): ReactNode => {
+    if (section.name === null) return <Menu.Group key={key}>{section.items.map(row)}</Menu.Group>
+    const head = `${ids}-${index}`
+    return (
+      <Menu.Group key={key} className="kc-catalog-group" aria-labelledby={head}>
+        <Menu.Label id={head} className="kc-catalog-head">
+          <span>{section.name}</span>
+          <span className="kc-catalog-count">{section.items.length}</span>
+        </Menu.Label>
+        {section.items.map(row)}
+      </Menu.Group>
+    )
+  }
+  const items = () => [
+    ...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([data-disabled]):not(.kc-catalog-open)') ??
+      []),
+  ]
+  // 行尾的小钮（已开、固定）不在 ↑ ↓ 的顺序里（main 上的行为，Base UI 的图钉不进方向键顺序）。Radix 的菜单把它们当普通菜单项收进来了，
+  // 又没有「跳过」的选项（方向键由每个菜单项自己的 onKeyDown 处理，所以在捕获阶段先截住），所以 ↑ ↓ 在这里自己走一遍只含正文项的顺序（到头回绕，同 Radix）；→ 从正文项进行尾的小钮，← 回来，Enter / 空格按下它。
   const onArrow = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target
     if (!(target instanceof HTMLElement) || target === input.current) return
     const row = target.closest('.kc-tool-menu-row')
-    const pin = row?.querySelector<HTMLElement>('.kc-pin-item')
-    if (event.key === 'ArrowRight' && pin && target === row?.querySelector('[role="menuitem"]')) {
+    const main = row?.querySelector<HTMLElement>('[role="menuitem"]:not(.kc-catalog-open)') ?? null
+    const stops = row ? [main, ...row.querySelectorAll<HTMLElement>(ROW_EXTRAS)].filter((item) => item !== null) : []
+    const at = stops.indexOf(target)
+    if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && at >= 0) {
+      const next = stops[at + (event.key === 'ArrowRight' ? 1 : -1)]
+      if (!next) return
       event.preventDefault()
       event.stopPropagation()
-      pin.focus()
-    } else if (event.key === 'ArrowLeft' && target.classList.contains('kc-pin-item')) {
-      event.preventDefault()
-      event.stopPropagation()
-      row?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+      next.focus()
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       const rows = items()
-      const at = rows.indexOf(target)
-      const from = at >= 0 ? at : rows.indexOf(row?.querySelector<HTMLElement>('[role="menuitem"]') as HTMLElement)
+      const current = rows.indexOf(target)
+      const from = current >= 0 ? current : main ? rows.indexOf(main) : -1
       if (from < 0 || rows.length === 0) return
       event.preventDefault()
       event.stopPropagation()
       rows[(from + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus()
     }
   }
+  const empty = sections.length === 0 && unbuilt.length === 0
+  const count = unbuilt.length
   return (
     <div
       className="kc-catalog"
@@ -147,23 +197,21 @@ export function CatalogItems({
         />
       </div>
       <div ref={list} role="menu" aria-label={label} aria-orientation="vertical">
-        {render(visible)}
+        {sections.map((section, index) => group(section, index, section.name ?? ''))}
+        {unbuilt.length > 0 && showUnbuilt && group({ name: t`未实装`, items: unbuilt }, sections.length, 'unbuilt')}
+        {unbuilt.length > 0 && (
+          <Menu.Item
+            className="kc-catalog-more"
+            onSelect={(event) => {
+              event.preventDefault()
+              setShowUnbuilt((value) => !value)
+            }}
+          >
+            <MenuItemLabel>{showUnbuilt ? t`收起未实装（${count}）` : t`显示未实装（${count}）`}</MenuItemLabel>
+          </Menu.Item>
+        )}
       </div>
-      {visible.length === 0 && <div className="kc-catalog-empty">{t`没有匹配的面板`}</div>}
+      {empty && <div className="kc-catalog-empty">{t`没有匹配的面板`}</div>}
     </div>
   )
-}
-
-/** 名字里含关键字的项；整组都没有的组、过滤时的分隔线一并收起。 */
-function filterCatalog(entries: readonly CatalogEntry[], needle: string): CatalogEntry[] {
-  if (!needle) return [...entries]
-  const out: CatalogEntry[] = []
-  for (const entry of entries) {
-    if (entry.type === 'separator') continue
-    if (entry.type === 'group') {
-      const inner = filterCatalog(entry.entries, needle)
-      if (inner.length > 0) out.push({ ...entry, entries: inner })
-    } else if (entry.item.name.toLowerCase().includes(needle)) out.push(entry)
-  }
-  return out
 }

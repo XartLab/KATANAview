@@ -7600,6 +7600,10 @@ msgstr "已建标签「{name}」"
 msgid "ledger.account.created"
 msgstr "已建账户「{name}」"
 
+#: src/panels/CatalogItems.tsx
+msgid "已开"
+msgstr "已开"
+
 #. placeholder {0}: source.offline
 #: src/connections/connection-view.ts
 msgid "已开启，{0}"
@@ -7625,6 +7629,11 @@ msgstr "已开启，行情通道断开了，正在重连"
 #: src/connections/connection-view.ts
 msgid "已开启，还没配置"
 msgstr "已开启，还没配置"
+
+#: src/panels/CatalogItems.tsx
+msgctxt "tooltip"
+msgid "已开在工作区里，点一下跳过去"
+msgstr "已开在工作区里，点一下跳过去"
 
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
@@ -9283,6 +9292,10 @@ msgstr "收藏里没有匹配的品种"
 msgid "收起 {0} 的权限"
 msgstr "收起 {0} 的权限"
 
+#: src/panels/CatalogItems.tsx
+msgid "收起未实装（{count}）"
+msgstr "收起未实装（{count}）"
+
 #: src/shell/AgentRow.tsx
 msgid "改为全部工作区"
 msgstr "改为全部工作区"
@@ -9849,6 +9862,10 @@ msgstr "显示工具 {id}"
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "显示时区"
 msgstr "显示时区"
+
+#: src/panels/CatalogItems.tsx
+msgid "显示未实装（{count}）"
+msgstr "显示未实装（{count}）"
 
 #: src/analysis/ashare-tools.ts
 msgid "晋级"
@@ -14213,6 +14230,11 @@ msgstr "跨市场"
 #: src/shell/SkipLink.tsx
 msgid "跳到主内容"
 msgstr "跳到主内容"
+
+#. placeholder {0}: item.name
+#: src/panels/CatalogItems.tsx
+msgid "跳到已开的{0}"
+msgstr "跳到已开的{0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "跳水与新低"

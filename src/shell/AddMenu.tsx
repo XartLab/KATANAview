@@ -15,12 +15,14 @@ import { Plus } from 'lucide-react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { Settings } from '../panels/kit/types'
 import { CatalogItems } from '../panels/CatalogItems'
+import { CatalogHostContext, type CatalogHostStore } from '../panels/catalog-host'
 import { BOARD_GROUPS } from '../analysis/board'
 import { WORKSPACE_TEMPLATES } from '../workspace/templates'
 
 /** 顶栏「+」照 ATAS X：新面板 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
 export function AddMenu({
   catalog,
+  catalogHost,
   canCreate,
   panelCount,
   pinned,
@@ -31,6 +33,8 @@ export function AddMenu({
   onNewWindow,
 }: {
   catalog: readonly CatalogEntry[]
+  /** 工作区现状（已开、能不能拖，#2280），由画布写。 */
+  catalogHost: CatalogHostStore
   canCreate: boolean
   /** 本工作区现有的面板数，写在「新面板」菜单头。 */
   panelCount: number
@@ -57,7 +61,9 @@ export function AddMenu({
           <DropdownMenuSubTrigger>{t`新面板`}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent role="presentation">
             <DropdownMenuLabel className="kc-add-menu-head">{t`本工作区 ${panelCount} 个面板`}</DropdownMenuLabel>
-            <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} label={t`新面板`} />
+            <CatalogHostContext.Provider value={catalogHost}>
+              <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} label={t`新面板`} />
+            </CatalogHostContext.Provider>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuItem onSelect={onCreate} disabled={!canCreate}>

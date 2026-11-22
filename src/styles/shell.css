@@ -868,8 +868,14 @@
 /* 拖面板标题重排布局（#1840，PaneDropOverlay）：ghost 跟指针，落点预览块是松手后面板会占的位置与大小。 */
 /* 拖动入口不让浏览器抢去当滚动 / 缩放手势，触屏上才拖得动。 */
 .kc-panel-header,
-.kc-widget-tab {
+.kc-widget-tab,
+[data-catalog-drag] {
   touch-action: none;
+}
+/* 从面板目录拖起来（#2280）菜单就收起：收起的动画里也不挡住指针，不然落点算到菜单上。 */
+html.is-pane-dragging [data-radix-popper-content-wrapper] {
+  visibility: hidden;
+  pointer-events: none;
 }
 html.is-pane-dragging,
 html.is-pane-dragging * {

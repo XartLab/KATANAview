@@ -119,6 +119,7 @@ import type {
   TemplateLibrary,
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
+import { placeNewPanel } from './catalog-drop'
 import {
   activeWorkspace,
   addPaneWidget,
@@ -1969,6 +1970,26 @@ export function createConsoleController(
         movePanel(current, widgetId, targetPaneId, zone, `p-${crypto.randomUUID()}`, options),
       )
       return moved ? { ok: true } : fail(t`没有移动：面板或格子不存在、拖在原地、放不下，或格子已满`)
+    },
+    /**
+     * 从面板目录把一个新面板拖到某格的某个区（#2280）：落点与 movePanel 相同（边区切开、中间并成标签），见 catalog-drop.ts。
+     * 新面板跟 addWidget 一样过设置校验、跟着目标格子当前页签的联动组走。返回新面板的 id，放不下是 null。
+     */
+    dropNewWidget: (
+      workspaceId: string,
+      targetPaneId: PaneId,
+      zone: DockSide,
+      kind: PanelKind,
+      settings: Settings = {},
+      options?: { size?: { width: number; height: number }; index?: number },
+    ): string | null => {
+      const base = isPanelKind(kind) ? newInstanceWith(kind, settings) : null
+      if (!base) return null
+      const instance = { ...base, ...inheritedLink(store.state.workspace, workspaceId, targetPaneId) }
+      const placed = update((current) =>
+        placeNewPanel(current, workspaceId, instance, targetPaneId, zone, `p-${crypto.randomUUID()}`, options),
+      )
+      return placed ? instance.id : null
     },
     movePane: (workspaceId: string, paneId: PaneId, direction: 'left' | 'right') =>
       update((current) => movePane(current, workspaceId, paneId, direction)),
