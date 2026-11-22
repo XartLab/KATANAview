@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
 import { useState, useSyncExternalStore } from 'react'
 import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
@@ -44,6 +45,7 @@ export function MainMenu({
   openDialog,
   onOpenPanel,
   onOpenHelp,
+  onResetLayout,
 }: {
   controller: ConsoleController
   workspaceId: string
@@ -60,7 +62,10 @@ export function MainMenu({
   onOpenPanel: (kind: 'alerts' | 'logs') => void
   /** 在应用里打开帮助文档（地址写法见 panels/help/help-address.ts）：快速上手、帮助文档。 */
   onOpenHelp: (address: string) => void
+  /** 「工作区 › 恢复默认布局…」：打开确认框（框由外壳挂着，标签的右键菜单也开它，#2278）。 */
+  onResetLayout: () => void
 }) {
+  const layoutHistory = useSelector(controller.store, (current) => current.layoutHistory[workspaceId])
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
   const [mineOpen, setMineOpen] = useState(false)
   const [mineSession, setMineSession] = useState(0)
@@ -90,6 +95,14 @@ export function MainMenu({
             onLoad={onLoad}
             onOpenInNewWindow={onOpenInNewWindow}
             onManage={onManage}
+            layout={{
+              undo: (layoutHistory?.undo ?? 0) > 0,
+              redo: (layoutHistory?.redo ?? 0) > 0,
+              resetBlocker: controller.resetLayoutBlocker(workspaceId),
+            }}
+            onUndoLayout={() => controller.undoLayout(workspaceId)}
+            onRedoLayout={() => controller.redoLayout(workspaceId)}
+            onResetLayout={onResetLayout}
           />
           <DropdownMenuItem
             onSelect={() => {

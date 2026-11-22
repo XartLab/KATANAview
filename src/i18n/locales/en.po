@@ -1654,6 +1654,10 @@ msgstr "\"{name}\" is open in another window. A workspace opens in one window on
 msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 msgstr "\"{raw}\" is not a USDT-margined perpetual symbol (Binance, quoted in USDT / USDC)"
 
+#: src/shell/ResetLayoutDialog.tsx
+msgid "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
+msgstr "The panes and panels of \"{shown}\" go back to how they were when it was created. The current panels, with their settings, indicators and drawings, are replaced. You can take this back with Undo layout."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.limitPrice"
@@ -5903,6 +5907,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/PackDetail.tsx
 #: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
+#: src/shell/ResetLayoutDialog.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 #: src/workspace/PaneFrame.tsx
@@ -7342,6 +7347,11 @@ msgstr "Workspaces"
 msgid "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
 msgstr "Workspace, panels, new-panel catalog, watchlist, favorites, alerts, datasets"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.workspace"
+msgstr "Workspace (focus outside charts)"
+
 #: src/router.tsx
 #: src/shell/App.tsx
 #: src/workspace/store.ts
@@ -8461,6 +8471,15 @@ msgstr "Reset"
 msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
 
+#: src/shell/ResetLayoutDialog.tsx
+msgid "恢复默认布局"
+msgstr "Reset layout"
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "恢复默认布局…"
+msgstr "Reset layout…"
+
 #: src/time/zone.ts
 msgid "悉尼"
 msgstr "Sydney"
@@ -8773,6 +8792,10 @@ msgstr "Show a time range of {symbol} on the chart"
 #: src/agent/ops.ts
 msgid "把工作区「{name}」换成 Agent 交的布局"
 msgstr "Replace workspace \"{name}\" with the layout the Agent submitted"
+
+#: src/shell/ResetLayoutDialog.tsx
+msgid "把工作区的格子与面板换回新建时的样子。"
+msgstr "Put the workspace's panes and panels back to how they were when it was created."
 
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
@@ -9185,6 +9208,16 @@ msgstr "Undo"
 #: src/shell/MyStuff.tsx
 msgid "撤销"
 msgstr "Undo"
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "撤销布局"
+msgstr "Undo layout"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.undoLayout.name"
+msgstr "Undo layout"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/MyStuff.tsx
@@ -11104,6 +11137,10 @@ msgstr "No matches"
 msgid "没有可撤销的"
 msgstr "Nothing to undo"
 
+#: src/workspace/store.ts
+msgid "没有可撤销的布局改动"
+msgstr "No layout change to undo"
+
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.noVault"
@@ -11116,6 +11153,10 @@ msgstr "No instruments available"
 #: src/workspace/store.ts
 msgid "没有可重做的"
 msgstr "Nothing to redo"
+
+#: src/workspace/store.ts
+msgid "没有可重做的布局改动"
+msgstr "No layout change to redo"
 
 #: src/ui/loading-texts.ts
 msgid "没有回应"
@@ -14592,6 +14633,14 @@ msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has
 msgid "这个工作区已在另一个窗口打开"
 msgstr "This workspace is already open in another window"
 
+#: src/workspace/store.ts
+msgid "这个工作区是空白新建的或来自旧存档，不知道它的默认布局"
+msgstr "This workspace was created blank or comes from an older save, so its default layout is unknown"
+
+#: src/workspace/store.ts
+msgid "这个工作区的模板已经没有了"
+msgstr "The template this workspace was created from no longer exists"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
@@ -15381,6 +15430,16 @@ msgstr "Colors"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.redo.name"
 msgstr "Redo"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.redoLayout.name"
+msgstr "Redo layout"
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "重做布局"
+msgstr "Redo layout"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts

@@ -44,6 +44,8 @@ import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
+import { layoutKeyStep } from './layout-keys'
+import { ResetLayoutDialog } from './ResetLayoutDialog'
 import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
@@ -67,6 +69,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const navigate = useNavigate()
   const state = useSelector(controller.store, (current) => current.workspace)
   const archiveStatus = useSelector(controller.store, (current) => current.archiveStatus)
+  const layoutHistory = useSelector(controller.store, (current) => current.layoutHistory)
+  // 「恢复默认布局」要确认的那个工作区（#2278）；null 是没在问。
+  const [resetId, setResetId] = useState<string | null>(null)
   useDerivativesWatch(controller)
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -123,6 +128,14 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       ) {
         event.preventDefault()
         askAgent(controller, showDialog, null)
+        return
+      }
+      // 布局的撤销、重做（#2278）：焦点不在图表、输入框、菜单、对话框里时，撤的是当前工作区的布局（见 layout-keys.ts）。
+      const layoutStep = layoutKeyStep(event)
+      if (layoutStep !== null) {
+        if (dialog !== null || quickSearch || managerOpen) return
+        const done = layoutStep === 'undo' ? controller.undoLayout(workspaceId) : controller.redoLayout(workspaceId)
+        if (done.ok) event.preventDefault()
         return
       }
       // WorkspaceTabs 卡：Mod+1–9 直达，Ctrl+Tab / Ctrl+Shift+Tab 循环（键在快捷键表里）。
@@ -240,6 +253,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           openDialog={showDialog}
           onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
           onOpenHelp={(address) => void controller.openHelp(address)}
+          onResetLayout={() => setResetId(workspaceId)}
         />
         <nav className="kc-workspaces" aria-label={t`工作区`}>
           {state.workspaces.map((item, index) => (
@@ -340,6 +354,26 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                   disabled={state.workspaces.length >= MAX_WORKSPACES}
                 >
                   {t`克隆`}
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  onSelect={() => controller.undoLayout(item.id)}
+                  disabled={(layoutHistory[item.id]?.undo ?? 0) === 0}
+                >
+                  {t`撤销布局`}
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onSelect={() => controller.redoLayout(item.id)}
+                  disabled={(layoutHistory[item.id]?.redo ?? 0) === 0}
+                >
+                  {t`重做布局`}
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onSelect={() => setResetId(item.id)}
+                  disabled={controller.resetLayoutBlocker(item.id) !== null}
+                  title={controller.resetLayoutBlocker(item.id) ?? undefined}
+                >
+                  {t`恢复默认布局…`}
                 </ContextMenuItem>
                 <ContextMenuSeparator />
                 <ContextMenuSub>
@@ -459,6 +493,14 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         />
       </FocusReturnContext.Provider>
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
+      <ResetLayoutDialog
+        name={resetId === null ? null : nameOf(state.workspaces.find((item) => item.id === resetId) ?? workspace)}
+        onCancel={() => setResetId(null)}
+        onConfirm={() => {
+          if (resetId !== null) controller.resetLayout(resetId)
+          setResetId(null)
+        }}
+      />
       <AlertToasts controller={controller} />
       <ReplayResultDialog
         execution={controller.execution}
