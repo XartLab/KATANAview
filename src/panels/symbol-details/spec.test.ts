@@ -9,8 +9,4 @@ describe('品种详情的面板契约', () => {
     expect(symbolDetailsSpec.tools?.map((tool) => tool.id)).toEqual(['group'])
     expect(Object.keys(symbolDetailsSpec.dialogs ?? {})).toEqual(['symbolNote'])
   })
-
-  it('头部的标题照常写（工具条只有不占宽的联动灯，#2236）', () => {
-    expect(symbolDetailsSpec.titleBesideToolbar).toBe(true)
-  })
 })

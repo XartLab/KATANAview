@@ -10,7 +10,7 @@ import {
   type CatalogEntry,
   type CatalogItem,
 } from './catalog'
-import { isBuilt, specFor } from './registry'
+import { isBuilt } from './registry'
 
 const names = (entries: readonly CatalogEntry[]): string[] =>
   entries.flatMap((entry) =>
@@ -122,10 +122,5 @@ describe('新面板目录', () => {
       entries.some((entry) => entry.type === 'group' && entry.entries.some((inner) => inner.type === 'group'))
     expect(nested(CATALOG)).toBe(false)
     expect(nested(catalogFor('cn'))).toBe(false)
-  })
-
-  it('格子头部在工具条旁写标题（titleBesideToolbar）只有品种详情开：别的面板头部被工具条占着，标题只给读屏（#2236，审阅 #2247）', () => {
-    const on = CATALOG_ITEMS.filter((item) => isBuilt(item.kind) && specFor(item.kind).titleBesideToolbar === true)
-    expect(on.map((item) => item.kind)).toEqual(['symbolDetails'])
   })
 })

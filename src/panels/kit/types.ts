@@ -385,11 +385,6 @@ export type PanelSpec = {
   compare?: (symbol: string, scale: 'percent' | 'scale' | 'pane', config: PanelConfig) => PanelAction[]
   columns?: readonly ColumnSpec[]
   tools?: readonly ToolSpec[]
-  /**
-   * 格子头部在工具条旁边照常写标题（默认不写，只给读屏：工具条占着头部的面板标题会挤，#27、#2138）。
-   * 只给头部确有地方、又需要标题认出是什么的面板开（品种详情：工具条只有一个不占宽的联动灯，#2236）；别的面板要开先看头部放不放得下。
-   */
-  titleBesideToolbar?: boolean
   Body: ComponentType<{ ctx: PanelContext }>
   /** 面板自己的对话框（如图表的指标库、对象树）；工具条和主体都能用 ctx.openPanelDialog 打开。 */
   dialogs?: Record<string, ComponentType<PanelDialogProps>>

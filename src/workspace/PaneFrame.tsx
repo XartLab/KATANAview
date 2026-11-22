@@ -122,7 +122,6 @@ export function PaneFrame({
   activeWidgetIndex,
   position,
   toolbar,
-  titleBesideToolbar = false,
   catalog,
   focused,
   maximized,
@@ -143,8 +142,6 @@ export function PaneFrame({
   /** 格子在工作区里的序号（从 1 起），让同名格子（两个空白区域、两张同品种图表）在读屏里分得开。 */
   position: number
   toolbar?: ReactNode
-  /** 工具条窄（只有联动灯）：标题照样写在头部。别的工具条占着头部，标题只给读屏（#27、#2138）。 */
-  titleBesideToolbar?: boolean
   catalog: readonly CatalogEntry[]
   focused: boolean
   maximized: boolean
@@ -292,10 +289,9 @@ export function PaneFrame({
               heading={widget ? title : undefined}
               // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。
               // 叠了几个面板时名字写在标签上，标题同样只给读屏。
-              headingHidden={tabbed || (!!toolbar && !widget?.title && !titleBesideToolbar)}
+              headingHidden={tabbed || (!!toolbar && !widget?.title)}
               classNames={{
-                title:
-                  tabbed || (toolbar && !widget?.title && !titleBesideToolbar) ? 'kc-visually-hidden' : 'kc-pane-title',
+                title: tabbed || (toolbar && !widget?.title) ? 'kc-visually-hidden' : 'kc-pane-title',
                 actions: 'kc-pane-actions',
               }}
               toolbar={
