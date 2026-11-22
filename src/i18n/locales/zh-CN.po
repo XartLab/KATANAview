@@ -1739,6 +1739,10 @@ msgstr "2 进 3 晋级率"
 msgid "2×2"
 msgstr "2×2"
 
+#: src/workspace/templates.ts
+msgid "2×2 四张图表，同在联动组 A，各自切周期"
+msgstr "2×2 四张图表，同在联动组 A，各自切周期"
+
 #: src/connections/alice-sim.ts
 msgid "24 小时成交额"
 msgstr "24 小时成交额"
@@ -1791,6 +1795,10 @@ msgstr "4 列"
 #: src/shell/LayoutMenu.tsx
 msgid "4 列 × 2 行"
 msgstr "4 列 × 2 行"
+
+#: src/workspace/templates.ts
+msgid "4 图"
+msgstr "4 图"
 
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
@@ -2416,6 +2424,10 @@ msgstr "intent：可用 {0}"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badIntent"
 msgstr "intents 里有不合法的意图：{id}"
+
+#: src/workspace/templates.ts
+msgid "K 线交易"
+msgstr "K 线交易"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3377,6 +3389,10 @@ msgstr "一小时里热度升得最快的票，带标签、概念与涨跌幅，
 msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 msgstr "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 
+#: src/workspace/templates.ts
+msgid "一张大图表，右边是下单面板"
+msgstr "一张大图表，右边是下单面板"
+
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
 #: src/analysis/board.ts
@@ -3820,6 +3836,14 @@ msgstr "不过期"
 msgid "不适用"
 msgstr "不适用"
 
+#: src/workspace/templates.ts
+msgid "专业（盘口在右）"
+msgstr "专业（盘口在右）"
+
+#: src/workspace/templates.ts
+msgid "专业（盘口在左）"
+msgstr "专业（盘口在左）"
+
 #: src/time/zone.ts
 msgid "东京"
 msgstr "东京"
@@ -4066,6 +4090,10 @@ msgstr "交易所"
 #: src/time/zone-list.ts
 msgid "交易所 · {0}"
 msgstr "交易所 · {0}"
+
+#: src/workspace/templates.ts
+msgid "交易所 · 加密货币"
+msgstr "交易所 · 加密货币"
 
 #: src/shell/SymbolSearch.tsx
 msgid "交易所：{label}"
@@ -5483,6 +5511,16 @@ msgstr "删除「{name}」？保存的密钥也会一起删掉。"
 msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
+#: src/shell/AddMenu.tsx
+msgctxt "tooltip"
+msgid "删除模板"
+msgstr "删除模板"
+
+#. placeholder {0}: template.name
+#: src/shell/AddMenu.tsx
+msgid "删除模板：{0}"
+msgstr "删除模板：{0}"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除语言"
 msgstr "删除语言"
@@ -5903,6 +5941,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/shell/PackDetail.tsx
 #: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
+#: src/shell/SaveTemplateDialog.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 #: src/workspace/PaneFrame.tsx
@@ -6250,6 +6289,10 @@ msgstr "名字"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.badName"
 msgstr "名字 1 到 64 个字"
+
+#: src/workspace/templates.ts
+msgid "名字要是 1 到 {MAX_MY_TEMPLATE_NAME} 个字"
+msgstr "名字要是 1 到 {MAX_MY_TEMPLATE_NAME} 个字"
 
 #: src/analysis/script/library.ts
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
@@ -7052,9 +7095,25 @@ msgstr "委托"
 msgid "字段"
 msgstr "字段"
 
+#: src/shell/SaveTemplateDialog.tsx
+msgid "存"
+msgstr "存"
+
 #: src/analysis/tools.ts
 msgid "存下的工具定义不合规"
 msgstr "存下的工具定义不合规"
+
+#: src/shell/SaveTemplateDialog.tsx
+msgid "存下这个工作区的格子、面板、设置与联动组，以后在「新建 › 从模板新建 › 我的模板」里照它新建。画图不存。"
+msgstr "存下这个工作区的格子、面板、设置与联动组，以后在「新建 › 从模板新建 › 我的模板」里照它新建。画图不存。"
+
+#: src/shell/SaveTemplateDialog.tsx
+msgid "存为模板"
+msgstr "存为模板"
+
+#: src/shell/App.tsx
+msgid "存为模板…"
+msgstr "存为模板…"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "它永远不能下单、读账户、读密钥。"
@@ -7427,6 +7486,18 @@ msgstr "左下"
 msgid "左侧窗格占 {percent}%"
 msgstr "左侧窗格占 {percent}%"
 
+#: src/workspace/templates.ts
+msgid "左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+msgstr "左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+
+#: src/workspace/templates.ts
+msgid "左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户"
+msgstr "左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户"
+
+#: src/workspace/templates.ts
+msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+msgstr "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.reconcile.badDiffField"
@@ -7765,6 +7836,10 @@ msgstr "已经有叫「{name}」的工具"
 #: packages/ledger/src/actions.ts
 msgid "ledger.tag.nameTaken"
 msgstr "已经有叫「{name}」的标签"
+
+#: src/workspace/templates.ts
+msgid "已经有叫「{name}」的模板"
+msgstr "已经有叫「{name}」的模板"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -8574,6 +8649,10 @@ msgstr "我的东西"
 #: src/analysis/tools.ts
 msgid "我的工具"
 msgstr "我的工具"
+
+#: src/shell/AddMenu.tsx
+msgid "我的模板"
+msgstr "我的模板"
 
 #: src/analysis/script/library.ts
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
@@ -10451,6 +10530,10 @@ msgstr "查看并确认…"
 msgid "标为已核对"
 msgstr "标为已核对"
 
+#: src/workspace/templates.ts
+msgid "标准"
+msgstr "标准"
+
 #: src/analysis/ashare-tools.ts
 msgid "标签"
 msgstr "标签"
@@ -10730,6 +10813,14 @@ msgstr "模板 {op}"
 #: src/agent/ops.ts
 msgid "模板 {op} {name}"
 msgstr "模板 {op} {name}"
+
+#: src/shell/SaveTemplateDialog.tsx
+msgid "模板名字"
+msgstr "模板名字"
+
+#: src/workspace/templates.ts
+msgid "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
+msgstr "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
 
 #: src/workspace/pack-boards.ts
 msgid "模板要有 name 和 layout"
@@ -11304,6 +11395,10 @@ msgstr "没有这个剧本；先 playbook.create"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.unknownAction"
 msgstr "没有这个动作：{type}"
+
+#: src/workspace/store.ts
+msgid "没有这个工作区"
+msgstr "没有这个工作区"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -14585,6 +14680,10 @@ msgstr "这个功能的入口已就位，尚未实装。"
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
+
+#: src/workspace/templates.ts
+msgid "这个工作区太大，存不成模板"
+msgstr "这个工作区太大，存不成模板"
 
 #: src/shell/WorkspaceInUse.tsx
 #: src/shell/WorkspaceMenu.tsx

@@ -1932,3 +1932,13 @@ html.is-pane-dragging * {
   display: flex;
   gap: 8px;
 }
+/* 「从模板新建」每项左边的布局缩略图（#2279）：格子由模板的分割树画，线条同「布局」菜单的预设图标。 */
+.kc-template-thumb {
+  flex: none;
+  margin-right: 8px;
+  color: var(--ink-300);
+}
+/* 我的模板的删除钮平时藏着，悬停这一行或键盘移到它上面时才显出来。 */
+.kc-template-row:not(:hover) .kc-template-remove:not([data-highlighted]) {
+  opacity: 0;
+}
