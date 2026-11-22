@@ -220,7 +220,7 @@ textarea {
   color: var(--ink-200);
 }
 .kc-catalog-count {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-variant-numeric: tabular-nums;
 }
 /* 已开的面板：项右边一个小点加「已开」，点它跳到那一格（点项本身照旧新开一份）。 */
