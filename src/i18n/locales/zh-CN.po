@@ -1654,6 +1654,10 @@ msgstr "「{name}」正在另一个窗口里看。同一个工作区只在一个
 msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 msgstr "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 
+#: src/shell/ResetLayoutDialog.tsx
+msgid "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
+msgstr "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.limitPrice"
@@ -5941,6 +5945,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/shell/PackDetail.tsx
 #: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
+#: src/shell/ResetLayoutDialog.tsx
 #: src/shell/SaveTemplateDialog.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
@@ -7401,6 +7406,11 @@ msgstr "工作区"
 msgid "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
 msgstr "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.workspace"
+msgstr "工作区（焦点不在图表里）"
+
 #: src/router.tsx
 #: src/shell/App.tsx
 #: src/workspace/store.ts
@@ -8536,6 +8546,15 @@ msgstr "恢复默认"
 msgid "恢复默认：{0}"
 msgstr "恢复默认：{0}"
 
+#: src/shell/ResetLayoutDialog.tsx
+msgid "恢复默认布局"
+msgstr "恢复默认布局"
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "恢复默认布局…"
+msgstr "恢复默认布局…"
+
 #: src/time/zone.ts
 msgid "悉尼"
 msgstr "悉尼"
@@ -8852,6 +8871,10 @@ msgstr "把图表摆到 {symbol} 的一段时间"
 #: src/agent/ops.ts
 msgid "把工作区「{name}」换成 Agent 交的布局"
 msgstr "把工作区「{name}」换成 Agent 交的布局"
+
+#: src/shell/ResetLayoutDialog.tsx
+msgid "把工作区的格子与面板换回新建时的样子。"
+msgstr "把工作区的格子与面板换回新建时的样子。"
 
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
@@ -9264,6 +9287,16 @@ msgstr "撤销"
 #: src/shell/MyStuff.tsx
 msgid "撤销"
 msgstr "撤销"
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "撤销布局"
+msgstr "撤销布局"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.undoLayout.name"
+msgstr "撤销布局"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/MyStuff.tsx
@@ -11195,6 +11228,10 @@ msgstr "没有匹配的项"
 msgid "没有可撤销的"
 msgstr "没有可撤销的"
 
+#: src/workspace/store.ts
+msgid "没有可撤销的布局改动"
+msgstr "没有可撤销的布局改动"
+
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.noVault"
@@ -11207,6 +11244,10 @@ msgstr "没有可用的品种"
 #: src/workspace/store.ts
 msgid "没有可重做的"
 msgstr "没有可重做的"
+
+#: src/workspace/store.ts
+msgid "没有可重做的布局改动"
+msgstr "没有可重做的布局改动"
 
 #: src/ui/loading-texts.ts
 msgid "没有回应"
@@ -14691,6 +14732,14 @@ msgstr "这个工作区太大，存不成模板"
 msgid "这个工作区已在另一个窗口打开"
 msgstr "这个工作区已在另一个窗口打开"
 
+#: src/workspace/store.ts
+msgid "这个工作区是空白新建的或来自旧存档，不知道它的默认布局"
+msgstr "这个工作区是空白新建的或来自旧存档，不知道它的默认布局"
+
+#: src/workspace/store.ts
+msgid "这个工作区的模板已经没有了"
+msgstr "这个工作区的模板已经没有了"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -15480,6 +15529,16 @@ msgstr "配色"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.redo.name"
 msgstr "重做"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.redoLayout.name"
+msgstr "重做布局"
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "重做布局"
+msgstr "重做布局"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
