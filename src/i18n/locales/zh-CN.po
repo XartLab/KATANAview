@@ -8239,6 +8239,14 @@ msgstr "建 API 时自己设的口令（OKX 不显示）"
 msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
 msgstr "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
 
+#: src/workspace/store.ts
+msgid "建这个工作区的那份「我的模板」已经删掉了"
+msgstr "建这个工作区的那份「我的模板」已经删掉了"
+
+#: src/workspace/store.ts
+msgid "建这个工作区的那份「我的模板」读不出来了"
+msgstr "建这个工作区的那份「我的模板」读不出来了"
+
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
 msgid "开为「{0}」"

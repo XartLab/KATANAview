@@ -177,6 +177,46 @@ describe('控制器里的布局撤销（#2278）', () => {
     expect(depth().undo).toBe(own)
   })
 
+  it('克隆到旁边、窗格左右换位、Agent 整份换布局各记一步：拆分再克隆，撤销一次只撤克隆（#2283 审查）', () => {
+    const { controller, workspaceId, log, layout, depth } = setup()
+    controller.movePanel(log, 'p1', 'left')
+    const split = shape(layout())
+    const steps = depth().undo
+    controller.cloneWidget(workspaceId, 'p1')
+    expect(layout().panes.length).toBe(split.panes.length + 1)
+    expect(depth().undo).toBe(steps + 1)
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    expect(shape(layout())).toEqual(split)
+
+    expect(controller.movePane(workspaceId, 'p1', 'right')).toBe(true)
+    expect(depth().undo).toBe(steps + 1)
+    controller.undoLayout(workspaceId)
+    expect(shape(layout())).toEqual(split)
+
+    expect(controller.setWorkspaceLayout(workspaceId, WORKSPACE_TEMPLATES[0].spec()).ok).toBe(true)
+    expect(depth().undo).toBe(steps + 1)
+    controller.undoLayout(workspaceId)
+    expect(shape(layout())).toEqual(split)
+  })
+
+  it('还原 Agent 试穿：布局历史换回试穿前，试穿里的拆分撤销不回来；接受了就留着', () => {
+    const { controller, workspaceId, chart, log, layout, depth } = setup()
+    controller.movePanel(log, 'p1', 'left')
+    const own = depth()
+    const who = { agent: 'script:x', agentName: 'x', workspaceId }
+    controller.tryOn(who, () => controller.movePanel(chart, 'p2', 'right'), chart)
+    expect(depth().undo).toBe(own.undo + 1)
+    expect(controller.revertTrial().ok).toBe(true)
+    expect(depth()).toEqual(own)
+
+    const before = shape(layout())
+    controller.tryOn(who, () => controller.movePanel(chart, 'p2', 'right'), chart)
+    expect(controller.acceptTrial().ok).toBe(true)
+    expect(depth().undo).toBe(own.undo + 1)
+    controller.undoLayout(workspaceId)
+    expect(shape(layout())).toEqual(before)
+  })
+
   it('删掉工作区：它的布局历史一起丢掉', () => {
     const { controller, workspaceId } = setup()
     const other = controller.createWorkspace('ws-other')!
@@ -222,6 +262,21 @@ describe('恢复默认布局（#2278）', () => {
     controller.closePane(id, built.panes[0].id)
     expect(controller.resetLayout(id).ok).toBe(true)
     expect(symbols(controller.activeWorkspace().layout)).toEqual(symbols(built))
+  })
+
+  it('克隆、导入的工作区继承来源，也能恢复', () => {
+    const controller = createConsoleController(memory())
+    const first = controller.store.state.workspace.activeWorkspaceId
+    const cloned = controller.cloneWorkspaceTab('ws-clone', first)!
+    const at = (id: string) => controller.store.state.workspace.workspaces.find((item) => item.id === id)!
+    expect(at(cloned).origin).toEqual({ kind: 'default' })
+    expect(controller.resetLayoutBlocker(cloned)).toBeNull()
+
+    const template = controller.createWorkspaceFromTemplate('ws-tpl', 'cn-compare')!
+    const imported = controller.importWorkspaceTab('ws-import', at(template))!
+    expect(at(imported).origin).toEqual({ kind: 'template', template: 'cn-compare' })
+    controller.closePane(imported, at(imported).layout.panes[0].id)
+    expect(controller.resetLayout(imported).ok).toBe(true)
   })
 
   it('来源跟着存档走：每份模板的来源都读得回来，形状不对的当不知道、不拦存档', () => {

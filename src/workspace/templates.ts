@@ -222,13 +222,16 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
 // ---- 我的模板（#2279）----
 // 工作区标签右键「存为模板…」把这个工作区存进个人偏好（跟目标组合、筛选方案同一份存档，决策记录 0022），出现在「从模板新建」最前面的「我的模板」组。
 // 跟 #726「新标签从已存布局起」是同一件事，这里先做最小的：存、列、建、删。存下的是一份只有这个工作区的导出文件（跟「工作区管理 › 导出」同一种格式），
-// 建的时候走导入那条路（面板换新 id），所以格子、面板、设置、联动组、同步开关、市场都跟原来一样。画图、白板内容与回放会话是内容不是布局，不存。
+// 建的时候走导入那条路（面板换新 id），所以格子、面板、设置、联动组、同步开关、市场都跟原来一样。画图、白板内容与回放会话是内容不是布局，不存；原工作区的布局来源（origin）也不存。
 
-/** 最多存几份（同筛选方案、回放模板这类个人存档，给个上限免得偏好无限长）。 */
-export const MAX_MY_TEMPLATES = 20
+/** 最多存几份：跟同类个人存档一致（筛选方案 kit/screens.ts 的 MAX_SCREENS、回放模板 connections/replay.ts 的 MAX_REPLAY_TEMPLATES 都是 50）。 */
+export const MAX_MY_TEMPLATES = 50
 export const MAX_MY_TEMPLATE_NAME = 64
-/** 一份模板最多多大（字符）：个人偏好整份存在浏览器里，一份太大的会挤掉别的偏好。 */
-const MAX_MY_TEMPLATE_BYTES = 100_000
+/**
+ * 一份模板最多多少个 UTF-16 字符（比的是 workspace.length）。推导（#2279 主会话定）：Chrome 每个源的 localStorage 约 5M 个 UTF-16 字符；
+ * 模板最多占五分之一，即 1M 个字符，除以 50 份，每份 20_000。实测一份 4 格模板 2100 字符，留了约 10 倍余量。
+ */
+const MAX_MY_TEMPLATE_CHARS = 20_000
 
 export type MyTemplateAction =
   | { type: 'save'; name: string; workspace: ConsoleWorkspace }
@@ -238,7 +241,8 @@ const isName = (name: unknown): name is string =>
   typeof name === 'string' && name.trim().length >= 1 && name.trim().length <= MAX_MY_TEMPLATE_NAME
 
 function snapshot(workspace: ConsoleWorkspace): string {
-  const { autoName: _auto, favorite: _star, openedAt: _opened, replay: _replay, ...rest } = workspace
+  // origin 不存：从这份模板建的工作区，来源是这份模板本身（createWorkspaceFromTemplate 记下），不是原工作区的来源。
+  const { autoName: _auto, favorite: _star, openedAt: _opened, replay: _replay, origin: _origin, ...rest } = workspace
   const layout = structuredClone(workspace.layout)
   layout.panes = layout.panes.map((pane) => ({
     ...pane,
@@ -264,7 +268,7 @@ export function applyMyTemplateAction(
   if (list.length >= MAX_MY_TEMPLATES)
     return { ok: false, message: t`模板满了（最多 ${MAX_MY_TEMPLATES} 份），先删几份` }
   const workspace = snapshot(action.workspace)
-  if (workspace.length > MAX_MY_TEMPLATE_BYTES) return { ok: false, message: t`这个工作区太大，存不成模板` }
+  if (workspace.length > MAX_MY_TEMPLATE_CHARS) return { ok: false, message: t`这个工作区太大，存不成模板` }
   const id = newId()
   return { ok: true, list: [...list, { id, name, workspace }], id }
 }
@@ -280,7 +284,7 @@ export function decodeMyTemplates(value: unknown): MyWorkspaceTemplate[] {
       out.some((seen) => seen.id === item.id) ||
       !isName(item.name) ||
       typeof item.workspace !== 'string' ||
-      item.workspace.length > MAX_MY_TEMPLATE_BYTES
+      item.workspace.length > MAX_MY_TEMPLATE_CHARS
     )
       continue
     out.push({ id: item.id, name: item.name.trim(), workspace: item.workspace })
