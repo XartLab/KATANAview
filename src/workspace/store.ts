@@ -178,7 +178,13 @@ import {
 import { presetCount, type LayoutPresetId } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
-import { applyMyTemplateAction, decodeMyTemplates, DEFAULT_TEMPLATE, myTemplateWorkspace, WORKSPACE_TEMPLATES } from './templates'
+import {
+  applyMyTemplateAction,
+  decodeMyTemplates,
+  DEFAULT_TEMPLATE,
+  myTemplateWorkspace,
+  WORKSPACE_TEMPLATES,
+} from './templates'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
