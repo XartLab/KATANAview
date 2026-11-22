@@ -148,7 +148,12 @@ export function trackPaneDrag({ start, store, controller, workspaceId, source, o
     window.removeEventListener('pointerdown', releaseClick, true)
   }
 
+  // 只停一次：下一次按下会先调上一次的 stop（WorkspaceCanvas 的 stopDrag），上一次拖过的话再调一遍会重新挂上「吞掉 click」，
+  // 把这次按下的 click 吞掉（#2280：Esc 取消一次从目录的拖动后，再点目录项不新开面板，2026-11-23 实测）。
+  let stopped = false
   const stop = () => {
+    if (stopped) return
+    stopped = true
     window.removeEventListener('pointermove', onMove, true)
     window.removeEventListener('pointerup', onUp, true)
     window.removeEventListener('pointercancel', onCancel, true)
