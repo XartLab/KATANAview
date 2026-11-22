@@ -199,6 +199,24 @@ describe('控制器里的布局撤销（#2278）', () => {
     expect(shape(layout())).toEqual(split)
   })
 
+  it('还原 Agent 试穿：布局历史换回试穿前，试穿里的拆分撤销不回来；接受了就留着', () => {
+    const { controller, workspaceId, chart, log, layout, depth } = setup()
+    controller.movePanel(log, 'p1', 'left')
+    const own = depth()
+    const who = { agent: 'script:x', agentName: 'x', workspaceId }
+    controller.tryOn(who, () => controller.movePanel(chart, 'p2', 'right'), chart)
+    expect(depth().undo).toBe(own.undo + 1)
+    expect(controller.revertTrial().ok).toBe(true)
+    expect(depth()).toEqual(own)
+
+    const before = shape(layout())
+    controller.tryOn(who, () => controller.movePanel(chart, 'p2', 'right'), chart)
+    expect(controller.acceptTrial().ok).toBe(true)
+    expect(depth().undo).toBe(own.undo + 1)
+    controller.undoLayout(workspaceId)
+    expect(shape(layout())).toEqual(before)
+  })
+
   it('删掉工作区：它的布局历史一起丢掉', () => {
     const { controller, workspaceId } = setup()
     const other = controller.createWorkspace('ws-other')!
