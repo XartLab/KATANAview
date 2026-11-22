@@ -41,7 +41,7 @@ test('拨时钟喂涨停、炸板、回封：收件箱依次出现三条，每�
 })
 
 // 多股分时（#2236）：12 个品种的自选列表一屏全看见（每格有名字、现价和今日分时线），点一格、同一联动组里的图表换到那只。
-test('多股分时：12 只自选一屏全在，点一格图表跟着切', async ({ page }) => {
+test('多股分时：12 只自选一屏全在，点一格图表跟着切', async ({ page }, testInfo) => {
   test.setTimeout(120_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -86,6 +86,6 @@ test('多股分时：12 只自选一屏全在，点一格图表跟着切', async
   await expect(chart.getByRole('group', { name: '004998 图表' })).toBeVisible()
   await expect(chart.getByRole('group', { name: 'SIM1USDT.P 图表' })).toHaveCount(0)
   await expect(cells.nth(5)).toHaveClass(/is-current/)
-  await page.screenshot({ path: '.scratchpad/multi-minute-12.png' })
+  await page.screenshot({ path: testInfo.outputPath('multi-minute-12.png') })
   expect(errors).toEqual([])
 })

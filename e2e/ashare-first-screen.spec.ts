@@ -17,7 +17,7 @@ test.afterEach(async () => {
   lane = null
 })
 
-test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与下单类面板；交易布局在模板里', async ({ page }) => {
+test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与下单类面板；交易布局在模板里', async ({ page }, testInfo) => {
   test.setTimeout(120_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -45,7 +45,7 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
   await expect(page.locator('.kc-board-tile').first()).toBeVisible()
   for (const absent of ['市场深度', '仓位', '订单', '账户', '下单'])
     await expect(page.locator('.kc-pane').getByRole('heading', { name: absent, exact: true })).toHaveCount(0)
-  await page.screenshot({ path: '.scratchpad/cn-first-screen.png' })
+  await page.screenshot({ path: testInfo.outputPath('cn-first-screen.png') })
 
   // 交易布局还在模板里：从模板新建后有图表、自选、盘口梯。
   await page.getByRole('button', { name: '新建' }).click()
