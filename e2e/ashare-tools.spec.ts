@@ -34,15 +34,16 @@ test('ashare-tools-breadth', async ({ page }) => {
   const indices = page.locator('.kc-an-grid').first().locator('[data-row]')
   await expect(indices).toHaveCount(9)
   await expect(indices.first()).toContainText(/[+−]\d+\.\d\d%/)
-  // 涨跌家数三段、十一档分布，柱顶都是家数。
+  // 涨跌家数三段、十一档分布，柱顶都是家数；家数带千分位（1,950）。
   await expect(page.locator('.kc-an-segbar-legend').first().locator('li')).toHaveText([
-    /上涨\s*\d+ · \d+\.\d%/,
-    /平盘\s*\d+ · \d+\.\d%/,
-    /下跌\s*\d+ · \d+\.\d%/,
+    /上涨\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
+    /平盘\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
+    /下跌\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
   ])
-  const counts = page.locator('.kc-an-bucket-count')
+  // 分布柱是 KatanaUI 的 DistributionBars（#2192）：柱顶的家数带千分位。
+  const counts = page.locator('[data-slot="distribution-bin"] .k-dist-count')
   await expect(counts).toHaveCount(11)
-  for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d+$/)
+  for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d{1,3}(,\d{3})*$/)
   // 情绪分：总分是 0 到 100 的整数，档位写成界面上的字；六个维度各有一个数，没有哪个是「—」。
   const gauges = page.locator('.kc-an-gauge')
   await expect(gauges).toHaveCount(7)

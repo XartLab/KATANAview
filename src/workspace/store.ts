@@ -10,6 +10,7 @@ import { sourceHealth } from '../connections/source-health'
 import { connectedSources, datasetProvider, decodeDatasetChoices, sourceById } from '../connections/sources'
 import { now as clockNow } from '../connections/clock'
 import { createBriefBook, type BriefPort } from '../analysis/brief/book'
+import { markTab, NO_TAB_MARKS, pruneMarks, type TabMarks } from './tab-attention'
 import { log } from '../logging/log'
 import {
   agentKey,
@@ -140,6 +141,7 @@ import {
   importWorkspace,
   applyLayoutPreset,
   isolatePane,
+  mergePane,
   movePane,
   loadWorkspaceState,
   renameWorkspace,
@@ -150,6 +152,7 @@ import {
   serializeWorkspaceState,
   setGroupSymbol,
   setSplitRatio,
+  splitPane,
   setDrawingSync,
   setSyncFlag,
   setWorkspaceReplay,
@@ -172,7 +175,7 @@ import {
   writeDrawings,
   receiveGlobalDrawings,
 } from './model'
-import { presetCount, type LayoutPresetId } from './split-tree'
+import { presetCount, type LayoutPresetId, type PaneDirection } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { WORKSPACE_TEMPLATES } from './templates'
@@ -193,6 +196,8 @@ export type ConsoleState = {
   templates: TemplateLibrary
   prefs: Prefs
   archiveStatus: ArchiveStatus
+  /** 看不见的页签上记着的事（#2291，tab-attention.ts）：面板 id → 每类几次。不存档；面板成了当前页或没了就清掉。 */
+  attention: TabMarks
   /**
    * 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。snapshot 是打开设置栏那一刻这个面板的设置，
    * 「撤销本次修改」（settingsRevert）把它整份换回来；在栏里换页、换对象不重记。
@@ -248,6 +253,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     oneTap: false,
     tradeAccount: '',
     closeMute: null,
+    workspaceTourSeen: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
@@ -289,6 +295,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       oneTap: value.oneTap === true,
       tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
       closeMute: decodeCloseMute(value.closeMute),
+      workspaceTourSeen: value.workspaceTourSeen === true,
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
@@ -368,6 +375,7 @@ export function createConsoleController(
     templates: loadTemplates(storage),
     prefs: loadPrefs(storage, []),
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
+    attention: NO_TAB_MARKS,
     settingsDock: null,
     trial: null,
     history: {},
@@ -484,6 +492,9 @@ export function createConsoleController(
     store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
   }
 
+  // 「请切到工作区」的听众（requestWorkspace）：显示着工作区的界面登记进来，不进存档、不跨窗口。
+  // 返回的 Promise（路由的 navigate）在切换走完（或被后来的切换顶掉）时结束，requestWorkspace 等它再看切过去没有。
+  const workspaceRequests = new Set<(id: string) => unknown>()
   const update = (change: (current: WorkspaceState) => WorkspaceState): boolean => {
     const current = store.state.workspace
     const next = change(current)
@@ -491,6 +502,12 @@ export function createConsoleController(
     commit(next)
     return true
   }
+  /**
+   * 格子的拆分、合并、上下左右换位（movePane / mergePane / splitPane）写布局只走这一处（#2295）。布局撤销（#2283）合入后，
+   * 把这里的 `update(change)` 换成 `updateLayoutRecorded(workspaceId, change)`，这几种操作就都记进布局历史、能撤销。
+   */
+  const updatePaneLayout = (workspaceId: string, change: (current: WorkspaceState) => WorkspaceState): boolean =>
+    update(change)
 
   const endTrial = (verb: string, accepted = false) => {
     const trial = store.state.trial
@@ -812,6 +829,16 @@ export function createConsoleController(
     return result
   }
 
+  // 页签上的记号（#2291）：面板成了它那一格的当前页（不管是点的、拖的、关掉旁边的还是 Agent 换的）或没了，就清掉。
+  let markedFor: WorkspaceState | null = null
+  const stopMarkPruning = store.subscribe(() => {
+    const { workspace, attention } = store.state
+    if (workspace === markedFor) return
+    markedFor = workspace
+    const kept = pruneMarks(attention, workspace)
+    if (kept !== attention) store.setState((current) => ({ ...current, attention: kept }))
+  })
+
   // 撤销与重做（#696，做法见 undo.ts）：每个面板一份历史，记在这里；动作改成了才记，换品种、周期不记。
   const histories = new Map<string, History>()
   const setHistory = (widgetId: string, history: History) => {
@@ -908,13 +935,16 @@ export function createConsoleController(
   }
 
   const panelAction = (widgetId: string, action: PanelAction, by?: AgentWriter): ActionResult =>
-    action.type === 'whiteboard'
-      ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-          whiteboardAction(widgetId, action, by),
-        )
-      : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-          recordedPanelAction(widgetId, action),
-        )
+    // 页签上的灯只认工作台自己的事件源（#2291）：Agent 要提醒人，走它自己的对话与收件箱。
+    by && action.type === 'attention'
+      ? fail(t`Agent 不能给页签点灯`)
+      : action.type === 'whiteboard'
+        ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
+            whiteboardAction(widgetId, action, by),
+          )
+        : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
+            recordedPanelAction(widgetId, action),
+          )
 
   const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
@@ -1140,6 +1170,12 @@ export function createConsoleController(
         link.deliver([widgetId], { type: 'drawingTool', tool: action.tool })
         return ok()
       }
+      case 'attention': {
+        // 看不见的页签才记（tab-attention.ts）；是视图状态，不进存档。
+        const next = markTab(store.state.attention, store.state.workspace, widgetId, action.topic, action.on)
+        if (next !== store.state.attention) store.setState((current) => ({ ...current, attention: next }))
+        return ok()
+      }
       case 'template': {
         const book = store.state.templates[widget.kind] ?? emptyBook()
         const outcome = applyTemplateAction(spec, book, widget.config, action)
@@ -1350,6 +1386,7 @@ export function createConsoleController(
       stopBridge()
       bridge.dispose()
       locks.dispose()
+      stopMarkPruning.unsubscribe()
     },
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
@@ -1568,6 +1605,11 @@ export function createConsoleController(
     setCloseMute: (mute: CloseMute) => {
       const prefs = freshPrefs()
       if (prefs.closeMute !== mute) commitPrefs({ ...prefs, closeMute: mute })
+    },
+    /** 工作区教程看过了（#2290）：关掉引导时记 true，首次进工作区不再自动弹。从存储现读再改（别的窗口可能刚改过）。 */
+    setWorkspaceTourSeen: (seen: boolean) => {
+      const prefs = freshPrefs()
+      if (prefs.workspaceTourSeen !== seen) commitPrefs({ ...prefs, workspaceTourSeen: seen })
     },
     /** 显示时区（全局一个，所有面板与图表共用，图表可单独改）：从存储现读再改；不认识的名字不改。 */
     setDisplayZone: (zone: DisplayZone) => {
@@ -1970,8 +2012,48 @@ export function createConsoleController(
       )
       return moved ? { ok: true } : fail(t`没有移动：面板或格子不存在、拖在原地、放不下，或格子已满`)
     },
-    movePane: (workspaceId: string, paneId: PaneId, direction: 'left' | 'right') =>
-      update((current) => movePane(current, workspaceId, paneId, direction)),
+    movePane: (workspaceId: string, paneId: PaneId, direction: PaneDirection) =>
+      updatePaneLayout(workspaceId, (current) => movePane(current, workspaceId, paneId, direction)),
+    /** 合并相邻格子（#2295，KatanaUI#107 差距表第 5 项）：这一格吞掉那个方向上共用一整条边的格子，面板并成标签；合不了返回 false、不动。 */
+    mergePane: (workspaceId: string, paneId: PaneId, direction: PaneDirection) =>
+      updatePaneLayout(workspaceId, (current) => mergePane(current, workspaceId, paneId, direction)),
+    /** 拆分格子：这一格一分为二，右 / 下多出一个空格子；窗格满了返回 false、不动。 */
+    splitPane: (workspaceId: string, paneId: PaneId, side: 'right' | 'down') =>
+      updatePaneLayout(workspaceId, (current) =>
+        splitPane(current, workspaceId, paneId, side, `p-${crypto.randomUUID()}`),
+      ),
+    /**
+     * 请这个窗口切到某个工作区（命令搜索与 Agent 的 switchWorkspace 用）：工作区由路由打开，控制器自己不改路由，
+     * 先拿到工作区的锁（决策记录 0028），再把请求交给正在显示工作区的界面（onWorkspaceRequest），界面照 Ctrl+数字 那样导航过去，
+     * 路由再拿锁时是本窗口已经持有、一定成。先拿锁是因为 elsewhere() 是上次刷新时的样子，别的窗口可能刚把它打开（PR #2298 审查）。
+     * 工作区不存在、在另一个窗口里开着（拿不到锁）、或这个窗口没有界面在听时不切，返回原因。
+     */
+    requestWorkspace: async (id: string): Promise<ActionResult> => {
+      if (!hasWorkspace(id)) return fail(t`工作区不存在`)
+      if (locks.elsewhere().has(id)) return fail(t`这个工作区在另一个窗口里开着`)
+      if (workspaceRequests.size === 0) return fail(t`这个窗口没有在显示工作区`)
+      const had = locks.held().has(id)
+      if (!(await locks.claim(id))) return fail(t`这个工作区在另一个窗口里开着`)
+      // 等锁的时候工作区被删了、或界面卸掉了：放掉刚拿的锁，不切。
+      if (!hasWorkspace(id) || workspaceRequests.size === 0) {
+        if (!had) locks.release(id)
+        return fail(hasWorkspace(id) ? t`这个窗口没有在显示工作区` : t`工作区不存在`)
+      }
+      await Promise.allSettled([...workspaceRequests].map((listener) => listener(id)))
+      // 界面没真切过去（导航被后来的切换顶掉、后来那个又拿不到锁）：放掉刚拿的锁，不然这个窗口白占着它，别的窗口也打不开（PR #2298 审查）。
+      // 切过去了的话路由拿锁时本窗口已经持有，锁留着；切到别处成功的那次会把它连同别的一起放掉（claimWorkspace）。
+      // 没切过去就照实回没切成，命令搜索与 Agent 不能把它当成功。
+      if (store.state.workspace.activeWorkspaceId !== id) {
+        if (!had) locks.release(id)
+        return fail(t`没切过去：被后来的切换顶掉了`)
+      }
+      return ok()
+    },
+    /** 界面登记「请切到工作区」的处理（可以返回 Promise：切换走完才结束）；返回注销函数。 */
+    onWorkspaceRequest: (listener: (id: string) => unknown) => {
+      workspaceRequests.add(listener)
+      return () => void workspaceRequests.delete(listener)
+    },
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */

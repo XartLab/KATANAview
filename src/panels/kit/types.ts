@@ -185,6 +185,11 @@ export type PanelAction =
    * 拿着的工具是视图状态，不存档：宿主经联动通道（link-bus 的 drawingTool）只递给这一个面板。面板认不认得这个工具由 spec.drawingTools 说。
    */
   | { type: 'drawingTool'; tool: string | null }
+  /**
+   * 看不见的页签上有事（#2291，KatanaUI#107「注意力」）：on 为 true 给这个面板记一笔 topic 那类事，false 撤掉这一类（断线恢复了）。
+   * 只给工作台自己的事件源发（workspace/follow-tab-attention.ts）；面板正在前面时不记，成了格子里的当前页就清掉。不存档、不进撤销，Agent 不能发。
+   */
+  | { type: 'attention'; topic: AttentionTopic; on: boolean }
   | { type: 'column'; id: string; visible?: boolean; width?: number }
   | { type: 'moveColumn'; id: string; to: number }
   | { type: 'tool'; id: string; hidden: boolean }
@@ -392,4 +397,19 @@ export type PanelSpec = {
   dialogs?: Record<string, ComponentType<PanelDialogProps>>
   /** 当前状态（给 Agent 的 describe 用）；省略时视为未连接。 */
   status?: (instance: PanelInstance) => PanelStatus
+  /**
+   * 哪些事算这个面板的事（#2291）：页签没在前面时命中的事在页签上点灯，切过去清掉。省略是什么都不认。
+   * 常用的两种写法在 kit/attention.ts（同品种的、某几类全认）。
+   */
+  attention?: (signal: AttentionSignal, instance: PanelInstance) => boolean
 }
+
+/**
+ * 工作台里能让页签点灯的三类事（#2291）：feed 是面板品种的数据源断开（恢复了撤掉），alert 是价格告警触发，fill 是执行网关的新成交。
+ * 同一个页签上有几类时，灯取最重的那一类（轻重见 kit/attention.ts 的 TOPIC_ORDER）。
+ */
+export type AttentionTopic = 'fill' | 'alert' | 'feed'
+export type AttentionSignal =
+  | { topic: 'feed'; symbol: string }
+  | { topic: 'alert'; symbol: string }
+  | { topic: 'fill'; account: string; instrument: string }
