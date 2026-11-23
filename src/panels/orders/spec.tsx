@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { groupTool } from '../kit/common-tools'
+import { anyOf } from '../kit/attention'
 import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-tables/ledger-tools'
@@ -19,4 +20,6 @@ export const ordersSpec: PanelSpec = {
   Body: OrdersBody,
   dialogs: LEDGER_DIALOGS,
   status: () => 'ready',
+  // 新成交会改委托的状态：哪个账户的都算（面板不按账户筛灯，#2291）。
+  attention: anyOf('fill'),
 }

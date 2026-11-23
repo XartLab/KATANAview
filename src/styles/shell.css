@@ -1055,6 +1055,15 @@ html.is-pane-dragging * {
   font-weight: 600;
   user-select: none;
 }
+/* 没在前面的页签有事时的灯（#2291）：在名字前面，左边留名字原来的 8px，灯和字之间取一半。 */
+.kc-widget-tab-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding-left: 8px;
+}
+.kc-widget-tab-mark + .kc-widget-tab-label {
+  padding-left: 4px;
+}
 /* × 悬停才出（当前标签常在）。位置一直留着：悬停时标签不变宽、字不被盖。 */
 .kc-widget-tab-close {
   display: inline-flex;

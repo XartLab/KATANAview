@@ -142,6 +142,7 @@ k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'upPct', price
 如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
 拿起绘图工具也走这个通道：`{ type: 'drawingTool', tool: 'trend-line' }`（`tool` 是绘图工具的 id，`null` 是放下），跟在绘图栏里点一样，图上开始等落点；
 拿着的工具不存档，不认得的工具返回 `ok: false`。
+页签上的灯（面板动作 `attention`，看不见的页签有事时点亮）只认工作台自己的告警、成交、断线，Agent 发它返回 `ok: false`。
 副图的折叠与先后也走同一个通道：`{ type: 'layer', id, collapsed: true }` 把这个副图收成细条（`false` 展开），`{ type: 'moveLayer', id, to }` 把图层挪到第 `to` 位
 （从 0 数，超出夹到头尾；副图的先后就是图层的先后），最大化是设置 `maximizedPane`（图层 id，空是没有）：`{ type: 'set', key: 'maximizedPane', value: id }`。
 指标模板（跟账户走，存在个人偏好里）：`{ type: 'indicatorTemplate', op: 'save', name }` 把这张图上的指标与参数存成 `name`（不含比较品种、品种、画图，同名替换），
