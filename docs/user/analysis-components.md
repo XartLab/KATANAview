@@ -121,20 +121,20 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 | `Sidebar` | `children`（恰好两个）、`side`（`start` / `end`，哪个是窄的）、`sideWidth`（px，默认 240）、`contentMin`（宽的那块最少占几成，默认 0.5）、`gap` | 一窄一宽并排，放不下上下叠 |
 | `Text` | `text`、`variant`（`title` / `body` / `note`） | 小标题、正文、说明与出处 |
 | `Headline` | `parts`、`cite`（可选） | 结论句：一句话放在工具最上面。`parts` 是一列，文字是句式，`{ "value": 平台函数的调用, "format": "percent" / "price" / "number" / "text", "tone": "auto" / "up" / "down" / "accent" }` 是算出来的数（`auto` 按正负上色，可再写 `digits`、`signed`）；值没到写「—」；`cite` 见下面「来源角标」 |
-| `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`）、`cite`（可选） | 读数；`lg` 只给最要紧的那个数 |
+| `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`）、`cite`（可选）、`display`（`card` / `lcd`）、`note` | 读数；`lg` 只给最要紧的那个数；`lcd` 见下面「组件卡画法」 |
 | `Table` | `columns`（可选；`key`、`label`、`format`、`digits`、`signed`、`map`、`unitKey`、`toneVs`、`channel`）、`rows`、`link`、`linkAs`、`sortBy`、`descending`、`absolute`、`limit`、`groupBy`、`empty` | 一个对象一行；给了 `link`（哪个字段）就能点行联动，`linkAs` 说 `link` 那个字段写进哪个通道（`symbol` 品种，默认；`sector` 板块；`tradeDate` 交易日）；列写了 `channel`（`sector` 或 `tradeDate`）的格子单独能点，点了把这一格的值写进那个通道，例如题材列写板块；`absolute` 按绝对值排。`rows` 绑 `query` 的结果时可以不写 `columns`，按字段说明出列（见下）。`groupBy` 是毫秒时间戳字段：行先按它排好，每到新的一天（显示时区）插一行日期。列的 `map` 把文字取值换成显示的字（`high` → 高），`unitKey` 把这一行的另一个字段接在数后面当单位，`toneVs` 让这一格跟这一行的另一个字段比（大涨色、小跌色）。`empty` 是没有行也没有原因时表身写的话 |
 | `GroupedList` | 跟 `Table` 一样的列与行，加 `groupBy`、`groupLabel`、`progress`（`label`、`done`、`total`）、`mutedField`、`mutedValues`、`mutedLabel` | 分组列表，见下 |
 | `FilterPills` | `label`、`value`（绑路径）、`options`（`label`、`value`），或 `rows` 加 `field`；`multiple` | 筛选药丸，见下 |
 | `SegmentBar` | `label`、`rows`、`segments`（`label`、`field`、`tone`） | 分段条，见下 |
-| `Gauge` | `label`、`value`、`min`（默认 0）、`max`（默认 1）、`format`、`digits`、`level`、`note` | 进度条加一句解释，见下 |
-| `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
+| `Gauge` | `label`、`value`、`min`（默认 0）、`max`（默认 1）、`format`、`digits`、`level`、`note`、`display`（`bar` / `meter` / `needle` / `sync`）、`warnAbove`、`dangerBelow`、`mark` | 进度条加一句解释，见下；仪表形态见「组件卡画法」 |
+| `Sparkline` | `values`、`label`；画成瓦片再加 `display: "tile"`、`value`、`format`、`change`、`threshold`、`lowerIsBetter` | 一列数从旧到新，按头尾涨跌上色；瓦片见「组件卡画法」 |
 | `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label`；或 `rows`、`buckets`（`label`、`field`、`tone`）、`summary` | 等宽分组，`signed` 时按正负上色并标出 0；给 `rows` 与 `buckets` 时画分好档的分布柱，见下 |
 | `BarList` | `rows`、`nameField`、`valueField`、`detailed`、`upField`、`downField`、`membersField`、`members`、`link`、`sortBy`、`descending`、`limit` | 居中条列表，见下 |
 | `Feed` | `rows`、`timeField`、`nameField`、`typeField`、`map`、`valueField`、`detailField`、`format`、`keyField`、`link`、`limit` | 时间流，见下 |
 | `Series` | `label`、`rows`、`xField`、`series`（`field`、`label`、`kind`）、`format`、`regimes`（`field`、`label`、`states`） | 序列图，可带状态带，见下 |
 | `Treemap` | `rows`、`nameField`、`sizes`、`colors`、`groups`（各是 `label`、`field`）、`limit`、`link` | 市场热图，见下 |
 | `Waterfall` | `label`、`rows`、`start`（`label`、`field`）、`steps`、`end`、`format` | 瀑布，见下 |
-| `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
+| `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`）、`light` | 小牌子；意思写在字里，颜色只是辅助；`light` 见「组件卡画法」 |
 | `Button` | `label`、`action` | `functionCall` 调本地函数（如 `link`），`event` 把一句话交给 Agent |
 | `Plot` | `spec`、`data`、`params`（可选）、`label`（可选） | 图形语法视图，见下面「图、变换与输入控件」 |
 | `NumberInput` | `label`、`value`、`min`、`max`、`step`、`unit` | 数字框；`value` 绑 `{ "path": "/params/名字" }` |
@@ -164,6 +164,23 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 
 **进度条（`Gauge`）。** 照 TradingView 的进度条和长桥的「情绪」：名字、数、档位词（`level`），一条从 `min` 到 `max` 的进度条，
 下面一句 `note` 说明这个数怎么来的。取表里的一个数用平台函数 `field`。
+
+**组件卡画法。** 几种组件可以换成控制台组件卡的样子（照 `design/katana-console/project/components` 的卡），不写就照旧：
+
+- `Readout` 写 `"display": "lcd"`：读数窗，点阵小标签、LCD 数字，`note` 是数下面一行小字；没有数写「—」，取不到时原因写在小字里。
+  `note` 只在读数窗里画，写在默认的读数卡上定义检查会报错。
+- `Gauge` 写 `"display"`：`meter` 点阵条、`needle` 指针加 0/25/50/75/100 刻度（刻度是数在 `min` 到 `max` 之间的百分位，不是数本身）、
+  `sync` 齿条加右边的大百分比（只给进度）。`warnAbove`（到了转琥珀）、`dangerBelow`（低于转红）只在这三种形态里画，
+  `mark`（一根上限线）只在 `meter`、`sync` 里画（指针没有刻度线）；写在画不出它的形态上定义检查会报错，提示改写 `display` 或删掉。
+  阈值没有默认数，由写定义的人给。
+- `Sparkline` 写 `"display": "tile"`：KPI 瓦片，标签、`value` 的数（必写，来自平台函数）、迷你线、带正负号的 `change`（小数，0.012 是 1.2%）；
+  `threshold` 画一条琥珀虚线，`lowerIsBetter` 让线用中性灰（回撤、延迟这类越低越好的数）。
+  `value`、`format`、`change`、`threshold`、`lowerIsBetter` 只在瓦片里画，写在迷你线（不写 `display` 或写 `line`）上定义检查会报错。
+- `Badge` 写 `light`：`{ "取值": "off" | "on" | "ok" | "warn" | "danger" }`，把文字的取值映成指示灯，没列的、取不到的都熄；灯旁边照样写字。
+  写了 `light` 颜色由灯定，再写 `tone` 定义检查会报错。
+
+停住的值（数据源这一次没更新，留着最后一次的数）在读数窗、进度条、仪表、瓦片里照最后一次的数画，下面写「停在 14:32 · 原因」，跟普通读数一样；
+仪表停住时不按阈值转琥珀或红，换成停用的灰。
 
 **分好档的分布柱（`Histogram` 的 `rows` 写法）。** 照长桥「涨跌分布」：取 `rows` 的第一行，每档一个字段，柱顶标家数、柱下写档名；
 取不到的档柱顶写「—」、不画柱，不当成 0，负数也写「—」、不进汇总；各档都取不到或都是 0（盘前、休市）时不画柱，只写原因或「—」。

@@ -6,6 +6,7 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../i18n/i18n'
+import { renderProblem } from '../i18n/problem'
 import { AttributionChart } from './adapters/AttributionChart'
 import { DateRangeField, asRange } from './adapters/DateRangeField'
 import { EventCalendarView } from './adapters/EventCalendarView'
@@ -154,6 +155,176 @@ describe('新增件：样例定义与目录', () => {
         },
       ]),
     ).toThrow()
+  })
+})
+
+describe('组件卡的画法（#669）：定义与目录', () => {
+  const call = (name: string, args: Record<string, unknown> = {}) => ({ call: name, args })
+  const quote = call('quote', { symbol: { path: '/symbol' }, field: 'last' })
+  const definitionWith = (component: Record<string, unknown>) => ({
+    title: '组件卡',
+    components: [
+      { id: 'root', component: 'Column', children: ['x'] },
+      { id: 'x', ...component },
+    ],
+  })
+  const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
+    new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+      version: 'v1.0',
+    }).processMessages([
+      {
+        version: 'v1.0',
+        createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components as never },
+      },
+    ])
+  const samples = {
+    lcd: definitionWith({ component: 'Readout', label: '总资产', value: quote, display: 'lcd', note: 'USDT' }),
+    meter: definitionWith({
+      component: 'Gauge',
+      label: '敞口',
+      value: quote,
+      display: 'meter',
+      warnAbove: 0.8,
+      mark: 0.9,
+    }),
+    needle: definitionWith({
+      component: 'Gauge',
+      label: 'RS',
+      value: quote,
+      max: 100,
+      display: 'needle',
+      dangerBelow: 30,
+    }),
+    tile: definitionWith({
+      component: 'Sparkline',
+      label: '净值',
+      values: call('closes', {
+        symbol: { path: '/symbol' },
+        interval: { path: '/interval' },
+        count: { path: '/count' },
+      }),
+      display: 'tile',
+      value: quote,
+      change: quote,
+      threshold: 1,
+      lowerIsBetter: false,
+    }),
+    light: definitionWith({
+      component: 'Badge',
+      text: call('field', { table: call('query', { dataset: 'cn.lock' }), column: 'state' }),
+      light: { locked: 'warn', open: 'ok' },
+    }),
+  }
+
+  for (const [name, sample] of Object.entries(samples))
+    it(`${name}：定义过 checkDefinition，目录收得下`, () => {
+      expect(checkDefinition(sample, COMPONENT_NAMES)).toEqual({ ok: true, definition: sample })
+      expect(surface(`card-${name}`, sample)).not.toThrow()
+    })
+
+  it('瓦片的数与变化写死、表盘写错形态、灯写错状态的被挑出来', () => {
+    const literal = definitionWith({ component: 'Sparkline', values: quote, display: 'tile', value: 1.2 })
+    expect(checkDefinition(literal, COMPONENT_NAMES).ok).toBe(false)
+    const change = definitionWith({ component: 'Sparkline', values: quote, display: 'tile', value: quote, change: 0.1 })
+    expect(checkDefinition(change, COMPONENT_NAMES).ok).toBe(false)
+    expect(
+      surface('bad-display', definitionWith({ component: 'Gauge', label: 'x', value: quote, display: 'ring' })),
+    ).toThrow()
+    expect(surface('bad-light', definitionWith({ component: 'Badge', text: 'x', light: { x: 'green' } }))).toThrow()
+  })
+
+  it('写了却画不出来的被挑出来，说清怎么改：bar 上的阈值与刻度线、不写 value 的瓦片（#669 独立审查）', () => {
+    const problems = (definition: unknown) => {
+      const result = checkDefinition(definition, COMPONENT_NAMES)
+      return result.ok ? [] : result.problems.map((problem) => renderProblem(problem, i18n))
+    }
+    for (const display of [undefined, 'bar'])
+      expect(
+        problems(definitionWith({ component: 'Gauge', label: 'x', value: quote, display, warnAbove: 0.8, mark: 0.9 })),
+        String(display),
+      ).toEqual([
+        '组件 x 的 warnAbove：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值；要用就写 "display": "meter"（或 needle、sync），不用就删掉 warnAbove',
+        '组件 x 的 mark：只在 display 是 meter 或 sync 时画，进度条（bar）和指针（needle）不画刻度线；要用就写 "display": "meter"（或 sync），不用就删掉 mark',
+      ])
+    expect(problems(definitionWith({ component: 'Gauge', label: 'x', value: quote, dangerBelow: 0.3 }))).toHaveLength(1)
+    expect(problems(samples.meter)).toEqual([])
+    expect(problems(definitionWith({ component: 'Sparkline', values: quote, display: 'tile' }))).toEqual([
+      '组件 x 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "call": "field", … }）：不写的话瓦片上的数永远是「—」',
+    ])
+    expect(problems(definitionWith({ component: 'Sparkline', values: quote }))).toEqual([])
+  })
+
+  it('同类的静默忽略也拦（#669 第二轮独立审查）：指针上的刻度线、迷你线上的瓦片属性、卡片读数的 note、带灯徽标的 tone', () => {
+    const problems = (definition: unknown) => {
+      const result = checkDefinition(definition, COMPONENT_NAMES)
+      return result.ok ? [] : result.problems.map((problem) => renderProblem(problem, i18n))
+    }
+    // 指针形态（needle）不画刻度线；阈值照样画。meter、sync 的刻度线照旧放行。
+    expect(
+      problems(
+        definitionWith({ component: 'Gauge', label: 'x', value: quote, display: 'needle', dangerBelow: 30, mark: 50 }),
+      ),
+    ).toEqual([
+      '组件 x 的 mark：只在 display 是 meter 或 sync 时画，进度条（bar）和指针（needle）不画刻度线；要用就写 "display": "meter"（或 sync），不用就删掉 mark',
+    ])
+    expect(
+      problems(definitionWith({ component: 'Gauge', label: 'x', value: quote, display: 'sync', mark: 0.5 })),
+    ).toEqual([])
+    // Sparkline 不写 display 或写 line：瓦片的数、写法、变化、阈值、越低越好都不画。
+    for (const display of [undefined, 'line'])
+      expect(
+        problems(
+          definitionWith({
+            component: 'Sparkline',
+            values: quote,
+            display,
+            value: quote,
+            format: 'percent',
+            change: quote,
+            threshold: 1,
+            lowerIsBetter: true,
+          }),
+        ),
+        String(display),
+      ).toEqual(
+        ['value', 'format', 'change', 'threshold', 'lowerIsBetter'].map(
+          (prop) =>
+            `组件 x 的 ${prop}：只在 display 是 tile（KPI 瓦片）时画，迷你线（line）只画走势；要用就写 "display": "tile"，不用就删掉 ${prop}`,
+        ),
+      )
+    expect(problems(samples.tile)).toEqual([])
+    // Readout 不是 lcd 时 note 不画。
+    for (const display of [undefined, 'card'])
+      expect(
+        problems(definitionWith({ component: 'Readout', label: 'x', value: quote, display, note: 'USDT' })),
+        String(display),
+      ).toEqual([
+        '组件 x 的 note：只在 display 是 lcd（读数窗）时画，默认的读数卡不画；要用就写 "display": "lcd"，不用就删掉 note',
+      ])
+    expect(problems(samples.lcd)).toEqual([])
+    // Badge 写了 light 就是灯，tone 不起作用。
+    expect(problems(definitionWith({ component: 'Badge', text: 'x', tone: 'warn', light: { x: 'warn' } }))).toEqual([
+      '组件 x 的 tone：写了 light 就画成指示灯，灯的颜色由 light 定，tone 不起作用；删掉 tone，或不要灯就删掉 light',
+    ])
+    expect(problems(definitionWith({ component: 'Badge', text: 'x', tone: 'warn' }))).toEqual([])
+  })
+
+  it('新属性都带 describe，Agent 说明里有它们', () => {
+    const schema = createKatanaCatalog(env).catalogSchema as {
+      components: Record<string, { properties?: Record<string, { description?: string }> }>
+    }
+    const added: Record<string, readonly string[]> = {
+      Readout: ['display', 'note'],
+      Gauge: ['display', 'warnAbove', 'dangerBelow', 'mark'],
+      Sparkline: ['display', 'value', 'format', 'change', 'threshold', 'lowerIsBetter'],
+      Badge: ['light'],
+    }
+    for (const [name, props] of Object.entries(added))
+      for (const prop of props)
+        expect(schema.components[name]?.properties?.[prop]?.description, `${name}.${prop}`).toBeTruthy()
+    const guide = analysisGuide()
+    for (const said of ['lcd 读数窗', 'needle 指针刻度', 'tile KPI 瓦片', '指示灯 { 取值: off|on|ok|warn|danger }'])
+      expect(guide).toContain(said)
   })
 })
 

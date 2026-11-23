@@ -719,9 +719,17 @@ msgstr "{label} ← {name}（不能用：{0}）"
 msgid "{label} 的数据源"
 msgstr "{label} 的数据源"
 
+#: src/analysis/adapters/KpiTile.tsx
+msgid "{label} 的走势，{points} 个点"
+msgstr "{label} 的走势，{points} 个点"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "{label}：{message}"
 msgstr "{label}：{message}"
+
+#: src/analysis/adapters/KpiTile.tsx
+msgid "{label}：没有走势数据"
+msgstr "{label}：没有走势数据"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/credentials.ts
@@ -5561,6 +5569,10 @@ msgstr "到期"
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.expiryPast"
 msgstr "到期时间要在现在之后"
+
+#: src/analysis/katana-catalog.tsx
+msgid "刻度线"
+msgstr "刻度线"
 
 #: src/analysis/ashare-tools.ts
 msgid "前 1 日"
@@ -11378,6 +11390,10 @@ msgstr "没有记录"
 msgid "没有评级"
 msgstr "没有评级"
 
+#: src/analysis/adapters/KpiTile.tsx
+msgid "没有走势数据"
+msgstr "没有走势数据"
+
 #: src/workspace/store.ts
 msgid "没有这个 Agent"
 msgstr "没有这个 Agent"
@@ -12803,6 +12819,11 @@ msgid "组件 {0} 引用了不存在的子组件：{child}"
 msgstr "组件 {0} 引用了不存在的子组件：{child}"
 
 #. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { \"call\": \"field\", … }）：不写的话瓦片上的数永远是「—」"
+msgstr "组件 {0} 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { \"call\": \"field\", … }）：不写的话瓦片上的数永远是「—」"
+
+#. placeholder {0}: item.id
 #. placeholder {1}: listOf(either, 'disjunction')
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
@@ -12815,8 +12836,33 @@ msgstr "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
+msgid "组件 {0} 的 {prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值；要用就写 \"display\": \"meter\"（或 needle、sync），不用就删掉 {prop}"
+msgstr "组件 {0} 的 {prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值；要用就写 \"display\": \"meter\"（或 needle、sync），不用就删掉 {prop}"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {prop}：只在 display 是 tile（KPI 瓦片）时画，迷你线（line）只画走势；要用就写 \"display\": \"tile\"，不用就删掉 {prop}"
+msgstr "组件 {0} 的 {prop}：只在 display 是 tile（KPI 瓦片）时画，迷你线（line）只画走势；要用就写 \"display\": \"tile\"，不用就删掉 {prop}"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
 msgid "组件 {0} 的 children 要恰好两个 id：一窄一宽"
 msgstr "组件 {0} 的 children 要恰好两个 id：一窄一宽"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 mark：只在 display 是 meter 或 sync 时画，进度条（bar）和指针（needle）不画刻度线；要用就写 \"display\": \"meter\"（或 sync），不用就删掉 mark"
+msgstr "组件 {0} 的 mark：只在 display 是 meter 或 sync 时画，进度条（bar）和指针（needle）不画刻度线；要用就写 \"display\": \"meter\"（或 sync），不用就删掉 mark"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 note：只在 display 是 lcd（读数窗）时画，默认的读数卡不画；要用就写 \"display\": \"lcd\"，不用就删掉 note"
+msgstr "组件 {0} 的 note：只在 display 是 lcd（读数窗）时画，默认的读数卡不画；要用就写 \"display\": \"lcd\"，不用就删掉 note"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 tone：写了 light 就画成指示灯，灯的颜色由 light 定，tone 不起作用；删掉 tone，或不要灯就删掉 light"
+msgstr "组件 {0} 的 tone：写了 light 就画成指示灯，灯的颜色由 light 定，tone 不起作用；删掉 tone，或不要灯就删掉 light"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
@@ -14175,6 +14221,10 @@ msgstr "赚钱"
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
 msgstr "走势"
+
+#: src/analysis/adapters/KpiTile.tsx
+msgid "走势，{points} 个点"
+msgstr "走势，{points} 个点"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
