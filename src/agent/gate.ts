@@ -203,8 +203,13 @@ export function createGate(controller: ConsoleController) {
                 record(writeSpec.entry(...args), outcome(settled), { approved: true })
                 return outcome(settled)
               }
-              // 切工作区要先拿到锁，run 返回 Promise；结果到了再记日志（同下面直接执行的那条路）
-              return result instanceof Promise ? result.then(settle) : settle(result)
+              // 切工作区要先拿到锁，run 返回 Promise；结果到了再记日志（同下面直接执行的那条路）。
+              // 执行出错（Promise 被拒）也记一条「接受了、没执行成」，再把原因交回待确认（PR #2298 审查）。
+              return result instanceof Promise
+                ? result.then(settle, (error: unknown) =>
+                    settle({ ok: false, message: error instanceof Error ? error.message : String(error) }),
+                  )
+                : settle(result)
             },
           })
           if (!submitted.ok) {

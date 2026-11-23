@@ -850,6 +850,26 @@ describe('布局：关闭、最大化、套预设、切工作区', () => {
     expect(seen).toEqual([])
   })
 
+  // PR #2298 审查：人接受以后执行出错（拿锁时抛了），Agent 日志里也要有这一条「接受了、没执行成」。
+  it('先问时人接受了、切工作区出错：记成没执行，Agent 日志里有这次接受和它的结果', async () => {
+    let broken = ''
+    const base = createWindowLocks({ manager: null, channel: null })
+    const locks: WindowLocks = {
+      ...base,
+      claim: (id) => (id === broken ? Promise.reject(new Error('锁坏了')) : base.claim(id)),
+    }
+    const { connect, controller, workspaceId } = await setup({ locks })
+    broken = controller.createWorkspace('ws-other')!
+    controller.activateWorkspace(workspaceId)
+    controller.onWorkspaceRequest(() => {})
+    const agent = connect('a', { panels: 'ask' })
+    const queued = agent.switchWorkspace(broken) as { status: string; id: string }
+    expect(queued.status).toBe('pending')
+    expect(await controller.proposals.accept(queued.id)).toEqual({ ok: false, message: '锁坏了' })
+    expect(controller.proposals.store.state.items.find((item) => item.id === queued.id)?.state).toBe('rejected')
+    expect(agent.history().at(-1)).toMatchObject({ approved: true, result: { ok: false, message: '锁坏了' } })
+  })
+
   it('先问时关面板、最大化在工作台上试穿，还原就回到原样', async () => {
     const { connect, controller, widgetId } = await setup()
     const agent = connect('a', { panels: 'ask' })
