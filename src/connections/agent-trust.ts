@@ -54,6 +54,12 @@ export const DATASET_TRUST = {
   'cn.futuresOI': { trust: 'platform', name: msg`期指会员持仓` },
   'cn.announcements': { trust: 'external', name: msg`上市公司公告` },
   'cn.auction': { trust: 'platform', name: msg`集合竞价` },
+  // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
+  'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },
+  'cn.rps': { trust: 'platform', name: msg`RPS 相对强度` },
+  'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
+  'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
+  'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

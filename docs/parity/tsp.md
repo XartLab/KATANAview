@@ -275,7 +275,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| L12 | 概念涨幅与 RPS 轮动 | 概念板块涨幅，RPS 轮动矩阵对话框 | 部分 | 内置工具「题材轮动」（`cn-theme-rotation`，题材 × 最近 5 个交易日的涨停只数）与「板块排行」；没有 RPS 轮动（要全市场日线与板块成分，`cn-board-members` 是占位） | [#2167] | `custom/concept-analysis/extension.tsx`；`components/RpsRotationDialog.tsx`；`操作说明书.md:634-643` |
+| L12 | 概念涨幅与 RPS 轮动 | 概念板块涨幅，RPS 轮动矩阵对话框 | 部分 | 内置工具「题材轮动」（`cn-theme-rotation`，题材 × 最近 5 个交易日的涨停只数）与「板块排行」；没有 RPS 轮动（全市场日线存档已有，`cn-board-members` 也已做，但板块 × RPS 的矩阵没做，口径没定） | [#2167] | `custom/concept-analysis/extension.tsx`；`components/RpsRotationDialog.tsx`；`操作说明书.md:634-643` |
 | L13 | 领涨主线与领跌方向 | 两张榜单 | 部分 | 内置工具「热门板块」按涨跌幅从高到低列前 200 个板块，领涨在上、领跌滚到底；没有单独的领跌榜 | [#2167] | `custom/concept-analysis/extension.tsx` |
 | L14 | 概念矩阵 | 按强度、涨幅、龙头、成交、跌幅切换的矩阵 | 部分 | 内置工具「题材轮动」是题材 × 5 个交易日的矩阵（`cn.themeMatrix`，格子是当天涨停只数）；TSP 的概念矩阵按涨幅或 RPS 着色，没有 | [#2167] | `custom/concept-analysis/extension.tsx` |
 | L15 | 龙头候选与评分拆解 | 6 因子龙头分（强势、承接、容量），主龙头加辅龙 | 没有 | 建议不做：龙头分是 TSP 自己的综合评分，派生指标不内置（#350） | [#171] | `custom/concept-analysis/extension.tsx` |

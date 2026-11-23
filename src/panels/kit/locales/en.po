@@ -260,6 +260,10 @@ msgstr "4 hours"
 msgid "5 分钟"
 msgstr "5 minutes"
 
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "A 股分类"
+msgstr "A-share categories"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "Ask（主动买）"
 msgstr "Ask (aggressive buy)"
@@ -365,6 +369,10 @@ msgstr "Trade date"
 msgid "从图上移除"
 msgstr "Remove from chart"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgid "代码、拼音首字母或名称…"
+msgstr "Code, pinyin initials or name…"
+
 #. placeholder {0}: label(step)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
@@ -463,6 +471,10 @@ msgstr "Select a template first"
 msgid "先选中或新建一个模板"
 msgstr "Select or create a template first"
 
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "全部"
+msgstr "All"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "全部显示"
 msgstr "Show all"
@@ -479,6 +491,10 @@ msgstr "Off (default): closing and reversing ask for confirmation first. On: ord
 #: src/panels/kit/SettingsDock.tsx
 msgid "关闭设置"
 msgstr "Close settings"
+
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "其他市场"
+msgstr "Other markets"
 
 #: src/panels/kit/watchlists.ts
 msgid "最后一个列表不能删"
@@ -782,6 +798,11 @@ msgstr "No indicators on the chart."
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "No drawings on the chart."
+
+#: src/panels/kit/SymbolBlock.tsx
+msgctxt "button"
+msgid "在其他市场里找"
+msgstr "Search other markets"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"

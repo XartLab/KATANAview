@@ -7,7 +7,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net'
 import { zipSync } from 'fflate'
 import { isTradingDay } from '@katanaview/market/rules'
-import type { AshareEndpoints } from '../exchanges/ashare/index.ts'
+import type { AshareEndpoints } from '../exchanges/ashare/endpoints.ts'
 import { withinRetention } from '../exchanges/ashare/pools.ts'
 
 const DAY = 86_400_000
@@ -296,6 +296,30 @@ export function fakeMoneyflow(path: string, query: URLSearchParams): Record<stri
   return query.get('asc') === '1' ? rows.reverse() : rows
 }
 
+/** 新浪板块成分（#2167）：fake 板块里放茅台、宁德时代、中芯国际三只；别的板块或第二页回 []。数值是确定的，不是真实行情。 */
+export function fakeMembers(node: string, page: number): Record<string, unknown>[] {
+  if (!/^(new|gn)_fake\d$/.test(node) || page !== 1) return []
+  const rows: [FakeSecurity, number][] = [
+    [FAKE_SECURITIES[0], 10],
+    [FAKE_SECURITIES[7], 2.5],
+    [FAKE_SECURITIES[1], -1.5],
+  ]
+  return rows.map(([security, change]) => ({
+    symbol: `${security.prefix}${security.code}`,
+    code: security.code,
+    name: nameOf(security),
+    trade: security.base.toFixed(3),
+    pricechange: 1,
+    changepercent: change,
+    amount: 1e9,
+    volume: 1e7,
+    ticktime: '15:00:00',
+    mktcap: 1e7,
+    nmc: 5e6,
+    turnoverratio: 1.5,
+  }))
+}
+
 /**
  * 同花顺热榜（#1801，形状照 2026-11-12 的真实响应，见 exchanges/ashare/ths-hot.ts）：人气榜三只、飙升榜两只；标签、概念用英文占位。
  */
@@ -359,6 +383,7 @@ export type FakeAshare = {
       | 'sina'
       | 'ths'
       | 'sinamf'
+      | 'sinamem'
       | 'thshot'
       | 'emnews'
       | 'sinaq'
@@ -865,6 +890,16 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
         ),
         'application/json; charset=gbk',
       )
+    if (upstream === 'sinamem')
+      // 新浪板块成分（形状照 2026-11-20 的真实响应，见 exchanges/ashare/board-members.ts）：中文写成 \uXXXX；
+      // fake 的板块代码 new_fake1 / gn_fake1 里放三只票，别的板块代码回 []；一页最多 100 条，这里不够一页。
+      return send(
+        response,
+        200,
+        JSON.stringify(
+          fakeMembers(url.searchParams.get('node') ?? '', Number(url.searchParams.get('page') ?? 1)),
+        ).replace(/[\u0080-￿]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`),
+      )
     if (upstream === 'thshot') return send(response, 200, fakeHotList(url.searchParams.get('list_type') ?? ''))
     if (upstream === 'emnews') return send(response, 200, fastNews())
     if (upstream === 'sinaq') {
@@ -956,6 +991,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       thsLimitUp: `${base}/ths/dataapi/limit_up/limit_up_pool`,
       thsHot: `${base}/thshot/fuyao/hot_list_data/out/hot_list/v1/stock`,
       sinaMoneyflow: `${base}/sinamf/MoneyFlow`,
+      sinaMembers: `${base}/sinamem/getHQNodeData`,
       eastmoneyNews: `${base}/emnews/comm/web/getFastNewsList`,
       sinaQuote: `${base}/sinaq/list=`,
       sinaFuturesKline: `${base}/sinaq/kline`,

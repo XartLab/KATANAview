@@ -13,3 +13,4 @@ export { isSimCnIntraday, querySimCnIntraday, simCnIntradaySpecs } from './cn-in
 export { isSimCnPremarket, querySimCnPremarket, simCnPremarketSpecs } from './cn-premarket'
 export { isSimCnSnapshot, querySimCnSnapshot, simCnSnapshotSpecs } from './cn-snapshot'
 export { createSimDataSource, simInstrumentId } from './standard'
+export { isSimCnHistory, querySimCnHistory, simCnHistorySpecs } from './cn-history'
