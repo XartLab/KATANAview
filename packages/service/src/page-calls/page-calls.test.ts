@@ -35,6 +35,41 @@ describe('页面待执行队列', () => {
     expect(queue.deliver(call.callId, { text: 'late', isError: false })).toBe(false)
   })
 
+  it('begin：调用还在且没开始回 true；开始过、不存在、已交回都是 false', () => {
+    const queue = createPageCallQueue()
+    const call = queue.enqueue(input)
+    expect(queue.begin(call.callId)).toBe(true)
+    expect(queue.begin(call.callId)).toBe(false)
+    expect(queue.begin('nope')).toBe(false)
+    queue.deliver(call.callId, { text: 'x', isError: false })
+    expect(queue.begin(call.callId)).toBe(false)
+  })
+
+  it('超时后 begin 是 false（页面不该执行）；取消后也是', async () => {
+    const queue = createPageCallQueue()
+    const slow = queue.enqueue(input, { timeoutMs: 10, timeoutText: 'too slow' })
+    queue.take()
+    expect(await slow.result).toEqual({ text: 'too slow', isError: true })
+    expect(queue.begin(slow.callId)).toBe(false)
+    const gone = queue.enqueue(input)
+    gone.cancel()
+    expect(queue.begin(gone.callId)).toBe(false)
+  })
+
+  it('begin 之后超时计时不再生效：一直等到交回或取消', async () => {
+    const queue = createPageCallQueue()
+    const call = queue.enqueue(input, { timeoutMs: 20, timeoutText: 'too slow' })
+    expect(queue.begin(call.callId)).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    expect(queue.size()).toBe(1)
+    expect(queue.deliver(call.callId, { text: 'late but fine', isError: false })).toBe(true)
+    expect(await call.result).toEqual({ text: 'late but fine', isError: false })
+    const again = queue.enqueue(input, { timeoutMs: 20 })
+    queue.begin(again.callId)
+    again.cancel()
+    expect(await again.result).toBeNull()
+  })
+
   it('取消与关队列：结果是 null，已取走的也一样', async () => {
     const queue = createPageCallQueue()
     const first = queue.enqueue(input)
@@ -47,28 +82,50 @@ describe('页面待执行队列', () => {
     expect(queue.size()).toBe(0)
   })
 
-  it('页面最近一次来取的时间：从没来过是 null；窗口开着按「多久之内来过」算', () => {
+  it('页面最近一次来过的时间（取、begin、交回都算）：从没来过是 null；窗口开着按「多久之内来过」算', () => {
     let at = 1000
     const queue = createPageCallQueue({ now: () => at })
-    expect(queue.lastTakeAt()).toBeNull()
-    expect(queue.windowOpen(3000)).toBe(false)
+    expect(queue.lastSeenAt()).toBeNull()
+    expect(queue.windowOpen(3000, 50_000)).toBe(false)
     queue.take()
-    expect(queue.lastTakeAt()).toBe(1000)
+    expect(queue.lastSeenAt()).toBe(1000)
     at = 3999
-    expect(queue.windowOpen(3000)).toBe(true)
+    expect(queue.windowOpen(3000, 50_000)).toBe(true)
     at = 4001
-    expect(queue.windowOpen(3000)).toBe(false)
+    expect(queue.windowOpen(3000, 50_000)).toBe(false)
+    const call = queue.enqueue(input)
+    at = 5000
+    queue.begin(call.callId)
+    expect(queue.lastSeenAt()).toBe(5000)
+    at = 6000
+    queue.deliver(call.callId, { text: 'x', isError: false })
+    expect(queue.lastSeenAt()).toBe(6000)
   })
 
-  it('页面手上有没交回的调用也算窗口开着：慢的调用执行期间不来取，别的调用不误报「没开窗口」', () => {
+  it('页面手上有已开始的调用也算窗口开着（慢调用期间不来取），但只算 runningMs 之内开始的', () => {
     let at = 1000
     const queue = createPageCallQueue({ now: () => at })
     const slow = queue.enqueue(input)
     queue.take()
+    queue.begin(slow.callId)
     at = 9000
-    expect(queue.windowOpen(3000)).toBe(true)
+    expect(queue.windowOpen(3000, 50_000)).toBe(true)
+    // 超过 runningMs：无人值守的调用没有超时，页面关了它一直挂着，不能把窗口一直算开着
+    at = 1000 + 50_001
+    expect(queue.windowOpen(3000, 50_000)).toBe(false)
+    at = 9000
     queue.deliver(slow.callId, { text: 'done', isError: false })
-    expect(queue.windowOpen(3000)).toBe(false)
+    at = 20_000
+    expect(queue.windowOpen(3000, 50_000)).toBe(false)
+  })
+
+  it('只取走没开始的调用不算「手上有」：页面一走窗口就算关了', () => {
+    let at = 1000
+    const queue = createPageCallQueue({ now: () => at })
+    queue.enqueue(input)
+    queue.take()
+    at = 9000
+    expect(queue.windowOpen(3000, 50_000)).toBe(false)
   })
 
   it('每个范围一个队列：别的范围取不到', () => {

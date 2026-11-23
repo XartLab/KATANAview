@@ -7,7 +7,10 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from '../access.ts'
 import { createPageCallsService } from '../page-calls/queue.ts'
+import { createLanes } from '../dev/lanes.ts'
+import { simAdapter } from '../dev/sim-source.ts'
 import { createService, type Service } from '../server.ts'
+import { createScope, systemClock } from '../sources.ts'
 import { goodHeaders, send } from '../test-support.ts'
 import { NO_TOOLS_YET, NO_WINDOW } from './route.ts'
 import { createMcpService, type McpTuning } from './service.ts'
@@ -93,9 +96,78 @@ async function boot(options: { dataDir?: string; tuning?: McpTuning } = {}) {
   return { token, port, pageCalls, mcp, ui, raw, client, issue }
 }
 
+const ADMIN = generateToken()
+
+/** 带测试车道的服务：车道各有自己的 token（ui）与 agentToken（agent 角色），令牌与队列按车道分。 */
+async function bootLanes() {
+  const adapters = [simAdapter()]
+  const pageCalls = createPageCallsService()
+  const mcp = createMcpService({ pageCalls })
+  const lanes = createLanes({
+    adapters,
+    main: createScope(adapters, systemClock),
+    adminToken: ADMIN,
+    pageCalls,
+    mcp,
+  })
+  const token = generateToken()
+  const service = createService({
+    token,
+    allowedOrigins: [ORIGIN],
+    version: '9.9.9',
+    hub: lanes,
+    dev: lanes,
+    pageCalls,
+    mcp,
+  })
+  running.push(service)
+  const port = await service.listen(0)
+  const as = async (who: string, method: string, path: string, body?: unknown) => {
+    const reply = await send({
+      port,
+      path,
+      method,
+      headers: {
+        ...goodHeaders(port, ORIGIN, who),
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+    return { status: reply.status, body: JSON.parse(reply.body || 'null') as Record<string, any> }
+  }
+  const newLane = async () => {
+    const reply = await send({
+      port,
+      path: '/__test/lanes',
+      method: 'POST',
+      headers: {
+        host: `127.0.0.1:${port}`,
+        authorization: `Bearer ${ADMIN}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ now: Date.UTC(2026, 9, 6) }),
+    })
+    return JSON.parse(reply.body) as { lane: string; token: string; agentToken: string }
+  }
+  const raw = (headers: Record<string, string>, body: unknown) =>
+    send({
+      port,
+      path: '/mcp',
+      method: 'POST',
+      headers: {
+        host: `127.0.0.1:${port}`,
+        accept: 'application/json, text/event-stream',
+        'content-type': 'application/json',
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    })
+  return { token, port, pageCalls, as, newLane, raw }
+}
+
 /** 模拟页面：每 5 毫秒来取一次，把取到的调用交给 answer，结果交回。返回停掉它的函数。 */
 function fakePage(
-  ui: Awaited<ReturnType<typeof boot>>['ui'],
+  ui: (method: string, path: string, body?: unknown) => Promise<{ status: number; body: Record<string, any> }>,
   answer: (call: Record<string, any>) => { text: string; isError: boolean },
   seen: Record<string, any>[] = [],
 ) {
@@ -104,6 +176,8 @@ function fakePage(
     while (live) {
       const { body } = await ui('GET', '/page-calls')
       for (const call of (body.calls ?? []) as Record<string, any>[]) {
+        // 同真页面：执行前先 begin，服务说没了（超时、取消）就跳过
+        if ((await ui('POST', `/page-calls/${call.callId}/begin`, {})).status !== 200) continue
         seen.push(call)
         await ui('POST', `/page-calls/${call.callId}/result`, answer(call))
       }
@@ -208,6 +282,149 @@ describe('令牌与工具说明的接口', () => {
     const second = await boot({ dataDir: dir })
     const c = await second.client(mcpToken)
     expect((await c.listTools()).tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel'])
+    await c.close()
+  })
+})
+
+describe('角色与车道', () => {
+  it('非 ui 角色（车道的 agent 凭据）碰 /mcp/tokens、/mcp/tools、/page-calls 都是 403，令牌与队列没有被动过', async () => {
+    const { as, newLane, pageCalls } = await bootLanes()
+    const lane = await newLane()
+    for (const [method, path, body] of [
+      ['GET', '/mcp/tokens'],
+      ['POST', '/mcp/tokens', { name: 'x' }],
+      ['DELETE', '/mcp/tokens/x'],
+      ['PUT', '/mcp/tools', { tools: TOOLS }],
+      ['GET', '/page-calls'],
+      ['POST', '/page-calls/abc/begin', {}],
+      ['POST', '/page-calls/abc/result', { text: 't', isError: false }],
+    ] as const)
+      expect((await as(lane.agentToken, method, path, body)).status, `${method} ${path}`).toBe(403)
+    expect((await as(lane.token, 'GET', '/mcp/tokens')).body).toEqual({ tokens: [] })
+    expect(pageCalls.of(lane.lane).size()).toBe(0)
+  })
+
+  it('车道的 token 与运行 token 不是 MCP 令牌：/mcp 都是 401', async () => {
+    const { raw, newLane, token } = await bootLanes()
+    const lane = await newLane()
+    const body = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
+    expect((await raw({ authorization: `Bearer ${lane.token}` }, body)).status).toBe(401)
+    expect((await raw({ authorization: `Bearer ${lane.agentToken}` }, body)).status).toBe(401)
+    expect((await raw({ authorization: `Bearer ${token}` }, body)).status).toBe(401)
+  })
+
+  it('车道隔离：车道发的令牌只进车道的队列与工具表；main 的令牌碰不到车道，车道的页面也取不到 main 的调用', async () => {
+    const { as, newLane, raw, pageCalls, token, port } = await bootLanes()
+    const lane = await newLane()
+    const laneToken = (await as(lane.token, 'POST', '/mcp/tokens', { name: 'in-lane' })).body.token as string
+    const mainToken = (await as(token, 'POST', '/mcp/tokens', { name: 'in-main' })).body.token as string
+    // 令牌表各自一份
+    expect((await as(lane.token, 'GET', '/mcp/tokens')).body.tokens.map((t: any) => t.name)).toEqual(['in-lane'])
+    expect((await as(token, 'GET', '/mcp/tokens')).body.tokens.map((t: any) => t.name)).toEqual(['in-main'])
+    // 工具表各自一份：只有车道交了说明
+    await as(lane.token, 'PUT', '/mcp/tools', { tools: TOOLS })
+    const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
+    const toolNames = async (who: string) =>
+      JSON.parse((await raw({ authorization: `Bearer ${who}` }, list)).body).result.tools.map((t: any) => t.name)
+    expect(await toolNames(laneToken)).toEqual(['describe', 'addPanel'])
+    expect(await toolNames(mainToken)).toEqual([])
+    // 车道页面在取：车道令牌的调用在车道里被答；main 没有页面，main 令牌的调用立刻是「没有窗口」
+    await as(token, 'PUT', '/mcp/tools', { tools: TOOLS })
+    const seen: Record<string, any>[] = []
+    const stop = fakePage(
+      (method, path, body) => as(lane.token, method, path, body),
+      (call) => ({ text: `lane saw ${call.identity.name}`, isError: false }),
+      seen,
+    )
+    const connect = async (who: string) => {
+      const c = new Client({ name: 'x', version: '1' })
+      await c.connect(
+        new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), {
+          requestInit: { headers: { authorization: `Bearer ${who}` } },
+        }),
+      )
+      return c
+    }
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    const inLane = await connect(laneToken)
+    expect(await inLane.callTool({ name: 'describe', arguments: {} })).toMatchObject({
+      isError: false,
+      content: [{ text: 'lane saw in-lane' }],
+    })
+    const inMain = await connect(mainToken)
+    expect(await inMain.callTool({ name: 'describe', arguments: {} })).toMatchObject({
+      isError: true,
+      content: [{ text: NO_WINDOW }],
+    })
+    expect(seen.map((call) => call.identity.name)).toEqual(['in-lane'])
+    expect(pageCalls.of('main').size()).toBe(0)
+    stop()
+    await inLane.close()
+    await inMain.close()
+  })
+})
+
+describe('页面待执行队列的 begin', () => {
+  it('POST /page-calls/<id>/begin：在队列里的调用 200 一次；没有的、已超时的 404', async () => {
+    const { ui, pageCalls } = await boot()
+    const queue = pageCalls.of('main')
+    const call = queue.enqueue(
+      { identity: { kind: 'cli', name: 'a' }, name: 'describe', arguments: {}, unattended: false },
+      { timeoutMs: 30 },
+    )
+    expect((await ui('POST', `/page-calls/${call.callId}/begin`, {})).status).toBe(200)
+    expect((await ui('POST', `/page-calls/${call.callId}/begin`, {})).status).toBe(404)
+    expect((await ui('POST', '/page-calls/nope/begin', {})).status).toBe(404)
+    expect((await ui('GET', `/page-calls/${call.callId}/begin`)).status).toBe(405)
+    const late = queue.enqueue(
+      { identity: { kind: 'cli', name: 'a' }, name: 'describe', arguments: {}, unattended: false },
+      { timeoutMs: 20 },
+    )
+    await late.result
+    expect((await ui('POST', `/page-calls/${late.callId}/begin`, {})).status).toBe(404)
+    queue.close()
+  })
+
+  it('页面取走了但没来得及 begin、调用已超时：页面跳过，重试的第二次才是唯一一次执行', async () => {
+    const { client, issue, ui } = await boot({ tuning: { replyMs: 150 } })
+    const mcpToken = await issue('claude-code')
+    await ui('PUT', '/mcp/tools', { tools: TOOLS })
+    await ui('GET', '/page-calls')
+    const c = await client(mcpToken)
+    // 第一次：页面把调用取走后不动（卡住），到点调用方收到超时
+    const first = c.callTool({ name: 'describe', arguments: {} })
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    const { body } = await ui('GET', '/page-calls')
+    const stale = (body.calls as Record<string, any>[])[0]!
+    expect(await first).toMatchObject({ isError: true })
+    // 页面这时才想执行：begin 是 404，跳过
+    expect((await ui('POST', `/page-calls/${stale.callId}/begin`, {})).status).toBe(404)
+    // 调用方重试，页面正常答：只执行一次
+    const seen: Record<string, any>[] = []
+    const stop = fakePage(ui, () => ({ text: 'done', isError: false }), seen)
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(await c.callTool({ name: 'describe', arguments: {} })).toMatchObject({ isError: false })
+    expect(seen).toHaveLength(1)
+    stop()
+    await c.close()
+  })
+
+  it('begin 之后不再超时：慢调用比 replyMs 久也等到页面交回', async () => {
+    const { client, issue, ui } = await boot({ tuning: { replyMs: 100 } })
+    const mcpToken = await issue('claude-code')
+    await ui('PUT', '/mcp/tools', { tools: TOOLS })
+    await ui('GET', '/page-calls')
+    const c = await client(mcpToken)
+    const pending = c.callTool({ name: 'describe', arguments: {} })
+    let call: Record<string, any> | undefined
+    for (let waited = 0; !call && waited < 2000; waited += 10) {
+      call = ((await ui('GET', '/page-calls')).body.calls as Record<string, any>[])[0]
+      if (!call) await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    expect((await ui('POST', `/page-calls/${call!.callId}/begin`, {})).status).toBe(200)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await ui('POST', `/page-calls/${call!.callId}/result`, { text: 'slow but done', isError: false })
+    expect(await pending).toMatchObject({ isError: false, content: [{ text: 'slow but done' }] })
     await c.close()
   })
 })

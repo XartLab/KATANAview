@@ -68,12 +68,17 @@ describe('运行宿主', () => {
       },
     ]
     const pageCallResult = vi.fn(async () => null)
+    const pageCallBegin = vi.fn(async (_id: string) => true)
     const publishTools = vi.fn(async () => ({ status: 200 }))
-    const stop = startRunHost({ pageCalls: async () => calls, pageCallResult, publishTools } as never, 10)
+    const stop = startRunHost(
+      { pageCalls: async () => calls, pageCallBegin, pageCallResult, publishTools } as never,
+      10,
+    )
     await vi.waitFor(() => expect(pageCallResult).toHaveBeenCalledTimes(2))
     await new Promise((resolve) => setTimeout(resolve, 60))
     stop()
     expect(run).toHaveBeenCalledTimes(2)
+    expect(pageCallBegin.mock.calls.map(([id]) => id)).toEqual(['c1', 'c2'])
     expect(run).toHaveBeenCalledWith({ kind: 'builtin', name: 'a/b' }, 'watchlist', [{ type: 'clear' }], {
       unattended: true,
     })
@@ -82,6 +87,62 @@ describe('运行宿主', () => {
     expect(pageCallResult).toHaveBeenCalledWith('c2', { text: 'ok', isError: false })
     // 工具说明交给服务一次（同一次服务不重复交）
     expect(publishTools).toHaveBeenCalledTimes(1)
+  })
+
+  // 「功能不在就会失败」：去掉 begin 这一问，调用超时后页面仍会执行，下面 run 就会被调到。
+  it('服务说这个调用已经没了（begin 回不行：超时或被取消）：不执行、不交结果', async () => {
+    vi.spyOn(localService, 'endpoint').mockReturnValue(ENDPOINT)
+    const run = vi.fn(async () => ({ text: 'ok', isError: false }))
+    vi.spyOn(chat, 'getBuiltinToolHost').mockReturnValue({ run, specs: () => [], allSpecs: () => [] } as never)
+    const calls = [
+      { callId: 'gone', caller: { kind: 'cli', name: 'a' }, name: 'addPanel', args: {}, unattended: false },
+    ]
+    const pageCallBegin = vi.fn(async () => false)
+    const pageCallResult = vi.fn(async () => null)
+    const stop = startRunHost(
+      {
+        pageCalls: async () => calls,
+        pageCallBegin,
+        pageCallResult,
+        publishTools: async () => ({ status: 200 }),
+      } as never,
+      10,
+    )
+    await vi.waitFor(() => expect(pageCallBegin).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    stop()
+    expect(pageCallBegin).toHaveBeenCalledTimes(1)
+    expect(run).not.toHaveBeenCalled()
+    expect(pageCallResult).not.toHaveBeenCalled()
+  })
+
+  // 2xx 与 404（老服务没有这个接口）记为已交；400（形状不对）、5xx、没连上下一轮重交。
+  it.each([200, 404])('工具说明交给服务回 %i：记为已交，不重复交', async (status) => {
+    vi.spyOn(localService, 'endpoint').mockReturnValue(ENDPOINT)
+    vi.spyOn(chat, 'getBuiltinToolHost').mockReturnValue({
+      run: vi.fn(),
+      specs: () => [],
+      allSpecs: () => [{ name: 'describe', description: 'v1', inputSchema: {} }],
+    } as never)
+    const publishTools = vi.fn(async () => ({ status }))
+    const stop = startRunHost({ pageCalls: async () => [], pageCallResult: vi.fn(), publishTools } as never, 10)
+    await vi.waitFor(() => expect(publishTools).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    stop()
+    expect(publishTools).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([400, 500])('工具说明交给服务回 %i：没记为已交，下一轮重交', async (status) => {
+    vi.spyOn(localService, 'endpoint').mockReturnValue(ENDPOINT)
+    vi.spyOn(chat, 'getBuiltinToolHost').mockReturnValue({
+      run: vi.fn(),
+      specs: () => [],
+      allSpecs: () => [{ name: 'describe', description: 'v1', inputSchema: {} }],
+    } as never)
+    const publishTools = vi.fn(async () => ({ status }))
+    const stop = startRunHost({ pageCalls: async () => [], pageCallResult: vi.fn(), publishTools } as never, 10)
+    await vi.waitFor(() => expect(publishTools.mock.calls.length).toBeGreaterThanOrEqual(3))
+    stop()
   })
 
   it('工具说明变了（页面换了版本）就重交；没变不重复交', async () => {
@@ -130,5 +191,14 @@ describe('运行宿主', () => {
     expect(seen[0]?.url).toBe('http://127.0.0.1:9/page-calls')
     expect(seen[1]).toMatchObject({ url: 'http://127.0.0.1:9/page-calls/x/result', method: 'POST' })
     expect(JSON.parse(String(seen[1]!.body))).toEqual({ text: 't', isError: true })
+    // begin：服务回 200 才是 true，回 404 与没连上都是 false
+    expect(await client.pageCallBegin('x')).toBe(true)
+    expect(seen[2]).toMatchObject({ url: 'http://127.0.0.1:9/page-calls/x/begin', method: 'POST' })
+    const notFound = createTasksClient(
+      async () => ENDPOINT,
+      async () => new Response('{}', { status: 404 }),
+    )
+    expect(await notFound.pageCallBegin('x')).toBe(false)
+    expect(await createTasksClient(async () => null, fetch).pageCallBegin('x')).toBe(false)
   })
 })

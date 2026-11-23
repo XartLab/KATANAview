@@ -96,6 +96,10 @@ test('发令牌：只显示一次明文、地址与登记命令；Agent 带它�
   await agent.close()
 
   // 它作为 cli:claude-code 登记进「已连上的 Agent」，最近使用有了时间；令牌行不再写「还没用过」。
+  // 回到这个窗口时列表重读（Agent 是在窗外用的令牌）
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(row).not.toContainText('还没用过')
+  await expect(row).toContainText('最近使用')
   const agents = dialog.getByRole('region', { name: '已连上的 Agent' })
   await expect(agents.getByText('claude-code')).toBeVisible()
   await expect(agents.getByText('命令行 Agent')).toBeVisible()
