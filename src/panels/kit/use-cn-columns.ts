@@ -8,9 +8,12 @@ import { datasetProvider, knownDataset } from '../../connections/sources'
 import { usePanelHost } from './host'
 import type { CnFields } from './watchlist-model'
 import { cnFieldsOf, type CnNeeds } from './cn-columns'
+import type { DatasetTable } from '@katanaview/market/wire/dataset'
+import { createSharedQuery } from './shared-query'
 
 // 自选 A 股列的取数（#2168）：按数据集的刷新间隔重取（快照 60 秒、涨停池按它声明的），只在这几列显示着或有范围筛选时才取
 // （全市场快照五千多行，不为用不上的列取）。取不到写原因，不放假数据；哪个连接提供数据集同热门榜（datasetProvider，认「数据集来源」的选择）。
+// 自选与各个品种详情要的是同一份：同一个数据集、同一个来源在一个刷新间隔里只取一次（shared-query.ts）。
 
 /** why：这个数据集没取到的原因（取到了、没要的都没有）；格里的「—」悬停说它。 */
 export type CnData = {
@@ -20,6 +23,8 @@ export type CnData = {
 }
 
 const RETRY_MS = 30_000
+
+const sharedQuery = createSharedQuery<DatasetTable>()
 
 type Loaded = { key: string; rows: readonly Record<string, unknown>[] } | { key: string; error: string }
 
@@ -51,8 +56,10 @@ function useDataset(dataset: string, enabled: boolean) {
       const current = currentProvider()
       if (!current) return
       const seconds = current.spec.refresh.kind === 'interval' ? current.spec.refresh.seconds : null
-      current
-        .query(dataset, {}, controller.signal)
+      // 共用的请求不跟着哪一个面板取消：面板关了只是不再理它的结果。
+      sharedQuery(key, seconds === null ? 0 : seconds * 1000, () =>
+        current.query(dataset, {}, new AbortController().signal),
+      )
         .then((table) => {
           if (controller.signal.aborted) return
           setLoaded({ key, rows: table.rows })
