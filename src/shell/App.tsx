@@ -40,6 +40,7 @@ import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
+import { WorkspaceTour } from './WorkspaceTour'
 import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
@@ -89,6 +90,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const closing = useCloseConfirm(controller)
   const connectionSummary = useConnectionSummary(controller)
   const [quickSearch, setQuickSearch] = useState(false)
+  // 工作区教程（#2290）：没看过的第一次进工作区自己弹；菜单 › 帮助 › 工作区教程 再看（session 换 key，每次从第 1 步开始）。
+  const tourSeen = useSelector(controller.store, (current) => current.prefs.workspaceTourSeen)
+  const [tourAgain, setTourAgain] = useState<{ session: number } | null>(null)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
   const showDialog = (next: ShellDialog) => {
@@ -235,6 +239,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           archiveStatus={archiveStatus}
           onLoad={go}
           onManage={() => openManager(activeOpener())}
+          onOpenTour={() => setTourAgain((current) => ({ session: (current?.session ?? 0) + 1 }))}
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
@@ -466,6 +471,17 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         onOpenJournal={(accountId) => controller.openInJournal(accountId)}
         zoneFor={(instrument) => replayZoneOf(state.workspaces, replay?.owner ?? null, instrument)}
       />
+      {(tourAgain !== null || !tourSeen) && (
+        <WorkspaceTour
+          key={tourAgain?.session ?? 0}
+          onClose={() => {
+            controller.setWorkspaceTourSeen(true)
+            setTourAgain(null)
+          }}
+          // 从菜单打开的，关掉以后焦点回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了）；首次自己弹出来的不动焦点。
+          returnFocus={() => (tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : null)}
+        />
+      )}
     </div>
   )
 }

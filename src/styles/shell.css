@@ -501,6 +501,43 @@
   stroke: currentColor;
   stroke-width: 1;
 }
+/* 工作区教程（#2290）：卡片是弹层的 panel 皮肤（@katana-ui/react），这里只排内容；高亮框照全局焦点环（2px 实线、外移 2px），颜色用焦点角括号的橙色，不挡点击。 */
+.kc-tour-ring {
+  position: fixed;
+  z-index: 49;
+  border-radius: 4px;
+  outline: 2px solid var(--signal-orange);
+  outline-offset: 2px;
+  pointer-events: none;
+}
+.kc-tour-count {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-tour-title {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  line-height: 1.3;
+}
+.kc-tour-points {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding-left: 1.1em;
+  color: var(--ink-200);
+  font-size: var(--text-data-size);
+}
+.kc-tour-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.kc-tour-actions .lnk {
+  margin-right: auto;
+}
 .kc-pinned-tools {
   display: flex;
   align-items: center;

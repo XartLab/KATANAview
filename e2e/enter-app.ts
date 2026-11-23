@@ -6,6 +6,11 @@ import { expect, type Page } from '@playwright/test'
 export async function enterApp(page: Page) {
   await page.getByRole('button', { name: /进入工作台/ }).click()
   await expect(page).toHaveURL(/#\/w\//)
+  // 全新的浏览器第一次进工作区会弹工作区教程（#2290），跟工作区同一次渲染出来：用例要的是工作区，照用户的做法点「跳过」。
+  // 跳过记在个人偏好里，同一个浏览器里刷新、开新窗口都不再弹。
+  await expect(page.getByRole('main')).toBeVisible()
+  const tour = page.getByRole('dialog', { name: '工作区教程' })
+  if (await tour.isVisible()) await tour.getByRole('button', { name: '跳过' }).click()
 }
 
 /** 打开应用并进入最近的工作区。 */

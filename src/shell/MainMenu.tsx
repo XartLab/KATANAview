@@ -39,6 +39,7 @@ export function MainMenu({
   archiveStatus,
   onLoad,
   onManage,
+  onOpenTour,
   onRemoveWorkspace,
   onOpenInNewWindow,
   openDialog,
@@ -52,6 +53,8 @@ export function MainMenu({
   onLoad: (id: string) => void
   /** 打开「工作区管理」窗口（窗口由外壳挂着，快捷菜单也开它）。 */
   onManage: () => void
+  /** 帮助 › 工作区教程（#2290）：再看一遍上手引导，教程由外壳挂着。 */
+  onOpenTour: () => void
   /** 删掉一个工作区（跟标签栏的关闭同一个）：删不成的结果里写原因；删正在看的那个时先切走再删。「我的」里删工作区用。 */
   onRemoveWorkspace: (id: string) => Promise<ActionResult>
   onOpenInNewWindow: (id: string) => void
@@ -108,6 +111,7 @@ export function MainMenu({
             <DropdownMenuSubTrigger>{t`帮助`}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent aria-label={t`帮助`}>
               <DropdownMenuItem onSelect={() => onOpenHelp('help:getting-started')}>{t`快速上手`}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={onOpenTour}>{t`工作区教程`}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onOpenHelp('help:')}>{t`帮助文档`}</DropdownMenuItem>
               <DropdownMenuItem onSelect={openTraining}>{t`训练场 · 看盘快问（demo）`}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onOpenPanel('logs')}>{t`日志`}</DropdownMenuItem>
