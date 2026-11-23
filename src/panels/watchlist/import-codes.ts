@@ -77,18 +77,17 @@ function header(line: string): { split: RegExp; code: number; name: number } | n
   }
 }
 
-/** 解析：去重（同一个品种只留第一次），保持原文顺序。分不出的原样放进 why 里，界面按 why 翻译。 */
+/** 解析：去重（同一个品种、同一个认不出的原文都只留第一次），保持原文顺序。分不出的原样放进 why 里，界面按 why 翻译。 */
 export function parseImport(text: string): ImportRow[] {
   const rows: ImportRow[] = []
   const seen = new Set<string>()
   const push = (raw: string, name: string | undefined, found: ReturnType<typeof refOf>) => {
     if (found === null) return
     const named = name ? { name } : {}
-    if ('ref' in found) {
-      if (seen.has(found.ref)) return
-      seen.add(found.ref)
-      rows.push({ raw, ref: found.ref, ...named })
-    } else rows.push({ raw, ref: null, why: found.why, ...named })
+    const key = 'ref' in found ? found.ref : `bad:${raw}`
+    if (seen.has(key)) return
+    seen.add(key)
+    rows.push('ref' in found ? { raw, ref: found.ref, ...named } : { raw, ref: null, why: found.why, ...named })
   }
   const lines = text
     .replace(/^﻿/, '')

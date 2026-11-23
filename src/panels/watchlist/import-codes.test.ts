@@ -51,6 +51,10 @@ describe('自选导入的解析', () => {
       ['12345', null, 'bad-length'],
     ])
   })
+  it('同一个认不出的项只列一次（预览按原文当 key，#2168 审查）', () => {
+    const rows = parseImport('12345 600519 12345\n123456 123456')
+    expect(rows.map((row) => row.raw)).toEqual(['12345', '600519', '123456'])
+  })
   it('空文本没有项', () => {
     expect(parseImport('')).toEqual([])
     expect(parseImport('\n  \n')).toEqual([])
