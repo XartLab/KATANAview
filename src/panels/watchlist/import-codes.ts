@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { boardOf } from '@katanaview/market'
+import { boardOf } from '@katanaview/market/rules'
 
 // 自选导入的解析（#2168，TSP W02）：粘贴的代码文本，或券商软件导出的文本 / CSV。只在浏览器本地解析，不上传。
 // 认的写法（出处：这几家软件常见的导出样式，没有拿到各家官方的格式说明，细节待核对）：

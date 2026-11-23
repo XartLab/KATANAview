@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@katana-ui/react'
 import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useLingui } from '@lingui/react/macro'
 import { Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'

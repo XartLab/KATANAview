@@ -32,6 +32,7 @@ export type CnFundFlowParams = z.infer<typeof cnFundFlowParams>
 export const CN_FUND_FLOW: DatasetDefinition<typeof cnFundFlowParams> = {
   id: 'cn.fundFlow',
   name: 'Sector fund flow',
+  shape: 'table',
   params: cnFundFlowParams,
   fields: [
     field('rank', 'Rank', 'number', 'value'),
@@ -64,6 +65,7 @@ export type CnStockFlowParams = z.infer<typeof cnStockFlowParams>
 export const CN_STOCK_FLOW: DatasetDefinition<typeof cnStockFlowParams> = {
   id: 'cn.stockFlow',
   name: 'Stock fund flow',
+  shape: 'table',
   params: cnStockFlowParams,
   fields: [
     field('rank', 'Rank', 'number', 'value'),

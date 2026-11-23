@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { marketsOn, sampleExchange } from '../../dev/binance-test-support.ts'
-import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST, WireError } from '@katanaview/market/wire'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/crypto'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { createDerivativesStore } from '../derivatives-store.ts'
 import { createDerivatives } from './derivatives.ts'
 

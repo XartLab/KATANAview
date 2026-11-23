@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Sector and concept maps fill their whole tile.** The heat map in the market-map board used to stop after about a third of the tile height and leave the rest empty; it now stretches to the bottom of the tile and re-flows when you resize it."
+time: 2026-11-21T12:01:00Z

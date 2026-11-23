@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 涨停四池（#627）：解析（单位、时间、代码 → ref、各池的列）、取不到的几种原因，以及整个连接器打在假上游上取一次。不连外网。
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { CN_POOLS, WireError, type ServiceClock } from '@katanaview/market/wire'
+import { CN_POOLS } from '@katanaview/market/wire/cn/pools'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { UpstreamError } from '../http.ts'
 import { ashareAdapter, ashareInfo } from './index.ts'

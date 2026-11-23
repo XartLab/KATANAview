@@ -62,6 +62,11 @@ msgstr "{date} 还没有验证条件"
 msgid "{name}（{unit}）"
 msgstr "{name}（{unit}）"
 
+#: src/panels/analysis/ViewSwitch.tsx
+#: src/panels/analysis/ViewTool.tsx
+msgid "{name}（默认）"
+msgstr "{name}（默认）"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "{table}的{label}{word} {slot}"
 msgstr "{table}的{label}{word} {slot}"
@@ -77,6 +82,10 @@ msgstr "{table}里 {row} 的{label}{word} {slot}"
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
 
+#: src/panels/analysis/BoardBody.tsx
+msgid "「{name}」的区域降成了次级"
+msgstr "「{name}」的区域降成了次级"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的原数"
 msgstr "「{name}」的原数"
@@ -84,6 +93,10 @@ msgstr "「{name}」的原数"
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的说明"
 msgstr "「{name}」的说明"
+
+#: src/panels/analysis/ViewSwitch.tsx
+msgid "「{tool}」的画法"
+msgstr "「{tool}」的画法"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "Agent"
@@ -587,6 +600,15 @@ msgstr "理由（可不写）"
 #: src/panels/analysis/brief-request.ts
 msgid "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
 msgstr "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
+
+#: src/panels/analysis/spec.tsx
+#: src/panels/analysis/ViewTool.tsx
+msgid "画法"
+msgstr "画法"
+
+#: src/panels/analysis/ViewTool.tsx
+msgid "画法：这份工具没有别的画法"
+msgstr "画法：这份工具没有别的画法"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "目标交易日"

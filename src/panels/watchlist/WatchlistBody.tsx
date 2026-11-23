@@ -10,7 +10,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/watchlists'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { now as clockNow } from '../../connections/clock'
 import { resolveColumns } from '../kit/config'
 import {

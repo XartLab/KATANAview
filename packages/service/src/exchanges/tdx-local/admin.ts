@@ -7,7 +7,7 @@
 // 路径只是一个只读的文件夹位置：服务只在里面读 sh|sz|bj 下 lday、minline、fzline 的行情文件，文件名由 6 位数字代码拼出来，用户填的字符串不进文件名。
 
 import type { IncomingMessage } from 'node:http'
-import type { Role } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
 import { BodyError, readJson, type AdminReply } from '../../credential-admin.ts'
 import type { TdxLocal, TdxLocalStatus } from './index.ts'
 import type { TdxLocalSettings } from './settings.ts'

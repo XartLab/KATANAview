@@ -24,7 +24,8 @@ import {
   Redo2,
   Undo2,
 } from 'lucide-react'
-import { parseFrame, parseSymbolRef } from '@katanaview/market'
+import { parseFrame } from '@katanaview/market/frames'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'

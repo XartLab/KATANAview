@@ -17,6 +17,7 @@ import { intervals } from './intervals'
 import { MyToolDialog } from './MyToolDialog'
 import { AnalysisSymbolBlock } from './AnalysisSymbolBlock'
 import { RawToggle } from './RawToggle'
+import { ViewTool, viewToolEntry } from './ViewTool'
 
 // 分析组件（#176、决策记录 0011）：KATANA 自有，参照对象里没有。一个面板放一份分析工具（A2UI 定义），
 // 数都由平台函数按联动组的品种、自选列表、周期与根数现算；点表里一行，同一联动组的面板换到那个品种。
@@ -83,6 +84,8 @@ export const analysisSpec: PanelSpec = {
     },
     // 工具里输入控件的值（JSON：{ "名字": 值 }，决策记录 0039）：用户改了就存，换工具时清掉；设置页里不列。
     { key: 'params', label: msg`工具参数`, tab: 'view', type: 'text', default: '', maxLength: 4000 },
+    // 换画法（issue #2225，analysis/view-switch.ts）：{ 工具编号: 组件名 } 的 JSON，没写的工具用原来的画法；工具条上的「画法」改它，设置页里不列。
+    { key: 'views', label: msg`画法`, tab: 'view', type: 'text', default: '', maxLength: 1000 },
     // 自选列表的选择在工具条上（工具按自选算时才出现），设置页里不列。
     { key: 'list', label: msg`自选列表`, tab: 'view', type: 'text', default: '', maxLength: 64 },
     // 联动组的两个通道（#444、决策记录 0030 第 5 条）：同组的分析组件一起换，受工作区的「组内同步：板块 / 交易日」管。
@@ -118,6 +121,14 @@ export const analysisSpec: PanelSpec = {
       available: notBoard,
       render: (ctx) => <AnalysisListPicker ctx={ctx} />,
       menu: () => ({ type: 'item', label: t`自选列表：放宽面板后在工具条上选`, disabled: true, onSelect: () => {} }),
+    },
+    {
+      id: 'view',
+      label: msg`画法`,
+      side: 'right',
+      available: notBoard,
+      render: (ctx) => <ViewTool ctx={ctx} />,
+      menu: viewToolEntry,
     },
     {
       id: 'raw',

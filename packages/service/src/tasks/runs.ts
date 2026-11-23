@@ -9,7 +9,7 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import type { Message } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
 import { chat, toolDefinition, type ModelMessage } from '@tanstack/ai'
 import type { ChatService } from '../chat/route.ts'
 import type { InboxStore } from '../inbox/store.ts'

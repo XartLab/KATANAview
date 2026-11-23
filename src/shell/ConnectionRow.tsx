@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { venueById } from '@katanaview/market'
+import { venueById } from '@katanaview/market/catalog'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown, FileCode2, FlaskConical, Settings, Trash2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'

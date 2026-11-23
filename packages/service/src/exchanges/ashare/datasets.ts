@@ -9,14 +9,9 @@
 // 时间：asOf 是这张表里最新的行情时间（腾讯的第 30 位，北京时间），availableAt 是取到的时刻。
 // 名字、列名的英文源文见 wire/cn/market.ts（决策记录 0034）；取不到的原因照这个连接器别处的写法用中文。
 
-import {
-  CN_INDICES,
-  CN_SNAPSHOT,
-  describeDataset,
-  WireError,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { WireError } from '@katanaview/market/wire/protocol'
 import type { PackageDay } from './directory.ts'
 import { UpstreamError } from '../http.ts'
 import { marketHours } from './periods.ts'

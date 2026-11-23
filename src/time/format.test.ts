@@ -14,7 +14,7 @@ import {
   formatTime,
   sameDay,
 } from './format'
-import { chartZone, decodeDisplayZone, zoneLabel, zoneShort } from './zone'
+import { chartZone, datasetZone, decodeDisplayZone, zoneLabel, zoneShort } from './zone'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 
@@ -124,6 +124,14 @@ describe('显示时区的值', () => {
     // 旧存档与不认识的值
     expect(chartZone(undefined, 'utc', null)).toBe('utc')
     expect(chartZone('whatever', 'utc', null)).toBe('utc')
+  })
+
+  it('带交易所时区的数据集（A 股）：全局还是默认的本地就按交易所写，用户明确选了的听用户的；没有交易所时区的跟全局', () => {
+    expect(datasetZone('local', 'Asia/Shanghai')).toBe('Asia/Shanghai')
+    expect(datasetZone('utc', 'Asia/Shanghai')).toBe('utc')
+    expect(datasetZone('America/New_York', 'Asia/Shanghai')).toBe('America/New_York')
+    expect(datasetZone('local', null)).toBe('local')
+    expect(datasetZone('utc', null)).toBe('utc')
   })
 
   it('标签：短名放读数旁，全名带偏移（夏令时按那一刻）', () => {

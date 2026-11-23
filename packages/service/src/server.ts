@@ -9,12 +9,8 @@
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
-import {
-  MAX_CLIENT_FRAME_BYTES,
-  SUBPROTOCOL,
-  TICKET_SUBPROTOCOL_PREFIX,
-  type HistoryCacheControl,
-} from '@katanaview/market/wire'
+import { MAX_CLIENT_FRAME_BYTES, SUBPROTOCOL, TICKET_SUBPROTOCOL_PREFIX } from '@katanaview/market/wire/protocol'
+import { type HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { WebSocketServer } from 'ws'
 import {
   createAccess,

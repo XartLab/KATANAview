@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { productName, type Instrument } from '@katanaview/market'
+import { productName } from '@katanaview/market/catalog'
+import { type Instrument } from '@katanaview/market/instruments'
 import { translateText } from '../../i18n/translate-message'
 import type { FieldSpec } from '../kit/types'
 import { clamped } from './canvas-appearance'

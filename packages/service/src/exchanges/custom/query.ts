@@ -2,7 +2,8 @@
 // 按配置接的数据源（#450）取一张标准表：核对参数 → 造请求 → 经请求口（../http.ts，限频按配置的 rpm、超时按 timeout）发 → 映射成标准行。
 // 「试取一次」也走这里：界面拿未保存的配置试，看映射后的前几行和每列的单位（preview）。
 
-import { WireError, type DatasetField, type DatasetTable } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetField, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { createProvider, decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { standardOf, type CustomSourceConfig } from './config.ts'
 import { buildRequest, mapRows } from './mapping.ts'

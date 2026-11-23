@@ -3,7 +3,7 @@
 // 补什么是调用方的事（成交按编号补、K 线从最后一根起补），这里只管「不重不漏」的次序。
 // 补不到（报错）就把排着的放出来，状态报断开、让图表丢掉缓存重取（onReset），不假装连续。
 
-import type { ServedStatusListener } from '@katanaview/market/wire'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import type { Channel, StreamHub } from './stream.ts'
 
 export type LiveOptions<T> = {

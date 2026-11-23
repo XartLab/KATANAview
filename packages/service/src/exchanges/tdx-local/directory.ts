@@ -8,8 +8,8 @@
 
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Instrument, Quote24h } from '@katanaview/market'
-import type { Directory } from '@katanaview/market/wire'
+import type { Instrument, Quote24h } from '@katanaview/market/instruments'
+import type { Directory } from '@katanaview/market/wire/source'
 import { ASHARE_VENUES, toInstrument, type AshareVenue } from '../ashare/symbols.ts'
 import { dayAmount, decodeDay, FILE_KINDS, layoutOf, PREFIX, RECORD_SIZE } from './format.ts'
 import { listNames, withRecords } from './vipdoc.ts'

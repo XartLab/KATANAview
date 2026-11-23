@@ -4,7 +4,7 @@ import { appendFile, mkdir, mkdtemp, readFile, readdir, rm, stat, truncate, writ
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import type { RecordOf } from '@katanaview/market/wire'
+import type { RecordOf } from '@katanaview/market/wire/standard/records'
 import { BUY_ABSENT, INDEX_FRAME_LEN } from './dbn.ts'
 import { filePath } from './layout.ts'
 import { MS, DAY_MS, makeBars } from './test-support.ts'

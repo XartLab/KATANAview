@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
 import { SIM_MOVERS } from '@katanaview/market/sim'
-import { CN_DATASETS, CRYPTO_TICKERS } from '@katanaview/market/wire'
+import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
+import { CRYPTO_TICKERS } from '@katanaview/market/wire/crypto'
 import { describe, expect, it } from 'vite-plus/test'
 import { DATASET_TRUST, datasetTrust, externalSourceName } from './agent-trust'
 

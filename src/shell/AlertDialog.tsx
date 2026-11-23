@@ -8,7 +8,7 @@ import {
   type AlertRepeat,
   type PriceAlert,
 } from '@katanaview/alerts'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice } from '@katana-ui/react/quant'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
