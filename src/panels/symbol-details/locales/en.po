@@ -7,11 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "{board}但没封死：{board}价上还有 {qty} 挂单没清"
 msgstr "{board} but not sealed: {qty} of orders still open at the {board} price"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "{board}封死"
 msgstr "{board} sealed"
 
@@ -68,7 +68,7 @@ msgstr "Key stats"
 msgid "写笔记"
 msgstr "Write a note"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "切换封单量与封单额"
 msgstr "Switch between sealed volume and sealed value"
 
@@ -81,11 +81,11 @@ msgstr "Ask {0}"
 msgid "品种详情不显示任何数字"
 msgstr "Symbol details shows no numbers"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
 msgstr "Sealed volume"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "封单额"
 msgstr "Seal value"
 
@@ -137,7 +137,7 @@ msgstr "Loading the five levels…"
 msgid "正在取日 K…"
 msgstr "Loading daily bars…"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
 msgstr "Not at a limit-up or limit-down price"
 
@@ -145,17 +145,25 @@ msgstr "Not at a limit-up or limit-down price"
 msgid "流通市值"
 msgstr "Float market cap"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "涨停"
 msgstr "Limit up"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "现价在{board}价上，盘口里没看到封单：不下结论"
 msgstr "Last price is at the {board} price but the book shows no seal: no conclusion"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
+msgid "盘口断开"
+msgstr "Book disconnected"
+
+#: src/panels/symbol-details/SealLine.tsx
 msgid "盘口没在实时推送，下面的数是最后一次收到的"
 msgstr "The order book is not live; the numbers are the last received"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
+msgstr "The order book is not live: this comes from the last book received before it disconnected and may have changed since"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "笔记"
@@ -173,7 +181,7 @@ msgstr "Financials"
 msgid "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
 msgstr "The financial statements dataset (period comparison, aligned by announcement date) has no data source yet: the source is still to be measured and must carry announcement dates"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "Limit down"
 

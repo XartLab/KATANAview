@@ -29,6 +29,7 @@ import type { CnFields } from '../kit/watchlist-model'
 import type { DataSource } from '../../connections/source-types'
 import { sealOf, type Book } from './symbol-details-model'
 import { useDepthBook } from './use-depth'
+import { SealLine } from './SealLine'
 import {
   PERIODS,
   performanceOf,
@@ -411,60 +412,5 @@ function BookRow({
         {formatCompact(level.amount, 'base')}
       </span>
     </div>
-  )
-}
-
-function SealLine({
-  seal,
-  by,
-  onBy,
-  precision,
-  live,
-}: {
-  seal: ReturnType<typeof sealOf>
-  by: 'qty' | 'amount'
-  onBy: (next: 'qty' | 'amount') => void
-  precision: number
-  live: boolean
-}) {
-  const { t } = useLingui()
-  if (seal.state === 'none')
-    return (
-      <p className="kc-sd-empty" data-testid="sd-seal" data-seal="none">
-        {live ? t`没在涨停或跌停价上` : t`盘口没在实时推送，下面的数是最后一次收到的`}
-      </p>
-    )
-  const board = seal.side === 'up' ? t`涨停` : t`跌停`
-  if (seal.state === 'unknown')
-    return (
-      <p className="kc-sd-empty" data-testid="sd-seal" data-seal="unknown">
-        {t`现价在${board}价上，盘口里没看到封单：不下结论`}
-      </p>
-    )
-  if (seal.state === 'open') {
-    const qty = formatCompact(seal.qty, 'base')
-    return (
-      <p className="kc-sd-empty is-warn" data-testid="sd-seal" data-seal="open">
-        {t`${board}但没封死：${board}价上还有 ${qty} 挂单没清`}
-      </p>
-    )
-  }
-  const price = formatPrice(seal.price, precision)
-  return (
-    <p className="kc-sd-empty" data-testid="sd-seal" data-seal="sealed">
-      <b>{t`${board}封死`}</b>
-      <button
-        type="button"
-        className="kc-sd-toggle"
-        onClick={() => onBy(by === 'qty' ? 'amount' : 'qty')}
-        title={t`切换封单量与封单额`}
-      >
-        {by === 'qty' ? t`封单量` : t`封单额`}
-      </button>
-      <span data-testid="sd-seal-value">
-        {by === 'qty' ? formatCompact(seal.qty, 'base') : formatCompact(seal.amount, 'base')}
-      </span>
-      <span>@{price}</span>
-    </p>
   )
 }

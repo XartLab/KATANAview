@@ -7,11 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "{board}但没封死：{board}价上还有 {qty} 挂单没清"
 msgstr "{board}但没封死：{board}价上还有 {qty} 挂单没清"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "{board}封死"
 msgstr "{board}封死"
 
@@ -68,7 +68,7 @@ msgstr "关键统计"
 msgid "写笔记"
 msgstr "写笔记"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "切换封单量与封单额"
 msgstr "切换封单量与封单额"
 
@@ -81,11 +81,11 @@ msgstr "卖{0}"
 msgid "品种详情不显示任何数字"
 msgstr "品种详情不显示任何数字"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
 msgstr "封单量"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "封单额"
 msgstr "封单额"
 
@@ -137,7 +137,7 @@ msgstr "正在取五档…"
 msgid "正在取日 K…"
 msgstr "正在取日 K…"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
 msgstr "没在涨停或跌停价上"
 
@@ -145,17 +145,25 @@ msgstr "没在涨停或跌停价上"
 msgid "流通市值"
 msgstr "流通市值"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "涨停"
 msgstr "涨停"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "现价在{board}价上，盘口里没看到封单：不下结论"
 msgstr "现价在{board}价上，盘口里没看到封单：不下结论"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
+msgid "盘口断开"
+msgstr "盘口断开"
+
+#: src/panels/symbol-details/SealLine.tsx
 msgid "盘口没在实时推送，下面的数是最后一次收到的"
 msgstr "盘口没在实时推送，下面的数是最后一次收到的"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
+msgstr "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "笔记"
@@ -173,7 +181,7 @@ msgstr "财务"
 msgid "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
 msgstr "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "跌停"
 
