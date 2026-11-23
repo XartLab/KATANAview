@@ -146,10 +146,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       const action = matchHotkey(event, ['global'])
       if (action === null) return
       if (action === 'symbol.details') {
+        // 跟键盘精灵同一套条件：模态窗口、命令搜索、快捷菜单、工作区管理开着时不办（#2289 审查）。
         if (
           event.defaultPrevented ||
           dialog !== null ||
           quickSearch ||
+          quickMenu ||
+          managerOpen ||
           (event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
         )
           return

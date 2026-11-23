@@ -81,3 +81,56 @@ test('J02 自选与看图', async ({ page, lane }) => {
     await expect(chart(page).getByRole('button', { name: '品种：605990.XSHG' })).toBeVisible()
   })
 })
+
+test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理开着时不办（#2289 审查）', async ({ page, lane }) => {
+  void lane
+  const details = page.getByRole('region', { name: /^品种详情/ })
+  // 从页面主体发 F10，不经焦点：真按 F10 时焦点在菜单或对话框里，监听里的 closest 已经挡住；
+  // 这里证明挡住它的是「快捷菜单、管理窗口开着」这件事本身（跟键盘精灵那一支同一套条件）。
+  const f10FromBody = () =>
+    page.evaluate(() => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'F10', code: 'F10', bubbles: true, cancelable: true }),
+      )
+      // 等两帧：状态是同步改的，界面在下一帧画出来，之后再断言「没变」才算数。
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    })
+
+  await test.step('1. 连上模拟行情，品种详情退出联动组：F10 办了，它会被接回图表的组 A', async () => {
+    await openAndConnect(page)
+    await details.getByRole('button', { name: '联动组 A' }).click()
+    await page.getByRole('menuitemcheckbox', { name: '不联动' }).click()
+    await expect(details.getByRole('button', { name: '联动组：不联动' })).toBeVisible()
+    // 点品种详情时焦点格子换成了它；F10 从焦点格子取品种，焦点要回到图表那一格。
+    await chart(page)
+      .locator('.kc-chart-plot')
+      .click({ position: { x: 200, y: 200 } })
+  })
+
+  await test.step('2. 「.」快捷菜单开着时 F10 不办', async () => {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.keyboard.press('.')
+    const menu = page.getByRole('menu', { name: '工作区快捷菜单' })
+    await expect(menu).toBeVisible()
+    await f10FromBody()
+    await expect(menu).toBeVisible()
+    await expect(details.getByRole('button', { name: '联动组：不联动' })).toBeVisible()
+  })
+
+  await test.step('3. 工作区管理开着时 F10 不办', async () => {
+    await page.getByRole('menuitem', { name: '工作区管理…' }).click()
+    const manager = page.getByRole('dialog')
+    await expect(manager).toBeVisible()
+    await f10FromBody()
+    await expect(manager).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(manager).toBeHidden()
+    await expect(details.getByRole('button', { name: '联动组：不联动' })).toBeVisible()
+  })
+
+  await test.step('4. 都关上以后 F10 办了：品种详情接回图表的联动组', async () => {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.keyboard.press('F10')
+    await expect(details.getByRole('button', { name: '联动组 A' })).toBeVisible()
+  })
+})
