@@ -133,7 +133,8 @@ describe('新增件：样例定义与目录', () => {
       components: Record<string, { properties?: Record<string, { description?: string }> }>
     }
     expect(schema.components.Series?.properties?.regimes?.description).toBeTruthy()
-    expect(analysisGuide()).toContain('regimes?')
+    // 嵌套的字段说明不进 Agent 的说明（只印顶层的 describe），所以顶层要写出形状。
+    expect(analysisGuide()).toContain('regimes?（值；横轴下的状态带 { field, label?, states: [{ value, label, color?')
   })
 
   it('目录里缺一个必填字段的定义被挑出来（Ladder 没写 boardField）', () => {

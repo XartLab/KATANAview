@@ -467,7 +467,9 @@ const SeriesApi = {
         })
         .strict()
         .optional()
-        .describe('横轴下的状态带，跟序列共用横轴；颜色是类别不是好坏'),
+        .describe(
+          '横轴下的状态带 { field, label?, states: [{ value, label, color?（1–7） }] }：每行 field 的值是当时的状态；颜色是类别不是好坏',
+        ),
     })
     .strict(),
 } satisfies ComponentApi
