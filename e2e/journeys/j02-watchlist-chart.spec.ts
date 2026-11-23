@@ -83,7 +83,6 @@ test('J02 自选与看图', async ({ page, lane }) => {
     await dialog.getByRole('textbox', { name: '要导入的代码' }).fill('605990 004998 309790 689990 123456')
     await expect(dialog.getByTestId('import-summary')).toContainText('4 个有效，1 个无效')
     await expect(dialog.getByRole('listitem').filter({ hasText: '123456' })).toContainText('代码段不认识')
-    await page.screenshot({ path: '/tmp/w/shot-import.png' })
     await dialog.getByRole('button', { name: /^加入「/ }).click()
     await expect(dialog).toBeHidden()
     await expect(rows).toHaveCount(before + 4)
@@ -100,7 +99,6 @@ test('J02 自选与看图', async ({ page, lane }) => {
     // 模拟快照的量比是固定的 1.00；换手率按品种的种子算，是个带两位小数的百分数
     await expect(sim).toContainText('1.00')
     await expect(sim).toContainText(/\d+\.\d{2}%/)
-    await page.screenshot({ path: '/tmp/w/shot-columns-2.png' })
     // 列全开：每行里相邻两格的矩形不相交；横向滚到最右，品种格的 left 不变且还看得见；滚到底最后一行不被汇总行盖住
     const body = watchlist.locator('.kc-wl-body')
     const geometry = await body.evaluate((el) => {
@@ -138,7 +136,6 @@ test('J02 自选与看图', async ({ page, lane }) => {
         }),
       )
       .toBe(true)
-    await page.screenshot({ path: '/tmp/w/shot-details-2.png' })
     await body.evaluate((el) => {
       el.scrollTop = 0
     })
@@ -159,13 +156,11 @@ test('J02 自选与看图', async ({ page, lane }) => {
       }
     })
     expect(bottom.last).toBeLessThanOrEqual(bottom.sum + 0.5)
-    await page.screenshot({ path: '/tmp/w/shot-columns.png' })
     await watchlist.getByRole('button', { name: /^筛选：全部板块/ }).click()
     await page.getByRole('menuitemcheckbox', { name: '创业板' }).click()
     await expect(rows.filter({ hasText: '309790' })).toBeVisible()
     await expect(rows.filter({ hasText: '605990' })).toHaveCount(0)
     await expect(watchlist.getByRole('status').filter({ hasText: /筛选隐藏了 \d+ 只/ })).toBeVisible()
-    await page.screenshot({ path: '/tmp/w/shot-board.png' })
     await watchlist.getByRole('button', { name: '清除筛选' }).click()
     await expect(rows.filter({ hasText: '605990' })).toBeVisible()
   })
@@ -183,7 +178,6 @@ test('J02 自选与看图', async ({ page, lane }) => {
     await expect.poll(() => rows.count()).toBeLessThan(total)
     const left = await rows.count()
     await expect(watchlist.getByRole('status').filter({ hasText: `筛选隐藏了 ${total - left} 只` })).toBeVisible()
-    await page.screenshot({ path: '/tmp/w/shot-range.png' })
     await watchlist.getByRole('button', { name: '清除筛选' }).click()
 
     await rows.filter({ hasText: '605990' }).click()
@@ -192,7 +186,6 @@ test('J02 自选与看图', async ({ page, lane }) => {
     await expect(details.getByTestId('sd-depth').getByRole('row')).toHaveCount(10)
     await expect(details.getByTestId('sd-financials')).toContainText('未接数据源')
     await expect(details.getByTestId('sd-stats')).toContainText('总市值')
-    await page.screenshot({ path: '/tmp/w/shot-details.png' })
   })
 
   await test.step('9. 搜索窗里换列表勾选：新建「盯盘」，在它的搜索窗里把 004997 加进「自选」，「盯盘」不变', async () => {
