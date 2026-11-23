@@ -5,7 +5,7 @@ import * as chat from './builtin-chat'
 import { localService } from './local-service'
 import { createTasksClient, parseRun, parseTask, startRunHost } from './tasks'
 
-// 无人值守任务的前端这一头（#1915 第五刀）：响应解析（缺上限不认，不编）、客户端请求、运行宿主只执行一次且带 unattended。
+// 无人值守任务的前端这一头（#1915 第五刀）：响应解析（缺上限不认，不编）、客户端请求、运行宿主按身份执行、只执行一次。
 
 const ENDPOINT = { url: 'http://127.0.0.1:9', token: 'tok' }
 const CAPS = { maxSteps: 2, maxTokens: 9, maxDurationSec: 3 }
@@ -46,19 +46,70 @@ describe('客户端', () => {
 describe('运行宿主', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  // 「功能不在就会失败」：去掉 unattended 或者 handled 去重，下面两项断言立刻红。
-  it('取走服务等着的调用，带 unattended 执行，结果交回；同一个调用只执行一次', async () => {
+  // 「功能不在就会失败」：去掉 unattended、身份或 handled 去重，下面几项断言立刻红。
+  it('取走服务等着的调用，按调用带的身份与 unattended 执行，结果交回；同一个调用只执行一次', async () => {
     vi.spyOn(localService, 'endpoint').mockReturnValue(ENDPOINT)
     const run = vi.fn(async () => ({ text: 'ok', isError: false }))
-    vi.spyOn(chat, 'getBuiltinToolHost').mockReturnValue({ run, specs: () => [] } as never)
-    const pending = [{ runId: 'r', callId: 'c1', agent: 'a/b', name: 'watchlist', args: { args: [{ type: 'clear' }] } }]
-    const toolResult = vi.fn(async () => null)
-    const stop = startRunHost({ pending: async () => pending, toolResult } as never, 10)
-    await vi.waitFor(() => expect(toolResult).toHaveBeenCalledTimes(1))
+    vi.spyOn(chat, 'getBuiltinToolHost').mockReturnValue({ run, specs: () => [], allSpecs: () => [] } as never)
+    const calls = [
+      {
+        callId: 'c1',
+        caller: { kind: 'builtin', name: 'a/b' },
+        name: 'watchlist',
+        args: { args: [{ type: 'clear' }] },
+        unattended: true,
+      },
+      {
+        callId: 'c2',
+        caller: { kind: 'cli', name: 'claude-code' },
+        name: 'describe',
+        args: { args: [] },
+        unattended: false,
+      },
+    ]
+    const pageCallResult = vi.fn(async () => null)
+    const publishTools = vi.fn(async () => ({ status: 200 }))
+    const stop = startRunHost({ pageCalls: async () => calls, pageCallResult, publishTools } as never, 10)
+    await vi.waitFor(() => expect(pageCallResult).toHaveBeenCalledTimes(2))
     await new Promise((resolve) => setTimeout(resolve, 60))
     stop()
-    expect(run).toHaveBeenCalledTimes(1)
-    expect(run).toHaveBeenCalledWith('a/b', 'watchlist', [{ type: 'clear' }], { unattended: true })
-    expect(toolResult).toHaveBeenCalledWith('r', 'c1', { text: 'ok', isError: false })
+    expect(run).toHaveBeenCalledTimes(2)
+    expect(run).toHaveBeenCalledWith({ kind: 'builtin', name: 'a/b' }, 'watchlist', [{ type: 'clear' }], {
+      unattended: true,
+    })
+    expect(run).toHaveBeenCalledWith({ kind: 'cli', name: 'claude-code' }, 'describe', [], { unattended: false })
+    expect(pageCallResult).toHaveBeenCalledWith('c1', { text: 'ok', isError: false })
+    expect(pageCallResult).toHaveBeenCalledWith('c2', { text: 'ok', isError: false })
+    // 工具说明交给服务一次（同一次服务不重复交）
+    expect(publishTools).toHaveBeenCalledTimes(1)
+  })
+
+  it('客户端取调用读 /page-calls，认身份；交结果走 /page-calls/<id>/result', async () => {
+    const seen: { url: string; method: string | undefined; body: unknown }[] = []
+    const fetchImpl = async (url: string, init: RequestInit = {}) => {
+      seen.push({ url, method: init.method, body: init.body })
+      return new Response(
+        JSON.stringify({
+          calls: [
+            {
+              callId: 'x',
+              identity: { kind: 'cli', name: 'codex' },
+              name: 'describe',
+              arguments: { args: [] },
+              unattended: false,
+            },
+            { callId: 'y', identity: { kind: 'weird', name: 'n' }, name: 'describe', arguments: {}, unattended: false },
+          ],
+        }),
+      )
+    }
+    const client = createTasksClient(async () => ENDPOINT, fetchImpl)
+    expect(await client.pageCalls()).toEqual([
+      { callId: 'x', caller: { kind: 'cli', name: 'codex' }, name: 'describe', args: { args: [] }, unattended: false },
+    ])
+    await client.pageCallResult('x', { text: 't', isError: true })
+    expect(seen[0]?.url).toBe('http://127.0.0.1:9/page-calls')
+    expect(seen[1]).toMatchObject({ url: 'http://127.0.0.1:9/page-calls/x/result', method: 'POST' })
+    expect(JSON.parse(String(seen[1]!.body))).toEqual({ text: 't', isError: true })
   })
 })

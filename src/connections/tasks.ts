@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { getBuiltinToolHost, sharedEndpoint } from './builtin-chat'
+import { getBuiltinToolHost, sharedEndpoint, type ToolCaller } from './builtin-chat'
 import { localService, type ServiceEndpoint } from './local-service'
 import { log } from '../logging/log'
 
@@ -7,6 +7,8 @@ import { log } from '../logging/log'
 // 服务的包不进前端依赖图，响应的形状在这里自己校验）。到点由服务触发，模型循环也在服务里跑；
 // 工具要用页面里的状态（工作区、台账），所以页面开着时由这里的「运行宿主」把服务等着的工具调用取走、经 0018 的 guard 执行（写一律先问）、结果交回。
 // 页面没开着：工具调用等到这次运行的时长上限，运行停下并记原因（服务没开同理：不跑）。
+// 等页面执行的调用在服务的页面待执行队列里（packages/service/src/page-calls/），任务与 MCP 端点（#451，决策记录 0060）共用：GET /page-calls 取走、POST /page-calls/<id>/result 交回；
+// 每个调用带身份（自带助手 builtin:<供应商>/<模型>，MCP 来的命令行 Agent cli:<令牌名>）与是否无人值守。
 
 export type TaskTrigger =
   | { kind: 'cron'; cron: string; timezone?: string; tradingDays?: 'cn' }
@@ -125,6 +127,9 @@ export function parseRun(value: unknown): Run | null {
   }
 }
 
+/** 服务里等页面执行的一个调用。 */
+export type PageCall = { callId: string; caller: ToolCaller; name: string; args: unknown; unattended: boolean }
+
 export type TasksView = { tasks: Task[]; runs: Run[] }
 export type TaskResult<T> = { ok: true; value: T } | { ok: false; field?: string; status: number }
 
@@ -195,17 +200,27 @@ export function createTasksClient(
       send(`/tasks/runs/${encodeURIComponent(runId)}/rerun`, { method: 'POST', body: '{}' }, (data) =>
         parseRun(data.run),
       ),
-    pending: async () => {
-      const res = await call('/tasks/pending')
+    /** 取走服务里等页面执行的调用（每个调用只交给一个窗口）；读不到是空。 */
+    pageCalls: async (): Promise<PageCall[]> => {
+      const res = await call('/page-calls')
       const data = res?.ok ? await json(res) : null
-      return isRecord(data) && Array.isArray(data.pending)
-        ? data.pending.flatMap((item) =>
+      return isRecord(data) && Array.isArray(data.calls)
+        ? data.calls.flatMap((item) =>
             isRecord(item) &&
-            typeof item.runId === 'string' &&
             typeof item.callId === 'string' &&
-            typeof item.agent === 'string' &&
-            typeof item.name === 'string'
-              ? [{ runId: item.runId, callId: item.callId, agent: item.agent, name: item.name, args: item.arguments }]
+            typeof item.name === 'string' &&
+            isRecord(item.identity) &&
+            (item.identity.kind === 'builtin' || item.identity.kind === 'cli') &&
+            typeof item.identity.name === 'string'
+              ? [
+                  {
+                    callId: item.callId,
+                    caller: { kind: item.identity.kind, name: item.identity.name },
+                    name: item.name,
+                    args: item.arguments,
+                    unattended: item.unattended === true,
+                  },
+                ]
               : [],
           )
         : []
@@ -218,11 +233,13 @@ export function createTasksClient(
         ? `${data.provider}/${String(data.model)}`
         : undefined
     },
-    toolResult: (runId: string, callId: string, result: { text: string; isError: boolean }) =>
-      call(`/tasks/runs/${encodeURIComponent(runId)}/tool-result`, {
-        method: 'POST',
-        body: JSON.stringify({ callId, ...result }),
-      }),
+    /** 把当前的工具说明交给服务（PUT /mcp/tools）：MCP 的 tools/list 回它，页面没开时也回得出。回 null 是没连上。 */
+    publishTools: async (tools: readonly ToolSpec[]): Promise<{ status: number } | null> => {
+      const res = await call('/mcp/tools', { method: 'PUT', body: JSON.stringify({ tools }) })
+      return res ? { status: res.status } : null
+    },
+    pageCallResult: (callId: string, result: { text: string; isError: boolean }) =>
+      call(`/page-calls/${encodeURIComponent(callId)}/result`, { method: 'POST', body: JSON.stringify(result) }),
   }
 }
 
@@ -232,31 +249,36 @@ export const tasksClient = createTasksClient()
 export const HOST_POLL_MS = 1000
 
 /**
- * 运行宿主：把服务里无人值守运行等着的工具调用取走，经工具宿主（agent/builtin-tools.ts，0018 的 guard）执行，结果交回。
- * 无人值守的调用一律带 unattended：「允许」压成「先问」，写操作只会变成待确认。同一个调用只执行一次。
+ * 运行宿主：把服务里等页面执行的工具调用（无人值守的运行，以及 MCP 端点来的）取走，经工具宿主（agent/builtin-tools.ts，0018 的 guard）按调用带的身份执行，结果交回。
+ * 无人值守的调用（任务）带 unattended：「允许」压成「先问」，写操作只会变成待确认；MCP 来的不带，按这个 Agent 的权限走。同一个调用只执行一次。
  */
 export function startRunHost(client = tasksClient, interval = HOST_POLL_MS): () => void {
   const handled = new Set<string>()
   let busy = false
+  // 工具说明交给了哪一次服务（每次启动 token 不同）：服务有回应就算交过，不回应（没连上）下一轮再试；老版本服务没有这个接口，回 404 也不再重试。
+  let published: string | null = null
   const tick = async () => {
     // 没连上服务就不问：这里不去触发服务的发现（别的界面开着它才有）。
-    if (busy || !localService.endpoint()) return
+    const endpoint = localService.endpoint()
+    if (busy || !endpoint) return
     busy = true
     try {
       const host = getBuiltinToolHost()
-      for (const call of await client.pending()) {
+      if (host && published !== endpoint.token && (await client.publishTools(host.allSpecs())) !== null)
+        published = endpoint.token
+      for (const call of await client.pageCalls()) {
         if (handled.has(call.callId)) continue
         handled.add(call.callId)
         const args = isRecord(call.args) && Array.isArray(call.args.args) ? call.args.args : []
         const result = host
-          ? await host.run(call.agent, call.name, args, { unattended: true })
+          ? await host.run(call.caller, call.name, args, { unattended: call.unattended })
           : { text: 'no tools are available in this page', isError: true }
-        await client.toolResult(call.runId, call.callId, result)
+        await client.pageCallResult(call.callId, result)
       }
     } catch (error) {
       log.warn(
         'connections.agent',
-        `无人值守运行的工具调用没处理好：${error instanceof Error ? error.message : String(error)}`,
+        `页面待执行的工具调用没处理好：${error instanceof Error ? error.message : String(error)}`,
       )
     } finally {
       busy = false

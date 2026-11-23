@@ -63,11 +63,12 @@ export function builtinToolHost(
         )
         .map(([name, tool]) => specOf(name, tool))
     },
-    async run(agent, name, args, options) {
+    allSpecs: () => [...tools].map(([name, tool]) => specOf(name, tool)),
+    async run(caller, name, args, options) {
       const tool = tools.get(name)
       if (!tool) return { text: `unknown tool: ${name}`, isError: true }
-      // 身份名是 <供应商>/<模型>：授权键 builtin:<名字>。
-      const handle = api.connect({ kind: 'builtin', name: agent }, options)
+      // 授权键 <kind>:<名字>：自带助手的名字是 <供应商>/<模型>，MCP 来的命令行 Agent 是令牌名。
+      const handle = api.connect({ kind: caller.kind, name: caller.name }, options)
       try {
         let node: unknown = handle
         for (const step of tool.path) node = (node as Record<string, unknown>)[step]

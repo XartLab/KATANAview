@@ -38,6 +38,8 @@ import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
+import { createMcpService, type McpService } from './mcp/service.ts'
+import { createPageCallsService, type PageCallsService } from './page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
 import { createWidgetsService, type WidgetsService } from './widgets/route.ts'
@@ -78,6 +80,10 @@ export type ProductionSources = {
   inbox: InboxService
   /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
   tasks: TasksService
+  /** 页面待执行队列（#451）：任务与 MCP 的工具调用停在这里等页面执行；挂在 /page-calls。 */
+  pageCalls: PageCallsService
+  /** 本机服务的 MCP（#451，决策记录 0060）：令牌与工具说明存在数据目录的 mcp-tokens.json、mcp-tools.json。 */
+  mcp: McpService
   /** 监控与告警（#1991 M1）：存档在数据目录的 alerts.json（没有数据目录只在内存）；渠道地址存保险箱，保险箱用不了就不能存渠道。 */
   monitor: MonitorAdmin
   /** 扩展的进程外运行器（#2059）：它们登记的数据集已经进了 sources；同一个宿主交给扩展包管理（createPackAdmin 的 runners），登记 contributes.runners 类别。关服务时跟着 sources.close 一起关。 */
@@ -199,7 +205,9 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   }
   const account = sources.account
   const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
-  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
+  const pageCalls = createPageCallsService()
+  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
+  const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
   const monitor: MonitorService | null = mainScope
     ? createMonitorService({
@@ -244,6 +252,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     chat,
     inbox,
     tasks,
+    pageCalls,
+    mcp,
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),
