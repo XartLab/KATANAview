@@ -238,6 +238,9 @@ export function createTasksClient(
       const res = await call('/mcp/tools', { method: 'PUT', body: JSON.stringify({ tools }) })
       return res ? { status: res.status } : null
     },
+    /** 要开始执行这个调用了：服务说行（200）才执行；调用已超时、被调用方取消（404）或没连上，页面不执行（0060 第 1 节）。 */
+    pageCallBegin: async (callId: string): Promise<boolean> =>
+      (await call(`/page-calls/${encodeURIComponent(callId)}/begin`, { method: 'POST', body: '{}' }))?.ok === true,
     pageCallResult: (callId: string, result: { text: string; isError: boolean }) =>
       call(`/page-calls/${encodeURIComponent(callId)}/result`, { method: 'POST', body: JSON.stringify(result) }),
   }
@@ -250,12 +253,12 @@ export const HOST_POLL_MS = 1000
 
 /**
  * 运行宿主：把服务里等页面执行的工具调用（无人值守的运行，以及 MCP 端点来的）取走，经工具宿主（agent/builtin-tools.ts，0018 的 guard）按调用带的身份执行，结果交回。
- * 无人值守的调用（任务）带 unattended：「允许」压成「先问」，写操作只会变成待确认；MCP 来的不带，按这个 Agent 的权限走。同一个调用只执行一次。
+ * 每个调用执行前先 begin（服务回 200 才执行）。无人值守的调用（任务）带 unattended：「允许」压成「先问」，写操作只会变成待确认；MCP 来的不带，按这个 Agent 的权限走。同一个调用只执行一次。
  */
 export function startRunHost(client = tasksClient, interval = HOST_POLL_MS): () => void {
   const handled = new Set<string>()
   let busy = false
-  // 工具说明交过了没有：服务有回应就算交过，不回应（没连上）下一轮再试；老版本服务没有这个接口，回 404 也不再重试。
+  // 工具说明交过了没有：2xx 算交过；老版本服务没有这个接口，回 404 也不再重试；没连上、400（形状不对，可能是页面刚换版本）、5xx 下一轮重交。
   let published: string | null = null
   const tick = async () => {
     // 没连上服务就不问：这里不去触发服务的发现（别的界面开着它才有）。
@@ -267,10 +270,15 @@ export function startRunHost(client = tasksClient, interval = HOST_POLL_MS): () 
       // 按「这次服务 + 这份说明」记：服务重启（token 变了）或页面换了版本（说明变了）都重交。
       const specs = host?.allSpecs()
       const key = specs ? `${endpoint.token}\n${JSON.stringify(specs)}` : null
-      if (specs && published !== key && (await client.publishTools(specs)) !== null) published = key
+      if (specs && published !== key) {
+        const sent = await client.publishTools(specs)
+        if (sent && ((sent.status >= 200 && sent.status < 300) || sent.status === 404)) published = key
+      }
       for (const call of await client.pageCalls()) {
         if (handled.has(call.callId)) continue
         handled.add(call.callId)
+        // 执行前先问服务：调用可能已经超时或被调用方取消，再执行一遍写操作会和调用方的重试叠在一起。
+        if (!(await client.pageCallBegin(call.callId))) continue
         const args = isRecord(call.args) && Array.isArray(call.args.args) ? call.args.args : []
         const result = host
           ? await host.run(call.caller, call.name, args, { unattended: call.unattended })

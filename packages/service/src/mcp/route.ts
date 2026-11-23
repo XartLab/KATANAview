@@ -23,8 +23,10 @@ import { parseTools } from './tools.ts'
 
 export const MCP_PATH = '/mcp'
 const ADMIN_PREFIX = '/mcp/'
-/** 请求体上限：工具调用的参数，1 MiB（同聊天与任务）。工具说明表约 40 个、每个几百字，也在它之内。 */
+/** 请求体上限：工具调用的参数，1 MiB（同聊天与任务；起步值，待定，#2300，没有实测）。工具说明表约 40 个、每个几百字，也在它之内。 */
 const MAX_REQUEST = 1024 * 1024
+/** 发令牌的请求体上限：里面只有一个名字，名字最长 64 个字符（TOKEN_NAME），4096 字节绰绰有余（起步值，待定，#2300，没有实测）。 */
+const MAX_TOKEN_REQUEST = 4096
 
 // 给 Agent 看的话，不进翻译。
 export const NO_WINDOW = 'KATANA has no open window: open KATANA and try again'
@@ -93,7 +95,7 @@ export async function handleMcp(
     const fail = (text: string): CallToolResult => ({ content: [{ type: 'text', text }], isError: true })
     const { name, arguments: args } = call.params
     if (!tools?.some((tool) => tool.name === name)) return fail(tools === null ? NO_TOOLS_YET : `unknown tool: ${name}`)
-    if (!queue.windowOpen(service.windowMs)) return fail(NO_WINDOW)
+    if (!queue.windowOpen(service.windowMs, service.replyMs)) return fail(NO_WINDOW)
     const enqueued = queue.enqueue(
       { identity: { kind: 'cli', name: who.name }, name, arguments: isRecord(args) ? args : {}, unattended: false },
       { timeoutMs: service.replyMs, timeoutText: replyTimeout(Math.round(service.replyMs / 1000)) },
@@ -137,7 +139,7 @@ export async function routeMcpAdmin(
     if (pathname === '/mcp/tokens') {
       if (method === 'GET') return reply(200, { tokens: scope.tokens.list() })
       if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
-      const body = await readJson(request, 4096)
+      const body = await readJson(request, MAX_TOKEN_REQUEST)
       const issued = scope.tokens.issue(isRecord(body) && typeof body.name === 'string' ? body.name : '')
       if (!issued.ok)
         return issued.reason === 'name' ? reply(400, { error: 'invalid_name' }) : reply(409, { error: 'too_many' })

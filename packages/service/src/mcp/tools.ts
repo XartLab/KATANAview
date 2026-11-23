@@ -8,7 +8,7 @@ import { dirname } from 'node:path'
 
 /** MCP 工具名的字符（规范 2025-06-18 建议 1 到 128 个 [A-Za-z0-9_.-]）；这里与页面生成的名字一致，只收 [A-Za-z0-9_-]。 */
 const TOOL_NAME = /^[A-Za-z0-9_-]{1,128}$/
-/** 最多几个：现在表里约 40 个（0060 后果一节），留出一倍多的余量（起步值，待定）。 */
+/** 最多几个：现在表里约 40 个（0060 后果一节），留出一倍多的余量（起步值，待定，#2300，没有实测）。 */
 export const MAX_TOOLS = 100
 
 export type ToolSpec = { name: string; description: string; inputSchema: Record<string, unknown> }

@@ -9,9 +9,9 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname } from 'node:path'
 
 export const TOKEN_NAME = /^[a-z0-9-]{1,64}$/
-/** 最多几个令牌：起步值（待定）；发令牌要人在界面里点，条数受人控制，同 0018 的 MAX_AGENTS 理由。 */
+/** 最多几个令牌：起步值（待定，#2300，没有实测）；发令牌要人在界面里点，条数受人控制，同 0018 的 MAX_AGENTS 理由。 */
 export const MAX_TOKENS = 32
-/** 「最近使用」落盘的最小间隔：每次调用都写文件没有必要，界面上显示到分钟就够（起步值，待定）。 */
+/** 「最近使用」落盘的最小间隔：每次调用都写文件没有必要，界面上显示到分钟就够（起步值，待定，#2300，没有实测）。 */
 export const LAST_USED_SAVE_MS = 60_000
 
 export type TokenInfo = { name: string; createdAt: number; lastUsedAt: number | null }

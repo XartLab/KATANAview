@@ -32,9 +32,13 @@ export function McpTokens({ open }: { open: boolean }) {
   useEffect(() => {
     if (!open) return
     let live = true
-    void mcpTokensClient.list().then((rows) => live && setTokens(rows))
+    const load = () => void mcpTokensClient.list().then((rows) => live && setTokens(rows))
+    load()
+    // 「最近使用」是 Agent 在窗外用出来的：回到这个窗口时重读一次，不另开定时轮询。
+    window.addEventListener('focus', load)
     return () => {
       live = false
+      window.removeEventListener('focus', load)
     }
   }, [open])
   useEffect(() => {
