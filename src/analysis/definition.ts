@@ -269,7 +269,8 @@ function checkHeadlineValue(part: unknown, at: string): Problem[] {
  * 写成 warn 的项没有对应的汇总、同一色调写两项时后一项盖掉前一项，画出来跟写的不一样，所以在渲染前拦下来。
  */
 function checkHistogram(item: AnalysisComponent, pointer: string): Problem[] {
-  if (!Array.isArray(item.summary)) return []
+  // 只有分好档的写法（buckets 加 rows，同 katana-catalog 的判断）画汇总；只给 values 的不读 summary，写了什么都不报。
+  if (!Array.isArray(item.summary) || !Array.isArray(item.buckets) || item.rows === undefined) return []
   const problems: Problem[] = []
   const seen = new Set<string>()
   for (const [i, entry] of item.summary.entries()) {
