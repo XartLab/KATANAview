@@ -94,6 +94,30 @@ describe('涨停价、距涨停、加入以来', () => {
     expect(row('000001', 'main', 10.5, 5, {}, 10).limit).toEqual({ up: 11, down: 9 })
     expect(row('300001', 'chinext', 10.5, 5, {}, 10).limit).toEqual({ up: 12, down: 8 })
   })
+  it('规则表的其余各层：科创板 20%、北交所 30%、主板 ST 2026-07-06 前 5% 之后 10%、基金按 0.001 元取整', () => {
+    const on = (instrument: Instrument, prevClose: number, at = AT) =>
+      watchRow(instrument.ref, instrument, { last: prevClose, changePercent: 0, quoteVolume: 1, prevClose }, at).limit
+    const at = (code: string, venue: string, extra: Partial<Instrument>): Instrument => ({
+      ...stock(code, undefined),
+      ref: `${code}.${venue}`,
+      venue,
+      ...extra,
+    })
+    expect(on(at('688001', 'XSHG', { board: 'star' }), 10)).toEqual({ up: 12, down: 8 })
+    expect(on(at('920001', 'BJSE', { board: 'bse' }), 10)).toEqual({ up: 13, down: 7 })
+    const st = at('600001', 'XSHG', { board: 'main', flags: ['st'] })
+    expect(on(st, 10)).toEqual({ up: 11, down: 9 })
+    expect(on(st, 10, Date.UTC(2026, 6, 3, 3))).toEqual({ up: 10.5, down: 9.5 })
+    expect(on(at('300002', 'XSHE', { board: 'chinext', flags: ['st'] }), 10, Date.UTC(2026, 6, 3, 3))).toEqual({
+      up: 12,
+      down: 8,
+    })
+    // 510300 沪深300ETF 昨收 4.018：交易所给的是涨停 4.420、跌停 3.616（腾讯行情第 47、48 位，2026-11-23 读），规则表算出来一样。
+    expect(on(at('510300', 'XSHG', { kind: 'fund', tickSize: 0.001, precision: 3 }), 4.018)).toEqual({
+      up: 4.42,
+      down: 3.616,
+    })
+  })
   it('行情带了交易所口径的涨跌停价就用它，不按规则表算（跟踪创业板指数的 ETF 是 ±20%，#2168 审查）', () => {
     // 159915 创业板ETF：昨收 2.230，交易所给的涨停 2.676、跌停 1.784（腾讯行情第 47、48 位，2026-11-23 读）；规则表的基金层是 10%。
     const etf = stock('159915', undefined, 'fund')
