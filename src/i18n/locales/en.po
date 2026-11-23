@@ -1709,6 +1709,10 @@ msgstr "# Simulated review report"
 msgid "← 返回列表"
 msgstr "← Back to list"
 
+#: src/analysis/history-tools.ts
+msgid "≥ 85%"
+msgstr "≥ 85%"
+
 #: src/shell/SymbolSearch.tsx
 msgid "0 个合约"
 msgstr "0 contracts"
@@ -1739,6 +1743,10 @@ msgstr "1 year"
 #: src/analysis/ashare-tools.ts
 msgid "1 进 2 晋级率"
 msgstr "1→2 promotion rate"
+
+#: src/analysis/history-tools.ts
+msgid "10 日"
+msgstr "10 days"
 
 #: src/analysis/tools.ts
 msgid "15 分钟"
@@ -1775,6 +1783,10 @@ msgstr "2→3 promotion rate"
 #: src/shell/layout-preset-names.ts
 msgid "2×2"
 msgstr "2×2"
+
+#: src/analysis/history-tools.ts
+msgid "20 日"
+msgstr "20 days"
 
 #: src/connections/alice-sim.ts
 msgid "24 小时成交额"
@@ -1817,6 +1829,10 @@ msgstr "3×3"
 msgid "30 天"
 msgstr "30 days"
 
+#: src/analysis/history-tools.ts
+msgid "30 日"
+msgstr "30 days"
+
 #: src/analysis/tools.ts
 msgid "3R 目标价"
 msgstr "3R target"
@@ -1846,9 +1862,21 @@ msgstr "5 minutes"
 msgid "5 列"
 msgstr "5 columns"
 
+#: src/analysis/history-tools.ts
+msgid "5 日"
+msgstr "5 days"
+
 #: src/shell/layout-preset-names.ts
 msgid "5 行"
 msgstr "5 rows"
+
+#: src/analysis/ashare-tools.ts
+msgid "5、10、20、30、60 日的涨幅榜与跌幅榜，由本机存的全市场日线算"
+msgstr "Top gainers and losers over 5, 10, 20, 30 and 60 days, computed from the local archive of all-market daily bars"
+
+#: src/analysis/ashare-tools.ts
+msgid "50、120、250 日相对强度，三线红、双线红、一线红，今日新入池与出池，价格位置"
+msgstr "50, 120 and 250-day relative strength: three, two or one line red, new entrants and exits today, price position"
 
 #: src/shell/layout-preset-names.ts
 msgid "6 列"
@@ -1857,6 +1885,10 @@ msgstr "6 columns"
 #: src/shell/layout-preset-names.ts
 msgid "6 行"
 msgstr "6 rows"
+
+#: src/analysis/history-tools.ts
+msgid "60 日"
+msgstr "60 days"
 
 #: src/analysis/ashare-tools.ts
 msgid "60 日大幅上涨"
@@ -2500,6 +2532,16 @@ msgstr "KATANA Console version, copyright and source address."
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-period-rank.reference"
+msgstr "Built-in KATANA analysis tool · 5, 10, 20, 30 and 60-day gainers and losers (modelled on the reference site’s period rankings; computed from the local all-market daily bars)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-rps.reference"
+msgstr "Built-in KATANA analysis tool · 50, 120 and 250-day relative strength, three lines red and today’s new entrants and exits (modelled on the reference site’s strength ranking; computed from the local all-market daily bars)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-news.reference"
 msgstr "KATANA built-in analysis tool · 24/7 market flash news, newest on top (modeled on the fupanba Market Live, data from Eastmoney flash news)"
 
@@ -2595,6 +2637,11 @@ msgstr "KATANA built-in tool · limit-ups that opened and resealed (after the 84
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-new-high.reference"
+msgstr "Built-in KATANA analysis tool · stocks whose close today is a 100-trading-day high (modelled on the reference site’s 100-day highs; computed from the local all-market daily bars)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.reference"
 msgstr "KATANA built-in analysis tool · Position size from equity, risk percentage, entry price and stop price"
 
@@ -2602,6 +2649,11 @@ msgstr "KATANA built-in analysis tool · Position size from equity, risk percent
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-ladder.reference"
 msgstr "KATANA built-in analysis tool · limit-up stocks grouped by consecutive boards (features after tick-stock-panel Limit ladder)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-sina-boards.reference"
+msgstr "Built-in KATANA analysis tool · Sina industry and concept sectors with changes and net fund inflow; click a row to link Sector members (data from Sina Finance)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2617,6 +2669,11 @@ msgstr "KATANA built-in analysis tool · concept and industry sectors ranked by 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-concept-map.reference"
 msgstr "KATANA built-in tool · Word cloud of concept boards (after the 84x.cn theme star map)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-sentiment-history.reference"
+msgstr "Built-in KATANA analysis tool · limit-ups, limit-downs, broken limit-ups, seal rate, board height, rising share and 100-day highs for each trading day, accumulated day by day (modelled on the reference site’s sentiment trend; data from this machine’s daily archives)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2677,6 +2734,11 @@ msgstr "KATANA built-in analysis tool · top five buying and selling seats of th
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.returns-volatility.reference"
 msgstr "KATANA built-in analysis tool · Last price, change, volatility and max drawdown of the linked instrument"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-members.reference"
+msgstr "Built-in KATANA analysis tool · stocks in the link group’s current (Sina) sector with latest limit-up marks (modelled on the reference site’s sector members; data from Sina Finance)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3166,13 +3228,40 @@ msgstr "request.side is buy or sell"
 msgid "ledger.intent.requestBadType"
 msgstr "Invalid request.type"
 
-#: src/analysis/cn-pending.ts
+#: src/analysis/history-tools.ts
+msgid "RPS = 这只票 N 日涨幅在全市场里的百分位（比它涨得少的票占的比例，0 到 100），N 取 50、120、250 个交易日；三套阈值按 50 / 120 / 250 顺序对应（待核对）。「红线」是达到阈值的线数。新入池 / 出池是和前一个交易日比（复盘吧写的池回溯 30 个交易日的口径待定，这里没做）。价格位置 = 收盘 ÷ 近 150 个交易日最高价，复权口径同区间涨跌。上市满 365 日的筛选没有上市日期的来源，这一版没做；ST 按今天的简称认。日线存档不够天数时对应的 RPS 是空的，写「—」。"
+msgstr "RPS = the percentile of this stock’s N-day return among all stocks (the share of stocks that rose less, 0 to 100), with N = 50, 120 and 250 trading days; the three threshold sets map to 50 / 120 / 250 in that order (to be verified). A “red line” is a window at or above the threshold. New entrants and exits compare with the previous trading day (the reference site’s 30-day pool lookback is undecided and not implemented here). Price position = close ÷ highest price of the last 150 trading days, on the same adjustment basis as the period change. The “listed for 365 days” filter has no listing-date source and is not in this version; ST is judged by today’s short name. When the archive has too few days the matching RPS is empty and shows “—”."
+
+#: src/analysis/history-tools.ts
+msgid "RPS 120"
+msgstr "RPS 120"
+
+#: src/analysis/history-tools.ts
+msgid "RPS 250"
+msgstr "RPS 250"
+
+#: src/analysis/history-tools.ts
+msgid "RPS 50"
+msgstr "RPS 50"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-rps.title"
+msgstr "RPS strength"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "RPS 强度"
 msgstr "RPS strength"
 
 #: src/analysis/board.ts
 msgid "RPS 强度、历史牛股，与今天的涨幅榜与成交额榜"
 msgstr "RPS strength and historical big winners, alongside today's gainers and turnover rankings"
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "RPS 相对强度"
+msgstr "Relative strength (RPS)"
 
 #: src/connections/exchange-errors.ts
 msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
@@ -3455,13 +3544,25 @@ msgstr "At most {MAX_ROWS} trades at a time"
 msgid "一直留着，点 × 或「全部关掉」才收"
 msgstr "Stays until you click × or Close all"
 
+#: src/analysis/history-tools.ts
+msgid "一线红"
+msgstr "One line red"
+
 #: src/connections/dataset-names.ts
 msgid "一进二晋级率"
-msgstr ""
+msgstr "1→2 promotion rate"
+
+#: src/analysis/history-tools.ts
+msgid "一进二晋级率（%）"
+msgstr "1→2 promotion rate (%)"
 
 #: src/connections/dataset-names.ts
 msgid "三板以上晋级率"
 msgstr ""
+
+#: src/analysis/history-tools.ts
+msgid "三线红"
+msgstr "Three lines red"
 
 #: src/shell/layout-preset-names.ts
 msgid "上 1 下 2"
@@ -3584,6 +3685,14 @@ msgstr "Up share"
 #: src/analysis/ashare-tools.ts
 msgid "上涨家数"
 msgstr "Advancers"
+
+#: src/analysis/history-tools.ts
+msgid "上涨比例"
+msgstr "Rising share"
+
+#: src/analysis/history-tools.ts
+msgid "上涨比例（%）"
+msgstr "Rising share (%)"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
@@ -3769,6 +3878,10 @@ msgstr "No proxy"
 #: src/connections/alice-sim.ts
 msgid "不画"
 msgstr "Don't draw"
+
+#: src/analysis/history-tools.ts
+msgid "不筛"
+msgstr "No filter"
 
 #: src/analysis/plot-spec.ts
 msgid "不能写 background：背景由主题给"
@@ -3967,6 +4080,10 @@ msgstr "The master key has the wrong length (32 bytes required)"
 #: src/shell/NetworkSettingsPage.tsx
 msgid "主机"
 msgstr "Host"
+
+#: src/analysis/history-tools.ts
+msgid "主板"
+msgstr "Main board"
 
 #: src/analysis/ashare-tools.ts
 msgid "主线"
@@ -4255,6 +4372,10 @@ msgstr "Year to date"
 msgid "今日"
 msgstr "Today"
 
+#: src/analysis/history-tools.ts
+msgid "今日出池"
+msgstr "Left the pool today"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
@@ -4266,6 +4387,10 @@ msgstr "Realized net P&L today (after fees) plus the floating P&L of positions o
 #: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "Opening orders filled today, plus opening orders still resting"
+
+#: src/analysis/history-tools.ts
+msgid "今日新入池"
+msgstr "New in the pool today"
 
 #: src/analysis/premarket-tools.ts
 msgid "今日涨幅"
@@ -4444,6 +4569,10 @@ msgstr "Price {price} is below today's limit-down price {limit}; the exchange wo
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.limitUp"
 msgstr "Price {price} is above today's limit-up price {limit}; the exchange would reject it"
+
+#: src/analysis/history-tools.ts
+msgid "价格位置"
+msgstr "Price position"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -4690,6 +4819,10 @@ msgstr "Health"
 msgid "允许"
 msgstr "Allow"
 
+#: src/analysis/history-tools.ts
+msgid "先在「新浪板块」里点一个板块"
+msgstr "Click a sector in “Sina sectors” first"
+
 #: src/connections/engine.ts
 msgid "先在本机启动引擎，本机服务会自己连上它"
 msgstr "Start the engine on this machine; the local service will connect to it by itself"
@@ -4796,6 +4929,10 @@ msgstr "The bottom {0} stocks across the market by change, lowest first. Click a
 msgid "全市场按涨跌幅从高到低的前 {0} 只，点一行联动"
 msgstr "The top {0} stocks across the market by change, highest first. Click a row to link"
 
+#: src/analysis/cn-pending.ts
+msgid "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
+msgstr "All-market daily bars now exist, but only the latest 260 trading days (about a year) are kept, so there is nothing to archive by year; how far back “historical” goes and where the themes for archiving by theme come from are not decided yet (TBD)."
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "全球"
 msgstr "Entire world"
@@ -4832,6 +4969,7 @@ msgstr "Select all"
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/shell/AgentRow.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "全部"
@@ -4852,6 +4990,10 @@ msgstr "All"
 #: packages/market/src/catalog.ts
 msgid "market.view.all"
 msgstr "All"
+
+#: src/analysis/history-tools.ts
+msgid "全部（图 400 个交易日，表最近 200 个）"
+msgstr "All (chart: 400 trading days, table: latest 200)"
 
 #: src/analysis/premarket-tools.ts
 msgid "全部公告"
@@ -5168,6 +5310,7 @@ msgid "execution.risk.limit.maxTrades.name"
 msgstr "Max trades"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "最新"
 msgstr "Latest"
@@ -5214,6 +5357,7 @@ msgstr "Latest bar {ret}, higher than {pctile}% of the last {n} bars"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "最高板"
 msgstr "Highest board"
 
@@ -5255,6 +5399,7 @@ msgid "service.okx.positionMode.net"
 msgstr "Net"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "净流入"
 msgstr "Net inflow"
 
@@ -5494,6 +5639,7 @@ msgid "market.badge.chinext.label"
 msgstr "C"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "创业板"
 msgstr "ChiNext"
 
@@ -5742,6 +5888,10 @@ msgstr "B"
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
+#: src/analysis/history-tools.ts
+msgid "北交所"
+msgstr "BSE"
+
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.bse.name"
@@ -5761,6 +5911,7 @@ msgid "匹配 {alias}"
 msgstr "Matches {alias}"
 
 #: src/analysis/adapters/ReadoutCard.tsx
+#: src/analysis/history-tools.ts
 msgid "区间"
 msgstr "Range"
 
@@ -5776,15 +5927,31 @@ msgstr "Interval low"
 msgid "区间与榜单"
 msgstr "Ranges and rankings"
 
+#: src/analysis/history-tools.ts
+msgid "区间成交额"
+msgstr "Turnover in window"
+
 #: src/connections/dataset-names.ts
 msgid "区间涨停次数"
 msgstr ""
 
-#: src/analysis/cn-pending.ts
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/tools.ts
+#: src/connections/agent-trust.ts
 #: src/connections/alice-sim.ts
+#: src/connections/dataset-names.ts
 msgid "区间涨跌"
-msgstr "Range change"
+msgstr "Period change ranking"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-period-rank.title"
+msgstr "Period change"
+
+#: src/analysis/history-tools.ts
+msgid "区间涨跌 = 最近 N 个交易日每天（收盘 ÷ 昨收）的连乘，昨收是交易所口径，除权除息那天不会被算成大跌，不含现金分红。窗口里有一天没存到日线的票不进榜（不跳过那天、不插值）。日线存在本机，服务在后台从通达信官网的盘后包回补最近 260 个交易日，回补完之前天数不够的区间没有数。数据来自通达信官网的公开文件，不是官方 API。"
+msgstr "Period change = the product over the latest N trading days of (close ÷ previous close). The previous close is the exchange’s, so an ex-rights day is not counted as a crash; cash dividends are not included. A stock missing a daily bar anywhere in the window is left out (the day is not skipped, nothing is interpolated). Daily bars are stored on this machine; the service backfills the latest 260 trading days in the background from the Tongdaxin end-of-day packages, and windows with too few days have no data until that finishes. Data comes from public files on the Tongdaxin website, not an official API."
 
 #: src/connections/alice-sim.ts
 msgid "区间涨跌（%）"
@@ -5956,6 +6123,10 @@ msgstr "Long/short"
 msgid "execution.position.hedgeNoReverse"
 msgstr "Hedge-mode accounts have no reverse: close one side first, then open the other"
 
+#: src/analysis/history-tools.ts
+msgid "双线红"
+msgstr "Two lines red"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.reverse.name"
@@ -6063,6 +6234,10 @@ msgstr "Overlay instrument"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "Passphrase"
+
+#: src/analysis/history-tools.ts
+msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
+msgstr "The definition is our own (the reference site does not say whether it uses close or high; to be verified): today’s close is at or above the highest close of the previous 99 trading days, with prices chained through the exchange previous close onto one basis so splits and ex-rights do not inflate old highs. Stocks missing a daily bar within the 100 days are not judged; if the archive has fewer than 100 days the whole table says why. Data comes from public files on the Tongdaxin website, not an official API."
 
 #: src/analysis/brief/resolve.ts
 msgid "句子是空的"
@@ -6373,6 +6548,7 @@ msgstr "Rank"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/shell/BuiltinCredentials.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -6844,6 +7020,10 @@ msgstr "Open in new window"
 #: src/shell/WorkspaceMenu.tsx
 msgid "在新窗口打开：{0}"
 msgstr "Open in new window: {0}"
+
+#: src/analysis/history-tools.ts
+msgid "在池"
+msgstr "In the pool"
 
 #: src/shell/ExternalMenuItem.tsx
 msgctxt "tooltip"
@@ -7411,6 +7591,7 @@ msgid "封板成功率"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
 msgid "封板率"
 msgstr "Seal rate"
@@ -7418,6 +7599,10 @@ msgstr "Seal rate"
 #: src/analysis/ashare-tools.ts
 msgid "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
 msgstr "Seal rate = limit-ups ÷ (limit-ups + broken). Promotion rate = the share of yesterday's n-board stocks that sealed n + 1 boards today. \"Promoted k/n\" in a group header counts the stocks promoted into this tier from the one below. Data comes from Eastmoney public web endpoints, not an official API; the upstream keeps about 30 trading days."
+
+#: src/analysis/history-tools.ts
+msgid "封板率（%）"
+msgstr "Seal rate (%)"
 
 #: src/analysis/ashare-tools.ts
 msgid "封涨停板"
@@ -8166,6 +8351,10 @@ msgstr "Market status"
 msgid "panel.marketStats.title"
 msgstr "Market Stats"
 
+#: src/analysis/history-tools.ts
+msgid "市场高度（最高连板）"
+msgstr "Market height (highest tier)"
+
 #: src/shell/LayoutMenu.tsx
 #: src/shell/quick-search-model.ts
 #: src/shell/QuickSearch.tsx
@@ -8500,6 +8689,10 @@ msgstr "This environment does not allow file downloads"
 msgid "hotkey.scope.panel"
 msgstr "Focused panel"
 
+#: src/analysis/ashare-tools.ts
+msgid "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
+msgstr "Stocks whose close today is a 100-trading-day high, computed from the local archive of all-market daily bars"
+
 #: src/analysis/pine/session-stats.ts
 msgid "当天收阳"
 msgstr "Day closes up"
@@ -8663,9 +8856,21 @@ msgstr "Sentiment fear and greed"
 msgid "情绪数据"
 msgstr "Sentiment data"
 
-#: src/analysis/cn-pending.ts
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "情绪走势"
-msgstr "Sentiment trend"
+msgstr "Sentiment history"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-sentiment-history.title"
+msgstr "Sentiment history"
+
+#: src/analysis/history-tools.ts
+msgid "情绪走势：每个交易日一根柱，缺存档的日子没有柱"
+msgstr "Sentiment history: one bar per trading day; days without an archive have no bar"
 
 #: src/analysis/board.ts
 msgid "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
@@ -8708,6 +8913,7 @@ msgid "panel.volumeStats.title"
 msgstr "Volume Stats"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
 msgid "成交额"
 msgstr "Turnover"
@@ -8751,6 +8957,10 @@ msgstr "My scripts is full (at most {MAX_SAVED_SCRIPTS}); delete some first"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.screenshot"
 msgstr "Screenshot"
+
+#: src/analysis/history-tools.ts
+msgid "截至"
+msgstr "As of"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -9135,6 +9345,7 @@ msgid "换品种为 {symbol}"
 msgstr "Change instrument to {symbol}"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "换手"
 msgstr "Turnover rate"
 
@@ -9162,6 +9373,10 @@ msgstr ""
 #: src/analysis/premarket-tools.ts
 msgid "排序"
 msgstr "Sort"
+
+#: src/analysis/history-tools.ts
+msgid "排除 ST 与北交所"
+msgstr "Exclude ST and BSE"
 
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -9822,6 +10037,24 @@ msgstr "The new quantity cannot be less than the filled quantity"
 msgid "新标签"
 msgstr "New tab"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+msgid "新浪板块"
+msgstr "Sina sectors"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-sina-boards.title"
+msgstr "Sina sectors"
+
+#: src/analysis/history-tools.ts
+msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgstr "One self-consistent Sina set: the sector list, changes, fund flow and constituent quotes all come from Sina, and its sector names do not match Eastmoney’s (so it is not mixed with “Hot sectors”). Click a row to write the sector into the link group; “Sector members” in the same group lists its stocks. Today’s quotes only. Data comes from public web endpoints of Sina Finance, not an official API."
+
+#: src/analysis/ashare-tools.ts
+msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
+msgstr "Sina industry and concept sectors with changes and net fund inflow; click a row to link, and Sector members follows"
+
 #: src/shell/AddMenu.tsx
 msgid "新窗口"
 msgstr "New window"
@@ -9909,6 +10142,10 @@ msgstr "Logs"
 #: src/shell/MainMenu.tsx
 msgid "日志"
 msgstr "Log"
+
+#: src/analysis/history-tools.ts
+msgid "日期"
+msgstr "Date"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -10011,6 +10248,10 @@ msgstr "Previous limit-ups today"
 msgid "昨日涨停翻红率"
 msgstr ""
 
+#: src/analysis/history-tools.ts
+msgid "昨日涨停翻红率（%）"
+msgstr "Previous limit-ups up share (%)"
+
 #: src/connections/alice-sim.ts
 msgid "昨日盘面"
 msgstr ""
@@ -10018,6 +10259,10 @@ msgstr ""
 #: src/connections/dataset-names.ts
 msgid "昨日连板数"
 msgstr ""
+
+#: src/analysis/history-tools.ts
+msgid "显示"
+msgstr "Show"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10054,6 +10299,10 @@ msgstr "Promotion rate"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.paused"
 msgstr "paused"
+
+#: src/analysis/history-tools.ts
+msgid "曲线"
+msgstr "Series"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10580,6 +10829,7 @@ msgid "板"
 msgstr "boards"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "板块"
@@ -10589,9 +10839,17 @@ msgstr "Sector boards"
 msgid "板块与个股的主力资金净流入"
 msgstr "Main-force net fund inflow by sector and stock"
 
-#: src/analysis/cn-pending.ts
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-members.title"
+msgstr "Sector members"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "板块成分"
-msgstr "Sector constituents"
+msgstr "Sector members"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10611,6 +10869,7 @@ msgid "板块涨跌"
 msgstr "Sector moves"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "板块类型"
 msgstr "Sector type"
 
@@ -10756,6 +11015,7 @@ msgid "service.tdxLocal.checkFailed"
 msgstr "Checking this folder failed; details are in the service log"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "概念"
 msgstr "Concept"
 
@@ -10775,6 +11035,10 @@ msgstr "Concept or industry sectors ranked by change: advancers and decliners, l
 #: src/analysis/ashare-tools.ts
 msgid "概念板块按市值铺开、按涨跌着色"
 msgstr "Concept boards laid out by market cap and colored by change"
+
+#: src/analysis/history-tools.ts
+msgid "榜单"
+msgstr "Lists"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -11104,6 +11368,14 @@ msgstr "This link points to a workspace that is not in this device's saved data.
 #: src/analysis/premarket-tools.ts
 msgid "每一项的报价时刻是上游自己写的，各市场收盘时间不同，所以不一样；上游没给时刻的、或这一项取不到的，格子写「—」，不拿取数时刻顶、不写 0。期货涨跌幅对昨结算，上游没写昨结算的口径（待核对）。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
 msgstr "Each item's quote time is the one upstream gives; markets close at different times so they differ. Where upstream gives no time, or the item could not be fetched, the cell shows \"—\"; the fetch time is not substituted and 0 is not written. Futures change is against the previous settlement, whose exact definition upstream does not state (to be checked). Data comes from Tencent and Sina quote pages (public web data, not an official API)."
+
+#: src/analysis/ashare-tools.ts
+msgid "每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因"
+msgstr "One bar per trading day: limit-ups, limit-downs, broken limit-ups, seal rate, board height, rising share and 100-day highs, plus a daily table; days without an archive say why"
+
+#: src/analysis/history-tools.ts
+msgid "每个交易日一行，是本机服务自己存的：涨停、跌停、炸板、连板高度、晋级率读每日存档的涨停四池（上游只留约 30 天，更早的只有服务一直开着存下的）；上涨比例读每天存的涨跌分布（从开始存的那天攒起）；百日新高由日线存档算（要 100 个交易日）。缺哪一块写「—」与原因，那一天的柱不画，不拿别的日子顶、不插值。情绪总分、周期阶段（冰点、启动、主升、高潮、退潮、修复）的判定规则还没有出处，这一版没做。"
+msgstr "One row per trading day, stored by the local service: limit-ups, limit-downs, broken limit-ups, board height and promotion rates come from the daily archive of the four limit-up pools (the upstream keeps only about 30 days; older days exist only if the service was running); the rising share comes from the daily stored breadth distribution (accumulated from when storing began); 100-day highs are computed from the daily-bar archive (needs 100 trading days). A missing part shows “—” with the reason, that day’s bar is not drawn, and no other day is substituted or interpolated. The sentiment score and cycle stages (freezing point, start, main rise, climax, ebb, recovery) have no sourced rules yet and are not in this version."
 
 #: src/shell/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
@@ -11440,6 +11712,10 @@ msgstr "No root component (the one with id root)"
 #: src/analysis/adapters/LadderBoard.tsx
 msgid "没有涨停股"
 msgstr "No limit-up stocks"
+
+#: src/analysis/history-tools.ts
+msgid "没有满足条件的票（日线存档不够 50、120、250 个交易日时，对应的 RPS 是空的，不会入池）"
+msgstr "No stocks match (while the daily-bar archive has fewer than 50, 120 or 250 trading days, the matching RPS is empty and the stock cannot enter the pool)"
 
 #: src/ledger/csv.ts
 msgid "没有版本行"
@@ -11787,6 +12063,7 @@ msgid "panel.liquidityStats.title"
 msgstr "Liquidity Stats"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
 msgid "流通市值"
 msgstr "Float market cap"
@@ -11828,6 +12105,7 @@ msgstr "Up · Flat · Down"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "涨停"
 msgstr "Limit up"
 
@@ -11866,6 +12144,7 @@ msgid "涨停复盘"
 msgstr "Limit-up review"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
 msgid "涨停家数"
 msgstr "Limit-ups"
@@ -11896,6 +12175,7 @@ msgid "panel.analysis-tool.cn-limit-pools.title"
 msgstr "Limit-up pools"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "涨幅榜"
 msgstr "Top gainers"
 
@@ -11927,6 +12207,7 @@ msgstr "Market breadth"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/dataset-names.ts
 msgid "涨跌幅"
@@ -12099,6 +12380,7 @@ msgstr "Rocket launch"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "炸板"
 msgstr "Broken"
 
@@ -12111,9 +12393,10 @@ msgstr "Broken and falling"
 msgid "panel.analysis-tool.cn-broken-drop.title"
 msgstr "Broken and falling"
 
+#: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
 msgid "炸板家数"
-msgstr ""
+msgstr "Broken limit-ups"
 
 #. placeholder {0}: slot('n')
 #: src/connections/alice-sim.ts
@@ -12248,6 +12531,10 @@ msgstr "Proxy from environment variable {via}"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badEnv"
 msgstr "Environment must be demo (simulated) or live"
+
+#: src/analysis/history-tools.ts
+msgid "现代 90/90/90"
+msgstr "Modern 90/90/90"
 
 #: src/analysis/ashare-tools.ts
 msgid "现价"
@@ -12396,6 +12683,22 @@ msgstr "Whiteboard actions go through the panelAction entry"
 msgid "alerts.rule.percentTooBig"
 msgstr "Percentage must be less than 100"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "百日新高"
+msgstr "100-day new highs"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-new-high.title"
+msgstr "100-day highs"
+
+#: src/analysis/history-tools.ts
+msgid "百日新高家数"
+msgstr "100-day new highs"
+
 #: src/analysis/tools.ts
 msgid "的副本"
 msgstr "copy"
@@ -12509,6 +12812,10 @@ msgstr "Board templates"
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "Shows the link group's current symbol: click a row in Dragon-tiger board, or pick a symbol on the toolbar. Each listing reason on the day has its own set of seats. The upstream does not name the institutions behind institutional seats. Data comes from Eastmoney public web endpoints, not an official API."
 
+#: src/analysis/history-tools.ts
+msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgstr "Shows the link group’s current sector, whose name or code must be a Sina sector (when an Eastmoney name does not match, the reason is shown and no other sector is substituted). “Limit-up” marks whether the stock is in today’s Eastmoney limit-up pool; when the pool cannot be fetched the column shows “—”. Large sectors are fetched page by page, about 100 stocks per page with 5 seconds between pages (Sina rate limit), so the first open of a large sector takes a while. Data comes from public web endpoints of Sina Finance, not an official API."
+
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看表"
@@ -12615,6 +12922,10 @@ msgstr "S"
 #: src/analysis/ashare-tools.ts
 msgid "科创 50"
 msgstr "STAR 50"
+
+#: src/analysis/history-tools.ts
+msgid "科创板"
+msgstr "STAR Market"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -12886,6 +13197,10 @@ msgstr "Paste the data source config: id, name, auth, and under datasets each st
 msgid "hotkey.chart.pasteDrawing.name"
 msgstr "Paste drawings"
 
+#: src/analysis/history-tools.ts
+msgid "精选 90/93/95"
+msgstr "Refined 90/93/95"
+
 #: src/shell/NetworkSettingsPage.tsx
 msgid "系统代理 {via}"
 msgstr "System proxy {via}"
@@ -12908,6 +13223,14 @@ msgstr "The system keychain failed, so keys cannot be saved (see the desktop she
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "红涨绿跌"
 msgstr "Red up, green down"
+
+#: src/analysis/history-tools.ts
+msgid "红线"
+msgstr "Red lines"
+
+#: src/analysis/history-tools.ts
+msgid "红线数"
+msgstr "Red lines"
 
 #: src/time/zone.ts
 msgid "纽约"
@@ -13030,6 +13353,10 @@ msgstr "Portfolio margin mode"
 msgid "panel.group.terminal.title"
 msgstr "Terminal"
 
+#: src/analysis/history-tools.ts
+msgid "经典 87/87/87"
+msgstr "Classic 87/87/87"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "经济"
 msgstr "Economic"
@@ -13134,6 +13461,10 @@ msgstr "{kind} is missing"
 #: src/connections/connection-state.ts
 msgid "缺 token：打开设置，填好 token 再保存。"
 msgstr "Token missing: open Settings, enter the token and save."
+
+#: src/analysis/history-tools.ts
+msgid "缺什么"
+msgstr "What is missing"
 
 #: src/ledger/csv.ts
 msgid "缺列：{list}"
@@ -13289,6 +13620,10 @@ msgstr "How often the linked symbol's gap fills, previous-day high and low break
 #: src/shell/workspace-tour.ts
 msgid "联动组"
 msgstr "Link group"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动组当前（新浪）板块里的票与最新涨停标记"
+msgstr "Stocks in the link group’s current (Sina) sector with latest limit-up marks"
 
 #: src/agent/ops.ts
 msgid "联动组改为 {group}"
@@ -13488,6 +13823,7 @@ msgstr "Chicago"
 msgid "market.view.cme"
 msgstr "CME Group"
 
+#: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "范围"
 msgstr "Range"
@@ -13531,6 +13867,7 @@ msgstr "Saving failed; this change did not take effect ({error})"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "行业"
 msgstr "Industry"
 
@@ -13705,24 +14042,12 @@ msgid "要小时线或日线"
 msgstr "Needs hourly or daily bars"
 
 #: src/analysis/cn-pending.ts
-msgid "要把每天的涨停、跌停、炸板、连板高度、打板成功率存成一条日序列（本机存档逐日算），再画成趋势。"
-msgstr "Still to store each day's limit-ups, limit-downs, broken limits, consecutive-board height and board-hit success rate as one daily series (computed day by day from local archives), then draw it as a trend."
-
-#: src/analysis/cn-pending.ts
-msgid "要接全市场的多日行情：5、10、20、30、60 日的区间涨幅与跌幅排名。"
-msgstr "Still to connect multi-day market data: range gain and loss rankings over 5, 10, 20, 30 and 60 days."
-
-#: src/analysis/cn-pending.ts
 msgid "要接场内 ETF 行情与申赎：全市场快照这一版只收股票，要把 ETF 加进快照，申赎与跟踪指数还没有来源。"
 msgstr "Still to connect exchange-traded ETF quotes and creations/redemptions: the market snapshot only covers stocks for now, ETFs need adding to it, and there is no source yet for creations/redemptions and tracked indices."
 
 #: src/analysis/cn-pending.ts
 msgid "要接场外基金的盘中估值（预估净值，与实际净值有差距）。东方财富天天基金的估值接口本机实测回「页面未找到」，还没有能用的来源。"
 msgstr "Still to connect intraday estimates for mutual funds (estimated NAV, which differs from the actual NAV). The Eastmoney Tiantian fund estimate endpoint returns \"page not found\" from this machine; no usable source yet."
-
-#: src/analysis/cn-pending.ts
-msgid "要接板块与题材的成分股，点一个板块列出它的票。东方财富的板块成分（push2）在部分网络连不上；新浪的板块成分本机实测能取到，但新浪的板块名跟板块排行（东方财富）对不上，还没接。"
-msgstr "Still to connect sector and theme constituents, listing a sector's stocks when you click it. Eastmoney's constituents (push2) are unreachable on some networks; Sina's are reachable from this machine, but Sina's sector names do not match the sector ranking (Eastmoney); not connected yet."
 
 #: src/analysis/cn-pending.ts
 msgid "要接美股主题板块的收盘涨跌与成员（如半导体、AI 应用、中概），还没找到能用的公开来源。"
@@ -13732,14 +14057,6 @@ msgstr "Still to connect closing changes and members of US theme sectors (such a
 #: packages/alerts/src/book.ts
 msgid "alerts.action.symbolRequired"
 msgstr "Symbol is required"
-
-#: src/analysis/cn-pending.ts
-msgid "要用全市场日线找出历史上 10、20、60 日最大涨幅的票，按年份与题材归档。"
-msgstr "Still to use full-market daily bars to find the stocks with the largest historical 10-, 20- and 60-day gains, archived by year and theme."
-
-#: src/analysis/cn-pending.ts
-msgid "要用全市场日线算相对强度（RPS 50/120/250），列三线红、新入池与出池。"
-msgstr "Still to compute relative strength (RPS 50/120/250) from full-market daily bars, listing stocks above all three lines, new entries and exits."
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "要起的运行器命令："
@@ -14380,10 +14697,12 @@ msgstr "Footprint display: Delta profile"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "跌停"
 msgstr "Limit down"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
 msgid "跌停家数"
 msgstr "Limit-downs"
@@ -14394,6 +14713,7 @@ msgid "跌停池"
 msgstr "Limit-down pool"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "跌幅榜"
 msgstr "Top losers"
 
@@ -14638,10 +14958,18 @@ msgstr "Runners"
 msgid "运行器命令："
 msgstr "Runner commands: "
 
+#: src/analysis/history-tools.ts
+msgid "近 180 个交易日"
+msgstr "Last 180 trading days"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.3m"
 msgstr "Last 3 months"
+
+#: src/analysis/history-tools.ts
+msgid "近 30 个交易日"
+msgstr "Last 30 trading days"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -14652,6 +14980,10 @@ msgstr "Last 30 days"
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.7d"
 msgstr "Last 7 days"
+
+#: src/analysis/history-tools.ts
+msgid "近 90 个交易日"
+msgstr "Last 90 trading days"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -14718,6 +15050,10 @@ msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolba
 msgid "service.tdxLocal.notConfigured"
 msgstr "The path of the TDX vipdoc folder has not been set"
 
+#: src/analysis/history-tools.ts
+msgid "还没有存下来的交易日"
+msgstr "No trading days stored yet"
+
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script card in an Agent chat."
@@ -14768,6 +15104,10 @@ msgstr ""
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "这一天没有事件"
 msgstr "No events on this day"
+
+#: src/analysis/history-tools.ts
+msgid "这一天没有创百日新高的票"
+msgstr "No stocks made a 100-day high that day"
 
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有持仓排名"
@@ -14869,6 +15209,10 @@ msgstr "This entry has no account connected"
 msgctxt "tooltip"
 msgid "这个功能的入口已就位，尚未实装。"
 msgstr "The entry is in place; the feature is not built yet."
+
+#: src/analysis/history-tools.ts
+msgid "这个区间里没有票"
+msgstr "No stocks in this window"
 
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
@@ -15434,12 +15778,17 @@ msgid "连接要有名字"
 msgstr "A connection needs a name"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "连板"
 msgstr "Streak"
 
 #: src/connections/dataset-names.ts
 msgid "连板天梯"
 msgstr "Limit-up ladder"
+
+#: src/analysis/history-tools.ts
+msgid "连板家数"
+msgstr "Multi-board stocks"
 
 #: src/connections/dataset-names.ts
 msgid "连板数"
@@ -15809,6 +16158,10 @@ msgstr "Could not ask the local service about the path"
 msgid "问题"
 msgstr "Question"
 
+#: src/analysis/history-tools.ts
+msgid "阈值"
+msgstr "Value"
+
 #: src/analysis/brief/resolve.ts
 msgid "阈值引的不是数"
 msgstr ""
@@ -15957,10 +16310,12 @@ msgid "领涨的是 "
 msgstr "Top gainer is "
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "领涨股"
 msgstr "Leader"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "领涨股涨跌幅"
 msgstr "Leader change"
 

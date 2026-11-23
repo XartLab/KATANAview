@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro'
 import { i18n } from '../i18n/i18n'
 import type { AnalysisDefinition, Intent } from './definition'
 import { CN_PENDING, pendingDefinition } from './cn-pending'
+import { cnBoardMembers, cnNewHigh, cnPeriodRank, cnRps, cnSentimentHistory, cnSinaBoards } from './history-tools'
 import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
 import type { BuiltInTool } from './tools'
 
@@ -1451,6 +1452,42 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动`,
     cnAuction,
     { intent: 'ranking' },
+  ),
+  tool(
+    'cn-sentiment-history',
+    () => t`情绪走势`,
+    () => t`每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因`,
+    cnSentimentHistory,
+  ),
+  tool(
+    'cn-period-rank',
+    () => t`区间涨跌`,
+    () => t`5、10、20、30、60 日的涨幅榜与跌幅榜，由本机存的全市场日线算`,
+    cnPeriodRank,
+  ),
+  tool(
+    'cn-rps',
+    () => t`RPS 强度`,
+    () => t`50、120、250 日相对强度，三线红、双线红、一线红，今日新入池与出池，价格位置`,
+    cnRps,
+  ),
+  tool(
+    'cn-new-high',
+    () => t`百日新高`,
+    () => t`当天收盘创 100 个交易日新高的票，由本机存的全市场日线算`,
+    cnNewHigh,
+  ),
+  tool(
+    'cn-sina-boards',
+    () => t`新浪板块`,
+    () => t`新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换`,
+    cnSinaBoards,
+  ),
+  tool(
+    'cn-board-members',
+    () => t`板块成分`,
+    () => t`联动组当前（新浪）板块里的票与最新涨停标记`,
+    cnBoardMembers,
   ),
 ]
 
