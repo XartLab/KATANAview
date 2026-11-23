@@ -58,6 +58,7 @@ import {
 } from '@katanaview/market/sim'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
+import { withPinyin } from '../pinyin.ts'
 import type { SourceAdapter } from '../sources.ts'
 
 export const SIM_SOURCE_ID = 'sim'
@@ -144,7 +145,11 @@ export function simAdapter({
     info: () => info,
     open: (clock) => ({
       feed: barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock),
-      directory: async () => loadSimDirectory(clock),
+      directory: async () => {
+        // 模拟 A 股的简称也带拼音（和真实的 A 股目录一个生成法），浏览器测试靠它敲拼音首字母。
+        const found = loadSimDirectory(clock)
+        return { ...found, instruments: found.instruments.map(withPinyin) }
+      },
       subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
       query: (dataset, params) => {
         if (fault?.reason) {

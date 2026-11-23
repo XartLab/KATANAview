@@ -2426,6 +2426,11 @@ msgid "ETF"
 msgstr "ETF"
 
 #. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.etf"
+msgstr "ETF"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.update.badExchangeOrderId"
 msgstr "Invalid exchangeOrderId"
@@ -4520,6 +4525,10 @@ msgstr "Invalid proxy settings: check the type, host and port"
 msgid "service.network.writeFailed"
 msgstr "The proxy settings could not be saved on this machine"
 
+#: src/shell/SymbolSearch.tsx
+msgid "代码、拼音首字母或名称，如 600519、gzmt"
+msgstr "Code, pinyin initials or name, e.g. 600519, gzmt"
+
 #: src/shell/packs-model.ts
 msgid "代码部件"
 msgstr "Code widgets"
@@ -5885,6 +5894,11 @@ msgstr "B"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
+msgid "market.segment.bj"
+msgstr "BJ"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
@@ -6732,6 +6746,11 @@ msgid "panel.symbolDetails.title"
 msgstr "Symbol Details"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.symbol.details.name"
+msgstr "Symbol details (F10)"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "market.scope.commodity.name"
 msgstr "Commodities"
@@ -6993,6 +7012,11 @@ msgstr "Chart panel"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "Pick an entry above to edit its translation here."
+
+#: src/shell/SymbolSearch.tsx
+msgctxt "button"
+msgid "在其他市场里找"
+msgstr "Search other markets"
 
 #: src/shell/WorkspaceMenu.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
@@ -9244,6 +9268,11 @@ msgstr "Indices"
 msgid "market.category.indices"
 msgstr "Indices"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.index"
+msgstr "Indices"
+
 #: src/analysis/adapters/RatingDial.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -9331,6 +9360,10 @@ msgstr "From a config"
 #: src/connections/dataset-names.ts
 msgid "振幅"
 msgstr "Amplitude"
+
+#: src/shell/SymbolSearch.tsx
+msgid "换个关键词，或者关掉「只看收藏」看全部。"
+msgstr "Try another keyword, or turn off \"Favorites only\" to see everything."
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者放宽左边的筛选。"
@@ -12017,6 +12050,11 @@ msgstr "Without a trading day selected this shows announcements disclosed since 
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
+msgid "market.segment.sh"
+msgstr "SH"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
 msgid "market.venue.sse.mark"
 msgstr "SSE"
 
@@ -12036,6 +12074,10 @@ msgstr "Level, change and turnover of the main Shanghai, Shenzhen and Beijing in
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.scope"
 msgstr "Shanghai, Shenzhen and Beijing stocks, ETFs, indices"
+
+#: src/shell/SymbolSearch.tsx
+msgid "沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词。"
+msgstr "No match in Shanghai, Shenzhen or Beijing. Try another keyword, or search the same word in other markets."
 
 #: src/analysis/tools.ts
 msgid "波动中位数"
@@ -12231,6 +12273,11 @@ msgstr "Fast risers"
 #: src/connections/dataset-names.ts
 msgid "涨速"
 msgstr "Fast risers"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.sz"
+msgstr "SZ"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts

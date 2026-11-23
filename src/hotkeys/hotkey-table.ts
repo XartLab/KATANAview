@@ -210,6 +210,15 @@ const ENTRIES = [
     scope: 'global',
     keys: ['.'],
   },
+  // 品种资料（#2235）：照通达信的 F10 个股资料。裸 F10 在表里没人占（Shift+F10 是自选与表格的行菜单，修饰键不同，互不抢）；
+  // 浏览器里 F10 没有页面级的默认动作（Windows 上 Firefox 用它切菜单栏，我们拦下来）。焦点在对话框、菜单里时不触发（App 的监听里判断）。
+  {
+    id: 'symbol.details',
+    title: () => i18n._({ id: 'hotkey.symbol.details.name', message: '品种资料（F10）' }),
+    category: 'global',
+    scope: 'global',
+    keys: ['F10'],
+  },
   // 打开「设置 › 快捷键」页（#698）：照 TradingView 的 Ctrl+/ 打开 Keyboard shortcuts，但不另做列表窗，直接落在我们已有的快捷键页（可搜、可改键）。
   // 图上的裸 `/`（chart.indicators）不带修饰键，两者按键事件不同，互不抢。
   {
