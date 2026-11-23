@@ -41,6 +41,7 @@
     "hyparquet-writer": "0.18.0",
     "lru-cache": "11.5.3",
     "okx-api": "3.2.8",
+    "pinyin-pro": "3.29.5",
     "proxy-agent": "8.0.2",
     "proxy-from-env": "2.1.0",
     "sirv": "3.0.2",

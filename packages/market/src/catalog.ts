@@ -339,7 +339,42 @@ export const productsFor = (category: Category): readonly ProductType[] => CATEG
 export const productName = (id: ProductType): Message => PRODUCTS.find(([key]) => key === id)![1]
 export const categoryName = (id: Category): Message => CATEGORIES.find(([key]) => key === id)![1]
 
-export type SymbolFilter = { category: Category; venues: string[]; quote: Quote | null; products: ProductType[] }
+/**
+ * A 股的快捷筛选（#2235）：沪、深、北是各交易所的股票（不含 ETF 与指数），指数与 ETF 不分交易所。
+ * 照通达信键盘精灵与行情软件的「沪深京 A 股 / 指数 / 基金」分法（行情软件的通行分法，没有逐家核对，待核对）。
+ * 板块（概念、行业）不在这里：它们不是目录里的品种（通达信板块指数没有价，目录不收，ashare/symbols.ts 的 kindOf），先不出这个入口。
+ */
+export const CN_SEGMENTS = [
+  ['sh', /*i18n*/ { id: 'market.segment.sh', message: '沪' }],
+  ['sz', /*i18n*/ { id: 'market.segment.sz', message: '深' }],
+  ['bj', /*i18n*/ { id: 'market.segment.bj', message: '北' }],
+  ['index', /*i18n*/ { id: 'market.segment.index', message: '指数' }],
+  ['etf', /*i18n*/ { id: 'market.segment.etf', message: 'ETF' }],
+] as const satisfies readonly (readonly [string, Message])[]
+export type CnSegment = (typeof CN_SEGMENTS)[number][0]
+
+/** 沪深北三家 A 股交易所。 */
+export const CN_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
+export const isCnVenue = (venue: string): boolean => CN_VENUES.includes(venue)
+
+export function inCnSegment(
+  instrument: { venue: string; category: AssetClass; kind?: 'stock' | 'fund' | 'convertible' },
+  segment: CnSegment,
+): boolean {
+  if (segment === 'index') return instrument.category === 'indices'
+  if (segment === 'etf') return instrument.kind === 'fund'
+  const venue = segment === 'sh' ? 'XSHG' : segment === 'sz' ? 'XSHE' : 'BJSE'
+  return instrument.venue === venue && instrument.category === 'stocks' && instrument.kind !== 'fund'
+}
+
+export type SymbolFilter = {
+  category: Category
+  venues: string[]
+  quote: Quote | null
+  products: ProductType[]
+  /** A 股快捷筛选；不给是不限（只有 A 股语境里的搜索会设，见 SymbolSearch）。 */
+  segment?: CnSegment | null
+}
 export const emptyFilter = (): SymbolFilter => ({ category: 'all', venues: [], quote: null, products: [] })
 
 /** 已保存视图 = 一组预设筛选（OpenMarket 的 Hyperliquid / 芝商所 CME 等）。A 股、港股、美股也是视图，不单开页签。 */

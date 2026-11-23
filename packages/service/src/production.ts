@@ -148,8 +148,11 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     .load()
     .then(() => tdxLocal.refresh())
     .catch((error: unknown) => log('tdx-local could not be read', error))
+  // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
+  const daySeries = createSeriesStore({ dataDir, log })
   const ashare = ashareAdapter({
     dataDir,
+    daySeries,
     historyCache,
     log,
     schedule: dataDir ? systemClock : undefined,
@@ -170,7 +173,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
-      withDaySeries(ashare, { store: createSeriesStore({ dataDir, log }), log }),
+      withDaySeries(ashare, { store: daySeries, log }),
       nasdaqAdapter(),
       alpacaAdapter({
         credentials: alpaca.credentials,

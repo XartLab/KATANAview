@@ -4,17 +4,19 @@ import { openSourceIds } from '../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useDirectory } from '../connections/data-sources'
 import { PanelState } from '../panels/kit/PanelState'
+import { searchMarket } from '../panels/kit/search-market'
 import type { ShellDialog } from '../panels/kit/types'
 import { resolveWatchlist, toggleSymbol, watchlistSymbols, type Watchlist } from '../panels/kit/watchlists'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
-import { findWidget } from '../workspace/model'
+import { activeWorkspace, findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
 import { AboutDialog } from './AboutDialog'
 import { AlertDialog } from './AlertDialog'
 import { AppSettingsDialog } from './AppSettingsDialog'
 import { ConnectionsDialog } from './ConnectionsDialog'
 import { SymbolSearch } from './SymbolSearch'
+import { placeWizardChart } from './keyboard-wizard'
 
 // 外壳级对话框：连接、设置、关于、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
 
@@ -68,6 +70,7 @@ export function ShellDialogs({
       <SymbolSearch
         dialog={instruments}
         directory={directory}
+        market={searchMarket(instruments?.symbol, activeWorkspace(controller.store.state.workspace).market)}
         picked={picked}
         favorites={favorites}
         onFavorite={(base) => controller.symbolFavoriteAction({ type: 'toggle', base })}
@@ -92,6 +95,10 @@ export function ShellDialogs({
             }
           } else if (instruments?.widgetId)
             controller.panelAction(instruments.widgetId, { type: 'symbol', symbol: ref })
+          else if (instruments?.placeChart) {
+            const message = placeWizardChart(controller, ref)
+            if (message) return message
+          }
           onClose()
         }}
       />

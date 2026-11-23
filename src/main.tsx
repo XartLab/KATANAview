@@ -29,6 +29,7 @@ import { followSoundSettings } from './workspace/follow-sound'
 import { announceConnected } from './shell/connected-notice'
 import { followConnections } from './workspace/connection-sync'
 import { followConnectionSounds } from './workspace/connection-sounds'
+import { followTabAttention } from './workspace/follow-tab-attention'
 import { i18n } from './i18n/i18n'
 import { userLocales } from './i18n/user-locales-app'
 import { followLanguage } from './workspace/follow-language'
@@ -156,7 +157,10 @@ import.meta.hot?.dispose(stopZoneToWorker)
 // 行情都经服务：连接窗里的「（本机服务）」数据源不开，就没有任何面板取数。
 const serviceFeeds = startServiceFeeds(localService)
 // 连接、断线的提示音（#744）：数据源与本机服务从已连接变成断开时响断开音，恢复时响连接音，10 秒内的抖动只响一次。
-const stopConnectionSounds = followConnectionSounds(controller)
+// 看不见的页签有事时点灯（#2291）：告警、成交、断线命中的面板在它的页签上点灯，切过去清掉；断线用的是提示音这条去抖后的结果。
+const tabAttention = followTabAttention(controller)
+import.meta.hot?.dispose(tabAttention.stop)
+const stopConnectionSounds = followConnectionSounds(controller, { onAnnounce: tabAttention.connections })
 import.meta.hot?.dispose(stopConnectionSounds)
 // 要密钥的模拟盘连接：连接列表的「连接」「断开」告诉本机服务真的连上、断开账户通道（#1484）。
 const stopConnections = followConnections(controller, { notify: announceConnected })

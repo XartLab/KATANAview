@@ -5,6 +5,7 @@
 
 import { boardOf, flagsOf, type SecurityKind } from '@katanaview/market/rules'
 import { type Instrument } from '@katanaview/market/instruments'
+import { withPinyin } from '../../pinyin.ts'
 
 export type AshareVenue = 'XSHG' | 'XSHE' | 'BJSE'
 
@@ -84,7 +85,7 @@ export function toInstrument(symbol: AshareSymbol, name: string): Instrument | n
   if (!kind) return null
   const board = kind.kind === 'stock' ? boardOf(symbol.venue, symbol.code) : null
   const flags = kind.kind === 'stock' ? flagsOf(name) : []
-  return {
+  return withPinyin({
     ref: refOf(symbol),
     code: symbol.code,
     symbol: symbol.code,
@@ -99,5 +100,5 @@ export function toInstrument(symbol: AshareSymbol, name: string): Instrument | n
     ...(board ? { board } : {}),
     ...(flags.length > 0 ? { flags } : {}),
     ...(kind.kind === 'fund' ? { kind: 'fund' as const } : {}),
-  }
+  })
 }
