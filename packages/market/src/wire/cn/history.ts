@@ -54,7 +54,7 @@ export const cnRpsParams = cnTradeDateParams
 /**
  * RPS 相对强度：一只股票一行。rpsN 是这只票 N 日涨幅在全市场里的百分位（0–100，比它涨得少的票占的比例；口径照常见写法，
  * 复盘吧的算法没公开，待核对），N 取 50、120、250 个交易日；prevRpsN 是前一个交易日同样算的，用来看新入池与出池。
- * 存档里不够 N 个交易日的票，那一列是 null（不排名）。pricePosition 是收盘价在近 150 个交易日最高价里的位置（%），
+ * 存档里不够 N 个交易日的票，那一列是 null（不排名）；最短的窗口都凑不齐（整张表全是 null）时回 not_ready，不回空表。pricePosition 是收盘价在近 150 个交易日最高价里的位置（%），
  * 价格按交易所昨收连乘调到同一口径；st 按今天的简称带 ST。
  */
 export const CN_RPS: DatasetDefinition<typeof cnRpsParams> = {

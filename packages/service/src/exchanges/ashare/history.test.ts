@@ -371,16 +371,9 @@ describe('经连接器取：cn.periodRank、cn.rps、cn.newHigh', () => {
     )
   })
 
-  it('RPS 与百日新高：存档不够天数时，RPS 各列是 null、百日新高写原因，不写 0', async () => {
+  it('RPS 与百日新高：存档不够天数（一个窗口都凑不齐）时写原因，同区间涨跌，不回一张全是空的表、不写 0', async () => {
     const source = await connectWith(filesOf(dates, { '600001.XSHG': dates.map(() => [10, 10]) }))
-    const rps = await source.query!('cn.rps', {}, signal)
-    expect(rps.rows[0]).toMatchObject({
-      symbol: '600001.XSHG',
-      rps50: null,
-      rps120: null,
-      rps250: null,
-      pricePosition: null,
-    })
+    await expect(source.query!('cn.rps', {}, signal)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
     await expect(source.query!('cn.newHigh', {}, signal)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
   })
 })
