@@ -5,8 +5,10 @@ import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import {
+  AppWindow,
   ChartSpline,
   Clock,
+  LayoutGrid,
   LayoutPanelLeft,
   Search,
   Settings2,
@@ -15,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { hotkeyKeys } from '../hotkeys/match'
 import { sourceText } from '../i18n/names'
 import { useLocaleLoaded } from '../i18n/use-locale-loaded'
@@ -30,14 +33,18 @@ import type { ShellDialog } from '../panels/kit/types'
 import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
 import { Keys } from '../ui/Keys'
 import type { ConsoleWorkspace } from '../workspace/model'
+import { LAYOUT_PRESETS } from '../workspace/split-tree'
 import { MAIN_ID, NARROW_WIDTH } from '../workspace/WorkspaceCanvas'
 import type { ConsoleController } from '../workspace/store'
+import { PRESET_NAMES } from './layout-preset-names'
 import {
   quickSearchChart,
   quickSearchDefault,
   quickSearchEntries,
+  quickSearchLayout,
   runQuickSearch,
   searchQuickSearch,
+  type LayoutCommand,
   type QuickSearchEntry,
   type QuickSearchHit,
   type QuickSearchKind,
@@ -46,7 +53,7 @@ import { SETTINGS_PAGES } from './settings-pages'
 
 // 命令搜索（#697）：Ctrl / ⌘ + K 打开（键在快捷键表里，动作 quickSearch.open）。功能照 TradingView 的 Quick Search，
 // 外观沿用指标库的浮层搜索（照 OpenMarket：遮罩、58 高的搜索卡、圆角 16 的结果卡）；行是一行一条，行尾写类别与快捷键。
-// 搜什么、怎么排、选了以后经哪个入口做都在 quick-search-model.ts；图表的改动只走 panelAction。
+// 搜什么、怎么排、选了以后经哪个入口做都在 quick-search-model.ts；图表的改动只走 panelAction，布局命令经控制器（跟格子菜单同一个入口）。
 // ↑↓ 走行、回车做选中的那一条、Esc 关；做成了就关上并记进「最近」，没做成在底下写原因、窗口不关。
 
 /** 行尾写的类别（说的是选了会做什么）。 */
@@ -54,6 +61,8 @@ const KIND_NAMES = {
   drawing: msg`画图工具`,
   indicator: msg`添加指标`,
   command: msg`命令`,
+  layout: msg`布局`,
+  workspace: msg`切换工作区`,
   timeframe: msg`切换周期`,
   setting: msg`设置`,
   panel: msg`新开面板`,
@@ -63,6 +72,8 @@ const KIND_ICONS: Record<QuickSearchKind, LucideIcon> = {
   drawing: ChartSpline,
   indicator: ChartSpline,
   command: SquareChevronRight,
+  layout: LayoutGrid,
+  workspace: AppWindow,
   timeframe: Clock,
   setting: Settings2,
   panel: LayoutPanelLeft,
@@ -100,8 +111,14 @@ export function QuickSearch({
 
   // 主区窄到只显示聚焦的格子时只对那一格（跟 WorkspaceCanvas 同一个宽度界）。打开时量一次就够：开着命令搜索不会改主区宽度。
   const main = typeof document === 'undefined' ? null : document.getElementById(MAIN_ID)
-  const chartId = quickSearchChart(workspace, main !== null && main.clientWidth < NARROW_WIDTH)
+  const narrow = main !== null && main.clientWidth < NARROW_WIDTH
+  const chartId = quickSearchChart(workspace, narrow)
   const packTools = usePackTools()
+  const nameOf = useWorkspaceName()
+  const workspaces = useSelector(controller.store, (state) => state.workspace.workspaces)
+  const layout = quickSearchLayout(workspace, narrow)
+  const layoutKey = JSON.stringify(layout)
+  const maximizeKeys = hotkeyKeys('workspace.maximizePane')
   const entries = useMemo(
     () =>
       quickSearchEntries({
@@ -126,10 +143,17 @@ export function QuickSearch({
           })),
         })),
         priceScales: SCALES.map(([id, label]) => [id, textOf(label)] as const),
+        layout: { ...layout, ...(maximizeKeys ? { maximizeKeys } : {}) },
+        presets: LAYOUT_PRESETS.map((preset) => ({ ...preset, name: i18n._(PRESET_NAMES[preset.id]) })),
+        workspaces: workspaces.flatMap((item, index) => {
+          if (item.id === workspace.id) return []
+          const keys = index < 9 ? hotkeyKeys(`workspace.switch.${index + 1}` as HotkeyId) : undefined
+          return [{ id: item.id, name: nameOf(item), ...(keys ? { keys } : {}) }]
+        }),
       }),
-    // 条目的名字按当时的界面语言取，换语言要重算。
+    // 条目的名字按当时的界面语言取，换语言要重算；布局条目按聚焦的格子能做什么取（layout 每次渲染新算，按它的内容比）。
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数体里读，但名字随它变
-    [chartId, workspace.market, i18n.locale, enReady, packTools],
+    [chartId, workspace.market, workspace.id, i18n.locale, enReady, packTools, layoutKey, workspaces, nameOf],
   )
   const sections = useMemo((): Section[] => {
     if (query.trim()) return [{ title: t`结果`, hits: searchQuickSearch(entries, query) }]
@@ -151,6 +175,22 @@ export function QuickSearch({
     setActive(0)
     setMessage(null)
   }
+  /** 布局命令对聚焦的格子做，经控制器（跟格子菜单、顶栏「布局」同一个入口）。 */
+  const runLayout = (command: LayoutCommand): boolean => {
+    const pane = workspace.layout.focusedPaneId
+    switch (command.op) {
+      case 'maximize':
+        return controller.maximizePane(workspace.id, pane)
+      case 'split':
+        return controller.splitPane(workspace.id, pane, command.side)
+      case 'merge':
+        return controller.mergePane(workspace.id, pane, command.direction)
+      case 'move':
+        return controller.movePane(workspace.id, pane, command.direction)
+      case 'preset':
+        return controller.applyLayoutPreset(workspace.id, command.preset)
+    }
+  }
   const choose = (entry: QuickSearchEntry) => {
     const opensDialog = entry.run.type === 'dialog' || entry.run.type === 'symbolSearch'
     keepFocus.current = opensDialog
@@ -161,6 +201,9 @@ export function QuickSearch({
       panelAction: controller.panelAction,
       addPanel: (kind, settings) => controller.addWidget(workspace.id, workspace.layout.focusedPaneId, kind, settings),
       openDialog,
+      layout: (command) =>
+        runLayout(command) ? { ok: true } : { ok: false, message: t`没有改成：格子或标签满了，或那一边没有格子` },
+      openWorkspace: (id) => controller.requestWorkspace(id),
     })
     if (!result.ok) {
       keepFocus.current = false
@@ -207,7 +250,7 @@ export function QuickSearch({
           {t`命令搜索`}
         </DialogTitle>
         <DialogDescription bare className="kc-visually-hidden">
-          {t`查画图工具、指标、命令、周期、设置和面板，回车执行。`}
+          {t`查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。`}
         </DialogDescription>
         <label className="kc-ib-search">
           <Search />

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { hotkeyKeys } from '../hotkeys/match'
 import { CatalogItems } from './CatalogItems'
 import type { CatalogEntry, PanelKind } from './catalog'
 import { groupEntries } from './kit/common-tools'
@@ -110,6 +111,7 @@ export function panelMenuEntries(ctx: PanelContext | null, win: PanelWindow): Me
       label: win.maximized ? t`还原` : t`最大化`,
       disabled: !win.canMaximize,
       onSelect: win.maximize,
+      keys: hotkeyKeys('workspace.maximizePane'),
     },
     { type: 'item', label: t`在新窗口中打开`, disabled: !win.canOpen, onSelect: () => win.open(true) },
     { type: 'item', label: t`在新标签页中打开`, disabled: !win.canOpen, onSelect: () => win.open(false) },

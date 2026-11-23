@@ -486,6 +486,8 @@ export function createConsoleController(
     store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
   }
 
+  // 「请切到工作区」的听众（requestWorkspace）：显示着工作区的界面登记进来，不进存档、不跨窗口。
+  const workspaceRequests = new Set<(id: string) => void>()
   const update = (change: (current: WorkspaceState) => WorkspaceState): boolean => {
     const current = store.state.workspace
     const next = change(current)
@@ -1980,6 +1982,23 @@ export function createConsoleController(
     /** 拆分格子：这一格一分为二，右 / 下多出一个空格子；窗格满了返回 false、不动。 */
     splitPane: (workspaceId: string, paneId: PaneId, side: 'right' | 'down') =>
       update((current) => splitPane(current, workspaceId, paneId, side, `p-${crypto.randomUUID()}`)),
+    /**
+     * 请这个窗口切到某个工作区（命令搜索与 Agent 的 switchWorkspace 用）：工作区由路由打开（要先拿锁，决策记录 0028），
+     * 控制器自己不改路由，只把请求交给正在显示工作区的界面（onWorkspaceRequest），界面照 Ctrl+数字 那样导航过去。
+     * 工作区不存在、在另一个窗口里开着、或这个窗口没有界面在听时不切，返回原因。
+     */
+    requestWorkspace: (id: string): ActionResult => {
+      if (!hasWorkspace(id)) return fail(t`工作区不存在`)
+      if (locks.elsewhere().has(id)) return fail(t`这个工作区在另一个窗口里开着`)
+      if (workspaceRequests.size === 0) return fail(t`这个窗口没有在显示工作区`)
+      for (const listener of workspaceRequests) listener(id)
+      return ok()
+    },
+    /** 界面登记「请切到工作区」的处理；返回注销函数。 */
+    onWorkspaceRequest: (listener: (id: string) => void) => {
+      workspaceRequests.add(listener)
+      return () => void workspaceRequests.delete(listener)
+    },
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */

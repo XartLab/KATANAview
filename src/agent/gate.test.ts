@@ -77,6 +77,12 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   addPanel: { args: ['chart'], ask: 'trial' },
   setWorkspace: { args: [{ layout: { panels: [{ kind: 'chart' }] } }], ask: 'trial' },
   movePanel: { args: [widgetId, { paneId: 'p2', zone: 'center' }], ask: 'trial' },
+  closePanel: { args: [widgetId], ask: 'trial' },
+  closePane: { args: ['p2'], ask: 'trial' },
+  maximizePane: { args: ['p2'], ask: 'trial' },
+  arrangeCharts: { args: ['2-cols'], ask: 'trial' },
+  // 不存在的工作区不进待确认，直接退回；切到别的工作区的「先问」见下面「布局」。
+  switchWorkspace: { args: ['nope'], ask: 'ran' },
   exec: { args: [widgetId, { type: 'tool', id: 'screenshot', hidden: true }], ask: 'trial' },
   watchlist: { args: [{ type: 'create', name: '主力' }], ask: 'queued' },
   symbolFavorite: { args: [{ type: 'set', base: 'BTC', on: true }], ask: 'queued' },
@@ -767,5 +773,59 @@ describe('无人值守的运行（#1915 第五刀）', () => {
     expect(kindOf(plain.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
     controller.setAgentGrant(agentKey(identity), { levels: { watch: 'deny' }, scope: 'all' })
     expect(kindOf(unattended.watchlist({ type: 'create', name: '乙' }))).toBe('denied')
+  })
+})
+
+// 布局（#2295，KatanaUI#107 差距表第 6 项）：关闭、最大化、套预设、切工作区，跟人在界面上做的是同一个动作。
+describe('布局：关闭、最大化、套预设、切工作区', () => {
+  const layoutOf = (controller: ConsoleController) => controller.activeWorkspace().layout
+
+  it('允许时直接做：最大化一格再还原、套 2×2、关掉一个面板', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('a', { panels: 'allow' })
+    expect(agent.maximizePane('p2')).toEqual({ ok: true })
+    expect(layoutOf(controller).maximizedPaneId).toBe('p2')
+    expect(agent.describe().workspaces[0].maximizedPaneId).toBe('p2')
+    expect(agent.maximizePane(null)).toEqual({ ok: true })
+    expect(layoutOf(controller).maximizedPaneId).toBeNull()
+    expect(agent.maximizePane('nope')).toMatchObject({ ok: false })
+
+    expect(agent.arrangeCharts('4-grid')).toEqual({ ok: true })
+    const charts = layoutOf(controller)
+      .panes.flatMap((pane) => pane.widgets)
+      .filter((widget) => widget.kind === 'chart')
+    expect(charts).toHaveLength(4)
+    expect(charts[0].id).toBe(widgetId)
+    expect(agent.arrangeCharts('17-grid')).toMatchObject({ ok: false, message: expect.stringContaining('4-grid') })
+
+    expect(agent.closePanel(widgetId)).toEqual({ ok: true })
+    expect(findWidget(controller.store.state.workspace, widgetId)).toBeNull()
+    expect(layoutOf(controller).panes).toHaveLength(3)
+  })
+
+  it('先问时切工作区进待确认，人接受了才交给界面去切', async () => {
+    const { connect, controller, workspaceId } = await setup()
+    const other = controller.createWorkspace('ws-other')!
+    controller.activateWorkspace(workspaceId)
+    const seen: string[] = []
+    controller.onWorkspaceRequest((id) => seen.push(id))
+    const agent = connect('a', { panels: 'ask' })
+    const queued = agent.switchWorkspace(other) as { status: string; id: string }
+    expect(queued.status).toBe('pending')
+    expect(seen).toEqual([])
+    expect(controller.proposals.accept(queued.id)).toMatchObject({ ok: true })
+    expect(seen).toEqual([other])
+  })
+
+  it('先问时关面板、最大化在工作台上试穿，还原就回到原样', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    expect(agent.maximizePane('p2')).toMatchObject({ status: 'trial' })
+    expect(layoutOf(controller).maximizedPaneId).toBe('p2')
+    expect(agent.closePanel(widgetId)).toMatchObject({ status: 'trial' })
+    expect(findWidget(controller.store.state.workspace, widgetId)).toBeNull()
+    controller.revertTrial()
+    expect(findWidget(controller.store.state.workspace, widgetId)).not.toBeNull()
+    expect(layoutOf(controller).maximizedPaneId).toBeNull()
   })
 })

@@ -25,6 +25,7 @@ import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
+import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/split-tree'
 import { DROP_ZONES, isDropZone } from '../workspace/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
@@ -44,6 +45,8 @@ import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 export type AgentLogTarget =
   | { widgetId: string; action: PanelAction }
   | { addPanel: true; action: { type: string } }
+  /** 面板本身的动作（关掉它），不是 PanelAction。 */
+  | { panel: string; action: { type: string } }
   | { workspace: string; action: { type: string } }
   | { watchlists: true; action: WatchlistAction }
   | { symbolFavorites: true; action: SymbolFavoriteAction }
@@ -76,19 +79,21 @@ export function describeEntry(entry: AgentLogEntry, name: string): string {
   const target =
     'widgetId' in entry
       ? `面板 ${entry.widgetId}`
-      : 'addPanel' in entry
-        ? '新面板'
-        : 'workspace' in entry
-          ? `工作区 ${entry.workspace}`
-          : 'watchlists' in entry
-            ? '自选列表'
-            : 'symbolFavorites' in entry
-              ? '品种收藏'
-              : 'ledger' in entry
-                ? '交易台账'
-                : 'execution' in entry
-                  ? '交易'
-                  : '价格提醒'
+      : 'panel' in entry
+        ? `面板 ${entry.panel}`
+        : 'addPanel' in entry
+          ? '新面板'
+          : 'workspace' in entry
+            ? `工作区 ${entry.workspace}`
+            : 'watchlists' in entry
+              ? '自选列表'
+              : 'symbolFavorites' in entry
+                ? '品种收藏'
+                : 'ledger' in entry
+                  ? '交易台账'
+                  : 'execution' in entry
+                    ? '交易'
+                    : '价格提醒'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
   const how = entry.approved ? '（人已确认）' : entry.trial ? '（试穿）' : ''
   return `Agent ${name} ${target} ${entry.action.type}${how}：${outcome}`
@@ -352,6 +357,7 @@ export const OPS = {
           market: workspace.market,
           sync: workspace.sync,
           focusedPaneId: workspace.layout.focusedPaneId,
+          maximizedPaneId: workspace.layout.maximizedPaneId,
           panes: workspace.layout.panes.map((pane) => ({
             id: pane.id,
             activeWidgetId: pane.widgets[pane.activeWidgetIndex]?.id ?? null,
@@ -611,6 +617,147 @@ export const OPS = {
         return { ok: false, message: `movePanel 要 { paneId, zone }，zone 是 ${DROP_ZONES.join(' / ')}` }
       return controller.movePanel(widgetId, target.paneId, zone)
     },
+  }),
+  /**
+   * 关掉一个面板（#2295，KatanaUI#107 差距表第 6 项，跟人点格子头部的「关闭」同一个动作）：格子里还有别的标签就只关它这个标签，
+   * 它是格子里唯一的面板就整格关掉（最后一格只清空、不删格子）。不先问「有改动，要关吗」：试穿时人点「还原」就回来。
+   */
+  closePanel: write<[widgetId: string], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, widgetId) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return { workspaces: found ? [found.workspace.id] : [] }
+    },
+    queue: (controller, widgetId) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      if (!found) return null
+      const where = t`${panelName(found.widget.kind)}（${displayName(found.workspace)}）`
+      return { summary: t`关掉${where}` }
+    },
+    entry: (widgetId) => ({ panel: widgetId, action: { type: 'closePanel' } }),
+    run: ({ controller }, widgetId) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      const pane = found?.workspace.layout.panes.find((item) => item.widgets.some((widget) => widget.id === widgetId))
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+      if (!found || !pane) return { ok: false, message: '面板不存在' }
+      const closed =
+        pane.widgets.length > 1
+          ? controller.closeWidgetTab(
+              found.workspace.id,
+              pane.id,
+              pane.widgets.findIndex((widget) => widget.id === widgetId),
+            )
+          : controller.closePane(found.workspace.id, pane.id)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+      return closed ? { ok: true } : { ok: false, message: '没有关掉' }
+    },
+  }),
+  /** 关掉一整格（连同格子里的全部标签；最后一格只清空）。paneId 是 describe() 里的格子 id，不写工作区就是当前工作区。 */
+  closePane: write<[paneId: string, target?: { workspaceId?: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, _paneId, target = {}) => ({
+      workspaces: [target.workspaceId ?? controller.activeWorkspace().id],
+    }),
+    queue: (controller, paneId, target = {}) => {
+      const workspace = workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)
+      return { summary: t`关掉工作区「${workspace}」的格子 ${paneId}` }
+    },
+    entry: (_paneId, target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'closePane' } }),
+    run: ({ controller }, paneId, target = {}) => {
+      const workspaceId = target.workspaceId ?? controller.activeWorkspace().id
+      return controller.closePane(workspaceId, paneId)
+        ? { ok: true }
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          { ok: false, message: '格子不存在，或已经是空的' }
+    },
+  }),
+  /**
+   * 最大化一格（跟人按 Ctrl+Space、双击格子头部同一个动作）：paneId 是要最大化的格子，null 是还原。已经是那个样子就原样返回 ok。
+   * 不写工作区就是当前工作区。
+   */
+  maximizePane: write<[paneId: string | null, target?: { workspaceId?: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, _paneId, target = {}) => ({
+      workspaces: [target.workspaceId ?? controller.activeWorkspace().id],
+    }),
+    queue: (controller, paneId, target = {}) => {
+      const workspace = workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)
+      return {
+        summary:
+          paneId === null ? t`还原工作区「${workspace}」的最大化` : t`最大化工作区「${workspace}」的格子 ${paneId}`,
+      }
+    },
+    entry: (_paneId, target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'maximizePane' } }),
+    run: ({ controller }, paneId, target = {}) => {
+      const workspaceId = target.workspaceId ?? controller.activeWorkspace().id
+      const layout = controller.store.state.workspace.workspaces.find((item) => item.id === workspaceId)?.layout
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+      if (!layout) return { ok: false, message: '工作区不存在' }
+      if (layout.maximizedPaneId === paneId) return { ok: true }
+      if (paneId !== null && !layout.panes.some((pane) => pane.id === paneId))
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+        return { ok: false, message: `格子 ${paneId} 不存在` }
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+      if (layout.panes.length < 2) return { ok: false, message: '只有一格，没有可最大化的' }
+      // 控制器的是开关：还原就是对着现在最大化的那格再按一次。
+      return controller.maximizePane(workspaceId, paneId ?? layout.maximizedPaneId ?? '')
+        ? { ok: true }
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          { ok: false, message: '没有改成' }
+    },
+  }),
+  /**
+   * 套用多图排列预设（跟顶栏「布局」菜单同一个动作）：图表那块按预设分格，已有的图按顺序填进去，多的格子放空图。
+   * preset 是 `1`、`2-cols`、`4-grid` 这类 id（全部列在 docs/user/agent-interface.md，给错了回话里也列出来）。不写工作区就是当前工作区。
+   */
+  arrangeCharts: write<[preset: string, target?: { workspaceId?: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, _preset, target = {}) => ({
+      workspaces: [target.workspaceId ?? controller.activeWorkspace().id],
+    }),
+    // 预设不认识时不进待确认：直接执行就是原样退回、什么都不改。
+    queue: (controller, preset, target = {}) => {
+      if (!isLayoutPreset(preset)) return null
+      const workspace = workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)
+      return { summary: t`把工作区「${workspace}」的图表排成 ${preset}` }
+    },
+    entry: (_preset, target = {}) => ({
+      workspace: target.workspaceId ?? 'active',
+      action: { type: 'arrangeCharts' },
+    }),
+    run: ({ controller }, preset, target = {}) => {
+      if (!isLayoutPreset(preset))
+        return {
+          ok: false,
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          message: `没有预设 ${preset}；可用：${LAYOUT_PRESETS.map((item) => item.id).join(', ')}`,
+        }
+      const workspaceId = target.workspaceId ?? controller.activeWorkspace().id
+      return controller.applyLayoutPreset(workspaceId, preset)
+        ? { ok: true }
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          { ok: false, message: '放不下：格子或标签超过上限，或工作区不存在' }
+    },
+  }),
+  /**
+   * 让这个窗口切到另一个工作区（跟人按 Ctrl+数字 同一条路：走路由，要拿到工作区的锁）。在另一个窗口里开着的不切。
+   * 「先问」时进待确认，人接受才切（切走会结束当前工作区上的试穿）。
+   */
+  switchWorkspace: write<[workspaceId: string], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (_controller, workspaceId) => ({ workspaces: [workspaceId] }),
+    // 工作区不存在时不进待确认：直接执行就是原样退回。
+    queue: (controller, workspaceId) => {
+      if (!controller.hasWorkspace(workspaceId)) return null
+      const workspace = workspaceName(controller, workspaceId)
+      return { summary: t`切到工作区「${workspace}」` }
+    },
+    entry: (workspaceId) => ({ workspace: workspaceId, action: { type: 'switchWorkspace' } }),
+    run: ({ controller }, workspaceId) =>
+      workspaceId === controller.activeWorkspace().id
+        ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          { ok: false, message: '已经在这个工作区里' }
+        : controller.requestWorkspace(workspaceId),
   }),
   exec: write<[widgetId: string, action: PanelAction], ActionResult, 'panels'>({
     resource: 'panels',

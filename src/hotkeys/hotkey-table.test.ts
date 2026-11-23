@@ -84,4 +84,12 @@ describe('快捷键表', () => {
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((digit) => [`chart.favorite.${digit}`, [`Alt+${digit}`]]),
     )
   })
+
+  it('最大化当前格子是全局的 Ctrl+Space（照 Blender），macOS 上也是 Control 不是 ⌘（⌘+Space 是聚焦搜索）', () => {
+    expect(defs.find((def) => def.id === 'workspace.maximizePane')).toMatchObject({
+      scope: 'global',
+      keys: ['Ctrl+Space'],
+    })
+    expect(same('Ctrl+Space', 'Meta+Space', 'mac')).toBe(false)
+  })
 })
