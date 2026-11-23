@@ -4,7 +4,7 @@ import { Button } from '../ui/Button'
 import { TOUR_STEPS } from './workspace-tour'
 
 // 工作区教程（#2290）一步的卡片：第几步、标题、几句要点，底下「跳过」「上一步」「下一步」（最后一步是「完成」）。
-// 位置、高亮与关闭由 WorkspaceTour 管；这里只画内容，键盘焦点初始落在「下一步」（WorkspaceTour 的 onOpenAutoFocus 找 .kc-tour-next）。
+// 位置、高亮、焦点与关闭由 WorkspaceTour 管；这里只画内容。焦点进卡片时落在「下一步」（WorkspaceTour 找 .kc-tour-next）。
 export function WorkspaceTourCard({
   step,
   onBack,
@@ -26,8 +26,11 @@ export function WorkspaceTourCard({
   const position = step + 1
   return (
     <div className="kc-tour">
-      <p className="kc-tour-count">{t`第 ${position} 步，共 ${count} 步`}</p>
-      <h2 className="kc-tour-title">{i18n._(current.title)}</h2>
+      {/* 换步时读屏念出第几步与标题：焦点一直在「下一步」上，按钮名字不变，不通告就听不出换了（WAI-ARIA live region，polite 不打断）。 */}
+      <div aria-live="polite" aria-atomic="true">
+        <p className="kc-tour-count">{t`第 ${position} 步，共 ${count} 步`}</p>
+        <h2 className="kc-tour-title">{i18n._(current.title)}</h2>
+      </div>
       <ul className="kc-tour-points">
         {current.points.map((point) => (
           <li key={point.id}>{i18n._(point)}</li>

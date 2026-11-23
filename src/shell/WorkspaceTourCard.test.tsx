@@ -62,6 +62,15 @@ describe('工作区教程的卡片', () => {
     expect(buttons(html).map((button) => button.label)).toEqual(['上一步', '完成'])
   })
 
+  it('第几步与标题在读屏的通告区里（polite），换步时念得出来；按钮不在里面', () => {
+    for (const step of TOUR_STEPS.keys()) {
+      const live = /<div aria-live="polite" aria-atomic="true">(.*?)<\/div>/.exec(render(step))?.[1] ?? ''
+      expect(text(live)).toContain(`第 ${step + 1} 步，共 ${TOUR_STEPS.length} 步`)
+      expect(live).toContain('<h2 class="kc-tour-title">')
+      expect(live).not.toContain('<button')
+    }
+  })
+
   it('步数越界什么都不画', () => {
     expect(render(TOUR_STEPS.length)).toBe('')
   })

@@ -207,6 +207,15 @@ const ENTRIES = [
     scope: 'global',
     keys: ['Mod+/'],
   },
+  // 工作区教程（#2290）：卡片开着时在卡片和工作区之间切焦点。F6 照 WAI-ARIA 早年 Dialog (Non-Modal) 模式的进出键
+  // （w3.org/WAI/ARIA/track/issues/478，2026-11-23 读；那里也记着它跟浏览器在地址栏与页面之间轮转的 F6 撞），所以只在卡片开着时拦，别的时候照旧归浏览器。
+  {
+    id: 'workspaceTour.focus',
+    title: () => i18n._({ id: 'hotkey.workspaceTour.focus.name', message: '工作区教程：进出卡片' }),
+    category: 'global',
+    scope: 'global',
+    keys: ['F6'],
+  },
 
   // 问 Agent（#786）：把当前聚焦的面板里选中的东西（图表十字光标下那根、表格选中的行、日志选中的行）写成一段话放进 Agent 对话的输入框，不自动发送。
   // 照 Cursor 的 Add to chat（Ctrl+L）、VS Code Copilot 的 Ask：选中一段，一个快捷键或右键就带进对话。Ctrl+I 是用户 2026-10-27 在 #786 里定的。

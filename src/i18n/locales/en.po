@@ -7387,6 +7387,11 @@ msgstr "Workspace quick menu"
 msgid "工作区教程"
 msgstr "Workspace tour"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspaceTour.focus.name"
+msgstr "Workspace tour: move into the card and back"
+
 #: src/shell/workspace-tour.ts
 msgid "工作区由格子拼成，一格放一个或几个面板，几个面板叠成页签。"
 msgstr "A workspace is made of panes. A pane holds one or more panels, and several panels stack as tabs."

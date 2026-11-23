@@ -49,6 +49,7 @@ function uiClassNames(): Set<string> {
   return names
 }
 
+// 这里只查类名还在；复合选择器（第一个格子的头部）在真页面里命中、高亮框跟着布局走，由 e2e/journeys/j01-first-open.spec.ts 的教程用例断言。
 describe('工作区教程贴的元素', () => {
   it('每一步至少贴一个元素，选择器里的类名在界面代码里都有（改了类名这里红，卡片不会悄悄掉到窗口中间）', () => {
     const names = uiClassNames()

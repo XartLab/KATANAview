@@ -504,6 +504,7 @@
 /* 工作区教程（#2290）：卡片是弹层的 panel 皮肤（@katana-ui/react），这里只排内容；高亮框照全局焦点环（2px 实线、外移 2px），颜色用焦点角括号的橙色，不挡点击。 */
 .kc-tour-ring {
   position: fixed;
+  /* 卡片是 @katana-ui/react 弹层的 z-50（primitives/popover.tsx 的 panel 皮肤）：框压在工作区上面、卡片下面，卡片盖住框的地方看得见卡片。 */
   z-index: 49;
   border-radius: 4px;
   outline: 2px solid var(--signal-orange);

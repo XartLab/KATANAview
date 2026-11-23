@@ -7387,6 +7387,11 @@ msgstr "工作区快捷菜单"
 msgid "工作区教程"
 msgstr "工作区教程"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspaceTour.focus.name"
+msgstr "工作区教程：进出卡片"
+
 #: src/shell/workspace-tour.ts
 msgid "工作区由格子拼成，一格放一个或几个面板，几个面板叠成页签。"
 msgstr "工作区由格子拼成，一格放一个或几个面板，几个面板叠成页签。"

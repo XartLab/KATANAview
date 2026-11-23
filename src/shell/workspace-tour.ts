@@ -22,6 +22,7 @@ const PANE_HEAD = '.kc-pane .kc-panel-header'
 export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'panes',
+    // 「双击格子头部最大化，右键是面板菜单」照 workspace/PaneFrame.tsx 的格子头部：onDoubleClick（不止一个格子时）与 ContextMenu「面板菜单」。
     targets: [PANE_HEAD],
     title: msg`格子与页签`,
     points: [
@@ -43,6 +44,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     id: 'layout',
+    // 「图表的空态里也有连接按钮」：没连行情时图表格子里的「连接模拟行情」「全部连接…」，e2e/journeys/j01-first-open.spec.ts 第 1 步断言。
     targets: ['.kc-layout-trigger'],
     title: msg`布局与添加面板`,
     points: [
