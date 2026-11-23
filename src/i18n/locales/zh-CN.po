@@ -11178,6 +11178,10 @@ msgstr "永续"
 msgid "池子"
 msgstr "池子"
 
+#: src/workspace/store.ts
+msgid "没切过去：被后来的切换顶掉了"
+msgstr "没切过去：被后来的切换顶掉了"
+
 #: src/shell/my-stuff.ts
 msgid "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
 msgstr "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"

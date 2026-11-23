@@ -11178,6 +11178,10 @@ msgstr "Perpetual"
 msgid "池子"
 msgstr "Pool"
 
+#: src/workspace/store.ts
+msgid "没切过去：被后来的切换顶掉了"
+msgstr "Didn't switch: a later switch replaced it"
+
 #: src/shell/my-stuff.ts
 msgid "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
 msgstr "Not deleted: every other workspace is open in another window, so this window cannot switch away"

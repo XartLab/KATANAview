@@ -811,7 +811,11 @@ describe('布局：关闭、最大化、套预设、切工作区', () => {
     const other = controller.createWorkspace('ws-other')!
     controller.activateWorkspace(workspaceId)
     const seen: string[] = []
-    controller.onWorkspaceRequest((id) => seen.push(id))
+    // 界面照路由那样切过去：拿锁、设为当前。
+    controller.onWorkspaceRequest(async (id) => {
+      seen.push(id)
+      await controller.claimWorkspace(id)
+    })
     const agent = connect('a', { panels: 'ask' })
     const queued = agent.switchWorkspace(other) as { status: string; id: string }
     expect(queued.status).toBe('pending')
@@ -885,6 +889,19 @@ describe('布局：关闭、最大化、套预设、切工作区', () => {
     const agent = connect('a', { panels: 'allow' })
     expect(await agent.switchWorkspace(broken)).toEqual({ ok: false, message: '锁坏了' })
     expect(agent.history().at(-1)).toMatchObject({ result: { ok: false, message: '锁坏了' } })
+  })
+
+  // PR #2298 审查：执行时同步抛错，也要回没执行成、Agent 日志里有这一条，不把异常漏给 Agent。
+  it('允许时执行同步抛错：回没执行成，Agent 日志里有这次的结果', async () => {
+    const { connect, controller, workspaceId } = await setup()
+    const other = controller.createWorkspace('ws-other')!
+    controller.activateWorkspace(workspaceId)
+    controller.requestWorkspace = () => {
+      throw new Error('坏了')
+    }
+    const agent = connect('a', { panels: 'allow' })
+    expect(agent.switchWorkspace(other)).toEqual({ ok: false, message: '坏了' })
+    expect(agent.history().at(-1)).toMatchObject({ result: { ok: false, message: '坏了' } })
   })
 
   it('先问时关面板、最大化在工作台上试穿，还原就回到原样', async () => {

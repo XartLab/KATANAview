@@ -568,14 +568,14 @@ describe('控制台状态', () => {
   })
 
   // PR #2298 审查：交给界面以后没真切过去（导航被后来的切换顶掉、界面没在切），刚拿的锁要放掉，不然这个窗口白占着它。
-  it('请切工作区：界面没切过去就放掉刚拿的锁，本来就持有的不放', async () => {
+  it('请切工作区：界面没切过去就说没切成、放掉刚拿的锁，本来就持有的不放', async () => {
     const { controller } = setup()
     const first = controller.store.state.workspace.activeWorkspaceId
     const other = controller.createWorkspace('ws-other')!
     expect(await controller.claimWorkspace(first)).toBe(true)
     expect(controller.store.state.workspace.activeWorkspaceId).toBe(first)
     controller.onWorkspaceRequest(() => Promise.resolve())
-    expect(await controller.requestWorkspace(other)).toEqual({ ok: true })
+    expect(await controller.requestWorkspace(other)).toEqual({ ok: false, message: '没切过去：被后来的切换顶掉了' })
     expect(controller.locks.held().has(other)).toBe(false)
     expect(controller.locks.held().has(first)).toBe(true)
   })

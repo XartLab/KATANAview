@@ -2042,7 +2042,11 @@ export function createConsoleController(
       await Promise.allSettled([...workspaceRequests].map((listener) => listener(id)))
       // 界面没真切过去（导航被后来的切换顶掉、后来那个又拿不到锁）：放掉刚拿的锁，不然这个窗口白占着它，别的窗口也打不开（PR #2298 审查）。
       // 切过去了的话路由拿锁时本窗口已经持有，锁留着；切到别处成功的那次会把它连同别的一起放掉（claimWorkspace）。
-      if (!had && store.state.workspace.activeWorkspaceId !== id) locks.release(id)
+      // 没切过去就照实回没切成，命令搜索与 Agent 不能把它当成功。
+      if (store.state.workspace.activeWorkspaceId !== id) {
+        if (!had) locks.release(id)
+        return fail(t`没切过去：被后来的切换顶掉了`)
+      }
       return ok()
     },
     /** 界面登记「请切到工作区」的处理（可以返回 Promise：切换走完才结束）；返回注销函数。 */
