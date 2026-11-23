@@ -24,7 +24,7 @@ import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
 import type { ShellDialog } from '../panels/kit/types'
 import { MENU_CATALOG, panelName } from '../panels/registry'
-import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
+import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
@@ -40,10 +40,12 @@ import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
+import { WorkspaceTour } from './WorkspaceTour'
 import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
+import { maximizeKeyApplies } from './maximize-key'
 import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
@@ -89,6 +91,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const closing = useCloseConfirm(controller)
   const connectionSummary = useConnectionSummary(controller)
   const [quickSearch, setQuickSearch] = useState(false)
+  // 工作区教程（#2290）：没看过的第一次进工作区自己弹；菜单 › 帮助 › 工作区教程 再看（session 换 key，每次从第 1 步开始）。
+  const tourSeen = useSelector(controller.store, (current) => current.prefs.workspaceTourSeen)
+  const [tourAgain, setTourAgain] = useState<{ session: number } | null>(null)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
   const showDialog = (next: ShellDialog) => {
@@ -111,6 +116,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   useEffect(() => {
     document.title = workspaceTitle ? `${workspaceTitle} · KATANA Console` : 'KATANA Console'
   }, [workspaceTitle])
+
+  // 命令搜索与 Agent 请这个窗口切工作区（controller.requestWorkspace）：照 Ctrl+数字 那样走路由，锁由路由去拿。
+  // 交回 navigate 的 Promise：控制器等切换走完，看没切过去就放掉它先拿的锁。
+  useEffect(
+    () => controller.onWorkspaceRequest((id) => navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })),
+    [controller, navigate],
+  )
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -161,6 +173,25 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         showDialog({ type: 'settings', page: 'hotkeys' })
         return
       }
+      if (action === 'workspace.maximizePane') {
+        // 最大化 / 还原聚焦的格子（照 TradingView 的 Alt+Enter）：只有一格、主区窄到只显示一格时没有可最大化的；
+        // 文字输入框、输入法组字、菜单、对话框里不触发（maximize-key.ts）。
+        if (
+          !maximizeKeyApplies(event) ||
+          dialog !== null ||
+          quickSearch ||
+          managerOpen ||
+          !workspace ||
+          workspace.layout.panes.length < 2 ||
+          (document.getElementById(MAIN_ID)?.clientWidth ?? NARROW_WIDTH) < NARROW_WIDTH
+        )
+          return
+        event.preventDefault()
+        controller.maximizePane(workspaceId, workspace.layout.focusedPaneId)
+        return
+      }
+      // 工作区教程的 F6 由卡片自己接（WorkspaceTour），卡片不在时归浏览器；这里不管，免得落到下面的切工作区。
+      if (action === 'workspaceTour.focus') return
       if (action.startsWith('workspace.switch.')) {
         const target = state.workspaces[Number(action.slice('workspace.switch.'.length)) - 1]
         if (target) {
@@ -235,6 +266,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           archiveStatus={archiveStatus}
           onLoad={go}
           onManage={() => openManager(activeOpener())}
+          onOpenTour={() => setTourAgain((current) => ({ session: (current?.session ?? 0) + 1 }))}
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
@@ -466,6 +498,21 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         onOpenJournal={(accountId) => controller.openInJournal(accountId)}
         zoneFor={(instrument) => replayZoneOf(state.workspaces, replay?.owner ?? null, instrument)}
       />
+      {(tourAgain !== null || !tourSeen) && (
+        <WorkspaceTour
+          key={tourAgain?.session ?? 0}
+          store={controller.store}
+          takeFocus={tourAgain !== null}
+          onClose={() => {
+            controller.setWorkspaceTourSeen(true)
+            setTourAgain(null)
+          }}
+          // 进卡片之前没有焦点、或那个元素不在了：从菜单打开的回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了），首次自己弹出来的回到工作区。
+          returnFocus={() =>
+            tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : document.getElementById(MAIN_ID)
+          }
+        />
+      )}
     </div>
   )
 }

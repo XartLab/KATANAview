@@ -2,6 +2,7 @@
 import { msg, t } from '@lingui/core/macro'
 import { Plus } from 'lucide-react'
 import { groupTool, symbolTool } from '../kit/common-tools'
+import { anyOf } from '../kit/attention'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { textOf } from '../../i18n/text'
@@ -85,4 +86,6 @@ export const alertsSpec: PanelSpec = {
   Body: AlertsBody,
   // 告警不要连接也能看能改，判断才要连接。
   status: () => 'ready',
+  // 告警面板列着所有告警：哪个品种的触发都算它的。
+  attention: anyOf('alert'),
 }

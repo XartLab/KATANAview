@@ -84,4 +84,15 @@ describe('快捷键表', () => {
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((digit) => [`chart.favorite.${digit}`, [`Alt+${digit}`]]),
     )
   })
+
+  it('最大化当前格子是全局的 Alt+Enter（照 TradingView），不是输入法切换用的 Ctrl+Space，也不是图上读数模式的裸 Enter', () => {
+    expect(defs.find((def) => def.id === 'workspace.maximizePane')).toMatchObject({
+      scope: 'global',
+      keys: ['Alt+Enter'],
+    })
+    for (const platform of PLATFORMS) {
+      expect(same('Alt+Enter', 'Ctrl+Space', platform)).toBe(false)
+      expect(same('Alt+Enter', 'Enter', platform)).toBe(false)
+    }
+  })
 })

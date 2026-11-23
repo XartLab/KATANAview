@@ -181,6 +181,18 @@ const ENTRIES = [
     scope: 'global',
     keys: ['Ctrl+Shift+Tab'],
   },
+  // 最大化 / 还原当前格子（#2295，KatanaUI#107 差距表第 6 项）：照 TradingView 的 Toggle maximize chart（Windows / Linux 上 Alt + Enter，
+  // macOS 上 ⌥ + Return；2026-11-23 读自 Charting Library 文档 Keyboard shortcuts 页
+  // https://www.tradingview.com/charting-library-docs/latest/configuration/Shortcuts ，标的是 Trading Platform 才有）。
+  // 不用 Blender 的 Ctrl+Space：Windows 中文输入法与 macOS 默认拿它切输入法，浏览器多半收不到（PR #2298 审查）。
+  // 文字输入框里、输入法组字时、菜单与对话框里不触发（App 的监听里判断）。
+  {
+    id: 'workspace.maximizePane',
+    title: () => i18n._({ id: 'hotkey.workspace.maximizePane.name', message: '最大化 / 还原当前格子' }),
+    category: 'global',
+    scope: 'global',
+    keys: ['Alt+Enter'],
+  },
   // 命令搜索（#697）：照 TradingView 的 Quick Search（Ctrl / ⌘ + K，2026-10-26 读自帮助中心 support/solutions/43000659671）。
   {
     id: 'quickSearch.open',
@@ -206,6 +218,15 @@ const ENTRIES = [
     category: 'global',
     scope: 'global',
     keys: ['Mod+/'],
+  },
+  // 工作区教程（#2290）：卡片开着时在卡片和工作区之间切焦点。F6 照 WAI-ARIA 早年 Dialog (Non-Modal) 模式的进出键
+  // （w3.org/WAI/ARIA/track/issues/478，2026-11-23 读；那里也记着它跟浏览器在地址栏与页面之间轮转的 F6 撞），所以只在卡片开着时拦，别的时候照旧归浏览器。
+  {
+    id: 'workspaceTour.focus',
+    title: () => i18n._({ id: 'hotkey.workspaceTour.focus.name', message: '工作区教程：进出卡片' }),
+    category: 'global',
+    scope: 'global',
+    keys: ['F6'],
   },
 
   // 问 Agent（#786）：把当前聚焦的面板里选中的东西（图表十字光标下那根、表格选中的行、日志选中的行）写成一段话放进 Agent 对话的输入框，不自动发送。

@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { HOTKEYS } from './hotkey-table'
-import { hotkeyKeys, hotkeyText, isHotkey, keyParts, keysText, matchHotkey, type KeyEventLike } from './match'
+import {
+  hotkeyAria,
+  hotkeyKeys,
+  hotkeyText,
+  isHotkey,
+  keyParts,
+  keysText,
+  matchHotkey,
+  type KeyEventLike,
+} from './match'
 
 // 键盘事件 ↔ 快捷键表，含 macOS 的映射（对齐表 11.24）。事件手写，不碰浏览器。
 
@@ -223,5 +232,14 @@ describe('显示', () => {
   it('hotkeyKeys 是表里的第一个默认键', () => {
     expect(hotkeyKeys('chart.screenshot')).toBe('Mod+Shift+S')
     expect(hotkeyKeys('watchlist.remove')).toBe('Delete')
+  })
+
+  it('aria-keyshortcuts 的值：Mod 换成这个平台真按的修饰键，几个键空格隔开（工作区教程卡片用，#2290）', () => {
+    expect(hotkeyAria('chart.screenshot', 'mac')).toBe('Shift+Meta+S')
+    expect(hotkeyAria('chart.screenshot', 'windows')).toBe('Control+Shift+S')
+    expect(hotkeyAria('chart.redo', 'linux')).toBe('Control+Y Control+Shift+Z')
+    expect(hotkeyAria('workspaceTour.focus', 'mac')).toBe('F6')
+    for (const platform of ['mac', 'windows', 'linux'] as const)
+      expect(hotkeyAria('chart.redo', platform)).not.toContain('Mod')
   })
 })
