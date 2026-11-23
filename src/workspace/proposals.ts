@@ -55,7 +55,8 @@ type Proposal = {
   note: string
   external?: string[]
   submittedAt: number
-  state: PendingItem['state']
+  /** running：人接受了、结果还没到（run 返回的 Promise 在等，切工作区要先拿锁）；这期间拒绝与权限收回都不动它。 */
+  state: PendingItem['state'] | 'running'
   outcome: string
   decidedAt: number | null
 }
@@ -116,13 +117,15 @@ export function createProposals(options: { now?: () => number; newId?: () => str
 
   /**
    * 人接受：现在才执行；执行失败（目标已经没了、校验不过）记成拒绝并写明原因。
-   * 执行要等一会儿才有结果的（run 返回 Promise），结果到了再记；这期间闭包已经拿掉，同一条不会被接受两次。
+   * 执行要等一会儿才有结果的（run 返回 Promise），先记成 running、结果到了再记；这期间闭包已经拿掉，同一条不会被接受两次，
+   * reject / rejectWhere 只认 pending，不会先记成拒绝、结果到了又改成接受（PR #2298 审查）。
    */
   function accept(id: string): ActionResult | Promise<ActionResult> {
     const item = store.state.items.find((entry) => entry.id === id)
     const run = runners.get(id)
     if (!item || item.state !== 'pending' || !run) return { ok: false, message: t`没有这条待确认` }
     runners.delete(id)
+    patch(id, { state: 'running' })
     const thrown = (error: unknown): ActionResult => ({
       ok: false,
       message: error instanceof Error ? error.message : String(error),
@@ -147,6 +150,7 @@ export function createProposals(options: { now?: () => number; newId?: () => str
 
   function reject(id: string, reason = t`人拒绝了`): ActionResult {
     const item = store.state.items.find((entry) => entry.id === id)
+    if (item?.state === 'running') return { ok: false, message: t`已经接受了，正在执行` }
     if (!item || item.state !== 'pending') return { ok: false, message: t`没有这条待确认` }
     runners.delete(id)
     patch(id, { state: 'rejected', outcome: reason, decidedAt: now() })
@@ -235,7 +239,8 @@ export function collectPending(
       note: item.note,
       ...(item.external ? { external: item.external } : {}),
       submittedAt: item.submittedAt,
-      state: item.state,
+      // 接受了、结果还没到的在界面上仍算等着的：没有结果之前不进「最近处理的」。
+      state: item.state === 'running' ? 'pending' : item.state,
       outcome: item.outcome,
       decidedAt: item.decidedAt,
     })),

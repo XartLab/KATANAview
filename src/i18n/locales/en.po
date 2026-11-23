@@ -7813,6 +7813,10 @@ msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}. Entrie
 msgid "已用 {used}"
 msgstr "{used} used"
 
+#: src/workspace/proposals.ts
+msgid "已经接受了，正在执行"
+msgstr "Already accepted, running now"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.already"

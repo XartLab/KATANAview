@@ -7813,6 +7813,10 @@ msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显�
 msgid "已用 {used}"
 msgstr "已用 {used}"
 
+#: src/workspace/proposals.ts
+msgid "已经接受了，正在执行"
+msgstr "已经接受了，正在执行"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.already"
