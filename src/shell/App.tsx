@@ -19,6 +19,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
+import { openSymbolDetails, wizardKey, wizardTarget } from './keyboard-wizard'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
@@ -125,9 +126,37 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         askAgent(controller, showDialog, null)
         return
       }
+      // 键盘精灵（#2235，keyboard-wizard.ts）：焦点不在输入类控件里时直接敲字母或数字就开品种检索，把敲的字带进搜索框，回车换到选中的品种。
+      // 模态窗口、命令搜索、快捷菜单开着时不开（它们自己有焦点与键盘）。
+      const typed = wizardKey(event)
+      if (typed !== null) {
+        if (workspace && dialog === null && !quickSearch && !quickMenu && !managerOpen) {
+          event.preventDefault()
+          // 没有现成的面板可换（比如全是看板的「A 股盘面」）也要弹：选中后开一张图表放这个品种（keyboard-wizard.ts 的 placeWizardChart）。
+          const target = wizardTarget(workspace)
+          showDialog({
+            type: 'instruments',
+            query: typed,
+            ...(target ? { widgetId: target.id, symbol: target.symbol } : { placeChart: true }),
+          })
+        }
+        return
+      }
       // WorkspaceTabs 卡：Mod+1–9 直达，Ctrl+Tab / Ctrl+Shift+Tab 循环（键在快捷键表里）。
       const action = matchHotkey(event, ['global'])
       if (action === null) return
+      if (action === 'symbol.details') {
+        if (
+          event.defaultPrevented ||
+          dialog !== null ||
+          quickSearch ||
+          (event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+        )
+          return
+        event.preventDefault()
+        openSymbolDetails(controller)
+        return
+      }
       if (action === 'quickSearch.open') {
         // 命令搜索（#697）：再按一次关上（照 TradingView 的 Ctrl+K）。焦点回到打开时拿着它的控件，由弹层的 finalFocus 负责。
         // 外壳的模态窗口（设置、连接等）开着时不开：模态窗口外的界面是惰性的（WAI-ARIA APG 的 Dialog (Modal) 模式，
