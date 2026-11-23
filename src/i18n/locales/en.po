@@ -60,6 +60,7 @@ msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
 #: src/shell/AccountSummary.tsx
 #: src/shell/ConnectionRow.tsx
 #: src/ui/MultiSelect.tsx
+#: src/workspace/tab-attention.ts
 msgid "、"
 msgstr ", "
 
@@ -595,6 +596,14 @@ msgstr "{count} events"
 msgid "{count} 张图"
 msgstr "{count} charts"
 
+#: src/workspace/tab-attention.ts
+msgid "{count} 次告警"
+msgstr "{count} alerts"
+
+#: src/workspace/tab-attention.ts
+msgid "{count} 笔成交"
+msgstr "{count} fills"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.retrying"
@@ -884,6 +893,10 @@ msgstr "{name}: no data"
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
 msgstr "{name}: price limit {0}%"
+
+#: src/workspace/PaneFrame.tsx
+msgid "{name}（{news}）"
+msgstr "{name} ({news})"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -2043,6 +2056,10 @@ msgstr "The Agent cannot place orders directly: submit a pending order, which on
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.agentCannot"
 msgstr "The Agent cannot confirm or undo batches"
+
+#: src/workspace/store.ts
+msgid "Agent 不能给页签点灯"
+msgstr "Agents can't light up tab indicators"
 
 #: src/logging/log.ts
 msgid "Agent 动作"
@@ -9475,6 +9492,10 @@ msgstr "Data source"
 #: packages/market/src/resample-feed.ts
 msgid "market.resample.unsupported"
 msgstr "The data source does not provide this interval and it cannot be built from others: {interval}"
+
+#: src/workspace/tab-attention.ts
+msgid "数据源断开"
+msgstr "Data source disconnected"
 
 #: src/shell/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"

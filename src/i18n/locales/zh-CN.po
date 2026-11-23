@@ -60,6 +60,7 @@ msgstr "，跳过重复 {skipped} 笔"
 #: src/shell/AccountSummary.tsx
 #: src/shell/ConnectionRow.tsx
 #: src/ui/MultiSelect.tsx
+#: src/workspace/tab-attention.ts
 msgid "、"
 msgstr "、"
 
@@ -595,6 +596,14 @@ msgstr "{count} 件"
 msgid "{count} 张图"
 msgstr "{count} 张图"
 
+#: src/workspace/tab-attention.ts
+msgid "{count} 次告警"
+msgstr "{count} 次告警"
+
+#: src/workspace/tab-attention.ts
+msgid "{count} 笔成交"
+msgstr "{count} 笔成交"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.retrying"
@@ -884,6 +893,10 @@ msgstr "{name}：没有数据"
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
 msgstr "{name}：涨跌幅 {0}%"
+
+#: src/workspace/PaneFrame.tsx
+msgid "{name}（{news}）"
+msgstr "{name}（{news}）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -2043,6 +2056,10 @@ msgstr "Agent 不能直接下单：提交待确认的订单，由人接受后才
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.agentCannot"
 msgstr "Agent 不能确认、撤销批次"
+
+#: src/workspace/store.ts
+msgid "Agent 不能给页签点灯"
+msgstr "Agent 不能给页签点灯"
 
 #: src/logging/log.ts
 msgid "Agent 动作"
@@ -9475,6 +9492,10 @@ msgstr "数据源"
 #: packages/market/src/resample-feed.ts
 msgid "market.resample.unsupported"
 msgstr "数据源不提供这个周期，也合不出来：{interval}"
+
+#: src/workspace/tab-attention.ts
+msgid "数据源断开"
+msgstr "数据源断开"
 
 #: src/shell/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"

@@ -226,6 +226,8 @@ export function WorkspaceCanvas({
   const workspaceCount = useSelector(controller.store, (state) => state.workspace.workspaces.length)
   // 试穿中 Agent 新加或改过的面板（决策记录 0037）：所在的格子带标记。
   const marked = useSelector(controller.store, (state) => state.trial?.marked ?? NO_MARKS)
+  // 看不见的页签上记着的事（#2291）：格子把灯画在对应的页签上。
+  const tabMarks = useSelector(controller.store, (state) => state.attention)
   const { layout } = workspace
   const catalog = usePackCatalog(workspace.market, MENU_CATALOG)
 
@@ -339,6 +341,7 @@ export function WorkspaceCanvas({
       canMoveRight: horizontalNeighbour(layout.tree, id, 'right') !== null,
       canOpen: workspaceCount < MAX_WORKSPACES,
       hasOtherPanes: layout.panes.length > 1,
+      attention: tabMarks,
       trial: pane.widgets.some((item) => marked.includes(item.id)),
       actions,
     }
