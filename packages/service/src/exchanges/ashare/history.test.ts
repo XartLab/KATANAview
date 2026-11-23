@@ -23,6 +23,7 @@ import {
   buildMatrix,
   isNewHigh,
   newHighCount,
+  newHighTable,
   periodChange,
   periodRankTable,
   pricePosition,
@@ -186,6 +187,11 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
     expect(isNewHigh(adjusted, 99)).toBe(true) // 调整后：第 50 天起一路在涨，旧高 20 对应现在的 10 以下
     expect(isNewHigh(plain, 99)).toBe(true) // 持平：收盘 ≥ 前面的最大值（相等算）
     expect(newHighCount(matrix, 99)).toBe(2)
+    // 新高表的涨跌幅就是终点那天的日涨幅（收 ÷ 昨收），按它从高到低排；是数，不是 NaN。
+    expect(newHighTable(matrix, 99, 0).rows.map((r) => [r.symbol, r.changePercent])).toEqual([
+      ['600001.XSHG', Math.round((12.16 / 12.12 - 1) * 10_000) / 100],
+      ['600002.XSHG', 0],
+    ])
     // 不到 100 天：判不了，是 null 而不是 0。
     expect(isNewHigh(adjusted, 98)).toBeNull()
     expect(newHighCount(matrix, 98)).toBeNull()

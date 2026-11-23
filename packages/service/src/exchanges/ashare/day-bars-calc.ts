@@ -224,8 +224,9 @@ export function rpsTable(matrix: Matrix, end: number, now: number): DatasetTable
 export function newHighTable(matrix: Matrix, end: number, now: number): DatasetTable {
   const rows = matrix.series
     .flatMap((series): { row: DatasetRow; change: number }[] => {
-      if (isNewHigh(series, end) !== true) return []
-      const change = (series.close[end] / series.prev[end] - 1) * 100
+      // 日涨幅用 periodChange 自己查收盘与昨收有没有数，不靠 isNewHigh 判过的隐含前提挡 NaN（#2181 独立审）。
+      const change = isNewHigh(series, end) === true ? periodChange(series, end, 1) : null
+      if (change === null) return []
       return [
         {
           change,
