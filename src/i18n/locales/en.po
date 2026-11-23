@@ -5240,6 +5240,10 @@ msgstr "Analysis tools"
 msgid "panel.analysis.title"
 msgstr "Analysis"
 
+#: src/analysis/adapters/DistributionChart.tsx
+msgid "分档分布"
+msgstr "Bucketed distribution"
+
 #: src/shell/SymbolSearch.tsx
 msgid "分类"
 msgstr "Categories"

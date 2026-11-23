@@ -41,7 +41,6 @@ import { webGpuAvailable } from './gpu/webgpu'
 import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
 import { BarListView } from './views/BarListView'
-import { BucketsView } from './views/BucketsView'
 import { FeedView } from './views/FeedView'
 import { SeriesView } from './views/SeriesView'
 import { MarketHeat } from './adapters/MarketHeat'
@@ -57,7 +56,8 @@ import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
 import { GaugeView } from './views/GaugeView'
 import { GroupedTable } from './adapters/GroupedTable'
-import { SegmentBarView } from './views/SegmentBarView'
+import { DistributionChart } from './adapters/DistributionChart'
+import { SegmentGauge } from './adapters/SegmentGauge'
 import { CiteView } from './views/CiteView'
 import { ButtonView } from './views/ButtonView'
 import { HeadlineView } from './views/HeadlineView'
@@ -374,7 +374,7 @@ const HistogramApi = {
       summary: z
         .array(z.object({ label: z.string(), tone: z.enum(BADGE_TONES) }).strict())
         .optional()
-        .describe('汇总那一行，按颜色加起来；默认「下跌 · 平 · 上涨」'),
+        .describe('汇总那一行，按颜色加起来（只认 up、neutral、down，给空的不写这一行）；默认「下跌 · 平 · 上涨」'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -916,7 +916,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           tone: segment.tone ?? 'neutral',
         }
       })
-      return <SegmentBarView label={props.label} segments={segments} reason={data.reason} />
+      return <SegmentGauge label={props.label} segments={segments} reason={data.reason} />
     }),
     createComponentImplementation(GaugeApi, ({ props }) => {
       const min = props.min ?? 0
@@ -955,13 +955,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         const asOf = (props.rows as { asOf?: unknown } | null)?.asOf
         const zone = datasetZone(display, data.exchangeZone)
         return (
-          <BucketsView
+          <DistributionChart
             label={label}
             buckets={props.buckets.map((bucket) => {
               const count = first?.[bucket.field]
+              // 取不到的档写「—」不画柱，不当成 0（决策记录 0005）。
               return {
                 label: bucket.label,
-                count: typeof count === 'number' && Number.isFinite(count) ? count : 0,
+                count: typeof count === 'number' && Number.isFinite(count) ? count : null,
                 tone: bucket.tone ?? 'neutral',
               }
             })}

@@ -12,7 +12,7 @@ import { formatValue, unavailable } from '../format'
 import { groupRows } from '../groups'
 import { autoColumns, tableData } from '../table-rows'
 import { BarListView } from './BarListView'
-import { BucketsView } from './BucketsView'
+import { DistributionChart } from '../adapters/DistributionChart'
 import { FeedView } from './FeedView'
 import { SeriesView } from './SeriesView'
 import { MarketHeat } from '../adapters/MarketHeat'
@@ -20,7 +20,7 @@ import { WaterfallView } from './WaterfallView'
 import { waterfallBars } from '../waterfall'
 import { GaugeView } from './GaugeView'
 import { GroupedTable } from '../adapters/GroupedTable'
-import { SegmentBarView } from './SegmentBarView'
+import { SegmentGauge } from '../adapters/SegmentGauge'
 import { HistogramView } from './HistogramView'
 import { BoardCellContext } from '../adapters/board-cell'
 import { ReadoutCard } from '../adapters/ReadoutCard'
@@ -291,21 +291,25 @@ describe('分析组件的画法', () => {
     expect(html).toContain('Broken')
   })
 
-  it('分段条：按家数比例分段，每段写家数和占比；总数是 0 时写原因', () => {
+  it('分段条（#2192 换成多段 GaugeBar）：按家数比例分段，每段写家数和占比，warn 落到强调色；总数是 0 时写原因', () => {
     const segments = [
       { label: 'Up', value: 30, tone: 'up' as const },
       { label: 'Flat', value: 10, tone: 'neutral' as const },
+      { label: 'Broken', value: 0, tone: 'warn' as const },
       { label: 'Down', value: 60, tone: 'down' as const },
     ]
-    const html = renderToStaticMarkup(<SegmentBarView label="Breadth" segments={segments} />)
-    expect(html).toContain('class="is-up" style="flex-grow:30;flex-basis:0"')
-    expect(html).toContain('class="is-down" style="flex-grow:60;flex-basis:0"')
-    expect(html).toContain('30 · 30.0%')
-    expect(html).toContain('60 · 60.0%')
+    const html = renderToStaticMarkup(<SegmentGauge label="Breadth" segments={segments} />)
+    expect(html).toContain('k-gauge kc-an-segbar')
+    expect(html).toContain('data-tone="up" style="flex-grow:30"')
+    expect(html).toContain('data-tone="muted" style="flex-grow:10"')
+    expect(html).toContain('data-tone="down" style="flex-grow:60"')
+    expect(html).toContain('<li data-tone="up">Up 30 · 30.0%</li>')
+    expect(html).toContain('<li data-tone="accent">Broken 0 · 0.0%</li>')
+    expect(html).toContain('<li data-tone="down">Down 60 · 60.0%</li>')
     const empty = renderToStaticMarkup(
-      <SegmentBarView segments={segments.map((segment) => ({ ...segment, value: 0 }))} reason="not ready" />,
+      <SegmentGauge segments={segments.map((segment) => ({ ...segment, value: 0 }))} reason="not ready" />,
     )
-    expect(empty).not.toContain('kc-an-segbar-track')
+    expect(empty).not.toContain('k-gauge-seg')
     expect(empty).toContain('not ready')
   })
 
@@ -344,24 +348,39 @@ describe('分析组件的画法', () => {
     expect(textOf(<BarListView items={[]} reason="not ready" />)).toContain('not ready')
   })
 
-  it('分好档的分布柱：柱高按最多的那档，柱顶写家数，汇总按颜色加起来', () => {
+  it('分好档的分布柱（#2192 换成 DistributionBars）：柱高按最多的那档，柱顶写家数，取不到的档写「—」，汇总按颜色加起来', () => {
     const buckets = [
       { label: '<-7%', count: 10, tone: 'down' as const },
       { label: '0', count: 5, tone: 'neutral' as const },
       { label: '0-3%', count: 20, tone: 'up' as const },
       { label: '>7%', count: 4, tone: 'up' as const },
+      { label: 'Limit', count: null, tone: 'up' as const },
     ]
     const summary = [
       { label: 'Down', tone: 'down' as const },
       { label: 'Flat', tone: 'neutral' as const },
       { label: 'Up', tone: 'up' as const },
     ]
-    const html = textOf(<BucketsView label="Breadth" buckets={buckets} summary={summary} asOf="15:00" />)
-    expect(html).toContain('kc-an-bucket-count">20</span><span class="kc-an-bucket-bar" style="height:64px"')
-    expect(html).toContain('kc-an-bucket-count">10</span><span class="kc-an-bucket-bar" style="height:32px"')
-    expect(html).toContain('Down 10')
-    expect(html).toContain(' · Up 24')
+    const html = textOf(<DistributionChart label="Breadth" buckets={buckets} summary={summary} asOf="15:00" />)
+    // 柱区默认 96px、柱顶那一行占 16px：最多的一档 80px，一半的 40px。
+    expect(html).toContain('k-dist-count">20</span><i class="k-dist-bar" style="height:80px"')
+    expect(html).toContain('k-dist-count">10</span><i class="k-dist-bar" style="height:40px"')
+    expect(html).toContain('k-dist-count">—</span><i class="k-dist-bar" style="height:0"')
+    expect(html).toContain('<span data-tone="down">Down <b>10</b></span>')
+    expect(html).toContain('<span data-tone="muted">Flat <b>5</b></span>')
+    expect(html).toContain('<span data-tone="up">Up <b>24</b></span>')
     expect(html).toContain('kc-an-buckets-time">15:00')
+    // 给空的汇总就不写那一行；一档都没有数时写原因。
+    expect(textOf(<DistributionChart buckets={buckets} summary={[]} />)).not.toContain('distribution-totals')
+    const missing = textOf(
+      <DistributionChart
+        buckets={buckets.map((bucket) => ({ ...bucket, count: null }))}
+        summary={summary}
+        reason="not ready"
+      />,
+    )
+    expect(missing).toContain('data-empty="true"')
+    expect(missing).toContain('not ready')
   })
 
   it('时间流：新的在上面，写时间、名字、类型、数值', () => {

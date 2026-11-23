@@ -40,9 +40,10 @@ test('ashare-tools-breadth', async ({ page }) => {
     /平盘\s*\d+ · \d+\.\d%/,
     /下跌\s*\d+ · \d+\.\d%/,
   ])
-  const counts = page.locator('.kc-an-bucket-count')
+  // 分布柱是 KatanaUI 的 DistributionBars（#2192）：柱顶的家数带千分位。
+  const counts = page.locator('[data-slot="distribution-bin"] .k-dist-count')
   await expect(counts).toHaveCount(11)
-  for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d+$/)
+  for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d{1,3}(,\d{3})*$/)
   // 情绪分：总分是 0 到 100 的整数，档位写成界面上的字；六个维度各有一个数，没有哪个是「—」。
   const gauges = page.locator('.kc-an-gauge')
   await expect(gauges).toHaveCount(7)
