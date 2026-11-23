@@ -434,6 +434,14 @@ msgstr "{at}：data 要写成 { \"name\": \"…\" }"
 msgid "{at}：params 要是数组"
 msgstr "{at}：params 要是数组"
 
+#: src/analysis/definition.ts
+msgid "{at}：汇总只按 up（涨）、neutral（平）、down（跌）三种颜色加家数，没有 warn；改成这三种之一，或删掉这一项"
+msgstr "{at}：汇总只按 up（涨）、neutral（平）、down（跌）三种颜色加家数，没有 warn；改成这三种之一，或删掉这一项"
+
+#: src/analysis/definition.ts
+msgid "{at}：汇总里已经有一项是 {tone}，同一种颜色只写一项（家数按颜色加，写两项会只剩后一项）；删掉重复的这项，或改成还没用的颜色"
+msgstr "{at}：汇总里已经有一项是 {tone}，同一种颜色只写一项（家数按颜色加，写两项会只剩后一项）；删掉重复的这项，或改成还没用的颜色"
+
 #: src/analysis/plot-spec.ts
 msgid "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
 msgstr "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
@@ -876,6 +884,10 @@ msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
 #: src/analysis/views/SparklineView.tsx
 msgid "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
 msgstr "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
+
+#: src/analysis/views/SeriesView.tsx
+msgid "{name}：{from} 至 {to}"
+msgstr "{name}：{from} 至 {to}"
 
 #. placeholder {0}: bins.length
 #. placeholder {1}: formatValue(lo, format).text
@@ -5268,6 +5280,10 @@ msgstr "分析工具"
 #: src/panels/catalog.ts
 msgid "panel.analysis.title"
 msgstr "分析组件"
+
+#: src/analysis/adapters/DistributionChart.tsx
+msgid "分档分布"
+msgstr "分档分布"
 
 #: src/shell/SymbolSearch.tsx
 msgid "分类"
@@ -12084,6 +12100,7 @@ msgstr "物价"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/katana-catalog.tsx
 #: src/connections/connection-view.ts
 #: src/shell/ConnectionRow.tsx
 #: src/shell/WorkspaceManagerDialog.tsx

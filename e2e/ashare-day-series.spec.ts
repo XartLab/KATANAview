@@ -13,7 +13,9 @@ const readout = (page: Page, label: string) =>
 
 // 模拟源每个交易日的上涨家数（packages/market/src/sim/cn-boards.ts 的 daySwing：1950 加上「距 1970 年的天数除以 7 的余数减 6」乘 3；
 // 涨停、跌停家数取模拟池子的只数，每天一样，分不出哪一天）。
-const risingOf = (date: string) => 1950 + ((Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000) % 7) - 6) * 3
+// 边栏的分段条家数带千分位（1,950，#2192）。
+const risingOf = (date: string) =>
+  (1950 + ((Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000) % 7) - 6) * 3).toLocaleString('en-US')
 const rising = (page: Page) => page.locator('.kc-an-segbar-legend li').filter({ hasText: '上涨' })
 
 async function pick(page: Page, date: string) {

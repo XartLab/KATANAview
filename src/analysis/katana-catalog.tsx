@@ -41,7 +41,6 @@ import { webGpuAvailable } from './gpu/webgpu'
 import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
 import { BarListView } from './views/BarListView'
-import { BucketsView } from './views/BucketsView'
 import { FeedView } from './views/FeedView'
 import { SeriesView } from './views/SeriesView'
 import { MarketHeat } from './adapters/MarketHeat'
@@ -51,13 +50,14 @@ import { AttributionChart } from './adapters/AttributionChart'
 import { DateRangeField, asRange } from './adapters/DateRangeField'
 import { EventCalendarView } from './adapters/EventCalendarView'
 import { RatingDial } from './adapters/RatingDial'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, timelineEvents } from './pieces'
+import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
 import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
 import { GaugeView } from './views/GaugeView'
 import { GroupedTable } from './adapters/GroupedTable'
-import { SegmentBarView } from './views/SegmentBarView'
+import { DistributionChart } from './adapters/DistributionChart'
+import { SegmentGauge } from './adapters/SegmentGauge'
 import { CiteView } from './views/CiteView'
 import { ButtonView } from './views/ButtonView'
 import { HeadlineView } from './views/HeadlineView'
@@ -374,7 +374,9 @@ const HistogramApi = {
       summary: z
         .array(z.object({ label: z.string(), tone: z.enum(BADGE_TONES) }).strict())
         .optional()
-        .describe('汇总那一行，按颜色加起来；默认「下跌 · 平 · 上涨」'),
+        .describe(
+          '汇总那一行，按颜色加家数（只认 up、neutral、down，每种一项，按涨、平、跌排；给空的不写这一行）；默认「上涨 · 平 · 下跌」',
+        ),
     })
     .strict(),
 } satisfies ComponentApi
@@ -447,6 +449,29 @@ const SeriesApi = {
         .max(6)
         .describe('同一个单位的几条；不同单位分开画，没有第二纵轴'),
       format: format.optional().describe('纵轴数的写法'),
+      regimes: z
+        .object({
+          field: z.string().describe('每一行的哪个字段是当时所处的状态（如情绪档位）'),
+          label: z.string().optional().describe('状态带的读屏名，默认「状态」'),
+          states: z
+            .array(
+              z
+                .object({
+                  value: z.string().describe('field 的取值'),
+                  label: z.string().describe('图例里写的名字'),
+                  color: z.number().int().min(1).max(7).optional().describe('系列色 1 到 7，不写按次序挑'),
+                })
+                .strict(),
+            )
+            .min(1)
+            .max(7)
+            .describe('有哪些状态；值不在这里的行不画'),
+        })
+        .strict()
+        .optional()
+        .describe(
+          '横轴下的状态带 { field, label?, states: [{ value, label, color?（1–7） }] }：每行 field 的值是当时的状态；颜色是类别不是好坏',
+        ),
     })
     .strict(),
 } satisfies ComponentApi
@@ -912,11 +937,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         const value = first?.[segment.field]
         return {
           label: segment.label,
-          value: typeof value === 'number' && Number.isFinite(value) ? value : 0,
+          // 取不到的段写「—」，不当成 0（决策记录 0005），同 Histogram 的档。
+          value: typeof value === 'number' && Number.isFinite(value) ? value : null,
           tone: segment.tone ?? 'neutral',
         }
       })
-      return <SegmentBarView label={props.label} segments={segments} reason={data.reason} />
+      return <SegmentGauge label={props.label} segments={segments} reason={data.reason} />
     }),
     createComponentImplementation(GaugeApi, ({ props }) => {
       const min = props.min ?? 0
@@ -955,13 +981,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         const asOf = (props.rows as { asOf?: unknown } | null)?.asOf
         const zone = datasetZone(display, data.exchangeZone)
         return (
-          <BucketsView
+          <DistributionChart
             label={label}
             buckets={props.buckets.map((bucket) => {
               const count = first?.[bucket.field]
+              // 取不到的档写「—」不画柱，不当成 0（决策记录 0005）。
               return {
                 label: bucket.label,
-                count: typeof count === 'number' && Number.isFinite(count) ? count : 0,
+                count: typeof count === 'number' && Number.isFinite(count) ? count : null,
                 tone: bucket.tone ?? 'neutral',
               }
             })}
@@ -1034,6 +1061,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       )
     }),
     createComponentImplementation(SeriesApi, ({ props }) => {
+      const { i18n } = useLingui()
       const display = useDisplayZone()
       const data = tableData(props.rows)
       const zone = datasetZone(display, data.exchangeZone)
@@ -1051,6 +1079,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             values: data.rows.map((row) => value(row[line.field])),
           }))}
           format={props.format}
+          regimes={
+            props.regimes && {
+              ...seriesRegimes(data.rows, props.regimes),
+              label: props.regimes.label ?? i18n._(msg`状态`),
+            }
+          }
           reason={data.reason}
         />
       )

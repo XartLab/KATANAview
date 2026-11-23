@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { CalendarItem, LadderItem, LadderLevel, LadderStatus, RatingGroup } from '@katana-ui/react/quant'
+import type {
+  CalendarItem,
+  LadderItem,
+  LadderLevel,
+  LadderStatus,
+  RatingGroup,
+  RegimeColor,
+  RegimeSegment,
+  RegimeState,
+} from '@katana-ui/react/quant'
 import type { AttributionItem, TimelineEvent, EventKind } from '@katana-ui/react/blocks'
 import { formatValue, plainText } from './format'
 import type { TableRow } from './table-rows'
@@ -173,4 +182,55 @@ export function ratingGroups(row: TableRow | undefined, groups: readonly RatingG
     if (value === undefined || sell === undefined || neutral === undefined || buy === undefined) return []
     return [{ key: String(index), label: group.label, value, counts: { sell, neutral, buy } }]
   })
+}
+
+export type RegimeFields = {
+  field: string
+  states: readonly { value: string; label: string; color?: number }[]
+}
+
+/**
+ * 没写颜色的状态按次序取的系列色：RegimeStrip 说 6 态以内挑色距大的几个（如 1、2、4、7），再多的接着用剩下的。
+ * 颜色是类别不是好坏，状态靠图例里的名字认。
+ */
+const REGIME_COLORS: readonly RegimeColor[] = [1, 2, 4, 7, 3, 5, 6]
+
+const isRegimeColor = (value: number | undefined): value is RegimeColor =>
+  value !== undefined && Number.isInteger(value) && value >= 1 && value <= 7
+
+/**
+ * 每个状态的颜色：写了的照写的；没写的按 REGIME_COLORS 的次序挑，跳过别的状态已经写明的色，免得两态同色。
+ * states 最多 7 个、系列色正好 7 个，只有写的人自己写重了才会不够，那时再从头轮。
+ */
+function regimeColors(given: readonly (number | undefined)[]): RegimeColor[] {
+  const taken = new Set(given.filter(isRegimeColor))
+  const free = REGIME_COLORS.filter((color) => !taken.has(color))
+  let next = 0
+  return given.map((value) => {
+    if (isRegimeColor(value)) return value
+    const i = next++
+    return free[i] ?? REGIME_COLORS[i % REGIME_COLORS.length]!
+  })
+}
+
+/**
+ * Series 的状态带（#2192，KatanaUI #109 第 7 项的 RegimeStrip）：每一行的 field 是当时所处的状态，连着相同的几行并成一段。
+ * 段用行号作单位，左右各让半格（行 i 占 [i − 0.5, i + 0.5)），跟序列图上第 i 个点对齐；值不在 states 里的行断开、不画。
+ */
+export function seriesRegimes(
+  rows: readonly TableRow[],
+  f: RegimeFields,
+): { segments: RegimeSegment[]; states: RegimeState[] } {
+  const colors = regimeColors(f.states.map((state) => state.color))
+  const states = f.states.map((state, i) => ({ id: state.value, name: state.label, color: colors[i]! }))
+  const known = new Set(states.map((state) => state.id))
+  const segments: RegimeSegment[] = []
+  rows.forEach((row, i) => {
+    const value = text(row[f.field])
+    if (value === undefined || !known.has(value)) return
+    const last = segments.at(-1)
+    if (last && last.state === value && last.to === i - 0.5) last.to = i + 0.5
+    else segments.push({ from: i - 0.5, to: i + 0.5, state: value })
+  })
+  return { segments, states }
 }

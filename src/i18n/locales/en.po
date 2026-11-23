@@ -434,6 +434,14 @@ msgstr "{at}: data must be written as an object with \"name\": \"…\""
 msgid "{at}：params 要是数组"
 msgstr "{at}: params must be an array"
 
+#: src/analysis/definition.ts
+msgid "{at}：汇总只按 up（涨）、neutral（平）、down（跌）三种颜色加家数，没有 warn；改成这三种之一，或删掉这一项"
+msgstr "{at}: the totals line only sums counts by up, neutral and down; there is no warn total. Change it to one of those three, or remove this item"
+
+#: src/analysis/definition.ts
+msgid "{at}：汇总里已经有一项是 {tone}，同一种颜色只写一项（家数按颜色加，写两项会只剩后一项）；删掉重复的这项，或改成还没用的颜色"
+msgstr "{at}: the totals line already has a {tone} item; write each colour once (counts are summed by colour, so only the last one would show). Remove the duplicate or use a colour not taken yet"
+
 #: src/analysis/plot-spec.ts
 msgid "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
 msgstr "{at}: a number from 1 to {MAX_SIZE}, or \"container\""
@@ -876,6 +884,10 @@ msgstr "{name} must be a list of at most {max} items, each an object"
 #: src/analysis/views/SparklineView.tsx
 msgid "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
 msgstr "{name}: {0, plural, one {# value} other {# values}}, from {1} to {2}"
+
+#: src/analysis/views/SeriesView.tsx
+msgid "{name}：{from} 至 {to}"
+msgstr "{name}: {from} to {to}"
 
 #. placeholder {0}: bins.length
 #. placeholder {1}: formatValue(lo, format).text
@@ -5268,6 +5280,10 @@ msgstr "Analysis tools"
 #: src/panels/catalog.ts
 msgid "panel.analysis.title"
 msgstr "Analysis"
+
+#: src/analysis/adapters/DistributionChart.tsx
+msgid "分档分布"
+msgstr "Bucketed distribution"
 
 #: src/shell/SymbolSearch.tsx
 msgid "分类"
@@ -12084,6 +12100,7 @@ msgstr "Prices"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/katana-catalog.tsx
 #: src/connections/connection-view.ts
 #: src/shell/ConnectionRow.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
