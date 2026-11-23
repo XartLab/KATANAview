@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { openSymbolDetails, placeWizardChart, SYMBOL_VIEWS, wizardKey, wizardTarget } from './keyboard-wizard'
 import { isPanelKind } from '../panels/catalog'
+import { PANELS } from '../panels/kit/points'
+import { plugins } from '../panels/registry'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { PanelInstance } from '../panels/kit/types'
 
@@ -50,6 +52,18 @@ describe('wizardTarget：敲出来的品种换给谁', () => {
     expect(wizardTarget(workspace([{ id: 'p1', widgets: [chart] }], 'p1'))?.id).toBe('c')
     expect(wizardTarget(workspace([{ id: 'p1', widgets: [widget('d', 'dom', null, 'A')] }], 'p1'))?.id).toBe('d')
   })
+  it('焦点在逐笔成交带、各价位成交上敲字，换的是它，不是别处的图表（#2289 审查：名单漏了这两个）', () => {
+    for (const kind of ['smartTape', 'allPrices']) {
+      const ws = workspace(
+        [
+          { id: 'p1', widgets: [chart] },
+          { id: 'p2', widgets: [widget('t', kind, null, null)] },
+        ],
+        'p2',
+      )
+      expect(wizardTarget(ws)?.id, kind).toBe('t')
+    }
+  })
   it('焦点在自选、看板这类不画某个品种的面板上（哪怕在联动组里、带着品种），退到第一张图表', () => {
     const ws = workspace(
       [
@@ -88,6 +102,24 @@ describe('SYMBOL_VIEWS', () => {
   it('名单里每个 kind 都在面板目录里（PanelKind 是 string，改名不会编译报错）', () => {
     const unknown = [...SYMBOL_VIEWS].filter((kind) => !isPanelKind(kind))
     expect(unknown).toEqual([])
+  })
+
+  it('登记的面板里工具条上有「品种」的（用户能给它选品种），都在名单里，除非这里写了不算的理由', () => {
+    // 新面板带上品种块就得在名单里表态，免得再像 smartTape、allPrices 那样漏掉（#2289 审查）。
+    // 工具条上没有「品种」、跟联动组走品种的面板（品种详情、下单面板）这条查不到，靠名单手写。
+    const notViews: Record<string, string> = {
+      analysis:
+        '看板与盘面类工具看的是全市场，按联动品种算的工具才出品种框（analysis/spec.tsx 的 notBoard），面板这一级不算',
+      alerts: '列的是账户的全部告警，品种只决定「新建」建在哪个品种上（alerts/spec.tsx）',
+      extensionWidget: '第三方部件，画不画这个品种由部件自己定，宿主看不出',
+    }
+    const missing = plugins
+      .items(PANELS)
+      .map(({ value }) => value)
+      .filter((spec) => spec.tools?.some((tool) => tool.id === 'symbol'))
+      .map((spec) => spec.kind)
+      .filter((kind) => !SYMBOL_VIEWS.has(kind) && !(kind in notViews))
+    expect(missing).toEqual([])
   })
 })
 

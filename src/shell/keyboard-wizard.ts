@@ -31,7 +31,8 @@ export function wizardKey(event: WizardEvent): string | null {
 
 /**
  * 看得出「换了品种」的面板：自己画这个品种的行情、盘口、成交、资料或下单。看板、自选、日志这类不画某一个品种，
- * 敲字换它们的品种用户什么也看不到（按键像被吞了），所以不算。名单是照面板的用途列的（待核对：新增面板时要不要进来）。
+ * 敲字换它们的品种用户什么也看不到（按键像被吞了），所以不算。名单是照面板的用途列的；工具条上带「品种」的面板要么在这里，
+ * 要么在单测（keyboard-wizard.test.ts）里写明不算的理由，新面板漏了单测会红。
  */
 export const SYMBOL_VIEWS: ReadonlySet<string> = new Set([
   'chart',
@@ -40,6 +41,8 @@ export const SYMBOL_VIEWS: ReadonlySet<string> = new Set([
   'depthChart',
   'bookDelta',
   'bidAskTape',
+  'smartTape',
+  'allPrices',
   'marketStats',
   'liquidityStats',
   'volumeStats',
