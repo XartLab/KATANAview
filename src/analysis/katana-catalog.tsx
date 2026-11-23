@@ -53,7 +53,7 @@ import { RatingDial } from './adapters/RatingDial'
 import { MeterGauge, meterTone } from './adapters/MeterGauge'
 import { LcdFigure } from './adapters/LcdFigure'
 import { KpiTile } from './adapters/KpiTile'
-import { StatusLight } from './adapters/StatusLight'
+import { lightOf, StatusLight } from './adapters/StatusLight'
 import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
 import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
@@ -340,7 +340,9 @@ const GaugeApi = {
       display: z
         .enum(['bar', 'meter', 'needle', 'sync'])
         .optional()
-        .describe('meter 点阵条、needle 指针刻度、sync 齿条（只给进度）'),
+        .describe(
+          'meter 点阵条、needle 指针刻度（0–100 是 min 到 max 的百分位）、sync 齿条（只给进度）；阈值与 mark 只在这三种画',
+        ),
       warnAbove: z.number().optional().describe('到此转琥珀'),
       dangerBelow: z.number().optional().describe('低于转红'),
       mark: z.number().optional().describe('上限线'),
@@ -989,7 +991,9 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const min = props.min ?? 0
       const max = props.max ?? 1
       const value = props.value as unknown
-      const number = typeof value === 'number' && Number.isFinite(value) ? value : null
+      // 停住的值（决策记录 0037）按最后一次的数画，跟读数窗、瓦片一个口径；停住的说明由画法写。
+      const raw = isStaleValue(value) ? value.value : value
+      const number = typeof raw === 'number' && Number.isFinite(raw) ? raw : null
       const shareOf = (at: number) => (max > min ? Math.max(0, Math.min(1, (at - min) / (max - min))) : null)
       const share = number === null ? null : shareOf(number)
       const shown = formatValue(value, props.format, { digits: props.digits, signed: false })
@@ -1191,7 +1195,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const text = plainText(props.text)
       // 指示灯（组件卡 StatusLED，#669）：取不到的、没列进 light 的都熄。
       if (props.light)
-        return <StatusLight text={text || '—'} state={(!isUnavailable(props.text) && props.light[text]) || 'off'} />
+        return <StatusLight text={text || '—'} state={isUnavailable(props.text) ? 'off' : lightOf(props.light, text)} />
       return <BadgeView text={text} tone={props.tone} />
     }),
     createComponentImplementation(PlotApi, ({ props }) => (

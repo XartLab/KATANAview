@@ -25,7 +25,7 @@ import { SegmentGauge } from '../adapters/SegmentGauge'
 import { KpiTile } from '../adapters/KpiTile'
 import { LcdFigure } from '../adapters/LcdFigure'
 import { MeterGauge, meterTone } from '../adapters/MeterGauge'
-import { StatusLight } from '../adapters/StatusLight'
+import { lightOf, StatusLight } from '../adapters/StatusLight'
 import { HistogramView } from './HistogramView'
 import { BoardCellContext } from '../adapters/board-cell'
 import { ReadoutCard } from '../adapters/ReadoutCard'
@@ -657,12 +657,55 @@ describe('组件卡的画法（#669）', () => {
     expect(empty).toContain('k-spark-tile-chart is-empty')
   })
 
-  it('指示灯（StatusLED）：灯配着字，灯的读屏名就是状态', () => {
+  it('指示灯（StatusLED）：灯配着字，读屏只读字一遍（灯对读屏藏起来）', () => {
     const html = textOf(<StatusLight text="Locked" state="warn" />)
-    expect(html).toContain('<span class="k-led warn" role="img" aria-label="Locked"></span><span>Locked</span>')
-    expect(textOf(<StatusLight text="Idle" state="off" />)).toContain(
-      '<span class="k-led" role="img" aria-label="Idle">',
+    expect(html).toContain(
+      '<span aria-hidden="true"><span class="k-led warn" role="img" aria-label="Locked"></span></span><span>Locked</span>',
     )
+    expect(textOf(<StatusLight text="Idle" state="off" />)).toContain(
+      '<span aria-hidden="true"><span class="k-led" role="img" aria-label="Idle">',
+    )
+  })
+
+  it('指示灯的取值只认 light 自己列的键：constructor、toString、__proto__ 这类原型上的名字都熄（#669 独立审查）', () => {
+    const light = { locked: 'warn', open: 'ok' } as const
+    expect(lightOf(light, 'locked')).toBe('warn')
+    expect(lightOf(light, 'open')).toBe('ok')
+    for (const text of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'unknown'])
+      expect(lightOf(light, text), text).toBe('off')
+  })
+
+  it('停住的值（决策记录 0037）：读数窗、仪表、瓦片照最后一次的数画，下面写停在什么时候和原因（#669 独立审查）', () => {
+    setDisplayZone('utc')
+    const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: serverProblem('上游格式变了') }
+    const lcd = textOf(<LcdFigure label="NAV" shown={formatValue({ stale, value: 0.025 }, 'percent')} present />)
+    expect(lcd).toContain('<span class="v">+2.50%</span>')
+    expect(lcd).toContain('停在 14:32 · 上游格式变了')
+    const meter = textOf(
+      <MeterGauge
+        label="Load"
+        shown={formatValue({ stale, value: 0.72 }, 'percent', { signed: false })}
+        share={0.72}
+        display="bar"
+        tone="accent"
+      />,
+    )
+    expect(meter).toContain('k-meter-value">72.00%')
+    expect(meter).toContain('停在 14:32 · 上游格式变了')
+    const tile = textOf(
+      <KpiTile label="NAV" shown={formatValue({ stale, value: 1.25 }, 'number')} present series={[1, 1.25]} />,
+    )
+    expect(tile).toContain('k-spark-tile-value">1.25')
+    expect(tile).toContain('停在 14:32 · 上游格式变了')
+    // 没停住的不写。
+    expect(textOf(<LcdFigure label="NAV" shown={formatValue(0.025, 'percent')} present />)).not.toContain('停在')
+  })
+
+  it('瓦片没写标题时，读屏说走势，不留空名字加冒号（#669 独立审查）', () => {
+    const empty = textOf(<KpiTile label="" shown={formatValue(undefined)} present={false} series={[]} />)
+    expect(empty).toContain('没有走势数据')
+    expect(empty).not.toContain('：没有走势数据')
+    expect(textOf(<KpiTile label="" shown={formatValue(1)} present series={[1, 2, 3]} />)).toContain('走势，3 个点')
   })
 })
 

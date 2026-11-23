@@ -126,6 +126,28 @@ const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Sparkline: ['value', 'change'],
 }
 
+/**
+ * 只在组件卡的仪表形态里起作用的 Gauge 属性（#669）：阈值转色与刻度线由 Meter 画，默认的进度条（bar，GaugeBar）不画。
+ * 写了却落在 bar 上会被静默忽略，所以在渲染前拦下来，告诉写的人选一种仪表形态。
+ */
+const METER_ONLY_PROPS = ['warnAbove', 'dangerBelow', 'mark'] as const
+
+/** Gauge 与 Sparkline 的组件卡画法（#669）里，写了也不起作用、或必须写的属性。 */
+function checkCardDisplay(item: AnalysisComponent): Problem[] {
+  const problems: Problem[] = []
+  if (item.component === 'Gauge' && (item.display === undefined || item.display === 'bar'))
+    for (const prop of METER_ONLY_PROPS)
+      if (item[prop] !== undefined)
+        problems.push(
+          msg`组件 ${item.id} 的 ${prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值与刻度线；要用就写 "display": "meter"（或 needle、sync），不用就删掉 ${prop}`,
+        )
+  if (item.component === 'Sparkline' && item.display === 'tile' && item.value === undefined)
+    problems.push(
+      msg`组件 ${item.id} 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "call": "field", … }）：不写的话瓦片上的数永远是「—」`,
+    )
+  return problems
+}
+
 /** 两个里给一个就行的显示数据的属性：分布可以画一列数（values），也可以画分好档的表（rows）。 */
 const EITHER_PROPS: Readonly<Record<string, readonly string[]>> = {
   Histogram: ['values', 'rows'],
@@ -315,6 +337,7 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
       problems.push(...checkCite(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'Plot') problems.push(...checkPlot(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'Histogram') problems.push(...checkHistogram(item as AnalysisComponent, `/components/${i}`))
+    problems.push(...checkCardDisplay(item as AnalysisComponent))
     if (item.component === 'NumberInput' || item.component === 'Select' || item.component === 'DateRange')
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {

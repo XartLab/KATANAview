@@ -6,6 +6,7 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../i18n/i18n'
+import { renderProblem } from '../i18n/problem'
 import { AttributionChart } from './adapters/AttributionChart'
 import { DateRangeField, asRange } from './adapters/DateRangeField'
 import { EventCalendarView } from './adapters/EventCalendarView'
@@ -230,6 +231,27 @@ describe('组件卡的画法（#669）：定义与目录', () => {
       surface('bad-display', definitionWith({ component: 'Gauge', label: 'x', value: quote, display: 'ring' })),
     ).toThrow()
     expect(surface('bad-light', definitionWith({ component: 'Badge', text: 'x', light: { x: 'green' } }))).toThrow()
+  })
+
+  it('写了却画不出来的被挑出来，说清怎么改：bar 上的阈值与刻度线、不写 value 的瓦片（#669 独立审查）', () => {
+    const problems = (definition: unknown) => {
+      const result = checkDefinition(definition, COMPONENT_NAMES)
+      return result.ok ? [] : result.problems.map((problem) => renderProblem(problem, i18n))
+    }
+    for (const display of [undefined, 'bar'])
+      expect(
+        problems(definitionWith({ component: 'Gauge', label: 'x', value: quote, display, warnAbove: 0.8, mark: 0.9 })),
+        String(display),
+      ).toEqual([
+        '组件 x 的 warnAbove：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值与刻度线；要用就写 "display": "meter"（或 needle、sync），不用就删掉 warnAbove',
+        '组件 x 的 mark：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值与刻度线；要用就写 "display": "meter"（或 needle、sync），不用就删掉 mark',
+      ])
+    expect(problems(definitionWith({ component: 'Gauge', label: 'x', value: quote, dangerBelow: 0.3 }))).toHaveLength(1)
+    expect(problems(samples.meter)).toEqual([])
+    expect(problems(definitionWith({ component: 'Sparkline', values: quote, display: 'tile' }))).toEqual([
+      '组件 x 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "call": "field", … }）：不写的话瓦片上的数永远是「—」',
+    ])
+    expect(problems(definitionWith({ component: 'Sparkline', values: quote }))).toEqual([])
   })
 
   it('新属性都带 describe，Agent 说明里有它们', () => {

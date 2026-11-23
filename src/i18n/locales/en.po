@@ -710,10 +710,9 @@ msgstr "{label} ← {name} (unavailable: {0})"
 msgid "{label} 的数据源"
 msgstr "Data source for {label}"
 
-#. placeholder {0}: series.length
 #: src/analysis/adapters/KpiTile.tsx
-msgid "{label} 的走势，{0} 个点"
-msgstr "{label} trend, {0} points"
+msgid "{label} 的走势，{points} 个点"
+msgstr "{label} trend, {points} points"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "{label}：{message}"
@@ -11315,6 +11314,10 @@ msgstr "No records"
 msgid "没有评级"
 msgstr "No rating"
 
+#: src/analysis/adapters/KpiTile.tsx
+msgid "没有走势数据"
+msgstr "No trend data"
+
 #: src/workspace/store.ts
 msgid "没有这个 Agent"
 msgstr "No such Agent"
@@ -12732,6 +12735,11 @@ msgid "组件 {0} 引用了不存在的子组件：{child}"
 msgstr "Component \"{0}\" references a child that does not exist: {child}"
 
 #. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { \"call\": \"field\", … }）：不写的话瓦片上的数永远是「—」"
+msgstr "Component {0} drawn as a tile (KPI tile) needs a value (a platform function call, such as { \"call\": \"field\", … }); without it the tile always shows “—”"
+
+#. placeholder {0}: item.id
 #. placeholder {1}: listOf(either, 'disjunction')
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
@@ -12741,6 +12749,11 @@ msgstr "Component \"{0}\": give exactly one {1}, and it must come from a platfor
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
 msgstr "Component \"{0}\": {prop} must come from a platform function (call: …), not be hard-coded or bound to the data model"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值与刻度线；要用就写 \"display\": \"meter\"（或 needle、sync），不用就删掉 {prop}"
+msgstr "Component {0}: {prop} is only drawn when display is meter, needle or sync; the default progress bar (bar) draws no thresholds or limit line. Set \"display\": \"meter\" (or needle, sync) to use it, or remove {prop}"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
@@ -14103,6 +14116,10 @@ msgstr "Profit"
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
 msgstr "Trend"
+
+#: src/analysis/adapters/KpiTile.tsx
+msgid "走势，{points} 个点"
+msgstr "Trend, {points} points"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
