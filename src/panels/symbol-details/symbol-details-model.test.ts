@@ -5,6 +5,7 @@ import {
   AVERAGE_DAYS,
   applyDepth,
   emptyBook,
+  isAshareStock,
   performanceOf,
   priceChange,
   sealOf,
@@ -177,5 +178,15 @@ describe('五档与封单', () => {
       side: 'down',
       qty: 200,
     })
+  })
+})
+
+describe('A 股股票', () => {
+  it('有板块的才是股票：关键统计读的全市场快照只含股票，财务块也只给股票；ETF、指数、别的市场都不是（#2168 审查）', () => {
+    expect(isAshareStock({ venue: 'XSHG', board: 'main' })).toBe(true)
+    expect(isAshareStock({ venue: 'BJSE', board: 'bse' })).toBe(true)
+    expect(isAshareStock({ venue: 'XSHE', board: undefined })).toBe(false)
+    expect(isAshareStock({ venue: 'XSHG', board: undefined })).toBe(false)
+    expect(isAshareStock({ venue: 'SIM', board: 'main' })).toBe(false)
   })
 })

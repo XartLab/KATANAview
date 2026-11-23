@@ -27,7 +27,7 @@ import { missingReason } from '../kit/missing-reason'
 import { useCnColumns } from '../kit/use-cn-columns'
 import type { CnFields } from '../kit/watchlist-model'
 import type { DataSource } from '../../connections/source-types'
-import { sealOf, type Book } from './symbol-details-model'
+import { ASHARE_VENUES, isAshareStock, sealOf, type Book } from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
 import {
@@ -44,8 +44,6 @@ import { useDailyBars, type DailyBars } from './use-daily-bars'
 // （2026-11-10 读自 cn.tradingview.com，AAPL）：品种头 → 现价与涨跌 → 市场状态 → 成交量对 30 日均量的横条 → 新闻 → 关键统计；
 // 绩效格（1 周到 1 年）是我们加的，放在最后。没有数据来源的（新闻、市值、财报）写「未实装」，不画假数据。
 // 价和涨跌用自选同一份实时 24 小时行情，所以跟自选同一行一致。
-
-const ASHARE_VENUES = ['XSHG', 'XSHE', 'BJSE']
 
 const sign = (value: number) => (value > 0 ? '+' : '')
 const tone = (value: number | null | undefined) =>
@@ -78,9 +76,10 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const status = useMarketStatus(instrument, source.replay ? null : source.now)
   const delay = quoteDelayText(instrument.delaySeconds)
   const note = useSelector(host.store, (state) => state.prefs.symbolNotes[symbol])
-  // A 股（#2168）：关键统计读全市场快照，加五档与封单、财务两块；别的市场这几块不出现。
+  // A 股（#2168）：加五档与封单；股票另有读全市场快照的关键统计与财务块（ETF、指数不在快照里），别的市场这几块不出现。
   const ashare = ASHARE_VENUES.includes(instrument.venue)
-  const cn = useCnColumns({ snapshot: ashare, limitUp: false })
+  const stock = isAshareStock(instrument)
+  const cn = useCnColumns({ snapshot: stock, limitUp: false })
 
   return (
     <div className="kc-sd" data-symbol={symbol}>
@@ -123,7 +122,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           {t`还没有新闻数据源`}
         </p>
       </section>
-      {ashare ? (
+      {stock ? (
         <KeyStats fields={cn.byRef.get(symbol)} why={cn.why.snapshot} loading={cn.status === 'loading'} />
       ) : (
         <section className="kc-sd-section is-inline" aria-label={t`关键统计`}>
@@ -134,7 +133,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           </p>
         </section>
       )}
-      {ashare && (
+      {stock && (
         <section className="kc-sd-section is-inline" aria-label={t`财务`} data-testid="sd-financials">
           <h4>{t`财务`}</h4>
           <p className="kc-sd-empty">

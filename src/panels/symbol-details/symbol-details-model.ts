@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
+import type { Instrument } from '@katanaview/market/instruments'
 
 // 品种详情（#1730）的纯逻辑：由日 K 算成交量对均量、各段绩效，由 24 小时行情算涨跌额。
 // 参照 TradingView 自选下方的详情区（2026-11-10 读自 cn.tradingview.com 的 Watchlist，AAPL）：成交量对 Avg. volume (30D) 的横条、
@@ -169,3 +170,14 @@ export function sealOf(
   if (!own) return { state: 'unknown', side }
   return { state: 'sealed', side, price, qty: own.amount, amount: own.amount * price }
 }
+
+// ---- A 股股票（#2168）----
+
+export const ASHARE_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
+
+/**
+ * A 股股票：板块只有股票有（服务端 symbols.ts 的 toInstrument，ETF、指数不给）。关键统计读的全市场快照 cn.snapshot 只含股票
+ * （datasets.ts），财务也只对股票有意义，所以这两块只给股票；ETF、指数照别的市场写「未实装」，也不去取快照。
+ */
+export const isAshareStock = (instrument: Pick<Instrument, 'venue' | 'board'>): boolean =>
+  ASHARE_VENUES.includes(instrument.venue) && instrument.board !== undefined
