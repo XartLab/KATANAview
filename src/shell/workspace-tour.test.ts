@@ -35,6 +35,11 @@ describe('工作区教程看过没有', () => {
     storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ workspaceTourSeen: 'yes' }))
     expect(createConsoleController(storage).store.state.prefs.workspaceTourSeen).toBe(false)
   })
+
+  it('浏览器测试记成看过用的偏好键跟应用的一样（e2e/enter-app.ts 引不了 store.ts，照写了一份；键改了这里红，用例不会全被教程挡住）', () => {
+    const helper = readFileSync(fileURLToPath(new URL('../../e2e/enter-app.ts', import.meta.url)), 'utf8')
+    expect(helper).toContain(`const PREFS_STORAGE_KEY = '${PREFS_STORAGE_KEY}'`)
+  })
 })
 
 /** src 下界面代码（不含测试）里写着的全部类名。 */
