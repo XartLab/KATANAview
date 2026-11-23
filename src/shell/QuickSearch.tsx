@@ -118,7 +118,11 @@ export function QuickSearch({
   const workspaces = useSelector(controller.store, (state) => state.workspace.workspaces)
   // 在另一个窗口里开着的工作区切不过去，不列（跟「.」快捷菜单一样，打开时重新问一遍谁占着哪些）。
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
+  // 开一次、关一次各算一轮（session）：等结果的那次执行（切工作区要先拿锁）记下它是哪一轮发起的（PR #2298 审查）。
+  const session = useRef(0)
+  const waitingIn = useRef<number | null>(null)
   useEffect(() => {
+    session.current += 1
     if (open) void controller.locks.refresh()
   }, [open, controller])
   const layout = quickSearchLayout(workspace, narrow)
@@ -208,6 +212,8 @@ export function QuickSearch({
     }
   }
   const choose = (entry: QuickSearchEntry) => {
+    // 这一轮里有一条还在等结果：不接第二条（连按回车不会切两次）。
+    if (waitingIn.current === session.current) return
     const opensDialog = entry.run.type === 'dialog' || entry.run.type === 'symbolSearch'
     keepFocus.current = opensDialog
     // 先关上自己再做：要打开的窗口拿到焦点以后，命令搜索不再动它。
@@ -231,8 +237,16 @@ export function QuickSearch({
       if (!opensDialog) onClose()
     }
     // 切工作区要先拿到它的锁，结果是 Promise：拿到了才关上，拿不到在底下写原因、窗口不关。
-    if (result instanceof Promise) void result.then(settle)
-    else settle(result)
+    // 结果到的时候窗口已经关过（或关了又开）：不再关窗口、不写原因，成了照样记进「最近」。
+    if (result instanceof Promise) {
+      const started = session.current
+      waitingIn.current = started
+      void result.then((done) => {
+        if (waitingIn.current === started) waitingIn.current = null
+        if (started === session.current) settle(done)
+        else if (done.ok) controller.rememberQuickSearch(entry.id)
+      })
+    } else settle(result)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
