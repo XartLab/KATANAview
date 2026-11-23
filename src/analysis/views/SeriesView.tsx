@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { RegimeStrip, type RegimeSegment, type RegimeState } from '@katana-ui/react/quant'
+import { useLingui } from '@lingui/react/macro'
 import { formatValue, type ValueFormat } from '../format'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
@@ -10,6 +12,9 @@ export const MAX_SERIES = 6
 
 export type SeriesLine = { label: string; kind: 'line' | 'bar'; values: readonly (number | null)[] }
 
+/** 横轴下的状态带：段的单位是行号（行 i 占 [i − 0.5, i + 0.5)），跟第 i 个点对齐。 */
+export type SeriesRegimes = { segments: readonly RegimeSegment[]; states: readonly RegimeState[]; label: string }
+
 /**
  * 序列图（#443）：按时间画一条或几条同单位的线或柱，只有一个纵轴（不同单位分开画，不做双纵轴）。
  * 纵轴写最大、最小（跨 0 时画一条 0 线），横轴写头尾两点的字，下面是图例；颜色用系列色 token。
@@ -19,6 +24,7 @@ export function SeriesView({
   labels,
   series,
   format = 'number',
+  regimes,
   reason,
 }: {
   label?: string
@@ -26,8 +32,11 @@ export function SeriesView({
   labels: readonly string[]
   series: readonly SeriesLine[]
   format?: ValueFormat
+  /** 横轴下的状态带（KatanaUI 的 RegimeStrip，#2192）：跟序列共用横轴，下面是状态的图例；没有段就不画。 */
+  regimes?: SeriesRegimes
   reason?: string | Problem | null
 }) {
+  const { t } = useLingui()
   const numbers = series.flatMap((line) => line.values.filter((value): value is number => value !== null))
   const bars = series.filter((line) => line.kind === 'bar')
   const hasBars = bars.length > 0
@@ -92,6 +101,24 @@ export function SeriesView({
           <span>{labels[0]}</span>
           <span>{labels[n - 1]}</span>
         </div>
+        {regimes && regimes.segments.length > 0 && (
+          <>
+            <span />
+            <RegimeStrip
+              segments={regimes.segments}
+              states={regimes.states}
+              // 跟上面的线同一套横坐标：第 i 个点在 i / (n − 1)，只有一个点时在正中。
+              scale={(at) => (n > 1 ? at / (n - 1) : 0.5)}
+              label={regimes.label}
+              describe={(segment, state) => {
+                const name = state.name
+                const from = labels[Math.max(0, Math.ceil(segment.from))] ?? ''
+                const to = labels[Math.min(n - 1, Math.floor(segment.to))] ?? ''
+                return t`${name}：${from} 至 ${to}`
+              }}
+            />
+          </>
+        )}
       </div>
       <ul className="kc-an-series-legend">
         {series.map((line, s) => (

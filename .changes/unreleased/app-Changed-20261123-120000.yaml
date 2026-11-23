@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: "**Breadth bars and distribution columns in analysis tools use the shared component look.** The up / flat / down bar and the limit-up / broken / limit-down bar are drawn as segmented gauges with each segment's count and share underneath; the eleven-bucket distribution writes a dash for a bucket it could not read instead of zero, and its totals line reads up, flat, down."
+body: "**Breadth bars and distribution columns in analysis tools use the shared component look, and series charts can show a regime band.** The up / flat / down bar and the limit-up / broken / limit-down bar are drawn as segmented gauges with each segment's count and share underneath; the eleven-bucket distribution writes a dash for a bucket it could not read instead of zero, and its totals line reads up, flat, down. A series chart in a custom tool can add `regimes`: a coloured band under the time axis showing which state (such as a sentiment level) each point was in, with a legend."
 time: 2026-11-23T12:00:00Z

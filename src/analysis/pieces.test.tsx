@@ -16,7 +16,7 @@ import { analysisGuide } from './agent-guide'
 import { checkDefinition, COMPONENT_NAMES } from './definition'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { PIECE_SAMPLES } from './piece-samples'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, timelineEvents } from './pieces'
+import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
 
 const render = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 const env = { source: () => null, link: () => {}, dataset: () => null }
@@ -91,6 +91,49 @@ describe('新增件：样例定义与目录', () => {
         ]),
       ).not.toThrow()
     }
+  })
+
+  it('Series 的状态带 regimes（#2192）：带 regimes 的定义过 checkDefinition、目录收得下，属性都有 describe；states 写错的被挑出来', () => {
+    const series = (regimes: unknown) => ({
+      title: '情绪日趋势',
+      components: [
+        { id: 'root', component: 'Column', children: ['s'] },
+        {
+          id: 's',
+          component: 'Series',
+          rows: { call: 'query', args: { dataset: 'cn.sentiment.daily' } },
+          xField: 'date',
+          series: [{ field: 'score', label: '情绪分' }],
+          regimes,
+        },
+      ],
+    })
+    const good = series({
+      field: 'level',
+      states: [
+        { value: 'cold', label: '冰点', color: 1 },
+        { value: 'hot', label: '高潮' },
+      ],
+    })
+    expect(checkDefinition(good, COMPONENT_NAMES)).toEqual({ ok: true, definition: good })
+    const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
+      new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+        version: 'v1.0',
+      }).processMessages([
+        {
+          version: 'v1.0',
+          createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components as never },
+        },
+      ])
+    expect(surface('regimes', good)).not.toThrow()
+    expect(
+      surface('regimes-bad', series({ field: 'level', states: [{ value: 'cold', label: '冰点', color: 9 }] })),
+    ).toThrow()
+    const schema = createKatanaCatalog(env).catalogSchema as {
+      components: Record<string, { properties?: Record<string, { description?: string }> }>
+    }
+    expect(schema.components.Series?.properties?.regimes?.description).toBeTruthy()
+    expect(analysisGuide()).toContain('regimes?')
   })
 
   it('目录里缺一个必填字段的定义被挑出来（Ladder 没写 boardField）', () => {
@@ -204,6 +247,30 @@ describe('新增件：行 → 件的数据', () => {
       ['PMI', 1, undefined, undefined],
     ])
     expect(render(<EventCalendarView events={events} />)).toContain('只看重要')
+  })
+
+  it('Series 的状态带：连着同一状态的行并成一段（行号左右各让半格），值不认识或缺的行断开，没写颜色的按次序挑', () => {
+    const { segments, states } = seriesRegimes(
+      [{ m: 'a' }, { m: 'a' }, { m: 'x' }, { m: 'b' }, {}, { m: 'b' }, { m: 'b' }],
+      {
+        field: 'm',
+        states: [
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+          { value: 'c', label: 'C', color: 6 },
+        ],
+      },
+    )
+    expect(segments).toEqual([
+      { from: -0.5, to: 1.5, state: 'a' },
+      { from: 2.5, to: 3.5, state: 'b' },
+      { from: 4.5, to: 6.5, state: 'b' },
+    ])
+    expect(states.map((state) => [state.id, state.name, state.color])).toEqual([
+      ['a', 'A', 1],
+      ['b', 'B', 2],
+      ['c', 'C', 6],
+    ])
   })
 
   it('Rating：取第一行，缺任何一个数的盘不画', () => {

@@ -50,7 +50,7 @@ import { AttributionChart } from './adapters/AttributionChart'
 import { DateRangeField, asRange } from './adapters/DateRangeField'
 import { EventCalendarView } from './adapters/EventCalendarView'
 import { RatingDial } from './adapters/RatingDial'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, timelineEvents } from './pieces'
+import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
 import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
@@ -447,6 +447,27 @@ const SeriesApi = {
         .max(6)
         .describe('同一个单位的几条；不同单位分开画，没有第二纵轴'),
       format: format.optional().describe('纵轴数的写法'),
+      regimes: z
+        .object({
+          field: z.string().describe('每一行的哪个字段是当时所处的状态（如情绪档位）'),
+          label: z.string().optional().describe('状态带的读屏名，默认「状态」'),
+          states: z
+            .array(
+              z
+                .object({
+                  value: z.string().describe('field 的取值'),
+                  label: z.string().describe('图例里写的名字'),
+                  color: z.number().int().min(1).max(7).optional().describe('系列色 1 到 7，不写按次序挑'),
+                })
+                .strict(),
+            )
+            .min(1)
+            .max(7)
+            .describe('有哪些状态；值不在这里的行不画'),
+        })
+        .strict()
+        .optional()
+        .describe('横轴下的状态带，跟序列共用横轴；颜色是类别不是好坏'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -1035,6 +1056,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       )
     }),
     createComponentImplementation(SeriesApi, ({ props }) => {
+      const { i18n } = useLingui()
       const display = useDisplayZone()
       const data = tableData(props.rows)
       const zone = datasetZone(display, data.exchangeZone)
@@ -1052,6 +1074,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             values: data.rows.map((row) => value(row[line.field])),
           }))}
           format={props.format}
+          regimes={
+            props.regimes && {
+              ...seriesRegimes(data.rows, props.regimes),
+              label: props.regimes.label ?? i18n._(msg`状态`),
+            }
+          }
           reason={data.reason}
         />
       )

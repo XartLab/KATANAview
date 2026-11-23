@@ -868,6 +868,10 @@ msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgid "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
 msgstr "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
 
+#: src/analysis/views/SeriesView.tsx
+msgid "{name}：{from} 至 {to}"
+msgstr "{name}：{from} 至 {to}"
+
 #. placeholder {0}: bins.length
 #. placeholder {1}: formatValue(lo, format).text
 #. placeholder {2}: formatValue(hi, format).text
@@ -12008,6 +12012,7 @@ msgstr "物价"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/katana-catalog.tsx
 #: src/connections/connection-view.ts
 #: src/shell/ConnectionRow.tsx
 #: src/shell/WorkspaceManagerDialog.tsx

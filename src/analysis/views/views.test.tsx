@@ -10,6 +10,7 @@ import { setDisplayZone } from '../../time/current'
 import { histogram } from '../calc'
 import { formatValue, unavailable } from '../format'
 import { groupRows } from '../groups'
+import { seriesRegimes } from '../pieces'
 import { autoColumns, tableData } from '../table-rows'
 import { BarListView } from './BarListView'
 import { DistributionChart } from '../adapters/DistributionChart'
@@ -461,6 +462,29 @@ describe('分析组件的画法', () => {
     expect(html).toContain('<li class="is-s1">Limit-ups</li>')
     expect(html).toContain('<span>2026-10-01</span><span>2026-10-03</span>')
     expect(textOf(<SeriesView labels={[]} series={[]} reason="not ready" />)).toContain('not ready')
+  })
+
+  it('序列图的状态带（#2192，RegimeStrip）：连着同一状态的几行并成一段，跟线共用横轴；没有段就不画', () => {
+    const rows = [{ mood: 'cold' }, { mood: 'cold' }, { mood: 'hot' }]
+    const regimes = seriesRegimes(rows, {
+      field: 'mood',
+      states: [
+        { value: 'cold', label: 'Cold' },
+        { value: 'hot', label: 'Hot', color: 3 },
+      ],
+    })
+    const series = [{ label: 'Score', kind: 'line' as const, values: [10, 20, 30] }]
+    const labels = ['2026-10-01', '2026-10-02', '2026-10-03']
+    const html = textOf(<SeriesView labels={labels} series={series} regimes={{ ...regimes, label: 'Mood' }} />)
+    // 三个点在 0、50%、100%：前两行一段（让半格到 75%），第三行从 75% 到头。
+    expect(html).toContain('role="img" aria-label="Mood"')
+    expect(html).toContain('data-state="cold" style="left:0%;width:75%;background-color:var(--series-1)"')
+    expect(html).toContain('data-state="hot" style="left:75%;width:25%;background-color:var(--series-3)"')
+    expect(html).toContain('<span class="k-regime-name">Cold</span>')
+    const none = seriesRegimes([{ mood: 'odd' }], { field: 'mood', states: [{ value: 'cold', label: 'Cold' }] })
+    expect(textOf(<SeriesView labels={['a']} series={series} regimes={{ ...none, label: 'Mood' }} />)).not.toContain(
+      'k-regime',
+    )
   })
 
   it('市场热图：一格一只票，按板块分块，工具条有大小、颜色（#2192 换成 MarketHeatmap）', () => {
