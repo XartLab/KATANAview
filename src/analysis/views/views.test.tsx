@@ -330,6 +330,28 @@ describe('分析组件的画法', () => {
     expect(partial).toContain('<li data-tone="accent">Broken 1,000 · 25.0%</li>')
   })
 
+  it('分段条在看板边栏（compact）里仍写出各段：GaugeBar 的 compact 不画图例，这里自己写一行（#2192 独立审查）', () => {
+    const html = textOf(
+      <EmphasisProvider value="compact">
+        <SegmentGauge
+          label="Breadth"
+          segments={[
+            { label: 'Up', value: 30, tone: 'up' },
+            { label: 'Flat', value: null, tone: 'neutral' },
+            { label: 'Down', value: 70, tone: 'down' },
+          ]}
+        />
+      </EmphasisProvider>,
+    )
+    expect(html).toContain('data-emphasis="compact"')
+    expect(html).toContain('Breadth')
+    expect(html).toContain('<li data-tone="up">Up 30 · 30.0%</li>')
+    expect(html).toContain('<li data-tone="muted">Flat —</li>')
+    expect(html).toContain('<li data-tone="down">Down 70 · 70.0%</li>')
+    // 一行：不画轨道。
+    expect(html).not.toContain('k-gauge-track')
+  })
+
   it('进度条：标出数的位置、档位词与说明；取不到时写原因、不画填充', () => {
     const html = renderToStaticMarkup(
       <GaugeView
@@ -413,6 +435,27 @@ describe('分析组件的画法', () => {
     expect(
       textOf(<DistributionChart buckets={buckets.map((bucket) => ({ ...bucket, count: 0 }))} summary={summary} />),
     ).toContain('<p class="k-dist-empty">—</p>')
+  })
+
+  it('分布柱的负家数跟取不到一样写「—」、不画柱、不进汇总，同分段条的口径（#2192 独立审查）', () => {
+    const html = textOf(
+      <DistributionChart
+        buckets={[
+          { label: 'Down', count: -3, tone: 'down' },
+          { label: 'Flat', count: 2, tone: 'neutral' },
+          { label: 'Up', count: 8, tone: 'up' },
+        ]}
+        summary={[
+          { label: 'Down', tone: 'down' },
+          { label: 'Flat', tone: 'neutral' },
+          { label: 'Up', tone: 'up' },
+        ]}
+      />,
+    )
+    expect(html).toContain('data-tone="down"><span class="k-dist-count">—</span><i class="k-dist-bar" style="height:0"')
+    expect(html).not.toContain('-3')
+    expect(html).toContain('<span data-tone="down">Down <b>0</b></span>')
+    expect(html).toContain('<span data-tone="up">Up <b>8</b></span>')
   })
 
   it('时间流：新的在上面，写时间、名字、类型、数值', () => {
@@ -516,6 +559,18 @@ describe('分析组件的画法', () => {
     expect(textOf(<SeriesView labels={['a']} series={series} regimes={{ ...none, label: 'Mood' }} />)).not.toContain(
       'k-regime',
     )
+  })
+
+  it('序列图只有一个点、只有线时，状态带占满整条（#2192 独立审查）：不然起止都落在正中、段宽是 0，只剩图例', () => {
+    const regimes = seriesRegimes([{ mood: 'hot' }], { field: 'mood', states: [{ value: 'hot', label: 'Hot' }] })
+    const html = textOf(
+      <SeriesView
+        labels={['2026-10-01']}
+        series={[{ label: 'Score', kind: 'line', values: [10] }]}
+        regimes={{ ...regimes, label: 'Mood' }}
+      />,
+    )
+    expect(html).toContain('data-state="hot" style="left:0%;width:100%;background-color:var(--series-1)"')
   })
 
   it('序列图的状态带跟柱对齐（#2192 独立审查）：有柱时第 i 行占第 i 根柱那一格，不按折线的点排', () => {

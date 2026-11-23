@@ -125,6 +125,25 @@ describe('分析组件定义的校验', () => {
     ])
   })
 
+  it('只给 values 的 Histogram 不画汇总、不读 summary：写了 warn 或重复的颜色也不报（#2192 独立审查）', () => {
+    const result = checkDefinition({
+      title: 't',
+      components: [
+        {
+          id: 'root',
+          component: 'Histogram',
+          values: { call: 'returns', args: { symbol: 'X' } },
+          summary: [
+            { label: '涨', tone: 'up' },
+            { label: '涨停', tone: 'up' },
+            { label: '炸板', tone: 'warn' },
+          ],
+        },
+      ],
+    })
+    expect(result.ok ? [] : result.problems.map(shown)).toEqual([])
+  })
+
   it('缺标题、不是对象、没有组件', () => {
     expect(problems(null)).toEqual(['定义要是一个对象，有 title、components、dataModel 三项'])
     expect(problems({ components: ok.components })).toEqual(['缺标题（title）'])

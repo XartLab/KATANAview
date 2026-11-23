@@ -108,8 +108,9 @@ export function SeriesView({
               segments={regimes.segments}
               states={regimes.states}
               // 跟上面的图同一套横坐标：有柱时第 i 根柱的中心在 (i + 0.5) / n（行 i 正好占第 i 格）；
-              // 只有线时第 i 个点在 i / (n − 1)，只有一个点时在正中。
-              scale={(at) => (hasBars ? (at + 0.5) / n : n > 1 ? at / (n - 1) : 0.5)}
+              // 只有线时第 i 个点在 i / (n − 1)。只有一个点时它画在正中，那一行占满整条带（按一格算，
+              // 不然起止都落在正中、段宽是 0，只剩图例，#2192 独立审查）。
+              scale={(at) => (hasBars || n === 1 ? (at + 0.5) / n : at / (n - 1))}
               label={regimes.label}
               describe={(segment, state) => {
                 const name = state.name
