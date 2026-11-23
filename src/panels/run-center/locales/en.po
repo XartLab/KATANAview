@@ -1568,7 +1568,7 @@ msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "跳过"
-msgstr ""
+msgstr "Skip"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/TaskRuns.tsx

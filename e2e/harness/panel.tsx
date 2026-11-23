@@ -448,6 +448,7 @@ const store = createStore({
     oneTap: false,
     tradeAccount: '',
     closeMute: null,
+    workspaceTourSeen: false,
     displayZone: initialZone,
     hotkeys: {},
     language: 'zh-CN' as const,

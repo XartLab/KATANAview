@@ -251,6 +251,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     oneTap: false,
     tradeAccount: '',
     closeMute: null,
+    workspaceTourSeen: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
@@ -292,6 +293,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       oneTap: value.oneTap === true,
       tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
       closeMute: decodeCloseMute(value.closeMute),
+      workspaceTourSeen: value.workspaceTourSeen === true,
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
@@ -1592,6 +1594,11 @@ export function createConsoleController(
     setCloseMute: (mute: CloseMute) => {
       const prefs = freshPrefs()
       if (prefs.closeMute !== mute) commitPrefs({ ...prefs, closeMute: mute })
+    },
+    /** 工作区教程看过了（#2290）：关掉引导时记 true，首次进工作区不再自动弹。从存储现读再改（别的窗口可能刚改过）。 */
+    setWorkspaceTourSeen: (seen: boolean) => {
+      const prefs = freshPrefs()
+      if (prefs.workspaceTourSeen !== seen) commitPrefs({ ...prefs, workspaceTourSeen: seen })
     },
     /** 显示时区（全局一个，所有面板与图表共用，图表可单独改）：从存储现读再改；不认识的名字不改。 */
     setDisplayZone: (zone: DisplayZone) => {
