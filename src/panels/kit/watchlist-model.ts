@@ -94,8 +94,12 @@ export function limitOf(
   if (!instrument || data?.prevClose === undefined) return undefined
   const rules = rulesFor(instrument, at)
   if (!rules) return undefined
-  return limitPrices(rules, data.prevClose, rules.tickSize ?? instrument.tickSize) ?? undefined
+  return limitPrices(rules, data.prevClose, tickOf(instrument, at)) ?? undefined
 }
+
+/** 这一刻的最小变动价位：规则表（类别层，基金 0.001 元）盖过目录里的；涨跌停价与封板判断（sealOf）都用它，两边才对得上。 */
+export const tickOf = (instrument: Instrument, at: number): number =>
+  rulesFor(instrument, at)?.tickSize ?? instrument.tickSize
 
 export function watchRow(
   ref: string,

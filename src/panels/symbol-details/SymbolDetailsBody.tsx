@@ -22,7 +22,7 @@ import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { useMarketStatus } from '../kit/use-market-status'
-import { formatChange, formatPrice, limitOf } from '../kit/watchlist-model'
+import { formatChange, formatPrice, limitOf, tickOf } from '../kit/watchlist-model'
 import { missingReason } from '../kit/missing-reason'
 import { useCnColumns } from '../kit/use-cn-columns'
 import type { CnFields } from '../kit/watchlist-model'
@@ -366,7 +366,7 @@ function DepthSection({
       </section>
     )
   const { book } = depth
-  const seal = quote ? sealOf(quote.last, limit, book, instrument.tickSize) : ({ state: 'none' } as const)
+  const seal = quote ? sealOf(quote.last, limit, book, tickOf(instrument, source.now())) : ({ state: 'none' } as const)
   const precision = instrument.precision
   const asks = [...book.asks].reverse()
   return (
