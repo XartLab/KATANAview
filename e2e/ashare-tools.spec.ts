@@ -279,23 +279,56 @@ test('ashare-tools-auction', async ({ page }) => {
 
 // 盘面补齐（#2167）：情绪走势、区间涨跌、RPS、百日新高、新浪板块与板块成分。数取模拟行情（packages/market/src/sim/cn-history.ts），
 // 期望值用同一份夹具函数算（querySimCnHistory），不手抄数。断言的是用户看得见的：表里的行与次序、缺存档那天写「—」与原因、下拉换了榜单跟着换、点板块成分跟着换。
+// 夹具与页面同源，夹具空了两边一起空、测试照样过（#2181 独立审）：所以每个测试另有一条不从夹具来的断言（行数、柱数写死，或要求非空），
+// 存档不写时会红。
 
 const sim = { now: () => EVENING }
 const simRows = async (dataset: string, params: Record<string, unknown> = {}) =>
   (await querySimCnHistory(sim, dataset, params)).rows
 
+/**
+ * 情绪走势图里画了几根柱：图是 vega 画在 canvas 上的，柱用 --seq-300 的点阵填（实心行是这个颜色的纯色像素，plot-dots.ts），
+ * 一列里有这种颜色的像素就是柱身，连着的列算一根。轴、网格与底色是别的颜色。
+ */
+const plotBars = (page: Page) =>
+  page.locator('.kc-an-plot canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const probe = document.createElement('canvas').getContext('2d')!
+    probe.fillStyle = getComputedStyle(canvas).getPropertyValue('--seq-300').trim()
+    probe.fillRect(0, 0, 1, 1)
+    const [r, g, b] = probe.getImageData(0, 0, 1, 1).data
+    const { width, height } = canvas
+    const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+    let bars = 0
+    let inside = false
+    for (let x = 0; x < width; x++) {
+      let hit = false
+      for (let y = 0; y < height && !hit; y++) {
+        const at = (y * width + x) * 4
+        hit = Math.abs(data[at] - r) <= 2 && Math.abs(data[at + 1] - g) <= 2 && Math.abs(data[at + 2] - b) <= 2
+      }
+      if (hit && !inside) bars++
+      inside = hit
+    }
+    return bars
+  })
+
 test('ashare-tools-sentiment-history', async ({ page }) => {
   await open(page, 'cn-sentiment-history', { height: 900 })
   const rows = dataRows(page)
+  // 不从夹具来的两条：默认近 30 个交易日，30 行；模拟源只有倒数第二天没存档（cn-history.ts 文件头），图上画 29 根柱、那一天空着。
+  // 存档一天都没写时柱是 0 根，这里红（验收的「存档不写，走势图空态红」）。
+  await expect(rows).toHaveCount(30)
+  await expect.poll(() => plotBars(page)).toBe(29)
   const expected = await simRows('cn.sentimentHistory', { days: 30 })
   await expect(rows).toHaveCount(expected.length)
   // 新的在上面：日期从晚到早。
   const dates = await rows.locator('[data-col]:first-child').allTextContents()
   expect(dates).toEqual(expected.map((row) => String(row.date)).reverse())
-  // 缺存档的那一天：行在（横轴不少一天），各列是「—」不是 0，原因写在最后一格。
+  // 缺存档的那一天：行在（横轴不少一天），各列是「—」不是 0，原因写在最后一格。是新的往下第二行。
   const gap = expected.find((row) => row.limitUp === null)!
   const gapRow = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: String(gap.date) }) })
   await expect(gapRow).toHaveCount(1)
+  await expect(rows.nth(1).locator('[data-col]').first()).toHaveText(String(gap.date))
   await expect(gapRow.locator('[data-col]').nth(1)).toHaveText('—')
   await expect(gapRow.locator('[data-col]').nth(8)).toHaveText('—')
   await expect(gapRow.locator('[data-col]').last()).toContainText('No archive')
@@ -341,6 +374,8 @@ test('ashare-tools-rps', async ({ page }) => {
   await choose(page, '范围', '全部')
   const red = (row: (typeof all)[number], need: number) =>
     [row.rps50, row.rps120, row.rps250].filter((value) => typeof value === 'number' && value >= 87).length >= need
+  // 不从夹具来的：一线红里有票（夹具空了也会红）。
+  await expect(rows.first()).toBeVisible()
   await expect(rows).toHaveCount(all.filter((row) => red(row, 1)).length)
   // 三线红更严：入池的只数不多于一线红，且每一行三个 RPS 都在 87 以上。
   await choose(page, '红线', '三线红')
@@ -375,6 +410,8 @@ test('ashare-tools-new-high', async ({ page }) => {
   await open(page, 'cn-new-high')
   const expected = await simRows('cn.newHigh')
   const rows = dataRows(page)
+  // 不从夹具来的：这一天有创新高的票（夹具空了也会红）。
+  await expect(rows.first()).toBeVisible()
   await expect(rows).toHaveCount(expected.length)
   expect((await rows.locator('[data-col]:first-child').allTextContents()).map((text) => text.trim())).toEqual(
     expected.map((row) => String(row.name)),
@@ -397,6 +434,8 @@ test('ashare-tools-board-members', async ({ page }) => {
   await expect(members.getByText('先在「新浪板块」里点一个板块')).toBeVisible()
   const first = await simRows('cn.boardMembers', { board: '机器人' })
   await dataRows(boards).filter({ hasText: '机器人' }).click()
+  // 不从夹具来的：点了板块，成分表有票（夹具空了也会红）。
+  await expect(dataRows(members).first()).toBeVisible()
   await expect(dataRows(members)).toHaveCount(first.length)
   expect(
     (await dataRows(members).locator('[data-col]:first-child').allTextContents()).map((text) => text.trim()),
