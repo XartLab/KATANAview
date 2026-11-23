@@ -4,8 +4,9 @@ import {
   clampSplitRatio,
   createMarketHomeTree,
   createPresetTree,
-  horizontalNeighbour,
   LAYOUT_PRESETS,
+  mergeSplitLeaf,
+  paneNeighbour,
   replaceSplitLeaf,
   splitCells,
   splitLeaves,
@@ -17,18 +18,91 @@ const tree = createMarketHomeTree(['chart', 'watch', 'details', 'tabs'])
 
 describe('水平邻居（窗格「移到左 / 右」）', () => {
   it('图表的右邻居是右列最上面的自选，右列三格的左邻居都是图表', () => {
-    expect(horizontalNeighbour(tree, 'chart', 'right')).toBe('watch')
-    expect(horizontalNeighbour(tree, 'watch', 'left')).toBe('chart')
-    expect(horizontalNeighbour(tree, 'details', 'left')).toBe('chart')
-    expect(horizontalNeighbour(tree, 'tabs', 'left')).toBe('chart')
+    expect(paneNeighbour(tree, 'chart', 'right')).toBe('watch')
+    expect(paneNeighbour(tree, 'watch', 'left')).toBe('chart')
+    expect(paneNeighbour(tree, 'details', 'left')).toBe('chart')
+    expect(paneNeighbour(tree, 'tabs', 'left')).toBe('chart')
   })
 
   it('那一侧没有窗格（最左、最右、不存在）返回 null', () => {
-    expect(horizontalNeighbour(tree, 'chart', 'left')).toBeNull()
-    expect(horizontalNeighbour(tree, 'watch', 'right')).toBeNull()
-    expect(horizontalNeighbour(tree, 'details', 'right')).toBeNull()
-    expect(horizontalNeighbour(tree, 'tabs', 'right')).toBeNull()
-    expect(horizontalNeighbour(tree, 'nope', 'right')).toBeNull()
+    expect(paneNeighbour(tree, 'chart', 'left')).toBeNull()
+    expect(paneNeighbour(tree, 'watch', 'right')).toBeNull()
+    expect(paneNeighbour(tree, 'details', 'right')).toBeNull()
+    expect(paneNeighbour(tree, 'tabs', 'right')).toBeNull()
+    expect(paneNeighbour(tree, 'nope', 'right')).toBeNull()
+  })
+})
+
+describe('上下邻居（窗格「移到上 / 下」）', () => {
+  it('右列三格上下相邻；图表上下都没有', () => {
+    expect(paneNeighbour(tree, 'watch', 'down')).toBe('details')
+    expect(paneNeighbour(tree, 'details', 'up')).toBe('watch')
+    expect(paneNeighbour(tree, 'details', 'down')).toBe('tabs')
+    expect(paneNeighbour(tree, 'tabs', 'up')).toBe('details')
+    expect(paneNeighbour(tree, 'watch', 'up')).toBeNull()
+    expect(paneNeighbour(tree, 'tabs', 'down')).toBeNull()
+    expect(paneNeighbour(tree, 'chart', 'up')).toBeNull()
+    expect(paneNeighbour(tree, 'chart', 'down')).toBeNull()
+  })
+
+  it('下面那块左右分过：取紧贴分割线、最左的那格', () => {
+    const grid = createPresetTree('4-grid', ['a', 'b', 'c', 'd'])!
+    expect(paneNeighbour(grid, 'a', 'down')).toBe('c')
+    expect(paneNeighbour(grid, 'b', 'down')).toBe('d')
+    expect(paneNeighbour(grid, 'd', 'up')).toBe('b')
+  })
+})
+
+describe('合并相邻格子（Join Areas）', () => {
+  const cells = (node: ReturnType<typeof createMarketHomeTree>) =>
+    splitCells(node).map((cell) => [cell.x, cell.y, cell.width, cell.height].map((value) => Math.round(value * 1000)))
+
+  it('两格是兄弟：分割整个换成留下的那一格', () => {
+    const two = createPresetTree('2-cols', ['a', 'b'])!
+    expect(mergeSplitLeaf(two, 'a', 'right')).toEqual({ tree: { kind: 'pane', instanceId: 'a' }, removed: 'b' })
+    expect(mergeSplitLeaf(two, 'b', 'left')).toEqual({ tree: { kind: 'pane', instanceId: 'b' }, removed: 'a' })
+    expect(mergeSplitLeaf(two, 'a', 'left')).toBeNull()
+    expect(mergeSplitLeaf(two, 'a', 'down')).toBeNull()
+  })
+
+  it('默认版面：自选吞掉下面的品种详情，占下两格的高度，页签那格不动', () => {
+    const merged = mergeSplitLeaf(tree, 'watch', 'down')!
+    expect(merged.removed).toBe('details')
+    expect(splitLeaves(merged.tree)).toEqual(['chart', 'watch', 'tabs'])
+    // 原来：自选 0.26、详情 0.74 × 0.514、页签余下；合完自选占前两段之和。
+    const before = cells(tree)
+    const after = cells(merged.tree)
+    expect(after[0]).toEqual(before[0])
+    expect(after[1]).toEqual([before[1][0], before[1][1], before[1][2], before[1][3] + before[2][3]])
+    expect(after[2]).toEqual(before[3])
+  })
+
+  it('页签那格往上吞品种详情，两段并成一段，自选不动', () => {
+    const merged = mergeSplitLeaf(tree, 'tabs', 'up')!
+    expect(merged.removed).toBe('details')
+    const before = cells(tree)
+    const after = cells(merged.tree)
+    expect(after[1]).toEqual(before[1])
+    expect(after[2]).toEqual([before[3][0], before[2][1], before[3][2], before[2][3] + before[3][3]])
+  })
+
+  it('共用不了整条边就不合：图表的右边是三格，右列的格子左边只占图表的一段', () => {
+    expect(mergeSplitLeaf(tree, 'chart', 'right')).toBeNull()
+    expect(mergeSplitLeaf(tree, 'watch', 'left')).toBeNull()
+    expect(mergeSplitLeaf(tree, 'nope', 'left')).toBeNull()
+    const grid = createPresetTree('4-grid', ['a', 'b', 'c', 'd'])!
+    expect(mergeSplitLeaf(grid, 'a', 'down')).toBeNull()
+    expect(mergeSplitLeaf(grid, 'a', 'right')).toMatchObject({ removed: 'b' })
+  })
+
+  it('三列里合中间和右边：左边那列宽度不变，合出来的占两列', () => {
+    const three = createPresetTree('3-cols', ['a', 'b', 'c'])!
+    const merged = mergeSplitLeaf(three, 'b', 'right')!
+    expect(merged.removed).toBe('c')
+    expect(cells(merged.tree)).toEqual([
+      [0, 0, 333, 1000],
+      [333, 0, 667, 1000],
+    ])
   })
 })
 

@@ -505,6 +505,49 @@ describe('控制台状态', () => {
     expect(order()).toEqual(['p1', 'p2'])
   })
 
+  it('格子：向下拆分多出空格子；上下换位；跟相邻格子合并后面板并成标签（KatanaUI#107 第 5 项）', () => {
+    const { controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const watch = controller.addWidget(workspaceId, 'p2', 'watchlist')!
+    const layout = () => controller.store.state.workspace.workspaces[0].layout
+    const order = () => {
+      const leaves: string[] = []
+      const walk = (node: ReturnType<typeof layout>['tree']) => {
+        if (node.kind === 'pane') leaves.push(node.instanceId)
+        else node.children.forEach(walk)
+      }
+      walk(layout().tree)
+      return leaves
+    }
+    expect(controller.splitPane(workspaceId, 'p2', 'down')).toBe(true)
+    const added = layout().focusedPaneId
+    expect(order()).toEqual(['p1', 'p2', added])
+    expect(layout().panes.find((pane) => pane.id === added)).toMatchObject({ widgets: [], activeWidgetIndex: -1 })
+    const dom = controller.addWidget(workspaceId, added, 'dom')!
+
+    // 新格子在自选下面：往上跟自选换位，再往上没有格子了。
+    expect(controller.movePane(workspaceId, added, 'up')).toBe(true)
+    expect(order()).toEqual(['p1', added, 'p2'])
+    expect(controller.movePane(workspaceId, added, 'up')).toBe(false)
+    expect(controller.movePane(workspaceId, 'p2', 'up')).toBe(true)
+    expect(order()).toEqual(['p1', 'p2', added])
+
+    // 自选吞掉下面的格子：两格的面板并成标签，自选在前、仍选中自选；分格回到左右两列。
+    expect(controller.mergePane(workspaceId, 'p2', 'down')).toBe(true)
+    expect(order()).toEqual(['p1', 'p2'])
+    const merged = layout().panes.find((pane) => pane.id === 'p2')!
+    expect(merged.widgets.map((widget) => widget.id)).toEqual([watch, dom])
+    expect(merged.activeWidgetIndex).toBe(0)
+    expect(layout().tree).toMatchObject({ kind: 'split', axis: 'row', ratio: 0.5 })
+
+    // 往左合进图表那格：图表在前（左边的在前），选中的仍是这一格原来选中的自选。
+    expect(controller.mergePane(workspaceId, 'p2', 'left')).toBe(true)
+    expect(layout().panes).toHaveLength(1)
+    expect(layout().panes[0].widgets.map((widget) => widget.id)).toEqual([chart, watch, dom])
+    expect(layout().panes[0].activeWidgetIndex).toBe(1)
+    expect(controller.mergePane(workspaceId, 'p2', 'left')).toBe(false)
+  })
+
   it('克隆图表（图上右键「克隆图表」）：右侧新格子里是同品种、同周期、同图层的新面板，改它不动原来的', () => {
     const { controller, workspaceId } = setup()
     const original = controller.addWidget(workspaceId, 'p1', 'chart')!

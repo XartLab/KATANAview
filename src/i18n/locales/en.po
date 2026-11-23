@@ -6293,9 +6293,17 @@ msgstr "A later bar breaks the first bar's low"
 msgid "向上缺口"
 msgstr "Gap up"
 
+#: src/panels/panel-menu.tsx
+msgid "向下拆分"
+msgstr "Split down"
+
 #: src/analysis/ashare-tools.ts
 msgid "向下缺口"
 msgstr "Gap down"
+
+#: src/panels/panel-menu.tsx
+msgid "向右拆分"
+msgstr "Split right"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -8799,6 +8807,10 @@ msgstr "Quote time"
 #: src/analysis/board.ts
 msgid "报头只能在第 0 行，这一格在第 {0} 行"
 msgstr "The masthead can only sit in row 0; this tile is in row {0}"
+
+#: src/panels/panel-menu.tsx
+msgid "拆分与合并"
+msgstr "Split and merge"
 
 #: src/analysis/ashare-tools.ts
 msgid "拉升与新高"
@@ -12418,6 +12430,14 @@ msgid "秒"
 msgstr "Seconds"
 
 #: src/panels/panel-menu.tsx
+msgid "移到上边"
+msgstr "Move up"
+
+#: src/panels/panel-menu.tsx
+msgid "移到下边"
+msgstr "Move down"
+
+#: src/panels/panel-menu.tsx
 msgid "移到右边"
 msgstr "Move to the right"
 
@@ -14160,6 +14180,14 @@ msgstr "Fast fallers"
 msgid "panel.tickerTape.title"
 msgstr "Ticker Tape"
 
+#: src/panels/panel-menu.tsx
+msgid "跟上边的格子合并"
+msgstr "Merge with the pane above"
+
+#: src/panels/panel-menu.tsx
+msgid "跟下边的格子合并"
+msgstr "Merge with the pane below"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "跟主题"
 msgstr "Use theme color"
@@ -14167,6 +14195,14 @@ msgstr "Use theme color"
 #: src/shell/AlertSettingsPage.tsx
 msgid "跟主题（琥珀色）"
 msgstr "Theme color (amber)"
+
+#: src/panels/panel-menu.tsx
+msgid "跟右边的格子合并"
+msgstr "Merge with the pane on the right"
+
+#: src/panels/panel-menu.tsx
+msgid "跟左边的格子合并"
+msgstr "Merge with the pane on the left"
 
 #: src/time/zone-list.ts
 msgid "跟电脑一致"

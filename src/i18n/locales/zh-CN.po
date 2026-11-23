@@ -6293,9 +6293,17 @@ msgstr "后面的 K 线跌破第一根的最低价"
 msgid "向上缺口"
 msgstr "向上缺口"
 
+#: src/panels/panel-menu.tsx
+msgid "向下拆分"
+msgstr "向下拆分"
+
 #: src/analysis/ashare-tools.ts
 msgid "向下缺口"
 msgstr "向下缺口"
+
+#: src/panels/panel-menu.tsx
+msgid "向右拆分"
+msgstr "向右拆分"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -8799,6 +8807,10 @@ msgstr "报价时刻"
 #: src/analysis/board.ts
 msgid "报头只能在第 0 行，这一格在第 {0} 行"
 msgstr "报头只能在第 0 行，这一格在第 {0} 行"
+
+#: src/panels/panel-menu.tsx
+msgid "拆分与合并"
+msgstr "拆分与合并"
 
 #: src/analysis/ashare-tools.ts
 msgid "拉升与新高"
@@ -12418,6 +12430,14 @@ msgid "秒"
 msgstr "秒"
 
 #: src/panels/panel-menu.tsx
+msgid "移到上边"
+msgstr "移到上边"
+
+#: src/panels/panel-menu.tsx
+msgid "移到下边"
+msgstr "移到下边"
+
+#: src/panels/panel-menu.tsx
 msgid "移到右边"
 msgstr "移到右边"
 
@@ -14160,6 +14180,14 @@ msgstr "跌速"
 msgid "panel.tickerTape.title"
 msgstr "跑马灯"
 
+#: src/panels/panel-menu.tsx
+msgid "跟上边的格子合并"
+msgstr "跟上边的格子合并"
+
+#: src/panels/panel-menu.tsx
+msgid "跟下边的格子合并"
+msgstr "跟下边的格子合并"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "跟主题"
 msgstr "跟主题"
@@ -14167,6 +14195,14 @@ msgstr "跟主题"
 #: src/shell/AlertSettingsPage.tsx
 msgid "跟主题（琥珀色）"
 msgstr "跟主题（琥珀色）"
+
+#: src/panels/panel-menu.tsx
+msgid "跟右边的格子合并"
+msgstr "跟右边的格子合并"
+
+#: src/panels/panel-menu.tsx
+msgid "跟左边的格子合并"
+msgstr "跟左边的格子合并"
 
 #: src/time/zone-list.ts
 msgid "跟电脑一致"

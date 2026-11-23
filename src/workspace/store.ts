@@ -140,6 +140,7 @@ import {
   importWorkspace,
   applyLayoutPreset,
   isolatePane,
+  mergePane,
   movePane,
   loadWorkspaceState,
   renameWorkspace,
@@ -150,6 +151,7 @@ import {
   serializeWorkspaceState,
   setGroupSymbol,
   setSplitRatio,
+  splitPane,
   setDrawingSync,
   setSyncFlag,
   setWorkspaceReplay,
@@ -172,7 +174,7 @@ import {
   writeDrawings,
   receiveGlobalDrawings,
 } from './model'
-import { presetCount, type LayoutPresetId } from './split-tree'
+import { presetCount, type LayoutPresetId, type PaneDirection } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { WORKSPACE_TEMPLATES } from './templates'
@@ -1970,8 +1972,14 @@ export function createConsoleController(
       )
       return moved ? { ok: true } : fail(t`没有移动：面板或格子不存在、拖在原地、放不下，或格子已满`)
     },
-    movePane: (workspaceId: string, paneId: PaneId, direction: 'left' | 'right') =>
+    movePane: (workspaceId: string, paneId: PaneId, direction: PaneDirection) =>
       update((current) => movePane(current, workspaceId, paneId, direction)),
+    /** 合并相邻格子（#2295，KatanaUI#107 差距表第 5 项）：这一格吞掉那个方向上共用一整条边的格子，面板并成标签；合不了返回 false、不动。 */
+    mergePane: (workspaceId: string, paneId: PaneId, direction: PaneDirection) =>
+      update((current) => mergePane(current, workspaceId, paneId, direction)),
+    /** 拆分格子：这一格一分为二，右 / 下多出一个空格子；窗格满了返回 false、不动。 */
+    splitPane: (workspaceId: string, paneId: PaneId, side: 'right' | 'down') =>
+      update((current) => splitPane(current, workspaceId, paneId, side, `p-${crypto.randomUUID()}`)),
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
