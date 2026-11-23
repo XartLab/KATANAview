@@ -14,6 +14,7 @@
 
 import { CN_BOARD_MEMBERS } from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { UpstreamError, type Provider } from '../http.ts'
 import { marketHours } from './periods.ts'
 import { closeOf, tradeDate } from './pools.ts'
@@ -101,20 +102,23 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
 
   const CODE = /^[a-z]{2,4}_[a-z0-9_]{2,40}$/
 
-  /** 板块代码照用；别的当板块名，到新浪的板块清单里找（行业与概念各一张，同名的要用户给代码）。 */
+  /**
+   * 板块代码照用；别的当板块名，到新浪的板块清单里找（行业与概念各一张，同名的要用户给代码）。
+   * 名字对不上、同名两个是请求的问题（invalid_request），不是上游格式变了（format_changed）：上游照常，换个板块名就好（#2181 独立审）。
+   */
   async function resolve(input: string): Promise<string> {
     if (CODE.test(input)) return input
     const list = (await options.boards?.()) ?? []
     const hits = list.filter((item) => item.name === input)
     if (hits.length === 1) return hits[0].code
     if (hits.length > 1)
-      throw new UpstreamError(
+      throw new WireError(
+        'invalid_request',
         `新浪的${hits.map((item) => item.type).join('与')}里都有叫「${input}」的板块（${hits.map((item) => item.code).join('、')}），请用代码`,
-        'format_changed',
       )
-    throw new UpstreamError(
+    throw new WireError(
+      'invalid_request',
       `新浪的板块里没有叫「${input}」的（东方财富与新浪的板块名对不上，这里只认新浪的；板块名或代码请从新浪板块表里选）`,
-      'format_changed',
     )
   }
 

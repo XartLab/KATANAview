@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { CN_HISTORY_DATASETS } from '../wire/cn/history'
+import { WireError } from '../wire/protocol'
 import { querySimCnAttention } from './cn-attention'
 import { isSimCnHistory, querySimCnHistory, simCnHistorySpecs } from './cn-history'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 /** 2026-10-22（周四）北京时间 20:00，交易日已收盘。 */
 const clock = { now: () => utc('2026-10-22T12:00:00') }
+
+const codeOf = (promise: Promise<unknown>) =>
+  promise.then(
+    () => null,
+    (error: unknown) => (error instanceof WireError ? (error.reason?.code ?? error.code) : 'other'),
+  )
 
 describe('模拟盘面补齐（#2167）', () => {
   it('能力声明只有盘面补齐的几项：板块资金流向 cn.fundFlow 归 cn-attention.ts（#2205），这里不再登记一份', () => {
@@ -28,5 +35,10 @@ describe('模拟盘面补齐（#2167）', () => {
       }
       expect(new Set(members.map((list) => list.join())).size).toBeGreaterThan(1)
     }
+  })
+
+  it('板块成分：不认识的板块是请求不对（invalid_request），同真实源；还没选板块回空表', async () => {
+    expect(await codeOf(querySimCnHistory(clock, 'cn.boardMembers', { board: 'nope' }))).toBe('invalid_request')
+    expect((await querySimCnHistory(clock, 'cn.boardMembers', { board: '' })).rows).toEqual([])
   })
 })

@@ -434,7 +434,11 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
     expect(byName.rows).toHaveLength(3)
     expect((await source.query!('cn.boardMembers', { board: '' }, signal)).rows).toEqual([])
     // 新浪没有的名字（东方财富的板块名对不上）写原因，不拿别的板块顶。
-    await expect(source.query!('cn.boardMembers', { board: '机器人' }, signal)).rejects.toThrow(/新浪的板块里没有叫/)
+    // 板块名对不上是请求不对（invalid_request），不是上游的格式变了（format_changed）。
+    await expect(source.query!('cn.boardMembers', { board: '机器人' }, signal)).rejects.toMatchObject({
+      code: 'invalid_request',
+      message: expect.stringMatching(/新浪的板块里没有叫/),
+    })
     await expect(source.query!('cn.boardMembers', { board: 'new_nonexist' }, signal)).rejects.toThrow(/没有板块/)
   })
 })

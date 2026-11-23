@@ -116,8 +116,8 @@ function boardMembers(board: string, now: number): DatasetRow[] {
   const date = simTradeDate(now, undefined)
   const known = [...simBoardRows('industry', date), ...simBoardRows('concept', date)]
   const hit = known.find((item) => item.code === board || item.name === board)
-  if (!hit)
-    throw new WireError('source_error', `模拟行情没有板块 ${board}`, { code: 'not_ready', text: `没有板块 ${board}` })
+  // 不认识的板块是请求不对，同真实源（board-members.ts）。
+  if (!hit) throw new WireError('invalid_request', `模拟行情没有板块 ${board}`)
   const all = stocks()
   const half = Math.ceil(all.length / 2)
   const first = Number(String(hit.code).slice(-1)) % 2 === 1
