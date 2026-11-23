@@ -71,8 +71,8 @@ export type ProposalInput = {
   note?: string
   /** Agent 读过的外部内容（#713）。 */
   external?: string[]
-  /** 人接受时执行：返回执行的结果。 */
-  run: () => ActionResult
+  /** 人接受时执行：返回执行的结果；要等一会儿才知道成没成的（切工作区要先拿到锁）返回 Promise。 */
+  run: () => ActionResult | Promise<ActionResult>
 }
 
 export type ProposalsState = { items: Proposal[]; version: number }
@@ -82,7 +82,7 @@ export function createProposals(options: { now?: () => number; newId?: () => str
   const newId = options.newId ?? (() => crypto.randomUUID().slice(0, 8))
   const store = createStore<ProposalsState>({ items: [], version: 0 })
   // 要执行的闭包不放进状态（状态要能原样读出来 / 导出）。
-  const runners = new Map<string, () => ActionResult>()
+  const runners = new Map<string, ProposalInput['run']>()
 
   const set = (items: Proposal[]) => store.setState((state) => ({ items, version: state.version + 1 }))
   const patch = (id: string, change: Partial<Proposal>) =>
@@ -114,25 +114,35 @@ export function createProposals(options: { now?: () => number; newId?: () => str
     return { ok: true, id }
   }
 
-  /** 人接受：现在才执行；执行失败（目标已经没了、校验不过）记成拒绝并写明原因。 */
-  function accept(id: string): ActionResult {
+  /**
+   * 人接受：现在才执行；执行失败（目标已经没了、校验不过）记成拒绝并写明原因。
+   * 执行要等一会儿才有结果的（run 返回 Promise），结果到了再记；这期间闭包已经拿掉，同一条不会被接受两次。
+   */
+  function accept(id: string): ActionResult | Promise<ActionResult> {
     const item = store.state.items.find((entry) => entry.id === id)
     const run = runners.get(id)
     if (!item || item.state !== 'pending' || !run) return { ok: false, message: t`没有这条待确认` }
     runners.delete(id)
-    let result: ActionResult
+    const thrown = (error: unknown): ActionResult => ({
+      ok: false,
+      message: error instanceof Error ? error.message : String(error),
+    })
+    const settle = (result: ActionResult): ActionResult => {
+      patch(id, {
+        state: result.ok ? 'accepted' : 'rejected',
+        outcome: result.ok ? (result.message ?? t`已执行`) : result.message,
+        decidedAt: now(),
+      })
+      if (!result.ok) log.warn('agent', `待确认的动作没能执行（${item.summary}）：${result.message}`)
+      return result
+    }
+    let result: ActionResult | Promise<ActionResult>
     try {
       result = run()
     } catch (error) {
-      result = { ok: false, message: error instanceof Error ? error.message : String(error) }
+      return settle(thrown(error))
     }
-    patch(id, {
-      state: result.ok ? 'accepted' : 'rejected',
-      outcome: result.ok ? (result.message ?? t`已执行`) : result.message,
-      decidedAt: now(),
-    })
-    if (!result.ok) log.warn('agent', `待确认的动作没能执行（${item.summary}）：${result.message}`)
-    return result
+    return result instanceof Promise ? result.then(settle, (error: unknown) => settle(thrown(error))) : settle(result)
   }
 
   function reject(id: string, reason = t`人拒绝了`): ActionResult {

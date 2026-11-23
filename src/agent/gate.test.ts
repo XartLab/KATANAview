@@ -14,6 +14,7 @@ import {
   type StoragePort,
 } from '../workspace/model'
 import { createConsoleController, type ConsoleController } from '../workspace/store'
+import { createWindowLocks, type WindowLocks } from '../workspace/window-locks'
 import { createAgentApi } from './bridge'
 import { AgentDenied } from './gate'
 import { OPS, type Spec, type SpecTree } from './ops'
@@ -27,11 +28,11 @@ const memory = (): StoragePort => {
   return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }
 }
 
-async function setup() {
+async function setup({ locks }: { locks?: WindowLocks } = {}) {
   const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
   await ledger.ready
   const storage = memory()
-  const controller = createConsoleController(storage, ledger)
+  const controller = createConsoleController(storage, ledger, undefined, locks ? { locks } : undefined)
   const api = createAgentApi(controller)
   const workspaceId = controller.store.state.workspace.activeWorkspaceId
   const widgetId = controller.addWidget(workspaceId, controller.activeWorkspace().layout.focusedPaneId, 'chart')!
@@ -323,7 +324,9 @@ describe('先问', () => {
     })
     expect(agent.pending().filter((item) => item.state === 'pending')).toHaveLength(1)
 
-    controller.proposals.accept(controller.proposals.store.state.items.find((item) => item.state === 'pending')!.id)
+    expect(
+      controller.proposals.accept(controller.proposals.store.state.items.find((item) => item.state === 'pending')!.id),
+    ).toMatchObject({ ok: true })
     const added = agent.ledger.action({
       type: 'trade.add',
       account,
@@ -813,8 +816,38 @@ describe('布局：关闭、最大化、套预设、切工作区', () => {
     const queued = agent.switchWorkspace(other) as { status: string; id: string }
     expect(queued.status).toBe('pending')
     expect(seen).toEqual([])
-    expect(controller.proposals.accept(queued.id)).toMatchObject({ ok: true })
+    expect(await controller.proposals.accept(queued.id)).toMatchObject({ ok: true })
     expect(seen).toEqual([other])
+    expect(controller.proposals.store.state.items.find((item) => item.id === queued.id)?.state).toBe('accepted')
+  })
+
+  // PR #2298 审查：拿锁失败（别的窗口刚把它打开）原来仍回 ok:true。
+  it('切工作区拿不到锁就不切、回失败；先问时人接受了也记成没执行', async () => {
+    // 浏览器回答「锁被别人拿着」，但本窗口还没刷新过「别处占着」（query 是空的）。
+    const deny = createWindowLocks({
+      manager: {
+        request: (_name: string, _options: unknown, callback: (lock: null) => unknown) =>
+          Promise.resolve(callback(null)),
+        query: () => Promise.resolve({ held: [], pending: [] }),
+      } as unknown as LockManager,
+      channel: null,
+    })
+    const { connect, controller, workspaceId } = await setup({ locks: deny })
+    const other = controller.createWorkspace('ws-other')!
+    controller.activateWorkspace(workspaceId)
+    const seen: string[] = []
+    controller.onWorkspaceRequest((id) => seen.push(id))
+    const allowed = connect('a', { panels: 'allow' })
+    expect(await allowed.switchWorkspace(other)).toEqual({
+      ok: false,
+      message: expect.stringContaining('另一个窗口'),
+    })
+    const asked = connect('b', { panels: 'ask' })
+    const queued = asked.switchWorkspace(other) as { status: string; id: string }
+    expect(queued.status).toBe('pending')
+    expect(await controller.proposals.accept(queued.id)).toMatchObject({ ok: false })
+    expect(controller.proposals.store.state.items.find((item) => item.id === queued.id)?.state).toBe('rejected')
+    expect(seen).toEqual([])
   })
 
   it('先问时关面板、最大化在工作台上试穿，还原就回到原样', async () => {

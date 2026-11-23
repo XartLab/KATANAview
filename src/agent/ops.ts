@@ -672,7 +672,7 @@ export const OPS = {
     },
   }),
   /**
-   * 最大化一格（跟人按 Ctrl+Space、双击格子头部同一个动作）：paneId 是要最大化的格子，null 是还原。已经是那个样子就原样返回 ok。
+   * 最大化一格（跟人按 Alt+Enter、双击格子头部同一个动作）：paneId 是要最大化的格子，null 是还原。已经是那个样子就原样返回 ok。
    * 不写工作区就是当前工作区。
    */
   maximizePane: write<[paneId: string | null, target?: { workspaceId?: string }], ActionResult, 'panels'>({
@@ -741,9 +741,11 @@ export const OPS = {
   }),
   /**
    * 让这个窗口切到另一个工作区（跟人按 Ctrl+数字 同一条路：走路由，要拿到工作区的锁）。在另一个窗口里开着的不切。
+   * 拿锁是异步的，所以要切的时候回 Promise，拿不到锁回失败（PR #2298 审查）；已经在这个工作区里同步回失败
+   * （那时目标就是当前工作区，「先问」会走试穿，试穿要同步的结果）。
    * 「先问」时进待确认，人接受才切（切走会结束当前工作区上的试穿）。
    */
-  switchWorkspace: write<[workspaceId: string], ActionResult, 'panels'>({
+  switchWorkspace: write<[workspaceId: string], ActionResult | Promise<ActionResult>, 'panels'>({
     resource: 'panels',
     target: (_controller, workspaceId) => ({ workspaces: [workspaceId] }),
     // 工作区不存在时不进待确认：直接执行就是原样退回。

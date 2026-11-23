@@ -181,15 +181,17 @@ const ENTRIES = [
     scope: 'global',
     keys: ['Ctrl+Shift+Tab'],
   },
-  // 最大化 / 还原当前格子（#2295，KatanaUI#107 差距表第 6 项）：照 Blender 的 Toggle Maximize Area（Ctrl+Space，2026-11-23 读自 Blender 5.3 手册
-  // Interface › Window System › Areas）。写死 Ctrl 不用 Mod：macOS 上 ⌘+Space 是聚焦搜索；Blender 在 macOS 上也是 Ctrl。
-  // 表里原来没有带空格的键。焦点在菜单、对话框里时不触发（App 的监听里判断）。
+  // 最大化 / 还原当前格子（#2295，KatanaUI#107 差距表第 6 项）：照 TradingView 的 Toggle maximize chart（Windows / Linux 上 Alt + Enter，
+  // macOS 上 ⌥ + Return；2026-11-23 读自 Charting Library 文档 Keyboard shortcuts 页
+  // https://www.tradingview.com/charting-library-docs/latest/configuration/Shortcuts ，标的是 Trading Platform 才有）。
+  // 不用 Blender 的 Ctrl+Space：Windows 中文输入法与 macOS 默认拿它切输入法，浏览器多半收不到（PR #2298 审查）。
+  // 文字输入框里、输入法组字时、菜单与对话框里不触发（App 的监听里判断）。
   {
     id: 'workspace.maximizePane',
     title: () => i18n._({ id: 'hotkey.workspace.maximizePane.name', message: '最大化 / 还原当前格子' }),
     category: 'global',
     scope: 'global',
-    keys: ['Ctrl+Space'],
+    keys: ['Alt+Enter'],
   },
   // 命令搜索（#697）：照 TradingView 的 Quick Search（Ctrl / ⌘ + K，2026-10-26 读自帮助中心 support/solutions/43000659671）。
   {

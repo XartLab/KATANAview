@@ -85,11 +85,14 @@ describe('快捷键表', () => {
     )
   })
 
-  it('最大化当前格子是全局的 Ctrl+Space（照 Blender），macOS 上也是 Control 不是 ⌘（⌘+Space 是聚焦搜索）', () => {
+  it('最大化当前格子是全局的 Alt+Enter（照 TradingView），不是输入法切换用的 Ctrl+Space，也不是图上读数模式的裸 Enter', () => {
     expect(defs.find((def) => def.id === 'workspace.maximizePane')).toMatchObject({
       scope: 'global',
-      keys: ['Ctrl+Space'],
+      keys: ['Alt+Enter'],
     })
-    expect(same('Ctrl+Space', 'Meta+Space', 'mac')).toBe(false)
+    for (const platform of PLATFORMS) {
+      expect(same('Alt+Enter', 'Ctrl+Space', platform)).toBe(false)
+      expect(same('Alt+Enter', 'Enter', platform)).toBe(false)
+    }
   })
 })

@@ -16,7 +16,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { hotkeyKeys } from '../hotkeys/match'
 import { sourceText } from '../i18n/names'
@@ -29,7 +29,7 @@ import { ALL_DRAWING_TOOLS, toolIcon } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
 import { SCALES } from '../panels/chart/shared'
 import { timeframes } from '../panels/kit/timeframe-presets'
-import type { ShellDialog } from '../panels/kit/types'
+import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
 import { Keys } from '../ui/Keys'
 import type { ConsoleWorkspace } from '../workspace/model'
@@ -116,6 +116,11 @@ export function QuickSearch({
   const packTools = usePackTools()
   const nameOf = useWorkspaceName()
   const workspaces = useSelector(controller.store, (state) => state.workspace.workspaces)
+  // 在另一个窗口里开着的工作区切不过去，不列（跟「.」快捷菜单一样，打开时重新问一遍谁占着哪些）。
+  const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
+  useEffect(() => {
+    if (open) void controller.locks.refresh()
+  }, [open, controller])
   const layout = quickSearchLayout(workspace, narrow)
   const layoutKey = JSON.stringify(layout)
   const maximizeKeys = hotkeyKeys('workspace.maximizePane')
@@ -146,14 +151,25 @@ export function QuickSearch({
         layout: { ...layout, ...(maximizeKeys ? { maximizeKeys } : {}) },
         presets: LAYOUT_PRESETS.map((preset) => ({ ...preset, name: i18n._(PRESET_NAMES[preset.id]) })),
         workspaces: workspaces.flatMap((item, index) => {
-          if (item.id === workspace.id) return []
+          if (item.id === workspace.id || elsewhere.has(item.id)) return []
           const keys = index < 9 ? hotkeyKeys(`workspace.switch.${index + 1}` as HotkeyId) : undefined
           return [{ id: item.id, name: nameOf(item), ...(keys ? { keys } : {}) }]
         }),
       }),
     // 条目的名字按当时的界面语言取，换语言要重算；布局条目按聚焦的格子能做什么取（layout 每次渲染新算，按它的内容比）。
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数体里读，但名字随它变
-    [chartId, workspace.market, workspace.id, i18n.locale, enReady, packTools, layoutKey, workspaces, nameOf],
+    [
+      chartId,
+      workspace.market,
+      workspace.id,
+      i18n.locale,
+      enReady,
+      packTools,
+      layoutKey,
+      workspaces,
+      nameOf,
+      elsewhere,
+    ],
   )
   const sections = useMemo((): Section[] => {
     if (query.trim()) return [{ title: t`结果`, hits: searchQuickSearch(entries, query) }]
@@ -205,13 +221,18 @@ export function QuickSearch({
         runLayout(command) ? { ok: true } : { ok: false, message: t`没有改成：格子或标签满了，或那一边没有格子` },
       openWorkspace: (id) => controller.requestWorkspace(id),
     })
-    if (!result.ok) {
-      keepFocus.current = false
-      setMessage(result.message)
-      return
+    const settle = (done: ActionResult) => {
+      if (!done.ok) {
+        keepFocus.current = false
+        setMessage(done.message)
+        return
+      }
+      controller.rememberQuickSearch(entry.id)
+      if (!opensDialog) onClose()
     }
-    controller.rememberQuickSearch(entry.id)
-    if (!opensDialog) onClose()
+    // 切工作区要先拿到它的锁，结果是 Promise：拿到了才关上，拿不到在底下写原因、窗口不关。
+    if (result instanceof Promise) void result.then(settle)
+    else settle(result)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

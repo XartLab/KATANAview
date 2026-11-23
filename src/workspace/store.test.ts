@@ -548,17 +548,18 @@ describe('控制台状态', () => {
     expect(controller.mergePane(workspaceId, 'p2', 'left')).toBe(false)
   })
 
-  it('请切工作区：交给正在显示工作区的界面；没有界面在听、工作区不存在时不切并说原因', () => {
+  it('请切工作区：拿到锁再交给正在显示工作区的界面；没有界面在听、工作区不存在时不切并说原因', async () => {
     const { controller } = setup()
     const other = controller.createWorkspace('ws-other')!
-    expect(controller.requestWorkspace(other)).toMatchObject({ ok: false })
+    expect(await controller.requestWorkspace(other)).toMatchObject({ ok: false })
     const seen: string[] = []
     const stop = controller.onWorkspaceRequest((id) => seen.push(id))
-    expect(controller.requestWorkspace(other)).toEqual({ ok: true })
-    expect(controller.requestWorkspace('nope')).toMatchObject({ ok: false })
+    expect(await controller.requestWorkspace(other)).toEqual({ ok: true })
+    expect(controller.locks.held().has(other)).toBe(true)
+    expect(await controller.requestWorkspace('nope')).toMatchObject({ ok: false })
     expect(seen).toEqual([other])
     stop()
-    expect(controller.requestWorkspace(other)).toMatchObject({ ok: false })
+    expect(await controller.requestWorkspace(other)).toMatchObject({ ok: false })
   })
 
   it('克隆图表（图上右键「克隆图表」）：右侧新格子里是同品种、同周期、同图层的新面板，改它不动原来的', () => {

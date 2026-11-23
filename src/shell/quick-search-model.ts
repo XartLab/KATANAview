@@ -181,7 +181,8 @@ function layoutEntries(layout: QuickSearchLayout): QuickSearchEntry[] {
       run: run({ op: 'move', direction }),
     })
   }
-  return out
+  // 打「布局」找的是对这一格的操作：通用别名只给这几条，多图排列的 36 条不带，免得盖住它们（PR #2298 审查）。
+  return out.map((entry) => ({ ...entry, aliases: [...entry.aliases, 'layout', t`布局`] }))
 }
 
 const chart = (...actions: PanelAction[]): QuickSearchRun => ({ type: 'chart', actions })
@@ -284,7 +285,7 @@ export function quickSearchEntries(sources: QuickSearchSources): QuickSearchEntr
       id: `layout:preset.${preset.id}`,
       kind: 'layout',
       title: t`多图排列：${name}`,
-      aliases: [preset.id, 'layout', 'multi chart', `${preset.count} charts`, t`布局`],
+      aliases: [preset.id, 'multi chart', `${preset.count} charts`],
       run: { type: 'layout', command: { op: 'preset', preset: preset.id } },
     })
   }
@@ -414,14 +415,14 @@ export type QuickSearchDeps = {
   openDialog: (dialog: ShellDialog) => void
   /** 对聚焦的格子做布局命令（经控制器，跟格子菜单同一个入口）。 */
   layout: (command: LayoutCommand) => ActionResult
-  /** 请这个窗口切到那个工作区（controller.requestWorkspace）。 */
-  openWorkspace: (id: string) => ActionResult
+  /** 请这个窗口切到那个工作区（controller.requestWorkspace，要先拿到工作区的锁，所以是 Promise）。 */
+  openWorkspace: (id: string) => Promise<ActionResult>
 }
 
 const noChart = (): ActionResult => ({ ok: false, message: t`先打开一张图表` })
 
 /** 做一个条目。图表的改动一律经 panelAction；几个动作依次做，有一个失败就停下，返回它的原因。 */
-export function runQuickSearch(run: QuickSearchRun, deps: QuickSearchDeps): ActionResult {
+export function runQuickSearch(run: QuickSearchRun, deps: QuickSearchDeps): ActionResult | Promise<ActionResult> {
   switch (run.type) {
     case 'chart': {
       if (deps.chartId === null) return noChart()

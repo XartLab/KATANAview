@@ -6,11 +6,17 @@ export type SplitNode =
   | { kind: 'split'; axis: 'row' | 'column'; ratio: number; defaultRatio: number; children: [SplitNode, SplitNode] }
 
 const pane = (instanceId: string): SplitNode => ({ kind: 'pane', instanceId })
-const split = (axis: 'row' | 'column', first: SplitNode, second: SplitNode, ratio = 0.5): SplitNode => ({
+const split = (
+  axis: 'row' | 'column',
+  first: SplitNode,
+  second: SplitNode,
+  ratio = 0.5,
+  defaultRatio = ratio,
+): SplitNode => ({
   kind: 'split',
   axis,
   ratio,
-  defaultRatio: ratio,
+  defaultRatio,
   children: [first, second],
 })
 
@@ -326,7 +332,8 @@ export function paneNeighbour(node: SplitNode, paneId: string, direction: PaneDi
   return found
 }
 
-type Segment = { node: SplitNode; extent: number }
+/** 沿合并方向摊开的一段：extent 是现在的长度，fallback 是各分割都在默认位置时的长度。 */
+type Segment = { node: SplitNode; extent: number; fallback: number }
 
 /**
  * 合并相邻的两格（照 Blender 的 Join Areas：从一块拖进相邻的一块，两块并成一块，2026-11-23 读自 Blender 5.3 手册
@@ -374,29 +381,48 @@ export function mergeSplitLeaf(
   const removed = other.instanceId
 
   // 一块沿 axis 摊成几段：往线那头（toward：0 是第一个孩子那头）一路走到底，链外的孩子整块成一段。
-  const chain = (start: SplitNode, extent: number, toward: 0 | 1): Segment[] => {
+  // 每段同时按 ratio 和 defaultRatio 各摊一次：重新串起来的分割也带回「双击分割线回到默认」的那个位置（PR #2298 审查：重建的节点原来丢了 defaultRatio）。
+  const chain = (start: SplitNode, extent: number, fallback: number, toward: 0 | 1): Segment[] => {
     const away: Segment[] = []
     let current = start
     let length = extent
+    let base = fallback
+    const cut = (total: number, ratio: number) => {
+      const head = total * ratio
+      return toward === 0 ? [head, total - head] : [total - head, head]
+    }
     while (current.kind === 'split') {
-      const head = length * current.ratio
-      const [near, far] = toward === 0 ? [head, length - head] : [length - head, head]
-      away.push({ node: current.children[toward === 0 ? 1 : 0], extent: far })
+      const [near, far] = cut(length, current.ratio)
+      const [nearBase, farBase] = cut(base, current.defaultRatio)
+      away.push({ node: current.children[toward === 0 ? 1 : 0], extent: far, fallback: farBase })
       current = current.children[toward]
       length = near
+      base = nearBase
     }
     // 线那头的那一格放最后，其余按离线从远到近。
-    return [...away, { node: current, extent: length }]
+    return [...away, { node: current, extent: length, fallback: base }]
   }
-  const before = chain(divider.children[0], divider.ratio, 1)
-  const after = chain(divider.children[1], 1 - divider.ratio, 0).reverse()
-  const joined: Segment = { node: pane(paneId), extent: before[before.length - 1].extent + after[0].extent }
+  const before = chain(divider.children[0], divider.ratio, divider.defaultRatio, 1)
+  const after = chain(divider.children[1], 1 - divider.ratio, 1 - divider.defaultRatio, 0).reverse()
+  const last = before[before.length - 1]
+  const joined: Segment = {
+    node: pane(paneId),
+    extent: last.extent + after[0].extent,
+    fallback: last.fallback + after[0].fallback,
+  }
   const segments = [...before.slice(0, -1), joined, ...after.slice(1)]
   const round = (value: number) => Math.round(value * 1000) / 1000
   const build = (items: readonly Segment[]): SplitNode => {
     if (items.length === 1) return items[0].node
     const total = items.reduce((sum, item) => sum + item.extent, 0)
-    return split(axis, items[0].node, build(items.slice(1)), round(items[0].extent / total))
+    const totalBase = items.reduce((sum, item) => sum + item.fallback, 0)
+    return split(
+      axis,
+      items[0].node,
+      build(items.slice(1)),
+      round(items[0].extent / total),
+      round(items[0].fallback / totalBase),
+    )
   }
   const rebuilt = build(segments)
   const replace = (current: SplitNode): SplitNode =>

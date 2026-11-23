@@ -66,6 +66,29 @@ describe('同一个工作区只在一个窗口打开', () => {
     expect([...a.locks.held()]).toEqual(['ws-c'])
   })
 
+  it('命令搜索与 Agent 请切工作区：先拿锁，「别处占着」还没刷新时拿不到也不切、回失败（PR #2298 审查）', async () => {
+    const env = createWindowsEnv()
+    env.data.set(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+    const a = env.openWindow()
+    const first = a.controller.store.state.workspace.activeWorkspaceId
+    await a.controller.claimWorkspace(first)
+    a.controller.createWorkspace('ws-b')
+    await env.flush()
+    // b 是后开的窗口，还没问过浏览器谁占着哪些：它眼里 a 开着的那个还是空闲的。
+    const b = env.openWindow()
+    const seen: string[] = []
+    b.controller.onWorkspaceRequest((id) => seen.push(id))
+    expect([...b.locks.elsewhere()]).toEqual([])
+    expect(await b.controller.requestWorkspace(first)).toMatchObject({ ok: false })
+    expect(seen).toEqual([])
+    expect([...b.locks.held()]).toEqual([])
+    expect(await b.controller.requestWorkspace('ws-b')).toEqual({ ok: true })
+    expect(seen).toEqual(['ws-b'])
+    // 界面照 Ctrl+数字 导航过去，路由再拿锁是本窗口已经持有的，一定成。
+    expect(await b.controller.claimWorkspace('ws-b')).toBe(true)
+    expect([...b.locks.held()]).toEqual(['ws-b'])
+  })
+
   it('别的窗口开着的工作区不让删；自己的删了就放锁', async () => {
     const { a, b, first } = await twoWindows()
     await a.locks.refresh()

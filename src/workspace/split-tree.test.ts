@@ -8,9 +8,11 @@ import {
   mergeSplitLeaf,
   paneNeighbour,
   replaceSplitLeaf,
+  replaceSplitRatio,
   splitCells,
   splitLeaves,
   type LayoutPresetId,
+  type SplitNode,
 } from './split-tree'
 
 // 默认版面：row(chart, column(watch, column(details, tabs)))。
@@ -93,6 +95,16 @@ describe('合并相邻格子（Join Areas）', () => {
     const grid = createPresetTree('4-grid', ['a', 'b', 'c', 'd'])!
     expect(mergeSplitLeaf(grid, 'a', 'down')).toBeNull()
     expect(mergeSplitLeaf(grid, 'a', 'right')).toMatchObject({ removed: 'b' })
+  })
+
+  it('重新串起来的分割带回默认位置：拖过分割线再合，双击回默认时剩下那条线回到原来的默认处（PR #2298 审查）', () => {
+    // 右列：自选 0.26 | 详情、页签（0.514）；把两条线都拖过，默认位置不变。
+    const dragged = replaceSplitRatio(replaceSplitRatio(tree, [1], 0.4), [1, 1], 0.3)
+    const merged = mergeSplitLeaf(dragged, 'watch', 'down')!
+    expect(merged.tree).toMatchObject({ kind: 'split', axis: 'row', ratio: 0.62, defaultRatio: 0.62 })
+    const column = (merged.tree as Extract<SplitNode, { kind: 'split' }>).children[1]
+    // 自选与详情合成一段：现在占 0.4 + 0.6 × 0.3 = 0.58，默认占 0.26 + 0.74 × 0.514 ≈ 0.64。
+    expect(column).toMatchObject({ kind: 'split', axis: 'column', ratio: 0.58, defaultRatio: 0.64 })
   })
 
   it('三列里合中间和右边：左边那列宽度不变，合出来的占两列', () => {

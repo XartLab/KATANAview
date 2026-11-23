@@ -44,6 +44,7 @@ import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
+import { maximizeKeyApplies } from './maximize-key'
 import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
@@ -168,14 +169,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         return
       }
       if (action === 'workspace.maximizePane') {
-        // 最大化 / 还原聚焦的格子（照 Blender 的 Ctrl+Space）：只有一格、主区窄到只显示一格时没有可最大化的；菜单、对话框里不触发。
-        const target = event.target as Element | null
+        // 最大化 / 还原聚焦的格子（照 TradingView 的 Alt+Enter）：只有一格、主区窄到只显示一格时没有可最大化的；
+        // 文字输入框、输入法组字、菜单、对话框里不触发（maximize-key.ts）。
         if (
-          event.defaultPrevented ||
+          !maximizeKeyApplies(event) ||
           dialog !== null ||
           quickSearch ||
           managerOpen ||
-          target?.closest?.('[role="dialog"],[role="menu"]') ||
           !workspace ||
           workspace.layout.panes.length < 2 ||
           (document.getElementById(MAIN_ID)?.clientWidth ?? NARROW_WIDTH) < NARROW_WIDTH

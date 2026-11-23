@@ -495,6 +495,12 @@ export function createConsoleController(
     commit(next)
     return true
   }
+  /**
+   * 格子的拆分、合并、上下左右换位（movePane / mergePane / splitPane）写布局只走这一处（#2295）。布局撤销（#2283）合入后，
+   * 把这里的 `update(change)` 换成 `updateLayoutRecorded(workspaceId, change)`，这几种操作就都记进布局历史、能撤销。
+   */
+  const updatePaneLayout = (workspaceId: string, change: (current: WorkspaceState) => WorkspaceState): boolean =>
+    update(change)
 
   const endTrial = (verb: string, accepted = false) => {
     const trial = store.state.trial
@@ -1975,22 +1981,32 @@ export function createConsoleController(
       return moved ? { ok: true } : fail(t`没有移动：面板或格子不存在、拖在原地、放不下，或格子已满`)
     },
     movePane: (workspaceId: string, paneId: PaneId, direction: PaneDirection) =>
-      update((current) => movePane(current, workspaceId, paneId, direction)),
+      updatePaneLayout(workspaceId, (current) => movePane(current, workspaceId, paneId, direction)),
     /** 合并相邻格子（#2295，KatanaUI#107 差距表第 5 项）：这一格吞掉那个方向上共用一整条边的格子，面板并成标签；合不了返回 false、不动。 */
     mergePane: (workspaceId: string, paneId: PaneId, direction: PaneDirection) =>
-      update((current) => mergePane(current, workspaceId, paneId, direction)),
+      updatePaneLayout(workspaceId, (current) => mergePane(current, workspaceId, paneId, direction)),
     /** 拆分格子：这一格一分为二，右 / 下多出一个空格子；窗格满了返回 false、不动。 */
     splitPane: (workspaceId: string, paneId: PaneId, side: 'right' | 'down') =>
-      update((current) => splitPane(current, workspaceId, paneId, side, `p-${crypto.randomUUID()}`)),
+      updatePaneLayout(workspaceId, (current) =>
+        splitPane(current, workspaceId, paneId, side, `p-${crypto.randomUUID()}`),
+      ),
     /**
-     * 请这个窗口切到某个工作区（命令搜索与 Agent 的 switchWorkspace 用）：工作区由路由打开（要先拿锁，决策记录 0028），
-     * 控制器自己不改路由，只把请求交给正在显示工作区的界面（onWorkspaceRequest），界面照 Ctrl+数字 那样导航过去。
-     * 工作区不存在、在另一个窗口里开着、或这个窗口没有界面在听时不切，返回原因。
+     * 请这个窗口切到某个工作区（命令搜索与 Agent 的 switchWorkspace 用）：工作区由路由打开，控制器自己不改路由，
+     * 先拿到工作区的锁（决策记录 0028），再把请求交给正在显示工作区的界面（onWorkspaceRequest），界面照 Ctrl+数字 那样导航过去，
+     * 路由再拿锁时是本窗口已经持有、一定成。先拿锁是因为 elsewhere() 是上次刷新时的样子，别的窗口可能刚把它打开（PR #2298 审查）。
+     * 工作区不存在、在另一个窗口里开着（拿不到锁）、或这个窗口没有界面在听时不切，返回原因。
      */
-    requestWorkspace: (id: string): ActionResult => {
+    requestWorkspace: async (id: string): Promise<ActionResult> => {
       if (!hasWorkspace(id)) return fail(t`工作区不存在`)
       if (locks.elsewhere().has(id)) return fail(t`这个工作区在另一个窗口里开着`)
       if (workspaceRequests.size === 0) return fail(t`这个窗口没有在显示工作区`)
+      const had = locks.held().has(id)
+      if (!(await locks.claim(id))) return fail(t`这个工作区在另一个窗口里开着`)
+      // 等锁的时候工作区被删了、或界面卸掉了：放掉刚拿的锁，不切。
+      if (!hasWorkspace(id) || workspaceRequests.size === 0) {
+        if (!had) locks.release(id)
+        return fail(hasWorkspace(id) ? t`这个窗口没有在显示工作区` : t`工作区不存在`)
+      }
       for (const listener of workspaceRequests) listener(id)
       return ok()
     },

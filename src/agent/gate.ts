@@ -199,8 +199,12 @@ export function createGate(controller: ConsoleController) {
             ...(external ? { external } : {}),
             run: () => {
               const result = execute()
-              record(writeSpec.entry(...args), outcome(result), { approved: true })
-              return outcome(result)
+              const settle = (settled: { ok: boolean; message?: string; id?: string }) => {
+                record(writeSpec.entry(...args), outcome(settled), { approved: true })
+                return outcome(settled)
+              }
+              // 切工作区要先拿到锁，run 返回 Promise；结果到了再记日志（同下面直接执行的那条路）
+              return result instanceof Promise ? result.then(settle) : settle(result)
             },
           })
           if (!submitted.ok) {
