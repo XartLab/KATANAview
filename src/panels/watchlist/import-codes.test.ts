@@ -55,6 +55,16 @@ describe('自选导入的解析', () => {
     const rows = parseImport('12345 600519 12345\n123456 123456')
     expect(rows.map((row) => row.raw)).toEqual(['12345', '600519', '123456'])
   })
+  it('7 位数只在整段都是一行一个 7 位码（通达信 .blk）时才当代码；夹在别的内容里的是成交量之类的数（#2168 审查）', () => {
+    const rows = parseImport('600519 贵州茅台 1234567\n000001 平安银行 2345678')
+    expect(rows.map((row) => [row.raw, row.ref, row.why ?? null])).toEqual([
+      ['600519', '600519.XSHG', null],
+      ['1234567', null, 'bad-length'],
+      ['000001', '000001.XSHE', null],
+      ['2345678', null, 'bad-length'],
+    ])
+    expect(refs('600519\n1600519')).toEqual(['600519.XSHG', null])
+  })
   it('空文本没有项', () => {
     expect(parseImport('')).toEqual([])
     expect(parseImport('\n  \n')).toEqual([])

@@ -5,7 +5,8 @@ import { boardOf } from '@katanaview/market/rules'
 // 认的写法（出处：这几家软件常见的导出样式，没有拿到各家官方的格式说明，细节待核对）：
 // - 纯 6 位代码，空白、逗号、分号、换行都算分隔：`600519 000001`
 // - 带交易所的：`SH600519`、`600519.SH`、`600519.XSHG`（SH / SZ / BJ，大小写不分）
-// - 通达信自定义板块的 .blk：每行 7 位，第 1 位是市场（0 深、1 沪；2 北交所待核对）后 6 位代码：`1600519`
+// - 通达信自定义板块的 .blk：每行 7 位，第 1 位是市场（0 深、1 沪；2 北交所待核对）后 6 位代码：`1600519`。
+//   只在整段每一行都是一个 7 位码时这样认：夹在别的内容里的 7 位数多半是成交量之类的数，当长度不对列进「无效」。
 // - 带表头的表（同花顺、东方财富导出的 csv / txt）：表头有「代码」（或 code / symbol）一列时只读这一列，名称列照抄给预览看；
 //   东方财富 csv 里 Excel 防丢零的 `="000001"` 写法去掉等号与引号。
 // 只有 6 位代码时按代码段认交易所：沪 600/601/603/605/688/689 与基金 51/56/58，深 000–004、300、基金 159，北交所 92（packages/market 的 boardOf 同一份规则）。
@@ -42,15 +43,16 @@ export function venueOfCode(code: string): string | null {
 }
 
 const MARKET_DIGIT: Record<string, string> = { '0': 'XSHE', '1': 'XSHG', '2': 'BJSE' }
+const BLK_CODE = /^[012]\d{6}$/
 
-/** 一项（已去掉引号、等号）认成品种 id。 */
-function refOf(token: string): { ref: string } | { why: string } | null {
+/** 一项（已去掉引号、等号）认成品种 id；blk 是整段都是通达信 .blk 的 7 位码。 */
+function refOf(token: string, blk = false): { ref: string } | { why: string } | null {
   const upper = token.toUpperCase()
   let match = /^(SH|SZ|BJ)\.?(\d{6})$/.exec(upper)
   if (match) return { ref: `${match[2]}.${VENUE_WORD[match[1]]}` }
   match = /^(\d{6})\.?(SH|SZ|BJ|XSHG|XSHE|BJSE)$/.exec(upper)
   if (match) return { ref: `${match[1]}.${VENUE_WORD[match[2]]}` }
-  if (/^[012]\d{6}$/.test(token)) return { ref: `${token.slice(1)}.${MARKET_DIGIT[token[0]]}` }
+  if (blk && BLK_CODE.test(token)) return { ref: `${token.slice(1)}.${MARKET_DIGIT[token[0]]}` }
   if (/^\d{6}$/.test(token)) {
     const venue = venueOfCode(token)
     return venue ? { ref: `${token}.${venue}` } : { why: 'unknown-range' }
@@ -94,6 +96,7 @@ export function parseImport(text: string): ImportRow[] {
     .split(/\r?\n/)
     .filter((line) => line.trim() !== '')
   const table = lines.length ? header(lines[0]) : null
+  const blk = !table && lines.every((line) => BLK_CODE.test(line.trim()))
   for (const line of table ? lines.slice(1) : lines) {
     if (table) {
       const cells = line.split(table.split)
@@ -103,7 +106,7 @@ export function parseImport(text: string): ImportRow[] {
     }
     for (const piece of line.split(/[\s,;，、]+/)) {
       const token = clean(piece)
-      if (token !== '') push(token, undefined, refOf(token))
+      if (token !== '') push(token, undefined, refOf(token, blk))
     }
   }
   return rows
