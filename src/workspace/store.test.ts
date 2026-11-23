@@ -553,13 +553,31 @@ describe('控制台状态', () => {
     const other = controller.createWorkspace('ws-other')!
     expect(await controller.requestWorkspace(other)).toMatchObject({ ok: false })
     const seen: string[] = []
-    const stop = controller.onWorkspaceRequest((id) => seen.push(id))
+    // 界面照路由那样切过去：拿锁（本窗口已经持有）、设为当前。
+    const stop = controller.onWorkspaceRequest(async (id) => {
+      seen.push(id)
+      await controller.claimWorkspace(id)
+    })
     expect(await controller.requestWorkspace(other)).toEqual({ ok: true })
     expect(controller.locks.held().has(other)).toBe(true)
+    expect(controller.store.state.workspace.activeWorkspaceId).toBe(other)
     expect(await controller.requestWorkspace('nope')).toMatchObject({ ok: false })
     expect(seen).toEqual([other])
     stop()
     expect(await controller.requestWorkspace(other)).toMatchObject({ ok: false })
+  })
+
+  // PR #2298 审查：交给界面以后没真切过去（导航被后来的切换顶掉、界面没在切），刚拿的锁要放掉，不然这个窗口白占着它。
+  it('请切工作区：界面没切过去就放掉刚拿的锁，本来就持有的不放', async () => {
+    const { controller } = setup()
+    const first = controller.store.state.workspace.activeWorkspaceId
+    const other = controller.createWorkspace('ws-other')!
+    expect(await controller.claimWorkspace(first)).toBe(true)
+    expect(controller.store.state.workspace.activeWorkspaceId).toBe(first)
+    controller.onWorkspaceRequest(() => Promise.resolve())
+    expect(await controller.requestWorkspace(other)).toEqual({ ok: true })
+    expect(controller.locks.held().has(other)).toBe(false)
+    expect(controller.locks.held().has(first)).toBe(true)
   })
 
   it('克隆图表（图上右键「克隆图表」）：右侧新格子里是同品种、同周期、同图层的新面板，改它不动原来的', () => {

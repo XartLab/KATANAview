@@ -114,8 +114,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   }, [workspaceTitle])
 
   // 命令搜索与 Agent 请这个窗口切工作区（controller.requestWorkspace）：照 Ctrl+数字 那样走路由，锁由路由去拿。
+  // 交回 navigate 的 Promise：控制器等切换走完，看没切过去就放掉它先拿的锁。
   useEffect(
-    () => controller.onWorkspaceRequest((id) => void navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })),
+    () => controller.onWorkspaceRequest((id) => navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })),
     [controller, navigate],
   )
 

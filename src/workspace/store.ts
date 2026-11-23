@@ -487,7 +487,8 @@ export function createConsoleController(
   }
 
   // 「请切到工作区」的听众（requestWorkspace）：显示着工作区的界面登记进来，不进存档、不跨窗口。
-  const workspaceRequests = new Set<(id: string) => void>()
+  // 返回的 Promise（路由的 navigate）在切换走完（或被后来的切换顶掉）时结束，requestWorkspace 等它再看切过去没有。
+  const workspaceRequests = new Set<(id: string) => unknown>()
   const update = (change: (current: WorkspaceState) => WorkspaceState): boolean => {
     const current = store.state.workspace
     const next = change(current)
@@ -2007,11 +2008,14 @@ export function createConsoleController(
         if (!had) locks.release(id)
         return fail(hasWorkspace(id) ? t`这个窗口没有在显示工作区` : t`工作区不存在`)
       }
-      for (const listener of workspaceRequests) listener(id)
+      await Promise.allSettled([...workspaceRequests].map((listener) => listener(id)))
+      // 界面没真切过去（导航被后来的切换顶掉、后来那个又拿不到锁）：放掉刚拿的锁，不然这个窗口白占着它，别的窗口也打不开（PR #2298 审查）。
+      // 切过去了的话路由拿锁时本窗口已经持有，锁留着；切到别处成功的那次会把它连同别的一起放掉（claimWorkspace）。
+      if (!had && store.state.workspace.activeWorkspaceId !== id) locks.release(id)
       return ok()
     },
-    /** 界面登记「请切到工作区」的处理；返回注销函数。 */
-    onWorkspaceRequest: (listener: (id: string) => void) => {
+    /** 界面登记「请切到工作区」的处理（可以返回 Promise：切换走完才结束）；返回注销函数。 */
+    onWorkspaceRequest: (listener: (id: string) => unknown) => {
       workspaceRequests.add(listener)
       return () => void workspaceRequests.delete(listener)
     },
