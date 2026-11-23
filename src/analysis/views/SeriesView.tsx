@@ -12,7 +12,7 @@ export const MAX_SERIES = 6
 
 export type SeriesLine = { label: string; kind: 'line' | 'bar'; values: readonly (number | null)[] }
 
-/** 横轴下的状态带：段的单位是行号（行 i 占 [i − 0.5, i + 0.5)），跟第 i 个点对齐。 */
+/** 横轴下的状态带：段的单位是行号（行 i 占 [i − 0.5, i + 0.5)），跟第 i 个点或第 i 根柱对齐。 */
 export type SeriesRegimes = { segments: readonly RegimeSegment[]; states: readonly RegimeState[]; label: string }
 
 /**
@@ -107,8 +107,9 @@ export function SeriesView({
             <RegimeStrip
               segments={regimes.segments}
               states={regimes.states}
-              // 跟上面的线同一套横坐标：第 i 个点在 i / (n − 1)，只有一个点时在正中。
-              scale={(at) => (n > 1 ? at / (n - 1) : 0.5)}
+              // 跟上面的图同一套横坐标：有柱时第 i 根柱的中心在 (i + 0.5) / n（行 i 正好占第 i 格）；
+              // 只有线时第 i 个点在 i / (n − 1)，只有一个点时在正中。
+              scale={(at) => (hasBars ? (at + 0.5) / n : n > 1 ? at / (n - 1) : 0.5)}
               label={regimes.label}
               describe={(segment, state) => {
                 const name = state.name

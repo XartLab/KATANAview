@@ -131,7 +131,7 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 | `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label`；或 `rows`、`buckets`（`label`、`field`、`tone`）、`summary` | 等宽分组，`signed` 时按正负上色并标出 0；给 `rows` 与 `buckets` 时画分好档的分布柱，见下 |
 | `BarList` | `rows`、`nameField`、`valueField`、`detailed`、`upField`、`downField`、`membersField`、`members`、`link`、`sortBy`、`descending`、`limit` | 居中条列表，见下 |
 | `Feed` | `rows`、`timeField`、`nameField`、`typeField`、`map`、`valueField`、`detailField`、`format`、`keyField`、`link`、`limit` | 时间流，见下 |
-| `Series` | `label`、`rows`、`xField`、`series`（`field`、`label`、`kind`）、`format` | 序列图，见下 |
+| `Series` | `label`、`rows`、`xField`、`series`（`field`、`label`、`kind`）、`format`、`regimes`（`field`、`label`、`states`） | 序列图，可带状态带，见下 |
 | `Treemap` | `rows`、`nameField`、`sizes`、`colors`、`groups`（各是 `label`、`field`）、`limit`、`link` | 市场热图，见下 |
 | `Waterfall` | `label`、`rows`、`start`（`label`、`field`）、`steps`、`end`、`format` | 瀑布，见下 |
 | `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
@@ -159,12 +159,16 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 也可以从数据取（`rows` 加 `field`，每个不同的值一个，按出现次数从多到少）。
 
 **分段条（`SegmentBar`）。** 照 TradingView「市场广度」：取 `rows` 的第一行，每段一个字段，按家数比例画一条横条，下面写「段名 家数 · 占比」。
+取不到的段（字段缺、不是数）写「段名 —」，不当成 0；各段都是 0 或都取不到时不画条，只写原因或「—」。
 
 **进度条（`Gauge`）。** 照 TradingView 的进度条和长桥的「情绪」：名字、数、档位词（`level`），一条从 `min` 到 `max` 的进度条，
 下面一句 `note` 说明这个数怎么来的。取表里的一个数用平台函数 `field`。
 
 **分好档的分布柱（`Histogram` 的 `rows` 写法）。** 照长桥「涨跌分布」：取 `rows` 的第一行，每档一个字段，柱顶标家数、柱下写档名；
-下面一行按颜色把各档加起来（`summary`，默认「下跌 · 平 · 上涨」）；`rows` 是 `query` 的结果时右上角写数据时间（`asOf`）。
+取不到的档柱顶写「—」、不画柱，不当成 0；各档都取不到或都是 0（盘前、休市）时不画柱，只写原因或「—」。
+下面一行按颜色把各档的家数加起来（`summary`）：只认 `up`（涨）、`neutral`（平）、`down`（跌）三种颜色，每种写一项、名字自己定，
+不管怎么写都按涨、平、跌的次序排（默认「上涨 · 平 · 下跌」）；给空的 `[]` 不写这一行。`tone` 写成 `warn`、或同一种颜色写了两项，
+定义检查会报错：`warn` 的档照样画柱，只是不进汇总。`rows` 是 `query` 的结果时右上角写数据时间（`asOf`）。
 
 **居中条列表（`BarList`）。** 照 TradingView「板块表现」：每行名称、以中线为零的正负条、涨跌幅，默认按涨跌幅从大到小。
 `detailed` 是长桥「热门板块」的列表模式：再画一条涨跌家数比例条（`upField`、`downField`）和前几只成分股（`membersField`，一列 `{ name, changePercent }`）。
@@ -174,6 +178,15 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 
 **序列图（`Series`）。** 按 `xField`（日子或毫秒时刻）画一条或几条同单位的线（`kind: "line"`）或柱（`"bar"`），只有一个纵轴；
 不同单位分开画，不做双纵轴。最多 6 条，颜色用系列色。
+
+`regimes` 在横轴下加一条状态带：`field` 是每一行里写当时所处状态的字段（如情绪档位），`states` 列出有哪些状态
+（`value` 是字段的取值，`label` 是图例里的名字，`color` 是系列色 1 到 7，不写就按次序挑，跳过别的状态已经写明的色），最多 7 个；
+`label` 是状态带的读屏名，默认「状态」。连着同一状态的几行并成一段，跟上面的点（有柱时跟柱）对齐；取值不在 `states` 里的行断开不画。
+颜色是类别不是好坏，状态靠图例的名字认。例：
+
+```json
+"regimes": { "field": "level", "states": [{ "value": "cold", "label": "冰点" }, { "value": "hot", "label": "高潮" }] }
+```
 
 **市场热图（`Treemap`）。** 照 TradingView 股票市场热图：工具条上「大小来自」「颜色来自」「分组」三个下拉（选项由 `sizes`、`colors`、`groups` 给，
 另有「一样大」「不分组」）；一格一只票，颜色按涨跌分七档，`limit` 是色例两端（默认 ±3%）；点板块名下钻到那个板块，「返回全部」回来；底部色例。

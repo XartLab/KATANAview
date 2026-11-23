@@ -393,7 +393,9 @@ const HistogramApi = {
       summary: z
         .array(z.object({ label: z.string(), tone: z.enum(BADGE_TONES) }).strict())
         .optional()
-        .describe('汇总那一行，按颜色加起来（只认 up、neutral、down，给空的不写这一行）；默认「下跌 · 平 · 上涨」'),
+        .describe(
+          '汇总那一行，按颜色加家数（只认 up、neutral、down，每种一项，按涨、平、跌排；给空的不写这一行）；默认「上涨 · 平 · 下跌」',
+        ),
     })
     .strict(),
 } satisfies ComponentApi
@@ -975,7 +977,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         const value = first?.[segment.field]
         return {
           label: segment.label,
-          value: typeof value === 'number' && Number.isFinite(value) ? value : 0,
+          // 取不到的段写「—」，不当成 0（决策记录 0005），同 Histogram 的档。
+          value: typeof value === 'number' && Number.isFinite(value) ? value : null,
           tone: segment.tone ?? 'neutral',
         }
       })
