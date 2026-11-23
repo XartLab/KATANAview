@@ -2,12 +2,19 @@
 import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
-import { currentDirectory, isDataSourceId, unknownSymbol } from '../connections/data-sources'
+import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
 import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connection'
 import { applyConnectionAction, type ConnectionAction } from '../connections/connection-actions'
 import { mainInstruments } from '../connections/main-instruments'
 import { sourceHealth } from '../connections/source-health'
-import { connectedSources, datasetProvider, decodeDatasetChoices, sourceById } from '../connections/sources'
+import {
+  connectedSources,
+  datasetProvider,
+  decodeDatasetChoices,
+  liveSourceFor,
+  sourceById,
+} from '../connections/sources'
+import type { DataSource } from '../connections/source-types'
 import { now as clockNow } from '../connections/clock'
 import { createBriefBook, type BriefPort } from '../analysis/brief/book'
 import { log } from '../logging/log'
@@ -109,7 +116,13 @@ import {
 } from '../panels/kit/symbol-favorites'
 import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/recent-symbols'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
-import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
+import {
+  applyWatchlistAction,
+  awaitingAddedPrice,
+  decodeWatchlists,
+  stampAddedPrices,
+  type WatchlistAction,
+} from '../panels/kit/watchlists'
 import type {
   ActionResult,
   PanelAction,
@@ -666,15 +679,59 @@ export function createConsoleController(
 
   const watchlistAction = (action: WatchlistAction): ActionResult => {
     const prefs = freshPrefs()
+    // 加进列表时盖上此刻（#2168，加入日与加入以来涨幅）；加入价等实时行情到了再补（fetchAddedPrices）。
+    const at = Date.now()
     const { lists, result } = applyWatchlistAction(
       prefs.watchlists,
       action,
       () => `w-${crypto.randomUUID().slice(0, 8)}`,
-      // 加进列表时盖戳：此刻与品种目录里那只品种最近的价（#2168，加入以来涨幅）；目录里没有价就只有时间。
-      { at: Date.now(), price: (ref) => currentDirectory().quotes.get(ref)?.last },
+      { at },
     )
-    if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
+    if (lists !== prefs.watchlists) {
+      commitPrefs({ ...prefs, watchlists: lists })
+      fetchAddedPrices(awaitingAddedPrice(lists, at), at)
+    }
     return result
+  }
+
+  /**
+   * 新加品种的加入价取实时行情的现价（#2168 审查）：品种目录里的价不能用，A 股目录是上一个交易日盘后包的收盘（昨收），
+   * 盘中加进来的基准就错了。向品种的实时数据源订阅一次（订阅时先推一次现在的，source-types.ts 的约定），
+   * 收到第一批就写进 at 这一刻新加的条目并退订；行情中断也退订。没有实时数据源（没连接）的只有加入时间。
+   */
+  const fetchAddedPrices = (refs: readonly string[], at: number) => {
+    const connections = openSourceIds(freshPrefs().connections)
+    const groups = new Map<DataSource, string[]>()
+    for (const ref of refs) {
+      const source = liveSourceFor(ref, connections)
+      if (source) groups.set(source, [...(groups.get(source) ?? []), ref])
+    }
+    for (const [source, group] of groups) {
+      let done = false
+      let stop: (() => void) | null = null
+      const finish = () => {
+        done = true
+        stop?.()
+      }
+      stop = source.subscribeQuotes(
+        group,
+        (quotes) => {
+          if (done) return
+          const prices = new Map(
+            group.flatMap((ref) => (quotes.has(ref) ? [[ref, quotes.get(ref)!.last] as const] : [])),
+          )
+          const current = freshPrefs()
+          const stamped = stampAddedPrices(current.watchlists, at, prices)
+          if (stamped !== current.watchlists) commitPrefs({ ...current, watchlists: stamped })
+          finish()
+        },
+        (live) => {
+          if (!live) finish()
+        },
+      )
+      // 数据源在订阅当下就推了（同步）：那时 stop 还没拿到。
+      if (done) stop()
+    }
   }
 
   /**

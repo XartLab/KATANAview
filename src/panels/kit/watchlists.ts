@@ -30,8 +30,8 @@ export type WatchlistSection = {
   autoName?: ListAutoName
 }
 /**
- * addedAt / addedPrice：加进这张列表的时刻（毫秒）与那一刻的最新价（#2168，TSP 的「加入日期、加入以来涨幅」）。
- * 旧条目没有这两个字段，显示「—」，不补；加入时数据源没给价的只有 addedAt。
+ * addedAt / addedPrice：加进这张列表的时刻（毫秒）与加入后收到的第一笔实时行情的现价（#2168，TSP 的「加入日期、加入以来涨幅」）。
+ * 旧条目没有这两个字段，显示「—」，不补；加入时没有实时行情（没连接）的只有 addedAt。
  */
 export type WatchlistSymbol = { type: 'symbol'; ref: string; addedAt?: number; addedPrice?: number }
 export type WatchlistItem = WatchlistSymbol | WatchlistSection
@@ -267,20 +267,51 @@ function cleanSymbols(symbols: readonly string[]): string[] | string {
   return out
 }
 
-/** 加品种时盖的戳：此刻与取最新价的办法（store 给，纯函数里不读时钟）。 */
-export type AddStamp = { at: number; price: (ref: string) => number | undefined }
+/** 加品种时盖的戳：此刻（store 给，纯函数里不读时钟）。加入价要等实时行情，到了由 stampAddedPrices 补上。 */
+export type AddStamp = { at: number }
 
 /** 挪到别的列表的品种带着原来的加入时间与价；新加的盖这一刻的戳。 */
 function symbolItem(ref: string, stamp?: AddStamp, carry?: ReadonlyMap<string, WatchlistSymbol>): WatchlistSymbol {
   const old = carry?.get(ref)
   if (old) return { ...old }
-  const price = stamp?.price(ref)
-  return {
-    type: 'symbol',
-    ref,
-    ...(stamp ? { addedAt: stamp.at } : {}),
-    ...(price !== undefined && price > 0 ? { addedPrice: price } : {}),
-  }
+  return { type: 'symbol', ref, ...(stamp ? { addedAt: stamp.at } : {}) }
+}
+
+/** at 这一刻新加、还在等加入价的品种（每个只列一次）。 */
+export const awaitingAddedPrice = (lists: readonly Watchlist[], at: number): string[] => [
+  ...new Set(
+    lists.flatMap((list) =>
+      list.items.flatMap((item) =>
+        item.type === 'symbol' && item.addedAt === at && item.addedPrice === undefined ? [item.ref] : [],
+      ),
+    ),
+  ),
+]
+
+/**
+ * 补加入价（#2168）：at 这一刻新加、还没有加入价的条目写上 prices 里的价（实时行情到了才知道）。
+ * 之后删掉、重新加过（加入时间不是 at 了）的不补；没有可补的返回原数组。
+ */
+export function stampAddedPrices(
+  lists: readonly Watchlist[],
+  at: number,
+  prices: ReadonlyMap<string, number>,
+): Watchlist[] {
+  let changed = false
+  const next = lists.map((list) => {
+    let touched = false
+    const items = list.items.map((item): WatchlistItem => {
+      if (item.type !== 'symbol' || item.addedAt !== at || item.addedPrice !== undefined) return item
+      const price = prices.get(item.ref)
+      if (price === undefined || !(price > 0)) return item
+      touched = true
+      return { ...item, addedPrice: price }
+    })
+    if (!touched) return list
+    changed = true
+    return { ...list, items }
+  })
+  return changed ? next : (lists as Watchlist[])
 }
 
 /** 加品种：已经在的跳过；放不下的不加，结果里说明。 */

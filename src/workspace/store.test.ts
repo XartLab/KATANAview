@@ -4,7 +4,8 @@ import { watchlistSymbols } from '../panels/kit/watchlists'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
-import { loadDirectory } from '../connections/data-sources'
+import { currentDirectory, loadDirectory } from '../connections/data-sources'
+import { liveSourceFor } from '../connections/sources'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import type { Drawing } from '@katanaview/chart'
 import {
@@ -1018,6 +1019,39 @@ describe('控制台状态', () => {
       expect.any(Number),
       expect.any(Number),
     ])
+  })
+
+  it('加入价取实时行情的现价，不取品种目录里的价（A 股目录是上一个交易日的收盘，#2168 审查）', async () => {
+    const ref = 'SIM1USDT-PERP.SIM'
+    // 只冻住 Date：目录在 T0 取，加品种在六小时后，模拟行情的价按时刻算，两份价不一样。
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const { controller } = setup()
+      controller.setConnection('service:sim', true)
+      vi.setSystemTime(Date.UTC(2026, 10, 20, 2))
+      loadDirectory(['service:sim'], true)
+      await vi.waitFor(() => expect(currentDirectory().quotes.get(ref)).toBeDefined())
+      const directoryPrice = currentDirectory().quotes.get(ref)!.last
+      vi.setSystemTime(Date.UTC(2026, 10, 20, 8))
+      const livePrice = await new Promise<number>((resolve) => {
+        const stop = liveSourceFor(ref, ['service:sim'])!.subscribeQuotes([ref], (quotes) => {
+          const last = quotes.get(ref)?.last
+          if (last === undefined) return
+          stop()
+          resolve(last)
+        })
+      })
+      expect(livePrice).not.toBe(directoryPrice)
+      // 连上模拟行情时空列表会先填进主要品种（可能已经有它）：先去掉再加，加入时间就是这一刻。
+      controller.watchlistAction({ type: 'remove', list: 'w-default', symbols: [ref] })
+      controller.watchlistAction({ type: 'add', list: 'w-default', symbols: [ref] })
+      const item = () =>
+        controller.store.state.prefs.watchlists[0].items.find((entry) => entry.type === 'symbol' && entry.ref === ref)
+      expect(item()).toMatchObject({ addedAt: Date.UTC(2026, 10, 20, 8) })
+      await vi.waitFor(() => expect(item()).toMatchObject({ addedPrice: livePrice }))
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('品种收藏跟账户走：存进偏好、刷新后还在；Agent 走同一个入口并记日志；别处改了这边收到存储事件就换成存储里的', () => {
