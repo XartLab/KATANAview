@@ -12752,13 +12752,33 @@ msgstr "Component \"{0}\": {prop} must come from a platform function (call: …)
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 {prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值与刻度线；要用就写 \"display\": \"meter\"（或 needle、sync），不用就删掉 {prop}"
-msgstr "Component {0}: {prop} is only drawn when display is meter, needle or sync; the default progress bar (bar) draws no thresholds or limit line. Set \"display\": \"meter\" (or needle, sync) to use it, or remove {prop}"
+msgid "组件 {0} 的 {prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值；要用就写 \"display\": \"meter\"（或 needle、sync），不用就删掉 {prop}"
+msgstr "Component {0}: {prop} is only drawn when display is meter, needle or sync; the default progress bar (bar) draws no thresholds. Set \"display\": \"meter\" (or needle, sync) to use it, or remove {prop}"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {prop}：只在 display 是 tile（KPI 瓦片）时画，迷你线（line）只画走势；要用就写 \"display\": \"tile\"，不用就删掉 {prop}"
+msgstr "Component {0}: {prop} is only drawn when display is tile (KPI tile); the plain sparkline (line) draws only the trend. Set \"display\": \"tile\" to use it, or remove {prop}"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 children 要恰好两个 id：一窄一宽"
 msgstr "Component {0} needs exactly two child ids in children: one narrow, one wide"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 mark：只在 display 是 meter 或 sync 时画，进度条（bar）和指针（needle）不画刻度线；要用就写 \"display\": \"meter\"（或 sync），不用就删掉 mark"
+msgstr "Component {0}: mark is only drawn when display is meter or sync; the progress bar (bar) and the needle draw no limit line. Set \"display\": \"meter\" (or sync) to use it, or remove mark"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 note：只在 display 是 lcd（读数窗）时画，默认的读数卡不画；要用就写 \"display\": \"lcd\"，不用就删掉 note"
+msgstr "Component {0}: note is only drawn when display is lcd (LCD window); the default readout card does not draw it. Set \"display\": \"lcd\" to use it, or remove note"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 tone：写了 light 就画成指示灯，灯的颜色由 light 定，tone 不起作用；删掉 tone，或不要灯就删掉 light"
+msgstr "Component {0}: tone has no effect once light is set: the badge is drawn as a status light whose color comes from light. Remove tone, or remove light if you do not want the light"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts

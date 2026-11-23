@@ -12,7 +12,7 @@ export const lightOf = (light: Readonly<Record<string, LedState>>, text: string)
  */
 export function StatusLight({ text, state }: { text: string; state: LedState }) {
   return (
-    <Cluster className="kc-an-status" gap="space-2" align="center">
+    <Cluster gap="space-2" align="center">
       <span aria-hidden="true">
         <Led state={state} label={text} />
       </span>

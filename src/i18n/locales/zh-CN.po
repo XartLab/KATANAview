@@ -12752,13 +12752,33 @@ msgstr "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 {prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值与刻度线；要用就写 \"display\": \"meter\"（或 needle、sync），不用就删掉 {prop}"
-msgstr "组件 {0} 的 {prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值与刻度线；要用就写 \"display\": \"meter\"（或 needle、sync），不用就删掉 {prop}"
+msgid "组件 {0} 的 {prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值；要用就写 \"display\": \"meter\"（或 needle、sync），不用就删掉 {prop}"
+msgstr "组件 {0} 的 {prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值；要用就写 \"display\": \"meter\"（或 needle、sync），不用就删掉 {prop}"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {prop}：只在 display 是 tile（KPI 瓦片）时画，迷你线（line）只画走势；要用就写 \"display\": \"tile\"，不用就删掉 {prop}"
+msgstr "组件 {0} 的 {prop}：只在 display 是 tile（KPI 瓦片）时画，迷你线（line）只画走势；要用就写 \"display\": \"tile\"，不用就删掉 {prop}"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 children 要恰好两个 id：一窄一宽"
 msgstr "组件 {0} 的 children 要恰好两个 id：一窄一宽"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 mark：只在 display 是 meter 或 sync 时画，进度条（bar）和指针（needle）不画刻度线；要用就写 \"display\": \"meter\"（或 sync），不用就删掉 mark"
+msgstr "组件 {0} 的 mark：只在 display 是 meter 或 sync 时画，进度条（bar）和指针（needle）不画刻度线；要用就写 \"display\": \"meter\"（或 sync），不用就删掉 mark"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 note：只在 display 是 lcd（读数窗）时画，默认的读数卡不画；要用就写 \"display\": \"lcd\"，不用就删掉 note"
+msgstr "组件 {0} 的 note：只在 display 是 lcd（读数窗）时画，默认的读数卡不画；要用就写 \"display\": \"lcd\"，不用就删掉 note"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 tone：写了 light 就画成指示灯，灯的颜色由 light 定，tone 不起作用；删掉 tone，或不要灯就删掉 light"
+msgstr "组件 {0} 的 tone：写了 light 就画成指示灯，灯的颜色由 light 定，tone 不起作用；删掉 tone，或不要灯就删掉 light"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts

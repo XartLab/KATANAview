@@ -666,7 +666,7 @@ describe('组件卡的画法（#669）', () => {
         level="Warm"
       />,
     )
-    expect(bar).toContain('k-meter is-bar kc-an-meter" data-tone="accent"')
+    expect(bar).toContain('k-meter is-bar" data-tone="accent"')
     expect(bar).toContain('k-meter-fill" style="width:72%"')
     expect(bar).toContain('k-meter-mark" style="left:90%"')
     expect(bar).toContain('k-meter-value">72.00%')
@@ -754,6 +754,82 @@ describe('组件卡的画法（#669）', () => {
     expect(tile).toContain('停在 14:32 · 上游格式变了')
     // 没停住的不写。
     expect(textOf(<LcdFigure label="NAV" shown={formatValue(0.025, 'percent')} present />)).not.toContain('停在')
+  })
+
+  it('默认的进度条收到停住的值也写停住（#669 第二轮独立审查）：条照最后一次的数画，下面写停在什么时候和原因，不像现价', () => {
+    setDisplayZone('utc')
+    const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: serverProblem('上游格式变了') }
+    const html = textOf(
+      <GaugeView
+        label="Seal rate"
+        value={formatValue({ stale, value: 0.72 }, 'percent', { signed: false })}
+        share={0.72}
+      />,
+    )
+    expect(html).toContain('kc-an-gauge-value">72.00%')
+    expect(html).toContain('style="width:72%"')
+    expect(html).toContain('停在 14:32 · 上游格式变了')
+    expect(
+      textOf(<GaugeView label="Seal rate" value={formatValue(0.72, 'percent', { signed: false })} share={0.72} />),
+    ).not.toContain('停在')
+  })
+
+  it('仪表停住时不按阈值转琥珀、红，换成停用的灰（#669 第二轮独立审查）', () => {
+    const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: serverProblem('上游格式变了') }
+    for (const tone of ['warn', 'danger'] as const) {
+      const held = textOf(
+        <MeterGauge
+          label="Load"
+          shown={formatValue({ stale, value: 0.9 }, 'percent', { signed: false })}
+          share={0.9}
+          display="bar"
+          tone={tone}
+        />,
+      )
+      expect(held, tone).toContain('data-tone="off"')
+      expect(held, tone).not.toContain(`data-tone="${tone}"`)
+    }
+    // 没停住的照阈值的颜色。
+    expect(
+      textOf(
+        <MeterGauge
+          label="Load"
+          shown={formatValue(0.9, 'percent', { signed: false })}
+          share={0.9}
+          display="bar"
+          tone="warn"
+        />,
+      ),
+    ).toContain('data-tone="warn"')
+  })
+
+  it('指针形态不画刻度线，读屏也不说有刻度线；点阵条照旧画（#669 第二轮独立审查）', () => {
+    const needle = textOf(
+      <MeterGauge
+        label="RS"
+        shown={formatValue(25, 'number')}
+        share={0.25}
+        display="gauge"
+        tone="accent"
+        markShare={0.5}
+        markLabel="Limit"
+      />,
+    )
+    expect(needle).not.toContain('k-meter-mark')
+    expect(needle).not.toContain('Limit')
+    const bar = textOf(
+      <MeterGauge
+        label="RS"
+        shown={formatValue(25, 'number')}
+        share={0.25}
+        display="bar"
+        tone="accent"
+        markShare={0.5}
+        markLabel="Limit"
+      />,
+    )
+    expect(bar).toContain('k-meter-mark" style="left:50%"')
+    expect(bar).toContain('(Limit 50%)')
   })
 
   it('瓦片没写标题时，读屏说走势，不留空名字加冒号（#669 独立审查）', () => {

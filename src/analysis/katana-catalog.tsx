@@ -193,7 +193,7 @@ const ReadoutApi = {
       size: z.enum(['sm', 'lg']).optional().describe('lg 只给组件里最要紧的那个数'),
       cite: CITE.optional(),
       display: z.enum(['card', 'lcd']).optional().describe('lcd 读数窗，只给少数关键数'),
-      note: DynamicStringSchema.optional().describe('lcd 数下的小字'),
+      note: DynamicStringSchema.optional().describe('lcd 数下的小字（只 lcd 画）'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -341,11 +341,11 @@ const GaugeApi = {
         .enum(['bar', 'meter', 'needle', 'sync'])
         .optional()
         .describe(
-          'meter 点阵条、needle 指针刻度（0–100 是 min 到 max 的百分位）、sync 齿条（只给进度）；阈值与 mark 只在这三种画',
+          'meter 点阵条、needle 指针刻度（0–100 是 min 到 max 的百分位）、sync 齿条（只给进度）；阈值只在这三种画，mark 只在 meter、sync 画',
         ),
       warnAbove: z.number().optional().describe('到此转琥珀'),
       dangerBelow: z.number().optional().describe('低于转红'),
-      mark: z.number().optional().describe('上限线'),
+      mark: z.number().optional().describe('上限线（meter、sync）'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -356,7 +356,10 @@ const SparklineApi = {
     .object({
       values: DynamicValueSchema.describe('一列数，从旧到新（如 closes 的结果）'),
       label: DynamicStringSchema.optional().describe('标题'),
-      display: z.enum(['line', 'tile']).optional().describe('tile KPI 瓦片，要写 value'),
+      display: z
+        .enum(['line', 'tile'])
+        .optional()
+        .describe('tile KPI 瓦片，要写 value；value 到 lowerIsBetter 只 tile 画'),
       value: DynamicNumberSchema.optional().describe('tile 的数'),
       format: z.enum(VALUE_FORMATS).optional().describe('tile 的数的写法'),
       change: DynamicNumberSchema.optional().describe('变化（小数）'),
@@ -538,7 +541,7 @@ const BadgeApi = {
       light: z
         .record(z.string(), z.enum(['off', 'on', 'ok', 'warn', 'danger']))
         .optional()
-        .describe('指示灯 { 取值: off|on|ok|warn|danger }，没列的熄；只给真实状态'),
+        .describe('指示灯 { 取值: off|on|ok|warn|danger }，没列的熄；只给真实状态；写了它不写 tone'),
     })
     .strict(),
 } satisfies ComponentApi

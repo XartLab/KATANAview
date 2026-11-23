@@ -26,7 +26,7 @@ export function LcdFigure({
   cite?: ReactNode
 }) {
   const figure = (
-    <Cluster className="kc-an-figure" gap="space-1" align="end">
+    <Cluster gap="space-1" align="end">
       <Lcd
         label={label}
         value={present ? shown.text : null}

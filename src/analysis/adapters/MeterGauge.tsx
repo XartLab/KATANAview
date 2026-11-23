@@ -23,7 +23,9 @@ export function meterTone(
  * needle 是一根指针加 0/25/50/75/100 的刻度，sync 是带齿的分段条加右侧大百分比。
  * 名字与数永远在（卡：不做「只有一根条」）；档位词跟在名字后面，说明放在悬停里（看板格子里不摊开，跟默认的进度条一样）。
  * share 是数在 min 到 max 之间的位置（0 到 1）；取不到时（null）条是空的、数那里写原因、颜色退成停用。
- * 停住的值（决策记录 0037）跟读数窗一个口径：条照最后一次的数画，下面一行写「停在 14:32 · 原因」。
+ * 停住的值（决策记录 0037）跟读数窗一个口径：条照最后一次的数画，下面一行写「停在 14:32 · 原因」；
+ * 颜色不按阈值转琥珀、红（那是在说现在的数），换成停用的灰（#669 第二轮独立审查）。
+ * 刻度线（mark）只有 meter、sync 画：Meter 的指针形态（gauge）不画它，传进去读屏还会说有一根刻度线，所以不传。
  */
 export function MeterGauge({
   label,
@@ -46,10 +48,10 @@ export function MeterGauge({
   level?: string
   note?: string
 }) {
+  const mark = display === 'gauge' || markShare === null || markShare === undefined ? undefined : markShare * 100
   return (
     <div className="kc-an-gauge-hover" title={note}>
       <Meter
-        className="kc-an-meter"
         label={
           level ? (
             <>
@@ -62,10 +64,10 @@ export function MeterGauge({
         value={(share ?? 0) * 100}
         max={100}
         valueText={shown.text}
-        tone={tone}
+        tone={shown.stale ? 'off' : tone}
         display={display}
-        mark={markShare === null || markShare === undefined ? undefined : markShare * 100}
-        markLabel={markLabel}
+        mark={mark}
+        markLabel={mark === undefined ? undefined : markLabel}
       />
       {shown.stale && <StaleNote className="is-inline" at={shown.stale.at} reason={shown.stale.reason} />}
     </div>

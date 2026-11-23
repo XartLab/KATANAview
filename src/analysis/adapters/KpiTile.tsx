@@ -39,7 +39,6 @@ export function KpiTile({
       : t`走势，${points} 个点`
   return (
     <SparkTile
-      className="kc-an-tile"
       label={label}
       value={present ? shown.text : null}
       series={series}
