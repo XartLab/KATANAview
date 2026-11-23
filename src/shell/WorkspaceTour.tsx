@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover, PopoverAnchor, PopoverContent } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
+import { Popper } from 'radix-ui/internal'
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { hotkeyKeys, isHotkey } from '../hotkeys/match'
+import { createPortal } from 'react-dom'
+import { hotkeyAria, isHotkey } from '../hotkeys/match'
 import type { ConsoleController } from '../workspace/store'
 import { TOUR_STEPS } from './workspace-tour'
 import { WorkspaceTourCard } from './WorkspaceTourCard'
 
 // 工作区教程（#2290）：照 OKX 网页版的 3 步工作区引导（2026-11-23 实测），卡片贴着这一步讲的真实元素出现，元素外面画一圈高亮。
 // 浮层皮肤照设计稿 Overlays（components/Overlays/README.md：Popover 材质、从目标处升起、不做超过 40% 的遮罩变暗）：
-// 这里不加遮罩，也不挡操作，点卡片外面不关；「跳过」「完成」或 Esc 关掉，由外壳记成看过（个人偏好 workspaceTourSeen）。
+// 这里不加遮罩，也不挡操作，点卡片外面不关；「跳过」「完成」或焦点在卡片里时按 Esc 关掉，由外壳记成看过（个人偏好 workspaceTourSeen）。
+//
+// 定位只用 Radix 的 Popper（Popover 底下定位的那一层，radix-ui/internal），不用 Popover：Popover 的内容是 DismissableLayer，
+// 它在 document 的捕获阶段收 Esc，卡片是最上层时焦点在卡片外按 Esc 也被它 preventDefault，工作区里看 defaultPrevented 的 Esc
+// （关设置栏 panels/kit/SettingsDock.tsx、丢交易草稿 panels/chart/TradeOverlay.tsx）就都失灵了。所以卡片外的 Esc 一概不碰，
+// 卡片里的 Esc 由卡片自己的 onKeyDown 接。Tab 不在卡片里打转（WAI-ARIA 非模态对话框），按到头就照文档顺序出去。
 //
 // 焦点：首次自己弹出来时不动焦点（OKX 那边焦点怎么走没测，待核对）：自己冒出来的东西不打断手上的事，正在打字时回车、空格也不会按到「下一步」。
 // 从菜单打开的是用户要看，焦点放进卡片。卡片开着时 F6 在卡片和工作区之间来回（快捷键表 workspaceTour.focus）。
@@ -26,7 +32,10 @@ function findTarget(selectors: readonly string[]): Element | null {
   return null
 }
 
-/** 找不到目标时卡片停在哪：窗口水平居中、上三分之一处。 */
+/**
+ * 找不到目标时卡片停在哪：窗口水平居中、上三分之一处。锚点每次量都现算，窗口变了大小时 Popper 自己重新定位（floating-ui 的 autoUpdate 在窗口上听 resize），
+ * 卡片跟着挪到新窗口的这个位置（e2e/journeys/j01-first-open.spec.ts 的教程用例断言）。
+ */
 const fallbackRect = () => new DOMRect(window.innerWidth / 2, window.innerHeight / 3, 0, 0)
 
 // 目标的框读成字符串，useSyncExternalStore 才拿得到稳定的快照；量不到是空串。
@@ -107,7 +116,7 @@ export function WorkspaceTour({
   store: ConsoleController['store']
   /** 一出来就把焦点放进卡片：从菜单打开的是 true，首次自己弹出来的是 false。 */
   takeFocus: boolean
-  /** 「跳过」「完成」或 Esc：外壳记成看过并卸下教程。 */
+  /** 「跳过」「完成」或焦点在卡片里时按 Esc：外壳记成看过并卸下教程。 */
   onClose: () => void
   /** 进卡片之前拿着焦点的元素不在了，焦点回哪（菜单按钮、工作区）。 */
   returnFocus: () => HTMLElement | null
@@ -121,7 +130,7 @@ export function WorkspaceTour({
     () => rectKey(targets),
     () => '',
   )
-  // Radix 的虚拟锚点：量到的框一变就换一个锚点对象，Radix 按锚点是不是同一个对象决定要不要重新定位卡片；量不到就停在窗口中间。
+  // Popper 的虚拟锚点：量到的框一变就换一个锚点对象，Popper 按锚点是不是同一个对象决定要不要重新定位卡片；量不到就停在窗口中间。
   const anchor = useMemo(() => ({ current: { getBoundingClientRect: () => rectOf(ring) ?? fallbackRect() } }), [ring])
   const [left = 0, top = 0, width = 0, height = 0] = ring ? ring.split(',').map(Number) : []
   const card = useRef<HTMLDivElement>(null)
@@ -133,71 +142,80 @@ export function WorkspaceTour({
   }
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || !isHotkey(event, 'workspaceTour.focus')) return
-    // 模态窗口开着时不切：它外面的界面是惰性的，切出去也会被它抢回去。Radix 的模态窗口把外面的节点（包括这张卡片）标成 aria-hidden（aria-hidden 包的 hideOthers）。
+    // 模态窗口开着时不切：它外面的界面是惰性的，切出去也会被它抢回去。Radix 的模态窗口把外面的节点标成 aria-hidden（aria-hidden 包的 hideOthers），
+    // 但它不藏 aria-live 区域和它的上级（aria-hidden 1.2.6 的 hideOthers 把 [aria-live] 加进保留名单）：卡片里有换步的通告区，卡片本身不会被标上，
+    // 所以看要放焦点的「下一步」被没被标上。
     const container = card.current
-    if (!container || container.closest('[aria-hidden="true"]')) return
+    const into = container?.querySelector<HTMLElement>('.kc-tour-next')
+    if (!container || !into || into.closest('[aria-hidden="true"]')) return
     event.preventDefault()
     if (container.contains(document.activeElement)) back()?.focus()
-    else container.querySelector<HTMLElement>('.kc-tour-next')?.focus()
+    else into.focus()
+  })
+  // 一出来：记下卡片外面拿着焦点的元素；从菜单打开的把焦点放进卡片。
+  const onMount = useEffectEvent(() => {
+    cameFrom.current = focusOutside(card.current)
+    if (takeFocus) card.current?.querySelector<HTMLElement>('.kc-tour-next')?.focus()
+  })
+  // 卸下以后：焦点还在别处（没进过卡片，或浏览器点按钮不给焦点）就不动；跟着卡片丢了（落到 body）才还回去。
+  const onUnmount = useEffectEvent(() => {
+    if (!focusOutside(null)) back()?.focus()
   })
   useEffect(() => {
     const listener = (event: KeyboardEvent) => onKeyDown(event)
     window.addEventListener('keydown', listener)
-    return () => window.removeEventListener('keydown', listener)
+    onMount()
+    return () => {
+      window.removeEventListener('keydown', listener)
+      onUnmount()
+    }
   }, [])
   return (
     <>
       {ring && <div className="kc-tour-ring" aria-hidden="true" style={{ left, top, width, height }} />}
-      <Popover
-        open
-        onOpenChange={(open) => {
-          if (!open) onClose()
-        }}
-      >
-        <PopoverAnchor virtualRef={anchor} />
-        <PopoverContent
-          ref={card}
-          className="kc-tour-pop"
-          side="bottom"
-          align="start"
-          sideOffset={RING_OUTSET + CARD_GAP}
-          collisionPadding={EDGE_PADDING}
-          aria-label={t`工作区教程`}
-          aria-keyshortcuts={hotkeyKeys('workspaceTour.focus')}
-          onInteractOutside={(event) => event.preventDefault()}
-          // Esc 只在焦点在卡片里时关教程：工作区里拖面板、画图时按 Esc 是取消那件事，不连带把教程关了、记成看过。
-          onEscapeKeyDown={(event) => {
-            if (!(event.target instanceof Element && event.target.closest('.kc-tour-pop'))) event.preventDefault()
-          }}
-          // 从外面进卡片（F6、Tab、点按钮）：记下从哪来。从 body 进来的（之前没有焦点）不改记录。
-          onFocus={(event) => {
-            const from = event.relatedTarget
-            if (from instanceof HTMLElement && from !== document.body && !event.currentTarget.contains(from))
-              cameFrom.current = from
-          }}
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            const container = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
-            cameFrom.current = focusOutside(container)
-            if (takeFocus) container?.querySelector<HTMLElement>('.kc-tour-next')?.focus()
-          }}
-          // 焦点还在别处（没进过卡片，或浏览器点按钮不给焦点）就不动；跟着卡片丢了才还回去。Radix 的非模态弹层默认是还给触发器，这里没有触发器。
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            if (!focusOutside(null)) back()?.focus()
-          }}
-        >
-          <WorkspaceTourCard
-            step={step}
-            onBack={() => setStep((value) => Math.max(0, value - 1))}
-            onNext={() => {
-              if (step >= TOUR_STEPS.length - 1) onClose()
-              else setStep(step + 1)
+      {/* 挂到 body 上（跟别的弹层一样），不被工作区的层叠上下文压住；用 react-dom 的 createPortal 当次渲染就挂上，一出来就能放焦点。 */}
+      {createPortal(
+        <Popper.Root>
+          <Popper.Anchor virtualRef={anchor} />
+          <Popper.Content
+            ref={card}
+            role="dialog"
+            // 皮肤与入场动效接弹层的：data-slot 与 data-state 照 @katana-ui/react 的 PopoverContent（motion.css 的从触发处升起、theme.css 的盒模型）。
+            data-slot="popover-content"
+            data-state="open"
+            className="kc-tour-pop"
+            side="bottom"
+            align="start"
+            sideOffset={RING_OUTSET + CARD_GAP}
+            collisionPadding={EDGE_PADDING}
+            aria-label={t`工作区教程`}
+            aria-keyshortcuts={hotkeyAria('workspaceTour.focus')}
+            // Esc 只在焦点在卡片里时关教程（React 的 onKeyDown 只收卡片里发出的）：工作区里拖面板、画图、关设置栏时按 Esc 是那件事的，不连带把教程关了、记成看过。
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.defaultPrevented) return
+              event.preventDefault()
+              onClose()
             }}
-            onSkip={onClose}
-          />
-        </PopoverContent>
-      </Popover>
+            // 从外面进卡片（F6、Tab、点按钮）：记下从哪来。从 body 进来的（之前没有焦点）不改记录。
+            onFocus={(event) => {
+              const from = event.relatedTarget
+              if (from instanceof HTMLElement && from !== document.body && !event.currentTarget.contains(from))
+                cameFrom.current = from
+            }}
+          >
+            <WorkspaceTourCard
+              step={step}
+              onBack={() => setStep((value) => Math.max(0, value - 1))}
+              onNext={() => {
+                if (step >= TOUR_STEPS.length - 1) onClose()
+                else setStep(step + 1)
+              }}
+              onSkip={onClose}
+            />
+          </Popper.Content>
+        </Popper.Root>,
+        document.body,
+      )}
     </>
   )
 }
