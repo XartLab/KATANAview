@@ -10,7 +10,10 @@ export type Bucket = { label: string; count: number | null; tone: BadgeTone }
 /** 目录的颜色名到 DistributionBars 的色调（同 GaugeBar 的四种，KatanaUI #109 第 6 项）：没有琥珀，warn 落到强调。 */
 const DIST_TONE: Record<BadgeTone, DistributionTone> = { neutral: 'muted', up: 'up', down: 'down', warn: 'accent' }
 
-/** 汇总行只认涨 / 平 / 跌三项（DistributionBars 按色调加家数）；目录里写成 warn 的汇总项没有对应，不出现。 */
+/**
+ * 汇总行只认涨 / 平 / 跌三项（DistributionBars 按色调加家数，次序固定为涨、平、跌）。
+ * 写成 warn 的、同一色调写了两项的，定义检查（definition.ts 的 checkHistogram）先拦下来报错，到不了这里。
+ */
 function totalsOf(summary: readonly { label: string; tone: BadgeTone }[]): DistributionTotals {
   const totals: DistributionTotals = {}
   for (const item of summary) {
@@ -22,7 +25,8 @@ function totalsOf(summary: readonly { label: string; tone: BadgeTone }[]): Distr
 
 /**
  * Histogram 件分好档那一种（rows + buckets）的画法：KatanaUI 的 DistributionBars（#2192，原来是应用自己的分布柱，#443 照长桥「涨跌分布」）。
- * 柱顶标家数、柱下写档名，下面一行按色调汇总（给空的 summary 就不写这一行）；取不到的档写「—」不画柱，一档都没有数时写原因。
+ * 柱顶标家数、柱下写档名，下面一行按色调汇总（给空的 summary 就不写这一行）；取不到的档写「—」不画柱。
+ * 各档都取不到、或读到的都是 0（盘前、休市）时，照旧画法只写原因或「—」，不画一排 0 柱。
  * 标题与右上角的数据时间是件外面的一行（DistributionBars 只画柱）；类名留着 kc-an-buckets，看板里的紧凑间距认它。
  */
 export function DistributionChart({
@@ -39,6 +43,8 @@ export function DistributionChart({
   reason?: string | Problem | null
 }) {
   const { t } = useLingui()
+  // 一档有家数才画柱；都是 0 或取不到时给 DistributionBars 空的一列，它写 empty（原因或「—」）。
+  const counted = buckets.some((bucket) => bucket.count !== null && bucket.count > 0)
   return (
     <figure className="kc-an-buckets">
       {(label || asOf) && (
@@ -49,7 +55,7 @@ export function DistributionChart({
       )}
       <DistributionBars
         label={label || t`分档分布`}
-        bins={buckets.map((bucket, i) => ({
+        bins={(counted ? buckets : []).map((bucket, i) => ({
           key: `${i}`,
           label: bucket.label,
           count: bucket.count,

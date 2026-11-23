@@ -237,6 +237,31 @@ function checkHeadlineValue(part: unknown, at: string): Problem[] {
   return problems
 }
 
+/**
+ * Histogram 分好档的汇总行（summary，#2192）：DistributionBars 只按涨 / 平 / 跌三种色调加家数，一种色调一项，次序固定为涨、平、跌。
+ * 写成 warn 的项没有对应的汇总、同一色调写两项时后一项盖掉前一项，画出来跟写的不一样，所以在渲染前拦下来。
+ */
+function checkHistogram(item: AnalysisComponent, pointer: string): Problem[] {
+  if (!Array.isArray(item.summary)) return []
+  const problems: Problem[] = []
+  const seen = new Set<string>()
+  for (const [i, entry] of item.summary.entries()) {
+    const tone = isObject(entry) ? entry.tone : undefined
+    if (typeof tone !== 'string') continue
+    const at = `${pointer}/summary/${i}/tone`
+    if (tone === 'warn')
+      problems.push(
+        msg`${at}：汇总只按 up（涨）、neutral（平）、down（跌）三种颜色加家数，没有 warn；改成这三种之一，或删掉这一项`,
+      )
+    else if (seen.has(tone))
+      problems.push(
+        msg`${at}：汇总里已经有一项是 ${tone}，同一种颜色只写一项（家数按颜色加，写两项会只剩后一项）；删掉重复的这项，或改成还没用的颜色`,
+      )
+    seen.add(tone)
+  }
+  return problems
+}
+
 /** 输入控件：值绑在 /params/<名字> 上，数据模型的 params 里要有它的默认值（数、选项之一）。 */
 function checkInput(item: AnalysisComponent, dataModel: unknown): Problem[] {
   const path = isObject(item.value) ? item.value.path : undefined
@@ -284,6 +309,7 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     if (item.component === 'Readout' || item.component === 'Headline')
       problems.push(...checkCite(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'Plot') problems.push(...checkPlot(item as AnalysisComponent, `/components/${i}`))
+    if (item.component === 'Histogram') problems.push(...checkHistogram(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'NumberInput' || item.component === 'Select' || item.component === 'DateRange')
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {

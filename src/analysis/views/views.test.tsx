@@ -312,6 +312,22 @@ describe('分析组件的画法', () => {
     )
     expect(empty).not.toContain('k-gauge-seg')
     expect(empty).toContain('not ready')
+    // 取不到的段写「—」不当成 0；负数不是家数，同样写「—」、不算进占比；家数带千分位（#2192 独立审查）。
+    const partial = renderToStaticMarkup(
+      <SegmentGauge
+        label="Breadth"
+        segments={[
+          { label: 'Up', value: 3000, tone: 'up' },
+          { label: 'Flat', value: null, tone: 'neutral' },
+          { label: 'Down', value: -5, tone: 'down' },
+          { label: 'Broken', value: 1000, tone: 'warn' },
+        ]}
+      />,
+    )
+    expect(partial).toContain('<li data-tone="up">Up 3,000 · 75.0%</li>')
+    expect(partial).toContain('<li data-tone="muted">Flat —</li>')
+    expect(partial).toContain('<li data-tone="down">Down —</li>')
+    expect(partial).toContain('<li data-tone="accent">Broken 1,000 · 25.0%</li>')
   })
 
   it('进度条：标出数的位置、档位词与说明；取不到时写原因、不画填充', () => {
@@ -382,6 +398,21 @@ describe('分析组件的画法', () => {
     )
     expect(missing).toContain('data-empty="true"')
     expect(missing).toContain('not ready')
+    // 各档都读到 0（盘前、休市）也照旧画法：不画一排 0 柱和汇总，只写原因或「—」（#2192 独立审查）。
+    const zeros = textOf(
+      <DistributionChart
+        buckets={buckets.map((bucket) => ({ ...bucket, count: bucket.count === null ? null : 0 }))}
+        summary={summary}
+        reason="market closed"
+      />,
+    )
+    expect(zeros).toContain('data-empty="true"')
+    expect(zeros).toContain('market closed')
+    expect(zeros).not.toContain('k-dist-bar')
+    expect(zeros).not.toContain('distribution-totals')
+    expect(
+      textOf(<DistributionChart buckets={buckets.map((bucket) => ({ ...bucket, count: 0 }))} summary={summary} />),
+    ).toContain('<p class="k-dist-empty">—</p>')
   })
 
   it('时间流：新的在上面，写时间、名字、类型、数值', () => {
@@ -485,6 +516,26 @@ describe('分析组件的画法', () => {
     expect(textOf(<SeriesView labels={['a']} series={series} regimes={{ ...none, label: 'Mood' }} />)).not.toContain(
       'k-regime',
     )
+  })
+
+  it('序列图的状态带跟柱对齐（#2192 独立审查）：有柱时第 i 行占第 i 根柱那一格，不按折线的点排', () => {
+    const regimes = seriesRegimes([{ mood: 'cold' }, { mood: 'hot' }, { mood: 'hot' }, { mood: 'hot' }], {
+      field: 'mood',
+      states: [
+        { value: 'cold', label: 'Cold' },
+        { value: 'hot', label: 'Hot', color: 3 },
+      ],
+    })
+    const html = textOf(
+      <SeriesView
+        labels={['a', 'b', 'c', 'd']}
+        series={[{ label: 'Count', kind: 'bar', values: [1, 2, 3, 4] }]}
+        regimes={{ ...regimes, label: 'Mood' }}
+      />,
+    )
+    // 四根柱各占四分之一：第一行在第一格（0 到 25%），后三行在后三格；按折线排会是 0 到 16.7%。
+    expect(html).toContain('data-state="cold" style="left:0%;width:25%;background-color:var(--series-1)"')
+    expect(html).toContain('data-state="hot" style="left:25%;width:75%;background-color:var(--series-3)"')
   })
 
   it('市场热图：一格一只票，按板块分块，工具条有大小、颜色（#2192 换成 MarketHeatmap）', () => {

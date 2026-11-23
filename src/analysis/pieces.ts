@@ -195,10 +195,23 @@ export type RegimeFields = {
  */
 const REGIME_COLORS: readonly RegimeColor[] = [1, 2, 4, 7, 3, 5, 6]
 
-const regimeColor = (value: number | undefined, index: number): RegimeColor =>
+const isRegimeColor = (value: number | undefined): value is RegimeColor =>
   value !== undefined && Number.isInteger(value) && value >= 1 && value <= 7
-    ? (value as RegimeColor)
-    : REGIME_COLORS[index % REGIME_COLORS.length]!
+
+/**
+ * 每个状态的颜色：写了的照写的；没写的按 REGIME_COLORS 的次序挑，跳过别的状态已经写明的色，免得两态同色。
+ * states 最多 7 个、系列色正好 7 个，只有写的人自己写重了才会不够，那时再从头轮。
+ */
+function regimeColors(given: readonly (number | undefined)[]): RegimeColor[] {
+  const taken = new Set(given.filter(isRegimeColor))
+  const free = REGIME_COLORS.filter((color) => !taken.has(color))
+  let next = 0
+  return given.map((value) => {
+    if (isRegimeColor(value)) return value
+    const i = next++
+    return free[i] ?? REGIME_COLORS[i % REGIME_COLORS.length]!
+  })
+}
 
 /**
  * Series 的状态带（#2192，KatanaUI #109 第 7 项的 RegimeStrip）：每一行的 field 是当时所处的状态，连着相同的几行并成一段。
@@ -208,11 +221,8 @@ export function seriesRegimes(
   rows: readonly TableRow[],
   f: RegimeFields,
 ): { segments: RegimeSegment[]; states: RegimeState[] } {
-  const states = f.states.map((state, i) => ({
-    id: state.value,
-    name: state.label,
-    color: regimeColor(state.color, i),
-  }))
+  const colors = regimeColors(f.states.map((state) => state.color))
+  const states = f.states.map((state, i) => ({ id: state.value, name: state.label, color: colors[i]! }))
   const known = new Set(states.map((state) => state.id))
   const segments: RegimeSegment[] = []
   rows.forEach((row, i) => {

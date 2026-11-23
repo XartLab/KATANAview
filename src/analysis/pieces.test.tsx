@@ -272,6 +272,16 @@ describe('新增件：行 → 件的数据', () => {
       ['b', 'B', 2],
       ['c', 'C', 6],
     ])
+    // 没写颜色的跳过别的状态写明的色，两态不同色（#2192 独立审查）。
+    const mixed = seriesRegimes([], {
+      field: 'm',
+      states: [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B', color: 1 },
+        { value: 'c', label: 'C' },
+      ],
+    })
+    expect(mixed.states.map((state) => state.color)).toEqual([2, 1, 4])
   })
 
   it('Rating：取第一行，缺任何一个数的盘不画', () => {

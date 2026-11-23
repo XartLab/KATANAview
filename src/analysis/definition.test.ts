@@ -82,6 +82,49 @@ describe('分析组件定义的校验', () => {
     expect(check({ component: 'FilterPills', label: 'x', value: { path: '/status' } }).ok).toBe(true)
   })
 
+  it('Histogram 的汇总只认 up、neutral、down 各一项：写成 warn 或同色写两项的报错，告诉怎么改（#2192 独立审查）', () => {
+    const histogram = (summary: unknown) => {
+      const result = checkDefinition({
+        title: 't',
+        components: [
+          {
+            id: 'root',
+            component: 'Histogram',
+            rows: { call: 'query', args: { dataset: 'cn.breadth' } },
+            buckets: [{ label: '涨停', field: 'limitUp', tone: 'up' }],
+            summary,
+          },
+        ],
+      })
+      return result.ok ? [] : result.problems.map(shown)
+    }
+    expect(
+      histogram([
+        { label: '跌', tone: 'down' },
+        { label: '平', tone: 'neutral' },
+        { label: '涨', tone: 'up' },
+      ]),
+    ).toEqual([])
+    expect(histogram([])).toEqual([])
+    expect(histogram(undefined)).toEqual([])
+    expect(
+      histogram([
+        { label: '涨', tone: 'up' },
+        { label: '炸板', tone: 'warn' },
+      ]),
+    ).toEqual([
+      '/components/0/summary/1/tone：汇总只按 up（涨）、neutral（平）、down（跌）三种颜色加家数，没有 warn；改成这三种之一，或删掉这一项',
+    ])
+    expect(
+      histogram([
+        { label: '涨', tone: 'up' },
+        { label: '涨停', tone: 'up' },
+      ]),
+    ).toEqual([
+      '/components/0/summary/1/tone：汇总里已经有一项是 up，同一种颜色只写一项（家数按颜色加，写两项会只剩后一项）；删掉重复的这项，或改成还没用的颜色',
+    ])
+  })
+
   it('缺标题、不是对象、没有组件', () => {
     expect(problems(null)).toEqual(['定义要是一个对象，有 title、components、dataModel 三项'])
     expect(problems({ components: ok.components })).toEqual(['缺标题（title）'])
