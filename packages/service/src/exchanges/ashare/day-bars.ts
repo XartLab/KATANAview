@@ -15,7 +15,7 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { isTradingDay } from '@katanaview/market/rules'
-import type { ServiceClock } from '@katanaview/market/wire'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import { UpstreamError, type Provider } from '../http.ts'
 import { beijingDate, isoDate } from './periods.ts'

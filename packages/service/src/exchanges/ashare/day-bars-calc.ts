@@ -8,15 +8,8 @@
 // - 百日新高：终点那天收盘 ≥ 前 99 个交易日调整后收盘的最大值，100 天都有数才判。位置：终点收盘 ÷ 近 150 个交易日调整后最高价的最大值，150 天都有数才算。
 
 import { boardOf } from '@katanaview/market/rules'
-import {
-  CN_NEW_HIGH,
-  CN_PERIOD_RANK,
-  CN_RPS,
-  describeDataset,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_NEW_HIGH, CN_PERIOD_RANK, CN_RPS } from '@katanaview/market/wire/cn/history'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { DayFile } from './day-bars.ts'
 import { closeOf } from './pools.ts'
 

@@ -34,6 +34,7 @@ export const cnPeriodRankParams = z
 export const CN_PERIOD_RANK: DatasetDefinition<typeof cnPeriodRankParams> = {
   id: 'cn.periodRank',
   name: 'Period change ranking',
+  shape: 'table',
   params: cnPeriodRankParams,
   fields: [
     field('rank', 'Rank', 'number', 'value'),
@@ -59,6 +60,7 @@ export const cnRpsParams = cnTradeDateParams
 export const CN_RPS: DatasetDefinition<typeof cnRpsParams> = {
   id: 'cn.rps',
   name: 'Relative strength (RPS)',
+  shape: 'table',
   params: cnRpsParams,
   fields: [
     field('symbol', 'Symbol', 'text', 'key'),
@@ -85,6 +87,7 @@ export const cnNewHighParams = cnTradeDateParams
 export const CN_NEW_HIGH: DatasetDefinition<typeof cnNewHighParams> = {
   id: 'cn.newHigh',
   name: '100-day new highs',
+  shape: 'table',
   params: cnNewHighParams,
   fields: [
     field('symbol', 'Symbol', 'text', 'key'),
@@ -110,6 +113,7 @@ export const cnBoardMembersParams = z.object({ board: z.string().max(60) }).stri
 export const CN_BOARD_MEMBERS: DatasetDefinition<typeof cnBoardMembersParams> = {
   id: 'cn.boardMembers',
   name: 'Sector members',
+  shape: 'table',
   params: cnBoardMembersParams,
   fields: [
     field('rank', 'Rank', 'number', 'value'),
@@ -136,6 +140,7 @@ export const cnSentimentHistoryParams = z.object({ days: z.coerce.number().int()
 export const CN_SENTIMENT_HISTORY: DatasetDefinition<typeof cnSentimentHistoryParams> = {
   id: 'cn.sentimentHistory',
   name: 'Sentiment history',
+  shape: 'series',
   params: cnSentimentHistoryParams,
   fields: [
     field('date', 'Date', 'text', 'key'),

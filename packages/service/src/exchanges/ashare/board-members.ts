@@ -12,13 +12,8 @@
 //   不用涨幅自己判；涨停池取不到时整列是 null，不写 false。
 // 没有时间戳：描述的时刻按交易日推（盘中是此刻，收盘后是那天 15:00），同 sina-flow.ts。
 
-import {
-  CN_BOARD_MEMBERS,
-  describeDataset,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_BOARD_MEMBERS } from '@katanaview/market/wire/cn/history'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { UpstreamError, type Provider } from '../http.ts'
 import { marketHours } from './periods.ts'
 import { closeOf, tradeDate } from './pools.ts'

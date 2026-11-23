@@ -36,16 +36,18 @@ import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import {
   CN_ANNOUNCEMENTS,
   CN_AUCTION,
-  CN_BOARD_MEMBERS,
-  CN_NEW_HIGH,
-  CN_PERIOD_RANK,
-  CN_RPS,
-  CN_SENTIMENT_HISTORY,
   CN_FUTURES,
   CN_FUTURES_OI,
   CN_GLOBAL_INDICES,
   CN_OVERSEAS,
 } from '@katanaview/market/wire/cn/premarket'
+import {
+  CN_BOARD_MEMBERS,
+  CN_NEW_HIGH,
+  CN_PERIOD_RANK,
+  CN_RPS,
+  CN_SENTIMENT_HISTORY,
+} from '@katanaview/market/wire/cn/history'
 import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
 import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { type Message } from '@katanaview/market/wire/message'

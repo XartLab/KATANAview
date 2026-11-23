@@ -9,13 +9,8 @@
 
 import { cnSentimentRow } from '@katanaview/market/cn-pools-derived'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
-import {
-  CN_SENTIMENT_HISTORY,
-  describeDataset,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_SENTIMENT_HISTORY } from '@katanaview/market/wire/cn/history'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Archive } from './archive.ts'
 import { settledAt } from './archive.ts'
 import { wantedDays } from './day-bars.ts'
