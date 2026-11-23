@@ -84,6 +84,25 @@ describe('运行宿主', () => {
     expect(publishTools).toHaveBeenCalledTimes(1)
   })
 
+  it('工具说明变了（页面换了版本）就重交；没变不重复交', async () => {
+    vi.spyOn(localService, 'endpoint').mockReturnValue(ENDPOINT)
+    let specs = [{ name: 'describe', description: 'v1', inputSchema: {} }]
+    vi.spyOn(chat, 'getBuiltinToolHost').mockReturnValue({
+      run: vi.fn(),
+      specs: () => [],
+      allSpecs: () => specs,
+    } as never)
+    const publishTools = vi.fn(async () => ({ status: 200 }))
+    const stop = startRunHost({ pageCalls: async () => [], pageCallResult: vi.fn(), publishTools } as never, 10)
+    await vi.waitFor(() => expect(publishTools).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(publishTools).toHaveBeenCalledTimes(1)
+    specs = [{ name: 'describe', description: 'v2', inputSchema: {} }]
+    await vi.waitFor(() => expect(publishTools).toHaveBeenCalledTimes(2))
+    stop()
+    expect(publishTools).toHaveBeenLastCalledWith(specs)
+  })
+
   it('客户端取调用读 /page-calls，认身份；交结果走 /page-calls/<id>/result', async () => {
     const seen: { url: string; method: string | undefined; body: unknown }[] = []
     const fetchImpl = async (url: string, init: RequestInit = {}) => {

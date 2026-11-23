@@ -100,7 +100,9 @@ export function createPageCallQueue({
       return true
     },
     lastTakeAt: () => lastTake,
-    windowOpen: (withinMs) => lastTake !== null && now() - lastTake <= withinMs,
+    // 页面正在执行取走的调用时不会再来取（运行宿主一轮做完才取下一轮），慢的读（数据集）会超过 withinMs：手上有没交回的也算开着。
+    windowOpen: (withinMs) =>
+      (lastTake !== null && now() - lastTake <= withinMs) || [...entries.values()].some((entry) => entry.taken),
     size: () => entries.size,
     close() {
       for (const entry of entries.values()) entry.settle(null)

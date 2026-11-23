@@ -255,7 +255,7 @@ export const HOST_POLL_MS = 1000
 export function startRunHost(client = tasksClient, interval = HOST_POLL_MS): () => void {
   const handled = new Set<string>()
   let busy = false
-  // 工具说明交给了哪一次服务（每次启动 token 不同）：服务有回应就算交过，不回应（没连上）下一轮再试；老版本服务没有这个接口，回 404 也不再重试。
+  // 工具说明交过了没有：服务有回应就算交过，不回应（没连上）下一轮再试；老版本服务没有这个接口，回 404 也不再重试。
   let published: string | null = null
   const tick = async () => {
     // 没连上服务就不问：这里不去触发服务的发现（别的界面开着它才有）。
@@ -264,8 +264,10 @@ export function startRunHost(client = tasksClient, interval = HOST_POLL_MS): () 
     busy = true
     try {
       const host = getBuiltinToolHost()
-      if (host && published !== endpoint.token && (await client.publishTools(host.allSpecs())) !== null)
-        published = endpoint.token
+      // 按「这次服务 + 这份说明」记：服务重启（token 变了）或页面换了版本（说明变了）都重交。
+      const specs = host?.allSpecs()
+      const key = specs ? `${endpoint.token}\n${JSON.stringify(specs)}` : null
+      if (specs && published !== key && (await client.publishTools(specs)) !== null) published = key
       for (const call of await client.pageCalls()) {
         if (handled.has(call.callId)) continue
         handled.add(call.callId)

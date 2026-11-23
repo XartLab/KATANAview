@@ -60,6 +60,17 @@ describe('页面待执行队列', () => {
     expect(queue.windowOpen(3000)).toBe(false)
   })
 
+  it('页面手上有没交回的调用也算窗口开着：慢的调用执行期间不来取，别的调用不误报「没开窗口」', () => {
+    let at = 1000
+    const queue = createPageCallQueue({ now: () => at })
+    const slow = queue.enqueue(input)
+    queue.take()
+    at = 9000
+    expect(queue.windowOpen(3000)).toBe(true)
+    queue.deliver(slow.callId, { text: 'done', isError: false })
+    expect(queue.windowOpen(3000)).toBe(false)
+  })
+
   it('每个范围一个队列：别的范围取不到', () => {
     const service = createPageCallsService()
     service.of('main').enqueue(input)
