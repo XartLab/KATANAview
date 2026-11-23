@@ -206,7 +206,10 @@ test('maximize-key: 焦点在自选的搜索框里按 Alt+Enter 不最大化；�
   await expect(panes(page)).toHaveCount(before)
   await expect(spare.getByRole('button', { name: '还原' })).toHaveCount(0)
 
-  await spare.getByRole('heading', { name: '自选', exact: true }).click()
+  // 点标题栏里没有控件的空白处（标题 h2 是读屏用的隐藏元素，用户点不到它），焦点离开搜索框。
+  const spot = await grabPoint(spare)
+  await page.mouse.click(spot.x, spot.y)
+  await expect(search).not.toBeFocused()
   await page.keyboard.press('Alt+Enter')
   await expect(panes(page)).toHaveCount(1)
   await expect(spare.getByRole('button', { name: '还原' })).toBeVisible()
