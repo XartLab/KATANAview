@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // vipdoc 路径的校验与记录文件的读取：不存在、不是文件夹、不像 vipdoc、没权限都带原因；通达信安装目录往里走一层；坏文件报出来。
-import { WireError } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

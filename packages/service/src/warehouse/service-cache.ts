@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { createHistoryCache, type HistoryCache, type HistoryStore } from '@katanaview/market'
-import type { HistoryCacheControl, HistoryCacheStatus, ServedFeed } from '@katanaview/market/wire'
+import { createHistoryCache, type HistoryCache, type HistoryStore } from '@katanaview/market/history-cache'
+import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
+import type { HistoryCacheStatus } from '@katanaview/market/wire/protocol'
+import type { ServedFeed } from '@katanaview/market/wire/source'
 import { ASHARE_SOURCE_ID } from '../exchanges/ashare/index.ts'
 import { createBackfill, scheduleAshareSettle, type Backfill, type BackfillReport } from './backfill.ts'
 import { createFeedBackfillSource, createWarehouseBarStore } from './bars-store.ts'

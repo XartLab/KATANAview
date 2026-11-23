@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import type { MarginSettingView } from '@katanaview/market/wire'
+import type { MarginSettingView } from '@katanaview/market/wire/trading'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { NumberInput } from '../../ui/NumberInput'

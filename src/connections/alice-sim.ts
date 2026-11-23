@@ -12,7 +12,7 @@ import {
   type ChatSession,
   type ChatSnapshot,
 } from './chat-backend'
-import { previousTradingDay } from '@katanaview/market'
+import { previousTradingDay } from '@katanaview/market/rules'
 
 // 模拟 Agent：在内存里照 OpenAlice 的 Web 对话接口回话，只给开发服务器里用（打包出来的构建里没有，决策记录 0009）。
 // 回话按脚本走，用来把对话面板的每种样子走一遍：思考、工具调用与结果、流式写字、要人回答的权限卡、停止。

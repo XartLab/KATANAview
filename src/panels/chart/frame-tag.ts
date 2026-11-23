@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseFrame } from '@katanaview/market'
+import { parseFrame } from '@katanaview/market/frames'
 
 /**
  * 时间周期在按钮、图例、菜单上的写法，照 TradingView：5m、1h、D、2D、W、1M（2026-10-17 评审定，TradingView 的周期按钮就是这么写的）。

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { marketStatusOf, type Instrument, type MarketStatus } from '@katanaview/market'
+import { marketStatusOf, type MarketStatus } from '@katanaview/market/market-status'
+import { type Instrument } from '@katanaview/market/instruments'
 import { useEffect, useState } from 'react'
 
 /** 多久重算一次：状态在整分钟上变（11:30 午休），一秒一次，跨过边界时图例最多晚一秒。 */

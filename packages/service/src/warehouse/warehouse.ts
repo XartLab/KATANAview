@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { OHLCV_INTERVAL_NS, UINT64_MAX, msToNs, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
+import { OHLCV_INTERVAL_NS, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'
+import { UINT64_MAX, msToNs } from '@katanaview/market/wire/standard/fixed'
 import {
   FRAME_OPEN,
   concatColumns,

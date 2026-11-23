@@ -6,7 +6,7 @@
 // 历史行情的块缓存（#394 PR 5）：数据目录下的 history/，没有数据目录就只用内存；币安与 OKX 回放共用。
 
 import { join } from 'node:path'
-import type { HistoryCacheControl } from '@katanaview/market/wire'
+import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'

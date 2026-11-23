@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isCnVenue, parseSymbolRef } from '@katanaview/market'
+import { isCnVenue, parseSymbolRef } from '@katanaview/market/catalog'
 import type { MarketScope } from '../catalog'
 
 // 品种检索的市场语境（#2235）：A 股语境里检索入口换成「沪 / 深 / 北 / 指数 / ETF」，不再摆计价货币与永续这类加密货币的筛选。

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { CN_SEGMENTS, type CnSegment } from '@katanaview/market'
+import { CN_SEGMENTS, type CnSegment } from '@katanaview/market/catalog'
 import { translateText } from '../../i18n/translate-message'
 
 // A 股语境里的快捷筛选（#2235，规则见 search-market.ts）：全部 · 沪 · 深 · 北 · 指数 · ETF，最后一个按钮回到通用的检索入口（加密货币等别的市场）。

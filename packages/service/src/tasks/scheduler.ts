@@ -5,7 +5,7 @@
 
 import type { FiredMarkers } from './fired-marker.ts'
 import { computeNextRun, scheduleCatchesUp } from './schedule-expr.ts'
-import { isTradingDay, localClock } from '@katanaview/market'
+import { isTradingDay, localClock } from '@katanaview/market/rules'
 import { scheduleOf, tradingDaysOnly, type Task } from './task.ts'
 
 /** 到点之后多久内还算「按时」（扫描每秒一次，留一分钟的余量）；超过算错过（开服务前就该跑了）：起步值，待定（#1981），没有实测。 */

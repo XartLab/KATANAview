@@ -3,7 +3,8 @@
 // 单位与列、同股多条上榜原因保留多行、机构专用席位单独标、日子对不上不冒充、当天傍晚前的空表是 not_ready、翻页、每日存档，
 // 以及整个连接器打在假上游上取一次。响应形状照 stock-sdk 的列名与 #447 调研笔记第 3 节，数据是自己写的。不连外网。
 import { describe, expect, it } from 'vite-plus/test'
-import { WireError, type ServiceClock } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { createArchive } from './archive.ts'

@@ -11,7 +11,7 @@
 //   所以订阅的改动攒 SYNC_MS 一批发，一批里每 BATCH 个流一条消息。
 // - 24 小时断线、serverShutdown 事件：收到后马上换一条连接（restart），不等它自己断。
 
-import { textOf, type Message, type Text } from '@katanaview/market/wire'
+import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import type { Network } from '../../network/network.ts'
 import { createReconnectingSocket, type CloseInfo, type ReconnectingSocket } from '../reconnecting-socket.ts'
 import type { BackoffOptions } from '../backoff.ts'

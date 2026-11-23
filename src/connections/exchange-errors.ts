@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
-import type { Upstream } from '@katanaview/market/wire'
+import type { Upstream } from '@katanaview/market/wire/protocol'
 import type { FailureField, VaultFailure } from './connection-vault'
 
 // 交易所的错误按排障清单写成一句话，并指到出错的输入（#1650，规格 #1648 实现决定 4；清单的做法参照 Wick Hunter、CryptoCopy、

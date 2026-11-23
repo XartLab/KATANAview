@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Fragment, useMemo, useState } from 'react'
-import { symbolTimeZone } from '@katanaview/market'
+import { symbolTimeZone } from '@katanaview/market/catalog'
 import { filterZoneRows, zoneRows } from '../time/zone-list'
 import { TextInput } from '../ui/TextInput'
 import { activeWorkspace } from '../workspace/model'

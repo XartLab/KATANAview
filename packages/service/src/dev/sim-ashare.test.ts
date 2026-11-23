@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 模拟行情作为 A 股的能力提供方（#1614）：模拟的 A 股用真实场所（品种 id「代码.场所」），不用换 ref；目录里只留 A 股场所的品种，没有的 A 股报 not_found。
 import { simBars, SIM_INSTRUMENTS } from '@katanaview/market/sim'
-import { WireError, type ServiceClock } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { describe, expect, it } from 'vite-plus/test'
 import { simAshareProvider } from './sim-source.ts'
 

@@ -6,7 +6,8 @@
 // - 能映射的是标准数据集（不是 TSP 的日 K、实时行情那几类），所以哪些字段必填、要什么写法，从标准定义的字段推出来。
 // 校验的结果是带路径的问题清单（code + 路径），界面按 code 翻成文字；配置能用之前必须一项问题都没有。
 
-import { CN_DATASETS, type DatasetDefinition, type DatasetField } from '@katanaview/market/wire'
+import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
+import { type DatasetDefinition, type DatasetField } from '@katanaview/market/wire/dataset'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
 

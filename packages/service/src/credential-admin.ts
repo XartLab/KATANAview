@@ -20,7 +20,8 @@
 // 请求体读到上限就断，不回显：任何错误回答里都没有请求体的内容。
 
 import type { IncomingMessage } from 'node:http'
-import type { Message, Role } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
+import type { Role } from '@katanaview/market/wire/trading'
 
 export const CREDENTIALS_PATH = '/credentials/'
 /** 请求体上限：三段密钥加起来远不到 1 KiB，留 4 KiB。 */

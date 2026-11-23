@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { SourceInfo } from '@katanaview/market/wire'
+import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { describe, expect, it } from 'vite-plus/test'
 import { newConnection, type Connection } from './connection'
 import { describeConnection, type ConnectionChannels, type ConnectionContext } from './connection-state'

@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  CAPABILITY_IDS,
-  CN_INDICES,
-  CN_NEWS,
-  describeDataset,
-  type DatasetDefinition,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { CN_INDICES } from '@katanaview/market/wire/cn/market'
+import { CN_NEWS } from '@katanaview/market/wire/cn/attention'
+import { describeDataset, type DatasetDefinition } from '@katanaview/market/wire/dataset'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { serviceSources } from '../connections/service-sources'
 import { listDatasets } from './datasets'

@@ -7,7 +7,7 @@ import {
   venueById,
   type Category,
   type ProductType,
-} from '@katanaview/market'
+} from '@katanaview/market/catalog'
 import { msg } from '@lingui/core/macro'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { translateText } from '../../i18n/translate-message'

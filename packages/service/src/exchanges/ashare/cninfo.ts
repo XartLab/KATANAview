@@ -10,14 +10,9 @@
 //   所以这里取这个类别再按标题含「增持」或「减持」筛。类别名对应的是 AKShare 的 stock_zh_a_disclosure_report_cninfo 的写法（待核对：没有上游文档）。
 // 标题是上市公司写的文字，Agent 读到按外部内容对待（前端 agent-trust.ts）。
 
-import {
-  CN_ANNOUNCEMENTS,
-  describeDataset,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
-import { isTradingDay, previousTradingDay } from '@katanaview/market'
+import { CN_ANNOUNCEMENTS } from '@katanaview/market/wire/cn/premarket'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import { PoolUnavailableError, stockRef } from './pools.ts'

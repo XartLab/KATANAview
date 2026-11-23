@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { createRemoteSource, setReplay } from '@katanaview/market/wire'
+import { createRemoteSource, setReplay } from '@katanaview/market/wire/remote'
 import { generateToken } from '../access.ts'
 import { createService, type Service } from '../server.ts'
 import { createScope, systemClock } from '../sources.ts'

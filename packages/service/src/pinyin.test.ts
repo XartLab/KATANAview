@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { emptyFilter, formatSymbolRef, parseSymbolQuery, searchInstruments, type Instrument } from '@katanaview/market'
+import { emptyFilter, formatSymbolRef } from '@katanaview/market/catalog'
+import { parseSymbolQuery } from '@katanaview/market/query'
+import { searchInstruments, type Instrument } from '@katanaview/market/instruments'
 import { pinyinOf, withPinyin } from './pinyin.ts'
 
 // 拼音的生成（#2235）：默认读音、多音字的首字母候选、ST 等前缀、字母数字原样；再用生成出来的目录走一遍真实的搜索排序。

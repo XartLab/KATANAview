@@ -7,7 +7,8 @@
 // 这台机器（境外出口）上东方财富的 push2 一族常连不上，这个接口是另一个域名，实测约 3 秒回（见 #1801 的超时调查）。
 // 标题、正文是上游写的文字（Agent 读到按外部内容对待，前端 agent-trust.ts）。表缓存 60 秒（刷新间隔），几个格子共用一次。
 
-import { CN_NEWS, describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire'
+import { CN_NEWS } from '@katanaview/market/wire/cn/attention'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { secidStockRef } from './symbols.ts'
 import { createTableCache } from './table-cache.ts'

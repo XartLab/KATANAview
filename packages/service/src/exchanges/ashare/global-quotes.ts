@@ -14,15 +14,8 @@
 //   [[日期, 开, 高, 低, 收, 量], …] 从 2009 年起整段给（每个品种约 250KB），没有区间参数，所以按品种缓存一整天。
 // 这些都是公开网页接口，不是官方 API。每一项取不到就占一行、数值列是 null（不悄悄少行）；整家上游都取不到才整张失败，写原因。
 
-import {
-  CN_FUTURES,
-  CN_GLOBAL_INDICES,
-  CN_OVERSEAS,
-  describeDataset,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_FUTURES, CN_GLOBAL_INDICES, CN_OVERSEAS } from '@katanaview/market/wire/cn/premarket'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { decodeGbk, decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createTableCache } from './table-cache.ts'
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { pinyin, polyphonic } from 'pinyin-pro'
-import type { Instrument } from '@katanaview/market'
+import type { Instrument } from '@katanaview/market/instruments'
 
 // 品种简称的拼音（#2235）：本机服务建目录时按简称生成、随目录下发，前端不再算（A 股一张目录五千多只，每次搜索都算太费）。
 // 库是 pinyin-pro（MIT，3.29.5，2026-10-10 发布；用法读自 github.com/zh-lx/pinyin-pro 的 README，2026-11-21）：

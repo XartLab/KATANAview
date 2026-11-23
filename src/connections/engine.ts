@@ -6,17 +6,16 @@ import { t } from '@lingui/core/macro'
 import {
   ENGINE_INSTANCE_OPS,
   engineFresh,
-  request,
   stopReason,
-  WireError,
   type EngineInstanceCommand,
-  type EngineBudgetResult,
   type EngineSetParamsResult,
-  type InstanceBudget,
   type EngineStopResult,
   type EngineView,
-  type Link,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/engine'
+import { request } from '@katanaview/market/wire/remote'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type EngineBudgetResult, type InstanceBudget } from '@katanaview/market/wire/engine-budget'
+import { type Link } from '@katanaview/market/wire/link'
 import { serviceLink } from './service-sources'
 
 /** 停止的进度：idle 没按过；pending 等回执；ok 引擎确认停了；failed 没确认（桥不在、超时、引擎说失败）。 */

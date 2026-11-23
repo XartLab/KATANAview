@@ -3,7 +3,8 @@
 // 上游各家的写法：腾讯 sh600519 / sz000001 / bj920992，东方财富 secid 1.600519（沪）/ 0.000001（深、京）。
 // 品种类别按代码段认（下面的 KIND_RULES）：股票交给市场包的 boardOf（板块），ETF 与指数这里认；别的（债券、回购、B 股……）这一版不进目录。
 
-import { boardOf, flagsOf, type Instrument, type SecurityKind } from '@katanaview/market'
+import { boardOf, flagsOf, type SecurityKind } from '@katanaview/market/rules'
+import { type Instrument } from '@katanaview/market/instruments'
 import { withPinyin } from '../../pinyin.ts'
 
 export type AshareVenue = 'XSHG' | 'XSHE' | 'BJSE'

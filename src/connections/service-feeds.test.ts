@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { LocalServiceMonitor, LocalServiceState, ServiceEndpoint } from './local-service'
 import { applyServiceMessage, startServiceFeeds, type ServiceFeeds, type ServiceMessage } from './service-feeds'

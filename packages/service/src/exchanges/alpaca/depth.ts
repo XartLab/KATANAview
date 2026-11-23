@@ -4,8 +4,10 @@
 // 界面上盘口梯会只有一行买、一行卖；能力声明的说明里写明「只有买一卖一」。重连后不补（报价是状态，不是事件，下一条就是新的现状）。
 
 import { feedText } from './feed-text.ts'
-import { fromFixed, nsToMs, UNDEF_PRICE, type RecordOf, type ServedStatusListener } from '@katanaview/market/wire'
-import type { DepthUpdate } from '@katanaview/market'
+import { fromFixed, nsToMs, UNDEF_PRICE } from '@katanaview/market/wire/standard/fixed'
+import { type RecordOf } from '@katanaview/market/wire/standard/records'
+import { type ServedStatusListener } from '@katanaview/market/wire/source'
+import type { DepthUpdate } from '@katanaview/market/datafeed'
 import { subscribeLive } from './live.ts'
 import { quoteRecord } from './records.ts'
 import type { StreamHub } from './stream.ts'
