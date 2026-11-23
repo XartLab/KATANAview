@@ -78,22 +78,26 @@ export function placeWizardChart(
 /**
  * F10：打开当前品种的资料（品种详情，它跟联动组的品种走）。工作区里已有品种详情就切过去，没有就在当前面板右边新开一个；
  * 再让它跟上当前品种：当前面板在联动组里就把它接进同一个组，没在组里就直接给它这个品种。
+ * 没有当前品种（没有画品种的面板，或它还没选品种）就什么也不开、返回 null：开出来也是一张空的详情。
  */
 export function openSymbolDetails(
   controller: Pick<ConsoleController, 'store' | 'showPanel' | 'placePanel' | 'panelAction'>,
-) {
+): ActionResult | null {
   const workspace = activeWorkspace(controller.store.state.workspace)
   const source = wizardTarget(workspace)
+  if (!source || source.symbol === null) return null
+  const symbol = source.symbol
   const exists = workspace.layout.panes.some((pane) => pane.widgets.some((widget) => widget.kind === 'symbolDetails'))
-  const opened: ActionResult =
-    !exists && source ? controller.placePanel(source.id, 'symbolDetails') : controller.showPanel('symbolDetails')
-  if (!opened.ok || !opened.id || !source || source.kind === 'symbolDetails') return opened
+  const opened: ActionResult = exists
+    ? controller.showPanel('symbolDetails')
+    : controller.placePanel(source.id, 'symbolDetails')
+  if (!opened.ok || !opened.id || source.kind === 'symbolDetails') return opened
   const details = findWidget(controller.store.state.workspace, opened.id)?.widget
   if (!details) return opened
   if (source.group !== null) {
     if (details.group !== source.group)
       return controller.panelAction(details.id, { type: 'group', group: source.group })
-  } else if (details.group === null && source.symbol !== null && details.symbol !== source.symbol)
-    return controller.panelAction(details.id, { type: 'symbol', symbol: source.symbol })
+  } else if (details.group === null && details.symbol !== symbol)
+    return controller.panelAction(details.id, { type: 'symbol', symbol })
   return opened
 }

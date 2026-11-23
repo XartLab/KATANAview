@@ -180,6 +180,17 @@ describe('openSymbolDetails：F10', () => {
     expect(loose.calls).toEqual([['n', { type: 'symbol', symbol: '600519.XSHG' }]])
   })
 
+  it('没有可取的品种（没有画品种的面板，或它还没选品种）：什么也不开，不开出一张空的详情（#2289 审查）', () => {
+    const none = setup([widget('l', 'watchlist', null, null)], widget('n', 'symbolDetails', null, null))
+    expect(openSymbolDetails(none.controller as never)).toBeNull()
+    expect(none.controller.showPanel).not.toHaveBeenCalled()
+    expect(none.controller.placePanel).not.toHaveBeenCalled()
+    const empty = setup([widget('c', 'chart', null, 'A')], widget('n', 'symbolDetails', null, null))
+    expect(openSymbolDetails(empty.controller as never)).toBeNull()
+    expect(empty.controller.showPanel).not.toHaveBeenCalled()
+    expect(empty.controller.placePanel).not.toHaveBeenCalled()
+  })
+
   it('已经在同一个组里就什么也不改', () => {
     const { controller, calls } = setup([
       widget('c', 'chart', 'A.XSHG', 'A'),
