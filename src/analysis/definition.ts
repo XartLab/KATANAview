@@ -121,6 +121,11 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Sparkline: ['values'],
 }
 
+/** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */
+const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
+  Sparkline: ['value', 'change'],
+}
+
 /** 两个里给一个就行的显示数据的属性：分布可以画一列数（values），也可以画分好档的表（rows）。 */
 const EITHER_PROPS: Readonly<Record<string, readonly string[]>> = {
   Histogram: ['values', 'rows'],
@@ -289,6 +294,11 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {
       const given = item[prop]
       if (!isObject(given) || typeof given.call !== 'string')
+        problems.push(msg`组件 ${item.id} 的 ${prop} 要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
+    }
+    for (const prop of OPTIONAL_DATA_PROPS[String(item.component)] ?? []) {
+      const given = item[prop]
+      if (given !== undefined && (!isObject(given) || typeof given.call !== 'string'))
         problems.push(msg`组件 ${item.id} 的 ${prop} 要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
     }
     const either = EITHER_PROPS[String(item.component)]

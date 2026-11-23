@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { SparkTile } from '@katana-ui/react/quant'
+import { useLingui } from '@lingui/react/macro'
+import type { Formatted } from '../format'
+
+/**
+ * Sparkline 件的组件卡画法（display: tile，#669）：KatanaUI 的 SparkTile（组件卡 SparkTile）。KPI 瓦片：点阵小标签、LCD 数、24px 迷你线、一行变化说明。
+ * 卡的规则：迷你线不画轴、不画网格、不标数；越低越好的指标（回撤、延迟）线用中性灰；有阈值才画琥珀虚线。
+ * 没有数据：数写「—」，线的位置写「—」（少于两个数画不出线），不补样本。change 是小数（0.012 是 1.2%），SparkTile 收百分数。
+ */
+export function KpiTile({
+  label,
+  shown,
+  present,
+  series,
+  change,
+  threshold,
+  lowerIsBetter,
+}: {
+  label: string
+  shown: Formatted
+  present: boolean
+  series: readonly number[]
+  change?: number
+  threshold?: number
+  lowerIsBetter?: boolean
+}) {
+  const { t } = useLingui()
+  return (
+    <SparkTile
+      className="kc-an-tile"
+      label={label}
+      value={present ? shown.text : null}
+      series={series}
+      sparkLabel={series.length < 2 ? t`${label}：没有走势数据` : t`${label} 的走势，${series.length} 个点`}
+      trendTone={lowerIsBetter ? 'neutral' : 'series'}
+      threshold={threshold}
+      delta={change === undefined ? undefined : change * 100}
+      note={shown.unavailable ? shown.text : undefined}
+    />
+  )
+}

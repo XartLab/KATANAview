@@ -21,7 +21,7 @@ import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { histogram } from './calc'
 import { citedFrom } from './cite-source'
-import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
+import { formatValue, isStaleValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { headlineSegments } from './headline'
 import { createFunctions, LINK_CHANNELS, type AnalysisEnv, type LinkChannel } from './functions'
 import { groupRows } from './groups'
@@ -50,6 +50,10 @@ import { AttributionChart } from './adapters/AttributionChart'
 import { DateRangeField, asRange } from './adapters/DateRangeField'
 import { EventCalendarView } from './adapters/EventCalendarView'
 import { RatingDial } from './adapters/RatingDial'
+import { MeterGauge, meterTone } from './adapters/MeterGauge'
+import { LcdFigure } from './adapters/LcdFigure'
+import { KpiTile } from './adapters/KpiTile'
+import { StatusLight } from './adapters/StatusLight'
 import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
 import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
@@ -188,6 +192,8 @@ const ReadoutApi = {
       signed: z.boolean().optional().describe('带正负号并按正负上色；百分比默认带，波动这类不分正负的数写 false'),
       size: z.enum(['sm', 'lg']).optional().describe('lg 只给组件里最要紧的那个数'),
       cite: CITE.optional(),
+      display: z.enum(['card', 'lcd']).optional().describe('lcd 读数窗，只给少数关键数'),
+      note: DynamicStringSchema.optional().describe('lcd 数下的小字'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -331,6 +337,13 @@ const GaugeApi = {
       digits: z.number().int().min(0).max(8).optional(),
       level: DynamicStringSchema.optional().describe('档位词（如「中性」），可以用 field 从表里取'),
       note: z.string().optional().describe('一句话说明这个数怎么来的（口径、出处）'),
+      display: z
+        .enum(['bar', 'meter', 'needle', 'sync'])
+        .optional()
+        .describe('meter 点阵条、needle 指针刻度、sync 齿条（只给进度）'),
+      warnAbove: z.number().optional().describe('到此转琥珀'),
+      dangerBelow: z.number().optional().describe('低于转红'),
+      mark: z.number().optional().describe('上限线'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -341,6 +354,12 @@ const SparklineApi = {
     .object({
       values: DynamicValueSchema.describe('一列数，从旧到新（如 closes 的结果）'),
       label: DynamicStringSchema.optional().describe('标题'),
+      display: z.enum(['line', 'tile']).optional().describe('tile KPI 瓦片，要写 value'),
+      value: DynamicNumberSchema.optional().describe('tile 的数'),
+      format: z.enum(VALUE_FORMATS).optional().describe('tile 的数的写法'),
+      change: DynamicNumberSchema.optional().describe('变化（小数）'),
+      threshold: z.number().optional().describe('阈值虚线'),
+      lowerIsBetter: z.boolean().optional().describe('越低越好'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -512,6 +531,10 @@ const BadgeApi = {
     .object({
       text: DynamicStringSchema.describe('文字；颜色只是辅助，意思要写在字里'),
       tone: z.enum(['neutral', 'up', 'down', 'warn']).optional(),
+      light: z
+        .record(z.string(), z.enum(['off', 'on', 'ok', 'warn', 'danger']))
+        .optional()
+        .describe('指示灯 { 取值: off|on|ok|warn|danger }，没列的熄；只给真实状态'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -696,6 +719,16 @@ const RatingApi = {
 const numbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
 
+/** 有没有数：没到、取不到、不是有限数都是没有；停住的值（决策记录 0037）算有，写的是最后一次的数。 */
+const present = (value: unknown): boolean =>
+  isStaleValue(value) ? present(value.value) : typeof value === 'number' && Number.isFinite(value)
+
+/** 一行小字：没给、取不到写成空的都当没有。 */
+const textOf = (value: unknown): string | undefined => (value === undefined ? undefined : plainText(value) || undefined)
+
+/** Gauge 的 display 到 KatanaUI Meter 的形态名。 */
+const METER_DISPLAY = { meter: 'bar', needle: 'gauge', sync: 'sync' } as const
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -853,14 +886,21 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         cite={<CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />}
       />
     )),
-    createComponentImplementation(ReadoutApi, ({ props }) => (
-      <ReadoutCard
-        label={plainText(props.label)}
-        size={props.size}
-        value={formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })}
-        cite={<CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />}
-      />
-    )),
+    createComponentImplementation(ReadoutApi, ({ props }) => {
+      const shown = formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })
+      const cite = <CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />
+      return props.display === 'lcd' ? (
+        <LcdFigure
+          label={plainText(props.label)}
+          shown={shown}
+          present={present(props.value)}
+          note={textOf(props.note)}
+          cite={cite}
+        />
+      ) : (
+        <ReadoutCard label={plainText(props.label)} size={props.size} value={shown} cite={cite} />
+      )
+    }),
     createComponentImplementation(TableApi, ({ props }) => {
       const { i18n } = useLingui()
       const display = useDisplayZone()
@@ -942,31 +982,50 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       return <SegmentGauge label={props.label} segments={segments} reason={data.reason} />
     }),
     createComponentImplementation(GaugeApi, ({ props }) => {
+      const { i18n } = useLingui()
       const min = props.min ?? 0
       const max = props.max ?? 1
       const value = props.value as unknown
-      const share =
-        typeof value === 'number' && Number.isFinite(value) && max > min
-          ? Math.max(0, Math.min(1, (value - min) / (max - min)))
-          : null
+      const number = typeof value === 'number' && Number.isFinite(value) ? value : null
+      const shareOf = (at: number) => (max > min ? Math.max(0, Math.min(1, (at - min) / (max - min))) : null)
+      const share = number === null ? null : shareOf(number)
+      const shown = formatValue(value, props.format, { digits: props.digits, signed: false })
+      const level =
+        props.level === undefined || isUnavailable(props.level) ? undefined : plainText(props.level) || undefined
+      // 组件卡 Meter 的三种画法（#669）；默认 bar 照旧是进度条加说明（GaugeBar）。
+      if (props.display && props.display !== 'bar')
+        return (
+          <MeterGauge
+            label={plainText(props.label)}
+            shown={shown}
+            share={share}
+            display={METER_DISPLAY[props.display]}
+            tone={meterTone(number, props)}
+            markShare={props.mark === undefined ? undefined : shareOf(props.mark)}
+            markLabel={props.mark === undefined ? undefined : i18n._(msg`刻度线`)}
+            level={level}
+            note={props.note}
+          />
+        )
+      return <GaugeView label={plainText(props.label)} value={shown} share={share} level={level} note={props.note} />
+    }),
+    createComponentImplementation(SparklineApi, ({ props }) => {
+      const label = props.label === undefined ? undefined : plainText(props.label)
+      if (props.display !== 'tile') return <SparklineView values={numbers(props.values)} label={label} />
+      const value = props.value as unknown
+      const change = props.change as unknown
       return (
-        <GaugeView
-          label={plainText(props.label)}
-          value={formatValue(value, props.format, { digits: props.digits, signed: false })}
-          share={share}
-          level={
-            props.level === undefined || isUnavailable(props.level) ? undefined : plainText(props.level) || undefined
-          }
-          note={props.note}
+        <KpiTile
+          label={label ?? ''}
+          shown={formatValue(value, props.format)}
+          present={present(value)}
+          series={numbers(props.values)}
+          change={typeof change === 'number' && Number.isFinite(change) ? change : undefined}
+          threshold={props.threshold}
+          lowerIsBetter={props.lowerIsBetter}
         />
       )
     }),
-    createComponentImplementation(SparklineApi, ({ props }) => (
-      <SparklineView
-        values={numbers(props.values)}
-        label={props.label === undefined ? undefined : plainText(props.label)}
-      />
-    )),
     createComponentImplementation(HistogramApi, ({ props }) => {
       const { i18n } = useLingui()
       // 右上角的数据时间按显示时区写，时区变了要重画（决策记录 0023）。
@@ -1125,9 +1184,13 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         />
       )
     }),
-    createComponentImplementation(BadgeApi, ({ props }) => (
-      <BadgeView text={plainText(props.text)} tone={props.tone} />
-    )),
+    createComponentImplementation(BadgeApi, ({ props }) => {
+      const text = plainText(props.text)
+      // 指示灯（组件卡 StatusLED，#669）：取不到的、没列进 light 的都熄。
+      if (props.light)
+        return <StatusLight text={text || '—'} state={(!isUnavailable(props.text) && props.light[text]) || 'off'} />
+      return <BadgeView text={text} tone={props.tone} />
+    }),
     createComponentImplementation(PlotApi, ({ props }) => (
       <Suspense fallback={<span className="kc-an-chart-empty">—</span>}>
         <PlotWithData

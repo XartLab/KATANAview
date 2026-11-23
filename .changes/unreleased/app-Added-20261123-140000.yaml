@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Custom analysis tools can use the console's instrument looks.** A readout can be shown as an LCD window (`display: \"lcd\"`, with an optional small note under the number); a gauge can be drawn as a dot-matrix meter, a needle dial with 0–100 ticks, or a segmented sync bar (`display: \"meter\"`, `\"needle\"` or `\"sync\"`), turning amber above `warnAbove`, red below `dangerBelow`, with an optional limit line at `mark`; a sparkline can become a KPI tile with the current value, the line and a signed change (`display: \"tile\"`); and a badge can carry a status light (`light` maps each state to off, on, ok, warn or danger). Tools that do not set these keep their current look."
+time: 2026-11-23T14:00:00Z

@@ -22,6 +22,10 @@ import { waterfallBars } from '../waterfall'
 import { GaugeView } from './GaugeView'
 import { GroupedTable } from '../adapters/GroupedTable'
 import { SegmentGauge } from '../adapters/SegmentGauge'
+import { KpiTile } from '../adapters/KpiTile'
+import { LcdFigure } from '../adapters/LcdFigure'
+import { MeterGauge, meterTone } from '../adapters/MeterGauge'
+import { StatusLight } from '../adapters/StatusLight'
 import { HistogramView } from './HistogramView'
 import { BoardCellContext } from '../adapters/board-cell'
 import { ReadoutCard } from '../adapters/ReadoutCard'
@@ -520,6 +524,94 @@ describe('分析组件的画法', () => {
     )
     expect(html).toContain('<span>Start</span><span>Fees</span><span>End</span>')
     expect(html.match(/<rect /g)).toHaveLength(3)
+  })
+})
+
+// 组件卡的画法（#669）：Readout 的 lcd、Gauge 的 meter / needle / sync、Sparkline 的 tile、Badge 的 light，各由 KatanaUI 的件画。
+describe('组件卡的画法（#669）', () => {
+  it('读数窗（LCDReadout）：点阵小标签、LCD 数，带正负的按涨跌上色；没有数写「—」，原因写在下面那行', () => {
+    const html = textOf(
+      <LcdFigure label="NAV" shown={formatValue(0.025, 'percent')} present note="since open" cite={<i>cite</i>} />,
+    )
+    expect(html).toContain('<span class="k-lcd tone-up"><span class="t">NAV</span><span class="v">+2.50%</span>')
+    expect(html).toContain('<span class="n">since open</span>')
+    expect(html).toContain('<i>cite</i>')
+    const missing = textOf(
+      <LcdFigure label="NAV" shown={formatValue(unavailable('not ready'), 'percent')} present={false} note="x" />,
+    )
+    expect(missing).toContain('k-lcd is-empty')
+    expect(missing).toContain('<span class="v">—</span><span class="n">not ready</span>')
+  })
+
+  it('仪表（Meter）：点阵条按位置填，指针形态落在刻度上；过了 warnAbove 转琥珀、低于 dangerBelow 转红、取不到是停用', () => {
+    expect(meterTone(0.9, { warnAbove: 0.8 })).toBe('warn')
+    expect(meterTone(0.1, { dangerBelow: 0.3 })).toBe('danger')
+    expect(meterTone(0.5, { warnAbove: 0.8, dangerBelow: 0.3 })).toBe('accent')
+    expect(meterTone(null, {})).toBe('off')
+    const bar = textOf(
+      <MeterGauge
+        label="Load"
+        shown={formatValue(0.72, 'percent', { signed: false })}
+        share={0.72}
+        display="bar"
+        tone="accent"
+        markShare={0.9}
+        markLabel="Limit"
+        level="Warm"
+      />,
+    )
+    expect(bar).toContain('k-meter is-bar kc-an-meter" data-tone="accent"')
+    expect(bar).toContain('k-meter-fill" style="width:72%"')
+    expect(bar).toContain('k-meter-mark" style="left:90%"')
+    expect(bar).toContain('k-meter-value">72.00%')
+    expect(bar).toContain('kc-an-badge is-neutral">Warm')
+    const needle = textOf(
+      <MeterGauge label="RS" shown={formatValue(25, 'number')} share={0.25} display="gauge" tone="danger" />,
+    )
+    expect(needle).toContain('k-meter is-gauge')
+    expect(needle).toContain('data-tone="danger"')
+    expect(needle).toContain('k-meter-pin" style="left:calc(6px + (100% - 12px) * 0.25)"')
+    const sync = textOf(
+      <MeterGauge
+        label="Paper"
+        shown={formatValue(0.4, 'percent', { signed: false })}
+        share={0.4}
+        display="sync"
+        tone="accent"
+      />,
+    )
+    expect(sync).toContain('k-meter-big">40.00%')
+  })
+
+  it('KPI 瓦片（SparkTile）：标签、数、迷你线、带符号的变化；少于两个数线的位置写「—」', () => {
+    const html = textOf(
+      <KpiTile
+        label="NAV"
+        shown={formatValue(1.25, 'number')}
+        present
+        series={[1, 1.1, 1.25]}
+        change={0.012}
+        threshold={1.2}
+      />,
+    )
+    expect(html).toContain('k-spark-tile-tag">NAV')
+    expect(html).toContain('k-spark-tile-value">1.25')
+    expect(html).toContain('k-spark-tile-line is-series')
+    expect(html).toContain('k-spark-tile-limit')
+    expect(html).toContain('+1.20%')
+    const empty = textOf(
+      <KpiTile label="NAV" shown={formatValue(undefined)} present={false} series={[1]} lowerIsBetter />,
+    )
+    expect(empty).toContain('k-spark-tile-value is-empty">—')
+    expect(empty).toContain('k-spark-tile-chart is-empty')
+  })
+
+  it('指示灯（StatusLED）：灯配着字，灯的读屏名就是状态', () => {
+    const html = textOf(<StatusLight text="Locked" state="warn" />)
+    expect(html).toContain('<span class="k-led warn" role="img" aria-label="Locked"></span><span>Locked</span>')
+    expect(textOf(<StatusLight text="Idle" state="off" />)).toContain(
+      '<span class="k-led" role="img" aria-label="Idle">',
+    )
   })
 })
 

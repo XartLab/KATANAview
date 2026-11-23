@@ -702,9 +702,18 @@ msgstr "{label} ← {name} (unavailable: {0})"
 msgid "{label} 的数据源"
 msgstr "Data source for {label}"
 
+#. placeholder {0}: series.length
+#: src/analysis/adapters/KpiTile.tsx
+msgid "{label} 的走势，{0} 个点"
+msgstr "{label} trend, {0} points"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "{label}：{message}"
 msgstr "{label}: {message}"
+
+#: src/analysis/adapters/KpiTile.tsx
+msgid "{label}：没有走势数据"
+msgstr "{label}: no trend data"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/credentials.ts
@@ -5524,6 +5533,10 @@ msgstr "Expiry"
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.expiryPast"
 msgstr "Expiration time must be in the future"
+
+#: src/analysis/katana-catalog.tsx
+msgid "刻度线"
+msgstr "Marker"
 
 #: src/analysis/ashare-tools.ts
 msgid "前 1 日"

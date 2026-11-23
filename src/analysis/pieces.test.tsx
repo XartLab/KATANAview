@@ -157,6 +157,100 @@ describe('新增件：样例定义与目录', () => {
   })
 })
 
+describe('组件卡的画法（#669）：定义与目录', () => {
+  const call = (name: string, args: Record<string, unknown> = {}) => ({ call: name, args })
+  const quote = call('quote', { symbol: { path: '/symbol' }, field: 'last' })
+  const definitionWith = (component: Record<string, unknown>) => ({
+    title: '组件卡',
+    components: [
+      { id: 'root', component: 'Column', children: ['x'] },
+      { id: 'x', ...component },
+    ],
+  })
+  const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
+    new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+      version: 'v1.0',
+    }).processMessages([
+      {
+        version: 'v1.0',
+        createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components as never },
+      },
+    ])
+  const samples = {
+    lcd: definitionWith({ component: 'Readout', label: '总资产', value: quote, display: 'lcd', note: 'USDT' }),
+    meter: definitionWith({
+      component: 'Gauge',
+      label: '敞口',
+      value: quote,
+      display: 'meter',
+      warnAbove: 0.8,
+      mark: 0.9,
+    }),
+    needle: definitionWith({
+      component: 'Gauge',
+      label: 'RS',
+      value: quote,
+      max: 100,
+      display: 'needle',
+      dangerBelow: 30,
+    }),
+    tile: definitionWith({
+      component: 'Sparkline',
+      label: '净值',
+      values: call('closes', {
+        symbol: { path: '/symbol' },
+        interval: { path: '/interval' },
+        count: { path: '/count' },
+      }),
+      display: 'tile',
+      value: quote,
+      change: quote,
+      threshold: 1,
+      lowerIsBetter: false,
+    }),
+    light: definitionWith({
+      component: 'Badge',
+      text: call('field', { table: call('query', { dataset: 'cn.lock' }), column: 'state' }),
+      light: { locked: 'warn', open: 'ok' },
+    }),
+  }
+
+  for (const [name, sample] of Object.entries(samples))
+    it(`${name}：定义过 checkDefinition，目录收得下`, () => {
+      expect(checkDefinition(sample, COMPONENT_NAMES)).toEqual({ ok: true, definition: sample })
+      expect(surface(`card-${name}`, sample)).not.toThrow()
+    })
+
+  it('瓦片的数与变化写死、表盘写错形态、灯写错状态的被挑出来', () => {
+    const literal = definitionWith({ component: 'Sparkline', values: quote, display: 'tile', value: 1.2 })
+    expect(checkDefinition(literal, COMPONENT_NAMES).ok).toBe(false)
+    const change = definitionWith({ component: 'Sparkline', values: quote, display: 'tile', value: quote, change: 0.1 })
+    expect(checkDefinition(change, COMPONENT_NAMES).ok).toBe(false)
+    expect(
+      surface('bad-display', definitionWith({ component: 'Gauge', label: 'x', value: quote, display: 'ring' })),
+    ).toThrow()
+    expect(surface('bad-light', definitionWith({ component: 'Badge', text: 'x', light: { x: 'green' } }))).toThrow()
+  })
+
+  it('新属性都带 describe，Agent 说明里有它们', () => {
+    const schema = createKatanaCatalog(env).catalogSchema as {
+      components: Record<string, { properties?: Record<string, { description?: string }> }>
+    }
+    const added: Record<string, readonly string[]> = {
+      Readout: ['display', 'note'],
+      Gauge: ['display', 'warnAbove', 'dangerBelow', 'mark'],
+      Sparkline: ['display', 'value', 'format', 'change', 'threshold', 'lowerIsBetter'],
+      Badge: ['light'],
+    }
+    for (const [name, props] of Object.entries(added))
+      for (const prop of props)
+        expect(schema.components[name]?.properties?.[prop]?.description, `${name}.${prop}`).toBeTruthy()
+    const guide = analysisGuide()
+    for (const said of ['lcd 读数窗', 'needle 指针刻度', 'tile KPI 瓦片', '指示灯 { 取值: off|on|ok|warn|danger }'])
+      expect(guide).toContain(said)
+  })
+})
+
 describe('新增件：行 → 件的数据', () => {
   it('Ladder：按连板数分层，涨跌幅乘 100，状态按 statusMap，缺代码或涨跌幅的行跳过', () => {
     const rows = [
