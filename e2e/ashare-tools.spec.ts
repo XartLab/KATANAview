@@ -34,11 +34,11 @@ test('ashare-tools-breadth', async ({ page }) => {
   const indices = page.locator('.kc-an-grid').first().locator('[data-row]')
   await expect(indices).toHaveCount(9)
   await expect(indices.first()).toContainText(/[+−]\d+\.\d\d%/)
-  // 涨跌家数三段、十一档分布，柱顶都是家数。
+  // 涨跌家数三段、十一档分布，柱顶都是家数；家数带千分位（1,950）。
   await expect(page.locator('.kc-an-segbar-legend').first().locator('li')).toHaveText([
-    /上涨\s*\d+ · \d+\.\d%/,
-    /平盘\s*\d+ · \d+\.\d%/,
-    /下跌\s*\d+ · \d+\.\d%/,
+    /上涨\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
+    /平盘\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
+    /下跌\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
   ])
   // 分布柱是 KatanaUI 的 DistributionBars（#2192）：柱顶的家数带千分位。
   const counts = page.locator('[data-slot="distribution-bin"] .k-dist-count')
