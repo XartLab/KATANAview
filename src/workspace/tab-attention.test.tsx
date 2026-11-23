@@ -197,6 +197,8 @@ const actions: PaneFrameActions = {
   onReplace: noop,
   onClone: noop,
   onMove: noop,
+  onSplit: noop,
+  onMerge: noop,
   onOpen: noop,
   onCloseOthers: noop,
   onCloseAll: noop,
@@ -225,8 +227,8 @@ describe('页签上的灯', () => {
           canMaximize
           canClose
           canClone
-          canMoveLeft
-          canMoveRight
+          canMove={{ left: true, right: true, up: false, down: false }}
+          canMerge={{ left: false, right: false, up: false, down: false }}
           canOpen
           hasOtherPanes
           attention={{ a: { alert: 1 } }}

@@ -1748,15 +1748,15 @@ msgstr "15 minutes"
 msgid "1R 目标价"
 msgstr "1R target"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "2 列"
 msgstr "2 columns"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "2 列 × 3 行"
 msgstr "2 columns × 3 rows"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "2 列 × 4 行"
 msgstr "2 columns × 4 rows"
 
@@ -1764,7 +1764,7 @@ msgstr "2 columns × 4 rows"
 msgid "2 板及以上"
 msgstr "2+ boards"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "2 行"
 msgstr "2 rows"
 
@@ -1772,7 +1772,7 @@ msgstr "2 rows"
 msgid "2 进 3 晋级率"
 msgstr "2→3 promotion rate"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "2×2"
 msgstr "2×2"
 
@@ -1789,11 +1789,11 @@ msgstr "24h change"
 msgid "2R 目标价"
 msgstr "2R target"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "3 列"
 msgstr "3 columns"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "3 列 × 2 行"
 msgstr "3 columns × 2 rows"
 
@@ -1805,11 +1805,11 @@ msgstr "3 days"
 msgid "3 日涨幅"
 msgstr "3-day change"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "3 行"
 msgstr "3 rows"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "3×3"
 msgstr "3×3"
 
@@ -1821,11 +1821,11 @@ msgstr "30 days"
 msgid "3R 目标价"
 msgstr "3R target"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "4 列"
 msgstr "4 columns"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "4 列 × 2 行"
 msgstr "4 columns × 2 rows"
 
@@ -1834,7 +1834,7 @@ msgstr "4 columns × 2 rows"
 msgid "4 小时"
 msgstr "4 hours"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "4 行"
 msgstr "4 rows"
 
@@ -1842,19 +1842,19 @@ msgstr "4 rows"
 msgid "5 分钟"
 msgstr "5 minutes"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "5 列"
 msgstr "5 columns"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "5 行"
 msgstr "5 rows"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "6 列"
 msgstr "6 columns"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "6 行"
 msgstr "6 rows"
 
@@ -1874,7 +1874,7 @@ msgstr "60-day low"
 msgid "60 日新高"
 msgstr "60-day high"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "7 列"
 msgstr "7 columns"
 
@@ -1890,19 +1890,19 @@ msgstr "7-day change"
 msgid "7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」"
 msgstr "24/7 financial flash news, newest on top, body text on the second line, key items marked Important"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "8 列"
 msgstr "8 columns"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "8 行"
 msgstr "8 rows"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "9 列"
 msgstr "9 columns"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "9 行"
 msgstr "9 rows"
 
@@ -3463,35 +3463,35 @@ msgstr ""
 msgid "三板以上晋级率"
 msgstr ""
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "上 1 下 2"
 msgstr "1 on top, 2 below"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "上 1 下 3"
 msgstr "1 on top, 3 below"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "上 1 下 4"
 msgstr "1 on top, 4 below"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "上 2 下 1"
 msgstr "2 on top, 1 below"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "上 2 下 2 行"
 msgstr "2 on top, 2 rows below"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "上 2 下 3"
 msgstr "2 on top, 3 below"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "上 2 下 4"
 msgstr "2 on top, 4 below"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "上 3 下 2"
 msgstr "3 on top, 2 below"
 
@@ -3613,6 +3613,10 @@ msgstr "SSE Composite"
 msgid "上证指数、创业板指、科创 50 三张图表并排，各自换品种与周期"
 msgstr "Shanghai Composite, ChiNext and STAR 50 charts side by side, each with its own symbol and period"
 
+#: src/shell/quick-search-model.ts
+msgid "上边"
+msgstr "Above"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.next.name"
@@ -3674,6 +3678,10 @@ msgstr "Download"
 #: src/shell/gate-model.ts
 msgid "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
 msgstr "Download and start the KATANA local service and this page connects on its own. You can still enter the workspace without it, just with no market data."
+
+#: src/shell/quick-search-model.ts
+msgid "下边"
+msgstr "Below"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问"
@@ -4042,6 +4050,10 @@ msgstr "Asia-Pacific"
 #: src/analysis/premarket-tools.ts
 msgid "亚洲"
 msgstr "Asia"
+
+#: src/shell/quick-search-model.ts
+msgid "交换"
+msgstr "Swap"
 
 #: src/logging/log.ts
 msgid "交易"
@@ -4513,7 +4525,7 @@ msgstr "London"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
-msgstr "below"
+msgstr "Below"
 
 #: src/analysis/ashare-tools.ts
 msgid "低开 5 日线"
@@ -4943,9 +4955,17 @@ msgstr "When off, stopped, triggered and expired alerts are drawn on the chart t
 msgid "关于"
 msgstr "About"
 
+#: src/agent/ops.ts
+msgid "关掉{where}"
+msgstr "Close {where}"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "关掉以后，面板的设置、指标与画图都没了。"
 msgstr "Closing discards the panel's settings, indicators and drawings."
+
+#: src/agent/ops.ts
+msgid "关掉工作区「{workspace}」的格子 {paneId}"
+msgstr "Close pane {paneId} in workspace \"{workspace}\""
 
 #: src/shell/AlertToasts.tsx
 msgid "关掉这条提示"
@@ -5117,6 +5137,19 @@ msgstr "Max toasts at once"
 #: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "Maximize"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.maximizePane.name"
+msgstr "Maximize / restore current pane"
+
+#: src/agent/ops.ts
+msgid "最大化工作区「{workspace}」的格子 {paneId}"
+msgstr "Maximize pane {paneId} in workspace \"{workspace}\""
+
+#: src/shell/quick-search-model.ts
+msgid "最大化当前格子"
+msgstr "Maximize current pane"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -5329,6 +5362,10 @@ msgstr "Previous chart"
 msgid "hotkey.chart.nextChart.name"
 msgstr "Next chart"
 
+#: src/agent/ops.ts
+msgid "切到工作区「{workspace}」"
+msgstr "Switch to workspace \"{workspace}\""
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.switch.1.name"
@@ -5437,6 +5474,11 @@ msgstr "Change interval"
 #: src/shell/quick-search-model.ts
 msgid "切换品种…"
 msgstr "Change instrument…"
+
+#: src/shell/quick-search-model.ts
+#: src/shell/QuickSearch.tsx
+msgid "切换工作区"
+msgstr "Switch workspace"
 
 #: src/shell/MyStuff.tsx
 msgid "切过去"
@@ -5770,7 +5812,7 @@ msgstr "Protocol mismatch"
 msgid "协调世界时"
 msgstr "Coordinated Universal Time"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "单图"
 msgstr "Single chart"
 
@@ -6247,6 +6289,10 @@ msgstr "Top right"
 msgid "右下"
 msgstr "Bottom right"
 
+#: src/shell/quick-search-model.ts
+msgid "右边"
+msgstr "Right"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
 msgstr "Full merged catalog"
@@ -6354,9 +6400,25 @@ msgstr "A later bar breaks the first bar's low"
 msgid "向上缺口"
 msgstr "Gap up"
 
+#: src/panels/panel-menu.tsx
+msgid "向下拆分"
+msgstr "Split down"
+
+#: src/shell/quick-search-model.ts
+msgid "向下拆分当前格子"
+msgstr "Split current pane down"
+
 #: src/analysis/ashare-tools.ts
 msgid "向下缺口"
 msgstr "Gap down"
+
+#: src/panels/panel-menu.tsx
+msgid "向右拆分"
+msgstr "Split right"
+
+#: src/shell/quick-search-model.ts
+msgid "向右拆分当前格子"
+msgstr "Split current pane right"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -7024,6 +7086,10 @@ msgstr "{count, plural, one {# unknown field} other {# unknown fields}}"
 msgid "多出 {0}"
 msgstr "extra {0}"
 
+#: src/shell/quick-search-model.ts
+msgid "多图排列：{name}"
+msgstr "Chart layout: {name}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
 msgid "ledger.side.long"
@@ -7467,27 +7533,27 @@ msgstr "Tool does not exist: {tool}; pick another on the toolbar"
 msgid "工具定义不合规"
 msgstr "Invalid tool definition"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "左 1 右 2"
 msgstr "1 on the left, 2 on the right"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "左 1 右 3"
 msgstr "1 on the left, 3 on the right"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "左 1 右 4"
 msgstr "1 on the left, 4 on the right"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "左 2 列 右 2"
 msgstr "2 columns, right column split in 2"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "左 2 右 1"
 msgstr "2 on the left, 1 on the right"
 
-#: src/shell/LayoutMenu.tsx
+#: src/shell/layout-preset-names.ts
 msgid "左 3 右 1"
 msgstr "3 on the left, 1 on the right"
 
@@ -7502,6 +7568,10 @@ msgstr "Bottom left"
 #: src/workspace/WorkspaceCanvas.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "Left pane takes {percent}%"
+
+#: src/shell/quick-search-model.ts
+msgid "左边"
+msgstr "Left"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -7819,6 +7889,10 @@ msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}. Entrie
 msgid "已用 {used}"
 msgstr "{used} used"
 
+#: src/workspace/proposals.ts
+msgid "已经接受了，正在执行"
+msgstr "Already accepted, running now"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.already"
@@ -8093,6 +8167,8 @@ msgid "panel.marketStats.title"
 msgstr "Market Stats"
 
 #: src/shell/LayoutMenu.tsx
+#: src/shell/quick-search-model.ts
+#: src/shell/QuickSearch.tsx
 msgid "布局"
 msgstr "Layout"
 
@@ -8406,6 +8482,14 @@ msgstr "Move current tab right one place"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.paneTabs.moveLeft.name"
 msgstr "Move current tab left one place"
+
+#: src/shell/quick-search-model.ts
+msgid "当前格子移到{where}"
+msgstr "Move current pane: {where}"
+
+#: src/shell/quick-search-model.ts
+msgid "当前格子跟{where}的格子合并"
+msgstr "Merge current pane with neighbour: {where}"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
@@ -8858,6 +8942,10 @@ msgstr "Show a time range of {symbol} on the chart"
 msgid "把工作区「{name}」换成 Agent 交的布局"
 msgstr "Replace workspace \"{name}\" with the layout the Agent submitted"
 
+#: src/agent/ops.ts
+msgid "把工作区「{workspace}」的图表排成 {preset}"
+msgstr "Arrange the charts in workspace \"{workspace}\" as {preset}"
+
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
 msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
@@ -8883,6 +8971,10 @@ msgstr "Quote time"
 #: src/analysis/board.ts
 msgid "报头只能在第 0 行，这一格在第 {0} 行"
 msgstr "The masthead can only sit in row 0; this tile is in row {0}"
+
+#: src/panels/panel-menu.tsx
+msgid "拆分与合并"
+msgstr "Split and merge"
 
 #: src/analysis/ashare-tools.ts
 msgid "拉升与新高"
@@ -10532,8 +10624,8 @@ msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、�
 msgstr "Stocks listed on a trading day ranked by net buying: buy value, sell value, net buy over turnover and the listing reason; click a row to link"
 
 #: src/shell/QuickSearch.tsx
-msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
-msgstr "Find drawing tools, indicators, commands, intervals, settings and panels; press Enter to run."
+msgid "查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。"
+msgstr "Search drawing tools, indicators, commands, layouts, workspaces, intervals, settings and panels; press Enter to run."
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "查看并处理…"
@@ -11114,6 +11206,10 @@ msgstr "Perpetual"
 msgid "池子"
 msgstr "Pool"
 
+#: src/workspace/store.ts
+msgid "没切过去：被后来的切换顶掉了"
+msgstr "Didn't switch: a later switch replaced it"
+
 #: src/shell/my-stuff.ts
 msgid "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
 msgstr "Not deleted: every other workspace is open in another window, so this window cannot switch away"
@@ -11310,6 +11406,10 @@ msgstr "No records specified to update"
 #: src/workspace/store.ts
 msgid "没有指标模板「{name}」"
 msgstr "No indicator template \"{name}\""
+
+#: src/shell/QuickSearch.tsx
+msgid "没有改成：格子或标签满了，或那一边没有格子"
+msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that side"
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
@@ -12529,6 +12629,14 @@ msgstr "seconds"
 #: src/shell/AlertSettingsPage.tsx
 msgid "秒"
 msgstr "Seconds"
+
+#: src/panels/panel-menu.tsx
+msgid "移到上边"
+msgstr "Move up"
+
+#: src/panels/panel-menu.tsx
+msgid "移到下边"
+msgstr "Move down"
 
 #: src/panels/panel-menu.tsx
 msgid "移到右边"
@@ -14312,6 +14420,14 @@ msgstr "Fast fallers"
 msgid "panel.tickerTape.title"
 msgstr "Ticker Tape"
 
+#: src/panels/panel-menu.tsx
+msgid "跟上边的格子合并"
+msgstr "Merge with the pane above"
+
+#: src/panels/panel-menu.tsx
+msgid "跟下边的格子合并"
+msgstr "Merge with the pane below"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "跟主题"
 msgstr "Use theme color"
@@ -14319,6 +14435,14 @@ msgstr "Use theme color"
 #: src/shell/AlertSettingsPage.tsx
 msgid "跟主题（琥珀色）"
 msgstr "Theme color (amber)"
+
+#: src/panels/panel-menu.tsx
+msgid "跟右边的格子合并"
+msgstr "Merge with the pane on the right"
+
+#: src/panels/panel-menu.tsx
+msgid "跟左边的格子合并"
+msgstr "Merge with the pane on the left"
 
 #: src/time/zone-list.ts
 msgid "跟电脑一致"
@@ -14548,6 +14672,14 @@ msgstr "Revert"
 msgid "还原为内置"
 msgstr "Revert to built-in"
 
+#: src/agent/ops.ts
+msgid "还原工作区「{workspace}」的最大化"
+msgstr "Restore the maximized pane in workspace \"{workspace}\""
+
+#: src/shell/quick-search-model.ts
+msgid "还原当前格子"
+msgstr "Restore current pane"
+
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
 msgstr "Not fetched yet"
@@ -14742,6 +14874,10 @@ msgstr "The entry is in place; the feature is not built yet."
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
 
+#: src/workspace/store.ts
+msgid "这个工作区在另一个窗口里开着"
+msgstr "This workspace is open in another window"
+
 #: src/shell/WorkspaceInUse.tsx
 #: src/shell/WorkspaceMenu.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
@@ -14812,6 +14948,10 @@ msgstr "This browser is not registered yet"
 #: src/connections/local-service.ts
 msgid "这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次"
 msgstr "This browser is not registered yet: open the link printed in the terminal when the local service starts, then try again"
+
+#: src/workspace/store.ts
+msgid "这个窗口没有在显示工作区"
+msgstr "This window is not showing a workspace"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -15948,7 +16088,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.above"
-msgstr "above"
+msgstr "Above"
 
 #: src/analysis/ashare-tools.ts
 msgid "高台跳水"

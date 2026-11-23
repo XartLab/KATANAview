@@ -30,6 +30,7 @@ import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { matchHotkey } from '../hotkeys/match'
 import { tabKeyAction } from './pane-tabs'
+import type { PaneDirection } from './split-tree'
 import { TrialMark } from './TrialMark'
 import { markText, NO_TAB_MARKS, type TabMarks } from './tab-attention'
 import type { CloseFocus } from './use-close-confirm'
@@ -112,7 +113,9 @@ export type PaneFrameActions = {
   onRename: (name: string) => void
   onReplace: (kind: PanelKind, settings?: Settings) => void
   onClone: () => void
-  onMove: (direction: 'left' | 'right') => void
+  onMove: (direction: PaneDirection) => void
+  onSplit: (side: 'right' | 'down') => void
+  onMerge: (direction: PaneDirection) => void
   onOpen: (newWindow: boolean) => void
   onCloseOthers: () => void
   onCloseAll: () => void
@@ -131,8 +134,8 @@ export function PaneFrame({
   canMaximize,
   canClose,
   canClone,
-  canMoveLeft,
-  canMoveRight,
+  canMove,
+  canMerge,
   canOpen,
   hasOtherPanes,
   trial = false,
@@ -152,9 +155,10 @@ export function PaneFrame({
   canMaximize: boolean
   canClose: boolean
   canClone: boolean
-  /** 水平方向上左 / 右边有没有窗格可以换位（置灰：没有）。 */
-  canMoveLeft: boolean
-  canMoveRight: boolean
+  /** 四个方向上有没有窗格可以换位（置灰：没有）。 */
+  canMove: Record<PaneDirection, boolean>
+  /** 四个方向上有没有共用一整条边、合得下的格子（置灰：没有）。 */
+  canMerge: Record<PaneDirection, boolean>
   canOpen: boolean
   hasOtherPanes: boolean
   /** 试穿中 Agent 新加或改过这一格（决策记录 0037）。 */
@@ -215,8 +219,12 @@ export function PaneFrame({
     clone: actions.onClone,
     canClone,
     move: actions.onMove,
-    canMoveLeft,
-    canMoveRight,
+    canMove,
+    split: actions.onSplit,
+    // 克隆与拆分都多出一格，能不能做是同一个条件：格子还没满。
+    canSplit: canClone,
+    merge: actions.onMerge,
+    canMerge,
     open: actions.onOpen,
     canOpen,
     close: () => actions.onClose(),

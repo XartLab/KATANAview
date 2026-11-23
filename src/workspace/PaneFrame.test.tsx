@@ -10,6 +10,7 @@ import { PaneFrame, tabLabel, widgetLabel, type PaneFrameActions } from './PaneF
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 const noop = () => {}
 const closed = () => true
+const ALL = { left: true, right: true, up: true, down: true }
 const actions: PaneFrameActions = {
   onFocus: noop,
   onChoose: noop,
@@ -22,6 +23,8 @@ const actions: PaneFrameActions = {
   onReplace: noop,
   onClone: noop,
   onMove: noop,
+  onSplit: noop,
+  onMerge: noop,
   onOpen: noop,
   onCloseOthers: noop,
   onCloseAll: noop,
@@ -40,8 +43,8 @@ function emptyPane(position: number) {
       canMaximize
       canClose
       canClone
-      canMoveLeft
-      canMoveRight
+      canMove={ALL}
+      canMerge={ALL}
       canOpen
       hasOtherPanes
       actions={actions}
@@ -116,8 +119,8 @@ function tabbedPane(active: number, maximized = false) {
       canMaximize
       canClose
       canClone
-      canMoveLeft
-      canMoveRight
+      canMove={ALL}
+      canMerge={ALL}
       canOpen
       hasOtherPanes
       actions={actions}
@@ -159,8 +162,8 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
         canMaximize
         canClose
         canClone
-        canMoveLeft
-        canMoveRight
+        canMove={ALL}
+        canMerge={ALL}
         canOpen
         hasOtherPanes
         actions={actions}
@@ -202,8 +205,8 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
         canMaximize
         canClose
         canClone
-        canMoveLeft
-        canMoveRight
+        canMove={ALL}
+        canMerge={ALL}
         canOpen
         hasOtherPanes
         actions={actions}
@@ -229,8 +232,8 @@ const withPanel = (widget: PanelInstance, toolbar?: boolean) =>
       canMaximize
       canClose
       canClone
-      canMoveLeft
-      canMoveRight
+      canMove={ALL}
+      canMerge={ALL}
       canOpen
       hasOtherPanes
       actions={actions}

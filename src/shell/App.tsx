@@ -24,7 +24,7 @@ import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
 import type { ShellDialog } from '../panels/kit/types'
 import { MENU_CATALOG, panelName } from '../panels/registry'
-import { MAIN_ID, WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
+import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
@@ -45,6 +45,7 @@ import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
+import { maximizeKeyApplies } from './maximize-key'
 import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
@@ -116,6 +117,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     document.title = workspaceTitle ? `${workspaceTitle} · KATANA Console` : 'KATANA Console'
   }, [workspaceTitle])
 
+  // 命令搜索与 Agent 请这个窗口切工作区（controller.requestWorkspace）：照 Ctrl+数字 那样走路由，锁由路由去拿。
+  // 交回 navigate 的 Promise：控制器等切换走完，看没切过去就放掉它先拿的锁。
+  useEffect(
+    () => controller.onWorkspaceRequest((id) => navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })),
+    [controller, navigate],
+  )
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // 问 Agent（#786）：图表、交易表、日志在自己的键盘处理里已经带着选中的东西办过了（preventDefault），到这里的是焦点在别处的：
@@ -163,6 +171,23 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       if (action === 'app.shortcuts') {
         event.preventDefault()
         showDialog({ type: 'settings', page: 'hotkeys' })
+        return
+      }
+      if (action === 'workspace.maximizePane') {
+        // 最大化 / 还原聚焦的格子（照 TradingView 的 Alt+Enter）：只有一格、主区窄到只显示一格时没有可最大化的；
+        // 文字输入框、输入法组字、菜单、对话框里不触发（maximize-key.ts）。
+        if (
+          !maximizeKeyApplies(event) ||
+          dialog !== null ||
+          quickSearch ||
+          managerOpen ||
+          !workspace ||
+          workspace.layout.panes.length < 2 ||
+          (document.getElementById(MAIN_ID)?.clientWidth ?? NARROW_WIDTH) < NARROW_WIDTH
+        )
+          return
+        event.preventDefault()
+        controller.maximizePane(workspaceId, workspace.layout.focusedPaneId)
         return
       }
       // 工作区教程的 F6 由卡片自己接（WorkspaceTour），卡片不在时归浏览器；这里不管，免得落到下面的切工作区。
