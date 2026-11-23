@@ -94,6 +94,16 @@ describe('涨停价、距涨停、加入以来', () => {
     expect(row('000001', 'main', 10.5, 5, {}, 10).limit).toEqual({ up: 11, down: 9 })
     expect(row('300001', 'chinext', 10.5, 5, {}, 10).limit).toEqual({ up: 12, down: 8 })
   })
+  it('行情带了交易所口径的涨跌停价就用它，不按规则表算（跟踪创业板指数的 ETF 是 ±20%，#2168 审查）', () => {
+    // 159915 创业板ETF：昨收 2.230，交易所给的涨停 2.676、跌停 1.784（腾讯行情第 47、48 位，2026-11-23 读）；规则表的基金层是 10%。
+    const etf = stock('159915', undefined, 'fund')
+    const quote = { last: 2.295, changePercent: 2.9, quoteVolume: 1, prevClose: 2.23, limitUp: 2.676, limitDown: 1.784 }
+    expect(watchRow(etf.ref, etf, quote, AT).limit).toEqual({ up: 2.676, down: 1.784 })
+  })
+  it('交易所说这只不设涨跌幅（新股上市头几天）就没有涨停价，不按规则表补', () => {
+    const quote = { last: 30, changePercent: 200, quoteVolume: 1, prevClose: 10, limitUp: null, limitDown: null }
+    expect(watchRow('000001.XSHE', stock('000001', 'main'), quote, AT).limit).toBeUndefined()
+  })
   it('没有昨收或规则表不认识就没有涨停价，不猜', () => {
     expect(row('000001', 'main', 10.5, 5).limit).toBeUndefined()
     expect(

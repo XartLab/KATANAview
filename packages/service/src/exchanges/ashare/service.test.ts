@@ -278,6 +278,9 @@ describe('实时行情', () => {
     const moutai = pushes[0].get('600519.XSHG')!
     expect(moutai.prevClose).toBeGreaterThan(0)
     expect(moutai.quoteVolume).toBeGreaterThan(0)
+    // 交易所口径的涨跌停价照原样带上（假上游按昨收 ±10% 给）：新股不设涨跌幅、跟踪 20% 品种的 ETF 都只有它说得准（#2168 审查）。
+    expect(moutai.limitUp).toBeCloseTo(moutai.prevClose! * 1.1, 2)
+    expect(moutai.limitDown).toBeCloseTo(moutai.prevClose! * 0.9, 2)
     expect(paths('/qt/')).toEqual(['/qt/q=sh600519,bj920992,sh999999'])
   })
 })

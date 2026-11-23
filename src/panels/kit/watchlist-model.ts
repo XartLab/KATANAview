@@ -78,12 +78,19 @@ export type BoardKey = Board | 'etf'
 export const rowBoard = (row: Pick<WatchRow, 'board' | 'kind'>): BoardKey | null =>
   row.board ?? (row.kind === 'fund' ? 'etf' : null)
 
-/** 行情有昨收、规则表认得它时的涨停价、跌停价；at 是此刻（毫秒，新股前几天不设涨跌幅要按日子判）。 */
+/**
+ * 涨停价、跌停价：行情带了交易所口径的（Quote24h.limitUp / limitDown）就用它，null 是交易所说不设涨跌幅；
+ * 没带的，行情有昨收、规则表认得它时按规则表算（at 是此刻，毫秒，新股前几天不设涨跌幅要按日子判，要目录给上市日期）。
+ */
 export function limitOf(
   instrument: Instrument | undefined,
   data: Quote24h | null,
   at: number,
 ): { up: number; down: number } | undefined {
+  if (data?.limitUp !== undefined || data?.limitDown !== undefined)
+    return typeof data.limitUp === 'number' && typeof data.limitDown === 'number'
+      ? { up: data.limitUp, down: data.limitDown }
+      : undefined
   if (!instrument || data?.prevClose === undefined) return undefined
   const rules = rulesFor(instrument, at)
   if (!rules) return undefined

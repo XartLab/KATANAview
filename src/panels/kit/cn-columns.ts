@@ -5,7 +5,7 @@ import type { BoardKey, CnFields } from './watchlist-model'
 
 // 自选的 A 股列（#2168，TSP W06）的数据：换手、量比、总市值、流通市值来自全市场快照 cn.snapshot（腾讯行情，字段位置见
 // packages/service/src/exchanges/ashare/tencent.ts 的头注释），连板数来自涨停池 cn.limitUp 的 streak。
-// 板块、涨停价、跌停价不在这里：板块是品种目录里的字段，涨跌停价由行情里的昨收按规则表算（kit/watchlist-model.ts 的 limitOf）。
+// 板块、涨停价、跌停价不在这里：板块是品种目录里的字段，涨跌停价取行情里交易所口径的、没有才按昨收与规则表算（kit/watchlist-model.ts 的 limitOf）。
 // 缺数据不补：快照里没有这只票（ETF、指数、北交所之外的、停牌没报）或这一列是空，就是 null，格里写「—」；
 // 涨停池取到了、这只不在里面，连板数是 0（今天没封涨停），不是「不知道」。涨停池没取到时连板数是 null。
 
