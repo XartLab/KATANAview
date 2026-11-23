@@ -3,13 +3,9 @@
 // 新浪限频很严（sina.ts），所以每只一天只问一次：缓存到北京时间换日，同时来的请求共用一次，失败的不留。
 // 只有股票问上游；指数没有除权，直接回空表；ETF 明说不支持（见 query）。取不到的原因照这个连接器别处的写法用中文。
 
-import {
-  CN_ADJUST_FACTORS,
-  describeDataset,
-  WireError,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_ADJUST_FACTORS } from '@katanaview/market/wire/cn/market'
+import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { UpstreamError } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import type { Sina } from './sina.ts'

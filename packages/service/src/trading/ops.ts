@@ -31,14 +31,10 @@ import {
   type EngineOrderGateway,
   type EngineOrderIntent,
   type EngineOrderReply,
-  type RelaxRules,
-} from '@katanaview/market/wire'
-import { createLedger, messageText, type InstrumentInput, type Ledger, type Order } from '@katanaview/ledger'
+} from '@katanaview/market/wire/engine-orders'
+import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import {
   roleAllows,
-  textOf,
-  WireError,
-  type Message,
   type LedgerWatchItem,
   type MarginEstimateResult,
   type MarginSettingResult,
@@ -58,7 +54,10 @@ import {
   type TradingResult,
   type TradingState,
   type TradingWatchItem,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/trading'
+import { textOf, type Message } from '@katanaview/market/wire/message'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { createLedger, messageText, type InstrumentInput, type Ledger, type Order } from '@katanaview/ledger'
 import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'

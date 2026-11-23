@@ -10,25 +10,27 @@ import {
   checkSetParams,
   ENGINE_BRIDGE_URL,
   ENGINE_BRIDGE_VERSION,
-  ENGINE_ORDER_FRAMES,
   engineAckSchema,
-  engineOrderAmendSchema,
-  engineOrderCancelSchema,
-  engineOrderResumeSchema,
-  engineOrderSubmitSchema,
   engineSnapshotSchema,
   stopReason,
   type EngineHost,
   type EngineSetParamsResult,
   type EngineStopResult,
+  type EngineView,
+} from '@katanaview/market/wire/engine'
+import {
+  ENGINE_ORDER_FRAMES,
+  engineOrderAmendSchema,
+  engineOrderCancelSchema,
+  engineOrderResumeSchema,
+  engineOrderSubmitSchema,
   type EngineOrderFeedItem,
   type EngineOrderGateway,
   type EngineOrderInstance,
   type EngineOrderIntent,
   type EngineOrderRejectRecord,
-  type EngineView,
-  type RelaxRules,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/engine-orders'
+import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
 import { createBudgetFileStorage, createInstanceBudgets, type BudgetStorage } from './instance-budgets.ts'
 

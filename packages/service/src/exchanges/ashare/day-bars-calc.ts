@@ -7,7 +7,7 @@
 // - 价格调到同一口径：以终点那天的收盘为准，往前一天一天按交易所昨收换算（adjustment：调整后的价 = 当天价 × 系数）；中间断了（缺日）就到此为止，再往前的当没有。
 // - 百日新高：终点那天收盘 ≥ 前 99 个交易日调整后收盘的最大值，100 天都有数才判。位置：终点收盘 ÷ 近 150 个交易日调整后最高价的最大值，150 天都有数才算。
 
-import { boardOf } from '@katanaview/market'
+import { boardOf } from '@katanaview/market/rules'
 import {
   CN_NEW_HIGH,
   CN_PERIOD_RANK,

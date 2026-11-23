@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf } from '@katanaview/market/wire'
+import { textOf } from '@katanaview/market/wire/message'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'
 import { createAccountRig, RIG_CONNECTION, type AccountRig } from './dev/account-rig.ts'

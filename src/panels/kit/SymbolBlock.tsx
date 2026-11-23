@@ -10,18 +10,15 @@ import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'luci
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
-  QUICK_TOKENS,
-  TOKEN_LEGEND,
   categoryName,
   emptyFilter,
-  parseSymbolQuery,
   parseSymbolRef,
   productName,
-  searchInstruments,
   venueById,
-  type AssetRow,
   type Category,
-} from '@katanaview/market'
+} from '@katanaview/market/catalog'
+import { QUICK_TOKENS, TOKEN_LEGEND, parseSymbolQuery } from '@katanaview/market/query'
+import { searchInstruments, type AssetRow } from '@katanaview/market/instruments'
 import { AssetIcon, assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { useBadges } from '../../ui/use-badge-names'

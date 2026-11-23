@@ -287,6 +287,11 @@ msgstr "{0} 账户"
 msgid "{0} 里没有 {key} 这一行"
 msgstr "{0} 里没有 {key} 这一行"
 
+#. placeholder {0}: items.length
+#: src/analysis/adapters/AttributionChart.tsx
+msgid "{0} 项"
+msgstr "{0} 项"
+
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
 msgid "{0}，{seconds} 秒后重试"
@@ -582,6 +587,10 @@ msgstr "{conflicts} 笔与已有记录冲突（同一成交号但价格或数量
 msgid "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
 msgstr "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
 
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "{count} 件"
+msgstr "{count} 件"
+
 #: src/shell/LayoutMenu.tsx
 msgid "{count} 张图"
 msgstr "{count} 张图"
@@ -762,10 +771,31 @@ msgstr "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 msgstr "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "{minutes} 分钟后"
+msgstr "{minutes} 分钟后"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "{n} 个国家"
+msgstr "{n} 个国家"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "{n} 件"
+msgstr "{n} 件"
+
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "{n} 件事挤在一起"
+msgstr "{n} 件事挤在一起"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.label.M"
 msgstr "{n} 分钟"
+
+#: src/analysis/adapters/LadderBoard.tsx
+msgid "{n} 只"
+msgstr "{n} 只"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -2372,6 +2402,10 @@ msgstr "fees 的写法是 类别:金额:币种，多项用分号隔开"
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "GDP"
+msgstr "GDP"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑"
@@ -2404,6 +2438,11 @@ msgstr "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badInstrument"
 msgstr "instruments 里有不合法的品种规格"
+
+#. placeholder {0}: listOf(INTENTS)
+#: src/analysis/definition.ts
+msgid "intent：可用 {0}"
+msgstr "intent：可用 {0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
@@ -3427,6 +3466,12 @@ msgstr "一小时里热度升得最快的票，带标签、概念与涨跌幅，
 msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 msgstr "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 
+#. placeholder {0}: band.y
+#. placeholder {1}: band.h
+#: src/analysis/board.ts
+msgid "一张看板只有一个头条带：头条格要和别的头条格同一行、同高（第 {0} 行起、高 {1}）"
+msgstr "一张看板只有一个头条带：头条格要和别的头条格同一行、同高（第 {0} 行起、高 {1}）"
+
 #: src/analysis/ashare-tools.ts
 msgid "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
 msgstr "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
@@ -3440,7 +3485,7 @@ msgstr "一条币安连接最多订 {count} 个流"
 msgid "一条提示显示几秒"
 msgstr "一条提示显示几秒"
 
-#: src/analysis/katana-catalog.tsx
+#: src/analysis/adapters/MarketHeat.tsx
 msgid "一样大"
 msgstr "一样大"
 
@@ -3515,10 +3560,15 @@ msgstr "上 3 下 2"
 msgid "hotkey.workspace.previous.name"
 msgstr "上一个工作区"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "上一周"
+msgstr "上一周"
+
 #: src/shell/TranslationEditor.tsx
 msgid "上下文"
 msgstr "上下文"
 
+#: src/analysis/adapters/DateRangeField.tsx
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
 msgstr "上个月"
@@ -3573,6 +3623,7 @@ msgstr "上沿要高过下沿"
 msgid "上海"
 msgstr "上海"
 
+#: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/katana-catalog.tsx
 msgid "上涨"
@@ -3631,6 +3682,11 @@ msgstr "上证指数、创业板指、科创 50 三张图表并排，各自换�
 msgid "hotkey.workspace.next.name"
 msgstr "下一个工作区"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "下一周"
+msgstr "下一周"
+
+#: src/analysis/adapters/DateRangeField.tsx
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
 msgstr "下个月"
@@ -3653,10 +3709,15 @@ msgstr "下单请求不是对象"
 msgid "panel.orderTicket.title"
 msgstr "下单面板"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "下次发布"
+msgstr "下次发布"
+
 #: src/shell/AlertDialog.tsx
 msgid "下沿"
 msgstr "下沿"
 
+#: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/katana-catalog.tsx
 msgid "下跌"
@@ -3682,7 +3743,7 @@ msgstr "不再询问"
 msgid "不再询问的期限"
 msgstr "不再询问的期限"
 
-#: src/analysis/katana-catalog.tsx
+#: src/analysis/adapters/MarketHeat.tsx
 msgid "不分组"
 msgstr "不分组"
 
@@ -3914,6 +3975,10 @@ msgstr "中国"
 msgid "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 msgstr "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 
+#: src/analysis/adapters/RatingDial.tsx
+msgid "中性"
+msgstr "中性"
+
 #: src/analysis/ashare-tools.ts
 msgid "中证 1000"
 msgstr "中证 1000"
@@ -3994,6 +4059,11 @@ msgstr "之后新建的工作区不在范围里，要在这里勾上"
 msgid "service.okx.external.buy"
 msgstr "买"
 
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "买"
+msgstr "买"
+
+#: src/analysis/adapters/RatingDial.tsx
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "买入"
@@ -4009,6 +4079,10 @@ msgstr "买入榜"
 #: src/analysis/ashare-tools.ts
 msgid "买入额"
 msgstr "买入额"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "事件日历"
+msgstr "事件日历"
 
 #: src/connections/dataset-names.ts
 msgid "二板以上家数"
@@ -4093,6 +4167,7 @@ msgstr "交易库读不出来，不能下单：{reasons}"
 msgid "service.trading.store.unreadable"
 msgstr "交易库读不出来：{detail}"
 
+#: src/analysis/adapters/EventCalendarView.tsx
 #: src/connections/connection-view.ts
 #: src/shell/SymbolSearch.tsx
 #: src/time/zone.ts
@@ -4210,6 +4285,8 @@ msgstr "仅通知"
 msgid "ledger.filter.today"
 msgstr "今天"
 
+#: src/analysis/adapters/DateRangeField.tsx
+#: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "今天"
 msgstr "今天"
@@ -4225,6 +4302,10 @@ msgstr "今天不再问，明天起照常问"
 #: src/analysis/board.ts
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 msgstr "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
+
+#: src/analysis/adapters/DateRangeField.tsx
+msgid "今年以来"
+msgstr "今年以来"
 
 #: src/analysis/premarket-tools.ts
 msgid "今日"
@@ -4405,6 +4486,7 @@ msgstr "价位合并：加大一档"
 msgid "hotkey.dom.autoScale.name"
 msgstr "价位合并：自动"
 
+#: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/tools.ts
 #: src/connections/dataset-names.ts
 #: src/ledger/csv.ts
@@ -4491,6 +4573,10 @@ msgstr "任意交易所"
 msgid "任意计价货币"
 msgstr "任意计价货币"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "企业"
+msgstr "企业"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 msgstr "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
@@ -4516,6 +4602,10 @@ msgstr "低开 5 日线"
 #: src/analysis/premarket-tools.ts
 msgid "低开家数"
 msgstr "低开家数"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "住房"
+msgstr "住房"
 
 #: src/connections/alice-sim.ts
 msgid "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
@@ -4622,6 +4712,10 @@ msgctxt "tooltip"
 msgid "修改此面板的名称，留空恢复默认名称。"
 msgstr "修改此面板的名称，留空恢复默认名称。"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "债券"
+msgstr "债券"
+
 #: src/analysis/ashare-tools.ts
 msgid "偏弱"
 msgstr "偏弱"
@@ -4654,6 +4748,10 @@ msgstr "停止、已触发、已过期的不画"
 #: src/shell/PackDetail.tsx
 msgid "停用"
 msgstr "停用"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "健康"
+msgstr "健康"
 
 #: src/connections/agent-permissions.ts
 #: src/connections/alice-sim.ts
@@ -4746,6 +4844,10 @@ msgstr "全局"
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 
+#: src/analysis/adapters/AttributionChart.tsx
+msgid "全屏"
+msgstr "全屏"
+
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
 msgid "全市场按成交额从高到低的前 {0} 只，点一行联动"
@@ -4769,6 +4871,10 @@ msgstr "全市场按涨跌幅从高到低的前 {0} 只，点一行联动"
 #: src/analysis/cn-pending.ts
 msgid "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
 msgstr "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "全球"
+msgstr "全球"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4799,6 +4905,8 @@ msgstr "全球指数、隔夜外盘与国内期货"
 msgid "全选"
 msgstr "全选"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/shell/AgentRow.tsx
@@ -4835,6 +4943,10 @@ msgstr "全部公告"
 msgid "全部关掉（{0}）"
 msgstr "全部关掉（{0}）"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "全部国家"
+msgstr "全部国家"
+
 #: src/shell/AgentRow.tsx
 msgid "全部工作区"
 msgstr "全部工作区"
@@ -4869,6 +4981,7 @@ msgstr "全部清除"
 msgid "公司"
 msgstr "公司"
 
+#: src/analysis/adapters/TimelineStrip.tsx
 #: src/analysis/premarket-tools.ts
 msgid "公告"
 msgstr "公告"
@@ -4909,6 +5022,10 @@ msgstr "公式品种"
 msgid "六个维度的平均：70 以上强势、55 偏强、45 震荡、30 偏弱，再低是弱势。维度、区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。"
 msgstr "六个维度的平均：70 以上强势、55 偏强、45 震荡、30 偏弱，再低是弱势。维度、区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。"
 
+#: src/analysis/adapters/RatingDial.tsx
+msgid "共 {n} 项"
+msgstr "共 {n} 项"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些"
@@ -4936,6 +5053,10 @@ msgstr "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示�
 msgctxt "tooltip"
 msgid "关着时不响"
 msgstr "关着时不响"
+
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "关联"
+msgstr "关联"
 
 #: src/panels/panel-menu.tsx
 #: src/shell/AboutDialog.tsx
@@ -4994,10 +5115,17 @@ msgstr "关闭面板"
 msgid "关闭面板前确认"
 msgstr "关闭面板前确认"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/MarketHeat.tsx
 #: src/connections/agent-permissions.ts
 msgid "其他"
 msgstr "其他"
 
+#: src/analysis/adapters/AttributionChart.tsx
+msgid "其他 {folded} 项"
+msgstr "其他 {folded} 项"
+
+#: src/analysis/adapters/TimelineStrip.tsx
 #: src/ui/loading-texts.ts
 msgid "内容"
 msgstr "内容"
@@ -5124,6 +5252,10 @@ msgstr "最新涨停"
 msgid "最近"
 msgstr "最近"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "最近 {n} 次"
+msgstr "最近 {n} 次"
+
 #: src/analysis/ashare-tools.ts
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
@@ -5141,6 +5273,7 @@ msgctxt "headline"
 msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "最高板"
@@ -5216,6 +5349,10 @@ msgstr "出错：{0}"
 msgid "分布"
 msgstr "分布"
 
+#: src/analysis/view-switch.ts
+msgid "分布柱"
+msgstr "分布柱"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.title"
@@ -5252,9 +5389,17 @@ msgstr "分析组件"
 msgid "分类"
 msgstr "分类"
 
-#: src/analysis/katana-catalog.tsx
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "分红"
+msgstr "分红"
+
+#: src/analysis/adapters/MarketHeat.tsx
 msgid "分组"
 msgstr "分组"
+
+#: src/analysis/view-switch.ts
+msgid "分组列表"
+msgstr "分组列表"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -5501,6 +5646,10 @@ msgstr "删除这种语言"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
 
+#: src/analysis/adapters/RatingDial.tsx
+msgid "判断"
+msgstr "判断"
+
 #: src/analysis/tools.ts
 msgid "到"
 msgstr "到"
@@ -5529,6 +5678,10 @@ msgstr "前 3 日"
 #: src/analysis/ashare-tools.ts
 msgid "前 4 日"
 msgstr "前 4 日"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "前值"
+msgstr "前值"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -5622,6 +5775,10 @@ msgstr "动作不合法"
 msgid "ledger.fail.badAction"
 msgstr "动作不合法"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "募资额"
+msgstr "募资额"
+
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.bse.label"
@@ -5654,6 +5811,7 @@ msgstr "北证 50"
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
 
+#: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/history-tools.ts
 msgid "区间"
 msgstr "区间"
@@ -5731,11 +5889,16 @@ msgstr "单图"
 msgid "service.okx.level.2"
 msgstr "单币种保证金模式"
 
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "卖"
+msgstr "卖"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.sell"
 msgstr "卖"
 
+#: src/analysis/adapters/RatingDial.tsx
 #: src/workspace/proposals.ts
 msgid "卖出"
 msgstr "卖出"
@@ -5761,6 +5924,10 @@ msgstr "占位 {name} 没有定义"
 msgid "占位符和源文对不上：{0}"
 msgstr "占位符和源文对不上：{0}"
 
+#: src/analysis/adapters/AttributionChart.tsx
+msgid "占比"
+msgstr "占比"
+
 #: src/shell/PackDetail.tsx
 msgid "卸载"
 msgstr "卸载"
@@ -5768,6 +5935,10 @@ msgstr "卸载"
 #: src/shell/PackDetail.tsx
 msgid "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
 msgstr "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "历史值"
+msgstr "历史值"
 
 #: src/analysis/cn-pending.ts
 msgid "历史牛股"
@@ -5866,6 +6037,10 @@ msgstr "反手"
 msgid "反馈问题"
 msgstr "反馈问题"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "发行价区间"
+msgstr "发行价区间"
+
 #. placeholder {0}: cite.dataset
 #: src/analysis/brief/resolve.ts
 msgid "取 {0} 失败：{reason}"
@@ -5889,6 +6064,7 @@ msgstr "取数失败，下次再判：{reason}"
 msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
+#: src/analysis/adapters/EventCalendarView.tsx
 #: src/shell/AlertDialog.tsx
 #: src/shell/BuiltinCredentials.tsx
 #: src/shell/ConnectionForm.tsx
@@ -5998,6 +6174,10 @@ msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板�
 msgid "只导我改过的"
 msgstr "只导我改过的"
 
+#: src/analysis/adapters/MarketHeat.tsx
+msgid "只数"
+msgstr "只数"
+
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
 msgstr "只有已接受的稿能改"
@@ -6023,6 +6203,10 @@ msgstr "只看收藏"
 msgctxt "tooltip"
 msgid "只看收藏"
 msgstr "只看收藏"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "只看重要"
+msgstr "只看重要"
 
 #: src/shell/AgentRow.tsx
 msgctxt "tooltip"
@@ -6255,6 +6439,7 @@ msgstr "名字要是 1 到 64 个字"
 msgid "名次"
 msgstr "名次"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -6332,6 +6517,11 @@ msgstr "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读�
 msgid "market.frame.unit.W"
 msgstr "周"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "周"
+msgstr "周"
+
+#: src/analysis/adapters/RatingDial.tsx
 #: src/analysis/tools.ts
 msgid "周期"
 msgstr "周期"
@@ -6560,6 +6750,14 @@ msgstr "国内期货主连"
 #: src/analysis/ashare-tools.ts
 msgid "国内期货主连按今日、3 日、7 日涨幅排，带持仓与报价时刻"
 msgstr "国内期货主连按今日、3 日、7 日涨幅排，带持仓与报价时刻"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "国家与地区"
+msgstr "国家与地区"
+
+#: src/analysis/view-switch.ts
+msgid "图"
+msgstr "图"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -6992,7 +7190,7 @@ msgstr "大单异动"
 msgid "market.category.commodities"
 msgstr "大宗商品"
 
-#: src/analysis/katana-catalog.tsx
+#: src/analysis/adapters/MarketHeat.tsx
 msgid "大小来自"
 msgstr "大小来自"
 
@@ -7138,6 +7336,10 @@ msgstr "实盘账户还没开放。"
 msgid "实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。"
 msgstr "实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "实际"
+msgstr "实际"
+
 #: src/workspace/store.ts
 msgid "宽度要是数"
 msgstr "宽度要是数"
@@ -7220,6 +7422,10 @@ msgstr "导入预览"
 msgid "导出 .po"
 msgstr "导出 .po"
 
+#: src/analysis/adapters/AttributionChart.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.table.save.name"
@@ -7241,10 +7447,12 @@ msgstr "导出配置"
 msgid "导航"
 msgstr "导航"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "封住"
 msgstr "封住"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "封单额"
@@ -7288,6 +7496,10 @@ msgstr "小时"
 #: src/analysis/pine/session-stats.ts
 msgid "小时线：一天的开盘用第一根的开盘价，股票可能是盘前价"
 msgstr "小时线：一天的开盘用第一根的开盘价，股票可能是盘前价"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "就业"
+msgstr "就业"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -7923,6 +8135,7 @@ msgstr "币种要和品种的计价币一致（{quote}）：回放交易没有�
 msgid "service.okx.external.marketPrice"
 msgstr "市价"
 
+#: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "市值"
 msgstr "市值"
@@ -7969,6 +8182,10 @@ msgstr "市场深度"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.dom"
 msgstr "市场深度面板"
+
+#: src/analysis/adapters/MarketHeat.tsx
+msgid "市场热图"
+msgstr "市场热图"
 
 #: src/analysis/ashare-tools.ts
 msgid "市场状态"
@@ -8023,6 +8240,7 @@ msgstr "帮助地址不对：{address}"
 msgid "帮助文档"
 msgstr "帮助文档"
 
+#: src/analysis/adapters/EventCalendarView.tsx
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "常用"
 msgstr "常用"
@@ -8068,11 +8286,20 @@ msgstr "平台函数出错"
 msgid "平盘"
 msgstr "平盘"
 
+#: src/analysis/adapters/AttributionChart.tsx
+msgid "序"
+msgstr "序"
+
+#: src/analysis/view-switch.ts
+msgid "序列图"
+msgstr "序列图"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthGap"
 msgstr "序号断档"
 
+#: src/analysis/adapters/EventCalendarView.tsx
 #: src/logging/log.ts
 msgid "应用"
 msgstr "应用"
@@ -8108,6 +8335,11 @@ msgctxt "tooltip"
 msgid "开发版里的演示：按脚本回话，不是真的模型"
 msgstr "开发版里的演示：按脚本回话，不是真的模型"
 
+#: src/analysis/adapters/DateRangeField.tsx
+msgid "开始日期"
+msgstr "开始日期"
+
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "开板"
 msgstr "开板"
@@ -8144,6 +8376,10 @@ msgstr "开账户「{name}」（{currency}）"
 #: src/analysis/ashare-tools.ts
 msgid "开过板又封回涨停的票，最近封住的在上面"
 msgstr "开过板又封回涨停的票，最近封住的在上面"
+
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "异动"
+msgstr "异动"
 
 #: src/shell/TradeLockToggle.tsx
 msgid "引擎未确认停止"
@@ -8249,6 +8485,14 @@ msgstr "强弱象限"
 msgid "panel.analysis-tool.watchlist-scatter.title"
 msgstr "强弱象限"
 
+#: src/analysis/adapters/RatingDial.tsx
+msgid "强烈买入"
+msgstr "强烈买入"
+
+#: src/analysis/adapters/RatingDial.tsx
+msgid "强烈卖出"
+msgstr "强烈卖出"
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "当前：{current}"
@@ -8332,6 +8576,10 @@ msgstr "待确认的订单最多 {MAX_PENDING} 张，先处理掉一些"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.pendingWrite"
 msgstr "待确认队列写不进去：{detail}"
+
+#: src/analysis/adapters/DateRangeField.tsx
+msgid "快捷区间"
+msgstr "快捷区间"
 
 #: src/shell/HotkeySettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -8468,6 +8716,10 @@ msgstr "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.intents"
 msgstr "意图"
+
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "成交"
+msgstr "成交"
 
 #: src/connections/agent-permissions.ts
 msgid "成交、委托、资金流水先进待确认批次；开账户、加品种、写备注也要人确认"
@@ -8716,6 +8968,10 @@ msgstr "找不到子组件"
 msgid "找本机服务时出错"
 msgstr "找本机服务时出错"
 
+#: src/analysis/adapters/RatingDial.tsx
+msgid "技术评级"
+msgstr "技术评级"
+
 #: src/agent/ops.ts
 msgid "把{where}挪到另一格的 {zone}"
 msgstr "把{where}挪到另一格的 {zone}"
@@ -8748,6 +9004,11 @@ msgstr "抗跌"
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
 msgstr "报价时刻"
+
+#. placeholder {0}: tile.y
+#: src/analysis/board.ts
+msgid "报头只能在第 0 行，这一格在第 {0} 行"
+msgstr "报头只能在第 0 行，这一格在第 {0} 行"
 
 #: src/analysis/ashare-tools.ts
 msgid "拉升与新高"
@@ -8806,6 +9067,10 @@ msgstr "指数"
 #: packages/market/src/catalog.ts
 msgid "market.category.indices"
 msgstr "指数"
+
+#: src/analysis/adapters/RatingDial.tsx
+msgid "指标"
+msgstr "指标"
 
 #: src/shell/my-stuff.ts
 msgid "指标 · 副图"
@@ -9065,6 +9330,10 @@ msgstr "搜索：纽约、new york、北美东部、UTC+8"
 msgid "搜索品种"
 msgstr "搜索品种"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "搜索国家"
+msgstr "搜索国家"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "搜索工作区"
 msgstr "搜索工作区"
@@ -9132,6 +9401,7 @@ msgstr "撤销"
 msgid "撤销"
 msgstr "撤销"
 
+#: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/MyStuff.tsx
 msgid "操作"
 msgstr "操作"
@@ -9337,6 +9607,14 @@ msgstr "放宽已生效"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cooling"
 msgstr "放宽要冷却 24 小时：期间旧限额继续管用，到点后再确认一次才生效"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "政府"
+msgstr "政府"
+
+#: src/analysis/adapters/AttributionChart.tsx
+msgid "数值"
+msgstr "数值"
 
 #: src/connections/connection.ts
 msgid "数据"
@@ -9593,6 +9871,10 @@ msgstr "新浪的行业与概念板块涨跌与资金净流入；点一行联动
 msgid "新窗口"
 msgstr "新窗口"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "新股"
+msgstr "新股"
+
 #: src/connections/agent-trust.ts
 msgid "新闻"
 msgstr "新闻"
@@ -9659,6 +9941,11 @@ msgstr "日K"
 msgid "execution.risk.limit.dailyLoss.name"
 msgstr "日亏限额"
 
+#: src/analysis/adapters/DateRangeField.tsx
+#: src/analysis/view-switch.ts
+msgid "日历"
+msgstr "日历"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.logs.title"
@@ -9686,6 +9973,10 @@ msgstr "日线"
 #: src/analysis/tools.ts
 msgid "早报"
 msgstr "早报"
+
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "时刻"
+msgstr "时刻"
 
 #: src/shell/settings-pages.ts
 #: src/shell/TimeZoneSettingsPage.tsx
@@ -9721,6 +10012,10 @@ msgstr "时间「{textValue}」在 {zone} 出现两次（夏令时切回），�
 #: src/ledger/csv.ts
 msgid "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
 msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
+
+#: src/analysis/view-switch.ts
+msgid "时间线"
+msgstr "时间线"
 
 #: src/analysis/tools.ts
 msgid "明日验证"
@@ -9803,6 +10098,14 @@ msgstr "显示时区"
 #: src/analysis/ashare-tools.ts
 msgid "晋级"
 msgstr "晋级"
+
+#: src/analysis/adapters/LadderBoard.tsx
+msgid "晋级 {done}/{total}"
+msgstr "晋级 {done}/{total}"
+
+#: src/analysis/adapters/LadderBoard.tsx
+msgid "晋级率"
+msgstr "晋级率"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -9993,6 +10296,10 @@ msgstr "未连接本机服务"
 msgid "未配置"
 msgstr "未配置"
 
+#: src/analysis/adapters/DateRangeField.tsx
+msgid "本周"
+msgstr "本周"
+
 #: src/time/zone-list.ts
 #: src/time/zone.ts
 msgid "本地"
@@ -10029,6 +10336,10 @@ msgstr "本地通达信"
 #: src/shell/AddMenu.tsx
 msgid "本工作区 {panelCount} 个面板"
 msgstr "本工作区 {panelCount} 个面板"
+
+#: src/analysis/adapters/DateRangeField.tsx
+msgid "本月"
+msgstr "本月"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
@@ -10299,6 +10610,11 @@ msgstr "条件要写阈值"
 msgid "条件那句话里要有、且只有阈值一个位置"
 msgstr "条件那句话里要有、且只有阈值一个位置"
 
+#: src/analysis/view-switch.ts
+msgid "条形榜"
+msgstr "条形榜"
+
+#: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/RawDataView.tsx
 #: src/connections/connection-view.ts
 #: src/shell/TranslationTable.tsx
@@ -10319,6 +10635,7 @@ msgstr "来源：{label}"
 msgid "ledger.account.badSource"
 msgstr "来源是 {list}"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "板"
 msgstr "板"
@@ -10482,6 +10799,10 @@ msgstr "桥连着，但 QMT 客户端没连上：确认 miniQMT 已启动并登�
 #: packages/service/src/exchanges/qmt/venue.ts
 msgid "service.qmt.xtOffline"
 msgstr "桥连着，但 QMT 客户端没连上（miniQMT 没开或没登录），不能下单"
+
+#: src/analysis/view-switch.ts
+msgid "梯队"
+msgstr "梯队"
 
 #: src/analysis/ashare-tools.ts
 msgid "梯队只能按行业筛，概念板块筛不了"
@@ -10900,6 +11221,26 @@ msgstr "每次都触发，最多每分钟一次"
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "每股分红"
+msgstr "每股分红"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "每股收益实际"
+msgstr "每股收益实际"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "每股收益超预期"
+msgstr "每股收益超预期"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "每股收益预期"
+msgstr "每股收益预期"
+
+#: src/analysis/view-switch.ts
+msgid "比例条"
+msgstr "比例条"
+
 #: src/shell/SymbolSearch.tsx
 msgid "比值"
 msgstr "比值"
@@ -10985,6 +11326,10 @@ msgstr "没接上"
 msgid "没改成"
 msgstr "没改成"
 
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "没有事件"
+msgstr "没有事件"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
@@ -11006,6 +11351,10 @@ msgstr "没有匹配的交易所"
 #: src/shell/SymbolSearch.tsx
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "没有匹配的国家"
+msgstr "没有匹配的国家"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "没有匹配的工作区"
@@ -11130,6 +11479,10 @@ msgstr "没有指定要改的记录"
 msgid "没有指标模板「{name}」"
 msgstr "没有指标模板「{name}」"
 
+#: src/analysis/adapters/MarketHeat.tsx
+msgid "没有数据"
+msgstr "没有数据"
+
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "没有本机服务"
@@ -11151,6 +11504,10 @@ msgstr "没有标准数据集 {detail}"
 #: src/analysis/definition.ts
 msgid "没有根组件（id 为 root 的那个）"
 msgstr "没有根组件（id 为 root 的那个）"
+
+#: src/analysis/adapters/LadderBoard.tsx
+msgid "没有涨停股"
+msgstr "没有涨停股"
 
 #: src/analysis/history-tools.ts
 msgid "没有满足条件的票（日线存档不够 50、120、250 个交易日时，对应的 RPS 是空的，不会入池）"
@@ -11200,6 +11557,10 @@ msgstr "没有要设置的止盈止损"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.noRecords"
 msgstr "没有记录"
+
+#: src/analysis/adapters/RatingDial.tsx
+msgid "没有评级"
+msgstr "没有评级"
 
 #: src/workspace/store.ts
 msgid "没有这个 Agent"
@@ -11411,6 +11772,7 @@ msgstr "服务的环境里没有配模型：设 ANTHROPIC_API_KEY，或 KATANA_C
 msgid "没有面板动作 {unknownType}"
 msgstr "没有面板动作 {unknownType}"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "没涨停"
 msgstr "没涨停"
@@ -11479,6 +11841,10 @@ msgstr "波动最大"
 msgid "波动率"
 msgstr "波动率"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "派息日"
+msgstr "派息日"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.liquidityStats.title"
@@ -11513,10 +11879,19 @@ msgstr "测试没通过：{reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 
+#: src/analysis/view-switch.ts
+msgid "消息流"
+msgstr "消息流"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "消费"
+msgstr "消费"
+
 #: src/analysis/ashare-tools.ts
 msgid "涨 · 平 · 跌"
 msgstr "涨 · 平 · 跌"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "涨停"
@@ -11618,6 +11993,7 @@ msgstr "涨跌分布（按日）"
 msgid "涨跌家数"
 msgstr "涨跌家数"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -11782,10 +12158,15 @@ msgstr "源文回退"
 msgid "源码"
 msgstr "源码"
 
+#: src/analysis/view-switch.ts
+msgid "瀑布图"
+msgstr "瀑布图"
+
 #: src/analysis/ashare-tools.ts
 msgid "火箭发射"
 msgstr "火箭发射"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "炸板"
@@ -11900,6 +12281,11 @@ msgstr "版本对不上"
 msgid "版权"
 msgstr "版权"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "物价"
+msgstr "物价"
+
+#: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/connection-view.ts
 #: src/shell/ConnectionRow.tsx
@@ -11950,6 +12336,8 @@ msgstr "现价 {0}"
 msgid "现价还没到"
 msgstr "现价还没到"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/NetworkSettingsPage.tsx
 msgid "现在"
 msgstr "现在"
@@ -12112,6 +12500,10 @@ msgctxt "tooltip"
 msgid "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
 msgstr "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "盘中"
+msgstr "盘中"
+
 #: src/analysis/board.ts
 msgid "盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动"
 msgstr "盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动"
@@ -12133,6 +12525,10 @@ msgstr "盘中异动"
 #: src/analysis/board.ts
 msgid "盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池"
 msgstr "盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "盘前"
+msgstr "盘前"
 
 #: src/analysis/board.ts
 msgid "盘前准备"
@@ -12158,6 +12554,10 @@ msgstr "盘口异动里的大笔买入卖出与大买盘大卖盘，新的在上
 msgid "盘口异动里的火箭发射与快速反弹，新的在上面"
 msgstr "盘口异动里的火箭发射与快速反弹，新的在上面"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "盘后"
+msgstr "盘后"
+
 #: src/analysis/board.ts
 msgid "盘后复盘"
 msgstr "盘后复盘"
@@ -12182,6 +12582,10 @@ msgstr "看哪一类"
 msgid "看完整输入"
 msgstr "看完整输入"
 
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "看时间轴"
+msgstr "看时间轴"
+
 #: src/analysis/board.ts
 msgid "看板"
 msgstr "看板"
@@ -12198,6 +12602,11 @@ msgstr "看的是联动组当前的品种：在「龙虎榜」里点一行，或
 #: src/analysis/history-tools.ts
 msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
 msgstr "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
+
+#: src/analysis/adapters/AttributionChart.tsx
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "看表"
+msgstr "看表"
 
 #: src/analysis/brief/resolve.ts
 msgid "看那一行在不在，要写 key"
@@ -12216,6 +12625,10 @@ msgstr "真正的分析要连上本机的 OpenAlice。"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.rectangle.name"
 msgstr "矩形"
+
+#: src/analysis/view-switch.ts
+msgid "矩形树"
+msgstr "矩形树"
 
 #: src/analysis/board.ts
 msgid "短线机会与热点跟踪：涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速"
@@ -12322,6 +12735,10 @@ msgstr "移到右边"
 #: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "移到左边"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "税收"
+msgstr "税收"
 
 #: src/analysis/brief/book.ts
 msgid "稿件没存上：{reason}"
@@ -12525,6 +12942,8 @@ msgstr "管理连接…"
 msgid "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
 msgstr "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/TimelineStrip.tsx
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
 msgid "类别"
@@ -12618,6 +13037,11 @@ msgstr "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
+msgid "组件 {0} 的 children 要恰好两个 id：一窄一宽"
+msgstr "组件 {0} 的 children 要恰好两个 id：一窄一宽"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
 msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
 msgstr "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
 
@@ -12678,10 +13102,22 @@ msgstr "终端"
 msgid "经典 87/87/87"
 msgstr "经典 87/87/87"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "经济"
+msgstr "经济"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.economy"
 msgstr "经济"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "经济类别"
+msgstr "经济类别"
+
+#: src/analysis/adapters/DateRangeField.tsx
+msgid "结束日期"
+msgstr "结束日期"
 
 #: src/shell/QuickSearch.tsx
 msgid "结果"
@@ -12896,6 +13332,11 @@ msgstr "翻译条目：上下键挑一条"
 msgid "翻译界面"
 msgstr "翻译界面"
 
+#: src/analysis/adapters/DataTable.tsx
+#: src/analysis/adapters/LadderBoard.tsx
+msgid "联动到这一行"
+msgstr "联动到这一行"
+
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
 msgstr "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
@@ -12939,6 +13380,14 @@ msgstr "联动组的交易日换到 {value}"
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的板块换到 {value}"
 msgstr "联动组的板块换到 {value}"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "股息率"
+msgstr "股息率"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "股数"
+msgstr "股数"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -13002,6 +13451,7 @@ msgstr "自动连接"
 msgid "ledger.filter.custom"
 msgstr "自定义"
 
+#: src/analysis/adapters/DateRangeField.tsx
 #: src/shell/NetworkSettingsPage.tsx
 msgid "自定义"
 msgstr "自定义"
@@ -13142,11 +13592,24 @@ msgctxt "tooltip"
 msgid "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 msgstr "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "营收实际"
+msgstr "营收实际"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "营收超预期"
+msgstr "营收超预期"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "营收预期"
+msgstr "营收预期"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.saveFailed"
 msgstr "落盘失败，这次改动没有生效（{error}）"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "行业"
@@ -13242,6 +13705,14 @@ msgstr "行情通道连接中"
 msgid "service.alpaca.envMismatch"
 msgstr "行情验过了，但交易接口不认这对密钥：模拟盘（paper）的密钥要选模拟盘，实盘的选实盘"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "行操作"
+msgstr "行操作"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "行菜单"
+msgstr "行菜单"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "补录"
 msgstr "补录"
@@ -13261,6 +13732,11 @@ msgstr "补录资金流水"
 #: src/shell/BuiltinCredentials.tsx
 msgid "表单"
 msgstr "表单"
+
+#: src/analysis/adapters/DataTable.tsx
+#: src/analysis/view-switch.ts
+msgid "表格"
+msgstr "表格"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -13511,6 +13987,10 @@ msgstr "设置页"
 msgid "execution.risk.needsConfirm"
 msgstr "设限额要先确认"
 
+#: src/analysis/view-switch.ts
+msgid "评级"
+msgstr "评级"
+
 #: src/shell/TranslationTable.tsx
 msgid "译文"
 msgstr "译文"
@@ -13569,6 +14049,7 @@ msgstr "语言标签"
 msgid "语言标签，如 fr、pt-BR"
 msgstr "语言标签，如 fr、pt-BR"
 
+#: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/tools.ts
 #: src/connections/connection-view.ts
 msgid "说明"
@@ -13639,6 +14120,10 @@ msgstr "读取中…"
 msgid "读取你的自选列表"
 msgstr "读取你的自选列表"
 
+#: src/analysis/adapters/RatingDial.tsx
+msgid "读数"
+msgstr "读数"
+
 #: src/analysis/RawDataView.tsx
 msgid "读数从哪来"
 msgstr "读数从哪来"
@@ -13693,6 +14178,18 @@ msgstr "调试"
 #: src/logging/log.ts
 msgid "警告"
 msgstr "警告"
+
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "警报"
+msgstr "警报"
+
+#: src/analysis/view-switch.ts
+msgid "贡献条"
+msgstr "贡献条"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "财报"
+msgstr "财报"
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -13844,6 +14341,14 @@ msgstr "账户通道还没打开：在连接列表里点「连接」"
 msgid "ledger.account.hasRecords"
 msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: true"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "货币"
+msgstr "货币"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "贸易"
+msgstr "贸易"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.paper.badFees"
@@ -13881,6 +14386,7 @@ msgstr "资金流向"
 msgid "赚钱"
 msgstr "赚钱"
 
+#: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
 msgstr "走势"
@@ -13929,6 +14435,7 @@ msgstr "足迹内容：成交量"
 msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "足迹显示：Delta 分布"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "跌停"
@@ -14137,9 +14644,18 @@ msgstr "输出 {index} 给了 color_by，还要给 colors（调色板）"
 msgid "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
 msgstr "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
 
+#. placeholder {0}: tile.x + tile.w
+#: src/analysis/board.ts
+msgid "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
+msgstr "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "过滤"
 msgstr "过滤"
+
+#: src/analysis/adapters/TimelineStrip.tsx
+msgid "运行"
+msgstr "运行"
 
 #: src/connections/engine.ts
 msgid "运行中"
@@ -14197,10 +14713,6 @@ msgstr "近一年"
 #: src/shell/AccountSummary.tsx
 msgid "近期成交"
 msgstr "近期成交"
-
-#: src/analysis/katana-catalog.tsx
-msgid "返回全部"
-msgstr "返回全部"
 
 #: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx
@@ -14300,6 +14812,10 @@ msgstr "这 5 个交易日都没有涨停题材"
 #: src/analysis/brief/book.ts
 msgid "这一句已经不在了"
 msgstr "这一句已经不在了"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "这一天没有事件"
+msgstr "这一天没有事件"
 
 #: src/analysis/history-tools.ts
 msgid "这一天没有创百日新高的票"
@@ -14982,6 +15498,7 @@ msgstr "连板家数"
 msgid "连板数"
 msgstr "连板数"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/connections/agent-trust.ts
 msgid "连板梯队"
 msgstr "连板梯队"
@@ -14989,6 +15506,10 @@ msgstr "连板梯队"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
+
+#: src/analysis/view-switch.ts
+msgid "迷你图"
+msgstr "迷你图"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
@@ -15077,6 +15598,14 @@ msgstr "选择 .po 文件"
 #: src/workspace/PaneFrame.tsx
 msgid "选择一个面板"
 msgstr "选择一个面板"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "选日期"
+msgstr "选日期"
+
+#: src/analysis/adapters/DateRangeField.tsx
+msgid "选日期区间"
+msgstr "选日期区间"
 
 #. js-lingui-explicit-id
 #: packages/service/src/chat/route.ts
@@ -15264,6 +15793,10 @@ msgstr "重置轮廓"
 msgid "重要"
 msgstr "重要"
 
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "重要程度 {level}"
+msgstr "重要程度 {level}"
+
 #: src/shell/Gate.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"
@@ -15361,6 +15894,10 @@ msgstr "限额不是对象"
 msgid "execution.risk.applied"
 msgstr "限额已生效"
 
+#: src/analysis/adapters/MarketHeat.tsx
+msgid "隐藏 {range} 的格子"
+msgstr "隐藏 {range} 的格子"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.hideAll.name"
@@ -15443,9 +15980,14 @@ msgstr "面板菜单"
 msgid "音量"
 msgstr "音量"
 
+#: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/AccountSummary.tsx
 msgid "项目"
 msgstr "项目"
+
+#: src/analysis/adapters/EventCalendarView.tsx
+msgid "预期"
+msgstr "预期"
 
 #: src/analysis/tools.ts
 msgid "领涨"
@@ -15519,7 +16061,7 @@ msgstr "题材轮动"
 msgid "panel.analysis-tool.cn-theme-rotation.title"
 msgstr "题材轮动"
 
-#: src/analysis/katana-catalog.tsx
+#: src/analysis/adapters/MarketHeat.tsx
 msgid "颜色来自"
 msgstr "颜色来自"
 
@@ -15580,6 +16122,7 @@ msgstr "飙升榜"
 msgid "飙升榜"
 msgstr "飙升榜"
 
+#: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "首封"
 msgstr "首封"

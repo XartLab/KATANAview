@@ -62,6 +62,11 @@ msgstr ""
 msgid "{name}（{unit}）"
 msgstr ""
 
+#: src/panels/analysis/ViewSwitch.tsx
+#: src/panels/analysis/ViewTool.tsx
+msgid "{name}（默认）"
+msgstr "{name} (default)"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "{table}的{label}{word} {slot}"
 msgstr ""
@@ -77,6 +82,10 @@ msgstr ""
 msgid "「{0}」：{1}"
 msgstr ""
 
+#: src/panels/analysis/BoardBody.tsx
+msgid "「{name}」的区域降成了次级"
+msgstr "The region of “{name}” was demoted to secondary"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的原数"
 msgstr "Raw data of \"{name}\""
@@ -84,6 +93,10 @@ msgstr "Raw data of \"{name}\""
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的说明"
 msgstr "About \"{name}\""
+
+#: src/panels/analysis/ViewSwitch.tsx
+msgid "「{tool}」的画法"
+msgstr "Views for “{tool}”"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "Agent"
@@ -332,7 +345,7 @@ msgstr "official API"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "实际"
-msgstr ""
+msgstr "Actual"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "对"
@@ -587,6 +600,15 @@ msgstr ""
 #: src/panels/analysis/brief-request.ts
 msgid "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
 msgstr ""
+
+#: src/panels/analysis/spec.tsx
+#: src/panels/analysis/ViewTool.tsx
+msgid "画法"
+msgstr "View"
+
+#: src/panels/analysis/ViewTool.tsx
+msgid "画法：这份工具没有别的画法"
+msgstr "View: this tool has no other views"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "目标交易日"

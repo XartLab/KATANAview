@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { ServiceClock } from '@katanaview/market/wire'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { adapterSet, createScope } from '../../sources.ts'
 import { createCustomSources } from './sources.ts'
 

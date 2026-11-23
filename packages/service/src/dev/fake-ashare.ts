@@ -6,7 +6,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { zipSync } from 'fflate'
-import { isTradingDay } from '@katanaview/market'
+import { isTradingDay } from '@katanaview/market/rules'
 import type { AshareEndpoints } from '../exchanges/ashare/endpoints.ts'
 import { withinRetention } from '../exchanges/ashare/pools.ts'
 

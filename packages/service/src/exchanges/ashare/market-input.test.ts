@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 情绪分的全市场行情输入：后台取、取到才给、按快照的缓存时长重取、别的日子与失败照实说；以及它接进 cn.sentiment 之后的样子。不连外网。
 import { describe, expect, it } from 'vite-plus/test'
-import type { DatasetTable } from '@katanaview/market/wire'
+import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { createProvider } from '../http.ts'
 import { createMarketInput, type MarketTables } from './market-input.ts'
 import { createPools } from './pools.ts'

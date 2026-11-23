@@ -30,6 +30,7 @@ export type CnBoardsParams = z.infer<typeof cnBoardsParams>
 export const CN_BOARDS: DatasetDefinition<typeof cnBoardsParams> = {
   id: 'cn.boards',
   name: 'Sector boards',
+  shape: 'table',
   params: cnBoardsParams,
   fields: [
     field('rank', 'Rank', 'number', 'value'),
@@ -57,6 +58,7 @@ export const CN_BOARDS: DatasetDefinition<typeof cnBoardsParams> = {
 export const CN_BREADTH: DatasetDefinition = {
   id: 'cn.breadth',
   name: 'Market breadth',
+  shape: 'series',
   params: cnTradeDateParams,
   fields: [
     field('date', 'Date', 'text', 'key'),

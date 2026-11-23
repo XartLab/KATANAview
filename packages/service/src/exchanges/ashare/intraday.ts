@@ -5,13 +5,8 @@
 // 口径同 boards.ts 的涨跌家数用的综指）。一个品种取不到、或者几个品种最近一天不是同一天，整张就失败，写原因，不拼残缺的表。
 // 表按参数缓存（盘中 60 秒、盘后 10 分钟，同全市场快照），几个格子共用一次；腾讯的请求口串行、至少隔 150 毫秒。
 
-import {
-  CN_INTRADAY,
-  describeDataset,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { UpstreamError } from '../http.ts'
 import { marketHours } from './periods.ts'
 import { parseRef, refOf, type AshareSymbol } from './symbols.ts'

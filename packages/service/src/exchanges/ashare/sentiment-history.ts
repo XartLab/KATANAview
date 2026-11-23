@@ -7,7 +7,8 @@
 // 缺哪一块，那几列是 null，missing 里写缺什么；行照样在（横轴不少一天、不连线）。不拿别的日子顶替，不插值。
 // 情绪总分与六维这里不给：往日的全市场行情、指数、板块行情上游没有（cn.sentiment 对往日同样是空），而「周期阶段」的判定规则还没有出处，见 PR 的待定。
 
-import { cnSentimentRow, isTradingDay, previousTradingDay } from '@katanaview/market'
+import { cnSentimentRow } from '@katanaview/market/cn-pools-derived'
+import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import {
   CN_SENTIMENT_HISTORY,
   describeDataset,

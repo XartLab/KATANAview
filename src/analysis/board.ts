@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { t } from '@lingui/core/macro'
+import { msg, t } from '@lingui/core/macro'
+import type { Problem } from '../i18n/problem'
 
 // 看板（#782，用户 2026-11-11 定「组件网格」方向）：一个分析面板里排一张网格，每格放一份分析工具，一格可以叠几个工具当页签。
 // 网格照 OpenBB Workspace 的 40 列（docs.openbb.co/workspace 的 apps.json 一章，2026-11-11 读）；行数由格子撑出来，整张网格
@@ -18,6 +19,25 @@ export const MAX_BOARD_CHARS = 16_000
 const MAX_ROWS = 96
 const MAX_ID = 32
 
+/**
+ * 看板格子的区域（决策记录 0059）：照报纸版式的阅读顺序，报头 → 头条 → 次级 → 边栏。
+ * masthead：顶上一条，不带格头，只能在第 0 行；lead：头条带，所有头条格同 y 同 h，格头用正文字重；
+ * secondary：其余，格头是小一号的灰字；rail：贴右边（x + w = 40），格头同次级。
+ */
+export const BOARD_REGIONS = ['masthead', 'lead', 'secondary', 'rail'] as const
+export type BoardRegion = (typeof BOARD_REGIONS)[number]
+
+/** 一格的区域：没写就是次级。 */
+export const regionOf = (tile: Pick<BoardTile, 'region'>): BoardRegion => tile.region ?? 'secondary'
+
+/** 区域定默认分量（KatanaUI 的 EmphasisProvider，KatanaUI#115）：报头 hero、头条与次级 standard、边栏 compact。 */
+export const REGION_EMPHASIS: Readonly<Record<BoardRegion, 'hero' | 'standard' | 'compact'>> = {
+  masthead: 'hero',
+  lead: 'standard',
+  secondary: 'standard',
+  rail: 'compact',
+}
+
 export type BoardTile = {
   id: string
   /** 左上角在第几列、第几行（从 0 起），占几列、几行。 */
@@ -31,10 +51,15 @@ export type BoardTile = {
   /** 各工具里输入控件的值（JSON 文本，键是工具编号），跟分析面板的 params 设置是同一种东西。 */
   params?: Record<string, string>
   /**
-   * 这一格在看板里的分量（用户 2026-11-11「先重做总览层级」：十格一样重，不知道先看哪）：
-   * strip 是顶上的状态条，不带格头；main 是主区，格头用正文的字重；不写是普通格，格头是小一号的灰字。
+   * 这一格在看板里的区域（决策记录 0059；用户 2026-11-11「先重做总览层级」：十格一样重，不知道先看哪）：
+   * 报头、头条、次级、边栏，规则见 checkBoard；不写就是次级。区域定格头的样子与格子里工具的默认分量，不定坐标。
    */
-  role?: 'strip' | 'main'
+  region?: BoardRegion
+  /**
+   * 这一格里各工具换成了哪种画法（issue #2225，决策记录 0058「落地」第 2 步）：工具编号 → 组件名（analysis/view-switch.ts 的候选之一）。
+   * 选回原来的（默认）就删掉这一项；读出来后认不认由 applyView 按当时的候选定，认不得的当没选。
+   */
+  views?: Record<string, string>
 }
 /** preset：从哪份内置看板来的（名字按它取，跟着界面语言走）；用户改过布局也留着。 */
 export type Board = { preset?: string; tiles: BoardTile[] }
@@ -46,9 +71,11 @@ const isInt = (value: unknown, min: number, max: number): value is number =>
 const isId = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 1 && value.length <= MAX_ID
 
+const isRegion = (value: unknown): value is BoardRegion => (BOARD_REGIONS as readonly unknown[]).includes(value)
+
 function parseTile(value: unknown): BoardTile | null {
   if (!isRecord(value) || !isId(value.id)) return null
-  const { x, y, w, h, tools, active, params, role } = value
+  const { x, y, w, h, tools, active, params, region, views } = value
   if (!isInt(x, 0, BOARD_COLS - 1) || !isInt(w, 1, BOARD_COLS) || x + w > BOARD_COLS) return null
   if (!isInt(y, 0, MAX_ROWS - 1) || !isInt(h, 1, MAX_ROWS) || y + h > MAX_ROWS) return null
   if (!Array.isArray(tools) || tools.length < 1 || tools.length > MAX_TILE_TABS || !tools.every(isId)) return null
@@ -56,6 +83,9 @@ function parseTile(value: unknown): BoardTile | null {
   if (isRecord(params))
     for (const [key, text] of Object.entries(params))
       if (typeof text === 'string' && tools.includes(key)) saved[key] = text
+  const chosen: Record<string, string> = {}
+  if (isRecord(views))
+    for (const [key, view] of Object.entries(views)) if (isId(view) && tools.includes(key)) chosen[key] = view
   return {
     id: value.id,
     x,
@@ -65,12 +95,56 @@ function parseTile(value: unknown): BoardTile | null {
     tools: tools as string[],
     active: isInt(active, 0, tools.length - 1) ? active : 0,
     ...(Object.keys(saved).length > 0 ? { params: saved } : {}),
-    ...(role === 'strip' || role === 'main' ? { role } : {}),
+    ...(isRegion(region) && region !== 'secondary' ? { region } : {}),
+    ...(Object.keys(chosen).length > 0 ? { views: chosen } : {}),
   }
 }
 
-/** 读面板设置里的布局文本。空串是「这个面板不是看板」，返回 null；写坏了（不是这种形状、格子重名）也返回 null，由面板照实说。 */
-export function parseBoard(text: unknown): Board | null {
+/** 一格的区域跟它的位置对不上：哪一格、写的是什么区域、为什么。 */
+export type BoardProblem = { tile: string; region: BoardRegion; reason: Problem }
+
+/**
+ * 区域跟位置对不对得上（决策记录 0059 第 1 条），报出对不上的格子与原因；规则只看位置，不改布局：
+ * - 报头只能在第 0 行；
+ * - 头条只有一个带：所有头条格的 y 和 h 相同，不同的以阅读顺序里第一个头条格为准，别的报出来；
+ * - 边栏贴右边：x + w = 40。
+ */
+export function checkBoard(board: Board): BoardProblem[] {
+  const problems: BoardProblem[] = []
+  const band = [...board.tiles]
+    .filter((tile) => tile.region === 'lead')
+    .sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id))[0]
+  for (const tile of board.tiles) {
+    const region = regionOf(tile)
+    const wrong = (reason: Problem) => problems.push({ tile: tile.id, region, reason })
+    if (region === 'masthead' && tile.y !== 0) wrong(msg`报头只能在第 0 行，这一格在第 ${tile.y} 行`)
+    else if (region === 'lead' && band && (tile.y !== band.y || tile.h !== band.h))
+      wrong(msg`一张看板只有一个头条带：头条格要和别的头条格同一行、同高（第 ${band.y} 行起、高 ${band.h}）`)
+    else if (region === 'rail' && tile.x + tile.w !== BOARD_COLS)
+      wrong(msg`边栏要贴右边（x + w = ${BOARD_COLS}），这一格到第 ${tile.x + tile.w} 列`)
+  }
+  return problems
+}
+
+/** 对不上位置的区域降成次级（不写区域）。 */
+const demote = (board: Board, problems: readonly BoardProblem[]): Board => {
+  if (problems.length === 0) return board
+  const bad = new Set(problems.map((problem) => problem.tile))
+  return {
+    ...board,
+    tiles: board.tiles.map((tile) => {
+      if (!bad.has(tile.id)) return tile
+      const { region: _dropped, ...rest } = tile
+      return rest
+    }),
+  }
+}
+
+/**
+ * 读面板设置里的布局文本，并报出降级的区域（编辑布局时给人看）。空串是「这个面板不是看板」，返回 null；
+ * 写坏了（不是这种形状、格子重名）也返回 null，由面板照实说。区域跟位置对不上的格子降成次级，原因在 problems 里。
+ */
+export function readBoard(text: unknown): { board: Board; problems: BoardProblem[] } | null {
   if (typeof text !== 'string' || text === '') return null
   let raw: unknown
   try {
@@ -87,8 +161,13 @@ export function parseBoard(text: unknown): Board | null {
     seen.add(tile.id)
     tiles.push(tile)
   }
-  return { ...(isId(raw.preset) ? { preset: raw.preset } : {}), tiles }
+  const board: Board = { ...(isId(raw.preset) ? { preset: raw.preset } : {}), tiles }
+  const problems = checkBoard(board)
+  return { board: demote(board, problems), problems }
 }
+
+/** 读面板设置里的布局文本；区域对不上位置的降成次级。 */
+export const parseBoard = (text: unknown): Board | null => readBoard(text)?.board ?? null
 
 export const boardText = (board: Board): string => JSON.stringify(board)
 
@@ -130,11 +209,11 @@ export const BOARD_SCREEN_ROWS = 24
 export const boardScreenRows = (board: Board): number => Math.max(BOARD_SCREEN_ROWS, boardRows(board))
 
 /**
- * 一格最小多大：再小里面的表就读不了。普通格 4 列 3 行（1600 宽时约 160×96px，放得下名字加一个数、三行）；状态条 8 列 2 行。
+ * 一格最小多大：再小里面的表就读不了。普通格 4 列 3 行（1600 宽时约 160×96px，放得下名字加一个数、三行）；报头 8 列 2 行。
  * 待定：是照 1600×900 估的，没有逐个工具量过。
  */
 export const tileMinSize = (tile: BoardTile): { w: number; h: number } =>
-  tile.role === 'strip' ? { w: 8, h: 2 } : { w: 4, h: 3 }
+  regionOf(tile) === 'masthead' ? { w: 8, h: 2 } : { w: 4, h: 3 }
 
 export type BoardAction =
   /** 切到这一格的第几个页签。 */
@@ -149,6 +228,8 @@ export type BoardAction =
   | { type: 'layout'; items: readonly BoardPlace[] }
   /** 记下这一格某个工具的输入值。 */
   | { type: 'params'; tile: string; tool: string; params: string }
+  /** 这一格某个工具换画法：view 是组件名；null 是选回原来的（默认），删掉这一项。 */
+  | { type: 'view'; tile: string; tool: string; view: string | null }
 
 /** 改布局；改不了（没有那一格、格子满了、页签满了、那个工具这一格已经有了）原样返回。 */
 export function applyBoardAction(board: Board, action: BoardAction): Board {
@@ -189,12 +270,14 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
       const closed = tile.tools[action.index]
       const tools = tile.tools.filter((_, index) => index !== action.index)
       const params = Object.fromEntries(Object.entries(tile.params ?? {}).filter(([key]) => key !== closed))
-      const { params: _dropped, ...rest } = tile
+      const views = Object.fromEntries(Object.entries(tile.views ?? {}).filter(([key]) => key !== closed))
+      const { params: _dropped, views: _droppedViews, ...rest } = tile
       return patch(action.tile, () => ({
         ...rest,
         tools,
         active: Math.min(tile.active > action.index ? tile.active - 1 : tile.active, tools.length - 1),
         ...(Object.keys(params).length > 0 ? { params } : {}),
+        ...(Object.keys(views).length > 0 ? { views } : {}),
       }))
     }
     case 'remove':
@@ -222,6 +305,20 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
       if (!tile || !tile.tools.includes(action.tool)) return board
       return patch(action.tile, (item) => ({ ...item, params: { ...item.params, [action.tool]: action.params } }))
     }
+    case 'view': {
+      const tile = find(action.tile)
+      if (!tile || !tile.tools.includes(action.tool)) return board
+      if (action.view !== null && !isId(action.view)) return board
+      const { views: _dropped, ...rest } = tile
+      const views = Object.fromEntries(
+        Object.entries({ ...tile.views, [action.tool]: action.view }).filter(
+          (entry): entry is [string, string] => entry[1] !== null,
+        ),
+      )
+      // 没变就原样返回（同一个对象）：选回默认而本来就是默认，不该再写一次设置。
+      if (JSON.stringify(views) === JSON.stringify(tile.views ?? {})) return board
+      return patch(action.tile, () => ({ ...rest, ...(Object.keys(views).length > 0 ? { views } : {}) }))
+    }
   }
 }
 
@@ -239,7 +336,7 @@ const tile = (
   id: string,
   at: readonly [x: number, y: number, w: number, h: number],
   tools: string[],
-  role?: BoardTile['role'],
+  region?: BoardRegion,
   params?: BoardTile['params'],
 ): BoardTile => ({
   id,
@@ -249,7 +346,7 @@ const tile = (
   h: at[3],
   tools,
   active: 0,
-  ...(role ? { role } : {}),
+  ...(region ? { region } : {}),
   ...(params ? { params } : {}),
 })
 
@@ -299,7 +396,7 @@ const builtIn = (
   },
 })
 
-const STRIP = (): BoardTile => tile('strip', [0, 0, 40, 2], ['cn-market-strip'], 'strip')
+const MASTHEAD = (): BoardTile => tile('masthead', [0, 0, 40, 2], ['cn-market-strip'], 'masthead')
 
 export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
   // ---- 盘前准备：盘前工作台、盘前行情明细表、全市场竞价数据明细、竞价数据统计 ----
@@ -309,8 +406,8 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`盘前准备`,
     () => t`开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材`,
     () => [
-      STRIP(),
-      tile('brief', [0, 2, 10, 11], ['cn-morning-brief'], 'main'),
+      MASTHEAD(),
+      tile('brief', [0, 2, 10, 11], ['cn-morning-brief'], 'lead'),
       tile('overseas', [10, 2, 10, 11], ['cn-overseas', 'cn-us-themes']),
       tile('indices', [20, 2, 10, 11], ['cn-indices']),
       tile('prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
@@ -326,7 +423,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`集合竞价`,
     () => t`竞价强度明细与统计，旁边是昨日涨停今日与指数`,
     () => [
-      tile('auction', [0, 0, 28, 24], ['cn-auction'], 'main'),
+      tile('auction', [0, 0, 28, 24], ['cn-auction'], 'lead'),
       tile('prev', [28, 0, 12, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
       tile('indices', [28, 12, 12, 12], ['cn-indices']),
     ],
@@ -339,9 +436,9 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`A 股盘面`,
     () => t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动`,
     () => [
-      STRIP(),
-      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation'], 'main'),
-      tile('ladder', [13, 2, 17, 13], ['cn-limit-ladder'], 'main'),
+      MASTHEAD(),
+      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation'], 'lead'),
+      tile('ladder', [13, 2, 17, 13], ['cn-limit-ladder'], 'lead'),
       tile('changes', [30, 2, 10, 22], ['cn-market-changes']),
       tile('breadth', [0, 15, 10, 9], ['cn-market-breadth', 'cn-indices']),
       tile('movers', [10, 15, 10, 9], ['cn-gainers', 'cn-losers']),
@@ -353,16 +450,19 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     'live',
     () => t`综合看盘`,
     () => t`盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动`,
+    // 版式语法的样板（决策记录 0059、issue #2224 的金样例）：报头整宽两行；头条带（题材与板块、连板梯队，各 16 列）占左边 32 列、第 2–12 行，
+    // 它右边不放别的格；边栏最右 8 列通高（最新涨停、龙虎榜、快讯叠成页签）；次级是头条带下面一排四格、每格 8 列。
+    // 去重：报头已有的数（涨平跌、涨停炸板跌停、封板率、成交额、情绪）一屏只出现一次，所以不单放「市场宽度」的读数那一格，
+    // 市场宽度叠在次级第一格的页签里（它自带指数表，「A 股指数」不再单放）。四格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）。
     () => [
-      STRIP(),
-      tile('breadth', [0, 2, 14, 11], ['cn-market-breadth']),
-      tile('themes', [14, 2, 9, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'main'),
-      tile('ladder', [23, 2, 9, 11], ['cn-limit-ladder'], 'main'),
-      tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news']),
-      tile('indices', [0, 13, 7, 11], ['cn-indices', 'cn-intraday']),
-      tile('broken', [7, 13, 7, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
-      tile('loss', [14, 13, 9, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
-      tile('speed', [23, 13, 9, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
+      MASTHEAD(),
+      tile('themes', [0, 2, 16, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'lead'),
+      tile('ladder', [16, 2, 16, 11], ['cn-limit-ladder'], 'lead'),
+      tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'], 'rail'),
+      tile('breadth', [0, 13, 8, 11], ['cn-market-breadth', 'cn-intraday']),
+      tile('broken', [8, 13, 8, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
+      tile('loss', [16, 13, 8, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
+      tile('speed', [24, 13, 8, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
     ],
   ),
   builtIn(
@@ -371,14 +471,14 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`短线盯盘`,
     () => t`短线机会与热点跟踪：涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速`,
     () => [
-      STRIP(),
+      MASTHEAD(),
       tile('breadth', [0, 2, 20, 7], ['cn-market-breadth']),
       tile('flow', [20, 2, 20, 7], ['cn-fund-flow', 'cn-stock-flow']),
       tile('map', [0, 9, 10, 8], ['cn-sector-map', 'cn-concept-map']),
-      tile('limitUp', [10, 9, 10, 8], ['cn-limit-up-feed', 'cn-resealed', 'cn-limit-pools'], 'main'),
+      tile('limitUp', [10, 9, 10, 8], ['cn-limit-up-feed', 'cn-resealed', 'cn-limit-pools'], 'lead'),
       tile('attention', [20, 9, 10, 8], ['cn-popularity', 'cn-soaring', 'cn-themes']),
       tile('news', [30, 9, 10, 15], ['cn-news', 'cn-market-changes']),
-      tile('ladder', [0, 17, 10, 7], ['cn-limit-ladder'], 'main'),
+      tile('ladder', [0, 17, 10, 7], ['cn-limit-ladder']),
       tile('rank', [10, 17, 10, 7], ['cn-board-rank']),
       tile('speed', [20, 17, 10, 7], ['cn-speed-up', 'cn-speed-down']),
     ],
@@ -389,11 +489,11 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`题材异动`,
     () => t`题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因`,
     () => [
-      STRIP(),
+      MASTHEAD(),
       tile('breadth', [0, 2, 26, 8], ['cn-market-breadth']),
       tile('flow', [26, 2, 14, 8], ['cn-fund-flow']),
-      tile('themes', [0, 10, 16, 14], ['cn-themes'], 'main'),
-      tile('feed', [16, 10, 24, 14], ['cn-limit-up-feed'], 'main'),
+      tile('themes', [0, 10, 16, 14], ['cn-themes'], 'lead'),
+      tile('feed', [16, 10, 24, 14], ['cn-limit-up-feed'], 'lead'),
     ],
   ),
   builtIn(
@@ -402,10 +502,10 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`盘中动态`,
     () => t`盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池`,
     () => [
-      STRIP(),
+      MASTHEAD(),
       tile('indices', [0, 2, 10, 11], ['cn-indices']),
       tile('breadth', [10, 2, 10, 11], ['cn-market-breadth']),
-      tile('pool', [20, 2, 20, 11], ['cn-limit-pools'], 'main'),
+      tile('pool', [20, 2, 20, 11], ['cn-limit-pools'], 'lead'),
       tile('rank', [0, 13, 20, 11], ['cn-board-rank']),
       tile('broken', [20, 13, 20, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
     ],
@@ -416,8 +516,8 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`快速涨跌`,
     () => t`四条时间流并排：涨速、跌速、大单异动、全部盘口异动`,
     () => [
-      tile('up', [0, 0, 10, 24], ['cn-speed-up'], 'main'),
-      tile('down', [10, 0, 10, 24], ['cn-speed-down'], 'main'),
+      tile('up', [0, 0, 10, 24], ['cn-speed-up'], 'lead'),
+      tile('down', [10, 0, 10, 24], ['cn-speed-down'], 'lead'),
       tile('big', [20, 0, 10, 24], ['cn-big-orders']),
       tile('all', [30, 0, 10, 24], ['cn-market-changes']),
     ],
@@ -428,7 +528,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`人气榜`,
     () => t`人气榜、飙升榜与题材热点并排`,
     () => [
-      tile('popularity', [0, 0, 14, 24], ['cn-popularity'], 'main'),
+      tile('popularity', [0, 0, 14, 24], ['cn-popularity'], 'lead'),
       tile('soaring', [14, 0, 13, 24], ['cn-soaring']),
       tile('themes', [27, 0, 13, 24], ['cn-themes']),
     ],
@@ -439,8 +539,8 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`题材星图`,
     () => t`今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停`,
     () => [
-      tile('map', [0, 0, 24, 14], ['cn-concept-map', 'cn-sector-map'], 'main'),
-      tile('themes', [24, 0, 16, 14], ['cn-themes'], 'main'),
+      tile('map', [0, 0, 24, 14], ['cn-concept-map', 'cn-sector-map'], 'lead'),
+      tile('themes', [24, 0, 16, 14], ['cn-themes'], 'lead'),
       tile('rank', [0, 14, 16, 10], ['cn-board-rank', 'cn-sina-boards']),
       tile('members', [16, 14, 12, 10], ['cn-board-members']),
       tile('feed', [28, 14, 12, 10], ['cn-limit-up-feed']),
@@ -452,8 +552,8 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`大盘云图`,
     () => t`行业板块按市值铺满一屏、按涨跌着色，旁边是指数与涨跌结构`,
     () => [
-      STRIP(),
-      tile('map', [0, 2, 30, 22], ['cn-sector-map', 'cn-concept-map'], 'main'),
+      MASTHEAD(),
+      tile('map', [0, 2, 30, 22], ['cn-sector-map', 'cn-concept-map'], 'lead'),
       tile('indices', [30, 2, 10, 11], ['cn-indices']),
       tile('breadth', [30, 13, 10, 11], ['cn-market-breadth']),
     ],
@@ -464,8 +564,8 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`资金流向`,
     () => t`板块与个股的主力资金净流入`,
     () => [
-      tile('boards', [0, 0, 20, 24], ['cn-fund-flow'], 'main'),
-      tile('stocks', [20, 0, 20, 24], ['cn-stock-flow'], 'main'),
+      tile('boards', [0, 0, 20, 24], ['cn-fund-flow'], 'lead'),
+      tile('stocks', [20, 0, 20, 24], ['cn-stock-flow'], 'lead'),
     ],
   ),
   builtIn(
@@ -474,7 +574,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`情绪恐贪`,
     () => t`恐贪指数、情绪、涨跌结构与情绪走势`,
     () => [
-      tile('fear', [0, 0, 14, 12], ['cn-fear-greed'], 'main'),
+      tile('fear', [0, 0, 14, 12], ['cn-fear-greed'], 'lead'),
       tile('breadth', [14, 0, 26, 12], ['cn-market-breadth']),
       tile('history', [0, 12, 40, 12], ['cn-sentiment-history']),
     ],
@@ -487,10 +587,10 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () =>
       t`收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件`,
     () => [
-      STRIP(),
-      tile('recap', [0, 2, 10, 11], ['cn-recap'], 'main'),
+      MASTHEAD(),
+      tile('recap', [0, 2, 10, 11], ['cn-recap'], 'lead'),
       tile('breadth', [10, 2, 10, 11], ['cn-market-breadth']),
-      tile('themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'main'),
+      tile('themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'lead'),
       tile('ladder', [30, 2, 10, 11], ['cn-limit-ladder']),
       tile('pool', [0, 13, 10, 11], ['cn-limit-pools']),
       tile('loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
@@ -504,9 +604,9 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`涨停复盘`,
     () => t`连板梯队、风口题材、涨停池与回封、涨停时间流带原因`,
     () => [
-      STRIP(),
-      tile('ladder', [0, 2, 12, 22], ['cn-limit-ladder'], 'main'),
-      tile('themes', [12, 2, 12, 11], ['cn-themes'], 'main'),
+      MASTHEAD(),
+      tile('ladder', [0, 2, 12, 22], ['cn-limit-ladder'], 'lead'),
+      tile('themes', [12, 2, 12, 11], ['cn-themes']),
       tile('pool', [12, 13, 12, 11], ['cn-limit-pools', 'cn-resealed']),
       tile('feed', [24, 2, 16, 22], ['cn-limit-up-feed']),
     ],
@@ -517,8 +617,8 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`龙虎榜`,
     () => t`当天龙虎榜按净买额排，点一只票看它的买卖席位`,
     () => [
-      tile('list', [0, 0, 24, 24], ['cn-dragon-tiger'], 'main'),
-      tile('seats', [24, 0, 16, 24], ['cn-dragon-tiger-seats'], 'main'),
+      tile('list', [0, 0, 24, 24], ['cn-dragon-tiger'], 'lead'),
+      tile('seats', [24, 0, 16, 24], ['cn-dragon-tiger-seats'], 'lead'),
     ],
   ),
   builtIn(
@@ -527,7 +627,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`情绪数据`,
     () => t`情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下`,
     () => [
-      tile('history', [0, 0, 40, 12], ['cn-sentiment-history'], 'main'),
+      tile('history', [0, 0, 40, 12], ['cn-sentiment-history'], 'lead'),
       tile('breadth', [0, 12, 27, 12], ['cn-market-breadth']),
       tile('prev', [27, 12, 13, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
     ],
@@ -538,7 +638,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`区间与榜单`,
     () => t`多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜`,
     () => [
-      tile('period', [0, 0, 20, 24], ['cn-period-rank'], 'main'),
+      tile('period', [0, 0, 20, 24], ['cn-period-rank'], 'lead'),
       tile('movers', [20, 0, 10, 24], ['cn-gainers', 'cn-losers']),
       tile('active', [30, 0, 10, 24], ['cn-amount', 'cn-turnover']),
     ],
@@ -549,7 +649,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`全球与期货`,
     () => t`全球指数、隔夜外盘与国内期货`,
     () => [
-      tile('global', [0, 0, 24, 24], ['cn-global-indices'], 'main'),
+      tile('global', [0, 0, 24, 24], ['cn-global-indices'], 'lead'),
       tile('overseas', [24, 0, 16, 12], ['cn-overseas']),
       tile('futures', [24, 12, 16, 12], ['cn-futures']),
     ],
@@ -561,9 +661,9 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`板块涨跌`,
     () => t`板块排行、行业与概念云图、板块热度与板块成分`,
     () => [
-      STRIP(),
-      tile('rank', [0, 2, 14, 22], ['cn-board-rank', 'cn-sina-boards'], 'main'),
-      tile('map', [14, 2, 26, 14], ['cn-sector-map', 'cn-concept-map'], 'main'),
+      MASTHEAD(),
+      tile('rank', [0, 2, 14, 22], ['cn-board-rank', 'cn-sina-boards'], 'lead'),
+      tile('map', [14, 2, 26, 14], ['cn-sector-map', 'cn-concept-map']),
       tile('heat', [14, 16, 13, 8], ['cn-hot-boards']),
       tile('members', [27, 16, 13, 8], ['cn-board-members']),
     ],
@@ -575,7 +675,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`选股分析`,
     () => t`RPS 强度、历史牛股，与今天的涨幅榜与成交额榜`,
     () => [
-      tile('rps', [0, 0, 20, 24], ['cn-rps'], 'main'),
+      tile('rps', [0, 0, 20, 24], ['cn-rps'], 'lead'),
       tile('bull', [20, 0, 20, 12], ['cn-bull-history', 'cn-new-high']),
       tile('movers', [20, 12, 20, 12], ['cn-gainers', 'cn-amount']),
     ],
@@ -586,7 +686,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     'tools',
     () => t`基金与 ETF`,
     () => t`场内 ETF 行情与场外基金的盘中估值`,
-    () => [tile('etf', [0, 0, 24, 24], ['cn-etf'], 'main'), tile('funds', [24, 0, 16, 24], ['cn-fund-estimate'])],
+    () => [tile('etf', [0, 0, 24, 24], ['cn-etf'], 'lead'), tile('funds', [24, 0, 16, 24], ['cn-fund-estimate'])],
   ),
 ]
 
@@ -598,5 +698,5 @@ export function boardName(board: Board): string {
 /** 新开一个内置看板要写进分析面板的设置；没有这个编号返回 null。 */
 export function builtInBoardSettings(id: string): Record<string, string> | null {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
-  return found ? { board: boardText(found.board), definition: '', params: '' } : null
+  return found ? { board: boardText(found.board), definition: '', params: '', views: '' } : null
 }

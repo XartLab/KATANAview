@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 订阅被拒时给用户看的话（ServedStatusListener 的原因）：消息描述符，界面按语言翻。
-import type { Message } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
 
 export const feedText = {
   notAlpaca(ref: string): Message {

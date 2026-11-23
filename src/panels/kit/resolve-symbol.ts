@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connection'
 import type { Datafeed } from '@katanaview/chart'
-import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import { useSelector } from '@tanstack/react-store'
 import {
   directoryFailure,

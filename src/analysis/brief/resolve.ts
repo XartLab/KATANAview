@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import type { DatasetCell, DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+import type { DatasetCell, DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { datasetTrust } from '../../connections/agent-trust'
 import type { Problem } from '../../i18n/problem'
 import { hasUrl } from '../definition'

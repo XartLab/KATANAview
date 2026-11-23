@@ -20,6 +20,7 @@ const field = (
 export const CN_THEMES: DatasetDefinition = {
   id: 'cn.themes',
   name: 'Limit-up themes',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     field('rank', 'Rank', 'number', 'value'),
@@ -40,6 +41,7 @@ export const CN_THEMES: DatasetDefinition = {
 export const CN_THEME_MATRIX: DatasetDefinition = {
   id: 'cn.themeMatrix',
   name: 'Theme rotation',
+  shape: 'matrix',
   params: cnTradeDateParams,
   fields: [
     field('theme', 'Theme', 'text', 'key'),

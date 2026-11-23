@@ -25,11 +25,11 @@ import {
   CN_BOARDS,
   CN_BREADTH,
   CN_BREADTH_BINS,
-  describeDataset,
   type CnBoardType,
   type CnBreadthBin,
-} from '@katanaview/market/wire'
-import type { DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+} from '@katanaview/market/wire/cn/boards'
+import { describeDataset } from '@katanaview/market/wire/dataset'
+import type { DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { EASTMONEY_TOPIC_URL, EM_PUSH_TOKEN, closeOf, PoolUnavailableError, tradeDate } from './pools.ts'
 import { createTableCache } from './table-cache.ts'

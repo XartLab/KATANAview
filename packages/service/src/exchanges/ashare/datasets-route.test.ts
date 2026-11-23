@@ -4,7 +4,9 @@
 // cn.fundFlow、cn.stockFlow、cn.hotStocks、cn.intraday、cn.news，加上 CN_POOLS、CN_DERIVED、涨停原因、题材、题材矩阵、涨跌分布、龙虎榜的数据集）。
 // 名单写死当基线：少一个、多一个都红；每一个都经路由层走到内置的取数，拿到的表与路由出现之前同形（dataset 编号对、来源写明），
 // 并且不管能力怎么选源，数据集都还是内置的取（数据集的选源是另一套，偏好 datasetSources）。不连外网：打在本机的假上游上。
-import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { simAshareProviders } from '../../dev/sim-source.ts'

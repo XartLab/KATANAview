@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  parseSymbolRef,
-  type AssetClass,
-  type Board,
-  type InstrumentFlag,
-  type Instrument,
-  type ProductType,
-  type Quote24h,
-} from '@katanaview/market'
+import { parseSymbolRef, type AssetClass, type ProductType } from '@katanaview/market/catalog'
+import { type Board, type InstrumentFlag } from '@katanaview/market/rules'
+import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katana-ui/react/quant/format'
 import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistSort } from './watchlists'
 

@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { NotRepresentableError, barToOhlcv, createInstrumentMaster, intervalOfOhlcvSchema } from '@katanaview/market'
+import { NotRepresentableError, barToOhlcv, intervalOfOhlcvSchema } from '@katanaview/market/bars-standard'
+import { createInstrumentMaster } from '@katanaview/market/instrument-master'
 import {
   DataSourceError,
   declares,
-  isKnownVenue,
-  parseInstrumentId,
   type CapabilityDeclaration,
   type DataSource,
-  type Directory,
-  type OhlcvSchemaName,
-  type RecordOf,
-  type SchemaName,
-  type ServedFeed,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/standard/source'
+import { isKnownVenue, parseInstrumentId } from '@katanaview/market/wire/standard/venue'
+import { type Directory, type ServedFeed } from '@katanaview/market/wire/source'
+import { type OhlcvSchemaName, type RecordOf, type SchemaName } from '@katanaview/market/wire/standard/records'
 import { fetchFeedBars } from '../warehouse/bars-store.ts'
 
 // 现有连接器（OKX、币安、A 股公开数据）到标准 DataSource 的只读转换层，只给体检用（决策记录 0046）。

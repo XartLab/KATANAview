@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { i18n } from '../i18n/i18n'
-import type { AnalysisDefinition } from './definition'
+import type { AnalysisDefinition, Intent } from './definition'
 import { CN_PENDING, pendingDefinition } from './cn-pending'
 import { cnBoardMembers, cnNewHigh, cnPeriodRank, cnRps, cnSentimentHistory, cnSinaBoards } from './history-tools'
 import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
@@ -1127,8 +1127,9 @@ function tool(
   name: () => string,
   description: () => string,
   build: () => AnalysisDefinition,
-  extra: { pending?: true } = {},
+  extra: { pending?: true; intent?: Intent } = {},
 ): BuiltInTool {
+  const { intent, ...rest } = extra
   let cached: { locale: string; value: AnalysisDefinition } | null = null
   return {
     id,
@@ -1139,10 +1140,14 @@ function tool(
       return description()
     },
     get definition() {
-      if (cached?.locale !== i18n.locale) cached = { locale: i18n.locale, value: build() }
+      // 意图（决策记录 0059）写在定义上，不写在 BuiltInTool 上：Agent 交的工具与存下来的工具也是同一个写法。
+      if (cached?.locale !== i18n.locale) {
+        const definition = build()
+        cached = { locale: i18n.locale, value: intent ? { ...definition, intent } : definition }
+      }
       return cached.value
     },
-    ...extra,
+    ...rest,
   }
 }
 
@@ -1217,12 +1222,14 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`市场宽度`,
     () => t`主要指数、涨跌家数、涨跌幅分布、两市成交额，加六个维度的情绪分`,
     breadth,
+    { intent: 'distribution' },
   ),
   tool(
     'cn-breadth-day',
     () => t`涨跌分布（按日）`,
     () => t`选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档`,
     breadthByDay,
+    { intent: 'distribution' },
   ),
   tool(
     'cn-limit-ladder',
@@ -1241,6 +1248,7 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`热门板块`,
     () => t`概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块`,
     boards,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-market-changes',
@@ -1253,6 +1261,7 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`龙虎榜`,
     () => t`某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动`,
     dragonTiger,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-dragon-tiger-seats',
@@ -1265,30 +1274,35 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`资金流向`,
     () => t`行业与概念板块的资金净流入排行，净流入最多的在上、净流出最多的在下，带领涨股，点一行联动到领涨股`,
     cnFundFlow,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-stock-flow',
     () => t`个股资金`,
     () => t`主力资金净流入或净流出最多的票，带主力占比、涨跌幅与成交额，点一行联动`,
     cnStockFlow,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-popularity',
     () => t`人气榜`,
     () => t`一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动`,
     cnPopularity,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-soaring',
     () => t`飙升榜`,
     () => t`一小时里热度升得最快的票，带标签、概念与涨跌幅，点一行联动`,
     cnSoaring,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-intraday',
     () => t`分时`,
     () => t`上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻`,
     cnIntraday,
+    { intent: 'change' },
   ),
   tool(
     'cn-news',
@@ -1301,24 +1315,28 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`涨幅榜`,
     () => t`全市场按涨跌幅从高到低的前 ${BOARD_ROWS.rank} 只，点一行联动`,
     cnGainers,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-losers',
     () => t`跌幅榜`,
     () => t`全市场按涨跌幅从低到高的前 ${BOARD_ROWS.rank} 只，点一行联动`,
     cnLosers,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-amount',
     () => t`成交额榜`,
     () => t`全市场按成交额从高到低的前 ${BOARD_ROWS.rank} 只，点一行联动`,
     cnByAmount,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-turnover',
     () => t`换手榜`,
     () => t`全市场按换手率从高到低的前 ${BOARD_ROWS.rank} 只，点一行联动`,
     cnByTurnover,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-market-strip',
@@ -1331,6 +1349,7 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`题材热点`,
     () => t`当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头`,
     cnThemes,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-theme-rotation',
@@ -1343,6 +1362,7 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`板块排行`,
     () => t`行业与概念板块按涨跌幅排，带领涨股与它的涨幅，点一行联动到这个板块`,
     cnBoardRank,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-limit-up-feed',
@@ -1379,12 +1399,14 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`行业云图`,
     () => t`行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿`,
     cnSectorMap,
+    { intent: 'partToWhole' },
   ),
   tool(
     'cn-concept-map',
     () => t`概念云图`,
     () => t`概念板块按市值铺开、按涨跌着色`,
     cnConceptMap,
+    { intent: 'partToWhole' },
   ),
   tool(
     'cn-big-orders',
@@ -1409,12 +1431,14 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`期货涨幅`,
     () => t`国内期货主连按今日、3 日、7 日涨幅排，带持仓与报价时刻`,
     cnFutures,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-futures-oi',
     () => t`期指持仓`,
     () => t`中金所股指期货会员持仓排名：每个合约多空前 20 名的持仓与增减，加逐名次明细`,
     cnFuturesOI,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-announcements',
@@ -1427,6 +1451,7 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`竞价`,
     () => t`集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动`,
     cnAuction,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-sentiment-history',

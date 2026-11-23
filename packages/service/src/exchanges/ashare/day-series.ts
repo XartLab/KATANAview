@@ -16,17 +16,14 @@
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { isTradingDay, previousTradingDay } from '@katanaview/market'
-import {
-  CN_BOARDS,
-  CN_BREADTH,
-  CN_FUND_FLOW,
-  CN_SNAPSHOT,
-  WireError,
-  type DatasetTable,
-  type ServedSource,
-  type ServiceClock,
-} from '@katanaview/market/wire'
+import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
+import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
+import { CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { settledAt } from './archive.ts'
@@ -219,7 +216,8 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
       const query = inner.bind(source)
       const retryAt = new Map<string, number>()
       const reported = new Set<string>()
-      let running = false
+      /** 正在跑的那一轮；没在跑是 null。 */
+      let round: Promise<void> | null = null
 
       /** 这张表描述的是不是 date 这一天（asOf 落在那天的北京时间里）。 */
       const describesDay = (table: DatasetTable, date: string) => beijingDate(table.asOf) === date
@@ -283,16 +281,16 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
         for (const spec of SERIES) await attempt(spec, today)
       }
 
-      function run() {
-        if (running) return
-        running = true
-        tick()
+      // 跑的时候又到点：不另起一轮，交回正在跑的那一轮。真时钟不看返回值；测试的手动时钟拿它等这一轮跑完（#2215）。
+      function run(): Promise<void> {
+        round ??= tick()
           .catch((error: unknown) => log?.('A 股日序列存档：这一轮出错', error))
           .finally(() => {
-            running = false
+            round = null
           })
+        return round
       }
-      run()
+      void run()
       clock.every(MINUTE, run)
 
       async function missing(date: string, key: string): Promise<never> {

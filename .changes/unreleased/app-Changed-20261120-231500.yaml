@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Analysis tools use the shared Katana data components.** Tables and grouped lists in the A-share tools (limit-up ladder, limit-up pool, board rankings, fund flow and the rest) now draw rows the same way as the other grids, with a quick action on hover to link the row to the group; big readouts, filter chips and the market heatmap follow the same look. Data, sorting, grouping and click-to-link behave as before. On narrow board tiles the table now scrolls sideways instead of hiding its right-hand columns."
+time: 2026-11-20T23:15:00Z
