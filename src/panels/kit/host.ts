@@ -84,6 +84,8 @@ export type Prefs = {
    * 怎么判在 workspace/close-confirm.ts。
    */
   closeMute: string | null
+  /** 工作区教程看过了（#2290）：「跳过」「完成」或 Esc 关掉以后是 true，首次进工作区不再自动弹；菜单 › 帮助 › 工作区教程照样能再看。 */
+  workspaceTourSeen: boolean
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
   oneTap: boolean
   /** 当前交易账户（账户号；空串是没选过）：下单面板与盘口共用这一个选择，改一处另一处跟着变（#1702）。不在能下单的账户里（断了、归档了）就退回第一个。 */

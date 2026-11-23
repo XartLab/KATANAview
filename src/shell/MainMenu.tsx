@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
@@ -39,6 +39,7 @@ export function MainMenu({
   archiveStatus,
   onLoad,
   onManage,
+  onOpenTour,
   onRemoveWorkspace,
   onOpenInNewWindow,
   openDialog,
@@ -52,6 +53,8 @@ export function MainMenu({
   onLoad: (id: string) => void
   /** 打开「工作区管理」窗口（窗口由外壳挂着，快捷菜单也开它）。 */
   onManage: () => void
+  /** 帮助 › 工作区教程（#2290）：再看一遍上手引导，教程由外壳挂着。菜单关完（归还焦点那一步）才调。 */
+  onOpenTour: () => void
   /** 删掉一个工作区（跟标签栏的关闭同一个）：删不成的结果里写原因；删正在看的那个时先切走再删。「我的」里删工作区用。 */
   onRemoveWorkspace: (id: string) => Promise<ActionResult>
   onOpenInNewWindow: (id: string) => void
@@ -65,6 +68,9 @@ export function MainMenu({
   const [mineOpen, setMineOpen] = useState(false)
   const [mineSession, setMineSession] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
+  // 帮助 › 工作区教程：教程是不挡操作的浮层（非模态），菜单关上时会把焦点还给主菜单按钮、把刚进卡片的焦点抢走。
+  // 点了这一项先记下，等菜单关完、到了它归还焦点那一步，不还，再挂教程，焦点就落在卡片里。
+  const tourPending = useRef(false)
   const { t } = useLingui()
   return (
     <>
@@ -80,7 +86,19 @@ export function MainMenu({
             {archiveStatus === 'invalid' && <span className="kc-menu-alert-dot" aria-hidden="true" />}
           </DropdownMenuTrigger>
         </Tooltip>
-        <DropdownMenuContent side="bottom" align="start" sideOffset={2} className="kc-main-menu" aria-label={t`主菜单`}>
+        <DropdownMenuContent
+          side="bottom"
+          align="start"
+          sideOffset={2}
+          className="kc-main-menu"
+          aria-label={t`主菜单`}
+          onCloseAutoFocus={(event) => {
+            if (!tourPending.current) return
+            tourPending.current = false
+            event.preventDefault()
+            onOpenTour()
+          }}
+        >
           <DropdownMenuItem onSelect={() => openDialog({ type: 'connections' })}>{t`连接`}</DropdownMenuItem>
           <WorkspaceMenu
             workspaces={workspaces}
@@ -108,6 +126,13 @@ export function MainMenu({
             <DropdownMenuSubTrigger>{t`帮助`}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent aria-label={t`帮助`}>
               <DropdownMenuItem onSelect={() => onOpenHelp('help:getting-started')}>{t`快速上手`}</DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => {
+                  tourPending.current = true
+                }}
+              >
+                {t`工作区教程`}
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onOpenHelp('help:')}>{t`帮助文档`}</DropdownMenuItem>
               <DropdownMenuItem onSelect={openTraining}>{t`训练场 · 看盘快问（demo）`}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onOpenPanel('logs')}>{t`日志`}</DropdownMenuItem>
