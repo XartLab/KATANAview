@@ -1675,6 +1675,11 @@ msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds
 msgid "{zone}（{0}）"
 msgstr "{zone} ({0})"
 
+#. placeholder {0}: issued.name
+#: src/shell/McpTokens.tsx
+msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
+msgstr ""
+
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
 msgstr "\"{name}\" ({scope})"
@@ -2136,6 +2141,10 @@ msgstr "Agent question card"
 #: src/ui/AgentMark.tsx
 msgid "Agent 生成 · 未核对"
 msgstr "Made by an agent · unchecked"
+
+#: src/shell/McpTokens.tsx
+msgid "Agent 的名字"
+msgstr ""
 
 #: src/logging/log.ts
 msgid "Agent 稿件"
@@ -2840,6 +2849,10 @@ msgstr "margin.mode is {list}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.reconcile.matchedTooMany"
 msgstr "matched cannot exceed the count on either side"
+
+#: src/shell/McpTokens.tsx
+msgid "MCP 令牌"
+msgstr ""
 
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
@@ -4399,6 +4412,10 @@ msgstr "The proxy settings could not be saved on this machine"
 msgid "代码部件"
 msgstr "Code widgets"
 
+#: src/shell/McpTokens.tsx
+msgid "令牌已经发满了，先作废不用的。"
+msgstr ""
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "Never ask"
@@ -4538,6 +4555,15 @@ msgstr "Opened lower"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "住房"
 msgstr "Housing"
+
+#: src/shell/McpTokens.tsx
+msgid "作废"
+msgstr ""
+
+#. placeholder {0}: row.name
+#: src/shell/McpTokens.tsx
+msgid "作废 {0}"
+msgstr ""
 
 #: src/connections/alice-sim.ts
 msgid "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
@@ -5198,6 +5224,11 @@ msgstr "Last {n}"
 #: src/analysis/ashare-tools.ts
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block trades), newest first, filterable by kind"
+
+#. placeholder {0}: formatDateTime(row.lastUsedAt)
+#: src/shell/McpTokens.tsx
+msgid "最近使用 {0}"
+msgstr ""
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "最近处理的"
@@ -5965,6 +5996,19 @@ msgstr "Reverse position"
 msgid "反馈问题"
 msgstr "Report an issue"
 
+#: src/shell/McpTokens.tsx
+msgid "发 MCP 令牌"
+msgstr ""
+
+#: src/shell/McpTokens.tsx
+msgid "发令牌"
+msgstr ""
+
+#. placeholder {0}: formatDateTime(row.createdAt)
+#: src/shell/McpTokens.tsx
+msgid "发放于 {0}"
+msgstr ""
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "发行价区间"
 msgstr "Price range"
@@ -6358,6 +6402,10 @@ msgstr "Name"
 msgid "ledger.account.badName"
 msgstr "The name is 1 to 64 characters"
 
+#: src/shell/McpTokens.tsx
+msgid "名字只能用小写字母、数字和 -，最多 64 个字符。"
+msgstr ""
+
 #: src/analysis/script/library.ts
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
 msgstr "The name must be 1 to {MAX_SCRIPT_NAME} characters"
@@ -6497,6 +6545,10 @@ msgstr "Quick search"
 #: src/shell/QuickSearch.tsx
 msgid "命令搜索"
 msgstr "Quick search"
+
+#: src/connections/agent-permissions.ts
+msgid "命令行 Agent"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -6867,6 +6919,10 @@ msgstr "Add alert at current price"
 msgid "在终端里运行："
 msgstr "Run in a terminal:"
 
+#: src/shell/McpTokens.tsx
+msgid "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它的 MCP 登记方式填地址和 Authorization 头）："
+msgstr ""
+
 #: src/analysis/katana-catalog.tsx
 msgid "在联动组里换到 {value}"
 msgstr "Switch linked group to {value}"
@@ -6889,6 +6945,10 @@ msgstr "Region"
 #: src/shell/Gate.tsx
 msgid "地址"
 msgstr "Address"
+
+#: src/shell/McpTokens.tsx
+msgid "地址："
+msgstr ""
 
 #: src/analysis/board.ts
 msgid "场内 ETF 行情与场外基金的盘中估值"
@@ -6983,6 +7043,14 @@ msgstr "Fallback source. Difference in definition: {difference}"
 #: src/panels/catalog.ts
 msgid "panel.copyTrading.title"
 msgstr "Copy Trading"
+
+#: src/shell/McpTokens.tsx
+msgid "复制令牌"
+msgstr ""
+
+#: src/shell/McpTokens.tsx
+msgid "复制命令"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -7681,6 +7749,7 @@ msgid "已在另一个窗口打开"
 msgstr "Already open in another window"
 
 #: src/shell/AgentInvite.tsx
+#: src/shell/McpTokens.tsx
 msgid "已复制"
 msgstr "Copied"
 
@@ -9151,6 +9220,10 @@ msgstr "Top by turnover rate"
 msgid "换手率"
 msgstr "Turnover rate"
 
+#: src/shell/McpTokens.tsx
+msgid "换新令牌"
+msgstr ""
+
 #: src/connections/connection-list.ts
 msgid "授权 Token"
 msgstr "Authorization token"
@@ -9758,6 +9831,10 @@ msgstr "Singapore"
 #: src/shell/workspace-tour.ts
 msgid "新加的面板跟着它所在格子的联动组走，不用再选一遍品种。"
 msgstr "A new panel joins the link group of the pane it goes into, so you don't pick the symbol again."
+
+#: src/shell/McpTokens.tsx
+msgid "新发的令牌"
+msgstr ""
 
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
@@ -10384,6 +10461,7 @@ msgid "本机服务没有数据目录：这个设置只在这次运行里有效�
 msgstr "The local service has no data directory: this setting only lasts for this run and goes back to Follow system after a restart"
 
 #: src/shell/BuiltinCredentials.tsx
+#: src/shell/McpTokens.tsx
 msgid "本机服务没有答复。"
 msgstr "The local service did not answer."
 
@@ -10698,6 +10776,10 @@ msgstr "Tabs in a pane"
 
 #: src/analysis/brief/doc.ts
 msgid "格式不对：{path}"
+msgstr ""
+
+#: src/shell/McpTokens.tsx
+msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
 msgstr ""
 
 #: src/shell/ConnectionForm.tsx
@@ -11234,6 +11316,10 @@ msgstr "Not uninstalled: cannot reach the local service"
 msgid "没复制上，点一下上面的文字全选后手动复制"
 msgstr "Copy failed. Click the text above to select it, then copy by hand"
 
+#: src/shell/McpTokens.tsx
+msgid "没复制上，点一下上面的文字全选后手动复制。"
+msgstr ""
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
 msgstr "Not saved: the browser storage could not be written (full or disabled). The change has not taken effect; you can try again."
@@ -11262,6 +11348,10 @@ msgstr "No events"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
 msgstr "No price, so the single-order notional cannot be computed and the instance single-order notional limit {limit} cannot be checked"
+
+#: src/shell/McpTokens.tsx
+msgid "没有作废成功：本机服务没有答复。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -11670,6 +11760,10 @@ msgstr ""
 #: src/workspace/store.ts
 msgid "没有连上本机服务：连接存在本机服务里，先启动或连上它"
 msgstr "Not connected to the local service: connections are stored there, so start it or connect to it first"
+
+#: src/shell/McpTokens.tsx
+msgid "没有连上本机服务。"
+msgstr ""
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
@@ -12566,6 +12660,11 @@ msgstr "Confirm uninstall"
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.note"
 msgstr "A deterministic simulated market, not real quotes"
+
+#. placeholder {0}: row.name
+#: src/shell/McpTokens.tsx
+msgid "确认作废 {0}？"
+msgstr ""
 
 #: src/shell/ConnectionRow.tsx
 #: src/shell/TranslationsSettingsPage.tsx
@@ -13872,6 +13971,11 @@ msgstr "Cannot recognize the file format (supported: KATANA ledger, Binance USDT
 msgid "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
 msgstr "Could not read this text: it needs both apikey and secretkey. Paste the whole text exactly as OKX shows it, or fill the fields in below."
 
+#: src/shell/McpTokens.tsx
+msgctxt "tooltip"
+msgid "让 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具：每个 Agent 一个名字，发一个令牌。工具在开着的 KATANA 窗口里执行，权限同上面的 Agent；窗口没开时它什么都做不了。"
+msgstr ""
+
 #: src/shell/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
 msgstr "Training ground · quick market questions (demo)"
@@ -14042,6 +14146,10 @@ msgstr "Make sure the local service is running, then click \"Recheck\"."
 #: src/shell/BuiltinCredentials.tsx
 msgid "读不出来（主密钥换了或格式不对）：删掉重填"
 msgstr "Cannot be read (master key changed or bad format): delete and re-enter"
+
+#: src/shell/McpTokens.tsx
+msgid "读不到本机服务的 MCP 令牌（服务没连上，或不是这一版）。"
+msgstr ""
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
@@ -14708,6 +14816,10 @@ msgstr "No Agent has connected yet. Once one does, it appears here, read-only by
 msgid "还没有 K 线"
 msgstr "No bars yet"
 
+#: src/shell/McpTokens.tsx
+msgid "还没有发过令牌。"
+msgstr ""
+
 #: src/shell/MyStuff.tsx
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolbar's Chart templates menu."
@@ -14751,6 +14863,10 @@ msgstr "No connections yet"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/index.ts
 msgid "service.alpaca.notConfigured"
+msgstr ""
+
+#: src/shell/McpTokens.tsx
+msgid "还没用过"
 msgstr ""
 
 #: src/connections/connection-view.ts
@@ -14869,6 +14985,10 @@ msgstr "This entry has no account connected"
 msgctxt "tooltip"
 msgid "这个功能的入口已就位，尚未实装。"
 msgstr "The entry is in place; the feature is not built yet."
+
+#: src/shell/McpTokens.tsx
+msgid "这个名字已经有令牌：再发就换新的，旧的立刻作废。"
+msgstr ""
 
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
