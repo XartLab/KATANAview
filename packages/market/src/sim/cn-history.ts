@@ -2,13 +2,13 @@
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
+import { simBoardRows } from './cn-boards'
 import { previousTradingDay } from '../rules'
 import { CN_HISTORY_DATASETS } from '../wire/cn/history'
-import { CN_FUND_FLOW } from '../wire/cn/flows'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
-// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势，外加板块资金流向（板块成分工具要它列新浪板块）。
+// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
 // 只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。和真实源同样的编号与字段（market wire/cn/history.ts）：
 // 数全是由（交易日、品种种子）算出来的固定值，同一天取两次逐项相等；名字用英文（这个文件不进翻译）。
 // 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年）；情绪走势里中间有一天什么都没存（各列 null、missing 写原因），横轴不少那一天。
@@ -16,7 +16,7 @@ import { WireError } from '../wire/protocol'
 const PROVIDER = 'sim'
 const DAY = 86_400_000
 const ORIGIN = { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' }
-const DEFINITIONS = [...CN_HISTORY_DATASETS, CN_FUND_FLOW]
+const DEFINITIONS = CN_HISTORY_DATASETS
 
 export const simCnHistorySpecs = (): DatasetSpec[] =>
   DEFINITIONS.map((definition) =>
@@ -30,35 +30,6 @@ const stocks = () => SIM_INSTRUMENTS.filter((instrument) => instrument.quote ===
 
 const dayIndex = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY)
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits
-
-/** 模拟的新浪板块：行业、概念各两个，代码与名字写死（真实的是 new_blhy、gn_rzrq 这种）。 */
-const BOARDS = {
-  industry: [
-    { code: 'new_sim1', name: 'Sim industry one', change: 1.2 },
-    { code: 'new_sim2', name: 'Sim industry two', change: -0.8 },
-  ],
-  concept: [
-    { code: 'gn_sim1', name: 'Sim concept one', change: 2.4 },
-    { code: 'gn_sim2', name: 'Sim concept two', change: -1.6 },
-  ],
-} as const
-
-function fundFlow(type: 'industry' | 'concept'): DatasetRow[] {
-  const leader = stocks()[0]
-  return BOARDS[type].map((board, index) => ({
-    rank: index + 1,
-    code: board.code,
-    name: board.name,
-    changePercent: board.change,
-    inflow: 6e9,
-    outflow: 5e9,
-    netInflow: 1e9 - index * 2e9,
-    netRatio: 2.5,
-    leader: leader?.name ?? null,
-    leaderSymbol: leader?.ref ?? null,
-    leaderChangePercent: 5,
-  }))
-}
 
 /** 每只模拟股票在 date 这天、窗口 days 天的区间涨幅（%，−20 到 +20 的固定值）。 */
 const periodChange = (seed: number, days: number, date: string) =>
@@ -140,15 +111,16 @@ function newHigh(date: string): DatasetRow[] {
     .sort((a, b) => b.changePercent - a.changePercent)
 }
 
-/** 板块成分：模拟股票按板块代码分——第一个板块放前半、第二个放后半；涨停标记是涨幅 ≥ 9.9 的那只。 */
+/** 板块成分：认模拟板块排行里的板块（代码或名字，行业与概念都认），模拟股票按板块代码末位分——奇数的放前半、偶数的放后半（排名每天转，按代码分才稳）；涨停标记是涨幅 ≥ 9.9 的那只。 */
 function boardMembers(board: string, now: number): DatasetRow[] {
-  const known = [...BOARDS.industry, ...BOARDS.concept]
+  const date = simTradeDate(now, undefined)
+  const known = [...simBoardRows('industry', date), ...simBoardRows('concept', date)]
   const hit = known.find((item) => item.code === board || item.name === board)
   if (!hit)
     throw new WireError('source_error', `模拟行情没有板块 ${board}`, { code: 'not_ready', text: `没有板块 ${board}` })
   const all = stocks()
   const half = Math.ceil(all.length / 2)
-  const first = hit.code.endsWith('1')
+  const first = Number(String(hit.code).slice(-1)) % 2 === 1
   return (first ? all.slice(0, half) : all.slice(half))
     .map((instrument) => {
       const quote = simQuote(instrument, now)
@@ -220,9 +192,6 @@ export async function querySimCnHistory(
   let rows: DatasetRow[]
   let asOf = now
   switch (dataset) {
-    case 'cn.fundFlow':
-      rows = fundFlow(input.type ?? 'industry')
-      break
     case 'cn.boardMembers':
       rows = input.board ? boardMembers(input.board, now) : []
       break

@@ -395,15 +395,15 @@ test('ashare-tools-board-members', async ({ page }) => {
   const members = page.locator('#pane2')
   await expect(dataRows(boards).first()).toBeVisible()
   await expect(members.getByText('先在「新浪板块」里点一个板块')).toBeVisible()
-  const first = await simRows('cn.boardMembers', { board: 'new_sim1' })
-  await dataRows(boards).filter({ hasText: 'Sim industry one' }).click()
+  const first = await simRows('cn.boardMembers', { board: '机器人' })
+  await dataRows(boards).filter({ hasText: '机器人' }).click()
   await expect(dataRows(members)).toHaveCount(first.length)
   expect((await dataRows(members).locator('td:first-child').allTextContents()).map((text) => text.trim())).toEqual(
     first.map((row) => String(row.name)),
   )
   // 换另一个板块：成分换成另一半票。
-  const second = await simRows('cn.boardMembers', { board: 'new_sim2' })
-  await dataRows(boards).filter({ hasText: 'Sim industry two' }).click()
+  const second = await simRows('cn.boardMembers', { board: '半导体' })
+  await dataRows(boards).filter({ hasText: '半导体' }).click()
   await expect(dataRows(members)).toHaveCount(second.length)
   expect((await dataRows(members).locator('td:first-child').allTextContents()).map((text) => text.trim())).toEqual(
     second.map((row) => String(row.name)),
