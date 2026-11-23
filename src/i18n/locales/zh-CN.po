@@ -60,6 +60,7 @@ msgstr "，跳过重复 {skipped} 笔"
 #: src/shell/AccountSummary.tsx
 #: src/shell/ConnectionRow.tsx
 #: src/ui/MultiSelect.tsx
+#: src/workspace/tab-attention.ts
 msgid "、"
 msgstr "、"
 
@@ -603,6 +604,14 @@ msgstr "{count} 件"
 msgid "{count} 张图"
 msgstr "{count} 张图"
 
+#: src/workspace/tab-attention.ts
+msgid "{count} 次告警"
+msgstr "{count} 次告警"
+
+#: src/workspace/tab-attention.ts
+msgid "{count} 笔成交"
+msgstr "{count} 笔成交"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.retrying"
@@ -904,6 +913,10 @@ msgstr "{name}：没有数据"
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
 msgstr "{name}：涨跌幅 {0}%"
+
+#: src/workspace/PaneFrame.tsx
+msgid "{name}（{news}）"
+msgstr "{name}（{news}）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -1674,6 +1687,10 @@ msgstr "「{name}」正在另一个窗口里看。同一个工作区只在一个
 msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 msgstr "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 
+#: src/shell/workspace-tour.ts
+msgid "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
+msgstr "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.limitPrice"
@@ -2059,6 +2076,10 @@ msgstr "Agent 不能直接下单：提交待确认的订单，由人接受后才
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.agentCannot"
 msgstr "Agent 不能确认、撤销批次"
+
+#: src/workspace/store.ts
+msgid "Agent 不能给页签点灯"
+msgstr "Agent 不能给页签点灯"
 
 #: src/logging/log.ts
 msgid "Agent 动作"
@@ -3483,6 +3504,10 @@ msgstr "上一个工作区"
 msgid "上一周"
 msgstr "上一周"
 
+#: src/shell/WorkspaceTourCard.tsx
+msgid "上一步"
+msgstr "上一步"
+
 #: src/shell/TranslationEditor.tsx
 msgid "上下文"
 msgstr "上下文"
@@ -3596,6 +3621,10 @@ msgstr "下一个工作区"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "下一周"
 msgstr "下一周"
+
+#: src/shell/WorkspaceTourCard.tsx
+msgid "下一步"
+msgstr "下一步"
 
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/ui/DateTimeInput.tsx
@@ -6247,6 +6276,10 @@ msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第
 msgid "同一只票一天有几条上榜原因就有几行。当天的榜北京时间 18:00 之后才有，之前不当成没人上榜。看席位：在同一个联动组里再开一个「龙虎榜席位」，点这里的一行它就跟着换。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "同一只票一天有几条上榜原因就有几行。当天的榜北京时间 18:00 之后才有，之前不当成没人上榜。看席位：在同一个联动组里再开一个「龙虎榜席位」，点这里的一行它就跟着换。数据来自东方财富的公开网页接口，不是官方 API。"
 
+#: src/shell/workspace-tour.ts
+msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
+msgstr "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
+
 #: src/shell/PacksSettingsPage.tsx
 msgid "同意并安装"
 msgstr "同意并安装"
@@ -7106,6 +7139,7 @@ msgstr "安装扩展"
 #: src/shell/MyStuffDialog.tsx
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/SymbolSearch.tsx
+#: src/shell/WorkspaceTourCard.tsx
 msgid "完成"
 msgstr "完成"
 
@@ -7392,6 +7426,20 @@ msgstr "工作区快捷菜单"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.menu.name"
 msgstr "工作区快捷菜单"
+
+#: src/shell/MainMenu.tsx
+#: src/shell/WorkspaceTour.tsx
+msgid "工作区教程"
+msgstr "工作区教程"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspaceTour.focus.name"
+msgstr "工作区教程：进出卡片"
+
+#: src/shell/workspace-tour.ts
+msgid "工作区由格子拼成，一格放一个或几个面板，几个面板叠成页签。"
+msgstr "工作区由格子拼成，一格放一个或几个面板，几个面板叠成页签。"
 
 #: src/shell/WorkspaceMenu.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
@@ -8057,6 +8105,10 @@ msgstr "布局：多图排列"
 msgid "布局不合规：要跟导出的工作区同一个格式（panes、tree、focusedPaneId、maximizedPaneId，面板的 id、种类、设置都要合规）"
 msgstr "布局不合规：要跟导出的工作区同一个格式（panes、tree、focusedPaneId、maximizedPaneId，面板的 id、种类、设置都要合规）"
 
+#: src/shell/workspace-tour.ts
+msgid "布局与添加面板"
+msgstr "布局与添加面板"
+
 #: src/analysis/ashare-tools.ts
 msgid "席位"
 msgstr "席位"
@@ -8535,6 +8587,10 @@ msgstr "情绪走势"
 msgid "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
 msgstr "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
 
+#: src/shell/workspace-tour.ts
+msgid "想再看一遍：菜单 › 帮助 › 工作区教程。"
+msgstr "想再看一遍：菜单 › 帮助 › 工作区教程。"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.intents"
@@ -8920,6 +8976,10 @@ msgstr "按事件"
 msgctxt "tooltip"
 msgid "按价格在现价哪一边自动选"
 msgstr "按价格在现价哪一边自动选"
+
+#: src/shell/workspace-tour.ts
+msgid "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
+msgstr "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
 
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "按偏移排"
@@ -9461,6 +9521,10 @@ msgstr "数据源"
 msgid "market.resample.unsupported"
 msgstr "数据源不提供这个周期，也合不出来：{interval}"
 
+#: src/workspace/tab-attention.ts
+msgid "数据源断开"
+msgstr "数据源断开"
+
 #: src/shell/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"
 msgstr "数据源没连，连上之后才判断"
@@ -9598,6 +9662,10 @@ msgstr "新功能"
 #: src/time/zone.ts
 msgid "新加坡"
 msgstr "新加坡"
+
+#: src/shell/workspace-tour.ts
+msgid "新加的面板跟着它所在格子的联动组走，不用再选一遍品种。"
+msgstr "新加的面板跟着它所在格子的联动组走，不用再选一遍品种。"
 
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
@@ -10514,6 +10582,14 @@ msgstr "样本天数"
 #: src/analysis/tools.ts
 msgid "根数"
 msgstr "根数"
+
+#: src/shell/workspace-tour.ts
+msgid "格子与页签"
+msgstr "格子与页签"
+
+#: src/shell/workspace-tour.ts
+msgid "格子之间的分割线可以拖；双击格子头部最大化，右键是面板菜单。"
+msgstr "格子之间的分割线可以拖；双击格子头部最大化，右键是面板菜单。"
 
 #: src/workspace/PaneFrame.tsx
 msgid "格子内的面板"
@@ -11554,6 +11630,10 @@ msgstr "没装上：连不上本机服务"
 #: src/shell/PacksSettingsPage.tsx
 msgid "没连上本机服务"
 msgstr "没连上本机服务"
+
+#: src/shell/workspace-tour.ts
+msgid "没连行情时面板是空的：在 菜单 › 连接 接上数据源，图表的空态里也有连接按钮。"
+msgstr "没连行情时面板是空的：在 菜单 › 连接 接上数据源，图表的空态里也有连接按钮。"
 
 #: src/analysis/premarket-tools.ts
 msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。「全部公告」只取最新的 90 条；「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
@@ -12598,6 +12678,10 @@ msgstr "第 {n} 条"
 msgid "ledger.where.tradeNo"
 msgstr "第 {n} 笔"
 
+#: src/shell/WorkspaceTourCard.tsx
+msgid "第 {position} 步，共 {count} 步"
+msgstr "第 {position} 步，共 {count} 步"
+
 #: src/ledger/csv.ts
 msgid "第 {row} 行"
 msgstr "第 {row} 行"
@@ -13094,6 +13178,7 @@ msgid "联动品种的缺口回补、前日高低突破、当天收阳等，在�
 msgstr "联动品种的缺口回补、前日高低突破、当天收阳等，在这段 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间"
 
 #: src/panels/panel-menu.tsx
+#: src/shell/workspace-tour.ts
 msgid "联动组"
 msgstr "联动组"
 
@@ -14284,6 +14369,10 @@ msgstr "跳到主内容"
 #: src/analysis/ashare-tools.ts
 msgid "跳水与新低"
 msgstr "跳水与新低"
+
+#: src/shell/WorkspaceTourCard.tsx
+msgid "跳过"
+msgstr "跳过"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15685,6 +15774,10 @@ msgstr "面板不存在"
 msgid "面板名称"
 msgstr "面板名称"
 
+#: src/shell/workspace-tour.ts
+msgid "面板工具条左边的色点是联动组：点它选联动组 A–D，或「不联动」。"
+msgstr "面板工具条左边的色点是联动组：点它选联动组 A–D，或「不联动」。"
+
 #: src/workspace/PaneFrame.tsx
 msgid "面板菜单"
 msgstr "面板菜单"
@@ -15693,6 +15786,10 @@ msgstr "面板菜单"
 #: src/shell/SoundSettingsPage.tsx
 msgid "音量"
 msgstr "音量"
+
+#: src/shell/workspace-tour.ts
+msgid "顶栏的「布局」把图表一键排成 1–9 张图。"
+msgstr "顶栏的「布局」把图表一键排成 1–9 张图。"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/AccountSummary.tsx
