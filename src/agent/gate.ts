@@ -230,12 +230,16 @@ export function createGate(controller: ConsoleController) {
         }
       }
       const result = execute()
-      // 下单提交是发给本机服务的命令（决策记录 0029），run 返回 Promise；回执到了再记日志
+      // 下单提交是发给本机服务的命令（决策记录 0029），run 返回 Promise；回执到了再记日志。
+      // 执行出错（Promise 被拒）跟先问那条一样：记一条没执行成，回给 Agent 一个结果，不把拒绝漏出去。
       if (result instanceof Promise) {
-        return result.then((settled: { ok: boolean; message?: string; id?: string }) => {
+        const settle = (settled: { ok: boolean; message?: string; id?: string }) => {
           record(writeSpec.entry(...args), outcome(settled))
           return settled
-        })
+        }
+        return result.then(settle, (error: unknown) =>
+          settle({ ok: false, message: error instanceof Error ? error.message : String(error) }),
+        )
       }
       record(writeSpec.entry(...args), outcome(result))
       return result
