@@ -1781,6 +1781,10 @@ msgstr "\"{name}\" is open in another window. A workspace opens in one window on
 msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 msgstr "\"{raw}\" is not a USDT-margined perpetual symbol (Binance, quoted in USDT / USDC)"
 
+#: src/shell/ResetLayoutDialog.tsx
+msgid "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
+msgstr ""
+
 #: src/shell/workspace-tour.ts
 msgid "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
 msgstr "+ (New): New panel adds a panel to the selected pane; the same menu has New tab and New from template. In an empty pane, click Choose a panel."
@@ -6303,6 +6307,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/PackDetail.tsx
 #: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
+#: src/shell/ResetLayoutDialog.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 #: src/workspace/PaneFrame.tsx
@@ -7820,6 +7825,11 @@ msgstr "Workspaces"
 msgid "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
 msgstr "Workspace, panels, new-panel catalog, watchlist, favorites, alerts, datasets"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.workspace"
+msgstr ""
+
 #: src/router.tsx
 #: src/shell/App.tsx
 #: src/workspace/store.ts
@@ -8983,6 +8993,15 @@ msgstr "Reset"
 msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
 
+#: src/shell/ResetLayoutDialog.tsx
+msgid "恢复默认布局"
+msgstr ""
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "恢复默认布局…"
+msgstr ""
+
 #: src/time/zone.ts
 msgid "悉尼"
 msgstr "Sydney"
@@ -9320,6 +9339,10 @@ msgstr "Replace workspace \"{name}\" with the layout the Agent submitted"
 #: src/agent/ops.ts
 msgid "把工作区「{workspace}」的图表排成 {preset}"
 msgstr "Arrange the charts in workspace \"{workspace}\" as {preset}"
+
+#: src/shell/ResetLayoutDialog.tsx
+msgid "把工作区的格子与面板换回新建时的样子。"
+msgstr ""
 
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
@@ -9754,6 +9777,16 @@ msgstr "Undo"
 #: src/shell/MyStuff.tsx
 msgid "撤销"
 msgstr "Undo"
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "撤销布局"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.undoLayout.name"
+msgstr ""
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/MyStuff.tsx
@@ -11756,6 +11789,10 @@ msgstr "No matches"
 msgid "没有可撤销的"
 msgstr "Nothing to undo"
 
+#: src/workspace/store.ts
+msgid "没有可撤销的布局改动"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.noVault"
@@ -11768,6 +11805,10 @@ msgstr "No instruments available"
 #: src/workspace/store.ts
 msgid "没有可重做的"
 msgstr "Nothing to redo"
+
+#: src/workspace/store.ts
+msgid "没有可重做的布局改动"
+msgstr ""
 
 #: src/ui/loading-texts.ts
 msgid "没有回应"
@@ -15451,6 +15492,14 @@ msgstr "This workspace is open in another window"
 msgid "这个工作区已在另一个窗口打开"
 msgstr "This workspace is already open in another window"
 
+#: src/workspace/store.ts
+msgid "这个工作区是空白新建的或来自旧存档，不知道它的默认布局"
+msgstr ""
+
+#: src/workspace/store.ts
+msgid "这个工作区的模板已经没有了"
+msgstr ""
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
@@ -16267,6 +16316,16 @@ msgstr "Colors"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.redo.name"
 msgstr "Redo"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.redoLayout.name"
+msgstr ""
+
+#: src/shell/App.tsx
+#: src/shell/WorkspaceMenu.tsx
+msgid "重做布局"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts

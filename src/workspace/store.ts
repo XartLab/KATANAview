@@ -136,6 +136,7 @@ import { panelName, specFor } from '../panels/registry'
 import {
   activeWorkspace,
   addPaneWidget,
+  defaultLayout,
   inheritedLink,
   placeWidgetBeside,
   addWorkspace,
@@ -182,6 +183,7 @@ import {
   type PaneId,
   type StoragePort,
   type SyncFlags,
+  type WorkspaceLayout,
   WORKSPACE_STORAGE_KEY,
   WORKSPACE_VERSION,
   type WorkspaceState,
@@ -195,6 +197,7 @@ import { WORKSPACE_TEMPLATES } from './templates'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
+import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './layout-history'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
 import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
@@ -220,6 +223,8 @@ export type ConsoleState = {
   trial: Trial | null
   /** 每个面板还能撤销、重做几步（#696；历史本身在控制器里，不存档）。 */
   history: Record<string, { undo: number; redo: number }>
+  /** 每个工作区的布局还能撤销、重做几步（#2278；历史本身在控制器里，不存档）。 */
+  layoutHistory: Record<string, { undo: number; redo: number }>
 }
 
 /**
@@ -398,6 +403,7 @@ export function createConsoleController(
     settingsDock: null,
     trial: null,
     history: {},
+    layoutHistory: {},
   })
   // A 股看板的稿件（#1802）：取数按个人偏好里现在开着的连接与数据集来源（跟分析组件的 query 同一条路）。
   const briefs = createBriefBook({
@@ -415,6 +421,8 @@ export function createConsoleController(
   let trialBase: ConsoleWorkspace | null = null
   /** 试穿前那个工作区里各面板的撤销历史（#696）：还原试穿时一并换回，试穿的改动不留在撤销栈里。 */
   let trialHistories: Map<string, History> | null = null
+  /** 试穿前那个工作区的布局历史（#2278）：还原试穿时一并换回。 */
+  let trialLayoutHistory: LayoutHistory | null = null
   /**
    * 试穿中这个工作区要发给别的窗口的联动（换品种、同步周期）：别的窗口收到就改自己的存档，试穿还没接受就不能发出去。
    * 接受时照原样发出，还原时丢掉。十字线这类只在当下有用的联动照常发。
@@ -522,11 +530,10 @@ export function createConsoleController(
     return true
   }
   /**
-   * 格子的拆分、合并、上下左右换位（movePane / mergePane / splitPane）写布局只走这一处（#2295）。布局撤销（#2283）合入后，
-   * 把这里的 `update(change)` 换成 `updateLayoutRecorded(workspaceId, change)`，这几种操作就都记进布局历史、能撤销。
+   * 格子的拆分、合并、上下左右换位（movePane / mergePane / splitPane）写布局只走这一处（#2295），都记进布局历史、能撤销（#2283）。
    */
   const updatePaneLayout = (workspaceId: string, change: (current: WorkspaceState) => WorkspaceState): boolean =>
-    update(change)
+    updateLayoutRecorded(workspaceId, change)
 
   const endTrial = (verb: string, accepted = false) => {
     const trial = store.state.trial
@@ -537,6 +544,8 @@ export function createConsoleController(
       const ids = new Set([...trialHistories.keys(), ...(workspace ? widgetIds(workspace) : [])])
       for (const id of ids) setHistory(id, trialHistories.get(id) ?? EMPTY_HISTORY)
     }
+    if (!accepted && trialLayoutHistory) setLayoutHistory(trial.workspaceId, trialLayoutHistory)
+    trialLayoutHistory = null
     trialHistories = null
     store.setState((current) => ({ ...current, trial: null }))
     const held = heldBroadcasts
@@ -581,6 +590,7 @@ export function createConsoleController(
       if (!base) return null
       trialBase = base
       trialHistories = new Map(widgetIds(base).map((id) => [id, histories.get(id) ?? EMPTY_HISTORY]))
+      trialLayoutHistory = layoutHistories.get(base.id) ?? EMPTY_LAYOUT_HISTORY
       store.setState((state) => ({ ...state, trial: { ...who, changes: 0, marked: [] } }))
     }
     const result = run()
@@ -948,6 +958,60 @@ export function createConsoleController(
     store.setState((current) => ({
       ...current,
       history: Object.fromEntries(Object.entries(current.history).filter(([id]) => alive.has(id))),
+    }))
+  })
+  // 布局的撤销与重做（#2278，做法见 layout-history.ts）：每个工作区一份历史，记在这里，不存档；布局改成了才记。
+  const layoutHistories = new Map<string, LayoutHistory>()
+  const setLayoutHistory = (workspaceId: string, history: LayoutHistory) => {
+    layoutHistories.set(workspaceId, history)
+    const depth = { undo: history.undo.length, redo: history.redo.length }
+    const known = store.state.layoutHistory[workspaceId]
+    if (known?.undo !== depth.undo || known.redo !== depth.redo)
+      store.setState((current) => ({ ...current, layoutHistory: { ...current.layoutHistory, [workspaceId]: depth } }))
+  }
+  const layoutOf = (workspaceId: string) =>
+    store.state.workspace.workspaces.find((workspace) => workspace.id === workspaceId)?.layout
+  /** 改布局并记一步（key 见 recordLayout：拖分割线一秒内算一步）。返回改没改成。 */
+  const updateLayoutRecorded = (
+    workspaceId: string,
+    change: (current: WorkspaceState) => WorkspaceState,
+    key = '',
+  ): boolean => {
+    const before = layoutOf(workspaceId)
+    const changed = update(change)
+    const after = layoutOf(workspaceId)
+    if (changed && before && after && after !== before) {
+      const history = layoutHistories.get(workspaceId) ?? EMPTY_LAYOUT_HISTORY
+      setLayoutHistory(workspaceId, recordLayout(history, before, key, Date.now()))
+    }
+    return changed
+  }
+  /** 把这个工作区的布局整份换掉（撤销、重做、恢复默认用）。 */
+  const withLayout = (state: WorkspaceState, workspaceId: string, layout: WorkspaceLayout): WorkspaceState => ({
+    ...state,
+    workspaces: state.workspaces.map((workspace) =>
+      workspace.id === workspaceId ? { ...workspace, layout } : workspace,
+    ),
+  })
+  const stepLayoutHistory = (workspaceId: string, direction: 'undo' | 'redo'): ActionResult => {
+    const layout = layoutOf(workspaceId)
+    if (!layout) return fail(t`工作区不存在`)
+    const stepped = stepLayout(layoutHistories.get(workspaceId) ?? EMPTY_LAYOUT_HISTORY, direction, layout)
+    if (!stepped) return fail(direction === 'undo' ? t`没有可撤销的布局改动` : t`没有可重做的布局改动`)
+    update((current) => withLayout(current, workspaceId, stepped.layout))
+    setLayoutHistory(workspaceId, stepped.history)
+    return ok()
+  }
+  /** 工作区没了（删掉、别的窗口删的）：它的布局历史和计数一起丢掉。 */
+  const stopLayoutPruning = store.subscribe(() => {
+    if (layoutHistories.size === 0) return
+    const alive = new Set(store.state.workspace.workspaces.map((workspace) => workspace.id))
+    const gone = [...layoutHistories.keys()].filter((id) => !alive.has(id))
+    if (gone.length === 0) return
+    for (const id of gone) layoutHistories.delete(id)
+    store.setState((current) => ({
+      ...current,
+      layoutHistory: Object.fromEntries(Object.entries(current.layoutHistory).filter(([id]) => alive.has(id))),
     }))
   })
   // 带同步通道的设置（周期、板块、交易日）不进单个面板的撤销：撤销只换回这一个面板，同组别的面板不跟，会分叉。
@@ -1413,12 +1477,28 @@ export function createConsoleController(
     return true
   }
 
-  /** 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。 */
-  const buildWorkspace = (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } => {
+  /** 不能恢复默认布局的原因（#2278）：来源不知道，或来源的模板已经没了；能恢复是 null。 */
+  const resetBlocker = (workspace: ConsoleWorkspace): string | null => {
+    const origin = workspace.origin
+    if (!origin) return t`这个工作区是空白新建的或来自旧存档，不知道它的默认布局`
+    if (origin.kind === 'template' && !WORKSPACE_TEMPLATES.some((item) => item.id === origin.template))
+      return t`这个工作区的模板已经没有了`
+    return null
+  }
+
+  /**
+   * 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。apply 是怎么写进去：Agent 整份换布局记一步布局历史（#2283 审查），
+   * 从模板新建的是刚建的工作区，不记。
+   */
+  const buildWorkspace = (
+    workspaceId: string,
+    spec: WorkspaceSpec,
+    apply: (change: (current: WorkspaceState) => WorkspaceState) => boolean = update,
+  ): { ok: true; ids: string[] } => {
     const layout = buildLayout(spec, (kind, settings) =>
       settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
     )
-    update((current) => ({
+    apply((current) => ({
       ...current,
       workspaces: current.workspaces.map((workspace) => {
         if (workspace.id !== workspaceId) return workspace
@@ -1469,6 +1549,7 @@ export function createConsoleController(
     dispose: () => {
       for (const stop of addedPriceStops) stop()
       stopPruning.unsubscribe()
+      stopLayoutPruning.unsubscribe()
       stopBridge()
       bridge.dispose()
       locks.dispose()
@@ -1491,6 +1572,13 @@ export function createConsoleController(
       if (!template) return null
       if (created(addWorkspace(store.state.workspace, id), id) === null) return null
       buildWorkspace(id, template.spec())
+      // 记下来源：「恢复默认布局」回到这份模板（#2278）。
+      update((current) => ({
+        ...current,
+        workspaces: current.workspaces.map((workspace) =>
+          workspace.id === id ? { ...workspace, origin: { kind: 'template', template: templateId } } : workspace,
+        ),
+      }))
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       return logCreated(id, '从模板新建')
     },
@@ -1928,7 +2016,9 @@ export function createConsoleController(
       by?: AgentWriter,
     ): { ok: true; ids: string[] } | ActionResult => {
       if (!hasWorkspace(workspaceId)) return fail(t`工作区不存在`)
-      return asAgent(by, workspaceId, () => buildWorkspace(workspaceId, spec))
+      return asAgent(by, workspaceId, () =>
+        buildWorkspace(workspaceId, spec, (change) => updateLayoutRecorded(workspaceId, change)),
+      )
     },
     /** settings 是新面板的初始设置（目录里的内置分析工具入口用它设好工具）；有一项不合法就不加。 */
     addWidget: (
@@ -1944,7 +2034,7 @@ export function createConsoleController(
       // 新面板跟着这一格当前页签的联动组走，取组眼下的品种（没有联动组就保持不联动、品种为空）。
       const instance = { ...base, ...inheritedLink(store.state.workspace, workspaceId, paneId) }
       const added = asAgent(by, workspaceId, () => ({
-        ok: update((current) => addPaneWidget(current, workspaceId, paneId, instance)),
+        ok: updateLayoutRecorded(workspaceId, (current) => addPaneWidget(current, workspaceId, paneId, instance)),
       }))
       return added.ok ? instance.id : null
     },
@@ -2064,24 +2154,34 @@ export function createConsoleController(
     },
     replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind, settings: Settings = {}) => {
       const instance = isPanelKind(kind) ? newInstanceWith(kind, settings) : null
-      return instance !== null && update((current) => replacePaneWidget(current, workspaceId, paneId, instance))
+      return (
+        instance !== null &&
+        updateLayoutRecorded(workspaceId, (current) => replacePaneWidget(current, workspaceId, paneId, instance))
+      )
     },
     selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
       update((current) => selectPaneWidget(current, workspaceId, paneId, index)),
     closeWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
-      update((current) => closePaneWidget(current, workspaceId, paneId, index)),
+      updateLayoutRecorded(workspaceId, (current) => closePaneWidget(current, workspaceId, paneId, index)),
     focusPane: (workspaceId: string, paneId: PaneId) => update((current) => focusPane(current, workspaceId, paneId)),
-    closePane: (workspaceId: string, paneId: PaneId) => update((current) => closePane(current, workspaceId, paneId)),
+    closePane: (workspaceId: string, paneId: PaneId) =>
+      updateLayoutRecorded(workspaceId, (current) => closePane(current, workspaceId, paneId)),
     cloneWidget: (workspaceId: string, paneId: PaneId) =>
-      update((current) => clonePaneWidget(current, workspaceId, paneId, `p-${crypto.randomUUID()}`)),
+      updateLayoutRecorded(workspaceId, (current) =>
+        clonePaneWidget(current, workspaceId, paneId, `p-${crypto.randomUUID()}`),
+      ),
     closeOtherPanes: (workspaceId: string, paneId: PaneId) =>
-      update((current) => isolatePane(current, workspaceId, paneId)),
+      updateLayoutRecorded(workspaceId, (current) => isolatePane(current, workspaceId, paneId)),
     closeAllPanes: (workspaceId: string, paneId: PaneId) =>
-      update((current) => isolatePane(current, workspaceId, paneId, true)),
+      updateLayoutRecorded(workspaceId, (current) => isolatePane(current, workspaceId, paneId, true)),
     copyWidgetToWorkspace: (workspaceId: string, paneId: PaneId, id: string) =>
       update((current) => copyPaneToWorkspace(current, workspaceId, paneId, id)),
     resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = []) =>
-      update((current) => setSplitRatio(current, workspaceId, ratio, path)),
+      updateLayoutRecorded(
+        workspaceId,
+        (current) => setSplitRatio(current, workspaceId, ratio, path),
+        `ratio:${path.join('.')}`,
+      ),
     /**
      * 把面板拖到别的格子的某个区（#1840）：zone 是上 / 下 / 左 / 右（把目标格子一分为二放进去）或中间（并成标签）。
      * 界面拖标题与 Agent 的 movePanel 走同一个入口；options.size 是界面给的目标格子像素宽高（放不下就拒绝），options.index 是并成标签时插在哪。
@@ -2093,7 +2193,8 @@ export function createConsoleController(
       zone: DockSide,
       options?: { size?: { width: number; height: number }; index?: number },
     ): ActionResult => {
-      const moved = update((current) =>
+      const workspaceId = findWidget(store.state.workspace, widgetId)?.workspace.id ?? ''
+      const moved = updateLayoutRecorded(workspaceId, (current) =>
         movePanel(current, widgetId, targetPaneId, zone, `p-${crypto.randomUUID()}`, options),
       )
       return moved ? { ok: true } : fail(t`没有移动：面板或格子不存在、拖在原地、放不下，或格子已满`)
@@ -2144,7 +2245,7 @@ export function createConsoleController(
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
     /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
     applyLayoutPreset: (workspaceId: string, preset: LayoutPresetId) =>
-      update((current) =>
+      updateLayoutRecorded(workspaceId, (current) =>
         applyLayoutPreset(
           current,
           workspaceId,
@@ -2153,6 +2254,35 @@ export function createConsoleController(
           () => newInstance('chart'),
         ),
       ),
+    /** 撤销、重做这个工作区的上一步布局改动（#2278）：拆分、移动、关闭、套预设、换面板、加面板、改分割比例、恢复默认布局。 */
+    undoLayout: (workspaceId: string): ActionResult => stepLayoutHistory(workspaceId, 'undo'),
+    redoLayout: (workspaceId: string): ActionResult => stepLayoutHistory(workspaceId, 'redo'),
+    /**
+     * 恢复默认布局（#2278）：按工作区的来源（origin）换回新建时的格子与面板，默认工作区回到首屏的默认布局，从模板建的回到那份模板。
+     * 名字、联动同步项不动。来源不知道（空白新建、旧存档）或模板已经没了时不动、返回原因。恢复算一步布局改动，可以撤销。
+     */
+    resetLayout: (workspaceId: string): ActionResult => {
+      const workspace = store.state.workspace.workspaces.find((item) => item.id === workspaceId)
+      if (!workspace) return fail(t`工作区不存在`)
+      const reason = resetBlocker(workspace)
+      if (reason !== null || !workspace.origin) return fail(reason ?? t`工作区不存在`)
+      const origin = workspace.origin
+      const template =
+        origin.kind === 'template' ? WORKSPACE_TEMPLATES.find((item) => item.id === origin.template) : undefined
+      const layout = template
+        ? buildLayout(template.spec(), (kind, settings) =>
+            settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+          )
+        : defaultLayout()
+      updateLayoutRecorded(workspaceId, (current) => withLayout(current, workspaceId, layout))
+      log.info('workspace', `恢复默认布局：${workspaceName(workspaceId)}`)
+      return ok()
+    },
+    /** 这个工作区为什么不能「恢复默认布局」（菜单项置灰时的说明）；能恢复是 null。 */
+    resetLayoutBlocker: (workspaceId: string): string | null => {
+      const workspace = store.state.workspace.workspaces.find((item) => item.id === workspaceId)
+      return workspace ? resetBlocker(workspace) : t`工作区不存在`
+    },
     saveArchive: (): boolean => {
       if (store.state.archiveStatus === 'invalid') return false
       const saved = persistWhole()
