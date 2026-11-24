@@ -83,7 +83,7 @@ export function panelMenuEntries(ctx: PanelContext | null, win: PanelWindow): Me
             type: 'submenu',
             label: t`添加面板`,
             entries: [],
-            content: <CatalogItems entries={win.catalog} onPick={win.add} label={t`添加面板`} />,
+            content: <CatalogItems entries={win.catalog} onPick={win.add} label={t`添加面板`} draggable />,
           } satisfies MenuEntry,
         ]
       : []),

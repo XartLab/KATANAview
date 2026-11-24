@@ -8177,6 +8177,10 @@ msgstr "Tag \"{name}\" created"
 msgid "ledger.account.created"
 msgstr "Created account \"{name}\""
 
+#: src/panels/CatalogItems.tsx
+msgid "已开"
+msgstr "Open"
+
 #. placeholder {0}: source.offline
 #: src/connections/connection-view.ts
 msgid "已开启，{0}"
@@ -8202,6 +8206,11 @@ msgstr "Turned on; market data channel disconnected, reconnecting"
 #: src/connections/connection-view.ts
 msgid "已开启，还没配置"
 msgstr "Turned on; not set up yet"
+
+#: src/panels/CatalogItems.tsx
+msgctxt "tooltip"
+msgid "已开在工作区里，点一下跳过去"
+msgstr "Already open in this workspace; click to go to it"
 
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
@@ -9972,6 +9981,10 @@ msgstr "No favorite instruments match"
 msgid "收起 {0} 的权限"
 msgstr "Collapse {0}'s permissions"
 
+#: src/panels/CatalogItems.tsx
+msgid "收起未实装（{count}）"
+msgstr "Hide not built ({count})"
+
 #: src/shell/AgentRow.tsx
 msgid "改为全部工作区"
 msgstr "Change to all workspaces"
@@ -10573,6 +10586,10 @@ msgstr "Show tool {id}"
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "显示时区"
 msgstr "Display time zone"
+
+#: src/panels/CatalogItems.tsx
+msgid "显示未实装（{count}）"
+msgstr "Show not built ({count})"
 
 #: src/analysis/ashare-tools.ts
 msgid "晋级"
@@ -15167,6 +15184,11 @@ msgstr "All markets"
 #: src/shell/SkipLink.tsx
 msgid "跳到主内容"
 msgstr "Skip to main content"
+
+#. placeholder {0}: item.name
+#: src/panels/CatalogItems.tsx
+msgid "跳到已开的{0}"
+msgstr "Go to open {0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "跳水与新低"
