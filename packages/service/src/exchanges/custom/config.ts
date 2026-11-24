@@ -25,6 +25,7 @@ import {
   recordFormatsFor,
   type ConfigurableSchema,
 } from './records.ts'
+import { blockedTarget } from './url-guard.ts'
 
 /** 各种单位上游可能怎么写：标准单位 → 允许的写法（换算在 mapping.ts）。 */
 export const UNIT_FORMATS: Readonly<Record<string, readonly string[]>> = {
@@ -318,6 +319,8 @@ export type ConfigProblem = {
     | 'unsafe_dir'
     /** file.path 的扩展名对不上 format（detail 是这个格式认的扩展名，逗号隔开）。 */
     | 'bad_extension'
+    /** url 指向不连的地址（链路本地、云主机元数据；detail 是那个地址，url-guard.ts）。 */
+    | 'unsafe_url'
     | 'bad_template'
     | 'missing_history'
     /** history 与 file 只能写一个、poll 要配 history、file 要配 dir、file 的 path 要安全。 */
@@ -590,6 +593,17 @@ export function parseConfig(text: string, options: ParseOptions = {}): ParsedCon
     // 只读 dir 下的文件，所以 dir 越大授权越宽；规则（先解开符号链接、不分大小写地比）在 file-access.ts，读文件时 files.ts 再判一遍。
     const reason = unsafeDir(config.dir, localDirPolicy(options.protectedDirs))
     if (reason) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: reason })
+  }
+  // url 里字面写着链路本地、云主机元数据的地址：保存时就拒（域名要解析，请求时 url-guard.ts 再判）
+  const urls = [
+    ...Object.entries(config.datasets).map(([id, dataset]) => [['datasets', id, 'url'], dataset.url] as const),
+    ...Object.entries(config.records).flatMap(([schema, record]) =>
+      record.history ? [[['records', schema, 'history', 'url'], record.history.url] as const] : [],
+    ),
+  ]
+  for (const [path, url] of urls) {
+    const blocked = blockedTarget(url)
+    if (blocked) problems.push({ path, code: 'unsafe_url', detail: blocked })
   }
   for (const [id, dataset] of Object.entries(config.datasets)) problems.push(...checkDataset(id, dataset, config.venue))
   for (const [schema, record] of Object.entries(config.records)) problems.push(...checkRecord(schema, record, config))

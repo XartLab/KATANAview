@@ -139,6 +139,30 @@ describe('v2 配置', () => {
     ])
   })
 
+  it('url 不许指向链路本地与云主机元数据地址（各种写法都认），回环与内网照常可以（#2262 审查）', () => {
+    const history = (url: string) => DEMO_YAML.replace('url: https://api.demo-ex.test/v1/klines', `url: '${url}'`)
+    const dataset = (url: string) =>
+      DEMO_YAML.replace('url: https://api.demo-ex.test/v1/open-interest', `url: '${url}'`)
+    for (const url of [
+      'http://169.254.169.254/latest/meta-data/',
+      'http://169.254.169.254./latest',
+      'http://0xA9FEA9FE/',
+      'http://2852039166/',
+      'http://0251.0376.0251.0376/',
+      'http://169.254.1.2:8080/x',
+      'http://[fe80::1]/',
+      'http://[::ffff:169.254.169.254]/',
+      'http://[fd00:ec2::254]/',
+      'http://100.100.100.200/latest/meta-data/',
+      'http://[64:ff9b::a9fe:a9fe]/',
+    ]) {
+      expect(codes(history(url)), url).toEqual(['records.ohlcv-1m.history.url:unsafe_url'])
+      expect(codes(dataset(url)), url).toEqual(['datasets.crypto.openInterest.url:unsafe_url'])
+    }
+    for (const url of ['http://127.0.0.1:9911/k', 'http://localhost:8080/k', 'http://192.168.1.10/k', 'http://[::1]/k'])
+      expect(codes(history(url)), url).toEqual([])
+  })
+
   it('symbol 字段用 as_is 或模板写法时必须给 venue（只拼出代码，场所得有）', () => {
     const text = `
 id: a-share-ish

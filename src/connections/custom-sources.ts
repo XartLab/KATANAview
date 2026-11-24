@@ -230,6 +230,8 @@ export function describeProblem(problem: ConfigProblem): string {
       }
     case 'bad_extension':
       return t`${where}：文件名要以 ${detail} 结尾，和 format 对上`
+    case 'unsafe_url':
+      return t`${where}：不能请求 ${detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以`
     case 'bad_template':
       return t`${where}：${detail} 这个写法不对`
     case 'missing_history':

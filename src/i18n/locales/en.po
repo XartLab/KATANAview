@@ -1569,6 +1569,10 @@ msgid "{where}：不能是系统目录（如 /etc、C:\\Windows）。请写到�
 msgstr "{where}: cannot be a system folder (such as /etc or C:\\Windows). Point it at a specific data folder"
 
 #: src/connections/custom-sources.ts
+msgid "{where}：不能请求 {detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以"
+msgstr "{where}: cannot request {detail}. Link-local and cloud metadata addresses are never contacted (they can hand out the cloud machine's temporary credentials); services on this machine and the local network are fine"
+
+#: src/connections/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
 msgstr "{where}: the format must be one of {detail}"
 

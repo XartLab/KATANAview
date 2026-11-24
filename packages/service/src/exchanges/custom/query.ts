@@ -7,6 +7,7 @@ import { type DatasetField, type DatasetTable } from '@katanaview/market/wire/da
 import { createProvider, decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { standardOf, type CustomSourceConfig } from './config.ts'
 import { buildRequest, mapRows, type SymbolCatalog } from './mapping.ts'
+import { guardedFetch } from './url-guard.ts'
 
 /** 配置里的品种目录 → {base}、{quote} 的查找。 */
 export const catalogOf = (config: CustomSourceConfig): SymbolCatalog => {
@@ -14,7 +15,10 @@ export const catalogOf = (config: CustomSourceConfig): SymbolCatalog => {
   return (code) => entries.get(code)
 }
 
-/** 按给定的限频（每分钟几次）与超时（秒）造一个请求口。 */
+/**
+ * 按给定的限频（每分钟几次）与超时（秒）造一个请求口。默认的 fetch 先判目标地址、不跟随跳转（url-guard.ts）；
+ * 测试注入的 fetch 原样用（不解析域名、不连网）。
+ */
 export const providerWith = (
   config: CustomSourceConfig,
   limits: { rpm: number; timeout: number },
@@ -24,7 +28,7 @@ export const providerWith = (
     name: config.name,
     gapMs: Math.ceil(60_000 / limits.rpm),
     timeoutMs: limits.timeout * 1000,
-    fetch: options.fetch,
+    fetch: options.fetch ?? guardedFetch(),
     now: options.now,
   })
 
