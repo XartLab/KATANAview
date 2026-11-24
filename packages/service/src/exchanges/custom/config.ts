@@ -155,7 +155,6 @@ const paginatorSchema = z.discriminatedUnion('type', [
   /** 按时间：下一页从上一页最后一条的时间起（上游的 start 一般是闭区间，重复的那条框架去掉）；一页不满就是最后一页。 */
   z.object({ type: z.literal('time'), page_size: z.number().int().positive() }).strict(),
 ])
-export type CustomPaginator = z.infer<typeof paginatorSchema>
 
 const partitionSchema = z
   .object({
@@ -196,7 +195,6 @@ export type CustomHistoryConfig = z.infer<typeof historySchema>
 const pollSchema = z
   .object({ interval: z.number().positive().max(86_400), lookback: z.number().positive().max(86_400) })
   .strict()
-export type CustomPollConfig = z.infer<typeof pollSchema>
 
 /** 准入（0044 的一致性套件）要问的窗口：套件拿它去问用户的源；每个声明的 schema 都要有。 */
 const probeSchema = z

@@ -83,10 +83,6 @@ const RECORD_LEN: Partial<Record<SchemaName, number>> = {
 
 const char = (value: number) => String.fromCharCode(value)
 
-export function isDbnSchema(schema: string): boolean {
-  return schema in RECORD_LEN
-}
-
 /** 一个 DBN 文件的内容 → 这个 schema 的记录（升序由调用方排）；整个文件必须是这一个 schema。 */
 export function decodeDbn(file: Buffer, schema: SchemaName, instrument: string): RecordOf<SchemaName>[] {
   const length = RECORD_LEN[schema]
