@@ -13,14 +13,16 @@ import {
   createMarketHomeTree,
   createPresetTree,
   isLayoutPreset,
+  mergeSplitLeaf,
+  paneNeighbour,
   presetCount,
   removeSplitLeaf,
   replaceSplitLeaf,
   replaceSplitRatio,
-  horizontalNeighbour,
   splitLeaves,
   swapSplitLeaves,
   type LayoutPresetId,
+  type PaneDirection,
   type SplitNode,
 } from './split-tree'
 import { DROP_ZONES, zoneFits, type DropZone } from './pane-drop'
@@ -850,17 +852,86 @@ export function movePanel(
   )
 }
 
-/** 窗格「移到左边 / 右边」：跟水平方向紧挨着的邻居窗格换位（内容随窗格走，分割比例不动）；那一侧没有邻居就原样返回。 */
+/** 窗格「移到左边 / 右边 / 上边 / 下边」：跟那个方向紧挨着的邻居窗格换位（内容随窗格走，分割比例不动）；那一侧没有邻居就原样返回。 */
 export function movePane(
   state: WorkspaceState,
   workspaceId: string,
   paneId: PaneId,
-  direction: 'left' | 'right',
+  direction: PaneDirection,
 ): WorkspaceState {
   return updateLayout(state, workspaceId, (layout) => {
-    const neighbour = horizontalNeighbour(layout.tree, paneId, direction)
+    const neighbour = paneNeighbour(layout.tree, paneId, direction)
     if (!neighbour) return layout
     return { ...layout, tree: swapSplitLeaves(layout.tree, paneId, neighbour), focusedPaneId: paneId }
+  })
+}
+
+/**
+ * 合并相邻格子（#2295，KatanaUI#107 差距表第 5 项）：paneId 这一格吞掉 direction 那边跟它共用一整条边的格子（见 split-tree.ts 的 mergeSplitLeaf），
+ * 两格的面板并成标签，按位置排（左 / 上那格的在前），选中的仍是这一格原来选中的那个（这一格是空的就取对面那格选中的）。
+ * 不动的情况原样返回：没有能合的邻居、合起来标签超过上限。焦点落在这一格，最大化取消。
+ */
+export function mergePane(
+  state: WorkspaceState,
+  workspaceId: string,
+  paneId: PaneId,
+  direction: PaneDirection,
+): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => mergedLayout(layout, paneId, direction) ?? layout)
+}
+
+/** 这一格能不能往 direction 合并（菜单项、命令搜索置灰用，跟 mergePane 同一套判断）。 */
+export const canMergePane = (layout: WorkspaceLayout, paneId: PaneId, direction: PaneDirection): boolean =>
+  mergedLayout(layout, paneId, direction) !== null
+
+function mergedLayout(layout: WorkspaceLayout, paneId: PaneId, direction: PaneDirection): WorkspaceLayout | null {
+  const merged = mergeSplitLeaf(layout.tree, paneId, direction)
+  const keep = layout.panes.find((pane) => pane.id === paneId)
+  const gone = merged && layout.panes.find((pane) => pane.id === merged.removed)
+  if (!merged || !keep || !gone || keep.widgets.length + gone.widgets.length > MAX_WIDGETS_PER_PANE) return null
+  const first = direction === 'left' || direction === 'up'
+  const widgets = first ? [...gone.widgets, ...keep.widgets] : [...keep.widgets, ...gone.widgets]
+  const activeWidgetIndex =
+    keep.widgets.length === 0 ? gone.activeWidgetIndex : keep.activeWidgetIndex + (first ? gone.widgets.length : 0)
+  return {
+    ...layout,
+    panes: layout.panes
+      .filter((pane) => pane.id !== gone.id)
+      .map((pane) => (pane.id === paneId ? { ...pane, widgets, activeWidgetIndex } : pane)),
+    tree: merged.tree,
+    focusedPaneId: paneId,
+    maximizedPaneId: null,
+  }
+}
+
+/**
+ * 拆分格子（照 Blender 拆区域：从区域的角往左右拖是竖着拆、往上下拖是横着拆，2026-11-23 读自 Blender 5.3 手册
+ * Interface › Window System › Areas；拖角的手势还没做，先给菜单与命令搜索的入口）：
+ * 这一格一分为二各一半，原来的面板留在左 / 上，右 / 下多出一个空格子（空态，在里面挑面板），焦点落到新格子。
+ * 窗格满了、newPaneId 不合法或已有时原样返回。
+ */
+export function splitPane(
+  state: WorkspaceState,
+  workspaceId: string,
+  paneId: PaneId,
+  side: 'right' | 'down',
+  newPaneId: PaneId,
+): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    if (
+      !layout.panes.some((pane) => pane.id === paneId) ||
+      layout.panes.length >= MAX_PANES ||
+      !validId(newPaneId) ||
+      layout.panes.some((pane) => pane.id === newPaneId)
+    )
+      return layout
+    return {
+      ...layout,
+      panes: [...layout.panes, { id: newPaneId, widgets: [], activeWidgetIndex: -1 }],
+      tree: addSplitLeaf(layout.tree, newPaneId, paneId, side === 'right' ? 'row' : 'column'),
+      focusedPaneId: newPaneId,
+      maximizedPaneId: null,
+    }
   })
 }
 

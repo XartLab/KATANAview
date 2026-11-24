@@ -8,8 +8,29 @@ export async function enterApp(page: Page) {
   await expect(page).toHaveURL(/#\/w\//)
 }
 
-/** 打开应用并进入最近的工作区。 */
-export async function openApp(page: Page, path = '/') {
+/**
+ * 个人偏好在存储里的键，同 src/workspace/store.ts 的 PREFS_STORAGE_KEY。那个模块引了 Lingui 的宏，Playwright 在 Node 里加载不了
+ * （scripts/e2e-node-macros.test.ts），所以这里照写一份，由 src/shell/workspace-tour.test.ts 守着两边一样。
+ */
+const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
+
+/**
+ * 工作区教程（#2290）记成看过：全新的浏览器第一次进工作区会弹它，用例要的是工作区。在页面脚本之前写进个人偏好
+ * （别的偏好原样留着），刷新、同源的新窗口都读得到。作为 addInitScript 传进页面跑，只能用页面里有的东西。
+ */
+function markTourSeen(key: string) {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '{}')
+    const prefs = stored && typeof stored === 'object' ? stored : {}
+    localStorage.setItem(key, JSON.stringify({ ...prefs, workspaceTourSeen: true }))
+  } catch {
+    /* 没有 localStorage 的页面（about:blank）不管 */
+  }
+}
+
+/** 打开应用并进入最近的工作区。要测工作区教程本身的传 tour: true，教程照全新的浏览器那样弹。 */
+export async function openApp(page: Page, path = '/', { tour = false }: { tour?: boolean } = {}) {
+  if (!tour) await page.addInitScript(markTourSeen, PREFS_STORAGE_KEY)
   await page.goto(path)
   await enterApp(page)
 }
