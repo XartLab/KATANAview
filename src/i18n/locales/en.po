@@ -1783,7 +1783,7 @@ msgstr "\"{raw}\" is not a USDT-margined perpetual symbol (Binance, quoted in US
 
 #: src/shell/ResetLayoutDialog.tsx
 msgid "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
-msgstr ""
+msgstr "The panes and panels of \"{shown}\" go back to how they were when it was created. The current panels, with their settings, indicators and drawings, are replaced. You can take this back with Undo layout."
 
 #: src/shell/workspace-tour.ts
 msgid "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
@@ -1884,7 +1884,7 @@ msgstr "2×2"
 
 #: src/workspace/templates.ts
 msgid "2×2 四张图表，同在联动组 A，各自切周期"
-msgstr ""
+msgstr "Four charts in a 2×2 grid, all in link group A, each with its own timeframe"
 
 #: src/analysis/history-tools.ts
 msgid "20 日"
@@ -1949,7 +1949,7 @@ msgstr "4 columns × 2 rows"
 
 #: src/workspace/templates.ts
 msgid "4 图"
-msgstr ""
+msgstr "4 charts"
 
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
@@ -2603,7 +2603,7 @@ msgstr "intents has an invalid intent: {id}"
 
 #: src/workspace/templates.ts
 msgid "K 线交易"
-msgstr ""
+msgstr "Chart trading"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3624,7 +3624,7 @@ msgstr "The whole A-share market on one screen: a market status strip on top, se
 
 #: src/workspace/templates.ts
 msgid "一张大图表，右边是下单面板"
-msgstr ""
+msgstr "One large chart with the order ticket on the right"
 
 #. placeholder {0}: band.y
 #. placeholder {1}: band.h
@@ -4115,11 +4115,11 @@ msgstr "N/A"
 
 #: src/workspace/templates.ts
 msgid "专业（盘口在右）"
-msgstr ""
+msgstr "Pro (order book right)"
 
 #: src/workspace/templates.ts
 msgid "专业（盘口在左）"
-msgstr ""
+msgstr "Pro (order book left)"
 
 #: src/time/zone.ts
 msgid "东京"
@@ -4382,7 +4382,7 @@ msgstr "Exchange · {0}"
 
 #: src/workspace/templates.ts
 msgid "交易所 · 加密货币"
-msgstr ""
+msgstr "Exchange · Crypto"
 
 #: src/shell/SymbolSearch.tsx
 msgid "交易所：{label}"
@@ -5872,12 +5872,12 @@ msgstr "Delete \"{name}\"? The path saved in the service is removed too; the TDX
 #: src/shell/AddMenu.tsx
 msgctxt "tooltip"
 msgid "删除模板"
-msgstr ""
+msgstr "Delete template"
 
 #. placeholder {0}: template.name
 #: src/shell/AddMenu.tsx
 msgid "删除模板：{0}"
-msgstr ""
+msgstr "Delete template: {0}"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除语言"
@@ -6710,7 +6710,7 @@ msgstr "The name is 1 to 64 characters"
 
 #: src/workspace/templates.ts
 msgid "名字要是 1 到 {MAX_MY_TEMPLATE_NAME} 个字"
-msgstr ""
+msgstr "Name must be 1 to {MAX_MY_TEMPLATE_NAME} characters"
 
 #: src/analysis/script/library.ts
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
@@ -7574,15 +7574,15 @@ msgstr "Saved tool definition is invalid"
 
 #: src/shell/SaveTemplateDialog.tsx
 msgid "存下这个工作区的格子、面板、设置与联动组，以后在「新建 › 从模板新建 › 我的模板」里照它新建。画图不存。"
-msgstr ""
+msgstr "Saves this workspace's cells, panels, settings and link groups. Create from it later under New › New from template › My templates. Drawings are not saved."
 
 #: src/shell/SaveTemplateDialog.tsx
 msgid "存为模板"
-msgstr ""
+msgstr "Save as template"
 
 #: src/shell/App.tsx
 msgid "存为模板…"
-msgstr ""
+msgstr "Save as template…"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "它永远不能下单、读账户、读密钥。"
@@ -7887,7 +7887,7 @@ msgstr "Workspace, panels, new-panel catalog, watchlist, favorites, alerts, data
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.workspace"
-msgstr ""
+msgstr "Workspace (focus outside charts)"
 
 #: src/router.tsx
 #: src/shell/App.tsx
@@ -7994,15 +7994,15 @@ msgstr "Left"
 
 #: src/workspace/templates.ts
 msgid "左边下单面板，中间图表，右边盘口与成交，底栏仓位、订单、账户"
-msgstr ""
+msgstr "Order ticket on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
 
 #: src/workspace/templates.ts
 msgid "左边盘口与成交，中间图表，右边下单面板，底栏仓位、订单、账户"
-msgstr ""
+msgstr "Order book and trades on the left, chart in the middle, order ticket on the right, positions, orders and accounts below"
 
 #: src/workspace/templates.ts
 msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
-msgstr ""
+msgstr "Watchlist on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -8349,7 +8349,7 @@ msgstr "A tag named \"{name}\" already exists"
 
 #: src/workspace/templates.ts
 msgid "已经有叫「{name}」的模板"
-msgstr ""
+msgstr "A template named “{name}” already exists"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -8724,11 +8724,11 @@ msgstr "Paste the whole apikey = … secretkey = … block shown after creation 
 
 #: src/workspace/store.ts
 msgid "建这个工作区的那份「我的模板」已经删掉了"
-msgstr ""
+msgstr "The My templates entry this workspace was created from has been deleted"
 
 #: src/workspace/store.ts
 msgid "建这个工作区的那份「我的模板」读不出来了"
-msgstr ""
+msgstr "The My templates entry this workspace was created from can no longer be read"
 
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
@@ -9078,12 +9078,12 @@ msgstr "Reset: {0}"
 
 #: src/shell/ResetLayoutDialog.tsx
 msgid "恢复默认布局"
-msgstr ""
+msgstr "Reset layout"
 
 #: src/shell/App.tsx
 #: src/shell/WorkspaceMenu.tsx
 msgid "恢复默认布局…"
-msgstr ""
+msgstr "Reset layout…"
 
 #: src/time/zone.ts
 msgid "悉尼"
@@ -9218,7 +9218,7 @@ msgstr "Custom tool"
 
 #: src/shell/AddMenu.tsx
 msgid "我的模板"
-msgstr ""
+msgstr "My templates"
 
 #: src/analysis/script/library.ts
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
@@ -9429,7 +9429,7 @@ msgstr "Arrange the charts in workspace \"{workspace}\" as {preset}"
 
 #: src/shell/ResetLayoutDialog.tsx
 msgid "把工作区的格子与面板换回新建时的样子。"
-msgstr ""
+msgstr "Put the workspace's panes and panels back to how they were when it was created."
 
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
@@ -9868,12 +9868,12 @@ msgstr "Undo"
 #: src/shell/App.tsx
 #: src/shell/WorkspaceMenu.tsx
 msgid "撤销布局"
-msgstr ""
+msgstr "Undo layout"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.undoLayout.name"
-msgstr ""
+msgstr "Undo layout"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/MyStuff.tsx
@@ -11200,7 +11200,7 @@ msgstr "Mark as checked"
 
 #: src/workspace/templates.ts
 msgid "标准"
-msgstr ""
+msgstr "Standard"
 
 #: src/analysis/ashare-tools.ts
 msgid "标签"
@@ -11501,7 +11501,7 @@ msgstr "Template name"
 
 #: src/workspace/templates.ts
 msgid "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
-msgstr ""
+msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
 
 #: src/workspace/pack-boards.ts
 msgid "模板要有 name 和 layout"
@@ -11890,7 +11890,7 @@ msgstr "Nothing to undo"
 
 #: src/workspace/store.ts
 msgid "没有可撤销的布局改动"
-msgstr ""
+msgstr "No layout change to undo"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -11907,7 +11907,7 @@ msgstr "Nothing to redo"
 
 #: src/workspace/store.ts
 msgid "没有可重做的布局改动"
-msgstr ""
+msgstr "No layout change to redo"
 
 #: src/ui/loading-texts.ts
 msgid "没有回应"
@@ -12111,7 +12111,7 @@ msgstr "No such action: {type}"
 
 #: src/workspace/store.ts
 msgid "没有这个工作区"
-msgstr ""
+msgstr "No such workspace"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -15591,7 +15591,7 @@ msgstr "This workspace is open in another window"
 
 #: src/workspace/templates.ts
 msgid "这个工作区太大，存不成模板"
-msgstr ""
+msgstr "This workspace is too large to save as a template"
 
 #: src/shell/WorkspaceInUse.tsx
 #: src/shell/WorkspaceMenu.tsx
@@ -15601,11 +15601,11 @@ msgstr "This workspace is already open in another window"
 
 #: src/workspace/store.ts
 msgid "这个工作区是空白新建的或来自旧存档，不知道它的默认布局"
-msgstr ""
+msgstr "This workspace was created blank or comes from an older save, so its default layout is unknown"
 
 #: src/workspace/store.ts
 msgid "这个工作区的模板已经没有了"
-msgstr ""
+msgstr "The template this workspace was created from no longer exists"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -16427,12 +16427,12 @@ msgstr "Redo"
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.redoLayout.name"
-msgstr ""
+msgstr "Redo layout"
 
 #: src/shell/App.tsx
 #: src/shell/WorkspaceMenu.tsx
 msgid "重做布局"
-msgstr ""
+msgstr "Redo layout"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
