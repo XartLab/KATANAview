@@ -7,19 +7,13 @@ import {
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
-import {
-  CAPABILITY_IDS,
-  createChannelServer,
-  createMemoryTransport,
-  createReplayRegistry,
-  type CapabilityId,
-  type MemoryTransport,
-  type ReplayRegistry,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { createChannelServer } from '@katanaview/market/wire/serve'
+import { createMemoryTransport, type MemoryTransport } from '@katanaview/market/wire/memory-link'
+import { createReplayRegistry, type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
+import { type ServedSource } from '@katanaview/market/wire/source'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { parseSymbolRef, setRuntimeVenues } from '@katanaview/market/catalog'
 import { playReplay, setReplay, startReplay } from './replay'
 import { createServiceSources, clockParams, SERVICE_PREFIX } from './service-sources'
 import { createSourceHealth } from './source-health'
@@ -101,7 +95,10 @@ function rig(initial: SourceInfo[]): Rig {
 const signal = () => new AbortController().signal
 
 beforeEach(() => setReplay(null))
-afterEach(() => setReplay(null))
+afterEach(() => {
+  setReplay(null)
+  setRuntimeVenues([])
+})
 
 describe('请求失败反映到数据源上', () => {
   it('health 记了失败：这个源重造并带上 failure、通知订阅者，请求通道沿用；成功清掉后恢复', () => {
@@ -127,6 +124,24 @@ describe('请求失败反映到数据源上', () => {
 })
 
 describe('能力声明变成数据源', () => {
+  it('用户登记的场所（内置表里没有）：数据源一上清单，「代码.场所」就认得出来；数据源下线后不再认得（#2258，点了品种图表不接的根因）', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    expect(parseSymbolRef('BTCUSDT.MYEXCH').venue).toBeNull()
+    sources.set([info([], { id: 'my-exchange', venues: ['MYEXCH'] })])
+    expect(parseSymbolRef('BTCUSDT.MYEXCH').venue?.id).toBe('MYEXCH')
+    sources.set([])
+    expect(parseSymbolRef('BTCUSDT.MYEXCH').venue).toBeNull()
+  })
+
+  it('清单收到过没有（received）：没收到是 false，收到空清单也算收到（刷新后「正在连接」与「无此品种」的分界，#2258）', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    expect(sources.received()).toBe(false)
+    sources.set([])
+    expect(sources.received()).toBe(true)
+  })
+
   it('id、名字、交易所、最早时刻来自服务；Datafeed 上只有 ok 的能力对应的方法，缺的记下原因', () => {
     const r = rig([])
     const sources = createServiceSources({ link: r.transport.link })

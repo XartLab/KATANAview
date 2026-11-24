@@ -1,0 +1,194 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-15 05:55+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "交易列表"
+msgstr "Trades list"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "交易笔数"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "全部"
+msgstr "All"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最大亏损"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最大回撤"
+msgstr "Max drawdown"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最大盈利"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "净利润"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "净盈亏"
+msgstr "Net P&L"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "出场"
+msgstr "Exit"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "出场价"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgctxt "tooltip"
+msgid "初始资金 + 已平与未平盈亏，每根 K 线收盘一点"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "哪个策略"
+msgstr ""
+
+#: src/panels/backtest/spec.tsx
+msgid "回测"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "多"
+msgstr "Long"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "已平交易"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "平仓"
+msgstr "Close"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "平均每笔"
+msgstr "Average per trade"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "总亏损"
+msgstr "Total loss"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "总盈利"
+msgstr "Total win"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "手续费"
+msgstr "Fee"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "报告页"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "指标"
+msgstr "Indicators"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "数量"
+msgstr "Qty"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "方向"
+msgstr "Side"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "期末权益"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "未平"
+msgstr ""
+
+#. placeholder {0}: signed(stats.openPnl)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "未平 {0}"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "未平盈亏"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "未连接"
+msgstr "Not connected"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益"
+msgstr "Equity"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益曲线"
+msgstr "Equity curve"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益曲线与回撤"
+msgstr "Equity curve and drawdown"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "概览"
+msgstr "Overview"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "概览读数"
+msgstr "Overview readouts"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "正在回测…"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "没有策略"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "盈亏因子"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "空"
+msgstr "Short"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "策略在本机服务里跑：连上本机服务后自动出报告。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "策略没跑成"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "绩效"
+msgstr "Performance"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "胜率"
+msgstr "Win rate"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "进场"
+msgstr "Entry"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "进场价"
+msgstr ""

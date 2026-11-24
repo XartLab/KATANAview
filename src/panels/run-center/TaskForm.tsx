@@ -72,6 +72,32 @@ export function TaskForm({
     ['', t`服务环境变量里的模型`],
     ...credentials.flatMap((row) => (row.state === 'ok' ? [[row.slug, `${row.label} · ${row.model}`] as const] : [])),
   ]
+  // A 股每日复盘的两份模板（#2165）：只填名称、提示词与时间，上限三项照旧由用户填。盘前 08:30、收盘后 15:30（#1980 的场景），只在交易日跑。
+  const rules = t`每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。`
+  const templates = [
+    {
+      label: t`盘前早报（08:30）`,
+      draft: {
+        name: t`A 股盘前早报`,
+        prompt: t`写今天开盘前的 A 股早报：昨天的盘面（涨停、跌停、炸板、情绪）、题材强弱、今天开盘要看什么。${rules}`,
+        trigger: 'cron' as const,
+        cron: '30 8 * * 1-5',
+        timezone: 'Asia/Shanghai',
+        tradingDays: true,
+      },
+    },
+    {
+      label: t`收盘后复盘（15:30）`,
+      draft: {
+        name: t`A 股收盘后复盘`,
+        prompt: t`写今天的 A 股复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。${rules}`,
+        trigger: 'cron' as const,
+        cron: '30 15 * * 1-5',
+        timezone: 'Asia/Shanghai',
+        tradingDays: true,
+      },
+    },
+  ]
   const input = (field: DraftField) => (bad === field ? { 'aria-invalid': true } : {})
   const cap = (field: 'maxSteps' | 'maxTokens' | 'maxDurationSec', label: string) => (
     <label className="kc-task-field">
@@ -105,6 +131,22 @@ export function TaskForm({
       }
     >
       <div className="kc-task-form">
+        {!task && (
+          <div className="kc-task-field">
+            <span>{t`A 股复盘模板`}</span>
+            <div className="kc-task-row">
+              {templates.map((template) => (
+                <Button
+                  key={template.label}
+                  size="sm"
+                  onClick={() => setDraft((was) => ({ ...was, ...template.draft }))}
+                >
+                  {template.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         <label className="kc-task-field">
           <span>{t`名称`}</span>
           <TextInput
@@ -160,6 +202,11 @@ export function TaskForm({
               />
             </label>
           </div>
+        )}
+        {draft.trigger === 'cron' && (
+          <Checkbox checked={draft.tradingDays} onChange={(checked) => set('tradingDays', checked)}>
+            {t`只在 A 股交易日跑（休市日跳过，不补）`}
+          </Checkbox>
         )}
         {(draft.trigger === 'cron' || draft.trigger === 'afterClose') && (
           <div className="kc-task-field">

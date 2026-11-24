@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { plural, t } from '@lingui/core/macro'
+import { i18n } from '@lingui/core'
 import { useLingui } from '@lingui/react'
 import { textOf } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { useSelector } from '@tanstack/react-store'
 import { Bell, Flag, StickyNote } from 'lucide-react'
-import { productName, venueById } from '@katanaview/market'
+import { productName, venueById } from '@katanaview/market/catalog'
 import {
   useEffect,
   useEffectEvent,
@@ -47,7 +48,11 @@ import {
   formatChange,
   formatFunding,
   formatPrice,
+  GROUP_STATS,
+  gapToLimitUp,
   moveCursor,
+  rowBoard,
+  sinceAdded,
   nextSort,
   nextStat,
   priceMoves,
@@ -57,12 +62,14 @@ import {
   SUMMARY_STATS,
   type ColumnId,
   type DropOver,
+  type GroupStatKey,
   type RowGroup,
   type Selection,
   type SummaryStat,
   type WatchRow,
 } from '../kit/watchlist-model'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
+import { BOARD_NAME } from '../kit/cn-columns'
 import { watchlistName } from '../kit/watchlist-name'
 import { flagName } from '../kit/watchlist-name'
 
@@ -90,13 +97,37 @@ const dashHint = (column: ColumnId): string => {
       return t({ message: '数据源没给持仓量', context: 'tooltip' })
     case 'funding':
       return t({ message: '数据源没给资金费率', context: 'tooltip' })
+    case 'board':
+      return t({ message: '品种目录没给板块（只有 A 股股票与 ETF 有）', context: 'tooltip' })
+    case 'turnover':
+    case 'volRatio':
+    case 'mcap':
+    case 'fmcap':
+    case 'streak':
+      return t({ message: '这个品种没有 A 股快照数据', context: 'tooltip' })
+    case 'limit':
+    case 'limitGap':
+      return t({ message: '没有涨跌停价：行情没给昨收，或这个品种不设涨跌幅', context: 'tooltip' })
+    case 'addedAt':
+    case 'sinceAdded':
+      return t({ message: '早先加进来的品种没有记加入时间与价', context: 'tooltip' })
   }
+}
+
+/** 加入日：本地时区的 YYYY-MM-DD。 */
+const dayText = (time: number): string => {
+  const date = new Date(time)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
 /** 一格的字与样子；没有的数写「—」，悬停说为什么。 */
 function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'down'; title?: string } {
   const data = row.data
   const dash = (title: string) => ({ text: '—', title })
+  /** A 股快照列：有数写数，没有写为什么（取不到的原因优先）。 */
+  const cnCell = (value: number | null | undefined, format: (value: number) => string) =>
+    value === null || value === undefined ? dash(row.cnWhy ?? dashHint(column)) : { text: format(value) }
   switch (column) {
     case 'symbol':
       return { text: row.code }
@@ -115,6 +146,47 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
       return data?.openInterest !== undefined
         ? { text: formatAmount(data.openInterest) }
         : dash(row.product === 'spot' ? t({ message: '现货没有持仓量', context: 'tooltip' }) : dashHint('oi'))
+    case 'board': {
+      const board = rowBoard(row)
+      return board ? { text: i18n._(BOARD_NAME[board]) } : dash(dashHint('board'))
+    }
+    case 'turnover':
+      return cnCell(row.cn?.turnoverRate, (value) => `${value.toFixed(2)}%`)
+    case 'volRatio':
+      return cnCell(row.cn?.volumeRatio, (value) => value.toFixed(2))
+    case 'mcap':
+      return cnCell(row.cn?.marketCap, formatAmount)
+    case 'fmcap':
+      return cnCell(row.cn?.floatMarketCap, formatAmount)
+    case 'streak': {
+      const streak = row.cn?.streak
+      if (streak === 0) return dash(t({ message: '今天不在涨停池里', context: 'tooltip' }))
+      return cnCell(streak, String)
+    }
+    case 'limit':
+      return row.limit
+        ? {
+            text: `${formatPrice(row.limit.up, row.precision)} / ${formatPrice(row.limit.down, row.precision)}`,
+            title: t({ message: '涨停价 / 跌停价：昨收按规则表的涨跌幅算', context: 'tooltip' }),
+          }
+        : dash(dashHint('limit'))
+    case 'limitGap': {
+      const gap = gapToLimitUp(row)
+      if (gap === null) return dash(dashHint('limitGap'))
+      return gap === 0
+        ? { text: t`涨停`, tone: 'up' }
+        : { text: `${gap.toFixed(2)}%`, title: t({ message: '现价到涨停价还差的比例', context: 'tooltip' }) }
+    }
+    case 'addedAt':
+      return row.addedAt === undefined
+        ? dash(dashHint('addedAt'))
+        : { text: dayText(row.addedAt), title: new Date(row.addedAt).toLocaleString() }
+    case 'sinceAdded': {
+      const change = sinceAdded(row)
+      return change === null
+        ? dash(dashHint('sinceAdded'))
+        : { text: formatChange(change), tone: change > 0 ? 'up' : change < 0 ? 'down' : undefined }
+    }
     case 'funding': {
       if (row.product && row.product !== 'perp') {
         const product = translateText(productName(row.product))
@@ -230,6 +302,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   )
   const stat: SummaryStat = SUMMARY_STATS.find((item) => item === ctx.settings.summaryStat) ?? 'avg'
   const showSummary = ctx.settings.summary !== false
+  const statKey: GroupStatKey = GROUP_STATS.find((item) => item === ctx.settings.groupStat) ?? 'avg'
   // 合并行背后有几个市场：删除、复制、移动对它们一起生效。
   const expand = (refs: readonly string[]) =>
     refs.flatMap((ref) => rows.find((row) => row.ref === ref)?.members ?? [ref])
@@ -514,6 +587,25 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     const result = host.watchlistAction({ type: 'flag', symbols: [...refs], color })
     if (!result.ok) onMessage(result.message, true)
   }
+  /** 置顶（TSP 的移到顶部）：挪到列表最上面不属于分组的那一段的最前面；排序、筛选、合并行开着时挡住并说为什么，同上下移。 */
+  const pin = (refs: readonly string[]) => {
+    if (block) {
+      onMessage(orderBlockText(block), true)
+      return
+    }
+    const moving = new Set(expand(refs))
+    const head = watchlistGroups(list)[0].refs.find((ref) => !moving.has(ref))
+    act(
+      {
+        type: 'place',
+        list: list.id,
+        symbols: [...moving],
+        section: null,
+        ...(head === undefined ? {} : { before: head }),
+      },
+      t`已置顶`,
+    )
+  }
   const rowEntries = (refs: readonly string[]): MenuEntry[] => [
     {
       type: 'item',
@@ -568,6 +660,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       disabled: refs.length !== 1,
       onSelect: () => addSection(expand(refs)[0]),
     },
+    { type: 'item', label: t`置顶`, onSelect: () => pin(refs) },
     // 不靠拖也能排顺序（WCAG 2.5.7 拖动动作要有单指针的替代）；挡住时点了说为什么。
     {
       type: 'item',
@@ -661,10 +754,12 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     { type: 'item', label: t`管理列表…`, onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
-  // 列宽按设置的比例分；窄到放不下最小宽度时表横着滚（OpenMarket 是把放不下的列收进 +N，第二版再说）。
-  const template = columns
-    .map((column) => `minmax(${column.id === 'symbol' ? 140 : column.id === 'price' ? 88 : 76}px, ${column.width}fr)`)
-    .join(' ')
+  // 列宽按设置的比例分，每列有放得下自己内容的最小宽度（日期 10 个字、市值带「亿」要宽一些）；总宽超出面板时表横着滚，列不重叠。
+  // 最小宽度按 12px 数字字体下内容的实际宽度加两侧 8px 内边距取整，待定（返工时在 Chrome 里量，无出处）。
+  const columnMin = (id: string) =>
+    id === 'symbol' ? 140 : id === 'price' ? 88 : id === 'addedAt' ? 96 : id === 'mcap' || id === 'fmcap' ? 88 : 76
+  const template = columns.map((column) => `minmax(${columnMin(column.id)}px, ${column.width}fr)`).join(' ')
+  const minWidth = columns.reduce((sum, column) => sum + columnMin(column.id), 0)
   const listName = watchlistName(list)
   const moveUpKeys = hotkeyText('watchlist.moveUp')
   const moveDownKeys = hotkeyText('watchlist.moveDown')
@@ -831,7 +926,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
 
           className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`}
-          style={{ gridTemplateColumns: template }}
+          style={{ gridTemplateColumns: template, minWidth }}
           onKeyDown={onKeyDown}
           onContextMenu={onMenu}
         >
@@ -876,6 +971,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 section={group.section}
                 total={group.total}
                 average={group.average}
+                stat={{ key: statKey, stats: group.stats }}
                 rowIndex={++rowIndex}
                 columns={columns.map((column) => column.id)}
                 editing={editing === group.section.id}

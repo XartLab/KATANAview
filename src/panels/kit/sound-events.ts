@@ -15,6 +15,7 @@ export type SoundEventId =
   | 'tape'
   | 'sourceUp'
   | 'sourceDown'
+  | 'serviceUp'
   | 'serviceDown'
   | 'orderPlaced'
   | 'orderFilled'
@@ -61,6 +62,12 @@ export const SOUND_EVENTS: readonly SoundEvent[] = [
     title: msg`数据源断开`,
     hint: msg({ message: `已连接的数据源断开或出错时`, context: 'tooltip' }),
     sound: 'urgent',
+  },
+  {
+    id: 'serviceUp',
+    title: msg`本机服务连上`,
+    hint: msg({ message: `断开过的本机服务恢复时（第一次连上不响）`, context: 'tooltip' }),
+    sound: 'confirm',
   },
   {
     id: 'serviceDown',

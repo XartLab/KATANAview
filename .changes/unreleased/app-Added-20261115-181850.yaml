@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Code widgets from extensions.** An extension can now ship a small code widget that draws a table or chart in a panel. Each widget runs in its own sandboxed page, so it cannot place orders, reach your accounts or keys, or touch the rest of the app, and it can only fetch from the sites the extension declares. A widget can read the market and analysis data you let it read, and the browser cannot fully stop it from taking that data off your machine, so install extensions you trust; installing one that ships widgets says so. A widget that hangs, floods, crashes or tries to navigate away stops on its own, says why, and can be reloaded without affecting the rest of the workspace.'
+time: 2026-11-15T18:18:50.034457147+08:00

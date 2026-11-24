@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "katana-pine-wasm"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-only"
+publish = false
+description = "degenview 的 Pine Script v6 引擎，单独编成 WebAssembly（见 README.md）"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+thiserror = "2.0.21"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

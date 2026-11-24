@@ -31,7 +31,7 @@ export function scriptGuide(): string {
   cached = [
     '[KATANA 指标脚本]',
     '用户要在图表上画自己的指标、信号或标记时，在回复里交一个指标脚本：一个语言标成 ' +
-      `${SCRIPT_FENCE} 的代码块，内容是一份 JSON { "title", "overlay"?, "inputs"?, "outputs", "precision"?, "fills"?, "levels"?, "level_bands"?, "objects"?, "source" }。` +
+      `${SCRIPT_FENCE} 的代码块，内容是一份 JSON { "title", "overlay"?, "inputs"?, "outputs", "precision"?, "fills"?, "levels"?, "level_bands"?, "objects"?, "strategy"?, "source" }。` +
       '用户在卡片上点「加到图上」后，它变成图表上的一个图层，按图上的 K 线逐根算。',
     '规则：',
     '- source 是 AssemblyScript（TypeScript 的子集，编译成 WebAssembly），写成 JSON 字符串（换行写 \\n）。',
@@ -46,6 +46,10 @@ export function scriptGuide(): string {
     '- remove(kind: i32, id: i32)：删掉。',
     `- id 由脚本自己取（通常是一个计数器），同一个 (kind, id) 再调 seg / rect 是改（位置整个换掉，stop 清掉）；ago 是往回几根（0 是正在算的这一根，3 是三根之前，不能为负，超过已有的根数按最早一根）；` +
       `kind 不在 objects 里、seg 用在 rect 种类上（或反过来）、价格不是有限数的调用被忽略；每种最多同时 ${MAX_OBJECTS} 个，超了删最早建的。`,
+    '策略（声明里写了 strategy 才算数，没写调了也被忽略）：',
+    '- strategyEntry(signal: i32, direction: i32, qty: f64)：按 direction（1 多、-1 空）进场，qty 写 0 用声明里的仓位规模；signal 是信号号（strategy.signals 里的序号）。',
+    '- strategyClose(signal: i32)：平掉信号号是 signal 的那一笔；strategyCloseAll()：全平。',
+    '- 只是意图：第 i 根收盘时调的，在第 i+1 根开盘按市价成交（回放撮合按 K 线估算），手续费与滑点照 strategy 的设置；脚本不知道成交没有。',
     '声明里的词（顶层）：',
     ...DEFINITION_WORDS.map((word) => `- ${word.name}：${word.note}`),
     'outputs 里每一项的词：',
@@ -53,7 +57,7 @@ export function scriptGuide(): string {
     '其他：',
     '- 用户在图层设置里调参数、改每条线、调色板的每一色、填充、水平线、水平区间与每种对象的颜色，图上跟着重算（只改颜色不重跑脚本）。',
     `- 整份 JSON 最多 ${MAX_SCRIPT_CHARS} 个字；内存最多 4 MiB，跑一遍超过 2 秒就停掉。`,
-    '- 脚本只画图，不下单、不改账户。一次只交一个代码块，代码块外用一两句话说明它画什么。',
+    '- 脚本只画图与出策略报告，不下单、不改账户（策略只在回放撮合上算，不碰任何账户）。一次只交一个代码块，代码块外用一两句话说明它画什么。',
     '例子：',
     '```' + SCRIPT_FENCE,
     JSON.stringify(EXAMPLE),

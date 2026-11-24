@@ -5,7 +5,7 @@
 // 为什么不是主线程换票交给 Worker：那样 Worker 的重连要等主线程，主线程一卡就回来了，违背图表包决策记录 0006。
 // 不碰 React 与 DOM。
 
-import type { SourceInfo } from '@katanaview/market/wire'
+import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import type { LocalServiceMonitor, ServiceEndpoint } from './local-service'
 import { serviceLink, serviceSources } from './service-sources'
 

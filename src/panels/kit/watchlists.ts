@@ -29,7 +29,12 @@ export type WatchlistSection = {
   collapsed: boolean
   autoName?: ListAutoName
 }
-export type WatchlistItem = { type: 'symbol'; ref: string } | WatchlistSection
+/**
+ * addedAt / addedPrice：加进这张列表的时刻（毫秒）与加入后收到的第一笔实时行情的现价（#2168，TSP 的「加入日期、加入以来涨幅」）。
+ * 旧条目没有这两个字段，显示「—」，不补；加入时没有实时行情（没连接）的只有 addedAt。
+ */
+export type WatchlistSymbol = { type: 'symbol'; ref: string; addedAt?: number; addedPrice?: number }
+export type WatchlistItem = WatchlistSymbol | WatchlistSection
 export type WatchlistSort = { column: string; descending: boolean }
 
 /**
@@ -166,7 +171,13 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       )
         continue
       refs.add(item.ref)
-      items.push({ type: 'symbol', ref: item.ref })
+      const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+      items.push({
+        type: 'symbol',
+        ref: item.ref,
+        ...(finite(item.addedAt) && item.addedAt > 0 ? { addedAt: item.addedAt } : {}),
+        ...(finite(item.addedPrice) && item.addedPrice > 0 ? { addedPrice: item.addedPrice } : {}),
+      })
     }
     const sort =
       entry.sort && isText(entry.sort.column, 32) && typeof entry.sort.descending === 'boolean'
@@ -256,15 +267,67 @@ function cleanSymbols(symbols: readonly string[]): string[] | string {
   return out
 }
 
+/** 加品种时盖的戳：此刻（store 给，纯函数里不读时钟）。加入价要等实时行情，到了由 stampAddedPrices 补上。 */
+export type AddStamp = { at: number }
+
+/** 挪到别的列表的品种带着原来的加入时间与价；新加的盖这一刻的戳。 */
+function symbolItem(ref: string, stamp?: AddStamp, carry?: ReadonlyMap<string, WatchlistSymbol>): WatchlistSymbol {
+  const old = carry?.get(ref)
+  if (old) return { ...old }
+  return { type: 'symbol', ref, ...(stamp ? { addedAt: stamp.at } : {}) }
+}
+
+/** at 这一刻新加、还在等加入价的品种（每个只列一次）。 */
+export const awaitingAddedPrice = (lists: readonly Watchlist[], at: number): string[] => [
+  ...new Set(
+    lists.flatMap((list) =>
+      list.items.flatMap((item) =>
+        item.type === 'symbol' && item.addedAt === at && item.addedPrice === undefined ? [item.ref] : [],
+      ),
+    ),
+  ),
+]
+
+/**
+ * 补加入价（#2168）：at 这一刻新加、还没有加入价的条目写上 prices 里的价（实时行情到了才知道）。
+ * 之后删掉、重新加过（加入时间不是 at 了）的不补；没有可补的返回原数组。
+ */
+export function stampAddedPrices(
+  lists: readonly Watchlist[],
+  at: number,
+  prices: ReadonlyMap<string, number>,
+): Watchlist[] {
+  let changed = false
+  const next = lists.map((list) => {
+    let touched = false
+    const items = list.items.map((item): WatchlistItem => {
+      if (item.type !== 'symbol' || item.addedAt !== at || item.addedPrice !== undefined) return item
+      const price = prices.get(item.ref)
+      if (price === undefined || !(price > 0)) return item
+      touched = true
+      return { ...item, addedPrice: price }
+    })
+    if (!touched) return list
+    changed = true
+    return { ...list, items }
+  })
+  return changed ? next : (lists as Watchlist[])
+}
+
 /** 加品种：已经在的跳过；放不下的不加，结果里说明。 */
-function addTo(list: Watchlist, symbols: readonly string[]): { list: Watchlist; added: number; skipped: number } {
+function addTo(
+  list: Watchlist,
+  symbols: readonly string[],
+  stamp?: AddStamp,
+  carry?: ReadonlyMap<string, WatchlistSymbol>,
+): { list: Watchlist; added: number; skipped: number } {
   const present = new Set(watchlistSymbols(list))
   const fresh = symbols.filter((symbol) => !present.has(symbol))
   const room = Math.max(0, MAX_WATCHLIST_SYMBOLS - present.size)
   const taken = fresh.slice(0, room)
   return {
     list: taken.length
-      ? { ...list, items: [...list.items, ...taken.map((ref): WatchlistItem => ({ type: 'symbol', ref }))] }
+      ? { ...list, items: [...list.items, ...taken.map((ref): WatchlistItem => symbolItem(ref, stamp, carry))] }
       : list,
     added: taken.length,
     skipped: fresh.length - taken.length,
@@ -293,6 +356,7 @@ export function applyWatchlistAction(
   lists: readonly Watchlist[],
   action: WatchlistAction,
   newId: () => string,
+  stamp?: AddStamp,
 ): WatchlistOutcome {
   const same = (result: ActionResult): WatchlistOutcome => ({ lists: lists as Watchlist[], result })
   const replace = (id: string, next: Watchlist, result: ActionResult = ok()): WatchlistOutcome => ({
@@ -369,7 +433,7 @@ export function applyWatchlistAction(
       if (!list) return same(fail(t`列表不存在`))
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
-      const { list: next, added, skipped } = addTo(list, symbols)
+      const { list: next, added, skipped } = addTo(list, symbols, stamp)
       // 只摘真进了这张旗标列表的：列表满了没加进去的，原来的旗留着
       const kept = new Set(watchlistSymbols(next))
       const flagged = (outcome: WatchlistOutcome): WatchlistOutcome =>
@@ -410,7 +474,12 @@ export function applyWatchlistAction(
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
       const moving = symbols.filter((symbol) => watchlistSymbols(from).includes(symbol))
-      const { list: target, skipped } = addTo(to, moving)
+      const carried = new Map(
+        from.items.flatMap((item) =>
+          item.type === 'symbol' && moving.includes(item.ref) ? [[item.ref, item] as const] : [],
+        ),
+      )
+      const { list: target, skipped } = addTo(to, moving, stamp, carried)
       // 放不下就一个都不挪，免得一半在源、一半在目标。
       if (skipped > 0)
         return same(fail(t`「${watchlistName(to)}」放不下（${plural(MAX_WATCHLIST_SYMBOLS, { other: '最多 # 个' })}）`))
@@ -523,7 +592,7 @@ export function applyWatchlistAction(
         }
         next = [...next, target]
       }
-      const { list: flagged, skipped } = addTo(target, symbols)
+      const { list: flagged, skipped } = addTo(target, symbols, stamp)
       if (skipped > 0)
         return same(
           fail(t`「${watchlistName(target)}」满了（${plural(MAX_WATCHLIST_SYMBOLS, { other: '最多 # 个' })}）`),

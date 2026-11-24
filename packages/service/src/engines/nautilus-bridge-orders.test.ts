@@ -7,8 +7,8 @@ import {
   type EngineOrderGateway,
   type EngineOrderInstance,
   type EngineOrderIntent,
-  type EngineView,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/engine-orders'
+import { type EngineView } from '@katanaview/market/wire/engine'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
@@ -74,8 +74,10 @@ function stub() {
   const listeners = new Set<(items: EngineOrderFeedItem[]) => void>()
   const log: EngineOrderFeedItem[] = []
   const seen: { intent: EngineOrderIntent; instance: EngineOrderInstance | null }[] = []
+  let locked = false
   const gateway: EngineOrderGateway = {
     gated: () => true,
+    locked: () => locked,
     watch: (listener) => {
       listeners.add(listener)
       return () => void listeners.delete(listener)
@@ -99,8 +101,44 @@ function stub() {
     log.push(...items)
     for (const listener of listeners) listener(items)
   }
-  return { gateway, seen, emit, listeners }
+  /** 交易锁锁上或解开（真的锁在交易模块里，见 trading/engine-orders.test.ts）。 */
+  const lock = (value: boolean) => {
+    locked = value
+  }
+  return { gateway, seen, emit, listeners, lock }
 }
+
+describe('交易锁锁着时不恢复实例（#1494，ADR 0042 写指令那张表）', () => {
+  // 假引擎照状态机回执：trend-btc 在跑、trend-eth 暂停着（bridgeFrame），所以恢复对着 trend-eth 发。
+  // 「功能不在就会失败」：把 nautilus-bridge.ts 里 instance('resume') 之前的 orders?.locked() 检查去掉，头一条立刻红（引擎收到了 instance.resume）。
+  it('锁着：resume 回 trading_locked，引擎没收到 instance.resume；暂停、停止照常转发', async () => {
+    const { gateway, lock } = stub()
+    lock(true)
+    await setup(gateway)
+    await expect(bridge!.instance('resume', 'trend-eth')).resolves.toEqual({
+      ok: false,
+      error: 'trading_locked',
+      message: 'trading is locked; unlock before resuming an instance',
+    })
+    await expect(bridge!.instance('pause', 'trend-btc')).resolves.toEqual({ ok: true })
+    await expect(bridge!.instance('stop', 'trend-btc')).resolves.toEqual({ ok: true })
+    expect(fake.commands).toEqual([
+      { type: 'instance.pause', id: 'trend-btc' },
+      { type: 'instance.stop', id: 'trend-btc' },
+    ])
+  })
+
+  it('解锁以后 resume 照常转发，带回引擎的回执', async () => {
+    const { gateway, lock } = stub()
+    lock(true)
+    await setup(gateway)
+    expect(await bridge!.instance('resume', 'trend-eth')).toMatchObject({ ok: false, error: 'trading_locked' })
+    expect(fake.commands).toEqual([])
+    lock(false)
+    await expect(bridge!.instance('resume', 'trend-eth')).resolves.toEqual({ ok: true })
+    expect(fake.commands).toEqual([{ type: 'instance.resume', id: 'trend-eth' }])
+  })
+})
 
 describe('引擎的下单帧', () => {
   it('收下的单回 ack；网关拿到的实例来自服务自己的快照（账户、状态），不是帧里自报的', async () => {

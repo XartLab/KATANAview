@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/crypto'
 import { FAKE_NOW, fakeFundingRate, fakeFundingTime, fakeOpenInterestCcy } from '../../dev/fake-okx-data.ts'
 import { startFakeOkx, type FakeOkx } from '../../dev/fake-okx.ts'
 import { createDerivativesStore } from '../derivatives-store.ts'

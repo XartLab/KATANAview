@@ -13,22 +13,45 @@ import {
   type StudySpec,
 } from '@katanaview/chart'
 import { outputColorKey, parseScript, SCRIPT_REF } from '../../analysis/script/definition'
+import { pineError, pineStudy } from '../../analysis/pine/study'
 import { scriptError, scriptStudy } from '../../analysis/script/study'
 import type { Layer, LayerInput, LayerParams } from '../kit/types'
 import { chartLabel } from './chart-labels'
 import { compareViews, isCompare } from './compare'
 import { indicatorDef, requirementOf } from './indicators'
+import { bundledPineSource } from './pine-bundled'
 
 // 图表面板的图层（指标实例）与 @katanaview/chart 指标引擎之间的映射：哪些能算、参数表、图例上的名字。
 
-/** 图层对应的引擎指标：注册表里的，或指标脚本（定义合规时）；都不是是 undefined。 */
+/** 用户写的 Pine 脚本图层的 ref：源码存在图层的 script 上（跟指标脚本一样）；自带的 Pine 指标是 `pine-<id>`（pine-bundled.ts），源码按 id 取。 */
+export const PINE_REF = 'pine'
+
+/** 这个图层是 Pine 图层的话，它的源码；不是 Pine 图层是 undefined。图层带了 script 的用它（用户改过的），自带的没带就用自带源码。 */
+export function pineSource(layer: Layer): string | undefined {
+  if (layer.ref === PINE_REF) return layer.script
+  return bundledPineSource(layer.ref) === undefined ? undefined : (layer.script ?? bundledPineSource(layer.ref))
+}
+
+/** 图层是 Pine 图层（用户的脚本或自带指标）：指标由 Worker 里的 Pine 引擎算，图层带宿主给的定义（StudySpec.def）。 */
+export const isPineLayer = (layer: Layer): boolean =>
+  layer.ref === PINE_REF || bundledPineSource(layer.ref) !== undefined
+
+/** 图层对应的引擎指标：注册表里的、指标脚本（定义合规时）或 Pine 指标；都不是是 undefined。 */
 export function layerDef(layer: Layer): StudyDef | undefined {
   if (layer.ref === SCRIPT_REF) return (layer.script !== undefined && scriptStudy(layer.script)) || undefined
+  if (isPineLayer(layer)) {
+    const source = pineSource(layer)
+    return source === undefined ? undefined : pineStudy(source)
+  }
   return studyDef(layer.ref)
 }
 
 /** 指标脚本图层写在图例上的问题：定义不合规的原因，或最近一次运行的错误；没问题是 null。 */
 export function scriptNote(layer: Layer): string | null {
+  if (isPineLayer(layer)) {
+    const error = pineError(pineSource(layer) ?? '')
+    return error && error.split('\n')[0]
+  }
   if (layer.ref !== SCRIPT_REF) return null
   const check = parseScript(layer.script ?? '')
   if (!check.ok) return check.problems.join(t`；`)
@@ -38,7 +61,13 @@ export function scriptNote(layer: Layer): string | null {
 
 /** 这些图层用到的脚本文本（去重）：图例据此只订阅本图的脚本结果。 */
 export function scriptTexts(layers: readonly Layer[]): string[] {
-  return [...new Set(layers.flatMap((layer) => (layer.ref === SCRIPT_REF ? [layer.script ?? ''] : [])))]
+  return [
+    ...new Set(
+      layers.flatMap((layer) =>
+        layer.ref === SCRIPT_REF ? [layer.script ?? ''] : isPineLayer(layer) ? [pineSource(layer) ?? ''] : [],
+      ),
+    ),
+  ]
 }
 
 /** 图层 → 引擎指标。注册表里没有计算实现的（要逐笔 / L2 的）不进引擎，图例上标明还差什么。 */
@@ -52,7 +81,7 @@ export function studySpecs(layers: readonly Layer[]): StudySpec[] {
         type: layer.ref,
         inputs: layer.params,
         visible: !layer.hidden,
-        ...(layer.ref === SCRIPT_REF ? { def } : {}),
+        ...(layer.ref === SCRIPT_REF || isPineLayer(layer) ? { def } : {}),
       },
     ]
   })
@@ -67,6 +96,8 @@ const COLOR_PROBE: readonly Bar[] = [{ time: 0, open: 1, high: 1, low: 1, close:
  */
 export function layerColor(layer: Layer): string | undefined {
   if (isCompare(layer)) return compareViews([layer])[0]?.color
+  // Pine 指标的线色要跑一遍引擎才知道，设置栏的色点不为它去起 Worker：不放点。
+  if (isPineLayer(layer)) return undefined
   if (layer.ref === SCRIPT_REF) {
     // 指标脚本取第一个输出的颜色（改过的按改过的），不用跑脚本。
     const check = parseScript(layer.script ?? '')
@@ -96,7 +127,7 @@ export function pendingNote(ref: string): string {
 /** 设置窗的参数表，照指标定义生成（指标脚本按它声明的参数，外加每条线的颜色）。 */
 export function layerInputs(layer: Layer): readonly LayerInput[] | string {
   const def = layerDef(layer)
-  if (!def) return layer.ref === SCRIPT_REF ? (scriptNote(layer) ?? '') : pendingNote(layer.ref)
+  if (!def) return layer.ref === SCRIPT_REF || isPineLayer(layer) ? (scriptNote(layer) ?? '') : pendingNote(layer.ref)
   // 表格行的先后在图上拖行名改，参数窗里不出现。
   return studyInputList(chartLabel, def).flatMap((input): LayerInput[] => {
     if (input.type === 'order') return []
@@ -143,6 +174,9 @@ export function studyLabelParts(def: StudyDef, params: LayerParams | undefined):
     )
     .map((input) => {
       const value = values[input.key]
+      // 0 有专门意思的数值参数（大单的最小量、最大量，#1132）：图例写「自动」「不限」，不写「0 0」。
+      if ((input.type === 'int' || input.type === 'float') && input.zero && value === 0)
+        return input.zero === 'auto' ? t`自动` : t`不限`
       const options = input.type === 'source' ? sourceOptions(chartLabel) : input.type === 'enum' ? input.options : null
       const option = options?.find(([id]) => id === value)
       if (!options) return String(value)

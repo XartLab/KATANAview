@@ -1,0 +1,15 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "pack.{{id}}.title"
+msgstr "{{name}} readout"
+
+#. js-lingui-explicit-id
+msgid "pack.{{id}}.last"
+msgstr "Last"
+
+#. js-lingui-explicit-id
+msgid "pack.{{id}}.change"
+msgstr "Change"

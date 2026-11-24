@@ -7,7 +7,7 @@ import { formatValue, isStaleValue, isUnavailable, plainText, type Stale } from 
 // A2UI 自带的 formatString 只能把值拼成一串字，不能给其中某个数单独上色，也不认我们的百分比、价格写法，所以这里自己做。
 // 纯函数：parts 是解析完的值（函数调用已经变成了结果），产出一段一段带颜色的字。
 
-export const HEADLINE_FORMATS = ['percent', 'price', 'number', 'text'] as const
+export const HEADLINE_FORMATS = ['percent', 'price', 'number', 'compact', 'text'] as const
 export const HEADLINE_TONES = ['auto', 'up', 'down', 'accent'] as const
 
 export type HeadlineSegment = {

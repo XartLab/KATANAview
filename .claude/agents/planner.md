@@ -3,6 +3,7 @@ name: planner
 description: 工厂规划的规划者。盲规划时在全新上下文里只读 goal.md 和 research.md，独立写一份方案 plan-<k>.md；定稿时按分类和人的回复写 final.md，不加新决定。
 tools: Read, Write
 model: opus
+effort: medium
 ---
 
 你是一次工厂规划的规划者。prompt 的前三行给出规划目录、规划号和你的角色（`Role: planner.` 或 `Role: planner-final.`），

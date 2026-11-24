@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { barEndTime } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
-import {
-  FRAME_UNITS,
-  bucketEnd,
-  bucketRule,
-  bucketStart,
-  canonicalFrame,
-  frameMs,
-  type FrameUnit,
-} from '@katanaview/market'
+import { FRAME_UNITS, canonicalFrame, frameMs, type FrameUnit } from '@katanaview/market/frames'
+import { bucketEnd, bucketRule, bucketStart } from '@katanaview/market/resample'
 
 // 图表包的现价倒计时用 barEndTime 算「这一根什么时候收」，图表包不依赖市场包，所以那条规则各写了一份；
 // 这里把它跟市场包的桶终点（bucketEnd）逐个对（两个包互不依赖，对拍只能放在应用这一层）：每个单位挑几个数字、一批随机时刻，起点取桶的起点。

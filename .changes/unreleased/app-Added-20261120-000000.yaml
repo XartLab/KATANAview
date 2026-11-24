@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Session statistics tool.** The Analysis panel has a new Session statistics tool for the linked symbol: for six questions (the gap was filled, the day closed up, the day broke the previous day's high or low, a later bar broke the first bar's high or low) it shows on how many of the days the chart covers it happened, with the number of days counted and a 95% confidence interval, plus the hit rate of the older and the newer half of the sample. These are historical frequencies of the bars you are looking at, not predictions. Needs hourly or daily bars; the questions about the first bar need hourly bars; a day is a UTC calendar day."
+time: 2026-11-20T00:00:00Z

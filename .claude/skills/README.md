@@ -29,6 +29,12 @@
 `separate-before-serializing-shared-state`、`show-me-your-work`。其中 `arena` 带着只为链接完整：2026-10-24 在 k-atana #255（k-atana PR #511）实测，
 arena 比单 agent 多花约 2.5 倍 token，换来的改进 `interrogate` 也抓到了；我们的票设计已定死，钱花在审查上。审查仍然用 `interrogate`。
 
+## 本仓库自己写的
+
+| 技能 | 什么时候用 |
+| --- | --- |
+| `verify-katanaview` | 在真实浏览器里起工作台、照功能地图从用户视角走一遍并留证据：验证看得见的改动、复现界面问题、盘点哪里该减该修。照 pstack 的 `create-verification-skill` 为本仓库生成（2026-11-19），功能地图在 [`verify-katanaview/features/`](verify-katanaview/features/README.md)，改了功能的入口或路径时同一个 PR 里改地图。 |
+
 ## 出处
 
 全部以组织技能库 [XartLab/Agentskills](https://github.com/XartLab/Agentskills) 为准，从它的 commit `682375b`（2026-10-28）复制：
