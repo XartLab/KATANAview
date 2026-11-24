@@ -13,6 +13,7 @@ import type { ConsoleController } from './store'
 // 「正在连接…」这种中间态不算变化）；本机服务照顶栏的 LocalServiceMonitor（connected / disconnected）。
 // 只在「已连接 → 断开或出错」时响断开音、恢复时响连接音：打开页面时的第一次连上、用户自己在连接窗里关掉，都不响。
 // 去抖（FlapGate）：同一个连接 10 秒内来回抖，只报第一次变化；10 秒到了状态和报过的不一样，再补报一次（抖完停在断开就不再响，停在连上补一声连接音）。
+// 数据源清单里没有了的连接（服务重启时清单暂时是空的）从去抖里忘掉（#1307）：再出现时当新的，跟打开页面时一样，第一次连上不响。
 
 /** 同一个连接这么久之内的抖动只响一次。 */
 export const FLAP_WINDOW_MS = 10_000
@@ -36,6 +37,8 @@ export type FlapGate = {
   due(now: number): Announce[]
   /** 下一次要补报检查的时刻；没有待补报的是 null。 */
   nextAt(): number | null
+  /** 只留这些连接，别的忘掉（不报，也不再补报）。 */
+  retain(keys: ReadonlySet<string>): void
 }
 
 /** 纯逻辑：不碰时钟、计时器和声音，时刻由调用方给。 */
@@ -69,6 +72,9 @@ export function createFlapGate(windowMs: number = FLAP_WINDOW_MS): FlapGate {
     },
     due(now) {
       return [...entries].flatMap(([key, entry]) => settle(key, entry, now))
+    },
+    retain(keys) {
+      for (const key of entries.keys()) if (!keys.has(key)) entries.delete(key)
     },
     nextAt() {
       let next: number | null = null
@@ -122,9 +128,8 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
     if (items.length) deps.onAnnounce?.(items)
     const events = new Set<SoundEventId>()
     for (const { key, phase } of items) {
-      if (key === SERVICE_KEY) {
-        if (phase === 'down') events.add('serviceDown')
-      } else events.add(phase === 'up' ? 'sourceUp' : 'sourceDown')
+      if (key === SERVICE_KEY) events.add(phase === 'up' ? 'serviceUp' : 'serviceDown')
+      else events.add(phase === 'up' ? 'sourceUp' : 'sourceDown')
     }
     for (const event of events) play(event)
   }
@@ -148,8 +153,11 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
     const items = gate.observe(SERVICE_KEY, servicePhase, at)
     const opened = openSourceIds(controller.store.state.prefs.connections)
     const linkState = link.state()
-    for (const source of sources.list())
+    const listed = sources.list()
+    for (const source of listed)
       items.push(...gate.observe(source.id, sourcePhase(source, opened.includes(source.id), monitor, linkState), at))
+    // 清单里没有了的数据源（服务重启、清单暂时是空的）不再留着旧状态（#1307）。
+    gate.retain(new Set([SERVICE_KEY, ...listed.map((source) => source.id)]))
     announce(items)
     schedule()
   }

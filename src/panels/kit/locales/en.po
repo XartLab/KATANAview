@@ -1337,6 +1337,11 @@ msgctxt "tooltip"
 msgid "断开过的数据源恢复时（第一次连上不响）"
 msgstr "When a disconnected data source comes back (silent on the first connection)"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
+msgid "断开过的本机服务恢复时（第一次连上不响）"
+msgstr "When a disconnected local service comes back (silent on the first connection)"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "新名字：{name}"
 msgstr "New name: {name}"
@@ -1435,6 +1440,10 @@ msgstr "None selected"
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
 msgstr "Local service disconnected"
+
+#: src/panels/kit/sound-events.ts
+msgid "本机服务连上"
+msgstr "Local service connected"
 
 #: src/panels/kit/targets.ts
 msgid "权重不能超过 100%"
