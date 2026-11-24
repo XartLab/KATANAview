@@ -151,6 +151,7 @@ import {
   duplicateWorkspace,
   findWidget,
   focusPane,
+  freshLayout,
   groupPeers,
   importWorkspace,
   applyLayoutPreset,
@@ -193,7 +194,7 @@ import {
 import { presetCount, type LayoutPresetId, type PaneDirection } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
-import { WORKSPACE_TEMPLATES } from './templates'
+import { applyMyTemplateAction, decodeMyTemplates, myTemplateWorkspace, WORKSPACE_TEMPLATES } from './templates'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
@@ -286,6 +287,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     drawingTools: EMPTY_DRAWING_TOOLS,
     symbolNotes: {},
     screens: [],
+    workspaceTemplates: [],
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -328,6 +330,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       drawingTools: decodeDrawingTools(value.drawingTools),
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
       screens: decodeScreens(value.screens),
+      workspaceTemplates: decodeMyTemplates(value.workspaceTemplates),
     }
   } catch {
     return empty
@@ -1483,8 +1486,15 @@ export function createConsoleController(
     if (!origin) return t`这个工作区是空白新建的或来自旧存档，不知道它的默认布局`
     if (origin.kind === 'template' && !WORKSPACE_TEMPLATES.some((item) => item.id === origin.template))
       return t`这个工作区的模板已经没有了`
+    if (origin.kind === 'myTemplate') {
+      const mine = myTemplateById(origin.template)
+      if (!mine) return t`建这个工作区的那份「我的模板」已经删掉了`
+      if (!myTemplateWorkspace(mine)) return t`建这个工作区的那份「我的模板」读不出来了`
+    }
     return null
   }
+  /** 个人偏好里的一份我的模板（#2279），按它的 id 找；没有是 undefined。 */
+  const myTemplateById = (id: string) => store.state.prefs.workspaceTemplates?.find((item) => item.id === id)
 
   /**
    * 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。apply 是怎么写进去：Agent 整份换布局记一步布局历史（#2283 审查），
@@ -1566,10 +1576,23 @@ export function createConsoleController(
     /**
      * 从模板新建一个工作区（决策记录 0001，#782）：先照常新建一个，再按模板的规格搭好分格、面板与联动组，名字用模板的。
      * 没有这份模板、或者工作区开满了，返回 null。搭出来的就是普通工作区，之后随便改。
+     * 我的模板（#2279）走导入那条路：存下的工作区原样搭出来、面板换新 id，名字用模板的。
      */
     createWorkspaceFromTemplate: (id: string, templateId: string): string | null => {
       const template = WORKSPACE_TEMPLATES.find((item) => item.id === templateId)
-      if (!template) return null
+      if (!template) {
+        const mine = myTemplateById(templateId)
+        const source = mine ? myTemplateWorkspace(mine) : null
+        if (!mine || !source) return null
+        // 来源记成这份我的模板：「恢复默认布局」回到存模板时的样子（#2279）。
+        const imported = importWorkspace(store.state.workspace, id, {
+          ...source,
+          origin: { kind: 'myTemplate', template: mine.id },
+        })
+        const named = imported === store.state.workspace ? imported : renameWorkspace(imported, id, mine.name)
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
+        return logCreated(created(named, id), '从模板新建')
+      }
       if (created(addWorkspace(store.state.workspace, id), id) === null) return null
       buildWorkspace(id, template.spec())
       // 记下来源：「恢复默认布局」回到这份模板（#2278）。
@@ -1581,6 +1604,26 @@ export function createConsoleController(
       }))
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       return logCreated(id, '从模板新建')
+    },
+    /** 把工作区存成我的模板（#2279，工作区标签右键「存为模板…」）：存进个人偏好，「从模板新建」的「我的模板」里列出来。 */
+    saveWorkspaceTemplate: (workspaceId: string, name: string): ActionResult => {
+      const workspace = store.state.workspace.workspaces.find((item) => item.id === workspaceId)
+      if (!workspace) return fail(t`没有这个工作区`)
+      const prefs = freshPrefs()
+      const result = applyMyTemplateAction(
+        prefs.workspaceTemplates ?? [],
+        { type: 'save', name, workspace },
+        () => `my-${crypto.randomUUID().slice(0, 8)}`,
+      )
+      if (!result.ok) return fail(result.message)
+      commitPrefs({ ...prefs, workspaceTemplates: result.list })
+      log.info('workspace', `存为模板：${workspaceName(workspaceId)} → ${name.trim()}`)
+      return result.id ? { ok: true, id: result.id } : ok()
+    },
+    removeWorkspaceTemplate: (templateId: string) => {
+      const prefs = freshPrefs()
+      const result = applyMyTemplateAction(prefs.workspaceTemplates ?? [], { type: 'remove', id: templateId }, () => '')
+      if (result.ok) commitPrefs({ ...prefs, workspaceTemplates: result.list })
     },
     cloneWorkspaceTab: (id: string, sourceId: string) =>
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
@@ -2258,7 +2301,8 @@ export function createConsoleController(
     undoLayout: (workspaceId: string): ActionResult => stepLayoutHistory(workspaceId, 'undo'),
     redoLayout: (workspaceId: string): ActionResult => stepLayoutHistory(workspaceId, 'redo'),
     /**
-     * 恢复默认布局（#2278）：按工作区的来源（origin）换回新建时的格子与面板，默认工作区回到首屏的默认布局，从模板建的回到那份模板。
+     * 恢复默认布局（#2278）：按工作区的来源（origin）换回新建时的格子与面板，默认工作区回到首屏的默认布局，从模板建的回到那份模板，
+     * 从我的模板建的回到存模板时的样子（面板换新 id，#2279）。
      * 名字、联动同步项不动。来源不知道（空白新建、旧存档）或模板已经没了时不动、返回原因。恢复算一步布局改动，可以撤销。
      */
     resetLayout: (workspaceId: string): ActionResult => {
@@ -2269,11 +2313,15 @@ export function createConsoleController(
       const origin = workspace.origin
       const template =
         origin.kind === 'template' ? WORKSPACE_TEMPLATES.find((item) => item.id === origin.template) : undefined
-      const layout = template
-        ? buildLayout(template.spec(), (kind, settings) =>
-            settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
-          )
-        : defaultLayout()
+      const saved = origin.kind === 'myTemplate' ? myTemplateById(origin.template) : undefined
+      const mine = saved ? myTemplateWorkspace(saved) : null
+      const layout = mine
+        ? freshLayout(mine.layout)
+        : template
+          ? buildLayout(template.spec(), (kind, settings) =>
+              settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+            )
+          : defaultLayout()
       updateLayoutRecorded(workspaceId, (current) => withLayout(current, workspaceId, layout))
       log.info('workspace', `恢复默认布局：${workspaceName(workspaceId)}`)
       return ok()

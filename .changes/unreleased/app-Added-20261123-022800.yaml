@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Exchange layouts and your own templates in New from template.** A new Exchange · Crypto group offers Standard, Pro (order book left), Pro (order book right), Chart trading and 4 charts layouts, and it is listed first when the current workspace is set to crypto. Every template now shows a small picture of its layout next to its name. Right-click a workspace tab and choose Save as template… to keep its cells, panels, settings and link groups; it then appears under My templates at the top of the list, where you can create new workspaces from it or delete it with the × that shows on hover."
+time: 2026-11-23T02:28:00Z
