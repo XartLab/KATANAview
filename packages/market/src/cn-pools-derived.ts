@@ -1,14 +1,32 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: AGPL-3.0-only AND MIT
+//
+// cnMarketMetrics（全市场行情 → 情绪分的指标）照搬 tick-stock-panel（shy3130/tick-stock-panel，
+// backend/app/services/market_overview_builder.py 的 build_overview，commit 487eab5，2026-11-11 读）改写成 TS。原许可证：
+//   MIT License
+//   Copyright (c) 2026 tick-stock-panel contributors
+//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+//   documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+//   rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+//   persons to whom the Software is furnished to do so, subject to the following conditions:
+//   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+//   Software.
+//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+//   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+//   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+//   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+//
 // 由涨停四池算连板梯队与市场情绪（#631，标准定义在 wire/cn/derived.ts）。纯函数，真实源（本机服务的 ashare）和模拟源跑同一份。
 // 口径：
 // - 封板率 = 涨停 ÷（涨停 + 炸板）× 100（#447 调研笔记第 4 节；TSP market_overview_builder.py 的 seal_rate 同式）。
 // - 晋级：昨天 n 板（昨日涨停池的 prevStreak = n）里今天封到 n + 1 板的只数 ÷ 昨天 n 板的只数。3 板以上合成一档（昨天 ≥ 3 板的一起算）。
 // - 「2 板及以上」与最高板照 TSP 的 tier2_count、max_boards。
 // - 连板梯队的「没接上」：昨天 n − 1 板、今天没封到 n 板的票，在炸板池就是 broken、在跌停池就是 limitDown，否则 missed；涨跌幅取昨日涨停池里的今日表现。
-// 情绪分照 TSP（emotion-score.ts）。这里只有四池，只能算「投机」一个维度；其余五个维度缺数时不给总分（emotionScore 为空），不拿中性 50 充数。
+// 情绪分照 TSP（emotion-score.ts）。四池只够算「投机」一个维度；其余五个维度（指数、赚钱、资金、抗跌、主线）要全市场快照、主要指数与
+// 板块行情（cnMarketMetrics，照 TSP market_overview_builder.py 的 build_overview，2026-11-11 读 487eab5）。给了就算全六维与总分；
+// 没给、或哪个维度缺数，就不给总分（emotionScore 为空），不拿中性 50 充数。
 
 import type { DatasetCell, DatasetRow } from './wire/dataset'
-import { emotionScore, dimensionValue, TSP_EMOTION_CONFIG, type EmotionConfig } from './emotion-score'
+import { emotionScore, TSP_EMOTION_CONFIG, type EmotionConfig, type Metrics } from './emotion-score'
 
 export type CnPools = {
   limitUp: readonly DatasetRow[]
@@ -35,7 +53,94 @@ function promoted(pools: CnPools, candidates: readonly DatasetRow[]): number {
   return candidates.filter((row) => (sealed.get(row.symbol) ?? 0) > streakOf(row, 'prevStreak')).length
 }
 
-export type SentimentOptions = { config?: EmotionConfig }
+/** 情绪分另外五个维度要的行情：cn.snapshot、cn.indices、cn.boards 的概念与行业两张表（都是同一个交易日的）。 */
+export type CnMarket = {
+  snapshot: readonly DatasetRow[]
+  indices: readonly DatasetRow[]
+  concepts: readonly DatasetRow[]
+  industries: readonly DatasetRow[]
+}
+
+/**
+ * 「指数」维度平均哪几只：TSP 是上证指数、深证成指、创业板指、科创综指四只（index_const.py 的 CORE_INDEX_NAMES）。
+ * cn.indices 没有科创综指（000680），这里用科创 50（000688）顶它的位置：口径差就在这一只。
+ */
+export const EMOTION_INDICES: readonly string[] = ['000001.XSHG', '399001.XSHE', '399006.XSHE', '000688.XSHG']
+
+/** 强涨 / 强跌的线（TSP：change_pct >= 0.03 / <= -0.03，这里涨跌幅是百分数）与放量的线（vol_ratio_5d >= 1.5）。 */
+const STRONG_MOVE = 3
+const HIGH_VOLUME_RATIO = 1.5
+/** 主线取概念、行业各自涨幅最高的几个（TSP：concept_rank / industry_rank 的 leading[:3]）。 */
+const MAINLINE_TOP = 3
+/**
+ * 东方财富的概念板块里有几个按「昨天涨停过」圈出来的板块（昨日涨停、昨日连板、昨日触板及其「含一字」版）：成分每天换，不是题材，
+ * 天然排在涨幅榜前面。TSP 的概念来自同花顺，没有这几个；这里按名字开头的「昨日」剔掉，免得主线维度每天被它们占住。
+ */
+const NOT_A_THEME = /^\u6628\u65e5/
+
+const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+
+/**
+ * 全市场行情 → 情绪分的指标（键名是 emotion-score.ts 的子项名）。照 TSP build_overview 的算法，差在数据口径，三处：
+ * - 量比：TSP 用自己算的 5 日量比（vol_ratio_5d），这里是腾讯快照的量比。
+ * - 主线：TSP 把概念 / 行业的成分股涨跌幅等权平均、成分数除以全市场只数；这里没有板块成分，用东方财富板块指数的涨跌幅
+ *   和板块的涨跌家数之和（不含平盘）。
+ * - 指数：见 EMOTION_INDICES。
+ * 算不出的子项不放进结果（不给默认值）：emotionScore 据此判这个维度缺数。
+ */
+export function cnMarketMetrics(market: CnMarket): Metrics {
+  // 真停牌（没有成交量、涨跌幅也是 0 或没有）不算（TSP 同）。
+  const rows = market.snapshot.filter(
+    (row) => (numberOf(row.volume) ?? 0) > 0 || (numberOf(row.changePercent) ?? 0) !== 0,
+  )
+  const total = rows.length
+  const metrics: Record<string, number> = {}
+  if (total > 0) {
+    const changes = rows.map((row) => numberOf(row.changePercent)).filter((value) => value !== null)
+    const strongUp = changes.filter((value) => value >= STRONG_MOVE).length
+    const strongDown = changes.filter((value) => value <= -STRONG_MOVE).length
+    metrics.up_pct = (changes.filter((value) => value > 0).length / total) * 100
+    metrics.down_pct = (changes.filter((value) => value < 0).length / total) * 100
+    if (changes.length > 0) {
+      // TSP 的平均、中位涨跌是小数（0.01 = 1%），区间也按小数写；中位数取排序后第 n // 2 个（TSP 同，不取两数平均）。
+      metrics.avg_pct = mean(changes) / 100
+      metrics.median_pct = [...changes].sort((a, b) => a - b)[Math.floor(changes.length / 2)] / 100
+    }
+    metrics.strong_diff_pct = ((strongUp - strongDown) / total) * 100
+    metrics.strong_down_pct = (strongDown / total) * 100
+    const ratios = rows.map((row) => numberOf(row.volumeRatio)).filter((value) => value !== null)
+    if (ratios.length > 0) {
+      metrics.avg_vol_ratio = mean(ratios)
+      metrics.high_vol_pct = (ratios.filter((value) => value >= HIGH_VOLUME_RATIO).length / total) * 100
+    }
+    const leading = [market.concepts, market.industries].flatMap((boards) =>
+      boards
+        .flatMap((row) => {
+          const change = numberOf(row.changePercent)
+          if (change === null || NOT_A_THEME.test(typeof row.name === 'string' ? row.name : '')) return []
+          return [{ change, members: (numberOf(row.rising) ?? 0) + (numberOf(row.falling) ?? 0) }]
+        })
+        .sort((a, b) => b.change - a.change)
+        .slice(0, MAINLINE_TOP),
+    )
+    if (leading.length > 0) {
+      metrics.mainline_avg = Math.max(...leading.map((board) => board.change / 100))
+      metrics.mainline_cover_pct = Math.max(...leading.map((board) => (board.members / total) * 100))
+    }
+  }
+  const indexChanges = market.indices
+    .filter((row) => typeof row.symbol === 'string' && EMOTION_INDICES.includes(row.symbol))
+    .map((row) => numberOf(row.changePercent))
+    .filter((value) => value !== null)
+  if (indexChanges.length > 0) metrics.avg_index_pct = mean(indexChanges)
+  return metrics
+}
+
+export type SentimentOptions = {
+  config?: EmotionConfig
+  /** 同一个交易日的全市场行情：给了才有另外五个维度和总分。 */
+  market?: CnMarket
+}
 
 /** 一个交易日的情绪读数（cn.sentiment 的一行）。 */
 export function cnSentimentRow(date: string, pools: CnPools, options: SentimentOptions = {}): DatasetRow {
@@ -50,14 +155,19 @@ export function cnSentimentRow(date: string, pools: CnPools, options: SentimentO
   const prevChanges = pools.prevLimitUp.map((row) => numberOf(row.changePercent)).filter((value) => value !== null)
   // 投机维度的四个子项（TSP 的指标名）；封板率缺数（没有涨停也没有炸板）时不放进去，按原实现跳过这个子项。
   const metrics = {
+    ...(options.market ? cnMarketMetrics(options.market) : {}),
     limit_up: limitUp,
     max_boards: maxStreak,
     tier2_count: tier2Plus,
     ...(sealRate === null ? {} : { seal_rate: sealRate }),
   }
-  const speculation = config.dimensions.speculation ? dimensionValue(config.dimensions.speculation, metrics) : null
   const overall = emotionScore(metrics, config)
   const complete = overall.missing.length === 0
+  /** 一个维度的分；缺数（或口径里没有这个维度）是 null。 */
+  const scoreOfDimension = (key: string) => {
+    const dimension = overall.dimensions.find((item) => item.key === key)
+    return dimension?.available ? dimension.value : null
+  }
   return {
     date,
     limitUp,
@@ -72,7 +182,12 @@ export function cnSentimentRow(date: string, pools: CnPools, options: SentimentO
     prevLimitUpChange:
       prevChanges.length > 0 ? prevChanges.reduce((sum, value) => sum + value, 0) / prevChanges.length : null,
     prevLimitUpRedRate: percent(prevChanges.filter((value) => value > 0).length, prevChanges.length),
-    speculationScore: speculation?.available ? speculation.value : null,
+    indexScore: scoreOfDimension('index'),
+    profitScore: scoreOfDimension('profit'),
+    moneyScore: scoreOfDimension('money'),
+    speculationScore: scoreOfDimension('speculation'),
+    resilienceScore: scoreOfDimension('resilience'),
+    mainlineScore: scoreOfDimension('mainline'),
     emotionScore: complete ? overall.score : null,
     emotionLabel: complete ? overall.level : null,
   }

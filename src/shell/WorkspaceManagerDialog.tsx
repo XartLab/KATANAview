@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
 import { Star } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
 import { log } from '../logging/log'
@@ -13,6 +14,7 @@ import {
   type ConsoleWorkspace,
   type WorkspaceState,
 } from '../workspace/model'
+import { usePackBoards } from '../workspace/pack-boards'
 import type { ConsoleController } from '../workspace/store'
 import { isBuilt } from '../panels/registry'
 import { Button, buttonClass } from '../ui/Button'
@@ -54,6 +56,7 @@ export function WorkspaceManagerDialog({
   const { t } = useLingui()
   useDisplayZone()
   const nameOf = useWorkspaceName()
+  const boards = usePackBoards().filter((board) => board.workspace !== null)
   const ago = (at: number): string => {
     const shown = relativeTime(at)
     if ('just' in shown) return t`刚才`
@@ -91,6 +94,17 @@ export function WorkspaceManagerDialog({
       setMessage(t`当前环境不允许下载文件`)
       log.error('workspace', `导出工作区失败：${nameOf(selected)}，当前环境不允许下载文件`)
     }
+  }
+  // 扩展带来的看板模板（#2058）：选一份就按它新建一个工作区，跟导入同一条路（面板换新 id）；每项标出来源。
+  const createFromBoard = (workspace: ConsoleWorkspace) => {
+    const id = controller.importWorkspaceTab(`ws-${crypto.randomUUID()}`, workspace)
+    if (!id) {
+      setMessage(t`已达到 ${plural(MAX_WORKSPACES, { other: '# 个工作区' })}上限。原工作区未改动。`)
+      return
+    }
+    setSelectedId(id)
+    setMessage(t`已按模板新建 ${workspace.name}`)
+    onLoad(id)
   }
   const importFromFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -137,6 +151,20 @@ export function WorkspaceManagerDialog({
               }}
             />
           </label>
+          {boards.length > 0 && (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className={buttonClass({})} disabled={workspaces.length >= MAX_WORKSPACES}>
+                {t`从模板新建…`}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align="end" aria-label={t`看板模板`}>
+                {boards.map((board) => (
+                  <DropdownMenuItem key={board.key} onSelect={() => createFromBoard(board.workspace!)}>
+                    {board.name} · {board.builtin ? t`内置` : `${board.pack} ${board.version ?? ''}`}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <Button onClick={exportWorkspace} disabled={!selected}>
             {t`导出…`}
           </Button>

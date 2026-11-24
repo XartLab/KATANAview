@@ -23,6 +23,7 @@ async function setup() {
 
 const AGENT = 'anthropic/claude-x'
 const KEY = agentKey({ kind: 'builtin', name: AGENT })
+const CALLER = { kind: 'builtin' as const, name: AGENT }
 
 describe('自带助手的工具', () => {
   it('默认只有读：state 与 tradeRead 的读，没有任何写；名字合模型的要求', async () => {
@@ -56,12 +57,12 @@ describe('自带助手的工具', () => {
 
   it('写被拒：协议里的话原样交回，按错误交回，什么都没改', async () => {
     const { host, controller } = await setup()
-    const denied = await host.run(AGENT, 'addPanel', ['chart'])
+    const denied = await host.run(CALLER, 'addPanel', ['chart'])
     expect(denied.isError).toBe(true)
     expect(denied.text).toContain('改面板与工作区')
     expect(JSON.parse(denied.text)).toMatchObject({ ok: false, code: 'denied' })
     expect(controller.store.state.trial).toBeNull()
-    const order = await host.run(AGENT, 'execution_submit', [
+    const order = await host.run(CALLER, 'execution_submit', [
       { account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' },
     ])
     expect(order.isError).toBe(true)
@@ -76,19 +77,19 @@ describe('自带助手的工具', () => {
       controller.store.state.workspace.workspaces.flatMap((w) =>
         w.layout.panes.flatMap((p) => p.widgets.map((x) => x.kind)),
       )
-    const tried = await host.run(AGENT, 'addPanel', ['chart'])
+    const tried = await host.run(CALLER, 'addPanel', ['chart'])
     expect(tried.isError).toBe(false)
     expect(JSON.parse(tried.text)).toMatchObject({ ok: true, status: 'trial' })
     expect(tried.text).toContain('试穿')
     expect(controller.store.state.trial?.agent).toBe(KEY)
     expect(controller.revertTrial().ok).toBe(true)
     expect(kinds()).toEqual([])
-    expect((await host.run(AGENT, 'addPanel', ['chart'])).isError).toBe(false)
+    expect((await host.run(CALLER, 'addPanel', ['chart'])).isError).toBe(false)
     expect(controller.acceptTrial().ok).toBe(true)
     expect(kinds()).toEqual(['chart'])
 
     const before = JSON.stringify(controller.store.state.prefs.watchlists)
-    const queued = await host.run(AGENT, 'watchlist', [{ type: 'create', name: 'AI' }])
+    const queued = await host.run(CALLER, 'watchlist', [{ type: 'create', name: 'AI' }])
     expect(JSON.parse(queued.text)).toMatchObject({ ok: true, status: 'pending' })
     expect(queued.text).toContain('等人在界面里确认')
     expect(JSON.stringify(controller.store.state.prefs.watchlists)).toBe(before)
@@ -97,24 +98,42 @@ describe('自带助手的工具', () => {
 
   it('读界面状态默认允许；登记成 builtin:<供应商>/<模型>', async () => {
     const { host, controller } = await setup()
-    const result = await host.run(AGENT, 'watchlists', [])
+    const result = await host.run(CALLER, 'watchlists', [])
     expect(result.isError).toBe(false)
     expect(controller.agentGrant(KEY)).toBeTruthy()
   })
 
   it('读交易数据默认拒绝，拒绝的话原样交回；放开后能读；收回后读界面状态也拒绝', async () => {
     const { host, controller } = await setup()
-    const denied = await host.run(AGENT, 'ledger_status', [])
+    const denied = await host.run(CALLER, 'ledger_status', [])
     expect(denied.isError).toBe(true)
     expect(denied.text).toContain('读交易数据')
     controller.setAgentGrant(KEY, { levels: { tradeRead: 'allow' } })
-    expect((await host.run(AGENT, 'ledger_status', [])).isError).toBe(false)
+    expect((await host.run(CALLER, 'ledger_status', [])).isError).toBe(false)
     controller.setAgentGrant(KEY, { levels: { state: 'deny' } })
-    expect((await host.run(AGENT, 'watchlists', [])).isError).toBe(true)
+    expect((await host.run(CALLER, 'watchlists', [])).isError).toBe(true)
   })
 
   it('不认识的工具名交回错误，不抛', async () => {
     const { host } = await setup()
-    expect(await host.run(AGENT, 'nope', [])).toMatchObject({ isError: true })
+    expect(await host.run(CALLER, 'nope', [])).toMatchObject({ isError: true })
+  })
+
+  it('MCP 来的命令行 Agent：身份是 cli:<令牌名>，同一道 guard，写默认被拒；工具说明不按权限过滤', async () => {
+    const { host, controller } = await setup()
+    const cli = { kind: 'cli' as const, name: 'claude-code' }
+    // 工具表就是自带助手那一张：读写全列，不看权限（MCP 的表在会话开始时就要给）
+    const all = host.allSpecs().map((spec) => spec.name)
+    expect(all).toContain('addPanel')
+    expect(all).toContain('ledger_status')
+    expect(all.length).toBeGreaterThan(host.specs(AGENT).length)
+    // 第一次调用照 0018 自动登记，只有读界面状态
+    expect((await host.run(cli, 'watchlists', [])).isError).toBe(false)
+    expect(controller.agentGrant(agentKey(cli))).toMatchObject({ kind: 'cli', name: 'claude-code' })
+    const denied = await host.run(cli, 'addPanel', ['chart'])
+    expect(denied.isError).toBe(true)
+    expect(JSON.parse(denied.text)).toMatchObject({ ok: false, code: 'denied' })
+    // 自带助手的授权键与它不是一个：给 builtin 开了不等于 cli 开了
+    expect(agentKey(cli)).toBe('cli:claude-code')
   })
 })

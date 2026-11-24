@@ -2,7 +2,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { frameLabel } from '@katanaview/market'
+import { frameLabel } from '@katanaview/market/frames'
 import { translateText } from '../../i18n/translate-message'
 import { hotkeyText } from '../../hotkeys/match'
 import { CalendarDays } from 'lucide-react'

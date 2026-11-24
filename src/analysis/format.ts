@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DatasetField } from '@katanaview/market/wire'
+import type { DatasetField } from '@katanaview/market/wire/dataset'
 import { i18n } from '../i18n/i18n'
-import { formatHourMinute, formatTime } from '../time/format'
+import { formatHourMinute, formatMonthDayMinute, formatTime } from '../time/format'
 import { renderProblem, serverProblem, type Problem } from '../i18n/problem'
+import type { DisplayZone } from '../time/zone-core'
 
 // 分析组件里数字的写法。比例一律是小数（平台函数的约定），按「百分比」显示时才乘 100。
 // 没有值（还没到、算不出来）写「—」，不写 0；取不到（#442）照原样写原因。
 
-export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time', 'clock'] as const
+export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time', 'clock', 'datetime'] as const
 export type ValueFormat = (typeof VALUE_FORMATS)[number]
 
 export type Formatted = { text: string; tone?: 'up' | 'down'; unavailable?: boolean; stale?: Stale }
@@ -70,18 +71,21 @@ function compact(value: number): string {
 /**
  * tone：百分比默认按正负上色（涨绿跌红）；signed 让别的格式也带正负号与颜色。
  * auto 照大小挑：一百万以上紧凑写（1.2M），以下按价格写；time 是毫秒时间戳，按显示时区写成时分秒，clock 只写时分。
+ * zone：时刻按这个时区写，不给是全局显示时区（A 股的表给交易所的时区，见 time/zone.ts 的 datasetZone）。
  */
 export function formatValue(
   value: unknown,
   format: ValueFormat = 'number',
-  { digits, signed: withSign }: { digits?: number; signed?: boolean } = {},
+  { digits, signed: withSign, zone }: { digits?: number; signed?: boolean; zone?: DisplayZone } = {},
 ): Formatted {
   if (isStaleValue(value))
-    return { ...formatValue(value.value, format, { digits, signed: withSign }), stale: value.stale }
+    return { ...formatValue(value.value, format, { digits, signed: withSign, zone }), stale: value.stale }
   if (isUnavailable(value)) return { text: renderProblem(value.unavailable, i18n), unavailable: true }
   if (typeof value !== 'number' || !Number.isFinite(value)) return { text: DASH }
-  if (format === 'time') return { text: formatTime(value) }
-  if (format === 'clock') return { text: formatHourMinute(value) }
+  if (format === 'time') return { text: formatTime(value, false, zone) }
+  if (format === 'clock') return { text: formatHourMinute(value, zone) }
+  // 月-日 时:分：跨天的时刻（隔夜外盘的报价时刻、前一晚的公告）光写时分看不出是哪天。
+  if (format === 'datetime') return { text: formatMonthDayMinute(value, zone) }
   const kind = format === 'auto' ? (Math.abs(value) >= 1e6 ? 'compact' : 'price') : format
   const sign = withSign ?? kind === 'percent'
   const size = Math.abs(value)

@@ -8,6 +8,9 @@ import { describe, expect, it } from 'vite-plus/test'
 // 「是 fork 的 PR 就走托管 runner / npm 官方源」开头，后面才轮到仓库变量。照 GitHub 文档「Self-hosted runner security」：
 // 公开仓库别让 fork 的 PR 在自托管 runner 上跑（2026-10-24 读）。
 const FORK = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository"
+// 轻量 job（DCO、浏览器汇总，各约 30～90 秒）单独走的 runner 标签：只打这一个标签（--no-default-labels），
+// 以后换成同名的 GARM scale set，所以 runs-on 必须正好是它。
+const LIGHT = 'katana-light'
 const dir = join(import.meta.dirname, '..', '.github', 'workflows')
 
 // 维护者另一台机器上的 CI 服务（github-ci-fleet）会定时把每个 runs-on 包一层：开关 vars.CI_5070X_ENABLED 为 'true' 时，
@@ -196,7 +199,14 @@ describe('runs-on 不写死 runner 名字', () => {
         const value = unwrapFleet(line.replace(/^\s+runs-on:\s*/, ''))
         const literals = [...value.matchAll(/'([^']*)'/g)].map((match) => match[1])
         expect(
-          literals.filter((value) => value !== 'ubuntu-latest' && value !== 'pull_request' && !value.startsWith('"')),
+          literals.filter(
+            (value) =>
+              value !== 'ubuntu-latest' &&
+              value !== 'pull_request' &&
+              value !== LIGHT &&
+              value !== 'true' &&
+              !value.startsWith('"'),
+          ),
           line,
         ).toEqual([])
       }
@@ -223,5 +233,46 @@ describe('CI 服务包的外层', () => {
 
   it('不带外层的原样返回', () => {
     expect(unwrapFleet(`\${{ ${inner} }}`)).toBe(`\${{ ${inner} }}`)
+  })
+})
+
+// 轻量 job 不跟浏览器分片排同一个队（#2131 的排队实测：DCO 中位等 642 秒、汇总等 577 秒，自己只跑 30～90 秒）。
+// 规则：fork 的 PR 照旧走托管 ubuntu-latest；其余凡是原本会落到自托管池（CI_5070X_ENABLED / RUNS_ON_DOCKER / RUNS_ON）的，
+// 一律派给 katana-light；变量都没设时仍是 ubuntu-latest。
+describe('轻量 job 走 katana-light', () => {
+  const ci = workflows.find(({ name }) => name === 'ci.yml')!.text
+  const light = (vars: string) =>
+    `\${{ ${FORK} && 'ubuntu-latest' || ((vars.CI_5070X_ENABLED == 'true' || ${vars}) && '${LIGHT}' || 'ubuntu-latest') }}`
+  const expected: Record<string, string> = {
+    dco: light('vars.RUNS_ON'),
+    browser: light('vars.RUNS_ON_DOCKER || vars.RUNS_ON'),
+  }
+
+  function runsOn(job: string): string {
+    const lines = ci.split('\n')
+    const start = lines.findIndex((line) => line === `  ${job}:`)
+    expect(start, `ci.yml 里没有 ${job} job`).toBeGreaterThan(-1)
+    const end = lines.findIndex((line, i) => i > start && /^ {2}[\w-]+:\s*$/.test(line))
+    const block = lines.slice(start, end === -1 ? undefined : end)
+    const found = block.filter((line) => /^\s+runs-on:/.test(line))
+    expect(found.length).toBe(1)
+    return unwrapFleet(found[0]!.replace(/^\s+runs-on:\s*/, ''))
+  }
+
+  for (const job of Object.keys(expected)) {
+    it(`${job} 的 runs-on 正好是约定的表达式`, () => {
+      expect(runsOn(job)).toBe(expected[job])
+    })
+
+    it(`${job}：fork 的 PR 先落到 ubuntu-latest，katana-light 排在后面`, () => {
+      const value = runsOn(job)
+      expect(value.startsWith(`\${{ ${FORK} && 'ubuntu-latest' || `)).toBe(true)
+      expect(value.indexOf(`'${LIGHT}'`)).toBeGreaterThan(value.indexOf(FORK) + FORK.length)
+    })
+  }
+
+  it('分片与其它 job 不碰 katana-light（它们要容器，轻量 runner 只打这一个标签）', () => {
+    const lines = ci.split('\n').filter((line) => /^\s+runs-on:/.test(line) && line.includes(LIGHT))
+    expect(lines.length).toBe(Object.keys(expected).length)
   })
 })

@@ -14,7 +14,8 @@
 // 过的关同别的接口：Host、Origin、Bearer token（access.ts）。API key 不经过这里：没有任何响应里带它。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { Message, Role } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
+import type { Role } from '@katanaview/market/wire/trading'
 import { BodyError, readJson } from '../credential-admin.ts'
 import { VaultError } from '../secrets/vault.ts'
 import { chatModelFromCredential, type ChatModelChoice } from './config.ts'

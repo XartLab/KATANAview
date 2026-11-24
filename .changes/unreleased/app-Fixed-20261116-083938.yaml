@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'Trading lock: while trading is locked, the local service now refuses to resume an engine instance (trading_locked) and does not pass the command on to the engine. Before, only the run center greyed out the Resume button, so the agent API or another tab could still resume an instance. Pause, stop entries and stop still go through.'
+time: 2026-11-16T08:39:38Z

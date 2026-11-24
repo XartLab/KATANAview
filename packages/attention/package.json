@@ -1,0 +1,21 @@
+{
+  "name": "@katanaview/attention",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KATANAview 注意力路由的纯核心：事件推不推、用哪条渠道的期望效用打分、每小时打断预算的对偶调节、处理概率的计数与一键反馈、决策日志行。不碰 DOM、浏览器存储、Node，时钟从外面传（决策记录 0057）。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

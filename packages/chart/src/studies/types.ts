@@ -20,7 +20,15 @@ export const SOURCES: readonly (readonly [Source, string])[] = [
 type InputBase = { key: string; label: string; legend?: boolean }
 
 export type StudyInput =
-  | (InputBase & { type: 'int' | 'float'; default: number; min: number; max: number; step?: number })
+  | (InputBase & {
+      type: 'int' | 'float'
+      default: number
+      min: number
+      max: number
+      step?: number
+      /** 0 在这个参数里的意思（#1132）：auto 自动、unlimited 不限。图例上 0 写成这个词，不写「0」。 */
+      zero?: 'auto' | 'unlimited'
+    })
   | (InputBase & { type: 'source'; default: Source })
   | (InputBase & { type: 'bool'; default: boolean })
   | (InputBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[] })

@@ -6,18 +6,10 @@
 // （上游请求不绑在哪个请求上：一个放弃只拒绝它自己，都放弃了才中止）。
 // 范围里任何一天取不到，整个请求失败并写原因，不拿残缺的几天冒充一段。
 
-import {
-  CAPABILITY_IDS,
-  describeDataset,
-  IMPORTANCE_LEVELS,
-  MACRO_CALENDAR,
-  WireError,
-  type Capability,
-  type DatasetRow,
-  type DatasetTable,
-  type SourceInfo,
-} from '@katanaview/market/wire'
-import { createSharedRequests } from '@katanaview/market'
+import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { describeDataset, type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { IMPORTANCE_LEVELS, MACRO_CALENDAR } from '@katanaview/market/wire/macro'
+import { createSharedRequests } from '@katanaview/market/shared-request'
 import type { SourceAdapter } from '../../sources.ts'
 import { createProvider, decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { nasdaqDate, NASDAQ_CALENDAR_URL, NASDAQ_HEADERS, parseNasdaqDay, type CalendarEvent } from './calendar.ts'

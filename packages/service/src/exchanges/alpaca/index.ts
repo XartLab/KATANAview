@@ -12,19 +12,14 @@
 // 行情源（feed）：iex（不要订阅，覆盖约 2.5% 的成交量）或 sip（全市场，要 Algo Trader Plus），由连接的密钥记录里选，默认 iex；
 // 用 IEX 时成交量比全市场小得多，能力说明里写明。
 
-import { withResample, type Bar, type BarsRequest, type Instrument, type Quote24h } from '@katanaview/market'
-import {
-  CAPABILITY_IDS,
-  US_SESSIONS,
-  WireError,
-  describeDataset,
-  type Capability,
-  type DatasetTable,
-  type Message,
-  type ServedStatusListener,
-  type Text,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { withResample } from '@katanaview/market/resample-feed'
+import { type Bar, type BarsRequest } from '@katanaview/market/datafeed'
+import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
+import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { US_SESSIONS } from '@katanaview/market/wire/us'
+import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type Message, type Text } from '@katanaview/market/wire/message'
+import { type ServedStatusListener } from '@katanaview/market/wire/source'
 import type { Network } from '../../network/network.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import type { BackoffOptions } from '../backoff.ts'

@@ -11,11 +11,9 @@ import {
   type AccountOrder,
   type AccountPosition,
   type AccountState,
-  type Capability,
-  textOf,
-  type Message,
-  type Text,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/account'
+import { type Capability } from '@katanaview/market/wire/protocol'
+import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { VaultError, type SecretVault, type VaultStatus } from '../../../secrets/vault.ts'
 import {
   createConnectionStore,

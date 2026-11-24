@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Panel tabs moved into the pane header.** When a pane holds several panels, their tabs now sit at the left of the header, on the same row as the toolbar, instead of in a separate strip at the bottom, so the content gets that row back. Tabs show the panel name only; hover a tab for its close button, or middle-click it. The always-visible Maximize button is gone from the header: double-click the header or pick Maximize from the panel menu, and a Restore button appears while a pane is maximized. The panel menu also gained Add panel, which adds a panel to that pane as a new tab."
+time: 2026-11-19T12:00:00Z
