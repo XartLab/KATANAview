@@ -15179,10 +15179,6 @@ msgstr "还原"
 msgid "还原为内置"
 msgstr "还原为内置"
 
-#: src/connections/custom-sources.ts
-msgid "还有数据源在用它：{usedBy}"
-msgstr "还有数据源在用它：{usedBy}"
-
 #: src/agent/ops.ts
 msgid "还原工作区「{workspace}」的最大化"
 msgstr "还原工作区「{workspace}」的最大化"
@@ -15190,6 +15186,10 @@ msgstr "还原工作区「{workspace}」的最大化"
 #: src/shell/quick-search-model.ts
 msgid "还原当前格子"
 msgstr "还原当前格子"
+
+#: src/connections/custom-sources.ts
+msgid "还有数据源在用它：{usedBy}"
+msgstr "还有数据源在用它：{usedBy}"
 
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"

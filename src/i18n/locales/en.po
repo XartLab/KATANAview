@@ -15179,10 +15179,6 @@ msgstr "Revert"
 msgid "还原为内置"
 msgstr "Revert to built-in"
 
-#: src/connections/custom-sources.ts
-msgid "还有数据源在用它：{usedBy}"
-msgstr ""
-
 #: src/agent/ops.ts
 msgid "还原工作区「{workspace}」的最大化"
 msgstr "Restore the maximized pane in workspace \"{workspace}\""
@@ -15190,6 +15186,10 @@ msgstr "Restore the maximized pane in workspace \"{workspace}\""
 #: src/shell/quick-search-model.ts
 msgid "还原当前格子"
 msgstr "Restore current pane"
+
+#: src/connections/custom-sources.ts
+msgid "还有数据源在用它：{usedBy}"
+msgstr "Still used by data sources: {usedBy}"
 
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
