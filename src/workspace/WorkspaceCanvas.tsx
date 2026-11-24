@@ -384,7 +384,11 @@ export function WorkspaceCanvas({
       onRename: (name) => {
         if (widget) controller.panelAction(widget.id, { type: 'rename', title: name })
       },
-      onReplace: (kind, settings) => controller.replaceWidget(workspace.id, id, kind, settings),
+      // 替换一样丢掉当前面板的改动（#1323）：改过的先问，同「关闭」的确认框与静音设置。
+      onReplace: (kind, settings) =>
+        closing.request('replace', widget ? [widget] : [], () =>
+          controller.replaceWidget(workspace.id, id, kind, settings),
+        ),
       onClone: () => controller.cloneWidget(workspace.id, id),
       onMove: (direction) => controller.movePane(workspace.id, id, direction),
       onSplit: (side) => controller.splitPane(workspace.id, id, side),

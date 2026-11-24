@@ -10708,7 +10708,17 @@ msgstr "Updated {size} {label} records"
 msgid "ledger.update.needsIdAndPatch"
 msgstr "An update needs id and patch"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgctxt "确认按钮"
+msgid "替换"
+msgstr "Replace"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "替换以后，面板的设置、指标与画图都没了。"
+msgstr "Replacing discards the panel's settings, indicators and drawings."
+
 #: src/panels/panel-menu.tsx
+#: src/workspace/CloseConfirmDialog.tsx
 msgid "替换面板"
 msgstr "Replace panel"
 
@@ -15902,6 +15912,10 @@ msgstr "This panel hit an error"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "This panel has changed settings, indicators or drawings. Closing it discards these changes."
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "这个面板改过设置、加了指标或画了图，替换以后这些改动都没了。"
+msgstr "This panel has changed settings, indicators or drawings. Replacing it discards these changes."
 
 #: src/ui/AgentMark.tsx
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
