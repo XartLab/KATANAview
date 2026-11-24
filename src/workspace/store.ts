@@ -740,8 +740,10 @@ export function createConsoleController(
         done = true
         clearTimeout(timer)
         addedPriceStops.delete(finish)
-        stop?.()
+        // 先置空再退：退订若同步回调 onStatus(false) 重入这里，就被上面挡住，不会退两次。
+        const unsubscribe = stop
         stop = null
+        unsubscribe?.()
       }
       const timer = setTimeout(finish, ADDED_PRICE_WAIT_MS)
       addedPriceStops.add(finish)

@@ -71,6 +71,8 @@ test('J02 自选与看图', async ({ page, lane }) => {
   // A 股化（#2168）：测试车道里的模拟 A 股是 605990（沪主板）、004998（深主板）、309790（创业板）、689990（科创板）、920999（北交所）。
   await test.step('6. 粘贴 5 个代码（1 个无效）：预览 4 有效 1 无效，确认后自选多 4 行', async () => {
     // 默认列表是成交额前 8 名（main-instruments.ts），模拟成交额随时间变，这几只在不在里面不一定：在的先移除，再导入。
+    // A 股的行跟着 A 股目录晚到：先等第一只 A 股（报价币种 CNY）出来，再逐个看在不在。
+    await expect(rows.filter({ hasText: 'CNY' }).first()).toBeVisible()
     for (const code of ['605990', '004998', '309790', '689990']) {
       if ((await rows.filter({ hasText: code }).count()) === 0) continue
       await rows.filter({ hasText: code }).click()
