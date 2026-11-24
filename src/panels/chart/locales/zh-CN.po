@@ -8566,7 +8566,7 @@ msgstr "涂格子"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.color"
-msgstr "涂色"
+msgstr "涂色（不开任何条件时每根都涂）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts

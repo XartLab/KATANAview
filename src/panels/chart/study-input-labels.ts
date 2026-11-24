@@ -85,7 +85,8 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.auto-key-levels.input.pivotLength': () =>
     i18n._({ id: 'study.auto-key-levels.input.pivotLength', message: '枢轴左右各几根' }),
   'study.auto-key-levels.short': () => i18n._({ id: 'study.auto-key-levels.short', message: '关键价位' }),
-  'study.bars-pattern.input.color': () => i18n._({ id: 'study.bars-pattern.input.color', message: '涂色' }),
+  'study.bars-pattern.input.color': () =>
+    i18n._({ id: 'study.bars-pattern.input.color', message: '涂色（不开任何条件时每根都涂）' }),
   'study.bars-pattern.input.direction': () => i18n._({ id: 'study.bars-pattern.input.direction', message: '方向' }),
   'study.bars-pattern.input.direction.option.bear': () =>
     i18n._({ id: 'study.bars-pattern.input.direction.option.bear', message: '阴线（收 < 开）' }),
