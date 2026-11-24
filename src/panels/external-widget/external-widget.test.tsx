@@ -15,6 +15,8 @@ import {
   scriptUrl,
   sourceText,
   widgetConfig,
+  widgetLocale,
+  widgetTheme,
   type WidgetId,
 } from './external-widget-model'
 import { externalWidgetSpec } from './spec'
@@ -191,7 +193,14 @@ const DOCUMENTED: Record<string, readonly string[]> = {
 
 const script = (id: WidgetId) => /embed-widget-(.+)\.js$/.exec(scriptUrl(id))![1]!
 const input = (widget: WidgetId) =>
-  ({ widget, symbol: 'NYSE:IBM', market: 'all', palette: { background: '#141311' } }) as const
+  ({
+    widget,
+    symbol: 'NYSE:IBM',
+    market: 'all',
+    palette: { background: '#141311' },
+    locale: 'zh-CN',
+    theme: 'console',
+  }) as const
 
 function ctx(settings: Record<string, string> = {}): PanelContext {
   return { settings: resolveSettings(externalWidgetSpec, settings), market: 'all' } as unknown as PanelContext
@@ -248,6 +257,26 @@ describe('外部小组件的配置', () => {
     )
     for (const id of ['screener', 'economicCalendar', 'topStories', 'symbolInfo', 'companyProfile'] as const)
       expect(widgetConfig(input(id)).isTransparent).toBe(true)
+  })
+
+  // 「功能不在就会失败」：把 widgetLocale 写死回 zh_CN，下面头一条立刻红。
+  it('语言跟界面（#1298）：英文界面 en，中文 zh_CN，不认识的语言 en', () => {
+    expect(widgetConfig({ ...input('economicCalendar'), locale: 'en' }).locale).toBe('en')
+    expect(widgetConfig({ ...input('economicCalendar'), locale: 'zh-CN' }).locale).toBe('zh_CN')
+    expect(widgetConfig({ ...input('economicCalendar'), locale: 'ja' }).locale).toBe('en')
+    expect(widgetLocale('en-US')).toBe('en')
+    expect(widgetLocale('zh')).toBe('zh_CN')
+    expect(widgetLocale('x-ids')).toBe('en')
+    for (const id of WIDGET_IDS) expect(widgetConfig({ ...input(id), locale: 'en' }).locale, id).toBe('en')
+  })
+
+  it('配色由主题给出（#1298）：现在两个主题都是暗色，不认识的按默认主题', () => {
+    expect(widgetTheme('console')).toBe('dark')
+    expect(widgetTheme('graphite')).toBe('dark')
+    expect(widgetTheme(undefined)).toBe('dark')
+    expect(widgetTheme('no-such-theme')).toBe('dark')
+    for (const id of WIDGET_IDS)
+      expect(widgetConfig({ ...input(id), theme: 'graphite' }).colorTheme, id).toBe(widgetTheme('graphite'))
   })
 
   it('筛选器的市场跟着工作区', () => {
