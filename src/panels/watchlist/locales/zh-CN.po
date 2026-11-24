@@ -243,6 +243,10 @@ msgstr "最新价"
 msgid "分组名"
 msgstr "分组名"
 
+#: src/panels/watchlist/RemoveSectionDialog.tsx
+msgid "分组和其中的品种都会从这个列表里删掉，不能撤销。"
+msgstr "分组和其中的品种都会从这个列表里删掉，不能撤销。"
+
 #: src/panels/watchlist/spec.tsx
 msgctxt "tooltip"
 msgid "分组标题行上写组内哪个涨跌统计（只算有行情的品种）"
@@ -272,6 +276,7 @@ msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡�
 msgstr "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
 
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/RemoveSectionDialog.tsx
 msgid "删除"
 msgstr "删除"
 
@@ -291,6 +296,10 @@ msgstr "删除「{listName}」和里面的 {count, plural, other {# 个品种}}�
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组（品种留下）"
 msgstr "删除分组（品种留下）"
+
+#: src/panels/watchlist/RemoveSectionDialog.tsx
+msgid "删除分组「{name}」和其中 {count, plural, other {# 个品种}}？"
+msgstr "删除分组「{name}」和其中 {count, plural, other {# 个品种}}？"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组和其中 {count, plural, other {# 个品种}}"
@@ -337,6 +346,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/panels/watchlist/ImportDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/RangesDialog.tsx
+#: src/panels/watchlist/RemoveSectionDialog.tsx
 msgid "取消"
 msgstr "取消"
 
