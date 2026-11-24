@@ -1495,7 +1495,7 @@ msgstr "Any"
 
 #: src/panels/chart/studies.ts
 msgid "不限"
-msgstr "No limit"
+msgstr "Any"
 
 #: src/panels/chart/shared.ts
 msgid "两者"
