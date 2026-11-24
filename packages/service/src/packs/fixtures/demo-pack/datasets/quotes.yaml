@@ -1,0 +1,7 @@
+id: demo-quotes
+name: Demo quotes
+datasets:
+  cn.indices:
+    url: https://api.example.com/indices
+    field_map: { code: symbol }
+    formats: { symbol: ref }

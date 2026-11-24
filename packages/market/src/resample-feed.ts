@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, BarsRequest, BarsSubscription } from '@katanaview/chart/datafeed'
-import { frameMs, parseFrame, type Frame } from './frames'
+import { compareFrames, frameLabel, frameMs, frameTag, parseFrame, type Frame } from './frames'
 import { bucketEnd, bucketRule, bucketStart, combineBars, type BucketRule } from './resample'
+import { messageText, type Message } from './wire/message'
 import type { ServedFeed, ServedStatusListener } from './wire/source'
 
 // 数据源的周期合成（#225）：数据源只声明自己原生有哪些周期，别的周期从更小的原生周期合出来；原生就有的直接透传，不合成。
@@ -58,6 +59,32 @@ export function pickBase(target: string, native: NativeFrames): string | null {
   return bases.find((id) => native.includes(id)) ?? null
 }
 
+/**
+ * 图表要的周期不是数据源原生的、但能从它原生的周期合出来时，是从哪个原生周期合的；原生就有的、合不出来的是 null。
+ * 界面据此在图上标「由 1m 合成」（用户 2026-11-22 定，照 TradingView 与 Databento 的重采样：缺的周期由声明了的较细周期合成）。
+ */
+export function synthesisBase(target: string, native: readonly string[]): string | null {
+  const base = pickBase(target, native)
+  return base === null || base === target ? null : base
+}
+
+/** 合不出来的报错：说清要的周期没有，也说清这个数据源有哪些（按从短到长列）。 */
+function unsupportedMessage(interval: string, native: readonly string[]): Message {
+  const available = native
+    .flatMap((id) => {
+      const frame = parseFrame(id)
+      return frame ? [{ id, frame }] : []
+    })
+    .sort((a, b) => compareFrames(a.frame, b.frame))
+    .map((item) => frameTag(item.id))
+    .join(', ')
+  return /*i18n*/ {
+    id: 'market.resample.unsupported',
+    message: '这个数据源没有 {interval} 周期，也合不出来；它有的周期：{available}',
+    values: { interval: frameLabel(interval), available: available || '-' },
+  }
+}
+
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 type Plan = { interval: string; rule: BucketRule; base: string; ratio: number }
@@ -76,13 +103,15 @@ function planFor(interval: string, native: NativeFrames): Plan | null {
  * 要求 feed 是普通对象（方法不依赖 this）。
  */
 export function withResample(feed: ServedFeed, { native, page = DEFAULT_PAGE }: ResampleOptions): ServedFeed {
-  const unsupported = (interval: string) => new Error(`数据源不提供这个周期，也合不出来：${interval}`)
+  // Error 的文字不翻（docs/contributing/i18n.md「日志、Error 不翻」），取消息的中文源文；订阅的状态文字走描述符，界面按语言翻。
+  const unsupported = (interval: string, natives: readonly string[]) =>
+    new Error(messageText(unsupportedMessage(interval, natives)))
 
   async function getBars(request: BarsRequest): Promise<Bar[]> {
     const natives = native(request.symbol)
     if (natives === 'all' || natives.includes(request.interval)) return feed.getBars(request)
     const plan = planFor(request.interval, natives)
-    if (!plan) throw unsupported(request.interval)
+    if (!plan) throw unsupported(request.interval, natives)
     return foldBars(feed, plan, request, page)
   }
 
@@ -97,14 +126,7 @@ export function withResample(feed: ServedFeed, { native, page = DEFAULT_PAGE }: 
       return feed.subscribeBars(request, onBar, onStatus, onResetCacheNeeded)
     const plan = planFor(request.interval, natives)
     if (!plan) {
-      onStatus?.(
-        false,
-        /*i18n*/ {
-          id: 'market.resample.unsupported',
-          message: '数据源不提供这个周期，也合不出来：{interval}',
-          values: { interval: request.interval },
-        },
-      )
+      onStatus?.(false, unsupportedMessage(request.interval, natives))
       return () => {}
     }
     return liveBars(feed, plan, request, onBar, onStatus, onResetCacheNeeded)

@@ -828,6 +828,17 @@ export function visibleTools(
   })
 }
 
+const DRAW_ACTION = 'chart.draw.'
+/**
+ * 快捷键表里的绘图动作（chart.draw.<工具 id>）选哪个工具（#1284）：跟绘图栏一样过 visibleTools，正式构建里藏起来的
+ * （还画不了的）工具快捷键不生效，不会选中了只提示「还画不了」；开发构建照旧。不是绘图动作、或不在可见工具里是 null。
+ */
+export function hotkeyDrawTool(action: string | null, isProd: boolean): string | null {
+  if (action === null || !action.startsWith(DRAW_ACTION)) return null
+  const id = action.slice(DRAW_ACTION.length)
+  return visibleTools(isProd).some((group) => group.tools.some((tool) => tool.id === id)) ? id : null
+}
+
 /** 工具的图标；不认识的 id（例如设置里存着已经删掉的光标）画十字线。 */
 export const toolIcon = (toolId: string): LucideIcon =>
   [...CURSOR_GROUP.tools, ...ALL_DRAWING_TOOLS].find((tool) => tool.id === toolId)?.icon ?? Crosshair

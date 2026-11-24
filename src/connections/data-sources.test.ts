@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Instrument, Quote24h } from '@katanaview/market'
+import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { loadSimDirectory } from '@katanaview/market/sim'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { DataSource } from './source-types'

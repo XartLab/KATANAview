@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { engineSnapshotSchema, type EngineView, type ServedSource, type SourceInfo } from '@katanaview/market/wire'
+import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createMemoryVault } from '../dev/memory-vault.ts'
 import { bridgeFrame } from '../dev/fake-engine.ts'

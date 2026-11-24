@@ -30,6 +30,7 @@ TypeScript pnpm monorepo 的调研（2026-10-17 读，出处与提交号见末�
 | `@katanaview/chart` | 是 | 图表引擎，设计上就是给别人用的库（见图表的[决策记录 0008](../../packages/chart/docs/architecture/adr/0008-source-in-console-split-with-history.md)）。 |
 | `@katanaview/market` | 是 | 品种身份、目录、搜索、周期聚合和只给开发测试的模拟市场；依赖 chart，所以 chart 得先发布。`./sim` 随包发布，文档里写明只给开发与测试。 |
 | `@katanaview/alerts` | 否，`private` | 价格告警的纯核心（格式、编解码、增删改校验、判定），前端与本机服务共用（决策记录 0041）；接口随判定搬进服务而变，没有外部使用者。 |
+| `@katanaview/attention` | 否，`private` | 注意力路由的纯核心（事件推不推、用哪条渠道的打分，每小时打断预算的对偶调节，处理概率的计数），前端与本机服务共用（决策记录 0057）；接口随第 2 步接进服务而变，没有外部使用者。 |
 | `@katanaview/ledger` | 否，`private` | 交易台账的纯核心，前端与本机服务共用（决策记录 0029）；接口还在随网关搬进服务而变，没有外部使用者。 |
 | `@katanaview/execution` | 否，`private` | 执行网关、交易锁、风控的纯核心，前端与本机服务共用（决策记录 0029）；理由同上。 |
 | `@katanaview/service` | 否，`private` | 本机服务，只听 127.0.0.1，协议还在变；用户拿到的是桌面安装包，不是 npm 包。要做成独立命令行工具时再单独立项。 |
@@ -160,7 +161,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
   lightweight-charts 的插件包用脚本手动发布；Changesets 在 pnpm 工作区里会调 `pnpm pack` / `pnpm publish`，跟 `publishConfig` 配合 [TT] [SK] [CS] [VT] [LW]。
   版本（2026-10-17 查）：`@changesets/cli` 3.0.3（2026-09-14）、`@changesets/changelog-github` 1.0.1（2026-09-04）。
 - **配置要点：** `access: "public"`、`baseBranch: "main"`、`updateInternalDependencies: "patch"`、两个发布的包各自独立版本（不 `fixed`），
-  `ignore` 列出 `@katanaview/service`、`@katanaview/desktop`、`@katanaview/alerts`、`@katanaview/ledger`、`@katanaview/execution`；`privatePackages` 的取舍留到第 4 项（应用本体版本和桌面安装包要不要也走 Changesets）[TT] [SK] [CS]。
+  `ignore` 列出 `@katanaview/service`、`@katanaview/desktop`、`@katanaview/alerts`、`@katanaview/attention`、`@katanaview/ledger`、`@katanaview/execution`；`privatePackages` 的取舍留到第 4 项（应用本体版本和桌面安装包要不要也走 Changesets）[TT] [SK] [CS]。
 - **发给 npm 的方式：** GitHub Actions 里用 npm 可信发布（OIDC，`id-token: write`），不存 npm token；可信发布会自动给公开仓库的公开包带 provenance，
   所以不在 `package.json` 里写。npm 要 ≥ 11.5.2 才支持可信发布（Vite 的工作流里注明）。TanStack 另外在 `.npmrc` 里写 `provenance=true`；
   pnpm 的 `provenance` 设置写在 `pnpm-workspace.yaml`，我们的 pnpm 是 11.20.0，pnpm.io 文档是最新版，第 4 项落地时要在 11.20.0 上验证 [VT] [SK] [CS] [TT] [PN]。

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { HistoryCache } from '@katanaview/market'
+import type { HistoryCache } from '@katanaview/market/history-cache'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
 import type { DerivativesStore } from '../derivatives-store.ts'
 import type { Network } from '../../network/network.ts'

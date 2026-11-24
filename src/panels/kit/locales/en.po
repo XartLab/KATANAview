@@ -260,6 +260,10 @@ msgstr "4 hours"
 msgid "5 分钟"
 msgstr "5 minutes"
 
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "A 股分类"
+msgstr "A-share categories"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "Ask（主动买）"
 msgstr "Ask (aggressive buy)"
@@ -267,6 +271,10 @@ msgstr "Ask (aggressive buy)"
 #: src/panels/kit/tape-alerts.ts
 msgid "Bid（主动卖）"
 msgstr "Bid (aggressive sell)"
+
+#: src/panels/kit/cn-columns.ts
+msgid "ETF"
+msgstr "ETF"
 
 #: src/panels/kit/sound-events.ts
 msgid "Smart Tape 提醒"
@@ -329,6 +337,10 @@ msgstr "Discard and apply"
 msgid "中音"
 msgstr "Mid pitch"
 
+#: src/panels/kit/cn-columns.ts
+msgid "主板"
+msgstr "Main board"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "主题色"
 msgstr "Theme color"
@@ -364,6 +376,10 @@ msgstr "Trade date"
 #: src/panels/kit/SettingsContent.tsx
 msgid "从图上移除"
 msgstr "Remove from chart"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgid "代码、拼音首字母或名称…"
+msgstr "Code, pinyin initials or name…"
 
 #. placeholder {0}: label(step)
 #: src/panels/kit/GroupingTool.tsx
@@ -463,6 +479,10 @@ msgstr "Select a template first"
 msgid "先选中或新建一个模板"
 msgstr "Select or create a template first"
 
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "全部"
+msgstr "All"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "全部显示"
 msgstr "Show all"
@@ -479,6 +499,10 @@ msgstr "Off (default): closing and reversing ask for confirmation first. On: ord
 #: src/panels/kit/SettingsDock.tsx
 msgid "关闭设置"
 msgstr "Close settings"
+
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "其他市场"
+msgstr "Other markets"
 
 #: src/panels/kit/watchlists.ts
 msgid "最后一个列表不能删"
@@ -563,6 +587,10 @@ msgstr "List is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instruments
 msgid "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 msgstr "List is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instruments}}); {skipped} not added"
 
+#: src/panels/kit/cn-columns.ts
+msgid "创业板"
+msgstr "ChiNext"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除"
 msgstr "Delete"
@@ -584,6 +612,10 @@ msgstr "Delete \"{name}\"? This can't be undone."
 #: src/panels/kit/SymbolState.tsx
 msgid "加载中"
 msgstr "Loading"
+
+#: src/panels/kit/cn-columns.ts
+msgid "北交所"
+msgstr "BSE"
 
 #: src/panels/kit/common-tools.tsx
 msgid "十字线"
@@ -629,6 +661,10 @@ msgstr "Invalid parameters"
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "参照"
 msgstr "Reference"
+
+#: src/panels/kit/use-cn-columns.ts
+msgid "取数失败，服务没有说原因"
+msgstr "Loading failed and the service gave no reason"
 
 #: src/panels/kit/ConfirmOrder.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
@@ -782,6 +818,11 @@ msgstr "No indicators on the chart."
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "No drawings on the chart."
+
+#: src/panels/kit/SymbolBlock.tsx
+msgctxt "button"
+msgid "在其他市场里找"
+msgstr "Search other markets"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
@@ -1296,6 +1337,11 @@ msgctxt "tooltip"
 msgid "断开过的数据源恢复时（第一次连上不响）"
 msgstr "When a disconnected data source comes back (silent on the first connection)"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
+msgid "断开过的本机服务恢复时（第一次连上不响）"
+msgstr "When a disconnected local service comes back (silent on the first connection)"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "新名字：{name}"
 msgstr "New name: {name}"
@@ -1395,6 +1441,10 @@ msgstr "None selected"
 msgid "本机服务断开"
 msgstr "Local service disconnected"
 
+#: src/panels/kit/sound-events.ts
+msgid "本机服务连上"
+msgstr "Local service connected"
+
 #: src/panels/kit/targets.ts
 msgid "权重不能超过 100%"
 msgstr "Weights can't exceed 100%"
@@ -1416,6 +1466,11 @@ msgstr "Conditional"
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "Source"
+
+#. placeholder {0}: draft.source
+#: src/panels/kit/ask-agent.ts
+msgid "来自扩展 {0}"
+msgstr "From extension {0}"
 
 #: src/panels/kit/common-tools.tsx
 msgid "板块"
@@ -1565,6 +1620,16 @@ msgstr "No such screen"
 msgid "paint.noPainter"
 msgstr "No painter for this panel kind: {kind}"
 
+#. placeholder {0}: known.spec.name
+#. placeholder {1}: known.source
+#: src/panels/kit/use-cn-columns.ts
+msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+msgstr "No connection provides \"{0}\" ({1} has it, but it is not connected or ready)"
+
+#: src/panels/kit/use-cn-columns.ts
+msgid "没有连接提供数据集 {dataset}"
+msgstr "No connection provides dataset {dataset}"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgctxt "button"
 msgid "添加连接"
@@ -1638,6 +1703,10 @@ msgstr "When a tape, trades or liquidations reminder matches"
 #: src/panels/kit/alerts.ts
 msgid "离开通道"
 msgstr "Leave channel"
+
+#: src/panels/kit/cn-columns.ts
+msgid "科创板"
+msgstr "STAR Market"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"

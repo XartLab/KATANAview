@@ -10,7 +10,7 @@
 // 不照 TSP（CORS 全开、不设密码时本机免鉴权）：那样浏览器里任意网页都能调本机服务。
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import type { Role } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
 
 export const MIN_TOKEN_LENGTH = 32
 

@@ -3,6 +3,7 @@ import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, Eraser, LayoutGrid, Settings } from 'lucide-react'
 import { hotkeyText } from '../../hotkeys/match'
 import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
+import { sameSymbol } from '../kit/attention'
 import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
@@ -340,4 +341,6 @@ export const domSpec: PanelSpec = {
   Body: DomBody,
   dialogs: { close: CloseDialog },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
+  // 盘口只看一个品种的行情：那个品种的数据源断了才算（#2291）。
+  attention: sameSymbol('feed'),
 }

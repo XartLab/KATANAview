@@ -2,7 +2,7 @@
 // 服务测试共用的小工具：进程关闭、HTTP 请求与 WebSocket（fetch 不让随便改 Host，这里用 node:http）。
 import type { ChildProcess } from 'node:child_process'
 import { request } from 'node:http'
-import { createLinkCore, type LinkCore } from '@katanaview/market/wire'
+import { createLinkCore, type LinkCore } from '@katanaview/market/wire/link'
 import { WebSocket } from 'ws'
 
 export type Reply = { status: number; headers: Record<string, string | string[] | undefined>; body: string }

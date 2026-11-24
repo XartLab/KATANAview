@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { OHLCV_INTERVAL_NS, type RecordOf } from '@katanaview/market/wire'
+import { OHLCV_INTERVAL_NS, type RecordOf } from '@katanaview/market/wire/standard/records'
 import {
   BUY_ABSENT,
   INDEX_FRAME_LEN,

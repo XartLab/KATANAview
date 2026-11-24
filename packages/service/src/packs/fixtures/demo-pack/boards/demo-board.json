@@ -1,0 +1,12 @@
+{
+  "name": "Demo board",
+  "layout": {
+    "panes": [
+      {
+        "id": "p1",
+        "widgets": [],
+        "activeWidgetIndex": 0
+      }
+    ]
+  }
+}

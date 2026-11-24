@@ -14,7 +14,8 @@ import {
   type TradeBarRule,
 } from '@katanaview/chart'
 import { chartZoneSettings } from '../../time/zone'
-import { frameMs, type Instrument } from '@katanaview/market'
+import { frameMs } from '@katanaview/market/frames'
+import { type Instrument } from '@katanaview/market/instruments'
 import { frameTag } from './frame-tag'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'

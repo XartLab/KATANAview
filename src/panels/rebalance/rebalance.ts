@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { limitPrices, rulesFor, type Instrument } from '@katanaview/market'
+import { limitPrices, rulesFor } from '@katanaview/market/rules'
+import { type Instrument } from '@katanaview/market/instruments'
 import {
   tickPlaces,
   canon,

@@ -17,7 +17,7 @@
 // - 实测的精度（现货 570 笔实录，主动买的成交价应等于其前一次的卖一、主动卖应等于买一）：73% 的成交跟「到达顺序里它前面那次更新」吻合；
 //   其余是前面那次更新已经过时（这笔成交先到、引起的更新晚到），before 会是更早的盘口。这是靠两条独立流拼出来的近似，不是撮合引擎的原始顺序。
 
-import type { Trade } from '@katanaview/market'
+import type { Trade } from '@katanaview/market/datafeed'
 
 type Quote = NonNullable<Trade['before']>
 

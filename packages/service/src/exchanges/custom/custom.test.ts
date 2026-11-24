@@ -2,7 +2,7 @@
 // 按配置接的数据源（#450）：合法配置加载、映射出标准字段；缺必填字段、缺写法、一个标准字段对两个上游字段的配置被拒并写清哪一项；
 // 百分比、金额、量、时间、代码的换算；请求怎么造（GET / POST、参数改名与写法、鉴权）；试取一次；token 不出现在错误里。不连外网。
 import { describe, expect, it } from 'vite-plus/test'
-import { WireError } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { parseConfig, type CustomSourceConfig } from './config.ts'
 import { buildRequest, mapRows, readSymbol, writeSymbol } from './mapping.ts'
 import { previewCustom, providerFor, queryCustom } from './query.ts'

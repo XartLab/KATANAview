@@ -4,7 +4,7 @@
 // 前 N 个会把用户要找的小币种藏起来；全部大约两千个，一次拉下来的 JSON 不到 1 MB，目录缓存 30 分钟（交易对上下架没那么快）。
 // 一个产品拉失败（比如 U 本位被地区限制、现货可以）不拖垮另一个：能拿到的先给，全拿不到才报错。
 
-import type { Instrument } from '@katanaview/market'
+import type { Instrument } from '@katanaview/market/instruments'
 import { DEFAULT_WEIGHT_LIMIT, REST_PATHS, WEIGHT_HEADROOM, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError } from './rest.ts'

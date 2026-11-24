@@ -1,0 +1,21 @@
+{
+  "title": "pack.{{id}}.title",
+  "components": [
+    { "id": "root", "component": "Column", "children": ["last", "chg"] },
+    {
+      "id": "last",
+      "component": "Readout",
+      "label": "pack.{{id}}.last",
+      "format": "price",
+      "signed": false,
+      "value": { "call": "quote", "args": { "symbol": { "path": "/symbol" }, "field": "last" } }
+    },
+    {
+      "id": "chg",
+      "component": "Readout",
+      "label": "pack.{{id}}.change",
+      "format": "percent",
+      "value": { "call": "quote", "args": { "symbol": { "path": "/symbol" }, "field": "change24h" } }
+    }
+  ]
+}
