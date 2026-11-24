@@ -67,7 +67,7 @@ describe('运行宿主', () => {
         unattended: false,
       },
     ]
-    const pageCallResult = vi.fn(async () => null)
+    const pageCallResult = vi.fn(async () => ({ status: 200 }))
     const pageCallBegin = vi.fn(async (_id: string) => true)
     const publishTools = vi.fn(async () => ({ status: 200 }))
     const stop = startRunHost(
@@ -98,7 +98,7 @@ describe('运行宿主', () => {
       { callId: 'gone', caller: { kind: 'cli', name: 'a' }, name: 'addPanel', args: {}, unattended: false },
     ]
     const pageCallBegin = vi.fn(async () => false)
-    const pageCallResult = vi.fn(async () => null)
+    const pageCallResult = vi.fn(async () => ({ status: 200 }))
     const stop = startRunHost(
       {
         pageCalls: async () => calls,
@@ -128,7 +128,7 @@ describe('运行宿主', () => {
       { callId: 'c1', caller: { kind: 'cli', name: 'boom' }, name: 'describe', args: { args: [] }, unattended: false },
       { callId: 'c2', caller: { kind: 'cli', name: 'fine' }, name: 'describe', args: { args: [] }, unattended: false },
     ]
-    const pageCallResult = vi.fn(async () => null)
+    const pageCallResult = vi.fn(async () => ({ status: 200 }))
     const stop = startRunHost(
       {
         pageCalls: async () => calls,
@@ -142,6 +142,32 @@ describe('运行宿主', () => {
     stop()
     expect(pageCallResult).toHaveBeenCalledWith('c1', { text: 'too many agents', isError: true })
     expect(pageCallResult).toHaveBeenCalledWith('c2', { text: 'ok', isError: false })
+  })
+
+  // 「功能不在就会失败」：不重交的话，begin 过的调用交不回就一直挂到调用方超时。
+  it.each([
+    ['没连上', null, 2],
+    ['5xx', { status: 503 }, 2],
+    ['404（调用已经没了）', { status: 404 }, 1],
+  ])('交回结果失败（%s）：没连上与 5xx 再交一次，404 不重交', async (_label, first, times) => {
+    vi.spyOn(localService, 'endpoint').mockReturnValue(ENDPOINT)
+    const run = vi.fn(async () => ({ text: 'ok', isError: false }))
+    vi.spyOn(chat, 'getBuiltinToolHost').mockReturnValue({ run, specs: () => [], allSpecs: () => [] } as never)
+    const calls = [{ callId: 'c1', caller: { kind: 'cli', name: 'a' }, name: 'describe', args: {}, unattended: false }]
+    const pageCallResult = vi.fn().mockResolvedValueOnce(first).mockResolvedValue({ status: 200 })
+    const stop = startRunHost(
+      {
+        pageCalls: async () => calls,
+        pageCallBegin: async () => true,
+        pageCallResult,
+        publishTools: async () => ({ status: 200 }),
+      } as never,
+      10,
+    )
+    await vi.waitFor(() => expect(pageCallResult).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    stop()
+    expect(pageCallResult).toHaveBeenCalledTimes(times)
   })
 
   // 2xx 与 404（老服务没有这个接口）记为已交；400（形状不对）、5xx、没连上下一轮重交。

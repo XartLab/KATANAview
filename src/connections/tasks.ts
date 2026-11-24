@@ -290,7 +290,10 @@ export function startRunHost(client = tasksClient, interval = HOST_POLL_MS): () 
         } catch (error) {
           result = { text: error instanceof Error ? error.message : String(error), isError: true }
         }
-        await client.pageCallResult(call.callId, result)
+        // 交回失败（没连上、5xx）再交一次：begin 之后服务不再超时，交不回的话 MCP 调用方要等自己的超时、任务要等时长上限（PR #2301 审查）。
+        // 404 是调用已经没了（被取消），不重交。
+        const sent = await client.pageCallResult(call.callId, result)
+        if (!sent || sent.status >= 500) await client.pageCallResult(call.callId, result)
       }
     } catch (error) {
       log.warn(

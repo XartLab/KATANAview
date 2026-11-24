@@ -12,7 +12,7 @@ import { simAdapter } from '../dev/sim-source.ts'
 import { createService, type Service } from '../server.ts'
 import { createScope, systemClock } from '../sources.ts'
 import { goodHeaders, send } from '../test-support.ts'
-import { NO_TOOLS_YET, NO_WINDOW } from './route.ts'
+import { MAX_WAITING_CALLS, NO_TOOLS_YET, NO_WINDOW, QUEUE_FULL } from './route.ts'
 import { createMcpService, type McpTuning } from './service.ts'
 import { createTokenStore, MAX_TOKENS } from './tokens.ts'
 
@@ -172,7 +172,8 @@ function fakePage(
   seen: Record<string, any>[] = [],
 ) {
   let live = true
-  void (async () => {
+  // 停的时候服务可能已经在关：在飞的请求被重置（ECONNRESET），这里接住，不留没人接的 rejection（PR #2301 审查）。
+  const loop = (async () => {
     while (live) {
       const { body } = await ui('GET', '/page-calls')
       for (const call of (body.calls ?? []) as Record<string, any>[]) {
@@ -183,9 +184,12 @@ function fakePage(
       }
       await new Promise((resolve) => setTimeout(resolve, 5))
     }
-  })()
+  })().catch((error: unknown) => {
+    if (live) throw error
+  })
   return () => {
     live = false
+    return loop
   }
 }
 
@@ -358,7 +362,7 @@ describe('角色与车道', () => {
     })
     expect(seen.map((call) => call.identity.name)).toEqual(['in-lane'])
     expect(pageCalls.of('main').size()).toBe(0)
-    stop()
+    await stop()
     await inLane.close()
     await inMain.close()
   })
@@ -405,7 +409,7 @@ describe('页面待执行队列的 begin', () => {
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(await c.callTool({ name: 'describe', arguments: {} })).toMatchObject({ isError: false })
     expect(seen).toHaveLength(1)
-    stop()
+    await stop()
     await c.close()
   })
 
@@ -425,6 +429,46 @@ describe('页面待执行队列的 begin', () => {
     await new Promise((resolve) => setTimeout(resolve, 300))
     await ui('POST', `/page-calls/${call!.callId}/result`, { text: 'slow but done', isError: false })
     expect(await pending).toMatchObject({ isError: false, content: [{ text: 'slow but done' }] })
+    await c.close()
+  })
+
+  // 「功能不在就会失败」：作废不取消的话，begin 过的调用还在等，页面交回仍能送到。
+  it('作废令牌：这个 Agent 已开始的调用一起放掉，调用方收到 cancelled，页面再交回是 404（PR #2301 审查）', async () => {
+    const { client, issue, ui, pageCalls } = await boot()
+    const mcpToken = await issue('claude-code')
+    await ui('PUT', '/mcp/tools', { tools: TOOLS })
+    await ui('GET', '/page-calls')
+    const c = await client(mcpToken)
+    const pending = c.callTool({ name: 'addPanel', arguments: {} })
+    let call: Record<string, any> | undefined
+    for (let waited = 0; !call && waited < 2000; waited += 10) {
+      call = ((await ui('GET', '/page-calls')).body.calls as Record<string, any>[])[0]
+      if (!call) await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    expect((await ui('POST', `/page-calls/${call!.callId}/begin`, {})).status).toBe(200)
+    expect((await ui('DELETE', '/mcp/tokens/claude-code')).status).toBe(200)
+    expect(await pending).toMatchObject({ isError: true, content: [{ text: 'cancelled' }] })
+    expect(pageCalls.of('main').size()).toBe(0)
+    expect((await ui('POST', `/page-calls/${call!.callId}/result`, { text: 'late', isError: false })).status).toBe(404)
+    await c.close()
+  })
+
+  // 「功能不在就会失败」：没有上限的话第 MAX_WAITING_CALLS+1 个也排进去，等到超时才回。
+  it(`同一范围里已有 ${MAX_WAITING_CALLS} 个调用等着：新的直接回错，不排队（PR #2301 审查）`, async () => {
+    const { client, issue, ui, pageCalls } = await boot()
+    const mcpToken = await issue('claude-code')
+    await ui('PUT', '/mcp/tools', { tools: TOOLS })
+    await ui('GET', '/page-calls')
+    const queue = pageCalls.of('main')
+    for (let index = 0; index < MAX_WAITING_CALLS; index += 1)
+      queue.enqueue({ identity: { kind: 'cli', name: 'other' }, name: 'describe', arguments: {}, unattended: false })
+    const c = await client(mcpToken)
+    expect(await c.callTool({ name: 'describe', arguments: {} })).toMatchObject({
+      isError: true,
+      content: [{ text: QUEUE_FULL }],
+    })
+    expect(queue.size()).toBe(MAX_WAITING_CALLS)
+    queue.close()
     await c.close()
   })
 })
@@ -517,7 +561,7 @@ describe('用 SDK 的 Client 真连 /mcp', () => {
     const unknown = await c.callTool({ name: 'nope', arguments: {} })
     expect(unknown).toMatchObject({ isError: true, content: [{ text: 'unknown tool: nope' }] })
     expect(seen).toHaveLength(2)
-    stop()
+    await stop()
     await c.close()
   })
 

@@ -54,6 +54,8 @@ export type PageCallQueue = {
   windowOpen(withinMs: number, runningMs: number): boolean
   /** 等着的调用数（含已取走还没交回的）。 */
   size(): number
+  /** 放掉这个身份的全部调用（结果 null，同 cancel）：MCP 令牌作废时用，已排队、已开始的都不再交回（PR #2301 审查）。 */
+  cancelIdentity(identity: CallIdentity): number
   /** 队列没了：等着的全部放掉（结果 null）。 */
   close(): void
 }
@@ -127,6 +129,15 @@ export function createPageCallQueue({
       (lastSeen !== null && now() - lastSeen <= withinMs) ||
       [...entries.values()].some((entry) => entry.begunAt !== null && now() - entry.begunAt <= runningMs),
     size: () => entries.size,
+    cancelIdentity(identity) {
+      let n = 0
+      for (const entry of [...entries.values()])
+        if (entry.call.identity.kind === identity.kind && entry.call.identity.name === identity.name) {
+          entry.settle(null)
+          n += 1
+        }
+      return n
+    },
     close() {
       for (const entry of entries.values()) entry.settle(null)
     },

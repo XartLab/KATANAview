@@ -27,11 +27,17 @@ const ADMIN_PREFIX = '/mcp/'
 const MAX_REQUEST = 1024 * 1024
 /** 发令牌的请求体上限：里面只有一个名字，名字最长 64 个字符（TOKEN_NAME），4096 字节绰绰有余（起步值，待定，#2300，没有实测）。 */
 const MAX_TOKEN_REQUEST = 4096
+/**
+ * 一个范围里同时等着（含已开始、没交回）的 MCP 调用上限：到了就直接回错，不再排队（PR #2301 审查：令牌持有者开多条连接、每批 100 个，能把服务内存与待确认项灌满）。
+ * 200 = SDK 一批的上限 100 的两倍，够两个 Agent 各发满一批；起步值，待定，#2300，没有实测。
+ */
+export const MAX_WAITING_CALLS = 200
 
 // 给 Agent 看的话，不进翻译。
 export const NO_WINDOW = 'KATANA has no open window: open KATANA and try again'
 export const NO_TOOLS_YET =
   'KATANA has not reported its tools yet: open a KATANA window once, then list the tools again.'
+export const QUEUE_FULL = `KATANA already has ${MAX_WAITING_CALLS} tool calls waiting: try again after they finish`
 export const replyTimeout = (seconds: number) => `KATANA's window did not answer within ${seconds} seconds`
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -96,6 +102,7 @@ export async function handleMcp(
     const { name, arguments: args } = call.params
     if (!tools?.some((tool) => tool.name === name)) return fail(tools === null ? NO_TOOLS_YET : `unknown tool: ${name}`)
     if (!queue.windowOpen(service.windowMs, service.replyMs)) return fail(NO_WINDOW)
+    if (queue.size() >= MAX_WAITING_CALLS) return fail(QUEUE_FULL)
     const enqueued = queue.enqueue(
       { identity: { kind: 'cli', name: who.name }, name, arguments: isRecord(args) ? args : {}, unattended: false },
       { timeoutMs: service.replyMs, timeoutText: replyTimeout(Math.round(service.replyMs / 1000)) },
@@ -156,9 +163,11 @@ export async function routeMcpAdmin(
     const match = /^\/mcp\/tokens\/([^/]+)$/.exec(pathname)
     if (!match) return reply(404, { error: 'not_found' })
     if (method !== 'DELETE') return reply(405, { error: 'method_not_allowed' })
-    return scope.tokens.revoke(decodeURIComponent(match[1]!))
-      ? reply(200, { ok: true })
-      : reply(404, { error: 'not_found' })
+    const name = decodeURIComponent(match[1]!)
+    if (!scope.tokens.revoke(name)) return reply(404, { error: 'not_found' })
+    // 作废是怀疑令牌泄露时的应急动作：这个 Agent 已排队、已开始的调用一起放掉，不再执行、不再交回（PR #2301 审查）。
+    service.pageCalls.of(principal).cancelIdentity({ kind: 'cli', name })
+    return reply(200, { ok: true })
   } catch (error) {
     if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
     throw error
