@@ -116,6 +116,34 @@ describe('运行宿主', () => {
     expect(pageCallResult).not.toHaveBeenCalled()
   })
 
+  // 「功能不在就会失败」：执行抛错若跳出整轮，c1 已 begin 却没有结果，同批的 c2 也不再执行（服务已把整批标为取走）。
+  it('一个调用执行时抛错：交回错误结果，同批后面的调用照常执行', async () => {
+    vi.spyOn(localService, 'endpoint').mockReturnValue(ENDPOINT)
+    const run = vi.fn(async (caller: { name: string }) => {
+      if (caller.name === 'boom') throw new Error('too many agents')
+      return { text: 'ok', isError: false }
+    })
+    vi.spyOn(chat, 'getBuiltinToolHost').mockReturnValue({ run, specs: () => [], allSpecs: () => [] } as never)
+    const calls = [
+      { callId: 'c1', caller: { kind: 'cli', name: 'boom' }, name: 'describe', args: { args: [] }, unattended: false },
+      { callId: 'c2', caller: { kind: 'cli', name: 'fine' }, name: 'describe', args: { args: [] }, unattended: false },
+    ]
+    const pageCallResult = vi.fn(async () => null)
+    const stop = startRunHost(
+      {
+        pageCalls: async () => calls,
+        pageCallBegin: async () => true,
+        pageCallResult,
+        publishTools: async () => ({ status: 200 }),
+      } as never,
+      10,
+    )
+    await vi.waitFor(() => expect(pageCallResult).toHaveBeenCalledTimes(2))
+    stop()
+    expect(pageCallResult).toHaveBeenCalledWith('c1', { text: 'too many agents', isError: true })
+    expect(pageCallResult).toHaveBeenCalledWith('c2', { text: 'ok', isError: false })
+  })
+
   // 2xx 与 404（老服务没有这个接口）记为已交；400（形状不对）、5xx、没连上下一轮重交。
   it.each([200, 404])('工具说明交给服务回 %i：记为已交，不重复交', async (status) => {
     vi.spyOn(localService, 'endpoint').mockReturnValue(ENDPOINT)

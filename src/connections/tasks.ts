@@ -280,9 +280,16 @@ export function startRunHost(client = tasksClient, interval = HOST_POLL_MS): () 
         // 执行前先问服务：调用可能已经超时或被调用方取消，再执行一遍写操作会和调用方的重试叠在一起。
         if (!(await client.pageCallBegin(call.callId))) continue
         const args = isRecord(call.args) && Array.isArray(call.args.args) ? call.args.args : []
-        const result = host
-          ? await host.run(call.caller, call.name, args, { unattended: call.unattended })
-          : { text: 'no tools are available in this page', isError: true }
+        // 按调用接住执行时的异常（如 Agent 登记满了，gate.ts 的 connect 抛错）：已 begin 的调用要有结果，同批后面的调用照常执行；
+        // 服务已把整批标为取走，跳出这一轮的话它们再也不会回来（PR #2301 审查）。
+        let result: { text: string; isError: boolean }
+        try {
+          result = host
+            ? await host.run(call.caller, call.name, args, { unattended: call.unattended })
+            : { text: 'no tools are available in this page', isError: true }
+        } catch (error) {
+          result = { text: error instanceof Error ? error.message : String(error), isError: true }
+        }
         await client.pageCallResult(call.callId, result)
       }
     } catch (error) {
