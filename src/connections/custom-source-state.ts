@@ -108,6 +108,15 @@ export async function probeCustomSource(
   const running = store.probe(summary.id)
   if (running?.kind === 'testing') return running
   const dataset = summary.datasets[0]
+  // 只接记录型 schema 的源没有表格可试取：连着的意思是登记时的一致性检查过了（登记过的才在服务里，下面按它存下的结果）。
+  if (dataset === undefined && (summary.schemas?.length ?? 0) > 0) {
+    const admission = summary.admission
+    const result: CustomProbe = admission?.ok
+      ? { kind: 'ok', at: admission.at, rows: 0 }
+      : { kind: 'fail', message: t`登记时的一致性检查没有通过` }
+    store.setProbe(summary.id, result)
+    return result
+  }
   if (dataset === undefined) {
     const result: CustomProbe = { kind: 'fail', message: t`配置里没有写任何数据集` }
     store.setProbe(summary.id, result)

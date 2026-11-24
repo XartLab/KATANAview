@@ -112,6 +112,7 @@ import { translateText } from '../../i18n/translate-message'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
 import { type MarketStatus } from '@katanaview/market/market-status'
+import { synthesisBase } from '@katanaview/market/resample-feed'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {
@@ -170,6 +171,7 @@ import { LegendFeed } from './LegendFeed'
 import { LegendInterval } from './LegendInterval'
 import { ChartSummary } from './ChartSummary'
 import { createLegendStore } from './legend-store'
+import { frameTag } from './frame-tag'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle, valuesTooltipEntry } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { timeAxisEntries } from './time-axis-menu'
@@ -1517,7 +1519,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     <p>{timeBars ? t`换个周期试试。` : t`今天还没有成交；有成交了柱会接着出来。`}</p>
                   </PanelState>
                 ) : null}
-                {live && <ChartBadges ctx={ctx} status={status} />}
+                {live && <ChartBadges ctx={ctx} status={status} nativeBars={ready?.source.nativeBars} />}
                 {armedName && (
                   <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                     {armedName}
@@ -1591,7 +1593,16 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 }
 
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
-function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
+function ChartBadges({
+  ctx,
+  status,
+  nativeBars,
+}: {
+  ctx: PanelContext
+  status: ChartStatus | null
+  /** 这张图的数据源原生有哪些 K 线周期；没声明是 undefined。 */
+  nativeBars: readonly string[] | undefined
+}) {
   const { t } = useLingui()
   const { settings } = ctx
   // 状态牌在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
@@ -1606,6 +1617,9 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   if (status?.building !== undefined) notes.push(t`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
   else if (!status || status.state === 'loading') notes.push(t`正在加载行情…`)
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
+  // 图表要的周期数据源没有、由它较细的原生周期合成时，写出来（不让人把合成的柱当成交易所原生的）。
+  const base = timeBars && nativeBars ? synthesisBase(String(settings.timeframe), nativeBars) : null
+  if (base && status?.state === 'ready') notes.push(t`由 ${frameTag(base)} 合成`)
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
   if (viewNote) notes.push(viewNote)

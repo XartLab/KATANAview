@@ -21,7 +21,7 @@ k.describe()
   说明见 [Agent 权限](agent-permissions.md)。
 - 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
 - 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
-- 例外是**试穿**（决策记录 0037）：「改面板与工作区」是「先问」时，改当前工作区的 `addPanel`、`setWorkspace`、`movePanel`、`exec` 立刻画在工作台上，
+- 例外是**试穿**（决策记录 0037）：「改面板与工作区」是「先问」时，改当前工作区的 `addPanel`、`setWorkspace`、`movePanel`、`closePanel`、`closePane`、`maximizePane`、`arrangeCharts`、`exec` 立刻画在工作台上，
   返回 `{ ok: true, status: 'trial', message }`（`addPanel` 另带 `widgetId`，`setWorkspace` 另带 `ids`），但不存进工作区。人在顶上的提示条点「接受」才存；
   点「还原」、切走工作区或关掉窗口，就回到试穿前。试穿没结束时同一个 Agent 再改，叠进这一次。改的不是当前工作区、牵涉所有工作区
   （共用模板簿的操作），或者另一个 Agent 正在试穿，照旧进待确认。
@@ -74,6 +74,11 @@ k.describe()
 | `addPanel(kind, { workspaceId?, paneId? })` | 在工作区的格子里加一个面板，返回 `widgetId`。 |
 | `setWorkspace(spec, { workspaceId? })` | 一次交出整个工作区：分割树、每格放什么面板、哪几格同一联动组（见下）。不写工作区就是当前工作区，那个工作区原来的格子整个换掉。整份先校验，有一处不对就什么都不改，返回 `{ ok: false, message, problems }`，`problems` 逐条写出哪里不对；对了返回新面板的 `ids`。记日志。 |
 | `movePanel(widgetId, { paneId, zone })` | 把面板挪到别的格子，跟人在界面上拖面板标题是同一个动作。`paneId` 是目标格子（`describe()` 里的格子 id），`zone` 是 `left` / `right` / `top` / `bottom`（把目标格子一分为二各 50%，面板放进那一半）或 `center`（并成目标格子的标签，排在末尾并选中）。原格子空了就收掉。拖在原地、窗格满 16 个、标签满 8 个时返回 `{ ok: false, message }`。只在面板所在的工作区里挪；记日志。 |
+| `closePanel(widgetId)` | 关掉一个面板，跟人点格子头部的「关闭」是同一个动作：格子里还有别的标签就只关这个标签，它是格子里唯一的面板就整格关掉（最后一格只清空、不删格子）。不先问「有改动，要关吗」。记日志。 |
+| `closePane(paneId, { workspaceId? })` | 关掉一整格，连同里面的全部标签；最后一格只清空。`paneId` 是 `describe()` 里的格子 id，不写工作区就是当前工作区。格子不存在或已经是空的返回 `{ ok: false, message }`。记日志。 |
+| `maximizePane(paneId, { workspaceId? })` | 最大化一格（跟人按 Alt+Enter、双击格子头部是同一个动作），`paneId` 给 `null` 是还原。已经是那个样子返回 `{ ok: true }`；只有一格、格子不存在返回 `{ ok: false, message }`。`describe()` 里每个工作区的 `maximizedPaneId` 是现在最大化的那格（没有是 `null`）。记日志。 |
+| `arrangeCharts(preset, { workspaceId? })` | 套用多图排列预设，跟顶栏「布局」菜单是同一个动作：图表那块按预设分格，已有的图按顺序填进去，多的格子放空图。`preset` 是 `1`、`2-cols`、`2-rows`、`3-rows`、`3-cols`、`3-left1-right2`、`3-top2-bottom1`、`3-top1-bottom2`、`3-left2-right1`、`4-grid`、`4-cols`、`4-rows`、`4-left1-right3`、`4-left3-right1`、`4-top1-bottom3`、`4-top2-bottom1-1`、`4-cols2-right2`、`5-top1-bottom4`、`5-left1-right4`、`5-top2-bottom3`、`5-top3-bottom2`、`5-cols`、`5-rows`、`6-grid-3x2`、`6-grid-2x3`、`6-top2-bottom4`、`6-cols`、`6-rows`、`7-cols`、`8-grid-4x2`、`8-grid-2x4`、`8-cols`、`8-rows`、`9-grid`、`9-cols`、`9-rows`。不认识的预设、放不下（格子满 16 个、标签满 8 个）返回 `{ ok: false, message }`。记日志。 |
+| `switchWorkspace(workspaceId)` | 让这个窗口切到另一个工作区，跟人按 Ctrl+数字是同一条路（走路由，要拿到工作区的锁）。要切的时候返回 Promise，拿到锁、交给界面切过去以后才给出 `{ ok: true }`。工作区不存在、在另一个窗口里开着（拿不到锁）、已经是当前工作区时返回 `{ ok: false, message }`。「先问」时进待确认（不试穿），人接受才切；切走会结束当前工作区上的试穿。记日志。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
 | `exec(widgetId, { type: 'whiteboard', op: 'propose', … })` | 给研究白板提建议（Agent 对白板只有这一种写）。`mermaid`（Mermaid 文本，≤ 8000 字）、`elements`（Excalidraw 元素骨架，≤ 300 个，类型只收 `rectangle`、`diamond`、`ellipse`、`arrow`、`line`、`text`）、`remove`（建议删掉的正式元素 id，从 `whiteboard()` 读）至少给一样，可带 `title`。返回 `{ ok: true, id }`，`id` 是建议的编号。建议在画布上是虚线半透明、标来源，**人点「接受」才生效**；Agent 交 `set` / `accept` / `reject` 一律被拒，已接受的元素也不能直接改（改 = `remove` 加新元素）。例：`exec(id, { type: 'whiteboard', op: 'propose', title: '入场计划', mermaid: 'graph TD; 突破 --> 入场; 入场 --> 止损' })`。 |
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`、`favorite`（收藏列表：`{ type: 'favorite', list, on }`）、`flag`（给品种打旗：`{ type: 'flag', symbols, color }`，`color` 是 `red`、`blue`、`green`、`orange`、`purple`、`cyan`、`pink` 或 `null` 摘旗，每种颜色自成一张旗标列表）；分组：`addSection`（`list`、`name?`、`before?` 插在这个品种上面）、`renameSection`、`removeSection`（`withSymbols` 为 true 连品种一起删）、`collapseSection`、`place`（`symbols` 挪进 `section`，`null` 是不分组的那一段，`before?` 插在这个品种前面）。新建、复制、加分组的结果带新的 `id`；记日志。 |
@@ -142,6 +147,7 @@ k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'upPct', price
 如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
 拿起绘图工具也走这个通道：`{ type: 'drawingTool', tool: 'trend-line' }`（`tool` 是绘图工具的 id，`null` 是放下），跟在绘图栏里点一样，图上开始等落点；
 拿着的工具不存档，不认得的工具返回 `ok: false`。
+页签上的灯（面板动作 `attention`，看不见的页签有事时点亮）只认工作台自己的告警、成交、断线，Agent 发它返回 `ok: false`。
 副图的折叠与先后也走同一个通道：`{ type: 'layer', id, collapsed: true }` 把这个副图收成细条（`false` 展开），`{ type: 'moveLayer', id, to }` 把图层挪到第 `to` 位
 （从 0 数，超出夹到头尾；副图的先后就是图层的先后），最大化是设置 `maximizedPane`（图层 id，空是没有）：`{ type: 'set', key: 'maximizedPane', value: id }`。
 指标模板（跟账户走，存在个人偏好里）：`{ type: 'indicatorTemplate', op: 'save', name }` 把这张图上的指标与参数存成 `name`（不含比较品种、品种、画图，同名替换），

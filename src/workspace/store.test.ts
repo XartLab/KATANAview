@@ -4,7 +4,9 @@ import { watchlistSymbols } from '../panels/kit/watchlists'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
-import { loadDirectory } from '../connections/data-sources'
+import { currentDirectory, loadDirectory } from '../connections/data-sources'
+import { liveSourceFor } from '../connections/sources'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import type { Drawing } from '@katanaview/chart'
 import {
@@ -505,6 +507,81 @@ describe('控制台状态', () => {
     expect(order()).toEqual(['p1', 'p2'])
   })
 
+  it('格子：向下拆分多出空格子；上下换位；跟相邻格子合并后面板并成标签（KatanaUI#107 第 5 项）', () => {
+    const { controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const watch = controller.addWidget(workspaceId, 'p2', 'watchlist')!
+    const layout = () => controller.store.state.workspace.workspaces[0].layout
+    const order = () => {
+      const leaves: string[] = []
+      const walk = (node: ReturnType<typeof layout>['tree']) => {
+        if (node.kind === 'pane') leaves.push(node.instanceId)
+        else node.children.forEach(walk)
+      }
+      walk(layout().tree)
+      return leaves
+    }
+    expect(controller.splitPane(workspaceId, 'p2', 'down')).toBe(true)
+    const added = layout().focusedPaneId
+    expect(order()).toEqual(['p1', 'p2', added])
+    expect(layout().panes.find((pane) => pane.id === added)).toMatchObject({ widgets: [], activeWidgetIndex: -1 })
+    const dom = controller.addWidget(workspaceId, added, 'dom')!
+
+    // 新格子在自选下面：往上跟自选换位，再往上没有格子了。
+    expect(controller.movePane(workspaceId, added, 'up')).toBe(true)
+    expect(order()).toEqual(['p1', added, 'p2'])
+    expect(controller.movePane(workspaceId, added, 'up')).toBe(false)
+    expect(controller.movePane(workspaceId, 'p2', 'up')).toBe(true)
+    expect(order()).toEqual(['p1', 'p2', added])
+
+    // 自选吞掉下面的格子：两格的面板并成标签，自选在前、仍选中自选；分格回到左右两列。
+    expect(controller.mergePane(workspaceId, 'p2', 'down')).toBe(true)
+    expect(order()).toEqual(['p1', 'p2'])
+    const merged = layout().panes.find((pane) => pane.id === 'p2')!
+    expect(merged.widgets.map((widget) => widget.id)).toEqual([watch, dom])
+    expect(merged.activeWidgetIndex).toBe(0)
+    expect(layout().tree).toMatchObject({ kind: 'split', axis: 'row', ratio: 0.5 })
+
+    // 往左合进图表那格：图表在前（左边的在前），选中的仍是这一格原来选中的自选。
+    expect(controller.mergePane(workspaceId, 'p2', 'left')).toBe(true)
+    expect(layout().panes).toHaveLength(1)
+    expect(layout().panes[0].widgets.map((widget) => widget.id)).toEqual([chart, watch, dom])
+    expect(layout().panes[0].activeWidgetIndex).toBe(1)
+    expect(controller.mergePane(workspaceId, 'p2', 'left')).toBe(false)
+  })
+
+  it('请切工作区：拿到锁再交给正在显示工作区的界面；没有界面在听、工作区不存在时不切并说原因', async () => {
+    const { controller } = setup()
+    const other = controller.createWorkspace('ws-other')!
+    expect(await controller.requestWorkspace(other)).toMatchObject({ ok: false })
+    const seen: string[] = []
+    // 界面照路由那样切过去：拿锁（本窗口已经持有）、设为当前。
+    const stop = controller.onWorkspaceRequest(async (id) => {
+      seen.push(id)
+      await controller.claimWorkspace(id)
+    })
+    expect(await controller.requestWorkspace(other)).toEqual({ ok: true })
+    expect(controller.locks.held().has(other)).toBe(true)
+    expect(controller.store.state.workspace.activeWorkspaceId).toBe(other)
+    expect(await controller.requestWorkspace('nope')).toMatchObject({ ok: false })
+    expect(seen).toEqual([other])
+    stop()
+    expect(await controller.requestWorkspace(other)).toMatchObject({ ok: false })
+  })
+
+  // PR #2298 审查：交给界面以后没真切过去（导航被后来的切换顶掉、界面没在切），刚拿的锁要放掉，不然这个窗口白占着它。
+  it('请切工作区：界面没切过去就说没切成、放掉刚拿的锁，本来就持有的不放', async () => {
+    const { controller } = setup()
+    const first = controller.store.state.workspace.activeWorkspaceId
+    const other = controller.createWorkspace('ws-other')!
+    expect(await controller.claimWorkspace(first)).toBe(true)
+    expect(controller.store.state.workspace.activeWorkspaceId).toBe(first)
+    controller.onWorkspaceRequest(() => Promise.resolve())
+    expect(await controller.requestWorkspace(other)).toEqual({ ok: false, message: '没切过去：被后来的切换顶掉了' })
+    expect(controller.locks.held().has(other)).toBe(false)
+    expect(controller.locks.held().has(first)).toBe(true)
+  })
+
   it('克隆图表（图上右键「克隆图表」）：右侧新格子里是同品种、同周期、同图层的新面板，改它不动原来的', () => {
     const { controller, workspaceId } = setup()
     const original = controller.addWidget(workspaceId, 'p1', 'chart')!
@@ -1003,12 +1080,107 @@ describe('控制台状态', () => {
     ).toEqual({ ok: true })
     controller.watchlistAction({ type: 'collapseSection', list: 'w-default', section, collapsed: true })
     const reloaded = createConsoleController(storage)
-    expect(reloaded.store.state.prefs.watchlists[0].items).toEqual([
+    // 加进列表时盖了加入时间与（目录里有价时的）加入价（#2168）：这里只看顺序、分组与折叠，戳单独看。
+    const items = reloaded.store.state.prefs.watchlists[0].items
+    expect(
+      items.map((item) => (item.type === 'symbol' ? { ...item, addedAt: undefined, addedPrice: undefined } : item)),
+    ).toEqual([
       { type: 'symbol', ref: 'X.SIM' },
       { type: 'section', id: section, name: '主力', collapsed: true },
       { type: 'symbol', ref: 'SIM1USDT-PERP.SIM' },
       { type: 'symbol', ref: 'SIM2USDT-PERP.SIM' },
     ])
+    expect(items.flatMap((item) => (item.type === 'symbol' ? [item.addedAt] : []))).toEqual([
+      expect.any(Number),
+      expect.any(Number),
+      expect.any(Number),
+    ])
+  })
+
+  it('加入价取实时行情的现价，不取品种目录里的价（A 股目录是上一个交易日的收盘，#2168 审查）', async () => {
+    const ref = 'SIM1USDT-PERP.SIM'
+    // 只冻住 Date：目录在 T0 取，加品种在六小时后，模拟行情的价按时刻算，两份价不一样。
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const { controller } = setup()
+      controller.setConnection('service:sim', true)
+      vi.setSystemTime(Date.UTC(2026, 10, 20, 2))
+      loadDirectory(['service:sim'], true)
+      await vi.waitFor(() => expect(currentDirectory().quotes.get(ref)).toBeDefined())
+      const directoryPrice = currentDirectory().quotes.get(ref)!.last
+      vi.setSystemTime(Date.UTC(2026, 10, 20, 8))
+      const livePrice = await new Promise<number>((resolve) => {
+        const stop = liveSourceFor(ref, ['service:sim'])!.subscribeQuotes([ref], (quotes) => {
+          const last = quotes.get(ref)?.last
+          if (last === undefined) return
+          stop()
+          resolve(last)
+        })
+      })
+      expect(livePrice).not.toBe(directoryPrice)
+      // 连上模拟行情时空列表会先填进主要品种（可能已经有它）：先去掉再加，加入时间就是这一刻。
+      controller.watchlistAction({ type: 'remove', list: 'w-default', symbols: [ref] })
+      controller.watchlistAction({ type: 'add', list: 'w-default', symbols: [ref] })
+      const item = () =>
+        controller.store.state.prefs.watchlists[0].items.find((entry) => entry.type === 'symbol' && entry.ref === ref)
+      expect(item()).toMatchObject({ addedAt: Date.UTC(2026, 10, 20, 8) })
+      await vi.waitFor(() => expect(item()).toMatchObject({ addedPrice: livePrice }))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('加入价等组里每个品种都到了价才退订；一直不来的等满一分钟退；工作区卸载时也退（#2180 复审）', () => {
+    const [a, b] = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM']
+    vi.useFakeTimers()
+    try {
+      const { controller } = setup()
+      controller.setConnection('service:sim', true)
+      const source = liveSourceFor(a, ['service:sim'])!
+      expect(liveSourceFor(b, ['service:sim'])).toBe(source)
+      const pushes: ((quotes: ReadonlyMap<string, Quote24h>) => void)[] = []
+      const stop = vi.fn()
+      const spy = vi.spyOn(source, 'subscribeQuotes').mockImplementation((_refs, onQuotes) => {
+        pushes.push(onQuotes)
+        return stop
+      })
+      const quote = (last: number): Quote24h => ({ last, changePercent: 0, quoteVolume: 0 })
+      const item = (ref: string) =>
+        controller.store.state.prefs.watchlists[0].items.find((entry) => entry.type === 'symbol' && entry.ref === ref)
+      controller.watchlistAction({ type: 'remove', list: 'w-default', symbols: [a, b] })
+      controller.watchlistAction({ type: 'add', list: 'w-default', symbols: [a, b] })
+      expect(pushes).toHaveLength(1)
+      // 第一批只有 a（分批取价、b 那批失败）：a 有价，b 还等着，不退订。
+      pushes[0](new Map([[a, quote(100)]]))
+      expect(item(a)).toMatchObject({ addedPrice: 100 })
+      expect(item(b)).not.toHaveProperty('addedPrice')
+      expect(stop).not.toHaveBeenCalled()
+      // 价是 0 的不算到了（停牌）
+      pushes[0](new Map([[b, quote(0)]]))
+      expect(stop).not.toHaveBeenCalled()
+      pushes[0](new Map([[b, quote(7)]]))
+      expect(item(b)).toMatchObject({ addedPrice: 7 })
+      expect(stop).toHaveBeenCalledTimes(1)
+
+      // 一直不推的：等满一分钟退订
+      controller.watchlistAction({ type: 'remove', list: 'w-default', symbols: [a] })
+      controller.watchlistAction({ type: 'add', list: 'w-default', symbols: [a] })
+      vi.advanceTimersByTime(59_999)
+      expect(stop).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(1)
+      expect(stop).toHaveBeenCalledTimes(2)
+
+      // 还在等的时候工作区卸载：退订
+      controller.watchlistAction({ type: 'remove', list: 'w-default', symbols: [a] })
+      controller.watchlistAction({ type: 'add', list: 'w-default', symbols: [a] })
+      controller.dispose()
+      expect(stop).toHaveBeenCalledTimes(3)
+      vi.advanceTimersByTime(60_000)
+      expect(stop).toHaveBeenCalledTimes(3)
+      spy.mockRestore()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('品种收藏跟账户走：存进偏好、刷新后还在；Agent 走同一个入口并记日志；别处改了这边收到存储事件就换成存储里的', () => {

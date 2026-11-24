@@ -196,6 +196,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Node.js 运行时（MIT，以及 Node.js 所打包库的许可证），相应许可证文本随程序放在 `LICENSE.node.txt`；程序也包含本机服务的依赖，例如用于提供界面的 `sirv`（MIT）。
 
+本机服务建 A 股等中文简称的品种目录时，用 `pinyin-pro` 3.29.5（MIT，Copyright (c) 2022-present zh-lx，npm 发布于 2026-10-10，零运行时依赖）生成简称的拼音全拼与首字母，随目录下发给界面搜索（#2235）；服务打成单文件时一并打进去。
+
 本机服务的 Parquet 导出使用 `hyparquet-writer` 0.18.0（MIT，纯 JS，依赖 `hyparquet` 1.32.0，MIT；两包的 LICENSE 文件没有写版权人，待核对），测试里用 `hyparquet` 读回导出的文件；服务打成单文件时一并打进去。
 
 定义差异视图（`DefinitionDiff`）使用 npm 库 `diff`（jsdiff）9.0.0（BSD-3-Clause，Copyright (c) 2009-2015 Kevin Decker；https://github.com/kpdecker/jsdiff）计算行差异，并非复制其代码。

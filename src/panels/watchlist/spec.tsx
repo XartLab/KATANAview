@@ -4,13 +4,16 @@ import { textOf } from '../../i18n/text'
 import type { Text } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market/catalog'
-import { Flame, Plus, Settings } from 'lucide-react'
+import { Flame, Plus, Settings, SlidersHorizontal } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { HotListsDialog } from './HotListsDialog'
 import { ListsDialog } from './ListsDialog'
+import { ImportDialog } from './ImportDialog'
+import { RangesDialog } from './RangesDialog'
+import { parseRanges } from '../kit/watchlist-model'
 import { parseHot } from './hot-lists'
 import { filterEntries, type FilterKind } from './watchlist-filters'
 import { WatchlistFilterTool } from './WatchlistFilterTool'
@@ -62,6 +65,21 @@ const fields: FieldSpec[] = [
     ],
     tip: msg({ message: '合并：同一个币在多个市场的行合成一行，成交额与持仓量相加', context: 'tooltip' }),
   },
+  {
+    key: 'groupStat',
+    label: msg`分组统计`,
+    tab: 'table',
+    type: 'enum',
+    default: 'avg',
+    options: [
+      ['avg', msg`等权平均`],
+      ['median', msg`中位数`],
+      ['up', msg`上涨占比`],
+      ['best', msg`最强`],
+      ['worst', msg`最弱`],
+    ],
+    tip: msg({ message: '分组标题行上写组内哪个涨跌统计（只算有行情的品种）', context: 'tooltip' }),
+  },
   { key: 'logo', label: msg`显示图标`, tab: 'table', type: 'bool', default: true },
   {
     key: 'summary',
@@ -101,6 +119,16 @@ const fields: FieldSpec[] = [
   },
   { key: 'venue', label: msg`交易所`, tab: 'view', type: 'text', default: 'all', maxLength: 32 },
   // 热门榜（#464）：'市场:榜单'（cn:gain），空是显示自选列表；交易所药丸选中的，逗号隔开，空是全部。
+  // A 股的板块筛选（主板、创业板、科创板、北交所、ETF）与涨幅、换手、量比的范围（'change:-3:5,turnover:5:'，空的一头不限）。
+  {
+    key: 'board',
+    label: msg({ message: '板块', context: '交易板块' }),
+    tab: 'view',
+    type: 'text',
+    default: 'all',
+    maxLength: 16,
+  },
+  { key: 'ranges', label: msg`数值筛选`, tab: 'view', type: 'text', default: '', maxLength: 120 },
   { key: 'hot', label: msg`热门榜`, tab: 'view', type: 'text', default: '', maxLength: 32 },
   { key: 'hotVenues', label: msg`热门榜的交易所`, tab: 'view', type: 'text', default: '', maxLength: 64 },
   {
@@ -122,15 +150,27 @@ const columns: ColumnSpec[] = [
   { id: 'volume', label: msg`24h 成交额`, width: 100, align: 'right' },
   { id: 'oi', label: msg`持仓量`, width: 100, align: 'right', visible: false },
   { id: 'funding', label: msg`资金费率`, width: 90, align: 'right', visible: false },
+  // A 股列（#2168）：默认不显示，不为新列多占像素；要看时在列设置里勾。
+  { id: 'board', label: msg({ message: '板块', context: '交易板块' }), width: 72, visible: false },
+  { id: 'turnover', label: msg`换手`, width: 72, align: 'right', visible: false },
+  { id: 'volRatio', label: msg`量比`, width: 64, align: 'right', visible: false },
+  { id: 'mcap', label: msg`总市值`, width: 84, align: 'right', visible: false },
+  { id: 'fmcap', label: msg`流通市值`, width: 84, align: 'right', visible: false },
+  { id: 'limit', label: msg`涨跌停价`, width: 120, align: 'right', visible: false },
+  { id: 'limitGap', label: msg`距涨停`, width: 76, align: 'right', visible: false },
+  { id: 'streak', label: msg`连板`, width: 56, align: 'right', visible: false },
+  { id: 'addedAt', label: msg`加入日`, width: 90, align: 'right', visible: false },
+  { id: 'sinceAdded', label: msg`加入以来`, width: 84, align: 'right', visible: false },
 ]
 
 /** 面板现在显示的是热门榜（只读，不能筛、不能加品种）。 */
 const showingHot = (ctx: PanelContext) => parseHot(ctx.settings.hot, ctx.settings.hotVenues) !== null
 
-const filterTool = (kind: FilterKind, label: Text): ToolSpec => ({
+const filterTool = (kind: FilterKind, label: Text, fold?: number): ToolSpec => ({
   id: kind,
   label,
   side: 'left',
+  ...(fold === undefined ? {} : { fold }),
   available: (ctx) => !showingHot(ctx),
   render: (ctx) => <WatchlistFilterTool ctx={ctx} kind={kind} />,
   // ⋮ 菜单里没法读列表，交易所列全部。
@@ -140,6 +180,9 @@ const filterTool = (kind: FilterKind, label: Text): ToolSpec => ({
     entries: filterEntries(ctx, kind, kind === 'venue' ? VENUES.map((venue) => venue.id) : null),
   }),
 })
+
+/** 板块与数值筛选是 A 股才用的：工具条放不下时比别的工具先收进 ⋮（缺省 5，数大的先收），不挤掉添加与设置。8 只是比现有工具的 5 大即可，没有实测依据，待定。 */
+const BOARD_TOOLS_FOLD = 8
 
 const addSymbols = (ctx: PanelContext) =>
   ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: String(ctx.settings.list ?? '') })
@@ -175,6 +218,25 @@ const tools: ToolSpec[] = [
   filterTool('assetClass', msg`资产类`),
   filterTool('venue', msg`交易所`),
   filterTool('product', msg`市场类型`),
+  filterTool('board', msg({ message: '板块', context: '交易板块' }), BOARD_TOOLS_FOLD),
+  {
+    id: 'ranges',
+    label: msg`数值筛选`,
+    side: 'left',
+    fold: BOARD_TOOLS_FOLD,
+    available: (ctx) => !showingHot(ctx),
+    render: (ctx) => (
+      <ToolButton
+        label={t`数值筛选`}
+        pressed={Object.keys(parseRanges(ctx.settings.ranges)).length > 0}
+        title={t({ message: '数值筛选：按涨幅、换手、量比的范围留下品种', context: 'tooltip' })}
+        onClick={() => ctx.openPanelDialog('ranges')}
+      >
+        <SlidersHorizontal />
+      </ToolButton>
+    ),
+    menu: (ctx): MenuEntry => ({ type: 'item', label: t`数值筛选…`, onSelect: () => ctx.openPanelDialog('ranges') }),
+  },
   {
     id: 'add',
     label: msg`添加品种`,
@@ -216,7 +278,13 @@ export const watchlistSpec: PanelSpec = {
   columns,
   tools,
   showsOwnTitle: true,
-  dialogs: { lists: ListsDialog, symbolNote: SymbolNoteDialog, hot: HotListsDialog },
+  dialogs: {
+    lists: ListsDialog,
+    symbolNote: SymbolNoteDialog,
+    hot: HotListsDialog,
+    ranges: RangesDialog,
+    import: ImportDialog,
+  },
   Body: WatchlistView,
   // 列表不要连接也能看能改，价格才要连接。
   status: () => 'ready',

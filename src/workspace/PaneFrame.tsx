@@ -22,13 +22,17 @@ import { BUILT_IN_TOOLS } from '../analysis/tools'
 import { panelName } from '../panels/registry'
 import { CatalogItems } from '../panels/CatalogItems'
 import { AgentMark } from '../ui/AgentMark'
+import { Led } from '../ui/Led'
+import { markTone } from '../panels/kit/attention'
 import { Button, buttonClass } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { matchHotkey } from '../hotkeys/match'
 import { tabKeyAction } from './pane-tabs'
+import type { PaneDirection } from './split-tree'
 import { TrialMark } from './TrialMark'
+import { markText, NO_TAB_MARKS, type TabMarks } from './tab-attention'
 import type { CloseFocus } from './use-close-confirm'
 
 // 格子外壳照 ATAS X：一行薄头（标签 + 工具条或标题 + 关闭），头部右键是窗口操作菜单，空格子是「设置您的工作区」引导。
@@ -109,7 +113,9 @@ export type PaneFrameActions = {
   onRename: (name: string) => void
   onReplace: (kind: PanelKind, settings?: Settings) => void
   onClone: () => void
-  onMove: (direction: 'left' | 'right') => void
+  onMove: (direction: PaneDirection) => void
+  onSplit: (side: 'right' | 'down') => void
+  onMerge: (direction: PaneDirection) => void
   onOpen: (newWindow: boolean) => void
   onCloseOthers: () => void
   onCloseAll: () => void
@@ -129,11 +135,12 @@ export function PaneFrame({
   canMaximize,
   canClose,
   canClone,
-  canMoveLeft,
-  canMoveRight,
+  canMove,
+  canMerge,
   canOpen,
   hasOtherPanes,
   trial = false,
+  attention = NO_TAB_MARKS,
   ctx = null,
   actions,
   children,
@@ -151,13 +158,16 @@ export function PaneFrame({
   canMaximize: boolean
   canClose: boolean
   canClone: boolean
-  /** 水平方向上左 / 右边有没有窗格可以换位（置灰：没有）。 */
-  canMoveLeft: boolean
-  canMoveRight: boolean
+  /** 四个方向上有没有窗格可以换位（置灰：没有）。 */
+  canMove: Record<PaneDirection, boolean>
+  /** 四个方向上有没有共用一整条边、合得下的格子（置灰：没有）。 */
+  canMerge: Record<PaneDirection, boolean>
   canOpen: boolean
   hasOtherPanes: boolean
   /** 试穿中 Agent 新加或改过这一格（决策记录 0037）。 */
   trial?: boolean
+  /** 看不见的页签上记着的事（#2291，tab-attention.ts）：面板 id → 每类几次；没在前面的页签上点灯。 */
+  attention?: TabMarks
   /** 活动面板的上下文：面板菜单的设置、模板、联动组要用它；空格子没有。 */
   ctx?: PanelContext | null
   actions: PaneFrameActions
@@ -214,8 +224,12 @@ export function PaneFrame({
     clone: actions.onClone,
     canClone,
     move: actions.onMove,
-    canMoveLeft,
-    canMoveRight,
+    canMove,
+    split: actions.onSplit,
+    // 克隆与拆分都多出一格，能不能做是同一个条件：格子还没满。
+    canSplit: canClone,
+    merge: actions.onMerge,
+    canMerge,
     open: actions.onOpen,
     canOpen,
     close: () => actions.onClose(),
@@ -230,7 +244,12 @@ export function PaneFrame({
     <div role="tablist" className="kc-widget-tabs" aria-label={t`格子内的面板`}>
       {widgets.map((item, index) => {
         const active = index === activeWidgetIndex
-        const full = widgetLabel(item)
+        // 没在前面的页签有事时点灯（#2291）：灯不单靠颜色，读屏名字与悬停提示后面写上是什么事。
+        const mark = active ? undefined : attention[item.id]
+        const tone = markTone(mark)
+        const news = mark && tone ? markText(mark) : null
+        const name = widgetLabel(item)
+        const full = news ? t`${name}（${news}）` : name
         return (
           <div
             key={item.id}
@@ -258,6 +277,11 @@ export function PaneFrame({
               actions.onSelectTab(index)
             }}
           >
+            {tone && news && (
+              <span className="kc-widget-tab-mark">
+                <Led small state={tone} label={news} />
+              </span>
+            )}
             <span className="kc-widget-tab-label">{tabLabel(item)}</span>
             {/* 关闭的 × 只给鼠标，悬停才出（当前标签常出）：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
             <span

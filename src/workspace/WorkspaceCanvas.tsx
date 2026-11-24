@@ -26,6 +26,7 @@ import { isBuilt, MENU_CATALOG, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import {
+  canMergePane,
   chartNeighbour,
   drawingSyncOf,
   MAX_PANES,
@@ -40,7 +41,7 @@ import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { useCloseConfirm } from './use-close-confirm'
 import { usePaneFlip } from './use-pane-flip'
-import { clampSplitRatio, horizontalNeighbour, minimumSpan, type SplitNode } from './split-tree'
+import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -231,6 +232,8 @@ export function WorkspaceCanvas({
   const workspaceCount = useSelector(controller.store, (state) => state.workspace.workspaces.length)
   // 试穿中 Agent 新加或改过的面板（决策记录 0037）：所在的格子带标记。
   const marked = useSelector(controller.store, (state) => state.trial?.marked ?? NO_MARKS)
+  // 看不见的页签上记着的事（#2291）：格子把灯画在对应的页签上。
+  const tabMarks = useSelector(controller.store, (state) => state.attention)
   const { layout } = workspace
   const catalog = usePackCatalog(workspace.market, MENU_CATALOG)
 
@@ -310,6 +313,8 @@ export function WorkspaceCanvas({
       onReplace: (kind, settings) => controller.replaceWidget(workspace.id, id, kind, settings),
       onClone: () => controller.cloneWidget(workspace.id, id),
       onMove: (direction) => controller.movePane(workspace.id, id, direction),
+      onSplit: (side) => controller.splitPane(workspace.id, id, side),
+      onMerge: (direction) => controller.mergePane(workspace.id, id, direction),
       onOpen: (newWindow) => {
         const nextId = `ws-${crypto.randomUUID()}`
         if (controller.copyWidgetToWorkspace(workspace.id, id, nextId)) onOpenWorkspace(nextId, newWindow)
@@ -340,10 +345,11 @@ export function WorkspaceCanvas({
       canMaximize: layout.panes.length > 1 && !narrow,
       canClose: layout.panes.length > 1 || widget !== null,
       canClone: layout.panes.length < MAX_PANES,
-      canMoveLeft: horizontalNeighbour(layout.tree, id, 'left') !== null,
-      canMoveRight: horizontalNeighbour(layout.tree, id, 'right') !== null,
+      canMove: byDirection((direction) => paneNeighbour(layout.tree, id, direction) !== null),
+      canMerge: byDirection((direction) => canMergePane(layout, id, direction)),
       canOpen: workspaceCount < MAX_WORKSPACES,
       hasOtherPanes: layout.panes.length > 1,
+      attention: tabMarks,
       trial: pane.widgets.some((item) => marked.includes(item.id)),
       actions,
     }

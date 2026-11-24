@@ -31,6 +31,7 @@ import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
+import { sameSymbol } from '../kit/attention'
 import { Segmented } from '../../ui/Segmented'
 import { Tooltip } from '../../ui/Tooltip'
 import { ChartBody } from './ChartBody'
@@ -1724,4 +1725,6 @@ export const chartSpec: PanelSpec = {
     trace: OrderTraceDialog,
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
+  // 图表：这个品种的数据源断了、这个品种的告警触发了（#2291）。
+  attention: sameSymbol('feed', 'alert'),
 }

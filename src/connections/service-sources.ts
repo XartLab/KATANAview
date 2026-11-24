@@ -16,6 +16,7 @@ import { i18n } from '@lingui/core'
 import { translateMessage, translateText } from '../i18n/translate-message'
 import { now } from './clock'
 import { msg } from '@lingui/core/macro'
+import { setRuntimeVenues } from '@katanaview/market/catalog'
 import { createRemoteSource, endReplay, setReplay, type RemoteOptions } from '@katanaview/market/wire/remote'
 import {
   hasCapability,
@@ -50,6 +51,13 @@ function missingOf(info: SourceInfo): Partial<Record<CapabilityId, string>> {
       missing[id] = capability.reason ? sourceTextOf(capability.reason.text) : '服务没有说原因'
   }
   return missing
+}
+
+/** 服务声明的原生 K 线周期：列了清单的，清单里去掉合成的；「任何周期」（'all'）与没声明的没有这个字段。 */
+function nativeBarsOf(info: SourceInfo): Pick<DataSource, 'nativeBars'> {
+  const intervals = info.capabilities.bars?.intervals
+  if (!intervals || intervals === 'all') return {}
+  return { nativeBars: intervals.list.filter((id) => !intervals.synthesized.includes(id)) }
 }
 
 // 账户与交易有自己的通道与提示（#405），这里只看行情类能力。
@@ -94,6 +102,11 @@ export type ServiceSources = {
   watch(): () => void
   /** Worker：主线程发来的清单。 */
   set(infos: readonly SourceInfo[]): void
+  /**
+   * 这个线程收到过服务的清单没有（空清单也算）。没收到之前，用户登记的场所（只在清单里）还认不得，
+   * 刷新页面后存着的自定义场所品种据此显示「正在连接」，不是「无此品种」。
+   */
+  received(): boolean
 }
 
 export function createServiceSources(
@@ -108,6 +121,7 @@ export function createServiceSources(
   const replays = new Map<string, DataSource>()
   const remotes = new Map<string, RemoteSource>()
   const listeners = new Set<() => void>()
+  let receivedList = false
 
   const remoteFor = (info: SourceInfo, options: RemoteOptions = {}): RemoteSource => {
     const key = `${info.id}|${options.replay ?? ''}`
@@ -145,6 +159,7 @@ export function createServiceSources(
       ...(offline === undefined ? {} : { offline }),
       ...(failure ? { failure } : {}),
       adjust: servesAdjusted(info),
+      ...nativeBarsOf(info),
       ...(info.replayHistory ? { replayHistory: info.replayHistory } : {}),
       ...extra,
     }
@@ -170,6 +185,8 @@ export function createServiceSources(
       }
     }
     infos = parsed
+    receivedList = true
+    setRuntimeVenues(parsed.flatMap((info) => info.venues))
     const sources = [...built.values()].map((item) => item.source)
     if (sources.length !== listed.length || sources.some((source, index) => source !== listed[index])) listed = sources
     for (const listener of listeners) listener()
@@ -270,6 +287,7 @@ export function createServiceSources(
       }
     },
     set,
+    received: () => receivedList,
     watch() {
       let channel: { close(): void } | null = null
       const open = () => {
