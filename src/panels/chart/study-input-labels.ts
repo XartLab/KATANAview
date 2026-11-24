@@ -184,7 +184,7 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.bars-volume-filter.input.endMinute': () =>
     i18n._({ id: 'study.bars-volume-filter.input.endMinute', message: '结束（分）' }),
   'study.bars-volume-filter.input.max': () =>
-    i18n._({ id: 'study.bars-volume-filter.input.max', message: '上限（量 ≤ 它才涂）' }),
+    i18n._({ id: 'study.bars-volume-filter.input.max', message: '上限（量 ≤ 它才涂；上下限按品种调整）' }),
   'study.bars-volume-filter.input.maxEnabled': () =>
     i18n._({ id: 'study.bars-volume-filter.input.maxEnabled', message: '启用上限' }),
   'study.bars-volume-filter.input.min': () =>

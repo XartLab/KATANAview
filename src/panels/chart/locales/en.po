@@ -1297,7 +1297,7 @@ msgstr "Top margin"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.max"
-msgstr "Maximum (paint if ≤ this)"
+msgstr "Maximum (paint if ≤ this; adjust the limits per instrument)"
 
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"

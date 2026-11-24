@@ -1297,7 +1297,7 @@ msgstr "上边距"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.max"
-msgstr "上限（量 ≤ 它才涂）"
+msgstr "上限（量 ≤ 它才涂；上下限按品种调整）"
 
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
