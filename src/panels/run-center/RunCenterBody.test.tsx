@@ -252,14 +252,18 @@ describe('运行中心', () => {
       '核对仓位',
     ])
     const html = render(connected(snapshot))
-    for (const head of ['时间', '动作', '来源', '原因', '结果'])
+    for (const head of ['时间', '动作', '来源', '结果', '原因'])
       // 表头的字多包了一层（列头可以带小字副标题，KatanaUI#58 所在的版本）。
       expect(html).toContain(
         `<span class="k-grid-head-text"><span class="k-grid-head-name"><span>${head}</span></span></span>`,
       )
     const cells = (needle: string) => html.match(new RegExp(`role="cell"[^>]*>${needle}</div>`, 'g'))?.length ?? 0
-    expect(html).toMatch(/>停止<\/div><div[^>]*>面板<\/div><div[^>]*>核对仓位<\/div>/)
-    expect(html).toMatch(/>解除停止<\/div><div[^>]*>命令行<\/div><div[^>]*>核对完成<\/div>/)
+    expect(html).toMatch(
+      />停止<\/div><div[^>]*>面板<\/div><div[^>]*><span[^>]*>已请求<\/span><\/div><div[^>]*>核对仓位<\/div>/,
+    )
+    expect(html).toMatch(
+      />解除停止<\/div><div[^>]*>命令行<\/div><div[^>]*><span[^>]*>成功<\/span><\/div><div[^>]*>核对完成<\/div>/,
+    )
     expect(cells('something_new')).toBe(1)
     expect(html).not.toContain('引擎未提供')
   })
