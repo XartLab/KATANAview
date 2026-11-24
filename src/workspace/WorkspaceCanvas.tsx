@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -13,7 +14,16 @@ import {
 } from 'react'
 import { Splitter } from '@katana-ui/react'
 import { isHotkey } from '../hotkeys/match'
-import { catalogFor } from '../panels/catalog'
+import { usePackCatalog } from '../panels/pack-catalog'
+import type { CatalogItem } from '../panels/catalog'
+import {
+  CatalogHostContext,
+  createCatalogHostStore,
+  type CatalogHost,
+  type CatalogHostStore,
+} from '../panels/catalog-host'
+import { catalogSettings } from '../panels/catalog-settings'
+import { openPanels } from '../panels/catalog-view'
 import { resolveSettings } from '../panels/kit/config'
 import { DockLayout } from '../panels/kit/DockLayout'
 import { settingsOpeners } from '../panels/kit/settings-opener'
@@ -26,6 +36,7 @@ import { isBuilt, MENU_CATALOG, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import {
+  canMergePane,
   chartNeighbour,
   drawingSyncOf,
   MAX_PANES,
@@ -34,13 +45,14 @@ import {
   type WorkspacePane,
 } from './model'
 import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
+import { placeNewPanel } from './catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { useCloseConfirm } from './use-close-confirm'
 import { usePaneFlip } from './use-pane-flip'
-import { clampSplitRatio, horizontalNeighbour, minimumSpan, type SplitNode } from './split-tree'
+import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -179,7 +191,12 @@ function ActivePanel({
   const Body = spec.Body
   return (
     <>
-      <PaneFrame {...frame} ctx={ctx} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}>
+      <PaneFrame
+        {...frame}
+        ctx={ctx}
+        toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}
+        showsOwnTitle={spec.showsOwnTitle}
+      >
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
             <Body ctx={ctx} />
@@ -209,11 +226,14 @@ export function WorkspaceCanvas({
   controller,
   onOpenWorkspace,
   openDialog,
+  catalogHost,
 }: {
   workspace: ConsoleWorkspace
   controller: ConsoleController
   onOpenWorkspace: (id: string, newWindow: boolean) => void
   openDialog: (dialog: ShellDialog) => void
+  /** 面板目录要的工作区现状写到这里（#2280）：外壳建好、顶栏的「+」也读它；不给就只给画布里的目录用。 */
+  catalogHost?: CatalogHostStore
 }) {
   const { t } = useLingui()
   // 拖面板标题重排布局（#1840）：拖动状态在这个小 store 里，只有 PaneDropOverlay 订阅；落下去后各格子用 FLIP 滑到新位置。
@@ -223,11 +243,16 @@ export function WorkspaceCanvas({
   const closing = useCloseConfirm(controller)
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_WIDTH)
   const mainRef = useRef<HTMLElement>(null)
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const [ownHost] = useState(createCatalogHostStore)
+  const hostStore = catalogHost ?? ownHost
   const workspaceCount = useSelector(controller.store, (state) => state.workspace.workspaces.length)
   // 试穿中 Agent 新加或改过的面板（决策记录 0037）：所在的格子带标记。
   const marked = useSelector(controller.store, (state) => state.trial?.marked ?? NO_MARKS)
+  // 看不见的页签上记着的事（#2291）：格子把灯画在对应的页签上。
+  const tabMarks = useSelector(controller.store, (state) => state.attention)
   const { layout } = workspace
-  const catalog = catalogFor(workspace.market, MENU_CATALOG)
+  const catalog = usePackCatalog(workspace.market, MENU_CATALOG)
 
   useEffect(() => {
     const element = mainRef.current
@@ -270,6 +295,63 @@ export function WorkspaceCanvas({
     })
   }
 
+  // 从面板目录拖一项进格子（#2280）：跟拖标题同一套跟踪与落点（pane-drag.ts），预览与落下都走 placeNewPanel。
+  // 预览用的是一个不进存档的占位面板，只用来算落下后它占哪一块；真落下时由 dropNewWidget 照 addWidget 的规矩新建。
+  const dragFromCatalog = (event: globalThis.PointerEvent, item: CatalogItem, onStart: () => void) => {
+    const host = canvasRef.current
+    if (!host || event.button !== 0 || !event.isPrimary) return
+    const settings = catalogSettings(item)
+    const ghost: PanelInstance = {
+      id: 'catalog-preview',
+      kind: item.kind,
+      symbol: null,
+      group: null,
+      config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
+    }
+    stopDrag.current?.()
+    stopDrag.current = trackPaneDrag({
+      start: { event, host },
+      store: dragStore,
+      controller,
+      workspaceId: workspace.id,
+      source: {
+        widgetId: ghost.id,
+        label: item.name,
+        fromTab: false,
+        paneId: '',
+        index: -1,
+        place: (state, paneId, zone, newPaneId, options) =>
+          placeNewPanel(state, workspace.id, ghost, paneId, zone, newPaneId, options),
+      },
+      onStart,
+      onDrop: (target) =>
+        flip(
+          () =>
+            controller.dropNewWidget(workspace.id, target.paneId, target.zone, item.kind, settings, {
+              size: target.size,
+              index: target.index,
+            }) !== null,
+        ),
+    })
+  }
+  const open = useMemo(() => openPanels(layout.panes), [layout.panes])
+  const host: CatalogHost = {
+    market: workspace.market,
+    open,
+    reveal: ({ paneId, index }) => {
+      // 别的格子最大化着时先还原，不然跳过去也看不见。
+      if (layout.maximizedPaneId !== null && layout.maximizedPaneId !== paneId)
+        controller.maximizePane(workspace.id, layout.maximizedPaneId)
+      controller.selectWidgetTab(workspace.id, paneId, index)
+    },
+    // 只剩一格看得见（最大化、窄屏）时跟拖标题一样不能拖，只能点。
+    drag: visiblePaneId === null ? dragFromCatalog : null,
+  }
+  useEffect(() => {
+    hostStore.setState(() => host)
+  })
+  useEffect(() => () => hostStore.setState(() => null), [hostStore])
+
   const renderPane = (id: string) => {
     const pane = layout.panes.find((item) => item.id === id)
     if (!pane) return null
@@ -285,6 +367,10 @@ export function WorkspaceCanvas({
           () => controller.closeWidgetTab(workspace.id, id, index),
           focusAfter,
         ),
+      onMoveTab: (index, to) => {
+        const moving = pane.widgets[index]
+        return !!moving && controller.movePanel(moving.id, id, 'center', { index: to }).ok
+      },
       onMaximize: () => controller.maximizePane(workspace.id, id),
       onClose: (focusAfter) =>
         pane.widgets.length > 1
@@ -298,9 +384,15 @@ export function WorkspaceCanvas({
       onRename: (name) => {
         if (widget) controller.panelAction(widget.id, { type: 'rename', title: name })
       },
-      onReplace: (kind, settings) => controller.replaceWidget(workspace.id, id, kind, settings),
+      // 替换一样丢掉当前面板的改动（#1323）：改过的先问，同「关闭」的确认框与静音设置。
+      onReplace: (kind, settings) =>
+        closing.request('replace', widget ? [widget] : [], () =>
+          controller.replaceWidget(workspace.id, id, kind, settings),
+        ),
       onClone: () => controller.cloneWidget(workspace.id, id),
       onMove: (direction) => controller.movePane(workspace.id, id, direction),
+      onSplit: (side) => controller.splitPane(workspace.id, id, side),
+      onMerge: (direction) => controller.mergePane(workspace.id, id, direction),
       onOpen: (newWindow) => {
         const nextId = `ws-${crypto.randomUUID()}`
         if (controller.copyWidgetToWorkspace(workspace.id, id, nextId)) onOpenWorkspace(nextId, newWindow)
@@ -331,28 +423,31 @@ export function WorkspaceCanvas({
       canMaximize: layout.panes.length > 1 && !narrow,
       canClose: layout.panes.length > 1 || widget !== null,
       canClone: layout.panes.length < MAX_PANES,
-      canMoveLeft: horizontalNeighbour(layout.tree, id, 'left') !== null,
-      canMoveRight: horizontalNeighbour(layout.tree, id, 'right') !== null,
+      canMove: byDirection((direction) => paneNeighbour(layout.tree, id, direction) !== null),
+      canMerge: byDirection((direction) => canMergePane(layout, id, direction)),
       canOpen: workspaceCount < MAX_WORKSPACES,
       hasOtherPanes: layout.panes.length > 1,
+      attention: tabMarks,
       trial: pane.widgets.some((item) => marked.includes(item.id)),
       actions,
     }
     return (
-      <div key={id} className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
-        {widget ? (
-          <ActivePanel
-            key={widget.id}
-            workspace={workspace}
-            widget={widget}
-            controller={controller}
-            openDialog={openDialog}
-            frame={frame}
-          />
-        ) : (
-          <PaneFrame {...frame} />
-        )}
-      </div>
+      <CatalogHostContext.Provider key={id} value={hostStore}>
+        <div className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
+          {widget ? (
+            <ActivePanel
+              key={widget.id}
+              workspace={workspace}
+              widget={widget}
+              controller={controller}
+              openDialog={openDialog}
+              frame={frame}
+            />
+          ) : (
+            <PaneFrame {...frame} />
+          )}
+        </div>
+      </CatalogHostContext.Provider>
     )
   }
 
@@ -397,6 +492,7 @@ export function WorkspaceCanvas({
         </nav>
       )}
       <div
+        ref={canvasRef}
         className={`kc-workspace-canvas${visiblePaneId ? ' is-single-pane' : ''}`}
         onPointerDownCapture={onDragStart}
       >

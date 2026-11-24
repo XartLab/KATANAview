@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
-import { withDerivatives, type Wanted } from '@katanaview/market'
+import { withDerivatives, type Wanted } from '@katanaview/market/with-derivatives'
 import { useMemo } from 'react'
 import { serviceSources } from '../../connections/service-sources'
 import type { Layer } from '../kit/types'

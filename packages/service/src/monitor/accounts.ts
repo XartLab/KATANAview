@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 把账户通道的连接（OKX、QMT 两个管理器各一份）并成监控要的那个形状：每条连接的 id、通道现状、用户有没有把它连上、给人看的原因。
-import { textOf, type Text } from '@katanaview/market/wire'
+import { textOf, type Text } from '@katanaview/market/wire/message'
 import type { AccountConnectionInfo } from './monitor.ts'
 
 type Channel = {

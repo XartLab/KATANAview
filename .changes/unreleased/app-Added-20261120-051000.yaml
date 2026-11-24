@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Local TDX files.** Connections now lets you add "本地通达信", which reads the market files your own TongDaXin (TDX) has already downloaded. Type the path of its vipdoc folder, then pick it in "China A-share data sources" for the symbol directory, daily bars and minute bars; Shanghai, Shenzhen and Beijing stocks, ETFs and indices get daily, 1-minute and 5-minute charts (15-minute, 30-minute, weekly and monthly are built from them). It works offline, never changes the TDX files, has no live quotes or adjustment, and shows the reason instead of an empty chart when the folder or a period is missing.'
+time: 2026-11-20T05:10:00.000000000+08:00

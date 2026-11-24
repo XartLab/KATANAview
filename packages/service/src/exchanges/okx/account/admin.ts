@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Message } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
 import type { AdminReply, ConnectionAdmin } from '../../../credential-admin.ts'
 import { parseRecord } from './credentials.ts'
 import { ConfigureError, NOT_CONNECTABLE, type OkxAccountManager } from './manager.ts'

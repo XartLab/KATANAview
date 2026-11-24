@@ -58,7 +58,8 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     await result.getByRole('button', { name: '在交易日志里打开' }).click()
     const journal = page.getByRole('region', { name: /^交易日志/ })
     // 日志开在左上的小格子里放不下整张表：先把这一格最大化。
-    await journal.getByRole('button', { name: '最大化' }).click()
+    await journal.getByRole('button', { name: '面板菜单' }).click()
+    await page.getByRole('menuitem', { name: '最大化' }).click()
     await journal.getByRole('button', { name: '交易', exact: true }).click()
     await journal
       .getByRole('grid', { name: /^交易表/ })

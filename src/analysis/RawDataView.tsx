@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DatasetField, DatasetTable } from '@katanaview/market/wire'
+import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
+import { type DatasetField, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { useLingui } from '@lingui/react/macro'
 import { useSyncExternalStore } from 'react'
 import { formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
+import { datasetZone, type DisplayZone } from '../time/zone'
 import type { AnalysisDefinition } from './definition'
 import { isUnavailable } from './format'
 import { callBindings, describeValue } from './raw-bindings'
@@ -18,9 +20,9 @@ import { ReasonText } from '../ui/ReasonText'
 
 type Translate = ReturnType<typeof useLingui>['t']
 
-const cellText = (value: unknown, field?: DatasetField): string => {
+const cellText = (value: unknown, field?: DatasetField, zone?: DisplayZone): string => {
   if (value === null || value === undefined) return '—'
-  if (field?.type === 'time' && typeof value === 'number') return formatDateTime(value)
+  if (field?.type === 'time' && typeof value === 'number') return formatDateTime(value, zone)
   return typeof value === 'object' ? JSON.stringify(value) : String(value as string | number | boolean)
 }
 
@@ -66,9 +68,11 @@ function Grid({ head, rows }: { head: readonly string[]; rows: readonly (readonl
   )
 }
 
-function EntryBlock({ entry }: { entry: RawEntry }) {
+function EntryBlock({ entry, display }: { entry: RawEntry; display: DisplayZone }) {
   const { t } = useLingui()
   const dataset = entry.dataset
+  // 数据集自己带交易所时区的（A 股），原数里的时刻也按它写，跟视图里那张表对得上。
+  const zone = datasetZone(display, dataset ? datasetTimeZone(String(entry.args.dataset)) : null)
   const title = dataset
     ? `${dataset.name} · ${String(entry.args.dataset)}`
     : describeValue({ call: entry.call, args: entry.args })
@@ -93,9 +97,9 @@ function EntryBlock({ entry }: { entry: RawEntry }) {
           <dt>{t`来源`}</dt>
           <dd>{source}</dd>
           <dt>{t`数据时点`}</dt>
-          <dd>{formatDateTime(table.asOf)}</dd>
+          <dd>{formatDateTime(table.asOf, zone)}</dd>
           <dt>{t`拿得到的时刻`}</dt>
-          <dd>{formatDateTime(table.availableAt)}</dd>
+          <dd>{formatDateTime(table.availableAt, zone)}</dd>
           <dt>{t`参数`}</dt>
           <dd>{JSON.stringify(entry.args.params ?? {})}</dd>
         </dl>
@@ -104,7 +108,7 @@ function EntryBlock({ entry }: { entry: RawEntry }) {
         ) : (
           <Grid
             head={dataset.fields.map((field) => (field.unit ? `${field.label} (${field.unit})` : field.label))}
-            rows={table.rows.map((row) => dataset.fields.map((field) => cellText(row[field.name], field)))}
+            rows={table.rows.map((row) => dataset.fields.map((field) => cellText(row[field.name], field, zone)))}
           />
         )}
       </>
@@ -124,14 +128,14 @@ function EntryBlock({ entry }: { entry: RawEntry }) {
 export function RawDataView({ log, definition }: { log: RawLog; definition: AnalysisDefinition }) {
   const { t } = useLingui()
   // 显示时区变了跟着重画（决策记录 0023）：下面每一块的时刻都按它写。
-  useDisplayZone()
+  const display = useDisplayZone()
   const entries = useSyncExternalStore(log.subscribe, log.entries, log.entries)
   const bindings = callBindings(definition)
   return (
     <div className="kc-an-raw">
       {entries.length === 0 && <p className="kc-an-raw-note">{t`这份工具没有取数`}</p>}
       {entries.map((entry) => (
-        <EntryBlock key={entry.id} entry={entry} />
+        <EntryBlock key={entry.id} entry={entry} display={display} />
       ))}
       {bindings.length > 0 && (
         <section className="kc-an-raw-entry" aria-label={t`读数从哪来`}>

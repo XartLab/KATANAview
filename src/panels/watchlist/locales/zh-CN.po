@@ -21,6 +21,11 @@ msgstr "；认不出 {unknownCount, plural, other {# 个}}：{unknownList}"
 msgid "（{0}）"
 msgstr "（{0}）"
 
+#. placeholder {0}: valid.length
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "{0, plural, other {# 个有效}}，{invalid, plural, other {# 个无效}}，{existing, plural, other {# 个已在列表里}}"
+msgstr "{0, plural, other {# 个有效}}，{invalid, plural, other {# 个无效}}，{existing, plural, other {# 个已在列表里}}"
+
 #. placeholder {0}: row.members.length
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
@@ -32,6 +37,16 @@ msgstr "{0, plural, other {合并了 # 个市场}}"
 msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
 msgstr "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
+
+#. placeholder {0}: names[key].name
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "{0}上限"
+msgstr "{0}上限"
+
+#. placeholder {0}: names[key].name
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "{0}下限"
+msgstr "{0}下限"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
@@ -92,13 +107,26 @@ msgstr "24h 成交额"
 msgid "24h 涨跌"
 msgstr "24h 涨跌"
 
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "600519 000001 300750，空格、逗号、换行隔开；也认 SH600519、600519.SH"
+msgstr "600519 000001 300750，空格、逗号、换行隔开；也认 SH600519、600519.SH"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
 msgstr "A 股"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "A 股快照里没有这只品种（只含沪深京股票，不含 ETF、指数）"
+msgstr "A 股快照里没有这只品种（只含沪深京股票，不含 ETF、指数）"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "一个都不选是全部"
 msgstr "一个都不选是全部"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "上涨占比"
+msgstr "上涨占比"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "上移一行"
@@ -113,18 +141,39 @@ msgctxt "分组"
 msgid "不分组"
 msgstr "不分组"
 
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "不是 6 位代码"
+msgstr "不是 6 位代码"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "不认识的榜单：{list}"
 msgstr "不认识的榜单：{list}"
+
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "不限"
+msgstr "不限"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "个品种"
 msgstr "个品种"
 
+#: src/panels/watchlist/spec.tsx
+msgid "中位数"
+msgstr "中位数"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "中位涨跌"
+msgstr "中位涨跌"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "交易所"
 msgstr "交易所"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "今天不在涨停池里"
+msgstr "今天不在涨停池里"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
@@ -140,6 +189,10 @@ msgstr "从列表移除"
 msgid "从列表移除 {0, plural, other {# 个}}"
 msgstr "从列表移除 {0, plural, other {# 个}}"
 
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "代码段不认识"
+msgstr "代码段不认识"
+
 #: src/panels/watchlist/HotListTable.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "价格"
@@ -152,6 +205,10 @@ msgstr "先联动"
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "全部交易所"
 msgstr "全部交易所"
+
+#: src/panels/watchlist/watchlist-filters.ts
+msgid "全部板块"
+msgstr "全部板块"
 
 #: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/watchlist-filters.ts
@@ -168,6 +225,16 @@ msgctxt "tooltip"
 msgid "最后一个列表不能删"
 msgstr "最后一个列表不能删"
 
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "最弱"
+msgstr "最弱"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "最强"
+msgstr "最强"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "最新价"
 msgstr "最新价"
@@ -175,6 +242,19 @@ msgstr "最新价"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
 msgstr "分组名"
+
+#: src/panels/watchlist/RemoveSectionDialog.tsx
+msgid "分组和其中的品种都会从这个列表里删掉，不能撤销。"
+msgstr "分组和其中的品种都会从这个列表里删掉，不能撤销。"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "分组标题行上写组内哪个涨跌统计（只算有行情的品种）"
+msgstr "分组标题行上写组内哪个涨跌统计（只算有行情的品种）"
+
+#: src/panels/watchlist/spec.tsx
+msgid "分组统计"
+msgstr "分组统计"
 
 #: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
@@ -196,6 +276,7 @@ msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡�
 msgstr "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
 
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/RemoveSectionDialog.tsx
 msgid "删除"
 msgstr "删除"
 
@@ -216,6 +297,10 @@ msgstr "删除「{listName}」和里面的 {count, plural, other {# 个品种}}�
 msgid "删除分组（品种留下）"
 msgstr "删除分组（品种留下）"
 
+#: src/panels/watchlist/RemoveSectionDialog.tsx
+msgid "删除分组「{name}」和其中 {count, plural, other {# 个品种}}？"
+msgstr "删除分组「{name}」和其中 {count, plural, other {# 个品种}}？"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组和其中 {count, plural, other {# 个品种}}"
 msgstr "删除分组和其中 {count, plural, other {# 个品种}}"
@@ -223,6 +308,23 @@ msgstr "删除分组和其中 {count, plural, other {# 个品种}}"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组和其中品种"
 msgstr "删除分组和其中品种"
+
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "加入「{listName}」"
+msgstr "加入「{listName}」"
+
+#. placeholder {0}: valid.length
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "加入「{listName}」（{0}）"
+msgstr "加入「{listName}」（{0}）"
+
+#: src/panels/watchlist/spec.tsx
+msgid "加入以来"
+msgstr "加入以来"
+
+#: src/panels/watchlist/spec.tsx
+msgid "加入日"
+msgstr "加入日"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
@@ -241,7 +343,10 @@ msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/ImportDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/RangesDialog.tsx
+#: src/panels/watchlist/RemoveSectionDialog.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -257,6 +362,10 @@ msgstr "取消收藏：{listName}"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "取消改名"
 msgstr "取消改名"
+
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
+msgstr "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
 
 #: src/panels/watchlist/spec.tsx
 msgid "合并"
@@ -275,6 +384,19 @@ msgstr "合并行时不能手动排顺序：先在设置里把行模式换回普
 #: src/panels/watchlist/spec.tsx
 msgid "品种"
 msgstr "品种"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "品种目录没给板块（只有 A 股股票与 ETF 有）"
+msgstr "品种目录没给板块（只有 A 股股票与 ETF 有）"
+
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "品种目录还没取到，这里只核了写法。"
+msgstr "品种目录还没取到，这里只核了写法。"
+
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "品种目录里没有"
+msgstr "品种目录里没有"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
@@ -332,8 +454,29 @@ msgid "导入"
 msgstr "导入"
 
 #: src/panels/watchlist/ListsDialog.tsx
+msgid "导入 A 股…"
+msgstr "导入 A 股…"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "导入 A 股自选：粘贴代码或券商导出的文件，先预览再加进当前列表"
+msgstr "导入 A 股自选：粘贴代码或券商导出的文件，先预览再加进当前列表"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "导入 A 股自选…"
+msgstr "导入 A 股自选…"
+
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "导入自选"
+msgstr "导入自选"
+
+#: src/panels/watchlist/ListsDialog.tsx
 msgid "导入自选列表文件"
 msgstr "导入自选列表文件"
+
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "导入预览"
+msgstr "导入预览"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "导出：{listName}"
@@ -367,6 +510,10 @@ msgstr "已删分组「{sectionName}」和其中 {count, plural, other {# 个品
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "已删除「{listName}」"
 msgstr "已删除「{listName}」"
+
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "已在列表里"
+msgstr "已在列表里"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "已复制到「{listName}」：{count, plural, other {# 个}}"
@@ -408,6 +555,10 @@ msgstr "已经在最上面"
 msgid "已经在最下面"
 msgstr "已经在最下面"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已置顶"
+msgstr "已置顶"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "市场"
 msgstr "市场"
@@ -420,9 +571,17 @@ msgstr "市场类型"
 msgid "平均涨跌"
 msgstr "平均涨跌"
 
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "应用"
+msgstr "应用"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "开盘价"
 msgstr "开盘价"
+
+#: src/panels/watchlist/spec.tsx
+msgid "总市值"
+msgstr "总市值"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "成交量"
@@ -459,6 +618,15 @@ msgstr "持仓量"
 #: src/panels/watchlist/watchlist-order.ts
 msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
 msgstr "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
+
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "按范围留下品种，留空的一头不限。没有这一列数的品种在筛选开着时不显示。"
+msgstr "按范围留下品种，留空的一头不限。没有这一列数的品种在筛选开着时不显示。"
+
+#: src/panels/watchlist/RangesDialog.tsx
+#: src/panels/watchlist/spec.tsx
+msgid "换手"
+msgstr "换手"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "换手榜"
@@ -505,6 +673,24 @@ msgstr "改名"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "改名：{listName}"
 msgstr "改名：{listName}"
+
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "数不对：要填数字，下限不能大于上限"
+msgstr "数不对：要填数字，下限不能大于上限"
+
+#: src/panels/watchlist/RangesDialog.tsx
+#: src/panels/watchlist/spec.tsx
+msgid "数值筛选"
+msgstr "数值筛选"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "数值筛选：按涨幅、换手、量比的范围留下品种"
+msgstr "数值筛选：按涨幅、换手、量比的范围留下品种"
+
+#: src/panels/watchlist/spec.tsx
+msgid "数值筛选…"
+msgstr "数值筛选…"
 
 #. placeholder {0}: formatTime(asOf)
 #: src/panels/watchlist/HotListBody.tsx
@@ -570,6 +756,11 @@ msgstr "日内涨跌"
 msgid "日内跌幅榜"
 msgstr "日内跌幅榜"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "早先加进来的品种没有记加入时间与价"
+msgstr "早先加进来的品种没有记加入时间与价"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
 msgstr "昨收价"
@@ -601,12 +792,21 @@ msgid "本机服务的连接里没有数据集 {0}。"
 msgstr "本机服务的连接里没有数据集 {0}。"
 
 #: src/panels/watchlist/spec.tsx
+msgctxt "交易板块"
+msgid "板块"
+msgstr "板块"
+
+#: src/panels/watchlist/spec.tsx
 msgid "标准行"
 msgstr "标准行"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "榜单"
 msgstr "榜单"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "正在取 A 股快照…"
+msgstr "正在取 A 股快照…"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "正在取「{listName}」…"
@@ -637,6 +837,11 @@ msgstr "没有别的列表"
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "没有涨跌停价：行情没给昨收，或这个品种不设涨跌幅"
+msgstr "没有涨跌停价：行情没给昨收，或这个品种不设涨跌幅"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没有连接提供「{name}」"
 msgstr "没有连接提供「{name}」"
@@ -658,13 +863,34 @@ msgstr "没连数据源，价格都不显示。"
 msgid "沪"
 msgstr "沪"
 
+#: src/panels/watchlist/spec.tsx
+msgid "流通市值"
+msgstr "流通市值"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "涨停"
+msgstr "涨停"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "涨停价 / 跌停价：昨收按规则表的涨跌幅算"
+msgstr "涨停价 / 跌停价：昨收按规则表的涨跌幅算"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "涨停榜"
 msgstr "涨停榜"
 
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "涨幅"
+msgstr "涨幅"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "涨幅榜"
 msgstr "涨幅榜"
+
+#: src/panels/watchlist/spec.tsx
+msgid "涨跌停价"
+msgstr "涨跌停价"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
@@ -761,6 +987,11 @@ msgstr "热门榜的交易所"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
+msgid "现价到涨停价还差的比例"
+msgstr "现价到涨停价还差的比例"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
 msgid "现货没有持仓量"
 msgstr "现货没有持仓量"
 
@@ -788,27 +1019,63 @@ msgstr "笔记…"
 msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
 msgstr "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
 
+#: src/panels/watchlist/spec.tsx
+msgid "等权平均"
+msgstr "等权平均"
+
 #: src/panels/watchlist/WatchlistFilterTool.tsx
 msgctxt "tooltip"
 msgid "筛选：{label}"
 msgstr "筛选：{label}"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "筛选隐藏了 {hidden, plural, other {# 只}}"
+msgstr "筛选隐藏了 {hidden, plural, other {# 只}}"
 
 #: src/panels/watchlist/WatchlistListTool.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "管理列表…"
 msgstr "管理列表…"
 
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "粘贴代码，或选券商导出的 txt、csv、blk 文件（通达信、同花顺、东方财富的导出表带「代码」列即可）。文件只在本机读，不上传。"
+msgstr "粘贴代码，或选券商导出的 txt、csv、blk 文件（通达信、同花顺、东方财富的导出表带「代码」列即可）。文件只在本机读，不上传。"
+
 #: src/panels/watchlist/spec.tsx
 msgid "紧凑"
 msgstr "紧凑"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内上涨占比：{count} 只有行情的品种里 {up} 只在涨"
+msgstr "组内上涨占比：{count} 只有行情的品种里 {up} 只在涨"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内中位 24h 涨跌：组里有行情的品种取中间那只"
+msgstr "组内中位 24h 涨跌：组里有行情的品种取中间那只"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组内平均 24h 涨跌：组里有行情的品种等权平均"
 msgstr "组内平均 24h 涨跌：组里有行情的品种等权平均"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内涨得最多的：{code}"
+msgstr "组内涨得最多的：{code}"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内跌得最多的：{code}"
+msgstr "组内跌得最多的：{code}"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组里 {total} 个品种"
 msgstr "组里 {total} 个品种"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组里还没有行情"
+msgstr "组里还没有行情"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "置顶"
+msgstr "置顶"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
@@ -862,6 +1129,10 @@ msgctxt "tooltip"
 msgid "表格设置：列、行距"
 msgstr "表格设置：列、行距"
 
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "要导入的代码"
+msgstr "要导入的代码"
+
 #. placeholder {0}: row.quote
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "计价 {0}"
@@ -892,6 +1163,10 @@ msgstr "资金费率"
 msgid "跌幅榜"
 msgstr "跌幅榜"
 
+#: src/panels/watchlist/spec.tsx
+msgid "距涨停"
+msgstr "距涨停"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "跳空"
 msgstr "跳空"
@@ -919,6 +1194,11 @@ msgctxt "tooltip"
 msgid "还没有价格：数据源没连，或者还没推过来"
 msgstr "还没有价格：数据源没连，或者还没推过来"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "这个品种没有 A 股快照数据"
+msgstr "这个品种没有 A 股快照数据"
+
 #. placeholder {0}: data.dataset
 #. placeholder {1}: data.source
 #: src/panels/watchlist/HotListBody.tsx
@@ -944,6 +1224,7 @@ msgid "连接…"
 msgstr "连接…"
 
 #: src/panels/watchlist/hot-lists.ts
+#: src/panels/watchlist/spec.tsx
 msgid "连板"
 msgstr "连板"
 
@@ -954,6 +1235,23 @@ msgstr "连板数"
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
 msgstr "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
+
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "选择导入文件"
+msgstr "选择导入文件"
+
+#: src/panels/watchlist/ImportDialog.tsx
+msgid "选文件…"
+msgstr "选文件…"
+
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "重置"
+msgstr "重置"
+
+#: src/panels/watchlist/RangesDialog.tsx
+#: src/panels/watchlist/spec.tsx
+msgid "量比"
+msgstr "量比"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "首次封板时间"

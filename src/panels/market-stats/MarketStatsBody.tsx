@@ -2,7 +2,7 @@
 import { translateText } from '../../i18n/translate-message'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { bandGrouping } from '../kit/book-band'

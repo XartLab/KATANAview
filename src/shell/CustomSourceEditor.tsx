@@ -14,6 +14,8 @@ import {
   type CustomSourceSummary,
 } from '../connections/custom-sources'
 import { Button } from '../ui/Button'
+import { CapabilityTable } from './CapabilityTable'
+import { CustomVenues } from './CustomVenues'
 import { Select } from '../ui/Select'
 import { inputClass } from '../ui/TextInput'
 import { TextInput } from '../ui/TextInput'
@@ -62,8 +64,10 @@ export function CustomSourceEditor({
   // 选项跟着配置原文走：选过的还在配置里就用它，不在了（或还没选）用配置里的第一个。
   const options = configuredDatasets(text)
   const definition = options.find((item) => item.id === chosen) ?? options[0]
-  const dataset = definition.id
-  const keys = datasetParamKeys(definition)
+  // 只接记录型 schema 的源（没有 datasets 段）没有表格可试取：保存时服务做一致性检查，结果写在下面。
+  const previewable = definition !== undefined
+  const dataset = definition?.id ?? ''
+  const keys = definition ? datasetParamKeys(definition) : []
   const needsToken = editing === null || editing.auth !== 'none'
 
   const tryOnce = async () => {
@@ -84,18 +88,21 @@ export function CustomSourceEditor({
   const save = async () => {
     setBusy(true)
     setOutcome(null)
-    const tried = await client.preview({
-      text,
-      dataset,
-      params: previewParams(Object.fromEntries(keys.map((key) => [key, params[key] ?? '']))),
-      ...(token === '' ? {} : { token }),
-    })
-    if (!tried.ok) {
-      setBusy(false)
-      setOutcome({ kind: 'failure', failure: tried })
-      return
+    if (previewable) {
+      const tried = await client.preview({
+        text,
+        dataset,
+        params: previewParams(Object.fromEntries(keys.map((key) => [key, params[key] ?? '']))),
+        ...(token === '' ? {} : { token }),
+      })
+      if (!tried.ok) {
+        setBusy(false)
+        setOutcome({ kind: 'failure', failure: tried })
+        return
+      }
     }
-    const saved = editing ? await client.update(editing.id, text) : await client.create(text)
+    const given = token === '' ? undefined : token
+    const saved = editing ? await client.update(editing.id, text, given) : await client.create(text, given)
     if (!saved.ok) {
       setBusy(false)
       setOutcome({ kind: 'failure', failure: saved })
@@ -149,7 +156,7 @@ export function CustomSourceEditor({
         className={inputClass({ multiline: true, className: 'kc-custom-config' })}
         spellCheck={false}
         value={text}
-        placeholder={t`粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats`}
+        placeholder={t`粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats`}
         disabled={busy}
         onChange={(event) => setText(event.target.value)}
       />
@@ -166,16 +173,20 @@ export function CustomSourceEditor({
           placeholder={editing?.tokenStored ? t`已保存一份（不再显示），填了就换掉` : ''}
           onChange={(event) => setToken(event.target.value)}
         />
-        <span className="kc-custom-label">{t`试取的数据集`}</span>
-        <Select
-          value={dataset}
-          label={t`试取的数据集`}
-          options={options.map((item) => [item.id, `${item.id} · ${item.name}`] as const)}
-          onValue={(next) => {
-            setChosen(next)
-            setOutcome(null)
-          }}
-        />
+        {previewable && (
+          <>
+            <span className="kc-custom-label">{t`试取的数据集`}</span>
+            <Select
+              value={dataset}
+              label={t`试取的数据集`}
+              options={options.map((item) => [item.id, `${item.id} · ${item.name}`] as const)}
+              onValue={(next) => {
+                setChosen(next)
+                setOutcome(null)
+              }}
+            />
+          </>
+        )}
         {keys.map((key) => (
           <ParamInput
             key={`${dataset}.${key}`}
@@ -187,9 +198,11 @@ export function CustomSourceEditor({
         ))}
       </div>
       <div className="kc-custom-actions">
-        <Button size="sm" disabled={busy || text.trim() === ''} onClick={() => void tryOnce()}>
-          {t`试取一次`}
-        </Button>
+        {previewable && (
+          <Button size="sm" disabled={busy || text.trim() === ''} onClick={() => void tryOnce()}>
+            {t`试取一次`}
+          </Button>
+        )}
         <Button variant="primary" size="sm" disabled={busy || text.trim() === ''} onClick={() => void save()}>
           {t`保存`}
         </Button>
@@ -210,6 +223,8 @@ export function CustomSourceEditor({
       </div>
       {outcome?.kind === 'failure' && <FailureNote failure={outcome.failure} />}
       {outcome?.kind === 'preview' && <PreviewTable preview={outcome.preview} />}
+      {editing && (editing.schemas?.length ?? 0) > 0 && <CapabilityTable source={editing} />}
+      <CustomVenues client={client} />
     </section>
   )
 }

@@ -110,6 +110,43 @@ describe('引擎调用方：必须带实例', () => {
   })
 })
 
+describe('引擎委托号去重只在实例名下（#1495）', () => {
+  // 「功能不在就会失败」：把 placeEngine 的去重换回按整个账户找（ordersOf(account).find(clientId)），这条立刻红（B 拿到 A 的委托号）。
+  it('实例 A、B 先后用同一个引擎委托号：B 的单照常过检查、下出去，拿到自己的委托号；A 再来一次仍是 A 的那张', async () => {
+    const { gateway, account, ledger } = await setup()
+    const first = gateway.place(req(account, 'buy', '1'), 'engine', call({ instance: 'inst-a', clientOrderId: 'c-1' }))
+    expect(first).toMatchObject({ ok: true })
+    const other = gateway.place(req(account, 'buy', '1'), 'engine', call({ instance: 'inst-b', clientOrderId: 'c-1' }))
+    expect(other).toMatchObject({ ok: true })
+    const firstId = (first as { id: string }).id
+    const otherId = (other as { id: string }).id
+    expect(otherId).not.toBe(firstId)
+    expect(orders(ledger)).toHaveLength(2)
+    const owner = new Map(intents(ledger).map((intent) => [intent.id, intent.strategyId]))
+    expect(orders(ledger).map((order) => [order.id, owner.get(order.intentId ?? ''), order.clientId])).toEqual(
+      expect.arrayContaining([
+        [firstId, 'inst-a', 'c-1'],
+        [otherId, 'inst-b', 'c-1'],
+      ]),
+    )
+    // A 自己重试：还是 A 的那张，不重复下
+    const again = gateway.place(req(account, 'buy', '1'), 'engine', call({ instance: 'inst-a', clientOrderId: 'c-1' }))
+    expect(again).toMatchObject({ ok: true, id: firstId })
+    expect(orders(ledger)).toHaveLength(2)
+  })
+
+  it('B 的单按它自己的检查被拒（超过 B 的最大仓位），不会拿到 A 的委托号', async () => {
+    const { gateway, account } = await setup()
+    gateway.place(req(account, 'buy', '1'), 'engine', call({ instance: 'inst-a', clientOrderId: 'c-1' }))
+    const other = gateway.place(
+      req(account, 'buy', '3'),
+      'engine',
+      call({ instance: 'inst-b', clientOrderId: 'c-1', limits: { maxPosition: '2', maxOrderNotional: '1000' } }),
+    )
+    expect(failure(other)).toMatchObject({ rule: 'max_position' })
+  })
+})
+
 describe('实例额度（下单前拦）', () => {
   it('超过最大仓位：拒，原因写最大仓位，被拒的也记一条意图（verdict rejected，rulesHit max_position），不下单', async () => {
     const { gateway, account, ledger } = await setup()

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // OKX 适配器测试共用的夹具（放在 dev/ 里：它要引假 OKX）：起一个假 OKX，造真的 okx-api 实现的 OkxRest / OkxStream 连它，再造适配器。
-import { textOf, type ServedSource, type ServiceClock, type Text } from '@katanaview/market/wire'
+import { textOf, type Text } from '@katanaview/market/wire/message'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { FAKE_NOW } from './fake-okx-data.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createOkxAdapter, type OkxAdapter } from '../exchanges/okx/adapter.ts'

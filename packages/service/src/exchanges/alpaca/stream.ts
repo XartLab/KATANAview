@@ -7,7 +7,7 @@
 // 密钥只在 auth 消息里发一次（auth 的内容不进日志）；鉴权失败（402）不再重连：密钥不对，重连只会刷屏，报给上层（manager 把连接标成被拒）。
 // 断了按退避重连（reconnecting-socket.ts），重连上以后重新订，并告诉监听者「这是重连」，它们据此去 REST 补断开期间错过的数据。
 
-import { textOf, type Message, type Text } from '@katanaview/market/wire'
+import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import type { Network } from '../../network/network.ts'
 import type { BackoffOptions } from '../backoff.ts'
 import { createReconnectingSocket, type CloseInfo, type ReconnectingSocket } from '../reconnecting-socket.ts'

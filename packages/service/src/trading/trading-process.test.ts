@@ -3,7 +3,7 @@
 // KATANA_DATA_DIR 给运行的 token 开一份落盘的交易库；场所间谍（dev/venue-spy.ts）把每次 submit 写进日志文件，并能让 submit 卡住不回话。
 // 进程内的测试做不到：强杀（SIGKILL）没有机会收尾，库文件上的独占锁是系统在进程死掉时放的。
 
-import { textOf } from '@katanaview/market/wire'
+import { textOf } from '@katanaview/market/wire/message'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

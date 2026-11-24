@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
-import type { Trade } from '@katanaview/market'
+import type { Trade } from '@katanaview/market/datafeed'
 import { futuresRoutes } from '../../dev/binance-test-support.ts'
 import { AFTER_WAIT_MS, createPairing, quoteFromRaw } from './top-of-book.ts'
 import { tradeFromRaw } from './trades.ts'

@@ -19,10 +19,10 @@ import {
   type DrawdownTrack,
   type EngineBudgetResult,
   type EngineBudgetState,
-  type EngineSnapshot,
   type InstanceBudget,
   type RelaxRules,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/engine-budget'
+import { type EngineSnapshot } from '@katanaview/market/wire/engine'
 
 const FORMAT = 1
 

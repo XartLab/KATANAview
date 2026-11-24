@@ -8,14 +8,10 @@
 
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { RawPrint, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
-import { closedBars } from '@katanaview/market'
-import {
-  replayTradesGap,
-  type ReplayRegistry,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { closedBars } from '@katanaview/market/history-replay'
+import { replayTradesGap, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
+import { type ServedSource } from '@katanaview/market/wire/source'
 
 /** 交易模块需要范围里的哪几样（SourceScope 的子集；这里不引 sources.ts，免得循环）。 */
 export type ReplayScope = {

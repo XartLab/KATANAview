@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zonedParts, zonedWallToTime } from '@katanaview/chart'
-import { MACRO_CALENDAR } from '@katanaview/market/wire'
+import { MACRO_CALENDAR } from '@katanaview/market/wire/macro'
 import type { DatasetProvider } from '../connections/sources'
 import { type DisplayZone } from '../time/zone'
 

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Six new building blocks for analysis tools.** Tools and extension packs can now use a limit-up ladder, an intraday event timeline, an attribution bar chart, a date-range picker that feeds the tool's parameters, an economic-event calendar and a technical-rating dial. The assistant knows how to use them when it builds a tool for you."
+time: 2026-11-20T23:15:01Z
