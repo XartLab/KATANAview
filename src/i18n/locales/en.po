@@ -7239,6 +7239,7 @@ msgctxt "button"
 msgid "在其他市场里找"
 msgstr "Search other markets"
 
+#: src/shell/Gate.tsx
 #: src/shell/WorkspaceMenu.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
 msgid "在其他窗口"
@@ -7946,6 +7947,7 @@ msgstr "Crash recovery data cannot be read: {detail}"
 
 #: src/logging/log.ts
 #: src/shell/App.tsx
+#: src/shell/Gate.tsx
 #: src/shell/my-stuff.ts
 #: src/shell/WorkspaceManagerDialog.tsx
 #: src/shell/WorkspaceMenu.tsx

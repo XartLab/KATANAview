@@ -7239,6 +7239,7 @@ msgctxt "button"
 msgid "在其他市场里找"
 msgstr "在其他市场里找"
 
+#: src/shell/Gate.tsx
 #: src/shell/WorkspaceMenu.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
 msgid "在其他窗口"
@@ -7946,6 +7947,7 @@ msgstr "崩溃恢复读不出来：{detail}"
 
 #: src/logging/log.ts
 #: src/shell/App.tsx
+#: src/shell/Gate.tsx
 #: src/shell/my-stuff.ts
 #: src/shell/WorkspaceManagerDialog.tsx
 #: src/shell/WorkspaceMenu.tsx

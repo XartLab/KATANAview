@@ -163,6 +163,17 @@ export const initialWorkspaceState = (): WorkspaceState => initialWorkspace(defa
 /** 两个空格子的工作区：测试和「新标签」用，不是首屏。 */
 export const emptyWorkspaceState = (): WorkspaceState => initialWorkspace(emptyLayout())
 
+/**
+ * 最近用过的在前：当前的（activeWorkspaceId）最前，其余按上次打开的时刻（openedAt）新的在前。
+ * 「直接打开应用该进哪个」（store 的 freeWorkspaceId）与开屏页的工作区列表（#1351）用这同一个口径。
+ */
+export const recentWorkspaces = (state: Pick<WorkspaceState, 'activeWorkspaceId' | 'workspaces'>): ConsoleWorkspace[] =>
+  [...state.workspaces].sort(
+    (a, b) =>
+      Number(b.id === state.activeWorkspaceId) - Number(a.id === state.activeWorkspaceId) ||
+      (b.openedAt ?? 0) - (a.openedAt ?? 0),
+  )
+
 export function activeWorkspace(state: WorkspaceState): ConsoleWorkspace {
   return state.workspaces.find((item) => item.id === state.activeWorkspaceId) ?? state.workspaces[0]
 }

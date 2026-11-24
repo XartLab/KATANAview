@@ -137,6 +137,7 @@ import { panelName, specFor } from '../panels/registry'
 import { placeNewPanel } from './catalog-drop'
 import {
   activeWorkspace,
+  recentWorkspaces,
   addPaneWidget,
   defaultLayout,
   inheritedLink,
@@ -1569,12 +1570,7 @@ export function createConsoleController(
       await locks.refresh()
       const taken = locks.elsewhere()
       const state = store.state.workspace
-      const recent = [...state.workspaces].sort(
-        (a, b) =>
-          Number(b.id === state.activeWorkspaceId) - Number(a.id === state.activeWorkspaceId) ||
-          (b.openedAt ?? 0) - (a.openedAt ?? 0),
-      )
-      const free = recent.find((workspace) => !taken.has(workspace.id))
+      const free = recentWorkspaces(state).find((workspace) => !taken.has(workspace.id))
       if (free) return free.id
       const id = `ws-${crypto.randomUUID()}`
       return created(addWorkspace(state, id), id)

@@ -1856,6 +1856,25 @@ html.is-pane-dragging * {
 .kc-gate-readout .k-lcd.is-empty > .v {
   text-align: center;
 }
+/* 工作区列表（#1351）：自选的行皮（kc-wl-grid / kc-wl-row，panel.css），两列：名字、「在其他窗口」。最多 8 个工作区（MAX_WORKSPACES），不滚。 */
+.kc-gate-workspaces {
+  --inset-x: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-top: 1px solid var(--line-100);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-gate-workspaces .kc-wl-col {
+  align-items: center;
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-gate-workspaces .kc-wl-col.is-end {
+  justify-content: flex-end;
+  color: var(--ink-300);
+}
 .kc-gate-actions {
   display: flex;
   justify-content: flex-end;
