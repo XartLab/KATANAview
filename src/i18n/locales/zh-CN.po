@@ -5636,6 +5636,10 @@ msgstr "分析工具"
 msgid "panel.group.analysis-tools.title"
 msgstr "分析工具"
 
+#: src/connections/agent-trust.ts
+msgid "分析工具定义"
+msgstr "分析工具定义"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis.title"

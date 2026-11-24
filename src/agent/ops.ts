@@ -29,7 +29,7 @@ import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/split-tree'
 import { DROP_ZONES, isDropZone } from '../workspace/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
-import { datasetTrust } from '../connections/agent-trust'
+import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent-trust'
 import { listDatasets, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 
@@ -121,7 +121,8 @@ export const PLATFORM: ReadTrust = { trust: 'platform' }
 export type ReadSpec<A extends unknown[], R> = {
   kind: 'read'
   resource: Resource
-  trust: ReadTrust | ((...args: A) => ReadTrust)
+  /** 读之前判：给了函数就按这次的上下文与参数算（读数据集按编号，读工作台按读到的面板，#1272）。 */
+  trust: ReadTrust | ((ctx: OpContext, ...args: A) => ReadTrust)
   run: (ctx: OpContext, ...args: A) => R
 }
 
@@ -167,6 +168,21 @@ const write = <A extends unknown[], R, Res extends Resource = Resource>(
   kind: 'write',
   ...spec,
 })
+
+/**
+ * 分析组件的定义是不是外部文字（#1272）：设置里 authored 的那几项（分析工具的定义）写了东西，而这个面板带着 Agent 的标记、
+ * 人还没核对（#712）。人在本机写的、人核对过的算平台的。导入的定义也该算外部的，等有了导入路径（定义上能看出是导入的）再加在这里。
+ */
+function externalDefinition(widget: PanelInstance): boolean {
+  if (!widget.origin || widget.verified !== false) return false
+  return specFor(widget.kind).fields.some((field) => {
+    const value = widget.config.settings[field.key]
+    return field.authored === true && value !== undefined && value !== ''
+  })
+}
+/** 读回的这些面板里只要有一个的定义是外部文字，这次读就按 external 记（来源「分析工具定义」）。 */
+const definitionsTrust = (widgets: readonly PanelInstance[]): ReadTrust =>
+  widgets.some(externalDefinition) ? { trust: 'external', source: ANALYSIS_DEFINITIONS } : PLATFORM
 
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   const spec = specFor(widget.kind)
@@ -344,28 +360,37 @@ const sourceField = (field: FieldSpec): FieldSpec => {
 
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
-  describe: read('state', PLATFORM, ({ controller, visible }) => {
-    const state = controller.store.state.workspace
-    const active = visible(state.activeWorkspaceId) ? state.activeWorkspaceId : null
-    return {
-      activeWorkspaceId: active,
-      workspaces: state.workspaces
-        .filter((workspace) => visible(workspace.id))
-        .map((workspace) => ({
-          id: workspace.id,
-          name: displayName(workspace),
-          market: workspace.market,
-          sync: workspace.sync,
-          focusedPaneId: workspace.layout.focusedPaneId,
-          maximizedPaneId: workspace.layout.maximizedPaneId,
-          panes: workspace.layout.panes.map((pane) => ({
-            id: pane.id,
-            activeWidgetId: pane.widgets[pane.activeWidgetIndex]?.id ?? null,
-            widgets: pane.widgets.map((widget) => describeWidget(controller, widget)),
+  describe: read(
+    'state',
+    ({ controller, visible }) =>
+      definitionsTrust(
+        controller.store.state.workspace.workspaces
+          .filter((workspace) => visible(workspace.id))
+          .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets)),
+      ),
+    ({ controller, visible }) => {
+      const state = controller.store.state.workspace
+      const active = visible(state.activeWorkspaceId) ? state.activeWorkspaceId : null
+      return {
+        activeWorkspaceId: active,
+        workspaces: state.workspaces
+          .filter((workspace) => visible(workspace.id))
+          .map((workspace) => ({
+            id: workspace.id,
+            name: displayName(workspace),
+            market: workspace.market,
+            sync: workspace.sync,
+            focusedPaneId: workspace.layout.focusedPaneId,
+            maximizedPaneId: workspace.layout.maximizedPaneId,
+            panes: workspace.layout.panes.map((pane) => ({
+              id: pane.id,
+              activeWidgetId: pane.widgets[pane.activeWidgetIndex]?.id ?? null,
+              widgets: pane.widgets.map((widget) => describeWidget(controller, widget)),
+            })),
           })),
-        })),
-    }
-  }),
+      }
+    },
+  ),
   /** 新面板目录（按市场裁剪后），path 是菜单路径。 */
   catalog: read('state', PLATFORM, (_ctx, market: MarketScope = 'all') =>
     flattenCatalog(catalogFor(market, withPackTools(CATALOG, packTools()))),
@@ -388,10 +413,17 @@ export const OPS = {
       })),
     }
   }),
-  widget: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
-    const found = findWidget(controller.store.state.workspace, widgetId)
-    return found && visible(found.workspace.id) ? describeWidget(controller, found.widget) : null
-  }),
+  widget: read(
+    'state',
+    ({ controller, visible }, widgetId: string) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return definitionsTrust(found && visible(found.workspace.id) ? [found.widget] : [])
+    },
+    ({ controller, visible }, widgetId: string) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return found && visible(found.workspace.id) ? describeWidget(controller, found.widget) : null
+    },
+  ),
   /**
    * 研究白板的内容（精简 JSON：元素类型、文字、位置、连线关系，加上还没人接受的建议）。不是白板面板或范围外返回 null。
    * 改白板只有一条路：exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })，人接受后才生效。
@@ -493,7 +525,7 @@ export const OPS = {
   /** 取一张数据集的表；external 的整张表包在分隔里给（content），platform 的给 rows。调用就算读过，不管取没取到。 */
   dataset: read(
     'state',
-    (id: string): ReadTrust =>
+    (_ctx, id: string): ReadTrust =>
       datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
     ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
   ),
