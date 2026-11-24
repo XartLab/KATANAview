@@ -37,7 +37,19 @@ async function serve(): Promise<string> {
 
 describe('请求口不连链路本地与元数据地址，不跟随跳转', () => {
   it('名单：链路本地、云主机元数据（含 IPv4 映射与 NAT64 写法）在；回环、内网、公网不在', () => {
-    for (const address of ['169.254.169.254', '169.254.0.23', 'fe80::1', '::ffff:169.254.169.254', 'fd00:ec2::254'])
+    for (const address of [
+      '169.254.169.254',
+      '169.254.0.23',
+      'fe80::1',
+      '::ffff:169.254.169.254',
+      'fd00:ec2::254',
+      '168.63.129.16',
+      '::a9fe:a9fe',
+      '2002:a9fe:a9fe::',
+      '2002:6464:64c8::1',
+      '64:ff9b:1::a9fe:a9fe',
+      '64:ff9b::a83f:8110',
+    ])
       expect(isBlockedAddress(address), address).toBe(true)
     for (const address of ['100.100.100.200', '64:ff9b::a9fe:a9fe'])
       expect(isBlockedAddress(address), address).toBe(true)
