@@ -3,11 +3,13 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { findOverlaySpec } from '@katanaview/chart'
+import { HOTKEYS } from '../../hotkeys/hotkey-table'
 import { catalogs } from '../../i18n/i18n'
 import {
   ALL_DRAWING_TOOLS,
   CURSOR_GROUP,
   DRAWING_GROUPS,
+  hotkeyDrawTool,
   MEASURE_GROUP,
   placementHint,
   toolIcon,
@@ -128,6 +130,35 @@ describe('绘图栏列哪些工具（#722）', () => {
     const dev = visibleTools(false)
     expect(dev.map((group) => group.id)).toEqual([...DRAWING_GROUPS, MEASURE_GROUP].map((group) => group.id))
     expect(dev.flatMap((group) => group.tools).some((tool) => !tool.kind)).toBe(true)
+  })
+})
+
+describe('快捷键选绘图工具（#1284）', () => {
+  // 「功能不在就会失败」：把 hotkeyDrawTool 里的 visibleTools 过滤去掉（只剥前缀），第一条立刻红。
+  // 正式构建藏起来的是没有 kind、也不是面板自己处理的工具（框选放大没有 kind，照样列，见上面 #722 那组）。
+  const hidden = ALL_DRAWING_TOOLS.filter((tool) => !tool.kind && !tool.overlay)
+
+  it('正式构建：每个没有 kind 的（藏起来的）工具，快捷键都选不中', () => {
+    expect(hidden.length).toBeGreaterThan(0)
+    for (const tool of hidden) expect(hotkeyDrawTool(`chart.draw.${tool.id}`, true), tool.id).toBeNull()
+  })
+
+  it('开发构建照旧选得中；画得了的工具两种构建都选得中，快捷键表里的绘图键正式构建都有效', () => {
+    for (const tool of hidden) expect(hotkeyDrawTool(`chart.draw.${tool.id}`, false)).toBe(tool.id)
+    for (const tool of ALL_DRAWING_TOOLS.filter((item) => item.kind || item.overlay)) {
+      expect(hotkeyDrawTool(`chart.draw.${tool.id}`, true)).toBe(tool.id)
+      expect(hotkeyDrawTool(`chart.draw.${tool.id}`, false)).toBe(tool.id)
+    }
+    const drawKeys = HOTKEYS.filter((hotkey) => hotkey.id.startsWith('chart.draw.'))
+    expect(drawKeys.length).toBeGreaterThan(0)
+    for (const hotkey of drawKeys)
+      expect(hotkeyDrawTool(hotkey.id, true), hotkey.id).toBe(hotkey.id.slice('chart.draw.'.length))
+  })
+
+  it('不是绘图动作、不认识的工具：null', () => {
+    expect(hotkeyDrawTool(null, false)).toBeNull()
+    expect(hotkeyDrawTool('chart.indicators', false)).toBeNull()
+    expect(hotkeyDrawTool('chart.draw.no-such-tool', false)).toBeNull()
   })
 })
 
