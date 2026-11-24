@@ -15,19 +15,19 @@
 // 回放（#394）：按回放时钟放 REST 取到的真实历史（withHistoryReplay）：K 线全程；逐笔现货全程，永续只有最近 48 小时
 // （币安 USDⓈ-M 的 aggTrades 文档写明只能查最近 48 小时，#394 调研 2026-10-18 读，待在真接口上核对），更早的回放里没有逐笔、明说原因。
 
-import { withHistoryCache, withHistoryReplay, withResample, type HistoryCache } from '@katanaview/market'
+import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
+import { withHistoryReplay } from '@katanaview/market/history-replay'
+import { withResample } from '@katanaview/market/resample-feed'
 import {
   CAPABILITY_IDS,
-  CRYPTO_FUNDING,
-  CRYPTO_OPEN_INTEREST,
-  CRYPTO_TICKERS,
-  describeDataset,
   WireError,
   type Capability,
-  type Message,
   type ReplayHistory,
   type SourceInfo,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/protocol'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST, CRYPTO_TICKERS } from '@katanaview/market/wire/crypto'
+import { describeDataset } from '@katanaview/market/wire/dataset'
+import { type Message } from '@katanaview/market/wire/message'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
 import { createCatalog } from './catalog.ts'

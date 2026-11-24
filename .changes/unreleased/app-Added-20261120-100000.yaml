@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Pre-market tools for A-shares.** New built-in analysis tools show overnight overseas markets (US, Hong Kong, Asia-Pacific, futures, VIX, each with its own quote time), global indices, domestic futures ranked by 1-day, 3-day and 7-day change, index-futures member positions from CFFEX, company announcements with a shareholder increase/reduction filter, and the opening call auction (the local service saves a market snapshot every minute from 09:15 to 09:25; days it was not running show the reason instead of data). Cells upstream does not provide show a dash, never a zero."
+time: 2026-11-20T10:00:00Z

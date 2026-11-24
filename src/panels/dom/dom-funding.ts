@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DatasetTable } from '@katanaview/market/wire'
+import type { DatasetTable } from '@katanaview/market/wire/dataset'
 
 // 盘口梯旁的资金费率（#1995 M5）：当前这一期的费率与下次结算倒计时，来自数据集 crypto.funding 里 settled 为假的那一行
 // （time 是预计结算时刻，fundingRate 是交易所当前给的这一期的费率，百分数）。

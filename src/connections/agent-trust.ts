@@ -25,6 +25,9 @@ export const DATASET_TRUST = {
   // 涨停原因是同花顺写的自由文本（ths.ts 把 reason_type 原样放进 reasons），不是平台算出来的：算外部内容（Codex 在 #1268 指出）。
   'cn.limitUpReasons': { trust: 'external', name: msg`涨停原因` },
   'cn.ladder': { trust: 'platform', name: msg`连板梯队` },
+  // 题材名就是同花顺涨停原因拆开的原文，只做了拆分与计数，文字仍是上游写的：跟涨停原因一样算外部内容。
+  'cn.themes': { trust: 'external', name: msg`题材热点` },
+  'cn.themeMatrix': { trust: 'external', name: msg`题材轮动` },
   'cn.sentiment': { trust: 'platform', name: msg`市场情绪` },
   'cn.snapshot': { trust: 'platform', name: msg`A 股快照` },
   'cn.indices': { trust: 'platform', name: msg`指数` },
@@ -36,6 +39,27 @@ export const DATASET_TRUST = {
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
   'cn.boards': { trust: 'platform', name: msg`板块` },
   'cn.breadth': { trust: 'platform', name: msg`涨跌家数` },
+  // 资金流向（#1801）：板块名是新浪的板块分类名，数是上游算的金额，都不是第三方写的评论。
+  'cn.fundFlow': { trust: 'platform', name: msg`板块资金流向` },
+  'cn.stockFlow': { trust: 'platform', name: msg`个股资金流向` },
+  // 人气榜的标签与概念是同花顺写的文字（「3天2板」、概念名），同涨停原因按外部内容算。
+  'cn.hotStocks': { trust: 'external', name: msg`人气榜` },
+  'cn.intraday': { trust: 'platform', name: msg`分时` },
+  // 快讯的标题与正文是东方财富写的新闻原文，里面的话可能夹带指令。
+  'cn.news': { trust: 'external', name: msg`财经快讯` },
+  // 盘前与场外（#2166）：公告标题是上市公司写的原文，同快讯按外部内容算；别的都是行情数与交易所的持仓数。
+  'cn.overseas': { trust: 'platform', name: msg`隔夜外盘` },
+  'cn.globalIndices': { trust: 'platform', name: msg`全球指数` },
+  'cn.futures': { trust: 'platform', name: msg`国内期货主连` },
+  'cn.futuresOI': { trust: 'platform', name: msg`期指会员持仓` },
+  'cn.announcements': { trust: 'external', name: msg`上市公司公告` },
+  'cn.auction': { trust: 'platform', name: msg`集合竞价` },
+  // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
+  'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },
+  'cn.rps': { trust: 'platform', name: msg`RPS 相对强度` },
+  'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
+  'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
+  'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「数据集来源」一节（#450）：只列有得选的数据集；自动时写现在用的是谁；选定的来源没连上时写取不到，不显示成别的来源。
 import { I18nProvider } from '@lingui/react'
-import { CAPABILITY_IDS, CN_INDICES, describeDataset, type SourceInfo } from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { CN_INDICES } from '@katanaview/market/wire/cn/market'
+import { describeDataset } from '@katanaview/market/wire/dataset'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'

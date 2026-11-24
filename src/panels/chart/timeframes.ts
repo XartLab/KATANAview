@@ -12,7 +12,7 @@ import {
   frameLabel,
   parseFrame,
   type FrameUnit,
-} from '@katanaview/market'
+} from '@katanaview/market/frames'
 import type { Layer, PanelContext, Settings } from '../kit/types'
 import { frameTag } from './frame-tag'
 import {

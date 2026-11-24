@@ -17,7 +17,7 @@ import type {
   VenueResult,
   VenueUpdate,
 } from '@katanaview/execution/venues'
-import type { Message } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
 import { BridgeRequestError } from './client.ts'
 import { codeOfRef } from './mapping.ts'
 import { LOCKED, type QmtManager, type QmtSessionView } from './manager.ts'

@@ -2,6 +2,7 @@
 import '../../styles/external-widget.css'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState } from 'react'
+import { useThemeRevision } from '../../styles/appearance'
 import { Button } from '../../ui/Button'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -20,7 +21,10 @@ const browserOffline = () => typeof navigator !== 'undefined' && navigator.onLin
 const panelBackground = (element: Element) => getComputedStyle(element).getPropertyValue('--bg-100').trim()
 
 export function ExternalWidgetBody({ ctx, failed: initialFailed }: { ctx: PanelContext; failed?: boolean }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
+  // 小组件的语言、配色跟界面（#1298）：换了语言或主题就重新加载一次。
+  const locale = i18n.locale
+  const themeRevision = useThemeRevision()
   const host = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(() => initialFailed ?? browserOffline())
   const [attempt, setAttempt] = useState(0)
@@ -55,7 +59,14 @@ export function ExternalWidgetBody({ ctx, failed: initialFailed }: { ctx: PanelC
   useEffect(() => {
     const element = host.current
     if (!element || failed) return
-    const config = widgetConfig({ widget, symbol, market, palette: { background: panelBackground(element) } })
+    const config = widgetConfig({
+      widget,
+      symbol,
+      market,
+      palette: { background: panelBackground(element) },
+      locale,
+      theme: document.documentElement.dataset.theme,
+    })
     const container = document.createElement('div')
     container.className = 'tradingview-widget-container'
     const slot = document.createElement('div')
@@ -69,7 +80,7 @@ export function ExternalWidgetBody({ ctx, failed: initialFailed }: { ctx: PanelC
     container.append(slot, script)
     element.replaceChildren(container)
     return () => element.replaceChildren()
-  }, [widget, symbol, market, failed, attempt])
+  }, [widget, symbol, market, failed, attempt, locale, themeRevision])
 
   const retry = () => {
     setFailed(false)

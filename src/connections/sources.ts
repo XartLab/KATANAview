@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseSymbolRef } from '@katanaview/market'
-import { servesBars, type DatasetSpec, type RemoteSource } from '@katanaview/market/wire'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { servesBars } from '@katanaview/market/wire/protocol'
+import { type DatasetSpec } from '@katanaview/market/wire/dataset'
+import { type RemoteSource } from '@katanaview/market/wire/source'
 import { translateText } from '../i18n/translate-message'
 import { connectionGatedSources } from './connection-gate'
 import { now } from './clock'

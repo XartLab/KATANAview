@@ -1,0 +1,118 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-19 23:43+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "//@version=6\n"
+"indicator(\"我的指标\", overlay = true)\n"
+"plot(ta.sma(close, 20))"
+msgstr "//@version=6\n"
+"indicator(\"My indicator\", overlay = true)\n"
+"plot(ta.sma(close, 20))"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "Pine 脚本"
+msgstr "Pine script"
+
+#. placeholder {0}: rename.message
+#: src/panels/editor/EditorBody.tsx
+msgid "不是合法的名字：{0}"
+msgstr "Not a valid name: {0}"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "光标不在一个名字上"
+msgstr "The caret is not on a name"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "写一段 Pine 脚本，检查没问题后加到图上。先在工作区里开一张图。"
+msgstr "Write a Pine script and add it to a chart once the check passes. Open a chart in this workspace first."
+
+#: src/panels/editor/EditorBody.tsx
+msgid "加到哪张图"
+msgstr "Add to which chart"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "加到图上"
+msgstr "Add to chart"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "参数"
+msgstr "Parameters"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "已加到图上"
+msgstr "Added to chart"
+
+#. placeholder {0}: renaming.name
+#: src/panels/editor/EditorBody.tsx
+msgid "把 {0} 改名为"
+msgstr "Rename {0} to"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "改不了名"
+msgstr "Could not rename"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "改名"
+msgstr "Rename"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "检查中…"
+msgstr "Checking…"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "没有问题"
+msgstr "No problems"
+
+#. placeholder {0}: at.line
+#. placeholder {1}: item.message
+#: src/panels/editor/EditorBody.tsx
+msgid "第 {0} 行：{1}"
+msgstr "Line {0}: {1}"
+
+#: src/panels/editor/spec.tsx
+msgid "脚本"
+msgstr "Script"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "脚本没有声明参数"
+msgstr "The script declares no inputs"
+
+#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/spec.tsx
+msgid "脚本编辑器"
+msgstr "Script editor"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "诊断"
+msgstr "Diagnostics"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "跳转到定义"
+msgstr "Go to definition"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "还没有脚本"
+msgstr "No script yet"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "这个名字会跟别的名字混，换一个"
+msgstr "That name would clash with another name; pick a different one"
+
+#. placeholder {0}: symbol.name
+#: src/panels/editor/EditorBody.tsx
+msgid "这就是 {0} 的定义"
+msgstr "This is the definition of {0}"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "重命名…"
+msgstr "Rename…"

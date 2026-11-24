@@ -71,7 +71,7 @@
 - **`capabilities()`**：`{ schema, mode: 'history' | 'live', venues, classes? }` 的列表。声明了就得做到；没声明的 `request` / `subscribe` 一律抛 `DataSourceError('unsupported')`，不回空数组冒充（决策记录 0005）。
 - **`request({ schema, instrument, start, end, limit? })`**：一个品种、一个 schema，时间段 `[start, end)`（按 `ts_event`，起点含、终点不含，同 DBN 的历史接口，纳秒 bigint），升序返回最早的 `limit` 条。长时段切成多次请求、多品种并发与限频、增量更新、灌进仓库在框架里做，源不管。
 - **`subscribe({ schema, instrument }, onRecords, onStatus?)`**：从订阅那一刻起不重不漏，按批推，批内升序，返回取消订阅函数。
-- **错误：** `unsupported`、`unknown_instrument`、`bad_request`（终点不晚于起点）、`unavailable`（上游取不到）。后面接到线上协议的 `ReasonCode` 时再映射。
+- **错误：** `unsupported`、`unknown_instrument`、`bad_request`（终点不晚于起点）、`unavailable`（上游取不到）、`truncated`（上游一次给不完这个时间窗，记录可能不全；只给一页的源页满了就报，不返回部分结果）。后面接到线上协议的 `ReasonCode` 时再映射。
 - **实时 K 线可以重复推同一个 `ts_event`**（走动中的那根被替换，最后一条为准，`ts_event` 变大才说明上一根定了）。这是偏离 DBN（DBN 只推走完的柱），因为图表要看走动中的那根；套件有一条不变量守着：同一根的开盘不变、最高只升、最低只降、成交量只增。仓库回补「更新后最后一根被替换、不重复」（#1613 补充的 vectorbt 语义）也是这条的延伸，仓库的性质测试在仓库那一票。
 - 协议带版本号：`DATA_STANDARD_VERSION = 1`（写进导出的 JSON Schema）。这一票不动线上协议的 `PROTOCOL_VERSION`；线上协议迁移到本标准时，握手里带标准版本号。
 
@@ -245,3 +245,18 @@ pnpm lint:docs
 - **统一读法：** 市场包的 `contractSize(instrument)` = `unit_of_measure_qty × contract_multiplier`，两个都没有是 1；要区分「没给」的读者用 `hasContractSize`。下单面板的「张」、品种信息窗、OKX 目录映射都走它，不再各自读 `contractMultiplier`。
 - **出处：** Databento 文档「Instrument definitions」页（databento.com/docs/schemas-and-data-formats/instrument-definitions，2026-11-15 读）：`unit_of_measure_qty` int64_t，「The contract size for each instrument, in combination with `unit_of_measure`」，单位 1e-9；`unit_of_measure` char[31]，「The unit of measure for the instrument's original contract size, e.g. USD or LBS」；`contract_multiplier` int32_t。页面没写这两个字段的未定义哨兵值，所以我们只在有值时才写这两个字段。
 - **与 DBN 的一点不同：** `unit_of_measure_qty` 的线上类型是正的 1e-9 定点（`positiveFixedSchema`，i64 内、大于 0），DBN 没写限制。
+
+## 用户源（2026-11-21 · #2258）
+
+用户自己的数据（交易所接口、本地文件）按同一个标准接进来，不另开一套松的口子。
+
+- **形状：** 一份 v2 YAML（沿用 [用户文档](../../user/custom-data-sources.md)）声明 `venue`、`instruments`、`records.<schema>`。每个声明了历史的 schema 是一项 `history` 能力，实现 `request`：按 `partition`（品种怎么传给上游）与时间窗参数请求，`paginator`（cursor、page、offset、time）翻页，或声明 `single_page.max_records`（上游单页上限，没法翻页时的另一条路：二选一，两样都没有保存时报错；单页的源上游给满上限就报 `truncated`，`limit_order: latest` 的上游只给最近 N 条，页里没有早于 start 的记录就同样报）；按 `[start, end)` 再切、`ts_event` 升序、最早的 `limit` 条；价格与数量从十进制文本直接换成 1e-9 定点（不经浮点，第 10 位小数起四舍六入五成双），时间换成纳秒，时间与买卖方向必须声明上游的写法。上游取不到或响应对不上配置报 `unavailable` 带原因，没声明的 schema 报 `unsupported`，品种不在 `instruments` 里或场所不对报 `unknown_instrument`。
+- **实时 v1 = 声明式轮询：** `poll: { interval, lookback }` 的 schema 才有 `live` 能力；每 `interval` 秒重新取最近 `lookback` 秒的历史，K 线推走动中的那一根（同一个 `ts_event` 重复推，后到的替换，不倒退），别的 schema 只推订阅之后的、按 `x_trade_id` 或整条记录去重；一次轮询没回来下一次跳过，取不到状态报断开带原因。界面与数据源说明写「靠轮询、每 N 秒」，不冒充推送。间隔不能短于 `rpm` 限频的最小间隔（`ceil(60000 / rpm)` 毫秒；推导出的临时下限：每次轮询是一次历史请求，短了只是在限频队列里排队）；合理的下限待测（#2259）。声明式 WebSocket 不在这一版。
+- **场所：** 用户可以登记自己的场所（自定义码，同内置的形状，不能与内置同名；可带 MIC 与时区，现在只登记与显示），存服务数据目录的 `venues.json`；品种仍是「代码.场所」。套件的 `instrument-id` 不变量认「内置的与这个源另外声明的」场所；内置场所表（`venue.ts`）不动。界面一侧：品种 id 里的场所靠数据源清单认——服务报的每个数据源声明的场所代码，内置表（`catalog.ts` 的 `VENUES`）里没有的，由 `setRuntimeVenues` 按清单整批登记成运行时场所（只认代码，名字就是代码，时区按 UTC，不进交易所筛选）；不登记的话 `parseSymbolRef` 认不出场所，面板把这个品种当「不认识」，选了品种图表也不接（#2258 的根因）。
+- **本地文件：** `dir` 加 `records.<schema>.file`（`dbn`、`parquet`、`csv`），只声明历史，只读目录里的文件。`dbn` 读 Databento 的标准文件（版本 1 到 3，zstd 多帧，`ohlcv-*`、`trades`、`mbp-1`）：价格原样，数量是整数个单位、乘 1e9 换成定点；`parquet`、`csv` 的列照与 HTTP 同一套 `field_map`、`formats`、`constants` 映射。
+- **用户源能碰到什么（2026-11-24 · #2262 的独立审查）：** 本地文件的 `dir` 要是绝对路径（Windows 上以盘符开头，UNC 与设备路径不收），不能是根目录、主目录与它的上级、应用数据目录（本服务的数据目录及其上级、AppData、`~/Library`）、系统目录、点开头的目录；先解开符号链接再用 `path.relative` 比（Windows 上不分大小写），保存时与每次读文件时各判一遍（`custom/file-access.ts`）。文件的扩展名要对上格式，解开链接后不能落在点开头的目录里；打开之后核对打开的就是路径现在指向的文件；单个文件有整读上限（临时值，#2261）。HTTP 的 `url`：本机与内网照常可以——用户自己的服务是主要用法，代价是一份配置能让服务请求用户网络里的任何地址，由用户担（用户文档写明）；链路本地与云主机元数据地址不连（字面地址保存时拒，域名请求前解析再判），不跟随跳转（`custom/url-guard.ts`）。没堵的两处：DNS 两次解析给不同地址（rebinding），目录里指向外面的硬链接。
+- **准入：** 登记前对每项声明的能力跑 `packages/market/src/conformance/` 的同一套审计：`auditCapabilities`（声明格式、每项有用例覆盖、没声明的请求被拒、不认识的品种与反的窗口报对的错）、`auditHistoryReport`（`probe` 窗口里取到至少 `min_records` 条，形状、次序、各 schema 的不变量）、实时用 `auditLiveSettled`（订阅等第一次取落地：连上、记录合标准、退订后不再收到；休市收不到记录只记提示）。有一条不合格就不登记，并写明 schema、规则、记录下标（从 0 起）；结果跟配置一起存。套件为用户源做了两处小改：场所可以另外声明；实时审计拆出不依赖手动时钟的形式（真上游要等响应）。
+- **周期合成（2026-11-22）：** 用户源只声明较细的 ohlcv（如只有 `ohlcv-1m`）时，图表要的较粗周期由桥套 `withResample` 从「已声明的、能整除目标周期的最粗周期」合成（5 分钟从 1 分钟，4 小时从 1 小时），规则同本文第 144 行的①：开=第一根开、高=最大高、低=最小低、收=最后一根收、量求和，桶按 UTC 对齐（日线以上按场所时区待定，#193），缺的子柱不补，走动中的那一根实时更新；单页的源每页取数比上限少两根，免得合成自己撞上 `truncated`。图上在状态牌里标「由 1m 合成」。没有能整除的已声明周期（如只有 1 分钟却要日线：日以上不从日内合）才报「这个数据源没有 X 周期」并列出源有哪些周期。
+- **与 Datafeed 的桥：** 现有连接器还没迁到 `request` / `subscribe`（见「这一票没做」），图表按旧的 `Datafeed` 取数，所以用户的源在服务里换一次：`ohlcv-*` ↔ `Bar`，品种目录来自 `instruments`。只有 K 线进图表；逐笔、盘口、定义、统计目前只进准入与数据检查。用户场所上的 K 线不进本地历史仓库的存档（仓库只认内置场所）。
+- **没验的：** 官方 `dbn` 命令行读我们读的文件这件事没做（环境里没有，`dbn-read.ts` 的测试字节是按同一份布局另写的编码器造的）；`trades`、`mbp-1` 的 DBN 写（编码）没做，仓库自己的 `warehouse/dbn.ts` 仍只有 `ohlcv`。
+

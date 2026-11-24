@@ -4,7 +4,7 @@ import { inputClass } from '../../ui/TextInput'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import type { WatchlistSection } from '../kit/watchlists'
-import { formatChange } from '../kit/watchlist-model'
+import { formatChange, type GroupStatKey, type GroupStats } from '../kit/watchlist-model'
 import { watchlistName } from '../kit/watchlist-name'
 
 // 自选的分组标题行（照 TradingView 自选的 section，2026-10-26 读自其帮助文章与网页版自选）：左边折叠箭头、组名，
@@ -16,6 +16,8 @@ type Props = {
   section: WatchlistSection
   total: number
   average: number | null
+  /** 标题行上显示组内哪一个统计（W13）；不给是等权平均。stats 是整组的数（不管筛选）。 */
+  stat?: { key: GroupStatKey; stats: GroupStats }
   rowIndex: number
   /** 显示着的列（id），平均涨跌落在「24h 涨跌」那一列下面，那一列关了就落在最后一列。 */
   columns: readonly string[]
@@ -35,6 +37,7 @@ export function WatchlistSectionRow({
   section,
   total,
   average,
+  stat,
   rowIndex,
   columns,
   editing,
@@ -66,13 +69,61 @@ export function WatchlistSectionRow({
     if (event.key === 'Enter') onRename(draft)
     if (event.key === 'Escape') onCancelEdit()
   }
-  const tone = average === null || average === 0 ? '' : average > 0 ? ' is-up' : ' is-down'
+  /** 标题行上那个统计怎么写：名字（读屏）、悬停的话、数（决定颜色）与字。 */
+  const statView = (
+    stat: Props['stat'],
+    average: number | null,
+  ): { name: string; title: string; value: number | null; text: string } => {
+    const key = stat?.key ?? 'avg'
+    const stats = stat?.stats
+    const pct = (value: number | null | undefined) =>
+      value === null || value === undefined ? '—' : formatChange(value)
+    switch (key) {
+      case 'median':
+        return {
+          name: t`中位涨跌`,
+          title: t`组内中位 24h 涨跌：组里有行情的品种取中间那只`,
+          value: stats?.median ?? null,
+          text: pct(stats?.median),
+        }
+      case 'up': {
+        const up = stats?.up ?? 0
+        const count = stats?.count ?? 0
+        return {
+          name: t`上涨占比`,
+          title: t`组内上涨占比：${count} 只有行情的品种里 ${up} 只在涨`,
+          value: stats?.upShare === null || stats?.upShare === undefined ? null : stats.upShare - 50,
+          text: stats?.upShare === null || stats?.upShare === undefined ? '—' : `${Math.round(stats.upShare)}%`,
+        }
+      }
+      case 'best':
+      case 'worst': {
+        const pick = key === 'best' ? stats?.best : stats?.worst
+        const code = pick?.code ?? ''
+        return {
+          name: key === 'best' ? t`最强` : t`最弱`,
+          title: pick ? (key === 'best' ? t`组内涨得最多的：${code}` : t`组内跌得最多的：${code}`) : t`组里还没有行情`,
+          value: pick?.change ?? null,
+          text: pct(pick?.change),
+        }
+      }
+      default:
+        return {
+          name: t`平均涨跌`,
+          title: t`组内平均 24h 涨跌：组里有行情的品种等权平均`,
+          value: average,
+          text: pct(average),
+        }
+    }
+  }
+  const shown = statView(stat, average)
+  const tone = shown.value === null || shown.value === 0 ? '' : shown.value > 0 ? ' is-up' : ' is-down'
   const name = watchlistName(section)
   const avgColumn = columns.includes('change') ? 'change' : columns[columns.length - 1]
   const avg = (
-    <span className={`kc-wl-section-avg${tone}`} title={t`组内平均 24h 涨跌：组里有行情的品种等权平均`}>
-      <span className="kc-visually-hidden">{t`平均涨跌`}</span>
-      {average === null ? '—' : formatChange(average)}
+    <span className={`kc-wl-section-avg${tone}`} title={shown.title}>
+      <span className="kc-visually-hidden">{shown.name}</span>
+      {shown.text}
     </span>
   )
   return (

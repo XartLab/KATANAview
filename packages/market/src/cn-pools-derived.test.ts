@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 连板梯队与市场情绪（#631）的金样例：一小份手写的四池，期望值逐项手算。
 import { describe, expect, it } from 'vite-plus/test'
-import { cnLadderRows, cnSentimentRow, type CnPools } from './cn-pools-derived'
+import { cnLadderRows, cnMarketMetrics, cnSentimentRow, type CnMarket, type CnPools } from './cn-pools-derived'
 import { CN_LADDER, CN_SENTIMENT } from './wire/cn/derived'
 
 const sealed = (symbol: string, streak: number, firstSealedAt: number, changePercent = 10) => ({
@@ -82,8 +82,91 @@ describe('市场情绪（cn.sentiment）', () => {
   it('只有四池时只给投机分（TSP 区间：涨停 5–90、封板率 30–85、最高板 1–8、2 板以上 0–30），总分为空', () => {
     // 4 家 → 0；66.67% → 67；3 板 → 29；2 只 → 7。0×0.25 + 67×0.35 + 29×0.25 + 7×0.15 = 31.95 → 32。
     expect(row.speculationScore).toBe(32)
+    expect([row.indexScore, row.profitScore, row.moneyScore, row.resilienceScore, row.mainlineScore]).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+    ])
     expect(row.emotionScore).toBeNull()
     expect(row.emotionLabel).toBeNull()
+  })
+
+  // 全市场行情：四只在交易的票（+6、+1、−4、+1），一只停牌、一只没取到行情（都不算）；四只核心指数平均 +0.75%；
+  // 概念里「昨日涨停」不是题材、不算，主线取 AI（+4%，涨跌家数 3）、X、Bank。
+  const quote = (changePercent: number | null, volume: number | null, volumeRatio: number | null) => ({
+    symbol: 'x',
+    changePercent,
+    volume,
+    volumeRatio,
+  })
+  const board = (name: string, changePercent: number, rising: number, falling: number) => ({
+    name,
+    changePercent,
+    rising,
+    falling,
+  })
+  const MARKET: CnMarket = {
+    snapshot: [
+      quote(6, 100, 2),
+      quote(1, 100, 1),
+      quote(-4, 100, 0.8),
+      quote(1, 100, 1.2),
+      quote(0, 0, 1),
+      quote(null, null, null),
+    ],
+    indices: [
+      { symbol: '000001.XSHG', changePercent: 1 },
+      { symbol: '399001.XSHE', changePercent: 0.5 },
+      { symbol: '399006.XSHE', changePercent: -0.5 },
+      { symbol: '000688.XSHG', changePercent: 2 },
+      { symbol: '000300.XSHG', changePercent: 9 },
+    ],
+    concepts: [board('昨日涨停', 8, 4, 0), board('AI', 4, 2, 1), board('X', 1, 1, 0)],
+    industries: [board('Bank', 2, 1, 1)],
+  }
+
+  it('全市场行情 → TSP 的指标：停牌与没行情的不算，平均与中位是小数，主线不取「昨日」开头的板块', () => {
+    expect(cnMarketMetrics(MARKET)).toEqual({
+      up_pct: 75,
+      down_pct: 25,
+      avg_pct: 0.01,
+      median_pct: 0.01,
+      strong_diff_pct: 0,
+      strong_down_pct: 25,
+      avg_vol_ratio: 1.25,
+      high_vol_pct: 25,
+      mainline_avg: 0.04,
+      mainline_cover_pct: 75,
+      avg_index_pct: 0.75,
+    })
+    // 没有的行情不给默认值：只有指数时只有指数一项。
+    expect(cnMarketMetrics({ snapshot: [], indices: MARKET.indices, concepts: [], industries: [] })).toEqual({
+      avg_index_pct: 0.75,
+    })
+  })
+
+  it('给了全市场行情：六个维度各有分，总分是六维平均，档位照 TSP 的阈值', () => {
+    const full = cnSentimentRow('2026-10-22', POOLS, { market: MARKET })
+    // 指数 0.75 在 −2.5..2.5 → 65。赚钱：92×0.45 + 75×0.25 + 75×0.2 + 50×0.1 = 80.15 → 80。资金：54×0.7 + 100×0.3 = 67.8 → 68。
+    // 抗跌（逆向）：8×0.55 + 100×0.45 = 49.4 → 49，100 − 49 = 51。主线两项都顶格 → 100。总分 (65+80+68+32+51+100) ÷ 6 = 66。
+    expect(full).toMatchObject({
+      indexScore: 65,
+      profitScore: 80,
+      moneyScore: 68,
+      speculationScore: 32,
+      resilienceScore: 51,
+      mainlineScore: 100,
+      emotionScore: 66,
+      emotionLabel: 'warm',
+    })
+    expect(Object.keys(full).sort()).toEqual(CN_SENTIMENT.fields.map((field) => field.name).sort())
+  })
+
+  it('行情缺一块（没有板块）：那个维度是空，总分也是空', () => {
+    const partial = cnSentimentRow('2026-10-22', POOLS, { market: { ...MARKET, concepts: [], industries: [] } })
+    expect(partial).toMatchObject({ indexScore: 65, mainlineScore: null, emotionScore: null, emotionLabel: null })
   })
 
   it('昨天没有的档，晋级率是空，不是 0；空池的封板率是空', () => {

@@ -58,6 +58,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - run: pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       - run: pnpm desktop:build
       # 容器里以 root 跑，HOME 是宿主挂进来的 /github/home（不归 root 所有），wine 拒绝在那建配置目录：前缀放到容器自己的 /tmp 下。
       - name: Build the installers

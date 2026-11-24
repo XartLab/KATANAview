@@ -163,8 +163,13 @@ export function createGate(controller: ConsoleController) {
       const level = (external || options.unattended) && decision.level === 'allow' ? 'ask' : decision.level
       const why = `${external ? FORCED : ''}${options.unattended ? UNATTENDED : ''}`
 
-      const execute = () => {
-        return run(ctx, ...args) as { ok: boolean; message?: string; id?: string }
+      // 执行时同步抛错也当成没执行成交回去，下面每条路（试穿、待确认、直接执行）都照常记日志，异常不漏给 Agent（PR #2298 审查）。
+      const execute = (): { ok: boolean; message?: string; id?: string } => {
+        try {
+          return run(ctx, ...args) as { ok: boolean; message?: string; id?: string }
+        } catch (error) {
+          return { ok: false, message: error instanceof Error ? error.message : String(error) }
+        }
       }
       if (level === 'ask') {
         const only = target.workspaces?.length === 1 && !target.crossWorkspace ? target.workspaces[0] : null
@@ -199,8 +204,17 @@ export function createGate(controller: ConsoleController) {
             ...(external ? { external } : {}),
             run: () => {
               const result = execute()
-              record(writeSpec.entry(...args), outcome(result), { approved: true })
-              return outcome(result)
+              const settle = (settled: { ok: boolean; message?: string; id?: string }) => {
+                record(writeSpec.entry(...args), outcome(settled), { approved: true })
+                return outcome(settled)
+              }
+              // 切工作区要先拿到锁，run 返回 Promise；结果到了再记日志（同下面直接执行的那条路）。
+              // 执行出错（Promise 被拒）也记一条「接受了、没执行成」，再把原因交回待确认（PR #2298 审查）。
+              return result instanceof Promise
+                ? result.then(settle, (error: unknown) =>
+                    settle({ ok: false, message: error instanceof Error ? error.message : String(error) }),
+                  )
+                : settle(result)
             },
           })
           if (!submitted.ok) {
@@ -221,12 +235,16 @@ export function createGate(controller: ConsoleController) {
         }
       }
       const result = execute()
-      // 下单提交是发给本机服务的命令（决策记录 0029），run 返回 Promise；回执到了再记日志
+      // 下单提交是发给本机服务的命令（决策记录 0029），run 返回 Promise；回执到了再记日志。
+      // 执行出错（Promise 被拒）跟先问那条一样：记一条没执行成，回给 Agent 一个结果，不把拒绝漏出去。
       if (result instanceof Promise) {
-        return result.then((settled: { ok: boolean; message?: string; id?: string }) => {
+        const settle = (settled: { ok: boolean; message?: string; id?: string }) => {
           record(writeSpec.entry(...args), outcome(settled))
           return settled
-        })
+        }
+        return result.then(settle, (error: unknown) =>
+          settle({ ok: false, message: error instanceof Error ? error.message : String(error) }),
+        )
       }
       record(writeSpec.entry(...args), outcome(result))
       return result
