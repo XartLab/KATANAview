@@ -126,6 +126,7 @@ import {
 } from '../panels/kit/watchlists'
 import type {
   ActionResult,
+  AgentOrigin,
   PanelAction,
   PanelConfig,
   PanelInstance,
@@ -432,7 +433,11 @@ export function createConsoleController(
    * 接受时照原样发出，还原时丢掉。十字线这类只在当下有用的联动照常发。
    */
   let heldBroadcasts: BridgeMessage[] = []
-  const broadcast = (workspaceId: string, message: BridgeMessage) => {
+  /** 正在执行的 Agent 写入的身份（asAgent 里设，执行完清掉）；这期间发出去的换品种、换周期带上它（#1266）。 */
+  let writingAs: AgentOrigin | null = null
+  const broadcast = (workspaceId: string, raw: BridgeMessage) => {
+    const message =
+      writingAs && (raw.type === 'symbol' || raw.type === 'interval') ? { ...raw, origin: writingAs } : raw
     if (store.state.trial?.workspaceId === workspaceId) heldBroadcasts.push(message)
     else bridge.send(message)
   }
@@ -923,8 +928,15 @@ export function createConsoleController(
   ): R => {
     if (!by || !workspaceId) return run()
     const before = store.state.workspace
-    const result = run()
-    if (result.ok) update((current) => markAgentWrites(before, current, workspaceId, agentOrigin(by)))
+    const origin = agentOrigin(by)
+    writingAs = origin
+    let result: R
+    try {
+      result = run()
+    } finally {
+      writingAs = null
+    }
+    if (result.ok) update((current) => markAgentWrites(before, current, workspaceId, origin))
     return result
   }
 
@@ -1392,14 +1404,24 @@ export function createConsoleController(
       return
     }
     const mine = store.state.workspace.workspaces.filter((workspace) => owned().has(workspace.id))
+    /**
+     * 别的窗口里 Agent 换的品种、周期（#1266）：跟着换的面板算 Agent 改的，本窗口拥有的每个工作区都照 markAgentWrites 比一遍
+     * （已经带标记的、这次跟着变了的重新打上未核对；人做的面板只是换了品种，不打）。人换的（没带 origin）原样。
+     */
+    const markReceived = (before: WorkspaceState, after: WorkspaceState, origin: AgentOrigin | undefined) =>
+      origin ? mine.reduce((state, workspace) => markAgentWrites(before, state, workspace.id, origin), after) : after
     if (message.type === 'symbol') {
       if (message.symbol !== null && unknownSymbol(message.symbol, openSourceIds(store.state.prefs.connections))) return
       update((current) =>
-        setGroupSymbol(
+        markReceived(
           current,
-          mine.map((workspace) => workspace.id),
-          message.group,
-          message.symbol,
+          setGroupSymbol(
+            current,
+            mine.map((workspace) => workspace.id),
+            message.group,
+            message.symbol,
+          ),
+          message.origin,
         ),
       )
       return
@@ -1426,7 +1448,7 @@ export function createConsoleController(
         const config = setSetting(spec, target.config, message.key, message.value)
         if (typeof config !== 'string') state = updateWidget(state, target.id, (item) => ({ ...item, config }))
       }
-      return state
+      return markReceived(current, state, message.origin)
     })
   }
   const stopBridge = bridge.subscribe(receiveBridge)
