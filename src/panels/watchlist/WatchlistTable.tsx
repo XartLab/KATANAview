@@ -23,6 +23,7 @@ import {
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { VenueLogo } from '../../ui/VenueLogo'
+import { RemoveSectionDialog } from './RemoveSectionDialog'
 import { WatchlistSectionRow } from './WatchlistSectionRow'
 import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
@@ -273,6 +274,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const [menuOn, setMenuOn] = useState<'rows' | 'panel' | { section: string }>('panel')
   /** 正在改名的分组。 */
   const [editing, setEditing] = useState<string | null>(null)
+  // 删除分组连同品种之前要确认的那个分组（#1060）；null 是没在问。
+  const [removing, setRemoving] = useState<{ section: string; name: string; count: number } | null>(null)
   /** 拖动中的品种与指针所在的落点（画横线用）。 */
   const [dragging, setDragging] = useState<string[] | null>(null)
   const [over, setOver] = useState<DropOver | null>(null)
@@ -740,11 +743,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
         type: 'item',
         label: count ? t`删除分组和其中 ${plural(count, { other: '# 个品种' })}` : t`删除分组和其中品种`,
         disabled: count === 0,
-        onSelect: () =>
-          act(
-            { type: 'removeSection', list: list.id, section: section.id, withSymbols: true },
-            t`已删分组「${sectionName}」和其中 ${plural(count, { other: '# 个品种' })}`,
-          ),
+        // 会把品种一起删掉、没有撤销：先问一句（#1060），确认了才删。
+        onSelect: () => setRemoving({ section: section.id, name: sectionName, count }),
       },
     ]
   }
@@ -1057,6 +1057,21 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       <span className="kc-visually-hidden" role="status">
         {selectedCount > 1 ? t`${plural(selectedCount, { other: '选了 # 行' })}` : ''}
       </span>
+      {removing && (
+        <RemoveSectionDialog
+          name={removing.name}
+          count={removing.count}
+          onClose={() => setRemoving(null)}
+          onConfirm={() => {
+            const { section, name: sectionName, count } = removing
+            setRemoving(null)
+            act(
+              { type: 'removeSection', list: list.id, section, withSymbols: true },
+              t`已删分组「${sectionName}」和其中 ${plural(count, { other: '# 个品种' })}`,
+            )
+          }}
+        />
+      )}
     </ContextMenu>
   )
 }
