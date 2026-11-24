@@ -199,6 +199,12 @@ test('J02 自选与看图', async ({ page, lane }) => {
   })
 
   await test.step('9. 搜索窗里换列表勾选：新建「盯盘」，在它的搜索窗里把 004997 加进「自选」，「盯盘」不变', async () => {
+    // 默认自选（成交额前 8 名）可能已经有 004997：先移除，回车才是「加进」而不是「去掉」。
+    if ((await rows.filter({ hasText: '004997' }).count()) > 0) {
+      await rows.filter({ hasText: '004997' }).click()
+      await page.keyboard.press('Delete')
+      await expect(rows.filter({ hasText: '004997' })).toHaveCount(0)
+    }
     await watchlist.getByRole('button', { name: /^列表/ }).click()
     await page.getByRole('menuitem', { name: '管理列表…' }).click()
     const lists = page.getByRole('dialog', { name: '自选列表' })
