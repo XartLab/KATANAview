@@ -1493,6 +1493,10 @@ msgstr "Any"
 msgid "study.bars-pattern.input.location.option.off"
 msgstr "Any"
 
+#: src/panels/chart/studies.ts
+msgid "不限"
+msgstr "Any"
+
 #: src/panels/chart/shared.ts
 msgid "两者"
 msgstr "Both"
@@ -2790,7 +2794,7 @@ msgstr "Min trades (value)"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.minVolume"
-msgstr "Min volume (0 = auto, 5 × average)"
+msgstr "Min volume (0 = auto, 5 × window average)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -10084,6 +10088,7 @@ msgstr "Script editor"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/studies.ts
 msgid "自动"
 msgstr "Auto"
 
@@ -10164,6 +10169,11 @@ msgstr "Auto anchored profile"
 #: src/panels/chart/indicators.ts
 msgid "study.volume-profile-auto-anchored.title"
 msgstr "Auto Anchored Volume Profile"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.autoWindow"
+msgstr "Auto threshold window (bars)"
 
 #: src/panels/chart/GoToDateDialog.tsx
 msgid "自定义区间"
