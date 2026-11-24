@@ -88,7 +88,7 @@ import { FontIconPicker } from './FontIconPicker'
 import { ChartHover } from './ChartHover'
 import { ChartHud } from './ChartHud'
 import { HudStack } from './HudStack'
-import { useHudClearance } from './use-hud-inset'
+import { useCornerClearance } from './use-hud-inset'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
@@ -1104,7 +1104,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
   // 绘图工具提示在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
   const [armedNote, setArmedNote] = useState<HTMLDivElement | null>(null)
-  useHudClearance(armedNote, 'armed')
+  // 右上角的状态牌与绘图提示：HUD 卡排到它们下面，提示排到状态牌下面，主图例让开状态牌（use-hud-inset.ts）。
+  const [badgesNote, setBadgesNote] = useState<HTMLDivElement | null>(null)
+  useCornerClearance(badgesNote, armedNote)
   /** 绘图区：浮动数据窗与悬停卡相对它摆、在它上面听指针（ChartHover）。 */
   const [plotRoot, setPlotRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
@@ -1525,7 +1527,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     <p>{timeBars ? t`换个周期试试。` : t`今天还没有成交；有成交了柱会接着出来。`}</p>
                   </PanelState>
                 ) : null}
-                {live && <ChartBadges ctx={ctx} status={status} nativeBars={ready?.source.nativeBars} />}
+                {live && (
+                  <ChartBadges ctx={ctx} status={status} nativeBars={ready?.source.nativeBars} onRoot={setBadgesNote} />
+                )}
                 {armedName && (
                   <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                     {armedName}
@@ -1603,17 +1607,17 @@ function ChartBadges({
   ctx,
   status,
   nativeBars,
+  onRoot,
 }: {
   ctx: PanelContext
   status: ChartStatus | null
   /** 这张图的数据源原生有哪些 K 线周期；没声明是 undefined。 */
   nativeBars: readonly string[] | undefined
+  /** 牌子的根节点：图表拿去量，HUD 卡、绘图提示排到它下面，主图例让开它（use-hud-inset.ts）。 */
+  onRoot: (element: HTMLDivElement | null) => void
 }) {
   const { t } = useLingui()
   const { settings } = ctx
-  // 状态牌在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
-  const [root, setRoot] = useState<HTMLDivElement | null>(null)
-  useHudClearance(root, 'badges')
   const viewNote = useViewNote(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
   const zone = useChartZone(ctx)
@@ -1639,7 +1643,7 @@ function ChartBadges({
     )
   if (notes.length === 0 && !replaying) return null
   return (
-    <div className="kc-chart-badges" role="status" ref={setRoot}>
+    <div className="kc-chart-badges" role="status" ref={onRoot}>
       <ReplayStatus panelId={ctx.instance.id} zone={zone} />
       {notes.map((note) => (
         <span key={note}>{note}</span>

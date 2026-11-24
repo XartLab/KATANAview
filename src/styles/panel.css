@@ -1260,9 +1260,10 @@
   grid-template-columns: repeat(var(--hud-cols, 1), auto);
   gap: 2px;
 }
-/* 主图例在右上角的 HUD 卡左边截住（ChartHud 把卡的宽写进绘图区的 --hud-inset）；副图图例不受它管。 */
+/* 主图例在右上角的 HUD 卡与状态牌左边截住（ChartHud 把卡的宽写进绘图区的 --hud-inset，状态牌占的宽是 --hud-badges-inset，
+   都由 use-hud-inset.ts 写；取大的那个，#1110）；副图图例不受它管。 */
 .kc-legend:not(.is-pane) {
-  max-width: calc(100% - 16px - var(--legend-inset, 0px) - var(--hud-inset, 0px));
+  max-width: calc(100% - 16px - var(--legend-inset, 0px) - max(var(--hud-inset, 0px), var(--hud-badges-inset, 0px)));
 }
 .kc-legend-row {
   display: flex;
@@ -1821,9 +1822,10 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+/* 拿起绘图工具时的提示排在状态牌下面（#1110）：状态牌的底边加 4px 由 use-hud-inset.ts 写进 --hud-clear-badges，没有状态牌时贴顶。 */
 .kc-chart-armed {
   position: absolute;
-  top: var(--space-1);
+  top: max(var(--space-1), var(--hud-clear-badges, 0px));
   right: var(--space-2);
   padding: 2px 8px;
   background: var(--bg-000);
