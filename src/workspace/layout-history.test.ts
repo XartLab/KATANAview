@@ -199,6 +199,23 @@ describe('控制器里的布局撤销（#2278）', () => {
     expect(shape(layout())).toEqual(split)
   })
 
+  it('拆分格子、合并相邻格子各记一步，撤销回到之前（#2295 合入 #2283 后）', () => {
+    const { controller, workspaceId, layout, depth } = setup()
+    const before = shape(layout())
+    const steps = depth().undo
+    expect(controller.splitPane(workspaceId, 'p2', 'down')).toBe(true)
+    expect(layout().panes.length).toBe(before.panes.length + 1)
+    expect(depth().undo).toBe(steps + 1)
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    expect(shape(layout())).toEqual(before)
+
+    expect(controller.mergePane(workspaceId, 'p2', 'left')).toBe(true)
+    expect(layout().panes.length).toBe(before.panes.length - 1)
+    expect(depth().undo).toBe(steps + 1)
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    expect(shape(layout())).toEqual(before)
+  })
+
   it('还原 Agent 试穿：布局历史换回试穿前，试穿里的拆分撤销不回来；接受了就留着', () => {
     const { controller, workspaceId, chart, log, layout, depth } = setup()
     controller.movePanel(log, 'p1', 'left')

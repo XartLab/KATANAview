@@ -121,6 +121,59 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Sparkline: ['values'],
 }
 
+/** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */
+const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
+  Sparkline: ['value', 'change'],
+}
+
+/**
+ * 只在组件卡的画法里起作用的属性（#669）：写了却落在画不出它的形态上会被静默忽略，所以在渲染前拦下来，告诉写的人怎么改。
+ * Gauge 的阈值转色由 Meter 画（meter、needle、sync），默认的进度条（bar，GaugeBar）不画；刻度线（mark）只有 meter、sync 画，
+ * Meter 的指针形态不画它（第二轮独立审查）。
+ */
+const METER_THRESHOLD_PROPS = ['warnAbove', 'dangerBelow'] as const
+/** Sparkline 只在 KPI 瓦片（display: tile）里画的属性：迷你线（line）只画走势。 */
+const TILE_ONLY_PROPS = ['value', 'format', 'change', 'threshold', 'lowerIsBetter'] as const
+
+/** Gauge、Sparkline、Readout、Badge 的组件卡画法（#669）里，写了也不起作用、或必须写的属性。 */
+function checkCardDisplay(item: AnalysisComponent): Problem[] {
+  const problems: Problem[] = []
+  if (item.component === 'Gauge') {
+    const bar = item.display === undefined || item.display === 'bar'
+    if (bar)
+      for (const prop of METER_THRESHOLD_PROPS)
+        if (item[prop] !== undefined)
+          problems.push(
+            msg`组件 ${item.id} 的 ${prop}：只在 display 是 meter、needle 或 sync 时画，默认的进度条（bar）不画阈值；要用就写 "display": "meter"（或 needle、sync），不用就删掉 ${prop}`,
+          )
+    if ((bar || item.display === 'needle') && item.mark !== undefined)
+      problems.push(
+        msg`组件 ${item.id} 的 mark：只在 display 是 meter 或 sync 时画，进度条（bar）和指针（needle）不画刻度线；要用就写 "display": "meter"（或 sync），不用就删掉 mark`,
+      )
+  }
+  if (item.component === 'Sparkline') {
+    if (item.display === 'tile' && item.value === undefined)
+      problems.push(
+        msg`组件 ${item.id} 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "call": "field", … }）：不写的话瓦片上的数永远是「—」`,
+      )
+    if (item.display !== 'tile')
+      for (const prop of TILE_ONLY_PROPS)
+        if (item[prop] !== undefined)
+          problems.push(
+            msg`组件 ${item.id} 的 ${prop}：只在 display 是 tile（KPI 瓦片）时画，迷你线（line）只画走势；要用就写 "display": "tile"，不用就删掉 ${prop}`,
+          )
+  }
+  if (item.component === 'Readout' && item.display !== 'lcd' && item.note !== undefined)
+    problems.push(
+      msg`组件 ${item.id} 的 note：只在 display 是 lcd（读数窗）时画，默认的读数卡不画；要用就写 "display": "lcd"，不用就删掉 note`,
+    )
+  if (item.component === 'Badge' && item.light !== undefined && item.tone !== undefined)
+    problems.push(
+      msg`组件 ${item.id} 的 tone：写了 light 就画成指示灯，灯的颜色由 light 定，tone 不起作用；删掉 tone，或不要灯就删掉 light`,
+    )
+  return problems
+}
+
 /** 两个里给一个就行的显示数据的属性：分布可以画一列数（values），也可以画分好档的表（rows）。 */
 const EITHER_PROPS: Readonly<Record<string, readonly string[]>> = {
   Histogram: ['values', 'rows'],
@@ -237,6 +290,32 @@ function checkHeadlineValue(part: unknown, at: string): Problem[] {
   return problems
 }
 
+/**
+ * Histogram 分好档的汇总行（summary，#2192）：DistributionBars 只按涨 / 平 / 跌三种色调加家数，一种色调一项，次序固定为涨、平、跌。
+ * 写成 warn 的项没有对应的汇总、同一色调写两项时后一项盖掉前一项，画出来跟写的不一样，所以在渲染前拦下来。
+ */
+function checkHistogram(item: AnalysisComponent, pointer: string): Problem[] {
+  // 只有分好档的写法（buckets 加 rows，同 katana-catalog 的判断）画汇总；只给 values 的不读 summary，写了什么都不报。
+  if (!Array.isArray(item.summary) || !Array.isArray(item.buckets) || item.rows === undefined) return []
+  const problems: Problem[] = []
+  const seen = new Set<string>()
+  for (const [i, entry] of item.summary.entries()) {
+    const tone = isObject(entry) ? entry.tone : undefined
+    if (typeof tone !== 'string') continue
+    const at = `${pointer}/summary/${i}/tone`
+    if (tone === 'warn')
+      problems.push(
+        msg`${at}：汇总只按 up（涨）、neutral（平）、down（跌）三种颜色加家数，没有 warn；改成这三种之一，或删掉这一项`,
+      )
+    else if (seen.has(tone))
+      problems.push(
+        msg`${at}：汇总里已经有一项是 ${tone}，同一种颜色只写一项（家数按颜色加，写两项会只剩后一项）；删掉重复的这项，或改成还没用的颜色`,
+      )
+    seen.add(tone)
+  }
+  return problems
+}
+
 /** 输入控件：值绑在 /params/<名字> 上，数据模型的 params 里要有它的默认值（数、选项之一）。 */
 function checkInput(item: AnalysisComponent, dataModel: unknown): Problem[] {
   const path = isObject(item.value) ? item.value.path : undefined
@@ -284,11 +363,18 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     if (item.component === 'Readout' || item.component === 'Headline')
       problems.push(...checkCite(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'Plot') problems.push(...checkPlot(item as AnalysisComponent, `/components/${i}`))
+    if (item.component === 'Histogram') problems.push(...checkHistogram(item as AnalysisComponent, `/components/${i}`))
+    problems.push(...checkCardDisplay(item as AnalysisComponent))
     if (item.component === 'NumberInput' || item.component === 'Select' || item.component === 'DateRange')
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {
       const given = item[prop]
       if (!isObject(given) || typeof given.call !== 'string')
+        problems.push(msg`组件 ${item.id} 的 ${prop} 要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
+    }
+    for (const prop of OPTIONAL_DATA_PROPS[String(item.component)] ?? []) {
+      const given = item[prop]
+      if (given !== undefined && (!isObject(given) || typeof given.call !== 'string'))
         problems.push(msg`组件 ${item.id} 的 ${prop} 要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
     }
     const either = EITHER_PROPS[String(item.component)]

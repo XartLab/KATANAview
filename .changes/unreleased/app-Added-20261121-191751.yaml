@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Pinyin search and a keyboard wizard for A-shares.** Type pinyin initials or full pinyin (gzmt, guizhoumaotai) to find an A-share by its Chinese name. When you are looking at an A-share, symbol search offers All / SH / SZ / BJ / Indices / ETF instead of crypto filters. Typing letters or digits anywhere in the workspace opens symbol search, and F10 opens the current symbol''s details.'
+time: 2026-11-21T19:17:51.867601947+08:00
