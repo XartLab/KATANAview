@@ -1,0 +1,10 @@
+{
+  "title": "Demo EMA",
+  "pane": "main",
+  "outputs": [
+    {
+      "kind": "line",
+      "title": "ema"
+    }
+  ]
+}

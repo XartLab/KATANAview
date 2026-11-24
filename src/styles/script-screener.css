@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 脚本扫描（#1993，照 TradingView Pine Screener）：工具条、每个输出一个过滤胶囊、结果表。颜色只走 token（输出的颜色来自脚本的声明）。 */
+
+.kc-sscan {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: 8px 12px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-sscan-bar,
+.kc-sscan-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-sscan-count {
+  color: var(--ink-300);
+}
+.kc-sscan-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+}
+.kc-sscan-chip-name {
+  white-space: nowrap;
+}
+.kc-sscan-chip-x {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-sscan-chip-x:hover {
+  color: var(--ink-100);
+}
+.kc-sscan-note {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-sscan-note.is-bad {
+  color: var(--pnl-down);
+}

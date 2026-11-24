@@ -5,7 +5,7 @@
 // 密钥只在三处出现：PUT 请求体、保险箱、连接器向 CredentialSource 要的那一刻；回答、日志、错误里没有（no-secrets.test.ts 守着）。
 // 验证 = 一次行情请求（最新报价，验密钥与行情源）加一次交易接口请求（时钟，验密钥与环境对得上：模拟盘的密钥打到实盘地址是 401）。
 
-import type { Message, Text } from '@katanaview/market/wire'
+import type { Message, Text } from '@katanaview/market/wire/message'
 import { VaultError, type SecretVault } from '../../secrets/vault.ts'
 import { createLimiter } from '../limiter.ts'
 import type { AlpacaCredentials, CredentialSource } from './credentials.ts'

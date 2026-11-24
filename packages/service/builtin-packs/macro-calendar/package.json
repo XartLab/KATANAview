@@ -1,0 +1,41 @@
+{
+  "name": "@katana-builtin/macro-calendar",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "katana": {
+    "id": "macro-calendar",
+    "version": "1.0.0",
+    "api": "1",
+    "markets": [],
+    "permissions": {
+      "network": [],
+      "runner": []
+    },
+    "contributes": {
+      "tools": [
+        {
+          "id": "economic-calendar",
+          "file": "./tools/economic-calendar.json"
+        }
+      ],
+      "i18n": [
+        {
+          "locale": "zh-CN",
+          "file": "./i18n/zh-cn.po"
+        },
+        {
+          "locale": "en",
+          "file": "./i18n/en.po"
+        }
+      ],
+      "help": [
+        {
+          "id": "economic-calendar",
+          "title": "经济日历",
+          "file": "./help/economic-calendar.md"
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { contractSize, parseFrame, pickBase } from '@katanaview/market'
+import { contractSize } from '@katanaview/market/instruments'
+import { parseFrame } from '@katanaview/market/frames'
+import { pickBase } from '@katanaview/market/resample-feed'
 import { describe, expect, it } from 'vite-plus/test'
 import { baseAmount, NATIVE_BARS, NATIVE_FRAMES, toBar, toInstrument, toQuote, toTrade } from './mapping.ts'
 import type { OkxInstrument } from './types.ts'

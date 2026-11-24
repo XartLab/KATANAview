@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
-import type { AccountState } from '@katanaview/market/wire'
+import type { AccountState } from '@katanaview/market/wire/account'
 import type { Translated } from '../i18n/translate-message'
 
 // 连上的交易所账户的概览（只读）：权益、币种、持仓、在途委托、近期成交、持仓模式，和「外部下单」的提示列表。

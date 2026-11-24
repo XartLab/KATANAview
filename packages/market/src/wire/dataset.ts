@@ -13,6 +13,19 @@ export const FIELD_TYPES = ['text', 'number', 'time', 'boolean'] as const
 /** 字段在表里的角色（视图按它挑列）：键、标签、时间、数值、百分比、类别。 */
 export const FIELD_ROLES = ['key', 'label', 'time', 'value', 'percent', 'category'] as const
 
+/**
+ * 数据集的形状（决策记录 0058）：一行代表什么。视图按形状挂，不按功能挂：同一形状的数据集换着画，不为一个功能加一个组件。
+ * 拆法照 Grafana 的 dataplane 契约：数据帧的类型分「数据的种类」与「格式」两层，种类有 timeseries、numeric、logs、heatmap
+ * （grafana.com/developers/dataplane 首页，2026-11-21 读；各种类的 meta.type 字符串没逐页核对，待核对）。
+ * 我们只留现有数据集用得上的四种，对应 numeric（按行的表）、timeseries、logs、heatmap：
+ * - table：一行一个对象（品种、板块、席位、合约），列是它的属性；
+ * - series：一行一个 x（时刻或日期），列是那一刻的读数；带键的是长表（一行一个键在一个 x 上，如分时）；
+ * - event：一行一件发生过的事，按时刻读（快讯、公告、异动、经济日历）；
+ * - matrix：一行一个对象，列是同一量在一串格子上的值（题材 × 最近几天），画成热力格。
+ */
+export const DATASET_SHAPES = ['table', 'series', 'event', 'matrix'] as const
+export type DatasetShape = (typeof DATASET_SHAPES)[number]
+
 const name = z.string().min(1).max(64)
 
 const fieldSchema = z
@@ -58,6 +71,8 @@ export const datasetSpecSchema = z
     name: z.string().min(1).max(100),
     params: z.record(z.string(), z.unknown()),
     fields: z.array(fieldSchema).min(1).max(64),
+    /** 形状（0058）。标准数据集都写；按配置接的源、运行器给的表可以不写，前端当 table（任何表先能出一张表格，0030）。 */
+    shape: z.enum(DATASET_SHAPES).optional(),
     refresh: refreshSchema,
     origin: originSchema,
   })
@@ -70,6 +85,24 @@ export type DatasetDefinition<Params extends z.ZodTypeAny = z.ZodTypeAny> = {
   name: string
   params: Params
   fields: readonly DatasetField[]
+  /** 标准数据集必须写形状（0058）。 */
+  shape: DatasetShape
+}
+
+/** 没写形状的（按配置接的源、运行器）当表格。 */
+export const shapeOfSpec = (spec: Pick<DatasetSpec, 'shape'>): DatasetShape => spec.shape ?? 'table'
+
+/**
+ * 形状对字段的最低要求（0058）：series 要有一个当 x 的字段（时间角色，或键），event 要有时间角色的字段，
+ * matrix 要有键与至少两个数值格。不满足的返回原因（英文，给开发者看），满足的返回 null。
+ */
+export function shapeProblem(shape: DatasetShape, fields: readonly DatasetField[]): string | null {
+  const has = (role: DatasetField['role']) => fields.some((field) => field.role === role)
+  if (shape === 'series' && !has('time') && !has('key')) return 'series needs a time-role field or a key as its x'
+  if (shape === 'event' && !has('time')) return 'event needs a time-role field'
+  if (shape === 'matrix' && (!has('key') || fields.filter((field) => field.role === 'value').length < 2))
+    return 'matrix needs a key and at least two value cells'
+  return null
 }
 
 /** 标准定义 + 这个数据源的刷新方式与来源 → 能力声明里的一项（参数转成 JSON Schema）。 */
@@ -79,6 +112,8 @@ export function describeDataset(
 ): DatasetSpec {
   // zod 4 自带转换（zod-to-json-schema 不认 zod 4 的 schema，会静默输出空 schema）。按 draft-07、取输入形状：
   // 带默认值的参数调用方可以不给，不进 required。
+  const problem = shapeProblem(definition.shape, definition.fields)
+  if (problem) throw new Error(`dataset ${definition.id}: shape ${definition.shape}: ${problem}`)
   const params = z.toJSONSchema(definition.params, { target: 'draft-07', io: 'input' }) as Record<string, unknown>
   delete params.$schema
   return datasetSpecSchema.parse({
@@ -86,6 +121,7 @@ export function describeDataset(
     name: definition.name,
     params,
     fields: definition.fields,
+    shape: definition.shape,
     ...provided,
   })
 }

@@ -121,6 +121,29 @@ describe('主图标注（指标的 marks）', () => {
     expect(cellsByBar([{ dots: [] }])).toBeUndefined()
   })
 
+  it('气泡：先画完所有的圆再写字，后画的圆不盖前面的字；字跟别的气泡的字相交就都不写（#1132）', () => {
+    const f = frame()
+    const draw = (bubbles: { index: number; price: number; value: number }[]) => {
+      const { ctx, calls } = recorder()
+      drawMarks(ctx, f, [{ bubbles: bubbles.map((b) => ({ ...b, color: 'up', size: 40 })) }], extent)
+      return calls
+    }
+    // 两个相交的气泡（圆心差 20px，直径 40），字「5」「6」各宽 6.6px，不相交：两个字都写，而且都在两个圆之后写。
+    const crossing = draw([
+      { index: 1, price: 100, value: 5 },
+      { index: 2, price: 100, value: 6 },
+    ])
+    const ops = crossing.filter((call) => call.op === 'arc' || call.op === 'fillText').map((call) => call.op)
+    expect(ops).toEqual(['arc', 'arc', 'fillText', 'fillText'])
+    // 同一根同一价位的两个气泡：字叠在一起，都不写，圆照画。
+    const stacked = draw([
+      { index: 1, price: 100, value: 5 },
+      { index: 1, price: 100, value: 6 },
+    ])
+    expect(stacked.filter((call) => call.op === 'arc')).toHaveLength(2)
+    expect(stacked.filter((call) => call.op === 'fillText')).toEqual([])
+  })
+
   it('水平线从起点那根的中线画到终点那根；没有终点画到右边；看不见的不画', () => {
     const { ctx, calls } = recorder()
     const f = frame()
@@ -147,6 +170,36 @@ describe('主图标注（指标的 marks）', () => {
       4,
     ])
     expect(lines[1].args[0] + lines[1].args[2]).toBe(400)
+  })
+
+  it('点线、虚线只画视口里的段：起点在视口左边 100 万像素也只画几十段，视口里每段的位置与宽跟从起点画起时一样（#1079）', () => {
+    const f = frame()
+    const viewport = f.layout.paneWidth * f.layout.dpr
+    // 柱距 20，往左 5 万根是视口左边 100 万像素；第二条再往右伸到视口右边 100 万像素外。
+    const from = -50_000
+    for (const [dash, width, to] of [
+      ['dotted', 1, null],
+      ['dashed', 2, null],
+      ['dotted', 1, 50_000],
+    ] as const) {
+      const { ctx, calls } = recorder()
+      drawMarks(ctx, f, [{ lines: [{ from, to, price: 100, color: 'c', width, dash }] }], extent)
+      const drawn = calls.filter((call) => call.op === 'fillRect').map((call) => [call.args[0], call.args[2]])
+      const thick = Math.max(1, Math.round(width * f.layout.dpr))
+      const len = dash === 'dashed' ? thick * 6 : thick
+      const step = len + Math.max(thick * 3, 2 * f.layout.dpr)
+      expect(drawn.length).toBeLessThanOrEqual(viewport / step + 2)
+      // 改之前的画法：从 x0 起每 step 一段，画到 x1；留下落在视口里的那些段，跟现在画出来的视口里的段逐一对上。
+      const x0 = Math.round(f.time.xOf(from))
+      const x1 = to === null ? viewport : Math.round(f.time.xOf(to))
+      const before: number[][] = []
+      for (let at = x0; at < x1; at += step) {
+        const w = Math.max(1, Math.min(len, x1 - at))
+        if (at + w > 0 && at < viewport) before.push([at, w])
+      }
+      expect(before.length).toBeGreaterThan(10)
+      expect(drawn.filter(([at, w]) => at! + w! > 0 && at! < viewport)).toEqual(before)
+    }
   })
 
   it('水平线上的字：写在线上方、用线的颜色，贴着起点左对齐或贴着终点右对齐', () => {

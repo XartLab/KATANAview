@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 数据集选来源（#450 第 5 步）：没选是「自动」，用服务顺序里第一个能取的；选定了只用那一个，它取不到就是没有，不悄悄换来源；
 // 偏好里存的选择认不得的丢掉。数据源清单是服务报的形状，不连服务（只看挑中哪一个，不取表）。
-import { CAPABILITY_IDS, describeDataset, CN_INDICES, type SourceInfo } from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { describeDataset } from '@katanaview/market/wire/dataset'
+import { CN_INDICES } from '@katanaview/market/wire/cn/market'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { newConnection, openSourceIds } from './connection'
 import { serviceSources } from './service-sources'

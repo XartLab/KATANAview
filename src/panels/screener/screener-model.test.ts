@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
-import type { DatasetRow } from '@katanaview/market/wire'
+import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { activateLocale } from '../../i18n/i18n'
 import {
   cellText,
