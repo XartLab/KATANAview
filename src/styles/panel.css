@@ -3408,20 +3408,28 @@ button.kc-object-name:hover {
 .kc-wl-section:hover {
   --wl-tint: rgba(255, 255, 255, 0.035);
 }
+/* 分组标题行固定在左边的那一格（组名）也要叠上分组底色（#1061）：不透明底之上先叠底色、再叠悬停色，跟这一行后面的格子一样（PR #2094 审查）。 */
+.kc-wl-section > :first-child {
+  background:
+    linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)),
+    linear-gradient(var(--wl-band), var(--wl-band)),
+    var(--bg-100);
+}
 /* 分组标题行（#468，照 TradingView 自选的 section）：比品种行矮，组名加粗、灰一档，后面跟个数，组内平均涨跌靠右跟数值列对齐。
    底色（#1061，照 OpenMarket 的表头）：比品种行的底高一级的白色透明度层，跟品种行分开。依据：推导——品种行的底是透明的，
-   token 的白色透明度刻度（@katana-ui/tokens）从透明往上第一档是 --alpha-white-1；不新加 token。悬停照普通行（--alpha-white-2_5）叠在底色上。 */
+   token 的白色透明度刻度（@katana-ui/tokens）从透明往上第一档是 --alpha-white-1；不新加 token。悬停照普通行（--wl-tint，0.035）叠在底色上，固定的组名格同样叠两层。 */
 .kc-wl-section {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   height: var(--row-base);
-  background-color: var(--alpha-white-1);
+  --wl-band: var(--alpha-white-1);
+  background-color: var(--wl-band);
   cursor: pointer;
   user-select: none;
 }
 .kc-wl-section:hover {
-  background-image: linear-gradient(var(--alpha-white-2_5), var(--alpha-white-2_5));
+  background-image: linear-gradient(var(--wl-tint), var(--wl-tint));
 }
 .kc-wl-section-cell,
 .kc-wl-section-num {
