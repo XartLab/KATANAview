@@ -200,6 +200,20 @@ describe('引擎桥的客户端', () => {
     expect(views.at(-1)?.protocolMismatch).toBeUndefined()
   })
 
+  // 「功能不在就会失败」：把 nautilus-bridge.ts 里版本不对时的 snapshot: null 去掉，这条立刻红（还留着上一份 v2 的实例）。
+  it('会话中途引擎退回 v1：上一份 v2 快照（带实例）清掉，只标协议不匹配（#1485）', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => (views.at(-1)?.snapshot?.instances.length ?? 0) > 0)
+    fake.protocol = 1
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.protocolMismatch !== undefined)
+    const view = views.at(-1)!
+    expect(view.snapshot).toBeNull()
+    expect(view.protocolMismatch).toEqual({ engine: 1, required: 2 })
+    expect(view.link).toBe('connected')
+  })
+
   it('v1 的引擎掉线后，不再标版本不匹配（界面回到「引擎没在运行」）', async () => {
     const views = await setup()
     fake.protocol = 1
