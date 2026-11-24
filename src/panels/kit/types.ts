@@ -285,6 +285,8 @@ export type ShellDialog =
       query?: string
       mode?: 'switch' | 'compare' | 'watchlist'
       list?: string
+      /** 键盘精灵（#2235）在没有任何能换品种的面板的工作区里开的：选中后开一张图表放这个品种。 */
+      placeChart?: boolean
     }
   | { type: 'unbuilt'; name: string; reference: string }
   /** 建价格告警（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条。 */

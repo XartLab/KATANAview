@@ -318,6 +318,11 @@ describe('数据集', () => {
       'cn.futuresOI',
       'cn.announcements',
       'cn.auction',
+      'cn.periodRank',
+      'cn.rps',
+      'cn.newHigh',
+      'cn.boardMembers',
+      'cn.sentimentHistory',
     ])
   })
 

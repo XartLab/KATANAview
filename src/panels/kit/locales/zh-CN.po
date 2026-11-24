@@ -260,6 +260,10 @@ msgstr "4 小时"
 msgid "5 分钟"
 msgstr "5 分钟"
 
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "A 股分类"
+msgstr "A 股分类"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "Ask（主动买）"
 msgstr "Ask（主动买）"
@@ -373,6 +377,10 @@ msgstr "交易日"
 msgid "从图上移除"
 msgstr "从图上移除"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgid "代码、拼音首字母或名称…"
+msgstr "代码、拼音首字母或名称…"
+
 #. placeholder {0}: label(step)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
@@ -471,6 +479,10 @@ msgstr "先选中一个模板"
 msgid "先选中或新建一个模板"
 msgstr "先选中或新建一个模板"
 
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "全部"
+msgstr "全部"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "全部显示"
 msgstr "全部显示"
@@ -487,6 +499,10 @@ msgstr "关着（默认）：平仓、反手先弹确认。打开：点了就发
 #: src/panels/kit/SettingsDock.tsx
 msgid "关闭设置"
 msgstr "关闭设置"
+
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "其他市场"
+msgstr "其他市场"
 
 #: src/panels/kit/watchlists.ts
 msgid "最后一个列表不能删"
@@ -802,6 +818,11 @@ msgstr "图上没有指标。"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgctxt "button"
+msgid "在其他市场里找"
+msgstr "在其他市场里找"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
