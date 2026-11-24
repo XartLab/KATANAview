@@ -2,8 +2,8 @@
 // 模拟盘（#1108）在服务一侧的接线：实时行情（逐笔，没有逐笔的品种用实时行情的最新价合成）与 A 股规则。撮合在执行包（复用回放场所的 matching），
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
-import { limitPrices, rulesFor, sellableQty } from '@katanaview/market'
-import type { Quote24h } from '@katanaview/market'
+import { limitPrices, rulesFor, sellableQty } from '@katanaview/market/rules'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { sourceOf, toRaw, type ReplayScope } from './venues.ts'
 import { kindOf, parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { ashareContextOf } from '../exchanges/qmt/rules.ts'

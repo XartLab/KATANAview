@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { simDatasetSpecs } from '@katanaview/market/sim'
-import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'

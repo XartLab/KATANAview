@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 按配置接的数据源在界面一侧（#450 第 4 步）：管理接口的请求（地址、方法、token、请求体）、回答的校验、状态码对上失败的种类、
 // 问题翻成一句话、试取参数与预览表的格子。不连网络：fetch 是假的。
-import { CN_ADJUST_FACTORS, CN_DATASETS, CN_INDICES, CN_POOLS } from '@katanaview/market/wire'
+import { CN_ADJUST_FACTORS, CN_INDICES } from '@katanaview/market/wire/cn/market'
+import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
+import { CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import {
@@ -11,6 +13,7 @@ import {
   datasetParamKeys,
   describeProblem,
   formatCell,
+  hasDatasetSection,
   previewParams,
 } from './custom-sources'
 
@@ -18,6 +21,8 @@ beforeAll(() => activateLocale('zh-CN'))
 
 const ENDPOINT = { url: 'http://127.0.0.1:4100', token: 'ui-token' }
 const SUMMARY = { id: 'my', name: 'Mine', text: 'id: my', datasets: ['cn.indices'], auth: 'bearer', tokenStored: false }
+/** 服务没给 v2 的字段时界面补的默认值。 */
+const PARSED = { ...SUMMARY, venue: null, schemas: [], admission: null }
 
 function fake(status: number, body: unknown) {
   const calls: { url: string; init: RequestInit }[] = []
@@ -31,7 +36,7 @@ function fake(status: number, body: unknown) {
 describe('按配置接的数据源：管理接口', () => {
   it('新加：POST /data-sources 带 {text} 和界面的 token；回答校验过才算', async () => {
     const { calls, client } = fake(200, SUMMARY)
-    expect(await client.create('id: my')).toEqual({ ok: true, value: SUMMARY })
+    expect(await client.create('id: my')).toEqual({ ok: true, value: PARSED })
     expect(calls[0].url).toBe('http://127.0.0.1:4100/data-sources')
     expect(calls[0].init.method).toBe('POST')
     expect(calls[0].init.body).toBe(JSON.stringify({ text: 'id: my' }))
@@ -44,7 +49,7 @@ describe('按配置接的数据源：管理接口', () => {
 
   it('列表、改、删、存与清 token 走各自的路径；id 编码进路径', async () => {
     const listed = fake(200, [SUMMARY])
-    expect(await listed.client.list()).toEqual({ ok: true, value: [SUMMARY] })
+    expect(await listed.client.list()).toEqual({ ok: true, value: [PARSED] })
     const done = fake(200, { removed: 'a b' })
     await done.client.update('a b', 'id: a')
     await done.client.remove('a b')
@@ -89,13 +94,110 @@ describe('按配置接的数据源：管理接口', () => {
   })
 })
 
+describe('按配置接的数据源 v2：记录型 schema、场所、准入', () => {
+  it('新加与改可以带 token（登记前的一致性检查用，不存）；不带就不写这个键', async () => {
+    const withToken = fake(200, SUMMARY)
+    await withToken.client.create('id: my', 'tok')
+    await withToken.client.update('my', 'id: my', 'tok')
+    expect(JSON.parse(withToken.calls[0].init.body as string)).toEqual({ text: 'id: my', token: 'tok' })
+    expect(JSON.parse(withToken.calls[1].init.body as string)).toEqual({ text: 'id: my', token: 'tok' })
+  })
+
+  it('列表里的 venue、每个 schema 的来源与轮询、准入结果被读进来；不合格的写规则与行', async () => {
+    const admission = {
+      ok: false,
+      at: 5,
+      schemas: [
+        { schema: 'ohlcv-1m', mode: 'history', ok: false },
+        { schema: 'x', mode: 'weird', ok: true },
+      ],
+      failures: [{ schema: 'ohlcv-1m', mode: 'history', rule: 'ohlc-order', message: 'bad', index: 2 }],
+      notes: ['n', 7],
+    }
+    const { client } = fake(200, [
+      {
+        ...SUMMARY,
+        venue: 'DEMOEX',
+        schemas: [{ schema: 'ohlcv-1m', history: true, file: null, poll: 5 }, { nope: true }],
+        admission,
+      },
+    ])
+    const listed = await client.list()
+    expect(listed).toMatchObject({
+      ok: true,
+      value: [
+        {
+          venue: 'DEMOEX',
+          schemas: [{ schema: 'ohlcv-1m', history: true, file: null, poll: 5 }],
+          admission: {
+            ok: false,
+            schemas: [{ schema: 'ohlcv-1m', mode: 'history', ok: false }],
+            failures: [{ rule: 'ohlc-order', index: 2 }],
+            notes: ['n'],
+          },
+        },
+      ],
+    })
+  })
+
+  it('场所：列、登记（POST）、删（DELETE，路径编码）；有源在用的删不掉，说出是哪些源', async () => {
+    const venue = { code: 'DEMOEX', name: 'Demo' }
+    const listed = fake(200, [venue, { code: 1 }])
+    expect(await listed.client.venues()).toMatchObject({ ok: false })
+    const ok = fake(200, venue)
+    expect(await ok.client.saveVenue(venue)).toEqual({ ok: true, value: venue })
+    expect(`${ok.calls[0].init.method} ${ok.calls[0].url.slice(ENDPOINT.url.length)}`).toBe('POST /data-sources/venues')
+    const gone = fake(200, { removed: 'DEMOEX' })
+    await gone.client.removeVenue('DEMOEX')
+    expect(`${gone.calls[0].init.method} ${gone.calls[0].url.slice(ENDPOINT.url.length)}`).toBe(
+      'DELETE /data-sources/venues/DEMOEX',
+    )
+    expect(await fake(409, { error: 'in_use', usedBy: ['a', 'b'] }).client.removeVenue('DEMOEX')).toEqual({
+      ok: false,
+      error: 'exists',
+      message: '还有数据源在用它：a, b',
+    })
+  })
+
+  it('新的问题代码都有一句话；没有 datasets 段的配置没有可试取的数据集', () => {
+    expect(describeProblem({ path: ['venue'], code: 'unknown_venue', detail: 'DEMOEX' })).toBe(
+      '场所 DEMOEX 还没登记：先在下面登记它',
+    )
+    expect(describeProblem({ path: ['records', 'ohlcv-1m'], code: 'admission', detail: 'ohlc-order[2]: bad' })).toBe(
+      'records › ohlcv-1m：没过一致性检查（ohlc-order[2]: bad）',
+    )
+    for (const [code, detail, includes] of [
+      ['missing_paging', undefined, 'single_page'],
+      ['paging_conflict', undefined, '只能写一个'],
+      ['bad_limit_order', undefined, 'limit_order'],
+      ['single_page_too_small', '3', '不能小于 3'],
+      ['unsafe_dir', 'root', '根目录'],
+      ['unsafe_dir', 'home', '主目录本身'],
+      ['unsafe_dir', 'home_parent', '主目录的上级'],
+      ['unsafe_dir', 'relative', '绝对路径'],
+      ['unsafe_dir', 'app_data', '应用数据目录'],
+      ['unsafe_dir', 'system', '系统目录'],
+      ['unsafe_dir', 'hidden', '点开头'],
+      ['bad_extension', '.csv, .tsv', '以 .csv, .tsv 结尾'],
+      ['unsafe_url', '169.254.169.254', '不能请求 169.254.169.254'],
+      ['poll_too_fast', '0.01', '不能短于 0.01 秒'],
+    ] as const)
+      expect(
+        describeProblem({ path: ['records', 'ohlcv-1m', 'history'], code, ...(detail ? { detail } : {}) }),
+      ).toContain(includes)
+    expect(configuredDatasets('id: x\nrecords:\n  ohlcv-1m:\n    file: {}')).toEqual([])
+    expect(hasDatasetSection('id: x\nrecords: {}')).toBe(false)
+    expect(hasDatasetSection('id: x\ndatasets:\n  cn.indices: {}')).toBe(true)
+  })
+})
+
 describe('按配置接的数据源：写给人看的', () => {
   it('问题 → 一句话，带上在哪一项', () => {
     expect(
       describeProblem({ path: ['datasets', 'cn.indices', 'formats'], code: 'missing_format', detail: 'changePercent' }),
     ).toBe('datasets › cn.indices › formats：changePercent 要写明上游的写法（单位、时间或代码格式）')
     expect(describeProblem({ path: ['id'], code: 'reserved_id', detail: 'ashare' })).toBe(
-      'id ashare 是内置数据源的，换一个',
+      'id ashare 不能用（内置数据源的，或管理接口占了），换一个',
     )
     expect(describeProblem({ path: ['x'], code: 'new_code' })).toBe('x: new_code')
   })

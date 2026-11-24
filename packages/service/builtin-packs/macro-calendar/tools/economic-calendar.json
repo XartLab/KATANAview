@@ -1,0 +1,234 @@
+{
+  "title": "pack.macro-calendar.title",
+  "dataModel": {
+    "params": {
+      "back": "0",
+      "days": "7",
+      "country": "",
+      "importance": "medium"
+    }
+  },
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["controls", "table", "note"]
+    },
+    {
+      "id": "controls",
+      "component": "Row",
+      "children": ["back", "days", "country", "importance"]
+    },
+    {
+      "id": "back",
+      "component": "Select",
+      "label": "pack.macro-calendar.back",
+      "value": {
+        "path": "/params/back"
+      },
+      "options": [
+        {
+          "value": "0",
+          "label": "pack.macro-calendar.back.0"
+        },
+        {
+          "value": "1",
+          "label": "pack.macro-calendar.back.1"
+        },
+        {
+          "value": "3",
+          "label": "pack.macro-calendar.back.3"
+        },
+        {
+          "value": "7",
+          "label": "pack.macro-calendar.back.7"
+        }
+      ]
+    },
+    {
+      "id": "days",
+      "component": "Select",
+      "label": "pack.macro-calendar.days",
+      "value": {
+        "path": "/params/days"
+      },
+      "options": [
+        {
+          "value": "1",
+          "label": "pack.macro-calendar.days.1"
+        },
+        {
+          "value": "3",
+          "label": "pack.macro-calendar.days.3"
+        },
+        {
+          "value": "7",
+          "label": "pack.macro-calendar.days.7"
+        },
+        {
+          "value": "14",
+          "label": "pack.macro-calendar.days.14"
+        }
+      ]
+    },
+    {
+      "id": "country",
+      "component": "Select",
+      "label": "pack.macro-calendar.country",
+      "value": {
+        "path": "/params/country"
+      },
+      "options": [
+        {
+          "value": "",
+          "label": "pack.macro-calendar.all"
+        },
+        {
+          "value": "US",
+          "label": "pack.macro-calendar.region.US"
+        },
+        {
+          "value": "EU",
+          "label": "pack.macro-calendar.region.EU"
+        },
+        {
+          "value": "CN",
+          "label": "pack.macro-calendar.region.CN"
+        },
+        {
+          "value": "JP",
+          "label": "pack.macro-calendar.region.JP"
+        },
+        {
+          "value": "GB",
+          "label": "pack.macro-calendar.region.GB"
+        },
+        {
+          "value": "DE",
+          "label": "pack.macro-calendar.region.DE"
+        },
+        {
+          "value": "FR",
+          "label": "pack.macro-calendar.region.FR"
+        },
+        {
+          "value": "CA",
+          "label": "pack.macro-calendar.region.CA"
+        },
+        {
+          "value": "AU",
+          "label": "pack.macro-calendar.region.AU"
+        },
+        {
+          "value": "CH",
+          "label": "pack.macro-calendar.region.CH"
+        },
+        {
+          "value": "KR",
+          "label": "pack.macro-calendar.region.KR"
+        },
+        {
+          "value": "IN",
+          "label": "pack.macro-calendar.region.IN"
+        },
+        {
+          "value": "BR",
+          "label": "pack.macro-calendar.region.BR"
+        }
+      ]
+    },
+    {
+      "id": "importance",
+      "component": "Select",
+      "label": "pack.macro-calendar.importance",
+      "value": {
+        "path": "/params/importance"
+      },
+      "options": [
+        {
+          "value": "low",
+          "label": "pack.macro-calendar.all"
+        },
+        {
+          "value": "medium",
+          "label": "pack.macro-calendar.importance.medium"
+        },
+        {
+          "value": "high",
+          "label": "pack.macro-calendar.importance.high"
+        }
+      ]
+    },
+    {
+      "id": "table",
+      "component": "Table",
+      "rows": {
+        "call": "query",
+        "args": {
+          "dataset": "macro.calendar",
+          "params": {
+            "path": "/params"
+          }
+        }
+      },
+      "sortBy": "time",
+      "groupBy": "time",
+      "empty": "pack.macro-calendar.empty",
+      "columns": [
+        {
+          "key": "time",
+          "label": "pack.macro-calendar.col.time",
+          "format": "clock"
+        },
+        {
+          "key": "country",
+          "label": "pack.macro-calendar.country",
+          "format": "text"
+        },
+        {
+          "key": "event",
+          "label": "pack.macro-calendar.col.event",
+          "format": "text"
+        },
+        {
+          "key": "importance",
+          "label": "pack.macro-calendar.importance",
+          "format": "text",
+          "map": {
+            "high": "pack.macro-calendar.imp.high",
+            "medium": "pack.macro-calendar.imp.medium",
+            "low": "pack.macro-calendar.imp.low"
+          }
+        },
+        {
+          "key": "previous",
+          "label": "pack.macro-calendar.col.previous",
+          "format": "price",
+          "signed": false,
+          "unitKey": "unit"
+        },
+        {
+          "key": "forecast",
+          "label": "pack.macro-calendar.col.forecast",
+          "format": "price",
+          "signed": false,
+          "unitKey": "unit"
+        },
+        {
+          "key": "actual",
+          "label": "pack.macro-calendar.col.actual",
+          "format": "price",
+          "signed": false,
+          "unitKey": "unit",
+          "toneVs": "forecast"
+        }
+      ]
+    },
+    {
+      "id": "note",
+      "component": "Text",
+      "variant": "note",
+      "text": "pack.macro-calendar.note"
+    }
+  ]
+}

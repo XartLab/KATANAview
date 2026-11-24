@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'Agent marks: when an agent changes the symbol or interval of a linked panel, panels in the same link group in other windows that follow along and were made by an agent go back to "Agent · unchecked", just like panels in the agent''s own workspace. Changes made by a person leave the marks alone.'
+time: 2026-11-16T03:44:56Z

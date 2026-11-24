@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
-import { isMessage } from '@katanaview/market/wire'
+import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../i18n/translate-message'
 import { log } from '../logging/log'
 import { ChatMissing, type ChatBackend, type ChatMessage, type ChatSession, type ChatSnapshot } from './chat-backend'
@@ -16,13 +16,18 @@ import { localService, type ServiceEndpoint } from './local-service'
 /** 一个工具的声明：名字、说明、参数的 JSON Schema。 */
 export type BuiltinToolSpec = { name: string; description: string; inputSchema: Record<string, unknown> }
 
+/** 谁在调工具（授权键 <kind>:<name>，决策记录 0018）：自带助手是 builtin:<供应商>/<模型>，经 MCP 来的命令行 Agent 是 cli:<令牌名>。 */
+export type ToolCaller = { kind: 'builtin' | 'cli'; name: string }
+
 /** 工具宿主：agent/ 装上，connections/ 不引 agent/（依赖方向）。run 不抛：被拒与出错都回 isError 的文字。 */
 export type BuiltinToolHost = {
   /** agent 是 <供应商>/<模型>（服务报的）：写工具只列这个 Agent 被允许的；不给就只有读。 */
   specs(agent?: string): readonly BuiltinToolSpec[]
+  /** 全部读写工具的说明，不按权限过滤：MCP 的工具表在会话开始时就要给，那时还不知道权限（决策记录 0060 第 2 节）。 */
+  allSpecs(): readonly BuiltinToolSpec[]
   /** unattended：无人值守的运行：写一律先问（agent/gate.ts）。 */
   run(
-    agent: string,
+    caller: ToolCaller,
     tool: string,
     args: unknown[],
     options?: { unattended?: boolean },
@@ -110,7 +115,7 @@ export function createBuiltinChat(
     handled.add(tool.id)
     const args = isRecord(tool.arguments) && Array.isArray(tool.arguments.args) ? tool.arguments.args : []
     const result = toolHost
-      ? await toolHost.run(agent, tool.name, args)
+      ? await toolHost.run({ kind: 'builtin', name: agent }, tool.name, args)
       : { text: 'no tools are available in this page', isError: true }
     try {
       const res = await request(`/chat/sessions/${encodeURIComponent(id)}/tool-result`, {

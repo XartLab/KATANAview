@@ -11,7 +11,9 @@ import {
   parseDefinition,
   type AnalysisDefinition,
 } from './definition'
-import { economicCalendarTool } from './economic-calendar'
+import { isPackToolKey, missingToolProblem, packToolByKey, parsePackToolKey } from './pack-tools'
+import { ashareTools, ashareWaitingTools } from './ashare-tools'
+import { BRIEF_TOOLS, type BriefModule } from './brief/doc'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
 // 参数从数据模型里取，由面板写（AnalysisSurface 的 data）：
@@ -21,7 +23,16 @@ import { economicCalendarTool } from './economic-calendar'
 // - /params/<名字>：工具自己的输入控件的值（决策记录 0039）；默认值写在定义的 dataModel.params 里，改过的值跟着面板设置存
 // - /sector、/tradeDate：联动组的板块与交易日（#444）；没选时板块是空串、交易日是 null
 
-export type BuiltInTool = { id: string; name: string; description: string; definition: AnalysisDefinition }
+export type BuiltInTool = {
+  id: string
+  name: string
+  description: string
+  definition: AnalysisDefinition
+  /** 还没接数据源的模块（cn-pending.ts）：内置看板里占位，组件库与工具下拉里不列。 */
+  pending?: true
+  /** A 股看板的稿件格（#1802）：看板里画专门的格子体，不进工具下拉。 */
+  brief?: BriefModule
+}
 
 /**
  * 定义里的字随界面语言变：按语言各缓存一份。同一语言里拿到的是同一个对象（面板的 effect 按引用判断要不要重建 surface），
@@ -216,6 +227,7 @@ const medianVolatility = { aggregate: [{ op: 'median', field: 'volatility', as: 
 
 const watchlistScatter = perLocale((): AnalysisDefinition => ({
   title: t`强弱象限`,
+  intent: 'correlation',
   dataModel: { symbol: '' },
   components: [
     { id: 'root', component: 'Column', children: ['headline', 'plot', 'note'] },
@@ -400,6 +412,7 @@ const bar = (test: string, mark: Record<string, unknown>, soft: boolean) => ({
 
 const returnHistogram = perLocale((): AnalysisDefinition => ({
   title: t`收益分布：当前在哪`,
+  intent: 'distribution',
   dataModel: { params: { interval: 'H1' } },
   components: [
     { id: 'root', component: 'Column', children: ['headline', 'interval', 'plot', 'stats', 'note'] },
@@ -742,6 +755,87 @@ const positionCalculator = perLocale((): AnalysisDefinition => ({
   ],
 }))
 
+/** 时段统计（#2153）：联动品种最近一段 K 线覆盖的交易日里，六个问题各发生的频率，带样本数与 95% 区间。 */
+const sessionStatsTool = perLocale((): AnalysisDefinition => ({
+  title: t`时段统计`,
+  components: [
+    { id: 'root', component: 'Column', children: ['table', 'note'] },
+    {
+      id: 'table',
+      component: 'Table',
+      columns: [
+        { key: 'question', label: t`问题`, format: 'text' },
+        { key: 'n', label: t`样本天数`, format: 'number', digits: 0, signed: false },
+        { key: 'hits', label: t`命中天数`, format: 'number', digits: 0, signed: false },
+        { key: 'rate', label: t`命中率`, format: 'percent', signed: false },
+        { key: 'low', label: t`区间下限`, format: 'percent', signed: false },
+        { key: 'high', label: t`区间上限`, format: 'percent', signed: false },
+        { key: 'older', label: t`较早一半`, format: 'percent', signed: false },
+        { key: 'newer', label: t`较晚一半`, format: 'percent', signed: false },
+        { key: 'note', label: t`说明`, format: 'text' },
+      ],
+      rows: {
+        call: 'sessionStats',
+        args: { symbol: { path: '/symbol' }, interval: { path: '/interval' }, count: { path: '/count' } },
+      },
+    },
+    {
+      id: 'note',
+      component: 'Text',
+      variant: 'note',
+      text: t`这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。`,
+    },
+  ],
+}))
+
+// A 股看板的三个稿件格（#1802）：Agent 写、逐句带来源、人接受才生效。看板里画专门的格子体；万一单独放进分析组件面板，
+// 只画一句说明（定义是给这种情形的，不取数）。
+const BRIEF_INFO: Record<BriefModule, { name: () => string; description: () => string }> = {
+  morning: {
+    name: () => t`早报`,
+    description: () => t`盘前由 Agent 用前一交易日的数据写：盘面、题材与梯队、开盘看什么；每句带来源，人接受才生效`,
+  },
+  recap: {
+    name: () => t`复盘总结`,
+    description: () => t`收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效`,
+  },
+  nextDay: {
+    name: () => t`明日验证`,
+    description: () => t`收盘后写下明天要验证的条件，第二天收盘后对着真实数据逐条判对错；开盘后才接受的不计战绩`,
+  },
+}
+const briefDefinition = (module: BriefModule): AnalysisDefinition => ({
+  title: BRIEF_INFO[module].name(),
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['what'] },
+    {
+      id: 'what',
+      component: 'Text',
+      variant: 'note',
+      text: t`这个模块只在 A 股看板里用：在「新建 › 从模板新建」里开一块 A 股看板。`,
+    },
+  ],
+})
+const BRIEF_BUILT_INS: readonly BuiltInTool[] = Object.entries(BRIEF_TOOLS).map(([id, module]) => {
+  const definition = perLocale(() => briefDefinition(module))
+  return {
+    id,
+    get name() {
+      return BRIEF_INFO[module].name()
+    },
+    get description() {
+      return BRIEF_INFO[module].description()
+    },
+    get definition() {
+      return definition()
+    },
+    brief: module,
+  }
+})
+
+/** 稿件格的名字（对话里的稿件卡写「放进了哪一格」）。 */
+export const briefToolName = (module: BriefModule): string => BRIEF_INFO[module].name()
+
 export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   {
     id: 'returns-volatility',
@@ -803,7 +897,22 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
       return positionCalculator()
     },
   },
-  economicCalendarTool,
+  {
+    id: 'session-stats',
+    get name() {
+      return t`时段统计`
+    },
+    get description() {
+      return t`联动品种的缺口回补、前日高低突破、当天收阳等，在这段 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间`
+    },
+    get definition() {
+      return sessionStatsTool()
+    },
+  },
+  ...ashareTools,
+  ...BRIEF_BUILT_INS,
+  // 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里出现，不进组件库与工具下拉。
+  ...ashareWaitingTools,
 ]
 
 // ---- 我的工具（决策记录 0030 第 2 条，#445）----
@@ -1002,7 +1111,15 @@ export const builtInTool = (id: unknown): BuiltInTool =>
  * 换成一份内置工具时写进面板的设置，按顺序套：先清掉存的定义与参数，再选工具。不清的话 activeTool 认存的定义，
  * 旧参数也盖过新工具的默认值（新面板会从默认模板带来它们）。工具条的选择器与目录里的工具入口共用这一份。
  */
-export const builtInToolSettings = (id: string): Record<string, string> => ({ definition: '', params: '', tool: id })
+export const builtInToolSettings = (id: string): Record<string, string> => ({
+  // board 清掉：分析面板的默认模板可能存着一张看板，显式选了一份工具就不该还是那张看板（审查意见，#1773）。
+  board: '',
+  definition: '',
+  params: '',
+  // 换画法（analysis/view-switch.ts）按工具编号存，换了工具就清掉。
+  views: '',
+  tool: id,
+})
 
 /**
  * 面板现在用哪份工具：设置里存了定义（对话里 Agent 交、人点了「放到工作区」的，#182）就用它，否则用选的内置工具。
@@ -1084,6 +1201,44 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
       datasets: boundDatasets(own.definition),
     }
   }
+  if (isPackToolKey(tool)) {
+    // 扩展登记的工具（#2058）：找不到就照实说包卸载了、不再带它，或还没取到，不悄悄换成内置的第一份。
+    const found = packToolByKey(tool)
+    const empty = { custom: false, mine: false, keys: new Set<string>(), feed: false, datasets: new Set<string>() }
+    if (!found)
+      return {
+        ...empty,
+        name: parsePackToolKey(tool)?.id ?? String(tool),
+        description: t`扩展工具`,
+        definition: null,
+        problems: [missingToolProblem(tool) ?? msg`正在取扩展登记的工具…`],
+      }
+    if (!found.definition)
+      return { ...empty, name: found.name, description: found.description, definition: null, problems: found.problems }
+    return {
+      ...empty,
+      name: found.name,
+      description: found.description,
+      definition: found.definition,
+      problems: [],
+      keys: boundKeys(found.definition),
+      feed: usesFeed(found.definition),
+      datasets: boundDatasets(found.definition),
+    }
+  }
+  // 存档里写了一个不在内置表里的工具名（例：经济日历搬进扩展包前存的 economic-calendar）：不悄悄落到第一份，照实说（不保留兼容层）。
+  if (typeof tool === 'string' && tool !== '' && !BUILT_IN_TOOLS.some((item) => item.id === tool))
+    return {
+      custom: false,
+      mine: false,
+      name: tool,
+      description: t`工具不存在`,
+      definition: null,
+      problems: [msg`工具不存在：${tool}；在工具条上换一份`],
+      keys: new Set(),
+      feed: false,
+      datasets: new Set(),
+    }
   const builtInOne = builtInTool(tool)
   return {
     custom: false,

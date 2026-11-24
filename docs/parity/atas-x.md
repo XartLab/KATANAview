@@ -189,7 +189,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 107 | Rithmic data provider indicator | 数据源标识（Rithmic 连接时显示，不可隐藏） | 没有 | 建议不做：Rithmic 专属标识 | [#171] | [KB-quicklines] |
 | 108 | Candle countdown timer | K 线倒计时（价格标记旁（8.0.15）） | 有 | 来源 › K 线倒计时 / 价格轴 › 倒计时：现价标签下一行；非时间柱写还差几笔/量/跳 | — | [CL-15] |
 | 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、⋮ 菜单「转到日期」、图下方「转到」、Alt+G：日期 + 时刻（按这张图的时区，对话框里写明）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期与时刻是统一的分段输入（年-月-日、24 小时制，不随浏览器语言变），日期旁有单月日历；没有双月日历 | [#874] | [KB-chartwin]; [CL-15] |
-| 110 | Full Screen | 全屏（全屏含截图按钮（7.0.10）） | 部分 | 格子头「最大化」或双击格子头（PaneFrame.tsx）；没有浏览器全屏 | [#873] | [KB-chartwin]; [CL-7010] |
+| 110 | Full Screen | 全屏（全屏含截图按钮（7.0.10）） | 部分 | 面板菜单「最大化」或双击格子头（PaneFrame.tsx）；没有浏览器全屏 | [#873] | [KB-chartwin]; [CL-7010] |
 | 111 | Templates (Save / Edit / Set as Default / Export / Select Template) | 图表模板（工具条收藏模板；8.0.14 双击应用；X 可存自定义目录） | 有 | 工具条「模板」：应用、保存、另存为、设为默认、恢复出厂、管理（改名、删除、导入、导出） | — | [KB-templates]; [CL-14]; [CL-15] |
 | 112 | Recommended Templates Gallery | 推荐模板库（Learn 页；分 Chart / Smart DOM / Smart Tape / Positions） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#873] | [KB-gallery] |
 | 113 | Linked Windows (Create Linked Window) | 关联窗口（链出 Smart Tape、Bid/Ask Tape；Real-Time / Historical Mode） | 没有 | 只能手动开磁带放进同一联动组；没有一键链出与历史模式 | [#873] | [KB-chartwin]; [KB-histmode] |
@@ -226,7 +226,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 14 | CVD pro / Market Power | 分层 CVD | 没有 | 有入口：指标库「CVD pro 市场力量」（cvd-pro，没有算法） | [#860] | [`Technical/MarketPower.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MarketPower.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602424) |
 | 15 | CVD pro(multi) / Multi Market Powers | 多阈值 CVD | 没有 | 有入口：指标库「CVD pro 多品种」（cvd-pro-multi，没有算法） | [#860] | [`Technical/MultiMarketPower.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MultiMarketPower.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602434) |
 | 16 | Delta | Delta 柱（Candles/HighLow/Histogram/Bars；Bar Direction、Delta Type 过滤；反转告警） | 部分 | 指标 delta：蜡烛/高低柱/柱状/美国线、绝对值、方向与正负过滤、最小值、背离、吸收；缺反转告警 | [#831] | [`Technical/Delta.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Delta.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602362) |
-| 17 | Delta Strength | Delta 强度 | 有 | 指标 delta-strength：按收盘 Delta 占柱内 Delta 极值的比例（默认 90%–98%）在主图画点，正 Delta 在最低价下方画涨色点、负 Delta 在最高价上方画跌色点，正负两边可分别按 K 线涨跌过滤；点比 ATAS 多往外挪 6px；没有逐笔（没有柱内 Delta 高低）的柱不画 | [#611] | [`Technical/DeltaStrength.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaStrength.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602363) |
+| 17 | Delta Strength | Delta 强度 | 有 | 指标 delta-strength：按收盘 Delta 占柱内 Delta 极值的比例（默认 90%–98%）在主图画点，正 Delta 在最低价下方画涨色点、负 Delta 在最高价上方画跌色点，正负两边可分别按 K 线涨跌过滤；点比 ATAS 多往外挪 6px；没有逐笔（没有柱内 Delta 高低）的柱不画；「启用最大值」「启用最小值」两个开关对正负两边都生效，跟 ATAS 不同（ATAS 的负 Delta 一边不看开关，关一个只影响一半的点，界面选项跟效果对不上，#1149） | [#611] | [`Technical/DeltaStrength.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaStrength.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602363) |
 | 18 | Delta Turnaround | Delta 反转 | 部分 | 指标 delta-turnaround：两根阳线后创新高的负 Delta 阴线画向下箭头、反过来画向上箭头，两边可分别关；缺告警 | [#831] | [`Technical/DeltaTurnaround.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaTurnaround.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602364) |
 | 19 | Dynamic Levels | 动态 POC/VA（Bid/Ask/Delta/Volume/Ticks/Time/TPO；Hourly…All；告警） | 没有 | 有入口：指标库「动态价位」（dynamic-levels，没有算法） | [#608] | [`Technical/DynamicLevels.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevels.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602380) |
 | 20 | Dynamic Levels Channel | 动态水平通道 | 没有 | 有入口：指标库「动态价位通道」（dynamic-levels-channel，没有算法） | [#609] | [`Technical/DynamicLevelsChannel.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevelsChannel.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602381) |
@@ -994,7 +994,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 23 | Magnifier tool (Ctrl) | 放大镜 | 没有 | 没有；与「Magnifier Mode」是同一个功能，一起做 | [#161] | [CL-X] |
 | 24 | 1-nanosecond data precision | 纳秒精度 | 没有 | 时间到毫秒；建议不做：精度由数据源决定，加密交易所给的是毫秒 | [#171] | [CL-X] |
 | 25 | RAM optimization / long-session optimization | 长时运行优化 | 部分 | 成交与历史格子有容量上限、画图在 Worker 里；没做过长时跑的专门优化与验证 | [#916] | [CL-X] |
-| 26 | Fullscreen (screenshot / help / settings kept) | 全屏（8.0.15） | 部分 | 格子头「最大化」/ 双击头部占满工作区，工具条保留；不是浏览器全屏 | [#916] | [CL-15] |
+| 26 | Fullscreen (screenshot / help / settings kept) | 全屏（8.0.15） | 部分 | 面板菜单「最大化」/ 双击头部占满工作区，工具条保留；不是浏览器全屏 | [#916] | [CL-15] |
 | 27 | Hotkey section (toggle Heatmap, Best Price) | 热力图热键区（8.0.15） | 有 | 热力图面板有焦点时 Alt+H 开关热力、Alt+B 开关买一卖一（快捷键表的「热力图」分类，设置里可改键） | — | [CL-15] |
 | 28 | Mouse scrolling | 鼠标滚动（8.0.15） | 有 | 滚轮缩放时间，Shift+滚轮平移时间（往下滚看更新的，滚回「现在」就重新跟随），拖动平移 | — | [CL-15] |
 | 29 | Automatic current-price tracking | 自动跟踪现价（8.0.15） | 有 | 跟随实时时中间价走出中间一半就平滑带回（`heatmap-viewport.ts`）；「回到实时」/ 双击回到实时 | — | [CL-15] |

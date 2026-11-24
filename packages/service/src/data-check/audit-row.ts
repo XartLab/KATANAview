@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { NotRepresentableError } from '@katanaview/market'
+import { NotRepresentableError } from '@katanaview/market/bars-standard'
 import { auditHistoryReport, type HistoryCase } from '@katanaview/market/conformance'
-import { DataSourceError, type DataSource } from '@katanaview/market/wire'
+import { DataSourceError, type DataSource } from '@katanaview/market/wire/standard/source'
 import { EXAMPLE_LIMIT, type CheckRow } from './report.ts'
 
 // 一次「去问一个标准数据源、按一致性审计逐条检查」落成报告里的一行（决策记录 0046）。

@@ -9,8 +9,8 @@
 //   丢掉 u < lastUpdateId 的事件 → 第一个处理的事件必须 U ≤ lastUpdateId 且 u ≥ lastUpdateId → 以后每个事件的 pu 必须等于上一个事件的 u，否则重来。
 // 两边共同的：事件里的数量是这个价位的绝对量，0 表示删掉这个价位；删一个本地簿里没有的价位是正常的。
 
-import type { DepthLevel } from '@katanaview/market'
-import type { Message } from '@katanaview/market/wire'
+import type { DepthLevel } from '@katanaview/market/datafeed'
+import type { Message } from '@katanaview/market/wire/message'
 
 export type Variant = 'spot' | 'futures'
 

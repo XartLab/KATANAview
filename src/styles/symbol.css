@@ -1811,3 +1811,11 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* 往自选里加时，页脚左边选要加进哪个列表（#2168，TSP W09）。 */
+.kc-ss-list-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+}

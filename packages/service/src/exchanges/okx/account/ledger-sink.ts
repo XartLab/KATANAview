@@ -12,7 +12,7 @@ import type {
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
-import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire'
+import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
 

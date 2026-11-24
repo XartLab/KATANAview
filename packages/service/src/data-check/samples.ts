@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import { OHLCV_INTERVAL_NS, instrumentIdSchema, type OhlcvSchemaName } from '@katanaview/market/wire'
+import { OHLCV_INTERVAL_NS, type OhlcvSchemaName } from '@katanaview/market/wire/standard/records'
+import { instrumentIdSchema } from '@katanaview/market/wire/standard/venue'
 
 // 样本清单（决策记录 0046）：体检对哪些品种、哪几个 schema、取多长一段。写在一个 JSON 文件里（默认 samples.json，--samples 换文件），
 // 用户可以改。这里的数（取多少根、至少要几根）都是配置，不是阈值：默认值只是一个起点，足够让逐日的不变量（涨跌幅、交易日历）碰到几十个样本，

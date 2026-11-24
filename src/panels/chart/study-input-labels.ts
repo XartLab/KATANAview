@@ -85,7 +85,8 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.auto-key-levels.input.pivotLength': () =>
     i18n._({ id: 'study.auto-key-levels.input.pivotLength', message: '枢轴左右各几根' }),
   'study.auto-key-levels.short': () => i18n._({ id: 'study.auto-key-levels.short', message: '关键价位' }),
-  'study.bars-pattern.input.color': () => i18n._({ id: 'study.bars-pattern.input.color', message: '涂色' }),
+  'study.bars-pattern.input.color': () =>
+    i18n._({ id: 'study.bars-pattern.input.color', message: '涂色（不开任何条件时每根都涂）' }),
   'study.bars-pattern.input.direction': () => i18n._({ id: 'study.bars-pattern.input.direction', message: '方向' }),
   'study.bars-pattern.input.direction.option.bear': () =>
     i18n._({ id: 'study.bars-pattern.input.direction.option.bear', message: '阴线（收 < 开）' }),
@@ -184,7 +185,7 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.bars-volume-filter.input.endMinute': () =>
     i18n._({ id: 'study.bars-volume-filter.input.endMinute', message: '结束（分）' }),
   'study.bars-volume-filter.input.max': () =>
-    i18n._({ id: 'study.bars-volume-filter.input.max', message: '上限（量 ≤ 它才涂）' }),
+    i18n._({ id: 'study.bars-volume-filter.input.max', message: '上限（量 ≤ 它才涂；上下限按品种调整）' }),
   'study.bars-volume-filter.input.maxEnabled': () =>
     i18n._({ id: 'study.bars-volume-filter.input.maxEnabled', message: '启用上限' }),
   'study.bars-volume-filter.input.min': () =>

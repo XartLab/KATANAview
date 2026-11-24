@@ -7,7 +7,7 @@
 // 只给 A 股交易时段里的柱：上游本来就只出交易时段的，不补空柱，也不用 withResample 合（A 股的 60 分钟是 09:30–10:30、10:30–11:30、13:00–14:00、14:00–15:00，
 // 不按整点切，从 1 分钟按整点合会合错）。
 
-import { isTradingDay } from '@katanaview/market'
+import { isTradingDay } from '@katanaview/market/rules'
 
 const DAY = 86_400_000
 const MINUTE = 60_000

@@ -63,6 +63,8 @@ export type Envelope = {
   window?: { start: bigint; end: bigint }
   /** 实时：ohlcv 允许同一个 ts_event 重复（走动中的那根被替换）。 */
   live?: boolean
+  /** 内置登记表以外、这个源另外认的场所（用户登记的，#2258）。 */
+  venues?: readonly string[]
 }
 
 /** 比较用的写法：bigint 写成字符串、键按字母序（两条记录字段一样、只是写的次序不同，算一样）。 */
@@ -103,7 +105,7 @@ export function checkEnvelope(records: readonly Timed[], envelope: Envelope): Vi
   let previous: Timed | null = null
   // 品种 id 是「代码.场所」，场所在登记表里（决策记录 0044 第 3 条）；请求的 id 不合格，源不该接。
   const parsed = parseInstrumentId(instrument)
-  if (!parsed || !isKnownVenue(parsed.venue))
+  if (!parsed || !(isKnownVenue(parsed.venue) || envelope.venues?.includes(parsed.venue)))
     out.push(fail('instrument-id', `品种 id 要是「代码.场所」且场所已登记：${instrument}`))
   records.forEach((record, index) => {
     const { hd } = record

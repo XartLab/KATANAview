@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { tradeBars } from '@katanaview/chart'
-import { bucketRule, bucketStart, frameMs, parseFrame } from '@katanaview/market'
+import { bucketRule, bucketStart } from '@katanaview/market/resample'
+import { frameMs, parseFrame } from '@katanaview/market/frames'
 import { SIM_INSTRUMENTS, createSimFeed } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
 

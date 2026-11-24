@@ -109,6 +109,31 @@ export function frameLabel(frame: Frame | string): Message | string {
   }
 }
 
+/**
+ * 时间周期在按钮、图例、菜单上的写法，照 TradingView：5m、1h、D、2D、W、1M（2026-10-17 评审定，TradingView 的周期按钮就是这么写的）。
+ * 分钟小写 m、月大写 M，不再用 M5 这种「M + 数字」：「M5」的 M 容易当成月，跟底部范围条的「1M」（一个月）打架。
+ * 周期 id（M5、H1、MN……）是存档与代码里的名字，不变；这里只管显示。不认识的 id 原样返回。
+ */
+export function frameTag(id: string): string {
+  const frame = parseFrame(id)
+  if (!frame) return id
+  const { unit, n } = frame
+  switch (unit) {
+    case 'S':
+      return `${n}s`
+    case 'M':
+      return `${n}m`
+    case 'H':
+      return `${n}h`
+    case 'D':
+      return n === 1 ? 'D' : `${n}D`
+    case 'W':
+      return n === 1 ? 'W' : `${n}W`
+    case 'MN':
+      return n === 12 ? '1Y' : `${n}M`
+  }
+}
+
 const span = ({ unit, n }: Frame) => (unit === 'MN' ? n * AVERAGE_MONTH : n * FIXED_MS[unit])
 
 /** 从短到长：按时长比（月按平均月长），一样长时秒、分、时、日、周、月靠前的在前。 */

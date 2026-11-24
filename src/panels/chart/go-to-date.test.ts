@@ -17,7 +17,7 @@ import {
   rangeStart,
   toInputs,
 } from './go-to-date'
-import { parseFrame } from '@katanaview/market'
+import { parseFrame } from '@katanaview/market/frames'
 import { activateLocale } from '../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))

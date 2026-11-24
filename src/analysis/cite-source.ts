@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Source } from '../ui/Cite'
 
 // 来源角标的来源（#1069）：数与结论句旁边的角标，写的是产出这个数的那一次 query 的来源。

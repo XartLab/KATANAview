@@ -19,11 +19,15 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
+import { openSymbolDetails, wizardKey, wizardTarget } from './keyboard-wizard'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
-import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
+import { MARKET_SCOPES } from '../panels/catalog'
+import { usePackCatalog } from '../panels/pack-catalog'
+import { createCatalogHostStore } from '../panels/catalog-host'
+import type { MyWorkspaceTemplate } from '../panels/kit/host'
 import type { ShellDialog } from '../panels/kit/types'
 import { MENU_CATALOG, panelName } from '../panels/registry'
-import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
+import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
@@ -36,13 +40,18 @@ import { WorkspaceQuickMenu } from './WorkspaceQuickMenu'
 import { AlertToasts } from './AlertToasts'
 import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
+import { SaveTemplateDialog } from './SaveTemplateDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
+import { WorkspaceTour } from './WorkspaceTour'
 import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
+import { layoutKeyStep } from './layout-keys'
+import { ResetLayoutDialog } from './ResetLayoutDialog'
+import { maximizeKeyApplies } from './maximize-key'
 import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
@@ -51,6 +60,7 @@ import { DerivativesWatchNotice } from './DerivativesWatchNotice'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
+const NO_TEMPLATES: readonly MyWorkspaceTemplate[] = []
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
 // 不给工作区就是「新窗口」：直接开应用（带 ?enter，不过开屏页，#1350），落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
 const openWindow = (id?: string) =>
@@ -66,10 +76,16 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const navigate = useNavigate()
   const state = useSelector(controller.store, (current) => current.workspace)
   const archiveStatus = useSelector(controller.store, (current) => current.archiveStatus)
+  const layoutHistory = useSelector(controller.store, (current) => current.layoutHistory)
+  // 「恢复默认布局」要确认的那个工作区（#2278）；null 是没在问。
+  const [resetId, setResetId] = useState<string | null>(null)
   useDerivativesWatch(controller)
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
+  // 「存为模板…」（#2279）正在给哪个工作区起名字。
+  const [templateOf, setTemplateOf] = useState<ConsoleWorkspace | null>(null)
+  const myTemplates = useSelector(controller.store, (current) => current.prefs.workspaceTemplates ?? NO_TEMPLATES)
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
   // 「.」快捷菜单（#726）与工作区管理窗口：管理窗口由主菜单、快捷菜单两处打开，所以放在这里；每次打开换 key 重新挂载。
   const [quickMenu, setQuickMenu] = useState(false)
@@ -88,6 +104,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const closing = useCloseConfirm(controller)
   const connectionSummary = useConnectionSummary(controller)
   const [quickSearch, setQuickSearch] = useState(false)
+  // 工作区教程（#2290）：没看过的第一次进工作区自己弹；菜单 › 帮助 › 工作区教程 再看（session 换 key，每次从第 1 步开始）。
+  const tourSeen = useSelector(controller.store, (current) => current.prefs.workspaceTourSeen)
+  const [tourAgain, setTourAgain] = useState<{ session: number } | null>(null)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
   const showDialog = (next: ShellDialog) => {
@@ -111,6 +130,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     document.title = workspaceTitle ? `${workspaceTitle} · KATANA Console` : 'KATANA Console'
   }, [workspaceTitle])
 
+  // 命令搜索与 Agent 请这个窗口切工作区（controller.requestWorkspace）：照 Ctrl+数字 那样走路由，锁由路由去拿。
+  // 交回 navigate 的 Promise：控制器等切换走完，看没切过去就放掉它先拿的锁。
+  useEffect(
+    () => controller.onWorkspaceRequest((id) => navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })),
+    [controller, navigate],
+  )
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // 问 Agent（#786）：图表、交易表、日志在自己的键盘处理里已经带着选中的东西办过了（preventDefault），到这里的是焦点在别处的：
@@ -124,9 +150,48 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         askAgent(controller, showDialog, null)
         return
       }
+      // 布局的撤销、重做（#2278）：焦点不在图表、输入框、菜单、对话框里时，撤的是当前工作区的布局（见 layout-keys.ts）。
+      const layoutStep = layoutKeyStep(event)
+      if (layoutStep !== null) {
+        if (dialog !== null || quickSearch || managerOpen) return
+        const done = layoutStep === 'undo' ? controller.undoLayout(workspaceId) : controller.redoLayout(workspaceId)
+        if (done.ok) event.preventDefault()
+        return
+      }
+      // 键盘精灵（#2235，keyboard-wizard.ts）：焦点不在输入类控件里时直接敲字母或数字就开品种检索，把敲的字带进搜索框，回车换到选中的品种。
+      // 模态窗口、命令搜索、快捷菜单开着时不开（它们自己有焦点与键盘）。
+      const typed = wizardKey(event)
+      if (typed !== null) {
+        if (workspace && dialog === null && !quickSearch && !quickMenu && !managerOpen) {
+          event.preventDefault()
+          // 没有现成的面板可换（比如全是看板的「A 股盘面」）也要弹：选中后开一张图表放这个品种（keyboard-wizard.ts 的 placeWizardChart）。
+          const target = wizardTarget(workspace)
+          showDialog({
+            type: 'instruments',
+            query: typed,
+            ...(target ? { widgetId: target.id, symbol: target.symbol } : { placeChart: true }),
+          })
+        }
+        return
+      }
       // WorkspaceTabs 卡：Mod+1–9 直达，Ctrl+Tab / Ctrl+Shift+Tab 循环（键在快捷键表里）。
       const action = matchHotkey(event, ['global'])
       if (action === null) return
+      if (action === 'symbol.details') {
+        // 跟键盘精灵同一套条件：模态窗口、命令搜索、快捷菜单、工作区管理开着时不办（#2289 审查）。
+        if (
+          event.defaultPrevented ||
+          dialog !== null ||
+          quickSearch ||
+          quickMenu ||
+          managerOpen ||
+          (event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+        )
+          return
+        event.preventDefault()
+        openSymbolDetails(controller)
+        return
+      }
       if (action === 'quickSearch.open') {
         // 命令搜索（#697）：再按一次关上（照 TradingView 的 Ctrl+K）。焦点回到打开时拿着它的控件，由弹层的 finalFocus 负责。
         // 外壳的模态窗口（设置、连接等）开着时不开：模态窗口外的界面是惰性的（WAI-ARIA APG 的 Dialog (Modal) 模式，
@@ -160,6 +225,25 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         showDialog({ type: 'settings', page: 'hotkeys' })
         return
       }
+      if (action === 'workspace.maximizePane') {
+        // 最大化 / 还原聚焦的格子（照 TradingView 的 Alt+Enter）：只有一格、主区窄到只显示一格时没有可最大化的；
+        // 文字输入框、输入法组字、菜单、对话框里不触发（maximize-key.ts）。
+        if (
+          !maximizeKeyApplies(event) ||
+          dialog !== null ||
+          quickSearch ||
+          managerOpen ||
+          !workspace ||
+          workspace.layout.panes.length < 2 ||
+          (document.getElementById(MAIN_ID)?.clientWidth ?? NARROW_WIDTH) < NARROW_WIDTH
+        )
+          return
+        event.preventDefault()
+        controller.maximizePane(workspaceId, workspace.layout.focusedPaneId)
+        return
+      }
+      // 工作区教程的 F6 由卡片自己接（WorkspaceTour），卡片不在时归浏览器；这里不管，免得落到下面的切工作区。
+      if (action === 'workspaceTour.focus') return
       if (action.startsWith('workspace.switch.')) {
         const target = state.workspaces[Number(action.slice('workspace.switch.'.length)) - 1]
         if (target) {
@@ -181,13 +265,15 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
+  const catalog = usePackCatalog(workspace?.market ?? 'all', MENU_CATALOG)
+  // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
+  const [catalogHost] = useState(createCatalogHostStore)
   if (!workspace)
     return (
       <div className="console-mode kc-app kc-route-message" role="alert">
         {t`工作区不存在`}
       </div>
     )
-  const catalog = catalogFor(workspace.market, MENU_CATALOG)
   const createTab = () => {
     const id = controller.createWorkspace(`ws-${crypto.randomUUID()}`)
     if (id) go(id)
@@ -234,11 +320,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           archiveStatus={archiveStatus}
           onLoad={go}
           onManage={() => openManager(activeOpener())}
+          onOpenTour={() => setTourAgain((current) => ({ session: (current?.session ?? 0) + 1 }))}
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
           onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
           onOpenHelp={(address) => void controller.openHelp(address)}
+          onResetLayout={() => setResetId(workspaceId)}
         />
         <nav className="kc-workspaces" aria-label={t`工作区`}>
           {state.workspaces.map((item, index) => (
@@ -340,6 +428,27 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                 >
                   {t`克隆`}
                 </ContextMenuItem>
+                <ContextMenuItem onSelect={() => setTemplateOf(item)}>{t`存为模板…`}</ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  onSelect={() => controller.undoLayout(item.id)}
+                  disabled={(layoutHistory[item.id]?.undo ?? 0) === 0}
+                >
+                  {t`撤销布局`}
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onSelect={() => controller.redoLayout(item.id)}
+                  disabled={(layoutHistory[item.id]?.redo ?? 0) === 0}
+                >
+                  {t`重做布局`}
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onSelect={() => setResetId(item.id)}
+                  disabled={controller.resetLayoutBlocker(item.id) !== null}
+                  title={controller.resetLayoutBlocker(item.id) ?? undefined}
+                >
+                  {t`恢复默认布局…`}
+                </ContextMenuItem>
                 <ContextMenuSeparator />
                 <ContextMenuSub>
                   <ContextMenuSubTrigger>{t`市场`}</ContextMenuSubTrigger>
@@ -360,6 +469,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           ))}
           <AddMenu
             catalog={catalog}
+            catalogHost={catalogHost}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
             panelCount={panelCount}
             pinned={workspace.pinned}
@@ -368,6 +478,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             onCreate={() => {
               createTab()
             }}
+            onTemplate={(templateId) => {
+              const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
+              if (id) go(id)
+            }}
+            market={workspace.market}
+            myTemplates={myTemplates}
+            onRemoveTemplate={(templateId) => controller.removeWorkspaceTemplate(templateId)}
             onNewWindow={() => openWindow()}
           />
           <WorkspaceQuickMenu
@@ -424,6 +541,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         controller={controller}
         openDialog={showDialog}
         onOpenWorkspace={openWorkspace}
+        catalogHost={catalogHost}
       />
       <InspectContextMenu
         controller={controller}
@@ -453,7 +571,22 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onLoad={go}
         />
       </FocusReturnContext.Provider>
+      {templateOf && (
+        <SaveTemplateDialog
+          initialName={nameOf(templateOf)}
+          onSave={(name) => controller.saveWorkspaceTemplate(templateOf.id, name)}
+          onClose={() => setTemplateOf(null)}
+        />
+      )}
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
+      <ResetLayoutDialog
+        name={resetId === null ? null : nameOf(state.workspaces.find((item) => item.id === resetId) ?? workspace)}
+        onCancel={() => setResetId(null)}
+        onConfirm={() => {
+          if (resetId !== null) controller.resetLayout(resetId)
+          setResetId(null)
+        }}
+      />
       <AlertToasts controller={controller} />
       <ReplayResultDialog
         execution={controller.execution}
@@ -461,6 +594,21 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         onOpenJournal={(accountId) => controller.openInJournal(accountId)}
         zoneFor={(instrument) => replayZoneOf(state.workspaces, replay?.owner ?? null, instrument)}
       />
+      {(tourAgain !== null || !tourSeen) && (
+        <WorkspaceTour
+          key={tourAgain?.session ?? 0}
+          store={controller.store}
+          takeFocus={tourAgain !== null}
+          onClose={() => {
+            controller.setWorkspaceTourSeen(true)
+            setTourAgain(null)
+          }}
+          // 进卡片之前没有焦点、或那个元素不在了：从菜单打开的回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了），首次自己弹出来的回到工作区。
+          returnFocus={() =>
+            tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : document.getElementById(MAIN_ID)
+          }
+        />
+      )}
     </div>
   )
 }

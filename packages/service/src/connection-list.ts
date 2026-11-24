@@ -16,7 +16,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { IncomingMessage } from 'node:http'
-import type { Role } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
 import { MAIN_PRINCIPAL, type Principal } from './access.ts'
 import { BodyError, readJson, type AdminReply } from './credential-admin.ts'
 

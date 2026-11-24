@@ -3,7 +3,7 @@ import type { Drawing } from '@katanaview/chart'
 import { isPanelKind, type PanelKind } from '../catalog'
 import { LINK_GROUPS, type LinkGroup } from '../../ui/Led'
 import type { LinkMessage } from './link-bus'
-import type { SettingValue, SyncFlag } from './types'
+import type { AgentOrigin, SettingValue, SyncFlag } from './types'
 
 // 联动组跨窗口（多窗口第 1 步，决策记录 0028）：一个窗口里同一联动组字母发生的事，经 BroadcastChannel 告诉同源的别的窗口，
 // 别的窗口把它落到自己工作区里同组的面板上。参照 TradingView 桌面版的颜色联动（行为参照，不涉及它的实现）；
@@ -16,10 +16,14 @@ import type { SettingValue, SyncFlag } from './types'
 
 export const LINK_CHANNEL = 'katana.console.link'
 
+/**
+ * 品种、周期是 Agent 改的（#1266）：带上这一次写入的身份（#712 的 AgentOrigin，由发送窗口的控制器按授权键填），
+ * 收到的窗口照同一个 markAgentWrites 给跟着换的、已经带标记的面板重新打上「未核对」。人改的不带。
+ */
 export type BridgeMessage =
   | { type: 'link'; group: LinkGroup; kind: PanelKind; flag: SyncFlag | null; message: LinkMessage }
-  | { type: 'symbol'; group: LinkGroup; symbol: string | null }
-  | { type: 'interval'; group: LinkGroup; kind: PanelKind; key: string; value: SettingValue }
+  | { type: 'symbol'; group: LinkGroup; symbol: string | null; origin?: AgentOrigin }
+  | { type: 'interval'; group: LinkGroup; kind: PanelKind; key: string; value: SettingValue; origin?: AgentOrigin }
   | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
 
 type ChannelLike = Pick<BroadcastChannel, 'postMessage' | 'onmessage' | 'close'>
@@ -77,6 +81,15 @@ function decodeLinkMessage(raw: unknown): LinkMessage | null {
 }
 
 /** 线上收到的任何东西都当不可信：认不出的整条丢掉，不猜。 */
+/** 写入身份（#1266）：kind 是 agent、授权键与时间都是字符串、时间读得出；不合规的当没带（当人改的），不因此丢整条消息。 */
+function decodeOrigin(raw: unknown): { origin: AgentOrigin } | Record<string, never> {
+  if (!isObject(raw) || raw.kind !== 'agent') return {}
+  const { agent, at } = raw
+  if (typeof agent !== 'string' || agent.length < 1 || agent.length > 200) return {}
+  if (typeof at !== 'string' || at.length > 64 || !Number.isFinite(Date.parse(at))) return {}
+  return { origin: { kind: 'agent', agent, at } }
+}
+
 export function decodeBridgeMessage(raw: unknown): BridgeMessage | null {
   if (!isObject(raw)) return null
   // 画图只查外形，每个图形的细节在图上读出来时由图表包的 parseDrawings 筛（同存档）；大小由写入时的上限管。
@@ -91,7 +104,7 @@ export function decodeBridgeMessage(raw: unknown): BridgeMessage | null {
   if (raw.type === 'symbol') {
     if (raw.symbol !== null && (typeof raw.symbol !== 'string' || raw.symbol.length < 1 || raw.symbol.length > 32))
       return null
-    return { type: 'symbol', group: raw.group, symbol: raw.symbol }
+    return { type: 'symbol', group: raw.group, symbol: raw.symbol, ...decodeOrigin(raw.origin) }
   }
   if (typeof raw.kind !== 'string' || !isPanelKind(raw.kind)) return null
   if (raw.type === 'interval') {
@@ -102,7 +115,14 @@ export function decodeBridgeMessage(raw: unknown): BridgeMessage | null {
       finite(value) ||
       (Array.isArray(value) && value.every((item) => typeof item === 'string'))
     if (typeof raw.key !== 'string' || !ok) return null
-    return { type: 'interval', group: raw.group, kind: raw.kind, key: raw.key, value: value as SettingValue }
+    return {
+      type: 'interval',
+      group: raw.group,
+      kind: raw.kind,
+      key: raw.key,
+      value: value as SettingValue,
+      ...decodeOrigin(raw.origin),
+    }
   }
   if (raw.type === 'link') {
     const flag = raw.flag === null ? null : isFlag(raw.flag) ? raw.flag : undefined

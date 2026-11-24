@@ -88,7 +88,8 @@ export function createFlapGate(windowMs: number = FLAP_WINDOW_MS): FlapGate {
   }
 }
 
-const SERVICE_KEY = 'local-service'
+/** 本机服务在去抖里的键（数据源的键是数据源 id）。 */
+export const SERVICE_KEY = 'local-service'
 
 /** 一个数据源的卡片灯换成连接的状态：绿灯是连上，黄、红是断开或出错，其余是中间态。 */
 function sourcePhase(source: DataSource, on: boolean, monitor: LocalServiceMonitor, link: ServiceLinkState): Phase {
@@ -104,6 +105,8 @@ export type ConnectionSoundDeps = {
   link?: { state(): ServiceLinkState; subscribe(listener: () => void): () => void }
   sources?: { list(): readonly DataSource[]; subscribe(listener: () => void): () => void }
   play?: (event: SoundEventId) => void
+  /** 去抖以后要报的每一条也交给它（页签上的断线灯，#2291）：同一份结果，不另算一遍。 */
+  onAnnounce?: (items: readonly Announce[]) => void
   now?: () => number
   windowMs?: number
 }
@@ -122,6 +125,7 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const announce = (items: Announce[]) => {
+    if (items.length) deps.onAnnounce?.(items)
     const events = new Set<SoundEventId>()
     for (const { key, phase } of items) {
       if (key === SERVICE_KEY) events.add(phase === 'up' ? 'serviceUp' : 'serviceDown')

@@ -5,8 +5,8 @@
 // 实时：订 <品种>@kline_<周期>，币安每 2 秒（U 本位 250ms）推一次正在走的那一根，收盘时推一次 x=true 的定稿。
 // 重连：断开期间错过的柱，连上以后用 REST 从最后一根的开盘时间起补（rows 里第一根就是最后那根的最新样子），补的时候新来的实时柱先排着，补完按序放。
 
-import type { Bar, BarsRequest } from '@katanaview/market'
-import type { ServedStatusListener } from '@katanaview/market/wire'
+import type { Bar, BarsRequest } from '@katanaview/market/datafeed'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { PAGE_MAX, REST_PATHS, binanceInterval, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError, withRetry } from './rest.ts'
