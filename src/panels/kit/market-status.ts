@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { MarketStatus } from '@katanaview/market'
+import type { MarketStatus } from '@katanaview/market/market-status'
 import type { LedState } from '../../ui/Led'
 
 // 图例行上的市场状态与延迟标记（#700）的字和灯色。状态本身由市场包按交易所日历与时段算（marketStatusOf），这里只管写成什么。

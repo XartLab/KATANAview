@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Choose a data source for each kind of A-share data.** In Connections, the new "China A-share data sources" section lets you point the symbol directory, daily bars, adjustment factors, live quotes, minute bars and order book at a data source of your own. The built-in China A-share public data stays the default. A source that is not ready is greyed out with the reason, and a chosen source that cannot deliver shows why instead of silently falling back to another one.'
+time: 2026-11-20T04:50:00.000000000+08:00

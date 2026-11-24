@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connection'
 import type { Datafeed } from '@katanaview/chart'
-import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import { useSelector } from '@tanstack/react-store'
+import { useSyncExternalStore } from 'react'
 import {
   directoryFailure,
   lookupInstrument,
@@ -10,6 +12,7 @@ import {
   useServiceSources,
   type DirectoryState,
 } from '../../connections/data-sources'
+import { serviceSources } from '../../connections/service-sources'
 import { sourceFor, type DataSource } from '../../connections/sources'
 import { usePanelHost } from './host'
 
@@ -38,14 +41,20 @@ export type ResolvedSymbol =
       quote: Quote24h | null
     }
 
-/** 品种、它的已连接数据源、品种目录（没连接时 null）合成面板能不能开始取数据。 */
+/**
+ * 品种、它的已连接数据源、品种目录（没连接时 null）合成面板能不能开始取数据。
+ * sourcesReceived：服务的数据源清单到了没有。用户登记的场所只在清单里，没到之前认不得场所不等于品种无效
+ * （刷新页面后存着的自定义场所品种），先算没连接；清单到了还认不得才是 unknown。
+ */
 export function resolveSymbol(
   symbol: string | null,
   source: DataSource | null,
   directory: DirectoryState | null,
+  sourcesReceived = true,
 ): ResolvedSymbol {
   if (symbol === null) return { state: 'idle' }
-  if (parseSymbolRef(symbol).venue === null) return { state: 'unknown', symbol }
+  if (parseSymbolRef(symbol).venue === null)
+    return sourcesReceived ? { state: 'unknown', symbol } : { state: 'offline', symbol }
   if (!source || !directory) return { state: 'offline', symbol }
   const found = lookupInstrument(directory, symbol, source.id)
   if (found === 'missing') return { state: 'unknown', symbol }
@@ -79,6 +88,7 @@ export function useResolvedSymbol(symbol: string | null, panelId?: string): Reso
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   useServiceSources()
+  const received = useSyncExternalStore(serviceSources.subscribe, serviceSources.received, serviceSources.received)
   const source = symbol ? sourceFor(symbol, connections, panelId) : null
-  return resolveSymbol(symbol, source, useDirectory(source ? connections : []))
+  return resolveSymbol(symbol, source, useDirectory(source ? connections : []), received)
 }

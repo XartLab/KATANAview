@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这是发给 Agent 的格式说明、不是界面文案：跟目录里的中文说明（同样只给 Agent 看）一起，不随界面语言变 */
+import { INTENT_VIEWS } from './shapes'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { TOOL_FENCE } from './reply-tools'
 import { sourceList } from '../i18n/problem'
@@ -131,6 +132,9 @@ export function analysisGuide(): string {
   const functions = Object.entries(schema.functions).map(
     ([name, item]) => `- ${name}(${props(item)})：${ours(item.description)}`,
   )
+  const intents = Object.entries(INTENT_VIEWS)
+    .map(([intent, views]) => `${intent} → ${views.length > 0 ? views.join('、') : '目录里没有'}`)
+    .join('；')
   const example = JSON.stringify(TOOL_EXAMPLE)
   const plotExample = JSON.stringify(PLOT_EXAMPLE)
   cached = [
@@ -142,6 +146,7 @@ export function analysisGuide(): string {
     '- 组件平铺、按 id 引用，id 为 root 的是根；只能用下面的组件与函数。',
     '- 属性写字面量、数据路径 { "path": "/symbol" } 或函数调用 { "call": "…", "args": { … } }，函数调用可以套函数调用。',
     '- 显示的数只来自函数，不许写死数字；不写网址；没有下单、改账户的动作。',
+    '- 工具定义可以加 intent（可选）说这个工具想表达什么，再按它挑组件：' + intents + '。',
     '- 面板会写这几项数据：/symbol 联动组的品种，/watchlist 选中的自选列表的品种，/interval 周期（如 H1），/count 根数，' +
       '/sector 联动组的板块、/tradeDate 交易日（空串是没选；query 的 date 绑它）。',
     '- 比例一律是小数（0.025 是 2.5%）。一次只交一个代码块，代码块外用一两句话说明它看什么。',

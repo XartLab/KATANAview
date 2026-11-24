@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 按配置接的数据源（#450 第 3 步）的管理接口，HTTP，过的关同交易所密钥（credential-admin.ts）：只给 ui 角色。
 //   GET    /data-sources          全部连接：id、名字、配置原文、数据集、要不要 token、存没存 token
-//   POST   /data-sources          新加一个连接（请求体 {text}），id 取配置里的；已经有这个 id 回 409，免得新加的悄悄盖掉旧的
+//   POST   /data-sources          新加一个连接（请求体 {text, token?}；声明了 records 的先过一致性准入，token 是准入时用的，不存），id 取配置里的；已经有这个 id 回 409，免得新加的悄悄盖掉旧的
 //   PUT    /data-sources/<id>     改配置（请求体 {text}）；路径的 id 要和配置里的一样。校验不过 422 带问题清单
 //   DELETE /data-sources/<id>     删连接，连同它的 token
+//   GET    /data-sources/venues   用户登记的场所；POST 登记（{code, name, mic?, timezone?}，已有 409），PUT /data-sources/venues/<代码> 改，DELETE 删（有连接在用回 409 带连接 id）
 //   POST   /data-sources/preview  试取一次（{text, dataset, params?, token?}）：用没存的配置也能试；没给 token 用已存的
 // token 走 /credentials/<id>（同交易所密钥那一族）：存进保险箱，名字 source-<id>；回答里只说存没存，不回显。
 // 线上帧（WebSocket）里没有这些：token 不进线上，配置的增删也只给界面。
 
 import type { IncomingMessage } from 'node:http'
-import type { Role } from '@katanaview/market/wire'
-import { WireError } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { BodyError, readJson, type AdminReply, type CredentialAdmin } from '../../credential-admin.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import { parseConfig } from './config.ts'
 import { previewCustom, providerFor } from './query.ts'
 import type { CustomSources } from './sources.ts'
+import type { VenueRegistry } from './venues.ts'
 
 export const DATA_SOURCES_PATH = '/data-sources'
 /** 一份配置几十个数据集也到不了 64 KiB。 */
@@ -78,8 +80,9 @@ export type DataSourceAdmin = (request: IncomingMessage, pathname: string, role:
 export function createDataSourceAdmin(
   custom: CustomSources,
   tokens: SourceTokens,
-  options: { fetch?: typeof fetch; now?: () => number } = {},
+  options: { fetch?: typeof fetch; now?: () => number; venues?: VenueRegistry } = {},
 ): DataSourceAdmin {
+  const parse = (text: string) => parseConfig(text, { venues: options.venues?.codes() })
   const list = () =>
     custom.list().map((adapter) => {
       const info = adapter.info()
@@ -91,6 +94,14 @@ export function createDataSourceAdmin(
         datasets: Object.keys(config.datasets),
         auth: config.auth.type,
         tokenStored: tokens.has(info.id),
+        venue: config.venue ?? null,
+        schemas: Object.entries(config.records).map(([schema, record]) => ({
+          schema,
+          history: Boolean(record.history || record.file),
+          file: record.file?.format ?? null,
+          poll: record.poll?.interval ?? null,
+        })),
+        admission: custom.admission(info.id),
       }
     })
 
@@ -98,7 +109,7 @@ export function createDataSourceAdmin(
     const { text, dataset, params, token } = (body ?? {}) as Record<string, unknown>
     if (typeof text !== 'string' || typeof dataset !== 'string')
       return { status: 400, body: { error: 'invalid', message: 'text and dataset are required' } }
-    const parsed = parseConfig(text)
+    const parsed = parse(text)
     if (!parsed.ok) return { status: 422, body: { error: 'invalid_config', problems: parsed.problems } }
     const { config } = parsed
     if (!config.datasets[dataset]) return { status: 400, body: { error: 'invalid', message: `no dataset ${dataset}` } }
@@ -116,40 +127,75 @@ export function createDataSourceAdmin(
     }
   }
 
-  async function textOf(request: IncomingMessage): Promise<string | null> {
-    const { text } = ((await readJson(request, MAX_CONFIG_BODY)) ?? {}) as { text?: unknown }
-    return typeof text === 'string' ? text : null
+  async function bodyOf(request: IncomingMessage): Promise<{ text: string; token?: string } | null> {
+    const { text, token } = ((await readJson(request, MAX_CONFIG_BODY)) ?? {}) as { text?: unknown; token?: unknown }
+    if (typeof text !== 'string') return null
+    return { text, ...(typeof token === 'string' && token !== '' && token.length <= MAX_TOKEN ? { token } : {}) }
   }
 
-  async function save(text: string): Promise<AdminReply> {
-    const saved = await custom.save(text)
+  async function save(text: string, token?: string): Promise<AdminReply> {
+    const saved = await custom.save(text, { token })
     if (!saved.ok) return { status: 422, body: { error: 'invalid_config', problems: saved.problems } }
     return { status: 200, body: list().find((item) => item.id === saved.config.id) }
+  }
+
+  async function venueRoute(request: IncomingMessage, code: string): Promise<AdminReply> {
+    const registry = options.venues
+    if (!registry) return { status: 404, body: { error: 'not_found' } }
+    if (code === '') {
+      if (request.method === 'GET') return { status: 200, body: registry.list() }
+      if (request.method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } }
+      const body = await readJson(request, MAX_CONFIG_BODY)
+      const wanted = (body as { code?: unknown } | null)?.code
+      if (typeof wanted === 'string' && registry.has(wanted))
+        return { status: 409, body: { error: 'exists', message: `${wanted} already exists` } }
+      return saveVenue(body)
+    }
+    if (request.method === 'PUT') {
+      const body = await readJson(request, MAX_CONFIG_BODY)
+      if ((body as { code?: unknown } | null)?.code !== code)
+        return { status: 400, body: { error: 'invalid', message: 'the code in the path differs from the body' } }
+      return saveVenue(body)
+    }
+    if (request.method === 'DELETE') {
+      const removed = await registry.remove(code)
+      if (removed === null) return { status: 404, body: { error: 'not_found' } }
+      if (!removed.removed) return { status: 409, body: { error: 'in_use', usedBy: removed.usedBy } }
+      return { status: 200, body: { removed: code } }
+    }
+    return { status: 405, body: { error: 'method_not_allowed' } }
+  }
+
+  async function saveVenue(body: unknown): Promise<AdminReply> {
+    const saved = await options.venues!.save(body)
+    if (!saved.ok) return { status: 422, body: { error: 'invalid_venue', problems: saved.problems } }
+    return { status: 200, body: saved.venue }
   }
 
   async function route(request: IncomingMessage, pathname: string): Promise<AdminReply> {
     if (pathname === DATA_SOURCES_PATH) {
       if (request.method === 'GET') return { status: 200, body: list() }
       if (request.method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } }
-      const text = await textOf(request)
-      if (text === null) return { status: 400, body: { error: 'invalid', message: 'text is required' } }
-      const peek = parseConfig(text)
+      const body = await bodyOf(request)
+      if (body === null) return { status: 400, body: { error: 'invalid', message: 'text is required' } }
+      const peek = parse(body.text)
       if (peek.ok && custom.config(peek.config.id))
         return { status: 409, body: { error: 'exists', message: `${peek.config.id} already exists` } }
-      return save(text)
+      return save(body.text, body.token)
     }
     const id = pathname.slice(DATA_SOURCES_PATH.length + 1)
+    if (id === 'venues' || id.startsWith('venues/')) return venueRoute(request, id.slice('venues/'.length))
     if (id === 'preview') {
       if (request.method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } }
       return preview(await readJson(request, MAX_CONFIG_BODY))
     }
     if (request.method === 'PUT') {
-      const text = await textOf(request)
-      if (text === null) return { status: 400, body: { error: 'invalid', message: 'text is required' } }
-      const peek = parseConfig(text)
+      const body = await bodyOf(request)
+      if (body === null) return { status: 400, body: { error: 'invalid', message: 'text is required' } }
+      const peek = parse(body.text)
       if (peek.ok && peek.config.id !== id)
         return { status: 400, body: { error: 'invalid', message: 'the id in the path differs from the config' } }
-      return save(text)
+      return save(body.text, body.token)
     }
     if (request.method === 'DELETE') {
       if (!(await custom.remove(id))) return { status: 404, body: { error: 'not_found' } }

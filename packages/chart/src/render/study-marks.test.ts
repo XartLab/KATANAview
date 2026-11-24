@@ -172,6 +172,36 @@ describe('主图标注（指标的 marks）', () => {
     expect(lines[1].args[0] + lines[1].args[2]).toBe(400)
   })
 
+  it('点线、虚线只画视口里的段：起点在视口左边 100 万像素也只画几十段，视口里每段的位置与宽跟从起点画起时一样（#1079）', () => {
+    const f = frame()
+    const viewport = f.layout.paneWidth * f.layout.dpr
+    // 柱距 20，往左 5 万根是视口左边 100 万像素；第二条再往右伸到视口右边 100 万像素外。
+    const from = -50_000
+    for (const [dash, width, to] of [
+      ['dotted', 1, null],
+      ['dashed', 2, null],
+      ['dotted', 1, 50_000],
+    ] as const) {
+      const { ctx, calls } = recorder()
+      drawMarks(ctx, f, [{ lines: [{ from, to, price: 100, color: 'c', width, dash }] }], extent)
+      const drawn = calls.filter((call) => call.op === 'fillRect').map((call) => [call.args[0], call.args[2]])
+      const thick = Math.max(1, Math.round(width * f.layout.dpr))
+      const len = dash === 'dashed' ? thick * 6 : thick
+      const step = len + Math.max(thick * 3, 2 * f.layout.dpr)
+      expect(drawn.length).toBeLessThanOrEqual(viewport / step + 2)
+      // 改之前的画法：从 x0 起每 step 一段，画到 x1；留下落在视口里的那些段，跟现在画出来的视口里的段逐一对上。
+      const x0 = Math.round(f.time.xOf(from))
+      const x1 = to === null ? viewport : Math.round(f.time.xOf(to))
+      const before: number[][] = []
+      for (let at = x0; at < x1; at += step) {
+        const w = Math.max(1, Math.min(len, x1 - at))
+        if (at + w > 0 && at < viewport) before.push([at, w])
+      }
+      expect(before.length).toBeGreaterThan(10)
+      expect(drawn.filter(([at, w]) => at! + w! > 0 && at! < viewport)).toEqual(before)
+    }
+  })
+
   it('水平线上的字：写在线上方、用线的颜色，贴着起点左对齐或贴着终点右对齐', () => {
     const { ctx, calls } = recorder()
     const f = frame()

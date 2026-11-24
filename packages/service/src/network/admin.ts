@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { IncomingMessage } from 'node:http'
-import type { Role } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
 import { BodyError, readJson, type AdminReply } from '../credential-admin.ts'
 import { NetworkError, type Network } from './network.ts'
 import { parseProxyUpdate } from './proxy-config.ts'

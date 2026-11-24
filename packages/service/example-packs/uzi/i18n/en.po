@@ -1,0 +1,144 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.note"
+msgstr "Research notes only: judge votes never feed alerts, discipline rules or orders. Source and time are shown in the cell footer."
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.cons.title"
+msgstr "UZI judge consensus"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.cons.empty"
+msgstr "No UZI report for this symbol yet"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.school"
+msgstr "School"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.state"
+msgstr "State"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.s.ok"
+msgstr "Voting"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.s.na"
+msgstr "Unavailable (all abstained)"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.bull"
+msgstr "Bullish"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.neu"
+msgstr "Neutral"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.bear"
+msgstr "Bearish"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.abs"
+msgstr "Abstained"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.avg"
+msgstr "Average score"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.val.title"
+msgstr "UZI valuation summary"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.val.empty"
+msgstr "No valuation for this symbol"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.price"
+msgstr "Price"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.dcf"
+msgstr "DCF value"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.margin"
+msgstr "Safety margin"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.dcfv"
+msgstr "DCF verdict"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.lbo"
+msgstr "LBO IRR"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.comps"
+msgstr "Comps"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.rating"
+msgstr "Rating"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.target"
+msgstr "Target"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.cat.title"
+msgstr "UZI catalyst calendar"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.cat.empty"
+msgstr "No catalysts"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.date"
+msgstr "Date"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.event"
+msgstr "Event"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.cat"
+msgstr "Kind"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.impact"
+msgstr "Impact"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.lhb.title"
+msgstr "UZI dragon-tiger seats"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.lhb.empty"
+msgstr "No verified dragon-tiger records"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.seat"
+msgstr "Seat"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.youzi"
+msgstr "Known trader"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.buy"
+msgstr "Buy"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.sell"
+msgstr "Sell"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.net"
+msgstr "Net"
+

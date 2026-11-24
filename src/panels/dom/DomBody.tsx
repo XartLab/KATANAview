@@ -3,7 +3,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'

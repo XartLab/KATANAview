@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { CN_DATASETS, type DatasetCell, type DatasetDefinition, type DatasetField } from '@katanaview/market/wire'
+import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
+import { type DatasetCell, type DatasetDefinition, type DatasetField } from '@katanaview/market/wire/dataset'
 import type { ServiceEndpoint } from './local-service'
 
 // 按配置接的数据源（#450）在界面一侧：本机服务管理接口（/data-sources、/credentials/<id>，服务的 custom/admin.ts）的 HTTP 调用和回答的校验，
@@ -8,6 +9,18 @@ import type { ServiceEndpoint } from './local-service'
 // 服务的包不进前端的依赖图，回答的形状在这里自己校验（同 okx-account.ts）。
 
 const DATA_SOURCES_PATH = '/data-sources'
+
+/** 登记时一致性准入的结果（服务的 admission.ts）：每个 schema 的每项能力过没过、不合格的写哪条规则哪一行。 */
+export type AdmissionView = {
+  ok: boolean
+  at: number
+  schemas: Array<{ schema: string; mode: 'history' | 'live'; ok: boolean }>
+  failures: Array<{ schema: string | null; mode: string; rule: string; message: string; index?: number }>
+  notes: string[]
+}
+
+/** 配置里一个记录型 schema：来自 HTTP 历史还是本地文件（格式），有没有轮询（间隔秒）。 */
+export type CustomSchemaSummary = { schema: string; history: boolean; file: string | null; poll: number | null }
 
 export type CustomSourceSummary = {
   id: string
@@ -17,7 +30,14 @@ export type CustomSourceSummary = {
   datasets: string[]
   auth: 'none' | 'bearer' | 'header' | 'query'
   tokenStored: boolean
+  /** 供数的场所（v2 的记录型源）；只有表格数据集的源可以没有。 */
+  venue?: string | null
+  schemas?: CustomSchemaSummary[]
+  admission?: AdmissionView | null
 }
+
+/** 用户登记的场所（服务的 venues.ts）。 */
+export type CustomVenue = { code: string; name: string; mic?: string; timezone?: string }
 
 export type ConfigProblem = { path: string[]; code: string; detail?: string }
 
@@ -53,7 +73,72 @@ export function parseSummary(value: unknown): CustomSourceSummary | null {
     typeof tokenStored !== 'boolean'
   )
     return null
-  return { id, name, text, datasets: datasets as string[], auth: auth as CustomSourceSummary['auth'], tokenStored }
+  return {
+    id,
+    name,
+    text,
+    datasets: datasets as string[],
+    auth: auth as CustomSourceSummary['auth'],
+    tokenStored,
+    venue: typeof value.venue === 'string' ? value.venue : null,
+    schemas: parseSchemas(value.schemas),
+    admission: parseAdmission(value.admission),
+  }
+}
+
+function parseSchemas(value: unknown): CustomSchemaSummary[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) =>
+    isRecord(item) && typeof item.schema === 'string'
+      ? [
+          {
+            schema: item.schema,
+            history: item.history === true,
+            file: typeof item.file === 'string' ? item.file : null,
+            poll: typeof item.poll === 'number' ? item.poll : null,
+          },
+        ]
+      : [],
+  )
+}
+
+function parseAdmission(value: unknown): AdmissionView | null {
+  if (!isRecord(value) || typeof value.ok !== 'boolean' || typeof value.at !== 'number') return null
+  const schemas = Array.isArray(value.schemas) ? value.schemas : []
+  const failures = Array.isArray(value.failures) ? value.failures : []
+  return {
+    ok: value.ok,
+    at: value.at,
+    schemas: schemas.flatMap((item) =>
+      isRecord(item) && typeof item.schema === 'string' && (item.mode === 'history' || item.mode === 'live')
+        ? [{ schema: item.schema, mode: item.mode, ok: item.ok === true }]
+        : [],
+    ),
+    failures: failures.flatMap((item) =>
+      isRecord(item) && typeof item.rule === 'string' && typeof item.message === 'string'
+        ? [
+            {
+              schema: typeof item.schema === 'string' ? item.schema : null,
+              mode: typeof item.mode === 'string' ? item.mode : '',
+              rule: item.rule,
+              message: item.message,
+              ...(typeof item.index === 'number' ? { index: item.index } : {}),
+            },
+          ]
+        : [],
+    ),
+    notes: Array.isArray(value.notes) ? value.notes.filter((note): note is string => typeof note === 'string') : [],
+  }
+}
+
+function parseVenue(value: unknown): CustomVenue | null {
+  if (!isRecord(value) || typeof value.code !== 'string' || typeof value.name !== 'string') return null
+  return {
+    code: value.code,
+    name: value.name,
+    ...(typeof value.mic === 'string' ? { mic: value.mic } : {}),
+    ...(typeof value.timezone === 'string' ? { timezone: value.timezone } : {}),
+  }
 }
 
 function parseProblems(value: unknown): ConfigProblem[] | null {
@@ -105,7 +190,64 @@ export function describeProblem(problem: ConfigProblem): string {
     case 'unknown_param':
       return t`${where}：标准数据集没有参数 ${detail}`
     case 'reserved_id':
-      return t`id ${detail} 是内置数据源的，换一个`
+      return t`id ${detail} 不能用（内置数据源的，或管理接口占了），换一个`
+    case 'unsupported_schema':
+      return t`${where}：这一版不能按配置接 ${detail}`
+    case 'missing_venue':
+      return t`${where}：要写 venue（供数的场所，内置的或在下面登记过的）`
+    case 'unknown_venue':
+      return t`场所 ${detail} 还没登记：先在下面登记它`
+    case 'missing_instruments':
+      return t`要在 instruments 里列出这个源提供的品种`
+    case 'unknown_instrument':
+      return t`${where}：${detail} 不在 instruments 里`
+    case 'missing_partition':
+      return t`${where}：品种怎么传给上游要写明（partition.param，或 url 里写 {symbol}）`
+    case 'missing_paging':
+      return t`${where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果`
+    case 'paging_conflict':
+      return t`${where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限`
+    case 'bad_limit_order':
+      return t`${where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定`
+    case 'single_page_too_small':
+      return t`${where}：K 线的单页上限不能小于 ${detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来`
+    case 'unsafe_dir':
+      switch (detail) {
+        case 'relative':
+          return t`${where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收`
+        case 'root':
+          return t`${where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录`
+        case 'home_parent':
+          return t`${where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录`
+        case 'app_data':
+          return t`${where}：不能是应用数据目录（本服务的数据目录、AppData、~/Library）或它们的上级。里面有各个应用的配置、令牌与本服务的密钥，请写到具体的数据目录`
+        case 'system':
+          return t`${where}：不能是系统目录（如 /etc、C:\\Windows）。请写到具体的数据目录`
+        case 'hidden':
+          return t`${where}：不能在点开头的目录里（如 ~/.ssh、~/.aws），那里放的是密钥与配置。请写到具体的数据目录`
+        default:
+          return t`${where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录`
+      }
+    case 'bad_extension':
+      return t`${where}：文件名要以 ${detail} 结尾，和 format 对上`
+    case 'unsafe_url':
+      return t`${where}：不能请求 ${detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以`
+    case 'poll_too_fast':
+      return t`${where}：轮询间隔不能短于 ${detail} 秒。每次轮询是一次历史请求，要过 rpm 的限频，再短也只是在排队`
+    case 'bad_template':
+      return t`${where}：${detail} 这个写法不对`
+    case 'missing_history':
+      return t`${where}：要写 history（HTTP）或 file（本地文件）`
+    case 'bad_source':
+      return t`${where}：${detail}`
+    case 'bad_probe':
+      return t`${where}：准入窗口的起止要是带时区的时间，终点晚于起点`
+    case 'builtin':
+      return t`场所代码 ${detail} 是内置的，换一个`
+    case 'invalid':
+      return t`${where}：${detail}`
+    case 'admission':
+      return t`${where}：没过一致性检查（${detail}）`
     default:
       return where ? `${where}: ${problem.code} ${detail}`.trim() : `${problem.code} ${detail}`.trim()
   }
@@ -116,11 +258,16 @@ export function describeProblem(problem: ConfigProblem): string {
  * 只是给选项用的粗看，不解析 YAML：配置对不对由本机服务校验。
  */
 export function configuredDatasets(text: string): readonly DatasetDefinition[] {
+  // 没有 datasets 段（只接记录型 schema 的源）：没有可试取的数据集，保存时由服务做一致性检查。
+  if (!/^datasets\s*:/m.test(text) && /^records\s*:/m.test(text)) return []
   const found = CN_DATASETS.filter((item) =>
     new RegExp(`^\\s+['"]?${item.id.replace('.', '\\.')}['"]?\\s*:`, 'm').test(text),
   )
   return found.length > 0 ? found : CN_DATASETS
 }
+
+/** 配置原文有没有 datasets 段（决定界面要不要给「试取一次」）。 */
+export const hasDatasetSection = (text: string) => /^datasets\s*:/m.test(text)
 
 /** 标准数据集的参数名（date、symbol、venue……），试取一次时一个参数一个输入框。参数是 zod 对象（market 的 cn/*.ts）。 */
 export function datasetParamKeys(definition: DatasetDefinition): string[] {
@@ -153,8 +300,8 @@ export function formatCell(field: DatasetField, value: DatasetCell | undefined):
 export type CustomSourcesClient = {
   list(): Promise<CustomResult<CustomSourceSummary[]>>
   /** 新加（id 取配置里的；已有这个 id 是 exists）。 */
-  create(text: string): Promise<CustomResult<CustomSourceSummary>>
-  update(id: string, text: string): Promise<CustomResult<CustomSourceSummary>>
+  create(text: string, token?: string): Promise<CustomResult<CustomSourceSummary>>
+  update(id: string, text: string, token?: string): Promise<CustomResult<CustomSourceSummary>>
   remove(id: string): Promise<CustomResult<null>>
   /** 试取一次：没存的配置也行；token 不给就用服务里存着的。 */
   preview(input: {
@@ -165,6 +312,10 @@ export type CustomSourcesClient = {
   }): Promise<CustomResult<CustomPreview>>
   saveToken(id: string, token: string): Promise<CustomResult<null>>
   clearToken(id: string): Promise<CustomResult<null>>
+  /** 用户登记的场所（新加已有的是 exists；有源在用的删不掉，回 exists 带原因）。 */
+  venues(): Promise<CustomResult<CustomVenue[]>>
+  saveVenue(venue: CustomVenue): Promise<CustomResult<CustomVenue>>
+  removeVenue(code: string): Promise<CustomResult<null>>
 }
 
 export function customSourcesClient(
@@ -201,7 +352,16 @@ export function customSourcesClient(
       const value = parse(json)
       return value === INVALID ? { ok: false, error: 'other', message: t`本机服务的回答形状不对` } : { ok: true, value }
     }
-    const message = isRecord(json) && typeof json.message === 'string' ? json.message : t`本机服务回了 ${reply.status}`
+    const usedBy =
+      isRecord(json) && json.error === 'in_use' && Array.isArray(json.usedBy)
+        ? json.usedBy.map(String).join(', ')
+        : null
+    const message =
+      usedBy !== null
+        ? t`还有数据源在用它：${usedBy}`
+        : isRecord(json) && typeof json.message === 'string'
+          ? json.message
+          : t`本机服务回了 ${reply.status}`
     if (reply.status === 422 && isRecord(json)) {
       const problems = parseProblems(json.problems)
       if (problems) return { ok: false, error: 'invalid_config', problems }
@@ -224,10 +384,19 @@ export function customSourcesClient(
         const items = json.map(parseSummary)
         return items.every((item) => item !== null) ? (items as CustomSourceSummary[]) : INVALID
       }),
-    create: (text) => call('POST', DATA_SOURCES_PATH, { text }, summary),
-    update: (id, text) => call('PUT', `${DATA_SOURCES_PATH}/${encode(id)}`, { text }, summary),
+    create: (text, token) => call('POST', DATA_SOURCES_PATH, { text, ...(token ? { token } : {}) }, summary),
+    update: (id, text, token) =>
+      call('PUT', `${DATA_SOURCES_PATH}/${encode(id)}`, { text, ...(token ? { token } : {}) }, summary),
     remove: (id) => call('DELETE', `${DATA_SOURCES_PATH}/${encode(id)}`, undefined, done),
     preview: (input) => call('POST', `${DATA_SOURCES_PATH}/preview`, input, (json) => or(parsePreview(json))),
+    venues: () =>
+      call('GET', `${DATA_SOURCES_PATH}/venues`, undefined, (json) => {
+        if (!Array.isArray(json)) return INVALID
+        const items = json.map(parseVenue)
+        return items.every((item) => item !== null) ? (items as CustomVenue[]) : INVALID
+      }),
+    saveVenue: (venue) => call('POST', `${DATA_SOURCES_PATH}/venues`, venue, (json) => or(parseVenue(json))),
+    removeVenue: (code) => call('DELETE', `${DATA_SOURCES_PATH}/venues/${encode(code)}`, undefined, done),
     saveToken: (id, token) => call('PUT', `/credentials/${encode(id)}`, { token }, done),
     clearToken: (id) => call('DELETE', `/credentials/${encode(id)}`, undefined, done),
   }

@@ -72,6 +72,18 @@ const CONDITIONS: Pair[] = [
 const on = (inputs: StudyInputs, key: string) => inputs[`${key}On`] === true
 const num = (inputs: StudyInputs, key: string) => Number(inputs[key]) || 0
 
+/** 要从逐笔建的柱才有的条件：主动买、主动卖、Delta（要主动买卖）、笔数（要价位明细）。 */
+const TRADE_KEYS = ['minBuy', 'maxBuy', 'minSell', 'maxSell', 'minDelta', 'maxDelta', 'minTrades', 'maxTrades']
+
+/**
+ * 要不要逐笔建柱（#1156）：开了主动买 / 主动卖 / Delta / 笔数任一条件，或最大量价位的位置条件（要价位明细）才要。
+ * 成交量、前 N 根之和与均线、方向、高度只用 OHLCV，普通 K 线就够，不把时间图切成逐笔建柱。
+ */
+const needsTradesFor = (inputs: StudyInputs): 'trades' | undefined =>
+  TRADE_KEYS.some((key) => on(inputs, key)) || (inputs.location !== undefined && inputs.location !== 'off')
+    ? 'trades'
+    : undefined
+
 /** 价位明细里成交量最大的那一档的价位（并列取最低）；没有价位明细或没成交是 null。 */
 function maxVolumePrice(bar: Bar): number | null {
   const rows = bar.priceVolumes
@@ -164,7 +176,7 @@ export const BARS_PATTERN: StudyDef = {
   short: 'Bars Pattern',
   overlay: true,
   precision: null,
-  needs: 'trades',
+  needs: needsTradesFor,
   inputs: [
     ...CONDITIONS.slice(0, 2).flatMap((item) => condition(item.key, item.label, 0, true)),
     ...condition('moreThanSum', 'Volume above sum of previous N bars (N)', 5),
@@ -174,7 +186,13 @@ export const BARS_PATTERN: StudyDef = {
     { key: 'direction', label: 'Direction', type: 'enum', default: 'off', options: DIRECTIONS, legend: false },
     { key: 'location', label: 'Max volume level in', type: 'enum', default: 'off', options: LOCATIONS, legend: false },
     ...CONDITIONS.slice(10).flatMap((item) => condition(item.key, item.label, 0, true)),
-    { key: 'color', label: 'Paint', type: 'color', default: BLUE, legend: false },
+    {
+      key: 'color',
+      label: 'Paint (with no condition on, every bar is painted)',
+      type: 'color',
+      default: BLUE,
+      legend: false,
+    },
   ],
   compute: barsPattern,
 }

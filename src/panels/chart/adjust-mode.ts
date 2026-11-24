@@ -2,7 +2,7 @@
 import { openSourceIds } from '../../connections/connection'
 import type { Adjust } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
-import { ADJUST_MODES } from '@katanaview/market/wire'
+import { ADJUST_MODES } from '@katanaview/market/wire/protocol'
 import { sourceFor, type DataSource } from '../../connections/sources'
 import type { PanelHost } from '../kit/host'
 import { usePanelSource } from '../kit/resolve-symbol'

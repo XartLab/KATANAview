@@ -8,7 +8,7 @@
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { DatasetTable } from '@katanaview/market/wire'
+import type { DatasetTable } from '@katanaview/market/wire/dataset'
 
 const BEIJING = 8 * 3_600_000
 /** 北京时间 15:05：这之后那天的数算定了。 */

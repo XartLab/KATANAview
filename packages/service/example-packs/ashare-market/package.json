@@ -1,0 +1,71 @@
+{
+  "name": "katana-pack-ashare-market",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A-share boards: limit-up ladder, dragon-tiger, market changes, call auction",
+  "keywords": [
+    "katana-pack"
+  ],
+  "license": "MIT",
+  "katana": {
+    "id": "ashare-market",
+    "version": "0.1.0",
+    "api": "1",
+    "markets": [
+      "XSHG",
+      "XSHE",
+      "BJSE"
+    ],
+    "permissions": {
+      "network": [],
+      "runner": []
+    },
+    "contributes": {
+      "tools": [
+        {
+          "id": "ladder",
+          "file": "./tools/ladder.json"
+        },
+        {
+          "id": "dragon-tiger",
+          "file": "./tools/dragon-tiger.json"
+        },
+        {
+          "id": "changes",
+          "file": "./tools/changes.json"
+        },
+        {
+          "id": "auction",
+          "file": "./tools/auction.json"
+        }
+      ],
+      "boards": [
+        {
+          "id": "overview",
+          "file": "./boards/overview.json"
+        },
+        {
+          "id": "auction",
+          "file": "./boards/auction.json"
+        }
+      ],
+      "i18n": [
+        {
+          "locale": "en",
+          "file": "./i18n/en.po"
+        },
+        {
+          "locale": "zh-CN",
+          "file": "./i18n/zh-cn.po"
+        }
+      ],
+      "help": [
+        {
+          "id": "intro",
+          "title": "A 股市场包",
+          "file": "./help/intro.md"
+        }
+      ]
+    }
+  }
+}

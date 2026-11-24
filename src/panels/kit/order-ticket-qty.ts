@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { D, parseDec, type Dec } from '@katanaview/ledger'
-import { contractSize, hasContractSize, type Instrument } from '@katanaview/market'
+import { contractSize, hasContractSize, type Instrument } from '@katanaview/market/instruments'
 import type { Text } from '../../i18n/text'
 
 // 下单面板的数量单位与百分比滑块的纯函数（#1044，#387 第二刀；单位与档位照用户 2026-10-18 的决定）。

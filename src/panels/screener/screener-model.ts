@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { DatasetRow } from '@katanaview/market/wire'
+import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { formatValue, type ValueFormat } from '../../analysis/format'
 import { decodeScreenState, NUMBER_OPS, type ScreenCondition, type ScreenOp, type ScreenState } from '../kit/screens'
 

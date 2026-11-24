@@ -1,0 +1,15 @@
+msgid ""
+msgstr ""
+"Language: zh-CN\n"
+
+#. js-lingui-explicit-id
+msgid "pack.{{id}}.title"
+msgstr "{{name}}读数"
+
+#. js-lingui-explicit-id
+msgid "pack.{{id}}.last"
+msgstr "最新价"
+
+#. js-lingui-explicit-id
+msgid "pack.{{id}}.change"
+msgstr "涨跌幅"
