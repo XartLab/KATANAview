@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Quotes can carry the exchange's own limit prices.** `Quote24h` has optional `limitUp` and `limitDown`: the limit-up and limit-down prices as the exchange states them, or `null` when the exchange sets no limit (as for newly listed A-shares in their first days). A data source that fills them in is trusted over prices worked out from the trading rules, which cannot tell a newly listed stock or an ETF that tracks a ±20% index."
+time: 2026-11-23T15:00:00Z

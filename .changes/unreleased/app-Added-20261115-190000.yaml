@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Extensions show up where you already look.** Analysis tools from installed extension packs appear in the New panel menu under an Extensions group, board templates in New from template…, palettes in Settings › Appearance, language packs in the language list and help pages in Help, each marked with the pack and version it came from. Settings › Extensions lists every pack with its permissions and what it registers, and you can install one from a local path or a github: address after seeing the permissions it asks for, or uninstall it. A panel that used an uninstalled extension says so and leaves every other panel alone. The economic calendar now ships as a built-in extension."
+time: 2026-11-15T19:00:00Z

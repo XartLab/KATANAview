@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
-import { venueById } from '@katanaview/market'
+import { venueById } from '@katanaview/market/catalog'
 import { VenueLogo } from './VenueLogo'
 
 describe('交易所 logo', () => {

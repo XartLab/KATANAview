@@ -2,7 +2,7 @@
 import type { PriceVolume, Trade } from '@katanaview/chart'
 import { msg } from '@lingui/core/macro'
 import { zonedWallToTime } from '@katanaview/chart'
-import { bucketEnd, bucketStart, type BucketRule } from '@katanaview/market'
+import { bucketEnd, bucketStart, type BucketRule } from '@katanaview/market/resample'
 import { displayZone } from '../../time/current'
 import type { DisplayZone } from '../../time/zone'
 import type { Text } from '../../i18n/text'

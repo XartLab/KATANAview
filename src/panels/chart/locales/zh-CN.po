@@ -506,6 +506,11 @@ msgstr "ABCD 形态"
 msgid "study.adx.input.smoothing"
 msgstr "ADX 平滑"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-adx-dmi.description"
+msgstr "ADX 衡量趋势有多强，不管方向：高于约 25 就是有趋势。+DI 在 -DI 之上表示趋势向上，反过来表示向下。"
+
 #: src/panels/chart/axis-values.ts
 msgid "Ask 颜色"
 msgstr "Ask 颜色"
@@ -761,6 +766,11 @@ msgstr "K 线上方"
 msgid "study.volume-spike.input.position.option.below"
 msgstr "K 线下方"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-awesome-oscillator.summary"
+msgstr "K 线中点的快均线减慢均线。"
+
 #: src/panels/chart/spec.tsx
 msgid "K 线倒计时"
 msgstr "K 线倒计时"
@@ -823,6 +833,11 @@ msgstr "MACD"
 #: src/panels/chart/drawings.ts
 msgid "drawing.market-profile.title"
 msgstr "Market Profile"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-chaikin-money-flow.summary"
+msgstr "N 根内买卖压力，-1 到 +1。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1086,6 +1101,16 @@ msgstr "一个轮廓多长"
 msgid "study.ichimoku.title"
 msgstr "一目均衡表"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-ichimoku-cloud.title"
+msgstr "一目均衡表（Pine）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-ichimoku-cloud.description"
+msgstr "一目均衡表画出转换线、基准线，以及两条前移的先行带之间的云。价格在云上方偏多，在云下方偏空，在云里表示方向不明。不画迟行线。"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "一笔一根，柱很多：只取最近这么久的逐笔，之后实时接着来"
@@ -1272,7 +1297,7 @@ msgstr "上边距"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.max"
-msgstr "上限（量 ≤ 它才涂）"
+msgstr "上限（量 ≤ 它才涂；上下限按品种调整）"
 
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
@@ -1594,6 +1619,8 @@ msgstr "也可以把文件拖到这里"
 msgid "也可以直接在图上打字搜索。"
 msgstr "也可以直接在图上打字搜索。"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
 msgid "买"
@@ -1799,6 +1826,11 @@ msgstr "代码加描述"
 #: src/panels/chart/shared.ts
 msgid "以 100 为基准"
 msgstr "以 100 为基准"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-keltner-channels.description"
+msgstr "以均线为中轴、按平均真实波幅定上下轨，通道随波动变宽变窄。收盘价在通道外说明走势强；通道又窄又平说明在震荡。"
 
 #: src/panels/chart/spec.tsx
 msgid "价位合并"
@@ -2407,6 +2439,16 @@ msgstr "全部账户"
 msgid "全部隐藏"
 msgstr "全部隐藏"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-moving-average-ribbon.description"
+msgstr "六条均线（SMA、EMA、WMA 或 HMA），从第一条的长度起按等差递增。均线带散开说明趋势强，缠在一起说明震荡，趋势反转时线的先后次序也会翻过来。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-moving-average-ribbon.summary"
+msgstr "六条长度依次增加的均线。"
+
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx
@@ -2437,6 +2479,11 @@ msgstr "关闭数据窗口"
 msgctxt "tooltip"
 msgid "关闭热力层与装饰动画，给没有独显的机器"
 msgstr "关闭热力层与装饰动画，给没有独显的机器"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-cci.summary"
+msgstr "典型价格偏离均值的程度。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -2804,9 +2851,19 @@ msgstr "最近 5 年"
 msgid "最近 6 个月"
 msgstr "最近 6 个月"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-donchian-channels.summary"
+msgstr "最近 N 根的最高价与最低价。"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "最近使用"
 msgstr "最近使用"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-linear-regression-bands.summary"
+msgstr "最近收盘价的最小二乘线，带标准差通道。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2858,6 +2915,11 @@ msgstr "最高、最低的线和标签的颜色；留空最高用上涨色、最
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "最高价"
 msgstr "最高价"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-aroon.summary"
+msgstr "最高价与最低价离现在有多久。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2939,6 +3001,11 @@ msgstr "分开（一笔一个）"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.mode.option.separate"
 msgstr "分开（买卖各算一个）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-fractals.description"
+msgstr "分形是指某根 K 线的最高价（或最低价）比它两侧的 K 线都高（低）。两侧的 K 线收完才确认，标记画回这一根上。分形常被当作支撑、阻力与止损位。"
 
 #: src/panels/chart/chart-type-menu.tsx
 msgid "分时（昨收为基准）"
@@ -3127,6 +3194,11 @@ msgid "study.psar.input.step"
 msgstr "加速因子"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-parabolic-sar.summary"
+msgstr "加速追赶价格的跟踪止损。"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.dmi.title"
 msgstr "动向指标 DMI"
@@ -3221,6 +3293,11 @@ msgstr "动量 Mom"
 #: src/panels/chart/pine-titles.ts
 msgid "study.awesome-oscillator.title"
 msgstr "动量震荡指标 AO"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-awesome-oscillator.title"
+msgstr "动量震荡指标 AO（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -3370,6 +3447,8 @@ msgstr "单图"
 msgid "study.absorption.input.dominance"
 msgstr "单边占比（|Delta| ÷ 成交量）"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
 msgid "卖"
@@ -4080,6 +4159,11 @@ msgstr "品种目录没有取到：{0}"
 msgid "study.donchian.title"
 msgstr "唐奇安通道 DC"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-donchian-channels.title"
+msgstr "唐奇安通道（Pine）"
+
 #: src/panels/chart/style-appearance.ts
 msgid "商品代码"
 msgstr "商品代码"
@@ -4519,6 +4603,10 @@ msgstr "均线 {n}"
 msgid "study.ma-cross.title"
 msgstr "均线交叉 MAC"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉（策略）"
+msgstr "均线交叉（策略）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-wsd.input.period"
@@ -4528,6 +4616,11 @@ msgstr "均线周期"
 #: src/panels/chart/pine-titles.ts
 msgid "study.ma-ribbon.title"
 msgstr "均线带 MA Ribbon"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-moving-average-ribbon.title"
+msgstr "均线带（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4843,9 +4936,24 @@ msgid "始终显示统计"
 msgstr "始终显示统计"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-atr.description"
+msgstr "威尔德的平均真实波幅，可以按价格单位或收盘价的百分比显示。它衡量波动而不是方向，常用来定止损和仓位。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-parabolic-sar.description"
+msgstr "威尔德的抛物线停损反转指标：上升趋势中在 K 线下方画点，下降趋势中在上方画点，趋势走得越久点追得越快。点换到另一侧就是反转信号。"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.williams-fractals.title"
 msgstr "威廉分形 Fractals"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-fractals.title"
+msgstr "威廉分形（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -4856,6 +4964,11 @@ msgstr "威廉姆斯鳄鱼 Alligator"
 #: src/panels/chart/pine-titles.ts
 msgid "study.williams-r.title"
 msgstr "威廉指标 %R"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-r.title"
+msgstr "威廉指标 %R（Pine）"
 
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/FontSizePopover.tsx
@@ -4968,6 +5081,16 @@ msgstr "宽度"
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "宽度（占框的 %）"
 msgstr "宽度（占框的 %）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic-rsi.description"
+msgstr "对 RSI 而不是价格做随机指标。它比 RSI 本身更常走到区间两端，所以转折来得更早，假信号也更多。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-linear-regression-bands.description"
+msgstr "对最近 N 根收盘价拟合一条直线，在它上下各画若干倍标准差的通道。斜率是趋势，通道显示价格偏离趋势有多远。"
 
 #: src/panels/chart/price-scale.ts
 #: src/panels/chart/shared.ts
@@ -5353,6 +5476,11 @@ msgstr "带宽设置"
 msgid "带标记的线"
 msgstr "带标记的线"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-obv.summary"
+msgstr "带符号成交量的累计值。"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "常用组合"
 msgstr "常用组合"
@@ -5381,6 +5509,8 @@ msgstr "干草叉"
 msgid "干草叉样式"
 msgstr "干草叉样式"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "平仓"
 msgstr "平仓"
@@ -5396,6 +5526,16 @@ msgid "study.atr.title"
 msgstr "平均真实波幅 ATR"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-atr.title"
+msgstr "平均真实波幅 ATR（Pine）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-atr.summary"
+msgstr "平均真实波幅：含跳空在内的典型 K 线幅度。"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-better-volume.input.period"
 msgstr "平均线根数"
@@ -5404,6 +5544,11 @@ msgstr "平均线根数"
 #: src/panels/chart/indicators.ts
 msgid "study.adx.title"
 msgstr "平均趋向指数 ADX"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-adx-dmi.title"
+msgstr "平均趋向指数 ADX / DMI（Pine）"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "平均高低（跳数）"
@@ -5465,6 +5610,11 @@ msgstr "平滑布林带标准差倍数"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.sma.input.smoothingMult"
 msgstr "平滑布林带标准差倍数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-macd.title"
+msgstr "平滑异同移动平均线 MACD（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -5740,10 +5890,24 @@ msgstr "循环线"
 msgid "微"
 msgstr "微"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
+msgstr "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-macd.description"
+msgstr "快、慢两条指数均线之差，加上这个差的信号线和两者之间的柱状图。动量增强时柱子颜色更深。MACD 线上穿信号线是经典的触发信号。"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ama.input.fast"
 msgstr "快常数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-macd.summary"
+msgstr "快慢线之差，带信号线与柱状图。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6023,6 +6187,11 @@ msgid "study.vwap.title"
 msgstr "成交量加权平均价 VWAP"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-vwap.title"
+msgstr "成交量加权平均价 VWAP（Pine）"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.vwma.title"
 msgstr "成交量加权移动平均线 VWMA"
@@ -6131,6 +6300,10 @@ msgstr "手势与笑脸"
 msgid "手数"
 msgstr "手数"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日（策略）"
+msgstr "打板 · 涨停次日（策略）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.type"
@@ -6165,6 +6338,16 @@ msgid "把图表转到某个日期和时刻，或把可见范围设成一段区�
 msgstr "把图表转到某个日期和时刻，或把可见范围设成一段区间；日期和时刻按这张图的时区解读。"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic.description"
+msgstr "把收盘价与最近 N 根的高低区间相比，平滑成 %K 与 %D。高于上沿是超买，低于下沿是超卖。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic-rsi.summary"
+msgstr "把随机指标的公式用在 RSI 上。"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.pane.collapse"
 msgstr "折叠窗格"
@@ -6193,6 +6376,11 @@ msgstr "折线、带标记折线、阶梯线、面积图的线宽"
 #: src/panels/chart/indicators.ts
 msgid "study.psar.title"
 msgstr "抛物线 SAR"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-parabolic-sar.title"
+msgstr "抛物线转向 SAR（Pine）"
 
 #: src/panels/chart/spec.tsx
 msgid "拆开（每块放在自己的时间上）"
@@ -6226,6 +6414,11 @@ msgstr "持仓量分析"
 #: src/panels/chart/indicators.ts
 msgid "study.preset.book-pressure.description"
 msgstr "挂单墙与市场深度力量的变化"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-keltner-channels.summary"
+msgstr "指数均线加上若干倍 ATR 的上下轨。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -6322,6 +6515,16 @@ msgstr "按住拖一个框放大"
 #: src/panels/chart/drawings.ts
 msgid "drawing.hint.freehand"
 msgstr "按住拖动画"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-money-flow-index.summary"
+msgstr "按成交量加权的 RSI，0 到 100。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-chaikin-money-flow.description"
+msgstr "按收盘价在这根区间里的位置给成交量加权，再对 N 根求和。高于零说明收盘偏向高点（买压）。需要成交量。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6448,6 +6651,11 @@ msgstr "播放"
 msgid "收"
 msgstr "收"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-obv.description"
+msgstr "收涨时加上这根的成交量，收跌时减去，再对累计值取移动平均作信号线。价格横盘而 OBV 上升，说明可能在吸筹。"
+
 #: src/panels/chart/data-window.ts
 msgid "收盘"
 msgstr "收盘"
@@ -6461,6 +6669,16 @@ msgstr "收盘"
 msgid "收盘价"
 msgstr "收盘价"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-r.summary"
+msgstr "收盘价低于近期高点的距离，0 到 -100。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic.summary"
+msgstr "收盘价在近期区间里的位置，0 到 100。"
+
 #: src/panels/chart/style-appearance.ts
 msgid "收盘比上一根收盘"
 msgstr "收盘比上一根收盘"
@@ -6473,6 +6691,10 @@ msgstr "收盘比开盘"
 msgctxt "tooltip"
 msgid "收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）"
 msgstr "收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
+msgstr "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
 
 #: src/panels/chart/symbol-info.ts
 msgid "收盘集合竞价"
@@ -6988,6 +7210,10 @@ msgstr "日线"
 msgid "study.daily-lines.title"
 msgstr "日线价位"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
+msgstr "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-morning-doji-star.title"
@@ -7204,6 +7430,11 @@ msgstr "显示反转价"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.zigzag.input.showChange"
 msgstr "显示反转价格变化"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-r.description"
+msgstr "显示收盘价相对最近 N 根最高价的位置。高于 -20 是超买，低于 -80 是超卖。它就是上下颠倒的随机指标。"
 
 #: src/panels/chart/spec.tsx
 msgid "显示方式"
@@ -7622,6 +7853,11 @@ msgstr "标准差倍数"
 #: src/panels/chart/indicators.ts
 msgid "study.pivots.title"
 msgstr "标准枢轴点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-fractals.summary"
+msgstr "标出两侧 K 线确认过的波段高点与低点。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -8094,6 +8330,11 @@ msgid "study.dynamic-levels.input.period.option.week"
 msgstr "每周"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-vwap.summary"
+msgstr "每天重新开始的成交量加权均价，带上下轨。"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.dynamic-levels.input.period.option.h1"
 msgstr "每小时"
@@ -8159,6 +8400,11 @@ msgstr "比前 N 根的量均线大（N）"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.moreThanSma"
 msgstr "比前 N 根的量均线大（N）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-awesome-oscillator.description"
+msgstr "比尔·威廉姆斯的柱状图：中点的 5 周期均值减去 34 周期均值。绿柱在升、红柱在降；穿越零轴是动量转换。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -8308,6 +8554,10 @@ msgstr "测量与标尺"
 msgid "浮动数据窗"
 msgstr "浮动数据窗"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破（策略）"
+msgstr "海龟突破（策略）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.exhaustion.input.cells"
@@ -8316,7 +8566,7 @@ msgstr "涂格子"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.color"
-msgstr "涂色"
+msgstr "涂色（不开任何条件时每根都涂）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -8573,6 +8823,16 @@ msgid "现金"
 msgstr "现金"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-cci.description"
+msgstr "用平均偏差作单位，衡量典型价格离它的移动平均有多远。读数超过 +100 或低于 -100 说明走势异常强。"
+
+#. placeholder {0}: frameTag(base)
+#: src/panels/chart/ChartBody.tsx
+msgid "由 {0} 合成"
+msgstr "由 {0} 合成"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.auto-fib-extension.input.level1.618"
 msgstr "画 1.618"
@@ -8646,6 +8906,11 @@ msgstr "画价值区上下沿的线"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.spread-volumes.input.count"
 msgstr "画最近几段"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-donchian-channels.description"
+msgstr "画出一段窗口内的最高价、最低价和它们的中线。收盘价越过通道边界就是突破，这是经典海龟系统的入场规则。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9470,6 +9735,11 @@ msgstr "线往右画几根（0 是画到被碰到）"
 msgid "study.linear-regression.title"
 msgstr "线性回归通道"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-linear-regression-bands.title"
+msgstr "线性回归通道（Pine）"
+
 #: src/panels/chart/CustomIntervalDialog.tsx
 msgid "线数"
 msgstr "线数"
@@ -9727,6 +9997,11 @@ msgstr "翻转"
 msgid "study.keltner.title"
 msgstr "肯特纳通道 KC"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-keltner-channels.title"
+msgstr "肯特纳通道（Pine）"
+
 #: src/panels/chart/drawing-settings/BackgroundRow.tsx
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
@@ -9792,6 +10067,11 @@ msgstr "背离柱涂橙色"
 #: src/panels/chart/indicators.ts
 msgid "study.on-balance-oi.title"
 msgstr "能量持仓量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-obv.title"
+msgstr "能量潮 OBV（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -9923,6 +10203,11 @@ msgstr "自定会话开始（UTC 时）"
 msgid "study.initial-balance.input.sessionStart"
 msgstr "自定会话开始（UTC 时）"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-vwap.description"
+msgstr "自当天开盘起按成交量加权的平均价，上下轨是成交量加权标准差的若干倍。常被当作当日的公允价。需要成交量。"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "自然"
 msgstr "自然"
@@ -10014,6 +10299,11 @@ msgstr "菱形标记"
 #: src/panels/chart/pine-titles.ts
 msgid "study.chaikin-mf.title"
 msgstr "蔡金资金流量 CMF"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-chaikin-money-flow.title"
+msgstr "蔡金资金流量 CMF（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -10442,6 +10732,11 @@ msgstr "费舍尔变换 Fisher"
 msgid "study.mfi.title"
 msgstr "资金流量指数 MFI"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-money-flow-index.title"
+msgstr "资金流量指标 MFI（Pine）"
+
 #: src/panels/chart/header-quote.ts
 msgid "资金费率"
 msgstr "资金费率"
@@ -10604,6 +10899,11 @@ msgid "study.supertrend.title"
 msgstr "超级趋势"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-adx-dmi.summary"
+msgstr "趋势强度（ADX）与 +DI、-DI 方向线。"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.trend-strength.title"
 msgstr "趋势强度指数 TrStr"
@@ -10646,6 +10946,11 @@ msgstr "跌停"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "距离"
 msgstr "距离"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-money-flow-index.description"
+msgstr "跟 RSI 类似，但用典型价格乘成交量来算。高于 80 超买，低于 20 超卖；价格创新高而 MFI 没有跟上就是背离。需要成交量。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -10716,6 +11021,11 @@ msgstr "转换线"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ichimoku.plot.conversion"
 msgstr "转换线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-ichimoku-cloud.summary"
+msgstr "转换线、基准线与向前平移的云，勾出趋势的轮廓。"
 
 #: src/panels/chart/spec.tsx
 msgid "轻量图表"
@@ -11440,9 +11750,19 @@ msgid "study.alma.title"
 msgstr "阿诺德·勒古移动平均线 ALMA"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-aroon.description"
+msgstr "阿隆上线与阿隆下线都在 0 到 100 之间，表示最高价、最低价是多少根之前出现的。阿隆上线强、下线弱就是上升趋势。"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.aroon.title"
 msgstr "阿隆指标 Aroon"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-aroon.title"
+msgstr "阿隆指标 Aroon（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -11527,9 +11847,19 @@ msgid "study.stochastic.title"
 msgstr "随机指标 STOCH"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic.title"
+msgstr "随机指标 Stochastic（Pine）"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.stoch-rsi.title"
 msgstr "随机相对强弱指数 StochRSI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic-rsi.title"
+msgstr "随机相对强弱指数 StochRSI（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -11598,6 +11928,11 @@ msgstr "面积"
 #: src/panels/chart/indicators.ts
 msgid "study.cci.title"
 msgstr "顺势指标 CCI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-cci.title"
+msgstr "顺势指标 CCI（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts

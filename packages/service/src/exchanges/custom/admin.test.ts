@@ -87,6 +87,9 @@ describe('/data-sources', () => {
       datasets: ['cn.indices'],
       auth: 'bearer',
       tokenStored: false,
+      venue: null,
+      schemas: [],
+      admission: null,
     })
     expect((await call('GET', '/data-sources')).body).toHaveLength(1)
     // 新加的不悄悄盖掉已有的：同一个 id 再 POST 是 409，改要 PUT。

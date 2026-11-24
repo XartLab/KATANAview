@@ -88,13 +88,20 @@ const noop = () => {}
 const win: PanelWindow = {
   catalog: [],
   hasPanel: true,
+  add: noop,
+  maximize: noop,
+  maximized: false,
+  canMaximize: true,
   rename: noop,
   replace: noop,
   clone: noop,
   canClone: true,
   move: noop,
-  canMoveLeft: true,
-  canMoveRight: true,
+  canMove: { left: true, right: true, up: true, down: true },
+  split: noop,
+  canSplit: true,
+  merge: noop,
+  canMerge: { left: true, right: true, up: true, down: true },
   open: noop,
   canOpen: true,
   close: noop,
@@ -126,8 +133,18 @@ describe('面板菜单（⋮ 与标题右键共用）最多一层 submenu，五�
       expect(names).toHaveLength(5)
       expect(names[0][0]).toBe('设置…')
       expect(names[1]).toEqual(['联动组'])
-      expect(names[2]).toEqual(['重命名…', '替换面板', '克隆面板', '移到左边', '移到右边'])
-      expect(names[3]).toEqual(['在新窗口中打开', '在新标签页中打开'])
+      expect(names[2]).toEqual([
+        '重命名…',
+        '替换面板',
+        '添加面板',
+        '克隆面板',
+        '移到左边',
+        '移到右边',
+        '移到上边',
+        '移到下边',
+        '拆分与合并',
+      ])
+      expect(names[3]).toEqual(['最大化', '在新窗口中打开', '在新标签页中打开'])
       expect(names[4]).toEqual(['关闭', '关闭其他', '关闭所有'])
       // 有模板的面板第一组里有「模板」，没有的不放
       expect(names[0].includes('模板')).toBe((spec.tools ?? []).some((tool) => tool.id === 'templates'))
@@ -144,9 +161,34 @@ describe('面板菜单（⋮ 与标题右键共用）最多一层 submenu，五�
     const disabled = off.flatMap((entry) => (entry.type === 'item' && entry.disabled ? [entry.label] : []))
     expect(disabled).toEqual(['克隆面板', '在新窗口中打开', '在新标签页中打开', '关闭', '关闭其他'])
   })
+  it('移到四个方向、拆分与合并 › 里的项照格子在版面里的位置置灰', () => {
+    const picked: string[] = []
+    const entries = panelMenuEntries(fakeCtx(specFor('chart')), {
+      ...win,
+      canMove: { left: false, right: true, up: false, down: true },
+      canSplit: false,
+      canMerge: { left: false, right: false, up: true, down: false },
+      merge: (direction) => picked.push(direction),
+    })
+    const disabled = (list: readonly MenuEntry[]) =>
+      list.flatMap((entry) => (entry.type === 'item' && entry.disabled ? [entry.label] : []))
+    expect(disabled(entries)).toEqual(['移到左边', '移到上边'])
+    const sub = entries.find((entry) => entry.type === 'submenu' && entry.label === '拆分与合并')
+    if (sub?.type !== 'submenu') throw new Error('没有「拆分与合并」')
+    expect(disabled(sub.entries)).toEqual([
+      '向右拆分',
+      '向下拆分',
+      '跟左边的格子合并',
+      '跟右边的格子合并',
+      '跟下边的格子合并',
+    ])
+    const up = sub.entries.find((entry) => entry.type === 'item' && entry.label === '跟上边的格子合并')
+    if (up?.type === 'item') up.onSelect()
+    expect(picked).toEqual(['up'])
+  })
   it('空格子只剩窗口级的三组，重命名置灰', () => {
     const entries = panelMenuEntries(null, { ...win, hasPanel: false, hasOtherPanes: false })
-    expect(groups(entries).map((group) => group.length)).toEqual([5, 2, 3])
+    expect(groups(entries).map((group) => group.length)).toEqual([8, 3, 3])
     const rename = entries.find((entry) => entry.type === 'item' && entry.label === '重命名…')
     expect(rename).toMatchObject({ disabled: true })
   })

@@ -21,6 +21,18 @@ const LABELS = {
     name: msg`十字星`,
     note: msg`开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出`,
   },
+  'ma-cross': {
+    name: msg`均线交叉（策略）`,
+    note: msg`快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告`,
+  },
+  turtle: {
+    name: msg`海龟突破（策略）`,
+    note: msg`收盘突破前 20 根最高价进多、跌破前 10 根最低价离场`,
+  },
+  'limit-up': {
+    name: msg`打板 · 涨停次日（策略）`,
+    note: msg`日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用`,
+  },
 } as const
 
 export const exampleName = (id: ExampleScript['id']) => LABELS[id].name

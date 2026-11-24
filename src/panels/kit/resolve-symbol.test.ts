@@ -69,6 +69,12 @@ describe('面板的品种解析（先认品种，再取数据）', () => {
     expect(resolveSymbol('SIM1USDT.P.NOWHERE', null, null)).toEqual({ state: 'unknown', symbol: 'SIM1USDT.P.NOWHERE' })
   })
 
+  it('场所认不得时：服务清单还没到是没连接（刷新后存着的自定义场所品种，清单到了就认得），到了还认不得才是无此品种（#2258）', () => {
+    expect(resolveSymbol('BTCUSDT.MYEXCH', null, null, false)).toEqual({ state: 'offline', symbol: 'BTCUSDT.MYEXCH' })
+    expect(resolveSymbol('BTCUSDT.MYEXCH', null, null, true)).toEqual({ state: 'unknown', symbol: 'BTCUSDT.MYEXCH' })
+    expect(resolveSymbol('BTCUSDT.MYEXCH', null, null)).toEqual({ state: 'unknown', symbol: 'BTCUSDT.MYEXCH' })
+  })
+
   it('目录拉的不是这个数据源（刚连上、还没重拉）时不算认不得，还在取', () => {
     expect(resolveSymbol('SIM1-PERP.SIM', sim, directory({ sources: [] }))).toEqual({
       state: 'loading',

@@ -20,13 +20,27 @@
 // 请求体读到上限就断，不回显：任何错误回答里都没有请求体的内容。
 
 import type { IncomingMessage } from 'node:http'
-import type { Message, Role } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
+import type { Role } from '@katanaview/market/wire/trading'
 
 export const CREDENTIALS_PATH = '/credentials/'
 /** 请求体上限：三段密钥加起来远不到 1 KiB，留 4 KiB。 */
 export const MAX_CREDENTIAL_BODY = 4096
 
 export type AdminReply = { status: number; body: unknown }
+
+export type AdminRoute = (request: IncomingMessage, pathname: string, role: Role) => Promise<AdminReply | null>
+
+/** 几族管理路径合成一个：谁先认得这条路径谁答；server.ts 的 ashareRouting 口子只有一个，A 股的路由与本地通达信两族路径靠它合并。 */
+export const firstAdmin =
+  (...routes: readonly AdminRoute[]): AdminRoute =>
+  async (request, pathname, role) => {
+    for (const route of routes) {
+      const reply = await route(request, pathname, role)
+      if (reply) return reply
+    }
+    return null
+  }
 
 export const CONNECTIONS_PATH = '/connections'
 

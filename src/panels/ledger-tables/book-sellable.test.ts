@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/ledger'
-import type { Instrument } from '@katanaview/market'
+import type { Instrument } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
 import { sellableOf } from './book-sellable'
 

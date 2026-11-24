@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 命令被拒、没连上时的回执文字，和服务回的拒绝说明同一类（服务那边的原文也是中文、不随界面语言变），由调用处原样显示 */
 import { createStore } from '@tanstack/react-store'
+import { request } from '@katanaview/market/wire/remote'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type Channel, type ChannelHandlers, type Link } from '@katanaview/market/wire/link'
 import {
-  request,
-  WireError,
-  type Channel,
-  type ChannelHandlers,
-  type Link,
   type LedgerWatchItem,
   type MarginChangeInput,
   type MarginEstimateResult as WireMarginEstimateResult,
@@ -28,7 +26,7 @@ import {
   type TradingState as WireTradingState,
   type TradingWatchItem,
   type QuoteWatchItem,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/trading'
 import {
   MIRROR_KINDS,
   type Account,

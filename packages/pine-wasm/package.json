@@ -1,0 +1,26 @@
+{
+  "name": "@katanaview/pine-wasm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pine Script v6 引擎（degenview 的 Rust 实现，GPL-3.0-only）编成的 WebAssembly 与它的加载器：传脚本和 K 线，回诊断或输出。不碰 DOM、Node 内置，浏览器 Worker 与本机服务加载同一份。",
+  "license": "GPL-3.0-only",
+  "files": [
+    "src",
+    "wasm",
+    "upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pine.wasm": "./wasm/pine.wasm"
+  },
+  "scripts": {
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

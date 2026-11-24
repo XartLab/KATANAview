@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// A 股的能力路由（#1614，父规格 #1613）：A 股这一个数据源（ashare）的六种能力，每一种单独选一个数据源来提供；默认都是内置的「A 股公开数据」。
+// 形状照 TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 backend/app/data_providers/capabilities.py）：
+// 能力注册表（每项一个默认源）、候选只列「声明了这项能力」的源、声明了没就绪的放进 pending 带原因（界面置灰）、
+// usable = 生效源现在能不能真提供。代码是 TypeScript 自己写的，没有照搬 Python；TSP 的 TickFlow 档位在这里没有对应物，不要。
+// 与 TSP 不同的一点：TSP 偏好里存了不合法的源会静默回退默认；这里选定的取不到就报原因、不偷偷换源（决策记录 0030 对数据集选源的规矩）。
+//
+// 一个数据源怎么声明「我能给 A 股的哪些能力」：交一个 AshareProvider（见下），登记进 AshareProviderSet。内置的、开发入口的模拟行情、
+// 本地通达信目录（#1616）、按配置接的行情源（#1615）都是它的实现；组合层（router.ts）按路由把请求转给生效源的 provider。
+
+import { readFileSync } from 'node:fs'
+import { mkdir, rename, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { AdjustFactor } from '@katanaview/market/adjust'
+import type { Message, Text } from '@katanaview/market/wire/message'
+import type { Reason, ReasonCode } from '@katanaview/market/wire/protocol'
+import type { ServedFeed, ServedSource } from '@katanaview/market/wire/source'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
+
+/** 能力注册表的顺序就是设置页的顺序：目录在前，后面照 TSP（日K、复权因子、实时行情、分钟K、五档盘口）。 */
+export const ASHARE_CAPABILITIES = [
+  'directory',
+  'bars.daily',
+  'adjustFactors',
+  'quotes',
+  'bars.minute',
+  'depth5',
+] as const
+export type AshareCapabilityId = (typeof ASHARE_CAPABILITIES)[number]
+
+export const isAshareCapability = (value: unknown): value is AshareCapabilityId =>
+  (ASHARE_CAPABILITIES as readonly unknown[]).includes(value)
+
+/** 默认源：内置的 A 股公开数据（数据源 id 与对外的 ashare 一样）。 */
+export const DEFAULT_ROUTE = 'ashare'
+
+/** 给人看的能力名：设置页和能力声明的 note（「日K ← 模拟行情」）都用它，只在这里写一处。 */
+export const CAPABILITY_LABELS: Readonly<Record<AshareCapabilityId, Message>> = {
+  directory: /*i18n*/ { id: 'service.ashare.cap.directory', message: '品种目录' },
+  'bars.daily': /*i18n*/ { id: 'service.ashare.cap.daily', message: '日K' },
+  adjustFactors: /*i18n*/ { id: 'service.ashare.cap.adjustFactors', message: '复权因子' },
+  quotes: /*i18n*/ { id: 'service.ashare.cap.quotes', message: '实时行情' },
+  'bars.minute': /*i18n*/ { id: 'service.ashare.cap.minute', message: '分钟K' },
+  depth5: /*i18n*/ { id: 'service.ashare.cap.depth5', message: '五档盘口' },
+}
+
+/** 日K 这一类的周期（日、周、月线）与分钟K 这一类（图表包的周期 id，同 periods.ts）。 */
+export const DAILY_INTERVALS: readonly string[] = ['D', 'W', 'MN']
+export const MINUTE_INTERVALS: readonly string[] = ['M1', 'M5', 'M15', 'M30', 'H1']
+
+/** 一个周期归哪项能力；不是 A 股的周期（秒线、2 分钟……）是 null。 */
+export const capabilityOfInterval = (interval: string): 'bars.daily' | 'bars.minute' | null =>
+  DAILY_INTERVALS.includes(interval) ? 'bars.daily' : MINUTE_INTERVALS.includes(interval) ? 'bars.minute' : null
+
+/**
+ * 一个 provider 在某个时钟上的取数方法：形状同 ServedSource（feed、directory、subscribeQuotes），多一个 factors。
+ * 只写自己声明了的那几项；没写的方法组合层不会去调。价格一律是**不复权**价（复权由组合层按路由的 factors 统一算），
+ * 量是股，日线时间是交易日 UTC 0 点（同 periods.ts 的约定）。取不到抛带原因的 WireError，组合层原样传出去。
+ */
+export type AshareProviderSource = Pick<ServedSource, 'directory' | 'subscribeQuotes'> & {
+  /** bars.daily / bars.minute：getBars、subscribeBars；depth5：subscribeDepth（五档以内，盘口的形状同别的数据源）。 */
+  feed?: ServedFeed
+  /** adjustFactors：这个品种的后复权因子，按生效时间从早到晚，比例口径（见市场包 adjust.ts）；没有除权的品种给空表。 */
+  factors?: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>
+}
+
+/** 一个能给 A 股提供能力的数据源。 */
+export type AshareProvider = {
+  /** 路由里存的就是它，也是候选的编号；同一个服务里不重复。 */
+  id: string
+  name: Text
+  /** 声明提供哪些能力：没声明的不进候选，API 也选不上。 */
+  provides: readonly AshareCapabilityId[]
+  /** 日K、分钟K 能给哪些周期；不写就是那一类的全部（DAILY_INTERVALS、MINUTE_INTERVALS）。 */
+  intervals?: readonly string[]
+  /**
+   * 这项能力现在能不能用：null 是能；否则是原因（文件夹不存在、本机桥连不上、缺 token……），候选里置灰带这个原因，
+   * 已经选了它的能力取数时也报这个原因。不写就是总能用。每次问都会调：要快（缓存自己的检测结果）。
+   */
+  unavailable?(capability: AshareCapabilityId): Reason | null
+  /** 就绪状态变了（目录出现了、桥连上了）时通知，让能力声明与设置页刷新；返回取消订阅函数。 */
+  watch?(listener: () => void): () => void
+  /** 在这个时钟上造取数方法；同一个（provider，时钟）组合层只调一次。 */
+  open(clock: ServiceClock): AshareProviderSource
+}
+
+/** 一组会变的 provider（按配置接的行情源，#1615：清单随时会加会减）：变了就通知。 */
+export type AshareProviderSet = {
+  list(): readonly AshareProvider[]
+  watch(listener: () => void): () => void
+}
+
+/** 固定的几个 provider，加上（可选的）会变的一组。 */
+export function ashareProviderSet(fixed: readonly AshareProvider[], dynamic?: AshareProviderSet): AshareProviderSet {
+  return {
+    list: () => (dynamic ? [...fixed, ...dynamic.list()] : fixed),
+    watch: (listener) => dynamic?.watch(listener) ?? (() => {}),
+  }
+}
+
+// ---- 存取 ----
+
+/** 存下来的选择：只存和默认不同的；没有的能力就是默认源。 */
+export type RoutingChoices = Readonly<Partial<Record<AshareCapabilityId, string>>>
+
+export type RoutingStore = {
+  choices(): RoutingChoices
+  /** 选定某项能力的源（选回默认源就是删掉这一项）。写盘失败抛出来，内存里的不变。 */
+  set(capability: AshareCapabilityId, source: string): Promise<void>
+  watch(listener: () => void): () => void
+}
+
+/** 路由文件里一个源 id 最长多长：同 SourceInfo.id 的上限（wire/protocol.ts）。 */
+const MAX_SOURCE_ID = 64
+
+function decodeChoices(value: unknown): RoutingChoices {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
+  const out: Partial<Record<AshareCapabilityId, string>> = {}
+  for (const [key, source] of Object.entries(value)) {
+    if (isAshareCapability(key) && typeof source === 'string' && source.length > 0 && source.length <= MAX_SOURCE_ID)
+      if (source !== DEFAULT_ROUTE) out[key] = source
+  }
+  return out
+}
+
+/**
+ * 路由存在数据目录的 ashare/routing.json（{ "bars.daily": "tdx-local" }）；没有数据目录就只在内存里（重启回默认）。
+ * 启动时同步读一次（几十字节，能力声明第一次被问时就要有）；文件坏了当没有、记一条日志，下次写会覆盖它。写先写临时文件再改名（同 archive.ts）。
+ * 不保留兼容层：认不得的键直接丢。
+ */
+export function createRoutingStore(options: {
+  dataDir?: string
+  log?: (message: string, error?: unknown) => void
+}): RoutingStore {
+  const folder = options.dataDir ? join(options.dataDir, 'ashare') : null
+  const file = folder ? join(folder, 'routing.json') : null
+  let current: RoutingChoices = {}
+  if (file) {
+    try {
+      current = decodeChoices(JSON.parse(readFileSync(file, 'utf8')))
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+        options.log?.('A 股数据源的路由文件读不出来，用默认的', error)
+    }
+  }
+  const listeners = new Set<() => void>()
+  // 写盘排队：两次快速的选择不会交叉改名。
+  let writing: Promise<void> = Promise.resolve()
+  return {
+    choices: () => current,
+    async set(capability, source) {
+      const next: Partial<Record<AshareCapabilityId, string>> = { ...current }
+      if (source === DEFAULT_ROUTE) delete next[capability]
+      else next[capability] = source
+      if (file && folder) {
+        const run = writing.then(async () => {
+          await mkdir(folder, { recursive: true })
+          await writeFile(`${file}.tmp`, JSON.stringify(next))
+          await rename(`${file}.tmp`, file)
+        })
+        writing = run.catch(() => {})
+        await run
+      }
+      current = next
+      for (const listener of listeners) listener()
+    },
+    watch(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+  }
+}
+
+// ---- 解析与矩阵 ----
+
+const reason = (code: ReasonCode, text: Message): Reason => ({ code, text })
+
+/** 一项能力现在的生效源：找得到、声明了、就绪的是 provider；否则是原因（不换别的源）。 */
+export type Resolved =
+  | { ok: true; provider: AshareProvider; effective: string }
+  | { ok: false; effective: string; provider: AshareProvider | null; reason: Reason }
+
+export function resolveRoute(
+  providers: readonly AshareProvider[],
+  choices: RoutingChoices,
+  capability: AshareCapabilityId,
+): Resolved {
+  const effective = choices[capability] ?? DEFAULT_ROUTE
+  const provider = providers.find((item) => item.id === effective) ?? null
+  if (!provider)
+    return {
+      ok: false,
+      effective,
+      provider,
+      reason: reason(
+        'not_configured',
+        /*i18n*/ {
+          id: 'service.ashare.route.gone',
+          message: '选定的数据源 {source} 不在了',
+          values: { source: effective },
+        },
+      ),
+    }
+  if (!provider.provides.includes(capability))
+    return {
+      ok: false,
+      effective,
+      provider,
+      // depth5 默认的内置源本来就没有：source_unsupported 是实话；别的能力走不到这里（候选里没有它，API 选不上），库里留着旧选择时才会
+      reason: reason(
+        capability === 'depth5' ? 'source_unsupported' : 'not_configured',
+        /*i18n*/ {
+          id: 'service.ashare.route.undeclared',
+          message: '{source} 不提供{capability}',
+          values: { source: provider.name, capability: CAPABILITY_LABELS[capability] },
+        },
+      ),
+    }
+  const unavailable = provider.unavailable?.(capability) ?? null
+  if (unavailable) return { ok: false, effective, provider, reason: unavailable }
+  return { ok: true, provider, effective }
+}
+
+export type RouteCandidate = { id: string; name: Text }
+export type RouteRow = {
+  id: AshareCapabilityId
+  label: Message
+  default: string
+  /** 默认源的名字：内置没有这项能力（五档）时它不在候选里，界面要靠它给「恢复默认」一个选项。 */
+  defaultName: Text
+  /** 生效源的编号与名字（选定的不在了，名字就是编号）。 */
+  effective: string
+  effectiveName: Text
+  /** 生效源现在能不能真提供这项能力；不能时 reason 写为什么。 */
+  usable: boolean
+  reason?: Reason
+  /** 声明了并就绪的。 */
+  candidates: RouteCandidate[]
+  /** 声明了没就绪的：界面置灰带原因。 */
+  pending: (RouteCandidate & { reason: Reason })[]
+}
+
+/** 一次回全部能力：候选、置灰的候选、生效源、usable（同 TSP 的 build_capability_matrix）。 */
+export function routingMatrix(providers: readonly AshareProvider[], choices: RoutingChoices): RouteRow[] {
+  return ASHARE_CAPABILITIES.map((id) => {
+    const resolved = resolveRoute(providers, choices, id)
+    const candidates: RouteCandidate[] = []
+    const pending: RouteRow['pending'] = []
+    for (const provider of providers) {
+      if (!provider.provides.includes(id)) continue
+      const unavailable = provider.unavailable?.(id) ?? null
+      if (unavailable) pending.push({ id: provider.id, name: provider.name, reason: unavailable })
+      else candidates.push({ id: provider.id, name: provider.name })
+    }
+    return {
+      id,
+      label: CAPABILITY_LABELS[id],
+      default: DEFAULT_ROUTE,
+      defaultName: providers.find((provider) => provider.id === DEFAULT_ROUTE)?.name ?? DEFAULT_ROUTE,
+      effective: resolved.effective,
+      effectiveName: resolved.ok ? resolved.provider.name : (resolved.provider?.name ?? resolved.effective),
+      usable: resolved.ok,
+      ...(resolved.ok ? {} : { reason: resolved.reason }),
+      candidates,
+      pending,
+    }
+  })
+}

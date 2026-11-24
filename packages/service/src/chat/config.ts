@@ -6,7 +6,7 @@
 //   KATANA_CHAT_MODEL      模型名；anthropic 不给用 DEFAULT_ANTHROPIC_MODEL，ollama 必须给（本地装了哪个模型服务不知道）
 // 没配好就回 unavailable 和原因（界面上照原因说），不回假答复。
 
-import type { Message } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
 import { createAnthropicChat } from '@tanstack/ai-anthropic'
 import { createOllamaChat } from '@tanstack/ai-ollama'
 import { createOpenaiChat, createOpenaiChatCompletions } from '@tanstack/ai-openai'

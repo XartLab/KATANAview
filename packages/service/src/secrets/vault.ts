@@ -14,7 +14,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { textOf, type Message, type Text } from '@katanaview/market/wire'
+import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import type { VaultInit } from '../protocol.ts'
 
 export type VaultStatus = { state: 'ready' } | { state: 'unavailable'; reason: Text }

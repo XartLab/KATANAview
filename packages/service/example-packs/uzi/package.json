@@ -1,0 +1,99 @@
+{
+  "name": "katana-pack-uzi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "UZI-Skill research reports as KATANAview datasets",
+  "keywords": [
+    "katana-pack"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "katana": {
+    "id": "uzi",
+    "version": "0.1.0",
+    "api": "1",
+    "markets": [
+      "XSHG",
+      "XSHE"
+    ],
+    "permissions": {
+      "network": [
+        "*.eastmoney.com",
+        "*.sina.com.cn"
+      ],
+      "runner": [
+        "node"
+      ]
+    },
+    "contributes": {
+      "runners": [
+        {
+          "id": "uzi",
+          "markets": [
+            "XSHG",
+            "XSHE"
+          ],
+          "command": "node",
+          "args": [
+            "runner/server.mjs"
+          ],
+          "timeoutMs": 1200000,
+          "maxTotalMs": 1500000,
+          "concurrency": 1,
+          "cacheKey": {
+            "entity": "symbol",
+            "ttlMs": 3600000
+          },
+          "network": [
+            "*.eastmoney.com",
+            "*.sina.com.cn"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "id": "consensus",
+          "file": "./tools/consensus.json"
+        },
+        {
+          "id": "valuation",
+          "file": "./tools/valuation.json"
+        },
+        {
+          "id": "catalysts",
+          "file": "./tools/catalysts.json"
+        },
+        {
+          "id": "lhb",
+          "file": "./tools/lhb.json"
+        }
+      ],
+      "boards": [
+        {
+          "id": "research",
+          "file": "./boards/research.json"
+        }
+      ],
+      "i18n": [
+        {
+          "locale": "en",
+          "file": "./i18n/en.po"
+        },
+        {
+          "locale": "zh-CN",
+          "file": "./i18n/zh-cn.po"
+        }
+      ],
+      "help": [
+        {
+          "id": "intro",
+          "title": "UZI 研究包",
+          "file": "./help/intro.md"
+        }
+      ]
+    }
+  }
+}

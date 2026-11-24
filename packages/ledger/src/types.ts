@@ -191,6 +191,8 @@ export type Trade = Meta & {
 export type OrderType = 'market' | 'limit' | 'stop' | 'stop_limit'
 export type OrderState = 'working' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
 export const TERMINAL_ORDER_STATES: readonly OrderState[] = ['filled', 'canceled', 'rejected', 'expired']
+/** 还没了结的委托状态：挂着、部分成交（查还挂着的单子用 query 的 states，#1275）。 */
+export const LIVE_ORDER_STATES: readonly OrderState[] = ['working', 'partial']
 
 /**
  * 谁做的这个下单决定（#429，#435 的口径；和 Origin 分开：Origin 说记录怎么进台账，by 说谁做的决定）：

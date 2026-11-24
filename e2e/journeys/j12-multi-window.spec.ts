@@ -10,6 +10,14 @@ import { chart, expect, openAndConnect, test } from './app'
 const symbolOf = (page: Page) => chart(page).getByRole('button', { name: /^品种：/ })
 const workspaceOf = (page: Page) => new URL(page.url()).hash.replace('#/w/', '')
 
+/** 命令搜索（Ctrl / ⌘ + K）里搜这个名字，返回「切换工作区」的那一行（#2295：别的窗口开着的工作区切不过去，不列）。 */
+async function switchRow(page: Page, name: string) {
+  await page.keyboard.press('ControlOrMeta+K')
+  const search = page.getByRole('dialog', { name: '命令搜索' })
+  await search.getByRole('combobox').fill(name)
+  return search.getByRole('option').filter({ hasText: '切换工作区' }).filter({ hasText: name })
+}
+
 test('J12 多屏与恢复', async ({ page, lane }) => {
   test.setTimeout(120_000)
   // 新窗口不经夹具开，要自己接上这条流程的车道（跟夹具给第一个窗口放的是同一份）。
@@ -45,8 +53,14 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
     const id = workspaceOf(popupOf())
     // 新窗口里是从图表复制出来的新工作区，排在默认工作区后面。
     await expect(popupOf().getByRole('navigation', { name: '工作区' }).getByText('工作区 2')).toBeVisible()
+    // 新窗口开着工作区 2：原窗口的命令搜索里没有「切换到工作区 2」；新窗口关了，这一行回来。
+    await page.bringToFront()
+    await expect(await switchRow(page, '工作区 2')).toHaveCount(0)
+    await page.keyboard.press('Escape')
     await popupOf().close()
     await page.bringToFront()
+    await expect(await switchRow(page, '工作区 2')).toBeVisible()
+    await page.keyboard.press('Escape')
     const opened = page.context().waitForEvent('page')
     await page.getByRole('button', { name: '打开菜单' }).click()
     await page.getByRole('menuitem', { name: /^工作区/ }).hover()

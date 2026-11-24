@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 返回给 Agent 的结果与说明，不是界面文案（同 analysis/agent-guide.ts） */
 import { openSourceIds } from '../connections/connection'
-import type { DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+import {
+  shapeOfSpec,
+  type DatasetRow,
+  type DatasetShape,
+  type DatasetSpec,
+  type DatasetTable,
+} from '@katanaview/market/wire/dataset'
+import { viewsFor } from '../analysis/shapes'
 import { datasetTrust, type Trust } from '../connections/agent-trust'
 import { serviceSources } from '../connections/service-sources'
 import { datasetProvider } from '../connections/sources'
@@ -18,6 +25,10 @@ export type AgentDataset = {
   trust: Trust
   fields: DatasetSpec['fields']
   params: DatasetSpec['params']
+  /** 一行代表什么（决策记录 0058），没写的当 table。 */
+  shape: DatasetShape
+  /** 能画这种形状的组件：Agent 提工具时从这里挑，不为一个数据集要新组件。 */
+  views: string[]
 }
 
 /** 服务报过的全部数据集（同一个编号由几个来源提供时只列一次）。 */
@@ -32,6 +43,8 @@ export function listDatasets(): AgentDataset[] {
           trust: datasetTrust(spec.id),
           fields: spec.fields,
           params: spec.params,
+          shape: shapeOfSpec(spec),
+          views: viewsFor(shapeOfSpec(spec)),
         })
   return [...seen.values()]
 }
