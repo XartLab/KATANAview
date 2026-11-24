@@ -1701,6 +1701,10 @@ msgid "ledger.cashflow.fundingNeedsInstrument"
 msgstr "{where}：资金费要写 instrument（台账里有的品种）"
 
 #: src/connections/custom-sources.ts
+msgid "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次历史请求，要过 rpm 的限频，再短也只是在排队"
+msgstr "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次历史请求，要过 rpm 的限频，再短也只是在排队"
+
+#: src/connections/custom-sources.ts
 msgid "{where}：这一版不能按配置接 {detail}"
 msgstr "{where}：这一版不能按配置接 {detail}"
 

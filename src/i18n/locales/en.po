@@ -1701,6 +1701,10 @@ msgid "ledger.cashflow.fundingNeedsInstrument"
 msgstr "{where}: a funding fee needs an instrument (one the ledger has)"
 
 #: src/connections/custom-sources.ts
+msgid "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次历史请求，要过 rpm 的限频，再短也只是在排队"
+msgstr "{where}: the polling interval cannot be shorter than {detail} seconds. Each poll is one history request and goes through the rpm limit, so a shorter interval only waits in the queue"
+
+#: src/connections/custom-sources.ts
 msgid "{where}：这一版不能按配置接 {detail}"
 msgstr ""
 

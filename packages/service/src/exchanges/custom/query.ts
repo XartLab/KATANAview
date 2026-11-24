@@ -5,7 +5,7 @@
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetField, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { createProvider, decodeJson, UpstreamError, type Provider } from '../http.ts'
-import { standardOf, type CustomSourceConfig } from './config.ts'
+import { gapMsOf, standardOf, type CustomSourceConfig } from './config.ts'
 import { buildRequest, mapRows, type SymbolCatalog } from './mapping.ts'
 import { guardedFetch } from './url-guard.ts'
 
@@ -26,7 +26,7 @@ export const providerWith = (
 ): Provider =>
   createProvider({
     name: config.name,
-    gapMs: Math.ceil(60_000 / limits.rpm),
+    gapMs: gapMsOf(limits.rpm),
     timeoutMs: limits.timeout * 1000,
     fetch: options.fetch ?? guardedFetch(),
     now: options.now,

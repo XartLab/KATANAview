@@ -120,7 +120,10 @@ const requestShape = {
   field_map: z.record(upstreamName, z.string().min(1).max(64)),
   /** 标准字段 → 上游的写法。 */
   formats: z.record(z.string(), z.string().min(1).max(128)).default({}),
-  /** 每分钟最多几次（照 TSP 的 rpm）。 */
+  /**
+   * 每分钟最多几次（照 TSP 的 rpm）。上限 6000 取的是币安现货每分钟的权重上限（binance/endpoints.ts 的 DEFAULT_WEIGHT_LIMIT，2026-10-17 在真接口上量到的）：
+   * 已接的上游里给得最宽的，一次请求至少占 1 个权重，再高在这类上游上只会被限频或封 IP。
+   */
   rpm: z.number().int().min(1).max(6000).default(60),
   /** 超时（秒，照 TSP：默认 30，最多 300）。 */
   timeout: z.number().positive().max(300).default(30),
@@ -186,8 +189,9 @@ export type CustomHistoryConfig = z.infer<typeof historySchema>
 
 /**
  * 实时 v1 = 声明式轮询（决策记录 0044 的「用户源」一节）：每 interval 秒重新取 history，只推新的与变了的。
- * lookback 是第一次与每次轮询往回看多久（秒），要盖得住两次轮询之间可能新出的记录。下限不另设：每次轮询都是一次 history 请求，
- * 过 rpm 的限频，所以最快也只能到 rpm 允许的频率；这个下限的合理值待测（#2259）。lookback 不许短于 interval（推导：短了两次轮询之间有一段取不到）。
+ * lookback 是第一次与每次轮询往回看多久（秒），要盖得住两次轮询之间可能新出的记录。
+ * interval 的下限是推导的临时值（checkRecord）：不短于 history 限频的最小间隔 gapMsOf(rpm)，短了每次轮询都只是在限频队列里排队，名义间隔是假的；
+ * 合理的下限待测（#2259）。lookback 不许短于 interval（推导：短了两次轮询之间有一段取不到）。
  */
 const pollSchema = z
   .object({ interval: z.number().positive().max(86_400), lookback: z.number().positive().max(86_400) })
@@ -285,6 +289,9 @@ export type CustomSourceConfig = z.infer<typeof configSchema>
 export type CustomDatasetConfig = z.infer<typeof datasetSchema>
 export type CustomAuth = z.infer<typeof authSchema>
 
+/** 限频的最小间隔（毫秒）：每分钟 rpm 次，按毫秒向上取整（query.ts 的请求口照这个排队）。 */
+export const gapMsOf = (rpm: number) => Math.ceil(60_000 / rpm)
+
 /** 配置里的一个问题：在哪（路径）、是哪一种、补充（字段名、zod 的原文）。 */
 export type ConfigProblem = {
   path: readonly string[]
@@ -321,6 +328,8 @@ export type ConfigProblem = {
     | 'bad_extension'
     /** url 指向不连的地址（链路本地、云主机元数据；detail 是那个地址，url-guard.ts）。 */
     | 'unsafe_url'
+    /** poll.interval 比 history 限频的最小间隔还短（detail 是下限，秒）。 */
+    | 'poll_too_fast'
     | 'bad_template'
     | 'missing_history'
     /** history 与 file 只能写一个、poll 要配 history、file 要配 dir、file 的 path 要安全。 */
@@ -438,6 +447,14 @@ function checkRecord(schema: string, record: CustomRecordConfig, config: CustomS
   // lookback 比 interval 短，两次轮询之间新出的记录有一段谁也取不到，悄悄丢了；推导出的下限，不是测量值。
   if (record.poll && record.poll.lookback < record.poll.interval)
     problems.push({ path: [...base, 'poll', 'lookback'], code: 'bad_source', detail: 'lookback < interval' })
+  // 轮询的计时器按毫秒取整（source.ts 的 clock.every），每次轮询是一次 history 请求、过 rpm 的限频：间隔短于限频的最小间隔，
+  // 轮询只会在限频队列里排队（0.0001 秒还会取整成 0、计时器空转）。推导出的临时下限，合理值待测（#2259）。
+  if (record.poll && history && Math.round(record.poll.interval * 1000) < gapMsOf(history.rpm))
+    problems.push({
+      path: [...base, 'poll', 'interval'],
+      code: 'poll_too_fast',
+      detail: String(gapMsOf(history.rpm) / 1000),
+    })
   const where = history ? 'history' : 'file'
   const mapping = (history ?? file)!
   const fixedLayout = file?.format === 'dbn'

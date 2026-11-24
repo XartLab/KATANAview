@@ -139,6 +139,25 @@ describe('v2 配置', () => {
     ])
   })
 
+  it('poll.interval 不能短于 history 限频的最小间隔（ceil(60000 / rpm) 毫秒）：0.001 秒保存时报错并写明下限（#2262 审查）', () => {
+    const interval = ['records', 'ohlcv-1m', 'poll', 'interval']
+    // DEMO_YAML 的 rpm 是 6000：最小间隔 10 毫秒
+    expect(problemsOf(DEMO_YAML.replace('interval: 5,', 'interval: 0.001,'))).toEqual([
+      { path: interval, code: 'poll_too_fast', detail: '0.01' },
+    ])
+    expect(codes(DEMO_YAML.replace('interval: 5,', 'interval: 0.01,'))).toEqual([])
+    // rpm 不写是 60：最小 1 秒
+    const slow = DEMO_YAML.replace('      rpm: 6000\n    poll', '    poll')
+    expect(problemsOf(slow.replace('interval: 5,', 'interval: 0.5,'))).toEqual([
+      { path: interval, code: 'poll_too_fast', detail: '1' },
+    ])
+    expect(codes(slow.replace('interval: 5,', 'interval: 1,'))).toEqual([])
+    // rpm 7：ceil(60000 / 7) = 8572 毫秒，报的下限照它取，填这个数就过
+    const odd = DEMO_YAML.replace('      rpm: 6000\n    poll', '      rpm: 7\n    poll')
+    expect(problemsOf(odd)).toEqual([{ path: interval, code: 'poll_too_fast', detail: '8.572' }])
+    expect(codes(odd.replace('interval: 5,', 'interval: 8.572,'))).toEqual([])
+  })
+
   it('url 不许指向链路本地与云主机元数据地址（各种写法都认），回环与内网照常可以（#2262 审查）', () => {
     const history = (url: string) => DEMO_YAML.replace('url: https://api.demo-ex.test/v1/klines', `url: '${url}'`)
     const dataset = (url: string) =>
