@@ -7,7 +7,14 @@ import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../co
 import { applyConnectionAction, type ConnectionAction } from '../connections/connection-actions'
 import { mainInstruments } from '../connections/main-instruments'
 import { sourceHealth } from '../connections/source-health'
-import { connectedSources, datasetProvider, decodeDatasetChoices, sourceById } from '../connections/sources'
+import {
+  connectedSources,
+  datasetProvider,
+  decodeDatasetChoices,
+  liveSourceFor,
+  sourceById,
+} from '../connections/sources'
+import type { DataSource } from '../connections/source-types'
 import { now as clockNow } from '../connections/clock'
 import { createBriefBook, type BriefPort } from '../analysis/brief/book'
 import { markTab, NO_TAB_MARKS, pruneMarks, type TabMarks } from './tab-attention'
@@ -110,7 +117,13 @@ import {
 } from '../panels/kit/symbol-favorites'
 import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/recent-symbols'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
-import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
+import {
+  applyWatchlistAction,
+  awaitingAddedPrice,
+  decodeWatchlists,
+  stampAddedPrices,
+  type WatchlistAction,
+} from '../panels/kit/watchlists'
 import type {
   ActionResult,
   PanelAction,
@@ -336,6 +349,12 @@ function loadTemplates(storage: StoragePort): TemplateLibrary {
 
 const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { message } : {}) })
 const fail = (message: string): ActionResult => ({ ok: false, message })
+
+/**
+ * 新加品种等实时行情补加入价最多等多久（fetchAddedPrices）：A 股行情盘中 5 秒一轮（ashare/quotes.ts 的 liveMs），
+ * 一分钟是 12 轮，够一轮失败后重试几次；收盘后订阅当下就推一次，那时没推的代码之后也不会再推，等满就退。
+ */
+const ADDED_PRICE_WAIT_MS = 60_000
 
 /**
  * 多窗口（决策记录 0028）：locks 是本窗口持有哪些工作区（同一工作区只在一个窗口打开），bridge 是联动组跨窗口的通道。
@@ -683,13 +702,79 @@ export function createConsoleController(
 
   const watchlistAction = (action: WatchlistAction): ActionResult => {
     const prefs = freshPrefs()
+    // 加进列表时盖上此刻（#2168，加入日与加入以来涨幅）；加入价等实时行情到了再补（fetchAddedPrices）。
+    const at = Date.now()
     const { lists, result } = applyWatchlistAction(
       prefs.watchlists,
       action,
       () => `w-${crypto.randomUUID().slice(0, 8)}`,
+      { at },
     )
-    if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
+    if (lists !== prefs.watchlists) {
+      commitPrefs({ ...prefs, watchlists: lists })
+      fetchAddedPrices(awaitingAddedPrice(lists, at), at)
+    }
     return result
+  }
+
+  /**
+   * 新加品种的加入价取实时行情的现价（#2168 审查）：品种目录里的价不能用，A 股目录是上一个交易日盘后包的收盘（昨收），
+   * 盘中加进来的基准就错了。向品种的实时数据源订阅（订阅时先推一次现在的，source-types.ts 的约定），每次推送把到了价的
+   * 写进 at 这一刻新加的条目；组里每个都有价了、行情中断、等满 ADDED_PRICE_WAIT_MS、或工作区卸载时退订（#2180 复审：
+   * 只等第一批的话，分批取价时后面那批、或一个都不推的代码，要么永远没价、要么订阅永远不退）。没有实时数据源（没连接）的只有加入时间。
+   */
+  const addedPriceStops = new Set<() => void>()
+  const fetchAddedPrices = (refs: readonly string[], at: number) => {
+    const connections = openSourceIds(freshPrefs().connections)
+    const groups = new Map<DataSource, string[]>()
+    for (const ref of refs) {
+      const source = liveSourceFor(ref, connections)
+      if (source) groups.set(source, [...(groups.get(source) ?? []), ref])
+    }
+    for (const [source, group] of groups) {
+      const waiting = new Set(group)
+      let done = false
+      let stop: (() => void) | null = null
+      const finish = () => {
+        if (done && !stop) return
+        done = true
+        clearTimeout(timer)
+        addedPriceStops.delete(finish)
+        // 先置空再退：退订若同步回调 onStatus(false) 重入这里，就被上面挡住，不会退两次。
+        const unsubscribe = stop
+        stop = null
+        unsubscribe?.()
+      }
+      const timer = setTimeout(finish, ADDED_PRICE_WAIT_MS)
+      addedPriceStops.add(finish)
+      stop = source.subscribeQuotes(
+        group,
+        (quotes) => {
+          if (done) return
+          // 价不是正数的不算到了（停牌、盘前没成交，stampAddedPrices 也不收），接着等下一轮。
+          const prices = new Map(
+            [...waiting].flatMap((ref) => {
+              const last = quotes.get(ref)?.last
+              return last !== undefined && last > 0 ? [[ref, last] as const] : []
+            }),
+          )
+          if (prices.size === 0) return
+          for (const ref of prices.keys()) waiting.delete(ref)
+          const current = freshPrefs()
+          const stamped = stampAddedPrices(current.watchlists, at, prices)
+          if (stamped !== current.watchlists) commitPrefs({ ...current, watchlists: stamped })
+          if (waiting.size === 0) finish()
+        },
+        (live) => {
+          if (!live) finish()
+        },
+      )
+      // 数据源在订阅当下就推完了（同步）：那时 stop 还没拿到，这里补退。
+      if (done) {
+        stop()
+        stop = null
+      }
+    }
   }
 
   /**
@@ -1382,6 +1467,7 @@ export function createConsoleController(
       return created(addWorkspace(state, id), id)
     },
     dispose: () => {
+      for (const stop of addedPriceStops) stop()
       stopPruning.unsubscribe()
       stopBridge()
       bridge.dispose()

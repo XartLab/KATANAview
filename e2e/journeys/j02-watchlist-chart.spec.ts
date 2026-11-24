@@ -19,6 +19,8 @@ const plot = (page: Page) =>
 
 test('J02 自选与看图', async ({ page, lane }) => {
   void lane
+  // 九步的长流程，默认 30 秒不够（第 6 到 9 步加进来后实测约 40 秒），给三倍余量；数值没有别的依据。
+  test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })
   const rows = watchlist.getByRole('row')
 
@@ -66,7 +68,174 @@ test('J02 自选与看图', async ({ page, lane }) => {
     await expect(chart(page).locator('.kc-legend-row.is-compare')).toContainText('SIM3')
   })
 
-  await test.step('6. 图表聚焦时逐键敲 A 股简称的拼音首字母，回车换过去（#2235）', async () => {
+  // A 股化（#2168）：测试车道里的模拟 A 股是 605990（沪主板）、004998（深主板）、309790（创业板）、689990（科创板）、920999（北交所）。
+  await test.step('6. 粘贴 5 个代码（1 个无效）：预览 4 有效 1 无效，确认后自选多 4 行', async () => {
+    // 默认列表是成交额前 8 名（main-instruments.ts），模拟成交额随时间变，这几只在不在里面不一定：在的先移除，再导入。
+    // A 股的行跟着 A 股目录晚到：先等第一只 A 股（报价币种 CNY）出来，再逐个看在不在。
+    await expect(rows.filter({ hasText: 'CNY' }).first()).toBeVisible()
+    for (const code of ['605990', '004998', '309790', '689990']) {
+      if ((await rows.filter({ hasText: code }).count()) === 0) continue
+      await rows.filter({ hasText: code }).click()
+      await page.keyboard.press('Delete')
+      await expect(rows.filter({ hasText: code })).toHaveCount(0)
+    }
+    const before = await rows.count()
+    await watchlist.getByRole('button', { name: /^列表/ }).click()
+    await page.getByRole('menuitem', { name: '导入 A 股自选…' }).click()
+    const dialog = page.getByRole('dialog', { name: '导入自选' })
+    await dialog.getByRole('textbox', { name: '要导入的代码' }).fill('605990 004998 309790 689990 123456')
+    await expect(dialog.getByTestId('import-summary')).toContainText('4 个有效，1 个无效')
+    await expect(dialog.getByRole('listitem').filter({ hasText: '123456' })).toContainText('代码段不认识')
+    await dialog.getByRole('button', { name: /^加入「/ }).click()
+    await expect(dialog).toBeHidden()
+    await expect(rows).toHaveCount(before + 4)
+    await expect(rows.filter({ hasText: '605990' })).toBeVisible()
+  })
+
+  await test.step('7. 列设置里勾换手与量比，值与快照一致；板块 chip 选创业板只剩创业板；换手筛选提示隐藏几只', async () => {
+    await watchlist.getByRole('button', { name: '设置' }).click()
+    await page.getByRole('tab', { name: '列' }).click()
+    for (const name of ['换手', '量比', '距涨停', '加入日'])
+      await page.getByRole('checkbox', { name: `${name}显示` }).check()
+    await page.keyboard.press('Escape')
+    const sim = rows.filter({ hasText: '605990' })
+    // 模拟快照的量比是固定的 1.00；换手率按品种的种子算，是个带两位小数的百分数
+    await expect(sim).toContainText('1.00')
+    await expect(sim).toContainText(/\d+\.\d{2}%/)
+    // 列全开：每行里相邻两格的矩形不相交；横向滚到最右，品种格的 left 不变且还看得见；滚到底最后一行不被汇总行盖住
+    const body = watchlist.locator('.kc-wl-body')
+    const geometry = await body.evaluate((el) => {
+      const rect = (node: Element) => node.getBoundingClientRect()
+      const overlaps: string[] = []
+      for (const row of el.querySelectorAll('.kc-wl-head, .kc-wl-row')) {
+        const cells = [...row.children].map(rect)
+        cells.forEach((cell, i) => {
+          const next = cells[i + 1]
+          if (next && cell.right > next.left + 0.5) overlaps.push(`${row.className}#${i}`)
+        })
+      }
+      return { overlaps, scrollable: el.scrollWidth > el.clientWidth }
+    })
+    expect(geometry.overlaps).toEqual([])
+    expect(geometry.scrollable).toBe(true)
+    await body.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    const symbolCell = watchlist.locator('.kc-wl-row').first().locator(':scope > :first-child')
+    const leftBefore = (await symbolCell.boundingBox())!.x
+    await body.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth
+    })
+    await expect.poll(() => body.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+    const after = await symbolCell.boundingBox()
+    expect(after!.x).toBeCloseTo(leftBefore, 0)
+    await expect(symbolCell).toBeVisible()
+    await expect
+      .poll(() =>
+        symbolCell.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const hit = document.elementFromPoint(r.left + 6, r.top + r.height / 2)
+          return hit?.closest('.kc-wl-row') === el.parentElement
+        }),
+      )
+      .toBe(true)
+    await body.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    const top = await body.evaluate((el) => ({
+      head: el.querySelector('.kc-wl-head')!.getBoundingClientRect().bottom,
+      first: el.querySelector('.kc-wl-row')!.getBoundingClientRect().top,
+    }))
+    expect(top.first).toBeGreaterThanOrEqual(top.head - 0.5)
+    await body.evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+      el.scrollLeft = 0
+    })
+    const bottom = await body.evaluate((el) => {
+      const rows = el.querySelectorAll('.kc-wl-row')
+      return {
+        last: rows[rows.length - 1].getBoundingClientRect().bottom,
+        sum: el.querySelector('.kc-wl-sum')!.getBoundingClientRect().top,
+      }
+    })
+    expect(bottom.last).toBeLessThanOrEqual(bottom.sum + 0.5)
+    // 板块筛选与数值筛选在工具条放不下时先收进「更多工具」（spec.tsx 的 BOARD_TOOLS_FOLD）：在工具条上就点它，收起来了就走菜单里的「板块」。
+    await expect(async () => {
+      const chip = watchlist.getByRole('button', { name: /^筛选：全部板块/ })
+      if (await chip.isVisible()) return await chip.click({ timeout: 2_000 })
+      const menu = page.getByRole('menu', { name: '更多工具' })
+      if (!(await menu.isVisible())) await watchlist.getByRole('button', { name: '更多工具' }).click({ timeout: 2_000 })
+      await menu.getByRole('menuitem', { name: /^板块/ }).hover({ timeout: 2_000 })
+    }).toPass({ timeout: 15_000 })
+    await page.getByRole('menuitemcheckbox', { name: '创业板' }).click()
+    await expect(rows.filter({ hasText: '309790' })).toBeVisible()
+    await expect(rows.filter({ hasText: '605990' })).toHaveCount(0)
+    await expect(watchlist.getByRole('status').filter({ hasText: /筛选隐藏了 \d+ 只/ })).toBeVisible()
+    await watchlist.getByRole('button', { name: '清除筛选' }).click()
+    await expect(rows.filter({ hasText: '605990' })).toBeVisible()
+  })
+
+  await test.step('8. 换手大于 5% 的才留下，写出隐藏了几只；点一行，详情里五档与财务块都在', async () => {
+    const total = await rows.count()
+    // 窄格子里数值筛选收在「更多工具」里
+    // 行情一推自选就重画，菜单项可能在点下去的那一刻被换掉（element was detached）：点不中就重开菜单再点。
+    const dialog = page.getByRole('dialog', { name: '数值筛选' })
+    await expect(async () => {
+      const menu = page.getByRole('menu', { name: '更多工具' })
+      if (!(await menu.isVisible())) await watchlist.getByRole('button', { name: '更多工具' }).click({ timeout: 2_000 })
+      await menu.getByRole('menuitem', { name: '数值筛选…' }).click({ timeout: 2_000 })
+      await expect(dialog).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 15_000 })
+    await dialog.getByRole('textbox', { name: '换手下限' }).fill('5')
+    await dialog.getByRole('button', { name: '应用' }).click()
+    // 模拟快照的换手率是按品种种子算的固定值，只有 A 股有；加密品种没有这一列的数，筛选开着时不显示。
+    // 提示里的只数要等于少掉的行数
+    await expect.poll(() => rows.count()).toBeLessThan(total)
+    const left = await rows.count()
+    await expect(watchlist.getByRole('status').filter({ hasText: `筛选隐藏了 ${total - left} 只` })).toBeVisible()
+    await watchlist.getByRole('button', { name: '清除筛选' }).click()
+
+    await rows.filter({ hasText: '605990' }).click()
+    const details = page.getByRole('region', { name: /^品种详情/ })
+    await expect(details.getByTestId('sd-depth')).toHaveAttribute('data-state', 'ready')
+    await expect(details.getByTestId('sd-depth').getByRole('row')).toHaveCount(10)
+    await expect(details.getByTestId('sd-financials')).toContainText('未接数据源')
+    await expect(details.getByTestId('sd-stats')).toContainText('总市值')
+  })
+
+  await test.step('9. 搜索窗里换列表勾选：新建「盯盘」，在它的搜索窗里把 004997 加进「自选」，「盯盘」不变', async () => {
+    // 默认自选（成交额前 8 名）可能已经有 004997：先移除，回车才是「加进」而不是「去掉」。
+    if ((await rows.filter({ hasText: '004997' }).count()) > 0) {
+      await rows.filter({ hasText: '004997' }).click()
+      await page.keyboard.press('Delete')
+      await expect(rows.filter({ hasText: '004997' })).toHaveCount(0)
+    }
+    await watchlist.getByRole('button', { name: /^列表/ }).click()
+    await page.getByRole('menuitem', { name: '管理列表…' }).click()
+    const lists = page.getByRole('dialog', { name: '自选列表' })
+    await lists.getByRole('textbox', { name: '新列表的名字' }).fill('盯盘')
+    await lists.getByRole('button', { name: '新建列表' }).click()
+    await lists.getByRole('button', { name: '完成' }).click()
+    await expect(watchlist.getByRole('button', { name: '列表：盯盘' })).toBeVisible()
+    await watchlist.getByRole('button', { name: '添加品种', exact: true }).click()
+    const search = page.getByRole('dialog', { name: '加入自选' })
+    await search.getByRole('combobox', { name: '加入到哪个列表' }).click()
+    await page.getByRole('option', { name: '自选' }).click()
+    const box = search.getByRole('textbox').first()
+    await box.fill('004997')
+    const found = search.getByRole('row', { name: /004997/ })
+    await expect(found).toBeVisible()
+    await box.press('Enter')
+    await expect(found).toContainText('已在列表里')
+    await page.keyboard.press('Escape')
+    // 当前列表还是「盯盘」，004997 加进了「自选」
+    await expect(rows.filter({ hasText: '004997' })).toHaveCount(0)
+    await watchlist.getByRole('button', { name: '列表：盯盘' }).click()
+    await page.getByRole('menuitemcheckbox', { name: /^自选/ }).click()
+    await expect(rows.filter({ hasText: '004997' })).toBeVisible()
+  })
+
+  await test.step('10. 图表聚焦时逐键敲 A 股简称的拼音首字母，回车换过去（#2235）', async () => {
     // 车道里的模拟沪主板（605990.XSHG，简称「模拟沪主板」）：mnhzb 是它的首字母；深主板、创业板等别的模拟品种首字母不同。
     await chart(page)
       .locator('.kc-chart-plot')

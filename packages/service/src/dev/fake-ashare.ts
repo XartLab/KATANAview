@@ -363,6 +363,8 @@ export type FakeAshareOptions = {
   publishAt?: number
   /** 行情快照里漏掉这些代码（照腾讯对不认识的代码的回法）。 */
   missingQuotes?: readonly string[]
+  /** 行情快照里这些代码的涨跌停价（第 47、48 位）留空：腾讯哪类票会这样没实测到，测的是留空时回到规则表。 */
+  blankLimits?: readonly string[]
 }
 
 export type FakeAshare = {
@@ -601,8 +603,10 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       fields[44] = String(round((security.base * 1_000_000) / 100_000_000))
       fields[45] = String(round((security.base * 2_000_000) / 100_000_000))
       fields[49] = '1.2'
-      fields[47] = String(round(day.prevClose * 1.1))
-      fields[48] = String(round(day.prevClose * 0.9))
+      if (!options.blankLimits?.includes(security.code)) {
+        fields[47] = String(round(day.prevClose * 1.1))
+        fields[48] = String(round(day.prevClose * 0.9))
+      }
       parts.push(
         Buffer.from(`v_${symbol}="${fields[0]}~`),
         Buffer.from(security.gbk, 'hex'),

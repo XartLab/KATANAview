@@ -4113,6 +4113,10 @@ msgstr "两市累计成交额：今天对昨天"
 msgid "个股人气排行"
 msgstr "个股人气排行"
 
+#: src/workspace/templates.ts
+msgid "个股盯盘"
+msgstr "个股盯盘"
+
 #: src/analysis/ashare-tools.ts
 msgid "个股资金"
 msgstr "个股资金"
@@ -5904,6 +5908,14 @@ msgstr "剧本要有名字（1 到 64 个字）"
 #: src/shell/SymbolSearch.tsx
 msgid "加入 / 去掉"
 msgstr "加入 / 去掉"
+
+#: src/shell/SymbolSearch.tsx
+msgid "加入到"
+msgstr "加入到"
+
+#: src/shell/SymbolSearch.tsx
+msgid "加入到哪个列表"
+msgstr "加入到哪个列表"
 
 #: src/shell/SymbolSearch.tsx
 msgid "加入自选"
@@ -13948,6 +13960,10 @@ msgstr "自选"
 #: src/panels/catalog.ts
 msgid "panel.watchlist.title"
 msgstr "自选"
+
+#: src/workspace/templates.ts
+msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
+msgstr "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 
 #: src/connections/agent-permissions.ts
 msgid "自选列表、品种收藏、价格提醒"
