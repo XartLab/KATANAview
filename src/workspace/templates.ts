@@ -77,6 +77,24 @@ const compare = (): WorkspaceSpec => ({
   },
 })
 
+// 个股盯盘（复盘吧对照表 Z87，#2168）：左边候选列表（自选），右边上面主图、下面品种详情，三个面板同一联动组：点列表里一行，图与详情一起换。
+// 复盘吧「个股盯盘」页的版式是候选 / 主图 / 详情三块，2026-11-20 对照表里记「候选列表、主图、详情联动」；页面本身没有再读。
+const watch = (): WorkspaceSpec => ({
+  name: t`个股盯盘`,
+  layout: {
+    split: 'row',
+    ratio: 0.3,
+    children: [
+      { panels: [{ kind: 'watchlist', group: 'A' }] },
+      {
+        split: 'column',
+        ratio: 0.62,
+        children: [{ panels: [{ kind: 'chart', group: 'A' }] }, { panels: [{ kind: 'symbolDetails', group: 'A' }] }],
+      },
+    ],
+  },
+})
+
 // 交易所模板的格子：面板都进联动组 A（换一处品种，整个工作区跟着换），品种空着，连上数据源后由图表空态的一键按钮选（同首屏默认工作区）。
 const cell = (...kinds: PanelKind[]): LayoutSpec => ({ panels: kinds.map((kind) => ({ kind, group: 'A' as const })) })
 const row = (ratio: number, first: LayoutSpec, second: LayoutSpec): LayoutSpec => ({
@@ -156,6 +174,13 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     description: () => item.description,
     spec: () => board(item.id),
   })),
+  {
+    id: 'cn-watch',
+    group: 'live',
+    name: () => t`个股盯盘`,
+    description: () => t`自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换`,
+    spec: watch,
+  },
   {
     id: 'cn-compare',
     group: 'after',

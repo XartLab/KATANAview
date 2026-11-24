@@ -10,7 +10,19 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/watchlists'
-import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { now as clockNow } from '../../connections/clock'
+import { resolveColumns } from '../kit/config'
+import {
+  filterActive,
+  groupRows,
+  parseRanges,
+  watchRow,
+  withAdded,
+  type RowFilter,
+  type WatchRow,
+} from '../kit/watchlist-model'
+import { useCnColumns } from '../kit/use-cn-columns'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
 import { plural, t } from '@lingui/core/macro'
@@ -36,30 +48,63 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const message = said?.list === list.id ? said : null
   const table = useRef<HTMLDivElement>(null)
 
-  const rowOf = (ref: string) => {
+  // A 股列（#2168）：只在这几列显示着、或有换手 / 量比的范围筛选时才去取全市场快照；连板数才取涨停池。
+  const shownColumns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns)
+    .filter((column) => column.visible)
+    .map((column) => column.id)
+  const ranges = parseRanges(ctx.settings.ranges)
+  const hasAshare = refs.some((ref) => ['XSHG', 'XSHE', 'BJSE'].includes(parseSymbolRef(ref).venue?.id ?? ''))
+  const cn = useCnColumns({
+    snapshot:
+      hasAshare &&
+      (['turnover', 'volRatio', 'mcap', 'fmcap'].some((id) => shownColumns.includes(id)) ||
+        ranges.turnover !== undefined ||
+        ranges.volRatio !== undefined),
+    limitUp: hasAshare && shownColumns.includes('streak'),
+  })
+  const added = new Map(list.items.flatMap((item) => (item.type === 'symbol' ? [[item.ref, item] as const] : [])))
+  const at = clockNow()
+  /** 这只品种的 A 股列为什么没数（悬停用）；有数或没要是 undefined。 */
+  const cnWhyOf = (ref: string): string | undefined => {
+    if (cn.status === 'off' || cn.byRef.has(ref)) return undefined
+    if (cn.why.snapshot ?? cn.why.limitUp) return cn.why.snapshot ?? cn.why.limitUp
+    if (cn.status === 'loading') return t`正在取 A 股快照…`
+    return t`A 股快照里没有这只品种（只含沪深京股票，不含 ETF、指数）`
+  }
+  const rowOf = (ref: string): WatchRow => {
     // 数据源断开了，留着的旧价不算。
     const connected = sourceFor(ref, connections) !== null
-    return watchRow(
-      ref,
-      directory?.byRef.get(ref),
-      connected ? (live.get(ref) ?? directory?.quotes.get(ref) ?? null) : null,
+    const row = withAdded(
+      watchRow(
+        ref,
+        directory?.byRef.get(ref),
+        connected ? (live.get(ref) ?? directory?.quotes.get(ref) ?? null) : null,
+        at,
+      ),
+      added.get(ref),
     )
+    const fields = cn.byRef.get(ref)
+    const why = cnWhyOf(ref)
+    return { ...row, ...(fields ? { cn: fields } : {}), ...(why ? { cnWhy: why } : {}) }
   }
   const filter: RowFilter = {
     text,
     assetClass: String(ctx.settings.assetClass ?? 'all'),
     venue: String(ctx.settings.venue ?? 'all'),
     product: String(ctx.settings.product ?? 'all'),
+    board: String(ctx.settings.board ?? 'all'),
+    ranges,
   }
   const groups = groupRows(list, rowOf, filter, ctx.settings.rowMode === 'aggregated')
   const shown = groups.reduce((sum, group) => sum + group.rows.length, 0)
   const sectioned = watchlistSections(list).length > 0
-  const filtered =
-    text.trim() !== '' || filter.assetClass !== 'all' || filter.venue !== 'all' || filter.product !== 'all'
+  const filtered = filterActive(filter)
+  const hidden = filtered && ctx.settings.rowMode !== 'aggregated' && shown > 0 ? refs.length - shown : 0
   const listName = watchlistName(list)
   const clearFilters = () => {
     setText('')
-    for (const key of ['assetClass', 'venue', 'product']) ctx.dispatch({ type: 'set', key, value: 'all' })
+    for (const key of ['assetClass', 'venue', 'product', 'board']) ctx.dispatch({ type: 'set', key, value: 'all' })
+    ctx.dispatch({ type: 'set', key: 'ranges', value: '' })
   }
   const addSymbols = () => ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: list.id })
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -132,6 +177,14 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         )}
       </label>
       <div className="kc-wl-body">{content}</div>
+      {hidden > 0 && (
+        <p className="kc-wl-note is-foot kc-wl-hidden" role="status">
+          <span>{t`筛选隐藏了 ${plural(hidden, { other: '# 只' })}`}</span>
+          <Button size="sm" onClick={clearFilters}>
+            {t`清除筛选`}
+          </Button>
+        </p>
+      )}
       {ctx.instance.group === null && refs.length > 0 && (
         <p className="kc-wl-note is-foot">
           {t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`}

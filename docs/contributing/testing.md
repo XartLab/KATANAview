@@ -38,7 +38,7 @@
 
 | spec | 守的流程 |
 |---|---|
-| `journeys/j01-first-open.spec.ts`（3 条） | 应用启动出第一屏；一键连上模拟行情，图表、自选、市场深度有内容；新开的面板跟着联动组；数据源只有 K 线时写明缺什么数据 |
+| `journeys/j01-first-open.spec.ts`（4 条） | 应用启动出第一屏；一键连上模拟行情，图表、自选、市场深度有内容；新开的面板跟着联动组；第一次进工作区出工作区教程（跟着布局走、F6 进出、跳过后不再出、菜单里再看）；数据源只有 K 线时写明缺什么数据 |
 | `journeys/j02-watchlist-chart.spec.ts` | 搜品种加进自选，点自选换图表的品种，换周期、换图型，叠对比品种 |
 | `journeys/j03-indicators-drawings.spec.ts` | 加指标、画线，刷新后工作区里还在 |
 | `journeys/j04-order-flow.spec.ts` | 订单流盯盘：磁带、足迹、市场深度跟着同一个品种 |

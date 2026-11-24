@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
-import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
+import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
@@ -57,6 +57,7 @@ import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/a
 import { textOf } from '@katanaview/market/wire/message'
 import { type EngineHost } from '@katanaview/market/wire/engine'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
+import { createVenueRegistry } from '../exchanges/custom/venues.ts'
 import type { VenueFactory } from '@katanaview/execution/venues'
 import { composeConnectionAdmin } from '../connections-compose.ts'
 import { createAlpacaConnectionAdmin } from '../exchanges/alpaca/admin.ts'
@@ -124,14 +125,15 @@ function ashareFromEnv(
   dataDir: string | undefined,
   historyCache: HistoryCache,
   extra: readonly AshareProvider[],
+  daySeries: SeriesStore,
 ): AshareRouter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
   const providers = ashareProviderSet([simAshareProvider(), ...extra])
   if (!value || value === 'real')
-    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined, providers })
+    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined, providers, daySeries })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
-  return ashareAdapter({ endpoints: given.endpoints, providers })
+  return ashareAdapter({ endpoints: given.endpoints, providers, daySeries })
 }
 
 /**
@@ -304,9 +306,10 @@ async function main() {
   })
   await tdxSettings.load()
   await tdxLocal.refresh()
-  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider])
+  const daySeries = createSeriesStore({ dataDir })
+  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries)
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
-  if (ashare) adapters.push(withDaySeries(ashare, { store: createSeriesStore({ dataDir }) }))
+  if (ashare) adapters.push(withDaySeries(ashare, { store: daySeries }))
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
   // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
@@ -317,12 +320,16 @@ async function main() {
   }
   // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
   const tokens = createSourceTokens(createMemoryVault())
+  const logSources = (message: string, error?: unknown) => console.error(`[data-sources] ${message}`, error ?? '')
+  const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log: logSources })
   const custom = createCustomSources({
     dataDir,
     reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
     tokenOf: tokens.tokenOf,
-    log: (message, error) => console.error(`[data-sources] ${message}`, error ?? ''),
+    venues: venues.codes,
+    log: logSources,
   })
+  await venues.load()
   await custom.load()
   const mainAdapters = adapterSet(adapters, custom)
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
@@ -436,7 +443,7 @@ async function main() {
           : null,
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
-    dataSources: createDataSourceAdmin(custom, tokens),
+    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
     network,
     chat,
     inbox,

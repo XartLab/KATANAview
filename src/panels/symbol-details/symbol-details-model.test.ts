@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '@katanaview/chart'
-import { AVERAGE_DAYS, performanceOf, priceChange, volumeVersusAverage } from './symbol-details-model'
+import {
+  AVERAGE_DAYS,
+  applyDepth,
+  emptyBook,
+  isAshareStock,
+  performanceOf,
+  priceChange,
+  sealOf,
+  topOfBook,
+  volumeVersusAverage,
+} from './symbol-details-model'
 
 const DAY = 24 * 60 * 60 * 1000
 const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
@@ -85,5 +95,98 @@ describe('performanceOf', () => {
     const early = Date.parse('2026-01-03T03:00:00Z')
     const result = performanceOf(bars, 200, early)
     expect(result.YTD).toBeCloseTo((200 / closeOn('2025-12-31') - 1) * 100)
+  })
+})
+
+describe('五档与封单', () => {
+  const book = (bids: [number, number][], asks: [number, number][]) => ({
+    bids: bids.map(([price, amount]) => ({ price, amount })),
+    asks: asks.map(([price, amount]) => ({ price, amount })),
+  })
+  const limit = { up: 11, down: 9 }
+
+  it('盘口：整本先清空再填，增量按价位覆盖，0 是没了；各取前五档', () => {
+    let state = applyDepth(emptyBook(), {
+      snapshot: true,
+      bids: [10, 9.99, 9.98, 9.97, 9.96, 9.95].map((price) => ({ price, amount: 100 })),
+      asks: [10.01, 10.02].map((price) => ({ price, amount: 200 })),
+    })
+    state = applyDepth(state, {
+      snapshot: false,
+      bids: [
+        { price: 10, amount: 0 },
+        { price: 9.99, amount: 500 },
+      ],
+      asks: [{ price: 10.03, amount: 300 }],
+    })
+    const top = topOfBook(state)
+    expect(top.bids.map((level) => level.price)).toEqual([9.99, 9.98, 9.97, 9.96, 9.95])
+    expect(top.bids[0].amount).toBe(500)
+    expect(top.asks.map((level) => level.price)).toEqual([10.01, 10.02, 10.03])
+    // 再来一整本：旧的全清。
+    expect(topOfBook(applyDepth(state, { snapshot: true, bids: [], asks: [] }))).toEqual({ bids: [], asks: [] })
+  })
+
+  it('不在板上：none；没有涨跌停价：none（不猜）', () => {
+    expect(sealOf(10.5, limit, book([[10.49, 1]], [[10.5, 1]]), 0.01)).toEqual({ state: 'none' })
+    expect(sealOf(11, undefined, book([], []), 0.01)).toEqual({ state: 'none' })
+  })
+
+  it('涨停价上卖盘清空、买一有量：封死，封单量是买一量，封单额 = 价 × 量', () => {
+    expect(
+      sealOf(
+        11,
+        limit,
+        book(
+          [
+            [11, 50_000],
+            [10.99, 100],
+          ],
+          [],
+        ),
+        0.01,
+      ),
+    ).toEqual({
+      state: 'sealed',
+      side: 'up',
+      price: 11,
+      qty: 50_000,
+      amount: 550_000,
+    })
+  })
+
+  it('现价在涨停价、卖盘在涨停价上还有挂单：没封死，给出卖盘的量', () => {
+    expect(sealOf(11, limit, book([[11, 1000]], [[11, 300]]), 0.01)).toEqual({
+      state: 'open',
+      side: 'up',
+      price: 11,
+      qty: 300,
+    })
+  })
+
+  it('涨停价上看不到买单：不下结论；跌停对称', () => {
+    expect(sealOf(11, limit, book([[10.9, 10]], []), 0.01)).toEqual({ state: 'unknown', side: 'up' })
+    expect(sealOf(9, limit, book([], [[9, 8000]]), 0.01)).toEqual({
+      state: 'sealed',
+      side: 'down',
+      price: 9,
+      qty: 8000,
+      amount: 72_000,
+    })
+    expect(sealOf(9, limit, book([[9, 200]], [[9, 8000]]), 0.01)).toMatchObject({
+      state: 'open',
+      side: 'down',
+      qty: 200,
+    })
+  })
+})
+
+describe('A 股股票', () => {
+  it('有板块的才是股票：关键统计读的全市场快照只含股票，财务块也只给股票；ETF、指数、别的市场都不是（#2168 审查）', () => {
+    expect(isAshareStock({ venue: 'XSHG', board: 'main' })).toBe(true)
+    expect(isAshareStock({ venue: 'BJSE', board: 'bse' })).toBe(true)
+    expect(isAshareStock({ venue: 'XSHE', board: undefined })).toBe(false)
+    expect(isAshareStock({ venue: 'XSHG', board: undefined })).toBe(false)
+    expect(isAshareStock({ venue: 'SIM', board: 'main' })).toBe(false)
   })
 })

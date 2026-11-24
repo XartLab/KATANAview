@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { emptyFilter, formatSymbolRef } from './catalog'
+import { emptyFilter, formatSymbolRef, type CnSegment } from './catalog'
 import {
   contractSize,
   hasContractSize,
@@ -111,6 +111,94 @@ describe('按中文简称搜', () => {
     expect(find('茅台')).toEqual(['600519'])
     expect(find('贵州茅台')).toEqual(['600519'])
     expect(find('600519')).toEqual(['600519'])
+  })
+})
+
+describe('按拼音搜（目录里带的拼音，#2235）', () => {
+  // 拼音是服务建目录时生成的（packages/service/src/pinyin.ts）；这里手写几只，测名次的次序，不测拼音怎么来的。
+  const stock = (code: string, name: string, full: string, initials: string[]): Instrument => ({
+    ref: `${code}.XSHG`,
+    code,
+    symbol: code,
+    venue: 'XSHG',
+    category: 'stocks',
+    product: 'spot',
+    base: code,
+    quote: 'CNY',
+    precision: 2,
+    tickSize: 0.01,
+    name,
+    pinyin: { full: [full], initials },
+  })
+  const CATALOG = [
+    stock('600903', '贵州燃气', 'guizhouranqi', ['gzrq']),
+    stock('600519', '贵州茅台', 'guizhoumaotai', ['gzmt']),
+  ]
+  // 简称本身是拉丁字母的（名次 1）排在拼音命中（名次 3、4）前面。
+  const LATIN = stock('603996', 'GZMT科技', 'gzmtkeji', ['gzmtkj'])
+  const QUOTES = new Map<string, Quote24h>([
+    ['600519.XSHG', { last: 1500, changePercent: 1, quoteVolume: 3e9 }],
+    ['600903.XSHG', { last: 5, changePercent: 0, quoteVolume: 1e8 }],
+  ])
+  const find = (text: string, catalog = CATALOG) =>
+    searchInstruments(catalog, QUOTES, parseSymbolQuery(text), emptyFilter()).map((row) => row.base)
+
+  it('首字母、全拼、中文简称都把贵州茅台排第一；大小写不分', () => {
+    for (const text of ['gzmt', 'GZMT', 'guizhoumaotai', '贵州茅台', '600519']) expect(find(text)[0]).toBe('600519')
+  })
+
+  it('拼音排在代码与简称的开头相同之后：简称里真有 GZMT 的排在拼音命中的前面', () => {
+    expect(find('gzmt', [...CATALOG, LATIN])).toEqual(['603996', '600519'])
+  })
+
+  it('同一档里按成交额排（人民币计价算不进稳定币成交额，用各行自己的成交额）', () => {
+    expect(find('gz')).toEqual(['600519', '600903'])
+  })
+
+  it('拼音只在目录给了的品种上起作用', () => {
+    expect(find('maotai')).toEqual(['600519'])
+    expect(searchInstruments(INSTRUMENTS, QUOTES, parseSymbolQuery('gzmt'), emptyFilter())).toEqual([])
+  })
+})
+
+describe('A 股快捷筛选：沪、深、北、指数、ETF（#2235）', () => {
+  const make = (code: string, venue: string, category: Instrument['category'], extra: Partial<Instrument> = {}) =>
+    ({
+      ref: `${code}.${venue}`,
+      code,
+      symbol: code,
+      venue,
+      category,
+      product: 'spot',
+      base: code,
+      quote: 'CNY',
+      precision: 2,
+      tickSize: 0.01,
+      ...extra,
+    }) satisfies Instrument
+  const CATALOG: Instrument[] = [
+    make('600519', 'XSHG', 'stocks'),
+    make('000001', 'XSHE', 'stocks'),
+    make('920999', 'BJSE', 'stocks'),
+    make('000001', 'XSHG', 'indices'),
+    make('510300', 'XSHG', 'stocks', { kind: 'fund' }),
+    make('159915', 'XSHE', 'stocks', { kind: 'fund' }),
+  ]
+  const refs = (segment: CnSegment | null) =>
+    searchInstruments(CATALOG, new Map(), parseSymbolQuery(''), { ...emptyFilter(), segment }).flatMap((row) =>
+      row.instruments.map((item) => item.instrument.ref),
+    )
+
+  it('沪深北只是各交易所的股票，不含 ETF 与指数', () => {
+    expect(refs('sh')).toEqual(['600519.XSHG'])
+    expect(refs('sz')).toEqual(['000001.XSHE'])
+    expect(refs('bj')).toEqual(['920999.BJSE'])
+  })
+
+  it('指数、ETF 不分交易所；不给就是不限', () => {
+    expect(refs('index')).toEqual(['000001.XSHG'])
+    expect(refs('etf').sort()).toEqual(['159915.XSHE', '510300.XSHG'])
+    expect(refs(null)).toHaveLength(6)
   })
 })
 
