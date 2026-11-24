@@ -308,7 +308,7 @@ describe('本地文件作为源', () => {
   })
 
   it('dir 先解开符号链接再判，主目录的上级（如 /home）也不许：指向主目录或它上级的链接绕不过去（#2258）', async () => {
-    // 假的主目录：<tmp>/users/alice，用 HOME 指过去（os.homedir 认它），免得依赖这台机器的真主目录在哪。
+    // 假的主目录：<tmp>/users/alice，免得依赖这台机器的真主目录在哪。os.homedir 在 POSIX 上读 HOME、在 Windows 上读 USERPROFILE（libuv 的 uv_os_homedir），两个都指过去。
     const users = join(dir, 'users')
     const home = join(users, 'alice')
     await mkdir(home, { recursive: true })
@@ -317,6 +317,7 @@ describe('本地文件作为源', () => {
     await symlink(users, join(dir, 'to-users'))
     await symlink(join(home, 'market-data'), join(dir, 'to-data'))
     vi.stubEnv('HOME', home)
+    vi.stubEnv('USERPROFILE', home)
     try {
       const detailOf = (target: string) => {
         const parsed = parseConfig(YAML().replace(`dir: ${dir}`, `dir: ${target}`), { venues: ['XFILES'] })
