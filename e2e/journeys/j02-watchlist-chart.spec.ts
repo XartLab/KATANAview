@@ -178,9 +178,14 @@ test('J02 自选与看图', async ({ page, lane }) => {
   await test.step('8. 换手大于 5% 的才留下，写出隐藏了几只；点一行，详情里五档与财务块都在', async () => {
     const total = await rows.count()
     // 窄格子里数值筛选收在「更多工具」里
-    await watchlist.getByRole('button', { name: '更多工具' }).click()
-    await page.getByRole('menu', { name: '更多工具' }).getByRole('menuitem', { name: '数值筛选…' }).click()
+    // 行情一推自选就重画，菜单项可能在点下去的那一刻被换掉（element was detached）：点不中就重开菜单再点。
     const dialog = page.getByRole('dialog', { name: '数值筛选' })
+    await expect(async () => {
+      const menu = page.getByRole('menu', { name: '更多工具' })
+      if (!(await menu.isVisible())) await watchlist.getByRole('button', { name: '更多工具' }).click({ timeout: 2_000 })
+      await menu.getByRole('menuitem', { name: '数值筛选…' }).click({ timeout: 2_000 })
+      await expect(dialog).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 15_000 })
     await dialog.getByRole('textbox', { name: '换手下限' }).fill('5')
     await dialog.getByRole('button', { name: '应用' }).click()
     // 模拟快照的换手率是按品种种子算的固定值，只有 A 股有；加密品种没有这一列的数，筛选开着时不显示。
