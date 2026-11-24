@@ -2,6 +2,7 @@
 import { lingui } from '@lingui/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { accessSync, constants } from 'node:fs'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
@@ -22,6 +23,8 @@ const ISOLATED = [
   'src/workspace/alert-monitor.test.ts',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
+  // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。
+  'src/workspace/pane-drag.test.ts',
   'src/shell/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
@@ -30,6 +33,21 @@ const ISOLATED = [
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
 // 所以单开一个 project，排在最后一组（sequence.groupOrder），等其余测试跑完再单独跑。
 const PERF = ['packages/service/src/warehouse/read-perf.test.ts']
+// 单测的临时目录在 Linux 上放进内存盘 /dev/shm（#2215）。交易库（SQLite synchronous=FULL）、数据仓库（写完 fsync 文件与目录）
+// 每次落盘都要 fsync；CI 上两个 runner 与浏览器分片同在一台机器写盘，fsync 要等别人的脏页一起刷，单次几百毫秒，
+// 一条用例几十次 fsync 就过 5 秒（2026-11-21 本机两路 dd 写盘时实测 fsync p90 277 ms、最长 835 ms，
+// trading-storage 首条 4.5 s、backfill 多条超时；临时目录换到 /dev/shm 后同样负载下 0.5 s、全过）。
+// 单测验的是重启与进程被杀后的语义，进程死了页缓存还在，用不着真落盘；断电语义本来就没测（warehouse/file.ts 开头）。
+// 全量单测临时目录峰值约 6 MB（同日实测）。没有 /dev/shm 或不可写（Windows、macOS、某些容器）就照旧用系统临时目录。
+const TEST_TMPDIR = (() => {
+  if (process.platform !== 'linux') return undefined
+  try {
+    accessSync('/dev/shm', constants.W_OK)
+    return '/dev/shm'
+  } catch {
+    return undefined
+  }
+})()
 
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
@@ -56,6 +74,8 @@ export default defineConfig({
     environment: 'node',
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
     setupFiles: ['src/i18n/test-locale.ts'],
+    // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
+    env: { TZ: 'UTC', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [
@@ -69,6 +89,46 @@ export default defineConfig({
     // 转换好的模块存进 node_modules/.vitest-cache，再跑时不重新转换（重装依赖时随 node_modules 一起清掉）。
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
     fsModuleCache: true,
+  },
+  // Vite+ 任务图与缓存（#2088）：门禁拆成互不依赖的小任务并行跑，输入没变就命中缓存。
+  // 不手写 cache.input：Vite+ 自动记录命令读过的文件（fspy），手列的路径漏一个就会误命中（#2088 实测改成自动）。
+  // 并行度默认 4，本机 16 核用 `vp run --concurrency-limit 16 gate:all`。
+  run: {
+    tasks: {
+      'g:check': { command: 'vp check' },
+      'g:lsl': { command: 'ls-lint', cache: { input: [{ auto: true }, '!node_modules/**'] } },
+      'g:depcruise': { command: 'depcruise src packages --config .dependency-cruiser.cjs --ignore-known' },
+      'g:components': { command: 'node scripts/check-components.mjs src' },
+      'g:typography': { command: 'node scripts/check-typography.mjs' },
+      'g:docs': { command: 'pnpm lint:docs' },
+      'g:dead': { command: 'pnpm lint:dead' },
+      'g:license': { command: 'pnpm lint:license' },
+      'g:names': { command: 'pnpm lint:names' },
+      'g:scratchpad': { command: 'pnpm lint:scratchpad' },
+      'g:i18n': { command: 'pnpm lint:i18n' },
+      'g:typecheck': { command: 'pnpm typecheck' },
+      'g:unit': { command: 'vp test run' },
+      'g:packs': { command: 'pnpm lint:packs' },
+      'gate:all': {
+        command: 'echo gate:all',
+        cache: false,
+        // g:i18n（Windows 上 extract 的排序和 Linux 不同，4 个目录报不同步）、g:unit（本机还剩 11 条红：merge-batch、check-* 超时、read-perf、data-check，见 #2088）
+        // 先不进聚合：一个任务红会中止其余，等它们在 main 上绿了再并进来。
+        dependsOn: [
+          'g:check',
+          'g:lsl',
+          'g:depcruise',
+          'g:components',
+          'g:typography',
+          'g:docs',
+          'g:dead',
+          'g:license',
+          'g:names',
+          'g:scratchpad',
+          'g:typecheck',
+        ],
+      },
+    },
   },
   // 格式化（Oxfmt，#188）。不格式化的：Markdown（表格会被补空格对齐，改一格动整张表）；design/（设计源文件与设计稿存档）；
   // public/training/（训练场 demo，#395：原型原样放进来、正式实现时整页删掉重写，不按产品代码维护，格式化会改动原型的每一行）、
@@ -125,6 +185,10 @@ export default defineConfig({
           '*.cjs',
           // 体检命令（决策记录 0046）是开发者在终端里跑的工具，报告用中文写，不进界面、不翻译。
           'packages/service/src/data-check/**',
+          // 扩展包装载层（决策记录 0052）的报错与命令行输出是装包的人（开发者）在终端里读的，同体检命令，用中文写，不进界面、不翻译。
+          'packages/service/src/packs/**',
+          // 样板包的运行器：中文是上游 UZI-Skill 的字段名与流派名（数据，不是界面文案），界面文案走包自己的 .po（#2060）。
+          'packages/service/example-packs/**',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
       },

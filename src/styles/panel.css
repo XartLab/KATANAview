@@ -15,6 +15,36 @@
 .k-tool.kc-tool-group {
   min-width: 28px;
 }
+/* 换画法的触发钮（KatanaUI 的 ViewSwitcher，issue #2225）：默认是一行字加箭头，这里只留图标；
+   写成 .k-viewsw.kc-… 的两个类，压得过排在后面引入的包样式。看板格头上的尺寸在 board.css。 */
+.k-viewsw.kc-view-switch {
+  gap: 0;
+  justify-content: center;
+  font: inherit;
+}
+.k-viewsw.kc-view-switch .k-viewsw-name {
+  display: inline-grid;
+  place-items: center;
+}
+.k-viewsw.kc-view-switch > svg {
+  display: none;
+}
+.k-viewsw.k-tool {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--ink-200);
+}
+.k-viewsw.k-tool:hover,
+.k-viewsw.k-tool[aria-expanded='true'] {
+  background: var(--alpha-white-4);
+  color: var(--ink-100);
+}
+.k-viewsw.k-tool svg {
+  width: 16px;
+  height: 16px;
+}
 .kc-tool-count {
   min-width: 16px;
   height: 16px;
@@ -3134,6 +3164,59 @@ button.kc-object-name:hover {
 .kc-wl-note.is-foot {
   border-top: 1px solid var(--line-100);
 }
+.kc-wl-ranges {
+  display: grid;
+  gap: 8px;
+}
+.kc-wl-range {
+  display: grid;
+  grid-template-columns: 48px 1fr 1fr 16px;
+  align-items: center;
+  gap: 8px;
+}
+.kc-wl-import {
+  display: grid;
+  gap: 8px;
+}
+.k-in.kc-wl-import-text {
+  min-height: 96px;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption-size);
+}
+.kc-wl-import-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-import-list {
+  display: grid;
+  max-height: 200px;
+  overflow: auto;
+}
+.kc-wl-import-row {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 8px;
+  padding: 2px 4px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-import-row.is-invalid {
+  color: var(--pnl-down);
+}
+.kc-wl-import-row.is-present {
+  color: var(--ink-300);
+}
+.kc-wl-import-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-range-bad {
+  margin: 0;
+  color: var(--pnl-down);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-wl-message {
   flex: none;
   margin: 0;
@@ -3221,7 +3304,7 @@ button.kc-object-name:hover {
 .kc-wl-head {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 3;
   height: 26px;
   border-bottom: 1px solid var(--line-100);
   background: var(--bg-100);
@@ -3233,7 +3316,7 @@ button.kc-object-name:hover {
 .kc-wl-sum {
   position: sticky;
   bottom: 0;
-  z-index: 1;
+  z-index: 3;
   height: 26px;
   border-top: 1px solid var(--line-100);
   background: var(--bg-100);
@@ -3302,12 +3385,28 @@ button.kc-object-name:hover {
   cursor: pointer;
   box-shadow: inset 2px 0 0 transparent;
   scroll-margin-top: 27px;
+  scroll-margin-bottom: 27px;
 }
 .kc-wl-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+  --wl-tint: rgba(255, 255, 255, 0.035);
+  background: var(--wl-tint);
 }
 .kc-wl-row.is-selected {
-  background: rgba(255, 255, 255, 0.075);
+  --wl-tint: rgba(255, 255, 255, 0.075);
+  background: var(--wl-tint);
+}
+/* 横向滚动时第一列（品种；汇总行、分组行、列头的标签）固定在左边：底色不透明，行上的悬停与选中色叠在上面。 */
+.kc-wl-row > :first-child,
+.kc-wl-sum > :first-child,
+.kc-wl-head > :first-child,
+.kc-wl-section > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)), var(--bg-100);
+}
+.kc-wl-section:hover {
+  --wl-tint: rgba(255, 255, 255, 0.035);
 }
 /* 分组标题行（#468，照 TradingView 自选的 section）：比品种行矮，组名加粗、灰一档，后面跟个数，组内平均涨跌靠右跟数值列对齐。
    底色（#1061，照 OpenMarket 的表头）：比品种行的底高一级的白色透明度层，跟品种行分开。依据：推导——品种行的底是透明的，
@@ -3484,6 +3583,7 @@ button.kc-object-name:hover {
   justify-content: flex-end;
   min-width: 0;
   padding: 0 var(--space-2);
+  overflow: hidden;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;

@@ -1,0 +1,78 @@
+{
+  "ticker": "002273.SZ",
+  "panel_consensus": 64.2,
+  "investors": [
+    {
+      "investor_id": "buffett",
+      "name": "buffett",
+      "group": "A",
+      "signal": "bullish",
+      "confidence": 50,
+      "score": 82
+    },
+    {
+      "investor_id": "graham",
+      "name": "graham",
+      "group": "A",
+      "signal": "bearish",
+      "confidence": 50,
+      "score": 30
+    },
+    {
+      "investor_id": "fisher",
+      "name": "fisher",
+      "group": "A",
+      "signal": "neutral",
+      "confidence": 50,
+      "score": 55
+    },
+    {
+      "investor_id": "bmiller",
+      "name": "bmiller",
+      "group": "B",
+      "signal": "bullish",
+      "confidence": 50,
+      "score": 70
+    },
+    {
+      "investor_id": "soros",
+      "name": "soros",
+      "group": "C",
+      "signal": "skip",
+      "confidence": 0,
+      "score": -1
+    },
+    {
+      "investor_id": "dalio",
+      "name": "dalio",
+      "group": "C",
+      "signal": "skip",
+      "confidence": 0,
+      "score": -1
+    },
+    {
+      "investor_id": "minervini",
+      "name": "minervini",
+      "group": "D",
+      "signal": "bearish",
+      "confidence": 50,
+      "score": 20
+    },
+    {
+      "investor_id": "zhao",
+      "name": "zhao",
+      "group": "F",
+      "signal": "skip",
+      "confidence": 0,
+      "score": -1
+    },
+    {
+      "investor_id": "sun",
+      "name": "sun",
+      "group": "F",
+      "signal": "bullish",
+      "confidence": 50,
+      "score": 76
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { BookInput, Ledger, Trade } from '@katanaview/ledger'
-import { sellableQty, type Instrument } from '@katanaview/market'
+import { sellableQty } from '@katanaview/market/rules'
+import { type Instrument } from '@katanaview/market/instruments'
 
 // 仓位簿「可卖」列的来源（#461）：T+1 的规则在市场包（sellableQty），这里只把台账成交与品种目录接上去，面板不认市场（决策记录 0019）。
 

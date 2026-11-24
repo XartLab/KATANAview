@@ -12,6 +12,7 @@ import {
   levelBlockedReason,
   newGrant,
   normalizeLevels,
+  parseAgentKey,
   PRESETS,
   presetOf,
   RESOURCE_INFO,
@@ -152,6 +153,14 @@ describe('身份', () => {
     const identity = checkIdentity({ kind: 'openalice', name: ' ws-1 ', session: 's9' })
     expect(identity).toEqual({ kind: 'openalice', name: 'ws-1', session: 's9' })
     expect(agentKey(identity as { kind: 'openalice'; name: string })).toBe('openalice:ws-1')
+  })
+
+  it('命令行 Agent（经 MCP 来的）认 cli，授权键是 cli:<令牌名>，新登记只有默认档；授权键能拆回 cli', () => {
+    const identity = checkIdentity({ kind: 'cli', name: 'claude-code' })
+    expect(identity).toEqual({ kind: 'cli', name: 'claude-code' })
+    expect(agentKey(identity as { kind: 'cli'; name: string })).toBe('cli:claude-code')
+    expect(newGrant({ kind: 'cli', name: 'claude-code' }, 1)).toMatchObject({ kind: 'cli', levels: DEFAULT_LEVELS })
+    expect(parseAgentKey('cli:claude-code')).toEqual({ kind: 'cli', name: 'claude-code' })
   })
 })
 

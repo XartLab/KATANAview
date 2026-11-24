@@ -3,13 +3,11 @@
 // 对：能力声明、取一段范围逐天问、范围边界、availableAt 不早于公布、按国家与重要度筛、缓存、失败写原因、参数不对。
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
-import {
-  MACRO_CALENDAR,
-  WireError,
-  type DatasetTable,
-  type ServedSource,
-  type ServiceClock,
-} from '@katanaview/market/wire'
+import { MACRO_CALENDAR } from '@katanaview/market/wire/macro'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { nasdaqAdapter, nasdaqInfo, NASDAQ_SOURCE_ID } from './index.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)

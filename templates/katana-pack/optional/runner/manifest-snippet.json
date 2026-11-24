@@ -1,0 +1,15 @@
+{
+  "$comment": "Add under katana.contributes.runners; also list the command under katana.permissions.runner and any hosts under permissions.network.",
+  "runners": [
+    {
+      "id": "scores",
+      "markets": ["XSHG"],
+      "command": "node",
+      "args": ["runner/server.mjs"],
+      "timeoutMs": 30000,
+      "maxTotalMs": 120000,
+      "concurrency": 2,
+      "cacheKey": { "entity": "symbol", "ttlMs": 60000 }
+    }
+  ]
+}

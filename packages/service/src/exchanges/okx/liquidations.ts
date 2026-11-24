@@ -22,9 +22,10 @@
 // 没有人订阅时不订这条通道，那段时间的强平记不下来，所以界面把自选与工作区里的永续交给服务常驻订阅（derivatives-watch.ts，#1995）。
 // 没有对着真实推送验证过：字段按上面的文档写，测试用的是文档示例。
 
-import type { Liquidation, TradesRequest } from '@katanaview/market'
+import type { Liquidation, TradesRequest } from '@katanaview/market/datafeed'
 import { fromRow, toRow, type DerivativesStore } from '../derivatives-store.ts'
-import type { Message, ServedStatusListener } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { baseAmount, type OkxMeta } from './mapping.ts'
 import type { OkxPush, OkxTopic } from './types.ts'
 

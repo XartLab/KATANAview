@@ -21,6 +21,13 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 另有两个字体系列通过 npm 引入并打包进应用，采用 OFL 1.1 许可证，许可证文本随包提供：`@fontsource-variable/inter` 5.3.0（Copyright 2016 The Inter Project Authors，https://github.com/rsms/inter）和 `@fontsource/jetbrains-mono` 5.3.0（Copyright 2020 The JetBrains Mono Project Authors，https://github.com/JetBrains/JetBrainsMono）。
 
+## 借用的做法与库
+
+- 看板的网格（[`src/panels/analysis/BoardBody.tsx`](src/panels/analysis/BoardBody.tsx)）用 `react-grid-layout` 2.3.0（MIT，Copyright (c) 2016 Samuel Reed）做拖动与改大小。
+- 接法照 zadescoxp/order-flow-screener 的 `components/GridWorkspace.tsx` 与 `lib/layout/gridPanels.ts`（https://github.com/zadescoxp/order-flow-screener ，Apache-2.0，2026-11-12 读）：
+  量容器宽高、行高按一屏的行数分匀、只在编辑时开拖动与改大小、往上靠拢、一屏 24 行、最小行高 16px。代码是照着重写的，没有整段照搬；文件头写了出处。
+  版权行本次没有打开它的 LICENSE 核对署名，待核对。
+
 ## 图标与图像
 
 - **应用图标**来自 `lucide-react` 1.52.0（ISC，Copyright 2026 Lucide Icons and Contributors）。部分 Lucide 图标衍生自 Feather，采用 MIT 许可证，Copyright 2013-present Cole Bemis；两项声明均见该包的 `LICENSE`。
@@ -40,6 +47,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 - **`factory/`、`.claude/agents/`、`.claude/skills/factory/`** 包含来自 [XartLab/Agentskills](https://github.com/XartLab/Agentskills) 的软件工厂 `issue-factory`（`external/zazencodes/skills/issue-factory`），其改编自 [zazencodes/zazencodes-season-3](https://github.com/zazencodes/zazencodes-season-3/tree/11def63dff45dc13e2e161118d76cde0f316ed4f/src/software-factory-claude-code-v2)（commit `11def63`）。该代码采用 GNU GPL v3.0，完整文本见 [`factory/LICENSE`](factory/LICENSE)。它是代理开发工具（Python 脚本、Markdown 提示词、本地仪表板页面），不属于构建应用。带有文件头的源文件标注 `SPDX-License-Identifier: GPL-3.0-only`。GPL-3.0 可与 AGPL-3.0-only 组合使用（两项许可证第 13 节）。
 - **`packages/chart/src/studies/pine/vendor/`** 收录 [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) v0.10.0（commit `6d6e7ec`）中的 TradingView 内置指标与蜡烛形态，采用 MIT 许可证，Copyright (c) 2025 Odyssée。各文件保留 `SPDX-License-Identifier: MIT` 头部及上游路径；该目录中的 [`LICENSE`](packages/chart/src/studies/pine/vendor/LICENSE) 为许可证全文，[README](packages/chart/src/studies/pine/vendor/README.md) 记录改动。
+- **`packages/pine-wasm/`** 收录 [degenview/degenview](https://github.com/degenview/degenview)（commit `7e9e0de`，2026-11-19）的 Pine Script v6 引擎（`src/pine/`，不含它的社区脚本语料）、自带的 20 个 Pine 指标脚本、时段统计、编辑器的符号解析，与它们用到的几个数据模型文件，源码原样在 `packages/pine-wasm/upstream/src/`，编成的 `wasm/pine.wasm` 一并提交。许可证 `GPL-3.0-only`，全文见 [`packages/pine-wasm/LICENSE`](packages/pine-wasm/LICENSE)；这个包整个按 GPL-3.0-only 分发（GPL-3.0 第 13 条允许与本仓库的 AGPL-3.0 部分合并使用）。本地改动只有一处（`pine/debug/expression.rs` 的一个常量，32 位 wasm 上溢出），列在 [`packages/pine-wasm/README.md`](packages/pine-wasm/README.md)。
 - **`src/ui/koi-pond/vendor/`** 收录锦鲤池字符画（鱼群模拟、渲染器与引擎），来源是维护者分支 `feat/gate-moods`、commit `3d8c838` 的 [2233admin/portfolio](https://github.com/2233admin/portfolio) 仓库 `src/app/components/koi-pond/`；该仓库基于 Dao Ho 的 [Dao-Ho/Design-Portfolio](https://github.com/Dao-Ho/Design-Portfolio)（daoho.dev 上的锦鲤池；基准 commit `7fe372a`）。**上游仓库没有许可证文件。** 维护者于 2026-10-27 决定在注明出处的条件下使用；据维护者称作者已同意，但没有书面记录。这不构成许可证授权。文件标注 `SPDX-License-Identifier: LicenseRef-KoiPond-Attribution` 和上游路径；同目录 [`authorization.md`](src/ui/koi-pond/vendor/authorization.md) 记录事实与决定。必须保留作者署名和链接。作者新增许可证或书面授权前，这是本文唯一不受宽松许可证约束的项目；作者提出要求时应移除该目录。改动记录见其 [README](src/ui/koi-pond/vendor/README.md)。
 - **研究白板**（[`src/panels/whiteboard/`](src/panels/whiteboard)）使用 [Excalidraw](https://github.com/excalidraw/excalidraw)（`@excalidraw/excalidraw` 0.18.1，MIT，Copyright (c) 2020 Excalidraw）与 [`@excalidraw/mermaid-to-excalidraw`](https://github.com/excalidraw/mermaid-to-excalidraw) 2.2.2（MIT，Copyright (c) 2023 Excalidraw），均为 npm 依赖，不改源码；LICENSE 全文 2026-11-15 读自两个仓库 master 分支。接法照其官方 React 用法（文档 2026-11-15 读），文件头写明。`public/excalidraw/fonts/` 是随 `@excalidraw/excalidraw` 0.18.1 发布的字体文件（除 Xiaolai）的原样复制：Excalifont（SIL OFL 1.1）、Virgil、Cascadia Code（OFL 1.1）、Assistant（OFL 1.1）、Nunito（OFL 1.1）、Lilita One（OFL 1.1）、ComicShanns、Liberation Sans（OFL 1.1）；各字体的许可证与版权行待核对（包内没带字体许可证文件，没逐个读上游），Excalidraw 仓库自身对这些字体的说明见其 `packages/excalidraw/fonts/`。
 - **深度曲线**（[`src/panels/depth-chart/`](src/panels/depth-chart)）的算法与版式照 [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)（commit `3b895b7`，Apache-2.0）`components/DepthOfMarket.tsx` 与 `lib/chartUtils.ts`：累计挂单量、以中间价为中心的对称窗口、±10 / ±25 bp 档位读数、刻度步长。画布、样式与文案按本项目的做法重写，没有复制其源码；文件头写明出处，2026-11-12 读取。版权行待核对：上游 LICENSE 末尾的版权行没有填写，也未核对上游有无 NOTICE 文件。Apache-2.0 可与 AGPL-3.0-only 组合使用。
@@ -70,17 +78,77 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
   SOFTWARE.
   ```
 
+- **扩展包装载层**（[`packages/service/src/packs/`](packages/service/src/packs)，[决策记录 0052](docs/architecture/adr/0052-extension-packs-format-and-loader.md)）：
+  `install-spec.ts` 搬自 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 `packages/boot/plugin-manager/src/install-spec.ts`（commit `39163dd30f703a79079e2d2446545cff3c453738`，2026-11-15 读，MIT，Copyright (c) 2026 DeepSeek），只留安装写法的解析并改成中文报错；
+  安装、卸载、profile、补丁文件、`--dump` 的做法照该仓库的 plugin-manager 与 app-boot，代码为自写。
+  前端 [`src/connections/pack-install-input.ts`](src/connections/pack-install-input.ts) 搬自同仓库的 `packages/client/ui-plugin-manager/src/client/sanitize-install-input.ts`（同一 commit，2026-11-15 读，MIT），英文注释译成中文并加本地路径识别；「设置 › 扩展」页的列表到详情、装前确认权限的交互照该仓库的插件管理界面，代码为自写、外观用我们自己的组件。
+  生命周期用 npm 包 `cordis` 4.0.0-rc.12（[cordiverse/cordis](https://github.com/cordiverse/cordis)，MIT，Copyright (c) 2021-present Shigma）及其依赖 `cosmokit`（MIT）与 `@standard-schema/spec`（MIT），经 npm 引入、未收录源码。
+  两处 MIT 许可证文本同下：
+
+  ```text
+  MIT License
+
+  Copyright (c) 2026 DeepSeek (DeepSeek Harness); Copyright (c) 2021-present Shigma (Cordis)
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  ```
+
 - **A 股涨停池**：[`packages/service/src/exchanges/ashare/pools.ts`](packages/service/src/exchanges/ashare/pools.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 接口路径、排序参数和行字段映射（上游文件 `src/providers/eastmoney/topicData.ts`；ISC，Copyright (c) 2025 chengzuopeng）。本文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND ISC`）包含完整 ISC 声明。项目未依赖 stock-sdk：其请求层会将上游错误转换为空表，不符合本项目的数据契约。
 - **A 股龙虎榜**：[`packages/service/src/exchanges/ashare/dragon-tiger.ts`](packages/service/src/exchanges/ashare/dragon-tiger.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney datacenter-web 报表名称、列、筛选与排序参数、分页和行字段映射（上游文件 `src/providers/eastmoney/dragonTiger.ts`、`datacenter.ts`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk：它会把缺少 `result` 的响应当作空表，不符合本项目数据契约。龙虎榜拆分为全部、机构、游资席位视图，以及机构席位单独标记的做法参考 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/dragon_tiger.py`（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-10-26 查阅）；未采用其代码或列名，因为它读取的是另一数据源。
 - **A 股异动**：[`packages/service/src/exchanges/ashare/changes.ts`](packages/service/src/exchanges/ashare/changes.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 异动类型代码、请求参数、分页和行字段映射（上游 `src/providers/eastmoney/topicData.ts` 的 `getStockChanges`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk，原因同上。
 - **A 股板块**：[`packages/service/src/exchanges/ashare/boards.ts`](packages/service/src/exchanges/ashare/boards.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 板块列表查询参数、字段列表、行字段映射和分页（上游 `src/providers/eastmoney/boardCommon.ts` 的 `fetchBoardList`，以及 `utils.ts` 的 `fetchPaginatedData`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk，原因同上。
+- **A 股数据源能力路由**：[`packages/service/src/exchanges/ashare/routing.ts`](packages/service/src/exchanges/ashare/routing.ts)、[`router.ts`](packages/service/src/exchanges/ashare/router.ts) 参考 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/data_providers/capabilities.py`（能力注册表、候选 / 未就绪 / 生效源 / usable 的矩阵、`capability_gate` 的「日K ← 源名」标签；MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-11-06 查阅）。只参考结构与行为，代码是 TypeScript 自己写的，没有采用其代码；与它不同，选定的源取不到时不回退默认源。
 - **情绪分数**：[`packages/market/src/emotion-score.ts`](packages/market/src/emotion-score.ts) 将 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/emotion_score.py` 移植为 TypeScript，移植内容包括维度、术语、范围、权重、等级阈值和舍入方式（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-10-23 查阅）。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明。
+- **情绪分数的指标**：[`packages/market/src/cn-pools-derived.ts`](packages/market/src/cn-pools-derived.ts) 的 `cnMarketMetrics` 将 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/market_overview_builder.py`（`build_overview` 里由全市场行情算上涨占比、平均与中位涨跌、强涨强跌占比、平均量比、放量占比、指数平均涨跌、主线涨幅与覆盖率的部分）移植为 TypeScript（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-11-11 查阅 commit `487eab5`）。数据口径有三处不同（量比、主线、指数），写在该文件的注释里。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明。
 - **强平分桶与连环强平判定**：[`packages/market/src/liquidation-buckets.ts`](packages/market/src/liquidation-buckets.ts) 照 [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)（Apache License 2.0，提交 `3b895b7`，2026-11-12 读）`lib/engine/derivatives.ts` 的 `bucketLiquidations`、`summarizeLiquidations`、`isLiquidationCascade` 改写为 TypeScript，输入换成本项目的强平类型，阈值改成可配置参数。版权行待核对（上游 LICENSE 末尾的版权行没填）。上游没有 NOTICE 文件，本项目不依赖该仓库。
 
 - **OKX 强平**：[`packages/service/src/exchanges/okx/liquidations.ts`](packages/service/src/exchanges/okx/liquidations.ts) 的订阅形状、方向判定、张数乘合约面值、按品种过滤，照 [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)（Apache License 2.0，提交 `3b895b7`，版权行待核对：其 LICENSE 末尾的版权行没填；2026-11-12 读 `lib/adapters/exchanges.ts` 的 `OKXFuturesAdapter`）的做法用 TypeScript 重新写出，字段口径以 OKX 官方文档为准。文件头部说明出处。本项目不依赖该仓库。
+- **进程外运行器**（[`packages/service/src/runners/`](packages/service/src/runners)，#2059）：`process.ts` 的起进程、握手、分页列 tool、关闭幂等并等进程真退出的做法，`env.ts` 的子进程环境隔离（它们用密钥类名字的正则做黑名单，这里改成白名单），以及 `process.ts` 里 tool 列表的页数上限，照 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（MIT，Copyright (c) 2026 DeepSeek，提交 `39163dd3`，2026-11-15 读 `packages/mcp/mcp-client/src/{generation,probe,transport}.ts` 与 `packages/subprocess/subprocess/src/index.ts`）改写，不接它的 Cordis 与重连；各文件头写出处。`transport.ts` 的 stdio 传输照官方 SDK 的 `StdioClientTransport`（`client/stdio.js`）改写（detached 起进程、按进程组收拾整棵树），进程组与进程树的函数搬自 DeepSeek Harness 的 `packages/subprocess/subprocess-local/src/spawn.ts`（`killGroup`、`taskkillProcessTree`）。MCP 协议用官方 SDK `@modelcontextprotocol/sdk` 1.32.2（MIT，Copyright (c) 2024 Anthropic, PBC，npm 发布于 2026-10-23），只在服务进程里用。结果缓存用 `lru-cache` 11.5.3（ISC，Copyright (c) 2010-2023 Isaac Z. Schlueter and Contributors，npm 发布于 2026-09-18）。
+
+  ```text
+  MIT License
+
+  Copyright (c) 2026 DeepSeek
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  ```
 - **Nasdaq 经济日历**：[`packages/service/src/exchanges/nasdaq/calendar.ts`](packages/service/src/exchanges/nasdaq/calendar.ts) 从 [OpenBB](https://github.com/OpenBB-finance/OpenBB) 移植为 TypeScript（Apache License 2.0，Copyright (c) 2021-2026 OpenBB Inc.；2026-10-26 查阅 `develop` 分支，commit `7df7d0c`）。上游 `openbb_platform/providers/nasdaq/openbb_nasdaq/models/economic_calendar.py` 提供每日一次请求、行字段、`&nbsp;` 处理及缺失时间的行处理；`openbb_platform/providers/nasdaq/openbb_nasdaq/utils/helpers.py` 提供请求头和 `rCode` 检查。文件头部标明上游路径与改动（`SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0`）；许可证文本位于同目录的 [`LICENSE-openbb.txt`](packages/service/src/exchanges/nasdaq/LICENSE-openbb.txt)。OpenBB 没有 NOTICE 文件，本项目不依赖 OpenBB。
 
 - **QMT 桥**：[`bridges/qmt/katanaqmt/`](bridges/qmt/katanaqmt) 以 [2233admin/qmtcli](https://github.com/2233admin/qmtcli)（MIT，Copyright (c) 2026 2233admin；2026-11-07 查阅 `main`，commit `ad500c6`）为底：`xt_adapter.py` 沿用它 `gateway.py` 里 xtquant SDK 路径的发现、`XtQuantTrader` 的启动与订阅顺序、`order_stock` / `cancel_order_stock` 的调用写法（撤销前的版本），`auth.py` 与 `core.py` 的「默认锁住、令牌逐笔授权、审计」是针对它 2026-10-19 的未授权测试单（改只读的提交说明）新写的。委托回调的做法参考 [vnpy/vnpy_xt](https://github.com/vnpy/vnpy_xt)（MIT，2026-11-07 读，没有复制代码）。文件头标 `AGPL-3.0-only AND MIT`；许可证文本在 [`bridges/qmt/LICENSE-qmtcli.txt`](bridges/qmt/LICENSE-qmtcli.txt)。xtquant 是迅投的专有包，不随本仓库分发，由用户从 QMT 客户端或 PyPI 装。
+
+- **扩展部件沙箱**：[`packages/widget-sdk/src/page.ts`](packages/widget-sdk/src/page.ts) 的「沙箱页：nonce CSP、默认样式放 `@layer`、只放行自己算的脚本来源」改写自 [microsoft/vscode](https://github.com/microsoft/vscode)（MIT，Copyright (c) Microsoft Corporation；读取日期 2026-11-15，commit `3ea3ca1`（待核对：独立审阅者读不到这个提交）；对应文件 `src/vs/workbench/contrib/webview/browser/pre/index.html`）的 webview 实现，只取思路与 CSP 的写法，代码重写。[`packages/widget-sdk/`](packages/widget-sdk) 的 iframe 通道用 [penpal](https://github.com/Aaronius/penpal) 8.0.1（MIT，Copyright (c) 2016 Aaron Hardy，运行时依赖）。生命周期（握手、心跳、销毁）的划分参考了 DeepSeek Harness 的部件实现（MIT，只参考设计，不含其代码）。
 
 本仓库没有其他收录的第三方源代码。仓库不包含 TradingView Charting Library 或其授权供应商包。TradingView、ATAS 和 OpenMarket 仅作为行为与布局参考；仓库规则要求阅读并测量这些产品，不复制其代码或素材。符合 AGPL-3.0 兼容许可证的开源项目代码可以移植；新增时须在本节列明来源与许可证。
 
@@ -128,6 +196,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Node.js 运行时（MIT，以及 Node.js 所打包库的许可证），相应许可证文本随程序放在 `LICENSE.node.txt`；程序也包含本机服务的依赖，例如用于提供界面的 `sirv`（MIT）。
 
+本机服务建 A 股等中文简称的品种目录时，用 `pinyin-pro` 3.29.5（MIT，Copyright (c) 2022-present zh-lx，npm 发布于 2026-10-10，零运行时依赖）生成简称的拼音全拼与首字母，随目录下发给界面搜索（#2235）；服务打成单文件时一并打进去。
+
 本机服务的 Parquet 导出使用 `hyparquet-writer` 0.18.0（MIT，纯 JS，依赖 `hyparquet` 1.32.0，MIT；两包的 LICENSE 文件没有写版权人，待核对），测试里用 `hyparquet` 读回导出的文件；服务打成单文件时一并打进去。
 
 定义差异视图（`DefinitionDiff`）使用 npm 库 `diff`（jsdiff）9.0.0（BSD-3-Clause，Copyright (c) 2009-2015 Kevin Decker；https://github.com/kpdecker/jsdiff）计算行差异，并非复制其代码。
@@ -137,3 +207,4 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 ## 组件框架 `@katana-ui/react` 与 `@katana-ui/tokens`
 
 组件库与 token 在独立仓库 [XartLab/KatanaUI](https://github.com/XartLab/KatanaUI)（MIT，KatanaUI#2），本仓库按 git 提交号依赖它们，不再带源码。它收录的第三方材料（shadcn/ui、Radix、SmoothUI 等）的出处、许可证与全文见 KatanaUI 里 `packages/react/NOTICE`；分发本应用的构建产物时，一并附带那份声明。
+- **本地通达信文件格式**：[`packages/service/src/exchanges/tdx-local/format.ts`](packages/service/src/exchanges/tdx-local/format.ts) 参考 [mootdx](https://github.com/mootdx/mootdx)（commit e99ae34）与它依赖的 [tdxpy](https://pypi.org/project/tdxpy/) 0.2.7 读通达信 vipdoc 行情文件的部分：日线 `.day` 与分钟线 `.lc1`、`.lc5` 的 32 字节记录布局、日期与分钟数的编码、日线的价格系数表（上游文件 tdxpy 的 `reader/daily_bar_reader.py`、`reader/lc_min_bar_reader.py`、`reader/base_reader.py`，mootdx 的 `contrib/compat.py`、`reader.py`；均为 MIT，Copyright (c) 2017 mootdx、Copyright (c) 2022 tdxpy；2026-11-06 读自源码）。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明。项目未依赖这两个库（Python 与 pandas），代码是 TypeScript 重写的。成交量单位、分钟线时间的含义、北交所的读法上游没有写清，文件头里标了「待核对」。

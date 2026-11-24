@@ -8,7 +8,8 @@ import {
   subscribeSimQuotes,
   type SimClock,
 } from '@katanaview/market/sim'
-import { WireError, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { FunctionImplementation } from '@a2ui/web_core/catalog'
 import { peekValue, type Signal } from '@a2ui/web_core/reactivity'
 import { describe, expect, it, vi } from 'vite-plus/test'
@@ -335,6 +336,31 @@ describe('query：按数据集取表（#442）', () => {
     run(byName(createFunctions(env), 'query'), { dataset: spec.id })
     await settle()
     expect(fetching.list()).toEqual([])
+  })
+
+  it('同一个数据集的两个查询各记各的：一个取到行、一个返回空，取数状况算有数；有数的那个销毁了才算空（#1804 审查）', async () => {
+    const fetching = createFetchRegistry()
+    const env: AnalysisEnv = {
+      source: () => null,
+      link: () => {},
+      fetching,
+      dataset: () => ({
+        source: 'service:sim',
+        spec,
+        query: async (_id, params) => {
+          const table = await querySimDataset(clock, spec.id, { count: 2 })
+          return params.empty ? { ...table, rows: [] } : table
+        },
+      }),
+    }
+    const fns = createFunctions(env)
+    const full = new AbortController()
+    run(byName(fns, 'query'), { dataset: spec.id, params: { count: 2 } }, full.signal)
+    run(byName(fns, 'query'), { dataset: spec.id, params: { empty: true } })
+    await settle()
+    expect(fetching.summary()).toMatchObject({ settled: 2, rows: 2 })
+    full.abort()
+    expect(fetching.summary()).toMatchObject({ settled: 1, rows: 0 })
   })
 
   it('建组件时那一遍立刻中止的求值不发请求', async () => {

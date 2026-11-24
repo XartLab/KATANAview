@@ -7,6 +7,14 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/symbol-details/SealLine.tsx
+msgid "{board}但没封死：{board}价上还有 {qty} 挂单没清"
+msgstr "{board}但没封死：{board}价上还有 {qty} 挂单没清"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "{board}封死"
+msgstr "{board}封死"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1 个月"
@@ -32,6 +40,23 @@ msgid "6 个月"
 msgstr "6 个月"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "A 股快照里没有这只品种"
+msgstr "A 股快照里没有这只品种"
+
+#. placeholder {0}: index + 1
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "买{0}"
+msgstr "买{0}"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "五档与封单"
+msgstr "五档与封单"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "五档盘口"
+msgstr "五档盘口"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "今年以来"
 msgstr "今年以来"
 
@@ -43,13 +68,34 @@ msgstr "关键统计"
 msgid "写笔记"
 msgstr "写笔记"
 
+#: src/panels/symbol-details/SealLine.tsx
+msgid "切换封单量与封单额"
+msgstr "切换封单量与封单额"
+
+#. placeholder {0}: asks.length - index
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "卖{0}"
+msgstr "卖{0}"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种详情不显示任何数字"
 msgstr "品种详情不显示任何数字"
 
+#: src/panels/symbol-details/SealLine.tsx
+msgid "封单量"
+msgstr "封单量"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "封单额"
+msgstr "封单额"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "市值、财报要基本面数据，还没有数据源"
 msgstr "市值、财报要基本面数据，还没有数据源"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "总市值"
+msgstr "总市值"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "成交量"
@@ -58,6 +104,10 @@ msgstr "成交量"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "成交量 {volumeText}，30 日均量 {averageText}"
 msgstr "成交量 {volumeText}，30 日均量 {averageText}"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "换手率"
+msgstr "换手率"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "新闻"
@@ -72,8 +122,48 @@ msgid "未实装"
 msgstr "未实装"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "未接数据源"
+msgstr "未接数据源"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "正在取 A 股快照…"
+msgstr "正在取 A 股快照…"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "正在取五档…"
+msgstr "正在取五档…"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取日 K…"
 msgstr "正在取日 K…"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "没在涨停或跌停价上"
+msgstr "没在涨停或跌停价上"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "流通市值"
+msgstr "流通市值"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "涨停"
+msgstr "涨停"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "现价在{board}价上，盘口里没看到封单：不下结论"
+msgstr "现价在{board}价上，盘口里没看到封单：不下结论"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "盘口断开"
+msgstr "盘口断开"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "盘口没在实时推送，下面的数是最后一次收到的"
+msgstr "盘口没在实时推送，下面的数是最后一次收到的"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
+msgstr "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "笔记"
@@ -84,9 +174,29 @@ msgid "绩效"
 msgstr "绩效"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "财务"
+msgstr "财务"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
+msgstr "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "跌停"
+msgstr "跌停"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "还没有新闻数据源"
 msgstr "还没有新闻数据源"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
+msgstr "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "选择一个品种看它的行情摘要"
 msgstr "选择一个品种看它的行情摘要"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "量比"
+msgstr "量比"

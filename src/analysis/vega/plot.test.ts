@@ -98,12 +98,12 @@ describe('Plot 的数据流（renderer none，看场景图）', () => {
 
 describe('Plot 的主题（取自 tokens.css 的两套主题）', () => {
   const css = tokensCss
-  /** 一套主题的变量：默认主题是 :root，graphite 在 :root[data-theme='graphite'] 里覆盖；var(--x) 引用跟着解析。 */
+  /** 一套主题的变量：默认主题 Graphite 是 :root，console 在 :root[data-theme='console'] 里覆盖（KatanaUI#58）；var(--x) 引用跟着解析。 */
   function theme(name: 'console' | 'graphite') {
     const vars = new Map<string, string>()
-    const blocks = [...css.matchAll(/:root(\[data-theme='graphite'\])?\s*\{([^}]*)\}/g)]
-    for (const [, graphite, body] of blocks)
-      if (!graphite || name === 'graphite')
+    const blocks = [...css.matchAll(/:root(\[data-theme='console'\])?\s*\{([^}]*)\}/g)]
+    for (const [, override, body] of blocks)
+      if (!override || name === 'console')
         for (const [, key, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) vars.set(key, value.trim())
     const read = (key: string): string => {
       const value = vars.get(key) ?? ''

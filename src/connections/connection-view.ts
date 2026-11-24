@@ -2,7 +2,7 @@
 import { textOf } from '../i18n/text'
 import { translateText } from '../i18n/translate-message'
 import { t } from '@lingui/core/macro'
-import { venueById } from '@katanaview/market'
+import { venueById } from '@katanaview/market/catalog'
 import type { LocalServiceState } from './local-service'
 import type { ServiceLinkState } from './service-link'
 import { describeServiceLink } from './service-link-view'

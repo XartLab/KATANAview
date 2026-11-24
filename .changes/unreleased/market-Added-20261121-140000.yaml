@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Datasets declare their shape.** Every standard dataset now says what one row stands for: `table` (one object, such as a stock or a sector), `series` (one point in time), `event` (one thing that happened, such as a news item or an announcement) or `matrix` (one object across a run of cells, such as a theme over the last five days). `describeDataset` passes the shape on in the source's capabilities and refuses a definition whose fields cannot carry its shape, for example an `event` dataset without a time field. Specs that leave the shape out are read as `table`; `shapeOfSpec` reads it that way for you."
+time: 2026-11-21T14:00:00Z

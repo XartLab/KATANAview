@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n, type MessageDescriptor } from '@lingui/core'
-import { isMessage, messageText, type Message } from '@katanaview/market/wire'
+import { isMessage, messageText, type Message } from '@katanaview/market/wire/message'
 
 /**
  * 包里（ledger、execution）给的消息描述符（docs/contributing/i18n.md「包里的文案」）：values 里的值可以又是一条消息，

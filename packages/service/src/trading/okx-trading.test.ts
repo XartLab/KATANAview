@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clientOrderIdOf } from '@katanaview/execution'
 import type { Account, Intent, Order, Trade } from '@katanaview/ledger'
-import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire'
+import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire/trading'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { FAKE_CREDENTIALS } from '../dev/fake-okx-account.ts'
