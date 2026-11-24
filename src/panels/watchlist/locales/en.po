@@ -243,6 +243,10 @@ msgstr "Last"
 msgid "分组名"
 msgstr "Section name"
 
+#: src/panels/watchlist/RemoveSectionDialog.tsx
+msgid "分组和其中的品种都会从这个列表里删掉，不能撤销。"
+msgstr "The section and its instruments will be removed from this list. This can't be undone."
+
 #: src/panels/watchlist/spec.tsx
 msgctxt "tooltip"
 msgid "分组标题行上写组内哪个涨跌统计（只算有行情的品种）"
@@ -272,6 +276,7 @@ msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡�
 msgstr "The list has {0, plural, one {# instrument} other {# instruments}}, all hidden by the search or filters."
 
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/RemoveSectionDialog.tsx
 msgid "删除"
 msgstr "Delete"
 
@@ -291,6 +296,10 @@ msgstr "Delete \"{listName}\" and its {count, plural, one {# instrument} other {
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组（品种留下）"
 msgstr "Delete section (keep instruments)"
+
+#: src/panels/watchlist/RemoveSectionDialog.tsx
+msgid "删除分组「{name}」和其中 {count, plural, other {# 个品种}}？"
+msgstr "Delete section \"{name}\" and its {count, plural, one {# instrument} other {# instruments}}?"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组和其中 {count, plural, other {# 个品种}}"
@@ -337,6 +346,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/panels/watchlist/ImportDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/RangesDialog.tsx
+#: src/panels/watchlist/RemoveSectionDialog.tsx
 msgid "取消"
 msgstr "Cancel"
 
