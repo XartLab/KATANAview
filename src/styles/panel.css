@@ -3412,8 +3412,7 @@ button.kc-object-name:hover {
 .kc-wl-section > :first-child {
   background:
     linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)),
-    linear-gradient(var(--wl-band), var(--wl-band)),
-    var(--bg-100);
+    linear-gradient(var(--wl-band), var(--wl-band)), var(--bg-100);
 }
 /* 分组标题行（#468，照 TradingView 自选的 section）：比品种行矮，组名加粗、灰一档，后面跟个数，组内平均涨跌靠右跟数值列对齐。
    底色（#1061，照 OpenMarket 的表头）：比品种行的底高一级的白色透明度层，跟品种行分开。依据：推导——品种行的底是透明的，
