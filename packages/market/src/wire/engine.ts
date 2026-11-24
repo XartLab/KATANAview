@@ -414,6 +414,8 @@ export type EngineView = {
 }
 
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
+/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），不转发给引擎。 */
+export type EngineInstanceResult = EngineStopResult | { ok: false; error: 'trading_locked'; message: string }
 
 /** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */
 export type EngineSetParamsResult =
@@ -460,8 +462,8 @@ export type EngineHost = {
   watch(push: (view: EngineView) => void): () => void
   /** reason：人填的停止原因（已去空白，空的是 undefined）。 */
   stop(reason?: string): Promise<EngineStopResult>
-  /** 实例的暂停、只停开仓、恢复、停止（reason 同上）。 */
-  instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
+  /** 实例的暂停、只停开仓、恢复、停止（reason 同上）；交易锁锁着时恢复回 trading_locked，不发给引擎。 */
+  instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineInstanceResult>
   /** 改参数：服务先检查（checkSetParams），不过不转发。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 桥收到引擎的下单意图时交给谁（入口接线时装上，#1490）；没装就回拒。 */

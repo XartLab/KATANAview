@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Liquidation } from '@katanaview/market'
+import type { Liquidation } from '@katanaview/market/datafeed'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { FAKE_NOW } from '../../dev/fake-okx-data.ts'
 import { BTC, BTC_INVERSE_PERP, BTC_PERP, collect, createRig, signal, until, type Rig } from '../../dev/okx-rig.ts'

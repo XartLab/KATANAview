@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { MarketScope } from '../catalog'
+import { DEFAULT_THEME, isTheme, type Theme } from '../../styles/appearance'
 
 // 外部小组件（#727，决策记录 0040）：TradingView 的官方小组件，只做参考。这里是纯函数：选哪个小组件、加载哪个脚本、给它什么配置。
 //
@@ -129,12 +130,27 @@ export type WidgetInput = {
   /** 工作区的市场：筛选器按它选市场。 */
   market: MarketScope
   palette: WidgetPalette
+  /** 界面语言（Lingui 当前的语言标签，如 zh-CN、en），换成小组件的 locale 见 widgetLocale。 */
+  locale: string
+  /** 当前主题（根节点的 data-theme），换成小组件的 colorTheme 见 widgetTheme。 */
+  theme: string | undefined
 }
 
 export type WidgetConfig = Record<string, string | number | boolean | readonly string[]>
 
-/** 所有小组件都给的：语言、深色主题。locale 的写法 zh_CN 照文档页的 widget-locales 清单。 */
-const COMMON = { locale: 'zh_CN', colorTheme: 'dark' } as const
+/**
+ * 小组件的语言跟界面语言（#1298）：中文界面 zh_CN，英文界面 en（写法照 TradingView 文档页的 widget-locales 清单）；
+ * 别的语言（用户加的、检查模式的文案 id）TradingView 不一定认，回 en。按主语言判，zh-CN、zh 都算中文，en-US 算英文。
+ */
+export function widgetLocale(locale: string): 'zh_CN' | 'en' {
+  return locale.split('-')[0]?.toLowerCase() === 'zh' ? 'zh_CN' : 'en'
+}
+
+/** 每个主题对应小组件的哪种配色。现在两个主题都是暗色；加主题时这里要补一项（类型会提醒），不认识的按默认主题。 */
+const WIDGET_THEMES: Record<Theme, 'dark' | 'light'> = { console: 'dark', graphite: 'dark' }
+/** 小组件的配色跟当前主题（#1298）。 */
+export const widgetTheme = (theme: string | undefined): 'dark' | 'light' =>
+  WIDGET_THEMES[isTheme(theme) ? theme : DEFAULT_THEME]
 /** 填满格子：文档的完整代码里 width / height 写 "100%"，容器定高。 */
 const FILL = { width: '100%', height: '100%' } as const
 /** 热力图三种：默认值照加载脚本的默认配置表；autosize 跟着容器大小走。 */
@@ -153,12 +169,14 @@ const CURRENCIES = ['EUR', 'USD', 'JPY', 'GBP', 'CHF', 'AUD', 'CAD', 'NZD', 'CNY
 const tvSymbol = (symbol: string) => symbol.trim() || DEFAULT_TV_SYMBOL
 
 /** 小组件的 JSON 配置（写进 script 标签里的那一份）。 */
-export function widgetConfig({ widget, symbol, market, palette }: WidgetInput): WidgetConfig {
+export function widgetConfig({ widget, symbol, market, palette, locale, theme }: WidgetInput): WidgetConfig {
   const background: WidgetConfig = palette.background ? { backgroundColor: palette.background } : {}
+  /** 所有小组件都给的：语言、配色。 */
+  const common = { locale: widgetLocale(locale), colorTheme: widgetTheme(theme) }
   switch (widget) {
     case 'stockHeatmap':
       return {
-        ...COMMON,
+        ...common,
         ...FILL,
         ...HEATMAP,
         dataSource: 'SPX500',
@@ -169,7 +187,7 @@ export function widgetConfig({ widget, symbol, market, palette }: WidgetInput): 
       }
     case 'cryptoHeatmap':
       return {
-        ...COMMON,
+        ...common,
         ...FILL,
         ...HEATMAP,
         dataSource: 'Crypto',
@@ -178,7 +196,7 @@ export function widgetConfig({ widget, symbol, market, palette }: WidgetInput): 
       }
     case 'etfHeatmap':
       return {
-        ...COMMON,
+        ...common,
         ...FILL,
         ...HEATMAP,
         dataSource: 'AllUSEtf',
@@ -188,12 +206,12 @@ export function widgetConfig({ widget, symbol, market, palette }: WidgetInput): 
       }
     case 'forexCrossRates':
       // forex-cross-rates 不认 isTransparent，底色用 backgroundColor。
-      return { ...COMMON, ...FILL, currencies: CURRENCIES, ...background }
+      return { ...common, ...FILL, currencies: CURRENCIES, ...background }
     case 'forexHeatmap':
-      return { ...COMMON, ...FILL, currencies: CURRENCIES, isTransparent: false, ...background }
+      return { ...common, ...FILL, currencies: CURRENCIES, isTransparent: false, ...background }
     case 'screener':
       return {
-        ...COMMON,
+        ...common,
         ...FILL,
         defaultColumn: 'overview',
         defaultScreen: 'general',
@@ -203,7 +221,7 @@ export function widgetConfig({ widget, symbol, market, palette }: WidgetInput): 
       }
     case 'cryptoScreener':
       return {
-        ...COMMON,
+        ...common,
         ...FILL,
         defaultColumn: 'overview',
         screener_type: 'crypto_mkt',
@@ -212,17 +230,17 @@ export function widgetConfig({ widget, symbol, market, palette }: WidgetInput): 
         isTransparent: true,
       }
     case 'economicCalendar':
-      return { ...COMMON, ...FILL, isTransparent: true }
+      return { ...common, ...FILL, isTransparent: true }
     case 'topStories':
-      return { ...COMMON, ...FILL, feedMode: 'all_symbols', displayMode: 'regular', isTransparent: true }
+      return { ...common, ...FILL, feedMode: 'all_symbols', displayMode: 'regular', isTransparent: true }
     case 'symbolInfo':
       // 品种信息按内容定高（加载脚本不给 height 时自己算），只给宽度。
-      return { ...COMMON, symbol: tvSymbol(symbol), width: '100%', isTransparent: true }
+      return { ...common, symbol: tvSymbol(symbol), width: '100%', isTransparent: true }
     case 'companyProfile':
-      return { ...COMMON, ...FILL, symbol: tvSymbol(symbol), isTransparent: true }
+      return { ...common, ...FILL, symbol: tvSymbol(symbol), isTransparent: true }
     case 'fundamentals':
       return {
-        ...COMMON,
+        ...common,
         ...FILL,
         symbol: tvSymbol(symbol),
         displayMode: 'regular',
@@ -232,7 +250,7 @@ export function widgetConfig({ widget, symbol, market, palette }: WidgetInput): 
     case 'technicalAnalysis':
       // 周期 15m 照 widget-integration 教程；showIntervalTabs 让用户在小组件里自己换。
       return {
-        ...COMMON,
+        ...common,
         ...FILL,
         symbol: tvSymbol(symbol),
         interval: '15m',

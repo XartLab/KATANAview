@@ -12,6 +12,8 @@
    不引入 `workspace/`、`shell/`、`agent/`（依赖规则会拦）。
    随鼠标、拖动每秒几十次的视图状态（同组的十字线、可见时间范围）不是修改：不存档，经 `usePanelHost().link` 发给同组别的面板，
    别的面板、别的组、开关没开的，宿主都不会投递（ADR 0012，例：`panels/chart/use-group-sync.ts`）。
+   页签没在前面时面板不挂载，自己发不出声音：要让它的页签在有事时点灯（#2291），在 spec 里写 `attention`，说哪些事算它的
+   （`kit/attention.ts` 的 `sameSymbol('feed', 'alert')`、`anyOf('fill')`）；事件由工作台的事件源发，记号经 `panelAction` 记、切过去清掉。
 6. **数据**：看一个品种的面板用 `kit/resolve-symbol.ts` 的 `useResolvedSymbol(ctx.instance.symbol)`：先认品种（数据源已连接、
    品种目录里有这一条，照 TradingView 先 resolveSymbol 再取数据），状态是 `ready` 才订阅；之前的各种状态（未选品种、未连接、
    目录在取、目录没取到、数据源里没有这个品种）交给 `kit/SymbolState.tsx` 画空态，面板只给两句话。不放样本数据。

@@ -64,6 +64,11 @@ describe('图层与指标引擎', () => {
     expect(studyLabel(studyDef('cluster-statistics')!, { session: 'none' })).toBe('簇统计')
   })
 
+  it('大单的最小量、最大量是 0 时图例写「自动」「不限」，不写「0 0」（#1132）；给了数照写数', () => {
+    expect(studyLabel(studyDef('big-trades')!, {})).toBe('大单 分开（买卖各算一个） 自动 不限')
+    expect(studyLabel(studyDef('big-trades')!, { minVolume: 5, maxVolume: 50 })).toBe('大单 分开（买卖各算一个） 5 50')
+  })
+
   it('选项参数在参数窗里是下拉', () => {
     const inputs = layerInputs({ id: 'l', ref: 'delta', hidden: false })
     if (typeof inputs === 'string') throw new Error(inputs)

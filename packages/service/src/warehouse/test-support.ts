@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { OHLCV_INTERVAL_NS, RTYPE, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
+import { OHLCV_INTERVAL_NS, RTYPE, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'
 
 // 仓库测试用的合成数据：固定种子的伪随机（mulberry32，同 #1621 的基准），不联网、不含任何真实行情。
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ServedSource, ServiceClock } from '@katanaview/market/wire'
+import type { ServedSource } from '@katanaview/market/wire/source'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { describe, expect, it } from 'vite-plus/test'
 import { createDerivativesWatch, perpSource, WATCH_MAX, type WatchScope } from './derivatives-watch.ts'
 

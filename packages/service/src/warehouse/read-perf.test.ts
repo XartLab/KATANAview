@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
-import type { RecordOf } from '@katanaview/market/wire'
+import type { RecordOf } from '@katanaview/market/wire/standard/records'
 import { DAY_MS, MS, makeBars } from './test-support.ts'
 import { openWarehouse, type Warehouse } from './warehouse.ts'
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { EngineInstanceCommand, EngineInstanceState } from '@katanaview/market/wire'
+import type { EngineInstanceCommand, EngineInstanceState } from '@katanaview/market/wire/engine'
 import { WebSocket } from 'ws'
 import { bridgeFrame, defaultInstances, startFakeEngine, type FakeEngine } from './fake-engine.ts'
 

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A-share \"paused until\" times are in Beijing time.** When an A-share data source fails several times in a row and pauses for a minute, the message now says when it resumes in Beijing time, the clock A-share traders read, instead of UTC."
+time: 2026-11-12T15:45:00Z

@@ -106,6 +106,23 @@ export type ScriptObjectDef = {
   text?: string
 }
 
+/** 仓位规模（照 Pine strategy() 的 default_qty_type）：固定数量、权益的百分比、固定金额。 */
+export const STRATEGY_QTY_TYPES = ['fixed', 'percent_of_equity', 'cash'] as const
+export type StrategyQtyType = (typeof STRATEGY_QTY_TYPES)[number]
+
+/**
+ * 策略的设置（决策记录 2026-11-15「脚本策略接口」，照 Pine strategy() 的 initial_capital、commission_value（百分比）、slippage（跳数）、
+ * default_qty_type / default_qty_value 的概念；默认值照 Pine v6 参考手册记的，待核对）。signals 是信号号的名字（`strategyEntry(i, …)` 的 i），报告与标记上写。
+ */
+export type ScriptStrategy = {
+  initial_capital: number
+  commission_percent: number
+  slippage_ticks: number
+  qty_type: StrategyQtyType
+  qty_value: number
+  signals: string[]
+}
+
 export type ScriptDefinition = {
   title: string
   /** 叠在主图上（价格坐标），否则开一格副图。 */
@@ -120,6 +137,8 @@ export type ScriptDefinition = {
   levels?: ScriptLevel[]
   level_bands?: ScriptLevelBand[]
   objects?: ScriptObjectDef[]
+  /** 写了就是策略脚本：加到图上即在回放撮合上跑出报告；没写是 undefined（指标）。 */
+  strategy?: ScriptStrategy
   source: string
 }
 
@@ -139,6 +158,22 @@ export const MAX_OBJECT_WIDTH = 4
 export const RECT_OPACITY = 0.15
 /** 按根着色的调色板最多几色。 */
 export const MAX_PALETTE = 8
+/** 策略的默认值（照 Pine v6 strategy() 的默认：初始资金 1,000,000、数量 1 手、手续费与滑点 0；待核对）。 */
+export const STRATEGY_DEFAULTS = {
+  initial_capital: 1_000_000,
+  commission_percent: 0,
+  slippage_ticks: 0,
+  qty_type: 'fixed',
+  qty_value: 1,
+} as const satisfies Omit<ScriptStrategy, 'signals'>
+/** 初始资金的上限（1e12）：再大 Dec 也算得了，但没有真实账户这么大，多半是写错了。 */
+export const MAX_CAPITAL = 1e12
+/** 手续费百分比的上限：10%，没有交易所收这么多，再大多半是把小数当成了百分比。 */
+export const MAX_COMMISSION_PERCENT = 10
+/** 滑点跳数的上限：100 跳（起步值，待定；Pine 没写上限）。 */
+export const MAX_SLIPPAGE_TICKS = 100
+/** 信号名最多几个（信号号 0 到 MAX_SIGNALS - 1 有名字，别的写成 #号）。 */
+export const MAX_SIGNALS = 16
 const FILL_OPACITY = 0.15
 const LEVEL_BAND_OPACITY = 0.1
 /** 按根背景的默认不透明度：整块图都涂，要淡才不盖住 K 线（照 Pine bgcolor 常用的九成透明）。 */
@@ -644,8 +679,68 @@ export const DEFINITION_WORDS: readonly DefinitionWord[] = [
       return { value, problems }
     },
   },
+  {
+    name: 'strategy',
+    note:
+      '策略设置（可不写；写了就是策略脚本，加到图上即在回放撮合上跑出策略报告，交易画在图上）：{ ' +
+      `"initial_capital"?（初始资金，默认 ${STRATEGY_DEFAULTS.initial_capital}）, "commission_percent"?（每笔成交额的手续费百分比，0 到 ${MAX_COMMISSION_PERCENT}，默认 0）, ` +
+      `"slippage_ticks"?（市价成交价往不利方向加的跳数，0 到 ${MAX_SLIPPAGE_TICKS} 的整数，默认 0）, "qty_type"?（${STRATEGY_QTY_TYPES.join('|')}，默认 fixed）, ` +
+      `"qty_value"?（fixed 是数量，percent_of_equity 是权益的百分比，cash 是金额，默认 1）, "signals"?（信号名，最多 ${MAX_SIGNALS} 个，第 i 个是信号号 i 的名字） }。` +
+      '脚本里 strategyEntry(信号号, 方向 1 多 / -1 空, 数量 0 用默认) 进场，strategyClose(信号号) 平那一笔，strategyCloseAll() 全平；' +
+      '只有一个净仓位：同向再进忽略，反向进场先平再开；第 i 根收盘时调的在第 i+1 根开盘按市价成交',
+    read: (raw) => {
+      if (raw === undefined) return { problems: [] }
+      if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { problems: [t`strategy 要是一个对象`] }
+      const item = raw as Record<string, unknown>
+      const problems: string[] = []
+      const number = (field: keyof typeof STRATEGY_DEFAULTS, min: number, max: number, integer = false): number => {
+        const value = item[field] === undefined ? STRATEGY_DEFAULTS[field] : item[field]
+        if (
+          typeof value !== 'number' ||
+          !Number.isFinite(value) ||
+          value < min ||
+          value > max ||
+          (integer && !Number.isInteger(value))
+        ) {
+          problems.push(
+            integer
+              ? t`strategy.${field} 要是 ${min} 到 ${max} 的整数`
+              : t`strategy.${field} 要是 ${min} 到 ${max} 的数`,
+          )
+          return STRATEGY_DEFAULTS[field] as number
+        }
+        return value
+      }
+      const initial = number('initial_capital', 1, MAX_CAPITAL)
+      const commission = number('commission_percent', 0, MAX_COMMISSION_PERCENT)
+      const slippage = number('slippage_ticks', 0, MAX_SLIPPAGE_TICKS, true)
+      const qtyType = item.qty_type === undefined ? STRATEGY_DEFAULTS.qty_type : item.qty_type
+      if (!STRATEGY_QTY_TYPES.includes(qtyType as StrategyQtyType))
+        problems.push(t`strategy.qty_type 只能是 ${STRATEGY_QTY_TYPES.join(', ')}`)
+      const qtyValue = item.qty_value === undefined ? STRATEGY_DEFAULTS.qty_value : item.qty_value
+      const qtyMax = qtyType === 'percent_of_equity' ? 100 : MAX_CAPITAL
+      if (typeof qtyValue !== 'number' || !Number.isFinite(qtyValue) || qtyValue <= 0 || qtyValue > qtyMax)
+        problems.push(t`strategy.qty_value 要是大于 0、不超过 ${qtyMax} 的数`)
+      const signals = item.signals === undefined ? [] : item.signals
+      if (!Array.isArray(signals) || signals.length > MAX_SIGNALS || !signals.every(isTitle))
+        problems.push(t`strategy.signals 要是最多 ${MAX_SIGNALS} 个名字（每个 1 到 ${MAX_TITLE} 个字）`)
+      const value: ScriptStrategy = {
+        initial_capital: initial,
+        commission_percent: commission,
+        slippage_ticks: slippage,
+        qty_type: qtyType as StrategyQtyType,
+        qty_value: typeof qtyValue === 'number' ? qtyValue : STRATEGY_DEFAULTS.qty_value,
+        signals: Array.isArray(signals) ? (signals as string[]).map((name) => String(name).trim()) : [],
+      }
+      return { value, problems }
+    },
+  },
 ]
 /* oxlint-enable katana-i18n/no-cjk-literal */
+
+/** 信号号的名字：声明里给了用它，没给写成 #号。 */
+export const signalName = (strategy: { signals: readonly string[] }, signal: number): string =>
+  strategy.signals[signal] ?? `#${signal}`
 
 /** 按表的顺序逐词读 record，返回读到的值与全部报错。 */
 export function readWords(

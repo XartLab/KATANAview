@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
 import { Trans, useLingui } from '@lingui/react/macro'
-import {
-  ENGINE_STOP_REASON_MAX,
-  type EngineBudgetState,
-  type EngineGuardMode,
-  type EngineOrderRejectRecord,
-  type EngineSnapshot,
-} from '@katanaview/market/wire'
+import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/engine'

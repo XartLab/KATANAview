@@ -1,0 +1,395 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vite-plus/test'
+import { BUNDLED_SOURCES, loadPine, type PineBar, type SessionOutcome } from './index'
+
+const wasm = readFileSync(fileURLToPath(new URL('../wasm/pine.wasm', import.meta.url)))
+
+// 固定种子的随机游走：哪台机器上都是同一份 K 线。
+function walk(count: number): PineBar[] {
+  let seed = 12345
+  const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296
+  let close = 90000
+  return Array.from({ length: count }, (_, index) => {
+    const open = close
+    close = Math.max(1, open * (1 + (random() - 0.5) * 0.01))
+    const high = Math.max(open, close) * (1 + random() * 0.002)
+    const low = Math.min(open, close) * (1 - random() * 0.002)
+    return [1.7e12 + index * 300_000, open, high, low, close, 100 + random() * 900] as const
+  })
+}
+
+const BARS = walk(2000)
+const CLOSE = BARS.map((bar) => bar[4])
+const request = (source: string) => ({ source, bars: BARS, intervalMs: 300_000, ticker: 'SIM1USDT', tick: 0.1 })
+
+// 对数用的另一份实现，照定义直接写（不调仓库里别的指标代码）。
+function wilderRsi(close: readonly number[], length: number): (number | null)[] {
+  const out: (number | null)[] = Array(close.length).fill(null)
+  let gain = 0
+  let loss = 0
+  for (let index = 1; index < close.length; index++) {
+    const change = close[index] - close[index - 1]
+    const up = Math.max(change, 0)
+    const down = Math.max(-change, 0)
+    if (index <= length) {
+      gain += up / length
+      loss += down / length
+    } else {
+      gain = (gain * (length - 1) + up) / length
+      loss = (loss * (length - 1) + down) / length
+    }
+    if (index >= length) out[index] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss)
+  }
+  return out
+}
+
+function sma(close: readonly number[], length: number): (number | null)[] {
+  return close.map((_, index) =>
+    index < length - 1
+      ? null
+      : close.slice(index - length + 1, index + 1).reduce((sum, value) => sum + value, 0) / length,
+  )
+}
+
+/** 两条序列在都有值的位置上最大差多少，以及比了多少个位置。 */
+function compare(got: readonly (number | null)[], want: readonly (number | null)[]) {
+  let worst = 0
+  let compared = 0
+  got.forEach((value, index) => {
+    const expected = want[index]
+    if (value === null || expected === null) return
+    worst = Math.max(worst, Math.abs(value - expected))
+    compared += 1
+  })
+  return { worst, compared }
+}
+
+describe('Pine 引擎（wasm）', () => {
+  it('ta.rsi 与 ta.sma 跟照定义写的另一份实现逐根对得上', async () => {
+    const pine = await loadPine(wasm)
+    const result = pine.run(
+      request('//@version=6\nindicator("对数")\nplot(ta.rsi(close, 14), "RSI")\nplot(ta.sma(close, 20), "SMA")\n'),
+    )
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    expect(result.bars).toBe(BARS.length)
+    expect(result.plots.map((plot) => plot.title)).toEqual(['RSI', 'SMA'])
+    const rsi = compare(result.plots[0].values, wilderRsi(CLOSE, 14))
+    expect(rsi.compared).toBeGreaterThan(BARS.length - 20)
+    expect(rsi.worst).toBeLessThan(1e-9)
+    const average = compare(result.plots[1].values, sma(CLOSE, 20))
+    expect(average.compared).toBe(BARS.length - 19)
+    expect(average.worst).toBeLessThan(1e-6)
+  })
+
+  it('策略脚本出成交与期末权益；指标脚本没有策略报告', async () => {
+    const pine = await loadPine(wasm)
+    const strategy = pine.run(
+      request(
+        [
+          '//@version=6',
+          'strategy("均线交叉", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=10)',
+          'fast = ta.sma(close, 10)',
+          'slow = ta.sma(close, 30)',
+          'if ta.crossover(fast, slow)',
+          '    strategy.entry("L", strategy.long)',
+          'if ta.crossunder(fast, slow)',
+          '    strategy.close("L")',
+          'plot(fast)',
+          '',
+        ].join('\n'),
+      ),
+    )
+    if (!strategy.ok) throw new Error(JSON.stringify(strategy))
+    expect(strategy.overlay).toBe(true)
+    expect(strategy.strategy?.closed).toBeGreaterThan(5)
+    expect(strategy.strategy?.equity.at(-1)).toBeGreaterThan(0)
+    const indicator = pine.run(request('//@version=6\nindicator("x")\nplot(close)\n'))
+    expect(indicator.ok && indicator.strategy).toBeNull()
+  })
+
+  it('写错的脚本回诊断，不抛错；引擎接着还能用', async () => {
+    const pine = await loadPine(wasm)
+    const bad = pine.run(request('//@version=6\nindicator("x")\nplot(ta.nope(close))\n'))
+    expect(bad.ok).toBe(false)
+    const messages = bad.ok ? [] : (bad.diagnostics ?? []).map((item) => item.message)
+    expect(messages).toEqual([expect.stringContaining('ta.nope')])
+    // 上游文案里的产品名换成了中性说法。
+    expect(messages.join('')).not.toMatch(/degenview/i)
+    expect(bad.ok ? 0 : bad.diagnostics?.[0].range.start.line).toBe(3)
+    expect(pine.run(request('//@version=6\nindicator("x")\nplot(close)\n')).ok).toBe(true)
+  })
+
+  it('自带的 20 个指标都编得过、跑得出线', async () => {
+    const pine = await loadPine(wasm)
+    const list = pine.bundled()
+    expect(list).toHaveLength(20)
+    expect(list.map((item) => item.id)).toContain('ichimoku-cloud')
+    // 同步取的源码跟 wasm 交回的是同一份、同样的 id。
+    expect(Object.keys(BUNDLED_SOURCES).sort()).toEqual(list.map((item) => item.id).sort())
+    for (const item of list) expect(BUNDLED_SOURCES[item.id]).toBe(item.source)
+    expect(list.map((item) => item.source).join('')).not.toMatch(/degenview/i)
+    const failed: string[] = []
+    for (const item of list) {
+      const result = pine.run(request(item.source))
+      if (!result.ok) failed.push(`${item.id}: ${JSON.stringify(result).slice(0, 160)}`)
+      else {
+        // 画线的看 plot 有没有值；只画标记的（威廉分形）看标记的个数。
+        const lines = result.plots.some((plot) => plot.values.some((value) => value !== null))
+        if (!lines && result.markers.every((marker) => marker.points.length === 0))
+          failed.push(`${item.id}: 什么都没画`)
+      }
+    }
+    expect(failed).toEqual([])
+  })
+
+  it('交回 plot 的颜色、水平线、标记与填充的内容，不只是个数', async () => {
+    const pine = await loadPine(wasm)
+    const result = pine.run(
+      request(
+        [
+          '//@version=6',
+          'indicator("画面", overlay=true)',
+          'a = ta.sma(close, 10)',
+          'b = ta.sma(close, 30)',
+          'fast = plot(a, "快", color=color.new(#ff0000, 0))',
+          'slow = plot(b, "慢", color=#0000ff)',
+          'fill(fast, slow, color=color.new(color.green, 80))',
+          'hline(100, "线", color=color.gray)',
+          'plotshape(ta.crossover(a, b), "上穿", style=shape.triangleup, location=location.belowbar, color=color.green, text="多")',
+          'bgcolor(close > open ? color.new(color.green, 90) : na)',
+          'barcolor(close > open ? color.blue : na)',
+        ].join('\n'),
+      ),
+    )
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    expect(result.plots[0]).toMatchObject({ title: '快', color: '#ff0000ff', shown: true, style: 'line' })
+    expect(result.plots[1].color).toBe('#0000ffff')
+    expect(result.hlines).toEqual([expect.objectContaining({ value: 100, title: '线' })])
+    expect(result.fills).toEqual([expect.objectContaining({ plot_a: result.plots[0].id, plot_b: result.plots[1].id })])
+    expect(result.fills[0].colors.at(-1)).toMatch(/^#[0-9a-f]{8}$/)
+    const marker = result.markers[0]
+    expect(marker).toMatchObject({ shape: 'shape.triangleup', location: 'belowbar' })
+    expect(marker.points.length).toBeGreaterThan(3)
+    expect(marker.points[0]).toMatchObject({ text: '多' })
+    // 标记点的 bar 就是快线上穿慢线的那一根：快线这一根在慢线上方、上一根不在。
+    const fast = result.plots[0].values
+    const slow = result.plots[1].values
+    for (const point of marker.points) {
+      expect(fast[point.bar]! > slow[point.bar]!).toBe(true)
+      expect(fast[point.bar - 1]! <= slow[point.bar - 1]!).toBe(true)
+    }
+    expect(result.backgrounds[0].colors.filter(Boolean).length).toBeGreaterThan(100)
+    expect(result.bar_colors[0].colors.filter(Boolean).length).toBeGreaterThan(100)
+  })
+
+  it('输入参数：交回声明的表，传值改参数，类型不对的用默认', async () => {
+    const pine = await loadPine(wasm)
+    const source =
+      '//@version=6\nindicator("参数")\nlength = input.int(14, "长度", minval=1, maxval=100)\nplot(ta.sma(close, length), "SMA")\n'
+    const base = pine.run(request(source))
+    if (!base.ok) throw new Error(JSON.stringify(base))
+    expect(base.inputs).toEqual([
+      expect.objectContaining({ id: 'length', kind: 'int', default: 14, title: '长度', min: 1, max: 100 }),
+    ])
+    expect(base.declaration).toMatchObject({ title: '参数', overlay: false, kind: 'indicator' })
+    const changed = pine.run({ ...request(source), inputs: { length: 50 } })
+    if (!changed.ok) throw new Error(JSON.stringify(changed))
+    expect(compare(changed.plots[0].values, sma(CLOSE, 50)).worst).toBeLessThan(1e-6)
+    // 类型对不上：照默认的 14 算。
+    const wrong = pine.run({ ...request(source), inputs: { length: 'x' } })
+    if (!wrong.ok) throw new Error(JSON.stringify(wrong))
+    expect(compare(wrong.plots[0].values, sma(CLOSE, 14)).worst).toBeLessThan(1e-6)
+  })
+
+  it('plot 的 offset 不套：往后挪的部分交回原值，由宿主画到未来', async () => {
+    const pine = await loadPine(wasm)
+    const result = pine.run(request('//@version=6\nindicator("x", overlay=true)\nplot(close, "后挪", offset=5)\n'))
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    expect(result.plots[0].offset).toBe(5)
+    expect(result.plots[0].values.at(-1)).toBeCloseTo(CLOSE.at(-1)!, 9)
+  })
+
+  it('反复跑不涨内存：每次的缓冲都还回去了', async () => {
+    const pine = await loadPine(wasm)
+    const source = '//@version=6\nindicator("x")\nplot(ta.ema(close, 21))\n'
+    for (let round = 0; round < 5; round++) expect(pine.run(request(source)).ok).toBe(true)
+    const settled = pine.memoryBytes()
+    for (let round = 0; round < 50; round++) expect(pine.run(request(source)).ok).toBe(true)
+    expect(pine.memoryBytes()).toBe(settled)
+  })
+})
+
+describe('符号解析（跳转定义、改名）', () => {
+  const SOURCE = '//@version=6\nindicator("符号")\n数值 = close * 2\nplot(数值 + 数值)\n'
+  const offsetOf = (text: string, nth = 0) => {
+    let at = -1
+    for (let k = 0; k <= nth; k++) at = SOURCE.indexOf(text, at + 1)
+    return at
+  }
+
+  it('使用处找到声明；所有出现的位置是 UTF-16 偏移（名字是中文也对）', async () => {
+    const pine = await loadPine(wasm)
+    const use = offsetOf('数值', 1)
+    const found = pine.symbol(SOURCE, use + 1)
+    if (!found.found) throw new Error('没找到')
+    expect(found.name).toBe('数值')
+    expect(found.range).toEqual([use, use + 2])
+    expect(found.definition).toEqual([offsetOf('数值'), offsetOf('数值') + 2])
+    expect(found.occurrences).toHaveLength(3)
+    expect(SOURCE.slice(...found.occurrences[2])).toBe('数值')
+  })
+
+  it('改名：给全部替换；撞名与非法的名字被拒绝；空白处没有符号', async () => {
+    const pine = await loadPine(wasm)
+    const at = offsetOf('数值') + 1
+    const ok = pine.symbol(SOURCE, at, 'value')
+    if (!ok.found || !ok.rename?.ok) throw new Error(JSON.stringify(ok))
+    expect(ok.rename.edits).toHaveLength(3)
+    const clash = pine.symbol(SOURCE.replace('plot(数值 + 数值)', 'other = 1\nplot(数值 + 数值 + other)'), at, 'other')
+    expect(clash.found && clash.rename).toMatchObject({ ok: false, reason: 'conflict' })
+    const bad = pine.symbol(SOURCE, at, '1abc')
+    expect(bad.found && bad.rename).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(pine.symbol(SOURCE, 3).found).toBe(false)
+  })
+})
+
+describe('符号解析：前面有 UTF-16 里占两个单元的字符（表情）', () => {
+  it('位置仍是 UTF-16 偏移', async () => {
+    const pine = await loadPine(wasm)
+    const source = '//@version=6\n// 表情 😀\nindicator("x")\nvalue = close\nplot(value)\n'
+    const use = source.lastIndexOf('value')
+    const found = pine.symbol(source, use + 1)
+    if (!found.found) throw new Error('没找到')
+    expect(found.definition).toEqual([source.indexOf('value'), source.indexOf('value') + 5])
+    expect(found.range).toEqual([use, use + 5])
+  })
+})
+
+describe('时段统计（手算的 K 线）', () => {
+  const DAY = 86_400_000
+  const HOUR = 3_600_000
+  // 2024-01-01 是周一，UTC 零点。
+  const START = Date.UTC(2024, 0, 1)
+  const daily = (days: [number, number, number, number][]) =>
+    days.map(([open, high, low, close], index): [number, number, number, number, number, number] => [
+      START + index * DAY,
+      open,
+      high,
+      low,
+      close,
+      1,
+    ])
+  // 周一到周五，开高低收：
+  //   一 100 105 95 102
+  //   二 104 106 101 105  跳空高开 2/102，当天低点 101 碰到前收 102（回补）；收阳；最高 106 破前高 105
+  //   三 103 104 100 101  跳空低开（前收 105，最高 104 没碰到）；最低 100 破前低 101；收阴
+  //   四 101 103 99 102   不跳空（开 101 = 前收 101）；最低 99 破前低 100；收阳
+  //   五 102 102 102 102  不跳空；一字，不算阳
+  const week = daily([
+    [100, 105, 95, 102],
+    [104, 106, 101, 105],
+    [103, 104, 100, 101],
+    [101, 103, 99, 102],
+    [102, 102, 102, 102],
+  ])
+  const ask = (pine: Awaited<ReturnType<typeof loadPine>>, outcome: SessionOutcome, filter = {}) =>
+    pine.sessionStats({ bars: week, barMs: DAY, usStock: false, outcome, filter })
+
+  it('日线：四个问题的命中与样本数都跟手算的一致', async () => {
+    const pine = await loadPine(wasm)
+    const counts = (outcome: SessionOutcome) => {
+      const result = ask(pine, outcome)
+      if (!result.ok) throw new Error(result.reason)
+      return [result.estimate.hits, result.estimate.n]
+    }
+    expect(counts('day_up')).toEqual([3, 5])
+    expect(counts('prior_high_break')).toEqual([1, 4])
+    expect(counts('prior_low_break')).toEqual([2, 4])
+    expect(counts('gap_fill')).toEqual([1, 2])
+    const result = ask(pine, 'day_up')
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.sessions).toBe(5)
+    expect(result.span).toEqual([
+      [2024, 1, 1],
+      [2024, 1, 5],
+    ])
+    expect(result.estimate.proportion).toBeCloseTo(0.6, 12)
+    // 5 天样本太小：两半各不足 10 天，不给稳定性对比。
+    expect(result.stability).toBeNull()
+    expect(result.per_year).toEqual([{ year: 2024, estimate: result.estimate }])
+  })
+
+  it('条件缩小样本：只看周二的收阳；跳空高开的日子里回补率', async () => {
+    const pine = await loadPine(wasm)
+    const tuesday = ask(pine, 'day_up', { weekdays: ['Tue'] })
+    expect(tuesday.ok && [tuesday.estimate.hits, tuesday.estimate.n]).toEqual([1, 1])
+    const gapUp = ask(pine, 'gap_fill', { gap: 'up' })
+    expect(gapUp.ok && [gapUp.estimate.hits, gapUp.estimate.n]).toEqual([1, 1])
+    const gapDown = ask(pine, 'gap_fill', { gap: 'down' })
+    expect(gapDown.ok && [gapDown.estimate.hits, gapDown.estimate.n]).toEqual([0, 1])
+    // 缺口大小：周二的缺口是 2/102≈1.96%，要求至少 3% 就一天也不剩。
+    const big = ask(pine, 'gap_fill', { gap_min_pct: 3 })
+    expect(big.ok && [big.estimate.hits, big.estimate.n, big.estimate.proportion, big.estimate.interval]).toEqual([
+      0,
+      0,
+      null,
+      null,
+    ])
+  })
+
+  it('小时线：第一根的高低被后面哪一根破了，带第几根的分位', async () => {
+    const pine = await loadPine(wasm)
+    const tuesday = START + DAY
+    const hour = (day: number, index: number, high: number, low: number) =>
+      [day + index * HOUR, 7, high, low, 7, 1] as [number, number, number, number, number, number]
+    const bars = [
+      // 周二：第一根高 10 低 5；第二根高 11 破了高点；第三根低 4 破了低点。
+      hour(tuesday, 0, 10, 5),
+      hour(tuesday, 1, 11, 6),
+      hour(tuesday, 2, 9, 4),
+      // 周三：后两根都没破。
+      hour(tuesday + DAY, 0, 10, 5),
+      hour(tuesday + DAY, 1, 9, 6),
+      hour(tuesday + DAY, 2, 9.5, 5.5),
+    ]
+    const high = pine.sessionStats({ bars, barMs: HOUR, usStock: false, outcome: 'first_bar_high_break' })
+    if (!high.ok) throw new Error(high.reason)
+    expect([high.estimate.hits, high.estimate.n, high.intraday]).toEqual([1, 2, true])
+    expect(high.timing).toMatchObject({ n: 1, median: 1 })
+    const low = pine.sessionStats({ bars, barMs: HOUR, usStock: false, outcome: 'first_bar_low_break' })
+    if (!low.ok) throw new Error(low.reason)
+    expect([low.estimate.hits, low.estimate.n]).toEqual([1, 2])
+    expect(low.timing).toMatchObject({ n: 1, median: 2 })
+  })
+
+  it('没有答案的几种情况各有原因，请求写错了也不静默当成别的', async () => {
+    const pine = await loadPine(wasm)
+    expect(pine.sessionStats({ bars: [], barMs: DAY, usStock: false, outcome: 'day_up' })).toEqual({
+      ok: false,
+      reason: 'no_bars',
+    })
+    expect(pine.sessionStats({ bars: week, barMs: 2 * DAY, usStock: false, outcome: 'day_up' })).toEqual({
+      ok: false,
+      reason: 'too_coarse',
+    })
+    expect(ask(pine, 'first_bar_high_break')).toEqual({ ok: false, reason: 'needs_intraday' })
+    expect(ask(pine, 'nope' as SessionOutcome)).toEqual({ ok: false, reason: 'unknown_outcome' })
+    expect(ask(pine, 'day_up', { gap: 'sideways' })).toEqual({ ok: false, reason: 'bad_filter' })
+    expect(ask(pine, 'day_up', { weekdays: ['Mon', 'Funday'] })).toEqual({ ok: false, reason: 'bad_filter' })
+  })
+
+  it('没有跳空的市场问回补率：样本是 0，带「没有跳空」的说明', async () => {
+    const pine = await loadPine(wasm)
+    const flat = daily([
+      [100, 101, 99, 100],
+      [100, 101, 99, 100],
+      [100, 101, 99, 100],
+    ])
+    const result = pine.sessionStats({ bars: flat, barMs: DAY, usStock: false, outcome: 'gap_fill' })
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.estimate.n).toBe(0)
+    expect(result.notes).toContain('no_gaps')
+  })
+})

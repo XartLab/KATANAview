@@ -6,12 +6,8 @@
 
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
-import {
-  checkParams,
-  parseParamsSchema,
-  type EngineInstanceCommand,
-  type EngineInstanceState,
-} from '@katanaview/market/wire'
+import { checkParams, parseParamsSchema } from '@katanaview/market/wire/engine-params'
+import { type EngineInstanceCommand, type EngineInstanceState } from '@katanaview/market/wire/engine'
 
 type Frame = Record<string, unknown>
 

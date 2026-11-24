@@ -3,24 +3,21 @@
 
 import { t } from '@lingui/core/macro'
 import type { LedState } from '../../ui/Led'
-import { BUDGET_FIELDS, instanceBudgetSchema } from '@katanaview/market/wire'
+import { BUDGET_FIELDS, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
+import type { EngineGuardMode, EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
+import type { EngineBudgetState, InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import type {
-  EngineGuardMode,
-  EngineOrderCheck,
-  EngineBudgetState,
-  InstanceBudget,
   EngineCatalogEntry,
   EngineInstance,
   EngineInstanceCommand,
   EngineInstanceState,
-  ParamProperty,
-  ParamsSchema,
   EngineFill,
   EngineIntervention,
   EngineOrder,
   EngineSnapshot,
   EngineStrategy,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/engine'
+import type { ParamProperty, ParamsSchema } from '@katanaview/market/wire/engine-params'
 
 /** Nautilus 的终态订单状态（OrderStatus）：这些不再是「挂着的单」。 */
 const FINISHED = new Set(['FILLED', 'CANCELED', 'REJECTED', 'EXPIRED', 'DENIED'])

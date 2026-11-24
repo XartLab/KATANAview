@@ -8,19 +8,20 @@
 //   GET    /tasks/runs/<id>                {run}（带每一步）
 //   POST   /tasks/runs/<id>/stop           人点停 → {run}
 //   POST   /tasks/runs/<id>/rerun          按当时的任务再跑一次 → {run}
-//   GET    /tasks/pending                  等页面执行的工具调用 {pending: [{runId, callId, agent, name, arguments}]}
-//   POST   /tasks/runs/<id>/tool-result    {callId, text, isError} → {ok: true}；没有这个等待中的调用 404
+// 运行里的工具调用放进页面待执行队列，页面经 /page-calls 取走与交回（page-calls/route.ts）。
 // 服务没开时不跑：任务只在这个进程里被调度；开服务时错过的定时按任务的策略补一次或跳过（scheduler.ts）。过的关同别的接口：Host、Origin、Bearer token。
 
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { dirname, join } from 'node:path'
-import type { Role, ServiceClock } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { ChatService } from '../chat/route.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import type { InboxService } from '../inbox/route.ts'
+import type { PageCallsService } from '../page-calls/queue.ts'
 import { systemClock } from '../sources.ts'
 import { createFiredMarkers } from './fired-marker.ts'
 import { createRuns, type Run, type RunVia } from './runs.ts'
@@ -59,6 +60,8 @@ export function createTasksService(options: {
   dataDir?: string
   chat: ChatService
   inbox: InboxService
+  /** 运行里的工具调用停在这里等页面执行（与 MCP 共用）。 */
+  calls: PageCallsService
 }): TasksService {
   const scopes = new Map<Principal, Scope>()
   const clocks = new Map<Principal, ServiceClock>()
@@ -80,6 +83,7 @@ export function createTasksService(options: {
       clock,
       chat: options.chat,
       inbox: options.inbox.of(principal),
+      calls: options.calls.of(principal),
       ...(dir ? { path: join(dir, 'runs.json') } : {}),
     })
     const save = () => {
@@ -147,9 +151,6 @@ const summary = (run: Run) => {
   return { ...rest, stepCount: steps.length }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
 export async function routeTasks(
   service: TasksService | undefined,
   request: IncomingMessage,
@@ -185,11 +186,7 @@ export async function routeTasks(
       scope.save()
       return reply(200, { task })
     }
-    if (pathname === `${TASKS_PATH}/pending`) {
-      if (method !== 'GET') return reply(405, { error: 'method_not_allowed' })
-      return reply(200, { pending: scope.runs.pending() })
-    }
-    const runMatch = /^\/tasks\/runs\/([^/]+)(?:\/(stop|rerun|tool-result))?$/.exec(pathname)
+    const runMatch = /^\/tasks\/runs\/([^/]+)(?:\/(stop|rerun))?$/.exec(pathname)
     if (runMatch) {
       const run = scope.runs.get(decodeURIComponent(runMatch[1]!))
       if (!run) return reply(404, { error: 'not_found' })
@@ -201,23 +198,10 @@ export async function routeTasks(
         scope.runs.stop(run.id)
         return reply(200, { run })
       }
-      if (action === 'rerun') {
-        const task = scope.tasks.find((item) => item.id === run.taskId)
-        if (!task) return reply(404, { error: 'task_gone' })
-        const started = scope.start(task, 'rerun')
-        return started ? reply(200, { run: started }) : reply(409, { error: 'busy' })
-      }
-      const body = await readJson(request, MAX_REQUEST)
-      if (
-        !isRecord(body) ||
-        typeof body.callId !== 'string' ||
-        typeof body.text !== 'string' ||
-        typeof body.isError !== 'boolean'
-      )
-        return reply(400, { error: 'invalid' })
-      return scope.runs.toolResult(run.id, body.callId, { text: body.text, isError: body.isError })
-        ? reply(200, { ok: true })
-        : reply(404, { error: 'not_found' })
+      const task = scope.tasks.find((item) => item.id === run.taskId)
+      if (!task) return reply(404, { error: 'task_gone' })
+      const started = scope.start(task, 'rerun')
+      return started ? reply(200, { run: started }) : reply(409, { error: 'busy' })
     }
     const taskMatch = /^\/tasks\/([^/]+)(?:\/(run))?$/.exec(pathname)
     if (!taskMatch) return reply(404, { error: 'not_found' })

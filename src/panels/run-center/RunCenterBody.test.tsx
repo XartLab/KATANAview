@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineSnapshot } from '@katanaview/market/wire'
+import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
@@ -253,7 +253,10 @@ describe('运行中心', () => {
     ])
     const html = render(connected(snapshot))
     for (const head of ['时间', '动作', '来源', '原因', '结果'])
-      expect(html).toContain(`<span class="k-grid-head-text">${head}</span>`)
+      // 表头的字多包了一层（列头可以带小字副标题，KatanaUI#58 所在的版本）。
+      expect(html).toContain(
+        `<span class="k-grid-head-text"><span class="k-grid-head-name"><span>${head}</span></span></span>`,
+      )
     const cells = (needle: string) => html.match(new RegExp(`role="cell"[^>]*>${needle}</div>`, 'g'))?.length ?? 0
     expect(html).toMatch(/>停止<\/div><div[^>]*>面板<\/div><div[^>]*>核对仓位<\/div>/)
     expect(html).toMatch(/>解除停止<\/div><div[^>]*>命令行<\/div><div[^>]*>核对完成<\/div>/)

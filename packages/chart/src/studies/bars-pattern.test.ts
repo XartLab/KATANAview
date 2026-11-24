@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { barsPattern } from './bars-pattern'
-import { resolveInputs, studyDef } from './registry'
+import { computeStudy, needsTrades, resolveInputs, studyDef } from './registry'
 import type { StudyInputs } from './types'
 
 /** 一根柱：开高低收，价位明细每行 [价, 量, 笔数, 主动买, 主动卖]。 */
@@ -39,6 +39,31 @@ const painted = (inputs: StudyInputs = {}, bars: Bar[] = BARS, tick = 0.5) =>
     .filter((index) => index >= 0)
 
 describe('Bars Pattern（照 ATAS BarsPattern.cs）', () => {
+  it('只开 OHLC 的条件不要逐笔（#1156）：普通 K 线上方向、高度照样涂色；开了 Delta 才要逐笔，普通 K 线上不出图', () => {
+    // 普通 OHLCV：没有价位明细、没有主动买入量
+    const plain: Bar[] = [A, B, C, D].map(({ priceVolumes: _rows, buyVolume: _buy, ...rest }) => rest)
+    const paint = (inputs: StudyInputs) =>
+      (computeStudy(def(), plain, inputs, { tick: 0.5, visible: null }).marks?.barColors ?? [])
+        .map((color, index) => (color === null ? -1 : index))
+        .filter((index) => index >= 0)
+    expect(needsTrades(def(), {})).toBe(false)
+    expect(needsTrades(def(), { direction: 'bull', minHeightOn: true, minVolumeOn: true, moreThanSmaOn: true })).toBe(
+      false,
+    )
+    expect(paint({ direction: 'bull' })).toEqual([0, 3])
+    expect(paint({ minHeightOn: true, minHeight: 10 })).toEqual([0, 1])
+    // 开了要逐笔的条件：主动买 / 主动卖 / Delta / 笔数 / 最大量价位的位置，任一个都要；普通 K 线上不出图（computeStudy 给空输出）
+    const needing: StudyInputs[] = [
+      { minDeltaOn: true },
+      { maxBuyOn: true },
+      { minSellOn: true },
+      { maxTradesOn: true },
+      { location: 'body' },
+    ]
+    for (const inputs of needing) expect(needsTrades(def(), inputs)).toBe(true)
+    expect(computeStudy(def(), plain, { minDeltaOn: true }).marks).toBeUndefined()
+  })
+
   it('在注册表里；什么条件也没开时每根都涂默认蓝，输出按柱对齐', () => {
     expect(def()).toBeDefined()
     const output = barsPattern(BARS, resolveInputs(def(), {}), { tick: 0.5, visible: null })

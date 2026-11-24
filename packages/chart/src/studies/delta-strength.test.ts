@@ -25,7 +25,7 @@ const run = (bars: Bar[], inputs: StudyInputs = {}, tick = 0.5) => {
 const UP = '#5bd36b'
 const DOWN = '#ff5a5a'
 
-describe('Delta 强度（照 ATAS DeltaStrength.cs）', () => {
+describe('Delta 强度（照 ATAS DeltaStrength.cs，开关对负 Delta 也生效这一处不同）', () => {
   // Delta = 2 × buy − 100。buy 95 → Delta 90，柱内最高 95：比 94.7%，在 [90%, 98%] 里
   const positive = bar(10, 12, 95, 95, -5)
   // buy 5 → Delta −90，柱内最低 −95：同样 94.7%
@@ -61,13 +61,36 @@ describe('Delta 强度（照 ATAS DeltaStrength.cs）', () => {
     expect(run([bar(10, 12, 90, 95, 0)], { minEnabled: false })).toHaveLength(1)
   })
 
-  it('两个都关整个指标不画', () => {
-    expect(run([positive, negative], { maxEnabled: false, minEnabled: false })).toEqual([])
+  it('负 Delta 一边也一样（#1149，跟 ATAS 不同）：只开最大值只查最大值边界，只开最小值只查最小值边界', () => {
+    // Delta −100 / 最低 −100 = 100% > 98%：只开最小值时不查最大值，画；只开最大值时照查，不画
+    expect(run([bar(12, 10, 0, 0, -100)], { maxEnabled: false })).toHaveLength(1)
+    expect(run([bar(12, 10, 0, 0, -100)], { minEnabled: false })).toEqual([])
+    // Delta −80 / 最低 −95 = 84% < 90%：只开最大值时不查最小值，画；只开最小值时照查，不画
+    expect(run([bar(12, 10, 10, 0, -95)], { minEnabled: false })).toHaveLength(1)
+    expect(run([bar(12, 10, 10, 0, -95)], { maxEnabled: false })).toEqual([])
   })
 
-  it('负 Delta 一边跟 ATAS 一样不看开关', () => {
-    expect(run([bar(12, 10, 0, 0, -100)], { maxEnabled: false })).toEqual([])
-    expect(run([negative], { minEnabled: false })).toHaveLength(1)
+  it('正负两边对称：同样的比例、同样的开关，正 Delta 画几个点，负 Delta 就画几个', () => {
+    const cases = [
+      [100, 100],
+      [95, 95],
+      [90, 95],
+      [99, 100],
+    ] as const
+    for (const maxEnabled of [true, false])
+      for (const minEnabled of [true, false]) {
+        const inputs = { maxEnabled, minEnabled }
+        for (const [buy, high] of cases) {
+          // 正：Delta = 2 × buy − 100、柱内最高 high；负：镜像过来，Delta = 100 − 2 × buy、柱内最低 −high
+          const up = run([bar(10, 12, buy, high, 0)], inputs).length
+          const down = run([bar(12, 10, 100 - buy, 0, -high)], inputs).length
+          expect([buy, high, maxEnabled, minEnabled, down]).toEqual([buy, high, maxEnabled, minEnabled, up])
+        }
+      }
+  })
+
+  it('两个都关整个指标不画', () => {
+    expect(run([positive, negative], { maxEnabled: false, minEnabled: false })).toEqual([])
   })
 
   it('K 线方向过滤：看涨收 > 开、看跌收 < 开、任意', () => {
