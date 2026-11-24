@@ -277,6 +277,7 @@ export const watchlistSpec: PanelSpec = {
   fields,
   columns,
   tools,
+  showsOwnTitle: true,
   dialogs: {
     lists: ListsDialog,
     symbolNote: SymbolNoteDialog,

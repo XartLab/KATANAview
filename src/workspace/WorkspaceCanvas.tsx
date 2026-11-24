@@ -191,7 +191,12 @@ function ActivePanel({
   const Body = spec.Body
   return (
     <>
-      <PaneFrame {...frame} ctx={ctx} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}>
+      <PaneFrame
+        {...frame}
+        ctx={ctx}
+        toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}
+        showsOwnTitle={spec.showsOwnTitle}
+      >
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
             <Body ctx={ctx} />

@@ -128,6 +128,7 @@ export function PaneFrame({
   activeWidgetIndex,
   position,
   toolbar,
+  showsOwnTitle = false,
   catalog,
   focused,
   maximized,
@@ -149,6 +150,8 @@ export function PaneFrame({
   /** 格子在工作区里的序号（从 1 起），让同名格子（两个空白区域、两张同品种图表）在读屏里分得开。 */
   position: number
   toolbar?: ReactNode
+  /** 工具条上已经写着认得出这个面板的标题（PanelSpec.showsOwnTitle）：头部不再写名字，只给读屏。 */
+  showsOwnTitle?: boolean
   catalog: readonly CatalogEntry[]
   focused: boolean
   maximized: boolean
@@ -204,6 +207,8 @@ export function PaneFrame({
     if (closed && widgets.length > 1) focusTabAfter(event.currentTarget, next)
   }
   const tabbed = widgets.length > 1
+  // 名字只在两种时候藏起来（仍留给读屏）：叠了几个面板，名字写在标签上；工具条自己写着认得出它的标题、又没改过名（#2281）。
+  const titleHidden = tabbed || (!!toolbar && showsOwnTitle && !widget?.title)
   const menu = panelMenuEntries(ctx, {
     catalog,
     hasPanel: widget !== null,
@@ -311,11 +316,10 @@ export function PaneFrame({
               className="kc-panel-header"
               title={title}
               heading={widget ? title : undefined}
-              // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。
-              // 叠了几个面板时名字写在标签上，标题同样只给读屏。
-              headingHidden={tabbed || (!!toolbar && !widget?.title)}
+              // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；看不见时读屏照样能按标题跳到格子。
+              headingHidden={titleHidden}
               classNames={{
-                title: tabbed || (toolbar && !widget?.title) ? 'kc-visually-hidden' : 'kc-pane-title',
+                title: titleHidden ? 'kc-visually-hidden' : 'kc-pane-title',
                 actions: 'kc-pane-actions',
               }}
               toolbar={

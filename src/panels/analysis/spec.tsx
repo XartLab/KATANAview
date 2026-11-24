@@ -184,6 +184,7 @@ export const analysisSpec: PanelSpec = {
       }),
     },
   ],
+  showsOwnTitle: true,
   Body: AnalysisPanelBody,
   dialogs: { myTool: MyToolDialog },
   status: (instance) =>
