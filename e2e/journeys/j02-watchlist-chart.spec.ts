@@ -156,7 +156,14 @@ test('J02 自选与看图', async ({ page, lane }) => {
       }
     })
     expect(bottom.last).toBeLessThanOrEqual(bottom.sum + 0.5)
-    await watchlist.getByRole('button', { name: /^筛选：全部板块/ }).click()
+    // 板块筛选与数值筛选在工具条放不下时先收进「更多工具」（spec.tsx 的 BOARD_TOOLS_FOLD）：在工具条上就点它，收起来了就走菜单里的「板块」。
+    await expect(async () => {
+      const chip = watchlist.getByRole('button', { name: /^筛选：全部板块/ })
+      if (await chip.isVisible()) return await chip.click({ timeout: 2_000 })
+      const menu = page.getByRole('menu', { name: '更多工具' })
+      if (!(await menu.isVisible())) await watchlist.getByRole('button', { name: '更多工具' }).click({ timeout: 2_000 })
+      await menu.getByRole('menuitem', { name: /^板块/ }).hover({ timeout: 2_000 })
+    }).toPass({ timeout: 15_000 })
     await page.getByRole('menuitemcheckbox', { name: '创业板' }).click()
     await expect(rows.filter({ hasText: '309790' })).toBeVisible()
     await expect(rows.filter({ hasText: '605990' })).toHaveCount(0)
