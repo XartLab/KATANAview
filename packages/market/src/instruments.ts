@@ -81,6 +81,12 @@ export type Quote24h = {
   markPrice?: number
   /** 交易所口径的昨收（除权除息日是除权（息）参考价、新股首日是发行价）：涨跌停的基准，由数据源给，不从 K 线推。 */
   prevClose?: number
+  /**
+   * 交易所口径的涨停价、跌停价：数据源给得了才填，null 是交易所说这只不设涨跌幅（新股上市头几天）。
+   * 给了就以它为准，不再按规则表算：上市日期、跟踪 20% 品种的 ETF 这些规则表要的品种信息，目录里不一定有。
+   */
+  limitUp?: number | null
+  limitDown?: number | null
 }
 
 export type InstrumentRow = { instrument: Instrument; quote: Quote24h | null }

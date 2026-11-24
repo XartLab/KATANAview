@@ -46,6 +46,7 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
     },
     { type: 'item', label: t`新建列表…`, onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: t`管理列表…`, onSelect: () => ctx.openPanelDialog('lists') },
+    { type: 'item', label: t`导入 A 股自选…`, onSelect: () => ctx.openPanelDialog('import') },
   ]
   return (
     <DropdownTool

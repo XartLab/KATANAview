@@ -1707,6 +1707,7 @@ export const chartSpec: PanelSpec = {
     return compareActions(symbol, scale, color)
   },
   tools,
+  showsOwnTitle: true,
   Body: ChartBody,
   dialogs: {
     indicators: IndicatorDialog,

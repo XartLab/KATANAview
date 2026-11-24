@@ -272,6 +272,10 @@ msgstr "Ask (aggressive buy)"
 msgid "Bid（主动卖）"
 msgstr "Bid (aggressive sell)"
 
+#: src/panels/kit/cn-columns.ts
+msgid "ETF"
+msgstr "ETF"
+
 #: src/panels/kit/sound-events.ts
 msgid "Smart Tape 提醒"
 msgstr "Smart Tape alert"
@@ -332,6 +336,10 @@ msgstr "Discard and apply"
 #: src/panels/kit/alert-sound.ts
 msgid "中音"
 msgstr "Mid pitch"
+
+#: src/panels/kit/cn-columns.ts
+msgid "主板"
+msgstr "Main board"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "主题色"
@@ -579,6 +587,10 @@ msgstr "List is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instruments
 msgid "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 msgstr "List is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instruments}}); {skipped} not added"
 
+#: src/panels/kit/cn-columns.ts
+msgid "创业板"
+msgstr "ChiNext"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除"
 msgstr "Delete"
@@ -600,6 +612,10 @@ msgstr "Delete \"{name}\"? This can't be undone."
 #: src/panels/kit/SymbolState.tsx
 msgid "加载中"
 msgstr "Loading"
+
+#: src/panels/kit/cn-columns.ts
+msgid "北交所"
+msgstr "BSE"
 
 #: src/panels/kit/common-tools.tsx
 msgid "十字线"
@@ -645,6 +661,10 @@ msgstr "Invalid parameters"
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "参照"
 msgstr "Reference"
+
+#: src/panels/kit/use-cn-columns.ts
+msgid "取数失败，服务没有说原因"
+msgstr "Loading failed and the service gave no reason"
 
 #: src/panels/kit/ConfirmOrder.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
@@ -1591,6 +1611,16 @@ msgstr "No such screen"
 msgid "paint.noPainter"
 msgstr "No painter for this panel kind: {kind}"
 
+#. placeholder {0}: known.spec.name
+#. placeholder {1}: known.source
+#: src/panels/kit/use-cn-columns.ts
+msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+msgstr "No connection provides \"{0}\" ({1} has it, but it is not connected or ready)"
+
+#: src/panels/kit/use-cn-columns.ts
+msgid "没有连接提供数据集 {dataset}"
+msgstr "No connection provides dataset {dataset}"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgctxt "button"
 msgid "添加连接"
@@ -1664,6 +1694,10 @@ msgstr "When a tape, trades or liquidations reminder matches"
 #: src/panels/kit/alerts.ts
 msgid "离开通道"
 msgstr "Leave channel"
+
+#: src/panels/kit/cn-columns.ts
+msgid "科创板"
+msgstr "STAR Market"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"

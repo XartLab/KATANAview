@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**The watchlist works as an A-share work list.** Turn on A-share columns in the table settings: turnover rate, volume ratio, market cap, float market cap, board, limit up/down prices, distance to limit-up, consecutive limit-ups, the date you added a stock and its gain since then (all hidden by default, so rows stay as compact as before). A board filter (main board, ChiNext, STAR, BSE, ETFs) and a value filter (change, turnover, volume ratio ranges) narrow the list and say how many were hidden. Import a list from pasted codes or a broker export (Tongdaxin .blk, tables with a code column, SH600519 / 600519.SH): you preview valid, invalid and already-listed codes first, and the file is only read on your machine. Group headers can show equal-weight average, median, share up, strongest or weakest, a row's menu can pin it to the top, and the symbol search can add to another list without leaving the dialog."
+time: 2026-11-20T19:00:00Z

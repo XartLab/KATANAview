@@ -72,7 +72,17 @@ export type ConsoleWorkspace = {
   favorite?: true
   /** 存着的行情回放会话（退出回放时存下，可以继续；跟着工作区走，#251）。 */
   replay?: ReplaySave
+  /** 这个工作区的布局从哪来（#2278「恢复默认布局」按它恢复）；不写是不知道（空白新建、旧存档），那就没有默认可恢复。 */
+  origin?: WorkspaceOrigin
 }
+/**
+ * 工作区布局的来源：首屏的默认工作区、某份内置工作区模板（templates.ts 的 id），或某份我的模板（个人偏好里 workspaceTemplates 的 id，#2279）。
+ * myTemplate 是后加的一种，旧存档里没有，照常读。
+ */
+export type WorkspaceOrigin =
+  | { kind: 'default' }
+  | { kind: 'template'; template: string }
+  | { kind: 'myTemplate'; template: string }
 /**
  * 存档版本。2：品种 id 全面换成「代码.场所」（600519.XSHG、BTCUSDT-PERP.BINANCE，决策记录 0044、0047，#1638）；
  * 版本对不上的存档（含旧的 1）读到直接当没有，不迁移（AGENTS.md：不保留兼容层）。
@@ -132,7 +142,7 @@ export function defaultLayout(): WorkspaceLayout {
   }
 }
 
-const initialWorkspace = (layout: WorkspaceLayout): WorkspaceState => ({
+const initialWorkspace = (layout: WorkspaceLayout, origin?: WorkspaceOrigin): WorkspaceState => ({
   version: WORKSPACE_VERSION,
   activeWorkspaceId: 'tab-1',
   workspaces: [
@@ -144,11 +154,12 @@ const initialWorkspace = (layout: WorkspaceLayout): WorkspaceState => ({
       pinned: [],
       sync: { ...DEFAULT_SYNC },
       openedAt: Date.now(),
+      ...(origin ? { origin } : {}),
     },
   ],
 })
 
-export const initialWorkspaceState = (): WorkspaceState => initialWorkspace(defaultLayout())
+export const initialWorkspaceState = (): WorkspaceState => initialWorkspace(defaultLayout(), { kind: 'default' })
 /** 两个空格子的工作区：测试和「新标签」用，不是首屏。 */
 export const emptyWorkspaceState = (): WorkspaceState => initialWorkspace(emptyLayout())
 
@@ -184,6 +195,12 @@ function updateLayout(
 
 const copyLayout = (layout: WorkspaceLayout): WorkspaceLayout => structuredClone(layout)
 const freshWidget = (widget: PanelInstance): PanelInstance => ({ ...structuredClone(widget), id: crypto.randomUUID() })
+/** 布局的一份拷贝，面板换新 id（克隆、导入、按我的模板恢复默认布局用）：旧 id 会跟原来的面板撞上，改一个就改了两个。 */
+export function freshLayout(layout: WorkspaceLayout): WorkspaceLayout {
+  const copy = copyLayout(layout)
+  copy.panes = copy.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
+  return copy
+}
 
 // ---- 顶层 Tab ----
 
@@ -244,8 +261,7 @@ export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: 
     state.workspaces.length >= MAX_WORKSPACES
   )
     return state
-  const layout = copyLayout(source.layout)
-  layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
+  const layout = freshLayout(source.layout)
   const { autoName: _inherited, favorite: _starred, ...rest } = source
   const copy: ConsoleWorkspace = {
     ...rest,
@@ -263,8 +279,7 @@ export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: 
 export function importWorkspace(state: WorkspaceState, id: string, source: ConsoleWorkspace): WorkspaceState {
   if (!validId(id) || state.workspaces.some((item) => item.id === id) || state.workspaces.length >= MAX_WORKSPACES)
     return state
-  const layout = copyLayout(source.layout)
-  layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
+  const layout = freshLayout(source.layout)
   const { autoName: _inherited, favorite: _starred, ...rest } = structuredClone(source)
   const imported: ConsoleWorkspace = {
     ...rest,
@@ -1301,6 +1316,16 @@ function decodeLayout(value: unknown): WorkspaceLayout | null {
   return { panes, tree, focusedPaneId: candidate.focusedPaneId, maximizedPaneId: candidate.maximizedPaneId ?? null }
 }
 
+/** 布局来源读不出来（形状不对）就当不知道，不拦整个存档（同回放会话）。 */
+function decodeOrigin(value: unknown): WorkspaceOrigin | null {
+  if (!value || typeof value !== 'object') return null
+  const origin = value as { kind?: unknown; template?: unknown }
+  if (origin.kind === 'default') return { kind: 'default' }
+  if (origin.kind === 'template' && validId(origin.template)) return { kind: 'template', template: origin.template }
+  if (origin.kind === 'myTemplate' && validId(origin.template)) return { kind: 'myTemplate', template: origin.template }
+  return null
+}
+
 export function decodeWorkspaceState(raw: string): WorkspaceState | null {
   let value: unknown
   try {
@@ -1353,6 +1378,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     // 会话读不出来（形状不对）就当没有，不拦整个存档。
     const replay = decodeReplaySave(item.replay)
     const autoName = decodeAutoName(item.autoName)
+    const origin = decodeOrigin(item.origin)
     workspaces.push({
       id: item.id,
       name: item.name,
@@ -1365,6 +1391,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       ...(item.openedAt !== undefined ? { openedAt: item.openedAt } : {}),
       ...(item.favorite ? { favorite: true as const } : {}),
       ...(replay ? { replay } : {}),
+      ...(origin ? { origin } : {}),
     })
   }
   if (!ids.has(candidate.activeWorkspaceId)) return null

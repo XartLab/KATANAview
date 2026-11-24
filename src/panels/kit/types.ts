@@ -392,6 +392,11 @@ export type PanelSpec = {
   compare?: (symbol: string, scale: 'percent' | 'scale' | 'pane', config: PanelConfig) => PanelAction[]
   columns?: readonly ColumnSpec[]
   tools?: readonly ToolSpec[]
+  /**
+   * 工具条上已经写着认得出这个面板的标题（图表的品种条、自选的「列表」、分析面板的工具或看板下拉）：单独成格时头部不再写一遍名字，只给读屏。
+   * 缺省 false：单独成格时头部写面板名（#2281：订单、仓位这类表格工具条上认不出是谁）。
+   */
+  showsOwnTitle?: boolean
   Body: ComponentType<{ ctx: PanelContext }>
   /** 面板自己的对话框（如图表的指标库、对象树）；工具条和主体都能用 ctx.openPanelDialog 打开。 */
   dialogs?: Record<string, ComponentType<PanelDialogProps>>
