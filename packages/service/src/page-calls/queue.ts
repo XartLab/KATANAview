@@ -131,7 +131,7 @@ export function createPageCallQueue({
     size: () => entries.size,
     cancelIdentity(identity) {
       let n = 0
-      for (const entry of [...entries.values()])
+      for (const entry of entries.values())
         if (entry.call.identity.kind === identity.kind && entry.call.identity.name === identity.name) {
           entry.settle(null)
           n += 1
