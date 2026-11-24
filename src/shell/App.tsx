@@ -23,6 +23,8 @@ import { openSymbolDetails, wizardKey, wizardTarget } from './keyboard-wizard'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
+import { createCatalogHostStore } from '../panels/catalog-host'
+import type { MyWorkspaceTemplate } from '../panels/kit/host'
 import type { ShellDialog } from '../panels/kit/types'
 import { MENU_CATALOG, panelName } from '../panels/registry'
 import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
@@ -38,6 +40,7 @@ import { WorkspaceQuickMenu } from './WorkspaceQuickMenu'
 import { AlertToasts } from './AlertToasts'
 import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
+import { SaveTemplateDialog } from './SaveTemplateDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
@@ -57,6 +60,7 @@ import { DerivativesWatchNotice } from './DerivativesWatchNotice'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
+const NO_TEMPLATES: readonly MyWorkspaceTemplate[] = []
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
 // 不给工作区就是「新窗口」：直接开应用（带 ?enter，不过开屏页，#1350），落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
 const openWindow = (id?: string) =>
@@ -79,6 +83,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
+  // 「存为模板…」（#2279）正在给哪个工作区起名字。
+  const [templateOf, setTemplateOf] = useState<ConsoleWorkspace | null>(null)
+  const myTemplates = useSelector(controller.store, (current) => current.prefs.workspaceTemplates ?? NO_TEMPLATES)
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
   // 「.」快捷菜单（#726）与工作区管理窗口：管理窗口由主菜单、快捷菜单两处打开，所以放在这里；每次打开换 key 重新挂载。
   const [quickMenu, setQuickMenu] = useState(false)
@@ -259,6 +266,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   })
 
   const catalog = usePackCatalog(workspace?.market ?? 'all', MENU_CATALOG)
+  // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
+  const [catalogHost] = useState(createCatalogHostStore)
   if (!workspace)
     return (
       <div className="console-mode kc-app kc-route-message" role="alert">
@@ -419,6 +428,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                 >
                   {t`克隆`}
                 </ContextMenuItem>
+                <ContextMenuItem onSelect={() => setTemplateOf(item)}>{t`存为模板…`}</ContextMenuItem>
                 <ContextMenuSeparator />
                 <ContextMenuItem
                   onSelect={() => controller.undoLayout(item.id)}
@@ -459,6 +469,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           ))}
           <AddMenu
             catalog={catalog}
+            catalogHost={catalogHost}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
             panelCount={panelCount}
             pinned={workspace.pinned}
@@ -471,6 +482,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
               if (id) go(id)
             }}
+            market={workspace.market}
+            myTemplates={myTemplates}
+            onRemoveTemplate={(templateId) => controller.removeWorkspaceTemplate(templateId)}
             onNewWindow={() => openWindow()}
           />
           <WorkspaceQuickMenu
@@ -527,6 +541,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         controller={controller}
         openDialog={showDialog}
         onOpenWorkspace={openWorkspace}
+        catalogHost={catalogHost}
       />
       <InspectContextMenu
         controller={controller}
@@ -556,6 +571,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onLoad={go}
         />
       </FocusReturnContext.Provider>
+      {templateOf && (
+        <SaveTemplateDialog
+          initialName={nameOf(templateOf)}
+          onSave={(name) => controller.saveWorkspaceTemplate(templateOf.id, name)}
+          onClose={() => setTemplateOf(null)}
+        />
+      )}
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
       <ResetLayoutDialog
         name={resetId === null ? null : nameOf(state.workspaces.find((item) => item.id === resetId) ?? workspace)}
