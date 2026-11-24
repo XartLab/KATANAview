@@ -76,6 +76,7 @@ msgid "、"
 msgstr "、"
 
 #: src/connections/custom-source-state.ts
+#: src/shell/CustomVenues.tsx
 msgid "；"
 msgstr "；"
 
@@ -954,6 +955,11 @@ msgstr "{name}要是不小于 1 的整数"
 msgid "execution.risk.notDecimal"
 msgstr "{name}要是十进制数"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/custom/sources.ts
+msgid "service.custom.polling"
+msgstr "{note}实时靠轮询，每 {seconds} 秒取一次"
+
 #. placeholder {0}: sub(problem)
 #: src/analysis/transform-steps.ts
 msgid "{path}：{0}"
@@ -1253,12 +1259,20 @@ msgid "{where}：{detail}"
 msgstr "{where}：{detail}"
 
 #: src/connections/custom-sources.ts
+msgid "{where}：{detail} 不在 instruments 里"
+msgstr "{where}：{detail} 不在 instruments 里"
+
+#: src/connections/custom-sources.ts
 msgid "{where}：{detail} 已经对上了另一个上游字段"
 msgstr "{where}：{detail} 已经对上了另一个上游字段"
 
 #: src/connections/custom-sources.ts
 msgid "{where}：{detail} 要写明上游的写法（单位、时间或代码格式）"
 msgstr "{where}：{detail} 要写明上游的写法（单位、时间或代码格式）"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：{detail} 这个写法不对"
+msgstr "{where}：{detail} 这个写法不对"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1378,6 +1392,10 @@ msgstr "{where}：instrument 要有品种"
 msgid "ledger.order.badIntentId"
 msgstr "{where}：intentId 要是不超过 {MAX_ID} 字的字符串"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来"
+msgstr "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.instrument.badKind"
@@ -1393,6 +1411,10 @@ msgstr "{where}：kind 是 fill 或 opening"
 msgid "ledger.reconcile.badLayer"
 msgstr "{where}：layer 是 {list}"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定"
+msgstr "{where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.badLiquidity"
@@ -1402,6 +1424,10 @@ msgstr "{where}：liquidity 不合法"
 #: packages/ledger/src/actions.ts
 msgid "ledger.cashflow.badNote"
 msgstr "{where}：note 要是字符串"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
+msgstr "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1519,8 +1545,40 @@ msgid "ledger.parse.notObject"
 msgstr "{where}：不是对象"
 
 #: src/connections/custom-sources.ts
+msgid "{where}：不能在点开头的目录里（如 ~/.ssh、~/.aws），那里放的是密钥与配置。请写到具体的数据目录"
+msgstr "{where}：不能在点开头的目录里（如 ~/.ssh、~/.aws），那里放的是密钥与配置。请写到具体的数据目录"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是应用数据目录（本服务的数据目录、AppData、~/Library）或它们的上级。里面有各个应用的配置、令牌与本服务的密钥，请写到具体的数据目录"
+msgstr "{where}：不能是应用数据目录（本服务的数据目录、AppData、~/Library）或它们的上级。里面有各个应用的配置、令牌与本服务的密钥，请写到具体的数据目录"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录"
+msgstr "{where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录"
+msgstr "{where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录"
+msgstr "{where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是系统目录（如 /etc、C:\\Windows）。请写到具体的数据目录"
+msgstr "{where}：不能是系统目录（如 /etc、C:\\Windows）。请写到具体的数据目录"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能请求 {detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以"
+msgstr "{where}：不能请求 {detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以"
+
+#: src/connections/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
 msgstr "{where}：写法只能是 {detail}"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：准入窗口的起止要是带时区的时间，终点晚于起点"
+msgstr "{where}：准入窗口的起止要是带时区的时间，终点晚于起点"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1531,6 +1589,10 @@ msgstr "{where}：台账里没有品种 {instrument} 的规格，先 instrument.
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.unknownSpec"
 msgstr "{where}：台账里没有这个品种的规格，先 instrument.upsert"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：品种怎么传给上游要写明（partition.param，或 url 里写 {symbol}）"
+msgstr "{where}：品种怎么传给上游要写明（partition.param，或 url 里写 {symbol}）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1566,6 +1628,10 @@ msgstr "{where}：手续费不合法（amount 是十进制字符串，currency �
 msgid "ledger.order.workingByAdapter"
 msgstr "{where}：挂单（working、partial）只由适配器写，台账只记已经发生的事"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：文件名要以 {detail} 结尾，和 format 对上"
+msgstr "{where}：文件名要以 {detail} 结尾，和 format 对上"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.cashflow.futureTime"
@@ -1589,6 +1655,10 @@ msgstr "{where}：没有上一个版本（{parentId}）"
 msgid "ledger.order.unknownIntent"
 msgstr "{where}：没有这条意图（{intentId}），先 intent.add"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：没过一致性检查（{detail}）"
+msgstr "{where}：没过一致性检查（{detail}）"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.versionRegistered"
@@ -1598,6 +1668,22 @@ msgstr "{where}：策略版本 {id} 已经登记过（同一份代码加配置�
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.noInstrument"
 msgstr "{where}：缺 instrument"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：要写 history（HTTP）或 file（本地文件）"
+msgstr "{where}：要写 history（HTTP）或 file（本地文件）"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：要写 venue（供数的场所，内置的或在下面登记过的）"
+msgstr "{where}：要写 venue（供数的场所，内置的或在下面登记过的）"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
+msgstr "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
+msgstr "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1613,6 +1699,14 @@ msgstr "{where}：规格要有 ref、base、quote"
 #: packages/ledger/src/actions.ts
 msgid "ledger.cashflow.fundingNeedsInstrument"
 msgstr "{where}：资金费要写 instrument（台账里有的品种）"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次历史请求，要过 rpm 的限频，再短也只是在排队"
+msgstr "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次历史请求，要过 rpm 的限频，再短也只是在排队"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：这一版不能按配置接 {detail}"
+msgstr "{where}：这一版不能按配置接 {detail}"
 
 #: src/analysis/script/definition.ts
 msgid "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
@@ -2473,8 +2567,8 @@ msgid "id"
 msgstr "id"
 
 #: src/connections/custom-sources.ts
-msgid "id {detail} 是内置数据源的，换一个"
-msgstr "id {detail} 是内置数据源的，换一个"
+msgid "id {detail} 不能用（内置数据源的，或管理接口占了），换一个"
+msgstr "id {detail} 不能用（内置数据源的，或管理接口占了），换一个"
 
 #: src/analysis/script/definition.ts
 msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
@@ -3817,6 +3911,10 @@ msgstr "不变（{0} 到期）"
 #: src/connections/connection-state.ts
 msgid "不可用"
 msgstr "不可用"
+
+#: src/shell/CapabilityTable.tsx
+msgid "不合格"
+msgstr "不合格"
 
 #: src/shell/ConnectionForm.tsx
 msgid "不填就不更换"
@@ -5702,7 +5800,9 @@ msgstr "删除"
 
 #. placeholder {0}: row.label
 #. placeholder {0}: row.slug
+#. placeholder {0}: venue.code
 #: src/shell/BuiltinCredentials.tsx
+#: src/shell/CustomVenues.tsx
 msgid "删除 {0}"
 msgstr "删除 {0}"
 
@@ -6052,6 +6152,10 @@ msgstr "卸载后用到它的格子会显示「扩展已卸载」。确定卸载
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "历史值"
 msgstr "历史值"
+
+#: src/shell/CapabilityTable.tsx
+msgid "历史检查"
+msgstr "历史检查"
 
 #: src/analysis/cn-pending.ts
 msgid "历史牛股"
@@ -6538,6 +6642,7 @@ msgstr "同步方式只有 off、layout、global"
 msgid "名义价值（USDT）"
 msgstr "名义价值（USDT）"
 
+#: src/shell/CustomVenues.tsx
 #: src/shell/MyStuff.tsx
 msgid "名字"
 msgstr "名字"
@@ -7098,10 +7203,26 @@ msgstr "地址"
 msgid "场内 ETF 行情与场外基金的盘中估值"
 msgstr "场内 ETF 行情与场外基金的盘中估值"
 
+#: src/shell/CustomVenues.tsx
+msgid "场所"
+msgstr "场所"
+
+#: src/connections/custom-sources.ts
+msgid "场所 {detail} 还没登记：先在下面登记它"
+msgstr "场所 {detail} 还没登记：先在下面登记它"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/replay-venue.ts
 msgid "execution.venue.unknownInstrument"
 msgstr "场所不认得这个品种"
+
+#: src/shell/CustomVenues.tsx
+msgid "场所代码"
+msgstr "场所代码"
+
+#: src/connections/custom-sources.ts
+msgid "场所代码 {detail} 是内置的，换一个"
+msgstr "场所代码 {detail} 是内置的，换一个"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7455,6 +7576,14 @@ msgstr "定时任务出错：{detail}"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.stateBlocked"
 msgstr "实例{state}，只放行减仓单，这张单会加仓"
+
+#: src/shell/CapabilityTable.tsx
+msgid "实时"
+msgstr "实时"
+
+#: src/shell/CapabilityTable.tsx
+msgid "实时检查"
+msgstr "实时检查"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
@@ -9830,6 +9959,7 @@ msgid "数值"
 msgstr "数值"
 
 #: src/connections/connection.ts
+#: src/shell/CapabilityTable.tsx
 msgid "数据"
 msgstr "数据"
 
@@ -9855,11 +9985,6 @@ msgstr "数据来源优先级"
 #: src/logging/log.ts
 msgid "数据源"
 msgstr "数据源"
-
-#. js-lingui-explicit-id
-#: packages/market/src/resample-feed.ts
-msgid "market.resample.unsupported"
-msgstr "数据源不提供这个周期，也合不出来：{interval}"
 
 #: src/workspace/tab-attention.ts
 msgid "数据源断开"
@@ -10122,6 +10247,7 @@ msgstr "无"
 
 #: src/shell/AccountSummary.tsx
 #: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/CapabilityTable.tsx
 #: src/shell/PackDetail.tsx
 #: src/shell/PacksSettingsPage.tsx
 #: src/shell/SymbolSearch.tsx
@@ -10537,6 +10663,11 @@ msgstr "本地（{0}，{1}）"
 msgid "本地历史数据"
 msgstr "本地历史数据"
 
+#. placeholder {0}: item.file
+#: src/shell/CapabilityTable.tsx
+msgid "本地文件（{0}）"
+msgstr "本地文件（{0}）"
+
 #: src/connections/agent-permissions.ts
 msgid "本地脚本"
 msgstr "本地脚本"
@@ -10855,6 +10986,10 @@ msgstr "来源：{label}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.badSource"
 msgstr "来源是 {list}"
+
+#: src/shell/CapabilityTable.tsx
+msgid "来自"
+msgstr "来自"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -12717,6 +12852,14 @@ msgstr "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创
 msgid "登记了什么"
 msgstr "登记了什么"
 
+#: src/shell/CustomVenues.tsx
+msgid "登记场所"
+msgstr "登记场所"
+
+#: src/connections/custom-source-state.ts
+msgid "登记时的一致性检查没有通过"
+msgstr "登记时的一致性检查没有通过"
+
 #: src/agent/ops.ts
 msgid "白板：提建议"
 msgstr "白板：提建议"
@@ -13236,8 +13379,8 @@ msgid "粘贴 API 信息"
 msgstr "粘贴 API 信息"
 
 #: src/shell/CustomSourceEditor.tsx
-msgid "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
-msgstr "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
+msgid "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
+msgstr "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -13697,6 +13840,10 @@ msgstr "股数"
 msgid "market.category.stocks"
 msgstr "股票"
 
+#: src/shell/CapabilityTable.tsx
+msgid "能力与一致性检查"
+msgstr "能力与一致性检查"
+
 #: src/connections/connection-list.ts
 msgid "能否下单"
 msgstr "能否下单"
@@ -14079,6 +14226,10 @@ msgstr "要不要把成交量也画上？"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+
+#: src/connections/custom-sources.ts
+msgid "要在 instruments 里列出这个源提供的品种"
+msgstr "要在 instruments 里列出这个源提供的品种"
 
 #: src/analysis/cn-pending.ts
 msgid "要定 A 股恐贪指数的算法（涨跌比、新高新低、成交、涨停跌停、波动），并按历史校准。"
@@ -14870,6 +15021,11 @@ msgstr "跳过"
 msgid "hotkey.chart.goToDate.name"
 msgstr "转到日期"
 
+#. placeholder {0}: item.poll
+#: src/shell/CapabilityTable.tsx
+msgid "轮询，间隔 {0} 秒"
+msgstr "轮询，间隔 {0} 秒"
+
 #: src/shell/SoundSettingsPage.tsx
 msgid "轻提醒"
 msgstr "轻提醒"
@@ -15058,6 +15214,10 @@ msgstr "还原工作区「{workspace}」的最大化"
 #: src/shell/quick-search-model.ts
 msgid "还原当前格子"
 msgstr "还原当前格子"
+
+#: src/connections/custom-sources.ts
+msgid "还有数据源在用它：{usedBy}"
+msgstr "还有数据源在用它：{usedBy}"
 
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
@@ -15296,6 +15456,11 @@ msgstr "这个批次不在待确认"
 msgid "这个数据源不提供这项数据"
 msgstr "这个数据源不提供这项数据"
 
+#. js-lingui-explicit-id
+#: packages/market/src/resample-feed.ts
+msgid "market.resample.unsupported"
+msgstr "这个数据源没有 {interval} 周期，也合不出来；它有的周期：{available}"
+
 #. placeholder {0}: translateText(reason.text)
 #: src/connections/ashare-routing.ts
 msgid "这个数据源现在不能用：{0}"
@@ -15343,6 +15508,11 @@ msgstr "这个浏览器还没登记：用本机服务启动时打开的链接（
 #: src/workspace/store.ts
 msgid "这个窗口没有在显示工作区"
 msgstr "这个窗口没有在显示工作区"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/custom/bridge.ts
+msgid "service.custom.noLive"
+msgstr "这个自定义数据源只有历史 K 线，没有实时更新"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -16026,6 +16196,10 @@ msgstr "通了，延迟 {0} 毫秒"
 msgid "通用"
 msgstr "通用"
 
+#: src/shell/CapabilityTable.tsx
+msgid "通过"
+msgstr "通过"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.upperBelowLower"
@@ -16064,6 +16238,10 @@ msgstr "配置有 {0} 处要改"
 #: src/connections/custom-source-state.ts
 msgid "配置里没有写任何数据集"
 msgstr "配置里没有写任何数据集"
+
+#: src/shell/CustomVenues.tsx
+msgid "配置里的 venue 写内置的场所，或在这里登记自己的（大写字母开头，3 到 16 位大写字母与数字）。"
+msgstr "配置里的 venue 写内置的场所，或在这里登记自己的（大写字母开头，3 到 16 位大写字母与数字）。"
 
 #: src/shell/packs-model.ts
 msgid "配色"

@@ -42,6 +42,8 @@ export type DataSource = {
   failure?: SourceFailure
   /** 能不能给复权的 K 线（服务的 bars 能力里声明了 adjust，#460）；不能的图表不出复权开关。 */
   adjust?: boolean
+  /** 服务的 bars 能力里声明的原生 K 线周期（不含合成的）；声明「任何周期」或没声明是 undefined。图表据此在图上标「由 1m 合成」。 */
+  nativeBars?: readonly string[]
   /** 回放里各类产品的逐笔能取多久、取不到时按 K 线估算用的最细周期（#394）；没写就是逐笔全程都有。 */
   replayHistory?: readonly ReplayHistory[]
 }

@@ -288,7 +288,38 @@ export const SIM_VENUE: Venue = {
 }
 
 const VENUE_INDEX = new Map([...VENUES, SIM_VENUE].map((venue) => [venue.id, venue]))
-export const venueById = (id: string): Venue | undefined => VENUE_INDEX.get(id)
+
+/**
+ * 运行时场所：数据源声明了、内置表里没有的场所（用户在「连接」里登记的，决策记录 0044「用户源」）。
+ * 品种 id「代码.场所」要靠它认出场所，不然面板把这个品种当成「不认识」、找不到供数的数据源（#2258）。
+ * 只认代码：名字、时区、MIC 内置表之外的场所没有可靠来源，不猜（时区先按 UTC，同模拟市场；登记时写的时区「现在只登记与显示」）。
+ * 不进 VENUES，所以不出现在交易所筛选与分类里；内置的同名场所以内置为准。
+ */
+const runtimeVenues = new Map<string, Venue>()
+
+/** 整批换掉运行时场所（服务的数据源清单变了就重设，下线的数据源带走它的场所）。 */
+export function setRuntimeVenues(codes: readonly string[]): void {
+  runtimeVenues.clear()
+  for (const code of codes) {
+    if (code === '' || VENUE_INDEX.has(code)) continue
+    runtimeVenues.set(code, {
+      id: code,
+      word: code.toLowerCase(),
+      timeZone: 'UTC',
+      name: code,
+      mark: code.slice(0, 2),
+      classes: [],
+      products: ['spot', 'perp'],
+    })
+  }
+}
+
+export const venueById = (id: string): Venue | undefined => VENUE_INDEX.get(id) ?? runtimeVenues.get(id)
+
+/** 按搜索主词（小写）找场所，内置的（含模拟市场）先，再找运行时登记的；自选文本导入用。 */
+export const venueByWord = (word: string): Venue | undefined =>
+  [...VENUE_INDEX.values()].find((venue) => venue.word === word) ??
+  [...runtimeVenues.values()].find((venue) => venue.word === word)
 
 export const venuesFor = (category: Category): readonly Venue[] =>
   category === 'all' ? VENUES : VENUES.filter((venue) => venue.classes.includes(category))
