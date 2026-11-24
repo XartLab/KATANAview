@@ -69,6 +69,8 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         chat: production.chat,
         inbox: production.inbox,
         tasks: production.tasks,
+        pageCalls: production.pageCalls,
+        mcp: production.mcp,
         monitor: production.monitor,
         widgets: production.widgets,
         packs: production.packs,

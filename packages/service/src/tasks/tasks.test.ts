@@ -6,6 +6,7 @@ import { fakeChatAdapter, FIXTURE_TURN_TOKENS } from '../dev/fake-chat-model.ts'
 import { createManualClock } from '../dev/manual-clock.ts'
 import { createInboxService } from '../inbox/route.ts'
 import { createInboxStore } from '../inbox/store.ts'
+import { createPageCallQueue, createPageCallsService } from '../page-calls/queue.ts'
 import { createService, type Service } from '../server.ts'
 import { goodHeaders, send } from '../test-support.ts'
 import { createFiredMarkers } from './fired-marker.ts'
@@ -214,23 +215,23 @@ describe('一次运行', () => {
     })
   const setup = () => {
     const inbox = createInboxStore({ now: () => THURSDAY })
-    const runs = createRuns({ clock: { now: () => THURSDAY }, chat: chatService(), inbox })
-    return { inbox, runs }
+    const calls = createPageCallQueue()
+    const runs = createRuns({ clock: { now: () => THURSDAY }, chat: chatService(), inbox, calls })
+    return { inbox, runs, calls }
   }
-  const settled = async (runs: ReturnType<typeof createRuns>, run: Run) => {
+  const settled = async (calls: ReturnType<typeof createPageCallQueue>, run: Run) => {
     for (let waited = 0; run.status === 'running' && waited < 3000; waited += 5) {
-      // 页面那头：把等着的工具调用执行掉，结果交回
-      for (const call of runs.pending())
-        runs.toolResult(call.runId, call.callId, { text: '{"ok":true}', isError: false })
+      // 页面那头：把等着的工具调用取走执行掉，结果交回
+      for (const call of calls.take()) calls.deliver(call.callId, { text: '{"ok":true}', isError: false })
       await new Promise((resolve) => setTimeout(resolve, 5))
     }
     return run
   }
 
   it('调工具、写报告：报告进收件箱，出处 headless 带运行 id，每步有工具名、耗时、轮次与 token', async () => {
-    const { inbox, runs } = setup()
+    const { inbox, runs, calls } = setup()
     const run = runs.start(task({ prompt: 'tool:state_probe reply:领涨 3 只[^dataset:sim.movers]' }), 'manual')!
-    await settled(runs, run)
+    await settled(calls, run)
     expect(run).toMatchObject({
       status: 'done',
       stop: null,
@@ -252,42 +253,42 @@ describe('一次运行', () => {
   })
 
   it('步数超限：停下记原因，不出报告，超出的那次工具调用没有执行', async () => {
-    const { inbox, runs } = setup()
+    const { inbox, runs, calls } = setup()
     const run = runs.start(task({ prompt: 'tool:state_probe times:5', caps: { ...caps, maxSteps: 2 } }), 'manual')!
-    await settled(runs, run)
+    await settled(calls, run)
     expect(run).toMatchObject({ status: 'stopped', stop: { code: 'maxSteps' }, report: null })
     expect(run.steps).toHaveLength(2)
     expect(inbox.read().entries).toEqual([])
   })
 
   it('token 超限：停下记原因', async () => {
-    const { inbox, runs } = setup()
+    const { inbox, runs, calls } = setup()
     const run = runs.start(
       task({ prompt: 'tool:state_probe times:3', caps: { ...caps, maxTokens: FIXTURE_TURN_TOKENS } }),
       'manual',
     )!
-    await settled(runs, run)
+    await settled(calls, run)
     expect(run).toMatchObject({ status: 'stopped', stop: { code: 'maxTokens' } })
     expect(inbox.read().entries).toEqual([])
   })
 
   it('时长超限：没人执行工具调用时，到时间停下记原因', async () => {
-    const { runs } = setup()
+    const { runs, calls } = setup()
     const run = runs.start(task({ prompt: 'tool:state_probe', caps: { ...caps, maxDurationSec: 1 } }), 'manual')!
     await new Promise((resolve) => setTimeout(resolve, 1300))
     expect(run).toMatchObject({ status: 'stopped', stop: { code: 'maxDuration' } })
-    expect(runs.pending()).toEqual([])
+    expect(calls.size()).toBe(0)
   })
 
   it('中途停：等工具时点停，原因是 user；已经结束的再停没有用', async () => {
-    const { runs } = setup()
+    const { runs, calls } = setup()
     const run = runs.start(task({ prompt: 'tool:state_probe' }), 'manual')!
-    for (let waited = 0; runs.pending().length === 0 && waited < 1000; waited += 5)
+    for (let waited = 0; calls.size() === 0 && waited < 1000; waited += 5)
       await new Promise((resolve) => setTimeout(resolve, 5))
-    expect(runs.pending()).toHaveLength(1)
+    expect(calls.size()).toBe(1)
     expect(runs.stop(run.id)).toBe(true)
     expect(run).toMatchObject({ status: 'stopped', stop: { code: 'user' } })
-    expect(runs.pending()).toEqual([])
+    expect(calls.size()).toBe(0)
     expect(runs.stop(run.id)).toBe(false)
   })
 
@@ -300,6 +301,7 @@ describe('一次运行', () => {
       clock: { now: () => THURSDAY },
       chat: createChatService({ ok: false, reason: { id: 'x', message: '没配' } }),
       inbox: createInboxStore(),
+      calls: createPageCallQueue(),
     })
     const failed = off.start(task(), 'manual')!
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -332,8 +334,9 @@ describe('HTTP 接口', () => {
       model: { provider: 'fixture', model: 'fixture-1', adapter: fakeChatAdapter({ stepMs: 1 }) },
     })
     const inbox = createInboxService()
-    const tasks = createTasksService({ chat, inbox })
-    const service = createService({ token, allowedOrigins: [origin], version: '0', chat, inbox, tasks })
+    const pageCalls = createPageCallsService()
+    const tasks = createTasksService({ chat, inbox, calls: pageCalls })
+    const service = createService({ token, allowedOrigins: [origin], version: '0', chat, inbox, tasks, pageCalls })
     running.push(service)
     const port = await service.listen(0)
     const call = async (method: string, path: string, body?: unknown, who = token) => {
@@ -375,24 +378,18 @@ describe('HTTP 接口', () => {
 
     let pending: Record<string, any>[] = []
     for (let waited = 0; pending.length === 0 && waited < 2000; waited += 10) {
-      pending = (await call('GET', '/tasks/pending')).body.pending
+      pending = (await call('GET', '/page-calls')).body.calls
       if (pending.length === 0) await new Promise((resolve) => setTimeout(resolve, 10))
     }
-    expect(pending).toMatchObject([{ runId: started.body.run.id, agent: 'fixture/fixture-1', name: 'state_probe' }])
-    expect(
-      (
-        await call('POST', `/tasks/runs/${pending[0]!.runId}/tool-result`, {
-          callId: 'nope',
-          text: 'x',
-          isError: false,
-        })
-      ).status,
-    ).toBe(404)
-    await call('POST', `/tasks/runs/${pending[0]!.runId}/tool-result`, {
-      callId: pending[0]!.callId,
-      text: '{}',
-      isError: false,
-    })
+    expect(pending).toMatchObject([
+      { identity: { kind: 'builtin', name: 'fixture/fixture-1' }, name: 'state_probe', unattended: true },
+    ])
+    // 取走一次就不再列（每个调用只交给一个窗口）
+    expect((await call('GET', '/page-calls')).body.calls).toEqual([])
+    // 旧的任务专用接口没有了
+    expect((await call('GET', '/tasks/pending')).status).toBe(404)
+    expect((await call('POST', `/page-calls/nope/result`, { text: 'x', isError: false })).status).toBe(404)
+    await call('POST', `/page-calls/${pending[0]!.callId}/result`, { text: '{}', isError: false })
 
     let run: Record<string, any> = {}
     for (let waited = 0; run.status !== 'done' && waited < 2000; waited += 10) {

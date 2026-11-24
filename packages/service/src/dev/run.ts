@@ -33,6 +33,8 @@ import { createChatService } from '../chat/route.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
 import { createInboxService } from '../inbox/route.ts'
 import { createTasksService, type TasksService } from '../tasks/route.ts'
+import { createMcpService } from '../mcp/service.ts'
+import { createPageCallsService } from '../page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { createNetwork, type Network } from '../network/network.ts'
 import { createCredentialStore } from '../chat/credentials.ts'
@@ -372,7 +374,9 @@ async function main() {
   const chat = createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env), {
     credentials: createCredentialStore(createMemoryVault()),
   })
-  const tasksService = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
+  const pageCalls = createPageCallsService()
+  const mcpService = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
+  const tasksService = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
   tasks = tasksService
   // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
   const packRegistry = createDefaultPackRegistry()
@@ -386,6 +390,8 @@ async function main() {
         engine,
         inbox,
         tasks: tasksService,
+        pageCalls,
+        mcp: mcpService,
       })
     : null
   const hub = lanes ?? createMainHub(mainAdapters, mainTrading, engine)
@@ -448,6 +454,8 @@ async function main() {
     chat,
     inbox,
     tasks: tasksService,
+    pageCalls,
+    mcp: mcpService,
     widgets: createWidgetsService(packRegistry),
     ...(ashare
       ? {
