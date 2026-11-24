@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 按配置接的数据源 v2（#2258 第 5 步）：本地文件源。DBN（trades、mbp-1、ohlcv，含 zstd 多帧与可跳过帧）、CSV、Parquet 读出来是 0044 的记录，
 // 数值精确；范围外的路径读不了；登记前过一致性准入（文件里一行不对，被拒并写明哪一行）；登记后图表取得到。临时目录，不连外网。
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join, parse, sep } from 'node:path'
 import { parquetWriteBuffer } from 'hyparquet-writer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DataSourceError } from '@katanaview/market/wire/standard/source'
@@ -15,6 +15,7 @@ import { decodeDbn, unzstd } from './dbn-read.ts'
 import { SCHEMA_ID, metadata, mbp1, ohlcv, skippable, trade, zstdFrame } from './dbn-fixture.ts'
 import { parseConfig } from './config.ts'
 import { MINUTE } from './exchange-fixture.ts'
+import { filePathOf, readVerified } from './files.ts'
 import { createRecordSource } from './source.ts'
 import { createCustomSources } from './sources.ts'
 
@@ -299,8 +300,10 @@ describe('本地文件作为源', () => {
       const parsed = parseConfig(YAML().replace(`dir: ${dir}`, `dir: ${target}`), { venues: ['XFILES'] })
       return parsed.ok ? [] : parsed.problems.filter((problem) => problem.path.join('.') === 'dir')
     }
-    expect(detailOf('/')).toEqual([{ path: ['dir'], code: 'unsafe_dir', detail: 'root' }])
-    expect(detailOf('/etc/..')).toEqual([{ path: ['dir'], code: 'unsafe_dir', detail: 'root' }])
+    // 根目录：POSIX 是 /；Windows 是带盘符的 C:\（只写 / 在 Windows 上是「当前盘的根」，算相对路径，另有测试）
+    const root = parse(dir).root
+    expect(detailOf(root)).toEqual([{ path: ['dir'], code: 'unsafe_dir', detail: 'root' }])
+    expect(detailOf(`${root}etc${sep}..`)).toEqual([{ path: ['dir'], code: 'unsafe_dir', detail: 'root' }])
     expect(detailOf(homedir())).toEqual([{ path: ['dir'], code: 'unsafe_dir', detail: 'home' }])
     expect(detailOf(`${homedir()}/`)).toHaveLength(1)
     expect(detailOf(`${homedir()}/market-data`)).toEqual([])
@@ -336,6 +339,170 @@ describe('本地文件作为源', () => {
     } finally {
       vi.unstubAllEnvs()
     }
+  })
+
+  describe('dir 能给多宽（#2262 审查）', () => {
+    // dir 在 YAML 里加引号写：尾随空格、反斜杠都原样进配置
+    const quoted = (target: string) => `'${target.replaceAll("'", "''")}'`
+    const detailOf = (target: string, protectedDirs: readonly string[] = []) => {
+      const parsed = parseConfig(YAML().replace(`dir: ${dir}`, `dir: ${quoted(target)}`), {
+        venues: ['XFILES'],
+        protectedDirs,
+      })
+      return parsed.ok ? [] : parsed.problems.filter((problem) => problem.path.join('.') === 'dir')
+    }
+    const unsafe = (detail: string) => [{ path: ['dir'], code: 'unsafe_dir', detail }]
+
+    it.runIf(process.platform === 'win32')(
+      'Windows：大小写、正反斜杠、..、尾随的点与空格都绕不过主目录与它的上级；UNC、设备路径、没有盘符的都不收',
+      () => {
+        const home = homedir()
+        for (const target of [
+          home.toUpperCase(),
+          home.toLowerCase(),
+          home.replaceAll('\\', '/'),
+          `${home}.`,
+          `${home} `,
+          `${home}\\..\\${basename(home).toUpperCase()}`,
+        ])
+          expect(detailOf(target), target).toEqual(unsafe('home'))
+        expect(detailOf(dirname(home).toUpperCase())).toEqual(unsafe('home_parent'))
+        expect(detailOf(`${dirname(home)}.`)).toEqual(unsafe('home_parent'))
+        const drive = home.slice(0, 1)
+        for (const target of [
+          `\\\\localhost\\${drive}$\\${home.slice(3)}`,
+          `//localhost/${drive}$/${home.slice(3).replaceAll('\\', '/')}`,
+          `\\\\?\\${home}`,
+          `\\\\.\\${home}`,
+          home.slice(2),
+          '/',
+          `${drive}:${basename(home)}`,
+        ])
+          expect(detailOf(target), target).toEqual(unsafe('relative'))
+        expect(detailOf(join(home, 'AppData', 'Roaming'))).toEqual(unsafe('app_data'))
+        expect(detailOf(join(home, 'appdata', 'LOCAL', 'not-created-yet'))).toEqual(unsafe('app_data'))
+        expect(detailOf(process.env.SystemRoot ?? 'C:\\Windows')).toEqual(unsafe('system'))
+        expect(detailOf(join(home, 'market-data'))).toEqual([])
+      },
+    )
+
+    it.runIf(process.platform !== 'win32')('POSIX：系统目录不收', () => {
+      expect(detailOf('/etc')).toEqual(unsafe('system'))
+      expect(detailOf('/proc/self')).toEqual(unsafe('system'))
+    })
+
+    it('不是绝对路径的不收（. 与 .. 会按服务的工作目录算，~ 不展开）；点开头的目录（~/.ssh、~/.aws 这类）不收', async () => {
+      for (const target of ['.', '..', '~/market-data', 'market-data', './x'])
+        expect(detailOf(target), target).toEqual(unsafe('relative'))
+      await mkdir(join(dir, '.ssh'))
+      expect(detailOf(join(dir, '.ssh'))).toEqual(unsafe('hidden'))
+      expect(detailOf(join(dir, '.aws', 'not-created-yet'))).toEqual(unsafe('hidden'))
+      await symlink(join(dir, '.ssh'), join(dir, 'keys'))
+      expect(detailOf(join(dir, 'keys'))).toEqual(unsafe('hidden'))
+      expect(detailOf(dir)).toEqual([])
+    })
+
+    it('服务自己的数据目录（保险箱、令牌文件在里面）：它本身、里面、它的上级都不收', async () => {
+      const data = join(dir, 'service-data')
+      await mkdir(join(data, 'secrets'), { recursive: true })
+      expect(detailOf(data, [data])).toEqual(unsafe('app_data'))
+      expect(detailOf(join(data, 'secrets'), [data])).toEqual(unsafe('app_data'))
+      expect(detailOf(dir, [data])).toEqual(unsafe('app_data'))
+      expect(detailOf(join(dir, 'market-data'), [data])).toEqual([])
+      // 存的时候用的是服务的数据目录
+      await mkdir(join(data, 'files'))
+      const saved = await createCustomSources({ dataDir: data, reserved: [], venues: () => ['XFILES'] }).save(
+        YAML().replace(`dir: ${dir}`, `dir: ${quoted(join(data, 'files'))}`),
+      )
+      expect(saved.ok ? [] : saved.problems.filter((problem) => problem.path.join('.') === 'dir')).toEqual(
+        unsafe('app_data'),
+      )
+    })
+  })
+
+  describe('读文件时再判一遍（#2262 审查）', () => {
+    it('配置存上之后目录变了也读不了：读的时候按同一套规则判 dir', async () => {
+      await writeFiles()
+      const config = configOf(YAML())
+      const source = createRecordSource({ ...config, dir: homedir() }, { clock })
+      await expect(source.request!({ schema: 'ohlcv-1m', instrument: ID, ...window(0, 1) })).rejects.toMatchObject({
+        code: 'unavailable',
+        message: expect.stringContaining('不能用作本地文件源的目录'),
+      })
+    })
+
+    it('链接解开后落在点开头的目录里、或扩展名对不上格式的，读不了', async () => {
+      await writeFiles()
+      const csv = join(dir, 'BTCUSDT.ohlcv-1m.csv')
+      const text = await readFile(csv, 'utf8')
+      await mkdir(join(dir, '.private'))
+      await writeFile(join(dir, '.private', 'bars.csv'), text)
+      await writeFile(join(dir, 'bars-without-extension'), text)
+      const source = createRecordSource(configOf(YAML()), { clock })
+      const read = () => source.request!({ schema: 'ohlcv-1m', instrument: ID, ...window(0, 1) })
+      await rm(csv)
+      await symlink(join(dir, '.private', 'bars.csv'), csv)
+      await expect(read()).rejects.toMatchObject({ code: 'unavailable', message: expect.stringContaining('点开头') })
+      await rm(csv)
+      await symlink(join(dir, 'bars-without-extension'), csv)
+      await expect(read()).rejects.toMatchObject({ code: 'unavailable', message: expect.stringContaining('.csv') })
+    })
+
+    it('检查之后、打开之前文件被换成指向目录外的链接：打开后核对，读不了', async () => {
+      const outside = await mkdtemp(join(tmpdir(), 'katana-outside-'))
+      try {
+        await writeFile(join(outside, 'secret.csv'), 'ts,o,h,l,c,v\n1,1,1,1,1,1')
+        await writeFile(join(dir, 'BTCUSDT.csv'), 'ts,o,h,l,c,v\n2,2,2,2,2,2')
+        const paths = await filePathOf(dir, '{code}.csv', 'BTCUSDT', 'csv')
+        // 检查过了，攻击者在这里把文件换成链接
+        await rm(join(dir, 'BTCUSDT.csv'))
+        await symlink(join(outside, 'secret.csv'), join(dir, 'BTCUSDT.csv'))
+        await expect(readVerified(paths, 1024)).rejects.toMatchObject({
+          code: 'unavailable',
+          message: expect.stringContaining('变了'),
+        })
+      } finally {
+        await rm(outside, { recursive: true, force: true })
+      }
+    })
+
+    it('文件超过整读的上限：读之前按大小拒绝，写明大小与上限', async () => {
+      await writeFiles()
+      const source = createRecordSource(configOf(YAML()), { clock, maxFileBytes: 64 })
+      await expect(source.request!({ schema: 'ohlcv-1m', instrument: ID, ...window(0, 1) })).rejects.toMatchObject({
+        code: 'unavailable',
+        message: expect.stringContaining('上限'),
+      })
+    })
+
+    it('配置：文件名的扩展名要对上格式（不分大小写）；路径里不许有点开头的目录；分隔符只能是逗号、分号、制表符、竖线', () => {
+      const problems = (text: string) => {
+        const parsed = parseConfig(text, { venues: ['XFILES'] })
+        return parsed.ok ? [] : parsed.problems.map((problem) => `${problem.path.join('.')}:${problem.code}`)
+      }
+      expect(problems(YAML().replace("'{code}.trades.dbn.zst'", "'{code}'"))).toEqual([
+        'records.trades.file.path:bad_extension',
+      ])
+      expect(problems(YAML().replace("'{code}.trades.dbn.zst'", "'{code}.csv'"))).toEqual([
+        'records.trades.file.path:bad_extension',
+      ])
+      expect(problems(YAML().replace("'{code}.ohlcv-1m.csv'", "'{code}.txt'"))).toEqual([
+        'records.ohlcv-1m.file.path:bad_extension',
+      ])
+      expect(problems(YAML().replace("'{code}.trades.dbn.zst'", "'{code}.DBN'"))).toEqual([])
+      expect(problems(YAML().replace("'{code}.ohlcv-1m.csv'", "'bars/{code}.TSV'"))).toEqual([])
+      expect(problems(YAML().replace("'{code}.ohlcv-1m.csv'", "'.cache/{code}.csv'"))).toEqual([
+        'records.ohlcv-1m.file.path:bad_template',
+      ])
+      expect(problems(YAML().replace('      format: csv\n', "      format: csv\n      delimiter: 'x'\n"))).toEqual([
+        'records.ohlcv-1m.file.delimiter:schema',
+      ])
+      for (const delimiter of ["','", "';'", '"\\t"', "'|'"])
+        expect(
+          problems(YAML().replace('      format: csv\n', `      format: csv\n      delimiter: ${delimiter}\n`)),
+          delimiter,
+        ).toEqual([])
+    })
   })
 
   it('登记前过准入：好的文件存上，图表取得到；CSV 里一行最高价低于收盘被拒并写明哪一行；缺 close 列被拒', async () => {

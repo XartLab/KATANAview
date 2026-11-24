@@ -68,6 +68,9 @@ export type CustomSources = AdapterSet & {
 
 const hasRecords = (config: CustomSourceConfig) => Object.keys(config.records).length > 0
 
+/** 本地文件源不许当 dir 的目录：服务自己的数据目录（配置、令牌文件在里面，file-access.ts）。 */
+const protectedDirsOf = (options: { dataDir?: string }): readonly string[] => (options.dataDir ? [options.dataDir] : [])
+
 /** 这个配置的能力声明：datasets 给 query，records 里有 ohlcv-* 给 bars，有 records 给 directory。 */
 function capabilitiesOf(config: CustomSourceConfig): SourceInfo['capabilities'] {
   const capabilities: SourceInfo['capabilities'] = {}
@@ -92,7 +95,7 @@ function noteOf(config: CustomSourceConfig): SourceInfo['note'] {
 
 export function customAdapter(
   config: CustomSourceConfig,
-  options: Omit<CustomSourcesOptions, 'reserved' | 'dataDir'>,
+  options: Omit<CustomSourcesOptions, 'reserved'>,
 ): SourceAdapter {
   const venues = [
     ...new Set([
@@ -145,6 +148,7 @@ export function customAdapter(
           clock,
           fetch: options.fetch,
           tokenOf: () => options.tokenOf?.(config.id) ?? Promise.resolve(undefined),
+          protectedDirs: protectedDirsOf(options),
         })
         const directory = directoryOf(config)
         served.directory = async () => directory
@@ -182,7 +186,7 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
   }
 
   function check(text: string): SaveResult {
-    const parsed = parseConfig(text, { venues: options.venues?.() })
+    const parsed = parseConfig(text, { venues: options.venues?.(), protectedDirs: protectedDirsOf(options) })
     if (parsed.ok && (options.reserved.includes(parsed.config.id) || ROUTE_IDS.includes(parsed.config.id)))
       return {
         ok: false,
@@ -201,6 +205,7 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
       clock,
       fetch: options.fetch,
       tokenOf: async () => token ?? (await options.tokenOf?.(config.id)),
+      protectedDirs: protectedDirsOf(options),
     })
     return admit(config, records, { now: options.now })
   }

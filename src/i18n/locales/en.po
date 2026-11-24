@@ -1545,6 +1545,14 @@ msgid "ledger.parse.notObject"
 msgstr "{where}: not an object"
 
 #: src/connections/custom-sources.ts
+msgid "{where}：不能在点开头的目录里（如 ~/.ssh、~/.aws），那里放的是密钥与配置。请写到具体的数据目录"
+msgstr "{where}: cannot be inside a folder whose name starts with a dot (such as ~/.ssh or ~/.aws); those hold keys and settings. Point it at a specific data folder"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是应用数据目录（本服务的数据目录、AppData、~/Library）或它们的上级。里面有各个应用的配置、令牌与本服务的密钥，请写到具体的数据目录"
+msgstr "{where}: cannot be an application data folder (this service's data folder, AppData, ~/Library) or a folder above one. They hold apps' settings and tokens and this service's keys. Point it at a specific data folder"
+
+#: src/connections/custom-sources.ts
 msgid "{where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录"
 msgstr "{where}: cannot be the root directory. It decides which files the local file source can read, and the root is the whole machine; point it at a specific data folder"
 
@@ -1555,6 +1563,10 @@ msgstr "{where}: cannot be the home directory itself. It holds keys and tokens; 
 #: src/connections/custom-sources.ts
 msgid "{where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录"
 msgstr "{where}: cannot be a parent of the home directory (such as /home). It would take in the home directory and other users' folders; point it at a specific data folder"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是系统目录（如 /etc、C:\\Windows）。请写到具体的数据目录"
+msgstr "{where}: cannot be a system folder (such as /etc or C:\\Windows). Point it at a specific data folder"
 
 #: src/connections/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
@@ -1612,6 +1624,10 @@ msgstr "{where}: invalid fee (amount is a decimal string, currency is not empty)
 msgid "ledger.order.workingByAdapter"
 msgstr "{where}: working orders (working, partial) are written by the adapter only; the ledger records only what has happened"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：文件名要以 {detail} 结尾，和 format 对上"
+msgstr "{where}: the file name must end with {detail}, matching format"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.cashflow.futureTime"
@@ -1656,6 +1672,10 @@ msgstr ""
 #: src/connections/custom-sources.ts
 msgid "{where}：要写 venue（供数的场所，内置的或在下面登记过的）"
 msgstr ""
+
+#: src/connections/custom-sources.ts
+msgid "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
+msgstr "{where}: write the full absolute path (on Windows, starting with a drive letter, such as D:\\data). A relative path would be resolved against the service working folder, ~ is not expanded, and network shares and device paths are not accepted"
 
 #: src/connections/custom-sources.ts
 msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"

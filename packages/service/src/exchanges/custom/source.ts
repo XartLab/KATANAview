@@ -37,6 +37,10 @@ export type RecordSourceOptions = {
   fetch?: typeof fetch
   /** 鉴权要的 token；配置是 none 时不会调。 */
   tokenOf?: () => Promise<string | undefined>
+  /** 本地文件源不许当 dir 的目录（本服务的数据目录，file-access.ts）。 */
+  protectedDirs?: readonly string[]
+  /** 本地文件整读的上限（字节），不给是 files.ts 的 MAX_FILE_BYTES。 */
+  maxFileBytes?: number
 }
 
 export type RecordSource = DataSource & {
@@ -99,7 +103,11 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
       const { history, file } = config.records[request.schema]!
       contextOf(config, request.instrument)
       if (request.end <= request.start) throw new DataSourceError('bad_request', '终点不晚于起点')
-      if (file) return requestFile(config, request.schema as ConfigurableSchema, file, request)
+      if (file)
+        return requestFile(config, request.schema as ConfigurableSchema, file, request, {
+          protectedDirs: options.protectedDirs,
+          maxBytes: options.maxFileBytes,
+        })
       return requestHistory(config, request.schema as ConfigurableSchema, history!, request, {
         provider: providers.get(request.schema)!,
         token: await tokenOf(),

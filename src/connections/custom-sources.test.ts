@@ -174,6 +174,11 @@ describe('按配置接的数据源 v2：记录型 schema、场所、准入', () 
       ['unsafe_dir', 'root', '根目录'],
       ['unsafe_dir', 'home', '主目录本身'],
       ['unsafe_dir', 'home_parent', '主目录的上级'],
+      ['unsafe_dir', 'relative', '绝对路径'],
+      ['unsafe_dir', 'app_data', '应用数据目录'],
+      ['unsafe_dir', 'system', '系统目录'],
+      ['unsafe_dir', 'hidden', '点开头'],
+      ['bad_extension', '.csv, .tsv', '以 .csv, .tsv 结尾'],
     ] as const)
       expect(
         describeProblem({ path: ['records', 'ohlcv-1m', 'history'], code, ...(detail ? { detail } : {}) }),

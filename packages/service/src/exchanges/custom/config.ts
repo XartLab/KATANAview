@@ -10,15 +10,13 @@
 // - 能映射的是标准数据集（不是 TSP 的日 K、实时行情那几类），所以哪些字段必填、要什么写法，从标准定义的字段推出来。
 // 校验的结果是带路径的问题清单（code + 路径），界面按 code 翻成文字；配置能用之前必须一项问题都没有。
 
-import { realpathSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { parse as parsePath, resolve as resolvePath, sep } from 'node:path'
 import { ASSET_CLASSES, isOhlcvSchema, type SchemaName } from '@katanaview/market/wire/standard/records'
 import { venueCodeSchema, VENUES } from '@katanaview/market/wire/standard/venue'
 import { type DatasetDefinition, type DatasetField } from '@katanaview/market/wire/dataset'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
 import { definitionOf, isCnDataset } from './datasets.ts'
+import { FILE_EXTENSIONS, hasFileExtension, localDirPolicy, unsafeDir, type FileFormat } from './file-access.ts'
 import {
   RECORD_FIELDS,
   RECORD_TIME_FORMATS,
@@ -206,7 +204,10 @@ const probeSchema = z
   })
   .strict()
 
-export const FILE_FORMATS = ['dbn', 'parquet', 'csv'] as const
+export const FILE_FORMATS = ['dbn', 'parquet', 'csv'] as const satisfies readonly FileFormat[]
+
+/** csv 能用的分隔符：逗号（RFC 4180）、分号（逗号作小数点的地区的表格软件导出的）、制表符（TSV）、竖线。只收这几种，不拿任意字符把别的文本切成表。 */
+export const CSV_DELIMITERS = [',', ';', '\t', '|'] as const
 
 /**
  * 本地文件（#2258 第 5 步）：目录是配置顶层的 dir，path 是它下面的相对路径模板，{code} 换成品种的代码。
@@ -216,8 +217,8 @@ const fileSchema = z
   .object({
     format: z.enum(FILE_FORMATS),
     path: z.string().min(1).max(256),
-    /** csv 的分隔符（一个字符），默认逗号。 */
-    delimiter: z.string().length(1).optional(),
+    /** csv 的分隔符（CSV_DELIMITERS 之一），默认逗号。 */
+    delimiter: z.enum(CSV_DELIMITERS).optional(),
     field_map: z.record(upstreamName, z.string().min(1).max(64)).default({}),
     formats: z.record(z.string(), z.string().min(1).max(128)).default({}),
     constants: z.record(z.string(), z.union([z.string().max(128), z.number(), z.boolean()])).default({}),
@@ -284,16 +285,6 @@ export type CustomDatasetConfig = z.infer<typeof datasetSchema>
 export type CustomAuth = z.infer<typeof authSchema>
 
 /** 配置里的一个问题：在哪（路径）、是哪一种、补充（字段名、zod 的原文）。 */
-/** 路径解开符号链接后的样子；不存在或读不了时只做字面规整。 */
-function realOf(path: string): string {
-  const resolved = resolvePath(path)
-  try {
-    return realpathSync(resolved)
-  } catch {
-    return resolved
-  }
-}
-
 export type ConfigProblem = {
   path: readonly string[]
   code:
@@ -323,8 +314,10 @@ export type ConfigProblem = {
     | 'bad_limit_order'
     /** K 线 history 的 single_page.max_records 太小（detail 是最小值），扣掉留的余量后一根也取不出来。 */
     | 'single_page_too_small'
-    /** 本地文件源的 dir 太宽：detail 是 root、home 或 home_parent（主目录的上级，如 /home）。 */
+    /** 本地文件源的 dir 不能给：detail 是 file-access.ts 的 UnsafeDir（relative、root、home、home_parent、app_data、system、hidden）。 */
     | 'unsafe_dir'
+    /** file.path 的扩展名对不上 format（detail 是这个格式认的扩展名，逗号隔开）。 */
+    | 'bad_extension'
     | 'bad_template'
     | 'missing_history'
     /** history 与 file 只能写一个、poll 要配 history、file 要配 dir、file 的 path 要安全。 */
@@ -340,6 +333,8 @@ export type ParsedConfig = { ok: true; config: CustomSourceConfig } | { ok: fals
 export type ParseOptions = {
   /** 用户登记过的场所（venues.ts）；内置的场所不用列。 */
   venues?: readonly string[]
+  /** 不许当本地文件源 dir 的目录（本服务的数据目录），它本身、里面、上级都不行（file-access.ts）。 */
+  protectedDirs?: readonly string[]
 }
 
 /** 标准参数的名字（定义的 params 是 zod object 时）。 */
@@ -448,11 +443,18 @@ function checkRecord(schema: string, record: CustomRecordConfig, config: CustomS
     if (
       !SAFE_FILE_PATH.test(file.path) ||
       file.path.startsWith('/') ||
-      file.path.split('/').some((part) => part === '..' || part === '') ||
+      // 点开头的一段（.. 与 .ssh 这类隐藏目录）都不许，读的时候解开链接后再判一遍（files.ts）
+      file.path.split('/').some((part) => part === '' || part.startsWith('.')) ||
       !file.path.includes('{code}') ||
       file.path.replaceAll('{code}', '').includes('{')
     )
       problems.push({ path: [...base, 'file', 'path'], code: 'bad_template', detail: file.path })
+    else if (!hasFileExtension(file.path, file.format))
+      problems.push({
+        path: [...base, 'file', 'path'],
+        code: 'bad_extension',
+        detail: FILE_EXTENSIONS[file.format].join(', '),
+      })
     if (file.format === 'dbn' && !FILE_SCHEMAS.has(schema))
       problems.push({ path: base, code: 'unsupported_schema', detail: `dbn ${schema}` })
     if (fixedLayout && (Object.keys(file.field_map).length > 0 || Object.keys(file.formats).length > 0))
@@ -585,15 +587,9 @@ export function parseConfig(text: string, options: ParseOptions = {}): ParsedCon
   if (Object.keys(config.records).length > 0 && config.instruments.length === 0)
     problems.push({ path: ['instruments'], code: 'missing_instruments' })
   if (config.dir && Object.values(config.records).some((record) => record.file)) {
-    // 只读 dir 下的文件，所以 dir 越大授权越宽：根目录是整台机器，主目录里有密钥、浏览器资料与各种令牌，主目录的上级（如 /home）还带着别的用户；
-    // 要给就给到具体的数据目录。先解开符号链接再判（files.ts 读文件时也是按解开后的路径圈目录），不然一条指向主目录的链接就绕过去了；
-    // 路径还不存在时（没法解）按字面算。
-    const real = realOf(config.dir)
-    const home = realOf(homedir())
-    if (real === parsePath(real).root) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'root' })
-    else if (real === home) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'home' })
-    else if (home.startsWith(real.endsWith(sep) ? real : real + sep))
-      problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'home_parent' })
+    // 只读 dir 下的文件，所以 dir 越大授权越宽；规则（先解开符号链接、不分大小写地比）在 file-access.ts，读文件时 files.ts 再判一遍。
+    const reason = unsafeDir(config.dir, localDirPolicy(options.protectedDirs))
+    if (reason) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: reason })
   }
   for (const [id, dataset] of Object.entries(config.datasets)) problems.push(...checkDataset(id, dataset, config.venue))
   for (const [schema, record] of Object.entries(config.records)) problems.push(...checkRecord(schema, record, config))

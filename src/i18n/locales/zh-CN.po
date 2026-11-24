@@ -1545,6 +1545,14 @@ msgid "ledger.parse.notObject"
 msgstr "{where}：不是对象"
 
 #: src/connections/custom-sources.ts
+msgid "{where}：不能在点开头的目录里（如 ~/.ssh、~/.aws），那里放的是密钥与配置。请写到具体的数据目录"
+msgstr "{where}：不能在点开头的目录里（如 ~/.ssh、~/.aws），那里放的是密钥与配置。请写到具体的数据目录"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是应用数据目录（本服务的数据目录、AppData、~/Library）或它们的上级。里面有各个应用的配置、令牌与本服务的密钥，请写到具体的数据目录"
+msgstr "{where}：不能是应用数据目录（本服务的数据目录、AppData、~/Library）或它们的上级。里面有各个应用的配置、令牌与本服务的密钥，请写到具体的数据目录"
+
+#: src/connections/custom-sources.ts
 msgid "{where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录"
 msgstr "{where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录"
 
@@ -1555,6 +1563,10 @@ msgstr "{where}：不能是用户主目录本身。主目录里有密钥与各�
 #: src/connections/custom-sources.ts
 msgid "{where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录"
 msgstr "{where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是系统目录（如 /etc、C:\\Windows）。请写到具体的数据目录"
+msgstr "{where}：不能是系统目录（如 /etc、C:\\Windows）。请写到具体的数据目录"
 
 #: src/connections/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
@@ -1612,6 +1624,10 @@ msgstr "{where}：手续费不合法（amount 是十进制字符串，currency �
 msgid "ledger.order.workingByAdapter"
 msgstr "{where}：挂单（working、partial）只由适配器写，台账只记已经发生的事"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：文件名要以 {detail} 结尾，和 format 对上"
+msgstr "{where}：文件名要以 {detail} 结尾，和 format 对上"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.cashflow.futureTime"
@@ -1656,6 +1672,10 @@ msgstr "{where}：要写 history（HTTP）或 file（本地文件）"
 #: src/connections/custom-sources.ts
 msgid "{where}：要写 venue（供数的场所，内置的或在下面登记过的）"
 msgstr "{where}：要写 venue（供数的场所，内置的或在下面登记过的）"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
+msgstr "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
 
 #: src/connections/custom-sources.ts
 msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"

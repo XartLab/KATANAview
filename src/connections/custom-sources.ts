@@ -212,11 +212,24 @@ export function describeProblem(problem: ConfigProblem): string {
     case 'single_page_too_small':
       return t`${where}：K 线的单页上限不能小于 ${detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来`
     case 'unsafe_dir':
-      return detail === 'root'
-        ? t`${where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录`
-        : detail === 'home_parent'
-          ? t`${where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录`
-          : t`${where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录`
+      switch (detail) {
+        case 'relative':
+          return t`${where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收`
+        case 'root':
+          return t`${where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录`
+        case 'home_parent':
+          return t`${where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录`
+        case 'app_data':
+          return t`${where}：不能是应用数据目录（本服务的数据目录、AppData、~/Library）或它们的上级。里面有各个应用的配置、令牌与本服务的密钥，请写到具体的数据目录`
+        case 'system':
+          return t`${where}：不能是系统目录（如 /etc、C:\\Windows）。请写到具体的数据目录`
+        case 'hidden':
+          return t`${where}：不能在点开头的目录里（如 ~/.ssh、~/.aws），那里放的是密钥与配置。请写到具体的数据目录`
+        default:
+          return t`${where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录`
+      }
+    case 'bad_extension':
+      return t`${where}：文件名要以 ${detail} 结尾，和 format 对上`
     case 'bad_template':
       return t`${where}：${detail} 这个写法不对`
     case 'missing_history':
