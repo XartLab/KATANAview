@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connection'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useDirectory } from '../../connections/data-sources'
@@ -8,6 +8,7 @@ import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { rowBoard } from '../kit/watchlist-model'
 import { filterEntries, filterLabel, filterValue, type FilterKind } from './watchlist-filters'
 
 // 工具条上的一个筛选 chip：选项是这个列表里有的（资产类、市场类型要品种目录，没连上时列全部）。正筛着的 chip 亮起来。
@@ -25,7 +26,9 @@ export function WatchlistFilterTool({ ctx, kind }: { ctx: PanelContext; kind: Fi
   else
     present = refs.flatMap((ref) => {
       const instrument = directory.byRef.get(ref)
-      return instrument ? [kind === 'product' ? instrument.product : instrument.category] : []
+      if (!instrument) return []
+      if (kind === 'board') return rowBoard(instrument) ?? []
+      return [kind === 'product' ? instrument.product : instrument.category]
     })
   const unique = present && [...new Set(present)]
   const label = filterLabel(ctx, kind)

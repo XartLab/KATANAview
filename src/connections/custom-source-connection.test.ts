@@ -118,4 +118,24 @@ describe('试取', () => {
     store.setSummaries([{ ...SUMMARY, tokenStored: true }])
     expect(store.probe('mine')).toBeUndefined()
   })
+
+  it('只接记录型 schema 的源没有表格可试取：登记时的一致性检查过了就是连着，没过就是失败，不去打不存在的数据集', async () => {
+    const store = createCustomSourceStore()
+    let calls = 0
+    const client = clientWith(async () => {
+      calls++
+      return { ok: false, error: 'other', message: 'should not be asked' }
+    })
+    const records: CustomSourceSummary = {
+      ...SUMMARY,
+      datasets: [],
+      schemas: [{ schema: 'ohlcv-1m', history: true, file: null, poll: 5 }],
+      admission: { ok: true, at: 9, schemas: [], failures: [], notes: [] },
+    }
+    expect(await probeCustomSource(client, records, store)).toEqual({ kind: 'ok', at: 9, rows: 0 })
+    expect(
+      await probeCustomSource(client, { ...records, admission: { ...records.admission!, ok: false } }, store),
+    ).toMatchObject({ kind: 'fail' })
+    expect(calls).toBe(0)
+  })
 })

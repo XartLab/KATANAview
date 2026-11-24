@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { FLAGS, RTYPE, UNDEF_PRICE, fromFixed } from '@katanaview/market/wire'
+import { FLAGS, RTYPE } from '@katanaview/market/wire/standard/records'
+import { UNDEF_PRICE, fromFixed } from '@katanaview/market/wire/standard/fixed'
 import { barRecord, quoteRecord, parseNs, tradeRecord } from './records.ts'
 
 // 线上样本的形状读自 Alpaca 文档 2026-11-15（endpoints.ts 的出处）；数值是合成的。

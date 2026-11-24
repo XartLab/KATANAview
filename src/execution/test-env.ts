@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createFakeReplayPort, createTestTrading, type TestTrading } from '@katanaview/execution/testing'
-import { endReplay, setReplay } from '@katanaview/market/wire'
+import { endReplay, setReplay } from '@katanaview/market/wire/remote'
 import { createLedger, createMemoryPort, utcClock, type InstrumentInput, type Ledger } from '@katanaview/ledger'
 import { T0 } from '@katanaview/ledger/testing'
 import { currentReplay, subscribeReplay, type Replay } from '../connections/replay'

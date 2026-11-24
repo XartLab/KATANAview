@@ -10,6 +10,7 @@ import { clockMessage } from './connections/clock'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { startServiceFeeds } from './connections/service-feeds'
 import { createBrowserLedger } from './ledger/browser'
+import { idbBriefPort } from './analysis/brief/idb-port'
 import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
@@ -23,10 +24,12 @@ import { notifyDesktop } from './shell/alert-notify'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
 import { followHotkeys } from './workspace/follow-hotkeys'
+import { followPacks } from './workspace/follow-packs'
 import { followSoundSettings } from './workspace/follow-sound'
 import { announceConnected } from './shell/connected-notice'
 import { followConnections } from './workspace/connection-sync'
 import { followConnectionSounds } from './workspace/connection-sounds'
+import { followTabAttention } from './workspace/follow-tab-attention'
 import { i18n } from './i18n/i18n'
 import { userLocales } from './i18n/user-locales-app'
 import { followLanguage } from './workspace/follow-language'
@@ -69,9 +72,11 @@ try {
 // 交易台账（决策记录 0014）：存在 IndexedDB 里，多标签页互相通知。
 const { ledger, dispose: disposeLedger } = createBrowserLedger()
 // 多窗口（决策记录 0028）：同一工作区只在一个窗口打开（Web Locks），联动组跨窗口（BroadcastChannel）。
+// A 股看板的稿件（#1802）：也存在 IndexedDB 里（另一个库）。
 const controller = createConsoleController(storage, ledger, undefined, {
   locks: createWindowLocks(),
   bridge: createLinkBridge(openLinkChannel()),
+  briefs: idbBriefPort(),
 })
 import.meta.hot?.dispose(disposeLedger)
 import.meta.hot?.dispose(controller.dispose)
@@ -108,6 +113,9 @@ import.meta.hot?.dispose(stopZone)
 // 改过的快捷键同理：按键匹配和菜单上标的键读 src/hotkeys/bindings.ts 的镜像。
 const stopHotkeys = followHotkeys(controller)
 import.meta.hot?.dispose(stopHotkeys)
+// 扩展包登记的语言包、配色、帮助并进现有的目录（#2058）；分析工具与看板模板用到时才取，同一份清单。
+const stopPacks = followPacks()
+import.meta.hot?.dispose(stopPacks)
 // 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
 // 提示音与系统通知由判断的那个标签页发（在后台也发），弹出提示每个标签页都有（AlertToasts）。
 let stopAlerts = () => {}
@@ -149,7 +157,10 @@ import.meta.hot?.dispose(stopZoneToWorker)
 // 行情都经服务：连接窗里的「（本机服务）」数据源不开，就没有任何面板取数。
 const serviceFeeds = startServiceFeeds(localService)
 // 连接、断线的提示音（#744）：数据源与本机服务从已连接变成断开时响断开音，恢复时响连接音，10 秒内的抖动只响一次。
-const stopConnectionSounds = followConnectionSounds(controller)
+// 看不见的页签有事时点灯（#2291）：告警、成交、断线命中的面板在它的页签上点灯，切过去清掉；断线用的是提示音这条去抖后的结果。
+const tabAttention = followTabAttention(controller)
+import.meta.hot?.dispose(tabAttention.stop)
+const stopConnectionSounds = followConnectionSounds(controller, { onAnnounce: tabAttention.connections })
 import.meta.hot?.dispose(stopConnectionSounds)
 // 要密钥的模拟盘连接：连接列表的「连接」「断开」告诉本机服务真的连上、断开账户通道（#1484）。
 const stopConnections = followConnections(controller, { notify: announceConnected })

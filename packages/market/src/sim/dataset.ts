@@ -18,6 +18,7 @@ const PROVIDER = 'sim'
 export const SIM_MOVERS: DatasetDefinition = {
   id: 'sim.movers',
   name: 'Simulated movers',
+  shape: 'table',
   params: z
     .object({
       /** 取前几名；不写是全部。 */

@@ -14,16 +14,13 @@ import type { Text } from '../i18n/text'
 import {
   createLinkCore,
   parseServerFrame,
-  PROTOCOL_VERSION,
-  SUBPROTOCOL,
-  TICKET_SUBPROTOCOL_PREFIX,
-  WireError,
   type Channel,
   type ChannelHandlers,
   type Link,
   type LinkOpInput,
   type LinkOpName,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/link'
+import { PROTOCOL_VERSION, SUBPROTOCOL, TICKET_SUBPROTOCOL_PREFIX, WireError } from '@katanaview/market/wire/protocol'
 import type { ServiceEndpoint } from './local-service'
 
 export type ServiceLinkState =

@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
+import type { Bar } from '@katanaview/chart'
+import { loadPine } from '@katanaview/pine-wasm'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import type { ToPineRun } from './protocol'
+
+// Worker 换成同一进程里直接跑 wasm（真引擎、真输出，只是不起 Worker）。
+const runs: ToPineRun[] = []
+vi.mock('./client', async () => {
+  const pine = await loadPine(readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url)))
+  return {
+    PINE_RUN_TIMEOUT: 12_000,
+    runPine: async (request: Omit<ToPineRun, 'type' | 'id'>) => {
+      runs.push({ type: 'run', id: runs.length, ...request })
+      await Promise.resolve()
+      return { ok: true as const, result: pine.run(request) }
+    },
+  }
+})
+
+// 不隔离的单测进程里别的文件可能已经载入了接真 Worker 的 study：先清模块缓存，保证这里拿到的是接了上面替身的那份。
+vi.resetModules()
+const { subscribeScripts } = await import('../script/study')
+const { barInterval, guessTick, pineError, pineStudy } = await import('./study')
+
+const bars = (count: number, start = 0): Bar[] =>
+  Array.from({ length: count }, (_, index) => {
+    const close = 100 + Math.sin((start + index) / 7) * 10
+    return {
+      time: 1.7e12 + (start + index) * 60_000,
+      open: close - 0.5,
+      high: close + 1,
+      low: close - 1,
+      close,
+      volume: 10,
+    }
+  })
+const env = { tick: 0.01, visible: null }
+const settled = (source: string) => new Promise<void>((resolve) => subscribeScripts([source], resolve))
+
+const RSI =
+  '//@version=6\nindicator("相对强弱")\nlength = input.int(14, "长度", minval = 1)\nplot(ta.rsi(close, length), "RSI")\n'
+
+describe('pineStudy', () => {
+  it('第一次 compute 交空的并开算，算完通知订阅方；再算就有线了，声明与参数表也交回了', async () => {
+    const study = pineStudy(RSI)
+    expect(study.overlay).toBe(false) // 引擎交回之前从源码读的初值
+    expect(study.inputs).toEqual([])
+    const data = bars(300)
+    const done = settled(RSI)
+    expect(study.compute(data, {}, env).plots).toEqual([])
+    await done
+    const output = study.compute(data, {}, env)
+    expect(output.plots).toHaveLength(1)
+    expect(output.plots[0].title).toBe('RSI')
+    expect(output.plots[0].values).toHaveLength(300)
+    expect(output.plots[0].values.slice(14).every((value) => value !== null)).toBe(true)
+    expect(study.title).toBe('相对强弱')
+    expect(study.inputs).toEqual([
+      expect.objectContaining({ key: 'length', type: 'int', default: 14, label: '长度', min: 1 }),
+    ])
+  })
+
+  it('同一份 K 线再 compute 不重跑；新来一根重跑，期间先画旧的（补 null）', async () => {
+    const study = pineStudy(RSI)
+    const before = runs.length
+    const data = bars(300)
+    study.compute(data, {}, env)
+    expect(runs.length).toBe(before)
+    const more = bars(301)
+    const done = settled(RSI)
+    const stale = study.compute(more, {}, env)
+    expect(stale.plots[0].values).toHaveLength(301)
+    expect(stale.plots[0].values[300]).toBeNull()
+    await done
+    expect(runs.length).toBe(before + 1)
+    expect(study.compute(more, {}, env).plots[0].values[300]).not.toBeNull()
+  })
+
+  it('改参数只传跟默认不一样的；改了就重算，结果跟默认的不同', async () => {
+    const study = pineStudy(RSI)
+    const data = bars(300)
+    const defaults = study.compute(data, { length: 14 }, env).plots[0].values
+    const before = runs.length
+    const done = settled(RSI)
+    study.compute(data, { length: 5 }, env)
+    await done
+    expect(runs.length).toBe(before + 1)
+    expect(runs.at(-1)?.inputs).toEqual({ length: 5 })
+    const changed = study.compute(data, { length: 5 }, env).plots[0].values
+    expect(changed[100]).not.toBe(defaults[100])
+    // 没改的（等于默认）什么都不传。
+    study.compute(data, { length: 14 }, env)
+    expect(runs.length).toBe(before + 1)
+  })
+
+  it('写错的脚本：错误带行号，图例读得到；不重复跑', async () => {
+    const source = '//@version=6\nindicator("x")\nplot(ta.nope(close))\n'
+    const study = pineStudy(source)
+    const done = settled(source)
+    study.compute(bars(50), {}, env)
+    await done
+    expect(pineError(source)).toMatch(/^第 3 行：.*ta\.nope/)
+    expect(pineError(source)).not.toMatch(/degenview/i)
+    const before = runs.length
+    expect(study.compute(bars(51), {}, env).plots).toEqual([])
+    expect(runs.length).toBe(before)
+  })
+
+  it('没有 K 线不开算', () => {
+    const before = runs.length
+    expect(pineStudy('//@version=6\nindicator("空")\nplot(close)\n').compute([], {}, env).plots).toEqual([])
+    expect(runs.length).toBe(before)
+  })
+
+  it('同一份源码是同一个定义对象；overlay 的从源码读到初值', () => {
+    const source = '//@version=6\nindicator("叠加", overlay = true)\nplot(close)\n'
+    expect(pineStudy(source)).toBe(pineStudy(source))
+    expect(pineStudy(source).overlay).toBe(true)
+  })
+})
+
+describe('K 线的时长与最小价位', () => {
+  it('时长取相邻开盘时间之差的中位数；不足两根按一分钟', () => {
+    expect(barInterval(bars(10))).toBe(60_000)
+    expect(barInterval(bars(1))).toBe(60_000)
+    const daily = [0, 1, 2, 5, 6, 7, 8].map((day) => ({ ...bars(1)[0], time: day * 86_400_000 }))
+    expect(barInterval(daily)).toBe(86_400_000)
+  })
+
+  it('最小价位：图表给了用它，没给按收盘价的小数位', () => {
+    expect(guessTick(bars(5), 0.5)).toBe(0.5)
+    expect(guessTick([{ ...bars(1)[0], close: 1.2345 }], 0)).toBeCloseTo(0.0001, 10)
+    expect(guessTick([{ ...bars(1)[0], close: 90000 }], 0)).toBe(1)
+  })
+})

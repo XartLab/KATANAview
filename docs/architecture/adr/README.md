@@ -67,3 +67,12 @@
 | [0048](./0048-okx-demo-venue-via-gateway.md) | OKX 模拟盘场所：下单只经执行网关，结果只经回报写入路径回台账；发出没回话的单标待核实、按 clOrdId 核实 | 已采纳 |
 | [0049](./0049-self-built-ui-framework.md) | 自建组件框架 `@katanaview/ui`：Radix 做行为底座、shadcn 代码做起步、Tailwind v4 接 token、独立成包 | 已采纳 |
 | [0051](./0051-alpaca-us-stock-market-data.md) | 美股行情走 Alpaca：上市所当场所、历史固定拆股调整、实时柱由成交拼、只有买一卖一；L2 与下单推迟 | 已采纳 |
+| [0052](./0052-extension-packs-format-and-loader.md) | 扩展包格式与装载层：清单在 package.json 的 katana 字段，类别注册表登记，Cordis 管撤销 | 已采纳 |
+| [0053](./0053-extension-widget-sandbox.md) | 扩展的前端代码部件跑在跨源 iframe 沙箱里：不透明源、nonce CSP、penpal 通道、心跳与洪泛闸 | 已采纳 |
+| [0054](./0054-extension-runners-over-mcp.md) | 扩展的进程外运行器：经 stdio 上的 MCP 交数据集，一个调用一个进程 | 已采纳 |
+| [0055](./0055-extension-packs-frontend.md) | 扩展包的前端接入：登记项并进现有目录，每项带来源，卸载后只坏自己那一格 | 已采纳 |
+| [0056](./0056-everything-is-a-plugin.md) | 一切皆插件：内核只留宿主与契约，内置功能是随应用发的包，扩展点成表（58 行）；迁移分六步 | 提议中 |
+| [0057](./0057-adaptive-attention-router.md) | 自适应注意力路由：推不推、用哪条渠道写成带打断预算的期望效用决策，隐式反馈学习，安全类必推，影子运行加离线评估才上线 | 已采纳 |
+| [0058](./0058-views-hang-on-data-shapes.md) | 视图按数据形状挂：数据集声明形状（table / series / event / matrix），组件声明吃哪种形状，新功能先找形状，只有新形状或新交互才加组件 | 已采纳 |
+| [0059](./0059-layout-grammar-regions-emphasis-intent.md) | 版式语法：看板格子写区域（报头、头条、次级、边栏）定分量，工具写意图（九类）定能画它的组件，坐标仍归网格 | 已采纳 |
+| [0060](./0060-mcp-endpoint-relays-to-the-page.md) | 本机服务的 MCP：令牌按 Agent 发（`cli:<名字>`），工具调用转给开着的页面经 0018 的同一道 guard 执行，服务只转发 | 已采纳 |

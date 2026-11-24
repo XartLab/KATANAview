@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: 'External widgets now follow the interface language: Chinese for a Chinese interface, English otherwise. Their color theme follows the current theme, and both are applied again when you change them. The user guide notes that heatmap colors follow the TradingView convention (green up, red down), not the up/down color setting.'
+time: 2026-11-16T05:13:57Z

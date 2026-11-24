@@ -24,6 +24,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 |---|---|---|---|
 | 门禁（结构、文档、单测、类型、打包） | 不要，直接在机器上跑 | `RUNS_ON` = `["katana"]` | 任一带 `katana` 标签的 runner：Linux、原生 Windows、ARC 池都行 |
 | 浏览器测试、报告汇总、Update screenshots | 分片与截图更新在 Playwright 官方镜像里跑；汇总沿用同一路由 | `RUNS_ON_DOCKER` = `["katana","docker"]` | 任一同时带 `katana`、`docker` 标签、能起容器的 Linux runner |
+| DCO、浏览器汇总（`Browser tests`）两个轻量 job | 不要，直接在机器上跑 | 不读变量；只在上面两个变量任一已设（或 `CI_5070X_ENABLED` 为 `true`）时才用，否则同样是 `ubuntu-latest` | 只带 `katana-light` 一个标签的 runner（`<light-runner-name>`），fork 的 PR 仍走 `ubuntu-latest` |
 
 - 变量里不写 `self-hosted`、`linux`：这两个是普通 runner 自动带的标签，ARC 池没有，写上就把 ARC 池排除在外。`docker` 标签只打在能起容器的 Linux runner 上，
   所以不写 `linux` 也不会派到 Windows。
@@ -32,6 +33,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 - ARC 池：`install.sh arc` 时加 `--labels katana`（不带 dind 的池）或 `--labels katana,docker`（dind 池），见 [ARC 文档](ci-runner-arc.md#给池子打能力标签)。
 - `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。
 - 两个变量都不设，CI 回到 GitHub 托管的 `ubuntu-latest`。
+- **轻量 runner `katana-light`（#2131）：** DCO（约 30 秒）与浏览器汇总（约 90 秒）本身很短，但原来和 4 个浏览器分片共用同一批 runner，分片占满时它们要排 10 分钟左右（40 次运行实测：DCO 中位等 642 秒，汇总等 577 秒），而它们在关键路径上。现在这两个 job 的 `runs-on` 固定写 `katana-light`，派给专门的轻量 runner `<light-runner-name>`：注册时用 `--no-default-labels --labels katana-light`，所以它**不带** `self-hosted`、`Linux`、`X64`、`katana`、`docker`，分片和门禁不会被派到它上面；同一台 WSL 主机上的 systemd 服务，用户 `runner` 在 `docker` 组里。以后会换成同名 `katana-light` 的 GARM scale set，`runs-on` 因此必须正好是 `katana-light`，不要改成别的名字。变量都没设（回到托管 runner）或是 fork 的 PR 时，这两个 job 照旧走 `ubuntu-latest`。
 - **PR 上跑什么（#1337）：** 草稿 PR 不跑；门禁只跑 `pnpm test:quick`，全量 `pnpm test`、`typecheck`、`build` 由合并机器人在「最新 main + PR」的合并结果上跑；浏览器测试只在改了界面时跑（`scripts/ci/changed-scopes.mjs` 定哪些路径算界面）。推到 main 照旧全跑。
 
 **pnpm 安装目录。** `runner.temp` 是 runner 复用的临时根，开始和结束时尝试清空；没有删除权限的文件会留下，不能把它的固定子目录当作每个 job 独有。

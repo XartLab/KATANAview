@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { join } from 'node:path'
-import { UINT64_MAX, msToNs, type OhlcvSchemaName } from '@katanaview/market/wire'
+import { UINT64_MAX, msToNs } from '@katanaview/market/wire/standard/fixed'
+import { type OhlcvSchemaName } from '@katanaview/market/wire/standard/records'
 
 // 目录布局（#1621 的调研结论，#1623 定；决策记录 0045）：
 //   <数据目录>/warehouse/VERSION                      布局版本，不认识就拒绝打开，不写迁移

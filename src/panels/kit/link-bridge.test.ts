@@ -36,6 +36,25 @@ describe('联动通道的消息校验', () => {
     for (const message of messages) expect(decodeBridgeMessage(structuredClone(message))).toEqual(message)
   })
 
+  it('品种、周期带上 Agent 的写入身份（#1266）原样收；身份不合规的当没带，不丢整条', () => {
+    const origin = { kind: 'agent', agent: 'script:bot', at: '2026-11-16T03:00:00.000Z' } as const
+    const symbol = { type: 'symbol', group: 'A', symbol: 'SIM1USDT-PERP.SIM', origin } as const
+    const interval = { type: 'interval', group: 'A', kind: 'chart', key: 'timeframe', value: 'H1', origin } as const
+    expect(decodeBridgeMessage(structuredClone(symbol))).toEqual(symbol)
+    expect(decodeBridgeMessage(structuredClone(interval))).toEqual(interval)
+    for (const bad of [
+      { ...origin, kind: 'human' },
+      { ...origin, agent: '' },
+      { ...origin, at: 'yesterday' },
+      'script:bot',
+    ])
+      expect(decodeBridgeMessage({ ...symbol, origin: bad }), JSON.stringify(bad)).toEqual({
+        type: 'symbol',
+        group: 'A',
+        symbol: 'SIM1USDT-PERP.SIM',
+      })
+  })
+
   it('认不出的整条丢掉：坏的组、没有的面板、非有限数、过长的品种、不明的类型', () => {
     const bad: unknown[] = [
       null,

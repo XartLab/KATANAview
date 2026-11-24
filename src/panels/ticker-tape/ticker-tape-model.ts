@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Instrument, Quote24h } from '@katanaview/market'
+import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { formatChange, formatPrice, watchRow } from '../kit/watchlist-model'
 
 // 跑马灯（#707）的纯逻辑：一条里每个品种写什么、往哪个方向着色，滚多快。

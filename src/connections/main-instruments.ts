@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { emptyFilter, parseSymbolQuery, searchInstruments, type Instrument, type Quote24h } from '@katanaview/market'
+import { emptyFilter } from '@katanaview/market/catalog'
+import { parseSymbolQuery } from '@katanaview/market/query'
+import { searchInstruments, type Instrument, type Quote24h } from '@katanaview/market/instruments'
 
 // 连上第一个数据源时，自选还是空的就拿它自己列出的「主要品种」填上，免得首屏右边一列空着。
 // 品种来自数据源自己的品种目录，不是样本（决策记录 0009）。

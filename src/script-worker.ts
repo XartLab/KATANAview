@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { CompileResult } from './analysis/script/engine'
+import type { CompileResult } from '@katanaview/script/engine'
 import type { FromScript, ToScript } from './analysis/script/protocol'
 import { reportWorkerErrors } from './logging/worker-errors'
 
@@ -15,7 +15,7 @@ type Scope = {
 const scope = self as unknown as Scope
 reportWorkerErrors('script')
 
-const engine = import('./analysis/script/engine')
+const engine = import('@katanaview/script/engine')
 const compiled = new Map<string, Promise<CompileResult>>()
 
 scope.onmessage = async ({ data }) => {

@@ -2,13 +2,13 @@
 import '../i18n/test-locale'
 import {
   CAPABILITY_IDS,
-  createRemoteSource,
   PROTOCOL_VERSION,
   SUBPROTOCOL,
   WireError,
-  type ChannelHandlers,
   type SourceInfo,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/protocol'
+import { createRemoteSource } from '@katanaview/market/wire/remote'
+import { type ChannelHandlers } from '@katanaview/market/wire/link'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { ServiceEndpoint } from './local-service'
 import { msg } from '@lingui/core/macro'

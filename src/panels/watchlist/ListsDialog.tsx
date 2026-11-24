@@ -143,6 +143,13 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
           <Upload aria-hidden="true" />
           {t`导入`}
         </Button>
+        <Button
+          title={t({ message: '导入 A 股自选：粘贴代码或券商导出的文件，先预览再加进当前列表', context: 'tooltip' })}
+          onClick={() => ctx.openPanelDialog('import')}
+        >
+          <Upload aria-hidden="true" />
+          {t`导入 A 股…`}
+        </Button>
         <input
           ref={fileInput}
           type="file"

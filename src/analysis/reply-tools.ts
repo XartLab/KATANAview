@@ -3,12 +3,14 @@
 import type { CitedSource } from './cite-source'
 import { hasUrl, parseDefinition, type AnalysisDefinition, type DefinitionCheck } from './definition'
 import { parseScript, type ScriptCheck } from './script/definition'
+import { BRIEF_FENCE } from './brief/doc'
 
 // Agent 在回复里交出的分析工具（#182、决策记录 0011）：一个 ```a2ui 代码块，内容是一份定义的 JSON。
 // 照聊天里交代码、交 Artifact 的通行做法用代码块：任何 Agent 都写得出，不用改 OpenAlice 的协议。纯函数。
 // - 回复按代码块切成几段：字照旧画，工具画成卡片（先校验，不合规的说原因）。
 // - 正在写、代码块还没收口的那一段先当「正在写」，不把半截 JSON 露出来。
 // 指标脚本（决策记录 0036）同样用代码块交：```katana-script，内容是脚本的定义（声明 + AssemblyScript 源码），画成脚本卡，人点「加到图上」。
+// A 股看板的稿（#1802）用 ```katana-brief：对话里只画一张结果小卡，稿由稿件库认、自动落进看板的格子当草稿（brief/doc.ts）。
 
 export const TOOL_FENCE = 'a2ui'
 export const SCRIPT_FENCE = 'katana-script'
@@ -18,10 +20,12 @@ export type ReplySegment =
   /** source：代码块里的原文；check：校验的结果。 */
   | { kind: 'tool'; source: string; check: DefinitionCheck }
   | { kind: 'script'; source: string; check: ScriptCheck }
-  /** 代码块开了头还没收口（Agent 正在写）；of：写的是分析工具还是指标脚本。 */
-  | { kind: 'writing'; of: 'tool' | 'script' }
+  /** 稿（#1802）：原文交给稿件库认，这里不校验。index 是这条回复里第几个稿（同一份回复只收一次，按它认）。 */
+  | { kind: 'brief'; source: string; index: number }
+  /** 代码块开了头还没收口（Agent 正在写）；of：写的是分析工具、指标脚本还是稿。 */
+  | { kind: 'writing'; of: 'tool' | 'script' | 'brief' }
 
-const OPEN = new RegExp('^```(' + TOOL_FENCE + '|' + SCRIPT_FENCE + ')[ \\t]*$', 'm')
+const OPEN = new RegExp('^```(' + TOOL_FENCE + '|' + SCRIPT_FENCE + '|' + BRIEF_FENCE + ')[ \\t]*$', 'm')
 const CLOSE = /^```[ \t]*$/m
 
 export function splitReply(text: string): ReplySegment[] {
@@ -30,22 +34,25 @@ export function splitReply(text: string): ReplySegment[] {
     if (part.trim()) out.push({ kind: 'text', text: part })
   }
   let rest = text
+  let briefs = 0
   for (;;) {
     const open = OPEN.exec(rest)
     if (!open) break
     pushText(rest.slice(0, open.index))
-    const script = open[1] === SCRIPT_FENCE
+    const of = open[1] === SCRIPT_FENCE ? 'script' : open[1] === BRIEF_FENCE ? 'brief' : 'tool'
     const body = rest.slice(open.index + open[0].length)
     const close = CLOSE.exec(body)
     if (!close) {
-      out.push({ kind: 'writing', of: script ? 'script' : 'tool' })
+      out.push({ kind: 'writing', of })
       return out
     }
     const source = body.slice(0, close.index).trim()
     out.push(
-      script
+      of === 'script'
         ? { kind: 'script', source, check: parseScript(source) }
-        : { kind: 'tool', source, check: parseDefinition(source) },
+        : of === 'brief'
+          ? { kind: 'brief', source, index: briefs++ }
+          : { kind: 'tool', source, check: parseDefinition(source) },
     )
     rest = body.slice(close.index + close[0].length)
   }

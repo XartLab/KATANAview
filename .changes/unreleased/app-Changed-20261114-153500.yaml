@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Shorter pane title bars.** The title bar on top of each pane is now 32 px instead of 40 px, which gives the content below it 8 px more room.'
+time: 2026-11-14T15:35:00.000000000+08:00

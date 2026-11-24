@@ -7,7 +7,7 @@
 //   没有这个品种或这段没数据时 data 是 null；rc 不是 0 是失败。
 // 请求头带 Referer: https://quote.eastmoney.com/；全部请求排一队串行，两次之间至少 1.2 秒加抖动（provider 里做）。
 
-import type { Bar } from '@katanaview/market'
+import type { Bar } from '@katanaview/market/datafeed'
 import { decodeJson, malformed, UpstreamError, type Provider } from '../http.ts'
 import { dailyBarTime, minuteBarTime, type Period } from './periods.ts'
 import { eastmoneySecid, volumeScale, type AshareSymbol } from './symbols.ts'

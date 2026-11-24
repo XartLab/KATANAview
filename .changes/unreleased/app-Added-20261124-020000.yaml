@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Claude Code, Codex and other command-line agents can use KATANA's tools over MCP.** In Connections, under Agents, issue a token for each agent by name and copy the ready-made `claude mcp add` command (the token is shown only once; revoke it any time). The agent then appears in the agent list with the same permissions as any other agent: it can read the interface by default, changes wait for your confirmation, and orders always do. The tools run inside the open KATANA window, so keep a window open while the agent works."
+time: 2026-11-24T02:00:00Z

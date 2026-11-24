@@ -24,18 +24,13 @@
 // （fuyao），没有东方财富的列名，只借了它「三榜：全部 / 机构 / 游资席位」的分法和机构席位单独标出的做法。
 // 金额是元，百分比是「3.66 表示 3.66%」；机构专用席位的营业部代码是 "0"（#447 调研笔记第 3 节）。请求走东方财富那一个请求口（串行、限频、熔断，http.ts）。
 
-import {
-  describeDataset,
-  WireError,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
-import { CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS } from '@katanaview/market/wire'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS } from '@katanaview/market/wire/cn/dragon-tiger'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createArchive, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
-import { closeOf, PoolUnavailableError, stockRef, tradeDate } from './pools.ts'
+import { closeOf, outsideDirectory, outsideNote, PoolUnavailableError, stockRef, tradeDate } from './pools.ts'
 
 export const EASTMONEY_DATACENTER_URL = 'https://datacenter-web.eastmoney.com/api/data/v1/get'
 
@@ -239,12 +234,16 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     if (raw.length === 0 && notPublished(date))
       throw new PoolUnavailableError('not_ready', `${date} 的龙虎榜还没公布（北京时间 18:00 前不当成没人上榜）`)
     const asOf = Math.min(at, closeOf(date))
+    // 日榜里也有目录外的证券（B 股、可转债、基金，pools.ts 的 outsideDirectory）：跳过并写在来源里，不让它把整张榜判成格式不对。
+    const codeOf = (item: Record<string, unknown>) => (typeof item.SECURITY_CODE === 'string' ? item.SECURITY_CODE : '')
+    const outside = raw.filter((item) => outsideDirectory(codeOf(item))).map(codeOf)
+    const incomplete = outsideNote(outside)
     return {
       dataset: CN_DRAGON_TIGER.id,
       asOf,
       availableAt: at,
-      source: { provider: 'eastmoney', fallback: false },
-      rows: raw.map((item) => dailyRow(date, item)),
+      source: { provider: 'eastmoney', fallback: false, ...(incomplete ? { incomplete } : {}) },
+      rows: raw.filter((item) => !outsideDirectory(codeOf(item))).map((item) => dailyRow(date, item)),
     }
   }
 

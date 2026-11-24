@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Theme rotation dataset.** `cn.themeMatrix` counts limit-ups per theme over the last 5 trading days (one row per theme, one column per day, empty where a day has no data) and is listed in `CN_DATASETS`; the simulated feed serves it too."
+time: 2026-11-14T13:01:00Z
