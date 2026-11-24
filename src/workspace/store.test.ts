@@ -6,6 +6,7 @@ import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
 import { currentDirectory, loadDirectory } from '../connections/data-sources'
 import { liveSourceFor } from '../connections/sources'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import type { Drawing } from '@katanaview/chart'
 import {
@@ -1124,6 +1125,59 @@ describe('控制台状态', () => {
         controller.store.state.prefs.watchlists[0].items.find((entry) => entry.type === 'symbol' && entry.ref === ref)
       expect(item()).toMatchObject({ addedAt: Date.UTC(2026, 10, 20, 8) })
       await vi.waitFor(() => expect(item()).toMatchObject({ addedPrice: livePrice }))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('加入价等组里每个品种都到了价才退订；一直不来的等满一分钟退；工作区卸载时也退（#2180 复审）', () => {
+    const [a, b] = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM']
+    vi.useFakeTimers()
+    try {
+      const { controller } = setup()
+      controller.setConnection('service:sim', true)
+      const source = liveSourceFor(a, ['service:sim'])!
+      expect(liveSourceFor(b, ['service:sim'])).toBe(source)
+      const pushes: ((quotes: ReadonlyMap<string, Quote24h>) => void)[] = []
+      const stop = vi.fn()
+      const spy = vi.spyOn(source, 'subscribeQuotes').mockImplementation((_refs, onQuotes) => {
+        pushes.push(onQuotes)
+        return stop
+      })
+      const quote = (last: number): Quote24h => ({ last, changePercent: 0, quoteVolume: 0 })
+      const item = (ref: string) =>
+        controller.store.state.prefs.watchlists[0].items.find((entry) => entry.type === 'symbol' && entry.ref === ref)
+      controller.watchlistAction({ type: 'remove', list: 'w-default', symbols: [a, b] })
+      controller.watchlistAction({ type: 'add', list: 'w-default', symbols: [a, b] })
+      expect(pushes).toHaveLength(1)
+      // 第一批只有 a（分批取价、b 那批失败）：a 有价，b 还等着，不退订。
+      pushes[0](new Map([[a, quote(100)]]))
+      expect(item(a)).toMatchObject({ addedPrice: 100 })
+      expect(item(b)).not.toHaveProperty('addedPrice')
+      expect(stop).not.toHaveBeenCalled()
+      // 价是 0 的不算到了（停牌）
+      pushes[0](new Map([[b, quote(0)]]))
+      expect(stop).not.toHaveBeenCalled()
+      pushes[0](new Map([[b, quote(7)]]))
+      expect(item(b)).toMatchObject({ addedPrice: 7 })
+      expect(stop).toHaveBeenCalledTimes(1)
+
+      // 一直不推的：等满一分钟退订
+      controller.watchlistAction({ type: 'remove', list: 'w-default', symbols: [a] })
+      controller.watchlistAction({ type: 'add', list: 'w-default', symbols: [a] })
+      vi.advanceTimersByTime(59_999)
+      expect(stop).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(1)
+      expect(stop).toHaveBeenCalledTimes(2)
+
+      // 还在等的时候工作区卸载：退订
+      controller.watchlistAction({ type: 'remove', list: 'w-default', symbols: [a] })
+      controller.watchlistAction({ type: 'add', list: 'w-default', symbols: [a] })
+      controller.dispose()
+      expect(stop).toHaveBeenCalledTimes(3)
+      vi.advanceTimersByTime(60_000)
+      expect(stop).toHaveBeenCalledTimes(3)
+      spy.mockRestore()
     } finally {
       vi.useRealTimers()
     }

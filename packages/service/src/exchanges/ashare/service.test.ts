@@ -283,6 +283,19 @@ describe('实时行情', () => {
     expect(moutai.limitDown).toBeCloseTo(moutai.prevClose! * 0.9, 2)
     expect(paths('/qt/')).toEqual(['/qt/q=sh600519,bj920992,sh999999'])
   })
+
+  it('腾讯的涨跌停价留空时不带 limitUp / limitDown，界面回到规则表算，不当成不设涨跌幅（#2180 复审）', async () => {
+    fake = await startFakeAshare({ now: () => EVENING, blankLimits: ['600519'] })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const pushes: Map<string, Quote24h>[] = []
+    const stop = source.subscribeQuotes!(['600519.XSHG', '920992.BJSE'], (quotes) => pushes.push(new Map(quotes)))
+    await expect.poll(() => pushes.length).toBe(1)
+    stop()
+    const moutai = pushes[0].get('600519.XSHG')!
+    expect(moutai.prevClose).toBeGreaterThan(0)
+    expect('limitUp' in moutai || 'limitDown' in moutai).toBe(false)
+    expect(pushes[0].get('920992.BJSE')!.limitUp).toBeGreaterThan(0)
+  })
 })
 
 describe('数据集', () => {
