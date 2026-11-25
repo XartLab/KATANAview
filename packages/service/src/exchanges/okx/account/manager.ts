@@ -277,8 +277,6 @@ export type OkxAccountManagerOptions = {
   log?: (message: string) => void
   /** 品种目录（ref → 面值等）：台账回报把张数换成基础币要用；读不到目录这一次就不报（不猜单位）。 */
   metas?: () => Promise<MetaByRef>
-  /** 查 order-algo 看括号单触发的是止盈还是止损的超时（毫秒）；不给用默认值（待定，见 sideLookupTimeoutMs 的注释）。 */
-  sideLookupTimeoutMs?: number
 }
 
 const FILL_PAGE = 100
@@ -362,7 +360,9 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     reportLater(async (sink, metas) => {
       const identity = identityOf(config.uid, 'demo')
       const data = snapshotOf(snapshotState, metas, now())
-      // 前面扣着的触发单回报先写完，快照不越过它们
+      // 前面扣着的触发单回报先写完，快照不越过它们。
+      // 已知限制：快照写入排在这条回报队列里，下面按号串行去查 order-algo，最坏情况是每个待认腿的号最多等一次 REST 超时（15 秒），
+      // 而且只发生在连上和重连时；这次不拆，专门的数值与拆法待测量，见 #2344。
       await Promise.all(heldBy.values())
       // 断线期间触发了、orders-algo 的推送也丢了：快照里的触发单一样要先知道触发的是哪一边，再写（#2341）
       const keys = await sink.unresolvedSides(identity, data)
@@ -860,13 +860,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
 
   /**
-   * 查 order-algo 的超时（毫秒）：**待定**。单独给这次查询定，不沿用 REST 默认的 15 秒（那个是下单与读账户共用的）。
-   * 没有测量依据：数取行情链路静默上限的口径（src/connections/feed-health.ts 的 FEED_STALE_MS，25 秒，那边也是「待测量」），
-   * 要等测量票定。超时只让这一个号的触发单回报晚写、改按成交价认，不再挡别的回报（见 reportIncrement）。
-   * 它比 REST 自己的 15 秒长，所以现在实际先到的还是 REST 的超时；这一层是保险（REST 超时被调大或没生效时有个上限）。
+   * 查 order-algo 看括号单触发的是哪一边。
+   * 查询的上限 = REST 通用超时（okx/rest.ts:82 一带，account/rest.ts 的 DEFAULT_TIMEOUT_MS，15 秒），不另设数值；专门的数值待测量，见 #2344。
+   * 查询次数没有人为上限，但有自然上限：认到腿（legClaims 有结论）以后 unresolvedSides 不再返回这个号，不会再查；
+   * 所以一张触发单最多查到它第一条带价格的回报为止（带价格的回报认得出腿，没有价格的回报写不进台账、也不留结论，才会再来问）。
    */
-  const sideLookupTimeoutMs = options.sideLookupTimeoutMs ?? 25_000
-
   function lookupSide(clientId: string, rest: OkxTradeRest | null): Promise<'tp' | 'sl' | null> {
     const cached = sideLookups.get(clientId)
     if (cached) return cached
@@ -876,17 +874,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         return null
       }
       try {
-        let timer: ReturnType<typeof setTimeout> | undefined
-        const outcome = await Promise.race([
-          rest.algoOrder({ algoClOrdId: clientId }),
-          new Promise<'timeout'>((resolve) => {
-            timer = setTimeout(() => resolve('timeout'), sideLookupTimeoutMs)
-          }),
-        ]).finally(() => clearTimeout(timer))
-        if (outcome === 'timeout') {
-          log(`查 order-algo（${clientId}）超过 ${sideLookupTimeoutMs} 毫秒没回话`)
-          return null
-        }
+        const outcome = await rest.algoOrder({ algoClOrdId: clientId })
         if (outcome.kind !== 'ok') {
           log(`查 order-algo（${clientId}）失败：${outcome.message}`)
           return null

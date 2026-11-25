@@ -141,9 +141,16 @@ export function reportedBalances(state: Pick<AccountState, 'equityUsd' | 'balanc
 }
 
 export function snapshotOf(state: AccountState, metas: MetaByRef, at: number): VenueSnapshot {
+  // REST /trade/fills 只有 clOrdId、没有 algoClOrdId：括号单触发出来的单（没有 clOrdId）的成交客户端号是空的，挂不上任何委托。
+  // 同一份快照的委托里有这张单的 algoClOrdId（映射进了 clientId），按交易所委托号回填（#2341）。
+  const clientOfOrder = new Map(state.orders.flatMap((order) => (order.clientId ? [[order.id, order.clientId]] : [])))
   return {
     orders: state.orders.map((order) => reportedOrder(order, metas)).filter(present),
-    fills: state.fills.map((fill) => reportedFill(fill, metas)).filter(present),
+    fills: state.fills
+      .map((fill) =>
+        reportedFill(fill.clientId ? fill : { ...fill, clientId: clientOfOrder.get(fill.orderId) ?? '' }, metas),
+      )
+      .filter(present),
     positions: reportedPositions(state, metas),
     balances: reportedBalances(state),
     level: state.config?.level ?? null,
