@@ -933,6 +933,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
 
           className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`}
+          data-group={ctx.instance.group ?? ''}
           style={{ gridTemplateColumns: template, minWidth }}
           onKeyDown={onKeyDown}
           onContextMenu={onMenu}

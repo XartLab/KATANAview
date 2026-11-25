@@ -3666,9 +3666,25 @@ button.kc-object-name:hover {
 .kc-wl-section.is-drop-after {
   box-shadow: inset 0 -2px 0 var(--signal-orange);
 }
-/* 正开在图上的那一行：左边一道强调色；表有键盘焦点时，键盘所在的那一行描一圈。 */
+/* 正开在图上的那一行：左边一道条，颜色跟面板的联动组走（#1647；取色写法同 symbol.css 的 --flash：表上挂 data-group，这里按组设变量），
+   不联动用 ink-200。固定的橙色跟 A 组撞色，所以不再用。表有键盘焦点时，键盘所在的那一行描一圈。 */
+.kc-wl-grid {
+  --opened-bar: var(--ink-200);
+}
+.kc-wl-grid[data-group='A'] {
+  --opened-bar: var(--link-a);
+}
+.kc-wl-grid[data-group='B'] {
+  --opened-bar: var(--link-b);
+}
+.kc-wl-grid[data-group='C'] {
+  --opened-bar: var(--link-c);
+}
+.kc-wl-grid[data-group='D'] {
+  --opened-bar: var(--link-d);
+}
 .kc-wl-row.is-opened {
-  box-shadow: inset 2px 0 0 var(--signal-orange);
+  box-shadow: inset 2px 0 0 var(--opened-bar);
 }
 .kc-wl-grid:focus-visible .kc-wl-row.is-cursor {
   outline: 1px solid var(--line-200);

@@ -261,6 +261,54 @@ test('J02 自选与看图', async ({ page, lane }) => {
   })
 })
 
+test('J02 自选里正开在图上的那一行，左边的条跟着联动组的颜色走（#1647）', async ({ page, lane }) => {
+  void lane
+  const watchlist = page.getByRole('region', { name: /^自选/ })
+  const opened = watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })
+
+  // 一个 CSS 变量解出来的颜色：用一个临时元素让浏览器自己算，跟 box-shadow 里读出的写法一致（rgb(...)）。
+  const token = (name: string) =>
+    page.evaluate((variable) => {
+      const probe = document.createElement('span')
+      probe.style.color = `var(${variable})`
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    }, name)
+  // 那一行算出来的 box-shadow：条的颜色，加上宽度与位置（左边内缩 2px，不变）。
+  const bar = () => opened.evaluate((row) => getComputedStyle(row).boxShadow)
+  const barColor = async () => (await bar()).match(/^rgba?\([^)]*\)/)?.[0]
+
+  await test.step('1. 点开自选里的 SIM2USDT：这一行亮条，位置是左边内缩 2px；自选在组 A，条是 A 组的颜色', async () => {
+    await openAndConnect(page)
+    await opened.click()
+    await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
+    await expect(opened).toHaveClass(/is-opened/)
+    await expect(watchlist.getByRole('button', { name: '联动组 A' })).toBeVisible()
+    await expect.poll(barColor).toBe(await token('--link-a'))
+    expect(await bar()).toMatch(/ 2px 0px 0px 0px inset$/)
+  })
+
+  await test.step('2. 自选换到组 B：条变成 B 组的颜色，宽度与位置不变', async () => {
+    await watchlist.getByRole('button', { name: '联动组 A' }).click()
+    await page.getByRole('menuitemcheckbox', { name: '联动组 B' }).click()
+    await expect(watchlist.getByRole('button', { name: '联动组 B' })).toBeVisible()
+    await expect(opened).toHaveClass(/is-opened/)
+    await expect.poll(barColor).toBe(await token('--link-b'))
+    expect(await bar()).toMatch(/ 2px 0px 0px 0px inset$/)
+  })
+
+  await test.step('3. 自选不联动：条是 ink-200', async () => {
+    await watchlist.getByRole('button', { name: '联动组 B' }).click()
+    await page.getByRole('menuitemcheckbox', { name: '不联动' }).click()
+    await expect(watchlist.getByRole('button', { name: '联动组：不联动' })).toBeVisible()
+    await expect(opened).toHaveClass(/is-opened/)
+    await expect.poll(barColor).toBe(await token('--ink-200'))
+    expect(await bar()).toMatch(/ 2px 0px 0px 0px inset$/)
+  })
+})
+
 test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理开着时不办（#2289 审查）', async ({ page, lane }) => {
   void lane
   const details = page.getByRole('region', { name: /^品种详情/ })
