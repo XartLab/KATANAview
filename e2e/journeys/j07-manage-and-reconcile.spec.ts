@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { chart } from './app'
+import { addPanelInDepthCell, connectOkx, expect, openApp, pickBtcPerp, test } from './okx'
+
+// J07 管仓与对账（docs/product/journeys.md，产品稿场景 3、4、5）：参考 ATAS、OKX。
+// 整个应用连一个真的服务进程（KATANA_OKX=fake、带数据目录）和测试进程里的假 OKX，装配见 ./okx.ts。
+// 数量的单位是张：下单面板里写 10 张就是 0.1 BTC（一张 0.01 BTC），所以「持仓 +4、在途 6」在界面上读作 0.04 与 +0.06。
+// 假 OKX 的 fill 只改委托与成交，不改它自己的持仓：成交后要用 setPosition 把交易所那边的持仓补上，后面的平仓才有仓位可平。
+// 假 OKX 只证明我们按这套格式发、按这套格式读，真 OKX 要本机用模拟盘密钥实测。
+
+test('J07 管仓与对账', async ({ page, rig }) => {
+  test.setTimeout(240_000)
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  const buy = ticket.getByRole('button', { name: /^买入 BTCUSDT\.P/ })
+  const confirm = page.getByRole('dialog', { name: '确认买入 BTCUSDT.P' })
+  const orders = () => page.getByRole('region', { name: /^订单/ }).getByRole('grid')
+  const orderRows = () =>
+    orders()
+      .getByRole('row')
+      .filter({ has: page.getByRole('gridcell') })
+  const positions = () => page.getByRole('region', { name: /^仓位/ })
+  const tradeLines = () => chart(page).getByRole('list', { name: '图上的交易线' }).getByRole('listitem')
+  const writes = (path: string) => rig.fake.account.writes().filter((item) => item.path === path)
+  const orderWrites = () => writes('/api/v5/trade/order')
+
+  /** 下一张限价买单：刚选的品种第一次点买入，标记价要先订阅，预检回「稍等一下再下」，等标记价到了再点。 */
+  async function placeLimitBuy(price: string, quantity: string) {
+    await page.getByRole('tab', { name: /^下单面板/ }).click()
+    await ticket.getByRole('button', { name: '限价', exact: true }).click()
+    await ticket.getByLabel('限价', { exact: true }).fill(price)
+    await ticket.getByLabel('数量', { exact: true }).fill(quantity)
+    await expect(async () => {
+      await buy.click()
+      await expect(confirm).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 20_000 })
+    await confirm.getByRole('button', { name: '买入', exact: true }).click()
+  }
+
+  await test.step('1. 买 10 个单位、成交 4 个：持仓 +4、在途 6，各个面板显示一致（场景 3）。', async () => {
+    await openApp(page)
+    await page.getByRole('button', { name: '连接模拟行情' }).click()
+    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+    await connectOkx(page)
+    await pickBtcPerp(page)
+    await addPanelInDepthCell(page, '下单面板')
+    // 限价 59,000 买 10 张，随单带止损 58,000 与止盈 62,000
+    await ticket.getByRole('switch', { name: '设止损' }).click()
+    await ticket.getByRole('switch', { name: '设止盈' }).click()
+    await ticket.getByLabel('止损', { exact: true }).fill('58000')
+    await ticket.getByLabel('止盈', { exact: true }).fill('62000')
+    await placeLimitBuy('59000', '10')
+    await expect(ticket).toContainText('已提交：买 0.1')
+    expect(orderWrites()).toHaveLength(1)
+    expect(orderWrites()[0]!.body).toMatchObject({ ordType: 'limit', side: 'buy', sz: '10', px: '59000' })
+
+    // 交易所那边成交 4 张（0.04 BTC），余下 6 张还在挂
+    rig.fake.account.fill('FO1', { tradeId: 'MANUAL-1', px: '59000', sz: '4' })
+    rig.fake.account.setPosition({ posId: 'P-BTC-USDT-SWAP-net', instId: 'BTC-USDT-SWAP', pos: '4', avgPx: '59000' })
+
+    // 订单表：这一单是「部分成交」，已成 0.04、共 0.1
+    await page.getByRole('tab', { name: /^订单/ }).click()
+    const entry = orderRows().filter({ hasText: '买入限价' })
+    await expect(entry).toContainText('部分成交')
+    await expect(entry).toContainText('0.04 / 0.1')
+    // 仓位簿：持仓多 0.04，在途 +0.06
+    await page.getByRole('tab', { name: /^仓位/ }).click()
+    const holding = positions()
+      .getByRole('treegrid')
+      .getByRole('row', { name: /^BTCUSDT\.P/ })
+      .first()
+    await expect(holding).toContainText('多 0.04')
+    await expect(holding).toContainText('+0.06')
+    await expect(holding).toContainText('59,000.0')
+    // 图上：持仓线、没成交的 0.06 对应的委托线（已成 / 共）、两条保护线
+    for (const text of [/^多 0\.04 /, '买 限价 0.04/0.1', '止盈 0.1', '止损 0.1']) {
+      await expect(tradeLines().filter({ hasText: text })).toHaveCount(1)
+    }
+    // 市场深度：当前持仓
+    await page.getByRole('tab', { name: /^市场深度/ }).click()
+    await expect(page.getByRole('status', { name: '当前持仓' })).toContainText('多 0.04 @ 59,000.0')
+  })
+
+  // 第 2 步（改保护单）做不了：见本文件末尾的 test.fixme。它不挡第 3、4 步，下面照常走。
+
+  await test.step('3. 撤单、平仓、撤单并平仓三种操作的含义清楚，保护单状态准确（场景 5）。', async () => {
+    // 撤单：只撤这一张还没成的买单，持仓和两张保护单不动
+    await page.getByRole('tab', { name: /^订单/ }).click()
+    await orderRows().filter({ hasText: '部分成交' }).getByRole('button', { name: '撤单' }).click()
+    await expect(orderRows().filter({ hasText: '买入限价' })).toContainText('已撤')
+    expect(writes('/api/v5/trade/cancel-order')).toHaveLength(1)
+    await expect(orderRows().filter({ hasText: '卖出止损' })).toContainText('挂单')
+    await expect(orderRows().filter({ hasText: '卖出限价' })).toContainText('挂单')
+    await page.getByRole('tab', { name: /^仓位/ }).click()
+    await expect(
+      positions()
+        .getByRole('treegrid')
+        .getByRole('row', { name: /^BTCUSDT\.P/ })
+        .first(),
+    ).toContainText('多 0.04')
+
+    // 平仓：确认框写明按市价平掉这条仓位、同时撤掉这个品种还挂着的 2 张保护单（撤单并平仓就是这一个动作）
+    await positions()
+      .getByRole('button', { name: /^平掉/ })
+      .first()
+      .click()
+    const close = page.getByRole('dialog', { name: '平仓' })
+    await expect(close).toContainText('按市价平掉下面的仓位')
+    await expect(close).toContainText('BTCUSDT.P · 多 0.04 @ 59,000.0')
+    await expect(close).toContainText('同时撤 2 张挂单')
+    await close.getByRole('button', { name: '平仓', exact: true }).click()
+    await expect(close).toHaveCount(0)
+    // 结果：一张只减仓的市价卖单成交，仓位没了，两张保护单都成了「已撤」
+    await expect
+      .poll(() => writes('/api/v5/trade/order').at(-1)?.body)
+      .toMatchObject({ ordType: 'market', side: 'sell', sz: '4', reduceOnly: true })
+    await expect(positions().getByText('这个账户现在没有持仓')).toBeVisible()
+    await page.getByRole('tab', { name: /^订单/ }).click()
+    await expect(orderRows().filter({ hasText: '卖出市价' })).toContainText('已成交')
+    await expect(orderRows().filter({ hasText: '卖出市价' })).toContainText('平仓')
+    await expect(orderRows().filter({ hasText: '卖出止损' })).toContainText('已撤')
+    await expect(orderRows().filter({ hasText: '卖出限价' })).toContainText('已撤')
+    await expect(tradeLines()).toHaveCount(0)
+  })
+
+  await test.step('4. 发单后断网，显示待核实；恢复后对账，不自动重发（场景 4）。', async () => {
+    const sentAt = (price: string) => orderWrites().filter((item) => (item.body as { px?: string }).px === price)
+
+    // 交易所收到了、回话在路上丢了：显示待核实；连接恢复后按 clOrdId 查到，变成真的挂单，没有再发一遍
+    rig.fake.account.dropNextResponse('/api/v5/trade/order', { process: true })
+    await placeLimitBuy('59500', '2')
+    await page.getByRole('tab', { name: /^订单/ }).click()
+    const received = orderRows().filter({ hasText: '59,500.0' })
+    await expect(received).toContainText('待核实')
+    expect(sentAt('59500')).toHaveLength(1)
+    rig.fake.dropSockets()
+    await expect(received).toContainText('挂单')
+    await expect(received).not.toContainText('待核实')
+    expect(sentAt('59500')).toHaveLength(1)
+
+    // 交易所没收到：显示待核实；恢复后查不到，标「未送达」并被拒，也没有自动重发
+    rig.fake.account.dropNextResponse('/api/v5/trade/order', { process: false })
+    await placeLimitBuy('59400', '3')
+    await page.getByRole('tab', { name: /^订单/ }).click()
+    const lost = orderRows().filter({ hasText: '59,400.0' })
+    await expect(lost).toContainText('待核实')
+    rig.fake.dropSockets()
+    await expect(lost).toContainText('已拒绝')
+    await expect(lost).toContainText('未送达')
+    expect(sentAt('59400')).toHaveLength(0)
+    // 两张单的数量在表里各只有一行
+    await expect(orderRows().filter({ hasText: '59,500.0' })).toHaveCount(1)
+    await expect(orderRows().filter({ hasText: '59,400.0' })).toHaveCount(1)
+  })
+})
+
+// 第 2 步做不了：交易所账户的保护单（止盈、止损）不能改价。OKX 的随单保护单要撤了再挂，
+// 界面里「撤了重挂」没有入口：持仓表的「保护仓位」对 OKX 置灰（交易所不支持给已有持仓单独加），订单表每行只有「追踪」与「撤单」，
+// 图上的保护线不让拖（trade-overlay 里 exchange 为真时只画 ✕）。见 #2328。
+// 做完以后把下面的步骤改回 test.step、放到第 1 步之后，并核对「各处一起变」：订单表、图上保护线、仓位簿的止盈止损两列。
+test.fixme('J07 第 2 步起：OKX 账户的保护单没有改价入口（要撤了重挂）#2328', async ({ page }) => {
+  await test.step('2. 改保护单。', async () => {
+    const orders = page.getByRole('region', { name: /^订单/ }).getByRole('grid')
+    const stop = orders.getByRole('row').filter({ hasText: '卖出止损' })
+    await stop.getByRole('button', { name: '改价' }).click()
+    await expect(stop).toContainText('58,500.0')
+    await expect(
+      chart(page).getByRole('list', { name: '图上的交易线' }).getByRole('listitem').filter({ hasText: '止损' }),
+    ).toHaveCount(1)
+  })
+})
