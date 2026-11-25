@@ -5,7 +5,14 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { HeatmapLegend } from './HeatmapLegend'
-import { amountUnitOf, heatGradient, legendAmount, SAMPLE_MAX_RADIUS, sampleRadii } from './heatmap-legend'
+import {
+  amountUnitOf,
+  heatGradient,
+  legendAmount,
+  legendBottom,
+  SAMPLE_MAX_RADIUS,
+  sampleRadii,
+} from './heatmap-legend'
 import type { HeatmapLegend as Readings } from './heatmap-view'
 import { PALETTES, paletteById, paletteGradient } from './palettes'
 import { heatmapSpec } from './spec'
@@ -30,33 +37,49 @@ const props = {
   mode: '2d' as const,
   legend: READINGS as Readings | null,
   unit: 'BTC' as string | null,
+  volume: true,
+  cvd: false,
   folded: false,
   onFold: () => {},
   onHide: () => {},
 }
 
+const text = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+const titles = (html: string) => [...html.matchAll(/ title="([^"]*)"/g)].map((match) => match[1])
+
 describe('热力图图例', () => {
-  it('2D：三段各说各的，数字就是画家回报的读数，单位跟着品种', () => {
+  it('2D：每段一行，屏幕上只有标签与读数，数字就是画家回报的读数，单位跟着品种', () => {
     const html = render(<HeatmapLegend {...props} />)
-    expect(html).toContain('挂单流动性（历史）')
-    expect(html).toContain('当前盘口深度')
-    expect(html).toContain('主动成交气泡')
-    expect(html).toContain('买挂单')
-    expect(html).toContain('卖挂单')
-    expect(html).toContain('主动买')
-    expect(html).toContain('主动卖')
-    // 色条两端、圆样、最小量都是读数本身。
-    expect(html).toContain(legendAmount(12.5, null))
-    expect(html).toContain(legendAmount(480, 'BTC'))
-    expect(html).toContain(`中位 ${legendAmount(4, 'BTC')}`)
-    expect(html).toContain(`最大 ${legendAmount(36, 'BTC')}`)
-    expect(html).toContain(legendAmount(0.81, 'BTC'))
-    expect(html).toContain('第 20–98 百分位')
-    expect(html).toContain('买卖差（Delta）')
-    expect(html).not.toContain('3D 的高度')
+    const shown = text(html)
+    expect(shown).toContain('挂单')
+    expect(shown).toContain('买挂单')
+    expect(shown).toContain('卖挂单')
+    expect(shown).toContain('主动买')
+    expect(shown).toContain('主动卖')
+    // 色条两端（右端带单位，整个图例的单位只写这一处）、两个圆样的量。
+    expect(shown).toContain(`${legendAmount(12.5, null)} ${legendAmount(480, 'BTC')}`)
+    expect(shown).toContain(`${legendAmount(4, null)} ${legendAmount(36, null)}`)
+    // 三段各是一个行：标题行之外只有 3 行。
+    expect(html.match(/kc-heatmap-legend-row/g)).toHaveLength(3)
+    expect(html).toContain('data-mode="2d"')
   })
 
-  it('读数一变，图例上的数就变；色板与截断百分位一变，色条与说明就变', () => {
+  it('解释性的话不常驻：都在各行的悬停提示里（归一口径、百分位、面积与量、最小可画、圆样是谁）', () => {
+    const html = render(<HeatmapLegend {...props} />)
+    const shown = text(html)
+    for (const note of ['百分位', '归一', '面积', '像素', '中位', '3D 的高度']) expect(shown).not.toContain(note)
+    const tips = titles(html).join('\n')
+    expect(tips).toContain('第 20–98 百分位')
+    expect(tips).toContain('买卖差（Delta）')
+    expect(tips).toContain('面积跟量成正比')
+    expect(tips).toContain('半径不到 3 像素')
+    expect(tips).toContain(legendAmount(0.81, 'BTC'))
+    expect(tips).toContain('中位数')
+    expect(tips).toContain('条长按可见价位里最大的一档归一')
+    expect(tips).not.toContain('3D 的高度')
+  })
+
+  it('读数一变，图例上的数就变；色板与截断百分位一变，色条与提示就变', () => {
     const base = render(<HeatmapLegend {...props} />)
     const moved = render(
       <HeatmapLegend
@@ -68,47 +91,56 @@ describe('热力图图例', () => {
       />,
     )
     expect(moved).not.toBe(base)
-    expect(moved).toContain(legendAmount(1234, 'BTC'))
-    expect(moved).not.toContain(legendAmount(480, 'BTC'))
-    expect(moved).toContain('第 35–90 百分位')
-    // 色条的渐变就是当前色板的渐变（jsdom 外的 SSR 会把 style 原样写进去，且 & 之类会转义，所以只查色标颜色）。
+    expect(text(moved)).toContain(legendAmount(1234, 'BTC'))
+    expect(text(moved)).not.toContain(legendAmount(480, 'BTC'))
+    expect(titles(moved).join('')).toContain('第 35–90 百分位')
+    // 色条的渐变就是当前色板的渐变（SSR 把 style 原样写进去，只查色标颜色）。
     expect(moved).toContain('#fca50a')
     expect(base).not.toContain('#fca50a')
   })
 
-  it('大小按成交量时，说明里写成交量；没有单位的品种只写数', () => {
+  it('大小按成交量时，提示里写成交量；没有单位的品种只写数', () => {
     const html = render(<HeatmapLegend {...props} bubbleCalc="volume" unit={null} />)
-    expect(html).toContain('聚合窗内的成交量')
+    expect(titles(html).join('\n')).toContain('聚合窗内的成交量')
     expect(html).not.toContain('Delta')
-    expect(html).toContain(`最大 ${legendAmount(36, null)}`)
-    expect(html).not.toContain('BTC')
+    expect(text(html)).toContain(legendAmount(36, null))
+    expect(text(html)).not.toContain('BTC')
   })
 
-  it('3D：没有深度条一段，色条同一份，多一行说高度是什么', () => {
+  it('3D：没有深度条一行，色条同一份，高度说明在提示里；贴底（不让开底条）', () => {
     const html = render(<HeatmapLegend {...props} mode="3d" />)
-    expect(html).not.toContain('当前盘口深度')
-    expect(html).toContain('3D 的高度')
+    expect(text(html)).not.toContain('买挂单')
+    expect(html.match(/kc-heatmap-legend-row/g)).toHaveLength(2)
+    expect(titles(html).join('\n')).toContain('3D 的高度')
     expect(html).toContain('data-mode="3d"')
-    expect(html).toContain(legendAmount(480, 'BTC'))
+    expect(html).not.toContain('style="bottom')
+    expect(text(html)).toContain(legendAmount(480, 'BTC'))
   })
 
-  it('还没有读数：色条两端与圆样写「—」与「可见区没有气泡」，不编数', () => {
+  it('2D：放在成交量条与 CVD 条上面，画着哪条就让开哪条', () => {
+    const both = render(<HeatmapLegend {...props} volume cvd />)
+    expect(both).toContain(legendBottom(true, true))
+    expect(render(<HeatmapLegend {...props} volume cvd={false} />)).toContain(legendBottom(true, false))
+    expect(render(<HeatmapLegend {...props} volume={false} cvd={false} />)).toContain(legendBottom(false, false))
+  })
+
+  it('还没有读数：色条两端写「—」，圆样处写「可见区没有气泡」，不编数', () => {
     const html = render(<HeatmapLegend {...props} legend={null} />)
-    expect(html).toContain('可见区没有气泡')
-    expect(html).toContain('—')
-    expect(html).not.toContain(legendAmount(480, 'BTC'))
+    expect(text(html)).toContain('可见区没有气泡')
+    expect(text(html)).toContain('— —')
+    expect(text(html)).not.toContain(legendAmount(480, 'BTC'))
   })
 
   it('收起时只剩标题行；各层都关了就整块不画', () => {
     const folded = render(<HeatmapLegend {...props} folded />)
     expect(folded).toContain('data-folded="true"')
     expect(folded).toContain('aria-expanded="false"')
-    expect(folded).not.toContain('挂单流动性（历史）')
+    expect(folded).not.toContain('kc-heatmap-legend-row')
     expect(render(<HeatmapLegend {...props} heatmap={false} depth={false} bubbles={false} />)).toBe('')
     // 只开一层，只写那一层。
     const only = render(<HeatmapLegend {...props} heatmap={false} depth={false} />)
-    expect(only).toContain('主动成交气泡')
-    expect(only).not.toContain('挂单流动性（历史）')
+    expect(only).toContain('主动买')
+    expect(only).not.toContain('kc-heatmap-legend-bar')
   })
 })
 
@@ -131,18 +163,26 @@ describe('图例的纯逻辑', () => {
     expect(legendAmount(2, null)).not.toMatch(/BTC/)
   })
 
-  it('圆样：不大于上限按真实半径，超过上限两个等比缩小', () => {
-    // 最大半径 20 超过上限 18：两个都乘 0.9。
+  it('圆样：最大半径缩到上限，中位按同一比例；不超过上限的按真实半径', () => {
+    // 最大半径 20 超过上限 8：两个都乘 0.4。
     const scaled = sampleRadii(READINGS.bubbles!)
-    expect(scaled.large).toBe(18)
-    expect(scaled.median).toBeCloseTo(5.4, 10)
+    expect(SAMPLE_MAX_RADIUS).toBe(8)
+    expect(scaled.large).toBe(8)
+    expect(scaled.median).toBeCloseTo(2.4, 10)
     const big = { large: { amount: 9, radius: 60 }, median: { amount: 3, radius: 30 }, minimum: 0.1 }
     const small = sampleRadii(big)
     expect(small.large).toBe(SAMPLE_MAX_RADIUS)
     // 面积之比不变：半径之比 30 / 60。
     expect(small.median / small.large).toBeCloseTo(0.5, 10)
-    const near = sampleRadii({ ...big, large: { amount: 9, radius: 10 }, median: { amount: 3, radius: 5 } })
-    expect(near).toEqual({ median: 5, large: 10 })
+    const near = sampleRadii({ ...big, large: { amount: 9, radius: 6 }, median: { amount: 3, radius: 3 } })
+    expect(near).toEqual({ median: 3, large: 6 })
+  })
+
+  it('图例底边：让开时间轴，再让开画着的成交量条与 CVD 条（公式同画法：像素上限与画面高度的几成取小）', () => {
+    expect(legendBottom(false, false)).toBe('calc(22px + 0px + 0px + var(--space-1))')
+    expect(legendBottom(true, false)).toContain('min(48px, (100% - 22px) * 0.12)')
+    expect(legendBottom(true, true)).toContain('min(56px, (100% - 22px) * 0.14)')
+    expect(legendBottom(false, true)).not.toContain('48px')
   })
 
   it('色条就是色板的渐变：每套色板各不相同，不认识的 id 用默认色板', () => {

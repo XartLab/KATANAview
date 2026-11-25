@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { TIME_AXIS_HEIGHT } from './heatmap-view'
 import { formatTime } from '../../time/format'
 import {
-  TIME_AXIS_HEIGHT,
   drawOverlay,
   drawTicks3d,
   lineWidth,

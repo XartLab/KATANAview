@@ -76,6 +76,17 @@ export type HeatmapView = {
 /** 半径不到这么多像素的气泡不画：看不清是买是卖，只把画面撒满小点（Bookmap 的 Minimum accountable dot volume 同理）。图例也要写这个数，所以放在两边共用的这里。 */
 export const MIN_BUBBLE_RADIUS = 3
 
+/** 价格轴下面的时间轴高度（像素）。 */
+export const TIME_AXIS_HEIGHT = 22
+
+/** 成交量细条区最高多少像素、占画面高度的几成（画法与图例共用：图例要让开它）。 */
+export const VOLUME_MAX = 48
+export const VOLUME_SHARE = 0.12
+
+/** 底部 CVD 条：最高多少像素、占画面高度的几成（叠在成交量条上面）。 */
+export const CVD_MAX = 56
+export const CVD_SHARE = 0.14
+
 /** 读屏摘要：最近一次采样的盘口里，挂单量最大的那一档（按合并档位归并后）：价格、量、在买一之下（买单）还是卖一之上（卖单）。 */
 export type HeatmapSummary = { price: number; amount: number; side: 'bid' | 'ask' }
 

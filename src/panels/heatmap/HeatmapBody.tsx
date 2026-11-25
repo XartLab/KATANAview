@@ -211,6 +211,8 @@ function HeatmapPlot({
             heatmap={settings.heatmap === true}
             depth={settings.depth === true}
             bubbles={settings.bubbles === true}
+            volume={settings.volume === true}
+            cvd={settings.cvd === true}
             bubbleCalc={settings.bubbleCalc === 'volume' ? 'volume' : 'delta'}
             mode={settings.mode === '3d' ? '3d' : '2d'}
             legend={status.legend}

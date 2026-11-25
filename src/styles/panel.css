@@ -2989,25 +2989,26 @@ button.kc-object-name:hover {
   inset: 0;
 }
 
-/* 热力图图例：盖在画布左下角（2D 让开时间轴），半透明底；整块不接指针，只有标题与关闭钮接，图例底下的十字线、拖动照常。 */
+/* 热力图图例：盖在画布左下角、成交量条与 CVD 条的上面（bottom 由组件按画着哪条算出来，内联；3D 贴底），半透明底；
+   整块不接指针，只有标题与关闭钮接，图例底下的十字线、拖动照常。每段一行，高约 72px、宽不过 220px。 */
 .kc-heatmap-legend {
   position: absolute;
   left: var(--space-2);
-  bottom: calc(22px + var(--space-2));
+  bottom: calc(22px + var(--space-1));
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  width: 232px;
-  max-width: calc(100% - 2 * var(--space-2));
+  gap: 2px;
+  width: max-content;
+  max-width: min(220px, calc(100% - 2 * var(--space-2)));
   max-height: calc(100% - 22px - 2 * var(--space-2));
   overflow: hidden;
-  padding: var(--space-1) var(--space-2) var(--space-2);
+  padding: 2px var(--space-2) var(--space-1);
   border: 1px solid var(--line-100);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--bg-300) 86%, transparent);
   font: var(--text-caption) var(--font-sans);
-  line-height: 15px;
+  line-height: 14px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-200);
   pointer-events: none;
@@ -3017,8 +3018,7 @@ button.kc-object-name:hover {
   max-height: calc(100% - 2 * var(--space-2));
 }
 .kc-heatmap-legend[data-folded='true'] {
-  width: auto;
-  padding-bottom: var(--space-1);
+  padding-bottom: 2px;
 }
 .kc-heatmap-legend-head {
   display: flex;
@@ -3034,14 +3034,15 @@ button.kc-object-name:hover {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-200);
+  color: var(--ink-100);
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
   pointer-events: auto;
 }
 .kc-heatmap-legend-title:hover,
 .kc-heatmap-legend-close:hover {
-  color: var(--ink-100);
+  color: var(--ink-000, var(--ink-100));
 }
 .kc-heatmap-legend-title:focus-visible,
 .kc-heatmap-legend-close:focus-visible {
@@ -3053,37 +3054,20 @@ button.kc-object-name:hover {
   width: 12px;
   height: 12px;
 }
-.kc-heatmap-legend-block {
+/* 一段一行；悬停提示放在整行上，所以行要接指针。 */
+.kc-heatmap-legend-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.kc-heatmap-legend-block h4 {
-  margin: 0;
-  font: inherit;
-  font-weight: 600;
-  color: var(--ink-100);
-}
-.kc-heatmap-legend-block p {
-  margin: 0;
-  color: var(--ink-300);
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  pointer-events: auto;
 }
 .kc-heatmap-legend-bar {
-  height: 8px;
+  flex: 0 1 100px;
+  min-width: 40px;
+  height: 6px;
   border: 1px solid var(--line-100);
   border-radius: var(--radius-pill);
-}
-.kc-heatmap-legend-scale {
-  display: flex;
-  justify-content: space-between;
-  color: var(--ink-200);
-}
-.kc-heatmap-legend-keys,
-.kc-heatmap-legend-samples {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
 }
 .kc-heatmap-legend-key {
   display: inline-flex;
@@ -3091,8 +3075,8 @@ button.kc-object-name:hover {
   gap: 4px;
 }
 .kc-heatmap-legend-key i {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 2px;
 }
 .kc-heatmap-legend-key[data-tone='buy'] i,
@@ -3110,7 +3094,7 @@ button.kc-object-name:hover {
 .kc-heatmap-legend-sample {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 .kc-heatmap-legend-sample i {
   flex: none;

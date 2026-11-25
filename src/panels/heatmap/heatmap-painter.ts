@@ -9,9 +9,9 @@ import {
   type HeatRect,
 } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import { TIME_AXIS_HEIGHT } from './heatmap-view'
 import { TradeLog, bookColumn, clusterWithStats, cvdPoints, ladderWindow, volumeBins } from './heatmap-data'
 import {
-  TIME_AXIS_HEIGHT,
   drawOverlay,
   drawTicks3d,
   lineWidth,

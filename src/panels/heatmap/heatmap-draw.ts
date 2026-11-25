@@ -2,7 +2,16 @@
 import type { Context2D } from '../kit/paint-protocol'
 import { formatTime } from '../../time/format'
 import type { CvdPoint } from './heatmap-data'
-import type { HeatmapColors, LineNames, VolumeMode } from './heatmap-view'
+import {
+  CVD_MAX,
+  CVD_SHARE,
+  TIME_AXIS_HEIGHT,
+  VOLUME_MAX,
+  VOLUME_SHARE,
+  type HeatmapColors,
+  type LineNames,
+  type VolumeMode,
+} from './heatmap-view'
 import type { VisibleWindow } from './heatmap-viewport'
 
 // 热力图的文字层：Canvas2D，画在热力上面（热力、线、气泡在 GPU 上画，见 @katanaview/chart/gpu 的 HeatmapLayer，
@@ -16,7 +25,6 @@ import type { VisibleWindow } from './heatmap-viewport'
 // 3D（规格 #58）：没有坐标轴区，价格与时间刻度投影到画面上标在地面边上（drawTicks3d），不标高度；买一卖一的红底、绿底标签
 // 标在价格刻度那条边上（#72）；盘口条、成交量条、十字线不画。
 
-export const TIME_AXIS_HEIGHT = 22
 const AXIS_PAD = 8
 const MIN_PRICE_AXIS = 56
 const LABEL_HEIGHT = 16
@@ -27,16 +35,10 @@ const TIME_TICK_GAP = 120
 /** 盘口条最长多少像素、占画面宽度的几成。 */
 const DEPTH_MAX = 80
 const DEPTH_SHARE = 0.08
-/** 成交量细条区最高多少像素、占画面高度的几成。 */
-const VOLUME_MAX = 48
-const VOLUME_SHARE = 0.12
 
 export type DepthBar = { level: number; amount: number; side: 'bid' | 'ask' }
 export type VolumeBar = { x: number; width: number; buy: number; sell: number; count: number }
 
-/** 底部 CVD 条：最高多少像素、占画面高度的几成（叠在成交量条上面）。 */
-const CVD_MAX = 56
-const CVD_SHARE = 0.14
 /** 成交量细条区的高度。 */
 const volumeHeight = (plotHeight: number) => Math.min(VOLUME_MAX, plotHeight * VOLUME_SHARE)
 

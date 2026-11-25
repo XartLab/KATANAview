@@ -3,7 +3,7 @@ import type { Datafeed, DepthSnapshot, DepthUpdate, Trade } from '@katanaview/ch
 import { groundPerPixel, type HeatmapScene } from '@katanaview/chart/gpu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { PaintGpu, PainterEnv } from '../kit/paint-protocol'
-import { TIME_AXIS_HEIGHT } from './heatmap-draw'
+import { TIME_AXIS_HEIGHT } from './heatmap-view'
 import { defaultCamera } from './heatmap-camera'
 import { createHeatmapPainter } from './heatmap-painter'
 import { HEATMAP_LIVE, type HeatmapStatus, type HeatmapView } from './heatmap-view'
