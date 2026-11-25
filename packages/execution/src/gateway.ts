@@ -453,6 +453,8 @@ export function createGateway(deps: GatewayDeps) {
     now: () => wallNow(),
     log,
     changed: () => bump(),
+    // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
+    nativeBracket: adapter === 'okx',
     siblingsClosed: (closed) => {
       for (const order of closed) {
         const account = accountOf(order.accountId)

@@ -89,7 +89,12 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
     await expect(ticket).toContainText('已提交：买 0.01')
     expect(orderWrites()).toHaveLength(1)
     expect(orderWrites()[0]!.body).toMatchObject({ ordType: 'market', side: 'buy', sz: '1' })
-    expect((orderWrites()[0]!.body as { attachAlgoOrds: unknown[] }).attachAlgoOrds).toHaveLength(2)
+    // 止盈止损在同一项里（OKX 的一对 OCO）、不带 sz：保护数量由交易所按成交量定（#2332）
+    const attached = (orderWrites()[0]!.body as { attachAlgoOrds: Record<string, string>[] }).attachAlgoOrds
+    expect(attached).toHaveLength(1)
+    expect(attached[0]).toHaveProperty('tpTriggerPx')
+    expect(attached[0]).toHaveProperty('slTriggerPx')
+    expect(attached[0]).not.toHaveProperty('sz')
   })
 
   await test.step('5. 订单表里出现这一单。', async () => {

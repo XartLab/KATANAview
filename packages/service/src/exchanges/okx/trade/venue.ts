@@ -199,6 +199,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     lookup
       .liveOrders(order.accountId)
       .filter((item) => item.id !== order.id && item.exchangeOrderId === order.exchangeOrderId)
+  /** 括号单的止盈止损共用一个 attachAlgoClOrdId（paramsOf）：止盈那张的客户端号，没有止盈就是止损的。 */
+  const pairClientId = (pair: readonly Order[]): string =>
+    lookup.clientId((pair.find((item) => exitLegOf(item)?.leg === 'takeProfit') ?? pair[0]).id)
   const childrenOf = (order: Order): Order[] =>
     lookup.liveOrders(order.accountId).filter((item) => item.exchangeOrderId === `bracket:${order.id}`)
 
@@ -216,21 +219,21 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   function paramsOf(order: VenueOrderIn, account: Account, sz: string, meta: OkxMeta): OkxPlaceParams {
     const perp = meta.product === 'perp'
     const saved = (account.margin ?? []).find((item) => item.instrument === order.instrument)
-    const algos: OkxAttachAlgo[] = []
-    if (order.bracket?.takeProfit)
-      algos.push({
-        attachAlgoClOrdId: lookup.clientId(order.bracket.takeProfit.id),
-        sz,
-        tpTriggerPx: order.bracket.takeProfit.price,
-        tpOrdPx: '-1',
-      })
-    if (order.bracket?.stopLoss)
-      algos.push({
-        attachAlgoClOrdId: lookup.clientId(order.bracket.stopLoss.id),
-        sz,
-        slTriggerPx: order.bracket.stopLoss.stopPrice,
-        slOrdPx: '-1',
-      })
+    // 止盈止损放进同一项 attachAlgoOrds（tp+sl 一起），不带 sz：OKX 把它挂成一对 OCO、按实际成交量保护。
+    // 单带 sz 会进「分批止盈」，数量被钉死在原委托量，部分成交后保护单比持仓大（#2332）。
+    // 这一项只有一个 attachAlgoClOrdId，台账里止盈、止损两张子单共用它：取止盈那张的客户端号，没有止盈就取止损的（pairClientId）。
+    const takeProfit = order.bracket?.takeProfit
+    const stopLoss = order.bracket?.stopLoss
+    const leader = takeProfit ?? stopLoss
+    const algos: OkxAttachAlgo[] = leader
+      ? [
+          {
+            attachAlgoClOrdId: lookup.clientId(leader.id),
+            ...(takeProfit ? { tpTriggerPx: takeProfit.price, tpOrdPx: '-1' as const } : {}),
+            ...(stopLoss ? { slTriggerPx: stopLoss.stopPrice, slOrdPx: '-1' as const } : {}),
+          },
+        ]
+      : []
     return {
       instId: meta.instId,
       // 保证金模式取账户记着的（台账里的设置，没记过按全仓）；改保证金模式、杠杆本票不做
@@ -569,29 +572,29 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         return { ok: true, pending: true }
       }
       if (isAlgoChild(order)) {
-        // 随单挂的止盈止损是算法单，用我们给的 attachAlgoClOrdId 撤（CancelAlgoOrderRequest 的 algoClOrdId，待核对）。
-        // 止盈止损是一对 OCO（照 OKX 的 TP/SL 语义，待核对）：撤其中一张就是撤整对，两张一起撤掉、一起变灰
+        // 随单挂的止盈止损是同一项算法单（OKX 的 OCO，#2332）：撤其中一张就是撤整项，一个请求，两张子单一起撤掉、一起变灰。
+        // 对侧已经成交时台账先把这张收掉了，再来撤就是多余的（交易所那边那项触发后自己结束了），不发请求
+        if (order.state === 'canceled' || order.state === 'filled' || order.state === 'rejected')
+          return { ok: true, pending: true }
         const pair = [order, ...siblingsOf(order)]
-        for (const item of pair)
-          void rest.cancelAlgo({ instId: meta.instId, algoClOrdId: lookup.clientId(item.id) }).then((outcome) => {
-            if (outcome.kind === 'ok') {
-              emit({
-                orders: [
-                  {
-                    orderId: item.id,
-                    state: 'canceled',
-                    filledQty: item.filledQty,
-                    avgPrice: item.avgPrice,
-                    endedAt: now(),
-                    comment: item.id === order.id ? '已撤销' : '成对撤销',
-                  },
-                ],
-              })
-            } else
-              log(
-                `OKX 撤止盈止损没成功（${outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message}）：${item.id}`,
-              )
+        void rest.cancelAlgo({ instId: meta.instId, algoClOrdId: pairClientId(pair) }).then((outcome) => {
+          if (outcome.kind !== 'ok') {
+            log(
+              `OKX 撤止盈止损没成功（${outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message}）：${order.id}`,
+            )
+            return
+          }
+          emit({
+            orders: pair.map((item) => ({
+              orderId: item.id,
+              state: 'canceled' as const,
+              filledQty: item.filledQty,
+              avgPrice: item.avgPrice,
+              endedAt: now(),
+              comment: item.id === order.id ? '已撤销' : '成对撤销',
+            })),
           })
+        })
         return { ok: true, pending: true }
       }
       void rest.cancel({ instId: meta.instId, clOrdId: lookup.clientId(order.id) }).then((outcome) => {

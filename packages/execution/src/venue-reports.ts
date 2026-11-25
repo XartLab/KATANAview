@@ -19,6 +19,8 @@ import {
   canon,
   D,
   dec,
+  type Dec,
+  exitLegOf,
   isMultiple,
   messageText,
   parseDec,
@@ -162,8 +164,14 @@ export type VenueReportsDeps = {
   log: Logger
   /** 写完了（让界面跟上）。 */
   changed: () => void
-  /** 一对止盈止损里对侧的子单在台账里收掉了（写完以后才调）：网关据此让场所去撤交易所那边的算法单。 */
+  /** 一对止盈止损里对侧的子单在台账里收掉了（写完以后才调）：网关据此让场所去撤交易所那边的算法单（OKX 同一项算法单触发后自己结束，场所不再发请求）。 */
   siblingsClosed?: (orders: Order[]) => void
+  /**
+   * 交易所把括号单的止盈止损挂成同一项算法单（OKX 的 attachAlgoOrds，tp 与 sl 在一项里，#2332）：
+   * 两张子单共用一个客户端委托号，保护数量由交易所按成交量定。开着以后：触发出来的单按成交价认是哪一张，
+   * 入场单成交多少，子单的数量就跟到多少。别的交易所（QMT）的子单各是各的单，不开。
+   */
+  nativeBracket?: boolean
 }
 
 const sourceOf = (env: 'demo' | 'live'): AccountSource => (env === 'demo' ? 'sim' : 'live')
@@ -172,6 +180,32 @@ const sourceOf = (env: 'demo' | 'live'): AccountSource => (env === 'demo' ? 'sim
 const PLACEHOLDER = /^(bracket|oco):/
 
 const terminal = (state: OrderState) => state !== 'working' && state !== 'partial'
+
+/** 括号单子单（出场腿，占位委托号 bracket:<入场单>）。 */
+const isBracketLeg = (order: Order) => exitLegOf(order) !== null && (order.exchangeOrderId ?? '').startsWith('bracket:')
+
+/**
+ * 共用客户端号的止盈止损（deps.nativeBracket）：交易所回报里只有那一个号，认不出触发的是止盈还是止损，
+ * 按成交价离谁的触发价近认（止盈是限价、止损是触发价）。没有价格（还没成交）返回 null：认不了，这条回报先不写。
+ * 价格是触发后的市价成交，会有滑点，但止盈止损的触发价在入场价两侧，离得远，近的那个就是触发的那张（读自行情常识，待模拟盘核对）。
+ */
+function triggeredLeg(known: Order, price: string | null, orders: readonly Order[]): Order | null {
+  if (!isBracketLeg(known)) return known
+  const group = orders.filter((item) => item.exchangeOrderId === known.exchangeOrderId && isBracketLeg(item))
+  if (group.length < 2) return known
+  const at = price === null ? null : parseDec(price)
+  if (at === null) return null
+  const distance = (leg: Order): Dec | null => {
+    const trigger = parseDec((exitLegOf(leg)?.leg === 'takeProfit' ? leg.price : leg.stopPrice) ?? '')
+    return trigger === null ? null : at.minus(trigger).abs()
+  }
+  let best: { leg: Order; far: Dec } | null = null
+  for (const leg of group) {
+    const far = distance(leg)
+    if (far !== null && (best === null || far.lt(best.far))) best = { leg, far }
+  }
+  return best?.leg ?? known
+}
 
 export function createVenueReports(deps: VenueReportsDeps) {
   const { ledger, write, log } = deps
@@ -268,7 +302,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
     const byExchange = new Map<string, Order>()
     // 我们下的单：clOrdId 是从台账委托号算出来的（client-order-id.ts），推送比下单的回执先到时也认得，不会记成两张
     const byClient = new Map<string, Order>()
-    for (const order of ordersOf(account.id)) {
+    const all = ordersOf(account.id)
+    for (const order of all) {
       if (order.exchangeOrderId) byExchange.set(order.exchangeOrderId, order)
       byClient.set(clientOrderIdOf(order.id), order)
     }
@@ -280,7 +315,13 @@ export function createVenueReports(deps: VenueReportsDeps) {
         dropped += 1
         continue
       }
-      const known = byExchange.get(item.exchangeOrderId) ?? (item.clientId ? byClient.get(item.clientId) : undefined)
+      const claimed = byExchange.get(item.exchangeOrderId) ?? (item.clientId ? byClient.get(item.clientId) : undefined)
+      // 止盈止损共用一个客户端号时：触发出来的单认到它真正对应的那张；认不了（还没成交、没有价格）这条先不写
+      const known =
+        claimed && deps.nativeBracket && !byExchange.has(item.exchangeOrderId)
+          ? triggeredLeg(claimed, item.avgPrice ?? item.price, all)
+          : claimed
+      if (known === null) continue
       if (!known) {
         adds.push({
           type: 'order.add',
@@ -319,10 +360,28 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (known.filledQty !== item.filledQty) patch.filledQty = item.filledQty
       if (known.avgPrice !== item.avgPrice) patch.avgPrice = item.avgPrice
       // 条件单触发出来的单数量单位可能是计价币（现货市价买），不拿它改台账里的基础币数量；成交数量以 filledQty 为准
-      if (known.qty !== item.qty && known.type !== 'stop' && known.type !== 'stop_limit') patch.qty = item.qty
-      if (known.price !== item.price) patch.price = item.price
+      // 括号单的子单例外：触发出来的单的数量就是交易所实际保护的数量（子单的数量在入场单成交时已经跟着成交量走，这里以交易所回报为准）
+      if (
+        known.qty !== item.qty &&
+        ((known.type !== 'stop' && known.type !== 'stop_limit') || (deps.nativeBracket && isBracketLeg(known)))
+      )
+        patch.qty = item.qty
+      // 括号单子单的价格是它的触发价，触发出来的市价单没有价，不拿来盖掉（认是哪一张触发了还要用它）
+      if (known.price !== item.price && !(deps.nativeBracket && isBracketLeg(known))) patch.price = item.price
       if (terminal(item.state)) patch.endedAt = item.updatedAt
       if (Object.keys(patch).length > 0) updates.push({ id: known.id, patch })
+      // 入场单成交了多少，随单挂的止盈止损保护的就是多少（OKX 按成交量挂，不按原委托量，#2332）：子单的数量跟到成交量。
+      // 一手都没成交时子单还只是预定的保护，数量留着原委托量；已经结束的子单不动
+      if (deps.nativeBracket && known.filledQty !== item.filledQty && dec(item.filledQty).gt(0))
+        for (const leg of all)
+          if (
+            leg.exchangeOrderId === `bracket:${known.id}` &&
+            isBracketLeg(leg) &&
+            !terminal(leg.state) &&
+            leg.qty !== item.filledQty &&
+            dec(item.filledQty).gte(dec(leg.filledQty))
+          )
+            updates.push({ id: leg.id, patch: { qty: item.filledQty } })
     }
     let written = 0
     for (const add of adds) {
@@ -346,9 +405,17 @@ export function createVenueReports(deps: VenueReportsDeps) {
   function writeFills(account: Account, reported: readonly ReportedFill[]): { written: number; dropped: number } {
     const orderIds = new Map<string, string>()
     const clientIds = new Map<string, string>()
-    for (const order of ordersOf(account.id)) {
+    const all = ordersOf(account.id)
+    const byId = new Map(all.map((order) => [order.id, order]))
+    for (const order of all) {
       if (order.exchangeOrderId) orderIds.set(order.exchangeOrderId, order.id)
       clientIds.set(clientOrderIdOf(order.id), order.id)
+    }
+    // 止盈止损共用一个客户端号时，按成交价认是哪一张触发了
+    const claimedBy = (clientId: string | null | undefined, price: string): string | undefined => {
+      const id = clientId ? clientIds.get(clientId) : undefined
+      const leg = id && deps.nativeBracket ? byId.get(id) : undefined
+      return leg ? (triggeredLeg(leg, price, all)?.id ?? id) : id
     }
     let written = 0
     let dropped = 0
@@ -372,7 +439,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
             execId: item.execId,
             orderId:
               (item.exchangeOrderId ? orderIds.get(item.exchangeOrderId) : undefined) ??
-              (item.clientId ? clientIds.get(item.clientId) : undefined) ??
+              claimedBy(item.clientId, item.price) ??
               null,
             // 交易所的符号是付出为负；台账的符号是扣费为正、返佣为负
             fees: fee ? [{ kind: 'commission', amount: canon(dec(fee.amount).negated()), currency: fee.currency }] : [],
@@ -405,7 +472,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
   }
 
   /**
-   * 括号单的止盈止损是一对 OCO：一张成交了，另一张作废。交易所侧（OKX 的 attachAlgoOrds）自己会撤另一张（语义读不到官方文档，待核对），
+   * 括号单的止盈止损是一对 OCO：一张成交了，另一张作废。交易所侧（OKX 的 attachAlgoOrds，tp 与 sl 在同一项里）触发后整项结束（待模拟盘核对），
    * 这里把台账里对侧还挂着的子单也收掉，并交回给调用方去确认交易所那边也撤了（撤不到只记日志，以交易所的实际委托为准）。
    * 子单靠网关记的占位委托号成对（bracket:<入场单>、oco:<组首>）。
    */

@@ -84,8 +84,16 @@ export type FakeAccount = {
    * 都是掐断连接，客户端看到没拿到响应。
    */
   dropNextResponse(path: string, options: { process: boolean }): void
-  /** 随单挂的止盈或止损被触发：按触发后市价平掉对应的仓位（成交、推送、持仓都更新）；不会替另一张撤单（假 OKX 不做 OCO，待核对）。 */
-  triggerAlgo(attachAlgoClOrdId: string): void
+  /**
+   * 随单挂的止盈止损被触发：按触发后市价平掉对应的仓位（成交、推送、持仓都更新）。
+   * 同一项里带 tp 与 sl 的（OCO）要用 leg 指明触发的是哪一边，成交价取那一边的触发价；触发后这一项就结束了（对侧跟着没了）。
+   * 没带 sz 的随单算法单，数量是父单到现在为止的成交量（假 OKX 按「按成交量挂」建模，真 OKX 待模拟盘核对）。
+   */
+  triggerAlgo(attachAlgoClOrdId: string, leg?: 'tp' | 'sl'): void
+  /** 假 OKX 里某品种某条腿现在的持仓张数（净持仓带符号，双向持仓每条腿是正数）；没有是 '0'。 */
+  positionSize(instId: string, posSide?: 'long' | 'short' | 'net'): string
+  /** 随单算法单现在的数量（张）：带 sz 的是那个 sz，没带的是父单已成交量；不存在是 null。 */
+  algoSize(attachAlgoClOrdId: string): string | null
   /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）。 */
   cancelAlgo(algoClOrdId: string): void
   /** 服务端所有已知的成交（按 billId 升序），测试拿它当「该有的」标准答案。 */
@@ -133,6 +141,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     sz: string
     parent: string
     state: string
+    /** 随单挂的止盈止损（attachAlgoOrds）：没带 sz 的数量跟着父单的成交量走，带了就钉死。 */
+    followsFill?: boolean
+    tpTriggerPx?: string
+    slTriggerPx?: string
     /** 单独下的条件单（order-algo，#1702）才有：触发价、触发后的委托价（'-1' 市价）、只减仓、算法单号。 */
     algoId?: string
     triggerPx?: string
@@ -140,6 +152,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     reduceOnly?: boolean
   }
   const algos = new Map<string, Algo>()
+  /** 算法单现在的数量：随单挂且没带 sz 的是父单的已成交量。 */
+  const algoSz = (algo: Algo): string => (algo.followsFill ? (orders.get(algo.parent)?.accFillSz ?? '0') : algo.sz)
   let tradeSeq = 0
   /** 条件单的算法单号单独数，不占普通委托的 FO 序号（测试里按 FO<n> 认委托）。 */
   let algoSeq = 0
@@ -413,7 +427,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         instId,
         side: side === 'buy' ? 'sell' : 'buy',
         posSide: hedgeMode() ? (posSide as string) : 'net',
-        sz: item.sz ?? sz,
+        sz: item.sz ?? '',
+        followsFill: item.sz === undefined,
+        ...(item.tpTriggerPx ? { tpTriggerPx: item.tpTriggerPx } : {}),
+        ...(item.slTriggerPx ? { slTriggerPx: item.slTriggerPx } : {}),
         parent: ordId,
         state: 'live',
       })
@@ -704,12 +721,25 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       algos.set(id, { ...algo, state: 'canceled' })
       pushAlgo(id)
     },
-    triggerAlgo(id) {
+    positionSize(instId, posSide = 'net') {
+      return String(held(instId, posSide))
+    },
+    algoSize(id) {
+      const algo = algos.get(id)
+      return algo ? algoSz(algo) : null
+    },
+    triggerAlgo(id, leg) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
+      const both = algo.tpTriggerPx !== undefined && algo.slTriggerPx !== undefined
+      if (both && !leg) throw new Error(`算法单 ${id} 同一项里有止盈和止损：要指明触发的是 tp 还是 sl`)
+      const sz = algoSz(algo)
+      if (!(Number(sz) > 0)) throw new Error(`算法单 ${id} 的父单还没成交，没有可保护的数量`)
+      const triggerPx =
+        leg === 'tp' ? algo.tpTriggerPx : leg === 'sl' ? algo.slTriggerPx : (algo.tpTriggerPx ?? algo.slTriggerPx)
       algos.set(id, { ...algo, state: 'effective' })
       pushAlgo(id)
-      // 触发后是一张市价单（没有 clOrdId，带 algoClOrdId），成交把持仓平掉
+      // 触发后是一张市价单（没有 clOrdId，带 algoClOrdId），成交把持仓平掉；成交价取触发价（没有触发价的条件单取最新价）
       const ordId = `FO${(tradeSeq += 1)}`
       const placed = api.placeOrder(
         {
@@ -718,7 +748,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           side: algo.side,
           ordType: algo.orderPx && algo.orderPx !== '-1' ? 'limit' : 'market',
           px: algo.orderPx && algo.orderPx !== '-1' ? algo.orderPx : '',
-          sz: algo.sz,
+          sz,
           ...(algo.posSide === 'net' ? {} : { posSide: algo.posSide }),
           algoClOrdId: id,
         } as never,
@@ -728,7 +758,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       const crossed =
         placed.ordType === 'market' ||
         (algo.side === 'buy' ? Number(placed.px) >= Number(lastPrice) : Number(placed.px) <= Number(lastPrice))
-      if (crossed) execute(placed, placed.ordType === 'market' ? lastPrice : placed.px, algo.sz)
+      if (crossed) execute(placed, placed.ordType === 'market' ? (triggerPx ?? lastPrice) : placed.px, sz)
     },
     allFills: () => fills,
     seedHolding(options) {
