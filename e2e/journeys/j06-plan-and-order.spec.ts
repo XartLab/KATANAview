@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { chart } from './app'
+import { addPanelInDepthCell, connectOkx, expect, openApp, pickBtcPerp, test } from './okx'
+
+// J06 计划并下一笔带止损止盈的单（docs/product/journeys.md）：参考 TradingView 右侧下单面板加 ATAS。
+// 整个应用连一个真的服务进程（KATANA_OKX=fake、带数据目录）和测试进程里的假 OKX：服务里的模拟行情给第一屏，假 OKX 给 BTCUSDT 永续与账户。
+// 断言的是用户看到的：连接窗里三盏灯、下单面板里算出的风险与 R、确认框、交易锁的拒绝、订单表与图上的交易线。
+// 假 OKX 只证明我们按这套格式发、按这套格式读（它收到的写请求拿来证明「锁着时一个请求都没到、解锁后发的是一张带两张保护单的单」），真 OKX 要本机用模拟盘密钥实测。
+
+test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
+  test.setTimeout(180_000)
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  const orderWrites = () => rig.fake.account.writes().filter((item) => item.path === '/api/v5/trade/order')
+  const buy = ticket.getByRole('button', { name: /^买入 BTCUSDT\.P/ })
+
+  await test.step('1. 连上模拟行情和本机假 OKX。', async () => {
+    await openApp(page)
+    await page.getByRole('button', { name: '连接模拟行情' }).click()
+    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+    await connectOkx(page)
+    // 连接窗里每个连接的三盏灯分开写：行情、账户、能否下单。模拟行情只有行情，OKX 模拟盘三盏都亮。
+    await page.getByText(/个连接/).click()
+    await page.getByRole('button', { name: '管理连接…' }).click()
+    const okx = page.getByRole('listitem', { name: 'OKX 模拟盘', exact: true })
+    await expect(okx.getByRole('img', { name: '行情：已连接' })).toBeVisible()
+    await expect(okx.getByRole('img', { name: '账户：已连接' })).toBeVisible()
+    await expect(okx.getByRole('img', { name: '能否下单：可以下单' })).toBeVisible()
+    const sim = page.getByRole('listitem', { name: 'sim 公开行情', exact: true })
+    await expect(sim.getByRole('img', { name: '行情：已连接' })).toBeVisible()
+    await expect(sim.getByRole('img', { name: '账户：不可用' })).toBeVisible()
+    await expect(sim.getByRole('img', { name: '能否下单：不可用' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  await test.step('2. 在下单面板写计划：止损、目标、风险 R。', async () => {
+    await pickBtcPerp(page)
+    await addPanelInDepthCell(page, '下单面板')
+    await expect(ticket).toContainText('OKX 模拟盘')
+    await expect(ticket).toContainText('DEMO')
+    await expect(ticket.getByRole('status').filter({ hasText: '计划：开止损才算得出风险和 R' })).toBeVisible()
+    await ticket.getByRole('switch', { name: '设止损' }).click()
+    await ticket.getByRole('switch', { name: '设止盈' }).click()
+    await ticket.getByLabel('止损', { exact: true }).fill('59000')
+    await ticket.getByLabel('止盈', { exact: true }).fill('62000')
+    // 入场按现价 60,010.0、一张 0.01 BTC：止损到了亏 10.10，止盈到了赚 19.90，盈亏比 19.90 ÷ 10.10 = 1.97。
+    await expect(ticket).toContainText('−10.10 USDT')
+    await expect(ticket).toContainText('+19.90 USDT')
+    await expect(
+      ticket.getByRole('status').filter({ hasText: /^计划：风险 [−-]10\.10 USDT · 盈亏比 1\.97R$/ }),
+    ).toBeVisible()
+  })
+
+  await test.step('3. 二次确认。', async () => {
+    const confirm = page.getByRole('dialog', { name: '确认买入 BTCUSDT.P' })
+    // 刚选的品种第一次点买入：标记价要先订阅，预检回「稍等一下再下」，等标记价到了再点。
+    await expect(async () => {
+      await buy.click()
+      await expect(confirm).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 20_000 })
+    await expect(confirm).toContainText('买入 BTCUSDT.P · 市价 0.01 @ 市价')
+    await expect(confirm).toContainText('止盈 62,000.0 · 止损 59,000.0')
+    await expect(confirm).toContainText('风险 −10.10 USDT')
+    await expect(confirm).toContainText('1.97R')
+    // 取消：什么也没发出去
+    await confirm.getByRole('button', { name: '取消' }).click()
+    await expect(confirm).toHaveCount(0)
+    await expect(ticket).not.toContainText('已提交')
+    expect(orderWrites()).toHaveLength(0)
+  })
+
+  await test.step('4. 单子经执行网关和交易锁发出。', async () => {
+    // 交易锁锁上：增加仓位的单在预检就被拒，原因写在提交钮上方，不弹确认框，交易所那边一个下单请求都没收到。
+    const lock = page.getByRole('button', { name: '交易锁' })
+    await lock.click()
+    await expect(lock).toHaveAttribute('aria-pressed', 'true')
+    await buy.click()
+    await expect(ticket).toContainText('交易已锁定：开仓、加仓、反手会被拒，只能减仓')
+    await expect(page.getByRole('dialog', { name: '确认买入 BTCUSDT.P' })).toHaveCount(0)
+    expect(orderWrites()).toHaveLength(0)
+    // 解锁，确认：经网关发给交易所一张市价单，随单带着止损与止盈两张保护单。
+    await lock.click()
+    await expect(lock).toHaveAttribute('aria-pressed', 'false')
+    await buy.click()
+    await page
+      .getByRole('dialog', { name: '确认买入 BTCUSDT.P' })
+      .getByRole('button', { name: '买入', exact: true })
+      .click()
+    await expect(ticket).toContainText('已提交：买 0.01')
+    expect(orderWrites()).toHaveLength(1)
+    expect(orderWrites()[0]!.body).toMatchObject({ ordType: 'market', side: 'buy', sz: '1' })
+    expect((orderWrites()[0]!.body as { attachAlgoOrds: unknown[] }).attachAlgoOrds).toHaveLength(2)
+  })
+
+  await test.step('5. 订单表里出现这一单。', async () => {
+    await page.getByRole('tab', { name: /^订单/ }).click()
+    const orders = page.getByRole('region', { name: /^订单/ }).getByRole('grid')
+    const rows = orders.getByRole('row').filter({ has: page.getByRole('gridcell') })
+    await expect(rows).toHaveCount(3)
+    await expect(rows.filter({ hasText: '买入市价' })).toContainText('已成交')
+    await expect(rows.filter({ hasText: '卖出止损' })).toContainText('59,000.0')
+    await expect(rows.filter({ hasText: '卖出限价' })).toContainText('62,000.0')
+    // 图上画出持仓线和两条保护线
+    await expect(chart(page).getByRole('list', { name: '图上的交易线' }).getByRole('listitem')).toHaveText([
+      /^多 0\.01 /,
+      '止盈 0.01',
+      '止损 0.01',
+    ])
+  })
+})
