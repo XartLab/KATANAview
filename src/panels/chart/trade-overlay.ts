@@ -112,7 +112,8 @@ export const isLive = (order: Pick<Order, 'state'>) => LIVE_ORDER_STATES.include
 
 /**
  * 平时图上的只读委托线要的委托（#1275）：台账里这个品种还挂着的（working、partial），按状态筛，不截条数。
- * 原来是查最近 5000 条再筛还挂着的：历史委托超过 5000 条时，更早下的、仍然挂着的单子画不出来。
+ * 原来是 queryAll 带 limit: 5000 查出来再筛；queryAll 本来就不截条数（ledger-store.ts 的 queryAll 用 Infinity），所以没漏过单子，
+ * 改成按状态查是省掉复制全部历史委托（PR #2109 审查）。
  */
 export const idleOrders = (ledger: Pick<Ledger, 'queryAll'>, instrument: string): Order[] =>
   ledger.queryAll({ kind: 'orders', instrument, states: LIVE_ORDER_STATES }) as Order[]
