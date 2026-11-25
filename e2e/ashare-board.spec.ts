@@ -154,8 +154,9 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
   // 只有当天行情的格（市场宽度）不装成往日：照旧是当天的数，数据时间写着 9 月 30 日。
   await expect(tile(page, '市场宽度').getByText('2026-09-30')).toBeVisible()
-  // 格底一行来源（点阵字），长说明在格头的信息按钮里；模拟源的指数名、领涨股都是 A 股的中文名。
-  await expect(ladder.locator('.kc-board-source')).toHaveText(/^SOURCE · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
+  // 来源在看板头上写一次（点阵字，各格同源就不重复，#2271）；长说明在格头的信息按钮里；模拟源的指数名、领涨股都是 A 股的中文名。
+  await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
+  await expect(ladder.locator('.kc-board-source')).toHaveCount(0)
   await expect(ladder.getByRole('button', { name: '「涨停梯队」的说明' })).toBeVisible()
   await expect(tile(page, '热门板块').getByText('模拟沪主板')).toBeVisible()
   await expect(tile(page, '热门板块').getByText(/USDT/)).toHaveCount(0)
@@ -186,7 +187,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
     await expect(tile(page, name).getByRole('button', { name: '连接…' })).toHaveCount(0)
     await expect(tile(page, name).locator('[data-col]')).toHaveCount(0)
   }
-  await expect(board(page).locator('.kc-board-source')).toHaveCount(0)
+  await expect(board(page).locator('.kc-board-source, .kc-board-sources')).toHaveCount(0)
   await expect(board(page)).not.toContainText(/cn\.[a-zA-Z]+/)
   const stripText = tile(page, '市场状态').locator('.kc-board-lack-text')
   await expect(stripText).toBeVisible()
