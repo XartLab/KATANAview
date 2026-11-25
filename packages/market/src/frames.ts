@@ -13,8 +13,11 @@ import type { Message } from './wire/message'
 export type FrameUnit = 'S' | 'M' | 'H' | 'D' | 'W' | 'MN'
 export type Frame = { unit: FrameUnit; n: number }
 
-/** 每个单位的上限（规范写法之后的数，所以 60 分钟折成 1 小时后看小时的上限）。 */
-export const FRAME_LIMITS: Readonly<Record<FrameUnit, number>> = { S: 59, M: 1439, H: 23, D: 365, W: 52, MN: 120 }
+/**
+ * 每个单位的上限（规范写法之后的数，所以 60 分钟折成 1 小时后看小时的上限）。秒到 299：照 TradingView 2026-11-10 起的自定义秒
+ * （1–299，博客 supercharts-custom-second-intervals，2026-11-25 读），用户同日在 #2307 定；整分的照旧并成分钟（120 秒 = 2 分）。
+ */
+export const FRAME_LIMITS: Readonly<Record<FrameUnit, number>> = { S: 299, M: 1439, H: 23, D: 365, W: 52, MN: 120 }
 
 /** 每个单位凑满多少个就并成上一级：60 秒 = 1 分、60 分 = 1 小时、24 小时 = 1 日、7 日 = 1 周。月、周不再往上并（12 月是 Y，写法不同、桶一样）。 */
 const FOLD: Readonly<Partial<Record<FrameUnit, readonly [FrameUnit, number]>>> = {
