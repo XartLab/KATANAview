@@ -31,6 +31,7 @@ import { type RemoteSource } from '@katanaview/market/wire/source'
 import { textOf as sourceTextOf } from '@katanaview/market/wire/message'
 import type { Datafeed } from '@katanaview/chart'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
+import { feedTraffic, type FeedTraffic } from './feed-traffic'
 import { createServiceLink, type ServiceLink } from './service-link'
 import { sourceHealth, type SourceFailure, type SourceHealth } from './source-health'
 import type { DataSource } from './source-types'
@@ -112,8 +113,10 @@ export type ServiceSources = {
 export function createServiceSources(
   service: Pick<ServiceLink, 'link'>,
   health: Pick<SourceHealth, 'get' | 'subscribe'> = sourceHealth,
+  traffic: Pick<FeedTraffic, 'track'> = feedTraffic,
 ): ServiceSources {
-  const link: Link = service.link
+  // 行情订阅的条数与最近一帧数据的时刻在这里数（feed-traffic.ts）：日志面板的「行情源」摘要读它。
+  const link: Link = traffic.track(service.link)
   let infos: readonly SourceInfo[] = []
   // 清单变了才重造数组：界面用 useSyncExternalStore 读它，每次返回新数组会无限重渲染。
   let listed: readonly DataSource[] = []

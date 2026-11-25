@@ -11,6 +11,11 @@ msgstr ""
 msgid "[日志] {level} · {source} · {time}"
 msgstr "[Log] {level} · {source} · {time}"
 
+#. placeholder {0}: row.subscriptions
+#: src/panels/logs/FeedSummary.tsx
+msgid "{0, plural, other {# 个订阅}}"
+msgstr "{0, plural, one {# subscription} other {# subscriptions}}"
+
 #. placeholder {0}: entries.length
 #: src/panels/logs/LogsBody.tsx
 msgid "{0, plural, other {一共 # 条}}，被级别、来源或搜索筛掉了。"
@@ -43,6 +48,17 @@ msgstr "All sources"
 #: src/panels/logs/LogsSettingsDialog.tsx
 msgid "关闭"
 msgstr "Close"
+
+#. placeholder {0}: ageLabel(now - row.lastDataAt)
+#: src/panels/logs/FeedSummary.tsx
+msgid "最近数据 {0}"
+msgstr "Last data {0}"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: row.detail
+#: src/panels/logs/FeedSummary.tsx
+msgid "只看{0}的日志：{1}"
+msgstr "Show only {0} logs: {1}"
 
 #: src/panels/logs/spec.tsx
 msgid "导出"
@@ -77,6 +93,10 @@ msgstr "Search"
 #: src/panels/logs/LogSearch.tsx
 msgid "搜索消息"
 msgstr "Search messages"
+
+#: src/panels/logs/FeedSummary.tsx
+msgid "无订阅"
+msgstr "No subscriptions"
 
 #: src/panels/logs/LogsBody.tsx
 msgid "日志"
@@ -118,9 +138,17 @@ msgctxt "tooltip"
 msgid "显示{0}"
 msgstr "Show {0}"
 
+#: src/panels/logs/FeedSummary.tsx
+msgid "显示全部来源的日志"
+msgstr "Show logs from all sources"
+
 #: src/panels/logs/spec.tsx
 msgid "显示的级别"
 msgstr "Levels shown"
+
+#: src/panels/logs/FeedSummary.tsx
+msgid "本机服务没连上，看不到行情源"
+msgstr "Local service not connected; feeds unavailable"
 
 #: src/panels/logs/LogsBody.tsx
 #: src/panels/logs/spec.tsx
@@ -136,6 +164,14 @@ msgstr "Source: {0}"
 #: src/panels/logs/LogsSettingsDialog.tsx
 msgid "来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息。"
 msgstr "A source records only entries at least as severe as its level; unset ones inherit the level above, and the top one, \"App\", defaults to Info."
+
+#: src/panels/logs/FeedSummary.tsx
+msgid "没在更新"
+msgstr "Not updating"
+
+#: src/panels/logs/FeedSummary.tsx
+msgid "没有已开启的行情源"
+msgstr "No feeds enabled"
 
 #: src/panels/logs/LogsBody.tsx
 msgid "没有符合条件的日志"
@@ -171,6 +207,10 @@ msgctxt "unit"
 msgid "行"
 msgstr "rows"
 
+#: src/panels/logs/FeedSummary.tsx
+msgid "行情源"
+msgstr "Feeds"
+
 #: src/panels/logs/LogsSettingsDialog.tsx
 msgid "超出时丢最旧的。日志只存在内存里，关掉页面就没了，要留就用工具条上的导出。范围 {MIN_ROWS}–{MAX_ROWS}。"
 msgstr "The oldest are dropped when over the limit. Logs live only in memory and vanish when the page closes; use Export on the toolbar to keep them. Range {MIN_ROWS}–{MAX_ROWS}."
@@ -178,6 +218,10 @@ msgstr "The oldest are dropped when over the limit. Logs live only in memory and
 #: src/panels/logs/LogsBody.tsx
 msgid "软件里发生的事记在这里：连接、提醒、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。"
 msgstr "Everything that happens in the app is recorded here: connections, alerts, workspaces, Agent actions and errors. Logs live only in memory and vanish when the page closes; export to keep them."
+
+#: src/panels/logs/FeedSummary.tsx
+msgid "还没收到数据"
+msgstr "No data yet"
 
 #: src/panels/logs/LogsBody.tsx
 msgid "还没有日志"
