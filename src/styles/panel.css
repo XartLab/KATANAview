@@ -2272,10 +2272,17 @@
 }
 .kc-ib-preset footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-top: 4px;
+}
+.kc-ib-preset-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
 .kc-ib-preset-need {
   display: inline-flex;
