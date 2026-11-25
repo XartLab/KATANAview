@@ -1782,6 +1782,18 @@ msgstr "「{name}」（{scope}）"
 msgid "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 msgstr "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格、这个工作区和工作区的个数都满了，先关掉一些再开。"
+msgstr "「{name}」没加进去：这一格、这个工作区和工作区的个数都满了，先关掉一些再开。"
+
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格的页签满了，工作区的格子也满了。"
+msgstr "「{name}」没加进去：这一格的页签满了，工作区的格子也满了。"
+
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格的页签满了。"
+msgstr "「{name}」没加进去：这一格的页签满了。"
+
 #: src/ledger/csv.ts
 msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 msgstr "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
@@ -7276,6 +7288,10 @@ msgstr "在新窗口中打开"
 msgctxt "tooltip"
 msgid "在新窗口打开"
 msgstr "在新窗口打开"
+#: src/shell/AlertToasts.tsx
+msgid "在新格子打开"
+msgstr "在新格子打开"
+
 
 #. placeholder {0}: nameOf(item)
 #: src/shell/WorkspaceMenu.tsx
@@ -8000,6 +8016,10 @@ msgstr "工作区快捷菜单"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.menu.name"
 msgstr "工作区快捷菜单"
+#: src/shell/pane-full-notice.ts
+msgid "工作区开满了，新建不了"
+msgstr "工作区开满了，新建不了"
+
 
 #: src/shell/MainMenu.tsx
 #: src/shell/WorkspaceTour.tsx
@@ -9564,6 +9584,10 @@ msgstr "拆分与合并"
 msgid "拉升与新高"
 msgstr "拉升与新高"
 
+#: src/shell/pane-full-notice.ts
+msgid "拆不出新格子"
+msgstr "拆不出新格子"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "拒绝"
 msgstr "拒绝"
@@ -10403,6 +10427,10 @@ msgstr "新工具的编号不合法"
 msgid "新建"
 msgstr "新建"
 
+#: src/shell/pane-full-notice.ts
+msgid "新工作区建好了，面板没加进去"
+msgstr "新工作区建好了，面板没加进去"
+
 #: src/shell/AddMenu.tsx
 msgctxt "tooltip"
 msgid "新建"
@@ -10420,6 +10448,10 @@ msgstr "新建提醒"
 msgctxt "tooltip"
 msgid "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
 msgstr "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
+#: src/shell/AlertToasts.tsx
+msgid "新建工作区打开"
+msgstr "新建工作区打开"
+
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "新建语言"
@@ -10446,6 +10478,10 @@ msgstr "新浪板块"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.title"
+#: src/shell/pane-full-notice.ts
+msgid "新格子拆出来了，面板没加进去"
+msgstr "新格子拆出来了，面板没加进去"
+
 msgstr "新浪板块"
 
 #: src/analysis/history-tools.ts
@@ -15689,6 +15725,10 @@ msgstr "这一条看的是在不在，没有阈值"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
+#: src/shell/AlertToasts.tsx
+msgid "这一格放不下了"
+msgstr "这一格放不下了"
+
 msgstr "这一段回放已经有回放账户了"
 
 #. js-lingui-explicit-id

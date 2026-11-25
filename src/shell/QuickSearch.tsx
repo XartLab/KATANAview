@@ -37,6 +37,7 @@ import { LAYOUT_PRESETS } from '../workspace/split-tree'
 import { MAIN_ID, NARROW_WIDTH } from '../workspace/WorkspaceCanvas'
 import type { ConsoleController } from '../workspace/store'
 import { PRESET_NAMES } from './layout-preset-names'
+import { openPanel } from './pane-full-notice'
 import {
   quickSearchChart,
   quickSearchDefault,
@@ -218,10 +219,16 @@ export function QuickSearch({
     keepFocus.current = opensDialog
     // 先关上自己再做：要打开的窗口拿到焦点以后，命令搜索不再动它。
     if (opensDialog) onClose()
+    // 格子满了时 openPanel 弹出带出路的提示（#1668）：提示在对话框外面，要关上命令搜索它才点得到。
+    let offered = false
     const result = runQuickSearch(entry.run, {
       chartId,
       panelAction: controller.panelAction,
-      addPanel: (kind, settings) => controller.addWidget(workspace.id, workspace.layout.focusedPaneId, kind, settings),
+      addPanel: (kind, settings) => {
+        const opened = openPanel(controller, workspace.id, workspace.layout.focusedPaneId, kind, settings)
+        offered = opened.offered
+        return opened.id
+      },
       openDialog,
       layout: (command) =>
         runLayout(command) ? { ok: true } : { ok: false, message: t`没有改成：格子或标签满了，或那一边没有格子` },
@@ -230,7 +237,8 @@ export function QuickSearch({
     const settle = (done: ActionResult) => {
       if (!done.ok) {
         keepFocus.current = false
-        setMessage(done.message)
+        if (offered) onClose()
+        else setMessage(done.message)
         return
       }
       controller.rememberQuickSearch(entry.id)

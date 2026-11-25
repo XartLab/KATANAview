@@ -1782,6 +1782,18 @@ msgstr "\"{name}\" ({scope})"
 msgid "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 msgstr "\"{name}\" is open in another window. A workspace opens in one window only, so the two sides never overwrite each other. To view it, go back to that window or close it first."
 
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格、这个工作区和工作区的个数都满了，先关掉一些再开。"
+msgstr "\"{name}\" was not added: this pane, this workspace and the workspace count are all full. Close some first, then open it again."
+
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格的页签满了，工作区的格子也满了。"
+msgstr "\"{name}\" was not added: this pane's tabs are full, and so are the workspace's panes."
+
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格的页签满了。"
+msgstr "\"{name}\" was not added: this pane's tabs are full."
+
 #: src/ledger/csv.ts
 msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 msgstr "\"{raw}\" is not a USDT-margined perpetual symbol (Binance, quoted in USDT / USDC)"
@@ -7276,6 +7288,10 @@ msgstr "Open in new window"
 msgctxt "tooltip"
 msgid "在新窗口打开"
 msgstr "Open in new window"
+#: src/shell/AlertToasts.tsx
+msgid "在新格子打开"
+msgstr "Open in a new pane"
+
 
 #. placeholder {0}: nameOf(item)
 #: src/shell/WorkspaceMenu.tsx
@@ -8000,6 +8016,10 @@ msgstr ""
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.menu.name"
 msgstr "Workspace quick menu"
+#: src/shell/pane-full-notice.ts
+msgid "工作区开满了，新建不了"
+msgstr "All workspaces are in use; cannot create another"
+
 
 #: src/shell/MainMenu.tsx
 #: src/shell/WorkspaceTour.tsx
@@ -9564,6 +9584,10 @@ msgstr "Split and merge"
 msgid "拉升与新高"
 msgstr "Spikes and new highs"
 
+#: src/shell/pane-full-notice.ts
+msgid "拆不出新格子"
+msgstr "Cannot split a new pane"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "拒绝"
 msgstr "Reject"
@@ -10403,6 +10427,10 @@ msgstr "Invalid new tool ID"
 msgid "新建"
 msgstr "New"
 
+#: src/shell/pane-full-notice.ts
+msgid "新工作区建好了，面板没加进去"
+msgstr "The new workspace was created, but the panel was not added"
+
 #: src/shell/AddMenu.tsx
 msgctxt "tooltip"
 msgid "新建"
@@ -10420,6 +10448,10 @@ msgstr "New alert"
 msgctxt "tooltip"
 msgid "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
 msgstr "Default names of new workspaces, connections and so on. Names you have not changed follow the interface language; names you wrote stay as written. When off, they show Chinese."
+#: src/shell/AlertToasts.tsx
+msgid "新建工作区打开"
+msgstr "Open in a new workspace"
+
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "新建语言"
@@ -10446,6 +10478,10 @@ msgstr "Sina sectors"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.title"
+#: src/shell/pane-full-notice.ts
+msgid "新格子拆出来了，面板没加进去"
+msgstr "The new pane was created, but the panel was not added"
+
 msgstr "Sina sectors"
 
 #: src/analysis/history-tools.ts
@@ -15689,6 +15725,10 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
+#: src/shell/AlertToasts.tsx
+msgid "这一格放不下了"
+msgstr "This pane is full"
+
 msgstr "This replay segment already has a replay account"
 
 #. js-lingui-explicit-id
