@@ -4607,6 +4607,10 @@ msgstr "MA {n}"
 msgid "study.preset.tdx-common.description"
 msgstr "Moving averages, MACD, KDJ, Bollinger Bands, volume"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.ma-cross.title"
@@ -6308,6 +6312,10 @@ msgstr "Gestures & smileys"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "手数"
 msgstr "Lots"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日"
+msgstr ""
 
 #: src/panels/chart/ExampleScripts.tsx
 msgid "打板 · 涨停次日（策略）"
@@ -8571,6 +8579,10 @@ msgstr "Measurers"
 #: src/panels/chart/ChartHover.tsx
 msgid "浮动数据窗"
 msgstr "Floating data window"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破"
+msgstr ""
 
 #: src/panels/chart/ExampleScripts.tsx
 msgid "海龟突破（策略）"

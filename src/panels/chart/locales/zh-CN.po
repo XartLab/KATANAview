@@ -4607,6 +4607,10 @@ msgstr "均线 {n}"
 msgid "study.preset.tdx-common.description"
 msgstr "均线、MACD、KDJ、布林带、成交量"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉"
+msgstr "均线交叉"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.ma-cross.title"
@@ -6308,6 +6312,10 @@ msgstr "手势与笑脸"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "手数"
 msgstr "手数"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日"
+msgstr "打板 · 涨停次日"
 
 #: src/panels/chart/ExampleScripts.tsx
 msgid "打板 · 涨停次日（策略）"
@@ -8571,6 +8579,10 @@ msgstr "测量与标尺"
 #: src/panels/chart/ChartHover.tsx
 msgid "浮动数据窗"
 msgstr "浮动数据窗"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破"
+msgstr "海龟突破"
 
 #: src/panels/chart/ExampleScripts.tsx
 msgid "海龟突破（策略）"

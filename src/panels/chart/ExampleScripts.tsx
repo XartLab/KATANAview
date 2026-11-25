@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Plus } from 'lucide-react'
@@ -36,6 +37,15 @@ const LABELS = {
 } as const
 
 export const exampleName = (id: ExampleScript['id']) => LABELS[id].name
+
+// 策略报告标题里的策略名（#2271）：同一个策略，不带指标库里那个「（策略）」后缀——报告本身就是策略报告。
+const REPORT_NAMES: Partial<Record<ExampleScript['id'], MessageDescriptor>> = {
+  'ma-cross': msg`均线交叉`,
+  turtle: msg`海龟突破`,
+  'limit-up': msg`打板 · 涨停次日`,
+}
+
+export const exampleReportName = (id: ExampleScript['id']): MessageDescriptor | undefined => REPORT_NAMES[id]
 
 export function ExampleScripts({
   examples,
