@@ -213,11 +213,11 @@ const fields: FieldSpec[] = [
 ]
 
 const columns: ColumnSpec[] = [
-  { id: 'bids', label: msg`买单`, width: 100 },
+  { id: 'bids', label: msg`买挂单`, width: 100 },
   { id: 'buys', label: msg({ message: '主动买', context: 'DOM 列' }), width: 100 },
   { id: 'price', label: msg`价格`, width: 100, fixed: true },
   { id: 'sells', label: msg({ message: '主动卖', context: 'DOM 列' }), width: 100 },
-  { id: 'asks', label: msg`卖单`, width: 100 },
+  { id: 'asks', label: msg`卖挂单`, width: 100 },
   { id: 'delta', label: 'Delta', width: 100 },
   // 我们自己的挂单（点价下单，#1700）：只在有交易账户时出现
   { id: 'mine', label: msg`我的挂单`, width: 100 },

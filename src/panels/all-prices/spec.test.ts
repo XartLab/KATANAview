@@ -11,8 +11,8 @@ describe('All Prices 的面板契约', () => {
       '价格',
       '成交量',
       '笔数',
-      'Bid',
-      'Ask',
+      '主动卖',
+      '主动买',
       'Delta',
     ])
     expect(allPricesSpec.columns?.[0].fixed).toBe(true)
