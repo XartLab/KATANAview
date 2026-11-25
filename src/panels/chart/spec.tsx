@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { parseFrame } from '@katanaview/market/frames'
 import { parseSymbolRef } from '@katanaview/market/catalog'
+import { symbolCode } from '../kit/symbol-identity'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
@@ -1701,7 +1702,7 @@ export const chartSpec: PanelSpec = {
   settingsTitle: msg`主图`,
   // 设置栏标题只写品种与周期（不露出 .SIM 这种内部 id）；没选品种写「图表设置」。
   settingsHeading: (ctx) =>
-    ctx.instance.symbol ? `${parseSymbolRef(ctx.instance.symbol).code} · ${timeframeLabel(ctx)}` : t`图表设置`,
+    ctx.instance.symbol ? `${symbolCode(ctx.instance.symbol)} · ${timeframeLabel(ctx)}` : t`图表设置`,
   objectTabs: ['footprint', 'tpo', 'orderFlow'],
   layerName: (layer) =>
     isCompare(layer)

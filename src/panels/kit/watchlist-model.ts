@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type AssetClass, type ProductType } from '@katanaview/market/catalog'
+import { symbolCode } from './symbol-identity'
 import { limitPrices, rulesFor, type Board, type InstrumentFlag } from '@katanaview/market/rules'
 import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katana-ui/react/quant/format'
@@ -111,7 +112,7 @@ export function watchRow(
   const limit = at === undefined ? undefined : limitOf(instrument, data, at)
   return {
     ref,
-    code: instrument?.code ?? parsed.code,
+    code: symbolCode(ref),
     base: instrument?.base ?? null,
     quote: instrument?.quote ?? null,
     venue: instrument?.venue ?? parsed.venue?.id ?? null,

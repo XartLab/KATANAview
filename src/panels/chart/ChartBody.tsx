@@ -111,6 +111,7 @@ import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { translateText } from '../../i18n/translate-message'
 import { parseSymbolRef } from '@katanaview/market/catalog'
+import { symbolCode, symbolTip } from '../kit/symbol-identity'
 import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
 import { type MarketStatus } from '@katanaview/market/market-status'
 import { synthesisBase } from '@katanaview/market/resample-feed'
@@ -545,7 +546,7 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
   const items = legendItems(ctx.settings)
   return (
     <>
-      <b>{legendTitle(items.title, ref.code, instrument)}</b>
+      <b title={symbolTip(symbol, instrument)}>{legendTitle(items.title, symbolCode(symbol), instrument)}</b>
       <Badges instrument={instrument} />
       {ref.venue && items.logo && (
         <button

@@ -163,7 +163,7 @@ describe('自选切到英文', () => {
     const columns = resolveColumns(watchlistSpec.columns, [])
     expect(watchlistSpec.columns?.map((column) => textOf(column.label))).toEqual([
       'Instrument',
-      'Price',
+      'Last',
       '24h change',
       '24h turnover',
       'Open interest',

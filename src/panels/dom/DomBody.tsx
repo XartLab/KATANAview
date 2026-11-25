@@ -3,7 +3,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
-import { parseSymbolRef } from '@katanaview/market/catalog'
+import { symbolCode } from '../kit/symbol-identity'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
@@ -226,7 +226,7 @@ function DomLadder({
   ]
 
   const layout = layoutDomColumns(columns, 100)
-  const code = parseSymbolRef(symbol).code
+  const code = symbolCode(symbol)
   const pressure = status.pressure ?? null
   const hover = status.hover ?? null
   const centerKey = hotkeyText('dom.center')

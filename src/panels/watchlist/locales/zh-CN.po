@@ -194,7 +194,6 @@ msgid "代码段不认识"
 msgstr "代码段不认识"
 
 #: src/panels/watchlist/HotListTable.tsx
-#: src/panels/watchlist/spec.tsx
 msgid "价格"
 msgstr "价格"
 
@@ -236,8 +235,14 @@ msgid "最强"
 msgstr "最强"
 
 #: src/panels/watchlist/hot-lists.ts
+#: src/panels/watchlist/spec.tsx
 msgid "最新价"
 msgstr "最新价"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
+msgstr "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
@@ -1132,11 +1137,6 @@ msgstr "表格设置：列、行距"
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "要导入的代码"
 msgstr "要导入的代码"
-
-#. placeholder {0}: row.quote
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "计价 {0}"
-msgstr "计价 {0}"
 
 #: src/panels/watchlist/spec.tsx
 msgid "设置"

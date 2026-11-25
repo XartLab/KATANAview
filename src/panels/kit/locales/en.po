@@ -1551,6 +1551,11 @@ msgstr "Every time"
 msgid "比较的品种"
 msgstr "Compared instruments"
 
+#: src/panels/kit/symbol-identity.ts
+msgctxt "tooltip"
+msgid "永续合约（.P）"
+msgstr "Perpetual contract (.P)"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noColumn"
@@ -1883,6 +1888,10 @@ msgstr "Header background"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
 msgstr "Unlock"
+
+#: src/panels/kit/symbol-identity.ts
+msgid "计价 {quote}"
+msgstr "Quote {quote}"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "设为新建面板默认"

@@ -145,7 +145,7 @@ const fields: FieldSpec[] = [
 
 const columns: ColumnSpec[] = [
   { id: 'symbol', label: msg`品种`, width: 180, fixed: true },
-  { id: 'price', label: msg`价格`, width: 110, align: 'right' },
+  { id: 'price', label: msg`最新价`, width: 110, align: 'right' },
   { id: 'change', label: msg`24h 涨跌`, width: 90, align: 'right' },
   { id: 'volume', label: msg`24h 成交额`, width: 100, align: 'right' },
   { id: 'oi', label: msg`持仓量`, width: 100, align: 'right', visible: false },

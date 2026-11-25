@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**One name for one symbol.** A perpetual contract now reads the same (for example `SIM1USDT.P`) in the chart, the watchlist, the depth ladder and the symbol details, and hovering the name explains that `.P` means a perpetual contract and shows the exchange. The watchlist price column is now headed "Last", with a tooltip saying it is the latest traded price and why it can differ slightly from the chart close.'
+time: 2026-11-25T11:15:33.5693594+08:00
