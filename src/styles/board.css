@@ -682,6 +682,65 @@
   box-shadow: inset 0 -1px 0 var(--line-100);
 }
 
+/* 看板底下的「还没接上」一行（#2271 第 1 条）：模板里写了、数据源还没接上的块收在这里，不占格子；每项点开写缺什么。 */
+.kc-board-waiting {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 12px;
+  overflow: hidden;
+  background: var(--bg-100);
+  box-shadow: inset 0 1px 0 var(--line-100);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-board-waiting-tag {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: 0;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.kc-board-waiting-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-board-waiting-btn {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: inherit;
+  text-decoration: underline dotted var(--ink-300);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.kc-board-waiting-btn:hover {
+  text-decoration-color: var(--ink-100);
+}
+.kc-board-waiting-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 280px;
+  padding: 8px 12px;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-board-waiting-pop p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--ink-200);
+}
+.kc-board-waiting-where {
+  color: var(--ink-300);
+}
+
 /* 格里缺数据源的一行：点阵小标签加一句话，不给按钮，不写数据集编号。 */
 .kc-board-lack {
   display: flex;

@@ -3,6 +3,9 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import {
   applyBoardAction,
+  AUTHORED_BOARDS,
+  boardWaiting,
+  liveTiles,
   BOARD_SCREEN_ROWS,
   boardScreenRows,
   tileMinSize,
@@ -431,5 +434,86 @@ describe('内置看板', () => {
 
   it('没有的编号不给设置', () => {
     expect(builtInBoardSettings('nope')).toBeNull()
+  })
+})
+
+describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
+  const pending = new Set(['p1', 'p2'])
+  const tile = (id: string, x: number, y: number, w: number, h: number, tools: string[], region?: 'lead') => ({
+    id,
+    x,
+    y,
+    w,
+    h,
+    tools,
+    active: 0,
+    ...(region ? { region } : {}),
+  })
+
+  it('叠着页签的格子只去掉没接上的页签；当前页签被去掉就回到第一个', () => {
+    const [live] = liveTiles([{ ...tile('a', 0, 0, 40, 24, ['p1', 'cn-indices', 'cn-gainers']), active: 0 }], pending)
+    expect(live.tools).toEqual(['cn-indices', 'cn-gainers'])
+    expect(live.active).toBe(0)
+    const [kept] = liveTiles([{ ...tile('a', 0, 0, 40, 24, ['p1', 'cn-indices', 'cn-gainers']), active: 2 }], pending)
+    expect(kept.active).toBe(1)
+  })
+
+  it('整格都没接上的格子去掉，同行同高的邻格横着补上它的地方', () => {
+    const live = liveTiles([tile('x', 0, 0, 14, 12, ['p1']), tile('y', 14, 0, 26, 12, ['cn-indices'])], pending)
+    expect(live).toEqual([expect.objectContaining({ id: 'y', x: 0, y: 0, w: 40, h: 12 })])
+    const left = liveTiles([tile('y', 0, 0, 26, 12, ['cn-indices']), tile('x', 26, 0, 14, 12, ['p1'])], pending)
+    expect(left).toEqual([expect.objectContaining({ id: 'y', x: 0, w: 40 })])
+  })
+
+  it('没有同行的邻格就由同列的邻格竖着补；头条格不竖着长（头条带要同 y 同高）', () => {
+    const column = liveTiles([tile('y', 0, 0, 20, 12, ['cn-indices']), tile('x', 0, 12, 20, 12, ['p1'])], pending)
+    expect(column).toEqual([expect.objectContaining({ id: 'y', h: 24 })])
+    const lead = liveTiles([tile('y', 0, 0, 20, 12, ['cn-indices'], 'lead'), tile('x', 0, 12, 20, 12, ['p1'])], pending)
+    expect(lead).toEqual([expect.objectContaining({ id: 'y', h: 12 })])
+  })
+
+  it('接上以后（待接清单里没有它）原样摆出，位置不变', () => {
+    const tiles = [tile('x', 0, 0, 14, 12, ['p1']), tile('y', 14, 0, 26, 12, ['cn-indices'])]
+    expect(liveTiles(tiles, new Set())).toEqual(tiles)
+  })
+
+  it('内置看板里没有任何一个没接上的块占着格子；每份看板的「还没接上」列全', () => {
+    const pendingTools = BUILT_IN_TOOLS.filter((tool) => tool.pending).map((tool) => tool.id)
+    expect(pendingTools.length).toBeGreaterThan(0)
+    for (const item of BUILT_IN_BOARDS) for (const id of pendingTools) expect(boardTools(item.board)).not.toContain(id)
+    const waiting = Object.fromEntries(
+      AUTHORED_BOARDS.filter((item) => item.waiting.length > 0).map((item) => [item.id, item.waiting]),
+    )
+    expect(waiting).toEqual({
+      'cn-pre': ['cn-us-themes'],
+      'cn-fear-greed-desk': ['cn-fear-greed'],
+      'cn-screen': ['cn-bull-history'],
+      'cn-funds': ['cn-etf', 'cn-fund-estimate'],
+    })
+    // 模板里写的没接上的块，合起来正好是全部没接上的块：不多不少。
+    expect([...new Set(Object.values(waiting).flat())].sort()).toEqual([...pendingTools].sort())
+  })
+
+  it('「选股分析」主位只有 RPS 与榜单：历史牛股那一页签去掉，百日新高留着；「情绪恐贪」的涨跌结构补满上半屏', () => {
+    const screen = BUILT_IN_BOARDS.find((item) => item.id === 'cn-screen')!.board
+    expect(screen.tiles.map((item) => item.tools)).toEqual([['cn-rps'], ['cn-new-high'], ['cn-gainers', 'cn-amount']])
+    const fear = BUILT_IN_BOARDS.find((item) => item.id === 'cn-fear-greed-desk')!.board
+    expect(fear.tiles.map((item) => [item.tools[0], item.x, item.y, item.w, item.h])).toEqual([
+      ['cn-market-breadth', 0, 0, 40, 12],
+      ['cn-sentiment-history', 0, 12, 40, 12],
+    ])
+  })
+
+  it('整份都没接上的看板（基金与 ETF）不进内置看板、也就不进「从模板新建」，开不出来', () => {
+    expect(BUILT_IN_BOARDS.map((item) => item.id)).not.toContain('cn-funds')
+    expect(AUTHORED_BOARDS.map((item) => item.id)).toContain('cn-funds')
+    expect(builtInBoardSettings('cn-funds')).toBeNull()
+  })
+
+  it('看板底下的「还没接上」：从模板来的列出还没接上的块；已经在看板里的、不是模板来的都不列', () => {
+    const pre = BUILT_IN_BOARDS.find((item) => item.id === 'cn-pre')!.board
+    expect(boardWaiting(pre)).toEqual(['cn-us-themes'])
+    expect(boardWaiting({ ...pre, preset: undefined })).toEqual([])
+    expect(boardWaiting({ preset: 'cn-pre', tiles: [{ ...pre.tiles[1], tools: ['cn-us-themes'] }] })).toEqual([])
   })
 })

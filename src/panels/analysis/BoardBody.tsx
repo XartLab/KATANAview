@@ -6,6 +6,7 @@ import {
   applyBoardAction,
   BOARD_COLS,
   boardText,
+  boardWaiting,
   readBoard,
   regionOf,
   tileMinSize,
@@ -24,6 +25,7 @@ import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
 import { fitBoard } from './board-fit'
 import { BoardLibrary } from './BoardLibrary'
+import { BoardWaiting } from './BoardWaiting'
 import { boardToolName } from './board-tool-name'
 import { BoardTile } from './BoardTile'
 import { boardSources, toolSourceLine } from './tile-source'
@@ -213,6 +215,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
             </ReactGridLayout>
           ) : null}
         </div>
+        <BoardWaiting tools={boardWaiting(board)} />
         {library ? (
           <BoardLibrary
             used={used}

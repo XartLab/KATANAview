@@ -82,6 +82,11 @@ msgstr ""
 msgid "「{0}」：{1}"
 msgstr ""
 
+#. placeholder {0}: item.name
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "「{0}」还没接上"
+msgstr ""
+
 #: src/panels/analysis/BoardBody.tsx
 msgid "「{name}」的区域降成了次级"
 msgstr "The region of “{name}” was demoted to secondary"
@@ -303,6 +308,10 @@ msgstr "Interval"
 
 #: src/panels/analysis/NextDayBody.tsx
 msgid "命中"
+msgstr ""
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "哪个连接给：还没有能给的连接"
 msgstr ""
 
 #: src/panels/analysis/spec.tsx
@@ -761,6 +770,14 @@ msgstr "Returned empty"
 #: src/panels/analysis/BoardTile.tsx
 msgid "还原「{name}」"
 msgstr "Restore \"{name}\""
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上"
+msgstr ""
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上的组件"
+msgstr ""
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "还没有：先复制一份内置工具"

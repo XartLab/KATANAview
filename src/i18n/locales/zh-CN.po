@@ -3395,8 +3395,8 @@ msgid "RPS 强度"
 msgstr "RPS 强度"
 
 #: src/analysis/board.ts
-msgid "RPS 强度、历史牛股，与今天的涨幅榜与成交额榜"
-msgstr "RPS 强度、历史牛股，与今天的涨幅榜与成交额榜"
+msgid "RPS 强度、百日新高，与今天的涨幅榜与成交额榜"
+msgstr "RPS 强度、百日新高，与今天的涨幅榜与成交额榜"
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -8884,8 +8884,8 @@ msgid "开模拟盘账户"
 msgstr "开模拟盘账户"
 
 #: src/analysis/board.ts
-msgid "开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
-msgstr "开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
+msgid "开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
+msgstr "开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
 
 #. placeholder {0}: slot('name')
 #: src/connections/alice-sim.ts
@@ -9175,10 +9175,6 @@ msgstr "总权益（美元）"
 msgid "恐贪指数"
 msgstr "恐贪指数"
 
-#: src/analysis/board.ts
-msgid "恐贪指数、情绪、涨跌结构与情绪走势"
-msgstr "恐贪指数、情绪、涨跌结构与情绪走势"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.restoreTrades.name"
@@ -9219,6 +9215,10 @@ msgstr "悬停提示和说明文字照界面语言显示；关了这一类显示
 #: src/analysis/ashare-tools.ts
 msgid "情绪"
 msgstr "情绪"
+
+#: src/analysis/board.ts
+msgid "情绪、涨跌结构与情绪走势"
+msgstr "情绪、涨跌结构与情绪走势"
 
 #: src/connections/alice-sim.ts
 msgid "情绪与接力"
