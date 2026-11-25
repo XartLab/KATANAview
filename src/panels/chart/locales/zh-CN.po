@@ -167,6 +167,11 @@ msgstr "{0}最大 {limit}"
 msgid "{0}图型不支持回放"
 msgstr "{0}图型不支持回放"
 
+#. placeholder {0}: list(needs.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "{0}数据，当前数据源有"
+msgstr "{0}数据，当前数据源有"
+
 #. placeholder {0}: translateText(frameLabel(timeframe))
 #: src/panels/chart/go-to-date.ts
 msgid "{0}线"
@@ -3498,6 +3503,10 @@ msgstr "原始"
 #: src/panels/chart/pine-titles.ts
 msgid "study.dpo.title"
 msgstr "去趋势价格震荡指标 DPO"
+
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "去连接"
+msgstr "去连接"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -10600,6 +10609,16 @@ msgstr "被后来的操作取代了"
 msgid "要 L2 订单簿，下一步做"
 msgstr "要 L2 订单簿，下一步做"
 
+#. placeholder {0}: list(missing.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "要{0}，当前数据源没有"
+msgstr "要{0}，当前数据源没有"
+
+#. placeholder {0}: list(missing.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "要{0}，还没有连接数据源"
+msgstr "要{0}，还没有连接数据源"
+
 #: src/panels/chart/studies.ts
 msgid "要{need}数据，下一步做"
 msgstr "要{need}数据，下一步做"
@@ -11925,19 +11944,14 @@ msgstr "零滞后 EMA"
 msgid "study.cci.input.middle"
 msgstr "零轴"
 
-#. placeholder {0}: needs.join(' · ')
+#. placeholder {0}: needs.map(needName).join(' · ')
 #: src/panels/chart/IndicatorDialog.tsx
-msgid "需{0} · 未连接"
-msgstr "需{0} · 未连接"
+msgid "需{0} · 当前数据源有"
+msgstr "需{0} · 当前数据源有"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "需{need}"
 msgstr "需{need}"
-
-#. placeholder {0}: new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(needs)
-#: src/panels/chart/IndicatorDialog.tsx
-msgid "需要{0}数据，未连接"
-msgstr "需要{0}数据，未连接"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts

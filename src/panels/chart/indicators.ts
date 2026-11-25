@@ -682,18 +682,30 @@ const BY_REF = new Map(INDICATORS.map((item) => [item.ref, item]))
 export const indicatorDef = (ref: string) => BY_REF.get(ref)
 
 /** 指标还差什么数据才能算：已有计算实现的（只要 K 线，或 K 线自带的主动买入量）不差；订单流要逐笔；盘口与热力要 L2；外部数据单列。 */
-/** 外部数据的名字，现读当前界面语言（显式 id indicator.requires.<数据>）。 */
-const REQUIRES_NAME: Record<'open-interest', () => string> = {
+/** 指标还要什么数据：逐笔成交、L2 盘口、外部的持仓量；只要 K 线的是 null。 */
+export type DataNeed = 'tape' | 'book' | 'open-interest'
+
+/** 数据的名字，现读当前界面语言（显式 id indicator.requires.<数据>）。 */
+const NEED_NAME: Record<DataNeed, () => string> = {
+  tape: () => i18n._({ id: 'indicator.requires.tape', message: '逐笔' }),
+  book: () => 'L2',
   'open-interest': () => i18n._({ id: 'indicator.requires.open-interest', message: '持仓量' }),
 }
 
-export function requirementOf(item: IndicatorDef): string | null {
+export const needName = (need: DataNeed): string => NEED_NAME[need]()
+
+export function needOf(item: IndicatorDef): DataNeed | null {
   // 持仓量有了计算实现，但数据要永续合约才有，所以外部数据先于「有实现」判断。
-  if (item.external) return REQUIRES_NAME[item.external]()
+  if (item.external) return item.external
   if (studyDef(item.ref)) return null
   if (item.category === 'technical') return null
-  if (item.category === 'book' || item.category === 'heat') return 'L2'
-  return i18n._({ id: 'indicator.requires.tape', message: '逐笔' })
+  if (item.category === 'book' || item.category === 'heat') return 'book'
+  return 'tape'
+}
+
+export function requirementOf(item: IndicatorDef): string | null {
+  const need = needOf(item)
+  return need === null ? null : needName(need)
 }
 
 /** alias 是只靠别的写法（英文原名、中文源文、ref）命中时命中的那个，列表里显示「匹配 …」；靠名字命中是 null。 */
