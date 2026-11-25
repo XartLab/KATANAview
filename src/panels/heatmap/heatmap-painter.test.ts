@@ -90,6 +90,8 @@ const VIEW: HeatmapView = {
   bubbleCalc: 'delta',
   bubbleFill: 'pie',
   mode: '2d',
+  legend: false,
+  names: { last: '最新', bid: '买一', ask: '卖一' },
   colors,
   font: '11px sans-serif',
 }
@@ -256,6 +258,85 @@ describe('热力图的画家（Worker 里那一半）', () => {
     await vi.advanceTimersByTimeAsync(200)
     off.painter.draw()
     expect(off.calls).not.toContain(`rect ${colors.text}`)
+  })
+
+  it('图例读数：色条两端就是着色用的上下限，气泡的量与半径取自画出来的气泡；关着图例不回报', async () => {
+    const trades: Trade[] = [
+      { id: 'a', time: NOW + 10, price: 100, amount: 8, side: 'buy' },
+      { id: 'b', time: NOW + 20, price: 101, amount: 2, side: 'buy' },
+      { id: 'c', time: NOW + 30, price: 99, amount: 0.001, side: 'sell' },
+    ]
+    const run = async (view: HeatmapView) => {
+      const r = setup(view)
+      r.book(100, 101)
+      for (const trade of trades) r.trade(trade)
+      await vi.advanceTimersByTimeAsync(300)
+      r.painter.draw()
+      return r
+    }
+    const on = await run({ ...VIEW, legend: true })
+    const scene = scenes.at(-1)!
+    const legend = on.statuses.at(-1)!.legend!
+    expect(legend.heat).toEqual({ lower: scene.lower, upper: scene.upper })
+    expect(legend.heat!.upper).toBeGreaterThan(legend.heat!.lower)
+    // 大小按 Delta：8、2 画出来（最大那个半径 = 设置的 25），0.001 的半径不到 3 像素不画、不进中位；两个里取偏小的 2 做中位。
+    expect(scene.bubbles).toHaveLength(2)
+    expect(legend.bubbles!.large).toEqual({ amount: 8, radius: 25 })
+    expect(legend.bubbles!.median.amount).toBe(2)
+    expect(legend.bubbles!.median.radius).toBeCloseTo(12.5)
+    expect(legend.bubbles!.minimum).toBeCloseTo(8 * (3 / 25) ** 2)
+    scenes.length = 0
+    const off = await run(VIEW)
+    expect(off.statuses.every((status) => status.legend === null)).toBe(true)
+  })
+
+  it('图例读数跟着设置走：截断百分位、气泡大小与「大小按」变了，读数跟着变；关掉气泡或热力，那一段读数没有', async () => {
+    const trades: Trade[] = [
+      { id: 'a', time: NOW + 10, price: 100, amount: 8, side: 'buy' },
+      { id: 'b', time: NOW + 20, price: 101, amount: 2, side: 'sell' },
+    ]
+    const read = async (view: Partial<HeatmapView>) => {
+      const r = setup({ ...VIEW, legend: true, ...view })
+      r.book(100, 101)
+      for (const trade of trades) r.trade(trade)
+      await vi.advanceTimersByTimeAsync(300)
+      r.painter.draw()
+      return r.statuses.at(-1)!.legend!
+    }
+    const base = await read({})
+    expect((await read({ lowerPercentile: 90 })).heat!.lower).toBeGreaterThan(base.heat!.lower)
+    expect((await read({ upperPercentile: 50 })).heat!.upper).toBeLessThan(base.heat!.upper)
+    const small = await read({ bubbleSize: 10 })
+    expect(small.bubbles!.large.radius).toBe(10)
+    expect(small.bubbles!.minimum).toBeGreaterThan(base.bubbles!.minimum)
+    // 买 8 落在第 100 档、卖 2 落在第 101 档，各一格：Delta 与 Volume 读出来都是 8（买卖同档时两种算法才不同，见 heatmap-data.test.ts）。
+    expect((await read({ bubbleCalc: 'volume' })).bubbles!.large.amount).toBe(8)
+    expect((await read({ bubbles: false })).bubbles).toBeNull()
+    expect((await read({ heatmap: false })).heat).toBeNull()
+  })
+
+  it('图例读数限频：颜色上限平滑时每帧都在微动，半秒内只回报一次', async () => {
+    const { painter, statuses, book } = setup({ ...VIEW, legend: true })
+    book(100, 101)
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    const first = statuses.filter((status) => status.legend !== null).length
+    expect(first).toBe(1)
+    for (let step = 0; step < 4; step += 1) {
+      book(100, 101 + step)
+      await vi.advanceTimersByTimeAsync(100)
+      painter.draw()
+    }
+    expect(new Set(statuses.map((status) => status.legend)).size).toBeLessThanOrEqual(2)
+  })
+
+  it('价格线短名交给文字层：价格轴标签的左边写着「最新」「买一」「卖一」', async () => {
+    const { painter, book, trade } = setup()
+    book(100, 101)
+    trade({ id: 'x', time: NOW + 50, price: 100.4, amount: 1, side: 'buy' })
+    await vi.advanceTimersByTimeAsync(300)
+    painter.draw()
+    expect(texts).toEqual(expect.arrayContaining(['最新', '买一', '卖一']))
   })
 
   it('CVD 条：累计主动买减主动卖，读数写在文字层；关掉没有', async () => {

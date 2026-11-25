@@ -16,6 +16,10 @@ msgctxt "tooltip"
 msgid "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
 msgstr "2D shows time × price; 3D turns resting size into terrain, with big orders as walls"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "3D 的高度是同一个量，跟色条同刻度、按平方抬起，低于左端的贴地。"
+msgstr "In 3D, height is the same quantity on the same scale as the color bar, raised quadratically; anything below the left end lies flat."
+
 #: src/panels/heatmap/spec.tsx
 msgid "上截断 %（Cut-off Upper）"
 msgstr "Upper cut-off %"
@@ -27,6 +31,31 @@ msgstr "Lower cut-off %"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "不支持"
 msgstr "Not supported"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "中位 {median}"
+msgstr "Median {median}"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "主动买"
+msgstr "Aggressive buy"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "主动卖"
+msgstr "Aggressive sell"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "主动成交气泡"
+msgstr "Aggressive trade bubbles"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "买一"
+msgstr "Bid"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "买一（绿）、卖一（红）两条阶梯线，价格轴上的标签前写着「买一」「卖一」"
+msgstr "Best bid (green) and best ask (red) step lines; the price-axis labels are prefixed with \"Bid\" and \"Ask\""
 
 #: src/panels/heatmap/spec.tsx
 msgid "买一卖一（Best Bid/Ask）"
@@ -40,6 +69,10 @@ msgstr "Split (Asks / Bids)"
 msgid "买卖差（Delta）"
 msgstr "Delta"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "买挂单"
+msgstr "Bid orders"
+
 #: src/panels/heatmap/spec.tsx
 msgid "价位合并"
 msgstr "Price level grouping"
@@ -47,6 +80,10 @@ msgstr "Price level grouping"
 #: src/panels/heatmap/spec.tsx
 msgid "价位合并…"
 msgstr "Price level grouping…"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "最大 {large}"
+msgstr "Largest {large}"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
@@ -65,6 +102,10 @@ msgstr "Radius of the largest bubble; bubbles under 3 px are not drawn"
 msgctxt "tooltip"
 msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
 msgstr "A multiple of the tick size; Auto (minimum) picks a step by price and the toolbar shows the chosen step. Choosing a step in the toolbar is easier"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "最新"
+msgstr "Latest"
 
 #: src/panels/heatmap/spec.tsx
 msgid "最新成交价线（Current price）"
@@ -134,6 +175,14 @@ msgstr "Diverging · Red → black → green"
 msgid "加载中"
 msgstr "Loading"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "半径不到 {radius} 像素（约小于 {minimum}）的不画。"
+msgstr "Bubbles with a radius under {radius} px (about below {minimum}) are not drawn."
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "半径不到 {radius} 像素的不画。"
+msgstr "Bubbles with a radius under {radius} px are not drawn."
+
 #: src/panels/heatmap/palettes.ts
 msgid "单色系 · Ice"
 msgstr "Single hue · Ice"
@@ -158,6 +207,14 @@ msgstr "Single hue · Blue"
 msgid "单色系 · 青"
 msgstr "Single hue · Teal"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "卖一"
+msgstr "Ask"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "卖挂单"
+msgstr "Ask orders"
+
 #: src/panels/heatmap/spec.tsx
 msgctxt "设置页签"
 msgid "叠加"
@@ -175,6 +232,10 @@ msgstr "Buys only (Asks)"
 msgid "只看主动卖（Bids）"
 msgstr "Sells only (Bids)"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "可见区没有气泡"
+msgstr "No bubbles in view"
+
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
 msgid "可见格子里挂单量在这个百分位以上的都取最热的颜色"
@@ -184,6 +245,10 @@ msgstr "Cells whose resting size is above this percentile among the visible cell
 msgctxt "tooltip"
 msgid "可见格子里挂单量在这个百分位以下的不画，小单因此不显示"
 msgstr "Cells whose resting size is below this percentile among the visible cells are not drawn, so small orders are hidden"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "右侧横条是此刻各价位的挂单量，条长按可见价位里最大的一档归一。"
+msgstr "The bars on the right are the resting size at each price right now; bar length is scaled to the largest visible level."
 
 #: src/panels/heatmap/LiveTool.tsx
 #: src/panels/heatmap/spec.tsx
@@ -199,6 +264,10 @@ msgstr "Go to live: already following live"
 msgctxt "tooltip"
 msgid "回到实时（也可以双击热力区）"
 msgstr "Go to live (or double-click the heat area)"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "图例"
+msgstr "Legend"
 
 #: src/panels/heatmap/spec.tsx
 msgid "填色（Fill）"
@@ -217,6 +286,14 @@ msgstr "Size"
 msgid "大小按（Calc）"
 msgstr "Size by"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "大小是聚合窗内的买卖差（Delta），面积跟量成正比；"
+msgstr "Size is the buy-sell difference (Delta) within the clustering window; area is proportional to size. "
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "大小是聚合窗内的成交量，面积跟量成正比；"
+msgstr "Size is the traded volume within the clustering window; area is proportional to size. "
+
 #: src/panels/heatmap/HeatmapBody.tsx
 msgctxt "tooltip"
 msgid "实时订单簿未连上"
@@ -226,9 +303,18 @@ msgstr "Live order book not connected"
 msgid "实时订单簿未连接"
 msgstr "Live order book not connected"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "展开图例"
+msgstr "Expand legend"
+
 #: src/panels/heatmap/spec.tsx
 msgid "市场深度条（Depth of Market）"
 msgstr "Depth of Market bars"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "当前盘口深度"
+msgstr "Current order book depth"
 
 #: src/panels/heatmap/spec.tsx
 msgid "总量（Total）"
@@ -251,9 +337,22 @@ msgstr "Color volume by Delta"
 msgid "成交量显示（Volume mode）"
 msgstr "Volume mode"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "挂单流动性（历史）"
+msgstr "Resting liquidity (history)"
+
 #: src/panels/heatmap/spec.tsx
 msgid "按买卖占比分扇形（Pie）"
 msgstr "Pie by buy/sell share"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "收起图例"
+msgstr "Collapse legend"
+
+#: src/panels/heatmap/spec.tsx
+msgid "显示图例"
+msgstr "Show legend"
 
 #: src/panels/heatmap/spec.tsx
 msgid "显示气泡（Bubbles）"
@@ -278,13 +377,17 @@ msgstr "Template: {name}"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
-msgid "横贯热力区的虚线，价格轴上有同价的标签"
-msgstr "A dashed line across the heat area, with a label at the same price on the price axis"
+msgid "横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」"
+msgstr "A dashed line across the heat area; the price axis has a label at the same price, prefixed with \"Latest\""
 
 #: src/panels/heatmap/heatmap-summary.ts
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "每格是该价位那一刻的挂单量。按可见格子的第 {lower}–{upper} 百分位归一：低于左端不画，高于右端取最热色。"
+msgstr "Each cell is the resting size at that price at that moment. Scaled between the {lower}th and {upper}th percentile of the visible cells: below the left end is not drawn, above the right end takes the hottest color."
 
 #: src/panels/heatmap/spec.tsx
 msgid "气泡"
@@ -303,6 +406,10 @@ msgstr "Heatmap"
 msgid "热力图不显示任何挂单"
 msgstr "The heatmap shows no resting orders"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "热力图图例"
+msgstr "Heatmap legend"
+
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "热力图要 WebGL2：{gpuError}"
 msgstr "The heatmap needs WebGL2: {gpuError}"
@@ -314,6 +421,11 @@ msgstr "The heatmap needs a live order book."
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "现价 {now}"
 msgstr "Last price {now}"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "画布左下角的图例：说明背景色、右侧深度条、成交气泡各是什么，色条与数值跟着设置走；点图例标题可以收起"
+msgstr "The legend at the bottom left of the canvas: says what the background colors, the depth bars on the right and the trade bubbles are; the color bar and numbers follow the settings. Click the legend title to collapse it"
 
 #: src/panels/heatmap/spec.tsx
 msgid "视图"
@@ -363,6 +475,10 @@ msgstr "This shows how heavily orders rest in the book, not trades"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "选择一个品种看它的订单簿热力"
 msgstr "Pick an instrument to see its order book heat"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "隐藏图例"
+msgstr "Hide legend"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"

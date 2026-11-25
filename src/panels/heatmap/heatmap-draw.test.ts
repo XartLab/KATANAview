@@ -8,6 +8,7 @@ import {
   lineWidth,
   priceAxisWidth,
   priceTickEvery,
+  spreadLabels,
   volumeParts,
   formatCvd,
   snapTo,
@@ -154,6 +155,44 @@ describe('热力图的文字层', () => {
     expect(rects.some((rect) => rect.fill === colors.ask && rect.x === 401)).toBe(true)
     expect(rects.some((rect) => rect.fill === colors.bid && rect.x === 401)).toBe(true)
     expect(texts.some((text) => text.text === '52.5' && text.fill === colors.labelText)).toBe(true)
+  })
+
+  it('价格线短名：最新、买一、卖一各一块同色的小标签，接在价格标签左边（跟价格连成一个标签），不给名字就没有', () => {
+    const names = { last: '最新', bid: '买一', ask: '卖一' }
+    const on = recorder()
+    drawOverlay(on.g, { ...base, labels: { bid: 104, ask: 106 }, lastPrice: 52.2, names })
+    // 第 104、106 档在 y = 110、70，最新价 52.2 在 y = 102，三个标签各占 16 像素高：标签间距 ≥ 8 的两两不叠。
+    for (const [name, fill] of [
+      ['买一', colors.bid],
+      ['卖一', colors.ask],
+      ['最新', colors.text],
+    ] as const) {
+      const text = on.texts.find((item) => item.text === name)!
+      expect(text.fill).toBe(colors.labelText)
+      // 名字的底跟价格标签同色，右边贴着价格轴（x = 400 起、401 是价格标签的底）：字宽 2 × 6 + 两边各 5 = 22，所以从 378 起。
+      expect(on.rects.some((rect) => rect.fill === fill && rect.x === 378 && rect.x + rect.w === 401)).toBe(true)
+      expect(text.x).toBe(378 + 5)
+    }
+    const off = recorder()
+    drawOverlay(off.g, { ...base, labels: { bid: 104, ask: 106 }, lastPrice: 52.2 })
+    expect(off.texts.map((item) => item.text)).not.toContain('买一')
+  })
+
+  it('价格轴上的标签挨得太近时从上往下推开到刚好挨着（短名跟着标签走），没挤在一起的不动', () => {
+    expect(spreadLabels([100, 200])).toEqual([100, 200])
+    expect(spreadLabels([100, 110])).toEqual([100, 116])
+    // 三个挤在一起：按位置排，每个比上一个低 16；返回的次序跟传入的一致。
+    expect(spreadLabels([110, 102, 70])).toEqual([118, 102, 70])
+    expect(spreadLabels([102, 110, 104])).toEqual([102, 134, 118])
+  })
+
+  it('买一卖一贴得近（相邻两档）：两个标签推开，不叠在一起', () => {
+    const { g, rects } = recorder()
+    drawOverlay(g, { ...base, labels: { bid: 104, ask: 105 }, names: { last: '最新', bid: '买一', ask: '卖一' } })
+    const ask = rects.find((rect) => rect.fill === colors.ask && rect.x === 401)!
+    const bid = rects.find((rect) => rect.fill === colors.bid && rect.x === 401)!
+    // 一档 20 像素，标签高 16：本来不叠，不该被推。
+    expect(bid.y - (ask.y + ask.h)).toBe(4)
   })
 
   it('时间刻度一律到毫秒（照 ATAS Web）', () => {
@@ -383,6 +422,17 @@ describe('热力图 3D 的刻度', () => {
     const plain = recorder()
     drawTicks3d(plain.g, ticks)
     expect(plain.texts.some((one) => one.text === '52.0' && one.fill === colors.text)).toBe(true)
+  })
+
+  it('买一卖一带短名：写在价格前面，标签的宽度跟着变', () => {
+    const { g, rects, texts } = recorder()
+    drawTicks3d(g, { ...ticks, labels: { bid: 104, ask: 105 }, names: { last: '最新', bid: '买一', ask: '卖一' } })
+    const [x] = project(200, 0, zOf(104))
+    const bid = rects.find((rect) => rect.fill === colors.bid)!
+    // 「买一 52.0」7 个字符 × 6 + 两边各 4。
+    expect([bid.x, bid.w]).toEqual([Math.round(x + 6), 7 * 6 + 8])
+    expect(texts.some((item) => item.text === '买一 52.0' && item.fill === colors.labelText)).toBe(true)
+    expect(texts.some((item) => item.text === '卖一 52.5' && item.fill === colors.labelText)).toBe(true)
   })
 
   it('买一卖一跟着镜头走：从后面看时标在投影点的左边；不在看的那段价格里的不标', () => {

@@ -31,6 +31,9 @@ export type HeatmapColors = {
   labelText: string
 }
 
+/** 价格线的短名：最新成交价线、买一线、卖一线；画在价格轴标签旁。 */
+export type LineNames = { last: string; bid: string; ask: string }
+
 /** 主线程算好的画法参数：档位已按品种解析，设置已解析成值，颜色与字体已从 CSS 变量读出。 */
 export type HeatmapView = {
   tick: number
@@ -61,16 +64,41 @@ export type HeatmapView = {
   bubbleFill: 'pie' | 'dominant'
   /** 视图模式：2D（时间 × 价格）或 3D（挂单量立成地形）。 */
   mode: '2d' | '3d'
+  /** 显示图例：开着时画家才算图例要的读数并回报（status.legend）。 */
+  legend: boolean
+  /** 价格线标签上的短名（主线程翻译好交过来，Worker 里没有翻译）。 */
+  names: LineNames
   colors: HeatmapColors
   /** 坐标轴的字（等宽，照 ATAS Web）。 */
   font: string
 }
+
+/** 半径不到这么多像素的气泡不画：看不清是买是卖，只把画面撒满小点（Bookmap 的 Minimum accountable dot volume 同理）。图例也要写这个数，所以放在两边共用的这里。 */
+export const MIN_BUBBLE_RADIUS = 3
 
 /** 读屏摘要：最近一次采样的盘口里，挂单量最大的那一档（按合并档位归并后）：价格、量、在买一之下（买单）还是卖一之上（卖单）。 */
 export type HeatmapSummary = { price: number; amount: number; side: 'bid' | 'ask' }
 
 /** 读屏摘要多久采一次（毫秒）：热力数据变得慢，最大挂单位置不必秒级。 */
 export const HEATMAP_SUMMARY_MS = 2000
+
+/**
+ * 图例要的读数（画家从画法本身取，不另算一套）。
+ * heat：热力色条两端，就是现在着色用的上下限（挂单量，可见格子的 Cut-off 百分位，按时间平滑）；还没有盘口数据是 null。
+ * bubbles：画出来的气泡里最大的一个与中位的一个的量（跟随「大小按」：成交量或买卖差）、各自的半径（像素），
+ * 以及半径刚好等于最小可画半径的量（比它小的不画）；可见区没有气泡是 null。
+ */
+export type HeatmapLegend = {
+  heat: { lower: number; upper: number } | null
+  bubbles: {
+    large: { amount: number; radius: number }
+    median: { amount: number; radius: number }
+    minimum: number
+  } | null
+}
+
+/** 图例读数最快多久回报一次（毫秒）：颜色上下限每 250ms 重算一次并平滑，图例是读数不是动画，半秒一次够了。 */
+export const HEATMAP_LEGEND_MS = 500
 
 /** 回报给主线程。 */
 export type HeatmapStatus = {
@@ -87,6 +115,8 @@ export type HeatmapStatus = {
   history: 'loading' | 'ready' | 'none' | 'error'
   /** GPU 画不了时的原因。 */
   gpuError: string | null
+  /** 图例的读数（view.legend 关着时是 null；变化经限频，见 HEATMAP_LEGEND_MS）。 */
+  legend: HeatmapLegend | null
   /** 最大挂单所在的价位（读屏摘要；没有盘口时是 null；每 HEATMAP_SUMMARY_MS 最多报一次，没变不报）。 */
   summary: HeatmapSummary | null
 }

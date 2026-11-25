@@ -9,7 +9,7 @@ import {
   type HeatRect,
 } from '@katanaview/chart/gpu'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import { TradeLog, bookColumn, clusterTrades, cvdPoints, ladderWindow, volumeBins } from './heatmap-data'
+import { TradeLog, bookColumn, clusterWithStats, cvdPoints, ladderWindow, volumeBins } from './heatmap-data'
 import {
   TIME_AXIS_HEIGHT,
   drawOverlay,
@@ -23,9 +23,11 @@ import {
 } from './heatmap-draw'
 import { bubbleScale, defaultCamera, dolly, groundDrag, orbit } from './heatmap-camera'
 import {
+  HEATMAP_LEGEND_MS,
   HEATMAP_LIVE,
   HEATMAP_SUMMARY_MS,
   type HeatmapColors,
+  type HeatmapLegend,
   type HeatmapStatus,
   type HeatmapSummary,
   type HeatmapView,
@@ -120,6 +122,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
   let home: { width: number; height: number; camera: HeatCamera } | null = null
   let drag3d: Drag3d | null = null
   let plot = { width: 0, height: 0, axis: 0 }
+  let legendKey = ''
+  let legendAt = -Infinity
 
   const status: HeatmapStatus = {
     ready: false,
@@ -129,6 +133,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     pxPerLevel: viewport.pxPerLevel,
     history: 'loading',
     gpuError: null,
+    legend: null,
     summary: null,
   }
   const report = (patch: Partial<HeatmapStatus>) => {
@@ -342,8 +347,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
 
       const windowMs = ladderWindow(view.clustering * CLUSTER_PX * msPerPx)
       const visibleTrades = trades.between(window.left - windowMs, window.right)
-      const clustered = view.bubbles
-        ? clusterTrades(visibleTrades, {
+      const { bubbles: clustered, stats } = view.bubbles
+        ? clusterWithStats(visibleTrades, {
             tick: view.tick,
             step: view.step,
             windowMs,
@@ -351,7 +356,11 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
             calc: view.bubbleCalc,
             fill: view.bubbleFill,
           })
-        : []
+        : { bubbles: [], stats: null }
+      reportLegend(time, {
+        heat: view.heatmap && cut.seeded ? { lower: cut.lower, upper: cut.upper } : null,
+        bubbles: stats,
+      })
       // 3D 的镜头：没动过就是这个画面大小下的默认镜头。气泡半径按默认镜头从屏幕像素换成地面上的长度。
       const view3d = deep ? (camera ?? homeCamera()) : null
       const scale = view3d ? bubbleScale(homeCamera(), plot.width, plot.height) : 1
@@ -413,6 +422,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
           eye: projector.value.eye,
           target: { x: view3d.target.x * plot.width, z: -view3d.target.z * plot.height },
           labels: last ? { bid: last.bid, ask: last.ask } : null,
+          names: view.names,
           ratio: size.ratio,
         })
         return
@@ -431,6 +441,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         ratio: size.ratio,
         now: status.ready ? time : null,
         labels: last ? { bid: last.bid, ask: last.ask } : null,
+        names: view.names,
         depth: view.depth && latest ? depthBars(latest, window) : null,
         volume: view.volume ? volumeBars(visibleTrades, msPerPx, xOf) : null,
         volumeMode: view.volumeMode,
@@ -448,6 +459,25 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       stopTrades()
       layer.dispose()
     },
+  }
+
+  /**
+   * 图例的读数回报：关着图例就清空；开着时读数按 3 位有效数字取整后没变就不报，变了也至少隔 HEATMAP_LEGEND_MS 才报
+   * （颜色上限在平滑过程中每帧都在微动，不限频会让主线程每帧重渲染图例）。
+   */
+  function reportLegend(time: number, next: HeatmapLegend) {
+    if (!view.legend) {
+      legendKey = ''
+      if (status.legend !== null) report({ legend: null })
+      return
+    }
+    const key = JSON.stringify(next, (_key, value) =>
+      typeof value === 'number' ? Number(value.toPrecision(3)) : value,
+    )
+    if (key === legendKey || time - legendAt < HEATMAP_LEGEND_MS) return
+    legendKey = key
+    legendAt = time
+    report({ legend: next })
   }
 
   /** 这个画面大小下的默认镜头（整块地形都在画面里，见 defaultCamera）。 */
