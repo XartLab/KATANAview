@@ -42,6 +42,3 @@ export function sameUnitHint(units: QuantityUnits, symbols: UnitSymbols): string
   const unit = unitName(units, symbols)
   return t({ message: `单位同成交量列（当前：${unit}）`, context: 'tooltip' })
 }
-
-/** 带正号的量：正数前面加 +（0 与写出来是 0 的不加），负数 formatQuantity 已带 -。 */
-export const withPlus = (text: string, value: number): string => (value > 0 && /[1-9]/.test(text) ? `+${text}` : text)

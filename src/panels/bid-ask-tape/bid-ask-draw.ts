@@ -3,7 +3,7 @@ import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
 import { formatQuantity, type SizeFormat } from '@katana-ui/react/quant/format'
 import { formatTime } from '../../time/format'
-import { withPlus } from '../kit/volume-unit'
+import { withPlus } from '../kit/signed-text'
 import type { ColumnState } from '../kit/types'
 import type { SpreadRow } from './bid-ask-model'
 
