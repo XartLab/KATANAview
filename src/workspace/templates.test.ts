@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { BOARD_GROUPS, BUILT_IN_BOARDS } from '../analysis/board'
+import { AUTHORED_BOARDS, BOARD_GROUPS, BUILT_IN_BOARDS } from '../analysis/board'
 import { BUILT_IN_TOOLS } from '../analysis/tools'
 import type { MarketScope, PanelKind } from '../panels/catalog'
 import { emptyConfig } from '../panels/kit/config'
@@ -33,11 +33,18 @@ describe('工作区模板（#1801，照复盘吧的页面分组）', () => {
 
   it('每份内置看板都是一份模板；每个分组至少一份', () => {
     for (const board of BUILT_IN_BOARDS) expect(WORKSPACE_TEMPLATES.some((item) => item.id === board.id)).toBe(true)
-    for (const group of BOARD_GROUPS)
+    // 整份都没接上数据源的看板不进模板（#2271 第 1 条），所以分组也只数还有看板的（现在「实用工具」一组没有）。
+    for (const group of BOARD_GROUPS.filter((item) => BUILT_IN_BOARDS.some((board) => board.group === item.id)))
       expect(WORKSPACE_TEMPLATES.filter((template) => template.group === group.id).length).toBeGreaterThan(0)
   })
 
-  it('还没接数据源的模块只在看板里占位：标了 pending，写「未接数据源」，没有数据调用', () => {
+  it('只剩没接上的块的看板不进「从模板新建」', () => {
+    const idle = AUTHORED_BOARDS.filter((board) => !BUILT_IN_BOARDS.includes(board)).map((board) => board.id)
+    expect(idle).toEqual(['cn-funds'])
+    for (const id of idle) expect(WORKSPACE_TEMPLATES.some((template) => template.id === id)).toBe(false)
+  })
+
+  it('还没接数据源的模块只在看板底下的「还没接上」里：标了 pending，写「未接数据源」，没有数据调用', () => {
     const pending = BUILT_IN_TOOLS.filter((tool) => tool.pending)
     expect(pending.length).toBeGreaterThan(0)
     for (const tool of pending) {
@@ -46,7 +53,7 @@ describe('工作区模板（#1801，照复盘吧的页面分组）', () => {
       expect(text).not.toContain('"call"')
     }
     // 每个占位都至少用在一份内置看板里：不用的占位是该删的。
-    const used = new Set(BUILT_IN_BOARDS.flatMap((board) => board.board.tiles.flatMap((tile) => tile.tools)))
+    const used = new Set(AUTHORED_BOARDS.flatMap((board) => board.waiting))
     for (const tool of pending) expect(used.has(tool.id)).toBe(true)
   })
 })
