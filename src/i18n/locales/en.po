@@ -1782,6 +1782,18 @@ msgstr "\"{name}\" ({scope})"
 msgid "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 msgstr "\"{name}\" is open in another window. A workspace opens in one window only, so the two sides never overwrite each other. To view it, go back to that window or close it first."
 
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格、这个工作区和工作区的个数都满了，先关掉一些再开。"
+msgstr "\"{name}\" was not added: this pane, this workspace and the workspace count are all full. Close some first, then open it again."
+
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格的页签满了，工作区的格子也满了。"
+msgstr "\"{name}\" was not added: this pane's tabs are full, and so are the workspace's panes."
+
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格的页签满了。"
+msgstr "\"{name}\" was not added: this pane's tabs are full."
+
 #: src/ledger/csv.ts
 msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 msgstr "\"{raw}\" is not a USDT-margined perpetual symbol (Binance, quoted in USDT / USDC)"
@@ -6279,6 +6291,14 @@ msgstr "Reason"
 msgid "service.binance.unknownCause"
 msgstr "unknown reason"
 
+#: src/shell/SavedViewOption.tsx
+msgid "去连接"
+msgstr "Connect"
+
+#: src/shell/SavedViewOption.tsx
+msgid "去连接：{name}"
+msgstr "Connect: {name}"
+
 #: src/analysis/RawDataView.tsx
 msgid "参数"
 msgstr "Parameters"
@@ -7281,6 +7301,10 @@ msgstr "Add a {kind} to workspace \"{workspace}\""
 msgid "在新标签页中打开"
 msgstr "Open in new tab"
 
+#: src/shell/AlertToasts.tsx
+msgid "在新格子打开"
+msgstr "Open in a new pane"
+
 #: src/panels/panel-menu.tsx
 msgid "在新窗口中打开"
 msgstr "Open in new window"
@@ -8009,6 +8033,10 @@ msgstr "Workspace panes"
 #: src/shell/App.tsx
 msgid "工作区市场"
 msgstr "Workspace market"
+
+#: src/shell/pane-full-notice.ts
+msgid "工作区开满了，新建不了"
+msgstr "All workspaces are in use; cannot create another"
 
 #: src/shell/WorkspaceQuickMenu.tsx
 msgid "工作区快捷菜单"
@@ -9574,6 +9602,10 @@ msgstr "Quote time"
 msgid "报头只能在第 0 行，这一格在第 {0} 行"
 msgstr "The masthead can only sit in row 0; this tile is in row {0}"
 
+#: src/shell/pane-full-notice.ts
+msgid "拆不出新格子"
+msgstr "Cannot split a new pane"
+
 #: src/panels/panel-menu.tsx
 msgid "拆分与合并"
 msgstr "Split and merge"
@@ -10413,6 +10445,10 @@ msgstr "{added} lines added, {removed} removed"
 msgid "新工作区"
 msgstr ""
 
+#: src/shell/pane-full-notice.ts
+msgid "新工作区建好了，面板没加进去"
+msgstr "The new workspace was created, but the panel was not added"
+
 #: src/analysis/tools.ts
 msgid "新工具的编号不合法"
 msgstr "Invalid new tool ID"
@@ -10429,6 +10465,10 @@ msgstr "New"
 #: src/shell/WorkspaceInUse.tsx
 msgid "新建工作区"
 msgstr "New workspace"
+
+#: src/shell/AlertToasts.tsx
+msgid "新建工作区打开"
+msgstr "Open in a new workspace"
 
 #: src/shell/AlertDialog.tsx
 msgid "新建提醒"
@@ -10455,6 +10495,10 @@ msgstr "The new quantity cannot be less than the filled quantity"
 #: src/shell/AddMenu.tsx
 msgid "新标签"
 msgstr "New tab"
+
+#: src/shell/pane-full-notice.ts
+msgid "新格子拆出来了，面板没加进去"
+msgstr "The new pane was created, but the panel was not added"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -10523,15 +10567,6 @@ msgstr "None"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "无异常"
 msgstr "No issues"
-
-#: src/shell/SymbolSearch.tsx
-msgid "无数据源"
-msgstr "No data source"
-
-#. placeholder {0}: translateText(item.name)
-#: src/shell/SymbolSearch.tsx
-msgid "无数据源，添加连接：{0}"
-msgstr "No data source. Add a connection for {0}"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -13982,6 +14017,10 @@ msgstr "Zoom out"
 msgid "ledger.backup.missingKind"
 msgstr "{kind} is missing"
 
+#: src/shell/SavedViewOption.tsx
+msgid "缺 {name} 连接"
+msgstr "No {name} connection"
+
 #: src/connections/connection-state.ts
 msgid "缺 token：打开设置，填好 token 再保存。"
 msgstr "Token missing: open Settings, enter the token and save."
@@ -15703,6 +15742,10 @@ msgstr ""
 #: src/analysis/brief/book.ts
 msgid "这一条看的是在不在，没有阈值"
 msgstr ""
+
+#: src/shell/AlertToasts.tsx
+msgid "这一格放不下了"
+msgstr "This pane is full"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

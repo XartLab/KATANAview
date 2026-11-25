@@ -2030,3 +2030,10 @@ html.is-pane-dragging * {
 .kc-template-row:not(:hover) .kc-template-remove:not([data-highlighted]) {
   opacity: 0;
 }
+/* 提示条下面的动作按钮（#1668 格子满了：在新格子打开、新建工作区打开）：按钮窄了换行，不撑出提示条。 */
+.kc-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

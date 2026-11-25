@@ -1782,6 +1782,18 @@ msgstr "「{name}」（{scope}）"
 msgid "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 msgstr "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格、这个工作区和工作区的个数都满了，先关掉一些再开。"
+msgstr "「{name}」没加进去：这一格、这个工作区和工作区的个数都满了，先关掉一些再开。"
+
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格的页签满了，工作区的格子也满了。"
+msgstr "「{name}」没加进去：这一格的页签满了，工作区的格子也满了。"
+
+#: src/shell/AlertToasts.tsx
+msgid "「{name}」没加进去：这一格的页签满了。"
+msgstr "「{name}」没加进去：这一格的页签满了。"
+
 #: src/ledger/csv.ts
 msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
 msgstr "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
@@ -6279,6 +6291,14 @@ msgstr "原因"
 msgid "service.binance.unknownCause"
 msgstr "原因不明"
 
+#: src/shell/SavedViewOption.tsx
+msgid "去连接"
+msgstr "去连接"
+
+#: src/shell/SavedViewOption.tsx
+msgid "去连接：{name}"
+msgstr "去连接：{name}"
+
 #: src/analysis/RawDataView.tsx
 msgid "参数"
 msgstr "参数"
@@ -7281,6 +7301,10 @@ msgstr "在工作区「{workspace}」加一个 {kind}"
 msgid "在新标签页中打开"
 msgstr "在新标签页中打开"
 
+#: src/shell/AlertToasts.tsx
+msgid "在新格子打开"
+msgstr "在新格子打开"
+
 #: src/panels/panel-menu.tsx
 msgid "在新窗口中打开"
 msgstr "在新窗口中打开"
@@ -8009,6 +8033,10 @@ msgstr "工作区区域"
 #: src/shell/App.tsx
 msgid "工作区市场"
 msgstr "工作区市场"
+
+#: src/shell/pane-full-notice.ts
+msgid "工作区开满了，新建不了"
+msgstr "工作区开满了，新建不了"
 
 #: src/shell/WorkspaceQuickMenu.tsx
 msgid "工作区快捷菜单"
@@ -9574,6 +9602,10 @@ msgstr "报价时刻"
 msgid "报头只能在第 0 行，这一格在第 {0} 行"
 msgstr "报头只能在第 0 行，这一格在第 {0} 行"
 
+#: src/shell/pane-full-notice.ts
+msgid "拆不出新格子"
+msgstr "拆不出新格子"
+
 #: src/panels/panel-menu.tsx
 msgid "拆分与合并"
 msgstr "拆分与合并"
@@ -10413,6 +10445,10 @@ msgstr "新增 {added} 行，删除 {removed} 行"
 msgid "新工作区"
 msgstr "新工作区"
 
+#: src/shell/pane-full-notice.ts
+msgid "新工作区建好了，面板没加进去"
+msgstr "新工作区建好了，面板没加进去"
+
 #: src/analysis/tools.ts
 msgid "新工具的编号不合法"
 msgstr "新工具的编号不合法"
@@ -10429,6 +10465,10 @@ msgstr "新建"
 #: src/shell/WorkspaceInUse.tsx
 msgid "新建工作区"
 msgstr "新建工作区"
+
+#: src/shell/AlertToasts.tsx
+msgid "新建工作区打开"
+msgstr "新建工作区打开"
 
 #: src/shell/AlertDialog.tsx
 msgid "新建提醒"
@@ -10455,6 +10495,10 @@ msgstr "新数量不能小于已成交的量"
 #: src/shell/AddMenu.tsx
 msgid "新标签"
 msgstr "新标签"
+
+#: src/shell/pane-full-notice.ts
+msgid "新格子拆出来了，面板没加进去"
+msgstr "新格子拆出来了，面板没加进去"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -10523,15 +10567,6 @@ msgstr "无"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "无异常"
 msgstr "无异常"
-
-#: src/shell/SymbolSearch.tsx
-msgid "无数据源"
-msgstr "无数据源"
-
-#. placeholder {0}: translateText(item.name)
-#: src/shell/SymbolSearch.tsx
-msgid "无数据源，添加连接：{0}"
-msgstr "无数据源，添加连接：{0}"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -13982,6 +14017,10 @@ msgstr "缩小"
 msgid "ledger.backup.missingKind"
 msgstr "缺 {kind}"
 
+#: src/shell/SavedViewOption.tsx
+msgid "缺 {name} 连接"
+msgstr "缺 {name} 连接"
+
 #: src/connections/connection-state.ts
 msgid "缺 token：打开设置，填好 token 再保存。"
 msgstr "缺 token：打开设置，填好 token 再保存。"
@@ -15703,6 +15742,10 @@ msgstr "这一条没有阈值"
 #: src/analysis/brief/book.ts
 msgid "这一条看的是在不在，没有阈值"
 msgstr "这一条看的是在不在，没有阈值"
+
+#: src/shell/AlertToasts.tsx
+msgid "这一格放不下了"
+msgstr "这一格放不下了"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

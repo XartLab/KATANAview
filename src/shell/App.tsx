@@ -38,6 +38,7 @@ import { AddMenu } from './AddMenu'
 import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
 import { WorkspaceQuickMenu } from './WorkspaceQuickMenu'
 import { AlertToasts } from './AlertToasts'
+import { openPanel } from './pane-full-notice'
 import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { SaveTemplateDialog } from './SaveTemplateDialog'
@@ -324,7 +325,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
-          onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
+          onOpenPanel={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
           onOpenHelp={(address) => void controller.openHelp(address)}
           onResetLayout={() => setResetId(workspaceId)}
         />
@@ -473,7 +474,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             canCreate={state.workspaces.length < MAX_WORKSPACES}
             panelCount={panelCount}
             pinned={workspace.pinned}
-            onWidget={(kind, settings) => controller.addWidget(workspaceId, focusedPane, kind, settings)}
+            onWidget={(kind, settings) => void openPanel(controller, workspaceId, focusedPane, kind, settings)}
             onPin={(kind) => controller.togglePinned(workspaceId, kind)}
             onCreate={() => {
               createTab()
@@ -511,7 +512,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                     type="button"
                     className="kc-pinned-tool"
                     title={t({ message: `添加${panelName(kind)}`, context: 'tooltip' })}
-                    onClick={() => controller.addWidget(workspaceId, focusedPane, kind)}
+                    onClick={() => void openPanel(controller, workspaceId, focusedPane, kind)}
                   >
                     {panelName(kind)}
                   </button>
