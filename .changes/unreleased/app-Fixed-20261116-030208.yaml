@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'Chart legend: when you switch the symbol, the market status no longer flashes the previous symbol''s state (for example "Lunch break" from an A-share on a crypto chart) for a frame; the slot stays empty until the new symbol''s status is computed. The symbol details panel gets the same fix.'
+time: 2026-11-16T03:02:08Z

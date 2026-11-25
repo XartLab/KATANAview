@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { Liquidation } from '@katanaview/market'
+import type { Liquidation } from '@katanaview/market/datafeed'
 import { safeSegment } from '../warehouse/layout.ts'
 
 // 永续衍生品序列的本机存档（#1995 M5）：资金费率、持仓量、强平。交易所的历史接口只给一段（币安持仓量 1 个月、OKX 最近 1440 条，

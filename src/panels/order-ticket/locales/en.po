@@ -258,7 +258,7 @@ msgstr "Stop order type"
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgctxt "paper"
 msgid "模拟"
-msgstr ""
+msgstr "Simulated"
 
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "模拟盘账户：下在交易所的模拟盘上，不是实盘"

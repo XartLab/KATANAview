@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Page } from '@playwright/test'
 import { chart, expect, openAndConnect, test } from './app'
 import { openApp } from '../enter-app'
 
@@ -67,6 +68,192 @@ test('J01 新开的面板跟着联动组看同一个品种', async ({ page, lane
   await expect(tape.getByRole('button', { name: '联动组 A' })).toBeVisible()
   await expect(tape).not.toContainText('选择品种')
 })
+
+test('J01 第一次进工作区出工作区教程：不抢焦点、跟着布局走、F6 进出；跳过以后刷新不再出，菜单里能再看', async ({
+  page,
+  lane,
+}) => {
+  void lane
+  test.setTimeout(60_000)
+  const tour = page.getByRole('dialog', { name: '工作区教程' })
+  const next = tour.getByRole('button', { name: '下一步' })
+  const head = page.locator('.kc-pane .kc-panel-header').first()
+  const splitter = page.getByRole('separator', { name: '调整左右分割线' }).first()
+  // 高亮框套着第一个格子的头部：框的盒子就是头部的盒子（橙线画在盒子外面），差不到 1 像素。
+  const ringFitsHead = async () => {
+    const [ring, box] = await Promise.all([page.locator('.kc-tour-ring').boundingBox(), head.boundingBox()])
+    if (!ring || !box) return false
+    return [ring.x - box.x, ring.y - box.y, ring.width - box.width, ring.height - box.height].every(
+      (delta) => Math.abs(delta) < 1,
+    )
+  }
+
+  await test.step('1. 全新的浏览器进工作区，教程自己出来停在第 1 步，高亮框套着第一个格子的头部，卡片贴在框下面；焦点不被它拿走。', async () => {
+    await openApp(page, '/', { tour: true })
+    await expect(tour).toContainText('第 1 步，共 3 步')
+    await expect(tour.getByRole('heading', { name: '格子与页签' })).toBeVisible()
+    await expect.poll(ringFitsHead).toBe(true)
+    await expect.poll(() => cardHugsRing(page)).toBe(true)
+    await expect(next).not.toBeFocused()
+  })
+
+  await test.step('2. 挪左右分割线（键盘挪，跟拖一样只改布局），格子头部变了宽窄，高亮框跟着走，卡片还贴着框。', async () => {
+    const before = (await head.boundingBox())!.width
+    await splitter.focus()
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await expect.poll(async () => (await head.boundingBox())!.width).not.toBe(before)
+    await expect.poll(ringFitsHead).toBe(true)
+    await expect.poll(() => cardHugsRing(page)).toBe(true)
+  })
+
+  await test.step('3. F6 进卡片，焦点在「下一步」；再按 F6 回到刚才的分割线，卡片还在。', async () => {
+    await page.keyboard.press('F6')
+    await expect(next).toBeFocused()
+    await page.keyboard.press('F6')
+    await expect(splitter).toBeFocused()
+    await expect(tour).toBeVisible()
+  })
+
+  await test.step('4. 「下一步」到第 2 步联动组，第几步与标题在读屏的通告区里。', async () => {
+    await next.click()
+    await expect(tour).toContainText('第 2 步，共 3 步')
+    await expect(tour.locator('[aria-live="polite"]')).toContainText('联动组')
+  })
+
+  await test.step('5. 「跳过」关掉，高亮框一起没了，焦点回到进卡片之前的分割线；刷新以后不再出来。', async () => {
+    await tour.getByRole('button', { name: '跳过' }).click()
+    await expect(tour).toHaveCount(0)
+    await expect(page.locator('.kc-tour-ring')).toHaveCount(0)
+    await expect(splitter).toBeFocused()
+    await page.reload()
+    // 教程跟工作区同一次渲染出来：等到格子里的东西画出来再看它不在。
+    await expect(chart(page).getByRole('button', { name: '连接模拟行情' })).toBeVisible()
+    await expect(tour).toHaveCount(0)
+  })
+
+  await test.step('6. 菜单 › 帮助 › 工作区教程 再看：从第 1 步开始，焦点在「下一步」；Esc 关掉，焦点回到菜单按钮。', async () => {
+    const menuButton = page.getByRole('button', { name: '打开菜单' })
+    await menuButton.click()
+    await page.getByRole('menuitem', { name: '帮助' }).click()
+    await page.getByRole('menuitem', { name: '工作区教程' }).click()
+    await expect(tour).toContainText('第 1 步，共 3 步')
+    await expect(next).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(tour).toHaveCount(0)
+    await expect(menuButton).toBeFocused()
+  })
+
+  await test.step('7. 教程关着时 F6 不归它：按键照旧交给浏览器（没被 preventDefault）。', async () => {
+    await recordKey(page)
+    await page.keyboard.press('F6')
+    await expect.poll(() => keyPrevented(page)).toBe(false)
+  })
+})
+
+test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模态窗口开着时 F6 不归它，Tab 不困在卡片里；目标挪了卡片跟着挪，没了停在窗口中间', async ({
+  page,
+  lane,
+}) => {
+  void lane
+  test.setTimeout(60_000)
+  const tour = page.getByRole('dialog', { name: '工作区教程' })
+  const next = tour.getByRole('button', { name: '下一步' })
+  const card = page.locator('.kc-tour-pop')
+
+  await test.step('1. 教程开着、焦点在面板的设置栏里时按 Esc：设置栏关上（它看 defaultPrevented），教程还在第 1 步。', async () => {
+    await openApp(page, '/', { tour: true })
+    await expect(tour).toContainText('第 1 步，共 3 步')
+    await chart(page).getByRole('button', { name: '设置', exact: true }).click()
+    const dock = page.getByRole('complementary', { name: '设置' })
+    await expect(dock).toBeVisible()
+    await dock.getByRole('button').first().focus()
+    await page.keyboard.press('Escape')
+    await expect(dock).toHaveCount(0)
+    await expect(tour).toContainText('第 1 步，共 3 步')
+  })
+
+  await test.step('2. 设置窗口（模态）开着时按 F6：不归教程，没被 preventDefault，焦点还在窗口里；Esc 关的是窗口，教程还在。', async () => {
+    await page.getByRole('button', { name: '打开菜单' }).click()
+    await page.getByRole('menuitem', { name: '设置…' }).click()
+    const settings = page.getByRole('dialog', { name: '设置' })
+    await expect(settings).toBeVisible()
+    await recordKey(page)
+    await page.keyboard.press('F6')
+    await expect.poll(() => keyPrevented(page)).toBe(false)
+    // 模态窗口把卡片的按钮标成了 aria-hidden，按角色找不到，按类名找。
+    await expect(page.locator('.kc-tour-next')).not.toBeFocused()
+    await expect(settings.locator(':focus')).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(settings).toHaveCount(0)
+    await expect(tour).toContainText('第 1 步，共 3 步')
+  })
+
+  await test.step('3. F6 进卡片，焦点在「下一步」（最后一个按钮）；Tab 照文档顺序出卡片，不绕回「跳过」（非模态对话框不困住焦点）。', async () => {
+    await page.keyboard.press('F6')
+    await expect(next).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(tour.locator(':focus')).toHaveCount(0)
+    await expect(tour).toBeVisible()
+  })
+
+  await test.step('4. 第 2 步贴第一个格子的联动组色点；往那一格加一个面板，头部多出页签、色点往右挪，高亮框和卡片一起挪过去。', async () => {
+    await next.click()
+    await expect(tour).toContainText('第 2 步，共 3 步')
+    await expect.poll(() => cardHugsRing(page)).toBe(true)
+    const before = (await card.boundingBox())!.x
+    await page.getByRole('button', { name: '新建' }).click()
+    await page.getByRole('menuitem', { name: '新面板' }).click()
+    await page.getByRole('menuitem', { name: 'Smart Tape', exact: true }).click()
+    await expect(page.getByRole('tab', { name: /^Smart Tape/ })).toBeVisible()
+    await expect.poll(async () => (await card.boundingBox())!.x - before).toBeGreaterThan(50)
+    await expect.poll(() => cardHugsRing(page)).toBe(true)
+  })
+
+  await test.step('5. 这一步要贴的元素都不在了：不画高亮框，卡片停在窗口水平居中、上三分之一处；窗口变了大小，卡片跟着挪到新窗口的那个位置。', async () => {
+    await page.addStyleTag({ content: '.kc-tool-group, .kc-pane .kc-panel-header { display: none !important; }' })
+    await expect(page.locator('.kc-tour-ring')).toHaveCount(0)
+    // 落点是一个没有大小的点，卡片左上角在它下面隔 6 像素（WorkspaceTour 的 RING_OUTSET + CARD_GAP）。
+    const atMiddle = (width: number, height: number) => async () => {
+      const box = await card.boundingBox()
+      return box !== null && Math.abs(box.x - width / 2) < 1 && Math.abs(box.y - (height / 3 + 6)) < 1
+    }
+    await expect.poll(atMiddle(1600, 900)).toBe(true)
+    await page.setViewportSize({ width: 1200, height: 800 })
+    await expect.poll(atMiddle(1200, 800)).toBe(true)
+  })
+})
+
+/**
+ * 卡片贴着高亮框：在框下面隔 6 像素（框往外占 4、再隔开 2，WorkspaceTour 的 RING_OUTSET + CARD_GAP），左边跟框对齐；
+ * 框贴着窗口左边时卡片被推到离窗口边 8 像素（EDGE_PADDING）。入场动效放完前卡片有缩放，量到的不对，所以都要 poll。
+ */
+async function cardHugsRing(page: Page) {
+  const [ring, card] = await Promise.all([
+    page.locator('.kc-tour-ring').boundingBox(),
+    page.locator('.kc-tour-pop').boundingBox(),
+  ])
+  if (!ring || !card) return false
+  return Math.abs(card.y - (ring.y + ring.height + 6)) < 1 && Math.abs(card.x - Math.max(ring.x, 8)) < 1
+}
+
+/** 记下页面里的下一次按键有没有被谁 preventDefault：等这一次按键派发完（所有监听都跑过）再读。 */
+async function recordKey(page: Page) {
+  await page.evaluate(() => {
+    const record = window as Window & { keyPrevented?: boolean }
+    delete record.keyPrevented
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        setTimeout(() => (record.keyPrevented = event.defaultPrevented))
+      },
+      { once: true },
+    )
+  })
+}
+
+const keyPrevented = (page: Page) =>
+  page.evaluate(() => (window as Window & { keyPrevented?: boolean }).keyPrevented ?? null)
 
 test.describe('数据源只有 K 线', () => {
   // 车道的模拟行情只给 K 线：服务的能力声明如实写缺逐笔、盘口、盘口历史（packages/service/src/dev/lanes.ts），前端没有任何假数据。

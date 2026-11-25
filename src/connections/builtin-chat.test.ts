@@ -57,6 +57,7 @@ describe('自带对话后端', () => {
   it('开会话带上工具声明，之后服务推来的流式快照面板读得到；请求里只有服务的 token', async () => {
     setBuiltinToolHost({
       specs: () => [{ name: 'watchlists', description: 'd', inputSchema: { type: 'object' } }],
+      allSpecs: () => [],
       run: async () => ({ text: '[]', isError: false }),
     })
     const { calls, fetchImpl, push } = rig()
@@ -84,8 +85,9 @@ describe('自带对话后端', () => {
     const ran: unknown[][] = []
     setBuiltinToolHost({
       specs: () => [],
-      run: async (agent, tool, args) => {
-        ran.push([agent, tool, args])
+      allSpecs: () => [],
+      run: async (caller, tool, args) => {
+        ran.push([caller.name, tool, args])
         return { text: '["BTC"]', isError: false }
       },
     })

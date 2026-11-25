@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! degenview 的 Pine Script v6 引擎单独编出来（来历、上游提交号、本地改动见 README.md）。
+//! `upstream/src/` 是上游源码原样，这里只按上游的模块路径把它们接成一个 crate，再加一层给宿主的导出。
+#![allow(dead_code, unused_imports, clippy::all)]
+
+#[path = "../upstream/src/alloc_count.rs"]
+pub mod alloc_count;
+#[path = "../upstream/src/format.rs"]
+pub mod format;
+pub mod model;
+#[path = "../upstream/src/pine/mod.rs"]
+pub mod pine;
+pub mod editor;
+
+pub mod output;
+
+// ---- 导出给宿主的接口：传脚本、K 线与输入参数，回 JSON：诊断，或画面输出（plot、水平线、标记、填充、背景色…）与输入参数表 ----
+use std::collections::HashMap;
+
+use model::Kline;
+use pine::compiler::program::{ScriptType, SymbolInfo};
+use pine::compiler::{self, NoLibraries};
+use pine::runtime::session::Session;
+use pine::syntax::token::Limits;
+
+/// bars：每根 6 个 f64（开盘时间 ms、开、高、低、收、量）；interval_ms 是一根的时长；inputs_json 是 `{输入 id: 值}`，没给的用脚本里的默认。
+pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick: f64, inputs_json: &str) -> String {
+    let klines: Vec<Kline> = bars
+        .chunks_exact(6)
+        .map(|b| Kline {
+            open_time: b[0] as i64,
+            close_time: (b[0] + interval_ms) as i64,
+            open: b[1],
+            high: b[2],
+            low: b[3],
+            close: b[4],
+            volume: b[5],
+        })
+        .collect();
+    let limits = Limits::default();
+    let program = compiler::compile(source, limits, &NoLibraries);
+    if !program.is_valid() {
+        let list: Vec<_> = program.diagnostics.iter().map(output::diagnostic).collect();
+        return serde_json::json!({ "ok": false, "diagnostics": list }).to_string();
+    }
+    let declaration = serde_json::json!({
+        "title": program.declaration.title,
+        "short_title": program.declaration.short_title,
+        "overlay": program.declaration.overlay,
+        "precision": program.declaration.precision,
+        "kind": match program.declaration.script_type {
+            ScriptType::Indicator => "indicator",
+            ScriptType::Strategy => "strategy",
+            ScriptType::Library => "library",
+        },
+    });
+    let inputs = output::inputs(&program);
+    let given: serde_json::Value = serde_json::from_str(inputs_json).unwrap_or(serde_json::Value::Null);
+    let overrides = output::input_overrides(&program, &given);
+    let warnings: Vec<_> = program.diagnostics.iter().map(output::diagnostic).collect();
+    let symbol = SymbolInfo {
+        ticker: ticker.to_owned(),
+        ticker_id: ticker.to_owned(),
+        currency: "USD".to_owned(),
+        kind: "crypto".to_owned(),
+        ..SymbolInfo::default()
+    };
+    let mut session = Session::new(program, overrides, limits, Some(tick), symbol, None, None);
+    if let Err(error) = session.load_history(&klines, false, None) {
+        return match error {
+            // 脚本运行时出错：带行列的诊断，宿主跟编译错误一样显示。
+            pine::runtime::session::RunError::Script(diagnostic) => {
+                serde_json::json!({ "ok": false, "diagnostics": [output::diagnostic(&diagnostic)] }).to_string()
+            }
+            pine::runtime::session::RunError::Rejection => {
+                serde_json::json!({ "ok": false, "error": "The bars repeat or are out of order." }).to_string()
+            }
+        };
+    }
+    let result = session.output();
+    let last_close = klines.last().map(|bar| bar.close).unwrap_or(0.0);
+    let strategy = result.strategy.as_ref().map(|report| output::strategy(report, last_close));
+    let mut visual = output::visual(&session, &result);
+    visual["ok"] = serde_json::json!(true);
+    visual["declaration"] = declaration;
+    visual["inputs"] = inputs;
+    visual["warnings"] = serde_json::json!(warnings);
+    visual["strategy"] = serde_json::json!(strategy);
+    visual.to_string()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pine_alloc(len: usize) -> *mut u8 {
+    let mut buffer = Vec::<u8>::with_capacity(len.max(1));
+    let pointer = buffer.as_mut_ptr();
+    std::mem::forget(buffer);
+    pointer
+}
+
+/// 返回指向「4 字节长度 + UTF-8 JSON」的指针。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pine_run(
+    src: *const u8,
+    src_len: usize,
+    ticker: *const u8,
+    ticker_len: usize,
+    bars: *const f64,
+    values: usize,
+    interval_ms: f64,
+    tick: f64,
+    inputs: *const u8,
+    inputs_len: usize,
+) -> *const u8 {
+    let text = |pointer: *const u8, len: usize| {
+        String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(pointer, len) }).into_owned()
+    };
+    let data = unsafe { std::slice::from_raw_parts(bars, values) };
+    let json = run_json(&text(src, src_len), &text(ticker, ticker_len), data, interval_ms, tick, &text(inputs, inputs_len));
+    let mut out = Vec::with_capacity(json.len() + 4);
+    out.extend_from_slice(&(json.len() as u32).to_le_bytes());
+    out.extend_from_slice(json.as_bytes());
+    let pointer = out.as_ptr();
+    std::mem::forget(out);
+    pointer
+}
+
+/// 释放 `pine_alloc` 给的缓冲（len 是当时要的长度）。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pine_free(pointer: *mut u8, len: usize) {
+    drop(unsafe { Vec::from_raw_parts(pointer, 0, len.max(1)) });
+}
+
+/// 释放 `pine_run` 返回的结果。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pine_free_result(pointer: *mut u8) {
+    let len = u32::from_le_bytes(unsafe { *(pointer as *const [u8; 4]) }) as usize + 4;
+    drop(unsafe { Vec::from_raw_parts(pointer, len, len) });
+}
+
+/// 自带的 Pine 指标（上游 `model/pine/bundled/`，20 个）：JSON 数组，每项 id、name、family、summary、description、aliases、overlay、source。
+pub fn bundled_json() -> String {
+    let list: Vec<_> = model::pine::bundled::ALL
+        .iter()
+        .map(|item| {
+            serde_json::json!({
+                "id": item.id,
+                "name": item.name,
+                "family": format!("{:?}", item.family),
+                "summary": item.summary,
+                "description": item.description,
+                "aliases": item.aliases,
+                "overlay": item.overlay,
+                "source": output::neutral(item.source),
+            })
+        })
+        .collect();
+    serde_json::Value::Array(list).to_string()
+}
+
+/// 返回指向「4 字节长度 + UTF-8 JSON」的指针，用 `pine_free_result` 释放。
+#[unsafe(no_mangle)]
+pub extern "C" fn pine_bundled() -> *const u8 {
+    let json = bundled_json();
+    let mut out = Vec::with_capacity(json.len() + 4);
+    out.extend_from_slice(&(json.len() as u32).to_le_bytes());
+    out.extend_from_slice(json.as_bytes());
+    let pointer = out.as_ptr();
+    std::mem::forget(out);
+    pointer
+}
+
+/// 光标处（`index`，字符序号）的名字的符号信息；`new_name_len` 为 0 表示不改名。返回指向「4 字节长度 + UTF-8 JSON」的指针，用 `pine_free_result` 释放。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pine_symbol(
+    src: *const u8,
+    src_len: usize,
+    index: usize,
+    new_name: *const u8,
+    new_name_len: usize,
+) -> *const u8 {
+    let text = |pointer: *const u8, len: usize| {
+        String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(pointer, len) }).into_owned()
+    };
+    let name = (new_name_len > 0).then(|| text(new_name, new_name_len));
+    let json = output::symbol(&text(src, src_len), index, name.as_deref()).to_string();
+    let mut out = Vec::with_capacity(json.len() + 4);
+    out.extend_from_slice(&(json.len() as u32).to_le_bytes());
+    out.extend_from_slice(json.as_bytes());
+    let pointer = out.as_ptr();
+    std::mem::forget(out);
+    pointer
+}
+
+/// 时段统计（见 `output::session_stats`）；bars 同 `pine_run`（每根 6 个 f64，8 字节对齐）。返回指向「4 字节长度 + UTF-8 JSON」的指针，用 `pine_free_result` 释放。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pine_session_stats(
+    bars: *const f64,
+    values: usize,
+    bar_ms: f64,
+    us_stock: u32,
+    outcome: *const u8,
+    outcome_len: usize,
+    filter: *const u8,
+    filter_len: usize,
+) -> *const u8 {
+    let text = |pointer: *const u8, len: usize| {
+        String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(pointer, len) }).into_owned()
+    };
+    let data = unsafe { std::slice::from_raw_parts(bars, values) };
+    let json = output::session_stats(data, bar_ms as i64, us_stock != 0, &text(outcome, outcome_len), &text(filter, filter_len)).to_string();
+    let mut out = Vec::with_capacity(json.len() + 4);
+    out.extend_from_slice(&(json.len() as u32).to_le_bytes());
+    out.extend_from_slice(json.as_bytes());
+    let pointer = out.as_ptr();
+    std::mem::forget(out);
+    pointer
+}

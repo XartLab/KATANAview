@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Datafeed } from '@katanaview/chart'
-import { frameMs } from '@katanaview/market'
+import { frameMs } from '@katanaview/market/frames'
 import type { PricePoint } from '@katanaview/ledger'
 
 // 单笔页取行情（#578，决策记录 0027、0005）：这一笔持仓期间的价位，交给 ledger 的 tripExcursion 算 MAE / MFE。

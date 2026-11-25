@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { Quote24h } from '@katanaview/market'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { createPaper } from './paper.ts'
 import type { ReplayScope } from './venues.ts'
 

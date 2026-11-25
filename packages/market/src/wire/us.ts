@@ -13,6 +13,7 @@ import type { DatasetDefinition } from './dataset.ts'
 export const US_SESSIONS = {
   id: 'us.sessions',
   name: 'US trading sessions',
+  shape: 'table',
   params: z
     .object({
       from: z

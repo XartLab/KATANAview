@@ -1,0 +1,96 @@
+{
+  "name": "@katana-fixture/demo-pack",
+  "version": "1.0.0",
+  "private": true,
+  "katana": {
+    "id": "demo-pack",
+    "version": "1.0.0",
+    "api": "1",
+    "markets": [
+      "XSHG"
+    ],
+    "permissions": {
+      "network": [
+        "api.example.com"
+      ],
+      "runner": []
+    },
+    "contributes": {
+      "datasets": [
+        {
+          "source": "./datasets/quotes.yaml"
+        },
+        {
+          "spec": {
+            "id": "demo.notes",
+            "name": "Demo notes",
+            "params": {
+              "type": "object",
+              "properties": {}
+            },
+            "fields": [
+              {
+                "name": "symbol",
+                "label": "Symbol",
+                "type": "text",
+                "role": "key"
+              },
+              {
+                "name": "note",
+                "label": "Note",
+                "type": "text",
+                "role": "label"
+              }
+            ],
+            "refresh": {
+              "kind": "once"
+            },
+            "origin": {
+              "provider": "fixture",
+              "official": false,
+              "note": "test fixture"
+            }
+          }
+        }
+      ],
+      "tools": [
+        {
+          "id": "demo-tool",
+          "file": "./tools/demo-tool.json"
+        }
+      ],
+      "boards": [
+        {
+          "id": "demo-board",
+          "file": "./boards/demo-board.json"
+        }
+      ],
+      "scripts": [
+        {
+          "id": "demo-ema",
+          "declaration": "./scripts/ema.json",
+          "wasm": "./scripts/ema.wasm"
+        }
+      ],
+      "i18n": [
+        {
+          "locale": "en",
+          "file": "./i18n/en.po"
+        }
+      ],
+      "palettes": [
+        {
+          "id": "dusk",
+          "file": "./palettes/dusk.json"
+        }
+      ],
+      "help": [
+        {
+          "id": "intro",
+          "title": "Intro",
+          "file": "./help/intro.md"
+        }
+      ]
+    }
+  }
+}

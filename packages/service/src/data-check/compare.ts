@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { RecordOf, SchemaName } from '@katanaview/market/wire'
+import type { RecordOf, SchemaName } from '@katanaview/market/wire/standard/records'
 
 // 跨源对比（决策记录 0046）：同一品种同一段，两边都能给的，逐条、逐字段比。
 // 默认每个字段都要求逐位相等。允许差只有写在 TOLERANCES 里的才算，每一项必须带依据（basis：单位口径、取整规则、出处），

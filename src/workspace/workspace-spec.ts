@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { BUILT_IN_BOARDS, builtInBoardSettings } from '../analysis/board'
+import { BUILT_IN_TOOLS, builtInToolSettings } from '../analysis/tools'
 import { isPanelKind, type PanelKind } from '../panels/catalog'
-import type { PanelInstance } from '../panels/kit/types'
+import type { PanelInstance, Settings } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import { DEFAULT_SYNC, MAX_PANES, type SyncFlags, type WorkspaceLayout, type WorkspacePane } from './model'
 import type { SplitNode } from './split-tree'
@@ -10,7 +12,18 @@ import type { SplitNode } from './split-tree'
 // 照 Tern 的 `layout:tab(spec)` 一棵分割树搭好一个标签页（docs.stencil.so/tern 的 Layout 一章，2026-10-23 读）；
 // 树的形状跟我们自己的 split-tree 一样是二分的。先整份校验，有一处不对就整份不用，并列出每一处的原因。纯函数。
 
-export type PanelSpec = { kind: PanelKind; symbol?: string; group?: LinkGroup; title?: string }
+/**
+ * tool：分析面板放哪份内置工具（BUILT_IN_TOOLS 的 id）；board：分析面板是哪份内置看板（BUILT_IN_BOARDS 的 id，一张网格里放好几份工具）。
+ * 两个都只有 kind 是 analysis 时能写，只能写一个。
+ */
+export type PanelSpec = {
+  kind: PanelKind
+  symbol?: string
+  group?: LinkGroup
+  title?: string
+  tool?: string
+  board?: string
+}
 export type LayoutSpec =
   | { panels: PanelSpec[] }
   | { split: 'row' | 'column'; ratio?: number; children: [LayoutSpec, LayoutSpec] }
@@ -43,7 +56,8 @@ export function parseWorkspaceSpec(
   const groupSymbols = new Map<string, string>()
 
   const panel = (value: unknown, at: string): void => {
-    if (!isRecord(value)) return void problems.push(t`${at} 要是一个面板：要有 kind，可带 symbol、group、title`)
+    if (!isRecord(value))
+      return void problems.push(t`${at} 要是一个面板：要有 kind，可带 symbol、group、title、tool、board`)
     if (!isPanelKind(value.kind)) problems.push(t`${at}.kind 没有这种面板：${String(value.kind)}（可用的见 catalog()）`)
     if (value.symbol !== undefined && !isText(value.symbol, MAX_SYMBOL))
       problems.push(t`${at}.symbol 要是品种代码，如 BTCUSDT.BINANCE`)
@@ -51,6 +65,17 @@ export function parseWorkspaceSpec(
       problems.push(t`${at}.group 是联动组 ${LINK_GROUPS.join('、')} 之一`)
     if (value.title !== undefined && !isText(value.title, MAX_NAME))
       problems.push(t`${at}.title 要是 1 到 ${MAX_NAME} 个字`)
+    if (value.tool !== undefined) {
+      if (value.kind !== 'analysis') problems.push(t`${at}.tool 只有分析面板（kind 是 analysis）能写`)
+      else if (!BUILT_IN_TOOLS.some((tool) => tool.id === value.tool))
+        problems.push(t`${at}.tool 没有这份内置工具：${typeof value.tool === 'string' ? value.tool : '?'}`)
+    }
+    if (value.board !== undefined) {
+      if (value.kind !== 'analysis') problems.push(t`${at}.board 只有分析面板（kind 是 analysis）能写`)
+      else if (value.tool !== undefined) problems.push(t`${at} 的 tool 和 board 只能写一个`)
+      else if (!BUILT_IN_BOARDS.some((board) => board.id === value.board))
+        problems.push(t`${at}.board 没有这份内置看板：${typeof value.board === 'string' ? value.board : '?'}`)
+    }
     // 联动组里的面板看同一个品种：同组写了两个不同的品种就说不清该看哪个。
     if (typeof value.group === 'string' && typeof value.symbol === 'string') {
       const seen = groupSymbols.get(value.group)
@@ -85,10 +110,14 @@ export function parseWorkspaceSpec(
 }
 
 /**
- * 按规格搭出工作区的布局。make 新建一个面板实例（设置从这类面板的默认模板来）；联动组里写了品种的，同组没写的也看它。
+ * 按规格搭出工作区的布局。make 新建一个面板实例（设置从这类面板的默认模板来；给了初始设置就逐项套上，分析面板的内置工具走这条）；
+ * 联动组里写了品种的，同组没写的也看它。
  * 第一格是焦点。
  */
-export function buildLayout(spec: WorkspaceSpec, make: (kind: PanelKind) => PanelInstance): WorkspaceLayout {
+export function buildLayout(
+  spec: WorkspaceSpec,
+  make: (kind: PanelKind, settings?: Settings) => PanelInstance,
+): WorkspaceLayout {
   const groupSymbols = new Map<string, string>()
   const collect = (node: LayoutSpec) => {
     if ('panels' in node) {
@@ -101,7 +130,14 @@ export function buildLayout(spec: WorkspaceSpec, make: (kind: PanelKind) => Pane
     if ('panels' in node) {
       const id = `p${panes.length + 1}`
       const widgets = node.panels.map((item) => {
-        const instance = make(item.kind)
+        const instance = make(
+          item.kind,
+          item.board
+            ? (builtInBoardSettings(item.board) ?? undefined)
+            : item.tool
+              ? builtInToolSettings(item.tool)
+              : undefined,
+        )
         const symbol = item.symbol ?? (item.group ? groupSymbols.get(item.group) : undefined) ?? null
         return {
           ...instance,

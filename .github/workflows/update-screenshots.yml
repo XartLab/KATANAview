@@ -57,6 +57,10 @@ jobs:
           node-version: 22
       # 同 ci.yml：不拉那 183 MB 的 pnpm store 缓存，装包走 npmmirror。
       - run: pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       # --reporter 盖掉配置里 CI 才有的 blob 报告：这里不合并报告，不用写。
       - name: Regenerate baselines
         run: pnpm test:e2e:update --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list,github

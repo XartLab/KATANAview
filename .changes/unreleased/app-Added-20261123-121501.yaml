@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Drive the layout from the keyboard and from Agents.** Alt+Enter (Option+Return on macOS) maximizes or restores the pane you are working in; it does nothing while you are typing in a text field. Quick search (Ctrl/Cmd+K) now finds layout commands too: maximize or restore, split, merge, move, every multi-chart arrangement from the Layout menu, and your other workspaces by name. Agents can close a panel or a pane, maximize or restore a pane, apply a multi-chart arrangement and switch the window to another workspace through the same permission check as before: with *Ask first* the change is tried on the workbench (switching workspaces waits for your approval) and only takes effect when you accept it."
+time: 2026-11-23T12:15:01Z

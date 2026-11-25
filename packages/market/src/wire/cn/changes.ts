@@ -60,6 +60,7 @@ export type CnChangesParams = z.infer<typeof cnChangesParams>
 export const CN_CHANGES: DatasetDefinition<typeof cnChangesParams> = {
   id: 'cn.changes',
   name: 'Market changes',
+  shape: 'event',
   params: cnChangesParams,
   fields: [
     field('time', 'Time', 'time', 'time'),

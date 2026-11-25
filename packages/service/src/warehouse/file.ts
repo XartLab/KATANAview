@@ -2,7 +2,7 @@
 import { randomBytes } from 'node:crypto'
 import { open, mkdir, rename, rm, type FileHandle } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { OhlcvSchemaName } from '@katanaview/market/wire'
+import type { OhlcvSchemaName } from '@katanaview/market/wire/standard/records'
 import {
   INDEX_FRAME_LEN,
   INDEX_PATTERN,

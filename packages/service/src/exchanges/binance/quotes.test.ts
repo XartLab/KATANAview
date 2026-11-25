@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { Quote24h } from '@katanaview/market'
+import type { Quote24h } from '@katanaview/market/instruments'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createQuotes } from './quotes.ts'
 import { futuresRest, marketsOn, sampleExchange, spotRest, until, wait } from '../../dev/binance-test-support.ts'

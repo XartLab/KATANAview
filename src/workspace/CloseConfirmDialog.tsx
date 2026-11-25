@@ -10,6 +10,7 @@ import type { CloseRequest } from './use-close-confirm'
 
 // 关闭改过的面板前的确认框（#750）：照 ATAS 关模块时的询问（Don't Ask Again / Today），写法跟下单确认、平仓确认一样：
 // 标题一句、正文一句，左下是「不再询问」与期限，右下取消与主按钮。关闭其他、关闭所有、关工作区只问这一次，正文写改过的有几个。
+// 替换面板（#1323）一样丢掉改动，用同一个框：标题、正文、主按钮写「替换」。
 
 export function CloseConfirmDialog({
   request,
@@ -35,6 +36,7 @@ export function CloseConfirmDialog({
   const confirmed = useRef(false)
   const focusAfter = shown?.focusAfter
   const count = shown?.count ?? 0
+  const replacing = shown?.target === 'replace'
   return (
     <ConsoleDialog
       open={request !== null}
@@ -44,18 +46,22 @@ export function CloseConfirmDialog({
         confirmed.current = false
         onCancel()
       }}
-      title={shown?.target === 'workspace' ? t`关闭工作区` : t`关闭面板`}
-      description={t`关掉以后，面板的设置、指标与画图都没了。`}
+      title={shown?.target === 'workspace' ? t`关闭工作区` : replacing ? t`替换面板` : t`关闭面板`}
+      description={
+        replacing ? t`替换以后，面板的设置、指标与画图都没了。` : t`关掉以后，面板的设置、指标与画图都没了。`
+      }
       width={420}
       finalFocus={focusAfter ? () => focusAfter(confirmed.current) ?? true : undefined}
     >
       <div className="k-dlg-body">
         <p>
-          {shown?.target === 'workspace'
-            ? t`这个工作区里有 ${count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。`
-            : count > 1
-              ? t`要关的面板里有 ${count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。`
-              : t`这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。`}
+          {replacing
+            ? t`这个面板改过设置、加了指标或画了图，替换以后这些改动都没了。`
+            : shown?.target === 'workspace'
+              ? t`这个工作区里有 ${count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。`
+              : count > 1
+                ? t`要关的面板里有 ${count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。`
+                : t`这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。`}
         </p>
       </div>
       <footer className="k-dlg-foot">
@@ -89,7 +95,7 @@ export function CloseConfirmDialog({
             onConfirm(quiet ? scope : null)
           }}
         >
-          {t`关闭`}
+          {replacing ? t({ message: '替换', context: '确认按钮' }) : t`关闭`}
         </Button>
       </footer>
     </ConsoleDialog>

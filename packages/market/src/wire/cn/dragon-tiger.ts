@@ -26,6 +26,7 @@ const PERCENT = '%'
 export const CN_DRAGON_TIGER: DatasetDefinition = {
   id: 'cn.dragonTiger',
   name: 'Dragon-tiger board',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     field('symbol', 'Symbol', 'text', 'key'),
@@ -55,6 +56,7 @@ export const CN_DRAGON_TIGER: DatasetDefinition = {
 export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
   id: 'cn.dragonTigerSeats',
   name: 'Dragon-tiger seats',
+  shape: 'table',
   params: cnTradeDateParams
     .extend({
       /** 品种（600519.XSHG 这种写法）；场所是 XSHG / XSHE / BJSE；模拟源的模拟 A 股用的也是这三个。 */

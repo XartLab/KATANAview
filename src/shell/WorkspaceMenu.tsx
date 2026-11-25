@@ -30,6 +30,10 @@ export function WorkspaceMenu({
   onLoad,
   onOpenInNewWindow,
   onManage,
+  layout,
+  onUndoLayout,
+  onRedoLayout,
+  onResetLayout,
 }: {
   workspaces: readonly ConsoleWorkspace[]
   workspaceId: string
@@ -40,6 +44,11 @@ export function WorkspaceMenu({
   onLoad: (id: string) => void
   onOpenInNewWindow: (id: string) => void
   onManage: () => void
+  /** 当前工作区的布局能不能撤销、重做，「恢复默认布局」不能用的原因（能用是 null，#2278）。 */
+  layout: { undo: boolean; redo: boolean; resetBlocker: string | null }
+  onUndoLayout: () => void
+  onRedoLayout: () => void
+  onResetLayout: () => void
 }) {
   const nameOf = useWorkspaceName()
   const [notice, setNotice] = useState('')
@@ -87,6 +96,20 @@ export function WorkspaceMenu({
             {notice}
           </p>
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onUndoLayout} disabled={!layout.undo}>
+          {t`撤销布局`}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onRedoLayout} disabled={!layout.redo}>
+          {t`重做布局`}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={onResetLayout}
+          disabled={layout.resetBlocker !== null}
+          title={layout.resetBlocker ?? undefined}
+        >
+          {t`恢复默认布局…`}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onManage}>{t`工作区管理…`}</DropdownMenuItem>
       </DropdownMenuSubContent>

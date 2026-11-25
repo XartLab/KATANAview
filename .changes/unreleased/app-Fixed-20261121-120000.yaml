@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A-share times show Beijing time wherever your computer is.** The first-seal and re-seal times in the limit-up ladder and pools, the live news feed, the intraday movers and the overnight quote times now follow the exchange clock (09:30 stays 09:30) instead of turning into 01:30 on a computer set to UTC or another time zone. If you pick a specific display zone in Settings (UTC or a city), the A-share tables follow your pick."
+time: 2026-11-21T12:00:00Z

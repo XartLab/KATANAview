@@ -10,7 +10,7 @@ import {
   D,
   dec,
 } from '@katanaview/ledger'
-import type { Instrument } from '@katanaview/market'
+import type { Instrument } from '@katanaview/market/instruments'
 import type { TargetItem, TargetPortfolio } from '../kit/targets'
 import { buildBook } from '../ledger-tables/position-book'
 import { buildRebalance, specFromDirectory, splitQty, tradeRules, type TradeRules } from './rebalance'

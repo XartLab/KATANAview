@@ -106,6 +106,10 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       - name: npx playwright --version (the one in package.json)
         run: |
           out="$(npx playwright --version)"
@@ -130,4 +134,8 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       - run: pnpm test:e2e --shard=${{ inputs.e2e_shard }}

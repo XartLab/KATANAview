@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { activeView, applyView, emptyFilter, SAVED_VIEWS } from '@katanaview/market'
+import { activeView, applyView, emptyFilter, SAVED_VIEWS } from '@katanaview/market/catalog'
 import { effectiveFilter, providerForView, visibleViews } from './saved-views'
 
 // 品种搜索的已保存视图（#722）：正式构建只列已连数据源撑得起的；开发构建全列，没支撑的标出来。

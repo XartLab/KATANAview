@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { SIM_EPOCH } from '@katanaview/market/sim'
-import { createRemoteSource, type ChannelHandlers, type ServedSource, type SourceInfo } from '@katanaview/market/wire'
+import { createRemoteSource } from '@katanaview/market/wire/remote'
+import { type ChannelHandlers } from '@katanaview/market/wire/link'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type SourceInfo } from '@katanaview/market/wire/protocol'
 import { WebSocket } from 'ws'
 import { generateToken } from './access.ts'
 import { createManualClock, type ManualClock } from './dev/manual-clock.ts'
