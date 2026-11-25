@@ -60,6 +60,13 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     // 日志开在左上的小格子里放不下整张表：先把这一格最大化。
     await journal.getByRole('button', { name: '面板菜单' }).click()
     await page.getByRole('menuitem', { name: '最大化' }).click()
+    // 统计页的金额按计价币 2 位写，数字与单位之间有空格（#1684）
+    await journal.getByRole('button', { name: '统计', exact: true }).click()
+    const net = journal.locator('.kc-jr-card', { hasText: '净盈亏' })
+    await expect(net.locator('.kc-jr-card-main')).toHaveText(/^[+−]?[\d,]+\.\d{2} USDT$/)
+    await expect(journal.locator('.kc-jr-card', { hasText: '最大回撤' }).locator('.kc-jr-card-main')).toHaveText(
+      /^[−\d,]+\.\d{2} USDT$/,
+    )
     await journal.getByRole('button', { name: '交易', exact: true }).click()
     await journal
       .getByRole('grid', { name: /^交易表/ })

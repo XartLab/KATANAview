@@ -336,9 +336,7 @@ msgstr "多"
 
 #. placeholder {0}: formatPercent(long.winRate)
 #. placeholder {0}: long.trades
-#. placeholder {0}: report.stats.long.trades
 #. placeholder {1}: formatPercent(short.winRate)
-#. placeholder {1}: report.stats.short.trades
 #. placeholder {1}: short.trades
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "多 {0} / 空 {1}"
@@ -376,10 +374,21 @@ msgctxt "tooltip"
 msgid "导出这次回放交易的交易列表为 CSV"
 msgstr "导出这次回放交易的交易列表为 CSV"
 
+#. placeholder {0}: report.stats.long.trades
+#. placeholder {1}: report.stats.short.trades
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "已平仓 多 {0} / 空 {1}"
+msgstr "已平仓 多 {0} / 空 {1}"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
 msgid "已平仓的盈亏合计，已扣同币种手续费"
 msgstr "已平仓的盈亏合计，已扣同币种手续费"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行"
+msgstr "已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -568,6 +577,16 @@ msgstr "期望：每笔平仓的平均净盈亏（费后）"
 msgid "未回放"
 msgstr "未回放"
 
+#. placeholder {0}: open.qty
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "未平仓：多 {0}"
+msgstr "未平仓：多 {0}"
+
+#. placeholder {0}: open.qty
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "未平仓：空 {0}"
+msgstr "未平仓：空 {0}"
+
 #: src/panels/replay-trading/SessionView.tsx
 msgid "未设"
 msgstr "未设"
@@ -705,11 +724,6 @@ msgstr "空"
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "空头"
 msgstr "空头"
-
-#: src/panels/replay-trading/replay-trading-view.ts
-msgctxt "tooltip"
-msgid "笔数：一次平仓对一次开仓算一笔"
-msgstr "笔数：一次平仓对一次开仓算一笔"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "第 {index} 笔 · {when}"

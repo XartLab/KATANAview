@@ -223,6 +223,28 @@ describe('概览', () => {
     expect(resultCards(report).find((card) => card.id === 'equity')!.note).toBe('初始 10,000.00 USDT')
   })
 
+  it('笔数那格写明「已平仓」；有未平仓仓位时多写一行「未平仓：多 1」，没有就不写（#1680）', async () => {
+    const { report } = await build()
+    const trades = (open: Parameters<typeof overviewCards>[3]) =>
+      overviewCards(report, null, true, open).find((card) => card.id === 'trades')!
+    expect(trades(null).note).toBe('已平仓 多 1 / 空 1')
+    expect(trades(null).hint).toMatch(/^已平仓笔数/)
+    expect(trades({ long: true, qty: '1' }).note).toBe('已平仓 多 1 / 空 1\n未平仓：多 1')
+    expect(trades({ long: false, qty: '0.5' }).note).toContain('\n未平仓：空 0.5')
+    // 还没平过仓、只有一笔开仓：已平仓 0，未平仓多 1，同屏两个数各说各的
+    const fresh = {
+      ...report,
+      stats: {
+        ...report.stats,
+        long: { ...report.stats.long, trades: 0 },
+        short: { ...report.stats.short, trades: 0 },
+        all: { ...report.stats.all, trades: 0 },
+      },
+    }
+    const card = overviewCards(fresh, null, true, { long: true, qty: '1' }).find((c) => c.id === 'trades')!
+    expect(card).toMatchObject({ value: '0', note: '已平仓 多 0 / 空 0\n未平仓：多 1' })
+  })
+
   it('没设初始资金：权益没有数（null，读数窗写「—」），净盈亏的小字说明', async () => {
     const { report } = await build()
     const noCash = { ...report, cash: null, finalEquity: null, returnRatio: null, drawdownRatio: null }
