@@ -68,7 +68,7 @@ msgstr "Delta"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "买挂单"
-msgstr "Bid orders"
+msgstr "Resting bids"
 
 #: src/panels/heatmap/spec.tsx
 msgid "价位合并"
@@ -208,7 +208,7 @@ msgstr "Ask"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "卖挂单"
-msgstr "Ask orders"
+msgstr "Resting asks"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "设置页签"
