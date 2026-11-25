@@ -1899,6 +1899,7 @@ msgstr "20 日"
 msgid "24 小时成交额"
 msgstr "24 小时成交额"
 
+#: src/analysis/market-words.ts
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "24 小时涨跌"
@@ -4547,6 +4548,10 @@ msgstr "今日新入池"
 #: src/analysis/premarket-tools.ts
 msgid "今日涨幅"
 msgstr "今日涨幅"
+
+#: src/analysis/market-words.ts
+msgid "今日涨跌"
+msgstr "今日涨跌"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts

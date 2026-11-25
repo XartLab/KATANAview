@@ -1899,6 +1899,7 @@ msgstr "20 days"
 msgid "24 小时成交额"
 msgstr "24h turnover"
 
+#: src/analysis/market-words.ts
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "24 小时涨跌"
@@ -4546,6 +4547,10 @@ msgstr "New in the pool today"
 
 #: src/analysis/premarket-tools.ts
 msgid "今日涨幅"
+msgstr "Today's change"
+
+#: src/analysis/market-words.ts
+msgid "今日涨跌"
 msgstr "Today's change"
 
 #. js-lingui-explicit-id
