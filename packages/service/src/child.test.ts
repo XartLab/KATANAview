@@ -182,7 +182,7 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     const fetched: string[] = []
     const realFetch = globalThis.fetch
     globalThis.fetch = ((input: Parameters<typeof fetch>[0]) => {
-      fetched.push(String(input))
+      fetched.push(input instanceof Request ? input.url : input.toString())
       return Promise.reject(new Error('测试里不许出网'))
     }) as typeof fetch
     try {
