@@ -733,18 +733,26 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   function reportAlgos(rows: readonly OkxAlgoPushRaw[]) {
     const config = state.config
     if (!ledgerSink || !config) return
-    const algos: ReportedAlgo[] = rows.flatMap((row) =>
-      row.algoClOrdId && (row.state === 'canceled' || row.state === 'order_failed' || row.state === 'partially_failed')
-        ? [
-            {
-              clientId: row.algoClOrdId,
-              state: row.state === 'canceled' ? ('canceled' as const) : ('rejected' as const),
-              at: Number(row.uTime) || Date.now(),
-              note: algoNote(row.state),
-            },
-          ]
-        : [],
-    )
+    const algos: ReportedAlgo[] = rows.flatMap((row): ReportedAlgo[] => {
+      if (!row.algoClOrdId) return []
+      const at = Number(row.uTime) || Date.now()
+      if (row.state === 'canceled' || row.state === 'order_failed' || row.state === 'partially_failed')
+        return [
+          {
+            clientId: row.algoClOrdId,
+            state: row.state === 'canceled' ? 'canceled' : 'rejected',
+            at,
+            note: algoNote(row.state),
+          },
+        ]
+      // 触发了、并说明触发的是止盈还是止损：括号单的止盈止损共用一个客户端号，台账靠它认触发出来的单是哪一张
+      if (
+        (row.state === 'effective' || row.state === 'partially_effective') &&
+        (row.actualSide === 'tp' || row.actualSide === 'sl')
+      )
+        return [{ clientId: row.algoClOrdId, state: 'triggered', at, side: row.actualSide }]
+      return []
+    })
     if (algos.length === 0) return
     const hedge = isHedge(config)
     reportLater((sink) =>

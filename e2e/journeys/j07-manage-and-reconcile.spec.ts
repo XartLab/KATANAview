@@ -62,6 +62,12 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     const entry = orderRows().filter({ hasText: '买入限价' })
     await expect(entry).toContainText('部分成交')
     await expect(entry).toContainText('0.04 / 0.1')
+    // 随单挂的止盈止损保护的是已成交的 0.04，不是原委托量 0.1（#2332）
+    for (const name of ['卖出止损', '卖出限价']) {
+      const protection = orderRows().filter({ hasText: name })
+      await expect(protection).toContainText('0.04')
+      await expect(protection).not.toContainText('0.1')
+    }
     // 仓位簿：持仓多 0.04，在途 +0.06
     await page.getByRole('tab', { name: /^仓位/ }).click()
     const holding = positions()
@@ -71,8 +77,8 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     await expect(holding).toContainText('多 0.04')
     await expect(holding).toContainText('+0.06')
     await expect(holding).toContainText('59,000.0')
-    // 图上：持仓线、没成交的 0.06 对应的委托线（已成 / 共）、两条保护线
-    for (const text of [/^多 0\.04 /, '买 限价 0.04/0.1', '止盈 0.1', '止损 0.1']) {
+    // 图上：持仓线、没成交的 0.06 对应的委托线（已成 / 共）、两条保护线（数量是已成交的 0.04）
+    for (const text of [/^多 0\.04 /, '买 限价 0.04/0.1', '止盈 0.04', '止损 0.04']) {
       await expect(tradeLines().filter({ hasText: text })).toHaveCount(1)
     }
     // 市场深度：当前持仓

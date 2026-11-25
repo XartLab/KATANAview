@@ -95,8 +95,23 @@ export type OkxFillRaw = {
   ts: string
 }
 
-/** orders-algo 频道推来的条件单状态（#1702；字段与 state 取值来自 okx-api 的类型，含义待核对）：我们只认结束了的（canceled、order_failed）。 */
-export type OkxAlgoPushRaw = { algoId: string; algoClOrdId: string; instId: string; state: string; uTime: string }
+/** orders-algo 频道推来的条件单状态（#1702；字段与 state 取值来自 okx-api 的类型，含义待核对）：我们认结束了的（canceled、order_failed）与触发了并说明哪一边的（effective、partially_effective 带 actualSide）。 */
+export type OkxAlgoPushRaw = {
+  algoId: string
+  algoClOrdId: string
+  instId: string
+  state: string
+  uTime: string
+  /**
+   * 触发的是哪一边，tp 或 sl，只对 oco 单与条件单有意义（OKX 文档说明："Actual trigger side, tp/sl. Only applicable to oco order and conditional order"，
+   * 出处：OKX API v5 orders-algo 频道的字段表；这句是协调者转述的，我们这边没读到原页面，待核对）。
+   * 括号单的止盈止损共用一个客户端号，靠它认触发的是止盈还是止损；没触发是空串或没有，真实取值待模拟盘核对。
+   */
+  actualSide?: string
+  /** 触发后实际下的数量与价格（同一节，字段含义待核对）；现在不用，只记着。 */
+  actualSz?: string
+  actualPx?: string
+}
 
 /** 私有 WebSocket 推来的东西：四个频道的数据；密钥被拒（rejected：无效、环境不符、口令错、签名错……）；别的订阅错误（failed）。 */
 export type OkxPrivatePush =

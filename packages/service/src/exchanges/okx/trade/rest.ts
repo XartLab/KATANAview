@@ -48,10 +48,13 @@ export type OkxPlaceParams = {
   attachAlgoOrds?: OkxAttachAlgo[]
 }
 
-/** 随单挂的止盈或止损：触发后市价（ordPx = -1，ADR 里定的，OKX 文档「-1 表示市价」，待核对）。 */
+/**
+ * 随单挂的止盈止损：触发后市价（ordPx = -1，ADR 里定的，OKX 文档「-1 表示市价」，待核对）。止盈、止损放在同一项里（OKX 把它挂成一对 OCO），
+ * 故意没有 sz：OKX 文档里 attachAlgoOrds[].sz 只给「分批止盈」用、总和要等于原委托量（2026-11-25 读自 OKX API v5 Place order 一节），
+ * 带了就把保护数量钉死在原委托量上，部分成交撤剩余后比持仓大（#2332）。
+ */
 export type OkxAttachAlgo = {
   attachAlgoClOrdId: string
-  sz: string
   tpTriggerPx?: string
   tpOrdPx?: '-1'
   slTriggerPx?: string
