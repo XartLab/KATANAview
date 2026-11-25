@@ -1641,6 +1641,8 @@ function ChartBadges({
         ? t`${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按蜡烛画`
         : t`${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按 K 线算`,
     )
+  // 买卖量里含补推的方向时写明（设置 › 数据源 › 补推主动方向），不让人把推断当成交易所给的。
+  if (settings.inferSide === true && chartRule(settings, ctx.instance.config.layers)) notes.push(t`方向含推断`)
   if (notes.length === 0 && !replaying) return null
   return (
     <div className="kc-chart-badges" role="status" ref={onRoot}>
@@ -1729,6 +1731,8 @@ function useChartConnect(
   const days = rule ? (since === null ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 1) : 0
   // 价格步长（最小价位乘价位合并）只有从逐笔建的柱要：改价位合并时，接数据源 K 线的不用重接。
   const tick = rule ? priceStep(settings, grid) : null
+  // 只有从逐笔建的柱用得上：接数据源 K 线时改它不用重接。
+  const inferSide = rule !== null && settings.inferSide === true
   return useMemo(() => {
     if (!symbol || !feed || !source) return null
     // 区间快捷键换了周期后，新连接第一次 ready 时把等着的区间用上（go-to.ts）；接数据源的连接还能往前补历史。
@@ -1738,11 +1742,11 @@ function useChartConnect(
           attachDatafeed(chart, feed, { symbol, interval: interval!, adjust, onStatus: report }),
         )
     if (!flow || tick === null) return null
-    const init = { source, symbol, rule, tickSize: tick, days, since }
+    const init = { source, symbol, rule, tickSize: tick, days, since, inferSide }
     const frame = settings.barType === 'time' ? String(settings.timeframe) : ''
     return (chart, onStatus) =>
       connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, symbol, feed, source, interval, adjust, ruleKey, flow, tick, days, since])
+  }, [id, symbol, feed, source, interval, adjust, ruleKey, flow, tick, days, since, inferSide])
 }

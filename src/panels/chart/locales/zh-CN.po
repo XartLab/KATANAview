@@ -6837,6 +6837,11 @@ msgstr "数据源最早只到 {0}"
 msgid "数据源没有主动买卖"
 msgstr "数据源没有主动买卖"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+msgstr "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/replay-session.ts
 msgid "数据源没连接"
@@ -7049,6 +7054,10 @@ msgstr "新面板"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.direction"
 msgstr "方向"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "方向含推断"
+msgstr "方向含推断"
 
 #: src/panels/chart/shared.ts
 msgid "方块"
@@ -8785,6 +8794,11 @@ msgctxt "tooltip"
 msgid "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
 msgstr "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
+msgstr "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.bull-bear-power.title"
@@ -10520,6 +10534,10 @@ msgstr "补到十万根的上限就停了，更早的没补"
 #: src/panels/chart/go-to.ts
 msgid "补历史没成（{0}）"
 msgstr "补历史没成（{0}）"
+
+#: src/panels/chart/spec.tsx
+msgid "补推主动方向"
+msgstr "补推主动方向"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"

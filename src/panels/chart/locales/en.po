@@ -6837,6 +6837,11 @@ msgstr "The data source only goes back to {0}"
 msgid "数据源没有主动买卖"
 msgstr "The data source has no aggressor side"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+msgstr "Trades the source gives no aggressor side for are inferred from the bid and ask, then from price changes; direction includes inference"
+
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/replay-session.ts
 msgid "数据源没连接"
@@ -7049,6 +7054,10 @@ msgstr "New panel"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.direction"
 msgstr "Direction"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "方向含推断"
+msgstr "Direction includes inference"
 
 #: src/panels/chart/shared.ts
 msgid "方块"
@@ -8785,6 +8794,11 @@ msgctxt "tooltip"
 msgid "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
 msgstr "As in TradingView Split by blocks; by default blocks are merged into a profile laid out to the right from the session start"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
+msgstr "As in TradingView tick-based calculations: for trades the data source gives no aggressor side, first check whether the price sits at the best bid or ask before the trade, then whether it rose or fell from the previous trade (an unchanged price keeps the previous trade's side); a trade with nothing to compare against stays unknown. Footprint, Delta, cumulative Delta and the other studies built from trades share this switch; while it is on, bought and sold volume include inferred sides, not the exchange's. Off by default"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.bull-bear-power.title"
@@ -10520,6 +10534,10 @@ msgstr "Backfill stopped at the 100,000-bar limit; earlier bars were not loaded"
 #: src/panels/chart/go-to.ts
 msgid "补历史没成（{0}）"
 msgstr "Backfill failed ({0})"
+
+#: src/panels/chart/spec.tsx
+msgid "补推主动方向"
+msgstr "Infer trade direction"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
