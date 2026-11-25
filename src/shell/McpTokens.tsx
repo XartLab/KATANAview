@@ -11,6 +11,7 @@ import {
 } from '../connections/mcp-tokens'
 import { ConfirmButton } from '../panels/ledger-tables/ConfirmButton'
 import { formatDateTime } from '../time/format'
+import { useDisplayZone } from '../time/use-display-zone'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
@@ -23,6 +24,7 @@ type Copied = 'idle' | 'token' | 'command' | 'failed'
 
 export function McpTokens({ open }: { open: boolean }) {
   const { t } = useLingui()
+  useDisplayZone()
   const [tokens, setTokens] = useState<McpToken[] | null>(null)
   const [name, setName] = useState('')
   const [issued, setIssued] = useState<IssuedToken | null>(null)
