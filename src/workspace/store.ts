@@ -84,6 +84,7 @@ import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, type PendingItem } from './proposals'
+import { placeWithRoom } from './room-for-panel'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import {
@@ -2082,7 +2083,10 @@ export function createConsoleController(
         buildWorkspace(workspaceId, spec, (change) => updateLayoutRecorded(workspaceId, change)),
       )
     },
-    /** settings 是新面板的初始设置（目录里的内置分析工具入口用它设好工具）；有一项不合法就不加。 */
+    /**
+     * settings 是新面板的初始设置（目录里的内置分析工具入口用它设好工具）；有一项不合法就不加。
+     * 默认加成 paneId 那一格的一个页签；分析组件、回测、研究白板加进不够大的格子时另切一条放它（room-for-panel.ts，#2271）。
+     */
     addWidget: (
       workspaceId: string,
       paneId: PaneId,
@@ -2095,8 +2099,13 @@ export function createConsoleController(
       if (!base) return null
       // 新面板跟着这一格当前页签的联动组走，取组眼下的品种（没有联动组就保持不联动、品种为空）。
       const instance = { ...base, ...inheritedLink(store.state.workspace, workspaceId, paneId) }
+      // 分析组件、回测、研究白板这类主体是图的面板加进不够大的格子时，另在工作区底边切一条给它（room-for-panel.ts）；其余照旧加成页签。
       const added = asAgent(by, workspaceId, () => ({
-        ok: updateLayoutRecorded(workspaceId, (current) => addPaneWidget(current, workspaceId, paneId, instance)),
+        ok: updateLayoutRecorded(workspaceId, (current) => {
+          const layout = current.workspaces.find((workspace) => workspace.id === workspaceId)?.layout
+          const roomy = layout && placeWithRoom(layout, paneId, instance, `p-${crypto.randomUUID()}`)
+          return roomy ? withLayout(current, workspaceId, roomy) : addPaneWidget(current, workspaceId, paneId, instance)
+        }),
       }))
       return added.ok ? instance.id : null
     },

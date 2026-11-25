@@ -1899,6 +1899,7 @@ msgstr "20 日"
 msgid "24 小时成交额"
 msgstr "24 小时成交额"
 
+#: src/analysis/market-words.ts
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "24 小时涨跌"
@@ -2049,6 +2050,7 @@ msgstr "9 列"
 msgid "9 行"
 msgstr "9 行"
 
+#: src/analysis/tool-groups.ts
 #: src/shell/PaperAccountsPane.tsx
 msgid "A 股"
 msgstr "A 股"
@@ -4552,6 +4554,10 @@ msgstr "今日新入池"
 #: src/analysis/premarket-tools.ts
 msgid "今日涨幅"
 msgstr "今日涨幅"
+
+#: src/analysis/market-words.ts
+msgid "今日涨跌"
+msgstr "今日涨跌"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -12560,6 +12566,10 @@ msgstr "测试没通过：{reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 
+#: src/analysis/tool-groups.ts
+msgid "海外"
+msgstr "海外"
+
 #: src/analysis/view-switch.ts
 msgid "消息流"
 msgstr "消息流"
@@ -16544,6 +16554,7 @@ msgstr "逐仓"
 msgid "通了，延迟 {0} 毫秒"
 msgstr "通了，延迟 {0} 毫秒"
 
+#: src/analysis/tool-groups.ts
 #: src/shell/settings-pages.ts
 msgid "通用"
 msgstr "通用"

@@ -26,6 +26,7 @@ import { fitBoard } from './board-fit'
 import { BoardLibrary } from './BoardLibrary'
 import { boardToolName } from './board-tool-name'
 import { BoardTile } from './BoardTile'
+import { boardSources, toolSourceLine } from './tile-source'
 import 'react-grid-layout/css/styles.css'
 import '../../styles/board.css'
 
@@ -108,6 +109,15 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     ),
   )
   const lackingAshare = lacking.some((id) => id.startsWith('cn.'))
+  // 来源行：报头写一次汇总，格子里只写跟报头不同的（tile-source.ts）。没有数据源提供的格子写缺什么，没有来源行。
+  const sources = boardSources(
+    new Map(
+      (board?.tiles ?? []).map((tile) => [
+        tile.id,
+        toolSourceLine(i18n, tile.tools[tile.active] ?? tile.tools[0], mine, connections, choices),
+      ]),
+    ),
+  )
 
   if (!board) {
     return (
@@ -150,6 +160,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
             </Button>
           </div>
         ) : null}
+        {sources.header ? <div className="kc-board-sources">{sources.header}</div> : null}
         <div
           className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
           ref={containerRef}
@@ -195,6 +206,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                       setMaximized((current) => (current === tile.id ? null : tile.id))
                     }}
                     onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
+                    source={sources.perTile.get(tile.id) ?? null}
                   />
                 </div>
               ))}

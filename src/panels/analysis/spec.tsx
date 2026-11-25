@@ -12,7 +12,7 @@ import { setBoardUi } from './board-ui'
 import { SectorTool } from './SectorTool'
 import { TradeDateTool } from './TradeDateTool'
 import { AnalysisListPicker } from './AnalysisListPicker'
-import { AnalysisToolPicker, toolEntries } from './AnalysisToolPicker'
+import { AnalysisToolPicker, toolMenu } from './AnalysisToolPicker'
 import { intervals } from './intervals'
 import { MyToolDialog } from './MyToolDialog'
 import { AnalysisSymbolBlock } from './AnalysisSymbolBlock'
@@ -110,7 +110,7 @@ export const analysisSpec: PanelSpec = {
       keep: true,
       available: notBoard,
       render: (ctx) => <AnalysisToolPicker ctx={ctx} />,
-      menu: (ctx) => ({ type: 'submenu', label: t`工具`, entries: toolEntries(ctx) }),
+      menu: (ctx) => ({ type: 'submenu', label: t`工具`, entries: [], content: toolMenu(ctx) }),
     },
     // 列表清单在个人偏好里，⋮ 菜单拿不到，只说去哪儿选。
     {

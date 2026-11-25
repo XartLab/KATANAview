@@ -1952,3 +1952,43 @@ describe('连上第一个数据源时填自选', () => {
     await vi.waitFor(() => expect(watchlistRefs(controller).length).toBeGreaterThan(0))
   })
 })
+
+describe('主体是图的面板加进小格子（#2271 第 2 条）', () => {
+  const fresh = () => createConsoleController(memory())
+
+  it('分析组件加进右列的小格子：另在底边切一条全宽的格子放它，焦点给它；原来的面板都还在', () => {
+    const controller = fresh()
+    const { id: workspaceId, layout: before } = controller.activeWorkspace()
+    const id = controller.addWidget(workspaceId, 'p2', 'analysis')!
+    const { layout } = controller.activeWorkspace()
+    expect(layout.panes).toHaveLength(before.panes.length + 1)
+    const pane = layout.panes.at(-1)!
+    expect(pane.widgets.map((widget) => widget.id)).toEqual([id])
+    expect(layout.focusedPaneId).toBe(pane.id)
+    // 右列自选那一格没有多出页签。
+    expect(layout.panes.find((item) => item.id === 'p2')!.widgets).toHaveLength(1)
+  })
+
+  it('加进整列的图表格（本来就够大）或加别的面板：照旧当页签', () => {
+    const controller = fresh()
+    const { id: workspaceId, layout: before } = controller.activeWorkspace()
+    controller.addWidget(workspaceId, 'p1', 'analysis')
+    controller.addWidget(workspaceId, 'p2', 'logs')
+    const { layout } = controller.activeWorkspace()
+    expect(layout.panes).toHaveLength(before.panes.length)
+    expect(layout.panes.find((item) => item.id === 'p1')!.widgets.map((widget) => widget.kind)).toEqual([
+      'chart',
+      'analysis',
+    ])
+  })
+
+  it('一步撤销：布局回到加之前', () => {
+    const controller = fresh()
+    const { id: workspaceId, layout: before } = controller.activeWorkspace()
+    controller.addWidget(workspaceId, 'p2', 'analysis')
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    expect(controller.activeWorkspace().layout.panes.map((pane) => pane.id)).toEqual(
+      before.panes.map((pane) => pane.id),
+    )
+  })
+})

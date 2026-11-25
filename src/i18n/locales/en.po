@@ -1899,6 +1899,7 @@ msgstr "20 days"
 msgid "24 小时成交额"
 msgstr "24h turnover"
 
+#: src/analysis/market-words.ts
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "24 小时涨跌"
@@ -2049,6 +2050,7 @@ msgstr "9 columns"
 msgid "9 行"
 msgstr "9 rows"
 
+#: src/analysis/tool-groups.ts
 #: src/shell/PaperAccountsPane.tsx
 msgid "A 股"
 msgstr "China A-shares"
@@ -4551,6 +4553,10 @@ msgstr "New in the pool today"
 
 #: src/analysis/premarket-tools.ts
 msgid "今日涨幅"
+msgstr "Today's change"
+
+#: src/analysis/market-words.ts
+msgid "今日涨跌"
 msgstr "Today's change"
 
 #. js-lingui-explicit-id
@@ -12560,6 +12566,10 @@ msgstr "Test failed: {reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
+#: src/analysis/tool-groups.ts
+msgid "海外"
+msgstr "Overseas"
+
 #: src/analysis/view-switch.ts
 msgid "消息流"
 msgstr "Feed"
@@ -16544,6 +16554,7 @@ msgstr "Isolated"
 msgid "通了，延迟 {0} 毫秒"
 msgstr "Connected, latency {0} ms"
 
+#: src/analysis/tool-groups.ts
 #: src/shell/settings-pages.ts
 msgid "通用"
 msgstr "General"
