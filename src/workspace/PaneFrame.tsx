@@ -8,13 +8,13 @@ import {
   DropdownMenuTrigger,
 } from '@katana-ui/react'
 import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
-import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useLingui } from '@lingui/react/macro'
 import { Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import { MenuEntries } from '../panels/kit/MenuEntries'
 import { PanelMenuContext } from '../panels/kit/panel-menu-context'
+import { symbolCode } from '../panels/kit/symbol-identity'
 import type { PanelContext, PanelInstance, Settings } from '../panels/kit/types'
 import { panelMenuEntries } from '../panels/panel-menu'
 import { boardName, isBoardPanel, parseBoard } from '../analysis/board'
@@ -63,7 +63,7 @@ export function widgetLabel(widget: PanelInstance): string {
   }
   const name = panelName(widget.kind)
   if (!widget.symbol || ACCOUNT_TABLES.includes(widget.kind)) return name
-  const code = parseSymbolRef(widget.symbol).code
+  const code = symbolCode(widget.symbol)
   return widget.kind === 'chart' ? code : `${name} ${code}`
 }
 

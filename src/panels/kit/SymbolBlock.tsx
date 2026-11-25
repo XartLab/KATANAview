@@ -32,6 +32,7 @@ import { listRecentSymbols } from './recent-symbols'
 import { searchMarket } from './search-market'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
+import { symbolCode, symbolTip } from './symbol-identity'
 import { DirectoryFailures } from './DirectoryFailures'
 import type { PanelContext } from './types'
 
@@ -62,6 +63,7 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
         <button
           type="button"
           className="kc-symbol-block"
+          title={symbol ? symbolTip(symbol, instrument) : undefined}
           aria-label={symbol ? (badgeNames ? t`品种：${symbol}（${badgeNames}）` : t`品种：${symbol}`) : t`选择品种`}
           onPointerEnter={hover.onPointerEnter}
           onPointerLeave={hover.onPointerLeave}
@@ -70,7 +72,7 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
           {/* 没选品种只写「选择品种」一行：小字写「未连接」会跟右上角的「已连接本机服务」打架（#352 评审）；交易所不知道时也不放「—」。 */}
           {ref?.venue?.name && <span className="kc-symbol-block-venue">{translateText(ref.venue.name)}</span>}
           <span className="kc-symbol-block-code">
-            {ref?.code ?? t`选择品种`}
+            {symbol ? symbolCode(symbol) : t`选择品种`}
             <Badges instrument={instrument} />
           </span>
         </button>

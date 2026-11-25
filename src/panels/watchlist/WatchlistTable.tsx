@@ -71,6 +71,7 @@ import {
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
 import { BOARD_NAME } from '../kit/cn-columns'
 import { watchlistName } from '../kit/watchlist-name'
+import { symbolTip } from '../kit/symbol-identity'
 import { flagName } from '../kit/watchlist-name'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
@@ -132,7 +133,16 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
     case 'symbol':
       return { text: row.code }
     case 'price':
-      return data ? { text: formatPrice(data.last, row.precision) } : dash(dashHint('price'))
+      return data
+        ? {
+            text: formatPrice(data.last, row.precision),
+            title: t({
+              message:
+                '最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点',
+              context: 'tooltip',
+            }),
+          }
+        : dash(dashHint('price'))
     case 'change':
       return data
         ? {
@@ -811,14 +821,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
         {columns.map((column) => {
           const columnId = column.id as ColumnId
           if (columnId === 'symbol') {
-            const details = [
-              row.code,
-              venue ? translateText(venue.name) : row.venue,
-              row.product ? translateText(productName(row.product)) : null,
-              row.quote ? t`计价 ${row.quote}` : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')
+            const details = symbolTip(row.ref, row)
             return (
               <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
                 {showLogo && (
@@ -838,10 +841,11 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 <span className="kc-wl-name">
                   <span className="kc-wl-pair">
                     <span className="kc-wl-pair-text">
-                      {row.base && row.quote ? (
+                      {/* 名字就是 row.code（永续带 .P，跟图表、市场深度同一个来源，#1645）；基础币加粗，后面的计价币与 .P 是正常粗细。 */}
+                      {row.base && row.code.startsWith(row.base) ? (
                         <>
                           <b>{row.base}</b>
-                          {row.quote}
+                          {row.code.slice(row.base.length)}
                         </>
                       ) : (
                         <b>{row.code}</b>
@@ -859,11 +863,14 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                         </i>
                       )}
                     </span>
+                    {/* 永续的 P 已经写在名字后面（.P），不再重复一个字母徽标；别的产品类型照旧。 */}
                     {row.product && (
                       <>
-                        <i className="kc-wl-type" aria-hidden="true">
-                          {MARKET_LETTER[row.product]}
-                        </i>
+                        {row.product !== 'perp' && (
+                          <i className="kc-wl-type" aria-hidden="true">
+                            {MARKET_LETTER[row.product]}
+                          </i>
+                        )}
                         <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
                       </>
                     )}

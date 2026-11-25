@@ -46,6 +46,16 @@ test('J02 自选与看图', async ({ page, lane }) => {
   await test.step('3. 点自选里的一行，图表换到这个品种', async () => {
     await rows.filter({ hasText: 'SIM2USDT' }).click()
     await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
+    // 同一个品种在自选、图表（工具条与图例）、市场深度、品种详情里是同一个名字：永续都带 .P（#1645）。
+    const name = 'SIM2USDT.P'
+    await expect(rows.filter({ hasText: 'SIM2USDT' }).locator('.kc-wl-pair-text')).toHaveText(name)
+    await expect(chart(page).locator('.kc-symbol-block-code')).toContainText(name)
+    await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveText(name)
+    await expect(page.getByRole('region', { name: /^市场深度/ }).locator('.kc-symbol-block-code')).toContainText(name)
+    await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.kc-sd-code b')).toHaveText(name)
+    // 悬停说明点明 .P 是永续合约；自选的价格列头写「最新价」。
+    await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveAttribute('title', /永续合约.*模拟/)
+    await expect(watchlist.getByRole('columnheader', { name: '最新价' })).toBeVisible()
   })
 
   await test.step('4. 换周期、换图型，图上看得到变化', async () => {
@@ -71,8 +81,8 @@ test('J02 自选与看图', async ({ page, lane }) => {
   // A 股化（#2168）：测试车道里的模拟 A 股是 605990（沪主板）、004998（深主板）、309790（创业板）、689990（科创板）、920999（北交所）。
   await test.step('6. 粘贴 5 个代码（1 个无效）：预览 4 有效 1 无效，确认后自选多 4 行', async () => {
     // 默认列表是成交额前 8 名（main-instruments.ts），模拟成交额随时间变，这几只在不在里面不一定：在的先移除，再导入。
-    // A 股的行跟着 A 股目录晚到：先等第一只 A 股（报价币种 CNY）出来，再逐个看在不在。
-    await expect(rows.filter({ hasText: 'CNY' }).first()).toBeVisible()
+    // A 股的行跟着 A 股目录晚到：先等第一只 A 股（行里写着沪深北的交易所）出来，再逐个看在不在。
+    await expect(rows.filter({ hasText: /上交所|深交所|北交所/ }).first()).toBeVisible()
     for (const code of ['605990', '004998', '309790', '689990']) {
       if ((await rows.filter({ hasText: code }).count()) === 0) continue
       await rows.filter({ hasText: code }).click()

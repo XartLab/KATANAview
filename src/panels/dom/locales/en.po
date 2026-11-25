@@ -174,6 +174,10 @@ msgctxt "tooltip"
 msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
 msgstr "A multiple of the tick size; Auto (minimum) picks a step by price and the toolbar shows the chosen step. Choosing a step in the toolbar is easier"
 
+#: src/panels/dom/dom-summary.ts
+msgid "最新价 {price}"
+msgstr "Last price {price}"
+
 #: src/panels/dom/spec.tsx
 msgid "最新成交"
 msgstr "Last trade"
@@ -520,10 +524,6 @@ msgstr "After scrolling, re-centers automatically when the Bid is more than this
 #: src/panels/dom/spec.tsx
 msgid "热力灵敏度"
 msgstr "Heat sensitivity"
-
-#: src/panels/dom/dom-summary.ts
-msgid "现价 {price}"
-msgstr "Last price {price}"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"

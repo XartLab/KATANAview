@@ -16,6 +16,7 @@ import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { usePanelHost } from '../kit/host'
+import { symbolCode, symbolTip } from '../kit/symbol-identity'
 import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market-status'
 import { formatCompact } from '@katana-ui/react/quant'
 import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
@@ -165,8 +166,8 @@ function Head({
     <header className="kc-sd-head">
       <AssetIcon base={instrument.base} size={28} />
       <div className="kc-sd-id">
-        <span className="kc-sd-code">
-          <b>{instrument.code}</b>
+        <span className="kc-sd-code" title={symbolTip(symbol, instrument)}>
+          <b>{symbolCode(symbol)}</b>
           <Badges instrument={instrument} />
         </span>
         <span className="kc-sd-name">

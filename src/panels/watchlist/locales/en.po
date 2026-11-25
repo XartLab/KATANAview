@@ -194,7 +194,6 @@ msgid "代码段不认识"
 msgstr "Unknown code range"
 
 #: src/panels/watchlist/HotListTable.tsx
-#: src/panels/watchlist/spec.tsx
 msgid "价格"
 msgstr "Price"
 
@@ -236,8 +235,14 @@ msgid "最强"
 msgstr "Strongest"
 
 #: src/panels/watchlist/hot-lists.ts
+#: src/panels/watchlist/spec.tsx
 msgid "最新价"
 msgstr "Last"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
+msgstr "Last price: the latest trade price from the 24-hour quote. The chart price is the close of its last bar and the depth ladder shows best bid and ask, so the numbers can differ slightly."
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
@@ -1132,11 +1137,6 @@ msgstr "Table settings: columns, row spacing"
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "要导入的代码"
 msgstr "Codes to import"
-
-#. placeholder {0}: row.quote
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "计价 {0}"
-msgstr "Quote {0}"
 
 #: src/panels/watchlist/spec.tsx
 msgid "设置"
