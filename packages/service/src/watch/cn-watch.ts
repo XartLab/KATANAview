@@ -141,6 +141,8 @@ export type CnWatchOptions = {
   inbox: InboxStore
   /** 轮询间隔（测试里用）；默认 CN_WATCH_INTERVAL_MS。 */
   intervalMs?: number
+  /** 此刻的毫秒时间戳，用来判交易时段与给事件记时；默认 scope.clock.now。生产入口的测试用它把钟点固定在盘中或盘外（production.ts 的 cnWatch.now）。 */
+  now?: () => number
   /** 用户此刻在干什么；默认 active（占位，等 #2226 的前端上报）。 */
   activity?: () => Activity
   /** 事件涉及的风险敞口（占账户权益的比例）；默认 0（占位，同上）。 */
@@ -171,6 +173,7 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
   const activity = options.activity ?? (() => 'active' as const)
   const exposure = options.exposure ?? (() => 0)
   const interval = options.intervalMs ?? CN_WATCH_INTERVAL_MS
+  const nowOf = options.now ?? (() => clock.now())
   const detector = createCnDetector()
   const abort = new AbortController()
   let state = createState(PARAMS)
@@ -230,7 +233,7 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
   }
 
   const run = async () => {
-    const now = clock.now()
+    const now = nowOf()
     // 盘外不取（非交易日、午休、收盘后）：上游那时给的是上一段的同一张表。收盘后多留两个轮询间隔，取到最后几秒的事。
     // 先判时段再找数据源：scope.resolve 会把数据源建起来（A 股的日序列存档一建就补报昨天没存下的），盘外不该因为这里去建它。
     if (!inCnWatchHours(now, 2 * interval)) return
