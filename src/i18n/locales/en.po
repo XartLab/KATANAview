@@ -2643,6 +2643,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.multiMinute.reference"
+msgstr "KATANA · TDX multi-stock columns, TradingView multi-chart layout (watchlist group side by side as today's intraday)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · User docs bundled with the app (in-app version of ATAS X Menu › Help › Help center)"
 
@@ -4372,6 +4377,10 @@ msgstr "Trading locked (reduce-only): no new positions or adding to them. Closin
 #: src/shell/PendingQueueDialog.tsx
 msgid "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
 msgstr "Trading locked (reduce-only): orders that add to a position are rejected on accept. Unlock it in the top bar first."
+
+#: src/workspace/templates.ts
+msgid "交易布局"
+msgstr "Trading layout"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -7209,6 +7218,10 @@ msgstr "Chart"
 msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
 
+#: src/workspace/templates.ts
+msgid "图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户"
+msgstr "Chart, watchlist and symbol details, with market depth, positions, orders and accounts stacked in the lower right"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "Candles that charts and replay have loaded are stored on this machine. Next time they are read locally and only the missing part is requested from the exchange, so they stay viewable offline. Nothing is deleted automatically"
@@ -7587,6 +7600,11 @@ msgstr "Long change"
 #: src/analysis/board.ts
 msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
 msgstr "Multi-day range gain and loss rankings, alongside today's change, turnover and turnover-rate boards"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.multiMinute.title"
+msgstr "Multi-intraday"
 
 #: src/workspace/templates.ts
 msgid "多股同屏"
@@ -16554,6 +16572,7 @@ msgstr "Isolated"
 msgid "通了，延迟 {0} 毫秒"
 msgstr "Connected, latency {0} ms"
 
+#: src/analysis/board.ts
 #: src/analysis/tool-groups.ts
 #: src/shell/settings-pages.ts
 msgid "通用"

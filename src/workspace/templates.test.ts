@@ -31,7 +31,7 @@ describe('工作区模板（#1801，照复盘吧的页面分组）', () => {
     }
   })
 
-  it('每份内置看板都是一份模板；六组每组至少一份', () => {
+  it('每份内置看板都是一份模板；每个分组至少一份', () => {
     for (const board of BUILT_IN_BOARDS) expect(WORKSPACE_TEMPLATES.some((item) => item.id === board.id)).toBe(true)
     for (const group of BOARD_GROUPS)
       expect(WORKSPACE_TEMPLATES.filter((template) => template.group === group.id).length).toBeGreaterThan(0)
@@ -89,11 +89,12 @@ describe('交易所 · 加密货币模板（#2279）', () => {
     ])
   })
 
-  it('排序：加密货币工作区里交易所一组排第一；A 股工作区照原来的次序，交易所一组在最后', () => {
+  it('排序：对口当前市场的组最前，不限市场的「通用」其次，别的市场的组最后；跨市场照原来的次序', () => {
     const order = (market: MarketScope) => templateGroupsFor(market).map((group) => group.id)
     const ashare = BOARD_GROUPS.map((group) => group.id)
-    expect(order('crypto')).toEqual(['crypto', ...ashare])
-    expect(order('cn')).toEqual([...ashare, 'crypto'])
+    const cnOnly = ashare.filter((id) => id !== 'general')
+    expect(order('crypto')).toEqual(['crypto', 'general', ...cnOnly])
+    expect(order('cn')).toEqual([...cnOnly, 'general', 'crypto'])
     expect(order('all')).toEqual([...ashare, 'crypto'])
   })
 })

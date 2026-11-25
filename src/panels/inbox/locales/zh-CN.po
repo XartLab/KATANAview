@@ -27,6 +27,10 @@ msgstr "{0} 句没显示"
 msgid "{0}：{1}"
 msgstr "{0}：{1}"
 
+#: src/panels/inbox/inbox-view.ts
+msgid "A 股异动"
+msgstr "A 股异动"
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "下载 .md"
 msgstr "下载 .md"

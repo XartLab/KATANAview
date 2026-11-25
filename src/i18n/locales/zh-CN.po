@@ -2643,6 +2643,11 @@ msgstr "KATANA · 扩展包带的前端部件，在沙箱里运行（规格 #205
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.multiMinute.reference"
+msgstr "KATANA · 通达信「多股同列」、TradingView 多图布局（自选分组并排的今日分时）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）"
 
@@ -4372,6 +4377,10 @@ msgstr "交易已锁定（只许减仓）：不能开仓、加仓，可以平仓
 #: src/shell/PendingQueueDialog.tsx
 msgid "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
 msgstr "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
+
+#: src/workspace/templates.ts
+msgid "交易布局"
+msgstr "交易布局"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -7209,6 +7218,10 @@ msgstr "图表"
 msgid "图表 · 新建默认"
 msgstr "图表 · 新建默认"
 
+#: src/workspace/templates.ts
+msgid "图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户"
+msgstr "图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
@@ -7587,6 +7600,11 @@ msgstr "多头增减"
 #: src/analysis/board.ts
 msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
 msgstr "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.multiMinute.title"
+msgstr "多股分时"
 
 #: src/workspace/templates.ts
 msgid "多股同屏"
@@ -16554,6 +16572,7 @@ msgstr "逐仓"
 msgid "通了，延迟 {0} 毫秒"
 msgstr "通了，延迟 {0} 毫秒"
 
+#: src/analysis/board.ts
 #: src/analysis/tool-groups.ts
 #: src/shell/settings-pages.ts
 msgid "通用"

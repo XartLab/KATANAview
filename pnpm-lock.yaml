@@ -503,6 +503,9 @@ importers:
       '@katanaview/alerts':
         specifier: workspace:*
         version: link:../alerts
+      '@katanaview/attention':
+        specifier: workspace:*
+        version: link:../attention
       '@katanaview/execution':
         specifier: workspace:*
         version: link:../execution
