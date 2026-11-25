@@ -4603,6 +4603,11 @@ msgid "study.ma-multiple.plot.ma3"
 msgstr "均线 {n}"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.description"
+msgstr "均线、MACD、KDJ、布林带、成交量"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.ma-cross.title"
 msgstr "均线交叉 MAC"
@@ -10647,6 +10652,10 @@ msgstr "订单流"
 msgid "study.order-flow.title"
 msgstr "订单流指标"
 
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "订单流组合（要逐笔或 L2）"
+msgstr "订单流组合（要逐笔或 L2）"
+
 #: src/panels/chart/spec.tsx
 msgid "订单簿热力"
 msgstr "订单簿热力"
@@ -11355,6 +11364,11 @@ msgstr "逐笔"
 #: src/panels/chart/indicators.ts
 msgid "study.tape-patterns.title"
 msgstr "逐笔形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.title"
+msgstr "通达信常用"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts

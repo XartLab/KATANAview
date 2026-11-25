@@ -2204,6 +2204,31 @@
   gap: 8px;
   padding: 0 2px;
 }
+.kc-ib-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 2px 8px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--ink-300);
+  font: inherit;
+  font-size: var(--text-data-size);
+  cursor: pointer;
+}
+.kc-ib-fold:hover,
+.kc-ib-fold:focus-visible {
+  color: var(--ink-100);
+}
+.kc-ib-fold svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+}
+.kc-ib-fold[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
 .kc-ib-preset {
   display: flex;
   flex-direction: column;

@@ -2,7 +2,15 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { studyDef } from '@katanaview/chart'
 import { catalogs } from '../../i18n/i18n'
-import { INDICATOR_CATEGORIES, INDICATORS, PRESETS, indicatorDef, requirementOf, searchIndicators } from './indicators'
+import {
+  INDICATOR_CATEGORIES,
+  INDICATORS,
+  PRESETS,
+  indicatorDef,
+  presetsFor,
+  requirementOf,
+  searchIndicators,
+} from './indicators'
 import { layerInputs, studyLabel, studySpecs } from './studies'
 
 describe('指标注册表', () => {
@@ -15,6 +23,18 @@ describe('指标注册表', () => {
   it('常用组合只引用存在的指标', () => {
     for (const preset of PRESETS)
       for (const ref of preset.refs) expect(indicatorDef(ref), `${preset.id} → ${ref}`).toBeDefined()
+  })
+
+  it('常用组合按市场排：A 股先通达信常用与经典技术，订单流组合收起；加密照原次序、不列 A 股专用的（#2271）', () => {
+    const cn = presetsFor('cn')
+    expect(cn.shown.map((item) => item.id).slice(0, 2)).toEqual(['tdx-common', 'classic'])
+    expect(cn.folded.map((item) => item.id)).toEqual(['delta-divergence', 'absorption', 'big-money', 'book-pressure'])
+    expect(cn.shown.some((item) => item.orderFlow)).toBe(false)
+    expect(presetsFor('cn').shown.length + presetsFor('cn').folded.length).toBe(PRESETS.length)
+    const general = presetsFor('general')
+    expect(general.folded).toEqual([])
+    expect(general.shown.map((item) => item.id)).toEqual(PRESETS.filter((item) => !item.market).map((item) => item.id))
+    expect(general.shown[0]?.id).toBe('delta-divergence')
   })
 
   it('数据需求：已有计算实现的不差数据（CVD 用 K 线自带的主动买入量），其余订单流要逐笔，订单簿要 L2，持仓量单列', () => {
