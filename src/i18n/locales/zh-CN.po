@@ -674,6 +674,10 @@ msgstr "{head}：{0}"
 msgid "{hidden} 句没显示。"
 msgstr "{hidden} 句没显示。"
 
+#: src/connections/feed-health.ts
+msgid "{hours} 小时前"
+msgstr "{hours} 小时前"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.noReverseShort"
@@ -796,6 +800,10 @@ msgstr "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
 #: src/analysis/tools.ts
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 msgstr "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
+
+#: src/connections/feed-health.ts
+msgid "{minutes} 分钟前"
+msgstr "{minutes} 分钟前"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "{minutes} 分钟后"
@@ -1161,6 +1169,10 @@ msgstr "{refs} 还没有最新价，算不出改杠杆后要押多少保证金"
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.noLastPrice"
 msgstr "{refs} 还没有最新价，算不出这张单要押多少保证金：等回放走出一笔成交，或者给限价"
+
+#: src/connections/feed-health.ts
+msgid "{seconds} 秒前"
+msgstr "{seconds} 秒前"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
@@ -8332,6 +8344,7 @@ msgid "已开启，数据源现在不可用"
 msgstr "已开启，数据源现在不可用"
 
 #: src/connections/connection-view.ts
+#: src/connections/feed-health.ts
 msgid "已开启，本机服务没连上"
 msgstr "已开启，本机服务没连上"
 
@@ -8540,6 +8553,10 @@ msgstr "已装的扩展包：版本、权限、登记了什么（工具、看板
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
 msgstr "已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
+
+#: src/connections/feed-health.ts
+msgid "已连"
+msgstr "已连"
 
 #: src/connections/connection-view.ts
 msgid "已连上"
@@ -10381,6 +10398,7 @@ msgid "hotkey.chart.draw.fib-retracement.name"
 msgstr "斐波那契回撤"
 
 #: src/connections/connection-view.ts
+#: src/connections/feed-health.ts
 #: src/shell/ChatAgents.tsx
 #: src/shell/ConnectionRow.tsx
 msgid "断开"
@@ -16381,6 +16399,10 @@ msgstr "连接 {name}"
 msgid "service.admin.badConnectionId"
 msgstr "连接 id 要小写字母开头，只含小写字母、数字、短横线，最长 43"
 
+#: src/connections/feed-health.ts
+msgid "连接中"
+msgstr "连接中"
+
 #: src/shell/AgentInvite.tsx
 msgid "连接你的 Agent"
 msgstr "连接你的 Agent"
@@ -16757,6 +16779,10 @@ msgstr "重要程度 {level}"
 #: src/ui/loading-texts.ts
 msgid "重试"
 msgstr "重试"
+
+#: src/connections/feed-health.ts
+msgid "重连中"
+msgstr "重连中"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/bars.ts

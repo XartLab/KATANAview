@@ -5,6 +5,7 @@ import { GpuStage } from '@katanaview/chart/gpu'
 import { applyClockMessage, type ClockMessage } from './connections/clock'
 import { setReplay, type ReplayMessage } from './connections/replay'
 import { reportWorkerErrors } from './logging/worker-errors'
+import { reportFeedTraffic } from './connections/feed-traffic'
 import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
 import { cappedFrames } from './panels/kit/frame-cap'
@@ -32,6 +33,7 @@ type Scope = {
 type CrashMessage = { type: 'crash'; message: string }
 const scope = self as unknown as Scope
 reportWorkerErrors('paint')
+reportFeedTraffic('paint')
 
 // 专用 Worker 有 requestAnimationFrame（Chrome、Firefox、Safari 16.4 起）：帧跟着屏幕刷新走，最高 240 帧（frame-cap.ts）。
 // 没有就退到 16ms 定时器（不知道屏幕刷新率，按 60 帧出）。

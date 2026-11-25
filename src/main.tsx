@@ -8,6 +8,7 @@ import { installTruncationTitles } from './ui/truncation-title'
 import { localService } from './connections/local-service'
 import { clockMessage } from './connections/clock'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
+import { attachFeedTraffic } from './connections/feed-traffic'
 import { startServiceFeeds } from './connections/service-feeds'
 import { createBrowserLedger } from './ledger/browser'
 import { idbBriefPort } from './analysis/brief/idb-port'
@@ -29,6 +30,7 @@ import { followSoundSettings } from './workspace/follow-sound'
 import { announceConnected } from './shell/connected-notice'
 import { followConnections } from './workspace/connection-sync'
 import { followConnectionSounds } from './workspace/connection-sounds'
+import { followFeedHealthLog } from './workspace/feed-health-log'
 import { followTabAttention } from './workspace/follow-tab-attention'
 import { i18n } from './i18n/i18n'
 import { userLocales } from './i18n/user-locales-app'
@@ -148,6 +150,8 @@ import.meta.hot?.dispose(() => {
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
 // Worker 里没人接住的异常记进日志（#748）。
 attachWorkerLogging(paintWorker, 'paint')
+// 两个 Worker 里各自数的行情订阅与最近数据，每秒报回来（日志面板顶上的「行情源」摘要用，#1666）。
+attachFeedTraffic(paintWorker, 'paint')
 // Worker 里的画家（成交带、热力图的时间……）也按显示时区写时间：先发一次现在的，之后每次变了再发。
 const sendZone = () => paintWorker.postMessage({ type: 'zone', zone: displayZone() } satisfies ZoneMessage)
 sendZone()
@@ -162,6 +166,9 @@ const tabAttention = followTabAttention(controller)
 import.meta.hot?.dispose(tabAttention.stop)
 const stopConnectionSounds = followConnectionSounds(controller, { onAnnounce: tabAttention.connections })
 import.meta.hot?.dispose(stopConnectionSounds)
+// 行情源的连上、断开、重连、没在更新写进日志（#1666）：日志面板里按来源看哪个源、哪一步出了问题。
+const stopFeedHealthLog = followFeedHealthLog(controller)
+import.meta.hot?.dispose(stopFeedHealthLog)
 // 要密钥的模拟盘连接：连接列表的「连接」「断开」告诉本机服务真的连上、断开账户通道（#1484）。
 const stopConnections = followConnections(controller, { notify: announceConnected })
 import.meta.hot?.dispose(stopConnections)
@@ -177,6 +184,7 @@ let flowWorker: Worker | null = null
 const flow = createFlowClient(() => {
   flowWorker = new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' })
   attachWorkerLogging(flowWorker, 'flow')
+  attachFeedTraffic(flowWorker, 'flow')
   flowWorker.postMessage(clockMessage())
   serviceFeeds.attach(flowWorker)
   flowWorker.postMessage({ type: 'replay', replay: currentReplay() } satisfies ReplayMessage)

@@ -4182,6 +4182,77 @@ button.kc-object-name:hover {
   min-height: 0;
   background: var(--bg-100);
 }
+/* 日志面板顶上的「行情源」摘要（#1666）：一行，每个行情源一格，放不下换行；块与块之间靠细线分开，不加框。 */
+.kc-logs-frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-100);
+}
+.kc-logs-frame > .kc-logs,
+.kc-logs-frame > .kc-panel-state {
+  flex: 1;
+  height: auto;
+}
+.kc-logs-feeds {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-logs-feeds > ul {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-logs-feeds-title,
+.kc-logs-feeds-empty {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-logs-feed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-logs-feed:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.kc-logs-feed.is-on {
+  background: rgba(255, 255, 255, 0.075);
+}
+.kc-logs-feed-name {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-logs-feed-state[data-tone='danger'] {
+  color: var(--signal-red);
+}
+.kc-logs-feed-state[data-tone='warn'] {
+  color: var(--signal-orange);
+}
+.kc-logs-feed-meta {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-logs-feed-stale {
+  color: var(--signal-orange);
+}
 .kc-logs-head,
 .kc-logs-row {
   display: grid;

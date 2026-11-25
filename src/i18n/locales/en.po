@@ -674,6 +674,10 @@ msgstr "{head}: {0}"
 msgid "{hidden} 句没显示。"
 msgstr ""
 
+#: src/connections/feed-health.ts
+msgid "{hours} 小时前"
+msgstr "{hours}h ago"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.noReverseShort"
@@ -796,6 +800,10 @@ msgstr "{MAX_MY_TOOL_NAME, plural, one {Name must be 1 to # character} other {Na
 #: src/analysis/tools.ts
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 msgstr "{MAX_MY_TOOLS, plural, one {Too many custom tools (max #); delete some first} other {Too many custom tools (max #); delete some first}}"
+
+#: src/connections/feed-health.ts
+msgid "{minutes} 分钟前"
+msgstr "{minutes}m ago"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "{minutes} 分钟后"
@@ -1161,6 +1169,10 @@ msgstr "{refs} has no last price yet, so the margin needed after changing levera
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.noLastPrice"
 msgstr "{refs} has no last price yet, so the margin this order needs cannot be computed: wait for the replay to print a trade, or give a limit price"
+
+#: src/connections/feed-health.ts
+msgid "{seconds} 秒前"
+msgstr "{seconds}s ago"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
@@ -8332,6 +8344,7 @@ msgid "已开启，数据源现在不可用"
 msgstr "Turned on; the data source is unavailable right now"
 
 #: src/connections/connection-view.ts
+#: src/connections/feed-health.ts
 msgid "已开启，本机服务没连上"
 msgstr "Turned on, but the local service is not connected"
 
@@ -8540,6 +8553,10 @@ msgstr "Installed extension packs: version, permissions and what each registers 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
 msgstr "The limit of {MAX_WORKSPACES, plural, other {# workspaces}} is reached. The original workspace is unchanged."
+
+#: src/connections/feed-health.ts
+msgid "已连"
+msgstr "Connected"
 
 #: src/connections/connection-view.ts
 msgid "已连上"
@@ -10381,6 +10398,7 @@ msgid "hotkey.chart.draw.fib-retracement.name"
 msgstr "Fib retracement"
 
 #: src/connections/connection-view.ts
+#: src/connections/feed-health.ts
 #: src/shell/ChatAgents.tsx
 #: src/shell/ConnectionRow.tsx
 msgid "断开"
@@ -16381,6 +16399,10 @@ msgstr "Connect {name}"
 msgid "service.admin.badConnectionId"
 msgstr "The connection id must start with a lowercase letter and contain only lowercase letters, digits and hyphens, at most 43 characters"
 
+#: src/connections/feed-health.ts
+msgid "连接中"
+msgstr "Connecting"
+
 #: src/shell/AgentInvite.tsx
 msgid "连接你的 Agent"
 msgstr "Connect your Agent"
@@ -16757,6 +16779,10 @@ msgstr "Importance {level}"
 #: src/ui/loading-texts.ts
 msgid "重试"
 msgstr "Retry"
+
+#: src/connections/feed-health.ts
+msgid "重连中"
+msgstr "Reconnecting"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/bars.ts
