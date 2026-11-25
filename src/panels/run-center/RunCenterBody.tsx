@@ -452,8 +452,8 @@ function InterventionsView({ snapshot }: { snapshot: EngineSnapshot }) {
             },
             { id: 'action', label: t`动作`, width: 110, text: (row) => interventionActionName(row.action) },
             { id: 'source', label: t`来源`, width: 100, text: (row) => interventionSourceName(row.source) },
-            // 结果（#1261）：失败的用失败色（token --signal-red），跟成功、已请求分开。放在原因前面：原因是长短不定的自由文本，
-            // 放最后才不会在窄面板里把结果挤出可见区域。
+            // 结果（#1261）：失败的用失败色（token --signal-red），跟成功、已请求分开。原因是长短不定的自由文本、宽 320，
+            // 排在结果后面，窄面板里才不会把结果挤出可见区域。
             {
               id: 'outcome',
               label: t`结果`,
