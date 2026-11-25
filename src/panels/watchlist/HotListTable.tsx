@@ -102,6 +102,7 @@ export function HotListTable({
       aria-rowcount={rows.length + 1}
       aria-activedescendant={active !== null ? rowId(active) : undefined}
       className={`kc-wl-grid kc-hot-grid${comfortable ? '' : ' is-compact'}`}
+      data-group={ctx.instance.group ?? ''}
       style={{ gridTemplateColumns: template }}
       onKeyDown={onKeyDown}
     >
