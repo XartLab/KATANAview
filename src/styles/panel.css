@@ -3227,7 +3227,7 @@ button.kc-object-name:hover {
 .kc-strength-basis {
   min-width: 0;
   overflow: hidden;
-  color: var(--ink-400);
+  color: var(--ink-300);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
