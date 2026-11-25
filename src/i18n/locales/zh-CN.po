@@ -2050,6 +2050,7 @@ msgstr "9 列"
 msgid "9 行"
 msgstr "9 行"
 
+#: src/analysis/tool-groups.ts
 #: src/shell/PaperAccountsPane.tsx
 msgid "A 股"
 msgstr "A 股"
@@ -12556,6 +12557,10 @@ msgstr "测试没通过：{reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 
+#: src/analysis/tool-groups.ts
+msgid "海外"
+msgstr "海外"
+
 #: src/analysis/view-switch.ts
 msgid "消息流"
 msgstr "消息流"
@@ -16531,6 +16536,7 @@ msgstr "逐仓"
 msgid "通了，延迟 {0} 毫秒"
 msgstr "通了，延迟 {0} 毫秒"
 
+#: src/analysis/tool-groups.ts
 #: src/shell/settings-pages.ts
 msgid "通用"
 msgstr "通用"

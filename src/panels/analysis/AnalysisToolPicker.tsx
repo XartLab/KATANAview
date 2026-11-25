@@ -2,11 +2,15 @@
 import { useSelector } from '@tanstack/react-store'
 import { msg, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
+import type { ReactNode } from 'react'
 import { packTools } from '../../analysis/pack-tools'
+import type { ToolMarket } from '../../analysis/tool-groups'
 import { activeTool, BUILT_IN_TOOLS, builtInToolSettings, myToolName, type MyTool } from '../../analysis/tools'
 import { usePanelHost, type PanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
+import { searchMarket } from '../kit/search-market'
 import type { MenuEntry, PanelContext } from '../kit/types'
+import { ToolMenu, type ToolRow } from './ToolMenu'
 
 /** 选哪份分析工具（工具条左边，跟自选面板的列表选择一样：名字就是选择器）。Agent 给的那份排在最前，换成内置或我的工具就清掉它。 */
 export function AnalysisToolPicker({ ctx }: { ctx: PanelContext }) {
@@ -29,7 +33,8 @@ export function AnalysisToolPicker({ ctx }: { ctx: PanelContext }) {
           </span>
         </>
       }
-      entries={toolEntries(ctx, mine, host)}
+      entries={[]}
+      content={toolMenu(ctx, mine, host)}
     />
   )
 }
@@ -43,19 +48,28 @@ const choose = (ctx: PanelContext, id: string, own?: MyTool) => {
   }
 }
 
+type ToolParts = {
+  /** 内置工具，菜单里按「通用 / A 股 / 海外」分段。 */
+  rows: ToolRow[]
+  /** 分段之前：Agent 给的那份。 */
+  before: MenuEntry[]
+  /** 分段之后：扩展、我的、对当前工具的操作。mine / host 没给时只有扩展。 */
+  after: MenuEntry[]
+}
+
 /**
- * 工具菜单：「内置」「我的」两组，下面是对当前工具的操作（复制为我的工具；当前是我的工具时再加改名与参数、删除）。
- * mine / host 没给（⋮ 菜单拿不到个人偏好，同自选列表）时只列内置的。
+ * 工具菜单的各部分：内置工具（分段）、Agent 的那份、扩展、「我的」，和对当前工具的操作（复制为我的工具；当前是我的工具时再加改名与参数、删除）。
+ * mine / host 没给（⋮ 菜单拿不到个人偏好，同自选列表）时只有内置与扩展。
  */
-export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: PanelHost): MenuEntry[] => {
+const toolParts = (ctx: PanelContext, mine?: readonly MyTool[], host?: PanelHost): ToolParts => {
   const tool = activeTool(ctx.settings.tool, ctx.settings.definition, mine)
-  const custom: MenuEntry[] = tool.custom
+  const before: MenuEntry[] = tool.custom
     ? [{ type: 'item', label: tool.name, checked: true, onSelect: () => {} }, { type: 'separator' }]
     : []
   // 还没接数据源的模块（pending）只在内置看板里占位、稿件格（brief，#1802）只在看板里画，都不列在工具下拉里。
-  const builtIns = BUILT_IN_TOOLS.filter((builtIn) => !builtIn.pending && !builtIn.brief).map((builtIn): MenuEntry => ({
-    type: 'item',
-    label: builtIn.name,
+  const rows = BUILT_IN_TOOLS.filter((builtIn) => !builtIn.pending && !builtIn.brief).map((builtIn): ToolRow => ({
+    id: builtIn.id,
+    name: builtIn.name,
     checked: !tool.custom && !tool.mine && ctx.settings.tool === builtIn.id,
     onSelect: () => choose(ctx, builtIn.id),
   }))
@@ -70,7 +84,7 @@ export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: 
     }))
   const extensionEntries: MenuEntry[] =
     extensions.length > 0 ? [{ type: 'submenu', label: t`扩展`, entries: extensions }] : []
-  if (!mine || !host) return [...custom, ...builtIns, ...extensionEntries]
+  if (!mine || !host) return { rows, before, after: extensionEntries }
   const current = tool.custom || !tool.definition ? null : String(ctx.settings.tool)
   const own = mine.find((item) => item.id === ctx.settings.tool)
   const copy = (): void => {
@@ -84,44 +98,58 @@ export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: 
     // 复制出来的周期与根数就是面板现在的，选上它不用再改设置
     if (result.ok && result.id) choose(ctx, result.id)
   }
-  return [
-    ...custom,
-    { type: 'submenu', label: t`内置`, entries: builtIns },
-    ...extensionEntries,
-    {
-      type: 'submenu',
-      label: t({ message: '我的', context: '分析工具' }),
-      checked: tool.mine,
-      entries:
-        mine.length === 0
-          ? [{ type: 'item', label: t`还没有：先复制一份内置工具`, disabled: true, onSelect: () => {} }]
-          : mine.map((item): MenuEntry => ({
+  return {
+    rows,
+    before,
+    after: [
+      ...extensionEntries,
+      {
+        type: 'submenu',
+        label: t({ message: '我的', context: '分析工具' }),
+        checked: tool.mine,
+        entries:
+          mine.length === 0
+            ? [{ type: 'item', label: t`还没有：先复制一份内置工具`, disabled: true, onSelect: () => {} }]
+            : mine.map((item): MenuEntry => ({
+                type: 'item',
+                label: myToolName(item),
+                checked: ctx.settings.tool === item.id && !tool.custom,
+                onSelect: () => choose(ctx, item.id, item),
+              })),
+      },
+      { type: 'separator' },
+      {
+        type: 'item',
+        label: t`复制为我的工具`,
+        disabled: current === null || (tool.mine && own === undefined),
+        onSelect: copy,
+      },
+      ...(own
+        ? ([
+            {
               type: 'item',
-              label: myToolName(item),
-              checked: ctx.settings.tool === item.id && !tool.custom,
-              onSelect: () => choose(ctx, item.id, item),
-            })),
-    },
-    { type: 'separator' },
-    {
-      type: 'item',
-      label: t`复制为我的工具`,
-      disabled: current === null || (tool.mine && own === undefined),
-      onSelect: copy,
-    },
-    ...(own
-      ? ([
-          {
-            type: 'item',
-            label: t`改名与参数…`,
-            onSelect: () => ctx.openPanelDialog('myTool', { id: own.id, mode: 'edit' }),
-          },
-          {
-            type: 'item',
-            label: t`删除这份工具…`,
-            onSelect: () => ctx.openPanelDialog('myTool', { id: own.id, mode: 'delete' }),
-          },
-        ] satisfies MenuEntry[])
-      : []),
-  ]
+              label: t`改名与参数…`,
+              onSelect: () => ctx.openPanelDialog('myTool', { id: own.id, mode: 'edit' }),
+            },
+            {
+              type: 'item',
+              label: t`删除这份工具…`,
+              onSelect: () => ctx.openPanelDialog('myTool', { id: own.id, mode: 'delete' }),
+            },
+          ] satisfies MenuEntry[])
+        : []),
+    ],
+  }
 }
+
+/** 这个面板的品种或工作区是 A 股吗：是，工具菜单里 A 股组排最前（跟品种搜索、面板目录用同一个判断）。 */
+const toolMarket = (ctx: PanelContext): ToolMarket =>
+  searchMarket(ctx.instance.symbol, ctx.market) === 'cn' ? 'cn' : 'general'
+
+/**
+ * 带搜索、按「通用 / A 股 / 海外」分段的工具菜单（#2271 第 3 条）。
+ * 要放进 role="presentation" 的弹层容器（DropdownTool 与子菜单的 content 都会设），role=menu 在 ToolMenu 里。
+ */
+export const toolMenu = (ctx: PanelContext, mine?: readonly MyTool[], host?: PanelHost): ReactNode => (
+  <ToolMenu {...toolParts(ctx, mine, host)} market={toolMarket(ctx)} label={t`工具`} />
+)

@@ -351,6 +351,7 @@ msgstr "实际"
 msgid "对"
 msgstr "对"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
 #: src/panels/analysis/spec.tsx
 msgid "工具"
 msgstr "工具"
@@ -437,6 +438,10 @@ msgstr "接受所选"
 #: src/panels/analysis/tile-source.ts
 msgid "推送"
 msgstr "推送"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "搜索工具"
+msgstr "搜索工具"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "搜索组件"
@@ -563,6 +568,10 @@ msgstr "比较"
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "没存上"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "没有匹配的工具"
+msgstr "没有匹配的工具"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "没有匹配的组件"
