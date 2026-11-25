@@ -95,6 +95,7 @@ kv_down
 ## Helpers
 
 `scripts/kv-env.sh`（`source` 之后可用）：`kv_up`、`kv_doctor`、`kv_lang`、`kv_open`、`kv_click`、`kv_click_text`、`kv_ref`、`kv_shot`、`kv_health`、`kv_sha`、`kv_down`。脚本头部注释写了环境变量。
+`scripts/ab-env.sh`：agent-browser 的旧写法（`$AB`、`ab_open`、`ab_facts`、`ab_count`），没有 gstack `/browse` 的宿主与还没改成 `$B` 的几份功能地图用它。
 需要 Git Bash、`curl`、`netstat`、`taskkill`（Windows）。`$B` 默认指向 `~/.claude/skills/gstack/browse/dist/browse`，先走一遍 `/browse` 的 `NEEDS_SETUP` 流程装好。
 
 ## 功能地图
