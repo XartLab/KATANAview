@@ -127,8 +127,11 @@ export type OkxTradeRest = {
     newOrdPx?: string
     newSz?: string
   }): Promise<TradeOutcome<OkxAlgoAck>>
-  /** 按 algoClOrdId 查条件单；查不到是 null。对账用。 */
-  algoOrder(params: { algoClOrdId: string }): Promise<TradeOutcome<OkxAlgoRaw | null>>
+  /**
+   * 按 algoClOrdId 查条件单；查不到是 null。对账用。
+   * options.timeoutMs 只管这一次查询（不给就是通用的 DEFAULT_TIMEOUT_MS）；okx-api 的客户端不能按单次请求改超时，所以另用一个只超时不同的客户端发。
+   */
+  algoOrder(params: { algoClOrdId: string }, options?: { timeoutMs?: number }): Promise<TradeOutcome<OkxAlgoRaw | null>>
   /** 按 clOrdId 查单；交易所说没有这张单（51603）是 null。对账用。 */
   order(params: { instId: string; clOrdId: string }): Promise<TradeOutcome<OkxOrderRaw | null>>
 }
@@ -144,6 +147,17 @@ const isBody = (value: unknown): value is Body =>
 export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest {
   const { credentials } = options
   const client = new KatanaRestClient(...restClientArgs(options))
+  // 按超时分开的客户端（只有 algoOrder 的单次超时用）：同样的签名、请求头、代理，只有 timeout 不同；按数值缓存，数值只有一两种
+  const clientsByTimeout = new Map<number, KatanaRestClient>()
+  const clientFor = (timeoutMs: number | undefined): KatanaRestClient => {
+    if (timeoutMs === undefined) return client
+    let found = clientsByTimeout.get(timeoutMs)
+    if (!found) {
+      found = new KatanaRestClient(...restClientArgs({ ...options, timeoutMs }))
+      clientsByTimeout.set(timeoutMs, found)
+    }
+    return found
+  }
 
   /** okx-api 抛出的东西换成三种结果之一；原始错误对象（带请求头里的密钥）不往外传。 */
   function classify(error: unknown, credentials: OkxCredentials): TradeOutcome<never> {
@@ -215,9 +229,11 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
             (OkxAlgoAck & { sCode: string; sMsg: string })[]
           >,
       ),
-    algoOrder: async (params) => {
+    algoOrder: async (params, callOptions) => {
       try {
-        const rows = (await client.getAlgoOrderDetails(params as never)) as unknown as OkxAlgoRaw[]
+        const rows = (await clientFor(callOptions?.timeoutMs).getAlgoOrderDetails(
+          params as never,
+        )) as unknown as OkxAlgoRaw[]
         return { kind: 'ok', data: rows[0] ?? null }
       } catch (error) {
         const outcome = classify(error, credentials)

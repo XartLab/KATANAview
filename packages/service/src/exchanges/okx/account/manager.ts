@@ -277,7 +277,21 @@ export type OkxAccountManagerOptions = {
   log?: (message: string) => void
   /** 品种目录（ref → 面值等）：台账回报把张数换成基础币要用；读不到目录这一次就不报（不猜单位）。 */
   metas?: () => Promise<MetaByRef>
+  /** 括号单认腿前查 order-algo 的那一次请求的超时（毫秒）；不给就是 SIDE_LOOKUP_TIMEOUT_MS。测试里缩短用，别的请求不受它影响。 */
+  sideLookupTimeoutMs?: number
 }
+
+/**
+ * 括号单认腿前查 order-algo（GET /api/v5/trade/order-algo）的超时：5 秒（#2344）。只管这一次请求，下单、读账户等别的 REST 仍用 account/rest.ts 的 DEFAULT_TIMEOUT_MS（15 秒）。
+ * 依据（没有模拟盘账户可用，下面是公开接口的往返耗时，**待核对**；测量方法、样本、分位见 #2344 与对应 PR）：
+ * - 实测 GET https://www.okx.com/api/v5/public/time 的往返耗时（本机直连，2026-11-25 两个时段各 250 个，每次间隔 300 毫秒，低于它每 2 秒 10 次的限频）。
+ *   每次新建连接（TCP 与 TLS 握手都算）：p50 163–164、p95 180–182、p99 194–227、最大 257–273 毫秒；复用连接：p50 128–129、p95 135–138、p99 175–182、最大 232–347 毫秒；1000 个样本没有失败、没有 429。
+ * - 认腿查询是私有接口，比公开接口多验签与查库，服务端耗时没有测到（要模拟盘账户）。OKX 文档（2026-11-25 读）给了这个接口的限频（每 2 秒 20 次），没有给服务端耗时或超时数值，只有错误码 50004「API endpoint request timeout」。
+ * - 推导：5 秒 = 3 秒 + 2 秒。3 秒是 TCP 的 SYN 连丢两次要等的时间（RFC 6298 的初始重传超时 1 秒，再翻倍一次，累计 3 秒）；2 秒是实测最大的 0.35 秒加上服务端处理的余量（未测）。
+ *   约是实测 p99 最大值（0.23 秒）的 22 倍；小于 REST 通用的 15 秒，这个数才起作用。
+ * - 偏长不偏短：超时以后退回按成交价认腿，台账不许事后改已结束的委托，认反了没法纠正；等得久的代价只是这一张触发单的回报晚几秒进台账（别的委托的回报不等它）。
+ */
+const SIDE_LOOKUP_TIMEOUT_MS = 5_000
 
 const FILL_PAGE = 100
 const FILL_PAGES = 5
@@ -302,6 +316,7 @@ const TRADING_READ_ONLY: Message = /*i18n*/ {
 export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxAccountManager {
   const { vault } = options
   const now = options.now ?? (() => Date.now())
+  const sideLookupTimeoutMs = options.sideLookupTimeoutMs ?? SIDE_LOOKUP_TIMEOUT_MS
   const retryMs = options.retryMs ?? ((failures) => Math.min(1000 * 2 ** failures, 30_000))
   const log = options.log ?? ((message) => console.error(`[okx-account] ${message}`))
   const store = createConnectionStore(vault)
@@ -861,7 +876,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   /**
    * 查 order-algo 看括号单触发的是哪一边。
-   * 查询的上限 = REST 通用超时（okx/rest.ts:82 一带，account/rest.ts 的 DEFAULT_TIMEOUT_MS，15 秒），不另设数值；专门的数值待测量，见 #2344。
+   * 查询的上限 = SIDE_LOOKUP_TIMEOUT_MS（5 秒，依据在它上面的注释），小于 account/rest.ts 的 DEFAULT_TIMEOUT_MS（15 秒，别的 REST 请求用的）；超时按失败处理：退回按成交价认，并记日志。
    * 查询次数没有人为上限，但有自然上限：认到腿（legClaims 有结论）以后 unresolvedSides 不再返回这个号，不会再查；
    * 所以一张触发单最多查到它第一条带价格的回报为止（带价格的回报认得出腿，没有价格的回报写不进台账、也不留结论，才会再来问）。
    */
@@ -874,7 +889,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         return null
       }
       try {
-        const outcome = await rest.algoOrder({ algoClOrdId: clientId })
+        const outcome = await rest.algoOrder({ algoClOrdId: clientId }, { timeoutMs: sideLookupTimeoutMs })
         if (outcome.kind !== 'ok') {
           log(`查 order-algo（${clientId}）失败：${outcome.message}`)
           return null
