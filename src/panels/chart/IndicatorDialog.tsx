@@ -3,10 +3,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@katana-u
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Plus, Search, Star, X, Zap } from 'lucide-react'
+import { ChevronRight, Plus, Search, Star, X, Zap } from 'lucide-react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
+import { searchMarket, type SearchMarket } from '../kit/search-market'
 import { PanelState } from '../kit/PanelState'
 import { useLocaleLoaded } from '../../i18n/use-locale-loaded'
 import { SCRIPT_REF } from '../../analysis/script/definition'
@@ -20,10 +21,10 @@ import { Led } from '../../ui/Led'
 import {
   INDICATOR_CATEGORIES,
   INDICATORS,
-  PRESETS,
   categoryName,
   placementName,
   indicatorDef,
+  presetsFor,
   requirementOf,
   searchIndicators,
   type IndicatorCategory,
@@ -379,6 +380,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
                   />
                 ) : (
                   <Discover
+                    market={searchMarket(ctx.instance.symbol, ctx.market)}
                     category={category}
                     recents={prefs.indicatorRecents}
                     favorites={prefs.indicatorFavorites}
@@ -492,6 +494,7 @@ function IndicatorList({
 }
 
 function Discover({
+  market,
   category,
   recents,
   favorites,
@@ -499,6 +502,7 @@ function Discover({
   onAddPreset,
   onChart,
 }: {
+  market: SearchMarket
   category: 'all' | IndicatorCategory
   recents: string[]
   favorites: string[]
@@ -507,9 +511,12 @@ function Discover({
   onChart: Map<string, number>
 }) {
   const { t, i18n } = useLingui()
-  const presets = PRESETS.filter(
-    (preset) => category === 'all' || preset.refs.some((ref) => indicatorDef(ref)?.category === category),
-  )
+  const [flowOpen, setFlowOpen] = useState(false)
+  const inCategory = (preset: IndicatorPreset) =>
+    category === 'all' || preset.refs.some((ref) => indicatorDef(ref)?.category === category)
+  const { shown: ordered, folded: orderFlow } = presetsFor(market)
+  const presets = ordered.filter(inCategory)
+  const folded = orderFlow.filter(inCategory)
   const chips = (refs: string[], empty: string) =>
     refs.length === 0 ? (
       <p className="kc-ib-empty">{empty}</p>
@@ -528,46 +535,62 @@ function Discover({
         })}
       </div>
     )
+  const card = (preset: IndicatorPreset, index: number) => {
+    const items = preset.refs.flatMap((ref) => indicatorDef(ref) ?? [])
+    const needs = [...new Set(items.map(requirementOf).filter((need): need is string => need !== null))]
+    return (
+      <article className="kc-ib-preset" key={preset.id}>
+        <span className="kc-ib-preset-tag">SET {String(index + 1).padStart(2, '0')}</span>
+        <h4>{preset.title}</h4>
+        <p>{preset.purpose}</p>
+        <div className="kc-ib-preset-items">
+          {items.map((item) => (
+            <span key={item.ref}>{item.name}</span>
+          ))}
+        </div>
+        <footer>
+          <span className="kc-ib-preset-need">
+            <Led
+              label={
+                needs.length
+                  ? t`需要${new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(needs)}数据，未连接`
+                  : t`只需 K 线`
+              }
+            />
+            {needs.length ? t`需${needs.join(' · ')} · 未连接` : t`只需 K 线`}
+          </span>
+          <Button size="sm" onClick={() => onAddPreset(preset)}>
+            <Plus />
+            <Trans>全部添加</Trans>
+          </Button>
+        </footer>
+      </article>
+    )
+  }
   return (
     <>
       <div className="k-label kc-ib-head">
         <Trans>常用组合</Trans>
         <span>{presets.length}</span>
       </div>
-      <div className="kc-ib-presets">
-        {presets.map((preset, index) => {
-          const items = preset.refs.flatMap((ref) => indicatorDef(ref) ?? [])
-          const needs = [...new Set(items.map(requirementOf).filter((need): need is string => need !== null))]
-          return (
-            <article className="kc-ib-preset" key={preset.id}>
-              <span className="kc-ib-preset-tag">SET {String(index + 1).padStart(2, '0')}</span>
-              <h4>{preset.title}</h4>
-              <p>{preset.purpose}</p>
-              <div className="kc-ib-preset-items">
-                {items.map((item) => (
-                  <span key={item.ref}>{item.name}</span>
-                ))}
-              </div>
-              <footer>
-                <span className="kc-ib-preset-need">
-                  <Led
-                    label={
-                      needs.length
-                        ? t`需要${new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(needs)}数据，未连接`
-                        : t`只需 K 线`
-                    }
-                  />
-                  {needs.length ? t`需${needs.join(' · ')} · 未连接` : t`只需 K 线`}
-                </span>
-                <Button size="sm" onClick={() => onAddPreset(preset)}>
-                  <Plus />
-                  <Trans>全部添加</Trans>
-                </Button>
-              </footer>
-            </article>
-          )
-        })}
-      </div>
+      <div className="kc-ib-presets">{presets.map((preset, index) => card(preset, index))}</div>
+      {folded.length > 0 && (
+        <>
+          <button
+            type="button"
+            className="kc-ib-fold"
+            aria-expanded={flowOpen}
+            onClick={() => setFlowOpen((open) => !open)}
+          >
+            <ChevronRight aria-hidden />
+            <Trans>订单流组合（要逐笔或 L2）</Trans>
+            <span>{folded.length}</span>
+          </button>
+          {flowOpen && (
+            <div className="kc-ib-presets">{folded.map((preset, index) => card(preset, presets.length + index))}</div>
+          )}
+        </>
+      )}
       <div className="k-label kc-ib-head">
         <Trans>最近使用</Trans>
       </div>

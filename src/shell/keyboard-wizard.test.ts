@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { openSymbolDetails, placeWizardChart, SYMBOL_VIEWS, wizardKey, wizardTarget } from './keyboard-wizard'
+import {
+  focusedPanelOwnsTyping,
+  openSymbolDetails,
+  placeWizardChart,
+  SYMBOL_VIEWS,
+  wizardKey,
+  wizardTarget,
+} from './keyboard-wizard'
 import { isPanelKind } from '../panels/catalog'
 import { PANELS } from '../panels/kit/points'
 import { plugins } from '../panels/registry'
@@ -41,6 +48,21 @@ describe('wizardKey：哪些按键开品种检索', () => {
 
   it('焦点在输入框、对话框、菜单这类里面时不拦（在打字）', () => {
     expect(wizardKey(key('g', {}, {}))).toBeNull()
+  })
+})
+
+describe('focusedPanelOwnsTyping：自己拿敲字键的面板（研究白板，#2271）', () => {
+  it('焦点格子当前是研究白板：敲字留给它；换到别的面板或别的格子就不是', () => {
+    const board = widget('w', 'whiteboard', null, null)
+    const chart = widget('c', 'chart', 'A.XSHG', 'A')
+    expect(focusedPanelOwnsTyping(workspace([{ id: 'p1', widgets: [board] }], 'p1'))).toBe(true)
+    expect(focusedPanelOwnsTyping(workspace([{ id: 'p1', widgets: [chart] }], 'p1'))).toBe(false)
+    const both = [
+      { id: 'p1', widgets: [board] },
+      { id: 'p2', widgets: [chart] },
+    ]
+    expect(focusedPanelOwnsTyping(workspace(both, 'p2'))).toBe(false)
+    expect(focusedPanelOwnsTyping(workspace(both, 'p1'))).toBe(true)
   })
 })
 
