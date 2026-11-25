@@ -287,16 +287,25 @@ const catalogEntrySchema = z
 // 人工干预记录（#708，k-atana #220 的干预日志 interventions.jsonl 的一行）：停止、恢复、改配置这些人做的事，谁做的、为什么。
 // 现在的引擎只把它写进自己的 JSONL、快照里不带；带了才显示，不带界面写「引擎未提供」，不在面板一侧自己造。
 // recorded_at 引擎写 ISO 8601（datetime.isoformat()），也收 UTC 毫秒；读不出的时间是 null。action、source 是引擎的词，不收窄成枚举。
+// outcome（#1261，k-atana #965）：这次干预的结果，requested 已请求（停止发出去了、引擎回执说收到）、failed 失败、succeeded 成功；
+// 旧引擎不带，缺省按 succeeded（k-atana interventions.py 的默认值）。同 action，是引擎的词，不收窄成枚举，认不得的界面原样写。
 const interventionSchema = z
   .object({
     recorded_at: z.union([ms, z.string().max(64)]),
     action: name,
     source: name,
     reason: z.string().max(2000),
+    outcome: name.optional(),
   })
   .transform((i) => {
     const at = typeof i.recorded_at === 'number' ? i.recorded_at : Date.parse(i.recorded_at)
-    return { recordedAt: Number.isFinite(at) ? at : null, action: i.action, source: i.source, reason: i.reason }
+    return {
+      recordedAt: Number.isFinite(at) ? at : null,
+      action: i.action,
+      source: i.source,
+      reason: i.reason,
+      outcome: i.outcome ?? 'succeeded',
+    }
   })
 
 /** 引擎桥的一帧快照（校验过、换成驼峰）。 */
