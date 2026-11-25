@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
 import {
   applyBoardAction,
   BOARD_SCREEN_ROWS,
@@ -24,6 +25,20 @@ import {
   type Board,
 } from './board'
 import { BUILT_IN_TOOLS, builtInToolSettings } from './tools'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+/** 一份工具定义里所有 field 调用读的列名（深度遍历，不管嵌在 transform 的输入还是部件属性里）。 */
+function fieldsRead(value: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) for (const item of value) fieldsRead(item, out)
+  else if (typeof value === 'object' && value !== null) {
+    const node = value as Record<string, unknown>
+    const args = node.args as { column?: unknown } | undefined
+    if (node.call === 'field' && typeof args?.column === 'string') out.add(args.column)
+    for (const child of Object.values(node)) fieldsRead(child, out)
+  }
+  return out
+}
 
 const board = (): Board => ({
   tiles: [
@@ -320,7 +335,7 @@ describe('看板区域', () => {
     ])
     const below = by('secondary').filter((tile) => tile.y >= lead[0].y + lead[0].h)
     expect(below.map((tile) => tile.tools[0])).toEqual([
-      'cn-market-breadth',
+      'cn-breadth-distribution',
       'cn-limit-pools',
       'cn-limit-pools',
       'cn-speed-up',
@@ -329,6 +344,23 @@ describe('看板区域', () => {
     // 头条带右边没有别的格（头条、边栏之外 x >= 32 的格不存在）；报头已有的数不重复：没有单放的「A 股指数」。
     expect(live.tiles.filter((tile) => tile.x >= 32).map((tile) => regionOf(tile))).toEqual(['rail'])
     expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
+  })
+
+  it('同屏不重复（决策记录 0059）：「综合看盘」里除报头外，没有工具再读报头读数用到的涨平跌家数、成交额、涨停跌停家数', () => {
+    const live = BUILT_IN_BOARDS.find((item) => item.id === 'cn-live')!.board
+    const toolOf = (id: string) => BUILT_IN_TOOLS.find((tool) => tool.id === id)!
+    const masthead = live.tiles.filter((tile) => regionOf(tile) === 'masthead').flatMap((tile) => tile.tools)
+    expect(masthead).toEqual(['cn-market-strip'])
+    // 只认 field 调用读的列（报头的读数都是这么读的）；分布柱两端的「跌停」「涨停」是分布的一部分，不是读数，不在内。
+    const headerReads = fieldsRead(toolOf('cn-market-strip').definition)
+    const counts = ['rising', 'unchanged', 'falling', 'amount', 'limitUp', 'limitDown']
+    // 清单要跟报头对得上：报头真的读这几个，否则这条测试在量一个不存在的东西。
+    for (const column of counts) expect(headerReads, column).toContain(column)
+    for (const tile of live.tiles.filter((item) => regionOf(item) !== 'masthead'))
+      for (const id of tile.tools) {
+        const repeated = counts.filter((column) => fieldsRead(toolOf(id).definition).has(column))
+        expect(repeated, `${tile.id} 里的 ${id}`).toEqual([])
+      }
   })
 
   it('一格的区域换成别的写法（旧存档的 role）不再认', () => {

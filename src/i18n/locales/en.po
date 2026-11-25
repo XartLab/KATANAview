@@ -2761,6 +2761,11 @@ msgstr "KATANA built-in tool · limit-ups that opened and resealed (after the 84
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-distribution.reference"
+msgstr "KATANA built-in analysis tool · today's market-wide change distribution bars (the distribution block of Market breadth, on its own)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-new-high.reference"
 msgstr "Built-in KATANA analysis tool · stocks whose close today is a 100-trading-day high (modelled on the reference site’s 100-day highs; computed from the local all-market daily bars)"
 
@@ -6510,6 +6515,10 @@ msgstr "Today only. Advancers, unchanged and decliners are the constituent count
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
 msgstr "Only a research whiteboard accepts whiteboard actions"
+
+#: src/analysis/ashare-tools.ts
+msgid "只画涨跌幅分布柱：十一档家数，从跌停到涨停；没有指数表、家数条、成交额与情绪分"
+msgstr "Change distribution bars only: eleven buckets of stock counts from limit-down to limit-up; no index table, advancer/decliner bar, turnover or sentiment score"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -12651,6 +12660,15 @@ msgstr "Change and turnover"
 #: src/analysis/ashare-tools.ts
 msgid "涨跌停（封板、开板）"
 msgstr "Limit moves (seals, opens)"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨跌分布"
+msgstr "Change distribution"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-distribution.title"
+msgstr "Change distribution"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

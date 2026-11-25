@@ -2761,6 +2761,11 @@ msgstr "KATANA 内置分析工具 · 开板后回封的涨停（照复盘吧看�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-distribution.reference"
+msgstr "KATANA 内置分析工具 · 当天全市场涨跌幅分布柱（市场宽度里只留分布这一块）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-new-high.reference"
 msgstr "KATANA 内置分析工具 · 当天收盘创 100 个交易日新高的票（照复盘吧百日新高，数据由本机存的全市场日线算）"
 
@@ -6510,6 +6515,10 @@ msgstr "只有当天的。上涨、平盘、下跌家数是沪深京三个综指
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
 msgstr "只有研究白板能收白板动作"
+
+#: src/analysis/ashare-tools.ts
+msgid "只画涨跌幅分布柱：十一档家数，从跌停到涨停；没有指数表、家数条、成交额与情绪分"
+msgstr "只画涨跌幅分布柱：十一档家数，从跌停到涨停；没有指数表、家数条、成交额与情绪分"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -12651,6 +12660,15 @@ msgstr "涨跌与成交额"
 #: src/analysis/ashare-tools.ts
 msgid "涨跌停（封板、开板）"
 msgstr "涨跌停（封板、开板）"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨跌分布"
+msgstr "涨跌分布"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-distribution.title"
+msgstr "涨跌分布"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
