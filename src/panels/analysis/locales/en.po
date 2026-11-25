@@ -531,6 +531,10 @@ msgstr "No local service connection provides this dataset."
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr ""
 
+#: src/panels/analysis/tile-source.ts
+msgid "来源"
+msgstr "Source"
+
 #: src/panels/analysis/spec.tsx
 msgid "板块"
 msgstr "Sector boards"

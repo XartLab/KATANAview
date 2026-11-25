@@ -10,7 +10,6 @@ import type { FetchSummary } from '../../analysis/fetching'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
 import { viewCandidates } from '../../analysis/view-switch'
 import { datasetName } from '../../connections/dataset-names'
-import { openSourceIds } from '../../connections/connection'
 import { knownDataset } from '../../connections/sources'
 import { renderProblem } from '../../i18n/problem'
 import { Tooltip } from '../../ui/Tooltip'
@@ -21,7 +20,6 @@ import { BoardCellContext } from '../../analysis/adapters/board-cell'
 import { AnalysisBody } from './AnalysisBody'
 import { BriefTile } from './BriefTile'
 import { boardToolName } from './board-tool-name'
-import { providedSpecs, sourceLine } from './tile-source'
 import { ViewSwitch } from './ViewSwitch'
 import { useViewSource } from './view-source'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
@@ -39,6 +37,7 @@ export function BoardTile({
   onAct,
   onMaximize,
   onAddTab,
+  source,
 }: {
   ctx: PanelContext
   tile: Tile
@@ -49,6 +48,8 @@ export function BoardTile({
   onAct: (action: BoardAction) => void
   onMaximize: () => void
   onAddTab: () => void
+  /** 这一格自己的来源行：只在跟看板报头写的来源不一样时才有（tile-source.ts 的 boardSources），一样的报头已经写了。 */
+  source: string | null
 }) {
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
@@ -77,11 +78,6 @@ export function BoardTile({
   const view = chosen !== undefined && candidates.includes(chosen) ? chosen : candidates[0]
   // 工具定义里的长说明（Text 的 note）：不占格子的地方，收进格头信息按钮的提示。
   const note = useMemo(() => noteOf(active.definition), [active])
-  const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
-  const choices = useSelector(usePanelHost().store, (state) => state.prefs.datasetSources)
-  // 来源行只在有数据源提供时写：没接上的格子写缺什么，不再写一条来源。
-  const specs = providedSpecs(datasets, connections, choices)
-  const source = specs ? sourceLine(i18n, specs) : null
   // 取数状况（analysis/fetching.ts）：整格没数时按它分「取数中、超时、返回为空、报错」写原因，不读画出来的字或类名（#1801，用户 2026-11-12 定）。
   const [fetch, setFetch] = useState<{ summary: FetchSummary | null; retry?: () => void }>({ summary: null })
   const onFetch = useCallback((summary: FetchSummary | null, retry: () => void) => setFetch({ summary, retry }), [])

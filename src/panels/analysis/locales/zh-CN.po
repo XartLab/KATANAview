@@ -531,6 +531,10 @@ msgstr "本机服务的连接里没有这个数据集。"
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr "条件只能用这些按日存档的数据集：{judgeable}。"
 
+#: src/panels/analysis/tile-source.ts
+msgid "来源"
+msgstr "来源"
+
 #: src/panels/analysis/spec.tsx
 msgid "板块"
 msgstr "板块"
