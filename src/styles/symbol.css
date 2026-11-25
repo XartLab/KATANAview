@@ -593,6 +593,41 @@
     background-color 0.1s,
     border-color 0.1s;
 }
+/* 联动换品种的反馈（#1647）：按联动组的颜色亮一下再退掉，贴在品种块上不挡点击。时长用动效 token 里的 gentle（约半秒）。
+   不跟 prefers-reduced-motion（AGENTS.md：不做「减少动态效果」）。 */
+.kc-symbol-block {
+  position: relative;
+}
+.kc-symbol-flash {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  --flash: var(--link-a);
+  animation: kc-symbol-flash var(--dur-gentle) var(--ease-gentle) both;
+}
+.kc-symbol-flash[data-group='B'] {
+  --flash: var(--link-b);
+}
+.kc-symbol-flash[data-group='C'] {
+  --flash: var(--link-c);
+}
+.kc-symbol-flash[data-group='D'] {
+  --flash: var(--link-d);
+}
+.kc-symbol-flash[data-group=''] {
+  --flash: var(--ink-100);
+}
+@keyframes kc-symbol-flash {
+  from {
+    background: color-mix(in srgb, var(--flash) 45%, transparent);
+    box-shadow: 0 0 0 1px var(--flash);
+  }
+  to {
+    background: transparent;
+    box-shadow: 0 0 0 1px transparent;
+  }
+}
 .kc-symbol-block:hover,
 .kc-symbol-block[aria-expanded='true'] {
   border-color: rgba(255, 255, 255, 0.16);

@@ -325,6 +325,11 @@ msgstr "下跌 %"
 msgid "不联动"
 msgstr "不联动"
 
+#: src/panels/kit/common-tools.tsx
+msgctxt "tooltip"
+msgid "不联动：这个面板自己换品种，不带动别的面板；点开选联动组"
+msgstr "不联动：这个面板自己换品种，不带动别的面板；点开选联动组"
+
 #: src/panels/kit/watchlists.ts
 msgid "不认识的旗标颜色"
 msgstr "不认识的旗标颜色"
@@ -1842,6 +1847,12 @@ msgstr "联动组 {0}"
 msgctxt "tooltip"
 msgid "联动组 {0}"
 msgstr "联动组 {0}"
+
+#. placeholder {0}: ctx.instance.group
+#: src/panels/kit/common-tools.tsx
+msgctxt "tooltip"
+msgid "联动组 {0}：同组的面板一起换品种，在这里点开换组"
+msgstr "联动组 {0}：同组的面板一起换品种，在这里点开换组"
 
 #: src/panels/kit/common-tools.tsx
 msgid "联动组 {group}"
