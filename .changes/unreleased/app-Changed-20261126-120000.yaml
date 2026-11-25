@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Interface text now uses your system's UI font.** Labels, tables and numbers switch from Inter to the platform font (Segoe UI on Windows, San Francisco on macOS, with PingFang or Microsoft YaHei for Chinese), and figures in data tables no longer use a monospaced face. The chart's price axis is a little narrower as a result, so the same chart width shows slightly more bars."
+time: 2026-11-26T12:00:00Z
