@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 import { FAKE_CREDENTIALS } from '../../packages/service/src/dev/fake-okx-account.ts'
 import { startFakeOkx, type FakeOkx } from '../../packages/service/src/dev/fake-okx.ts'
 import { readHandoff, type Handoff } from '../../packages/service/src/handoff.ts'
@@ -94,7 +94,7 @@ export const test = base.extend<{ rig: OkxRig }>({
 })
 
 export { expect, FAKE_CREDENTIALS, openApp }
-export type { Locator, Page }
+export type { Page }
 
 /** 账户页签 › 空态「连接交易账户」› OKX 模拟盘卡片 › 填假密钥 › 连接。连上以后连接窗自己关掉。 */
 export async function connectOkx(page: Page) {
