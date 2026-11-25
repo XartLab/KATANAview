@@ -406,6 +406,29 @@ describe('内置看板', () => {
     }
   })
 
+  it('有「板块成分」的看板：一格里能选新浪板块的，默认显示的就是它（成分只认新浪的板块名，东方财富的点了会报对不上；#2181 独立审）', () => {
+    const tools = new Map(BUILT_IN_TOOLS.map((tool) => [tool.id, tool]))
+    // 点一行写进联动组板块的那张表，查的是哪个数据集；不写板块的工具是 null。
+    const sectorSource = (id: string) => {
+      const table = tools.get(id)?.definition.components.find((item) => item.linkAs === 'sector')
+      return table ? ((table.rows as { args?: { dataset?: unknown } } | undefined)?.args?.dataset ?? null) : null
+    }
+    let checked = 0
+    for (const item of BUILT_IN_BOARDS) {
+      if (!item.board.tiles.some((tile) => tile.tools.includes('cn-board-members'))) continue
+      for (const tile of item.board.tiles) {
+        if (!tile.tools.some((id) => sectorSource(id) === 'cn.fundFlow')) continue
+        checked++
+        expect({ board: item.id, tile: tile.id, source: sectorSource(tile.tools[tile.active]) }).toEqual({
+          board: item.id,
+          tile: tile.id,
+          source: 'cn.fundFlow',
+        })
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
+  })
+
   it('没有的编号不给设置', () => {
     expect(builtInBoardSettings('nope')).toBeNull()
   })

@@ -29,6 +29,7 @@ import {
   type Intent,
   type Money,
   type Order,
+  LIVE_ORDER_STATES,
   type OrderState,
   type OrderType,
   type Side,
@@ -42,8 +43,6 @@ import {
 // 浮动盈亏要实时价：有行情才算，没有写「—」。
 
 export const DASH = '—'
-/** 还没了结的委托状态：挂着、部分成交。 */
-const LIVE_ORDER_STATES: readonly OrderState[] = ['working', 'partial']
 const MASK = '••••'
 /** 表最多读多少行（台账 query 的上限）；超过时留下最新的，表下面写明。 */
 export const TABLE_LIMIT = 10_000
@@ -121,7 +120,7 @@ export const readOrders = (ledger: Ledger): Order[] =>
   read<Order>(ledger, { kind: 'orders', order: 'desc', limit: TABLE_LIMIT })
 /** 还在场上的委托（挂单、部分成交），已生效批次里的；不设上限：在途要全。 */
 export const readLiveOrders = (ledger: Ledger): Order[] =>
-  (ledger.queryAll({ kind: 'orders' }) as Order[]).filter((order) => LIVE_ORDER_STATES.includes(order.state))
+  ledger.queryAll({ kind: 'orders', states: LIVE_ORDER_STATES }) as Order[]
 
 export type PendingBatch = { batch: Batch; account: string; trades: Trade[]; orders: Order[] }
 /** 待确认的批次（Agent 补录的）：带上它名下的成交与委托，对话框里逐批看。 */

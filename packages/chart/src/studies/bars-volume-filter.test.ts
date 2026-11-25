@@ -64,7 +64,7 @@ describe('K 线量过滤（照 ATAS BarVolumeFilter.cs）', () => {
     expect(run(bars, { color: '#112233' })[0]).toBe('#112233')
   })
 
-  it('时间段：[开始, 结束)，柱的开始时刻在窗里才涂，结束那一刻不含', () => {
+  it('时间段：[开始, 结束)，柱的时间区间跟它相交才涂，结束那一刻不含', () => {
     const day = [bar(1, 1, 0, 1), bar(5, 1, 0, 1), bar(9, 1, 0, 1), bar(13, 1, 0, 1)]
     expect(run(day, { timeFilter: true, startHour: 5, endHour: 13 })).toEqual(hit(0, 1, 1, 0))
     // 分钟也算：5:30 开始，柱 5:00 的最后一笔在 6:00（跨过窗的开始）仍算
@@ -75,6 +75,25 @@ describe('K 线量过滤（照 ATAS BarVolumeFilter.cs）', () => {
   it('时间段开始晚于结束：跨午夜（ATAS 那一支只管一半情形，这里两头都算）', () => {
     const day = [bar(1, 1, 0, 1), bar(5, 1, 0, 1), bar(9, 1, 0, 1), bar(23, 1, 0, 1)]
     expect(run(day, { timeFilter: true, startHour: 22, endHour: 5 })).toEqual(hit(1, 0, 0, 1))
+  })
+
+  it('柱跨 UTC 午夜、跟开始 ≤ 结束的时间段相交就涂（#1154）：两边都算', () => {
+    // 23:30 开始、最后一笔 00:30（次日）的柱
+    const night = { ...bar(0, 1, 0, 1), time: 23.5 * HOUR, lastTime: 24.5 * HOUR }
+    // 时间段 00:00–06:00：柱的后半截落在次日的时间段里，涂（原来按「开始时刻 < 结束」判，漏掉）
+    expect(run([night], { timeFilter: true, startHour: 0, endHour: 6 })).toEqual(hit(1))
+    // 时间段 23:00–23:45：柱的前半截在里面，涂
+    expect(run([night], { timeFilter: true, startHour: 23, endHour: 23, endMinute: 45 })).toEqual(hit(1))
+    // 时间段 01:00–06:00：整根柱都在它前面，不涂；12:00–20:00 也不相交
+    expect(run([night], { timeFilter: true, startHour: 1, endHour: 6 })).toEqual(hit(0))
+    expect(run([night], { timeFilter: true, startHour: 12, endHour: 20 })).toEqual(hit(0))
+    // 最后一笔正好落在时间段开始那一刻（00:30）：算相交
+    expect(run([night], { timeFilter: true, startHour: 0, startMinute: 30, endHour: 6 })).toEqual(hit(1))
+  })
+
+  it('开始 = 结束：时间段是空的，什么都不涂（包括跨过那一刻的柱）', () => {
+    const across = { ...bar(5, 1, 0, 1), time: 5.5 * HOUR, lastTime: 6.5 * HOUR }
+    expect(run([across, bar(6, 1, 0, 1)], { timeFilter: true, startHour: 6, endHour: 6 })).toEqual(hit(0, 0))
   })
 
   it('同一天的第二天也按 UTC 时刻比', () => {

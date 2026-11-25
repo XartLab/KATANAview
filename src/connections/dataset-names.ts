@@ -34,6 +34,11 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.futuresOI': msg`期指会员持仓`,
   'cn.announcements': msg`上市公司公告`,
   'cn.auction': msg`开盘集合竞价`,
+  'cn.periodRank': msg`区间涨跌`,
+  'cn.rps': msg`RPS 相对强度`,
+  'cn.newHigh': msg`百日新高`,
+  'cn.boardMembers': msg`板块成分`,
+  'cn.sentimentHistory': msg`情绪走势`,
 }
 
 /** 数据集在界面上写什么：内置的按编号翻，别的用服务报的名字（再没有就是编号）。 */

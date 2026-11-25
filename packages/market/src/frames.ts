@@ -13,8 +13,11 @@ import type { Message } from './wire/message'
 export type FrameUnit = 'S' | 'M' | 'H' | 'D' | 'W' | 'MN'
 export type Frame = { unit: FrameUnit; n: number }
 
-/** 每个单位的上限（规范写法之后的数，所以 60 分钟折成 1 小时后看小时的上限）。 */
-export const FRAME_LIMITS: Readonly<Record<FrameUnit, number>> = { S: 59, M: 1439, H: 23, D: 365, W: 52, MN: 120 }
+/**
+ * 每个单位的上限（规范写法之后的数，所以 60 分钟折成 1 小时后看小时的上限）。秒到 299：照 TradingView 2026-11-10 起的自定义秒
+ * （1–299，博客 supercharts-custom-second-intervals，2026-11-25 读），用户同日在 #2307 定；整分的照旧并成分钟（120 秒 = 2 分）。
+ */
+export const FRAME_LIMITS: Readonly<Record<FrameUnit, number>> = { S: 299, M: 1439, H: 23, D: 365, W: 52, MN: 120 }
 
 /** 每个单位凑满多少个就并成上一级：60 秒 = 1 分、60 分 = 1 小时、24 小时 = 1 日、7 日 = 1 周。月、周不再往上并（12 月是 Y，写法不同、桶一样）。 */
 const FOLD: Readonly<Partial<Record<FrameUnit, readonly [FrameUnit, number]>>> = {
@@ -106,6 +109,31 @@ export function frameLabel(frame: Frame | string): Message | string {
       return n === 12
         ? /*i18n*/ { id: 'market.frame.label.Y', message: '1 年' }
         : /*i18n*/ { id: 'market.frame.label.MN', message: '{n} 月', values: { n } }
+  }
+}
+
+/**
+ * 时间周期在按钮、图例、菜单上的写法，照 TradingView：5m、1h、D、2D、W、1M（2026-10-17 评审定，TradingView 的周期按钮就是这么写的）。
+ * 分钟小写 m、月大写 M，不再用 M5 这种「M + 数字」：「M5」的 M 容易当成月，跟底部范围条的「1M」（一个月）打架。
+ * 周期 id（M5、H1、MN……）是存档与代码里的名字，不变；这里只管显示。不认识的 id 原样返回。
+ */
+export function frameTag(id: string): string {
+  const frame = parseFrame(id)
+  if (!frame) return id
+  const { unit, n } = frame
+  switch (unit) {
+    case 'S':
+      return `${n}s`
+    case 'M':
+      return `${n}m`
+    case 'H':
+      return `${n}h`
+    case 'D':
+      return n === 1 ? 'D' : `${n}D`
+    case 'W':
+      return n === 1 ? 'W' : `${n}W`
+    case 'MN':
+      return n === 12 ? '1Y' : `${n}M`
   }
 }
 

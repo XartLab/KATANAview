@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Order-flow columns now say what unit and direction they carry.** Smart Tape''s quantity column is named after the unit (Volume (BTC) or Turnover (USDT)) and its pinned best bid and ask rows use the same unit; All Prices shows Aggressive Sell and Aggressive Buy instead of Bid and Ask, and positive Delta carries a +; the market depth columns are now Resting Bids and Resting Asks. Hovering a column header explains the unit, the direction and the statistics range.'
+time: 2026-11-25T11:23:39.8118168+08:00

@@ -114,6 +114,15 @@ describe('引擎下单进网关', () => {
     expect(reject(orders.handle(submit(), instance())).check).toBe('lock')
   })
 
+  it('locked() 跟着交易锁（#1494，桥转发 instance.resume 之前问它）：锁上是 true，解锁是 false', async () => {
+    const { orders } = await setup()
+    expect(orders.locked()).toBe(false)
+    await trading!.host.request('lock.set', { cid: 'lock', locked: true }, CALL)
+    expect(orders.locked()).toBe(true)
+    await trading!.host.request('lock.set', { cid: 'unlock', locked: false }, CALL)
+    expect(orders.locked()).toBe(false)
+  })
+
   it('同一个 client_order_id 重发回同一个委托号，不重复下单', async () => {
     const { orders, instance, submit } = await setup()
     const intent = submit()

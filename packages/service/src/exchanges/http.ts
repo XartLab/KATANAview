@@ -89,6 +89,8 @@ export function networkReason(error: unknown): string {
     EAI_AGAIN: '域名解析暂时失败',
     ENETUNREACH: '网络不通',
     EHOSTUNREACH: '主机不可达',
+    // 自定义数据源的 url 指向链路本地或云主机元数据地址（custom/url-guard.ts 拦下的）
+    KATANA_BLOCKED_TARGET: '目标是链路本地或云主机元数据地址，不连',
   }
   if (known[code]) return known[code]
   if (/^(ERR_TLS|CERT_|UNABLE_TO|DEPTH_ZERO|SELF_SIGNED)/.test(code)) return `TLS 握手失败：${code}`

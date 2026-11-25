@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**A pane holding a single panel now shows the panel's name in its header.** Orders, Positions, Accounts, Symbol details and other panels whose toolbar does not already say what they are now show their name at the left of the header when they sit alone in a pane, cut short with an ellipsis in narrow panes (hover for the full name). Panels that already name themselves in their toolbar, such as the chart's symbol bar or the watchlist's list picker, are unchanged."
+time: 2026-11-23T02:18:00Z

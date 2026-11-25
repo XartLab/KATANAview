@@ -52,6 +52,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 24 | Tick-interval restriction | 价格型图表不支持 tick 周期（Renko、Line break、Kagi、PnF 在 tick 周期上不可用） | 有 | 限制项：我们的 Renko、Line break、Kagi、PnF 和 Tick 都是柱类型，二选一，不存在这个组合（它们从逐笔或时间柱的收盘价建，不是 tick 周期上的图型） | — | https://www.tradingview.com/support/solutions/43000711502-why-do-renko-line-break-kagi-and-pnf-chart-types-not-work-on-tick-based-intervals/ |
 | 25 | Advanced Charts vs Trading Platform chart types | 库版本差异（库：两个库都有 Bars、Candles、Hollow candles、Line、Line with markers、Step line、Area、HLC area、Baseline、Columns、High-low、Heikin Ashi；Renko、PnF、Line Break、Kagi 只有 Trading Platform 有；Range bars 两个库都不支持） | 有 | 12 种基础类型全有；Renko、Range、Line break、Kagi、PnF 作为非时间柱有（各自缺的设置见 1.14–1.18） | — | https://tradingview.com/charting-library-docs/v28/getting_started/Key-Features |
 | 26 | Lightweight Charts series types | 开源轻量库的系列类型（库：Candles、Line、Bars、Area、Baseline、Histogram，再加插件自定义系列（示例有 Stacked area、Heatmap、HLC area）；没有内置指标） | 有 | 引擎 seriesType 覆盖这 6 种（Histogram 即「柱状」），可画层 primitives 相当于插件；addSeries 只支持线/面积/蜡烛/美国线 | — | https://www.tradingview.com/lightweight-charts/ |
+| 27 | Tick-based calculation (Footprint, Volume Delta, CVD) | 按 tick 计算（2026-11-13 新增，默认关；开在图表设置 Symbol 页或指标 Inputs：逐笔先用交易所给的主动方向，没有就按买卖价，再没有按跟上一笔比的价格变动；仅 1D 及以下） | 有 | 图表设置「来源」页的「补推主动方向」（默认关）：逐笔建柱时，数据源没给方向的成交先按成交前买一卖一（贴卖一算买、贴买一算卖、中间按离哪边近）、再按比上一笔的价格变动（平价沿用，每个 UTC 日重新起算）补推；足迹、Delta、CVD 等从逐笔建的柱共用这一项，开着时图上写「方向含推断」，原始成交不改（`trade-side.ts`） | — | https://www.tradingview.com/blog/en/tick-based-calculations-footprint-volume-delta-cvd-62523/ |
 
 ## 2. Built-in indicators（内置指标、形态、策略）
 
@@ -270,6 +271,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 204 | Transfer rate | 转账速率（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 205 | US spot crypto ETF balances | 美国现货加密 ETF 持仓（ETF） | 等后端 | 要 ETF 数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 206 | US spot crypto ETF flows | 美国现货加密 ETF 资金流（ETF） | 等后端 | 要 ETF 数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 367 | Options expected move | 期权预期波动（2026-11-18 新增，Indicators → Options：从现价画区间锥和各到期日圆点；按实际到期日或固定 7–365 天；1/2/3 个标准差） | 等后端 | 要期权隐含波动率数据 | [#173] | https://www.tradingview.com/blog/en/see-the-markets-expected-move-62770/ |
 
 > 整个文件夹按标题数一共 209 条，2.1 加 2.2 共 206 行。少的 3 条是：教程 "Learn using seasonals"（对应 2.1 的 Seasonality）、教程 "Understanding crypto open interest"（并入 Open Interest）、重复的 "Transaction fees"。
 
@@ -463,6 +465,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 363 | Alerts on indicators | 指标警报（技术警报：条件可选指标的任一输出） | 没有 | — | [#743] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 364 | Volume added by default | 成交量默认加载（库：有成交量的品种自动加 Volume，可关闭） | 有 | 主图默认叠成交量（设置 › 样式「成交量」，可关） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 | 365 | Compare or Add Symbol as series | 叠加品种作为新系列（库：可选价格轴，或放到新窗格） | 有 | 比较品种可选主图价格轴 / 新价格坐标轴 / 新面板，样式线/面积/蜡烛/美国线（compare.ts） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
+| 366 | Dock script settings to right panel | 脚本设置停靠右侧栏（2026-11-24 新增：设置窗右上角「Dock to right」，设置移进右侧栏、图表照样看得见；点别的脚本的设置换成它的；栏头列出图上全部脚本） | 有 | 指标设置本来就在面板右边的设置栏里打开（#352，取代模态窗），改动实时看得见；点别的指标的设置按钮换成它那一页 | — | https://www.tradingview.com/blog/en/dock-script-settings-to-right-panel-62946/ |
 
 ## 3. Drawing tools（画图工具）
 
@@ -651,7 +654,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 132 | Delete by middle-click | 中键删除（在画图上点鼠标中键） | 有 | 鼠标中键点在画图上删掉它；点空白处不动，锁定的不删 | — | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 133 | Delete one Fib level | 删除单个斐波那契层级（Ctrl/Cmd 加中键点该层级） | 没有 | — | [#692] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 134 | Add alert on drawing | 在画图上设警报（线：Crossing / Crossing up / down / Greater / Less；通道：Entering / Exiting / Inside / Outside channel；矩形：Entering / Exiting / Inside / Outside rectangle；Anchored VWAP；Fib retracement；Trend-based fib extension） | 没有 | — | [#695] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
-| 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐） | 没有 | 对象树「绘图」一节逐个列出绘图，还不能多选、分组 | [#896] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
+| 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐；2026-10-15 起可嵌套任意层、拖拽成组、选组即选中全部子项、删组连子项、空组自动消失） | 没有 | 对象树「绘图」一节逐个列出绘图，还不能多选、分组 | [#896] | https://www.tradingview.com/blog/en/nested-drawings-groups-61714/ |
 | 136 | Create limit order (from position tool) | 从仓位工具下限价单（右键 Long/Short position → "Create limit order"，参数自动填入下单面板） | 等后端 | 要账户与下单 | [#842] | https://www.tradingview.com/blog/en/place-orders-via-the-drawings-11927/ |
 | 137 | Reverse position | 多空反转（Long/Short position 一键反向） | 没有 | 有入口：多头 / 空头仓位工具画不了 | [#833] | https://www.tradingview.com/support/solutions/43000744866-how-to-reverse-a-position-drawn-on-a-chart-with-the-long-or-short-position-tool/ |
 | 138 | Drawings persist per symbol | 画图跟着品种保存（换品种画图消失，换回来又出现） | 有 | 图表 › 画图按品种存进面板，跟着工作区存档（use-drawings.ts、PanelInstance.drawings），刷新后还在（流程测试 J03） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -775,12 +778,12 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 2 | Data type switcher | 数据类型切换（Technical indicators rating、Seasonals、News、Trading ideas） | 没有 | 其中 News 要新闻数据 | [#636] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 3 | Compare or Add Symbol | 对比/叠加品种（叠加后纵轴变为百分比（tradingview.com/wiki/Compare）；库：可选价格轴（含 New price scale）或放到新窗格） | 有 | 覆盖层「叠加品种…」（没有键，Shift+C 切到了蜡烛）：相同百分比坐标轴、新价格坐标轴、新面板（compare.ts） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 | 4 | Interval: Ticks | tick 周期（1 / 10 / 100 / 1000 ticks） | 有 | 周期面板「Tick」一节：1 / 10 / 100 / 500 / 1000 笔，「添加自定义…」能加任意笔数 | — | https://www.tradingview.com/support/solutions/43000709225-what-are-tick-based-intervals-for/ |
-| 5 | Interval: Seconds | 秒周期（1 / 5 / 10 / 15 / 30 / 45 秒） | 有 | 周期面板「秒」一节：1 / 5 / 10 / 15 / 30 / 45 秒，「添加自定义…」能加 1–59 秒的任意秒数（模拟行情下能出柱；真实数据源不给的周期要从小周期合成，#225 的 withResample） | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
+| 5 | Interval: Seconds | 秒周期（1 / 5 / 10 / 15 / 30 / 45 秒；2026-11-10 起自定义秒 1–299，顶栏可直接敲 `3S` 回车） | 有 | 周期面板「秒」一节：1 / 5 / 10 / 15 / 30 / 45 秒，「添加自定义…」能加 1–299 秒（整分的并成分钟），图上直接敲 `90s` 回车也行（#2307；模拟行情下能出柱；真实数据源不给的周期要从小周期合成，#225 的 withResample） | — | https://www.tradingview.com/blog/en/supercharts-custom-second-intervals-62312/ |
 | 6 | Interval: Minutes | 分钟（1 / 2 / 3 / 5 / 10 / 15 / 30 / 45） | 有 | 1 / 2 / 3 / 5 / 10 / 15 / 30 / 45 分钟全有 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 7 | Interval: Hours | 小时（1 / 2 / 3 / 4） | 有 | 周期面板「小时」一节：1 / 2 / 3 / 4 / 6 / 8 / 12 小时，「添加自定义…」能加 1–23 小时 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 8 | Interval: Days / Weeks / Months | 日、周、月（1 日、1 周、1 / 3 / 6 / 12 月） | 有 | 周期面板「日以上」一节：1 日、3 日、1 周、1 / 3 / 6 月、1 年，「添加自定义…」能加 1–365 日、1–52 周、1–120 月 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 9 | Interval: Ranges | Range 周期（1 / 10 / 100 / 1000；选中后图表类型切到 Range） | 有 | 周期面板「Range」一节：1 / 10 / 100 / 1000 跳（高低差 N 跳），「添加自定义…」能加任意跳数 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
-| 10 | Add custom interval… | 自定义周期（例如 205 分、82 天、37 周） | 有 | 周期面板顶上「添加自定义…」：类型下拉先列秒 / 分钟 / 小时 / 日 / 周 / 月，再是各种非时间柱，加数字；60 分钟并成 1 小时、24 小时并成 1 日、7 日并成 1 周、12 月并成 1 年，超上限（秒 59、分 1439、时 23、日 365、周 52、月 120）或已有的不保存并写明原因；加进对应的节、行上有删除图标、按用户记住。TradingView 每个单位的实际上限待核对 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
+| 10 | Add custom interval… | 自定义周期（例如 205 分、82 天、37 周） | 有 | 周期面板顶上「添加自定义…」：类型下拉先列秒 / 分钟 / 小时 / 日 / 周 / 月，再是各种非时间柱，加数字；60 分钟并成 1 小时、24 小时并成 1 日、7 日并成 1 周、12 月并成 1 年，超上限（秒 299、分 1439、时 23、日 365、周 52、月 120）或已有的不保存并写明原因；加进对应的节、行上有删除图标、按用户记住。TradingView 每个单位的实际上限待核对 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 11 | Favorite intervals | 收藏周期（星标后出现在顶部工具栏；也能从菜单删掉基础周期） | 有 | 周期面板每行一颗星（时间周期和非时间柱都能收藏），收藏的出现在工具条上，Alt+1–0 切到第 N 个；不能从面板删基础周期 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 12 | Quick interval typing | 键盘直接输入周期（在图上直接敲数字（分钟），最大 1440） | 有 | 图上第一个键是数字或逗号，开「改周期」小框（数字预填，`IntervalInputDialog.tsx`）；不带单位是分钟、最大 1440，可加 s m h d w 和大写 M（`interval-input.ts`），回车切过去，Esc 不改；字母仍是搜品种。小框外观待对照 TradingView 核对 | — | https://www.tradingview.com/support/solutions/43000747934-time-intervals-a-quick-introduction-and-tips/ |
 | 13 | Chart type menu | 图表类型菜单（20 多种，见第 1 节） | 有 | 工具条「图表类型」：16 种分 5 组（含 Footprint、TPO、Order Flow） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
@@ -892,6 +895,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 23 | Mobile touch / multi-touch | 移动端触控（库：支持触摸和多点触控；手机上长按进跟踪模式才显示 OHLC 和指标值） | 部分 | 指针事件支持单指拖动（view/interaction.ts）、窄屏单格显示；没有双指缩放、长按跟踪 | [#914] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 24 | Drag-to-export | 拖出导出（库：需开启 `chart_drag_export`） | 没有 | — | [#913] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 25 | Lightweight Charts feature set | 开源轻量库能力边界（主题、区间切换、图例、多系列对比、浮动/跟踪 tooltip、价格线、多价格轴、实时更新、无限历史、Series markers、插件（Bands、Price alerts 等）；没有内置指标） | 部分 | 引擎有图例接口、多系列比较、价格线、左价格轴、实时更新、往左无限补历史、可画层插件、浮动 tooltip（长按的浮动数据窗、线上的悬停卡）；通用的 series markers 接口 `setSeriesMarkers`（#1820，位置、形状、文字、悬停说明牌、命中），只有深色 | [#157] | https://www.tradingview.com/lightweight-charts/ |
+| 26 | AI range | 框选区间问 AI（2026-11-24 新增：绘图栏 AI range → 图上拖选日期区间 → 三个预设问题或自己写 → 打开 Copilot 面板；选区不进布局与对象树，留在对话里，点它回到那个品种与周期） | 没有 | 有 Agent 与 MCP 端点（#451），没有在图上框一段带着数据问 Agent 的入口 | [#2309] | https://www.tradingview.com/blog/en/ai-range-in-ai-copilot-62954/ |
+| 27 | AI Copilot model switcher | Copilot 换模型（2026-11-16 新增：发送按钮旁切 DeepSeek、GPT、Claude，每个对话可选推理档位） | 没有 | 建议不做：我们的 Agent 是用户自带的，经 MCP 端点接进来，模型由用户那边选 | [#171] | https://www.tradingview.com/blog/en/ai-copilot-claude-chatgpt-deepseek-62292/ |
 
 ## 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件）
 
@@ -944,6 +949,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 7 | Alert name and message placeholders | 告警名与带占位符的消息 | 部分 | 有备注；没有名字和占位符 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
 | 8 | Multi-condition alerts | 多条件组合告警 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
 | 9 | Alert manager and log | 告警管理与触发日志 | 有 | 「告警」面板：生效、已触发、已停止、已过期 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 10 | EPS and revenue alerts | 财报 EPS 与营收告警（2026-11-12 新增：点图上财报徽章设告警；条件：新数据发布、超预期或低于预期某百分比、高于或低于某值；有效期到下次财报或长期） | 等后端 | 要财报数据 | [#173] | https://www.tradingview.com/blog/en/alerts-for-eps-and-revenue-62471/ |
 
 ### 8.4 Layouts（布局）
 
@@ -956,6 +962,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 5 | Copy link | 分享只读链接 | 没有 | 建议不做：要服务器托管布局 | #171 | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 6 | Export chart data | 导出图表数据 CSV | 有 | 图表菜单「导出数据」 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 7 | Drawing templates | 画线模板 | 没有 | 还没有画线 | [#694] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 8 | Tab groups (Desktop) | 标签分组（桌面版 3.5，2026-10-29 起：标签栏建自定义组，最多 10 个；切组时当前组的标签关掉、切回再开；一个窗口一次一组；组存本机；3.5.1 起切组恢复品种与周期） | 没有 | 工作区标签没有分组 | [#2310] | https://www.tradingview.com/blog/en/tab-groups-tradingview-desktop-62832/ |
 
 ### 8.5 Trading（交易面板）
 

@@ -21,6 +21,7 @@ import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
+import { createVenueRegistry } from './exchanges/custom/venues.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { createAlpacaConnectionAdmin } from './exchanges/alpaca/admin.ts'
 import { ALPACA_SOURCE_ID, alpacaAdapter } from './exchanges/alpaca/index.ts'
@@ -38,6 +39,8 @@ import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
+import { createMcpService, type McpService } from './mcp/service.ts'
+import { createPageCallsService, type PageCallsService } from './page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
 import { createWidgetsService, type WidgetsService } from './widgets/route.ts'
@@ -78,6 +81,10 @@ export type ProductionSources = {
   inbox: InboxService
   /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
   tasks: TasksService
+  /** 页面待执行队列（#451）：任务与 MCP 的工具调用停在这里等页面执行；挂在 /page-calls。 */
+  pageCalls: PageCallsService
+  /** 本机服务的 MCP（#451，决策记录 0060）：令牌与工具说明存在数据目录的 mcp-tokens.json、mcp-tools.json。 */
+  mcp: McpService
   /** 监控与告警（#1991 M1）：存档在数据目录的 alerts.json（没有数据目录只在内存）；渠道地址存保险箱，保险箱用不了就不能存渠道。 */
   monitor: MonitorAdmin
   /** 扩展的进程外运行器（#2059）：它们登记的数据集已经进了 sources；同一个宿主交给扩展包管理（createPackAdmin 的 runners），登记 contributes.runners 类别。关服务时跟着 sources.close 一起关。 */
@@ -121,13 +128,19 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
   // token 存在保险箱里（名字 source-<id>）。
   const tokens = createSourceTokens(vault)
+  // 用户登记的场所（#2258）先读，配置里的 venue 才认得。
+  const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log })
   const custom = createCustomSources({
     dataDir,
     reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
     tokenOf: tokens.tokenOf,
+    venues: venues.codes,
     log,
   })
-  custom.load().catch((error: unknown) => log('data-sources could not be read', error))
+  venues
+    .load()
+    .then(() => custom.load())
+    .catch((error: unknown) => log('data-sources could not be read', error))
   // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
   // 美股 Alpaca 行情（#1995）：密钥存保险箱（名字 alpaca-<id>），没配置时数据源显示「未配置」，不出数据
@@ -141,8 +154,11 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     .load()
     .then(() => tdxLocal.refresh())
     .catch((error: unknown) => log('tdx-local could not be read', error))
+  // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
+  const daySeries = createSeriesStore({ dataDir, log })
   const ashare = ashareAdapter({
     dataDir,
+    daySeries,
     historyCache,
     log,
     schedule: dataDir ? systemClock : undefined,
@@ -163,7 +179,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
-      withDaySeries(ashare, { store: createSeriesStore({ dataDir, log }), log }),
+      withDaySeries(ashare, { store: daySeries, log }),
       nasdaqAdapter(),
       alpacaAdapter({
         credentials: alpaca.credentials,
@@ -199,7 +215,9 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   }
   const account = sources.account
   const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
-  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
+  const pageCalls = createPageCallsService()
+  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
+  const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
   const monitor: MonitorService | null = mainScope
     ? createMonitorService({
@@ -239,11 +257,13 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
       },
       log,
     }),
-    dataSources: createDataSourceAdmin(custom, tokens),
+    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
     network,
     chat,
     inbox,
     tasks,
+    pageCalls,
+    mcp,
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),

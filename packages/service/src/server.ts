@@ -34,6 +34,10 @@ import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
 import { routeResearch } from './research/route.ts'
 import { createScriptRunner, type ScriptRunner } from './research/script-runner.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
+import { handleMcp, MCP_PATH, routeMcpAdmin } from './mcp/route.ts'
+import type { McpService } from './mcp/service.ts'
+import { routePageCalls } from './page-calls/route.ts'
+import type { PageCallsService } from './page-calls/queue.ts'
 import { routePacks, type PacksAdmin } from './packs/route.ts'
 import { createDerivativesWatch } from './derivatives-watch.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
@@ -76,6 +80,10 @@ export type ServiceOptions = {
   inbox?: InboxService
   /** 无人值守任务（#1915 第五刀），挂在 /tasks；不给就没有这一族路由。 */
   tasks?: TasksService
+  /** 页面待执行队列（#451，决策记录 0060），挂在 /page-calls；不给就没有这一族路由。任务与 MCP 的工具调用都停在这里等页面执行。 */
+  pageCalls?: PageCallsService
+  /** 本机服务的 MCP（#451，决策记录 0060）：POST /mcp 是 Agent 的入口（自己的三关，Origin 规则与别的接口相反），/mcp/tokens 与 /mcp/tools 给界面；不给就没有这一族路由。 */
+  mcp?: McpService
   /** 扩展的代码部件（#2061）：GET /widgets 列表，加部件子域上的页面与入口脚本；不给就没有。 */
   widgets?: WidgetsService
   /** 监控与告警（#1991 M1），挂在 /monitor；不给就没有这一族路由。 */
@@ -186,6 +194,8 @@ export function createService(options: ServiceOptions): Service {
     const { pathname } = new URL(request.url ?? '/', `http://${LISTEN_HOST}`)
     // 部件子域（w-<随机>.localhost）：不过主接口的 token、Origin 关，也到不了主接口的任何路由；只出部件页与入口脚本。
     if (options.widgets?.claims(request, port)) return options.widgets.serve(request, response)
+    // /mcp 先于下面所有的关：它的 Origin 规则与别的接口相反（不许有），自己过 Host、Origin、MCP 令牌三关，不看运行 token。
+    if (options.mcp && pathname === MCP_PATH) return handleMcp(options.mcp, request, response, port, options.version)
     if (options.site?.claims(request, pathname)) return options.site.route(request, response, port)
     // 同源的 GET 浏览器不带 Origin（只有跨源请求和 POST 等才带）：网页版里界面与服务同源，凭 Sec-Fetch-Site 认出来，按本来源算；
     // 不是浏览器发的请求（没有 Sec-Fetch-Site）照旧算没有 Origin、被拒。
@@ -254,6 +264,10 @@ export function createService(options: ServiceOptions): Service {
       return
     if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routePageCalls(options.pageCalls, request, response, pathname, decision.role, decision.principal, cors))
+      return
+    if (await routeMcpAdmin(options.mcp, request, response, pathname, decision.role, decision.principal, port, cors))
+      return
     if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors)) return
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)

@@ -260,6 +260,10 @@ msgstr "4 小时"
 msgid "5 分钟"
 msgstr "5 分钟"
 
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "A 股分类"
+msgstr "A 股分类"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "Ask（主动买）"
 msgstr "Ask（主动买）"
@@ -267,6 +271,10 @@ msgstr "Ask（主动买）"
 #: src/panels/kit/tape-alerts.ts
 msgid "Bid（主动卖）"
 msgstr "Bid（主动卖）"
+
+#: src/panels/kit/cn-columns.ts
+msgid "ETF"
+msgstr "ETF"
 
 #: src/panels/kit/sound-events.ts
 msgid "Smart Tape 提醒"
@@ -329,6 +337,10 @@ msgstr "丢弃并应用"
 msgid "中音"
 msgstr "中音"
 
+#: src/panels/kit/cn-columns.ts
+msgid "主板"
+msgstr "主板"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "主题色"
 msgstr "主题色"
@@ -364,6 +376,10 @@ msgstr "交易日"
 #: src/panels/kit/SettingsContent.tsx
 msgid "从图上移除"
 msgstr "从图上移除"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgid "代码、拼音首字母或名称…"
+msgstr "代码、拼音首字母或名称…"
 
 #. placeholder {0}: label(step)
 #: src/panels/kit/GroupingTool.tsx
@@ -463,6 +479,10 @@ msgstr "先选中一个模板"
 msgid "先选中或新建一个模板"
 msgstr "先选中或新建一个模板"
 
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "全部"
+msgstr "全部"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "全部显示"
 msgstr "全部显示"
@@ -479,6 +499,10 @@ msgstr "关着（默认）：平仓、反手先弹确认。打开：点了就发
 #: src/panels/kit/SettingsDock.tsx
 msgid "关闭设置"
 msgstr "关闭设置"
+
+#: src/panels/kit/CnSegmentNav.tsx
+msgid "其他市场"
+msgstr "其他市场"
 
 #: src/panels/kit/watchlists.ts
 msgid "最后一个列表不能删"
@@ -563,6 +587,10 @@ msgstr "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 msgid "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 msgstr "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 
+#: src/panels/kit/cn-columns.ts
+msgid "创业板"
+msgstr "创业板"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除"
 msgstr "删除"
@@ -585,6 +613,10 @@ msgstr "删除「{name}」？不可撤销。"
 msgid "加载中"
 msgstr "加载中"
 
+#: src/panels/kit/cn-columns.ts
+msgid "北交所"
+msgstr "北交所"
+
 #: src/panels/kit/common-tools.tsx
 msgid "十字线"
 msgstr "十字线"
@@ -592,6 +624,11 @@ msgstr "十字线"
 #: src/panels/kit/market-status.ts
 msgid "午休"
 msgstr "午休"
+
+#: src/panels/kit/volume-unit.ts
+msgctxt "tooltip"
+msgid "单位同成交量列（当前：{unit}）"
+msgstr "单位同成交量列（当前：{unit}）"
 
 #: src/panels/kit/order-ticket-model.ts
 msgid "卖"
@@ -629,6 +666,10 @@ msgstr "参数不合法"
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "参照"
 msgstr "参照"
+
+#: src/panels/kit/use-cn-columns.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
 
 #: src/panels/kit/ConfirmOrder.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
@@ -782,6 +823,11 @@ msgstr "图上没有指标。"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgctxt "button"
+msgid "在其他市场里找"
+msgstr "在其他市场里找"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
@@ -1073,6 +1119,7 @@ msgid "已隐藏"
 msgstr "已隐藏"
 
 #: src/panels/kit/tape-alerts.ts
+#: src/panels/kit/volume-unit.ts
 msgid "币"
 msgstr "币"
 
@@ -1080,6 +1127,10 @@ msgstr "币"
 msgctxt "qty unit"
 msgid "币"
 msgstr "币"
+
+#: src/panels/kit/volume-unit.ts
+msgid "币 ({base})"
+msgstr "币 ({base})"
 
 #: src/panels/kit/order-ticket-model.ts
 msgid "市价"
@@ -1157,6 +1208,22 @@ msgstr "成交"
 msgid "flow.tooDenseTrades"
 msgstr "成交太密：超过 {max} 笔。少加载一些分钟。"
 
+#: src/panels/kit/volume-unit.ts
+msgid "成交量"
+msgstr "成交量"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交量 ({base})"
+msgstr "成交量 ({base})"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交额"
+msgstr "成交额"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交额 ({quote})"
+msgstr "成交额 ({quote})"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
 msgstr "把当前设置存成新模板…"
@@ -1165,6 +1232,14 @@ msgstr "把当前设置存成新模板…"
 msgctxt "提示音事件"
 msgid "拒单"
 msgstr "拒单"
+
+#: src/panels/kit/volume-unit.ts
+msgid "挂单量"
+msgstr "挂单量"
+
+#: src/panels/kit/volume-unit.ts
+msgid "挂单量 ({base})"
+msgstr "挂单量 ({base})"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
@@ -1296,6 +1371,11 @@ msgctxt "tooltip"
 msgid "断开过的数据源恢复时（第一次连上不响）"
 msgstr "断开过的数据源恢复时（第一次连上不响）"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
+msgid "断开过的本机服务恢复时（第一次连上不响）"
+msgstr "断开过的本机服务恢复时（第一次连上不响）"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "新名字：{name}"
 msgstr "新名字：{name}"
@@ -1394,6 +1474,10 @@ msgstr "未选择"
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
 msgstr "本机服务断开"
+
+#: src/panels/kit/sound-events.ts
+msgid "本机服务连上"
+msgstr "本机服务连上"
 
 #: src/panels/kit/targets.ts
 msgid "权重不能超过 100%"
@@ -1501,6 +1585,11 @@ msgstr "每次"
 msgid "比较的品种"
 msgstr "比较的品种"
 
+#: src/panels/kit/symbol-identity.ts
+msgctxt "tooltip"
+msgid "永续合约（.P）"
+msgstr "永续合约（.P）"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noColumn"
@@ -1569,6 +1658,16 @@ msgstr "没有这个筛选方案"
 #: src/panels/kit/paint-host.ts
 msgid "paint.noPainter"
 msgstr "没有这种面板的画家：{kind}"
+
+#. placeholder {0}: known.spec.name
+#. placeholder {1}: known.source
+#: src/panels/kit/use-cn-columns.ts
+msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+msgstr "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+
+#: src/panels/kit/use-cn-columns.ts
+msgid "没有连接提供数据集 {dataset}"
+msgstr "没有连接提供数据集 {dataset}"
 
 #: src/panels/kit/SymbolBlock.tsx
 msgctxt "button"
@@ -1643,6 +1742,10 @@ msgstr "磁带、成交与强平的提醒命中时"
 #: src/panels/kit/alerts.ts
 msgid "离开通道"
 msgstr "离开通道"
+
+#: src/panels/kit/cn-columns.ts
+msgid "科创板"
+msgstr "科创板"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"
@@ -1819,6 +1922,10 @@ msgstr "表头背景"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
 msgstr "解锁"
+
+#: src/panels/kit/symbol-identity.ts
+msgid "计价 {quote}"
+msgstr "计价 {quote}"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "设为新建面板默认"

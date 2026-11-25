@@ -235,9 +235,15 @@ describe('运行中心', () => {
     const snapshot: EngineSnapshot = {
       ...SNAPSHOT,
       interventions: [
-        { recordedAt: NOW - 60_000, action: 'stop', source: 'panel', reason: '核对仓位' },
-        { recordedAt: NOW - 30_000, action: 'resume', source: 'cli', reason: '核对完成' },
-        { recordedAt: null, action: 'something_new', source: 'panel', reason: 'panel stop (未填)' },
+        { recordedAt: NOW - 60_000, action: 'stop', source: 'panel', reason: '核对仓位', outcome: 'requested' },
+        { recordedAt: NOW - 30_000, action: 'resume', source: 'cli', reason: '核对完成', outcome: 'succeeded' },
+        {
+          recordedAt: null,
+          action: 'something_new',
+          source: 'panel',
+          reason: 'panel stop (未填)',
+          outcome: 'succeeded',
+        },
       ],
     }
     expect(recentInterventions(snapshot)?.map((row) => row.reason)).toEqual([
@@ -246,16 +252,36 @@ describe('运行中心', () => {
       '核对仓位',
     ])
     const html = render(connected(snapshot))
-    for (const head of ['时间', '动作', '来源', '原因'])
+    for (const head of ['时间', '动作', '来源', '结果', '原因'])
       // 表头的字多包了一层（列头可以带小字副标题，KatanaUI#58 所在的版本）。
       expect(html).toContain(
         `<span class="k-grid-head-text"><span class="k-grid-head-name"><span>${head}</span></span></span>`,
       )
     const cells = (needle: string) => html.match(new RegExp(`role="cell"[^>]*>${needle}</div>`, 'g'))?.length ?? 0
-    expect(html).toMatch(/>停止<\/div><div[^>]*>面板<\/div><div[^>]*>核对仓位<\/div>/)
-    expect(html).toMatch(/>解除停止<\/div><div[^>]*>命令行<\/div><div[^>]*>核对完成<\/div>/)
+    expect(html).toMatch(
+      />停止<\/div><div[^>]*>面板<\/div><div[^>]*><span[^>]*>已请求<\/span><\/div><div[^>]*>核对仓位<\/div>/,
+    )
+    expect(html).toMatch(
+      />解除停止<\/div><div[^>]*>命令行<\/div><div[^>]*><span[^>]*>成功<\/span><\/div><div[^>]*>核对完成<\/div>/,
+    )
     expect(cells('something_new')).toBe(1)
     expect(html).not.toContain('引擎未提供')
+  })
+
+  it('干预记录的结果（#1261）：成功写「成功」、已请求写「已请求」，失败的写「失败」并用失败色（类名 is-failed）', () => {
+    const snapshot: EngineSnapshot = {
+      ...SNAPSHOT,
+      interventions: [
+        { recordedAt: NOW - 90_000, action: 'resume', source: 'cli', reason: '核对完成', outcome: 'succeeded' },
+        { recordedAt: NOW - 60_000, action: 'stop', source: 'panel', reason: '收工', outcome: 'requested' },
+        { recordedAt: NOW - 30_000, action: 'stop', source: 'panel', reason: '桥断了', outcome: 'failed' },
+      ],
+    }
+    const html = render(connected(snapshot))
+    expect(html).toContain('<span class="kc-run-outcome is-failed">失败</span>')
+    expect(html).toContain('<span class="kc-run-outcome">已请求</span>')
+    expect(html).toContain('<span class="kc-run-outcome">成功</span>')
+    expect(html.match(/is-failed/g)).toHaveLength(1)
   })
 
   it('等信号的策略：写「等信号」和「平」，不认领没打计划标签的单', () => {

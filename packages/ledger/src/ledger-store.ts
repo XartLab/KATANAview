@@ -15,6 +15,7 @@ import {
   type Changes,
   type LedgerRecords,
   type Message,
+  type OrderState,
   type Origin,
   type RecordKind,
 } from './types.ts'
@@ -79,6 +80,11 @@ export type LedgerQuery = {
   to?: number
   /** trades / orders / cashflows：true 只看待确认批次里的，默认只看已生效的。 */
   pending?: boolean
+  /**
+   * orders：只要这几种状态的（如 working、partial 是还挂着的，#1275）；不给是全部。跟账户、品种一样逐条筛，
+   * 不用 limit 截：只看最近几千条的话，更早下的、还挂着的单子会被截掉。
+   */
+  states?: readonly OrderState[]
   limit?: number
   /** trades / orders / cashflows：默认最旧的在前；desc 是最新的在前（行数超过 limit 时留下最新的）。 */
   order?: 'asc' | 'desc'
@@ -540,6 +546,7 @@ export function createLedger(deps: LedgerDeps) {
                 (o) =>
                   byAccount(o.accountId) &&
                   (!request.instrument || o.instrument === request.instrument) &&
+                  (!request.states || request.states.includes(o.state)) &&
                   inRange(o.createdAt) &&
                   wanted(o.batchId),
               )

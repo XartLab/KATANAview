@@ -51,7 +51,7 @@ describe('市场深度摘要', () => {
     expect(text).toContain('买一 99.50，量 2.50')
     expect(text).toContain('卖一 100.00，量 12.0K')
     expect(text).toContain('价差 0.50')
-    expect(text).toContain('现价 99.80')
+    expect(text).toContain('最新价 99.80')
   })
 
   it('没连上读未连接', () => {
@@ -69,6 +69,7 @@ describe('热力图摘要', () => {
     pxPerLevel: 0,
     history: 'ready',
     gpuError: null,
+    legend: null,
     summary: { price: 99.5, amount: 40, side: 'bid' },
   }
 

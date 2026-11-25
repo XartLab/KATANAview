@@ -948,6 +948,8 @@ export function createTrading(options: TradingOptions): Trading {
       : (CODE_CHECK[failure.code] ?? 'unknown')
 
   const engineOrders: EngineOrderGateway = {
+    // 桥转发 instance.resume 之前问（#1494）：网关还没准备好时算锁着，同 buildState 里的 locked。
+    locked: () => gateway === null || gateway.isLocked(),
     gated: (label) => {
       const account = accountFor(label)
       return (

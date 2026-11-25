@@ -182,6 +182,12 @@ describe('A 股的内置工具', () => {
       'cn-futures-oi',
       'cn-announcements',
       'cn-auction',
+      'cn-sentiment-history',
+      'cn-period-rank',
+      'cn-rps',
+      'cn-new-high',
+      'cn-sina-boards',
+      'cn-board-members',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
