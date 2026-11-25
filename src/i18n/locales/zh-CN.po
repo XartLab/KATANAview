@@ -6282,6 +6282,14 @@ msgstr "原因"
 msgid "service.binance.unknownCause"
 msgstr "原因不明"
 
+#: src/shell/SavedViewOption.tsx
+msgid "去连接"
+msgstr "去连接"
+
+#: src/shell/SavedViewOption.tsx
+msgid "去连接：{name}"
+msgstr "去连接：{name}"
+
 #: src/analysis/RawDataView.tsx
 msgid "参数"
 msgstr "参数"
@@ -7280,6 +7288,10 @@ msgstr "在工作区「{workspace}」加一个 {kind}"
 msgid "在新标签页中打开"
 msgstr "在新标签页中打开"
 
+#: src/shell/AlertToasts.tsx
+msgid "在新格子打开"
+msgstr "在新格子打开"
+
 #: src/panels/panel-menu.tsx
 msgid "在新窗口中打开"
 msgstr "在新窗口中打开"
@@ -7288,10 +7300,6 @@ msgstr "在新窗口中打开"
 msgctxt "tooltip"
 msgid "在新窗口打开"
 msgstr "在新窗口打开"
-#: src/shell/AlertToasts.tsx
-msgid "在新格子打开"
-msgstr "在新格子打开"
-
 
 #. placeholder {0}: nameOf(item)
 #: src/shell/WorkspaceMenu.tsx
@@ -8008,6 +8016,10 @@ msgstr "工作区区域"
 msgid "工作区市场"
 msgstr "工作区市场"
 
+#: src/shell/pane-full-notice.ts
+msgid "工作区开满了，新建不了"
+msgstr "工作区开满了，新建不了"
+
 #: src/shell/WorkspaceQuickMenu.tsx
 msgid "工作区快捷菜单"
 msgstr "工作区快捷菜单"
@@ -8016,10 +8028,6 @@ msgstr "工作区快捷菜单"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.menu.name"
 msgstr "工作区快捷菜单"
-#: src/shell/pane-full-notice.ts
-msgid "工作区开满了，新建不了"
-msgstr "工作区开满了，新建不了"
-
 
 #: src/shell/MainMenu.tsx
 #: src/shell/WorkspaceTour.tsx
@@ -9576,6 +9584,10 @@ msgstr "报价时刻"
 msgid "报头只能在第 0 行，这一格在第 {0} 行"
 msgstr "报头只能在第 0 行，这一格在第 {0} 行"
 
+#: src/shell/pane-full-notice.ts
+msgid "拆不出新格子"
+msgstr "拆不出新格子"
+
 #: src/panels/panel-menu.tsx
 msgid "拆分与合并"
 msgstr "拆分与合并"
@@ -9583,10 +9595,6 @@ msgstr "拆分与合并"
 #: src/analysis/ashare-tools.ts
 msgid "拉升与新高"
 msgstr "拉升与新高"
-
-#: src/shell/pane-full-notice.ts
-msgid "拆不出新格子"
-msgstr "拆不出新格子"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "拒绝"
@@ -10419,6 +10427,10 @@ msgstr "新增 {added} 行，删除 {removed} 行"
 msgid "新工作区"
 msgstr "新工作区"
 
+#: src/shell/pane-full-notice.ts
+msgid "新工作区建好了，面板没加进去"
+msgstr "新工作区建好了，面板没加进去"
+
 #: src/analysis/tools.ts
 msgid "新工具的编号不合法"
 msgstr "新工具的编号不合法"
@@ -10426,10 +10438,6 @@ msgstr "新工具的编号不合法"
 #: src/shell/AddMenu.tsx
 msgid "新建"
 msgstr "新建"
-
-#: src/shell/pane-full-notice.ts
-msgid "新工作区建好了，面板没加进去"
-msgstr "新工作区建好了，面板没加进去"
 
 #: src/shell/AddMenu.tsx
 msgctxt "tooltip"
@@ -10440,6 +10448,10 @@ msgstr "新建"
 msgid "新建工作区"
 msgstr "新建工作区"
 
+#: src/shell/AlertToasts.tsx
+msgid "新建工作区打开"
+msgstr "新建工作区打开"
+
 #: src/shell/AlertDialog.tsx
 msgid "新建提醒"
 msgstr "新建提醒"
@@ -10448,10 +10460,6 @@ msgstr "新建提醒"
 msgctxt "tooltip"
 msgid "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
 msgstr "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
-#: src/shell/AlertToasts.tsx
-msgid "新建工作区打开"
-msgstr "新建工作区打开"
-
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "新建语言"
@@ -10470,6 +10478,10 @@ msgstr "新数量不能小于已成交的量"
 msgid "新标签"
 msgstr "新标签"
 
+#: src/shell/pane-full-notice.ts
+msgid "新格子拆出来了，面板没加进去"
+msgstr "新格子拆出来了，面板没加进去"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "新浪板块"
@@ -10478,10 +10490,6 @@ msgstr "新浪板块"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.title"
-#: src/shell/pane-full-notice.ts
-msgid "新格子拆出来了，面板没加进去"
-msgstr "新格子拆出来了，面板没加进去"
-
 msgstr "新浪板块"
 
 #: src/analysis/history-tools.ts
@@ -10541,15 +10549,6 @@ msgstr "无"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "无异常"
 msgstr "无异常"
-
-#: src/shell/SymbolSearch.tsx
-msgid "无数据源"
-msgstr "无数据源"
-
-#. placeholder {0}: translateText(item.name)
-#: src/shell/SymbolSearch.tsx
-msgid "无数据源，添加连接：{0}"
-msgstr "无数据源，添加连接：{0}"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -14000,6 +13999,10 @@ msgstr "缩小"
 msgid "ledger.backup.missingKind"
 msgstr "缺 {kind}"
 
+#: src/shell/SavedViewOption.tsx
+msgid "缺 {name} 连接"
+msgstr "缺 {name} 连接"
+
 #: src/connections/connection-state.ts
 msgid "缺 token：打开设置，填好 token 再保存。"
 msgstr "缺 token：打开设置，填好 token 再保存。"
@@ -15722,13 +15725,13 @@ msgstr "这一条没有阈值"
 msgid "这一条看的是在不在，没有阈值"
 msgstr "这一条看的是在不在，没有阈值"
 
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.invalid.replayHasAccount"
 #: src/shell/AlertToasts.tsx
 msgid "这一格放不下了"
 msgstr "这一格放不下了"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.replayHasAccount"
 msgstr "这一段回放已经有回放账户了"
 
 #. js-lingui-explicit-id

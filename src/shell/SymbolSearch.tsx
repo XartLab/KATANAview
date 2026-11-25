@@ -16,23 +16,8 @@ import { ChangeText, formatPrice } from '@katana-ui/react/quant'
 import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { translateText } from '../i18n/translate-message'
-import {
-  Activity,
-  Building2,
-  Check,
-  ChevronDown,
-  Coins,
-  Globe,
-  Landmark,
-  Layers,
-  LayoutGrid,
-  Search,
-  SquareFunction,
-  Star,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
-import { Fragment, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Check, ChevronDown, Coins, Globe, Search, SquareFunction, Star, X } from 'lucide-react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   CN_VENUES,
@@ -68,6 +53,7 @@ import { Button } from '../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
 import { Led } from '../ui/Led'
 import { effectiveFilter, providerForView, visibleViews } from './saved-views'
+import { SavedViewOption } from './SavedViewOption'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
@@ -84,15 +70,6 @@ const COMPARE = [
   ['pane', msg`新面板`],
 ] as const
 type Compare = (typeof COMPARE)[number][0]
-
-const VIEW_ICONS: Record<string, LucideIcon> = {
-  all: LayoutGrid,
-  hyperliquid: Activity,
-  cme: Layers,
-  us: Landmark,
-  hk: Building2,
-  ashare: Building2,
-}
 
 type Instruments = Extract<ShellDialog, { type: 'instruments' }>
 
@@ -307,41 +284,20 @@ export function SymbolSearch({
             <section>
               <div className="kc-ss-eyebrow">{t`已保存视图`}</div>
               <div className="kc-ss-options" role="radiogroup" aria-label={t`已保存视图`}>
-                {views.map(({ view: item, backed }) => {
-                  const Icon = VIEW_ICONS[item.id] ?? LayoutGrid
-                  const radio = (
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={view === item.id}
-                      onClick={() => {
-                        // 别的市场的视图：离开 A 股语境；点 A 股视图是回到 A 股语境。
-                        setLeftCn(item.id !== 'ashare')
-                        setFilter(applyView(item.id))
-                      }}
-                    >
-                      <Icon />
-                      <span>{translateText(item.name)}</span>
-                      {view === item.id && <Check className="kc-ss-check" />}
-                    </button>
-                  )
-                  if (backed) return <Fragment key={item.id}>{radio}</Fragment>
-                  // 没数据源的视图：「无数据源」是个按钮（#1652），点了打开添加连接表单并预选能供这个视图的提供方；
-                  // 按钮里不能再套按钮，所以它是单选钮的兄弟。
-                  return (
-                    <div className="kc-ss-view" role="none" key={item.id}>
-                      {radio}
-                      <button
-                        type="button"
-                        className="kc-ss-hint"
-                        aria-label={t`无数据源，添加连接：${translateText(item.name)}`}
-                        onClick={() => onAddConnection(providerForView(item, sources))}
-                      >
-                        {t`无数据源`}
-                      </button>
-                    </div>
-                  )
-                })}
+                {views.map(({ view: item, backed }) => (
+                  <SavedViewOption
+                    key={item.id}
+                    view={item}
+                    backed={backed}
+                    selected={view === item.id}
+                    onSelect={() => {
+                      // 别的市场的视图：离开 A 股语境；点 A 股视图是回到 A 股语境。
+                      setLeftCn(item.id !== 'ashare')
+                      setFilter(applyView(item.id))
+                    }}
+                    onConnect={() => onAddConnection(providerForView(item, sources))}
+                  />
+                ))}
               </div>
             </section>
             {!cn && <hr />}
