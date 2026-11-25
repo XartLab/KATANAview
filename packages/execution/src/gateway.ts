@@ -1396,6 +1396,13 @@ export function createGateway(deps: GatewayDeps) {
     order: orderOf,
     account: accountOf,
     liveOrders: (accountId) => ordersOf(accountId).filter(isLiveOrder),
+    legsOf: (orderId) => {
+      const order = orderOf(orderId)
+      const group = order?.exchangeOrderId ?? ''
+      return order && group.startsWith('bracket:')
+        ? ordersOf(order.accountId).filter((item) => item.exchangeOrderId === group && exitLegOf(item) !== null)
+        : []
+    },
     unverified: () => ordersOf().filter((order) => isLiveOrder(order) && deps.isUnverified?.(order.id) === true),
     net: netQty,
     buys: (accountId, instrument) =>

@@ -199,9 +199,14 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     lookup
       .liveOrders(order.accountId)
       .filter((item) => item.id !== order.id && item.exchangeOrderId === order.exchangeOrderId)
-  /** 括号单的止盈止损共用一个 attachAlgoClOrdId（paramsOf）：止盈那张的客户端号，没有止盈就是止损的。 */
-  const pairClientId = (pair: readonly Order[]): string =>
-    lookup.clientId((pair.find((item) => exitLegOf(item)?.leg === 'takeProfit') ?? pair[0]).id)
+  /**
+   * 括号单的止盈止损共用一个 attachAlgoClOrdId（paramsOf）：止盈那张的客户端号，没有止盈就是止损的。
+   * 在全部子单里找（含已结束的）：止盈那张已经结束、只剩止损还挂着时，号还是止盈的。
+   */
+  const pairClientId = (order: Order): string => {
+    const legs = lookup.legsOf(order.id)
+    return lookup.clientId((legs.find((item) => exitLegOf(item)?.leg === 'takeProfit') ?? order).id)
+  }
   const childrenOf = (order: Order): Order[] =>
     lookup.liveOrders(order.accountId).filter((item) => item.exchangeOrderId === `bracket:${order.id}`)
 
@@ -577,7 +582,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         if (order.state === 'canceled' || order.state === 'filled' || order.state === 'rejected')
           return { ok: true, pending: true }
         const pair = [order, ...siblingsOf(order)]
-        void rest.cancelAlgo({ instId: meta.instId, algoClOrdId: pairClientId(pair) }).then((outcome) => {
+        void rest.cancelAlgo({ instId: meta.instId, algoClOrdId: pairClientId(order) }).then((outcome) => {
           if (outcome.kind !== 'ok') {
             log(
               `OKX 撤止盈止损没成功（${outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : outcome.message}）：${order.id}`,

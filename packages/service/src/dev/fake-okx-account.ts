@@ -88,14 +88,23 @@ export type FakeAccount = {
    * 随单挂的止盈止损被触发：按触发后市价平掉对应的仓位（成交、推送、持仓都更新）。
    * 同一项里带 tp 与 sl 的（OCO）要用 leg 指明触发的是哪一边，成交价取那一边的触发价；触发后这一项就结束了（对侧跟着没了）。
    * 没带 sz 的随单算法单，数量是父单到现在为止的成交量（假 OKX 按「按成交量挂」建模，真 OKX 待模拟盘核对）。
+   * options.fill 为 false：触发出来的单挂着不成交（测试自己用 api.cancel 撤掉就是零成交结束）；options.actualSide 为 false：推送里不带 actualSide；
+   * options.fillPx：成交价不取触发价；options.orderSz：触发出来的委托写的数量不是持仓数量（现货市价买的 sz 是计价币数量）。
+   * 返回触发出来的那张委托的交易所委托号。
    */
-  triggerAlgo(attachAlgoClOrdId: string, leg?: 'tp' | 'sl'): void
+  triggerAlgo(
+    attachAlgoClOrdId: string,
+    leg?: 'tp' | 'sl',
+    options?: { fill?: boolean; actualSide?: boolean; fillPx?: string; orderSz?: string },
+  ): string
   /** 假 OKX 里某品种某条腿现在的持仓张数（净持仓带符号，双向持仓每条腿是正数）；没有是 '0'。 */
   positionSize(instId: string, posSide?: 'long' | 'short' | 'net'): string
   /** 随单算法单现在的数量（张）：带 sz 的是那个 sz，没带的是父单已成交量；不存在是 null。 */
   algoSize(attachAlgoClOrdId: string): string | null
-  /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）。 */
+  /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）；随单挂的止盈止损（OCO 一整项）也一样。 */
   cancelAlgo(algoClOrdId: string): void
+  /** 交易所侧的算法单触发后没下成（order_failed）：推 orders-algo，不下触发单。 */
+  failAlgo(algoClOrdId: string): void
   /** 服务端所有已知的成交（按 billId 升序），测试拿它当「该有的」标准答案。 */
   allFills(): readonly OkxFillRaw[]
 }
@@ -484,17 +493,21 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     return success({ algoId, algoClOrdId })
   }
 
-  /** orders-algo 频道的推送：一张条件单现在的状态（只有单独下的条件单有算法单号，随单挂的不推）。 */
-  function pushAlgo(key: string) {
+  /**
+   * orders-algo 频道的推送：一张算法单现在的状态。随单挂的止盈止损也推（没有单独的算法单号，用 ATT- 加客户端号顶）；
+   * 触发时 extra 带 actualSide 等（OKX 文档：只有 oco 与条件单才有，待核对）。
+   */
+  function pushAlgo(key: string, extra: Record<string, string> = {}) {
     const algo = algos.get(key)
-    if (!algo || algo.algoId === undefined) return
+    if (!algo) return
     hooks.push('orders-algo', [
       {
-        algoId: algo.algoId,
+        algoId: algo.algoId ?? `ATT-${algo.algoClOrdId}`,
         algoClOrdId: algo.algoClOrdId,
         instId: algo.instId,
         state: algo.state,
         uTime: String(tick()),
+        ...extra,
       },
     ])
   }
@@ -715,6 +728,12 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     dropNextResponse(path, options) {
       dropping.set(path, options)
     },
+    failAlgo(id) {
+      const algo = algos.get(id)
+      if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
+      algos.set(id, { ...algo, state: 'order_failed' })
+      pushAlgo(id)
+    },
     cancelAlgo(id) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
@@ -728,7 +747,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       const algo = algos.get(id)
       return algo ? algoSz(algo) : null
     },
-    triggerAlgo(id, leg) {
+    triggerAlgo(id, leg, options) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
       const both = algo.tpTriggerPx !== undefined && algo.slTriggerPx !== undefined
@@ -738,7 +757,13 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       const triggerPx =
         leg === 'tp' ? algo.tpTriggerPx : leg === 'sl' ? algo.slTriggerPx : (algo.tpTriggerPx ?? algo.slTriggerPx)
       algos.set(id, { ...algo, state: 'effective' })
-      pushAlgo(id)
+      // 同一项里带 tp 与 sl 的（OCO）推 actualSide（触发的是哪一边）；只带一边的条件单没有这个字段
+      pushAlgo(
+        id,
+        both && options?.actualSide !== false
+          ? { actualSide: leg as string, actualSz: sz, actualPx: triggerPx ?? '' }
+          : {},
+      )
       // 触发后是一张市价单（没有 clOrdId，带 algoClOrdId），成交把持仓平掉；成交价取触发价（没有触发价的条件单取最新价）
       const ordId = `FO${(tradeSeq += 1)}`
       const placed = api.placeOrder(
@@ -748,7 +773,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           side: algo.side,
           ordType: algo.orderPx && algo.orderPx !== '-1' ? 'limit' : 'market',
           px: algo.orderPx && algo.orderPx !== '-1' ? algo.orderPx : '',
-          sz,
+          sz: options?.orderSz ?? sz,
           ...(algo.posSide === 'net' ? {} : { posSide: algo.posSide }),
           algoClOrdId: id,
         } as never,
@@ -758,7 +783,9 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       const crossed =
         placed.ordType === 'market' ||
         (algo.side === 'buy' ? Number(placed.px) >= Number(lastPrice) : Number(placed.px) <= Number(lastPrice))
-      if (crossed) execute(placed, placed.ordType === 'market' ? (triggerPx ?? lastPrice) : placed.px, sz)
+      if (options?.fill !== false && crossed)
+        execute(placed, options?.fillPx ?? (placed.ordType === 'market' ? (triggerPx ?? lastPrice) : placed.px), sz)
+      return ordId
     },
     allFills: () => fills,
     seedHolding(options) {
