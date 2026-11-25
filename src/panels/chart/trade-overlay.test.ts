@@ -394,7 +394,7 @@ describe('成交箭头', () => {
 })
 
 describe('平时图上只读委托线要的委托（#1275）', () => {
-  // 「功能不在就会失败」：把 idleOrders 换回「最近 5000 条再筛」（queryAll 带 limit: 5000、order: 'desc'），这条立刻红。
+  // 「功能不在就会失败」：idleOrders 不按状态查（换回查全部委托再交给 idleTradePlan 筛），它给出的就不止那一张挂单，这条立刻红。
   it('台账里有 5001 条已成交委托，加上更早的一条挂单：那条挂单进了委托线计划，也画出了线', async () => {
     const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
     await ledger.ready
