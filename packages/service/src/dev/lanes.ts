@@ -24,6 +24,8 @@ import { createScope, type SourceAdapter, type SourceHub, type SourceScope } fro
 import { backfillInbox } from '../inbox/backfill.ts'
 import type { InboxService } from '../inbox/route.ts'
 import type { TasksService } from '../tasks/route.ts'
+import type { McpService } from '../mcp/service.ts'
+import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTrading } from '../trading/ops.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
@@ -94,6 +96,8 @@ export function createLanes({
   engine,
   inbox,
   tasks,
+  pageCalls,
+  mcp,
   packs,
 }: {
   adapters: readonly SourceAdapter[]
@@ -103,6 +107,9 @@ export function createLanes({
   inbox?: InboxService
   /** 无人值守任务：每条车道用自己的手动时钟调度（setTime 拨到点，任务就触发）；回补报告也触发事件任务。 */
   tasks?: TasksService
+  /** 页面待执行队列与 MCP 令牌：每条车道各一份，车道没了就清掉。 */
+  pageCalls?: PageCallsService
+  mcp?: McpService
   /** 扩展包登记表：给了就有 /__test/packs（装、卸夹具包）。 */
   packs?: PackRegistry
   /** 不给车道就没有交易模块。 */
@@ -169,6 +176,8 @@ export function createLanes({
   function remove(lane: Lane) {
     tasks?.detach(lane.id)
     lane.watch?.close()
+    pageCalls?.detach(lane.id)
+    mcp?.detach(lane.id)
     lanes.delete(lane.id)
     byToken.delete(digest(lane.token).toString('base64url'))
     byToken.delete(digest(lane.agentToken).toString('base64url'))

@@ -34,7 +34,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Chart | 图表（Home tab 模块；默认蜡烛图；Instruments Manager 选品种） | 有 | 图表面板（新面板 › 图表，src/panels/chart/）；选品种走品种搜索 | — | [KB-home]; [KB-charting] |
-| 2 | Smart DOM | 智能盘口（下单与盘口分析；KB 列出 21 列，另有 Sessions 列（第 5 节）） | 部分 | 市场深度面板（dom）：6 列（买单/主动买/价格/主动卖/卖单/Delta）、价位合并、回到中间；缺 ATAS 其余列与 Sessions 列，盘口下单等后端 | [#880] | [KB-home]; [KB-domov] |
+| 2 | Smart DOM | 智能盘口（下单与盘口分析；KB 列出 21 列，另有 Sessions 列（第 5 节）） | 部分 | 市场深度面板（dom）：6 列（买挂单/主动买/价格/主动卖/卖挂单/Delta，列头有说明）、价位合并、回到中间；缺 ATAS 其余列与 Sessions 列，盘口下单等后端 | [#880] | [KB-home]; [KB-domov] |
 | 3 | Smart Tape | 智能成交带（聚合逐笔为真实市价单，按量过滤） | 有 | 智能磁带面板（smartTape）：累计成交（同毫秒同方向合并）、量范围过滤；细项见第 6 节 | — | [KB-home]; [KB-tape] |
 | 4 | Bid/Ask Tape | 买卖价成交带（按价差记录 Bid/Ask 与成交量；X 8.0.14.602 独立模块） | 有 | Bid/Ask Tape 面板（bidAskTape） | — | [KB-batape]; [CL-X] |
 | 5 | All Prices | 全价位统计（按价位统计 Volume/Trades/Bid/Ask/Delta；已迁入 X） | 有 | 所有价格面板（allPrices） | — | [KB-allprices]; [CL-X] |
@@ -92,7 +92,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 10 | Magnifier Mode | 放大镜（局部放大足迹；工具条或热键） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项）；#835 里还没动，要先定放大镜的形态 | [#161] | [KB-chartwin] |
 | 11 | Overlay Mode | 多品种叠加（每品种独立颜色/刻度/透明度/价格轴；指标与手动下单仅主品种（8.0.15）） | 部分 | 比较品种（compare.ts）：各自颜色、线/面积/蜡烛/美国线、主图价格轴或新价格坐标轴（左轴）；指标只算主品种；缺透明度 | [#153] | [CL-15]; [KB-chartwin] |
 | 12 | Minute | 分钟周期（例 3 = 3 分钟） | 有 | 周期面板「分钟」一节：1/2/3/5/10/15/30/45 分钟，「添加自定义…」能加 1–1439 分钟的任意分钟数（60 分钟并成 1 小时） | — | [KB-periods] |
-| 13 | Seconds | 秒周期（例 45 秒） | 有 | 周期面板「秒」一节：1/5/10/15/30/45 秒，「添加自定义…」能加 1–59 秒 | — | [KB-periods] |
+| 13 | Seconds | 秒周期（例 45 秒） | 有 | 周期面板「秒」一节：1/5/10/15/30/45 秒，「添加自定义…」能加 1–299 秒（整分的并成分钟） | — | [KB-periods] |
 | 14 | Tick | 笔数周期（例 144 笔一根） | 有 | 周期面板「Tick」一节：1 / 10 / 100 / 500 / 1000，「添加自定义…」任意大小（大小 = 笔数，trade-bars.ts） | — | [KB-periods] |
 | 15 | Volume | 成交量周期（例 500 手一根） | 有 | 周期面板「Volume」一节：100 / 300 / 500 / 1000，可添加自定义 | — | [KB-periods] |
 | 16 | Delta | Delta 周期（主动买卖差达值成柱） | 有 | 周期面板「Delta」一节：100 / 500 / 1000 / 1500，可添加自定义 | — | [KB-periods] |
@@ -226,7 +226,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 14 | CVD pro / Market Power | 分层 CVD | 没有 | 有入口：指标库「CVD pro 市场力量」（cvd-pro，没有算法） | [#860] | [`Technical/MarketPower.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MarketPower.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602424) |
 | 15 | CVD pro(multi) / Multi Market Powers | 多阈值 CVD | 没有 | 有入口：指标库「CVD pro 多品种」（cvd-pro-multi，没有算法） | [#860] | [`Technical/MultiMarketPower.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MultiMarketPower.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602434) |
 | 16 | Delta | Delta 柱（Candles/HighLow/Histogram/Bars；Bar Direction、Delta Type 过滤；反转告警） | 部分 | 指标 delta：蜡烛/高低柱/柱状/美国线、绝对值、方向与正负过滤、最小值、背离、吸收；缺反转告警 | [#831] | [`Technical/Delta.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Delta.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602362) |
-| 17 | Delta Strength | Delta 强度 | 有 | 指标 delta-strength：按收盘 Delta 占柱内 Delta 极值的比例（默认 90%–98%）在主图画点，正 Delta 在最低价下方画涨色点、负 Delta 在最高价上方画跌色点，正负两边可分别按 K 线涨跌过滤；点比 ATAS 多往外挪 6px；没有逐笔（没有柱内 Delta 高低）的柱不画 | [#611] | [`Technical/DeltaStrength.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaStrength.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602363) |
+| 17 | Delta Strength | Delta 强度 | 有 | 指标 delta-strength：按收盘 Delta 占柱内 Delta 极值的比例（默认 90%–98%）在主图画点，正 Delta 在最低价下方画涨色点、负 Delta 在最高价上方画跌色点，正负两边可分别按 K 线涨跌过滤；点比 ATAS 多往外挪 6px；没有逐笔（没有柱内 Delta 高低）的柱不画；「启用最大值」「启用最小值」两个开关对正负两边都生效，跟 ATAS 不同（ATAS 的负 Delta 一边不看开关，关一个只影响一半的点，界面选项跟效果对不上，#1149） | [#611] | [`Technical/DeltaStrength.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaStrength.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602363) |
 | 18 | Delta Turnaround | Delta 反转 | 部分 | 指标 delta-turnaround：两根阳线后创新高的负 Delta 阴线画向下箭头、反过来画向上箭头，两边可分别关；缺告警 | [#831] | [`Technical/DeltaTurnaround.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaTurnaround.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602364) |
 | 19 | Dynamic Levels | 动态 POC/VA（Bid/Ask/Delta/Volume/Ticks/Time/TPO；Hourly…All；告警） | 没有 | 有入口：指标库「动态价位」（dynamic-levels，没有算法） | [#608] | [`Technical/DynamicLevels.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevels.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602380) |
 | 20 | Dynamic Levels Channel | 动态水平通道 | 没有 | 有入口：指标库「动态价位通道」（dynamic-levels-channel，没有算法） | [#609] | [`Technical/DynamicLevelsChannel.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevelsChannel.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602381) |
@@ -680,13 +680,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 5. Smart DOM（智能盘口）
 
-我们的对应面板是「市场深度」（`src/panels/dom/`），照 OpenMarket 的 Order Book DOM：六列（买单、主动买、价格、主动卖、卖单、Delta）；有能下单的交易所账户时加「我的挂单」列与顶部交易条，在盘口上点价下单、拖单改价、撤单、平仓（#1700）。
+我们的对应面板是「市场深度」（`src/panels/dom/`），照 OpenMarket 的 Order Book DOM：六列（买挂单、主动买、价格、主动卖、卖挂单、Delta）；有能下单的交易所账户时加「我的挂单」列与顶部交易条，在盘口上点价下单、拖单改价、撤单、平仓（#1700）。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Price (column) | 价格列（最新成交与持仓量/方向/均价/盈亏；7.0.9 按最优价算 PnL） | 部分 | 市场深度 › 价格列，买一那行加粗、上下亮线；最新成交那一档左边一条按买卖着色的竖条（`dom-draw.ts`）；有持仓时开仓均价那一档描一圈蓝框、写「多 3」（#1732，证据 e2e/dom-position.spec.ts）；按最优价算 PnL 没有 | [#738] | [KB-cols]; [CL-709] |
-| 2 | Bids (column) | 买盘列（Volume / Number of applications / Average volume） | 部分 | 买单列，只有量（币或美元），带热力条；挂单笔数、平均量要逐单数据 | [#164] | [KB-cols] |
-| 3 | Asks (column) | 卖盘列（同 Bids） | 部分 | 卖单列，同上 | [#164] | [KB-cols] |
+| 2 | Bids (column) | 买盘列（Volume / Number of applications / Average volume） | 部分 | 买挂单列，只有量（币或美元），带热力条；挂单笔数、平均量要逐单数据 | [#164] | [KB-cols] |
+| 3 | Asks (column) | 卖盘列（同 Bids） | 部分 | 卖挂单列，同上 | [#164] | [KB-cols] |
 | 4 | Bid/Ask Ladder (column) | 单列买卖梯（Show Unavailable Rows；左键买右键卖） | 部分 | 买卖仍分两列，左键点价下单：点买单列 / 卖单列、或点别的列时按价在市价哪一边定买卖，市价另一侧是止损单（买止损在上、卖止损在下）；没有右键卖、单列梯、Show Unavailable Rows；证据 e2e/dom-trading.spec.ts | [#742] | [KB-cols]; [ATAS-domupd] |
 | 5 | My orders | 我的订单（全部活动限价/止损单） | 有 | 盘口「我的挂单」列（有交易账户时出现）：这个账户在这个品种上全部挂着的限价 / 止损单，按档位归行写未成交数量（止损前加 S），买绿卖红；读屏摘要里写「我的挂单」；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
 | 6 | My buy orders | 我的买单（X 钮撤买单） | 有 | 挂单列里买单格最右一截是叉，点它撤这一档的买单；中键或 Ctrl+点某一档撤那一档全部挂单；顶部「撤全部」撤这个品种全部；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols]; [KB-tfdom] |
@@ -1023,7 +1023,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 11 | Horizontal price alert line from context menu | 右键告警线（7.0.9；官网称 On-Chart Levels） | 有 | 图上右键「在 <价> 添加告警…」、Alt+A；告警线可拖改价、双击编辑 | — | [CL-709]; [ATAS-alerts] |
 | 12 | Widget sound alerts | 小组件声音告警（DOM Pressure 阈值、Market Pressure 压力/失衡、Price Change 阈值） | 没有 | 这三个小组件我们没有；成交与强平面板有新行提示音（另一回事） | [#864] | [KB-domp]; [KB-mp]; [KB-pc] |
 | 13 | Risk Management notifications | 风控通知（Notification Only 模式） | 等后端 | 要账户与风控 | [#933] | [KB-risk] |
-| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 部分 | 数据源连上（断开后恢复）、数据源断开、本机服务断开有声音，10 秒内的抖动只响一次；账户连 / 断等账户接入，订单类声音在事件表里登记了、等交易接入 | [#744] | [KB-sound] |
+| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 部分 | 数据源连上（断开后恢复）、数据源断开、本机服务连上（断开后恢复，#1307）与断开有声音，10 秒内的抖动只响一次；账户连 / 断等账户接入，订单类声音在事件表里登记了、等交易接入 | [#744] | [KB-sound] |
 | 15 | Data delay notifications | 延迟告警（Warning/Critical Latency、Notification Level/Period、NTP Server） | 没有 | 没有 | [#746] | [KB-common] |
 | 16 | Channel: audio signal | 声音 | 有 | 价格告警「叮咚」、磁带提醒轻提醒；顶栏喇叭一键静音 | — | [KB-alerts] |
 | 17 | Channel: Alerts window | 告警窗口（Home → Alerts） | 有 | 告警面板（菜单 › 告警，在当前格子里打开）：列表、状态筛选、触发记录、磁带提醒汇总 | — | [KB-alerts] |

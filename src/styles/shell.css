@@ -501,6 +501,60 @@
   stroke: currentColor;
   stroke-width: 1;
 }
+/* 工作区教程（#2290）：高亮框照全局焦点环（2px 实线、外移 2px），颜色用焦点角括号的橙色，不挡点击。 */
+.kc-tour-ring {
+  position: fixed;
+  /* 卡片是 z-50（下面 .kc-tour-pop）：框压在工作区上面、卡片下面，卡片盖住框的地方看得见卡片。 */
+  z-index: 49;
+  border-radius: 4px;
+  outline: 2px solid var(--signal-orange);
+  outline-offset: 2px;
+  pointer-events: none;
+}
+/* 卡片的皮肤照 @katana-ui/react 弹层的 panel 皮肤（primitives/popover.tsx，2026-11-23 读）：宽 288 · 内边 12 · 圆角 overlay · 7% 白边 · 0 16 48 + 0 2 8 阴影，层级 z-50。
+   卡片不用 Popover（WorkspaceTour.tsx 写了为什么），那份皮肤是 Tailwind 类、没导出，所以在这里照写一份；入场动效与盒模型经 data-slot 接弹层的。 */
+.kc-tour-pop {
+  z-index: 50;
+  width: 288px;
+  padding: var(--space-3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  background: var(--bg-400);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  outline: 0;
+}
+.kc-tour-count {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-tour-title {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  line-height: 1.3;
+}
+.kc-tour-points {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding-left: 1.1em;
+  color: var(--ink-200);
+  font-size: var(--text-data-size);
+}
+.kc-tour-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.kc-tour-actions .lnk {
+  margin-right: auto;
+}
 .kc-pinned-tools {
   display: flex;
   align-items: center;
@@ -1060,6 +1114,15 @@ html.is-pane-dragging * {
   font: var(--text-data) var(--font-sans);
   font-weight: 600;
   user-select: none;
+}
+/* 没在前面的页签有事时的灯（#2291）：在名字前面，左边留名字原来的 8px，灯和字之间取一半。 */
+.kc-widget-tab-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding-left: 8px;
+}
+.kc-widget-tab-mark + .kc-widget-tab-label {
+  padding-left: 4px;
 }
 /* × 悬停才出（当前标签常在）。位置一直留着：悬停时标签不变宽、字不被盖。 */
 .kc-widget-tab-close {
@@ -1792,6 +1855,25 @@ html.is-pane-dragging * {
 }
 .kc-gate-readout .k-lcd.is-empty > .v {
   text-align: center;
+}
+/* 工作区列表（#1351）：自选的行皮（kc-wl-grid / kc-wl-row，panel.css），两列：名字、「在其他窗口」。最多 8 个工作区（MAX_WORKSPACES），不滚。 */
+.kc-gate-workspaces {
+  --inset-x: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-top: 1px solid var(--line-100);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-gate-workspaces .kc-wl-col {
+  align-items: center;
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-gate-workspaces .kc-wl-col.is-end {
+  justify-content: flex-end;
+  color: var(--ink-300);
 }
 .kc-gate-actions {
   display: flex;

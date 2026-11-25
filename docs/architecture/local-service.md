@@ -600,6 +600,27 @@ datasets:
 - **token**：走 `/credentials/<id>`（同交易所密钥那一族，要 token 的连接才有），存进保险箱，名字 `source-<id>`；回答与列表里只说存没存。线上帧里没有 token，也没有配置的增删。
 - **映射**：空值（null、空串、`-`）是 null，没映射的列是 null；认不出的值整张报 `format_changed`，不丢行、不填 0。通用上游说不清数据描述的是哪一刻，`asOf`、`availableAt` 都记成取到的时刻。缺 token 回 `not_configured`、不发请求。
 
+## 本机服务的 MCP（#451，决策记录 [0060](adr/0060-mcp-endpoint-relays-to-the-page.md)）
+
+Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 `POST http://127.0.0.1:<端口>/mcp`（Streamable HTTP，官方 SDK 的低层 `Server`，无会话、每个请求一对新的 Server 与传输，直接回 JSON，不开 SSE；`GET`、`DELETE` 回 405）。代码在 `packages/service/src/mcp/`。
+
+**服务只转发，不执行、不判权限。** `tools/call` 放进**页面待执行队列**（`page-calls/queue.ts`，无人值守任务共用）：开着的页面每秒（`HOST_POLL_MS`）`GET /page-calls` 取走，用调用带的身份（MCP 来的是 `cli:<令牌名>`，不是无人值守）经 0018 的 guard 执行，执行前先 `POST /page-calls/<callId>/begin`（调用还在且没开始回 200，已超时、已取消、已开始回 404，页面跳过不执行），再 `POST /page-calls/<callId>/result` 交回，服务原样回给 Agent。三个接口只给 ui 角色；每个调用只交给取走它的那一个窗口。超时只对没 begin 的调用生效，begin 之后等页面交回或调用方断开（response close 时取消）。
+页面最近一次来过（取、begin、交回都算）在 3 秒（`WINDOW_MS`，三次轮询）之内，或有一个调用在 50 秒之内开始执行还没交回，才算窗口开着：没开就立刻回 isError「KATANA has no open window…」，不排队；开着但 50 秒（`REPLY_MS`，SDK 客户端默认 60 秒减 10 秒余量）没开始执行，回 isError「KATANA's window did not answer within 50 seconds」。窗口一个都没开时 MCP 什么都做不了（读也不行），这是「状态在页面里」的代价。
+
+**工具表**就是自带助手的那一张（`src/agent/builtin-tools.ts`，名字是路径用下划线连，参数是 `{ args: [...] }`），读写全列、不按权限过滤。页面连上服务后用 `PUT /mcp/tools` 把当前说明交过来（只给 ui 角色），服务存进数据目录的 `mcp-tools.json`，下次启动页面没开也回得出 `tools/list`；从没交过回空表，`instructions` 写原因。
+
+**令牌**（`mcp/tokens.ts`）：界面按名字发（`POST /mcp/tokens {name}` → `{name, token, url}`，明文只在这一次回答里；`GET /mcp/tokens` 列名字、发放时间、最近使用；`DELETE /mcp/tokens/<名字>` 作废；都只给 ui 角色，走原有三关）。名字 1 到 64 个字符、只许小写字母、数字、`-`；同名再发即换新；最多 32 个。32 字节随机数（base64url），只存 sha256 摘要到数据目录的 `mcp-tokens.json`（没有数据目录只在内存），比较是摘要的常量时间比较。令牌记着是哪个范围（`Principal`）发的，工具调用就放进那个范围的队列，所以测试车道里发的令牌只碰到那条车道的页面。第一次调用照 0018 自动登记 `cli:<名字>`，默认只有读界面状态；作废令牌不删授权，作废后的调用回 401。
+
+**`/mcp` 的三关与别的接口相反**（`server.ts` 在原有三关之前单独处理它）：
+
+| 关 | 要求 | 不过 |
+|---|---|---|
+| Host | `127.0.0.1:<实际端口>` | 403，不带 CORS 头 |
+| Origin | **必须没有**：命令行 Agent 不带 Origin，浏览器里的网页发 POST 一定带 | 403，不带 CORS 头（连预检也是） |
+| 令牌 | `Authorization: Bearer <MCP 令牌>`；运行 token、测试车道 token 都不认 | 401 |
+
+地址：网页版端口固定 7731，登记一次一直能用；桌面版的端口每次启动随机，登记的地址下次启动就失效（固定地址与一键登记归 #797）。界面在「连接 → Agent」的「MCP 令牌」（`src/shell/McpTokens.tsx`，调用在 `src/connections/mcp-tokens.ts`）：发完只显示一次明文令牌、地址和可复制的 `claude mcp add --transport http --scope user katana <地址> --header "Authorization: Bearer <令牌>"`。
+
 ## 监管
 
 主进程（`packages/desktop/src/service-supervisor.ts`，不碰 Electron，注入 fork，单测用假子进程）：

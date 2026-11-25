@@ -23,6 +23,7 @@ import {
   isSimCnChanges,
   isSimCnBoards,
   isSimCnDragonTiger,
+  isSimCnHistory,
   isSimCnAttention,
   isSimCnIntraday,
   isSimCnPremarket,
@@ -32,6 +33,7 @@ import {
   querySimCnChanges,
   querySimCnBoards,
   querySimCnDragonTiger,
+  querySimCnHistory,
   querySimCnAttention,
   querySimCnIntraday,
   querySimCnPremarket,
@@ -44,6 +46,7 @@ import {
   simCnChangesSpecs,
   simCnBoardSpecs,
   simCnDragonTigerSpecs,
+  simCnHistorySpecs,
   simCnAttentionSpecs,
   simCnIntradaySpecs,
   simCnPremarketSpecs,
@@ -55,6 +58,7 @@ import {
 } from '@katanaview/market/sim'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
+import { withPinyin } from '../pinyin.ts'
 import type { SourceAdapter } from '../sources.ts'
 
 export const SIM_SOURCE_ID = 'sim'
@@ -105,6 +109,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnChangesSpecs(),
       ...simCnDragonTigerSpecs(),
       ...simCnPremarketSpecs(),
+      ...simCnHistorySpecs(),
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
     ],
@@ -140,7 +145,11 @@ export function simAdapter({
     info: () => info,
     open: (clock) => ({
       feed: barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock),
-      directory: async () => loadSimDirectory(clock),
+      directory: async () => {
+        // 模拟 A 股的简称也带拼音（和真实的 A 股目录一个生成法），浏览器测试靠它敲拼音首字母。
+        const found = loadSimDirectory(clock)
+        return { ...found, instruments: found.instruments.map(withPinyin) }
+      },
       subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
       query: (dataset, params) => {
         if (fault?.reason) {
@@ -159,11 +168,13 @@ export function simAdapter({
                   ? querySimCnDragonTiger(clock, dataset, params)
                   : isSimCnPremarket(dataset)
                     ? querySimCnPremarket(clock, dataset, params)
-                    : isSimCnAttention(dataset)
-                      ? querySimCnAttention(clock, dataset, params)
-                      : isSimCnIntraday(dataset)
-                        ? querySimCnIntraday(clock, dataset, params)
-                        : querySimDataset(clock, dataset, params)
+                    : isSimCnHistory(dataset)
+                      ? querySimCnHistory(clock, dataset, params)
+                      : isSimCnAttention(dataset)
+                        ? querySimCnAttention(clock, dataset, params)
+                        : isSimCnIntraday(dataset)
+                          ? querySimCnIntraday(clock, dataset, params)
+                          : querySimDataset(clock, dataset, params)
       },
     }),
   }

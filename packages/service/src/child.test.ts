@@ -186,7 +186,8 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     emit(init)
     await until(() => exits.length === 1)
     expect(exits).toEqual([1])
-    expect(reports).toEqual(['重复收到 init'])
+    // 盘中 A 股异动事件源（#2236）会把 A 股数据源建起来，日序列存档补报昨天没存下的，也走这个 report：只认要的那条在。
+    expect(reports).toContain('重复收到 init')
     expect(sent).toHaveLength(1)
   })
 

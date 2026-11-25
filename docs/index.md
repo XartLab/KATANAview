@@ -33,6 +33,7 @@ flowchart TB
 ## 文档怎么组织
 
 - **产品**：[产品设计](product/README.md)，已对齐的规格：要做什么、为什么、先做哪一段；没定的在它最后的「待定」。
+- **机构职能矩阵**：[机构职能矩阵](product/institutional-map.md)，机构级工作台的职能 × 设计卡 × 票；逐行对彭博终端与迅投的功能见[机构级对齐表](parity/institutional.md)。
 - **补全计划**：[补全计划与发布闸](product/completion-plan.md)，把「补全」变成有限、可度量的清单：12 条流程、UX 逻辑文档、里程碑和发布闸（已批准）。
 - **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [追踪一笔单](user/trace-an-order.md) · [再平衡台](user/rebalance-desk.md) · [交易日志](user/trading-journal.md) · [币安公开行情](user/binance-public-data.md) · [A 股公开数据](user/ashare-public-data.md) · [A 股交易：QMT 桥](user/qmt-bridge.md) · [经济日历](user/economic-calendar.md) · [扩展](user/extensions.md) · [按配置接的数据源](user/custom-data-sources.md) · [回放交易](user/replay-trading.md) · [模拟盘](user/paper-trading.md) · [风险限额](user/risk-limits.md) · [多窗口](user/multi-window.md) · [Agent 接口](user/agent-interface.md) · [Agent 权限](user/agent-permissions.md) · [分析组件](user/analysis-components.md) · [Agent 写稿](user/agent-briefs.md) · [筛选器](user/screener.md) · [跑马灯](user/ticker-tape.md) · [多股分时](user/multi-minute.md) · [A 股异动提醒](user/ashare-watch.md) · [外部小组件](user/external-widgets.md) · [翻译页](user/translations.md)
 - **架构**：[总览](architecture/overview.md) · [功能分层与模块](architecture/modules.md) · [本机服务与桌面外壳](architecture/local-service.md) · [隐式状态机清单与治理策略](architecture/state-machines.md) · [交易账户与网关](architecture/trading/README.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)

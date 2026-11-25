@@ -1297,7 +1297,7 @@ msgstr "上边距"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.max"
-msgstr "上限（量 ≤ 它才涂）"
+msgstr "上限（量 ≤ 它才涂；上下限按品种调整）"
 
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
@@ -1491,6 +1491,10 @@ msgstr "不限"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.location.option.off"
+msgstr "不限"
+
+#: src/panels/chart/studies.ts
+msgid "不限"
 msgstr "不限"
 
 #: src/panels/chart/shared.ts
@@ -2790,7 +2794,7 @@ msgstr "最小笔数（值）"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.minVolume"
-msgstr "最小量（0 = 自动，平均量的 5 倍）"
+msgstr "最小量（0 = 自动，窗口里平均量的 5 倍）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6833,6 +6837,11 @@ msgstr "数据源最早只到 {0}"
 msgid "数据源没有主动买卖"
 msgstr "数据源没有主动买卖"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+msgstr "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/replay-session.ts
 msgid "数据源没连接"
@@ -7045,6 +7054,10 @@ msgstr "新面板"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.direction"
 msgstr "方向"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "方向含推断"
+msgstr "方向含推断"
 
 #: src/panels/chart/shared.ts
 msgid "方块"
@@ -8566,7 +8579,7 @@ msgstr "涂格子"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.color"
-msgstr "涂色"
+msgstr "涂色（不开任何条件时每根都涂）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -8781,6 +8794,11 @@ msgctxt "tooltip"
 msgid "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
 msgstr "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
+msgstr "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.bull-bear-power.title"
@@ -8826,6 +8844,11 @@ msgstr "现金"
 #: src/panels/chart/pine-bundled.ts
 msgid "study.pine-cci.description"
 msgstr "用平均偏差作单位，衡量典型价格离它的移动平均有多远。读数超过 +100 或低于 -100 说明走势异常强。"
+
+#. placeholder {0}: frameTag(base)
+#: src/panels/chart/ChartBody.tsx
+msgid "由 {0} 合成"
+msgstr "由 {0} 合成"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -10079,6 +10102,7 @@ msgstr "脚本编辑器"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/studies.ts
 msgid "自动"
 msgstr "自动"
 
@@ -10159,6 +10183,11 @@ msgstr "自动锚定分布"
 #: src/panels/chart/indicators.ts
 msgid "study.volume-profile-auto-anchored.title"
 msgstr "自动锚定成交量分布图"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.autoWindow"
+msgstr "自动门槛的窗口（根）"
 
 #: src/panels/chart/GoToDateDialog.tsx
 msgid "自定义区间"
@@ -10505,6 +10534,10 @@ msgstr "补到十万根的上限就停了，更早的没补"
 #: src/panels/chart/go-to.ts
 msgid "补历史没成（{0}）"
 msgstr "补历史没成（{0}）"
+
+#: src/panels/chart/spec.tsx
+msgid "补推主动方向"
+msgstr "补推主动方向"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"

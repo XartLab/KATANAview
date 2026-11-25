@@ -116,6 +116,24 @@ const tradingDesk = (): WorkspaceSpec => ({
   },
 })
 
+// 个股盯盘（复盘吧对照表 Z87，#2168）：左边候选列表（自选），右边上面主图、下面品种详情，三个面板同一联动组：点列表里一行，图与详情一起换。
+// 复盘吧「个股盯盘」页的版式是候选 / 主图 / 详情三块，2026-11-20 对照表里记「候选列表、主图、详情联动」；页面本身没有再读。
+const watch = (): WorkspaceSpec => ({
+  name: t`个股盯盘`,
+  layout: {
+    split: 'row',
+    ratio: 0.3,
+    children: [
+      { panels: [{ kind: 'watchlist', group: 'A' }] },
+      {
+        split: 'column',
+        ratio: 0.62,
+        children: [{ panels: [{ kind: 'chart', group: 'A' }] }, { panels: [{ kind: 'symbolDetails', group: 'A' }] }],
+      },
+    ],
+  },
+})
+
 /**
  * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
  * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
@@ -209,6 +227,13 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     description: () => item.description,
     spec: () => board(item.id),
   })),
+  {
+    id: 'cn-watch',
+    group: 'live',
+    name: () => t`个股盯盘`,
+    description: () => t`自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换`,
+    spec: watch,
+  },
   {
     id: 'cn-compare',
     group: 'after',

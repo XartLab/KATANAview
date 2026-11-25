@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: 'Agent safety: when an agent reads the workspace (describe or widget) and an analysis panel there holds a tool definition written by an agent that you have not checked yet, the read counts as external content. Until the page is reloaded that agent''s changes always ask first, and the trial bar says "Read external content: Analysis tool definitions".'
+time: 2026-11-16T04:02:43Z

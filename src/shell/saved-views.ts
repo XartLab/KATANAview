@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SAVED_VIEWS, SIM_VENUE, type SavedView } from '@katanaview/market/catalog'
+import {
+  activeView,
+  applyView,
+  SAVED_VIEWS,
+  SIM_VENUE,
+  type SavedView,
+  type SymbolFilter,
+} from '@katanaview/market/catalog'
 import { SERVICE_PREFIX } from '../connections/service-sources'
 
 /**
@@ -36,4 +43,14 @@ export function visibleViews(
     backed: !view.venues?.length || view.venues.some((id) => venues.has(id)),
   }))
   return isProd ? entries.filter((entry) => entry.backed) : entries
+}
+
+/**
+ * 品种搜索实际按哪个筛选搜（#1285）：当前视图（筛选正好是某个已保存视图）不在 views 里时——正式构建里它圈的交易所的
+ * 数据源断了，视图被藏起来——按「全部」搜，免得筛选还生效、列表变空。存的选择不改：数据源回来、视图又列出来时照原视图。
+ * 不是哪个视图的自定义筛选照原样。
+ */
+export function effectiveFilter(filter: SymbolFilter, views: readonly ViewEntry[]): SymbolFilter {
+  const id = activeView(filter)
+  return id !== null && !views.some((entry) => entry.view.id === id) ? applyView('all') : filter
 }

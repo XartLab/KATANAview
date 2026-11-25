@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: 'Sounds: a new "Local service connected" event plays the confirm sound when the local service comes back after a disconnect; it has its own switch, sound choice and preview in Settings › Sound. When the service restarts and its data source list is briefly empty, sources that are no longer listed are forgotten, so they do not play stale connect or disconnect sounds when they reappear.'
+time: 2026-11-16T05:33:26Z

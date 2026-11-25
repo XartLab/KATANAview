@@ -3,17 +3,51 @@ import { t } from '@lingui/core/macro'
 import type { CatalogItem, PanelKind } from '../panels/catalog'
 import { catalogSettings } from '../panels/catalog-settings'
 import type { ActionResult, PanelAction, Settings, ShellDialog } from '../panels/kit/types'
-import type { ConsoleWorkspace } from '../workspace/model'
+import { canMergePane, MAX_PANES, type ConsoleWorkspace } from '../workspace/model'
+import {
+  byDirection,
+  PANE_DIRECTIONS,
+  paneNeighbour,
+  type LayoutPresetId,
+  type PaneDirection,
+} from '../workspace/split-tree'
 
 // 命令搜索（#697）：Ctrl / ⌘ + K 打开，一个框里查画图工具、指标、命令、周期、设置项和面板，回车就做。
 // 照 TradingView 的 Quick Search（2026-10-26 读自帮助中心 support/solutions/43000659671）：画图工具打名字就出、
 // 「添加 / 打开 / 切换」这类命令、不进设置窗就能改的图表设置、空框时列「最近」。TradingView 的结果列表长什么样页面没写、截图读不到，待核对。
 // 这里只有数据与纯函数：条目怎么从各个目录来、怎么搜、怎么排、选中以后经哪个入口做（图表的改动只走 panelAction）。
+// 布局的命令（#2295，KatanaUI#107 差距表第 6 项）：最大化、拆分、合并、移动当前格子，套多图排列，切工作区；对的是聚焦的那一格，
+// 能不能做跟格子菜单同一套判断（split-tree.ts、model.ts）。
 
-export type QuickSearchKind = 'drawing' | 'indicator' | 'command' | 'timeframe' | 'setting' | 'panel'
+export type QuickSearchKind =
+  | 'drawing'
+  | 'indicator'
+  | 'command'
+  | 'layout'
+  | 'workspace'
+  | 'timeframe'
+  | 'setting'
+  | 'panel'
 
 /** 同一档命中里类别的先后：画图工具与指标最常搜（TradingView 的说明也先讲这两样），面板最后。 */
-const KIND_ORDER: readonly QuickSearchKind[] = ['drawing', 'indicator', 'command', 'timeframe', 'setting', 'panel']
+const KIND_ORDER: readonly QuickSearchKind[] = [
+  'drawing',
+  'indicator',
+  'command',
+  'layout',
+  'workspace',
+  'timeframe',
+  'setting',
+  'panel',
+]
+
+/** 对聚焦的格子做的布局命令。 */
+export type LayoutCommand =
+  | { op: 'maximize' }
+  | { op: 'split'; side: 'right' | 'down' }
+  | { op: 'merge'; direction: PaneDirection }
+  | { op: 'move'; direction: PaneDirection }
+  | { op: 'preset'; preset: LayoutPresetId }
 
 /**
  * 选中以后做什么。chart：对当前图表依次做这几个面板动作（经 panelAction，跟界面与 window.katana 同一个入口）；
@@ -24,6 +58,8 @@ export type QuickSearchRun =
   | { type: 'symbolSearch'; mode: 'switch' | 'compare' }
   | { type: 'addPanel'; kind: PanelKind; settings?: Settings }
   | { type: 'dialog'; dialog: ShellDialog }
+  | { type: 'layout'; command: LayoutCommand }
+  | { type: 'workspace'; id: string }
 
 export type QuickSearchEntry = {
   /** 稳定的 id（`类别:目录里的 id`），「最近」按它存。 */
@@ -56,6 +92,97 @@ export type QuickSearchSources = {
   priceScales: readonly (readonly [id: string, label: string])[]
   /** 有没有可以操作的图表：没有时只列跟图表无关的条目。 */
   chart: boolean
+  /** 聚焦的格子能做哪些布局命令（quickSearchLayout 算）；没给就不列布局命令。 */
+  layout?: QuickSearchLayout
+  /** 多图排列预设（名字按当时的界面语言）。 */
+  presets?: readonly { id: LayoutPresetId; name: string; count: number }[]
+  /** 能切过去的工作区（不含当前这个），keys 是 Ctrl+数字 那个键。 */
+  workspaces?: readonly { id: string; name: string; keys?: string }[]
+}
+
+/** 聚焦的格子现在能做哪些布局命令。 */
+export type QuickSearchLayout = {
+  maximized: boolean
+  /** 只有一格、主区窄到只显示一格时不能最大化（跟格子菜单一样）。 */
+  canMaximize: boolean
+  /** 格子还没满（MAX_PANES）。 */
+  canSplit: boolean
+  /** 能换位的方向、能合并的方向。 */
+  move: readonly PaneDirection[]
+  merge: readonly PaneDirection[]
+  /** 最大化的快捷键（行尾画键帽）。 */
+  maximizeKeys?: string
+}
+
+/** 按当前工作区算聚焦的格子能做哪些布局命令；narrow 是主区窄到只显示聚焦的格子。 */
+export function quickSearchLayout(workspace: ConsoleWorkspace, narrow = false): QuickSearchLayout {
+  const { layout } = workspace
+  const pane = layout.focusedPaneId
+  const move = byDirection((direction) => paneNeighbour(layout.tree, pane, direction) !== null)
+  const merge = byDirection((direction) => canMergePane(layout, pane, direction))
+  return {
+    maximized: layout.maximizedPaneId === pane,
+    canMaximize: layout.panes.length > 1 && !narrow,
+    canSplit: layout.panes.length < MAX_PANES,
+    move: PANE_DIRECTIONS.filter((direction) => move[direction]),
+    merge: PANE_DIRECTIONS.filter((direction) => merge[direction]),
+  }
+}
+
+const directionName = (direction: PaneDirection): string =>
+  ({ left: t`左边`, right: t`右边`, up: t`上边`, down: t`下边` })[direction]
+
+/** 布局的条目：最大化是命令（空框时列在「命令」里），其余归「布局」，打字才出。 */
+function layoutEntries(layout: QuickSearchLayout): QuickSearchEntry[] {
+  const out: QuickSearchEntry[] = []
+  const run = (command: LayoutCommand): QuickSearchRun => ({ type: 'layout', command })
+  if (layout.canMaximize)
+    out.push({
+      id: 'command:layout.maximize',
+      kind: 'command',
+      title: layout.maximized ? t`还原当前格子` : t`最大化当前格子`,
+      aliases: ['maximize', 'restore', 'toggle maximize area'],
+      ...(layout.maximizeKeys ? { keys: layout.maximizeKeys } : {}),
+      run: run({ op: 'maximize' }),
+    })
+  if (layout.canSplit) {
+    out.push({
+      id: 'layout:split.right',
+      kind: 'layout',
+      title: t`向右拆分当前格子`,
+      aliases: ['split', 'split right', 'vertical split'],
+      run: run({ op: 'split', side: 'right' }),
+    })
+    out.push({
+      id: 'layout:split.down',
+      kind: 'layout',
+      title: t`向下拆分当前格子`,
+      aliases: ['split', 'split down', 'horizontal split'],
+      run: run({ op: 'split', side: 'down' }),
+    })
+  }
+  for (const direction of layout.merge) {
+    const where = directionName(direction)
+    out.push({
+      id: `layout:merge.${direction}`,
+      kind: 'layout',
+      title: t`当前格子跟${where}的格子合并`,
+      aliases: ['merge', 'join', `join ${direction}`],
+      run: run({ op: 'merge', direction }),
+    })
+  }
+  for (const direction of layout.move) {
+    const where = directionName(direction)
+    out.push({
+      id: `layout:move.${direction}`,
+      kind: 'layout',
+      title: t`当前格子移到${where}`,
+      aliases: ['move', 'swap', `move ${direction}`, t`交换`],
+      run: run({ op: 'move', direction }),
+    })
+  }
+  // 打「布局」找的是对这一格的操作：通用别名只给这几条，多图排列的 36 条不带，免得盖住它们（PR #2298 审查）。
+  return out.map((entry) => ({ ...entry, aliases: [...entry.aliases, 'layout', t`布局`] }))
 }
 
 const chart = (...actions: PanelAction[]): QuickSearchRun => ({ type: 'chart', actions })
@@ -151,6 +278,26 @@ export function quickSearchEntries(sources: QuickSearchSources): QuickSearchEntr
         run: chart({ type: 'set', key: 'priceScale', value: id }),
       })
   }
+  if (sources.layout) out.push(...layoutEntries(sources.layout))
+  for (const preset of sources.presets ?? []) {
+    const name = preset.name
+    out.push({
+      id: `layout:preset.${preset.id}`,
+      kind: 'layout',
+      title: t`多图排列：${name}`,
+      aliases: [preset.id, 'multi chart', `${preset.count} charts`],
+      run: { type: 'layout', command: { op: 'preset', preset: preset.id } },
+    })
+  }
+  for (const workspace of sources.workspaces ?? [])
+    out.push({
+      id: `workspace:${workspace.id}`,
+      kind: 'workspace',
+      title: workspace.name,
+      aliases: ['workspace', 'switch workspace', t`切换工作区`],
+      ...(workspace.keys ? { keys: workspace.keys } : {}),
+      run: { type: 'workspace', id: workspace.id },
+    })
   out.push(...shellCommands())
   for (const page of sources.settingsPages) {
     const dialog: ShellDialog = { type: 'settings', page: page.id }
@@ -266,12 +413,16 @@ export type QuickSearchDeps = {
   /** 在聚焦的格子里新开一个面板；放不下是 null。 */
   addPanel: (kind: PanelKind, settings?: Settings) => string | null
   openDialog: (dialog: ShellDialog) => void
+  /** 对聚焦的格子做布局命令（经控制器，跟格子菜单同一个入口）。 */
+  layout: (command: LayoutCommand) => ActionResult
+  /** 请这个窗口切到那个工作区（controller.requestWorkspace，要先拿到工作区的锁，所以是 Promise）。 */
+  openWorkspace: (id: string) => Promise<ActionResult>
 }
 
 const noChart = (): ActionResult => ({ ok: false, message: t`先打开一张图表` })
 
 /** 做一个条目。图表的改动一律经 panelAction；几个动作依次做，有一个失败就停下，返回它的原因。 */
-export function runQuickSearch(run: QuickSearchRun, deps: QuickSearchDeps): ActionResult {
+export function runQuickSearch(run: QuickSearchRun, deps: QuickSearchDeps): ActionResult | Promise<ActionResult> {
   switch (run.type) {
     case 'chart': {
       if (deps.chartId === null) return noChart()
@@ -290,5 +441,9 @@ export function runQuickSearch(run: QuickSearchRun, deps: QuickSearchDeps): Acti
     case 'dialog':
       deps.openDialog(run.dialog)
       return { ok: true }
+    case 'layout':
+      return deps.layout(run.command)
+    case 'workspace':
+      return deps.openWorkspace(run.id)
   }
 }

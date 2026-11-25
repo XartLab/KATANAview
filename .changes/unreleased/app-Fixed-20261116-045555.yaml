@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'Symbol search: when the saved view you selected is hidden because its data source disconnected, the list now searches All instead of showing nothing. Your selection is kept, and the view comes back when the data source reconnects.'
+time: 2026-11-16T04:55:55Z

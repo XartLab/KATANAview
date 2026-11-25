@@ -230,12 +230,13 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
   }
 
   const run = async () => {
+    const now = clock.now()
+    // 盘外不取（非交易日、午休、收盘后）：上游那时给的是上一段的同一张表。收盘后多留两个轮询间隔，取到最后几秒的事。
+    // 先判时段再找数据源：scope.resolve 会把数据源建起来（A 股的日序列存档一建就补报昨天没存下的），盘外不该因为这里去建它。
+    if (!inCnWatchHours(now, 2 * interval)) return
     const found = sourceOf(scope)
     if (!found) return
     const { source } = found
-    const now = clock.now()
-    // 盘外不取（非交易日、午休、收盘后）：上游那时给的是上一段的同一张表。收盘后多留两个轮询间隔，取到最后几秒的事。
-    if (!inCnWatchHours(now, 2 * interval)) return
     const [changes, boards] = await Promise.all([
       tryRows('cn.changes', async () => [await query(source, 'cn.changes', { types: [...CN_WATCH_CHANGE_TYPES] })]),
       tryRows('cn.boards', () =>
