@@ -116,6 +116,9 @@ function TapeList({
 
   const layout = layoutTapeColumns(view.columns, 100)
   const rate = status.rate === null ? null : status.rate.toFixed(1)
+  // 口径写在数字旁边（#1664）：速率是最近几秒的滚动笔数，买方强弱按量、按半衰期衰减；两个窗口都是设置里的值，改了文字跟着变。
+  const speedSeconds = view.speedWindowMs / 1000
+  const halfLifeSeconds = view.strengthHalfLifeMs / 1000
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
@@ -130,11 +133,17 @@ function TapeList({
           onKeyDown={onKeyDown}
         >
           <div className="kc-canvas-table-status kc-tape-status" id={statusId}>
-            <span className={`kc-tape-speed is-${speedLevel(status.rate, view.speedThreshold)}`}>
-              {rate === null ? t`等成交…` : t`${rate} 笔/秒`}
+            <span
+              className={`kc-tape-speed is-${speedLevel(status.rate, view.speedThreshold)}`}
+              title={t({
+                message: `成交速率：最近 ${speedSeconds} 秒的成交笔数 ÷ 秒数，滚动窗口，设置 › 速率与强弱里改。清空后不满一个窗口时按实际过去的时间算（至少 1 秒）`,
+                context: 'tooltip',
+              })}
+            >
+              {rate === null ? t`等成交…` : t`${rate} 笔/秒 · ${speedSeconds} 秒滚动`}
               {frozen ? t` · 已冻结` : ''}
             </span>
-            {status.strength !== null && <StrengthBar buy={status.strength} />}
+            {status.strength !== null && <StrengthBar buy={status.strength} halfLifeSeconds={halfLifeSeconds} />}
           </div>
           <span className="kc-visually-hidden" id={summaryId}>
             {summary}

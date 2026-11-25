@@ -3216,6 +3216,14 @@ button.kc-object-name:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+.kc-strength-basis {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-400);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-strength-bar {
   display: block;

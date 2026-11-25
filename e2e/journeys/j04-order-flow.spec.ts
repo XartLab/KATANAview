@@ -98,4 +98,23 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
     await expect(heatmap('SIM2USDT.P')).toBeVisible()
     await expect(chart(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
   })
+
+  await test.step('5. Smart Tape 顶上的速率与买方强弱写明统计口径，窗口跟着设置变（#1664）。', async () => {
+    const top = tape('SIM2USDT.P').locator('.kc-tape-status')
+    await expect(top).toContainText('笔/秒 · 10 秒滚动')
+    await expect(top).toContainText('主动买')
+    await expect(top).toContainText('按量 · 半衰期 10 秒')
+    await expect(top.locator('.kc-tape-speed')).toHaveAttribute('title', /最近 10 秒的成交笔数/)
+    await expect(top.locator('.kc-strength')).toHaveAttribute('title', /按成交量算，不是笔数.*半衰期 10 秒/)
+    // 设置里把两个窗口改了，文字跟着变。
+    await tape('SIM2USDT.P').locator('.kc-canvas-table').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '设置…' }).click()
+    await openSettingsTab(page, '速率与强弱')
+    await page.getByRole('spinbutton', { name: '速率的统计窗口' }).fill('5')
+    await page.getByRole('spinbutton', { name: '强弱的半衰期' }).fill('30')
+    await page.keyboard.press('Tab')
+    await expect(top).toContainText('笔/秒 · 5 秒滚动')
+    await expect(top).toContainText('按量 · 半衰期 30 秒')
+    await page.keyboard.press('Escape')
+  })
 })
