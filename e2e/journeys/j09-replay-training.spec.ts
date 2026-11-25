@@ -109,12 +109,12 @@ test('J09 回放与训练', async ({ page, lane }) => {
 test('J09 下单面板空态的「开始回放」：切到图表、进回放选起点，不用自己去找回放钮', async ({ page, lane }) => {
   void lane
   await openAndConnect(page)
-  // 下单面板加在自选那一格（首屏不带），没在回放时空态给「开始回放」。
+  // 下单面板加在自选那一格（首屏不带），没有能下单的账户时空态给「连接交易账户」，「开始回放」是旁边的次要入口。
   // 点在格子上让它成为聚焦的格子（工具条上的按钮会抢点击，所以直接发按下事件）。
   await page.getByRole('region', { name: /^自选/ }).dispatchEvent('pointerdown')
   await addPanel(page, '终端', '下单面板')
   const ticket = page.getByRole('region', { name: /^下单面板/ })
-  await expect(ticket.getByRole('heading', { name: '没有在回放' })).toBeVisible()
+  await expect(ticket.getByRole('heading', { name: '没有能下单的账户' })).toBeVisible()
   await expect(replayBar(page)).toHaveCount(0)
 
   await ticket.getByRole('button', { name: '开始回放' }).click()
