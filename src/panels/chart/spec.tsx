@@ -251,6 +251,19 @@ const fields: FieldSpec[] = [
     }),
   },
   {
+    key: 'inferSide',
+    label: msg`补推主动方向`,
+    hint: msg({ message: '数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断', context: 'tooltip' }),
+    tab: 'source',
+    type: 'bool',
+    default: false,
+    tip: msg({
+      message:
+        '照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关',
+      context: 'tooltip',
+    }),
+  },
+  {
     key: 'adjust',
     label: msg`复权`,
     hint: msg({ message: '前复权：最新价不变；后复权：最早的价不变', context: 'tooltip' }),

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Infer trade direction.** A new *Infer trade direction* switch in chart settings (Source tab, off by default, like TradingView) gives a direction to trades the data source did not label as buys or sells: first by where the price sits against the best bid and ask, then by whether it rose or fell from the previous trade. Footprint, Volume Delta, cumulative delta and the other indicators built from trades all use it, so their Delta is no longer short when the source leaves directions out. While it is on, the chart shows a \"direction includes inference\" note."
+time: 2026-11-25T10:30:01Z
