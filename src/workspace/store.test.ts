@@ -23,6 +23,7 @@ import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { DEFAULT_TEMPLATE } from './templates'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { withServiceConnections } from './test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
@@ -1881,6 +1882,33 @@ describe('首屏默认工作区', () => {
     const id = controller.createWorkspace('tab-2')!
     const layout = controller.store.state.workspace.workspaces.find((item) => item.id === id)!.layout
     expect(layout.panes.map((pane) => pane.widgets.length)).toEqual([0, 0])
+  })
+
+  it('A 股语境（工作区市场是 cn）的新标签第一屏是全市场看板，没有市场深度、仓位、订单、账户（#2236）', () => {
+    const controller = fresh()
+    controller.setMarket(controller.activeWorkspace().id, 'cn')
+    const id = controller.createWorkspace('tab-cn')!
+    const workspace = controller.store.state.workspace.workspaces.find((item) => item.id === id)!
+    expect(workspace.market).toBe('cn')
+    const widgets = workspace.layout.panes.flatMap((pane) => pane.widgets)
+    expect(widgets.map((widget) => widget.kind)).toEqual(['analysis'])
+    expect(JSON.parse(String(widgets[0].config.settings.board)).preset).toBe(DEFAULT_TEMPLATE.cn)
+    expect(widgets[0].group).toBe('A')
+    for (const trading of ['dom', 'positions', 'orders', 'accounts', 'orderTicket'])
+      expect(widgets.some((widget) => widget.kind === trading)).toBe(false)
+  })
+
+  it('交易布局留作模板：从模板新建得到跟原来首屏一样的七个面板，同在联动组 A', () => {
+    const controller = fresh()
+    const id = controller.createWorkspaceFromTemplate('tab-desk', 'trading-desk')!
+    const layout = controller.store.state.workspace.workspaces.find((item) => item.id === id)!.layout
+    expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
+      ['chart'],
+      ['watchlist'],
+      ['symbolDetails'],
+      ['dom', 'positions', 'orders', 'accounts'],
+    ])
+    expect(layout.panes.flatMap((pane) => pane.widgets).every((widget) => widget.group === 'A')).toBe(true)
   })
 })
 

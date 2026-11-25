@@ -65,6 +65,10 @@ test('J09 回放与训练', async ({ page, lane }) => {
       .click()
     await setTime(page, lane, FIXED_TIME + 30_000)
     await expect(replayDesk()).toContainText('0.01', { timeout: 30_000 })
+    // 概览的笔数那格：头部写着仓位多 0.01，这一格写明数的是已平仓（0 笔），并另写一行未平仓，两处不再对不上（#1680）
+    const trades = replayDesk().locator('[data-card="trades"]')
+    await expect(trades).toContainText('已平仓 多 0 / 空 0')
+    await expect(trades).toContainText('未平仓：多 0.01')
   })
 
   await test.step('3. 同时开着的实时图不受影响，账户里没有这笔', async () => {

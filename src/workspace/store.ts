@@ -198,7 +198,13 @@ import {
 import { presetCount, type LayoutPresetId, type PaneDirection } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
-import { applyMyTemplateAction, decodeMyTemplates, myTemplateWorkspace, WORKSPACE_TEMPLATES } from './templates'
+import {
+  applyMyTemplateAction,
+  decodeMyTemplates,
+  DEFAULT_TEMPLATE,
+  myTemplateWorkspace,
+  WORKSPACE_TEMPLATES,
+} from './templates'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
@@ -1522,6 +1528,38 @@ export function createConsoleController(
   const myTemplateById = (id: string) => store.state.prefs.workspaceTemplates?.find((item) => item.id === id)
 
   /**
+   * 按模板新建（#782）：内置模板照规格搭，并记下来源给「恢复默认布局」（#2278）；
+   * 我的模板（#2279）走导入那条路。新标签的默认首屏（#2236 的 DEFAULT_TEMPLATE）也走这里。
+   */
+  const createFromTemplate = (id: string, templateId: string): string | null => {
+    const template = WORKSPACE_TEMPLATES.find((item) => item.id === templateId)
+    if (!template) {
+      const mine = myTemplateById(templateId)
+      const source = mine ? myTemplateWorkspace(mine) : null
+      if (!mine || !source) return null
+      // 来源记成这份我的模板：「恢复默认布局」回到存模板时的样子（#2279）。
+      const imported = importWorkspace(store.state.workspace, id, {
+        ...source,
+        origin: { kind: 'myTemplate', template: mine.id },
+      })
+      const named = imported === store.state.workspace ? imported : renameWorkspace(imported, id, mine.name)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
+      return logCreated(created(named, id), '从模板新建')
+    }
+    if (created(addWorkspace(store.state.workspace, id), id) === null) return null
+    buildWorkspace(id, template.spec())
+    // 记下来源：「恢复默认布局」回到这份模板（#2278）。
+    update((current) => ({
+      ...current,
+      workspaces: current.workspaces.map((workspace) =>
+        workspace.id === id ? { ...workspace, origin: { kind: 'template', template: templateId } } : workspace,
+      ),
+    }))
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
+    return logCreated(id, '从模板新建')
+  }
+
+  /**
    * 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。apply 是怎么写进去：Agent 整份换布局记一步布局历史（#2283 审查），
    * 从模板新建的是刚建的工作区，不记。
    */
@@ -1591,40 +1629,19 @@ export function createConsoleController(
       store.setState((current) => ({ ...current, prefs: loadPrefs(storage, current.prefs.connections) })),
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
-    createWorkspace: (id: string) => logCreated(created(addWorkspace(store.state.workspace, id), id), '新建'),
+    createWorkspace: (id: string) => {
+      // 市场范围有默认首屏（A 股是全市场看板）就用它；没有的市场是空白新标签。
+      const templateId = DEFAULT_TEMPLATE[activeWorkspace(store.state.workspace).market]
+      const fromTemplate = templateId === undefined ? null : createFromTemplate(id, templateId)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
+      return fromTemplate ?? logCreated(created(addWorkspace(store.state.workspace, id), id), '新建')
+    },
     /**
      * 从模板新建一个工作区（决策记录 0001，#782）：先照常新建一个，再按模板的规格搭好分格、面板与联动组，名字用模板的。
      * 没有这份模板、或者工作区开满了，返回 null。搭出来的就是普通工作区，之后随便改。
      * 我的模板（#2279）走导入那条路：存下的工作区原样搭出来、面板换新 id，名字用模板的。
      */
-    createWorkspaceFromTemplate: (id: string, templateId: string): string | null => {
-      const template = WORKSPACE_TEMPLATES.find((item) => item.id === templateId)
-      if (!template) {
-        const mine = myTemplateById(templateId)
-        const source = mine ? myTemplateWorkspace(mine) : null
-        if (!mine || !source) return null
-        // 来源记成这份我的模板：「恢复默认布局」回到存模板时的样子（#2279）。
-        const imported = importWorkspace(store.state.workspace, id, {
-          ...source,
-          origin: { kind: 'myTemplate', template: mine.id },
-        })
-        const named = imported === store.state.workspace ? imported : renameWorkspace(imported, id, mine.name)
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
-        return logCreated(created(named, id), '从模板新建')
-      }
-      if (created(addWorkspace(store.state.workspace, id), id) === null) return null
-      buildWorkspace(id, template.spec())
-      // 记下来源：「恢复默认布局」回到这份模板（#2278）。
-      update((current) => ({
-        ...current,
-        workspaces: current.workspaces.map((workspace) =>
-          workspace.id === id ? { ...workspace, origin: { kind: 'template', template: templateId } } : workspace,
-        ),
-      }))
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
-      return logCreated(id, '从模板新建')
-    },
+    createWorkspaceFromTemplate: createFromTemplate,
     /** 把工作区存成我的模板（#2279，工作区标签右键「存为模板…」）：存进个人偏好，「从模板新建」的「我的模板」里列出来。 */
     saveWorkspaceTemplate: (workspaceId: string, name: string): ActionResult => {
       const workspace = store.state.workspace.workspaces.find((item) => item.id === workspaceId)

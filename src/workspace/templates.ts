@@ -27,8 +27,9 @@ export type TemplateGroup = BoardGroup | 'crypto'
  * 「从模板新建」里的分组：A 股六组照复盘吧（analysis/board.ts 的 BOARD_GROUPS），交易所一组在后。
  * markets 是这一组对口的市场，跟面板目录的 markets 同一个意思（catalog.ts 的 availableIn），排序用。
  */
-export const TEMPLATE_GROUPS: readonly { id: TemplateGroup; name: () => string; markets: readonly MarketScope[] }[] = [
-  ...BOARD_GROUPS.map((group) => ({ ...group, markets: ['cn'] as const })),
+export const TEMPLATE_GROUPS: readonly { id: TemplateGroup; name: () => string; markets?: readonly MarketScope[] }[] = [
+  // 「通用」组（#2236 的交易布局）不限市场，其余复盘吧分组只对口 A 股。
+  ...BOARD_GROUPS.map((group) => (group.id === 'general' ? group : { ...group, markets: ['cn'] as const })),
   { id: 'crypto', name: () => t`交易所 · 加密货币`, markets: ['crypto'] },
 ]
 
@@ -37,7 +38,10 @@ export const TEMPLATE_GROUPS: readonly { id: TemplateGroup; name: () => string; 
  * 所以跨市场的工作区样样对口、次序不变；A 股工作区也不变（A 股六组本来就在前）。
  */
 export function templateGroupsFor(market: MarketScope): (typeof TEMPLATE_GROUPS)[number][] {
-  return [...TEMPLATE_GROUPS].sort((a, b) => Number(availableIn(b, market)) - Number(availableIn(a, market)))
+  // 专门对口这个市场的组最前，不限市场的「通用」其次，别的市场的组最后；同一档里照原来的次序。
+  const rank = (group: (typeof TEMPLATE_GROUPS)[number]) =>
+    !availableIn(group, market) ? 0 : group.markets && market !== 'all' ? 2 : 1
+  return [...TEMPLATE_GROUPS].sort((a, b) => rank(b) - rank(a))
 }
 
 export type WorkspaceTemplate = {
@@ -77,6 +81,41 @@ const compare = (): WorkspaceSpec => ({
   },
 })
 
+// 交易布局（决策记录 2026-10-30 的首屏，#2236 起改成模板）：左边图表，右边自选、品种详情，右下一格叠着市场深度、仓位、订单、账户。七个面板同在联动组 A，
+// 品种空着（没有连接时不放样本品种，决策记录 0009）。比例同 split-tree 的 createMarketHomeTree（图表 0.62，自选 0.26，详情 0.514）。
+const tradingDesk = (): WorkspaceSpec => ({
+  name: t`交易布局`,
+  layout: {
+    split: 'row',
+    ratio: 0.62,
+    children: [
+      { panels: [{ kind: 'chart', group: 'A' }] },
+      {
+        split: 'column',
+        ratio: 0.26,
+        children: [
+          { panels: [{ kind: 'watchlist', group: 'A' }] },
+          {
+            split: 'column',
+            ratio: 0.514,
+            children: [
+              { panels: [{ kind: 'symbolDetails', group: 'A' }] },
+              {
+                panels: [
+                  { kind: 'dom', group: 'A' },
+                  { kind: 'positions', group: 'A' },
+                  { kind: 'orders', group: 'A' },
+                  { kind: 'accounts', group: 'A' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+})
+
 // 个股盯盘（复盘吧对照表 Z87，#2168）：左边候选列表（自选），右边上面主图、下面品种详情，三个面板同一联动组：点列表里一行，图与详情一起换。
 // 复盘吧「个股盯盘」页的版式是候选 / 主图 / 详情三块，2026-11-20 对照表里记「候选列表、主图、详情联动」；页面本身没有再读。
 const watch = (): WorkspaceSpec => ({
@@ -94,6 +133,13 @@ const watch = (): WorkspaceSpec => ({
     ],
   },
 })
+
+/**
+ * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
+ * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
+ * 没写的市场仍是空白新标签；交易布局留在模板菜单里（trading-desk）。
+ */
+export const DEFAULT_TEMPLATE: Partial<Record<MarketScope, string>> = { cn: 'cn-overview' }
 
 // 交易所模板的格子：面板都进联动组 A（换一处品种，整个工作区跟着换），品种空着，连上数据源后由图表空态的一键按钮选（同首屏默认工作区）。
 const cell = (...kinds: PanelKind[]): LayoutSpec => ({ panels: kinds.map((kind) => ({ kind, group: 'A' as const })) })
@@ -167,6 +213,13 @@ function specTree(layout: LayoutSpec, next = { n: 0 }): SplitNode {
 export const specCells = (spec: WorkspaceSpec): CellRect[] => splitCells(specTree(spec.layout))
 
 export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
+  {
+    id: 'trading-desk',
+    group: 'general',
+    name: () => t`交易布局`,
+    description: () => t`图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户`,
+    spec: tradingDesk,
+  },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({
     id: item.id,
     group: item.group,

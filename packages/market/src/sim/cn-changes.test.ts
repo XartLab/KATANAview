@@ -19,9 +19,9 @@ describe('模拟盘口异动（#630）', () => {
     expect(simCnChangesSpecs().map((spec) => spec.id)).toEqual([CN_CHANGES.id])
   })
 
-  it('收盘后有全天八条，最新的在前；列和标准定义一一对上；两组都有；同一刻取两次相等', async () => {
+  it('收盘后有全天十条，最新的在前；列和标准定义一一对上；两组都有；同一刻取两次相等', async () => {
     const table = await querySimCnChanges(clock, 'cn.changes', {})
-    expect(table.rows).toHaveLength(8)
+    expect(table.rows).toHaveLength(10)
     expect(await querySimCnChanges(clock, 'cn.changes', {})).toEqual(table)
     const times = table.rows.map((row) => row.time as number)
     expect([...times].sort((a, b) => b - a)).toEqual(times)

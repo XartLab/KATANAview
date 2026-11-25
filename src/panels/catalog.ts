@@ -198,6 +198,15 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.tickerTape.reference', message: 'KATANA · TradingView Ticker Tape 小组件' }),
       ),
       ours(
+        'multiMinute',
+        () => i18n._({ id: 'panel.multiMinute.title', message: '多股分时' }),
+        () =>
+          i18n._({
+            id: 'panel.multiMinute.reference',
+            message: 'KATANA · 通达信「多股同列」、TradingView 多图布局（自选分组并排的今日分时）',
+          }),
+      ),
+      ours(
         'extensionWidget',
         () => i18n._({ id: 'panel.extensionWidget.title', message: '扩展部件' }),
         () =>

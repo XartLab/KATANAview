@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Board templates no longer reserve cells for modules without a data source.** Modules that are not connected yet (US themes, ETF, fund estimates, fear and greed index, historical winners) are listed in one line at the bottom of the board, called "Not connected yet"; click an item to see what it needs. The remaining cells fill the space, and a template that has nothing connected is left out of New from template.'
+time: 2026-11-25T13:30:39.0743251+08:00

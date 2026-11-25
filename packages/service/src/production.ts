@@ -51,6 +51,7 @@ import { createTrading, RELAX_RULES } from './trading/ops.ts'
 import { accountsOf } from './monitor/accounts.ts'
 import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
 import { createMonitorService, type MonitorService } from './monitor/service.ts'
+import { createCnWatchService, type CnWatchService } from './watch/cn-watch.ts'
 import { createPackAdmin } from './packs/admin.ts'
 import { builtinPacksDir } from './packs/builtin-dir.ts'
 import { mainOnlyPacks, type PacksAdmin } from './packs/route.ts'
@@ -61,6 +62,12 @@ export type ProductionOptions = {
   log: (text: string, error?: unknown) => void
   /** 桌面外壳起服务时就读到的系统代理（#1609）；没有外壳是 undefined。 */
   systemProxy?: string | null
+  /**
+   * A 股异动事件源（#2236）。默认开、用真时钟；false 不装配；{ now } 把它判时段用的钟点固定住。
+   * 用途：服务进程入口的单测（child.test.ts）要结果跟钟点与网络无关：盘中异动源会把 A 股数据源建起来并向外取数，
+   * 日序列存档的补报还会混进错误报告；测试用 false 关掉它，用 { now } 钉在盘中验证关掉确实管用。
+   */
+  cnWatch?: false | { now?: () => number }
 }
 
 /** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
@@ -100,7 +107,13 @@ export type ProductionSources = {
   ashareRouting: AshareRoutingAdmin
 }
 
-export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
+export function createProductionSources({
+  vault,
+  dataDir,
+  log,
+  systemProxy,
+  cnWatch: cnWatchOption,
+}: ProductionOptions): ProductionSources {
   const network = createNetwork({
     ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
     vault,
@@ -229,6 +242,16 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         log,
       })
     : null
+  // A 股异动事件源（#2236）：只有主范围有（车道在 dev/lanes.ts 里各自起一份）；没连 A 股数据源就一直空转。
+  const cnWatch: CnWatchService | null =
+    mainScope && cnWatchOption !== false
+      ? createCnWatchService({
+          scope: mainScope,
+          inbox: inbox.of(MAIN_PRINCIPAL),
+          log,
+          ...(cnWatchOption?.now ? { now: cnWatchOption.now } : {}),
+        })
+      : null
   const packAdmin = createPackAdmin({
     ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
     builtinDir: builtinPacksDir(),
@@ -267,7 +290,10 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),
-    closeMonitor: () => monitor?.close(),
+    closeMonitor: () => {
+      cnWatch?.close()
+      monitor?.close()
+    },
     packs: mainOnlyPacks(packAdmin),
     closePacks: () => packAdmin.close(),
     ashareRouting: firstAdmin(createAshareRoutingAdmin(ashare.routing), createTdxLocalAdmin(tdxLocal, tdxSettings)),

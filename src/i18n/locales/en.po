@@ -2655,6 +2655,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.multiMinute.reference"
+msgstr "KATANA · TDX multi-stock columns, TradingView multi-chart layout (watchlist group side by side as today's intraday)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · User docs bundled with the app (in-app version of ATAS X Menu › Help › Help center)"
 
@@ -3402,8 +3407,8 @@ msgid "RPS 强度"
 msgstr "RPS strength"
 
 #: src/analysis/board.ts
-msgid "RPS 强度、历史牛股，与今天的涨幅榜与成交额榜"
-msgstr "RPS strength and historical big winners, alongside today's gainers and turnover rankings"
+msgid "RPS 强度、百日新高，与今天的涨幅榜与成交额榜"
+msgstr ""
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -4384,6 +4389,10 @@ msgstr "Trading locked (reduce-only): no new positions or adding to them. Closin
 #: src/shell/PendingQueueDialog.tsx
 msgid "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
 msgstr "Trading locked (reduce-only): orders that add to a position are rejected on accept. Unlock it in the top bar first."
+
+#: src/workspace/templates.ts
+msgid "交易布局"
+msgstr "Trading layout"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -7221,6 +7230,10 @@ msgstr "Chart"
 msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
 
+#: src/workspace/templates.ts
+msgid "图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户"
+msgstr "Chart, watchlist and symbol details, with market depth, positions, orders and accounts stacked in the lower right"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "Candles that charts and replay have loaded are stored on this machine. Next time they are read locally and only the missing part is requested from the exchange, so they stay viewable offline. Nothing is deleted automatically"
@@ -7599,6 +7612,11 @@ msgstr "Long change"
 #: src/analysis/board.ts
 msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
 msgstr "Multi-day range gain and loss rankings, alongside today's change, turnover and turnover-rate boards"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.multiMinute.title"
+msgstr "Multi-intraday"
 
 #: src/workspace/templates.ts
 msgid "多股同屏"
@@ -8883,8 +8901,8 @@ msgid "开模拟盘账户"
 msgstr ""
 
 #: src/analysis/board.ts
-msgid "开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
-msgstr "Pre-open walkthrough: morning brief, overnight overseas markets and US-stock themes, indices, yesterday's limit-ups today, news, announcements, call auction and yesterday's themes"
+msgid "开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
+msgstr ""
 
 #. placeholder {0}: slot('name')
 #: src/connections/alice-sim.ts
@@ -9174,10 +9192,6 @@ msgstr "Total equity (USD)"
 msgid "恐贪指数"
 msgstr "Fear and greed index"
 
-#: src/analysis/board.ts
-msgid "恐贪指数、情绪、涨跌结构与情绪走势"
-msgstr "Fear and greed index, sentiment, advance-decline structure and sentiment trend"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.restoreTrades.name"
@@ -9218,6 +9232,10 @@ msgstr "Tooltips and descriptions follow the interface language. When off, this 
 #: src/analysis/ashare-tools.ts
 msgid "情绪"
 msgstr "Sentiment"
+
+#: src/analysis/board.ts
+msgid "情绪、涨跌结构与情绪走势"
+msgstr ""
 
 #: src/connections/alice-sim.ts
 msgid "情绪与接力"
@@ -16576,6 +16594,7 @@ msgstr "Isolated"
 msgid "通了，延迟 {0} 毫秒"
 msgstr "Connected, latency {0} ms"
 
+#: src/analysis/board.ts
 #: src/analysis/tool-groups.ts
 #: src/shell/settings-pages.ts
 msgid "通用"

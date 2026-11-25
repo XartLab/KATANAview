@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import type { Problem } from '../i18n/problem'
+import { CN_PENDING } from './cn-pending'
 
 // 看板（#782，用户 2026-11-11 定「组件网格」方向）：一个分析面板里排一张网格，每格放一份分析工具，一格可以叠几个工具当页签。
 // 网格照 OpenBB Workspace 的 40 列（docs.openbb.co/workspace 的 apps.json 一章，2026-11-11 读）；行数由格子撑出来，整张网格
@@ -358,14 +359,15 @@ const POOL = (pool: 'cn.limitUp' | 'cn.broken' | 'cn.limitDown' | 'cn.prevLimitU
 // A 股的内置看板（#782 起头，#1801 照复盘吧补齐）：复盘吧「更多」里的 46 个页面与看盘工作台的三个模板（84x.cn，2026-11-12 读），
 // 按它的分组（盘前准备、盘中盯盘、盘后复盘、题材研究、选股分析、实用工具）归成下面这些看板，一份看板一屏（40 列 × 24 行）。
 // 搬的是模块与信息结构（每格放什么、怎么分组），不是它的代码、样式与研究文字。同一类的几页合成一份（如盘后总结明细表、A 股每日复盘、
-// 复盘总览合进「盘后复盘」），相关的块叠成页签；还没接数据源的块是 cn-pending.ts 里的占位，照实写缺什么。
+// 复盘总览合进「盘后复盘」），相关的块叠成页签；还没接数据源的块（cn-pending.ts）模板里照写，摆出来时不占格子，看板底下收成一行「还没接上」（liveTiles、boardWaiting，#2271 第 1 条）。
 // 没收的：「盘中实时看盘模板白色主题」是「综合看盘」换浅色，我们用主题切换；组件仓库就是看板的「添加组件」；早晚报是盘前的「早报」与盘后的「复盘总结」。
 // 每格的行列是照 1600×900 估的，没有逐格实测。
 
-export type BoardGroup = 'pre' | 'live' | 'after' | 'topic' | 'screen' | 'tools'
+export type BoardGroup = 'general' | 'pre' | 'live' | 'after' | 'topic' | 'screen' | 'tools'
 
 /** 模板菜单里的分组，顺序照复盘吧「更多」。 */
 export const BOARD_GROUPS: readonly { id: BoardGroup; name: () => string }[] = [
+  { id: 'general', name: () => t`通用` },
   { id: 'pre', name: () => t`A 股 · 盘前准备` },
   { id: 'live', name: () => t`A 股 · 盘中盯盘` },
   { id: 'after', name: () => t`A 股 · 盘后复盘` },
@@ -374,7 +376,77 @@ export const BOARD_GROUPS: readonly { id: BoardGroup; name: () => string }[] = [
   { id: 'tools', name: () => t`A 股 · 实用工具` },
 ]
 
-export type BuiltInBoard = { id: string; group: BoardGroup; name: string; description: string; board: Board }
+export type BuiltInBoard = {
+  id: string
+  group: BoardGroup
+  name: string
+  description: string
+  /** 摆出来的布局：只有已接上数据源的格子，没接上的块（cn-pending.ts）不占位，空出的地方由旁边的格子补上（liveTiles）。 */
+  board: Board
+  /** 这份模板写进了、但还没接上数据源的块的工具编号（#2271 第 1 条）：看板底下收成一行「还没接上」。 */
+  waiting: string[]
+}
+
+/** 还没接数据源的块的工具编号（cn-pending.ts）；接上后换成真工具、编号不变、从这里消失，下一次新建模板就回到格子里。 */
+const PENDING_TOOLS: ReadonlySet<string> = new Set(CN_PENDING.map((module) => module.id))
+
+/**
+ * 去掉还没接数据源的块，摆出模板的实际布局（#2271 第 1 条）：
+ * - 一格叠着的页签里没接上的先去掉；整格都没接上的格子去掉，它的地方由边对边贴着的邻格补上（左右邻格同 y 同高就横着长，上下邻格同 x 同宽就竖着长；
+ *   头条格与报头只横着长，免得破坏区域的规则）；没有这样的邻格就空着，不猜（内置看板的测试盯着没有空洞）。
+ * - 没有没接上的块，原样返回。
+ */
+export function liveTiles(tiles: readonly BoardTile[], pending: ReadonlySet<string>): BoardTile[] {
+  if (!tiles.some((item) => item.tools.some((id) => pending.has(id)))) return tiles.map((item) => ({ ...item }))
+  const kept: BoardTile[] = []
+  const dropped: BoardTile[] = []
+  for (const item of tiles) {
+    const tools = item.tools.filter((id) => !pending.has(id))
+    if (tools.length === 0) {
+      dropped.push(item)
+      continue
+    }
+    if (tools.length === item.tools.length) {
+      kept.push({ ...item })
+      continue
+    }
+    const current = item.tools[item.active]
+    const { params, views, ...rest } = item
+    const keep = (record: Record<string, string> | undefined) =>
+      Object.fromEntries(Object.entries(record ?? {}).filter(([key]) => tools.includes(key)))
+    const nextParams = keep(params)
+    const nextViews = keep(views)
+    kept.push({
+      ...rest,
+      tools,
+      active: Math.max(0, tools.indexOf(current)),
+      ...(Object.keys(nextParams).length > 0 ? { params: nextParams } : {}),
+      ...(Object.keys(nextViews).length > 0 ? { views: nextViews } : {}),
+    })
+  }
+  for (const gap of dropped) {
+    const left = kept.find((n) => n.y === gap.y && n.h === gap.h && n.x + n.w === gap.x)
+    const right = kept.find((n) => n.y === gap.y && n.h === gap.h && n.x === gap.x + gap.w)
+    const grow = (n: BoardTile) => regionOf(n) !== 'lead' && regionOf(n) !== 'masthead'
+    const above = kept.find((n) => grow(n) && n.x === gap.x && n.w === gap.w && n.y + n.h === gap.y)
+    const below = kept.find((n) => grow(n) && n.x === gap.x && n.w === gap.w && n.y === gap.y + gap.h)
+    if (left) left.w += gap.w
+    else if (right) {
+      right.x = gap.x
+      right.w += gap.w
+    } else if (above) above.h += gap.h
+    else if (below) {
+      below.y = gap.y
+      below.h += gap.h
+    }
+  }
+  return kept
+}
+
+/** 模板里写了、现在还没接上的块（按它们在模板里出现的次序，不重复）。 */
+const waitingTools = (tiles: readonly BoardTile[], pending: ReadonlySet<string>): string[] => [
+  ...new Set(tiles.flatMap((item) => item.tools.filter((id) => pending.has(id)))),
+]
 
 const builtIn = (
   id: string,
@@ -392,19 +464,23 @@ const builtIn = (
     return description()
   },
   get board() {
-    return { preset: id, tiles: tiles() }
+    return { preset: id, tiles: liveTiles(tiles(), PENDING_TOOLS) }
+  },
+  get waiting() {
+    return waitingTools(tiles(), PENDING_TOOLS)
   },
 })
 
 const MASTHEAD = (): BoardTile => tile('masthead', [0, 0, 40, 2], ['cn-market-strip'], 'masthead')
 
-export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
+/** 模板的全部（含整份都没接上的）；摆出来的见 BUILT_IN_BOARDS。 */
+export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
   // ---- 盘前准备：盘前工作台、盘前行情明细表、全市场竞价数据明细、竞价数据统计 ----
   builtIn(
     'cn-pre',
     'pre',
     () => t`盘前准备`,
-    () => t`开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材`,
+    () => t`开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材`,
     () => [
       MASTHEAD(),
       tile('brief', [0, 2, 10, 11], ['cn-morning-brief'], 'lead'),
@@ -573,7 +649,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     'cn-fear-greed-desk',
     'live',
     () => t`情绪恐贪`,
-    () => t`恐贪指数、情绪、涨跌结构与情绪走势`,
+    () => t`情绪、涨跌结构与情绪走势`,
     () => [
       tile('fear', [0, 0, 14, 12], ['cn-fear-greed'], 'lead'),
       tile('breadth', [14, 0, 26, 12], ['cn-market-breadth']),
@@ -674,7 +750,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     'cn-screen',
     'screen',
     () => t`选股分析`,
-    () => t`RPS 强度、历史牛股，与今天的涨幅榜与成交额榜`,
+    () => t`RPS 强度、百日新高，与今天的涨幅榜与成交额榜`,
     () => [
       tile('rps', [0, 0, 20, 24], ['cn-rps'], 'lead'),
       tile('bull', [20, 0, 20, 12], ['cn-bull-history', 'cn-new-high']),
@@ -690,6 +766,23 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => [tile('etf', [0, 0, 24, 24], ['cn-etf'], 'lead'), tile('funds', [24, 0, 16, 24], ['cn-fund-estimate'])],
   ),
 ]
+
+/**
+ * 内置看板：每份的布局只有已接上数据源的格子。整份都没接上的（现在是「基金与 ETF」）不进这里，也就不进「从模板新建」，
+ * 接上之后自己出现（#2271 第 1 条）。
+ */
+export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = AUTHORED_BOARDS.filter((item) => item.board.tiles.length > 0)
+
+/**
+ * 这个看板（从内置模板来的）底下要写的「还没接上」：模板里写了、现在还没接上的块；看板里已经有的不算。
+ * 数据接上后块换成真工具、编号从待接清单里消失，这里自然少一项；不存在存档里，不用迁移。
+ */
+export function boardWaiting(board: Board): string[] {
+  const authored = AUTHORED_BOARDS.find((item) => item.id === board.preset)
+  if (!authored) return []
+  const present = new Set(boardTools(board))
+  return authored.waiting.filter((id) => !present.has(id))
+}
 
 /** 看板的名字：从内置看板来的用它的名字，别的叫「看板」。 */
 export function boardName(board: Board): string {
