@@ -34,7 +34,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Chart | 图表（Home tab 模块；默认蜡烛图；Instruments Manager 选品种） | 有 | 图表面板（新面板 › 图表，src/panels/chart/）；选品种走品种搜索 | — | [KB-home]; [KB-charting] |
-| 2 | Smart DOM | 智能盘口（下单与盘口分析；KB 列出 21 列，另有 Sessions 列（第 5 节）） | 部分 | 市场深度面板（dom）：6 列（买单/主动买/价格/主动卖/卖单/Delta）、价位合并、回到中间；缺 ATAS 其余列与 Sessions 列，盘口下单等后端 | [#880] | [KB-home]; [KB-domov] |
+| 2 | Smart DOM | 智能盘口（下单与盘口分析；KB 列出 21 列，另有 Sessions 列（第 5 节）） | 部分 | 市场深度面板（dom）：6 列（买挂单/主动买/价格/主动卖/卖挂单/Delta，列头有说明）、价位合并、回到中间；缺 ATAS 其余列与 Sessions 列，盘口下单等后端 | [#880] | [KB-home]; [KB-domov] |
 | 3 | Smart Tape | 智能成交带（聚合逐笔为真实市价单，按量过滤） | 有 | 智能磁带面板（smartTape）：累计成交（同毫秒同方向合并）、量范围过滤；细项见第 6 节 | — | [KB-home]; [KB-tape] |
 | 4 | Bid/Ask Tape | 买卖价成交带（按价差记录 Bid/Ask 与成交量；X 8.0.14.602 独立模块） | 有 | Bid/Ask Tape 面板（bidAskTape） | — | [KB-batape]; [CL-X] |
 | 5 | All Prices | 全价位统计（按价位统计 Volume/Trades/Bid/Ask/Delta；已迁入 X） | 有 | 所有价格面板（allPrices） | — | [KB-allprices]; [CL-X] |
@@ -680,13 +680,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 5. Smart DOM（智能盘口）
 
-我们的对应面板是「市场深度」（`src/panels/dom/`），照 OpenMarket 的 Order Book DOM：六列（买单、主动买、价格、主动卖、卖单、Delta）；有能下单的交易所账户时加「我的挂单」列与顶部交易条，在盘口上点价下单、拖单改价、撤单、平仓（#1700）。
+我们的对应面板是「市场深度」（`src/panels/dom/`），照 OpenMarket 的 Order Book DOM：六列（买挂单、主动买、价格、主动卖、卖挂单、Delta）；有能下单的交易所账户时加「我的挂单」列与顶部交易条，在盘口上点价下单、拖单改价、撤单、平仓（#1700）。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Price (column) | 价格列（最新成交与持仓量/方向/均价/盈亏；7.0.9 按最优价算 PnL） | 部分 | 市场深度 › 价格列，买一那行加粗、上下亮线；最新成交那一档左边一条按买卖着色的竖条（`dom-draw.ts`）；有持仓时开仓均价那一档描一圈蓝框、写「多 3」（#1732，证据 e2e/dom-position.spec.ts）；按最优价算 PnL 没有 | [#738] | [KB-cols]; [CL-709] |
-| 2 | Bids (column) | 买盘列（Volume / Number of applications / Average volume） | 部分 | 买单列，只有量（币或美元），带热力条；挂单笔数、平均量要逐单数据 | [#164] | [KB-cols] |
-| 3 | Asks (column) | 卖盘列（同 Bids） | 部分 | 卖单列，同上 | [#164] | [KB-cols] |
+| 2 | Bids (column) | 买盘列（Volume / Number of applications / Average volume） | 部分 | 买挂单列，只有量（币或美元），带热力条；挂单笔数、平均量要逐单数据 | [#164] | [KB-cols] |
+| 3 | Asks (column) | 卖盘列（同 Bids） | 部分 | 卖挂单列，同上 | [#164] | [KB-cols] |
 | 4 | Bid/Ask Ladder (column) | 单列买卖梯（Show Unavailable Rows；左键买右键卖） | 部分 | 买卖仍分两列，左键点价下单：点买单列 / 卖单列、或点别的列时按价在市价哪一边定买卖，市价另一侧是止损单（买止损在上、卖止损在下）；没有右键卖、单列梯、Show Unavailable Rows；证据 e2e/dom-trading.spec.ts | [#742] | [KB-cols]; [ATAS-domupd] |
 | 5 | My orders | 我的订单（全部活动限价/止损单） | 有 | 盘口「我的挂单」列（有交易账户时出现）：这个账户在这个品种上全部挂着的限价 / 止损单，按档位归行写未成交数量（止损前加 S），买绿卖红；读屏摘要里写「我的挂单」；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
 | 6 | My buy orders | 我的买单（X 钮撤买单） | 有 | 挂单列里买单格最右一截是叉，点它撤这一档的买单；中键或 Ctrl+点某一档撤那一档全部挂单；顶部「撤全部」撤这个品种全部；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols]; [KB-tfdom] |

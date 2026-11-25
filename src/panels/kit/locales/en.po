@@ -625,6 +625,11 @@ msgstr "Crosshair"
 msgid "午休"
 msgstr "Lunch break"
 
+#: src/panels/kit/volume-unit.ts
+msgctxt "tooltip"
+msgid "单位同成交量列（当前：{unit}）"
+msgstr "Same unit as the volume column (now: {unit})"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "卖"
 msgstr "Sell"
@@ -1114,6 +1119,7 @@ msgid "已隐藏"
 msgstr "Hidden"
 
 #: src/panels/kit/tape-alerts.ts
+#: src/panels/kit/volume-unit.ts
 msgid "币"
 msgstr "Coin"
 
@@ -1121,6 +1127,10 @@ msgstr "Coin"
 msgctxt "qty unit"
 msgid "币"
 msgstr "Coin"
+
+#: src/panels/kit/volume-unit.ts
+msgid "币 ({base})"
+msgstr "Coin ({base})"
 
 #: src/panels/kit/order-ticket-model.ts
 msgid "市价"
@@ -1197,6 +1207,22 @@ msgstr "Order filled"
 #: src/panels/kit/trade-series.ts
 msgid "flow.tooDenseTrades"
 msgstr "Too many trades: over {max}. Load fewer minutes."
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交量"
+msgstr "Volume"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交量 ({base})"
+msgstr "Volume ({base})"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交额"
+msgstr "Turnover"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交额 ({quote})"
+msgstr "Turnover ({quote})"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"

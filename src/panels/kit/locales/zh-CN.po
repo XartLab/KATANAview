@@ -625,6 +625,11 @@ msgstr "十字线"
 msgid "午休"
 msgstr "午休"
 
+#: src/panels/kit/volume-unit.ts
+msgctxt "tooltip"
+msgid "单位同成交量列（当前：{unit}）"
+msgstr "单位同成交量列（当前：{unit}）"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "卖"
 msgstr "卖"
@@ -1114,6 +1119,7 @@ msgid "已隐藏"
 msgstr "已隐藏"
 
 #: src/panels/kit/tape-alerts.ts
+#: src/panels/kit/volume-unit.ts
 msgid "币"
 msgstr "币"
 
@@ -1121,6 +1127,10 @@ msgstr "币"
 msgctxt "qty unit"
 msgid "币"
 msgstr "币"
+
+#: src/panels/kit/volume-unit.ts
+msgid "币 ({base})"
+msgstr "币 ({base})"
 
 #: src/panels/kit/order-ticket-model.ts
 msgid "市价"
@@ -1197,6 +1207,22 @@ msgstr "成交"
 #: src/panels/kit/trade-series.ts
 msgid "flow.tooDenseTrades"
 msgstr "成交太密：超过 {max} 笔。少加载一些分钟。"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交量"
+msgstr "成交量"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交量 ({base})"
+msgstr "成交量 ({base})"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交额"
+msgstr "成交额"
+
+#: src/panels/kit/volume-unit.ts
+msgid "成交额 ({quote})"
+msgstr "成交额 ({quote})"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
