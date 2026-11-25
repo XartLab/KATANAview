@@ -69,6 +69,7 @@ describe('热力图摘要', () => {
     pxPerLevel: 0,
     history: 'ready',
     gpuError: null,
+    legend: null,
     summary: { price: 99.5, amount: 40, side: 'bid' },
   }
 

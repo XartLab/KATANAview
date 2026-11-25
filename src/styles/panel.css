@@ -2989,6 +2989,120 @@ button.kc-object-name:hover {
   inset: 0;
 }
 
+/* 热力图图例：盖在画布左下角、成交量条与 CVD 条的上面（bottom 由组件按画着哪条算出来，内联；3D 贴底），半透明底；
+   整块不接指针，只有标题与关闭钮接，图例底下的十字线、拖动照常。每段一行，高约 72px、宽不过 220px。 */
+.kc-heatmap-legend {
+  position: absolute;
+  left: var(--space-2);
+  bottom: calc(22px + var(--space-1));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: min(220px, calc(100% - 2 * var(--space-2)));
+  max-height: calc(100% - 22px - 2 * var(--space-2));
+  overflow: hidden;
+  padding: 2px var(--space-2) var(--space-1);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-300) 86%, transparent);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-200);
+  pointer-events: none;
+}
+.kc-heatmap-legend[data-mode='3d'] {
+  bottom: var(--space-2);
+  max-height: calc(100% - 2 * var(--space-2));
+}
+.kc-heatmap-legend[data-folded='true'] {
+  padding-bottom: 2px;
+}
+.kc-heatmap-legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-heatmap-legend-title,
+.kc-heatmap-legend-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.kc-heatmap-legend-title:hover,
+.kc-heatmap-legend-close:hover {
+  color: var(--ink-000, var(--ink-100));
+}
+.kc-heatmap-legend-title:focus-visible,
+.kc-heatmap-legend-close:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-heatmap-legend-title svg,
+.kc-heatmap-legend-close svg {
+  width: 12px;
+  height: 12px;
+}
+/* 一段一行；悬停提示放在整行上，所以行要接指针。 */
+.kc-heatmap-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.kc-heatmap-legend-bar {
+  flex: 0 1 100px;
+  min-width: 40px;
+  height: 6px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-pill);
+}
+.kc-heatmap-legend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-heatmap-legend-key i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.kc-heatmap-legend-key[data-tone='buy'] i,
+.kc-heatmap-legend-key[data-tone='sell'] i {
+  border-radius: 50%;
+}
+.kc-heatmap-legend-key[data-tone='bid'] i,
+.kc-heatmap-legend-key[data-tone='buy'] i {
+  background: var(--pnl-up-area);
+}
+.kc-heatmap-legend-key[data-tone='ask'] i,
+.kc-heatmap-legend-key[data-tone='sell'] i {
+  background: var(--pnl-down-area);
+}
+.kc-heatmap-legend-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.kc-heatmap-legend-sample i {
+  flex: none;
+  border: 1px solid var(--ink-300);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink-300) 25%, transparent);
+}
+
 /* 画在画布上的表格面板（逐笔成交带、所有价格）：状态一行 + 列头（DOM）+ 行（canvas）。底色与表头颜色可在设置里改（--table-*）。 */
 .kc-canvas-table {
   display: flex;
