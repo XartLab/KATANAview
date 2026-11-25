@@ -1233,6 +1233,14 @@ msgctxt "提示音事件"
 msgid "拒单"
 msgstr "Order rejected"
 
+#: src/panels/kit/volume-unit.ts
+msgid "挂单量"
+msgstr "Resting size"
+
+#: src/panels/kit/volume-unit.ts
+msgid "挂单量 ({base})"
+msgstr "Resting size ({base})"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "Indicators"

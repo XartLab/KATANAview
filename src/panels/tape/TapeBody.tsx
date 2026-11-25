@@ -23,10 +23,10 @@ import { tapeAlerts } from '../kit/tape-alerts'
 import { TAPE_PAINTER, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
 import { speedLevel } from '../kit/tape-model'
 import { tapeView } from './tape-settings'
-import { tapeColumnHint } from './tape-hints'
+import { tapeColumnHint, tapeColumnName } from './tape-hints'
 import { tapeSummary } from './tape-summary'
 import { useThrottledText } from '../kit/use-throttled-text'
-import { volumeHeader, type UnitSymbols } from '../kit/volume-unit'
+import type { UnitSymbols } from '../kit/volume-unit'
 
 // 逐笔成交带主体（主线程这一半）：速率与列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（tape-painter.ts）。
 // 这里把设置解析成画法参数、读颜色与字体，显示 Worker 回报的状态；冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
@@ -141,9 +141,8 @@ function TapeList({
           </span>
           <div className="kc-canvas-table-head">
             {layout.map((column) => {
-              // 数量那一列的名字带单位，$ / 币 切换时跟着变（成交量 (SIM1) / 成交额 (USDT)）。
-              const label =
-                column.id === 'size' ? volumeHeader(view.units, symbols) : columnLabel(ctx.spec.columns, column.id)
+              // 数量那一列的名字带单位，$ / 币 切换时跟着变（成交量 (SIM1) / 成交额 (USDT)）；挂单量一直按币，名字写「挂单量 (SIM1)」。
+              const label = tapeColumnName(column.id, view.units, symbols, columnLabel(ctx.spec.columns, column.id))
               return (
                 <span
                   key={column.id}

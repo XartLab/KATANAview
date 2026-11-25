@@ -21,6 +21,12 @@ export function volumeHeader(units: QuantityUnits, symbols: UnitSymbols): string
   return base === null ? t`成交量` : t`成交量 (${base})`
 }
 
+/** 挂单量列的列头：盘口里的量没有金额，一直按币，所以不管 $ / 币 怎么切都写「挂单量 (SIM1)」；取不到基础币只写「挂单量」。 */
+export function restingHeader(symbols: UnitSymbols): string {
+  const base = named(symbols.base)
+  return base === null ? t`挂单量` : t`挂单量 (${base})`
+}
+
 /** 单位本身：币模式「币 (SIM1)」，$ 模式「$ (USDT)」。 */
 export function unitName(units: QuantityUnits, symbols: UnitSymbols): string {
   if (units === 'usd') {

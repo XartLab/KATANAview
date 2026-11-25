@@ -1,10 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { QuantityUnits } from '@katana-ui/react/quant/format'
-import { sameUnitHint, unitName, type UnitSymbols } from '../kit/volume-unit'
+import { restingHeader, sameUnitHint, unitName, volumeHeader, type UnitSymbols } from '../kit/volume-unit'
 import type { TapeColumnId } from './tape-draw'
 
 // 智能磁带的列头提示（鼠标停在列头上看）：量纲、方向与钉在最上面的买一卖一两行怎么写，免得把挂单量当成交量读。
+
+/** 带单位的列头：数量列跟着 $ / 币，挂单量列固定按币；其余列没有单位，用 fallback（设置里的列名）。 */
+export function tapeColumnName(
+  id: TapeColumnId,
+  units: QuantityUnits,
+  symbols: UnitSymbols,
+  fallback: string | undefined,
+): string | undefined {
+  if (id === 'size') return volumeHeader(units, symbols)
+  if (id === 'sizes') return restingHeader(symbols)
+  return fallback
+}
 
 /** 列头的提示；强度条那一列没有列名，没有提示。 */
 export function tapeColumnHint(id: TapeColumnId, units: QuantityUnits, symbols: UnitSymbols): string | undefined {

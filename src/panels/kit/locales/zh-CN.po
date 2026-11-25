@@ -1233,6 +1233,14 @@ msgctxt "提示音事件"
 msgid "拒单"
 msgstr "拒单"
 
+#: src/panels/kit/volume-unit.ts
+msgid "挂单量"
+msgstr "挂单量"
+
+#: src/panels/kit/volume-unit.ts
+msgid "挂单量 ({base})"
+msgstr "挂单量 ({base})"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "指标"
