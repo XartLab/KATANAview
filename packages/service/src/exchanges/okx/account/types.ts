@@ -103,9 +103,10 @@ export type OkxAlgoPushRaw = {
   state: string
   uTime: string
   /**
-   * 触发的是哪一边，tp 或 sl，只对 oco 单与条件单有意义（OKX 文档说明："Actual trigger side, tp/sl. Only applicable to oco order and conditional order"，
-   * 出处：OKX API v5 orders-algo 频道的字段表；这句是协调者转述的，我们这边没读到原页面，待核对）。
-   * 括号单的止盈止损共用一个客户端号，靠它认触发的是止盈还是止损；没触发是空串或没有，真实取值待模拟盘核对。
+   * 触发的是哪一边，tp 或 sl。出处：OKX v5 文档 REST 字段表（order-algo、orders-algo-pending、orders-algo-history）写着
+   * "Actual trigger side, tp: take profit sl: stop loss"；WS orders-algo 频道有这个字段但说明里没列取值（2026-11-25 读）。
+   * 真实推送里随单挂的止盈止损触发后是否带它、没触发时是空串还是没有，待模拟盘核对。
+   * 括号单的止盈止损共用一个客户端号，靠它认触发的是止盈还是止损；推送里没有时查 GET /trade/order-algo 的同名字段（待核对），再没有才按成交价认。
    */
   actualSide?: string
   /** 触发后实际下的数量与价格（同一节，字段含义待核对）；现在不用，只记着。 */

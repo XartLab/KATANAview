@@ -86,7 +86,17 @@ export type OkxAlgoParams = {
 export type OkxAlgoAck = { algoId: string; algoClOrdId: string }
 
 /** 按 algoClOrdId 查到的条件单（GET /trade/order-algo，对账用；state 取值 live、pause、partially_effective、effective、canceled、order_failed、partially_failed，来自 okx-api 的 AlgoOrderState）。 */
-export type OkxAlgoRaw = { algoId: string; algoClOrdId: string; state: string; instId: string }
+export type OkxAlgoRaw = {
+  algoId: string
+  algoClOrdId: string
+  state: string
+  instId: string
+  /**
+   * 触发的是止盈（tp）还是止损（sl）：OKX v5 文档 REST 字段表（order-algo）写着 "Actual trigger side, tp: take profit sl: stop loss"（2026-11-25 读）。
+   * 真实响应里随单挂的止盈止损触发后是否带它、没触发时是不是空串，待模拟盘核对。
+   */
+  actualSide?: string
+}
 
 export type OkxAck = { ordId: string; clOrdId: string }
 

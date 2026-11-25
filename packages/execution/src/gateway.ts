@@ -477,6 +477,12 @@ export function createGateway(deps: GatewayDeps) {
     },
     snapshot: (identity, data) => reportsOf(identity).snapshot(identity, data),
     update: (identity, data) => reportsOf(identity).update(identity, data),
+    unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
+    cacheSize: () => {
+      const okx = okxReports.cacheSize()
+      const qmt = qmtReports.cacheSize()
+      return { sides: okx.sides + qmt.sides, legClaims: okx.legClaims + qmt.legClaims }
+    },
   }
 
   const netQty = (accountId: string, instrument: string): string =>
