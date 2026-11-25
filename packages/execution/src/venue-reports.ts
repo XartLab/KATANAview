@@ -217,7 +217,12 @@ export function createVenueReports(deps: VenueReportsDeps) {
   const { ledger, write, log } = deps
 
   // 共用一个客户端号的止盈止损（deps.nativeBracket）：触发的是哪一边，每个交易所委托号只认一次，委托回报与成交回报都跟这个结论走，
-  // 不逐笔各认各的。sides：algo 推送说的触发边（OKX 的 actualSide），键是账户 + 算法单的客户端号；legClaims：委托号 → 认到的子单。
+  // 不逐笔各认各的。sides：交易所说的触发边（OKX 的 actualSide，来自 orders-algo 推送，或服务层查 order-algo 得到的），键是账户 + 算法单的客户端号；
+  // legClaims：委托号 → 认到的子单。
+  // 认腿的次序是：推送里的 actualSide → 查 order-algo 得到的 actualSide → 按成交价。台账不许改已结束的委托（ledger.order.alreadyEnded），
+  // 认错了没法事后改正；orders 与 orders-algo 又走两条连接、先后没有保证。所以服务层在把触发出来的单写进来之前，先用 unresolvedSides
+  // 问出还没有 actualSide 的号，去查 order-algo，查到的以 triggered 先报进来；查不到才由这里按价格认（#2341）。
+  // 两张表在子单组全部结束时清掉对应的键（prune）。
   const sides = new Map<string, 'tp' | 'sl'>()
   const legClaims = new Map<string, string>()
 
@@ -243,6 +248,52 @@ export function createVenueReports(deps: VenueReportsDeps) {
     if (!leg) return 'unknown'
     if (key) legClaims.set(key, leg.id)
     return leg
+  }
+
+  /**
+   * 这批回报里还要问交易所「触发的是止盈还是止损」的算法单客户端号（括号单共用的那个）：触发出来的单认到的是成对的括号单子单，
+   * 子单组还没结束，这个号还没有 actualSide，这个交易所委托号也还没认过腿。服务层据此去查 order-algo，查到的以 triggered 报回来（#2341）。
+   */
+  function unresolvedSides(
+    identity: ExchangeIdentity,
+    data: { orders: readonly ReportedOrder[]; fills: readonly ReportedFill[] },
+  ): string[] {
+    if (!deps.nativeBracket) return []
+    const account = findAccount(identity)
+    if (!account) return []
+    const all = ordersOf(account.id)
+    const known = new Set(all.flatMap((order) => (order.exchangeOrderId ? [order.exchangeOrderId] : [])))
+    const byClient = new Map(all.map((order) => [clientOrderIdOf(order.id), order]))
+    const wanted = new Set<string>()
+    for (const item of [...data.orders, ...data.fills]) {
+      const { clientId, exchangeOrderId } = item
+      // 跟 writeOrders 认领的条件一致：交易所委托号台账里还没有、客户端号指着我们的括号单子单
+      if (!clientId || !exchangeOrderId || known.has(exchangeOrderId)) continue
+      if (sides.has(`${account.id}|${clientId}`) || legClaims.has(`${account.id}|${exchangeOrderId}`)) continue
+      const claimed = byClient.get(clientId)
+      if (!claimed || !isBracketLeg(claimed)) continue
+      const group = legsAround(claimed, all)
+      if (group.length < 2 || group.every((order) => terminal(order.state))) continue
+      wanted.add(clientId)
+    }
+    return [...wanted]
+  }
+
+  /** 子单组全部结束后，它的认腿结论不会再用到：删掉 sides 与 legClaims 里对应的键，两张表不随着用了多久一直长。 */
+  function prune(account: Account) {
+    if (sides.size === 0 && legClaims.size === 0) return
+    const groups = new Map<string, Order[]>()
+    for (const order of ordersOf(account.id))
+      if (isBracketLeg(order))
+        groups.set(order.exchangeOrderId!, [...(groups.get(order.exchangeOrderId!) ?? []), order])
+    const prefix = `${account.id}|`
+    for (const group of groups.values()) {
+      if (!group.every((order) => terminal(order.state))) continue
+      // 一组共用一个客户端号（止盈那张的，没有止盈是止损的）：各张的号都删一遍，不去猜是哪张
+      for (const order of group) sides.delete(`${prefix}${clientOrderIdOf(order.id)}`)
+      const ids = new Set(group.map((order) => order.id))
+      for (const [key, legId] of legClaims) if (key.startsWith(prefix) && ids.has(legId)) legClaims.delete(key)
+    }
   }
 
   const accounts = () => ledger.queryAll({ kind: 'accounts' }) as Account[]
@@ -671,6 +722,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         ...(data.level ? { level: data.level } : venue.level ? { level: venue.level } : {}),
       })
       siblings.push(...closeSiblings(fresh))
+      prune(fresh)
       outcome.ok = true
     })
     deps.changed()
@@ -689,7 +741,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
     for (const order of all) byClient.set(clientOrderIdOf(order.id), order)
     for (const item of algos) {
       if (item.state === 'triggered') {
-        if (item.side) sides.set(`${account.id}|${item.clientId}`, item.side)
+        // 只记我们自己的括号单的号（别人的算法单没有子单组，也就没有收尾时清它的时机）
+        if (item.side && byClient.has(item.clientId)) sides.set(`${account.id}|${item.clientId}`, item.side)
         continue
       }
       const known = byClient.get(item.clientId)
@@ -739,6 +792,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         outcome.dropped += fills.dropped
       }
       siblings.push(...closeSiblings(account))
+      prune(account)
       if (data.balances) {
         const venue = venueOf(account)
         setVenue(account, { ...venue, ...balancesOf(venue, data.balances, deps.now()) })
@@ -750,7 +804,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
     return outcome
   }
 
-  return { link, startup, snapshot, update }
+  /** 认腿缓存里现在有几条（测试看收尾时清没清）。 */
+  const cacheSize = () => ({ sides: sides.size, legClaims: legClaims.size })
+
+  return { link, startup, snapshot, update, unresolvedSides, cacheSize }
 }
 
 export type VenueReports = ReturnType<typeof createVenueReports>

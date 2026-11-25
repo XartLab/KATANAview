@@ -377,6 +377,16 @@ export function createTrading(options: TradingOptions): Trading {
     link: (identity, state, hedge) => later((built) => built.reports.link(identity, state, hedge)),
     snapshot: (identity, data) => later((built) => built.reports.snapshot(identity, data)),
     update: (identity, data) => later((built) => built.reports.update(identity, data)),
+    unresolvedSides: (identity, data) =>
+      ready.then(() => {
+        if (!gateway || closed || store.status().state !== 'ok') return []
+        try {
+          return gateway.reports.unresolvedSides(identity, data)
+        } catch (error) {
+          log('查括号单还缺哪几个触发边时出错', error)
+          return []
+        }
+      }),
   }
 
   /** 待核实的订单：还在台账里挂着的（成交了、撤了的不用再核实）。 */

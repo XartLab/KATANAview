@@ -24,6 +24,11 @@ export type ExchangeLedgerSink = {
   link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean): void
   snapshot(identity: ExchangeIdentity, data: VenueSnapshot): void
   update(identity: ExchangeIdentity, data: VenueIncrement): void
+  /**
+   * 这批增量里还没有 actualSide 的括号单算法单客户端号（要去 order-algo 查的）；台账还没准备好或不可用是空。
+   * 排在前面已经交出去的写入之后才答（和它们走同一条队），所以答的是它们写完以后的样子（#2341）。
+   */
+  unresolvedSides(identity: ExchangeIdentity, data: Pick<VenueIncrement, 'orders' | 'fills'>): Promise<string[]>
 }
 
 export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity => ({

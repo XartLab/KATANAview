@@ -51,7 +51,7 @@ import {
 import type { OkxPrivateStream } from './stream.ts'
 import type { OkxTradeRest } from '../trade/rest.ts'
 import type { OkxAlgoPushRaw, OkxPrivatePush } from './types.ts'
-import type { ReportedAlgo } from '@katanaview/execution'
+import type { ExchangeIdentity, ReportedAlgo, VenueIncrement } from '@katanaview/execution'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
 // 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接（多账户并行接入是以后的事）。
@@ -329,14 +329,17 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
   // 换算要等品种目录，所以回报排成一条队（快照、增量不乱序）；等的这段里通道断了或换了会话的，这一条作废。
   let reportChain: Promise<void> = Promise.resolve()
-  const reportLater = (write: (sink: ExchangeLedgerSink, metas: MetaByRef) => void) => {
+  // 括号单的止盈止损共用一个算法单客户端号，触发的是哪一边：推送的 actualSide 没到时查 GET /trade/order-algo（#2341）。
+  // 每个号一个会话里只查一次（含查不到、查失败：不反复打交易所，台账改按成交价认）；换会话时清掉。
+  const sideLookups = new Map<string, Promise<'tp' | 'sl' | null>>()
+  const reportLater = (write: (sink: ExchangeLedgerSink, metas: MetaByRef) => void | Promise<void>) => {
     const at = generation
     reportChain = reportChain.then(async () => {
       if (!ledgerSink || !options.metas) return
       try {
         const metas = await options.metas()
         if (at !== generation || link !== 'live') return
-        write(ledgerSink, metas)
+        await write(ledgerSink, metas)
       } catch (error) {
         options.log?.(
           `OKX 账户回报没写进台账（读不到品种目录）：${error instanceof Error ? error.message : String(error)}`,
@@ -770,15 +773,72 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const balances = events.some((event) => event.type === 'balances') ? reportedBalances(state) : null
     if (orders.length === 0 && fills.length === 0 && !balances) return
     const hedge = isHedge(config)
-    reportLater((sink, metas) =>
-      sink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, hedge, metas, balances)),
-    )
+    const session = generation
+    reportLater(async (sink, metas) => {
+      const identity = identityOf(config.uid, 'demo')
+      const increment = incrementOf(orders, fills, hedge, metas, balances)
+      // 括号单触发出来的单要先知道触发的是止盈还是止损：推送里没有 actualSide 就先去查（排在这条回报前面的回报已经写完，不乱序）
+      await settleSides(sink, identity, increment)
+      // 查的这段里通道断了或换了会话的，这一条作废
+      if (session !== generation || link !== 'live') return
+      sink.update(identity, increment)
+    })
+  }
+
+  function lookupSide(clientId: string, rest: OkxTradeRest | null): Promise<'tp' | 'sl' | null> {
+    const cached = sideLookups.get(clientId)
+    if (cached) return cached
+    const run = (async (): Promise<'tp' | 'sl' | null> => {
+      if (!rest) {
+        log(
+          `括号单 ${clientId} 触发了、推送里没带 actualSide，这个账户通道没有交易接口，没法查 order-algo，触发的是止盈还是止损按成交价认`,
+        )
+        return null
+      }
+      try {
+        const outcome = await rest.algoOrder({ algoClOrdId: clientId })
+        if (outcome.kind !== 'ok') {
+          log(`查 order-algo（${clientId}）失败：${outcome.message}；触发的是止盈还是止损按成交价认`)
+          return null
+        }
+        const side = outcome.data?.actualSide
+        if (side === 'tp' || side === 'sl') return side
+        log(
+          outcome.data
+            ? `order-algo（${clientId}）的响应里没有可用的 actualSide（${JSON.stringify(side ?? null)}）；触发的是止盈还是止损按成交价认`
+            : `order-algo 查不到 ${clientId}；触发的是止盈还是止损按成交价认`,
+        )
+        return null
+      } catch (error) {
+        log(
+          `查 order-algo（${clientId}）出错：${error instanceof Error ? error.message : String(error)}；触发的是止盈还是止损按成交价认`,
+        )
+        return null
+      }
+    })()
+    sideLookups.set(clientId, run)
+    return run
+  }
+
+  async function settleSides(sink: ExchangeLedgerSink, identity: ExchangeIdentity, increment: VenueIncrement) {
+    const wanted = await sink.unresolvedSides(identity, increment)
+    if (wanted.length === 0) return
+    const rest = trade
+    const algos: ReportedAlgo[] = []
+    // 一个一个查，不并发：同一条回报队列里本来就一条接一条
+    for (const clientId of wanted) {
+      const side = await lookupSide(clientId, rest)
+      if (side) algos.push({ clientId, state: 'triggered', at: now(), side })
+    }
+    if (algos.length > 0)
+      sink.update(identity, { algos, orders: [], fills: [], hedge: increment.hedge, balances: null })
   }
 
   function endSession() {
     reportLink('disconnected')
     reported = null
     generation += 1
+    sideLookups.clear()
     stopSession?.()
     stopSession = null
     trade = null
