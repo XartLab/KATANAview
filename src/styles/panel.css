@@ -13,7 +13,13 @@
   font-size: var(--text-title-size);
 }
 .k-tool.kc-tool-group {
+  gap: 4px;
   min-width: 28px;
+}
+.kc-group-letter {
+  color: var(--ink-200);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
 }
 /* 换画法的触发钮（KatanaUI 的 ViewSwitcher，issue #2225）：默认是一行字加箭头，这里只留图标；
    写成 .k-viewsw.kc-… 的两个类，压得过排在后面引入的包样式。看板格头上的尺寸在 board.css。 */

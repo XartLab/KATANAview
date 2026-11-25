@@ -325,6 +325,11 @@ msgstr "Down by %"
 msgid "不联动"
 msgstr "Unlinked"
 
+#: src/panels/kit/common-tools.tsx
+msgctxt "tooltip"
+msgid "不联动：这个面板自己换品种，不带动别的面板；点开选联动组"
+msgstr "Unlinked: this panel changes symbol on its own and does not move other panels; open to pick a link group"
+
 #: src/panels/kit/watchlists.ts
 msgid "不认识的旗标颜色"
 msgstr "Unknown flag color"
@@ -1842,6 +1847,12 @@ msgstr "Link group {0}"
 msgctxt "tooltip"
 msgid "联动组 {0}"
 msgstr "Link group {0}"
+
+#. placeholder {0}: ctx.instance.group
+#: src/panels/kit/common-tools.tsx
+msgctxt "tooltip"
+msgid "联动组 {0}：同组的面板一起换品种，在这里点开换组"
+msgstr "Link group {0}: panels in the same group change symbol together; open to switch group"
 
 #: src/panels/kit/common-tools.tsx
 msgid "联动组 {group}"
