@@ -262,8 +262,14 @@ describe('自定义的周期', () => {
     expect(draftFrame('M', 60, [])).toEqual({ ok: false, problem: '列表里已经有 1 小时' })
   })
 
-  it('添加时间柱：上限（秒 1–59、分 1–1439、时 1–23、日 1–365、周 1–52、月 1–120）：边界上的能加，超出一个就不行并写明', () => {
+  it('添加时间柱：上限（秒 1–299、分 1–1439、时 1–23、日 1–365、周 1–52、月 1–120）：边界上的能加，超出一个就不行并写明', () => {
     expect(draftFrame('S', 59, []).ok).toBe(true)
+    // 秒放到 299（#2307）：90 秒留在「秒」一节，240 秒并成 4 分钟，300 秒并成已有的 5 分钟，301 秒超限。
+    expect(draftFrame('S', 90, [])).toMatchObject({ ok: true, id: 'S90', folded: false })
+    expect(draftFrame('S', 299, []).ok).toBe(true)
+    expect(draftFrame('S', 240, [])).toMatchObject({ ok: true, id: 'M4', folded: true })
+    expect(draftFrame('S', 300, [])).toEqual({ ok: false, problem: '列表里已经有 5 分钟' })
+    expect(draftFrame('S', 301, [])).toEqual({ ok: false, problem: '秒最多 299，更长的换大一点的单位' })
     expect(draftFrame('M', 1439, []).ok).toBe(true)
     expect(draftFrame('H', 23, []).ok).toBe(true)
     expect(draftFrame('D', 365, []).ok).toBe(true)
