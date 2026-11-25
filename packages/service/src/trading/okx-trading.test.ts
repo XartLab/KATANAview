@@ -27,7 +27,7 @@ afterEach(async () => {
   fake = live = abort = null
 })
 
-async function start(options: { hedge?: boolean; acctLv?: string; timeoutMs?: number } = {}) {
+async function start(options: { hedge?: boolean; acctLv?: string; sideLookupTimeoutMs?: number } = {}) {
   fake = await startFakeOkx()
   fake.account.setConfig({
     perm: 'read_only,trade',
@@ -37,7 +37,7 @@ async function start(options: { hedge?: boolean; acctLv?: string; timeoutMs?: nu
   live = createLiveSources({
     rest: { baseUrl: fake.url, rateLimit: false },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
-    account: { baseUrl: fake.url, wsUrl: fake.wsUrl, timeoutMs: options.timeoutMs },
+    account: { baseUrl: fake.url, wsUrl: fake.wsUrl, sideLookupTimeoutMs: options.sideLookupTimeoutMs },
     vault: createMemoryVault(),
     trading: (scope, venues) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'], venues }),
   })
@@ -645,21 +645,30 @@ describe('保护单的结束与认腿（#2332 复审）', () => {
     expect(t.trades().find((trade) => trade.price === '58100')).toMatchObject({ orderId: tp })
   })
 
-  it('查 order-algo 超过 REST 的超时：这个号退回按成交价认，并留一条日志，不一直挂着（#2341）', async () => {
+  it('查 order-algo 超时：这个号退回按成交价认，日志里写明是超时（ECONNABORTED），不一直挂着（#2344）', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let release = () => {}
     try {
-      // 查询的上限就是 REST 通用的超时：测试里把它缩到 200 毫秒（见 okx/rest.ts 的 timeoutMs）
-      const t = await start({ timeoutMs: 200 })
+      // 只缩这一次查询的超时（别的 REST 仍是通用的 15 秒）：查询被假 OKX 挂住、不回话，超时一到就按失败处理。
+      // 结果不取决于机器快慢：超时多久到都是同一个结论，所以不会因为 CI 慢而偶发
+      const t = await start({ sideLookupTimeoutMs: 100 })
       const { tp, sl, algo } = await placeProtected(t)
-      const release = t.okx.account.holdAlgoQueries()
+      release = t.okx.account.holdAlgoQueries()
       t.okx.account.triggerAlgo(algo, 'sl', { ordersFirst: true, algoPush: false })
       await until(() => stateOf(t, sl) === 'filled', '超时以后按成交价认到止损')
       await until(() => stateOf(t, tp) === 'canceled', '对侧止盈作废')
+      // 超时的查询不缓存：每条要认腿的回报再查一次，所以不止一次，但查的都是这个号
+      const queries = t.okx.account.algoQueries()
+      expect(queries.length).toBeGreaterThanOrEqual(1)
+      expect(queries.every((query) => query.algoClOrdId === algo)).toBe(true)
       const lines = logged.mock.calls.map((call) => call.map(String).join(' '))
-      expect(lines.some((line) => line.includes('查 order-algo') && line.includes('失败'))).toBe(true)
+      // 超时的原文：区别于交易所回错误码的失败（那种没有 ECONNABORTED）
+      expect(
+        lines.some((line) => line.includes('查 order-algo') && line.includes('失败') && line.includes('ECONNABORTED')),
+      ).toBe(true)
       expect(lines.some((line) => line.includes('按成交价认'))).toBe(true)
-      release()
     } finally {
+      release()
       logged.mockRestore()
     }
   })
