@@ -66,6 +66,12 @@ describe('排版检查', () => {
     expect(hints).toEqual(['--font-lcd', '--font-ghost', 'font-dead'])
   })
 
+  it('组件库自己的件引用的角色算有人用，不报「没人引用」', () => {
+    const families = { num: { role: '数字', where: ['src/'] }, dead: { role: '没人用', where: ['src/'] } }
+    const hints = checkFamilies(families, [], new Set(['num'])).map((p: { text: string }) => p.text)
+    expect(hints).toEqual(['font-dead'])
+  })
+
   it('档位引用要在字号表里', () => {
     const tiers = [{ name: 'data' }, { name: 'display', tracking: '0.1em' }]
     expect(checkTextRefs('a: var(--text-data) var(--text-display-tracking)', tiers)).toEqual([])

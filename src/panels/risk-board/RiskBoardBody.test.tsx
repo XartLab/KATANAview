@@ -83,7 +83,7 @@ describe('风险看板', () => {
     env.fake.feed(PERP, [rawPrint(START + 30, 90, 1)])
     await env.evaluate()
     const out = env.html()
-    const cell = /<span class="v">([^<]*)<\/span>/.exec(out)?.[1]
+    const cell = /<span class="v"><span class="k-live-flash">([^<]*)<\/span><\/span>/.exec(out)?.[1]
     expect(cell).toBe('100.00 USDT')
     const bottom = out.slice(out.indexOf('<footer'))
     expect(bottom).not.toMatch(/\d+\.\d\d/)

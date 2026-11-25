@@ -83,6 +83,11 @@ msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
 msgstr "{0}：点一下排序，再点反过来"
 
+#. placeholder {0}: column.label
+#: src/panels/kit/DataTable.tsx
+msgid "{0}列菜单"
+msgstr "{0}列菜单"
+
 #. placeholder {0}: textOf(spec.label)
 #: src/panels/kit/SettingsContent.tsx
 msgid "{0}宽度"
@@ -105,10 +110,18 @@ msgctxt "newdata"
 msgid "{base} 导入"
 msgstr "{base} 导入"
 
+#: src/panels/kit/DataTable.tsx
+msgid "{count} 行已挪到第 {position} 位，共 {total} 行"
+msgstr "{count} 行已挪到第 {position} 位，共 {total} 行"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/trade-series.ts
 msgid "flow.olderFailed"
 msgstr "{day} 天前的柱没建出来：{reason}"
+
+#: src/panels/kit/DataTable.tsx
+msgid "{hidden, plural, other {另有 # 行}}"
+msgstr "{hidden, plural, other {另有 # 行}}"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -236,6 +249,10 @@ msgstr "「{0}」放不下（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个
 msgid "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 msgstr "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 
+#: src/panels/kit/DataTable.tsx
+msgid "+{hidden} 列"
+msgstr "+{hidden} 列"
+
 #: src/panels/kit/alerts.ts
 msgid "1 分钟"
 msgstr "1 分钟"
@@ -300,6 +317,10 @@ msgstr "上涨"
 msgid "上涨 %"
 msgstr "上涨 %"
 
+#: src/panels/kit/DataTable.tsx
+msgid "上移"
+msgstr "上移"
+
 #: src/panels/kit/alerts.ts
 msgid "上穿"
 msgstr "上穿"
@@ -308,6 +329,10 @@ msgstr "上穿"
 msgctxt "提示音事件"
 msgid "下单"
 msgstr "下单"
+
+#: src/panels/kit/DataTable.tsx
+msgid "下移"
+msgstr "下移"
 
 #: src/panels/kit/alerts.ts
 msgid "下穿"
@@ -476,6 +501,10 @@ msgstr "偶数行的底色；留空不分隔行"
 msgid "先在图表里选好品种，再开始回放"
 msgstr "先在图表里选好品种，再开始回放"
 
+#: src/panels/kit/DataTable.tsx
+msgid "先清掉列排序才能挪行"
+msgstr "先清掉列排序才能挪行"
+
 #: src/panels/kit/templates.ts
 msgid "先选中一个模板"
 msgstr "先选中一个模板"
@@ -487,6 +516,10 @@ msgstr "先选中或新建一个模板"
 #: src/panels/kit/CnSegmentNav.tsx
 msgid "全部"
 msgstr "全部"
+
+#: src/panels/kit/DataTable.tsx
+msgid "全部列适应内容"
+msgstr "全部列适应内容"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "全部显示"
@@ -626,6 +659,10 @@ msgstr "北交所"
 msgid "十字线"
 msgstr "十字线"
 
+#: src/panels/kit/DataTable.tsx
+msgid "升序"
+msgstr "升序"
+
 #: src/panels/kit/market-status.ts
 msgid "午休"
 msgstr "午休"
@@ -682,6 +719,10 @@ msgstr "取数失败，服务没有说原因"
 msgid "取消"
 msgstr "取消"
 
+#: src/panels/kit/DataTable.tsx
+msgid "取消固定"
+msgstr "取消固定"
+
 #. placeholder {0}: entry.label
 #: src/panels/kit/MenuEntries.tsx
 msgid "取消收藏：{0}"
@@ -719,6 +760,10 @@ msgstr "只有目标权重能拖着改"
 #: src/panels/kit/SymbolState.tsx
 msgid "可能是代码写错了，或者这个品种已经下架。"
 msgstr "可能是代码写错了，或者这个品种已经下架。"
+
+#: src/panels/kit/DataTable.tsx
+msgid "右移"
+msgstr "右移"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "右组"
@@ -816,6 +861,10 @@ msgstr "回撤"
 #: src/panels/kit/SettingsContent.tsx
 msgid "固定"
 msgstr "固定"
+
+#: src/panels/kit/DataTable.tsx
+msgid "固定到左边"
+msgstr "固定到左边"
 
 #: src/panels/kit/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
@@ -950,6 +999,10 @@ msgstr "导出为文件"
 msgid "展开 {name}"
 msgstr "展开 {name}"
 
+#: src/panels/kit/DataTable.tsx
+msgid "展开分节"
+msgstr "展开分节"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "展开完整搜索"
 msgstr "展开完整搜索"
@@ -976,6 +1029,10 @@ msgstr "工具条"
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "工具调用"
 msgstr "工具调用"
+
+#: src/panels/kit/DataTable.tsx
+msgid "左移"
+msgstr "左移"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "左组"
@@ -1029,6 +1086,10 @@ msgstr "已加分组「{0}」"
 msgid "已加进「{0}」：{ref}"
 msgstr "已加进「{0}」：{ref}"
 
+#: src/panels/kit/DataTable.tsx
+msgid "已取消挪动"
+msgstr "已取消挪动"
+
 #. placeholder {0}: action.base
 #: src/panels/kit/symbol-favorites.ts
 msgid "已取消收藏 {0}"
@@ -1075,6 +1136,10 @@ msgstr "已恢复出厂设置"
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "已截断，共 {0} 字；复制得到全文。"
 msgstr "已截断，共 {0} 字；复制得到全文。"
+
+#: src/panels/kit/DataTable.tsx
+msgid "已挪到第 {position} 位，共 {total} 行"
+msgstr "已挪到第 {position} 位，共 {total} 行"
 
 #. placeholder {0}: action.base
 #: src/panels/kit/symbol-favorites.ts
@@ -1299,6 +1364,14 @@ msgstr "收起"
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "收起 {name}"
 msgstr "收起 {name}"
+
+#: src/panels/kit/DataTable.tsx
+msgid "收起分节"
+msgstr "收起分节"
+
+#: src/panels/kit/DataTable.tsx
+msgid "收起列"
+msgstr "收起列"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
@@ -1690,6 +1763,10 @@ msgctxt "tooltip"
 msgid "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgstr "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 
+#: src/panels/kit/DataTable.tsx
+msgid "清除排序"
+msgstr "清除排序"
+
 #: src/panels/kit/watchlists.ts
 msgid "源列表和目标列表是同一个"
 msgstr "源列表和目标列表是同一个"
@@ -1751,6 +1828,14 @@ msgstr "离开通道"
 #: src/panels/kit/cn-columns.ts
 msgid "科创板"
 msgstr "科创板"
+
+#: src/panels/kit/DataTable.tsx
+msgid "移到最前"
+msgstr "移到最前"
+
+#: src/panels/kit/DataTable.tsx
+msgid "移到最后"
+msgstr "移到最后"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"
@@ -1917,6 +2002,10 @@ msgstr "至少要选一个账户"
 msgctxt "newdata"
 msgid "蓝旗"
 msgstr "蓝旗"
+
+#: src/panels/kit/DataTable.tsx
+msgid "行操作"
+msgstr "行操作"
 
 #: src/panels/kit/table-appearance.ts
 msgid "行高"
@@ -2118,6 +2207,10 @@ msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "连着的本机服务断开时"
 
+#: src/panels/kit/DataTable.tsx
+msgid "适应内容"
+msgstr "适应内容"
+
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "选择品种"
@@ -2153,6 +2246,10 @@ msgstr "错误"
 msgid "问 Agent"
 msgstr "问 Agent"
 
+#: src/panels/kit/DataTable.tsx
+msgid "降序"
+msgstr "降序"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "限价"
 msgstr "限价"
@@ -2160,6 +2257,10 @@ msgstr "限价"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "隐藏"
+
+#: src/panels/kit/DataTable.tsx
+msgid "隐藏列"
+msgstr "隐藏列"
 
 #: src/panels/kit/table-appearance.ts
 msgid "隔行背景"

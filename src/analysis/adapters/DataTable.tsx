@@ -296,6 +296,8 @@ export function DataTable({
       {(visible.length === 0 || empty0) && (
         <>
           <DataGrid<Item>
+            // KatanaUI 0.4.0 起表默认收列（KatanaUI #122）；哪些表收、列怎么排优先级在 #2274 定，先保持原来的横向滚动。
+            collapseColumns={false}
             columns={grid}
             layout={layout}
             rows={[]}
@@ -321,6 +323,8 @@ export function DataTable({
             {section.title}
             {rows.length > 0 && (
               <DataGrid<Item>
+                // KatanaUI 0.4.0 起表默认收列（KatanaUI #122）；哪些表收、列怎么排优先级在 #2274 定，先保持原来的横向滚动。
+                collapseColumns={false}
                 columns={grid}
                 layout={layout}
                 rows={rows}

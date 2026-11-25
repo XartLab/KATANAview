@@ -641,7 +641,9 @@ describe('组件卡的画法（#669）', () => {
     const html = textOf(
       <LcdFigure label="NAV" shown={formatValue(0.025, 'percent')} present note="since open" cite={<i>cite</i>} />,
     )
-    expect(html).toContain('<span class="k-lcd tone-up"><span class="t">NAV</span><span class="v">+2.50%</span>')
+    expect(html).toContain(
+      '<span class="k-lcd tone-up"><span class="t">NAV</span><span class="v"><span class="k-live-flash">+2.50%</span></span>',
+    )
     expect(html).toContain('<span class="n">since open</span>')
     expect(html).toContain('<i>cite</i>')
     const missing = textOf(
@@ -703,7 +705,7 @@ describe('组件卡的画法（#669）', () => {
       />,
     )
     expect(html).toContain('k-spark-tile-tag">NAV')
-    expect(html).toContain('k-spark-tile-value">1.25')
+    expect(html).toContain('k-spark-tile-value"><span class="k-live-flash">1.25')
     expect(html).toContain('k-spark-tile-line is-series')
     expect(html).toContain('k-spark-tile-limit')
     expect(html).toContain('+1.20%')
@@ -736,7 +738,7 @@ describe('组件卡的画法（#669）', () => {
     setDisplayZone('utc')
     const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: serverProblem('上游格式变了') }
     const lcd = textOf(<LcdFigure label="NAV" shown={formatValue({ stale, value: 0.025 }, 'percent')} present />)
-    expect(lcd).toContain('<span class="v">+2.50%</span>')
+    expect(lcd).toContain('<span class="v"><span class="k-live-flash">+2.50%</span></span>')
     expect(lcd).toContain('停在 14:32 · 上游格式变了')
     const meter = textOf(
       <MeterGauge
@@ -752,7 +754,7 @@ describe('组件卡的画法（#669）', () => {
     const tile = textOf(
       <KpiTile label="NAV" shown={formatValue({ stale, value: 1.25 }, 'number')} present series={[1, 1.25]} />,
     )
-    expect(tile).toContain('k-spark-tile-value">1.25')
+    expect(tile).toContain('k-spark-tile-value"><span class="k-live-flash">1.25')
     expect(tile).toContain('停在 14:32 · 上游格式变了')
     // 没停住的不写。
     expect(textOf(<LcdFigure label="NAV" shown={formatValue(0.025, 'percent')} present />)).not.toContain('停在')

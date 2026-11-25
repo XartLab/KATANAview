@@ -200,7 +200,7 @@ export function DataTable<Row extends object>({
     keysOf,
     askAgent: (text) => void askAgent(host, ctx.openDialog, text),
     renderMenu: (entries) => <MenuEntries entries={entries as MenuEntry[]} />,
-    texts: {
+    labels: {
       copy: t`复制`,
       save: t`导出 CSV…`,
       resetColumns: t`重置列`,
@@ -211,12 +211,45 @@ export function DataTable<Row extends object>({
       sortTitle: (column) => t({ message: `${column.label}：点一下排序，再点反过来`, context: 'tooltip' }),
       resizeLabel: (column) => t`调整「${column.label}」列宽`,
       selectedRows: (selected) => t`${plural(selected.size, { other: '选了 # 行' })}`,
+      // KatanaUI 0.4.0 起表会收列、挪行、收分节（KatanaUI #122、#84、#87），宿主不给就是英文默认。
+      moreRows: (hidden) => t`${plural(hidden, { other: '另有 # 行' })}`,
+      moreColumns: (hidden) => t`+${hidden} 列`,
+      collapseColumns: t`收起列`,
+      rowActions: t`行操作`,
+      rowOrder: {
+        moveUp: t`上移`,
+        moveDown: t`下移`,
+        moveTop: t`移到最前`,
+        moveBottom: t`移到最后`,
+        sorted: t`先清掉列排序才能挪行`,
+        moved: ({ count, position, total }) =>
+          count > 1
+            ? t`${count} 行已挪到第 ${position} 位，共 ${total} 行`
+            : t`已挪到第 ${position} 位，共 ${total} 行`,
+        cancelled: t`已取消挪动`,
+      },
+      sections: { collapse: t`收起分节`, expand: t`展开分节` },
+      columnMenu: {
+        sortAsc: t`升序`,
+        sortDesc: t`降序`,
+        clearSort: t`清除排序`,
+        pin: t`固定到左边`,
+        unpin: t`取消固定`,
+        hide: t`隐藏列`,
+        moveLeft: t`左移`,
+        moveRight: t`右移`,
+        fitContent: t`适应内容`,
+        fitAll: t`全部列适应内容`,
+        label: (column) => t`${column.label}列菜单`,
+      },
     },
   }
 
   return (
     <DataGridHostProvider value={gridHost}>
       <DataGrid
+        // KatanaUI 0.4.0 起表默认收列（KatanaUI #122）；哪些表收、列怎么排优先级在 #2274 定，先保持原来的横向滚动。
+        collapseColumns={false}
         columns={gridColumns}
         layout={layout}
         rows={rows}

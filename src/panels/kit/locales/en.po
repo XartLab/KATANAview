@@ -83,6 +83,11 @@ msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
 msgstr "{0}: click to sort, click again to reverse"
 
+#. placeholder {0}: column.label
+#: src/panels/kit/DataTable.tsx
+msgid "{0}列菜单"
+msgstr ""
+
 #. placeholder {0}: textOf(spec.label)
 #: src/panels/kit/SettingsContent.tsx
 msgid "{0}宽度"
@@ -105,10 +110,18 @@ msgctxt "newdata"
 msgid "{base} 导入"
 msgstr "{base} imported"
 
+#: src/panels/kit/DataTable.tsx
+msgid "{count} 行已挪到第 {position} 位，共 {total} 行"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/kit/trade-series.ts
 msgid "flow.olderFailed"
 msgstr "Bars from {day} days ago couldn't be built: {reason}"
+
+#: src/panels/kit/DataTable.tsx
+msgid "{hidden, plural, other {另有 # 行}}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -236,6 +249,10 @@ msgstr "\"{0}\" is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instrume
 msgid "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 msgstr "\"{0}\" is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instruments}})"
 
+#: src/panels/kit/DataTable.tsx
+msgid "+{hidden} 列"
+msgstr ""
+
 #: src/panels/kit/alerts.ts
 msgid "1 分钟"
 msgstr "1 minute"
@@ -300,6 +317,10 @@ msgstr "Up"
 msgid "上涨 %"
 msgstr "Up by %"
 
+#: src/panels/kit/DataTable.tsx
+msgid "上移"
+msgstr ""
+
 #: src/panels/kit/alerts.ts
 msgid "上穿"
 msgstr "Crosses above"
@@ -308,6 +329,10 @@ msgstr "Crosses above"
 msgctxt "提示音事件"
 msgid "下单"
 msgstr "Order placed"
+
+#: src/panels/kit/DataTable.tsx
+msgid "下移"
+msgstr ""
 
 #: src/panels/kit/alerts.ts
 msgid "下穿"
@@ -476,6 +501,10 @@ msgstr "Background of even rows; leave empty for no row banding"
 msgid "先在图表里选好品种，再开始回放"
 msgstr "Pick an instrument on the chart first, then start the replay"
 
+#: src/panels/kit/DataTable.tsx
+msgid "先清掉列排序才能挪行"
+msgstr ""
+
 #: src/panels/kit/templates.ts
 msgid "先选中一个模板"
 msgstr "Select a template first"
@@ -487,6 +516,10 @@ msgstr "Select or create a template first"
 #: src/panels/kit/CnSegmentNav.tsx
 msgid "全部"
 msgstr "All"
+
+#: src/panels/kit/DataTable.tsx
+msgid "全部列适应内容"
+msgstr ""
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "全部显示"
@@ -626,6 +659,10 @@ msgstr "BSE"
 msgid "十字线"
 msgstr "Crosshair"
 
+#: src/panels/kit/DataTable.tsx
+msgid "升序"
+msgstr ""
+
 #: src/panels/kit/market-status.ts
 msgid "午休"
 msgstr "Lunch break"
@@ -682,6 +719,10 @@ msgstr "Loading failed and the service gave no reason"
 msgid "取消"
 msgstr "Cancel"
 
+#: src/panels/kit/DataTable.tsx
+msgid "取消固定"
+msgstr "Unpin"
+
 #. placeholder {0}: entry.label
 #: src/panels/kit/MenuEntries.tsx
 msgid "取消收藏：{0}"
@@ -719,6 +760,10 @@ msgstr "Only target weights can be changed by dragging"
 #: src/panels/kit/SymbolState.tsx
 msgid "可能是代码写错了，或者这个品种已经下架。"
 msgstr "The symbol may be mistyped, or the instrument may have been delisted."
+
+#: src/panels/kit/DataTable.tsx
+msgid "右移"
+msgstr ""
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "右组"
@@ -816,6 +861,10 @@ msgstr "Drawdown"
 #: src/panels/kit/SettingsContent.tsx
 msgid "固定"
 msgstr "Fixed"
+
+#: src/panels/kit/DataTable.tsx
+msgid "固定到左边"
+msgstr ""
 
 #: src/panels/kit/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
@@ -950,6 +999,10 @@ msgstr "Export to file"
 msgid "展开 {name}"
 msgstr "Expand {name}"
 
+#: src/panels/kit/DataTable.tsx
+msgid "展开分节"
+msgstr ""
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "展开完整搜索"
 msgstr "Expand full search"
@@ -976,6 +1029,10 @@ msgstr "Toolbar"
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "工具调用"
 msgstr "Tool call"
+
+#: src/panels/kit/DataTable.tsx
+msgid "左移"
+msgstr ""
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "左组"
@@ -1029,6 +1086,10 @@ msgstr "Added group \"{0}\""
 msgid "已加进「{0}」：{ref}"
 msgstr "Added to \"{0}\": {ref}"
 
+#: src/panels/kit/DataTable.tsx
+msgid "已取消挪动"
+msgstr ""
+
 #. placeholder {0}: action.base
 #: src/panels/kit/symbol-favorites.ts
 msgid "已取消收藏 {0}"
@@ -1075,6 +1136,10 @@ msgstr "Restored factory settings"
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "已截断，共 {0} 字；复制得到全文。"
 msgstr "Truncated, {0} characters in all; copy to get the full text."
+
+#: src/panels/kit/DataTable.tsx
+msgid "已挪到第 {position} 位，共 {total} 行"
+msgstr ""
 
 #. placeholder {0}: action.base
 #: src/panels/kit/symbol-favorites.ts
@@ -1299,6 +1364,14 @@ msgstr "Less"
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "收起 {name}"
 msgstr "Collapse {name}"
+
+#: src/panels/kit/DataTable.tsx
+msgid "收起分节"
+msgstr ""
+
+#: src/panels/kit/DataTable.tsx
+msgid "收起列"
+msgstr ""
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
@@ -1690,6 +1763,10 @@ msgctxt "tooltip"
 msgid "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgstr "Clear {what}; settings unchanged (or press {0} while the table has focus)"
 
+#: src/panels/kit/DataTable.tsx
+msgid "清除排序"
+msgstr ""
+
 #: src/panels/kit/watchlists.ts
 msgid "源列表和目标列表是同一个"
 msgstr "Source and target lists are the same"
@@ -1751,6 +1828,14 @@ msgstr "Leave channel"
 #: src/panels/kit/cn-columns.ts
 msgid "科创板"
 msgstr "STAR Market"
+
+#: src/panels/kit/DataTable.tsx
+msgid "移到最前"
+msgstr ""
+
+#: src/panels/kit/DataTable.tsx
+msgid "移到最后"
+msgstr ""
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"
@@ -1917,6 +2002,10 @@ msgstr "Select at least one account"
 msgctxt "newdata"
 msgid "蓝旗"
 msgstr "Blue flag"
+
+#: src/panels/kit/DataTable.tsx
+msgid "行操作"
+msgstr "Row actions"
 
 #: src/panels/kit/table-appearance.ts
 msgid "行高"
@@ -2118,6 +2207,10 @@ msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "When the connected local service disconnects"
 
+#: src/panels/kit/DataTable.tsx
+msgid "适应内容"
+msgstr ""
+
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "选择品种"
@@ -2153,6 +2246,10 @@ msgstr "Error"
 msgid "问 Agent"
 msgstr "Ask Agent"
 
+#: src/panels/kit/DataTable.tsx
+msgid "降序"
+msgstr ""
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "限价"
 msgstr "Limit"
@@ -2160,6 +2257,10 @@ msgstr "Limit"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "Hide"
+
+#: src/panels/kit/DataTable.tsx
+msgid "隐藏列"
+msgstr ""
 
 #: src/panels/kit/table-appearance.ts
 msgid "隔行背景"

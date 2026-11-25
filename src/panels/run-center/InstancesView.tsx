@@ -195,6 +195,8 @@ export function InstancesView({
         <p className="kc-run-empty">{t`引擎里没有实例`}</p>
       ) : (
         <DataGrid
+          // KatanaUI 0.4.0 起表默认收列（KatanaUI #122）；哪些表收、列怎么排优先级在 #2274 定，先保持原来的横向滚动。
+          collapseColumns={false}
           columns={columns}
           layout={layout}
           rows={rows}

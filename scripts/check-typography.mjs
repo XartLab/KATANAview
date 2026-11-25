@@ -129,10 +129,14 @@ export function checkTsx(source, scale) {
   return problems
 }
 
-/** 字体角色：引用的角色要登记过、只在 where 的文件里出现；没人引用的要标 reserved。 */
-export function checkFamilies(families, usages) {
+/**
+ * 字体角色：引用的角色要登记过、只在 where 的文件里出现；没人引用的要标 reserved。
+ * usedByPackage：组件库（@katana-ui/react 的 src）自己的件引用的角色名。它们算「有人用」，但 where 只管本仓库的文件，不查包里的
+ * （KatanaUI v0.4.0 起 sans-small、num 这类角色只在包里的件用，本仓库不直接引用）。
+ */
+export function checkFamilies(families, usages, usedByPackage = new Set()) {
   const problems = []
-  const used = new Set()
+  const used = new Set(usedByPackage)
   for (const [name, family] of Object.entries(families)) {
     if (!family.role || !Array.isArray(family.where) || family.where.length === 0)
       problems.push({
@@ -254,7 +258,16 @@ export function run(rootDir = root) {
           usages.push({ file, name: match[1], line: index + 1 })
       })
   }
-  for (const problem of checkFamilies(tokens.type.families, usages)) problems.push({ rule: 'font-role', ...problem })
+  // 包的 exports 没开放 package.json：从入口 lib/index.js 往上两级到包根。
+  const packageSrc = join(
+    dirname(dirname(createRequire(join(rootDir, 'package.json')).resolve('@katana-ui/react'))),
+    'src',
+  )
+  const usedByPackage = new Set()
+  for (const path of walk(packageSrc, (name) => /\.(?:css|tsx?)$/.test(name) && !/\.test\.tsx?$/.test(name)))
+    for (const match of readFileSync(path, 'utf8').matchAll(/--font-([a-z][a-z0-9-]*)/g)) usedByPackage.add(match[1])
+  for (const problem of checkFamilies(tokens.type.families, usages, usedByPackage))
+    problems.push({ rule: 'font-role', ...problem })
 
   const { left, unused } = applyAllowlist(problems, allowlist)
   const lines = left.map((p) => `${p.file}${p.line ? `:${p.line}` : ''}  [${p.rule}]  ${p.text}\n    ${p.hint}`)

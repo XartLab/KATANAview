@@ -226,6 +226,8 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       {shown ? (
         <>
           <DataGrid
+            // KatanaUI 0.4.0 起表默认收列（KatanaUI #122）；哪些表收、列怎么排优先级在 #2274 定，先保持原来的横向滚动。
+            collapseColumns={false}
             columns={columns}
             layout={layout}
             rows={hits}

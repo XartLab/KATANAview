@@ -50,6 +50,8 @@ export function ListTable<Row extends object>({
   const indexOf = useMemo(() => new Map<Row, number>(rows.map((row, index) => [row, index])), [rows])
   return (
     <DataGrid
+      // KatanaUI 0.4.0 起表默认收列（KatanaUI #122）；哪些表收、列怎么排优先级在 #2274 定，先保持原来的横向滚动。
+      collapseColumns={false}
       columns={grid as GridColumn<Row>[]}
       layout={layout}
       rows={rows}
