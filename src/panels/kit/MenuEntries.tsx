@@ -99,11 +99,14 @@ export function DropdownTool({
   label,
   title,
   entries,
+  content,
   className,
 }: {
   label: ReactNode
   title: string
   entries: readonly MenuEntry[]
+  /** 弹层里画别的内容而不是 entries（带搜索的工具菜单）：弹层容器不是菜单（role=presentation），role=menu 与名字由内容自己挂。 */
+  content?: ReactNode
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -115,8 +118,13 @@ export function DropdownTool({
           {label}
         </DropdownMenuTrigger>
       </Tooltip>
-      <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={title}>
-        <MenuEntries entries={entries} />
+      <DropdownMenuContent
+        side="bottom"
+        align="start"
+        sideOffset={2}
+        {...(content === undefined ? { 'aria-label': title } : { role: 'presentation' })}
+      >
+        {content ?? <MenuEntries entries={entries} />}
       </DropdownMenuContent>
     </DropdownMenu>
   )

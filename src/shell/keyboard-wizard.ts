@@ -30,6 +30,20 @@ export function wizardKey(event: WizardEvent): string | null {
 }
 
 /**
+ * 自己拿字母和数字键当快捷键的面板（研究白板：工具栏标着 1–9 与字母选工具，#2271）：它在焦点格子里时，敲字留给它，不开品种检索。
+ * 想换品种就把焦点移到别的格子，或用命令搜索。图表自己处理打字开搜（ChartBody），不在这里。
+ */
+export const OWN_TYPING_PANELS: ReadonlySet<string> = new Set(['whiteboard'])
+
+/** 焦点格子当前的面板是不是自己拿敲字键的（OWN_TYPING_PANELS）。 */
+export function focusedPanelOwnsTyping(workspace: ConsoleWorkspace): boolean {
+  const { panes, focusedPaneId } = workspace.layout
+  const focused = panes.find((pane) => pane.id === focusedPaneId)
+  const active = focused?.widgets[focused.activeWidgetIndex]
+  return active !== undefined && OWN_TYPING_PANELS.has(active.kind)
+}
+
+/**
  * 看得出「换了品种」的面板：自己画这个品种的行情、盘口、成交、资料或下单。看板、自选、日志这类不画某一个品种，
  * 敲字换它们的品种用户什么也看不到（按键像被吞了），所以不算。名单是照面板的用途列的；工具条上带「品种」的面板要么在这里，
  * 要么在单测（keyboard-wizard.test.ts）里写明不算的理由，新面板漏了单测会红。

@@ -667,6 +667,21 @@
   color: var(--ink-300);
 }
 
+/* 看板报头的来源汇总：一行点阵小字，跟格底的来源行同一个写法（.kc-board-source）；格子来源跟它一样的不再重复写。 */
+.kc-board-sources {
+  flex: none;
+  overflow: hidden;
+  padding: 4px 12px;
+  color: var(--ink-300);
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  box-shadow: inset 0 -1px 0 var(--line-100);
+}
+
 /* 格里缺数据源的一行：点阵小标签加一句话，不给按钮，不写数据集编号。 */
 .kc-board-lack {
   display: flex;

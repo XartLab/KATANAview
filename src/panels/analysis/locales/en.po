@@ -351,6 +351,7 @@ msgstr "Actual"
 msgid "对"
 msgstr ""
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
 #: src/panels/analysis/spec.tsx
 msgid "工具"
 msgstr "Tool"
@@ -437,6 +438,10 @@ msgstr ""
 #: src/panels/analysis/tile-source.ts
 msgid "推送"
 msgstr "push"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "搜索工具"
+msgstr "Search tools"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "搜索组件"
@@ -531,6 +536,10 @@ msgstr "No local service connection provides this dataset."
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr ""
 
+#: src/panels/analysis/tile-source.ts
+msgid "来源"
+msgstr "Source"
+
 #: src/panels/analysis/spec.tsx
 msgid "板块"
 msgstr "Sector boards"
@@ -559,6 +568,10 @@ msgstr "Comparison"
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "Couldn't save"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "没有匹配的工具"
+msgstr "No matching tools"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "没有匹配的组件"

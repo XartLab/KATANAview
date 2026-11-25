@@ -4603,6 +4603,15 @@ msgid "study.ma-multiple.plot.ma3"
 msgstr "MA {n}"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.description"
+msgstr "Moving averages, MACD, KDJ, Bollinger Bands, volume"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.ma-cross.title"
 msgstr "MA Cross"
@@ -6303,6 +6312,10 @@ msgstr "Gestures & smileys"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "手数"
 msgstr "Lots"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日"
+msgstr ""
 
 #: src/panels/chart/ExampleScripts.tsx
 msgid "打板 · 涨停次日（策略）"
@@ -8568,6 +8581,10 @@ msgid "浮动数据窗"
 msgstr "Floating data window"
 
 #: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破"
+msgstr ""
+
+#: src/panels/chart/ExampleScripts.tsx
 msgid "海龟突破（策略）"
 msgstr ""
 
@@ -10647,6 +10664,10 @@ msgstr "Order flow"
 msgid "study.order-flow.title"
 msgstr "Order Flow Indicator"
 
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "订单流组合（要逐笔或 L2）"
+msgstr "Order flow sets (need tick data or L2)"
+
 #: src/panels/chart/spec.tsx
 msgid "订单簿热力"
 msgstr "Order book heatmap"
@@ -11355,6 +11376,11 @@ msgstr "Tick data"
 #: src/panels/chart/indicators.ts
 msgid "study.tape-patterns.title"
 msgstr "Tape Patterns"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.title"
+msgstr "TDX staples"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts

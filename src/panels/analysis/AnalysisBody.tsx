@@ -8,6 +8,7 @@ import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FetchSummary } from '../../analysis/fetching'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
+import { marketWords } from '../../analysis/market-words'
 import { usePackTools } from '../../analysis/pack-tools'
 import { activeTool } from '../../analysis/tools'
 import { applyView, parseSaved, parseViews } from '../../analysis/view-switch'
@@ -17,6 +18,7 @@ import { Button } from '../../ui/Button'
 import { LoadingBoundary } from '../../ui/LoadingBoundary'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { searchMarket } from '../kit/search-market'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 import { TileLack } from './TileLack'
@@ -79,6 +81,14 @@ export function AnalysisBody({
     // 字段名按当前语言取，语言变了重算。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [tool.definition, view, viewSource, lingui.locale],
+  )
+  // A 股的品种（没有品种时看工作区选的市场）上「24 小时涨跌」写「今日涨跌」（analysis/market-words.ts）。
+  const market = searchMarket(ctx.instance.symbol, ctx.market)
+  const worded = useMemo(
+    () => (shown ? marketWords(shown, market === 'cn' ? 'cn' : 'general') : shown),
+    // 换词按当前语言取，语言变了重算。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [shown, market, lingui.locale],
   )
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
@@ -230,7 +240,7 @@ export function AnalysisBody({
     >
       <AnalysisSurface
         key={replay?.session ?? ''}
-        definition={shown ?? tool.definition}
+        definition={worded ?? tool.definition}
         env={env}
         data={data}
         params={saved}

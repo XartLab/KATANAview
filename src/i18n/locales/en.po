@@ -1899,6 +1899,7 @@ msgstr "20 days"
 msgid "24 小时成交额"
 msgstr "24h turnover"
 
+#: src/analysis/market-words.ts
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "24 小时涨跌"
@@ -2049,6 +2050,7 @@ msgstr "9 columns"
 msgid "9 行"
 msgstr "9 rows"
 
+#: src/analysis/tool-groups.ts
 #: src/shell/PaperAccountsPane.tsx
 msgid "A 股"
 msgstr "China A-shares"
@@ -2763,6 +2765,11 @@ msgstr "KATANA built-in analysis tool · a feed of seals, breaks, spikes, dives 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-resealed.reference"
 msgstr "KATANA built-in tool · limit-ups that opened and resealed (after the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-distribution.reference"
+msgstr "KATANA built-in analysis tool · today's market-wide change distribution bars (the distribution block of Market breadth, on its own)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4555,6 +4562,10 @@ msgstr "New in the pool today"
 
 #: src/analysis/premarket-tools.ts
 msgid "今日涨幅"
+msgstr "Today's change"
+
+#: src/analysis/market-words.ts
+msgid "今日涨跌"
 msgstr "Today's change"
 
 #. js-lingui-explicit-id
@@ -6519,6 +6530,10 @@ msgstr "Today only. Advancers, unchanged and decliners are the constituent count
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
 msgstr "Only a research whiteboard accepts whiteboard actions"
+
+#: src/analysis/ashare-tools.ts
+msgid "只画涨跌幅分布柱：十一档家数，从跌停到涨停；没有指数表、家数条、成交额与情绪分"
+msgstr "Change distribution bars only: eleven buckets of stock counts from limit-down to limit-up; no index table, advancer/decliner bar, turnover or sentiment score"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -12569,6 +12584,10 @@ msgstr "Test failed: {reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
+#: src/analysis/tool-groups.ts
+msgid "海外"
+msgstr "Overseas"
+
 #: src/analysis/view-switch.ts
 msgid "消息流"
 msgstr "Feed"
@@ -12669,6 +12688,15 @@ msgstr "Change and turnover"
 #: src/analysis/ashare-tools.ts
 msgid "涨跌停（封板、开板）"
 msgstr "Limit moves (seals, opens)"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨跌分布"
+msgstr "Change distribution"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-distribution.title"
+msgstr "Change distribution"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -16545,6 +16573,7 @@ msgid "通了，延迟 {0} 毫秒"
 msgstr "Connected, latency {0} ms"
 
 #: src/analysis/board.ts
+#: src/analysis/tool-groups.ts
 #: src/shell/settings-pages.ts
 msgid "通用"
 msgstr "General"

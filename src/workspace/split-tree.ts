@@ -477,6 +477,20 @@ export function addSplitLeaf(
   return insert(node)
 }
 
+/**
+ * 在整棵树的外面再分一刀：原来的整棵树占 1 - ratio，新窗格占 ratio（沿 axis 排在后面）。
+ * 跟 addSplitLeaf 不同，它不是切某一格，而是切出一整条放在整个工作区的边上，新窗格因此总有工作区一边的全长。
+ */
+export function addRootSplitLeaf(
+  node: SplitNode,
+  instanceId: string,
+  axis: 'row' | 'column',
+  newShare: number,
+): SplitNode {
+  const ratio = 1 - newShare
+  return split(axis, node, pane(instanceId), ratio, ratio)
+}
+
 function removeLeaf(node: SplitNode, instanceId: string): SplitNode | null {
   if (node.kind === 'pane') return node.instanceId === instanceId ? null : node
   const left = removeLeaf(node.children[0], instanceId)

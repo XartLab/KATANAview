@@ -413,8 +413,10 @@ describe('分析组件的画法', () => {
     expect(html).toContain('<span data-tone="muted">Flat <b>5</b></span>')
     expect(html).toContain('<span data-tone="up">Up <b>24</b></span>')
     expect(html).toContain('kc-an-buckets-time">15:00')
-    // 给空的汇总就不写那一行；一档都没有数时写原因。
-    expect(textOf(<DistributionChart buckets={buckets} summary={[]} />)).not.toContain('distribution-totals')
+    // 给空的汇总就不写那一行（涨跌分布工具靠它，#2229），柱与档名照画；一档都没有数时写原因。
+    const bare = textOf(<DistributionChart buckets={buckets} summary={[]} />)
+    expect(bare).toContain('k-dist-count">20</span>')
+    expect(bare).not.toContain('distribution-totals')
     const missing = textOf(
       <DistributionChart
         buckets={buckets.map((bucket) => ({ ...bucket, count: null }))}

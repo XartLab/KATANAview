@@ -19,7 +19,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
-import { openSymbolDetails, wizardKey, wizardTarget } from './keyboard-wizard'
+import { focusedPanelOwnsTyping, openSymbolDetails, wizardKey, wizardTarget } from './keyboard-wizard'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
@@ -160,7 +160,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       }
       // 键盘精灵（#2235，keyboard-wizard.ts）：焦点不在输入类控件里时直接敲字母或数字就开品种检索，把敲的字带进搜索框，回车换到选中的品种。
       // 模态窗口、命令搜索、快捷菜单开着时不开（它们自己有焦点与键盘）。
-      const typed = wizardKey(event)
+      const typed = workspace && focusedPanelOwnsTyping(workspace) ? null : wizardKey(event)
       if (typed !== null) {
         if (workspace && dialog === null && !quickSearch && !quickMenu && !managerOpen) {
           event.preventDefault()

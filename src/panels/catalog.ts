@@ -397,6 +397,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-breadth-distribution.title', message: '涨跌分布' }),
+        'cn-breadth-distribution',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-breadth-distribution.reference',
+            message: 'KATANA 内置分析工具 · 当天全市场涨跌幅分布柱（市场宽度里只留分布这一块）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-breadth-day.title', message: '涨跌分布（按日）' }),
         'cn-breadth-day',
         () =>

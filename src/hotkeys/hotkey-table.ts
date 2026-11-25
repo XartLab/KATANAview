@@ -258,22 +258,6 @@ const ENTRIES = [
     keys: ['Mod+Y', 'Mod+Shift+Z'],
   },
 
-  // 布局的撤销、重做（#2278）：跟图表的撤销同一组键，按焦点分：焦点在图表里走图表的历史（chart.undo），在别处走工作区布局的历史。
-  {
-    id: 'workspace.undoLayout',
-    title: () => i18n._({ id: 'hotkey.workspace.undoLayout.name', message: '撤销布局' }),
-    category: 'global',
-    scope: 'workspace',
-    keys: ['Mod+Z'],
-  },
-  {
-    id: 'workspace.redoLayout',
-    title: () => i18n._({ id: 'hotkey.workspace.redoLayout.name', message: '重做布局' }),
-    category: 'global',
-    scope: 'workspace',
-    keys: ['Mod+Y', 'Mod+Shift+Z'],
-  },
-
   // 问 Agent（#786）：把当前聚焦的面板里选中的东西（图表十字光标下那根、表格选中的行、日志选中的行）写成一段话放进 Agent 对话的输入框，不自动发送。
   // 照 Cursor 的 Add to chat（Ctrl+L）、VS Code Copilot 的 Ask：选中一段，一个快捷键或右键就带进对话。Ctrl+I 是用户 2026-10-27 在 #786 里定的。
   {
