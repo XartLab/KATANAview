@@ -2,6 +2,8 @@
 
 工作区是分格布局，每格放一个或几个面板。用户加面板、在同格的面板之间切、最大化一格、关面板、拖面板重排，都在格子头和面板菜单里。
 
+状态：草稿。命令沿用 2026-11-19（main `e63bf8c`，agent-browser）的走查，改成了 `$B` 写法，2026-11-21 没有重跑；`#2139` 之后头部与标签条的结构有变，走之前先 `$B snapshot -i -c` 核对。
+
 ## Sub-features
 
 - `pane-add` 顶栏「新建 → 新面板」的目录：加到当前焦点格，成为新标签。
@@ -18,21 +20,20 @@
 - 双击格子头最大化。
 - 键盘：焦点在标签上时左右方向键切换、Delete 关闭。
 
-## Driving it with agent-browser
+## Driving it with gstack /browse
 
-前置：在工作台里，默认工作区。
+前置：在工作台里，默认工作区。选择器抄 `e2e/journeys/j01-first-open.spec.ts` 第二条和 `e2e/journeys/j12-multi-window.spec.ts`。
 
-- **打开目录。** `$AB find role button click --name "新建"`，`$AB find role menuitem click --name "新面板"`。出现带搜索框的面板列表（2026-11-19：51 项，其中 8 项写着「未实装」，列表总高 1859px、一屏放不下，每行右边一个图钉）。
-- **加一个面板。** 先点一下要加到的那一格，再在目录里 `$AB find text "交易日志" click`。那一格多一个标签并选中它。
-- **切标签。** `$AB find role tab click --name "仓位"`。那一格的名字变成 `仓位（窗格 4）`。
-- **面板菜单。** `$AB find role button click --name "面板菜单"`（点到的是第一格的）；`$AB eval "[...document.querySelectorAll('[role=menu] [role=menuitem]')].map(m=>m.textContent.trim()).join(' | ')"` 读菜单项。
-- **最大化。** main 上：`$AB find role button click --name "最大化"`；#2139 之后头部没有这个钮，走面板菜单「最大化」，最大化以后头部有「还原」。
-- **量壳。** `ab_facts`：每格的 `header`、`bottomTabs`、`buttons`。2026-11-19 main：头 40、叠了面板的格子底部标签条 24；#2139 之后 `bottomTabs` 是 0、标签在头部里。
-- **证据。** `$AB screenshot ./$VERIFY_OUT/j3-01-catalog.png`。
+- **打开目录。** `kv_click button "新建"`，`kv_click menuitem "新面板"`。出现带搜索框的面板列表，有几项写着「未实装」。`kv_shot j3-01-catalog`。
+- **加一个面板。** 先点一下要加到的那一格，再在目录里 `kv_click menuitem "Smart Tape"`（e2e 用 `exact: true`，名字别写成能撞上别项的子串）。那一格多一个标签并选中它，面板名带当前品种、头部有「联动组 A」。
+- **切标签。** `kv_click tab "仓位"`。那一格的名字变成 `仓位（窗格 4）`。
+- **面板菜单。** `kv_click button "面板菜单"`（点到的是第一格的）；`$B snapshot -i -c` 读菜单项。
+- **最大化。** 走面板菜单「最大化」；最大化以后头部有「还原」。
+- **证据。** `kv_shot j3-02-after-add`，`kv_health j3-pane-layout`。
 
 ## Gotchas
 
-- 「新面板」加到的是**当前焦点格**，目录里不写会加到哪一格；没先点目标格，面板就落在上一次点过的格子里。
-- 切标签会按新面板重建整格，上一步拿到的 `@ref` 全部失效，重新 `snapshot`。
-- 拖动要真实的按下 / 移动 / 松开，移动不到 4px 不算拖；agent-browser 的 `drag` 一步到位，可能被当成点击。拖放的像素断言用 `e2e/pane-dock.spec.ts`。
-- `find role button --name "关闭"` 会点到第一格的关闭，把图表关掉。
+- 「新面板」加到的是**当前焦点格**，没先点目标格，面板就落在上一次点过的格子里。
+- 切标签会按新面板重建整格，上一步拿到的 `@e` 引用全部失效，重新 `snapshot`。
+- 拖动要真实的按下 / 移动 / 松开，移动不到 4px 不算拖；一步到位的拖拽可能被当成点击。拖放的断言看 `e2e/pane-tab-reorder.spec.ts`，不要在这里凑。
+- `kv_click button "关闭"` 会点到第一格的关闭，把图表关掉；要关别的格先限定范围。
