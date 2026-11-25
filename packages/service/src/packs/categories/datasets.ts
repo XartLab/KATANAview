@@ -3,7 +3,7 @@
 // - `{ spec }`：直接登记一个数据集的能力声明（DatasetSpec，市场包 wire 的 schema，不另写一份）；
 // - `{ source }`：指向一份按配置接数据源的 YAML（#450，服务的 exchanges/custom/config.ts 校验），它里面每个上游地址的域名都要在 permissions.network 里声明。
 // 这里只登记声明；真把配置建成连接（带 token）是连接管理的事，不在装载层。
-import { datasetSpecSchema, type DatasetSpec } from '@katanaview/market/wire'
+import { datasetSpecSchema, type DatasetSpec } from '@katanaview/market/wire/dataset'
 import { z } from 'zod'
 import { LIMITS } from '../limits.ts'
 import { parseConfig, type CustomSourceConfig } from '../../exchanges/custom/config.ts'

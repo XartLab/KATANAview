@@ -14,6 +14,8 @@ import {
   type Dec,
   type CurvePoint,
   type JournalStats,
+  formatMoneyAmount,
+  formatSignedMoney,
 } from '@katanaview/ledger'
 import type { Settings } from '../kit/types'
 import { formatDate, formatDateTime as formatZonedDateTime } from '../../time/format'
@@ -87,6 +89,20 @@ export function formatPnl(value: string | Dec | null, maxDp = 8): string {
   const number = typeof value === 'string' ? parseDec(value) : value
   return number && number.gt(0) ? `+${text}` : text
 }
+
+/**
+ * 统计页的金额：位数按计价币种的显示精度（USDT / USDC 2 位，法币取 ISO 4217，BTC 等不定的币最多 8 位），带千分位，零写 0.00，
+ * 负号用真正的减号。同一页只走这一套，不用上面默认 8 位的 formatAmount / formatPnl（#1684）。
+ */
+export function formatMoney(value: Dec | null, currency: string): string {
+  if (value === null) return '—'
+  const body = formatMoneyAmount(value.abs().toFixed(), currency)
+  return value.isNegative() && /[1-9]/.test(body) ? `${MINUS}${body}` : body
+}
+
+/** 统计页的盈亏：formatMoney 加正负号（+12.50 / −3.00，零不带号）。 */
+export const formatPnlMoney = (value: Dec | null, currency: string): string =>
+  value === null ? '—' : formatSignedMoney(value, currency)
 
 /** 盈亏的颜色类：涨绿跌红，零不着色。 */
 export function pnlClass(value: string | Dec | null): string {

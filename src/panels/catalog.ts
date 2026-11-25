@@ -198,6 +198,15 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.tickerTape.reference', message: 'KATANA · TradingView Ticker Tape 小组件' }),
       ),
       ours(
+        'multiMinute',
+        () => i18n._({ id: 'panel.multiMinute.title', message: '多股分时' }),
+        () =>
+          i18n._({
+            id: 'panel.multiMinute.reference',
+            message: 'KATANA · 通达信「多股同列」、TradingView 多图布局（自选分组并排的今日分时）',
+          }),
+      ),
+      ours(
         'extensionWidget',
         () => i18n._({ id: 'panel.extensionWidget.title', message: '扩展部件' }),
         () =>
@@ -385,6 +394,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-market-breadth.reference',
             message: 'KATANA 内置分析工具 · 主要指数、涨跌家数、涨跌幅分布、情绪分（功能参照 tick-stock-panel 看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-breadth-distribution.title', message: '涨跌分布' }),
+        'cn-breadth-distribution',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-breadth-distribution.reference',
+            message: 'KATANA 内置分析工具 · 当天全市场涨跌幅分布柱（市场宽度里只留分布这一块）',
           }),
       ),
       cnTool(
@@ -708,6 +726,66 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 集合竞价明细榜与高开低开统计（照复盘吧集合竞价，数据来自本机服务竞价时段存下的快照）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-sentiment-history.title', message: '情绪走势' }),
+        'cn-sentiment-history',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-sentiment-history.reference',
+            message:
+              'KATANA 内置分析工具 · 每个交易日的涨停、跌停、炸板、封板率、连板高度、上涨比例与百日新高，逐日攒下来（照复盘吧市场环境的情绪趋势，数据来自本机服务的每日存档）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-period-rank.title', message: '区间涨跌' }),
+        'cn-period-rank',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-period-rank.reference',
+            message:
+              'KATANA 内置分析工具 · 5、10、20、30、60 日涨幅榜与跌幅榜（照复盘吧区间榜单，数据由本机存的全市场日线算）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-rps.title', message: 'RPS 强度' }),
+        'cn-rps',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-rps.reference',
+            message:
+              'KATANA 内置分析工具 · 50、120、250 日相对强度，三线红与今日新入池、出池（照复盘吧强度排行，数据由本机存的全市场日线算）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-new-high.title', message: '百日新高' }),
+        'cn-new-high',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-new-high.reference',
+            message:
+              'KATANA 内置分析工具 · 当天收盘创 100 个交易日新高的票（照复盘吧百日新高，数据由本机存的全市场日线算）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-sina-boards.title', message: '新浪板块' }),
+        'cn-sina-boards',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-sina-boards.reference',
+            message:
+              'KATANA 内置分析工具 · 新浪的行业与概念板块涨跌与资金净流入，点一行联动板块成分（数据来自新浪财经）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-members.title', message: '板块成分' }),
+        'cn-board-members',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-members.reference',
+            message:
+              'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
+          }),
+      ),
     ],
   ),
   group(
@@ -786,7 +864,7 @@ export function isPanelKind(kind: unknown): kind is PanelKind {
   return typeof kind === 'string' && BY_KIND.has(kind)
 }
 
-export function availableIn(entry: CatalogItem, market: MarketScope): boolean {
+export function availableIn(entry: Pick<CatalogItem, 'markets'>, market: MarketScope): boolean {
   return market === 'all' || !entry.markets || entry.markets.includes(market)
 }
 

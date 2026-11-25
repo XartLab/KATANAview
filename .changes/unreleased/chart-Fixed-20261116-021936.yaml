@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: 'Volume profile: on the first bar of a new session the developing POC and value-area lines are transparent (so separate profiles do not join up), and the price axis no longer shows their values there. Any indicator line whose last segment is fully transparent gets no price-axis label.'
+time: 2026-11-16T02:19:36Z

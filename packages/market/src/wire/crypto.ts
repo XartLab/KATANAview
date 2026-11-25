@@ -13,6 +13,7 @@ import type { DatasetDefinition } from './dataset.ts'
 export const CRYPTO_TICKERS = {
   id: 'crypto.tickers',
   name: 'Crypto 24h tickers',
+  shape: 'table',
   params: z.object({}).strict(),
   fields: [
     { name: 'symbol', label: 'Symbol', type: 'text', role: 'key' },
@@ -38,6 +39,7 @@ export const CRYPTO_TICKERS = {
 export const CRYPTO_FUNDING = {
   id: 'crypto.funding',
   name: 'Crypto perpetual funding rate',
+  shape: 'series',
   params: z
     .object({
       symbol: z.string().min(1).max(64),
@@ -68,6 +70,7 @@ export type OpenInterestPeriod = (typeof OPEN_INTEREST_PERIODS)[number]
 export const CRYPTO_OPEN_INTEREST = {
   id: 'crypto.openInterest',
   name: 'Crypto perpetual open interest history',
+  shape: 'series',
   params: z
     .object({
       symbol: z.string().min(1).max(64),

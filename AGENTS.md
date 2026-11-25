@@ -26,7 +26,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 设计系统（token、组件、文档站）的源头改成独立仓库 **XartLab/KatanaUI**（包名 `@katana-ui/react`、`@katana-ui/tokens`），方案见 XartLab/KatanaUI#2。
 - `packages/ui` 与 `design/tokens.json` 已删：新的组件、token、文档站改动一律去 KatanaUI 做，这里只改应用自己的适配层（`src/ui/`）。
-- 本仓库按 git 提交号依赖 KatanaUI（根目录 `package.json` 的 `@katana-ui/react`、`@katana-ui/tokens`，两条写同一个提交号，升级时一起改）；画布与测试读 token 走 `@katana-ui/tokens/tokens.json` 与 `tokens.css`。
+- 本仓库按 git 依赖 KatanaUI（根目录 `package.json` 的 `@katana-ui/react`、`@katana-ui/tokens`，两条写同一个版本，升级时一起改）；画布与测试读 token 走 `@katana-ui/tokens/tokens.json` 与 `tokens.css`。
+- **按批升，认标签（2026-11-21 用户定，《人月神话》：团队之间的接口按版本走）。** KatanaUI 一批改动合完打一个标签 `vX.Y.Z`，本仓库只升到标签，一批升一次，不为单个组件 PR 升。本仓库的 PR 被 KatanaUI 一处修复卡住时，可以先升到那个提交号，下一批打标签时换回标签。升级用 `pnpm bump:katanaui <标签或提交号>`（#2234，落地前照它的做法手改并先复算核对）。
 - 切换之前开着、碰了 `packages/ui` 的 PR：组件库那部分用 `git format-patch --relative=packages/ui` 加 `git am --directory=packages/react` 搬到 KatanaUI，应用那部分留在这边。
 
 ## 产品底线
@@ -111,6 +112,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
 不跑 knip、文档链接、许可证、内部名、国际化、包打包。它就是每个 PR 推送前的单测门禁；全量 `pnpm test` 留给整批合并前的 `pnpm merge:batch`，CI 也跑全量。
+相关单测有预算（#2232）：先只列不跑，相关测试文件超过 `QUICK_TEST_FILE_BUDGET`（100）个的改动文件（经总出口导出的枢纽文件，如 `packages/market/src/wire/dataset.ts`，`vitest related` 会找出约 340 个）只跑它同目录与同名的测试，
+汇总里标「部分（超预算）」而不是「通过」；其余改动文件照旧跑各自的全部相关测试。`TEST_QUICK_BUDGET=<n>` 覆盖预算，`0` 表示不设预算（全跑）。「部分」不等于跑全了，枢纽文件的全量留给 `pnpm merge:batch` 与 CI。
 
 **每个 PR 轻，整批合并前重（用户 2026-11-07 定，取代 2026-10-26 的三档）。** 2 核机器上全套一次约 35 分钟；2026-11-06 一晚合 10 个 PR，大半时间在等门禁。
 
@@ -167,7 +170,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 **分层与依赖（`.dependency-cruiser.cjs`，违反即门禁红）。**
 
-- 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。台账与网关的纯核心在 `@katanaview/execution` → `@katanaview/ledger`（决策记录 0029），不带 Node 与 DOM（`scripts/execution-purity.test.ts` 扫）；价格告警的纯核心在 `@katanaview/alerts`（决策记录 0041），同样不带 Node 与 DOM。
+- 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。台账与网关的纯核心在 `@katanaview/execution` → `@katanaview/ledger`（决策记录 0029），不带 Node 与 DOM（`scripts/execution-purity.test.ts` 扫）；价格告警的纯核心在 `@katanaview/alerts`（决策记录 0041）、注意力路由的打分与打断预算在 `@katanaview/attention`（决策记录 0057），同样不带 Node 与 DOM。
 - 应用内从下到上：`styles`、`logging`（日志的写入接口，谁都能写）→ `ui`、`connections` → `ledger`（交易台账，决策记录 0014）→ `analysis` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` →
   `router` / `main`，只许往下依赖。
 - 面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost` 与 `ctx.dispatch` 打交道。
@@ -229,6 +232,7 @@ CI 跑同样的几项。少过一项都不算完成。
 - **一次提交只做一件事。** 提交说明里要用「和」连起两件事，就拆开。
 - `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
+- **DCO 自动签名（#2234）。** `pnpm install` 会装 `.githooks/prepare-commit-msg`，提交说明没有 `Signed-off-by:` 就自动补；仍然写 `git commit -s` 没有坏处。漏签要改历史、强推，所以在提交时就补上。见 [设置](docs/contributing/setup.md#git-钩子dco-自动签名)。
 - 推送前门禁全过；图表仓库的同步见 [工作流程](docs/contributing/workflow.md)，不强推。
 - **基础设施只有一个主人（2026-10-26 用户定，《人月神话》的概念完整性）。** CI 工作流（`.github/`）、runner 与它所在机器上的服务（`scripts/ci-runner/`）、仓库变量与 secrets、分支保护规则集（如有），只由一个 Claude 线程改，当前是项目线程「按人月神话改分工流程」（换人就改这一句）。别的线程、Codex、机器上的定时服务要动这些，开票贴 `area:infra` 交给它，不自己改。
   main 只经 PR 合入，谁都不直推、不强推（`parity-stats.yml` 推统计除外）。GitHub 的分支保护对私有仓库要付费套餐（2026-10-26 实测 403「Upgrade to GitHub Pro」），用户同日定不付费：拦不住就靠发现。k-atana #1001 落地后合并机器人每轮查 main 上没走 PR 的提交并开 `area:infra` 票；落地前没有自动检测，全靠自觉。来由：10-26 几个线程和一台 CI 机器上的定时服务 各自改 CI 路由、改变量，还直推了 main（fca73ee1），互相覆盖，CI 排队几个小时。
@@ -238,6 +242,8 @@ CI 跑同样的几项。少过一项都不算完成。
   改同一批文件或互相卡的票串行做。PR 合了或放弃了：`git worktree remove ../KatanaConsole-wt/<票号>`、`git worktree prune`。
 - **设计没定的票不动手。** 要品味或设计判断的（接口形状、交互、取舍），由主会话先把设计写死在 issue 里再标 `ready-for-agent`；
   领到设计没定的票，在 issue 上留言退回，不自己定方向。
+- **枢纽文件串行（2026-11-21 用户定，《人月神话》Brooks 定律：并行的人越多，沟通与冲突按平方涨）。** 枢纽文件 = 被很多文件依赖的那几个：`packages/market/src/wire/` 的总出口与它导出的契约、`src/analysis/definition.ts`、`src/analysis/katana-catalog.tsx`、`src/analysis/board.ts`、`src/panels/kit/types.ts`、`src/workspace/model.ts`；判据是 `pnpm test:quick` 说它超了预算（#2232）。同一时间只有一张在做的票改它们：派活前查开着的 PR 碰没碰（`gh api` 列 PR 的文件），碰了就在 issue 上挂 blocked by，排队。
+- **不叠 PR（同日定）。** 依赖的 PR 先合，再从最新 main 切分支。真要并行，就从依赖的分支切、PR 的 base 写 `main` 并注明叠在哪个上；依赖合了以后用 `pnpm merge:main` 把 main 合进来（不 rebase、不强推）。来由：2026-11-21 #2228 叠在 #2227 上，#2227 squash 合并后冲突 4 个文件，手工解。
 
 ## Agent skills
 
@@ -256,6 +262,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 1. **谁做**: Claude 线程写规格、拆票; Codex 只领子票实现, 不调这两个技能。单票能说清的小改动不写规格, 直接开票。
 2. **规格** (`to-spec`): 设计先对齐 (要拷问用 `grilling`), 再写成**父 issue**。设计决定写死在「实现决定」里; 跨多个功能、长期有效的决定另写 ADR。父 issue 不贴 `ready-for-agent` (它不是活), 贴进对应的跟踪 issue 下。
+   **过一遍不变量清单（2026-11-21 用户定，《人月神话》的概念完整性：规矩写进规格，不靠审查时想起来）**: 规格的「实现决定」写完，逐条过 [不变量清单](docs/agents/invariants.md)，跟这次改动有关的写进实现决定或金样例；派活提示词也带上它。来由：2026-11-21 五个 PR 里四个各返工一轮，返工的原因（悄悄截断、导出跟着显示变少、同屏重复、按角色绑错字段）都是早就定过的规矩，只是没进规格。
    **看得见的规格先对参照图（用户 2026-10-26 定）**: 规格里每一种画法 (图上输出的词、预设、视图) 都附参照与金样例应有的样子, 派活之前主会话拿它对一遍, 一眼能看出的问题不留到代码写完。参照按这个次序取: 仓库里已有的同类内置实现 (金样例要跟它画得一样, 能比数就比数); 没有的用参照产品的帮助页或源码说明 (出处与读取日期写上, 读不到的标「待核对」)。金样例写清: 用什么数据、画在哪 (主图 / 副图)、哪里是什么颜色或透明度、标记指着哪一根。来由: #1139 第一批里 `offset` (标签画在确认那一根) 与背景透明度 (不透明盖住整张图) 都是规格漏了, 看截图才发现, 各返工一轮。
 3. **按模块开发（用户 2026-11-07 定，取代「一张票约半天」的拆票）**: 一个模块（如「交易」「盘口」「A 股通道」）= 一份规格（父 issue）+ 一个 worker + 一个分支 + 一个 PR。模块内部按步骤分提交，不再拆成一串子票和叠起来的 PR；验收是一条走完整个模块的浏览器测试（进冒烟集）加门禁。只有确实互不相干、能并行的部分才另开票另起分支。来由：2026-11-07 一天里一个功能拆成多张票多个 PR，合并与解冲突的时间比写代码还多。
 4. **不问人**: 两个技能里「跟用户确认接缝」「让用户审拆分」的步骤由线程自己定, 写进规格; 只有改产品方向才找 Curry。

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: 'Replacing a panel from the pane menu now asks first when the panel has changed settings, indicators or drawings, the same as closing it. Cancel keeps the panel; Replace swaps it. An unchanged panel is replaced without asking, and the "Confirm before closing panels" setting covers both.'
+time: 2026-11-16T05:53:49Z

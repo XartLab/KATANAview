@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**The order ticket and the indicator presets now say why they cannot be used.** With no tradable account, the order ticket makes "Connect trading account" the main button and says what it unlocks (a paper account, or an exchange demo account), or disables it with the reason when the local service cannot offer one; "Start replay" stays as the secondary way to practice. In the indicator dialog, a preset whose data the current source lacks (tape, order book, open interest) names what is missing, disables "Add all" and offers "Connect".'
+time: 2026-11-25T13:50:16.1122948+08:00

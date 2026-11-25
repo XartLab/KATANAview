@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { datasetName } from '../../connections/dataset-names'
+import { datasetName, fieldName } from '../../connections/dataset-names'
 import { i18n } from '../../i18n/i18n'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
@@ -8,17 +8,21 @@ import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FetchSummary } from '../../analysis/fetching'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
+import { marketWords } from '../../analysis/market-words'
 import { usePackTools } from '../../analysis/pack-tools'
 import { activeTool } from '../../analysis/tools'
+import { applyView, parseSaved, parseViews } from '../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { LoadingBoundary } from '../../ui/LoadingBoundary'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { searchMarket } from '../kit/search-market'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 import { TileLack } from './TileLack'
+import { useViewSource } from './view-source'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../i18n/problem'
 import { watchlistName } from '../kit/watchlist-name'
@@ -31,17 +35,6 @@ import { watchlistName } from '../kit/watchlist-name'
 const AnalysisSurface = lazy(() =>
   import('../../analysis/AnalysisSurface').then((module) => ({ default: module.AnalysisSurface })),
 )
-
-const parseParams = (text: unknown): Record<string, unknown> => {
-  try {
-    const value: unknown = JSON.parse(typeof text === 'string' && text ? text : '{}')
-    return typeof value === 'object' && value !== null && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : {}
-  } catch {
-    return {}
-  }
-}
 
 export function AnalysisBody({
   ctx,
@@ -74,6 +67,29 @@ export function AnalysisBody({
     [ctx.settings.tool, ctx.settings.definition, mine, lingui.locale, extensionTools],
   )
   const keys = tool.keys
+  // 输入控件的值：存在设置里的 JSON，建工具时读一次（AnalysisSurface 里和定义的默认值合并）；用户改了写回设置。
+  const saved = useMemo(() => parseSaved(ctx.settings.params), [ctx.settings.params])
+  // 换了画法（issue #2225，analysis/view-switch.ts）：按设置里存的 views 把工具里那个数据组件换掉；Agent 给的定义没有工具编号，不换。
+  // 选的画法不在候选里（换了工具、数据集没了）applyView 原样返回同一个定义对象，面板不重建。
+  const viewSource = useViewSource()
+  const view = tool.custom ? undefined : parseViews(ctx.settings.views)[String(ctx.settings.tool)]
+  const shown = useMemo(
+    () =>
+      tool.definition && view
+        ? applyView(tool.definition, view, viewSource, { label: (field) => fieldName(lingui, field.name, field.label) })
+        : tool.definition,
+    // 字段名按当前语言取，语言变了重算。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [tool.definition, view, viewSource, lingui.locale],
+  )
+  // A 股的品种（没有品种时看工作区选的市场）上「24 小时涨跌」写「今日涨跌」（analysis/market-words.ts）。
+  const market = searchMarket(ctx.instance.symbol, ctx.market)
+  const worded = useMemo(
+    () => (shown ? marketWords(shown, market === 'cn' ? 'cn' : 'general') : shown),
+    // 换词按当前语言取，语言变了重算。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [shown, market, lingui.locale],
+  )
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
 
@@ -108,8 +124,6 @@ export function AnalysisBody({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
     [connections, choices, service, host, ctx.instance.id],
   )
-  // 输入控件的值：存在设置里的 JSON，建工具时读一次（AnalysisSurface 里和定义的默认值合并）；用户改了写回设置。
-  const saved = useMemo(() => parseParams(ctx.settings.params), [ctx.settings.params])
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })
   }
@@ -226,7 +240,7 @@ export function AnalysisBody({
     >
       <AnalysisSurface
         key={replay?.session ?? ''}
-        definition={tool.definition}
+        definition={worded ?? tool.definition}
         env={env}
         data={data}
         params={saved}

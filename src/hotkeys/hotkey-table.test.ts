@@ -62,6 +62,19 @@ describe('快捷键表', () => {
     })
   }
 
+  it('布局的撤销、重做（#2278）跟图表的撤销同键、不同范围；工作区范围的键不跟图表以外的面板撞', () => {
+    expect(defs.find((def) => def.id === 'workspace.undoLayout')).toMatchObject({ scope: 'workspace', keys: ['Mod+Z'] })
+    expect(defs.find((def) => def.id === 'workspace.redoLayout')?.keys).toEqual(
+      defs.find((def) => def.id === 'chart.redo')?.keys,
+    )
+    const clashes: string[] = []
+    for (const own of defs.filter((def) => def.scope === 'workspace'))
+      for (const other of defs.filter((def) => def.scope !== 'workspace' && def.scope !== 'chart'))
+        for (const x of own.keys)
+          for (const y of other.keys) if (same(x, y, 'windows')) clashes.push(`${own.id} / ${other.id}：${x}`)
+    expect(clashes).toEqual([])
+  })
+
   it('Ctrl/Cmd+/ 是全局的「快捷键列表」，裸 / 仍是图上的添加指标（#698）', () => {
     expect(defs.find((def) => def.id === 'app.shortcuts')).toMatchObject({ scope: 'global', keys: ['Mod+/'] })
     expect(defs.find((def) => def.id === 'chart.indicators')).toMatchObject({ scope: 'chart', keys: ['/'] })
@@ -83,5 +96,16 @@ describe('快捷键表', () => {
     expect(favorites.map((def) => [def.id, def.keys])).toEqual(
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((digit) => [`chart.favorite.${digit}`, [`Alt+${digit}`]]),
     )
+  })
+
+  it('最大化当前格子是全局的 Alt+Enter（照 TradingView），不是输入法切换用的 Ctrl+Space，也不是图上读数模式的裸 Enter', () => {
+    expect(defs.find((def) => def.id === 'workspace.maximizePane')).toMatchObject({
+      scope: 'global',
+      keys: ['Alt+Enter'],
+    })
+    for (const platform of PLATFORMS) {
+      expect(same('Alt+Enter', 'Ctrl+Space', platform)).toBe(false)
+      expect(same('Alt+Enter', 'Enter', platform)).toBe(false)
+    }
   })
 })

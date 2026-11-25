@@ -8,7 +8,7 @@ import { WireError } from '../wire/protocol'
 
 // 模拟 A 股的盘口异动（#630）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/changes.ts），A 股看板的异动流与浏览器测试拿它当夹具：
-// 一天里写死的八条异动，落在模拟 A 股品种上，覆盖成交量类与价格类；只回到了时刻的那几条，最新的在前。
+// 一天里写死的十条异动，落在模拟 A 股品种上，覆盖成交量类与价格类；只回到了时刻的那几条，最新的在前。
 // 日子照真实源：今天是交易日且到了 09:15 是今天，否则是上一个交易日。
 
 const DAY = 86_400_000
@@ -36,7 +36,10 @@ const EVENTS: readonly {
   { at: [9, 31, 2], code: '309790', type: 'rocket_launch', change: 6.5 },
   { at: [9, 45, 10], code: '605990', type: 'large_buy', change: 4.2, volume: 50_000 },
   { at: [10, 15, 0], code: '605990', type: 'limit_up_seal', change: 10 },
+  // 同一只先炸板、再回封（#2236 异动事件源的夹具：涨停 10:15 → 炸板 10:30 → 回封 10:45，浏览器测试拨时钟一段一段喂）。
+  { at: [10, 30, 0], code: '605990', type: 'limit_up_open', change: 8.7 },
   { at: [10, 40, 30], code: '689990', type: 'high_dive', change: 3.1 },
+  { at: [10, 45, 0], code: '605990', type: 'limit_up_seal', change: 10 },
   { at: [13, 5, 0], code: '004997', type: 'large_sell', change: -3.4, volume: 120_000 },
   { at: [14, 5, 0], code: '004997', type: 'limit_down_seal', change: -5 },
   { at: [14, 30, 0], code: '689990', type: 'limit_up_open', change: 18.2 },

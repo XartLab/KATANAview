@@ -9,16 +9,10 @@
 // - 延迟：只收真测到的——引擎帧间隔（桥每 0.5 秒推一帧，间隔拉长就是桥慢了）与行情到达延迟（由告警盯盘那一侧报，本机时钟减成交时间）。
 //   下单到回报的延迟网关还没有计时点，不报，界面写「无数据」。
 
-import {
-  engineFresh,
-  hasCapability,
-  textOf,
-  type EngineHost,
-  type EngineSnapshot,
-  type EngineView,
-  type ServiceClock,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { engineFresh, type EngineHost, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
+import { hasCapability, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { textOf } from '@katanaview/market/wire/message'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { createEventLog, type EventLog, type MonitorEvent } from './events.ts'
 import {
   createHealthRegistry,

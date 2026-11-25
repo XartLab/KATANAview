@@ -81,6 +81,8 @@
 - 分层只许往下依赖（.dependency-cruiser.cjs）；不保留兼容层；快捷键加进 src/hotkeys/hotkey-table.ts。
 - 无分号、单引号、行宽 120；改完 `pnpm exec vp check --fix`；Oxlint 零提示；React 写法照 AGENTS.md。
 - 外观照 src/ui，用 token。不加新依赖，除非现有的做不到并在 PR 里说明；版本选发布满两周的、写死。
+- 逐条过 docs/agents/invariants.md（不变量清单），碰到的在 PR 里写怎么守住的。
+- 不改枢纽文件，除非这张票就是改它的（AGENTS.md「枢纽文件串行」）；要改先停下报告。
 
 ## 门禁（照 AGENTS.md「门禁」：每个 PR 轻，整批合并前重）
 - 边改边跑：只跑改到的那块的单测（`pnpm exec vp test run <目录>`），或 `pnpm test:quick`。

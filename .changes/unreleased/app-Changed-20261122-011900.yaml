@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The A-share \"Live Desk\" board no longer repeats the header's numbers.** The first secondary tile now shows only a new \"Change distribution\" tool (eleven buckets from limit-down to limit-up) instead of the whole Market breadth tool, so advancers, decliners, turnover and limit-up/limit-down counts appear once, in the header. The full Market breadth tool is unchanged and still available for your own boards."
+time: 2026-11-22T01:19:00Z

@@ -19,8 +19,9 @@ import {
   type Tick,
   type Watch,
 } from '@katanaview/alerts'
-import type { ServedSource, SourceInfo } from '@katanaview/market/wire'
-import { servesBars } from '@katanaview/market/wire'
+import type { ServedSource } from '@katanaview/market/wire/source'
+import type { SourceInfo } from '@katanaview/market/wire/protocol'
+import { servesBars } from '@katanaview/market/wire/protocol'
 import type { InboxStore } from '../inbox/store.ts'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { SourceScope } from '../sources.ts'

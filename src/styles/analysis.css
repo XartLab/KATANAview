@@ -113,6 +113,10 @@
   font: var(--text-display-dense) var(--font-display);
   letter-spacing: var(--text-display-dense-tracking);
 }
+.kc-an-readout.is-title .k-metric-value {
+  font-size: var(--text-title-size);
+  line-height: 18px;
+}
 .kc-an-readout .k-metric-foot {
   gap: 4px;
 }
@@ -174,6 +178,17 @@
 .kc-an-table-wrap {
   min-width: 0;
   overflow-x: auto;
+}
+/* 云图（MarketHeatmap）：件自己是 flex 列、画布 flex: 1，要有一个 flex 的父才撑得满。这层壳以前没有样式，是个按内容高的块，
+   画布只剩件里写的最小高度 240px（车道里一格 748px，占 32%）；现在跟着一格的高度走，复盘吧的「大盘云图」铺满一屏。
+   带「分组」下拉时下拉在上面，云图拿剩下的高。 */
+.kc-an-heat {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
 }
 .kc-an-table {
   width: 100%;
@@ -422,61 +437,6 @@
   color: var(--pnl-down);
 }
 
-/* 分段条（#443）：照 TradingView「市场广度」，一条按比例分段的横条，段间留 2px，下面一行段名、家数与占比。 */
-.kc-an-segbar {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  min-width: 0;
-}
-.kc-an-segbar-track {
-  display: flex;
-  gap: 2px;
-  height: 6px;
-}
-.kc-an-segbar-track > span {
-  min-width: 2px;
-  border-radius: 3px;
-  background: var(--ink-300);
-}
-.kc-an-segbar-track > .is-up {
-  background: var(--pnl-up);
-}
-.kc-an-segbar-track > .is-down {
-  background: var(--pnl-down);
-}
-.kc-an-segbar-track > .is-warn {
-  background: var(--signal-amber);
-}
-.kc-an-segbar-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: var(--text-data) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.kc-an-segbar-legend li {
-  display: inline-flex;
-  gap: 6px;
-  color: var(--ink-100);
-}
-.kc-an-segbar-legend .kc-an-segbar-name {
-  color: var(--ink-300);
-}
-.kc-an-segbar-legend .is-up .kc-an-segbar-value {
-  color: var(--pnl-up);
-}
-.kc-an-segbar-legend .is-down .kc-an-segbar-value {
-  color: var(--pnl-down);
-}
-.kc-an-segbar-legend .is-warn .kc-an-segbar-value {
-  color: var(--signal-amber);
-}
-
 /* 居中条列表（#443）：照 TradingView「板块表现」，一行名称、以中线为零的正负条、涨跌幅；列表模式照长桥「热门板块」再加一行。 */
 .kc-an-barlist {
   display: flex;
@@ -587,7 +547,7 @@
   white-space: nowrap;
 }
 
-/* 分好档的分布柱（#443）：照长桥「涨跌分布」，柱顶家数、柱下档名，下面一行按颜色汇总，右上角数据时间。 */
+/* 分好档的分布柱：柱与汇总是 KatanaUI 的 DistributionBars（#2192），这里只排件外面那一行标题与右上角的数据时间。 */
 .kc-an-buckets {
   display: flex;
   flex-direction: column;
@@ -605,60 +565,6 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
-}
-.kc-an-buckets-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-}
-.kc-an-bucket {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  min-width: 0;
-}
-.kc-an-bucket-count {
-  color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.kc-an-bucket-bar {
-  width: 100%;
-  min-height: 1px;
-  border-radius: 2px 2px 0 0;
-  background: var(--ink-300);
-}
-.kc-an-bucket.is-up .kc-an-bucket-bar {
-  background: var(--pnl-up);
-}
-.kc-an-bucket.is-down .kc-an-bucket-bar {
-  background: var(--pnl-down);
-}
-.kc-an-bucket.is-warn .kc-an-bucket-bar {
-  background: var(--signal-amber);
-}
-.kc-an-bucket-label {
-  overflow: hidden;
-  max-width: 100%;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kc-an-buckets-summary {
-  margin: 0;
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.kc-an-buckets-summary .is-up {
-  color: var(--pnl-up);
-}
-.kc-an-buckets-summary .is-down {
-  color: var(--pnl-down);
 }
 
 /* 时间流（#443）：照长桥「市场异动」，一行时间、名字、类型、数值；新来的一条短暂高亮。形式接近成交流面板。 */

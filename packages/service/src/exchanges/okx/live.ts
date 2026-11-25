@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { HistoryCache } from '@katanaview/market'
+import type { HistoryCache } from '@katanaview/market/history-cache'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
 import type { DerivativesStore } from '../derivatives-store.ts'
 import type { Network } from '../../network/network.ts'
@@ -51,8 +51,8 @@ export type LiveSourcesOptions = {
   stream?: OkxStreamOptions
   /** 保险箱（桌面外壳经 init 交来的主密钥造的；开发入口是内存保险箱）。给了才有账户这一路，造出来就按已存的密钥连。 */
   vault?: SecretVault
-  /** 账户的私有 REST / WebSocket 连哪里：开发入口连假 OKX；不给就是 OKX 官方的模拟盘。 */
-  account?: { baseUrl?: string; wsUrl?: string }
+  /** 账户的私有 REST / WebSocket 连哪里：开发入口连假 OKX；不给就是 OKX 官方的模拟盘。sideLookupTimeoutMs 只管括号单认腿前查 order-algo 的那一次请求（见 account/manager.ts），测试里缩短用。 */
+  account?: { baseUrl?: string; wsUrl?: string; sideLookupTimeoutMs?: number }
   /** 历史行情的块缓存（#394 PR 5），回放用。 */
   historyCache?: HistoryCache
   /** 行情连接断了又重连上：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
@@ -99,10 +99,21 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     ? createOkxAccountManager({
         vault: options.vault,
         metas: loadMetas,
+        sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
         makeRest: (credentials, env) =>
-          createOkxPrivateRest({ credentials, env, baseUrl: options.account?.baseUrl, network: options.network }),
+          createOkxPrivateRest({
+            credentials,
+            env,
+            baseUrl: options.account?.baseUrl,
+            network: options.network,
+          }),
         makeTrade: (credentials, env) =>
-          createOkxTradeRest({ credentials, env, baseUrl: options.account?.baseUrl, network: options.network }),
+          createOkxTradeRest({
+            credentials,
+            env,
+            baseUrl: options.account?.baseUrl,
+            network: options.network,
+          }),
         makeStream: (credentials) =>
           createOkxPrivateStream({ credentials, wsUrl: options.account?.wsUrl, network: options.network }),
       })

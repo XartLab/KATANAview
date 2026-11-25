@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useEffectEvent, useState } from 'react'
-import type { MarginEstimate, MarginSettingView } from '@katanaview/market/wire'
+import type { MarginEstimate, MarginSettingView } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, OrderRequest } from '../../execution/client'
 import { onMarginChanged } from './margin-change'
 

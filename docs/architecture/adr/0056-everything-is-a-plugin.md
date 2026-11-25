@@ -170,11 +170,11 @@
 | 20 | 覆盖层 | 画在图上的一层（成交、持仓线、告警线、策略标记） | 引擎的可画层 `packages/chart/src/primitives/primitive.ts`；应用里没有登记口，要新写 | 写死在图表面板里：`TradeOverlay.tsx`、`StrategyOverlay.tsx`、`PineStrategyOverlay.tsx`、`alert-lines.ts`、`position-lines.ts`、`limit-lines.ts` | `src/panels/chart/ChartBody.tsx` | 不能（#2056 列为待定） | 进程内；外来的只能声明式 | 没有 |
 | 21 | 画家 | 画布面板在 Worker 里的画法 | `PainterFactory`，`src/panels/kit/paint-protocol.ts` | 11 个，`src/painters.ts` | `src/paint-worker.ts`、`e2e/harness/panel.tsx` | 不能 | 进程内（Worker） | 部分 |
 | 22 | 周期预设 | 工具条上的一个周期 | `src/panels/kit/timeframe-presets.ts` | 待核对（没数） | 图表的周期工具；用户能加自定义周期（偏好 `customIntervals`） | 不能 | 声明式 | 部分 |
-| 23 | 标准数据集 | 一张表的口径：编号、参数、字段、单位、角色 | `DatasetDefinition`，`packages/market/src/wire/dataset.ts` | A 股 22 个（`wire/cn/datasets.ts`）、宏观 1 个（`wire/macro.ts`）、加密 3 个（`wire/crypto.ts`） | `src/analysis/functions.ts` 的 `query`、`src/agent/datasets.ts`、部件的 `query` | 不能（`docs/contributing/packs.md`：提 PR） | 声明式 | 部分 |
+| 23 | 标准数据集 | 一张表的口径：编号、参数、字段、单位、角色 | `DatasetDefinition`，`packages/market/src/wire/dataset.ts` | A 股 22 个（`wire/cn/datasets.ts`）、宏观 1 个（`wire/macro.ts`）、加密 3 个（`wire/crypto.ts`） | `src/analysis/functions.ts` 的 `query`、`src/agent/datasets.ts`、部件的 `query` | 定义本身不能（`docs/contributing/packs.md`：提 PR）；用户的 YAML 源能映射到全部标准数据集（#2258，`crypto.*`、`us.*`、`macro.*`、`cn.*`） | 声明式 | 部分 |
 | 24 | 数据集（运行器提供） | 进程外算出来的一张表 | 0054；`packages/service/src/runners/table.ts`、`runners/manifest.ts` | 样板 `example-packs/uzi`（4 张表） | 同上 | 能 | 进程外 | 已有 |
-| 25 | 数据集（声明或 YAML 映射，随包发） | 能力声明，或一份 HTTP 映射 | `packs/categories/datasets.ts`；YAML 的 schema 在 `packages/service/src/exchanges/custom/config.ts` | 模板里 1 份 | **没查到使用方** | 能登记，没人用 | 声明式 | 部分 |
-| 26 | 自定义数据源（用户自己加） | 同一份 YAML 映射 | 同上 | 用户在「连接」里建 | `packages/service/src/exchanges/custom/sources.ts` | 用户能，包不能 | 声明式 | 部分 |
-| 27 | 数据源与交易所适配器 | 一家行情：记录的请求与订阅 | `DataSource`，`packages/market/src/wire/standard/source.ts`（0044）；服务侧 `ServedSource`，`wire/source.ts` | 7 个目录：`packages/service/src/exchanges/` 下 `alpaca`、`ashare`、`binance`、`custom`、`nasdaq`、`okx`、`qmt`；开发用的模拟在 `packages/market/src/sim/` | `packages/service/src/sources.ts`、`connections-compose.ts` | 不能 | 进程内（服务） | 部分 |
+| 25 | 数据集（声明或 YAML 映射，随包发） | 能力声明，或一份 HTTP 映射 | `packs/categories/datasets.ts`；YAML 的 schema 在 `packages/service/src/exchanges/custom/config.ts` | 模板里 1 份 | **没查到使用方** | 能登记，没人用；用户的源（第 26 行）能映射到全部标准数据集，登记前不过套件（表格数据集没有套件） | 声明式 | 部分 |
+| 26 | 自定义数据源（用户自己加） | 同一份 YAML 映射 | 同上 | 用户在「连接」里建 | `packages/service/src/exchanges/custom/sources.ts` | 用户能（#2258：加记录型 schema、场所、本地文件源，登记前过 0044 的一致性套件，不合格拒绝并写明哪条哪一行）；包还不能 | 声明式 | 部分 |
+| 27 | 数据源与交易所适配器 | 一家行情：记录的请求与订阅 | `DataSource`，`packages/market/src/wire/standard/source.ts`（0044）；服务侧 `ServedSource`，`wire/source.ts` | 7 个目录：`packages/service/src/exchanges/` 下 `alpaca`、`ashare`、`binance`、`custom`、`nasdaq`、`okx`、`qmt`；开发用的模拟在 `packages/market/src/sim/` | `packages/service/src/sources.ts`、`connections-compose.ts` | 用户能经 YAML 登记（第 26 行，声明式，历史 + 轮询实时）；包与进程外适配器还不能：登记路径与准入（同一套一致性套件）已经在，缺的是包的入口 | 进程内（服务） | 部分 |
 | 28 | 场所与品种目录 | 一家交易所：代码、名字、产品 | `Venue`，`packages/market/src/catalog.ts`；品种主表 `instrument-master.ts`（0047） | 22 家 | 品种搜索、连接 | 不能 | 声明式 | 部分 |
 | 29 | 市场规则 | 时段、涨跌幅、申报数量、最小变动价位、交收 | `TradingRules`、`RuleLayer`，`packages/market/src/rules.ts`（0019） | `packages/market/src/rules-cn.ts`（沪深、北交所两套加分层）、`wire/us.ts` 的美股时段、`packages/service/src/exchanges/qmt/rules.ts` | `packages/execution/src/ashare-rules.ts`、`packages/market/src/market-status.ts` | 不能 | 声明式 | 部分 |
 | 30 | 费率与保证金规则 | 手续费、维持保证金档 | `MarginRules`，`packages/execution/src/margin-rules.ts`；模拟盘默认值 `paper-defaults.ts` | 按场所写死 | `packages/execution/src/gateway.ts`、`margin.ts` | 不能 | 声明式 | 部分 |
@@ -456,3 +456,10 @@ export const orderflow: Plugin = {
 ## 不变量
 
 **内核只认扩展点的规范，不认是哪个包登记的；随应用发的包与外来的包用同一份清单，差别只在信任档；执行网关、台账、凭证属于内置的交易包，外来的包只能加「只能拒绝」的守卫。**
+
+## 修订 2026-11-21 · 第 23、25–27 行：用户能登记，准入靠一致性测试（#2258，用户同日定）
+
+- **改了什么：** 上表第 23、25–27 行的「不能」不再成立：用户在「连接」里写一份 v2 YAML，就能登记行情源（`ohlcv-*`、`trades`、`mbp-1`、`definition`、`statistics`、`x-liquidation` 的历史，声明了 `poll` 的有轮询实时）、自己的场所（`venues.json`）、本地文件源（DBN、Parquet、CSV）。细节见 [0044 的「用户源」一节](./0044-data-interface-standard-v1.md#用户源2026-11-21--2258)与 [用户文档](../../user/custom-data-sources.md)。
+- **准入：** 不靠人审。每项能力登记前跑同一套 0044 一致性套件（`packages/market/src/conformance/`），不合格的拒绝登记并写明 schema、规则、哪一行。
+- **没做：** 包（扩展包）与进程外适配器登记数据源的入口（第 27 行的后半），声明式 WebSocket 实时，ccxt 内置适配器，执行场所（第 47 行，涉及交易底线，用户另定）。
+

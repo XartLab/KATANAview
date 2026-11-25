@@ -2,6 +2,7 @@
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
+import { createStore } from '@tanstack/react-store'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { log } from '../../logging/log'
@@ -11,6 +12,9 @@ import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
 import { logsSpec } from './spec'
+
+/** 摘要读偏好里开着的数据源，宿主只要有这一块。 */
+const host = () => ({ store: createStore({ prefs: { connections: [] } }) }) as unknown as PanelHost
 
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
@@ -143,7 +147,7 @@ describe('日志面板的主体', () => {
     const { ctx } = fakeCtx(settings)
     const Body = logsSpec.Body
     return renderToStaticMarkup(
-      <PanelHostContext value={{} as PanelHost}>
+      <PanelHostContext value={host()}>
         <Body ctx={ctx} />
       </PanelHostContext>,
     )
@@ -179,6 +183,15 @@ describe('日志面板的主体', () => {
     expect(html).toContain('清除筛选')
   })
 
+  it('顶上有「行情源」摘要：没开任何数据源时说清为什么空，不画假的行；摘要在表格之上', () => {
+    log.info('workspace', '新建')
+    const html = body()
+    expect(html).toContain('role="group" aria-label="行情源"')
+    expect(html).toContain('kc-logs-feeds-empty')
+    expect(html).not.toContain('kc-logs-feed ')
+    expect(html.indexOf('行情源')).toBeLessThan(html.indexOf('role="row"'))
+  })
+
   it('行多时只画一小段，滚动区的高度仍是全部行', () => {
     for (let index = 0; index < 500; index++) log.info('app', `第 ${index} 条`)
     const html = body()
@@ -196,7 +209,7 @@ describe('日志面板切到英文', () => {
     const { ctx } = fakeCtx()
     const Body = logsSpec.Body
     const empty = renderToStaticMarkup(
-      <PanelHostContext value={{} as PanelHost}>
+      <PanelHostContext value={host()}>
         <Body ctx={ctx} />
       </PanelHostContext>,
     )
@@ -210,7 +223,7 @@ describe('日志面板切到英文', () => {
     expect(toggle).toContain('title="Hide Error"')
     expect(tool('level-error').label).toBe('Show Error')
     const rows = renderToStaticMarkup(
-      <PanelHostContext value={{} as PanelHost}>
+      <PanelHostContext value={host()}>
         <Body ctx={ctx} />
       </PanelHostContext>,
     )

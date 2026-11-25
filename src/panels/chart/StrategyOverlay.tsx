@@ -5,7 +5,10 @@ import { useEffect, useEffectEvent, useMemo } from 'react'
 import { inputValues, scriptStudy, subscribeScriptOutputs } from '../../analysis/script/study'
 import { research } from '../../connections/research'
 import { serviceLink } from '../../connections/service-sources'
+import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
+import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { publishStrategyRun, pruneStrategyRuns, type StrategyRun } from '../kit/strategy-runs'
+import { exampleReportName } from './ExampleScripts'
 import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
 import type { PriceGrid } from './shared'
@@ -20,6 +23,11 @@ const SETTLE_MS = 300
 
 const fingerprint = (bars: readonly Bar[]) =>
   bars.length === 0 ? '0' : `${bars.length}:${bars[0].time}:${bars[bars.length - 1].time}`
+
+const exampleTitle = (script: string | undefined) => {
+  const example = EXAMPLE_SCRIPTS.find((item) => item.script === script)
+  return example ? exampleReportName(example.id) : undefined
+}
 
 export function StrategyOverlay({
   api,
@@ -37,6 +45,8 @@ export function StrategyOverlay({
   const layers = ctx.instance.config.layers
   const wanted = useMemo(() => strategyLayers(layers), [layers])
   const tick = tickText(grid?.tickSize ?? 0)
+  const resolved = useResolvedSymbol(symbol, chartId)
+  const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
 
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
   /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，调用方下次不按指纹跳过（脚本错误、服务回错照旧等 K 线变了再跑，免得按行情频率反复发）。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
@@ -54,7 +64,10 @@ export function StrategyOverlay({
           chartId,
           layerId: layer.id,
           symbol,
+          symbolName,
           title: definition.title,
+          // 内置示例（脚本没被改过）用指标库里的中文名；用户改过的脚本用它声明的标题。
+          titleMessage: exampleTitle(layer.script),
           initialCapital: definition.strategy.initial_capital,
           signals: definition.strategy.signals,
           times,

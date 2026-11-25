@@ -10,6 +10,7 @@ import { PaneFrame, tabLabel, widgetLabel, type PaneFrameActions } from './PaneF
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 const noop = () => {}
 const closed = () => true
+const ALL = { left: true, right: true, up: true, down: true }
 const actions: PaneFrameActions = {
   onFocus: noop,
   onChoose: noop,
@@ -22,6 +23,8 @@ const actions: PaneFrameActions = {
   onReplace: noop,
   onClone: noop,
   onMove: noop,
+  onSplit: noop,
+  onMerge: noop,
   onOpen: noop,
   onCloseOthers: noop,
   onCloseAll: noop,
@@ -40,8 +43,8 @@ function emptyPane(position: number) {
       canMaximize
       canClose
       canClone
-      canMoveLeft
-      canMoveRight
+      canMove={ALL}
+      canMerge={ALL}
       canOpen
       hasOtherPanes
       actions={actions}
@@ -116,8 +119,8 @@ function tabbedPane(active: number, maximized = false) {
       canMaximize
       canClose
       canClone
-      canMoveLeft
-      canMoveRight
+      canMove={ALL}
+      canMerge={ALL}
       canOpen
       hasOtherPanes
       actions={actions}
@@ -159,8 +162,8 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
         canMaximize
         canClose
         canClone
-        canMoveLeft
-        canMoveRight
+        canMove={ALL}
+        canMerge={ALL}
         canOpen
         hasOtherPanes
         actions={actions}
@@ -202,8 +205,8 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
         canMaximize
         canClose
         canClone
-        canMoveLeft
-        canMoveRight
+        canMove={ALL}
+        canMerge={ALL}
         canOpen
         hasOtherPanes
         actions={actions}
@@ -216,21 +219,22 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
   })
 })
 
-const withPanel = (widget: PanelInstance, toolbar?: boolean) =>
+const withPanel = (widget: PanelInstance, toolbar?: boolean, showsOwnTitle?: boolean) =>
   renderToStaticMarkup(
     <PaneFrame
       widgets={[widget]}
       activeWidgetIndex={0}
       position={1}
       toolbar={toolbar ? <div>工具条</div> : undefined}
+      showsOwnTitle={showsOwnTitle}
       catalog={[]}
       focused={false}
       maximized={false}
       canMaximize
       canClose
       canClone
-      canMoveLeft
-      canMoveRight
+      canMove={ALL}
+      canMerge={ALL}
       canOpen
       hasOtherPanes
       actions={actions}
@@ -241,8 +245,19 @@ const withPanel = (widget: PanelInstance, toolbar?: boolean) =>
 
 describe('PaneFrame 的二级标题（#27）', () => {
   // axe heading-order：空态的 h3 要有上级 h2。
-  it('有工具条时标题看不见，但还在', () => {
-    expect(withPanel(panel('a'), true)).toContain('<h2 class="kc-visually-hidden">市场深度</h2>')
+  it('工具条自己写着标题（图表的品种条、自选的列表）时标题看不见，但还在', () => {
+    expect(withPanel(panel('a'), true, true)).toContain('<h2 class="kc-visually-hidden">市场深度</h2>')
+  })
+
+  // #2281：订单、仓位这类工具条上认不出是谁的面板，单独成格时名字写在头部。
+  it('单面板、工具条上没有它自己的标题：名字可见', () => {
+    const html = withPanel(panel('a'), true)
+    expect(html).toContain('<h2 class="kc-pane-title">市场深度</h2>')
+    expect(html).not.toContain('kc-visually-hidden')
+  })
+
+  it('叠了几个面板时名字照旧写在标签上，标题只给读屏', () => {
+    expect(tabbedPane(0)).toContain('<h2 class="kc-visually-hidden">甲</h2>')
   })
 
   it('没工具条、或改过名时照常显示', () => {

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { BacktestTrade } from '../../connections/research'
-import { equityPoints, reportStats } from './report-model'
+import type { MessageDescriptor } from '@lingui/core'
+import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
+import { exampleReportName } from '../chart/ExampleScripts'
+import { equityPoints, reportStats, reportTitle } from './report-model'
 
 const trade = (pnl: number, open = false): BacktestTrade => ({
   id: 0,
@@ -58,5 +61,39 @@ describe('策略报告的读数', () => {
       { time: 2, equity: 990, drawdown: -10 },
       { time: 3, equity: 1010, drawdown: 0 },
     ])
+  })
+})
+
+describe('报告标题：策略显示名 · 品种名称（#2271）', () => {
+  const translate = (message: MessageDescriptor) => String(message.message)
+  const maCross = exampleReportName('ma-cross')
+
+  it('内置示例用中文显示名，品种用目录里的简称，不显示内部 id', () => {
+    expect(
+      reportTitle(
+        { title: 'MA Cross', titleMessage: maCross, symbol: '300750.XSHE', symbolName: '宁德时代' },
+        translate,
+      ),
+    ).toBe('均线交叉 · 宁德时代')
+  })
+
+  it('加密品种写显示代码（永续带 .P）；目录没到、没有简称时也写显示代码，不是 300750.XSHE', () => {
+    expect(reportTitle({ title: 'MA Cross', titleMessage: maCross, symbol: 'BTCUSDT-PERP.BINANCE' }, translate)).toBe(
+      '均线交叉 · BTCUSDT.P',
+    )
+    expect(reportTitle({ title: 'MA Cross', titleMessage: maCross, symbol: '300750.XSHE' }, translate)).toBe(
+      '均线交叉 · 300750',
+    )
+  })
+
+  it('用户改过的脚本、Pine 策略没有中文显示名，用脚本声明的标题', () => {
+    expect(reportTitle({ title: 'My Strategy', symbol: '600519.XSHG', symbolName: '贵州茅台' }, translate)).toBe(
+      'My Strategy · 贵州茅台',
+    )
+  })
+
+  it('三个内置策略示例都有报告用的名字，形态示例没有', () => {
+    const named = EXAMPLE_SCRIPTS.filter((example) => exampleReportName(example.id) !== undefined).map((e) => e.id)
+    expect(named).toEqual(['ma-cross', 'turtle', 'limit-up'])
   })
 })

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**New tabs in an A-share workspace open on the market overview.** When a workspace''s market is set to A-shares, New › New tab now starts from the A-share overview board instead of the chart, watchlist and order-book layout. The previous trading layout is still available under New › From template › Trading layout.'
+time: 2026-11-21T19:32:49.780917303+08:00

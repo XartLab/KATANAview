@@ -66,7 +66,7 @@ pnpm katana-pack pack ~/work/my-pack                      # 校验、把 widgets
 
 | 键 | 写法 | 例子 |
 | --- | --- | --- |
-| `datasets` | `{ spec }`（能力声明）或 `{ source: "./x.yaml" }`（按配置接数据源，上游域名要进 `permissions.network`） | 模板的 `datasets/indices.yaml` |
+| `datasets` | `{ spec }`（能力声明，可写 `shape`：`table` / `series` / `event` / `matrix`，不写当 `table`，见决策记录 0058）或 `{ source: "./x.yaml" }`（按配置接数据源，上游域名要进 `permissions.network`） | 模板的 `datasets/indices.yaml` |
 | `tools` | `{ id, file }`，一份 JSON 一个分析工具（声明式组件，数只来自平台函数）；文案写 `pack.<包 id>.…`，由包自己的 `.po` 翻译 | `templates/katana-pack/tools/symbol-readout.json` |
 | `boards` | `{ id, file }`，一份看板模板（工作区格式：panes、tree、focusedPaneId、maximizedPaneId）；格子里引用本包的工具写 `ext:<包 id>:<工具 id>`；`name` 写字面文字，不走 `.po` | `example-packs/ashare-market/boards/` |
 | `runners` | 进程外运行器：命令、超时、并发、缓存键、网络域名必填（没有默认值，也没有上限）；工具经 stdio 上的 MCP 交一张表，登记数据集写在 tool 的 `_meta["katana/dataset"]`；命令要同时列进 `permissions.runner` | `example-packs/uzi/` |

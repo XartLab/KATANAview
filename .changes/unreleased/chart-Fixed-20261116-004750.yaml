@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: 'Bar volume filter: with the time range on, a bar that crosses UTC midnight is painted when any part of it falls in the range (for example a 23:30–00:30 bar with a 00:00–06:00 range); before, it was skipped. A range whose start equals its end selects nothing. The maximum setting now says to adjust the limits per instrument (the default 100 still follows ATAS).'
+time: 2026-11-16T00:47:50Z

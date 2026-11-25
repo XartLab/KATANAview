@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'Chart: the status badges in the top-right corner (replay, loading history, disconnected, "needs trades") no longer cover the end of the main legend row or the drawing-tool hint. The legend row is cut off left of the badges, and the hint sits below them.'
+time: 2026-11-15T21:38:59Z

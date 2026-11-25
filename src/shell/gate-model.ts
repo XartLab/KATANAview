@@ -5,6 +5,7 @@ import type { LocalServiceState } from '../connections/local-service'
 import type { ServiceLinkState } from '../connections/service-link'
 import type { LedState } from '../ui/Led'
 import type { PondMood } from '../ui/koi-pond/KoiPond'
+import { recentWorkspaces, type ConsoleWorkspace, type WorkspaceState } from '../workspace/model'
 
 // 开屏页（#1350，规格 #1328）：本机服务状态 → 面板上写什么、有什么动作、锦鲤池演哪一出。纯函数，不碰 React 与 DOM，单测直接测。
 // 状态取 useLocalService() 与行情链路，不另造；「浏览器没登记」靠连接层给的 unregistered 标记认，不靠解析 message 字符串。
@@ -89,4 +90,35 @@ export function describeGate(service: LocalServiceState, link: ServiceLinkState,
       return { ...none, kind: 'connected', mood: 'connected', led: 'ok', title: t`已连接本机服务`, readout }
     }
   }
+}
+
+/** 开屏页工作区列表的一行（#1351）：taken 是被别的窗口占着（窗口锁，决策记录 0028）。 */
+export type GateWorkspace = { workspace: ConsoleWorkspace; taken: boolean }
+
+/**
+ * 开屏页列哪些工作区、什么顺序（#1351）：全部列出，最近用过的在最上，跟「直接打开该进哪个」（freeWorkspaceId）同一个口径
+ * （model.ts 的 recentWorkspaces）。被别的窗口占着的照样列、标出来，选它回车照旧走「已在另一个窗口打开」。
+ */
+export const gateWorkspaces = (
+  state: Pick<WorkspaceState, 'activeWorkspaceId' | 'workspaces'>,
+  taken: ReadonlySet<string>,
+): GateWorkspace[] => recentWorkspaces(state).map((workspace) => ({ workspace, taken: taken.has(workspace.id) }))
+
+/** 默认选中哪个：最近一个没被占着的；全被占着是 null（回车照旧走 freeWorkspaceId，新建一个）。 */
+export const defaultGateWorkspace = (rows: readonly GateWorkspace[]): string | null =>
+  rows.find((row) => !row.taken)?.workspace.id ?? null
+
+/**
+ * 眼下选中的：用户用方向键或鼠标挑过、而且还在列表里的那个；没挑过（或挑的那个没了）就是默认的。
+ * 挑过的被别的窗口占了也照旧选着，回车时由工作区页说「已在另一个窗口打开」。
+ */
+export const selectedGateWorkspace = (rows: readonly GateWorkspace[], picked: string | null): string | null =>
+  picked !== null && rows.some((row) => row.workspace.id === picked) ? picked : defaultGateWorkspace(rows)
+
+/** 方向键移一行：step 是 1（下）或 -1（上），到头停住不绕回；什么都没选时下键选第一行、上键选最后一行。 */
+export function moveGateSelection(rows: readonly GateWorkspace[], current: string | null, step: 1 | -1): string | null {
+  if (rows.length === 0) return null
+  const index = rows.findIndex((row) => row.workspace.id === current)
+  if (index === -1) return rows[step === 1 ? 0 : rows.length - 1].workspace.id
+  return rows[Math.min(rows.length - 1, Math.max(0, index + step))].workspace.id
 }

@@ -167,17 +167,42 @@ export const LOG_SOURCES: readonly LogSource[] = [
 ]
 const SOURCE_BY_ID = new Map(LOG_SOURCES.map((source) => [source.id, source]))
 
-export const sourceLabel = (id: string): string => SOURCE_BY_ID.get(id)?.label ?? id
+// 行情源（#1666）：每个数据源在「数据源」下面有自己的一支，id 是 FEED_PREFIX 加数据源在服务里的 id。数据源清单是服务运行时报的，
+// 不在上面的静态表里：父级按前缀认，名字由写日志的一方登记（registerFeedLabel），所以日志面板能按单个行情源筛、设级别。
+const FEED_PARENT = 'connections.data'
+export const FEED_PREFIX = `${FEED_PARENT}.`
+/** 行情源的日志来源 id；rawId 是数据源在服务里的 id（不带 service: 前缀）。 */
+export const feedSourceId = (rawId: string): string => `${FEED_PREFIX}${rawId}`
+export const isFeedSource = (id: string): boolean => id.startsWith(FEED_PREFIX) && id.length > FEED_PREFIX.length
+const feedLabels = new Map<string, string>()
+/** 登记（或更新）一个行情源的名字，来源列、来源筛选和设置里显示它；名字随界面语言变，每次写日志前可以再登记。 */
+export function registerFeedLabel(rawId: string, label: string): void {
+  feedLabels.set(feedSourceId(rawId), label)
+}
+
+const parentOf = (id: string): string | null => SOURCE_BY_ID.get(id)?.parent ?? (isFeedSource(id) ? FEED_PARENT : null)
+const isKnownSource = (id: string): boolean => SOURCE_BY_ID.has(id) || isFeedSource(id)
+
+/** 来源树（前序）：静态的加上登记过名字的行情源（挂在「数据源」下面，按 id 排）。 */
+export function logSources(): readonly LogSource[] {
+  if (feedLabels.size === 0) return LOG_SOURCES
+  const feeds = [...feedLabels]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([id, label]): LogSource => ({ id, label, parent: FEED_PARENT }))
+  return LOG_SOURCES.flatMap((source) => (source.id === FEED_PARENT ? [source, ...feeds] : [source]))
+}
+
+export const sourceLabel = (id: string): string => SOURCE_BY_ID.get(id)?.label ?? feedLabels.get(id) ?? id
 export const sourceDepth = (id: string): number => {
   let depth = 0
-  for (let parent = SOURCE_BY_ID.get(id)?.parent; parent; parent = SOURCE_BY_ID.get(parent)?.parent) depth++
+  for (let parent = parentOf(id); parent; parent = parentOf(parent)) depth++
   return depth
 }
 
 /** source 是不是 ancestor 本身或它下面的子来源。 */
 export function sourceWithin(source: string, ancestor: string): boolean {
   const seen = new Set<string>()
-  for (let id: string | null | undefined = source; id && !seen.has(id); id = SOURCE_BY_ID.get(id)?.parent) {
+  for (let id: string | null | undefined = source; id && !seen.has(id); id = parentOf(id)) {
     if (id === ancestor) return true
     seen.add(id)
   }
@@ -201,7 +226,7 @@ export function decodeLogSettings(value: unknown): LogSettings {
   const raw = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
   const levels: Record<string, LogLevel> = {}
   if (typeof raw.levels === 'object' && raw.levels !== null)
-    for (const [id, level] of Object.entries(raw.levels)) if (SOURCE_BY_ID.has(id) && isLevel(level)) levels[id] = level
+    for (const [id, level] of Object.entries(raw.levels)) if (isKnownSource(id) && isLevel(level)) levels[id] = level
   const rows = typeof raw.maxRows === 'number' && Number.isFinite(raw.maxRows) ? Math.round(raw.maxRows) : DEFAULT_ROWS
   return { levels, maxRows: Math.min(MAX_ROWS, Math.max(MIN_ROWS, rows)) }
 }
@@ -209,7 +234,7 @@ export function decodeLogSettings(value: unknown): LogSettings {
 /** 这个来源实际生效的级别：自己设了用自己的，没设往上找，一直没有就是根的默认（信息）。 */
 export function effectiveLevel(levels: Readonly<Record<string, LogLevel>>, source: string): LogLevel {
   const seen = new Set<string>()
-  for (let id: string | null | undefined = source; id && !seen.has(id); id = SOURCE_BY_ID.get(id)?.parent) {
+  for (let id: string | null | undefined = source; id && !seen.has(id); id = parentOf(id)) {
     seen.add(id)
     if (levels[id]) return levels[id]
   }
@@ -273,7 +298,7 @@ export function createLog({ now = Date.now, storage }: { now?: () => number; sto
     settings: (): LogSettings => settings,
     /** 设某个来源的级别；null 是改回「继承」。根不能继承，改回就是默认的信息。 */
     setLevel: (source: string, level: LogLevel | null) => {
-      if (!SOURCE_BY_ID.has(source)) return
+      if (!isKnownSource(source)) return
       const levels = { ...settings.levels }
       if (level === null) delete levels[source]
       else levels[source] = level

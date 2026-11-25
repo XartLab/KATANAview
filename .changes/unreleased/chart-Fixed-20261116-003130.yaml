@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: 'Delta Strength: the "Enable max" and "Enable min" switches now apply to negative Delta too. Turning one off skips that bound on both sides; before, it only affected the positive-Delta dots (ATAS behaves that way, we do not copy it).'
+time: 2026-11-16T00:31:30Z

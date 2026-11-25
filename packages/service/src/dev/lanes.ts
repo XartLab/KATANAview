@@ -15,7 +15,8 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import type { Venue } from '@katanaview/execution/venues'
-import { REASON_CODES, type EngineHost, type ReasonCode } from '@katanaview/market/wire'
+import { REASON_CODES, type ReasonCode } from '@katanaview/market/wire/protocol'
+import { type EngineHost } from '@katanaview/market/wire/engine'
 import { generateToken, MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { PackRegistry } from '../packs/types.ts'
 import type { DevExtension } from '../server.ts'
@@ -23,7 +24,10 @@ import { createScope, type SourceAdapter, type SourceHub, type SourceScope } fro
 import { backfillInbox } from '../inbox/backfill.ts'
 import type { InboxService } from '../inbox/route.ts'
 import type { TasksService } from '../tasks/route.ts'
+import type { McpService } from '../mcp/service.ts'
+import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTrading } from '../trading/ops.ts'
+import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
@@ -39,6 +43,8 @@ type Lane = {
   connections: Set<TrackedConnection>
   /** 模拟数据集现在取不取得到（POST /__test/lanes/<lane>/dataset-fault 改）。 */
   fault: SimFault
+  /** A 股异动事件源（#2236）：用这条车道的时钟与收件箱；没有收件箱的车道没有。 */
+  watch: CnWatchService | null
 }
 
 /**
@@ -90,6 +96,8 @@ export function createLanes({
   engine,
   inbox,
   tasks,
+  pageCalls,
+  mcp,
   packs,
 }: {
   adapters: readonly SourceAdapter[]
@@ -99,6 +107,9 @@ export function createLanes({
   inbox?: InboxService
   /** 无人值守任务：每条车道用自己的手动时钟调度（setTime 拨到点，任务就触发）；回补报告也触发事件任务。 */
   tasks?: TasksService
+  /** 页面待执行队列与 MCP 令牌：每条车道各一份，车道没了就清掉。 */
+  pageCalls?: PageCallsService
+  mcp?: McpService
   /** 扩展包登记表：给了就有 /__test/packs（装、卸夹具包）。 */
   packs?: PackRegistry
   /** 不给车道就没有交易模块。 */
@@ -144,7 +155,18 @@ export function createLanes({
       disconnected: (connection) => void connections.delete(connection),
     }
     tasks?.attach(id, clock)
-    const lane: Lane = { id, token: generateToken(), agentToken: generateToken(), clock, scope, connections, fault }
+    // 异动事件源在车道上跑：拨时钟就取一轮 cn.changes 与 cn.boards（模拟 A 股，按这条车道的时间），事件进这条车道的收件箱。
+    const watch = inbox ? createCnWatchService({ scope, inbox: inbox.of(id) }) : null
+    const lane: Lane = {
+      id,
+      token: generateToken(),
+      agentToken: generateToken(),
+      clock,
+      scope,
+      connections,
+      fault,
+      watch,
+    }
     lanes.set(id, lane)
     byToken.set(digest(lane.token).toString('base64url'), { lane, role: 'ui' })
     byToken.set(digest(lane.agentToken).toString('base64url'), { lane, role: 'agent' })
@@ -153,6 +175,9 @@ export function createLanes({
 
   function remove(lane: Lane) {
     tasks?.detach(lane.id)
+    lane.watch?.close()
+    pageCalls?.detach(lane.id)
+    mcp?.detach(lane.id)
     lanes.delete(lane.id)
     byToken.delete(digest(lane.token).toString('base64url'))
     byToken.delete(digest(lane.agentToken).toString('base64url'))
@@ -244,6 +269,8 @@ export function createLanes({
         lane.clock.set(now)
         // 该推的数据已经在路上才回：等这条车道上每个连接排队的、在跑的都写出去。
         await Promise.all([...lane.connections].map((connection) => connection.settled()))
+        // 异动事件源这一轮取完、事件写进收件箱才回（浏览器测试拨完时钟就去看收件箱）。
+        await lane.watch?.settled()
         reply(response, 200, { now })
         return true
       }

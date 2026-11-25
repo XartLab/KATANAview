@@ -35,7 +35,15 @@ export const MAX_TRADE_BARS = 100_000
 const SLICE_MS = 50
 
 /** since：只加载今天最近多久的逐笔（毫秒，Order Flow 用）；null 从今天 0 点起。 */
-export type SeriesOptions = { symbol: string; rule: TradeBarRule; tickSize: number; days: number; since: number | null }
+export type SeriesOptions = {
+  symbol: string
+  rule: TradeBarRule
+  tickSize: number
+  days: number
+  since: number | null
+  /** 数据源没给主动方向的成交补推方向（图表包 tradeBars 的 inferSide）；不传是关。 */
+  inferSide?: boolean
+}
 
 /**
  * 服务往外报的事：
@@ -79,8 +87,8 @@ export function openTradeSeries(
   }
   const abort = new AbortController()
   const { signal } = abort
-  const { symbol, rule, tickSize } = options
-  const today = tradeBars(rule, tickSize)
+  const { symbol, rule, tickSize, inferSide } = options
+  const today = tradeBars(rule, tickSize, { inferSide })
   const end = env.now()
   const start = Math.max(Math.floor(end / DAY) * DAY, options.since === null ? -Infinity : end - options.since)
   const limit = rule.type === 'trades' ? MAX_TRADE_BARS : MAX_BARS_PER_DAY
@@ -212,7 +220,7 @@ export function openTradeSeries(
     emit({ type: 'bars', bars: [...today.bars], progress: today.progress() })
     // 更早的几天：没有成交的那天（周末、节假日、数据开始之前）跳过接着往前；哪一天建不出来就停在那里，今天的柱与实时照常。
     for (let day = 1; day < options.days; day++) {
-      const older = tradeBars(rule, tickSize)
+      const older = tradeBars(rule, tickSize, { inferSide })
       const from = start - day * DAY
       emit({ type: 'building', day, done: 0 })
       try {

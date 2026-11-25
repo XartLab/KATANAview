@@ -16,7 +16,8 @@
 
 import { endianness } from 'node:os'
 import { constants, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
-import { INT64_MAX, INT64_MIN, RTYPE, UINT64_MAX, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
+import { INT64_MAX, INT64_MIN, UINT64_MAX } from '@katanaview/market/wire/standard/fixed'
+import { RTYPE, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'
 
 export class WarehouseFormatError extends Error {
   constructor(message: string) {

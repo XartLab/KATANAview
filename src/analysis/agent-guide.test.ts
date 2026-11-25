@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { analysisGuide } from './agent-guide'
-import { COMPONENT_NAMES } from './definition'
+import { COMPONENT_NAMES, INTENTS } from './definition'
+import { INTENT_VIEWS } from './shapes'
 import { createKatanaCatalog } from './katana-catalog'
 import { splitReply } from './reply-tools'
 
@@ -36,7 +37,16 @@ describe('给 Agent 看的分析工具说明', () => {
   // 与 #1033 的 Plot、transform、输入控件、#1069 的来源角标合到一起，实测 10820 字，放到 11500。
   // 2026-11-21：加 Ladder 等 6 件后，原 11500 会截掉 A 股必要属性；数随件数涨，下次件再多就把 A 股件的说明拆成按需加载的一节。
   // 这次实测 11701 字，上限放到 12900（约留 10% 余量）。
+  // 2026-11-23：Series 的状态带（#2192）、组件卡的四种画法（Readout 的 lcd、Gauge 的 meter / needle / sync、Sparkline 的 tile、Badge 的灯，#669）
+  // 加完实测 13049 字（新属性的说明已压到最短；嵌套字段印不出来，形状只能写在顶层），照上面同一个算法放到 14400（约留 10% 余量）。
+  // 再加就真该把 A 股件与组件卡画法拆成按需加载的一节了，不再抬上限。
+  it('列出意图九类与对应的组件（决策记录 0059）', () => {
+    for (const intent of INTENTS) expect(guide).toContain(`${intent} → `)
+    expect(guide).toContain(`ranking → ${INTENT_VIEWS.ranking.join('、')}`)
+    expect(guide).toContain('spatial → 目录里没有')
+  })
+
   it('够短：每个新对话都附一次', () => {
-    expect(guide.length).toBeLessThan(12900)
+    expect(guide.length).toBeLessThan(14400)
   })
 })

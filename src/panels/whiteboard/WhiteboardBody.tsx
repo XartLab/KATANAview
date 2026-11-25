@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { StickyNote } from 'lucide-react'
-import { lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { openSourceIds } from '../../connections/connection'
 import { useLiveQuotes } from '../../connections/data-sources'
 import '../../styles/whiteboard.css'
@@ -13,7 +13,8 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import type { PanelContext } from '../kit/types'
 import { EMPTY_BOARD, type BoardElement, type Proposal } from '../kit/whiteboard-model'
 import { freshIds, plain, resolveProposal, sceneWith } from './whiteboard-convert'
-import { bounds } from './whiteboard-scene'
+import type { CanvasControl } from './WhiteboardCanvas'
+import { bounds, noteSkeleton } from './whiteboard-scene'
 
 // 研究白板：无限画布（Excalidraw，MIT）。人直接画；Agent 经 window.katana 的 exec 交 propose，画布上以虚线半透明的「建议」显示，
 // 人点「接受」才变成正式元素，点「拒绝」就删掉（产品底线：模型输出只能作为带来源的建议，人工接受后才生效）。
@@ -60,7 +61,12 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
   const [saveError, setSaveError] = useState(false)
   const [acceptError, setAcceptError] = useState(false)
   const [canvasKey, setCanvasKey] = useState(0)
-  const control = useRef<{ flush: () => void; cancel: () => void }>({ flush: () => {}, cancel: () => {} })
+  const control = useRef<CanvasControl>({
+    flush: () => {},
+    cancel: () => {},
+    center: () => null,
+    selectNext: () => {},
+  })
   const act = (op: Parameters<typeof ctx.dispatch>[0]) => ctx.dispatch(op)
   const save = (elements: BoardElement[]) => {
     const result = act({ type: 'whiteboard', op: 'set', elements })
@@ -69,7 +75,9 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
   // 追加元素（品种便签）：先把画布上还没写的改动写掉，再在存档里最新的内容后面追加，不用渲染时读到的旧内容覆盖。
   const append = (elements: BoardElement[]) => {
     control.current.flush()
-    setSaveError(!act({ type: 'whiteboard', op: 'append', elements }).ok)
+    const ok = act({ type: 'whiteboard', op: 'append', elements }).ok
+    setSaveError(!ok)
+    return ok
   }
   const revert = () => {
     control.current.cancel()
@@ -126,7 +134,7 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
         </div>
       )}
       <div className="kc-whiteboard-bar">
-        <SymbolNote ctx={ctx} board={board.elements} onAppend={append} />
+        <SymbolNote ctx={ctx} control={control} onAppend={append} />
         {board.proposals.length > 0 && (
           <section className="kc-whiteboard-proposals" role="region" aria-label={t`AI 建议`}>
             {board.proposals.map((proposal) => (
@@ -168,12 +176,12 @@ const isReady = (proposal: Proposal, resolved: Resolved) => {
 
 function SymbolNote({
   ctx,
-  board,
+  control,
   onAppend,
 }: {
   ctx: PanelContext
-  board: readonly BoardElement[]
-  onAppend: (elements: BoardElement[]) => void
+  control: RefObject<CanvasControl>
+  onAppend: (elements: BoardElement[]) => boolean
 }) {
   const { t } = useLingui()
   const host = usePanelHost()
@@ -187,21 +195,15 @@ function SymbolNote({
   const last = quote.last
   const insert = async () => {
     const { convertToExcalidrawElements } = await import('@excalidraw/excalidraw')
-    const box = bounds(board)
     const text = `${symbol}\n${new Date().toISOString().slice(0, 16).replace('T', ' ')}Z\n${last}`
-    const note = convertToExcalidrawElements(
-      plain([
-        {
-          type: 'rectangle',
-          x: box?.minX ?? 0,
-          y: (box?.maxY ?? -140) + 60,
-          width: 240,
-          height: 90,
-          label: { text },
-        },
-      ]) as never,
-    ) as unknown as BoardElement[]
-    onAppend(freshIds(note))
+    // 贴在现在看到的那一块的中心并选中（#2271）；画布还没起来取不到视口，才落回原点。
+    const center = control.current.center() ?? { x: 0, y: 0 }
+    const note = freshIds(
+      convertToExcalidrawElements(plain([noteSkeleton(text, center)]) as never) as unknown as BoardElement[],
+    )
+    // 选中容器（便签的方块）；它里面的文字是它的附属，跟着选。
+    if (onAppend(note))
+      control.current.selectNext(note.filter((item) => item.containerId == null).map((item) => item.id))
   }
   return (
     <Button size="sm" onClick={() => void insert()} title={t`把当前品种、时点和最新价贴成便签（快照，不跟行情走）`}>

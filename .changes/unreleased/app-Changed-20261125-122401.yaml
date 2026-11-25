@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Dashboards state their data source once.** Every tile on a dashboard such as the post-market review repeated a line like "SOURCE · … · 60 s refresh · unofficial API", eight times on one screen. The dashboard now shows one source line at the top, labelled "Source" (it was the English "SOURCE"), and a tile only writes its own line when it comes from a different source.'
+time: 2026-11-25T12:24:01.2384537+08:00

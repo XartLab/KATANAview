@@ -13,6 +13,7 @@ const venue = z.enum(['XSHG', 'XSHE', 'BJSE'])
 export const CN_SNAPSHOT = {
   id: 'cn.snapshot',
   name: 'A-share market snapshot',
+  shape: 'table',
   params: z
     .object({
       /** 只要这个交易所的；不写是沪深京全部。 */
@@ -40,6 +41,7 @@ export const CN_SNAPSHOT = {
 export const CN_INDICES = {
   id: 'cn.indices',
   name: 'A-share major indices',
+  shape: 'table',
   params: z.object({}).strict(),
   fields: [
     { name: 'symbol', label: 'Symbol', type: 'text', role: 'key' },
@@ -57,6 +59,7 @@ export const CN_INDICES = {
 export const CN_ADJUST_FACTORS = {
   id: 'cn.adjustFactors',
   name: 'A-share adjustment factors',
+  shape: 'series',
   params: z
     .object({
       /** 品种（600519.XSHG 这种写法）。 */

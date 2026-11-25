@@ -287,16 +287,25 @@ const catalogEntrySchema = z
 // 人工干预记录（#708，k-atana #220 的干预日志 interventions.jsonl 的一行）：停止、恢复、改配置这些人做的事，谁做的、为什么。
 // 现在的引擎只把它写进自己的 JSONL、快照里不带；带了才显示，不带界面写「引擎未提供」，不在面板一侧自己造。
 // recorded_at 引擎写 ISO 8601（datetime.isoformat()），也收 UTC 毫秒；读不出的时间是 null。action、source 是引擎的词，不收窄成枚举。
+// outcome（#1261，k-atana #965）：这次干预的结果，requested 已请求（停止发出去了、引擎回执说收到）、failed 失败、succeeded 成功；
+// 旧引擎不带，缺省按 succeeded（k-atana interventions.py 的默认值）。同 action，是引擎的词，不收窄成枚举，认不得的界面原样写。
 const interventionSchema = z
   .object({
     recorded_at: z.union([ms, z.string().max(64)]),
     action: name,
     source: name,
     reason: z.string().max(2000),
+    outcome: name.optional(),
   })
   .transform((i) => {
     const at = typeof i.recorded_at === 'number' ? i.recorded_at : Date.parse(i.recorded_at)
-    return { recordedAt: Number.isFinite(at) ? at : null, action: i.action, source: i.source, reason: i.reason }
+    return {
+      recordedAt: Number.isFinite(at) ? at : null,
+      action: i.action,
+      source: i.source,
+      reason: i.reason,
+      outcome: i.outcome ?? 'succeeded',
+    }
   })
 
 /** 引擎桥的一帧快照（校验过、换成驼峰）。 */
@@ -405,6 +414,8 @@ export type EngineView = {
 }
 
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
+/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），不转发给引擎。 */
+export type EngineInstanceResult = EngineStopResult | { ok: false; error: 'trading_locked'; message: string }
 
 /** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */
 export type EngineSetParamsResult =
@@ -451,8 +462,8 @@ export type EngineHost = {
   watch(push: (view: EngineView) => void): () => void
   /** reason：人填的停止原因（已去空白，空的是 undefined）。 */
   stop(reason?: string): Promise<EngineStopResult>
-  /** 实例的暂停、只停开仓、恢复、停止（reason 同上）。 */
-  instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
+  /** 实例的暂停、只停开仓、恢复、停止（reason 同上）；交易锁锁着时恢复回 trading_locked，不发给引擎。 */
+  instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineInstanceResult>
   /** 改参数：服务先检查（checkSetParams），不过不转发。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 桥收到引擎的下单意图时交给谁（入口接线时装上，#1490）；没装就回拒。 */

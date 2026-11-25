@@ -49,12 +49,19 @@ export type RecordRequest<S extends SchemaName = SchemaName> = {
 export const subscriptionSchema = z.object({ schema: z.enum(SCHEMA_NAMES), instrument: instrumentIdSchema }).strict()
 export type Subscription<S extends SchemaName = SchemaName> = { schema: S; instrument: string }
 
-export const SOURCE_ERROR_CODES = ['unsupported', 'unknown_instrument', 'bad_request', 'unavailable'] as const
+export const SOURCE_ERROR_CODES = [
+  'unsupported',
+  'unknown_instrument',
+  'bad_request',
+  'unavailable',
+  'truncated',
+] as const
 export type SourceErrorCode = (typeof SOURCE_ERROR_CODES)[number]
 
 /**
  * 数据源按标准报的错：unsupported 没声明这项能力；unknown_instrument 不认识这个品种；bad_request 请求本身不对（终点不晚于起点等）；
- * unavailable 上游取不到。取不到就报，不回空数组冒充（决策记录 0005）。
+ * unavailable 上游取不到；truncated 上游一次给不完这个时间窗、记录可能不全（只给一页的源：页满了就报，不返回部分结果冒充完整）。
+ * 取不到就报，不回空数组冒充（决策记录 0005）。
  */
 export class DataSourceError extends Error {
   readonly code: SourceErrorCode
