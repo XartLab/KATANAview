@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { fitPaneTabs, paneTabGap, tabIndexAfterMove, tabInsertGap, tabKeyAction } from './pane-tabs'
+import { fitPaneTabs, headFitsOneRow, paneTabGap, tabIndexAfterMove, tabInsertGap, tabKeyAction } from './pane-tabs'
 
 describe('格子 Tab 条的键盘操作（WAI-ARIA APG Tabs）', () => {
   it('左右箭头循环切换，Home / End 到头尾', () => {
@@ -63,5 +63,16 @@ describe('paneTabGap：条上的缝换算成格子里的缝', () => {
     expect(paneTabGap([0, 1, 3], 2)).toBe(3)
     expect(paneTabGap([0, 1, 3], 3)).toBe(4)
     expect(paneTabGap([], 0)).toBe(0)
+  })
+})
+
+describe('headFitsOneRow：页签加工具放不放得下一行（#2357）', () => {
+  it('放得下同一行，放不下才两行；差一个缝（12）都算放不下', () => {
+    expect(headFitsOneRow(200, 300, 600)).toBe(true)
+    expect(headFitsOneRow(200, 300, 512)).toBe(true)
+    expect(headFitsOneRow(200, 300, 511)).toBe(false)
+  })
+  it('没有工具永远一行', () => {
+    expect(headFitsOneRow(900, 0, 100)).toBe(true)
   })
 })

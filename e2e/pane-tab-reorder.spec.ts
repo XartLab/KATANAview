@@ -174,6 +174,50 @@ test('header-32: 格子的标题栏 32 高，内容区紧接在它下面（跟�
     .toBeLessThanOrEqual(34)
 })
 
+test('head-rows: 页签加工具一行放得下就同一行，放不下才把工具落到第二行；再挤，页签收进「…N」，当前页签始终可见（#2357）', async ({
+  page,
+}) => {
+  await defaultTabs(page)
+  const pane = panes(page).filter({ has: page.getByRole('tab', { name: '市场深度' }) })
+  const tools = pane.getByRole('toolbar', { name: '面板工具条' })
+  const tablist = pane.getByRole('tablist', { name: '格子内的面板' })
+  // 一行与两行之间切换时工具条会重新挂载，那一瞬间量不到：量不到当作 NaN，由 poll 等它回来。
+  const yOf = async (locator: Locator) => (await locator.boundingBox())?.y ?? Number.NaN
+  const tops = async () => ({ tabs: await yOf(tablist), tools: await yOf(tools) })
+
+  // 1600 宽时右下格放不下：工具条在页签下面那一行，四个页签的全名都看得见。
+  await expect.poll(async () => (await tops()).tools - (await tops()).tabs).toBeGreaterThan(20)
+  await expect(labelsOf(page)).toHaveText(['市场深度', '仓位', '订单', '账户'])
+  // 加宽到放得下：同一行，工具条在页签右边。
+  await page.setViewportSize({ width: 2300, height: 900 })
+  await expect.poll(async () => Math.abs((await tops()).tools - (await tops()).tabs)).toBeLessThan(4)
+  await expect
+    .poll(async () => (await boxOf(tools)).x - ((await boxOf(tablist)).x + (await boxOf(tablist)).width))
+    .toBeGreaterThanOrEqual(0)
+  // 回到窄的：又是两行。
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await expect.poll(async () => (await tops()).tools - (await tops()).tabs).toBeGreaterThan(20)
+
+  // 把右栏拖窄：页签一行也放不下，后面的收进「…N」，N 是收起的个数；从里面选一个，它顶替到条上并选中。
+  const splitter = page.getByRole('separator', { name: '调整左右分割线' })
+  const grip = await boxOf(splitter)
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(1400, grip.y + 100, { steps: 10 })
+  await page.mouse.up()
+  const more = pane.getByRole('button', { name: /^更多页签（\d+）$/ })
+  await expect(more).toBeVisible()
+  const folded = Number((await more.getAttribute('aria-label'))!.match(/\d+/)![0])
+  await expect(more).toHaveText(`…${folded}`)
+  await expect(tabsOf(page)).toHaveCount(4 - folded)
+  // 条上的页签都带全部页签里的位置与总数。
+  await expect(tabsOf(page).first()).toHaveAttribute('aria-setsize', '4')
+  await more.click()
+  await page.getByRole('menuitem').last().click()
+  await expect(pane.getByRole('tab', { selected: true })).toBeVisible()
+  await expect(pane.getByRole('tab', { selected: true })).toHaveAttribute('aria-setsize', '4')
+})
+
 test('merge-to-tabs: 面板菜单里让自选那格跟下边的品种详情合并：少一格，两个面板并成标签、自选在前并选中', async ({
   page,
 }) => {

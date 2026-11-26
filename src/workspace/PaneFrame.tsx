@@ -32,6 +32,7 @@ import { matchHotkey } from '../hotkeys/match'
 import { tabKeyAction } from './pane-tabs'
 import type { PaneDirection } from './split-tree'
 import { PaneTabs } from './PaneTabs'
+import { useStackedHead } from './use-stacked-head'
 import { TrialMark } from './TrialMark'
 import { markText, NO_TAB_MARKS, type TabMarks } from './tab-attention'
 import type { CloseFocus } from './use-close-confirm'
@@ -209,6 +210,8 @@ export function PaneFrame({
     if (closed && widgets.length > 1) focusTabAfter(event.currentTarget, next)
   }
   const tabbed = widgets.length > 1
+  // 页签加工具一行放得下就一行，放不下才把工具落到第二行（use-stacked-head.ts）。
+  const { head: headRef, stacked } = useStackedHead(tabbed)
   // 名字只在两种时候藏起来（仍留给读屏）：叠了几个面板，名字写在标签上；工具条自己写着认得出它的标题、又没改过名（#2281）。
   const titleHidden = tabbed || (!!toolbar && showsOwnTitle && !widget?.title)
   const menu = panelMenuEntries(ctx, {
@@ -241,8 +244,9 @@ export function PaneFrame({
     closeAll: actions.onCloseAll,
   })
 
-  // 格子里有几个面板时，页签独占标题栏的第一行，当前页签的工具在第二行（#2357，取代 #2138 的「标签跟工具条同一行」：同一行时名字被工具挤成「仓… 订…」）。
-  // 一行放不下的页签收进「…」（PaneTabs），当前页签始终可见。tablist 里只有 tab（pane-drag 按 data-index 认是第几个）。
+  // 格子里有几个面板时，页签按自然宽度排、名字写全；页签加当前页签的工具一行放得下就同一行（跟只有一个面板时一样，不多占一行，#2138），
+  // 放不下才把工具落到第二行（#2357：原来一律挤在一行，名字被工具挤成「仓… 订…」）。页签自己一行也放不下的收进「…」（PaneTabs），当前页签始终可见。
+  // tablist 里只有 tab（pane-drag 按 data-index 认是第几个）。
   const tabItems = widgets.map((item) => {
     const mark = item.id === widget?.id ? undefined : attention[item.id]
     const news = mark && markTone(mark) ? markText(mark) : null
@@ -262,6 +266,9 @@ export function PaneFrame({
         key={item.id}
         role="tab"
         data-index={index}
+        // 条上可能只画了一部分页签：位置与总数按格子里全部页签计（#2357）。
+        aria-posinset={index + 1}
+        aria-setsize={widgets.length}
         id={tabId(index)}
         aria-selected={active}
         aria-controls={panelId}
@@ -308,7 +315,7 @@ export function PaneFrame({
   const tabs = tabbed && (
     <PaneTabs
       label={t`格子内的面板`}
-      moreLabel={t`更多页签`}
+      inline={!stacked}
       items={tabItems}
       active={activeWidgetIndex}
       onSelect={actions.onSelectTab}
@@ -321,7 +328,7 @@ export function PaneFrame({
   }
   const header = (
     <PanelFrameHeader
-      className={`kc-panel-header${tabbed ? ' is-tabbed' : ''}`}
+      className={`kc-panel-header${tabbed ? ' is-tabbed' : ''}${stacked ? ' is-stacked' : ''}`}
       title={title}
       heading={widget ? title : undefined}
       // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；看不见时读屏照样能按标题跳到格子。
@@ -330,8 +337,17 @@ export function PaneFrame({
         title: titleHidden ? 'kc-visually-hidden' : 'kc-pane-title',
         actions: 'kc-pane-actions',
       }}
-      // 叠了几个面板：第一行只有页签，工具条在下面第二行（head）；一个面板：一行。
-      toolbar={tabbed ? tabs : toolbar}
+      // 叠了几个面板：一行放得下，页签与工具条同在这一行；放不下，这一行只有页签，工具条在下面第二行（head）。一个面板：一行。
+      toolbar={
+        tabbed ? (
+          <>
+            {tabs}
+            {!stacked && toolbar}
+          </>
+        ) : (
+          toolbar
+        )
+      }
       actions={
         <>
           {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
@@ -355,9 +371,9 @@ export function PaneFrame({
   )
   // 右键菜单与双击最大化对两行一起管（工具条空白处的右键本来就冒泡到头部）。
   const head = tabbed ? (
-    <div className="kc-pane-head" onDoubleClick={onHeadDoubleClick}>
+    <div ref={headRef} className={`kc-pane-head${stacked ? ' is-stacked' : ''}`} onDoubleClick={onHeadDoubleClick}>
       {header}
-      {toolbar && <div className="kc-pane-toolrow">{toolbar}</div>}
+      {stacked && toolbar && <div className="kc-pane-toolrow">{toolbar}</div>}
     </div>
   ) : (
     header

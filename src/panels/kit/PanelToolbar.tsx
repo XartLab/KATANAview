@@ -11,7 +11,7 @@ import { useShowsSymbolBlock } from './link-main'
 import { MenuEntries } from './MenuEntries'
 import { usePanelMenu } from './panel-menu-context'
 import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
-import { SEP_WIDTH, fitTools, overflowEntries, separatorIds } from './toolbar-fit'
+import { MORE_WIDTH, SEP_WIDTH, fitTools, overflowEntries, separatorIds } from './toolbar-fit'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 // 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……）。
@@ -21,6 +21,8 @@ import type { MenuEntry, PanelContext, ToolSpec } from './types'
 // 工具按用途分组（ToolSpec.cluster），组间一道分隔线。隐藏 / 排序来自面板配置，可在设置的「工具条」页改，在工具条上右键也能打开。
 
 const FALLBACK_WIDTH = 28
+/** 左右两组之间的间距（`.k-toolbar` 的 gap，@katana-ui/react 的 --space-2 = 8）。 */
+const GROUP_GAP = 8
 
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
@@ -70,6 +72,10 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
         const base = widths.current.get(tool.id) ?? FALLBACK_WIDTH
         return base === 0 ? 0 : base + (starts.has(tool.id) ? SEP_WIDTH : 0)
       }
+      // 工具全摆出来要多宽（给格子头部判断「页签加工具放不放得下一行」用，#2357）：只跟工具有关，不跟现在收起了哪几个、容器多宽有关，
+      // 所以格子头部在一行与两行之间切换时这个数不变，不会来回跳。等于 fitTools 里「一个都不收」所需的宽，再加左右两组之间的间距。
+      const natural = String(Math.ceil(all.reduce((sum, tool) => sum + width(tool), 0) + MORE_WIDTH + GROUP_GAP))
+      if (element.dataset.natural !== natural) element.dataset.natural = natural
       const next = fitTools(all, width, element.clientWidth)
       const key = [...next].sort().join(',')
       setFoldedKey((current) => (current === key ? current : key))

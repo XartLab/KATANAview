@@ -68,3 +68,16 @@ export function paneTabGap(shown: readonly number[], gap: number): number {
   if (shown.length === 0) return 0
   return gap < shown.length ? shown[gap] : shown[shown.length - 1] + 1
 }
+
+/** 页签条与工具条之间留的缝（px）：与 KatanaUI PanelTabs 同一个数（它的注释：不留的话，剩余宽度落在这条缝里时一行判放不下、两行判放得下，来回切）。 */
+const HEAD_GAP = 12
+
+/**
+ * 页签加工具放不放得下标题栏的一行（#2357）：放得下就同一行（跟只有一个面板时一样，不多占一行，#2138），放不下才把工具落到第二行。
+ * 两个宽度都是自然宽度（页签各自排开的总宽、工具全摆出来的总宽），跟现在排成一行还是两行无关，所以结果只随可用宽度变，不会来回跳；
+ * available 是标题栏里给这两样的宽度（扣掉右边的关闭等）。没有工具（toolsWidth 为 0）永远一行。
+ * 规则取自 KatanaUI PanelTabs 的 fit（packages/react/src/blocks/panel-tabs/panel-tabs.tsx，MIT，2026-11-27 读）。
+ */
+export function headFitsOneRow(tabsWidth: number, toolsWidth: number, available: number): boolean {
+  return toolsWidth === 0 || tabsWidth + toolsWidth + HEAD_GAP <= available
+}

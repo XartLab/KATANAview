@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
+import { useLingui } from '@lingui/react/macro'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Tooltip } from '../ui/Tooltip'
 import { fitPaneTabs } from './pane-tabs'
@@ -9,8 +10,8 @@ import { fitPaneTabs } from './pane-tabs'
 // 量宽度用一排看不见的影子（名字走 ::before，不重复写进 DOM，读屏与文字查找都看不到），tablist 里只放排得下的页签。
 // 每个页签带 data-index（它在格子里的序号）：tablist 里的次序不再等于格子里的次序，拖动、焦点按它认。
 
-/** 「…」按钮占的宽度：24 的按钮加两边各 2 的缝。 */
-const MORE_WIDTH = 28
+/** 「…N」按钮占的宽度：2026-11-27 实测写一位数字时按钮 30.3px 宽，加两边各 2 的缝是 34.3；一个格子最多 8 个页签，收起数只有一位。取 36。 */
+const MORE_WIDTH = 36
 
 export type PaneTabItem = {
   /** 页签上写的字。 */
@@ -23,19 +24,21 @@ export type PaneTabItem = {
 
 export function PaneTabs({
   label,
-  moreLabel,
+  inline,
   items,
   active,
   onSelect,
   renderTab,
 }: {
   label: string
-  moreLabel: string
+  /** 页签与工具条在同一行（use-stacked-head.ts 判过全放得下）：不收，全画。 */
+  inline: boolean
   items: readonly PaneTabItem[]
   active: number
   onSelect: (index: number) => void
   renderTab: (index: number) => ReactNode
 }) {
+  const { t } = useLingui()
   const row = useRef<HTMLDivElement>(null)
   // null = 还没量过，全画（服务端渲染与首帧）。
   const [shown, setShown] = useState<readonly number[] | null>(null)
@@ -67,9 +70,10 @@ export function PaneTabs({
   }, [])
 
   const all = items.map((_, index) => index)
-  const visible = (shown ?? all).filter((index) => index < items.length)
+  const visible = inline ? all : (shown ?? all).filter((index) => index < items.length)
   const folded = all.filter((index) => !visible.includes(index))
 
+  const moreLabel = t`更多页签（${folded.length}）`
   return (
     <div ref={row} className="kc-pane-tabrow">
       <div role="tablist" className="kc-widget-tabs" aria-label={label}>
@@ -78,8 +82,9 @@ export function PaneTabs({
       {folded.length > 0 && (
         <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
           <Tooltip label={moreLabel} disabled={open}>
+            {/* 写出收起了几个（「…3」）：不然看不出是「…」后面还有几个页签。 */}
             <DropdownMenuTrigger className="k-tool kc-tool-more kc-tabs-more" aria-label={moreLabel}>
-              …
+              …{folded.length}
             </DropdownMenuTrigger>
           </Tooltip>
           <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={moreLabel}>

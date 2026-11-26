@@ -140,13 +140,14 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
     expect(html.slice(html.indexOf('</header>'))).not.toContain('role="tablist"')
   })
 
-  // #2357：页签独占标题栏第一行，当前页签的工具在第二行；只有一个面板时工具条还在头部那一行。
-  it('叠了几个面板：页签在头部那一行，工具条在下面第二行，不在头部里', () => {
+  // #2357：页签加工具一行放得下就同一行，放不下才两行。服务端渲染与首帧按「放得下」画（一行），量过宽度以后才可能落到第二行
+  // （use-stacked-head.ts，两行的样子在 e2e/pane-tab-reorder.spec.ts 里量真实的位置）。
+  it('叠了几个面板：先按一行画，页签与工具条都在头部里', () => {
     const html = tabbedPane(1, false, <div>工具条</div>)
     const header = html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
     expect(header).toContain('role="tablist"')
-    expect(header).not.toContain('工具条')
-    expect(html).toMatch(/<\/header><div class="kc-pane-toolrow"><div>工具条<\/div><\/div>/)
+    expect(header).toContain('工具条')
+    expect(html).not.toContain('kc-pane-toolrow')
   })
 
   it('叠了几个面板但面板没有工具条：没有第二行', () => {
@@ -157,6 +158,17 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
     const html = withPanel(panel('a'), true)
     expect(html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1]).toContain('工具条')
     expect(html).not.toContain('kc-pane-toolrow')
+  })
+
+  it('页签的位置与总数按格子里全部页签计（条上可能只画一部分）', () => {
+    const html = tabbedPane(1)
+    expect(
+      [...html.matchAll(/aria-posinset="(\d)" aria-setsize="(\d)"/g)].map((match) => [match[1], match[2]]),
+    ).toEqual([
+      ['1', '3'],
+      ['2', '3'],
+      ['3', '3'],
+    ])
   })
 
   it('每个页签带它在格子里的序号；量宽度的影子不进读屏、没有文字', () => {
