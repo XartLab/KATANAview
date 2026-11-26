@@ -149,7 +149,9 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
           rejects={state.view?.orderRejects ?? []}
           now={now}
         />
-      ) : (
+      ) : idle && hosted ? null : (
+        // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
+        // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
         <NoEngine store={store} off={state.view?.link === 'off'} raw={light.raw} />
       )}
       <ConsoleDialog

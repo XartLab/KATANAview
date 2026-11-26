@@ -37,6 +37,9 @@ test('J01 第一次打开：首屏是监控，连上行情图表有数；新建�
     await expect(run.getByText(/^引擎没在运行 ·/).first()).toBeInViewport()
     await expect(run.getByRole('link', { name: '怎么启动' })).toHaveAttribute('href', /engines\.md/)
     await expect(run.getByRole('button', { name: '停止引擎' })).toHaveCount(0)
+    // 同一件事不在底部再摆一块大卡：没有 ENGINE 卡，也没有 python 命令（命令只在链到的文档里）。
+    await expect(run.getByText('katana.py')).toHaveCount(0)
+    await expect(run.getByText('引擎没在运行')).toHaveCount(1)
     // 没有在跑的实例：不摆「急停」；通知渠道的表单不在正文里（在「设置」的对话框里）。
     await expect(run.getByRole('button', { name: '急停' })).toHaveCount(0)
     await expect(run.getByRole('button', { name: '保存渠道' })).toHaveCount(0)
