@@ -557,6 +557,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           controller={controller}
           workspace={workspace}
           openDialog={setDialog}
+          onResetLayout={setResetId}
         />
       </FocusReturnContext.Provider>
       <FocusReturnContext.Provider value={() => managerOpener.current}>

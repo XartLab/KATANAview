@@ -21,7 +21,7 @@ k.describe()
   说明见 [Agent 权限](agent-permissions.md)。
 - 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
 - 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
-- 例外是**试穿**（决策记录 0037）：「改面板与工作区」是「先问」时，改当前工作区的 `addPanel`、`setWorkspace`、`movePanel`、`closePanel`、`closePane`、`maximizePane`、`arrangeCharts`、`exec` 立刻画在工作台上，
+- 例外是**试穿**（决策记录 0037）：「改面板与工作区」是「先问」时，改当前工作区的 `addPanel`、`setWorkspace`、`movePanel`、`closePanel`、`closePane`、`maximizePane`、`arrangeCharts`、`restoreLayout`、`exec` 立刻画在工作台上，
   返回 `{ ok: true, status: 'trial', message }`（`addPanel` 另带 `widgetId`，`setWorkspace` 另带 `ids`），但不存进工作区。人在顶上的提示条点「接受」才存；
   点「还原」、切走工作区或关掉窗口，就回到试穿前。试穿没结束时同一个 Agent 再改，叠进这一次。改的不是当前工作区、牵涉所有工作区
   （共用模板簿的操作），或者另一个 Agent 正在试穿，照旧进待确认。
@@ -78,6 +78,7 @@ k.describe()
 | `closePane(paneId, { workspaceId? })` | 关掉一整格，连同里面的全部标签；最后一格只清空。`paneId` 是 `describe()` 里的格子 id，不写工作区就是当前工作区。格子不存在或已经是空的返回 `{ ok: false, message }`。记日志。 |
 | `maximizePane(paneId, { workspaceId? })` | 最大化一格（跟人按 Alt+Enter、双击格子头部是同一个动作），`paneId` 给 `null` 是还原。已经是那个样子返回 `{ ok: true }`；只有一格、格子不存在返回 `{ ok: false, message }`。`describe()` 里每个工作区的 `maximizedPaneId` 是现在最大化的那格（没有是 `null`）。记日志。 |
 | `arrangeCharts(preset, { workspaceId? })` | 套用多图排列预设，跟顶栏「布局」菜单是同一个动作：图表那块按预设分格，已有的图按顺序填进去，多的格子放空图。`preset` 是 `1`、`2-cols`、`2-rows`、`3-rows`、`3-cols`、`3-left1-right2`、`3-top2-bottom1`、`3-top1-bottom2`、`3-left2-right1`、`4-grid`、`4-cols`、`4-rows`、`4-left1-right3`、`4-left3-right1`、`4-top1-bottom3`、`4-top2-bottom1-1`、`4-cols2-right2`、`5-top1-bottom4`、`5-left1-right4`、`5-top2-bottom3`、`5-top3-bottom2`、`5-cols`、`5-rows`、`6-grid-3x2`、`6-grid-2x3`、`6-top2-bottom4`、`6-cols`、`6-rows`、`7-cols`、`8-grid-4x2`、`8-grid-2x4`、`8-cols`、`8-rows`、`9-grid`、`9-cols`、`9-rows`。不认识的预设、放不下（格子满 16 个、标签满 8 个）返回 `{ ok: false, message }`。记日志。 |
+| `restoreLayout({ workspaceId? })` | 恢复默认布局，跟工作区菜单、命令搜索里的「恢复默认布局」是同一个动作：只把这个工作区的格子与面板换回新建时的样子（首屏默认工作区回到默认布局，从模板建的回到那份模板），名字与联动同步项不动，不写工作区就是当前工作区。人在界面上点会先弹确认框，Agent 这边的确认就是「先问」的试穿或待确认。来源不知道（空白新建、旧存档）或模板没了返回 `{ ok: false, message }`。记日志。 |
 | `switchWorkspace(workspaceId)` | 让这个窗口切到另一个工作区，跟人按 Ctrl+数字是同一条路（走路由，要拿到工作区的锁）。要切的时候返回 Promise，拿到锁、交给界面切过去以后才给出 `{ ok: true }`。工作区不存在、在另一个窗口里开着（拿不到锁）、已经是当前工作区时返回 `{ ok: false, message }`。「先问」时进待确认（不试穿），人接受才切；切走会结束当前工作区上的试穿。记日志。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
 | `exec(widgetId, { type: 'whiteboard', op: 'propose', … })` | 给研究白板提建议（Agent 对白板只有这一种写）。`mermaid`（Mermaid 文本，≤ 8000 字）、`elements`（Excalidraw 元素骨架，≤ 300 个，类型只收 `rectangle`、`diamond`、`ellipse`、`arrow`、`line`、`text`）、`remove`（建议删掉的正式元素 id，从 `whiteboard()` 读）至少给一样，可带 `title`。返回 `{ ok: true, id }`，`id` 是建议的编号。建议在画布上是虚线半透明、标来源，**人点「接受」才生效**；Agent 交 `set` / `accept` / `reject` 一律被拒，已接受的元素也不能直接改（改 = `remove` 加新元素）。例：`exec(id, { type: 'whiteboard', op: 'propose', title: '入场计划', mermaid: 'graph TD; 突破 --> 入场; 入场 --> 止损' })`。 |

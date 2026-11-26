@@ -9239,6 +9239,7 @@ msgid "恢复默认布局"
 msgstr "恢复默认布局"
 
 #: src/shell/App.tsx
+#: src/shell/quick-search-model.ts
 #: src/shell/WorkspaceMenu.tsx
 msgid "恢复默认布局…"
 msgstr "恢复默认布局…"
@@ -9584,6 +9585,10 @@ msgstr "把图表摆到 {symbol} 的一段时间"
 #: src/agent/ops.ts
 msgid "把工作区「{name}」换成 Agent 交的布局"
 msgstr "把工作区「{name}」换成 Agent 交的布局"
+
+#: src/agent/ops.ts
+msgid "把工作区「{workspace}」恢复成默认布局"
+msgstr "把工作区「{workspace}」恢复成默认布局"
 
 #: src/agent/ops.ts
 msgid "把工作区「{workspace}」的图表排成 {preset}"
@@ -16756,6 +16761,10 @@ msgstr "重置图表视图"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "重置存档"
 msgstr "重置存档"
+
+#: src/shell/quick-search-model.ts
+msgid "重置布局"
+msgstr "重置布局"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

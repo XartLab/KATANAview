@@ -9239,6 +9239,7 @@ msgid "恢复默认布局"
 msgstr "Reset layout"
 
 #: src/shell/App.tsx
+#: src/shell/quick-search-model.ts
 #: src/shell/WorkspaceMenu.tsx
 msgid "恢复默认布局…"
 msgstr "Reset layout…"
@@ -9584,6 +9585,10 @@ msgstr "Show a time range of {symbol} on the chart"
 #: src/agent/ops.ts
 msgid "把工作区「{name}」换成 Agent 交的布局"
 msgstr "Replace workspace \"{name}\" with the layout the Agent submitted"
+
+#: src/agent/ops.ts
+msgid "把工作区「{workspace}」恢复成默认布局"
+msgstr "Restore the default layout of workspace “{workspace}”"
 
 #: src/agent/ops.ts
 msgid "把工作区「{workspace}」的图表排成 {preset}"
@@ -16756,6 +16761,10 @@ msgstr "Reset chart view"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "重置存档"
 msgstr "Reset saved data"
+
+#: src/shell/quick-search-model.ts
+msgid "重置布局"
+msgstr "Reset layout"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

@@ -91,12 +91,15 @@ export function QuickSearch({
   controller,
   workspace,
   openDialog,
+  onResetLayout,
 }: {
   open: boolean
   onClose: () => void
   controller: ConsoleController
   workspace: ConsoleWorkspace
   openDialog: (dialog: ShellDialog) => void
+  /** 弹出「恢复默认布局」的确认框（框由外壳挂着，跟工作区菜单是同一个）。 */
+  onResetLayout: (workspaceId: string) => void
 }) {
   const { i18n, t } = useLingui()
   // 指标的英文原名是搜索别名，英文目录加载好以后重算条目。
@@ -215,7 +218,10 @@ export function QuickSearch({
   const choose = (entry: QuickSearchEntry) => {
     // 这一轮里有一条还在等结果：不接第二条（连按回车不会切两次）。
     if (waitingIn.current === session.current) return
-    const opensDialog = entry.run.type === 'dialog' || entry.run.type === 'symbolSearch'
+    const opensDialog =
+      entry.run.type === 'dialog' ||
+      entry.run.type === 'symbolSearch' ||
+      (entry.run.type === 'resetLayout' && controller.resetLayoutBlocker(workspace.id) === null)
     keepFocus.current = opensDialog
     // 先关上自己再做：要打开的窗口拿到焦点以后，命令搜索不再动它。
     if (opensDialog) onClose()
@@ -230,6 +236,12 @@ export function QuickSearch({
         return opened.id
       },
       openDialog,
+      resetLayout: () => {
+        const blocker = controller.resetLayoutBlocker(workspace.id)
+        if (blocker !== null) return { ok: false, message: blocker }
+        onResetLayout(workspace.id)
+        return { ok: true }
+      },
       layout: (command) =>
         runLayout(command) ? { ok: true } : { ok: false, message: t`没有改成：格子或标签满了，或那一边没有格子` },
       openWorkspace: (id) => controller.requestWorkspace(id),
