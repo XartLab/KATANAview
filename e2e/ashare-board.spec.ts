@@ -73,7 +73,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   const tiles = board(page).locator('.kc-board-tile')
   await expect(tiles).toHaveCount(7)
   // 七格：顶上的市场状态，中间板块与涨停梯队，右边盘中异动，下面三格（页签里有第二个工具）。
-  const names = ['市场状态', '热门板块', '涨停梯队', '盘中异动', '市场宽度', '涨幅榜', '成交额榜']
+  const names = ['市场状态', '热门板块', '连板梯队', '盘中异动', '市场宽度', '涨幅榜', '成交额榜']
   for (const name of names) await expect(tile(page, name)).toBeVisible()
   await expect(tiles.locator('.kc-board-tile-index')).toHaveText(['01', '02', '03', '04', '05', '06'])
 
@@ -81,7 +81,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tile(page, '市场状态').getByText('上证指数')).toBeVisible({ timeout: 30_000 })
   await expect(tile(page, '市场状态').locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
   await expect(tile(page, '热门板块').getByText('模拟概念 A')).toBeVisible()
-  const ladder = tile(page, '涨停梯队')
+  const ladder = tile(page, '连板梯队')
   await expect(ladder.getByText('模拟沪主板')).toBeVisible()
   await expect(ladder.getByText('模拟创业板')).toBeVisible()
   await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible()
@@ -152,7 +152,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   // 来源在看板头上写一次（点阵字，各格同源就不重复，#2271）；长说明在格头的信息按钮里；模拟源的指数名、领涨股都是 A 股的中文名。
   await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
   await expect(ladder.locator('.kc-board-source')).toHaveCount(0)
-  await expect(ladder.getByRole('button', { name: '「涨停梯队」的说明' })).toBeVisible()
+  await expect(ladder.getByRole('button', { name: '「连板梯队」的说明' })).toBeVisible()
   await expect(tile(page, '热门板块').getByText('模拟沪主板')).toBeVisible()
   await expect(tile(page, '热门板块').getByText(/USDT/)).toHaveCount(0)
 
@@ -209,6 +209,11 @@ test('从模板新建「题材涨停」：全景条、题材卡、涨停时间�
   // 题材卡：一个题材一张卡，成员是涨停票；悬停成员出小卡，写涨停原因与封单额（万 / 亿），移开就收。
   const card = tile(page, '题材热点').locator('[data-slot="theme-card"]').first()
   await expect(card).toContainText('模拟题材 A')
+  // 成员右边是连板（首板、3板），不是一排「—」；分布柱的档名不被省略号截掉（区间档上下两行写两端）。
+  await expect(card.locator('[data-slot="theme-member"]')).toContainText(
+    ['首板', '3 板'].map((text) => text.replace(' ', '')),
+  )
+  await expect(tile(page, '市场全景').locator('.kc-an-bin').first()).toBeVisible()
   const member = card.locator('[data-slot="theme-member"]').first()
   await member.hover()
   const hover = page.locator('.kc-an-hovercard')
@@ -239,6 +244,10 @@ test('从模板新建「A 股复盘」：盘前、盘中、盘后三个页签各
   await pages.getByRole('tab', { name: '盘中', exact: true }).click()
   await expect(pages.getByRole('tab', { name: '盘中', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(tile(page, '连板梯队')).toBeVisible()
+  // 报头（市场状态）已有封板率与最高连板，梯队那格不再画一遍；晋级率几项还在（0059 同屏不重复）。
+  await expect(tile(page, '连板梯队')).not.toContainText('封板率')
+  await expect(tile(page, '连板梯队')).not.toContainText('最高板')
+  await expect(tile(page, '连板梯队')).toContainText('1 进 2 晋级率')
   await expect(tile(page, '早报')).toHaveCount(0)
 
   await pages.getByRole('tab', { name: '盘后' }).click()
