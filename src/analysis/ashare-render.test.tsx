@@ -111,6 +111,7 @@ describe('市场全景条的分布柱档名', () => {
       <I18nProvider i18n={i18n}>
         <PulseView
           counts={{ rising: 1, falling: 1, limitUp: 1, limitDown: 1, flat: 1 }}
+          readings={{}}
           buckets={labels.map((label) => ({ label, count: 3, tone: 'neutral' as const }))}
         />
       </I18nProvider>,
