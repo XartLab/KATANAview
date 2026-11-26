@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**A-share tools use native pieces and amounts read in 万 / 亿.** Market overview, sentiment, theme cards, the limit-up timeline and the limit-up ladder now use the A-share pieces, and A-share amounts (turnover, seal amount, net inflow) read in 万 / 亿 instead of K / M / B; missing values show a dash with the reason. A new board template, *题材涨停*, puts the market overview, theme cards, and the limit-up timeline with the ladder on one screen. The scattered pre-market, intraday and post-market boards are now one board, *A 股复盘*, with three page tabs (盘前 / 盘中 / 盘后). The component library groups tools by category, and a tool added from it gets its own default size.'
+time: 2026-11-26T23:44:35.028607488+08:00
