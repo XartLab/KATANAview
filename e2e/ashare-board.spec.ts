@@ -210,9 +210,7 @@ test('从模板新建「题材涨停」：全景条、题材卡、涨停时间�
   const card = tile(page, '题材热点').locator('[data-slot="theme-card"]').first()
   await expect(card).toContainText('模拟题材 A')
   // 成员右边是连板（首板、3板），不是一排「—」；分布柱的档名不被省略号截掉（区间档上下两行写两端）。
-  await expect(card.locator('[data-slot="theme-member"]')).toContainText(
-    ['首板', '3 板'].map((text) => text.replace(' ', '')),
-  )
+  await expect(card.locator('[data-slot="theme-member"]')).toContainText(['首板', '3板'])
   await expect(tile(page, '市场全景').locator('.kc-an-bin').first()).toBeVisible()
   const member = card.locator('[data-slot="theme-member"]').first()
   await member.hover()
