@@ -2037,3 +2037,95 @@ html.is-pane-dragging * {
   gap: 8px;
   margin-top: 8px;
 }
+
+/* 交班页（#2353，规格 #2351 M-A）：开屏面板里的交班清单。一类一块：小标题加读数，下面每条一行按钮；
+   中性灰为主，不用红（红只给真坏了的，规格 #2351 的共同约束）。地址、延迟、版本收成底部一行灰字。 */
+.kc-gate-panel[data-stage='handover'] {
+  width: min(460px, calc(100vw - 2 * var(--space-4)));
+}
+.kc-gate-away {
+  margin-left: auto;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-handover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.kc-handover-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-handover-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  letter-spacing: 0.04em;
+}
+.kc-handover-count {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-handover-unknown {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--line-100);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-handover-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-top: 1px solid var(--line-100);
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-handover-row:hover,
+.kc-handover-row:focus-visible {
+  background: var(--bg-400);
+}
+.kc-handover-row.is-more {
+  color: var(--ink-300);
+}
+.kc-handover-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-handover-detail {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-gate-service {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-gate-service summary {
+  cursor: pointer;
+}
+.kc-gate-service dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+}
+.kc-gate-service dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}

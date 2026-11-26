@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Startup now tells you what happened while you were away.** When the local service is fine and nothing needs you, KATANA opens straight into your last workspace. When something is waiting (pending confirmations, unread inbox items, a strategy that stopped on an error, plus your account equity and today''s P&L when the ledger has them), the start screen lists it under "While you were away" and each line takes you to the matching panel. The connection diagnosis only appears when the local service is not reachable, and the address and latency are now a single grey line at the bottom of the panel.'
+time: 2026-11-26T22:46:58.651425707+08:00

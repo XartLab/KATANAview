@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Components that don''t apply are greyed out, not hidden.** In the Add component menu, panels that don''t suit the current market (for example the A-share tools in a crypto workspace) stay in the list but are greyed out and can''t be added; hover or focus the row to see why. Panels that only make sense once per workspace, the order ticket and accounts, are greyed out with "Already added" once one is open, and the row still jumps to it. Command search follows the same rule and no longer offers a second copy.'
+time: 2026-11-26T21:48:18.351328447+08:00
