@@ -182,6 +182,11 @@ msgstr "{0, plural, other {#}} / {1, plural, other {# entries}}"
 msgid "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范围里"
 msgstr "{0, plural, one {Denied # time just now} other {Denied # times just now}}: the target is outside its workspace scope"
 
+#. placeholder {0}: Math.floor(hours / 24)
+#: src/shell/handover-model.ts
+msgid "{0, plural, other {离开 # 天}}"
+msgstr "{0, plural, one {Away for # day} other {Away for # days}}"
+
 #. placeholder {0}: denials.total
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {被拒 # 次}}"
@@ -592,6 +597,10 @@ msgstr "{capability} ← {source}"
 msgid "ledger.import.allConflict"
 msgstr "{conflicts, plural, one {# trade conflicts} other {# trades conflict}} with existing records (same execution ID but different price or quantity); nothing was written"
 
+#: src/shell/handover-model.ts
+msgid "{count, plural, other {# 条}}"
+msgstr "{count, plural, one {# item} other {# items}}"
+
 #. placeholder {0}: RESOURCE_INFO[resource].name
 #: src/shell/AgentRow.tsx
 msgid "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
@@ -673,6 +682,10 @@ msgstr "{head}: {0}"
 #: src/analysis/brief/markdown.ts
 msgid "{hidden} 句没显示。"
 msgstr ""
+
+#: src/shell/handover-model.ts
+msgid "{hours, plural, other {离开 # 小时}}"
+msgstr "{hours, plural, one {Away for # hour} other {Away for # hours}}"
 
 #: src/connections/feed-health.ts
 msgid "{hours} 小时前"
@@ -801,6 +814,10 @@ msgstr "{MAX_MY_TOOL_NAME, plural, one {Name must be 1 to # character} other {Na
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 msgstr "{MAX_MY_TOOLS, plural, one {Too many custom tools (max #); delete some first} other {Too many custom tools (max #); delete some first}}"
 
+#: src/shell/handover-model.ts
+msgid "{minutes, plural, other {离开 # 分钟}}"
+msgstr "{minutes, plural, one {Away for # minute} other {Away for # minutes}}"
+
 #: src/connections/feed-health.ts
 msgid "{minutes} 分钟前"
 msgstr "{minutes}m ago"
@@ -855,6 +872,14 @@ msgstr "{n, plural, one {# month} other {# months}}"
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
 msgstr "{n, plural, one {# second} other {# seconds}}"
+
+#: src/shell/handover-model.ts
+msgid "{name} · 净值 {equity}"
+msgstr "{name} · Equity {equity}"
+
+#: src/shell/handover-model.ts
+msgid "{name} · 净值 {equity} · 当日 {day}"
+msgstr "{name} · Equity {equity} · Today {day}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/evaluate.ts
@@ -1170,6 +1195,15 @@ msgstr "{refs} has no last price yet, so the margin needed after changing levera
 msgid "execution.margin.noLastPrice"
 msgstr "{refs} has no last price yet, so the margin this order needs cannot be computed: wait for the replay to print a trade, or give a limit price"
 
+#. placeholder {0}: abnormal.length
+#: src/shell/handover-model.ts
+msgid "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异常停止}}"
+msgstr "{running, plural, one {# running} other {# running}}, {0, plural, one {# stopped abnormally} other {# stopped abnormally}}"
+
+#: src/shell/handover-model.ts
+msgid "{running, plural, other {# 个在运行}}，没有异常"
+msgstr "{running, plural, one {# running} other {# running}}, none abnormal"
+
 #: src/connections/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds}s ago"
@@ -1244,6 +1278,10 @@ msgstr "A {type} order has no limit price"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{unbuilt, plural, other {# 个未实装}}"
 msgstr "{unbuilt, plural, one {# not implemented} other {# not implemented}}"
+
+#: src/shell/handover-model.ts
+msgid "{unread, plural, other {# 条未读}}"
+msgstr "{unread, plural, one {# unread} other {# unread}}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -4881,6 +4919,10 @@ msgstr ""
 msgid "作废 {0}"
 msgstr ""
 
+#: src/shell/Gate.tsx
+msgid "你不在的时候"
+msgstr "While you were away"
+
 #: src/connections/alice-sim.ts
 msgid "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 msgstr "You declined this read; the simulated agent no longer reads the watchlist."
@@ -7063,6 +7105,10 @@ msgstr "Resealed"
 msgid "panel.analysis-tool.cn-resealed.title"
 msgstr "Resealed"
 
+#: src/shell/handover-model.ts
+msgid "回撤到线，已暂停"
+msgstr "Drawdown limit reached, paused"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.source.replay"
@@ -9138,6 +9184,7 @@ msgstr "The pending relaxation was cancelled"
 msgid "待用，有数据源用到时才连"
 msgstr "On standby; connects when a data source needs it"
 
+#: src/shell/handover-model.ts
 #: src/shell/PendingQueueDialog.tsx
 msgid "待确认"
 msgstr "Pending"
@@ -9619,6 +9666,10 @@ msgstr "Quote time"
 msgid "报头只能在第 0 行，这一格在第 {0} 行"
 msgstr "The masthead can only sit in row 0; this tile is in row {0}"
 
+#: src/shell/handover-model.ts
+msgid "报错停了"
+msgstr "Stopped on error"
+
 #: src/shell/pane-full-notice.ts
 msgid "拆不出新格子"
 msgstr "Cannot split a new pane"
@@ -10054,6 +10105,10 @@ msgstr "Actions"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.rejected"
 msgstr "The operation was rejected"
+
+#: src/shell/handover-model.ts
+msgid "收件箱"
+msgstr "Inbox"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -11036,6 +11091,7 @@ msgstr "Your computer's clock is too far from OKX's: sync the system time and tr
 
 #: src/connections/connection-view.ts
 #: src/logging/log.ts
+#: src/shell/Gate.tsx
 #: src/shell/LocalServiceStatus.tsx
 msgid "本机服务"
 msgstr "Local service"
@@ -11793,6 +11849,10 @@ msgstr "Registering…"
 #: src/shell/MyStuff.tsx
 msgid "正在看"
 msgstr "Current"
+
+#: src/shell/Gate.tsx
+msgid "正在看你不在时的变化"
+msgstr "Checking what changed while you were away"
 
 #: src/shell/AgentInvite.tsx
 msgid "正在等待你的 Agent"
@@ -13034,6 +13094,7 @@ msgstr "Hot sectors"
 
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
+#: src/shell/Gate.tsx
 #: src/shell/MenuVersionInfo.tsx
 msgid "版本"
 msgstr "Version"
@@ -13712,6 +13773,10 @@ msgstr "The strategy version does not belong to this strategy ID"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.strategyOnly"
 msgstr "Strategy ID and version belong to strategy intents only (a manual order says it has no strategy)"
+
+#: src/shell/handover-model.ts
+msgid "策略运行"
+msgstr "Strategy runs"
 
 #: src/shell/SymbolSearch.tsx
 msgid "筛选"
@@ -15055,6 +15120,7 @@ msgid "财经快讯"
 msgstr "Market news"
 
 #: src/connections/connection-list.ts
+#: src/shell/handover-model.ts
 msgid "账户"
 msgstr "Account"
 
@@ -15623,6 +15689,11 @@ msgstr "Restore the maximized pane in workspace \"{workspace}\""
 #: src/shell/quick-search-model.ts
 msgid "还原当前格子"
 msgstr "Restore current pane"
+
+#. placeholder {0}: group.more
+#: src/shell/Gate.tsx
+msgid "还有 {0} 条"
+msgstr "{0} more"
 
 #: src/connections/custom-sources.ts
 msgid "还有数据源在用它：{usedBy}"

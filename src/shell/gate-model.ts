@@ -122,3 +122,20 @@ export function moveGateSelection(rows: readonly GateWorkspace[], current: strin
   if (index === -1) return rows[step === 1 ? 0 : rows.length - 1].workspace.id
   return rows[Math.min(rows.length - 1, Math.max(0, index + step))].workspace.id
 }
+
+/**
+ * 开屏页的去向（#2353，规格 #2351 M-A）：
+ * - wait：还在问（服务没答，或服务答了、交班要用的数还没读回来）；只显示一小块「正在……」，不给回车，免得没看清就进了。
+ * - enter：服务正常、离开期间没事，不拦人，直接进上次的工作区。
+ * - handover：服务正常、有事，正中面板换成交班清单。
+ * - diagnose：服务没连上 / 没有 / 没登记 / 版本不对，保持原来的连接诊断。
+ * ready：交班要用的数读回来了（或等够了，见 use-handover.ts 的预算）。
+ */
+export type GateStage = 'wait' | 'enter' | 'handover' | 'diagnose'
+
+export function gateStage(kind: GateKind, ready: boolean, hasNews: boolean): GateStage {
+  if (kind === 'checking') return 'wait'
+  if (kind !== 'connected') return 'diagnose'
+  if (!ready) return 'wait'
+  return hasNews ? 'handover' : 'enter'
+}

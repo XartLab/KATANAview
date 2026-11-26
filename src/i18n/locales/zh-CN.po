@@ -182,6 +182,11 @@ msgstr "{0, plural, other {#}} / {1, plural, other {# 条}}"
 msgid "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范围里"
 msgstr "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范围里"
 
+#. placeholder {0}: Math.floor(hours / 24)
+#: src/shell/handover-model.ts
+msgid "{0, plural, other {离开 # 天}}"
+msgstr "{0, plural, other {离开 # 天}}"
+
 #. placeholder {0}: denials.total
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {被拒 # 次}}"
@@ -592,6 +597,10 @@ msgstr "{capability} ← {source}"
 msgid "ledger.import.allConflict"
 msgstr "{conflicts} 笔与已有记录冲突（同一成交号但价格或数量不同），没有写入"
 
+#: src/shell/handover-model.ts
+msgid "{count, plural, other {# 条}}"
+msgstr "{count, plural, other {# 条}}"
+
 #. placeholder {0}: RESOURCE_INFO[resource].name
 #: src/shell/AgentRow.tsx
 msgid "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
@@ -673,6 +682,10 @@ msgstr "{head}：{0}"
 #: src/analysis/brief/markdown.ts
 msgid "{hidden} 句没显示。"
 msgstr "{hidden} 句没显示。"
+
+#: src/shell/handover-model.ts
+msgid "{hours, plural, other {离开 # 小时}}"
+msgstr "{hours, plural, other {离开 # 小时}}"
 
 #: src/connections/feed-health.ts
 msgid "{hours} 小时前"
@@ -801,6 +814,10 @@ msgstr "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 msgstr "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 
+#: src/shell/handover-model.ts
+msgid "{minutes, plural, other {离开 # 分钟}}"
+msgstr "{minutes, plural, other {离开 # 分钟}}"
+
 #: src/connections/feed-health.ts
 msgid "{minutes} 分钟前"
 msgstr "{minutes} 分钟前"
@@ -855,6 +872,14 @@ msgstr "{n} 月"
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
 msgstr "{n} 秒"
+
+#: src/shell/handover-model.ts
+msgid "{name} · 净值 {equity}"
+msgstr "{name} · 净值 {equity}"
+
+#: src/shell/handover-model.ts
+msgid "{name} · 净值 {equity} · 当日 {day}"
+msgstr "{name} · 净值 {equity} · 当日 {day}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/evaluate.ts
@@ -1170,6 +1195,15 @@ msgstr "{refs} 还没有最新价，算不出改杠杆后要押多少保证金"
 msgid "execution.margin.noLastPrice"
 msgstr "{refs} 还没有最新价，算不出这张单要押多少保证金：等回放走出一笔成交，或者给限价"
 
+#. placeholder {0}: abnormal.length
+#: src/shell/handover-model.ts
+msgid "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异常停止}}"
+msgstr "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异常停止}}"
+
+#: src/shell/handover-model.ts
+msgid "{running, plural, other {# 个在运行}}，没有异常"
+msgstr "{running, plural, other {# 个在运行}}，没有异常"
+
 #: src/connections/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds} 秒前"
@@ -1244,6 +1278,10 @@ msgstr "{type} 单没有限价"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{unbuilt, plural, other {# 个未实装}}"
 msgstr "{unbuilt, plural, other {# 个未实装}}"
+
+#: src/shell/handover-model.ts
+msgid "{unread, plural, other {# 条未读}}"
+msgstr "{unread, plural, other {# 条未读}}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -4881,6 +4919,10 @@ msgstr "作废"
 msgid "作废 {0}"
 msgstr "作废 {0}"
 
+#: src/shell/Gate.tsx
+msgid "你不在的时候"
+msgstr "你不在的时候"
+
 #: src/connections/alice-sim.ts
 msgid "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 msgstr "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
@@ -7063,6 +7105,10 @@ msgstr "回封"
 msgid "panel.analysis-tool.cn-resealed.title"
 msgstr "回封"
 
+#: src/shell/handover-model.ts
+msgid "回撤到线，已暂停"
+msgstr "回撤到线，已暂停"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.source.replay"
@@ -9138,6 +9184,7 @@ msgstr "待生效的放宽已取消"
 msgid "待用，有数据源用到时才连"
 msgstr "待用，有数据源用到时才连"
 
+#: src/shell/handover-model.ts
 #: src/shell/PendingQueueDialog.tsx
 msgid "待确认"
 msgstr "待确认"
@@ -9619,6 +9666,10 @@ msgstr "报价时刻"
 msgid "报头只能在第 0 行，这一格在第 {0} 行"
 msgstr "报头只能在第 0 行，这一格在第 {0} 行"
 
+#: src/shell/handover-model.ts
+msgid "报错停了"
+msgstr "报错停了"
+
 #: src/shell/pane-full-notice.ts
 msgid "拆不出新格子"
 msgstr "拆不出新格子"
@@ -10054,6 +10105,10 @@ msgstr "操作"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.rejected"
 msgstr "操作被拒绝"
+
+#: src/shell/handover-model.ts
+msgid "收件箱"
+msgstr "收件箱"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -11036,6 +11091,7 @@ msgstr "本机时间和 OKX 差得太多：校准系统时间后再试。"
 
 #: src/connections/connection-view.ts
 #: src/logging/log.ts
+#: src/shell/Gate.tsx
 #: src/shell/LocalServiceStatus.tsx
 msgid "本机服务"
 msgstr "本机服务"
@@ -11793,6 +11849,10 @@ msgstr "正在登记…"
 #: src/shell/MyStuff.tsx
 msgid "正在看"
 msgstr "正在看"
+
+#: src/shell/Gate.tsx
+msgid "正在看你不在时的变化"
+msgstr "正在看你不在时的变化"
 
 #: src/shell/AgentInvite.tsx
 msgid "正在等待你的 Agent"
@@ -13034,6 +13094,7 @@ msgstr "热门板块"
 
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
+#: src/shell/Gate.tsx
 #: src/shell/MenuVersionInfo.tsx
 msgid "版本"
 msgstr "版本"
@@ -13712,6 +13773,10 @@ msgstr "策略版本不属于这个策略编号"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.strategyOnly"
 msgstr "策略编号和版本只属于 strategy 的意图（人工单明写没有策略）"
+
+#: src/shell/handover-model.ts
+msgid "策略运行"
+msgstr "策略运行"
 
 #: src/shell/SymbolSearch.tsx
 msgid "筛选"
@@ -15055,6 +15120,7 @@ msgid "财经快讯"
 msgstr "财经快讯"
 
 #: src/connections/connection-list.ts
+#: src/shell/handover-model.ts
 msgid "账户"
 msgstr "账户"
 
@@ -15623,6 +15689,11 @@ msgstr "还原工作区「{workspace}」的最大化"
 #: src/shell/quick-search-model.ts
 msgid "还原当前格子"
 msgstr "还原当前格子"
+
+#. placeholder {0}: group.more
+#: src/shell/Gate.tsx
+msgid "还有 {0} 条"
+msgstr "还有 {0} 条"
 
 #: src/connections/custom-sources.ts
 msgid "还有数据源在用它：{usedBy}"

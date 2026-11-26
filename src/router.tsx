@@ -11,8 +11,10 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
+import { useEffect } from 'react'
 import { App } from './shell/App'
 import { Gate } from './shell/Gate'
+import { trackLastSeen } from './shell/last-seen'
 import { WorkspaceInUse } from './shell/WorkspaceInUse'
 import { PanelHostContext } from './panels/kit/host'
 import type { ConsoleController } from './workspace/store'
@@ -68,6 +70,8 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
     component: function WorkspaceRoute() {
       const { workspaceId } = workspaceRoute.useParams()
       const { claimed } = workspaceRoute.useRouteContext()
+      // 开着工作台就记「最后在场」的时刻，开屏页的交班用它算「离开多久」（#2353）。
+      useEffect(() => trackLastSeen(), [])
       if (!claimed) return <WorkspaceInUse controller={controller} workspaceId={workspaceId} />
       return (
         <PanelHostContext value={controller}>

@@ -8,6 +8,7 @@ import {
   addressOf,
   defaultGateWorkspace,
   describeGate,
+  gateStage,
   gateWorkspaces,
   moveGateSelection,
   selectedGateWorkspace,
@@ -125,6 +126,31 @@ describe('开屏页的工作区列表（#1351）', () => {
     expect(moveGateSelection(rows, null, 1)).toBe('b')
     expect(moveGateSelection(rows, null, -1)).toBe('c')
     expect(moveGateSelection([], null, 1)).toBeNull()
+  })
+})
+
+describe('开屏页的去向：三态（#2353）', () => {
+  // 「功能不在就会失败」：把 connected 且 ready 且没事改成 'handover' 或 'wait'，第一条立刻红。
+  it('服务正常、数读回来了、没事：直接进工作区；有事：交班清单', () => {
+    expect(gateStage('connected', true, false)).toBe('enter')
+    expect(gateStage('connected', true, true)).toBe('handover')
+  })
+
+  it('服务正常但数还没读回来：先等，不能因为「还没有」就当没事放人进去', () => {
+    expect(gateStage('connected', false, false)).toBe('wait')
+    expect(gateStage('connected', false, true)).toBe('wait')
+  })
+
+  it('还在找服务：等', () => {
+    expect(gateStage('checking', true, true)).toBe('wait')
+  })
+
+  it('服务没连上 / 没有 / 没登记 / 版本不对：保持连接诊断，有没有事都一样', () => {
+    for (const kind of ['disconnected', 'unregistered', 'absent', 'incompatible'] as const) {
+      expect(gateStage(kind, true, false)).toBe('diagnose')
+      expect(gateStage(kind, true, true)).toBe('diagnose')
+      expect(gateStage(kind, false, false)).toBe('diagnose')
+    }
   })
 })
 

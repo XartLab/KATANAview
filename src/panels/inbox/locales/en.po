@@ -91,7 +91,7 @@ msgstr ""
 #: src/panels/inbox/InboxBody.tsx
 #: src/panels/inbox/spec.tsx
 msgid "收件箱"
-msgstr ""
+msgstr "Inbox"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
