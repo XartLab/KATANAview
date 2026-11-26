@@ -51,7 +51,10 @@ test('J02 自选与看图', async ({ page, lane }) => {
     await expect(rows.filter({ hasText: 'SIM2USDT' }).locator('.kc-wl-pair-text')).toHaveText(name)
     await expect(chart(page).locator('.kc-symbol-block-code')).toContainText(name)
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveText(name)
-    await expect(page.getByRole('region', { name: /^市场深度/ }).locator('.kc-symbol-block-code')).toContainText(name)
+    // 联动组里品种框只在图表（主面板）上画一次（#2357）：市场深度只留联动色点，悬停色点看品种。
+    const depth = page.getByRole('region', { name: /^市场深度/ })
+    await expect(depth.locator('.kc-symbol-block')).toHaveCount(0)
+    await expect(depth.getByRole('button', { name: `联动组 A · ${name}` })).toBeVisible()
     await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.kc-sd-code b')).toHaveText(name)
     // 悬停说明点明 .P 是永续合约；自选的价格列头写「最新价」。
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveAttribute('title', /永续合约.*模拟/)
@@ -209,7 +212,9 @@ test('J02 自选与看图', async ({ page, lane }) => {
     const details = page.getByRole('region', { name: /^品种详情/ })
     await expect(details.getByTestId('sd-depth')).toHaveAttribute('data-state', 'ready')
     await expect(details.getByTestId('sd-depth').getByRole('row')).toHaveCount(10)
-    await expect(details.getByTestId('sd-financials')).toContainText('未接数据源')
+    // 没有数据源的块（新闻、财务）不占版面，底部一行灰字（#2357）。
+    await expect(details.getByTestId('no-source-line')).toContainText('新闻、财务：还没有数据源')
+    await expect(details.getByText('未实装')).toHaveCount(0)
     await expect(details.getByTestId('sd-stats')).toContainText('总市值')
   })
 

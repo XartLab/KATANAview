@@ -177,7 +177,30 @@ export const ASHARE_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
 
 /**
  * A 股股票：板块只有股票有（服务端 symbols.ts 的 toInstrument，ETF、指数不给）。关键统计读的全市场快照 cn.snapshot 只含股票
- * （datasets.ts），财务也只对股票有意义，所以这两块只给股票；ETF、指数照别的市场写「未实装」，也不去取快照。
+ * （datasets.ts），财务也只对股票有意义，所以这两块只给股票；ETF、指数照别的市场归进底部「还没有数据源」，也不去取快照。
  */
 export const isAshareStock = (instrument: Pick<Instrument, 'venue' | 'board'>): boolean =>
   ASHARE_VENUES.includes(instrument.venue) && instrument.board !== undefined
+
+/** 品种详情里没有数据源、不画的块（#2357）：次序就是底部那行灰字里的次序。 */
+export type UnsourcedBlock = 'news' | 'stats' | 'financials' | 'depth'
+
+/**
+ * 这个品种上缺数据源的块。新闻没有数据源，所有品种都缺；股票有关键统计（全市场快照）、缺财务；
+ * 别的品种（ETF、指数、其他市场）缺关键统计（要基本面数据）。五档只对 A 股有意义：数据源没有盘口才算缺。
+ */
+export function unsourcedBlocks({
+  stock,
+  ashare,
+  depthSupported,
+}: {
+  stock: boolean
+  ashare: boolean
+  depthSupported: boolean
+}): UnsourcedBlock[] {
+  return [
+    'news',
+    ...(stock ? ['financials' as const] : ['stats' as const]),
+    ...(ashare && !depthSupported ? ['depth' as const] : []),
+  ]
+}

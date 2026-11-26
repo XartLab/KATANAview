@@ -10,6 +10,7 @@ import {
   priceChange,
   sealOf,
   topOfBook,
+  unsourcedBlocks,
   volumeVersusAverage,
 } from './symbol-details-model'
 
@@ -188,5 +189,22 @@ describe('A 股股票', () => {
     expect(isAshareStock({ venue: 'XSHE', board: undefined })).toBe(false)
     expect(isAshareStock({ venue: 'XSHG', board: undefined })).toBe(false)
     expect(isAshareStock({ venue: 'SIM', board: 'main' })).toBe(false)
+  })
+})
+
+describe('unsourcedBlocks：品种详情里缺数据源的块（#2357）', () => {
+  it('非 A 股：新闻、关键统计', () => {
+    expect(unsourcedBlocks({ stock: false, ashare: false, depthSupported: false })).toEqual(['news', 'stats'])
+  })
+  it('A 股股票：关键统计有数据，缺新闻与财务；数据源没有盘口再加五档', () => {
+    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: true })).toEqual(['news', 'financials'])
+    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: false })).toEqual([
+      'news',
+      'financials',
+      'depth',
+    ])
+  })
+  it('A 股的 ETF、指数：缺新闻与关键统计', () => {
+    expect(unsourcedBlocks({ stock: false, ashare: true, depthSupported: true })).toEqual(['news', 'stats'])
   })
 })

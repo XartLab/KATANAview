@@ -20,6 +20,7 @@ import { symbolCode, symbolTip } from '../kit/symbol-identity'
 import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market-status'
 import { formatCompact } from '@katana-ui/react/quant'
 import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
+import { NoSourceLine } from '../kit/NoSourceLine'
 import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { useMarketStatus } from '../kit/use-market-status'
@@ -28,7 +29,14 @@ import { missingReason } from '../kit/missing-reason'
 import { useCnColumns } from '../kit/use-cn-columns'
 import type { CnFields } from '../kit/watchlist-model'
 import type { DataSource } from '../../connections/source-types'
-import { ASHARE_VENUES, isAshareStock, sealOf, type Book } from './symbol-details-model'
+import {
+  ASHARE_VENUES,
+  isAshareStock,
+  sealOf,
+  unsourcedBlocks,
+  type Book,
+  type UnsourcedBlock,
+} from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
 import {
@@ -43,7 +51,7 @@ import { useDailyBars, type DailyBars } from './use-daily-bars'
 
 // 品种详情（#1730）：自选下方的一块，联动组里当前品种的行情摘要。内容和次序照 TradingView 的 Watchlist 下方详情区
 // （2026-11-10 读自 cn.tradingview.com，AAPL）：品种头 → 现价与涨跌 → 市场状态 → 成交量对 30 日均量的横条 → 新闻 → 关键统计；
-// 绩效格（1 周到 1 年）是我们加的，放在最后。没有数据来源的（新闻、市值、财报）写「未实装」，不画假数据。
+// 绩效格（1 周到 1 年）是我们加的，放在最后。没有数据来源的（新闻、市值、财报、五档）不占版面，底部一行灰字写缺哪几块（NoSourceLine，#2357），不画假数据。
 // 价和涨跌用自选同一份实时 24 小时行情，所以跟自选同一行一致。
 
 const sign = (value: number) => (value > 0 ? '+' : '')
@@ -81,6 +89,18 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const ashare = ASHARE_VENUES.includes(instrument.venue)
   const stock = isAshareStock(instrument)
   const cn = useCnColumns({ snapshot: stock, limitUp: false })
+  const depthSupported = feed.subscribeDepth !== undefined
+  const unsourced = unsourcedBlocks({ stock, ashare, depthSupported })
+  const blockNames: Record<UnsourcedBlock, string> = {
+    news: t`新闻`,
+    stats: t`关键统计`,
+    financials: t`财务`,
+    depth: t`五档盘口`,
+  }
+  // 五档缺的原因与怎么办留在「去连接」的悬停提示里（原来写在区块里）。
+  const depthHow = t`在「连接 › A 股数据源」把「五档盘口」指到有盘口的源`
+  const depthReason = unsourced.includes('depth') ? missingReason(source, 'depth') : undefined
+  const depthWhy = unsourced.includes('depth') ? (depthReason ? t`${depthHow}（${depthReason}）` : depthHow) : undefined
 
   return (
     <div className="kc-sd" data-symbol={symbol}>
@@ -106,7 +126,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         </div>
       )}
       <VolumeSection daily={daily} />
-      {ashare && (
+      {ashare && depthSupported && (
         <DepthSection
           feed={feed}
           source={source}
@@ -116,34 +136,9 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           limit={limitOf(instrument, quote, source.now())}
         />
       )}
-      <section className="kc-sd-section is-inline" aria-label={t`新闻`}>
-        <h4>{t`新闻`}</h4>
-        <p className="kc-sd-empty">
-          <span className="kc-sd-tag">{t`未实装`}</span>
-          {t`还没有新闻数据源`}
-        </p>
-      </section>
-      {stock ? (
-        <KeyStats fields={cn.byRef.get(symbol)} why={cn.why.snapshot} loading={cn.status === 'loading'} />
-      ) : (
-        <section className="kc-sd-section is-inline" aria-label={t`关键统计`}>
-          <h4>{t`关键统计`}</h4>
-          <p className="kc-sd-empty">
-            <span className="kc-sd-tag">{t`未实装`}</span>
-            {t`市值、财报要基本面数据，还没有数据源`}
-          </p>
-        </section>
-      )}
-      {stock && (
-        <section className="kc-sd-section is-inline" aria-label={t`财务`} data-testid="sd-financials">
-          <h4>{t`财务`}</h4>
-          <p className="kc-sd-empty">
-            <span className="kc-sd-tag">{t`未接数据源`}</span>
-            {t`财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日`}
-          </p>
-        </section>
-      )}
+      {stock && <KeyStats fields={cn.byRef.get(symbol)} why={cn.why.snapshot} loading={cn.status === 'loading'} />}
       <PerformanceSection daily={daily} last={quote?.last ?? null} />
+      <NoSourceLine ctx={ctx} names={unsourced.map((block) => blockNames[block])} hint={depthWhy} />
     </div>
   )
 }
@@ -341,23 +336,9 @@ function DepthSection({
   limit: { up: number; down: number } | undefined
 }) {
   const { t } = useLingui()
-  const supported = feed.subscribeDepth !== undefined
-  const depth = useDepthBook(feed, symbol, supported)
+  const depth = useDepthBook(feed, symbol, true)
   const [by, setBy] = useState<'qty' | 'amount'>('qty')
   const heading = <h4>{t`五档与封单`}</h4>
-  if (!supported) {
-    const why = missingReason(source, 'depth')
-    return (
-      <section className="kc-sd-section" aria-label={t`五档与封单`} data-testid="sd-depth" data-state="unsupported">
-        {heading}
-        <p className="kc-sd-empty">
-          <span className="kc-sd-tag">{t`未接数据源`}</span>
-          {t`这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源`}
-        </p>
-        {why && <p className="kc-sd-empty">{why}</p>}
-      </section>
-    )
-  }
   if (depth.state !== 'ready')
     return (
       <section className="kc-sd-section" aria-label={t`五档与封单`} data-testid="sd-depth" data-state="loading">
