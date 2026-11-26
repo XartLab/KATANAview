@@ -602,7 +602,13 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             if (sources.length > 0) registerSources(table.rows, sources)
             // 输入表是停住的：变换出的表也带着同一份说明，下游的表格与读数才知道数是旧的（决策记录 0037）。
             const stale = staleOf(args.input)
-            setValue(out, stale ? ({ ...table, stale } as Table) : table)
+            // 输入表的数据集编号带下去（#2194）：表里的钟点属于哪个交易所的时区、金额写不写万 / 亿（cn.*）都按它认，变换不改这两件事。
+            const dataset = (args.input as { dataset?: unknown } | null)?.dataset
+            setValue(out, {
+              ...table,
+              ...(stale ? { stale } : {}),
+              ...(typeof dataset === 'string' ? { dataset } : {}),
+            } as Table)
           })
           .catch((error: unknown) => {
             if (!abort?.aborted) setValue(out, unavailable(msg`变换失败：${sub(reasonText(error))}`))

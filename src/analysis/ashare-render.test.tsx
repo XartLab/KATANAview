@@ -3,11 +3,13 @@ import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
+import { PulseView } from './adapters/PulseView'
 import { DataTable } from './adapters/DataTable'
 import { open, resolve } from './ashare-test-env'
 import { ashareTools } from './ashare-tools'
 import { formatValue, type ValueFormat } from './format'
 import { headlineSegments } from './headline'
+import { valueOf } from './cn-pieces'
 import { autoColumns, tableData, type TableColumn } from './table-rows'
 
 // A 股内置工具的金额写万 / 亿（#2194）：表格走真的 DataTable 渲染成 HTML，读数与结论句走真的格式化函数，
@@ -49,6 +51,28 @@ async function rendered(id: string): Promise<{ tables: string[]; values: string[
           signed: spec.signed as boolean | undefined,
         }).text,
       )
+    } else if (item.component === 'MarketPulse') {
+      // 市场全景条：读数是金额的（涨停成交额、封单估算、成交额）由 KatanaUI 的件按万 / 亿写；这里按它真的渲染出来的字扫。
+      const resolved = async (map: unknown) =>
+        Object.fromEntries(
+          await Promise.all(
+            Object.entries((map ?? {}) as Record<string, unknown>).map(async ([key, call]) => {
+              const raw = await resolve<unknown>(context, call, (got) => got !== undefined)
+              return [key, valueOf(raw, String).value] as const
+            }),
+          ),
+        )
+      const counts = await resolved(spec.counts)
+      const readings = await resolved(spec.readings)
+      tables.push(
+        text(
+          renderToStaticMarkup(
+            <I18nProvider i18n={i18n}>
+              <PulseView counts={counts as never} readings={readings as never} />
+            </I18nProvider>,
+          ),
+        ),
+      )
     } else if (item.component === 'Headline') {
       const parts = await resolve<unknown[]>(context, spec.parts, (got) => Array.isArray(got))
       values.push(...headlineSegments(parts).map((segment) => segment.text))
@@ -75,6 +99,8 @@ describe('A 股工具的渲染输出：金额与读数写万 / 亿，不出现 M
     const pools = await rendered('cn-limit-pools')
     expect(pools.tables.join(' ')).toMatch(/\d[万亿]/)
     const breadth = await rendered('cn-market-breadth')
-    expect(breadth.values.join(' ')).toMatch(/\d亿/)
+    expect(breadth.tables.join(' ')).toMatch(/\d亿/)
+    const pulse = await rendered('cn-market-pulse')
+    expect(pulse.tables.join(' ')).toMatch(/\d亿/)
   })
 })

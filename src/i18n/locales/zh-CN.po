@@ -2852,6 +2852,11 @@ msgstr "KATANA 内置分析工具 · 涨停的时间流，带几天几板与涨�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-pulse.reference"
+msgstr "KATANA 内置分析工具 · 涨跌家数、涨停炸板跌停、最高板、成交额与涨跌分布合成一条（信息结构参照复盘吧看盘工作台首屏）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-broken-drop.reference"
 msgstr "KATANA 内置分析工具 · 炸板后回落最深的（照复盘吧看盘工作台的亏钱效应）"
 
@@ -4179,10 +4184,6 @@ msgid "两市成交额"
 msgstr "两市成交额"
 
 #: src/analysis/ashare-tools.ts
-msgid "两市成交额（元）"
-msgstr "两市成交额（元）"
-
-#: src/analysis/ashare-tools.ts
 msgid "两市累计成交额：今天对昨天"
 msgstr "两市累计成交额：今天对昨天"
 
@@ -4278,8 +4279,8 @@ msgid "主菜单"
 msgstr "主菜单"
 
 #: src/analysis/ashare-tools.ts
-msgid "主要指数、涨跌家数、涨跌幅分布、两市成交额，加六个维度的情绪分"
-msgstr "主要指数、涨跌家数、涨跌幅分布、两市成交额，加六个维度的情绪分"
+msgid "主要指数加市场全景条（涨跌家数、涨停炸板跌停、分布、成交额），再加情绪分与它的六个维度"
+msgstr "主要指数加市场全景条（涨跌家数、涨停炸板跌停、分布、成交额），再加情绪分与它的六个维度"
 
 #: src/analysis/premarket-tools.ts
 msgid "主连是新浪的连续合约（品种代码加 0）。今日涨幅对昨结算；3 日、7 日是最新价对前 3 个、前 7 个已收盘交易日的收盘价，日线取不到的品种这两列是「—」，排在最后。品种清单是我们自己列的主要品种（待核对有没有漏）。数据来自新浪财经的公开网页接口，不是官方 API。"
@@ -5292,10 +5293,6 @@ msgstr "公式 — 用 ÷ − + × 组合品种"
 msgid "公式品种"
 msgstr "公式品种"
 
-#: src/analysis/ashare-tools.ts
-msgid "六个维度的平均：70 以上强势、55 偏强、45 震荡、30 偏弱，再低是弱势。维度、区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。"
-msgstr "六个维度的平均：70 以上强势、55 偏强、45 震荡、30 偏弱，再低是弱势。维度、区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。"
-
 #: src/analysis/adapters/RatingDial.tsx
 msgid "共 {n} 项"
 msgstr "共 {n} 项"
@@ -5444,6 +5441,10 @@ msgstr "再来新的，最旧的一条先收起；触发记录照旧留着"
 #: src/shell/gate-model.ts
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
+
+#: src/analysis/ashare-tools.ts
+msgid "最后封板"
+msgstr "最后封板"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6556,8 +6557,8 @@ msgid "只有已接受的稿能改"
 msgstr "只有已接受的稿能改"
 
 #: src/analysis/ashare-tools.ts
-msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
-msgstr "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgstr "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
@@ -6833,6 +6834,10 @@ msgstr "名字要是 1 到 64 个字"
 msgid "名次"
 msgstr "名次"
 
+#: src/analysis/ashare-tools.ts
+msgid "名次升降"
+msgstr "名次升降"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -7033,8 +7038,8 @@ msgid "market.scope.commodity.name"
 msgstr "商品"
 
 #: src/analysis/ashare-tools.ts
-msgid "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的，昨日涨停没有封单；没有的格子写「—」。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的，昨日涨停没有封单；没有的格子写「—」。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
+msgid "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的、连板那一列换成连跌停，昨日涨停没有封单与状态；没有的格子写「—」。回封是开过板又封回的涨停。封单额大于 1 亿的标涨色。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的、连板那一列换成连跌停，昨日涨停没有封单与状态；没有的格子写「—」。回封是开过板又封回的涨停。封单额大于 1 亿的标涨色。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
@@ -8712,6 +8717,16 @@ msgstr "市场："
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-pulse.title"
+msgstr "市场全景"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/view-switch.ts
+msgid "市场全景"
+msgstr "市场全景"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-breadth.title"
 msgstr "市场宽度"
 
@@ -9118,8 +9133,8 @@ msgid "当天收阳"
 msgstr "当天收阳"
 
 #: src/analysis/ashare-tools.ts
-msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
-msgstr "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
+msgid "当天涨停按题材归并成卡：涨停多的在前，卡里是成员（首封早到晚、几天几板）与催化一句，悬停成员看涨停原因，点成员联动"
+msgstr "当天涨停按题材归并成卡：涨停多的在前，卡里是成员（首封早到晚、几天几板）与催化一句，悬停成员看涨停原因，点成员联动"
 
 #: src/analysis/board.ts
 msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
@@ -9273,10 +9288,6 @@ msgstr "情绪与接力"
 msgid "情绪分"
 msgstr "情绪分"
 
-#: src/analysis/ashare-tools.ts
-msgid "情绪分（0 到 100）"
-msgstr "情绪分（0 到 100）"
-
 #: src/analysis/board.ts
 msgid "情绪恐贪"
 msgstr "情绪恐贪"
@@ -9284,6 +9295,10 @@ msgstr "情绪恐贪"
 #: src/analysis/board.ts
 msgid "情绪数据"
 msgstr "情绪数据"
+
+#: src/analysis/view-switch.ts
+msgid "情绪温度"
+msgstr "情绪温度"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -11376,6 +11391,10 @@ msgid "板块资金流向"
 msgstr "板块资金流向"
 
 #: src/analysis/ashare-tools.ts
+msgid "板型"
+msgstr "板型"
+
+#: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
 msgstr "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
 
@@ -12043,6 +12062,10 @@ msgstr "没接上"
 msgid "没改成"
 msgstr "没改成"
 
+#: src/analysis/ashare-tools.ts
+msgid "没有主力净流入的来源，不补"
+msgstr "没有主力净流入的来源，不补"
+
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "没有事件"
 msgstr "没有事件"
@@ -12215,6 +12238,14 @@ msgstr "没有改成：格子或标签满了，或那一边没有格子"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
 msgstr "没有数据"
+
+#: src/analysis/ashare-tools.ts
+msgid "没有昨日炸板家数的来源，不补"
+msgstr "没有昨日炸板家数的来源，不补"
+
+#: src/analysis/ashare-tools.ts
+msgid "没有昨日跌停家数的来源，不补"
+msgstr "没有昨日跌停家数的来源，不补"
 
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
@@ -12517,6 +12548,10 @@ msgstr "服务的环境里没有配模型：设 ANTHROPIC_API_KEY，或 KATANA_C
 msgid "没有面板动作 {unknownType}"
 msgstr "没有面板动作 {unknownType}"
 
+#: src/analysis/ashare-tools.ts
+msgid "没有预估成交额的来源，不用今天的累计外推"
+msgstr "没有预估成交额的来源，不用今天的累计外推"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "没涨停"
@@ -12676,14 +12711,11 @@ msgstr "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最�
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
 msgstr "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
 
-#: src/analysis/ashare-tools.ts
-msgid "涨停一只一行，新的在上面：首封时刻、几天几板、涨幅，第二行是涨停原因"
-msgstr "涨停一只一行，新的在上面：首封时刻、几天几板、涨幅，第二行是涨停原因"
-
 #: src/connections/dataset-names.ts
 msgid "涨停价"
 msgstr "涨停价"
 
+#: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "涨停原因"
@@ -12703,6 +12735,14 @@ msgstr "涨停家数"
 #: src/connections/alice-sim.ts
 msgid "涨停家数多于今天的 {0} 家"
 msgstr "涨停家数多于今天的 {0} 家"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨停按封板的分钟排成一条时间线，每个时刻下挂个股小卡：几天几板、题材、成交额，悬停看涨停原因"
+msgstr "涨停按封板的分钟排成一条时间线，每个时刻下挂个股小卡：几天几板、题材、成交额，悬停看涨停原因"
+
+#: src/analysis/view-switch.ts
+msgid "涨停时间线"
+msgstr "涨停时间线"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停梯队"
@@ -12733,6 +12773,10 @@ msgstr "涨幅榜"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-gainers.title"
 msgstr "涨幅榜"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨平跌家数、涨停炸板跌停、最高板、成交额与十一档涨跌分布合成一条；没有来源的读数写「—」并带原因"
+msgstr "涨平跌家数、涨停炸板跌停、最高板、成交额与十一档涨跌分布合成一条；没有来源的读数写「—」并带原因"
 
 #: src/connections/alice-sim.ts
 msgid "涨跌与成交额"
@@ -13630,8 +13674,8 @@ msgid "竞价强度明细与统计，旁边是昨日涨停今日与指数"
 msgstr "竞价强度明细与统计，旁边是昨日涨停今日与指数"
 
 #: src/analysis/premarket-tools.ts
-msgid "竞价总额（元）"
-msgstr "竞价总额（元）"
+msgid "竞价总额"
+msgstr "竞价总额"
 
 #: src/analysis/premarket-tools.ts
 msgid "竞价涨幅"
@@ -13836,6 +13880,11 @@ msgstr "组件 {0} 画成 tile（KPI 瓦片）要写 value（平台函数的调�
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
 msgstr "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {name} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "组件 {0} 的 {name} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
@@ -14668,6 +14717,10 @@ msgstr "要选模拟或实盘"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badEnv"
 msgstr "要选模拟盘或实盘"
+
+#: src/analysis/ashare-tools.ts
+msgid "规则评分 · 未历史校准"
+msgstr "规则评分 · 未历史校准"
 
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
@@ -16089,10 +16142,6 @@ msgstr "这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API �
 msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 msgstr "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 
-#: src/analysis/ashare-tools.ts
-msgid "这天还没有涨停"
-msgstr "这天还没有涨停"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.reduceOnlyGrows"
@@ -16464,6 +16513,10 @@ msgstr "连板梯队"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
+
+#: src/analysis/ashare-tools.ts
+msgid "连跌停"
+msgstr "连跌停"
 
 #: src/analysis/view-switch.ts
 msgid "迷你图"
@@ -17017,6 +17070,10 @@ msgstr "题材 × 最近 5 个交易日，格子里是当天的涨停只数，�
 msgid "题材与梯队"
 msgstr "题材与梯队"
 
+#: src/analysis/view-switch.ts
+msgid "题材卡"
+msgstr "题材卡"
+
 #: src/analysis/board.ts
 msgid "题材异动"
 msgstr "题材异动"
@@ -17151,10 +17208,6 @@ msgstr "高级：数据来源优先级"
 msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
-
-#: src/analysis/ashare-tools.ts
-msgid "龙头"
-msgstr "龙头"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts

@@ -12,7 +12,7 @@ import { isStaleValue, isUnavailable, plainText } from './format'
 import type { TableRow } from './table-rows'
 
 // A 股件（MarketPulse、ThemeCards、LimitTimeline、Sentiment，#2194）要的几处纯转换：行 → 件的数据。
-// 只做取数与归并，不画；画在 adapters/CnViews.tsx。KatanaUI 的 A 股件包（@katana-ui/react/cn）管件本身，这里管我们数据集的形状。
+// 只做取数与归并，不画；画在 adapters/ 下的 PulseView、SentimentView、ThemeCardsView、TimelineView。KatanaUI 的 A 股件包（@katana-ui/react/cn）管件本身，这里管我们数据集的形状。
 
 const finite = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 

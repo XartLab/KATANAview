@@ -1045,7 +1045,7 @@
   color: var(--ink-100);
 }
 
-/* 悬停小卡（#2194，adapters/CnViews.tsx 的 HoverLayer）：题材卡成员与涨停时间线个股卡停 400ms 出的补充信息。
+/* 悬停小卡（#2194，adapters/HoverLayer.tsx）：题材卡成员与涨停时间线个股卡停 400ms 出的补充信息。
    皮肤照弹层（shell.css 的 .kc-tour-pop 写了出处）：7% 白边、overlay 圆角、浮层阴影；不挡鼠标，宽 280。 */
 .kc-an-hover-root {
   display: contents;

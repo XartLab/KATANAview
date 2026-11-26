@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { MarketPulse, type MarketPulseProps } from '@katana-ui/react/cn'
+import type { DistributionTone } from '@katana-ui/react/quant'
+import { useLingui } from '@lingui/react/macro'
+import type { ReactNode } from 'react'
+import type { Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
+import type { BadgeTone } from '../table-rows'
+import { cnLabelsFor } from './cn-labels'
+
+// A 股件的画法（#2194）：KatanaUI 的 A 股件包（MarketPulse）。目录的 schema 与取数在 cn-catalog.tsx，这里只管把取到的值交给件、把文案按界面语言传进去。
+
+const TONE: Record<BadgeTone, DistributionTone> = { neutral: 'muted', up: 'up', down: 'down', warn: 'accent' }
+
+export type PulseBucket = { label: string; count: number | null; tone: BadgeTone }
+
+/** 市场全景条：五个大数、小字读数与涨跌分布柱（件里没有的档写「—」不画柱）。 */
+export function PulseView({
+  counts,
+  readings,
+  buckets,
+  basis,
+  reason,
+}: {
+  counts: MarketPulseProps['counts']
+  readings: MarketPulseProps['readings']
+  buckets?: readonly PulseBucket[]
+  basis?: ReactNode
+  /** 分布取不到的原因。 */
+  reason?: string | Problem | null
+}) {
+  const { i18n } = useLingui()
+  const labels = cnLabelsFor(i18n.locale).pulse
+  const counted = buckets?.some((bucket) => bucket.count !== null && bucket.count > 0) ?? false
+  return (
+    <MarketPulse
+      counts={counts}
+      readings={readings}
+      basis={basis}
+      labels={labels}
+      distribution={
+        buckets
+          ? {
+              bins: (counted ? buckets : []).map((bucket, i) => ({
+                key: `${i}`,
+                label: bucket.label,
+                count: bucket.count,
+                tone: TONE[bucket.tone],
+              })),
+              totals: labels.distributionTotals,
+              empty: reason ? <ReasonText reason={reason} /> : '—',
+            }
+          : undefined
+      }
+    />
+  )
+}

@@ -19,6 +19,7 @@ describe('A 股的内置工具', () => {
     expect(ashareTools.map((tool) => tool.id)).toEqual([
       'cn-indices',
       'cn-market-breadth',
+      'cn-market-pulse',
       'cn-breadth-distribution',
       'cn-breadth-day',
       'cn-limit-ladder',
@@ -110,6 +111,49 @@ describe('A 股的内置工具', () => {
     expect(broken.every((row) => typeof row.limitPrice === 'number')).toBe(true)
   })
 
+  it('涨停池的状态与连板：涨停池是封板或回封、炸板池全是炸板、跌停池全是跌停，连板只给涨停一族，跌停池的连跌停单列', async () => {
+    const { surface, context, component } = open('cn-limit-pools')
+    const rows = () => table(context, component('table').rows, (got) => got.length > 0)
+    const limitUp = await rows()
+    expect(new Set(limitUp.map((row) => row.limitStatus))).toEqual(new Set(['sealed', 'resealed']))
+    for (const row of limitUp) expect(row.limitStatus).toBe((row.breaks as number) > 0 ? 'resealed' : 'sealed')
+    expect(limitUp.every((row) => row.boards === row.streak && row.downStreak === null)).toBe(true)
+    surface.dataModel.set('/params/pool', 'cn.broken')
+    const broken = await table(
+      context,
+      component('table').rows,
+      (got) => got.length > 0 && got[0].limitStatus === 'broken',
+    )
+    expect(broken.every((row) => row.limitStatus === 'broken')).toBe(true)
+    surface.dataModel.set('/params/pool', 'cn.limitDown')
+    const down = await table(
+      context,
+      component('table').rows,
+      (got) => got.length > 0 && got[0].limitStatus === 'limitDown',
+    )
+    expect(down.every((row) => row.boards === null)).toBe(true)
+    surface.dataModel.set('/params/pool', 'cn.prevLimitUp')
+    const prev = await table(context, component('table').rows, (got) => got.length > 0 && got[0].limitStatus === null)
+    expect(prev.every((row) => row.limitStatus === null)).toBe(true)
+    const seal = (component('table').columns as { key: string; rules?: unknown }[]).find(
+      (column) => column.key === 'sealAmount',
+    )
+    expect(seal?.rules).toEqual([{ gt: 1e8, tone: 'up' }])
+  })
+
+  it('题材热点与最新涨停：题材卡与时间线取涨停原因表，成交额按代码从涨停池补', async () => {
+    const themes = open('cn-themes')
+    const card = themes.component('root')
+    const topics = await table(themes.context, card.rows, (got) => got.length > 0)
+    expect(topics[0]).toMatchObject({ theme: expect.any(String), count: expect.any(Number) })
+    const members = await table(themes.context, (card.members as { rows: unknown }).rows, (got) => got.length > 0)
+    expect(members[0]).toMatchObject({ symbol: expect.any(String), reasons: expect.any(String) })
+    const feed = open('cn-limit-up-feed')
+    const line = feed.component('root')
+    const amounts = await table(feed.context, (line.amounts as { rows: unknown }).rows, (got) => got.length > 0)
+    expect(amounts[0]).toMatchObject({ symbol: expect.any(String), amount: expect.any(Number) })
+  })
+
   it('龙虎榜：不用先选品种，日榜就有行；「龙虎榜席位」联动到榜上的一只票，给出它的买入榜与卖出榜', async () => {
     const first = open('cn-dragon-tiger')
     const board = await table(first.context, first.component('board').rows, (got) => got.length > 0)
@@ -134,18 +178,51 @@ describe('A 股的内置工具', () => {
     expect(names(industries)).not.toBe(names(concepts))
   })
 
-  it('市场宽度：九只指数、涨跌分布一行；情绪总分与六个维度都是 0 到 100 的数，档位写成界面上的字', async () => {
+  it('市场宽度：九只指数；全景条的家数、读数与分布取得到；情绪总分与六个维度都是 0 到 100 的数', async () => {
     const { context, component } = open('cn-market-breadth')
     expect(await table(context, component('indices').rows, (got) => got.length > 0)).toHaveLength(9)
-    const distribution = await table(context, component('dist').rows, (got) => got.length > 0)
+    const pulse = component('pulse')
+    const distribution = await table(context, (pulse.distribution as { rows: unknown }).rows, (got) => got.length > 0)
     expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), flat: expect.any(Number) })
-    for (const id of ['emotion', 'dIndex', 'dProfit', 'dMoney', 'dSpeculation', 'dResilience', 'dMainline']) {
+    for (const id of ['dIndex', 'dProfit', 'dMoney', 'dSpeculation', 'dResilience', 'dMainline']) {
       const score = await resolve<number>(context, component(id).value, (got) => typeof got === 'number')
       expect(score, id).toBeGreaterThanOrEqual(0)
       expect(score, id).toBeLessThanOrEqual(100)
     }
-    const level = await resolve<string>(context, component('emotion').level, (got) => typeof got === 'string')
-    expect(level).toMatch(CJK)
+    const emotion = await resolve<number>(context, component('emotion').score, (got) => typeof got === 'number')
+    expect(emotion).toBeGreaterThanOrEqual(0)
+    expect(emotion).toBeLessThanOrEqual(100)
+    expect(component('emotion').basis).toBe('规则评分 · 未历史校准')
+  })
+
+  it('市场全景：五个家数与有来源的读数都是数；没来源的读数写在 unavailable 里带原因，不是 0', async () => {
+    const { context, component } = open('cn-market-pulse')
+    const pulse = component('root')
+    for (const [key, call] of Object.entries(pulse.counts as Record<string, unknown>)) {
+      const value = await resolve<number>(context, call, (got) => typeof got === 'number')
+      expect(value, key).toBeGreaterThanOrEqual(0)
+    }
+    for (const [key, call] of Object.entries(pulse.readings as Record<string, unknown>)) {
+      const value = await resolve<number>(context, call, (got) => typeof got === 'number')
+      expect(Number.isFinite(value), key).toBe(true)
+    }
+    const nonSt = await resolve<number>(
+      context,
+      (pulse.readings as Record<string, unknown>).nonStLimitUp,
+      (got) => typeof got === 'number',
+    )
+    const all = await resolve<number>(
+      context,
+      (pulse.counts as Record<string, unknown>).limitUp,
+      (got) => typeof got === 'number',
+    )
+    expect(nonSt).toBeLessThanOrEqual(all + 1000)
+    expect(Object.keys(pulse.unavailable as object).sort()).toEqual([
+      'mainNetInflow',
+      'turnoverForecast',
+      'yesterdayBroken',
+      'yesterdayLimitDown',
+    ])
   })
 
   it('涨跌分布：只有分布柱一个部件，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {

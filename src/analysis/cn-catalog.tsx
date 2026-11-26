@@ -6,7 +6,7 @@ import { DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useLingui } from '@lingui/react/macro'
 import { z } from 'zod'
 import { renderProblem } from '../i18n/problem'
-import { formatDateTime } from '../time/format'
+import { formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { sourcesOf } from './cite-source'
@@ -14,7 +14,11 @@ import { themeCardsOf, timelineItems, valueOf } from './cn-pieces'
 import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
-import { PulseView, SentimentView, ThemeCardsView, TimelineView, type HoverInfo } from './adapters/CnViews'
+import type { HoverInfo } from './adapters/HoverLayer'
+import { PulseView } from './adapters/PulseView'
+import { SentimentView } from './adapters/SentimentView'
+import { ThemeCardsView } from './adapters/ThemeCardsView'
+import { TimelineView } from './adapters/TimelineView'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -52,7 +56,7 @@ const HOVER = z
   .max(10)
 
 /** 市场全景条（件名中性：任何市场的「涨跌家数加涨停跌停加分布」都能用）；A 股的数据集 cn.breadth、cn.sentiment 给数。 */
-export const MarketPulseApi = {
+const MarketPulseApi = {
   name: 'MarketPulse',
   schema: z
     .object({
@@ -68,13 +72,17 @@ export const MarketPulseApi = {
         .strict()
         .optional()
         .describe('最右的涨跌分布柱'),
+      unavailable: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe('没来源的读数：键同 readings，值是原因，写「—」'),
       basis: DynamicStringSchema.optional().describe('昨日读数后的说明（如基准日）'),
     })
     .strict(),
 } satisfies ComponentApi
 
 /** 题材卡：题材表一行一张卡，成员取涨停原因表里带这个题材的票，催化一句取成员里龙头的涨停原因（带来源）。 */
-export const ThemeCardsApi = {
+const ThemeCardsApi = {
   name: 'ThemeCards',
   schema: z
     .object({
@@ -99,7 +107,7 @@ export const ThemeCardsApi = {
 } satisfies ComponentApi
 
 /** 涨停时间线：按封板时刻（分钟）聚合的蛇形时刻轴，站点下挂个股小卡。 */
-export const LimitTimelineApi = {
+const LimitTimelineApi = {
   name: 'LimitTimeline',
   schema: z
     .object({
@@ -124,7 +132,7 @@ export const LimitTimelineApi = {
 } satisfies ComponentApi
 
 /** 情绪温度：0 到 100 的读数加五档色带，色带下写口径，可带今昨对比。 */
-export const SentimentApi = {
+const SentimentApi = {
   name: 'Sentiment',
   schema: z
     .object({
@@ -147,7 +155,7 @@ const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ?
 /** 钟点按交易所时区写；小卡里一行的值。 */
 function hoverText(value: unknown, format: string | undefined, zone: ReturnType<typeof datasetZone>): string {
   if (value === undefined || value === null || value === '') return '—'
-  if (format === 'time') return typeof value === 'number' ? formatDateTime(value, zone) : plainText(value)
+  if (format === 'time') return typeof value === 'number' ? formatTime(value, false, zone) : plainText(value)
   if (format === 'number' || format === 'percent' || format === 'cnAmount')
     return formatValue(value, format, { digits: format === 'number' ? 0 : undefined, signed: false, zone }).text
   return plainText(value)
@@ -188,7 +196,13 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       }
       const counts = asRecord(props.counts)
       const given = asRecord(props.readings)
-      const readings = Object.fromEntries(Object.entries(given).map(([key, value]) => [key, read(value)]))
+      const readings = {
+        // 没有来源的读数（昨日跌停、预估成交额这些）：值是空的、原因是定义里写的，件写「—」并把原因放悬停。
+        ...Object.fromEntries(
+          Object.entries(props.unavailable ?? {}).map(([key, why]) => [key, { value: null, reason: why }]),
+        ),
+        ...Object.fromEntries(Object.entries(given).map(([key, value]) => [key, read(value)])),
+      }
       const distribution = props.distribution
       const data = distribution ? tableData(distribution.rows) : null
       const first = data?.rows[0]
