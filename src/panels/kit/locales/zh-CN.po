@@ -83,6 +83,11 @@ msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
 msgstr "{0}：点一下排序，再点反过来"
 
+#. placeholder {0}: names.join('、')
+#: src/panels/kit/NoSourceLine.tsx
+msgid "{0}：还没有数据源"
+msgstr "{0}：还没有数据源"
+
 #. placeholder {0}: textOf(spec.label)
 #: src/panels/kit/SettingsContent.tsx
 msgid "{0}宽度"
@@ -322,10 +327,11 @@ msgid "下跌 %"
 msgstr "下跌 %"
 
 #: src/panels/kit/common-tools.tsx
+#: src/panels/kit/GroupTool.tsx
 msgid "不联动"
 msgstr "不联动"
 
-#: src/panels/kit/common-tools.tsx
+#: src/panels/kit/GroupTool.tsx
 msgctxt "tooltip"
 msgid "不联动：这个面板自己换品种，不带动别的面板；点开选联动组"
 msgstr "不联动：这个面板自己换品种，不带动别的面板；点开选联动组"
@@ -650,6 +656,11 @@ msgstr "卖出"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "原因在上面，修好连接后点「重试」。"
 msgstr "原因在上面，修好连接后点「重试」。"
+
+#: src/panels/kit/NoSourceLine.tsx
+msgctxt "button"
+msgid "去连接"
+msgstr "去连接"
 
 #: src/panels/kit/DirectoryFailures.tsx
 msgid "去连接修"
@@ -1837,28 +1848,32 @@ msgstr "美元"
 msgid "联动组"
 msgstr "联动组"
 
-#. placeholder {0}: ctx.instance.group
 #: src/panels/kit/common-tools.tsx
-msgid "联动组 {0}"
-msgstr "联动组 {0}"
-
-#. placeholder {0}: ctx.instance.group
-#: src/panels/kit/common-tools.tsx
-msgctxt "tooltip"
-msgid "联动组 {0}"
-msgstr "联动组 {0}"
-
-#. placeholder {0}: ctx.instance.group
-#: src/panels/kit/common-tools.tsx
-msgctxt "tooltip"
-msgid "联动组 {0}：同组的面板一起换品种，在这里点开换组"
-msgstr "联动组 {0}：同组的面板一起换品种，在这里点开换组"
-
-#: src/panels/kit/common-tools.tsx
+#: src/panels/kit/GroupTool.tsx
 msgid "联动组 {group}"
 msgstr "联动组 {group}"
 
-#: src/panels/kit/common-tools.tsx
+#: src/panels/kit/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group}"
+msgstr "联动组 {group}"
+
+#: src/panels/kit/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group} · {code}"
+msgstr "联动组 {group} · {code}"
+
+#: src/panels/kit/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group}，当前品种 {code}：同组的面板一起换品种，在这里点开换组"
+msgstr "联动组 {group}，当前品种 {code}：同组的面板一起换品种，在这里点开换组"
+
+#: src/panels/kit/GroupTool.tsx
+msgctxt "tooltip"
+msgid "联动组 {group}：同组的面板一起换品种，在这里点开换组"
+msgstr "联动组 {group}：同组的面板一起换品种，在这里点开换组"
+
+#: src/panels/kit/GroupTool.tsx
 msgctxt "tooltip"
 msgid "联动组：不联动"
 msgstr "联动组：不联动"

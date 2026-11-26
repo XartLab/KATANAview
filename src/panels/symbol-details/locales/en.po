@@ -16,6 +16,10 @@ msgid "{board}封死"
 msgstr "{board} sealed"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "{depthHow}（{depthReason}）"
+msgstr "{depthHow} ({depthReason})"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1M"
 
@@ -81,6 +85,10 @@ msgstr "Ask {0}"
 msgid "品种详情不显示任何数字"
 msgstr "Symbol details shows no numbers"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
+msgstr "In Connections › A-share sources, point \"Five-level order book\" at a source that has an order book"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
 msgstr "Sealed volume"
@@ -88,10 +96,6 @@ msgstr "Sealed volume"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单额"
 msgstr "Seal value"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "市值、财报要基本面数据，还没有数据源"
-msgstr "Market cap and earnings need fundamentals data; no source yet"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "总市值"
@@ -116,14 +120,6 @@ msgstr "News"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "无数据"
 msgstr "No data"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未实装"
-msgstr "Not built"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未接数据源"
-msgstr "No data source yet"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取 A 股快照…"
@@ -177,21 +173,9 @@ msgstr "Performance"
 msgid "财务"
 msgstr "Financials"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
-msgstr "The financial statements dataset (period comparison, aligned by announcement date) has no data source yet: the source is still to be measured and must carry announcement dates"
-
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "Limit down"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "还没有新闻数据源"
-msgstr "No news source yet"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
-msgstr "This data source has no five-level order book: in Connections › A-share data sources, point \"Five-level depth\" at a source that has one"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "选择一个品种看它的行情摘要"

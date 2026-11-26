@@ -16,6 +16,10 @@ msgid "{board}封死"
 msgstr "{board}封死"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "{depthHow}（{depthReason}）"
+msgstr "{depthHow}（{depthReason}）"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1 个月"
 
@@ -81,6 +85,10 @@ msgstr "卖{0}"
 msgid "品种详情不显示任何数字"
 msgstr "品种详情不显示任何数字"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
+msgstr "在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
 msgstr "封单量"
@@ -88,10 +96,6 @@ msgstr "封单量"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单额"
 msgstr "封单额"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "市值、财报要基本面数据，还没有数据源"
-msgstr "市值、财报要基本面数据，还没有数据源"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "总市值"
@@ -116,14 +120,6 @@ msgstr "新闻"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "无数据"
 msgstr "无数据"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未实装"
-msgstr "未实装"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未接数据源"
-msgstr "未接数据源"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取 A 股快照…"
@@ -177,21 +173,9 @@ msgstr "绩效"
 msgid "财务"
 msgstr "财务"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
-msgstr "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
-
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "跌停"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "还没有新闻数据源"
-msgstr "还没有新闻数据源"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
-msgstr "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "选择一个品种看它的行情摘要"

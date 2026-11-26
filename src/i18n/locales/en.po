@@ -10781,6 +10781,10 @@ msgstr "paused"
 msgid "曲线"
 msgstr "Series"
 
+#: src/workspace/PaneFrame.tsx
+msgid "更多页签"
+msgstr "More tabs"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.updated"

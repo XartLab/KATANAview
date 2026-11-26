@@ -10781,6 +10781,10 @@ msgstr "暂停"
 msgid "曲线"
 msgstr "曲线"
 
+#: src/workspace/PaneFrame.tsx
+msgid "更多页签"
+msgstr "更多页签"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.updated"
