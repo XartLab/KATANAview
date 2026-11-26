@@ -3899,6 +3899,10 @@ msgstr "Shanghai Composite, ChiNext and STAR 50 charts side by side, each with i
 msgid "上边"
 msgstr "Above"
 
+#: src/analysis/board.ts
+msgid "上面一条市场全景，中间按题材归并的涨停卡（催化、成员、涨停原因），下面涨停时间线与连板梯队"
+msgstr "A market-pulse strip on top, theme cards in the middle (catalyst, members, limit-up reasons), and the limit-up timeline and board ladder below"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.next.name"
@@ -17085,6 +17089,10 @@ msgstr "Theme star map"
 #: src/analysis/board.ts
 msgid "题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因"
 msgstr "Theme ladder and fund support: advance-decline distribution, sentiment and fund flow. Themes ranked by number of limit-up stocks, with each limit-up stock on its own row and its reason."
+
+#: src/analysis/board.ts
+msgid "题材涨停"
+msgstr "Theme limit-ups"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts

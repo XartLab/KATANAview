@@ -3899,6 +3899,10 @@ msgstr "上证指数、创业板指、科创 50 三张图表并排，各自换�
 msgid "上边"
 msgstr "上边"
 
+#: src/analysis/board.ts
+msgid "上面一条市场全景，中间按题材归并的涨停卡（催化、成员、涨停原因），下面涨停时间线与连板梯队"
+msgstr "上面一条市场全景，中间按题材归并的涨停卡（催化、成员、涨停原因），下面涨停时间线与连板梯队"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.next.name"
@@ -17085,6 +17089,10 @@ msgstr "题材星图"
 #: src/analysis/board.ts
 msgid "题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因"
 msgstr "题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因"
+
+#: src/analysis/board.ts
+msgid "题材涨停"
+msgstr "题材涨停"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts

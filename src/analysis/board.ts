@@ -521,6 +521,19 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('active', [20, 15, 10, 9], ['cn-amount', 'cn-turnover']),
     ],
   ),
+  // 「题材涨停」（#2194）：复盘吧看盘工作台首屏的信息结构（84x.cn/t/live-desk，2026-11-20 读自页面）：上面一条市场全景，中间题材卡，
+  // 下面涨停时间线与连板梯队两个页签。搬的是模块与摆法，样子是 Graphite 的。报头 5 行放得下全景条的大数与读数两行，是 1600×900 下估的，没有逐格实测。
+  builtIn(
+    'cn-theme-limit',
+    'live',
+    () => t`题材涨停`,
+    () => t`上面一条市场全景，中间按题材归并的涨停卡（催化、成员、涨停原因），下面涨停时间线与连板梯队`,
+    () => [
+      tile('pulse', [0, 0, 40, 5], ['cn-market-pulse'], 'masthead'),
+      tile('themes', [0, 5, 40, 10], ['cn-themes'], 'lead'),
+      tile('flow', [0, 15, 40, 9], ['cn-limit-up-feed', 'cn-limit-ladder']),
+    ],
+  ),
   builtIn(
     'cn-live',
     'live',
