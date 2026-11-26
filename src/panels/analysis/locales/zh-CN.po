@@ -657,6 +657,10 @@ msgstr "看板布局"
 msgid "看板的布局读不出来"
 msgstr "看板的布局读不出来"
 
+#: src/panels/analysis/BoardPages.tsx
+msgid "看板的页"
+msgstr "看板的页"
+
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板里还没有组件"
 msgstr "看板里还没有组件"

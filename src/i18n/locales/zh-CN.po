@@ -2161,6 +2161,10 @@ msgstr "A 股公开数据这一版还没接逐笔"
 msgid "A 股复权因子"
 msgstr "A 股复权因子"
 
+#: src/analysis/board.ts
+msgid "A 股复盘"
+msgstr "A 股复盘"
+
 #: src/connections/agent-trust.ts
 msgid "A 股快照"
 msgstr "A 股快照"
@@ -8947,10 +8951,6 @@ msgstr "开板次数"
 msgid "开模拟盘账户"
 msgstr "开模拟盘账户"
 
-#: src/analysis/board.ts
-msgid "开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
-msgstr "开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
-
 #. placeholder {0}: slot('name')
 #: src/connections/alice-sim.ts
 msgid "开盘看 {0} 能不能晋级。"
@@ -10119,10 +10119,6 @@ msgstr "收盘价"
 #: src/analysis/tools.ts
 msgid "收盘后写下明天要验证的条件，第二天收盘后对着真实数据逐条判对错；开盘后才接受的不计战绩"
 msgstr "收盘后写下明天要验证的条件，第二天收盘后对着真实数据逐条判对错；开盘后才接受的不计战绩"
-
-#: src/analysis/board.ts
-msgid "收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件"
-msgstr "收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件"
 
 #: src/analysis/tools.ts
 msgid "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
@@ -13334,16 +13330,9 @@ msgid "盖在当前主题上的一套颜色，来自已装的扩展；选「无�
 msgstr "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
 
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/board.ts
 msgid "盘中"
 msgstr "盘中"
-
-#: src/analysis/board.ts
-msgid "盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动"
-msgstr "盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动"
-
-#: src/analysis/board.ts
-msgid "盘中动态"
-msgstr "盘中动态"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
@@ -13355,17 +13344,14 @@ msgstr "盘中异动"
 msgid "panel.analysis-tool.cn-market-changes.title"
 msgstr "盘中异动"
 
-#: src/analysis/board.ts
-msgid "盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池"
-msgstr "盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池"
-
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/board.ts
 msgid "盘前"
 msgstr "盘前"
 
 #: src/analysis/board.ts
-msgid "盘前准备"
-msgstr "盘前准备"
+msgid "盘前、盘中、盘后三个页签：盘前准备、盘中一屏、盘后复盘各一整屏"
+msgstr "盘前、盘中、盘后三个页签：盘前准备、盘中一屏、盘后复盘各一整屏"
 
 #: src/analysis/tools.ts
 msgid "盘前由 Agent 用前一交易日的数据写：盘面、题材与梯队、开盘看什么；每句带来源，人接受才生效"
@@ -13388,12 +13374,9 @@ msgid "盘口异动里的火箭发射与快速反弹，新的在上面"
 msgstr "盘口异动里的火箭发射与快速反弹，新的在上面"
 
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/board.ts
 msgid "盘后"
 msgstr "盘后"
-
-#: src/analysis/board.ts
-msgid "盘后复盘"
-msgstr "盘后复盘"
 
 #: src/analysis/brief/book.ts
 msgid "目标交易日要在 {writtenOn} 之后"
@@ -13673,10 +13656,6 @@ msgstr "竞价下跌"
 msgid "竞价价"
 msgstr "竞价价"
 
-#: src/analysis/board.ts
-msgid "竞价强度明细与统计，旁边是昨日涨停今日与指数"
-msgstr "竞价强度明细与统计，旁边是昨日涨停今日与指数"
-
 #: src/analysis/premarket-tools.ts
 msgid "竞价总额"
 msgstr "竞价总额"
@@ -13711,6 +13690,11 @@ msgstr "第 {0} 个组件缺 id"
 #: src/analysis/pine/study.ts
 msgid "第 {0} 行：{1}"
 msgstr "第 {0} 行：{1}"
+
+#. placeholder {0}: index + 1
+#: src/analysis/board.ts
+msgid "第 {0} 页"
+msgstr "第 {0} 页"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -14029,10 +14013,6 @@ msgstr "给成交 {id} 写备注"
 #: src/connections/dataset-names.ts
 msgid "统计天数"
 msgstr "统计天数"
-
-#: src/analysis/board.ts
-msgid "综合看盘"
-msgstr "综合看盘"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
@@ -16962,7 +16942,6 @@ msgstr "隔夜外盘"
 msgid "panel.analysis-tool.cn-overseas.title"
 msgstr "隔夜外盘"
 
-#: src/analysis/board.ts
 #: src/connections/agent-trust.ts
 msgid "集合竞价"
 msgstr "集合竞价"

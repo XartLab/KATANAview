@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import {
+  allTiles,
   applyBoardAction,
   AUTHORED_BOARDS,
   boardWaiting,
@@ -24,7 +25,11 @@ import {
   MAX_BOARD_CHARS,
   MAX_BOARD_TILES,
   MAX_TILE_TABS,
+  pageName,
+  pageView,
   parseBoard,
+  syncPages,
+  MAX_BOARD_PAGES,
   type Board,
 } from './board'
 import { BUILT_IN_TOOLS, builtInToolSettings } from './tools'
@@ -42,6 +47,9 @@ function fieldsRead(value: unknown, out = new Set<string>()): Set<string> {
   }
   return out
 }
+
+/** 「A 股复盘」的盘中一页：原来的「综合看盘」。 */
+const livePage = (): Board => pageView(BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board, 'live')!
 
 const board = (): Board => ({
   tiles: [
@@ -323,8 +331,8 @@ describe('看板区域', () => {
     }
   })
 
-  it('「综合看盘」照金样例：整宽报头、占左边 32 列的头条带、最右 8 列通高的边栏、头条带下面一排四格次级', () => {
-    const live = BUILT_IN_BOARDS.find((item) => item.id === 'cn-live')!.board
+  it('「A 股复盘」的盘中一页照金样例：整宽报头、占左边 32 列的头条带、最右 8 列通高的边栏、头条带下面一排四格次级', () => {
+    const live = livePage()
     const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
     expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 2 }])
     const lead = by('lead')
@@ -349,8 +357,8 @@ describe('看板区域', () => {
     expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
   })
 
-  it('同屏不重复（决策记录 0059）：「综合看盘」里除报头外，没有工具再读报头读数用到的涨平跌家数、成交额、涨停跌停家数', () => {
-    const live = BUILT_IN_BOARDS.find((item) => item.id === 'cn-live')!.board
+  it('同屏不重复（决策记录 0059）：「A 股复盘」的盘中一页里除报头外，没有工具再读报头读数用到的涨平跌家数、成交额、涨停跌停家数', () => {
+    const live = livePage()
     const toolOf = (id: string) => BUILT_IN_TOOLS.find((tool) => tool.id === id)!
     const masthead = live.tiles.filter((tile) => regionOf(tile) === 'masthead').flatMap((tile) => tile.tools)
     expect(masthead).toEqual(['cn-market-strip'])
@@ -369,6 +377,105 @@ describe('看板区域', () => {
   it('一格的区域换成别的写法（旧存档的 role）不再认', () => {
     const result = read({ ...at('a', 0, 0, 8, 6), role: 'main' })
     expect(regionsOf(result)).toEqual(['secondary'])
+  })
+})
+
+describe('分页的看板（#2194「A 股复盘」）', () => {
+  const tileAt = (id: string, tools: string[]) => ({ id, x: 0, y: 0, w: 40, h: 24, tools, active: 0 })
+  const paged = (): Board => ({
+    preset: 'cn-review',
+    tiles: [tileAt('a1', ['cn-indices'])],
+    pages: [
+      { id: 'one', tiles: [tileAt('a1', ['cn-indices'])] },
+      { id: 'two', tiles: [tileAt('b1', ['cn-gainers'])] },
+    ],
+    page: 0,
+  })
+
+  it('「A 股复盘」是一张看板、三个页签：盘前、盘中、盘后；每页都铺满 40 列 × 24 行，格子 id 跨页不重名', () => {
+    const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!
+    expect(review.pages?.map((page) => page.name)).toEqual(['盘前', '盘中', '盘后'])
+    expect(review.board.pages?.map((page) => page.id)).toEqual(['pre', 'live', 'after'])
+    expect(review.board.tiles).toEqual(review.board.pages![0].tiles)
+    const ids = allTiles(review.board).map((tile) => tile.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const page of review.board.pages!) {
+      const cells = new Set<string>()
+      for (const tile of page.tiles)
+        for (let x = tile.x; x < tile.x + tile.w; x += 1)
+          for (let y = tile.y; y < tile.y + tile.h; y += 1) cells.add(`${x},${y}`)
+      expect(cells.size, page.id).toBe(BOARD_COLS * boardRows({ tiles: page.tiles }))
+    }
+    // 原来单列的几份模板合进来了，不留兼容。
+    const ids2 = AUTHORED_BOARDS.map((item) => item.id)
+    for (const folded of ['cn-pre', 'cn-auction-desk', 'cn-live', 'cn-session', 'cn-after'])
+      expect(ids2).not.toContain(folded)
+  })
+
+  it('页名跟着模板与界面语言走；不是模板来的叫「第 n 页」', () => {
+    const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
+    expect([0, 1, 2].map((index) => pageName(review, index))).toEqual(['盘前', '盘中', '盘后'])
+    expect(pageName({ ...paged(), preset: undefined }, 1)).toBe('第 2 页')
+  })
+
+  it('写出去再读回来：当前页的改动回写进 pages，不另存一份 tiles', () => {
+    const moved = applyBoardAction(paged(), { type: 'layout', items: [{ id: 'a1', x: 0, y: 0, w: 20, h: 24 }] })
+    const text = boardText(moved)
+    expect(JSON.parse(text)).not.toHaveProperty('tiles')
+    const read = readBoard(text)!.board
+    expect(read.pages![0].tiles[0].w).toBe(20)
+    expect(read.tiles).toEqual(read.pages![0].tiles)
+    expect(read.pages![1].tiles[0].w).toBe(40)
+  })
+
+  it('切页：tiles 换成那一页的格子，上一页的改动留着；越界、已经在这一页、没分页都原样返回', () => {
+    const edited = applyBoardAction(paged(), { type: 'params', tile: 'a1', tool: 'cn-indices', params: '{"x":1}' })
+    const next = applyBoardAction(edited, { type: 'page', index: 1 })
+    expect(next.page).toBe(1)
+    expect(next.tiles.map((tile) => tile.id)).toEqual(['b1'])
+    expect(syncPages(next).pages![0].tiles[0].params).toEqual({ 'cn-indices': '{"x":1}' })
+    const back = readBoard(boardText(applyBoardAction(next, { type: 'page', index: 0 })))!.board
+    expect(back.tiles[0].params).toEqual({ 'cn-indices': '{"x":1}' })
+    const same = paged()
+    expect(applyBoardAction(same, { type: 'page', index: 0 })).toBe(same)
+    expect(applyBoardAction(same, { type: 'page', index: 2 })).toBe(same)
+    expect(applyBoardAction(same, { type: 'page', index: -1 })).toBe(same)
+    const single = board()
+    expect(applyBoardAction(single, { type: 'page', index: 1 })).toBe(single)
+  })
+
+  it('在第二页加一格：新格子的 id 不跟别的页撞；用到的工具是各页合起来的', () => {
+    const second = applyBoardAction(paged(), { type: 'page', index: 1 })
+    const added = applyBoardAction(second, { type: 'add', tool: 'cn-losers' })
+    const ids = allTiles(added).map((tile) => tile.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(boardTools(added).sort()).toEqual(['cn-gainers', 'cn-indices', 'cn-losers'])
+  })
+
+  it('读不进的写法：页号重复、没有页、超过上限、格子 id 跨页重名', () => {
+    const page = (id: string, tile: string) => ({ id, tiles: [tileAt(tile, ['cn-indices'])] })
+    const read = (pages: unknown) => readBoard(JSON.stringify({ pages }))
+    expect(read([page('x', 'a'), page('y', 'b')])).not.toBeNull()
+    expect(read([page('x', 'a'), page('x', 'b')])).toBeNull()
+    expect(read([])).toBeNull()
+    expect(read([page('x', 'a'), page('y', 'a')])).toBeNull()
+    expect(read(Array.from({ length: MAX_BOARD_PAGES + 1 }, (_, i) => page(`p${i}`, `t${i}`)))).toBeNull()
+    expect(readBoard(JSON.stringify({ page: 1, pages: [page('x', 'a'), page('y', 'b')] }))!.board.tiles[0].id).toBe('b')
+    expect(readBoard(JSON.stringify({ page: 9, pages: [page('x', 'a'), page('y', 'b')] }))!.board.page).toBe(0)
+  })
+
+  it('每页各自查区域：第二页的报头不在第 0 行也报出来、降成次级', () => {
+    const bad = { ...tileAt('m', ['cn-market-strip']), y: 3, region: 'masthead' }
+    const result = readBoard(
+      JSON.stringify({
+        pages: [
+          { id: 'x', tiles: [tileAt('a', ['cn-indices'])] },
+          { id: 'y', tiles: [bad] },
+        ],
+      }),
+    )!
+    expect(result.problems.map((problem) => problem.tile)).toEqual(['m'])
+    expect(result.board.pages![1].tiles[0].region).toBeUndefined()
   })
 })
 
@@ -495,7 +602,7 @@ describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
       AUTHORED_BOARDS.filter((item) => item.waiting.length > 0).map((item) => [item.id, item.waiting]),
     )
     expect(waiting).toEqual({
-      'cn-pre': ['cn-us-themes'],
+      'cn-review': ['cn-us-themes'],
       'cn-fear-greed-desk': ['cn-fear-greed'],
       'cn-screen': ['cn-bull-history'],
       'cn-funds': ['cn-etf', 'cn-fund-estimate'],
@@ -521,9 +628,10 @@ describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
   })
 
   it('看板底下的「还没接上」：从模板来的列出还没接上的块；已经在看板里的、不是模板来的都不列', () => {
-    const pre = BUILT_IN_BOARDS.find((item) => item.id === 'cn-pre')!.board
-    expect(boardWaiting(pre)).toEqual(['cn-us-themes'])
-    expect(boardWaiting({ ...pre, preset: undefined })).toEqual([])
-    expect(boardWaiting({ preset: 'cn-pre', tiles: [{ ...pre.tiles[1], tools: ['cn-us-themes'] }] })).toEqual([])
+    const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
+    expect(boardWaiting(review)).toEqual(['cn-us-themes'])
+    expect(boardWaiting({ ...review, preset: undefined })).toEqual([])
+    const placed = { ...review.tiles[1], tools: ['cn-us-themes'] }
+    expect(boardWaiting({ preset: 'cn-review', tiles: [placed] })).toEqual([])
   })
 })

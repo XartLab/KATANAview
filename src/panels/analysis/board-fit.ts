@@ -53,7 +53,11 @@ function narrowest(board: Board): number {
 }
 
 /** 内置看板里最窄的一格占几列（现在是 7）。 */
-const NARROWEST_BUILT_IN = Math.min(...BUILT_IN_BOARDS.map((item) => narrowest(item.board)))
+const NARROWEST_BUILT_IN = Math.min(
+  ...BUILT_IN_BOARDS.flatMap((item) =>
+    (item.board.pages ?? [item.board]).map((page) => narrowest({ tiles: page.tiles })),
+  ),
+)
 
 /**
  * 选哪一档：最窄的一格在这个宽度下够 MIN_TILE_PX 就原样；20 列下够就合并；都不够就堆叠。

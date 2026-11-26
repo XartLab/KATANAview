@@ -25,6 +25,7 @@ import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
 import { fitBoard } from './board-fit'
 import { BoardLibrary } from './BoardLibrary'
+import { BoardPages } from './BoardPages'
 import { BoardWaiting } from './BoardWaiting'
 import { boardToolName } from './board-tool-name'
 import { BoardTile } from './BoardTile'
@@ -162,6 +163,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
             </Button>
           </div>
         ) : null}
+        <BoardPages board={board} onAct={act} />
         {sources.header ? <div className="kc-board-sources">{sources.header}</div> : null}
         <div
           className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { BOARD_COLS, BUILT_IN_BOARDS, regionOf, type Board, type BoardPlace } from '../../analysis/board'
+import { BOARD_COLS, BUILT_IN_BOARDS, pageView, regionOf, type Board, type BoardPlace } from '../../analysis/board'
 import { boardFitMode, fitBoard, MIN_ROW_PX, MIN_TILE_PX } from './board-fit'
 
-const live = BUILT_IN_BOARDS.find((item) => item.id === 'cn-live')!.board
+const live = pageView(BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board, 'live')!
 
 /** 两格有没有重叠。 */
 const overlap = (a: BoardPlace, b: BoardPlace) =>
@@ -29,7 +29,7 @@ describe('看板跟着面板大小排（#1801）', () => {
   })
 
   it('选哪一档只看最窄的一格在这个宽度下够不够 MIN_TILE_PX（报头不算）', () => {
-    // 综合看盘最窄的格子 8 列：40 列下要 210×40/8 = 1050px，20 列下要 210×20/8 = 525px。
+    // 「A 股复盘」盘中页最窄的格子 8 列：40 列下要 210×40/8 = 1050px，20 列下要 210×20/8 = 525px。
     expect(boardFitMode(live, 1050)).toBe('full')
     expect(boardFitMode(live, 1049)).toBe('half')
     expect(boardFitMode(live, 525)).toBe('half')

@@ -657,6 +657,10 @@ msgstr "Board layout"
 msgid "看板的布局读不出来"
 msgstr "Cannot read the board layout"
 
+#: src/panels/analysis/BoardPages.tsx
+msgid "看板的页"
+msgstr "Board pages"
+
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板里还没有组件"
 msgstr "No components on this board yet"

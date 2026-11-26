@@ -185,6 +185,21 @@
   color: var(--ink-100);
   font-weight: 600;
 }
+/* 看板的页签条（#2194「A 股复盘」盘前 / 盘中 / 盘后）：同格头页签的写法，摆在整张看板顶上，一条细条跟台面隔一条线。 */
+.kc-board-pages {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 8px;
+  box-shadow: inset 0 -1px 0 var(--line-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-board-pages .kc-board-tab {
+  height: 22px;
+  padding: 0 12px;
+}
 /* 格头的控件平时不显示，指到这一格、焦点进来、放大着、编辑布局时才出。 */
 .kc-board-ctls {
   display: flex;
