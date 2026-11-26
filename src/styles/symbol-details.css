@@ -258,11 +258,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: 4px 16px;
   margin: auto 0 0;
   padding-top: 8px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
+}
+.kc-no-source-connect {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
 }
 .kc-no-source .k-btn.lnk {
   height: auto;

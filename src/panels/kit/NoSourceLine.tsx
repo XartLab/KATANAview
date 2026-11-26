@@ -3,18 +3,43 @@ import { useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
 import type { PanelContext } from './types'
 
-// 没有数据源的区块不占版面（#2357，父规格 #2351 M-E）：面板底部只留一行灰字，写缺哪几块，「去连接」点开连接管理。
-// 没有数据源就是没有，不画空壳、不挂「未实装」标签；有了数据源这几块自然回到面板里。
-export function NoSourceLine({ ctx, names, hint }: { ctx: PanelContext; names: readonly string[]; hint?: string }) {
+// 没有数据源的区块不占版面（#2357，父规格 #2351 M-E）：面板底部只留一行灰字，缺的块写在这里；有了数据源这几块自然回到面板里。
+// 两种缺法写法不同，不拿「去连接」糊弄没法连的：
+// - unsupported：全世界还没有任何数据源提供（新闻、基本面），写「尚未支持」，没有按钮，连接管理里也补不上；
+// - connectable：连一个数据源就能补上（A 股五档要在「连接 › A 股数据源」里指一个有盘口的源），写「还没有数据源」，可见的半句说去哪配，后面「去连接」打开连接管理。
+export function NoSourceLine({
+  ctx,
+  unsupported,
+  connectable,
+  how,
+  why,
+}: {
+  ctx: PanelContext
+  unsupported: readonly string[]
+  connectable: readonly string[]
+  /** 去哪里配（可见）。 */
+  how?: string
+  /** 为什么没有（悬停提示，补充；不是唯一的说明）。 */
+  why?: string
+}) {
   const { t } = useLingui()
-  if (names.length === 0) return null
+  if (unsupported.length === 0 && connectable.length === 0) return null
   return (
-    <p className="kc-no-source" data-testid="no-source-line" title={hint}>
-      <span>{t`${names.join('、')}：还没有数据源`}</span>
-      <span aria-hidden="true">·</span>
-      <Button variant="link" onClick={() => ctx.openDialog({ type: 'connections' })}>
-        {t({ message: '去连接', context: 'button' })}
-      </Button>
+    <p className="kc-no-source" data-testid="no-source-line">
+      {unsupported.length > 0 && (
+        <span data-testid="no-source-unsupported">{t`${unsupported.join('、')}：尚未支持`}</span>
+      )}
+      {connectable.length > 0 && (
+        <span className="kc-no-source-connect" data-testid="no-source-connectable" title={why}>
+          <span>
+            {how ? t`${connectable.join('、')}：还没有数据源，${how}` : t`${connectable.join('、')}：还没有数据源`}
+          </span>
+          <span aria-hidden="true">·</span>
+          <Button variant="link" onClick={() => ctx.openDialog({ type: 'connections' })}>
+            {t({ message: '去连接', context: 'button' })}
+          </Button>
+        </span>
+      )}
     </p>
   )
 }

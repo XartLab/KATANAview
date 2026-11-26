@@ -10,6 +10,7 @@ import {
   priceChange,
   sealOf,
   topOfBook,
+  splitUnsourced,
   unsourcedBlocks,
   volumeVersusAverage,
 } from './symbol-details-model'
@@ -206,5 +207,15 @@ describe('unsourcedBlocks：品种详情里缺数据源的块（#2357）', () =>
   })
   it('A 股的 ETF、指数：缺新闻与关键统计', () => {
     expect(unsourcedBlocks({ stock: false, ashare: true, depthSupported: true })).toEqual(['news', 'stats'])
+  })
+})
+
+describe('splitUnsourced：尚未支持与连接就能补（#2357）', () => {
+  it('只有五档连数据源能补，其余是尚未支持', () => {
+    expect(splitUnsourced(['news', 'financials', 'depth'])).toEqual({
+      unsupported: ['news', 'financials'],
+      connectable: ['depth'],
+    })
+    expect(splitUnsourced(['news', 'stats'])).toEqual({ unsupported: ['news', 'stats'], connectable: [] })
   })
 })

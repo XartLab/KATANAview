@@ -33,6 +33,7 @@ import {
   ASHARE_VENUES,
   isAshareStock,
   sealOf,
+  splitUnsourced,
   unsourcedBlocks,
   type Book,
   type UnsourcedBlock,
@@ -97,10 +98,10 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
     financials: t`财务`,
     depth: t`五档盘口`,
   }
-  // 五档缺的原因与怎么办留在「去连接」的悬停提示里（原来写在区块里）。
-  const depthHow = t`在「连接 › A 股数据源」把「五档盘口」指到有盘口的源`
-  const depthReason = unsourced.includes('depth') ? missingReason(source, 'depth') : undefined
-  const depthWhy = unsourced.includes('depth') ? (depthReason ? t`${depthHow}（${depthReason}）` : depthHow) : undefined
+  // 五档是缺的块里唯一连数据源能补上的（A 股数据源里指一个有盘口的源）：可见的半句说去哪配，原因放悬停提示（NoSourceLine）。
+  const split = splitUnsourced(unsourced)
+  const depthHow = split.connectable.length > 0 ? t`在「连接 › A 股数据源」指一个有盘口的源` : undefined
+  const depthWhy = split.connectable.length > 0 ? (missingReason(source, 'depth') ?? undefined) : undefined
 
   return (
     <div className="kc-sd" data-symbol={symbol}>
@@ -138,7 +139,13 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
       )}
       {stock && <KeyStats fields={cn.byRef.get(symbol)} why={cn.why.snapshot} loading={cn.status === 'loading'} />}
       <PerformanceSection daily={daily} last={quote?.last ?? null} />
-      <NoSourceLine ctx={ctx} names={unsourced.map((block) => blockNames[block])} hint={depthWhy} />
+      <NoSourceLine
+        ctx={ctx}
+        unsupported={split.unsupported.map((block) => blockNames[block])}
+        connectable={split.connectable.map((block) => blockNames[block])}
+        how={depthHow}
+        why={depthWhy}
+      />
     </div>
   )
 }

@@ -204,3 +204,17 @@ export function unsourcedBlocks({
     ...(ashare && !depthSupported ? ['depth' as const] : []),
   ]
 }
+
+/** 缺的块里连一个数据源就能补上的：只有五档（A 股数据源里指一个有盘口的源）。新闻、关键统计、财务现在没有任何数据源提供。 */
+export const CONNECTABLE_BLOCKS: readonly UnsourcedBlock[] = ['depth']
+
+/** 缺的块分成「尚未支持」与「连接就能补」两类，保持原来的次序（NoSourceLine 两类写法不同）。 */
+export function splitUnsourced(blocks: readonly UnsourcedBlock[]): {
+  unsupported: UnsourcedBlock[]
+  connectable: UnsourcedBlock[]
+} {
+  return {
+    unsupported: blocks.filter((block) => !CONNECTABLE_BLOCKS.includes(block)),
+    connectable: blocks.filter((block) => CONNECTABLE_BLOCKS.includes(block)),
+  }
+}
