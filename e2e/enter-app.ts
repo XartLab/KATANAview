@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Page } from '@playwright/test'
 
-// 根路径现在先是开屏页（#1350）：整个应用的用例打开 `/` 之后点「进入工作台」才到工作区（路由 #/w/…）。
-// 用例要的是工作区，所以都经这个函数打开；要测开屏页本身的用例（e2e/gate.spec.ts）自己 goto。
+// 根路径先是开屏页（#1350、#2353）：服务正常且离开期间没事，它直接进工作区（路由 #/w/…）；有事（交班清单）或服务有问题（连接诊断）
+// 才停下来等回车。用例要的是工作区，所以都经这个函数：已经到了工作区就不动，停在开屏页就点「进入工作台」。
+// 要测开屏页本身的用例（e2e/gate.spec.ts）用 openGate，自己看它去了哪。
 export async function enterApp(page: Page) {
-  await page.getByRole('button', { name: /进入工作台/ }).click()
+  const enter = page.getByRole('button', { name: /进入工作台/ })
+  const inWorkspace = () => /#\/w\//.test(page.url())
+  // 「进入工作台」只在交班清单与连接诊断里有；还在问的那一小会儿两样都没有，接着等。
+  await expect
+    .poll(async () => (inWorkspace() ? 'workspace' : (await enter.isVisible()) ? 'gate' : 'wait'), { timeout: 30_000 })
+    .not.toBe('wait')
+  if (!inWorkspace()) await enter.click()
   await expect(page).toHaveURL(/#\/w\//)
 }
 
@@ -28,9 +35,14 @@ function markTourSeen(key: string) {
   }
 }
 
-/** 打开应用并进入最近的工作区。要测工作区教程本身的传 tour: true，教程照全新的浏览器那样弹。 */
-export async function openApp(page: Page, path = '/', { tour = false }: { tour?: boolean } = {}) {
+/** 打开应用，停在开屏页该去的地方（不替它进工作区）。要测工作区教程本身的传 tour: true，教程照全新的浏览器那样弹。 */
+export async function openGate(page: Page, path = '/', { tour = false }: { tour?: boolean } = {}) {
   if (!tour) await page.addInitScript(markTourSeen, PREFS_STORAGE_KEY)
   await page.goto(path)
+}
+
+/** 打开应用并进入最近的工作区。 */
+export async function openApp(page: Page, path = '/', options: { tour?: boolean } = {}) {
+  await openGate(page, path, options)
   await enterApp(page)
 }

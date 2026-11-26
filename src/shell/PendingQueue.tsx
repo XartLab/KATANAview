@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { ClipboardCheck } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PendingDialog } from '../panels/ledger-tables/PendingDialog'
 import type { ConsoleController } from '../workspace/store'
+import { peekOpenPending, takeOpenPending } from './entry-request'
 import { PendingQueueDialog } from './PendingQueueDialog'
 import { usePendingItems } from './use-pending-items'
 
@@ -12,9 +13,13 @@ import { usePendingItems } from './use-pending-items'
 
 export function PendingQueue({ controller }: { controller: ConsoleController }) {
   const waiting = usePendingItems(controller).filter((item) => item.state === 'pending').length
-  const [open, setOpen] = useState(false)
+  // 从开屏页的交班清单点「待确认」进来：对话框一开始就是开的；请求在挂上以后取走（entry-request.ts，#2353）。
+  const [open, setOpen] = useState(peekOpenPending)
   const [batches, setBatches] = useState(false)
   const { t } = useLingui()
+  useEffect(() => {
+    takeOpenPending()
+  }, [])
   return (
     <>
       {waiting > 0 && (
