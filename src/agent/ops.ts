@@ -772,6 +772,24 @@ export const OPS = {
     },
   }),
   /**
+   * 恢复默认布局（跟工作区菜单、命令搜索的「恢复默认布局」同一个动作，#2278）：只换这个工作区的格子与面板，回到新建时的样子；
+   * 人在界面上点会先弹确认框，Agent 这边的确认就是「先问」的待确认或试穿（人点「还原」就回去）。不写工作区就是当前工作区。
+   * 来源不知道（空白新建、旧存档）或模板没了返回 `{ ok: false, message }`。
+   */
+  restoreLayout: write<[target?: { workspaceId?: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, target = {}) => ({ workspaces: [target.workspaceId ?? controller.activeWorkspace().id] }),
+    // 不能恢复时不进待确认：直接执行就是原样退回原因。
+    queue: (controller, target = {}) => {
+      const workspaceId = target.workspaceId ?? controller.activeWorkspace().id
+      if (controller.resetLayoutBlocker(workspaceId) !== null) return null
+      const workspace = workspaceName(controller, workspaceId)
+      return { summary: t`把工作区「${workspace}」恢复成默认布局` }
+    },
+    entry: (target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'restoreLayout' } }),
+    run: ({ controller }, target = {}) => controller.resetLayout(target.workspaceId ?? controller.activeWorkspace().id),
+  }),
+  /**
    * 让这个窗口切到另一个工作区（跟人按 Ctrl+数字 同一条路：走路由，要拿到工作区的锁）。在另一个窗口里开着的不切。
    * 拿锁是异步的，所以要切的时候回 Promise，拿不到锁回失败（PR #2298 审查）；已经在这个工作区里同步回失败
    * （那时目标就是当前工作区，「先问」会走试穿，试穿要同步的结果）。

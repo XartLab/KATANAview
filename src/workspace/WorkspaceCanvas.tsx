@@ -254,7 +254,7 @@ export function WorkspaceCanvas({
   // 看不见的页签上记着的事（#2291）：格子把灯画在对应的页签上。
   const tabMarks = useSelector(controller.store, (state) => state.attention)
   const { layout } = workspace
-  const catalog = usePackCatalog(workspace.market, MENU_CATALOG)
+  const catalog = usePackCatalog(MENU_CATALOG)
 
   useEffect(() => {
     const element = mainRef.current
