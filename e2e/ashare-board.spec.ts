@@ -234,11 +234,11 @@ test('从模板新建「A 股复盘」：盘前、盘中、盘后三个页签各
   await expect(pages.getByRole('tab')).toHaveText(['盘前', '盘中', '盘后'])
   await expect(pages.getByRole('tab', { name: '盘前' })).toHaveAttribute('aria-selected', 'true')
   await expect(tile(page, '早报')).toBeVisible()
-  await expect(tile(page, '涨停梯队')).toHaveCount(0)
+  await expect(tile(page, '连板梯队')).toHaveCount(0)
 
   await pages.getByRole('tab', { name: '盘中', exact: true }).click()
   await expect(pages.getByRole('tab', { name: '盘中', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(tile(page, '涨停梯队')).toBeVisible()
+  await expect(tile(page, '连板梯队')).toBeVisible()
   await expect(tile(page, '早报')).toHaveCount(0)
 
   await pages.getByRole('tab', { name: '盘后' }).click()

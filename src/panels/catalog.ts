@@ -434,6 +434,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-ladder-groups.title', message: '连板梯队' }),
+        'cn-ladder-groups',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-ladder-groups.reference',
+            message: 'KATANA 内置分析工具 · 涨停梯队不画最高板与封板率（报头已有这两个数的看板用）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-limit-pools.title', message: '涨停池' }),
         'cn-limit-pools',
         () =>

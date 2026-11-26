@@ -23,6 +23,7 @@ describe('A 股的内置工具', () => {
       'cn-breadth-distribution',
       'cn-breadth-day',
       'cn-limit-ladder',
+      'cn-ladder-groups',
       'cn-limit-pools',
       'cn-hot-boards',
       'cn-market-changes',
@@ -94,6 +95,21 @@ describe('A 股的内置工具', () => {
     const sealRate = await resolve<number>(context, component('seal').value)
     expect(sealRate).toBeGreaterThan(0)
     expect(sealRate).toBeLessThanOrEqual(1)
+  })
+
+  it('连板梯队：同一份数据，不画最高板与封板率（报头已有），晋级率几项还在', async () => {
+    const { context, component } = open('cn-ladder-groups')
+    const rows = await table(context, component('list').rows, (got) => got.length > 0)
+    expect(rows.length).toBeGreaterThan(0)
+    const lite = ashareTools.find((item) => item.id === 'cn-ladder-groups')!.definition.components
+    expect(lite.find((item) => item.id === 'readouts')).toMatchObject({ children: ['tier2', 'p12', 'p23'] })
+    expect(component('height')).toBeUndefined()
+    expect(component('seal')).toBeUndefined()
+    expect(await resolve<number>(context, component('p12').value)).toEqual(expect.any(Number))
+    const full = ashareTools.find((item) => item.id === 'cn-limit-ladder')!.definition.components
+    expect(full.find((item) => item.id === 'readouts')).toMatchObject({
+      children: ['height', 'seal', 'tier2', 'p12', 'p23'],
+    })
   })
 
   it('涨停池：默认是涨停池；下拉换成炸板池，表跟着换成另一批票', async () => {

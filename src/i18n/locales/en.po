@@ -2851,6 +2851,11 @@ msgstr "KATANA built-in tool · limit-ups counted by theme with the top tier and
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-ladder-groups.reference"
+msgstr "KATANA built-in analysis tool · the limit-up ladder without the highest board and seal rate (for boards whose masthead already shows both)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-up-feed.reference"
 msgstr "KATANA built-in tool · a time feed of limit-ups with streak and reason (after the 84x.cn live desk)"
 
@@ -6807,6 +6812,10 @@ msgstr "How many notices at once (1–10). When a new one comes in, the oldest c
 #: src/workspace/store.ts
 msgid "同步方式只有 off、layout、global"
 msgstr "Sync mode can only be off, layout or global"
+
+#: src/analysis/ashare-tools.ts
+msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
+msgstr "Same as the limit-up ladder, without the highest board and seal rate (for boards whose masthead already shows both); the promotion rates stay"
 
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
@@ -16522,10 +16531,20 @@ msgstr "Multi-board stocks"
 msgid "连板数"
 msgstr "limit-up streak"
 
+#. js-lingui-explicit-id
+#: src/analysis/ashare-tools.ts
+msgid "analysis.tool.cn-ladder-groups.name"
+msgstr "Board ladder"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/connections/agent-trust.ts
 msgid "连板梯队"
 msgstr "Limit-up ladder"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-ladder-groups.title"
+msgstr "Board ladder"
 
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"

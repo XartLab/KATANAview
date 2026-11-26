@@ -331,12 +331,21 @@ describe('看板区域', () => {
     }
   })
 
+  it('报头是市场状态条的看板，梯队那格用「连板梯队」：最高板与封板率报头已有，不再画一遍（0059 同屏不重复）', () => {
+    for (const item of BUILT_IN_BOARDS) {
+      for (const page of item.board.pages?.map((it) => it.tiles) ?? [item.board.tiles]) {
+        const strip = page.some((tile) => tile.region === 'masthead' && tile.tools[0] === 'cn-market-strip')
+        if (strip) for (const tile of page) expect(tile.tools[0], `${item.id}/${tile.id}`).not.toBe('cn-limit-ladder')
+      }
+    }
+  })
+
   it('「A 股复盘」的盘中一页照金样例：整宽报头、占左边 32 列的头条带、最右 8 列通高的边栏、头条带下面一排四格次级', () => {
     const live = livePage()
     const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
     expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 2 }])
     const lead = by('lead')
-    expect(lead.map((tile) => tile.tools[0])).toEqual(['cn-themes', 'cn-limit-ladder'])
+    expect(lead.map((tile) => tile.tools[0])).toEqual(['cn-themes', 'cn-ladder-groups'])
     expect(Math.max(...lead.map((tile) => tile.x + tile.w))).toBe(32)
     expect(lead.map((tile) => tile.w)).toEqual([16, 16])
     expect(lead[0]).toMatchObject({ y: 2, h: 11 })

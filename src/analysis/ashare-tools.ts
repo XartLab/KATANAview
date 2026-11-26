@@ -66,16 +66,25 @@ const limitBar = (id: string, rows: unknown) => ({
   ],
 })
 
+// 「连板梯队」同时是数据集 cn.ladder 的名字（英文写 Limit-up ladder），这里用自己的 id，英文写 Board ladder，目录里才分得开两个梯队。
+const LADDER_GROUPS_NAME = () => t({ id: 'analysis.tool.cn-ladder-groups.name', message: '连板梯队' })
+
 // 一、涨停梯队：按连板数分组，组头写晋级 k/n；没接上的（炸板、跌停、没涨停）放组尾。
-function ladder(): AnalysisDefinition {
+// forMasthead 为真是「连板梯队」：不画最高板与封板率，给报头（市场状态条）已有这两个数的看板用（决策记录 0059「同屏不重复」，
+// 照 #2229 把涨跌分布从市场宽度里拆出来的做法另开一个工具）；晋级率几项报头没有，留着。
+function ladder(forMasthead = false): AnalysisDefinition {
   const sentiment = sentimentOf(DATE)
   return {
-    title: t`涨停梯队`,
+    title: forMasthead ? LADDER_GROUPS_NAME() : t`涨停梯队`,
     dataModel: { status: [] },
     components: [
       { id: 'root', component: 'Column', children: ['breadth', 'readouts', 'pills', 'list', 'note'] },
       limitBar('breadth', sentiment),
-      { id: 'readouts', component: 'Row', children: ['height', 'seal', 'tier2', 'p12', 'p23'] },
+      {
+        id: 'readouts',
+        component: 'Row',
+        children: forMasthead ? ['tier2', 'p12', 'p23'] : ['height', 'seal', 'tier2', 'p12', 'p23'],
+      },
       {
         id: 'height',
         component: 'Readout',
@@ -170,7 +179,7 @@ function ladder(): AnalysisDefinition {
         variant: 'note',
         text: t`封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。`,
       },
-    ],
+    ].filter((item) => !(forMasthead && (item.id === 'height' || item.id === 'seal'))),
   }
 }
 
@@ -1348,7 +1357,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     'cn-limit-ladder',
     () => t`涨停梯队`,
     () => t`按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，没接上的放组尾；带封板率与晋级率`,
-    ladder,
+    () => ladder(),
+  ),
+  tool(
+    'cn-ladder-groups',
+    LADDER_GROUPS_NAME,
+    () => t`同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着`,
+    () => ladder(true),
   ),
   tool(
     'cn-limit-pools',

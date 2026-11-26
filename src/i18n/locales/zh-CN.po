@@ -2851,6 +2851,11 @@ msgstr "KATANA 内置分析工具 · 涨停按题材归并计数，带最高板�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-ladder-groups.reference"
+msgstr "KATANA 内置分析工具 · 涨停梯队不画最高板与封板率（报头已有这两个数的看板用）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-up-feed.reference"
 msgstr "KATANA 内置分析工具 · 涨停的时间流，带几天几板与涨停原因（照复盘吧看盘工作台）"
 
@@ -6807,6 +6812,10 @@ msgstr "同时最多几条提示（1–10），再来新的最旧的一条先收
 #: src/workspace/store.ts
 msgid "同步方式只有 off、layout、global"
 msgstr "同步方式只有 off、layout、global"
+
+#: src/analysis/ashare-tools.ts
+msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
+msgstr "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
 
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
@@ -16522,9 +16531,19 @@ msgstr "连板家数"
 msgid "连板数"
 msgstr "连板数"
 
+#. js-lingui-explicit-id
+#: src/analysis/ashare-tools.ts
+msgid "analysis.tool.cn-ladder-groups.name"
+msgstr "连板梯队"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/connections/agent-trust.ts
 msgid "连板梯队"
+msgstr "连板梯队"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-ladder-groups.title"
 msgstr "连板梯队"
 
 #: src/analysis/board.ts
