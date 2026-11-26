@@ -79,13 +79,20 @@ function compact(value: number): string {
   return `${value < 0 ? MINUS : ''}${scaled.toFixed(suffix ? 1 : 2)}${suffix}`
 }
 
+const WAN_YI = 1e12
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 万亿是中国市场的计数单位，同 KatanaUI 的「万」「亿」，不算界面文案
+const WAN_YI_UNIT = '万亿'
+
 /**
  * A 股的金额写成万 / 亿（formatCnAmount，KatanaUI 的 A 股件包）：1.23亿、4,567万；负数用 −，signed 的正数带 +。
  * 取不到（null、NaN）不会走到这里（formatValue 已写「—」）。升到 KatanaUI v0.4.0 后表格的金额列换原生 cnAmount 列类型（#2352），
  * 读数与别处仍用这个函数。
+ * 万亿档：KatanaUI 的 formatCnAmount 最大只到亿（两市成交额 1.1 万亿会写成「11,000.00亿」），这里 ≥ 1e12 补一档「1.10万亿」，
+ * 小数位跟亿档一致（两位）；KatanaUI 补上之前先在这里补，补上后删这段。MarketPulse 件里的读数是件自己写的，改不到（见 #2194 的 PR）。
  */
 export function cnAmountText(value: number, withSign = false): string {
-  const body = formatCnAmount(Math.abs(value))
+  const size = Math.abs(value)
+  const body = size >= WAN_YI ? `${(size / WAN_YI).toFixed(2)}${WAN_YI_UNIT}` : formatCnAmount(size)
   return value < 0 ? `${MINUS}${body}` : withSign && value > 0 ? `+${body}` : body
 }
 
