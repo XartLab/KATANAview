@@ -3,7 +3,7 @@ import { createStore } from '@tanstack/react-store'
 import { movePanel, type WorkspaceState } from './model'
 import { splitterTuning } from '../styles/motion'
 import { dropZoneAt, DRAG_START_PX, type DropZone } from './pane-drop'
-import { tabIndexAfterMove, tabInsertGap } from './pane-tabs'
+import { paneTabGap, tabIndexAfterMove, tabInsertGap } from './pane-tabs'
 import { splitRects } from './split-tree'
 import type { ConsoleController } from './store'
 
@@ -47,8 +47,15 @@ export function dragOrigin(event: PointerEvent): { paneId: string; index: number
   if (event.button !== 0 || !event.isPrimary || !(event.target instanceof Element)) return null
   const slot = event.target.closest<HTMLElement>('[data-pane-id]')
   const tab = event.target.closest<HTMLElement>('.kc-widget-tab')
-  if (!slot || (!tab && !event.target.closest('.kc-panel-header')) || event.target.closest(CONTROLS)) return null
-  return { paneId: slot.dataset.paneId!, index: tab ? Array.from(tab.parentElement!.children).indexOf(tab) : null }
+  if (
+    !slot ||
+    (!tab && !event.target.closest('.kc-panel-header, .kc-pane-toolrow')) ||
+    event.target.closest(CONTROLS)
+  ) {
+    return null
+  }
+  // 页签在格子里的序号：放不下的页签收进了「…」，它在标签条里排第几不等于它是格子里第几个（#2357）。
+  return { paneId: slot.dataset.paneId!, index: tab ? Number(tab.dataset.index) : null }
 }
 
 export type PaneDragOptions = {
@@ -111,7 +118,11 @@ export function trackPaneDrag({
           x,
         )
       : undefined
-    const index = gap === undefined ? undefined : paneId === source.paneId ? tabIndexAfterMove(source.index, gap) : gap
+    // 条上只画了排得下的页签：缝换算成格子里的缝，被收进「…」的页签排在最后一个可见页签的后面。
+    const shown = bar ? Array.from(bar.children, (child) => Number((child as HTMLElement).dataset.index)) : []
+    const slotGap = gap === undefined ? undefined : paneTabGap(shown, gap)
+    const index =
+      slotGap === undefined ? undefined : paneId === source.paneId ? tabIndexAfterMove(source.index, slotGap) : slotGap
     const zone = bar ? 'center' : dropZoneAt(x - box.left, y - box.top, box.width, box.height)
     // 放不放得下、动不动得了，问的就是松手后要执行的那个函数：跟它不一致的预览不会出现。
     const state = controller.store.state.workspace

@@ -107,11 +107,12 @@ const panel = (id: string, title?: string): PanelInstance => ({
   config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
 })
 
-function tabbedPane(active: number, maximized = false) {
+function tabbedPane(active: number, maximized = false, toolbar?: ReactNode) {
   return renderToStaticMarkup(
     <PaneFrame
       widgets={[panel('a', '甲'), panel('b', '乙'), panel('c', '丙')]}
       activeWidgetIndex={active}
+      toolbar={toolbar}
       position={1}
       catalog={[]}
       focused={false}
@@ -137,6 +138,32 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
     const header = html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
     expect(header).toContain('role="tablist"')
     expect(html.slice(html.indexOf('</header>'))).not.toContain('role="tablist"')
+  })
+
+  // #2357：页签独占标题栏第一行，当前页签的工具在第二行；只有一个面板时工具条还在头部那一行。
+  it('叠了几个面板：页签在头部那一行，工具条在下面第二行，不在头部里', () => {
+    const html = tabbedPane(1, false, <div>工具条</div>)
+    const header = html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
+    expect(header).toContain('role="tablist"')
+    expect(header).not.toContain('工具条')
+    expect(html).toMatch(/<\/header><div class="kc-pane-toolrow"><div>工具条<\/div><\/div>/)
+  })
+
+  it('叠了几个面板但面板没有工具条：没有第二行', () => {
+    expect(tabbedPane(1)).not.toContain('kc-pane-toolrow')
+  })
+
+  it('一个面板：工具条在头部里，没有第二行', () => {
+    const html = withPanel(panel('a'), true)
+    expect(html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1]).toContain('工具条')
+    expect(html).not.toContain('kc-pane-toolrow')
+  })
+
+  it('每个页签带它在格子里的序号；量宽度的影子不进读屏、没有文字', () => {
+    const html = tabbedPane(1)
+    expect([...html.matchAll(/role="tab"[^>]*data-index="(\d)"/g)].map((match) => match[1])).toEqual(['0', '1', '2'])
+    expect(html).toContain('class="kc-widget-tabs-ghost" aria-hidden="true"')
+    expect(html.match(/data-text="[^"]*"/g)).toEqual(['data-text="甲"', 'data-text="乙"', 'data-text="丙"'])
   })
 
   it('头部没有常驻的「最大化」；最大化以后才出「还原」', () => {

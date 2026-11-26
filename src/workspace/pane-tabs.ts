@@ -34,3 +34,37 @@ export function tabInsertGap(mids: readonly number[], x: number): number {
  * 缝在它后面的要少数一个。给 movePanel 的 index 用（同格调次序时 index 是调完以后的位置）。
  */
 export const tabIndexAfterMove = (from: number, gap: number): number => (gap > from ? gap - 1 : gap)
+
+/**
+ * 页签一行放不下时哪些留在条上（#2357）：widths 是各页签自然宽度（按格子里的次序），available 是条上给页签的宽度，moreWidth 是「…」按钮的宽度。
+ * 返回留在条上的页签序号（升序）：全放得下就全留；否则尽量多放前面的、给「…」留出位置；当前页签始终可见——它在被收起的一段里时换掉最后一个可见的。至少留一个。
+ * 规则与实现取自 XartLab/KatanaUI 的 `visibleTabs`（packages/react/src/blocks/workspace-tabs/workspace-tabs-model.ts，MIT，同一个组织，2026-11-27 读）；
+ * 本仓库装的 `@katana-ui/react`（0.3.0）没有导出它，也还没有 `PanelTabs`，所以先按同一条规则在这里做，升到有的那一批再换掉。
+ */
+export function fitPaneTabs(
+  widths: readonly number[],
+  activeIndex: number,
+  available: number,
+  moreWidth: number,
+): number[] {
+  const all = widths.map((_, index) => index)
+  const sum = (indices: readonly number[]) => indices.reduce((total, index) => total + (widths[index] ?? 0), 0)
+  if (sum(all) <= available) return all
+  const room = available - moreWidth
+  let count = 0
+  while (count < widths.length && sum(all.slice(0, count + 1)) <= room) count++
+  count = Math.max(count, 1)
+  if (activeIndex < count) return all.slice(0, count)
+  let head = all.slice(0, count - 1)
+  while (head.length > 0 && sum([...head, activeIndex]) > room) head = head.slice(0, -1)
+  return [...head, activeIndex]
+}
+
+/**
+ * 标签条上只画了一部分页签（其余收进「…」）时，把条上第 gap 条缝换算成格子里的缝：shown 是条上各页签在格子里的序号。
+ * 缝在某个可见页签前，就是那个页签前；在最后一个可见页签后，就是它后面（被收起的页签排在更后面，插在它们前面）。
+ */
+export function paneTabGap(shown: readonly number[], gap: number): number {
+  if (shown.length === 0) return 0
+  return gap < shown.length ? shown[gap] : shown[shown.length - 1] + 1
+}

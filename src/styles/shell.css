@@ -1074,22 +1074,80 @@ html.is-pane-dragging * {
 .kc-empty-choose {
   min-width: 150px;
 }
-/* 格子里叠了几个面板时的标签：排在头部最左、跟工具条同一行（#2138），不另占一行。最多占头部一半，剩下的给工具条（它按宽度把工具收进「»」）。 */
+/* 格子里叠了几个面板时的页签（#2357，取代 #2138 的「跟工具条同一行」）：页签独占标题栏第一行，工具条在第二行（.kc-pane-toolrow）。
+   页签按自然宽度排、不缩：一行放不下的由 PaneTabs 收进「…」（量宽度用 .kc-widget-tabs-ghost 里看不见的影子），名字不会被截成一个字。 */
+.kc-pane-head {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-panel-header.is-tabbed {
+  flex: 0 0 32px;
+}
+.kc-pane-tabrow {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  margin-left: calc(-1 * var(--inset-x));
+}
 .kc-widget-tabs {
   display: flex;
   flex: 0 1 auto;
   align-self: stretch;
   min-width: 0;
-  max-width: 50%;
-  margin-left: calc(-1 * var(--inset-x));
   overflow: hidden;
+}
+.kc-tabs-more {
+  flex: none;
+  margin: 0 2px;
+}
+/* 第二行：当前页签的工具。高度与标题栏一样（32），两行之间一条细线。 */
+.kc-pane-toolrow {
+  display: flex;
+  flex: 0 0 32px;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--inset-x);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--bg-300);
+  cursor: default;
+}
+:root[data-theme='graphite'] .kc-pane-toolrow {
+  border-bottom-color: var(--glass-edge);
+}
+/* 量宽度的影子：不占位、不可见、不可点；名字走 ::before，DOM 里没有文字。 */
+.kc-widget-tabs-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.kc-widget-tab-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+}
+.kc-widget-tab-ghost .kc-widget-tab-label::before {
+  content: attr(data-text);
+}
+.kc-widget-tab-ghost-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
 }
 .kc-widget-tab {
   display: flex;
   align-items: center;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 44px;
-  max-width: 160px;
+  max-width: 200px;
   border-right: 1px solid var(--line-100);
   color: var(--ink-300);
   cursor: grab;
@@ -1097,9 +1155,8 @@ html.is-pane-dragging * {
 .kc-widget-tab:hover {
   color: var(--ink-100);
 }
-/* 当前标签不让位：别的标签缩到省略号，它写全。 */
+/* 当前标签：亮底、顶上一条橙线。 */
 .kc-widget-tab.active {
-  flex-shrink: 0;
   background: var(--bg-000);
   color: var(--ink-100);
   box-shadow: inset 0 2px 0 var(--signal-orange);
