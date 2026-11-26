@@ -247,3 +247,18 @@ textarea {
 .kc-catalog-more {
   color: var(--ink-300);
 }
+/* 置灰的项（#2348）：组件不适用当前市场、单例已经有一份。不可选但键盘走得到；原因平时收着，悬停或聚焦到那一行才写出来。 */
+.kc-catalog [data-catalog-off] {
+  color: var(--ink-300);
+  cursor: default;
+}
+.kc-catalog [data-catalog-off] > [data-slot='menu-label'] {
+  opacity: 0.6;
+}
+.kc-catalog-reason {
+  display: none;
+  color: var(--ink-200);
+}
+.kc-catalog [data-catalog-off]:is([data-highlighted], :hover, :focus-visible) .kc-catalog-reason {
+  display: inline-flex;
+}

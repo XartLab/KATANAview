@@ -24,6 +24,7 @@ import { useLocaleLoaded } from '../i18n/use-locale-loaded'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { usePackTools } from '../analysis/pack-tools'
 import { availableIn, CATALOG_ITEMS } from '../panels/catalog'
+import { catalogKey, openPanels } from '../panels/catalog-view'
 import { packToolItem } from '../panels/pack-catalog'
 import { ALL_DRAWING_TOOLS, toolIcon } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
@@ -131,6 +132,11 @@ export function QuickSearch({
   }, [open, controller])
   const layout = quickSearchLayout(workspace, narrow)
   const layoutKey = JSON.stringify(layout)
+  // 一个工作区只放一份的面板（下单面板、账户）已经有了就不列「新开」，跟「+」目录里置灰同一个判据（#2348）。
+  const opened = openPanels(workspace.layout.panes)
+  const openSingles = CATALOG_ITEMS.filter((item) => item.singleton && opened.has(catalogKey(item)))
+    .map(catalogKey)
+    .join(',')
   const maximizeKeys = hotkeyKeys('workspace.maximizePane')
   const entries = useMemo(
     () =>
@@ -142,7 +148,9 @@ export function QuickSearch({
         }),
         indicators: INDICATORS,
         panels: [...CATALOG_ITEMS, ...packTools.filter((tool) => tool.definition !== null).map(packToolItem)].filter(
-          (item) => availableIn(item, workspace.market),
+          (item) =>
+            availableIn(item, workspace.market) &&
+            !(item.singleton && openSingles.split(',').includes(catalogKey(item))),
         ),
         timeframes: timeframes(),
         settingsPages: SETTINGS_PAGES.map((page) => ({
@@ -174,6 +182,7 @@ export function QuickSearch({
       enReady,
       packTools,
       layoutKey,
+      openSingles,
       workspaces,
       nameOf,
       elsewhere,
