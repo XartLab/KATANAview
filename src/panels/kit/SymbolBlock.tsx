@@ -33,6 +33,7 @@ import { searchMarket } from './search-market'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import { symbolCode, symbolTip } from './symbol-identity'
+import { SymbolFlash, useSymbolFlash } from './SymbolFlash'
 import { DirectoryFailures } from './DirectoryFailures'
 import type { PanelContext } from './types'
 
@@ -46,12 +47,7 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
   const symbol = ctx.instance.symbol
   // 品种换了，品种块闪一次（#1647）：联动组里点一下自选，哪些面板跟着换了一眼看得出；不在这一组的面板不换，也就不闪。
   // 换一次加一，浮层的 key 跟着变，动画重新开始；首次渲染不闪。
-  const [shownSymbol, setShownSymbol] = useState(symbol)
-  const [flash, setFlash] = useState(0)
-  if (symbol !== shownSymbol) {
-    setShownSymbol(symbol)
-    if (symbol !== null) setFlash((count) => count + 1)
-  }
+  const flash = useSymbolFlash(symbol)
   const ref = symbol ? parseSymbolRef(symbol) : null
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
@@ -77,9 +73,7 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
           onPointerLeave={hover.onPointerLeave}
           onClick={() => openSearch()}
         >
-          {flash > 0 && (
-            <span key={flash} className="kc-symbol-flash" data-group={ctx.instance.group ?? ''} aria-hidden="true" />
-          )}
+          <SymbolFlash count={flash} group={ctx.instance.group} />
           {/* 没选品种只写「选择品种」一行：小字写「未连接」会跟右上角的「已连接本机服务」打架（#352 评审）；交易所不知道时也不放「—」。 */}
           {ref?.venue?.name && <span className="kc-symbol-block-venue">{translateText(ref.venue.name)}</span>}
           <span className="kc-symbol-block-code">

@@ -2,8 +2,10 @@
 import { useLingui } from '@lingui/react/macro'
 import { Led } from '../../ui/Led'
 import { DropdownTool } from './MenuEntries'
-import { useShowsSymbolBlock } from './link-main'
+import { useContext } from 'react'
+import { SymbolYieldedContext, useShowsSymbolBlock } from './link-main'
 import { symbolCode } from './symbol-identity'
+import { SymbolFlash, useSymbolFlash } from './SymbolFlash'
 import type { MenuEntry, PanelContext } from './types'
 
 /**
@@ -14,6 +16,9 @@ export function GroupTool({ ctx, entries }: { ctx: PanelContext; entries: readon
   const { t } = useLingui()
   const { group, symbol } = ctx.instance
   const shows = useShowsSymbolBlock(ctx.instance)
+  // 这一格没画品种框，换品种的闪烁就落在组标记上；画了品种框的格子由品种框闪，这里不重复。
+  const yielded = useContext(SymbolYieldedContext)
+  const flash = useSymbolFlash(symbol)
   const code = group !== null && !shows && symbol !== null ? symbolCode(symbol) : null
   return (
     <DropdownTool
@@ -40,6 +45,7 @@ export function GroupTool({ ctx, entries }: { ctx: PanelContext; entries: readon
       }
       label={
         <>
+          <SymbolFlash count={yielded ? flash : 0} group={group} />
           <Led bare group={group} label={group ? t`联动组 ${group}` : t`不联动`} />
           {/* 组字母跟颜色一起写出来：只靠颜色分组，色弱的人分不出 A 与 C，看别的面板时也不知道是哪一组（#1647）。 */}
           <span className="kc-group-letter" aria-hidden="true">

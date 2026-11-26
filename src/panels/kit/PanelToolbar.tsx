@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } fr
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { Tooltip } from '../../ui/Tooltip'
 import { orderedTools } from './config'
-import { useShowsSymbolBlock } from './link-main'
+import { SymbolYieldedContext, useShowsSymbolBlock } from './link-main'
 import { MenuEntries } from './MenuEntries'
 import { usePanelMenu } from './panel-menu-context'
 import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
@@ -30,7 +30,11 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const panelEntries = usePanelMenu()
   // 联动组里品种框只在主面板画（link-main.ts）：别的格子的标题栏不放它。
   const showsSymbol = useShowsSymbolBlock(ctx.instance)
-  const visible = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
+  const allTools = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
+  const symbolYielded =
+    !showsSymbol &&
+    allTools.some((entry) => !entry.hidden && entry.tool.id === 'symbol' && entry.tool.available?.(ctx) !== false)
+  const visible = allTools
     .filter(
       (entry) => !entry.hidden && entry.tool.available?.(ctx) !== false && (showsSymbol || entry.tool.id !== 'symbol'),
     )
@@ -124,10 +128,12 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     if (!(event.target as Element).matches('.kc-toolbar, .kc-toolbar-group, .kc-tool-slot')) event.stopPropagation()
   }
   return (
-    <Toolbar ref={ref} className="kc-toolbar" label={t`面板工具条`} onContextMenu={onContextMenu}>
-      {group(left, 'left')}
-      {group(right, 'right')}
-    </Toolbar>
+    <SymbolYieldedContext.Provider value={symbolYielded}>
+      <Toolbar ref={ref} className="kc-toolbar" label={t`面板工具条`} onContextMenu={onContextMenu}>
+        {group(left, 'left')}
+        {group(right, 'right')}
+      </Toolbar>
+    </SymbolYieldedContext.Provider>
   )
 }
 
