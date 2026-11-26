@@ -94,9 +94,8 @@ export function InboxBody() {
         </Button>
       </div>
       {inbox.entries.length === 0 ? (
-        <PanelState title={t`收件箱是空的`}>
-          <p>{t`本机服务的任务跑完、价格告警触发、连着的 Agent 写了报告，都会放进这里。`}</p>
-        </PanelState>
+        // 一行空态（#2355）：不放样本；来源（任务、告警、Agent 报告）在面板目录的说明里。
+        <PanelState title={t`还没有新消息`} />
       ) : (
         <div className="kc-inbox-main">
           <ul className="kc-inbox-list" aria-label={t`收件箱`}>

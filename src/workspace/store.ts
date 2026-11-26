@@ -203,6 +203,7 @@ import {
   decodeMyTemplates,
   DEFAULT_TEMPLATE,
   myTemplateWorkspace,
+  withFirstScreen,
   WORKSPACE_TEMPLATES,
 } from './templates'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
@@ -406,10 +407,26 @@ export function createConsoleController(
     briefs: briefPort,
   }: WindowPorts = {},
 ) {
-  const loaded = loadWorkspaceState(storage)
+  const read = loadWorkspaceState(storage)
+  const savedTemplates = loadTemplates(storage)
+  // 首屏（没有存档、存档坏了重来）换成「监控」（#2355）：model.ts 的 defaultLayout 是枢纽文件不动，这里读完存档后换上，只改内存、不写存档；
+  // 存过的工作区原样（不迁移）。面板的初始设置同 newInstance：从这类面板存的模板来。
+  const loaded =
+    read.status === 'restored'
+      ? read
+      : {
+          ...read,
+          state: withFirstScreen(read.state, (kind) => ({
+            id: crypto.randomUUID(),
+            kind,
+            symbol: null,
+            group: null,
+            config: configForNewPanel(specFor(kind), savedTemplates[kind]),
+          })),
+        }
   const store = createStore<ConsoleState>({
     workspace: loaded.state,
-    templates: loadTemplates(storage),
+    templates: savedTemplates,
     prefs: loadPrefs(storage, []),
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
     attention: NO_TAB_MARKS,

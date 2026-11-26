@@ -1161,10 +1161,6 @@ msgid "未连接"
 msgstr "Not connected"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "本机服务没有配外部引擎"
-msgstr "The local service has no external engine configured"
-
-#: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "Source"
 
@@ -1364,7 +1360,7 @@ msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "监控"
-msgstr ""
+msgstr "Monitor"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "监控告警"
@@ -1611,6 +1607,10 @@ msgstr ""
 #: src/panels/run-center/TaskRuns.tsx
 msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
 msgstr ""
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "还没有在跑的策略 · 去建一个"
+msgstr "No strategies running yet · create one"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"

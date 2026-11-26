@@ -1161,10 +1161,6 @@ msgid "未连接"
 msgstr "未连接"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "本机服务没有配外部引擎"
-msgstr "本机服务没有配外部引擎"
-
-#: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "来源"
 
@@ -1611,6 +1607,10 @@ msgstr "还没有价格提醒"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
 msgstr "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "还没有在跑的策略 · 去建一个"
+msgstr "还没有在跑的策略 · 去建一个"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
