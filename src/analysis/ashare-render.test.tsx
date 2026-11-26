@@ -104,3 +104,23 @@ describe('A 股工具的渲染输出：金额与读数写万 / 亿，不出现 M
     expect(pulse.tables.join(' ')).toMatch(/\d亿/)
   })
 })
+
+describe('市场全景条的分布柱档名', () => {
+  const html = (labels: string[]) =>
+    renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <PulseView
+          counts={{ rising: 1, falling: 1, limitUp: 1, limitDown: 1, flat: 1 }}
+          buckets={labels.map((label) => ({ label, count: 3, tone: 'neutral' as const }))}
+        />
+      </I18nProvider>,
+    )
+
+  it('区间档上下两行写两端，开口档去掉百分号，完整写法放悬停；件的省略号截不到它们', () => {
+    const out = html(['<-7%', '-7~-5%', '0~3%', '>7%', '平'])
+    expect(out).toContain('<span class="kc-an-bin" title="-7~-5%"><span>-7</span><span>-5</span></span>')
+    expect(out).toContain('<span title="&lt;-7%">&lt;-7</span>')
+    expect(out).toContain('<span title="&gt;7%">&gt;7</span>')
+    expect(out).toContain('>平<')
+  })
+})

@@ -580,6 +580,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 全景条分布柱的区间档名：两端上下两行写，件的省略号不会把它截掉。 */
+.kc-an-bin {
+  display: grid;
+  line-height: 1.2;
+}
+
 /* 时间流（#443）：照长桥「市场异动」，一行时间、名字、类型、数值；新来的一条短暂高亮。形式接近成交流面板。 */
 .kc-an-feed {
   display: flex;

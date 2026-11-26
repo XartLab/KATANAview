@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import type { BadgeTone } from '../table-rows'
+import { binLabel } from './bin-label'
 import { cnLabelsFor } from './cn-labels'
 
 // A 股件的画法（#2194）：KatanaUI 的 A 股件包（MarketPulse）。目录的 schema 与取数在 cn-catalog.tsx，这里只管把取到的值交给件、把文案按界面语言传进去。
@@ -46,7 +47,7 @@ export function PulseView({
           ? {
               bins: (counted ? buckets : []).map((bucket, i) => ({
                 key: `${i}`,
-                label: bucket.label,
+                label: binLabel(bucket.label),
                 count: bucket.count,
                 tone: TONE[bucket.tone],
               })),
