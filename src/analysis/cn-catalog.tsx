@@ -144,9 +144,6 @@ const SentimentApi = {
     .strict(),
 } satisfies ComponentApi
 
-/** 这四个件的名字，接在 definition.ts 的 COMPONENT_NAMES 后面（katana-catalog.test.ts 钉住两处一致）。 */
-export const CN_COMPONENT_NAMES = ['MarketPulse', 'ThemeCards', 'LimitTimeline', 'Sentiment'] as const
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
