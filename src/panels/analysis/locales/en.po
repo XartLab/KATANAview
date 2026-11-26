@@ -850,6 +850,10 @@ msgstr "Select an instrument to see \"{0}\""
 msgid "选择品种"
 msgstr "Select instrument"
 
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "通用"
+msgstr "General"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"
 msgstr ""

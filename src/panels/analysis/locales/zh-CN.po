@@ -850,6 +850,10 @@ msgstr "选择一个品种看「{0}」"
 msgid "选择品种"
 msgstr "选择品种"
 
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "通用"
+msgstr "通用"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"
 msgstr "重写"

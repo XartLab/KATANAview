@@ -248,11 +248,11 @@ const overlaps = (tile: BoardTile, x: number, y: number, w: number, h: number): 
   x < tile.x + tile.w && tile.x < x + w && y < tile.y + tile.h && tile.y < y + h
 
 /** 新格子放哪：从上到下、从左到右找第一处不压着别的格子的空位；现有的行里没有就排到最下面另起一行。 */
-function freeSlot(board: Board): { x: number; y: number } {
+function freeSlot(board: Board, w: number, h: number): { x: number; y: number } {
   const rows = board.tiles.length > 0 ? boardRows(board) : 0
-  for (let y = 0; y + NEW_H <= rows; y += 1)
-    for (let x = 0; x + NEW_W <= BOARD_COLS; x += 1)
-      if (!board.tiles.some((tile) => overlaps(tile, x, y, NEW_W, NEW_H))) return { x, y }
+  for (let y = 0; y + h <= rows; y += 1)
+    for (let x = 0; x + w <= BOARD_COLS; x += 1)
+      if (!board.tiles.some((tile) => overlaps(tile, x, y, w, h))) return { x, y }
   return { x: 0, y: rows }
 }
 
@@ -283,8 +283,8 @@ export const tileMinSize = (tile: BoardTile): { w: number; h: number } =>
 export type BoardAction =
   /** 切到这一格的第几个页签。 */
   | { type: 'activate'; tile: string; index: number }
-  /** 加一个工具：给了 into 就叠进那一格当页签，没给就新开一格。 */
-  | { type: 'add'; tool: string; into?: string }
+  /** 加一个工具：给了 into 就叠进那一格当页签，没给就新开一格；新开的格子给了 size 就按这个大小（列、行），没给是默认的 8 × 6。 */
+  | { type: 'add'; tool: string; into?: string; size?: { w: number; h: number } }
   /** 关掉这一格的第几个页签；只剩一个时整格移除。 */
   | { type: 'close'; tile: string; index: number }
   /** 整格移除。 */
@@ -329,11 +329,16 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
         }))
       }
       if (board.tiles.length >= MAX_BOARD_TILES) return board
-      const slot = freeSlot(board)
-      if (slot.y + NEW_H > MAX_ROWS) return board
+      // 大小不合法（不是整数、出了网格）就用默认的格子，不猜。
+      const size =
+        action.size && isInt(action.size.w, 1, BOARD_COLS) && isInt(action.size.h, 1, MAX_ROWS)
+          ? action.size
+          : { w: NEW_W, h: NEW_H }
+      const slot = freeSlot(board, size.w, size.h)
+      if (slot.y + size.h > MAX_ROWS) return board
       return {
         ...board,
-        tiles: [...board.tiles, { id: freshId(board), ...slot, w: NEW_W, h: NEW_H, tools: [action.tool], active: 0 }],
+        tiles: [...board.tiles, { id: freshId(board), ...slot, ...size, tools: [action.tool], active: 0 }],
       }
     }
     case 'close': {

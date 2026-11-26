@@ -5165,6 +5165,7 @@ msgid "market.scope.global.name"
 msgstr "全球"
 
 #: src/analysis/board.ts
+#: src/analysis/tool-meta.ts
 msgid "全球与期货"
 msgstr "全球与期货"
 
@@ -7680,6 +7681,10 @@ msgstr "大宗商品"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "大小来自"
 msgstr "大小来自"
+
+#: src/analysis/tool-meta.ts
+msgid "大盘与情绪"
+msgstr "大盘与情绪"
 
 #: src/analysis/board.ts
 msgid "大盘云图"
@@ -11572,6 +11577,10 @@ msgstr "概念板块按市值铺开、按涨跌着色"
 msgid "榜单"
 msgstr "榜单"
 
+#: src/analysis/tool-meta.ts
+msgid "榜单与异动"
+msgstr "榜单与异动"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.sim.mark"
@@ -12719,6 +12728,10 @@ msgstr "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最�
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
 msgstr "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
 
+#: src/analysis/tool-meta.ts
+msgid "涨停与连板"
+msgstr "涨停与连板"
+
 #: src/connections/dataset-names.ts
 msgid "涨停价"
 msgstr "涨停价"
@@ -13360,6 +13373,10 @@ msgstr "盘前"
 #: src/analysis/board.ts
 msgid "盘前、盘中、盘后三个页签：盘前准备、盘中一屏、盘后复盘各一整屏"
 msgstr "盘前、盘中、盘后三个页签：盘前准备、盘中一屏、盘后复盘各一整屏"
+
+#: src/analysis/tool-meta.ts
+msgid "盘前与外盘"
+msgstr "盘前与外盘"
 
 #: src/analysis/tools.ts
 msgid "盘前由 Agent 用前一交易日的数据写：盘面、题材与梯队、开盘看什么；每句带来源，人接受才生效"
@@ -15266,6 +15283,10 @@ msgstr "资产"
 msgid "market.query.legend.class"
 msgstr "资产类别"
 
+#: src/analysis/tool-meta.ts
+msgid "资讯与稿件"
+msgstr "资讯与稿件"
+
 #: src/analysis/ashare-tools.ts
 msgid "资金"
 msgstr "资金"
@@ -15274,6 +15295,10 @@ msgstr "资金"
 #: packages/execution/src/gateway.ts
 msgid "execution.paper.insufficientCash"
 msgstr "资金不够：这张单要 {need} {currency}（含佣金），可用资金只有 {available} {currency}"
+
+#: src/analysis/tool-meta.ts
+msgid "资金与龙虎榜"
+msgstr "资金与龙虎榜"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
@@ -16660,6 +16685,10 @@ msgstr "选第 7 个选项"
 msgid "hotkey.request.choose.8.name"
 msgstr "选第 8 个选项"
 
+#: src/analysis/tool-meta.ts
+msgid "选股与回顾"
+msgstr "选股与回顾"
+
 #: src/analysis/board.ts
 msgid "选股分析"
 msgstr "选股分析"
@@ -17056,6 +17085,10 @@ msgstr "题材"
 #: src/analysis/ashare-tools.ts
 msgid "题材 × 最近 5 个交易日，格子里是当天的涨停只数，看资金在题材之间怎么换手"
 msgstr "题材 × 最近 5 个交易日，格子里是当天的涨停只数，看资金在题材之间怎么换手"
+
+#: src/analysis/tool-meta.ts
+msgid "题材与板块"
+msgstr "题材与板块"
 
 #: src/connections/alice-sim.ts
 msgid "题材与梯队"

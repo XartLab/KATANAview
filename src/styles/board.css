@@ -331,6 +331,19 @@
   overflow: auto;
   list-style: none;
 }
+.kc-board-library-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 组件库按分类分组（#2194）：分类名是一行小号灰字，贴着下面那一组。 */
+.kc-board-library-group-name {
+  margin: 0;
+  padding: 8px 6px 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
 .kc-board-library-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

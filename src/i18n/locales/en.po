@@ -5165,6 +5165,7 @@ msgid "market.scope.global.name"
 msgstr "Global"
 
 #: src/analysis/board.ts
+#: src/analysis/tool-meta.ts
 msgid "全球与期货"
 msgstr "Global and futures"
 
@@ -7680,6 +7681,10 @@ msgstr "Commodities"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "大小来自"
 msgstr "Size by"
+
+#: src/analysis/tool-meta.ts
+msgid "大盘与情绪"
+msgstr "Market and sentiment"
 
 #: src/analysis/board.ts
 msgid "大盘云图"
@@ -11572,6 +11577,10 @@ msgstr "Concept boards laid out by market cap and colored by change"
 msgid "榜单"
 msgstr "Lists"
 
+#: src/analysis/tool-meta.ts
+msgid "榜单与异动"
+msgstr "Rankings and movers"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.sim.mark"
@@ -12719,6 +12728,10 @@ msgstr ""
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
 msgstr "The limit-up, broken, limit-down and previous limit-up pools in one drop-down; click a row to link"
 
+#: src/analysis/tool-meta.ts
+msgid "涨停与连板"
+msgstr "Limit-ups and boards"
+
 #: src/connections/dataset-names.ts
 msgid "涨停价"
 msgstr ""
@@ -13360,6 +13373,10 @@ msgstr "Pre-market"
 #: src/analysis/board.ts
 msgid "盘前、盘中、盘后三个页签：盘前准备、盘中一屏、盘后复盘各一整屏"
 msgstr "Three tabs, pre-market, intraday and post-market: one full screen each"
+
+#: src/analysis/tool-meta.ts
+msgid "盘前与外盘"
+msgstr "Pre-market and overseas"
 
 #: src/analysis/tools.ts
 msgid "盘前由 Agent 用前一交易日的数据写：盘面、题材与梯队、开盘看什么；每句带来源，人接受才生效"
@@ -15266,6 +15283,10 @@ msgstr "Assets"
 msgid "market.query.legend.class"
 msgstr "Asset class"
 
+#: src/analysis/tool-meta.ts
+msgid "资讯与稿件"
+msgstr "News and briefs"
+
 #: src/analysis/ashare-tools.ts
 msgid "资金"
 msgstr "Money"
@@ -15274,6 +15295,10 @@ msgstr "Money"
 #: packages/execution/src/gateway.ts
 msgid "execution.paper.insufficientCash"
 msgstr ""
+
+#: src/analysis/tool-meta.ts
+msgid "资金与龙虎榜"
+msgstr "Fund flow and dragon-tiger list"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
@@ -16660,6 +16685,10 @@ msgstr "Choose option 7"
 msgid "hotkey.request.choose.8.name"
 msgstr "Choose option 8"
 
+#: src/analysis/tool-meta.ts
+msgid "选股与回顾"
+msgstr "Screening and history"
+
 #: src/analysis/board.ts
 msgid "选股分析"
 msgstr "Stock screening"
@@ -17056,6 +17085,10 @@ msgstr "Theme"
 #: src/analysis/ashare-tools.ts
 msgid "题材 × 最近 5 个交易日，格子里是当天的涨停只数，看资金在题材之间怎么换手"
 msgstr "Themes by the last 5 trading days, with each day's limit-up count in the cell, to see how money rotates between themes"
+
+#: src/analysis/tool-meta.ts
+msgid "题材与板块"
+msgstr "Themes and sectors"
 
 #: src/connections/alice-sim.ts
 msgid "题材与梯队"
