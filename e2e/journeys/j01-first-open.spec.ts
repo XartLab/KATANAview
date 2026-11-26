@@ -197,16 +197,17 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
     await expect(tour).toBeVisible()
   })
 
-  await test.step('4. 第 2 步贴第一个格子的联动组色点；往那一格加一个面板，头部多出页签、色点往右挪，高亮框和卡片一起挪过去。', async () => {
+  await test.step('4. 第 2 步贴第一个格子的联动组色点；往那一格加一个面板，页签独占头部第一行、色点连同工具条落到第二行（往下挪一行，#2357），高亮框和卡片一起挪过去。', async () => {
     await next.click()
     await expect(tour).toContainText('第 2 步，共 3 步')
     await expect.poll(() => cardHugsRing(page)).toBe(true)
-    const before = (await card.boundingBox())!.x
+    const before = (await card.boundingBox())!.y
     await page.getByRole('button', { name: '新建' }).click()
     await page.getByRole('menuitem', { name: '新面板' }).click()
     await page.getByRole('menuitem', { name: 'Smart Tape', exact: true }).click()
     await expect(page.getByRole('tab', { name: /^Smart Tape/ })).toBeVisible()
-    await expect.poll(async () => (await card.boundingBox())!.x - before).toBeGreaterThan(50)
+    // 多出的一行就是标题栏的高（32）；量卡片往下挪了多少。
+    await expect.poll(async () => (await card.boundingBox())!.y - before).toBeGreaterThan(20)
     await expect.poll(() => cardHugsRing(page)).toBe(true)
   })
 
