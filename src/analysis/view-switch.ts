@@ -35,6 +35,10 @@ const VIEW_NAMES: Readonly<Record<string, ReturnType<typeof msg>>> = {
   Calendar: msg`日历`,
   Rating: msg`评级`,
   Sparkline: msg`迷你图`,
+  MarketPulse: msg`市场全景`,
+  ThemeCards: msg`题材卡`,
+  LimitTimeline: msg`涨停时间线`,
+  Sentiment: msg`情绪温度`,
 }
 
 /** 组件在界面上的名字；没登记的原样写组件名。 */

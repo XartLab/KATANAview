@@ -214,7 +214,7 @@ const ColumnSchema = z
       .enum(CELL_ITEMS)
       .optional()
       .describe(
-        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股专用：streak 连板（值是板数，或「首板」「3天2板」这类文字）、limitStatus 涨停状态（sealed 封板、resealed 回封、broken 炸板、limitDown 跌停、oneWord 一字、auctionLimit 竞价涨停；别的值照 map 写成文字）、board 板块标（值是股票代码，画 20cm、30cm、北交所、ST；主板不画）',
+        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）',
       ),
     tones: z
       .record(z.enum(BADGE_TONES))
@@ -225,7 +225,7 @@ const ColumnSchema = z
     unitKey: z.string().optional().describe('数后接这一行哪个字段当单位（4.3 接 % 写成 4.3%）'),
     toneVs: z.string().optional().describe('跟这一行哪个字段比：大涨色、小跌色（公布值比预期）'),
     channel: z.enum(CELL_CHANNELS).optional().describe('点这一格把值写进联动通道（题材列写 sector）'),
-    nameKey: z.string().optional().describe('board 列：用这一行哪个字段的名字认 ST（名称以 ST 开头）；不给只按代码认'),
+    nameKey: z.string().optional().describe('board 列：用哪个字段的名字认 ST'),
     rules: z
       .array(
         z
@@ -234,16 +234,14 @@ const ColumnSchema = z
             gte: z.number().optional().describe('大于等于'),
             lt: z.number().optional().describe('小于'),
             lte: z.number().optional().describe('小于等于'),
-            tone: z.enum(RULE_TONES).describe('满足时字的色调：up 涨色、down 跌色、muted 次要灰；不收色值'),
-            fill: z.boolean().optional().describe('整格铺底色（只有 up、down 有底色）'),
+            tone: z.enum(RULE_TONES).describe('色调（不收色值）'),
+            fill: z.boolean().optional().describe('整格铺底色'),
           })
           .strict(),
       )
       .max(6)
       .optional()
-      .describe(
-        '规则上色：按这一格的数，第一条满足的生效（条件写在同一条里要都满足）；只用在数列上，如封单额大于 1 亿写 { "gte": 1e8, "tone": "up" }',
-      ),
+      .describe('规则上色：第一条满足的生效，如 { "gte": 1e8, "tone": "up" }'),
   })
   .strict()
 
