@@ -2205,6 +2205,10 @@ msgstr "Trades are not connected to China A-share public data in this version"
 msgid "A 股复权因子"
 msgstr "A-share adjustment factors"
 
+#: src/workspace/templates.ts
+msgid "A 股复盘"
+msgstr "A-share review"
+
 #: src/connections/agent-trust.ts
 msgid "A 股快照"
 msgstr "A-share snapshot"
@@ -4414,6 +4418,11 @@ msgstr "Trading"
 msgid "panel.trades.title"
 msgstr "Trades"
 
+#: src/workspace/templates.ts
+msgctxt "工作区模板名"
+msgid "交易"
+msgstr "Trading"
+
 #: src/shell/SymbolSearch.tsx
 msgid "交易场所"
 msgstr "Exchange"
@@ -4445,10 +4454,6 @@ msgstr "Trading locked (reduce-only): no new positions or adding to them. Closin
 #: src/shell/PendingQueueDialog.tsx
 msgid "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
 msgstr "Trading locked (reduce-only): orders that add to a position are rejected on accept. Unlock it in the top bar first."
-
-#: src/workspace/templates.ts
-msgid "交易布局"
-msgstr "Trading layout"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -13367,6 +13372,10 @@ msgstr "100-day new highs"
 msgid "的副本"
 msgstr "copy"
 
+#: src/workspace/templates.ts
+msgid "监控"
+msgstr "Monitor"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "盖在当前主题上的一套颜色，来自已装的扩展；没有扩展带配色时这里选不了"
@@ -15670,6 +15679,10 @@ msgstr "Running with errors"
 #: src/panels/catalog.ts
 msgid "panel.runCenter.title"
 msgstr "Run Center"
+
+#: src/workspace/templates.ts
+msgid "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
+msgstr "Run Center, Inbox, Positions / Orders / Accounts tabs and a small chart: see how the system is doing and what needs attention first"
 
 #: src/shell/packs-model.ts
 msgid "运行器"

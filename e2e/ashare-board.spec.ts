@@ -6,7 +6,7 @@ import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 
 // 「A 股盘面」模板（#1945，#448 的验收）：整个应用连测试车道的模拟 A 股数据（cn.* 数据集，2026-09-30 周三 20:00 北京时间，交易日已收盘）。
-// 走用户的路：新建 › 从模板新建 › A 股盘面；每格有数；换到往日、格子里的数跟着换；点板块、同组的涨停梯队筛到这个板块；断开数据源、每格写原因。
+// 走用户的路：新建 › 从模板新建 › A 股复盘（#2355 前叫「A 股盘面」）；每格有数；换到往日、格子里的数跟着换；点板块、同组的涨停梯队筛到这个板块；断开数据源、每格写原因。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 
 const EVENING = Date.parse('2026-09-30T20:00:00+08:00')
@@ -30,7 +30,7 @@ async function connect(page: Page) {
   await page.getByRole('button', { name: '连接模拟行情' }).click()
 }
 
-async function openBoard(page: Page, template = 'A 股盘面') {
+async function openBoard(page: Page, template = 'A 股复盘') {
   await connect(page)
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
@@ -67,7 +67,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await openBoard(page)
 
   await expect(
-    page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: /A 股盘面/ }),
+    page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: /A 股复盘/ }),
   ).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('.kc-pane')).toHaveCount(1)
   const tiles = board(page).locator('.kc-board-tile')

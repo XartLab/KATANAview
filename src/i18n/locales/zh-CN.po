@@ -2205,6 +2205,10 @@ msgstr "A 股公开数据这一版还没接逐笔"
 msgid "A 股复权因子"
 msgstr "A 股复权因子"
 
+#: src/workspace/templates.ts
+msgid "A 股复盘"
+msgstr "A 股复盘"
+
 #: src/connections/agent-trust.ts
 msgid "A 股快照"
 msgstr "A 股快照"
@@ -4414,6 +4418,11 @@ msgstr "交易"
 msgid "panel.trades.title"
 msgstr "交易"
 
+#: src/workspace/templates.ts
+msgctxt "工作区模板名"
+msgid "交易"
+msgstr "交易"
+
 #: src/shell/SymbolSearch.tsx
 msgid "交易场所"
 msgstr "交易场所"
@@ -4445,10 +4454,6 @@ msgstr "交易已锁定（只许减仓）：不能开仓、加仓，可以平仓
 #: src/shell/PendingQueueDialog.tsx
 msgid "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
 msgstr "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
-
-#: src/workspace/templates.ts
-msgid "交易布局"
-msgstr "交易布局"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -13367,6 +13372,10 @@ msgstr "百日新高家数"
 msgid "的副本"
 msgstr "的副本"
 
+#: src/workspace/templates.ts
+msgid "监控"
+msgstr "监控"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "盖在当前主题上的一套颜色，来自已装的扩展；没有扩展带配色时这里选不了"
@@ -15670,6 +15679,10 @@ msgstr "运行中，有错误"
 #: src/panels/catalog.ts
 msgid "panel.runCenter.title"
 msgstr "运行中心"
+
+#: src/workspace/templates.ts
+msgid "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
+msgstr "运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理"
 
 #: src/shell/packs-model.ts
 msgid "运行器"

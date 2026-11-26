@@ -30,6 +30,14 @@
   color: var(--ink-100);
   font-weight: 500;
 }
+.kc-run-light.is-idle {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-run-light.is-idle a {
+  color: inherit;
+  text-decoration: underline;
+}
 .kc-run-detail {
   overflow: hidden;
   color: var(--ink-300);
@@ -591,4 +599,22 @@
 /* 干预记录的结果（#1261）：失败的用失败色，跟成功、已请求分开；颜色走 token，不写死。 */
 .kc-run-outcome.is-failed {
   color: var(--signal-red);
+}
+
+/* 监控里的告警与通知渠道设置：开在对话框里，不摆在运行中心正文里（#2355）。 */
+.kc-mon-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(70dvh, 560px);
+  padding: 8px var(--inset-x);
+  overflow: auto;
+}
+.kc-mon-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
 }
