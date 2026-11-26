@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { formatCnAmount } from '@katana-ui/react/cn'
 import type { DatasetField } from '@katanaview/market/wire/dataset'
 import { i18n } from '../i18n/i18n'
 import { formatHourMinute, formatMonthDayMinute, formatTime } from '../time/format'
@@ -8,7 +9,17 @@ import type { DisplayZone } from '../time/zone-core'
 // 分析组件里数字的写法。比例一律是小数（平台函数的约定），按「百分比」显示时才乘 100。
 // 没有值（还没到、算不出来）写「—」，不写 0；取不到（#442）照原样写原因。
 
-export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time', 'clock', 'datetime'] as const
+export const VALUE_FORMATS = [
+  'price',
+  'percent',
+  'number',
+  'compact',
+  'cnAmount',
+  'auto',
+  'time',
+  'clock',
+  'datetime',
+] as const
 export type ValueFormat = (typeof VALUE_FORMATS)[number]
 
 export type Formatted = { text: string; tone?: 'up' | 'down'; unavailable?: boolean; stale?: Stale }
@@ -69,17 +80,28 @@ function compact(value: number): string {
 }
 
 /**
+ * A 股的金额写成万 / 亿（formatCnAmount，KatanaUI 的 A 股件包）：1.23亿、4,567万；负数用 −，signed 的正数带 +。
+ * 取不到（null、NaN）不会走到这里（formatValue 已写「—」）。升到 KatanaUI v0.4.0 后表格的金额列换原生 cnAmount 列类型（#2352），
+ * 读数与别处仍用这个函数。
+ */
+export function cnAmountText(value: number, withSign = false): string {
+  const body = formatCnAmount(Math.abs(value))
+  return value < 0 ? `${MINUS}${body}` : withSign && value > 0 ? `+${body}` : body
+}
+
+/**
  * tone：百分比默认按正负上色（涨绿跌红）；signed 让别的格式也带正负号与颜色。
- * auto 照大小挑：一百万以上紧凑写（1.2M），以下按价格写；time 是毫秒时间戳，按显示时区写成时分秒，clock 只写时分。
+ * auto 照大小挑：一百万以上紧凑写（1.2M），以下按价格写；cnAmount 是 A 股的万 / 亿，cn 为真时 compact 与 auto 里的紧凑写法也写成万 / 亿
+ * （A 股数据集 cn.* 的金额与读数，别的市场不动）；time 是毫秒时间戳，按显示时区写成时分秒，clock 只写时分。
  * zone：时刻按这个时区写，不给是全局显示时区（A 股的表给交易所的时区，见 time/zone.ts 的 datasetZone）。
  */
 export function formatValue(
   value: unknown,
   format: ValueFormat = 'number',
-  { digits, signed: withSign, zone }: { digits?: number; signed?: boolean; zone?: DisplayZone } = {},
+  { digits, signed: withSign, zone, cn }: { digits?: number; signed?: boolean; zone?: DisplayZone; cn?: boolean } = {},
 ): Formatted {
   if (isStaleValue(value))
-    return { ...formatValue(value.value, format, { digits, signed: withSign, zone }), stale: value.stale }
+    return { ...formatValue(value.value, format, { digits, signed: withSign, zone, cn }), stale: value.stale }
   if (isUnavailable(value)) return { text: renderProblem(value.unavailable, i18n), unavailable: true }
   if (typeof value !== 'number' || !Number.isFinite(value)) return { text: DASH }
   if (format === 'time') return { text: formatTime(value, false, zone) }
@@ -88,6 +110,8 @@ export function formatValue(
   if (format === 'datetime') return { text: formatMonthDayMinute(value, zone) }
   const kind = format === 'auto' ? (Math.abs(value) >= 1e6 ? 'compact' : 'price') : format
   const sign = withSign ?? kind === 'percent'
+  if (kind === 'cnAmount' || (cn && kind === 'compact'))
+    return { text: cnAmountText(value, sign), ...(sign ? { tone: toneOf(value) } : {}) }
   const size = Math.abs(value)
   const body =
     kind === 'percent'

@@ -250,6 +250,10 @@
   outline-offset: -1px;
 }
 
+/* 淡字：不是涨停状态的那一格（梯队里「没涨停」） */
+.kc-an-cell-muted {
+  color: var(--ink-300);
+}
 .kc-an-badge {
   display: inline-flex;
   align-items: center;
@@ -1039,4 +1043,52 @@
 .kc-tool-channel-clear:hover {
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-100);
+}
+
+/* 悬停小卡（#2194，adapters/CnViews.tsx 的 HoverLayer）：题材卡成员与涨停时间线个股卡停 400ms 出的补充信息。
+   皮肤照弹层（shell.css 的 .kc-tour-pop 写了出处）：7% 白边、overlay 圆角、浮层阴影；不挡鼠标，宽 280。 */
+.kc-an-hover-root {
+  display: contents;
+}
+.kc-an-hovercard {
+  position: fixed;
+  z-index: 50;
+  width: 280px;
+  padding: var(--space-3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  background: var(--bg-400);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  pointer-events: none;
+}
+.kc-an-hovercard-title {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+.kc-an-hovercard dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.kc-an-hovercard dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.kc-an-hovercard dt {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-an-hovercard dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }

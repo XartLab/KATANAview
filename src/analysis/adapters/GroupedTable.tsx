@@ -28,6 +28,7 @@ export function GroupedTable({
   rowLabel,
   pick,
   exchangeZone,
+  cn,
 }: {
   columns: readonly TableColumn[]
   groups: readonly RowGroup[]
@@ -40,6 +41,8 @@ export function GroupedTable({
   pick?: CellPick
   /** 同 DataTable：表里的钟点属于哪个交易所时区。 */
   exchangeZone?: string | null
+  /** 同 DataTable：A 股的表金额写万 / 亿。 */
+  cn?: boolean
 }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const toggle = (key: string) =>
@@ -102,6 +105,7 @@ export function GroupedTable({
       rowLabel={rowLabel}
       pick={pick}
       exchangeZone={exchangeZone}
+      cn={cn}
     />
   )
 }

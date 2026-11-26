@@ -80,6 +80,10 @@ export const COMPONENT_NAMES: readonly string[] = [
   'Calendar',
   'Rating',
   'Button',
+  'MarketPulse',
+  'ThemeCards',
+  'LimitTimeline',
+  'Sentiment',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -119,6 +123,9 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Treemap: ['rows'],
   Waterfall: ['rows'],
   Sparkline: ['values'],
+  ThemeCards: ['rows'],
+  LimitTimeline: ['rows'],
+  Sentiment: ['score'],
 }
 
 /** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */
@@ -291,6 +298,40 @@ function checkHeadlineValue(part: unknown, at: string): Problem[] {
 }
 
 /**
+ * A 股件（#2194）里嵌在对象里的显示数据：MarketPulse 的 counts、readings 的每一项与 distribution.rows，ThemeCards 与 LimitTimeline 的 members.rows、amounts.rows，
+ * Sentiment 的 today、yesterday 的每一项，都只能来自平台函数，不能写死或绑到数据模型。
+ */
+const CN_NESTED_CALLS: Readonly<Record<string, readonly (readonly string[])[]>> = {
+  MarketPulse: [['distribution', 'rows']],
+  ThemeCards: [['members', 'rows']],
+  LimitTimeline: [['amounts', 'rows']],
+}
+const CN_VALUE_MAPS: Readonly<Record<string, readonly string[]>> = {
+  MarketPulse: ['counts', 'readings'],
+  Sentiment: ['today', 'yesterday'],
+}
+const isCall = (value: unknown): boolean => isObject(value) && typeof value.call === 'string'
+
+function checkCnPieces(item: AnalysisComponent): Problem[] {
+  const component = String(item.component)
+  const problems: Problem[] = []
+  const bad = (name: string) =>
+    problems.push(msg`组件 ${item.id} 的 ${name} 要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
+  for (const path of CN_NESTED_CALLS[component] ?? []) {
+    const outer = item[path[0]]
+    if (isObject(outer) && !isCall(outer[path[1]])) bad(path.join('.'))
+  }
+  for (const prop of CN_VALUE_MAPS[component] ?? []) {
+    const map = item[prop]
+    if (map === undefined) continue
+    if (!isObject(map)) bad(prop)
+    else for (const [key, value] of Object.entries(map)) if (!isCall(value)) bad(`${prop}.${key}`)
+  }
+  if (component === 'MarketPulse' && !isObject(item.counts)) bad('counts')
+  return problems
+}
+
+/**
  * Histogram 分好档的汇总行（summary，#2192）：DistributionBars 只按涨 / 平 / 跌三种色调加家数，一种色调一项，次序固定为涨、平、跌。
  * 写成 warn 的项没有对应的汇总、同一色调写两项时后一项盖掉前一项，画出来跟写的不一样，所以在渲染前拦下来。
  */
@@ -365,6 +406,7 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     if (item.component === 'Plot') problems.push(...checkPlot(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'Histogram') problems.push(...checkHistogram(item as AnalysisComponent, `/components/${i}`))
     problems.push(...checkCardDisplay(item as AnalysisComponent))
+    problems.push(...checkCnPieces(item as AnalysisComponent))
     if (item.component === 'NumberInput' || item.component === 'Select' || item.component === 'DateRange')
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {
