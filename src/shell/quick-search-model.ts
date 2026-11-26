@@ -59,6 +59,7 @@ export type QuickSearchRun =
   | { type: 'addPanel'; kind: PanelKind; settings?: Settings }
   | { type: 'dialog'; dialog: ShellDialog }
   | { type: 'layout'; command: LayoutCommand }
+  | { type: 'resetLayout' }
   | { type: 'workspace'; id: string }
 
 export type QuickSearchEntry = {
@@ -289,6 +290,13 @@ export function quickSearchEntries(sources: QuickSearchSources): QuickSearchEntr
       run: { type: 'layout', command: { op: 'preset', preset: preset.id } },
     })
   }
+  out.push({
+    id: 'command:resetLayout',
+    kind: 'command',
+    title: t`恢复默认布局…`,
+    aliases: ['reset layout', 'restore default layout', 'default layout', t`重置布局`],
+    run: { type: 'resetLayout' },
+  })
   for (const workspace of sources.workspaces ?? [])
     out.push({
       id: `workspace:${workspace.id}`,
@@ -415,6 +423,8 @@ export type QuickSearchDeps = {
   openDialog: (dialog: ShellDialog) => void
   /** 对聚焦的格子做布局命令（经控制器，跟格子菜单同一个入口）。 */
   layout: (command: LayoutCommand) => ActionResult
+  /** 恢复当前工作区的默认布局：先弹确认框（框由外壳挂着）；不能恢复（来源不知道）时返回原因。 */
+  resetLayout: () => ActionResult
   /** 请这个窗口切到那个工作区（controller.requestWorkspace，要先拿到工作区的锁，所以是 Promise）。 */
   openWorkspace: (id: string) => Promise<ActionResult>
 }
@@ -443,6 +453,8 @@ export function runQuickSearch(run: QuickSearchRun, deps: QuickSearchDeps): Acti
       return { ok: true }
     case 'layout':
       return deps.layout(run.command)
+    case 'resetLayout':
+      return deps.resetLayout()
     case 'workspace':
       return deps.openWorkspace(run.id)
   }

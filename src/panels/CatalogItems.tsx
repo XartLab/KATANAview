@@ -5,7 +5,7 @@ import { inputClass } from '../ui/TextInput'
 import { Pin } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Settings } from './kit/types'
-import { type CatalogEntry, type CatalogItem, type PanelKind } from './catalog'
+import { catalogOff, type CatalogEntry, type CatalogItem, type PanelKind } from './catalog'
 import { useCatalogHost } from './catalog-host'
 import { catalogSettings } from './catalog-settings'
 import { catalogKey, catalogSections, type CatalogSection } from './catalog-view'
@@ -61,16 +61,27 @@ export function CatalogItems({
     [entries, market, query],
   )
   const row = (item: CatalogItem): ReactNode => {
+    const at = host?.open.get(catalogKey(item))
+    // 不适用当前市场的、单例已经有一份的：照样列出来，置灰不可选，悬停 / 聚焦写原因（#2348，OKX 的做法）。
+    const off = catalogOff(item, market, at !== undefined)
+    const reason = off === 'market' ? t`组件不适用于当前市场` : off === 'singleton' ? t`已添加此组件` : undefined
+    const reasonId = `${ids}-off-${catalogKey(item)}`
     const isPinned = pinned?.includes(item.kind) ?? false
     const pinTip = isPinned
       ? t({ message: '取消固定', context: 'tooltip' })
       : t({ message: '固定到工具栏', context: 'tooltip' })
-    const at = host?.open.get(catalogKey(item))
-    const drag = draggable ? host?.drag : null
+    const drag = draggable && !off ? host?.drag : null
     return (
       <div className="kc-tool-menu-row" key={catalogKey(item)}>
         <Menu.Item
-          onSelect={() => onPick(item.kind, catalogSettings(item))}
+          onSelect={(event) => {
+            // 置灰的项不关菜单、不新开：用 aria-disabled 而不是 Radix 的 disabled，这样键盘还能走到它读到原因。
+            if (off) event.preventDefault()
+            else onPick(item.kind, catalogSettings(item))
+          }}
+          aria-disabled={off ? true : undefined}
+          aria-describedby={off ? reasonId : undefined}
+          data-catalog-off={off ?? undefined}
           onPointerDown={
             drag
               ? (event) => {
@@ -90,6 +101,11 @@ export function CatalogItems({
         >
           <MenuItemLabel>{item.name}</MenuItemLabel>
           {!isBuilt(item.kind) && <MenuItemHint>{t`未实装`}</MenuItemHint>}
+          {reason && (
+            <MenuItemHint id={reasonId} className="kc-catalog-reason">
+              {reason}
+            </MenuItemHint>
+          )}
           {item.pack && (
             <MenuItemHint>{item.pack.builtin ? t`内置` : `${item.pack.id} ${item.pack.version ?? ''}`}</MenuItemHint>
           )}
@@ -135,9 +151,11 @@ export function CatalogItems({
       </Menu.Group>
     )
   }
-  const items = () => [
-    ...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([data-disabled]):not(.kc-catalog-open)') ??
-      []),
+  // 置灰的项（data-catalog-off）：↑ ↓ 走得到（读得到原因），Enter 选「第一项」时跳过它们。
+  const items = (selectable = false) => [
+    ...(list.current?.querySelectorAll<HTMLElement>(
+      `[role="menuitem"]:not([data-disabled]):not(.kc-catalog-open)${selectable ? ':not([data-catalog-off])' : ''}`,
+    ) ?? []),
   ]
   // 行尾的小钮（已开、固定）不在 ↑ ↓ 的顺序里（main 上的行为，Base UI 的图钉不进方向键顺序）。Radix 的菜单把它们当普通菜单项收进来了，
   // 又没有「跳过」的选项（方向键由每个菜单项自己的 onKeyDown 处理，所以在捕获阶段先截住），所以 ↑ ↓ 在这里自己走一遍只含正文项的顺序（到头回绕，同 Radix）；→ 从正文项进行尾的小钮，← 回来，Enter / 空格按下它。
@@ -193,7 +211,7 @@ export function CatalogItems({
               items()[0]?.focus()
             } else if (event.key === 'Enter') {
               event.preventDefault()
-              items()[0]?.click()
+              items(true)[0]?.click()
             }
             // 其余按键留在输入框里：不让它冒到菜单，Radix 的按字母跳项会把焦点抢走。
             if (event.key !== 'Escape') event.stopPropagation()

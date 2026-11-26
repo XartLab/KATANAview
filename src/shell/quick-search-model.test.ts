@@ -67,6 +67,14 @@ describe('命令搜索：条目', () => {
     }
   })
 
+  it('「恢复默认布局」是一条命令：搜得到（中英文别名），选中走 resetLayout', () => {
+    expect(first('恢复默认')).toMatchObject({ id: 'command:resetLayout', run: { type: 'resetLayout' } })
+    expect(first('reset layout')?.id).toBe('command:resetLayout')
+    expect(quickSearchEntries({ ...SOURCES, chart: false }).some((entry) => entry.id === 'command:resetLayout')).toBe(
+      true,
+    )
+  })
+
   it('id 不重复（「最近」按 id 存）', () => {
     expect(new Set(entries.map((entry) => entry.id)).size).toBe(entries.length)
   })
@@ -185,6 +193,7 @@ describe('命令搜索：对哪张图、怎么做', () => {
       addPanel: vi.fn((kind: string) => (kind === 'full' ? null : `w-${kind}`)),
       openDialog: vi.fn(),
       layout: vi.fn(() => ({ ok: true }) as const),
+      resetLayout: vi.fn(() => ({ ok: true }) as const),
       openWorkspace: vi.fn(async () => ({ ok: true }) as const),
     }
     return { calls, value }
@@ -333,10 +342,13 @@ describe('命令搜索：布局与工作区', () => {
       addPanel: () => null,
       openDialog: () => {},
       layout: vi.fn(() => ({ ok: true }) as const),
+      resetLayout: vi.fn(() => ({ ok: true }) as const),
       openWorkspace: vi.fn(async () => ({ ok: true }) as const),
     }
     expect(runQuickSearch({ type: 'layout', command: { op: 'merge', direction: 'up' } }, value)).toEqual({ ok: true })
     expect(value.layout).toHaveBeenCalledWith({ op: 'merge', direction: 'up' })
+    expect(runQuickSearch({ type: 'resetLayout' }, value)).toEqual({ ok: true })
+    expect(value.resetLayout).toHaveBeenCalledOnce()
     value.openWorkspace = vi.fn(async () => ({ ok: false, message: '在别的窗口' }) as const)
     expect(await runQuickSearch({ type: 'workspace', id: 'ws-2' }, value)).toEqual({ ok: false, message: '在别的窗口' })
   })

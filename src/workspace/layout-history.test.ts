@@ -266,6 +266,21 @@ describe('恢复默认布局（#2278）', () => {
     expect(shape(controller.activeWorkspace().layout)).toEqual(changed)
   })
 
+  it('只动要恢复的那个工作区：别的工作区的格子与面板原样', () => {
+    const controller = createConsoleController(memory())
+    const first = controller.store.state.workspace.activeWorkspaceId
+    const second = controller.cloneWorkspaceTab('ws-clone', first)!
+    const at = (id: string) => controller.store.state.workspace.workspaces.find((item) => item.id === id)!
+    controller.closePane(first, 'p2')
+    controller.closePane(second, 'p3')
+    const untouched = structuredClone(at(second))
+
+    expect(controller.resetLayout(first)).toEqual({ ok: true })
+    expect(at(first).layout.panes).toHaveLength(4)
+    expect(at(second)).toEqual(untouched)
+    expect(controller.store.state.layoutHistory[second]?.undo ?? 0).toBe(1)
+  })
+
   it('从模板新建的回到那份模板；空白新建的、旧存档里的不知道来源，不能恢复', () => {
     const controller = createConsoleController(memory(serializeWorkspaceState(emptyWorkspaceState())))
     const blank = controller.store.state.workspace.activeWorkspaceId

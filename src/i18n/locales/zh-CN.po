@@ -8530,6 +8530,10 @@ msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}，{2, plural, other
 msgid "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
 msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
 
+#: src/panels/CatalogItems.tsx
+msgid "已添加此组件"
+msgstr "已添加此组件"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "已用 {used}"
 msgstr "已用 {used}"
@@ -9296,6 +9300,7 @@ msgid "恢复默认布局"
 msgstr "恢复默认布局"
 
 #: src/shell/App.tsx
+#: src/shell/quick-search-model.ts
 #: src/shell/WorkspaceMenu.tsx
 msgid "恢复默认布局…"
 msgstr "恢复默认布局…"
@@ -9641,6 +9646,10 @@ msgstr "把图表摆到 {symbol} 的一段时间"
 #: src/agent/ops.ts
 msgid "把工作区「{name}」换成 Agent 交的布局"
 msgstr "把工作区「{name}」换成 Agent 交的布局"
+
+#: src/agent/ops.ts
+msgid "把工作区「{workspace}」恢复成默认布局"
+msgstr "把工作区「{workspace}」恢复成默认布局"
 
 #: src/agent/ops.ts
 msgid "把工作区「{workspace}」的图表排成 {preset}"
@@ -13994,6 +14003,10 @@ msgstr "组件 id 重复：{0}"
 msgid "组件不在目录里"
 msgstr "组件不在目录里"
 
+#: src/panels/CatalogItems.tsx
+msgid "组件不适用于当前市场"
+msgstr "组件不适用于当前市场"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "组件出错"
 msgstr "组件出错"
@@ -16857,6 +16870,10 @@ msgstr "重置图表视图"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "重置存档"
 msgstr "重置存档"
+
+#: src/shell/quick-search-model.ts
+msgid "重置布局"
+msgstr "重置布局"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
