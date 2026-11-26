@@ -677,8 +677,10 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`上面一条市场全景，中间按题材归并的涨停卡（催化、成员、涨停原因），下面涨停时间线与连板梯队`,
     () => [
       tile('pulse', [0, 0, 40, 5], ['cn-market-pulse'], 'masthead'),
-      tile('themes', [0, 5, 40, 10], ['cn-themes'], 'lead'),
-      tile('flow', [0, 15, 40, 9], ['cn-limit-up-feed', 'cn-limit-ladder']),
+      // 题材卡 7 行、时间线与梯队 12 行：原来题材卡 10 行，模拟行情下卡只有两三行成员，卡下面空了一大块（2026-11-27 在 1600 × 900 看到，
+      // 一行约 33px，两三成员的卡约 160–200px）；真实行情下成员多的卡超出这一格，格子里自己滚，不撑高。
+      tile('themes', [0, 5, 40, 7], ['cn-themes'], 'lead'),
+      tile('flow', [0, 12, 40, 12], ['cn-limit-up-feed', 'cn-limit-ladder']),
     ],
   ),
   builtIn(
