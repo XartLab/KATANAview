@@ -1911,26 +1911,42 @@ describe('首屏默认工作区（#2355：新用户第一屏是监控）', () =>
     expect(controller.activeWorkspace().origin).toEqual({ kind: 'default' })
   })
 
-  it('首屏模板：跨市场与加密是监控；A 股新标签仍是全市场看板；没有美股这个市场范围', () => {
+  it('存档坏了（读不出，状态 invalid）重来也是监控：首屏与新用户一样，来源是监控模板，存档没被改写', () => {
+    const storage = memory()
+    const broken = JSON.stringify({ ...JSON.parse(serializeWorkspaceState(initialWorkspaceState())), version: 1 })
+    storage.setItem(WORKSPACE_STORAGE_KEY, broken)
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.archiveStatus).toBe('invalid')
+    expect(kindsOf(controller)).toEqual([['runCenter'], ['positions', 'orders', 'accounts'], ['inbox'], ['chart']])
+    expect(controller.activeWorkspace().origin).toEqual({ kind: 'template', template: 'monitor' })
+    expect(storage.data.get(WORKSPACE_STORAGE_KEY)).toBe(broken)
+    // 乱存的不是 JSON 也一样
+    const garbage = memory()
+    garbage.setItem(WORKSPACE_STORAGE_KEY, 'not json')
+    const again = createConsoleController(garbage)
+    expect(again.store.state.archiveStatus).toBe('invalid')
+    expect(kindsOf(again)).toEqual([['runCenter'], ['positions', 'orders', 'accounts'], ['inbox'], ['chart']])
+  })
+
+  it('首屏模板：跨市场与加密是监控，A 股是 A 股复盘，没有美股这个市场范围；新标签的默认只有 A 股，监控不进去', () => {
     expect(FIRST_SCREEN_TEMPLATE).toEqual({ all: 'monitor', cn: 'cn-overview', crypto: 'monitor' })
-    expect(DEFAULT_TEMPLATE.all).toBeUndefined()
+    expect(DEFAULT_TEMPLATE).toEqual({ cn: 'cn-overview' })
     expect(Object.keys(FIRST_SCREEN_TEMPLATE)).not.toContain('us')
   })
 
-  it('新标签：跨市场仍是两个空格子，加密市场的新标签是监控', () => {
+  it('新标签照旧：跨市场与加密市场的新标签都是两个空格子，不是监控（首屏才是监控）', () => {
     const controller = fresh()
-    const id = controller.createWorkspace('tab-2')!
     const layoutOf = (workspaceId: string) =>
       controller.store.state.workspace.workspaces.find((item) => item.id === workspaceId)!.layout
+    const id = controller.createWorkspace('tab-2')!
     expect(layoutOf(id).panes.map((pane) => pane.widgets.length)).toEqual([0, 0])
     controller.setMarket(controller.activeWorkspace().id, 'crypto')
-    const monitor = controller.createWorkspace('tab-crypto')!
-    expect(layoutOf(monitor).panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
-      ['runCenter'],
-      ['positions', 'orders', 'accounts'],
-      ['inbox'],
-      ['chart'],
-    ])
+    const crypto = controller.createWorkspace('tab-crypto')!
+    expect(layoutOf(crypto).panes.map((pane) => pane.widgets.length)).toEqual([0, 0])
+    expect(controller.store.state.workspace.workspaces.find((item) => item.id === crypto)!.origin).not.toEqual({
+      kind: 'template',
+      template: 'monitor',
+    })
   })
 
   it('A 股语境（工作区市场是 cn）的新标签第一屏是全市场看板，没有市场深度、仓位、订单、账户（#2236）', () => {

@@ -31,17 +31,17 @@ test('J01 第一次打开：首屏是监控，连上行情图表有数；新建�
     await expect(chart(page).getByRole('button', { name: '连接模拟行情' })).toBeVisible()
   })
 
-  await test.step('1b. 运行中心像概览不像设置页：引擎没起只是一行灰字（带「怎么启动」的链接），没有停止钮、急停红钮，也没有通知渠道的表单。', async () => {
+  await test.step('1b. 运行中心像概览不像设置页：引擎没起只是一行灰字（带「怎么启动」的链接），没有停止钮，也没有通知渠道的表单；急停常驻在运行中心头上。', async () => {
     const run = main.getByRole('region', { name: /^运行中心/ })
     // 引擎没起不是故障：一行灰字，带「怎么启动」的链接，一屏内看得到，没有停止钮。
     await expect(run.getByText(/^引擎没在运行 ·/).first()).toBeInViewport()
-    await expect(run.getByRole('link', { name: '怎么启动' })).toHaveAttribute('href', /engines\.md/)
+    await expect(run.getByRole('link', { name: '怎么启动' })).toHaveAttribute('href', /docs\/user\/engine\.md/)
     await expect(run.getByRole('button', { name: '停止引擎' })).toHaveCount(0)
     // 同一件事不在底部再摆一块大卡：没有 ENGINE 卡，也没有 python 命令（命令只在链到的文档里）。
     await expect(run.getByText('katana.py')).toHaveCount(0)
     await expect(run.getByText('引擎没在运行')).toHaveCount(1)
-    // 没有在跑的实例：不摆「急停」；通知渠道的表单不在正文里（在「设置」的对话框里）。
-    await expect(run.getByRole('button', { name: '急停' })).toHaveCount(0)
+    // 急停常驻（它调全局 risk.estop()，不只停实例），监控读不到时也在；通知渠道的表单不在正文里（在「设置」的对话框里）。
+    await expect(run.getByRole('button', { name: '急停' })).toBeVisible()
     await expect(run.getByRole('button', { name: '保存渠道' })).toHaveCount(0)
     await expect(run.getByRole('textbox', { name: '渠道地址' })).toHaveCount(0)
   })
@@ -291,6 +291,52 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
     await expect.poll(atMiddle(1600, 900)).toBe(true)
     await page.setViewportSize({ width: 1200, height: 800 })
     await expect.poll(atMiddle(1200, 800)).toBe(true)
+  })
+})
+
+test('J01 工作区教程在真首屏（监控）上：三步的高亮框各套着它讲的那个元素，卡片贴在框下面', async ({ page, lane }) => {
+  void lane
+  test.setTimeout(60_000)
+  const tour = page.getByRole('dialog', { name: '工作区教程' })
+  const next = tour.getByRole('button', { name: '下一步' })
+  // 框的盒子就是目标的盒子（橙线画在盒子外面），差不到 1 像素。
+  const ringFits = async (target: string) => {
+    const [ring, box] = await Promise.all([
+      page.locator('.kc-tour-ring').boundingBox(),
+      page.locator(target).first().boundingBox(),
+    ])
+    if (!ring || !box) return false
+    return [ring.x - box.x, ring.y - box.y, ring.width - box.width, ring.height - box.height].every(
+      (delta) => Math.abs(delta) < 1,
+    )
+  }
+
+  await test.step('1. 不放存档、直接是新用户的首屏：左上是运行中心；教程停在第 1 步，框套着第一个格子（运行中心）的头部。', async () => {
+    await openApp(page, '/', { tour: true, firstScreen: true })
+    await expect(page.getByRole('main').getByRole('region', { name: /^运行中心/ })).toBeVisible()
+    await expect(tour).toContainText('第 1 步，共 3 步')
+    await expect(tour.getByRole('heading', { name: '格子与页签' })).toBeVisible()
+    await expect.poll(() => ringFits('.kc-pane .kc-panel-header')).toBe(true)
+    await expect.poll(() => cardHugsRing(page)).toBe(true)
+    // 第一个格子的头部是运行中心的，不是图表的。
+    await expect(page.locator('.kc-pane .kc-panel-header').first()).toContainText('运行中心')
+  })
+
+  await test.step('2. 第 2 步：框套着第一个看得见的联动组色点（监控首屏里是仓位那一格工具条最左边），卡片贴着框。', async () => {
+    await next.click()
+    await expect(tour).toContainText('第 2 步，共 3 步')
+    await expect.poll(() => ringFits('.kc-tool-group')).toBe(true)
+    await expect.poll(() => cardHugsRing(page)).toBe(true)
+  })
+
+  await test.step('3. 第 3 步：框套着顶栏的「布局」按钮；「完成」以后框和卡片都没了。', async () => {
+    await next.click()
+    await expect(tour).toContainText('第 3 步，共 3 步')
+    await expect.poll(() => ringFits('.kc-layout-trigger')).toBe(true)
+    await expect.poll(() => cardHugsRing(page)).toBe(true)
+    await tour.getByRole('button', { name: /^(完成|结束)$/ }).click()
+    await expect(tour).toHaveCount(0)
+    await expect(page.locator('.kc-tour-ring')).toHaveCount(0)
   })
 })
 

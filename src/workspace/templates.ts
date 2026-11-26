@@ -147,17 +147,23 @@ const watch = (): WorkspaceSpec => ({
 /**
  * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
  * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
- * 加密的新标签是「监控」（#2355，父规格 #2351 M-C）：定位是 24 小时自动化盯盘，打开先看系统怎么样、哪里要人处理。
+
+ * 监控（#2355）只管首屏、不管新标签：加密与跨市场的新标签保持原来的空白，见下面的 FIRST_SCREEN_TEMPLATE。
  * 没写的市场仍是空白新标签；交易布局留在模板菜单里（trading-desk）。
  * 市场范围里没有「美股」（MarketScope 只有美国期货）：等有了再把它加在这里，不拿美国期货顶。
  */
-export const DEFAULT_TEMPLATE: Partial<Record<MarketScope, string>> = { cn: 'cn-overview', crypto: 'monitor' }
+export const DEFAULT_TEMPLATE: Partial<Record<MarketScope, string>> = { cn: 'cn-overview' }
 
 /**
- * 第一次打开应用（没有存档、存档坏了重来）的首屏：同 DEFAULT_TEMPLATE，另外「跨市场」（新用户的第一个工作区 tab-1 是它）也是监控。
- * 跨市场不放进 DEFAULT_TEMPLATE：那是「新标签」读的，跨市场的新标签要保持空白（加面板用）；首屏才是监控。
+ * 第一次打开应用（没有存档、存档坏了重来）的首屏：首屏 = 监控，新标签照旧（用户经审查定，#2358）。
+ * 跨市场（新用户的第一个工作区 tab-1 是它）与加密都是监控，A 股仍是 A 股复盘；新标签读的是 DEFAULT_TEMPLATE，
+ * 那里只有 A 股，加密和跨市场的新标签保持原来的空白（加面板用），不是监控。
  */
-export const FIRST_SCREEN_TEMPLATE: Partial<Record<MarketScope, string>> = { ...DEFAULT_TEMPLATE, all: 'monitor' }
+export const FIRST_SCREEN_TEMPLATE: Partial<Record<MarketScope, string>> = {
+  cn: 'cn-overview',
+  crypto: 'monitor',
+  all: 'monitor',
+}
 
 /**
  * 首屏换成 FIRST_SCREEN_TEMPLATE 里的模板（#2355）：model.ts 的 defaultLayout 是枢纽文件、不动，首屏的布局由这里在读完存档后换上。
@@ -205,7 +211,8 @@ const exchange = (
 // 监控（#2355，父规格 #2351 M-C，用户 2026-11-26：第一屏看到「我的系统现在怎么样、哪里要我处理」，不是一张空 K 线）：
 // 左上大格运行中心（策略 / Agent 的状态、行情时间、异常），右上收件箱（简报、任务、告警），左下仓位 / 订单 / 账户三个页签，右下一张小图表，
 // 给「点一下仓位或告警，看这个品种」用：仓位 / 订单 / 账户与图表同在联动组 A，点一行图表就换到它。运行中心、收件箱不进联动组（它们不看单一品种）。
-// 比例是体验值，没有出处，待用户看（1920×1080 下左列约 1100 像素宽）：左 0.58 : 右 0.42；左列上 0.64（运行中心要放得下监控头、任务与实例表）；
+// 比例是体验值，没有出处也没有推导，测量票 #2361 在量（三种窗口下运行中心一屏看完的范围）；定值以那张票为准。
+// 1920×1080 下左列约 1100 像素宽：左 0.58 : 右 0.42；左列上 0.64（运行中心要放得下监控头、任务与实例表）；
 // 右列上 0.68（收件箱的列表加正文），图表只留下面约三分之一，够看走势、不抢位置。
 const alone = (kind: PanelKind): LayoutSpec => ({ panels: [{ kind }] })
 const monitor = (): WorkspaceSpec => ({

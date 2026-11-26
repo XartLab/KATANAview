@@ -464,6 +464,10 @@ msgstr "Reason"
 msgid "原因（可不填）"
 msgstr "Reason (optional)"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "去建一个"
+msgstr "create one"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunLog.tsx
 msgid "参数"
@@ -490,6 +494,10 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "另有 {beyond} 条更早的没有列出"
+msgstr "{beyond} older events are not listed"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "只停开仓"
@@ -809,8 +817,8 @@ msgid "引擎：{0}"
 msgstr "Engine: {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "引擎：没在运行"
-msgstr "Engine: not running"
+msgid "引擎：{idleLabel}"
+msgstr "Engine: {idleLabel}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
@@ -856,6 +864,10 @@ msgstr ""
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "How to start"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "怎么配"
+msgstr "How to set it up"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "急停"
@@ -1119,10 +1131,14 @@ msgstr "Time zone"
 msgid "时间"
 msgstr "Time"
 
-#. placeholder {0}: Math.min(events.length, 50)
+#. placeholder {0}: events.length
 #: src/panels/run-center/MonitorView.tsx
 msgid "显示全部 {0} 条"
 msgstr "Show all {0}"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
+msgstr "Show the latest {EVENTS_MAX} ({beyond} more not shown)"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "暂停"
@@ -1182,6 +1198,14 @@ msgid "本机服务没有配外部引擎"
 msgstr "The local service has no external engine configured"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "本机服务没连上"
+msgstr "Local service not connected"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "本机服务没配外部引擎"
+msgstr "Local service has no external engine configured"
+
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "Source"
 
@@ -1234,6 +1258,10 @@ msgstr ""
 #: src/panels/run-center/MonitorView.tsx
 msgid "正在读监控"
 msgstr ""
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "正在连引擎"
+msgstr "Connecting to the engine"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "正常"
@@ -1630,8 +1658,24 @@ msgid "还没有任务。新建一个：到点由本机服务里的助手跑，�
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
-msgid "还没有在跑的策略 · 去建一个"
-msgstr "No strategies running yet · create one"
+msgid "还没有在跑的策略"
+msgstr "No strategies running yet"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有在跑的策略：引擎还在连"
+msgstr "No strategies running yet: still connecting to the engine"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有在跑的策略：本机服务没有接引擎"
+msgstr "No strategies running yet: the local service has no engine connected"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有在跑的策略：本机服务没连上，读不到引擎"
+msgstr "No strategies running yet: the local service is not connected, so the engine cannot be read"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有在跑的策略：要先启动引擎"
+msgstr "No strategies running yet: start the engine first"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"

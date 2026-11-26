@@ -11,21 +11,27 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { PanelHostContext } from '../kit/host'
+import { readLiveOrders, readPositions } from '../ledger-tables/ledger-view'
+import { useLedgerRead, useLedgerState } from '../ledger-tables/use-ledger'
 import { ListTable, type ListColumn } from '../kit/ListTable'
 import { AlertRouting } from './AlertRouting'
 import {
   ageText,
   dimensionLed,
   DIMENSION_ORDER,
+  countOpenPositions,
   ESTOP_HOLD_MS,
-  EVENTS_SHOWN,
-  hasLiveInstance,
+  EVENTS_MAX,
+  eventWindow,
+  estopTone,
   linkLed,
   milliseconds,
   openActions,
   percent,
   sortComponents,
 } from './monitor-model'
+import type { EngineIdle } from './run-center-model'
+import { ENGINE_CREATE_URL } from './engine-guide'
 import { useMonitor } from './use-monitor'
 
 // 监控（#1991 M1）：打开就知道机器人和连接是否正常、哪个实例在跑、额度用了多少；出事一键停并看到停了什么。
@@ -53,7 +59,8 @@ function useTitles() {
   return (code: string) => titles[code] ?? code
 }
 
-export function MonitorView() {
+/** engineIdle：引擎没起时是哪一种（运行中心头上已经写了，这里的空态只用它换说法）；引擎连着是 null。 */
+export function MonitorView({ engineIdle = null }: { engineIdle?: EngineIdle | null }) {
   // 显示时区变了要重画（决策记录 0023）。
   useDisplayZone()
   const { t } = useLingui()
@@ -75,9 +82,16 @@ export function MonitorView() {
     monitor.refresh()
   }
 
+  // 急停不依赖监控读不读得到：它走交易网关的全局 risk.estop()，监控断了也要摆着（#2358 审查）。
   if (view === null)
     return (
       <section className="kc-mon" aria-label={t`监控`}>
+        <header className="kc-mon-head">
+          <strong>{t`监控`}</strong>
+          <span className="kc-mon-spacer" />
+          {host && <EstopButton instances={null} onConfirm={() => void estop()} />}
+        </header>
+        {stop && <EstopOutcome outcome={stop} />}
         <p className="kc-mon-empty" role="status">
           {monitor.failed ? t`没有连上本机服务：监控与告警跑在本机服务里` : t`正在读监控`}
         </p>
@@ -94,19 +108,11 @@ export function MonitorView() {
         </span>
         {monitor.failed && <span className="kc-mon-stale">{t`连接断了，下面是最后一次读到的`}</span>}
         <span className="kc-mon-spacer" />
-        {host && hasLiveInstance(view.instances) && (
-          <HoldToConfirm
-            holdMs={ESTOP_HOLD_MS}
-            onConfirm={() => void estop()}
-            hint={t`按住 ${ESTOP_HOLD_MS / 1000} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）`}
-          >
-            {t`急停`}
-          </HoldToConfirm>
-        )}
+        {host && <EstopButton instances={view.instances} onConfirm={() => void estop()} />}
       </header>
       {stop && <EstopOutcome outcome={stop} />}
       <StatusStrip view={view} now={now} />
-      <Instances instances={view.instances} />
+      <Instances instances={view.instances} engineIdle={engineIdle} />
       <EventFeed events={view.events} />
       {/* 告警规则、价格提醒、静默和通知渠道的表单不摆在正文里：一行说现状，点「设置」开对话框（#2355）。 */}
       <p className="kc-mon-line">
@@ -131,6 +137,33 @@ export function MonitorView() {
         </div>
       </ConsoleDialog>
     </section>
+  )
+}
+
+/**
+ * 急停常驻（它调的是全局 risk.estop()：上交易锁、撤所有账户的挂单，不只停策略实例，#2358 审查）。
+ * 有没停的实例、活动挂单或未平仓位时是危险色，三样都没有时是中性色（estopTone，纯函数）；台账没就绪（不知道有没有）按危险色。
+ */
+function EstopButton({ instances, onConfirm }: { instances: readonly Instance[] | null; onConfirm: () => void }) {
+  const { t } = useLingui()
+  const ledger = useLedgerState()
+  const orders = useLedgerRead(readLiveOrders)
+  const positions = useLedgerRead(readPositions)
+  const known = ledger === 'ready' || ledger === 'unsaved'
+  const tone = estopTone({
+    instances,
+    workingOrders: known ? orders.length : null,
+    openPositions: known ? countOpenPositions(positions) : null,
+  })
+  return (
+    <HoldToConfirm
+      holdMs={ESTOP_HOLD_MS}
+      onConfirm={onConfirm}
+      tone={tone === 'danger' ? 'danger' : 'default'}
+      hint={t`按住 ${ESTOP_HOLD_MS / 1000} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）`}
+    >
+      {t`急停`}
+    </HoldToConfirm>
   )
 }
 
@@ -238,14 +271,31 @@ function StatusStrip({ view, now }: { view: View; now: Now }) {
   )
 }
 
-function Instances({ instances }: { instances: readonly Instance[] }) {
+function Instances({ instances, engineIdle }: { instances: readonly Instance[]; engineIdle: EngineIdle | null }) {
   const { t } = useLingui()
-  if (instances.length === 0)
+  if (instances.length === 0) {
+    // 引擎连着：给去建一个的入口（链到文档，实例由引擎的计划文件建，面板不新建）；引擎没连：不说「去建」，说引擎的状况（#2358 审查）。
+    const why: Record<EngineIdle, string> = {
+      'service-down': t`还没有在跑的策略：本机服务没连上，读不到引擎`,
+      'not-configured': t`还没有在跑的策略：本机服务没有接引擎`,
+      'not-running': t`还没有在跑的策略：要先启动引擎`,
+      connecting: t`还没有在跑的策略：引擎还在连`,
+    }
     return (
       <p className="kc-mon-empty" role="status">
-        {t`还没有在跑的策略 · 去建一个`}
+        {engineIdle ? (
+          why[engineIdle]
+        ) : (
+          <>
+            {t`还没有在跑的策略`} ·{' '}
+            <a href={ENGINE_CREATE_URL} target="_blank" rel="noreferrer noopener">
+              {t`去建一个`}
+            </a>
+          </>
+        )}
       </p>
     )
+  }
   const dash = '—'
   const columns: ListColumn<Instance>[] = [
     { id: 'id', label: t`实例`, width: 120, cell: (row) => row.id },
@@ -299,7 +349,7 @@ function EventFeed({ events }: { events: readonly MonitorEvent[] }) {
   const { t } = useLingui()
   const title = useTitles()
   const [all, setAll] = useState(false)
-  const shown = all ? events.slice(0, 50) : events.slice(0, EVENTS_SHOWN)
+  const { shown, beyond, canExpand } = eventWindow(events, all)
   return (
     <section className="kc-mon-events" aria-label={t`事件流`}>
       <h4>{t`事件流`}</h4>
@@ -323,10 +373,19 @@ function EventFeed({ events }: { events: readonly MonitorEvent[] }) {
           ))}
         </ol>
       )}
-      {events.length > EVENTS_SHOWN && (
+      {canExpand && (
         <Button size="sm" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? t`只看最近几条` : t`显示全部 ${Math.min(events.length, 50)} 条`}
+          {all
+            ? t`只看最近几条`
+            : beyond > 0
+              ? t`显示最近 ${EVENTS_MAX} 条（另有 ${beyond} 条）`
+              : t`显示全部 ${events.length} 条`}
         </Button>
+      )}
+      {all && beyond > 0 && (
+        <p className="kc-mon-empty" role="status">
+          {t`另有 ${beyond} 条更早的没有列出`}
+        </p>
       )}
     </section>
   )

@@ -124,7 +124,7 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(FIRST_SCREEN_TEMPLATE).toMatchObject({ all: 'monitor', crypto: 'monitor', cn: 'cn-overview' })
     for (const id of Object.values(FIRST_SCREEN_TEMPLATE))
       expect(WORKSPACE_TEMPLATES.some((item) => item.id === id)).toBe(true)
-    expect(DEFAULT_TEMPLATE).toEqual({ cn: 'cn-overview', crypto: 'monitor' })
+    expect(DEFAULT_TEMPLATE).toEqual({ cn: 'cn-overview' })
   })
 })
 

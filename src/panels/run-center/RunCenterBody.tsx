@@ -17,11 +17,14 @@ import { PanelHostContext } from '../kit/host'
 import { ListTable } from '../kit/ListTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
 import {
   catalogRows,
+  engineIdle,
+  type EngineIdle,
   catalogStatusName,
   interventionActionName,
   interventionOutcomeName,
@@ -43,10 +46,6 @@ import {
 // 停止时可以写原因（#708，可不填：停止永远能发），引擎记进它的干预日志；快照带了干预记录就列在「干预记录」表里，没带写「引擎未提供」。
 
 const DASH = '—'
-
-/** 怎么启动引擎：用户文档里讲（外部引擎一篇的「怎么启动」一节）。 */
-const ENGINE_GUIDE_URL =
-  'https://github.com/XartLab/KATANAview/blob/main/docs/architecture/trading/engines.md#%E6%80%8E%E4%B9%88%E5%90%AF%E5%8A%A8'
 
 const NO_LOCK = createStore({ locked: false })
 
@@ -81,7 +80,22 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
   // 没有引擎的数据、也不是协议不匹配这类真故障：没启动引擎不是故障，头上只写一行灰字，不用警示色，也不摆停止钮（#2355，监控首屏）。
-  const idle = !snapshot && light.led !== 'danger'
+  const idleKind = snapshot || light.led === 'danger' ? null : engineIdle(state)
+  const idle = idleKind !== null
+  // 四种「没有引擎」各写各的字（#2358 审查），不混成「引擎没在运行」一句；原始说明留在 title。
+  const idleText: Record<EngineIdle, string> = {
+    'service-down': t`本机服务没连上`,
+    'not-configured': t`本机服务没配外部引擎`,
+    'not-running': t`引擎没在运行`,
+    connecting: t`正在连引擎`,
+  }
+  const idleLabel = idleKind ? idleText[idleKind] : ''
+  const idleLink =
+    idleKind === 'not-running'
+      ? { href: ENGINE_START_URL, label: t`怎么启动` }
+      : idleKind === 'not-configured'
+        ? { href: ENGINE_CONFIG_URL, label: t`怎么配` }
+        : null
   const confirmStop = () => {
     setConfirming(false)
     void store.stop(reason)
@@ -90,14 +104,20 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   return (
     <div className="kc-run">
       <header className="kc-run-head">
-        {idle ? (
+        {idleKind ? (
           <span className="kc-run-light is-idle" title={light.detail}>
-            <Led state="off" label={t`引擎：没在运行`} />
+            <Led state="off" label={t`引擎：${idleLabel}`} />
             <span>
-              {t`引擎没在运行`} ·{' '}
-              <a href={ENGINE_GUIDE_URL} target="_blank" rel="noreferrer noopener">
-                {t`怎么启动`}
-              </a>
+              {idleLabel}
+              {idleLink && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <a href={idleLink.href} target="_blank" rel="noreferrer noopener">
+                    {idleLink.label}
+                  </a>
+                </>
+              )}
             </span>
           </span>
         ) : (
@@ -131,7 +151,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
       </header>
       <StopLine state={state.stop} />
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
-      {hosted && <MonitorView />}
+      {hosted && <MonitorView engineIdle={idleKind} />}
       {hosted && <TaskRuns />}
       {snapshot && light.raw && (
         <details className="kc-run-details">
@@ -152,7 +172,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
       ) : idle && hosted ? null : (
         // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
         // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
-        <NoEngine store={store} off={state.view?.link === 'off'} raw={light.raw} />
+        <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
       )}
       <ConsoleDialog
         open={confirming}
