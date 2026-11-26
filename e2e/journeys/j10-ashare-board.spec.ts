@@ -65,9 +65,9 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     const strip = tile(page, '市场状态')
     await expect(strip.getByText('上证指数')).toBeVisible({ timeout: 30_000 })
     await expect(strip.locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
-    // 涨跌分布：涨平跌家数三段，十一档的柱，柱顶都是家数。
+    // 涨跌分布：市场全景条里的涨平跌家数，十一档的柱，柱顶都是家数（#2194）。
     const breadth = tile(page, '市场宽度')
-    await expect(breadth.getByText(/^上涨\s*1,950/).first()).toBeVisible()
+    await expect(breadth.locator('[data-slot="pulse-count"]').first()).toContainText(/上涨\s*1,950/)
     await expect(breadth.locator('[data-slot="distribution-bin"]')).toHaveCount(11)
     // 涨停梯队：最高 3 板，晋级写着几只里晋级几只，各板块的票都在。
     await expect(ladder.getByText('3 板')).toBeVisible()

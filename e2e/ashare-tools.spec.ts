@@ -35,22 +35,27 @@ test('ashare-tools-breadth', async ({ page }) => {
   const indices = page.locator('.kc-an-grid').first().locator('[data-row]')
   await expect(indices).toHaveCount(9)
   await expect(indices.first()).toContainText(/[+−]\d+\.\d\d%/)
-  // 涨跌家数三段、十一档分布，柱顶都是家数；家数带千分位（1,950）。
-  await expect(page.locator('.kc-an-segbar-legend').first().locator('li')).toHaveText([
-    /上涨\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
-    /平盘\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
-    /下跌\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
-  ])
+  // 市场全景条（#2194，KatanaUI 的 MarketPulse）：五个大数（上涨、下跌、涨停、跌停、平盘）带千分位与「家」；
+  // 小字读数里没有来源的（预估成交、主力净流入）写「—」不写 0；十一档分布柱顶是家数。
+  const pulse = page.locator('[data-slot="market-pulse"]')
+  const bigCounts = pulse.locator('[data-slot="pulse-count"]')
+  await expect(bigCounts).toHaveCount(5)
+  for (const text of await bigCounts.allInnerTexts())
+    expect(text).toMatch(/^(上涨|下跌|涨停|跌停|平盘)\n\d{1,3}(,\d{3})*家$/)
+  await expect(pulse.locator('[data-slot="pulse-reading"]').filter({ hasText: '昨日涨停' })).toContainText('—')
+  await expect(pulse.locator('[data-slot="pulse-reading"]').filter({ hasText: /涨停板上成交额/ })).toContainText(
+    /\d亿|\d万/,
+  )
   // 分布柱是 KatanaUI 的 DistributionBars（#2192）：柱顶的家数带千分位。
   const counts = page.locator('[data-slot="distribution-bin"] .k-dist-count')
   await expect(counts).toHaveCount(11)
   for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d{1,3}(,\d{3})*$/)
-  // 情绪分：总分是 0 到 100 的整数，档位写成界面上的字；六个维度各有一个数，没有哪个是「—」。
+  // 情绪温度（KatanaUI 的 SentimentGauge）：总分是 0 到 100 的整数，口径写「规则评分 · 未历史校准」；六个维度各有一个数，没有哪个是「—」。
+  const sentiment = page.locator('[data-slot="sentiment-gauge"]')
+  await expect(sentiment.locator('[data-slot="sentiment-score"]')).toHaveText(/^\d{1,3}$/)
+  await expect(sentiment.locator('[data-slot="sentiment-basis"]')).toHaveText('规则评分 · 未历史校准')
   const gauges = page.locator('.kc-an-gauge')
-  await expect(gauges).toHaveCount(7)
-  const total = gauges.filter({ hasText: '情绪分' })
-  await expect(total.locator('.kc-an-gauge-value')).toHaveText(/^\d{1,3}$/)
-  await expect(total.locator('.kc-an-badge')).toHaveText(/^(强势|偏强|震荡|偏弱|弱势)$/)
+  await expect(gauges).toHaveCount(6)
   for (const name of ['指数', '赚钱', '资金', '投机', '抗跌', '主线'])
     await expect(
       gauges.filter({ has: page.getByText(name, { exact: true }) }).locator('.kc-an-gauge-value'),
@@ -74,20 +79,28 @@ test('ashare-tools-ladder', async ({ page }) => {
   await expect(
     page.locator('.kc-an-readout').filter({ hasText: '封板率' }).locator('[data-slot="metric-value"]'),
   ).toHaveText(/^\d+\.\d%$/)
-  // 状态写成界面上的字，不是编号。
-  const badges = list.locator('.kc-an-badge')
+  // 状态是 KatanaUI 的涨停状态胶囊（#2194），写成界面上的字，不是编号；昨天在这一档今天没涨停的写「没涨停」淡字。
+  const badges = list.locator('[data-slot="limit-status"]')
   const states = await badges.allTextContents()
   expect(states.length).toBeGreaterThan(0)
-  for (const state of states) expect(['封住', '炸板', '跌停', '没涨停']).toContain(state)
+  for (const state of states) expect(['封板', '炸板', '跌停']).toContain(state)
   expect(new Set(states).size).toBeGreaterThan(1)
-  // 点「封住」：只剩封住的行；再点回到全部。
+  await expect(list.locator('.kc-an-cell-muted').filter({ hasText: '没涨停' }).first()).toBeVisible()
+  // 板块标（20cm、30cm）是 KatanaUI 的 BoardMark。
+  await expect(
+    list
+      .locator('[data-slot="board-mark"]')
+      .filter({ hasText: /20cm|30cm/ })
+      .first(),
+  ).toBeVisible()
+  // 点「封板」：只剩封板的行；再点回到全部。
   const rows = list.locator('[data-row]')
   const before = await rows.count()
-  const sealed = page.getByRole('button', { name: '封住' })
+  const sealed = page.getByRole('button', { name: '封板' })
   await sealed.click()
   await expect(sealed).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(() => rows.count()).toBeLessThan(before)
-  for (const state of await badges.allTextContents()) expect(state).toBe('封住')
+  for (const state of await badges.allTextContents()) expect(state).toBe('封板')
   await sealed.click()
   await expect.poll(() => rows.count()).toBe(before)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
@@ -99,8 +112,11 @@ test('ashare-tools-pools', async ({ page }) => {
   await expect(rows.first()).toBeVisible()
   const limitUp = await rows.locator('[data-col]:first-child').allTextContents()
   expect(limitUp.length).toBeGreaterThan(0)
-  // 涨停池每行有涨跌幅和连板数。
+  // 涨停池每行有涨跌幅和连板数；连板是 KatanaUI 的连板徽标、状态是涨停状态胶囊（#2194），封单额大于 1 亿的按规则标涨色。
   await expect(rows.first()).toContainText(/\+\d+\.\d\d%/)
+  await expect(rows.first().locator('[data-slot="streak-badge"]')).toHaveText(/^(首板|\d+板)$/)
+  await expect(rows.first().locator('[data-slot="limit-status"]')).toHaveText(/^(封板|回封)$/)
+  await expect(rows.locator('[data-col="sealAmount"].is-up').first()).toContainText(/亿/)
   // 换成炸板池：表里换了一批票。
   await choose(page, '池子', '炸板')
   await expect

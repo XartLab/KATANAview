@@ -7960,7 +7960,6 @@ msgid "导航"
 msgstr "导航"
 
 #: src/analysis/adapters/LadderBoard.tsx
-#: src/analysis/ashare-tools.ts
 msgid "封住"
 msgstr "封住"
 
@@ -7969,6 +7968,10 @@ msgstr "封住"
 #: src/connections/dataset-names.ts
 msgid "封单额"
 msgstr "封单额"
+
+#: src/analysis/ashare-tools.ts
+msgid "封板"
+msgstr "封板"
 
 #: src/connections/dataset-names.ts
 msgid "封板成功率"
@@ -10298,6 +10301,11 @@ msgstr "数据时点"
 #: src/analysis/brief/markdown.ts
 msgid "数据时点 {0}"
 msgstr "数据时点 {0}"
+
+#. placeholder {0}: formatDateTime(asOf, datasetZone(display, data?.exchangeZone ?? null))
+#: src/analysis/cn-catalog.tsx
+msgid "数据时间 {0}"
+msgstr "数据时间 {0}"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "数据来源优先级"

@@ -20,19 +20,22 @@ export function PulseView({
   readings,
   buckets,
   basis,
+  asOf,
   reason,
 }: {
   counts: MarketPulseProps['counts']
   readings: MarketPulseProps['readings']
   buckets?: readonly PulseBucket[]
   basis?: ReactNode
+  /** 数据时间（「数据时间 2026-09-30 15:00:00」）：写在全景条下面一行，格子再窄也看得见；读数里的「+n」收起来的地方不放它。 */
+  asOf?: string
   /** 分布取不到的原因。 */
   reason?: string | Problem | null
 }) {
   const { i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale).pulse
   const counted = buckets?.some((bucket) => bucket.count !== null && bucket.count > 0) ?? false
-  return (
+  const pulse = (
     <MarketPulse
       counts={counts}
       readings={readings}
@@ -53,5 +56,12 @@ export function PulseView({
           : undefined
       }
     />
+  )
+  if (!asOf) return pulse
+  return (
+    <>
+      {pulse}
+      <small className="kc-an-pulse-asof">{asOf}</small>
+    </>
   )
 }

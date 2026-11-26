@@ -127,7 +127,7 @@ function ladder(): AnalysisDefinition {
         value: { path: '/status' },
         multiple: true,
         options: [
-          { label: t`封住`, value: 'sealed' },
+          { label: t`封板`, value: 'sealed' },
           { label: t`炸板`, value: 'broken' },
           { label: t`跌停`, value: 'limitDown' },
           { label: t`没涨停`, value: 'missed' },
@@ -151,7 +151,7 @@ function ladder(): AnalysisDefinition {
         matchEmpty: t`梯队只能按行业筛，概念板块筛不了`,
         link: 'symbol',
         empty: t`这一天没有涨停`,
-        // 状态列、板块标用 KatanaUI 的 A 股列（#2194）：封住 / 炸板 / 跌停画成涨停状态胶囊，昨天在这一档今天没涨停的写「没涨停」淡字；
+        // 状态列、板块标用 KatanaUI 的 A 股列（#2194）：封板 / 炸板 / 跌停画成涨停状态胶囊，昨天在这一档今天没涨停的写「没涨停」淡字；
         // 连板数是组头（「3 板」），行里不再画一列连板徽标（同一个数不写两遍）。
         columns: [
           { key: 'name', label: t`名称`, format: 'text' },

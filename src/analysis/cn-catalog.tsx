@@ -6,7 +6,7 @@ import { DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useLingui } from '@lingui/react/macro'
 import { z } from 'zod'
 import { renderProblem } from '../i18n/problem'
-import { formatTime } from '../time/format'
+import { formatDateTime, formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { sourcesOf } from './cite-source'
@@ -188,7 +188,8 @@ function hoverCards(
 export function createCnComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
     createComponentImplementation(MarketPulseApi, ({ props }) => {
-      const { i18n } = useLingui()
+      const { t, i18n } = useLingui()
+      const display = useDisplayZone()
       const reason = (problem: unknown) => renderProblem(problem as Parameters<typeof renderProblem>[0], i18n)
       const read = (value: unknown) => {
         const { value: number, reason: why } = valueOf(value, reason)
@@ -206,6 +207,12 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       const distribution = props.distribution
       const data = distribution ? tableData(distribution.rows) : null
       const first = data?.rows[0]
+      // 数据时间照旧写出来：这几个数是当天最新的（上游只给当天），换了交易日也不装成往日（原来的涨跌分布柱头上那一行，#2194 合进全景条后补回）。
+      const asOf = (distribution?.rows as { asOf?: unknown } | null)?.asOf
+      const asOfText =
+        typeof asOf === 'number'
+          ? t`数据时间 ${formatDateTime(asOf, datasetZone(display, data?.exchangeZone ?? null))}`
+          : undefined
       // 取不到的档写「—」不画柱，不当成 0（决策记录 0005，同 Histogram 的档）；负数、非数不是家数，同样写「—」。
       const buckets = distribution?.buckets.map((bucket) => {
         const count = first?.[bucket.field]
@@ -228,6 +235,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           buckets={buckets}
           reason={data?.reason}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
+          asOf={asOfText}
         />
       )
     }),

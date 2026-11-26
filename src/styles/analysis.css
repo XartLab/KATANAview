@@ -571,6 +571,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 市场全景条下面的数据时间（#2194）：同涨跌分布柱头上的时间一个写法。 */
+.kc-an-pulse-asof {
+  display: block;
+  padding: 4px 12px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
 /* 时间流（#443）：照长桥「市场异动」，一行时间、名字、类型、数值；新来的一条短暂高亮。形式接近成交流面板。 */
 .kc-an-feed {
   display: flex;
