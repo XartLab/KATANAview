@@ -8,6 +8,15 @@ import { ruleFor } from './table-rows'
 const AT = Date.parse('2026-09-30T01:36:12Z')
 const ZONE = 'Asia/Shanghai'
 
+describe('连板文字：模拟源的写法', () => {
+  it("'first' 与 n/n（斜杠后面是板数）认得出，题材卡成员不再一排「—」", () => {
+    expect(parseStreakLabel('first')).toEqual({ boards: 1 })
+    expect(parseStreakLabel('3/3')).toEqual({ boards: 3 })
+    expect(parseStreakLabel('0/0')).toBeNull()
+    expect(streakOf('2/2')).toEqual({ boards: 2 })
+  })
+})
+
 describe('连板文字', () => {
   it('首板、几板、几天几板认得出，别的认不出（原文照写）', () => {
     expect(parseStreakLabel('首板')).toEqual({ boards: 1 })

@@ -27,7 +27,12 @@ export function parseStreakLabel(text: string): StreakValue | null {
   const daysBoards = /^(\d+)\s*天\s*(\d+)\s*板$/.exec(label)
   if (daysBoards) return { boards: Number(daysBoards[2]), days: Number(daysBoards[1]) }
   const boards = /^(\d+)\s*(?:连)?板$/.exec(label)
-  return boards ? { boards: Number(boards[1]) } : null
+  if (boards) return { boards: Number(boards[1]) }
+  // 模拟源与本机假上游的写法：'first' 与 `${n}/${n}`（斜杠后面是板数），同 packages/market/src/cn-themes.ts 的 streakOfLabel
+  // （2026-11-12 读 ths.ts、fake-ashare.ts、模拟源核对）。模拟行情下题材卡成员右边一排「—」就是因为这里认不出它们（2026-11-27 在浏览器里看到）。
+  if (label === 'first') return { boards: 1 }
+  const slash = /^\d+\s*\/\s*(\d+)$/.exec(label)
+  return slash && Number(slash[1]) >= 1 ? { boards: Number(slash[1]) } : null
 }
 
 /** 一格里的连板：数当板数，文字按 parseStreakLabel 拆，取不到（没有、不是连板写法）是 null。 */
