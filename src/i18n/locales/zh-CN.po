@@ -324,6 +324,12 @@ msgstr "{0}：{1}"
 msgid "{0}：{1}，打开设置"
 msgstr "{0}：{1}，打开设置"
 
+#. placeholder {0}: group.title
+#. placeholder {1}: group.more
+#: src/shell/Gate.tsx
+msgid "{0}：还有 {1} 条"
+msgstr "{0}：还有 {1} 条"
+
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connection-view.ts
 msgid "{0}。点「重新检查」重新连接。"
@@ -6733,6 +6739,10 @@ msgstr "台账是旧格式，只读；先重置（需要先导出过）再导入
 msgid "ledger.store.oldFormatReadOnly"
 msgstr "台账是旧格式（{found}），只读；请先用旧版导出，再重置后导入"
 
+#: src/shell/handover-model.ts
+msgid "台账没有打开"
+msgstr "台账没有打开"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.ledger.intentNotRecorded"
@@ -11180,6 +11190,10 @@ msgstr "本机服务没有数据目录，历史只放在内存里，重启就没
 msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
 msgstr "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
 
+#: src/shell/handover-model.ts
+msgid "本机服务没有答回来"
+msgstr "本机服务没有答回来"
+
 #: src/shell/BuiltinCredentials.tsx
 #: src/shell/McpTokens.tsx
 msgid "本机服务没有答复。"
@@ -12327,6 +12341,10 @@ msgstr "没有组件（components）"
 msgid "没有绘图工具 {tool}"
 msgstr "没有绘图工具 {tool}"
 
+#: src/shell/Gate.tsx
+msgid "没有要处理的事"
+msgstr "没有要处理的事"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.nothingToClose"
@@ -12591,6 +12609,10 @@ msgstr "没能执行：{0}"
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能拒绝：{0}"
 msgstr "没能拒绝：{0}"
+
+#: src/shell/Gate.tsx
+msgid "没能进入工作台：{enterError}"
+msgstr "没能进入工作台：{enterError}"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "没装上"
@@ -15022,6 +15044,14 @@ msgstr "请确认本机服务在运行，再点「重新检查」。"
 #: src/shell/BuiltinCredentials.tsx
 msgid "读不出来（主密钥换了或格式不对）：删掉重填"
 msgstr "读不出来（主密钥换了或格式不对）：删掉重填"
+
+#: src/shell/handover-model.ts
+msgid "读不到（{failedBecause}）"
+msgstr "读不到（{failedBecause}）"
+
+#: src/shell/handover-model.ts
+msgid "读不到（等了 {ms} 毫秒还没答回来）"
+msgstr "读不到（等了 {ms} 毫秒还没答回来）"
 
 #: src/shell/McpTokens.tsx
 msgid "读不到本机服务的 MCP 令牌（服务没连上，或不是这一版）。"

@@ -324,6 +324,12 @@ msgstr "{0}: {1}"
 msgid "{0}：{1}，打开设置"
 msgstr "{0}: {1}. Open settings"
 
+#. placeholder {0}: group.title
+#. placeholder {1}: group.more
+#: src/shell/Gate.tsx
+msgid "{0}：还有 {1} 条"
+msgstr "{0}: {1} more"
+
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connection-view.ts
 msgid "{0}。点「重新检查」重新连接。"
@@ -6733,6 +6739,10 @@ msgstr "The ledger is in an old format and read-only; reset it first (export req
 msgid "ledger.store.oldFormatReadOnly"
 msgstr "The ledger is in an old format ({found}) and read-only; export with the old version, reset, then import"
 
+#: src/shell/handover-model.ts
+msgid "台账没有打开"
+msgstr "ledger is not open"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.ledger.intentNotRecorded"
@@ -11180,6 +11190,10 @@ msgstr "The local service has no data directory, so history is kept in memory on
 msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
 msgstr "The local service has no data directory: this setting only lasts for this run and goes back to Follow system after a restart"
 
+#: src/shell/handover-model.ts
+msgid "本机服务没有答回来"
+msgstr "local service did not answer"
+
 #: src/shell/BuiltinCredentials.tsx
 #: src/shell/McpTokens.tsx
 msgid "本机服务没有答复。"
@@ -12327,6 +12341,10 @@ msgstr "No components"
 msgid "没有绘图工具 {tool}"
 msgstr "No drawing tool {tool}"
 
+#: src/shell/Gate.tsx
+msgid "没有要处理的事"
+msgstr "Nothing needs you"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.nothingToClose"
@@ -12591,6 +12609,10 @@ msgstr "Couldn't execute: {0}"
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能拒绝：{0}"
 msgstr "Couldn't reject: {0}"
+
+#: src/shell/Gate.tsx
+msgid "没能进入工作台：{enterError}"
+msgstr "Could not open the workspace: {enterError}"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "没装上"
@@ -15022,6 +15044,14 @@ msgstr "Make sure the local service is running, then click \"Recheck\"."
 #: src/shell/BuiltinCredentials.tsx
 msgid "读不出来（主密钥换了或格式不对）：删掉重填"
 msgstr "Cannot be read (master key changed or bad format): delete and re-enter"
+
+#: src/shell/handover-model.ts
+msgid "读不到（{failedBecause}）"
+msgstr "Unavailable ({failedBecause})"
+
+#: src/shell/handover-model.ts
+msgid "读不到（等了 {ms} 毫秒还没答回来）"
+msgstr "Unavailable (no answer after {ms} ms)"
 
 #: src/shell/McpTokens.tsx
 msgid "读不到本机服务的 MCP 令牌（服务没连上，或不是这一版）。"

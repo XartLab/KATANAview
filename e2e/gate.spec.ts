@@ -57,6 +57,8 @@ test('开屏页：没事直接进工作区，有事列交班清单，点一条�
         window.location.hash = '#/'
       })
       await expect(gateTitle(page)).toHaveText(/^你不在的时候/, { timeout: 30_000 })
+      // 清单亮出来，焦点在「进入工作台」上（回车仍是进入；读屏的人不用从页面顶上找起）。
+      await expect(page.getByRole('button', { name: /进入工作台/ })).toBeFocused()
       const pending = page.getByRole('region', { name: '待确认' })
       await expect(pending).toContainText('1 条')
       await expect(pending.getByRole('button')).toContainText('买入 0.01 SIM1USDT-PERP.SIM')
@@ -92,7 +94,28 @@ test('开屏页：没事直接进工作区，有事列交班清单，点一条�
       await expect(pendingDialog(page).getByRole('listitem')).toContainText('买入 0.01 SIM1USDT-PERP.SIM')
     })
 
-    await test.step('6. 服务连不上：开屏页还是原来的连接诊断，写着怎么修，回车仍能进工作台。', async () => {
+    await test.step('6. 收件箱读不回来（服务回 500）≠ 没事：停在交班页，那一组写「读不到」，照样能进工作台。', async () => {
+      const context = await browser.newContext({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
+      try {
+        const broken = await context.newPage()
+        await broken.addInitScript((endpoint) => {
+          Object.assign(window, {
+            katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+          })
+        }, lane.endpoint)
+        await broken.route(/\/inbox(\?|$)/, (route) => route.fulfill({ status: 500, body: 'boom' }))
+        await openGate(broken)
+        await expect(gateTitle(broken)).toHaveText(/^你不在的时候/, { timeout: 30_000 })
+        await expect(broken).not.toHaveURL(/#\/w\//)
+        await expect(broken.getByRole('region', { name: '收件箱' })).toContainText('读不到')
+        await broken.getByRole('button', { name: /进入工作台/ }).click()
+        await expect(broken).toHaveURL(/#\/w\//)
+      } finally {
+        await context.close()
+      }
+    })
+
+    await test.step('7. 服务连不上：开屏页还是原来的连接诊断，写着怎么修，回车仍能进工作台。', async () => {
       const context = await browser.newContext({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
       try {
         const down = await context.newPage()

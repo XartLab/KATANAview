@@ -2073,6 +2073,13 @@ html.is-pane-dragging * {
   color: var(--ink-100);
   font: var(--text-data) var(--font-mono);
 }
+.kc-handover-unknown {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--line-100);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
 .kc-handover-row {
   display: flex;
   align-items: baseline;

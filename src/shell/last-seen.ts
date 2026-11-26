@@ -5,7 +5,7 @@
 // 崩溃、断电没有「关掉」那一下，所以靠定时写，最多差一个 SEEN_BEAT_MS。
 
 export const LAST_SEEN_KEY = 'katana.console.last-seen.v1'
-/** 多久写一次：起步值 30 秒（待测量：离开时长以分钟计，差半分钟不影响「离开多久」的读数）。 */
+/** 多久写一次：起步值 30 秒（离开时长以分钟计，差半分钟不影响「离开多久」的读数），没有实测，量法与结论见 #2360。 */
 export const SEEN_BEAT_MS = 30_000
 
 export function readLastSeen(storage: Pick<Storage, 'getItem'> = localStorage): number | null {

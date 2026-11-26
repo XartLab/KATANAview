@@ -2,7 +2,18 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { InboxEntry } from '../connections/inbox'
 import { activateLocale } from '../i18n/i18n'
-import { awayText, buildHandover, handoverAccounts, HANDOVER_ROWS, type HandoverInput } from './handover-model'
+import { createInboxClient } from '../connections/inbox'
+import {
+  awayText,
+  buildHandover,
+  handoverAccounts,
+  HANDOVER_BUDGET_MS,
+  HANDOVER_ROWS,
+  toReading,
+  type HandoverInput,
+  type Reading,
+  type Slot,
+} from './handover-model'
 
 const entry = (id: string, over: Partial<InboxEntry> = {}): InboxEntry => ({
   id,
@@ -15,25 +26,83 @@ const entry = (id: string, over: Partial<InboxEntry> = {}): InboxEntry => ({
   origin: { kind: 'manual' },
   ...over,
 })
-const nothing: HandoverInput = { pending: [], inbox: null, instances: null, accounts: [] }
+const ok = <T>(value: T): Reading<T> => ({ state: 'ok', value })
+/** 三类都读到了、都是空的：这才是「没事」。 */
+const nothing: HandoverInput = {
+  pending: ok([]),
+  inbox: ok({ unreadCount: 0, entries: [] }),
+  instances: ok([]),
+  accounts: [],
+}
 
 describe('交班清单（#2353）', () => {
   beforeAll(() => activateLocale('zh-CN'))
 
-  it('什么数据都没有：没事，一组都不列', () => {
-    expect(buildHandover(nothing)).toEqual({ groups: [], hasNews: false })
-    // 读到了但是空的：同样没事。
-    const quiet = buildHandover({
-      ...nothing,
-      inbox: { unreadCount: 0, entries: [entry('a', { readAt: 5 })] },
-      instances: [],
+  it('三类都明确读到了空：没事，一组都不列', () => {
+    expect(buildHandover(nothing)).toEqual({ groups: [], hasNews: false, allKnown: true })
+    // 收件箱只有已读的：同样没事。
+    const quiet = buildHandover({ ...nothing, inbox: ok({ unreadCount: 0, entries: [entry('a', { readAt: 5 })] }) })
+    expect(quiet).toEqual({ groups: [], hasNews: false, allKnown: true })
+  })
+
+  // 审查 #2359：读不回来 ≠ 没事。下面两条是同一个口径的两种读不到。
+  it('收件箱读失败（/inbox 回 500 时 inboxClient 给 null）：那一组写「读不到（原因）」，不算有事也不算没事（allKnown 为 false）', async () => {
+    const client = createInboxClient(
+      () => Promise.resolve({ url: 'http://127.0.0.1:1', token: 'x' }),
+      () => Promise.resolve(new Response('boom', { status: 500 })),
+    )
+    const page = await client.list({ limit: 50 })
+    expect(page).toBeNull()
+    const slot: Slot<NonNullable<typeof page>> = page ? { status: 'ok', value: page } : { status: 'failed' }
+    const inbox = toReading(slot, false)
+    expect(inbox).toEqual({ state: 'failed' })
+    const result = buildHandover({ ...nothing, inbox: inbox! })
+    expect(result.allKnown).toBe(false)
+    expect(result.hasNews).toBe(false)
+    expect(result.groups).toHaveLength(1)
+    expect(result.groups[0]).toMatchObject({
+      id: 'inbox',
+      title: '收件箱',
+      unknown: '读不到（本机服务没有答回来）',
+      needsYou: false,
+      rows: [],
+      target: { kind: 'panel', panel: 'inbox' },
     })
-    expect(quiet).toEqual({ groups: [], hasNews: false })
+  })
+
+  it('超预算还没答回来：没超预算先等（null），超了算「读不到」写明等了多久；答回来的类照常列', () => {
+    const loading: Slot<never> = { status: 'loading' }
+    expect(toReading<never>(loading, false)).toBeNull()
+    const late = toReading<never>(loading, true)
+    expect(late).toEqual({ state: 'late' })
+    const result = buildHandover({
+      ...nothing,
+      pending: ok([{ id: 'p', summary: '买入 a' }]),
+      instances: late!,
+    })
+    expect(result.allKnown).toBe(false)
+    expect(result.hasNews).toBe(true)
+    expect(result.groups.map((group) => [group.id, group.unknown])).toEqual([
+      ['pending', null],
+      ['runs', `读不到（等了 ${HANDOVER_BUDGET_MS} 毫秒还没答回来）`],
+    ])
+    // 之后答回来了，读成 ok：回到正常的清单。
+    expect(toReading({ status: 'ok', value: [] }, true)).toEqual({ state: 'ok', value: [] })
+  })
+
+  it('待确认也有读不到：台账没加载好 / 打不开，那一组写原因，不当成「没有待确认」', () => {
+    const failed = buildHandover({ ...nothing, pending: { state: 'failed' } })
+    expect(failed.allKnown).toBe(false)
+    expect(failed.groups[0]).toMatchObject({
+      id: 'pending',
+      unknown: '读不到（台账没有打开）',
+      target: { kind: 'pending' },
+    })
   })
 
   it('待确认：条数加前 3 条的一句话，点它去待确认对话框', () => {
     const pending = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, summary: `买入 ${id}` }))
-    const { groups, hasNews } = buildHandover({ ...nothing, pending })
+    const { groups, hasNews } = buildHandover({ ...nothing, pending: ok(pending) })
     expect(hasNews).toBe(true)
     expect(groups).toHaveLength(1)
     expect(groups[0]).toMatchObject({
@@ -54,11 +123,12 @@ describe('交班清单（#2353）', () => {
       entry('u2', { title: undefined, source: 'tasks' }),
       entry('u3'),
     ]
-    const { groups } = buildHandover({ ...nothing, inbox: { unreadCount: 7, entries } })
+    const { groups } = buildHandover({ ...nothing, inbox: ok({ unreadCount: 7, entries }) })
     expect(groups[0]).toMatchObject({
       id: 'inbox',
       count: '7 条未读',
       more: 4,
+      unknown: null,
       target: { kind: 'panel', panel: 'inbox' },
     })
     expect(groups[0].rows).toEqual([
@@ -71,21 +141,21 @@ describe('交班清单（#2353）', () => {
   it('策略运行：异常停止的列名字且算有事；全都正常只是一行陪衬，不算有事', () => {
     const calm = buildHandover({
       ...nothing,
-      instances: [
+      instances: ok([
         { id: 'trend-btc', state: 'running' },
         { id: 'old', state: 'stopped' },
-      ],
+      ]),
     })
     expect(calm.hasNews).toBe(false)
     expect(calm.groups[0].rows[0].text).toBe('1 个在运行，没有异常')
 
     const bad = buildHandover({
       ...nothing,
-      instances: [
+      instances: ok([
         { id: 'trend-btc', state: 'running' },
         { id: 'grid-eth', state: 'error' },
         { id: 'mm-sol', state: 'risk_paused' },
-      ],
+      ]),
     })
     expect(bad.hasNews).toBe(true)
     expect(bad.groups[0]).toMatchObject({ id: 'runs', needsYou: true, target: { kind: 'panel', panel: 'runCenter' } })
@@ -99,7 +169,11 @@ describe('交班清单（#2353）', () => {
   it('账户：只是陪衬，单独有账户不算有事；有事时跟着列出，当日盈亏带正负号', () => {
     const account = { id: 'a1', name: '练习', currency: 'USDT', equity: '10123.45', dayStart: '10000' }
     expect(buildHandover({ ...nothing, accounts: [account] }).hasNews).toBe(false)
-    const { groups, hasNews } = buildHandover({ ...nothing, pending: [{ id: 'p', summary: 's' }], accounts: [account] })
+    const { groups, hasNews } = buildHandover({
+      ...nothing,
+      pending: ok([{ id: 'p', summary: 's' }]),
+      accounts: [account],
+    })
     expect(hasNews).toBe(true)
     expect(groups.map((group) => group.id)).toEqual(['pending', 'account'])
     expect(groups[1].rows[0].text).toBe('练习 · 净值 10,123.45 USDT · 当日 +123.45')
@@ -111,9 +185,9 @@ describe('交班清单（#2353）', () => {
 
   it('四类都有：顺序是待确认、收件箱、策略运行、账户', () => {
     const { groups } = buildHandover({
-      pending: [{ id: 'p', summary: 's' }],
-      inbox: { unreadCount: 1, entries: [entry('u')] },
-      instances: [{ id: 'x', state: 'error' }],
+      pending: ok([{ id: 'p', summary: 's' }]),
+      inbox: ok({ unreadCount: 1, entries: [entry('u')] }),
+      instances: ok([{ id: 'x', state: 'error' }]),
       accounts: [{ id: 'a', name: 'A', currency: 'USD', equity: '1', dayStart: null }],
     })
     expect(groups.map((group) => group.id)).toEqual(['pending', 'inbox', 'runs', 'account'])

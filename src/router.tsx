@@ -70,8 +70,8 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
     component: function WorkspaceRoute() {
       const { workspaceId } = workspaceRoute.useParams()
       const { claimed } = workspaceRoute.useRouteContext()
-      // 开着工作台就记「最后在场」的时刻，开屏页的交班用它算「离开多久」（#2353）。
-      useEffect(() => trackLastSeen(), [])
+      // 开着工作台就记「最后在场」的时刻，开屏页的交班用它算「离开多久」（#2353）；这个窗口没拿到工作区（在别的窗口开着）时不记。
+      useEffect(() => (claimed ? trackLastSeen() : undefined), [claimed])
       if (!claimed) return <WorkspaceInUse controller={controller} workspaceId={workspaceId} />
       return (
         <PanelHostContext value={controller}>

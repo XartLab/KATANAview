@@ -10,8 +10,9 @@ import { Keys } from '../ui/Keys'
 import { Lcd } from '../ui/Lcd'
 import { Led } from '../ui/Led'
 import { KoiPond } from '../ui/koi-pond/KoiPond'
-import { requestOpenPending } from './entry-request'
+import { requestOpenPending, takeOpenPending } from './entry-request'
 import {
+  createEnterGuard,
   describeGate,
   ENTER_KEY,
   gateStage,
@@ -56,13 +57,22 @@ export function Gate({
   const link = useServiceLink()
   const source = monitor ?? localService
   const view = describeGate(service, link, source.endpoint()?.url ?? null)
-  const busy = useRef(false)
+  const [guard] = useState(createEnterGuard)
+  const panel = useRef<HTMLElement>(null)
+  // 进工作区没成（路由、挑工作区抛错）：退回交班页露出按钮，写明原因，回车可再试。
+  const [enterError, setEnterError] = useState<string | null>(null)
 
   // 交班：打开这一页的时刻与上次离开的时刻（读一次；进了工作台才开始重新记）。
   const [openedAt] = useState(() => Date.now())
   const [leftAt] = useState(() => readLastSeen())
   const { handover, ready } = useHandover(controller, view.kind === 'connected', openedAt)
-  const decided = gateStage(view.kind, ready, handover.hasNews)
+  const decided = gateStage({
+    kind: view.kind,
+    ready,
+    hasNews: handover.hasNews,
+    allKnown: handover.allKnown,
+    enterFailed: enterError !== null,
+  })
   // 交班清单一旦亮出来就不收回去：人在看的时候别的地方把事处理掉了，也不能把页面换成直接进工作区。
   const [sawHandover, setSawHandover] = useState(false)
   const stage: GateStage = sawHandover && decided === 'enter' ? 'handover' : decided
@@ -82,19 +92,23 @@ export function Gate({
   const [picked, setPicked] = useState<string | null>(null)
   const selected = listed ? selectedGateWorkspace(rows, picked) : null
 
-  const enter = (workspaceId: string | null = selected): Promise<void> => {
-    if (busy.current) return Promise.resolve()
-    busy.current = true
-    return Promise.resolve(onEnter(workspaceId ?? undefined)).finally(() => {
-      busy.current = false
+  // start：进入真的开始了才调（被「正在进入」挡掉的那次不该留下请求）。失败不往外抛：记下原因，页面退回有按钮的状态。
+  const enter = (workspaceId: string | null = selected, start?: () => void): Promise<boolean> =>
+    guard(() => onEnter(workspaceId ?? undefined), start).then((outcome) => {
+      if (outcome === null) return false
+      if (outcome.ok) {
+        setEnterError(null)
+        return true
+      }
+      takeOpenPending()
+      setEnterError(outcome.message)
+      return false
     })
-  }
   // 交班清单里点一条：进工作台，再把对应的面板切到前台（没有就加）。待确认没有面板，请顶栏打开它的对话框。
   // 工作区被别的窗口占着时这个窗口没拿到它，不去动当前工作区的布局。
   const jump = (target: HandoverTarget) => {
-    if (target.kind === 'pending') requestOpenPending()
-    void enter().then(() => {
-      if (target.kind !== 'panel') return
+    void enter(selected, target.kind === 'pending' ? () => requestOpenPending() : undefined).then((entered) => {
+      if (!entered || target.kind !== 'panel') return
       if (controller.locks.held().has(controller.store.state.workspace.activeWorkspaceId))
         controller.showPanel(target.panel)
     })
@@ -106,6 +120,15 @@ export function Gate({
   const enterByKey = useEffectEvent(() => {
     if (stage === 'handover' || stage === 'diagnose') void enter()
   })
+  // 清单亮出来的时候焦点放到「进入工作台」：回车仍是「进入」，键盘与读屏的人不用先从页面顶上找起；往上 Shift+Tab 是清单的各行。
+  // 只在刚亮出来时放一次，清单每 3 秒刷新不抢焦点。
+  const focusEnter = useEffectEvent(() => {
+    const buttons = panel.current?.querySelectorAll<HTMLElement>('.kc-gate-actions button')
+    buttons?.[buttons.length - 1]?.focus()
+  })
+  useEffect(() => {
+    if (stage === 'handover') focusEnter()
+  }, [stage])
   // 服务正常、没事：直接进上次的工作区（让路由挑「最近且没被占着」的）。
   const autoEnter = useEffectEvent(() => void enter(null))
   useEffect(() => {
@@ -144,7 +167,7 @@ export function Gate({
   return (
     <main className="kc-gate" aria-labelledby="kc-gate-title">
       <KoiPond className="kc-gate-pond" mood={view.mood} anchor={`#${PANEL_ID}`} leaps />
-      <section id={PANEL_ID} className="kc-gate-panel" data-stage={stage} data-koi-avoid>
+      <section ref={panel} id={PANEL_ID} className="kc-gate-panel" data-stage={stage} data-koi-avoid>
         <span className="kc-gate-brackets" aria-hidden="true">
           <i />
           <i />
@@ -161,6 +184,11 @@ export function Gate({
           </span>
           {stage === 'handover' && away !== null && <span className="kc-gate-away">{away}</span>}
         </p>
+        {enterError !== null && (
+          <p className="kc-gate-detail" role="alert">
+            {t`没能进入工作台：${enterError}`}
+          </p>
+        )}
         {stage === 'diagnose' && (
           <>
             {view.detail !== null && <p className="kc-gate-detail">{view.detail}</p>}
@@ -179,12 +207,14 @@ export function Gate({
         {stage === 'handover' && (
           // data-koi-ignore：点在清单上不是喂鱼。每一行都是按钮，点了进工作台并跳到对应的面板。
           <div className="kc-handover" data-koi-ignore>
+            {handover.groups.length === 0 && <p className="kc-handover-unknown">{t`没有要处理的事`}</p>}
             {handover.groups.map((group) => (
               <section key={group.id} className="kc-handover-group" aria-label={group.title}>
                 <h2 className="kc-handover-head">
                   <span>{group.title}</span>
                   {group.count !== null && <span className="kc-handover-count">{group.count}</span>}
                 </h2>
+                {group.unknown !== null && <p className="kc-handover-unknown">{group.unknown}</p>}
                 <ul>
                   {group.rows.map((row) => (
                     <li key={row.id}>
@@ -196,7 +226,12 @@ export function Gate({
                   ))}
                   {group.more > 0 && (
                     <li>
-                      <button type="button" className="kc-handover-row is-more" onClick={() => jump(group.target)}>
+                      <button
+                        type="button"
+                        className="kc-handover-row is-more"
+                        aria-label={t`${group.title}：还有 ${group.more} 条`}
+                        onClick={() => jump(group.target)}
+                      >
                         {t`还有 ${group.more} 条`}
                       </button>
                     </li>

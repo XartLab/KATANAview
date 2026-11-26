@@ -11,6 +11,29 @@ import { entryTitle, sourceLabel } from '../panels/inbox/inbox-view'
 /** 每一类最多列几条：规格写的「前 3 条」。 */
 export const HANDOVER_ROWS = 3
 
+/**
+ * 服务连上以后，最多等这么久让收件箱与监控答回来；到了没答的那一类算「读不到」（不当成「没有」）。
+ * 起步值 600 毫秒：规格 #2353 给的体验值，没有实测，量法与结论见 #2360（回环请求一般几毫秒，这个数只防请求挂住把开屏页卡死）。
+ */
+export const HANDOVER_BUDGET_MS = 600
+
+/**
+ * 一类数据读到了没有（审查 #2359：读不回来不等于没事）：
+ * ok 读到了（可以是空的）；failed 读失败（服务没答、返回错误、台账打不开）；late 超过预算还没答回来。
+ * 只有每一类都是 ok、而且都是空的，才算「没事」。
+ */
+export type Reading<T> = { state: 'ok'; value: T } | { state: 'failed' } | { state: 'late' }
+
+/** 一次读取眼下的样子：还在等、读到了、读失败了。 */
+export type Slot<T> = { status: 'loading' } | { status: 'ok'; value: T } | { status: 'failed' }
+
+/** 把一次读取换成 Reading；还在等且没超预算是 null（开屏页接着等）。 */
+export function toReading<T>(slot: Slot<T>, budgetUp: boolean): Reading<T> | null {
+  if (slot.status === 'ok') return { state: 'ok', value: slot.value }
+  if (slot.status === 'failed') return { state: 'failed' }
+  return budgetUp ? { state: 'late' } : null
+}
+
 /** 点一条跳到哪：待确认没有面板（是顶栏的入口），打开它的对话框；其余是面板的种类（当前工作区里有就切过去，没有就加）。 */
 export type HandoverTarget = { kind: 'pending' } | { kind: 'panel'; panel: 'inbox' | 'runCenter' | 'accounts' }
 
@@ -21,6 +44,8 @@ export type HandoverGroup = {
   title: string
   /** 标题右边的读数，如「2 条」「5 条未读」。 */
   count: string | null
+  /** 这一类没读到时写的原因（「读不到（……）」）；读到了是 null，rows 里才是内容。 */
+  unknown: string | null
   /** 这一类有要人处理的事。只有它算「有事」；运行中的个数、账户的盈亏只是陪衬，不单独把人拦在开屏页上。 */
   needsYou: boolean
   rows: HandoverRow[]
@@ -29,7 +54,13 @@ export type HandoverGroup = {
   target: HandoverTarget
 }
 
-export type Handover = { groups: HandoverGroup[]; hasNews: boolean }
+export type Handover = {
+  groups: HandoverGroup[]
+  /** 有要人处理的事（只数读到了的）。 */
+  hasNews: boolean
+  /** 待确认、收件箱、策略运行三类都读到了；有一类没读到就不能当成「没事」。账户只是陪衬，读不到不影响。 */
+  allKnown: boolean
+}
 
 /** 一个账户在台账里最新的一个数；dayStart 是当日的起点净值（最近一条日切快照），没有就不给当日盈亏。 */
 export type HandoverAccount = {
@@ -41,12 +72,12 @@ export type HandoverAccount = {
 }
 
 export type HandoverInput = {
-  /** 等人确认的（state 为 pending），最新的在前。 */
-  pending: readonly { id: string; summary: string }[]
-  /** 收件箱的第一页：未读总数，加上已读与未读混着的前几十条（新的在前）；读不到是 null。 */
-  inbox: { unreadCount: number; entries: readonly InboxEntry[] } | null
-  /** 监控读到的策略实例；读不到是 null。 */
-  instances: readonly { id: string; state: string }[] | null
+  /** 等人确认的（state 为 pending），最新的在前。三处来源里台账还没加载好、打不开时是没读到。 */
+  pending: Reading<readonly { id: string; summary: string }[]>
+  /** 收件箱的第一页：未读总数，加上已读与未读混着的前几十条（新的在前）。 */
+  inbox: Reading<{ unreadCount: number; entries: readonly InboxEntry[] }>
+  /** 监控读到的策略实例（引擎没接就是空数组，那是读到了）。 */
+  instances: Reading<readonly { id: string; state: string }[]>
   accounts: readonly HandoverAccount[]
 }
 
@@ -55,29 +86,48 @@ const ABNORMAL_STATES: ReadonlySet<string> = new Set(['error', 'risk_paused'])
 
 const abnormalReason = (state: string): string => (state === 'error' ? t`报错停了` : t`回撤到线，已暂停`)
 
+/** 没读到时那一组写的话：「读不到（原因）」，原因说是读失败还是等超了。 */
+function unknownText(reading: Reading<unknown>, failedBecause: string): string | null {
+  if (reading.state === 'ok') return null
+  if (reading.state === 'failed') return t`读不到（${failedBecause}）`
+  const ms = HANDOVER_BUDGET_MS
+  return t`读不到（等了 ${ms} 毫秒还没答回来）`
+}
+
 export function buildHandover(input: HandoverInput): Handover {
   const groups: HandoverGroup[] = []
+  const unknownGroup = (id: HandoverGroup['id'], title: string, target: HandoverTarget, unknown: string) =>
+    groups.push({ id, title, count: null, unknown, needsYou: false, rows: [], more: 0, target })
 
-  if (input.pending.length > 0) {
-    const count = input.pending.length
+  const pending = unknownText(input.pending, t`台账没有打开`)
+  if (input.pending.state !== 'ok') {
+    unknownGroup('pending', t`待确认`, { kind: 'pending' }, pending ?? '')
+  } else if (input.pending.value.length > 0) {
+    const list = input.pending.value
+    const count = list.length
     groups.push({
       id: 'pending',
       title: t`待确认`,
       count: t`${plural(count, { other: '# 条' })}`,
+      unknown: null,
       needsYou: true,
-      rows: input.pending.slice(0, HANDOVER_ROWS).map((item) => ({ id: item.id, text: item.summary, detail: null })),
+      rows: list.slice(0, HANDOVER_ROWS).map((item) => ({ id: item.id, text: item.summary, detail: null })),
       more: Math.max(0, count - HANDOVER_ROWS),
       target: { kind: 'pending' },
     })
   }
 
-  const unread = input.inbox?.unreadCount ?? 0
-  if (input.inbox !== null && unread > 0) {
-    const entries = input.inbox.entries.filter((entry) => entry.readAt === null).slice(0, HANDOVER_ROWS)
+  const inboxTarget: HandoverTarget = { kind: 'panel', panel: 'inbox' }
+  if (input.inbox.state !== 'ok') {
+    unknownGroup('inbox', t`收件箱`, inboxTarget, unknownText(input.inbox, t`本机服务没有答回来`) ?? '')
+  } else if (input.inbox.value.unreadCount > 0) {
+    const { unreadCount: unread, entries: all } = input.inbox.value
+    const entries = all.filter((entry) => entry.readAt === null).slice(0, HANDOVER_ROWS)
     groups.push({
       id: 'inbox',
       title: t`收件箱`,
       count: t`${plural(unread, { other: '# 条未读' })}`,
+      unknown: null,
       needsYou: true,
       rows: entries.map((entry) => {
         const title = entryTitle(entry)
@@ -87,12 +137,15 @@ export function buildHandover(input: HandoverInput): Handover {
           : { id: entry.id, text: title, detail: source }
       }),
       more: Math.max(0, unread - entries.length),
-      target: { kind: 'panel', panel: 'inbox' },
+      target: inboxTarget,
     })
   }
 
-  const instances = input.instances ?? []
-  if (instances.length > 0) {
+  const runsTarget: HandoverTarget = { kind: 'panel', panel: 'runCenter' }
+  if (input.instances.state !== 'ok') {
+    unknownGroup('runs', t`策略运行`, runsTarget, unknownText(input.instances, t`本机服务没有答回来`) ?? '')
+  } else if (input.instances.value.length > 0) {
+    const instances = input.instances.value
     const running = instances.filter((item) => item.state === 'running').length
     const abnormal = instances.filter((item) => ABNORMAL_STATES.has(item.state))
     const summary =
@@ -103,6 +156,7 @@ export function buildHandover(input: HandoverInput): Handover {
       id: 'runs',
       title: t`策略运行`,
       count: null,
+      unknown: null,
       needsYou: abnormal.length > 0,
       rows: [
         { id: 'summary', text: summary, detail: null },
@@ -111,7 +165,7 @@ export function buildHandover(input: HandoverInput): Handover {
           .map((item) => ({ id: item.id, text: item.id, detail: abnormalReason(item.state) })),
       ],
       more: Math.max(0, abnormal.length - HANDOVER_ROWS),
-      target: { kind: 'panel', panel: 'runCenter' },
+      target: runsTarget,
     })
   }
 
@@ -121,6 +175,7 @@ export function buildHandover(input: HandoverInput): Handover {
       id: 'account',
       title: t`账户`,
       count: null,
+      unknown: null,
       needsYou: false,
       rows: shown.map((account) => ({ id: account.id, text: accountLine(account), detail: null })),
       more: Math.max(0, input.accounts.length - shown.length),
@@ -128,7 +183,11 @@ export function buildHandover(input: HandoverInput): Handover {
     })
   }
 
-  return { groups, hasNews: groups.some((group) => group.needsYou) }
+  return {
+    groups,
+    hasNews: groups.some((group) => group.needsYou),
+    allKnown: input.pending.state === 'ok' && input.inbox.state === 'ok' && input.instances.state === 'ok',
+  }
 }
 
 /** 「练习 · 净值 10,000.00 USDT · 当日 +123.45」；没有当日起点就不写当日。 */
