@@ -150,12 +150,43 @@ describe('运行中心', () => {
     expect(specFor('runCenter')).toBe(runCenterSpec)
   })
 
-  it('没有引擎：空态写怎么起引擎，不画假数据，停止按钮不可用', () => {
+  it('没有引擎：空态写怎么起引擎，不画假数据，头上不摆停止钮（#2355）', () => {
     const html = render({ view: null, message: '本机服务已断开', stop: { status: 'idle' } })
     expect(html).toContain('没有引擎的数据')
     expect(html).toContain('katana.py engine')
     expect(html).not.toContain('kc-run-plan')
-    expect(html).toMatch(/<button[^>]*\sdisabled(?=[\s=>])[^>]*>停止引擎/)
+    expect(html).not.toContain('停止引擎')
+  })
+
+  it('没启动引擎不是故障：头上一行灰字「引擎没在运行 · 怎么启动」（链到文档），不用警示灯，没有停止钮（#2355）', () => {
+    const html = render({ view: null, message: '本机服务已断开', stop: { status: 'idle' } })
+    expect(html).toMatch(/kc-run-light is-idle/)
+    expect(html).toMatch(
+      /引擎没在运行(<!-- -->)? ·[\s\S]*<a [^>]*href="https:\/\/github\.com\/XartLab\/KATANAview\/blob\/main\/docs\/architecture\/trading\/engines\.md#[^"]+"[^>]*>怎么启动<\/a>/,
+    )
+    expect(html).not.toMatch(/<strong>(未连接|未配置|等引擎|引擎没在运行)<\/strong>/)
+    const off = render({
+      view: { link: 'off', url: '', snapshot: null, receivedAt: null, budgets: {} },
+      stop: { status: 'idle' },
+    })
+    expect(off).toMatch(/kc-run-light is-idle/)
+    expect(off).not.toContain('停止引擎')
+  })
+
+  it('协议不匹配是真故障：照旧用危险灯写原因，不收成灰字', () => {
+    const html = render({
+      view: {
+        link: 'connected',
+        url: 'ws://127.0.0.1:47710',
+        snapshot: null,
+        receivedAt: null,
+        budgets: {},
+        protocolMismatch: { engine: 1, required: 2 },
+      },
+      stop: { status: 'idle' },
+    })
+    expect(html).not.toContain('is-idle')
+    expect(html).toContain('协议不匹配')
   })
 
   it('引擎桥连不上：写「引擎没在运行」、给「重试」，原始报错只在折起的「详情」里，不进灯旁的说明', () => {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Component } from '../../connections/monitor'
-import { ageText, linkLed, milliseconds, percent, sortComponents } from './monitor-model'
+import { ageText, hasLiveInstance, linkLed, milliseconds, percent, sortComponents } from './monitor-model'
 
 const component = (over: Partial<Component>): Component =>
   ({ id: 'a', kind: 'connection', name: 'a', state: 'up', stale: false, ...over }) as Component
@@ -38,6 +38,15 @@ describe('监控页的读数', () => {
       component({ id: 'bad', name: 'bad', state: 'down' }),
     ])
     expect(sorted.map((item) => item.id)).toEqual(['bad', 'ok', 'off'])
+  })
+})
+
+describe('急停什么时候摆出来（#2355）', () => {
+  it('没有实例、或实例都停了：不摆；有一个没停的（运行、暂停、只停开仓、风控暂停、出错）就摆', () => {
+    expect(hasLiveInstance([])).toBe(false)
+    expect(hasLiveInstance([{ state: 'stopped' }, { state: 'stopped' }])).toBe(false)
+    for (const state of ['running', 'paused', 'entries_stopped', 'risk_paused', 'error'])
+      expect(hasLiveInstance([{ state: 'stopped' }, { state }])).toBe(true)
   })
 })
 

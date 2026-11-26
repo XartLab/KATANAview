@@ -44,6 +44,10 @@ import {
 
 const DASH = '—'
 
+/** 怎么启动引擎：用户文档里讲（外部引擎一篇的「怎么启动」一节）。 */
+const ENGINE_GUIDE_URL =
+  'https://github.com/XartLab/KATANAview/blob/main/docs/architecture/trading/engines.md#%E6%80%8E%E4%B9%88%E5%90%AF%E5%8A%A8'
+
 const NO_LOCK = createStore({ locked: false })
 
 /** 全局交易锁锁着没有（宿主的执行客户端读到的）；没有宿主（单测里只渲染面板本身）当没锁。 */
@@ -76,6 +80,8 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   const [confirming, setConfirming] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
+  // 没有引擎的数据、也不是协议不匹配这类真故障：没启动引擎不是故障，头上只写一行灰字，不用警示色，也不摆停止钮（#2355，监控首屏）。
+  const idle = !snapshot && light.led !== 'danger'
   const confirmStop = () => {
     setConfirming(false)
     void store.stop(reason)
@@ -84,11 +90,23 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   return (
     <div className="kc-run">
       <header className="kc-run-head">
-        <span className="kc-run-light">
-          <Led state={light.led} label={t`引擎：${light.text}`} />
-          <strong>{light.text}</strong>
-          <span className="kc-run-detail">{light.detail}</span>
-        </span>
+        {idle ? (
+          <span className="kc-run-light is-idle" title={light.detail}>
+            <Led state="off" label={t`引擎：没在运行`} />
+            <span>
+              {t`引擎没在运行`} ·{' '}
+              <a href={ENGINE_GUIDE_URL} target="_blank" rel="noreferrer noopener">
+                {t`怎么启动`}
+              </a>
+            </span>
+          </span>
+        ) : (
+          <span className="kc-run-light">
+            <Led state={light.led} label={t`引擎：${light.text}`} />
+            <strong>{light.text}</strong>
+            <span className="kc-run-detail">{light.detail}</span>
+          </span>
+        )}
         {snapshot && (
           <span
             className={`kc-run-exec${snapshot.engine.exec === 'okx-live' ? ' is-live' : ''}`}
@@ -97,17 +115,19 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
             {execName(snapshot.engine.exec)}
           </span>
         )}
-        <Button
-          variant="danger"
-          size="sm"
-          disabled={!running || state.stop.status === 'pending'}
-          onClick={() => {
-            setReason('')
-            setConfirming(true)
-          }}
-        >
-          {state.stop.status === 'pending' ? t`正在停…` : t`停止引擎`}
-        </Button>
+        {running && (
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={state.stop.status === 'pending'}
+            onClick={() => {
+              setReason('')
+              setConfirming(true)
+            }}
+          >
+            {state.stop.status === 'pending' ? t`正在停…` : t`停止引擎`}
+          </Button>
+        )}
       </header>
       <StopLine state={state.stop} />
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
@@ -179,8 +199,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
 /** 没有引擎的数据：服务没配引擎、本机服务没连上、或引擎桥连不上（引擎没在运行）。原始报错放进可展开的「详情」，不直接甩给人看。 */
 function NoEngine({ store, off, raw }: { store: EngineStore; off: boolean; raw: string | undefined }) {
   const { t } = useLingui()
-  // 没配引擎时一行写「还没有在跑的策略 · 去建一个」（#2355，监控首屏的空态），为什么没有在头上的灯旁；下面的段落是怎么建。
-  const title = off ? t`还没有在跑的策略 · 去建一个` : raw ? t`引擎没在运行` : t`没有引擎的数据`
+  const title = off ? t`本机服务没有配外部引擎` : raw ? t`引擎没在运行` : t`没有引擎的数据`
   return (
     <PanelState tag="ENGINE" title={title} actions={!off && <Button onClick={() => store.retry()}>{t`重试`}</Button>}>
       <p>

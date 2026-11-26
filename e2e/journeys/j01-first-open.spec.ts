@@ -31,6 +31,18 @@ test('J01 第一次打开：首屏是监控，连上行情图表有数；新建�
     await expect(chart(page).getByRole('button', { name: '连接模拟行情' })).toBeVisible()
   })
 
+  await test.step('1b. 运行中心像概览不像设置页：引擎没起只是一行灰字（带「怎么启动」的链接），没有停止钮、急停红钮，也没有通知渠道的表单。', async () => {
+    const run = main.getByRole('region', { name: /^运行中心/ })
+    // 引擎没起不是故障：一行灰字，带「怎么启动」的链接，一屏内看得到，没有停止钮。
+    await expect(run.getByText(/^引擎没在运行 ·/).first()).toBeInViewport()
+    await expect(run.getByRole('link', { name: '怎么启动' })).toHaveAttribute('href', /engines\.md/)
+    await expect(run.getByRole('button', { name: '停止引擎' })).toHaveCount(0)
+    // 没有在跑的实例：不摆「急停」；通知渠道的表单不在正文里（在「设置」的对话框里）。
+    await expect(run.getByRole('button', { name: '急停' })).toHaveCount(0)
+    await expect(run.getByRole('button', { name: '保存渠道' })).toHaveCount(0)
+    await expect(run.getByRole('textbox', { name: '渠道地址' })).toHaveCount(0)
+  })
+
   await test.step('2. 一键连上模拟行情：小图表打开第一个品种，画出 K 线；仓位页签跟图表在同一个联动组 A。', async () => {
     await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
     await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({

@@ -48,6 +48,16 @@ export function sortComponents(components: readonly Component[]): Component[] {
 export const openActions = (events: readonly MonitorEvent[]): number =>
   events.filter((event) => event.tier === 'action' && event.resolvedAt === null).length
 
+/**
+ * 还有没停的实例（急停才有东西可停）：状态不是 stopped 的都算，暂停、只停开仓、风控暂停、出错的实例还挂着单与仓位。
+ * 一个都没有时头上不摆「急停」红按钮（#2355：红色只给真要处理的事）。
+ */
+export const hasLiveInstance = (instances: readonly { state: string }[]): boolean =>
+  instances.some((instance) => instance.state !== 'stopped')
+
+/** 事件流在运行中心正文里最多露几条，其余点「显示全部」（#2355：监控首屏一屏看完，体验值）。 */
+export const EVENTS_SHOWN = 5
+
 /** 预算占用的比例（0 到 1，超线也照写）；没设线或没算过是 null。 */
 export const percent = (value: number | null): number | null =>
   value === null || !Number.isFinite(value) ? null : Math.round(value * 100)

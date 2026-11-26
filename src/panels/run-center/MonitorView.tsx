@@ -7,6 +7,8 @@ import type { Component, Instance, MonitorEvent, MonitorView as View } from '../
 import { textOf } from '../../i18n/text'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { Button } from '../../ui/Button'
+import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { PanelHostContext } from '../kit/host'
 import { ListTable, type ListColumn } from '../kit/ListTable'
@@ -16,6 +18,8 @@ import {
   dimensionLed,
   DIMENSION_ORDER,
   ESTOP_HOLD_MS,
+  EVENTS_SHOWN,
+  hasLiveInstance,
   linkLed,
   milliseconds,
   openActions,
@@ -57,6 +61,7 @@ export function MonitorView() {
   const { view } = monitor
   const host = useContext(PanelHostContext)
   const [stop, setStop] = useState<{ result: EstopResult | null; failed: string | null } | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const now: Now = view?.at ?? 0
 
   const estop = async () => {
@@ -89,7 +94,7 @@ export function MonitorView() {
         </span>
         {monitor.failed && <span className="kc-mon-stale">{t`连接断了，下面是最后一次读到的`}</span>}
         <span className="kc-mon-spacer" />
-        {host && (
+        {host && hasLiveInstance(view.instances) && (
           <HoldToConfirm
             holdMs={ESTOP_HOLD_MS}
             onConfirm={() => void estop()}
@@ -103,7 +108,28 @@ export function MonitorView() {
       <StatusStrip view={view} now={now} />
       <Instances instances={view.instances} />
       <EventFeed events={view.events} />
-      <AlertRouting view={view} refresh={monitor.refresh} />
+      {/* 告警规则、价格提醒、静默和通知渠道的表单不摆在正文里：一行说现状，点「设置」开对话框（#2355）。 */}
+      <p className="kc-mon-line">
+        <span>
+          {view.alerts.destinations.length === 0
+            ? t`通知渠道：未设置`
+            : t`通知渠道：${view.alerts.destinations.length} 个`}
+        </span>
+        <Button size="sm" onClick={() => setSettingsOpen(true)}>
+          {t`设置`}
+        </Button>
+      </p>
+      <ConsoleDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        title={t`告警与通知渠道`}
+        description={t`通知渠道、价格提醒、监控规则、静默与最近的推送`}
+        width={640}
+      >
+        <div className="kc-mon-dialog">
+          <AlertRouting view={view} refresh={monitor.refresh} />
+        </div>
+      </ConsoleDialog>
     </section>
   )
 }
@@ -193,15 +219,8 @@ function StatusStrip({ view, now }: { view: View; now: Now }) {
   const engine = view.components.find((item) => item.id === 'engine')
   return (
     <div className="kc-mon-strip" role="group" aria-label={t`连接状态`}>
-      {view.engine === null || !engine ? (
-        <div className="kc-mon-block" role="group" aria-label={t`引擎`} data-state="unknown">
-          <div className="kc-mon-block-head">
-            <Led state="off" label={t`引擎：未连接`} />
-            <strong>{t`引擎`}</strong>
-            <span className="kc-mon-state">{t`未连接`}</span>
-          </div>
-        </div>
-      ) : (
+      {/* 引擎没连上不再摆一张「未连接」的卡：头上那一行已经说了（引擎没在运行 · 怎么启动，#2355）。 */}
+      {view.engine !== null && engine && engine.state !== 'unknown' && (
         <Block component={{ ...engine, name: t`引擎` }} now={now} />
       )}
       {connections.length === 0 ? (
@@ -224,7 +243,7 @@ function Instances({ instances }: { instances: readonly Instance[] }) {
   if (instances.length === 0)
     return (
       <p className="kc-mon-empty" role="status">
-        {t`没有实例：引擎没连上，或还没有跑着的实例`}
+        {t`还没有在跑的策略 · 去建一个`}
       </p>
     )
   const dash = '—'
@@ -279,6 +298,8 @@ function Instances({ instances }: { instances: readonly Instance[] }) {
 function EventFeed({ events }: { events: readonly MonitorEvent[] }) {
   const { t } = useLingui()
   const title = useTitles()
+  const [all, setAll] = useState(false)
+  const shown = all ? events.slice(0, 50) : events.slice(0, EVENTS_SHOWN)
   return (
     <section className="kc-mon-events" aria-label={t`事件流`}>
       <h4>{t`事件流`}</h4>
@@ -288,7 +309,7 @@ function EventFeed({ events }: { events: readonly MonitorEvent[] }) {
         </p>
       ) : (
         <ol>
-          {events.slice(0, 50).map((event) => (
+          {shown.map((event) => (
             <li key={event.id} data-tier={event.tier} data-open={event.resolvedAt === null && event.tier === 'action'}>
               <span className="kc-mon-tier">
                 {event.tier === 'action' ? t`要处理` : event.tier === 'notice' ? t`请知悉` : t`记录`}
@@ -301,6 +322,11 @@ function EventFeed({ events }: { events: readonly MonitorEvent[] }) {
             </li>
           ))}
         </ol>
+      )}
+      {events.length > EVENTS_SHOWN && (
+        <Button size="sm" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? t`只看最近几条` : t`显示全部 ${Math.min(events.length, 50)} 条`}
+        </Button>
       )}
     </section>
   )
