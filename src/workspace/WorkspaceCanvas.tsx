@@ -30,6 +30,7 @@ import { settingsOpeners } from '../panels/kit/settings-opener'
 import { sameConfig } from '../panels/kit/settings-model'
 import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
 import { emptyBook } from '../panels/kit/templates'
+import { LinkMainContext } from '../panels/kit/link-main'
 import { PanelToolbar } from '../panels/kit/PanelToolbar'
 import type { PanelContext, PanelInstance, ShellDialog } from '../panels/kit/types'
 import { isBuilt, MENU_CATALOG, panelName, specFor } from '../panels/registry'
@@ -47,6 +48,7 @@ import {
 import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
 import { placeNewPanel } from './catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
+import { linkMainOf } from './link-main-panels'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
@@ -266,6 +268,7 @@ export function WorkspaceCanvas({
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)
   const flip = usePaneFlip(mainRef, layout)
+  const linkMain = useMemo(() => linkMainOf(layout.panes, visiblePaneId), [layout.panes, visiblePaneId])
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
     // 只剩一格看得见（最大化、窄屏）时没处可放。
     if (visiblePaneId !== null) return
@@ -432,22 +435,24 @@ export function WorkspaceCanvas({
       actions,
     }
     return (
-      <CatalogHostContext.Provider key={id} value={hostStore}>
-        <div className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
-          {widget ? (
-            <ActivePanel
-              key={widget.id}
-              workspace={workspace}
-              widget={widget}
-              controller={controller}
-              openDialog={openDialog}
-              frame={frame}
-            />
-          ) : (
-            <PaneFrame {...frame} />
-          )}
-        </div>
-      </CatalogHostContext.Provider>
+      <LinkMainContext.Provider key={id} value={linkMain}>
+        <CatalogHostContext.Provider value={hostStore}>
+          <div className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
+            {widget ? (
+              <ActivePanel
+                key={widget.id}
+                workspace={workspace}
+                widget={widget}
+                controller={controller}
+                openDialog={openDialog}
+                frame={frame}
+              />
+            ) : (
+              <PaneFrame {...frame} />
+            )}
+          </div>
+        </CatalogHostContext.Provider>
+      </LinkMainContext.Provider>
     )
   }
 

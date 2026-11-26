@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } fr
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { Tooltip } from '../../ui/Tooltip'
 import { orderedTools } from './config'
+import { useShowsSymbolBlock } from './link-main'
 import { MenuEntries } from './MenuEntries'
 import { usePanelMenu } from './panel-menu-context'
 import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
@@ -25,8 +26,12 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   // 面板自己的 ⋮ 菜单，跟格子标题右键是同一个（panels/panel-menu.tsx，由格子外壳算好递进来）。
   const panelEntries = usePanelMenu()
+  // 联动组里品种框只在主面板画（link-main.ts）：别的格子的标题栏不放它。
+  const showsSymbol = useShowsSymbolBlock(ctx.instance)
   const visible = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
-    .filter((entry) => !entry.hidden && entry.tool.available?.(ctx) !== false)
+    .filter(
+      (entry) => !entry.hidden && entry.tool.available?.(ctx) !== false && (showsSymbol || entry.tool.id !== 'symbol'),
+    )
     .map((entry) => entry.tool)
   const left = visible.filter((tool) => tool.side === 'left')
   const right = visible.filter((tool) => tool.side === 'right')

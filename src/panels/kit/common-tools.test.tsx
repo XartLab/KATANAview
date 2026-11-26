@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vite-plus/test'
+import { i18n } from '../../i18n/i18n'
 import { groupTool, segmentTool } from './common-tools'
+import { LinkMainContext } from './link-main'
 import type { MenuEntry, PanelAction, PanelContext } from './types'
+
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 const UNITS = [
   ['usd', '$'],
@@ -78,5 +84,23 @@ describe('工具条的联动组（groupTool，#1647）', () => {
     expect(html).toContain('aria-label="联动组：不联动"')
     expect(html).not.toContain('link-')
     expect(html).toMatch(/<span class="kc-group-letter" aria-hidden="true">–<\/span>/)
+  })
+
+  // #2357：组里别的格子画了品种框，这一格只留色点与组名，悬停色点看当前品种。
+  it('组里的主面板之外：悬停提示与读屏名字里写当前品种；主面板与不联动的不写', () => {
+    const ctx = {
+      instance: { id: 'dom', group: 'A', symbol: 'SIM1USDT-PERP.SIM' },
+      sync: {},
+      dispatch: () => ({ ok: true }),
+    }
+    const html = (id: string, main: Map<'A', string> | null) =>
+      renderToStaticMarkup(
+        <LinkMainContext.Provider value={main}>
+          {groupTool.render!({ ...ctx, instance: { ...ctx.instance, id } } as unknown as PanelContext)}
+        </LinkMainContext.Provider>,
+      )
+    expect(html('dom', new Map([['A', 'chart']]))).toContain('aria-label="联动组 A · SIM1USDT.P"')
+    expect(html('chart', new Map([['A', 'chart']]))).toContain('aria-label="联动组 A"')
+    expect(html('dom', null)).toContain('aria-label="联动组 A"')
   })
 })
