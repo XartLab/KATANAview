@@ -255,10 +255,10 @@ textarea {
 .kc-catalog [data-catalog-off] > [data-slot='menu-label'] {
   opacity: 0.6;
 }
-.kc-catalog-reason {
+.kc-catalog [data-catalog-off] > .kc-catalog-reason {
   display: none;
   color: var(--ink-200);
 }
-.kc-catalog [data-catalog-off]:is([data-highlighted], :hover, :focus-visible) .kc-catalog-reason {
+.kc-catalog [data-catalog-off]:is([data-highlighted], :hover, :focus-visible) > .kc-catalog-reason {
   display: inline-flex;
 }
