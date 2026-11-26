@@ -16,10 +16,6 @@ msgid "{board}封死"
 msgstr "{board}封死"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "{depthHow}（{depthReason}）"
-msgstr "{depthHow}（{depthReason}）"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1 个月"
 
@@ -86,8 +82,8 @@ msgid "品种详情不显示任何数字"
 msgstr "品种详情不显示任何数字"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
-msgstr "在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
+msgid "在「连接 › A 股数据源」指一个有盘口的源"
+msgstr "在「连接 › A 股数据源」指一个有盘口的源"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"

@@ -10781,9 +10781,10 @@ msgstr "paused"
 msgid "曲线"
 msgstr "Series"
 
-#: src/workspace/PaneFrame.tsx
-msgid "更多页签"
-msgstr "More tabs"
+#. placeholder {0}: folded.length
+#: src/workspace/PaneTabs.tsx
+msgid "更多页签（{0}）"
+msgstr "More tabs ({0})"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

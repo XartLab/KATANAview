@@ -77,16 +77,26 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} 副本"
 
+#. placeholder {0}: unsupported.join('、')
+#: src/panels/kit/NoSourceLine.tsx
+msgid "{0}：尚未支持"
+msgstr "{0}：尚未支持"
+
 #. placeholder {0}: column.label
 #: src/panels/kit/DataTable.tsx
 msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
 msgstr "{0}：点一下排序，再点反过来"
 
-#. placeholder {0}: names.join('、')
+#. placeholder {0}: connectable.join('、')
 #: src/panels/kit/NoSourceLine.tsx
 msgid "{0}：还没有数据源"
 msgstr "{0}：还没有数据源"
+
+#. placeholder {0}: connectable.join('、')
+#: src/panels/kit/NoSourceLine.tsx
+msgid "{0}：还没有数据源，{how}"
+msgstr "{0}：还没有数据源，{how}"
 
 #. placeholder {0}: textOf(spec.label)
 #: src/panels/kit/SettingsContent.tsx

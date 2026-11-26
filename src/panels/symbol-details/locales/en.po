@@ -16,10 +16,6 @@ msgid "{board}封死"
 msgstr "{board} sealed"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "{depthHow}（{depthReason}）"
-msgstr "{depthHow} ({depthReason})"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1M"
 
@@ -86,8 +82,8 @@ msgid "品种详情不显示任何数字"
 msgstr "Symbol details shows no numbers"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
-msgstr "In Connections › A-share sources, point \"Five-level order book\" at a source that has an order book"
+msgid "在「连接 › A 股数据源」指一个有盘口的源"
+msgstr "in Connections › A-share sources, point to a source that has an order book"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
