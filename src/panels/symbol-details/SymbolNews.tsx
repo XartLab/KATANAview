@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { formatMonthDayMinute } from '../../time/format'
+import { Button } from '../../ui/Button'
+import { usePanelHost } from '../kit/host'
+import { safeNewsUrl } from '../kit/news-data'
+import type { PanelContext } from '../kit/types'
+import { useSymbolNews } from './use-symbol-news'
+
+// 品种详情的「新闻」一节（#2189 第 8 节）：这个品种最近 5 条，每条写时间、来源、标题（有原文链接的点标题打开）；
+// 底部「更多」在旁边开新闻面板，筛选这个标的。没装新闻包写「未实装」，不画假数据。
+
+export function SymbolNews({ ctx, symbol }: { ctx: PanelContext; symbol: string }) {
+  const { t } = useLingui()
+  const host = usePanelHost()
+  const news = useSymbolNews(symbol)
+  const more = () => host.placePanel(ctx.instance.id, 'news', { symbols: [symbol] })
+  return (
+    <section className="kc-sd-section is-inline" aria-label={t`新闻`} data-testid="sd-news">
+      <h4>{t`新闻`}</h4>
+      {news.status === 'no-provider' ? (
+        <p className="kc-sd-empty">
+          <span className="kc-sd-tag">{t`未实装`}</span>
+          {t`没有新闻数据源：装新闻包并起新闻服务`}
+        </p>
+      ) : news.status === 'loading' ? (
+        <p className="kc-sd-empty">{t`正在取新闻…`}</p>
+      ) : news.status === 'error' ? (
+        <p className="kc-sd-empty is-warn" role="alert">
+          {news.reason}
+        </p>
+      ) : (
+        <>
+          {news.rows.length === 0 ? (
+            <p className="kc-sd-empty">{t`这个品种还没有新闻`}</p>
+          ) : (
+            <ul className="kc-sd-news">
+              {news.rows.map((row) => {
+                const link = safeNewsUrl(row.url)
+                return (
+                  <li key={row.key}>
+                    <span className="kc-sd-news-meta">
+                      {formatMonthDayMinute(row.time)} · {row.source}
+                    </span>
+                    {link ? (
+                      <a href={link} target="_blank" rel="noopener noreferrer">
+                        {row.title}
+                      </a>
+                    ) : (
+                      <span>{row.title}</span>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          <Button size="sm" onClick={more}>
+            {t`更多`}
+          </Button>
+        </>
+      )}
+    </section>
+  )
+}

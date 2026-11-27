@@ -77,6 +77,10 @@ msgstr "切换封单量与封单额"
 msgid "卖{0}"
 msgstr "卖{0}"
 
+#: src/panels/symbol-details/use-symbol-news.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种详情不显示任何数字"
 msgstr "品种详情不显示任何数字"
@@ -109,7 +113,7 @@ msgstr "成交量 {volumeText}，30 日均量 {averageText}"
 msgid "换手率"
 msgstr "换手率"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SymbolNews.tsx
 msgid "新闻"
 msgstr "新闻"
 
@@ -117,7 +121,12 @@ msgstr "新闻"
 msgid "无数据"
 msgstr "无数据"
 
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "更多"
+msgstr "更多"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SymbolNews.tsx
 msgid "未实装"
 msgstr "未实装"
 
@@ -133,6 +142,10 @@ msgstr "正在取 A 股快照…"
 msgid "正在取五档…"
 msgstr "正在取五档…"
 
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "正在取新闻…"
+msgstr "正在取新闻…"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取日 K…"
 msgstr "正在取日 K…"
@@ -140,6 +153,10 @@ msgstr "正在取日 K…"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
 msgstr "没在涨停或跌停价上"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "没有新闻数据源：装新闻包并起新闻服务"
+msgstr "没有新闻数据源：装新闻包并起新闻服务"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "流通市值"
@@ -185,9 +202,9 @@ msgstr "财报数据集（报告期对比、按公告日对齐）还没有数据
 msgid "跌停"
 msgstr "跌停"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "还没有新闻数据源"
-msgstr "还没有新闻数据源"
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "这个品种还没有新闻"
+msgstr "这个品种还没有新闻"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"

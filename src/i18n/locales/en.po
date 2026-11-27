@@ -6364,6 +6364,10 @@ msgstr "Reason"
 msgid "service.binance.unknownCause"
 msgstr "unknown reason"
 
+#: src/ui/Cite.tsx
+msgid "原文"
+msgstr "Source"
+
 #: src/shell/SavedViewOption.tsx
 msgid "去连接"
 msgstr "Connect"
@@ -10647,6 +10651,10 @@ msgstr "News"
 #: src/panels/catalog.ts
 msgid "panel.news.title"
 msgstr "News"
+
+#: src/analysis/brief/display.ts
+msgid "新闻 · {source} · {when} · {title}"
+msgstr "News · {source} · {when} · {title}"
 
 #: src/shell/AddMenu.tsx
 #: src/shell/SymbolSearch.tsx
