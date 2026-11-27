@@ -1,0 +1,301 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-27 13:07+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#. placeholder {0}: totals.datasets
+#. placeholder {1}: totals.gaps
+#. placeholder {2}: totals.failed
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
+msgstr "{0} datasets, {1} gaps, {2} with a failed latest fetch"
+
+#. placeholder {0}: row.status.coverage.segments
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0} 段（UTC 日）"
+msgstr "{0} segments (UTC days)"
+
+#. placeholder {0}: result.empty.returnedEmpty
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0} 段来源回了空，缺口还在，下次再试"
+msgstr "{0} segments came back empty from the source; the gap stays and will be tried again"
+
+#. placeholder {0}: result.empty.confirmed
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0} 段确认没有数据（交易日历上没有交易），已记为覆盖"
+msgstr "{0} segments confirmed to have no data (no trading on the calendar), recorded as covered"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "「—」的原因"
+msgstr "Why some cells show a dash"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "HTTP 历史"
+msgstr "HTTP history"
+
+#. placeholder {0}: row.how.poll
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "HTTP 历史，实时每 {0} 秒轮询"
+msgstr "HTTP history, live polled every {0} s"
+
+#. placeholder {0}: formatDateTime(gap.lastFetch.outcome.at)
+#. placeholder {1}: outcomeText(gap.lastFetch.outcome)
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "上次取数 {0}：{1}"
+msgstr "Last fetch {0}: {1}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "仓库只读：别的进程持有写入锁"
+msgstr "Warehouse is read-only: another process holds the write lock"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "仓库每个分区只留最近一次取数，所以这里是各分区最近一次的记录。"
+msgstr "The warehouse keeps only the latest fetch per partition, so these are the latest records of each partition."
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "最近一次取数"
+msgstr "Latest fetch"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "最近取数记录"
+msgstr "Recent fetch records"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "别的进程持有仓库的写入锁，这里只能看，不能重新取"
+msgstr "Another process holds the warehouse write lock; this view is read-only and cannot refetch"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "刷新"
+msgstr "Refresh"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "原因没记"
+msgstr "no reason recorded"
+
+#. placeholder {0}: result.failed
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "取不到：{0}"
+msgstr "Could not fetch: {0}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "取数失败"
+msgstr "Fetch failed"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "另有 {hidden} 条没有列出。"
+msgstr "{hidden} more not listed. "
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "各数据源的限频器还没有对外的排队计数"
+msgstr "The rate limiters of the data sources do not expose a queue count yet"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "在已存的最后一段之后"
+msgstr "After the last stored segment"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "夹在已存的两段中间"
+msgstr "Between two stored segments"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "打开连接"
+msgstr "Open connections"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "拿到 {rows} 行"
+msgstr "Got {rows} rows"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
+msgstr "Data from configured sources does not go into the local warehouse, so there is no coverage or gap to compute"
+
+#: src/panels/data-status/spec.tsx
+msgid "数据"
+msgstr "Data"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "数据状态存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+msgstr "Data status lives in the local service: use the desktop app, or the UI and service started by pnpm dev:all."
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "数据集"
+msgstr "Datasets"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "有缺口"
+msgstr "Has gaps"
+
+#. placeholder {0}: row.how.format
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "本地文件 {0}"
+msgstr "Local file {0}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "本机服务没有本地仓库（没给数据目录）"
+msgstr "The local service has no warehouse (no data directory given)"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "本机服务没有本地仓库（没给数据目录），所以没有可看的数据；按配置接的数据源也还没有。"
+msgstr "The local service has no local warehouse (no data directory was given), so there is nothing to show; no sources connected by configuration either."
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "来源"
+msgstr "Source"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "正在取…"
+msgstr "Fetching…"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "正在读数据状态"
+msgstr "Reading data status"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "正常"
+msgstr "Normal"
+
+#. placeholder {0}: reply.error
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没取成（{0}）"
+msgstr "Fetch did not work ({0})"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没有取到新的数据"
+msgstr "No new data was fetched"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "没有取数记录"
+msgstr "No fetch records"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "没有取数记录（没试过，或记录丢了）"
+msgstr "No fetch record (never tried, or the record is lost)"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没有已闭合的覆盖"
+msgstr "No closed coverage"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "没有缺口"
+msgstr "No gaps"
+
+#. placeholder {0}: outcomeText(gap.lastFetch.outcome)
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
+msgstr "No fetch record for this segment (the latest fetch in its partition was another segment: {0})"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没有连上本机服务"
+msgstr "Not connected to the local service"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没进仓库"
+msgstr "Not in warehouse"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没进仓库的行：{declaredWhy}"
+msgstr "Rows not in the warehouse: {declaredWhy}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没连上本机服务"
+msgstr "Not connected to the local service"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "源返回空（日历上该有数据，没记覆盖）"
+msgstr "Source returned empty (the calendar expects data; no coverage recorded)"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "状态"
+msgstr "Status"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "状态：{name}"
+msgstr "Status: {name}"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "确认无数据（交易日历上这段没有交易）"
+msgstr "Confirmed no data (no trading in this span on the calendar)"
+
+#. placeholder {0}: gap.days
+#. placeholder {0}: row.status.gapDays
+#: src/panels/data-status/DatasetDetail.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "缺 {0} 个交易日"
+msgstr "Missing {0} trading days"
+
+#: src/panels/data-status/DatasetDetail.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "缺口"
+msgstr "Gaps"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "缺的交易日按月分布"
+msgstr "Missing trading days by month"
+
+#. placeholder {0}: result.filled.segments
+#. placeholder {1}: result.filled.rows
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "补上 {0} 段、{1} 行"
+msgstr "Filled {0} segments, {1} rows"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "表格数据集"
+msgstr "Table dataset"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "覆盖（UTC 日）"
+msgstr "Coverage (UTC days)"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "请求失败：{reason}"
+msgstr "Request failed: {reason}"
+
+#. placeholder {0}: formatDateTime(data.updatedAt)
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "读不到本机服务。停在 {0}"
+msgstr "Cannot reach the local service. Stopped at {0}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "还没有接数据源"
+msgstr "No data source connected yet"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这一段已经没有缺口了"
+msgstr "This segment has no gap any more"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这个序列原来的来源现在没连上，取不了"
+msgstr "The source of this series is not connected now, cannot fetch"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这个序列正在重新取，等它取完"
+msgstr "This series is being refetched; wait for it to finish"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这个序列没有取数记录"
+msgstr "This series has no fetch record"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "重新取"
+msgstr "Refetch"
+
+#. placeholder {0}: gapRange(gap)
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "重新取 {0}"
+msgstr "Refetch {0}"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "重新取全部缺口"
+msgstr "Refetch all gaps"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "限速排队"
+msgstr "Rate-limit queue"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "限速排队：{queueWhy}"
+msgstr "Rate-limit queue: {queueWhy}"
