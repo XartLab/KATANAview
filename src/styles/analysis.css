@@ -1046,15 +1046,19 @@
   position: relative;
   min-height: 0;
 }
+.kc-an-series.has-events {
+  /* 旗子的三道（series-events.ts 的 EVENT_LANES × 18px）加 2px 的空隙。 */
+  --kc-an-series-lanes: 56px;
+}
 .kc-an-series.has-events .kc-an-series-plot {
   grid-template-rows: 220px auto;
 }
 .kc-an-series.has-events .kc-an-series-canvas svg {
-  height: calc(100% - 56px);
-  margin-top: 56px;
+  height: calc(100% - var(--kc-an-series-lanes));
+  margin-top: var(--kc-an-series-lanes);
 }
 .kc-an-series.has-events .kc-an-series-axis {
-  padding-top: 56px;
+  padding-top: var(--kc-an-series-lanes);
 }
 .kc-an-series-area {
   fill-opacity: 0.18;

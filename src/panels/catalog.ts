@@ -798,6 +798,74 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-hot-overview.title', message: '热点概览' }),
+        'cn-hot-overview',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-hot-overview.reference',
+            message:
+              'KATANA 内置分析工具 · 上证分时加每分钟成交额，板块异动在那一分钟立旗（板块、涨跌幅、龙头股），点旗联动板块（口径照通达信在线说明书 7-2 板块攻击图）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-earning-effect.title', message: '赚钱效应' }),
+        'cn-earning-effect',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-earning-effect.reference',
+            message:
+              'KATANA 内置分析工具 · 涨停对比、昨日涨停股平均涨幅与分段、市值分档涨幅与 30 日曲线（口径照通达信在线说明书 6-15）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-strength.title', message: '强弱对比' }),
+        'cn-strength',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-strength.reference',
+            message:
+              'KATANA 内置分析工具 · 技术面与资金面各 1 到 10 分、强弱势家数（口径照通达信在线说明书 6-15 与 TSP）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-short-term.title', message: '短线情绪' }),
+        'cn-short-term',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-short-term.reference',
+            message:
+              'KATANA 内置分析工具 · 昨日大涨股今日平均涨跌幅、大肉、大面、压力高度（口径照通达信在线说明书 7-3）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-regime.title', message: '市场环境' }),
+        'cn-market-regime',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-regime.reference',
+            message:
+              'KATANA 内置分析工具 · 情绪分曲线与档位色带、涨停数、六个周期阶段、梯队五项与历史分位（照 TSP 市场环境页）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-top-concepts.title', message: '前三概念' }),
+        'cn-top-concepts',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-top-concepts.reference',
+            message: 'KATANA 内置分析工具 · 当天涨幅最高的三个概念板块（东方财富）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-real-heat.title', message: '市场真实热度' }),
+        'cn-real-heat',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-real-heat.reference',
+            message: 'KATANA 内置分析工具 · 未实装：口径与来源还没有，只写原因',
+          }),
+      ),
     ],
   ),
   group(

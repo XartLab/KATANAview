@@ -2794,6 +2794,11 @@ msgstr "KATANA built-in analysis tool · listed stocks ranked by net buying (fea
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-hot-overview.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-stock-flow.reference"
 msgstr "KATANA built-in analysis tool · stocks ranked by main-force net inflow and outflow (modeled on the fupanba Stock Flow, data from Sina fund flow)"
 
@@ -2864,6 +2869,21 @@ msgstr "Built-in KATANA analysis tool · stocks whose close today is a 100-tradi
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-top-concepts.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-regime.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-strength.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.reference"
 msgstr "KATANA built-in analysis tool · Position size from equity, risk percentage, entry price and stop price"
 
@@ -2876,6 +2896,16 @@ msgstr "KATANA built-in analysis tool · limit-up stocks grouped by consecutive 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.reference"
 msgstr "Built-in KATANA analysis tool · Sina industry and concept sectors with changes and net fund inflow; click a row to link Sector members (data from Sina Finance)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-short-term.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-real-heat.reference"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2901,6 +2931,11 @@ msgstr "Built-in KATANA analysis tool · limit-ups, limit-downs, broken limit-up
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.reference"
 msgstr "KATANA built-in analysis tool · the limit-up, broken, limit-down and previous limit-up pools"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-earning-effect.reference"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6152,6 +6187,11 @@ msgstr "Day -4"
 msgid "前三概念"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-top-concepts.title"
+msgstr ""
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
 msgstr "Previous"
@@ -8959,6 +8999,11 @@ msgstr "Market status"
 msgid "panel.analysis-tool.cn-market-strip.title"
 msgstr "Market status"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-regime.title"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
 #: src/connections/agent-trust.ts
@@ -8971,6 +9016,11 @@ msgstr ""
 #: src/analysis/review-tools.ts
 #: src/workspace/templates.ts
 msgid "市场真实热度"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-real-heat.title"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9289,6 +9339,11 @@ msgstr ""
 #: src/analysis/review-tools.ts
 #: src/workspace/templates.ts
 msgid "强弱对比"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-strength.title"
 msgstr ""
 
 #: src/analysis/tools.ts
@@ -13427,6 +13482,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-hot-overview.title"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-hot-boards.title"
 msgstr "Hot sectors"
 
@@ -13828,6 +13888,11 @@ msgstr "Treemap"
 #: src/connections/dataset-names.ts
 #: src/workspace/templates.ts
 msgid "短线情绪"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-short-term.title"
 msgstr ""
 
 #: src/analysis/board.ts
@@ -15703,6 +15768,11 @@ msgstr ""
 #: src/connections/dataset-names.ts
 #: src/workspace/templates.ts
 msgid "赚钱效应"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-earning-effect.title"
 msgstr ""
 
 #: src/analysis/adapters/ReadoutCard.tsx

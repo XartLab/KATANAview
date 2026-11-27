@@ -2794,6 +2794,11 @@ msgstr "KATANA 内置分析工具 · 上榜股票按净买入排（功能参照 
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-hot-overview.reference"
+msgstr "KATANA 内置分析工具 · 上证分时加每分钟成交额，板块异动在那一分钟立旗（板块、涨跌幅、龙头股），点旗联动板块（口径照通达信在线说明书 7-2 板块攻击图）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-stock-flow.reference"
 msgstr "KATANA 内置分析工具 · 个股主力资金净流入与净流出排行（照复盘吧个股资金，数据来自新浪资金流向）"
 
@@ -2864,6 +2869,21 @@ msgstr "KATANA 内置分析工具 · 当天收盘创 100 个交易日新高的�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-top-concepts.reference"
+msgstr "KATANA 内置分析工具 · 当天涨幅最高的三个概念板块（东方财富）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-regime.reference"
+msgstr "KATANA 内置分析工具 · 情绪分曲线与档位色带、涨停数、六个周期阶段、梯队五项与历史分位（照 TSP 市场环境页）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-strength.reference"
+msgstr "KATANA 内置分析工具 · 技术面与资金面各 1 到 10 分、强弱势家数（口径照通达信在线说明书 6-15 与 TSP）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.reference"
 msgstr "KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位"
 
@@ -2876,6 +2896,16 @@ msgstr "KATANA 内置分析工具 · 按连板数分组的涨停股（功能参�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.reference"
 msgstr "KATANA 内置分析工具 · 新浪的行业与概念板块涨跌与资金净流入，点一行联动板块成分（数据来自新浪财经）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-short-term.reference"
+msgstr "KATANA 内置分析工具 · 昨日大涨股今日平均涨跌幅、大肉、大面、压力高度（口径照通达信在线说明书 7-3）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-real-heat.reference"
+msgstr "KATANA 内置分析工具 · 未实装：口径与来源还没有，只写原因"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2901,6 +2931,11 @@ msgstr "KATANA 内置分析工具 · 每个交易日的涨停、跌停、炸板�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.reference"
 msgstr "KATANA 内置分析工具 · 涨停、炸板、跌停、昨日涨停四个池子"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-earning-effect.reference"
+msgstr "KATANA 内置分析工具 · 涨停对比、昨日涨停股平均涨幅与分段、市值分档涨幅与 30 日曲线（口径照通达信在线说明书 6-15）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6152,6 +6187,11 @@ msgstr "前 4 日"
 msgid "前三概念"
 msgstr "前三概念"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-top-concepts.title"
+msgstr "前三概念"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
 msgstr "前值"
@@ -8959,6 +8999,11 @@ msgstr "市场状态"
 msgid "panel.analysis-tool.cn-market-strip.title"
 msgstr "市场状态"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-regime.title"
+msgstr "市场环境"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
 #: src/connections/agent-trust.ts
@@ -8971,6 +9016,11 @@ msgstr "市场环境"
 #: src/analysis/review-tools.ts
 #: src/workspace/templates.ts
 msgid "市场真实热度"
+msgstr "市场真实热度"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-real-heat.title"
 msgstr "市场真实热度"
 
 #. js-lingui-explicit-id
@@ -9289,6 +9339,11 @@ msgstr "强弱分（大于 5 走强）"
 #: src/analysis/review-tools.ts
 #: src/workspace/templates.ts
 msgid "强弱对比"
+msgstr "强弱对比"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-strength.title"
 msgstr "强弱对比"
 
 #: src/analysis/tools.ts
@@ -13427,6 +13482,11 @@ msgstr "热点概览"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-hot-overview.title"
+msgstr "热点概览"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-hot-boards.title"
 msgstr "热门板块"
 
@@ -13828,6 +13888,11 @@ msgstr "矩形树"
 #: src/connections/dataset-names.ts
 #: src/workspace/templates.ts
 msgid "短线情绪"
+msgstr "短线情绪"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-short-term.title"
 msgstr "短线情绪"
 
 #: src/analysis/board.ts
@@ -15703,6 +15768,11 @@ msgstr "赚钱分"
 #: src/connections/dataset-names.ts
 #: src/workspace/templates.ts
 msgid "赚钱效应"
+msgstr "赚钱效应"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-earning-effect.title"
 msgstr "赚钱效应"
 
 #: src/analysis/adapters/ReadoutCard.tsx
