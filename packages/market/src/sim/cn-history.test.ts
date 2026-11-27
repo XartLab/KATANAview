@@ -49,7 +49,7 @@ describe('模拟盘面补齐（#2167）', () => {
     const all = await rows()
     const bse = await rows('bse')
     const chinext = await rows('chinext')
-    for (const row of [...all, ...bse]) expect(Object.keys(row).toSorted()).toEqual(fields.toSorted())
+    for (const row of [...all, ...bse]) expect(Object.keys(row).sort()).toEqual([...fields].sort())
     expect(all.every((row) => row.market === 'all')).toBe(true)
     expect(bse.every((row) => row.market === 'bse')).toBe(true)
     const day = (list: typeof all) => list.find((row) => row.limitUp !== null)!

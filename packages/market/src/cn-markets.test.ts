@@ -82,8 +82,16 @@ describe('四池按市场切', () => {
 })
 
 describe('涨停池按连板数分档', () => {
-  it('首板（0、缺、空都算首板）、2 板、3 板、4 板及以上', () => {
-    const rows = [{ streak: 1 }, { streak: 0 }, {}, { streak: 2 }, { streak: 3 }, { streak: 4 }, { streak: 9 }]
+  it('首板（0、null 都算首板）、2 板、3 板、4 板及以上', () => {
+    const rows = [
+      { streak: 1 },
+      { streak: 0 },
+      { streak: null },
+      { streak: 2 },
+      { streak: 3 },
+      { streak: 4 },
+      { streak: 9 },
+    ]
     expect(limitUpTierCounts(rows)).toEqual({ tier1: 3, tier2: 1, tier3: 1, tier4Plus: 2 })
   })
 })
