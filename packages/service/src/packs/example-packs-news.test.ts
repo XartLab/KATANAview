@@ -199,6 +199,25 @@ describe('新闻样板包的取数', () => {
 })
 
 describe('新闻样板包的运行器', () => {
+  it('source：来源编号、user:<slug>、前缀 user:* 与逗号分隔都放行并原样进查询串；路径之类的被拒、不发请求', async () => {
+    const service = await fakeService(200, await fixture())
+    for (const source of ['jin10,cls-telegraph', 'user:my-feed', 'user:*', 'jin10,user:*']) {
+      const result = await callFeed(service.url, { source })
+      expect(result.isError, source).toBeFalsy()
+    }
+    expect(service.requests.map((request) => new URL(request, 'http://x').searchParams.get('source'))).toEqual([
+      'jin10,cls-telegraph',
+      'user:my-feed',
+      'user:*',
+      'jin10,user:*',
+    ])
+    const before = service.requests.length
+    for (const source of ['../etc', 'jin10/../x', 'a b', 'jin10,', '?x=1']) {
+      const result = await callFeed(service.url, { source })
+      expect(result.isError, source).toBe(true)
+    }
+    expect(service.requests).toHaveLength(before)
+  }, 120_000)
   it('经运行器调用：服务答 403，工具报错并带上服务给的原因', async () => {
     const service = await fakeService(403, { message: '用户源接口只允许本机访问' })
     const result = await callFeed(service.url)

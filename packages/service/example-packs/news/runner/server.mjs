@@ -16,11 +16,15 @@ server.registerTool(
     description: NAME,
     inputSchema: {
       limit: z.number().int().min(1).max(LIMIT_MAX).optional(),
-      /** 只要这几个来源，逗号分隔（新闻服务的来源编号，如 jin10,cls-telegraph）。 */
+      /**
+       * 只要这几个来源，逗号分隔（新闻服务的来源编号，如 jin10,cls-telegraph）。用户订阅源的编号是 user:<slug>，
+       * 服务还认带 * 的前缀（user:*），所以冒号与星号放行（server/registry/registry.ts、server/feed/params.ts，提交 06acca5）。
+       * 值只进查询串（URLSearchParams），不进路径。
+       */
       source: z
         .string()
         .max(512)
-        .regex(/^[a-z0-9_-]+(,[a-z0-9_-]+)*$/i)
+        .regex(/^[a-z0-9_:*-]+(,[a-z0-9_:*-]+)*$/i)
         .optional(),
     },
     _meta: { 'katana/dataset': { id: 'news.feed', name: NAME, fields: FIELDS } },
