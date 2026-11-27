@@ -1063,6 +1063,7 @@
 .kc-an-series-events {
   position: absolute;
   inset: 0;
+  container-type: inline-size;
   pointer-events: none;
 }
 .kc-an-series-flag {
@@ -1080,7 +1081,8 @@
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  max-width: 160px;
+  /* 旗宽不超过同一道里两面旗的最小间距（series-events.ts 的 EVENT_GAP = 0.17），挤不下的字截断，悬停展开看全。 */
+  max-width: calc(17cqw - 6px);
   padding: 0 4px;
   overflow: hidden;
   border: 0;

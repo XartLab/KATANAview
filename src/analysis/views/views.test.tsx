@@ -571,8 +571,8 @@ describe('分析组件的画法', () => {
     )
     expect(html).toContain('kc-an-series-events')
     expect(html).toContain('<span class="kc-an-series-flag-more">+2</span>')
-    // 展开列表三条，各带自己的时刻。
-    expect(html.match(/kc-an-series-flag-body[^"]*is-list/g)).toHaveLength(3)
+    // 每面旗都带展开列表（单条的也有，窄了被截断的字在里面看全）：三条一面加一条一面，各带自己的时刻。
+    expect(html.match(/kc-an-series-flag-body[^"]*is-list/g)).toHaveLength(4)
     expect(html).toContain('aria-label="pick AI"')
     expect(html).toContain('kc-an-series-stem')
     expect(html).toContain('Leader A')

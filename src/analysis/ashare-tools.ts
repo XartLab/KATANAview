@@ -1550,7 +1550,7 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-top-concepts',
     () => t`前三概念`,
-    () => t`当天涨幅最高的三个概念板块，带领涨股，点一行联动板块`,
+    () => t`当天涨幅最高的三个概念板块，带领涨股`,
     cnTopConcepts,
     { intent: 'ranking' },
   ),

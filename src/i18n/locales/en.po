@@ -4623,6 +4623,10 @@ msgstr "Popularity"
 msgid "人气榜、飙升榜与题材热点并排"
 msgstr "Popularity board, fast-risers board and limit-up themes side by side"
 
+#: src/workspace/templates.ts
+msgid "人气股"
+msgstr ""
+
 #: src/analysis/review-tools.ts
 msgid "亿"
 msgstr ""
@@ -4693,6 +4697,10 @@ msgstr "Today's change"
 
 #: src/analysis/review-tools.ts
 msgid "今日涨跌幅 {name}（只）"
+msgstr ""
+
+#: src/workspace/templates.ts
+msgid "今日盘面"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -6140,6 +6148,7 @@ msgstr "Day -4"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
+#: src/workspace/templates.ts
 msgid "前三概念"
 msgstr ""
 
@@ -8954,11 +8963,13 @@ msgstr "Market status"
 #: src/analysis/review-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
+#: src/workspace/templates.ts
 msgid "市场环境"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
+#: src/workspace/templates.ts
 msgid "市场真实热度"
 msgstr ""
 
@@ -9276,6 +9287,7 @@ msgstr ""
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
+#: src/workspace/templates.ts
 msgid "强弱对比"
 msgstr ""
 
@@ -9349,7 +9361,7 @@ msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙�
 msgstr "The day's limit-ups grouped by theme, most limit-ups first, with the top tier and the leader; click a row to link to the leader"
 
 #: src/analysis/ashare-tools.ts
-msgid "当天涨幅最高的三个概念板块，带领涨股，点一行联动板块"
+msgid "当天涨幅最高的三个概念板块，带领涨股"
 msgstr ""
 
 #: src/analysis/board.ts
@@ -11677,6 +11689,7 @@ msgstr "Sector members"
 #: src/analysis/history-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
+#: src/workspace/templates.ts
 msgid "板块成分"
 msgstr "Sector members"
 
@@ -13813,6 +13826,7 @@ msgstr "Treemap"
 #: src/analysis/review-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
+#: src/workspace/templates.ts
 msgid "短线情绪"
 msgstr ""
 
@@ -15687,6 +15701,7 @@ msgstr ""
 #: src/analysis/review-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
+#: src/workspace/templates.ts
 msgid "赚钱效应"
 msgstr ""
 

@@ -4623,6 +4623,10 @@ msgstr "人气榜"
 msgid "人气榜、飙升榜与题材热点并排"
 msgstr "人气榜、飙升榜与题材热点并排"
 
+#: src/workspace/templates.ts
+msgid "人气股"
+msgstr "人气股"
+
 #: src/analysis/review-tools.ts
 msgid "亿"
 msgstr "亿"
@@ -4694,6 +4698,10 @@ msgstr "今日涨跌"
 #: src/analysis/review-tools.ts
 msgid "今日涨跌幅 {name}（只）"
 msgstr "今日涨跌幅 {name}（只）"
+
+#: src/workspace/templates.ts
+msgid "今日盘面"
+msgstr "今日盘面"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -6140,6 +6148,7 @@ msgstr "前 4 日"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
+#: src/workspace/templates.ts
 msgid "前三概念"
 msgstr "前三概念"
 
@@ -8954,11 +8963,13 @@ msgstr "市场状态"
 #: src/analysis/review-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
+#: src/workspace/templates.ts
 msgid "市场环境"
 msgstr "市场环境"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
+#: src/workspace/templates.ts
 msgid "市场真实热度"
 msgstr "市场真实热度"
 
@@ -9276,6 +9287,7 @@ msgstr "强弱分（大于 5 走强）"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
+#: src/workspace/templates.ts
 msgid "强弱对比"
 msgstr "强弱对比"
 
@@ -9349,8 +9361,8 @@ msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙�
 msgstr "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
 
 #: src/analysis/ashare-tools.ts
-msgid "当天涨幅最高的三个概念板块，带领涨股，点一行联动板块"
-msgstr "当天涨幅最高的三个概念板块，带领涨股，点一行联动板块"
+msgid "当天涨幅最高的三个概念板块，带领涨股"
+msgstr "当天涨幅最高的三个概念板块，带领涨股"
 
 #: src/analysis/board.ts
 msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
@@ -11677,6 +11689,7 @@ msgstr "板块成分"
 #: src/analysis/history-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
+#: src/workspace/templates.ts
 msgid "板块成分"
 msgstr "板块成分"
 
@@ -13813,6 +13826,7 @@ msgstr "矩形树"
 #: src/analysis/review-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
+#: src/workspace/templates.ts
 msgid "短线情绪"
 msgstr "短线情绪"
 
@@ -15687,6 +15701,7 @@ msgstr "赚钱分"
 #: src/analysis/review-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
+#: src/workspace/templates.ts
 msgid "赚钱效应"
 msgstr "赚钱效应"
 

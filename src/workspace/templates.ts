@@ -145,8 +145,8 @@ const watch = (): WorkspaceSpec => ({
 })
 
 // 每日复盘（#2423，复盘吧「复盘」页的做法：左边看全市场、右边看个股）：左边上面是热点概览（分时加板块异动旗），下面左是赚钱效应、强弱对比、短线情绪、
-// 市场环境、市场真实热度几个页签，右是今日盘面、前三概念与人气榜；右边上下两张图表（分时、日线）看联动组 A 里的那只票。
-// 左边点一只票或一个板块，联动组 A 换成它，右边两张图跟着换；换交易日（/tradeDate）整页的数跟着换。图表的周期 M1、D1 写在面板的初始设置里。
+// 市场环境四个页签，右上是今日盘面、前三概念、市场真实热度（未实装）三个页签，右下是人气股与板块成分（点热点概览里的板块，成分跟着换）；右边上下两张图表（分时、日线）看联动组 A 里的那只票。
+// 左边点一只票或一个板块，联动组 A 换成它，右边两张图跟着换；换交易日（/tradeDate）整页的数跟着换。图表的周期 M1、D 写在面板的初始设置里。
 const review = (): WorkspaceSpec => ({
   name: t`每日复盘`,
   layout: {
@@ -160,28 +160,33 @@ const review = (): WorkspaceSpec => ({
           { panels: [{ kind: 'analysis', tool: 'cn-hot-overview', group: 'A' }] },
           {
             split: 'row',
-            ratio: 0.5,
+            ratio: 0.66,
             children: [
               {
                 panels: [
-                  { kind: 'analysis', tool: 'cn-earning-effect', group: 'A' },
-                  { kind: 'analysis', tool: 'cn-strength', group: 'A' },
-                  { kind: 'analysis', tool: 'cn-short-term', group: 'A' },
-                  { kind: 'analysis', tool: 'cn-market-regime', group: 'A' },
-                  { kind: 'analysis', tool: 'cn-real-heat', group: 'A' },
+                  { kind: 'analysis', tool: 'cn-earning-effect', group: 'A', title: t`赚钱效应` },
+                  { kind: 'analysis', tool: 'cn-strength', group: 'A', title: t`强弱对比` },
+                  { kind: 'analysis', tool: 'cn-short-term', group: 'A', title: t`短线情绪` },
+                  { kind: 'analysis', tool: 'cn-market-regime', group: 'A', title: t`市场环境` },
                 ],
               },
               {
                 split: 'column',
-                ratio: 0.3,
+                ratio: 0.45,
                 children: [
                   {
                     panels: [
-                      { kind: 'analysis', tool: 'cn-market-strip', group: 'A' },
-                      { kind: 'analysis', tool: 'cn-top-concepts', group: 'A' },
+                      { kind: 'analysis', tool: 'cn-market-strip', group: 'A', title: t`今日盘面` },
+                      { kind: 'analysis', tool: 'cn-top-concepts', group: 'A', title: t`前三概念` },
+                      { kind: 'analysis', tool: 'cn-real-heat', group: 'A', title: t`市场真实热度` },
                     ],
                   },
-                  { panels: [{ kind: 'analysis', tool: 'cn-popularity', group: 'A' }] },
+                  {
+                    panels: [
+                      { kind: 'analysis', tool: 'cn-popularity', group: 'A', title: t`人气股` },
+                      { kind: 'analysis', tool: 'cn-board-members', group: 'A', title: t`板块成分` },
+                    ],
+                  },
                 ],
               },
             ],
@@ -193,7 +198,7 @@ const review = (): WorkspaceSpec => ({
         ratio: 0.5,
         children: [
           { panels: [{ kind: 'chart', group: 'A', settings: { timeframe: 'M1' }, title: t`个股分时` }] },
-          { panels: [{ kind: 'chart', group: 'A', settings: { timeframe: 'D1' }, title: t`个股日线` }] },
+          { panels: [{ kind: 'chart', group: 'A', settings: { timeframe: 'D' }, title: t`个股日线` }] },
         ],
       },
     ],

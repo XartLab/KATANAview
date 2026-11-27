@@ -47,7 +47,7 @@ const bandNames = (edges: readonly number[], unit: string): string[] => [
 
 // 一、热点概览（通达信 7-2 板块攻击图）：上证分时一条线、下面是每分钟成交额，异动的板块在它发生的那一分钟立旗，
 // 旗上写板块、板块平均涨跌幅，第二行是龙头股；同一分钟多个板块叠成一面（悬停展开），点一面旗把联动组的板块换成它。
-// 下面的表是同一份异动，旗叠起来或没挤下时仍能看全。
+// 下面的表是同一份异动，旗叠起来或没挤下时仍能看全。板块名是新浪那一套（异动按新浪板块成分聚合），同组的「板块成分」认它。
 export const cnHotOverview = (): AnalysisDefinition => {
   const flags = transform(query('cn.boardChanges', DATE), [
     {
@@ -407,15 +407,14 @@ export const cnMarketRegime = (): AnalysisDefinition => {
   }
 }
 
-// 六、前三概念：当天涨幅最高的三个概念板块，点一行把联动组的板块换成它。
+// 六、前三概念：当天涨幅最高的三个概念板块（东方财富的板块名）。不联动板块：联动组的板块是新浪那一套的名字（热点概览的旗、新浪板块、板块成分用它），
+// 与东方财富的对不上，写进去「板块成分」会取不到。
 export const cnTopConcepts = (): AnalysisDefinition => ({
   title: t`前三概念`,
   components: [
     {
       id: 'root',
       component: 'Table',
-      link: 'name',
-      linkAs: 'sector',
       rows: query('cn.boards', { type: 'concept' }),
       sortBy: 'changePercent',
       descending: true,

@@ -148,15 +148,13 @@ export function SeriesView({
                       aria-hidden="true"
                     />
                     <FlagLabel event={first} at={labels[flag.index] ?? ''} more={more} />
-                    {more > 0 && (
-                      <ul className="kc-an-series-stack">
-                        {flag.events.map((event, i) => (
-                          <li key={i}>
-                            <FlagLabel event={event} at={labels[event.index] ?? ''} list />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    <ul className="kc-an-series-stack">
+                      {flag.events.map((event, i) => (
+                        <li key={i}>
+                          <FlagLabel event={event} at={labels[event.index] ?? ''} list />
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )
               })}

@@ -226,7 +226,7 @@ describe('模板缩略图（#2279）', () => {
     const widgets = layout.panes.flatMap((pane) => pane.widgets)
     expect(widgets.every((widget) => widget.group === 'A')).toBe(true)
     const charts = widgets.filter((widget) => widget.kind === 'chart')
-    expect(charts.map((widget) => widget.config.settings.timeframe)).toEqual(['M1', 'D1'])
+    expect(charts.map((widget) => widget.config.settings.timeframe)).toEqual(['M1', 'D'])
     const tools = widgets.filter((widget) => widget.kind === 'analysis').map((widget) => widget.config.settings.tool)
     expect(tools).toEqual(
       expect.arrayContaining([
