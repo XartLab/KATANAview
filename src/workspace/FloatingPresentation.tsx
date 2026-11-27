@@ -66,7 +66,9 @@ export function FloatingPresentation({
   const rect = clampFloat(draft ?? saved ?? defaultFloat(viewport), viewport)
   // 拖的过程只改本地的草稿，松手才写偏好（每次移动都写 localStorage 太碎）。
   const track = (event: PointerEvent<HTMLElement>, mode: 'move' | 'resize') => {
+    // preventDefault 会拦掉默认的聚焦：手动把焦点放回浮窗，Esc 才关得掉它。
     event.preventDefault()
+    event.currentTarget.closest<HTMLElement>('.kc-float')?.focus({ preventScroll: true })
     const from = { x: event.clientX, y: event.clientY, rect }
     let latest = rect
     const move = (next: globalThis.PointerEvent) => {
@@ -125,6 +127,7 @@ export function FloatingPresentation({
     <section
       className="kc-float"
       aria-label={t`呈现`}
+      tabIndex={-1}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
