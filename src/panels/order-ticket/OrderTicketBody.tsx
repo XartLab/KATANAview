@@ -25,6 +25,7 @@ import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { manualTradingBlocked, manualTradingDetail, manualTradingText } from '../kit/manual-trading'
 import { startReplayFromPanel } from '../kit/start-replay'
 import type { PanelContext } from '../kit/types'
 import { AccountModeTag } from './AccountModeTag'
@@ -121,6 +122,8 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   // 能下单的账户（网关报了场所、账户通道连着；回放账户是这一段回放里没结束的那个），回放账户排前面
   const choices = tradableAccounts(host, accounts)
   const account = pickTradeAccount(choices, tradeAccount)
+  // A 股不做手动交易（#2396）：面板的品种是 A 股时不出买卖，换成一行说明（有没有账户都一样；回放账户交易的是它自己的品种，不看面板的）
+  if (account?.source !== 'replay' && manualTradingBlocked(ctx.instance.symbol)) return <ManualTradingBlocked />
   if (!account) return <NoAccount ctx={ctx} trading={trading} />
   if (account.source === 'replay') {
     const instrument = account.replay?.instrument ?? null
@@ -137,6 +140,16 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   return <ExchangeTicket ctx={ctx} trading={trading} account={account} choices={choices} />
+}
+
+/** A 股的品种：不出买卖按钮与表单，只写原因（网关本来也会拒，#2396）。 */
+function ManualTradingBlocked() {
+  const { t } = useLingui()
+  return (
+    <PanelState tag={t`不能下单`} title={manualTradingText()}>
+      <p role="status">{manualTradingDetail()}</p>
+    </PanelState>
+  )
 }
 
 /**

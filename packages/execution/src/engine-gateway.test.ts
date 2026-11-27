@@ -314,3 +314,27 @@ describe('改单、撤单只认这个实例名下的', () => {
     expect(gateway.amend(id, { qty: '1' }, 'engine', call({ state: 'paused' }))).toMatchObject({ ok: true })
   })
 })
+
+describe('A 股不收手动单（#2396）不管引擎的策略单', () => {
+  it('同一张 A 股的单：手动（人、被接受的 Agent）被「A 股暂不支持手动交易」拒；引擎来的不被这道门拦（拦它的是别的检查）', async () => {
+    const { gateway, account } = await setup()
+    const stock = { ...req(account, 'buy', '100'), instrument: '600519.XSHG' }
+    expect(failure(gateway.place(stock, 'ui'))).toMatchObject({ code: 'venue', rule: 'ashare.manual' })
+    expect(failure(gateway.place(stock, 'accepted'))).toMatchObject({ code: 'venue', rule: 'ashare.manual' })
+    const viaEngine = failure(gateway.place(stock, 'engine', call()))
+    expect(viaEngine.rule).not.toBe('ashare.manual')
+  })
+
+  it('A 股的回放不开回放账户：回放只看不交易', async () => {
+    const { gateway, ledger } = await setup()
+    const before = ledger.query({ kind: 'accounts' }).length
+    const opened = gateway.openReplayAccount({
+      name: 'A 股回放',
+      currency: 'CNY',
+      instrument: '600519.XSHG',
+      initialCash: '100000',
+    })
+    expect(opened).toMatchObject({ ok: false, code: 'venue', rule: 'ashare.manual' })
+    expect(ledger.query({ kind: 'accounts' })).toHaveLength(before)
+  })
+})

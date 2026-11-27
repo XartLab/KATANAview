@@ -61,6 +61,7 @@ import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
+import { manualTradingBlocked } from '../kit/manual-trading'
 import { usePanelHost } from '../kit/host'
 import { AgentMark } from '../../ui/AgentMark'
 import { askAgent } from '../kit/ask-agent'
@@ -1052,10 +1053,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     line: null,
   })
   /** 菜单里买卖两项与「下单…」：右键那一刻、和价格轴排好后补价时都用它。 */
-  const menuTradeOrders = (price: number | null, rescaled: boolean): MenuEntry[] => [
-    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id), rescaled),
-    orderTicketEntry(host, ctx, price, rescaled),
-  ]
+  const menuTradeOrders = (price: number | null, rescaled: boolean): MenuEntry[] =>
+    // A 股不做手动交易（#2396）：右键菜单里没有买卖与「下单…」项
+    manualTradingBlocked(instance.symbol)
+      ? []
+      : [
+          ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id), rescaled),
+          orderTicketEntry(host, ctx, price, rescaled),
+        ]
   /**
    * 右键时价格轴还没按第一批 K 线排好（chartPriceAt 给 null，#977）：记下指针的 clientY，等价轴排好那一刻补上菜单里的价
    * （告警项、买卖项），菜单还开着就看得到。

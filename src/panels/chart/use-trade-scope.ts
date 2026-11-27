@@ -4,6 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
 import { usePanelHost, type PanelHost } from '../kit/host'
+import { manualTradingBlocked } from '../kit/manual-trading'
 import { pickTradeAccount, tradableAccounts } from '../kit/trade-accounts'
 import { readAccounts } from '../ledger-tables/ledger-view'
 import { useLedgerRead } from '../ledger-tables/use-ledger'
@@ -33,6 +34,8 @@ export const chartScopeOf = (input: {
   symbol: string | null
   picked: Account | null
 }): TradeScope | null => {
+  // A 股不做手动交易（#2396）：图上没有买卖条、「+」菜单、委托线与拖线改价，也不出右键里的下单项
+  if (manualTradingBlocked(input.symbol)) return null
   const replay = tradeScopeOf(
     input.replayAccount?.id ?? null,
     input.replayAccount?.replay?.instrument ?? null,

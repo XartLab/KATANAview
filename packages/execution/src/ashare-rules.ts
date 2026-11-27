@@ -12,6 +12,33 @@
 import { canon, dec, isMultiple } from '@katanaview/ledger'
 import type { AshareContext, Message } from './types.ts'
 
+// A 股不做手动交易（用户 2026-11-27，#2396，延续 11-21「A 股是盯盘分析终端，不做交易」）：网关在入口一处拒绝，界面与 Agent 读同一个结果。
+// 下面的 checkAshareOrder 是成交规则，不是这道门：模拟盘的撮合、QMT 的自动策略、扫描与策略报告还在用它，所以它留着。
+// 场所代码是品种 id「代码.场所」里点后面那段（决策记录 0047，同 market 包的 CN_VENUES；执行包不引市场包，所以这里写一份，
+// 由服务里的 manual-block.test.ts 对着 CN_VENUES 守着不漂）。
+
+/** 不收手动单的场所：沪、深、北交所。 */
+export const MANUAL_BLOCKED_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
+
+/** 规则名：被拒的结果、意图的 rulesHit 里写它，界面按它认出这是「A 股不做手动交易」。 */
+export const ASHARE_MANUAL_RULE = 'ashare.manual'
+
+/** 品种 id 属于哪个场所（点后面那段）；不是「代码.场所」的写法是 null。 */
+export function venueOfInstrument(instrument: string): string | null {
+  const dot = instrument.lastIndexOf('.')
+  return dot > 0 && dot < instrument.length - 1 ? instrument.slice(dot + 1) : null
+}
+
+/** 这个品种不收手动单：给原因；收就是 null。人在界面上点的、Agent 提交又被人接受的、window.katana 与 MCP 的单都算手动；引擎来的策略单不算。 */
+export function manualBlockOf(instrument: string): Message | null {
+  const venue = venueOfInstrument(instrument)
+  if (venue === null || !MANUAL_BLOCKED_VENUES.includes(venue)) return null
+  return /*i18n*/ {
+    id: 'execution.ashare.noManual',
+    message: 'A 股暂不支持手动交易：这里只看行情、盘面与回放，不下单',
+  }
+}
+
 export type AshareVerdict = { ok: true } | { ok: false; message: Message; rule: string }
 
 const refuse = (rule: string, message: Message): AshareVerdict => ({ ok: false, message, rule })

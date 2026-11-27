@@ -96,6 +96,20 @@ describe('一条仓位去哪', () => {
   })
 })
 
+describe('A 股不做手动交易（#2396）', () => {
+  it('A 股的仓位经网关平的路灰着写原因；手工、导入账户补录成交不是下单，照旧', () => {
+    const stock = (id: string) => ({ ...leg(id, '3'), instrument: '600519.XSHG' })
+    const tradable = { accountId: 'replay', tradable: () => true }
+    expect(planLeg(stock('replay'), 'close', accounts, tradable)).toMatchObject({
+      route: 'blocked',
+      reason: 'A 股暂不支持手动交易',
+    })
+    expect(planLeg(stock('sim'), 'close', accounts, tradable)).toMatchObject({ route: 'blocked' })
+    expect(planLeg(stock('manual'), 'close', accounts, tradable)).toMatchObject({ route: 'ledger' })
+    expect(planLeg(leg('replay', '3'), 'close', accounts, tradable)).toMatchObject({ route: 'gateway' })
+  })
+})
+
 describe('能不能点', () => {
   it('有一条能平就能点；全灰写第一条的原因；没有仓位、多条反手都不行', () => {
     const plans = (legs: CloseLeg[], action: 'close' | 'reverse' = 'close') => planClose(legs, action, accounts, live)

@@ -3,6 +3,7 @@ import type { ExecutionClient, ExecutionResult, FlattenResult } from '../../exec
 import { msg, plural, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { canon, dec, type Account, type Side } from '@katanaview/ledger'
+import { manualTradingBlocked, manualTradingText } from '../kit/manual-trading'
 import type { CloseLeg } from './position-book'
 
 // 仓位簿的平仓、反手、全平（#349 第 1 个 PR）的纯逻辑：一行（或选中的几行）底下的仓位，各自能不能平、怎么平。
@@ -88,7 +89,11 @@ export function planLeg(
   }
   if (leg.leg !== 'net') return { ...planned, route: 'blocked', reason: t`对冲账户的分腿还不能单独平` }
   if (held.isZero()) return { ...planned, route: 'blocked', reason: t`没有仓位` }
-  return { ...planned, ...routeOf(account, live) }
+  const routed = routeOf(account, live)
+  // A 股不做手动交易（#2396）：经网关平的路走不通（网关会拒），灰着写原因；手工、导入账户补录成交不是下单，照旧
+  if (routed.route === 'gateway' && manualTradingBlocked(leg.instrument))
+    return { ...planned, route: 'blocked', reason: manualTradingText() }
+  return { ...planned, ...routed }
 }
 
 /** 同一条（账户，品种，腿）只留一份：选了分组行又选了它下面的子行时不会平两次。 */

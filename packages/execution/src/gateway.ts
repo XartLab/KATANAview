@@ -59,7 +59,7 @@ import {
   classifyProtection,
   type RiskChange,
 } from './classify.ts'
-import { checkAshareOrder } from './ashare-rules.ts'
+import { ASHARE_MANUAL_RULE, checkAshareOrder, manualBlockOf } from './ashare-rules.ts'
 import { createVenueReports, type VenueReportsDeps } from './venue-reports.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { pickArrival } from './arrival.ts'
@@ -1016,10 +1016,18 @@ export function createGateway(deps: GatewayDeps) {
     return price
   }
 
-  /** 把请求校验成可以下的单；不写任何东西。 */
-  function prepare(request: unknown): Prepared | GatewayResult {
+  /** 手动单（人点的、Agent 提交又被接受的、window.katana 与 MCP 的）不收的品种：A 股（#2396）。入口只有这一处，place、check、平仓、待确认队列都经 prepare。 */
+  const manualBlocked = (instrument: unknown): GatewayResult | null => {
+    const message = typeof instrument === 'string' ? manualBlockOf(instrument) : null
+    return message ? reject('venue', message, ASHARE_MANUAL_RULE) : null
+  }
+
+  /** 把请求校验成可以下的单；不写任何东西。engine 是引擎的策略单：不受「不收手动单」那道门管。 */
+  function prepare(request: unknown, source: 'manual' | 'engine' = 'manual'): Prepared | GatewayResult {
     if (!isRecord(request))
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.orderRequestNotObject', message: '下单请求不是对象' })
+    const blocked = source === 'manual' ? manualBlocked(request.instrument) : null
+    if (blocked) return blocked
     const account = accountOf(request.account)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     if (account.archivedAt !== null)
@@ -1917,7 +1925,7 @@ export function createGateway(deps: GatewayDeps) {
           'venue',
         )
     }
-    const prepared = prepare(request)
+    const prepared = prepare(request, 'engine')
     if (lockEngaged()) {
       const gated = lockGate('account' in prepared ? placeExposure(prepared, request.side) : null)
       if (gated) return fail(gated, 'lock')
@@ -2056,6 +2064,9 @@ export function createGateway(deps: GatewayDeps) {
           ? /*i18n*/ { id: 'execution.lock.reduceOnly', message: '交易已锁定，只许减仓' }
           : /*i18n*/ { id: 'execution.unknown.order', message: '没有这张订单' },
       )
+    // 改单也是手动下单的一种：A 股已挂着的老单只能撤，不能改（#2396）
+    const blockedAmend = by === 'engine' ? null : manualBlocked(order.instrument)
+    if (blockedAmend) return blockedAmend
     const account = accountOf(order.accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     const target = venueFor(account)
@@ -2278,6 +2289,9 @@ export function createGateway(deps: GatewayDeps) {
   /** 平仓（TradingView 的叉号、ATAS 的 Flatten）：撤掉这个品种的挂单，再用市价单平掉持仓；反手是平掉再反向开同样多。 */
   function close(accountId: string, instrument: string, by: By, reverse = false): GatewayResult {
     if (!allowedBy(by)) return actorResult()
+    // A 股的旧仓也不能从这里平（#2396）：没有「平仓」这个例外，账户只读
+    const blockedClose = manualBlocked(instrument)
+    if (blockedClose) return blockedClose
     // 平仓永远是减少；反手平掉再反向开，反向开的那一半是增加
     if (reverse) {
       const gated = lockGate('increase')
@@ -2647,6 +2661,8 @@ export function createGateway(deps: GatewayDeps) {
    */
   function setProtection(accountId: string, instrument: string, input: ProtectionInput, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
+    const blockedProtection = manualBlocked(instrument)
+    if (blockedProtection) return blockedProtection
     const account = accountOf(accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     const target = venueFor(account)
@@ -2845,6 +2861,9 @@ export function createGateway(deps: GatewayDeps) {
     (ledger.queryAll({ kind: 'trades', account: accountId }) as unknown[]).length
 
   function openReplayAccount(input: ReplayAccountInput): GatewayResult {
+    // A 股的回放只看不交易（#2396）：不开回放账户
+    const blockedReplay = manualBlocked(input.instrument)
+    if (blockedReplay) return blockedReplay
     const ref = venue.bindRef()
     if (ref === null)
       return reject(
@@ -3126,6 +3145,16 @@ export function createGateway(deps: GatewayDeps) {
       return reject('venue', /*i18n*/ { id: 'execution.paper.noVenue', message: '这个服务没有装模拟盘场所' })
     if (input.market !== 'ashare' && input.market !== 'crypto')
       return reject('invalid', /*i18n*/ { id: 'execution.paper.badMarket', message: '市场是 A 股或加密' })
+    // 模拟盘没有 A 股市场（#2396）：已有的 A 股模拟账户只读，不再开新的
+    if (input.market === 'ashare')
+      return reject(
+        'venue',
+        /*i18n*/ {
+          id: 'execution.paper.noAshare',
+          message: '模拟盘没有 A 股市场：A 股暂不支持手动交易，只能看行情、盘面与回放',
+        },
+        ASHARE_MANUAL_RULE,
+      )
     const defaults = PAPER_DEFAULTS[input.market]
     const cash = normalize(input.initialCash)
     if (cash === null || !parseDec(cash)!.gt(0))

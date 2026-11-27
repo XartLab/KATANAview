@@ -12,6 +12,8 @@ import { qmtVenueFactories } from '../exchanges/qmt/venue.ts'
 import { createTrading, type Trading } from './ops.ts'
 
 // A 股 QMT 通道经网关（#1697）：假桥 → 桥客户端 → QMT 管理器 → QMT 场所（只被网关建）→ 网关（A 股规则）→ 台账。
+// A 股不收手动单（#2396），所以这里的单都按「自动策略」的路走：经引擎的下单意图口（engineOrders）进网关，规则、场所、对账一样；
+// 手动下单被拒的断言在最后一个用例。拒单的原因回给引擎的是中文原文，所以这里按原文里的关键词断言。
 // 假桥只证明我们按这套协议发、按这套协议读；真 QMT 要用户在 Windows 上验收（docs/user/qmt-bridge.md）。
 // 「现在」定在 2026-11-06（周五）10:00（上海）：连续竞价时段，不然晚上与周末 A 股规则一律拒单。
 const NOW = Date.parse('2026-11-06T10:00:00+08:00')
@@ -91,19 +93,52 @@ async function start(options: { trading?: 'enabled' | 'locked'; seed?: boolean }
       code?: string
       message?: { id?: string; values?: Record<string, unknown> }
     }>
-  const place = (request: Record<string, unknown>) =>
-    send('order.place', {
-      request: { account: accountId, instrument: PF, side: 'buy', type: 'limit', qty: '100', price: '9.5', ...request },
-    })
-  /** 当天的涨跌停价是异步取的：取到之前下单被拒（说明在 message 里），等到能下。 */
+  type Placed = { ok: boolean; id?: string; code?: string; text?: string }
+  const instance = {
+    id: 'qmt-auto',
+    account: accountId,
+    state: 'running' as const,
+    limits: { maxPosition: '1000000', maxOrderNotional: '100000000' },
+  }
+  const place = async (request: Record<string, unknown>): Promise<Placed> => {
+    const merged = { side: 'buy', type: 'limit', qty: '100', price: '9.5', ...request }
+    const reply = trading.engineOrders.handle(
+      {
+        v: 2,
+        type: 'order.submit',
+        instance_id: instance.id,
+        client_order_id: `qmt-${(n += 1)}`,
+        instrument: PF,
+        side: merged.side as 'buy' | 'sell',
+        order_type: merged.type as 'limit' | 'market',
+        qty: String(merged.qty),
+        ...(merged.price === undefined ? {} : { price: String(merged.price) }),
+        reduce_only: false,
+      },
+      instance,
+    )
+    return reply.type === 'order.ack'
+      ? { ok: true, id: reply.venue_order_id }
+      : {
+          ok: false,
+          code: reply.type === 'order.reject' ? reply.check : undefined,
+          text: (reply as { reason?: string }).reason,
+        }
+  }
+  /** 当天的涨跌停价是异步取的：取到之前下单被拒（说明在原因里），等到能下。 */
   const placeReady = async (request: Record<string, unknown>) => {
     for (let attempt = 0; attempt < 50; attempt += 1) {
       const result = await place(request)
-      if (result.ok || result.message?.id !== 'service.qmt.limitsLoading') return result
+      if (result.ok || !result.text?.includes('涨跌停价')) return result
       await new Promise((resolve) => setTimeout(resolve, 40))
     }
     return place(request)
   }
+  /** 手动下单（人在界面上点的）：A 股一律被网关拒。 */
+  const manual = (request: Record<string, unknown>) =>
+    send('order.place', {
+      request: { account: accountId, instrument: PF, side: 'buy', type: 'limit', qty: '100', price: '9.5', ...request },
+    })
   return {
     bridge,
     records,
@@ -111,6 +146,7 @@ async function start(options: { trading?: 'enabled' | 'locked'; seed?: boolean }
     send,
     place,
     placeReady,
+    manual,
     orders: () => [...records.orders.values()],
     trades: () => [...records.trades.values()],
     account: () => records.accounts.get(accountId)!,
@@ -161,17 +197,17 @@ describe('QMT 通道（假桥）', () => {
   it('不合 A 股规则的单在网关被拒并说明，桥一条命令也没收到', async () => {
     const t = await start({ seed: true })
     const cases: [Record<string, unknown>, string][] = [
-      [{ qty: '150' }, 'execution.ashare.lotSizeBuy'],
-      [{ price: '11.01' }, 'execution.ashare.limitUp'],
-      [{ price: '8.99' }, 'execution.ashare.limitDown'],
-      [{ side: 'sell', qty: '400', price: '10' }, 'execution.ashare.t1'],
-      [{ type: 'market', price: undefined }, 'execution.ashare.limitOnly'],
+      [{ qty: '150' }, '买入要从'],
+      [{ price: '11.01' }, '高于今天的涨停价'],
+      [{ price: '8.99' }, '低于今天的跌停价'],
+      [{ side: 'sell', qty: '400', price: '10' }, 'T+1'],
+      [{ type: 'market', price: undefined }, 'A 股通道只支持限价单'],
     ]
     await t.placeReady({ qty: '150' }) // 先等涨跌停价取到
-    for (const [request, id] of cases) {
+    for (const [request, text] of cases) {
       const result = await t.place(request)
-      expect(result, id).toMatchObject({ ok: false })
-      expect(result.message?.id, id).toBe(id)
+      expect(result, text).toMatchObject({ ok: false })
+      expect(result.text, text).toContain(text)
     }
     expect(t.bridge.commands).toHaveLength(0)
     expect(t.orders()).toHaveLength(0)
@@ -183,7 +219,7 @@ describe('QMT 通道（假桥）', () => {
     await until(() => t.trades().length === 1, '成交写进台账')
     // 持仓 500 + 买 100，可用仍是 300：卖 400 被拒，卖 300 放行
     const rejected = await t.place({ side: 'sell', qty: '400', price: '10' })
-    expect(rejected.message?.id).toBe('execution.ashare.t1')
+    expect(rejected.text).toContain('T+1')
     expect((await t.place({ side: 'sell', qty: '300', price: '10' })).ok).toBe(true)
   })
 
@@ -193,9 +229,9 @@ describe('QMT 通道（假桥）', () => {
     await until(() => t.bridge.commands.length === 1, '桥收到第一张单')
     const before = t.bridge.commands.length
     clockAt = Date.parse('2026-11-06T12:00:00+08:00')
-    expect((await t.place({ price: '9.6' })).message?.id).toBe('execution.ashare.break')
+    expect((await t.place({ price: '9.6' })).text).toContain('午间休市')
     clockAt = Date.parse('2026-11-07T10:00:00+08:00') // 周六
-    expect((await t.placeReady({ price: '9.6' })).message?.id).toBe('execution.ashare.closed')
+    expect((await t.placeReady({ price: '9.6' })).text).toContain('现在不是交易时间')
     expect(t.bridge.commands).toHaveLength(before)
   })
 
@@ -204,14 +240,15 @@ describe('QMT 通道（假桥）', () => {
     await t.placeReady({})
     const before = t.bridge.commands.length
     await t.send('lock.set', { locked: true })
-    expect(await t.place({ price: '9.6' })).toMatchObject({ ok: false, code: 'locked' })
+    expect(await t.place({ price: '9.6' })).toMatchObject({ ok: false, code: 'lock' })
     expect(t.bridge.commands).toHaveLength(before)
   })
 
   it('桥是锁住的：下单被拒并说明，桥没有收到命令', async () => {
     const t = await start({ trading: 'locked' })
     const result = await t.place({})
-    expect(result).toMatchObject({ ok: false, message: { id: 'service.qmt.locked' } })
+    expect(result).toMatchObject({ ok: false })
+    expect(result.text).toContain('桥是锁住的')
     expect(t.bridge.commands).toHaveLength(0)
   })
 
@@ -256,8 +293,18 @@ describe('QMT 通道（假桥）', () => {
     const t = await start()
     t.bridge.setXt(false)
     await until(() => t.account().venue?.link === 'disconnected', '账户标断开')
-    expect(await t.place({})).toMatchObject({ ok: false, message: { id: 'service.qmt.xtOffline' } })
+    const refused = await t.place({})
+    expect(refused.ok).toBe(false)
+    expect(refused.text).toContain('QMT 客户端没连上')
     t.bridge.setXt(true)
     await until(() => t.account().venue?.link === 'connected', '账户标已连')
+  })
+  it('手动下单（人在界面上点的）被网关拒：A 股暂不支持手动交易，桥一条命令也没收到（#2396）', async () => {
+    const t = await start()
+    await t.placeReady({}) // 自动策略的单照常能下（先等涨跌停价取到）
+    const before = t.bridge.commands.length
+    const refused = await t.manual({})
+    expect(refused).toMatchObject({ ok: false, code: 'venue', message: { id: 'execution.ashare.noManual' } })
+    expect(t.bridge.commands).toHaveLength(before)
   })
 })

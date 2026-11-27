@@ -33,6 +33,15 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
   const held = position ? dec(position.qty) : null
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
   const scope = account ? { accountId: account.id, instrument: symbol } : null
+  // A 股不做手动交易（#2396）：没有数量、平仓、撤单这些控件，只写一行原因
+  if (trading.blocked)
+    return (
+      <div className="kc-dom-trade" role="group" aria-label={t`盘口交易`}>
+        <p className="kc-dom-trade-hint" role="status">
+          {trading.blocked}
+        </p>
+      </div>
+    )
   return (
     <div className="kc-dom-trade" role="group" aria-label={t`盘口交易`}>
       <div className="kc-dom-trade-row">

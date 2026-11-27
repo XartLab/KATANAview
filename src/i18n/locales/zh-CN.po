@@ -2226,6 +2226,16 @@ msgstr "A 股指数"
 msgid "A 股数据源"
 msgstr "A 股数据源"
 
+#: src/shell/PaperAccountsPane.tsx
+msgctxt "tooltip"
+msgid "A 股暂不支持手动交易：这个账户只能看"
+msgstr "A 股暂不支持手动交易：这个账户只能看"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.noManual"
+msgstr "A 股暂不支持手动交易：这里只看行情、盘面与回放，不下单"
+
 #: src/shell/AshareRoutingPane.tsx
 msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
 msgstr "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
@@ -6680,6 +6690,7 @@ msgid "execution.risk.mode.reduceOnly"
 msgstr "只许减仓"
 
 #: src/connections/agent-permissions.ts
+#: src/shell/PaperAccountsPane.tsx
 msgid "只读"
 msgstr "只读"
 
@@ -11730,9 +11741,10 @@ msgstr "模拟盘"
 msgid "ledger.account.reset"
 msgstr "模拟盘「{name}」已重置"
 
-#: src/shell/PaperAccountsPane.tsx
-msgid "模拟盘市场"
-msgstr "模拟盘市场"
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.noAshare"
+msgstr "模拟盘没有 A 股市场：A 股暂不支持手动交易，只能看行情、盘面与回放"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -13274,8 +13286,8 @@ msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保�
 msgstr "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 
 #: src/shell/PaperAccountsPane.tsx
-msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
-msgstr "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
+msgid "用实时行情练手的账户（加密），不用真钱。下单走同一套下单面板与图上交易。A 股暂不支持手动交易，没有 A 股模拟盘。"
+msgstr "用实时行情练手的账户（加密），不用真钱。下单走同一套下单面板与图上交易。A 股暂不支持手动交易，没有 A 股模拟盘。"
 
 #: src/shell/TranslationTable.tsx
 msgid "用户"

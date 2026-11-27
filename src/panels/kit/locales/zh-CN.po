@@ -264,6 +264,14 @@ msgstr "5 分钟"
 msgid "A 股分类"
 msgstr "A 股分类"
 
+#: src/panels/kit/manual-trading.ts
+msgid "A 股在这里看行情、盘面与回放，不下单；自动策略经 QMT 的执行与回报照常显示。"
+msgstr "A 股在这里看行情、盘面与回放，不下单；自动策略经 QMT 的执行与回报照常显示。"
+
+#: src/panels/kit/manual-trading.ts
+msgid "A 股暂不支持手动交易"
+msgstr "A 股暂不支持手动交易"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "Ask（主动买）"
 msgstr "Ask（主动买）"

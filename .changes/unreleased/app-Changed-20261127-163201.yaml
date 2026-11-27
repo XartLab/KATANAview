@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**A-share is now view-only for trading.** Orders for Shanghai, Shenzhen and Beijing stocks are refused at the execution gateway ("A 股暂不支持手动交易"), so the order ticket, DOM trade strip, chart buy/sell bar, "+" menu and line dragging no longer offer them, and agents and MCP are refused too. Paper trading no longer has an A-share market; existing A-share paper accounts stay readable. Automated strategies through QMT are unchanged.'
+time: 2026-11-27T16:32:01.034506808+08:00

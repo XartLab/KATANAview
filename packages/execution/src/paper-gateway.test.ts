@@ -9,6 +9,7 @@ import {
   createMemoryPort,
 } from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
+import { messageText } from '@katanaview/ledger'
 import { createGateway } from './gateway.ts'
 import { createFakeReplayPort } from './test-port.ts'
 import type { PaperFeed, PaperRules, RawPrint } from './types.ts'
@@ -23,6 +24,15 @@ const COIN = 'C1USDT.X'
 const SPECS: Record<string, InstrumentInput> = {
   [STOCK]: { ref: STOCK, kind: 'stock', base: 'A1', quote: 'CNY', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
   [COIN]: { ref: COIN, kind: 'spot', base: 'C1', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
+  'US1.XNAS': {
+    ref: 'US1.XNAS',
+    kind: 'stock',
+    base: 'US1',
+    quote: 'USD',
+    tickSize: '0.01',
+    contractSize: '1',
+    qtyStep: '0',
+  },
 }
 
 async function setup() {
@@ -40,7 +50,8 @@ async function setup() {
   }
   let phase: 'continuous' | 'closed' = 'continuous'
   const rules: PaperRules = {
-    market: (instrument) => (instrument === STOCK ? 'ashare' : instrument === COIN ? 'crypto' : null),
+    market: (instrument) =>
+      instrument === STOCK || instrument === 'US1.XNAS' ? 'ashare' : instrument === COIN ? 'crypto' : null,
     ashare: ({ held, buys, reserved, now: at }) => {
       const today = buys
         .filter((buy) => Math.floor(buy.time / DAY) === Math.floor(at / DAY))
@@ -120,14 +131,21 @@ const sell = (account: string, instrument: string, qty: string, price?: string) 
 describe('模拟盘账户', () => {
   it('账户来源是 paper，带市场与费率默认值，初始资金记一笔入金', async () => {
     const env = await setup()
-    const id = env.open('ashare')
+    const id = env.open('crypto')
     expect(env.account(id)).toMatchObject({
       source: 'paper',
-      currency: 'CNY',
-      paper: { market: 'ashare', commissionRate: '0.00025', commissionMin: '5', stampRate: '0.0005', resets: 0 },
+      currency: 'USDT',
+      paper: { market: 'crypto', commissionRate: '0.001', commissionMin: '0', stampRate: '0', resets: 0 },
     })
     expect(env.gateway.venues().some((item) => item.source === 'paper')).toBe(true)
     expect(env.ledger.derive().summary(id)?.balance).toBe('100000')
+  })
+
+  it('模拟盘没有 A 股市场：开 A 股账户被拒，原因与规则名写明（#2396）', async () => {
+    const env = await setup()
+    const opened = env.gateway.openPaperAccount({ name: '模拟', market: 'ashare', initialCash: '100000' })
+    expect(opened).toMatchObject({ ok: false, code: 'venue', rule: 'ashare.manual' })
+    expect(env.ledger.query({ kind: 'accounts' })).toHaveLength(0)
   })
 
   it('买现货、股票要有钱：超过可用资金的买单被拒，已持仓占的成本与挂着的买单也占着', async () => {
@@ -141,62 +159,45 @@ describe('模拟盘账户', () => {
   it('账户只能交易自己市场的品种', async () => {
     const env = await setup()
     const id = env.open('crypto')
-    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+    // 测试里的 US1.XNAS 由规则表归到 ashare：加密账户碰不了（A 股场所本身的拒绝另见「A 股不收手动单」）
+    expect(env.gateway.place(buy(id, 'US1.XNAS', '100'), 'ui')).toMatchObject({ ok: false, code: 'invalid' })
   })
 })
 
-describe('A 股模拟盘', () => {
-  it('市价买 100 股：下一笔行情成交，佣金有 5 元下限、过户费另记；当天卖被 T+1 拒，次日能卖，卖出收印花税', async () => {
+describe('A 股不收手动单（#2396）', () => {
+  // 网关入口一处按品种的场所拒绝，跟账户是哪一种无关：已有的 A 股模拟账户（升级前开的）也一样只读。
+  // 这里用一个能通过别的检查的加密模拟账户去碰 A 股品种，所以红的只可能是这道门。
+  it('下单、预检、改单、设止盈止损、平仓反手、Agent 的待确认单都被拒，写明规则名', async () => {
     const env = await setup()
-    const id = env.open('ashare')
-    {
-      const r = env.gateway.place(buy(id, STOCK, '100'), 'ui')
-      if (!r.ok) throw new Error(JSON.stringify(r))
-    }
-    env.print(STOCK, 10)
-    expect(env.trades()).toHaveLength(1)
-    expect(env.trades()[0]).toMatchObject({ side: 'buy', qty: '100', price: '10' })
-    expect(env.trades()[0].fees).toEqual([
-      { kind: 'commission', amount: '5', currency: 'CNY' },
-      { kind: 'exchange', amount: '0.01', currency: 'CNY' },
-    ])
-    expect(env.ledger.derive().positions(id)[0]).toMatchObject({ qty: '100' })
-
-    expect(env.gateway.place(sell(id, STOCK, '100'), 'ui')).toMatchObject({ ok: false, code: 'position' })
-
-    env.nextDay()
-    expect(env.gateway.place(sell(id, STOCK, '100'), 'ui')).toMatchObject({ ok: true })
-    env.print(STOCK, 10.5)
-    expect(env.trades()).toHaveLength(2)
-    expect(env.trades()[1].fees.map((fee) => fee.kind)).toEqual(['commission', 'tax', 'exchange'])
-    expect(env.trades()[1].fees[1]).toMatchObject({ kind: 'tax', amount: '0.525' })
-  })
-
-  it('封在涨停价上，买单排队不成交；价格打开以后到价成交；限价单穿价才成交', async () => {
-    const env = await setup()
-    const id = env.open('ashare')
-    expect(env.gateway.place(buy(id, STOCK, '100', '11'), 'ui')).toMatchObject({ ok: true })
-    env.print(STOCK, 11)
-    env.print(STOCK, 11)
+    const id = env.open('crypto')
+    const blocked = { ok: false, code: 'venue', rule: 'ashare.manual' }
+    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject(blocked)
+    expect(env.gateway.place(buy(id, STOCK, '100', '10'), 'accepted')).toMatchObject(blocked)
+    expect(env.gateway.check(buy(id, STOCK, '100', '10'))).toMatchObject(blocked)
+    expect(env.gateway.setProtection(id, STOCK, { takeProfit: '12' }, 'ui')).toMatchObject(blocked)
+    expect(env.gateway.close(id, STOCK, 'ui')).toMatchObject(blocked)
+    expect(env.gateway.reverse(id, STOCK, 'ui')).toMatchObject(blocked)
+    expect(env.gateway.submitPending(buy(id, STOCK, '100', '10'), '想买', 'agent:test')).toMatchObject(blocked)
+    expect(env.gateway.venues().length).toBeGreaterThan(0)
     expect(env.trades()).toHaveLength(0)
-    env.print(STOCK, 10.9)
-    expect(env.trades()).toHaveLength(1)
-    expect(env.trades()[0].price).toBe('10.9')
-
-    expect(env.gateway.place(buy(id, STOCK, '100', '10'), 'ui')).toMatchObject({ ok: true })
-    env.print(STOCK, 10.2)
-    expect(env.trades()).toHaveLength(1)
-    env.print(STOCK, 9.9)
-    expect(env.trades()).toHaveLength(2)
+    expect(env.orders()).toHaveLength(0)
   })
 
-  it('不收单的时段、不够一手、超出涨跌停都按 A 股规则拒', async () => {
+  it('原因里写「A 股暂不支持手动交易」，界面显示的就是它', async () => {
     const env = await setup()
-    const id = env.open('ashare')
-    expect(env.gateway.place(buy(id, STOCK, '50'), 'ui')).toMatchObject({ ok: false })
-    expect(env.gateway.place(buy(id, STOCK, '100', '11.5'), 'ui')).toMatchObject({ ok: false })
-    env.setPhase('closed')
-    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject({ ok: false, code: 'venue' })
+    const id = env.open('crypto')
+    const result = env.gateway.place(buy(id, STOCK, '100'), 'ui')
+    expect(result.ok).toBe(false)
+    expect(result.ok ? '' : messageText(result.message)).toContain('A 股暂不支持手动交易')
+  })
+
+  it('三个交易所都拒，别的场所（加密、美股）不受影响', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '1000')
+    env.print(COIN, 100)
+    for (const instrument of ['600519.XSHG', '000001.XSHE', '920000.BJSE'])
+      expect(env.gateway.place(buy(id, instrument, '100', '10'), 'ui')).toMatchObject({ rule: 'ashare.manual' })
+    expect(env.gateway.place(buy(id, COIN, '1', '100'), 'ui')).toMatchObject({ ok: true })
   })
 })
 

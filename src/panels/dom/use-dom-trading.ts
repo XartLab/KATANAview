@@ -7,6 +7,7 @@ import type { OrderRequest } from '../../execution/client'
 import { appDefaultQty } from '../../execution/replay-hints'
 import { usePanelHost } from '../kit/host'
 import { rememberedQty, rememberQty } from '../kit/last-qty'
+import { manualTradingNote } from '../kit/manual-trading'
 import { typeName } from '../kit/order-ticket-model'
 import { pickTradeAccount, tradableAccounts } from '../kit/trade-accounts'
 import { noteResult } from '../kit/trade-note'
@@ -26,6 +27,8 @@ export type DomInstrument = { tickSize: number; minQty?: number; qtyStep?: numbe
 export type DomConfirm = { request: OrderRequest; side: Side; title: string; lines: string[] }
 
 export type DomTrading = {
+  /** 这个品种不收手动单（A 股，#2396）：写这一行字，不出交易条的控件，也没有账户、点价与委托线。 */
+  blocked: string | null
   account: Account | null
   /** 能下单的账户（不含回放账户：盘口的行情是实时的，回放账户撮合的是回放时刻）。 */
   choices: Account[]
@@ -57,19 +60,22 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
   const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
   const connected = useSelector(host.execution.store, (state) => state.connected)
   const places = useInstrumentPlaces()(symbol)
-  const choices = tradableAccounts(host, accounts).filter((item) => item.source !== 'replay')
-  const account = pickTradeAccount(choices, tradeAccount)
+  const blocked = manualTradingNote(symbol)
+  const choices = blocked ? [] : tradableAccounts(host, accounts).filter((item) => item.source !== 'replay')
+  const account = blocked ? null : pickTradeAccount(choices, tradeAccount)
   const [typed, setTyped] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<DomConfirm | null>(null)
   const fallbackQty = rememberedQty(symbol) ?? (instrument.minQty ? String(instrument.minQty) : appDefaultQty(symbol))
   const qty = typed ?? fallbackQty
-  const reason = !account
-    ? t`没有能下单的账户`
-    : !connected
-      ? t`未连接本机服务，不能下单`
-      : locked
-        ? t`交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。`
-        : null
+  const reason = blocked
+    ? blocked
+    : !account
+      ? t`没有能下单的账户`
+      : !connected
+        ? t`未连接本机服务，不能下单`
+        : locked
+          ? t`交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。`
+          : null
   const ready = account !== null && connected
   const placeable = ready && !locked
   const marks = useMemo(
@@ -154,6 +160,7 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
   }
 
   return {
+    blocked,
     account,
     choices,
     ready,
