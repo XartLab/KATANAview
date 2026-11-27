@@ -46,7 +46,8 @@ afterEach(() => {
   runner = null
 })
 
-function rig(history: Bar[]) {
+/** delay：每次跑脚本前多等几毫秒，模拟脚本线程忙。 */
+function rig(history: Bar[], delay = 0) {
   let book: AlertBook = { alerts: [], log: [] }
   let now = T0
   const hits: AlertHit[] = []
@@ -69,8 +70,9 @@ function rig(history: Bar[]) {
     alerts: () => book.alerts,
     sourceFor: () => ({ id: 'sim', source }),
     runner: {
-      run: (wasm, ...rest) => {
+      run: async (wasm, ...rest) => {
         runs.push(wasm)
+        if (delay > 0) await new Promise((done) => setTimeout(done, delay))
         return real.run(wasm, ...rest)
       },
       close: () => real.close(),
@@ -105,7 +107,17 @@ function rig(history: Bar[]) {
     for (let k = 0; k < 100 && !pushes.has(key); k++) await new Promise((r) => setTimeout(r, 5))
     await new Promise((r) => setTimeout(r, 20))
   }
-  return { create, push, ready, hits, failures, runs, book: () => book }
+  /** 不等判定，连着推（线程忙时判定排队）。 */
+  const emit = (key: string, next: Bar) => {
+    now += 1000
+    pushes.get(key)!(next)
+  }
+  /** 等到至少触发了一次（最多 3 秒，机器忙时线程起得慢），再多等一会儿让排着的判完，看有没有多触发。 */
+  const settle = async () => {
+    for (let k = 0; k < 300 && hits.length === 0; k++) await new Promise((done) => setTimeout(done, 10))
+    await new Promise((done) => setTimeout(done, 500))
+  }
+  return { create, push, emit, settle, ready, hits, failures, runs, book: () => book }
 }
 
 describe('按周期判定的告警（服务）', () => {
@@ -123,6 +135,22 @@ describe('按周期判定的告警（服务）', () => {
     await r.push('A.SIM|M1', bar(1, 99.5)) // 199：正好等于，算上穿
     expect(r.hits.map((hit) => hit.message)).toEqual(['A M1 线=199 收=99.5'])
     expect(r.book().log[0]).toMatchObject({ symbol: 'A.SIM', message: 'A M1 线=199 收=99.5' })
+  })
+
+  it('线程忙时排着的判定不丢：上穿 1500、每次，推 1400 → 1600 → 下一根 1600，触发 1 次', async () => {
+    const r = rig([bar(0, 1400)], 50)
+    r.create({
+      subject: { kind: 'plot', script: script(CLOSE), output: 0 },
+      condition: 'above',
+      price: 1500,
+      repeat: 'every',
+    })
+    await r.ready('A.SIM|M1')
+    r.emit('A.SIM|M1', bar(1, 1400)) // 第 0 根收线，第 1 根开始
+    r.emit('A.SIM|M1', bar(1, 1600)) // 第 1 根越线（线程还忙着，判定排队）
+    r.emit('A.SIM|M1', bar(2, 1600)) // 第 1 根收线，第 2 根开始：第 1 根最后一次更新不能被这一根的更新顶掉
+    await r.settle()
+    expect(r.hits).toHaveLength(1)
   })
 
   it('收盘一次：盘中越过、收线时回落不触发；下一根收线时在线上才触发', async () => {

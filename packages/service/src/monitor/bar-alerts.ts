@@ -3,7 +3,7 @@
 // 之后每次 K 线更新判一次；判定的纯核心在 @katanaview/alerts（bars.ts），指标输出由 alerts/script-runner.ts 在自己的线程里跑出来。
 // - 正在走的那根每次更新是 live；时间更新的一根来了，上一根算收线（close），先按收线判一次「收盘一次」，再判新的这根。
 //   安静的品种收线要等下一根的第一次推送；按时间收线（周期结束加宽限）待定（#2018）。
-// - 同一路 K 线的判定排着队一次一个（脚本是异步跑的）；排着的收线判定都留，正在走的那根只留最新一次（中间的更新跳过，跟逐笔合批一个意思）。
+// - 同一路 K 线的判定排着队一次一个（脚本是异步跑的）；排着的收线判定都留，每一根只留它最新的一次（中间的更新跳过，跟逐笔合批一个意思）。
 // - 自选告警：列表里每个品种各订一路、各判各的，触发记录写的是哪个品种。
 
 import {
@@ -46,7 +46,7 @@ type Stream = {
   stop: () => void
   abort: AbortController
   busy: boolean
-  /** 排着的判定：收线的每次都留，正在走的那根只留最新一次。 */
+  /** 排着的判定：收线的每次都留，每一根只留它最新的一次。 */
   queued: Job[]
 }
 
@@ -173,7 +173,11 @@ export function createBarAlerts(options: BarAlertsOptions): BarAlerts {
   /** 排队判定：在跑就排着，跑完接着跑。 */
   const schedule = (stream: Stream, jobs: Job[]) => {
     for (const job of jobs) {
-      if (job.phase === 'live') stream.queued = stream.queued.filter((item) => item.phase !== 'live')
+      // 只顶掉最后一个 close 之后排着的 live（同一根的旧更新）；排在 close 前面的 live 属于上一根，那是它收线前的最后一次更新，要留着判。
+      if (job.phase === 'live') {
+        const fence = stream.queued.findLastIndex((item) => item.phase === 'close')
+        stream.queued = stream.queued.filter((item, at) => item.phase !== 'live' || at < fence)
+      }
       stream.queued.push(job)
     }
     if (stream.busy) return
