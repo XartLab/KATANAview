@@ -63,7 +63,7 @@ export type BoardTile = {
   views?: Record<string, string>
 }
 /**
- * 看板的一页（#2194「A 股复盘」：盘前、盘中、盘后三页）：id 在这张看板里不重复，页名按它从内置模板里取（pageName，跟着界面语言走）。
+ * 看板的一页（#2194「盘前盘中盘后」：盘前、盘中、盘后三页）：id 在这张看板里不重复，页名按它从内置模板里取（pageName，跟着界面语言走）。
  * 一页就是一整张网格，各页的格子 id 也不重复（格子的输入值、放大状态按格子 id 认）。
  */
 export type BoardPage = { id: string; tiles: BoardTile[] }
@@ -551,7 +551,7 @@ const builtIn = (
 })
 
 /**
- * 分页的内置看板（#2194「A 股复盘」）：每页一张整网格，没接上的块各页各自去掉（liveTiles），「还没接上」是各页合起来的。
+ * 分页的内置看板（#2194「盘前盘中盘后」）：每页一张整网格，没接上的块各页各自去掉（liveTiles），「还没接上」是各页合起来的。
  * 第一页是打开时的当前页。
  */
 const builtInPaged = (
@@ -613,7 +613,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
   builtInPaged(
     'cn-review',
     'after',
-    () => t`A 股复盘`,
+    () => t`盘前盘中盘后`,
     () => t`盘前、盘中、盘后三个页签：盘前准备、盘中一屏、盘后复盘各一整屏`,
     () => [
       {

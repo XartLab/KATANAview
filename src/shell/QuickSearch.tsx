@@ -24,6 +24,7 @@ import { useLocaleLoaded } from '../i18n/use-locale-loaded'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { usePackTools } from '../analysis/pack-tools'
 import { availableIn, CATALOG_ITEMS } from '../panels/catalog'
+import { catalogKey, openPanels } from '../panels/catalog-view'
 import { packToolItem } from '../panels/pack-catalog'
 import { ALL_DRAWING_TOOLS, toolIcon } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
@@ -91,12 +92,15 @@ export function QuickSearch({
   controller,
   workspace,
   openDialog,
+  onResetLayout,
 }: {
   open: boolean
   onClose: () => void
   controller: ConsoleController
   workspace: ConsoleWorkspace
   openDialog: (dialog: ShellDialog) => void
+  /** 弹出「恢复默认布局」的确认框（框由外壳挂着，跟工作区菜单是同一个）。 */
+  onResetLayout: (workspaceId: string) => void
 }) {
   const { i18n, t } = useLingui()
   // 指标的英文原名是搜索别名，英文目录加载好以后重算条目。
@@ -128,6 +132,11 @@ export function QuickSearch({
   }, [open, controller])
   const layout = quickSearchLayout(workspace, narrow)
   const layoutKey = JSON.stringify(layout)
+  // 一个工作区只放一份的面板（下单面板、账户）已经有了就不列「新开」，跟「+」目录里置灰同一个判据（#2348）。
+  const opened = openPanels(workspace.layout.panes)
+  const openSingles = CATALOG_ITEMS.filter((item) => item.singleton && opened.has(catalogKey(item)))
+    .map(catalogKey)
+    .join(',')
   const maximizeKeys = hotkeyKeys('workspace.maximizePane')
   const entries = useMemo(
     () =>
@@ -139,7 +148,9 @@ export function QuickSearch({
         }),
         indicators: INDICATORS,
         panels: [...CATALOG_ITEMS, ...packTools.filter((tool) => tool.definition !== null).map(packToolItem)].filter(
-          (item) => availableIn(item, workspace.market),
+          (item) =>
+            availableIn(item, workspace.market) &&
+            !(item.singleton && openSingles.split(',').includes(catalogKey(item))),
         ),
         timeframes: timeframes(),
         settingsPages: SETTINGS_PAGES.map((page) => ({
@@ -171,6 +182,7 @@ export function QuickSearch({
       enReady,
       packTools,
       layoutKey,
+      openSingles,
       workspaces,
       nameOf,
       elsewhere,
@@ -215,7 +227,10 @@ export function QuickSearch({
   const choose = (entry: QuickSearchEntry) => {
     // 这一轮里有一条还在等结果：不接第二条（连按回车不会切两次）。
     if (waitingIn.current === session.current) return
-    const opensDialog = entry.run.type === 'dialog' || entry.run.type === 'symbolSearch'
+    const opensDialog =
+      entry.run.type === 'dialog' ||
+      entry.run.type === 'symbolSearch' ||
+      (entry.run.type === 'resetLayout' && controller.resetLayoutBlocker(workspace.id) === null)
     keepFocus.current = opensDialog
     // 先关上自己再做：要打开的窗口拿到焦点以后，命令搜索不再动它。
     if (opensDialog) onClose()
@@ -230,6 +245,12 @@ export function QuickSearch({
         return opened.id
       },
       openDialog,
+      resetLayout: () => {
+        const blocker = controller.resetLayoutBlocker(workspace.id)
+        if (blocker !== null) return { ok: false, message: blocker }
+        onResetLayout(workspace.id)
+        return { ok: true }
+      },
       layout: (command) =>
         runLayout(command) ? { ok: true } : { ok: false, message: t`没有改成：格子或标签满了，或那一边没有格子` },
       openWorkspace: (id) => controller.requestWorkspace(id),

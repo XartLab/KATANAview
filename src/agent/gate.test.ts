@@ -87,6 +87,8 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   closePane: { args: ['p2'], ask: 'trial' },
   maximizePane: { args: ['p2'], ask: 'trial' },
   arrangeCharts: { args: ['2-cols'], ask: 'trial' },
+  // 样本工作区是空白新建的、没有来源：不能恢复，原样退回（能恢复时的试穿见「布局」）。
+  restoreLayout: { args: [], ask: 'ran' },
   // 不存在的工作区不进待确认，直接退回；切到别的工作区的「先问」见下面「布局」。
   switchWorkspace: { args: ['nope'], ask: 'ran' },
   exec: { args: [widgetId, { type: 'tool', id: 'screenshot', hidden: true }], ask: 'trial' },
@@ -871,6 +873,34 @@ describe('布局：关闭、最大化、套预设、切工作区', () => {
     expect(agent.closePanel(widgetId)).toEqual({ ok: true })
     expect(findWidget(controller.store.state.workspace, widgetId)).toBeNull()
     expect(layoutOf(controller).panes).toHaveLength(3)
+  })
+
+  it('恢复默认布局：只换指定工作区的格子；空白新建的工作区不知道默认，原样退回', async () => {
+    const { connect, controller, workspaceId } = await setup()
+    const agent = connect('a', { panels: 'allow' })
+    const panes = (id: string) => controller.store.state.workspace.workspaces.find((w) => w.id === id)!.layout.panes
+    expect(agent.restoreLayout()).toMatchObject({ ok: false, message: expect.stringContaining('不知道它的默认布局') })
+
+    const made = controller.createWorkspaceFromTemplate('ws-tpl', 'cn-compare')!
+    const built = panes(made).length
+    const kept = panes(workspaceId).length
+    controller.closePane(made, panes(made)[0].id)
+    expect(panes(made)).toHaveLength(built - 1)
+    controller.activateWorkspace(workspaceId)
+
+    expect(agent.restoreLayout({ workspaceId: made })).toEqual({ ok: true })
+    expect(panes(made)).toHaveLength(built)
+    expect(panes(workspaceId)).toHaveLength(kept)
+  })
+
+  it('先问时恢复默认布局：能恢复的进试穿，不能恢复的不进待确认', async () => {
+    const { connect, controller, workspaceId } = await setup()
+    const asked = connect('a', { panels: 'ask' })
+    expect(asked.restoreLayout()).toMatchObject({ ok: false })
+    expect(asked.pending()).toEqual([])
+    controller.createWorkspaceFromTemplate('ws-tpl', 'cn-compare')
+    expect(kindOf(asked.restoreLayout())).toBe('trial')
+    expect(controller.store.state.workspace.activeWorkspaceId).not.toBe(workspaceId)
   })
 
   it('先问时切工作区进待确认，人接受了才交给界面去切', async () => {

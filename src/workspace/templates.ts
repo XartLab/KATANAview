@@ -3,15 +3,17 @@ import { t } from '@lingui/core/macro'
 import { BOARD_GROUPS, BUILT_IN_BOARDS, type BoardGroup } from '../analysis/board'
 import { availableIn, type MarketScope, type PanelKind } from '../panels/catalog'
 import type { MyWorkspaceTemplate } from '../panels/kit/host'
+import type { PanelInstance } from '../panels/kit/types'
 import {
   decodeWorkspaceState,
   serializeWorkspaceState,
   validId,
   WORKSPACE_VERSION,
   type ConsoleWorkspace,
+  type WorkspaceState,
 } from './model'
 import { splitCells, type CellRect, type SplitNode } from './split-tree'
-import type { LayoutSpec, WorkspaceSpec } from './workspace-spec'
+import { buildLayout, type LayoutSpec, type WorkspaceSpec } from './workspace-spec'
 
 // 工作区模板（决策记录 0001：工作区是模板，不是固定标签）：新建工作区时可以选一份，按它搭好分格、每格的面板与联动组。
 // 模板就是一份工作区规格（workspace-spec.ts，跟 Agent 交整个工作区用的是同一种东西），所以搭出来的工作区跟手工搭的没有区别，随便改。
@@ -55,11 +57,19 @@ export type WorkspaceTemplate = {
   spec: () => WorkspaceSpec
 }
 
+// 模板按任务命名（#2355）：「A 股盘面」这份看板作模板叫「A 股复盘」（看板自己的名字不动，analysis/board.ts 是枢纽文件，面板标题仍是它）。
+// 「交易」在别处译成 Trades（成交），模板名是 Trading：加个上下文分开译。
+const tradingName = () => t({ message: '交易', context: '工作区模板名' })
+const templateName = (id: string, boardName: string): string => (id === 'cn-overview' ? t`A 股复盘` : boardName)
+
 // 看板模板的工作区里就放这一个面板，进联动组 A（用户 2026-11-11 定：一个面板里的组件网格，不是七个面板各带一套头）。
-const board = (id: string): WorkspaceSpec => ({
-  name: BUILT_IN_BOARDS.find((item) => item.id === id)?.name,
-  layout: { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
-})
+const board = (id: string): WorkspaceSpec => {
+  const found = BUILT_IN_BOARDS.find((item) => item.id === id)
+  return {
+    name: found ? templateName(id, found.name) : undefined,
+    layout: { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+  }
+}
 
 // 多股同屏（复盘吧「多股同屏对比系统」，84x.cn/t/duogu，2026-11-12 读）：它默认上证、创业板、科创 50 三张分时并排。
 // 我们放三张图表，各自不进联动组（进了同一组会跟着换成同一个品种）；周期在图表里切。
@@ -84,7 +94,7 @@ const compare = (): WorkspaceSpec => ({
 // 交易布局（决策记录 2026-10-30 的首屏，#2236 起改成模板）：左边图表，右边自选、品种详情，右下一格叠着市场深度、仓位、订单、账户。七个面板同在联动组 A，
 // 品种空着（没有连接时不放样本品种，决策记录 0009）。比例同 split-tree 的 createMarketHomeTree（图表 0.62，自选 0.26，详情 0.514）。
 const tradingDesk = (): WorkspaceSpec => ({
-  name: t`交易布局`,
+  name: tradingName(),
   layout: {
     split: 'row',
     ratio: 0.62,
@@ -136,10 +146,44 @@ const watch = (): WorkspaceSpec => ({
 
 /**
  * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
- * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）。#2194 做了「题材涨停」首屏（cn-theme-limit，在看板模板菜单里），默认首屏要不要换成它由用户定：换了以后所有从默认首屏进的浏览器测试都要跟着改。
+ * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
+ * 监控（#2355）只管首屏、不管新标签：加密与跨市场的新标签保持原来的空白，见下面的 FIRST_SCREEN_TEMPLATE。
  * 没写的市场仍是空白新标签；交易布局留在模板菜单里（trading-desk）。
+ * 市场范围里没有「美股」（MarketScope 只有美国期货）：等有了再把它加在这里，不拿美国期货顶。
  */
 export const DEFAULT_TEMPLATE: Partial<Record<MarketScope, string>> = { cn: 'cn-overview' }
+
+/**
+ * 第一次打开应用（没有存档、存档坏了重来）的首屏：首屏 = 监控，新标签照旧（用户经审查定，#2358）。
+ * 跨市场（新用户的第一个工作区 tab-1 是它）与加密都是监控，A 股仍是 A 股复盘；新标签读的是 DEFAULT_TEMPLATE，
+ * 那里只有 A 股，加密和跨市场的新标签保持原来的空白（加面板用），不是监控。
+ */
+export const FIRST_SCREEN_TEMPLATE: Partial<Record<MarketScope, string>> = {
+  cn: 'cn-overview',
+  crypto: 'monitor',
+  all: 'monitor',
+}
+
+/**
+ * 首屏换成 FIRST_SCREEN_TEMPLATE 里的模板（#2355）：model.ts 的 defaultLayout 是枢纽文件、不动，首屏的布局由这里在读完存档后换上。
+ * 只管没有存档的新用户（调用方只在 fresh / invalid 时调）；存过的工作区不动、不迁移。来源记成这份模板，「恢复默认布局」回到它（#2278）。
+ * 工作区的名字不动（还是自动名），免得新用户的第一个标签凭空多出一个名字。
+ */
+export function withFirstScreen(state: WorkspaceState, make: (kind: PanelKind) => PanelInstance): WorkspaceState {
+  const active = state.workspaces.find((workspace) => workspace.id === state.activeWorkspaceId)
+  const id = active ? FIRST_SCREEN_TEMPLATE[active.market] : undefined
+  const template = id === undefined ? undefined : WORKSPACE_TEMPLATES.find((item) => item.id === id)
+  if (!active || !template) return state
+  const layout = buildLayout(template.spec(), make)
+  return {
+    ...state,
+    workspaces: state.workspaces.map((workspace) =>
+      workspace.id === active.id
+        ? { ...workspace, layout, origin: { kind: 'template', template: template.id } }
+        : workspace,
+    ),
+  }
+}
 
 // 交易所模板的格子：面板都进联动组 A（换一处品种，整个工作区跟着换），品种空着，连上数据源后由图表空态的一键按钮选（同首屏默认工作区）。
 const cell = (...kinds: PanelKind[]): LayoutSpec => ({ panels: kinds.map((kind) => ({ kind, group: 'A' as const })) })
@@ -162,6 +206,18 @@ const exchange = (
   description: () => string,
   layout: () => LayoutSpec,
 ): WorkspaceTemplate => ({ id, group: 'crypto', name, description, spec: () => ({ name: name(), layout: layout() }) })
+
+// 监控（#2355，父规格 #2351 M-C，用户 2026-11-26：第一屏看到「我的系统现在怎么样、哪里要我处理」，不是一张空 K 线）：
+// 左上大格运行中心（策略 / Agent 的状态、行情时间、异常），右上收件箱（简报、任务、告警），左下仓位 / 订单 / 账户三个页签，右下一张小图表，
+// 给「点一下仓位或告警，看这个品种」用：仓位 / 订单 / 账户与图表同在联动组 A，点一行图表就换到它。运行中心、收件箱不进联动组（它们不看单一品种）。
+// 比例是体验值，没有出处也没有推导，测量票 #2361 在量（三种窗口下运行中心一屏看完的范围）；定值以那张票为准。
+// 1920×1080 下左列约 1100 像素宽：左 0.58 : 右 0.42；左列上 0.64（运行中心要放得下监控头、任务与实例表）；
+// 右列上 0.68（收件箱的列表加正文），图表只留下面约三分之一，够看走势、不抢位置。
+const alone = (kind: PanelKind): LayoutSpec => ({ panels: [{ kind }] })
+const monitor = (): WorkspaceSpec => ({
+  name: t`监控`,
+  layout: row(0.58, column(0.64, alone('runCenter'), account()), column(0.68, alone('inbox'), cell('chart'))),
+})
 
 const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
   exchange(
@@ -213,17 +269,25 @@ function specTree(layout: LayoutSpec, next = { n: 0 }): SplitNode {
 export const specCells = (spec: WorkspaceSpec): CellRect[] => splitCells(specTree(spec.layout))
 
 export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
+  // 「通用」组按任务排：监控在前（默认首屏），交易其次（#2355）。
+  {
+    id: 'monitor',
+    group: 'general',
+    name: () => t`监控`,
+    description: () => t`运行中心、收件箱、仓位订单账户页签、一张小图表：先看系统怎么样、哪里要处理`,
+    spec: monitor,
+  },
   {
     id: 'trading-desk',
     group: 'general',
-    name: () => t`交易布局`,
+    name: tradingName,
     description: () => t`图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户`,
     spec: tradingDesk,
   },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({
     id: item.id,
     group: item.group,
-    name: () => item.name,
+    name: () => templateName(item.id, item.name),
     description: () => item.description,
     spec: () => board(item.id),
   })),

@@ -69,6 +69,11 @@ export type CatalogItem = {
   /** 只在这些市场的工作区出现；省略表示所有市场。跨市场（all）工作区总是显示全部。 */
   markets?: readonly MarketScope[]
   /**
+   * 一个工作区里只放一份（#2348，OKX 的组件都是这样）：已经有一份时，添加组件的目录里这一项置灰、写「已添加此组件」。
+   * 图表、DOM 这类能多开（不同品种并排看）的不设；只有放两份没意义、还会让人以为是两个独立的东西的才设（下单面板、账户）。
+   */
+  singleton?: true
+  /**
    * 内置分析工具的编号（analysis/tools.ts）：给了就不是一种面板，是「分析组件 + 这个工具」的快捷入口（决策记录 0030 第 2 条），
    * kind 写 analysis；选中它加一个分析组件、设好这个工具。不能固定到工具栏（工具栏按面板种类存）。
    */
@@ -114,6 +119,11 @@ const group = (title: () => string, entries: CatalogEntry[]): CatalogEntry => ({
   entries,
 })
 const separator: CatalogEntry = { type: 'separator' }
+/** 声明这一项在一个工作区里只放一份（CatalogItem.singleton）。 */
+const single = (entry: CatalogEntry): CatalogEntry => {
+  if (entry.type === 'item') entry.item.singleton = true
+  return entry
+}
 
 // 参照是 ATAS 菜单里的路径，菜单项用 ATAS 的英文名（第三个参数），不跟界面语言。
 const atas = (kind: string, title: () => string, atasName: string) =>
@@ -146,7 +156,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   group(
     () => i18n._({ id: 'panel.group.tables.title', message: '表格' }),
     [
-      atas('accounts', () => i18n._({ id: 'panel.accounts.title', message: '账户' }), 'Accounts'),
+      single(atas('accounts', () => i18n._({ id: 'panel.accounts.title', message: '账户' }), 'Accounts')),
       atas('positions', () => i18n._({ id: 'panel.positions.title', message: '仓位' }), 'Positions'),
       atas('orders', () => i18n._({ id: 'panel.orders.title', message: '订单' }), 'Orders'),
       atas('trades', () => i18n._({ id: 'panel.trades.title', message: '交易' }), 'Trades'),
@@ -231,10 +241,12 @@ export const CATALOG: readonly CatalogEntry[] = [
   group(
     () => i18n._({ id: 'panel.group.terminal.title', message: '终端' }),
     [
-      om(
-        'orderTicket',
-        () => i18n._({ id: 'panel.orderTicket.title', message: '下单面板' }),
-        () => i18n._({ id: 'panel.orderTicket.reference', message: 'OpenMarket Trade 面板' }),
+      single(
+        om(
+          'orderTicket',
+          () => i18n._({ id: 'panel.orderTicket.title', message: '下单面板' }),
+          () => i18n._({ id: 'panel.orderTicket.reference', message: 'OpenMarket Trade 面板' }),
+        ),
       ),
       om('alerts', () => i18n._({ id: 'panel.alerts.title', message: '提醒' }), 'OpenMarket Terminal › Alerts'),
       om(
@@ -885,6 +897,22 @@ export function isPanelKind(kind: unknown): kind is PanelKind {
 
 export function availableIn(entry: Pick<CatalogItem, 'markets'>, market: MarketScope): boolean {
   return market === 'all' || !entry.markets || entry.markets.includes(market)
+}
+
+/** 这一项为什么在添加组件的目录里是灰的（不可选）；能选是 null。市场不适用先于「已添加」：不适用的组件谈不上已添加。 */
+export type CatalogOff = 'market' | 'singleton'
+
+/**
+ * 添加组件的目录里一项能不能选（#2348）。不适用的、单例已经有一份的照样列出来，只是置灰并写原因，不再滤掉（OKX 的做法，2026-11-26 实操）。
+ * has 是「工作区里已经有这一项」（catalog-view 的 catalogKey 认）；没有工作区信息（单测、别处借用目录）就不判已添加。
+ */
+export function catalogOff(
+  item: Pick<CatalogItem, 'markets' | 'singleton'>,
+  market: MarketScope,
+  has: boolean,
+): CatalogOff | null {
+  if (!availableIn(item, market)) return 'market'
+  return item.singleton && has ? 'singleton' : null
 }
 
 /** 留下 keep 认的条目；空分组与多余分隔线一并去掉。 */

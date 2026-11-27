@@ -48,7 +48,7 @@ function fieldsRead(value: unknown, out = new Set<string>()): Set<string> {
   return out
 }
 
-/** 「A 股复盘」的盘中一页：原来的「综合看盘」。 */
+/** 「盘前盘中盘后」的盘中一页：原来的「综合看盘」。 */
 const livePage = (): Board => pageView(BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board, 'live')!
 
 const board = (): Board => ({
@@ -340,7 +340,7 @@ describe('看板区域', () => {
     }
   })
 
-  it('「A 股复盘」的盘中一页照金样例：整宽报头、占左边 32 列的头条带、最右 8 列通高的边栏、头条带下面一排四格次级', () => {
+  it('「盘前盘中盘后」的盘中一页照金样例：整宽报头、占左边 32 列的头条带、最右 8 列通高的边栏、头条带下面一排四格次级', () => {
     const live = livePage()
     const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
     expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 2 }])
@@ -366,7 +366,7 @@ describe('看板区域', () => {
     expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
   })
 
-  it('同屏不重复（决策记录 0059）：「A 股复盘」的盘中一页里除报头外，没有工具再读报头读数用到的涨平跌家数、成交额、涨停跌停家数', () => {
+  it('同屏不重复（决策记录 0059）：「盘前盘中盘后」的盘中一页里除报头外，没有工具再读报头读数用到的涨平跌家数、成交额、涨停跌停家数', () => {
     const live = livePage()
     const toolOf = (id: string) => BUILT_IN_TOOLS.find((tool) => tool.id === id)!
     const masthead = live.tiles.filter((tile) => regionOf(tile) === 'masthead').flatMap((tile) => tile.tools)
@@ -389,7 +389,7 @@ describe('看板区域', () => {
   })
 })
 
-describe('分页的看板（#2194「A 股复盘」）', () => {
+describe('分页的看板（#2194「盘前盘中盘后」）', () => {
   const tileAt = (id: string, tools: string[]) => ({ id, x: 0, y: 0, w: 40, h: 24, tools, active: 0 })
   const paged = (): Board => ({
     preset: 'cn-review',
@@ -401,7 +401,7 @@ describe('分页的看板（#2194「A 股复盘」）', () => {
     page: 0,
   })
 
-  it('「A 股复盘」是一张看板、三个页签：盘前、盘中、盘后；每页都铺满 40 列 × 24 行，格子 id 跨页不重名', () => {
+  it('「盘前盘中盘后」是一张看板、三个页签：盘前、盘中、盘后；每页都铺满 40 列 × 24 行，格子 id 跨页不重名', () => {
     const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!
     expect(review.pages?.map((page) => page.name)).toEqual(['盘前', '盘中', '盘后'])
     expect(review.board.pages?.map((page) => page.id)).toEqual(['pre', 'live', 'after'])

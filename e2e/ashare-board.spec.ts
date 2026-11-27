@@ -6,7 +6,7 @@ import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 
 // 「A 股盘面」模板（#1945，#448 的验收）：整个应用连测试车道的模拟 A 股数据（cn.* 数据集，2026-09-30 周三 20:00 北京时间，交易日已收盘）。
-// 走用户的路：新建 › 从模板新建 › A 股盘面；每格有数；换到往日、格子里的数跟着换；点板块、同组的涨停梯队筛到这个板块；断开数据源、每格写原因。
+// 走用户的路：新建 › 从模板新建 › A 股复盘（#2355 前叫「A 股盘面」）；每格有数；换到往日、格子里的数跟着换；点板块、同组的涨停梯队筛到这个板块；断开数据源、每格写原因。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 
 const EVENING = Date.parse('2026-09-30T20:00:00+08:00')
@@ -30,7 +30,7 @@ async function connect(page: Page) {
   await page.getByRole('button', { name: '连接模拟行情' }).click()
 }
 
-async function openBoard(page: Page, template = 'A 股盘面') {
+async function openBoard(page: Page, template = 'A 股复盘') {
   await connect(page)
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
@@ -67,7 +67,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await openBoard(page)
 
   await expect(
-    page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: /A 股盘面/ }),
+    page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: /A 股复盘/ }),
   ).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('.kc-pane')).toHaveCount(1)
   const tiles = board(page).locator('.kc-board-tile')
@@ -227,12 +227,12 @@ test('从模板新建「题材涨停」：全景条、题材卡、涨停时间�
   expect(errors).toEqual([])
 })
 
-// 「A 股复盘」（#2194）：一张看板、三个页签，盘前、盘中、盘后；原来分开的几份模板合进来了。选的页刷新后还在（存在看板布局里）。
-test('从模板新建「A 股复盘」：盘前、盘中、盘后三个页签各一整屏，选的页刷新后保持', async ({ page }) => {
+// 「盘前盘中盘后」（#2194）：一张看板、三个页签，盘前、盘中、盘后；原来分开的几份模板合进来了。选的页刷新后还在（存在看板布局里）。
+test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个页签各一整屏，选的页刷新后保持', async ({ page }) => {
   test.setTimeout(180_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await openBoard(page, 'A 股复盘')
+  await openBoard(page, '盘前盘中盘后')
   const pages = board(page).getByRole('tablist', { name: '看板的页' })
   await expect(pages.getByRole('tab')).toHaveText(['盘前', '盘中', '盘后'])
   await expect(pages.getByRole('tab', { name: '盘前' })).toHaveAttribute('aria-selected', 'true')
@@ -260,14 +260,14 @@ test('从模板新建「A 股复盘」：盘前、盘中、盘后三个页签各
   expect(errors).toEqual([])
 })
 
-// 同一份数据换画法（issue #2225，决策记录 0058「落地」第 2 步）：「A 股复盘」盘中页里炸板的涨停池从表格换成条形榜，再换回默认，选了刷新后还在；
+// 同一份数据换画法（issue #2225，决策记录 0058「落地」第 2 步）：「盘前盘中盘后」盘中页里炸板的涨停池从表格换成条形榜，再换回默认，选了刷新后还在；
 // 快讯从消息流换成时间线。走用户的路：指到格头点「画法」，从下拉里选。
 test('看板换画法：涨停池表格换成条形榜再换回，刷新后保持；快讯换成时间线', async ({ page }) => {
   test.setTimeout(180_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await openBoard(page, 'A 股复盘')
-  // 盘中一页：原来的「综合看盘」（#2194 合进「A 股复盘」的页签）。
+  await openBoard(page, '盘前盘中盘后')
+  // 盘中一页：原来的「综合看盘」（#2194 合进「盘前盘中盘后」的页签）。
   await page.getByRole('tab', { name: '盘中', exact: true }).click()
 
   // 炸板的涨停池：这一格叠着「涨停池」与「回封」两个页签，当前是涨停池（预选炸板池）。

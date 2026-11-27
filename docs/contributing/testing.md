@@ -46,6 +46,7 @@
 | `journeys/j08-trade-review.spec.ts` | 复盘一笔交易（另有一条 `test.fixme` 占位，等 #429 #992 #993 #994） |
 | `journeys/j09-replay-training.spec.ts`（2 条） | 开回放、跳到某一天、在回放账户里下单；下单面板空态的「开始回放」 |
 | `journeys/j12-multi-window.spec.ts` | 面板拆到新窗口，关掉再开工作区恢复 |
+| `gate.spec.ts` | 开屏页交班（#2353）：没事打开就进上次的工作区；有待确认与收件箱未读时列交班清单，点一条进工作台并跳到对应面板；服务连不上才显示连接诊断 |
 | `connect-from-empty.spec.ts` | 下单前的那一段：账户空态 → 连接窗口 → 填密钥 → 连上交易账户（对着本机的假 OKX） |
 | `settings-window.spec.ts` | 设置窗口打得开、换页、关掉、记得上次那一页 |
 

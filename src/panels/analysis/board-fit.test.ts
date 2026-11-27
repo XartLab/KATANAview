@@ -29,7 +29,7 @@ describe('看板跟着面板大小排（#1801）', () => {
   })
 
   it('选哪一档只看最窄的一格在这个宽度下够不够 MIN_TILE_PX（报头不算）', () => {
-    // 「A 股复盘」盘中页最窄的格子 8 列：40 列下要 210×40/8 = 1050px，20 列下要 210×20/8 = 525px。
+    // 「盘前盘中盘后」盘中页最窄的格子 8 列：40 列下要 210×40/8 = 1050px，20 列下要 210×20/8 = 525px。
     expect(boardFitMode(live, 1050)).toBe('full')
     expect(boardFitMode(live, 1049)).toBe('half')
     expect(boardFitMode(live, 525)).toBe('half')

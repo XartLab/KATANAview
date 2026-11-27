@@ -266,7 +266,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
-  const catalog = usePackCatalog(workspace?.market ?? 'all', MENU_CATALOG)
+  const catalog = usePackCatalog(MENU_CATALOG)
   // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
   const [catalogHost] = useState(createCatalogHostStore)
   if (!workspace)
@@ -557,6 +557,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           controller={controller}
           workspace={workspace}
           openDialog={setDialog}
+          onResetLayout={setResetId}
         />
       </FocusReturnContext.Provider>
       <FocusReturnContext.Provider value={() => managerOpener.current}>

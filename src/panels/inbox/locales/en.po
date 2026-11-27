@@ -91,14 +91,10 @@ msgstr ""
 #: src/panels/inbox/InboxBody.tsx
 #: src/panels/inbox/spec.tsx
 msgid "收件箱"
-msgstr ""
+msgstr "Inbox"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
-msgstr ""
-
-#: src/panels/inbox/InboxBody.tsx
-msgid "收件箱是空的"
 msgstr ""
 
 #: src/panels/inbox/BriefBlock.tsx
@@ -125,10 +121,6 @@ msgstr ""
 #: src/panels/inbox/inbox-view.ts
 msgid "本机服务"
 msgstr "Local service"
-
-#: src/panels/inbox/InboxBody.tsx
-msgid "本机服务的任务跑完、价格告警触发、连着的 Agent 写了报告，都会放进这里。"
-msgstr ""
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "正在按引用取数…"
@@ -159,6 +151,10 @@ msgstr ""
 #: src/panels/inbox/InboxBody.tsx
 msgid "读不到本机服务。列表停在 {0}"
 msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "还没有新消息"
+msgstr "No new messages yet"
 
 #. placeholder {0}: state.problems.map((problem) => renderProblem(problem, i18n)).join(sep)
 #: src/panels/inbox/BriefBlock.tsx
