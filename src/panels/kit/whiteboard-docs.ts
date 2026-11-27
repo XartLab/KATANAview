@@ -23,7 +23,7 @@ export const MAX_WHITEBOARD_DOCS = 20
 export const MAX_WHITEBOARD_DOCS_BYTES = 3_000_000
 export const MAX_WHITEBOARD_NAME = 60
 /** 「最近用过的白板」记几份（命令行与白板下拉里排前面）：不超过份数上限。 */
-export const MAX_WHITEBOARD_RECENTS = MAX_WHITEBOARD_DOCS
+const MAX_WHITEBOARD_RECENTS = MAX_WHITEBOARD_DOCS
 
 const isName = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_WHITEBOARD_NAME

@@ -252,5 +252,3 @@ export function createPresenter<S extends PresentState>(deps: Deps<S>) {
     bind,
   }
 }
-
-export type Presenter = ReturnType<typeof createPresenter>
