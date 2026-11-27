@@ -117,6 +117,7 @@ export function FloatingPresentation({
       onBack: () => controller.presentStep(-1),
       onForward: () => controller.presentStep(1),
       onPin: () => controller.pinPresented(widget.id),
+      floating: true,
     },
     actions: { ...NO_ACTIONS, onClose: () => (controller.closeFloat(), true) },
   }

@@ -266,3 +266,41 @@ describe('PaneFrame 的二级标题（#27）', () => {
     expect(withPanel(panel('a', '我的盘口'), true)).toContain('<h2 class="kc-pane-title">我的盘口</h2>')
   })
 })
+
+describe('PaneFrame 的呈现控件（#2404）', () => {
+  const frame = (widget: PanelInstance, presentBar: Parameters<typeof PaneFrame>[0]['presentBar']) =>
+    renderToStaticMarkup(
+      <PaneFrame
+        widgets={[widget]}
+        activeWidgetIndex={0}
+        position={1}
+        catalog={[]}
+        focused={false}
+        maximized={false}
+        canMaximize
+        canClose
+        canClone
+        canMove={ALL}
+        canMerge={ALL}
+        canOpen
+        hasOtherPanes
+        presentArea
+        presentBar={presentBar}
+        actions={actions}
+      />,
+    )
+  const bar = { back: true, forward: false, onBack: noop, onForward: noop, onPin: noop }
+
+  it('呈现区格子头有「呈现区」标记与后退、前进；占着呈现位的面板才有「钉住」', () => {
+    const shown = frame({ ...panel('a'), presented: true }, bar)
+    expect(shown).toContain('呈现区')
+    expect(shown).toContain('aria-label="后退"')
+    expect(shown).toContain('aria-label="前进"')
+    expect(shown).toContain('aria-label="钉住（锁定，不再被新的呈现替换）"')
+    expect(frame(panel('b'), bar)).not.toContain('aria-label="钉住（锁定，不再被新的呈现替换）"')
+  })
+
+  it('浮窗里的面板没有 presented 也能钉住（放进工作区）', () => {
+    expect(frame(panel('c'), { ...bar, floating: true })).toContain('aria-label="钉住（锁定，不再被新的呈现替换）"')
+  })
+})

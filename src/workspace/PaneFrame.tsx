@@ -136,6 +136,8 @@ export type PresentBar = {
   onForward: () => void
   /** 当前面板占着呈现位才有。 */
   onPin?: () => void
+  /** 浮窗里的面板不带 presented，但也能钉住（放进工作区）。 */
+  floating?: true
 }
 
 export function PaneFrame({
@@ -371,7 +373,7 @@ export function PaneFrame({
                       <IconButton label={t`前进`} onClick={presentBar.onForward} disabled={!presentBar.forward}>
                         <ArrowRight />
                       </IconButton>
-                      {widget?.presented && presentBar.onPin && (
+                      {(widget?.presented || presentBar.floating) && presentBar.onPin && (
                         <IconButton label={t`钉住（锁定，不再被新的呈现替换）`} onClick={presentBar.onPin}>
                           <Pin />
                         </IconButton>
