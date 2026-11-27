@@ -540,7 +540,17 @@ describe('盘中异动', () => {
         .filter((hit) => hit.ruleId === seal.id)
         .map((hit) => hit.symbol)
         .sort(),
-    ).toEqual(['A', 'B'])
+    ).toEqual(['A', 'A', 'B']) // 回封也是一次封涨停板：挂了「封涨停板」的规则照样报它
+    // 两类都挂的规则：一次回封只报一条，写成回封。
+    const both = events('limit_up_seal', 'resealed')
+    const again = createAshareEngine()
+    again.evaluate([both], input({ changes: [] }))
+    expect(
+      again
+        .evaluate([both], input({ at: T0 + 4000, changes: rows }))
+        .map((hit) => `${hit.symbol}:${hit.type}`)
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual(['A:limit_up_seal', 'A:resealed', 'B:limit_up_seal'])
   })
 
   it('范围：分组外的票不报；板块成分取不到不判', () => {

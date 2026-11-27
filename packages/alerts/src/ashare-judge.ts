@@ -480,10 +480,13 @@ export function createAshareEngine(): AshareEngine {
     if (scope?.size === 0) return []
     const since = Math.max(rule.armedAt, startedAt ?? input.at)
     const candidates: Candidate[] = found
-      .filter(
-        ({ row, event }) =>
-          rule.events.includes(event) && row.time >= since && (scope === null || scope.has(row.symbol)),
-      )
+      // 回封同时也是一次「封涨停板」：挂了任一类的规则都认；两类都挂的只报一次，写成回封。
+      .flatMap(({ row, event }) => {
+        const matched = rule.events.includes(event) ? event : rule.events.find((item) => item === row.type)
+        return matched && row.time >= since && (scope === null || scope.has(row.symbol))
+          ? [{ row, event: matched }]
+          : []
+      })
       .map(({ row, event }) => ({
         symbol: row.symbol,
         name: row.name,
