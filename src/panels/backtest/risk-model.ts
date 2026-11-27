@@ -6,12 +6,15 @@ import { isTradingDay } from '@katanaview/market/rules'
 //  R1. 收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1，第一天的前一天是初始资金。TradingView 在已平交易跨两个月以上时用月收益、
 //      否则用日收益；我们的回测通常不到两个月，也没有月度权益，所以一律用日收益（交易日的日历日，北京时间）。
 //  R2. 无风险利率：年化 rf，默认 2%（TradingView 的默认值，strategy() 的 risk_free_rate 参数，帮助页写「by default, 2% annually」）。
-//      这是 TradingView 的默认，不是 A 股的无风险利率：A 股口径（例如一年期国债收益率）没有定下来，标「待定」，页面上可以改。折成每期 rf_d = (1 + rf)^(1/N) − 1。
+//      这是 TradingView 的默认，不是 A 股的无风险利率：A 股口径（例如一年期国债收益率）没有定下来，标「待定」（测量票 #2391 的无风险利率口径），页面上可以改。折成每期 rf_d = (1 + rf)^(1/N) − 1。
 //  R3. 一年的期数 N：A 股取那一年按上交所休市日历数出的交易日数（rules-cn.ts 的休市日历，没有日历的年份只排周末）；别的品种有周末的 K 线取 365，没有取 252。
 //  R4. 夏普 = (mean(r) − rf_d) ÷ std(r) × √N，std 是样本标准差（n − 1）；不到 2 个收益、或 std 为 0 是 null（写「—」）。
 //  R5. 索提诺 = (mean(r) − rf_d) ÷ DD × √N，下行偏差 DD = √(mean(min(0, r − rf_d)²))（分母是全部期数）；DD 为 0 是 null。
 //  R6. 年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1，n 是收益个数；期末权益 ≤ 0 或 n = 0 是 null。样本只有 n 天时年化是外推，页面把 n 写出来，不设「够不够」的线。
 //  R7. 买入持有：第一根开盘买入、全仓持有到最后一根收盘，按初始资金折算，不计费用也不取整手；沪深 300：初始资金按第一个有值的收盘折算，之前没有值。两者都用同一套 R1–R6。
+//  R8. 样本够不够：交易笔数（已平加未平）与有持仓的交易日数（每笔从进场那根所在的北京日到出场那根所在的日，含两端，未平的到最后一根，几笔重叠的日子只算一天）。
+//      净值大多数日子不动时标准差接近 0，夏普、索提诺会被放得很大（例：2 笔交易、夏普 −269.77），所以夏普与索提诺格子旁写出这两个数，低于下限时加一行提醒。
+//      下限 MIN_SAMPLE_TRADES、MIN_SAMPLE_HELD_DAYS 没有出处，是起步值，标「待定」，测量票 #2391。
 
 const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
@@ -119,4 +122,30 @@ export function curveStats(
   const returns = base === 'initial' ? all : all.slice(1)
   const final = equity.at(-1)!
   return { ...riskStats(returns, final / start, perYear, riskFreePercent), totalReturn: final / initial - 1 }
+}
+
+/** 样本下限的起步值（待定，测量票 #2391）：没有出处，只用来决定要不要提醒「夏普、索提诺只供参考」，不影响读数。 */
+export const MIN_SAMPLE_TRADES = 30
+export const MIN_SAMPLE_HELD_DAYS = 20
+
+export type SampleSize = { trades: number; heldDays: number; low: boolean }
+
+/** R8：交易笔数与有持仓的天数，以及是不是低于下限。 */
+export function sampleSize(
+  times: readonly number[],
+  trades: readonly { entryBar: number; exitBar: number | null }[],
+): SampleSize {
+  const days = new Set<number>()
+  const last = times.length - 1
+  for (const trade of trades) {
+    const from = times[trade.entryBar]
+    const to = times[trade.exitBar ?? last]
+    if (from === undefined || to === undefined) continue
+    for (let day = dayOf(from); day <= dayOf(to); day++) days.add(day)
+  }
+  return {
+    trades: trades.length,
+    heldDays: days.size,
+    low: trades.length < MIN_SAMPLE_TRADES || days.size < MIN_SAMPLE_HELD_DAYS,
+  }
 }

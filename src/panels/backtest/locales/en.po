@@ -18,6 +18,12 @@ msgstr ""
 msgid "{0} 次"
 msgstr ""
 
+#. placeholder {0}: analysis.sample.trades
+#. placeholder {1}: analysis.sample.heldDays
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 笔交易 · 持仓 {1} 天"
+msgstr ""
+
 #. placeholder {0}: fees.commissionRate * 100
 #. placeholder {1}: fees.commissionMin
 #: src/panels/backtest/BacktestBody.tsx
@@ -101,6 +107,10 @@ msgstr "Trades list"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "交易笔数"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "交易笔数（已平加未平）"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
@@ -236,8 +246,20 @@ msgid "夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n 
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "夏普、索提诺样本"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "多"
 msgstr "Long"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "够"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "太少，只供参考"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "导出 CSV"
@@ -325,6 +347,10 @@ msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交�
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "有持仓的交易日数"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "期末权益"
 msgstr ""
 
@@ -359,6 +385,12 @@ msgstr "Equity curve and drawdown"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "样本交易日数"
+msgstr ""
+
+#. placeholder {0}: sample.trades
+#. placeholder {1}: sample.heldDays
+#: src/panels/backtest/BacktestBody.tsx
+msgid "样本太少（{0} 笔交易、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天；下限是起步值，待定，#2391）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx

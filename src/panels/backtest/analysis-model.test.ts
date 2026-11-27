@@ -54,4 +54,20 @@ describe('策略、买入持有与沪深 300 的读数', () => {
         .buyHold,
     ).toBeNull()
   })
+
+  it('样本：交易笔数与有持仓的天数随结果交出，笔数少就是 low（夏普、索提诺旁要提醒）', () => {
+    const result = analyze(
+      run,
+      {
+        equity: [1000, 1050, 1100, 1200],
+        trades: [
+          { entryBar: 0, exitBar: 1 },
+          { entryBar: 2, exitBar: null },
+        ],
+      },
+      2,
+    )
+    expect(result.sample).toEqual({ trades: 2, heldDays: 4, low: true })
+    expect(analyze(run, { equity: [1000, 1000, 1000, 1000] }, 2).sample).toEqual({ trades: 0, heldDays: 0, low: true })
+  })
 })

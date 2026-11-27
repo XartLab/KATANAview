@@ -21,7 +21,7 @@ import type { BacktestResult, BacktestTrade } from '../../connections/research'
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
 import { sectionsCsv, symbolRows, type SymbolRun } from './export-model'
 import { equityPoints, reportStats, reportTitle } from './report-model'
-import { DEFAULT_RISK_FREE_PERCENT } from './risk-model'
+import { DEFAULT_RISK_FREE_PERCENT, MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from './risk-model'
 import '../../styles/backtest.css'
 
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
@@ -210,10 +210,20 @@ function RunView({
             />
           </span>
           <span data-metric="sharpe">
-            <Lcd label={t`夏普`} value={ratio(analysis.strategy.sharpe)} fill />
+            <Lcd
+              label={t`夏普`}
+              value={ratio(analysis.strategy.sharpe)}
+              note={t`${analysis.sample.trades} 笔交易 · 持仓 ${analysis.sample.heldDays} 天`}
+              fill
+            />
           </span>
           <span data-metric="sortino">
-            <Lcd label={t`索提诺`} value={ratio(analysis.strategy.sortino)} fill />
+            <Lcd
+              label={t`索提诺`}
+              value={ratio(analysis.strategy.sortino)}
+              note={t`${analysis.sample.trades} 笔交易 · 持仓 ${analysis.sample.heldDays} 天`}
+              fill
+            />
           </span>
           <span data-metric="maxDrawdown">
             <Lcd
@@ -230,6 +240,7 @@ function RunView({
             {t`有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。`}
           </p>
         )}
+        <SampleNote analysis={analysis} />
         <BenchmarkNote analysis={analysis} />
         <EquityCurve
           references={references}
@@ -294,10 +305,13 @@ function RunView({
         value: String(analysis.strategy.periods),
         ...reading((item) => String(item.periods)),
       },
+      { id: 'sampleTrades', label: t`交易笔数（已平加未平）`, value: String(analysis.sample.trades) },
+      { id: 'heldDays', label: t`有持仓的交易日数`, value: String(analysis.sample.heldDays) },
       { id: 'excess', label: t`超额收益（对沪深 300）`, value: percent(analysis.excess) },
     ]
     return (
       <>
+        <SampleNote analysis={analysis} />
         <BenchmarkNote analysis={analysis} />
         <ListTable
           label={t`绩效`}
@@ -356,6 +370,18 @@ function RunView({
 }
 
 /** 沪深 300 对照没有时写原因（不编数）；有的话写它怎么对齐到这张图的 K 线。 */
+/** 样本低于下限时提醒夏普与索提诺靠不住：净值大多数日子不动，标准差接近 0，比值被放大（R8；下限是起步值，待定，#2391）。 */
+function SampleNote({ analysis }: { analysis: Analysis }) {
+  const { t } = useLingui()
+  const { sample } = analysis
+  if (!sample.low) return null
+  return (
+    <p className="kc-backtest-note" data-sample="low">
+      {t`样本太少（${sample.trades} 笔交易、持仓 ${sample.heldDays} 天，低于 ${MIN_SAMPLE_TRADES} 笔或 ${MIN_SAMPLE_HELD_DAYS} 天；下限是起步值，待定，#2391）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。`}
+    </p>
+  )
+}
+
 function BenchmarkNote({ analysis }: { analysis: Analysis }) {
   const { t } = useLingui()
   const { benchmark } = analysis
@@ -578,6 +604,9 @@ function ExportButton({ run, runs, riskFree }: { run: StrategyRun; runs: readonl
             analysis.benchmark.kind === 'ok' ? analysis.benchmark.reading.sortino : null,
           ],
           [t`样本交易日数`, analysis.strategy.periods, null, null],
+          [t`交易笔数（已平加未平）`, analysis.sample.trades, null, null],
+          [t`有持仓的交易日数`, analysis.sample.heldDays, null, null],
+          [t`夏普、索提诺样本`, analysis.sample.low ? t`太少，只供参考` : t`够`, null, null],
           [t`无风险利率 %/年`, riskFree, null, null],
           [t`最大回撤`, stats.maxDrawdown, null, null],
           [t`手续费`, stats.commission, null, null],

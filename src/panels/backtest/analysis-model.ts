@@ -8,7 +8,9 @@ import {
   dailyReturns,
   periodsPerYear,
   riskStats,
+  sampleSize,
   type RiskStats,
+  type SampleSize,
 } from './risk-model'
 
 // 策略报告里「策略 / 买入持有 / 沪深 300」三列的读数（#2170）：把 risk-model 的纯函数按一次回测的结果接起来。口径在 risk-model.ts 头注释（R1–R7）。
@@ -35,11 +37,15 @@ export type Analysis = {
   benchmark: BenchmarkReading
   /** 策略区间收益减沪深 300 区间收益；任一边没有是 null。 */
   excess: number | null
+  /** 样本：交易笔数、有持仓的天数、够不够（R8）。 */
+  sample: SampleSize
 }
 
 export function analyze(
   run: Pick<StrategyRun, 'times' | 'initialCapital' | 'prices' | 'benchmarkSymbol'>,
-  result: Pick<BacktestResult, 'equity' | 'benchmark'>,
+  result: Pick<BacktestResult, 'equity' | 'benchmark'> & {
+    trades?: Pick<BacktestResult['trades'][number], 'entryBar' | 'exitBar'>[]
+  },
   riskFreePercent: number,
 ): Analysis {
   const ashare = run.benchmarkSymbol !== undefined
@@ -79,5 +85,5 @@ export function analyze(
     benchmark.kind === 'ok' && strategy.totalReturn !== null && benchmark.reading.totalReturn !== null
       ? strategy.totalReturn - benchmark.reading.totalReturn
       : null
-  return { ashare, strategy, buyHold, benchmark, excess }
+  return { ashare, strategy, buyHold, benchmark, excess, sample: sampleSize(run.times, result.trades ?? []) }
 }

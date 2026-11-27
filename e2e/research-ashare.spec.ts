@@ -120,6 +120,10 @@ test('research-ashare-backtest', async ({ page }) => {
   await expect(metric(page, 'sharpe')).toHaveText(/\d\.\d{2}/)
   await expect(report.locator('path[data-reference="buyHold"]')).toHaveAttribute('d', /^M[\d.]+ [\d.]+ L/)
   await expect(report.getByRole('group', { name: '概览读数' })).toContainText('年化收益')
+  // 样本太少（这份回测只有两笔交易）：夏普、索提诺格子写出几笔交易、持仓几天，概览多一行提醒。
+  await expect(metric(page, 'sharpe')).toContainText(/\d+ 笔交易 · 持仓 \d+ 天/)
+  await expect(metric(page, 'sortino')).toContainText(/\d+ 笔交易 · 持仓 \d+ 天/)
+  await expect(report.locator('[data-sample="low"]')).toContainText('只供参考')
 
   // 对照：关掉「A 股约束」，同一份脚本在涨停开盘也买进了（上面的「不成交」断言靠这个约束）。
   await report.getByRole('switch', { name: 'A 股约束' }).click()

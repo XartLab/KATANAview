@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { benchmarkCurve, buyAndHold, curveStats, dailyReturns, periodsPerYear, riskStats } from './risk-model'
+import {
+  benchmarkCurve,
+  buyAndHold,
+  curveStats,
+  dailyReturns,
+  MIN_SAMPLE_HELD_DAYS,
+  MIN_SAMPLE_TRADES,
+  periodsPerYear,
+  riskStats,
+  sampleSize,
+} from './risk-model'
 
 const DAY = 86_400_000
 const T0 = Date.UTC(2026, 10, 2) // 周一
@@ -70,5 +80,28 @@ describe('收益序列与风险读数', () => {
     // 买入持有第一天对着初始资金。
     expect(curveStats(times, [1100, 1210, 1210, 1331], 1000, 252, 0, 'initial').periods).toBe(4)
     expect(curveStats(times, [null, null, null, null], 1000, 252, 0, 'first').totalReturn).toBeNull()
+  })
+
+  it('R8：交易笔数与有持仓的天数（进场日到出场日含两端，重叠的日子算一天，未平的到最后一根）；低于下限标 low', () => {
+    const times = days(40)
+    // 第 2–4 天一笔（3 天）、第 4–5 天一笔（和上一笔重叠第 4 天）、第 10 天进场未平到最后（30 天）。
+    const sample = sampleSize(times, [
+      { entryBar: 1, exitBar: 3 },
+      { entryBar: 3, exitBar: 4 },
+      { entryBar: 9, exitBar: null },
+    ])
+    expect(sample).toEqual({ trades: 3, heldDays: 3 + 1 + 31, low: true })
+  })
+
+  it('R8：笔数和持仓天数都够才不算低；有一项不够就是低；没有交易是 0 笔 0 天', () => {
+    const times = days(100)
+    const many = Array.from({ length: MIN_SAMPLE_TRADES }, (_, at) => ({ entryBar: at * 3, exitBar: at * 3 + 1 }))
+    expect(sampleSize(times, many)).toMatchObject({ trades: MIN_SAMPLE_TRADES, heldDays: MIN_SAMPLE_TRADES * 2, low: false })
+    expect(sampleSize(times, many.slice(0, MIN_SAMPLE_TRADES - 1)).low).toBe(true)
+    // 笔数够、持仓天数不够：同一天进出 30 笔（只占 1 天）。
+    const sameDay = Array.from({ length: MIN_SAMPLE_TRADES }, () => ({ entryBar: 0, exitBar: 0 }))
+    expect(sampleSize(times, sameDay)).toMatchObject({ trades: MIN_SAMPLE_TRADES, heldDays: 1, low: true })
+    expect(MIN_SAMPLE_HELD_DAYS).toBeGreaterThan(1)
+    expect(sampleSize(times, [])).toEqual({ trades: 0, heldDays: 0, low: true })
   })
 })
