@@ -20,7 +20,8 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
 
   await test.step('1. 平仓后，在交易日志里打开这一笔', async () => {
     await openAndConnect(page)
-    await clickChartTool(page, '回放')
+    // 名字从头匹配：回放开着时图上还有一个「退出回放」，只写 '回放' 会同时匹配到两个按钮。
+    await clickChartTool(page, /^回放/, () => replayBar(page).isVisible())
     await replayBar(page).getByRole('button', { name: '选择日期…' }).click()
     const dialog = page.getByRole('dialog', { name: '选择回放起点' })
     await fillDateTime(dialog, '回放起点的日期', '2026-10-07')
