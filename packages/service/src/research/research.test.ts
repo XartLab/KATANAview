@@ -8,6 +8,7 @@ import { createService, type Service } from '../server.ts'
 import { createScope } from '../sources.ts'
 import { goodHeaders, send } from '../test-support.ts'
 import { alignBenchmark, ashareBarLimits, routeResearch } from './route.ts'
+import type { DailyArchive } from './market-data.ts'
 import { createScriptRunner } from './script-runner.ts'
 
 // 研究工作流的 HTTP 接口（#1993）：回测在 Worker 线程里跑脚本、交给回放撮合成交；扫描按品种自己取 K 线，交回最后两根的输出。
@@ -29,13 +30,24 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
   previous = close
 }`
 
+// 输出 0 就是收盘价。
+const LAST = `
+export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {
+  out(0, close)
+}`
+
 const LOOP = `export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void { while (true) {} }`
 
-async function start(options: { runTimeout?: number } = {}) {
+async function start(options: { runTimeout?: number; archive?: DailyArchive; days?: number } = {}) {
   const token = generateToken()
   // 停在一分钟的中间：最后一根已经走了半分钟，收盘价跟前一根不同（停在整分上，刚开的那根收 = 前收，前后两根分不出来）。
-  const clock = createManualClock(SIM_EPOCH + 3 * 3_600_000 + 30_000)
-  const scope = createScope([simAdapter()], clock)
+  const clock = createManualClock(SIM_EPOCH + (options.days ?? 0) * 86_400_000 + 3 * 3_600_000 + 30_000)
+  const sim = simAdapter()
+  // 带全市场日线存档读口的数据源：A 股数据源在服务里就是这样挂的（ashare/router.ts）。
+  const adapter = options.archive
+    ? { ...sim, open: (at: typeof clock) => ({ ...sim.open(at), dailyArchive: options.archive }) }
+    : sim
+  const scope = createScope([adapter], clock)
   const service = createService({
     token,
     allowedOrigins: [origin],
@@ -115,7 +127,127 @@ describe('研究工作流的接口', () => {
     expect(sim.time).toBe(bars.at(-1)!.time)
     expect(sim.values).toEqual([bars.at(-1)!.close])
     expect(sim.previous).toEqual([bars.at(-2)!.close])
-    expect(missing).toEqual({ symbol: 'X', error: 'no_source' })
+    expect(missing).toEqual({ symbol: 'X', name: null, error: 'no_source' })
+  })
+
+  it('品种集合：全市场只给 A 股的股票（目录里的加密品种不进来），ETF 取基金，涨停池取数据集；名单带简称', async () => {
+    const { post } = await start()
+    const all = await post('/research/universe', {
+      dataSource: SIM_SOURCE_ID,
+      universe: { kind: 'all', asset: 'stock' },
+    })
+    expect(all.body).toMatchObject({ ok: true, asOf: null })
+    const members = all.body.members as { symbol: string; name: string | null }[]
+    expect(members.map((member) => member.symbol).sort()).toEqual(
+      ['004997.XSHE', '004998.XSHE', '309790.XSHE', '605990.XSHG', '689990.XSHG', '920999.BJSE'].sort(),
+    )
+    expect(members.find((member) => member.symbol === '605990.XSHG')?.name).toBe('模拟沪主板')
+    const funds = await post('/research/universe', {
+      dataSource: SIM_SOURCE_ID,
+      universe: { kind: 'all', asset: 'fund' },
+    })
+    expect(funds.body).toMatchObject({ ok: true, members: [], note: expect.stringContaining('基金') })
+    const pool = await post('/research/universe', {
+      dataSource: SIM_SOURCE_ID,
+      universe: { kind: 'limitUp', asset: 'stock' },
+    })
+    expect(pool.body.ok).toBe(true)
+    expect(
+      (await post('/research/universe', { dataSource: 'nope', universe: { kind: 'all', asset: 'stock' } })).body,
+    ).toMatchObject({ ok: false, error: 'no_source' })
+    expect((await post('/research/universe', { dataSource: SIM_SOURCE_ID, universe: { kind: 'sector' } })).status).toBe(
+      400,
+    )
+  })
+
+  it('有存档的数据源：日线扫描读存档（带前收与成交额、缺口），不问 K 线；存档没有的票退回 K 线；存档没存的日子写原因', async () => {
+    const bar = (day: number, close: number) => ({
+      time: Date.UTC(2026, 10, 10 + day),
+      open: close - 1,
+      high: close + 1,
+      low: close - 2,
+      close,
+      volume: 500,
+      amount: close * 500,
+    })
+    const archive: DailyArchive = {
+      universe: async () => ({ ok: true, asOf: '2026-11-11', members: [{ symbol: '600001.XSHG', name: '甲' }] }),
+      bars: async (symbol, asOf) =>
+        symbol !== '600001.XSHG'
+          ? { ok: false, error: 'not_in_archive', message: `${symbol} 不在存档里` }
+          : asOf === '2026-11-09'
+            ? { ok: false, error: 'no_day', message: '2026-11-09 这一天没有全市场日线存档' }
+            : { ok: true, asOf: asOf ?? '2026-11-11', bars: [bar(0, 10), bar(1, 12)], prevClose: 10, gaps: 1 },
+    }
+    const { post } = await start({ archive })
+    const scan = (symbols: string[], asOf?: string) =>
+      post('/research/scan', {
+        source: LAST,
+        slots: 1,
+        inputs: [],
+        interval: 'D',
+        ...(asOf ? { asOf } : {}),
+        symbols: symbols.map((symbol) => ({
+          source: SIM_SOURCE_ID,
+          symbol,
+          name: symbol === '600001.XSHG' ? '甲' : null,
+        })),
+      })
+    const found = await scan(['600001.XSHG'])
+    expect(found.body.rows).toEqual([
+      {
+        symbol: '600001.XSHG',
+        name: '甲',
+        time: Date.UTC(2026, 10, 11),
+        values: [12],
+        previous: [10],
+        last: { open: 11, high: 13, low: 10, close: 12, volume: 500, prevClose: 10, amount: 6000 },
+        gaps: 1,
+      },
+    ])
+    expect((await scan(['600001.XSHG'], '2026-11-09')).body.rows).toEqual([
+      { symbol: '600001.XSHG', name: '甲', error: 'no_day', message: '2026-11-09 这一天没有全市场日线存档' },
+    ])
+    // 存档里没有的票（ETF）退回数据源的 K 线：这里是 SIM 的日线，最后一根的收盘就是输出。
+    const fallback = await scan(['SIM3USDT.SIM'])
+    expect(fallback.body.rows).toMatchObject([{ symbol: 'SIM3USDT.SIM', last: { amount: null } }])
+    // asOf 只配日线。
+    const bad = await post('/research/scan', {
+      source: LAST,
+      slots: 1,
+      inputs: [],
+      interval: 'M1',
+      asOf: '2026-11-11',
+      symbols: [],
+    })
+    expect(bad.status).toBe(400)
+  })
+
+  it('没有存档的数据源看往日：K 线取到那天为止，那天没有这只票的日线就是取不到并写原因', async () => {
+    const { post, scope } = await start({ days: 30 })
+    const feed = scope.resolve(SIM_SOURCE_ID, scope.clock)!.feed!
+    const bars = await feed.getBars({
+      symbol: '605990.XSHG',
+      interval: 'D',
+      limit: 40,
+      signal: AbortSignal.timeout(5000),
+    })
+    const day = bars.at(-5)!
+    const date = new Date(day.time + 8 * 3_600_000).toISOString().slice(0, 10)
+    const scan = (asOf: string) =>
+      post('/research/scan', {
+        source: LAST,
+        slots: 1,
+        inputs: [],
+        interval: 'D',
+        asOf,
+        symbols: [{ source: SIM_SOURCE_ID, symbol: '605990.XSHG' }],
+      })
+    expect((await scan(date)).body.rows).toMatchObject([{ symbol: '605990.XSHG', time: day.time, values: [day.close] }])
+    // 周日没有日线。
+    const sunday = new Date(day.time + 8 * 3_600_000)
+    sunday.setUTCDate(sunday.getUTCDate() + ((7 - sunday.getUTCDay()) % 7 || 7))
+    expect((await scan(sunday.toISOString().slice(0, 10))).body.rows).toMatchObject([{ error: 'no_bar_on_date' }])
   })
 
   it('A 股约束：涨停价开盘的买单不成交，数量按 100 股取整，费用按 A 股费率；不给 ashare 就照旧成交', async () => {
