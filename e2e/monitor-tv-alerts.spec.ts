@@ -11,7 +11,7 @@ import { startFakeOkx, type FakeOkx } from '../packages/service/src/dev/fake-okx
 import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
 import { PAGE_ORIGIN } from './local-service-support'
 
-// 告警对齐 TradingView（#1991）走一遍：在运行中心的「建告警」窗里建一个「指标上穿」告警（我的脚本里的一条输出 上穿 一个数，周期 1 分钟，
+// 告警对齐 TradingView（#1991）走一遍：在监控的「设置 › 告警与通知渠道」里点「建告警…」，在建告警窗里建一个「指标上穿」告警（我的脚本里的一条输出 上穿 一个数，周期 1 分钟，
 // 告警名与消息带占位符，只勾一个渠道），然后由假 OKX 推 K 线让指标越线：服务判定（页面上没有任何判定的代码在跑），
 // 勾了的渠道收到占位符替换好的消息、没勾的渠道什么也没收到，日志里出现替换好的告警名。
 // 行情来自测试进程里的假 OKX（KATANA_OKX=fake），推什么价由测试定，不依赖外网，也不用模拟行情的随机价。
@@ -127,6 +127,8 @@ const SCRIPT = JSON.stringify({
 })
 
 const monitor = (page: Page) => page.getByRole('region', { name: '监控', exact: true })
+// 告警与通知渠道的设置开在监控里「设置」按钮打开的对话框里（#2355）；建告警窗又开在它上面。
+const settings = (page: Page) => page.getByRole('dialog', { name: '告警与通知渠道' })
 
 async function choose(page: Page, scope: ReturnType<Page['getByRole']>, label: string, option: string) {
   await scope.getByRole('combobox', { name: label }).click()
@@ -149,10 +151,11 @@ test('建一个「指标上穿」告警：推 K 线越线，服务判定，勾�
   await expect
     .poll(() => page.evaluate(() => window.panelHarness.scripts().map((item) => item.name)))
     .toEqual(['收盘线'])
-  await expect(monitor(page).getByRole('group', { name: '通知渠道' })).toContainText('乙渠道', { timeout: 15_000 })
+  await monitor(page).getByRole('button', { name: '设置', exact: true }).click()
+  await expect(settings(page).getByRole('group', { name: '通知渠道' })).toContainText('乙渠道', { timeout: 15_000 })
 
   // 建告警窗：品种 → 条件（收盘线 上穿 1500）→ 周期 → 触发 → 名字与消息 → 只勾一个渠道。
-  await monitor(page).getByRole('button', { name: '建告警…' }).click()
+  await settings(page).getByRole('button', { name: '建告警…' }).click()
   const dialog = page.getByRole('dialog', { name: '建告警' })
   await dialog.getByRole('textbox', { name: '告警品种' }).fill('BTCUSDT.OKX')
   await choose(page, dialog, '条件左边', '收盘线 · Close')
@@ -171,7 +174,7 @@ test('建一个「指标上穿」告警：推 K 线越线，服务判定，勾�
     await expect(dialog).toBeHidden({ timeout: 2000 })
   }).toPass({ timeout: 60_000 })
 
-  const list = monitor(page).getByRole('list', { name: '提醒列表' })
+  const list = settings(page).getByRole('list', { name: '提醒列表' })
   await expect(list).toContainText('{{ticker}} 收盘线上穿')
   const view = (await api(page, handoff, 'GET', '/monitor')).body as {
     alerts: { prices: { alerts: { interval?: string; to?: string[]; subject?: { kind: string } }[] } }
@@ -203,7 +206,7 @@ test('建一个「指标上穿」告警：推 K 线越线，服务判定，勾�
   expect(picked.bodies.join('\n')).toContain('BTCUSDT@OKX 线=1600 收=1600 周期=M1')
   expect(other.bodies).toEqual([])
 
-  const prices = monitor(page).getByRole('group', { name: '价格提醒' })
+  const prices = settings(page).getByRole('group', { name: '价格提醒' })
   await prices.getByRole('button', { name: '日志', exact: true }).click()
   const log = prices.getByRole('group', { name: '触发日志' })
   await expect(log).toContainText('BTCUSDT 收盘线上穿', { timeout: 15_000 })
