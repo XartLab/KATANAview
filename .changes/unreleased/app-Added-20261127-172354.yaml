@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: '**Replay A-share charts, view only.** You can now replay A-share history from the chart''s replay button: bars play one at a time (there are no ticks), the bar in progress is built from finer bars that have already closed, and boards that can pick a trading day follow the replayed day. Replay trading is not offered for A-shares.'
+body: '**Replay A-share charts, view only.** You can now replay A-share history from the chart''s replay button: bars play one at a time (there are no ticks), the bar in progress is built from finer bars that have already closed, and boards that can pick a trading day show the latest day already closed at the replayed moment. Replay trading is not offered for A-shares.'
 time: 2026-11-27T17:23:54.969111546+08:00

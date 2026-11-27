@@ -201,6 +201,85 @@ describe('A 股不收手动单（#2396）', () => {
   })
 })
 
+describe('升级前开的 A 股模拟账户只读（#2396）', () => {
+  // 账户由旧版本的台账带来：先用一份台账写进 A 股模拟账户与一张挂单，再让网关接着这份存档启动
+  async function legacy() {
+    let counter = 0
+    const now = () => T0
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now, newId: () => `l${++counter}` })
+    await ledger.ready
+    const write = ledger.claimAdapter('paper')
+    const created = write({
+      type: 'account.create',
+      name: '旧 A 股模拟',
+      currency: 'CNY',
+      source: 'paper',
+      positionMode: 'netting',
+      paper: {
+        market: 'ashare',
+        initialCash: '100000',
+        commissionRate: '0.00025',
+        commissionMin: '5',
+        stampRate: '0.0005',
+        transferRate: '0.00001',
+        resets: 0,
+        lastResetAt: null,
+      },
+    })
+    if (!created.ok || !created.id) throw new Error(why(created))
+    const spec = write({ type: 'instrument.upsert', spec: SPECS[STOCK] })
+    if (!spec.ok) throw new Error(why(spec))
+    const added = write({
+      type: 'order.add',
+      account: created.id,
+      orders: [
+        {
+          instrument: STOCK,
+          side: 'buy',
+          type: 'limit',
+          tif: 'GTC',
+          qty: '100',
+          price: '10',
+          stopPrice: null,
+          state: 'working',
+          createdAt: T0,
+        },
+      ],
+    })
+    if (!added.ok) throw new Error(why(added))
+    const gateway = createGateway({
+      ledger,
+      storage: { getItem: () => null, setItem: () => {} },
+      replay: createFakeReplayPort().port,
+      paper: {
+        feed: { now, tape: () => () => {} },
+        rules: { market: () => 'ashare', ashare: () => ({ ok: false, message: '' }) as never, sealed: () => null },
+      },
+      specFor: (ref) => SPECS[ref] ?? null,
+      newId: () => `g${++counter}`,
+      wallNow: now,
+      riskPollMs: 0,
+    })
+    return { ledger, gateway, id: created.id }
+  }
+
+  it('不能重置：网关用 ashare.manual 拒，账户里的数据还在', async () => {
+    const env = await legacy()
+    const result = env.gateway.resetPaperAccount(env.id)
+    expect(result).toMatchObject({ ok: false, code: 'venue', rule: 'ashare.manual' })
+    expect(result.ok ? '' : messageText(result.message)).toContain('只读')
+    expect((env.ledger.query({ kind: 'accounts' }) as Account[]).find((a) => a.id === env.id)?.paper?.resets).toBe(0)
+  })
+
+  it('启动时挂着的单撤掉并写明原因，不再撮合', async () => {
+    const env = await legacy()
+    const orders = env.ledger.queryAll({ kind: 'orders' }) as Order[]
+    expect(orders).toHaveLength(1)
+    expect(orders[0]).toMatchObject({ state: 'canceled' })
+    expect(orders[0].comment).toContain('A 股暂不支持手动交易')
+  })
+})
+
 describe('加密模拟盘', () => {
   it('市价、限价、止损单都能成交，按 taker 0.1% 记佣金；持仓上的止盈止损到价成交', async () => {
     const env = await setup()

@@ -23,7 +23,7 @@ import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 import { TileLack } from './TileLack'
 import { useViewSource } from './view-source'
-import { useReplayTradeDate } from './replay-date'
+import { TODAY_ONLY_DATASETS, useReplayTradeDate } from './replay-date'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../i18n/problem'
 import { watchlistName } from '../kit/watchlist-name'
@@ -206,11 +206,15 @@ export function AnalysisBody({
     )
   }
   // A 股回放跟着走时，不按交易日取的 A 股数据集（实时榜、涨停池现况……）只有现在的，回到不了那一刻：照实说，不拿现在的当回放的显示（#2396）
-  if (replayDate !== null && !keys.has('tradeDate') && [...tool.datasets].some((id) => id.startsWith('cn.'))) {
+  if (
+    replayDate !== null &&
+    [...tool.datasets].some((id) => id.startsWith('cn.')) &&
+    (!keys.has('tradeDate') || [...tool.datasets].some((id) => TODAY_ONLY_DATASETS.has(id)))
+  ) {
     if (compact) return <TileLack tag={t`回放中`} text={t`这一格只有现在的数据，不随回放走`} />
     return (
       <PanelState tag={t`回放中`} title={t`「${tool.name}」只有现在的数据`}>
-        <p>{t`A 股回放时，只有能选交易日的工具会回到回放那一天；这个工具按现在的行情算，没法回到那一刻，回放期间不显示，免得把现在的数当成回放的。追上现在或退出回放后恢复。`}</p>
+        <p>{t`A 股回放时，只有能选交易日、且上游有往日数据的工具会回到回放那一刻已收盘的交易日；这个工具按现在的行情算（或上游只给当天），没法回到那一刻，回放期间不显示，免得把现在的数当成回放的。追上现在或退出回放后恢复。`}</p>
       </PanelState>
     )
   }

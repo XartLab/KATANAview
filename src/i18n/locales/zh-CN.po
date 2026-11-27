@@ -2231,6 +2231,16 @@ msgstr "A 股暂不支持手动交易：这个账户只能看"
 msgid "execution.ashare.noManual"
 msgstr "A 股暂不支持手动交易：这里只看行情、盘面与回放，不下单"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.ashareReadOnly"
+msgstr "A 股模拟盘账户是只读的：A 股暂不支持手动交易，重置会清掉账户里已有的持仓与成交"
+
+#: src/shell/PaperAccountsPane.tsx
+msgctxt "tooltip"
+msgid "A 股模拟盘账户是只读的：重置会清掉里面已有的持仓与成交"
+msgstr "A 股模拟盘账户是只读的：重置会清掉里面已有的持仓与成交"
+
 #: src/shell/AshareRoutingPane.tsx
 msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
 msgstr "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"

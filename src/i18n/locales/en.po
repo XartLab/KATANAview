@@ -2231,6 +2231,16 @@ msgstr ""
 msgid "execution.ashare.noManual"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.ashareReadOnly"
+msgstr ""
+
+#: src/shell/PaperAccountsPane.tsx
+msgctxt "tooltip"
+msgid "A 股模拟盘账户是只读的：重置会清掉里面已有的持仓与成交"
+msgstr ""
+
 #: src/shell/AshareRoutingPane.tsx
 msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
 msgstr "Each kind of A-share data can be pointed at its own data source; the built-in \"China A-share public data\" is the default. When the chosen source cannot deliver, the reason is shown and no other source is substituted. Reopen a chart after changing a source for it to take effect."

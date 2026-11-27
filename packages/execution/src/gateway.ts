@@ -3214,6 +3214,16 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(accountId)
     if (!account?.paper || !deps.paper)
       return reject('account', /*i18n*/ { id: 'execution.paper.notPaper', message: '这不是模拟盘账户' })
+    // 升级前开的 A 股模拟账户只读（台账、日志照看）：重置会清掉里面已有的持仓与成交，也不让（#2396）
+    if (account.paper.market === 'ashare')
+      return reject(
+        'venue',
+        /*i18n*/ {
+          id: 'execution.paper.ashareReadOnly',
+          message: 'A 股模拟盘账户是只读的：A 股暂不支持手动交易，重置会清掉账户里已有的持仓与成交',
+        },
+        ASHARE_MANUAL_RULE,
+      )
     for (const order of ordersOf(accountId).filter(isLiveOrder))
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
       cancelOrder(order, '模拟盘重置')
@@ -3247,13 +3257,18 @@ export function createGateway(deps: GatewayDeps) {
     (item) => item.source === 'paper',
   )) {
     const stale = ordersOf(account.id).filter(isLiveOrder)
+    // 升级前开的 A 股模拟账户只读（#2396）：挂着的单写明是因为这个撤的，不再撮合
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+    const ashareNote = 'A 股暂不支持手动交易，A 股模拟盘挂单已撤'
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+    const restartNote = '服务重启，模拟盘挂单不保留'
+    const comment = account.paper?.market === 'ashare' ? ashareNote : restartNote
     if (stale.length > 0)
       write({
         type: 'order.update',
         updates: stale.map((order) => ({
           id: order.id,
-          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-          patch: { state: 'canceled' as const, endedAt: wallNow(), comment: '服务重启，模拟盘挂单不保留' },
+          patch: { state: 'canceled' as const, endedAt: wallNow(), comment },
         })),
       })
   }

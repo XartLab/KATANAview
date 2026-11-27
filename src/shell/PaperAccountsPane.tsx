@@ -52,8 +52,12 @@ export function PaperAccountsPane({ controller }: { controller: ConsoleControlle
           <span>{`${account.paper?.initialCash ?? ''} ${account.currency}`}</span>
           <Button
             size="sm"
-            disabled={busy || !connected}
-            title={t({ message: '撤掉挂单，清空持仓与成交，资金回到初始', context: 'tooltip' })}
+            disabled={busy || !connected || account.paper?.market === 'ashare'}
+            title={
+              account.paper?.market === 'ashare'
+                ? t({ message: 'A 股模拟盘账户是只读的：重置会清掉里面已有的持仓与成交', context: 'tooltip' })
+                : t({ message: '撤掉挂单，清空持仓与成交，资金回到初始', context: 'tooltip' })
+            }
             onClick={() => run(execution.resetPaperAccount(account.id))}
           >
             {t`重置`}

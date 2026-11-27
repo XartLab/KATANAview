@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import { DateTimeInput } from '../../ui/DateTimeInput'
 import type { PanelContext } from '../kit/types'
+import { useReplayTradeDate } from './replay-date'
 import { TRADE_DATE } from './trade-date'
 
 // 分析组件工具条上的交易日（#444）：工具的定义里用到 /tradeDate 才显示（spec.tsx 的 available）。
@@ -11,6 +12,17 @@ import { TRADE_DATE } from './trade-date'
 export function TradeDateTool({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const value = String(ctx.settings.tradeDate)
+  // A 股回放跟着走时，交易日由回放定（replay-date.ts：回放时刻已收盘的最近一个交易日），工具条上选的让位
+  const replayDate = useReplayTradeDate(ctx.instance.id)
+  if (replayDate)
+    return (
+      <span
+        className="kc-tool-channel"
+        title={t({ message: '回放中：交易日跟着回放走，只取回放时刻已经收盘的', context: 'tooltip' })}
+      >
+        <span className="kc-tool-channel-hint">{t`回放 · 截至 ${replayDate} 收盘`}</span>
+      </span>
+    )
   return (
     <span className="kc-tool-channel">
       <DateTimeInput
