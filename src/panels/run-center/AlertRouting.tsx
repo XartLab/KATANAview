@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { monitorClient, type Destination, type MonitorView } from '../../connections/monitor'
+import { monitorClient, type Destination, type HealthRule, type MonitorView } from '../../connections/monitor'
 import type { AlertCondition, AlertStatus } from '@katanaview/alerts'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -13,7 +13,14 @@ import {
   MenuItemLabel,
 } from '@katana-ui/react'
 import { Segmented } from '../../ui/Segmented'
-import { ALERT_TONE, alertState, filterSortAlerts, type AlertSort, type AlertState } from './monitor-model'
+import {
+  ALERT_TONE,
+  alertState,
+  filterSortAlerts,
+  lateShareText,
+  type AlertSort,
+  type AlertState,
+} from './monitor-model'
 import { describeRule } from '../kit/alerts'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
@@ -405,6 +412,14 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
   const [target, setTarget] = useState('instance:*')
   const [threshold, setThreshold] = useState('3')
   const rules = view.alerts.rules
+  const metricLabel = (metric: HealthRule['metric']) =>
+    metric === 'errors'
+      ? t`窗口内错误数`
+      : metric === 'latencyP95'
+        ? t`延迟 p95`
+        : metric === 'latencyP99'
+          ? t`延迟 p99`
+          : t`晚到占比`
   return (
     <div className="kc-mon-group" role="group" aria-label={t`监控规则`}>
       <h5>{t`监控规则`}</h5>
@@ -416,7 +431,8 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
             <li key={rule.id}>
               <strong>{rule.name}</strong>
               <span>
-                {rule.target} · {rule.metric === 'errors' ? t`窗口内错误数` : t`延迟 p95`} ≥ {rule.threshold}
+                {rule.target} · {metricLabel(rule.metric)} ≥{' '}
+                {rule.metric === 'lateShare' ? (lateShareText(rule.threshold) ?? rule.threshold) : rule.threshold}
               </span>
               <Button size="sm" variant="danger" onClick={() => void run(monitorClient.removeRule(rule.id))}>
                 {t`删除`}

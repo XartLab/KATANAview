@@ -25,7 +25,7 @@ import {
   eventWindow,
   estopTone,
   linkLed,
-  milliseconds,
+  latencyReadout,
   openActions,
   percent,
   sortComponents,
@@ -186,8 +186,10 @@ function Block({ component, now }: { component: Component; now: Now }) {
     protection: t`保护单`,
     recovery: t`恢复`,
   }
-  const p50 = milliseconds(component.latency?.p50)
-  const p95 = milliseconds(component.latency?.p95)
+  const readout = latencyReadout(component.latency)
+  const { p50, p99, max, p95, count } = readout ?? {}
+  // 悬停才给 p95 与样本数（做减法，不占列宽，#2415）；样本只是窗口里留下的，被挤掉时 max 与晚到偏小。
+  const hint = p95 !== undefined ? t`p95 ${p95} 毫秒 · 窗口内 ${count} 条样本` : undefined
   const state =
     component.state === 'down' ? t`断线` : component.stale ? t`失联` : component.state === 'up' ? t`在线` : t`未连接`
   return (
@@ -207,8 +209,12 @@ function Block({ component, now }: { component: Component; now: Now }) {
         <p className="kc-mon-note">{component.reason ?? t`未连接`}</p>
       ) : (
         <dl className="kc-mon-readout">
-          <dt>{t`延迟`}</dt>
-          <dd>{p50 && p95 ? t`${p50} / ${p95} 毫秒` : t`无数据`}</dd>
+          <dt>{t`延迟 p50 · p99 · max`}</dt>
+          <dd title={hint}>{p50 !== undefined ? t`${p50} · ${p99} · ${max} 毫秒` : t`无数据`}</dd>
+          <dt>{t`晚到（≥ 1 秒）`}</dt>
+          <dd className="kc-mon-late" data-warn={readout?.lateWarn ?? false} title={hint}>
+            {readout?.late ?? t`无数据`}
+          </dd>
           <dt>{t`最后心跳`}</dt>
           <dd>
             <Age at={component.lastBeatAt} now={now} />

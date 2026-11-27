@@ -9,6 +9,8 @@ import {
   EVENTS_MAX,
   EVENTS_SHOWN,
   hasLiveInstance,
+  lateShareText,
+  latencyReadout,
   linkLed,
   milliseconds,
   percent,
@@ -34,6 +36,34 @@ describe('监控页的读数', () => {
     expect(ageText(null, 1000)).toBeNull()
     expect(percent(null)).toBeNull()
     expect(percent(0.456)).toBe(46)
+  })
+
+  it('晚到占比写成百分数：没有样本是 null，有过晚到不写成 0（#2415）', () => {
+    expect(lateShareText(null)).toBeNull()
+    expect(lateShareText(undefined)).toBeNull()
+    expect(lateShareText(Number.NaN)).toBeNull()
+    expect(lateShareText(0)).toBe('0%')
+    expect(lateShareText(0.0001)).toBe('<0.1%')
+    expect(lateShareText(0.002)).toBe('0.2%')
+    expect(lateShareText(0.15)).toBe('15%')
+    expect(lateShareText(1)).toBe('100%')
+  })
+
+  it('延迟读数：列上 p50 · p99 · max，p95 与样本数留给悬停；晚到 > 0 才警示；没有样本是 null', () => {
+    expect(latencyReadout(null)).toBeNull()
+    expect(latencyReadout({ p50: 5.4, p95: 20, p99: 5659, max: 8000, lateShare: 0.15, count: 40 })).toEqual({
+      p50: '5.4',
+      p95: '20',
+      p99: '5659',
+      max: '8000',
+      count: 40,
+      late: '15%',
+      lateWarn: true,
+    })
+    expect(latencyReadout({ p50: 1.8, p95: 3, p99: 8, max: 9, lateShare: 0, count: 40 })).toMatchObject({
+      late: '0%',
+      lateWarn: false,
+    })
   })
 
   it('多久之前：秒、分、时', () => {

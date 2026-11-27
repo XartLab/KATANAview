@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 健康登记（#1991 M1 第一步）：每个被盯的东西（连接、引擎、实例）一条记录：现在在不在、最后一次心跳、延迟样本、错误时刻。
 // 纯函数加一个带时钟的登记表，不碰 Node 与 DOM；谁来报（连接管理器、引擎桥、行情到达）由 monitor.ts 接线。
-// 读法照 Grafana 与 Hummingbot status：延迟看分位（p50、p95、p99），错误看窗口内的次数与每分钟的率；没有样本就是没有数（null），不补 0。
+// 读法照 Grafana 与 Hummingbot status：延迟看分位（p50、p95、p99）、最大值与「晚到」占比，错误看窗口内的次数与每分钟的率；没有样本就是没有数（null），不补 0。
 
 /** 延迟与错误率的滚动窗口：起步值，待定，没有实测（测量票 #1996）。 */
 export const WINDOW_MS = 5 * 60_000
 /** 每个组件最多留多少条延迟样本：起步值，待定（#1996）；超了丢最旧的。 */
 export const MAX_SAMPLES = 600
+/**
+ * 「晚到」的分界：一条行情超过这么久才到，就算整段晚到（#2415）。
+ * 出处：@UST_mean 2026-10-28 帖（x.com/UST_mean/status/2115380561267380322）：同一份程序跑在腾讯云东京与 AWS 东京，
+ * Binance 行情 p50 是 5.4 vs 1.8 ms，p99 是 5,659 vs 8 ms，超过 1 秒才到的消息占 15% vs 0；中位数看不出来，尾部才亏钱。
+ * 写成常量，不做成界面设置。
+ */
+export const LATE_MS = 1000
 /** 窗口内最多留多少条错误（防止一直报错撑大内存）；起步值，待定（#1996）。 */
 export const MAX_ERRORS = 1000
 /**
@@ -56,7 +63,11 @@ type Record_ = {
   totalErrors: number
 }
 
-export type Percentiles = { p50: number; p95: number; p99: number; count: number }
+/**
+ * 延迟读数。全部只算窗口内留下的样本（WINDOW_MS 内、最多 MAX_SAMPLES 条）：样本被挤掉时，max 与 lateShare 偏小（count 已经显示了样本数）。
+ * lateShare 是样本里 ≥ LATE_MS 的条数 ÷ count，0 到 1。
+ */
+export type Percentiles = { p50: number; p95: number; p99: number; max: number; lateShare: number; count: number }
 
 export type ComponentHealth = {
   id: string
@@ -139,6 +150,8 @@ export function createHealthRegistry(now: () => number = Date.now): HealthRegist
               p50: percentile(sorted, 0.5),
               p95: percentile(sorted, 0.95),
               p99: percentile(sorted, 0.99),
+              max: sorted[sorted.length - 1]!,
+              lateShare: sorted.filter((ms) => ms >= LATE_MS).length / sorted.length,
               count: sorted.length,
             },
       errors: {

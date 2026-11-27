@@ -67,7 +67,8 @@ function rig() {
       now += ms
       for (const tick of ticks) tick()
     },
-    trade: (price: number) => trades?.([{ time: now, price, size: 1, side: 'buy' }]),
+    /** ageMs：成交时间比本机时钟早多少（行情到达延迟 = 本机时钟 − 成交时间）。 */
+    trade: (price: number, ageMs = 0) => trades?.([{ time: now - ageMs, price, size: 1, side: 'buy' }]),
     engine: (frame: Record<string, unknown> = {}) =>
       engineListener?.({
         link: 'connected',
@@ -286,6 +287,62 @@ describe('服务端判定告警', () => {
     advance(6 * 60_000)
     service.monitor.refresh()
     expect(service.view().events.find((event) => event.code === 'alert.health')?.resolvedAt).not.toBeNull()
+  })
+
+  it('监控规则 lateShare：晚到占比 0.2 ≥ 0.1 出事件，0 时不出（#2415）', async () => {
+    const { service, trade } = await build()
+    // 价格提醒带着数据源的订阅，行情到达延迟才记得下来；价格远在线外，不触发。
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 1e9 })
+    expect(
+      service.rules.addRule({
+        name: '行情晚到',
+        target: 'source:okx',
+        metric: 'lateShare',
+        threshold: 0.1,
+        tier: 'action',
+      }),
+    ).toMatchObject({ metric: 'lateShare' })
+    const health = () => service.view().events.filter((event) => event.code === 'alert.health')
+    const latency = () => service.view().components.find((item) => item.id === 'source:okx')?.latency
+    for (let i = 0; i < 10; i++) trade(70_000, 10)
+    service.monitor.refresh()
+    expect(latency()).toMatchObject({ lateShare: 0 })
+    expect(health()).toEqual([])
+    for (let i = 0; i < 2; i++) trade(70_000, 1500)
+    for (let i = 0; i < 8; i++) trade(70_000, 10)
+    service.monitor.refresh()
+    expect(latency()?.lateShare).toBeCloseTo(2 / 20, 5)
+    expect(health()).toHaveLength(1)
+  })
+
+  it('监控规则 latencyP99：p99 ≥ 阈值出事件，掉回去解除', async () => {
+    const { service, trade, advance } = await build()
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 1e9 })
+    service.rules.addRule({ name: 'p99', target: 'source:okx', metric: 'latencyP99', threshold: 1000, tier: 'notice' })
+    const open = () =>
+      service.view().events.filter((event) => event.code === 'alert.health' && event.resolvedAt === null)
+    for (let i = 0; i < 10; i++) trade(70_000, 10)
+    service.monitor.refresh()
+    expect(open()).toEqual([])
+    trade(70_000, 2000)
+    service.monitor.refresh()
+    expect(open()).toHaveLength(1)
+    advance(6 * 60_000)
+    service.monitor.refresh()
+    expect(open()).toEqual([])
+  })
+
+  it('监控规则 lateShare：阈值大于 1（写成了百分数）当场拒绝，不静默收下', async () => {
+    const { service } = await build()
+    expect(
+      service.rules.addRule({
+        name: '占比写成百分数',
+        target: 'engine',
+        metric: 'lateShare',
+        threshold: 5,
+        tier: 'action',
+      }),
+    ).toMatchObject({ error: expect.any(String) })
   })
 
   it('没有任何数据时视图是空的，不编数', async () => {

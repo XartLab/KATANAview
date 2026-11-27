@@ -3,7 +3,7 @@
 //   GET    /monitor                          现状：连接与引擎的灯、实例表（含同步与额度）、事件流（异常在前）、告警（价格告警簿、规则、静默、渠道、投递记录）
 //   POST   /monitor/alerts                   {action: AlertAction}  价格告警的增删改（同 @katanaview/alerts 的 applyAlertAction），回 AlertResult
 //   POST   /monitor/ack/<告警 id>           确认一条价格告警的触发（解除待处理事件，不再升级）
-//   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则；DELETE /monitor/rules/<id>
+//   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则（metric：errors | latencyP95 | latencyP99 | lateShare，后者阈值 0 到 1）；DELETE /monitor/rules/<id>
 //   POST   /monitor/silences                 {from, to, code?, subject?, note?} → 静默；DELETE /monitor/silences/<id>
 //   POST   /monitor/destinations             {name, url, preset, chatId?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
 //   POST   /monitor/destinations/<id>/enabled {enabled}       开关

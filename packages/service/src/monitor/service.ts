@@ -3,7 +3,7 @@
 // 监控与告警服务（#1991 M1）：把监控（monitor.ts）、告警存档（alerts/store.ts）、通知路由（alerts/router.ts）和服务端的判定装在一起，
 // 页面关着照常跑（决策记录 0041：判定在服务里）。判定两种：
 // - 价格告警：盯着生效告警的品种，按逐笔判断（没有逐笔就按 24 小时行情的推送），判定的纯核心是 @katanaview/alerts（前端原来用的那一份）；
-// - 监控规则：目标组件的读数（窗口内错误数、延迟 p95）到了阈值，按规则的级别出事件；读数掉回去就解除。
+// - 监控规则：目标组件的读数（窗口内错误数、延迟 p95 与 p99、晚到占比）到了阈值，按规则的级别出事件；读数掉回去就解除。
 // 触发都是事件（带级别），由路由决定进通知中心、推不推手机。只有主范围有这一套（测试车道没有：车道各有手动时钟，用不着）。
 
 import {
@@ -26,9 +26,16 @@ import type { InboxStore } from '../inbox/store.ts'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { SourceScope } from '../sources.ts'
 import { createRouter, type Delivery, type Router } from '../alerts/router.ts'
-import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
+import {
+  createAlertStore,
+  type AlertStore,
+  type DestinationView,
+  type HealthRule,
+  type RuleMetric,
+} from '../alerts/store.ts'
 import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
 import type { Silence } from '../alerts/router.ts'
+import type { ComponentHealth } from './health.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
 export type MonitorServiceOptions = {
@@ -78,6 +85,26 @@ export type MonitorService = {
 
 /** 价格告警事件的键：没人确认就按路由的规矩升级；删掉这条告警或清空日志算处理掉。 */
 const priceKey = (id: string) => `alert.price:${id}`
+
+/** 规则读哪个数：没有延迟样本的组件读不到延迟类的数（null，不触发，不当 0）。 */
+const readMetric = (metric: RuleMetric, component: ComponentHealth): number | null => {
+  switch (metric) {
+    case 'errors':
+      return component.errors.count
+    case 'latencyP95':
+      return component.latency?.p95 ?? null
+    case 'latencyP99':
+      return component.latency?.p99 ?? null
+    case 'lateShare':
+      return component.latency?.lateShare ?? null
+  }
+}
+const METRIC_LABEL: Record<RuleMetric, string> = {
+  errors: 'errors in window',
+  latencyP95: 'latency p95 ms',
+  latencyP99: 'latency p99 ms',
+  lateShare: 'late share (>= 1 s)',
+}
 
 const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
 
@@ -254,7 +281,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       for (const component of components) {
         const matches = rule.target === 'instance:*' ? component.kind === 'instance' : component.id === rule.target
         if (!matches) continue
-        const value = rule.metric === 'errors' ? component.errors.count : (component.latency?.p95 ?? null)
+        const value = readMetric(rule.metric, component)
         const key = `alert.health:${rule.id}:${component.id}`
         const hit = value !== null && value >= rule.threshold
         if (hit && !events.open(key))
@@ -262,7 +289,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
             tier: rule.tier,
             code: 'alert.health',
             subject: component.name,
-            detail: `${rule.name}: ${rule.metric === 'errors' ? 'errors in window' : 'latency p95 ms'} ${value} >= ${rule.threshold}`,
+            detail: `${rule.name}: ${METRIC_LABEL[rule.metric]} ${value} >= ${rule.threshold}`,
             key,
           })
         else if (!hit && events.open(key)) events.resolve(key)

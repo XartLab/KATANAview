@@ -11,7 +11,8 @@ export const DIMENSIONS = ['market', 'depth', 'trading', 'contract', 'protection
 export type Dimension = (typeof DIMENSIONS)[number]
 export type Tier = 'action' | 'notice' | 'record'
 
-export type Percentiles = { p50: number; p95: number; p99: number; count: number }
+/** 窗口内延迟读数（毫秒）；max 与 lateShare 只算服务端窗口里留下的样本，样本被挤掉时偏小（count 是样本数）；lateShare 是 ≥ 1 秒才到的占比，0 到 1。 */
+export type Percentiles = { p50: number; p95: number; p99: number; max: number; lateShare: number; count: number }
 
 export type Component = {
   id: string
@@ -73,7 +74,7 @@ export type HealthRule = {
   id: string
   name: string
   target: string
-  metric: 'errors' | 'latencyP95'
+  metric: 'errors' | 'latencyP95' | 'latencyP99' | 'lateShare'
   threshold: number
   tier: Tier
 }
@@ -121,7 +122,21 @@ type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** 只验顶层的形状（数组都是数组、必要的字段在）；细节字段读不到时界面按「无数据」写，不在这里补。 */
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
+/** 延迟读数：没有样本是 null；有就六个数都要在（少了 max 或 lateShare 是旧版服务，整份当读不到，不拿旧数据拼，#2415）。 */
+const validLatency = (value: unknown): boolean =>
+  value === null ||
+  (isRecord(value) &&
+    ['p50', 'p95', 'p99', 'max', 'lateShare', 'count'].every((key) => isNumber(value[key])) &&
+    (value.lateShare as number) >= 0 &&
+    (value.lateShare as number) <= 1)
+
+const validComponent = (value: unknown): boolean => isRecord(value) && validLatency(value.latency)
+const validInstance = (value: unknown): boolean =>
+  isRecord(value) && (value.health == null || validComponent(value.health))
+
+/** 验顶层的形状（数组都是数组、必要的字段在）与延迟读数的六个数；别的细节字段读不到时界面按「无数据」写，不在这里补。 */
 export function parseMonitor(value: unknown): MonitorView | null {
   if (!isRecord(value) || typeof value.at !== 'number') return null
   if (!Array.isArray(value.components) || !Array.isArray(value.instances) || !Array.isArray(value.events)) return null
@@ -135,6 +150,7 @@ export function parseMonitor(value: unknown): MonitorView | null {
     !Array.isArray(alerts.escalated)
   )
     return null
+  if (!value.components.every(validComponent) || !value.instances.every(validInstance)) return null
   return value as unknown as MonitorView
 }
 

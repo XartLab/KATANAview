@@ -94,8 +94,8 @@ msgid "{name}实例"
 msgstr "{name} instance"
 
 #: src/panels/run-center/MonitorView.tsx
-msgid "{p50} / {p95} 毫秒"
-msgstr ""
+msgid "{p50} · {p99} · {max} 毫秒"
+msgstr "{p50} · {p99} · {max} ms"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "5 分钟内错误数"
@@ -120,6 +120,10 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "cron 表达式（分 时 日 月 周）"
 msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "p95 {p95} 毫秒 · 窗口内 {count} 条样本"
+msgstr "p95 {p95} ms · {count} samples in window"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "Telegram 对话号"
@@ -788,12 +792,16 @@ msgid "平仓"
 msgstr "Close"
 
 #: src/panels/run-center/MonitorView.tsx
-msgid "延迟"
-msgstr "Latency"
+msgid "延迟 p50 · p99 · max"
+msgstr "Latency p50 · p99 · max"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "延迟 p95"
 msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "延迟 p99"
+msgstr "Latency p99"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
@@ -1139,6 +1147,14 @@ msgstr "Show all {0}"
 #: src/panels/run-center/MonitorView.tsx
 msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 msgstr "Show the latest {EVENTS_MAX} ({beyond} more not shown)"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "晚到（≥ 1 秒）"
+msgstr "Late (≥ 1 s)"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "晚到占比"
+msgstr "Late share"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "暂停"

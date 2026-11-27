@@ -507,6 +507,9 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+.kc-mon-late[data-warn='true'] {
+  color: var(--signal-amber);
+}
 .kc-mon-dims {
   display: flex;
   flex-wrap: wrap;

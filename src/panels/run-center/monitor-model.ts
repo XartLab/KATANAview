@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Component, Dimension, DimensionState, LinkState, MonitorEvent } from '../../connections/monitor'
+import type {
+  Component,
+  Dimension,
+  DimensionState,
+  LinkState,
+  MonitorEvent,
+  Percentiles,
+} from '../../connections/monitor'
 import type { LedState } from '../../ui/Led'
 
 // 监控页（#1991 M1）的纯函数：灯、读数的写法。没有数据就是没有（null），不写 0、不补。
@@ -27,6 +34,44 @@ export const DIMENSION_ORDER: readonly Dimension[] = [
 export function milliseconds(value: number | null | undefined): string | null {
   if (value === null || value === undefined || !Number.isFinite(value)) return null
   return value < 10 ? value.toFixed(1) : String(Math.round(value))
+}
+
+/**
+ * 晚到占比（0 到 1）写成百分数：小于 10% 留一位小数，其余取整；没有样本是 null。
+ * 有晚到但四舍五入成 0.0 的，写「<0.1%」：有过一次就不能写成 0（#2415）。
+ */
+export function lateShareText(share: number | null | undefined): string | null {
+  if (share === null || share === undefined || !Number.isFinite(share)) return null
+  const percent = share * 100
+  if (percent <= 0) return '0%'
+  if (percent < 0.05) return '<0.1%'
+  return percent < 10 ? `${percent.toFixed(1)}%` : `${Math.round(percent)}%`
+}
+
+export type LatencyReadout = {
+  /** 列上显示的 p50 · p99 · max（毫秒的写法同 milliseconds）。 */
+  p50: string
+  p99: string
+  max: string
+  /** 悬停才给的：p95 与窗口里的样本数。 */
+  p95: string
+  count: number
+  /** 晚到占比的百分数写法。 */
+  late: string
+  /** 有过晚到（占比 > 0）就用警示色。 */
+  lateWarn: boolean
+}
+
+/** 一个组件的延迟读数在界面上怎么写；没有样本是 null（界面写「无数据」，不写 0）。 */
+export function latencyReadout(latency: Percentiles | null | undefined): LatencyReadout | null {
+  if (!latency) return null
+  const p50 = milliseconds(latency.p50)
+  const p95 = milliseconds(latency.p95)
+  const p99 = milliseconds(latency.p99)
+  const max = milliseconds(latency.max)
+  const late = lateShareText(latency.lateShare)
+  if (p50 === null || p95 === null || p99 === null || max === null || late === null) return null
+  return { p50, p99, max, p95, count: latency.count, late, lateWarn: latency.lateShare > 0 }
 }
 
 /** 多久之前：小于一分钟写秒，一小时内写分，其余写小时；时间在未来（两边时钟差）按 0 秒。 */

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**The run-centre monitor shows the tail of data-feed latency.** Each data source now shows p50 · p99 · max in milliseconds and the share of market data that arrived 1 second or more late; the share turns amber as soon as any message was late, and the p95 and sample count sit in the hover tip. Health rules can now alert on latency p99 and on the late share.'
+time: 2026-11-27T19:13:52.695544488+08:00

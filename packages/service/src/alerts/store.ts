@@ -18,14 +18,17 @@ export const MAX_RULES = 50
 export const MAX_SILENCES = 50
 export const MAX_DESTINATIONS = 10
 
+export const RULE_METRICS = ['errors', 'latencyP95', 'latencyP99', 'lateShare'] as const
+export type RuleMetric = (typeof RULE_METRICS)[number]
+
 /** 监控规则：目标组件的某个读数到了阈值就出一条事件（Grafana 的告警规则：条件加标签；这里标签只有目标与级别）。 */
 export type HealthRule = {
   id: string
   name: string
   /** 组件 id：instance:<实例号>、account:<连接>、source:<数据源>、engine；instance:* 是所有实例。 */
   target: string
-  /** errors：窗口内的错误次数；latencyP95：窗口内延迟的 p95（毫秒）。 */
-  metric: 'errors' | 'latencyP95'
+  /** errors：窗口内的错误次数；latencyP95、latencyP99：窗口内延迟的 p95、p99（毫秒）；lateShare：窗口内晚到（≥ 1 秒）的占比，0 到 1 的小数（#2415）。 */
+  metric: RuleMetric
   /** 读数大于等于它就触发。 */
   threshold: number
   tier: Tier
@@ -48,10 +51,12 @@ export function decodeRule(value: unknown): HealthRule | null {
   if (typeof id !== 'string' || id === '' || id.length > 64) return null
   if (typeof name !== 'string' || name.trim() === '' || name.length > 100) return null
   if (typeof target !== 'string' || !/^(engine|(instance|account|source):[^\s]{1,64})$/.test(target)) return null
-  if (metric !== 'errors' && metric !== 'latencyP95') return null
+  if (!RULE_METRICS.includes(metric as RuleMetric)) return null
   if (!finite(threshold) || threshold <= 0) return null
+  // 占比是 0 到 1 的小数：写成 5（想的是 5%）的规则永远不会触发，当场拒绝，不静默收下。
+  if (metric === 'lateShare' && threshold > 1) return null
   if (!TIERS.includes(tier as Tier)) return null
-  return { id, name: name.trim(), target, metric, threshold, tier: tier as Tier }
+  return { id, name: name.trim(), target, metric: metric as RuleMetric, threshold, tier: tier as Tier }
 }
 
 export function decodeSilence(value: unknown): Silence | null {

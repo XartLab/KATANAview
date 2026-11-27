@@ -3,7 +3,7 @@ import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/e
 import { describe, expect, it } from 'vite-plus/test'
 import { bridgeFrame } from '../dev/fake-engine.ts'
 import { createEventLog, rankEvents } from './events.ts'
-import { createHealthRegistry, HEARTBEAT_STALE_MS, percentile, WINDOW_MS } from './health.ts'
+import { createHealthRegistry, HEARTBEAT_STALE_MS, LATE_MS, MAX_SAMPLES, percentile, WINDOW_MS } from './health.ts'
 import { createMonitor, type AccountConnectionInfo } from './monitor.ts'
 import { checkSync } from './sync.ts'
 
@@ -59,10 +59,53 @@ describe('health registry', () => {
     registry.observe('a', { kind: 'connection', name: 'a', state: 'up' })
     expect(registry.get('a')?.latency).toBeNull()
     for (const ms of [10, 20, 30, 40, 100]) registry.latency('a', ms)
-    expect(registry.get('a')?.latency).toEqual({ p50: 30, p95: 100, p99: 100, count: 5 })
+    expect(registry.get('a')?.latency).toEqual({ p50: 30, p95: 100, p99: 100, max: 100, lateShare: 0, count: 5 })
     expect(percentile([1, 2, 3, 4], 0.5)).toBe(2)
     now = WINDOW_MS + 1
     expect(registry.get('a')?.latency).toBeNull()
+  })
+
+  it('尾部读数：10 条里 2 条 1500 毫秒，p99 与 max 是 1500，晚到占比 0.2（#2415）', () => {
+    const registry = createHealthRegistry(() => 0)
+    registry.observe('a', { kind: 'connection', name: 'a', state: 'up' })
+    for (const ms of [10, 10, 10, 10, 10, 10, 10, 10, 1500, 1500]) registry.latency('a', ms)
+    expect(registry.get('a')?.latency).toMatchObject({ p99: 1500, max: 1500, lateShare: 0.2, count: 10 })
+  })
+
+  it('晚到的界线是 LATE_MS（≥ 才算）：全部 999 毫秒晚到占比是 0，正好 1000 算晚到', () => {
+    expect(LATE_MS).toBe(1000)
+    const registry = createHealthRegistry(() => 0)
+    registry.observe('a', { kind: 'connection', name: 'a', state: 'up' })
+    registry.observe('b', { kind: 'connection', name: 'b', state: 'up' })
+    for (let i = 0; i < 10; i++) registry.latency('a', 999)
+    expect(registry.get('a')?.latency).toMatchObject({ max: 999, lateShare: 0 })
+    for (let i = 0; i < 9; i++) registry.latency('b', 5)
+    registry.latency('b', 1000)
+    expect(registry.get('b')?.latency).toMatchObject({ max: 1000, lateShare: 0.1 })
+  })
+
+  it('max 与晚到占比只算窗口里留下的样本：滚出窗口的大值不再算，被挤掉的也不算', () => {
+    let now = 0
+    const registry = createHealthRegistry(() => now)
+    registry.observe('a', { kind: 'connection', name: 'a', state: 'up' })
+    registry.latency('a', 5000)
+    now = WINDOW_MS + 1
+    registry.latency('a', 5)
+    expect(registry.get('a')?.latency).toMatchObject({ max: 5, lateShare: 0, count: 1 })
+    registry.latency('a', 2000)
+    for (let i = 0; i < MAX_SAMPLES; i++) registry.latency('a', 5)
+    expect(registry.get('a')?.latency).toMatchObject({ max: 5, lateShare: 0, count: MAX_SAMPLES })
+  })
+
+  it('两个数据源分开记：一个全部准时，一个 20% 晚到 1.5 秒', () => {
+    const registry = createHealthRegistry(() => 0)
+    for (const id of ['source:ontime', 'source:late'])
+      registry.observe(id, { kind: 'connection', name: id, state: 'up' })
+    for (let i = 0; i < 10; i++) registry.latency('source:ontime', 10)
+    for (let i = 0; i < 10; i++) registry.latency('source:late', i < 2 ? 1500 : 10)
+    const byId = new Map(registry.snapshot().map((item) => [item.id, item.latency]))
+    expect(byId.get('source:ontime')).toMatchObject({ max: 10, lateShare: 0 })
+    expect(byId.get('source:late')).toMatchObject({ max: 1500, p99: 1500, lateShare: 0.2 })
   })
 
   it('错误只数窗口内的，累计另算', () => {

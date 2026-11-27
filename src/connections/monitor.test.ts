@@ -21,6 +21,29 @@ describe('监控的接口读写', () => {
     expect(parseMonitor(null)).toBeNull()
   })
 
+  it('延迟读数六个数都要在：少了 max 或 lateShare（旧版服务）整份当读不到（#2415）', () => {
+    const latency = { p50: 5, p95: 9, p99: 12, max: 1500, lateShare: 0.2, count: 10 }
+    const component = (over: Record<string, unknown>) => ({
+      id: 'source:okx',
+      kind: 'connection',
+      name: 'OKX',
+      state: 'up',
+      latency: { ...latency, ...over },
+    })
+    const withComponent = (item: unknown) => ({ ...view, components: [item] })
+    expect(parseMonitor(withComponent(component({})))).not.toBeNull()
+    expect(parseMonitor(withComponent({ ...component({}), latency: null }))).not.toBeNull()
+    expect(parseMonitor(withComponent(component({ max: undefined })))).toBeNull()
+    expect(parseMonitor(withComponent(component({ lateShare: undefined })))).toBeNull()
+    expect(parseMonitor(withComponent(component({ lateShare: 20 })))).toBeNull()
+    expect(parseMonitor(withComponent(component({ p99: 'x' })))).toBeNull()
+    // 实例挂的健康记录也是同一种读数。
+    const instance = (health: unknown) => ({ ...view, instances: [{ id: 'a', health }] })
+    expect(parseMonitor(instance(component({})))).not.toBeNull()
+    expect(parseMonitor(instance(null))).not.toBeNull()
+    expect(parseMonitor(instance(component({ max: undefined })))).toBeNull()
+  })
+
   it('读：服务没连上（拿不到地址）、返回不是这一版，都是 null', async () => {
     expect(await createMonitorClient(async () => null).view()).toBeNull()
     expect(await createMonitorClient(endpoint, reply(404, { error: 'not_found' })).view()).toBeNull()
