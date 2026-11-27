@@ -93,7 +93,7 @@ import { createPackageSource, directoryOf } from './directory.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
-import { createProvider, UpstreamError } from '../http.ts'
+import { createProvider, UpstreamError, type Provider, type ProviderOptions } from '../http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
 import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, POOLS_REFRESH_SECONDS, type PoolId } from './pools.ts'
 import { createIntraday, intradaySpec } from './intraday.ts'
@@ -236,31 +236,45 @@ async function withReason(run: () => Promise<DatasetTable>): Promise<DatasetTabl
 }
 
 /** 内置的 A 股公开数据：provider 声明它给哪些能力，数据集的取表另给（不跟能力路由走）。 */
-type AshareBuiltin = { provider: AshareProvider; query: NonNullable<ServedSource['query']> }
+export type AshareQueueCount = { scope: string; queued: number }
+type AshareBuiltin = {
+  provider: AshareProvider
+  query: NonNullable<ServedSource['query']>
+  queueCounts: () => AshareQueueCount[]
+}
+
+export type AshareAdapter = AshareRouter & { queueCounts: () => AshareQueueCount[] }
 
 function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
+  const providers: { scope: string; provider: Provider }[] = []
+  const createTrackedProvider = (providerOptions: ProviderOptions, scope: string): Provider => {
+    const provider = createProvider(providerOptions)
+    providers.push({ scope, provider })
+    return provider
+  }
+  const queueCounts = () => providers.map(({ scope, provider }) => ({ scope, queued: provider.queuedRequests() }))
   const endpoints = options.endpoints ?? ASHARE_ENDPOINTS
   // 熔断原因里「暂停到几点」写北京时间（A 股的钟，UTC+8、没有夏令时；#1801：原先写 UTC，看 A 股的人对不上）。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 拼进失败原因的时区名，同下面各请求口的名字
   const common = { fetch: options.fetch, now: options.now, zone: { name: '北京时间', offsetMs: 8 * 3_600_000 } }
   const tencent = createTencent(
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-    createProvider({ ...common, name: '腾讯行情', gapMs: 150 }),
+    createTrackedProvider({ ...common, name: '腾讯行情', gapMs: 150 }, 'tencent:market'),
     { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
     options.now,
   )
   // 东方财富按域名分请求口（见文件头）：每个口串行、至少 1.2 秒加抖动（#447 调研笔记第 2 节的限频）。名字拼进失败原因，看得出是哪一族坏了。
-  const eastmoneyOf = (name: string) => createProvider({ ...common, name, gapMs: 1200, jitterMs: 400 })
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-  const eastmoneyQuote = eastmoneyOf('东方财富行情（push2）')
+  const eastmoneyOf = (scope: string, name: string) =>
+    createTrackedProvider({ ...common, name, gapMs: 1200, jitterMs: 400 }, scope)
+  const eastmoneyQuote = eastmoneyOf('eastmoney:push2', '东方财富行情（push2）')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const eastmoneyCounts = eastmoneyOf('东方财富行情（push2delay）')
+  const eastmoneyCounts = eastmoneyOf('eastmoney:push2delay', '东方财富行情（push2delay）')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const eastmoneyTopic = eastmoneyOf('东方财富涨停池（push2ex）')
+  const eastmoneyTopic = eastmoneyOf('eastmoney:push2ex', '东方财富涨停池（push2ex）')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const eastmoneyData = eastmoneyOf('东方财富数据中心')
+  const eastmoneyData = eastmoneyOf('eastmoney:datacenter', '东方财富数据中心')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const eastmoneyNews = eastmoneyOf('东方财富快讯')
+  const eastmoneyNews = eastmoneyOf('eastmoney:news', '东方财富快讯')
   const eastmoney = createEastmoney(eastmoneyQuote, endpoints.eastmoneyKline)
   const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
   // 情绪分的全市场行情（market-input.ts）：后台取，用到的几张表在下面建好之后才会被调到。
@@ -296,7 +310,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   )
   // 同花顺的涨停揭秘与热榜共用一个请求口（每家一个口）。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-  const thsProvider = createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS })
+  const thsProvider = createTrackedProvider(
+    { ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS },
+    'ths:public',
+  )
   const reasons = createLimitUpReasons({ ths: createThs(thsProvider, endpoints.thsLimitUp), now: options.now, archive })
   const hot = createThsHot(thsProvider, { url: endpoints.thsHot, now: options.now })
   const news = createNews(eastmoneyNews, { url: endpoints.eastmoneyNews, now: options.now })
@@ -327,7 +344,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     })
   }
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-  const tdxProvider = createProvider({ ...common, name: '通达信盘后包', gapMs: 1000, timeoutMs: 90_000 })
+  const tdxProvider = createTrackedProvider(
+    { ...common, name: '通达信盘后包', gapMs: 1000, timeoutMs: 90_000 },
+    'tdx:package',
+  )
   const packages = createPackageSource({
     tdx: tdxProvider,
     dataDir: options.dataDir,
@@ -340,29 +360,38 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const datasets = createDatasets({ tencent, latestPackage: packages.latest, now: options.now })
   const intraday = createIntraday({ tencent, now: options.now })
   // 新浪限频很严：串行、至少隔 5 秒（sina.ts）；复权因子与资金流向共用这一个口。
-  const sinaProvider = createProvider({
-    ...common,
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-    name: '新浪财经',
-    gapMs: 5000,
-    jitterMs: 1000,
-    headers: SINA_HEADERS,
-  })
+  const sinaProvider = createTrackedProvider(
+    {
+      ...common,
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+      name: '新浪财经',
+      gapMs: 5000,
+      jitterMs: 1000,
+      headers: SINA_HEADERS,
+    },
+    'sina:finance',
+  )
   const factors = createFactors({ sina: createSina(sinaProvider, endpoints.sinaFactor), now: options.now })
   const flows = createSinaFlow(sinaProvider, { url: endpoints.sinaMoneyflow, now: options.now })
   // 外盘、全球指数、国内期货用新浪行情接口（hq.sinajs.cn，与上面复权因子的 finance.sina.com.cn 不是同一个域名、限频另算）：一个请求口，
   // 串行、至少隔 250 毫秒加抖动（自定：这个域名没有限频文档，期货日线 42 个品种要一个一个取，5 秒一个要三分半；4 次每秒是公开接口里常见的礼貌上限）。
-  const sinaQuoteProvider = createProvider({
-    ...common,
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-    name: '新浪行情',
-    gapMs: 250,
-    jitterMs: 100,
-    headers: SINA_QUOTE_HEADERS,
-  })
+  const sinaQuoteProvider = createTrackedProvider(
+    {
+      ...common,
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+      name: '新浪行情',
+      gapMs: 250,
+      jitterMs: 100,
+      headers: SINA_QUOTE_HEADERS,
+    },
+    'sina:quotes',
+  )
   const globalQuotes = createGlobalQuotes(
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-    { tencent: createProvider({ ...common, name: '腾讯行情（外盘）', gapMs: 150 }), sina: sinaQuoteProvider },
+    {
+      tencent: createTrackedProvider({ ...common, name: '腾讯行情（外盘）', gapMs: 150 }, 'tencent:overseas'),
+      sina: sinaQuoteProvider,
+    },
     {
       tencentUrl: endpoints.tencentQuote,
       sinaQuoteUrl: endpoints.sinaQuote,
@@ -372,15 +401,18 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     },
   )
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const cffex = createCffex(createProvider({ ...common, name: '中金所', gapMs: 1000 }), {
+  const cffex = createCffex(createTrackedProvider({ ...common, name: '中金所', gapMs: 1000 }, 'cffex:open-interest'), {
     url: endpoints.cffex,
     now: options.now,
   })
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  const cninfo = createCninfo(createProvider({ ...common, name: '巨潮资讯', gapMs: 1000 }), {
-    url: endpoints.cninfo,
-    now: options.now,
-  })
+  const cninfo = createCninfo(
+    createTrackedProvider({ ...common, name: '巨潮资讯', gapMs: 1000 }, 'cninfo:announcements'),
+    {
+      url: endpoints.cninfo,
+      now: options.now,
+    },
+  )
   const auction = createAuction({ archive, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayBars = createDayBars({
@@ -618,20 +650,23 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date))
     throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
   }
-  return { provider, query }
+  return { provider, query, queueCounts }
 }
 
 /**
  * A 股数据源：内置的 A 股公开数据加能力路由（#1614）。对外一个 ashare，里面按路由把目录、K 线、行情、复权因子、五档转给选定的数据源；
  * 默认全是内置的，行为同路由出现之前。路由的控制在 .routing（设置页的 HTTP 接口用）。
  */
-export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
-  const { provider, query } = ashareBuiltin(options)
-  return createAshareRouter({
-    base: ashareInfo(),
-    builtin: provider,
-    query,
-    providers: options.providers,
-    store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log }),
-  })
+export function ashareAdapter(options: AshareOptions = {}): AshareAdapter {
+  const { provider, query, queueCounts } = ashareBuiltin(options)
+  return {
+    ...createAshareRouter({
+      base: ashareInfo(),
+      builtin: provider,
+      query,
+      providers: options.providers,
+      store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log }),
+    }),
+    queueCounts,
+  }
 }

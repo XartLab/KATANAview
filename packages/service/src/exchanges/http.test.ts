@@ -29,7 +29,52 @@ function rig(statuses: number[] = []) {
 
 const json = (body: Uint8Array) => JSON.parse(new TextDecoder().decode(body)) as unknown
 
+const deferred = () => {
+  let resolve!: () => void
+  const promise = new Promise<void>((resolvePromise) => {
+    resolve = resolvePromise
+  })
+  return { promise, resolve }
+}
+
 describe('一家上游的请求口', () => {
+  it('counts queued work through the delay, not active fetches', async () => {
+    let clock = 1_000_000
+    const sleepStarted = deferred()
+    const sleepGate = deferred()
+    const fetchStarted = deferred()
+    const fetchGate = deferred()
+    const provider = createProvider({
+      name: 'test',
+      gapMs: 1000,
+      now: () => clock,
+      random: () => 0,
+      sleep: async () => {
+        sleepStarted.resolve()
+        await sleepGate.promise
+        clock += 1000
+      },
+      fetch: async () => {
+        fetchStarted.resolve()
+        await fetchGate.promise
+        clock += 10
+        return new Response('{"ok":1}')
+      },
+    })
+    expect(provider.queuedRequests()).toBe(0)
+    const first = provider.request('first', json)
+    await fetchStarted.promise
+    expect(provider.queuedRequests()).toBe(0)
+    fetchGate.resolve()
+    await first
+
+    const second = provider.request('second', json)
+    await sleepStarted.promise
+    expect(provider.queuedRequests()).toBe(1)
+    sleepGate.resolve()
+    await second
+    expect(provider.queuedRequests()).toBe(0)
+  })
   it('串行发，两次请求之间至少间隔 gap + 抖动（从上一次回来算）', async () => {
     const { provider, sent } = rig()
     await Promise.all([provider.request('a', json), provider.request('b', json), provider.request('c', json)])

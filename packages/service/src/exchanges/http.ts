@@ -62,6 +62,8 @@ export type Provider = {
   /** 同 request，但 404 是正常结果（「这一天的文件还没有」）：返回 null，不算失败。 */
   optional<T>(url: string, parse: (body: Uint8Array) => T, init?: RequestInit): Promise<T | null>
   health(): ProviderHealth
+  /** 当前已进入请求串行队列、尚未开始发送的请求数。 */
+  queuedRequests(): number
 }
 
 /** 原文按 UTF-8 解 JSON。 */
@@ -136,7 +138,12 @@ export function createProvider(options: ProviderOptions): Provider {
     throw new UpstreamError(`${options.name}：${text}`, failure)
   }
 
-  async function send(url: string, init: RequestInit, allowMissing: boolean): Promise<Uint8Array | null> {
+  async function send(
+    url: string,
+    init: RequestInit,
+    allowMissing: boolean,
+    started: () => void,
+  ): Promise<Uint8Array | null> {
     if (until > now()) {
       const zone = options.zone ?? { name: 'UTC', offsetMs: 0 }
       const clock = new Date(until + zone.offsetMs).toISOString().slice(11, 19)
@@ -145,6 +152,7 @@ export function createProvider(options: ProviderOptions): Provider {
     const wait = last + options.gapMs + random() * (options.jitterMs ?? 0) - now()
     if (wait > 0) await sleep(wait, init.signal)
     init.signal?.throwIfAborted()
+    started()
     last = now()
     const timeout = AbortSignal.timeout(timeoutMs)
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
@@ -189,6 +197,7 @@ export function createProvider(options: ProviderOptions): Provider {
 
   /** 排进这一家的队列：前一个请求完了才发下一个。 */
   let foreground = 0
+  let queuedRequests = 0
   /** 前台队列上一次排空的时刻；还没有过前台请求是 -Infinity。 */
   let foregroundIdleAt = -Infinity
   const idleWaiters = new Set<() => void>()
@@ -228,12 +237,27 @@ export function createProvider(options: ProviderOptions): Provider {
 
   async function queued(url: string, init: RequestInit, allowMissing: boolean) {
     const background = isBackground()
-    if (background) await waitForForegroundIdle(init.signal)
-    else foreground += 1
-    const run = queue.then(() => send(url, init, allowMissing))
-    queue = run.catch(() => {})
-    if (!background) void run.then(foregroundDone, foregroundDone)
-    return run
+    queuedRequests += 1
+    let waiting = true
+    let foregroundPending = false
+    const started = () => {
+      if (!waiting) return
+      waiting = false
+      queuedRequests -= 1
+    }
+    try {
+      if (background) await waitForForegroundIdle(init.signal)
+      else {
+        foreground += 1
+        foregroundPending = true
+      }
+      const run = queue.then(() => send(url, init, allowMissing, started))
+      queue = run.catch(() => {})
+      return await run
+    } finally {
+      started()
+      if (foregroundPending) foregroundDone()
+    }
   }
 
   async function parsed<T>(url: string, parse: (body: Uint8Array) => T, init: RequestInit, allowMissing: boolean) {
@@ -255,8 +279,9 @@ export function createProvider(options: ProviderOptions): Provider {
 
   return {
     request: async (url, parse, init = {}) => (await parsed(url, parse, init, false))!,
-    optional: (url, parse, init = {}) => parsed(url, parse, init, true),
+    optional: async (url, parse, init = {}) => parsed(url, parse, init, true),
     health: () => ({ state: until > now() ? 'cooling' : 'ok', failures, reason, until }),
+    queuedRequests: () => queuedRequests,
   }
 }
 

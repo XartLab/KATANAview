@@ -9,6 +9,9 @@ import { gapMsOf, standardOf, type CustomSourceConfig } from './config.ts'
 import { buildRequest, mapRows, type SymbolCatalog } from './mapping.ts'
 import { guardedFetch } from './url-guard.ts'
 
+/** Local view of one existing custom-source provider queue. */
+export type ProviderQueueSnapshot = { scope: string; queued: number }
+
 /** 配置里的品种目录 → {base}、{quote} 的查找。 */
 export const catalogOf = (config: CustomSourceConfig): SymbolCatalog => {
   const entries = new Map(config.instruments.map((item) => [item.code, item]))

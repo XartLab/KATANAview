@@ -86,17 +86,22 @@ const rowsOf = (body: unknown, what: string): Record<string, unknown>[] => {
   return body as Record<string, unknown>[]
 }
 
-export type Derivatives = (
+export type Derivatives = ((
   dataset: string,
   params: Record<string, unknown>,
   signal: AbortSignal,
-) => Promise<DatasetTable>
+) => Promise<DatasetTable>) & {
+  queuedRequests(): { scope: 'funding-history' | 'oi-history'; queued: number }[]
+}
+export type DerivativesService = Derivatives & {
+  queuedRequests(): { scope: 'funding-history' | 'oi-history'; queued: number }[]
+}
 
 export function createDerivatives(
   markets: Record<BinanceProduct, Market>,
   store: DerivativesStore,
   now: () => number = Date.now,
-): Derivatives {
+): DerivativesService {
   const perp = markets.perp
   const fundingLimiter = createLimiter({ ...FUNDING_BUDGET, now })
   const oiLimiter = createLimiter({ ...OI_BUDGET, now })
@@ -252,14 +257,22 @@ export function createDerivatives(
     rows,
   })
 
-  return async (dataset, params, signal) => {
-    signal.throwIfAborted()
-    try {
-      if (dataset === CRYPTO_FUNDING.id) return await funding(params, signal)
-      if (dataset === CRYPTO_OPEN_INTEREST.id) return await openInterest(params, signal)
-    } catch (error) {
-      throw failed(error)
-    }
-    throw new WireError('not_found', `币安没有数据集 ${dataset}`)
-  }
+  return Object.assign(
+    async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
+      signal.throwIfAborted()
+      try {
+        if (dataset === CRYPTO_FUNDING.id) return await funding(params, signal)
+        if (dataset === CRYPTO_OPEN_INTEREST.id) return await openInterest(params, signal)
+      } catch (error) {
+        throw failed(error)
+      }
+      throw new WireError('not_found', `币安没有数据集 ${dataset}`)
+    },
+    {
+      queuedRequests: () => [
+        { scope: 'funding-history' as const, queued: fundingLimiter.state().queued },
+        { scope: 'oi-history' as const, queued: oiLimiter.state().queued },
+      ],
+    },
+  )
 }

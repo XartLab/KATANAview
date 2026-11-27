@@ -20,8 +20,7 @@ import { createBarsFeed, directoryOf, nativeIntervals } from './bridge.ts'
 import { parseConfig, standardOf, type ConfigProblem, type CustomSourceConfig, type ParsedConfig } from './config.ts'
 import { isCnDataset } from './datasets.ts'
 import { providerFor, queryCustom } from './query.ts'
-import { createRecordSource, declaredSchemas } from './source.ts'
-
+import { createRecordSource, declaredSchemas, type RecordSource } from './source.ts'
 /** 管理接口的路径里占了名字的（/data-sources/preview、/data-sources/venues）：连接的 id 不能用，不然 PUT、DELETE 会打到别处。 */
 const ROUTE_IDS = ['preview', 'venues', 'import-preview']
 
@@ -50,6 +49,8 @@ export type CustomSourcesOptions = {
 export type SaveResult = ParsedConfig
 
 export type CustomSources = AdapterSet & {
+  /** Current queues owned by active custom-source entries, scoped to a dataset or record schema. */
+  queues(): readonly { source: string; scope: string; queued: number }[]
   /** 读数据目录里的配置（启动时调一次）。 */
   load(): Promise<void>
   /** token 是新连接准入时用的（连接还没存，保险箱里还没有它的 token）；已有连接不给就取保险箱里的。 */
@@ -95,10 +96,14 @@ function noteOf(config: CustomSourceConfig): SourceInfo['note'] {
   }
 }
 
+type CustomSourceAdapter = SourceAdapter & {
+  queues(): readonly { scope: string; queued: number }[]
+}
+
 export function customAdapter(
   config: CustomSourceConfig,
   options: Omit<CustomSourcesOptions, 'reserved'>,
-): SourceAdapter {
+): CustomSourceAdapter {
   const venues = [
     ...new Set([
       ...(config.venue ? [config.venue] : []),
@@ -134,8 +139,13 @@ export function customAdapter(
   const providers = new Map(
     Object.keys(config.datasets).map((id) => [id, providerFor(config, id, { fetch: options.fetch, now: options.now })]),
   )
+  const recordSources = new Set<RecordSource>()
   return {
     info: () => info,
+    queues: () => [
+      ...[...providers].map(([id, provider]) => ({ scope: `dataset:${id}`, queued: provider.queuedRequests() })),
+      ...[...recordSources].flatMap((records) => records.queues()),
+    ],
     open: (clock) => {
       const served: ServedSource = {}
       if (Object.keys(config.datasets).length > 0)
@@ -152,6 +162,7 @@ export function customAdapter(
           tokenOf: () => options.tokenOf?.(config.id) ?? Promise.resolve(undefined),
           protectedDirs: protectedDirsOf(options),
         })
+        recordSources.add(records)
         const directory = directoryOf(config)
         served.directory = async () => directory
         // 只声明了较细的 K 线周期时（如只有 ohlcv-1m），图表要的较粗周期由已声明的、能整除它的最粗周期合成（5 分钟从 1 分钟、4 小时从 1 小时），
@@ -180,7 +191,12 @@ const admissionProblems = (report: AdmissionReport): ConfigProblem[] =>
 
 export function createCustomSources(options: CustomSourcesOptions): CustomSources {
   const folder = options.dataDir ? join(options.dataDir, 'data-sources') : null
-  type Entry = { text: string; config: CustomSourceConfig; adapter: SourceAdapter; admission: AdmissionReport | null }
+  type Entry = {
+    text: string
+    config: CustomSourceConfig
+    adapter: CustomSourceAdapter
+    admission: AdmissionReport | null
+  }
   const entries = new Map<string, Entry>()
   const listeners = new Set<() => void>()
   const notify = () => {
@@ -214,6 +230,10 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
 
   return {
     list: () => [...entries.values()].map((entry) => entry.adapter),
+    queues: () =>
+      [...entries.values()].flatMap(({ config, adapter }) =>
+        adapter.queues().map(({ scope, queued }) => ({ source: config.id, scope, queued })),
+      ),
     watch(listener) {
       listeners.add(listener)
       return () => void listeners.delete(listener)

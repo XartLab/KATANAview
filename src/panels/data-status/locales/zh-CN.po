@@ -89,10 +89,6 @@ msgstr "取数失败"
 msgid "另有 {hidden} 条没有列出。"
 msgstr "另有 {hidden} 条没有列出。"
 
-#: src/panels/data-status/DataStatusBody.tsx
-msgid "各数据源的限频器还没有对外的排队计数"
-msgstr "各数据源的限频器还没有对外的排队计数"
-
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "在已存的最后一段之后"
 msgstr "在已存的最后一段之后"
@@ -110,9 +106,18 @@ msgid "拿到 {rows} 行"
 msgstr "拿到 {rows} 行"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "按实际队列实例统计"
+msgstr "按实际队列实例统计"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
 msgstr "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
 
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "排队请求"
+msgstr "排队请求"
+
+#: src/panels/data-status/DataStatusBody.tsx
 #: src/panels/data-status/spec.tsx
 msgid "数据"
 msgstr "数据"
@@ -297,5 +302,5 @@ msgid "限速排队"
 msgstr "限速排队"
 
 #: src/panels/data-status/DataStatusBody.tsx
-msgid "限速排队：{queueWhy}"
-msgstr "限速排队：{queueWhy}"
+msgid "限速队列"
+msgstr "限速队列"

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DistributionBin } from '@katana-ui/react/quant'
 import type { CustomSourceSummary } from '../../connections/custom-sources'
-import type { DatasetStatus, GapStatus } from '../../connections/data-status'
+import type { DatasetStatus, GapStatus, QueueStatus } from '../../connections/data-status'
 
 // 「数据」面板的纯逻辑（#2377）：一行是什么、缺口怎么按月分档、总览数怎么算。文案由组件按 Lingui 写，这里只给结构。
 
@@ -27,7 +27,7 @@ export function gapBins(gaps: readonly GapStatus[]): DistributionBin[] {
   return grouped.map(([key, count]) => ({ key, label: key, count, tone: 'down' as const }))
 }
 
-/** 一行：仓库里取过的序列，或配置声明了但数据不进仓库的来源（只列声明，覆盖与缺口写「—」）。 */
+/** 一行：仓库里的数据集、按配置声明的源，或独立的实际限速队列。 */
 export type Row =
   | { kind: 'stored'; id: string; status: DatasetStatus }
   | {
@@ -40,6 +40,22 @@ export type Row =
       schema: string
       how: { type: 'file'; format: string } | { type: 'http'; poll: number | null } | { type: 'table' }
     }
+  | { kind: 'queue'; id: string; source: string; queues: QueueStatus[] }
+
+export function queueRows(queues: readonly QueueStatus[]): Row[] {
+  const bySource = new Map<string, QueueStatus[]>()
+  for (const queue of queues) {
+    const sourceQueues = bySource.get(queue.source) ?? []
+    sourceQueues.push(queue)
+    bySource.set(queue.source, sourceQueues)
+  }
+  return [...bySource].map(([source, sourceQueues]) => ({
+    kind: 'queue',
+    id: `queue|${source}`,
+    source,
+    queues: sourceQueues,
+  }))
+}
 
 /** 按配置接的源声明了什么：每个记录型 schema 一行、每个表格数据集一行。它们的数据不进本地仓库（决策记录 0044、0045），所以没有覆盖与缺口可说。 */
 export function declaredRows(summaries: readonly CustomSourceSummary[]): Row[] {

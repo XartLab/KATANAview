@@ -21,6 +21,8 @@ import type {
 // history-trades 100）与限频（见下面的 LIMITS）来自记忆，待核对官方文档。
 
 export type OkxRest = {
+  /** 每个有限频接口各自等待的请求数；不启用限频时仍返回各接口的零计数。 */
+  queuedRequests(): readonly { scope: Limited; queued: number }[]
   instruments(type: OkxInstType): Promise<OkxInstrument[]>
   tickers(type: OkxInstType): Promise<OkxTicker[]>
   openInterest(): Promise<OkxOpenInterest[]>
@@ -94,8 +96,14 @@ export function createOkxRest(options: OkxRestOptions = {}): OkxRest {
     if (limiter) await limiter.acquire(1)
     return run().catch((error: unknown) => Promise.reject(describeFailure(error)))
   }
+  const queuedRequests = () =>
+    Object.keys(LIMITS).map((scope) => ({
+      scope: scope as Limited,
+      queued: limiters.get(scope as Limited)?.state().queued ?? 0,
+    }))
 
   return {
+    queuedRequests,
     instruments: (type) => paced(null, () => client.getInstruments({ instType: type })) as Promise<OkxInstrument[]>,
     tickers: (type) => paced(null, () => client.getTickers({ instType: type })) as Promise<OkxTicker[]>,
     openInterest: () => paced(null, () => client.getOpenInterest({ instType: 'SWAP' })) as Promise<OkxOpenInterest[]>,

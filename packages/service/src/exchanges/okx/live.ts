@@ -27,7 +27,7 @@ import type { Trading } from '../../trading/ops.ts'
 import type { ReplayScope } from '../../trading/venues.ts'
 import { createOkxAdapter, type OkxAdapter } from './adapter.ts'
 import { toInstrument, type OkxMeta } from './mapping.ts'
-import { createOkxRest, type OkxRestOptions } from './rest.ts'
+import { createOkxRest, type OkxRest, type OkxRestOptions } from './rest.ts'
 import { createOkxStream, type OkxStreamOptions } from './stream.ts'
 
 // 正式运行用的 OKX 数据源：真的 okx-api 实现的 OkxRest / OkxStream 连 OKX 官方（不给地址就是 www.okx.com），公开行情，不需要密钥。
@@ -37,6 +37,8 @@ import { createOkxStream, type OkxStreamOptions } from './stream.ts'
 export type LiveSources = {
   adapter: OkxAdapter
   hub: SourceHub
+  /** 公开 REST 实例，用于读取各自限频队列。 */
+  rest: OkxRest
   /** 账户管理器；没给保险箱是 null。 */
   account: OkxAccountManager | null
   /** OKX 场所的装配口（#407）：交给交易模块，由网关造场所；没有账户这一路是 undefined。 */
@@ -167,6 +169,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   return {
     adapter,
     hub: createMainHub(adapterSet([adapter, ...(options.adapters ?? [])], options.custom), trading, options.engine),
+    rest,
     account,
     venue,
     connections: account ? createOkxConnectionAdmin(account) : undefined,

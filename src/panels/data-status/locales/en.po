@@ -89,10 +89,6 @@ msgstr "Fetch failed"
 msgid "另有 {hidden} 条没有列出。"
 msgstr "{hidden} more not listed. "
 
-#: src/panels/data-status/DataStatusBody.tsx
-msgid "各数据源的限频器还没有对外的排队计数"
-msgstr "The rate limiters of the data sources do not expose a queue count yet"
-
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "在已存的最后一段之后"
 msgstr "After the last stored segment"
@@ -110,9 +106,18 @@ msgid "拿到 {rows} 行"
 msgstr "Got {rows} rows"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "按实际队列实例统计"
+msgstr "Counted by actual queue instance"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
 msgstr "Data from configured sources does not go into the local warehouse, so there is no coverage or gap to compute"
 
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "排队请求"
+msgstr "Queued requests"
+
+#: src/panels/data-status/DataStatusBody.tsx
 #: src/panels/data-status/spec.tsx
 msgid "数据"
 msgstr "Data"
@@ -297,5 +302,5 @@ msgid "限速排队"
 msgstr "Rate-limit queue"
 
 #: src/panels/data-status/DataStatusBody.tsx
-msgid "限速排队：{queueWhy}"
-msgstr "Rate-limit queue: {queueWhy}"
+msgid "限速队列"
+msgstr "Rate-limit queue"

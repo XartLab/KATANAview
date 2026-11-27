@@ -36,6 +36,17 @@ async function setup() {
   return { query, store }
 }
 
+describe('币安 derivatives queue telemetry', () => {
+  it('reports both history limiter queues', async () => {
+    const { query } = await setup()
+
+    expect(query.queuedRequests()).toEqual([
+      { scope: 'funding-history', queued: 0 },
+      { scope: 'oi-history', queued: 0 },
+    ])
+  })
+})
+
 describe('crypto.funding（币安）', () => {
   it('历史升序、费率换成百分数、最后一行是下一期（settled 为假）', async () => {
     const { query } = await setup()

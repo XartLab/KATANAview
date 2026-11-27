@@ -27,7 +27,7 @@ import type { Provider } from '../http.ts'
 import type { CustomSourceConfig } from './config.ts'
 import { requestFile } from './files.ts'
 import { contextOf, requestHistory } from './history.ts'
-import { providerWith } from './query.ts'
+import { providerWith, type ProviderQueueSnapshot } from './query.ts'
 import { isConfigurableSchema, type ConfigurableSchema } from './records.ts'
 
 const NS_PER_MS = 1_000_000n
@@ -44,6 +44,8 @@ export type RecordSourceOptions = {
 }
 
 export type RecordSource = DataSource & {
+  /** 当前 HTTP 历史 provider queues; file-backed schemas are omitted. */
+  queues(): readonly ProviderQueueSnapshot[]
   /** 等进行中的轮询都落地（测试与准入用：假时钟拨一下，等这一次取完）。 */
   settle(): Promise<void>
 }
@@ -94,6 +96,12 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
   const source: RecordSource = {
     id: config.id,
     capabilities: () => capabilities,
+    queues: () =>
+      Object.entries(config.records).flatMap(([schema, record]) =>
+        record.history && !record.file
+          ? [{ scope: `schema:${schema}`, queued: providers.get(schema)!.queuedRequests() }]
+          : [],
+      ),
     settle: async () => {
       while (pending.size > 0) await Promise.allSettled(pending)
     },

@@ -180,6 +180,12 @@ export function createProductionSources({
     schedule: dataDir ? systemClock : undefined,
     providers: ashareProviderSet([tdxLocal.provider]),
   })
+  const binance = binanceAdapter({
+    historyCache,
+    network,
+    derivatives,
+    onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
+  })
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
     derivatives,
@@ -189,12 +195,7 @@ export function createProductionSources({
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({
-        historyCache,
-        network,
-        derivatives,
-        onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
-      }),
+      binance,
       withDaySeries(ashare, { store: daySeries, log }),
       nasdaqAdapter(),
       alpacaAdapter({
@@ -223,6 +224,12 @@ export function createProductionSources({
         }
       : undefined,
   })
+  const queues = () => [
+    ...ashare.queueCounts().map(({ scope, queued }) => ({ source: ASHARE_SOURCE_ID, scope, queued })),
+    ...binance.queuedRequests().map(({ scope, queued }) => ({ source: BINANCE_SOURCE_ID, scope, queued })),
+    ...sources.rest.queuedRequests().map(({ scope, queued }) => ({ source: OKX_SOURCE_ID, scope, queued })),
+    ...custom.queues(),
+  ]
   const closeSources = sources.close
   sources.close = () => {
     qmt.close()
@@ -287,7 +294,7 @@ export function createProductionSources({
     network,
     chat,
     inbox,
-    dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
+    dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf, queues }),
     tasks,
     pageCalls,
     mcp,

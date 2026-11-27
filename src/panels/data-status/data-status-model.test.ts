@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { CustomSourceSummary } from '../../connections/custom-sources'
 import type { DatasetStatus, GapStatus } from '../../connections/data-status'
-import { MONTH_BINS_MAX, declaredRows, gapBins, refetchSpan, totalsOf } from './data-status-model'
+import { MONTH_BINS_MAX, declaredRows, gapBins, queueRows, refetchSpan, totalsOf } from './data-status-model'
 
 const gap = (from: number, months: { month: string; days: number }[]): GapStatus => ({
   from,
@@ -59,6 +59,34 @@ describe('按配置接的源只列声明', () => {
       ['ohlcv-1m', { type: 'file', format: 'csv' }],
       ['trades', { type: 'http', poll: 5 }],
       ['cn.indices', { type: 'table' }],
+    ])
+  })
+})
+
+describe('限速队列来源行', () => {
+  it('按来源合并 scopes，只产一行且保留零和非零计数', () => {
+    expect(
+      queueRows([
+        { source: 'binance', scope: 'spot', queued: 2 },
+        { source: 'binance', scope: 'perp', queued: 0 },
+        { source: 'okx', scope: 'history', queued: 4 },
+      ]),
+    ).toEqual([
+      {
+        kind: 'queue',
+        id: 'queue|binance',
+        source: 'binance',
+        queues: [
+          { source: 'binance', scope: 'spot', queued: 2 },
+          { source: 'binance', scope: 'perp', queued: 0 },
+        ],
+      },
+      {
+        kind: 'queue',
+        id: 'queue|okx',
+        source: 'okx',
+        queues: [{ source: 'okx', scope: 'history', queued: 4 }],
+      },
     ])
   })
 })

@@ -35,8 +35,14 @@ describe('公开 REST 的限频', () => {
     )
     expect(await settled(calls, 33)).toBe(33)
     expect(okx.requests.filter((item) => item.path === '/api/v5/market/candles')).toHaveLength(33)
+    expect(rest.queuedRequests()).toEqual([
+      { scope: 'candles', queued: 1 },
+      { scope: 'history-candles', queued: 0 },
+      { scope: 'history-trades', queued: 0 },
+      { scope: 'funding-history', queued: 0 },
+      { scope: 'oi-history', queued: 0 },
+    ])
   })
-
   it('rateLimit: false 时不排队', async () => {
     const okx = (fake = await startFakeOkx())
     const rest = createOkxRest({ baseUrl: okx.url, rateLimit: false })
@@ -44,5 +50,15 @@ describe('公开 REST 的限频', () => {
       rest.candles({ instId: 'BTC-USDT', bar: '1m', limit: 10, history: false }),
     )
     expect(await settled(calls, 34)).toBe(34)
+  })
+  it('每个限频类别都单独返回等待数；关闭限频时各类别为零', () => {
+    const rest = createOkxRest({ rateLimit: false })
+    expect(rest.queuedRequests()).toEqual([
+      { scope: 'candles', queued: 0 },
+      { scope: 'history-candles', queued: 0 },
+      { scope: 'history-trades', queued: 0 },
+      { scope: 'funding-history', queued: 0 },
+      { scope: 'oi-history', queued: 0 },
+    ])
   })
 })

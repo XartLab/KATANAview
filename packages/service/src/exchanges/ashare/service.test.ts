@@ -50,6 +50,27 @@ describe('能力声明', () => {
   })
 })
 
+describe('A 股上游排队数', () => {
+  it('为每个限频实例返回固定 scope 和当前等待数', () => {
+    const adapter = ashareAdapter()
+    expect(adapter.queueCounts()).toEqual([
+      { scope: 'tencent:market', queued: 0 },
+      { scope: 'eastmoney:push2', queued: 0 },
+      { scope: 'eastmoney:push2delay', queued: 0 },
+      { scope: 'eastmoney:push2ex', queued: 0 },
+      { scope: 'eastmoney:datacenter', queued: 0 },
+      { scope: 'eastmoney:news', queued: 0 },
+      { scope: 'ths:public', queued: 0 },
+      { scope: 'tdx:package', queued: 0 },
+      { scope: 'sina:finance', queued: 0 },
+      { scope: 'sina:quotes', queued: 0 },
+      { scope: 'tencent:overseas', queued: 0 },
+      { scope: 'cffex:open-interest', queued: 0 },
+      { scope: 'cninfo:announcements', queued: 0 },
+    ])
+  })
+})
+
 describe('复权（#460）', () => {
   // 假上游的新浪 hfq.js：600519 在 2024-06-19 起因子 8.2、2025-06-26 起 8.5（之前是 1）。
   const day = (date: string) => utc(`${date}T00:00:00`)

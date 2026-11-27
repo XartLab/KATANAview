@@ -53,7 +53,9 @@ export type DatasetStatus = {
 /** none：服务没有本地仓库（没给数据目录，或打不开）；read-only：别的进程持有写入锁，只能看不能重取。 */
 export type WarehouseState = 'ready' | 'read-only' | 'none'
 
-export type DataStatus = { warehouse: WarehouseState; at: number; datasets: DatasetStatus[] }
+export type QueueStatus = { source: string; scope: string; queued: number }
+
+export type DataStatus = { warehouse: WarehouseState; at: number; datasets: DatasetStatus[]; queues: QueueStatus[] }
 
 export type RefetchResult = {
   filled: { segments: number; rows: number }
@@ -117,6 +119,15 @@ function parseGap(value: unknown): GapStatus | null {
   }
 }
 
+function parseQueue(value: unknown): QueueStatus | null {
+  if (!isRecord(value)) return null
+  const { source, scope, queued } = value
+  if (typeof source !== 'string' || source.trim() === '') return null
+  if (typeof scope !== 'string' || scope.trim() === '') return null
+  if (typeof queued !== 'number' || !Number.isInteger(queued) || queued < 0) return null
+  return { source, scope, queued }
+}
+
 export function parseDataset(value: unknown): DatasetStatus | null {
   if (!isRecord(value)) return null
   const {
@@ -161,10 +172,21 @@ export function parseDataset(value: unknown): DatasetStatus | null {
 }
 
 export function parseDataStatus(value: unknown): DataStatus | null {
-  if (!isRecord(value) || typeof value.at !== 'number' || !Array.isArray(value.datasets)) return null
+  if (
+    !isRecord(value) ||
+    typeof value.at !== 'number' ||
+    !Array.isArray(value.datasets) ||
+    !Array.isArray(value.queues)
+  )
+    return null
   const warehouse = value.warehouse
   if (warehouse !== 'ready' && warehouse !== 'read-only' && warehouse !== 'none') return null
-  return { warehouse, at: value.at, datasets: value.datasets.flatMap((item) => parseDataset(item) ?? []) }
+  return {
+    warehouse,
+    at: value.at,
+    datasets: value.datasets.flatMap((item) => parseDataset(item) ?? []),
+    queues: value.queues.flatMap((item) => parseQueue(item) ?? []),
+  }
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>

@@ -17,14 +17,14 @@ import { Led, type LedState } from '../../ui/Led'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { DatasetDetail } from './DatasetDetail'
-import { declaredRows, storedRows, totalsOf, type Row } from './data-status-model'
+import { declaredRows, queueRows, storedRows, totalsOf, type Row } from './data-status-model'
 import { useDataStatus } from './use-data-status'
 import { useOutcomeText } from './use-outcome-text'
 
 // 「数据」面板（#2377，TSP 数据页 X14、数据健康检查 X15、数据修补 X16 里只做「重新取这一段」）：本地仓库里每个序列一行——来源、覆盖区间、缺口数、最近一次取数；
 // 点一行展开缺口与最近的取数记录，缺口旁有「重新取」。数据来自本机服务读的 data:check 同一份逻辑（决策记录 0046），不另算。
 // 按配置接的数据源（本地文件、HTTP）的数据不进本地仓库（决策记录 0044、0045），所以只列它们声明了什么，覆盖、缺口、取数写「—」并说明原因。
-// 限速排队数：各数据源的限频器还没有对外的只读计数，写「—」（另开测量票，不编数）。
+// 限速排队与数据集无关：按实际队列实例单独列出。
 
 const LIGHT: Record<DatasetLight, LedState> = { ok: 'ok', warn: 'warn', danger: 'danger' }
 
@@ -52,10 +52,13 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
 
   const datasets = data.status?.datasets
   const rows = useMemo<Row[]>(
-    () => [...storedRows(datasets ?? []), ...declaredRows(data.declared ?? [])],
-    [datasets, data.declared],
+    () => [
+      ...storedRows(datasets ?? []),
+      ...declaredRows(data.declared ?? []),
+      ...queueRows(data.status?.queues ?? []),
+    ],
+    [datasets, data.declared, data.status?.queues],
   )
-
   const openConnections = () => ctx.openDialog({ type: 'connections', page: 'connections' })
 
   if (data.status === null)
@@ -71,7 +74,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
       </div>
     )
 
-  if (rows.length === 0)
+  if (rows.length === 0 && data.status.queues.length === 0)
     return (
       <div className="kc-data">
         <PanelState
@@ -123,15 +126,18 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   const dash = '—'
   const declaredWhy = t`按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算`
   const fetchText = (outcome: OutcomeStatus) => `${formatDateTime(outcome.at)} · ${outcomeText(outcome)}`
-  const queueWhy = t`各数据源的限频器还没有对外的排队计数`
+  const queueText = (row: Row) =>
+    row.kind === 'queue' ? row.queues.map(({ scope, queued }) => `${scope}: ${queued}`).join(', ') : dash
   const columns: GridColumn<Row>[] = [
     {
       id: 'state',
       type: 'custom',
-      text: (row) => (row.kind === 'stored' ? stateName(row.status.light) : t`没进仓库`),
+      text: (row) =>
+        row.kind === 'stored' ? stateName(row.status.light) : row.kind === 'declared' ? t`没进仓库` : t`排队请求`,
       sort: (row) => (row.kind === 'stored' ? ['danger', 'warn', 'ok'].indexOf(row.status.light) : 3),
       cell: (row) => {
-        const name = row.kind === 'stored' ? stateName(row.status.light) : t`没进仓库`
+        const name =
+          row.kind === 'stored' ? stateName(row.status.light) : row.kind === 'declared' ? t`没进仓库` : t`排队请求`
         return (
           <span className="kc-data-state" title={row.kind === 'declared' ? declaredWhy : undefined}>
             <Led state={row.kind === 'stored' ? LIGHT[row.status.light] : 'off'} bare label={t`状态：${name}`} />
@@ -143,13 +149,18 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
     {
       id: 'dataset',
       type: 'custom',
-      text: (row) => (row.kind === 'stored' ? `${row.status.instrument} ${row.status.schema}` : row.schema),
+      text: (row) =>
+        row.kind === 'stored'
+          ? `${row.status.instrument} ${row.status.schema}`
+          : row.kind === 'declared'
+            ? row.schema
+            : t`限速队列`,
       cell: (row) =>
         row.kind === 'stored' ? (
           <div>
             <strong>{row.status.instrument}</strong> <span className="kc-data-muted">{row.status.schema}</span>
           </div>
-        ) : (
+        ) : row.kind === 'declared' ? (
           <div>
             <strong>{row.schema}</strong>{' '}
             <span className="kc-data-muted">
@@ -162,9 +173,15 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
                   : t`表格数据集`}
             </span>
           </div>
+        ) : (
+          <span>{t`按实际队列实例统计`}</span>
         ),
     },
-    { id: 'source', text: (row) => (row.kind === 'stored' ? (row.status.source ?? dash) : row.name) },
+    {
+      id: 'source',
+      text: (row) =>
+        row.kind === 'stored' ? (row.status.source ?? dash) : row.kind === 'declared' ? row.name : row.source,
+    },
     {
       id: 'coverage',
       type: 'custom',
@@ -178,7 +195,9 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
             {formatDate(row.status.coverage.from, 'utc')} ~ {formatDate(row.status.coverage.to - 1, 'utc')}
           </span>
         ) : (
-          <span title={row.kind === 'declared' ? declaredWhy : t`没有已闭合的覆盖`}>{dash}</span>
+          <span title={row.kind === 'declared' ? declaredWhy : row.kind === 'queue' ? undefined : t`没有已闭合的覆盖`}>
+            {dash}
+          </span>
         ),
     },
     {
@@ -192,7 +211,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
             {row.status.gapCount}
           </span>
         ) : (
-          <span title={declaredWhy}>{dash}</span>
+          <span title={row.kind === 'declared' ? declaredWhy : undefined}>{dash}</span>
         ),
     },
     {
@@ -205,12 +224,21 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
         row.kind === 'stored' && row.status.lastFetch ? (
           <span data-result={row.status.lastFetch.result}>{fetchText(row.status.lastFetch)}</span>
         ) : (
-          <span title={row.kind === 'declared' ? declaredWhy : t`这个序列没有取数记录`}>{dash}</span>
+          <span
+            title={row.kind === 'declared' ? declaredWhy : row.kind === 'queue' ? undefined : t`这个序列没有取数记录`}
+          >
+            {dash}
+          </span>
         ),
     },
-    { id: 'queue', type: 'custom', text: () => dash, cell: () => <span title={queueWhy}>{dash}</span> },
+    {
+      id: 'queue',
+      type: 'custom',
+      text: queueText,
+      cell: (row) =>
+        row.kind === 'queue' ? <span data-queue-count>{queueText(row)}</span> : <span data-queue-count>{dash}</span>,
+    },
   ]
-  // 各列宽度是版面取舍，合计 1000，没有实测依据，待定（#2388）。
   const layout: GridColumnLayout[] = [
     { id: 'state', label: t`状态`, width: 110, visible: true },
     { id: 'dataset', label: t`数据集`, width: 220, visible: true },
@@ -218,7 +246,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
     { id: 'coverage', label: t`覆盖（UTC 日）`, width: 190, visible: true },
     { id: 'gaps', label: t`缺口`, width: 60, visible: true },
     { id: 'fetch', label: t`最近一次取数`, width: 240, visible: true },
-    { id: 'queue', label: t`限速排队`, width: 80, visible: true },
+    { id: 'queue', label: t`限速排队`, width: 180, visible: true },
   ]
   const expanded = new Set(open ? [open] : [])
 
@@ -248,8 +276,8 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
         layout={layout}
         rows={rows}
         rowId={(row) => row.id}
-        label={t`数据集`}
-        rowProps={(row) => ({ 'data-dataset': row.id })}
+        label={t`数据`}
+        rowProps={(row) => (row.kind === 'queue' ? { 'data-queue-source': row.source } : { 'data-dataset': row.id })}
         renderSubRow={(row) =>
           row.kind === 'stored' ? (
             <DatasetDetail
@@ -259,9 +287,9 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
               notice={notices[row.id] || null}
               onRefetch={(span) => void refetch(row.status, span)}
             />
-          ) : (
+          ) : row.kind === 'declared' ? (
             <p className="kc-data-muted kc-data-detail">{declaredWhy}</p>
-          )
+          ) : null
         }
         expanded={expanded}
         onOpen={(row) => setOpen(open === row.id ? null : row.id)}
@@ -275,7 +303,6 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
       />
       <ul className="kc-data-notes kc-data-muted" aria-label={t`「—」的原因`}>
         {rows.some((row) => row.kind === 'declared') && <li>{t`没进仓库的行：${declaredWhy}`}</li>}
-        <li>{t`限速排队：${queueWhy}`}</li>
       </ul>
     </div>
   )

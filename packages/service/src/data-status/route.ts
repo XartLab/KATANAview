@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 数据状态的 HTTP 接口（#2377），只给 ui 角色（agent 角色一律 403：这是界面的事）：
-//   GET  /data-status                 {warehouse: 'ready' | 'read-only' | 'none', at, datasets: DatasetStatus[]}（status.ts）；只读
+//   GET  /data-status                 {warehouse: 'ready' | 'read-only' | 'none', at, datasets: DatasetStatus[], queues: QueueSnapshot[]}（status.ts）；只读
+//                                     queues 是当前主范围里各限频实例的等待请求数；排队记录与数据集分开。
 //   POST /data-status/refetch         {schema, instrument, from, to}（毫秒，UTC 日边界）→ {result, dataset}：把这段与现有缺口相交的部分
 //                                     按序列原来的来源重取一遍，写进仓库并记进取数记录（refetchRange）；不改已存的值，不做版本（决策记录 0046 的边界不变）
 // 重取只认现有缺口：请求的区间与缺口不相交回 409 no_gap，所以接口不能被用来反复重取已经取全的历史。
@@ -18,12 +18,14 @@ import { datasetStatus, readDataStatus, type DatasetStatus } from './status.ts'
 
 export const DATA_STATUS_PATH = '/data-status'
 
-/** 一个人（范围）看到的仓库：测试车道各有一份自己的，正式运行只有主范围的那一份。 */
+/** 一个真实队列实例的瞬时只读快照。 */
+export type QueueSnapshot = { source: string; scope: string; queued: number }
+
+/** 一个人（范围）看到的仓库与该范围当前的实际请求队列。 */
 export type DataStatusScope = {
-  /** 打不开或没有数据目录是 null。 */
   warehouse: Warehouse | null
-  /** 这个序列原来的来源（没有或没连上是 undefined）。 */
   sourceOf(series: ListedSeries): BackfillSource | undefined
+  queues(): QueueSnapshot[]
   now(): number
 }
 
@@ -129,9 +131,10 @@ export async function routeDataStatus(
     if (pathname === DATA_STATUS_PATH) {
       if (request.method !== 'GET') return reply(405, { error: 'method_not_allowed' })
       const now = scope?.now ?? Date.now
-      if (!scope?.warehouse) return reply(200, { warehouse: 'none', at: now(), datasets: [] })
+      const queues = scope?.queues() ?? []
+      if (!scope?.warehouse) return reply(200, { warehouse: 'none', at: now(), datasets: [], queues })
       const status = await readDataStatus(scope.warehouse, scope.now)
-      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', ...status })
+      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', ...status, queues })
     }
     if (pathname === `${DATA_STATUS_PATH}/refetch`) {
       if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
@@ -160,6 +163,7 @@ export async function routeDataStatus(
 export function createMainDataStatus(options: {
   warehouse: Promise<Warehouse | null>
   sourceOf: (source: string) => BackfillSource | undefined
+  queues: () => QueueSnapshot[]
   /** 其余范围（测试车道）的仓库；正式运行没有。 */
   other?: (principal: Principal) => Promise<DataStatusScope | null>
   now?: () => number
@@ -171,6 +175,7 @@ export function createMainDataStatus(options: {
       return {
         warehouse: await options.warehouse,
         sourceOf: (series) => (series.source ? options.sourceOf(series.source) : undefined),
+        queues: options.queues,
         now,
       }
     },

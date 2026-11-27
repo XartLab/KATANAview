@@ -60,6 +60,7 @@ export function createLaneDataStatus(): LaneDataStatus {
             : undefined
         },
         now,
+        queues: () => [],
       }
     },
     async seed(principal, fixture, feed, now) {

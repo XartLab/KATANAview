@@ -110,7 +110,7 @@ function binanceFromEnv(
   historyCache: HistoryCache,
   network: Network,
   onReconnect: () => void,
-): SourceAdapter | null {
+): ReturnType<typeof binanceAdapter> | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
   if (!value || value === 'real') return binanceAdapter({ historyCache, network, onReconnect })
@@ -129,7 +129,7 @@ function ashareFromEnv(
   historyCache: HistoryCache,
   extra: readonly AshareProvider[],
   daySeries: SeriesStore,
-): AshareRouter | null {
+): ReturnType<typeof ashareAdapter> | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
   const providers = ashareProviderSet([simAshareProvider(), ...extra])
@@ -230,6 +230,7 @@ async function main() {
   const outside = process.env.KATANA_OKX_FAKE_URL && process.env.KATANA_OKX_FAKE_WS
   let fakeUrls: { url: string; wsUrl: string } | null = null
   let connections: ConnectionAdmin | undefined
+  let okxSources: ReturnType<typeof createLiveSources> | null = null
   let okxAccount: OkxAccountManager | null = null
   let okxVenue: VenueFactory | undefined
   let qmtNow: (() => number) | undefined
@@ -246,7 +247,7 @@ async function main() {
       }
     }
     // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
-    const okx = createLiveSources({
+    const okx = (okxSources = createLiveSources({
       ...(fakeUrls ? {} : { historyCache, onReconnect: () => history.reconnected('okx') }),
       ...(fakeUrls
         ? {
@@ -257,7 +258,7 @@ async function main() {
         : {}),
       vault: createMemoryVault(),
       network,
-    })
+    }))
     adapters.push(okx.adapter)
     connections = okx.connections
     okxAccount = okx.account
@@ -311,7 +312,6 @@ async function main() {
   await tdxLocal.refresh()
   const daySeries = createSeriesStore({ dataDir })
   const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries)
-  // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
   if (ashare) adapters.push(withDaySeries(ashare, { store: daySeries }))
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
@@ -457,6 +457,13 @@ async function main() {
     dataStatus: createMainDataStatus({
       warehouse: history.warehouse,
       sourceOf: history.sourceOf,
+      queues: () => [
+        ...(ashare?.queueCounts().map(({ scope, queued }) => ({ source: ASHARE_SOURCE_ID, scope, queued })) ?? []),
+        ...(binance?.queuedRequests().map(({ scope, queued }) => ({ source: BINANCE_SOURCE_ID, scope, queued })) ?? []),
+        ...(okxSources?.rest.queuedRequests().map(({ scope, queued }) => ({ source: OKX_SOURCE_ID, scope, queued })) ??
+          []),
+        ...custom.queues(),
+      ],
       ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
     }),
     tasks: tasksService,

@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { BackfillSource } from '../warehouse/backfill.ts'
 import { MS, makeBars } from '../warehouse/test-support.ts'
 import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
-import { parseRefetch, refetch, type DataStatusScope } from './route.ts'
+import { parseRefetch, refetch, type DataStatusScope, createMainDataStatus } from './route.ts'
 import { OUTCOME_LIMIT, monthsOf, readDataStatus } from './status.ts'
-
+import { generateToken } from '../access.ts'
+import { createService } from '../server.ts'
+import { goodHeaders, send } from '../test-support.ts'
 // 数据状态（#2377）：读的是仓库的覆盖、缺口、取数记录（同命令行 data:check 的那份逻辑）；「重新取」只补现有缺口，结果写进取数记录。
 // 2026-06 里：6/1 到 6/10 每天一根日线（加密 7×24），缺 6/4 一天；现在是 6/12 中午。
 
@@ -58,6 +60,7 @@ const scopeOf = (options: Parameters<typeof source>[0] = {}): DataStatusScope & 
   warehouse,
   sourceOf: () => source(options),
   now: () => NOW,
+  queues: () => [],
 })
 
 describe('数据状态', () => {
@@ -203,5 +206,40 @@ describe('重新取', () => {
     // 没对齐 UTC 日（差半天）：不收，不在服务里裁
     expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: D + D / 2, to: 3 * D })).toBeNull()
     expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: D, to: 2 * D + 1 })).toBeNull()
+  })
+})
+
+describe('数据状态 HTTP 排队快照', () => {
+  it('每次 GET 都返回主范围当前读取到的队列快照', async () => {
+    const token = generateToken()
+    let queued = 2
+    const service = createService({
+      token,
+      allowedOrigins: ['katana://app'],
+      version: 'test',
+      dataStatus: createMainDataStatus({
+        warehouse: Promise.resolve(warehouse),
+        sourceOf: () => undefined,
+        queues: () => [{ source: 'binance', scope: 'spot', queued }],
+        now: () => NOW,
+      }),
+    })
+    const port = await service.listen()
+    try {
+      const requestStatus = async () => {
+        const reply = await send({
+          port,
+          path: '/data-status',
+          headers: goodHeaders(port, 'katana://app', token),
+        })
+        expect(reply.status).toBe(200)
+        return JSON.parse(reply.body) as { queues: { source: string; scope: string; queued: number }[] }
+      }
+      expect((await requestStatus()).queues).toEqual([{ source: 'binance', scope: 'spot', queued: 2 }])
+      queued = 0
+      expect((await requestStatus()).queues).toEqual([{ source: 'binance', scope: 'spot', queued: 0 }])
+    } finally {
+      await service.close()
+    }
   })
 })

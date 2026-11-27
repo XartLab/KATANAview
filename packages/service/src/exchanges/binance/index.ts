@@ -136,7 +136,9 @@ export function binanceInfo(): SourceInfo {
 
 export function binanceAdapter(
   options: MarketOptions & { historyCache?: HistoryCache; derivatives?: DerivativesStore } = {},
-): SourceAdapter {
+): SourceAdapter & {
+  queuedRequests(): readonly { scope: 'spot' | 'perp' | 'funding-history' | 'oi-history'; queued: number }[]
+} {
   const tuning = options.tuning ?? BINANCE_TUNING
   const markets = { spot: createMarket('spot', options), perp: createMarket('perp', options) }
   const log = options.log
@@ -195,6 +197,11 @@ export function binanceAdapter(
   return {
     info: () => info,
     open: () => source,
+    queuedRequests: () => [
+      { scope: 'spot', queued: markets.spot.rest.limiter.state().queued },
+      { scope: 'perp', queued: markets.perp.rest.limiter.state().queued },
+      ...derivatives.queuedRequests(),
+    ],
     replay: (clock) => ({
       feed: withHistoryReplay(history, clock, {
         finest: (symbol) => historyOf(symbol)?.finest ?? 'S1',
