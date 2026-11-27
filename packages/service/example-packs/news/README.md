@@ -9,9 +9,11 @@ The runner does not scrape anything. Collection, storage and per-source interval
 
 Setup: run the news service, set `NEWSNOW_URL` in the manifest if it is not on `http://127.0.0.1:3000`, then `katana packs add <path>`.
 
+The service must run on the same machine as the runner. Its `/api/feed` only answers callers on the loopback address (403 "only allowed from this machine" otherwise; `server/registry/http.ts`), and the only way around that is a `USER_SOURCES_TOKEN`, which a manifest cannot carry because it refuses secret-looking env vars. The runner puts the service's own reason (the `message` of a 400 or 403) into its error text, and gives up after 30 s with an error that names the service.
+
 What is here:
 
-- `runner/server.mjs`, `runner/map.mjs`: the runner and the pure mapping from the service's answer to dataset rows.
+- `runner/server.mjs`, `runner/client.mjs`, `runner/map.mjs`: the runner, the HTTP call to the service (timeout, error text), and the pure mapping from the service's answer to dataset rows.
 - `tools/feed.json`: one analysis tool, a table of time, source and title.
 - `boards/news.json`: a one-pane board that opens that tool.
 

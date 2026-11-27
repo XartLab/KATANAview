@@ -37,6 +37,17 @@ async function fakeService(status: number, body: unknown): Promise<{ url: string
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, requests }
 }
 
+/** 一台收了请求就不答的服务（测超时）。 */
+async function silentService(): Promise<string> {
+  const server: Server = createServer(() => {})
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  cleanup.push(() => {
+    server.closeAllConnections()
+    server.close()
+  })
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+}
+
 /** 直接用 MCP 客户端起运行器调一次 feed，拿原始的 structuredContent（checkPack 只给「取到几行」，看不到 source 里写了什么）。 */
 async function callFeed(url: string, args: Record<string, unknown> = {}) {
   const client = new Client({ name: 'news-pack-test', version: '0' })
@@ -151,7 +162,49 @@ describe('新闻样板包的映射', () => {
   })
 })
 
+describe('新闻样板包的取数', () => {
+  it('服务的 400 / 403 带的 message 进错误信息；非 JSON 的响应体取开头', async () => {
+    const { fetchFeed } = await load('runner/client.mjs')
+    const denied = await fakeService(403, { error: true, statusCode: 403, message: '用户源接口只允许本机访问' })
+    await expect(fetchFeed(denied.url, {})).rejects.toThrow('news service answered 403: 用户源接口只允许本机访问')
+    const bad = await fakeService(400, { message: 'from 必须早于 to' })
+    await expect(fetchFeed(bad.url, { from: 2, to: 1 })).rejects.toThrow('news service answered 400: from 必须早于 to')
+    expect(bad.requests).toEqual(['/api/feed?from=2&to=1'])
+    const long = await fakeService(500, { message: 'x'.repeat(1000) })
+    await expect(fetchFeed(long.url, {})).rejects.toThrow(new RegExp(`^news service answered 500: x{200}$`))
+  })
+  it('服务不答：到点抛错，写明是哪台服务、等了多久', async () => {
+    const { fetchFeed } = await load('runner/client.mjs')
+    const url = await silentService()
+    await expect(fetchFeed(url, {}, { timeoutMs: 200 })).rejects.toThrow(
+      `news service at ${new URL(url).host} did not answer within 200 ms`,
+    )
+  })
+  it('连不上：错误信息写明地址与原因', async () => {
+    const { fetchFeed } = await load('runner/client.mjs')
+    // 拿一个刚关掉的端口：fetch 对 1 这类端口直接报 bad port，不是连接被拒
+    const closed = createServer()
+    await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve))
+    const { port } = closed.address() as AddressInfo
+    await new Promise<void>((resolve) => closed.close(() => resolve()))
+    await expect(fetchFeed(`http://127.0.0.1:${port}`, {})).rejects.toThrow(
+      `news service at 127.0.0.1:${port} is not reachable (ECONNREFUSED)`,
+    )
+  })
+  it('取数的超时与清单里这个运行器的 timeoutMs 是同一个数', async () => {
+    const { FETCH_TIMEOUT_MS } = await load('runner/client.mjs')
+    const manifest = JSON.parse(readFileSync(join(NEWS, 'package.json'), 'utf8'))
+    expect(manifest.katana.contributes.runners[0].timeoutMs).toBe(FETCH_TIMEOUT_MS)
+  })
+})
+
 describe('新闻样板包的运行器', () => {
+  it('经运行器调用：服务答 403，工具报错并带上服务给的原因', async () => {
+    const service = await fakeService(403, { message: '用户源接口只允许本机访问' })
+    const result = await callFeed(service.url)
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('news service answered 403: 用户源接口只允许本机访问')
+  }, 120_000)
   it('服务答 200 但形状不对：试取失败，不回空表', async () => {
     const service = await fakeService(200, { entries: [] })
     const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })

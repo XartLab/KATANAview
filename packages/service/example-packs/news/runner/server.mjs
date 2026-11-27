@@ -5,18 +5,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
+import { LIMIT_MAX, baseUrl, fetchFeed } from './client.mjs'
 import { FIELDS, asOfOf, incompleteOf, parseFeed } from './map.mjs'
 
 const NAME = 'News time stream'
-/** 新闻服务一页最多给这么多（newsnow fork 的 FEED_LIMIT_MAX）。 */
-const LIMIT_MAX = 200
-
-function baseUrl() {
-  const raw = process.env.NEWSNOW_URL
-  if (!raw) throw new Error('NEWSNOW_URL is not set')
-  return raw.replace(/\/+$/, '')
-}
-
 const server = new McpServer({ name: 'news-runner', version: '0.1.0' })
 server.registerTool(
   'feed',
@@ -34,12 +26,8 @@ server.registerTool(
     _meta: { 'katana/dataset': { id: 'news.feed', name: NAME, fields: FIELDS } },
   },
   async ({ limit, source }) => {
-    const url = new URL(`${baseUrl()}/api/feed`)
-    url.searchParams.set('limit', String(limit ?? LIMIT_MAX))
-    if (source) url.searchParams.set('source', source)
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`news service answered ${response.status}`)
-    const parsed = parseFeed(await response.json())
+    const base = baseUrl()
+    const parsed = parseFeed(await fetchFeed(base, { limit: limit ?? LIMIT_MAX, source }))
     const rows = parsed.rows
     const now = Date.now()
     return {
@@ -49,7 +37,7 @@ server.registerTool(
         fields: FIELDS,
         rows,
         source: {
-          provider: `newsnow fork at ${url.host}`,
+          provider: `newsnow fork at ${new URL(base).host}`,
           fallback: false,
           ...(incompleteOf(parsed) ? { incomplete: incompleteOf(parsed) } : {}),
         },
