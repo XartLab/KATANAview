@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import type { CSSProperties } from 'react'
 import type { DatasetStatus, GapStatus } from '../../connections/data-status'
 import { formatDate, formatDateTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { gapBins, refetchSpan } from './data-status-model'
 import { useOutcomeText } from './use-outcome-text'
@@ -34,6 +35,8 @@ export function DatasetDetail({
 }) {
   const { t } = useLingui()
   const outcomeText = useOutcomeText()
+  // 取数时刻按显示时区写：只为显示时区变了时重画，值不用（决策记录 0023）。
+  useDisplayZone()
   const span = refetchSpan(dataset.gaps)
   const bins = gapBins(dataset.gaps)
   const hidden = dataset.outcomesTotal - dataset.outcomes.length
