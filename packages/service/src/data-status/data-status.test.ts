@@ -7,7 +7,7 @@ import type { BackfillSource } from '../warehouse/backfill.ts'
 import { MS, makeBars } from '../warehouse/test-support.ts'
 import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
 import { parseRefetch, refetch, type DataStatusScope } from './route.ts'
-import { OUTCOME_LIMIT, readDataStatus } from './status.ts'
+import { OUTCOME_LIMIT, monthsOf, readDataStatus } from './status.ts'
 
 // 数据状态（#2377）：读的是仓库的覆盖、缺口、取数记录（同命令行 data:check 的那份逻辑）；「重新取」只补现有缺口，结果写进取数记录。
 // 2026-06 里：6/1 到 6/10 每天一根日线（加密 7×24），缺 6/4 一天；现在是 6/12 中午。
@@ -76,7 +76,13 @@ describe('数据状态', () => {
       light: 'warn',
     })
     expect(row.coverage).toMatchObject({ from: dayMs(1), to: dayMs(12) })
-    expect(row.gaps[0]).toMatchObject({ from: dayMs(4), to: dayMs(5), days: 1, position: 'middle' })
+    expect(row.gaps[0]).toMatchObject({
+      from: dayMs(4),
+      to: dayMs(5),
+      days: 1,
+      position: 'middle',
+      months: [{ month: '2026-06', days: 1 }],
+    })
   })
 
   it('没有缺口是 ok；仓库是空的没有行', async () => {
@@ -113,6 +119,17 @@ describe('数据状态', () => {
     const [row] = (await readDataStatus(warehouse, () => NOW)).datasets
     expect(row.outcomes.length).toBeLessThanOrEqual(OUTCOME_LIMIT)
     expect(row.outcomesTotal).toBeGreaterThanOrEqual(row.outcomes.length)
+  })
+})
+
+describe('缺的交易日按月数', () => {
+  it('跨月的缺口按月分开，合计等于缺的天数', () => {
+    const days = [29, 30, 31].map((d) => BigInt(Date.UTC(2026, 4, d)) * MS).concat([1, 2].map((d) => day(d)))
+    expect(monthsOf(days)).toEqual([
+      { month: '2026-05', days: 3 },
+      { month: '2026-06', days: 2 },
+    ])
+    expect(monthsOf([])).toEqual([])
   })
 })
 

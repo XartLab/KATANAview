@@ -42,6 +42,8 @@ export type GapStatus = {
   to: number
   /** 缺几个交易日（按交易日历，不是日历天）。 */
   days: number
+  /** 缺的交易日按 UTC 月分开数（YYYY-MM → 天数，升序，合计等于 days）：界面的分布条按它画。 */
+  months: { month: string; days: number }[]
   /** tail：在已存的最后一段之后；middle：夹在已存的两段中间。 */
   position: 'tail' | 'middle'
   lastFetch: GapFetchStatus
@@ -89,6 +91,18 @@ function outcomeStatus(outcome: FetchOutcome): OutcomeStatus {
   }
 }
 
+/** 缺的日子（每天一个起点，纳秒，升序）按 UTC 月数一遍。 */
+export function monthsOf(days: readonly bigint[]): { month: string; days: number }[] {
+  const out: { month: string; days: number }[] = []
+  for (const day of days) {
+    const month = new Date(ms(day)).toISOString().slice(0, 7)
+    const last = out[out.length - 1]
+    if (last?.month === month) last.days++
+    else out.push({ month, days: 1 })
+  }
+  return out
+}
+
 export const datasetId = (series: { schema: string; instrument: string }) => `${series.schema}|${series.instrument}`
 
 export function lightOf(lastFetch: OutcomeStatus | null, gapCount: number): DatasetLight {
@@ -108,10 +122,12 @@ export async function datasetStatus(
   const last = coverage[coverage.length - 1]
   const gaps = found.map((gap: Interval): GapStatus => {
     const fetch = gapFetchOf(series, recorded, gap)
+    const days = expectedDays(calendar, gap.from, gap.to)
     return {
       from: ms(gap.from),
       to: ms(gap.to),
-      days: expectedDays(calendar, gap.from, gap.to).length,
+      days: days.length,
+      months: monthsOf(days),
       position: last && gap.to >= last.to ? 'tail' : 'middle',
       lastFetch: fetch.kind === 'none' ? fetch : { kind: fetch.kind, outcome: outcomeStatus(fetch.outcome) },
     }
