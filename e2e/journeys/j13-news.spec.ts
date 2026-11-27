@@ -108,6 +108,8 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
   test.setTimeout(240_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
+  // 一屏 ≥ 30 行（规格第 13 节第 1 步）：行高 32px，加上工具条、过滤条，视口要比默认的高；第 1 步以后恢复，别的步骤照默认尺寸跑。
+  const viewport = page.viewportSize()
   const fake = await startFakeNewsnow()
   const dir = stagePack(fake.url)
   const packId = await packs.installPack(dir)
@@ -118,6 +120,7 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
     const rail = page.locator('.kc-news-rail')
 
     await test.step('1. 开新闻面板：行很多，有一行同时带「公告」「利好」「2 源」，面板里没有价格判断的词。', async () => {
+      await page.setViewportSize({ width: viewport?.width ?? 1440, height: 1700 })
       await setTime(page, lane, NOW)
       await openAndConnect(page)
       await page.getByRole('button', { name: '新建', exact: true }).first().click()
@@ -128,10 +131,25 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       await expect
         .poll(async () => Number(await items.first().getAttribute('aria-setsize')), { timeout: 15_000 })
         .toBeGreaterThanOrEqual(30)
+      // 「≥ 30 行可见」是真的看得见：数落在列表可视区里的行（预渲染在可视区外的不算）。
+      await expect
+        .poll(
+          () =>
+            scroller.evaluate((el) => {
+              const area = el.getBoundingClientRect()
+              return [...el.querySelectorAll('li.k-news-item')].filter((row) => {
+                const box = row.getBoundingClientRect()
+                return box.height > 0 && box.top >= area.top - 1 && box.bottom <= area.bottom + 1
+              }).length
+            }),
+          { timeout: 15_000 },
+        )
+        .toBeGreaterThanOrEqual(30)
       const both = items.filter({ hasText: '公告' }).filter({ hasText: '利好' }).filter({ hasText: '2 源' })
       await expect(both.first()).toBeVisible()
       await expect(panel).not.toContainText(BANNED)
       await shot(page, testInfo, 'step1-news-panel')
+      if (viewport) await page.setViewportSize(viewport)
     })
 
     await test.step('2. 影响类型选「公告」：服务收到 impact=公告，列表每行都带「公告」。', async () => {
@@ -179,6 +197,10 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       fake.use('after')
       await setTime(page, lane, NOW + 61_000)
       // 面板按数据集清单的间隔（60 秒）重取：新条目并进已有的行，最新的在最上面。
+      // 刷新用的是浏览器里的真计时器（setTimeout 60 秒），这里最多等 120 秒。独立审建议改成 page.clock.install + runFor(61_000)：
+      // 没改，因为 clock.install 会把页面里所有计时器（图表的 rAF、Radix 的进出场动画、各处的防抖）换成假钟，
+      // 而每条流程的 openApp 已经用 setFixedTime 冻结 Date（journeys/app.ts），两者并用对这条流程其余步骤的影响
+      // 本机没法在浏览器里验（云端装不上 KatanaUI），等升版后在 CI 上单独试一条再换。
       await expect(items.first()).toContainText('Katana E2E 样例条目 6', { timeout: 120_000 })
       await shot(page, testInfo, 'step4-new-items')
     })
@@ -303,6 +325,13 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       await expect(rail.locator(`[data-news-key="${inside}"]`)).toHaveAttribute('aria-current', 'true')
       await shot(page, testInfo, 'step7-agent-summary')
     })
+    // 假服务没录到的请求会回 500，界面上只是一句「取数失败」、对应的步骤未必红：这里让「没录到」自己变红
+    //（运行器多发了一种请求、或日期区间超出录下的那一档时，在这里看得见是哪一个）。
+    expect(
+      fake.received
+        .filter((request) => !request.recorded)
+        .map((request) => `${request.path} ${JSON.stringify(request.query)}`),
+    ).toEqual([])
   } finally {
     await packs.removePack(packId).catch(() => {})
     await fake.close()
