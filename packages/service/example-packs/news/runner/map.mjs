@@ -42,7 +42,8 @@ export function parseFeed(payload) {
       source: String(item.sourceName ?? item.sourceId ?? ''),
       sourceId: String(item.sourceId ?? ''),
       title,
-      url: typeof item.url === 'string' ? item.url : '',
+      // 服务只给 http / https 链接，其余是 null（service.ts 的 safeUrl）；缺链接就是 null，不写空串（数据集的格子允许 null）
+      url: typeof item.url === 'string' && item.url !== '' ? item.url : null,
       timeBasis: item.pubDate !== null && item.feedTs === item.pubDate ? 'published' : 'firstSeen',
       key: `${item.sourceId}:${item.itemId}`,
     })

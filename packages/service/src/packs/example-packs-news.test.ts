@@ -133,6 +133,18 @@ describe('新闻样板包的映射', () => {
     expect(row.time).toBe(ths.firstSeenAt)
     expect(row.timeBasis).toBe('firstSeen')
   })
+  it('服务没给链接（null）：url 列是 null，不是空串', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const [ths] = (await fixture()).items
+    // 在真实条目上改：service.ts 的 safeUrl 对非 http(s) 链接给 null
+    const rows = parseFeed({
+      items: [
+        { ...ths, url: null },
+        { ...ths, url: '' },
+      ],
+    }).rows
+    expect(rows.map((row: { url: unknown }) => row.url)).toEqual([null, null])
+  })
   it('没有 cleanTitle 就退回 title；缺标题或缺时间的丢掉，并数出丢了几条', async () => {
     const { parseFeed, incompleteOf } = await load('runner/map.mjs')
     const [ths] = (await fixture()).items
