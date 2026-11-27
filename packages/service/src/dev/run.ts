@@ -31,6 +31,7 @@ import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { chatModelFromEnv } from '../chat/config.ts'
 import { createChatService } from '../chat/route.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
+import { createMainDataStatus } from '../data-status/route.ts'
 import { createInboxService } from '../inbox/route.ts'
 import { createTasksService, type TasksService } from '../tasks/route.ts'
 import { createMcpService } from '../mcp/service.ts'
@@ -453,6 +454,11 @@ async function main() {
     network,
     chat,
     inbox,
+    dataStatus: createMainDataStatus({
+      warehouse: history.warehouse,
+      sourceOf: history.sourceOf,
+      ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
+    }),
     tasks: tasksService,
     pageCalls,
     mcp: mcpService,

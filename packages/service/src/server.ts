@@ -29,6 +29,7 @@ import type { AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
+import { routeDataStatus, type DataStatusService } from './data-status/route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
 import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
 import { routeResearch } from './research/route.ts'
@@ -78,6 +79,8 @@ export type ServiceOptions = {
   chat?: ChatService
   /** 收件箱（#1915 第四刀），挂在 /inbox；不给就没有这一族路由。 */
   inbox?: InboxService
+  /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」，挂在 /data-status；不给就没有这一族路由。 */
+  dataStatus?: DataStatusService
   /** 无人值守任务（#1915 第五刀），挂在 /tasks；不给就没有这一族路由。 */
   tasks?: TasksService
   /** 页面待执行队列（#451，决策记录 0060），挂在 /page-calls；不给就没有这一族路由。任务与 MCP 的工具调用都停在这里等页面执行。 */
@@ -260,6 +263,8 @@ export function createService(options: ServiceOptions): Service {
     if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
     if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
     if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeDataStatus(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
+      return
     if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))
       return
     if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return

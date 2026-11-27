@@ -9,6 +9,7 @@ import {
   formatCell,
   previewParams,
   type CustomFailure,
+  type ImportPreview as Incoming,
   type CustomPreview,
   type CustomSourcesClient,
   type CustomSourceSummary,
@@ -16,6 +17,7 @@ import {
 import { Button } from '../ui/Button'
 import { CapabilityTable } from './CapabilityTable'
 import { CustomVenues } from './CustomVenues'
+import { ImportPreview } from './ImportPreview'
 import { Select } from '../ui/Select'
 import { inputClass } from '../ui/TextInput'
 import { TextInput } from '../ui/TextInput'
@@ -59,6 +61,8 @@ export function CustomSourceEditor({
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>(null)
+  // 新加时选了文件：先预览（#2377），载入前不动文本框。
+  const [incoming, setIncoming] = useState<{ text: string; preview: Incoming } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   // 选项跟着配置原文走：选过的还在配置里就用它，不在了（或还没选）用配置里的第一个。
@@ -131,7 +135,27 @@ export function CustomSourceEditor({
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (file) setText(await file.text())
+    if (!file) return
+    const content = await file.text()
+    if (editing !== null) return setText(content)
+    await previewIncoming(content)
+  }
+
+  // 预览不过（配置有问题）也把原文放进文本框：用户要的是改，不是被挡在外面。
+  const previewIncoming = async (content: string, id?: string) => {
+    setBusy(true)
+    setOutcome(null)
+    const result = await client.importPreview(id === undefined ? { text: content } : { text: content, id })
+    setBusy(false)
+    if (result.ok) {
+      setIncoming({ text: content, preview: result.value })
+      return
+    }
+    if (id === undefined) {
+      setIncoming(null)
+      setText(content)
+    }
+    setOutcome({ kind: 'failure', failure: result })
   }
 
   return (
@@ -221,6 +245,18 @@ export function CustomSourceEditor({
         )}
         {busy && <span className="k-help">{t`正在问本机服务…`}</span>}
       </div>
+      {incoming && (
+        <ImportPreview
+          preview={incoming.preview}
+          busy={busy}
+          onRename={(id) => void previewIncoming(incoming.text, id)}
+          onLoad={() => {
+            setText(incoming.preview.text)
+            setIncoming(null)
+          }}
+          onDismiss={() => setIncoming(null)}
+        />
+      )}
       {outcome?.kind === 'failure' && <FailureNote failure={outcome.failure} />}
       {outcome?.kind === 'preview' && <PreviewTable preview={outcome.preview} />}
       {editing && (editing.schemas?.length ?? 0) > 0 && <CapabilityTable source={editing} />}
