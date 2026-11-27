@@ -128,24 +128,28 @@ describe('待确认：超时自动撤回', () => {
   const fixedClock = (controller: Awaited<ReturnType<typeof setup>>['controller']) =>
     Math.min(...controller.pendingItems().map((item) => item.submittedAt))
 
-  it('没到点的不动；到点的动作与台账补录撤回，原因写明是超时，Agent 读得到；订单不动，仍等人或服务端过期', async () => {
+  it('没到点的不动；到点的只撤动作，原因写明是超时、Agent 读得到；订单与台账补录不动，留给人和服务端', async () => {
     const { controller, agent, widgetId, submitAll, settle } = await setup()
     const ids = await submitAll()
     expect(await controller.expirePending(fixedClock(controller) + PENDING_TIMEOUT_MS - 60_000)).toBe(0)
     expect(controller.pendingItems().filter((item) => item.state === 'pending')).toHaveLength(3)
 
-    expect(await controller.expirePending(later(PENDING_TIMEOUT_MS))).toBe(2)
+    expect(await controller.expirePending(later(PENDING_TIMEOUT_MS))).toBe(1)
     await settle()
-    expect(controller.pendingItems().filter((item) => item.state === 'pending')).toEqual([
-      expect.objectContaining({ id: ids.order, kind: 'order' }),
-    ])
+    expect(
+      controller
+        .pendingItems()
+        .filter((item) => item.state === 'pending')
+        .map((item) => item.id)
+        .sort(),
+    ).toEqual([ids.batch, ids.order].sort())
     expect(hidden(controller, widgetId)).toEqual([])
     const outcomes = Object.fromEntries(agent.pending().map((item) => [item.kind, [item.state, item.outcome]]))
     expect(outcomes.action).toEqual(['rejected', '超过 10 分钟没人处理，已自动撤回'])
     expect(outcomes.order?.[0]).toBe('pending')
-    // 台账批次被拒就是去掉，不留记录
-    expect(controller.pendingItems().find((item) => item.id === ids.batch)).toBeUndefined()
-    // 撤回了就不能再接受；订单还能接受（这里不接，只看没被撤）
+    // 台账补录还在、还能由人接受（它是会计记录，不自动去掉）
+    expect(await controller.acceptPending(ids.batch)).toMatchObject({ ok: true })
+    // 撤回了就不能再接受
     expect(await controller.acceptPending(ids.action)).toMatchObject({ ok: false })
     // 再查一遍没有新的可撤（幂等，开着几个标签页各查也不要紧）
     expect(await controller.expirePending(later(PENDING_TIMEOUT_MS))).toBe(0)
@@ -155,7 +159,7 @@ describe('待确认：超时自动撤回', () => {
     const { controller, widgetId, submitAll } = await setup()
     const ids = await submitAll()
     expect(await controller.acceptPending(ids.action)).toMatchObject({ ok: true })
-    expect(await controller.expirePending(later(PENDING_TIMEOUT_MS))).toBe(1)
+    expect(await controller.expirePending(later(PENDING_TIMEOUT_MS))).toBe(0)
     expect(hidden(controller, widgetId)).toEqual(['screenshot'])
     expect(controller.pendingItems().find((item) => item.id === ids.action)).toMatchObject({ state: 'accepted' })
   })

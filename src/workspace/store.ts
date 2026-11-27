@@ -2012,7 +2012,7 @@ export function createConsoleController(
     rejectPending: (id: string): Promise<ActionResult> => decidePending(id, 'reject'),
     /**
      * 等得太久没人处理的待确认自动撤回（H04，PENDING_TIMEOUT_MS）：走的是人点「拒绝」同一条路，原因写明是超时，Agent 在 pending() 里读得到。
-     * 返回这次撤回了几条。订单不撤（服务那头 1 小时过期管它，决策记录 0029）；接受了正在执行的不动；撤回失败（服务没连上）留着，下一轮再试。
+     * 返回这次撤回了几条。只撤动作：订单归服务那头的 1 小时过期（决策记录 0029），台账补录留给人；接受了正在执行的不动；撤回失败（服务没连上）留着，下一轮再试。
      */
     expirePending: async (at: number = Date.now()): Promise<number> => {
       const minutes = Math.round(PENDING_TIMEOUT_MS / 60_000)
