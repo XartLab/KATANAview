@@ -12,8 +12,10 @@ import {
   serializeWorkspaceState,
   WORKSPACE_VERSION,
   type ConsoleWorkspace,
+  type LegacyBoard,
   type WorkspaceState,
 } from '../workspace/model'
+import { bindBoards, withBoards } from '../workspace/workspace-file'
 import { usePackBoards } from '../workspace/pack-boards'
 import type { ConsoleController } from '../workspace/store'
 import { isBuilt } from '../panels/registry'
@@ -79,7 +81,8 @@ export function WorkspaceManagerDialog({
     const snapshot: WorkspaceState = {
       version: WORKSPACE_VERSION,
       activeWorkspaceId: selected.id,
-      workspaces: [selected],
+      // 研究白板的内容在白板文档里，导出时带进文件（workspace-file.ts），换台电脑导入还在。
+      workspaces: [withBoards(selected, controller.store.state.prefs.whiteboards)],
     }
     try {
       const url = URL.createObjectURL(new Blob([serializeWorkspaceState(snapshot)], { type: 'application/json' }))
@@ -110,10 +113,29 @@ export function WorkspaceManagerDialog({
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    const imported = decodeWorkspaceState(await file.text())
-    const source =
+    const legacy: LegacyBoard[] = []
+    const imported = decodeWorkspaceState(await file.text(), legacy)
+    const picked =
       imported?.workspaces.find((item) => item.id === imported.activeWorkspaceId) ?? imported?.workspaces[0]
+    // 文件里研究白板面板带着的白板内容建成文档（不受份数上限挡，不丢），面板改成看新文档。
+    const created = new Map<string, string>()
+    if (picked) {
+      const inPicked = new Set(picked.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id)))
+      for (const board of legacy.filter((item) => inPicked.has(item.widgetId))) {
+        const result = controller.whiteboardAction({
+          type: 'create',
+          name: board.title,
+          board: board.board,
+          keep: true,
+        })
+        if (result.ok && result.id) created.set(board.widgetId, result.id)
+        else log.error('workspace', `导入的研究白板没能建成白板文档：${result.ok ? '' : result.message}`)
+      }
+    }
+    const source = picked ? bindBoards(picked, created) : undefined
     const id = source ? controller.importWorkspaceTab(`ws-${crypto.randomUUID()}`, source) : null
+    // 工作区没导进来（满了）：刚为它建的白板文档也撤掉，不留没人看的文档。
+    if (!id) for (const boardId of created.values()) controller.whiteboardAction({ type: 'remove', id: boardId })
     if (!id) {
       log.warn('workspace', `导入工作区失败：${file.name} 无法读取，或已达到 ${MAX_WORKSPACES} 个工作区上限`)
       setMessage(t`文件无法读取，或已达到 ${plural(MAX_WORKSPACES, { other: '# 个工作区' })}上限。原工作区未改动。`)

@@ -6,11 +6,21 @@ import { createAgentApi } from '../agent/bridge'
 import { activateLocale } from '../i18n/i18n'
 import {
   applyWhiteboardDocAction,
+  decodeWhiteboardDocs,
   MAX_WHITEBOARD_DOCS,
   sortedByRecent,
   type WhiteboardDoc,
 } from '../panels/kit/whiteboard-docs'
-import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
+import {
+  decodeWorkspaceState,
+  emptyWorkspaceState,
+  serializeWorkspaceState,
+  WORKSPACE_STORAGE_KEY,
+  WORKSPACE_VERSION,
+  type LegacyBoard,
+  type StoragePort,
+} from './model'
+import { bindBoards, withBoards } from './workspace-file'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 
 // 白板文档（#2404）：内容在个人偏好里的独立文档，面板只存 boardId；旧存档里面板上的 board 读档时转成文档；同一份文档开在几处是同一份。
@@ -124,5 +134,62 @@ describe('同一份文档开在两处', () => {
     // 按文档编号读
     expect(agent.whiteboardDoc(boardId)).toEqual(read)
     expect(agent.whiteboards()).toMatchObject([{ id: boardId, proposals: 1 }])
+  })
+})
+
+describe('不悄悄丢白板（审查补，#2404）', () => {
+  const doc = (n: number): WhiteboardDoc => ({
+    id: `wb-${n}`,
+    name: `白板 ${n}`,
+    board: { elements: [], proposals: [] },
+    createdAt: ctx.at,
+    updatedAt: ctx.at,
+  })
+
+  it('读偏好不按份数裁：超过上限的也都读回来', () => {
+    const many = Array.from({ length: MAX_WHITEBOARD_DOCS + 5 }, (_, i) => doc(i))
+    expect(decodeWhiteboardDocs(many)).toHaveLength(MAX_WHITEBOARD_DOCS + 5)
+  })
+
+  it('已有内容（旧存档、导入文件）新建时不受份数上限挡，名字撞了换一个', () => {
+    const full = Array.from({ length: MAX_WHITEBOARD_DOCS }, (_, i) => doc(i))
+    expect(applyWhiteboardDocAction(full, { type: 'create', name: 'x' }, ctx).ok).toBe(false)
+    const kept = applyWhiteboardDocAction(
+      full,
+      { type: 'create', name: '白板 1', board: { elements: [rect], proposals: [] }, keep: true },
+      ctx,
+    )
+    expect(kept.ok).toBe(true)
+    if (!kept.ok) return
+    expect(kept.list).toHaveLength(MAX_WHITEBOARD_DOCS + 1)
+    expect(kept.list.at(-1)!.name).not.toBe('白板 1')
+    expect(kept.list.at(-1)!.board.elements).toEqual([rect])
+  })
+
+  it('导出的工作区文件带白板内容，读回来能取出并指回新文档', async () => {
+    const data = new Map<string, string>()
+    const controller = await controllerOn(data)
+    const created = controller.whiteboardAction({
+      type: 'create',
+      name: '要带走的',
+      board: { elements: [rect], proposals: [] },
+    })
+    if (!created.ok || !created.id) throw new Error('建不了文档')
+    const workspace = controller.activeWorkspace()
+    const paneId = workspace.layout.panes[0].id
+    const widgetId = controller.addWidget(workspace.id, paneId, 'whiteboard', { boardId: created.id })!
+    const exported = serializeWorkspaceState({
+      version: WORKSPACE_VERSION,
+      activeWorkspaceId: workspace.id,
+      workspaces: [withBoards(controller.activeWorkspace(), controller.store.state.prefs.whiteboards)],
+    })
+    expect(exported).toContain('"board":{')
+
+    const legacy: LegacyBoard[] = []
+    const decoded = decodeWorkspaceState(exported, legacy)!
+    expect(legacy).toEqual([{ widgetId, title: '要带走的', board: { elements: [rect], proposals: [] } }])
+    const bound = bindBoards(decoded.workspaces[0], new Map([[widgetId, 'wb-new']]))
+    const panel = bound.layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.id === widgetId)!
+    expect(panel.config.settings.boardId).toBe('wb-new')
   })
 })

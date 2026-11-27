@@ -34,22 +34,19 @@ const isStamp = (value: unknown): value is string =>
 export const totalBytes = (docs: readonly WhiteboardDoc[]) =>
   docs.reduce((sum, doc) => sum + JSON.stringify(doc).length, 0)
 
-/** 偏好里读回来的文档：外形不对、id 重复的丢掉，超出份数与总大小的后面几份丢掉。 */
+/**
+ * 偏好里读回来的文档：外形不对、id 重复的丢掉。份数与总大小**不在读的时候裁**：上限只管新建与改动（applyWhiteboardDocAction），
+ * 已经存下来的（含旧存档转来、导入文件带来的）一份都不悄悄丢（不变量「不悄悄截断」）。
+ */
 export function decodeWhiteboardDocs(value: unknown): WhiteboardDoc[] {
   if (!Array.isArray(value)) return []
   const out: WhiteboardDoc[] = []
-  let bytes = 0
   for (const item of value) {
-    if (out.length >= MAX_WHITEBOARD_DOCS) break
     if (!item || typeof item !== 'object') continue
     const { id, name, board, createdAt, updatedAt } = item as Record<string, unknown>
     if (typeof id !== 'string' || id === '' || id.length > 64 || out.some((doc) => doc.id === id)) continue
     if (!isName(name) || !isBoard(board) || !isStamp(createdAt) || !isStamp(updatedAt)) continue
-    const doc: WhiteboardDoc = { id, name: name.trim(), board, createdAt, updatedAt }
-    const size = JSON.stringify(doc).length
-    if (bytes + size > MAX_WHITEBOARD_DOCS_BYTES) continue
-    bytes += size
-    out.push(doc)
+    out.push({ id, name: name.trim(), board, createdAt, updatedAt })
   }
   return out
 }
@@ -64,8 +61,11 @@ export function decodeWhiteboardRecents(value: unknown, docs: readonly Whiteboar
 }
 
 export type WhiteboardDocAction =
-  /** 新建一份（名字不给就起「白板 N」；board 给了就是带内容新建：放到白板、旧存档转文档用）。 */
-  | { type: 'create'; name?: string; board?: Board }
+  /**
+   * 新建一份（名字不给就起「白板 N」；board 给了就是带内容新建：放到白板、旧存档转文档、导入工作区文件用）。
+   * keep：旧存档转来、导入文件带来的已有内容，不受份数与总大小上限挡（挡了就是丢用户的东西）；名字撞了自动换一个。
+   */
+  | { type: 'create'; name?: string; board?: Board; keep?: boolean }
   | { type: 'rename'; id: string; name: string }
   | { type: 'remove'; id: string }
   /** 记成刚用过（白板下拉里切到它、命令行里打开它）：只动「最近」，不动文档。 */
@@ -100,9 +100,11 @@ export function applyWhiteboardDocAction(
   const tooBig = { ok: false, message: t`白板文档合起来太大了，先删掉几份不用的` } as const
   switch (action.type) {
     case 'create': {
-      if (list.length >= MAX_WHITEBOARD_DOCS)
+      const keep = action.keep === true
+      if (!keep && list.length >= MAX_WHITEBOARD_DOCS)
         return { ok: false, message: t`白板满了（最多 ${MAX_WHITEBOARD_DOCS} 份），先删几份` }
-      const name = (action.name ?? '').trim() || defaultName(list)
+      const wanted = (action.name ?? '').trim().slice(0, keep ? MAX_WHITEBOARD_NAME : undefined)
+      const name = wanted && !(keep && taken(list, wanted)) ? wanted : defaultName(list)
       if (!isName(name)) return { ok: false, message: t`名字要是 1 到 ${MAX_WHITEBOARD_NAME} 个字` }
       if (taken(list, name)) return { ok: false, message: t`已经有叫「${name}」的白板` }
       if (action.board !== undefined && !isBoard(action.board))
@@ -112,7 +114,7 @@ export function applyWhiteboardDocAction(
         ...list,
         { id, name, board: action.board ?? EMPTY_BOARD, createdAt: context.at, updatedAt: context.at },
       ]
-      return totalBytes(next) > MAX_WHITEBOARD_DOCS_BYTES ? tooBig : { ok: true, list: next, id }
+      return !keep && totalBytes(next) > MAX_WHITEBOARD_DOCS_BYTES ? tooBig : { ok: true, list: next, id }
     }
     case 'rename': {
       if (!list.some((doc) => doc.id === action.id)) return missing

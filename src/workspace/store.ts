@@ -1642,12 +1642,11 @@ export function createConsoleController(
   }
 
   // 旧存档里面板上的白板（#2404 之前）转成白板文档：读档时转一次，面板改成只存 boardId，旧字段不再写回。
-  // 转不成（文档满了、太大）的丢掉并写一条日志：不为它留旧字段。
+  // 已有的内容不受份数与总大小上限挡（keep），一份都不丢；转不成只会是外形不对（读档时已校验过，不该发生），写一条错误日志。
   for (const legacy of read.legacyBoards) {
-    const named = legacy.title ? presenter.docAction({ type: 'create', name: legacy.title, board: legacy.board }) : null
-    const created = named?.ok ? named : presenter.docAction({ type: 'create', board: legacy.board })
+    const created = presenter.docAction({ type: 'create', name: legacy.title, board: legacy.board, keep: true })
     if (created.ok && created.id) presenter.bind(legacy.widgetId, created.id)
-    else log.warn('workspace', `旧存档里的研究白板没能转成白板文档：${created.ok ? '' : created.message}`)
+    else log.error('workspace', `旧存档里的研究白板没能转成白板文档：${created.ok ? '' : created.message}`)
   }
 
   return {
