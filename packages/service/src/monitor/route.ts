@@ -8,7 +8,7 @@
 //   POST   /monitor/ashare/<id>              {…要改的字段} → 规则（改了从这一刻起重新看）；DELETE /monitor/ashare/<id>
 //   POST   /monitor/ashare-groups/<分组 id>  {name, symbols} 自选分组的成员变了，页面同步上来；回 {updated}（受影响的规则数）
 //   POST   /monitor/silences                 {from, to, code?, subject?, note?} → 静默；DELETE /monitor/silences/<id>
-//   POST   /monitor/destinations             {name, url, preset, chatId?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
+//   POST   /monitor/destinations             {name, url, preset, chatId?} 或邮件 {name, preset: 'email', email: {host, port, security, username, from, to}, password} → 渠道（回里没有 url 与密码）；DELETE /monitor/destinations/<id>
 //   POST   /monitor/destinations/<id>/enabled {enabled}       开关
 //   POST   /monitor/destinations/<id>/test                    发一条测试消息，回 {ok, reason?}
 // 错误回答是 {error} 加状态码：400 invalid（含渠道地址不合规的原因）、404 not_found、409/507 too_many、503 vault_unavailable。过的关同别的接口：Host、Origin、Bearer token（access.ts）。
@@ -134,13 +134,33 @@ export async function routeMonitor(
     if (kind === 'destinations') {
       if (method === 'POST' && parts.length === 1) {
         const body = await readJson(request, MAX_BODY)
-        if (
-          !isRecord(body) ||
-          typeof body.name !== 'string' ||
-          typeof body.url !== 'string' ||
-          typeof body.preset !== 'string'
-        )
+        if (!isRecord(body) || typeof body.name !== 'string' || typeof body.preset !== 'string')
           return reply(400, { error: 'invalid' })
+        // 邮件：服务器、端口、连接方式、登录名、发件人、收件人是配置，密码单独给（进保险箱）；字段的取值由存储里的 checkEmail 查。
+        if (body.preset === 'email') {
+          const { email, password } = body
+          if (
+            !isRecord(email) ||
+            typeof password !== 'string' ||
+            typeof email.host !== 'string' ||
+            typeof email.port !== 'number' ||
+            typeof email.security !== 'string' ||
+            typeof email.username !== 'string' ||
+            typeof email.from !== 'string' ||
+            !Array.isArray(email.to) ||
+            email.to.some((item) => typeof item !== 'string')
+          )
+            return reply(400, { error: 'invalid' })
+          return added(
+            service.destinations.addDestination({
+              name: body.name,
+              preset: 'email',
+              email: email as never,
+              password,
+            }),
+          )
+        }
+        if (typeof body.url !== 'string') return reply(400, { error: 'invalid' })
         return added(
           service.destinations.addDestination({
             name: body.name,
