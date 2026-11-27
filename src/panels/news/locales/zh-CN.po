@@ -156,6 +156,10 @@ msgid "方向"
 msgstr "方向"
 
 #: src/panels/news/NewsBody.tsx
+msgid "无"
+msgstr "无"
+
+#: src/panels/news/NewsBody.tsx
 msgid "暂停"
 msgstr "暂停"
 
@@ -191,8 +195,16 @@ msgid "没能复制：浏览器不让写剪贴板"
 msgstr "没能复制：浏览器不让写剪贴板"
 
 #: src/panels/news/NewsBody.tsx
+msgid "添加过滤"
+msgstr "添加过滤"
+
+#: src/panels/news/NewsBody.tsx
 msgid "清除来源"
 msgstr "清除来源"
+
+#: src/panels/news/NewsBody.tsx
+msgid "移除"
+msgstr "移除"
 
 #: src/panels/news/NewsBody.tsx
 msgid "继续"
@@ -212,8 +224,16 @@ msgid "跟随品种：只看联动组当前品种的新闻"
 msgstr "跟随品种：只看联动组当前品种的新闻"
 
 #: src/panels/news/NewsBody.tsx
+msgid "过滤"
+msgstr "过滤"
+
+#: src/panels/news/NewsBody.tsx
 msgid "重新载入"
 msgstr "重新载入"
+
+#: src/panels/news/NewsBody.tsx
+msgid "重置"
+msgstr "重置"
 
 #: src/panels/news/NewsBody.tsx
 msgid "重要"

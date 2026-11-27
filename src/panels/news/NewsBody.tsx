@@ -215,6 +215,7 @@ export function NewsBody({ ctx }: { ctx: PanelContext }) {
           ago: (seconds: number) => agoText(seconds, t),
           absolute: (time: number) => formatDateTime(time, zone),
           important: t`重要`,
+          facets: { group: t`过滤`, add: t`添加过滤`, reset: t`重置`, remove: t`移除`, none: t`无` },
           empty: t`没有符合条件的新闻`,
           sourceCount: (n: number) => t`${n} 源`,
           alsoFrom: (names: readonly string[]) => t`另见：${names.join(', ')}`,

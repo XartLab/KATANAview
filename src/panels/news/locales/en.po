@@ -156,6 +156,10 @@ msgid "方向"
 msgstr "Direction"
 
 #: src/panels/news/NewsBody.tsx
+msgid "无"
+msgstr "None"
+
+#: src/panels/news/NewsBody.tsx
 msgid "暂停"
 msgstr "Pause"
 
@@ -191,8 +195,16 @@ msgid "没能复制：浏览器不让写剪贴板"
 msgstr "Could not copy: the browser blocked clipboard access"
 
 #: src/panels/news/NewsBody.tsx
+msgid "添加过滤"
+msgstr "Add filter"
+
+#: src/panels/news/NewsBody.tsx
 msgid "清除来源"
 msgstr "Clear sources"
+
+#: src/panels/news/NewsBody.tsx
+msgid "移除"
+msgstr "Remove"
 
 #: src/panels/news/NewsBody.tsx
 msgid "继续"
@@ -212,8 +224,16 @@ msgid "跟随品种：只看联动组当前品种的新闻"
 msgstr "Follow symbol: show news for the linked symbol only"
 
 #: src/panels/news/NewsBody.tsx
+msgid "过滤"
+msgstr "Filter"
+
+#: src/panels/news/NewsBody.tsx
 msgid "重新载入"
 msgstr "Reload"
+
+#: src/panels/news/NewsBody.tsx
+msgid "重置"
+msgstr "Reset"
 
 #: src/panels/news/NewsBody.tsx
 msgid "重要"
