@@ -1,8 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { alertOf, filterScan, parseScanConditions, passes, type ScanCondition } from './scan-model'
+import {
+  alertOf,
+  applyRanges,
+  changePercent,
+  chunk,
+  columnValue,
+  filterScan,
+  formatCnAmount,
+  groupFailures,
+  parseRanges,
+  parseScanConditions,
+  passes,
+  readAsOf,
+  type ScanCondition,
+  type ScanHit,
+} from './scan-model'
 
-const row = (values: (number | null)[], previous: (number | null)[]) => ({ symbol: 'X', time: 0, values, previous })
+const last = {
+  open: 10,
+  high: 11,
+  low: 9,
+  close: 10.5,
+  volume: 1000,
+  prevClose: 10 as number | null,
+  amount: 2.5e8 as number | null,
+}
+const row = (values: (number | null)[], previous: (number | null)[], over: Partial<ScanHit> = {}): ScanHit => ({
+  symbol: 'X',
+  name: null,
+  time: 0,
+  values,
+  previous,
+  last,
+  ...over,
+})
 
 describe('脚本扫描的条件', () => {
   it('高于、低于比这一根；上穿、下穿要前一根在另一边', () => {
@@ -28,11 +60,11 @@ describe('脚本扫描的条件', () => {
 
   it('全部条件都满足才留；取不到数据的行另交', () => {
     const { hits, failed } = filterScan(
-      [row([5], [4]), row([15], [14]), { symbol: 'Y', error: 'no_bars' }],
+      [row([5], [4]), row([15], [14]), { symbol: 'Y', name: null, error: 'no_bars' }],
       [{ output: 0, op: 'above', target: { kind: 'value', value: 10 } }],
     )
     expect(hits.map((hit) => hit.values[0])).toEqual([15])
-    expect(failed).toEqual([{ symbol: 'Y', error: 'no_bars' }])
+    expect(failed).toEqual([{ symbol: 'Y', name: null, error: 'no_bars' }])
   })
 
   it('设置里的 JSON：坏的项丢掉', () => {
@@ -52,5 +84,66 @@ describe('脚本扫描的条件', () => {
       price: 3,
     })
     expect(alertOf({ output: 0, op: 'crossUp', target: { kind: 'output', index: 1 } })).toBeNull()
+  })
+})
+
+describe('A 股扫描的读数与范围', () => {
+  it('涨跌幅按前收算，前收不知道是 null；成交额写成万 / 亿', () => {
+    expect(changePercent({ close: 11, prevClose: 10 })).toBeCloseTo(10)
+    expect(changePercent({ close: 11, prevClose: null })).toBeNull()
+    expect(changePercent({ close: 11, prevClose: 0 })).toBeNull()
+    expect(formatCnAmount(2.5e8)).toBe('2.50亿')
+    expect(formatCnAmount(12_345_678)).toBe('1234.57万')
+    expect(formatCnAmount(900)).toBe('900')
+    expect(formatCnAmount(null)).toBe('—')
+  })
+
+  it('数值范围：两端含；缺值的行设了范围就不留；成交额按亿', () => {
+    const rows = [
+      row([1], [0], { symbol: 'A', last: { ...last, close: 5, amount: 1e8 } }),
+      row([2], [0], { symbol: 'B', last: { ...last, close: 15, amount: null } }),
+      row([null], [0], { symbol: 'C', last: { ...last, close: 25, amount: 5e8 } }),
+    ]
+    const ids = (ranges: Parameters<typeof applyRanges>[1]) => applyRanges(rows, ranges).map((hit) => hit.symbol)
+    expect(ids([{ column: 'close', min: 5, max: 15 }])).toEqual(['A', 'B'])
+    expect(ids([{ column: 'amount', min: 1, max: null }])).toEqual(['A', 'C'])
+    expect(ids([{ column: 'out0', min: 0, max: null }])).toEqual(['A', 'B'])
+    expect(ids([{ column: 'close', min: null, max: null }])).toEqual(['A', 'B', 'C'])
+    expect(columnValue(rows[0], 'amount')).toBe(1)
+  })
+
+  it('范围从设置里读：坏的与重复的列丢掉', () => {
+    const text = JSON.stringify([
+      { column: 'close', min: 1, max: 'x' },
+      { column: 'close', min: 2, max: 3 },
+      { column: 'bogus', min: 1, max: 2 },
+      { column: 'out2', min: null, max: 4 },
+    ])
+    expect(parseRanges(text)).toEqual([
+      { column: 'close', min: 1, max: null },
+      { column: 'out2', min: null, max: 4 },
+    ])
+    expect(parseRanges('{')).toEqual([])
+  })
+
+  it('历史日期：空是最新，格式或日历不对是不行（不悄悄当最新去扫）', () => {
+    expect(readAsOf('')).toEqual({ ok: true, asOf: null })
+    expect(readAsOf('2026-11-20')).toEqual({ ok: true, asOf: '2026-11-20' })
+    expect(readAsOf('2026-02-30')).toEqual({ ok: false })
+    expect(readAsOf('20261120')).toEqual({ ok: false })
+  })
+
+  it('分批与失败分组', () => {
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]])
+    expect(chunk([], 2)).toEqual([])
+    const groups = groupFailures([
+      { symbol: 'A', name: '甲', error: 'no_bar_on_date' },
+      { symbol: 'B', name: null, error: 'no_bar_on_date' },
+      { symbol: 'C', name: null, error: 'no_bars' },
+    ])
+    expect(groups.map((group) => [group.code, group.items])).toEqual([
+      ['no_bar_on_date', ['A 甲', 'B']],
+      ['no_bars', ['C']],
+    ])
   })
 })

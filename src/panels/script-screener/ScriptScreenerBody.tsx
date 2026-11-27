@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DataGrid, type GridColumn, type GridColumnLayout, type GridMenuEntry } from '@katana-ui/react/blocks'
+import {
+  DataGrid,
+  type GridColumn,
+  type GridColumnLayout,
+  type GridMenuEntry,
+  type SortSpec,
+} from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Plus, X } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { parseScript, type ScriptDefinition } from '../../analysis/script/definition'
 import { inputValues, scriptStudy } from '../../analysis/script/study'
@@ -13,20 +19,39 @@ import { research, type ScanRow } from '../../connections/research'
 import { SERVICE_PREFIX } from '../../connections/service-sources'
 import { liveSourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
+import { Checkbox } from '../../ui/Checkbox'
 import { NumberInput } from '../../ui/NumberInput'
 import { Select } from '../../ui/Select'
+import { TextInput } from '../../ui/TextInput'
+import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { watchlistName } from '../kit/watchlist-name'
 import {
   alertOf,
+  applyRanges,
+  changePercent,
+  chunk,
   filterScan,
+  formatCnAmount,
+  groupFailures,
+  parseRanges,
   parseScanConditions,
+  readAsOf,
+  readAsset,
+  readScope,
+  SCAN_ASSETS,
+  SCAN_BATCH,
   SCAN_OPS,
+  SCAN_SCOPES,
+  type RangeColumn,
+  type RangeFilter,
+  type ScanAsset,
   type ScanCondition,
   type ScanHit,
   type ScanOp,
+  type ScanScope,
 } from './scan-model'
 import '../../styles/script-screener.css'
 
@@ -41,7 +66,23 @@ export const SCAN_INTERVALS = ['M1', 'M5', 'M15', 'H1', 'H4', 'D'] as const
 
 type ScriptChoice = { id: string; title: string; script: string }
 
-type Result = { rows: ScanRow[]; definition: ScriptDefinition }
+type Result = {
+  rows: ScanRow[]
+  definition: ScriptDefinition
+  /** 实际看的交易日（只有日线有；服务按存档或 K 线定下来的）。 */
+  asOf: string | null
+  scope: ScanScope
+  /** 名单一共多少个品种（扫到哪了写在进度里）。 */
+  total: number
+  /** 没扫完（取消）：已扫了多少。 */
+  stoppedAt: number | null
+  note: string | null
+}
+
+type Progress = { done: number; total: number }
+
+/** 表里最多逐个列出多少个没算出来的品种（其余写「另有 N 个」，不悄悄丢）。 */
+const FAILED_LISTED = 12
 
 export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
@@ -50,9 +91,14 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const saved = useSelector(host.store, (state) => state.prefs.scripts)
   const [result, setResult] = useState<Result | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<Progress | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  const [sort, setSort] = useState<SortSpec | null>(null)
+  const [layoutOf, setLayoutOf] = useState<{ key: string; layout: GridColumnLayout[] } | null>(null)
+  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set())
+  const [addTo, setAddTo] = useState<string | null>(null)
+  const running = useRef<AbortController | null>(null)
 
   const scripts: ScriptChoice[] = [
     ...EXAMPLE_SCRIPTS.map((example) => ({
@@ -67,79 +113,234 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const choice = scripts.find((entry) => entry.id === settings.script) ?? scripts[0]
   const check = parseScript(choice.script)
   const definition = check.ok ? check.definition : null
-  const interval = typeof settings.interval === 'string' ? settings.interval : 'D'
+  const scope = readScope(settings.scope)
+  const asset = readAsset(settings.asset)
+  // 涨停池与全市场只有日线（存档与涨停池都是按日的）；自选列表可以选分钟周期。
+  const interval = scope !== 'list' ? 'D' : typeof settings.interval === 'string' ? settings.interval : 'D'
+  const asOfInput = readAsOf(settings.asOf)
   const conditions = parseScanConditions(settings.conditions).filter(
     (condition) => definition !== null && condition.output < definition.outputs.length,
   )
+  const ranges = parseRanges(settings.ranges)
   const set = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
   const setConditions = (next: readonly ScanCondition[]) => set('conditions', JSON.stringify(next))
+  const setRange = (column: RangeColumn, edge: 'min' | 'max', value: number | null) => {
+    const current = ranges.find((range) => range.column === column) ?? { column, min: null, max: null }
+    const next: RangeFilter = { ...current, [edge]: value }
+    set('ranges', JSON.stringify([...ranges.filter((range) => range.column !== column), next]))
+  }
   const symbols = (list?.items ?? []).flatMap((item) => (item.type === 'symbol' ? [item.ref] : []))
+  const target =
+    lists.find((entry) => entry.id === addTo) ?? lists.find((entry) => entry.id !== list?.id) ?? lists[0] ?? null
+
+  const stop = () => running.current?.abort()
 
   const scan = async () => {
-    if (!definition || !list) return
-    setBusy(true)
-    setProblem(null)
-    const def = scriptStudy(choice.script)
-    const inputs = def ? [...inputValues(definition, resolveInputs(def, {}))] : []
-    const targets = symbols.flatMap((symbol) => {
-      const source = liveSourceFor(symbol, connections)
-      return source && source.id.startsWith(SERVICE_PREFIX)
-        ? [{ source: source.id.slice(SERVICE_PREFIX.length), symbol }]
-        : []
-    })
-    const missing = symbols.filter((symbol) => !targets.some((target) => target.symbol === symbol))
-    const reply = await research.scan({
-      source: definition.source,
-      slots: definition.outputs.length,
-      inputs,
-      interval,
-      symbols: targets,
-    })
-    setBusy(false)
-    if (!reply.ok) {
-      setProblem(
-        reply.reason === 'absent'
-          ? t`没连上本机服务：扫描在本机服务里跑。`
-          : reply.reason === 'script'
-            ? t`脚本没跑成：${reply.message}`
-            : t`扫描没成：${reply.message}`,
-      )
+    if (!definition) return
+    if (!asOfInput.ok) {
+      setProblem(t`交易日的写法不对：要写成 2026-11-20 这样的日期；留空是最新。`)
       return
     }
+    const asOf = interval === 'D' ? asOfInput.asOf : null
+    const controller = new AbortController()
+    running.current = controller
+    setProblem(null)
+    setNote(null)
+    setChecked(new Set())
+    setResult(null)
+    const def = scriptStudy(choice.script)
+    const inputs = def ? [...inputValues(definition, resolveInputs(def, {}))] : []
+    const fail = (message: string) => {
+      setProblem(message)
+      setBusy(null)
+    }
+    // 名单：自选列表用列表里的品种（各自的数据源）；涨停池与全市场由服务按数据源给。
+    let members: { source: string; symbol: string; name: string | null }[] = []
+    let reportedAsOf: string | null = asOf
+    let universeNote: string | null = null
+    const missing: ScanRow[] = []
+    setBusy({ done: 0, total: 0 })
+    if (scope === 'list') {
+      for (const symbol of symbols) {
+        const source = liveSourceFor(symbol, connections)
+        if (source && source.id.startsWith(SERVICE_PREFIX))
+          members.push({ source: source.id.slice(SERVICE_PREFIX.length), symbol, name: null })
+        else missing.push({ symbol, name: null, error: 'no_source' })
+      }
+    } else {
+      // A 股的数据源：照一只沪市品种找连着的那个服务数据源。
+      const source = liveSourceFor('600000.XSHG', connections)
+      if (!source || !source.id.startsWith(SERVICE_PREFIX))
+        return fail(t`没有连接 A 股数据源：涨停池与全市场要从 A 股数据源取名单。`)
+      const dataSource = source.id.slice(SERVICE_PREFIX.length)
+      const reply = await research.universe(
+        { dataSource, universe: { kind: scope, asset }, ...(asOf ? { asOf } : {}) },
+        controller.signal,
+      )
+      if (controller.signal.aborted) return fail(t`已取消。`)
+      if (!reply.ok) return fail(reply.reason === 'absent' ? t`没连上本机服务：扫描在本机服务里跑。` : reply.message)
+      if (!reply.value.ok) return fail(reply.value.message || reply.value.error)
+      reportedAsOf = reply.value.asOf ?? asOf
+      universeNote = reply.value.note ?? null
+      members = reply.value.members.map((member) => ({ source: dataSource, ...member }))
+    }
+    const total = members.length + missing.length
+    if (members.length === 0 && missing.length === 0)
+      return fail(scope === 'limitUp' ? t`这一天的涨停池里没有品种。` : t`名单是空的，没有可扫的品种。`)
+    const rows: ScanRow[] = []
+    let stoppedAt: number | null = null
+    let done = missing.length
+    setBusy({ done, total })
+    for (const batch of chunk(members, SCAN_BATCH)) {
+      const reply = await research.scan(
+        {
+          source: definition.source,
+          slots: definition.outputs.length,
+          inputs,
+          interval,
+          ...(asOf ? { asOf } : {}),
+          symbols: batch,
+        },
+        controller.signal,
+      )
+      if (controller.signal.aborted) {
+        stoppedAt = done
+        break
+      }
+      if (!reply.ok) {
+        // 脚本编译不过、超时或服务回了错：整次停（已扫到的留着，写明停在哪）。
+        setProblem(
+          reply.reason === 'absent'
+            ? t`没连上本机服务：扫描在本机服务里跑。`
+            : reply.reason === 'script'
+              ? t`脚本没跑成：${reply.message}`
+              : t`扫描没成：${reply.message}`,
+        )
+        stoppedAt = done
+        break
+      }
+      rows.push(...reply.value)
+      done += batch.length
+      setBusy({ done, total })
+      setResult({
+        rows: [...rows, ...missing],
+        definition,
+        asOf: reportedAsOf,
+        scope,
+        total,
+        stoppedAt: done < total ? done : null,
+        note: universeNote,
+      })
+    }
+    running.current = null
+    setBusy(null)
+    if (rows.length === 0 && stoppedAt === null && missing.length === 0) return
     setResult({
-      rows: [...reply.value, ...missing.map((symbol) => ({ symbol, error: 'no_source' }))],
+      rows: [...rows, ...missing],
       definition,
+      asOf: reportedAsOf,
+      scope,
+      total,
+      stoppedAt,
+      note: universeNote,
     })
   }
 
-  if (lists.length === 0)
-    return (
-      <PanelState title={t`没有自选列表`}>
-        <p>{t`脚本扫描按自选列表扫：先建一张自选列表、放几个品种。`}</p>
-      </PanelState>
-    )
-
   const shown = result && result.definition.source === definition?.source ? result : null
-  const { hits, failed } = shown ? filterScan(shown.rows, conditions) : { hits: [], failed: [] }
+  const { hits: matched, failed } = shown ? filterScan(shown.rows, conditions) : { hits: [], failed: [] }
+  const hits = applyRanges(matched, ranges)
   const outputs = shown?.definition.outputs ?? []
-  const columns: GridColumn<ScanHit>[] = [
-    { id: 'symbol', rowHeader: true, text: (row) => row.symbol },
-    ...outputs.map((output, index): GridColumn<ScanHit> => ({
-      id: `out${index}`,
-      type: 'number',
-      text: (row) => valueText(row.values[index] ?? null),
-      render: (row) => (
-        <span data-output={index} style={{ color: output.color }}>
-          {valueText(row.values[index] ?? null)}
-        </span>
-      ),
-    })),
-  ]
-  const layout: GridColumnLayout[] = [
-    { id: 'symbol', label: t`品种 · ${hits.length}`, width: 200, visible: true },
-    ...outputs.map((output, index) => ({ id: `out${index}`, label: output.title, width: 120, visible: true })),
-  ]
+  const outputKey = outputs.map((output) => output.title).join('|')
+
+  const columns = useMemo((): GridColumn<ScanHit>[] => {
+    const priceText = (value: number) => String(Number(value.toPrecision(8)))
+    return [
+      {
+        id: 'pick',
+        type: 'custom',
+        text: () => '',
+        cell: (row) => (
+          <Checkbox
+            checked={checked.has(row.symbol)}
+            label={t`勾选 ${row.symbol}`}
+            onChange={(on) =>
+              setChecked((current) => {
+                const next = new Set(current)
+                if (on) next.add(row.symbol)
+                else next.delete(row.symbol)
+                return next
+              })
+            }
+          />
+        ),
+      },
+      { id: 'symbol', rowHeader: true, text: (row) => row.symbol },
+      { id: 'name', text: (row) => row.name ?? '—' },
+      {
+        id: 'close',
+        type: 'number',
+        text: (row) => priceText(row.last.close),
+        sort: (row) => row.last.close,
+        csv: (row) => String(row.last.close),
+      },
+      {
+        id: 'change',
+        type: 'change',
+        value: (row) => changePercent(row.last),
+        title: (row) => (changePercent(row.last) === null ? t`数据源没给前收盘价，算不出涨跌幅` : undefined),
+        csv: (row) => {
+          const value = changePercent(row.last)
+          return value === null ? '' : String(Number(value.toFixed(4)))
+        },
+        csvHeader: () => t`涨跌幅(%)`,
+      },
+      {
+        id: 'amount',
+        type: 'number',
+        text: (row) => formatCnAmount(row.last.amount),
+        sort: (row) => row.last.amount ?? undefined,
+        title: (row) => (row.last.amount === null ? t`数据源没给成交额` : undefined),
+        csv: (row) => (row.last.amount === null ? '' : String(row.last.amount)),
+        csvHeader: () => t`成交额(元)`,
+      },
+      ...outputs.map((output, index): GridColumn<ScanHit> => ({
+        id: `out${index}`,
+        type: 'number',
+        text: (row) => valueText(row.values[index] ?? null),
+        sort: (row) => row.values[index] ?? undefined,
+        csv: (row) => (row.values[index] === null || row.values[index] === undefined ? '' : String(row.values[index])),
+        render: (row) => (
+          <span data-output={index} style={{ color: output.color }}>
+            {valueText(row.values[index] ?? null)}
+          </span>
+        ),
+      })),
+    ]
+    // checked 变了要重画勾选列；语言变了表头由 layout 的 label 重算，列本身只带 title 与 csvHeader 的文案。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [outputKey, checked, t])
+  const defaultLayout = useMemo(
+    (): GridColumnLayout[] => [
+      { id: 'pick', label: '', width: 36, visible: true },
+      { id: 'symbol', label: t`代码`, width: 110, visible: true },
+      { id: 'name', label: t`名称`, width: 110, visible: true },
+      { id: 'close', label: t`收盘`, width: 90, visible: true },
+      { id: 'change', label: t`涨跌幅`, width: 90, visible: true },
+      { id: 'amount', label: t`成交额`, width: 100, visible: true },
+      ...outputs.map((output, index) => ({ id: `out${index}`, label: output.title, width: 110, visible: true })),
+    ],
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [outputKey, t],
+  )
+  const layout = layoutOf?.key === outputKey ? layoutOf.layout : defaultLayout
+
   const alertable = conditions.map(alertOf).find((entry) => entry !== null) ?? null
+  const addTargets = (refs: string[], listId: string) => {
+    const entry = lists.find((item) => item.id === listId)
+    if (!entry || refs.length === 0) return
+    const reply = host.watchlistAction({ type: 'add', list: listId, symbols: refs })
+    setNote(reply.ok ? t`${refs.length} 个品种送进了「${watchlistName(entry)}」` : reply.message)
+  }
   const menu = (picked: ScanHit[]): GridMenuEntry[] => {
     const refs = picked.map((row) => row.symbol)
     return [
@@ -149,10 +350,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         entries: lists.map((entry) => ({
           type: 'item',
           label: watchlistName(entry),
-          onSelect: () => {
-            const reply = host.watchlistAction({ type: 'add', list: entry.id, symbols: refs })
-            setNote(reply.ok ? t`${refs.length} 个品种送进了「${watchlistName(entry)}」` : reply.message)
-          },
+          onSelect: () => addTargets(refs, entry.id),
         })),
       },
       {
@@ -173,16 +371,43 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       },
     ]
   }
+  const pickedRefs = hits.filter((row) => checked.has(row.symbol)).map((row) => row.symbol)
+  const allPicked = hits.length > 0 && pickedRefs.length === hits.length
+  const groups = groupFailures(failed)
+  const failedCount = failed.length
+  const gapped = shown ? shown.rows.filter((row) => 'gaps' in row && (row.gaps ?? 0) > 0).length : 0
+
+  if (lists.length === 0)
+    return (
+      <PanelState title={t`没有自选列表`}>
+        <p>{t`脚本扫描按自选列表扫：先建一张自选列表、放几个品种。`}</p>
+      </PanelState>
+    )
 
   return (
     <div className="kc-sscan">
       <div className="kc-sscan-bar" role="toolbar" aria-label={t`扫描设置`}>
         <Select
-          label={t`品种集`}
-          value={list?.id ?? null}
-          options={lists.map((entry) => [entry.id, watchlistName(entry)] as const)}
-          onValue={(value) => set('list', value)}
+          label={t`范围`}
+          value={scope}
+          options={SCAN_SCOPES.map((value) => [value, scopeName(value)] as const)}
+          onValue={(value) => set('scope', value)}
         />
+        {scope === 'list' ? (
+          <Select
+            label={t`品种集`}
+            value={list?.id ?? null}
+            options={lists.map((entry) => [entry.id, watchlistName(entry)] as const)}
+            onValue={(value) => set('list', value)}
+          />
+        ) : (
+          <Select
+            label={t`品种类型`}
+            value={asset}
+            options={SCAN_ASSETS.map((value) => [value, assetName(value)] as const)}
+            onValue={(value) => set('asset', value as ScanAsset)}
+          />
+        )}
         <Select
           label={t`脚本`}
           value={choice.id}
@@ -195,14 +420,38 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         <Select
           label={t`周期`}
           value={interval}
+          disabled={scope !== 'list'}
           options={SCAN_INTERVALS.map((value) => [value, value] as const)}
           onValue={(value) => set('interval', value)}
         />
-        <Button onClick={() => void scan()} disabled={busy || !definition || symbols.length === 0}>
-          {busy ? t`扫描中…` : t({ message: '扫描', context: 'button' })}
-        </Button>
+        <TextInput
+          size="sm"
+          aria-label={t`交易日`}
+          aria-invalid={!asOfInput.ok}
+          placeholder={t`交易日 YYYY-MM-DD（空是最新）`}
+          disabled={interval !== 'D'}
+          maxLength={10}
+          value={typeof settings.asOf === 'string' ? settings.asOf : ''}
+          onChange={(event) => set('asOf', event.target.value)}
+          style={{ width: 200 }}
+        />
+        {busy ? (
+          <Button onClick={stop}>{t`取消`}</Button>
+        ) : (
+          <Button onClick={() => void scan()} disabled={!definition || (scope === 'list' && symbols.length === 0)}>
+            {t({ message: '扫描', context: 'button' })}
+          </Button>
+        )}
         <span className="kc-sscan-count" role="status">
-          {shown ? t`${hits.length} / ${shown.rows.length} 个品种满足` : t`${symbols.length} 个品种，点「扫描」才算`}
+          {busy
+            ? t`扫描中 ${busy.done} / ${busy.total}`
+            : shown
+              ? shown.asOf
+                ? t`${hits.length} / ${shown.rows.length} 个品种满足（交易日 ${shown.asOf}）`
+                : t`${hits.length} / ${shown.rows.length} 个品种满足`
+              : scope === 'list'
+                ? t`${symbols.length} 个品种，点「扫描」才算`
+                : t`${scopeName(scope)}，点「扫描」才算`}
         </span>
       </div>
       {definition && (
@@ -220,11 +469,45 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
           ))}
         </div>
       )}
+      <div className="kc-sscan-filters" role="group" aria-label={t`数值范围`}>
+        <RangeBox column="close" label={t`收盘`} ranges={ranges} onRange={setRange} />
+        <RangeBox column="change" label={t`涨跌幅 %`} ranges={ranges} onRange={setRange} />
+        <RangeBox column="amount" label={t`成交额 亿`} ranges={ranges} onRange={setRange} />
+      </div>
       {!check.ok && <p className="kc-sscan-note is-bad">{check.problems.join(' · ')}</p>}
+      {!asOfInput.ok && <p className="kc-sscan-note is-bad">{t`交易日的写法不对：要写成 2026-11-20 这样的日期。`}</p>}
       {problem && <p className="kc-sscan-note is-bad">{problem}</p>}
       {note && <p className="kc-sscan-note">{note}</p>}
+      {shown?.note && <p className="kc-sscan-note">{shown.note}</p>}
+      {shown?.stoppedAt != null && (
+        <p className="kc-sscan-note is-bad">
+          {t`没扫完：停在 ${shown.stoppedAt} / ${shown.total}，下面只有已扫到的品种。`}
+        </p>
+      )}
       {shown ? (
         <>
+          <div className="kc-sscan-bar" role="toolbar" aria-label={t`结果操作`}>
+            <Checkbox
+              checked={allPicked}
+              label={t`勾选全部结果`}
+              onChange={(on) => setChecked(on ? new Set(hits.map((row) => row.symbol)) : new Set())}
+            />
+            <Select
+              label={t`加到自选`}
+              value={target?.id ?? null}
+              options={lists.map((entry) => [entry.id, watchlistName(entry)] as const)}
+              onValue={setAddTo}
+            />
+            <Button
+              disabled={pickedRefs.length === 0 || target === null}
+              onClick={() => target && addTargets(pickedRefs, target.id)}
+            >
+              {t`加入自选（${pickedRefs.length}）`}
+            </Button>
+            <span className="kc-sscan-count">
+              {t`勾选 ${pickedRefs.length} 个；右键表格也能加自选、导出 CSV、复制`}
+            </span>
+          </div>
           <DataGrid
             columns={columns}
             layout={layout}
@@ -233,25 +516,130 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
             label={t`扫描结果`}
             menu={menu}
             extrasFirst
+            sort={sort}
+            onSortChange={setSort}
+            onLayoutChange={(next) => setLayoutOf({ key: outputKey, layout: next })}
+            onResize={(id, width) =>
+              setLayoutOf({
+                key: outputKey,
+                layout: layout.map((entry) => (entry.id === id ? { ...entry, width } : entry)),
+              })
+            }
+            onResetColumns={() => {
+              setLayoutOf(null)
+              setSort(null)
+            }}
             onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.symbol })}
+            exportName={t`脚本扫描`}
+            onExport={(csv, name) => downloadText(csv, `${name}.csv`)}
           />
-          {failed.length > 0 && (
+          {gapped > 0 && (
             <p className="kc-sscan-note">
-              {t`没算出来：${failed.map((row) => `${row.symbol}（${failureText(row.error)}）`).join('、')}`}
+              {t`有 ${gapped} 个品种窗口里缺了几天日线（存档没存、停牌或还没上市）：缺的天不补、不插值，依赖这些天的输出可能是「—」。`}
             </p>
           )}
+          {failedCount > 0 && (
+            <div className="kc-sscan-note" data-scan-failed={failedCount}>
+              <p>{t`没算出来 ${failedCount} 个：`}</p>
+              {groups.map((group) => (
+                <p key={group.code}>
+                  {t`${failureText(group.code, group.message)}（${group.items.length}）：${group.items.slice(0, FAILED_LISTED).join('、')}`}
+                  {group.items.length > FAILED_LISTED && t`，另有 ${group.items.length - FAILED_LISTED} 个`}
+                </p>
+              ))}
+            </div>
+          )}
         </>
+      ) : busy ? (
+        <PanelState title={t`扫描中`}>
+          <p>{t`正在取名单与 K 线：${busy.done} / ${busy.total}。可以随时点「取消」。`}</p>
+        </PanelState>
       ) : (
         <PanelState title={t`还没扫描`}>
-          <p>{t`选好品种集、脚本和周期，点「扫描」：本机服务按品种取 K 线跑这份脚本，表里每个输出一列。`}</p>
+          <p>{t`选好范围（自选 / 涨停池 / 全市场）、脚本和周期，点「扫描」：本机服务按品种取 K 线跑这份脚本，表里每个输出一列。`}</p>
         </PanelState>
       )}
     </div>
   )
 
-  function failureText(code: string) {
-    return code === 'no_source' ? t`没有连接提供这个品种` : code === 'no_bars' ? t`没有 K 线` : t`取 K 线失败`
+  function scopeName(value: ScanScope) {
+    return value === 'list' ? t`自选列表` : value === 'limitUp' ? t`涨停池` : t`全市场`
   }
+  function assetName(value: ScanAsset) {
+    return value === 'stock' ? t`股票` : t`ETF`
+  }
+  function failureText(code: string, message?: string) {
+    if (message) return message
+    return code === 'no_source'
+      ? t`没有连接提供这个品种`
+      : code === 'no_bars'
+        ? t`没有 K 线`
+        : code === 'no_bar_on_date'
+          ? t`这个交易日没有日线（停牌或还没上市）`
+          : t`取 K 线失败`
+  }
+}
+
+/** 一个数值列的范围过滤：最小、最大两个框（空是不限）；写不成数的字不当范围。 */
+function RangeBox({
+  column,
+  label,
+  ranges,
+  onRange,
+}: {
+  column: RangeColumn
+  label: string
+  ranges: readonly RangeFilter[]
+  onRange: (column: RangeColumn, edge: 'min' | 'max', value: number | null) => void
+}) {
+  const { t } = useLingui()
+  const range = ranges.find((entry) => entry.column === column)
+  return (
+    <span className="kc-sscan-chip" role="group" aria-label={t`${label} 的范围`}>
+      <span className="kc-sscan-chip-name">{label}</span>
+      {(['min', 'max'] as const).map((edge) => (
+        <RangeEdge
+          key={edge}
+          label={edge === 'min' ? t`${label} 最小` : t`${label} 最大`}
+          mark={edge === 'min' ? '≥' : '≤'}
+          value={range?.[edge] ?? null}
+          onValue={(value) => onRange(column, edge, value)}
+        />
+      ))}
+    </span>
+  )
+}
+
+function RangeEdge({
+  label,
+  mark,
+  value,
+  onValue,
+}: {
+  label: string
+  mark: string
+  value: number | null
+  onValue: (value: number | null) => void
+}) {
+  // 输入中的字（「1.」「-」）先留在框里（draft），写得成数了才交出去；框清空是不限；离开框后以存着的值为准。
+  const [draft, setDraft] = useState<string | null>(null)
+  return (
+    <TextInput
+      size="sm"
+      inputMode="decimal"
+      aria-label={label}
+      placeholder={mark}
+      value={draft ?? (value === null ? '' : String(value))}
+      style={{ width: 72 }}
+      onBlur={() => setDraft(null)}
+      onChange={(event) => {
+        setDraft(event.target.value)
+        const trimmed = event.target.value.trim()
+        if (trimmed === '') onValue(null)
+        else if (Number.isFinite(Number(trimmed))) onValue(Number(trimmed))
+      }}
+    />
+  )
 }
 
 function titleOf(script: string): string {
