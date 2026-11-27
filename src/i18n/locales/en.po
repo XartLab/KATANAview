@@ -9511,6 +9511,11 @@ msgstr "Type to search drawing tools, indicators, commands and settings"
 msgid "打开"
 msgstr "Open"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.agent.open.name"
+msgstr "Open Agent session"
+
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
 msgid "打开：{0}"

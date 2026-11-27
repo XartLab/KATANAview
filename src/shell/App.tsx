@@ -221,6 +221,22 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         setQuickMenu(true)
         return
       }
+      if (action === 'agent.open') {
+        // 呼出 Agent 会话（#2378，TSP H01）：带修饰键的组合，文字输入框里也算（不是打字）；模态窗口、命令搜索、菜单开着时不办。
+        // 做的事同「问 Agent」只开面板那一半：开着就聚焦，没有就加到焦点格；没连 Agent 就打开「连接」里的 Agent 一栏。
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          dialog !== null ||
+          quickSearch ||
+          managerOpen ||
+          (event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+        )
+          return
+        event.preventDefault()
+        askAgent(controller, showDialog, null)
+        return
+      }
       if (action === 'app.shortcuts') {
         event.preventDefault()
         showDialog({ type: 'settings', page: 'hotkeys' })

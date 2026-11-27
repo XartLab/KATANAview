@@ -9511,6 +9511,11 @@ msgstr "打字搜画图工具、指标、命令、设置"
 msgid "打开"
 msgstr "打开"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.agent.open.name"
+msgstr "打开 Agent 会话"
+
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
 msgid "打开：{0}"

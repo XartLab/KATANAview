@@ -268,6 +268,19 @@ const ENTRIES = [
     keys: ['Mod+I'],
   },
 
+  // 呼出 Agent 会话（#2378，TSP H01）：不管焦点在哪（含文字输入框里，带修饰键的组合不是打字）都打开或聚焦会话面板，没连 Agent 就打开「连接」里的 Agent 一栏。
+  // 不做悬浮球（用户定）。TSP 用 ⌘K / Ctrl+K 呼出，在我们这里是命令搜索（#697），所以另选 Mod+J：表里没人占，也不是编辑类的键。
+  // 跟 VS Code 与 Cursor 里 Ctrl/Cmd+J 开关底部面板的习惯一致（2026-11-27 凭已知用法写，没逐页核对，待核对）。
+  // 待核对：网页版在真浏览器里，Ctrl+J（下载列表）会不会被浏览器先拿走；测试用的无界面浏览器没有浏览器自己的快捷键，验不了。桌面壳里没有这条。
+  // 跟「问 Agent」（Mod+I，带着选中的东西进输入框、焦点在输入框里不触发）是两件事。
+  {
+    id: 'agent.open',
+    title: () => i18n._({ id: 'hotkey.agent.open.name', message: '打开 Agent 会话' }),
+    category: 'agent',
+    scope: 'global',
+    keys: ['Mod+J'],
+  },
+
   // 图表：视图
   // 撤销、重做（#696，照 TradingView 的 Ctrl+Z / Ctrl+Y；Ctrl+Shift+Z 是很多编辑器的重做，一并认）
   {
