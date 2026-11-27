@@ -661,3 +661,11 @@
   margin: 0;
   color: var(--signal-amber);
 }
+
+/* A 股监控规则编辑器里的一行条件：列、比较、数、去掉并排（#2169）。 */
+.kc-ashare-condition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

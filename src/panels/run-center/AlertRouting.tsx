@@ -18,11 +18,12 @@ import { describeRule } from '../kit/alerts'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
+import { AshareRules } from './AshareRules'
 import { CreateAlertDialog } from './CreateAlertDialog'
 
-// 告警路由（#1991 M1）：渠道（Webhook：飞书、Discord、Telegram、通用 JSON）、监控规则、价格提醒、静默、最近的投递。
+// 告警路由（#1991 M1）：渠道（Webhook：飞书、企业微信、Discord、Telegram、通用 JSON，和邮件）、A 股监控规则、监控规则、价格提醒、静默、最近的投递。
 // 判定与推送都在本机服务里，页面只管配置与看结果。渠道的地址是秘密：填进去以后只存进服务的保险箱，这里只显示主机名；
-// 保险箱用不了（不是桌面版）就不能保存渠道，界面写明，不退回明文。邮件与微信这一版不做（待用户定）。
+// 邮件的密码同样只进保险箱（服务器、登录名、收件人不是秘密，列表里显示）。保险箱用不了（不是桌面版）就不能保存渠道，界面写明，不退回明文。
 
 export function AlertRouting({ view, refresh }: { view: MonitorView; refresh: () => void }) {
   // 显示时区变了要重画（决策记录 0023）。
@@ -50,6 +51,7 @@ export function AlertRouting({ view, refresh }: { view: MonitorView; refresh: ()
         </p>
       )}
       <Destinations view={view} run={run} />
+      <AshareRules view={view} run={run} refresh={refresh} />
       <PriceAlerts view={view} run={run} />
       <Rules view={view} run={run} />
       <Silences view={view} run={run} />
@@ -66,24 +68,38 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   const [url, setUrl] = useState('')
   const [preset, setPreset] = useState<Destination['preset']>('feishu')
   const [chatId, setChatId] = useState('')
+  // 邮件：服务器、登录名、收件人、连接方式写在服务的配置里，密码进保险箱。
+  const [smtp, setSmtp] = useState({
+    host: '',
+    port: '465',
+    security: 'ssl',
+    username: '',
+    from: '',
+    to: '',
+    password: '',
+  })
   const list = view.alerts.destinations
   const presets: readonly (readonly [Destination['preset'], string])[] = [
     ['feishu', t`飞书`],
+    ['wecom', t`企业微信`],
     ['discord', 'Discord'],
     ['telegram', 'Telegram'],
+    ['email', t`邮件`],
     ['json', 'JSON'],
   ]
   return (
     <div className="kc-mon-group" role="group" aria-label={t`通知渠道`}>
       <h5>{t`通知渠道`}</h5>
       {list.length === 0 ? (
-        <p className="kc-mon-empty">{t`还没有渠道：只有要人处理的事会推送，没有渠道就只进通知中心`}</p>
+        <p className="kc-mon-empty">{t`还没有渠道：要人处理的事和规则点了渠道的会推送，没有渠道就只进通知中心`}</p>
       ) : (
         <ul>
           {list.map((item) => (
             <li key={item.id}>
               <strong>{item.name}</strong>
-              <span>{item.host ?? t`地址读不出来`}</span>
+              <span>
+                {item.email ? t`${item.email.host}，发给 ${item.email.to.join('、')}` : (item.host ?? t`地址读不出来`)}
+              </span>
               <span>{item.enabled ? t`开着` : t`关着`}</span>
               <Button size="sm" onClick={() => void run(monitorClient.setDestinationEnabled(item.id, !item.enabled))}>
                 {item.enabled ? t`关掉` : t`打开`}
@@ -116,11 +132,28 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
         className="kc-mon-form"
         onSubmit={(event) => {
           event.preventDefault()
-          void run(
-            monitorClient.addDestination({ name, url, preset, ...(chatId ? { chatId } : {}) }),
-            t`渠道已保存`,
-          ).then(() => {
+          const adding =
+            preset === 'email'
+              ? monitorClient.addDestination({
+                  name,
+                  preset,
+                  email: {
+                    host: smtp.host.trim(),
+                    port: Number(smtp.port),
+                    security: smtp.security as 'ssl' | 'starttls' | 'none',
+                    username: smtp.username.trim(),
+                    from: smtp.from.trim(),
+                    to: smtp.to
+                      .split(/[\s,，;；]+/)
+                      .map((item) => item.trim())
+                      .filter(Boolean),
+                  },
+                  password: smtp.password,
+                })
+              : monitorClient.addDestination({ name, url, preset, ...(chatId ? { chatId } : {}) })
+          void run(adding, t`渠道已保存`).then(() => {
             setUrl('')
+            setSmtp((current) => ({ ...current, password: '' }))
           })
         }}
       >
@@ -136,14 +169,69 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
           options={presets}
           onValue={(value) => setPreset(value as Destination['preset'])}
         />
-        <TextInput
-          aria-label={t`渠道地址`}
-          placeholder={t`Webhook 地址（保存后不再显示）`}
-          type="password"
-          autoComplete="off"
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-        />
+        {preset === 'email' ? (
+          <>
+            <TextInput
+              aria-label={t`SMTP 服务器`}
+              placeholder="smtp.example.com"
+              value={smtp.host}
+              onChange={(event) => setSmtp({ ...smtp, host: event.target.value })}
+            />
+            <TextInput
+              aria-label={t`SMTP 端口`}
+              inputMode="numeric"
+              value={smtp.port}
+              onChange={(event) => setSmtp({ ...smtp, port: event.target.value })}
+            />
+            <Select
+              label={t`连接方式`}
+              value={smtp.security}
+              options={[
+                ['ssl', t`SSL（465）`],
+                ['starttls', t`STARTTLS（587）`],
+                ['none', t`不加密`],
+              ]}
+              onValue={(security) => setSmtp({ ...smtp, security })}
+            />
+            <TextInput
+              aria-label={t`登录名`}
+              autoComplete="off"
+              value={smtp.username}
+              onChange={(event) => setSmtp({ ...smtp, username: event.target.value })}
+            />
+            <TextInput
+              aria-label={t`SMTP 密码`}
+              placeholder={t`密码（保存后不再显示）`}
+              type="password"
+              autoComplete="off"
+              value={smtp.password}
+              onChange={(event) => setSmtp({ ...smtp, password: event.target.value })}
+            />
+            <TextInput
+              aria-label={t`发件人`}
+              placeholder={t`不写就用登录名`}
+              value={smtp.from}
+              onChange={(event) => setSmtp({ ...smtp, from: event.target.value })}
+            />
+            <TextInput
+              aria-label={t`收件人`}
+              placeholder={t`邮箱，逗号隔开`}
+              value={smtp.to}
+              onChange={(event) => setSmtp({ ...smtp, to: event.target.value })}
+            />
+          </>
+        ) : (
+          <TextInput
+            aria-label={t`渠道地址`}
+            placeholder={
+              preset === 'wecom' ? t`群机器人地址或 key（保存后不再显示）` : t`Webhook 地址（保存后不再显示）`
+            }
+            type="password"
+            autoComplete="off"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+          />
+        )}
         {preset === 'telegram' && (
           <TextInput
             aria-label={t`Telegram 对话号`}

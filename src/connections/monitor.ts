@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { AshareRule } from '@katanaview/alerts'
 import { sharedEndpoint } from './builtin-chat'
 import type { ServiceEndpoint } from './local-service'
 
@@ -61,11 +62,21 @@ export type MonitorEvent = {
   resolvedAt: number | null
 }
 
+/** 邮件渠道的非秘密部分（密码在服务的保险箱里，界面读不到）。 */
+export type EmailSettings = {
+  host: string
+  port: number
+  security: 'ssl' | 'starttls' | 'none'
+  username: string
+  from: string
+  to: string[]
+}
 export type Destination = {
   id: string
   name: string
-  preset: 'feishu' | 'discord' | 'telegram' | 'json'
+  preset: 'feishu' | 'discord' | 'telegram' | 'wecom' | 'json' | 'email'
   chatId?: string
+  email?: EmailSettings
   enabled: boolean
   host: string | null
 }
@@ -111,6 +122,8 @@ export type MonitorView = {
     silences: Silence[]
     destinations: Destination[]
     deliveries: Delivery[]
+    /** A 股监控规则（#2169）。 */
+    ashare: AshareRule[]
     /** 已升级通知（推送后 15 分钟没人确认）的价格告警 id。 */
     escalated: string[]
   }
@@ -132,13 +145,17 @@ export function parseMonitor(value: unknown): MonitorView | null {
     !Array.isArray(alerts.silences) ||
     !Array.isArray(alerts.destinations) ||
     !Array.isArray(alerts.deliveries) ||
+    !Array.isArray(alerts.ashare) ||
     !Array.isArray(alerts.escalated)
   )
     return null
   return value as unknown as MonitorView
 }
 
-export type MonitorResult<T = unknown> = { ok: true; value: T } | { ok: false; error: string }
+/** 失败：error 是服务给的编号（invalid、too_many……）；规则不合格时 id 是问题的编号、message 是服务给的中文原话。 */
+export type MonitorResult<T = unknown> =
+  | { ok: true; value: T }
+  | { ok: false; error: string; problem?: { id: string; message: string } }
 
 export function createMonitorClient(
   endpoint: () => Promise<ServiceEndpoint | null> = sharedEndpoint,
@@ -167,6 +184,9 @@ export function createMonitorClient(
     return {
       ok: false,
       error: isRecord(parsed) && typeof parsed.error === 'string' ? parsed.error : `http ${response.status}`,
+      ...(isRecord(parsed) && typeof parsed.id === 'string' && typeof parsed.message === 'string'
+        ? { problem: { id: parsed.id, message: parsed.message } }
+        : {}),
     }
   }
   return {
@@ -191,11 +211,22 @@ export function createMonitorClient(
     ack: (id: string) => write(`/monitor/ack/${encodeURIComponent(id)}`, 'POST'),
     addSilence: (silence: Omit<Silence, 'id'>) => write('/monitor/silences', 'POST', silence),
     removeSilence: (id: string) => write(`/monitor/silences/${encodeURIComponent(id)}`, 'DELETE'),
-    addDestination: (input: { name: string; url: string; preset: Destination['preset']; chatId?: string }) =>
-      write('/monitor/destinations', 'POST', input),
+    addDestination: (
+      input:
+        | { name: string; url: string; preset: Exclude<Destination['preset'], 'email'>; chatId?: string }
+        | { name: string; preset: 'email'; email: EmailSettings; password: string },
+    ) => write('/monitor/destinations', 'POST', input),
     removeDestination: (id: string) => write(`/monitor/destinations/${encodeURIComponent(id)}`, 'DELETE'),
     setDestinationEnabled: (id: string, enabled: boolean) =>
       write(`/monitor/destinations/${encodeURIComponent(id)}/enabled`, 'POST', { enabled }),
+    /** A 股监控规则（#2169）：字段见 @katanaview/alerts 的 readAshareRule；服务端判定，页面关着也触发。 */
+    addAshare: (rule: Record<string, unknown>) => write('/monitor/ashare', 'POST', rule),
+    editAshare: (id: string, patch: Record<string, unknown>) =>
+      write(`/monitor/ashare/${encodeURIComponent(id)}`, 'POST', patch),
+    removeAshare: (id: string) => write(`/monitor/ashare/${encodeURIComponent(id)}`, 'DELETE'),
+    /** 自选列表的成员变了：把现在的成员交给服务（规则里记着的是上次同步的样子）。 */
+    syncAshareGroup: (id: string, name: string, symbols: readonly string[]) =>
+      write(`/monitor/ashare-groups/${encodeURIComponent(id)}`, 'POST', { name, symbols }),
     testDestination: (id: string) => write(`/monitor/destinations/${encodeURIComponent(id)}/test`, 'POST', {}),
   }
 }

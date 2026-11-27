@@ -4239,6 +4239,11 @@ msgstr "两市成交额（元）"
 msgid "两市累计成交额：今天对昨天"
 msgstr "两市累计成交额：今天对昨天"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSeverity"
+msgstr "严重级别只能是普通、警告或重要"
+
 #: src/connections/dataset-names.ts
 msgid "个股人气排行"
 msgstr "个股人气排行"
@@ -5656,6 +5661,11 @@ msgstr "最高连板高于今天的 {0} 板"
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
 msgstr "决策队列"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badCooldown"
+msgstr "冷却期要是不小于 0 的整数秒"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -7513,6 +7523,11 @@ msgstr "均值"
 msgid "panel.fundamentals.title"
 msgstr "基本面"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badFilter"
+msgstr "基础过滤的字段不对：要是正数或空"
+
 #: src/analysis/board.ts
 msgid "基金与 ETF"
 msgstr "基金与 ETF"
@@ -8042,6 +8057,11 @@ msgstr "封住"
 #: src/connections/dataset-names.ts
 msgid "封单额"
 msgstr "封单额"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSealThreshold"
+msgstr "封单额的线要是不小于 0 的数字（元）"
 
 #: src/connections/dataset-names.ts
 msgid "封板成功率"
@@ -9053,6 +9073,11 @@ msgstr "开过板又封回涨停的票，最近封住的在上面"
 msgid "异动"
 msgstr "异动"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noEvents"
+msgstr "异动监控至少选一类异动"
+
 #: src/shell/TradeLockToggle.tsx
 msgid "引擎未确认停止"
 msgstr "引擎未确认停止"
@@ -9780,6 +9805,11 @@ msgstr "持卖"
 msgid "指定"
 msgstr "指定"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noSymbols"
+msgstr "指定标的时至少要有一只"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/agent-trust.ts
@@ -9963,6 +9993,16 @@ msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 msgid "接着查。"
 msgstr "接着查。"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.tooManyChannels"
+msgstr "推送渠道最多 10 个"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badChannels"
+msgstr "推送渠道的格式不对"
+
 #: src/connections/agent-permissions.ts
 msgid "提交订单"
 msgstr "提交订单"
@@ -9970,6 +10010,11 @@ msgstr "提交订单"
 #: src/shell/ConnectionForm.tsx
 msgid "提供方"
 msgstr "提供方"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badLeadDays"
+msgstr "提前天数要是不小于 0 的整数"
 
 #: src/shell/AlertToasts.tsx
 msgid "提示"
@@ -10031,6 +10076,11 @@ msgstr "提醒"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.notFound"
 msgstr "提醒不存在"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badRemindDate"
+msgstr "提醒日期要写成 YYYY-MM-DD"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -10371,6 +10421,21 @@ msgstr "放宽已生效"
 msgid "execution.risk.cooling"
 msgstr "放宽要冷却 24 小时：期间旧限额继续管用，到点后再确认一次才生效"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badMetric"
+msgstr "放量的口径只能是手数或金额"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badVolumeLots"
+msgstr "放量的手数线要不小于 1（手）"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badVolumeAmount"
+msgstr "放量的金额线要不小于 1（元）"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
 msgstr "政府"
@@ -10679,6 +10744,11 @@ msgid "方向"
 msgstr "方向"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badDirection"
+msgstr "方向不认识"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.noTag"
 msgstr "无"
@@ -10942,9 +11012,19 @@ msgstr "有大买盘"
 msgid "有大卖盘"
 msgstr "有大卖盘"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badEvent"
+msgstr "有异动类型不认识"
+
 #: src/connections/service-link-view.ts
 msgid "有数据源用到本机服务时才连"
 msgstr "有数据源用到本机服务时才连"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badCondition"
+msgstr "有条件不合规：列不认识，或比较条件缺数字"
 
 #: src/analysis/premarket-tools.ts
 msgid "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
@@ -11387,14 +11467,29 @@ msgid "条件"
 msgstr "条件"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noConditions"
+msgstr "条件不能为空"
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.unknownCondition"
 msgstr "条件不认识"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.tooManyConditions"
+msgstr "条件最多 8 条"
+
 #: src/analysis/brief/resolve.ts
 msgid "条件只能二选一：比某一列，或看那一行在不在"
 msgstr "条件只能二选一：比某一列，或看那一行在不在"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badLogic"
+msgstr "条件的组合只能是全部满足或任一满足"
 
 #: src/analysis/brief/resolve.ts
 msgid "条件要写比哪一列，或写 exists"
@@ -11458,6 +11553,11 @@ msgid "板块与个股的主力资金净流入"
 msgstr "板块与个股的主力资金净流入"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSectorWindow"
+msgstr "板块异动的窗口只能是 1、3、5、10、15 分钟"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-members.title"
 msgstr "板块成分"
@@ -11486,10 +11586,35 @@ msgstr "板块排行、行业与概念云图、板块热度与板块成分"
 msgid "板块涨跌"
 msgstr "板块涨跌"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSectorTrigger"
+msgstr "板块的触发方式不认识"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.tooManyTargets"
+msgstr "板块监控最多 20 个板块"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSectorThreshold"
+msgstr "板块监控的线要大于 0、不超过 20%"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noTargets"
+msgstr "板块监控至少选一个板块"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "板块类型"
 msgstr "板块类型"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noBoard"
+msgstr "板块范围要选一个板块"
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -12789,6 +12914,11 @@ msgstr "海外"
 msgid "alerts.bar.messageTooLong"
 msgstr "消息最多 {max} 字"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.messageTooLong"
+msgstr "消息太长了（最多 500 个字）"
+
 #: src/analysis/view-switch.ts
 msgid "消息流"
 msgstr "消息流"
@@ -13509,6 +13639,11 @@ msgstr "盘后复盘"
 #: src/analysis/brief/book.ts
 msgid "目标交易日要在 {writtenOn} 之后"
 msgstr "目标交易日要在 {writtenOn} 之后"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.tooManySymbols"
+msgstr "盯的品种太多（最多 500 只）"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "直连"
@@ -14521,6 +14656,11 @@ msgstr "自选"
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 msgstr "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noGroup"
+msgstr "自选分组范围要选一个分组"
+
 #: src/connections/agent-permissions.ts
 msgid "自选列表、品种收藏、价格提醒"
 msgstr "自选列表、品种收藏、价格提醒"
@@ -14603,6 +14743,11 @@ msgstr "范围"
 msgctxt "scope"
 msgid "范围"
 msgstr "范围"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badScope"
+msgstr "范围只能是指定标的、自选分组、板块或全市场"
 
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"
@@ -14855,6 +15000,21 @@ msgstr "要选模拟或实盘"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badEnv"
 msgstr "要选模拟盘或实盘"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.notObject"
+msgstr "规则的格式不对"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badType"
+msgstr "规则类型不认识"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noName"
+msgstr "规则要有名字（最多 60 个字）"
 
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
@@ -15994,6 +16154,11 @@ msgstr "这一版只收 Alpaca 模拟盘（paper）的密钥：行情用不着�
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.notInThisVersion"
 msgstr "这一版没有"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.directionUpDown"
+msgstr "这一类只能选涨或跌"
 
 #: src/connections/alice-sim.ts
 #: src/connections/builtin-chat.ts

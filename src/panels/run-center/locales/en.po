@@ -7,6 +7,23 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/run-center/ashare-draft.ts
+msgid " 且 "
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid " 或 "
+msgstr ""
+
+#. placeholder {0}: rule.symbols.length
+#: src/panels/run-center/ashare-draft.ts
+msgid " 等 {0} 只"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "、"
+msgstr ", "
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "、请引擎停下"
 msgstr ""
@@ -29,6 +46,18 @@ msgstr "{0} strategies"
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
+
+#. placeholder {0}: rule.windowMinutes
+#. placeholder {1}: rule.thresholdPct
+#: src/panels/run-center/ashare-draft.ts
+msgid "{0} 分钟涨 {1}%"
+msgstr ""
+
+#. placeholder {0}: rule.windowMinutes
+#. placeholder {1}: rule.thresholdPct
+#: src/panels/run-center/ashare-draft.ts
+msgid "{0} 分钟跌 {1}%"
+msgstr ""
 
 #. placeholder {0}: instance.id
 #. placeholder {1}: instance.account
@@ -57,6 +86,12 @@ msgstr "Parameters of {0}"
 msgid "{0} 秒前"
 msgstr ""
 
+#. placeholder {0}: item.email.host
+#. placeholder {1}: item.email.to.join('、')
+#: src/panels/run-center/AlertRouting.tsx
+msgid "{0}，发给 {1}"
+msgstr ""
+
 #. placeholder {0}: names[dimension]
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0}：{label}"
@@ -65,6 +100,12 @@ msgstr ""
 #. placeholder {0}: component.name
 #: src/panels/run-center/MonitorView.tsx
 msgid "{0}：{state}"
+msgstr ""
+
+#. placeholder {0}: rule.remindDate ?? ''
+#. placeholder {1}: rule.leadDays
+#: src/panels/run-center/ashare-draft.ts
+msgid "{0}（提前 {1} 天）"
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
@@ -101,6 +142,22 @@ msgstr ""
 msgid "5 分钟内错误数"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "60 日大幅上涨"
+msgstr "60-day surge"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "60 日大幅下跌"
+msgstr "60-day slump"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "60 日新低"
+msgstr "60-day low"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "60 日新高"
+msgstr "60-day high"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股复盘模板"
 msgstr "A-share review templates"
@@ -108,6 +165,10 @@ msgstr "A-share review templates"
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股收盘后复盘"
 msgstr "A-share after-close review"
+
+#: src/panels/run-center/AshareRules.tsx
+msgid "A 股监控规则"
+msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股盘前早报"
@@ -119,6 +180,26 @@ msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "cron 表达式（分 时 日 月 周）"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "SMTP 密码"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "SMTP 服务器"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "SMTP 端口"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "SSL（465）"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "STARTTLS（587）"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -155,6 +236,18 @@ msgstr "Lower"
 
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "不写就用条件当名字"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "不写就用登录名"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "不写就用默认的一句话"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "不加密"
 msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
@@ -220,6 +313,10 @@ msgstr "Positions"
 msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
 msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line {drawdownStop}"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "代码，逗号隔开，例：600519, 000001.XSHE"
+msgstr ""
+
 #. placeholder {0}: entry.path
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
@@ -229,6 +326,10 @@ msgstr "Symbol: <0>{0}</0>"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "Price"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "价格 3 到 300 元、总市值 10 亿以上、当日成交额 2000 万以上、剔除 ST 的才算（TSP 的默认过滤）"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "价格告警"
@@ -242,6 +343,11 @@ msgstr "Price alert"
 msgid "价格提醒（服务端判定）"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "价格条件"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "任一满足"
 msgstr ""
@@ -266,8 +372,20 @@ msgstr ""
 msgid "任务运行"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "企业微信"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "低开 5 日线"
+msgstr "Open below 5-day MA"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "例：板块内任一只涨停"
 msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
@@ -275,6 +393,7 @@ msgstr ""
 msgid "例：核对仓位"
 msgstr "e.g. checking positions"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/TaskForm.tsx
 msgid "保存"
 msgstr "Save"
@@ -322,10 +441,19 @@ msgstr "Stop reason"
 msgid "停止引擎"
 msgstr "Stop engine"
 
+#: src/panels/run-center/AshareRules.tsx
+msgid "停用"
+msgstr "Stop using"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
 msgstr "Entry"
+
+#: src/panels/run-center/ashare-draft.ts
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "全市场"
+msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "全部停止"
@@ -335,6 +463,7 @@ msgstr ""
 msgid "全部恢复"
 msgstr ""
 
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "全部满足"
 msgstr ""
@@ -415,9 +544,25 @@ msgstr "Written to the engine's intervention log. You can stop without one; the 
 msgid "写进引擎的干预日志；不填也能发。"
 msgstr "Recorded in the engine's intervention log; you can send without one."
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "冷却、级别与消息"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "冷却与级别"
+msgstr ""
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "冷却已到：可以确认放宽，7 天内不确认就作废"
 msgstr "Cooldown is over: you can confirm the loosening; it expires if not confirmed within 7 days"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "冷却期（分钟）"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "冷却期要填分钟数"
+msgstr ""
 
 #. placeholder {0}: entry.sources.join(' | ')
 #: src/panels/run-center/RunCenterBody.tsx
@@ -435,6 +580,7 @@ msgid "出错：{said}"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/AshareRules.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "删除"
 msgstr "Delete"
@@ -472,9 +618,21 @@ msgstr ""
 msgid "加一个条件"
 msgstr ""
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "加一条条件"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "加速下跌"
+msgstr "Accelerating decline"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "Action"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "勾了就推到勾的渠道；一个都不勾：重要级别推到全部开着的渠道，普通与警告只进通知中心"
+msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "升级"
@@ -483,6 +641,24 @@ msgstr ""
 #: src/panels/run-center/run-center-model.ts
 msgid "单笔名义上限"
 msgstr "Max notional per order"
+
+#. placeholder {0}: rule.thresholdAmount / 1e4
+#: src/panels/run-center/ashare-draft.ts
+msgid "单轮增量 ≥ {0} 万元"
+msgstr ""
+
+#. placeholder {0}: rule.thresholdVolume
+#: src/panels/run-center/ashare-draft.ts
+msgid "单轮增量 ≥ {0} 手"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "单轮增量不低于（万元）"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "单轮增量不低于（手）"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "卖"
@@ -512,6 +688,10 @@ msgstr "Reason (optional)"
 msgid "去建一个"
 msgstr "create one"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "去掉"
+msgstr ""
+
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "去掉这个条件"
 msgstr ""
@@ -531,10 +711,15 @@ msgid "参数已保存"
 msgstr "Parameters saved"
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "发件人"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
 msgid "发测试消息"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
@@ -543,6 +728,10 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "口径"
+msgstr ""
 
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "另一条序列"
@@ -567,6 +756,10 @@ msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "Show latest only"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "只认规则建好之后新出现的异动，已有的不补报；回封是先打开涨停又封回去"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -605,6 +798,18 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "名称"
 msgstr "Description"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "向上缺口"
+msgstr "Gap up"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "向下缺口"
+msgstr "Gap down"
+
+#: src/panels/run-center/AshareRules.tsx
+msgid "启用"
+msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "告警"
@@ -652,6 +857,10 @@ msgstr "Command line"
 msgid "品种"
 msgstr "Instrument"
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "回封"
+msgstr "Resealed"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线"
 msgstr ""
@@ -668,8 +877,20 @@ msgstr ""
 msgid "在几根内"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "在涨停池"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "在炸板池"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "在线"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "在跌停池"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -687,6 +908,14 @@ msgstr "Note"
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
 msgstr "Long"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "大笔买入"
+msgstr "Large buy"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "大笔卖出"
+msgstr "Large sell"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "失联"
@@ -778,9 +1007,38 @@ msgstr "Live"
 msgid "实盘，真钱"
 msgstr "live, real money"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "密码（保存后不再显示）"
+msgstr ""
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "对实例 {id} 发出{name}"
 msgstr "Send {name} to instance {id}"
+
+#: src/panels/run-center/ashare-draft.ts
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "封单预警"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "封单额（元）"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "封单额不高于（万元）"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "封单额的线要填数字（万元）"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "封涨停板"
+msgstr "Limit-up sealed"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "封跌停板"
+msgstr "Limit-down sealed"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
@@ -861,6 +1119,10 @@ msgstr ""
 msgid "币种"
 msgstr "Currency"
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "市场条件"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "帧格式"
 msgstr "Frame format"
@@ -901,6 +1163,15 @@ msgstr ""
 msgid "建告警…"
 msgstr ""
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "建监控规则"
+msgstr ""
+
+#: src/panels/run-center/AshareRules.tsx
+msgid "建监控规则…"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "建立"
 msgstr ""
@@ -914,7 +1185,12 @@ msgid "开服务后补跑一次"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/AshareRules.tsx
 msgid "开着"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "异动类型"
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
@@ -971,6 +1247,10 @@ msgstr "Drawdown now {0}"
 msgid "待处理"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "快速反弹"
+msgstr "Quick rebound"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "How to start"
@@ -996,6 +1276,10 @@ msgstr ""
 msgid "急停结果"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "总市值（元）"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "总额"
 msgstr "Total"
@@ -1009,6 +1293,14 @@ msgstr "Resume"
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "成交量（股）"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "成交额（元）"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
 msgid "成功"
@@ -1018,6 +1310,10 @@ msgstr "Succeeded"
 msgid "手动"
 msgstr "Manual"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "手数"
+msgstr "Lots"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
 msgstr "Fee"
@@ -1025,6 +1321,14 @@ msgstr "Fee"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "打开"
 msgstr "Open"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "打开涨停板"
+msgstr "Limit-up opened"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "打开跌停板"
+msgstr "Limit-down opened"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
@@ -1041,6 +1345,10 @@ msgstr "Working orders"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单 {working}"
 msgstr "{working} working"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "指定的票"
+msgstr ""
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
@@ -1063,8 +1371,20 @@ msgstr ""
 msgid "按状态"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "换手率（%）"
+msgstr ""
+
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "推送的正文，可用占位符"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "提前几天"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "提前天数要填数字"
 msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
@@ -1085,6 +1405,10 @@ msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒排序"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "提醒日期"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -1110,6 +1434,10 @@ msgstr ""
 #: src/panels/run-center/InstancesView.tsx
 msgid "操作"
 msgstr "Actions"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "收件人"
+msgstr ""
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "收盘后（A 股交易日 15:05 上海）"
@@ -1143,6 +1471,10 @@ msgstr "Parameters changed"
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "改实盘参数"
 msgstr "Change live parameters"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "改监控规则"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "改配置"
@@ -1178,6 +1510,10 @@ msgstr "Loosening has a 24-hour cooldown: the old budget stays in force, you con
 msgid "放宽额度"
 msgstr "Loosen budget"
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "放量的线要填数字"
+msgstr ""
+
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "数值"
 msgstr "Value"
@@ -1203,6 +1539,15 @@ msgstr ""
 msgid "新建任务"
 msgstr ""
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "新浪的板块名，例：半导体"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "新浪的板块名，逗号隔开，例：半导体, 机器人"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "Side"
@@ -1231,6 +1576,11 @@ msgstr ""
 msgid "日志更多操作"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "日期提醒"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "时区"
 msgstr "Time zone"
@@ -1250,6 +1600,11 @@ msgstr "Show all {0}"
 msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 msgstr "Show the latest {EVENTS_MAX} ({beyond} more not shown)"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+#: src/panels/run-center/AshareRules.tsx
+msgid "普通"
+msgstr "Normal"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "暂停"
 msgstr "Pause"
@@ -1261,6 +1616,14 @@ msgstr "Pause first to edit"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "更多操作"
 msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "有大买盘"
+msgstr "Big buy order"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "有大卖盘"
+msgstr "Big sell order"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
@@ -1315,6 +1678,7 @@ msgstr "Local service not connected"
 msgid "本机服务没配外部引擎"
 msgstr "Local service has no external engine configured"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "条件"
 msgstr "Filter"
@@ -1322,6 +1686,21 @@ msgstr "Filter"
 #. placeholder {0}: index + 1
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "条件 {0}"
+msgstr ""
+
+#. placeholder {0}: index + 1
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "条件 {0} 的列"
+msgstr ""
+
+#. placeholder {0}: index + 1
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "条件 {0} 的数"
+msgstr ""
+
+#. placeholder {0}: index + 1
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "条件 {0} 的比较"
 msgstr ""
 
 #: src/panels/run-center/CreateAlertDialog.tsx
@@ -1336,9 +1715,31 @@ msgstr ""
 msgid "条件怎么合"
 msgstr ""
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "条件的组合"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "Source"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "板块"
+msgstr "Sector boards"
+
+#. placeholder {0}: rule.board?.name ?? ''
+#: src/panels/run-center/ashare-draft.ts
+msgid "板块 {0}"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "板块异动"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "板块的线要填数字（%）"
+msgstr ""
 
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "根数"
@@ -1410,6 +1811,10 @@ msgstr "Every number, change and count must come from a dataset, with [^dataset:
 msgid "比的对象"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "比较条件要填数字"
+msgstr ""
+
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "水平线"
 msgstr "Horizontal line"
@@ -1452,7 +1857,9 @@ msgid "没有待处理的事"
 msgstr ""
 
 #. placeholder {0}: (result as { error: string }).error
+#. placeholder {0}: result.error
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/AshareRules.tsx
 msgid "没有成功：{0}"
 msgstr ""
 
@@ -1484,6 +1891,10 @@ msgstr ""
 msgid "没有静默"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "流通市值（元）"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "测试消息已发出"
 msgstr ""
@@ -1492,9 +1903,36 @@ msgstr ""
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "消息"
 msgstr "Message"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "涨"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "涨停（炸板预警）"
+msgstr ""
+
+#. placeholder {0}: rule.threshold / 1e4
+#: src/panels/run-center/ashare-draft.ts
+msgid "涨停封单额 ≤ {0} 万元"
+msgstr ""
+
+#. placeholder {0}: rule.thresholdPct
+#: src/panels/run-center/ashare-draft.ts
+msgid "涨幅到 {0}%"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "涨跌幅（%）"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "涨跌幅到线"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "深度"
@@ -1520,6 +1958,10 @@ msgstr ""
 msgid "渠道类型"
 msgstr ""
 
+#: src/panels/run-center/ashare-draft.ts
+msgid "火箭发射"
+msgstr "Rocket launch"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1529,6 +1971,10 @@ msgstr "Status"
 #: src/panels/run-center/InstancesView.tsx
 msgid "状态：{stateText}"
 msgstr "State: {stateText}"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "现价"
+msgstr "Last"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效"
@@ -1558,6 +2004,10 @@ msgstr ""
 msgid "留着的单"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "登录名"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "监控"
 msgstr "Monitor"
@@ -1570,9 +2020,33 @@ msgstr ""
 msgid "监控规则"
 msgstr ""
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "监控规则设置"
+msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "盘中异动"
+msgstr "Market changes"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
 msgstr "Pre-market brief (08:30)"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "盯什么"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "盯全市场、自选列表、板块或指定的票；由本机服务判定，页面关了也触发"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "盯的板块"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "看哪个池"
+msgstr ""
 
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "矩形"
@@ -1614,9 +2088,25 @@ msgstr "Limits loosen confirmed"
 msgid "空"
 msgstr "Short"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "窗口（分钟）"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "窗口内快速涨跌"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "窗口内错误数"
 msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "竞价上涨"
+msgstr "Auction up"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "竞价下跌"
+msgstr "Auction down"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -1642,10 +2132,26 @@ msgstr "Strategy errors"
 msgid "类型"
 msgstr "Type"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "级别"
+msgstr "Degree"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "线（%）"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
 msgid "结果"
 msgstr "Results"
+
+#: src/panels/run-center/AshareRules.tsx
+msgid "编辑"
+msgstr "Edit"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "群机器人地址或 key（保存后不再显示）"
+msgstr ""
 
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
@@ -1668,6 +2174,12 @@ msgstr ""
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
 
+#. placeholder {0}: rule.group?.name ?? ''
+#: src/panels/run-center/ashare-draft.ts
+msgid "自选 {0}"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "自选列表"
 msgstr "Watchlist"
@@ -1675,6 +2187,10 @@ msgstr "Watchlist"
 #: src/panels/run-center/alert-draft.ts
 msgid "至少要有一个条件"
 msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "范围"
+msgstr "Range"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "行情"
@@ -1721,12 +2237,28 @@ msgstr "Must be an integer"
 msgid "要是文字"
 msgstr "Must be text"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "规则"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "规则名"
+msgstr ""
+
+#: src/panels/run-center/AshareRules.tsx
+msgid "规则太多了"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "规则已保存"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "规则目标"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "规则类型"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -1745,6 +2277,7 @@ msgstr "Trigger"
 msgid "触发价"
 msgstr "Trigger"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/TaskForm.tsx
 msgid "触发方式"
 msgstr ""
@@ -1779,6 +2312,11 @@ msgstr "Details"
 msgid "请知悉"
 msgstr ""
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+#: src/panels/run-center/AshareRules.tsx
+msgid "警告"
+msgstr "Warning"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
@@ -1811,9 +2349,32 @@ msgstr ""
 msgid "趋势线"
 msgstr "Trend line"
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "跌"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "跌停（翘板预警）"
+msgstr ""
+
+#. placeholder {0}: rule.threshold / 1e4
+#: src/panels/run-center/ashare-draft.ts
+msgid "跌停封单额 ≤ {0} 万元"
+msgstr ""
+
+#. placeholder {0}: rule.thresholdPct
+#: src/panels/run-center/ashare-draft.ts
+msgid "跌幅到 {0}%"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "跳过"
 msgstr "Skip"
+
+#: src/panels/run-center/ashare-draft.ts
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "轮询放量"
+msgstr ""
 
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "输出名"
@@ -1894,8 +2455,12 @@ msgstr "No fills yet"
 msgid "还没有推送过"
 msgstr ""
 
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "还没有渠道：命中只进通知中心"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
-msgid "还没有渠道：只有要人处理的事会推送，没有渠道就只进通知中心"
+msgid "还没有渠道：要人处理的事和规则点了渠道的会推送，没有渠道就只进通知中心"
 msgstr ""
 
 #: src/panels/run-center/CreateAlertDialog.tsx
@@ -1904,6 +2469,10 @@ msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "还没有规则"
+msgstr ""
+
+#: src/panels/run-center/AshareRules.tsx
+msgid "还没有规则：例如「板块内任一只涨停」「涨停封单额跌到 3000 万以下」「某板块 5 分钟拉升 2%」"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -1962,6 +2531,10 @@ msgstr ""
 msgid "连接断线"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "连接方式"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "连接状态"
 msgstr ""
@@ -1978,11 +2551,13 @@ msgstr "Retired"
 msgid "选一个到期时刻"
 msgstr ""
 
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "选一张自选"
 msgstr ""
 
 #: src/panels/run-center/alert-draft.ts
+#: src/panels/run-center/ashare-draft.ts
 msgid "选一张自选列表"
 msgstr ""
 
@@ -1992,6 +2567,7 @@ msgid "选一条画线"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/AshareRuleDialog.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "通知渠道"
 msgstr ""
@@ -2017,6 +2593,19 @@ msgstr ""
 msgid "通道要填上沿"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "邮件"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "邮箱，逗号隔开"
+msgstr ""
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+#: src/panels/run-center/AshareRules.tsx
+msgid "重要"
+msgstr "Important"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "重试"
 msgstr "Retry"
@@ -2030,6 +2619,14 @@ msgstr ""
 #: src/panels/run-center/TaskRuns.tsx
 msgid "重跑 {0}"
 msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "量比"
+msgstr "Volume ratio"
+
+#: src/panels/run-center/AshareRuleDialog.tsx
+msgid "金额"
+msgstr "Amount"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "错误（5 分钟）"
@@ -2090,3 +2687,11 @@ msgstr "Risk paused: drawdown {0} hit the line {1}; drawdown now {2}."
 #: src/panels/run-center/AlertRouting.tsx
 msgid "飞书"
 msgstr ""
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "高台跳水"
+msgstr "High dive"
+
+#: src/panels/run-center/ashare-draft.ts
+msgid "高开 5 日线"
+msgstr "Open above 5-day MA"

@@ -4239,6 +4239,11 @@ msgstr "Market turnover (CNY)"
 msgid "两市累计成交额：今天对昨天"
 msgstr "Cumulative turnover of both markets: today vs yesterday"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSeverity"
+msgstr ""
+
 #: src/connections/dataset-names.ts
 msgid "个股人气排行"
 msgstr "Hot stocks"
@@ -5656,6 +5661,11 @@ msgstr ""
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
 msgstr "Decision Queue"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badCooldown"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -7513,6 +7523,11 @@ msgstr "Mean"
 msgid "panel.fundamentals.title"
 msgstr "Fundamentals"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badFilter"
+msgstr ""
+
 #: src/analysis/board.ts
 msgid "基金与 ETF"
 msgstr "Funds and ETFs"
@@ -8042,6 +8057,11 @@ msgstr "Sealed"
 #: src/connections/dataset-names.ts
 msgid "封单额"
 msgstr "Seal value"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSealThreshold"
+msgstr ""
 
 #: src/connections/dataset-names.ts
 msgid "封板成功率"
@@ -9053,6 +9073,11 @@ msgstr "Stocks that opened and sealed limit up again, latest seal on top"
 msgid "异动"
 msgstr "Anomaly"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noEvents"
+msgstr ""
+
 #: src/shell/TradeLockToggle.tsx
 msgid "引擎未确认停止"
 msgstr "Engine stop not confirmed"
@@ -9780,6 +9805,11 @@ msgstr "Short"
 msgid "指定"
 msgstr "Custom"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noSymbols"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/agent-trust.ts
@@ -9963,6 +9993,16 @@ msgstr ""
 msgid "接着查。"
 msgstr "Continuing the check."
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.tooManyChannels"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badChannels"
+msgstr ""
+
 #: src/connections/agent-permissions.ts
 msgid "提交订单"
 msgstr "Submit order"
@@ -9970,6 +10010,11 @@ msgstr "Submit order"
 #: src/shell/ConnectionForm.tsx
 msgid "提供方"
 msgstr "Provider"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badLeadDays"
+msgstr ""
 
 #: src/shell/AlertToasts.tsx
 msgid "提示"
@@ -10031,6 +10076,11 @@ msgstr "Alerts"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.notFound"
 msgstr "Alert not found"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badRemindDate"
+msgstr ""
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -10371,6 +10421,21 @@ msgstr "Relaxation applied"
 msgid "execution.risk.cooling"
 msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanwhile, and you confirm once more when the time is up for it to take effect"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badMetric"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badVolumeLots"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badVolumeAmount"
+msgstr ""
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
 msgstr "Government"
@@ -10679,6 +10744,11 @@ msgid "方向"
 msgstr "Side"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badDirection"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.noTag"
 msgstr "none"
@@ -10942,9 +11012,19 @@ msgstr "Big buy order"
 msgid "有大卖盘"
 msgstr "Big sell order"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badEvent"
+msgstr ""
+
 #: src/connections/service-link-view.ts
 msgid "有数据源用到本机服务时才连"
 msgstr "Connects when a data source needs the local service"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badCondition"
+msgstr ""
 
 #: src/analysis/premarket-tools.ts
 msgid "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
@@ -11387,13 +11467,28 @@ msgid "条件"
 msgstr "Filter"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noConditions"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.unknownCondition"
 msgstr "Unknown condition"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.tooManyConditions"
+msgstr ""
+
 #: src/analysis/brief/resolve.ts
 msgid "条件只能二选一：比某一列，或看那一行在不在"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badLogic"
 msgstr ""
 
 #: src/analysis/brief/resolve.ts
@@ -11458,6 +11553,11 @@ msgid "板块与个股的主力资金净流入"
 msgstr "Main-force net fund inflow by sector and stock"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSectorWindow"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-members.title"
 msgstr "Sector members"
@@ -11486,10 +11586,35 @@ msgstr "Sector ranking, industry and concept word clouds, sector heat and sector
 msgid "板块涨跌"
 msgstr "Sector moves"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSectorTrigger"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.tooManyTargets"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badSectorThreshold"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noTargets"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "板块类型"
 msgstr "Sector type"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noBoard"
+msgstr ""
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -12789,6 +12914,11 @@ msgstr "Overseas"
 msgid "alerts.bar.messageTooLong"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.messageTooLong"
+msgstr ""
+
 #: src/analysis/view-switch.ts
 msgid "消息流"
 msgstr "Feed"
@@ -13508,6 +13638,11 @@ msgstr "After-market review"
 
 #: src/analysis/brief/book.ts
 msgid "目标交易日要在 {writtenOn} 之后"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.tooManySymbols"
 msgstr ""
 
 #: src/shell/NetworkSettingsPage.tsx
@@ -14521,6 +14656,11 @@ msgstr "Watchlist"
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 msgstr "Watchlist candidates, chart and symbol details in one link group: click a row and the chart and details follow"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noGroup"
+msgstr ""
+
 #: src/connections/agent-permissions.ts
 msgid "自选列表、品种收藏、价格提醒"
 msgstr "Watchlist, instrument favorites, price alerts"
@@ -14603,6 +14743,11 @@ msgstr "Range"
 msgctxt "scope"
 msgid "范围"
 msgstr "Scope"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badScope"
+msgstr ""
 
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"
@@ -14854,6 +14999,21 @@ msgstr "Choose demo or live"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badEnv"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.notObject"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.badType"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.noName"
 msgstr ""
 
 #: src/workspace/workspace-spec.ts
@@ -15994,6 +16154,11 @@ msgstr ""
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.notInThisVersion"
 msgstr "Not available in this version"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/ashare-rules.ts
+msgid "alerts.ashare.directionUpDown"
+msgstr ""
 
 #: src/connections/alice-sim.ts
 #: src/connections/builtin-chat.ts

@@ -9,7 +9,15 @@ const view = {
   components: [],
   instances: [],
   events: [],
-  alerts: { prices: { alerts: [], log: [] }, rules: [], silences: [], destinations: [], deliveries: [], escalated: [] },
+  alerts: {
+    prices: { alerts: [], log: [] },
+    rules: [],
+    silences: [],
+    destinations: [],
+    deliveries: [],
+    ashare: [],
+    escalated: [],
+  },
 }
 const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status })
 
