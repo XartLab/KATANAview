@@ -41,7 +41,7 @@ export const pointPosition = (index: number, n: number, centered: boolean): numb
 export function stackEvents(events: readonly SeriesEvent[], n: number, centered: boolean): EventFlag[] {
   const sorted = events
     .map((event, order) => ({ event, order }))
-    .toSorted((a, b) => a.event.index - b.event.index || a.order - b.order)
+    .sort((a, b) => a.event.index - b.event.index || a.order - b.order)
   const flags: EventFlag[] = []
   const lastAt = Array.from({ length: EVENT_LANES }, () => Number.NEGATIVE_INFINITY)
   for (const { event } of sorted) {

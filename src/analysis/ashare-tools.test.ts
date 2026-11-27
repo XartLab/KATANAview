@@ -8,6 +8,7 @@ import {
   isSimCnIntraday,
   isSimCnPool,
   isSimCnPremarket,
+  isSimCnReview,
   isSimCnSnapshot,
   querySimCnAttention,
   querySimCnBoards,
@@ -16,6 +17,7 @@ import {
   querySimCnIntraday,
   querySimCnPool,
   querySimCnPremarket,
+  querySimCnReview,
   querySimCnSnapshot,
   simCnAttentionSpecs,
   simCnBoardSpecs,
@@ -24,6 +26,7 @@ import {
   simCnIntradaySpecs,
   simCnPoolSpecs,
   simCnPremarketSpecs,
+  simCnReviewSpecs,
   simCnSnapshotSpecs,
 } from '@katanaview/market/sim'
 import { MessageProcessor } from '@a2ui/web_core/processing'
@@ -53,6 +56,7 @@ const SPECS = [
   ...simCnPremarketSpecs(),
   ...simCnAttentionSpecs(),
   ...simCnIntradaySpecs(),
+  ...simCnReviewSpecs(),
 ]
 
 const querySim = (dataset: string, params: Record<string, unknown>) =>
@@ -72,7 +76,9 @@ const querySim = (dataset: string, params: Record<string, unknown>) =>
                 ? querySimCnAttention(clock, dataset, params)
                 : isSimCnIntraday(dataset)
                   ? querySimCnIntraday(clock, dataset, params)
-                  : Promise.reject(new Error(`no dataset ${dataset}`))
+                  : isSimCnReview(dataset)
+                    ? querySimCnReview(clock, dataset, params)
+                    : Promise.reject(new Error(`no dataset ${dataset}`))
 
 const env: AnalysisEnv = {
   source: () => null,
@@ -188,6 +194,13 @@ describe('A 股的内置工具', () => {
       'cn-new-high',
       'cn-sina-boards',
       'cn-board-members',
+      'cn-hot-overview',
+      'cn-earning-effect',
+      'cn-strength',
+      'cn-short-term',
+      'cn-market-regime',
+      'cn-top-concepts',
+      'cn-real-heat',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
@@ -410,5 +423,67 @@ describe('A 股的内置工具', () => {
     })
     const amount = await table(minute.context, minute.component('amount').rows, (got) => got.length > 0)
     expect(amount.at(-1)).toMatchObject({ clock: '15:00', today: 1.1e12, yesterday: expect.any(Number) })
+  })
+  describe('每日复盘（#2423）', () => {
+    it('热点概览：旗来自板块异动，写板块与涨跌幅、第二行是龙头；每分钟成交额是累计额的差，第一分钟没有', async () => {
+      const { context, component } = open('cn-hot-overview')
+      const price = component('price')
+      expect(price.eventFields).toMatchObject({ link: 'board', linkAs: 'sector', xField: 'clock' })
+      const events = await table(context, price.events, (got) => got.length > 0)
+      for (const row of events) {
+        expect(String(row.flag)).toMatch(/\s[+−-]\d+\.\d%$/)
+        expect(String(row.leaderText)).toMatch(/^龙头 /)
+        expect(['up', 'down', 'mixed']).toContain(row.direction)
+      }
+      // 同一分钟至少两个板块（模拟源故意给的），叠旗有东西可叠。
+      expect(new Set(events.map((row) => row.clock)).size).toBeLessThan(events.length)
+      const minutes = await table(context, price.rows, (got) => got.length > 10)
+      expect(minutes[0]).toMatchObject({ symbol: '000001.XSHG', clock: '09:30' })
+      const volume = await table(context, component('volume').rows, (got) => got.length > 10)
+      expect(volume[0]!.amount).toBeNull()
+      expect(volume.slice(1).every((row) => typeof row.amount === 'number')).toBe(true)
+    })
+
+    it('赚钱效应：三块读数是窗口最后一天那一行；曲线是 30 个交易日的昨日涨停平均涨幅，缺存档的日子是空不是 0', async () => {
+      const { context, component } = open('cn-earning-effect')
+      const days = await table(context, component('curve').rows, (got) => got.length > 0)
+      expect(days).toHaveLength(30)
+      expect(days.some((row) => row.prevLimitUpChange === null)).toBe(true)
+      const last = days.at(-1)!
+      const limitUp = await resolve<number>(context, component('lu').value, (got) => typeof got === 'number')
+      expect(limitUp).toBe(last.limitUp)
+      expect(component('curve').series).toEqual([expect.objectContaining({ kind: 'area' })])
+    })
+
+    it('市场环境：下拉换曲线，值跟着换成那一列；档位状态带按情绪档位', async () => {
+      const { surface, context, component } = open('cn-market-regime')
+      const first = await table(context, component('curve').rows, (got) => got.length > 0 && 'value' in got[0]!)
+      expect(first.at(-1)!.value).toBe(first.at(-1)!.emotionScore)
+      surface.dataModel.set('/params/metric', 'mainlineScore')
+      const second = await table(
+        context,
+        component('curve').rows,
+        (got) =>
+          got.length > 0 &&
+          got.at(-1)!.value === got.at(-1)!.mainlineScore &&
+          got.at(-1)!.mainlineScore !== got.at(-1)!.emotionScore,
+      )
+      expect(second.at(-1)!.value).toBe(second.at(-1)!.mainlineScore)
+      expect((component('curve').regimes as { field: string }).field).toBe('emotionLabel')
+    })
+
+    it('强弱对比：技术面、资金面、强弱分都在 1 到 10 之间，强弱势家数来自市场环境', async () => {
+      const { context, component } = open('cn-strength')
+      for (const id of ['tech', 'money', 'strength']) {
+        const score = await resolve<number>(context, component(id).value, (got) => typeof got === 'number')
+        expect(score, id).toBeGreaterThanOrEqual(1)
+        expect(score, id).toBeLessThanOrEqual(10)
+      }
+    })
+
+    it('市场真实热度：未实装，只写原因，没有数据组件', () => {
+      const tool = ashareTools.find((item) => item.id === 'cn-real-heat')!
+      expect(tool.definition.components.map((item) => item.component)).toEqual(['Column', 'Text', 'Text'])
+    })
   })
 })
