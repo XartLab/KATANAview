@@ -13412,6 +13412,11 @@ msgstr "Intraday movers"
 msgid "盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池"
 msgstr "Intraday detail: indices, limit-up and limit-down counts, limit-up pool, advance-decline counts, sectors and broken-limit pool"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "盘中走势"
+msgstr "Intraday series"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "盘前"
 msgstr "Pre-market"

@@ -13412,6 +13412,11 @@ msgstr "盘中异动"
 msgid "盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池"
 msgstr "盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "盘中走势"
+msgstr "盘中走势"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "盘前"
 msgstr "盘前"
