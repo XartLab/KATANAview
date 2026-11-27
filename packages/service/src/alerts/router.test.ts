@@ -98,6 +98,21 @@ describe('通知路由', () => {
     ])
   })
 
+  it('不同告警推往同一批渠道也不合并：各推各的，各带自己的消息；同一条告警窗口内连着触发仍合并', async () => {
+    const { router, advance, sent, event } = rig()
+    router.handle(event({ key: 'alert.price:a1', detail: 'message one' }))
+    router.handle(event({ key: 'alert.price:a2', detail: 'message two' }))
+    router.handle(event({ key: 'alert.price:a1', detail: 'message one again' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    const toA = sent.filter((item) => item.destination === 'feishu-a')
+    expect(toA).toHaveLength(2)
+    expect(toA.find((item) => item.text.includes('message two'))?.data.count).toBe(1)
+    const one = toA.find((item) => item.text.includes('message one again'))
+    expect(one?.data.count).toBe(2)
+    expect(toA.some((item) => item.text.includes('message two') && item.text.includes('message one'))).toBe(false)
+  })
+
   it('不同类的各发各的', async () => {
     const { router, advance, sent, event } = rig()
     router.handle(event())

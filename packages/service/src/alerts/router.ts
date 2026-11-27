@@ -201,7 +201,9 @@ export function createRouter(options: RouterOptions): Router {
         ts: event.at,
       })
       if (event.tier !== 'action' || quiet) return
-      const groupKey = event.to === undefined ? event.code : `${event.code}\u0000${[...event.to].sort().join(',')}`
+      // 价格告警各推各的、各带自己的消息（照 TradingView 每条告警一条通知）：分组键带上告警的键；同一条告警窗口内连着触发仍合并。
+      const own = event.code === 'alert.price' ? (event.key ?? '') : ''
+      const groupKey = `${event.code}\u0000${own}\u0000${[...(event.to ?? [])].sort().join(',')}\u0000${event.to === undefined ? 'all' : 'only'}`
       const existing = groups.get(groupKey)
       if (existing) {
         existing.events.push(event)
