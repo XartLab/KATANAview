@@ -75,6 +75,8 @@ export type BacktestResult = {
 export type AshareConstraints = {
   settlement: 'T+0' | 'T+1'
   priceLimitPercent: number | null
+  /** 涨跌幅随日期变化的分段（规则表按日期分层）：from（毫秒）起适用 percent；第一段之前用 priceLimitPercent。 */
+  limitSchedule: { from: number; percent: number | null }[]
   lot: { min: number; step: number; max?: number }
   fees: { commissionRate: number; commissionMin: number; stampRate: number; transferRate: number }
 }

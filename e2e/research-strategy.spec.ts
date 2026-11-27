@@ -161,7 +161,16 @@ test('research-script-scan', async ({ page }) => {
   await scan.click()
   const table = page.getByRole('grid', { name: '扫描结果' })
   await expect(table.getByRole('row')).toHaveCount(4, { timeout: 45_000 })
-  await expect(table.getByRole('columnheader')).toHaveText(['', /^代码/, '名称', '收盘', '涨跌幅', '成交额', 'Fast', 'Slow'])
+  await expect(table.getByRole('columnheader')).toHaveText([
+    '',
+    /^代码/,
+    '名称',
+    '收盘',
+    '涨跌幅',
+    '成交额',
+    'Fast',
+    'Slow',
+  ])
   const values = await table.getByRole('row').evaluateAll((rows) =>
     rows.slice(1).map((row) => {
       const cells = [...row.querySelectorAll('[role="gridcell"], [role="rowheader"]')].map(

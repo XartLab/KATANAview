@@ -24,7 +24,10 @@ export type RunConstraints =
   | {
       kind: 'applied'
       settlement: 'T+0' | 'T+1'
+      /** 最后一根适用的涨跌幅。 */
       priceLimitPercent: number | null
+      /** 涨跌幅随日期变化的分段（按规则表的日期分层，如 ST 主板 2026-07-06 起由 5% 改 10%）；一段都没有是整段同一个幅度。 */
+      limitSchedule: { from: number; percent: number | null }[]
       lot: { min: number; step: number }
       fees: { commissionRate: number; commissionMin: number; stampRate: number; transferRate: number }
       /** 图上的价格是复权价：涨跌停价按复权价算，会偏（报告里写明）。 */

@@ -7,6 +7,90 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: analysis.strategy.periods
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 个交易日"
+msgstr "{0} 个交易日"
+
+#. placeholder {0}: count('limit-down')
+#. placeholder {0}: count('t1')
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 次"
+msgstr "{0} 次"
+
+#. placeholder {0}: fees.commissionRate * 100
+#. placeholder {1}: fees.commissionMin
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0}%，最低 {1} 元（买卖都收）"
+msgstr "{0}%，最低 {1} 元（买卖都收）"
+
+#. placeholder {0}: fees.transferRate * 100
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0}%（买卖都收）"
+msgstr "{0}%（买卖都收）"
+
+#. placeholder {0}: fees.stampRate * 100
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0}%（只收卖出）"
+msgstr "{0}%（只收卖出）"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{limitUp} 次"
+msgstr "{limitUp} 次"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{width}（{date} 起）"
+msgstr "{width}（{date} 起）"
+
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/spec.tsx
+msgid "A 股约束"
+msgstr "A 股约束"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
+msgstr "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "T+0"
+msgstr "T+0"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "T+1 挡住的卖出"
+msgstr "T+1 挡住的卖出"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "T+1：当天买的当天不能卖"
+msgstr "T+1：当天买的当天不能卖"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
+msgstr "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
+msgstr "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "不设"
+msgstr "不设"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "买入持有"
+msgstr "买入持有"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。"
+msgstr "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "交收"
+msgstr "交收"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "交易"
+msgstr "交易"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "交易列表"
 msgstr "交易列表"
@@ -16,8 +100,23 @@ msgid "交易笔数"
 msgstr "交易笔数"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "全部"
-msgstr "全部"
+msgid "价格口径"
+msgstr "价格口径"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。"
+msgstr "你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "佣金"
+msgstr "佣金"
+
+#. placeholder {0}: money(result.costs.commission)
+#. placeholder {1}: money(result.costs.stamp)
+#. placeholder {2}: money(result.costs.transfer)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "佣金 {0}，印花税 {1}，过户费 {2}"
+msgstr "佣金 {0}，印花税 {1}，过户费 {2}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "最大亏损"
@@ -30,6 +129,10 @@ msgstr "最大回撤"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "最大盈利"
 msgstr "最大盈利"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "净值曲线"
+msgstr "净值曲线"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "净利润"
@@ -48,25 +151,93 @@ msgid "出场价"
 msgstr "出场价"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "出场时间"
+msgstr "出场时间"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "分标的"
+msgstr "分标的"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "分标的统计"
+msgstr "分标的统计"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgctxt "tooltip"
 msgid "初始资金 + 已平与未平盈亏，每根 K 线收盘一点"
 msgstr "初始资金 + 已平与未平盈亏，每根 K 线收盘一点"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "区间收益"
+msgstr "区间收益"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "区间收益（权益）"
+msgstr "区间收益（权益）"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "印花税"
+msgstr "印花税"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "口径"
+msgstr "口径"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
+msgstr "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "名称"
+msgstr "名称"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "品种"
+msgstr "品种"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "哪个策略"
 msgstr "哪个策略"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回撤"
+msgstr "回撤"
 
 #: src/panels/backtest/spec.tsx
 msgid "回测"
 msgstr "回测"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "回测设置"
+msgstr "回测设置"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "图上是不复权价：涨跌停价按前收盘价算"
+msgstr "图上是不复权价：涨跌停价按前收盘价算"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "图上是复权价：涨跌停价按复权价算，会偏"
+msgstr "图上是复权价：涨跌停价按复权价算，会偏"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
 msgstr "在图表上加一个策略脚本（指标库 › 示例里有均线交叉、海龟突破、打板），这里就出它的策略报告。"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "夏普"
+msgstr "夏普"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。"
+msgstr "夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "多"
 msgstr "多"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "已平交易"
@@ -81,12 +252,24 @@ msgid "平均每笔"
 msgstr "平均每笔"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "年化收益"
+msgstr "年化收益"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "序号"
+msgstr "序号"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "总亏损"
 msgstr "总亏损"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "总盈利"
 msgstr "总盈利"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "成交约束"
+msgstr "成交约束"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "手续费"
@@ -101,12 +284,37 @@ msgid "指标"
 msgstr "指标"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 {periods} 个交易日；日历按北京时间。"
+msgstr "收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 {periods} 个交易日；日历按北京时间。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "收益率"
+msgstr "收益率"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "数量"
 msgstr "数量"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "方向"
 msgstr "方向"
+
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/spec.tsx
+msgid "无风险利率"
+msgstr "无风险利率"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "无风险利率 %/年"
+msgstr "无风险利率 %/年"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "无风险利率：{riskFree}%/年，折成每期 rf = (1 + {riskFree}%)^(1/{perYear}) − 1。默认的 2% 是 TradingView 策略测试器的默认值，不是 A 股的无风险利率：A 股口径（例如一年期国债收益率）待定，可以在上面改。"
+msgstr "无风险利率：{riskFree}%/年，折成每期 rf = (1 + {riskFree}%)^(1/{perYear}) − 1。默认的 2% 是 TradingView 策略测试器的默认值，不是 A 股的无风险利率：A 股口径（例如一年期国债收益率）待定，可以在上面改。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "时间"
+msgstr "时间"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
@@ -146,6 +354,14 @@ msgid "权益曲线与回撤"
 msgstr "权益曲线与回撤"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "样本交易日数"
+msgstr "样本交易日数"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "概要"
+msgstr "概要"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "概览"
 msgstr "概览"
 
@@ -158,8 +374,46 @@ msgid "正在回测…"
 msgstr "正在回测…"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "没有成交约束的记录"
+msgstr "没有成交约束的记录"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "没有策略"
 msgstr "没有策略"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300"
+msgstr "沪深 300"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照：分钟线按上一个交易日的收盘对齐（不用当天的收盘，免得用到还没发生的价）。"
+msgstr "沪深 300 对照：分钟线按上一个交易日的收盘对齐（不用当天的收盘，免得用到还没发生的价）。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照：只有本机服务跑的脚本策略、且品种是 A 股时才有。"
+msgstr "沪深 300 对照：只有本机服务跑的脚本策略、且品种是 A 股时才有。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照：这次回测没有带基准。"
+msgstr "沪深 300 对照：这次回测没有带基准。"
+
+#. placeholder {0}: benchmark.symbol
+#. placeholder {1}: benchmark.message ?? benchmark.error
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
+msgstr "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "涨停开盘买不到（撤单）"
+msgstr "涨停开盘买不到（撤单）"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "涨跌幅"
+msgstr "涨跌幅"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "申报单位"
+msgstr "申报单位"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "盈亏因子"
@@ -170,12 +424,20 @@ msgid "空"
 msgstr "空"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "策略"
+msgstr "策略"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "策略在本机服务里跑：连上本机服务后自动出报告。"
 msgstr "策略在本机服务里跑：连上本机服务后自动出报告。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "策略没跑成"
 msgstr "策略没跑成"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "索提诺"
+msgstr "索提诺"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "绩效"
@@ -186,9 +448,51 @@ msgid "胜率"
 msgstr "胜率"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "规则取自交易所规则表（按品种与日期分层），费率取自模拟盘默认值；日线策略在 K 线收盘出信号、下一根开盘成交，所以日线上不会触发 T+1，要看 T+1 请用分钟线。"
+msgstr "规则取自交易所规则表（按品种与日期分层），费率取自模拟盘默认值；日线策略在 K 线收盘出信号、下一根开盘成交，所以日线上不会触发 T+1，要看 T+1 请用分钟线。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "费用合计"
+msgstr "费用合计"
+
+#. placeholder {0}: constraints.lot.min
+#. placeholder {1}: constraints.lot.step
+#: src/panels/backtest/BacktestBody.tsx
+msgid "起买 {0} 股，之后按 {1} 股递增"
+msgstr "起买 {0} 股，之后按 {1} 股递增"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "超额收益（对沪深 300）"
+msgstr "超额收益（对沪深 300）"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "跌停开盘卖不出（顺延）"
+msgstr "跌停开盘卖不出（顺延）"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "过户费"
+msgstr "过户费"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
+msgstr "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这次的值"
+msgstr "这次的值"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "进场"
 msgstr "进场"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "进场价"
 msgstr "进场价"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "进场时间"
+msgstr "进场时间"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "项"
+msgstr "项"

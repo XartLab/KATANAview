@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Instrument } from '@katanaview/market/instruments'
-import { ashareRun } from './ashare-constraints'
+import { ashareRun, limitSchedule } from './ashare-constraints'
 
 const stock = (venue: string, symbol: string): Instrument =>
   ({ symbol, venue, name: symbol, kind: 'stock', tickSize: 0.01 }) as unknown as Instrument
 
-const TIME = Date.UTC(2026, 5, 1, 2, 0, 0)
+const TIME = [Date.UTC(2026, 5, 1, 2, 0, 0)]
 
 describe('图上策略的 A 股约束', () => {
   it('A 股品种按规则表与模拟盘默认费率给出约束', () => {
@@ -43,5 +43,16 @@ describe('图上策略的 A 股约束', () => {
   it('图上是复权价时在报告里标出', () => {
     const { constraints } = ashareRun({ ...stock('XSHE', '000001'), board: 'main' }, TIME, true, true)
     expect(constraints).toMatchObject({ adjusted: true })
+  })
+
+  it('涨跌幅按日期查规则表：ST 主板 2026-07-06 起由 5% 改 10%，只交出变化点', () => {
+    const st = { ...stock('XSHE', '000001'), board: 'main' as const, flags: ['st' as const] }
+    const times = [Date.UTC(2026, 5, 30, 2), Date.UTC(2026, 6, 1, 2), Date.UTC(2026, 6, 6, 2), Date.UTC(2026, 6, 7, 2)]
+    const schedule = limitSchedule(st as unknown as Instrument, times)
+    expect(schedule.map((entry) => entry.percent)).toEqual([5, 10])
+    expect(schedule[1]!.from).toBe(times[2])
+    const { request, constraints } = ashareRun(st as unknown as Instrument, times, true, false)
+    expect(request?.limitSchedule).toEqual(schedule)
+    expect(constraints).toMatchObject({ kind: 'applied', priceLimitPercent: 10, limitSchedule: schedule })
   })
 })

@@ -64,7 +64,7 @@ export function StrategyOverlay({
     const instrument = resolved.state === 'ready' ? resolved.instrument : null
     // 图上的价是复权价时涨跌停价按复权价算会偏，报告里写明（adjusted）；数据源不支持复权、柱从逐笔建时 effectiveAdjust 是 none。
     const adjusted = resolved.state === 'ready' && effectiveAdjust(ctx.settings, resolved.source, layers) !== 'none'
-    const { request: ashare, constraints } = ashareRun(instrument, bars[bars.length - 1]?.time ?? 0, ashareOn, adjusted)
+    const { request: ashare, constraints } = ashareRun(instrument, times, ashareOn, adjusted)
     // 沪深 300 日线基准只给 A 股品种；数据源 id 去掉 service: 前缀（服务里的 id）。
     const benchmarkSource =
       resolved.state === 'ready' && instrument && ASHARE_VENUES.includes(instrument.venue)

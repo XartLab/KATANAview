@@ -24,29 +24,54 @@ const fees = () => {
   }
 }
 
+const BEIJING = 8 * 3_600_000
+const dayKey = (time: number) => Math.floor((time + BEIJING) / 86_400_000)
+
+/**
+ * 涨跌幅按每个交易日在规则表里查（rulesFor 按日期分层：ST 主板 2026-07-06 起 5% 改 10%，新股前几天不设涨跌幅），
+ * 只交出变化点（第一天也交一段，服务第一段之前用最后一根的幅度）。
+ */
+export function limitSchedule(
+  instrument: Instrument,
+  times: readonly number[],
+): { from: number; percent: number | null }[] {
+  const out: { from: number; percent: number | null }[] = []
+  let day = Number.NaN
+  for (const time of times) {
+    const today = dayKey(time)
+    if (today === day) continue
+    day = today
+    const percent = rulesFor(instrument, time)?.priceLimitPercent ?? null
+    if (out.length === 0 || out[out.length - 1]!.percent !== percent) out.push({ from: time, percent })
+  }
+  return out
+}
+
 /**
  * 这次回测带给服务的 A 股约束，与写进报告的「用没用上」。
  * enabled 是用户在回测面板里的开关；time 是最后一根的时刻（规则按日期分层，新股前几天不设涨跌幅）；adjusted 是图上的价是不是复权价。
  */
 export function ashareRun(
   instrument: Instrument | null,
-  time: number,
+  times: readonly number[],
   enabled: boolean,
   adjusted: boolean,
 ): { request: AshareConstraints | null; constraints: RunConstraints } {
   if (!instrument || !ASHARE_VENUES.includes(instrument.venue))
     return { request: null, constraints: { kind: 'off', reason: 'not-ashare' } }
   if (!enabled) return { request: null, constraints: { kind: 'off', reason: 'user' } }
-  const rules = rulesFor(instrument, time)
+  const rules = rulesFor(instrument, times[times.length - 1] ?? 0)
   if (!rules) return { request: null, constraints: { kind: 'off', reason: 'not-ashare' } }
   const { settlement, priceLimitPercent, lot } = rules
+  const schedule = limitSchedule(instrument, times)
   const cost = fees()
   return {
-    request: { settlement, priceLimitPercent, lot, fees: cost },
+    request: { settlement, priceLimitPercent, limitSchedule: schedule, lot, fees: cost },
     constraints: {
       kind: 'applied',
       settlement,
       priceLimitPercent,
+      limitSchedule: schedule.length > 1 ? schedule : [],
       lot: { min: lot.min, step: lot.step },
       fees: cost,
       adjusted,
