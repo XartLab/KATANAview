@@ -158,8 +158,8 @@ export type AlertStore = {
   /** 改一条：把 patch 盖在原规则上重新校验；改了就从这一刻起重新看（armedAt），停用的再启用也一样。 */
   editAshareRule(id: string, patch: unknown): AshareRule | AshareError
   removeAshareRule(id: string): boolean
-  /** 自选分组的成员变了（页面同步上来的）：所有挂在这个分组上的规则换成新的成员。回受影响的规则数。 */
-  syncAshareGroup(group: { id: string; name: string }, symbols: readonly string[]): number
+  /** 自选分组的成员变了（页面同步上来的）：所有挂在这个分组上的规则换成新的成员，每条都照 readAshareRule 重新校验（分组名、成员），有一条不过就整个不写、回 invalid。回受影响的规则数。 */
+  syncAshareGroup(group: { id: string; name: string }, symbols: readonly string[]): number | AshareError
 }
 
 export type AshareError = { error: 'too_many' | 'not_found' | 'invalid'; id?: string; message?: string }
@@ -187,7 +187,9 @@ export function createAlertStore(options: {
         rules = (Array.isArray(raw.rules) ? raw.rules : []).flatMap((item) => decodeRule(item) ?? [])
         silences = (Array.isArray(raw.silences) ? raw.silences : []).flatMap((item) => decodeSilence(item) ?? [])
         metas = (Array.isArray(raw.destinations) ? raw.destinations : []).flatMap((item) => decodeMeta(item) ?? [])
-        ashare = decodeAshareRules(raw.ashare)
+        ashare = decodeAshareRules(raw.ashare, (id, problem) =>
+          options.log?.(`alerts.json: ashare rule ${id} was dropped (${problem})`),
+        )
       }
     } catch (error) {
       // 文件不存在是第一次用；读不出来的留着原文件、这次从空的开始（不覆盖前先不写，等第一次修改才写）。
@@ -361,15 +363,21 @@ export function createAlertStore(options: {
     },
     syncAshareGroup(group, symbols) {
       const members = [...new Set(symbols)].slice(0, MAX_ASHARE_SYMBOLS)
-      const hits = ashare.filter((rule) => rule.scope === 'watchlist_group' && rule.group?.id === group.id)
-      if (hits.length === 0) return 0
-      ashare = ashare.map((rule) =>
-        rule.scope === 'watchlist_group' && rule.group?.id === group.id
-          ? { ...rule, group: { id: group.id, name: group.name }, symbols: members }
-          : rule,
-      )
+      const targets = ashare.filter((rule) => rule.scope === 'watchlist_group' && rule.group?.id === group.id)
+      if (targets.length === 0) return 0
+      // 照 readAshareRule 重新校验：分组名空了或太长，读存档时这条规则会被丢掉，所以这里就拒绝，不写。
+      const next = new Map<string, AshareRule>()
+      for (const rule of targets) {
+        const read = readAshareRule(
+          { ...rule, group: { id: group.id, name: group.name }, symbols: members },
+          stamp(rule.id, rule.createdAt, rule.armedAt),
+        )
+        if ('problem' in read) return { error: 'invalid', id: read.problem.id, message: read.problem.message ?? '' }
+        next.set(rule.id, read.rule)
+      }
+      ashare = ashare.map((rule) => next.get(rule.id) ?? rule)
       save()
-      return hits.length
+      return targets.length
     },
   }
 }

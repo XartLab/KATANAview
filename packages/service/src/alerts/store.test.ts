@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -22,7 +22,7 @@ const email = {
   to: ['me@example.com'],
 }
 
-function rig(file = true) {
+function rig(file = true, log?: (message: string) => void) {
   const dir = mkdtempSync(join(tmpdir(), 'katana-store-'))
   dirs.push(dir)
   const vault = createMemoryVault()
@@ -34,6 +34,7 @@ function rig(file = true) {
       vault,
       now: () => now,
       newId: () => `0${++n}abcdef12`,
+      ...(log ? { log } : {}),
     })
   return { store: make(), reopen: make, vault, path: join(dir, 'alerts.json'), tick: (ms: number) => (now += ms) }
 }
@@ -177,5 +178,47 @@ describe('A 股监控规则', () => {
     expect(rules[2]!.symbols).toEqual(['A.XSHG'])
     expect(reopen().ashareRules()[0]!.symbols).toEqual(['B.XSHG', 'C.XSZE'])
     expect(store.syncAshareGroup({ id: 'nobody', name: 'x' }, [])).toBe(0)
+  })
+
+  it('分组同步照 readAshareRule 重新校验：名字空了或太长被拒、不写；重启后规则还在（独立审 #2399 的复现）', () => {
+    const { store, reopen } = rig()
+    store.addAshareRule({
+      name: '分组涨停',
+      type: 'price',
+      scope: 'watchlist_group',
+      group: { id: 'w1', name: '自选' },
+      symbols: ['A.XSHG'],
+      conditions: [{ field: 'limitUp', op: 'truth' }],
+    })
+    const refused = store.syncAshareGroup({ id: 'w1', name: '' }, ['B.XSHG'])
+    expect(refused).toMatchObject({ error: 'invalid', id: 'alerts.ashare.noGroup' })
+    expect(store.syncAshareGroup({ id: 'w1', name: 'x'.repeat(101) }, ['B.XSHG'])).toMatchObject({ error: 'invalid' })
+    expect(store.ashareRules()[0]).toMatchObject({ symbols: ['A.XSHG'], group: { name: '自选' } })
+    expect(reopen().ashareRules()).toHaveLength(1)
+    // 空成员是合法的（分组清空了，规则不判但留着）
+    expect(store.syncAshareGroup({ id: 'w1', name: '自选' }, [])).toBe(1)
+    expect(reopen().ashareRules()[0]!.symbols).toEqual([])
+  })
+
+  it('读存档时丢掉的规则记一句日志（规则 id 与问题编号）', () => {
+    const logs: string[] = []
+    const { path } = rig(true, (message) => logs.push(message))
+    writeFileSync(
+      path,
+      JSON.stringify({
+        v: 1,
+        ashare: [
+          { id: 'bad1', name: '', type: 'price', scope: 'all', conditions: [{ field: 'limitUp', op: 'truth' }] },
+        ],
+      }),
+    )
+    const dir = path.slice(0, path.lastIndexOf('/'))
+    const store = createAlertStore({
+      file: join(dir, 'alerts.json'),
+      vault: createMemoryVault(),
+      log: (message) => logs.push(message),
+    })
+    expect(store.ashareRules()).toEqual([])
+    expect(logs.join('\n')).toMatch(/bad1/)
   })
 })

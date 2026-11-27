@@ -26,6 +26,10 @@ async function start() {
       removeDestination: (id: string) => store.removeDestination(id),
       setEnabled: (id: string, enabled: boolean) => store.setEnabled(id, enabled),
     },
+    ashare: {
+      add: (input: unknown) => store.addAshareRule(input),
+      syncGroup: (group: { id: string; name: string }, symbols: string[]) => store.syncAshareGroup(group, symbols),
+    },
     view: () => ({ destinations: store.destinations() }),
   } as unknown as MonitorService
   const server = createService({ token: TOKEN, allowedOrigins: [ORIGIN], version: 't', monitor: mainOnly(service) })
@@ -41,7 +45,17 @@ async function start() {
     })
     return { status: reply.status, json: JSON.parse(reply.body) as Record<string, any> }
   }
-  return { post, store }
+  const postTo = async (path: string, body: unknown) => {
+    const reply = await send({
+      port,
+      path,
+      method: 'POST',
+      headers: { ...goodHeaders(port, ORIGIN, TOKEN), 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    return { status: reply.status, json: JSON.parse(reply.body) as Record<string, any> }
+  }
+  return { post, postTo, store }
 }
 
 const email = {
@@ -94,5 +108,24 @@ describe('POST /monitor/destinations', () => {
   it('Webhook 没有地址回 400', async () => {
     const { post } = await start()
     expect((await post({ name: '飞书', preset: 'feishu' })).status).toBe(400)
+  })
+})
+
+describe('POST /monitor/ashare-groups/<id>', () => {
+  it('分组名空了回 400 与问题编号，不写；正常同步回受影响的规则数', async () => {
+    const { postTo, store } = await start()
+    store.addAshareRule({
+      name: '分组涨停',
+      type: 'price',
+      scope: 'watchlist_group',
+      group: { id: 'w1', name: '自选' },
+      conditions: [{ field: 'limitUp', op: 'truth' }],
+    })
+    const refused = await postTo('/monitor/ashare-groups/w1', { name: '', symbols: ['600000.XSHG'] })
+    expect(refused.status).toBe(400)
+    expect(refused.json.id).toBe('alerts.ashare.noGroup')
+    expect(store.ashareRules()[0]!.symbols).toEqual([])
+    const ok = await postTo('/monitor/ashare-groups/w1', { name: '自选', symbols: ['600000.XSHG'] })
+    expect(ok.json).toEqual({ updated: 1 })
   })
 })

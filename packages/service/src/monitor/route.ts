@@ -113,7 +113,8 @@ export async function routeMonitor(
         body.symbols.some((item) => typeof item !== 'string')
       )
         return reply(400, { error: 'invalid' })
-      return reply(200, { updated: service.ashare.syncGroup({ id, name: body.name }, body.symbols as string[]) })
+      const updated = service.ashare.syncGroup({ id, name: body.name }, body.symbols as string[])
+      return typeof updated === 'number' ? reply(200, { updated }) : added(updated)
     }
     if (kind === 'rules') {
       if (method === 'POST' && parts.length === 1) {

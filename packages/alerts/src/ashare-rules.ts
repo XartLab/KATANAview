@@ -443,12 +443,15 @@ export function readAshareRule(
 }
 
 /** 读存档里的规则（id、createdAt、armedAt 都在记录里）；读不出来的丢掉。 */
-export function decodeAshareRules(value: unknown): AshareRule[] {
+export function decodeAshareRules(value: unknown, onDropped?: (id: string, problem: string) => void): AshareRule[] {
   return list(value).flatMap((item) => {
     if (!isRecord(item) || typeof item.id !== 'string' || item.id === '') return []
     const createdAt = finite(item.createdAt) ? item.createdAt : 0
     const armedAt = finite(item.armedAt) ? item.armedAt : createdAt
     const read = readAshareRule(item, { id: item.id, createdAt, armedAt })
-    return 'rule' in read ? [read.rule] : []
+    if ('rule' in read) return [read.rule]
+    // 读不出来的规则不能悄悄丢：交给调用方记一句（规则 id 与问题编号，不带规则内容）。
+    onDropped?.(item.id, read.problem.id)
+    return []
   })
 }

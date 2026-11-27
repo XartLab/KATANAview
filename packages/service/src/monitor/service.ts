@@ -87,7 +87,7 @@ export type MonitorService = {
     add(input: unknown): AshareRule | AshareError
     edit(id: string, patch: unknown): AshareRule | AshareError
     remove(id: string): boolean
-    syncGroup(group: { id: string; name: string }, symbols: readonly string[]): number
+    syncGroup(group: { id: string; name: string }, symbols: readonly string[]): number | AshareError
   }
   rules: Pick<AlertStore, 'addRule' | 'removeRule'>
   silences: Pick<AlertStore, 'addSilence' | 'removeSilence'>
@@ -378,7 +378,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       },
       syncGroup(group, symbols) {
         const count = store.syncAshareGroup(group, symbols)
-        if (count > 0) ashare.changed()
+        if (typeof count === 'number' && count > 0) ashare.changed()
         return count
       },
     },
