@@ -5,7 +5,9 @@ import {
   buildBody,
   checkDestination,
   noticeText,
+  normalizeWebhookUrl,
   sendWebhook,
+  sendWebhookText,
   type AlertNotice,
   type WebhookDestination,
 } from './webhook.ts'
@@ -236,5 +238,58 @@ describe('真实本地接收端', () => {
     expect(received).toHaveLength(3)
     expect(result).toEqual({ ok: false, attempts: 3, reason: '手机：HTTP 500' })
     expect(JSON.stringify(result)).not.toContain('SECRET')
+  })
+})
+
+// 企业微信群机器人（#2169，TSP webhook_adapter.py 的 send_wecom）：文本消息、只填 key 补全地址、errcode 判成败。
+describe('企业微信', () => {
+  const KEY = '12345678-1234-1234-1234-1234567890ab'
+  const URL = `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=${KEY}`
+  const wecom = (extra: Partial<WebhookDestination> = {}) => dest('wecom', { url: URL, ...extra })
+
+  it('请求体是文本消息，正文截到 500 字', () => {
+    expect(buildBody(wecom(), notice)).toEqual({ msgtype: 'text', text: { content: TEXT } })
+    const long = buildBody(wecom(), { ...notice, symbol: 'X'.repeat(800) }) as { text: { content: string } }
+    expect(long.text.content).toHaveLength(500)
+  })
+
+  it('只填 key：补全成完整地址；不像 key 的原样留着，保存时被拦', () => {
+    expect(normalizeWebhookUrl('wecom', KEY)).toBe(URL)
+    expect(normalizeWebhookUrl('wecom', ` ${URL} `)).toBe(URL)
+    expect(normalizeWebhookUrl('wecom', 'short')).toBe('short')
+    expect(normalizeWebhookUrl('wecom', 'has space in it that is long enough')).toBe(
+      'has space in it that is long enough',
+    )
+    // 别的预设不动
+    expect(normalizeWebhookUrl('feishu', KEY)).toBe(KEY)
+    expect(checkDestination(wecom())).toBeNull()
+    expect(checkDestination(wecom({ url: SECRET_URL }))).toContain('企业微信')
+    expect(checkDestination(wecom({ url: 'short' }))).not.toBeNull()
+  })
+
+  it('HTTP 200 且 errcode 为 0 才算成功；业务失败不重试，原因里没有地址', async () => {
+    const ok = vi.fn(async () => respond(200, { errcode: 0, errmsg: 'ok' }))
+    expect(await sendWebhook(wecom(), notice, { fetch: ok, sleep: noSleep })).toEqual({ ok: true, attempts: 1 })
+    expect(JSON.parse((ok.mock.calls[0]![1] as RequestInit).body as string)).toEqual({
+      msgtype: 'text',
+      text: { content: TEXT },
+    })
+    const limited = vi.fn(async () => respond(200, { errcode: 45009, errmsg: 'reach max api daily quota limit' }))
+    const result = await sendWebhook(wecom(), notice, { fetch: limited, sleep: noSleep })
+    expect(result).toMatchObject({ ok: false, attempts: 1 })
+    expect(limited).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(result)).not.toContain(KEY)
+    expect('reason' in result && result.reason).toContain('errcode 45009')
+  })
+
+  it('回的不是 JSON 当成功（TSP 同）；5xx 重试', async () => {
+    const plain = vi.fn(async () => new Response('ok', { status: 200 }))
+    expect(await sendWebhookText(wecom(), 'hi', {}, { fetch: plain, sleep: noSleep })).toEqual({
+      ok: true,
+      attempts: 1,
+    })
+    const down = vi.fn(async () => respond(502))
+    const result = await sendWebhookText(wecom(), 'hi', {}, { fetch: down, sleep: noSleep })
+    expect(result).toMatchObject({ ok: false, attempts: 3 })
   })
 })

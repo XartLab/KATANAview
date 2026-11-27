@@ -10,9 +10,13 @@
 // - Discord：Execute Webhook 的 `content` 最多 2000 个字符（https://docs.discord.com/developers/resources/webhook）。
 // - Telegram：`https://api.telegram.org/bot<token>/sendMessage`，`chat_id` 与 `text`（1 到 4096 个字符）；
 //   限流时 `parameters.retry_after` 是要等的秒数（https://core.telegram.org/bots/api#sendmessage）。
+// - 企业微信群机器人（#2169，移植自 TSP backend/app/services/webhook_adapter.py 的 send_wecom，shy3130/tick-stock-panel，MIT，commit e9dd27d，2026-11-27 读）：
+//   地址 https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…（也认只填 key，补全地址）；POST JSON `{"msgtype":"text","text":{"content":"…"}}`，
+//   成功回 HTTP 200 且 `errcode: 0`（45009 是频率限制，不重试：每个机器人每分钟最多 20 条，靠规则的冷却期与路由的合并压住）；TSP 把正文截到 500 字。
+//   MIT 全文见 packages/alerts/src/ashare-rules.ts 的文件头。
 // - 超时 5 秒、失败重试 2 次、最终失败不影响别的目的地：#733 的第 4 条（Curry 2026-10-22 定的告警推送方案）。
 
-export type WebhookPreset = 'feishu' | 'discord' | 'telegram' | 'json'
+export type WebhookPreset = 'feishu' | 'discord' | 'telegram' | 'wecom' | 'json'
 
 /** 目的地：Telegram 的 url 是带 token 的完整 sendMessage 地址，chatId 必填；别的预设不看 chatId。 */
 export type WebhookDestination = { name: string; url: string; preset: WebhookPreset; chatId?: string }
@@ -47,6 +51,18 @@ const CONDITION_LABELS: Record<string, string> = {
 
 const DISCORD_MAX = 2000
 const TELEGRAM_MAX = 4096
+/** 企业微信的正文长度：照 TSP 的 _MAX_LEN（500 字，换成字节最多 1500，在企业微信文本消息 2048 字节的上限之内，上限的数字待核对官方文档）。 */
+const WECOM_MAX = 500
+
+export const WECOM_HOOK_PREFIX = 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send'
+
+/** 企业微信的地址只填 key 的补全成完整地址（TSP normalize_wecom_url）；不像 key 的原样返回，由 checkDestination 报错。 */
+export function normalizeWebhookUrl(preset: WebhookPreset, url: string): string {
+  const trimmed = url.trim()
+  if (preset !== 'wecom' || trimmed === '' || trimmed.startsWith(WECOM_HOOK_PREFIX)) return trimmed
+  if (/[\s/?]/.test(trimmed) || trimmed.length < 20) return trimmed
+  return `${WECOM_HOOK_PREFIX}?key=${trimmed}`
+}
 
 /** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
 export function noticeText(notice: AlertNotice): string {
@@ -69,6 +85,8 @@ export function buildTextBody(
     case 'telegram':
       if (!destination.chatId) throw new Error('Telegram 目的地要填 chatId')
       return { chat_id: destination.chatId, text: text.slice(0, TELEGRAM_MAX) }
+    case 'wecom':
+      return { msgtype: 'text', text: { content: text.slice(0, WECOM_MAX) } }
     case 'json':
       return { ...data, text }
   }
@@ -90,6 +108,8 @@ export function checkDestination(destination: WebhookDestination): string | null
   }
   if (protocol !== 'https:' && protocol !== 'http:') return '地址要以 http:// 或 https:// 开头'
   if (destination.preset === 'telegram' && !destination.chatId) return 'Telegram 目的地要填 chatId'
+  if (destination.preset === 'wecom' && !destination.url.startsWith(WECOM_HOOK_PREFIX))
+    return '企业微信的地址要以 https://qyapi.weixin.qq.com/cgi-bin/webhook/send 开头，或只填机器人的 key（至少 20 位）'
   return null
 }
 
@@ -174,6 +194,13 @@ async function attempt(
           retry: code === FEISHU_RATE_LIMITED,
         }
       }
+    }
+    if (destination.preset === 'wecom') {
+      const body = await parseJson(response)
+      const code = Number(body?.errcode)
+      // 回的不是 JSON 的当成功（TSP：ValueError 返回 True）；是 JSON 而 errcode 不是 0 才算失败。
+      if (body !== null && code !== 0)
+        return { ok: false, reason: `企业微信返回 errcode ${Number.isFinite(code) ? code : '缺失'}`, retry: false }
     }
     return { ok: true }
   } catch (error) {
