@@ -58,6 +58,7 @@ import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
 import { DerivativesWatchNotice } from './DerivativesWatchNotice'
+import { usePendingExpiry } from './use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -81,6 +82,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   // 「恢复默认布局」要确认的那个工作区（#2278）；null 是没在问。
   const [resetId, setResetId] = useState<string | null>(null)
   useDerivativesWatch(controller)
+  usePendingExpiry(controller)
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')

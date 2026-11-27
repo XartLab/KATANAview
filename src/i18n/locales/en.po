@@ -15390,6 +15390,10 @@ msgstr "Start and end times must be numbers, start not after end"
 msgid "service.network.test.timeout"
 msgstr "Timed out: the proxy did not reach OKX in time"
 
+#: src/workspace/store.ts
+msgid "超过 {minutes} 分钟没人处理，已自动撤回"
+msgstr "Withdrawn automatically: nobody handled it within {minutes} minutes"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"

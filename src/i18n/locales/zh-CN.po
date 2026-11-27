@@ -15390,6 +15390,10 @@ msgstr "起止时间要是数，起不晚于止"
 msgid "service.network.test.timeout"
 msgstr "超时：代理没有在限定时间内连通 OKX"
 
+#: src/workspace/store.ts
+msgid "超过 {minutes} 分钟没人处理，已自动撤回"
+msgstr "超过 {minutes} 分钟没人处理，已自动撤回"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"
