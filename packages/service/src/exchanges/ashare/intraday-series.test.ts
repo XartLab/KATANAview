@@ -406,7 +406,7 @@ describe('模拟行情', () => {
     expect(table.rows.map((row) => row.clock)).toEqual(['09:30', '09:31', '09:32', '11:29', '11:30', '13:00', '13:01'])
     for (const row of table.rows) {
       expect(row.date).toBe(THU)
-      expect(row.rising! + row.unchanged! + row.falling!).toBeGreaterThan(0)
+      expect(Number(row.rising) + Number(row.unchanged) + Number(row.falling)).toBeGreaterThan(0)
       expect(row.limitUp).toBeGreaterThan(0)
       expect(row.missing, String(row.clock)).toBeNull()
     }
