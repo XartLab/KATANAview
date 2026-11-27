@@ -144,6 +144,62 @@ const watch = (): WorkspaceSpec => ({
   },
 })
 
+// 每日复盘（#2423，复盘吧「复盘」页的做法：左边看全市场、右边看个股）：左边上面是热点概览（分时加板块异动旗），下面左是赚钱效应、强弱对比、短线情绪、
+// 市场环境、市场真实热度几个页签，右是今日盘面、前三概念与人气榜；右边上下两张图表（分时、日线）看联动组 A 里的那只票。
+// 左边点一只票或一个板块，联动组 A 换成它，右边两张图跟着换；换交易日（/tradeDate）整页的数跟着换。图表的周期 M1、D1 写在面板的初始设置里。
+const review = (): WorkspaceSpec => ({
+  name: t`每日复盘`,
+  layout: {
+    split: 'row',
+    ratio: 0.58,
+    children: [
+      {
+        split: 'column',
+        ratio: 0.5,
+        children: [
+          { panels: [{ kind: 'analysis', tool: 'cn-hot-overview', group: 'A' }] },
+          {
+            split: 'row',
+            ratio: 0.5,
+            children: [
+              {
+                panels: [
+                  { kind: 'analysis', tool: 'cn-earning-effect', group: 'A' },
+                  { kind: 'analysis', tool: 'cn-strength', group: 'A' },
+                  { kind: 'analysis', tool: 'cn-short-term', group: 'A' },
+                  { kind: 'analysis', tool: 'cn-market-regime', group: 'A' },
+                  { kind: 'analysis', tool: 'cn-real-heat', group: 'A' },
+                ],
+              },
+              {
+                split: 'column',
+                ratio: 0.3,
+                children: [
+                  {
+                    panels: [
+                      { kind: 'analysis', tool: 'cn-market-strip', group: 'A' },
+                      { kind: 'analysis', tool: 'cn-top-concepts', group: 'A' },
+                    ],
+                  },
+                  { panels: [{ kind: 'analysis', tool: 'cn-popularity', group: 'A' }] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        split: 'column',
+        ratio: 0.5,
+        children: [
+          { panels: [{ kind: 'chart', group: 'A', settings: { timeframe: 'M1' }, title: t`个股分时` }] },
+          { panels: [{ kind: 'chart', group: 'A', settings: { timeframe: 'D1' }, title: t`个股日线` }] },
+        ],
+      },
+    ],
+  },
+})
+
 /**
  * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
  * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
@@ -298,6 +354,14 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     name: () => t`个股盯盘`,
     description: () => t`自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换`,
     spec: watch,
+  },
+  {
+    id: 'cn-review',
+    group: 'after',
+    name: () => t`每日复盘`,
+    description: () =>
+      t`左边：热点概览、赚钱效应、强弱对比、短线情绪、市场环境、人气榜；右边：个股分时与日线。点左边的票或板块，右边跟着换，换交易日整页跟着换`,
+    spec: review,
   },
   {
     id: 'cn-compare',

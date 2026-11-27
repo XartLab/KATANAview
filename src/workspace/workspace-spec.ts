@@ -23,6 +23,8 @@ export type PanelSpec = {
   title?: string
   tool?: string
   board?: string
+  /** 初始设置（如图表的周期 timeframe）：键值照面板自己的设置，只查形状（至多 8 项、值是标量），不认识的键面板忽略。内置模板用（每日复盘的两张图表周期）。 */
+  settings?: Settings
 }
 export type LayoutSpec =
   | { panels: PanelSpec[] }
@@ -30,6 +32,7 @@ export type LayoutSpec =
 export type WorkspaceSpec = { name?: string; layout: LayoutSpec; sync?: Partial<SyncFlags> }
 
 const MAX_TABS = 8
+const MAX_SETTINGS = 8
 const MAX_NAME = 64
 const MAX_SYMBOL = 64
 const SYNC_FLAGS = Object.keys(DEFAULT_SYNC)
@@ -63,6 +66,13 @@ export function parseWorkspaceSpec(
       problems.push(t`${at}.symbol 要是品种代码，如 BTCUSDT.BINANCE`)
     if (value.group !== undefined && !LINK_GROUPS.includes(value.group as LinkGroup))
       problems.push(t`${at}.group 是联动组 ${LINK_GROUPS.join('、')} 之一`)
+    if (
+      value.settings !== undefined &&
+      (!isRecord(value.settings) ||
+        Object.keys(value.settings).length > MAX_SETTINGS ||
+        Object.values(value.settings).some((item) => !['string', 'number', 'boolean'].includes(typeof item)))
+    )
+      problems.push(t`${at}.settings 要是对象，至多 ${MAX_SETTINGS} 项，值是文字、数或 true / false`)
     if (value.title !== undefined && !isText(value.title, MAX_NAME))
       problems.push(t`${at}.title 要是 1 到 ${MAX_NAME} 个字`)
     if (value.tool !== undefined) {
@@ -130,14 +140,12 @@ export function buildLayout(
     if ('panels' in node) {
       const id = `p${panes.length + 1}`
       const widgets = node.panels.map((item) => {
-        const instance = make(
-          item.kind,
-          item.board
-            ? (builtInBoardSettings(item.board) ?? undefined)
-            : item.tool
-              ? builtInToolSettings(item.tool)
-              : undefined,
-        )
+        const base = item.board
+          ? (builtInBoardSettings(item.board) ?? undefined)
+          : item.tool
+            ? builtInToolSettings(item.tool)
+            : undefined
+        const instance = make(item.kind, item.settings ? { ...base, ...item.settings } : base)
         const symbol = item.symbol ?? (item.group ? groupSymbols.get(item.group) : undefined) ?? null
         return {
           ...instance,
