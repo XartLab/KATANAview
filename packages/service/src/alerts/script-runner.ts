@@ -3,7 +3,7 @@
 // 脚本在页面里编译（编译器约 15 MB，只在页面的 Worker 里，决策记录 0036），告警带着编好的 WASM 字节来；服务在一条自己的线程里跑：
 // 死循环停不下来，只能整条线程结束（同页面的 analysis/script/client.ts），所以不在主线程跑，免得一个坏脚本卡住整个服务。
 // 线程的代码是下面这段字符串（eval 起线程）：服务要打成单个 service.cjs（desktop 的打包检查只许三个入口），另放一个文件会被打包丢掉。
-// 运行的约定与页面的 analysis/script/engine.ts 的 runScript 一样（只许导入 katana 的六个函数、必须导出 onBar、逐根调 onBar、
+// 运行的约定与 packages/script/src/engine.ts 的 runScript（页面的 Worker 用它）一样（只许导入 katana 的六个函数、必须导出 onBar、逐根调 onBar、
 // 没写的槽是 NaN）；告警只要输出槽，画对象的四个函数在这里什么都不做。两边一致由 scripts/alert-script-parity.test.ts 比着跑金样例证明。
 
 import { Worker } from 'node:worker_threads'
@@ -11,7 +11,7 @@ import { Worker } from 'node:worker_threads'
 /** 一次运行的上限：同页面的 RUN_TIMEOUT（2 秒，analysis/script/client.ts）；服务里每次 K 线更新都跑一遍，够不够待测（#2018）。 */
 export const SCRIPT_TIMEOUT_MS = 2000
 /**
- * 模块的内存上限：同页面编译器的 --maximumMemory 64 页（4 MiB，analysis/script/engine.ts 的 FLAGS）。服务收的是任意字节，
+ * 模块的内存上限：同页面编译器的 --maximumMemory 64 页（4 MiB，packages/script/src/engine.ts 的 FLAGS）。服务收的是任意字节，
  * 所以加载时自己查内存段：必须声明上限、上限不超过它（WASM 的 memory.grow 越不过声明的上限）。
  */
 export const MAX_MEMORY_PAGES = 64

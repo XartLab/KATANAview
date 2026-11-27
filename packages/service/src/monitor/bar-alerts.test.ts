@@ -13,7 +13,7 @@ import { createScriptRunner, type ScriptRunner } from '../alerts/script-runner.t
 import { createBarAlerts, type BarAlerts } from './bar-alerts.ts'
 
 // 按周期判定的告警在服务里：订 K 线、先取历史、每次更新判一次；指标输出在线程里跑真的 WASM。
-// 两段 WASM 是用页面的编译器（src/analysis/script/engine.ts 的 compileScript）编出来的，源码写在旁边：
+// 两段 WASM 是用页面的编译器（packages/script/src/engine.ts 的 compileScript）编出来的，源码写在旁边：
 // CLOSE：`out(0, close * input(0)); if (close > 100) out(1, high)`（第 1 槽是标记）；LOOP：onBar 里死循环。
 const CLOSE =
   'AGFzbQEAAAABFANgAn98AGABfwF8YAZ8fHx8fHwAAh0CBmthdGFuYQNvdXQAAAZrYXRhbmEFaW5wdXQAAQMCAQIFBAEBAUAHEgIFb25CYXIAAgZtZW1vcnkCAAokASIAQQAgBEEAEAGiEAAgBEQAAAAAAABZQGQEQEEBIAIQAAsL'

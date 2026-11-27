@@ -2,11 +2,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { BAR_FIELDS as SERVICE_BAR_FIELDS, createScriptRunner } from '../packages/service/src/alerts/script-runner.ts'
 import { parseScript } from '../src/analysis/script/definition'
-import { compileScript, runScript } from '../src/analysis/script/engine'
+import { compileScript, runScript } from '@katanaview/script/engine'
 import { AO_SCRIPT, BOLLINGER_SCRIPT, RSI_SCRIPT } from '../src/analysis/script/golden-scripts'
 import { BAR_FIELDS } from '../src/analysis/script/protocol'
 
-// 指标脚本在两处跑：页面的 Worker（src/analysis/script/engine.ts 的 runScript）和本机服务给告警跑的线程（packages/service/src/alerts/script-runner.ts）。
+// 指标脚本在两处跑：页面的 Worker（packages/script/src/engine.ts 的 runScript）和本机服务给告警跑的线程（packages/service/src/alerts/script-runner.ts）。
 // 服务不能引页面的代码（分层），运行的约定只好各写一份；这里拿金样例在两边各跑一遍，逐槽逐根相等，哪边改了约定这里就红。
 
 const closes = Array.from({ length: 80 }, (_, k) => 100 + 10 * Math.sin(k / 5) + (k % 7))
