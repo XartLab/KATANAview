@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { datasetsOf } from '../runners/table.ts'
 import { checkPack } from './author.ts'
 
 const NEWS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'example-packs', 'news')
@@ -49,7 +50,7 @@ async function silentService(): Promise<string> {
 }
 
 /** 直接用 MCP 客户端起运行器调一次 feed，拿原始的 structuredContent（checkPack 只给「取到几行」，看不到 source 里写了什么）。 */
-async function callFeed(url: string, args: Record<string, unknown> = {}) {
+async function openRunner(url: string) {
   const client = new Client({ name: 'news-pack-test', version: '0' })
   cleanup.push(() => void client.close())
   await client.connect(
@@ -60,7 +61,10 @@ async function callFeed(url: string, args: Record<string, unknown> = {}) {
       env: { ...getDefaultEnvironment(), NEWSNOW_URL: url },
     }),
   )
-  return client.callTool({ name: 'feed', arguments: args })
+  return client
+}
+async function callFeed(url: string, args: Record<string, unknown> = {}) {
+  return (await openRunner(url)).callTool({ name: 'feed', arguments: args })
 }
 
 /** 把样板包拷到临时目录，清单里的服务地址换成假服务的。 */
@@ -206,6 +210,14 @@ describe('新闻样板包的取数', () => {
 })
 
 describe('新闻样板包的运行器', () => {
+  it('登记出的数据集是 event 形状、每 60 秒刷新（不写就是 table、只取一次）', async () => {
+    const client = await openRunner('http://127.0.0.1:3000')
+    const { tools } = await client.listTools()
+    const [dataset] = datasetsOf('news', 'news', tools)
+    expect(dataset.spec.id).toBe('news.feed')
+    expect(dataset.spec.shape).toBe('event')
+    expect(dataset.spec.refresh).toEqual({ kind: 'interval', seconds: 60 })
+  }, 120_000)
   it('source：来源编号、user:<slug>、前缀 user:* 与逗号分隔都放行并原样进查询串；路径之类的被拒、不发请求', async () => {
     const service = await fakeService(200, await fixture())
     for (const source of ['jin10,cls-telegraph', 'user:my-feed', 'user:*', 'jin10,user:*']) {

@@ -27,7 +27,17 @@ server.registerTool(
         .regex(/^[a-z0-9_:*-]+(,[a-z0-9_:*-]+)*$/i)
         .optional(),
     },
-    _meta: { 'katana/dataset': { id: 'news.feed', name: NAME, fields: FIELDS } },
+    _meta: {
+      'katana/dataset': {
+        id: 'news.feed',
+        name: NAME,
+        fields: FIELDS,
+        // 新闻是一件件发生过的事、按时刻读，不是一张对象表：0058 的 event 形状（「新闻流与新闻情绪」就是它的例子）
+        shape: 'event',
+        // 服务一分钟采集一次（见 README 里 ttlMs 的依据），界面按这个间隔重取；不写就当「只取一次」
+        refresh: { kind: 'interval', seconds: 60 },
+      },
+    },
   },
   async ({ limit, source }) => {
     const base = baseUrl()
