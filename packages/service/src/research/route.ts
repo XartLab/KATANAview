@@ -2,7 +2,7 @@
 // 研究工作流的 HTTP 接口（M3，#1993；决策记录 2026-11-15「脚本策略接口」），只给 ui 角色（agent 角色 403）：
 //   POST /research/backtest  {source, slots, inputs, bars: [[time, open, high, low, close, volume], …], strategy, tickSize, qtyStep, ashare?, benchmark?}
 //                            → {trades, fills, equity, skipped, blocks, costs, benchmark?}；脚本编译不过、超时 → 422 {error: 'script', message}
-//                            ashare：A 股约束的规则与费率（T+1、涨跌幅、申报单位、费率，数值由页面从规则表与模拟盘默认值取来）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
+//                            ashare：A 股约束的规则与费率（T+1、涨跌幅与它随日期的变化 limitSchedule、申报单位、费率，数值由页面从规则表与模拟盘默认值取来）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
 //                            benchmark：{source, symbol} 日线基准（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
 //   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?}], interval, asOf?}
 //                            → {rows: [{symbol, name, time, values, previous, last, gaps?} | {symbol, name, error, message?}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null），
@@ -99,19 +99,35 @@ function readSettings(body: Record<string, unknown>): StrategySettings | null {
   }
 }
 
+/** 涨跌幅随日期变（规则表按日期分层：ST 主板 2026-07-06 起由 5% 改 10% 之类）：from 起适用 percent，按 from 升序；第一段之前用 priceLimitPercent。 */
+export type LimitSchedule = { from: number; percent: number | null }[]
+
 type AshareIn = {
   settlement: 'T+0' | 'T+1'
   priceLimitPercent: number | null
+  limitSchedule: LimitSchedule
   lot: { min: number; step: number; max?: number }
   fees: AshareSettings['fees']
 }
+
+const isLimitSchedule = (value: unknown): value is LimitSchedule =>
+  Array.isArray(value) &&
+  value.length <= 10_000 &&
+  value.every(
+    (entry, index) =>
+      isRecord(entry) &&
+      isFiniteNumber(entry.from) &&
+      (entry.percent === null || (isFiniteNumber(entry.percent) && entry.percent > 0)) &&
+      (index === 0 || entry.from > (value[index - 1] as { from: number }).from),
+  )
 
 /** 请求里的 A 股约束：没写是 undefined（不约束），写坏了是 null。 */
 function readAshare(body: Record<string, unknown>): AshareIn | null | undefined {
   const { ashare } = body
   if (ashare === undefined) return undefined
   if (!isRecord(ashare) || !isRecord(ashare.lot) || !isRecord(ashare.fees)) return null
-  const { settlement, priceLimitPercent, lot, fees } = ashare
+  const { settlement, priceLimitPercent, lot, fees, limitSchedule } = ashare
+  if (limitSchedule !== undefined && !isLimitSchedule(limitSchedule)) return null
   if (settlement !== 'T+0' && settlement !== 'T+1') return null
   if (priceLimitPercent !== null && (!isFiniteNumber(priceLimitPercent) || priceLimitPercent <= 0)) return null
   if (!isFiniteNumber(lot.min) || lot.min < 1 || !isFiniteNumber(lot.step) || lot.step < 1) return null
@@ -122,6 +138,7 @@ function readAshare(body: Record<string, unknown>): AshareIn | null | undefined 
   return {
     settlement,
     priceLimitPercent,
+    limitSchedule: limitSchedule ?? [],
     lot: { min: lot.min, step: lot.step, ...(lot.max === undefined ? {} : { max: lot.max }) },
     fees: {
       commissionRate: commissionRate as number,
@@ -144,6 +161,7 @@ export function ashareBarLimits(
   bars: readonly StrategyBar[],
   tickSize: number,
   priceLimitPercent: number | null,
+  schedule: LimitSchedule = [],
 ): { limits: ({ up: number; down: number } | null)[]; days: number[] } {
   const days: number[] = []
   const limits: ({ up: number; down: number } | null)[] = []
@@ -151,7 +169,10 @@ export function ashareBarLimits(
   let lastClose: number | null = null
   let day = Number.NaN
   let index = -1
+  let percent = priceLimitPercent
+  let next = 0
   for (const bar of bars) {
+    while (next < schedule.length && schedule[next]!.from <= bar.time) percent = schedule[next++]!.percent
     const today = beijingDay(bar.time)
     if (today !== day) {
       day = today
@@ -159,7 +180,7 @@ export function ashareBarLimits(
       previousClose = lastClose
     }
     days.push(index)
-    limits.push(previousClose === null ? null : limitPrices({ priceLimitPercent }, previousClose, tickSize))
+    limits.push(previousClose === null ? null : limitPrices({ priceLimitPercent: percent }, previousClose, tickSize))
     lastClose = bar.close
   }
   return { limits, days }
@@ -279,7 +300,12 @@ export async function routeResearch(
       const rules = readAshare(body)
       if (rules === null) return reply(400, { error: 'invalid', field: 'ashare' })
       if (rules) {
-        const { limits, days } = ashareBarLimits(bars, Number(settings.tickSize), rules.priceLimitPercent)
+        const { limits, days } = ashareBarLimits(
+          bars,
+          Number(settings.tickSize),
+          rules.priceLimitPercent,
+          rules.limitSchedule,
+        )
         settings.ashare = { settlement: rules.settlement, lot: rules.lot, fees: rules.fees, limits, days }
         settings.qtyStep = String(rules.lot.step)
       }

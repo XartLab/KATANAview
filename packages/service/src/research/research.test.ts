@@ -392,6 +392,14 @@ describe('A 股约束的纯函数', () => {
     expect(ashareBarLimits([bar(t0, 10), bar(t0 + DAY, 10)], 0.01, null).limits).toEqual([null, null])
   })
 
+  it('涨跌幅随日期变：第二天起改 5%（按 from 生效，前一天的收盘当前收）', () => {
+    const t0 = Date.UTC(2026, 8, 1, 1, 30)
+    const bar = (time: number, close: number) => ({ time, open: close, high: close, low: close, close, volume: 1 })
+    const bars = [bar(t0, 10), bar(t0 + DAY, 10), bar(t0 + 2 * DAY, 10)]
+    const { limits } = ashareBarLimits(bars, 0.01, 10, [{ from: t0 + 2 * DAY, percent: 5 }])
+    expect(limits).toEqual([null, { up: 11, down: 9 }, { up: 10.5, down: 9.5 }])
+  })
+
   it('基准对齐：日线图取当天收盘，日内图取上一个交易日收盘；起点之前没有的是 null', () => {
     const daily = [1, 2, 3].map((close, index) => ({ time: Date.UTC(2026, 8, 1 + index), close }))
     expect(alignBenchmark([{ time: Date.UTC(2026, 8, 1) }, { time: Date.UTC(2026, 8, 3) }], daily)).toEqual({
