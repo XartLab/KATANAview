@@ -5,7 +5,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
-import { LIMIT_MAX, baseUrl, fetchFeed } from './client.mjs'
+import { LIMIT_MAX, baseUrl, fetchFeed, providerOf } from './client.mjs'
 import { FIELDS, asOfOf, incompleteOf, parseFeed } from './map.mjs'
 
 const NAME = 'News time stream'
@@ -41,7 +41,7 @@ server.registerTool(
         fields: FIELDS,
         rows,
         source: {
-          provider: `newsnow fork at ${new URL(base).host}`,
+          provider: providerOf(base),
           fallback: false,
           ...(incompleteOf(parsed) ? { incomplete: incompleteOf(parsed) } : {}),
         },

@@ -66,3 +66,6 @@ export async function fetchFeed(base, params, { timeoutMs = FETCH_TIMEOUT_MS } =
     throw new Error('news service answered a body that is not JSON')
   }
 }
+
+/** 表的 source.provider：tableSchema 限 64 个字符（src/runners/table.ts），长域名会让整张表变 bad_result，所以截断。 */
+export const providerOf = (base) => `newsnow fork at ${new URL(base).host}`.slice(0, 64)

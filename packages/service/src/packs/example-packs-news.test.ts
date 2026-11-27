@@ -191,6 +191,13 @@ describe('新闻样板包的取数', () => {
       `news service at 127.0.0.1:${port} is not reachable (ECONNREFUSED)`,
     )
   })
+  it('provider 不超过表允许的 64 个字符，长域名截断', async () => {
+    const { providerOf } = await load('runner/client.mjs')
+    expect(providerOf('http://127.0.0.1:3000')).toBe('newsnow fork at 127.0.0.1:3000')
+    const long = providerOf(`http://${'a'.repeat(60)}.example.com:3000`)
+    expect(long).toHaveLength(64)
+    expect(long.startsWith('newsnow fork at aaaa')).toBe(true)
+  })
   it('取数的超时与清单里这个运行器的 timeoutMs 是同一个数', async () => {
     const { FETCH_TIMEOUT_MS } = await load('runner/client.mjs')
     const manifest = JSON.parse(readFileSync(join(NEWS, 'package.json'), 'utf8'))
