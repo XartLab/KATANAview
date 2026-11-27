@@ -265,7 +265,8 @@ export function readAshareRule(
   if (!name) return { problem: /*i18n*/ { id: 'alerts.ashare.noName', message: '规则要有名字（最多 60 个字）' } }
 
   // 板块监控自己就是全市场的板块表，范围不看；别的类型默认指定标的，全市场类（放量、板块）默认全市场（TSP normalize）。
-  const defaultScope: AshareScope = type === 'sector' || type === 'volume_delta' ? 'all' : 'symbols'
+  const defaultScope: AshareScope =
+    type === 'sector' || type === 'volume_delta' || type === 'abnormal' ? 'all' : 'symbols'
   const scopeGiven = input.scope ?? defaultScope
   if (!oneOf(ASHARE_SCOPES, scopeGiven))
     return { problem: /*i18n*/ { id: 'alerts.ashare.badScope', message: '范围只能是指定标的、自选分组、板块或全市场' } }

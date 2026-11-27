@@ -51,6 +51,13 @@ describe('规则的默认值', () => {
     expect(rule.to).toBeUndefined()
   })
 
+  it('盘中异动不写范围：默认全市场，写了指定标的照写（TSP normalize 的 abnormal 默认范围）', () => {
+    const rule = ok({ name: '异动', type: 'abnormal', events: ['limit_up_seal'] })
+    expect(rule.scope).toBe('all')
+    const own = ok({ name: '异动', type: 'abnormal', events: ['limit_up_seal'], scope: 'symbols', symbols: ['600519'] })
+    expect(own.scope).toBe('symbols')
+  })
+
   it('板块规则的范围不看，一律全市场；日期规则的冷却固定一天', () => {
     const sector = ok({ name: '板块', type: 'sector', scope: 'symbols', targets: [{ code: 'new_x', name: '某板块' }] })
     expect(sector.scope).toBe('all')
