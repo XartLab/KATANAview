@@ -26,6 +26,21 @@ server.registerTool(
         .max(512)
         .regex(/^[a-z0-9_:*-]+(,[a-z0-9_:*-]+)*$/i)
         .optional(),
+      /** 只要带这些标的的新闻，逗号分隔，写成「代码.场所」（600519.XSHG、AAPL.XNAS）；服务按条目或它所在组的任一成员命中（server/feed/params.ts）。 */
+      symbol: z
+        .string()
+        .max(512)
+        .regex(/^[a-z0-9][a-z0-9.-]*\.[a-z]{3,12}(,[a-z0-9][a-z0-9.-]*\.[a-z]{3,12})*$/i)
+        .optional(),
+      /** 排序时间的范围，毫秒 epoch；from 含、to 不含，from 须早于 to（服务不合就回 400，原因进错误信息）。 */
+      from: z.number().int().min(0).optional(),
+      to: z.number().int().min(0).optional(),
+      /** 上一页返回的 nextCursor，原样传回。 */
+      cursor: z
+        .string()
+        .max(1024)
+        .regex(/^[A-Za-z0-9_-]+$/)
+        .optional(),
     },
     _meta: {
       'katana/dataset': {
@@ -39,9 +54,9 @@ server.registerTool(
       },
     },
   },
-  async ({ limit, source }) => {
+  async ({ limit, source, symbol, from, to, cursor }) => {
     const base = baseUrl()
-    const parsed = parseFeed(await fetchFeed(base, { limit: limit ?? LIMIT_MAX, source }))
+    const parsed = parseFeed(await fetchFeed(base, { limit: limit ?? LIMIT_MAX, source, symbol, from, to, cursor }))
     const rows = parsed.rows
     const now = Date.now()
     return {
@@ -50,13 +65,17 @@ server.registerTool(
         availableAt: now,
         fields: FIELDS,
         rows,
+        // 宿主只留 rows 与 source，游标也写进 source.incomplete；这里单列是给直接调工具的人
+        nextCursor: parsed.nextCursor,
         source: {
           provider: providerOf(base),
           fallback: false,
           ...(incompleteOf(parsed) ? { incomplete: incompleteOf(parsed) } : {}),
         },
       },
-      content: [{ type: 'text', text: `${rows.length} rows` }],
+      content: [
+        { type: 'text', text: `${rows.length} rows${parsed.nextCursor ? `, next cursor ${parsed.nextCursor}` : ''}` },
+      ],
     }
   },
 )

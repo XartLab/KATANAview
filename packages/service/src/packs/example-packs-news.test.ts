@@ -87,40 +87,56 @@ describe('新闻样板包的映射', () => {
     expect(parseFeed(await fixture()).rows).toEqual([
       {
         time: 1795777929000,
+        firstSeenAt: 1795777983170,
         source: '同花顺 快讯',
         sourceId: 'ths',
         title: 'ST葫芦娃：获沙库巴曲缬沙坦钠片药品注册证书',
         url: 'https://news.10jqka.com.cn/20261127/c682314331.shtml',
         timeBasis: 'published',
-        key: 'ths:5775883',
+        seq: 2042,
+        groupId: 2042,
+        sourcesCount: 1,
+        key: '2042',
       },
       {
         time: 1795777875253,
+        firstSeenAt: 1795777875253,
         source: '豆瓣 热门电影',
         sourceId: 'douban',
         title: '电影 假面骑士Zeztz 告别的任务',
         url: 'https://movie.douban.com/subject/38405371',
         timeBasis: 'firstSeen',
-        key: 'douban:38405371',
+        seq: 2022,
+        groupId: 2022,
+        sourcesCount: 1,
+        key: '2022',
       },
       {
         time: 1795777873709,
+        firstSeenAt: 1795777873709,
         source: '腾讯新闻 综合早报',
         sourceId: 'tencent-hot',
         title: 'MiniMax创始人：加快采用华为和阿里AI芯片，减少对英伟达依赖',
         url: 'https://view.inews.qq.com/a/20261126A0FNMG00',
         timeBasis: 'firstSeen',
-        key: 'tencent-hot:20261126A0FNMG00',
+        seq: 1959,
+        groupId: 1959,
+        sourcesCount: 1,
+        key: '1959',
       },
       {
         time: 1795777872614,
+        firstSeenAt: 1795777872615,
         source: 'Steam 在线人数',
         sourceId: 'steam',
         // 夹具里这条的 title 比 cleanTitle 多一个空格：用的是 cleanTitle
         title: 'Yu-Gi-Oh! Master Duel',
         url: 'https://store.steampowered.com/app/1449850/YuGiOh_Master_Duel/',
         timeBasis: 'published',
-        key: 'steam:https://store.steampowered.com/app/1449850/YuGiOh_Master_Duel/',
+        seq: 1903,
+        groupId: 1903,
+        sourcesCount: 1,
+        key: '1903',
       },
     ])
   })
@@ -157,8 +173,41 @@ describe('新闻样板包的映射', () => {
     })
     expect(parsed.rows.map((row: { title: string }) => row.title)).toEqual(['raw only'])
     expect({ total: parsed.total, dropped: parsed.dropped }).toEqual({ total: 3, dropped: 2 })
-    expect(incompleteOf(parsed)).toBe('2 of 3 items left out: no title or no time')
+    expect(incompleteOf(parsed)).toBe('2 of 3 items left out: no title, no time or no id')
     expect(incompleteOf({ total: 3, dropped: 0 })).toBeUndefined()
+  })
+  it('行的键是 groupId（同一事件的多条报道共用主条目的 seq），没有 groupId 用 seq，两个都没有的丢掉', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const [ths] = (await fixture()).items
+    const parsed = parseFeed({
+      items: [
+        { ...ths, seq: 2050, groupId: 2042, sourcesCount: 3 },
+        { ...ths, seq: 2051, groupId: undefined },
+        { ...ths, seq: undefined, groupId: undefined },
+      ],
+    })
+    expect(parsed.rows.map((row: { key: string; sourcesCount: unknown }) => [row.key, row.sourcesCount])).toEqual([
+      ['2042', 3],
+      ['2051', 1],
+    ])
+    expect(parsed.dropped).toBe(1)
+  })
+  it('nextCursor：字符串原样带出，null 或缺省是到底了，别的类型是契约变了', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const body = await fixture()
+    expect(parseFeed(body).nextCursor).toBe(body.nextCursor)
+    expect(parseFeed({ ...body, nextCursor: null }).nextCursor).toBeNull()
+    expect(parseFeed({ items: body.items }).nextCursor).toBeNull()
+    expect(() => parseFeed({ ...body, nextCursor: 12 })).toThrow('nextCursor is not a string')
+  })
+  it('source.incomplete：丢了几条与「后面还有下一页」都写；游标太长放不下就只写还有下一页', async () => {
+    const { incompleteOf } = await load('runner/map.mjs')
+    expect(incompleteOf({ total: 4, dropped: 0, nextCursor: null })).toBeUndefined()
+    expect(incompleteOf({ total: 4, dropped: 1, nextCursor: 'abc' })).toBe(
+      '1 of 4 items left out: no title, no time or no id; more rows after this page, pass cursor abc',
+    )
+    const long = incompleteOf({ total: 4, dropped: 0, nextCursor: 'x'.repeat(600) })
+    expect(long).toBe('more rows after this page (cursor too long for this note)')
   })
   it('服务答的不是预期的形状：抛错，不回空表', async () => {
     const { parseFeed } = await load('runner/map.mjs')
@@ -168,8 +217,8 @@ describe('新闻样板包的映射', () => {
   it('有条目却一条都用不了（比如契约又改了字段名）：抛错；服务真的没有新闻才是空表', async () => {
     const { parseFeed } = await load('runner/map.mjs')
     const oldShape = [{ source: 'jin10', id: '1', title: 'old contract', time: 1, rank: 1 }]
-    expect(() => parseFeed({ items: oldShape })).toThrow('none has a title and a time')
-    expect(parseFeed({ items: [] })).toEqual({ rows: [], total: 0, dropped: 0 })
+    expect(() => parseFeed({ items: oldShape })).toThrow('none has a title, a time and an id')
+    expect(parseFeed({ items: [] })).toEqual({ rows: [], total: 0, dropped: 0, nextCursor: null })
   })
   it('时点是最新一条的时间；一条都没有就是现在', async () => {
     const { parseFeed, asOfOf } = await load('runner/map.mjs')
@@ -222,6 +271,58 @@ describe('新闻样板包的取数', () => {
 })
 
 describe('新闻样板包的运行器', () => {
+  it('symbol、from、to、cursor 原样进查询串；不合格式的被拒、服务收不到请求', async () => {
+    const service = await fakeService(200, await fixture())
+    const args = {
+      symbol: '600519.XSHG,AAPL.XNAS',
+      from: 1795700000000,
+      to: 1795800000000,
+      cursor: (await fixture()).nextCursor,
+      limit: 50,
+    }
+    const result = await callFeed(service.url, args)
+    expect(result.isError).toBeFalsy()
+    expect(service.requests).toHaveLength(1)
+    expect(Object.fromEntries(new URL(service.requests[0], 'http://x').searchParams)).toEqual({
+      limit: '50',
+      symbol: '600519.XSHG,AAPL.XNAS',
+      from: '1795700000000',
+      to: '1795800000000',
+      cursor: (await fixture()).nextCursor,
+    })
+    for (const bad of [
+      { symbol: '600519' },
+      { symbol: 'a&b=1.XSHG' },
+      { from: -1 },
+      { from: 1.5 },
+      { cursor: '../x' },
+      { cursor: 'a b' },
+    ]) {
+      expect((await callFeed(service.url, bad)).isError, JSON.stringify(bad)).toBe(true)
+    }
+    expect(service.requests).toHaveLength(1)
+  }, 120_000)
+  it('服务回了下一页的游标：工具返回里带 nextCursor，source.incomplete 也写；到底了就不写', async () => {
+    const body = await fixture()
+    const more = await fakeService(200, body)
+    const first = (await callFeed(more.url)).structuredContent as {
+      nextCursor: string | null
+      source: { incomplete?: string }
+      rows: { groupId: number; seq: number; firstSeenAt: number; sourcesCount: number; key: string }[]
+    }
+    expect(first.nextCursor).toBe(body.nextCursor)
+    expect(first.source.incomplete).toBe(`more rows after this page, pass cursor ${body.nextCursor}`)
+    expect(first.rows.map((row) => [row.key, row.seq, row.groupId, row.sourcesCount])).toEqual([
+      ['2042', 2042, 2042, 1],
+      ['2022', 2022, 2022, 1],
+      ['1959', 1959, 1959, 1],
+      ['1903', 1903, 1903, 1],
+    ])
+    const end = await fakeService(200, { ...body, nextCursor: null })
+    const last = (await callFeed(end.url)).structuredContent as { nextCursor: string | null; source: object }
+    expect(last.nextCursor).toBeNull()
+    expect(last.source).toEqual({ provider: `newsnow fork at ${new URL(end.url).host}`, fallback: false })
+  }, 120_000)
   it('登记出的数据集是 event 形状、每 60 秒刷新（不写就是 table、只取一次）', async () => {
     const client = await openRunner('http://127.0.0.1:3000')
     const { tools } = await client.listTools()
@@ -266,7 +367,7 @@ describe('新闻样板包的运行器', () => {
     const service = await fakeService(200, { items: [{ source: 'jin10', id: '1', title: 'old contract', time: 1 }] })
     const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })
     expect(report.trials[0]).toContain('试取失败')
-    expect(report.trials[0]).toContain('none has a title and a time')
+    expect(report.trials[0]).toContain('none has a title, a time and an id')
   }, 120_000)
   it('丢了几条不合格的：表照给，source.incomplete 写明丢了几条', async () => {
     const fixtureBody = await fixture()
@@ -277,13 +378,15 @@ describe('新闻样板包的运行器', () => {
     const result = await callFeed(service.url)
     const table = result.structuredContent as { rows: unknown[]; source: { incomplete?: string } }
     expect(table.rows).toHaveLength(4)
-    expect(table.source.incomplete).toBe('1 of 5 items left out: no title or no time')
+    expect(table.source.incomplete).toBe(
+      `1 of 5 items left out: no title, no time or no id; more rows after this page, pass cursor ${fixtureBody.nextCursor}`,
+    )
   }, 120_000)
   it('经 MCP 起进程，从新闻服务取到 news.feed 的表', async () => {
     const service = await fakeService(200, await fixture())
     const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })
     expect(report.errors).toEqual([])
-    expect(report.trials).toEqual(['运行器 news › news.feed：取到 4 行，7 列'])
+    expect(report.trials).toEqual(['运行器 news › news.feed：取到 4 行，11 列'])
     expect(service.requests).toEqual(['/api/feed?limit=200'])
   }, 120_000)
   it('新闻服务答错：试取失败，不回空表', async () => {

@@ -15,13 +15,15 @@ What is here:
 
 - `runner/server.mjs`, `runner/client.mjs`, `runner/map.mjs`: the runner, the HTTP call to the service (timeout, error text), and the pure mapping from the service's answer to dataset rows.
 - `tools/feed.json`: one analysis tool, a table of time, source and title.
+- The `feed` tool takes `limit`, `source`, `symbol`, `from`, `to` and `cursor`, all passed straight to the service's `/api/feed` (`server/feed/params.ts`; the service does the filtering). When there is a next page, the result carries `nextCursor` and `source.incomplete` says so with the cursor in it (the host keeps only `rows` and `source` of a table); pass it back as `cursor`.
+- Each row also has `firstSeenAt` (when the service first saw it; `time` may be an earlier publish time), `seq`, `groupId` and `sourcesCount`. `key` is the `groupId`: by default the service returns one row per group of the same story, and the row that represents a group can change with the query range.
 - `boards/news.json`: a one-pane board that opens that tool.
 
 Not done (see #2183 and its module issues):
 
 - The dense news panel itself (one line per item, endless scroll, new items entering at the top). The table tool here only proves the data path.
-- Paging past the first 200 rows, and pushing new rows without a refresh.
-- Symbols and price change per row, and merging the same story from several sources (#2188).
+- Pushing new rows without a refresh (the service has an SSE stream, `/api/feed/stream`; the runner does not use it).
+- Per-row symbols, alignment to trading days, and tags (impact, direction, themes) from the news service's enrichment (#2188, not merged yet, so not mapped). A cell holds only text, a number, a boolean or null, so a list of symbols or markets per news item cannot sit in one cell: when #2189 needs "symbol x trading day x news", either filter on the service (`symbol`, `from`, `to` above) or add a second dataset with one row per news item and symbol.
 - Source management in Settings (#2185, #2189).
 - Other packs reading `news.feed`: symbol details, standby page, morning brief, whiteboard, agent.
 
