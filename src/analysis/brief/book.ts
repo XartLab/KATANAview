@@ -20,6 +20,7 @@ import {
   type StoredCheck,
   type StoredSection,
 } from './resolve'
+import { createRangeBook, type RangeBook } from './range-book'
 
 // 稿件库（规格 #1802）：三个模块各交易日的稿（各个版本）与明日验证的条件、判定结果。
 // 只经这里改：收稿（人在对话里点「放进看板」的 Agent 代码块）、接受、改、退回、手写明日验证、判定；每一下记一条日志（谁、什么时候、哪一篇），给 #267 的采纳统计留底。
@@ -168,6 +169,8 @@ export type BriefBook = {
   specOf(dataset: string): DatasetSpec | null
   /** 判到点了的条件（目标日 15:05 以后、接受了、还没判的）。 */
   judge(): Promise<void>
+  /** K 线「区间事件」栏的 Agent 总结（#2189）：只在内存里，不进上面的稿件库。 */
+  range: RangeBook
 }
 
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
@@ -492,6 +495,7 @@ export function createBriefBook({
   return {
     store,
     ready,
+    range: createRangeBook({ lookup, now }),
     receive,
     act,
     specOf: (dataset) => lookup(dataset)?.spec ?? null,

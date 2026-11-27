@@ -43,6 +43,10 @@ msgstr "{tools, plural, one {# tool call} other {# tool calls}}"
 msgid "「{where}」· {0}"
 msgstr ""
 
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "Agent 交的区间总结"
+msgstr "Range summary from the Agent"
+
 #: src/panels/alice-session/BriefCard.tsx
 msgid "Agent 交的稿"
 msgstr ""
@@ -131,6 +135,18 @@ msgstr "Add to which chart"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "加到图上"
 msgstr "Add to chart"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "区间总结"
+msgstr "Range summary"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "区间总结没收下"
+msgstr "Range summary not accepted"
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "区间总结认不出"
+msgstr "Range summary could not be read"
 
 #: src/panels/alice-session/ToolStep.tsx
 msgid "参数"
@@ -235,6 +251,10 @@ msgstr "Opens its own pane, drawing:"
 msgid "思考"
 msgstr "Thinking"
 
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+msgstr "The summary is at the top of the chart's range events rail. It can only be copied; it is not saved and takes no effect."
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
 msgstr "Indicator script (invalid)"
@@ -287,6 +307,10 @@ msgstr "No timing"
 #: src/panels/alice-session/BriefCard.tsx
 msgid "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
 msgstr ""
+
+#: src/panels/alice-session/RangeBriefCard.tsx
+msgid "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+msgstr "{shown} sentences shown, {hidden} not shown. The summary is at the top of the chart's range events rail. It can only be copied; it is not saved and takes no effect."
 
 #: src/panels/alice-session/agent-name.ts
 msgid "模拟 Agent"

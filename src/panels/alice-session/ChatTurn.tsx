@@ -11,6 +11,8 @@ import { splitReply } from '../../analysis/reply-tools'
 import type { AssistantCustom } from './chat-messages'
 import { ReplyText } from './ReplyText'
 import { BriefCard } from './BriefCard'
+import { RangeBriefCard } from './RangeBriefCard'
+import { moduleOfSource, RANGE_MODULE } from '../../analysis/brief/doc'
 import { ScriptCard } from './ScriptCard'
 import { ToolCard } from './ToolCard'
 import { ToolStep } from './ToolStep'
@@ -44,7 +46,11 @@ function Text({ text }: TextMessagePartProps) {
     ) : segment.kind === 'script' ? (
       <ScriptCard key={index} source={segment.source} check={segment.check} />
     ) : segment.kind === 'brief' ? (
-      <BriefCard key={index} source={segment.source} index={segment.index} />
+      moduleOfSource(segment.source) === RANGE_MODULE ? (
+        <RangeBriefCard key={index} source={segment.source} index={segment.index} />
+      ) : (
+        <BriefCard key={index} source={segment.source} index={segment.index} />
+      )
     ) : (
       <p key={index} className="kc-chat-status" role="status">
         {segment.of === 'script' ? (

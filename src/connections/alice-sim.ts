@@ -358,6 +358,14 @@ function nextDayDoc(date: string) {
   }
 }
 
+// 测试用的原样回复（#2189 第 13 节）：话里有一行以 reply: 开头，从它后面起的全文原样当模拟 Agent 的回复。
+// 区间总结的浏览器测试靠它交一份指定的 katana-brief（引了区间内外的条目、没来源的句子），不用脚本猜条目的键。
+const VERBATIM = /^reply:[ \t]*/m
+function verbatimReply(said: string): string[] | null {
+  const match = VERBATIM.exec(said)
+  return match ? said.slice(match.index + match[0].length).split('\n') : null
+}
+
 /** 写稿请求的回复；不是写稿请求是 null。复盘请求带了 nextDay 就再交一份明日验证。 */
 function briefReply(said: string): string[] | null {
   const match = BRIEF_REQUEST.exec(said)
@@ -485,6 +493,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」「指标」这些字。
     const said = withoutBrief(prompt)
     const reply = (
+      verbatimReply(said) ??
       briefReply(said) ??
       (saysAny(said, KEYWORDS.timeline)
         ? timelineReply()

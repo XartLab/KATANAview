@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { IconButton } from '../../ui/IconButton'
 import { formatHourMinute, formatMonthDayMinute } from '../../time/format'
 import {
@@ -21,6 +21,7 @@ import { chartPrecision } from './LiveChart'
 import { impactOrder, signedPercent } from './news-marks'
 import { rangeTooLong } from './range-stats'
 import { useNewsMeta } from '../kit/use-news-meta'
+import { RangeSummary } from './RangeSummary'
 
 // 图表右侧的事件栏（#2189 第 5 节）：点新闻标记开「那一天」的条目，查询参数跟 GET /api/feed?symbol=&market=&tradeDate= 完全一致，
 // 再加上图表设置里的影响类型 / 方向过滤（K 线上的标记用同一份过滤，两边的条数口径一样）。栏头的条数取列表自己的条数。
@@ -56,6 +57,8 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
   const meta = useNewsMeta()
   const key = `${source}|${JSON.stringify(railParams(target, filter))}`
   const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [picked, setPicked] = useState<string | null>(null)
   const currentProvider = useEffectEvent(() => provider)
   useEffect(() => {
     if (!source || tooLong) return
@@ -89,6 +92,11 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
   const dates = target.from === target.to ? target.from : `${target.from} ~ ${target.to}`
   const title = current?.status === 'ready' ? t`${dates} · ${current.rows.length} 条` : dates
   const close = () => setRailTarget(ctx.instance.id, null)
+  // 总结的脚注：滚到列表里那一行并高亮它。
+  const jump = (key: string) => {
+    setPicked(key)
+    bodyRef.current?.querySelector(`[data-news-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
   return (
     <aside className="kc-news-rail" aria-label={t`当日新闻`}>
       <div className="kc-news-head">
@@ -98,7 +106,17 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
         </IconButton>
       </div>
       {isRange && !tooLong && <RangeStatsLine ctx={ctx} stats={target.range} />}
-      <div className="kc-news-body">
+      <div className="kc-news-body" ref={bodyRef}>
+        {isRange && current?.status === 'ready' && (
+          <RangeSummary
+            ctx={ctx}
+            target={target}
+            params={railParams(target, filter)}
+            rows={current.rows}
+            more={current.more}
+            onJump={jump}
+          />
+        )}
         {tooLong ? (
           <p className="kc-news-note" role="alert">
             <Trans>区间超过 800 天，取不了</Trans>
@@ -127,7 +145,7 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
                 </h3>
                 <ul className="kc-news-list">
                   {group.rows.map((row) => (
-                    <RailRow key={row.key} row={row} zone={zone} />
+                    <RailRow key={row.key} row={row} zone={zone} picked={picked === row.key} />
                   ))}
                 </ul>
               </section>
@@ -137,7 +155,7 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
         ) : (
           <ul className="kc-news-list">
             {current.rows.map((row) => (
-              <RailRow key={row.key} row={row} zone={zone} />
+              <RailRow key={row.key} row={row} zone={zone} picked={picked === row.key} />
             ))}
             {current.more && (
               <li>
@@ -181,14 +199,26 @@ function RangeStatsLine({ ctx, stats }: { ctx: PanelContext; stats: RailTarget['
   )
 }
 
-function RailRow({ row, zone }: { row: NewsRow; zone: Parameters<typeof formatHourMinute>[1] }) {
+function RailRow({
+  row,
+  zone,
+  picked,
+}: {
+  row: NewsRow
+  zone: Parameters<typeof formatHourMinute>[1]
+  picked: boolean
+}) {
   const { t } = useLingui()
   const link = safeNewsUrl(row.url)
   // 收盘后、盘前、休市的新闻带上完整日期时间（落在下一个交易日的那些，不然看着像时间对不上）。
   const when =
     row.session && row.session !== 'open' ? formatMonthDayMinute(row.time, zone) : formatHourMinute(row.time, zone)
   return (
-    <li className="kc-news-row">
+    <li
+      className={picked ? 'kc-news-row is-picked' : 'kc-news-row'}
+      data-news-key={row.key}
+      aria-current={picked || undefined}
+    >
       <div className="kc-news-meta">
         {row.session ? `${sessionLabel(row.session)} · ${when}` : when}
         <span className="kc-news-source">{row.source}</span>

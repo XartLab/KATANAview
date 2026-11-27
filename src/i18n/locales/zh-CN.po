@@ -2266,6 +2266,10 @@ msgstr "Agent"
 msgid "Agent · 未核对"
 msgstr "Agent · 未核对"
 
+#: src/analysis/brief/range-book.ts
+msgid "Agent {agent} 交的区间总结认不出"
+msgstr "Agent {agent} 交的区间总结认不出"
+
 #: src/analysis/brief/book.ts
 msgid "Agent {agent} 交的稿认不出"
 msgstr "Agent {agent} 交的稿认不出"
@@ -6227,6 +6231,10 @@ msgstr "区间下限"
 msgid "区间与榜单"
 msgstr "区间与榜单"
 
+#: src/analysis/brief/resolve.ts
+msgid "区间总结只能引某一条新闻，不能引整张表"
+msgstr "区间总结只能引某一条新闻，不能引整张表"
+
 #: src/analysis/history-tools.ts
 msgid "区间成交额"
 msgstr "区间成交额"
@@ -9069,6 +9077,10 @@ msgstr "引用 {0} 没有取到"
 msgid "引用 {name} 没有定义"
 msgstr "引用 {name} 没有定义"
 
+#: src/analysis/brief/resolve.ts
+msgid "引用了区间外的条目"
+msgstr "引用了区间外的条目"
+
 #. placeholder {0}: cite.key
 #: src/analysis/brief/display.ts
 #: src/analysis/brief/markdown.ts
@@ -10138,6 +10150,10 @@ msgstr "收件箱"
 #: src/panels/catalog.ts
 msgid "panel.inbox.title"
 msgstr "收件箱"
+
+#: src/analysis/brief/range-book.ts
+msgid "收到 Agent {agent} 的区间总结：显示 {shown} 句，{hidden} 句没显示"
+msgstr "收到 Agent {agent} 的区间总结：显示 {shown} 句，{hidden} 句没显示"
 
 #. placeholder {0}: doc.tradeDate
 #. placeholder {1}: resolved.hidden.length
@@ -12223,6 +12239,10 @@ msgstr "没有在回放：先开始回放"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.notReplayingOpen"
 msgstr "没有在回放：先开始回放，再开回放账户"
+
+#: src/analysis/brief/range-book.ts
+msgid "没有在等区间总结：先在图上选日期范围、点「区间事件」，再点「让 Agent 总结」"
+msgstr "没有在等区间总结：先在图上选日期范围、点「区间事件」，再点「让 Agent 总结」"
 
 #: src/workspace/store.ts
 msgid "没有在试穿的改动"

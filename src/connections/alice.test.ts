@@ -327,6 +327,18 @@ describe('模拟 Agent', () => {
     expect(await sim.inbox({ before: 'nope' })).toEqual({ reports: [], hasMore: false })
   })
 
+  it('话里有一行以 reply: 开头：从它后面起的全文原样当回复，不走脚本（区间总结的浏览器测试用，#2189）', async () => {
+    const { schedule, flush } = manualSchedule()
+    const sim = createSimAlice(schedule)
+    const body = '```katana-brief\n{"module":"range"}\n```'
+    const session = await sim.start(`请总结这段区间，写稿。\nreply:${body}`)
+    flush()
+    const done = (await sim.read(session))!
+    const reply = JSON.stringify(done.messages.filter((message) => message.role === 'assistant'))
+    expect(reply).toContain('{\\"module\\":\\"range\\"}')
+    expect(reply).not.toContain('模拟 Agent')
+  })
+
   it('没有的会话是 ChatMissing', async () => {
     await expect(createSimAlice().read({ wsId: 'sim', sessionId: 'nope' })).rejects.toBeInstanceOf(ChatMissing)
   })

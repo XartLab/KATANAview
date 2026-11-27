@@ -5441,3 +5441,62 @@ button.kc-object-name:hover {
   color: var(--ink-400);
   font-variant-numeric: tabular-nums;
 }
+
+/* 区间事件栏顶部的 Agent 总结（#2189 第 6 节）：建议，不是结论，不上涨跌色；脚注是小方块按钮，点了滚到列表里那一行并高亮。 */
+.kc-news-summary {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-news-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-news-note-inline {
+  margin: 0;
+  color: var(--ink-400);
+}
+.kc-news-summary-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.kc-news-summary-title,
+.kc-news-summary-section {
+  margin: 0;
+  color: var(--ink-200);
+  font: inherit;
+  font-weight: 500;
+}
+.kc-news-summary-list {
+  margin: 0;
+  padding-left: var(--space-3);
+  color: var(--ink-100);
+}
+.kc-news-footnote {
+  min-width: 16px;
+  margin-left: 2px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-300);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kc-news-footnote:hover {
+  background: var(--alpha-white-10);
+}
+.kc-news-hidden {
+  color: var(--ink-400);
+}
+.kc-news-hidden ul {
+  margin: 0;
+  padding-left: var(--space-3);
+}
+.kc-news-row.is-picked {
+  background: var(--alpha-white-10);
+}
