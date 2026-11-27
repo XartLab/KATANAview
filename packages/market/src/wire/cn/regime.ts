@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
 import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { cnTradeDateParams } from './pools.ts'
 
 // A 股市场环境的逐日序列（#2423，TSP 对齐表 E01、E02、E04、E06、E08、D04）：情绪总分与六维、梯队五项指标与历史分位、六阶段、强弱势家数。
 // 字段与单位只在这里定义；算法在市场包 cn-regime.ts 与 cn-pools-derived.ts，口径与出处写在那里。名字与列名用英文（决策记录 0034）。
@@ -14,7 +15,13 @@ const field = (
 ): DatasetField => ({ name, label, type, role, ...(unit ? { unit } : {}) })
 
 /** days 收字符串也收数（界面下拉写进参数的是字符串）；不写是 30。 */
-export const cnRegimeParams = z.object({ days: z.coerce.number().int().min(1).max(400).optional() }).strict()
+export const cnRegimeParams = z
+  .object({
+    days: z.coerce.number().int().min(1).max(400).optional(),
+    /** 窗口截至的交易日；不写是最近一个已收盘的交易日（晚于它的当它），写了不是交易日的取它之前最近的交易日。 */
+    date: cnTradeDateParams.shape.date,
+  })
+  .strict()
 
 /**
  * 市场环境：一个交易日一行，从早到晚，最近 days 个交易日。

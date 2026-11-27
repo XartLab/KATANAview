@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
 import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { cnTradeDateParams } from './pools.ts'
 
 // A 股赚钱效应与强弱对比的逐日序列（#2423）。口径出处：通达信金融终端在线说明书 6-15「盘面分析」（2026-11-27 读），说明书没写、我们补的在市场包 cn-earnings.ts 里逐条写明。
 // 字段与单位只在这里定义。名字与列名用英文（决策记录 0034）。
@@ -14,7 +15,13 @@ const field = (
 ): DatasetField => ({ name, label, type, role, ...(unit ? { unit } : {}) })
 
 /** days 收字符串也收数（界面下拉写进参数的是字符串）；不写是 30。 */
-export const cnEarningsParams = z.object({ days: z.coerce.number().int().min(1).max(400).optional() }).strict()
+export const cnEarningsParams = z
+  .object({
+    days: z.coerce.number().int().min(1).max(400).optional(),
+    /** 窗口截至的交易日；不写是最近一个已收盘的交易日（晚于它的当它），写了不是交易日的取它之前最近的交易日。 */
+    date: cnTradeDateParams.shape.date,
+  })
+  .strict()
 
 const bands = (prefix: string, label: string, unit: string | undefined, role: DatasetField['role']) =>
   [1, 2, 3, 4, 5, 6].map((index) => field(`${prefix}${index}`, `${label} ${index}`, 'number', role, unit))

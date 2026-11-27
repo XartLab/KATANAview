@@ -6,14 +6,13 @@
 // 缺哪一块那几列是 null，missing 写原因；行照样在，不拿别的日子顶、不插值。
 
 import { dayMood, moodOf, MOOD_WINDOW, pressureHeight, type MoodRow } from '@katanaview/market/cn-mood'
-import { boardOf, isTradingDay, previousTradingDay } from '@katanaview/market/rules'
+import { boardOf } from '@katanaview/market/rules'
 import { CN_SHORT_TERM } from '@katanaview/market/wire/cn/short-term'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Archive } from './archive.ts'
-import { settledAt } from './archive.ts'
 import type { Matrix } from './day-bars-calc.ts'
 import { wantedDays } from './day-bars.ts'
-import { beijingDate } from './periods.ts'
+import { windowEnd } from './review-window.ts'
 import { closeOf } from './pools.ts'
 
 const DEFAULT_DAYS = 30
@@ -51,11 +50,10 @@ export function createShortTerm(options: ShortTermOptions) {
   }
 
   return {
-    /** 最近 days 个已收盘的交易日（含今天，今天 15:05 之后才算），从早到晚。 */
-    async query(days = DEFAULT_DAYS): Promise<DatasetTable> {
+    /** 最近 days 个已收盘的交易日（含窗口末日，末日见 windowEnd），从早到晚。 */
+    async query(days = DEFAULT_DAYS, date?: string): Promise<DatasetTable> {
       const at = now()
-      const today = beijingDate(at)
-      const latest = isTradingDay(today, 'cn') && at >= settledAt(today) ? today : previousTradingDay(today, 'cn')
+      const latest = windowEnd(at, date)
       const dates = wantedDays(latest, days).reverse()
       const matrix = await options.matrix()
       const pool = new Map<string, Promise<readonly number[] | null>>()

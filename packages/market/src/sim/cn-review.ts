@@ -251,7 +251,7 @@ export async function querySimCnReview(
   const now = clock.now()
   const input = parsed.data as { date?: string; days?: number }
   if (dataset === CN_REGIME.id) {
-    const end = simTradeDate(now, undefined)
+    const end = simTradeDate(now, input.date)
     return {
       dataset,
       asOf: Math.min(now, Date.parse(`${end}T07:00:00Z`)),
@@ -261,7 +261,7 @@ export async function querySimCnReview(
     }
   }
   if (dataset === CN_EARNINGS.id || dataset === CN_SHORT_TERM.id) {
-    const end = simTradeDate(now, undefined)
+    const end = simTradeDate(now, input.date)
     return {
       dataset,
       asOf: Math.min(now, Date.parse(`${end}T07:00:00Z`)),

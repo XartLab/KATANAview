@@ -5,14 +5,12 @@
 // 缺哪一块那几列是 null，missing 写原因；行照样在，不拿别的日子顶、不插值。涨停增幅比的是前一个有涨停四池存档的日子（窗口开头多取一天做基准）。
 
 import { earningsRow } from '@katanaview/market/cn-earnings'
-import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_EARNINGS } from '@katanaview/market/wire/cn/earnings'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Archive } from './archive.ts'
-import { settledAt } from './archive.ts'
 import { wantedDays } from './day-bars.ts'
 import type { SeriesStore } from './day-series.ts'
-import { beijingDate } from './periods.ts'
+import { windowEnd } from './review-window.ts'
 import { closeOf } from './pools.ts'
 
 const POOLS = ['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const
@@ -54,11 +52,10 @@ export function createEarnings(options: EarningsOptions) {
   }
 
   return {
-    /** 最近 days 个已收盘的交易日（含今天，今天 15:05 之后才算），从早到晚。 */
-    async query(days = DEFAULT_DAYS): Promise<DatasetTable> {
+    /** 最近 days 个已收盘的交易日（含窗口末日，末日见 windowEnd），从早到晚。 */
+    async query(days = DEFAULT_DAYS, date?: string): Promise<DatasetTable> {
       const at = now()
-      const today = beijingDate(at)
-      const latest = isTradingDay(today, 'cn') && at >= settledAt(today) ? today : previousTradingDay(today, 'cn')
+      const latest = windowEnd(at, date)
       // 多取一天：窗口第一天的涨停增幅要比前一天。
       const dates = wantedDays(latest, days + 1).reverse()
       const loaded = await Promise.all(dates.map(load))

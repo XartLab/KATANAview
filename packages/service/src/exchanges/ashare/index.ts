@@ -632,17 +632,17 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_REGIME.id) {
       const parsed = CN_REGIME.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return regime.query(parsed.data.days)
+      return regime.query(parsed.data.days, parsed.data.date)
     }
     if (dataset === CN_EARNINGS.id) {
       const parsed = CN_EARNINGS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return earnings.query(parsed.data.days)
+      return earnings.query(parsed.data.days, parsed.data.date)
     }
     if (dataset === CN_SHORT_TERM.id) {
       const parsed = CN_SHORT_TERM.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => shortTerm.query(parsed.data.days))
+      return withReason(() => shortTerm.query(parsed.data.days, parsed.data.date))
     }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')

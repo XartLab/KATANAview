@@ -8,14 +8,12 @@
 import { cnSentimentRow } from '@katanaview/market/cn-pools-derived'
 import { classifyPhases, ladderStats, percentileRank, type LadderStats } from '@katanaview/market/cn-regime'
 import type { EmotionLevel } from '@katanaview/market/emotion-score'
-import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_REGIME } from '@katanaview/market/wire/cn/regime'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Archive } from './archive.ts'
-import { settledAt } from './archive.ts'
 import { wantedDays } from './day-bars.ts'
 import type { SeriesStore } from './day-series.ts'
-import { beijingDate } from './periods.ts'
+import { windowEnd } from './review-window.ts'
 import { closeOf } from './pools.ts'
 
 const POOLS = ['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const
@@ -72,11 +70,10 @@ export function createRegime(options: RegimeOptions) {
   }
 
   return {
-    /** 最近 days 个已收盘的交易日（含今天，今天 15:05 之后才算），从早到晚。 */
-    async query(days = DEFAULT_DAYS): Promise<DatasetTable> {
+    /** 最近 days 个已收盘的交易日（含窗口末日，末日见 windowEnd），从早到晚。 */
+    async query(days = DEFAULT_DAYS, date?: string): Promise<DatasetTable> {
       const at = now()
-      const today = beijingDate(at)
-      const latest = isTradingDay(today, 'cn') && at >= settledAt(today) ? today : previousTradingDay(today, 'cn')
+      const latest = windowEnd(at, date)
       const dates = wantedDays(latest, days).reverse()
       const list = await Promise.all(dates.map(day))
       // 阶段只在有涨停四池的日子上算（缺的不进序列，不拿别的日子顶）。
