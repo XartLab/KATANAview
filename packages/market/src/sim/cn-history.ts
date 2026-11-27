@@ -141,39 +141,70 @@ function boardMembers(board: string, now: number): DatasetRow[] {
     .map((row, index) => ({ ...row, rank: index + 1 }))
 }
 
-/** 情绪走势：最近 days 个交易日（含终点），从早到晚；倒数第二天（days ≥ 3 时）什么都没存。 */
-function sentimentHistory(end: string, days: number): DatasetRow[] {
+/** 各市场在模拟全 A 里的份额（只管把数摊开，不是真实占比）：主板、创业板、科创板、北交所加起来是 1；沪 = 主板的一半多 + 科创，深 = 主板其余 + 创业板。 */
+const MARKET_SHARE: Record<string, number> = {
+  all: 1,
+  main: 0.5,
+  chinext: 0.27,
+  star: 0.18,
+  bse: 0.05,
+  sh: 0.5 * 0.55 + 0.18,
+  sz: 0.5 * 0.45 + 0.27,
+}
+/** 模拟的投机分最少要这么多触板（同真实源，TSP 区间下限 5）。 */
+const SIM_MIN_TOUCHED = 5
+
+/** 情绪走势：最近 days 个交易日（含终点），从早到晚；倒数第二天（days ≥ 3 时）什么都没存。market 是份额缩小的同一批数，小市场会出现「样本太少」。 */
+function sentimentHistory(end: string, days: number, market: string): DatasetRow[] {
   const dates: string[] = [end]
   while (dates.length < days) dates.unshift(previousTradingDay(dates[0], 'cn'))
+  const share = MARKET_SHARE[market] ?? 1
+  const scaled = (value: number) => Math.round(value * share)
   return dates.map((date, index): DatasetRow => {
     const gap = days >= 3 && index === dates.length - 2
     const n = dayIndex(date)
-    const limitUp = 20 + ((n * 7) % 40)
-    const broken = 8 + ((n * 3) % 15)
-    const rising = 1500 + ((n * 131) % 2500)
-    const falling = 5000 - rising - 150
-    const row: DatasetRow = {
+    const limitUp = scaled(20 + ((n * 7) % 40))
+    const broken = scaled(8 + ((n * 3) % 15))
+    const rising = scaled(1500 + ((n * 131) % 2500))
+    const falling = scaled(5000 - (1500 + ((n * 131) % 2500)) - 150)
+    const unchanged = scaled(150)
+    const tier2Plus = Math.min(limitUp, scaled(3 + (n % 9)))
+    const tier2 = Math.ceil(tier2Plus * 0.6)
+    const tier3 = Math.floor((tier2Plus - tier2) * 0.6)
+    const tier4Plus = tier2Plus - tier2 - tier3
+    const touched = limitUp + broken
+    const tooFew = touched < SIM_MIN_TOUCHED
+    const note = [
+      gap ? 'No archive for this day (simulated gap)' : null,
+      !gap && tooFew ? `Speculation score: too few samples (${touched} touched, fewer than ${SIM_MIN_TOUCHED})` : null,
+    ].filter(Boolean)
+    return {
       date,
+      market,
       limitUp: gap ? null : limitUp,
-      limitDown: gap ? null : (n * 5) % 12,
+      limitDown: gap ? null : scaled((n * 5) % 12),
       broken: gap ? null : broken,
-      sealRate: gap ? null : round((limitUp / (limitUp + broken)) * 100),
-      maxStreak: gap ? null : 2 + (n % 6),
-      tier2Plus: gap ? null : 3 + (n % 9),
+      sealRate: gap || touched === 0 ? null : round((limitUp / touched) * 100),
+      maxStreak: gap ? null : Math.max(1, 2 + (n % 6) - (market === 'all' ? 0 : Math.floor((1 - share) * 2))),
+      tier2Plus: gap ? null : tier2Plus,
+      tier1: gap ? null : limitUp - tier2Plus,
+      tier2: gap ? null : tier2,
+      tier3: gap ? null : tier3,
+      tier4Plus: gap ? null : tier4Plus,
+      speculationScore: gap || tooFew ? null : Math.min(100, Math.round(40 + (limitUp / touched) * 40 + (n % 10))),
       promote1to2: gap ? null : round(10 + (n % 30)),
       promote2to3: gap ? null : round(20 + (n % 40)),
       promote3plus: gap ? null : round(30 + (n % 40)),
       prevLimitUpChange: gap ? null : round(((n * 11) % 900) / 100 - 3),
       prevLimitUpRedRate: gap ? null : round(30 + (n % 50)),
       rising: gap ? null : rising,
-      unchanged: gap ? null : 150,
+      unchanged: gap ? null : unchanged,
       falling: gap ? null : falling,
-      risingShare: gap ? null : round((rising / (rising + falling + 150)) * 100),
-      amount: gap ? null : 1.1e12 + (n % 10) * 5e10,
-      newHigh100: gap ? null : 20 + ((n * 17) % 100),
-      missing: gap ? 'No archive for this day (simulated gap)' : null,
+      risingShare: gap ? null : round((rising / (rising + falling + unchanged)) * 100),
+      amount: gap ? null : (1.1e12 + (n % 10) * 5e10) * share,
+      newHigh100: gap ? null : scaled(20 + ((n * 17) % 100)),
+      missing: note.length > 0 ? note.join('; ') : null,
     }
-    return row
   })
 }
 
@@ -188,7 +219,13 @@ export async function querySimCnHistory(
   const parsed = definition.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const now = clock.now()
-  const input = parsed.data as { date?: string; days?: string | number; board?: string; type?: 'industry' | 'concept' }
+  const input = parsed.data as {
+    date?: string
+    days?: string | number
+    board?: string
+    type?: 'industry' | 'concept'
+    market?: string
+  }
   let rows: DatasetRow[]
   let asOf = now
   switch (dataset) {
@@ -197,7 +234,7 @@ export async function querySimCnHistory(
       break
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, undefined)
-      rows = sentimentHistory(end, typeof input.days === 'number' ? input.days : 30)
+      rows = sentimentHistory(end, typeof input.days === 'number' ? input.days : 30, input.market ?? 'all')
       break
     }
     default: {

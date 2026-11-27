@@ -41,4 +41,23 @@ describe('模拟盘面补齐（#2167）', () => {
     expect(await codeOf(querySimCnHistory(clock, 'cn.boardMembers', { board: 'nope' }))).toBe('invalid_request')
     expect((await querySimCnHistory(clock, 'cn.boardMembers', { board: '' })).rows).toEqual([])
   })
+
+  it('情绪走势分市场（#2368）：每行带 market 与新字段；小市场的投机分是 null 并写样本太少，全 A 不受影响', async () => {
+    const fields = CN_HISTORY_DATASETS.find((item) => item.id === 'cn.sentimentHistory')!.fields.map((f) => f.name)
+    const rows = async (market?: string) =>
+      (await querySimCnHistory(clock, 'cn.sentimentHistory', { days: 5, ...(market ? { market } : {}) })).rows
+    const all = await rows()
+    const bse = await rows('bse')
+    const chinext = await rows('chinext')
+    for (const row of [...all, ...bse]) expect(Object.keys(row).toSorted()).toEqual(fields.toSorted())
+    expect(all.every((row) => row.market === 'all')).toBe(true)
+    expect(bse.every((row) => row.market === 'bse')).toBe(true)
+    const day = (list: typeof all) => list.find((row) => row.limitUp !== null)!
+    expect(Number(day(bse).limitUp)).toBeLessThan(Number(day(chinext).limitUp))
+    expect(Number(day(chinext).limitUp)).toBeLessThan(Number(day(all).limitUp))
+    const small = bse.find((row) => row.speculationScore === null && row.limitUp !== null)
+    expect(String(small?.missing)).toContain('too few samples')
+    expect(all.find((row) => row.limitUp !== null)!.speculationScore).toEqual(expect.any(Number))
+    expect(await codeOf(querySimCnHistory(clock, 'cn.sentimentHistory', { market: 'xx' }))).toBe('invalid_request')
+  })
 })

@@ -129,13 +129,29 @@ export const CN_BOARD_MEMBERS: DatasetDefinition<typeof cnBoardMembersParams> = 
   ],
 }
 
-/** days 收字符串也收数（界面下拉写进参数的是字符串）。 */
-export const cnSentimentHistoryParams = z.object({ days: z.coerce.number().int().min(1).max(400).optional() }).strict()
+/**
+ * 情绪走势的市场（#2368）：all 全 A（默认）、main 主板（沪主板 + 深主板）、chinext 创业板、star 科创板、bse 北交所、sh 沪（沪主板 + 科创板）、sz 深（深主板 + 创业板）。
+ * 归属按代码段与交易所认（cn-markets.ts，用的是板块规则 boardOf）。
+ */
+export const CN_SENTIMENT_MARKETS = ['all', 'main', 'chinext', 'star', 'bse', 'sh', 'sz'] as const
+
+/** days 收字符串也收数（界面下拉写进参数的是字符串）。market 不写是全 A。 */
+export const cnSentimentHistoryParams = z
+  .object({
+    days: z.coerce.number().int().min(1).max(400).optional(),
+    market: z.enum(CN_SENTIMENT_MARKETS).optional(),
+  })
+  .strict()
 
 /**
  * 情绪走势：一个交易日一行，从早到晚，最近 days 个交易日（不写是 30）。涨停、跌停、炸板、封板率、连板高度、晋级率来自本机存的涨停四池
  * （上游只留约 30 天，更早的没有）；上涨、下跌家数与成交额来自本机每天存的涨跌分布，只有存过的日子有；newHigh100 来自全市场日线存档。
  * 哪一天缺哪一块，那几列是 null，missing 里写缺什么、为什么，行照样在（横轴不少一天，也不拿别的日子顶）。
+ * 分市场（market 参数，#2368）：涨停、跌停、炸板、连板、晋级、投机分按市场过滤四池；成交额与涨跌家数改读那天的全市场快照存档里该市场的票
+ * （全 A 仍读涨跌分布）；百日新高只数按日线存档里该市场的票数。认不出板块的票（B 股、基金等）不在任何一个分市场里，行里 missing 写有几只被排除。
+ * 往日不补：快照存档从装机那天攒起，没存的日子成交额与涨跌家数是 null。
+ * speculationScore 是涨停池算的「投机」一个维度的分（0–100，TSP 口径，区间按全 A 定、没按市场校准）：其余五个维度要往日的指数与板块行情，上游没有，
+ * 所以这里不给总分；触板（涨停 + 炸板）少于 5 只时是 null，missing 写样本太少。
  */
 export const CN_SENTIMENT_HISTORY: DatasetDefinition<typeof cnSentimentHistoryParams> = {
   id: 'cn.sentimentHistory',
@@ -144,12 +160,19 @@ export const CN_SENTIMENT_HISTORY: DatasetDefinition<typeof cnSentimentHistoryPa
   params: cnSentimentHistoryParams,
   fields: [
     field('date', 'Date', 'text', 'key'),
+    /** 这一行是哪个市场的：all、main、chinext、star、bse、sh、sz。 */
+    field('market', 'Market', 'text', 'category'),
     field('limitUp', 'Limit-ups', 'number', 'value'),
     field('limitDown', 'Limit-downs', 'number', 'value'),
     field('broken', 'Broken limit-ups', 'number', 'value'),
     field('sealRate', 'Seal rate', 'number', 'percent', PERCENT),
     field('maxStreak', 'Highest tier', 'number', 'value'),
     field('tier2Plus', 'Two or more boards', 'number', 'value'),
+    field('tier1', 'First boards', 'number', 'value'),
+    field('tier2', 'Two boards', 'number', 'value'),
+    field('tier3', 'Three boards', 'number', 'value'),
+    field('tier4Plus', 'Four or more boards', 'number', 'value'),
+    field('speculationScore', 'Speculation score', 'number', 'value'),
     field('promote1to2', '1 to 2', 'number', 'percent', PERCENT),
     field('promote2to3', '2 to 3', 'number', 'percent', PERCENT),
     field('promote3plus', '3 and up', 'number', 'percent', PERCENT),
