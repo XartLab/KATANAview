@@ -207,6 +207,11 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
               value={smtp.password}
               onChange={(event) => setSmtp({ ...smtp, password: event.target.value })}
             />
+            {smtp.security === 'none' && smtp.password !== '' && (
+              <p className="kc-alert-hint" role="status">
+                {t`不加密时密码会明文发送`}
+              </p>
+            )}
             <TextInput
               aria-label={t`发件人`}
               placeholder={t`不写就用登录名`}

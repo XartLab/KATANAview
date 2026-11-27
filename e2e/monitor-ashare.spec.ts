@@ -211,6 +211,17 @@ test('界面：在监控的设置里建「板块内任一只涨停」，勾渠�
   await channels.getByRole('button', { name: '保存渠道' }).click()
   await expect(channels).toContainText('127.0.0.1', { timeout: 15_000 })
 
+  // 邮件选「不加密」又填了密码：提示密码会明文发送；换回 SSL 提示消失。
+  await channels.getByRole('combobox', { name: '渠道类型' }).click()
+  await page.getByRole('option', { name: '邮件', exact: true }).click()
+  await channels.getByRole('combobox', { name: '连接方式' }).click()
+  await page.getByRole('option', { name: '不加密', exact: true }).click()
+  await channels.getByLabel('SMTP 密码').fill('x')
+  await expect(channels.getByRole('status').filter({ hasText: '密码会明文发送' })).toBeVisible()
+  await channels.getByRole('combobox', { name: '连接方式' }).click()
+  await page.getByRole('option', { name: 'SSL（465）', exact: true }).click()
+  await expect(channels.getByRole('status').filter({ hasText: '密码会明文发送' })).toHaveCount(0)
+
   // 规则。
   await settings.getByRole('button', { name: '建监控规则…' }).click()
   const dialog = page.getByRole('dialog', { name: '建监控规则' })

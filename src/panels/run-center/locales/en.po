@@ -250,6 +250,10 @@ msgstr ""
 msgid "不加密"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "不加密时密码会明文发送"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "Not one of the allowed options"
