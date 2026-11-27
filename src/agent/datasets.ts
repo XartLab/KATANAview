@@ -13,11 +13,16 @@ import { datasetTrust, type Trust } from '../connections/agent-trust'
 import { serviceSources } from '../connections/service-sources'
 import { datasetProvider } from '../connections/sources'
 import type { ConsoleController } from '../workspace/store'
+import { agentTime } from '../time/format'
 import { wrapExternal } from './external-text'
+import { rowsThatFit } from './result-limit'
 
 // Agent 读数据集（#713）：和分析组件的 query 取的是同一份（本机服务登记的数据集，按「数据集来源」里选的来源，#450）。
 // 每个数据集带 trust（connections/agent-trust.ts）：platform 的原样给行；external 的（新闻、经济日历、网页……）
 // 整张表写成文本、用分隔包起来交出去（external-text.ts），并且之后的改动一律先问（gate.ts）。
+// 一个通用的 datasets.list / datasets.read（#2378），不按数据集各写一个：新数据集进服务的清单就自动能读。
+// 每次返回都带数据集 id、来源、数据时刻（产品底线：Agent 输出是带来源的建议）；行太多时在这里按行截断并写明还有多少行
+// （result-limit.ts），不让 builtin-tools.ts 在 JSON 中间一刀切断。
 
 export type AgentDataset = {
   id: string
@@ -25,6 +30,8 @@ export type AgentDataset = {
   trust: Trust
   fields: DatasetSpec['fields']
   params: DatasetSpec['params']
+  /** 来源：提供方、是不是官方接口、一句说明。Agent 回答时引用它。 */
+  origin: DatasetSpec['origin']
   /** 一行代表什么（决策记录 0058），没写的当 table。 */
   shape: DatasetShape
   /** 能画这种形状的组件：Agent 提工具时从这里挑，不为一个数据集要新组件。 */
@@ -43,13 +50,26 @@ export function listDatasets(): AgentDataset[] {
           trust: datasetTrust(spec.id),
           fields: spec.fields,
           params: spec.params,
+          origin: spec.origin,
           shape: shapeOfSpec(spec),
           views: viewsFor(shapeOfSpec(spec)),
         })
   return [...seen.values()]
 }
 
-type Meta = Pick<DatasetTable, 'dataset' | 'asOf' | 'availableAt' | 'source'> & { name: string }
+/**
+ * 出处与数据时刻：asOf 是这份数据描述的那一刻、availableAt 是什么时候拿得到（毫秒时间戳），zone 是界面显示用的时区名
+ * （同 agentTime，给 Agent 读回的时刻保持时间戳另带时区）。rowCount 是这次交回的行数、totalRows 是表里一共多少行；
+ * 放不下预算时 truncated 写明少了几行。
+ */
+type Meta = Pick<DatasetTable, 'dataset' | 'asOf' | 'availableAt' | 'source'> & {
+  name: string
+  origin: DatasetSpec['origin']
+  zone: string
+  rowCount: number
+  totalRows: number
+  truncated?: { omittedRows: number; note: string }
+}
 export type DatasetRead =
   | (Meta & { ok: true; trust: 'platform'; rows: DatasetRow[] })
   /** 外部内容：行不单给，整张表在 content 里，用分隔包着。 */
@@ -73,14 +93,31 @@ export async function readDataset(
   } catch (error) {
     return { ok: false, message: reasonOf(error) }
   }
+  const total = table.rows.length
+  // 外部内容按行写成文本，预算同样按行算，截在行与行之间，结束分隔不会被切掉。
+  const kept = rowsThatFit(table.rows)
+  const rows = kept === total ? table.rows : table.rows.slice(0, kept)
+  const omitted = total - kept
   const meta: Meta = {
     dataset: table.dataset,
     name: provider.spec.name,
+    origin: provider.spec.origin,
     asOf: table.asOf,
     availableAt: table.availableAt,
+    zone: agentTime(table.asOf).zone,
     source: table.source,
+    rowCount: kept,
+    totalRows: total,
+    ...(omitted > 0
+      ? {
+          truncated: {
+            omittedRows: omitted,
+            note: `结果太长，只给了前 ${kept} 行，后面还有 ${omitted} 行没给（共 ${total} 行）。缩小参数范围（日期、品种、数量）再读，或按已给的部分回答并写明只看了前 ${kept} 行。`,
+          },
+        }
+      : {}),
   }
-  if (datasetTrust(id) === 'platform') return { ok: true, trust: 'platform', ...meta, rows: table.rows }
-  const content = table.rows.map((row) => JSON.stringify(row)).join('\n')
+  if (datasetTrust(id) === 'platform') return { ok: true, trust: 'platform', ...meta, rows }
+  const content = rows.map((row) => JSON.stringify(row)).join('\n')
   return { ok: true, trust: 'external', ...meta, content: wrapExternal(id, content) }
 }
