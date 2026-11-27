@@ -1,0 +1,39 @@
+{
+  "title": "pack.news.feed.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["table"]
+    },
+    {
+      "id": "table",
+      "component": "Table",
+      "rows": {
+        "call": "query",
+        "args": {
+          "dataset": "news.feed",
+          "params": {}
+        }
+      },
+      "empty": "pack.news.feed.empty",
+      "columns": [
+        {
+          "key": "time",
+          "label": "pack.news.c.time",
+          "format": "datetime"
+        },
+        {
+          "key": "source",
+          "label": "pack.news.c.source",
+          "format": "text"
+        },
+        {
+          "key": "title",
+          "label": "pack.news.c.title",
+          "format": "text"
+        }
+      ]
+    }
+  ]
+}
