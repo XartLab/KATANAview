@@ -19,7 +19,10 @@ import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
 import type { WatchlistAction } from '../panels/kit/watchlists'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
-import { EMPTY_BOARD, summarizeBoard } from '../panels/kit/whiteboard-model'
+import { EMPTY_BOARD, summarizeBoard, type Board, type WhiteboardOp } from '../panels/kit/whiteboard-model'
+import { sortedByRecent } from '../panels/kit/whiteboard-docs'
+import { parseDefinition } from '../analysis/definition'
+import { renderProblem } from '../i18n/problem'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
@@ -51,6 +54,10 @@ export type AgentLogTarget =
   | { watchlists: true; action: WatchlistAction }
   | { symbolFavorites: true; action: SymbolFavoriteAction }
   | { alerts: true; action: AlertAction }
+  /** 呈现（#2404）：把白板或分析卡片打开给人看；不改布局、不要确认，只留一条日志。 */
+  | { present: true; action: { type: string; kind?: string } }
+  /** 白板文档（#2404）：新建、提建议。 */
+  | { whiteboards: true; action: { type: string } }
   | { ledger: true; action: { type: string } }
   | { execution: true; action: { type: string } }
   /** 被拒（权限不够、超出范围）。 */
@@ -89,11 +96,15 @@ export function describeEntry(entry: AgentLogEntry, name: string): string {
               ? '自选列表'
               : 'symbolFavorites' in entry
                 ? '品种收藏'
-                : 'ledger' in entry
-                  ? '交易台账'
-                  : 'execution' in entry
-                    ? '交易'
-                    : '价格提醒'
+                : 'present' in entry
+                  ? '呈现'
+                  : 'whiteboards' in entry
+                    ? '白板文档'
+                    : 'ledger' in entry
+                      ? '交易台账'
+                      : 'execution' in entry
+                        ? '交易'
+                        : '价格提醒'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
   const how = entry.approved ? '（人已确认）' : entry.trial ? '（试穿）' : ''
   return `Agent ${name} ${target} ${entry.action.type}${how}：${outcome}`
@@ -124,6 +135,8 @@ export type ReadSpec<A extends unknown[], R> = {
   /** 读之前判：给了函数就按这次的上下文与参数算（读数据集按编号，读工作台按读到的面板，#1272）。 */
   trust: ReadTrust | ((ctx: OpContext, ...args: A) => ReadTrust)
   run: (ctx: OpContext, ...args: A) => R
+  /** 给了就在调用后记一条日志（呈现这种「读起来像读、其实打开了界面」的调用，#2404）；结果要是 ActionResult。 */
+  entry?: (...args: A) => Extract<AgentLogTarget, { present: true }>
 }
 
 /** 只和这个 Agent 自己有关的读（自己的记录、自己的待确认、自己的权限）：不归任何资源，永远允许。 */
@@ -212,6 +225,10 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
     templateDirty: templateDirty(spec, book, widget.config),
   }
 }
+
+/** 面板看的那份白板文档的内容（#2404）；面板还没有文档是 undefined。 */
+const boardOfWidget = (controller: ConsoleController, widget: PanelInstance): Board | undefined =>
+  controller.store.state.prefs.whiteboards.find((doc) => doc.id === widget.config.settings.boardId)?.board
 
 const packToolLabel = (tool: string | undefined): string | null => {
   const parsed = parsePackToolKey(tool)
@@ -425,14 +442,16 @@ export const OPS = {
     },
   ),
   /**
-   * 研究白板的内容（精简 JSON：元素类型、文字、位置、连线关系，加上还没人接受的建议）。不是白板面板或范围外返回 null。
-   * 改白板只有一条路：exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })，人接受后才生效。
+   * 研究白板面板上的内容（精简 JSON：元素类型、文字、位置、连线关系，加上还没人接受的建议）。不是白板面板或范围外返回 null。
+   * 内容在白板文档里（#2404）：面板看哪份由它的设置 boardId 定；同一份文档开在几个面板里，读到的是同一份。
+   * 改白板只有一条路：exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })，人接受后才生效；
+   * 面板还没有文档时第一次 propose 会新建一份并接上。
    * 结论节点：elements 里放 { type: 'embeddable', customData: { katana: { kind: 'conclusion', text, sources: ['kref:…'] } } }（#2402）。
    */
   whiteboard: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
     const found = findWidget(controller.store.state.workspace, widgetId)
     return found && found.widget.kind === 'whiteboard' && visible(found.workspace.id)
-      ? summarizeBoard(found.widget.board)
+      ? summarizeBoard(boardOfWidget(controller, found.widget))
       : null
   }),
   /** 研究白板的截图（PNG 的 data URL，含建议态元素）；不是白板面板或范围外返回 null。 */
@@ -440,7 +459,78 @@ export const OPS = {
     const found = findWidget(controller.store.state.workspace, widgetId)
     if (!found || found.widget.kind !== 'whiteboard' || !visible(found.workspace.id)) return null
     const { exportBoardImage } = await import('../panels/whiteboard/whiteboard-convert')
-    return exportBoardImage(found.widget.board ?? EMPTY_BOARD)
+    return exportBoardImage(boardOfWidget(controller, found.widget) ?? EMPTY_BOARD)
+  }),
+  /** 全部白板文档（#2404）：编号、名字、元素与待处理建议的个数、最后改动；最近用过的在前。 */
+  whiteboards: read('state', PLATFORM, ({ controller }) => {
+    const { whiteboards, whiteboardRecents } = controller.store.state.prefs
+    return sortedByRecent(whiteboards, whiteboardRecents).map((doc) => ({
+      id: doc.id,
+      name: doc.name,
+      elements: doc.board.elements.length,
+      proposals: doc.board.proposals.length,
+      updatedAt: doc.updatedAt,
+    }))
+  }),
+  /** 按文档编号读一份白板（同 whiteboard 的格式）；没有这份是 null。 */
+  whiteboardDoc: read('state', PLATFORM, ({ controller }, id: string) => {
+    const doc = controller.store.state.prefs.whiteboards.find((item) => item.id === id)
+    return doc ? summarizeBoard(doc.board) : null
+  }),
+  /** 按文档编号取白板的截图（PNG 的 data URL）；没有这份是 null。 */
+  whiteboardDocImage: read('state', PLATFORM, async ({ controller }, id: string) => {
+    const doc = controller.store.state.prefs.whiteboards.find((item) => item.id === id)
+    if (!doc) return null
+    const { exportBoardImage } = await import('../panels/whiteboard/whiteboard-convert')
+    return exportBoardImage(doc.board)
+  }),
+  /**
+   * 呈现（#2404）：把东西打开给人看，像发一张图：不改工作区布局、不要权限确认（读权限就够），只留一条日志。
+   * kind 'whiteboard'：ref 是白板文档的编号（whiteboards() 列出）；kind 'analysis'：ref 是分析定义的 JSON（同对话里交的工具）。
+   * 'doc'、'chart' 还没实装，回失败。人的工作区里有呈现区就在那一格里替换当前呈现，没有就开浮窗；结果的 id 是呈现出来的面板。
+   * 呈现出来的白板上你的改动照旧只能 propose（见 whiteboard、whiteboardPropose）。
+   */
+  present: {
+    ...read('state', PLATFORM, ({ controller, agent, visible }, what: { kind: string; ref: unknown }): ActionResult => {
+      const active = controller.store.state.workspace.activeWorkspaceId
+      if (!visible(active)) return { ok: false, message: t`人现在看的工作区不在你的范围里` }
+      const kind = what?.kind
+      if (kind === 'whiteboard') {
+        const ref = typeof what.ref === 'string' ? what.ref : ''
+        return controller.present({ kind: 'whiteboard', boardId: ref })
+      }
+      if (kind === 'analysis') {
+        const text = typeof what.ref === 'string' ? what.ref : JSON.stringify(what.ref ?? null)
+        const checked = parseDefinition(text)
+        if (!checked.ok) return { ok: false, message: t`分析定义不合规：${renderProblem(checked.problems[0], i18n)}` }
+        return controller.present({ kind: 'analysis', definition: JSON.stringify(checked.definition), agent })
+      }
+      if (kind === 'doc' || kind === 'chart')
+        return { ok: false, message: t`「${kind}」还没实装，现在能呈现 whiteboard 与 analysis` }
+      return { ok: false, message: t`kind 只有 whiteboard、analysis、doc、chart` }
+    }),
+    entry: (what: { kind: string; ref: unknown }) => ({
+      present: true as const,
+      action: { type: 'present', kind: String(what?.kind) },
+    }),
+  },
+  /** 新建一份白板文档（#2404）：name 可省（叫「白板 N」）；结果的 id 是文档编号，再用 present 打开、whiteboardPropose 提建议。 */
+  newWhiteboard: write<[name?: string], ActionResult, 'panels'>({
+    resource: 'panels',
+    // 白板文档在个人偏好里、不在哪个工作区：「先问」时不能试穿（还原换回不了偏好），走待确认。
+    target: () => ({ workspaces: [], crossWorkspace: true }),
+    queue: () => ({ summary: t`新建一份白板` }),
+    entry: () => ({ whiteboards: true, action: { type: 'create' } }),
+    run: ({ controller, agent }, name) =>
+      controller.whiteboardAction({ type: 'create', ...(typeof name === 'string' ? { name } : {}) }, { agent }),
+  }),
+  /** 在一份白板文档上提建议（按文档编号，不用先开面板）：op 同 exec 的 whiteboard 动作，只认 propose；人接受后才生效。 */
+  whiteboardPropose: write<[id: string, op: WhiteboardOp], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: () => ({ workspaces: [], crossWorkspace: true }),
+    queue: () => ({ summary: t`白板：提建议` }),
+    entry: () => ({ whiteboards: true, action: { type: 'propose' } }),
+    run: ({ controller, agent }, id, op) => controller.whiteboardAction({ type: 'board', id, op }, { agent }),
   }),
   /** 自选列表（跟账户走，所有工作区共用一份）。 */
   watchlists: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.watchlists)),
@@ -816,7 +906,11 @@ export const OPS = {
     resource: 'panels',
     target: (controller, widgetId, action) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
-      return { workspaces: found ? [found.workspace.id] : [], crossWorkspace: isSharedTemplateAction(action) }
+      // 白板动作改的是个人偏好里的白板文档（#2404），不在工作区里：「先问」时不能试穿（还原换回不了偏好），走待确认。
+      return {
+        workspaces: found ? [found.workspace.id] : [],
+        crossWorkspace: isSharedTemplateAction(action) || action.type === 'whiteboard',
+      }
     },
     queue: (controller, widgetId, action) => {
       const found = findWidget(controller.store.state.workspace, widgetId)

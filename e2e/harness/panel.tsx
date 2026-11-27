@@ -146,6 +146,8 @@ import * as domDraw from '../../src/panels/dom/dom-draw'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 import { applyMyToolAction, type MyTool } from '../../src/analysis/tools'
 import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
+import type { WhiteboardDoc } from '../../src/panels/kit/whiteboard-docs'
+import type { PresentRecord } from '../../src/panels/kit/present'
 
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
 // 同一个宿主与调度器，只是跑在页面这个线程里：Playwright 的 page.clock 管得到这里的时间，模拟行情才是固定的。
@@ -464,8 +466,12 @@ const store = createStore({
     drawingTools: EMPTY_DRAWING_TOOLS,
     symbolNotes: {} as SymbolNotes,
     screens: [] as Screen[],
+    whiteboards: [] as WhiteboardDoc[],
+    whiteboardRecents: [] as string[],
+    presentFloat: null,
   },
   workspace: { workspaces },
+  presentLog: [] as readonly PresentRecord[],
 })
 // 根节点没写 data-theme 时 tokens.css 的 :root 就是默认主题 Graphite，所以起步的 Console 要把属性写上。
 applyAppearance(document.documentElement, store.state.prefs.appearance, false)
@@ -587,6 +593,10 @@ const host: PanelHost = {
     setPrefs({ screens: result.list })
     return result.id ? { ok: true, id: result.id } : { ok: true }
   },
+  // 白板文档与呈现：测试台只放个空壳（用到的用例自己换）。
+  whiteboardAction: () => ({ ok: false, message: '测试台没有白板文档' }),
+  present: () => ({ ok: false, message: '测试台没有呈现区' }),
+  presentedBoard: () => null,
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
   setOneTap: (on) => setPrefs({ oneTap: on }),

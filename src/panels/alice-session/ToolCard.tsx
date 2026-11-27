@@ -12,9 +12,10 @@ import { nodeOf } from '../kit/whiteboard-model'
 import { renderProblem } from '../../i18n/problem'
 
 // Agent 在回复里交的分析工具（#182、决策记录 0011）：先校验，合规的写清它用了哪些平台函数、哪些参数是 Agent 给的，
-// 人点「放到工作区」才生效（模型输出只是建议）；不合规的列出原因，不给按钮。定义原文收在可以点开的一行里。
-// 放进去的是一个分析组件面板，数在那里由平台函数现算；卡片本身不取数、不画数。
-// 「已放到工作区」看的是对话所在的工作区里有没有存着这份定义的分析组件面板：放进去以后对话面板的格子被切开、卡片会重画，不能只靠自己记着。
+// 人点按钮才生效（模型输出只是建议）；不合规的列出原因，不给按钮。定义原文收在可以点开的一行里。三个去处（#2404）：
+// 「打开」呈现出来看（呈现区里替换当前呈现，没有呈现区就开浮窗，看完可以后退或关掉）；「钉住」直接成为对话旁边的普通分析面板，数在那里由平台函数现算；
+// 「放到白板」放进当前呈现中的白板，没有就放进这段对话最近用过的，再没有就新建一块。卡片本身不取数、不画数。
+// 「已钉住」看的是对话所在的工作区里有没有存着这份定义的分析组件面板：钉住以后对话面板的格子被切开、卡片会重画，不能只靠自己记着。
 
 export function ToolCard({ source, check }: { source: string; check: DefinitionCheck }) {
   const { t, i18n } = useLingui()
@@ -32,23 +33,16 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
   )
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const placed = inWorkspace || result?.ok === true
-  // 「已放到白板」看工作区里的白板上有没有这份定义的卡片节点，不靠卡片自己记着（同「已放到工作区」）。
+  // 「已放到白板」看白板文档里有没有这份定义的卡片节点，不靠卡片自己记着（同「已钉住」）。
   const onBoard = useSelector(host.store, (state) =>
-    state.workspace.workspaces.some(
-      (workspace) =>
-        workspace.id === target?.workspaceId &&
-        workspace.layout.panes.some((pane) =>
-          pane.widgets.some(
-            (widget) =>
-              widget.kind === 'whiteboard' &&
-              (widget.board?.elements ?? []).some((element) => {
-                const node = nodeOf(element)
-                return node?.kind === 'card' && node.definition === json
-              }),
-          ),
-        ),
+    state.prefs.whiteboards.some((doc) =>
+      doc.board.elements.some((element) => {
+        const node = nodeOf(element)
+        return node?.kind === 'card' && node.definition === json
+      }),
     ),
   )
+  const [openResult, setOpenResult] = useState<string | null>(null)
   const [pinResult, setPinResult] = useState<{ ok: boolean; text: string } | null>(null)
   const pinned = onBoard || pinResult?.ok === true
   const title = check.ok ? check.definition.title : t`分析工具（不合规）`
@@ -69,7 +63,7 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
       ) : (
         <>
           <p className="kc-chat-request-text">
-            <Trans>定义不合规，放不进工作区：</Trans>
+            <Trans>定义不合规，打不开也放不进工作区：</Trans>
           </p>
           <ul className="kc-chat-tool-problems">
             {check.problems.map((problem) => {
@@ -92,13 +86,22 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
           <Button
             variant="primary"
             size="sm"
+            onClick={() => {
+              const outcome = target.open(json)
+              setOpenResult(outcome.ok ? null : outcome.message)
+            }}
+          >
+            {t`打开`}
+          </Button>
+          <Button
+            size="sm"
             disabled={placed}
             onClick={() => {
               const outcome = target.place(json)
-              setResult(outcome.ok ? { ok: true, text: t`已放到工作区` } : { ok: false, text: outcome.message })
+              setResult(outcome.ok ? { ok: true, text: t`已钉住` } : { ok: false, text: outcome.message })
             }}
           >
-            {placed ? t`已放到工作区` : t`放到工作区`}
+            {placed ? t`已钉住` : t`钉住`}
           </Button>
           <Button
             size="sm"
@@ -110,16 +113,13 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
           >
             {pinned ? t`已放到白板` : t`放到白板`}
           </Button>
-          {pinResult && !pinResult.ok && (
-            <span className="kc-chat-tool-error" role="alert">
-              {pinResult.text}
-            </span>
-          )}
-          {result && !result.ok && (
-            <span className="kc-chat-tool-error" role="alert">
-              {result.text}
-            </span>
-          )}
+          {[openResult, pinResult && !pinResult.ok ? pinResult.text : null, result && !result.ok ? result.text : null]
+            .filter((text): text is string => text !== null)
+            .map((text) => (
+              <span key={text} className="kc-chat-tool-error" role="alert">
+                {text}
+              </span>
+            ))}
         </div>
       )}
     </section>

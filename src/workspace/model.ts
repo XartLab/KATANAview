@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
-import { isBoard } from '../panels/kit/whiteboard-model'
+import { isBoard, type Board } from '../panels/kit/whiteboard-model'
 import { emptyConfig, isAgentMark, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
 import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing-scope'
@@ -32,13 +32,22 @@ import { DROP_ZONES, zoneFits, type DropZone } from './pane-drop'
 export const WORKSPACE_STORAGE_KEY = 'katana.console.workspace.v1'
 export const MAX_WORKSPACES = 8
 export const MAX_PANES = 16
-const MAX_WIDGETS_PER_PANE = 8
+export const MAX_WIDGETS_PER_PANE = 8
 const MAX_PINNED = 6
 const MAX_CONFIG_BYTES = 100_000
 
 export type PaneId = string
 export type DockSide = DropZone
-export type WorkspacePane = { id: PaneId; widgets: PanelInstance[]; activeWidgetIndex: number }
+export type WorkspacePane = {
+  id: PaneId
+  widgets: PanelInstance[]
+  activeWidgetIndex: number
+  /**
+   * 呈现区（#2404）：对话里的产出打开到这一格（格子菜单「设为呈现区」）；一个工作区最多一格，随布局存档、模板也带。
+   * 不写是普通格子。
+   */
+  presentArea?: true
+}
 export type WorkspaceLayout = {
   panes: WorkspacePane[]
   tree: SplitNode
@@ -193,7 +202,7 @@ function updateWorkspace(
   return changed ? { ...state, workspaces } : state
 }
 
-function updateLayout(
+export function updateLayout(
   state: WorkspaceState,
   workspaceId: string,
   change: (layout: WorkspaceLayout) => WorkspaceLayout,
@@ -1272,7 +1281,9 @@ function isInstance(value: unknown): value is PanelInstance {
     (widget.dockWidth === undefined || (Number.isFinite(widget.dockWidth) && (widget.dockWidth as number) > 0)) &&
     isConfig(widget.config) &&
     (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
-    (widget.board === undefined || isBoard(widget.board)) &&
+    // 旧存档里面板上的白板（#2404 之前）：读档时由 takeLegacyBoard 转成白板文档，这里只放行形状对的。
+    ((widget as { board?: unknown }).board === undefined || isBoard((widget as { board?: unknown }).board)) &&
+    (widget.presented === undefined || widget.presented === true) &&
     isAgentMark(widget)
   )
 }
@@ -1287,7 +1298,18 @@ function isDrawingStore(value: unknown): boolean {
   )
 }
 
-function decodeLayout(value: unknown): WorkspaceLayout | null {
+/** 旧存档里挂在面板上的白板（#2404 之前）：读档时取出来，由调用的一方转成白板文档。 */
+export type LegacyBoard = { widgetId: string; title?: string; board: Board }
+
+/** 面板上旧的 board 字段拿掉（不再写回），空白板不值得转成文档。 */
+function takeLegacyBoard(widget: PanelInstance, into: LegacyBoard[] | undefined): PanelInstance {
+  const { board, ...rest } = widget as PanelInstance & { board?: Board }
+  if (board && into && (board.elements.length > 0 || board.proposals.length > 0))
+    into.push({ widgetId: widget.id, ...(widget.title ? { title: widget.title } : {}), board })
+  return rest
+}
+
+function decodeLayout(value: unknown, legacy?: LegacyBoard[]): WorkspaceLayout | null {
   if (!value || typeof value !== 'object') return null
   const candidate = value as Partial<WorkspaceLayout>
   if (!Array.isArray(candidate.panes) || candidate.panes.length < 1 || candidate.panes.length > MAX_PANES) return null
@@ -1312,8 +1334,15 @@ function decodeLayout(value: unknown): WorkspaceLayout | null {
     )
       return null
     ids.add(pane.id)
-    panes.push({ id: pane.id, widgets: structuredClone(pane.widgets), activeWidgetIndex: pane.activeWidgetIndex })
+    if (pane.presentArea !== undefined && pane.presentArea !== true) return null
+    panes.push({
+      id: pane.id,
+      widgets: structuredClone(pane.widgets).map((widget) => takeLegacyBoard(widget, legacy)),
+      activeWidgetIndex: pane.activeWidgetIndex,
+      ...(pane.presentArea ? { presentArea: true as const } : {}),
+    })
   }
+  if (panes.filter((pane) => pane.presentArea).length > 1) return null
   const widgetIds = panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
   if (new Set(widgetIds).size !== widgetIds.length) return null
   if (!validId(candidate.focusedPaneId) || !ids.has(candidate.focusedPaneId)) return null
@@ -1337,7 +1366,8 @@ function decodeOrigin(value: unknown): WorkspaceOrigin | null {
   return null
 }
 
-export function decodeWorkspaceState(raw: string): WorkspaceState | null {
+/** legacy 给了就把旧存档里面板上的白板收进去（启动读档用）；不给就丢掉（导入的旧文件、别的窗口写来的）。 */
+export function decodeWorkspaceState(raw: string, legacy?: LegacyBoard[]): WorkspaceState | null {
   let value: unknown
   try {
     value = JSON.parse(raw)
@@ -1373,7 +1403,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       new Set(item.pinned).size !== item.pinned.length
     )
       return null
-    const layout = decodeLayout(item.layout)
+    const layout = decodeLayout(item.layout, legacy)
     if (!layout) return null
     ids.add(item.id)
     if (item.openedAt !== undefined && (typeof item.openedAt !== 'number' || !Number.isFinite(item.openedAt)))
@@ -1412,14 +1442,19 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
 export function loadWorkspaceState(storage: StoragePort): {
   state: WorkspaceState
   status: 'fresh' | 'restored' | 'invalid'
+  /** 旧存档里面板上的白板（#2404）：由控制器转成白板文档。 */
+  legacyBoards: LegacyBoard[]
 } {
   let raw: string | null
   try {
     raw = storage.getItem(WORKSPACE_STORAGE_KEY)
   } catch {
-    return { state: initialWorkspaceState(), status: 'invalid' }
+    return { state: initialWorkspaceState(), status: 'invalid', legacyBoards: [] }
   }
-  if (raw === null) return { state: initialWorkspaceState(), status: 'fresh' }
-  const state = decodeWorkspaceState(raw)
-  return state ? { state, status: 'restored' } : { state: initialWorkspaceState(), status: 'invalid' }
+  if (raw === null) return { state: initialWorkspaceState(), status: 'fresh', legacyBoards: [] }
+  const legacyBoards: LegacyBoard[] = []
+  const state = decodeWorkspaceState(raw, legacyBoards)
+  return state
+    ? { state, status: 'restored', legacyBoards }
+    : { state: initialWorkspaceState(), status: 'invalid', legacyBoards: [] }
 }

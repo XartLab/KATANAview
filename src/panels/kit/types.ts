@@ -7,7 +7,7 @@ import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 import type { AccountChoice } from './position-accounts'
 import type { Text } from '../../i18n/text'
-import type { Board, WhiteboardOp } from './whiteboard-model'
+import type { WhiteboardOp } from './whiteboard-model'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
@@ -164,8 +164,11 @@ export type PanelInstance = {
   dockWidth?: number
   /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
   drawings?: Record<string, readonly Drawing[]>
-  /** 研究白板的场景：正式元素与待人接受的建议（kit/whiteboard-model.ts）。只有白板面板有。 */
-  board?: Board
+  /**
+   * 这个面板占着呈现位（#2404）：对话里的产出打开在呈现区时放在这里，新的呈现会替换它；人点「钉住」（锁定）就去掉这一项，之后不再被替换。
+   * 只有呈现区那一格里的面板可能带它。
+   */
+  presented?: true
 } & AgentMark
 
 /** UI 与 Agent 共用的唯一修改通道。 */
@@ -224,7 +227,11 @@ export type PanelAction =
   /** 存下一个品种的全部绘图（图上画了、改了、删了时由图表发；空数组是清掉这个品种的）。 */
   | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
   /** 研究白板（kit/whiteboard-model.ts）：Agent 只能 propose；set、accept、reject 只给人，store 在入口拦。 */
-  | ({ type: 'whiteboard' } & WhiteboardOp)
+  | ({
+      type: 'whiteboard'
+      /** 动作针对哪份白板文档（#2404）：画布把它渲染时看的那份写在这里，免得切换文档的瞬间把旧画布的待写内容写进新的；不给就是面板现在看的那份。 */
+      board?: string
+    } & WhiteboardOp)
   | {
       type: 'template'
       /** link：只把这个面板记成在用 name（不改设置）；撤销删除模板时把原来引用它的面板接回去（#724）。 */

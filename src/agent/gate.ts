@@ -157,7 +157,10 @@ export function createGate(controller: ConsoleController) {
         const trust = typeof readSpec.trust === 'function' ? readSpec.trust(ctx, ...args) : readSpec.trust
         // 调用就记，不等取到：结果可能是异步的，取没取到都不让它再直接改。
         if (trust.trust === 'external') externalRead.add(trust.source)
-        return run(ctx, ...args)
+        const result = run(ctx, ...args)
+        // 呈现这类读要留一条日志（#2404）：写进日志面板，history() 读得到。
+        if (readSpec.entry) record(readSpec.entry(...args), outcome(result as ActionResult))
+        return result
       }
       const external = externalRead.size > 0 ? [...externalRead] : undefined
       const level = (external || options.unattended) && decision.level === 'allow' ? 'ask' : decision.level

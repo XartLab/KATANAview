@@ -3,7 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { MessagesSquare } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { agentClient } from '../../connections/agents'
 import { withBrief, type ChatBackend, type ChatSession } from '../../connections/chat-backend'
 import { textOf, type Text } from '../../i18n/text'
@@ -42,6 +42,8 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   const client = agentClient(agent)
   const session = readSession(ctx.settings.session, agent.connected)
   /** 刚发出去的第一句：快照到之前先显示出来（照 OpenAlice 的 launch preview）。 */
+  /** 这段对话里最近放过卡片的白板（「放到白板」没有呈现中的白板时放进它）。 */
+  const lastBoard = useRef<string | null>(null)
   const [opening, setOpening] = useState<{ key: string; text: string } | null>(null)
 
   if (!client || !agent.connected) {
@@ -57,8 +59,9 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   const name = textOf(AGENT_NAMES[agent.connected])
   const key = session ? String(ctx.settings.session) : ''
   const placeTool = {
+    open: (definition: string) => host.present({ kind: 'analysis', definition }, { session: session?.sessionId }),
     place: (definition: string) => host.placePanel(ctx.instance.id, 'analysis', { definition }),
-    pin: (definition: string, title?: string) => pinToBoard(host, ctx, definition, title),
+    pin: (definition: string, title?: string) => pinToBoard(host, definition, title, lastBoard, session?.sessionId),
     workspaceId: ctx.workspaceId,
   }
   const start = async (text: string) => {
@@ -177,22 +180,30 @@ function LiveChat({
   )
 }
 
-/** 工作区里第一个研究白板；没有就在对话旁边开一个。白板上追加卡片节点（人点的，走 append）。 */
-function pinToBoard(host: PanelHost, ctx: PanelContext, definition: string, title?: string): ActionResult {
-  const boardOf = () =>
-    host.store
-      .get()
-      .workspace.workspaces.find((workspace) => workspace.id === ctx.workspaceId)
-      ?.layout.panes.flatMap((pane) => pane.widgets)
-      .find((widget) => widget.kind === 'whiteboard')
-  let board = boardOf()
-  if (!board) {
-    const opened = host.placePanel(ctx.instance.id, 'whiteboard')
-    if (!opened.ok) return opened
-    board = boardOf()
-    if (!board) return { ok: false, message: i18n._(msg`没能打开研究白板`) }
+/**
+ * 把卡片放上白板（人点的，走 append）：当前呈现中的白板，没有就这段对话最近用过的，再没有就新建一块；
+ * 不是本来就呈现着的那块，放完把它呈现出来让人看到卡片落在哪。
+ */
+function pinToBoard(
+  host: PanelHost,
+  definition: string,
+  title: string | undefined,
+  last: { current: string | null },
+  session: string | undefined,
+): ActionResult {
+  const docs = () => host.store.get().prefs.whiteboards
+  const presented = host.presentedBoard()
+  let id = presented ?? (last.current && docs().some((doc) => doc.id === last.current) ? last.current : null)
+  if (!id) {
+    const created = host.whiteboardAction({ type: 'create' })
+    if (!created.ok || !created.id) return created.ok ? { ok: false, message: i18n._(msg`没能新建白板`) } : created
+    id = created.id
   }
-  const id = crypto.randomUUID().replaceAll('-', '').slice(0, 21)
-  const node = nodeElement({ kind: 'card', definition, ...(title ? { title } : {}) }, id, nextSlot(board.board))
-  return host.panelAction(board.id, { type: 'whiteboard', op: 'append', elements: [node] })
+  const board = docs().find((doc) => doc.id === id)?.board
+  const nodeId = crypto.randomUUID().replaceAll('-', '').slice(0, 21)
+  const node = nodeElement({ kind: 'card', definition, ...(title ? { title } : {}) }, nodeId, nextSlot(board))
+  const appended = host.whiteboardAction({ type: 'board', id, op: { op: 'append', elements: [node] } })
+  if (!appended.ok) return appended
+  last.current = id
+  return presented === id ? appended : host.present({ kind: 'whiteboard', boardId: id }, { session })
 }

@@ -334,10 +334,17 @@ function snapshot(workspace: ConsoleWorkspace): string {
   // origin 不存：从这份模板建的工作区，来源是这份模板本身（createWorkspaceFromTemplate 记下），不是原工作区的来源。
   const { autoName: _auto, favorite: _star, openedAt: _opened, replay: _replay, origin: _origin, ...rest } = workspace
   const layout = structuredClone(workspace.layout)
-  layout.panes = layout.panes.map((pane) => ({
-    ...pane,
-    widgets: pane.widgets.map(({ drawings: _drawings, board: _board, ...widget }) => widget),
-  }))
+  // 呈现位上的东西是对话里临时打开的（#2404），不进模板；白板面板看的是个人的白板文档，模板里不带它是哪一份。
+  layout.panes = layout.panes.map((pane) => {
+    const widgets = pane.widgets
+      .filter((widget) => !widget.presented)
+      .map(({ drawings: _drawings, ...widget }) => {
+        if (widget.kind !== 'whiteboard') return widget
+        const { boardId: _boardId, ...settings } = widget.config.settings
+        return { ...widget, config: { ...widget.config, settings } }
+      })
+    return { ...pane, widgets, activeWidgetIndex: Math.min(pane.activeWidgetIndex, widgets.length - 1) }
+  })
   return serializeWorkspaceState({
     version: WORKSPACE_VERSION,
     activeWorkspaceId: workspace.id,

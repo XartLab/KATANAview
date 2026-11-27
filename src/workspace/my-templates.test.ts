@@ -126,8 +126,13 @@ describe('我的模板（#2279）', () => {
                 kind: 'whiteboard',
                 symbol: null,
                 group: null,
-                config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
-                board: { elements: [], proposals: [] },
+                config: {
+                  settings: { boardId: 'wb-1' },
+                  columns: [],
+                  toolbar: { hidden: [], order: [] },
+                  layers: [],
+                  template: null,
+                },
               },
             ],
           },
@@ -142,7 +147,7 @@ describe('我的模板（#2279）', () => {
       serializeWorkspaceState({ ...emptyWorkspaceState(), activeWorkspaceId: plain.id, workspaces: [plain] }),
     )!.workspaces[0]
     expect(kept.replay).toEqual(replay)
-    expect(kept.layout.panes[0].widgets[1].board).toEqual({ elements: [], proposals: [] })
+    expect(kept.layout.panes[0].widgets[1].config.settings.boardId).toBe('wb-1')
 
     const result = applyMyTemplateAction([], { type: 'save', name: '带画图', workspace }, () => 'my-1')
     expect(result.ok).toBe(true)
@@ -150,7 +155,8 @@ describe('我的模板（#2279）', () => {
     expect(back.layout.panes[0].widgets[0].drawings).toBeUndefined()
     expect(back.replay).toBeUndefined()
     expect(back.layout.panes[0].widgets[1].kind).toBe('whiteboard')
-    expect(back.layout.panes[0].widgets[1].board).toBeUndefined()
+    // 模板不带白板面板看的是哪份文档（个人的），只留面板
+    expect(back.layout.panes[0].widgets[1].config.settings.boardId).toBeUndefined()
     expect(back.layout.panes[0].widgets[0].symbol).toBe('BTCUSDT.BINANCE')
   })
 

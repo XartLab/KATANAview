@@ -19,7 +19,7 @@ import { bounds, noteSkeleton } from './whiteboard-scene'
 
 // 研究白板：无限画布（Excalidraw，MIT）。人直接画；Agent 经 window.katana 的 exec 交 propose，画布上以虚线半透明的「建议」显示，
 // 人点「接受」才变成正式元素，点「拒绝」就删掉（产品底线：模型输出只能作为带来源的建议，人工接受后才生效）。
-// 场景存进工作区存档（PanelInstance.board）。品种便签是一次性的快照（品种 + 时点 + 最新价），不跟行情联动（联动重算见 #319，以后做）。
+// 内容在白板文档里（个人偏好，kit/whiteboard-docs.ts），面板只存看的是哪一份（设置 boardId）。品种便签是一次性的快照（品种 + 时点 + 最新价），不跟行情联动（联动重算见 #319，以后做）。
 
 const WhiteboardCanvas = lazy(() => import('./WhiteboardCanvas'))
 
@@ -27,7 +27,11 @@ type Resolved = ReadonlyMap<string, BoardElement[] | 'failed'>
 
 export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
   const { t, i18n } = useLingui()
-  const board = ctx.instance.board ?? EMPTY_BOARD
+  const host = usePanelHost()
+  const boardId = ctx.settings.boardId
+  // 内容在白板文档里（#2404）：面板、呈现区、浮窗看同一份就是同一个对象，一处改了别处跟着变。
+  const board =
+    useSelector(host.store, (state) => state.prefs.whiteboards.find((doc) => doc.id === boardId)?.board) ?? EMPTY_BOARD
   const [resolved, setResolved] = useState<Resolved>(new Map())
   const started = useRef(new Set<string>())
 
@@ -62,13 +66,22 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
   const [saveError, setSaveError] = useState(false)
   const [acceptError, setAcceptError] = useState(false)
   const [canvasKey, setCanvasKey] = useState(0)
+  // 换了一份文档就重建画布（旧画布卸载前的待写内容经 act 写回它自己那份）；第一次存东西才新建并接上文档（''→新编号）不算换，免得画到一半画布重置。
+  const [seen, setSeen] = useState(boardId)
+  const [generation, setGeneration] = useState(0)
+  if (seen !== boardId) {
+    setSeen(boardId)
+    if (seen !== '') setGeneration((current) => current + 1)
+  }
   const control = useRef<CanvasControl>({
     flush: () => {},
     cancel: () => {},
     center: () => null,
     selectNext: () => {},
   })
-  const act = (op: Parameters<typeof ctx.dispatch>[0]) => ctx.dispatch(op)
+  // 写回的是画布这一次渲染时看的那份文档（boardId）：切换文档时旧画布卸载前写掉的内容不会落进新的那份。
+  const act = (op: Extract<Parameters<typeof ctx.dispatch>[0], { type: 'whiteboard' }>) =>
+    ctx.dispatch(typeof boardId === 'string' && boardId !== '' ? { ...op, board: boardId } : op)
   const save = (elements: BoardElement[]) => {
     const result = act({ type: 'whiteboard', op: 'set', elements })
     setSaveError(!result.ok)
@@ -104,7 +117,7 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
     <div className="kc-whiteboard" data-empty={empty} data-lang={i18n.locale === 'en' ? 'en' : 'zh-CN'}>
       <LoadingBoundary label={t`正在加载画布`} what={t`研究白板`} fill>
         <WhiteboardCanvas
-          key={canvasKey}
+          key={`${generation}:${canvasKey}`}
           controlRef={control}
           scene={scene}
           accepted={board.elements}

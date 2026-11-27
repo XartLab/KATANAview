@@ -37,7 +37,15 @@ import {
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
-import { applyWhiteboard } from '../panels/kit/whiteboard-model'
+import { decodeWhiteboardDocs, decodeWhiteboardRecents, type WhiteboardDocAction } from '../panels/kit/whiteboard-docs'
+import {
+  decodeFloatRect,
+  type FloatRect,
+  type Presentation,
+  type PresentRecord,
+  type Trail,
+} from '../panels/kit/present'
+import { createPresenter } from './presenter'
 import { alertActionResult } from '../panels/kit/alert-result'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
@@ -233,6 +241,12 @@ export type ConsoleState = {
   settingsDock: { widgetId: string; target: string; snapshot: PanelConfig } | null
   /** 正在试穿的 Agent 改动（决策记录 0037）；没有是 null。 */
   trial: Trial | null
+  /** 浮窗里的呈现（#2404，没有呈现区时呈现开在这里；不存档）：一个面板，不在工作区的布局里。 */
+  float: PanelInstance | null
+  /** 最近呈现过的（对话里「已打开」的小卡读；最新的在前，不存档）。 */
+  presentLog: readonly PresentRecord[]
+  /** 每个呈现位的后退 / 前进历史（键见 presenter.ts 的 trailKey，不存档）。 */
+  trails: Readonly<Record<string, Trail>>
   /** 每个面板还能撤销、重做几步（#696；历史本身在控制器里，不存档）。 */
   history: Record<string, { undo: number; redo: number }>
   /** 每个工作区的布局还能撤销、重做几步（#2278；历史本身在控制器里，不存档）。 */
@@ -299,9 +313,13 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     symbolNotes: {},
     screens: [],
     workspaceTemplates: [],
+    whiteboards: [],
+    whiteboardRecents: [],
+    presentFloat: null,
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
+    const whiteboards = decodeWhiteboardDocs(value.whiteboards)
     const list = (input: unknown) =>
       Array.isArray(input) ? input.filter((item): item is string => typeof item === 'string').slice(0, 200) : []
     return {
@@ -342,6 +360,9 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
       screens: decodeScreens(value.screens),
       workspaceTemplates: decodeMyTemplates(value.workspaceTemplates),
+      whiteboards,
+      whiteboardRecents: decodeWhiteboardRecents(value.whiteboardRecents, whiteboards),
+      presentFloat: decodeFloatRect(value.presentFloat),
     }
   } catch {
     return empty
@@ -432,6 +453,9 @@ export function createConsoleController(
     attention: NO_TAB_MARKS,
     settingsDock: null,
     trial: null,
+    float: null,
+    presentLog: [],
+    trails: {},
     history: {},
     layoutHistory: {},
   })
@@ -1100,41 +1124,48 @@ export function createConsoleController(
     return result
   }
 
+  // 呈现与白板文档（#2404）：逻辑在 presenter.ts，这里接上控制器的存档、偏好与布局入口。
+  const presenter = createPresenter({
+    store,
+    update,
+    freshPrefs,
+    commitPrefs,
+    newInstanceWith: (kind, settings) => (isPanelKind(kind) ? newInstanceWith(kind, settings) : null),
+    placeBeside: (workspaceId, paneId, widget) =>
+      updateLayoutRecorded(workspaceId, (current) =>
+        placeWidgetBeside(current, workspaceId, paneId, widget, `p-${crypto.randomUUID()}`),
+      ),
+  })
+
+  /** 浮窗里的面板收到的动作：只认白板动作与设置（白板下拉换文档）；别的面板动作在浮窗里没有意义。 */
+  const floatAction = (action: PanelAction, by: AgentWriter | undefined): ActionResult => {
+    const float = store.state.float
+    if (!float) return fail(t`面板不存在`)
+    if (action.type === 'whiteboard') return presenter.whiteboardAction(float.id, action, by)
+    if (action.type === 'set') {
+      const config = setSetting(specFor(float.kind), float.config, action.key, action.value)
+      if (typeof config === 'string') return fail(config)
+      store.setState((current) => (current.float ? { ...current, float: { ...current.float, config } } : current))
+      return ok()
+    }
+    return fail(t`浮窗里的面板不支持这个动作：先钉住它再改`)
+  }
+
   /**
    * UI 与 Agent 共用：对一个面板实例做任何修改都只走这里。Agent 经 window.katana 调进来时 by 是它的授权键（#712 的标记靠它）。
    * 「标为已核对」不是面板动作：Agent 的 exec 能交任何 PanelAction，所以它是单独的 verifyAgentWork，只给界面。
    */
-  const whiteboardAction = (
-    widgetId: string,
-    action: Extract<PanelAction, { type: 'whiteboard' }>,
-    by: AgentWriter | undefined,
-  ): ActionResult => {
-    const found = findWidget(store.state.workspace, widgetId)
-    if (!found) return fail(t`面板不存在`)
-    if (found.widget.kind !== 'whiteboard') return fail(t`只有研究白板能收白板动作`)
-    // 模型输出只能是建议：Agent 不能直接改画布，也不能自己接受或拒绝（exec 能交任何面板动作，所以在这里拦）。
-    if (by && action.op !== 'propose') return fail(t`Agent 只能提建议（propose），接受、拒绝和改画布只给人`)
-    const result = applyWhiteboard(found.widget.board, action, {
-      by: by?.agent ?? t`人`,
-      at: new Date().toISOString(),
-      newId: () => `pr-${crypto.randomUUID().slice(0, 8)}`,
-    })
-    if (!result.ok) return fail(result.message)
-    update((current) => updateWidget(current, widgetId, (item) => ({ ...item, board: result.board })))
-    return result.id ? { ok: true, id: result.id } : ok()
-  }
-
   const panelAction = (widgetId: string, action: PanelAction, by?: AgentWriter): ActionResult =>
     // 页签上的灯只认工作台自己的事件源（#2291）：Agent 要提醒人，走它自己的对话与收件箱。
     by && action.type === 'attention'
       ? fail(t`Agent 不能给页签点灯`)
-      : action.type === 'whiteboard'
-        ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-            whiteboardAction(widgetId, action, by),
-          )
-        : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-            recordedPanelAction(widgetId, action),
-          )
+      : store.state.float?.id === widgetId
+        ? floatAction(action, by)
+        : action.type === 'whiteboard'
+          ? presenter.whiteboardAction(widgetId, action, by)
+          : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
+              recordedPanelAction(widgetId, action),
+            )
 
   const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
@@ -1608,6 +1639,15 @@ export function createConsoleController(
       store.setState((current) => ({ ...current, settingsDock: null }))
     log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
     return { ok: true, ids }
+  }
+
+  // 旧存档里面板上的白板（#2404 之前）转成白板文档：读档时转一次，面板改成只存 boardId，旧字段不再写回。
+  // 转不成（文档满了、太大）的丢掉并写一条日志：不为它留旧字段。
+  for (const legacy of read.legacyBoards) {
+    const named = legacy.title ? presenter.docAction({ type: 'create', name: legacy.title, board: legacy.board }) : null
+    const created = named?.ok ? named : presenter.docAction({ type: 'create', board: legacy.board })
+    if (created.ok && created.id) presenter.bind(legacy.widgetId, created.id)
+    else log.warn('workspace', `旧存档里的研究白板没能转成白板文档：${created.ok ? '' : created.message}`)
   }
 
   return {
@@ -2234,6 +2274,22 @@ export function createConsoleController(
       postDraft(target, text, source ?? null)
       return ok()
     },
+    /** 白板文档的修改入口（新建、改名、删、改内容；Agent 经 window.katana 调时带它的授权键，只许新建与 propose）。 */
+    whiteboardAction: (action: WhiteboardDocAction, by?: AgentWriter): ActionResult => presenter.docAction(action, by),
+    /**
+     * 呈现（#2404）：白板或分析卡片打开给人看，有呈现区就在那一格里替换占着呈现位的面板，没有就开浮窗。
+     * 不走试穿、不走待确认；Agent 经 window.katana 调时分析定义带 agent（打上「Agent · 未核对」）。
+     */
+    present: (what: Presentation, options?: { session?: string }): ActionResult => presenter.present(what, options),
+    /** 呈现位的后退（-1）与前进（1）；呈现位上没东西时后退把刚关掉的再打开。 */
+    presentStep: (direction: -1 | 1): ActionResult => presenter.step(direction),
+    /** 钉住（锁定）：呈现区里的面板不再被新的呈现替换；浮窗里的放进工作区成为普通面板。 */
+    pinPresented: (widgetId: string): ActionResult => presenter.pin(widgetId),
+    closeFloat: () => presenter.closeFloat(),
+    setPresentFloat: (rect: FloatRect) => presenter.setFloatRect(rect),
+    presentedBoard: (): string | null => presenter.presentedBoard(),
+    /** 把一格设成呈现区（on）或取消（别的格子的呈现区同时取消）。 */
+    setPresentArea: (workspaceId: string, paneId: PaneId, on: boolean) => presenter.setArea(workspaceId, paneId, on),
     /**
      * 在一个面板旁边开一个新面板（对话里「放到工作区」用，#182）：切开那个面板的格子放在它右边；
      * 格子已经太多切不开时放进同一格当一个新标签。设置先过新面板自己的校验，有一项不合法就不开。结果的 id 是新面板。

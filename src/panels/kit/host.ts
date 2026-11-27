@@ -29,6 +29,8 @@ import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } 
 import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
 import type { Screen, ScreenAction } from './screens'
+import type { WhiteboardDoc, WhiteboardDocAction } from './whiteboard-docs'
+import type { FloatRect, Presentation, PresentRecord } from './present'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
 import type { LedgerOutcome } from '../../ledger/outcome'
@@ -118,6 +120,12 @@ export type Prefs = {
   drawingTools: DrawingToolPrefs
   /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */
   screens: Screen[]
+  /** 白板文档（#2404）：研究白板面板、呈现区与浮窗看的是它；改动走 whiteboardAction（面板里走 panelAction 的 whiteboard 动作）。 */
+  whiteboards: WhiteboardDoc[]
+  /** 最近用过的白板编号，最新的在前：白板下拉与命令行里「最近使用优先」排序。 */
+  whiteboardRecents: string[]
+  /** 浮窗（没有呈现区时呈现开在这里）的位置与大小；没拖过是 null，用默认。 */
+  presentFloat: FloatRect | null
   /** 我的模板（#2279）：工作区标签右键「存为模板…」存下的工作区，「从模板新建」的「我的模板」里再建。旧的偏好里没有这一项。 */
   workspaceTemplates?: MyWorkspaceTemplate[]
 }
@@ -142,7 +150,8 @@ export type HostWorkspaces = {
 }
 
 export type PanelHost = {
-  store: Readable<{ prefs: Prefs; workspace: HostWorkspaces }>
+  /** presentLog：对话里「已打开」的小卡读的记录（最近呈现过的，最新的在前，不存档），session 是对话的会话号；点卡片重新呈现。 */
+  store: Readable<{ prefs: Prefs; workspace: HostWorkspaces; presentLog: readonly PresentRecord[] }>
   toggleIndicatorFavorite: (ref: string) => void
   /** 存一个回放模板（同名替换）；满了回失败。删按名字。 */
   saveReplayTemplate: (template: ReplayTemplate) => ActionResult
@@ -153,6 +162,15 @@ export type PanelHost = {
   myToolAction: (action: MyToolAction) => ActionResult
   /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
   screenAction: (action: ScreenAction) => ActionResult
+  /** 白板文档的修改入口：新建（可带内容）、改名、删；新建的结果 id 是新文档。改文档里的内容走面板的 whiteboard 动作。 */
+  whiteboardAction: (action: WhiteboardDocAction) => ActionResult
+  /**
+   * 呈现（#2404）：把白板或分析卡片打开给人看。有呈现区就替换那一格里占着呈现位的面板，没有就开浮窗；不改布局的别处，不问权限。
+   * 结果的 id 是呈现出来的面板。
+   */
+  present: (what: Presentation, options?: { session?: string }) => ActionResult
+  /** 现在呈现中的白板（呈现区里占着呈现位的、或浮窗里的）；没有是 null：「放到白板」先放进它。 */
+  presentedBoard: () => string | null
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
   /** 选当前交易账户（下单面板、盘口共用，存在个人偏好里）。 */
