@@ -11,6 +11,10 @@ msgstr ""
 msgid " · 常驻"
 msgstr " · 常驻"
 
+#: src/panels/chart/news-marks.ts
+msgid "—（还没到）"
+msgstr "—（还没到）"
+
 #: src/panels/chart/go-to.ts
 #: src/panels/chart/studies.ts
 msgid "；"
@@ -106,6 +110,11 @@ msgstr "{0} 图表"
 #: src/panels/chart/ChartBody.tsx
 msgid "{0} 没建出来"
 msgstr "{0} 没建出来"
+
+#. placeholder {0}: row.sourcesCount
+#: src/panels/chart/NewsRail.tsx
+msgid "{0} 源"
+msgstr "{0} 源"
 
 #. placeholder {0}: kindName(kind)
 #. placeholder {1}: MAX_SIZE.toLocaleString('en-US')
@@ -213,6 +222,16 @@ msgstr "{code} {frame}：未连接"
 #: src/panels/chart/go-to.ts
 msgid "{count, plural, other {这一段的柱多得面板放不下，只显示最近的约 # 根}}"
 msgstr "{count, plural, other {这一段的柱多得面板放不下，只显示最近的约 # 根}}"
+
+#. placeholder {0}: current.rows.length
+#: src/panels/chart/NewsRail.tsx
+msgid "{dates} · {0} 条"
+msgstr "{dates} · {0} 条"
+
+#. placeholder {0}: merged.total
+#: src/panels/chart/news-marks.ts
+msgid "{head} · {0} 条"
+msgstr "{head} · {0} 条"
 
 #: src/panels/chart/trade-menu.ts
 msgid "{label} {qty}{where} 止损"
@@ -1524,6 +1543,10 @@ msgstr "中"
 msgid "study.median.title"
 msgstr "中位数 MED"
 
+#: src/panels/chart/spec.tsx
+msgid "中性"
+msgstr "中性"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-wsd.plot.neutral"
@@ -1681,6 +1704,10 @@ msgstr "买方颜色"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-wsd.plot.buy"
 msgstr "买点"
+
+#: src/panels/chart/spec.tsx
+msgid "事件"
+msgstr "事件"
 
 #: src/panels/chart/spec.tsx
 msgctxt "设置页签"
@@ -2385,6 +2412,7 @@ msgid "全局同步"
 msgstr "全局同步"
 
 #: src/panels/chart/IndicatorDialog.tsx
+#: src/panels/chart/spec.tsx
 msgid "全部"
 msgstr "全部"
 
@@ -2479,6 +2507,10 @@ msgstr "关键价位"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "关闭"
 msgstr "关闭"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "关闭事件栏"
+msgstr "关闭事件栏"
 
 #: src/panels/chart/DataWindow.tsx
 msgid "关闭数据窗口"
@@ -3106,6 +3138,14 @@ msgid "删除这个自定义周期"
 msgstr "删除这个自定义周期"
 
 #: src/panels/chart/spec.tsx
+msgid "利好"
+msgstr "利好"
+
+#: src/panels/chart/spec.tsx
+msgid "利空"
+msgstr "利空"
+
+#: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "到这个量的画成写着量的大圆；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）"
 msgstr "到这个量的画成写着量的大圆；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）"
@@ -3584,6 +3624,11 @@ msgstr "反转量"
 msgid "发现"
 msgstr "发现"
 
+#: src/panels/chart/NewsRail.tsx
+#: src/panels/chart/use-news-marks.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
+
 #: src/panels/chart/CustomIntervalDialog.tsx
 #: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
@@ -3679,6 +3724,11 @@ msgstr "只画最近几个时段（0 是全部）"
 msgid "只看收藏"
 msgstr "只看收藏"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "只看标成利好、利空或中性的新闻，一个都不选是全部。没标过的新闻选了方向就看不到。"
+msgstr "只看标成利好、利空或中性的新闻，一个都不选是全部。没标过的新闻选了方向就看不到。"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta.input.deltaType.option.positive"
@@ -3688,6 +3738,11 @@ msgstr "只看正的"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta.input.deltaType.option.negative"
 msgstr "只看负的"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "只看这些影响类型的新闻，一个都不选是全部。名字按各市场的分类表，选了别的市场才有的名字，这个市场就没有对得上的。"
+msgstr "只看这些影响类型的新闻，一个都不选是全部。名字按各市场的分类表，选了别的市场才有的名字，这个市场就没有对得上的。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4227,6 +4282,10 @@ msgstr "回放（{problem}）"
 #: src/panels/chart/ReplayBar.tsx
 msgid "回放中 {0}"
 msgstr "回放中 {0}"
+
+#: src/panels/chart/use-news-marks.ts
+msgid "回放中不显示新闻标记"
+msgstr "回放中不显示新闻标记"
 
 #: src/panels/chart/ChartTradeBar.tsx
 msgid "回放交易下单"
@@ -5861,6 +5920,17 @@ msgstr "强：一律吸到 OHLC"
 msgid "study.liquidations.title"
 msgstr "强平"
 
+#. placeholder {0}: moves.today
+#. placeholder {1}: moves.next
+#. placeholder {2}: moves.week
+#: src/panels/chart/news-marks.ts
+msgid "当日 {0} · 次日 {1} · 5 日 {2}"
+msgstr "当日 {0} · 次日 {1} · 5 日 {2}"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "当日新闻"
+msgstr "当日新闻"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.patterns.title"
@@ -5879,6 +5949,10 @@ msgstr "形状"
 #: src/panels/chart/spec.tsx
 msgid "形状"
 msgstr "形状"
+
+#: src/panels/chart/spec.tsx
+msgid "影响类型"
+msgstr "影响类型"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 msgid "影线"
@@ -7068,6 +7142,18 @@ msgstr "新价线图表柱不支持回放"
 msgid "新名字"
 msgstr "新名字"
 
+#: src/panels/chart/spec.tsx
+msgid "新闻标记"
+msgstr "新闻标记"
+
+#: src/panels/chart/use-news-marks.ts
+msgid "新闻标记取数失败：{failed}"
+msgstr "新闻标记取数失败：{failed}"
+
+#: src/panels/chart/use-news-marks.ts
+msgid "新闻标记只取了最近 800 天"
+msgstr "新闻标记只取了最近 800 天"
+
 #: src/panels/chart/compare.ts
 msgid "新面板"
 msgstr "新面板"
@@ -7075,6 +7161,11 @@ msgstr "新面板"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.direction"
+msgstr "方向"
+
+#: src/panels/chart/spec.tsx
+msgctxt "新闻方向"
+msgid "方向"
 msgstr "方向"
 
 #: src/panels/chart/ChartBody.tsx
@@ -7387,6 +7478,11 @@ msgstr "时间窗（秒）"
 msgid "时间轴"
 msgstr "时间轴"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "时间轴上方每个有新闻的交易日一个圆，数字是当天的条数，悬停看分布，点开右侧的事件栏。回放中不显示。"
+msgstr "时间轴上方每个有新闻的交易日一个圆，数字是当天的条数，悬停看分布，点开右侧的事件栏。回放中不显示。"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "时间轴菜单"
 msgstr "时间轴菜单"
@@ -7595,6 +7691,15 @@ msgstr "未完成拍卖"
 #: src/panels/chart/trade-menu.ts
 msgid "未实装"
 msgstr "未实装"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "未标"
+msgstr "未标"
+
+#. placeholder {0}: merged.untagged
+#: src/panels/chart/news-marks.ts
+msgid "未标 {0}"
+msgstr "未标 {0}"
 
 #: src/panels/chart/symbol-info.ts
 msgid "未知"
@@ -8295,6 +8400,10 @@ msgstr "正在加载行情…"
 msgid "正在取品种目录…"
 msgstr "正在取品种目录…"
 
+#: src/panels/chart/NewsRail.tsx
+msgid "正在取新闻…"
+msgstr "正在取新闻…"
+
 #. placeholder {0}: Math.floor(status.building * 100)
 #: src/panels/chart/ChartBody.tsx
 msgid "正在用逐笔建今天的柱 · {0}%"
@@ -8544,6 +8653,14 @@ msgstr "没有图表数据"
 #: src/panels/chart/trade-menu.ts
 msgid "没有挂单"
 msgstr "没有挂单"
+
+#: src/panels/chart/use-news-marks.ts
+msgid "没有新闻数据源，不显示新闻标记"
+msgstr "没有新闻数据源，不显示新闻标记"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "没有新闻数据源：装新闻包并起新闻服务"
+msgstr "没有新闻数据源：装新闻包并起新闻服务"
 
 #: src/panels/chart/trade-menu.ts
 msgid "没有账户"
@@ -11170,6 +11287,10 @@ msgstr "还原窗格"
 msgid "还差 {0}"
 msgstr "还差 {0}"
 
+#: src/panels/chart/NewsRail.tsx
+msgid "还有更多没取（最多取 {RAIL_MAX_ROWS} 条），请加上影响类型或方向的过滤"
+msgstr "还有更多没取（最多取 {RAIL_MAX_ROWS} 条），请加上影响类型或方向的过滤"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "还没有指标模板：在图上加好指标后在这里存。"
 msgstr "还没有指标模板：在图上加好指标后在这里存。"
@@ -11207,6 +11328,10 @@ msgstr "还画不了"
 msgid "这一刻没有逐笔：现在开回放交易会按 K 线估算。"
 msgstr "这一刻没有逐笔：现在开回放交易会按 K 线估算。"
 
+#: src/panels/chart/NewsRail.tsx
+msgid "这一天没有新闻"
+msgstr "这一天没有新闻"
+
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
 msgid "这一根的收盘比上一根的收盘涨了或跌了多少"
@@ -11224,6 +11349,10 @@ msgstr "这个周期没有数据"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
 msgstr "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
+
+#: src/panels/chart/use-news-marks.ts
+msgid "这个市场还没有新闻标记"
+msgstr "这个市场还没有新闻标记"
 
 #. placeholder {0}: coverage!.finest
 #: src/panels/chart/ReplayDateDialog.tsx
@@ -11253,6 +11382,10 @@ msgstr "这张图的柱是逐笔建的，只有 {0} 起的；调大「加载天�
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
+
+#: src/panels/chart/use-news-marks.ts
+msgid "这种柱型不显示新闻标记"
+msgstr "这种柱型不显示新闻标记"
 
 #: src/panels/chart/drawing-settings/TextTab.tsx
 msgid "这种绘图没有文字选项。"

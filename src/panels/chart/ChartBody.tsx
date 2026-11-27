@@ -90,6 +90,8 @@ import { ChartHud } from './ChartHud'
 import { HudStack } from './HudStack'
 import { useCornerClearance } from './use-hud-inset'
 import { DataWindow } from './DataWindow'
+import { NewsRail } from './NewsRail'
+import { useNewsNote } from './news-rail'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
 import { ChartTradeBar } from './ChartTradeBar'
@@ -1596,6 +1598,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             {(values) => <DataWindow ctx={ctx} values={values} live={live} compares={compareInfo} />}
           </LegendFeed>
         )}
+        <NewsRail ctx={ctx} />
       </div>
       {/* 小框放在 .kc-chart 外面：对话框里的按键不会冒泡回图上的 onKeyDown（React 事件会穿过 Portal）。 */}
       <IntervalInputDialog key={typing.session} {...typing.dialogProps} />
@@ -1634,6 +1637,8 @@ function ChartBadges({
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
   if (viewNote) notes.push(viewNote)
+  const newsNote = useNewsNote(ctx.instance.id)
+  if (newsNote) notes.push(newsNote)
   if (!isNativeSeries(chartType)) notes.push(t`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   const trades = tradesFor(settings, ctx.instance.config.layers)
   if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))

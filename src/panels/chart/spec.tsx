@@ -27,6 +27,7 @@ import {
 import { parseFrame } from '@katanaview/market/frames'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { symbolCode } from '../kit/symbol-identity'
+import { NEWS_IMPACT_NAMES } from '../kit/news-data'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
@@ -1127,6 +1128,49 @@ const fields: FieldSpec[] = [
   { key: 'keepDrawing', label: msg`保持绘图模式`, tab: 'drawing', type: 'bool', default: false },
   { key: 'lockDrawings', label: msg`锁定全部绘图`, tab: 'drawing', type: 'bool', default: false },
   { key: 'hideDrawings', label: msg`隐藏绘图`, tab: 'drawing', type: 'bool', default: false },
+  // 事件（照 TradingView 图表设置里的 Events 页签：分红、拆股、财报各一个开关）：新闻标记画在时间轴上方，过滤同时管标记与事件栏（#2189）。
+  {
+    key: 'newsMarks',
+    label: msg`新闻标记`,
+    tab: 'events',
+    type: 'bool',
+    default: true,
+    tip: msg({
+      message: '时间轴上方每个有新闻的交易日一个圆，数字是当天的条数，悬停看分布，点开右侧的事件栏。回放中不显示。',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'newsImpact',
+    label: msg`影响类型`,
+    tab: 'events',
+    type: 'multi',
+    default: [],
+    options: NEWS_IMPACT_NAMES.map((name) => [name, name] as const),
+    dropdown: { empty: msg`全部` },
+    tip: msg({
+      message:
+        '只看这些影响类型的新闻，一个都不选是全部。名字按各市场的分类表，选了别的市场才有的名字，这个市场就没有对得上的。',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'newsDirection',
+    label: msg({ message: '方向', context: '新闻方向' }),
+    tab: 'events',
+    type: 'multi',
+    default: [],
+    options: [
+      ['positive', msg`利好`],
+      ['negative', msg`利空`],
+      ['neutral', msg`中性`],
+    ],
+    dropdown: { empty: msg`全部` },
+    tip: msg({
+      message: '只看标成利好、利空或中性的新闻，一个都不选是全部。没标过的新闻选了方向就看不到。',
+      context: 'tooltip',
+    }),
+  },
   { key: 'hideIndicators', label: msg`隐藏指标`, tab: 'drawing', type: 'bool', default: false },
   { key: 'showFavoritesStrip', label: msg`收藏条`, tab: 'drawing', type: 'bool', default: true },
   {
@@ -1697,6 +1741,7 @@ export const chartSpec: PanelSpec = {
     ['orderFlow', 'Order Flow'],
     ['trading', msg({ message: '交易', context: '设置页签' })],
     ['drawing', msg`绘图`],
+    ['events', msg`事件`],
   ],
   fields,
   settingsTitle: msg`主图`,

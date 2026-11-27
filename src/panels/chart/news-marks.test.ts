@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/chart'
+import type { DatasetRow } from '@katanaview/market/wire/dataset'
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  buildNewsMarks,
+  countText,
+  daysToBars,
+  impactOrder,
+  markSize,
+  markSpan,
+  mergeDays,
+  parseNewsDays,
+  priceMoves,
+  signedPercent,
+  topImpact,
+  type MarkColors,
+  type NewsDay,
+} from './news-marks'
+
+// 金样例（#2189 第 5 节）：605990.XSHG，交易日 2026-11-20 至 11-27，没有休市日（11-21、11-22 是周末，图上没有）。
+const ORDER = new Map([
+  ['公告', 0],
+  ['政策与监管', 1],
+  ['行业与题材', 2],
+  ['公司经营', 3],
+  ['外盘与宏观', 4],
+  ['市场情绪', 5],
+  ['其他', 6],
+])
+const COLORS: MarkColors = { series: (index) => `s${index + 1}`, other: 'other' }
+const ZONE = 'Asia/Shanghai'
+
+const day = (
+  tradeDate: string,
+  total: number,
+  impact: Record<string, number>,
+  direction: Record<string, number>,
+  untagged = 0,
+): NewsDay => ({
+  tradeDate,
+  total,
+  untagged,
+  impact: new Map(Object.entries(impact)),
+  direction: new Map(Object.entries(direction)),
+})
+
+const DAYS: NewsDay[] = [
+  day('2026-11-23', 1, { 公告: 1 }, { positive: 1 }),
+  day('2026-11-24', 4, { 公告: 2, 市场情绪: 1 }, { positive: 2, negative: 1 }, 1),
+  day('2026-11-25', 1, { 行业与题材: 1 }, { neutral: 1 }),
+  day('2026-11-26', 1, { 公司经营: 1 }, { neutral: 1 }),
+]
+
+const dailyBars = (dates: string[]): Bar[] =>
+  dates.map((date, index) => ({
+    time: Date.parse(`${date}T00:00:00Z`),
+    open: 10 + index,
+    high: 12 + index,
+    low: 9 + index,
+    close: 11 + index,
+    volume: 1,
+  }))
+const DATES = ['2026-11-20', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']
+
+describe('news.days 长表拼回每天', () => {
+  it('total、impact、direction、untagged 各归各的；没有新闻的天不出；按日期升序', () => {
+    const row = (tradeDate: string, dimension: string, name: string | null, count: number): DatasetRow => ({
+      key: `${tradeDate}|${dimension}|${name ?? ''}`,
+      tradeDate,
+      dimension,
+      name,
+      count,
+    })
+    const days = parseNewsDays([
+      row('2026-11-24', 'total', null, 4),
+      row('2026-11-24', 'impact', '公告', 2),
+      row('2026-11-24', 'impact', '市场情绪', 1),
+      row('2026-11-24', 'impact', '其他', 0),
+      row('2026-11-24', 'direction', 'positive', 2),
+      row('2026-11-24', 'untagged', null, 1),
+      row('2026-11-23', 'total', null, 1),
+      row('2026-11-22', 'total', null, 0),
+      { tradeDate: 'bad', dimension: 'total', name: null, count: 3 },
+    ])
+    expect(days.map((item) => item.tradeDate)).toEqual(['2026-11-23', '2026-11-24'])
+    expect(days[1]).toMatchObject({ total: 4, untagged: 1 })
+    expect([...days[1].impact]).toEqual([
+      ['公告', 2],
+      ['市场情绪', 1],
+    ])
+  })
+  it('分类表：按市场取名字到序号', () => {
+    const rows: DatasetRow[] = [
+      { market: 'cn', impact: '公告', order: 0, tagging: true },
+      { market: 'us', impact: '财报与指引', order: 0, tagging: true },
+    ]
+    expect([...impactOrder(rows, 'cn')]).toEqual([['公告', 0]])
+  })
+})
+
+describe('颜色与形状', () => {
+  it('当天条数最多的类型定色；并列取分类表序号小的', () => {
+    expect(
+      topImpact(
+        {
+          impact: new Map([
+            ['市场情绪', 1],
+            ['公告', 2],
+          ]),
+        },
+        ORDER,
+      ),
+    ).toBe('公告')
+    expect(
+      topImpact(
+        {
+          impact: new Map([
+            ['市场情绪', 2],
+            ['政策与监管', 2],
+          ]),
+        },
+        ORDER,
+      ),
+    ).toBe('政策与监管')
+    expect(topImpact({ impact: new Map() }, ORDER)).toBeNull()
+  })
+  it('直径 10 到 16 线性：窗口里最多的 16、一条的 10；99+', () => {
+    expect(markSize(4, 4)).toBe(16)
+    expect(markSize(1, 4)).toBe(10)
+    expect(markSize(1, 1)).toBe(10)
+    expect(markSize(2, 3)).toBe(13)
+    expect(countText(99)).toBe('99')
+    expect(countText(100)).toBe('99+')
+  })
+})
+
+describe('金样例：日线', () => {
+  const marks = buildNewsMarks({
+    days: DAYS,
+    bars: dailyBars(DATES),
+    frame: { unit: 'D', n: 1 },
+    zone: ZONE,
+    order: ORDER,
+    colors: COLORS,
+  })
+  it('每个有新闻的交易日一个，11-27 没有就不画', () => {
+    expect(marks.map((mark) => mark.time)).toEqual(
+      ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'].map((date) => Date.parse(`${date}T00:00:00Z`)),
+    )
+  })
+  it('11-23：series-1 实心圆写 1，10 px，没有环', () => {
+    expect(marks[0]).toMatchObject({ color: 's1', text: '1', size: 10, ring: false, hollow: false, shape: 'circle' })
+  })
+  it('11-24：series-1 加 series-other 细环，写 4，16 px', () => {
+    expect(marks[1]).toMatchObject({ color: 's1', text: '4', size: 16, ring: true, ringColor: 'other', hollow: false })
+  })
+  it('11-25 series-3、11-26 series-4，都是 10 px', () => {
+    expect(marks[2]).toMatchObject({ color: 's3', size: 10 })
+    expect(marks[3]).toMatchObject({ color: 's4', size: 10 })
+  })
+  it('标记 id 带着覆盖的日期，点击时能读回来', () => {
+    expect(markSpan(`mark:time:${marks[1].id}`)).toEqual({ from: '2026-11-24', to: '2026-11-24' })
+    expect(markSpan('mark:series:1')).toBeNull()
+  })
+  it('悬停四行：日期条数、类型分布、方向、涨跌（图上自己的 K 线算）', () => {
+    // 11-24 收盘 13，前一日 12：+8.33%；次日 14 比 13：+7.69%；5 日图上没有这么远：还没到
+    expect(marks[1].tooltip).toBe(
+      [
+        '2026-11-24 · 4 条',
+        '公告 2 · 市场情绪 1 · 未标 1',
+        '利好 2 · 利空 1 · 中性 0',
+        '当日 +8.33% · 次日 +7.69% · 5 日 —（还没到）',
+      ].join('\n'),
+    )
+  })
+  it('全部没标：空心圆，描边用 series-other；没有环', () => {
+    const [only] = buildNewsMarks({
+      days: [day('2026-11-23', 2, {}, {}, 2)],
+      bars: dailyBars(DATES),
+      frame: { unit: 'D', n: 1 },
+      zone: ZONE,
+      order: ORDER,
+      colors: COLORS,
+    })
+    expect(only).toMatchObject({ hollow: true, color: 'other', ring: false })
+    expect(only.tooltip.split('\n')[1]).toBe('未标 2')
+  })
+  it('「其他」类用 series-other 的颜色', () => {
+    const [other] = buildNewsMarks({
+      days: [day('2026-11-23', 1, { 其他: 1 }, {})],
+      bars: dailyBars(DATES),
+      frame: { unit: 'D', n: 1 },
+      zone: ZONE,
+      order: ORDER,
+      colors: COLORS,
+    })
+    expect(other.color).toBe('other')
+    expect(other.hollow).toBe(false)
+  })
+  it('条数大于等于 100 写 99+', () => {
+    const [big] = buildNewsMarks({
+      days: [day('2026-11-23', 130, { 公告: 130 }, {})],
+      bars: dailyBars(DATES),
+      frame: { unit: 'D', n: 1 },
+      zone: ZONE,
+      order: ORDER,
+      colors: COLORS,
+    })
+    expect(big.text).toBe('99+')
+  })
+  it('只看公告：11-24 写 2，11-25、11-26 不在（它们没有公告，服务不返回）', () => {
+    const only = buildNewsMarks({
+      days: [day('2026-11-23', 1, { 公告: 1 }, { positive: 1 }), day('2026-11-24', 2, { 公告: 2 }, { positive: 2 })],
+      bars: dailyBars(DATES),
+      frame: { unit: 'D', n: 1 },
+      zone: ZONE,
+      order: ORDER,
+      colors: COLORS,
+    })
+    expect(only.map((mark) => mark.text)).toEqual(['1', '2'])
+  })
+})
+
+describe('落到哪一根', () => {
+  it('5 分钟图：11-24 的标记在 11-24 09:30（北京时间）那一根', () => {
+    const open = Date.parse('2026-11-24T09:30:00+08:00')
+    const bars: Bar[] = [0, 5, 10].map((minutes) => ({
+      time: open + minutes * 60_000,
+      open: 1,
+      high: 1,
+      low: 1,
+      close: 1,
+      volume: 1,
+    }))
+    const before: Bar = { ...bars[0], time: Date.parse('2026-11-23T14:55:00+08:00') }
+    const placed = daysToBars([DAYS[1]], [before, ...bars], { unit: 'M', n: 5 }, ZONE)
+    expect([...placed.keys()]).toEqual([1])
+  })
+  it('周线：几天合进所在那一根，条数相加，颜色与环重新算；不合并就是两个标记（红线）', () => {
+    const weekly: Bar[] = ['2026-11-16', '2026-11-23'].map((date, index) => ({
+      time: Date.parse(`${date}T00:00:00Z`),
+      open: 10,
+      high: 12,
+      low: 9,
+      close: 11 + index,
+      volume: 1,
+    }))
+    const marks = buildNewsMarks({
+      days: DAYS,
+      bars: weekly,
+      frame: { unit: 'W', n: 1 },
+      zone: ZONE,
+      order: ORDER,
+      colors: COLORS,
+    })
+    expect(marks).toHaveLength(1)
+    expect(marks[0]).toMatchObject({ text: '7', ring: true, color: 's1' })
+    expect(marks[0].tooltip.split('\n')[0]).toBe('2026-11-23 ~ 2026-11-26 · 7 条')
+    expect(mergeDays(DAYS).impact.get('公告')).toBe(3)
+  })
+  it('日线上没有那一天的柱（休市）就不收', () => {
+    const placed = daysToBars([day('2026-11-22', 1, {}, {})], dailyBars(DATES), { unit: 'D', n: 1 }, ZONE)
+    expect(placed.size).toBe(0)
+  })
+  it('直径按可见窗口里最多的那天归一', () => {
+    const marks = buildNewsMarks({
+      days: DAYS,
+      bars: dailyBars(DATES),
+      frame: { unit: 'D', n: 1 },
+      zone: ZONE,
+      order: ORDER,
+      colors: COLORS,
+      visible: { from: 3, to: 5 },
+    })
+    // 可见的只有 11-25、11-26（各 1 条），最多是 1 所以都是 10；11-24 在窗口外但仍有标记，按最大算 16 会超过，夹在 16
+    expect(marks.map((mark) => mark.size)).toEqual([10, 16, 10, 10])
+  })
+})
+
+describe('涨跌的文字', () => {
+  it('带正负号两位小数，减号用「−」', () => {
+    expect(signedPercent(0.0123)).toBe('+1.23%')
+    expect(signedPercent(-0.004)).toBe('−0.40%')
+  })
+  it('没载入写「—」，还没到写「—（还没到）」', () => {
+    const closes = [
+      { date: '2026-11-24', close: 10 },
+      { date: '2026-11-25', close: 11 },
+    ]
+    expect(priceMoves('2026-11-24', closes)).toEqual({ today: '—', next: '+10.00%', week: '—（还没到）' })
+    expect(priceMoves('2026-01-01', closes)).toEqual({ today: '—', next: '—', week: '—' })
+  })
+})

@@ -338,6 +338,10 @@ msgstr "Unknown flag color"
 msgid "丢弃并应用"
 msgstr "Discard and apply"
 
+#: src/panels/kit/news-data.ts
+msgid "中性"
+msgstr "Neutral"
+
 #: src/panels/kit/alert-sound.ts
 msgid "中音"
 msgstr "Mid pitch"
@@ -417,6 +421,7 @@ msgid "价格提醒触发时"
 msgstr "When a price alert fires"
 
 #: src/panels/kit/market-status.ts
+#: src/panels/kit/news-data.ts
 msgid "休市"
 msgstr "Market closed"
 
@@ -613,6 +618,14 @@ msgstr "Delete: {name}"
 msgid "删除「{name}」？不可撤销。"
 msgstr "Delete \"{name}\"? This can't be undone."
 
+#: src/panels/kit/news-data.ts
+msgid "利好"
+msgstr "Positive"
+
+#: src/panels/kit/news-data.ts
+msgid "利空"
+msgstr "Negative"
+
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "加载中"
@@ -627,6 +640,7 @@ msgid "十字线"
 msgstr "Crosshair"
 
 #: src/panels/kit/market-status.ts
+#: src/panels/kit/news-data.ts
 msgid "午休"
 msgstr "Lunch break"
 
@@ -1468,6 +1482,10 @@ msgstr "The service says: {0}"
 msgid "未实装"
 msgstr "Not built"
 
+#: src/panels/kit/news-data.ts
+msgid "未标"
+msgstr "Untagged"
+
 #: src/panels/kit/SymbolState.tsx
 msgid "未激活"
 msgstr "Inactive"
@@ -1703,7 +1721,16 @@ msgctxt "tooltip"
 msgid "留空用主题色"
 msgstr "Leave empty to use the theme color"
 
+#: src/panels/kit/news-data.ts
+msgid "盘中"
+msgstr "Intraday"
+
+#: src/panels/kit/news-data.ts
+msgid "盘前"
+msgstr "Pre-market"
+
 #: src/panels/kit/market-status.ts
+#: src/panels/kit/news-data.ts
 msgid "盘后"
 msgstr "Post-market"
 

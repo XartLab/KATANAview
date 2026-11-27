@@ -5293,3 +5293,97 @@ button.kc-object-name:hover {
   color: var(--signal-amber);
   fill: currentColor;
 }
+
+/* 图表右侧的事件栏（#2189）：点新闻标记开，停靠在图右侧，跟数据窗口同一套底色与分隔线；标签用中性灰底，不用涨跌红绿（红绿读起来就是价格判断）。 */
+.kc-news-rail {
+  display: flex;
+  flex: 0 0 clamp(200px, 32%, 280px);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: var(--hairline);
+  background: var(--bg-300);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
+}
+.kc-news-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-news-title-head {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-200);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-news-head .k-icon-btn {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+}
+.kc-news-head svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+.kc-news-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.kc-news-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-news-row {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-news-meta {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}
+.kc-news-source {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-news-title {
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
+}
+.kc-news-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.kc-news-title a:hover {
+  text-decoration: underline;
+}
+.kc-news-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: 2px;
+}
+.kc-news-tag {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-300);
+}
+.kc-news-note {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--ink-400);
+}
