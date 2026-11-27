@@ -119,6 +119,10 @@ export default function WhiteboardCanvas({
       langCode={langCode}
       validateEmbeddable={(link) => isNodeLink(link)}
       renderEmbeddable={(element) => <>{renderNode(element as unknown as BoardElement)}</>}
+      // 节点的链接是保留域名（katana.invalid），不是给人点开的地址：库在节点角上画的外链小钮点了什么也不做。
+      onLinkOpen={(element, event) => {
+        if (isNodeLink(element.link)) event.preventDefault()
+      }}
       // 图片要文件表（存档不带），所以关掉图片工具；内嵌网页不在工具栏里，存档校验也不收（whiteboard-model 的 BOARD_TYPES）。
       UIOptions={{
         canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false },
