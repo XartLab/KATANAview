@@ -3,12 +3,19 @@
 // 移植自 TSP（shy3130/tick-stock-panel，MIT，commit e9dd27d，2026-11-27 读）的 backend/app/api/monitor_rules.py（RuleModel）与
 // backend/app/strategy/monitor_rules.py（normalize、validate、date_rule_in_window）；Python 译成 TypeScript，字段名改成驼峰，
 // 判定在 ashare-judge.ts，推送文字在服务里（服务端目前只有中文一版）。
-// Copyright (c) 2026 shy3130 (tick-stock-panel contributors)
-// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files
-// (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge,
-// publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
-// subject to the following conditions: the above copyright notice and this permission notice shall be included in all copies or
-// substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+// 原许可证（上游 LICENSE 原文）：
+//   MIT License
+//   Copyright (c) 2026 tick-stock-panel contributors
+//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+//   documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+//   rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+//   persons to whom the Software is furnished to do so, subject to the following conditions:
+//   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+//   Software.
+//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+//   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+//   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+//   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
 // 跟 TSP 不一样的地方（我们的表达，数据源与架构不同）：
 // - 类型少了 strategy、signal：策略引擎不做（2026-11-25），指标与策略条件走 Pine 脚本条件的告警（#2382，packages/alerts 的 bars.ts）；
