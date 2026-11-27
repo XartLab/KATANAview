@@ -6,7 +6,13 @@ import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
 import type { HistoryCacheStatus } from '@katanaview/market/wire/protocol'
 import type { ServedFeed } from '@katanaview/market/wire/source'
 import { ASHARE_SOURCE_ID } from '../exchanges/ashare/index.ts'
-import { createBackfill, scheduleAshareSettle, type Backfill, type BackfillReport } from './backfill.ts'
+import {
+  createBackfill,
+  scheduleAshareSettle,
+  type Backfill,
+  type BackfillReport,
+  type BackfillSource,
+} from './backfill.ts'
 import { createFeedBackfillSource, createWarehouseBarStore } from './bars-store.ts'
 import { openWarehouse, type Warehouse } from './warehouse.ts'
 
@@ -44,6 +50,8 @@ export type ServiceHistoryCache = {
   reconnected(source: string): void
   /** 回补（没有仓库或没开回补是 undefined）；等它开好。 */
   backfill: Promise<Backfill | undefined>
+  /** 这个来源（索引帧里记的 source）原来的取数口：数据状态的「重新取」用；没有这个来源是 undefined。 */
+  sourceOf(source: string): BackfillSource | undefined
   /** 停回补、放写入锁（进程退出时锁也会自己放，这个给测试与有序关闭用）。 */
   close(): Promise<void>
 }
@@ -140,6 +148,7 @@ export function createServiceHistoryCache(
     cache,
     warehouse: ready,
     backfill: ready.then(() => backfill),
+    sourceOf: (source) => createFeedBackfillSource(feeds, source),
     reconnected(source) {
       backfill?.trigger('reconnected', source)
     },

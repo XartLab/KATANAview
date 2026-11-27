@@ -1,0 +1,23 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "pack.news.feed.title"
+msgstr "News stream"
+
+#. js-lingui-explicit-id
+msgid "pack.news.feed.empty"
+msgstr "The news service has not collected anything yet"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.time"
+msgstr "Time"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.title"
+msgstr "Title"

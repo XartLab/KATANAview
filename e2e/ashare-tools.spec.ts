@@ -146,7 +146,8 @@ test('ashare-tools-changes', async ({ page }) => {
   expect(times).toEqual([...times].sort().reverse())
   // 只看涨跌停：只剩封板、开板四类，条数变少。
   await choose(page, '看哪一类', '涨跌停（封板、开板）')
-  await expect.poll(() => types.count()).toBeLessThan(all.length)
+  // 换下拉的瞬间列表会先空一下再出新的：只等「变少」会读到这个 0（CI 上两次都读到 0），要等到有行、且比全部少。
+  await expect.poll(async () => (await types.count()) > 0 && (await types.count()) < all.length).toBe(true)
   const limits = await types.allTextContents()
   expect(limits.length).toBeGreaterThan(0)
   for (const type of limits) expect(['封涨停板', '打开涨停板', '封跌停板', '打开跌停板']).toContain(type)

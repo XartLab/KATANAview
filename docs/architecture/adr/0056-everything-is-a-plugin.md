@@ -260,7 +260,7 @@ DSH 的说法：一条缝 = 规范 + 实现 + 使用方，换实现不改使用�
 
 | 内置包 | 面板（kind） | 还带什么 | 未实装的去处 |
 | --- | --- | --- | --- |
-| `workbench` | `logs`、`help`（2） | `src/logging/` 的界面、内置帮助 22 篇 | |
+| `workbench` | `logs`、`help`、`dataStatus`（3） | `src/logging/` 的界面、内置帮助 22 篇、数据状态（#2377） | |
 | `widgets` | `extensionWidget`、`web`（2） | 部件宿主那一半（`packages/widget-sdk/src/host/`）、13 种外部小组件 | |
 | `core-chart` | `chart`、`objects`（2） | `src/panels/chart/`（303 个文件）、JS 指标、画图工具、图表类型、覆盖层 | |
 | `market-watch` | `watchlist`、`symbolDetails`、`tickerTape`、`screener`（4） | | `news` |

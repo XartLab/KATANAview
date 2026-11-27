@@ -30,6 +30,8 @@ export type EngineState = {
   view: EngineView | null
   /** view 为 null 或服务不提供引擎时的原因（「本机服务没有配外部引擎」「本机服务已断开」……）。 */
   message?: string
+  /** 订阅失败的错误码：`unavailable` 是服务没配外部引擎，`disconnected` 是本机服务断了；其余与没出错都没有。界面分「没配」和「没连上」靠它，不靠 message 的文字。 */
+  code?: string
   stop: EngineStopState
 }
 
@@ -134,6 +136,7 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
           publish({
             view: error.code === 'disconnected' ? state.view : null,
             message: error.message,
+            code: error.code,
             stop: state.stop,
           })
         },

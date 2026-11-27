@@ -2,6 +2,7 @@
 // 运行中心（#409）的纯逻辑：把引擎桥的一帧快照拆成界面要的几张表。不碰 React。
 
 import { t } from '@lingui/core/macro'
+import type { EngineState } from '../../connections/engine'
 import type { LedState } from '../../ui/Led'
 import { BUDGET_FIELDS, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
 import type { EngineGuardMode, EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
@@ -492,4 +493,19 @@ export function budgetSummary(budget: InstanceBudget | null): string {
   if (!budget) return t`未设额度`
   const { maxPosition, maxOrderNotional, drawdownStop } = budget
   return t`仓位 ${maxPosition} · 单笔 ${maxOrderNotional} · 回撤线 ${drawdownStop}`
+}
+
+/**
+ * 没有引擎快照时的四种情况（#2358 审查：「本机服务没连上」「服务没配外部引擎」「引擎没在运行」「正在连」不混成一句，界面各写各的字）：
+ * service-down 本机服务没连上（没有视图、也不是服务说没配）；not-configured 服务没配外部引擎（`KATANA_ENGINE_URL=off`）；
+ * not-running 服务在连引擎桥、连不上（引擎没起）；connecting 服务在连、还没有回音也没报错。
+ * 有快照、或协议不匹配（真故障，有自己的红灯）不算没引擎，返回 null。
+ */
+export type EngineIdle = 'service-down' | 'not-configured' | 'not-running' | 'connecting'
+export function engineIdle(state: Pick<EngineState, 'view' | 'code'>): EngineIdle | null {
+  const { view } = state
+  if (!view) return state.code === 'unavailable' ? 'not-configured' : 'service-down'
+  if (view.link === 'off') return 'not-configured'
+  if (view.snapshot || view.protocolMismatch) return null
+  return view.link === 'connecting' && view.message ? 'not-running' : 'connecting'
 }

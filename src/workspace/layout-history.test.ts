@@ -5,6 +5,7 @@ import {
   decodeWorkspaceState,
   defaultLayout,
   emptyWorkspaceState,
+  initialWorkspaceState,
   serializeWorkspaceState,
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
@@ -245,8 +246,8 @@ describe('控制器里的布局撤销（#2278）', () => {
 })
 
 describe('恢复默认布局（#2278）', () => {
-  it('首屏默认工作区：恢复成新建时的格子与面板，可以撤销', () => {
-    const controller = createConsoleController(memory())
+  it('旧存档里的默认工作区（来源是「默认」，交易布局）：恢复成旧首屏的格子与面板，可以撤销', () => {
+    const controller = createConsoleController(memory(serializeWorkspaceState(initialWorkspaceState())))
     const workspaceId = controller.store.state.workspace.activeWorkspaceId
     const kinds = (layout: WorkspaceLayout) => layout.panes.map((pane) => pane.widgets.map((item) => item.kind))
     const fresh = controller.activeWorkspace().layout
@@ -297,7 +298,7 @@ describe('恢复默认布局（#2278）', () => {
   })
 
   it('克隆、导入的工作区继承来源，也能恢复', () => {
-    const controller = createConsoleController(memory())
+    const controller = createConsoleController(memory(serializeWorkspaceState(initialWorkspaceState())))
     const first = controller.store.state.workspace.activeWorkspaceId
     const cloned = controller.cloneWorkspaceTab('ws-clone', first)!
     const at = (id: string) => controller.store.state.workspace.workspaces.find((item) => item.id === id)!

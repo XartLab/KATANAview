@@ -94,6 +94,40 @@ describe('按配置接的数据源：管理接口', () => {
   })
 })
 
+describe('导入预览（#2377）', () => {
+  const REPLY = {
+    text: 'id: my-2\nname: Mine',
+    id: 'my-2',
+    name: 'Mine',
+    idState: 'free',
+    suggestedId: null,
+    auth: 'bearer',
+    datasets: ['cn.indices'],
+    schemas: [{ schema: 'trades', source: 'file', poll: null }],
+  }
+
+  it('POST /data-sources/import-preview 带 {text, id?}；回答读成预览，形状不对算失败', async () => {
+    const ok = fake(200, REPLY)
+    expect(await ok.client.importPreview({ text: 'id: my', id: 'my-2' })).toEqual({ ok: true, value: REPLY })
+    expect(ok.calls[0].url).toBe('http://127.0.0.1:4100/data-sources/import-preview')
+    expect(ok.calls[0].init.method).toBe('POST')
+    expect(JSON.parse(ok.calls[0].init.body as string)).toEqual({ text: 'id: my', id: 'my-2' })
+    const bad = fake(200, { ...REPLY, idState: 'maybe' })
+    expect(await bad.client.importPreview({ text: 'id: my' })).toMatchObject({ ok: false, error: 'other' })
+  })
+
+  it('配置有问题是 422 带问题清单；不能换标识（没有 id 行）是 422 不带清单，算没办成', async () => {
+    const invalid = fake(422, { error: 'invalid_config', problems: [{ path: ['id'], code: 'required' }] })
+    expect(await invalid.client.importPreview({ text: '' })).toMatchObject({ ok: false, error: 'invalid_config' })
+    const rename = fake(422, { error: 'cannot_rename', message: 'no top-level id line to change' })
+    expect(await rename.client.importPreview({ text: '{}', id: 'x' })).toMatchObject({
+      ok: false,
+      error: 'other',
+      message: 'no top-level id line to change',
+    })
+  })
+})
+
 describe('按配置接的数据源 v2：记录型 schema、场所、准入', () => {
   it('新加与改可以带 token（登记前的一致性检查用，不存）；不带就不写这个键', async () => {
     const withToken = fake(200, SUMMARY)
