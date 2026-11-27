@@ -55,4 +55,14 @@ describe('图上策略的 A 股约束', () => {
     expect(request?.limitSchedule).toEqual(schedule)
     expect(constraints).toMatchObject({ kind: 'applied', priceLimitPercent: 10, limitSchedule: schedule })
   })
+
+  it('ETF 不收印花税，股票收', () => {
+    const etf = ashareRun({ ...stock('XSHG', '510300'), kind: 'fund' } as unknown as Instrument, TIME, true, false)
+    expect(etf.request?.fees.stampRate).toBe(0)
+    expect(etf.request?.fees.commissionRate).toBe(0.00025)
+    expect(
+      ashareRun({ ...stock('XSHG', '600000'), board: 'main' } as unknown as Instrument, TIME, true, false).request?.fees
+        .stampRate,
+    ).toBe(0.0005)
+  })
 })

@@ -14,12 +14,14 @@ export const ASHARE_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
 /** 日线基准：沪深 300 指数（上交所指数代码 000300）。 */
 export const CSI300 = '000300.XSHG'
 
-const fees = () => {
+// 印花税只对股票的卖出收；ETF（基金）与可转债不收（模拟盘账户的网关按账户统一一个费率，不分品种；这里按品种类别把它归零，来源待核对：印花税法的税目只列股票转让）。
+const fees = (instrument: Instrument) => {
   const { commissionRate, commissionMin, stampRate, transferRate } = PAPER_DEFAULTS.ashare
+  const taxed = (instrument.kind ?? 'stock') === 'stock'
   return {
     commissionRate: Number(commissionRate),
     commissionMin: Number(commissionMin),
-    stampRate: Number(stampRate),
+    stampRate: taxed ? Number(stampRate) : 0,
     transferRate: Number(transferRate),
   }
 }
@@ -64,7 +66,7 @@ export function ashareRun(
   if (!rules) return { request: null, constraints: { kind: 'off', reason: 'not-ashare' } }
   const { settlement, priceLimitPercent, lot } = rules
   const schedule = limitSchedule(instrument, times)
-  const cost = fees()
+  const cost = fees(instrument)
   return {
     request: { settlement, priceLimitPercent, limitSchedule: schedule, lot, fees: cost },
     constraints: {
