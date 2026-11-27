@@ -22,9 +22,14 @@ export const MAX_PROPOSALS = 50
  */
 export const PENDING_TIMEOUT_MS = 10 * 60_000
 
-/** 这些待确认里，等了不短于 timeoutMs 还没人处理的（按 PendingItem 的 id）。已处理的、没到点的不算。 */
+/**
+ * 这些待确认里，等了不短于 timeoutMs 还没人处理的（按 PendingItem 的 id）。已处理的、没到点的不算。
+ * 订单不算：下单这头的过期归服务端（决策记录 0029 第 6 节，1 小时），页面这边只撤动作与台账补录。
+ */
 export const stalePending = (items: readonly PendingItem[], now: number, timeoutMs = PENDING_TIMEOUT_MS): string[] =>
-  items.filter((item) => item.state === 'pending' && now - item.submittedAt >= timeoutMs).map((item) => item.id)
+  items
+    .filter((item) => item.kind !== 'order' && item.state === 'pending' && now - item.submittedAt >= timeoutMs)
+    .map((item) => item.id)
 
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 授权键是机器键，不随界面语言变；显示用的名字另经 t 翻
 const UNKNOWN_AGENT_KEY = 'other:未知'
