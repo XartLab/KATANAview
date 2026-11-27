@@ -180,12 +180,16 @@ export function createRouter(options: RouterOptions): Router {
     handle(event) {
       if (event.tier === 'record') return
       const quiet = event.tier === 'action' ? silenced(event) : undefined
+      // to 是空数组：告警一个渠道都没勾，推不出去；不进分组也不进升级观察（否则升级会对着零个渠道一直「升」）。
+      const nowhere = event.tier === 'action' && event.to?.length === 0
       const status =
         event.tier !== 'action'
           ? '只记录，不推送'
           : quiet
             ? `静默中，没有推送（${quiet.note || '无备注'}）`
-            : `将推送（同类事件 ${groupWait / 1000} 秒内合并成一条）`
+            : nowhere
+              ? '没有勾推送渠道，没有推送'
+              : `将推送（同类事件 ${groupWait / 1000} 秒内合并成一条）`
       options.publish({
         source: 'alerts',
         title: `${eventTitle(event.code)}：${event.subject}`,
@@ -200,7 +204,7 @@ export function createRouter(options: RouterOptions): Router {
         key: event.id,
         ts: event.at,
       })
-      if (event.tier !== 'action' || quiet) return
+      if (event.tier !== 'action' || quiet || nowhere) return
       // 价格告警各推各的、各带自己的消息（照 TradingView 每条告警一条通知）：分组键带上告警的键；同一条告警窗口内连着触发仍合并。
       const own = event.code === 'alert.price' ? (event.key ?? '') : ''
       const groupKey = `${event.code}\u0000${own}\u0000${[...(event.to ?? [])].sort().join(',')}\u0000${event.to === undefined ? 'all' : 'only'}`

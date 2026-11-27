@@ -113,6 +113,19 @@ describe('通知路由', () => {
     expect(toA.some((item) => item.text.includes('message two') && item.text.includes('message one'))).toBe(false)
   })
 
+  it('to 是空数组（一个渠道都不推）：不推送、不进升级，通知中心写明', async () => {
+    const { router, advance, sent, inbox, event } = rig()
+    router.handle(event({ to: [], key: 'alert.price:a1' }))
+    advance(GROUP_WAIT_MS)
+    router.tick()
+    advance(ESCALATE_AFTER_MS + 1)
+    router.tick()
+    await router.settled()
+    expect(sent).toEqual([])
+    expect(router.escalatedKeys()).toEqual([])
+    expect(inbox[0]?.body).toContain('没有勾推送渠道')
+  })
+
   it('不同类的各发各的', async () => {
     const { router, advance, sent, event } = rig()
     router.handle(event())
