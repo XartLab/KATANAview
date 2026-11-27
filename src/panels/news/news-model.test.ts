@@ -7,6 +7,7 @@ import {
   feedParamsOf,
   filtersOf,
   itemOf,
+  keywordProblem,
   mergeRows,
   needsBridge,
   NEWS_MAX_ROWS,
@@ -206,7 +207,30 @@ describe('复制与导出', () => {
     expect(at('groupId')).toBe('7')
     expect(rowsToCsv([row('7', 1, { firstSeenAt: null, timeBasis: null })]).split('\n')[1]).toContain(',,,7,7,')
   })
+  it("防公式注入：第三方文字以 = + - @ 开头的格子前面加 '，别的格子原样", () => {
+    const csv = rowsToCsv([
+      row('1', 1, { title: '=HYPERLINK("http://x","点我")', gist: '+1 增持', source: '-财联社', themes: ['@AI'] }),
+    ])
+    const line = csv.split('\n')[1]
+    expect(line).toContain(`"'=HYPERLINK(""http://x"",""点我"")"`)
+    expect(line).toContain("'+1 增持")
+    expect(line).toContain("'-财联社")
+    expect(line).toContain("'@AI")
+    expect(line).not.toContain("'2026")
+    expect(rowsToCsv([row('2', 1, { title: '正常标题' })]).split('\n')[1]).toContain(',正常标题,')
+  })
   it('没标的行 themes 是空格子，不编', () => {
     expect(rowsToCsv([row('1', 1, { themes: null, tagged: false, impact: null })]).split('\n')[1]).toMatch(/,false,,/)
+  })
+})
+
+describe('关键词上限', () => {
+  it('整串 100、5 个词、每词 64：没超是 null，超了说是哪一条', () => {
+    expect(keywordProblem('白酒 增持')).toBeNull()
+    expect(keywordProblem('a b c d e')).toBeNull()
+    expect(keywordProblem('a b c d e f')).toBe('words')
+    expect(keywordProblem('x'.repeat(65))).toBe('word')
+    expect(keywordProblem(`${'x'.repeat(64)} ${'y'.repeat(40)}`)).toBe('total')
+    expect(keywordProblem('  ')).toBeNull()
   })
 })

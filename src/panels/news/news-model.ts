@@ -65,6 +65,22 @@ export function feedParamsOf(filters: NewsFilters, linked: string | null): Recor
   return params
 }
 
+/**
+ * 关键词的上限：整串最长、最多几个词、每个词最长。以运行器为准（runner/client.mjs 的 ITEM_LENGTH_MAX、KEYWORDS_MAX、KEYWORD_LENGTH_MAX），
+ * 它们又取自新闻服务的 MAX_ITEM_LENGTH、MAX_KEYWORDS、MAX_KEYWORD_LENGTH（server/feed/params.ts，eba18ff，2026-11-27 读，都标着待定）；
+ * news-copy.test.ts 核对两边的数一样。超了运行器会拒掉整个请求，面板变成「新闻取不到」，所以输入框这边先挡。
+ */
+export const KEYWORD_LIMITS = { total: 100, words: 5, word: 64 } as const
+
+/** 关键词超了哪一条上限；没超是 null。 */
+export function keywordProblem(query: string): 'total' | 'words' | 'word' | null {
+  const trimmed = query.trim()
+  if (trimmed.length > KEYWORD_LIMITS.total) return 'total'
+  const words = trimmed.split(/\s+/).filter(Boolean)
+  if (words.length > KEYWORD_LIMITS.words) return 'words'
+  return words.some((word) => word.length > KEYWORD_LIMITS.word) ? 'word' : null
+}
+
 /** 新的在前；同一时间按键定序，列表不跳。 */
 const byTime = (a: NewsRow, b: NewsRow) => b.time - a.time || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
 
@@ -180,8 +196,13 @@ export const EXPORT_COLUMNS = [
   'key',
 ] as const
 
+/**
+ * 标题、要点、题材是第三方的文字：以 = + - @（以及制表、回车）开头的格子在 Excel 里会被当成公式执行，前面加一个 '（OWASP 的 CSV Injection 建议，
+ * 2026-11-28 读）。只处理文字格子；数、布尔、时间是我们自己写出来的。
+ */
 const cell = (value: string | number | boolean | null): string => {
-  const text = value === null ? '' : String(value)
+  const raw = value === null ? '' : String(value)
+  const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 

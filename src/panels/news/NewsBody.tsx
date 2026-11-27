@@ -12,14 +12,18 @@ import { directionLabel } from '../kit/news-data'
 import type { PanelContext, SettingValue } from '../kit/types'
 import { NewsReaderPane } from './NewsReaderPane'
 import { setLoadedNews } from './news-loaded'
-import { feedParamsOf, filtersOf, itemOf, symbolRef } from './news-model'
+import { KEYWORD_LIMITS, feedParamsOf, filtersOf, itemOf, keywordProblem, symbolRef } from './news-model'
 import { useNewsFeed } from './use-news-feed'
 
 // 新闻面板（#2189 第 4 节）：数据只来自新闻包的 news.feed（本机服务的数据集），面板只是宿主里的画法。
 // 列表用 KatanaUI 的 NewsFeed（外部筛选：筛选条件全部交给服务，前端不再筛一遍）；排序只按时间，新的在上，不做重要新闻置顶。
 // 筛选条件存在面板设置里，经 ctx.dispatch（panelAction）改。关键词的输入停顿 SEARCH_DELAY 毫秒再交给服务。
 
-/** 关键词输入停顿多久再取数（毫秒）：待定，没有实测；只是不让每敲一个字就打一次服务。 */
+/**
+ * 关键词输入停顿多久再取数（毫秒）：待定，没有实测；只是不让每敲一个字就打一次服务。
+ * 取值同面板里其他输入停顿（editor/EditorBody.tsx 的 CHECK_DELAY 也是 400），一个字一个字打字的停顿通常不到这个数；
+ * 实测见 #2436（打字的停顿分布、服务一次查询的耗时）。
+ */
 const SEARCH_DELAY = 400
 /** 「现在」多久更新一次（毫秒）：相对时间（「3 分钟前」）按它算，一分钟够精确。 */
 const NOW_MS = 30_000
@@ -42,11 +46,14 @@ export function NewsBody({ ctx }: { ctx: PanelContext }) {
     return () => clearInterval(timer)
   }, [])
   const commitQuery = useEffectEvent((value: string) => ctx.dispatch({ type: 'set', key: 'query', value }))
+  // 超过运行器的上限就不交给服务（它会拒掉整个请求，面板变成「新闻取不到」），在列表上面写明上限。
+  const queryProblem = keywordProblem(draft)
+  const { words, word, total } = KEYWORD_LIMITS
   useEffect(() => {
-    if (draft === filters.query) return
+    if (draft === filters.query || queryProblem !== null) return
     const timer = setTimeout(() => commitQuery(draft), SEARCH_DELAY)
     return () => clearTimeout(timer)
-  }, [draft, filters.query])
+  }, [draft, filters.query, queryProblem])
   const rows = data.status === 'ready' ? data.rows : null
   useEffect(() => {
     setLoadedNews(ctx.instance.id, rows)
@@ -80,29 +87,30 @@ export function NewsBody({ ctx }: { ctx: PanelContext }) {
     filters.categories,
   )
   const tagging = meta.tagging !== false
+  // 没配标注模型：影响类型、方向两个分面不拿掉，留着并写明「没有标注」、没有可选的值（规格第 4 节要置灰；NewsFacet 还没有 disabled，
+  // 先这样，顶上另有一行说明）。
   const facets: NewsFacet[] = [
-    ...(tagging
-      ? [
-          {
-            key: 'impact',
-            label: t`影响类型`,
-            shown: true,
-            options: unique(
-              [...meta.impacts, ...loadedRows.flatMap((row) => (row.impact ? [row.impact] : []))],
-              filters.impact,
-            ).map((value) => ({ value, label: value })),
-          },
-          {
-            key: 'direction',
-            label: t({ message: '方向', context: '新闻方向' }),
-            shown: true,
-            options: (['positive', 'negative', 'neutral'] as const).map((value) => ({
-              value,
-              label: directionLabel(value),
-            })),
-          },
-        ]
-      : []),
+    {
+      key: 'impact',
+      label: tagging ? t`影响类型` : t`影响类型（没有标注）`,
+      shown: true,
+      options: tagging
+        ? unique(
+            [...meta.impacts, ...loadedRows.flatMap((row) => (row.impact ? [row.impact] : []))],
+            filters.impact,
+          ).map((value) => ({ value, label: value }))
+        : [],
+    },
+    {
+      key: 'direction',
+      label: tagging
+        ? t({ message: '方向', context: '新闻方向' })
+        : t({ message: '方向（没有标注）', context: '新闻方向' }),
+      shown: true,
+      options: tagging
+        ? (['positive', 'negative', 'neutral'] as const).map((value) => ({ value, label: directionLabel(value) }))
+        : [],
+    },
     {
       key: 'theme',
       label: t`题材`,
@@ -158,6 +166,11 @@ export function NewsBody({ ctx }: { ctx: PanelContext }) {
 
   return (
     <div className="kc-news-panel">
+      {queryProblem !== null && (
+        <p className="kc-news-note" role="alert">
+          {t`关键词最多 ${words} 个词、每个词最长 ${word} 个字、整串最长 ${total} 个字，超了不搜`}
+        </p>
+      )}
       {meta.tagging === false && <p className="kc-news-note">{t`新闻服务没配标注模型：影响类型、方向不能筛`}</p>}
       {ready?.gap && (
         <p className="kc-news-note" role="status">
