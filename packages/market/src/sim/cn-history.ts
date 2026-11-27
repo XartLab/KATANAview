@@ -185,7 +185,13 @@ function sentimentHistory(end: string, days: number, market: string): DatasetRow
       limitDown: gap ? null : scaled((n * 5) % 12),
       broken: gap ? null : broken,
       sealRate: gap || touched === 0 ? null : round((limitUp / touched) * 100),
-      maxStreak: gap ? null : Math.max(1, 2 + (n % 6) - (market === 'all' ? 0 : Math.floor((1 - share) * 2))),
+      maxStreak: gap
+        ? null
+        : tier2Plus > 0
+          ? Math.max(2, 2 + (n % 6) - Math.floor((1 - share) * 2))
+          : limitUp > 0
+            ? 1
+            : 0,
       tier2Plus: gap ? null : tier2Plus,
       tier1: gap ? null : limitUp - tier2Plus,
       tier2: gap ? null : tier2,
