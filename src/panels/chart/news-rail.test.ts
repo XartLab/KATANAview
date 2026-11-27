@@ -45,7 +45,10 @@ describe('事件栏的查询参数（#2189）', () => {
 const item = (key: string, impact: string | null, tagged = true): NewsRow => ({
   key,
   groupId: null,
+  seq: null,
   time: 1,
+  firstSeenAt: null,
+  timeBasis: null,
   source: '',
   sourceId: '',
   title: key,

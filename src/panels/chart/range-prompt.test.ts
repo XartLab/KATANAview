@@ -6,7 +6,10 @@ import { RANGE_PROMPT_ROWS, rangePrompt, rangeRowLine } from './range-prompt'
 const row = (index: number, extra: Partial<NewsRow> = {}): NewsRow => ({
   key: String(index),
   groupId: index,
+  seq: null,
   time: Date.parse('2026-11-24T02:00:00Z'),
+  firstSeenAt: null,
+  timeBasis: null,
   source: '财联社',
   sourceId: 'cls',
   title: `标题${index}`,

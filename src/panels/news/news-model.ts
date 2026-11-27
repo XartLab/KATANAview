@@ -157,6 +157,10 @@ export const symbolRef = (row: NewsRow, code: string): string | null =>
 /** 复制与导出给的列（全部列，含 gist、themes、memberSources）：不随屏幕上显示的少，显示方式只管怎么画（不变量）。 */
 export const EXPORT_COLUMNS = [
   'time',
+  'firstSeenAt',
+  'timeBasis',
+  'seq',
+  'groupId',
   'source',
   'sourceId',
   'title',
@@ -188,6 +192,8 @@ export function rowsToCsv(rows: readonly NewsRow[]): string {
       switch (column) {
         case 'time':
           return cell(new Date(row.time).toISOString())
+        case 'firstSeenAt':
+          return cell(row.firstSeenAt === null ? null : new Date(row.firstSeenAt).toISOString())
         case 'memberSources':
         case 'symbols':
           return cell(row[column].join(','))

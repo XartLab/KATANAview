@@ -15,8 +15,14 @@ export type NewsRow = {
   /** 行的键：组的 groupId（没有就是 seq），翻页与刷新按它合并。 */
   key: string
   groupId: number | null
+  /** 服务的入库顺序号（单调递增）。 */
+  seq: number | null
   /** 排序时间（毫秒）：服务的 feedTs。 */
   time: number
+  /** 服务第一次采到它的时间（毫秒）：time 可能是发布时间、早于首见；复盘要分清「发布」和「拿得到」。 */
+  firstSeenAt: number | null
+  /** time 是发布时间（published）还是首见时间（firstSeen）。 */
+  timeBasis: string | null
   source: string
   sourceId: string
   title: string
@@ -54,7 +60,10 @@ export function readNewsRow(row: DatasetRow): NewsRow | null {
   return {
     key: String(key),
     groupId: typeof row.groupId === 'number' ? row.groupId : null,
+    seq: typeof row.seq === 'number' ? row.seq : null,
     time: row.time,
+    firstSeenAt: typeof row.firstSeenAt === 'number' ? row.firstSeenAt : null,
+    timeBasis: text(row.timeBasis),
     source: text(row.source) ?? '',
     sourceId: text(row.sourceId) ?? '',
     title,

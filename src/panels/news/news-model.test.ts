@@ -19,7 +19,10 @@ import {
 const row = (key: string, time: number, patch: Partial<NewsRow> = {}): NewsRow => ({
   key,
   groupId: Number(key) || null,
+  seq: Number(key) || null,
   time,
+  firstSeenAt: time + 5000,
+  timeBasis: 'published',
   source: '同花顺快讯',
   sourceId: 'ths',
   title: `标题 ${key}`,
@@ -192,6 +195,16 @@ describe('复制与导出', () => {
     expect(line).toContain('"白酒,AI"')
     expect(line).toContain('"财联社,界面"')
     expect(line).toContain('"标题, 带逗号"')
+  })
+  it('带上 firstSeenAt（ISO）、timeBasis、seq、groupId：复盘要分清发布时间和首见时间', () => {
+    const csv = rowsToCsv([row('7', Date.parse('2026-11-27T07:12:00Z'))])
+    const [head, line] = csv.split('\n').map((text) => text.split(','))
+    const at = (column: string) => line[head.indexOf(column)]
+    expect(at('firstSeenAt')).toBe('2026-11-27T07:12:05.000Z')
+    expect(at('timeBasis')).toBe('published')
+    expect(at('seq')).toBe('7')
+    expect(at('groupId')).toBe('7')
+    expect(rowsToCsv([row('7', 1, { firstSeenAt: null, timeBasis: null })]).split('\n')[1]).toContain(',,,7,7,')
   })
   it('没标的行 themes 是空格子，不编', () => {
     expect(rowsToCsv([row('1', 1, { themes: null, tagged: false, impact: null })]).split('\n')[1]).toMatch(/,false,,/)
