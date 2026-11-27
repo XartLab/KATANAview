@@ -102,7 +102,7 @@ export type ScanAsset = (typeof SCAN_ASSETS)[number]
 export const readScope = (value: unknown): ScanScope => SCAN_SCOPES.find((scope) => scope === value) ?? 'list'
 export const readAsset = (value: unknown): ScanAsset => SCAN_ASSETS.find((asset) => asset === value) ?? 'stock'
 
-/** 一次发给服务多少个品种（起步值，待定：测量见 PR 里的测量票；服务端上限 MAX_SCAN_SYMBOLS 是 500）。 */
+/** 一次发给服务多少个品种（起步值，待定，测量票 #2391；服务端上限 MAX_SCAN_SYMBOLS 是 500）。 */
 export const SCAN_BATCH = 200
 
 /** 历史交易日：YYYY-MM-DD 且是真实存在的日期；空串是最新。其余返回 null（界面写「日期不对」，不当成最新去扫）。 */
