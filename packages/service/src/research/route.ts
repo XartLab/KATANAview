@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 研究工作流的 HTTP 接口（M3，#1993；决策记录 2026-11-15「脚本策略接口」），只给 ui 角色（agent 角色 403）：
-//   POST /research/backtest  {source, slots, inputs, bars: [[time, open, high, low, close, volume], …], strategy, tickSize, qtyStep}
-//                            → {trades, fills, equity, skipped}；脚本编译不过、超时 → 422 {error: 'script', message}
+//   POST /research/backtest  {source, slots, inputs, bars: [[time, open, high, low, close, volume], …], strategy, tickSize, qtyStep, ashare?, benchmark?}
+//                            → {trades, fills, equity, skipped, blocks, costs, benchmark?}；脚本编译不过、超时 → 422 {error: 'script', message}
+//                            ashare：A 股约束的规则与费率（T+1、涨跌幅、申报单位、费率，数值由页面从规则表与模拟盘默认值取来）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
+//                            benchmark：{source, symbol} 日线基准（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
 //   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol}], interval}
 //                            → {rows: [{symbol, time, values, previous} | {symbol, error}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null）
 // 回测的 K 线随请求交来（图上同一段，交易标记与图上的根一一对得上）；扫描由服务按品种自己取 K 线（这个人看得到的数据源，测试车道是车道的模拟行情）。
 // 脚本与模拟成交都在 Worker 线程里跑（script-runner.ts，超时结束线程），成交交给执行包的回放撮合（simulateStrategy → matchBar），不碰任何账户。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
+import type { AshareSettings, StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
+import { limitPrices } from '@katanaview/market/rules'
 import type { Role } from '@katanaview/market/wire/trading'
 import { BAR_FIELDS } from '@katanaview/script'
 import type { Principal } from '../access.ts'
@@ -81,6 +84,89 @@ function readSettings(body: Record<string, unknown>): StrategySettings | null {
   }
 }
 
+type AshareIn = {
+  settlement: 'T+0' | 'T+1'
+  priceLimitPercent: number | null
+  lot: { min: number; step: number; max?: number }
+  fees: AshareSettings['fees']
+}
+
+/** 请求里的 A 股约束：没写是 undefined（不约束），写坏了是 null。 */
+function readAshare(body: Record<string, unknown>): AshareIn | null | undefined {
+  const { ashare } = body
+  if (ashare === undefined) return undefined
+  if (!isRecord(ashare) || !isRecord(ashare.lot) || !isRecord(ashare.fees)) return null
+  const { settlement, priceLimitPercent, lot, fees } = ashare
+  if (settlement !== 'T+0' && settlement !== 'T+1') return null
+  if (priceLimitPercent !== null && (!isFiniteNumber(priceLimitPercent) || priceLimitPercent <= 0)) return null
+  if (!isFiniteNumber(lot.min) || lot.min < 1 || !isFiniteNumber(lot.step) || lot.step < 1) return null
+  if (lot.max !== undefined && (!isFiniteNumber(lot.max) || lot.max < lot.min)) return null
+  const { commissionRate, commissionMin, stampRate, transferRate } = fees
+  for (const rate of [commissionRate, commissionMin, stampRate, transferRate])
+    if (!isFiniteNumber(rate) || rate < 0 || rate > 1_000_000) return null
+  return {
+    settlement,
+    priceLimitPercent,
+    lot: { min: lot.min, step: lot.step, ...(lot.max === undefined ? {} : { max: lot.max }) },
+    fees: {
+      commissionRate: commissionRate as number,
+      commissionMin: commissionMin as number,
+      stampRate: stampRate as number,
+      transferRate: transferRate as number,
+    },
+  }
+}
+
+const BEIJING = 8 * 3_600_000
+const beijingDay = (time: number) => Math.floor((time + BEIJING) / 86_400_000)
+
+/**
+ * 每根 K 线的涨跌停价与交易日序号（北京时间的日历日，周末与休市日本来就没有 K 线）。前收盘取上一个交易日最后一根的收盘价：
+ * 不是交易所口径的前收（除权除息日会差），也没法从 K 线推新股前几天不设涨跌幅，所以第一天与前收不明的天是 null（不拦）；
+ * 图上开了复权时价格是复权价，涨跌停价会跟着偏，报告里写明（页面一侧）。
+ */
+export function ashareBarLimits(
+  bars: readonly StrategyBar[],
+  tickSize: number,
+  priceLimitPercent: number | null,
+): { limits: ({ up: number; down: number } | null)[]; days: number[] } {
+  const days: number[] = []
+  const limits: ({ up: number; down: number } | null)[] = []
+  let previousClose: number | null = null
+  let lastClose: number | null = null
+  let day = Number.NaN
+  let index = -1
+  for (const bar of bars) {
+    const today = beijingDay(bar.time)
+    if (today !== day) {
+      day = today
+      index++
+      previousClose = lastClose
+    }
+    days.push(index)
+    limits.push(previousClose === null ? null : limitPrices({ priceLimitPercent }, previousClose, tickSize))
+    lastClose = bar.close
+  }
+  return { limits, days }
+}
+
+/** 日线基准（沪深 300）：取回来的日线对齐到每根 K 线；日线及更粗的图取当天的收盘，日内的图取上一个交易日的收盘（当天的还没收）。 */
+export function alignBenchmark(
+  bars: readonly { time: number }[],
+  daily: readonly { time: number; close: number }[],
+): { closes: (number | null)[]; mode: 'same-day' | 'previous-close' } {
+  const spacing = bars.length > 1 ? (bars[bars.length - 1]!.time - bars[0]!.time) / (bars.length - 1) : 86_400_000
+  const mode = spacing >= 20 * 3_600_000 ? 'same-day' : 'previous-close'
+  const closes: (number | null)[] = []
+  let at = -1
+  for (const bar of bars) {
+    const limit = beijingDay(bar.time) - (mode === 'same-day' ? 0 : 1)
+    while (at + 1 < daily.length && beijingDay(daily[at + 1]!.time) <= limit) at++
+    closes.push(at >= 0 ? daily[at]!.close : null)
+  }
+  return { closes, mode }
+}
+
 const pack = (
   bars: readonly { time: number; open: number; high: number; low: number; close: number; volume: number }[],
 ) => {
@@ -94,6 +180,42 @@ const pack = (
 const valueAt = (column: Float64Array, index: number): number | null => {
   const value = index >= 0 ? column[index] : undefined
   return value === undefined || Number.isNaN(value) ? null : value
+}
+
+type BenchmarkIn = { source: string; symbol: string }
+function readBenchmark(value: unknown): BenchmarkIn | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value) || typeof value.source !== 'string' || typeof value.symbol !== 'string') return null
+  return { source: value.source, symbol: value.symbol }
+}
+
+/** 一次最多取几根基准日线（起步值，待定，#2017）：回测最多 2 万根，日线图 2 万根是 80 年，够用；日内图取到起点前后即可。 */
+const BENCHMARK_BARS = 5000
+const BENCHMARK_TIMEOUT = 15_000
+
+async function loadBenchmark(
+  scope: ReturnType<SourceHub['scope']>,
+  benchmark: BenchmarkIn,
+  bars: readonly StrategyBar[],
+) {
+  const fail = (error: string) => ({ symbol: benchmark.symbol, error })
+  const feed = scope?.resolve(benchmark.source, scope.clock)?.feed
+  if (!feed || bars.length === 0) return fail('no_source')
+  try {
+    // 起点往前留几天：日内的图要上一个交易日的收盘；取不到的日子（周末、休市）本来就没有。
+    const daily = await feed.getBars({
+      symbol: benchmark.symbol,
+      interval: 'D',
+      start: bars[0]!.time - 10 * 86_400_000,
+      end: bars[bars.length - 1]!.time,
+      limit: BENCHMARK_BARS,
+      signal: AbortSignal.timeout(BENCHMARK_TIMEOUT),
+    })
+    if (daily.length === 0) return fail('no_bars')
+    return { symbol: benchmark.symbol, ...alignBenchmark(bars, daily) }
+  } catch (error) {
+    return { symbol: benchmark.symbol, error: 'bars', message: error instanceof Error ? error.message : String(error) }
+  }
 }
 
 export async function routeResearch(
@@ -132,10 +254,22 @@ export async function routeResearch(
       if (!bars) return reply(400, { error: 'invalid', field: 'bars' })
       const settings = readSettings(body)
       if (!settings) return reply(400, { error: 'invalid', field: 'strategy' })
+      const rules = readAshare(body)
+      if (rules === null) return reply(400, { error: 'invalid', field: 'ashare' })
+      if (rules) {
+        const { limits, days } = ashareBarLimits(bars, Number(settings.tickSize), rules.priceLimitPercent)
+        settings.ashare = { settlement: rules.settlement, lot: rules.lot, fees: rules.fees, limits, days }
+        settings.qtyStep = String(rules.lot.step)
+      }
+      const benchmark = readBenchmark(body.benchmark)
+      if (benchmark === null) return reply(400, { error: 'invalid', field: 'benchmark' })
       // 模拟成交也在脚本线程里跑（script-thread.ts），受同一个超时管住，不占服务的主线程。
-      const run = await runner.backtest(job.source, pack(bars), job.slots, job.inputs, settings)
+      const [run, aligned] = await Promise.all([
+        runner.backtest(job.source, pack(bars), job.slots, job.inputs, settings),
+        benchmark ? loadBenchmark(hub?.scope(principal) ?? null, benchmark, bars) : Promise.resolve(undefined),
+      ])
       if (!run.ok) return reply(422, { error: 'script', message: run.error })
-      return reply(200, run.result)
+      return reply(200, aligned ? { ...run.result, benchmark: aligned } : run.result)
     }
 
     // 扫描：挨个品种取 K 线、跑同一份脚本，交回最后两根的输出（条件在页面上判，上穿下穿要前一根）。

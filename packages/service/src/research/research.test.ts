@@ -7,7 +7,7 @@ import { simAdapter, SIM_SOURCE_ID } from '../dev/sim-source.ts'
 import { createService, type Service } from '../server.ts'
 import { createScope } from '../sources.ts'
 import { goodHeaders, send } from '../test-support.ts'
-import { routeResearch } from './route.ts'
+import { alignBenchmark, ashareBarLimits, routeResearch } from './route.ts'
 import { createScriptRunner } from './script-runner.ts'
 
 // 研究工作流的 HTTP 接口（#1993）：回测在 Worker 线程里跑脚本、交给回放撮合成交；扫描按品种自己取 K 线，交回最后两根的输出。
@@ -118,6 +118,89 @@ describe('研究工作流的接口', () => {
     expect(missing).toEqual({ symbol: 'X', error: 'no_source' })
   })
 
+  it('A 股约束：涨停价开盘的买单不成交，数量按 100 股取整，费用按 A 股费率；不给 ashare 就照旧成交', async () => {
+    const { post } = await start()
+    const DAY = 86_400_000
+    // 每根一天（UTC 零点就是日线的开盘时刻）：第 1 根收 13 上穿 12 → 第 2 根开盘 14.3 = 第 1 根收盘 13 × 1.1，在涨停价上。
+    const day = (index: number, open: number, close: number) => [
+      Date.UTC(2026, 8, 1) + index * DAY,
+      open,
+      Math.max(open, close),
+      Math.min(open, close),
+      close,
+      1_000_000,
+    ]
+    const bars = [day(0, 10, 10), day(1, 10, 13), day(2, 14.3, 14.3), day(3, 14.3, 14), day(4, 14, 14)]
+    const base = { source: CROSS, slots: 1, inputs: [], bars, tickSize: '0.01', qtyStep: '0' }
+    const ashare = {
+      settlement: 'T+1',
+      priceLimitPercent: 10,
+      lot: { min: 100, step: 100 },
+      fees: { commissionRate: 0.00025, commissionMin: 5, stampRate: 0.0005, transferRate: 0.00001 },
+    }
+    const blocked = await post('/research/backtest', {
+      ...base,
+      strategy: { ...strategy, initial_capital: 100_000, qty_value: 150 },
+      ashare,
+    })
+    expect(blocked.status).toBe(200)
+    expect(blocked.body.trades).toEqual([])
+    expect(blocked.body.skipped).toEqual([{ bar: 2, reason: 'limit-up' }])
+    // 关掉约束：同一份脚本、同一段 K 线，第 2 根开盘 14.3 买进。
+    const free = await post('/research/backtest', { ...base, strategy: { ...strategy, qty_value: 150 } })
+    expect(free.body.trades).toMatchObject([{ entryBar: 2, entryPrice: 14.3, quantity: 150 }])
+    // 涨停价以下：第 2 根开 13.5 买进，150 股取整成 100，佣金不足 5 元按 5 元。
+    const normal = await post('/research/backtest', {
+      ...base,
+      bars: [day(0, 10, 10), day(1, 10, 13), day(2, 13.5, 13.5), day(3, 13.5, 13.5)],
+      strategy: { ...strategy, initial_capital: 100_000, qty_value: 150 },
+      ashare,
+    })
+    expect(normal.body.trades).toMatchObject([{ entryBar: 2, entryPrice: 13.5, quantity: 100, open: true }])
+    expect((normal.body.costs as { commission: number }).commission).toBe(5)
+    expect((await post('/research/backtest', { ...base, strategy, ashare: { settlement: 'T+2' } })).status).toBe(400)
+  })
+
+  it('基准：取日线对齐到每根 K 线；取不到的写原因', async () => {
+    const { post } = await start()
+    // SIM 的行情从 SIM_EPOCH 起；K 线放在它之后第三天，前面有日线可取。
+    const bars = Array.from({ length: 4 }, (_, index) => [
+      SIM_EPOCH + 3 * 86_400_000 + index * 60_000,
+      10,
+      11,
+      9,
+      11,
+      100,
+    ])
+    const reply = await post('/research/backtest', {
+      source: CROSS,
+      slots: 1,
+      inputs: [],
+      bars,
+      strategy,
+      tickSize: '0.01',
+      qtyStep: '0',
+      benchmark: { source: SIM_SOURCE_ID, symbol: 'SIM3USDT.SIM' },
+    })
+    expect(reply.status).toBe(200)
+    // 分钟线的图：日内每根取上一个交易日的收盘（当天的还没收）；SIM 是 7×24 的，前一天一定有日线。
+    expect(reply.body.benchmark).toMatchObject({ symbol: 'SIM3USDT.SIM', mode: 'previous-close' })
+    const closes = (reply.body.benchmark as { closes: (number | null)[] }).closes
+    expect(closes).toHaveLength(4)
+    expect(closes.every((value) => typeof value === 'number')).toBe(true)
+    const none = await post('/research/backtest', {
+      source: CROSS,
+      slots: 1,
+      inputs: [],
+      bars,
+      strategy,
+      tickSize: '0.01',
+      qtyStep: '0',
+      benchmark: { source: 'nope', symbol: 'X' },
+    })
+    expect(none.body.benchmark).toEqual({ symbol: 'X', error: 'no_source' })
+  })
+
   it('编译不过、死循环超时都回 422，线程重建后还能接着跑', async () => {
     const { post } = await start({ runTimeout: 300 })
     const base = { slots: 1, inputs: [], bars: [row(0, 10, 10)], strategy, tickSize: '0.01', qtyStep: '0' }
@@ -159,5 +242,33 @@ describe('研究工作流的接口', () => {
     expect(status).toBe(403)
     expect(ran).toBe(false)
     await runner.close()
+  })
+})
+
+describe('A 股约束的纯函数', () => {
+  const DAY = 86_400_000
+  it('涨跌停价按前一个交易日最后一根的收盘算，第一天不拦；同一天的几根日序号相同', () => {
+    const t0 = Date.UTC(2026, 8, 1, 1, 30)
+    const bar = (time: number, close: number) => ({ time, open: close, high: close, low: close, close, volume: 1 })
+    const { limits, days } = ashareBarLimits(
+      [bar(t0, 10), bar(t0 + 60_000, 10.2), bar(t0 + DAY, 10.5), bar(t0 + DAY + 60_000, 10.6)],
+      0.01,
+      10,
+    )
+    expect(days).toEqual([0, 0, 1, 1])
+    expect(limits).toEqual([null, null, { up: 11.22, down: 9.18 }, { up: 11.22, down: 9.18 }])
+    expect(ashareBarLimits([bar(t0, 10), bar(t0 + DAY, 10)], 0.01, null).limits).toEqual([null, null])
+  })
+
+  it('基准对齐：日线图取当天收盘，日内图取上一个交易日收盘；起点之前没有的是 null', () => {
+    const daily = [1, 2, 3].map((close, index) => ({ time: Date.UTC(2026, 8, 1 + index), close }))
+    expect(alignBenchmark([{ time: Date.UTC(2026, 8, 1) }, { time: Date.UTC(2026, 8, 3) }], daily)).toEqual({
+      closes: [1, 3],
+      mode: 'same-day',
+    })
+    const minutes = [Date.UTC(2026, 8, 1, 2), Date.UTC(2026, 8, 2, 2), Date.UTC(2026, 8, 2, 3)].map((time) => ({
+      time,
+    }))
+    expect(alignBenchmark(minutes, daily)).toEqual({ closes: [null, 1, 1], mode: 'previous-close' })
   })
 })
