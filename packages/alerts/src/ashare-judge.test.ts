@@ -427,6 +427,13 @@ describe('板块异动', () => {
     ).toMatchObject([{ direction: 'down', value: -1.3 }])
   })
 
+  it('规则里的板块写的是名字也认：代码对不上就按名字找', () => {
+    const engine = createAshareEngine()
+    const one = sector({ targets: [{ code: '某板块', name: '某板块' }] })
+    engine.evaluate([one], input({ boards: board(0.8) }))
+    expect(engine.evaluate([one], input({ at: T0 + 6000, boards: board(1.2) }))).toHaveLength(1)
+  })
+
   it('多个板块各盯各的', () => {
     const engine = createAshareEngine()
     const one = sector({

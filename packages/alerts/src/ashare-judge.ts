@@ -160,6 +160,10 @@ function holds(condition: AshareCondition, row: MarketRow): boolean {
   return value !== null && compare(condition.op, value, condition.value)
 }
 
+/** 规则里的板块在板块表里的那一行：先认代码，代码对不上再认名字（界面上让人填名字，同名的板块只取第一个）。 */
+const boardOf = (boards: readonly BoardRow[], target: { code: string; name: string }) =>
+  boards.find((item) => item.code === target.code) ?? boards.find((item) => item.name === target.name)
+
 const isSt = (name: string) => name.toUpperCase().includes('ST')
 
 type Candidate = {
@@ -390,13 +394,14 @@ export function createAshareEngine(): AshareEngine {
       sectorHistory.clear()
     }
     if (!input.boards) return
-    const wanted = new Set(rules.flatMap((rule) => rule.targets.map((target) => target.code)))
-    for (const board of input.boards) {
-      if (!wanted.has(board.code) || board.changePercent === null) continue
-      const history = sectorHistory.get(board.code) ?? []
+    const wanted = new Map(rules.flatMap((rule) => rule.targets.map((target) => [target.code, target] as const)))
+    for (const [code, target] of wanted) {
+      const board = boardOf(input.boards, target)
+      if (!board || board.changePercent === null) continue
+      const history = sectorHistory.get(code) ?? []
       history.push([input.at, board.changePercent])
       while (history.length > 0 && history[0]![0] < input.at - HISTORY_MS) history.shift()
-      sectorHistory.set(board.code, history)
+      sectorHistory.set(code, history)
     }
   }
 
@@ -406,7 +411,7 @@ export function createAshareEngine(): AshareEngine {
     const hits: AshareHit[] = []
     const direction = rule.direction === 'down' ? 'down' : 'up'
     for (const target of rule.targets) {
-      const board = input.boards.find((item) => item.code === target.code)
+      const board = boardOf(input.boards, target)
       const stateKey = [rule.id, target.code].join(sep)
       if (!board || board.changePercent === null) continue
       const value =

@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
 // 移植自 TSP（shy3130/tick-stock-panel，MIT，commit e9dd27d）backend/tests/test_notification_adapters.py 的邮件用例
 // （STARTTLS 登录与多收件人、校验）；Python 的 monkeypatch smtplib 换成本地起一个真的 SMTP 服务（node:net、node:tls）收信，证明请求真的发出去。
-import { readFileSync } from 'node:fs'
-import { createServer, type Server, type Socket } from 'node:net'
-import { TLSSocket, createServer as createTlsServer, type TlsOptions } from 'node:tls'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { startFakeSmtp, type FakeSmtpBehaviour } from '../dev/fake-smtp.ts'
 import {
   buildMessage,
   checkEmail,
@@ -14,120 +12,15 @@ import {
   type EmailDestination,
 } from './email.ts'
 
-const key = readFileSync(new URL('../dev/test-certs/okx-proxy-key.pem', import.meta.url))
-const cert = readFileSync(new URL('../dev/test-certs/okx-proxy-cert.pem', import.meta.url))
-const tlsServerOptions: TlsOptions = { key, cert }
-
-type Mail = { from: string; to: string[]; data: string; auth: string[] }
-type Behaviour = {
-  auth?: 'PLAIN' | 'LOGIN'
-  rejectRcpt?: string
-  failAuth?: boolean
-  secure?: 'ssl' | 'starttls'
-  tempFailFirst?: boolean
-  dropAfterData?: boolean
-}
-
-const servers: Server[] = []
+const servers: { close(): void }[] = []
 afterEach(() => {
   for (const server of servers.splice(0)) server.close()
 })
 
-/** 一个最小的 SMTP 服务：按命令回应，收下的信记在 mails 里。 */
-async function smtp(behaviour: Behaviour = {}) {
-  const mails: Mail[] = []
-  const connections = { count: 0 }
-  const handle = (initial: Socket) => {
-    connections.count += 1
-    let socket: Socket = initial
-    let buffer = ''
-    let mail: Mail = { from: '', to: [], data: '', auth: [] }
-    let inData = false
-    let pendingAuth: 'user' | 'pass' | null = null
-    const say = (line: string) => socket.write(`${line}\r\n`)
-    const onData = (chunk: Buffer) => {
-      buffer += chunk.toString('utf8')
-      let index: number
-      while ((index = buffer.indexOf('\r\n')) >= 0) {
-        const line = buffer.slice(0, index)
-        buffer = buffer.slice(index + 2)
-        if (inData) {
-          if (line === '.') {
-            inData = false
-            if (behaviour.tempFailFirst && connections.count === 1) return say('451 try later')
-            mails.push(mail)
-            mail = { from: '', to: [], data: '', auth: [] }
-            say('250 queued')
-            if (behaviour.dropAfterData) socket.destroy()
-          } else mail.data += `${line.startsWith('..') ? line.slice(1) : line}\r\n`
-          continue
-        }
-        if (pendingAuth) {
-          mail.auth.push(Buffer.from(line, 'base64').toString('utf8'))
-          if (pendingAuth === 'user') {
-            pendingAuth = 'pass'
-            say('334 UGFzc3dvcmQ6')
-          } else {
-            pendingAuth = null
-            say(behaviour.failAuth ? '535 bad credentials' : '235 ok')
-          }
-          continue
-        }
-        const command = line.split(' ')[0]!.toUpperCase()
-        const rest = line.slice(line.indexOf(' ') + 1)
-        if (command === 'EHLO') {
-          const starttls = behaviour.secure === 'starttls' && !(socket instanceof TLSSocket)
-          socket.write(
-            `250-localhost\r\n${starttls ? '250-STARTTLS\r\n' : ''}250 AUTH ${behaviour.auth ?? 'PLAIN'}\r\n`,
-          )
-        } else if (command === 'STARTTLS') {
-          say('220 go ahead')
-          socket.removeListener('data', onData)
-          const secure = new TLSSocket(socket, { isServer: true, ...tlsServerOptions })
-          secure.on('data', onData)
-          socket = secure
-        } else if (command === 'AUTH') {
-          if (rest.startsWith('PLAIN ')) {
-            mail.auth.push(Buffer.from(rest.slice(6), 'base64').toString('utf8'))
-            say(behaviour.failAuth ? '535 bad credentials' : '235 ok')
-          } else {
-            pendingAuth = 'user'
-            say('334 VXNlcm5hbWU6')
-          }
-        } else if (command === 'MAIL') {
-          mail.from = /<(.*)>/.exec(rest)?.[1] ?? ''
-          say('250 ok')
-        } else if (command === 'RCPT') {
-          const to = /<(.*)>/.exec(rest)?.[1] ?? ''
-          if (to === behaviour.rejectRcpt) say('550 no such user')
-          else {
-            mail.to.push(to)
-            say('250 ok')
-          }
-        } else if (command === 'DATA') {
-          inData = true
-          say('354 go')
-        } else if (command === 'QUIT') {
-          say('221 bye')
-          socket.end()
-        } else say('502 not implemented')
-      }
-    }
-    initial.on('data', onData)
-    initial.on('error', () => {})
-    say('220 localhost ready')
-  }
-  const server =
-    behaviour.secure === 'ssl'
-      ? createTlsServer(tlsServerOptions, (socket) => {
-          socket.on('error', () => {})
-          handle(socket)
-        })
-      : createServer(handle)
-  servers.push(server)
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const port = (server.address() as { port: number }).port
-  return { port, mails, connections }
+async function smtp(behaviour: FakeSmtpBehaviour = {}) {
+  const fake = await startFakeSmtp(behaviour)
+  servers.push(fake)
+  return fake
 }
 
 const config = (port: number, patch: Partial<EmailConfig> = {}): EmailConfig => ({

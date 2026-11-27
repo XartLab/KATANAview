@@ -8,6 +8,7 @@
 // 触发都是事件（带级别），由路由决定进通知中心、推不推手机。只有主范围有这一套（测试车道没有：车道各有手动时钟，用不着）。
 
 import {
+  type AshareRule,
   applyAlertAction,
   createWatch,
   dueAlerts,
@@ -28,11 +29,18 @@ import type { InboxStore } from '../inbox/store.ts'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { SourceScope } from '../sources.ts'
 import { createRouter, sendToDestination, type Delivery, type Router } from '../alerts/router.ts'
-import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
+import {
+  createAlertStore,
+  type AlertStore,
+  type AshareError,
+  type DestinationView,
+  type HealthRule,
+} from '../alerts/store.ts'
 import { noticeText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
 import type { EmailOptions } from '../alerts/email.ts'
 import type { Silence } from '../alerts/router.ts'
 import { createScriptRunner } from '../alerts/script-runner.ts'
+import { createAshareMonitor } from './ashare-monitor.ts'
 import { createBarAlerts } from './bar-alerts.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
@@ -60,6 +68,8 @@ export type MonitorView = MonitorSnapshot & {
     silences: readonly Silence[]
     destinations: DestinationView[]
     deliveries: Delivery[]
+    /** A 股监控规则（#2169）。 */
+    ashare: readonly AshareRule[]
     /** 已升级通知（15 分钟没人确认）的价格告警 id。 */
     escalated: string[]
   }
@@ -72,6 +82,13 @@ export type MonitorService = {
   act(action: AlertAction): AlertResult
   /** 确认一条价格告警的触发：解除它的待处理事件，不再升级。找不到是 false。 */
   ack(id: string): boolean
+  /** A 股监控规则的增改删与自选分组的同步（#2169）；改了马上判一轮。 */
+  ashare: {
+    add(input: unknown): AshareRule | AshareError
+    edit(id: string, patch: unknown): AshareRule | AshareError
+    remove(id: string): boolean
+    syncGroup(group: { id: string; name: string }, symbols: readonly string[]): number
+  }
   rules: Pick<AlertStore, 'addRule' | 'removeRule'>
   silences: Pick<AlertStore, 'addSilence' | 'removeSilence'>
   destinations: Pick<AlertStore, 'addDestination' | 'removeDestination' | 'setEnabled'>
@@ -207,6 +224,10 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     })
   }
 
+  // ---- A 股监控规则的判定（#2169）----
+  const ashare = createAshareMonitor({ scope, store, events, log })
+  stops.push(ashare.close)
+
   const runner = createScriptRunner()
   const bars = createBarAlerts({
     alerts: () => store.prices().alerts,
@@ -321,6 +342,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         silences: store.silences(),
         destinations: store.destinations(),
         deliveries: router.deliveries(),
+        ashare: store.ashareRules(),
         escalated: router.escalatedKeys().map((key) => key.slice('alert.price:'.length)),
       },
     }),
@@ -337,6 +359,28 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       if (!events.open(priceKey(id))) return false
       events.resolve(priceKey(id))
       return true
+    },
+    ashare: {
+      add(input) {
+        const added = store.addAshareRule(input)
+        if (!('error' in added)) ashare.changed(added.id)
+        return added
+      },
+      edit(id, patch) {
+        const edited = store.editAshareRule(id, patch)
+        if (!('error' in edited)) ashare.changed(id)
+        return edited
+      },
+      remove(id) {
+        const removed = store.removeAshareRule(id)
+        if (removed) ashare.changed(id)
+        return removed
+      },
+      syncGroup(group, symbols) {
+        const count = store.syncAshareGroup(group, symbols)
+        if (count > 0) ashare.changed()
+        return count
+      },
     },
     rules: {
       addRule: (rule) => {
@@ -365,7 +409,10 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         },
       )
     },
-    settled: () => router.settled(),
+    settled: async () => {
+      await ashare.settled()
+      await router.settled()
+    },
     close() {
       for (const stop of stops.splice(0)) stop()
       for (const subscription of watches.values()) subscription.stop()
