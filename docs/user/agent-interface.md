@@ -46,6 +46,10 @@ k.describe()
 | `widget(widgetId)` | 某个面板实例。 |
 | `whiteboard(widgetId)` | 研究白板的内容（精简 JSON）：`elements`（类型、文字、位置、`from` / `to` 连线关系；画在形状里的文字并进形状）与还没人接受的 `proposals`（谁提的、mermaid 或元素）。不是白板面板返回 `null`。 |
 | `whiteboardImage(widgetId)` | 研究白板的截图（Promise，PNG 的 data URL，含虚线建议元素）。 |
+| `whiteboards()` | 白板文档列表（#2404，在个人偏好里，不属于哪个工作区）：`id`、`name`、元素数、建议数、最后改动。白板面板只存「看哪一份」，同一份可以同时开在面板和呈现区里。 |
+| `whiteboardDoc(id)` | 按文档编号读一份白板，格式同 `whiteboard()`；没有这份是 `null`。不用先有面板。 |
+| `whiteboardDocImage(id)` | 按文档编号取白板截图（Promise，PNG 的 data URL）；没有这份是 `null`。 |
+| `present({ kind, ref })` | **呈现**（#2404）：把东西打开给人看，像发一张图。`kind: 'whiteboard'`，`ref` 是白板文档编号；`kind: 'analysis'`，`ref` 是分析定义的 JSON。`doc`、`chart` 还没实装，返回失败。不改工作区布局、不要写权限、不进待确认，只要读权限，并在 Agent 日志里记一条。人的工作区里有「呈现区」就在那一格里替换当前呈现，没有就开浮窗；返回 `{ ok: true, id }`，`id` 是呈现出来的面板。分析卡片带「Agent · 未核对」。呈现出来的白板上你仍然只能提建议，人在上面画一笔或接受建议就会把它钉住。 |
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
 | `alerts()` | 价格提醒（跟账户走）与触发记录。 |
@@ -82,6 +86,8 @@ k.describe()
 | `switchWorkspace(workspaceId)` | 让这个窗口切到另一个工作区，跟人按 Ctrl+数字是同一条路（走路由，要拿到工作区的锁）。要切的时候返回 Promise，拿到锁、交给界面切过去以后才给出 `{ ok: true }`。工作区不存在、在另一个窗口里开着（拿不到锁）、已经是当前工作区时返回 `{ ok: false, message }`。「先问」时进待确认（不试穿），人接受才切；切走会结束当前工作区上的试穿。记日志。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
 | `exec(widgetId, { type: 'whiteboard', op: 'propose', … })` | 给研究白板提建议（Agent 对白板只有这一种写）。`mermaid`（Mermaid 文本，≤ 8000 字）、`elements`（Excalidraw 元素骨架，≤ 300 个，类型只收 `rectangle`、`diamond`、`ellipse`、`arrow`、`line`、`text` 与白板节点，见下）、`remove`（建议删掉的正式元素 id，从 `whiteboard()` 读）至少给一样，可带 `title`。返回 `{ ok: true, id }`，`id` 是建议的编号。建议在画布上是虚线半透明、标来源，**人点「接受」才生效**；Agent 交 `set` / `accept` / `reject` 一律被拒，已接受的元素也不能直接改（改 = `remove` 加新元素）。例：`exec(id, { type: 'whiteboard', op: 'propose', title: '入场计划', mermaid: 'graph TD; 突破 --> 入场; 入场 --> 止损' })`。**结论节点**（#2402）：`elements` 里放 `{ id, type: 'embeddable', x, y, customData: { katana: { kind: 'conclusion', text, sources: ['kref:…'] } } }`，`text` ≤ 4000 字，`sources` 只收 `kref:` 开头、最多 20 条；提出者与时刻由界面写，不用填。卡片节点由人在对话的工具卡上点「放到白板」放，Agent 不用交。`whiteboard()` 里节点带 `node: 'conclusion' | 'card'`，结论还带 `text`、`sources`、`decidedBy`、`decidedAt`。 |
+| `newWhiteboard(name?)` | 新建一份白板文档（#2404）。返回 `{ ok: true, id }`，`id` 是文档编号，再用 `present` 打开、`whiteboardPropose` 提建议。要写权限（面板），「先问」时进待确认。 |
+| `whiteboardPropose(id, op)` | 按文档编号给白板提建议，`op` 同上面 `exec` 的 `propose`，不用先开面板。人接受后才生效；Agent 不能改名、删除或直接改画布。 |
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`、`favorite`（收藏列表：`{ type: 'favorite', list, on }`）、`flag`（给品种打旗：`{ type: 'flag', symbols, color }`，`color` 是 `red`、`blue`、`green`、`orange`、`purple`、`cyan`、`pink` 或 `null` 摘旗，每种颜色自成一张旗标列表）；分组：`addSection`（`list`、`name?`、`before?` 插在这个品种上面）、`renameSection`、`removeSection`（`withSymbols` 为 true 连品种一起删）、`collapseSection`、`place`（`symbols` 挪进 `section`，`null` 是不分组的那一段，`before?` 插在这个品种前面）。新建、复制、加分组的结果带新的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格提醒：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新提醒的 `id`；记日志。 |

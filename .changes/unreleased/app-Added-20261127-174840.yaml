@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Presentation area and whiteboard documents.** Whiteboards are now documents you can switch, create and rename from the whiteboard panel''s menu, and the same whiteboard can be open in a panel and in the presentation area at once. Mark any cell as the presentation area and whiteboards or analysis cards opened from a chat (or presented by an Agent) appear there, replacing the previous one, with Back and Forward to step through recent ones and Pin to keep the current one. With no presentation area they open in a floating window. Type "白板：<name>" in the command line to open a whiteboard.'
+time: 2026-11-27T17:48:40.325246167+08:00
