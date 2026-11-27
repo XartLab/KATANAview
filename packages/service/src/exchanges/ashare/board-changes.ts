@@ -4,7 +4,7 @@
 // 沙箱连不上东方财富，也没法抓包核对（待核对）；我印象里 akshare 的 stock_board_change_em 用的 push2ex 的 getAllBKChanges 给的是按板块的当日汇总
 // （异动次数、最频繁的个股），没有时刻——这一条同样没核对。没有时间线，图上就没法标在哪一分钟，所以由我们自己聚合。
 // 口径（都是我们自定的，不是上游的）：
-// - 参与的板块：新浪概念板块（cn.fundFlow 的 concept 表，和 cn.boardMembers 同一家）里涨跌幅最高的 BOARD_TOP 个。成分要一个板块一个板块地取
+// - 参与的板块：新浪概念板块（cn.fundFlow 的 concept 表，和 cn.boardMembers 同一家）里涨幅前 BOARD_TOP 个加跌幅前 BOARD_TOP 个（两头各取，领跌的板块也能出现）。成分要一个板块一个板块地取
 //   （新浪限频，每页隔 5 秒，见 board-members.ts），全部几百个板块取不起。
 // - 一个板块在一分钟里「异动」：这一分钟里它至少有 MIN_STOCKS 只成分股出现个股异动。一只票在几个板块里就算在几个板块里。
 // - 方向：这些异动里偏多类（CN_CHANGE_TYPES 里 side 为 up 的）与偏空类（side 为 down 的）的条数比，多的一方；相等是 mixed。
@@ -17,7 +17,7 @@ import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable }
 import { sessionDate } from './changes.ts'
 import { createTableCache } from './table-cache.ts'
 
-/** 参与聚合的板块数（待定，见文件头）。 */
+/** 涨幅榜与跌幅榜各取几个板块参与聚合（待定，见文件头）。 */
 export const BOARD_TOP = 10
 /** 一分钟里至少几只成分股异动才算板块异动（待定，见文件头）。 */
 export const MIN_STOCKS = 3
@@ -116,9 +116,13 @@ export function createBoardChanges(options: BoardChangesOptions) {
 
   async function load(): Promise<DatasetTable> {
     const changes = await options.changes()
-    const list = [...(await options.boards())]
-      .sort((a, b) => (b.changePercent ?? -Infinity) - (a.changePercent ?? -Infinity))
-      .slice(0, BOARD_TOP)
+    const ranked = [...(await options.boards())]
+      .filter((board) => board.changePercent !== null)
+      .sort((a, b) => (b.changePercent as number) - (a.changePercent as number))
+    // 两头各取：涨幅前 BOARD_TOP 个和跌幅前 BOARD_TOP 个，领跌的板块也能出现（通达信 7-2：引发大盘上涨或下跌的领先板块）。板块不足两倍时两头会重叠，按代码去重。
+    const list = [
+      ...new Map([...ranked.slice(0, BOARD_TOP), ...ranked.slice(-BOARD_TOP)].map((b) => [b.code, b])).values(),
+    ]
     const settled = await Promise.allSettled(list.map((board) => options.members(board.code)))
     const memberships: BoardMembership[] = []
     const lost: string[] = []

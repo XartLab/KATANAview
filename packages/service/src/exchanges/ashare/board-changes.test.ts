@@ -102,13 +102,15 @@ describe('取一次', () => {
     rows: symbols.map((symbol) => ({ symbol })),
   })
 
-  it('只取涨跌幅最高的 BOARD_TOP 个板块的成分；有板块没取到成分，不参与，数量与名字写进来源', async () => {
+  it('涨幅前 BOARD_TOP 个加跌幅前 BOARD_TOP 个板块的成分，中间的不取；领跌板块的异动也出得来；没取到成分的不参与，数量与名字写进来源', async () => {
     const asked: string[] = []
-    const boards = Array.from({ length: BOARD_TOP + 3 }, (_, index) => ({
+    const total = BOARD_TOP * 2 + 3
+    const boards = Array.from({ length: total }, (_, index) => ({
       code: `b${index}`,
       name: `板块${index}`,
       changePercent: 20 - index,
     }))
+    const last = `b${total - 1}`
     const source = createBoardChanges({
       now: () => at('15:10:00'),
       changes: async () =>
@@ -116,19 +118,28 @@ describe('取一次', () => {
           change('09:35:00', 'a', 'rocket_launch', 4),
           change('09:35:01', 'b', 'rocket_launch', 4),
           change('09:35:02', 'c', 'rocket_launch', 4),
+          change('10:05:00', 'x', 'accelerate_down', -4),
+          change('10:05:01', 'y', 'accelerate_down', -4),
+          change('10:05:02', 'z', 'accelerate_down', -4),
         ]),
-      boards: async () => boards,
+      boards: async () => [...boards].reverse(),
       members: async (code) => {
         asked.push(code)
         if (code === 'b1') throw new Error('新浪限频')
-        return members(code === 'b0' ? ['a', 'b', 'c'] : ['z'])
+        if (code === 'b0') return members(['a', 'b', 'c'])
+        if (code === last) return members(['x', 'y', 'z'])
+        return members(['none'])
       },
     })
     const result = await source.query()
-    expect(asked).toHaveLength(BOARD_TOP)
+    expect(asked).toHaveLength(BOARD_TOP * 2)
+    expect(asked).toContain(`b${BOARD_TOP - 1}`)
     expect(asked).not.toContain(`b${BOARD_TOP}`)
-    expect(result.rows).toHaveLength(1)
-    expect(result.rows[0]).toMatchObject({ boardCode: 'b0', stocks: 3 })
+    expect(asked).toContain(`b${total - BOARD_TOP}`)
+    expect(asked).not.toContain(`b${total - BOARD_TOP - 1}`)
+    expect(result.rows).toHaveLength(2)
+    expect(result.rows[0]).toMatchObject({ boardCode: last, stocks: 3, direction: 'down' })
+    expect(result.rows[1]).toMatchObject({ boardCode: 'b0', stocks: 3, direction: 'up' })
     expect(result.source.incomplete).toBe('1 个板块没取到成分，不参与聚合：板块1')
     expect(result.asOf).toBe(at('15:00:00'))
   })
