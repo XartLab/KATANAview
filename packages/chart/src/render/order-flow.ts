@@ -13,8 +13,8 @@ import type { Frame } from './frame'
 
 const SMALL_RADIUS = 2
 const LARGE_MULTIPLE = 5
-/** 大圆里的字色（ATAS 默认黑字，涨跌色上看得清）。 */
-const TEXT = '#101418'
+/** 大圆（和大单指标的气泡）里的字色（ATAS 默认黑字，涨跌色上看得清）。 */
+export const BUBBLE_TEXT = '#101418'
 
 /** 这一笔的方向：主动买多是 1、主动卖多是 −1、分不出是 0（按价位明细里的主动卖量，没有时按 buyVolume）。 */
 export function tradeSide(bar: Bar): 1 | -1 | 0 {
@@ -111,7 +111,7 @@ export function drawBubble(
   ctx.fill()
   ctx.stroke()
   if (!bubble.text) return
-  ctx.fillStyle = TEXT
+  ctx.fillStyle = BUBBLE_TEXT
   ctx.fillText(bubble.text, cx, cy)
 }
 

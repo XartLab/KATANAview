@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import type { Tag } from '@katanaview/ledger'
-import { formatPercent, formatPnl, pnlClass } from '../ledger-tables/journal-view'
+import { formatPercent, formatPnlMoney, pnlClass } from '../ledger-tables/journal-view'
 import { mistakeStats } from './mistake-stats'
 import type { TripRow } from './trips-view'
 
@@ -69,10 +69,10 @@ export function MistakeStatsTable({
                 {formatPercent(row.winRate)}
               </span>
               <span role="cell" className={`is-end kc-jr-num ${pnlClass(row.trades ? row.net : null)}`}>
-                {row.trades ? formatPnl(row.net) : '—'}
+                {row.trades ? formatPnlMoney(row.net, currency) : '—'}
               </span>
               <span role="cell" className={`is-end kc-jr-num ${pnlClass(row.average)}`}>
-                {row.average ? formatPnl(row.average, 2) : '—'}
+                {row.average ? formatPnlMoney(row.average, currency) : '—'}
               </span>
             </div>
           ))}

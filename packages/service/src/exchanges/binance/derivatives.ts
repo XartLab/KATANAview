@@ -14,14 +14,10 @@
 //
 // 取回的并进本机存档（derivatives-store.ts）：币安只给最近 1 个月的持仓量，存档把取到过的留下，所以图上能往回看到的比一个月长（取过的才有）。
 
-import {
-  CRYPTO_FUNDING,
-  CRYPTO_OPEN_INTEREST,
-  WireError,
-  type DatasetRow,
-  type DatasetTable,
-} from '@katanaview/market/wire'
-import type { OpenInterestPeriod } from '@katanaview/market/wire'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/crypto'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
+import type { OpenInterestPeriod } from '@katanaview/market/wire/crypto'
 import { mergeRows, type DerivativesStore, type DerivRow } from '../derivatives-store.ts'
 import { createLimiter } from '../limiter.ts'
 import { REST_PATHS, weights } from './endpoints.ts'

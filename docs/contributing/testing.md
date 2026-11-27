@@ -5,6 +5,9 @@
   跑便宜的结构检查，再用 `vp test related` 只跑 import 图上碰得到改动的单测，每项打印耗时；没有改动就只跑全仓库的 `vp check`。
   不跑 knip、文档链接、许可证、内部名、国际化、包打包。**推送前仍要跑一次全量 `pnpm test`**，CI 也跑全量。
   `TEST_QUICK_BASE=HEAD pnpm test:quick` 把基准换成 HEAD（只看还没提交的改动）。
+  **相关单测有预算（#2232）**：先用 `scripts/list-related-tests.mjs`（vitest Node API，只列不跑）列出每个改动文件的相关测试；超过 `QUICK_TEST_FILE_BUDGET`（100，`scripts/quick-related.mjs`）个的枢纽文件
+  （经 `export *` 总出口导出的文件会让 `vitest related` 退化成近全量，2026-11-21 实测 `packages/market/src/wire/dataset.ts` 是 340 个、494 s）只跑同目录与同名的测试，汇总标「部分（超预算）」，并打印被削的枢纽文件；
+  其余改动文件照旧全跑相关测试。`TEST_QUICK_BUDGET=<n>` 覆盖预算，`0` 不设预算。
 - **单测的隔离**：`vite.config.ts` 的 `test.projects` 分两个 project。`shared` 不隔离（同一 worker 里的文件共用已求值的模块，全量约省三分之一时间），
   `isolated` 每个文件一个全新环境。依赖全局单例、`vi.mock` 状态或端口的测试放进 `ISOLATED` 列表；新测试若在 `shared` 里被别的文件带红，把它加进去，别靠放宽断言。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。
@@ -35,7 +38,7 @@
 
 | spec | 守的流程 |
 |---|---|
-| `journeys/j01-first-open.spec.ts`（3 条） | 应用启动出第一屏；一键连上模拟行情，图表、自选、市场深度有内容；新开的面板跟着联动组；数据源只有 K 线时写明缺什么数据 |
+| `journeys/j01-first-open.spec.ts`（4 条） | 应用启动出第一屏；一键连上模拟行情，图表、自选、市场深度有内容；新开的面板跟着联动组；第一次进工作区出工作区教程（跟着布局走、F6 进出、跳过后不再出、菜单里再看）；数据源只有 K 线时写明缺什么数据 |
 | `journeys/j02-watchlist-chart.spec.ts` | 搜品种加进自选，点自选换图表的品种，换周期、换图型，叠对比品种 |
 | `journeys/j03-indicators-drawings.spec.ts` | 加指标、画线，刷新后工作区里还在 |
 | `journeys/j04-order-flow.spec.ts` | 订单流盯盘：磁带、足迹、市场深度跟着同一个品种 |
@@ -43,6 +46,7 @@
 | `journeys/j08-trade-review.spec.ts` | 复盘一笔交易（另有一条 `test.fixme` 占位，等 #429 #992 #993 #994） |
 | `journeys/j09-replay-training.spec.ts`（2 条） | 开回放、跳到某一天、在回放账户里下单；下单面板空态的「开始回放」 |
 | `journeys/j12-multi-window.spec.ts` | 面板拆到新窗口，关掉再开工作区恢复 |
+| `gate.spec.ts` | 开屏页交班（#2353）：没事打开就进上次的工作区；有待确认与收件箱未读时列交班清单，点一条进工作台并跳到对应面板；服务连不上才显示连接诊断 |
 | `connect-from-empty.spec.ts` | 下单前的那一段：账户空态 → 连接窗口 → 填密钥 → 连上交易账户（对着本机的假 OKX） |
 | `settings-window.spec.ts` | 设置窗口打得开、换页、关掉、记得上次那一页 |
 

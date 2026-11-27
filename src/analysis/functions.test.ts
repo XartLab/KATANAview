@@ -8,7 +8,8 @@ import {
   subscribeSimQuotes,
   type SimClock,
 } from '@katanaview/market/sim'
-import { WireError, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { FunctionImplementation } from '@a2ui/web_core/catalog'
 import { peekValue, type Signal } from '@a2ui/web_core/reactivity'
 import { describe, expect, it, vi } from 'vite-plus/test'

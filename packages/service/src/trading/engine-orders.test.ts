@@ -5,7 +5,7 @@ import type {
   EngineOrderInstance,
   EngineOrderReply,
   EngineOrderSubmit,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/engine-orders'
 import { simAdapter } from '../dev/sim-source.ts'
 import { createManualClock } from '../dev/manual-clock.ts'
 import { createScope } from '../sources.ts'
@@ -112,6 +112,15 @@ describe('引擎下单进网关', () => {
     const { orders, instance, submit, reject } = await setup()
     await trading!.host.request('lock.set', { cid: 'lock', locked: true }, CALL)
     expect(reject(orders.handle(submit(), instance())).check).toBe('lock')
+  })
+
+  it('locked() 跟着交易锁（#1494，桥转发 instance.resume 之前问它）：锁上是 true，解锁是 false', async () => {
+    const { orders } = await setup()
+    expect(orders.locked()).toBe(false)
+    await trading!.host.request('lock.set', { cid: 'lock', locked: true }, CALL)
+    expect(orders.locked()).toBe(true)
+    await trading!.host.request('lock.set', { cid: 'unlock', locked: false }, CALL)
+    expect(orders.locked()).toBe(false)
   })
 
   it('同一个 client_order_id 重发回同一个委托号，不重复下单', async () => {

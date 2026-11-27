@@ -4,7 +4,7 @@
 // 对不上的几种：策略说有仓（long / short）账户却没有或方向反；策略说空仓账户却有仓。数量只看有没有（引擎不报策略的计划数量，不猜）。
 // 实例与策略没有显式关联（桥帧里没有 instance_id，待 k-atana 补，待核对）：先按策略号里含实例号，再按品种在实例的 symbols 里；同一品种有两个实例时两个都会算到它头上。
 
-import type { EngineInstance, EngineSnapshot, EngineStrategy } from '@katanaview/market/wire'
+import type { EngineInstance, EngineSnapshot, EngineStrategy } from '@katanaview/market/wire/engine'
 
 export type SyncState = 'synced' | 'unsynced' | 'unknown'
 

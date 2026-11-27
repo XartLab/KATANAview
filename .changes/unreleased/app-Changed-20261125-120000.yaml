@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Custom second intervals go up to 299 seconds.** In the interval menu, "Add custom…" with Seconds now accepts 1 to 299 (it was 1 to 59), and typing an interval such as `90s` on the chart works the same way. Whole minutes still turn into minute intervals (120 seconds becomes 2 minutes). Drawings set to show on all intervals stay visible on these longer second charts.'
+time: 2026-11-25T12:00:00Z

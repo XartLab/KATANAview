@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ChipGroup, EmphasisProvider, type Emphasis } from '@katana-ui/react'
 import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
@@ -9,22 +10,27 @@ import { setDisplayZone } from '../../time/current'
 import { histogram } from '../calc'
 import { formatValue, unavailable } from '../format'
 import { groupRows } from '../groups'
+import { seriesRegimes } from '../pieces'
 import { autoColumns, tableData } from '../table-rows'
 import { BarListView } from './BarListView'
-import { BucketsView } from './BucketsView'
+import { DistributionChart } from '../adapters/DistributionChart'
 import { FeedView } from './FeedView'
-import { FilterPillsView } from './FilterPillsView'
 import { SeriesView } from './SeriesView'
-import { TreemapView } from './TreemapView'
+import { MarketHeat } from '../adapters/MarketHeat'
 import { WaterfallView } from './WaterfallView'
 import { waterfallBars } from '../waterfall'
 import { GaugeView } from './GaugeView'
-import { GroupedListView } from './GroupedListView'
-import { SegmentBarView } from './SegmentBarView'
+import { GroupedTable } from '../adapters/GroupedTable'
+import { SegmentGauge } from '../adapters/SegmentGauge'
+import { KpiTile } from '../adapters/KpiTile'
+import { LcdFigure } from '../adapters/LcdFigure'
+import { MeterGauge, meterTone } from '../adapters/MeterGauge'
+import { lightOf, StatusLight } from '../adapters/StatusLight'
 import { HistogramView } from './HistogramView'
-import { ReadoutView } from './ReadoutView'
+import { BoardCellContext } from '../adapters/board-cell'
+import { ReadoutCard } from '../adapters/ReadoutCard'
 import { SparklineView } from './SparklineView'
-import { TableView } from './TableView'
+import { columnWidths, DataTable, daySections } from '../adapters/DataTable'
 
 // 停住的说明（StaleNote）要翻文案，得有 I18nProvider。
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
@@ -38,12 +44,39 @@ const textOf = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
 
 describe('分析组件的画法', () => {
   it('读数：百分比按正负上色，没有值写「—」', () => {
-    expect(renderToStaticMarkup(<ReadoutView label="24h" value={formatValue(-0.031, 'percent')} />)).toContain(
-      'kc-an-readout-value is-down">−3.10%',
-    )
+    const down = renderToStaticMarkup(<ReadoutCard label="24h" value={formatValue(-0.031, 'percent')} />)
+    expect(down).toContain('kc-an-readout is-sm is-down')
+    expect(down).toContain('−3.10%')
     expect(
-      renderToStaticMarkup(<ReadoutView label="最新价" value={formatValue(undefined, 'price')} size="lg" />),
+      renderToStaticMarkup(<ReadoutCard label="最新价" value={formatValue(undefined, 'price')} size="lg" />),
     ).toContain('is-lg')
+  })
+
+  it('看板里大字档只给报头（0059）：同一个 lg 读数在 hero 下是 display 档，standard 与 compact 下压到 title 档；单开的面板照写的画', () => {
+    const inCell = (emphasis: Emphasis) =>
+      renderToStaticMarkup(
+        <BoardCellContext value>
+          <EmphasisProvider value={emphasis}>
+            <ReadoutCard label="成交额" value={formatValue(1100, 'number')} size="lg" />
+          </EmphasisProvider>
+        </BoardCellContext>,
+      )
+    expect(inCell('hero')).toContain('kc-an-readout is-lg')
+    for (const emphasis of ['standard', 'compact'] as const) {
+      expect(inCell(emphasis)).toContain('kc-an-readout is-title')
+      expect(inCell(emphasis)).not.toContain('is-lg')
+    }
+    // 小号读数在哪都是小号；没有看板（没有分量）时 lg 仍是 lg。
+    expect(
+      renderToStaticMarkup(
+        <BoardCellContext value>
+          <ReadoutCard label="x" value={formatValue(1, 'number')} />
+        </BoardCellContext>,
+      ),
+    ).toContain('is-sm')
+    expect(renderToStaticMarkup(<ReadoutCard label="x" value={formatValue(1, 'number')} size="lg" />)).toContain(
+      'is-lg',
+    )
   })
 
   it('迷你线：按头尾涨跌上色，没数据只留「—」并在读屏里说清', () => {
@@ -72,12 +105,21 @@ describe('分析组件的画法', () => {
       { key: 'change', label: '涨跌', format: 'percent' as const },
     ]
     const html = renderToStaticMarkup(
-      <TableView columns={columns} rows={rows} onRow={() => {}} rowLabel={(row) => `换到 ${String(row.symbol)}`} />,
+      <DataTable
+        columns={columns}
+        sections={[{ key: 's', rows: rows }]}
+        onRow={() => {}}
+        rowLabel={(row) => `换到 ${String(row.symbol)}`}
+      />,
     )
-    expect(html).toContain('class="is-link" tabindex="0" aria-label="换到 SIM1USDT-PERP.SIM"')
-    expect(html).toContain('is-num is-up">+1.20%')
-    expect(renderToStaticMarkup(<TableView columns={columns} rows={rows} />)).not.toContain('is-link')
-    expect(renderToStaticMarkup(<TableView columns={columns} rows={[]} />)).toContain('class="is-empty"')
+    expect(html).toContain('aria-label="换到 SIM1USDT-PERP.SIM"')
+    expect(html).toContain('is-end is-up" style="line-height:24px">+1.20%')
+    expect(renderToStaticMarkup(<DataTable columns={columns} sections={[{ key: 's', rows: rows }]} />)).not.toContain(
+      'is-interactive',
+    )
+    expect(renderToStaticMarkup(<DataTable columns={columns} sections={[{ key: 's', rows: [] }]} />)).toContain(
+      'kc-an-table-reason',
+    )
   })
 
   it('列声明了 channel 的格子是按钮，读屏名说写哪个通道；没给 pick 时照常是字（#444）', () => {
@@ -87,27 +129,35 @@ describe('分析组件的画法', () => {
     ]
     const rows = [{ name: 'A', theme: 'Robots' }, { name: 'B' }]
     const pick = { onPick: () => {}, label: (channel: string, value: string) => `${channel} ${value}` }
-    const html = renderToStaticMarkup(<TableView columns={columns} rows={rows} pick={pick} />)
+    const html = renderToStaticMarkup(<DataTable columns={columns} sections={[{ key: 's', rows: rows }]} pick={pick} />)
     expect(html).toContain('<button type="button" class="kc-an-cell-link" aria-label="sector Robots">Robots</button>')
     // 没有值的格子不是按钮。
     expect(html.match(/kc-an-cell-link/g)).toHaveLength(1)
-    expect(renderToStaticMarkup(<TableView columns={columns} rows={rows} />)).not.toContain('kc-an-cell-link')
+    expect(renderToStaticMarkup(<DataTable columns={columns} sections={[{ key: 's', rows: rows }]} />)).not.toContain(
+      'kc-an-cell-link',
+    )
   })
 
   it('取不到时读数与表格写原因，不写「—」（#442）', () => {
     const reason = unavailable('上游超时，60 秒后重试')
-    const readout = renderToStaticMarkup(<ReadoutView label="涨停数" value={formatValue(reason, 'number')} />)
-    expect(readout).toContain('kc-an-readout-value is-unavailable">上游超时，60 秒后重试')
+    const readout = renderToStaticMarkup(<ReadoutCard label="涨停数" value={formatValue(reason, 'number')} />)
+    expect(readout).toContain('is-unavailable')
+    expect(readout).toContain('上游超时，60 秒后重试')
     const fields = [{ name: 'symbol', label: 'Symbol', type: 'text' as const, role: 'key' as const }]
     const data = tableData(unavailable('非交易日', fields))
     const table = renderToStaticMarkup(
-      <TableView columns={autoColumns(data.fields ?? [])} rows={data.rows} reason={data.reason} />,
+      <DataTable
+        columns={autoColumns(data.fields ?? [])}
+        sections={[{ key: 's', rows: data.rows }]}
+        reason={data.reason}
+      />,
     )
-    expect(table).toContain('<th scope="col">Symbol</th>')
+    expect(table).toContain('role="columnheader"')
+    expect(table).toContain('<span>Symbol</span>')
     expect(table).toContain('非交易日')
     expect(table).not.toContain('>—<')
     // 连字段说明都没有：只写原因。
-    expect(renderToStaticMarkup(<TableView columns={[]} rows={[]} reason="没有连接" />)).toContain(
+    expect(renderToStaticMarkup(<DataTable columns={[]} sections={[]} reason="没有连接" />)).toContain(
       'kc-an-table-reason">没有连接',
     )
   })
@@ -119,17 +169,21 @@ describe('分析组件的画法', () => {
     expect(data.stale).toEqual(stale)
     expect(data.reason).toBeNull()
     const table = renderToStaticMarkup(
-      <TableView columns={[{ key: 'symbol', label: 'Symbol', format: 'text' }]} rows={data.rows} stale={data.stale} />,
+      <DataTable
+        columns={[{ key: 'symbol', label: 'Symbol', format: 'text' }]}
+        sections={[{ key: 's', rows: data.rows }]}
+        stale={data.stale}
+      />,
     )
     expect(table).toContain('停在 14:32 · 上游格式变了，5 秒后重试')
-    expect(table).toContain('<td>A</td>')
+    expect(table).toContain('>A</div>')
     const held = renderToStaticMarkup(
-      <ReadoutView label="涨幅" value={formatValue({ stale, value: 0.0312 }, 'percent')} />,
+      <ReadoutCard label="涨幅" value={formatValue({ stale, value: 0.0312 }, 'percent')} />,
     )
     expect(held).toContain('+3.12%')
     expect(held).toContain('停在 14:32 · 上游格式变了')
-    const fresh = renderToStaticMarkup(<ReadoutView label="最新价" value={formatValue(12.5, 'price')} />)
-    expect(fresh).toContain('>12.5<')
+    const fresh = renderToStaticMarkup(<ReadoutCard label="最新价" value={formatValue(12.5, 'price')} />)
+    expect(fresh).toContain('12.5')
     expect(fresh).not.toContain('停在')
   })
 
@@ -159,12 +213,12 @@ describe('分析组件的画法', () => {
       fields,
       rows: [{ symbol: '600519.XSHG', price: 1500.5, changePercent: 0.1, turnoverRate: 0.035, firstSealedAt: 0 }],
     })
-    const html = renderToStaticMarkup(<TableView columns={columns} rows={data.rows} />)
-    expect(html).toContain('<td>600519.XSHG</td>')
-    expect(html).toContain('is-num">1,500.50')
-    expect(html).toContain('is-num is-up">+10.00%')
-    expect(html).toContain('is-num">3.50%')
-    expect(html).toMatch(/is-num">\d\d:\d\d:\d\d</)
+    const html = renderToStaticMarkup(<DataTable columns={columns} sections={[{ key: 's', rows: data.rows }]} />)
+    expect(html).toContain('>600519.XSHG</div>')
+    expect(html).toContain('>1,500.50</div>')
+    expect(html).toContain('is-up" style="line-height:24px">+10.00%')
+    expect(html).toContain('>3.50%</div>')
+    expect(html).toMatch(/>\d\d:\d\d:\d\d<\/div>/)
   })
 
   it('单元格的数据项：徽标按值上色，进度条按 max 填，居中条按这一列最大的绝对值（#443）', () => {
@@ -182,13 +236,27 @@ describe('分析组件的画法', () => {
       { key: 'rate', label: 'Rate', format: 'percent' as const, signed: false, item: 'bar' as const, max: 0.5 },
       { key: 'change', label: 'Change', format: 'percent' as const, item: 'centerBar' as const },
     ]
-    const html = renderToStaticMarkup(<TableView columns={columns} rows={rows} />)
+    const html = renderToStaticMarkup(<DataTable columns={columns} sections={[{ key: 's', rows: rows }]} />)
     expect(html).toContain('<span class="kc-an-badge is-up">sealed</span>')
     expect(html).toContain('<span class="kc-an-badge is-warn">broken</span>')
     expect(html).toContain('style="width:50%"></span></span><span class="kc-an-cell-num">25.00%')
     expect(html).toContain('style="width:100%"></span></span><span class="kc-an-cell-num">50.00%')
     expect(html).toContain('<span class="is-pos" style="width:50%"></span>')
     expect(html).toContain('<span class="is-neg" style="width:25%"></span>')
+  })
+
+  it('按日分组：groupBy 是毫秒时间戳，每到新的一天起一节、标题写日期', () => {
+    const day = (d: number, h: number) => Date.UTC(2026, 9, d, h)
+    const sections = daySections([{ at: day(2, 9) }, { at: day(2, 10) }, { at: day(1, 9) }], 'at', 'utc')
+    expect(sections.map((section) => section.rows.length)).toEqual([2, 1])
+    const html = renderToStaticMarkup(
+      <DataTable columns={[{ key: 'at', label: 'At', format: 'time' }]} sections={sections} />,
+    )
+    expect(html.match(/kc-an-table-group/g)).toHaveLength(2)
+    expect(html).toContain('2026-10-02')
+    expect(html).toContain('2026-10-01')
+    // 只有第一节有表头。
+    expect(html.match(/role="columnheader"/g)).toHaveLength(1)
   })
 
   it('分组列表：第一组是值最大的，标题写组名、个数与进度，淡的放组尾（#443）', () => {
@@ -199,7 +267,7 @@ describe('分析组件的画法', () => {
     ]
     const groups = groupRows(rows, { groupBy: 'tier', mutedField: 'status', mutedValues: ['missed'] })
     const html = textOf(
-      <GroupedListView
+      <GroupedTable
         columns={[{ key: 'symbol', label: 'Symbol' }]}
         groups={groups}
         template="{value} up"
@@ -211,8 +279,8 @@ describe('分析组件的画法', () => {
     expect(titles).toEqual(['2 up', '1 up'])
     expect(html).toContain('Promoted 1/4')
     expect(html).toContain('Missed · 1')
-    expect(html).toContain('class="is-muted"><td>c</td>')
-    expect(html.match(/<tbody>/g)).toHaveLength(2)
+    expect(html).toContain('is-muted')
+    expect(html.match(/kc-an-group-head/g)).toHaveLength(2)
   })
 
   it('筛选药丸：选中的 aria-pressed；单选再点选中的回到全部，多选各自开关', () => {
@@ -221,28 +289,71 @@ describe('分析组件的画法', () => {
       { label: 'Broken', value: 'broken' },
     ]
     const html = renderToStaticMarkup(
-      <FilterPillsView label="Status" options={options} value={['broken']} onValue={() => {}} />,
+      <ChipGroup label="Status" items={options} value={['broken']} selection="single" onValueChange={() => {}} />,
     )
-    expect(html).toContain('aria-pressed="false">Sealed')
-    expect(html).toContain('aria-pressed="true">Broken')
+    expect(html).toContain('aria-pressed="false"')
+    expect(html).toContain('aria-pressed="true"')
+    expect(html).toContain('Broken')
   })
 
-  it('分段条：按家数比例分段，每段写家数和占比；总数是 0 时写原因', () => {
+  it('分段条（#2192 换成多段 GaugeBar）：按家数比例分段，每段写家数和占比，warn 落到强调色；总数是 0 时写原因', () => {
     const segments = [
       { label: 'Up', value: 30, tone: 'up' as const },
       { label: 'Flat', value: 10, tone: 'neutral' as const },
+      { label: 'Broken', value: 0, tone: 'warn' as const },
       { label: 'Down', value: 60, tone: 'down' as const },
     ]
-    const html = renderToStaticMarkup(<SegmentBarView label="Breadth" segments={segments} />)
-    expect(html).toContain('class="is-up" style="flex-grow:30;flex-basis:0"')
-    expect(html).toContain('class="is-down" style="flex-grow:60;flex-basis:0"')
-    expect(html).toContain('30 · 30.0%')
-    expect(html).toContain('60 · 60.0%')
+    const html = renderToStaticMarkup(<SegmentGauge label="Breadth" segments={segments} />)
+    expect(html).toContain('k-gauge kc-an-segbar')
+    expect(html).toContain('data-tone="up" style="flex-grow:30"')
+    expect(html).toContain('data-tone="muted" style="flex-grow:10"')
+    expect(html).toContain('data-tone="down" style="flex-grow:60"')
+    expect(html).toContain('<li data-tone="up">Up 30 · 30.0%</li>')
+    expect(html).toContain('<li data-tone="accent">Broken 0 · 0.0%</li>')
+    expect(html).toContain('<li data-tone="down">Down 60 · 60.0%</li>')
     const empty = renderToStaticMarkup(
-      <SegmentBarView segments={segments.map((segment) => ({ ...segment, value: 0 }))} reason="not ready" />,
+      <SegmentGauge segments={segments.map((segment) => ({ ...segment, value: 0 }))} reason="not ready" />,
     )
-    expect(empty).not.toContain('kc-an-segbar-track')
+    expect(empty).not.toContain('k-gauge-seg')
     expect(empty).toContain('not ready')
+    // 取不到的段写「—」不当成 0；负数不是家数，同样写「—」、不算进占比；家数带千分位（#2192 独立审查）。
+    const partial = renderToStaticMarkup(
+      <SegmentGauge
+        label="Breadth"
+        segments={[
+          { label: 'Up', value: 3000, tone: 'up' },
+          { label: 'Flat', value: null, tone: 'neutral' },
+          { label: 'Down', value: -5, tone: 'down' },
+          { label: 'Broken', value: 1000, tone: 'warn' },
+        ]}
+      />,
+    )
+    expect(partial).toContain('<li data-tone="up">Up 3,000 · 75.0%</li>')
+    expect(partial).toContain('<li data-tone="muted">Flat —</li>')
+    expect(partial).toContain('<li data-tone="down">Down —</li>')
+    expect(partial).toContain('<li data-tone="accent">Broken 1,000 · 25.0%</li>')
+  })
+
+  it('分段条在看板边栏（compact）里仍写出各段：GaugeBar 的 compact 不画图例，这里自己写一行（#2192 独立审查）', () => {
+    const html = textOf(
+      <EmphasisProvider value="compact">
+        <SegmentGauge
+          label="Breadth"
+          segments={[
+            { label: 'Up', value: 30, tone: 'up' },
+            { label: 'Flat', value: null, tone: 'neutral' },
+            { label: 'Down', value: 70, tone: 'down' },
+          ]}
+        />
+      </EmphasisProvider>,
+    )
+    expect(html).toContain('data-emphasis="compact"')
+    expect(html).toContain('Breadth')
+    expect(html).toContain('<li data-tone="up">Up 30 · 30.0%</li>')
+    expect(html).toContain('<li data-tone="muted">Flat —</li>')
+    expect(html).toContain('<li data-tone="down">Down 70 · 70.0%</li>')
+    // 一行：不画轨道。
+    expect(html).not.toContain('k-gauge-track')
   })
 
   it('进度条：标出数的位置、档位词与说明；取不到时写原因、不画填充', () => {
@@ -280,24 +391,77 @@ describe('分析组件的画法', () => {
     expect(textOf(<BarListView items={[]} reason="not ready" />)).toContain('not ready')
   })
 
-  it('分好档的分布柱：柱高按最多的那档，柱顶写家数，汇总按颜色加起来', () => {
+  it('分好档的分布柱（#2192 换成 DistributionBars）：柱高按最多的那档，柱顶写家数，取不到的档写「—」，汇总按颜色加起来', () => {
     const buckets = [
       { label: '<-7%', count: 10, tone: 'down' as const },
       { label: '0', count: 5, tone: 'neutral' as const },
       { label: '0-3%', count: 20, tone: 'up' as const },
       { label: '>7%', count: 4, tone: 'up' as const },
+      { label: 'Limit', count: null, tone: 'up' as const },
     ]
     const summary = [
       { label: 'Down', tone: 'down' as const },
       { label: 'Flat', tone: 'neutral' as const },
       { label: 'Up', tone: 'up' as const },
     ]
-    const html = textOf(<BucketsView label="Breadth" buckets={buckets} summary={summary} asOf="15:00" />)
-    expect(html).toContain('kc-an-bucket-count">20</span><span class="kc-an-bucket-bar" style="height:64px"')
-    expect(html).toContain('kc-an-bucket-count">10</span><span class="kc-an-bucket-bar" style="height:32px"')
-    expect(html).toContain('Down 10')
-    expect(html).toContain(' · Up 24')
+    const html = textOf(<DistributionChart label="Breadth" buckets={buckets} summary={summary} asOf="15:00" />)
+    // 柱区默认 96px、柱顶那一行占 16px：最多的一档 80px，一半的 40px。
+    expect(html).toContain('k-dist-count">20</span><i class="k-dist-bar" style="height:80px"')
+    expect(html).toContain('k-dist-count">10</span><i class="k-dist-bar" style="height:40px"')
+    expect(html).toContain('k-dist-count">—</span><i class="k-dist-bar" style="height:0"')
+    expect(html).toContain('<span data-tone="down">Down <b>10</b></span>')
+    expect(html).toContain('<span data-tone="muted">Flat <b>5</b></span>')
+    expect(html).toContain('<span data-tone="up">Up <b>24</b></span>')
     expect(html).toContain('kc-an-buckets-time">15:00')
+    // 给空的汇总就不写那一行（涨跌分布工具靠它，#2229），柱与档名照画；一档都没有数时写原因。
+    const bare = textOf(<DistributionChart buckets={buckets} summary={[]} />)
+    expect(bare).toContain('k-dist-count">20</span>')
+    expect(bare).not.toContain('distribution-totals')
+    const missing = textOf(
+      <DistributionChart
+        buckets={buckets.map((bucket) => ({ ...bucket, count: null }))}
+        summary={summary}
+        reason="not ready"
+      />,
+    )
+    expect(missing).toContain('data-empty="true"')
+    expect(missing).toContain('not ready')
+    // 各档都读到 0（盘前、休市）也照旧画法：不画一排 0 柱和汇总，只写原因或「—」（#2192 独立审查）。
+    const zeros = textOf(
+      <DistributionChart
+        buckets={buckets.map((bucket) => ({ ...bucket, count: bucket.count === null ? null : 0 }))}
+        summary={summary}
+        reason="market closed"
+      />,
+    )
+    expect(zeros).toContain('data-empty="true"')
+    expect(zeros).toContain('market closed')
+    expect(zeros).not.toContain('k-dist-bar')
+    expect(zeros).not.toContain('distribution-totals')
+    expect(
+      textOf(<DistributionChart buckets={buckets.map((bucket) => ({ ...bucket, count: 0 }))} summary={summary} />),
+    ).toContain('<p class="k-dist-empty">—</p>')
+  })
+
+  it('分布柱的负家数跟取不到一样写「—」、不画柱、不进汇总，同分段条的口径（#2192 独立审查）', () => {
+    const html = textOf(
+      <DistributionChart
+        buckets={[
+          { label: 'Down', count: -3, tone: 'down' },
+          { label: 'Flat', count: 2, tone: 'neutral' },
+          { label: 'Up', count: 8, tone: 'up' },
+        ]}
+        summary={[
+          { label: 'Down', tone: 'down' },
+          { label: 'Flat', tone: 'neutral' },
+          { label: 'Up', tone: 'up' },
+        ]}
+      />,
+    )
+    expect(html).toContain('data-tone="down"><span class="k-dist-count">—</span><i class="k-dist-bar" style="height:0"')
+    expect(html).not.toContain('-3')
+    expect(html).toContain('<span data-tone="down">Down <b>0</b></span>')
+    expect(html).toContain('<span data-tone="up">Up <b>8</b></span>')
   })
 
   it('时间流：新的在上面，写时间、名字、类型、数值', () => {
@@ -334,6 +498,34 @@ describe('分析组件的画法', () => {
     expect(html.match(/has-detail/g)).toHaveLength(1)
   })
 
+  it('A 股的时间流：默认的本地时区下也按北京时间写（09:30 不显示成 01:30），用户选了 UTC 才听用户的', () => {
+    // 北京时间 09:30:15 = 01:30:15 UTC；测试进程的时区是 UTC，全局显示时区默认是「本地」。
+    const rows = [{ at: Date.parse('2026-09-30T09:30:15+08:00'), name: 'A', kind: 'rocket_launch' }]
+    const feed = (exchangeZone: string | null) =>
+      textOf(<FeedView rows={rows} fields={{ time: 'at', name: 'name', type: 'kind' }} exchangeZone={exchangeZone} />)
+    expect(feed(null)).toContain('kc-an-feed-time">01:30:15')
+    expect(feed('Asia/Shanghai')).toContain('kc-an-feed-time">09:30:15')
+    setDisplayZone('utc')
+    expect(feed('Asia/Shanghai')).toContain('kc-an-feed-time">01:30:15')
+    setDisplayZone('America/New_York')
+    expect(feed('Asia/Shanghai')).toContain('kc-an-feed-time">21:30:15')
+  })
+
+  it('A 股的表：时刻列（首封）默认按北京时间写；不带交易所时区的表跟全局', () => {
+    const columns = [
+      { key: 'name', label: '名称', format: 'text' as const },
+      { key: 'firstSealedAt', label: '首封', format: 'clock' as const },
+    ]
+    const rows = [{ name: 'A', firstSealedAt: Date.parse('2026-09-30T09:30:15+08:00') }]
+    const table = (exchangeZone?: string | null) =>
+      textOf(<DataTable columns={columns} sections={[{ key: 's', rows }]} exchangeZone={exchangeZone} />)
+    expect(table()).toContain('>01:30<')
+    expect(table('Asia/Shanghai')).toContain('>09:30<')
+    expect(table('Asia/Shanghai')).not.toContain('>01:30<')
+    setDisplayZone('utc')
+    expect(table('Asia/Shanghai')).toContain('>01:30<')
+  })
+
   it('序列图：一条线一条柱同一纵轴，跨 0 画 0 线，图例写名字', () => {
     const html = textOf(
       <SeriesView
@@ -352,28 +544,84 @@ describe('分析组件的画法', () => {
     expect(textOf(<SeriesView labels={[]} series={[]} reason="not ready" />)).toContain('not ready')
   })
 
-  it('市场热图：一格一只票，颜色按档，色例七格（#443 第三批）', () => {
+  it('序列图的状态带（#2192，RegimeStrip）：连着同一状态的几行并成一段，跟线共用横轴；没有段就不画', () => {
+    const rows = [{ mood: 'cold' }, { mood: 'cold' }, { mood: 'hot' }]
+    const regimes = seriesRegimes(rows, {
+      field: 'mood',
+      states: [
+        { value: 'cold', label: 'Cold' },
+        { value: 'hot', label: 'Hot', color: 3 },
+      ],
+    })
+    const series = [{ label: 'Score', kind: 'line' as const, values: [10, 20, 30] }]
+    const labels = ['2026-10-01', '2026-10-02', '2026-10-03']
+    const html = textOf(<SeriesView labels={labels} series={series} regimes={{ ...regimes, label: 'Mood' }} />)
+    // 三个点在 0、50%、100%：前两行一段（让半格到 75%），第三行从 75% 到头。
+    expect(html).toContain('role="img" aria-label="Mood"')
+    expect(html).toContain('data-state="cold" style="left:0%;width:75%;background-color:var(--series-1)"')
+    expect(html).toContain('data-state="hot" style="left:75%;width:25%;background-color:var(--series-3)"')
+    expect(html).toContain('<span class="k-regime-name">Cold</span>')
+    const none = seriesRegimes([{ mood: 'odd' }], { field: 'mood', states: [{ value: 'cold', label: 'Cold' }] })
+    expect(textOf(<SeriesView labels={['a']} series={series} regimes={{ ...none, label: 'Mood' }} />)).not.toContain(
+      'k-regime',
+    )
+  })
+
+  it('序列图只有一个点、只有线时，状态带占满整条（#2192 独立审查）：不然起止都落在正中、段宽是 0，只剩图例', () => {
+    const regimes = seriesRegimes([{ mood: 'hot' }], { field: 'mood', states: [{ value: 'hot', label: 'Hot' }] })
+    const html = textOf(
+      <SeriesView
+        labels={['2026-10-01']}
+        series={[{ label: 'Score', kind: 'line', values: [10] }]}
+        regimes={{ ...regimes, label: 'Mood' }}
+      />,
+    )
+    expect(html).toContain('data-state="hot" style="left:0%;width:100%;background-color:var(--series-1)"')
+  })
+
+  it('序列图的状态带跟柱对齐（#2192 独立审查）：有柱时第 i 行占第 i 根柱那一格，不按折线的点排', () => {
+    const regimes = seriesRegimes([{ mood: 'cold' }, { mood: 'hot' }, { mood: 'hot' }, { mood: 'hot' }], {
+      field: 'mood',
+      states: [
+        { value: 'cold', label: 'Cold' },
+        { value: 'hot', label: 'Hot', color: 3 },
+      ],
+    })
+    const html = textOf(
+      <SeriesView
+        labels={['a', 'b', 'c', 'd']}
+        series={[{ label: 'Count', kind: 'bar', values: [1, 2, 3, 4] }]}
+        regimes={{ ...regimes, label: 'Mood' }}
+      />,
+    )
+    // 四根柱各占四分之一：第一行在第一格（0 到 25%），后三行在后三格；按折线排会是 0 到 16.7%。
+    expect(html).toContain('data-state="cold" style="left:0%;width:25%;background-color:var(--series-1)"')
+    expect(html).toContain('data-state="hot" style="left:25%;width:75%;background-color:var(--series-3)"')
+  })
+
+  it('市场热图：一格一只票，按板块分块，工具条有大小、颜色（#2192 换成 MarketHeatmap）', () => {
     const rows = [
       { name: 'A', cap: 600, change: 0.031, sector: 'Tech' },
       { name: 'B', cap: 300, change: -0.012, sector: 'Tech' },
       { name: 'C', cap: 100, change: 0, sector: 'Banks' },
     ]
     const html = textOf(
-      <TreemapView
+      <MarketHeat
         rows={rows}
         nameField="name"
         sizes={[{ label: 'Cap', field: 'cap' }]}
         colors={[{ label: 'Change', field: 'change' }]}
         groups={[{ label: 'Sector', field: 'sector' }]}
-        labels={{ size: 'Size', color: 'Color', group: 'Group', sameSize: 'Same', noGroup: 'None', back: 'Back' }}
       />,
     )
-    expect(html.match(/kc-an-treemap-cell /g)).toHaveLength(3)
-    expect(html).toContain('kc-an-treemap-cell is-step3')
-    expect(html).toContain('kc-an-treemap-cell is-step-1')
-    expect(html).toContain('kc-an-treemap-cell is-step0')
-    expect(html.match(/kc-an-treemap-head/g)).toHaveLength(2)
-    expect(html.match(/<li class="is-step/g)).toHaveLength(7)
+    for (const name of ['A', 'B', 'C']) expect(html).toContain(`>${name}<`)
+    expect(html).toContain('Tech')
+    expect(html).toContain('Banks')
+    expect(
+      renderToStaticMarkup(
+        <MarketHeat rows={[]} nameField="name" sizes={[]} colors={[]} groups={[]} reason="没有连接" />,
+      ),
+    ).toContain('没有连接')
   })
 
   it('瀑布：柱顶写数（起点终点写总数，中间带正负号），柱下写名字', () => {
@@ -384,5 +632,244 @@ describe('分析组件的画法', () => {
     )
     expect(html).toContain('<span>Start</span><span>Fees</span><span>End</span>')
     expect(html.match(/<rect /g)).toHaveLength(3)
+  })
+})
+
+// 组件卡的画法（#669）：Readout 的 lcd、Gauge 的 meter / needle / sync、Sparkline 的 tile、Badge 的 light，各由 KatanaUI 的件画。
+describe('组件卡的画法（#669）', () => {
+  it('读数窗（LCDReadout）：点阵小标签、LCD 数，带正负的按涨跌上色；没有数写「—」，原因写在下面那行', () => {
+    const html = textOf(
+      <LcdFigure label="NAV" shown={formatValue(0.025, 'percent')} present note="since open" cite={<i>cite</i>} />,
+    )
+    expect(html).toContain('<span class="k-lcd tone-up"><span class="t">NAV</span><span class="v">+2.50%</span>')
+    expect(html).toContain('<span class="n">since open</span>')
+    expect(html).toContain('<i>cite</i>')
+    const missing = textOf(
+      <LcdFigure label="NAV" shown={formatValue(unavailable('not ready'), 'percent')} present={false} note="x" />,
+    )
+    expect(missing).toContain('k-lcd is-empty')
+    expect(missing).toContain('<span class="v">—</span><span class="n">not ready</span>')
+  })
+
+  it('仪表（Meter）：点阵条按位置填，指针形态落在刻度上；过了 warnAbove 转琥珀、低于 dangerBelow 转红、取不到是停用', () => {
+    expect(meterTone(0.9, { warnAbove: 0.8 })).toBe('warn')
+    expect(meterTone(0.1, { dangerBelow: 0.3 })).toBe('danger')
+    expect(meterTone(0.5, { warnAbove: 0.8, dangerBelow: 0.3 })).toBe('accent')
+    expect(meterTone(null, {})).toBe('off')
+    const bar = textOf(
+      <MeterGauge
+        label="Load"
+        shown={formatValue(0.72, 'percent', { signed: false })}
+        share={0.72}
+        display="bar"
+        tone="accent"
+        markShare={0.9}
+        markLabel="Limit"
+        level="Warm"
+      />,
+    )
+    expect(bar).toContain('k-meter is-bar" data-tone="accent"')
+    expect(bar).toContain('k-meter-fill" style="width:72%"')
+    expect(bar).toContain('k-meter-mark" style="left:90%"')
+    expect(bar).toContain('k-meter-value">72.00%')
+    expect(bar).toContain('kc-an-badge is-neutral">Warm')
+    const needle = textOf(
+      <MeterGauge label="RS" shown={formatValue(25, 'number')} share={0.25} display="gauge" tone="danger" />,
+    )
+    expect(needle).toContain('k-meter is-gauge')
+    expect(needle).toContain('data-tone="danger"')
+    expect(needle).toContain('k-meter-pin" style="left:calc(6px + (100% - 12px) * 0.25)"')
+    const sync = textOf(
+      <MeterGauge
+        label="Paper"
+        shown={formatValue(0.4, 'percent', { signed: false })}
+        share={0.4}
+        display="sync"
+        tone="accent"
+      />,
+    )
+    expect(sync).toContain('k-meter-big">40.00%')
+  })
+
+  it('KPI 瓦片（SparkTile）：标签、数、迷你线、带符号的变化；少于两个数线的位置写「—」', () => {
+    const html = textOf(
+      <KpiTile
+        label="NAV"
+        shown={formatValue(1.25, 'number')}
+        present
+        series={[1, 1.1, 1.25]}
+        change={0.012}
+        threshold={1.2}
+      />,
+    )
+    expect(html).toContain('k-spark-tile-tag">NAV')
+    expect(html).toContain('k-spark-tile-value">1.25')
+    expect(html).toContain('k-spark-tile-line is-series')
+    expect(html).toContain('k-spark-tile-limit')
+    expect(html).toContain('+1.20%')
+    const empty = textOf(
+      <KpiTile label="NAV" shown={formatValue(undefined)} present={false} series={[1]} lowerIsBetter />,
+    )
+    expect(empty).toContain('k-spark-tile-value is-empty">—')
+    expect(empty).toContain('k-spark-tile-chart is-empty')
+  })
+
+  it('指示灯（StatusLED）：灯配着字，读屏只读字一遍（灯对读屏藏起来）', () => {
+    const html = textOf(<StatusLight text="Locked" state="warn" />)
+    expect(html).toContain(
+      '<span aria-hidden="true"><span class="k-led warn" role="img" aria-label="Locked"></span></span><span>Locked</span>',
+    )
+    expect(textOf(<StatusLight text="Idle" state="off" />)).toContain(
+      '<span aria-hidden="true"><span class="k-led" role="img" aria-label="Idle">',
+    )
+  })
+
+  it('指示灯的取值只认 light 自己列的键：constructor、toString、__proto__ 这类原型上的名字都熄（#669 独立审查）', () => {
+    const light = { locked: 'warn', open: 'ok' } as const
+    expect(lightOf(light, 'locked')).toBe('warn')
+    expect(lightOf(light, 'open')).toBe('ok')
+    for (const text of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'unknown'])
+      expect(lightOf(light, text), text).toBe('off')
+  })
+
+  it('停住的值（决策记录 0037）：读数窗、仪表、瓦片照最后一次的数画，下面写停在什么时候和原因（#669 独立审查）', () => {
+    setDisplayZone('utc')
+    const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: serverProblem('上游格式变了') }
+    const lcd = textOf(<LcdFigure label="NAV" shown={formatValue({ stale, value: 0.025 }, 'percent')} present />)
+    expect(lcd).toContain('<span class="v">+2.50%</span>')
+    expect(lcd).toContain('停在 14:32 · 上游格式变了')
+    const meter = textOf(
+      <MeterGauge
+        label="Load"
+        shown={formatValue({ stale, value: 0.72 }, 'percent', { signed: false })}
+        share={0.72}
+        display="bar"
+        tone="accent"
+      />,
+    )
+    expect(meter).toContain('k-meter-value">72.00%')
+    expect(meter).toContain('停在 14:32 · 上游格式变了')
+    const tile = textOf(
+      <KpiTile label="NAV" shown={formatValue({ stale, value: 1.25 }, 'number')} present series={[1, 1.25]} />,
+    )
+    expect(tile).toContain('k-spark-tile-value">1.25')
+    expect(tile).toContain('停在 14:32 · 上游格式变了')
+    // 没停住的不写。
+    expect(textOf(<LcdFigure label="NAV" shown={formatValue(0.025, 'percent')} present />)).not.toContain('停在')
+  })
+
+  it('默认的进度条收到停住的值也写停住（#669 第二轮独立审查）：条照最后一次的数画，下面写停在什么时候和原因，不像现价', () => {
+    setDisplayZone('utc')
+    const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: serverProblem('上游格式变了') }
+    const html = textOf(
+      <GaugeView
+        label="Seal rate"
+        value={formatValue({ stale, value: 0.72 }, 'percent', { signed: false })}
+        share={0.72}
+      />,
+    )
+    expect(html).toContain('kc-an-gauge-value">72.00%')
+    expect(html).toContain('style="width:72%"')
+    expect(html).toContain('停在 14:32 · 上游格式变了')
+    expect(
+      textOf(<GaugeView label="Seal rate" value={formatValue(0.72, 'percent', { signed: false })} share={0.72} />),
+    ).not.toContain('停在')
+  })
+
+  it('仪表停住时不按阈值转琥珀、红，换成停用的灰（#669 第二轮独立审查）', () => {
+    const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: serverProblem('上游格式变了') }
+    for (const tone of ['warn', 'danger'] as const) {
+      const held = textOf(
+        <MeterGauge
+          label="Load"
+          shown={formatValue({ stale, value: 0.9 }, 'percent', { signed: false })}
+          share={0.9}
+          display="bar"
+          tone={tone}
+        />,
+      )
+      expect(held, tone).toContain('data-tone="off"')
+      expect(held, tone).not.toContain(`data-tone="${tone}"`)
+    }
+    // 没停住的照阈值的颜色。
+    expect(
+      textOf(
+        <MeterGauge
+          label="Load"
+          shown={formatValue(0.9, 'percent', { signed: false })}
+          share={0.9}
+          display="bar"
+          tone="warn"
+        />,
+      ),
+    ).toContain('data-tone="warn"')
+  })
+
+  it('指针形态不画刻度线，读屏也不说有刻度线；点阵条照旧画（#669 第二轮独立审查）', () => {
+    const needle = textOf(
+      <MeterGauge
+        label="RS"
+        shown={formatValue(25, 'number')}
+        share={0.25}
+        display="gauge"
+        tone="accent"
+        markShare={0.5}
+        markLabel="Limit"
+      />,
+    )
+    expect(needle).not.toContain('k-meter-mark')
+    expect(needle).not.toContain('Limit')
+    const bar = textOf(
+      <MeterGauge
+        label="RS"
+        shown={formatValue(25, 'number')}
+        share={0.25}
+        display="bar"
+        tone="accent"
+        markShare={0.5}
+        markLabel="Limit"
+      />,
+    )
+    expect(bar).toContain('k-meter-mark" style="left:50%"')
+    expect(bar).toContain('(Limit 50%)')
+  })
+
+  it('瓦片没写标题时，读屏说走势，不留空名字加冒号（#669 独立审查）', () => {
+    const empty = textOf(<KpiTile label="" shown={formatValue(undefined)} present={false} series={[]} />)
+    expect(empty).toContain('没有走势数据')
+    expect(empty).not.toContain('：没有走势数据')
+    expect(textOf(<KpiTile label="" shown={formatValue(1)} present series={[1, 2, 3]} />)).toContain('走势，3 个点')
+  })
+})
+
+describe('表格列宽按内容算（#2192）', () => {
+  const column = (key: string, label: string, format?: 'text' | 'percent') => ({ key, label, format })
+  const grid = (texts: Record<string, string[]>) =>
+    Object.entries(texts).map(([id, list]) => ({
+      id,
+      type: 'text' as const,
+      text: (item: { index: number }) => list[item.index] ?? '',
+    }))
+  const items = [0, 1].map((index) => ({ index, row: {}, muted: false }))
+
+  it('数字列比默认的 100 窄，文字列至少放得下 4 个汉字，跟着格子里最长的字走', () => {
+    const widths = columnWidths(
+      [column('name', '名称', 'text'), column('chg', '涨跌幅', 'percent'), column('big', '成交额', 'percent')],
+      grid({ name: ['沪', '模拟沪主板'], chg: ['+1.2%', '-10.00%'], big: ['1.2B', '306.3M'] }),
+      items,
+      'compact',
+    )
+    expect(widths[1]).toBeLessThan(100)
+    expect(widths[0]).toBeGreaterThanOrEqual(12 * 4 + 14)
+    expect(widths[2]).toBeGreaterThan(widths[1] - 30)
+  })
+
+  it('格子里的字更长，列就更宽；看板的紧凑档比单放的窄', () => {
+    const cols = [column('v', '值', 'percent')]
+    const short = columnWidths(cols, grid({ v: ['1', '2'] }), items, 'default')[0] ?? 0
+    const long = columnWidths(cols, grid({ v: ['1', '123,456,789.00'] }), items, 'default')[0] ?? 0
+    const tight = columnWidths(cols, grid({ v: ['1', '123,456,789.00'] }), items, 'compact')[0] ?? 0
+    expect(long).toBeGreaterThan(short)
+    expect(tight).toBeLessThan(long)
   })
 })

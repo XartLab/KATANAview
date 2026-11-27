@@ -13,8 +13,8 @@
 // 重连：断开期间错过的柱，连上以后用 REST 从最后一根的开盘时间起补（同一根被替换）。
 
 import { feedText } from './feed-text.ts'
-import type { Bar, BarsRequest } from '@katanaview/market'
-import type { ServedStatusListener } from '@katanaview/market/wire'
+import type { Bar, BarsRequest } from '@katanaview/market/datafeed'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { BARS_PAGE_MAX, FIRST_TIME, MAX_BARS_PER_CALL, alpacaTimeframe } from './endpoints.ts'
 import type { CredentialSource } from './credentials.ts'
 import { subscribeLive } from './live.ts'

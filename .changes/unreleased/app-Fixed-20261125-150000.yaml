@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Protective orders on an OKX demo account now match what was filled.** When a bracket entry was only partly filled (for example 0.04 of 0.1) and the rest was cancelled, the take-profit and stop-loss were still sized at 0.1. They are now sent as one OCO pair without a fixed size, so the exchange protects only the filled quantity, and the order table and chart lines show that quantity."
+time: 2026-11-25T15:00:00Z

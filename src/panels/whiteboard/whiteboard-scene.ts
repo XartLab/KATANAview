@@ -35,6 +35,31 @@ export function remapIds(elements: readonly BoardElement[], rewrite: Rewriter): 
   })
 }
 
+/** 画布当前看到的那一块：滚动偏移、缩放、画布像素宽高（Excalidraw 的 appState 里叫 scrollX、scrollY、zoom.value、width、height）。 */
+export type Viewport = { scrollX: number; scrollY: number; zoom: number; width: number; height: number }
+
+/**
+ * 视口中心在场景里的坐标。Excalidraw 的换算是 场景 = 屏幕 / zoom - scroll（它自己的 viewportCoordsToSceneCoords，
+ * 2026-11-25 读 excalidraw 源码 packages/common 的 viewportCoordsToSceneCoords），屏幕取画布的中点。
+ */
+export const viewportCenter = (view: Viewport) => ({
+  x: view.width / 2 / view.zoom - view.scrollX,
+  y: view.height / 2 / view.zoom - view.scrollY,
+})
+
+/** 品种便签的大小（场景单位）。 */
+export const NOTE_SIZE = { width: 240, height: 90 }
+
+/** 品种便签的元素骨架：中心落在 center（贴在视口中心，照 Excalidraw 粘贴放视口中心的做法）。 */
+export const noteSkeleton = (text: string, center: { x: number; y: number }) => ({
+  type: 'rectangle',
+  x: center.x - NOTE_SIZE.width / 2,
+  y: center.y - NOTE_SIZE.height / 2,
+  width: NOTE_SIZE.width,
+  height: NOTE_SIZE.height,
+  label: { text },
+})
+
 /** 一组元素的外框；空组给 null。线、箭头的点是相对 x、y 的，外框取 x、y、宽、高，够用来摆位置。 */
 export function bounds(elements: readonly BoardElement[]) {
   let box: { minX: number; minY: number; maxX: number; maxY: number } | null = null

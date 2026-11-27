@@ -6,12 +6,8 @@
 
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
-import {
-  checkParams,
-  parseParamsSchema,
-  type EngineInstanceCommand,
-  type EngineInstanceState,
-} from '@katanaview/market/wire'
+import { checkParams, parseParamsSchema } from '@katanaview/market/wire/engine-params'
+import { type EngineInstanceCommand, type EngineInstanceState } from '@katanaview/market/wire/engine'
 
 type Frame = Record<string, unknown>
 
@@ -323,6 +319,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
           source: 'panel',
           // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 照抄 k-atana bridge.py 记的原文，不是界面文案
           reason: reason || 'panel stop (未填)',
+          // 照 k-atana bridge.py（#965）：回执 ok 记 requested，不 ok 记 failed；不回执（silent）也算没停成。
+          outcome: fake.ack.mode === 'ok' ? 'requested' : 'failed',
         })
       }
       if (fake.ack.mode === 'silent') return

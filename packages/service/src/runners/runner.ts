@@ -7,7 +7,7 @@
 // 为什么不用 tasks/（定时的 Agent 运行）：它的运行是模型流，形状不同；这里只借它「起步值待定 + 测量票」的写法。
 
 import { randomUUID } from 'node:crypto'
-import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { createResultCache } from './cache.ts'
 import { RunnerError, reasonOf } from './errors.ts'
 import type { RunnerEntry } from './manifest.ts'

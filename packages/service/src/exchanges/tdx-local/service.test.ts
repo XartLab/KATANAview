@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本地通达信连接器整条打在手造的样本目录上：目录分类、K 线的数值与时间（手算）、合成周期、坏文件、没配置 / 路径坏的能力声明、实时按文件变化重读。
 // 样本按 format.ts 的布局手写（test-support.ts），没有任何真实行情文件。
-import { textOf } from '@katanaview/market/wire'
+import { textOf } from '@katanaview/market/wire/message'
 import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

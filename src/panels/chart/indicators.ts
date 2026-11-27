@@ -2,6 +2,7 @@
 import { i18n } from '@lingui/core'
 import { PINE_CATALOG, studyDef } from '@katanaview/chart'
 import { otherNames } from '../../i18n/names'
+import type { SearchMarket } from '../kit/search-market'
 import { PINE_BUNDLED } from './pine-bundled'
 import { PINE_TITLES } from './pine-titles'
 
@@ -681,18 +682,30 @@ const BY_REF = new Map(INDICATORS.map((item) => [item.ref, item]))
 export const indicatorDef = (ref: string) => BY_REF.get(ref)
 
 /** 指标还差什么数据才能算：已有计算实现的（只要 K 线，或 K 线自带的主动买入量）不差；订单流要逐笔；盘口与热力要 L2；外部数据单列。 */
-/** 外部数据的名字，现读当前界面语言（显式 id indicator.requires.<数据>）。 */
-const REQUIRES_NAME: Record<'open-interest', () => string> = {
+/** 指标还要什么数据：逐笔成交、L2 盘口、外部的持仓量；只要 K 线的是 null。 */
+export type DataNeed = 'tape' | 'book' | 'open-interest'
+
+/** 数据的名字，现读当前界面语言（显式 id indicator.requires.<数据>）。 */
+const NEED_NAME: Record<DataNeed, () => string> = {
+  tape: () => i18n._({ id: 'indicator.requires.tape', message: '逐笔' }),
+  book: () => 'L2',
   'open-interest': () => i18n._({ id: 'indicator.requires.open-interest', message: '持仓量' }),
 }
 
-export function requirementOf(item: IndicatorDef): string | null {
+export const needName = (need: DataNeed): string => NEED_NAME[need]()
+
+export function needOf(item: IndicatorDef): DataNeed | null {
   // 持仓量有了计算实现，但数据要永续合约才有，所以外部数据先于「有实现」判断。
-  if (item.external) return REQUIRES_NAME[item.external]()
+  if (item.external) return item.external
   if (studyDef(item.ref)) return null
   if (item.category === 'technical') return null
-  if (item.category === 'book' || item.category === 'heat') return 'L2'
-  return i18n._({ id: 'indicator.requires.tape', message: '逐笔' })
+  if (item.category === 'book' || item.category === 'heat') return 'book'
+  return 'tape'
+}
+
+export function requirementOf(item: IndicatorDef): string | null {
+  const need = needOf(item)
+  return need === null ? null : needName(need)
 }
 
 /** alias 是只靠别的写法（英文原名、中文源文、ref）命中时命中的那个，列表里显示「匹配 …」；靠名字命中是 null。 */
@@ -726,11 +739,22 @@ export type IndicatorPreset = {
   readonly title: string
   readonly purpose: string
   refs: readonly string[]
+  /** 只在这个市场的品种上列出（通达信常用只在 A 股）；不写是各市场都列。 */
+  readonly market?: 'cn'
+  /** 要逐笔或 L2 才用得上的订单流组合：A 股语境里收起（#2271）。 */
+  readonly orderFlow?: boolean
 }
 
-const preset = (id: string, title: () => string, purpose: () => string, refs: readonly string[]): IndicatorPreset => ({
+const preset = (
+  id: string,
+  title: () => string,
+  purpose: () => string,
+  refs: readonly string[],
+  extra: { market?: 'cn'; orderFlow?: boolean } = {},
+): IndicatorPreset => ({
   id,
   refs,
+  ...extra,
   get title() {
     return title()
   },
@@ -746,18 +770,21 @@ export const PRESETS: readonly IndicatorPreset[] = [
     () => i18n._({ id: 'study.preset.delta-divergence.title', message: 'Delta 背离' }),
     () => i18n._({ id: 'study.preset.delta-divergence.description', message: '看价格新高新低时主动买卖跟不跟' }),
     ['cvd', 'delta', 'delta-turnaround'],
+    { orderFlow: true },
   ),
   preset(
     'absorption',
     () => i18n._({ id: 'study.preset.absorption.title', message: '吸收与衰竭' }),
     () => i18n._({ id: 'study.preset.absorption.description', message: '找大单被吃掉、推不动的价位' }),
     ['absorption', 'exhaustion', 'stacked-imbalance', 'unfinished-auction'],
+    { orderFlow: true },
   ),
   preset(
     'big-money',
     () => i18n._({ id: 'study.preset.big-money.title', message: '大单追踪' }),
     () => i18n._({ id: 'study.preset.big-money.description', message: '跟踪大资金进出与成交节奏' }),
     ['big-trades', 'adaptive-big-trades', 'speed-of-tape'],
+    { orderFlow: true },
   ),
   preset(
     'value-area',
@@ -770,6 +797,7 @@ export const PRESETS: readonly IndicatorPreset[] = [
     () => i18n._({ id: 'study.preset.book-pressure.title', message: '市场深度压力' }),
     () => i18n._({ id: 'study.preset.book-pressure.description', message: '挂单墙与市场深度力量的变化' }),
     ['depth-of-market', 'dom-power', 'heat-market-pressure'],
+    { orderFlow: true },
   ),
   preset(
     'classic',
@@ -777,4 +805,23 @@ export const PRESETS: readonly IndicatorPreset[] = [
     () => i18n._({ id: 'study.preset.classic.description', message: '只要 K 线，不需要订单流数据' }),
     ['ema', 'bollinger', 'rsi', 'macd'],
   ),
+  preset(
+    'tdx-common',
+    () => i18n._({ id: 'study.preset.tdx-common.title', message: '通达信常用' }),
+    () => i18n._({ id: 'study.preset.tdx-common.description', message: '均线、MACD、KDJ、布林带、成交量' }),
+    ['sma', 'macd', 'kdj', 'bollinger', 'volume'],
+    { market: 'cn' },
+  ),
 ]
+
+/**
+ * 「发现」页按品种所在市场排的常用组合（#2271）。A 股：通达信常用、经典技术在前，要逐笔 / L2 的订单流组合收进 folded（界面上折起来、可展开）；
+ * 别的市场：照 PRESETS 的次序全部列出，不列 A 股专用的组合。市场的判法与品种检索共用（searchMarket）。
+ */
+export function presetsFor(market: SearchMarket): { shown: IndicatorPreset[]; folded: IndicatorPreset[] } {
+  if (market !== 'cn') return { shown: PRESETS.filter((item) => item.market === undefined), folded: [] }
+  const front = ['tdx-common', 'classic']
+  const rank = (item: IndicatorPreset) => (front.includes(item.id) ? front.indexOf(item.id) : front.length)
+  const ordered = [...PRESETS].sort((a, b) => rank(a) - rank(b))
+  return { shown: ordered.filter((item) => !item.orderFlow), folded: ordered.filter((item) => item.orderFlow) }
+}

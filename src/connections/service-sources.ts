@@ -16,23 +16,22 @@ import { i18n } from '@lingui/core'
 import { translateMessage, translateText } from '../i18n/translate-message'
 import { now } from './clock'
 import { msg } from '@lingui/core/macro'
+import { setRuntimeVenues } from '@katanaview/market/catalog'
+import { createRemoteSource, endReplay, setReplay, type RemoteOptions } from '@katanaview/market/wire/remote'
 import {
-  createRemoteSource,
-  endReplay,
   hasCapability,
   servesAdjusted,
   servesBars,
-  setReplay,
   sourceInfoSchema,
   type CapabilityId,
-  type Link,
-  type RemoteOptions,
-  type RemoteSource,
   type SourceInfo,
-  textOf as sourceTextOf,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/protocol'
+import { type Link } from '@katanaview/market/wire/link'
+import { type RemoteSource } from '@katanaview/market/wire/source'
+import { textOf as sourceTextOf } from '@katanaview/market/wire/message'
 import type { Datafeed } from '@katanaview/chart'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
+import { feedTraffic, type FeedTraffic } from './feed-traffic'
 import { createServiceLink, type ServiceLink } from './service-link'
 import { sourceHealth, type SourceFailure, type SourceHealth } from './source-health'
 import type { DataSource } from './source-types'
@@ -53,6 +52,13 @@ function missingOf(info: SourceInfo): Partial<Record<CapabilityId, string>> {
       missing[id] = capability.reason ? sourceTextOf(capability.reason.text) : '服务没有说原因'
   }
   return missing
+}
+
+/** 服务声明的原生 K 线周期：列了清单的，清单里去掉合成的；「任何周期」（'all'）与没声明的没有这个字段。 */
+function nativeBarsOf(info: SourceInfo): Pick<DataSource, 'nativeBars'> {
+  const intervals = info.capabilities.bars?.intervals
+  if (!intervals || intervals === 'all') return {}
+  return { nativeBars: intervals.list.filter((id) => !intervals.synthesized.includes(id)) }
 }
 
 // 账户与交易有自己的通道与提示（#405），这里只看行情类能力。
@@ -97,13 +103,20 @@ export type ServiceSources = {
   watch(): () => void
   /** Worker：主线程发来的清单。 */
   set(infos: readonly SourceInfo[]): void
+  /**
+   * 这个线程收到过服务的清单没有（空清单也算）。没收到之前，用户登记的场所（只在清单里）还认不得，
+   * 刷新页面后存着的自定义场所品种据此显示「正在连接」，不是「无此品种」。
+   */
+  received(): boolean
 }
 
 export function createServiceSources(
   service: Pick<ServiceLink, 'link'>,
   health: Pick<SourceHealth, 'get' | 'subscribe'> = sourceHealth,
+  traffic: Pick<FeedTraffic, 'track'> = feedTraffic,
 ): ServiceSources {
-  const link: Link = service.link
+  // 行情订阅的条数与最近一帧数据的时刻在这里数（feed-traffic.ts）：日志面板的「行情源」摘要读它。
+  const link: Link = traffic.track(service.link)
   let infos: readonly SourceInfo[] = []
   // 清单变了才重造数组：界面用 useSyncExternalStore 读它，每次返回新数组会无限重渲染。
   let listed: readonly DataSource[] = []
@@ -111,6 +124,7 @@ export function createServiceSources(
   const replays = new Map<string, DataSource>()
   const remotes = new Map<string, RemoteSource>()
   const listeners = new Set<() => void>()
+  let receivedList = false
 
   const remoteFor = (info: SourceInfo, options: RemoteOptions = {}): RemoteSource => {
     const key = `${info.id}|${options.replay ?? ''}`
@@ -148,6 +162,7 @@ export function createServiceSources(
       ...(offline === undefined ? {} : { offline }),
       ...(failure ? { failure } : {}),
       adjust: servesAdjusted(info),
+      ...nativeBarsOf(info),
       ...(info.replayHistory ? { replayHistory: info.replayHistory } : {}),
       ...extra,
     }
@@ -173,6 +188,8 @@ export function createServiceSources(
       }
     }
     infos = parsed
+    receivedList = true
+    setRuntimeVenues(parsed.flatMap((info) => info.venues))
     const sources = [...built.values()].map((item) => item.source)
     if (sources.length !== listed.length || sources.some((source, index) => source !== listed[index])) listed = sources
     for (const listener of listeners) listener()
@@ -273,6 +290,7 @@ export function createServiceSources(
       }
     },
     set,
+    received: () => receivedList,
     watch() {
       let channel: { close(): void } | null = null
       const open = () => {

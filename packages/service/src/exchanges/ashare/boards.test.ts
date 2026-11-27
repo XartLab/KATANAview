@@ -2,7 +2,9 @@
 // 板块行情与涨跌分布（#629）：解析（字段对应、排名、十一档的分法、三个综指相加）、取不到的几种原因、翻页，
 // 以及整个连接器打在假上游上取一次。不连外网。
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { CN_BOARDS, CN_BREADTH, WireError, type ServiceClock } from '@katanaview/market/wire'
+import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { createBoards, parseBoardsPage, parseFenbu, parseUlist, rankBoards } from './boards.ts'

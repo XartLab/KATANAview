@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { querySimCnHistory } from '../packages/market/src/sim/index.ts'
 import { openPanel } from './support'
 
 // A 股的内置工具（#448）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -21,8 +22,7 @@ async function open(page: Page, tool: string, extra: Partial<Parameters<typeof o
 }
 
 /** 表身的数据行（不算分组标题行）。 */
-const dataRows = (scope: Page | Locator) =>
-  scope.locator('.kc-an-table tbody tr:not(.kc-an-group):not(.kc-an-subgroup)')
+const dataRows = (scope: Page | Locator) => scope.locator('.kc-an-grid [data-row]')
 
 async function choose(page: Page, select: string, option: string) {
   await page.getByRole('combobox', { name: select }).click()
@@ -32,18 +32,19 @@ async function choose(page: Page, select: string, option: string) {
 test('ashare-tools-breadth', async ({ page }) => {
   await open(page, 'cn-market-breadth', { height: 900 })
   // 九只主要指数，涨跌幅带正负号。
-  const indices = page.locator('.kc-an-table').first().locator('tbody tr')
+  const indices = page.locator('.kc-an-grid').first().locator('[data-row]')
   await expect(indices).toHaveCount(9)
   await expect(indices.first()).toContainText(/[+−]\d+\.\d\d%/)
-  // 涨跌家数三段、十一档分布，柱顶都是家数。
+  // 涨跌家数三段、十一档分布，柱顶都是家数；家数带千分位（1,950）。
   await expect(page.locator('.kc-an-segbar-legend').first().locator('li')).toHaveText([
-    /上涨\s*\d+ · \d+\.\d%/,
-    /平盘\s*\d+ · \d+\.\d%/,
-    /下跌\s*\d+ · \d+\.\d%/,
+    /上涨\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
+    /平盘\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
+    /下跌\s*\d{1,3}(,\d{3})* · \d+\.\d%/,
   ])
-  const counts = page.locator('.kc-an-bucket-count')
+  // 分布柱是 KatanaUI 的 DistributionBars（#2192）：柱顶的家数带千分位。
+  const counts = page.locator('[data-slot="distribution-bin"] .k-dist-count')
   await expect(counts).toHaveCount(11)
-  for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d+$/)
+  for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d{1,3}(,\d{3})*$/)
   // 情绪分：总分是 0 到 100 的整数，档位写成界面上的字；六个维度各有一个数，没有哪个是「—」。
   const gauges = page.locator('.kc-an-gauge')
   await expect(gauges).toHaveCount(7)
@@ -68,19 +69,19 @@ test('ashare-tools-ladder', async ({ page }) => {
   expect(tiers.length).toBeGreaterThan(1)
   expect(tiers).toEqual([...tiers].sort((a, b) => b - a))
   // 最高板的读数就是最上面那一组。
-  const height = page.locator('.kc-an-readout').filter({ hasText: '最高板' }).locator('.kc-an-readout-value')
+  const height = page.locator('.kc-an-readout').filter({ hasText: '最高板' }).locator('[data-slot="metric-value"]')
   await expect(height).toHaveText(String(tiers[0]))
-  await expect(page.locator('.kc-an-readout').filter({ hasText: '封板率' }).locator('.kc-an-readout-value')).toHaveText(
-    /^\d+\.\d%$/,
-  )
+  await expect(
+    page.locator('.kc-an-readout').filter({ hasText: '封板率' }).locator('[data-slot="metric-value"]'),
+  ).toHaveText(/^\d+\.\d%$/)
   // 状态写成界面上的字，不是编号。
-  const badges = list.locator('tbody .kc-an-badge')
+  const badges = list.locator('.kc-an-badge')
   const states = await badges.allTextContents()
   expect(states.length).toBeGreaterThan(0)
   for (const state of states) expect(['封住', '炸板', '跌停', '没涨停']).toContain(state)
   expect(new Set(states).size).toBeGreaterThan(1)
   // 点「封住」：只剩封住的行；再点回到全部。
-  const rows = list.locator('tbody tr:not(.kc-an-group):not(.kc-an-subgroup)')
+  const rows = list.locator('[data-row]')
   const before = await rows.count()
   const sealed = page.getByRole('button', { name: '封住' })
   await sealed.click()
@@ -96,14 +97,14 @@ test('ashare-tools-pools', async ({ page }) => {
   await open(page, 'cn-limit-pools')
   const rows = dataRows(page)
   await expect(rows.first()).toBeVisible()
-  const limitUp = await rows.locator('td:first-child').allTextContents()
+  const limitUp = await rows.locator('[data-col]:first-child').allTextContents()
   expect(limitUp.length).toBeGreaterThan(0)
   // 涨停池每行有涨跌幅和连板数。
   await expect(rows.first()).toContainText(/\+\d+\.\d\d%/)
   // 换成炸板池：表里换了一批票。
   await choose(page, '池子', '炸板')
   await expect
-    .poll(async () => (await rows.locator('td:first-child').allTextContents()).join())
+    .poll(async () => (await rows.locator('[data-col]:first-child').allTextContents()).join())
     .not.toBe(limitUp.join())
   await expect(rows.first()).toBeVisible()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
@@ -118,15 +119,16 @@ test('ashare-tools-boards', async ({ page }) => {
   const column = headers.findIndex((text) => text.includes('涨跌'))
   expect(column).toBeGreaterThanOrEqual(0)
   const changes = await rows.evaluateAll(
-    (trs, index) => trs.map((tr) => parseFloat((tr.children[index]?.textContent ?? '').replace('−', '-'))),
+    (rows, index) =>
+      rows.map((row) => parseFloat((row.querySelectorAll('[data-col]')[index]?.textContent ?? '').replace('−', '-'))),
     column,
   )
   expect(changes.length).toBeGreaterThan(1)
   expect(changes).toEqual([...changes].sort((a, b) => b - a))
-  const concepts = await rows.locator('td:first-child').allTextContents()
+  const concepts = await rows.locator('[data-col]:first-child').allTextContents()
   await choose(page, '板块类型', '行业')
   await expect
-    .poll(async () => (await rows.locator('td:first-child').allTextContents()).join())
+    .poll(async () => (await rows.locator('[data-col]:first-child').allTextContents()).join())
     .not.toBe(concepts.join())
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
@@ -144,7 +146,8 @@ test('ashare-tools-changes', async ({ page }) => {
   expect(times).toEqual([...times].sort().reverse())
   // 只看涨跌停：只剩封板、开板四类，条数变少。
   await choose(page, '看哪一类', '涨跌停（封板、开板）')
-  await expect.poll(() => types.count()).toBeLessThan(all.length)
+  // 换下拉的瞬间列表会先空一下再出新的：只等「变少」会读到这个 0（CI 上两次都读到 0），要等到有行、且比全部少。
+  await expect.poll(async () => (await types.count()) > 0 && (await types.count()) < all.length).toBe(true)
   const limits = await types.allTextContents()
   expect(limits.length).toBeGreaterThan(0)
   for (const type of limits) expect(['封涨停板', '打开涨停板', '封跌停板', '打开跌停板']).toContain(type)
@@ -163,11 +166,11 @@ test('ashare-tools-dragon-tiger', async ({ page }) => {
   const seats = page.locator('#pane2')
   const rows = dataRows(board)
   await expect(rows.first()).toBeVisible()
-  await expect(seats.locator('.kc-an-table')).toHaveCount(0)
-  const name = (await rows.first().locator('td:first-child').textContent())!.trim()
+  await expect(seats.locator('.kc-an-grid')).toHaveCount(0)
+  const name = (await rows.first().locator('[data-col]:first-child').textContent())!.trim()
   expect(name.length).toBeGreaterThan(0)
   await rows.first().click()
-  const sides = seats.locator('tbody .kc-an-badge')
+  const sides = seats.locator('.kc-an-badge')
   await expect(sides.first()).toBeVisible()
   const shown = new Set(await sides.allTextContents())
   expect(shown).toEqual(new Set(['买入榜', '卖出榜']))
@@ -180,8 +183,8 @@ test('ashare-tools-dragon-tiger', async ({ page }) => {
 /** 表里某一行（按第一格的字找）的第 n 格文字。 */
 const cell = (page: Page, name: string, column: number) =>
   dataRows(page)
-    .filter({ has: page.locator('td:first-child', { hasText: name }) })
-    .locator('td')
+    .filter({ has: page.locator('[data-col]:first-child', { hasText: name }) })
+    .locator('[data-col]')
     .nth(column)
 
 test('ashare-tools-overseas', async ({ page }) => {
@@ -191,7 +194,7 @@ test('ashare-tools-overseas', async ({ page }) => {
   await expect(rows.first()).toContainText('Sim Dow Jones')
   await expect(rows.first()).toContainText('+0.65%')
   // 每一项有自己的报价时刻：月-日 时:分，最后一格。
-  for (const time of await rows.locator('td:last-child').allTextContents())
+  for (const time of await rows.locator('[data-col]:last-child').allTextContents())
     expect(time).toMatch(/^\d\d-\d\d \d\d:\d\d$/)
   await expect(cell(page, 'Sim VIX', 0)).toBeVisible()
   await expect(
@@ -221,21 +224,21 @@ test('ashare-tools-futures', async ({ page }) => {
   await choose(page, '排序', '3 日涨幅')
   await expect(rows.first()).toContainText('Sim rebar')
   await expect(rows.last()).toContainText('Sim lithium carbonate')
-  await expect(rows.last().locator('td').nth(3)).toHaveText('—')
-  await expect(rows.last().locator('td').nth(2)).toContainText('%')
+  await expect(rows.last().locator('[data-col]').nth(3)).toHaveText('—')
+  await expect(rows.last().locator('[data-col]').nth(2)).toContainText('%')
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
 test('ashare-tools-futures-oi', async ({ page }) => {
   await open(page, 'cn-futures-oi', { height: 760 })
-  const tables = page.locator('.kc-an-table')
-  const summary = tables.first().locator('tbody tr')
+  const tables = page.locator('.kc-an-grid')
+  const summary = tables.first().locator('[data-row]')
   await expect(summary).toHaveCount(2)
-  await expect(summary.first().locator('td:first-child')).toHaveText('IF2611')
-  await expect(summary.first().locator('td').nth(2)).toHaveText(/^[+−]\d/)
+  await expect(summary.first().locator('[data-col]:first-child')).toHaveText('IF2611')
+  await expect(summary.first().locator('[data-col]').nth(2)).toHaveText(/^[+−]\d/)
   await choose(page, '品种', '中证 500（IC）')
-  await expect(summary.first().locator('td:first-child')).toHaveText('IC2611')
-  await expect(tables.nth(1).locator('tbody tr').first()).toContainText('Sim Securities A')
+  await expect(summary.first().locator('[data-col]:first-child')).toHaveText('IC2611')
+  await expect(tables.nth(1).locator('[data-row]').first()).toContainText('Sim Securities A')
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -244,7 +247,7 @@ test('ashare-tools-announcements', async ({ page }) => {
   const rows = dataRows(page)
   await expect(rows).toHaveCount(4)
   // 新的在上面：时间列从晚到早。
-  const times = await rows.locator('td:first-child').allTextContents()
+  const times = await rows.locator('[data-col]:first-child').allTextContents()
   expect(times).toEqual([...times].sort().reverse())
   await choose(page, '范围', '增减持')
   await expect(rows).toHaveCount(2)
@@ -264,14 +267,187 @@ test('ashare-tools-auction', async ({ page }) => {
   const rows = dataRows(board)
   await expect(rows.first()).toBeVisible()
   // 读数是算出来的：竞价总额是非零的数，高开家数加低开家数不超过明细行数。
-  const readouts = board.locator('.kc-an-readout-value')
+  const readouts = board.locator('[data-slot="metric-value"]')
   await expect(readouts.first()).toHaveText(/^\d/)
   const [up, down] = (await readouts.allTextContents()).slice(1).map(Number)
   expect(up + down).toBeLessThanOrEqual(await rows.count())
   // 有的行没有「09:20 后新增」：是「—」，不是 0。
-  await expect(board.locator('tbody td').filter({ hasText: /^—$/ }).first()).toBeVisible()
-  await expect(seats.locator('.kc-an-table')).toHaveCount(0)
+  await expect(board.locator('[data-col]').filter({ hasText: /^—$/ }).first()).toBeVisible()
+  await expect(seats.locator('.kc-an-grid')).toHaveCount(0)
   await rows.filter({ hasText: '模拟沪主板' }).click()
-  await expect(seats.locator('tbody .kc-an-badge').first()).toBeVisible()
+  await expect(seats.locator('.kc-an-badge').first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 盘面补齐（#2167）：情绪走势、区间涨跌、RPS、百日新高、新浪板块与板块成分。数取模拟行情（packages/market/src/sim/cn-history.ts），
+// 期望值用同一份夹具函数算（querySimCnHistory），不手抄数。断言的是用户看得见的：表里的行与次序、缺存档那天写「—」与原因、下拉换了榜单跟着换、点板块成分跟着换。
+// 夹具与页面同源，夹具空了两边一起空、测试照样过（#2181 独立审）：所以每个测试另有一条不从夹具来的断言（行数、柱数写死，或要求非空），
+// 存档不写时会红。
+
+const sim = { now: () => EVENING }
+const simRows = async (dataset: string, params: Record<string, unknown> = {}) =>
+  (await querySimCnHistory(sim, dataset, params)).rows
+
+/**
+ * 情绪走势图里画了几根柱：图是 vega 画在 canvas 上的，柱用 --seq-300 的点阵填（实心行是这个颜色的纯色像素，plot-dots.ts），
+ * 一列里有这种颜色的像素就是柱身，连着的列算一根。轴、网格与底色是别的颜色。
+ */
+const plotBars = (page: Page) =>
+  page.locator('.kc-an-plot canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const probe = document.createElement('canvas').getContext('2d')!
+    probe.fillStyle = getComputedStyle(canvas).getPropertyValue('--seq-300').trim()
+    probe.fillRect(0, 0, 1, 1)
+    const [r, g, b] = probe.getImageData(0, 0, 1, 1).data
+    const { width, height } = canvas
+    const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+    let bars = 0
+    let inside = false
+    for (let x = 0; x < width; x++) {
+      let hit = false
+      for (let y = 0; y < height && !hit; y++) {
+        const at = (y * width + x) * 4
+        hit = Math.abs(data[at] - r) <= 2 && Math.abs(data[at + 1] - g) <= 2 && Math.abs(data[at + 2] - b) <= 2
+      }
+      if (hit && !inside) bars++
+      inside = hit
+    }
+    return bars
+  })
+
+test('ashare-tools-sentiment-history', async ({ page }) => {
+  await open(page, 'cn-sentiment-history', { height: 900 })
+  const rows = dataRows(page)
+  // 不从夹具来的两条：默认近 30 个交易日，30 行；模拟源只有倒数第二天没存档（cn-history.ts 文件头），图上画 29 根柱、那一天空着。
+  // 存档一天都没写时柱是 0 根，这里红（验收的「存档不写，走势图空态红」）。
+  await expect(rows).toHaveCount(30)
+  await expect.poll(() => plotBars(page)).toBe(29)
+  const expected = await simRows('cn.sentimentHistory', { days: 30 })
+  await expect(rows).toHaveCount(expected.length)
+  // 新的在上面：日期从晚到早。
+  const dates = await rows.locator('[data-col]:first-child').allTextContents()
+  expect(dates).toEqual(expected.map((row) => String(row.date)).reverse())
+  // 缺存档的那一天：行在（横轴不少一天），各列是「—」不是 0，原因写在最后一格。是新的往下第二行。
+  const gap = expected.find((row) => row.limitUp === null)!
+  const gapRow = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: String(gap.date) }) })
+  await expect(gapRow).toHaveCount(1)
+  await expect(rows.nth(1).locator('[data-col]').first()).toHaveText(String(gap.date))
+  await expect(gapRow.locator('[data-col]').nth(1)).toHaveText('—')
+  await expect(gapRow.locator('[data-col]').nth(8)).toHaveText('—')
+  await expect(gapRow.locator('[data-col]').last()).toContainText('No archive')
+  // 有存档的那天，涨停家数就是夹具里的数。
+  const full = expected.at(-1)!
+  const fullRow = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: String(full.date) }) })
+  await expect(fullRow.locator('[data-col]').nth(1)).toHaveText(String(full.limitUp))
+  // 换成近 90 个交易日：行数跟着换。
+  await choose(page, '区间', '近 90 个交易日')
+  await expect(rows).toHaveCount(90)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-period-rank', async ({ page }) => {
+  await open(page, 'cn-period-rank', { height: 520 })
+  const names = async () =>
+    (await dataRows(page).locator('[data-col]:first-child').allTextContents()).map((text) => text.trim())
+  const rankOf = async (days: string, side: 'up' | 'down') => {
+    const rows = await simRows('cn.periodRank', { days })
+    return (side === 'up' ? rows : [...rows].reverse()).map((row) => String(row.name))
+  }
+  await expect(dataRows(page).first()).toBeVisible()
+  expect(await names()).toEqual(await rankOf('5', 'up'))
+  // 区间涨幅从高到低：第一行最高、最后一行最低。
+  // browser-practice-allow brittle-locator: 列次序就是表头次序（名称、最新、区间涨幅），按列读整列的值
+  const changes = await dataRows(page).locator('[data-col]:nth-child(4)').allTextContents()
+  const numeric = changes.map((text) => Number(text.replace('−', '-').replace('%', '')))
+  expect(numeric).toEqual([...numeric].sort((a, b) => b - a))
+  // 换成 20 日、跌幅榜：次序按夹具重排，不是原来那一份。
+  await choose(page, '区间', '20 日')
+  await choose(page, '榜单', '跌幅榜')
+  await expect.poll(names).toEqual(await rankOf('20', 'down'))
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-rps', async ({ page }) => {
+  await open(page, 'cn-rps', { height: 560, width: 980 })
+  const all = await simRows('cn.rps')
+  const rows = dataRows(page)
+  // 经典 87 的一线红：RPS 50、120、250 任一条达到 87 的票（上市不满一年的那只 RPS 250 是空的，不会因为它入池）。
+  await choose(page, '阈值', '经典 87/87/87')
+  await choose(page, '红线', '一线红')
+  await choose(page, '范围', '全部')
+  const red = (row: (typeof all)[number], need: number) =>
+    [row.rps50, row.rps120, row.rps250].filter((value) => typeof value === 'number' && value >= 87).length >= need
+  // 不从夹具来的：一线红里有票（夹具空了也会红）。
+  await expect(rows.first()).toBeVisible()
+  await expect(rows).toHaveCount(all.filter((row) => red(row, 1)).length)
+  // 三线红更严：入池的只数不多于一线红，且每一行三个 RPS 都在 87 以上。
+  await choose(page, '红线', '三线红')
+  await expect(rows).toHaveCount(all.filter((row) => red(row, 3)).length)
+  // browser-practice-allow brittle-locator: 要读的是 RPS 50 / 120 / 250 这三列，列次序就是表头次序
+  for (const text of await rows.locator('[data-col]:nth-child(n+3):nth-child(-n+5)').allTextContents())
+    expect(Number(text)).toBeGreaterThanOrEqual(87)
+  // RPS 250 是空的那一只：在「全部」一线红里那一格写「—」，不是 0。
+  await choose(page, '红线', '一线红')
+  const noYear = all.find((row) => row.rps250 === null)!
+  if (red(noYear, 1))
+    await expect(
+      rows
+        .filter({ hasText: String(noYear.name) })
+        .locator('[data-col]')
+        .nth(4),
+    ).toHaveText('—')
+  // 今日新入池：和前一个交易日比，前一天没达到、今天达到的。
+  await choose(page, '显示', '今日新入池')
+  const enters = all.filter((row) => {
+    const now = [row.rps50, row.rps120, row.rps250].filter((value) => typeof value === 'number' && value >= 87).length
+    const before = [row.prevRps50, row.prevRps120, row.prevRps250].filter(
+      (value) => typeof value === 'number' && value >= 87,
+    )
+    return now >= 1 && row.prevRps250 !== null && before.length < 1
+  })
+  await expect(rows).toHaveCount(enters.length)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-new-high', async ({ page }) => {
+  await open(page, 'cn-new-high')
+  const expected = await simRows('cn.newHigh')
+  const rows = dataRows(page)
+  // 不从夹具来的：这一天有创新高的票（夹具空了也会红）。
+  await expect(rows.first()).toBeVisible()
+  await expect(rows).toHaveCount(expected.length)
+  expect((await rows.locator('[data-col]:first-child').allTextContents()).map((text) => text.trim())).toEqual(
+    expected.map((row) => String(row.name)),
+  )
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-board-members', async ({ page }) => {
+  // 新浪板块表里点一行，同一联动组里的「板块成分」换成那个板块的票；没点之前是空表与提示。
+  await open(page, 'cn-sina-boards', {
+    width: 760,
+    height: 380,
+    group: 'A',
+    peer: { settings: { tool: 'cn-board-members' } },
+    sync: { sector: true },
+  })
+  const boards = page.locator('#pane')
+  const members = page.locator('#pane2')
+  await expect(dataRows(boards).first()).toBeVisible()
+  await expect(members.getByText('先在「新浪板块」里点一个板块')).toBeVisible()
+  const first = await simRows('cn.boardMembers', { board: '机器人' })
+  await dataRows(boards).filter({ hasText: '机器人' }).click()
+  // 不从夹具来的：点了板块，成分表有票（夹具空了也会红）。
+  await expect(dataRows(members).first()).toBeVisible()
+  await expect(dataRows(members)).toHaveCount(first.length)
+  expect(
+    (await dataRows(members).locator('[data-col]:first-child').allTextContents()).map((text) => text.trim()),
+  ).toEqual(first.map((row) => String(row.name)))
+  // 换另一个板块：成分换成另一半票。
+  const second = await simRows('cn.boardMembers', { board: '半导体' })
+  await dataRows(boards).filter({ hasText: '半导体' }).click()
+  await expect(dataRows(members)).toHaveCount(second.length)
+  expect(
+    (await dataRows(members).locator('[data-col]:first-child').allTextContents()).map((text) => text.trim()),
+  ).toEqual(second.map((row) => String(row.name)))
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })

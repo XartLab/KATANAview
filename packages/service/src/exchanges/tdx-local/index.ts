@@ -8,9 +8,11 @@
 // provider 的 unavailable 回 not_configured / error 带原因（置灰、取数时报它），不回空目录、不回空 K 线冒充。
 // 文件格式的出处与待核对处见 format.ts。这个目录里的东西只给本地通达信用。
 
-import { withResample } from '@katanaview/market'
-import type { Bar, BarsRequest } from '@katanaview/market'
-import { WireError, type Message, type Reason, type ServedStatusListener } from '@katanaview/market/wire'
+import { withResample } from '@katanaview/market/resample-feed'
+import type { Bar, BarsRequest } from '@katanaview/market/datafeed'
+import { WireError, type Reason } from '@katanaview/market/wire/protocol'
+import { type Message } from '@katanaview/market/wire/message'
+import { type ServedStatusListener } from '@katanaview/market/wire/source'
 import type { AshareProvider } from '../ashare/routing.ts'
 import { createBars, NATIVE_INTERVALS } from './bars.ts'
 import { createDirectory } from './directory.ts'

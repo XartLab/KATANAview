@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
-import { clearHistoryCache, historyCacheStatus, type HistoryCacheStatus } from '@katanaview/market/wire'
+import { clearHistoryCache, historyCacheStatus } from '@katanaview/market/wire/remote'
+import { type HistoryCacheStatus } from '@katanaview/market/wire/protocol'
 import { serviceLink } from '../connections/service-sources'
 import { Button } from '../ui/Button'
 import { bytesText } from './history-cache-view'

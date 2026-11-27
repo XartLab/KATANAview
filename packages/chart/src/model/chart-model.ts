@@ -32,6 +32,18 @@ export type StudyState = {
   tick: number
   view: string
 }
+
+/** 指标的输出在副图上有没有东西画：线、带、水平线、水平带、背景、表格（标记、HUD 卡都画在主图上，不算）。 */
+export function hasPaneOutput(output: StudyOutput): boolean {
+  return (
+    output.plots.length > 0 ||
+    output.bands.length > 0 ||
+    output.levels.length > 0 ||
+    output.levelBands.length > 0 ||
+    output.backgrounds !== undefined ||
+    output.table !== undefined
+  )
+}
 /**
  * collapsed：这一格现在收成细条（自己折叠了，或别的格最大化了），layoutPanes 时算好。
  * 副图有两种：放指标的（study 不是 null）和放序列的（series 为真，序列的 options.pane 指到它）；主图两样都不是。
@@ -384,33 +396,32 @@ export class ChartModel {
   }
 
   /**
-   * 窗格跟着指标和序列走：主图 + 每个不叠加的指标一格，按指标的先后，再加上序列要的副图（按序列加的先后，排在指标的后面）；
+   * 窗格跟着指标和序列走：主图 + 每个占副图的指标一格（studyOwnsPane），按指标的先后，再加上序列要的副图（按序列加的先后，排在指标的后面）；
    * 还在的格保留自己的价格轴与高度。
    */
   private buildPanes() {
     const panes = new Map(this.panes.map((pane) => [pane.id, pane]))
-    const taken = new Set(this.studies.filter((state) => !state.def.overlay).map((state) => state.spec.id))
+    const owners = this.studies.filter((state) => this.studyOwnsPane(state))
+    const taken = new Set(owners.map((state) => state.spec.id))
     const seriesPanes = [...new Set(this.added.flatMap((series) => seriesPaneId(series.options) ?? []))].filter(
       (id) => !taken.has(id),
     )
     this.panes = [
       this.mainPane,
-      ...this.studies
-        .filter((state) => !state.def.overlay)
-        .map((state): PaneState => {
-          const kept = panes.get(state.spec.id)
-          return kept
-            ? { ...kept, study: state }
-            : {
-                id: state.spec.id,
-                price: new PriceScale(STUDY_SCALE),
-                stretch: STUDY_STRETCH,
-                box: { top: 0, height: 0 },
-                study: state,
-                series: false,
-                collapsed: false,
-              }
-        }),
+      ...owners.map((state): PaneState => {
+        const kept = panes.get(state.spec.id)
+        return kept
+          ? { ...kept, study: state }
+          : {
+              id: state.spec.id,
+              price: new PriceScale(STUDY_SCALE),
+              stretch: STUDY_STRETCH,
+              box: { top: 0, height: 0 },
+              study: state,
+              series: false,
+              collapsed: false,
+            }
+      }),
       ...seriesPanes.map((id): PaneState => {
         const kept = panes.get(id)
         return kept
@@ -426,6 +437,19 @@ export class ChartModel {
             }
       }),
     ]
+  }
+
+  /**
+   * 指标占不占一格副图（#1123，照 TradingView：指标关掉全部副图输出后窗格消失，只剩主图上的绘制）：叠加的不占；
+   * 不叠加的看这一次的输出（hasPaneOutput）。只在主图上打标记的（成交量异动关掉「副图柱」）不占：窗格收起，图例进主图，
+   * 标记照样画在主图上。还没算过的先按占着排，算完不占再收起（ensureStudies）。要逐笔、柱上还没有逐笔时 computeStudy 给的是
+   * 空输出，那不是指标关掉了副图：副图照留，图例在那里写缺什么（studyReadout 的 missing），逐笔到了不用再弹出来。
+   */
+  studyOwnsPane(state: StudyState): boolean {
+    if (state.def.overlay) return false
+    if (!state.output) return true
+    if (needsTrades(state.def, state.spec.inputs) && !state.def.table && !hasSides(this.raw)) return true
+    return hasPaneOutput(state.output)
   }
 
   /** 图表的最小价位（指标按它找相邻的价位）：给了 footprint.tickSize 用它，没给按价格精度。 */
@@ -445,6 +469,14 @@ export class ChartModel {
       state.output = computeStudy(state.def, this.raw, state.spec.inputs, { tick, visible })
       state.tick = tick
       state.view = view
+    }
+    // 算完占副图的指标跟现在有窗格的对不上了（#1123：关掉了副图输出、又打开）：窗格跟着重建、重排高度。
+    // 跟现有的窗格比，不跟算之前比：每来一笔输出都清空重算，算之前一律按占着算，比那个会每笔都重建一遍。
+    const wanted = this.studies.filter((state) => this.studyOwnsPane(state)).map((state) => state.spec.id)
+    const shown = this.panes.filter((pane) => pane.study).map((pane) => pane.id)
+    if (wanted.length !== shown.length || wanted.some((id, index) => id !== shown[index])) {
+      this.buildPanes()
+      this.layoutPanes()
     }
   }
 
@@ -691,7 +723,7 @@ export class ChartModel {
         : (value: number) => formatValue(value, digits)
       return {
         id: state.spec.id,
-        pane: state.def.overlay ? 'main' : state.spec.id,
+        pane: this.studyOwnsPane(state) ? state.spec.id : 'main',
         missing:
           needsTrades(state.def, state.spec.inputs) && this.raw.length > 0 && !hasSides(this.raw) ? 'trades' : null,
         hud: state.spec.visible === false ? null : (output.hud?.[at] ?? null),
@@ -717,7 +749,7 @@ export class ChartModel {
       .filter((state) => state.spec.visible !== false)
       .map((state) => ({
         id: state.spec.id,
-        pane: state.def.overlay ? 'main' : state.spec.id,
+        pane: this.studyOwnsPane(state) ? state.spec.id : 'main',
         precision: this.studyPrecision(state),
         plots: state.output!.plots.map((plot) => {
           const offset = plot.offset ?? 0

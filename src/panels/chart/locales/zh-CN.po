@@ -167,6 +167,11 @@ msgstr "{0}最大 {limit}"
 msgid "{0}图型不支持回放"
 msgstr "{0}图型不支持回放"
 
+#. placeholder {0}: list(needs.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "{0}数据，当前数据源有"
+msgstr "{0}数据，当前数据源有"
+
 #. placeholder {0}: translateText(frameLabel(timeframe))
 #: src/panels/chart/go-to-date.ts
 msgid "{0}线"
@@ -1297,7 +1302,7 @@ msgstr "上边距"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.max"
-msgstr "上限（量 ≤ 它才涂）"
+msgstr "上限（量 ≤ 它才涂；上下限按品种调整）"
 
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
@@ -1491,6 +1496,10 @@ msgstr "不限"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.location.option.off"
+msgstr "不限"
+
+#: src/panels/chart/studies.ts
+msgid "不限"
 msgstr "不限"
 
 #: src/panels/chart/shared.ts
@@ -2790,7 +2799,7 @@ msgstr "最小笔数（值）"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.minVolume"
-msgstr "最小量（0 = 自动，平均量的 5 倍）"
+msgstr "最小量（0 = 自动，窗口里平均量的 5 倍）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3494,6 +3503,10 @@ msgstr "原始"
 #: src/panels/chart/pine-titles.ts
 msgid "study.dpo.title"
 msgstr "去趋势价格震荡指标 DPO"
+
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "去连接"
+msgstr "去连接"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4597,6 +4610,15 @@ msgstr "均线 {n}"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.plot.ma3"
 msgstr "均线 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.description"
+msgstr "均线、MACD、KDJ、布林带、成交量"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉"
+msgstr "均线交叉"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -6301,6 +6323,10 @@ msgid "手数"
 msgstr "手数"
 
 #: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日"
+msgstr "打板 · 涨停次日"
+
+#: src/panels/chart/ExampleScripts.tsx
 msgid "打板 · 涨停次日（策略）"
 msgstr "打板 · 涨停次日（策略）"
 
@@ -6833,6 +6859,11 @@ msgstr "数据源最早只到 {0}"
 msgid "数据源没有主动买卖"
 msgstr "数据源没有主动买卖"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+msgstr "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/replay-session.ts
 msgid "数据源没连接"
@@ -7045,6 +7076,10 @@ msgstr "新面板"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.direction"
 msgstr "方向"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "方向含推断"
+msgstr "方向含推断"
 
 #: src/panels/chart/shared.ts
 msgid "方块"
@@ -8555,6 +8590,10 @@ msgid "浮动数据窗"
 msgstr "浮动数据窗"
 
 #: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破"
+msgstr "海龟突破"
+
+#: src/panels/chart/ExampleScripts.tsx
 msgid "海龟突破（策略）"
 msgstr "海龟突破（策略）"
 
@@ -8566,7 +8605,7 @@ msgstr "涂格子"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.color"
-msgstr "涂色"
+msgstr "涂色（不开任何条件时每根都涂）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -8781,6 +8820,11 @@ msgctxt "tooltip"
 msgid "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
 msgstr "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
+msgstr "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.bull-bear-power.title"
@@ -8826,6 +8870,11 @@ msgstr "现金"
 #: src/panels/chart/pine-bundled.ts
 msgid "study.pine-cci.description"
 msgstr "用平均偏差作单位，衡量典型价格离它的移动平均有多远。读数超过 +100 或低于 -100 说明走势异常强。"
+
+#. placeholder {0}: frameTag(base)
+#: src/panels/chart/ChartBody.tsx
+msgid "由 {0} 合成"
+msgstr "由 {0} 合成"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -10079,6 +10128,7 @@ msgstr "脚本编辑器"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/studies.ts
 msgid "自动"
 msgstr "自动"
 
@@ -10159,6 +10209,11 @@ msgstr "自动锚定分布"
 #: src/panels/chart/indicators.ts
 msgid "study.volume-profile-auto-anchored.title"
 msgstr "自动锚定成交量分布图"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.autoWindow"
+msgstr "自动门槛的窗口（根）"
 
 #: src/panels/chart/GoToDateDialog.tsx
 msgid "自定义区间"
@@ -10506,6 +10561,10 @@ msgstr "补到十万根的上限就停了，更早的没补"
 msgid "补历史没成（{0}）"
 msgstr "补历史没成（{0}）"
 
+#: src/panels/chart/spec.tsx
+msgid "补推主动方向"
+msgstr "补推主动方向"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
 msgstr "表情"
@@ -10549,6 +10608,16 @@ msgstr "被后来的操作取代了"
 #: src/panels/chart/studies.ts
 msgid "要 L2 订单簿，下一步做"
 msgstr "要 L2 订单簿，下一步做"
+
+#. placeholder {0}: list(missing.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "要{0}，当前数据源没有"
+msgstr "要{0}，当前数据源没有"
+
+#. placeholder {0}: list(missing.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "要{0}，还没有连接数据源"
+msgstr "要{0}，还没有连接数据源"
 
 #: src/panels/chart/studies.ts
 msgid "要{need}数据，下一步做"
@@ -10613,6 +10682,10 @@ msgstr "订单流"
 #: src/panels/chart/indicators.ts
 msgid "study.order-flow.title"
 msgstr "订单流指标"
+
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "订单流组合（要逐笔或 L2）"
+msgstr "订单流组合（要逐笔或 L2）"
 
 #: src/panels/chart/spec.tsx
 msgid "订单簿热力"
@@ -11324,6 +11397,11 @@ msgid "study.tape-patterns.title"
 msgstr "逐笔形态"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.title"
+msgstr "通达信常用"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.section.channels.title"
 msgstr "通道"
@@ -11866,19 +11944,14 @@ msgstr "零滞后 EMA"
 msgid "study.cci.input.middle"
 msgstr "零轴"
 
-#. placeholder {0}: needs.join(' · ')
+#. placeholder {0}: needs.map(needName).join(' · ')
 #: src/panels/chart/IndicatorDialog.tsx
-msgid "需{0} · 未连接"
-msgstr "需{0} · 未连接"
+msgid "需{0} · 当前数据源有"
+msgstr "需{0} · 当前数据源有"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "需{need}"
 msgstr "需{need}"
-
-#. placeholder {0}: new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(needs)
-#: src/panels/chart/IndicatorDialog.tsx
-msgid "需要{0}数据，未连接"
-msgstr "需要{0}数据，未连接"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts

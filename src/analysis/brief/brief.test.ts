@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { setupI18n } from '@lingui/core'
 import { querySimCnPool, simCnPoolSpecs } from '@katanaview/market/sim'
-import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
 import { sentenceSegments, sentenceSources } from './display'
 import { BRIEF_FENCE, hasLiteralNumber, parseBrief, type BriefDoc } from './doc'

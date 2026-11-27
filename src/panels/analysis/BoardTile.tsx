@@ -1,24 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
+import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useMemo, useState } from 'react'
-import type { BoardAction, BoardTile as Tile } from '../../analysis/board'
+import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } from '../../analysis/board'
 import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
+import { viewCandidates } from '../../analysis/view-switch'
 import { datasetName } from '../../connections/dataset-names'
-import { openSourceIds } from '../../connections/connection'
 import { knownDataset } from '../../connections/sources'
 import { renderProblem } from '../../i18n/problem'
 import { Tooltip } from '../../ui/Tooltip'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { BRIEF_TOOLS } from '../../analysis/brief/doc'
+import { BoardCellContext } from '../../analysis/adapters/board-cell'
 import { AnalysisBody } from './AnalysisBody'
 import { BriefTile } from './BriefTile'
 import { boardToolName } from './board-tool-name'
-import { providedSpecs, sourceLine } from './tile-source'
+import { ViewSwitch } from './ViewSwitch'
+import { useViewSource } from './view-source'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
@@ -34,20 +37,24 @@ export function BoardTile({
   onAct,
   onMaximize,
   onAddTab,
+  source,
 }: {
   ctx: PanelContext
   tile: Tile
-  /** 格号（从 1 起，按阅读顺序，状态条不编号）；没有就不写。 */
+  /** 格号（从 1 起，按阅读顺序，报头不编号）；没有就不写。 */
   index?: number
   edit: boolean
   maximized: boolean
   onAct: (action: BoardAction) => void
   onMaximize: () => void
   onAddTab: () => void
+  /** 这一格自己的来源行：只在跟看板报头写的来源不一样时才有（tile-source.ts 的 boardSources），一样的报头已经写了。 */
+  source: string | null
 }) {
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
   const tool = tile.tools[tile.active] ?? tile.tools[0]
+  const region = regionOf(tile)
   const name = boardToolName(tool)
   // 稿件格（#1802）：早报、复盘总结、明日验证画专门的格子体，没有「原数」。
   const brief = BRIEF_TOOLS[tool] as (typeof BRIEF_TOOLS)[string] | undefined
@@ -61,13 +68,16 @@ export function BoardTile({
     [tool, mine, i18n.locale],
   )
   const datasets = useMemo(() => [...active.datasets], [active])
+  // 换画法（issue #2225）：同一份数据换着画，选的存在这一格的 views 里（工具编号 → 组件名）；稿件格与占位格没有。
+  const viewSource = useViewSource()
+  const candidates = useMemo(
+    () => (!brief && !pending && active.definition ? viewCandidates(active.definition, viewSource) : []),
+    [brief, pending, active, viewSource],
+  )
+  const chosen = tile.views?.[tool]
+  const view = chosen !== undefined && candidates.includes(chosen) ? chosen : candidates[0]
   // 工具定义里的长说明（Text 的 note）：不占格子的地方，收进格头信息按钮的提示。
   const note = useMemo(() => noteOf(active.definition), [active])
-  const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
-  const choices = useSelector(usePanelHost().store, (state) => state.prefs.datasetSources)
-  // 来源行只在有数据源提供时写：没接上的格子写缺什么，不再写一条来源。
-  const specs = providedSpecs(datasets, connections, choices)
-  const source = specs ? sourceLine(i18n, specs) : null
   // 取数状况（analysis/fetching.ts）：整格没数时按它分「取数中、超时、返回为空、报错」写原因，不读画出来的字或类名（#1801，用户 2026-11-12 定）。
   const [fetch, setFetch] = useState<{ summary: FetchSummary | null; retry?: () => void }>({ summary: null })
   const onFetch = useCallback((summary: FetchSummary | null, retry: () => void) => setFetch({ summary, retry }), [])
@@ -93,6 +103,7 @@ export function BoardTile({
         definition: '',
         params: tile.params?.[tool] ?? '',
         show: raw ? 'raw' : '',
+        views: tile.views ? JSON.stringify(tile.views) : '',
       },
       dispatch: (action) => {
         if (action.type !== 'set' || action.key !== 'params') return ctx.dispatch(action)
@@ -100,11 +111,11 @@ export function BoardTile({
         return { ok: true }
       },
     }),
-    [ctx, tool, tile.id, tile.params, raw, onAct],
+    [ctx, tool, tile.id, tile.params, tile.views, raw, onAct],
   )
   return (
     <section
-      className={`kc-board-tile${tile.role ? ` is-${tile.role}` : ''}${maximized ? ' is-max' : ''}${pending ? ' is-pending' : ''}${empty ? ` is-idle is-${status}` : ''}`}
+      className={`kc-board-tile is-${region}${maximized ? ' is-max' : ''}${pending ? ' is-pending' : ''}${empty ? ` is-idle is-${status}` : ''}`}
       aria-label={name}
       data-tile={tile.id}
     >
@@ -161,6 +172,17 @@ export function BoardTile({
             </>
           ) : (
             <>
+              {candidates.length > 0 && (
+                <ViewSwitch
+                  candidates={candidates}
+                  value={view}
+                  tool={name}
+                  className="kc-board-ctl"
+                  onChange={(next) =>
+                    onAct({ type: 'view', tile: tile.id, tool, view: next === candidates[0] ? null : next })
+                  }
+                />
+              )}
               {!brief && (
                 <button
                   type="button"
@@ -186,11 +208,16 @@ export function BoardTile({
         </span>
       </header>
       <div className="kc-board-tile-body">
-        {brief ? (
-          <BriefTile key={tool} ctx={inner} module={brief} />
-        ) : (
-          <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
-        )}
+        {/* 区域定这一格里工具的默认分量（决策记录 0059）：认分量的 KatanaUI 件自己读，不认的照 standard 画。 */}
+        <BoardCellContext value>
+          <EmphasisProvider value={REGION_EMPHASIS[region]}>
+            {brief ? (
+              <BriefTile key={tool} ctx={inner} module={brief} />
+            ) : (
+              <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
+            )}
+          </EmphasisProvider>
+        </BoardCellContext>
       </div>
       {source && !empty && !pending ? <div className="kc-board-source">{source}</div> : null}
       {empty ? (

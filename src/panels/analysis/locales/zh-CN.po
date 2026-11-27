@@ -62,6 +62,11 @@ msgstr "{date} 还没有验证条件"
 msgid "{name}（{unit}）"
 msgstr "{name}（{unit}）"
 
+#: src/panels/analysis/ViewSwitch.tsx
+#: src/panels/analysis/ViewTool.tsx
+msgid "{name}（默认）"
+msgstr "{name}（默认）"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "{table}的{label}{word} {slot}"
 msgstr "{table}的{label}{word} {slot}"
@@ -77,6 +82,15 @@ msgstr "{table}里 {row} 的{label}{word} {slot}"
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
 
+#. placeholder {0}: item.name
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "「{0}」还没接上"
+msgstr "「{0}」还没接上"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "「{name}」的区域降成了次级"
+msgstr "「{name}」的区域降成了次级"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的原数"
 msgstr "「{name}」的原数"
@@ -84,6 +98,10 @@ msgstr "「{name}」的原数"
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的说明"
 msgstr "「{name}」的说明"
+
+#: src/panels/analysis/ViewSwitch.tsx
+msgid "「{tool}」的画法"
+msgstr "「{tool}」的画法"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "Agent"
@@ -292,6 +310,10 @@ msgstr "周期"
 msgid "命中"
 msgstr "命中"
 
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "哪个连接给：还没有能给的连接"
+msgstr "哪个连接给：还没有能给的连接"
+
 #: src/panels/analysis/spec.tsx
 msgid "回到视图"
 msgstr "回到视图"
@@ -338,6 +360,7 @@ msgstr "实际"
 msgid "对"
 msgstr "对"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
 #: src/panels/analysis/spec.tsx
 msgid "工具"
 msgstr "工具"
@@ -424,6 +447,10 @@ msgstr "接受所选"
 #: src/panels/analysis/tile-source.ts
 msgid "推送"
 msgstr "推送"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "搜索工具"
+msgstr "搜索工具"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "搜索组件"
@@ -518,6 +545,10 @@ msgstr "本机服务的连接里没有这个数据集。"
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr "条件只能用这些按日存档的数据集：{judgeable}。"
 
+#: src/panels/analysis/tile-source.ts
+msgid "来源"
+msgstr "来源"
+
 #: src/panels/analysis/spec.tsx
 msgid "板块"
 msgstr "板块"
@@ -546,6 +577,10 @@ msgstr "比较"
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "没存上"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "没有匹配的工具"
+msgstr "没有匹配的工具"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "没有匹配的组件"
@@ -587,6 +622,15 @@ msgstr "理由（可不写）"
 #: src/panels/analysis/brief-request.ts
 msgid "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
 msgstr "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
+
+#: src/panels/analysis/spec.tsx
+#: src/panels/analysis/ViewTool.tsx
+msgid "画法"
+msgstr "画法"
+
+#: src/panels/analysis/ViewTool.tsx
+msgid "画法：这份工具没有别的画法"
+msgstr "画法：这份工具没有别的画法"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "目标交易日"
@@ -726,6 +770,14 @@ msgstr "返回为空"
 #: src/panels/analysis/BoardTile.tsx
 msgid "还原「{name}」"
 msgstr "还原「{name}」"
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上"
+msgstr "还没接上"
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上的组件"
+msgstr "还没接上的组件"
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "还没有：先复制一份内置工具"

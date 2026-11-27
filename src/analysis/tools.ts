@@ -227,6 +227,7 @@ const medianVolatility = { aggregate: [{ op: 'median', field: 'volatility', as: 
 
 const watchlistScatter = perLocale((): AnalysisDefinition => ({
   title: t`强弱象限`,
+  intent: 'correlation',
   dataModel: { symbol: '' },
   components: [
     { id: 'root', component: 'Column', children: ['headline', 'plot', 'note'] },
@@ -411,6 +412,7 @@ const bar = (test: string, mark: Record<string, unknown>, soft: boolean) => ({
 
 const returnHistogram = perLocale((): AnalysisDefinition => ({
   title: t`收益分布：当前在哪`,
+  intent: 'distribution',
   dataModel: { params: { interval: 'H1' } },
   components: [
     { id: 'root', component: 'Column', children: ['headline', 'interval', 'plot', 'stats', 'note'] },
@@ -1114,6 +1116,8 @@ export const builtInToolSettings = (id: string): Record<string, string> => ({
   board: '',
   definition: '',
   params: '',
+  // 换画法（analysis/view-switch.ts）按工具编号存，换了工具就清掉。
+  views: '',
   tool: id,
 })
 

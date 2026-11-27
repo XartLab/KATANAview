@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { frameLabel } from '@katanaview/market'
+import { frameLabel } from '@katanaview/market/frames'
 import { translateText } from '../../i18n/translate-message'
 import { formatSignedMoney, tripExcursion, type Excursion, type InstrumentSpec, type Trip } from '@katanaview/ledger'
 import { pnlClass } from '../ledger-tables/journal-view'

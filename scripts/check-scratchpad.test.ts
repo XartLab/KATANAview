@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { check, findScratchpad, isScanned } from './check-scratchpad.mjs'
+import { findScratchpad, isScanned } from './check-scratchpad.mjs'
+
+// 扫全仓库的那一遍只在 `pnpm lint:scratchpad` 里跑（pnpm test 在单测之前跑它，CI 上约 0.3 s）。
+// 单测里不再扫一遍：同一件事查两次，单测那次跟几百个文件抢 CPU 与磁盘，CI 上 6.6 s 超时（#2215）。
 
 describe('草稿目录检查', () => {
   it('命中引用草稿目录的行，报出行号', () => {
@@ -19,9 +22,5 @@ describe('草稿目录检查', () => {
     expect(isScanned('packages/chart/AGENTS.md')).toBe(false)
     expect(isScanned('AGENTS.md')).toBe(false)
     expect(isScanned('scripts/check-scratchpad.mjs')).toBe(false)
-  })
-
-  it('受控的仓库文件里现在没有引用', () => {
-    expect(check()).toEqual([])
   })
 })

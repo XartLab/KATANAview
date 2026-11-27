@@ -14,7 +14,7 @@ import { PanelState } from '../kit/PanelState'
 import { useStrategyRuns, type StrategyRun } from '../kit/strategy-runs'
 import type { PanelContext } from '../kit/types'
 import type { BacktestTrade } from '../../connections/research'
-import { equityPoints, reportStats } from './report-model'
+import { equityPoints, reportStats, reportTitle } from './report-model'
 import '../../styles/backtest.css'
 
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
@@ -29,7 +29,7 @@ const percent = (value: number | null) => (value === null ? '—' : `${(value * 
 const tone = (value: number) => (value > 0 ? 'up' : value < 0 ? 'down' : undefined)
 
 export function BacktestBody({ ctx }: { ctx: PanelContext }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const host = usePanelHost()
   const workspaces = useSelector(host.store, (state) => state.workspace)
   const charts = new Set(
@@ -56,13 +56,11 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           <Select
             label={t`哪个策略`}
             value={run.key}
-            options={runs.map((entry) => [entry.key, `${entry.title} · ${entry.symbol}`] as const)}
+            options={runs.map((entry) => [entry.key, reportTitle(entry, (message) => i18n._(message))] as const)}
             onValue={setChosen}
           />
         )}
-        <span className="kc-backtest-title">
-          {run.title} · {run.symbol}
-        </span>
+        <span className="kc-backtest-title">{reportTitle(run, (message) => i18n._(message))}</span>
         <Segmented
           size="sm"
           label={t`报告页`}

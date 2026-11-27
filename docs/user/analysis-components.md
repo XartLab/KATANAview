@@ -14,6 +14,8 @@
 
 「+ 新面板 › 研究 › 分析组件」。工具条上从左到右：联动组、品种、工具（选哪一份），按自选算的工具还有自选列表，用到交易日、板块的工具还有交易日选择和当前板块（点 × 清掉）。
 
+**换画法。** 同一份数据一键换着看：涨停池能在表格、分组列表、条形榜之间换，快讯能在消息流、时间线之间换。工具条上的「画法」（看板里是格头上、指到才出的同一个图标）点开是下拉，第一项是工具原来的画法、标「默认」；选了以后存在面板设置 `views`（`{ "工具编号": "组件名" }`）里，看板里存在那一格的布局里（`BoardTile.views`），都跟着工作区存档与模板走，选回默认就删掉这一项。只有工具里只有一个数据组件、它的数来自一次 `query` 的才出这个按钮；换了以后按数据集的字段角色自动绑属性（名称 ← 第一个 `label`，没有就 `key`；数值 ← 第一个 `value`，没有就第一个 `percent`；条形榜只认 `percent`；时间 ← `time`；类别 ← `category`），绑不上必填属性的画法不进候选；矩形树与贡献条要的是能相加的量（成交额、市值），字段角色分不出它与价格，所以暂不进候选。有意图（`intent`）的工具先列意图里的画法。Agent 给的定义（没有工具编号）不能换。
+
 | 工具 | 看什么 |
 |---|---|
 | 收益与波动 | 联动品种的最新价、24 小时涨跌、区间涨跌、每根收益的波动、最大回撤，收盘价走势，每根收益的分布（大于 0 绿、小于 0 红，虚线是 0） |
@@ -31,7 +33,7 @@
 | 龙虎榜 | A 股：某个交易日上榜的股票按净买入从大到小（买入额、卖出额、净买占成交、换手、上榜原因）；能选交易日，点一行联动品种。当天的榜 18:00 后才有。要 `cn.dragonTiger` |
 | 龙虎榜席位 | A 股：联动组当前品种那一天的买入前五与卖出前五席位（买入额、卖出额、净额、上榜原因）。和「龙虎榜」放在同一个联动组里，点榜上一行这里就跟着换。要 `cn.dragonTigerSeats` |
 
-内置工具也直接列在「+ 新面板」目录里，选中就加一个设好工具的分析组件：通用的在「分析工具」组，A 股的七个在「A 股」组（只在 A 股与跨市场的工作区出现）。
+内置工具也直接列在「+ 新面板」目录里，选中就加一个设好工具的分析组件：通用的在「分析工具」组，A 股的七个在「A 股」组（只在 A 股与跨市场的工作区能选；别的市场里照样列着，置灰并写「组件不适用于当前市场」）。
 工具条的工具菜单分「内置」和「我的」：内置工具能「复制为我的工具」；我的工具能改名、改周期与根数及数据模型里的参数、删除。
 我的工具存在个人偏好里，跟账户走，不属于哪个工作区；删掉后用着它的面板停在「这份我的工具已经删了」，在工具条上换一份即可。
 
@@ -89,29 +91,50 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 | `/sector` | 联动组的板块（没选是空串）：在表里点一个题材时写进来，同组的分析组件一起换 |
 | `/tradeDate` | 联动组的交易日（`YYYY-MM-DD`，没选是 `null`）：工具条上选；`query` 的 `date` 绑它（`{ "path": "/tradeDate" }`），没选按数据集默认的最近一个交易日取 |
 
-渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 分组列表 / 分段条 / 进度条 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、筛选药丸的 `value` 没有绑到路径、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
+渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 分组列表 / 分段条 / 进度条 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、筛选药丸的 `value` 没有绑到路径、没有根、引用了不存在的子组件、`id` 重复、`intent` 不是九类之一、`Sidebar` 的子组件不是两个、任何地方出现网址、超过 64 000 个字符或 200 个组件。
+
+## 意图
+
+定义可以加一个 `intent`（可选）说这个工具想表达什么，按它挑组件（[决策记录 0059](../architecture/adr/0059-layout-grammar-regions-emphasis-intent.md)）。
+九类照 Financial Times 的 Visual Vocabulary，每类能画它的组件按推荐顺序：
+
+| `intent` | 组件 |
+|---|---|
+| `ranking` 排名 | `BarList`、`Table` |
+| `change` 随时间变化 | `Series`、`Sparkline`、`Plot` |
+| `partToWhole` 占比 | `Treemap`、`SegmentBar` |
+| `distribution` 分布 | `Histogram`、`Plot` |
+| `deviation` 偏离 | `Waterfall`、`BarList`、`Plot` |
+| `correlation` 相关 | `Plot` |
+| `magnitude` 量级 | `BarList`、`Readout`、`Gauge` |
+| `flow` 流向 | `Attribution`、`Waterfall` |
+| `spatial` 空间 | 没有（目录里没有地图） |
+
+意图是提示，不约束：定义里用别的组件不报错，只校验 `intent` 是这九个之一。内置工具里能明确说出意图的写了（排行榜、分时、涨跌分布、云图、强弱象限），说不清的不写。
 
 ## 组件
 
 | 组件 | 属性 | 说明 |
 |---|---|---|
 | `Column` / `Row` | `children`、`gap`（`tight` / `normal` / `loose`） | 竖排 / 横排（放不下换行） |
+| `Grid` | `children`、`min`（每格最小宽 px，默认 240）、`gap`（间距刻度名，如 `space-3`） | 等宽格：放得下几列就几列，一排卡片、一组指标 |
+| `Sidebar` | `children`（恰好两个）、`side`（`start` / `end`，哪个是窄的）、`sideWidth`（px，默认 240）、`contentMin`（宽的那块最少占几成，默认 0.5）、`gap` | 一窄一宽并排，放不下上下叠 |
 | `Text` | `text`、`variant`（`title` / `body` / `note`） | 小标题、正文、说明与出处 |
 | `Headline` | `parts`、`cite`（可选） | 结论句：一句话放在工具最上面。`parts` 是一列，文字是句式，`{ "value": 平台函数的调用, "format": "percent" / "price" / "number" / "text", "tone": "auto" / "up" / "down" / "accent" }` 是算出来的数（`auto` 按正负上色，可再写 `digits`、`signed`）；值没到写「—」；`cite` 见下面「来源角标」 |
-| `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`）、`cite`（可选） | 读数；`lg` 只给最要紧的那个数 |
+| `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`）、`cite`（可选）、`display`（`card` / `lcd`）、`note` | 读数；`lg` 只给最要紧的那个数；`lcd` 见下面「组件卡画法」 |
 | `Table` | `columns`（可选；`key`、`label`、`format`、`digits`、`signed`、`map`、`unitKey`、`toneVs`、`channel`）、`rows`、`link`、`linkAs`、`sortBy`、`descending`、`absolute`、`limit`、`groupBy`、`empty` | 一个对象一行；给了 `link`（哪个字段）就能点行联动，`linkAs` 说 `link` 那个字段写进哪个通道（`symbol` 品种，默认；`sector` 板块；`tradeDate` 交易日）；列写了 `channel`（`sector` 或 `tradeDate`）的格子单独能点，点了把这一格的值写进那个通道，例如题材列写板块；`absolute` 按绝对值排。`rows` 绑 `query` 的结果时可以不写 `columns`，按字段说明出列（见下）。`groupBy` 是毫秒时间戳字段：行先按它排好，每到新的一天（显示时区）插一行日期。列的 `map` 把文字取值换成显示的字（`high` → 高），`unitKey` 把这一行的另一个字段接在数后面当单位，`toneVs` 让这一格跟这一行的另一个字段比（大涨色、小跌色）。`empty` 是没有行也没有原因时表身写的话 |
 | `GroupedList` | 跟 `Table` 一样的列与行，加 `groupBy`、`groupLabel`、`progress`（`label`、`done`、`total`）、`mutedField`、`mutedValues`、`mutedLabel` | 分组列表，见下 |
 | `FilterPills` | `label`、`value`（绑路径）、`options`（`label`、`value`），或 `rows` 加 `field`；`multiple` | 筛选药丸，见下 |
 | `SegmentBar` | `label`、`rows`、`segments`（`label`、`field`、`tone`） | 分段条，见下 |
-| `Gauge` | `label`、`value`、`min`（默认 0）、`max`（默认 1）、`format`、`digits`、`level`、`note` | 进度条加一句解释，见下 |
-| `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
+| `Gauge` | `label`、`value`、`min`（默认 0）、`max`（默认 1）、`format`、`digits`、`level`、`note`、`display`（`bar` / `meter` / `needle` / `sync`）、`warnAbove`、`dangerBelow`、`mark` | 进度条加一句解释，见下；仪表形态见「组件卡画法」 |
+| `Sparkline` | `values`、`label`；画成瓦片再加 `display: "tile"`、`value`、`format`、`change`、`threshold`、`lowerIsBetter` | 一列数从旧到新，按头尾涨跌上色；瓦片见「组件卡画法」 |
 | `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label`；或 `rows`、`buckets`（`label`、`field`、`tone`）、`summary` | 等宽分组，`signed` 时按正负上色并标出 0；给 `rows` 与 `buckets` 时画分好档的分布柱，见下 |
 | `BarList` | `rows`、`nameField`、`valueField`、`detailed`、`upField`、`downField`、`membersField`、`members`、`link`、`sortBy`、`descending`、`limit` | 居中条列表，见下 |
 | `Feed` | `rows`、`timeField`、`nameField`、`typeField`、`map`、`valueField`、`detailField`、`format`、`keyField`、`link`、`limit` | 时间流，见下 |
-| `Series` | `label`、`rows`、`xField`、`series`（`field`、`label`、`kind`）、`format` | 序列图，见下 |
+| `Series` | `label`、`rows`、`xField`、`series`（`field`、`label`、`kind`）、`format`、`regimes`（`field`、`label`、`states`） | 序列图，可带状态带，见下 |
 | `Treemap` | `rows`、`nameField`、`sizes`、`colors`、`groups`（各是 `label`、`field`）、`limit`、`link` | 市场热图，见下 |
 | `Waterfall` | `label`、`rows`、`start`（`label`、`field`）、`steps`、`end`、`format` | 瀑布，见下 |
-| `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
+| `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`）、`light` | 小牌子；意思写在字里，颜色只是辅助；`light` 见「组件卡画法」 |
 | `Button` | `label`、`action` | `functionCall` 调本地函数（如 `link`），`event` 把一句话交给 Agent |
 | `Plot` | `spec`、`data`、`params`（可选）、`label`（可选） | 图形语法视图，见下面「图、变换与输入控件」 |
 | `NumberInput` | `label`、`value`、`min`、`max`、`step`、`unit` | 数字框；`value` 绑 `{ "path": "/params/名字" }` |
@@ -136,12 +159,34 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 也可以从数据取（`rows` 加 `field`，每个不同的值一个，按出现次数从多到少）。
 
 **分段条（`SegmentBar`）。** 照 TradingView「市场广度」：取 `rows` 的第一行，每段一个字段，按家数比例画一条横条，下面写「段名 家数 · 占比」。
+取不到的段（字段缺、不是数）写「段名 —」，不当成 0，负数也写「—」、不算进占比；各段都是 0 或都取不到时不画条，只写原因或「—」。
+看板边栏里地方小，不画条，标题后面一行写各段的「段名 家数 · 占比」。
 
 **进度条（`Gauge`）。** 照 TradingView 的进度条和长桥的「情绪」：名字、数、档位词（`level`），一条从 `min` 到 `max` 的进度条，
 下面一句 `note` 说明这个数怎么来的。取表里的一个数用平台函数 `field`。
 
+**组件卡画法。** 几种组件可以换成控制台组件卡的样子（照 `design/katana-console/project/components` 的卡），不写就照旧：
+
+- `Readout` 写 `"display": "lcd"`：读数窗，点阵小标签、LCD 数字，`note` 是数下面一行小字；没有数写「—」，取不到时原因写在小字里。
+  `note` 只在读数窗里画，写在默认的读数卡上定义检查会报错。
+- `Gauge` 写 `"display"`：`meter` 点阵条、`needle` 指针加 0/25/50/75/100 刻度（刻度是数在 `min` 到 `max` 之间的百分位，不是数本身）、
+  `sync` 齿条加右边的大百分比（只给进度）。`warnAbove`（到了转琥珀）、`dangerBelow`（低于转红）只在这三种形态里画，
+  `mark`（一根上限线）只在 `meter`、`sync` 里画（指针没有刻度线）；写在画不出它的形态上定义检查会报错，提示改写 `display` 或删掉。
+  阈值没有默认数，由写定义的人给。
+- `Sparkline` 写 `"display": "tile"`：KPI 瓦片，标签、`value` 的数（必写，来自平台函数）、迷你线、带正负号的 `change`（小数，0.012 是 1.2%）；
+  `threshold` 画一条琥珀虚线，`lowerIsBetter` 让线用中性灰（回撤、延迟这类越低越好的数）。
+  `value`、`format`、`change`、`threshold`、`lowerIsBetter` 只在瓦片里画，写在迷你线（不写 `display` 或写 `line`）上定义检查会报错。
+- `Badge` 写 `light`：`{ "取值": "off" | "on" | "ok" | "warn" | "danger" }`，把文字的取值映成指示灯，没列的、取不到的都熄；灯旁边照样写字。
+  写了 `light` 颜色由灯定，再写 `tone` 定义检查会报错。
+
+停住的值（数据源这一次没更新，留着最后一次的数）在读数窗、进度条、仪表、瓦片里照最后一次的数画，下面写「停在 14:32 · 原因」，跟普通读数一样；
+仪表停住时不按阈值转琥珀或红，换成停用的灰。
+
 **分好档的分布柱（`Histogram` 的 `rows` 写法）。** 照长桥「涨跌分布」：取 `rows` 的第一行，每档一个字段，柱顶标家数、柱下写档名；
-下面一行按颜色把各档加起来（`summary`，默认「下跌 · 平 · 上涨」）；`rows` 是 `query` 的结果时右上角写数据时间（`asOf`）。
+取不到的档柱顶写「—」、不画柱，不当成 0，负数也写「—」、不进汇总；各档都取不到或都是 0（盘前、休市）时不画柱，只写原因或「—」。
+下面一行按颜色把各档的家数加起来（`summary`）：只认 `up`（涨）、`neutral`（平）、`down`（跌）三种颜色，每种写一项、名字自己定，
+不管怎么写都按涨、平、跌的次序排（默认「上涨 · 平 · 下跌」）；给空的 `[]` 不写这一行。`tone` 写成 `warn`、或同一种颜色写了两项，
+定义检查会报错：`warn` 的档照样画柱，只是不进汇总。`rows` 是 `query` 的结果时右上角写数据时间（`asOf`）。
 
 **居中条列表（`BarList`）。** 照 TradingView「板块表现」：每行名称、以中线为零的正负条、涨跌幅，默认按涨跌幅从大到小。
 `detailed` 是长桥「热门板块」的列表模式：再画一条涨跌家数比例条（`upField`、`downField`）和前几只成分股（`membersField`，一列 `{ name, changePercent }`）。
@@ -151,6 +196,15 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 
 **序列图（`Series`）。** 按 `xField`（日子或毫秒时刻）画一条或几条同单位的线（`kind: "line"`）或柱（`"bar"`），只有一个纵轴；
 不同单位分开画，不做双纵轴。最多 6 条，颜色用系列色。
+
+`regimes` 在横轴下加一条状态带：`field` 是每一行里写当时所处状态的字段（如情绪档位），`states` 列出有哪些状态
+（`value` 是字段的取值，`label` 是图例里的名字，`color` 是系列色 1 到 7，不写就按次序挑，跳过别的状态已经写明的色），最多 7 个；
+`label` 是状态带的读屏名，默认「状态」。连着同一状态的几行并成一段，跟上面的点（有柱时跟柱）对齐；取值不在 `states` 里的行断开不画。
+颜色是类别不是好坏，状态靠图例的名字认。例：
+
+```json
+"regimes": { "field": "level", "states": [{ "value": "cold", "label": "冰点" }, { "value": "hot", "label": "高潮" }] }
+```
 
 **市场热图（`Treemap`）。** 照 TradingView 股票市场热图：工具条上「大小来自」「颜色来自」「分组」三个下拉（选项由 `sizes`、`colors`、`groups` 给，
 另有「一样大」「不分组」）；一格一只票，颜色按涨跌分七档，`limit` 是色例两端（默认 ±3%）；点板块名下钻到那个板块，「返回全部」回来；底部色例。

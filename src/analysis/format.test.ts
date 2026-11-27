@@ -33,6 +33,23 @@ describe('分析组件里数字的写法', () => {
   })
 })
 
+describe('时刻按哪个时区写', () => {
+  // 北京时间 2026-09-30 09:30:15（01:30:15 UTC）：A 股首封的钟点。测试进程的时区是 UTC，「本地」就是 UTC。
+  const sealed = Date.parse('2026-09-30T09:30:15+08:00')
+
+  it('不给 zone 跟全局显示时区；给了 zone 按它写，三种时刻格式都一样', () => {
+    expect(formatValue(sealed, 'clock').text).toBe('01:30')
+    expect(formatValue(sealed, 'clock', { zone: 'Asia/Shanghai' }).text).toBe('09:30')
+    expect(formatValue(sealed, 'time', { zone: 'Asia/Shanghai' }).text).toBe('09:30:15')
+    expect(formatValue(sealed, 'datetime', { zone: 'Asia/Shanghai' }).text).toBe('09-30 09:30')
+    expect(
+      formatValue({ stale: { at: 0, reason: { code: 'x' } as never }, value: sealed }, 'clock', {
+        zone: 'Asia/Shanghai',
+      }).text,
+    ).toBe('09:30')
+  })
+})
+
 describe('当文字写', () => {
   it('字符串原样，数与布尔转成字，对象写成 JSON，没有值是空串', () => {
     expect(plainText('BTC')).toBe('BTC')

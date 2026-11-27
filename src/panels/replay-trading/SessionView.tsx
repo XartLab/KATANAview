@@ -171,7 +171,13 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
         )}
       </nav>
       <div className={`kc-rt-page is-${page}`}>
-        {page === 'overview' && <OverviewPage report={report} floating={floating} />}
+        {page === 'overview' && (
+          <OverviewPage
+            report={report}
+            floating={floating}
+            open={position ? { long, qty: formatQty(dec(position.qty).abs().toFixed(), places.qty) } : null}
+          />
+        )}
         {page === 'performance' && <MetricTable rows={tables.performance} label={t`绩效`} currency={report.currency} />}
         {page === 'analysis' && (
           <>

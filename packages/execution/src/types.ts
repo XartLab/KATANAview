@@ -262,6 +262,8 @@ export type VenueLookup = {
   account: (accountId: string) => Account | undefined
   /** 这个账户里还没结束的委托（场所对账、重连后核实用）。 */
   liveOrders: (accountId: string) => Order[]
+  /** 括号单的出场单：同一张入场单挂出来的全部止盈止损子单，含已结束的（传其中任何一张的号）；不是括号单的子单是空数组。 */
+  legsOf: (orderId: string) => Order[]
   /** 待核实的委托（发出后没收到回话、还没结束），所有账户；重启后留下的与这次运行里超时的都在。 */
   unverified: () => Order[]
 }

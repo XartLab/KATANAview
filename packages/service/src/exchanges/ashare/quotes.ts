@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A 股的实时行情（能力 quotes）：腾讯行情快照，所有订阅共用一个轮询（订的品种合起来，每 50 个一批），盘中 5 秒一轮、收盘后 5 分钟一轮。
-// 订阅时先推一次（马上跑一轮），之后每轮有变化的才推给订了它的。行情带交易所口径的昨收（涨跌停的基准，Quote24h.prevClose）。
+// 订阅时先推一次（马上跑一轮），之后每轮有变化的才推给订了它的。行情带交易所口径的昨收（涨跌停的基准，Quote24h.prevClose）
+// 与涨跌停价（Quote24h.limitUp / limitDown，腾讯第 47、48 位；2026-11-23 实测 159915 创业板ETF 昨收 2.230、涨停 2.676、
+// 跌停 1.784，是 ±20%）。两位有一位空或 0 就不带，界面回到规则表算，不当成不设涨跌幅：哪类票会给空没实测到（新股上市头几天
+// 给什么也待核对），宁可回到规则表也不丢掉涨跌停（#2180 复审）。
 // 一轮失败只记日志、下一轮再试；不推假行情。
 
-import type { Quote24h } from '@katanaview/market'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { marketHours } from './periods.ts'
 import { parseRef, tencentSymbol, type AshareSymbol } from './symbols.ts'
 import { QUOTE_BATCH, type Tencent } from './tencent.ts'
@@ -26,7 +29,9 @@ const sameQuote = (a: Quote24h, b: Quote24h) =>
   a.last === b.last &&
   a.changePercent === b.changePercent &&
   a.quoteVolume === b.quoteVolume &&
-  a.prevClose === b.prevClose
+  a.prevClose === b.prevClose &&
+  a.limitUp === b.limitUp &&
+  a.limitDown === b.limitDown
 
 export function createQuotes(options: QuotesOptions) {
   const now = options.now ?? Date.now
@@ -65,6 +70,7 @@ export function createQuotes(options: QuotesOptions) {
             changePercent: found.changePercent,
             quoteVolume: found.quoteVolume,
             prevClose: found.prevClose,
+            ...(found.limitUp && found.limitDown ? { limitUp: found.limitUp, limitDown: found.limitDown } : {}),
           }
           const before = board.get(ref)
           if (before && sameQuote(before, quote)) continue

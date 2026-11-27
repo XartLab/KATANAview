@@ -1,8 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { setRuntimeVenues } from '@katanaview/market/catalog'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { parseWatchlistText, symbolText, watchlistText } from './watchlist-text'
 
 describe('自选列表的 .txt（#703）', () => {
+  afterEach(() => setRuntimeVenues([]))
+
+  it('用户登记的场所（#2258）：导出写场所代码，导回来认得；没登记（清单没到）的列进不认识，不静默丢', () => {
+    setRuntimeVenues(['MYEXCH'])
+    expect(watchlistText(['BTCUSDT.MYEXCH', 'BTCUSDT.BINANCE'])).toBe('MYEXCH:BTCUSDT,BINANCE:BTCUSDT')
+    expect(parseWatchlistText('MYEXCH:BTCUSDT,myexch:ETHUSDT,BINANCE:BTCUSDT')).toEqual({
+      symbols: ['BTCUSDT.MYEXCH', 'ETHUSDT.MYEXCH', 'BTCUSDT.BINANCE'],
+      unknown: [],
+      sections: 0,
+    })
+    setRuntimeVenues([])
+    expect(parseWatchlistText('MYEXCH:BTCUSDT')).toEqual({ symbols: [], unknown: ['MYEXCH:BTCUSDT'], sections: 0 })
+  })
+
   it('导出：交易所大写加冒号，逗号分隔', () => {
     expect(watchlistText(['BTCUSDT.BINANCE', 'SIM1USDT-PERP.SIM', '600519.XSHG'])).toBe(
       'BINANCE:BTCUSDT,SIM:SIM1USDT.P,SSE:600519',

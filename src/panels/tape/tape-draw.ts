@@ -129,7 +129,21 @@ export function drawTape(
   // 当前卖一在上、买一在下，钉在最上面，成交从它们下面开始。
   const pinned = best ? 2 : 0
   if (best) {
-    drawBest(g, columns, width, 0, rowHeight, 'ask', best.ask, bestLabels?.ask ?? '', palette, decimals, size, font)
+    drawBest(
+      g,
+      columns,
+      width,
+      0,
+      rowHeight,
+      'ask',
+      best.ask,
+      bestLabels?.ask ?? '',
+      palette,
+      decimals,
+      units,
+      size,
+      font,
+    )
     drawBest(
       g,
       columns,
@@ -141,6 +155,7 @@ export function drawTape(
       bestLabels?.bid ?? '',
       palette,
       decimals,
+      units,
       size,
       font,
     )
@@ -214,7 +229,17 @@ export function drawTape(
   }
 }
 
-/** 钉住的最优价行：淡底色加价格、挂单量（按币）、时间列的位置写「卖一 / 买一」；盘口没到写「—」。 */
+/** 挂单量（币）按数量列的单位写：币照写，美元按 价格 × 数量 折算（量与成交行同一格式）；价或量不是有限数换算不了，写「—」。 */
+export function bestSizeText(level: BestLevel | null, units: QuantityUnits, size: SizeFormat): string {
+  if (level === null) return '—'
+  const value = units === 'usd' ? level.price * level.size : level.size
+  return Number.isFinite(value) ? formatQuantity(value, units, size) : '—'
+}
+
+/**
+ * 钉住的最优价行：淡底色加价格、挂单量、时间列的位置写「卖一 / 买一」；盘口没到写「—」。
+ * 挂单量与数量列同一个单位（币，或 $ 模式下的金额），一列里不混两种单位（#1663）。
+ */
 function drawBest(
   g: Context2D,
   columns: readonly TapeColumn[],
@@ -226,6 +251,7 @@ function drawBest(
   label: string,
   palette: TapePalette,
   decimals: number,
+  units: QuantityUnits,
   size: SizeFormat,
   font: string,
 ) {
@@ -236,8 +262,16 @@ function drawBest(
     const { x, width: span } = column
     if (column.id === 'price')
       text(g, level ? level.price.toFixed(decimals) : '—', x + PAD, mid, 'left', color, `600 ${font}`)
-    else if (column.id === 'size' && level)
-      text(g, formatQuantity(level.size, 'base', size), x + span - PAD, mid, 'right', palette.text, font)
+    else if (column.id === 'size')
+      text(
+        g,
+        bestSizeText(level, units, size),
+        x + span - PAD,
+        mid,
+        'right',
+        level ? palette.text : palette.muted,
+        font,
+      )
     else if (column.id === 'time') text(g, label, x + span - PAD, mid, 'right', palette.muted, font)
   }
 }

@@ -2,7 +2,7 @@
 import { plural, t } from '@lingui/core/macro'
 import { createStore } from '@tanstack/react-store'
 import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
-import type { MarginChangeInput as MarginChange, PendingExecution, PendingOrder } from '@katanaview/market/wire'
+import type { MarginChangeInput as MarginChange, PendingExecution, PendingOrder } from '@katanaview/market/wire/trading'
 import type { Batch } from '@katanaview/ledger'
 import { log } from '../logging/log'
 import type { ActionResult } from '../panels/kit/types'
@@ -55,7 +55,8 @@ type Proposal = {
   note: string
   external?: string[]
   submittedAt: number
-  state: PendingItem['state']
+  /** running：人接受了、结果还没到（run 返回的 Promise 在等，切工作区要先拿锁）；这期间拒绝与权限收回都不动它。 */
+  state: PendingItem['state'] | 'running'
   outcome: string
   decidedAt: number | null
 }
@@ -71,8 +72,8 @@ export type ProposalInput = {
   note?: string
   /** Agent 读过的外部内容（#713）。 */
   external?: string[]
-  /** 人接受时执行：返回执行的结果。 */
-  run: () => ActionResult
+  /** 人接受时执行：返回执行的结果；要等一会儿才知道成没成的（切工作区要先拿到锁）返回 Promise。 */
+  run: () => ActionResult | Promise<ActionResult>
 }
 
 export type ProposalsState = { items: Proposal[]; version: number }
@@ -82,7 +83,7 @@ export function createProposals(options: { now?: () => number; newId?: () => str
   const newId = options.newId ?? (() => crypto.randomUUID().slice(0, 8))
   const store = createStore<ProposalsState>({ items: [], version: 0 })
   // 要执行的闭包不放进状态（状态要能原样读出来 / 导出）。
-  const runners = new Map<string, () => ActionResult>()
+  const runners = new Map<string, ProposalInput['run']>()
 
   const set = (items: Proposal[]) => store.setState((state) => ({ items, version: state.version + 1 }))
   const patch = (id: string, change: Partial<Proposal>) =>
@@ -114,29 +115,42 @@ export function createProposals(options: { now?: () => number; newId?: () => str
     return { ok: true, id }
   }
 
-  /** 人接受：现在才执行；执行失败（目标已经没了、校验不过）记成拒绝并写明原因。 */
-  function accept(id: string): ActionResult {
+  /**
+   * 人接受：现在才执行；执行失败（目标已经没了、校验不过）记成拒绝并写明原因。
+   * 执行要等一会儿才有结果的（run 返回 Promise），先记成 running、结果到了再记；这期间闭包已经拿掉，同一条不会被接受两次，
+   * reject / rejectWhere 只认 pending，不会先记成拒绝、结果到了又改成接受（PR #2298 审查）。
+   */
+  function accept(id: string): ActionResult | Promise<ActionResult> {
     const item = store.state.items.find((entry) => entry.id === id)
     const run = runners.get(id)
     if (!item || item.state !== 'pending' || !run) return { ok: false, message: t`没有这条待确认` }
     runners.delete(id)
-    let result: ActionResult
+    patch(id, { state: 'running' })
+    const thrown = (error: unknown): ActionResult => ({
+      ok: false,
+      message: error instanceof Error ? error.message : String(error),
+    })
+    const settle = (result: ActionResult): ActionResult => {
+      patch(id, {
+        state: result.ok ? 'accepted' : 'rejected',
+        outcome: result.ok ? (result.message ?? t`已执行`) : result.message,
+        decidedAt: now(),
+      })
+      if (!result.ok) log.warn('agent', `待确认的动作没能执行（${item.summary}）：${result.message}`)
+      return result
+    }
+    let result: ActionResult | Promise<ActionResult>
     try {
       result = run()
     } catch (error) {
-      result = { ok: false, message: error instanceof Error ? error.message : String(error) }
+      return settle(thrown(error))
     }
-    patch(id, {
-      state: result.ok ? 'accepted' : 'rejected',
-      outcome: result.ok ? (result.message ?? t`已执行`) : result.message,
-      decidedAt: now(),
-    })
-    if (!result.ok) log.warn('agent', `待确认的动作没能执行（${item.summary}）：${result.message}`)
-    return result
+    return result instanceof Promise ? result.then(settle, (error: unknown) => settle(thrown(error))) : settle(result)
   }
 
   function reject(id: string, reason = t`人拒绝了`): ActionResult {
     const item = store.state.items.find((entry) => entry.id === id)
+    if (item?.state === 'running') return { ok: false, message: t`已经接受了，正在执行` }
     if (!item || item.state !== 'pending') return { ok: false, message: t`没有这条待确认` }
     runners.delete(id)
     patch(id, { state: 'rejected', outcome: reason, decidedAt: now() })
@@ -225,7 +239,8 @@ export function collectPending(
       note: item.note,
       ...(item.external ? { external: item.external } : {}),
       submittedAt: item.submittedAt,
-      state: item.state,
+      // 接受了、结果还没到的在界面上仍算等着的：没有结果之前不进「最近处理的」。
+      state: item.state === 'running' ? 'pending' : item.state,
       outcome: item.outcome,
       decidedAt: item.decidedAt,
     })),

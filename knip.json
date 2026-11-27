@@ -9,7 +9,7 @@
         "e2e/harness/*.{ts,tsx}",
         "e2e/vite.config.ts",
         "e2e/vite.app.config.ts",
-        "lingui.config.ts",
+        "scripts/list-related-tests.mjs",
         "happo.config.ts",
         "e2e/fixtures/extensions/build.mjs",
         "e2e/fixtures/extensions/*/src/*.{ts,tsx}"

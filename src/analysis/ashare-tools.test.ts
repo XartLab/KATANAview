@@ -1,21 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import {
+  isSimCnAttention,
   isSimCnBoards,
   isSimCnChanges,
   isSimCnDragonTiger,
+  isSimCnIntraday,
   isSimCnPool,
   isSimCnPremarket,
   isSimCnSnapshot,
+  querySimCnAttention,
   querySimCnBoards,
   querySimCnChanges,
   querySimCnDragonTiger,
+  querySimCnIntraday,
   querySimCnPool,
   querySimCnPremarket,
   querySimCnSnapshot,
+  simCnAttentionSpecs,
   simCnBoardSpecs,
   simCnChangesSpecs,
   simCnDragonTigerSpecs,
+  simCnIntradaySpecs,
   simCnPoolSpecs,
   simCnPremarketSpecs,
   simCnSnapshotSpecs,
@@ -45,6 +51,8 @@ const SPECS = [
   ...simCnChangesSpecs(),
   ...simCnDragonTigerSpecs(),
   ...simCnPremarketSpecs(),
+  ...simCnAttentionSpecs(),
+  ...simCnIntradaySpecs(),
 ]
 
 const querySim = (dataset: string, params: Record<string, unknown>) =>
@@ -60,7 +68,11 @@ const querySim = (dataset: string, params: Record<string, unknown>) =>
             ? querySimCnDragonTiger(clock, dataset, params)
             : isSimCnPremarket(dataset)
               ? querySimCnPremarket(clock, dataset, params)
-              : Promise.reject(new Error(`no dataset ${dataset}`))
+              : isSimCnAttention(dataset)
+                ? querySimCnAttention(clock, dataset, params)
+                : isSimCnIntraday(dataset)
+                  ? querySimCnIntraday(clock, dataset, params)
+                  : Promise.reject(new Error(`no dataset ${dataset}`))
 
 const env: AnalysisEnv = {
   source: () => null,
@@ -134,6 +146,7 @@ describe('A 股的内置工具', () => {
     expect(ashareTools.map((tool) => tool.id)).toEqual([
       'cn-indices',
       'cn-market-breadth',
+      'cn-breadth-distribution',
       'cn-breadth-day',
       'cn-limit-ladder',
       'cn-limit-pools',
@@ -169,6 +182,12 @@ describe('A 股的内置工具', () => {
       'cn-futures-oi',
       'cn-announcements',
       'cn-auction',
+      'cn-sentiment-history',
+      'cn-period-rank',
+      'cn-rps',
+      'cn-new-high',
+      'cn-sina-boards',
+      'cn-board-members',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
@@ -256,6 +275,16 @@ describe('A 股的内置工具', () => {
     expect(level).toMatch(CJK)
   })
 
+  it('涨跌分布：只有分布柱一个部件，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {
+    const { context, component } = open('cn-breadth-distribution')
+    const tool = ashareTools.find((item) => item.id === 'cn-breadth-distribution')!
+    expect(tool.definition.components.map((item) => item.component)).toEqual(['Histogram'])
+    const distribution = await table(context, component('root').rows, (got) => got.length > 0)
+    expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), limitDown: expect.any(Number) })
+    expect((component('root').buckets as unknown[]).length).toBe(11)
+    expect(component('root').summary).toEqual([])
+  })
+
   it('盘中异动：类型写成名字不是编号；下拉选「涨跌停」只剩封板、开板四类', async () => {
     const { surface, context, component } = open('cn-market-changes')
     const all = await table(context, component('feed').rows, (got) => got.length > 0)
@@ -337,5 +366,49 @@ describe('A 股的内置工具', () => {
     const down = await resolve<number>(context, component('down').value, (got) => typeof got === 'number')
     expect(down).toBe(rows.filter((row) => Number(row.changePercent) < 0).length)
     expect(rows.some((row) => row.lateAmount === null)).toBe(true)
+  })
+
+  it('板块资金与个股资金：下拉换行业、换净流出，表跟着换成另一批；净流出一侧都是负数', async () => {
+    const flow = open('cn-fund-flow')
+    const industries = await table(flow.context, flow.component('list').rows, (got) => got.length > 0)
+    flow.surface.dataModel.set('/params/type', 'concept')
+    const concepts = await table(
+      flow.context,
+      flow.component('list').rows,
+      (got) => got.length > 0 && got[0].name !== industries[0].name,
+    )
+    expect(concepts[0]).toMatchObject({ netInflow: expect.any(Number), leaderSymbol: expect.any(String) })
+    const stock = open('cn-stock-flow')
+    const inflow = await table(stock.context, stock.component('list').rows, (got) => got.length > 0)
+    expect(inflow.every((row) => Number(row.mainNetInflow) > 0)).toBe(true)
+    stock.surface.dataModel.set('/params/side', 'outflow')
+    const outflow = await table(
+      stock.context,
+      stock.component('list').rows,
+      (got) => got.length > 0 && Number(got[0].mainNetInflow) < 0,
+    )
+    expect(outflow.every((row) => Number(row.mainNetInflow) < 0)).toBe(true)
+  })
+
+  it('人气榜、飙升榜、大盘直播、分时：模拟源里都有数，榜按名次、直播新的在前、分时四条线和成交额都有点', async () => {
+    const popularity = open('cn-popularity')
+    const hot = await table(popularity.context, popularity.component('root').rows, (got) => got.length > 0)
+    expect(hot.map((row) => row.rank)).toEqual(hot.map((_, index) => index + 1))
+    const soaring = open('cn-soaring')
+    expect(await table(soaring.context, soaring.component('root').rows, (got) => got.length > 0)).not.toEqual(hot)
+    const news = open('cn-news')
+    const feed = await table(news.context, news.component('root').rows, (got) => got.length > 0)
+    const times = feed.map((row) => Number(row.time))
+    expect([...times].sort((a, b) => b - a)).toEqual(times)
+    const minute = open('cn-intraday')
+    const lines = await table(minute.context, minute.component('lines').rows, (got) => got.length > 0)
+    expect(lines).toHaveLength(242)
+    expect(lines[0]).toMatchObject({
+      clock: '09:30',
+      '000001_XSHG': expect.any(Number),
+      '000688_XSHG': expect.any(Number),
+    })
+    const amount = await table(minute.context, minute.component('amount').rows, (got) => got.length > 0)
+    expect(amount.at(-1)).toMatchObject({ clock: '15:00', today: 1.1e12, yesterday: expect.any(Number) })
   })
 })

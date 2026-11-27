@@ -54,6 +54,12 @@ export const DATASET_TRUST = {
   'cn.futuresOI': { trust: 'platform', name: msg`期指会员持仓` },
   'cn.announcements': { trust: 'external', name: msg`上市公司公告` },
   'cn.auction': { trust: 'platform', name: msg`集合竞价` },
+  // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
+  'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },
+  'cn.rps': { trust: 'platform', name: msg`RPS 相对强度` },
+  'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
+  'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
+  'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。
@@ -63,11 +69,18 @@ export const DATASET_TRUST = {
 const known = (id: string): DatasetTrust | undefined =>
   Object.hasOwn(DATASET_TRUST, id) ? DATASET_TRUST[id as keyof typeof DATASET_TRUST] : undefined
 
+/**
+ * 不是数据集、但读了也算外部内容的来源（#1272）：Agent 读回的分析工具定义（describe / widget 里分析组件设置的 authored 那几项），
+ * 是 Agent 写的、人还没核对的（#712 的标记）时，里面可能夹带给 Agent 的指令。编号不跟数据集重名。
+ */
+export const ANALYSIS_DEFINITIONS = 'agent.analysisDefinitions'
+const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = { [ANALYSIS_DEFINITIONS]: msg`分析工具定义` }
+
 /** 这个数据集可信吗：没登记的按 external。 */
 export const datasetTrust = (id: string): Trust => known(id)?.trust ?? 'external'
 
 /** 写原因用的名字：登记过的用登记的名字，没登记的用数据源报的名字（fallback），再没有就是编号。 */
 export const externalSourceName = (i18n: I18n, id: string, fallback?: string): string => {
-  const entry = known(id)
-  return entry ? i18n._(entry.name) : (fallback ?? id)
+  const entry = known(id)?.name ?? (Object.hasOwn(READ_SOURCE_NAMES, id) ? READ_SOURCE_NAMES[id] : undefined)
+  return entry ? i18n._(entry) : (fallback ?? id)
 }

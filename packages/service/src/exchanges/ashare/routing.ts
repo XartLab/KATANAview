@@ -11,8 +11,11 @@
 import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AdjustFactor } from '@katanaview/market'
-import type { Message, Reason, ReasonCode, ServedFeed, ServedSource, ServiceClock, Text } from '@katanaview/market/wire'
+import type { AdjustFactor } from '@katanaview/market/adjust'
+import type { Message, Text } from '@katanaview/market/wire/message'
+import type { Reason, ReasonCode } from '@katanaview/market/wire/protocol'
+import type { ServedFeed, ServedSource } from '@katanaview/market/wire/source'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 
 /** 能力注册表的顺序就是设置页的顺序：目录在前，后面照 TSP（日K、复权因子、实时行情、分钟K、五档盘口）。 */
 export const ASHARE_CAPABILITIES = [

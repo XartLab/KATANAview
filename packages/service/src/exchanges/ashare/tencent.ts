@@ -14,7 +14,8 @@
 // - 北交所：K 线只回最新 1 根、分钟线为空（2026-09-20 实测），北交所的 K 线不走这里（东方财富，见 eastmoney.ts）。
 // - 量：K 线是手，科创板是股（symbols.ts 的 volumeScale）。K 线没有成交额。
 
-import type { Bar, Quote24h } from '@katanaview/market'
+import type { Bar } from '@katanaview/market/datafeed'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { decodeGbk, decodeJson, malformed, UpstreamError, type Provider } from '../http.ts'
 import { dailyBarTime, minuteBarTime } from './periods.ts'
 import { tencentSymbol, volumeScale, type AshareSymbol } from './symbols.ts'
