@@ -29,7 +29,7 @@ export type EventFlag = {
 export const EVENT_LANES = 3
 /**
  * 同一道里两面旗至少隔开绘图区宽度的多少。待定（需实测）：按 11px 字号、六个汉字约 70px，窄面板的绘图区约 400px 估成 0.17；
- * 定了以后只改这里。
+ * 测量票 #2431，定了以后只改这里。
  */
 export const EVENT_GAP = 0.17
 

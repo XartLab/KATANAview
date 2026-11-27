@@ -10,7 +10,7 @@
 // - 涨停与昨日涨停「剔除还没开板的新股」：我们没有上市日期的来源，剔不掉；涨停数、昨日涨停数里仍含这样的新股。
 // - 分段图的档界 PREV_EDGES（今天涨跌幅，%）与市值分档的档界 CAP_EDGES（总市值，亿元）：自拟，开着测量票 #2427。
 // - 1–10 分怎么映射：线性。技术面 = 1 + 9 × 上涨家数占比（0% 是 1 分，100% 是 10 分）；资金面 = 1 + 9 × (指数涨跌幅 + 3%) ÷ 6%（−3% 是 1 分，+3% 是 10 分，超出取端点）；
-//   总分取两个分的平均（各占一半）。±3% 取自 cnMarketMetrics 的强涨强跌线（cn-pools-derived.ts，TSP），不是说明书的。
+//   总分取两个分的平均（各占一半）。±3% 取自 cnMarketMetrics 的强涨强跌线（cn-pools-derived.ts，TSP），不是说明书的，没有实测依据：待测量，测量票 #2427（和 PREV_EDGES、CAP_EDGES 同一张）。
 // - 技术面说明书用「对应指数」的上涨家数占比，我们没有指数成分，用全市场（沪深京）的上涨家数占比；资金面用上证指数涨跌幅。
 // - 涨停增幅 = 今天涨停数 ÷ 上一个存了档的交易日的涨停数 − 1（%）。封板成功率 = 涨停 ÷（涨停 + 炸板），同 cn.sentiment。
 
@@ -20,7 +20,7 @@ import type { DatasetCell, DatasetRow } from './wire/dataset'
 export const PREV_EDGES: readonly number[] = [-5, 0, 3, 7, 9.5]
 /** 总市值的档界（亿元）：6 档 = 5 个界（待定，见文件头）。 */
 export const CAP_EDGES: readonly number[] = [50, 100, 300, 1000, 5000]
-/** 资金面映射的涨跌幅半幅（%）：待定，见文件头。 */
+/** 资金面映射的涨跌幅半幅（%）：待测量（测量票 #2427），见文件头。 */
 export const MONEY_HALF_RANGE = 3
 
 const numberOf = (cell: DatasetCell | undefined): number | null =>

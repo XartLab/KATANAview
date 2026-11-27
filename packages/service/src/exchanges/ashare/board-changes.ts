@@ -9,6 +9,8 @@
 // - 一个板块在一分钟里「异动」：这一分钟里它至少有 MIN_STOCKS 只成分股出现个股异动。一只票在几个板块里就算在几个板块里。
 // - 方向：这些异动里偏多类（CN_CHANGE_TYPES 里 side 为 up 的）与偏空类（side 为 down 的）的条数比，多的一方；相等是 mixed。
 // 待定（测量票 #2426）：BOARD_TOP 与 MIN_STOCKS 没有实测依据，是按「一屏图上标得下」估的；定了以后只改这里。
+// 已知限制：参与的板块按「取数那一刻」的涨跌幅排名选，所以早盘领涨、之后回落出榜的板块，它早盘的异动收盘后不在时间线上，
+// 收盘后存进存档的就是这个缺了的版本。要补得按分钟存下当时的排名，另开票。
 // 取不到成分的板块不参与，数量写进表的 source.incomplete，不悄悄少。
 
 import { CN_BOARD_CHANGES, type CnBoardChangeDirection } from '@katanaview/market/wire/cn/board-changes'
