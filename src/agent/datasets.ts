@@ -15,7 +15,7 @@ import { datasetProvider } from '../connections/sources'
 import type { ConsoleController } from '../workspace/store'
 import { agentTime } from '../time/format'
 import { wrapExternal } from './external-text'
-import { rowsThatFit } from './result-limit'
+import { MAX_RESULT_CHARS, rowsThatFit } from './result-limit'
 
 // Agent 读数据集（#713）：和分析组件的 query 取的是同一份（本机服务登记的数据集，按「数据集来源」里选的来源，#450）。
 // 每个数据集带 trust（connections/agent-trust.ts）：platform 的原样给行；external 的（新闻、经济日历、网页……）
@@ -94,30 +94,44 @@ export async function readDataset(
     return { ok: false, message: reasonOf(error) }
   }
   const total = table.rows.length
-  // 外部内容按行写成文本，预算同样按行算，截在行与行之间，结束分隔不会被切掉。
-  const kept = rowsThatFit(table.rows)
-  const rows = kept === total ? table.rows : table.rows.slice(0, kept)
-  const omitted = total - kept
-  const meta: Meta = {
-    dataset: table.dataset,
-    name: provider.spec.name,
-    origin: provider.spec.origin,
-    asOf: table.asOf,
-    availableAt: table.availableAt,
-    zone: agentTime(table.asOf).zone,
-    source: table.source,
-    rowCount: kept,
-    totalRows: total,
-    ...(omitted > 0
-      ? {
-          truncated: {
-            omittedRows: omitted,
-            note: `结果太长，只给了前 ${kept} 行，后面还有 ${omitted} 行没给（共 ${total} 行）。缩小参数范围（日期、品种、数量）再读，或按已给的部分回答并写明只看了前 ${kept} 行。`,
-          },
-        }
-      : {}),
+  const build = (kept: number): DatasetRead => {
+    const rows = kept === total ? table.rows : table.rows.slice(0, kept)
+    const omitted = total - kept
+    const meta: Meta = {
+      dataset: table.dataset,
+      name: provider.spec.name,
+      origin: provider.spec.origin,
+      asOf: table.asOf,
+      availableAt: table.availableAt,
+      zone: agentTime(table.asOf).zone,
+      source: table.source,
+      rowCount: kept,
+      totalRows: total,
+      ...(omitted > 0
+        ? {
+            truncated: {
+              omittedRows: omitted,
+              // 给模型看的字，英文（同工具说明）。不承诺「再读一次就能读到」：有的数据集没有更小的参数，剩下的行读不到。
+              note: `Result too long: only the first ${kept} of ${total} rows are included, ${omitted} rows are left out. Answer from the rows given and say you only saw the first ${kept} rows; do not assume the rest can be read.`,
+            },
+          }
+        : {}),
+    }
+    if (datasetTrust(id) === 'platform') return { ok: true, trust: 'platform', ...meta, rows }
+    // 外部内容整张表是一个字符串，按行拼好再用分隔包起来。
+    const content = rows.map((row) => JSON.stringify(row)).join('\n')
+    return { ok: true, trust: 'external', ...meta, content: wrapExternal(id, content) }
   }
-  if (datasetTrust(id) === 'platform') return { ok: true, trust: 'platform', ...meta, rows }
-  const content = rows.map((row) => JSON.stringify(row)).join('\n')
-  return { ok: true, trust: 'external', ...meta, content: wrapExternal(id, content) }
+  // 截在行与行之间，结束分隔不会被切掉。rowsThatFit 按每行自己的 JSON 字数估预算，是头一个估计；真正交出去的是整个结果的 JSON.stringify：
+  // 外部内容拼成一个字符串后，引号与换行转义会变长，所以按序列化后的长度核对，超了就按比例再减，直到放得下
+  // （builtin-tools.ts 的 slice 是兜底，切到的话 content 最后的结束分隔会丢）。
+  let kept = rowsThatFit(table.rows)
+  let result = build(kept)
+  for (let length = JSON.stringify(result).length; kept > 0 && length > MAX_RESULT_CHARS;) {
+    kept = Math.min(kept - 1, Math.floor((kept * MAX_RESULT_CHARS) / length) - 1)
+    kept = Math.max(kept, 0)
+    result = build(kept)
+    length = JSON.stringify(result).length
+  }
+  return result
 }

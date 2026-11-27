@@ -15,7 +15,7 @@ import { serviceSources } from '../connections/service-sources'
 import { WORKSPACE_STORAGE_KEY, emptyWorkspaceState, serializeWorkspaceState } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { listDatasets, readDataset } from './datasets'
-import { MAX_RESULT_CHARS } from './result-limit'
+import { MAX_RESULT_CHARS, rowsThatFit } from './result-limit'
 
 afterEach(() => {
   serviceSources.set([])
@@ -127,22 +127,37 @@ describe('Agent 读数据集：出处与截断', () => {
     expect(read.rowCount).toBe(read.rows.length)
     expect(read.totalRows).toBe(5000)
     expect(read.truncated?.omittedRows).toBe(5000 - read.rows.length)
-    expect(read.truncated?.note).toContain(`还有 ${5000 - read.rows.length} 行`)
+    expect(read.truncated?.note).toContain(`${5000 - read.rows.length} rows are left out`)
     const text = JSON.stringify(read)
     expect(text.length).toBeLessThanOrEqual(MAX_RESULT_CHARS)
     expect(JSON.parse(text)).toMatchObject({ totalRows: 5000 })
   })
 
-  it('外部内容也在行与行之间截断：结束分隔还在，写明少了几行', async () => {
+  it('外部内容也在行与行之间截断：整个结果序列化后的长度不超预算，结束分隔还在，写明少了几行', async () => {
     const spec = describe0({ ...CN_NEWS, id: 'cn.news' })
-    const rows = Array.from({ length: 4000 }, (_, index) => ({ title: `快讯 ${index} ${'x'.repeat(120)}` }))
+    // 行里带引号：拼成 content 字符串再序列化时每个引号都要转义，比行自己的 JSON 长（只按行字数算预算会超）。
+    const rows = Array.from({ length: 4000 }, (_, index) => ({
+      code: `00${index}`,
+      title: `快讯 "${index}" 涨停 "${'x'.repeat(60)}"`,
+      pct: 10.01,
+    }))
     provide({ rows }, spec)
     const read = await readDataset(await controller(), 'cn.news')
     if (!read.ok || read.trust !== 'external') throw new Error('应该读到外部内容')
-    expect(read.content).toMatch(/<<<KATANA 外部内容 \w+ 结束>>>$/)
-    expect(read.content.length).toBeLessThanOrEqual(MAX_RESULT_CHARS)
+    // 前提：只按行字数估的话放得下的行数比最终放得下的多（没有这一步的核对，序列化后会超 MAX_RESULT_CHARS）。
+    expect(rowsThatFit(rows)).toBeGreaterThan(read.rowCount)
+    // 交出去的是整个结果的 JSON：量它，不是量 content。
+    const text = JSON.stringify(read)
+    expect(text.length).toBeLessThanOrEqual(MAX_RESULT_CHARS)
+    // 没有被 builtin-tools 的兜底切掉：解出来的 content 以结束分隔收尾。
+    const parsed = JSON.parse(text) as { content: string }
+    expect(parsed.content).toMatch(/<<<KATANA 外部内容 \w+ 结束>>>$/)
     expect(read.truncated?.omittedRows).toBe(4000 - read.rowCount)
+    expect(read.rowCount).toBeGreaterThan(0)
     expect(read.rowCount).toBeLessThan(4000)
+    // 不跳着取：给的是前 rowCount 行，下一行没有。
+    expect(parsed.content).toContain(`"code":"00${read.rowCount - 1}"`)
+    expect(parsed.content).not.toContain(`"code":"00${read.rowCount}"`)
   })
 
   it('没有连接提供、取不到：回原因，不回空表冒充', async () => {
