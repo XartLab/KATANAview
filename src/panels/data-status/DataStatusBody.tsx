@@ -204,13 +204,13 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
     { id: 'queue', type: 'custom', text: () => dash, cell: () => <span title={queueWhy}>{dash}</span> },
   ]
   const layout: GridColumnLayout[] = [
-    { id: 'state', label: t`状态`, width: 120, visible: true },
-    { id: 'dataset', label: t`数据集`, width: 240, visible: true },
-    { id: 'source', label: t`来源`, width: 110, visible: true },
-    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 200, visible: true },
-    { id: 'gaps', label: t`缺口`, width: 70, visible: true },
-    { id: 'fetch', label: t`最近一次取数`, width: 300, visible: true },
-    { id: 'queue', label: t`限速排队`, width: 90, visible: true },
+    { id: 'state', label: t`状态`, width: 110, visible: true },
+    { id: 'dataset', label: t`数据集`, width: 220, visible: true },
+    { id: 'source', label: t`来源`, width: 100, visible: true },
+    { id: 'coverage', label: t`覆盖（UTC 日）`, width: 190, visible: true },
+    { id: 'gaps', label: t`缺口`, width: 60, visible: true },
+    { id: 'fetch', label: t`最近一次取数`, width: 240, visible: true },
+    { id: 'queue', label: t`限速排队`, width: 80, visible: true },
   ]
   const expanded = new Set(open ? [open] : [])
 
