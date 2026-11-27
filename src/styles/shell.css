@@ -2170,6 +2170,7 @@ html.is-pane-dragging * {
   position: absolute;
   right: 0;
   bottom: 0;
+  z-index: 2;
   width: 16px;
   height: 16px;
   cursor: nwse-resize;
