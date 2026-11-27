@@ -19,7 +19,7 @@ import {
   type BarState,
   type PriceAlert,
 } from '@katanaview/alerts'
-import type { ServedSource } from '@katanaview/market/wire'
+import type { ServedSource } from '@katanaview/market/wire/source'
 import { BAR_FIELDS, type ScriptRunner } from '../alerts/script-runner.ts'
 
 export type BarAlertsOptions = {

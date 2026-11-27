@@ -8,7 +8,7 @@ import {
   type AlertScript,
   type BarRow as Bar,
 } from '@katanaview/alerts'
-import type { ServedSource } from '@katanaview/market/wire'
+import type { ServedSource } from '@katanaview/market/wire/source'
 import { createScriptRunner, type ScriptRunner } from '../alerts/script-runner.ts'
 import { createBarAlerts, type BarAlerts } from './bar-alerts.ts'
 
