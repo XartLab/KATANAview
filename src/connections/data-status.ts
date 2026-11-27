@@ -11,8 +11,7 @@ export type OutcomeStatus = {
   at: number
   source: string
   result: FetchResult
-  /** 服务写好的一句话：结果与原因。 */
-  text: string
+  /** 结果与原因在 result / rows / reason 里：服务不回成句的文字，界面按语言拼。 */
   from: number
   to: number
   rows?: number
@@ -78,15 +77,14 @@ const RESULTS: ReadonlySet<string> = new Set<FetchResult>([
 
 function parseOutcome(value: unknown): OutcomeStatus | null {
   if (!isRecord(value)) return null
-  const { at, source, result, text, from, to, rows, reason } = value
+  const { at, source, result, from, to, rows, reason } = value
   if (typeof at !== 'number' || typeof source !== 'string' || typeof result !== 'string' || !RESULTS.has(result))
     return null
-  if (typeof text !== 'string' || typeof from !== 'number' || typeof to !== 'number') return null
+  if (typeof from !== 'number' || typeof to !== 'number') return null
   return {
     at,
     source,
     result: result as FetchResult,
-    text,
     from,
     to,
     ...(typeof rows === 'number' ? { rows } : {}),

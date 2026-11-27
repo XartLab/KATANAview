@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { OhlcvSchemaName } from '@katanaview/market/wire/standard/records'
-import { gapFetchOf, describeOutcome } from '../data-check/warehouse-check.ts'
+import { gapFetchOf } from '../data-check/warehouse-check.ts'
 import { calendarOfInstrument, expectedDays, type Calendar } from '../warehouse/calendar.ts'
 import type { FetchOutcome, FetchResult, RecordedOutcome } from '../warehouse/fetch-outcome.ts'
 import { findGaps } from '../warehouse/gaps.ts'
@@ -22,8 +22,6 @@ export type OutcomeStatus = {
   at: number
   source: string
   result: FetchResult
-  /** 一句话：结果与原因（同命令行的 describeOutcome）。 */
-  text: string
   /** 取的区间 [from, to)，毫秒。 */
   from: number
   to: number
@@ -83,7 +81,6 @@ function outcomeStatus(outcome: FetchOutcome): OutcomeStatus {
     at: outcome.at,
     source: outcome.source,
     result: outcome.result,
-    text: describeOutcome(outcome),
     from: ms(outcome.from),
     to: ms(outcome.to),
     ...(outcome.rows === undefined ? {} : { rows: outcome.rows }),

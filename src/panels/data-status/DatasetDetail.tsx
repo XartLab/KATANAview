@@ -6,6 +6,7 @@ import type { DatasetStatus, GapStatus } from '../../connections/data-status'
 import { formatDate, formatDateTime } from '../../time/format'
 import { Button } from '../../ui/Button'
 import { gapBins, refetchSpan } from './data-status-model'
+import { useOutcomeText } from './use-outcome-text'
 
 // 点开一行的详情（#2377）：缺口列表（每个缺口带上次取数的结果与「重新取」）、缺口按月的分布、各分区最近一次取数记录。
 // 日期写 UTC 日（仓库按 ts_event 的 UTC 日分区、算缺口），表头已写明；取数时刻按显示时区。
@@ -32,6 +33,7 @@ export function DatasetDetail({
   onRefetch: (span: { from: number; to: number }) => void
 }) {
   const { t } = useLingui()
+  const outcomeText = useOutcomeText()
   const span = refetchSpan(dataset.gaps)
   const bins = gapBins(dataset.gaps)
   const hidden = dataset.outcomesTotal - dataset.outcomes.length
@@ -65,9 +67,9 @@ export function DatasetDetail({
                   </span>
                   <span className="kc-data-gap-fetch">
                     {gap.lastFetch.kind === 'hit'
-                      ? t`上次取数 ${formatDateTime(gap.lastFetch.outcome.at)}：${gap.lastFetch.outcome.text}`
+                      ? t`上次取数 ${formatDateTime(gap.lastFetch.outcome.at)}：${outcomeText(gap.lastFetch.outcome)}`
                       : gap.lastFetch.kind === 'other-segment'
-                        ? t`没有这一段的取数记录（所在分区最近一次取的是别的段：${gap.lastFetch.outcome.text}）`
+                        ? t`没有这一段的取数记录（所在分区最近一次取的是别的段：${outcomeText(gap.lastFetch.outcome)}）`
                         : t`没有取数记录（没试过，或记录丢了）`}
                   </span>
                   <Button
@@ -103,7 +105,7 @@ export function DatasetDetail({
                 <span>{formatDateTime(outcome.at)}</span>
                 <span className="kc-data-muted">{outcome.source}</span>
                 <span>{`${formatDate(outcome.from, 'utc')} ~ ${formatDate(outcome.to - 1, 'utc')}`}</span>
-                <span>{outcome.text}</span>
+                <span>{outcomeText(outcome)}</span>
               </li>
             ))}
           </ul>

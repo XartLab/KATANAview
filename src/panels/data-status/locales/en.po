@@ -30,6 +30,10 @@ msgid "{0} 段确认没有数据（交易日历上没有交易），已记为覆
 msgstr "{0} segments confirmed to have no data (no trading on the calendar), recorded as covered"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "「—」的原因"
+msgstr "Why some cells show a dash"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "HTTP 历史"
 msgstr "HTTP history"
 
@@ -39,7 +43,7 @@ msgid "HTTP 历史，实时每 {0} 秒轮询"
 msgstr "HTTP history, live polled every {0} s"
 
 #. placeholder {0}: formatDateTime(gap.lastFetch.outcome.at)
-#. placeholder {1}: gap.lastFetch.outcome.text
+#. placeholder {1}: outcomeText(gap.lastFetch.outcome)
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "上次取数 {0}：{1}"
 msgstr "Last fetch {0}: {1}"
@@ -67,6 +71,10 @@ msgstr "Another process holds the warehouse write lock; this view is read-only a
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "刷新"
 msgstr "Refresh"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "原因没记"
+msgstr "no reason recorded"
 
 #. placeholder {0}: result.failed
 #: src/panels/data-status/DataStatusBody.tsx
@@ -97,6 +105,10 @@ msgstr "Between two stored segments"
 msgid "打开连接"
 msgstr "Open connections"
 
+#: src/panels/data-status/use-outcome-text.ts
+msgid "拿到 {rows} 行"
+msgstr "Got {rows} rows"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
 msgstr "Data from configured sources does not go into the local warehouse, so there is no coverage or gap to compute"
@@ -125,6 +137,10 @@ msgstr "Local file {0}"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "本机服务没有本地仓库（没给数据目录）"
 msgstr "The local service has no warehouse (no data directory given)"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "本机服务没有本地仓库（没给数据目录），所以没有可看的数据；按配置接的数据源也还没有。"
+msgstr "The local service has no local warehouse (no data directory was given), so there is nothing to show; no sources connected by configuration either."
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "来源"
@@ -167,7 +183,7 @@ msgstr "No closed coverage"
 msgid "没有缺口"
 msgstr "No gaps"
 
-#. placeholder {0}: gap.lastFetch.outcome.text
+#. placeholder {0}: outcomeText(gap.lastFetch.outcome)
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
 msgstr "No fetch record for this segment (the latest fetch in its partition was another segment: {0})"
@@ -181,8 +197,16 @@ msgid "没进仓库"
 msgstr "Not in warehouse"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "没进仓库的行：{declaredWhy}"
+msgstr "Rows not in the warehouse: {declaredWhy}"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "没连上本机服务"
 msgstr "Not connected to the local service"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "源返回空（日历上该有数据，没记覆盖）"
+msgstr "Source returned empty (the calendar expects data; no coverage recorded)"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "状态"
@@ -191,6 +215,10 @@ msgstr "Status"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "状态：{name}"
 msgstr "Status: {name}"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "确认无数据（交易日历上这段没有交易）"
+msgstr "Confirmed no data (no trading in this span on the calendar)"
 
 #. placeholder {0}: gap.days
 #. placeholder {0}: row.status.gapDays
@@ -221,6 +249,10 @@ msgstr "Table dataset"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "覆盖（UTC 日）"
 msgstr "Coverage (UTC days)"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "请求失败：{reason}"
+msgstr "Request failed: {reason}"
 
 #. placeholder {0}: formatDateTime(data.updatedAt)
 #: src/panels/data-status/DataStatusBody.tsx
@@ -263,3 +295,7 @@ msgstr "Refetch all gaps"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "限速排队"
 msgstr "Rate-limit queue"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "限速排队：{queueWhy}"
+msgstr "Rate-limit queue: {queueWhy}"

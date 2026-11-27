@@ -29,7 +29,7 @@ export function renameConfigId(text: string, id: string): string | null {
     : null
 }
 
-/** `<id>-2` 起往后试，到这个数为止；用户要的是「换个不撞的名」，找不到就让他自己起一个。 */
+/** `<id>-2` 起往后试，到这个数为止；用户要的是「换个不撞的名」，找不到就让他自己起一个。试多少个没有实测依据，起步值，待定（#2388）。 */
 const SUGGEST_LIMIT = 20
 
 export type PreviewReply =

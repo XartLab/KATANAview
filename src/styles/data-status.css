@@ -86,8 +86,16 @@
 .kc-data-outcomes li[data-result='failed'] span:last-child {
   color: var(--signal-red);
 }
-/* 分布条一根柱占一格：柱少的时候不拉满整行（每根最宽 56px 是显示取舍，没有实测依据，待定）。 */
+/* 分布条一根柱占一格：柱少的时候不拉满整行（每根最宽 56px 是显示取舍，没有实测依据，待定（#2388））。 */
 .kc-data-dist {
   max-width: min(100%, calc(var(--bins, 1) * 56px));
   margin-bottom: 8px;
+}
+
+.kc-data-notes {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px var(--inset-x) 12px;
+  list-style: none;
 }

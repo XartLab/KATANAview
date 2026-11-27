@@ -7,6 +7,7 @@ import {
   dataStatusClient,
   type DatasetLight,
   type DatasetStatus,
+  type OutcomeStatus,
   type RefetchResult,
 } from '../../connections/data-status'
 import { formatDate, formatDateTime } from '../../time/format'
@@ -18,6 +19,7 @@ import type { PanelContext } from '../kit/types'
 import { DatasetDetail } from './DatasetDetail'
 import { declaredRows, storedRows, totalsOf, type Row } from './data-status-model'
 import { useDataStatus } from './use-data-status'
+import { useOutcomeText } from './use-outcome-text'
 
 // 「数据」面板（#2377，TSP 数据页 X14、数据健康检查 X15、数据修补 X16 里只做「重新取这一段」）：本地仓库里每个序列一行——来源、覆盖区间、缺口数、最近一次取数；
 // 点一行展开缺口与最近的取数记录，缺口旁有「重新取」。数据来自本机服务读的 data:check 同一份逻辑（决策记录 0046），不另算。
@@ -28,6 +30,7 @@ const LIGHT: Record<DatasetLight, LedState> = { ok: 'ok', warn: 'warn', danger: 
 
 export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
+  const outcomeText = useOutcomeText()
   // 时间按显示时区写：时区变了要重画。
   useDisplayZone()
   const data = useDataStatus()
@@ -81,7 +84,11 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
               <Button onClick={data.refresh}>{t`刷新`}</Button>
             </>
           }
-        />
+        >
+          {data.status.warehouse === 'none' && (
+            <p>{t`本机服务没有本地仓库（没给数据目录），所以没有可看的数据；按配置接的数据源也还没有。`}</p>
+          )}
+        </PanelState>
       </div>
     )
 
@@ -115,6 +122,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   const totals = totalsOf(datasets ?? [])
   const dash = '—'
   const declaredWhy = t`按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算`
+  const fetchText = (outcome: OutcomeStatus) => `${formatDateTime(outcome.at)} · ${outcomeText(outcome)}`
   const queueWhy = t`各数据源的限频器还没有对外的排队计数`
   const columns: GridColumn<Row>[] = [
     {
@@ -190,19 +198,19 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
     {
       id: 'fetch',
       type: 'custom',
-      text: (row) => (row.kind === 'stored' && row.status.lastFetch ? row.status.lastFetch.text : dash),
+      // 单元格显示什么，复制与导出就是什么：时刻加结果。
+      text: (row) => (row.kind === 'stored' && row.status.lastFetch ? fetchText(row.status.lastFetch) : dash),
       sort: (row) => (row.kind === 'stored' ? row.status.lastFetch?.at : undefined),
       cell: (row) =>
         row.kind === 'stored' && row.status.lastFetch ? (
-          <span data-result={row.status.lastFetch.result}>
-            {formatDateTime(row.status.lastFetch.at)} · {row.status.lastFetch.text}
-          </span>
+          <span data-result={row.status.lastFetch.result}>{fetchText(row.status.lastFetch)}</span>
         ) : (
           <span title={row.kind === 'declared' ? declaredWhy : t`这个序列没有取数记录`}>{dash}</span>
         ),
     },
     { id: 'queue', type: 'custom', text: () => dash, cell: () => <span title={queueWhy}>{dash}</span> },
   ]
+  // 各列宽度是版面取舍，合计 1000，没有实测依据，待定（#2388）。
   const layout: GridColumnLayout[] = [
     { id: 'state', label: t`状态`, width: 110, visible: true },
     { id: 'dataset', label: t`数据集`, width: 220, visible: true },
@@ -265,6 +273,10 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
         fit
         classNames={{ root: 'kc-data-grid', cell: 'kc-data-cell', subrow: 'kc-data-subrow' }}
       />
+      <ul className="kc-data-notes kc-data-muted" aria-label={t`「—」的原因`}>
+        {rows.some((row) => row.kind === 'declared') && <li>{t`没进仓库的行：${declaredWhy}`}</li>}
+        <li>{t`限速排队：${queueWhy}`}</li>
+      </ul>
     </div>
   )
 }

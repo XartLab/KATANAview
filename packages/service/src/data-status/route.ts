@@ -36,12 +36,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export type RefetchRequest = { schema: keyof typeof OHLCV_INTERVAL_NS; instrument: string; from: number; to: number }
 
+const DAY_MS = 86_400_000
+
+/** 请求体：区间要对齐 UTC 日（缺口按 UTC 日算，仓库按 ts_event 的 UTC 日分区），不对齐的回 400，不在服务里偷偷裁。 */
 export function parseRefetch(body: unknown): RefetchRequest | null {
   if (!isRecord(body)) return null
   const { schema, instrument, from, to } = body
   if (typeof schema !== 'string' || !(schema in OHLCV_INTERVAL_NS)) return null
+  // 品种 id 长度上限 128：没有对内置与已登记品种的最长实际值的统计，起步值，待定（#2388）。
   if (typeof instrument !== 'string' || instrument === '' || instrument.length > 128) return null
   if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || (to as number) <= (from as number)) return null
+  if ((from as number) % DAY_MS !== 0 || (to as number) % DAY_MS !== 0) return null
   return { schema: schema as RefetchRequest['schema'], instrument, from: from as number, to: to as number }
 }
 
@@ -130,6 +135,7 @@ export async function routeDataStatus(
     }
     if (pathname === `${DATA_STATUS_PATH}/refetch`) {
       if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+      // 请求体上限 1024 字节：四个字段远用不到，没有实测的请求体大小，起步值，待定（#2388）。
       const input = parseRefetch(await readJson(request, 1024))
       if (!input) return reply(400, { error: 'invalid' })
       if (!scope?.warehouse) return reply(409, { error: 'no_warehouse' })

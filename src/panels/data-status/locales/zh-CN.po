@@ -30,6 +30,10 @@ msgid "{0} 段确认没有数据（交易日历上没有交易），已记为覆
 msgstr "{0} 段确认没有数据（交易日历上没有交易），已记为覆盖"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "「—」的原因"
+msgstr "「—」的原因"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "HTTP 历史"
 msgstr "HTTP 历史"
 
@@ -39,7 +43,7 @@ msgid "HTTP 历史，实时每 {0} 秒轮询"
 msgstr "HTTP 历史，实时每 {0} 秒轮询"
 
 #. placeholder {0}: formatDateTime(gap.lastFetch.outcome.at)
-#. placeholder {1}: gap.lastFetch.outcome.text
+#. placeholder {1}: outcomeText(gap.lastFetch.outcome)
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "上次取数 {0}：{1}"
 msgstr "上次取数 {0}：{1}"
@@ -67,6 +71,10 @@ msgstr "别的进程持有仓库的写入锁，这里只能看，不能重新取
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "刷新"
 msgstr "刷新"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "原因没记"
+msgstr "原因没记"
 
 #. placeholder {0}: result.failed
 #: src/panels/data-status/DataStatusBody.tsx
@@ -97,6 +105,10 @@ msgstr "夹在已存的两段中间"
 msgid "打开连接"
 msgstr "打开连接"
 
+#: src/panels/data-status/use-outcome-text.ts
+msgid "拿到 {rows} 行"
+msgstr "拿到 {rows} 行"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
 msgstr "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
@@ -125,6 +137,10 @@ msgstr "本地文件 {0}"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "本机服务没有本地仓库（没给数据目录）"
 msgstr "本机服务没有本地仓库（没给数据目录）"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "本机服务没有本地仓库（没给数据目录），所以没有可看的数据；按配置接的数据源也还没有。"
+msgstr "本机服务没有本地仓库（没给数据目录），所以没有可看的数据；按配置接的数据源也还没有。"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "来源"
@@ -167,7 +183,7 @@ msgstr "没有已闭合的覆盖"
 msgid "没有缺口"
 msgstr "没有缺口"
 
-#. placeholder {0}: gap.lastFetch.outcome.text
+#. placeholder {0}: outcomeText(gap.lastFetch.outcome)
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
 msgstr "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
@@ -181,8 +197,16 @@ msgid "没进仓库"
 msgstr "没进仓库"
 
 #: src/panels/data-status/DataStatusBody.tsx
+msgid "没进仓库的行：{declaredWhy}"
+msgstr "没进仓库的行：{declaredWhy}"
+
+#: src/panels/data-status/DataStatusBody.tsx
 msgid "没连上本机服务"
 msgstr "没连上本机服务"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "源返回空（日历上该有数据，没记覆盖）"
+msgstr "源返回空（日历上该有数据，没记覆盖）"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "状态"
@@ -191,6 +215,10 @@ msgstr "状态"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "状态：{name}"
 msgstr "状态：{name}"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "确认无数据（交易日历上这段没有交易）"
+msgstr "确认无数据（交易日历上这段没有交易）"
 
 #. placeholder {0}: gap.days
 #. placeholder {0}: row.status.gapDays
@@ -221,6 +249,10 @@ msgstr "表格数据集"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "覆盖（UTC 日）"
 msgstr "覆盖（UTC 日）"
+
+#: src/panels/data-status/use-outcome-text.ts
+msgid "请求失败：{reason}"
+msgstr "请求失败：{reason}"
 
 #. placeholder {0}: formatDateTime(data.updatedAt)
 #: src/panels/data-status/DataStatusBody.tsx
@@ -263,3 +295,7 @@ msgstr "重新取全部缺口"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "限速排队"
 msgstr "限速排队"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "限速排队：{queueWhy}"
+msgstr "限速排队：{queueWhy}"

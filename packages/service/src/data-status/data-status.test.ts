@@ -112,6 +112,9 @@ describe('数据状态', () => {
     expect(row.lastFetch).toMatchObject({ result: 'failed', reason: '上游 503' })
     const gap = row.gaps.find((item) => item.from === dayMs(4))!
     expect(gap.lastFetch).toMatchObject({ kind: 'hit', outcome: { result: 'failed', reason: '上游 503' } })
+    // 服务只回 result / rows / reason，不回成句的中文：句子由界面按语言拼（上游的原因原文除外）
+    expect(row.lastFetch).not.toHaveProperty('text')
+    expect(JSON.stringify({ ...row, lastFetch: { ...row.lastFetch, reason: '' } })).not.toContain('请求失败')
   })
 
   it('取数记录最多列 OUTCOME_LIMIT 条并写出总数（不悄悄截断）', async () => {
@@ -191,10 +194,14 @@ describe('重新取', () => {
   })
 
   it('请求体不合格就不认', () => {
-    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: 1, to: 2 })).not.toBeNull()
-    expect(parseRefetch({ schema: 'ohlcv-9d', instrument: INSTRUMENT, from: 1, to: 2 })).toBeNull()
-    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: 2, to: 2 })).toBeNull()
-    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: '', from: 1, to: 2 })).toBeNull()
-    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: '1', to: 2 })).toBeNull()
+    const D = 86_400_000
+    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: D, to: 2 * D })).not.toBeNull()
+    expect(parseRefetch({ schema: 'ohlcv-9d', instrument: INSTRUMENT, from: D, to: 2 * D })).toBeNull()
+    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: 2 * D, to: 2 * D })).toBeNull()
+    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: '', from: D, to: 2 * D })).toBeNull()
+    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: String(D), to: 2 * D })).toBeNull()
+    // 没对齐 UTC 日（差半天）：不收，不在服务里裁
+    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: D + D / 2, to: 3 * D })).toBeNull()
+    expect(parseRefetch({ schema: 'ohlcv-1d', instrument: INSTRUMENT, from: D, to: 2 * D + 1 })).toBeNull()
   })
 })
