@@ -109,6 +109,9 @@ const win: PanelWindow = {
   closeOthers: noop,
   hasOtherPanes: true,
   closeAll: noop,
+  presentArea: false,
+  setPresentArea: noop,
+  canPresentArea: true,
 }
 
 describe('面板菜单（⋮ 与标题右键共用）最多一层 submenu，五组齐全', () => {
@@ -144,7 +147,7 @@ describe('面板菜单（⋮ 与标题右键共用）最多一层 submenu，五�
         '移到下边',
         '拆分与合并',
       ])
-      expect(names[3]).toEqual(['最大化', '在新窗口中打开', '在新标签页中打开'])
+      expect(names[3]).toEqual(['最大化', '在新窗口中打开', '在新标签页中打开', '设为呈现区'])
       expect(names[4]).toEqual(['关闭', '关闭其他', '关闭所有'])
       // 有模板的面板第一组里有「模板」，没有的不放
       expect(names[0].includes('模板')).toBe((spec.tools ?? []).some((tool) => tool.id === 'templates'))
@@ -188,7 +191,7 @@ describe('面板菜单（⋮ 与标题右键共用）最多一层 submenu，五�
   })
   it('空格子只剩窗口级的三组，重命名置灰', () => {
     const entries = panelMenuEntries(null, { ...win, hasPanel: false, hasOtherPanes: false })
-    expect(groups(entries).map((group) => group.length)).toEqual([8, 3, 3])
+    expect(groups(entries).map((group) => group.length)).toEqual([8, 4, 3])
     const rename = entries.find((entry) => entry.type === 'item' && entry.label === '重命名…')
     expect(rename).toMatchObject({ disabled: true })
   })

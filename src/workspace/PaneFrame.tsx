@@ -9,7 +9,7 @@ import {
 } from '@katana-ui/react'
 import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
-import { Minimize2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Minimize2, Pin, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import { MenuEntries } from '../panels/kit/MenuEntries'
@@ -121,6 +121,21 @@ export type PaneFrameActions = {
   onCloseAll: () => void
   /** 人点「标为已核对」：当前面板上的「Agent · 未核对」（#712）。 */
   onVerify: () => void
+  /** 把这一格设成呈现区 / 取消（#2404）。 */
+  onPresentArea: (on: boolean) => void
+}
+
+/**
+ * 呈现位的头部控件（#2404，做法见 panels/kit/present.ts：彭博终端的后退、Launchpad 的锁定）：
+ * 呈现区那一格与浮窗有后退 / 前进；当前面板占着呈现位时有「钉住」（锁定，之后不再被新的呈现替换）。
+ */
+export type PresentBar = {
+  back: boolean
+  forward: boolean
+  onBack: () => void
+  onForward: () => void
+  /** 当前面板占着呈现位才有。 */
+  onPin?: () => void
 }
 
 export function PaneFrame({
@@ -142,6 +157,8 @@ export function PaneFrame({
   trial = false,
   attention = NO_TAB_MARKS,
   ctx = null,
+  presentArea = false,
+  presentBar,
   actions,
   children,
 }: {
@@ -170,6 +187,9 @@ export function PaneFrame({
   attention?: TabMarks
   /** 活动面板的上下文：面板菜单的设置、模板、联动组要用它；空格子没有。 */
   ctx?: PanelContext | null
+  /** 这一格是呈现区（#2404）：头部写「呈现区」，菜单里是「取消呈现区」。 */
+  presentArea?: boolean
+  presentBar?: PresentBar
   actions: PaneFrameActions
   children?: ReactNode
 }) {
@@ -237,6 +257,11 @@ export function PaneFrame({
     closeOthers: actions.onCloseOthers,
     hasOtherPanes,
     closeAll: actions.onCloseAll,
+    presentArea,
+    setPresentArea: actions.onPresentArea,
+    // 浮窗不是格子：它的菜单里没有「设为呈现区」。
+    canPresentArea: !presentBar || presentArea,
+    pin: widget?.presented ? presentBar?.onPin : undefined,
   })
 
   // 标签排在头部最左（#2138）。tablist 里只有 tab（pane-drag 按它在兄弟里的序号认是第几个）。
@@ -249,7 +274,8 @@ export function PaneFrame({
         const tone = markTone(mark)
         const news = mark && tone ? markText(mark) : null
         const name = widgetLabel(item)
-        const full = news ? t`${name}（${news}）` : name
+        const shown = item.presented ? t`${name}（呈现中，新的呈现会替换它）` : name
+        const full = news ? t`${shown}（${news}）` : shown
         return (
           <div
             key={item.id}
@@ -261,7 +287,7 @@ export function PaneFrame({
             aria-label={full}
             tabIndex={active ? 0 : -1}
             title={full}
-            className={`kc-widget-tab${active ? ' active' : ''}`}
+            className={`kc-widget-tab${active ? ' active' : ''}${item.presented ? ' is-presented' : ''}`}
             onKeyDown={(event) => onTabKey(event, index)}
             // 中键关标签（浏览器、VS Code 的习惯）。
             onAuxClick={(event) => {
@@ -332,6 +358,26 @@ export function PaneFrame({
               }
               actions={
                 <>
+                  {presentArea && (
+                    <span className="kc-present-tag" title={t`呈现区：对话里打开的内容在这一格里替换当前呈现`}>
+                      {t`呈现区`}
+                    </span>
+                  )}
+                  {presentBar && (
+                    <>
+                      <IconButton label={t`后退`} onClick={presentBar.onBack} disabled={!presentBar.back}>
+                        <ArrowLeft />
+                      </IconButton>
+                      <IconButton label={t`前进`} onClick={presentBar.onForward} disabled={!presentBar.forward}>
+                        <ArrowRight />
+                      </IconButton>
+                      {widget?.presented && presentBar.onPin && (
+                        <IconButton label={t`钉住（锁定，不再被新的呈现替换）`} onClick={presentBar.onPin}>
+                          <Pin />
+                        </IconButton>
+                      )}
+                    </>
+                  )}
                   {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
                   {maximized && (
                     <IconButton label={t`还原`} onClick={actions.onMaximize}>

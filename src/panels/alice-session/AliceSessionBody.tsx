@@ -16,6 +16,7 @@ import { i18n } from '../../i18n/i18n'
 import { chatItems, type ChatItem } from './chat-items'
 import { ChatThread } from './ChatThread'
 import { PlaceToolContext } from './place-tool'
+import { OpenedCards } from './OpenedCards'
 import { RequestCard } from './RequestCard'
 import { readSession, writeSession } from '../../connections/agent-session'
 import { useAliceSession } from './use-alice-session'
@@ -169,6 +170,7 @@ function LiveChat({
               {live.error}
             </p>
           )}
+          {session && <OpenedCards session={session.sessionId} />}
           {snapshot && snapshot.requests.length > 0 && (
             <RequestCard requests={snapshot.requests} onRespond={live.respond} />
           )}

@@ -47,6 +47,12 @@ export type PanelWindow = {
   closeOthers: () => void
   hasOtherPanes: boolean
   closeAll: () => void
+  /** 呈现区（#2404）：设为 / 取消；浮窗里没有这一项（canPresentArea 为 false）。 */
+  presentArea: boolean
+  setPresentArea: (on: boolean) => void
+  canPresentArea: boolean
+  /** 当前面板占着呈现位时才有：钉住（锁定），之后不再被新的呈现替换。 */
+  pin?: () => void
 }
 
 /** ctx 是 null 时是空格子：没有设置、模板、工具条与联动组，只剩窗口级的几组。 */
@@ -115,6 +121,16 @@ export function panelMenuEntries(ctx: PanelContext | null, win: PanelWindow): Me
     },
     { type: 'item', label: t`在新窗口中打开`, disabled: !win.canOpen, onSelect: () => win.open(true) },
     { type: 'item', label: t`在新标签页中打开`, disabled: !win.canOpen, onSelect: () => win.open(false) },
+    ...(win.pin ? [{ type: 'item', label: t`钉住（锁定）`, onSelect: win.pin } satisfies MenuEntry] : []),
+    ...(win.canPresentArea
+      ? [
+          {
+            type: 'item',
+            label: win.presentArea ? t`取消呈现区` : t`设为呈现区`,
+            onSelect: () => win.setPresentArea(!win.presentArea),
+          } satisfies MenuEntry,
+        ]
+      : []),
     sep,
     { type: 'item', label: t`关闭`, disabled: !win.canClose, onSelect: win.close },
     { type: 'item', label: t`关闭其他`, disabled: !win.hasOtherPanes, onSelect: win.closeOthers },

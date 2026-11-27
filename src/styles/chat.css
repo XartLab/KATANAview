@@ -594,3 +594,39 @@
 .kc-chat-trace-errors {
   color: var(--pnl-down);
 }
+
+/* 对话里「已打开」的小卡（#2404）：一行小按钮，点了重新呈现。 */
+.kc-chat-opened {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+}
+.kc-chat-opened-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--line-100);
+  border-radius: 4px;
+  background: var(--bg-100);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-chat-opened-card:hover {
+  color: var(--ink-100);
+  border-color: var(--line-200);
+}
+.kc-chat-opened-card svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+.kc-chat-opened-card span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

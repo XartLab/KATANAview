@@ -24,21 +24,12 @@ import {
 } from '../panels/catalog-host'
 import { catalogSettings } from '../panels/catalog-settings'
 import { openPanels } from '../panels/catalog-view'
-import { resolveSettings } from '../panels/kit/config'
-import { DockLayout } from '../panels/kit/DockLayout'
-import { settingsOpeners } from '../panels/kit/settings-opener'
-import { sameConfig } from '../panels/kit/settings-model'
-import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
-import { emptyBook } from '../panels/kit/templates'
-import { PanelToolbar } from '../panels/kit/PanelToolbar'
-import type { PanelContext, PanelInstance, ShellDialog } from '../panels/kit/types'
-import { isBuilt, MENU_CATALOG, panelName, specFor } from '../panels/registry'
+import type { PanelInstance, ShellDialog } from '../panels/kit/types'
+import { MENU_CATALOG, panelName } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
-import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import {
   canMergePane,
   chartNeighbour,
-  drawingSyncOf,
   MAX_PANES,
   MAX_WORKSPACES,
   type ConsoleWorkspace,
@@ -48,19 +39,22 @@ import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
 import { placeNewPanel } from './catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
-import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { useCloseConfirm } from './use-close-confirm'
 import { usePaneFlip } from './use-pane-flip'
 import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
+import { ActivePanel } from './ActivePanel'
+import { FloatingPresentation } from './FloatingPresentation'
+import { presentedWidget } from './presentation'
+import { trailKey } from './presenter'
+import { canStepBack, canStepForward, EMPTY_TRAIL } from '../panels/kit/present'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
 export const MAIN_ID = 'kc-main'
 /** 主区比这窄（CSS 像素）时只显示聚焦的格子，上面换成格子标签页。 */
 export const NARROW_WIDTH = 768
 const GAP = splitterTuning.gapPx
-const EMPTY_BOOK = emptyBook()
 const NO_MARKS: readonly string[] = []
 type SplitBranchNode = Extract<SplitNode, { kind: 'split' }>
 
@@ -139,88 +133,6 @@ function SplitBranch({
   )
 }
 
-/** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体（右边按需停靠设置栏）和面板的对话框。主体出错只坏它自己（PanelBoundary）。 */
-function ActivePanel({
-  workspace,
-  widget,
-  controller,
-  openDialog,
-  frame,
-}: {
-  workspace: ConsoleWorkspace
-  widget: PanelInstance
-  controller: ConsoleController
-  openDialog: (dialog: ShellDialog) => void
-  frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children' | 'ctx'>
-}) {
-  const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
-  const history = useSelector(controller.store, (state) => state.history[widget.id])
-  // 设置栏开着、又是这个面板的：看哪一页（面板状态，走 panelAction，一次只开一个，见 store 的 settings 动作）。
-  const dock = useSelector(controller.store, (state) =>
-    state.settingsDock?.widgetId === widget.id ? state.settingsDock : null,
-  )
-  const [templatesOpen, setTemplatesOpen] = useState(false)
-  const [panelDialog, setPanelDialog] = useState<{ name: string; params: unknown } | null>(null)
-  // 面板自己的对话框关上以后焦点回到打开它的控件（#471）。
-  const dialogOpener = useRef<HTMLElement | null>(null)
-  const spec = specFor(widget.kind)
-  const dispatch: PanelContext['dispatch'] = (action) => controller.panelAction(widget.id, action)
-  const ctx: PanelContext = {
-    instance: widget,
-    workspaceId: workspace.id,
-    spec,
-    settings: resolveSettings(spec, widget.config.settings),
-    market: workspace.market,
-    sync: workspace.sync,
-    drawingSync: drawingSyncOf(workspace),
-    history: { undo: (history?.undo ?? 0) > 0, redo: (history?.redo ?? 0) > 0 },
-    dispatch,
-    ...settingsOpeners(dispatch),
-    settingsDock: dock === null ? null : { target: dock.target, changed: !sameConfig(dock.snapshot, widget.config) },
-    templates: book,
-    openTemplates: () => setTemplatesOpen(true),
-    openDialog: (dialog) =>
-      openDialog(dialog.type === 'instruments' ? { ...dialog, widgetId: widget.id, symbol: widget.symbol } : dialog),
-    openPanelDialog: (name, params) => {
-      if (!spec.dialogs?.[name]) return
-      // 从一个面板对话框里再开另一个（平仓确认里点别的）不改记录。
-      if (panelDialog === null) dialogOpener.current = activeOpener()
-      setPanelDialog({ name, params })
-    },
-  }
-  const Body = spec.Body
-  return (
-    <>
-      <PaneFrame
-        {...frame}
-        ctx={ctx}
-        toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}
-        showsOwnTitle={spec.showsOwnTitle}
-      >
-        <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
-          <PanelBoundary resetKey={widget}>
-            <Body ctx={ctx} />
-          </PanelBoundary>
-        </DockLayout>
-      </PaneFrame>
-      {isBuilt(widget.kind) && (
-        <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />
-      )}
-      <FocusReturnContext.Provider value={() => dialogOpener.current}>
-        {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) => (
-          <Dialog
-            key={name}
-            ctx={ctx}
-            open={panelDialog?.name === name}
-            params={panelDialog?.name === name ? panelDialog.params : undefined}
-            onClose={() => setPanelDialog(null)}
-          />
-        ))}
-      </FocusReturnContext.Provider>
-    </>
-  )
-}
-
 export function WorkspaceCanvas({
   workspace,
   controller,
@@ -251,6 +163,8 @@ export function WorkspaceCanvas({
   const marked = useSelector(controller.store, (state) => state.trial?.marked ?? NO_MARKS)
   // 看不见的页签上记着的事（#2291）：格子把灯画在对应的页签上。
   const tabMarks = useSelector(controller.store, (state) => state.attention)
+  // 呈现位的后退 / 前进历史（#2404）。
+  const trails = useSelector(controller.store, (state) => state.trails)
   const { layout } = workspace
   const catalog = usePackCatalog(MENU_CATALOG)
 
@@ -412,7 +326,10 @@ export function WorkspaceCanvas({
       onVerify: () => {
         if (widget) controller.verifyAgentWork(widget.id)
       },
+      onPresentArea: (on) => controller.setPresentArea(workspace.id, id, on),
     }
+    const trail = trails[trailKey(workspace.id, id)] ?? EMPTY_TRAIL
+    const slotOpen = presentedWidget(pane) !== undefined
     const frame = {
       widgets: pane.widgets,
       activeWidgetIndex: pane.activeWidgetIndex,
@@ -429,6 +346,16 @@ export function WorkspaceCanvas({
       hasOtherPanes: layout.panes.length > 1,
       attention: tabMarks,
       trial: pane.widgets.some((item) => marked.includes(item.id)),
+      presentArea: pane.presentArea === true,
+      presentBar: pane.presentArea
+        ? {
+            back: canStepBack(trail, slotOpen),
+            forward: canStepForward(trail, slotOpen),
+            onBack: () => controller.presentStep(-1),
+            onForward: () => controller.presentStep(1),
+            ...(widget?.presented ? { onPin: () => controller.pinPresented(widget.id) } : {}),
+          }
+        : undefined,
       actions,
     }
     return (
@@ -508,6 +435,7 @@ export function WorkspaceCanvas({
           />
         )}
       </div>
+      <FloatingPresentation workspace={workspace} controller={controller} openDialog={openDialog} />
       <PaneDropOverlay store={dragStore} />
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
     </main>

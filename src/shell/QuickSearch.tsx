@@ -13,6 +13,7 @@ import {
   Search,
   Settings2,
   SquareChevronRight,
+  StickyNote,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -30,6 +31,7 @@ import { ALL_DRAWING_TOOLS, toolIcon } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
 import { SCALES } from '../panels/chart/shared'
 import { timeframes } from '../panels/kit/timeframe-presets'
+import { sortedByRecent } from '../panels/kit/whiteboard-docs'
 import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
 import { Keys } from '../ui/Keys'
@@ -65,6 +67,7 @@ const KIND_NAMES = {
   command: msg`命令`,
   layout: msg`布局`,
   workspace: msg`切换工作区`,
+  whiteboard: msg`打开白板`,
   timeframe: msg`切换周期`,
   setting: msg`设置`,
   panel: msg`新开面板`,
@@ -76,6 +79,7 @@ const KIND_ICONS: Record<QuickSearchKind, LucideIcon> = {
   command: SquareChevronRight,
   layout: LayoutGrid,
   workspace: AppWindow,
+  whiteboard: StickyNote,
   timeframe: Clock,
   setting: Settings2,
   panel: LayoutPanelLeft,
@@ -121,6 +125,8 @@ export function QuickSearch({
   const packTools = usePackTools()
   const nameOf = useWorkspaceName()
   const workspaces = useSelector(controller.store, (state) => state.workspace.workspaces)
+  const boardDocs = useSelector(controller.store, (state) => state.prefs.whiteboards)
+  const boardRecents = useSelector(controller.store, (state) => state.prefs.whiteboardRecents)
   // 在另一个窗口里开着的工作区切不过去，不列（跟「.」快捷菜单一样，打开时重新问一遍谁占着哪些）。
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
   // 开一次、关一次各算一轮（session）：等结果的那次执行（切工作区要先拿锁）记下它是哪一轮发起的（PR #2298 审查）。
@@ -165,6 +171,8 @@ export function QuickSearch({
         })),
         priceScales: SCALES.map(([id, label]) => [id, textOf(label)] as const),
         layout: { ...layout, ...(maximizeKeys ? { maximizeKeys } : {}) },
+        // 白板按最近使用优先排（#2404，kit/whiteboard-docs.ts 的 sortedByRecent）。
+        whiteboards: sortedByRecent(boardDocs, boardRecents).map((doc) => ({ id: doc.id, name: doc.name })),
         presets: LAYOUT_PRESETS.map((preset) => ({ ...preset, name: i18n._(PRESET_NAMES[preset.id]) })),
         workspaces: workspaces.flatMap((item, index) => {
           if (item.id === workspace.id || elsewhere.has(item.id)) return []
@@ -184,6 +192,8 @@ export function QuickSearch({
       layoutKey,
       openSingles,
       workspaces,
+      boardDocs,
+      boardRecents,
       nameOf,
       elsewhere,
     ],
@@ -254,6 +264,8 @@ export function QuickSearch({
       layout: (command) =>
         runLayout(command) ? { ok: true } : { ok: false, message: t`没有改成：格子或标签满了，或那一边没有格子` },
       openWorkspace: (id) => controller.requestWorkspace(id),
+      present: (boardId) => controller.present({ kind: 'whiteboard', boardId }),
+      presentStep: (direction) => controller.presentStep(direction),
     })
     const settle = (done: ActionResult) => {
       if (!done.ok) {

@@ -2129,3 +2129,56 @@ html.is-pane-dragging * {
   margin: 0;
   font-family: var(--font-mono);
 }
+
+/* 呈现（#2404）：呈现区那一格头部的小标，占着呈现位的标签，和没有呈现区时的浮窗。 */
+.kc-present-tag {
+  align-self: center;
+  margin-right: var(--space-1);
+  padding: 1px 6px;
+  border: 1px solid var(--line-100);
+  border-radius: 3px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-widget-tab.is-presented .kc-widget-tab-label::after {
+  content: ' ·';
+  color: var(--signal-orange);
+}
+/* 浮窗盖在工作区上、菜单与对话框（base.css 里 z-index 50）下面。 */
+.kc-float {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--line-100);
+  border-radius: 6px;
+  background: var(--bg-000);
+  box-shadow: var(--shadow-overlay);
+  overflow: hidden;
+}
+.kc-float > .kc-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-float .kc-panel-header {
+  cursor: grab;
+}
+.kc-float-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  background: linear-gradient(
+    135deg,
+    transparent 50%,
+    var(--ink-400) 50% 58%,
+    transparent 58% 72%,
+    var(--ink-400) 72% 80%,
+    transparent 80%
+  );
+}

@@ -82,3 +82,34 @@ export function decodeFloatRect(value: unknown): FloatRect | null {
 export type PresentRecord = { what: Presentation; session?: string; at: string }
 /** 记录最多留几条：只给对话里的小卡用，近几次够了；没有实测依据，待定（#2002）。 */
 export const MAX_PRESENT_LOG = 20
+
+/** 浮窗至少留这么多在屏幕里（拖出去以后还抓得回来）：头部一行的高度级别，取 48 CSS 像素；没有实测依据，待定（#2002）。 */
+const FLOAT_KEEP = 48
+/** 默认落在右下角，离边留这么多：给状态栏与滚动条让开，视觉取值。 */
+const FLOAT_MARGIN = 24
+
+type Viewport = { width: number; height: number }
+
+/** 没拖过时的位置：右下角，大小取默认并不超过屏幕的 80%。 */
+export function defaultFloat(viewport: Viewport): FloatRect {
+  const width = Math.min(FLOAT_DEFAULT.width, Math.max(FLOAT_MIN.width, viewport.width * 0.8))
+  const height = Math.min(FLOAT_DEFAULT.height, Math.max(FLOAT_MIN.height, viewport.height * 0.8))
+  return {
+    x: Math.max(0, viewport.width - width - FLOAT_MARGIN),
+    y: Math.max(0, viewport.height - height - FLOAT_MARGIN * 2),
+    width,
+    height,
+  }
+}
+
+/** 把浮窗夹回屏幕里：大小不小于最小值、不大于屏幕，左上角留 FLOAT_KEEP 在屏内（屏幕变小、换了显示器之后存的位置也找得回来）。 */
+export function clampFloat(rect: FloatRect, viewport: Viewport): FloatRect {
+  const width = Math.min(Math.max(rect.width, FLOAT_MIN.width), Math.max(FLOAT_MIN.width, viewport.width))
+  const height = Math.min(Math.max(rect.height, FLOAT_MIN.height), Math.max(FLOAT_MIN.height, viewport.height))
+  return {
+    width,
+    height,
+    x: Math.min(Math.max(rect.x, FLOAT_KEEP - width), viewport.width - FLOAT_KEEP),
+    y: Math.min(Math.max(rect.y, 0), viewport.height - FLOAT_KEEP),
+  }
+}

@@ -1048,6 +1048,9 @@ function Harness({ init }: { init: PanelInit }) {
     closeOthers: noop,
     hasOtherPanes: false,
     closeAll: noop,
+    presentArea: false,
+    setPresentArea: noop,
+    canPresentArea: true,
   })
   const Body = spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined

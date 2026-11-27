@@ -195,6 +195,8 @@ describe('命令搜索：对哪张图、怎么做', () => {
       layout: vi.fn(() => ({ ok: true }) as const),
       resetLayout: vi.fn(() => ({ ok: true }) as const),
       openWorkspace: vi.fn(async () => ({ ok: true }) as const),
+      present: vi.fn(() => ({ ok: true }) as const),
+      presentStep: vi.fn(() => ({ ok: true }) as const),
     }
     return { calls, value }
   }
@@ -344,6 +346,8 @@ describe('命令搜索：布局与工作区', () => {
       layout: vi.fn(() => ({ ok: true }) as const),
       resetLayout: vi.fn(() => ({ ok: true }) as const),
       openWorkspace: vi.fn(async () => ({ ok: true }) as const),
+      present: vi.fn(() => ({ ok: true }) as const),
+      presentStep: vi.fn(() => ({ ok: true }) as const),
     }
     expect(runQuickSearch({ type: 'layout', command: { op: 'merge', direction: 'up' } }, value)).toEqual({ ok: true })
     expect(value.layout).toHaveBeenCalledWith({ op: 'merge', direction: 'up' })
@@ -351,5 +355,38 @@ describe('命令搜索：布局与工作区', () => {
     expect(value.resetLayout).toHaveBeenCalledOnce()
     value.openWorkspace = vi.fn(async () => ({ ok: false, message: '在别的窗口' }) as const)
     expect(await runQuickSearch({ type: 'workspace', id: 'ws-2' }, value)).toEqual({ ok: false, message: '在别的窗口' })
+  })
+
+  it('「白板：名字」打开白板：条目按传进来的顺序（最近使用优先）排，选中交给 deps.present（呈现）', () => {
+    const entries = quickSearchEntries({
+      ...SOURCES,
+      whiteboards: [
+        { id: 'wb-1', name: '黄金周报' },
+        { id: 'wb-2', name: '铜' },
+      ],
+    })
+    const hits = searchQuickSearch(entries, '白板：铜')
+    expect(hits[0].entry).toMatchObject({ id: 'whiteboard:wb-2', run: { type: 'present', boardId: 'wb-2' } })
+    // 只打白板两个字：按传进来的顺序，最近用的在前
+    expect(
+      searchQuickSearch(entries, '白板')
+        .filter((hit) => hit.entry.kind === 'whiteboard')
+        .map((hit) => hit.entry.id),
+    ).toEqual(['whiteboard:wb-1', 'whiteboard:wb-2'])
+    const value: QuickSearchDeps = {
+      chartId: null,
+      panelAction: () => ({ ok: true }),
+      addPanel: () => null,
+      openDialog: () => {},
+      layout: () => ({ ok: true }),
+      resetLayout: () => ({ ok: true }),
+      openWorkspace: async () => ({ ok: true }),
+      present: vi.fn(() => ({ ok: true }) as const),
+      presentStep: vi.fn(() => ({ ok: true }) as const),
+    }
+    void runQuickSearch(hits[0].entry.run, value)
+    expect(value.present).toHaveBeenCalledWith('wb-2')
+    void runQuickSearch({ type: 'presentStep', direction: -1 }, value)
+    expect(value.presentStep).toHaveBeenCalledWith(-1)
   })
 })

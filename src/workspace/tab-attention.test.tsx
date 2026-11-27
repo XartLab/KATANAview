@@ -203,6 +203,7 @@ const actions: PaneFrameActions = {
   onCloseOthers: noop,
   onCloseAll: noop,
   onVerify: noop,
+  onPresentArea: noop,
 }
 const panel = (id: string, title: string) => ({
   id,

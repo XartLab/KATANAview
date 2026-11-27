@@ -189,6 +189,7 @@ function pane(kind: string, body: ReactNode) {
             onCloseOthers: noop,
             onCloseAll: noop,
             onVerify: noop,
+            onPresentArea: noop,
             onSplit: noop,
             onMerge: noop,
           },

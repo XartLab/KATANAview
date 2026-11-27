@@ -25,6 +25,7 @@ export type QuickSearchKind =
   | 'command'
   | 'layout'
   | 'workspace'
+  | 'whiteboard'
   | 'timeframe'
   | 'setting'
   | 'panel'
@@ -36,6 +37,7 @@ const KIND_ORDER: readonly QuickSearchKind[] = [
   'command',
   'layout',
   'workspace',
+  'whiteboard',
   'timeframe',
   'setting',
   'panel',
@@ -61,6 +63,10 @@ export type QuickSearchRun =
   | { type: 'layout'; command: LayoutCommand }
   | { type: 'resetLayout' }
   | { type: 'workspace'; id: string }
+  /** 打开一份白板（呈现：呈现区里替换当前呈现，没有呈现区就开浮窗，#2404）。 */
+  | { type: 'present'; boardId: string }
+  /** 呈现位后退 / 前进；呈现位上没东西时后退把刚关掉的再打开。 */
+  | { type: 'presentStep'; direction: -1 | 1 }
 
 export type QuickSearchEntry = {
   /** 稳定的 id（`类别:目录里的 id`），「最近」按它存。 */
@@ -97,6 +103,8 @@ export type QuickSearchSources = {
   layout?: QuickSearchLayout
   /** 多图排列预设（名字按当时的界面语言）。 */
   presets?: readonly { id: LayoutPresetId; name: string; count: number }[]
+  /** 白板文档（#2404）：最近使用的在前（调用的一方排好），输入「白板：名字」就能打开。 */
+  whiteboards?: readonly { id: string; name: string }[]
   /** 能切过去的工作区（不含当前这个），keys 是 Ctrl+数字 那个键。 */
   workspaces?: readonly { id: string; name: string; keys?: string }[]
 }
@@ -306,6 +314,32 @@ export function quickSearchEntries(sources: QuickSearchSources): QuickSearchEntr
       ...(workspace.keys ? { keys: workspace.keys } : {}),
       run: { type: 'workspace', id: workspace.id },
     })
+  for (const board of sources.whiteboards ?? []) {
+    const name = board.name
+    out.push({
+      id: `whiteboard:${board.id}`,
+      kind: 'whiteboard',
+      title: t`白板：${name}`,
+      aliases: [name, 'whiteboard', 'board'],
+      run: { type: 'present', boardId: board.id },
+    })
+  }
+  out.push(
+    {
+      id: 'command:present.back',
+      kind: 'command',
+      title: t`呈现后退（重新打开刚关掉的）`,
+      aliases: ['present back', 'reopen closed presentation', 'back'],
+      run: { type: 'presentStep', direction: -1 },
+    },
+    {
+      id: 'command:present.forward',
+      kind: 'command',
+      title: t`呈现前进`,
+      aliases: ['present forward', 'forward'],
+      run: { type: 'presentStep', direction: 1 },
+    },
+  )
   out.push(...shellCommands())
   for (const page of sources.settingsPages) {
     const dialog: ShellDialog = { type: 'settings', page: page.id }
@@ -427,6 +461,9 @@ export type QuickSearchDeps = {
   resetLayout: () => ActionResult
   /** 请这个窗口切到那个工作区（controller.requestWorkspace，要先拿到工作区的锁，所以是 Promise）。 */
   openWorkspace: (id: string) => Promise<ActionResult>
+  /** 呈现一份白板、呈现位后退 / 前进（controller.present、presentStep）。 */
+  present: (boardId: string) => ActionResult
+  presentStep: (direction: -1 | 1) => ActionResult
 }
 
 const noChart = (): ActionResult => ({ ok: false, message: t`先打开一张图表` })
@@ -457,5 +494,9 @@ export function runQuickSearch(run: QuickSearchRun, deps: QuickSearchDeps): Acti
       return deps.resetLayout()
     case 'workspace':
       return deps.openWorkspace(run.id)
+    case 'present':
+      return deps.present(run.boardId)
+    case 'presentStep':
+      return deps.presentStep(run.direction)
   }
 }

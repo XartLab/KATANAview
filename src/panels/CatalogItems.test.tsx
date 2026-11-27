@@ -39,6 +39,9 @@ const win: PanelWindow = {
   closeOthers: noop,
   hasOtherPanes: true,
   closeAll: noop,
+  presentArea: false,
+  setPresentArea: noop,
+  canPresentArea: true,
 }
 
 /** 画布在、能拖（看得见不止一格）时，把这一项二级菜单的目录原地画出来（静态渲染没有 Portal，InlineOverlays 让弹层原地渲染）。 */
