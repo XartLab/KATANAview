@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 假的新闻服务（HTTP，本地起）：回放 scripts/record-news-fixtures.mjs 在 newsnow（2233admin/newsnow，eba18ff）真服务上录下的响应
+// （e2e/fixtures/news/before.json、after.json），给新闻包运行器的测试和浏览器测试用，不连网络。只在 dev/ 里。
+// 按（方法、路径、排好序的查询串、请求体）原样回放。没录到的请求回 500，消息写「没录到这个请求：…」，测试会红，不会悄悄回空表。
+// 两个阶段：before（还没加订阅源）与 after（加了本地 RSS 源并采了一轮）。回放到录制时的「添加源」那一条会自动切到 after，
+// 测试也可以直接 use('after') 来模拟「新条目进来了」。收到的每个请求都记下来（received），测试据此断言筛选条件真的交给了服务。
+
+import { readFileSync } from 'node:fs'
+import { createServer, type IncomingMessage } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export type NewsPhase = 'before' | 'after'
+
+export type RecordedEntry = {
+  method: string
+  path: string
+  query: Record<string, string>
+  body: unknown
+  status: number
+  response: unknown
+  switchesTo?: NewsPhase
+}
+
+type Tape = {
+  newsnow: string
+  recordedAt: string
+  constants: Record<string, number>
+  entries: RecordedEntry[]
+}
+
+export type ReceivedRequest = {
+  phase: NewsPhase
+  method: string
+  path: string
+  query: Record<string, string>
+  body: unknown
+  /** 录到了就是回放的那一条的状态；没录到是 500。 */
+  status: number
+  recorded: boolean
+}
+
+export type FakeNewsnow = {
+  /** 假服务的地址（http://127.0.0.1:端口）。 */
+  url: string
+  /** 收到的请求，按先后。 */
+  received: ReceivedRequest[]
+  phase(): NewsPhase
+  use(phase: NewsPhase): void
+  /** 录下的那一条响应（测试拿它对「事件栏与接口一致」）。找不到是 undefined。 */
+  recorded(
+    request: { method?: string; path: string; query?: Record<string, string>; body?: unknown },
+    phase?: NewsPhase,
+  ): RecordedEntry | undefined
+  /** 录制时 newsnow 里写死的上限（MAX_LIMIT、MAX_KEYWORDS 等），运行器的校验与它核对。 */
+  constants(): Record<string, number>
+  close(): Promise<void>
+}
+
+const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'e2e', 'fixtures', 'news')
+
+export function loadNewsTape(phase: NewsPhase, dir = FIXTURES): Tape {
+  return JSON.parse(readFileSync(join(dir, `${phase}.json`), 'utf8')) as Tape
+}
+
+const sortedQuery = (query: Record<string, string>) =>
+  Object.entries(query)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`)
+    .join('&')
+
+/** 对象键排序后序列化：请求体里键的先后不影响匹配。 */
+function canonical(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
+  if (typeof value === 'object')
+    return `{${Object.entries(value as Record<string, unknown>)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([name, item]) => `${JSON.stringify(name)}:${canonical(item)}`)
+      .join(',')}}`
+  return JSON.stringify(value)
+}
+
+const keyOf = (method: string, path: string, query: Record<string, string>, body: unknown) =>
+  `${method.toUpperCase()} ${path}?${sortedQuery(query)}#${canonical(body)}`
+
+async function readBody(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = []
+  for await (const chunk of request) chunks.push(chunk as Buffer)
+  const text = Buffer.concat(chunks).toString('utf8')
+  if (text === '') return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
+}
+
+export async function startFakeNewsnow(options: { dir?: string; phase?: NewsPhase } = {}): Promise<FakeNewsnow> {
+  const tapes: Record<NewsPhase, Map<string, RecordedEntry>> = { before: new Map(), after: new Map() }
+  let constants: Record<string, number> = {}
+  for (const phase of ['before', 'after'] as const) {
+    const tape = loadNewsTape(phase, options.dir)
+    constants = tape.constants
+    for (const entry of tape.entries) tapes[phase].set(keyOf(entry.method, entry.path, entry.query, entry.body), entry)
+  }
+  let phase: NewsPhase = options.phase ?? 'before'
+  const received: ReceivedRequest[] = []
+  const server = createServer((request, response) => {
+    void (async () => {
+      const url = new URL(request.url ?? '/', 'http://127.0.0.1')
+      const query = Object.fromEntries(url.searchParams)
+      const body = await readBody(request)
+      const method = request.method ?? 'GET'
+      const entry = tapes[phase].get(keyOf(method, url.pathname, query, body))
+      const status = entry?.status ?? 500
+      received.push({ phase, method, path: url.pathname, query, body, status, recorded: entry !== undefined })
+      response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
+      if (!entry) {
+        response.end(
+          JSON.stringify({
+            message: `没录到这个请求：${keyOf(method, url.pathname, query, body)}（阶段 ${phase}；在 scripts/news-fixtures/requests.mjs 加上再重录）`,
+          }),
+        )
+        return
+      }
+      response.end(JSON.stringify(entry.response))
+      if (entry.switchesTo) phase = entry.switchesTo
+    })()
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    received,
+    phase: () => phase,
+    use(next) {
+      phase = next
+    },
+    recorded: (request, at = phase) =>
+      tapes[at].get(keyOf(request.method ?? 'GET', request.path, request.query ?? {}, request.body ?? null)),
+    constants: () => constants,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections()
+        server.close(() => resolve())
+      }),
+  }
+}
