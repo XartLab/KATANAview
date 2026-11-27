@@ -4,10 +4,20 @@
 //   四池上游只留约 30 天，服务启动时 daily.ts 会补最近 30 天，所以最多往回 30 个自然日；更早的没有（只有服务一直开着存下的才有）。
 // - 上涨、下跌、平盘家数与成交额：读日序列存档（day-series.ts）里那天的涨跌分布 cn.breadth；上游只给当天，存档从开始存的那天攒起，没存的日子是 null。
 // - 百日新高只数：由全市场日线存档（day-bars.ts）算，日线存档里那天的前 99 个交易日不全就是 null。
+// 分市场（#2368，market 参数：main / chinext / star / bse / sh / sz，默认全 A）：同一套算法，先按市场过滤四池（市场归属在 market 包的 cn-markets.ts，用板块规则 boardOf）；
+//   成交额与涨跌家数读那天全市场快照存档（day-series 的 cn.snapshot）里该市场的票，全 A 仍读涨跌分布；百日新高只数按日线存档里该市场的票数。
+//   快照存档从装机那天攒起，不补往日。认不出板块的票（B 股、基金等）不在任何分市场里，missing 里写排除了几只。
 // 缺哪一块，那几列是 null，missing 里写缺什么；行照样在（横轴不少一天、不连线）。不拿别的日子顶替，不插值。
 // 情绪总分与六维这里不给：往日的全市场行情、指数、板块行情上游没有（cn.sentiment 对往日同样是空），而「周期阶段」的判定规则还没有出处，见 PR 的待定。
 
 import { cnSentimentRow } from '@katanaview/market/cn-pools-derived'
+import {
+  filterCnMarket,
+  filterPoolsByMarket,
+  limitUpTierCounts,
+  type CnMarketScope,
+} from '@katanaview/market/cn-markets'
+import { TSP_EMOTION_CONFIG } from '@katanaview/market/emotion-score'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_SENTIMENT_HISTORY } from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
@@ -20,6 +30,11 @@ import { closeOf } from './pools.ts'
 
 const POOLS = ['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const
 const DEFAULT_DAYS = 30
+/**
+ * 投机分要的最少触板只数（涨停 + 炸板）：TSP 口径里涨停数 limit_up 的区间下限（5，emotion-score.ts），低于它这一项在全市场上也只拿 0 分；
+ * 再少，封板率的分母就小到一只票翻一下就跳几十个百分点。算不出来是 null，不拿 0 或中性 50 顶。
+ */
+const MIN_TOUCHED = TSP_EMOTION_CONFIG.dimensions.speculation!.terms.find((term) => term.key === 'limit_up')!.low
 
 export const sentimentHistorySpec = (): DatasetSpec =>
   describeDataset(CN_SENTIMENT_HISTORY, {
@@ -36,9 +51,11 @@ export type SentimentHistoryOptions = {
   /** 日序列存档（涨跌分布）；不给就没有上涨下跌家数。 */
   series?: SeriesStore
   /** 某天的百日新高只数；那天算不了是 null。 */
-  newHigh?: (date: string) => Promise<number | null>
+  newHigh?: (date: string, market: CnMarketScope) => Promise<number | null>
   now?: () => number
 }
+
+const finite = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
 const cell = (table: DatasetTable | undefined, column: string): number | null => {
   const value = table?.rows[0]?.[column]
@@ -48,18 +65,24 @@ const cell = (table: DatasetTable | undefined, column: string): number | null =>
 export function createSentimentHistory(options: SentimentHistoryOptions) {
   const now = options.now ?? Date.now
 
-  async function row(date: string): Promise<DatasetRow> {
+  async function row(date: string, market: CnMarketScope): Promise<DatasetRow> {
     const missing: string[] = []
     const tables = await Promise.all(POOLS.map((pool) => options.archive.read(date, pool)))
     const lost = POOLS.filter((_, index) => !tables[index])
     const base: DatasetRow = {
       date,
+      market,
       limitUp: null,
       limitDown: null,
       broken: null,
       sealRate: null,
       maxStreak: null,
       tier2Plus: null,
+      tier1: null,
+      tier2: null,
+      tier3: null,
+      tier4Plus: null,
+      speculationScore: null,
       promote1to2: null,
       promote2to3: null,
       promote3plus: null,
@@ -78,26 +101,59 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
       missing.push(`没有涨停四池的存档（${lost.join('、')}）`)
     } else {
       const [limitUp, broken, limitDown, prevLimitUp] = tables.map((table) => table!.rows)
-      const sentiment = cnSentimentRow(date, { limitUp, broken, limitDown, prevLimitUp })
+      const split = filterPoolsByMarket({ limitUp, broken, limitDown, prevLimitUp }, market)
+      const sentiment = cnSentimentRow(date, split.pools)
       for (const key of Object.keys(base))
         if (key in sentiment && key !== 'date' && key !== 'missing') base[key] = sentiment[key] ?? null
-    }
-    const breadth = options.series ? (await options.series.get(date, 'cn.breadth'))?.table : undefined
-    if (breadth) {
-      const rising = cell(breadth, 'rising')
-      const unchanged = cell(breadth, 'unchanged')
-      const falling = cell(breadth, 'falling')
-      base.rising = rising
-      base.unchanged = unchanged
-      base.falling = falling
-      base.amount = cell(breadth, 'amount')
-      const total = (rising ?? 0) + (unchanged ?? 0) + (falling ?? 0)
-      base.risingShare = rising !== null && total > 0 ? Math.round((rising / total) * 10_000) / 100 : null
-    } else {
+      Object.assign(base, limitUpTierCounts(split.pools.limitUp))
+      const touched = split.pools.limitUp.length + split.pools.broken.length
+      if (touched < MIN_TOUCHED) {
+        base.speculationScore = null
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+        missing.push(`投机分：样本太少（触板 ${touched} 只，少于 ${MIN_TOUCHED} 只）`)
+      }
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-      missing.push('没有涨跌分布的存档')
+      if (split.unclassified > 0) missing.push(`有 ${split.unclassified} 只票认不出板块，没计入这个市场`)
     }
-    base.newHigh100 = (await options.newHigh?.(date)) ?? null
+    if (market === 'all') {
+      const breadth = options.series ? (await options.series.get(date, 'cn.breadth'))?.table : undefined
+      if (breadth) {
+        const rising = cell(breadth, 'rising')
+        const unchanged = cell(breadth, 'unchanged')
+        const falling = cell(breadth, 'falling')
+        base.rising = rising
+        base.unchanged = unchanged
+        base.falling = falling
+        base.amount = cell(breadth, 'amount')
+        const total = (rising ?? 0) + (unchanged ?? 0) + (falling ?? 0)
+        base.risingShare = rising !== null && total > 0 ? Math.round((rising / total) * 10_000) / 100 : null
+      } else {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+        missing.push('没有涨跌分布的存档')
+      }
+    } else {
+      const snapshot = options.series ? (await options.series.get(date, 'cn.snapshot'))?.table : undefined
+      // 停牌（没有成交量、涨跌幅也是 0）不算涨跌平，同 cnMarketMetrics。
+      const stocks = snapshot
+        ? filterCnMarket(snapshot.rows, market).filter(
+            (item) => (finite(item.volume) ?? 0) > 0 || (finite(item.changePercent) ?? 0) !== 0,
+          )
+        : []
+      if (stocks.length > 0) {
+        const change = (item: DatasetRow) => finite(item.changePercent) ?? 0
+        const rising = stocks.filter((item) => change(item) > 0).length
+        const falling = stocks.filter((item) => change(item) < 0).length
+        base.rising = rising
+        base.falling = falling
+        base.unchanged = stocks.length - rising - falling
+        base.risingShare = Math.round((rising / stocks.length) * 10_000) / 100
+        base.amount = stocks.reduce((sum, item) => sum + (finite(item.amount) ?? 0), 0)
+      } else {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+        missing.push(snapshot ? '全市场快照存档里没有这个市场的票' : '没有全市场快照的存档（成交额与涨跌家数）')
+      }
+    }
+    base.newHigh100 = (await options.newHigh?.(date, market)) ?? null
     if (base.newHigh100 === null) {
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
       missing.push('日线存档不够算百日新高')
@@ -108,12 +164,12 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
 
   return {
     /** 最近 days 个已收盘的交易日（含今天，今天 15:05 之后才算），从早到晚。 */
-    async query(days = DEFAULT_DAYS): Promise<DatasetTable> {
+    async query(days = DEFAULT_DAYS, market: CnMarketScope = 'all'): Promise<DatasetTable> {
       const at = now()
       const today = beijingDate(at)
       const latest = isTradingDay(today, 'cn') && at >= settledAt(today) ? today : previousTradingDay(today, 'cn')
       const dates = wantedDays(latest, days).reverse()
-      const rows = await Promise.all(dates.map(row))
+      const rows = await Promise.all(dates.map((date) => row(date, market)))
       const last = dates.at(-1)
       return {
         dataset: CN_SENTIMENT_HISTORY.id,

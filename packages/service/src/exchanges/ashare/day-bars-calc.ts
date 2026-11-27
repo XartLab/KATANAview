@@ -7,6 +7,7 @@
 // - 价格调到同一口径：以终点那天的收盘为准，往前一天一天按交易所昨收换算（adjustment：调整后的价 = 当天价 × 系数）；中间断了（缺日）就到此为止，再往前的当没有。
 // - 百日新高：终点那天收盘 ≥ 前 99 个交易日调整后收盘的最大值，100 天都有数才判。位置：终点收盘 ÷ 近 150 个交易日调整后最高价的最大值，150 天都有数才算。
 
+import { inCnMarket, type CnMarketScope } from '@katanaview/market/cn-markets'
 import { boardOf } from '@katanaview/market/rules'
 import { CN_NEW_HIGH, CN_PERIOD_RANK, CN_RPS } from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
@@ -247,11 +248,12 @@ export function newHighTable(matrix: Matrix, end: number, now: number): DatasetT
   return tableOf({ matrix, end, now, dataset: 'cn.newHigh' }, rows)
 }
 
-/** 当天的百日新高只数（情绪走势里的一列）；一只票都判不了（日线不够 100 天）是 null，不写 0。 */
-export function newHighCount(matrix: Matrix, end: number): number | null {
+/** 当天的百日新高只数（情绪走势里的一列）；一只票都判不了（日线不够 100 天）是 null，不写 0。market 不写是全 A，写了只数那个市场的票。 */
+export function newHighCount(matrix: Matrix, end: number, market: CnMarketScope = 'all'): number | null {
   let count = 0
   let judged = 0
   for (const series of matrix.series) {
+    if (!inCnMarket(series.ref, market)) continue
     const result = isNewHigh(series, end)
     if (result !== null) judged++
     if (result === true) count++

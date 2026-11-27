@@ -422,11 +422,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     archive,
     series: options.daySeries,
     now: options.now,
-    newHigh: async (date) => {
+    newHigh: async (date, market) => {
       try {
         const matrix = await matrixOf()
         const end = endIndex(matrix, date)
-        return end === null ? null : newHighCount(matrix, end)
+        return end === null ? null : newHighCount(matrix, end, market)
       } catch {
         return null
       }
@@ -588,7 +588,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_SENTIMENT_HISTORY.id) {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return sentimentHistory.query(parsed.data.days)
+      return sentimentHistory.query(parsed.data.days, parsed.data.market)
     }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')

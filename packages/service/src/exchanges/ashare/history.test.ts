@@ -513,3 +513,143 @@ describe('情绪走势 cn.sentimentHistory', () => {
     expect(table.rows.map((r) => r.date)).toEqual(['2026-11-18', '2026-11-19'])
   })
 })
+
+describe('情绪走势分市场（#2368）', () => {
+  const pool = (dataset: string, rows: Record<string, unknown>[]) => ({
+    dataset,
+    asOf: 1,
+    availableAt: 1,
+    source: { provider: 'eastmoney', fallback: false as const },
+    rows: rows as never,
+  })
+  const limit = (symbol: string, streak: number) => ({ symbol, streak })
+  const stock = (symbol: string, changePercent: number, amount: number, volume = 1e6) => ({
+    symbol,
+    changePercent,
+    amount,
+    volume,
+  })
+  const DAY = '2026-11-19'
+
+  /** 11-19：创业板 6 只涨停（4 连板一只）+ 1 炸板；科创板 1 只涨停；主板 1 只涨停 + 1 只 B 股涨停；北交所只有一只炸板。快照里每个市场几只。 */
+  async function setup() {
+    folder = await mkdtemp(join(tmpdir(), 'hist-'))
+    const archive = createArchive({ dataDir: folder })
+    const series = createSeriesStore({ dataDir: folder })
+    const limitUp = [
+      ...['300001', '300002', '300003', '300004', '300005'].map((code) => limit(`${code}.XSHE`, 1)),
+      limit('300006.XSHE', 4),
+      limit('688001.XSHG', 2),
+      limit('600519.XSHG', 3),
+      limit('900948.XSHG', 1),
+    ]
+    await archive.write(DAY, 'cn.limitUp', pool('cn.limitUp', limitUp))
+    await archive.write(DAY, 'cn.broken', pool('cn.broken', [{ symbol: '300007.XSHE' }, { symbol: '920001.BJSE' }]))
+    await archive.write(DAY, 'cn.limitDown', pool('cn.limitDown', [{ symbol: '920002.BJSE' }]))
+    await archive.write(DAY, 'cn.prevLimitUp', pool('cn.prevLimitUp', []))
+    await series.put(DAY, 'cn.breadth', {
+      fetchedAt: 1,
+      table: pool('cn.breadth', [{ rising: 3000, unchanged: 200, falling: 1800, amount: 1.2e12 }]),
+    })
+    await series.put(DAY, 'cn.snapshot', {
+      fetchedAt: 1,
+      table: pool('cn.snapshot', [
+        stock('300001.XSHE', 5, 3e9),
+        stock('300002.XSHE', -2, 1e9),
+        stock('300003.XSHE', 0, 5e8),
+        stock('300004.XSHE', 0, 0, 0), // 停牌：不算涨跌平，成交额 0
+        stock('688001.XSHG', 1, 2e9),
+        stock('600519.XSHG', -1, 4e9),
+        stock('920001.BJSE', 3, 1e8),
+      ]),
+    })
+    fake = await startFakeAshare({ now: () => NOW })
+    return ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder, daySeries: series }).open(clock)
+  }
+  const rowOf = async (source: ServedSource, market?: string) =>
+    (await source.query!('cn.sentimentHistory', { days: 2, ...(market ? { market } : {}) }, signal)).rows.find(
+      (r) => r.date === DAY,
+    )!
+
+  it('创业板：只算创业板的票，连板分档、最高板、成交额、涨跌家数都按市场；停牌不算涨跌平', async () => {
+    const chinext = await rowOf(await setup(), 'chinext')
+    expect(chinext).toMatchObject({
+      market: 'chinext',
+      limitUp: 6,
+      broken: 1,
+      limitDown: 0,
+      maxStreak: 4,
+      tier1: 5,
+      tier2: 0,
+      tier3: 0,
+      tier4Plus: 1,
+      tier2Plus: 1,
+      rising: 1,
+      falling: 1,
+      unchanged: 1,
+      amount: 3e9 + 1e9 + 5e8,
+    })
+    expect(chinext.sealRate).toBeCloseTo((6 / 7) * 100, 6)
+    // 触板 7 只，够样本：投机分有数。
+    expect(chinext.speculationScore).toEqual(expect.any(Number))
+    // 认不出板块的 900948（B 股）被排除，原因里写了。
+    expect(String(chinext.missing)).toContain('1 只票认不出板块')
+  })
+
+  it('样本太少：科创板只有 1 只涨停，投机分是 null 并写原因；计数仍是真数', async () => {
+    const star = await rowOf(await setup(), 'star')
+    expect(star).toMatchObject({ limitUp: 1, tier2: 1, maxStreak: 2, speculationScore: null, amount: 2e9 })
+    expect(String(star.missing)).toMatch(/投机分：样本太少（触板 1 只，少于 5 只）/)
+  })
+
+  it('北交所：没有涨停是真 0（不是 null），炸板、跌停有；封板率 0', async () => {
+    const bse = await rowOf(await setup(), 'bse')
+    expect(bse).toMatchObject({
+      limitUp: 0,
+      broken: 1,
+      limitDown: 1,
+      maxStreak: 0,
+      sealRate: 0,
+      speculationScore: null,
+    })
+  })
+
+  it('沪 = 沪主板 + 科创板；主板 = 沪主板（这一天深主板没有票）', async () => {
+    const source = await setup()
+    expect(await rowOf(source, 'sh')).toMatchObject({ limitUp: 2, tier2: 1, tier3: 1, amount: 6e9 })
+    expect(await rowOf(source, 'main')).toMatchObject({ limitUp: 1, tier3: 1, amount: 4e9 })
+  })
+
+  it('全 A 是默认：不写 market 与写 all 一样，不过滤任何票，成交额与涨跌家数仍读涨跌分布', async () => {
+    const source = await setup()
+    const implicit = await rowOf(source)
+    expect(implicit).toEqual(await rowOf(source, 'all'))
+    expect(implicit).toMatchObject({ market: 'all', limitUp: 9, maxStreak: 4, rising: 3000, amount: 1.2e12 })
+    expect(String(implicit.missing)).not.toContain('认不出板块')
+  })
+
+  it('缺日：快照没存的那天，分市场的成交额与涨跌家数是 null、写原因；行不少；不拿别的日子顶', async () => {
+    const table = await (await setup()).query!('cn.sentimentHistory', { days: 3, market: 'chinext' }, signal)
+    const gap = table.rows.find((r) => r.date === '2026-11-18')!
+    expect(gap).toMatchObject({ limitUp: null, amount: null, rising: null, speculationScore: null })
+    expect(String(gap.missing)).toContain('没有全市场快照的存档')
+  })
+
+  it('参数：market 不认识的值是请求不对', async () => {
+    const source = await setup()
+    await expect(source.query!('cn.sentimentHistory', { market: 'xx' }, signal)).rejects.toThrow(/参数不对/)
+  })
+})
+
+describe('百日新高按市场数', () => {
+  it('只数该市场的票；全 A 与原来一样', () => {
+    const ds = Array.from({ length: 100 }, (_, i) => `d${i}`)
+    const up = ds.map((_, i): [number, number] => [10 + i * 0.01, 10 + Math.max(0, i - 1) * 0.01])
+    const matrix = buildMatrix(ds, filesOf(ds, { '600001.XSHG': up, '300001.XSHE': up, '688001.XSHG': up }))
+    expect(newHighCount(matrix, 99)).toBe(3)
+    expect(newHighCount(matrix, 99, 'all')).toBe(3)
+    expect(newHighCount(matrix, 99, 'chinext')).toBe(1)
+    expect(newHighCount(matrix, 99, 'sh')).toBe(2)
+    expect(newHighCount(matrix, 99, 'bse')).toBeNull() // 这个市场一只都判不了：null，不写 0
+  })
+})
