@@ -213,6 +213,10 @@ msgstr "已接受"
 msgid "已放到工作区"
 msgstr "已放到工作区"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "已放到白板"
+msgstr "已放到白板"
+
 #. placeholder {0}: parsed.doc.tradeDate
 #. placeholder {1}: STATES[placed.state]
 #: src/panels/alice-session/BriefCard.tsx
@@ -259,6 +263,10 @@ msgstr "接着问 {name}"
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "放到工作区"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "放到白板"
+msgstr "放到白板"
 
 #: src/panels/alice-session/BriefCard.tsx
 msgid "放进看板"
@@ -319,6 +327,10 @@ msgstr "比如「自选里过去一天波动最大的是哪几个」。它说的
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "没有连 Agent"
 msgstr "没有连 Agent"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "没能打开研究白板"
+msgstr "没能打开研究白板"
 
 #: src/panels/alice-session/BriefCard.tsx
 msgid "点「放进看板」才作为草稿落进那一格；不点就只留在对话里。"

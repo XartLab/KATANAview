@@ -8,6 +8,7 @@ import { agentParams, usedFunctions } from '../../analysis/reply-tools'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PlaceToolContext } from './place-tool'
+import { nodeOf } from '../kit/whiteboard-model'
 import { renderProblem } from '../../i18n/problem'
 
 // Agent 在回复里交的分析工具（#182、决策记录 0011）：先校验，合规的写清它用了哪些平台函数、哪些参数是 Agent 给的，
@@ -31,6 +32,25 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
   )
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const placed = inWorkspace || result?.ok === true
+  // 「已放到白板」看工作区里的白板上有没有这份定义的卡片节点，不靠卡片自己记着（同「已放到工作区」）。
+  const onBoard = useSelector(host.store, (state) =>
+    state.workspace.workspaces.some(
+      (workspace) =>
+        workspace.id === target?.workspaceId &&
+        workspace.layout.panes.some((pane) =>
+          pane.widgets.some(
+            (widget) =>
+              widget.kind === 'whiteboard' &&
+              (widget.board?.elements ?? []).some((element) => {
+                const node = nodeOf(element)
+                return node?.kind === 'card' && node.definition === json
+              }),
+          ),
+        ),
+    ),
+  )
+  const [pinResult, setPinResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const pinned = onBoard || pinResult?.ok === true
   const title = check.ok ? check.definition.title : t`分析工具（不合规）`
   const titleId = useId()
   return (
@@ -80,6 +100,21 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
           >
             {placed ? t`已放到工作区` : t`放到工作区`}
           </Button>
+          <Button
+            size="sm"
+            disabled={pinned}
+            onClick={() => {
+              const outcome = target.pin(json, check.definition.title)
+              setPinResult(outcome.ok ? { ok: true, text: t`已放到白板` } : { ok: false, text: outcome.message })
+            }}
+          >
+            {pinned ? t`已放到白板` : t`放到白板`}
+          </Button>
+          {pinResult && !pinResult.ok && (
+            <span className="kc-chat-tool-error" role="alert">
+              {pinResult.text}
+            </span>
+          )}
           {result && !result.ok && (
             <span className="kc-chat-tool-error" role="alert">
               {result.text}

@@ -427,6 +427,7 @@ export const OPS = {
   /**
    * 研究白板的内容（精简 JSON：元素类型、文字、位置、连线关系，加上还没人接受的建议）。不是白板面板或范围外返回 null。
    * 改白板只有一条路：exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })，人接受后才生效。
+   * 结论节点：elements 里放 { type: 'embeddable', customData: { katana: { kind: 'conclusion', text, sources: ['kref:…'] } } }（#2402）。
    */
   whiteboard: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
     const found = findWidget(controller.store.state.workspace, widgetId)
