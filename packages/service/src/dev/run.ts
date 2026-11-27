@@ -35,7 +35,7 @@ import { createInboxService } from '../inbox/route.ts'
 import { createTasksService, type TasksService } from '../tasks/route.ts'
 import { createMcpService } from '../mcp/service.ts'
 import { createPageCallsService } from '../page-calls/queue.ts'
-import { MAIN_PRINCIPAL } from '../access.ts'
+import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import { createNetwork, type Network } from '../network/network.ts'
 import { createCredentialStore } from '../chat/credentials.ts'
 import { fakeChatModel } from './fake-chat-model.ts'
@@ -71,7 +71,6 @@ import { createQmtManager, type QmtManager } from '../exchanges/qmt/manager.ts'
 import { qmtVenueFactories } from '../exchanges/qmt/venue.ts'
 import { startFakeQmtBridge, type FakeQmtBridge } from './fake-qmt-bridge.ts'
 import { accountsOf } from '../monitor/accounts.ts'
-import { mainOnly } from '../monitor/route.ts'
 import { createMonitorService } from '../monitor/service.ts'
 import { createPackAdmin } from '../packs/admin.ts'
 import { builtinPacksDir } from '../packs/builtin-dir.ts'
@@ -428,7 +427,14 @@ async function main() {
     allowedOrigins,
     version: await packageVersion(),
     hub,
-    ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
+    ...(monitorService || lanes
+      ? {
+          monitor: {
+            of: (principal: Principal) =>
+              principal === MAIN_PRINCIPAL ? (monitorService ?? null) : (lanes?.monitorOf(principal) ?? null),
+          },
+        }
+      : {}),
     packs: mainOnlyPacks(packAdmin),
     credentials: () => tokens.admins(custom),
     ...(connections ? { connections } : {}),

@@ -146,7 +146,7 @@ describe('A 股监控规则：页面关着也判，推到渠道', () => {
     expect(hook.received).toHaveLength(1)
     expect(hook.received[0]!.body).toMatchObject({ code: 'alert.ashare', subject: '板块内任一只涨停' })
     expect(String(hook.received[0]!.body.text)).toContain('名B.XSHG')
-    expect(inbox.read().entries.some((item) => item.title.includes('板块内任一只涨停'))).toBe(true)
+    expect(inbox.read().entries.some((item) => (item.title ?? '').includes('板块内任一只涨停'))).toBe(true)
   })
 
   it('静默期里命中：事件与通知中心有记录，不推送', async () => {

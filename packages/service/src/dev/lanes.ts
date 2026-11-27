@@ -27,7 +27,9 @@ import type { TasksService } from '../tasks/route.ts'
 import type { McpService } from '../mcp/service.ts'
 import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTrading } from '../trading/ops.ts'
+import { createMonitorService, type MonitorService } from '../monitor/service.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
+import { createMemoryVault } from './memory-vault.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
@@ -45,6 +47,8 @@ type Lane = {
   fault: SimFault
   /** A 股异动事件源（#2236）：用这条车道的时钟与收件箱；没有收件箱的车道没有。 */
   watch: CnWatchService | null
+  /** A 股监控规则的判定与推送（#2169）：用这条车道的时钟、数据与收件箱，只有这一块（引擎、交易的告警是主范围的事）；没有收件箱的车道没有。 */
+  monitor: MonitorService | null
 }
 
 /**
@@ -58,7 +62,12 @@ export type LaneTrading = {
   decorateVenue?: (venue: Venue) => Venue
 }
 
-export type Lanes = DevExtension & SourceHub & { count(): number }
+export type Lanes = DevExtension &
+  SourceHub & {
+    count(): number
+    /** 这条车道的监控服务（给 /monitor 接口用）；车道没了或没有是 null。 */
+    monitorOf(principal: Principal): MonitorService | null
+  }
 
 const isReasonCode = (value: unknown): value is ReasonCode => REASON_CODES.some((code) => code === value)
 const digest = (value: string) => createHash('sha256').update(value).digest()
@@ -157,6 +166,16 @@ export function createLanes({
     tasks?.attach(id, clock)
     // 异动事件源在车道上跑：拨时钟就取一轮 cn.changes 与 cn.boards（模拟 A 股，按这条车道的时间），事件进这条车道的收件箱。
     const watch = inbox ? createCnWatchService({ scope, inbox: inbox.of(id) }) : null
+    // 监控规则也在车道上跑（拨时钟就判一轮）：渠道的地址存车道自己的内存保险箱，合并窗口缩短（车道用手动钟，路由的合并窗口走真实定时器）。
+    const monitor = inbox
+      ? createMonitorService({
+          scope: { ...scope, engine: undefined, trading: undefined } as SourceScope,
+          inbox: inbox.of(id),
+          vault: createMemoryVault(),
+          groupWaitMs: 50,
+          sendOptions: { retries: 0, timeoutMs: 2000 },
+        })
+      : null
     const lane: Lane = {
       id,
       token: generateToken(),
@@ -166,6 +185,7 @@ export function createLanes({
       connections,
       fault,
       watch,
+      monitor,
     }
     lanes.set(id, lane)
     byToken.set(digest(lane.token).toString('base64url'), { lane, role: 'ui' })
@@ -176,6 +196,7 @@ export function createLanes({
   function remove(lane: Lane) {
     tasks?.detach(lane.id)
     lane.watch?.close()
+    lane.monitor?.close()
     pageCalls?.detach(lane.id)
     mcp?.detach(lane.id)
     lanes.delete(lane.id)
@@ -187,6 +208,7 @@ export function createLanes({
 
   return {
     count: () => lanes.size,
+    monitorOf: (principal: Principal) => lanes.get(principal)?.monitor ?? null,
     scope: (principal: Principal) => (principal === MAIN_PRINCIPAL ? main : (lanes.get(principal)?.scope ?? null)),
     resolveToken(token) {
       const found = byToken.get(digest(token).toString('base64url'))
