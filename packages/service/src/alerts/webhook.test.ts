@@ -251,6 +251,24 @@ describe('企业微信', () => {
     expect(buildBody(wecom(), notice)).toEqual({ msgtype: 'text', text: { content: TEXT } })
     const long = buildBody(wecom(), { ...notice, symbol: 'X'.repeat(800) }) as { text: { content: string } }
     expect(long.text.content).toHaveLength(500)
+    expect(long.text.content.endsWith('…（已截断）')).toBe(true)
+    expect((buildBody(wecom(), notice) as { text: { content: string } }).text.content).not.toContain('已截断')
+  })
+
+  it('Discord 与 Telegram 截断时也标明', () => {
+    const long = { ...notice, symbol: 'X'.repeat(5000) }
+    expect((buildBody(dest('discord'), long) as { content: string }).content.endsWith('…（已截断）')).toBe(true)
+    expect((buildBody(dest('telegram', { chatId: '1' }), long) as { text: string }).text.endsWith('…（已截断）')).toBe(
+      true,
+    )
+  })
+
+  it('只填 key 拼进地址时编码：& 与 # 不会拼出别的查询参数', () => {
+    const odd = 'abcd1234-ef56-7890&x=1#frag-abcdef'
+    const url = normalizeWebhookUrl('wecom', odd)
+    expect(url).toBe(`${URL.split('?')[0]}?key=${encodeURIComponent(odd)}`)
+    expect(new globalThis.URL(url).searchParams.get('key')).toBe(odd)
+    expect([...new globalThis.URL(url).searchParams.keys()]).toEqual(['key'])
   })
 
   it('只填 key：补全成完整地址；不像 key 的原样留着，保存时被拦', () => {

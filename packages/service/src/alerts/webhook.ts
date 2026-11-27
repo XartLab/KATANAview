@@ -54,6 +54,11 @@ const TELEGRAM_MAX = 4096
 /** 企业微信的正文长度：照 TSP 的 _MAX_LEN（500 字，换成字节最多 1500，在企业微信文本消息 2048 字节的上限之内，上限的数字待核对官方文档）。 */
 const WECOM_MAX = 500
 
+const CUT_MARK = '…（已截断）'
+/** 超长的正文截到上限以内，末尾标明被截断了（不悄悄截断）。 */
+export const cut = (text: string, max: number) =>
+  text.length <= max ? text : `${text.slice(0, max - CUT_MARK.length)}${CUT_MARK}`
+
 export const WECOM_HOOK_PREFIX = 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send'
 
 /** 企业微信的地址只填 key 的补全成完整地址（TSP normalize_wecom_url）；不像 key 的原样返回，由 checkDestination 报错。 */
@@ -61,7 +66,7 @@ export function normalizeWebhookUrl(preset: WebhookPreset, url: string): string 
   const trimmed = url.trim()
   if (preset !== 'wecom' || trimmed === '' || trimmed.startsWith(WECOM_HOOK_PREFIX)) return trimmed
   if (/[\s/?]/.test(trimmed) || trimmed.length < 20) return trimmed
-  return `${WECOM_HOOK_PREFIX}?key=${trimmed}`
+  return `${WECOM_HOOK_PREFIX}?key=${encodeURIComponent(trimmed)}`
 }
 
 /** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
@@ -81,12 +86,12 @@ export function buildTextBody(
     case 'feishu':
       return { msg_type: 'text', content: { text } }
     case 'discord':
-      return { content: text.slice(0, DISCORD_MAX) }
+      return { content: cut(text, DISCORD_MAX) }
     case 'telegram':
       if (!destination.chatId) throw new Error('Telegram 目的地要填 chatId')
-      return { chat_id: destination.chatId, text: text.slice(0, TELEGRAM_MAX) }
+      return { chat_id: destination.chatId, text: cut(text, TELEGRAM_MAX) }
     case 'wecom':
-      return { msgtype: 'text', text: { content: text.slice(0, WECOM_MAX) } }
+      return { msgtype: 'text', text: { content: cut(text, WECOM_MAX) } }
     case 'json':
       return { ...data, text }
   }
