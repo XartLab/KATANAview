@@ -27,9 +27,10 @@ import { servesBars } from '@katanaview/market/wire/protocol'
 import type { InboxStore } from '../inbox/store.ts'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { SourceScope } from '../sources.ts'
-import { createRouter, type Delivery, type Router } from '../alerts/router.ts'
+import { createRouter, sendToDestination, type Delivery, type Router } from '../alerts/router.ts'
 import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
-import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
+import { noticeText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
+import type { EmailOptions } from '../alerts/email.ts'
 import type { Silence } from '../alerts/router.ts'
 import { createScriptRunner } from '../alerts/script-runner.ts'
 import { createBarAlerts } from './bar-alerts.ts'
@@ -44,6 +45,7 @@ export type MonitorServiceOptions = {
   accounts?: { list(): readonly AccountConnectionInfo[]; watch(listener: () => void): () => void }
   /** 测试里换成假的 fetch、短的超时。 */
   sendOptions?: SendOptions
+  emailOptions?: EmailOptions
   /** 定时器（路由合并窗口用）；默认 setTimeout。 */
   after?: (ms: number, run: () => void) => () => void
   groupWaitMs?: number
@@ -126,6 +128,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     },
     isOpen: (key) => events.open(key),
     sendOptions: options.sendOptions,
+    ...(options.emailOptions ? { emailOptions: options.emailOptions } : {}),
     failed: (destination, reason) =>
       events.append({ tier: 'notice', code: 'channel.failed', subject: destination, detail: reason }),
     ...(options.groupWaitMs === undefined ? {} : { groupWaitMs: options.groupWaitMs }),
@@ -352,11 +355,14 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     async test(id) {
       const destination = store.resolve(id)
       if (!destination) return null
-      return sendWebhookText(
+      return sendToDestination(
         destination,
         '[测试] KATANA 通知渠道连通性测试',
-        { code: 'channel.test', at: clock.now() },
-        options.sendOptions,
+        { code: 'channel.test', subject: destination.name, at: clock.now() },
+        {
+          ...(options.sendOptions ? { webhook: options.sendOptions } : {}),
+          ...(options.emailOptions ? { email: options.emailOptions } : {}),
+        },
       )
     },
     settled: () => router.settled(),

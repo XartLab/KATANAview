@@ -268,9 +268,11 @@ describe('企业微信', () => {
   })
 
   it('HTTP 200 且 errcode 为 0 才算成功；业务失败不重试，原因里没有地址', async () => {
-    const ok = vi.fn(async () => respond(200, { errcode: 0, errmsg: 'ok' }))
+    const ok = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      respond(200, { errcode: 0, errmsg: 'ok' }),
+    )
     expect(await sendWebhook(wecom(), notice, { fetch: ok, sleep: noSleep })).toEqual({ ok: true, attempts: 1 })
-    expect(JSON.parse((ok.mock.calls[0]![1] as RequestInit).body as string)).toEqual({
+    expect(JSON.parse(ok.mock.calls[0]![1]!.body as string)).toEqual({
       msgtype: 'text',
       text: { content: TEXT },
     })

@@ -50,8 +50,9 @@ export function isValidEmail(address: string): boolean {
 }
 
 /** 保存目的地之前的检查：返回第一条问题（中文），没有问题返回 null。 */
-export function checkEmail(name: string, config: EmailConfig): string | null {
+export function checkEmail(name: string, config: EmailConfig, password?: string): string | null {
   if (!name.trim()) return '目的地要有名字'
+  if (password === '') return 'SMTP 密码不能是空的'
   if (!config.host.trim() || /[\s/]/.test(config.host)) return 'SMTP 服务器地址不对'
   if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65_535) return 'SMTP 端口要在 1 到 65535 之间'
   if (!EMAIL_SECURITY.includes(config.security)) return '连接方式只能是 ssl、starttls 或 none'
@@ -64,11 +65,10 @@ export function checkEmail(name: string, config: EmailConfig): string | null {
 }
 
 class SmtpError extends Error {
-  constructor(
-    readonly code: number,
-    message: string,
-  ) {
+  readonly code: number
+  constructor(code: number, message: string) {
     super(message)
+    this.code = code
   }
 }
 

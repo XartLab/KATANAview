@@ -72,6 +72,7 @@ const TITLES: Record<string, string> = {
   'alert.script': '告警的指标脚本跑不出来',
   'estop.done': '急停已执行',
   'channel.failed': '通知渠道发送失败',
+  'channel.test': '通知渠道测试',
 }
 export const eventTitle = (code: string) => TITLES[code] ?? code
 
