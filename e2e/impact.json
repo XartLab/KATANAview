@@ -22,6 +22,7 @@
     "e2e/feed-health.spec.ts",
     "e2e/gate.spec.ts",
     "e2e/mcp-agent.spec.ts",
+    "e2e/monitor-ashare.spec.ts",
     "e2e/monitor-tv-alerts.spec.ts",
     "e2e/pane-tab-reorder.spec.ts",
     "e2e/research-strategy.spec.ts",
