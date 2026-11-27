@@ -14,7 +14,8 @@ export function SymbolNews({ ctx, symbol }: { ctx: PanelContext; symbol: string 
   const { t } = useLingui()
   const host = usePanelHost()
   const news = useSymbolNews(symbol)
-  const more = () => host.placePanel(ctx.instance.id, 'news', { symbols: [symbol] })
+  // 详情里的 5 条不带分类，面板也不带默认的「财经」分类，不然点「更多」看到的反而比详情里少。
+  const more = () => host.placePanel(ctx.instance.id, 'news', { symbols: [symbol], categories: [] })
   return (
     <section className="kc-sd-section is-inline" aria-label={t`新闻`} data-testid="sd-news">
       <h4>{t`新闻`}</h4>

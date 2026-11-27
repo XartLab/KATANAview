@@ -172,7 +172,8 @@ export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: st
     : replay
       ? t`回放中不显示新闻标记`
       : market === null
-        ? t`这个市场还没有新闻标记`
+        ? // 这个市场没有新闻数据源（OKX、模拟行情等）：每张图都常驻一条提示只是吵，原因写一次在设置「事件」页的「新闻标记」说明里。
+          null
         : frame === null
           ? t`这种柱型不显示新闻标记`
           : !provider
