@@ -2715,6 +2715,11 @@ msgstr "KATANA · 扩展包带的前端部件，在沙箱里运行（规格 #205
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.dataStatus.reference"
+msgstr "KATANA · 本地仓库的覆盖、缺口与取数（参照 tick-stock-panel 数据页，#2377）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.multiMinute.reference"
 msgstr "KATANA · 通达信「多股同列」、TradingView 多图布局（自选分组并排的今日分时）"
 
@@ -10346,6 +10351,11 @@ msgstr "数值"
 #: src/connections/connection.ts
 #: src/shell/CapabilityTable.tsx
 msgid "数据"
+msgstr "数据"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.dataStatus.title"
 msgstr "数据"
 
 #. js-lingui-explicit-id

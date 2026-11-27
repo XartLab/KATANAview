@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「数据」面板（#2377）：头上一行总览与刷新，下面一张表，点开一行是缺口、分布条与最近的取数记录。颜色只走 token；按需加载。 */
+
+.kc-data {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  line-height: 18px;
+}
+.kc-data-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-data-summary {
+  flex: 1;
+  color: var(--ink-100);
+}
+.kc-data-stale {
+  color: var(--signal-amber);
+  font-size: var(--text-caption-size);
+}
+.kc-data-muted {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-data-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-data-detail {
+  display: grid;
+  gap: 12px;
+  padding: 8px var(--inset-x) 12px;
+}
+.kc-data-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--ink-100);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-data-notice {
+  margin: 0 0 6px;
+  color: var(--ink-100);
+}
+.kc-data-gaps,
+.kc-data-outcomes {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.kc-data-gaps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.kc-data-gap-range {
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-data-gap-fetch {
+  flex: 1;
+  min-width: 200px;
+  color: var(--ink-300);
+}
+.kc-data-outcomes li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.kc-data-outcomes li[data-result='failed'] span:last-child {
+  color: var(--signal-red);
+}
+/* 分布条一根柱占一格：柱少的时候不拉满整行（每根最宽 56px 是显示取舍，没有实测依据，待定）。 */
+.kc-data-dist {
+  max-width: min(100%, calc(var(--bins, 1) * 56px));
+  margin-bottom: 8px;
+}

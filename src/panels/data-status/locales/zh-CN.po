@@ -1,0 +1,265 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-27 13:07+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#. placeholder {0}: totals.datasets
+#. placeholder {1}: totals.gaps
+#. placeholder {2}: totals.failed
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
+msgstr "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
+
+#. placeholder {0}: row.status.coverage.segments
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0} 段（UTC 日）"
+msgstr "{0} 段（UTC 日）"
+
+#. placeholder {0}: result.empty.returnedEmpty
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0} 段来源回了空，缺口还在，下次再试"
+msgstr "{0} 段来源回了空，缺口还在，下次再试"
+
+#. placeholder {0}: result.empty.confirmed
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "{0} 段确认没有数据（交易日历上没有交易），已记为覆盖"
+msgstr "{0} 段确认没有数据（交易日历上没有交易），已记为覆盖"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "HTTP 历史"
+msgstr "HTTP 历史"
+
+#. placeholder {0}: row.how.poll
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "HTTP 历史，实时每 {0} 秒轮询"
+msgstr "HTTP 历史，实时每 {0} 秒轮询"
+
+#. placeholder {0}: formatDateTime(gap.lastFetch.outcome.at)
+#. placeholder {1}: gap.lastFetch.outcome.text
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "上次取数 {0}：{1}"
+msgstr "上次取数 {0}：{1}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "仓库只读：别的进程持有写入锁"
+msgstr "仓库只读：别的进程持有写入锁"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "仓库每个分区只留最近一次取数，所以这里是各分区最近一次的记录。"
+msgstr "仓库每个分区只留最近一次取数，所以这里是各分区最近一次的记录。"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "最近一次取数"
+msgstr "最近一次取数"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "最近取数记录"
+msgstr "最近取数记录"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "别的进程持有仓库的写入锁，这里只能看，不能重新取"
+msgstr "别的进程持有仓库的写入锁，这里只能看，不能重新取"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "刷新"
+msgstr "刷新"
+
+#. placeholder {0}: result.failed
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "取不到：{0}"
+msgstr "取不到：{0}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "取数失败"
+msgstr "取数失败"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "另有 {hidden} 条没有列出。"
+msgstr "另有 {hidden} 条没有列出。"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "各数据源的限频器还没有对外的排队计数"
+msgstr "各数据源的限频器还没有对外的排队计数"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "在已存的最后一段之后"
+msgstr "在已存的最后一段之后"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "夹在已存的两段中间"
+msgstr "夹在已存的两段中间"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "打开连接"
+msgstr "打开连接"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
+msgstr "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
+
+#: src/panels/data-status/spec.tsx
+msgid "数据"
+msgstr "数据"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "数据状态存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+msgstr "数据状态存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "数据集"
+msgstr "数据集"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "有缺口"
+msgstr "有缺口"
+
+#. placeholder {0}: row.how.format
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "本地文件 {0}"
+msgstr "本地文件 {0}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "本机服务没有本地仓库（没给数据目录）"
+msgstr "本机服务没有本地仓库（没给数据目录）"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "来源"
+msgstr "来源"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "正在取…"
+msgstr "正在取…"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "正在读数据状态"
+msgstr "正在读数据状态"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "正常"
+msgstr "正常"
+
+#. placeholder {0}: reply.error
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没取成（{0}）"
+msgstr "没取成（{0}）"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没有取到新的数据"
+msgstr "没有取到新的数据"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "没有取数记录"
+msgstr "没有取数记录"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "没有取数记录（没试过，或记录丢了）"
+msgstr "没有取数记录（没试过，或记录丢了）"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没有已闭合的覆盖"
+msgstr "没有已闭合的覆盖"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "没有缺口"
+msgstr "没有缺口"
+
+#. placeholder {0}: gap.lastFetch.outcome.text
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
+msgstr "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没有连上本机服务"
+msgstr "没有连上本机服务"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没进仓库"
+msgstr "没进仓库"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "没连上本机服务"
+msgstr "没连上本机服务"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "状态"
+msgstr "状态"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "状态：{name}"
+msgstr "状态：{name}"
+
+#. placeholder {0}: gap.days
+#. placeholder {0}: row.status.gapDays
+#: src/panels/data-status/DatasetDetail.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "缺 {0} 个交易日"
+msgstr "缺 {0} 个交易日"
+
+#: src/panels/data-status/DatasetDetail.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "缺口"
+msgstr "缺口"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "缺的交易日按月分布"
+msgstr "缺的交易日按月分布"
+
+#. placeholder {0}: result.filled.segments
+#. placeholder {1}: result.filled.rows
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "补上 {0} 段、{1} 行"
+msgstr "补上 {0} 段、{1} 行"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "表格数据集"
+msgstr "表格数据集"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "覆盖（UTC 日）"
+msgstr "覆盖（UTC 日）"
+
+#. placeholder {0}: formatDateTime(data.updatedAt)
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "读不到本机服务。停在 {0}"
+msgstr "读不到本机服务。停在 {0}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "还没有接数据源"
+msgstr "还没有接数据源"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这一段已经没有缺口了"
+msgstr "这一段已经没有缺口了"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这个序列原来的来源现在没连上，取不了"
+msgstr "这个序列原来的来源现在没连上，取不了"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这个序列正在重新取，等它取完"
+msgstr "这个序列正在重新取，等它取完"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "这个序列没有取数记录"
+msgstr "这个序列没有取数记录"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "重新取"
+msgstr "重新取"
+
+#. placeholder {0}: gapRange(gap)
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "重新取 {0}"
+msgstr "重新取 {0}"
+
+#: src/panels/data-status/DatasetDetail.tsx
+msgid "重新取全部缺口"
+msgstr "重新取全部缺口"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "限速排队"
+msgstr "限速排队"

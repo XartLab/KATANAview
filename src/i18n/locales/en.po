@@ -2715,6 +2715,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.dataStatus.reference"
+msgstr "KATANA · coverage, gaps and fetches of the local warehouse (after the tick-stock-panel data page, #2377)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.multiMinute.reference"
 msgstr "KATANA · TDX multi-stock columns, TradingView multi-chart layout (watchlist group side by side as today's intraday)"
 
@@ -10346,6 +10351,11 @@ msgstr "Value"
 #: src/connections/connection.ts
 #: src/shell/CapabilityTable.tsx
 msgid "数据"
+msgstr "Data"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.dataStatus.title"
 msgstr "Data"
 
 #. js-lingui-explicit-id
