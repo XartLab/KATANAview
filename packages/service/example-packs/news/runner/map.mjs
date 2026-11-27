@@ -17,30 +17,45 @@ export const FIELDS = [
   text('key', 'Key', 'key'),
 ]
 
+const usableTitle = (item) => {
+  const title = item?.cleanTitle ?? item?.title
+  return typeof title === 'string' && title !== '' ? title : null
+}
+
 /**
  * 一条新闻一行。time 是服务给的排序时间 feedTs：有发布时间就是发布时间，没有是第一次采到的时间，
  * 发布时间晚于首见时间的（来源给了未来的时间）也按首见时间算。所以 timeBasis 只在 feedTs 确实等于发布时间时写 published，
  * 其余写 firstSeen；两种不混着说，所以单列一栏。
- * 标题用 cleanTitle（已解码 HTML 实体），没有就退回 title。缺标题或缺时间的条目丢掉，不补假值。
+ * 标题用 cleanTitle（已解码 HTML 实体），没有就退回 title。缺标题或缺时间的条目丢掉，不补假值，但丢了几条要说出来（dropped）。
+ * 服务答的不是 { items: [...] }，或者有条目却一条都用不了，就抛错：契约变了要让人看见，不回空表冒充「没有新闻」（决策记录 0005）。
+ * 服务真的没有新闻时 items 是空数组，那才是空表。
  */
-export function feedRows(payload) {
-  const items = Array.isArray(payload?.items) ? payload.items : []
-  return items
-    .filter(
-      (item) =>
-        typeof (item?.cleanTitle ?? item?.title) === 'string' &&
-        (item.cleanTitle ?? item.title) !== '' &&
-        Number.isFinite(item?.feedTs),
-    )
-    .map((item) => ({
+export function parseFeed(payload) {
+  if (!Array.isArray(payload?.items))
+    throw new Error('news service answered an unexpected shape: items is not an array')
+  const rows = []
+  for (const item of payload.items) {
+    const title = usableTitle(item)
+    if (title === null || !Number.isFinite(item.feedTs)) continue
+    rows.push({
       time: item.feedTs,
       source: String(item.sourceName ?? item.sourceId ?? ''),
       sourceId: String(item.sourceId ?? ''),
-      title: item.cleanTitle ?? item.title,
+      title,
       url: typeof item.url === 'string' ? item.url : '',
       timeBasis: item.pubDate !== null && item.feedTs === item.pubDate ? 'published' : 'firstSeen',
       key: `${item.sourceId}:${item.itemId}`,
-    }))
+    })
+  }
+  const total = payload.items.length
+  if (total > 0 && rows.length === 0)
+    throw new Error(`news service answered ${total} items but none has a title and a time (unexpected shape?)`)
+  return { rows, total, dropped: total - rows.length }
+}
+
+/** 丢了条目时写进 source.incomplete 的话（表不全要说为什么）；没丢返回 undefined。 */
+export function incompleteOf({ dropped, total }) {
+  return dropped > 0 ? `${dropped} of ${total} items left out: no title or no time` : undefined
 }
 
 /** 这张表的时点：最新一条的时间；一条都没有就是现在。 */

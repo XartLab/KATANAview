@@ -5,7 +5,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
-import { FIELDS, asOfOf, feedRows } from './map.mjs'
+import { FIELDS, asOfOf, incompleteOf, parseFeed } from './map.mjs'
 
 const NAME = 'News time stream'
 /** 新闻服务一页最多给这么多（newsnow fork 的 FEED_LIMIT_MAX）。 */
@@ -39,7 +39,8 @@ server.registerTool(
     if (source) url.searchParams.set('source', source)
     const response = await fetch(url)
     if (!response.ok) throw new Error(`news service answered ${response.status}`)
-    const rows = feedRows(await response.json())
+    const parsed = parseFeed(await response.json())
+    const rows = parsed.rows
     const now = Date.now()
     return {
       structuredContent: {
@@ -47,7 +48,11 @@ server.registerTool(
         availableAt: now,
         fields: FIELDS,
         rows,
-        source: { provider: `newsnow fork at ${url.host}`, fallback: false },
+        source: {
+          provider: `newsnow fork at ${url.host}`,
+          fallback: false,
+          ...(incompleteOf(parsed) ? { incomplete: incompleteOf(parsed) } : {}),
+        },
       },
       content: [{ type: 'text', text: `${rows.length} rows` }],
     }

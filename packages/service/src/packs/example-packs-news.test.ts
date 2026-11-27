@@ -11,6 +11,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { checkPack } from './author.ts'
 
 const NEWS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'example-packs', 'news')
@@ -35,6 +37,21 @@ async function fakeService(status: number, body: unknown): Promise<{ url: string
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, requests }
 }
 
+/** 直接用 MCP 客户端起运行器调一次 feed，拿原始的 structuredContent（checkPack 只给「取到几行」，看不到 source 里写了什么）。 */
+async function callFeed(url: string, args: Record<string, unknown> = {}) {
+  const client = new Client({ name: 'news-pack-test', version: '0' })
+  cleanup.push(() => void client.close())
+  await client.connect(
+    new StdioClientTransport({
+      command: 'node',
+      args: ['runner/server.mjs'],
+      cwd: NEWS,
+      env: { ...getDefaultEnvironment(), NEWSNOW_URL: url },
+    }),
+  )
+  return client.callTool({ name: 'feed', arguments: args })
+}
+
 /** 把样板包拷到临时目录，清单里的服务地址换成假服务的。 */
 function stagePack(url: string): string {
   const work = mkdtempSync(join(tmpdir(), 'katana-news-'))
@@ -51,8 +68,8 @@ function stagePack(url: string): string {
 
 describe('新闻样板包的映射', () => {
   it('按 FeedItemView 取字段：标题用 cleanTitle；feedTs 等于发布时间的标 published，其余标 firstSeen', async () => {
-    const { feedRows } = await load('runner/map.mjs')
-    expect(feedRows(await fixture())).toEqual([
+    const { parseFeed } = await load('runner/map.mjs')
+    expect(parseFeed(await fixture()).rows).toEqual([
       {
         time: 1795777929000,
         source: '同花顺 快讯',
@@ -93,34 +110,72 @@ describe('新闻样板包的映射', () => {
     ])
   })
   it('来源给了未来的发布时间：服务按首见时间排，timeBasis 写 firstSeen，不写 published', async () => {
-    const { feedRows } = await load('runner/map.mjs')
+    const { parseFeed } = await load('runner/map.mjs')
     const [ths] = (await fixture()).items
     // 在真实条目上改：服务的 feedTs 规则（service.ts 的注释）——晚于首见的发布时间按首见时间算
     const future = { ...ths, pubDate: ths.firstSeenAt + 3_600_000, feedTs: ths.firstSeenAt }
-    const [row] = feedRows({ items: [future] })
+    const [row] = parseFeed({ items: [future] }).rows
     expect(row.time).toBe(ths.firstSeenAt)
     expect(row.timeBasis).toBe('firstSeen')
   })
-  it('没有 cleanTitle 就退回 title；缺标题或缺时间的丢掉', async () => {
-    const { feedRows } = await load('runner/map.mjs')
+  it('没有 cleanTitle 就退回 title；缺标题或缺时间的丢掉，并数出丢了几条', async () => {
+    const { parseFeed, incompleteOf } = await load('runner/map.mjs')
     const [ths] = (await fixture()).items
-    const rows = feedRows({
+    const parsed = parseFeed({
       items: [
         { ...ths, cleanTitle: undefined, title: 'raw only' },
         { ...ths, cleanTitle: '', title: '' },
         { ...ths, feedTs: null },
       ],
     })
-    expect(rows.map((row: { title: string }) => row.title)).toEqual(['raw only'])
+    expect(parsed.rows.map((row: { title: string }) => row.title)).toEqual(['raw only'])
+    expect({ total: parsed.total, dropped: parsed.dropped }).toEqual({ total: 3, dropped: 2 })
+    expect(incompleteOf(parsed)).toBe('2 of 3 items left out: no title or no time')
+    expect(incompleteOf({ total: 3, dropped: 0 })).toBeUndefined()
+  })
+  it('服务答的不是预期的形状：抛错，不回空表', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    for (const payload of [null, {}, { items: 'nope' }, { items: { 0: 1 } }, [{ cleanTitle: 'x', feedTs: 1 }]])
+      expect(() => parseFeed(payload)).toThrow('unexpected shape')
+  })
+  it('有条目却一条都用不了（比如契约又改了字段名）：抛错；服务真的没有新闻才是空表', async () => {
+    const { parseFeed } = await load('runner/map.mjs')
+    const oldShape = [{ source: 'jin10', id: '1', title: 'old contract', time: 1, rank: 1 }]
+    expect(() => parseFeed({ items: oldShape })).toThrow('none has a title and a time')
+    expect(parseFeed({ items: [] })).toEqual({ rows: [], total: 0, dropped: 0 })
   })
   it('时点是最新一条的时间；一条都没有就是现在', async () => {
-    const { feedRows, asOfOf } = await load('runner/map.mjs')
-    expect(asOfOf(feedRows(await fixture()), 1)).toBe(1795777929000)
+    const { parseFeed, asOfOf } = await load('runner/map.mjs')
+    expect(asOfOf(parseFeed(await fixture()).rows, 1)).toBe(1795777929000)
     expect(asOfOf([], 42)).toBe(42)
   })
 })
 
 describe('新闻样板包的运行器', () => {
+  it('服务答 200 但形状不对：试取失败，不回空表', async () => {
+    const service = await fakeService(200, { entries: [] })
+    const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })
+    expect(report.trials).toHaveLength(1)
+    expect(report.trials[0]).toContain('运行器 news › news.feed：试取失败')
+    expect(report.trials[0]).toContain('unexpected shape')
+  }, 120_000)
+  it('服务答 200、有条目但全不合格：试取失败，不回空表', async () => {
+    const service = await fakeService(200, { items: [{ source: 'jin10', id: '1', title: 'old contract', time: 1 }] })
+    const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })
+    expect(report.trials[0]).toContain('试取失败')
+    expect(report.trials[0]).toContain('none has a title and a time')
+  }, 120_000)
+  it('丢了几条不合格的：表照给，source.incomplete 写明丢了几条', async () => {
+    const fixtureBody = await fixture()
+    const service = await fakeService(200, {
+      ...fixtureBody,
+      items: [...fixtureBody.items, { ...fixtureBody.items[0], cleanTitle: '', title: '' }],
+    })
+    const result = await callFeed(service.url)
+    const table = result.structuredContent as { rows: unknown[]; source: { incomplete?: string } }
+    expect(table.rows).toHaveLength(4)
+    expect(table.source.incomplete).toBe('1 of 5 items left out: no title or no time')
+  }, 120_000)
   it('经 MCP 起进程，从新闻服务取到 news.feed 的表', async () => {
     const service = await fakeService(200, await fixture())
     const report = await checkPack(stagePack(service.url), { params: { 'news.feed': {} } })
