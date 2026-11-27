@@ -268,7 +268,7 @@ describe('研究工作流的接口', () => {
       settlement: 'T+1',
       priceLimitPercent: 10,
       lot: { min: 100, step: 100 },
-      fees: { commissionRate: 0.00025, commissionMin: 5, stampRate: 0.0005, transferRate: 0.00001 },
+      stampDuty: true,
     }
     const blocked = await post('/research/backtest', {
       ...base,
@@ -278,6 +278,22 @@ describe('研究工作流的接口', () => {
     expect(blocked.status).toBe(200)
     expect(blocked.body.trades).toEqual([])
     expect(blocked.body.skipped).toEqual([{ bar: 2, reason: 'limit-up' }])
+    // 费率由服务取模拟盘默认值、随结果交回；ETF 等不收印花税的请求印花税率为 0。
+    expect(blocked.body.fees).toEqual({
+      commissionRate: 0.00025,
+      commissionMin: 5,
+      stampRate: 0.0005,
+      transferRate: 0.00001,
+    })
+    const etf = await post('/research/backtest', {
+      ...base,
+      strategy: { ...strategy, initial_capital: 100_000, qty_value: 150 },
+      ashare: { ...ashare, stampDuty: false },
+    })
+    expect((etf.body.fees as { stampRate: number }).stampRate).toBe(0)
+    expect(
+      (await post('/research/backtest', { ...base, strategy, ashare: { ...ashare, stampDuty: 'yes' } })).status,
+    ).toBe(400)
     // 关掉约束：同一份脚本、同一段 K 线，第 2 根开盘 14.3 买进。
     const free = await post('/research/backtest', { ...base, strategy: { ...strategy, qty_value: 150 } })
     expect(free.body.trades).toMatchObject([{ entryBar: 2, entryPrice: 14.3, quantity: 150 }])

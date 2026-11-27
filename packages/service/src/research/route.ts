@@ -2,7 +2,7 @@
 // 研究工作流的 HTTP 接口（M3，#1993；决策记录 2026-11-15「脚本策略接口」），只给 ui 角色（agent 角色 403）：
 //   POST /research/backtest  {source, slots, inputs, bars: [[time, open, high, low, close, volume], …], strategy, tickSize, qtyStep, ashare?, benchmark?}
 //                            → {trades, fills, equity, skipped, blocks, costs, benchmark?}；脚本编译不过、超时 → 422 {error: 'script', message}
-//                            ashare：A 股约束的规则与费率（T+1、涨跌幅与它随日期的变化 limitSchedule、申报单位、费率，数值由页面从规则表与模拟盘默认值取来）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
+//                            ashare：A 股约束（T+1、涨跌幅与它随日期的变化 limitSchedule、申报单位、卖出收不收印花税 stampDuty，数值由页面从规则表取来；费率由服务取模拟盘默认值，随结果交回 fees）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
 //                            benchmark：{source, symbol} 日线基准（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
 //   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?}], interval, asOf?}
 //                            → {rows: [{symbol, name, time, values, previous, last, gaps?} | {symbol, name, error, message?}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null），
@@ -13,6 +13,7 @@
 // 脚本与模拟成交都在 Worker 线程里跑（script-runner.ts，超时结束线程），成交交给执行包的回放撮合（simulateStrategy → matchBar），不碰任何账户。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { PAPER_DEFAULTS } from '@katanaview/execution/paper-defaults'
 import type { AshareSettings, StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
 import { limitPrices } from '@katanaview/market/rules'
 import type { Role } from '@katanaview/market/wire/trading'
@@ -107,7 +108,19 @@ type AshareIn = {
   priceLimitPercent: number | null
   limitSchedule: LimitSchedule
   lot: { min: number; step: number; max?: number }
-  fees: AshareSettings['fees']
+  /** 卖出收不收印花税：只对股票收，ETF 与可转债不收（来源待核对）。 */
+  stampDuty: boolean
+}
+
+/** 费率取模拟盘默认值（execution/paper-defaults.ts，页面碰不到执行包，数从这里来）；不收印花税时印花税率为 0。 */
+export function ashareFees(stampDuty: boolean): AshareSettings['fees'] {
+  const { commissionRate, commissionMin, stampRate, transferRate } = PAPER_DEFAULTS.ashare
+  return {
+    commissionRate: Number(commissionRate),
+    commissionMin: Number(commissionMin),
+    stampRate: stampDuty ? Number(stampRate) : 0,
+    transferRate: Number(transferRate),
+  }
 }
 
 const isLimitSchedule = (value: unknown): value is LimitSchedule =>
@@ -125,27 +138,20 @@ const isLimitSchedule = (value: unknown): value is LimitSchedule =>
 function readAshare(body: Record<string, unknown>): AshareIn | null | undefined {
   const { ashare } = body
   if (ashare === undefined) return undefined
-  if (!isRecord(ashare) || !isRecord(ashare.lot) || !isRecord(ashare.fees)) return null
-  const { settlement, priceLimitPercent, lot, fees, limitSchedule } = ashare
+  if (!isRecord(ashare) || !isRecord(ashare.lot)) return null
+  const { settlement, priceLimitPercent, lot, stampDuty, limitSchedule } = ashare
+  if (typeof stampDuty !== 'boolean') return null
   if (limitSchedule !== undefined && !isLimitSchedule(limitSchedule)) return null
   if (settlement !== 'T+0' && settlement !== 'T+1') return null
   if (priceLimitPercent !== null && (!isFiniteNumber(priceLimitPercent) || priceLimitPercent <= 0)) return null
   if (!isFiniteNumber(lot.min) || lot.min < 1 || !isFiniteNumber(lot.step) || lot.step < 1) return null
   if (lot.max !== undefined && (!isFiniteNumber(lot.max) || lot.max < lot.min)) return null
-  const { commissionRate, commissionMin, stampRate, transferRate } = fees
-  for (const rate of [commissionRate, commissionMin, stampRate, transferRate])
-    if (!isFiniteNumber(rate) || rate < 0 || rate > 1_000_000) return null
   return {
     settlement,
     priceLimitPercent,
     limitSchedule: limitSchedule ?? [],
     lot: { min: lot.min, step: lot.step, ...(lot.max === undefined ? {} : { max: lot.max }) },
-    fees: {
-      commissionRate: commissionRate as number,
-      commissionMin: commissionMin as number,
-      stampRate: stampRate as number,
-      transferRate: transferRate as number,
-    },
+    stampDuty,
   }
 }
 
@@ -299,14 +305,15 @@ export async function routeResearch(
       if (!settings) return reply(400, { error: 'invalid', field: 'strategy' })
       const rules = readAshare(body)
       if (rules === null) return reply(400, { error: 'invalid', field: 'ashare' })
-      if (rules) {
+      const fees = rules ? ashareFees(rules.stampDuty) : undefined
+      if (rules && fees) {
         const { limits, days } = ashareBarLimits(
           bars,
           Number(settings.tickSize),
           rules.priceLimitPercent,
           rules.limitSchedule,
         )
-        settings.ashare = { settlement: rules.settlement, lot: rules.lot, fees: rules.fees, limits, days }
+        settings.ashare = { settlement: rules.settlement, lot: rules.lot, fees, limits, days }
         settings.qtyStep = String(rules.lot.step)
       }
       const benchmark = readBenchmark(body.benchmark)
@@ -317,7 +324,7 @@ export async function routeResearch(
         benchmark ? loadBenchmark(hub?.scope(principal) ?? null, benchmark, bars) : Promise.resolve(undefined),
       ])
       if (!run.ok) return reply(422, { error: 'script', message: run.error })
-      return reply(200, aligned ? { ...run.result, benchmark: aligned } : run.result)
+      return reply(200, { ...run.result, ...(fees ? { fees } : {}), ...(aligned ? { benchmark: aligned } : {}) })
     }
 
     // 扫描：成员的 K 线并发取（scan-set.ts）、同一份脚本挨个跑，交回最后两根的输出与最后一根的行情（条件在页面上判，上穿下穿要前一根）。

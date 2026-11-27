@@ -424,7 +424,7 @@ function Constraints({ run, result }: { run: StrategyRun; result: BacktestResult
             : t`这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。`}
       </p>
     )
-  const { fees } = constraints
+  const fees = result.fees
   const rows: Row[] = [
     { id: 'settlement', label: t`交收`, value: constraints.settlement === 'T+1' ? t`T+1：当天买的当天不能卖` : t`T+0` },
     {
@@ -447,10 +447,14 @@ function Constraints({ run, result }: { run: StrategyRun; result: BacktestResult
     {
       id: 'commission',
       label: t`佣金`,
-      value: t`${fees.commissionRate * 100}%，最低 ${fees.commissionMin} 元（买卖都收）`,
+      value: fees ? t`${fees.commissionRate * 100}%，最低 ${fees.commissionMin} 元（买卖都收）` : '—',
     },
-    { id: 'stamp', label: t`印花税`, value: t`${fees.stampRate * 100}%（只收卖出）` },
-    { id: 'transfer', label: t`过户费`, value: t`${fees.transferRate * 100}%（买卖都收）` },
+    {
+      id: 'stamp',
+      label: t`印花税`,
+      value: fees ? (fees.stampRate > 0 ? t`${fees.stampRate * 100}%（只收卖出）` : t`不收（ETF 与可转债免收）`) : '—',
+    },
+    { id: 'transfer', label: t`过户费`, value: fees ? t`${fees.transferRate * 100}%（买卖都收）` : '—' },
     {
       id: 'prices',
       label: t`价格口径`,

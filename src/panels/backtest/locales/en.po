@@ -72,6 +72,10 @@ msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "不收（ETF 与可转债免收）"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "不设"
 msgstr ""
 

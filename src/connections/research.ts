@@ -60,6 +60,8 @@ export type BacktestBenchmark =
   | { symbol: string; closes: (number | null)[]; mode: 'same-day' | 'previous-close' }
   | { symbol: string; error: string; message?: string }
 
+export type BacktestFees = { commissionRate: number; commissionMin: number; stampRate: number; transferRate: number }
+
 export type BacktestResult = {
   trades: BacktestTrade[]
   fills: BacktestFill[]
@@ -68,6 +70,8 @@ export type BacktestResult = {
   /** Pine 路径（引擎在外部）没有：A 股约束只在脚本策略里。 */
   blocks?: BacktestBlock[]
   costs?: BacktestCosts
+  /** 这次用的费率（服务取模拟盘默认值）。 */
+  fees?: BacktestFees
   benchmark?: BacktestBenchmark
 }
 
@@ -78,7 +82,8 @@ export type AshareConstraints = {
   /** 涨跌幅随日期变化的分段（规则表按日期分层）：from（毫秒）起适用 percent；第一段之前用 priceLimitPercent。 */
   limitSchedule: { from: number; percent: number | null }[]
   lot: { min: number; step: number; max?: number }
-  fees: { commissionRate: number; commissionMin: number; stampRate: number; transferRate: number }
+  /** 卖出收不收印花税（只对股票收）；费率服务端取模拟盘默认值，随结果交回 `fees`。 */
+  stampDuty: boolean
 }
 
 /** 最后一根的行情：前收是交易所口径（存档给的）或上一根的收盘；成交额数据源没给是 null。 */
@@ -175,7 +180,7 @@ function parseBenchmark(value: unknown): BacktestBenchmark | null {
 
 export function parseBacktest(value: unknown): BacktestResult | null {
   if (!isRecord(value)) return null
-  const { trades, fills, equity, skipped, blocks, costs, benchmark } = value
+  const { trades, fills, equity, skipped, blocks, costs, fees, benchmark } = value
   if (!Array.isArray(trades) || !trades.every(isTrade)) return null
   if (!Array.isArray(fills) || !fills.every(isFill)) return null
   if (!Array.isArray(equity) || !equity.every(isNum)) return null
@@ -184,6 +189,17 @@ export function parseBacktest(value: unknown): BacktestResult | null {
   if (
     costs !== undefined &&
     !(isRecord(costs) && isNum(costs.commission) && isNum(costs.stamp) && isNum(costs.transfer))
+  )
+    return null
+  if (
+    fees !== undefined &&
+    !(
+      isRecord(fees) &&
+      isNum(fees.commissionRate) &&
+      isNum(fees.commissionMin) &&
+      isNum(fees.stampRate) &&
+      isNum(fees.transferRate)
+    )
   )
     return null
   const parsedBenchmark = benchmark === undefined ? undefined : parseBenchmark(benchmark)
@@ -195,6 +211,7 @@ export function parseBacktest(value: unknown): BacktestResult | null {
     skipped,
     ...(blocks ? { blocks } : {}),
     ...(costs ? { costs: costs as BacktestCosts } : {}),
+    ...(fees ? { fees: fees as BacktestFees } : {}),
     ...(parsedBenchmark ? { benchmark: parsedBenchmark } : {}),
   }
 }

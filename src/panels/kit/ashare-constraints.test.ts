@@ -12,12 +12,7 @@ describe('图上策略的 A 股约束', () => {
   it('A 股品种按规则表与模拟盘默认费率给出约束', () => {
     const { request, constraints } = ashareRun({ ...stock('XSHE', '000001'), board: 'main' }, TIME, true, false)
     expect(request).toMatchObject({ settlement: 'T+1', priceLimitPercent: 10, lot: { min: 100, step: 100 } })
-    expect(request?.fees).toEqual({
-      commissionRate: 0.00025,
-      commissionMin: 5,
-      stampRate: 0.0005,
-      transferRate: 0.00001,
-    })
+    expect(request?.stampDuty).toBe(true)
     expect(constraints).toMatchObject({ kind: 'applied', settlement: 'T+1', adjusted: false })
   })
 
@@ -58,11 +53,10 @@ describe('图上策略的 A 股约束', () => {
 
   it('ETF 不收印花税，股票收', () => {
     const etf = ashareRun({ ...stock('XSHG', '510300'), kind: 'fund' } as unknown as Instrument, TIME, true, false)
-    expect(etf.request?.fees.stampRate).toBe(0)
-    expect(etf.request?.fees.commissionRate).toBe(0.00025)
+    expect(etf.request?.stampDuty).toBe(false)
     expect(
-      ashareRun({ ...stock('XSHG', '600000'), board: 'main' } as unknown as Instrument, TIME, true, false).request?.fees
-        .stampRate,
-    ).toBe(0.0005)
+      ashareRun({ ...stock('XSHG', '600000'), board: 'main' } as unknown as Instrument, TIME, true, false).request
+        ?.stampDuty,
+    ).toBe(true)
   })
 })

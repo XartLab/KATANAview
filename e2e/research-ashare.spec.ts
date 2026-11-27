@@ -35,7 +35,7 @@ test('research-ashare-scan', async ({ page }) => {
   const table = page.getByRole('grid', { name: '扫描结果' })
   await expect(page.getByRole('status').filter({ hasText: '交易日 2025-10-09' })).toBeVisible({ timeout: 60_000 })
   const hits = table.getByRole('rowheader')
-  expect(await hits.count(), '全市场扫描至少一个命中').toBeGreaterThanOrEqual(1)
+  await expect.poll(() => hits.count(), { message: '全市场扫描至少一个命中' }).toBeGreaterThanOrEqual(1)
   await expect(hits.filter({ hasText: '004998.XSHE' })).toHaveCount(1)
 
   // 去掉条件：全部品种都在表里；点「涨跌幅」表头排序，次序变了。

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { PAPER_DEFAULTS } from '@katanaview/execution'
 import type { Instrument } from '@katanaview/market/instruments'
 import { rulesFor } from '@katanaview/market/rules'
 import type { AshareConstraints } from '../../connections/research'
@@ -14,17 +13,9 @@ export const ASHARE_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
 /** 日线基准：沪深 300 指数（上交所指数代码 000300）。 */
 export const CSI300 = '000300.XSHG'
 
-// 印花税只对股票的卖出收；ETF（基金）与可转债不收（模拟盘账户的网关按账户统一一个费率，不分品种；这里按品种类别把它归零，来源待核对：印花税法的税目只列股票转让）。
-const fees = (instrument: Instrument) => {
-  const { commissionRate, commissionMin, stampRate, transferRate } = PAPER_DEFAULTS.ashare
-  const taxed = (instrument.kind ?? 'stock') === 'stock'
-  return {
-    commissionRate: Number(commissionRate),
-    commissionMin: Number(commissionMin),
-    stampRate: taxed ? Number(stampRate) : 0,
-    transferRate: Number(transferRate),
-  }
-}
+// 印花税只对股票的卖出收；ETF（基金）与可转债不收（模拟盘账户的网关按账户统一一个费率，不分品种；这里按品种类别告诉服务不收，来源待核对：印花税法的税目只列股票转让）。
+// 费率不在这里：前端碰不到执行包（依赖规则 frontend-not-execution），服务取模拟盘默认值（PAPER_DEFAULTS）并随结果交回。
+const stampDuty = (instrument: Instrument) => (instrument.kind ?? 'stock') === 'stock'
 
 const BEIJING = 8 * 3_600_000
 const dayKey = (time: number) => Math.floor((time + BEIJING) / 86_400_000)
@@ -66,16 +57,14 @@ export function ashareRun(
   if (!rules) return { request: null, constraints: { kind: 'off', reason: 'not-ashare' } }
   const { settlement, priceLimitPercent, lot } = rules
   const schedule = limitSchedule(instrument, times)
-  const cost = fees(instrument)
   return {
-    request: { settlement, priceLimitPercent, limitSchedule: schedule, lot, fees: cost },
+    request: { settlement, priceLimitPercent, limitSchedule: schedule, lot, stampDuty: stampDuty(instrument) },
     constraints: {
       kind: 'applied',
       settlement,
       priceLimitPercent,
       limitSchedule: schedule.length > 1 ? schedule : [],
       lot: { min: lot.min, step: lot.step },
-      fees: cost,
       adjusted,
     },
   }
