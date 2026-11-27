@@ -235,4 +235,70 @@ describe('通知路由', () => {
     await router.settled()
     expect(sent.length).toBe(base * 2)
   })
+
+  // A 股监控规则的命中（#2169）：普通、警告级别是 notice，重要是 action；notice 只有自己点了渠道才推。
+  describe('A 股监控的事件', () => {
+    const hit = (over: Partial<MonitorEvent> = {}) =>
+      ({
+        tier: 'notice',
+        needsAction: false,
+        code: 'alert.ashare',
+        subject: '涨停监控',
+        detail: 'hit',
+        ...over,
+      }) as Partial<MonitorEvent>
+
+    it('notice 不点渠道：只进通知中心，不推；写明原因', async () => {
+      const { router, advance, sent, inbox, event } = rig()
+      router.handle(event(hit()))
+      advance(GROUP_WAIT_MS)
+      await router.settled()
+      expect(sent).toEqual([])
+      expect(inbox).toHaveLength(1)
+      expect(inbox[0]!.body).toContain('只记录，不推送')
+    })
+
+    it('notice 点了渠道：只推点的那个；渠道是空的也不推', async () => {
+      const { router, advance, sent, inbox, event } = rig()
+      router.handle(event(hit({ to: ['b'], detail: 'to b' })))
+      router.handle(event(hit({ to: [], detail: 'to nobody' })))
+      advance(GROUP_WAIT_MS)
+      await router.settled()
+      expect(sent.map((item) => [item.destination, item.text.includes('to b')])).toEqual([['feishu-b', true]])
+      expect(inbox.find((item) => item.body.includes('to nobody'))!.body).toContain('只记录，不推送')
+    })
+
+    it('notice 点了渠道，静默期里也不推（仍进通知中心）', async () => {
+      const { router, advance, sent, inbox, event } = rig({
+        silences: [{ id: 's', from: 0, to: 60_000, code: 'alert.ashare', note: '开会' }],
+      })
+      router.handle(event(hit({ to: ['a'] })))
+      advance(GROUP_WAIT_MS)
+      await router.settled()
+      expect(sent).toEqual([])
+      expect(inbox[0]!.body).toContain('静默中')
+    })
+
+    it('命中各推各的：同一规则同一窗口里的几只票不合并成一条', async () => {
+      const { router, advance, sent, event } = rig()
+      router.handle(event(hit({ to: ['a'], detail: 'stock one' })))
+      router.handle(event(hit({ to: ['a'], detail: 'stock two' })))
+      advance(GROUP_WAIT_MS)
+      await router.settled()
+      expect(sent.map((item) => item.data.count)).toEqual([1, 1])
+      expect(sent.map((item) => item.text).join('\n')).toContain('stock two')
+    })
+
+    it('重要级别（action）不点渠道：推到所有开着的渠道，没有键就不升级', async () => {
+      const { router, advance, sent, event } = rig()
+      router.handle(event({ code: 'alert.ashare', subject: '涨停监控', detail: 'big' }))
+      advance(GROUP_WAIT_MS)
+      await router.settled()
+      expect(sent.map((item) => item.destination)).toEqual(['feishu-a', 'feishu-b'])
+      advance(ESCALATE_AFTER_MS)
+      router.tick()
+      await router.settled()
+      expect(sent).toHaveLength(2)
+    })
+  })
 })

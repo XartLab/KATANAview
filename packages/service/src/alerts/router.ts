@@ -10,6 +10,7 @@
 
 import type { InboxInput } from '../inbox/store.ts'
 import type { MonitorEvent } from '../monitor/events.ts'
+import { sendEmailText, type EmailDestination, type EmailOptions } from './email.ts'
 import { sendWebhookText, type SendOptions, type SendResult, type WebhookDestination } from './webhook.ts'
 
 /** 同类事件合并的窗口：验收写的是 10 秒（#1991）；这个数是否合适待定（#1996）。 */
@@ -19,7 +20,25 @@ export const ESCALATE_AFTER_MS = 15 * 60_000
 /** 最近的投递记录留多少条。 */
 export const MAX_DELIVERIES = 100
 
-export type Destination = WebhookDestination & { id: string; enabled: boolean }
+/** 渠道：Webhook（预设带地址）或邮件（SMTP，密码在里面，只在发送时用，不进日志与界面）。 */
+export type Destination =
+  | (WebhookDestination & { id: string; enabled: boolean })
+  | (EmailDestination & { id: string; enabled: boolean; preset: 'email' })
+
+/** 给一个渠道发一句话：邮件的主题用事件的标题与对象，别的预设发正文。失败语义同 sendWebhookText（只返回原因，不抛）。 */
+export function sendToDestination(
+  destination: Destination,
+  text: string,
+  data: Record<string, unknown>,
+  options: { webhook?: SendOptions; email?: EmailOptions } = {},
+): Promise<SendResult> {
+  if (destination.preset === 'email') {
+    const code = typeof data.code === 'string' ? data.code : ''
+    const subject = typeof data.subject === 'string' && data.subject !== '' ? `：${data.subject}` : ''
+    return sendEmailText(destination, `${code ? eventTitle(code) : 'KATANA 通知'}${subject}`, text, options.email)
+  }
+  return sendWebhookText(destination, text, data, options.webhook)
+}
 
 /** 一段静默：[from, to) 内匹配的事件不推送。code、subject 不写是不限。 */
 export type Silence = { id: string; from: number; to: number; code?: string; subject?: string; note: string }
@@ -49,6 +68,7 @@ const TITLES: Record<string, string> = {
   'instance.state': '实例状态变了',
   'alert.price': '价格告警',
   'alert.health': '监控告警',
+  'alert.ashare': 'A 股监控',
   'alert.script': '告警的指标脚本跑不出来',
   'estop.done': '急停已执行',
   'channel.failed': '通知渠道发送失败',
@@ -88,8 +108,9 @@ export type RouterOptions = {
   publish: (input: InboxInput) => void
   /** 这个事件的状况还没解除吗（升级前问）。 */
   isOpen: (key: string) => boolean
-  send?: (destination: WebhookDestination, text: string, data: Record<string, unknown>) => Promise<SendResult>
+  send?: (destination: Destination, text: string, data: Record<string, unknown>) => Promise<SendResult>
   sendOptions?: SendOptions
+  emailOptions?: EmailOptions
   /** 渠道发送失败了，告诉事件流（notice 级，只进通知中心，不再推）。 */
   failed: (destination: string, reason: string) => void
   groupWaitMs?: number
@@ -102,7 +123,12 @@ export function createRouter(options: RouterOptions): Router {
   const groupWait = options.groupWaitMs ?? GROUP_WAIT_MS
   const escalateAfter = options.escalateAfterMs ?? ESCALATE_AFTER_MS
   const send =
-    options.send ?? ((destination, text, data) => sendWebhookText(destination, text, data, options.sendOptions))
+    options.send ??
+    ((destination, text, data) =>
+      sendToDestination(destination, text, data, {
+        ...(options.sendOptions ? { webhook: options.sendOptions } : {}),
+        ...(options.emailOptions ? { email: options.emailOptions } : {}),
+      }))
   const groups = new Map<string, Group>()
   /** 推送过、带键的 action 事件：到点还没解除就升级。 */
   const watching = new Map<string, { event: MonitorEvent; notifiedAt: number; escalated: boolean }>()
@@ -179,17 +205,18 @@ export function createRouter(options: RouterOptions): Router {
   return {
     handle(event) {
       if (event.tier === 'record') return
-      const quiet = event.tier === 'action' ? silenced(event) : undefined
+      // 推不推：action 都推；notice 只有自己点了渠道（to 非空）才推，不点的只进通知中心（A 股监控规则的普通、警告级别就是这样，#2169）。
+      const pushes = event.tier === 'action' || (event.to?.length ?? 0) > 0
+      const quiet = pushes ? silenced(event) : undefined
       // to 是空数组：告警一个渠道都没勾，推不出去；不进分组也不进升级观察（否则升级会对着零个渠道一直「升」）。
       const nowhere = event.tier === 'action' && event.to?.length === 0
-      const status =
-        event.tier !== 'action'
-          ? '只记录，不推送'
-          : quiet
-            ? `静默中，没有推送（${quiet.note || '无备注'}）`
-            : nowhere
-              ? '没有勾推送渠道，没有推送'
-              : `将推送（同类事件 ${groupWait / 1000} 秒内合并成一条）`
+      const status = !pushes
+        ? '只记录，不推送'
+        : quiet
+          ? `静默中，没有推送（${quiet.note || '无备注'}）`
+          : nowhere
+            ? '没有勾推送渠道，没有推送'
+            : `将推送（同类事件 ${groupWait / 1000} 秒内合并成一条）`
       options.publish({
         source: 'alerts',
         title: `${eventTitle(event.code)}：${event.subject}`,
@@ -204,9 +231,10 @@ export function createRouter(options: RouterOptions): Router {
         key: event.id,
         ts: event.at,
       })
-      if (event.tier !== 'action' || quiet || nowhere) return
+      if (!pushes || quiet || nowhere) return
       // 价格告警各推各的、各带自己的消息（照 TradingView 每条告警一条通知）：分组键带上告警的键；同一条告警窗口内连着触发仍合并。
-      const own = event.code === 'alert.price' ? (event.key ?? '') : ''
+      // A 股监控的命中各带各的票与数（合成一条的已经在判定里合了），不在这里再合：合了只剩最后一条的话。
+      const own = event.code === 'alert.price' ? (event.key ?? '') : event.code === 'alert.ashare' ? event.id : ''
       const groupKey = `${event.code}\u0000${own}\u0000${[...(event.to ?? [])].sort().join(',')}\u0000${event.to === undefined ? 'all' : 'only'}`
       const existing = groups.get(groupKey)
       if (existing) {
