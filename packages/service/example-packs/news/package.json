@@ -1,6 +1,6 @@
 {
   "name": "katana-pack-news",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A merged news time stream as a KATANAview dataset, served by a self-hosted newsnow fork",
   "keywords": [
@@ -13,7 +13,7 @@
   },
   "katana": {
     "id": "news",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "api": "1",
     "markets": [
       "XSHG",
@@ -35,7 +35,8 @@
             "XSHG",
             "XSHE",
             "XNAS",
-            "XNYS"
+            "XNYS",
+            "BINANCE"
           ],
           "command": "node",
           "args": [
