@@ -364,7 +364,7 @@ const sourceField = (field: FieldSpec): FieldSpec => {
 // 数据集两个工具的说明（英文，给模型看；进工具表的 description，自带助手与 MCP 共用）。引用的规矩写在这里是因为模型只看得到工具说明，
 // 看不到我们的文档；系统提示里也有同一条（packages/service/src/chat/，只描述状态与依据，不给买卖指令）。
 const DATASETS_LIST_HINT =
-  'Takes no arguments. Lists the datasets KATANA can read (A-share limit-up pools, ladder, sentiment, boards, dragon-tiger list, financials and so on): id, name, fields with units, params as JSON Schema, origin and trust. Call it before datasets_read when you do not know the exact dataset id or its params.'
+  'Takes no arguments. Lists the datasets KATANA can read (A-share limit-up pools, ladder, sentiment, boards, dragon-tiger list and so on): id, name, fields with units, params as JSON Schema, origin and trust. Call it before datasets_read when you do not know the exact dataset id or its params.'
 const DATASETS_READ_HINT =
   'Arguments: [datasetId, params?]. Reads one dataset table, for example args ["cn.ladder", {"date":"2026-11-26"}]; params follow the schema from datasets_list. The result carries the dataset id, name, source (provider, fallback), origin, asOf and availableAt (UTC milliseconds, zone gives the display time zone) and the rows (rowCount of totalRows; when truncated it says how many rows are left out). Always name the dataset id, the source and the data time when you answer from it. Never make up a number that is not in the rows. If ok is false, say the data could not be read and why.'
 
@@ -531,7 +531,7 @@ export const OPS = {
     }),
   },
   /**
-   * 本机服务的数据集（#713、#2378）：一个通用的列表与一个通用的读，不按数据集各写一个（A 股的涨停池、梯队、情绪、板块、龙虎榜、财务都从这里读）。
+   * 本机服务的数据集（#713、#2378）：一个通用的列表与一个通用的读，不按数据集各写一个（A 股的涨停池、梯队、情绪、板块、龙虎榜都从这里读）。
    * 只读，资源归 state；自带助手与 MCP 的工具表由这张表生成，所以 datasets_list、datasets_read 两边自动都有（决策记录 0060）。
    */
   datasets: {

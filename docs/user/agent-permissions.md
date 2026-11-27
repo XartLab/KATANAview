@@ -55,7 +55,7 @@
 
 | 权限 | 调用 |
 |---|---|
-| 读界面状态 | `describe`、`catalog`、`schema`、`widget`、`watchlists`、`symbolFavorites`、`alerts`、`displayZone`、`replyLanguage`、`i18n.lookup`、`packs.list`、`packs.get`、`datasets`、`dataset` |
+| 读界面状态 | `describe`、`catalog`、`schema`、`widget`、`watchlists`、`symbolFavorites`、`alerts`、`displayZone`、`replyLanguage`、`i18n.lookup`、`packs.list`、`packs.get`、`datasets.list`、`datasets.read`（自带助手与 MCP 里是 `datasets_list`、`datasets_read`） |
 | 读交易数据 | `ledger.status`、`ledger.export`、`ledger.read`、`risk.status`、`execution.status`、`execution.orders`、`execution.positions` |
 | 改面板与工作区 | `addPanel`、`exec` |
 | 改自选与提醒 | `watchlist`、`symbolFavorite`、`alert` |
@@ -71,7 +71,7 @@
 - **接受**才执行，**拒绝**什么都不做。订单接受时交易锁、账户、场所会重新检查：锁上时，增加敞口的单接受后被服务拒掉并写原因，减仓单照常成交。
 - 台账补录的卡片是**「查看并处理…」**：先看这一批里有哪些成交，再在预览里接受或拒绝。
 - 下面「最近处理的」留着最近几条的结果。这些待确认只放在内存里，刷新页面就没了（台账补录的批次存在台账里，不会丢）。
-- **超过 10 分钟没人处理的待确认会自动撤回**，标成拒绝，原因写「超过 10 分钟没人处理，已自动撤回」，Agent 在 `pending()` 里读得到。10 分钟是起步值（待定，还没有实测），页面开着才检查；只撤动作与台账补录，订单不在其内，由服务那头 1 小时的过期管。
+- **超过 10 分钟没人处理的待确认会自动撤回**，标成拒绝，原因写「超过 10 分钟没人处理，已自动撤回」，Agent 在 `pending()` 里读得到。10 分钟是起步值（待定，还没有实测），页面开着才检查；只撤动作；订单由服务那头 1 小时的过期管，台账补录留给人处理，不自动撤。
 
 ## 被拒了怎么办
 
