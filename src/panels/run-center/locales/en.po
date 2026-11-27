@@ -141,10 +141,6 @@ msgstr ""
 msgid "上沿"
 msgstr "Upper"
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "上穿"
-msgstr "Crosses above"
-
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
 msgstr ""
@@ -160,10 +156,6 @@ msgstr "Lower"
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "不写就用条件当名字"
 msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "下穿"
-msgstr "Crosses below"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
@@ -233,9 +225,8 @@ msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line 
 msgid "代码：<0>{0}</0>"
 msgstr "Symbol: <0>{0}</0>"
 
-#: src/panels/run-center/AlertRouting.tsx
-#: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/CreateAlertDialog.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "Price"
 
@@ -253,10 +244,6 @@ msgstr ""
 
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "任一满足"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "价格提醒已设"
 msgstr ""
 
 #: src/panels/run-center/TaskRuns.tsx
@@ -278,10 +265,6 @@ msgstr ""
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务运行"
 msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "低于"
-msgstr "Less than"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
@@ -525,13 +508,13 @@ msgstr "Reason"
 msgid "原因（可不填）"
 msgstr "Reason (optional)"
 
-#: src/panels/run-center/CreateAlertDialog.tsx
-msgid "去掉这个条件"
-msgstr ""
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "去建一个"
 msgstr "create one"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "去掉这个条件"
+msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunLog.tsx
@@ -552,12 +535,12 @@ msgid "发测试消息"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/CreateAlertDialog.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/TaskForm.tsx
-#: src/panels/run-center/CreateAlertDialog.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -627,6 +610,10 @@ msgstr "Description"
 msgid "告警"
 msgstr ""
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "告警与通知渠道"
+msgstr "Alerts and notification channels"
+
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "告警名"
 msgstr ""
@@ -655,17 +642,13 @@ msgstr ""
 msgid "周期与触发"
 msgstr ""
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "告警与通知渠道"
-msgstr "Alerts and notification channels"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
 msgstr "Command line"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
-#: src/panels/run-center/CreateAlertDialog.tsx
 msgid "品种"
 msgstr "Instrument"
 
@@ -1093,15 +1076,7 @@ msgid "提醒"
 msgstr "Alert"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "提醒价格"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
 msgid "提醒列表"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "提醒品种"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -1110,10 +1085,6 @@ msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒排序"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "提醒条件"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -1336,6 +1307,14 @@ msgstr "Not connected"
 msgid "本机服务没有配外部引擎"
 msgstr "The local service has no external engine configured"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "本机服务没连上"
+msgstr "Local service not connected"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "本机服务没配外部引擎"
+msgstr "Local service has no external engine configured"
+
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "条件"
 msgstr "Filter"
@@ -1356,14 +1335,6 @@ msgstr ""
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "条件怎么合"
 msgstr ""
-
-#: src/panels/run-center/RunCenterBody.tsx
-msgid "本机服务没连上"
-msgstr "Local service not connected"
-
-#: src/panels/run-center/RunCenterBody.tsx
-msgid "本机服务没配外部引擎"
-msgstr "Local service has no external engine configured"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
@@ -1431,6 +1402,10 @@ msgstr "Connecting to the engine"
 msgid "正常"
 msgstr "Normal"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
+msgstr "Every number, change and count must come from a dataset, with [^dataset:id] at the end of the sentence; write nothing the data does not support; give no buy or sell advice and place no orders."
+
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "比的对象"
 msgstr ""
@@ -1438,10 +1413,6 @@ msgstr ""
 #: src/panels/run-center/CreateAlertDialog.tsx
 msgid "水平线"
 msgstr "Horizontal line"
-
-#: src/panels/run-center/TaskForm.tsx
-msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
-msgstr "Every number, change and count must come from a dataset, with [^dataset:id] at the end of the sentence; write nothing the data does not support; give no buy or sell advice and place no orders."
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有"
@@ -1466,6 +1437,10 @@ msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有回答"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "没有建成"
 msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1595,13 +1570,13 @@ msgstr ""
 msgid "监控规则"
 msgstr ""
 
-#: src/panels/run-center/CreateAlertDialog.tsx
-msgid "矩形"
-msgstr ""
-
 #: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
 msgstr "Pre-market brief (08:30)"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "矩形"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
@@ -1713,8 +1688,8 @@ msgstr "Rejected orders"
 msgid "要勾选或不勾"
 msgstr "Must be on or off"
 
-#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/alert-draft.ts
+#: src/panels/run-center/run-center-model.ts
 msgid "要填一个数"
 msgstr "Enter a number"
 
@@ -1790,10 +1765,6 @@ msgstr ""
 #. placeholder {0}: run.taskName
 #: src/panels/run-center/TaskRuns.tsx
 msgid "记录 {0}"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "设提醒"
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
@@ -2118,13 +2089,4 @@ msgstr "Risk paused: drawdown {0} hit the line {1}; drawdown now {2}."
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "飞书"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "高于"
-msgstr "Greater than"
-
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "没有建成"
 msgstr ""

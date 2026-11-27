@@ -3890,14 +3890,14 @@ msgstr "上海"
 msgid "上涨"
 msgstr "上涨"
 
+#: src/analysis/ashare-tools.ts
+msgid "上涨 · 平盘 · 下跌"
+msgstr "上涨 · 平盘 · 下跌"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.moveValueOnly"
 msgstr "上涨、下跌只能跟一个数比"
-
-#: src/analysis/ashare-tools.ts
-msgid "上涨 · 平盘 · 下跌"
-msgstr "上涨 · 平盘 · 下跌"
 
 #: src/analysis/tools.ts
 msgid "上涨占比"
@@ -7698,11 +7698,6 @@ msgstr "多图排列：{name}"
 msgid "ledger.side.long"
 msgstr "多头"
 
-#. js-lingui-explicit-id
-#: packages/alerts/src/bars.ts
-msgid "alerts.bar.badAlso"
-msgstr "多条件要选「全部满足」或「任一满足」"
-
 #: src/analysis/premarket-tools.ts
 msgid "多头、空头各取持买单量、持卖单量排名的前 20 名合计；三个排名的会员各自排名，同一名次的多头会员和空头会员不一定是同一家。日子跟联动组的交易日走，没选是最近一个已出文件的交易日；当天的文件收盘后才有，没出就写原因，不拿前一天顶。数据来自中金所网站每日的会员持仓 CSV。"
 msgstr "多头、空头各取持买单量、持卖单量排名的前 20 名合计；三个排名的会员各自排名，同一名次的多头会员和空头会员不一定是同一家。日子跟联动组的交易日走，没选是最近一个已出文件的交易日；当天的文件收盘后才有，没出就写原因，不拿前一天顶。数据来自中金所网站每日的会员持仓 CSV。"
@@ -7722,6 +7717,11 @@ msgstr "多头增减"
 #: src/analysis/board.ts
 msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
 msgstr "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badAlso"
+msgstr "多条件要选「全部满足」或「任一满足」"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8912,8 +8912,8 @@ msgid "幅度（%）"
 msgstr "幅度（%）"
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/book.ts
 #: packages/alerts/src/bars.ts
+#: packages/alerts/src/book.ts
 msgid "alerts.rule.moveBelowZero"
 msgstr "幅度要大于 0"
 
@@ -8941,14 +8941,14 @@ msgstr "平仓"
 msgid "平台函数出错"
 msgstr "平台函数出错"
 
+#: src/analysis/ashare-tools.ts
+msgid "平盘"
+msgstr "平盘"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.levelNeedsOne"
 msgstr "平行通道和矩形要用进入、离开、在通道内外"
-
-#: src/analysis/ashare-tools.ts
-msgid "平盘"
-msgstr "平盘"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
@@ -9808,14 +9808,14 @@ msgstr "指标 · 副图"
 msgid "指标 · 叠主图"
 msgstr "指标 · 叠主图"
 
+#: src/shell/packs-model.ts
+msgid "指标脚本"
+msgstr "指标脚本"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.badScript"
 msgstr "指标脚本不完整（要先在图上编译通过）"
-
-#: src/shell/packs-model.ts
-msgid "指标脚本"
-msgstr "指标脚本"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -11387,8 +11387,8 @@ msgid "条件"
 msgstr "条件"
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/book.ts
 #: packages/alerts/src/bars.ts
+#: packages/alerts/src/book.ts
 msgid "alerts.rule.unknownCondition"
 msgstr "条件不认识"
 
@@ -12780,14 +12780,14 @@ msgstr "测试没通过：{reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 
+#: src/analysis/tool-groups.ts
+msgid "海外"
+msgstr "海外"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.messageTooLong"
 msgstr "消息最多 {max} 字"
-
-#: src/analysis/tool-groups.ts
-msgid "海外"
-msgstr "海外"
 
 #: src/analysis/view-switch.ts
 msgid "消息流"
@@ -13405,8 +13405,8 @@ msgid "白板动作走 panelAction 的入口"
 msgstr "白板动作走 panelAction 的入口"
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/book.ts
 #: packages/alerts/src/bars.ts
+#: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
 msgstr "百分比要小于 100"
 
@@ -13526,11 +13526,6 @@ msgstr "看哪一类"
 msgid "看完整输入"
 msgstr "看完整输入"
 
-#. js-lingui-explicit-id
-#: packages/alerts/src/bars.ts
-msgid "alerts.bar.badSeries"
-msgstr "看的序列不认识"
-
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看时间轴"
 msgstr "看时间轴"
@@ -13543,6 +13538,11 @@ msgstr "看板"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "看板模板"
 msgstr "看板模板"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badSeries"
+msgstr "看的序列不认识"
 
 #: src/analysis/ashare-tools.ts
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -14424,14 +14424,14 @@ msgid "脚本 Worker"
 msgstr "脚本 Worker"
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/bars.ts
-msgid "alerts.bar.badOutput"
-msgstr "脚本没有这个输出"
-
-#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"
 msgstr "脚本扫描"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badOutput"
+msgstr "脚本没有这个输出"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -14804,14 +14804,14 @@ msgstr "要不要把成交量也画上？"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
+#: src/connections/custom-sources.ts
+msgid "要在 instruments 里列出这个源提供的品种"
+msgstr "要在 instruments 里列出这个源提供的品种"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.valueMissing"
 msgstr "要填一个数"
-
-#: src/connections/custom-sources.ts
-msgid "要在 instruments 里列出这个源提供的品种"
-msgstr "要在 instruments 里列出这个源提供的品种"
 
 #: src/analysis/cn-pending.ts
 msgid "要定 A 股恐贪指数的算法（涨跌比、新高新低、成交、涨停跌停、波动），并按历史校准。"
@@ -16868,8 +16868,8 @@ msgid "通过"
 msgstr "通过"
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/book.ts
 #: packages/alerts/src/bars.ts
+#: packages/alerts/src/book.ts
 msgid "alerts.rule.upperBelowLower"
 msgstr "通道的上沿要高过下沿"
 

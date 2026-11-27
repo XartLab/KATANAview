@@ -3890,14 +3890,14 @@ msgstr "Shanghai"
 msgid "上涨"
 msgstr "Up"
 
+#: src/analysis/ashare-tools.ts
+msgid "上涨 · 平盘 · 下跌"
+msgstr "Advancers · Unchanged · Decliners"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.moveValueOnly"
 msgstr ""
-
-#: src/analysis/ashare-tools.ts
-msgid "上涨 · 平盘 · 下跌"
-msgstr "Advancers · Unchanged · Decliners"
 
 #: src/analysis/tools.ts
 msgid "上涨占比"
@@ -7698,11 +7698,6 @@ msgstr "Chart layout: {name}"
 msgid "ledger.side.long"
 msgstr "Long"
 
-#. js-lingui-explicit-id
-#: packages/alerts/src/bars.ts
-msgid "alerts.bar.badAlso"
-msgstr ""
-
 #: src/analysis/premarket-tools.ts
 msgid "多头、空头各取持买单量、持卖单量排名的前 20 名合计；三个排名的会员各自排名，同一名次的多头会员和空头会员不一定是同一家。日子跟联动组的交易日走，没选是最近一个已出文件的交易日；当天的文件收盘后才有，没出就写原因，不拿前一天顶。数据来自中金所网站每日的会员持仓 CSV。"
 msgstr "Long and short are the totals of the top 20 by long-position and short-position volume; each of the three rankings ranks members separately, so the long and short member at the same rank need not be the same firm. The day follows the linked trading day; with none selected it is the latest day whose file is out. A day's file appears after the close; if it is not out yet the reason is shown rather than yesterday's data. Data comes from CFFEX's daily member-position CSV files."
@@ -7722,6 +7717,11 @@ msgstr "Long change"
 #: src/analysis/board.ts
 msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
 msgstr "Multi-day range gain and loss rankings, alongside today's change, turnover and turnover-rate boards"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badAlso"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8912,8 +8912,8 @@ msgid "幅度（%）"
 msgstr "Move (%)"
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/book.ts
 #: packages/alerts/src/bars.ts
+#: packages/alerts/src/book.ts
 msgid "alerts.rule.moveBelowZero"
 msgstr "Amount must be greater than 0"
 
@@ -8941,14 +8941,14 @@ msgstr "Close position"
 msgid "平台函数出错"
 msgstr "Platform function failed"
 
+#: src/analysis/ashare-tools.ts
+msgid "平盘"
+msgstr "Unchanged"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.levelNeedsOne"
 msgstr ""
-
-#: src/analysis/ashare-tools.ts
-msgid "平盘"
-msgstr "Unchanged"
 
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
@@ -9808,14 +9808,14 @@ msgstr "Indicator · Pane"
 msgid "指标 · 叠主图"
 msgstr "Indicator · Overlay"
 
+#: src/shell/packs-model.ts
+msgid "指标脚本"
+msgstr "Indicator scripts"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.badScript"
 msgstr ""
-
-#: src/shell/packs-model.ts
-msgid "指标脚本"
-msgstr "Indicator scripts"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -11387,8 +11387,8 @@ msgid "条件"
 msgstr "Filter"
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/book.ts
 #: packages/alerts/src/bars.ts
+#: packages/alerts/src/book.ts
 msgid "alerts.rule.unknownCondition"
 msgstr "Unknown condition"
 
@@ -12780,14 +12780,14 @@ msgstr "Test failed: {reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
+#: src/analysis/tool-groups.ts
+msgid "海外"
+msgstr "Overseas"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.messageTooLong"
 msgstr ""
-
-#: src/analysis/tool-groups.ts
-msgid "海外"
-msgstr "Overseas"
 
 #: src/analysis/view-switch.ts
 msgid "消息流"
@@ -13405,8 +13405,8 @@ msgid "白板动作走 panelAction 的入口"
 msgstr "Whiteboard actions go through the panelAction entry"
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/book.ts
 #: packages/alerts/src/bars.ts
+#: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
 msgstr "Percentage must be less than 100"
 
@@ -13526,11 +13526,6 @@ msgstr "Kind"
 msgid "看完整输入"
 msgstr "View full input"
 
-#. js-lingui-explicit-id
-#: packages/alerts/src/bars.ts
-msgid "alerts.bar.badSeries"
-msgstr ""
-
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看时间轴"
 msgstr "Show timeline"
@@ -13543,6 +13538,11 @@ msgstr "Board"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "看板模板"
 msgstr "Board templates"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badSeries"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -14424,14 +14424,14 @@ msgid "脚本 Worker"
 msgstr "Script worker"
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/bars.ts
-msgid "alerts.bar.badOutput"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"
 msgstr "Script Screener"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badOutput"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -14804,13 +14804,13 @@ msgstr "Should volume be drawn too?"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
 
+#: src/connections/custom-sources.ts
+msgid "要在 instruments 里列出这个源提供的品种"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.valueMissing"
-msgstr ""
-
-#: src/connections/custom-sources.ts
-msgid "要在 instruments 里列出这个源提供的品种"
 msgstr ""
 
 #: src/analysis/cn-pending.ts
@@ -16868,8 +16868,8 @@ msgid "通过"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: packages/alerts/src/book.ts
 #: packages/alerts/src/bars.ts
+#: packages/alerts/src/book.ts
 msgid "alerts.rule.upperBelowLower"
 msgstr "The channel upper bound must be higher than the lower bound"
 
