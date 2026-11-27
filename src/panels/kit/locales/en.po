@@ -771,6 +771,10 @@ msgstr "Name must be 1 to {MAX_NAME} characters"
 msgid "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
 msgstr "Name must be 1 to {MAX_SCREEN_NAME} characters"
 
+#: src/panels/kit/whiteboard-docs.ts
+msgid "名字要是 1 到 {MAX_WHITEBOARD_NAME} 个字"
+msgstr ""
+
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
 msgstr "Includes model generation time: this agent timestamps a message when it starts being written."
@@ -1118,6 +1122,10 @@ msgstr "Favorites cleared"
 #: src/panels/kit/watchlists.ts
 msgid "已经在列表里"
 msgstr "Already in the list"
+
+#: src/panels/kit/whiteboard-docs.ts
+msgid "已经有叫「{name}」的白板"
+msgstr ""
 
 #: src/panels/kit/screens.ts
 msgid "已经有叫「{name}」的筛选方案"
@@ -1696,6 +1704,10 @@ msgstr "No such target portfolio"
 msgid "没有这个筛选方案"
 msgstr "No such screen"
 
+#: src/panels/kit/whiteboard-docs.ts
+msgid "没有这份白板"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/kit/paint-host.ts
 msgid "paint.noPainter"
@@ -1748,6 +1760,22 @@ msgstr "Active"
 msgctxt "tooltip"
 msgid "留空用主题色"
 msgstr "Leave empty to use the theme color"
+
+#: src/panels/kit/whiteboard-docs.ts
+msgid "白板 {n}"
+msgstr ""
+
+#: src/panels/kit/whiteboard-docs.ts
+msgid "白板太大，或元素的外形不对，存不下"
+msgstr ""
+
+#: src/panels/kit/whiteboard-docs.ts
+msgid "白板文档合起来太大了，先删掉几份不用的"
+msgstr ""
+
+#: src/panels/kit/whiteboard-docs.ts
+msgid "白板满了（最多 {MAX_WHITEBOARD_DOCS} 份），先删几份"
+msgstr ""
 
 #: src/panels/kit/market-status.ts
 msgid "盘后"

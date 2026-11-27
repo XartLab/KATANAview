@@ -194,8 +194,8 @@ msgid "定义不合规，加不到图上："
 msgstr "定义不合规，加不到图上："
 
 #: src/panels/alice-session/ToolCard.tsx
-msgid "定义不合规，放不进工作区："
-msgstr "定义不合规，放不进工作区："
+msgid "定义不合规，打不开也放不进工作区："
+msgstr "定义不合规，打不开也放不进工作区："
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "已加到图上"
@@ -205,13 +205,22 @@ msgstr "已加到图上"
 msgid "已存进我的脚本"
 msgstr "已存进我的脚本"
 
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "已打开：分析"
+msgstr "已打开：分析"
+
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "已打开：分析 · {title}"
+msgstr "已打开：分析 · {title}"
+
+#. placeholder {0}: doc.name
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "已打开：白板 · {0}"
+msgstr "已打开：白板 · {0}"
+
 #: src/panels/alice-session/BriefCard.tsx
 msgid "已接受"
 msgstr "已接受"
-
-#: src/panels/alice-session/ToolCard.tsx
-msgid "已放到工作区"
-msgstr "已放到工作区"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "已放到白板"
@@ -231,6 +240,10 @@ msgstr "已被替换"
 msgid "已退回"
 msgstr "已退回"
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "已钉住"
+msgstr "已钉住"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "开一格副图，画："
 msgstr "开一格副图，画："
@@ -238,6 +251,10 @@ msgstr "开一格副图，画："
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "思考"
 msgstr "思考"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "打开"
+msgstr "打开"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
@@ -259,10 +276,6 @@ msgstr "按 {0}–{1} 选，{2} 回答"
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "接着问 {name}"
 msgstr "接着问 {name}"
-
-#: src/panels/alice-session/ToolCard.tsx
-msgid "放到工作区"
-msgstr "放到工作区"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到白板"
@@ -329,8 +342,8 @@ msgid "没有连 Agent"
 msgstr "没有连 Agent"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
-msgid "没能打开研究白板"
-msgstr "没能打开研究白板"
+msgid "没能新建白板"
+msgstr "没能新建白板"
 
 #: src/panels/alice-session/BriefCard.tsx
 msgid "点「放进看板」才作为草稿落进那一格；不点就只留在对话里。"
@@ -388,6 +401,10 @@ msgstr "这个会话在 {name} 里找不到了"
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
 
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "这段对话里打开过的内容"
+msgstr "这段对话里打开过的内容"
+
 #: src/panels/alice-session/ToolStep.tsx
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "进行中"
@@ -396,6 +413,14 @@ msgstr "进行中"
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "连接…"
 msgstr "连接…"
+
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "重新打开"
+msgstr "重新打开"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "钉住"
+msgstr "钉住"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "问 {name} 点什么"

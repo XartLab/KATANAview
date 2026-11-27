@@ -955,8 +955,8 @@ msgid "{name}：涨跌幅 {0}%"
 msgstr "{name}：涨跌幅 {0}%"
 
 #: src/workspace/PaneFrame.tsx
-msgid "{name}（{news}）"
-msgstr "{name}（{news}）"
+msgid "{name}（呈现中，新的呈现会替换它）"
+msgstr "{name}（呈现中，新的呈现会替换它）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -1217,6 +1217,10 @@ msgstr "{seconds} 秒前"
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
+
+#: src/workspace/PaneFrame.tsx
+msgid "{shown}（{news}）"
+msgstr "{shown}（{news}）"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
@@ -1830,6 +1834,10 @@ msgstr "{zone}（{0}）"
 msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
 msgstr "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
 
+#: src/agent/ops.ts
+msgid "「{kind}」还没实装，现在能呈现 whiteboard 与 analysis"
+msgstr "「{kind}」还没实装，现在能呈现 whiteboard 与 analysis"
+
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
 msgstr "「{name}」（{scope}）"
@@ -2274,6 +2282,10 @@ msgstr "Agent {agent} 交的稿认不出"
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 
+#: src/workspace/presenter.ts
+msgid "Agent 不能改名或删除白板"
+msgstr "Agent 不能改名或删除白板"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.instrument.agentCannotChange"
@@ -2302,7 +2314,7 @@ msgstr "Agent 不能给页签点灯"
 msgid "Agent 动作"
 msgstr "Agent 动作"
 
-#: src/workspace/store.ts
+#: src/workspace/presenter.ts
 msgid "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
 msgstr "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
 
@@ -3070,6 +3082,10 @@ msgstr "KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）"
 #: src/shell/BuiltinCredentials.tsx
 msgid "key 只存进本机服务的保险箱：存了以后页面读不回来，列表里只看得到末四位。"
 msgstr "key 只存进本机服务的保险箱：存了以后页面读不回来，列表里只看得到末四位。"
+
+#: src/agent/ops.ts
+msgid "kind 只有 whiteboard、analysis、doc、chart"
+msgstr "kind 只有 whiteboard、analysis、doc、chart"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -4554,7 +4570,7 @@ msgstr "交易锁的存储读不出来"
 msgid "产品类型"
 msgstr "产品类型"
 
-#: src/workspace/store.ts
+#: src/workspace/presenter.ts
 msgid "人"
 msgstr "人"
 
@@ -4576,6 +4592,10 @@ msgstr "人气榜"
 #: src/analysis/board.ts
 msgid "人气榜、飙升榜与题材热点并排"
 msgstr "人气榜、飙升榜与题材热点并排"
+
+#: src/agent/ops.ts
+msgid "人现在看的工作区不在你的范围里"
+msgstr "人现在看的工作区不在你的范围里"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -5724,6 +5744,11 @@ msgstr "分时数据"
 msgid "分时涨跌"
 msgstr "分时涨跌"
 
+#. placeholder {0}: renderProblem(checked.problems[0], i18n)
+#: src/agent/ops.ts
+msgid "分析定义不合规：{0}"
+msgstr "分析定义不合规：{0}"
+
 #: src/shell/packs-model.ts
 msgid "分析工具"
 msgstr "分析工具"
@@ -6068,6 +6093,10 @@ msgstr "前 4 日"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
 msgstr "前值"
+
+#: src/workspace/PaneFrame.tsx
+msgid "前进"
+msgstr "前进"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6506,6 +6535,10 @@ msgstr "取数失败，服务没有说原因"
 msgid "取消"
 msgstr "取消"
 
+#: src/panels/panel-menu.tsx
+msgid "取消呈现区"
+msgstr "取消呈现区"
+
 #: src/shell/App.tsx
 msgid "取消固定"
 msgstr "取消固定"
@@ -6612,7 +6645,7 @@ msgstr "只有已接受的稿能改"
 msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 msgstr "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 
-#: src/workspace/store.ts
+#: src/workspace/presenter.ts
 msgid "只有研究白板能收白板动作"
 msgstr "只有研究白板能收白板动作"
 
@@ -6908,6 +6941,10 @@ msgstr "名称"
 msgid "名称最多 64 字"
 msgstr "名称最多 64 字"
 
+#: src/workspace/PaneFrame.tsx
+msgid "后退"
+msgstr "后退"
+
 #: src/analysis/pine/session-stats.ts
 msgid "后面的 K 线突破第一根的最高价"
 msgstr "后面的 K 线突破第一根的最高价"
@@ -6973,6 +7010,30 @@ msgstr "向左翻一屏（读数模式里是向左 10 根）"
 #: src/shell/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "启动时自动连接"
+
+#: src/workspace/FloatingPresentation.tsx
+msgid "呈现"
+msgstr "呈现"
+
+#: src/shell/quick-search-model.ts
+msgid "呈现前进"
+msgstr "呈现前进"
+
+#: src/workspace/PaneFrame.tsx
+msgid "呈现区"
+msgstr "呈现区"
+
+#: src/workspace/PaneFrame.tsx
+msgid "呈现区：对话里打开的内容在这一格里替换当前呈现"
+msgstr "呈现区：对话里打开的内容在这一格里替换当前呈现"
+
+#: src/workspace/presenter.ts
+msgid "呈现区的标签满了：先钉住（锁定）或关掉几个"
+msgstr "呈现区的标签满了：先钉住（锁定）或关掉几个"
+
+#: src/shell/quick-search-model.ts
+msgid "呈现后退（重新打开刚关掉的）"
+msgstr "呈现后退（重新打开刚关掉的）"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
@@ -9541,6 +9602,10 @@ msgstr "打开时浏览器会问一次能不能发通知"
 msgid "打开涨停板"
 msgstr "打开涨停板"
 
+#: src/shell/QuickSearch.tsx
+msgid "打开白板"
+msgstr "打开白板"
+
 #: src/shell/MainMenu.tsx
 msgid "打开菜单"
 msgstr "打开菜单"
@@ -10300,6 +10365,7 @@ msgstr "改面板与工作区"
 msgid "放下绘图工具"
 msgstr "放下绘图工具"
 
+#: src/workspace/presenter.ts
 #: src/workspace/store.ts
 msgid "放不下：格子与这个格子的标签都满了"
 msgstr "放不下：格子与这个格子的标签都满了"
@@ -10558,6 +10624,10 @@ msgstr "新建"
 msgctxt "tooltip"
 msgid "新建"
 msgstr "新建"
+
+#: src/agent/ops.ts
+msgid "新建一份白板"
+msgstr "新建一份白板"
 
 #: src/shell/WorkspaceInUse.tsx
 msgid "新建工作区"
@@ -12304,6 +12374,14 @@ msgstr "没有改成：格子或标签满了，或那一边没有格子"
 msgid "没有数据"
 msgstr "没有数据"
 
+#: src/workspace/presenter.ts
+msgid "没有更早的呈现了"
+msgstr "没有更早的呈现了"
+
+#: src/workspace/presenter.ts
+msgid "没有更晚的呈现了"
+msgstr "没有更晚的呈现了"
+
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "没有本机服务"
@@ -12488,6 +12566,10 @@ msgstr "没有这份工具"
 #: src/analysis/tools.ts
 msgid "没有这份我的工具"
 msgstr "没有这份我的工具"
+
+#: src/workspace/presenter.ts
+msgid "没有这份白板"
+msgstr "没有这份白板"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -12732,6 +12814,10 @@ msgstr "测试没通过：{reason}"
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
+
+#: src/workspace/store.ts
+msgid "浮窗里的面板不支持这个动作：先钉住它再改"
+msgstr "浮窗里的面板不支持这个动作：先钉住它再改"
 
 #: src/analysis/tool-groups.ts
 msgid "海外"
@@ -13338,6 +13424,10 @@ msgstr "登记场所"
 #: src/connections/custom-source-state.ts
 msgid "登记时的一致性检查没有通过"
 msgstr "登记时的一致性检查没有通过"
+
+#: src/shell/quick-search-model.ts
+msgid "白板：{name}"
+msgstr "白板：{name}"
 
 #: src/agent/ops.ts
 msgid "白板：提建议"
@@ -14905,6 +14995,10 @@ msgstr "训练场 · 看盘快问（demo）"
 msgid "ledger.delete.accountMissing"
 msgstr "记录所属的账户不存在"
 
+#: src/panels/panel-menu.tsx
+msgid "设为呈现区"
+msgstr "设为呈现区"
+
 #: src/shell/AppSettingsDialog.tsx
 #: src/shell/QuickSearch.tsx
 msgid "设置"
@@ -15960,6 +16054,10 @@ msgstr "这个 cid 已经用于另一个请求"
 msgid "service.okx.noAccountEntry"
 msgstr "这个入口没有接账户"
 
+#: src/workspace/presenter.ts
+msgid "这个内容放不进面板（设置没通过校验）"
+msgstr "这个内容放不进面板（设置没通过校验）"
+
 #: src/shell/ShellDialogs.tsx
 msgctxt "tooltip"
 msgid "这个功能的入口已就位，尚未实装。"
@@ -16934,6 +17032,14 @@ msgstr "量化"
 msgid "量比"
 msgstr "量比"
 
+#: src/workspace/PaneFrame.tsx
+msgid "钉住（锁定，不再被新的呈现替换）"
+msgstr "钉住（锁定，不再被新的呈现替换）"
+
+#: src/panels/panel-menu.tsx
+msgid "钉住（锁定）"
+msgstr "钉住（锁定）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.mode.lock"
@@ -17076,6 +17182,7 @@ msgstr "面板 {widgetId}"
 msgid "面板、自选提醒直接改；补录、订单仍先问"
 msgstr "面板、自选提醒直接改；补录、订单仍先问"
 
+#: src/workspace/presenter.ts
 #: src/workspace/store.ts
 msgid "面板不存在"
 msgstr "面板不存在"

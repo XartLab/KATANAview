@@ -17,6 +17,10 @@ msgstr "{0} 提出 · {1}"
 msgid "AI 建议"
 msgstr "AI 建议"
 
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "不写就叫「白板 N」"
+msgstr "不写就叫「白板 N」"
+
 #: src/panels/whiteboard/BoardNodeView.tsx
 msgid "依据"
 msgstr "依据"
@@ -29,10 +33,34 @@ msgstr "内容无法转成图"
 msgid "分析卡片"
 msgstr "分析卡片"
 
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "删掉「{label}」和上面的全部内容，开着它的面板、呈现会变成空白。删了回不来。"
+msgstr "删掉「{label}」和上面的全部内容，开着它的面板、呈现会变成空白。删了回不来。"
+
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "删除"
+msgstr "删除"
+
 #. placeholder {0}: proposal.remove.length
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "删除 {0} 个"
 msgstr "删除 {0} 个"
+
+#: src/panels/whiteboard/board-menus.ts
+msgid "删除…"
+msgstr "删除…"
+
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "删除白板"
+msgstr "删除白板"
+
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "取消"
+msgstr "取消"
+
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "存"
+msgstr "存"
 
 #: src/panels/whiteboard/whiteboard-scene.ts
 msgid "建议"
@@ -59,6 +87,18 @@ msgstr "接受"
 msgid "撤销到上次已保存"
 msgstr "撤销到上次已保存"
 
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "新建白板"
+msgstr "新建白板"
+
+#: src/panels/whiteboard/board-menus.ts
+msgid "新建白板…"
+msgstr "新建白板…"
+
+#: src/panels/whiteboard/BoardTool.tsx
+msgid "未命名白板"
+msgstr "未命名白板"
+
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "正在加载画布"
 msgstr "正在加载画布"
@@ -67,6 +107,18 @@ msgstr "正在加载画布"
 msgid "现算"
 msgstr "现算"
 
+#: src/panels/whiteboard/spec.tsx
+msgid "白板"
+msgstr "白板"
+
+#: src/panels/whiteboard/BoardTool.tsx
+msgid "白板：{name}"
+msgstr "白板：{name}"
+
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "白板名字"
+msgstr "白板名字"
+
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "白板太大或有不支持的元素，最近的修改没有保存"
 msgstr "白板太大或有不支持的元素，最近的修改没有保存"
@@ -74,6 +126,10 @@ msgstr "白板太大或有不支持的元素，最近的修改没有保存"
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "白板太大或有不支持的元素，这条建议没能接受"
 msgstr "白板太大或有不支持的元素，这条建议没能接受"
+
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "白板是独立的文档，跟账户走：研究白板面板、对话里呈现出来的白板看的是同一份。"
+msgstr "白板是独立的文档，跟账户走：研究白板面板、对话里呈现出来的白板看的是同一份。"
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "直接在画布上画。AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝。"
@@ -103,3 +159,11 @@ msgstr "结论（建议）"
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "贴品种便签"
 msgstr "贴品种便签"
+
+#: src/panels/whiteboard/board-menus.ts
+msgid "重命名…"
+msgstr "重命名…"
+
+#: src/panels/whiteboard/BoardNameDialog.tsx
+msgid "重命名白板"
+msgstr "重命名白板"

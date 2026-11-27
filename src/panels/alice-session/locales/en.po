@@ -194,8 +194,8 @@ msgid "定义不合规，加不到图上："
 msgstr "The definition is invalid and can't be added to a chart:"
 
 #: src/panels/alice-session/ToolCard.tsx
-msgid "定义不合规，放不进工作区："
-msgstr "The definition is invalid and can't be placed on the workspace:"
+msgid "定义不合规，打不开也放不进工作区："
+msgstr ""
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "已加到图上"
@@ -205,13 +205,22 @@ msgstr "Added to chart"
 msgid "已存进我的脚本"
 msgstr "Saved to My scripts"
 
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "已打开：分析"
+msgstr ""
+
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "已打开：分析 · {title}"
+msgstr ""
+
+#. placeholder {0}: doc.name
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "已打开：白板 · {0}"
+msgstr ""
+
 #: src/panels/alice-session/BriefCard.tsx
 msgid "已接受"
 msgstr "Accepted"
-
-#: src/panels/alice-session/ToolCard.tsx
-msgid "已放到工作区"
-msgstr "Added to workspace"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "已放到白板"
@@ -231,6 +240,10 @@ msgstr ""
 msgid "已退回"
 msgstr ""
 
+#: src/panels/alice-session/ToolCard.tsx
+msgid "已钉住"
+msgstr ""
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "开一格副图，画："
 msgstr "Opens its own pane, drawing:"
@@ -238,6 +251,10 @@ msgstr "Opens its own pane, drawing:"
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "思考"
 msgstr "Thinking"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "打开"
+msgstr "Open"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
@@ -259,10 +276,6 @@ msgstr "Press {0}–{1} to choose, {2} to answer"
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "接着问 {name}"
 msgstr "Ask {name} more"
-
-#: src/panels/alice-session/ToolCard.tsx
-msgid "放到工作区"
-msgstr "Add to workspace"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到白板"
@@ -329,7 +342,7 @@ msgid "没有连 Agent"
 msgstr "No Agent connected"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
-msgid "没能打开研究白板"
+msgid "没能新建白板"
 msgstr ""
 
 #: src/panels/alice-session/BriefCard.tsx
@@ -388,6 +401,10 @@ msgstr "This session can no longer be found in {name}"
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "There's no chart in this workspace yet. Open a chart first."
 
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "这段对话里打开过的内容"
+msgstr ""
+
 #: src/panels/alice-session/ToolStep.tsx
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "进行中"
@@ -396,6 +413,14 @@ msgstr "Open"
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "连接…"
 msgstr "Connections…"
+
+#: src/panels/alice-session/OpenedCards.tsx
+msgid "重新打开"
+msgstr ""
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "钉住"
+msgstr ""
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "问 {name} 点什么"
