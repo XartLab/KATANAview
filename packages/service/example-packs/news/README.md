@@ -5,7 +5,7 @@ The first feature written as a pack from day one (ADR 0056, 2026-11-20 amendment
 It wraps a self-hosted news service, the [newsnow fork](https://github.com/2233admin/newsnow) (MIT), as a runner and hands over one dataset:
 `news.feed` (merged time stream, newest first; `timeBasis` says whether a row's time is the source's publish time or the time the service first saw it).
 
-The runner does not scrape anything. Collection, storage and per-source intervals live in the news service (`GET /api/feed`, 2233admin/newsnow#2).
+The runner does not scrape anything. Collection, storage and per-source intervals live in the news service (`GET /api/feed`, answer shape `FeedItemView` in the news service's `server/feed/service.ts`, commit 06acca5, read 2026-11-27; the endpoint was rewritten in 2233admin/newsnow#7).
 
 Setup: run the news service, set `NEWSNOW_URL` in the manifest if it is not on `http://127.0.0.1:3000`, then `katana packs add <path>`.
 
@@ -31,5 +31,5 @@ Open questions the contract does not answer yet:
 Numbers in the manifest and where they come from (the contract has no defaults and no caps for them, so the author states them; the open measurement ticket is XartLab/KATANAview#2063):
 
 - `timeoutMs` and `maxTotalMs`, 30 s each: provisional, not measured against the real service. They are equal because the runner sends no progress notifications, so the second one adds nothing to the first. One call is one HTTP GET for at most 200 rows. What was measured, on 2026-11-27 on a 2-core Linux box with a local stub that served 200 rows (8 runs): starting the process and the MCP handshake took 160-250 ms, one `feed` call 40-70 ms. That is the runner's own cost only. The news service's answer time was not measured (it cannot be started in the cloud session), so 30 s is a ceiling set far above the runner's cost, not a measured value. To be replaced by a measurement against the real service in #2063.
-- `ttlMs`, 60 s: derived. The news service's shortest collection interval is one minute (newsnow fork, 2233admin/newsnow#2), so a shorter cache cannot show anything newer; a longer one would hide new rows.
+- `ttlMs`, 60 s: derived. The news service's shortest collection interval is one minute (newsnow fork), so a shorter cache cannot show anything newer; a longer one would hide new rows.
 - `concurrency`, 1: the runner holds no state and one call already fetches the whole page; a second parallel call would fetch the same rows.
