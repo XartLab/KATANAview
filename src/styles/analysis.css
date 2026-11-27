@@ -1040,3 +1040,101 @@
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-100);
 }
+
+/* 序列图的面积与事件旗（#2423）：旗子立在图上方三道里，虚线连到那一点的线上；多了叠成一面，悬停或聚焦展开。 */
+.kc-an-series-canvas {
+  position: relative;
+  min-height: 0;
+}
+.kc-an-series.has-events .kc-an-series-plot {
+  grid-template-rows: 220px auto;
+}
+.kc-an-series.has-events .kc-an-series-canvas svg {
+  height: calc(100% - 56px);
+  margin-top: 56px;
+}
+.kc-an-series.has-events .kc-an-series-axis {
+  padding-top: 56px;
+}
+.kc-an-series-area {
+  fill-opacity: 0.18;
+  stroke: none;
+}
+.kc-an-series-events {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kc-an-series-flag {
+  position: absolute;
+  height: 18px;
+  pointer-events: auto;
+}
+.kc-an-series-stem {
+  position: absolute;
+  left: 0;
+  border-left: 1px dashed var(--ink-300);
+  pointer-events: none;
+}
+.kc-an-series-flag-body {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 160px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 0;
+  border-left: 2px solid var(--ink-300);
+  background: var(--bg-200);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.kc-an-series-flag-body {
+  cursor: pointer;
+}
+.kc-an-series-flag-body.is-up {
+  border-left-color: var(--pnl-up);
+}
+.kc-an-series-flag-body.is-down {
+  border-left-color: var(--pnl-down);
+}
+.kc-an-series-flag-more,
+.kc-an-series-flag-time,
+.kc-an-series-flag-detail {
+  color: var(--ink-300);
+}
+.kc-an-series-flag.is-end {
+  transform: translateX(-100%);
+}
+.kc-an-series-flag.is-end .kc-an-series-stem {
+  left: 100%;
+}
+.kc-an-series-stack {
+  position: absolute;
+  top: 18px;
+  z-index: 2;
+  display: none;
+  margin: 0;
+  padding: 2px 0;
+  border: 1px solid var(--line-200);
+  background: var(--bg-200);
+  list-style: none;
+}
+.kc-an-series-flag:hover .kc-an-series-stack,
+.kc-an-series-flag:focus-within .kc-an-series-stack {
+  display: block;
+}
+.kc-an-series-flag.is-end .kc-an-series-stack {
+  right: 0;
+}
+.kc-an-series-flag-body.is-list {
+  max-width: none;
+}
+.kc-an-series-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}

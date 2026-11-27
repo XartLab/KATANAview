@@ -4,13 +4,14 @@ import { useLingui } from '@lingui/react/macro'
 import { formatValue, type ValueFormat } from '../format'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
+import { pointPosition, stackEvents, EVENT_LANES, type SeriesEvent } from './series-events'
 
 const W = 400
 const H = 120
 /** 最多画几条：再多就看不清了，也用完了系列色。 */
 export const MAX_SERIES = 6
 
-export type SeriesLine = { label: string; kind: 'line' | 'bar'; values: readonly (number | null)[] }
+export type SeriesLine = { label: string; kind: 'line' | 'bar' | 'area'; values: readonly (number | null)[] }
 
 /** 横轴下的状态带：段的单位是行号（行 i 占 [i − 0.5, i + 0.5)），跟第 i 个点或第 i 根柱对齐。 */
 export type SeriesRegimes = { segments: readonly RegimeSegment[]; states: readonly RegimeState[]; label: string }
@@ -25,6 +26,8 @@ export function SeriesView({
   series,
   format = 'number',
   regimes,
+  events,
+  eventsOutside = 0,
   reason,
 }: {
   label?: string
@@ -34,6 +37,10 @@ export function SeriesView({
   format?: ValueFormat
   /** 横轴下的状态带（KatanaUI 的 RegimeStrip，#2192）：跟序列共用横轴，下面是状态的图例；没有段就不画。 */
   regimes?: SeriesRegimes
+  /** 事件旗（#2423）：每个事件落在横轴一点上，图上方立旗、虚线连到那一点的线上；多了叠起来，悬停展开，点一条做它的事。 */
+  events?: readonly SeriesEvent[]
+  /** 有几个事件落在这张图的时间以外（没画）：写在图下面，不悄悄丢。 */
+  eventsOutside?: number
   reason?: string | Problem | null
 }) {
   const { t } = useLingui()
@@ -48,6 +55,12 @@ export function SeriesView({
   const x = (i: number) => (n > 1 ? (i / (n - 1)) * W : W / 2)
   const slot = W / Math.max(1, n)
   const zero = lo < 0 && hi > 0 ? y(0) : null
+  const flags = events ? stackEvents(events, n, hasBars) : []
+  /** 虚线连到哪：第一条线或面积在那一点的高度（占纵轴的几分之几）；那一点没有值就连到底。 */
+  const anchor = (index: number) => {
+    const value = series.find((line) => line.kind !== 'bar')?.values[index]
+    return typeof value === 'number' ? (value - lo) / span : 0
+  }
   if (n === 0 || numbers.length === 0)
     return (
       <figure className="kc-an-chart">
@@ -56,46 +69,100 @@ export function SeriesView({
       </figure>
     )
   return (
-    <figure className="kc-an-chart kc-an-series">
+    <figure className={flags.length > 0 ? 'kc-an-chart kc-an-series has-events' : 'kc-an-chart kc-an-series'}>
       {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
       <div className="kc-an-series-plot">
         <div className="kc-an-series-axis" aria-hidden="true">
           <span>{formatValue(hi, format, { signed: false }).text}</span>
           <span>{formatValue(lo, format, { signed: false }).text}</span>
         </div>
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
-          {zero !== null && <line className="kc-an-series-zero" x1={0} x2={W} y1={zero} y2={zero} />}
-          {series.map((line, s) => {
-            const tone = `is-s${(s % MAX_SERIES) + 1}`
-            if (line.kind === 'bar') {
-              const index = bars.indexOf(line)
-              const width = (slot * 0.7) / bars.length
-              return (
-                <g key={line.label} className={tone}>
-                  {line.values.map((value, i) => {
-                    if (value === null) return null
-                    const top = Math.min(y(value), y(Math.max(lo, 0)))
-                    const height = Math.abs(y(value) - y(Math.max(lo, 0)))
-                    return (
-                      <rect
-                        key={i}
-                        x={i * slot + slot * 0.15 + index * width}
-                        y={top}
-                        width={Math.max(0.5, width)}
-                        height={height}
+        <div className="kc-an-series-canvas">
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
+            {zero !== null && <line className="kc-an-series-zero" x1={0} x2={W} y1={zero} y2={zero} />}
+            {series.map((line, s) => {
+              const tone = `is-s${(s % MAX_SERIES) + 1}`
+              if (line.kind === 'bar') {
+                const index = bars.indexOf(line)
+                const width = (slot * 0.7) / bars.length
+                return (
+                  <g key={line.label} className={tone}>
+                    {line.values.map((value, i) => {
+                      if (value === null) return null
+                      const top = Math.min(y(value), y(Math.max(lo, 0)))
+                      const height = Math.abs(y(value) - y(Math.max(lo, 0)))
+                      return (
+                        <rect
+                          key={i}
+                          x={i * slot + slot * 0.15 + index * width}
+                          y={top}
+                          width={Math.max(0.5, width)}
+                          height={height}
+                        />
+                      )
+                    })}
+                  </g>
+                )
+              }
+              const dots = line.values.flatMap((value, i) => (value === null ? [] : [{ x: x(i), y: y(value) }]))
+              const points = dots.map((dot) => `${dot.x.toFixed(2)},${dot.y.toFixed(2)}`).join(' ')
+              if (line.kind === 'area') {
+                // 面积填到 0 线（跨 0 时）或图底；缺的点不插值，面积跟线一样连着有值的点。
+                const base = zero ?? H
+                const first = dots[0]
+                const last = dots.at(-1)
+                return (
+                  <g key={line.label} className={tone}>
+                    {first && last && (
+                      <polygon
+                        className="kc-an-series-area"
+                        points={`${first.x.toFixed(2)},${base.toFixed(2)} ${points} ${last.x.toFixed(2)},${base.toFixed(2)}`}
                       />
-                    )
-                  })}
-                </g>
-              )
-            }
-            const points = line.values
-              .map((value, i) => (value === null ? null : `${x(i).toFixed(2)},${y(value).toFixed(2)}`))
-              .filter(Boolean)
-              .join(' ')
-            return <polyline key={line.label} className={tone} points={points} />
-          })}
-        </svg>
+                    )}
+                    <polyline points={points} />
+                  </g>
+                )
+              }
+              return <polyline key={line.label} className={tone} points={points} />
+            })}
+          </svg>
+          {flags.length > 0 && (
+            <div className="kc-an-series-events">
+              {flags.map((flag) => {
+                const at = pointPosition(flag.index, n, hasBars)
+                const [first] = flag.events
+                const more = flag.events.length - 1
+                return (
+                  <div
+                    key={`${flag.index}-${first?.label}`}
+                    className={`kc-an-series-flag${at > 0.6 ? ' is-end' : ''}`}
+                    style={{ left: `${(at * 100).toFixed(2)}%`, top: `${flag.lane * 18}px` }}
+                    role="group"
+                    aria-label={t`${labels[flag.index] ?? ''} 共 ${flag.events.length} 条`}
+                  >
+                    <span
+                      className="kc-an-series-stem"
+                      style={{
+                        top: `${(flag.lane + 1) * 18}px`,
+                        bottom: `calc(${(1 - anchor(flag.index)).toFixed(4)} * (100% - ${EVENT_LANES * 18 + 2}px))`,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <FlagLabel event={first} at={labels[flag.index] ?? ''} more={more} />
+                    {more > 0 && (
+                      <ul className="kc-an-series-stack">
+                        {flag.events.map((event, i) => (
+                          <li key={i}>
+                            <FlagLabel event={event} at={labels[event.index] ?? ''} list />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
         <span />
         <div className="kc-an-hist-axis" aria-hidden="true">
           <span>{labels[0]}</span>
@@ -122,6 +189,9 @@ export function SeriesView({
           </>
         )}
       </div>
+      {eventsOutside > 0 && (
+        <p className="kc-an-series-note">{t`另有 ${eventsOutside} 条事件不在这段时间里，没有画。`}</p>
+      )}
       <ul className="kc-an-series-legend">
         {series.map((line, s) => (
           <li key={line.label} className={`is-s${(s % MAX_SERIES) + 1}`}>
@@ -130,5 +200,36 @@ export function SeriesView({
         ))}
       </ul>
     </figure>
+  )
+}
+
+/** 一面旗的字：时刻、名字、第二行（如领涨股）；有 onPick 就是按钮。list 是展开列表里的一条（带自己的时刻）。 */
+function FlagLabel({
+  event,
+  at,
+  more = 0,
+  list = false,
+}: {
+  event: SeriesEvent | undefined
+  at: string
+  more?: number
+  list?: boolean
+}) {
+  if (!event) return null
+  const body = (
+    <>
+      {list && <span className="kc-an-series-flag-time">{at}</span>}
+      <span className="kc-an-series-flag-name">{event.label}</span>
+      {more > 0 && <span className="kc-an-series-flag-more">+{more}</span>}
+      {event.detail && <span className="kc-an-series-flag-detail">{event.detail}</span>}
+    </>
+  )
+  const className = `kc-an-series-flag-body${event.tone ? ` is-${event.tone}` : ''}${list ? ' is-list' : ''}`
+  return event.onPick ? (
+    <button type="button" className={className} onClick={event.onPick} aria-label={event.pickLabel ?? event.label}>
+      {body}
+    </button>
+  ) : (
+    <span className={className}>{body}</span>
   )
 }

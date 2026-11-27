@@ -234,3 +234,62 @@ export function seriesRegimes(
   })
   return { segments, states }
 }
+
+export type SeriesEventFields = {
+  /** 事件的时间字段，跟序列的横轴字段同一种单位（毫秒时间戳，或同样写法的日子文字）。 */
+  xField: string
+  labelField: string
+  detailField?: string
+  /** 取值 up、down、mixed（别的值不上色）。 */
+  toneField?: string
+}
+
+export type SeriesEventPlace = {
+  index: number
+  label: string
+  detail?: string
+  tone?: 'up' | 'down' | 'mixed'
+  /** 这条事件的原行：点了联动时用。 */
+  row: TableRow
+}
+
+/**
+ * Series 的事件旗（#2423）：把事件行落到序列的行上。时间是毫秒时：落在不晚于它的最后一行；早于第一行、或晚过最后一行一格以上的不在这段时间里，
+ * 数进 outside，不画也不丢。时间是文字（日子）时按相等找行。缺标签或时间的事件跳过，也算进 outside（图上没有它）。
+ */
+export function seriesEventPlaces(
+  rows: readonly TableRow[],
+  xField: string,
+  events: readonly TableRow[],
+  f: SeriesEventFields,
+): { places: SeriesEventPlace[]; outside: number } {
+  const xs = rows.map((row) => row[xField])
+  const times = xs.map(finite)
+  const known = times.filter((x): x is number => x !== undefined)
+  const first = known[0]
+  const last = known.at(-1)
+  const step = known.length > 1 ? (last! - first!) / (known.length - 1) : 0
+  const places: SeriesEventPlace[] = []
+  let outside = 0
+  for (const row of events) {
+    const label = text(row[f.labelField])
+    const at = row[f.xField]
+    let index = -1
+    if (label !== undefined && typeof at === 'number' && first !== undefined && last !== undefined) {
+      if (at >= first && at <= last + step) index = times.findLastIndex((x) => x !== undefined && x <= at)
+    } else if (label !== undefined && typeof at === 'string') index = xs.indexOf(at)
+    if (index < 0 || label === undefined) {
+      outside += 1
+      continue
+    }
+    const tone = f.toneField ? row[f.toneField] : undefined
+    places.push({
+      index,
+      label,
+      detail: f.detailField ? text(row[f.detailField]) : undefined,
+      tone: tone === 'up' || tone === 'down' || tone === 'mixed' ? tone : undefined,
+      row,
+    })
+  }
+  return { places, outside }
+}

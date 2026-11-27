@@ -544,6 +544,44 @@ describe('分析组件的画法', () => {
     expect(textOf(<SeriesView labels={[]} series={[]} reason="not ready" />)).toContain('not ready')
   })
 
+  it('序列图的面积（#2423）：线下填到 0 线，缺的点不插值', () => {
+    const html = textOf(
+      <SeriesView labels={['a', 'b', 'c']} series={[{ label: 'Avg', kind: 'area', values: [-1, 2, 3] }]} />,
+    )
+    expect(html).toContain('class="kc-an-series-area"')
+    expect(html).toContain('<polyline')
+    expect(textOf(<SeriesView labels={['a']} series={[{ label: 'Avg', kind: 'line', values: [1] }]} />)).not.toContain(
+      'kc-an-series-area',
+    )
+  })
+
+  it('序列图的事件旗（#2423）：同一点叠成一面写第一条加「+N」、展开列表一条不少且各写时刻；落在图外的写条数', () => {
+    const html = textOf(
+      <SeriesView
+        labels={['09:30', '09:31', '09:32']}
+        series={[{ label: 'SSE', kind: 'line', values: [0, 1, 2] }]}
+        events={[
+          { index: 1, label: 'AI', detail: 'Leader A', tone: 'up', onPick: () => {}, pickLabel: 'pick AI' },
+          { index: 1, label: 'Chips', tone: 'down' },
+          { index: 1, label: 'Power' },
+          { index: 2, label: 'Solo' },
+        ]}
+        eventsOutside={2}
+      />,
+    )
+    expect(html).toContain('kc-an-series-events')
+    expect(html).toContain('<span class="kc-an-series-flag-more">+2</span>')
+    // 展开列表三条，各带自己的时刻。
+    expect(html.match(/kc-an-series-flag-body[^"]*is-list/g)).toHaveLength(3)
+    expect(html).toContain('aria-label="pick AI"')
+    expect(html).toContain('kc-an-series-stem')
+    expect(html).toContain('Leader A')
+    expect(html).toContain('kc-an-series-note')
+    expect(textOf(<SeriesView labels={['a']} series={[{ label: 'S', kind: 'line', values: [1] }]} />)).not.toContain(
+      'kc-an-series-events',
+    )
+  })
+
   it('序列图的状态带（#2192，RegimeStrip）：连着同一状态的几行并成一段，跟线共用横轴；没有段就不画', () => {
     const rows = [{ mood: 'cold' }, { mood: 'cold' }, { mood: 'hot' }]
     const regimes = seriesRegimes(rows, {

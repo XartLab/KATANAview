@@ -54,7 +54,15 @@ import { MeterGauge, meterTone } from './adapters/MeterGauge'
 import { LcdFigure } from './adapters/LcdFigure'
 import { KpiTile } from './adapters/KpiTile'
 import { lightOf, StatusLight } from './adapters/StatusLight'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
+import {
+  attributionItems,
+  calendarEvents,
+  ladderLevels,
+  ratingGroups,
+  seriesEventPlaces,
+  seriesRegimes,
+  timelineEvents,
+} from './pieces'
 import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
@@ -465,13 +473,31 @@ const SeriesApi = {
             .object({
               field: z.string(),
               label: z.string(),
-              kind: z.enum(['line', 'bar']).optional().describe('默认 line'),
+              kind: z
+                .enum(['line', 'bar', 'area'])
+                .optional()
+                .describe('默认 line；area 是线加填到 0 线（或图底）的面积'),
             })
             .strict(),
         )
         .min(1)
         .max(6)
         .describe('同一个单位的几条；不同单位分开画，没有第二纵轴'),
+      events: DynamicValueSchema.optional().describe(
+        '事件旗的行（query 的结果，如板块异动）：每行落在横轴的一点上，图上方立旗、虚线连到线上；多了叠起来，悬停展开；要同时写 eventFields',
+      ),
+      eventFields: z
+        .object({
+          xField: z.string().describe('事件的时间字段，跟横轴字段同一种单位'),
+          labelField: z.string().describe('旗上写的字'),
+          detailField: z.string().optional().describe('第二行字（如龙头股）'),
+          toneField: z.string().optional().describe('取值 up、down、mixed，决定旗边的颜色'),
+          link: z.string().optional().describe('点一面旗联动的字段'),
+          linkAs,
+        })
+        .strict()
+        .optional()
+        .describe('事件行各字段的写法'),
       format: format.optional().describe('纵轴数的写法'),
       regimes: z
         .object({
@@ -1132,6 +1158,13 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const data = tableData(props.rows)
       const zone = datasetZone(display, data.exchangeZone)
       const value = (cell: unknown) => (typeof cell === 'number' && Number.isFinite(cell) ? cell : null)
+      const eventData = props.events !== undefined && props.eventFields ? tableData(props.events) : null
+      const placed =
+        eventData && props.eventFields
+          ? seriesEventPlaces(data.rows, props.xField, eventData.rows, props.eventFields)
+          : null
+      const pick = linkTo(props.eventFields?.link, props.eventFields?.linkAs)
+      const pickLabel = linkLabel(i18n, props.eventFields?.link, props.eventFields?.linkAs)
       return (
         <SeriesView
           label={props.label}
@@ -1145,6 +1178,18 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             values: data.rows.map((row) => value(row[line.field])),
           }))}
           format={props.format}
+          events={placed?.places.map((place) => ({
+            index: place.index,
+            label: place.label,
+            detail: place.detail,
+            tone: place.tone,
+            onPick:
+              pick && props.eventFields?.link && typeof place.row[props.eventFields.link] === 'string'
+                ? () => pick(place.row)
+                : undefined,
+            pickLabel: pickLabel?.(place.row),
+          }))}
+          eventsOutside={placed?.outside}
           regimes={
             props.regimes && {
               ...seriesRegimes(data.rows, props.regimes),
