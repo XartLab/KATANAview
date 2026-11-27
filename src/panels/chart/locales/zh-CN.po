@@ -3361,10 +3361,26 @@ msgstr "匹配 {alias}"
 msgid "区间"
 msgstr "区间"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "区间事件"
+msgstr "区间事件"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.initial-balance.input.periodType"
 msgstr "区间按"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "区间涨跌 —（区间里没有载入的 K 线）"
+msgstr "区间涨跌 —（区间里没有载入的 K 线）"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "区间涨跌 {percent}"
+msgstr "区间涨跌 {percent}"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "区间超过 800 天，取不了"
+msgstr "区间超过 800 天，取不了"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -5810,6 +5826,15 @@ msgstr "延长线"
 #: src/panels/chart/ChartBody.tsx
 msgid "开"
 msgstr "开"
+
+#. placeholder {0}: price(stats.open)
+#. placeholder {1}: price(stats.close)
+#. placeholder {2}: price(stats.high)
+#. placeholder {3}: price(stats.low)
+#. placeholder {4}: stats.days
+#: src/panels/chart/NewsRail.tsx
+msgid "开 {0} · 收 {1} · 高 {2} · 低 {3} · {4} 个交易日"
+msgstr "开 {0} · 收 {1} · 高 {2} · 低 {3} · {4} 个交易日"
 
 #: src/panels/chart/chart-ask.ts
 msgid "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
@@ -11382,6 +11407,10 @@ msgstr "这张图的柱是逐笔建的，只有 {0} 起的；调大「加载天�
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "这段区间没有新闻"
+msgstr "这段区间没有新闻"
 
 #: src/panels/chart/use-news-marks.ts
 msgid "这种柱型不显示新闻标记"

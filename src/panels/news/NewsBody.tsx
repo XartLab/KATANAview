@@ -7,13 +7,13 @@ import { Button } from '../../ui/Button'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { PanelState } from '../kit/PanelState'
+import { useNewsMeta } from '../kit/use-news-meta'
 import { directionLabel } from '../kit/news-data'
 import type { PanelContext, SettingValue } from '../kit/types'
 import { NewsReaderPane } from './NewsReaderPane'
 import { setLoadedNews } from './news-loaded'
 import { feedParamsOf, filtersOf, itemOf, symbolRef } from './news-model'
 import { useNewsFeed } from './use-news-feed'
-import { useNewsMeta } from './use-news-meta'
 
 // 新闻面板（#2189 第 4 节）：数据只来自新闻包的 news.feed（本机服务的数据集），面板只是宿主里的画法。
 // 列表用 KatanaUI 的 NewsFeed（外部筛选：筛选条件全部交给服务，前端不再筛一遍）；排序只按时间，新的在上，不做重要新闻置顶。

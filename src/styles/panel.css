@@ -5413,3 +5413,31 @@ button.kc-object-name:hover {
   background: var(--alpha-white-6);
   color: var(--ink-300);
 }
+/* 区间事件栏：栏头下面一行写区间涨跌（数等宽），影响类型的小标题只用细线和留白，不加框。 */
+.kc-news-stats {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-news-stats span {
+  color: var(--ink-400);
+}
+.kc-news-group {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+  color: var(--ink-200);
+  font: inherit;
+  font-weight: 500;
+}
+.kc-news-group-count {
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}

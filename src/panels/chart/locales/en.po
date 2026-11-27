@@ -3361,10 +3361,26 @@ msgstr "Matches {alias}"
 msgid "区间"
 msgstr "Range"
 
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "区间事件"
+msgstr "Range events"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.initial-balance.input.periodType"
 msgstr "Range by"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "区间涨跌 —（区间里没有载入的 K 线）"
+msgstr "Range change — (no bars loaded in the range)"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "区间涨跌 {percent}"
+msgstr "Range change {percent}"
+
+#: src/panels/chart/NewsRail.tsx
+msgid "区间超过 800 天，取不了"
+msgstr "The range is longer than 800 days and cannot be loaded"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -5810,6 +5826,15 @@ msgstr "Extend line"
 #: src/panels/chart/ChartBody.tsx
 msgid "开"
 msgstr "O"
+
+#. placeholder {0}: price(stats.open)
+#. placeholder {1}: price(stats.close)
+#. placeholder {2}: price(stats.high)
+#. placeholder {3}: price(stats.low)
+#. placeholder {4}: stats.days
+#: src/panels/chart/NewsRail.tsx
+msgid "开 {0} · 收 {1} · 高 {2} · 低 {3} · {4} 个交易日"
+msgstr "Open {0} · close {1} · high {2} · low {3} · {4, plural, one {# trading day} other {# trading days}}"
 
 #: src/panels/chart/chart-ask.ts
 msgid "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
@@ -11382,6 +11407,10 @@ msgstr "Bars on this chart are built from ticks and only go back to {0}; raise D
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "This bar can't be saved as a template: the start must be before the latest bar, and the data source must be connected."
+
+#: src/panels/chart/NewsRail.tsx
+msgid "这段区间没有新闻"
+msgstr "No news in this range"
 
 #: src/panels/chart/use-news-marks.ts
 msgid "这种柱型不显示新闻标记"

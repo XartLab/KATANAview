@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react'
+import type { NewsRow } from '../kit/news-data'
 
 // 图表右侧事件栏要列哪些新闻（#2189 第 5、6 节）：点新闻标记开「某一天（或周线月线那一根包着的几天）」，选中日期范围工具再点「区间事件」开一段区间。
 // 按图记（一张图一份），视图状态不存档；换品种就关（栏头写着标的，换了就对不上了）。
 
 export type RailTarget = {
+  /** day：点标记开的那一天（或周线月线那一根包着的几天）；range：日期范围工具的「区间事件」，按影响类型分组，栏头写区间涨跌。 */
+  kind: 'day' | 'range'
   symbol: string
   market: string
   /** 起止交易日（YYYY-MM-DD，含）；from === to 是一天，查询参数写 tradeDate，跟 `GET /api/feed?symbol=&market=&tradeDate=` 完全一致。 */
@@ -45,6 +48,7 @@ const same = (a: RailTarget | undefined, b: RailTarget | null) =>
     : b !== null &&
       a.symbol === b.symbol &&
       a.market === b.market &&
+      a.kind === b.kind &&
       a.from === b.from &&
       a.to === b.to &&
       a.range?.change === b.range?.change &&
@@ -78,3 +82,24 @@ export function setNewsNote(id: string, next: string | null) {
   emit()
 }
 export const useNewsNote = (id: string): string | null => useSyncExternalStore(subscribe, () => notes.get(id) ?? null)
+
+export type RailGroup = { key: string; impact: string | null; rows: NewsRow[] }
+
+/**
+ * 区间栏按影响类型分组：组序照分类表（news.meta 的 order），表里没有的排在后面（按名字），没标过的（tagged 为假或没有影响类型）放最后。
+ * 组内保持传进来的顺序（服务的时间序）。每个组都带自己的条数，由调用方写在小标题上。
+ */
+export function groupByImpact(rows: readonly NewsRow[], order: ReadonlyMap<string, number>): RailGroup[] {
+  const groups = new Map<string, RailGroup>()
+  for (const row of rows) {
+    const impact = row.tagged && row.impact !== null ? row.impact : null
+    const key = impact ?? ''
+    const group = groups.get(key) ?? { key, impact, rows: [] }
+    group.rows.push(row)
+    groups.set(key, group)
+  }
+  const rank = (group: RailGroup) => (group.impact === null ? Infinity : (order.get(group.impact) ?? 1e6))
+  return [...groups.values()].sort(
+    (a, b) => rank(a) - rank(b) || (a.impact === null || b.impact === null ? 0 : a.impact < b.impact ? -1 : 1),
+  )
+}

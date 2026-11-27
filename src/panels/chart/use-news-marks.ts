@@ -165,7 +165,7 @@ export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: st
   // 点标记：开事件栏（图不动：只开栏，不滚、不缩）。
   const open = useEffectEvent((hovered: string | null) => {
     const range = markSpan(hovered)
-    if (range && market !== null) setRailTarget(chartId, { symbol, market, ...range, range: null })
+    if (range && market !== null) setRailTarget(chartId, { kind: 'day', symbol, market, ...range, range: null })
   })
   useEffect(() => {
     if (!api || !active) return

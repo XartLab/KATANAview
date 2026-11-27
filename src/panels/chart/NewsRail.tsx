@@ -16,7 +16,11 @@ import {
 import type { PanelContext } from '../kit/types'
 import { useNewsProvider } from '../kit/use-news-provider'
 import { useChartZone } from '../kit/chart-zone'
-import { railParams, setRailTarget, useRailTarget, type RailTarget } from './news-rail'
+import { groupByImpact, railParams, setRailTarget, useRailTarget, type RailTarget } from './news-rail'
+import { chartPrecision } from './LiveChart'
+import { impactOrder, signedPercent } from './news-marks'
+import { rangeTooLong } from './range-stats'
+import { useNewsMeta } from '../kit/use-news-meta'
 
 // 图表右侧的事件栏（#2189 第 5 节）：点新闻标记开「那一天」的条目，查询参数跟 GET /api/feed?symbol=&market=&tradeDate= 完全一致，
 // 再加上图表设置里的影响类型 / 方向过滤（K 线上的标记用同一份过滤，两边的条数口径一样）。栏头的条数取列表自己的条数。
@@ -47,11 +51,14 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
   const direction = Array.isArray(ctx.settings.newsDirection) ? (ctx.settings.newsDirection as string[]) : []
   const filter = filterParams(impact, direction)
   const source = provider?.source ?? null
+  const isRange = target.kind === 'range'
+  const tooLong = isRange && rangeTooLong(target.from, target.to)
+  const meta = useNewsMeta()
   const key = `${source}|${JSON.stringify(railParams(target, filter))}`
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const currentProvider = useEffectEvent(() => provider)
   useEffect(() => {
-    if (!source) return
+    if (!source || tooLong) return
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     const load = () => {
@@ -76,7 +83,7 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
     }
     // target、filter 已在 key 里
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, key])
+  }, [source, key, tooLong])
 
   const current = loaded?.key === key ? loaded : null
   const dates = target.from === target.to ? target.from : `${target.from} ~ ${target.to}`
@@ -90,8 +97,13 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
           <X />
         </IconButton>
       </div>
+      {isRange && !tooLong && <RangeStatsLine ctx={ctx} stats={target.range} />}
       <div className="kc-news-body">
-        {!provider ? (
+        {tooLong ? (
+          <p className="kc-news-note" role="alert">
+            <Trans>区间超过 800 天，取不了</Trans>
+          </p>
+        ) : !provider ? (
           <p className="kc-news-note">
             <Trans>没有新闻数据源：装新闻包并起新闻服务</Trans>
           </p>
@@ -104,23 +116,68 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
             {current.reason}
           </p>
         ) : current.rows.length === 0 ? (
-          <p className="kc-news-note">
-            <Trans>这一天没有新闻</Trans>
-          </p>
+          <p className="kc-news-note">{isRange ? <Trans>这段区间没有新闻</Trans> : <Trans>这一天没有新闻</Trans>}</p>
+        ) : isRange ? (
+          <>
+            {groupByImpact(current.rows, impactOrder(meta.rows, target.market)).map((group) => (
+              <section key={group.key} aria-label={group.impact ?? t`未标`}>
+                <h3 className="kc-news-group">
+                  <span>{group.impact ?? t`未标`}</span>
+                  <span className="kc-news-group-count">{group.rows.length}</span>
+                </h3>
+                <ul className="kc-news-list">
+                  {group.rows.map((row) => (
+                    <RailRow key={row.key} row={row} zone={zone} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {current.more && <MoreNote />}
+          </>
         ) : (
           <ul className="kc-news-list">
             {current.rows.map((row) => (
               <RailRow key={row.key} row={row} zone={zone} />
             ))}
             {current.more && (
-              <li className="kc-news-note">
-                <Trans>还有更多没取（最多取 {RAIL_MAX_ROWS} 条），请加上影响类型或方向的过滤</Trans>
+              <li>
+                <MoreNote />
               </li>
             )}
           </ul>
         )}
       </div>
     </aside>
+  )
+}
+
+function MoreNote() {
+  return (
+    <p className="kc-news-note">
+      <Trans>还有更多没取（最多取 {RAIL_MAX_ROWS} 条），请加上影响类型或方向的过滤</Trans>
+    </p>
+  )
+}
+
+/** 区间的价（图上的 K 线算的）：涨跌写在栏头下面一行，同一个数只写这一处。 */
+function RangeStatsLine({ ctx, stats }: { ctx: PanelContext; stats: RailTarget['range'] }) {
+  const { t } = useLingui()
+  if (!stats)
+    return (
+      <p className="kc-news-note">
+        <Trans>区间涨跌 —（区间里没有载入的 K 线）</Trans>
+      </p>
+    )
+  const digits = chartPrecision(ctx.instance.id)
+  const price = (value: number) => value.toFixed(digits)
+  const percent = signedPercent(stats.change)
+  return (
+    <p className="kc-news-stats">
+      {t`区间涨跌 ${percent}`}
+      <span>
+        {t`开 ${price(stats.open)} · 收 ${price(stats.close)} · 高 ${price(stats.high)} · 低 ${price(stats.low)} · ${stats.days} 个交易日`}
+      </span>
+    </p>
   )
 }
 

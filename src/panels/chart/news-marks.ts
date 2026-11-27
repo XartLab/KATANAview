@@ -183,12 +183,15 @@ export function daysToBars(
   return out
 }
 
+/** 一根柱所在的交易日：日线柱的时间是交易日 UTC 0 点，日内柱按交易所时区切。 */
+export const barDate = (bar: Bar, frame: Frame, zone: string): string =>
+  frame.unit === 'D' && frame.n === 1 ? new Date(bar.time).toISOString().slice(0, 10) : dateIn(bar.time, zone)
+
 /** 每个交易日（交易所时区）最后一根的收盘价，按日期升序：悬停里的当日、次日、5 日涨跌从这里算。 */
 export function dailyCloses(bars: readonly Bar[], frame: Frame, zone: string): { date: string; close: number }[] {
   const out: { date: string; close: number }[] = []
   for (const bar of bars) {
-    const date =
-      frame.unit === 'D' && frame.n === 1 ? new Date(bar.time).toISOString().slice(0, 10) : dateIn(bar.time, zone)
+    const date = barDate(bar, frame, zone)
     const last = out.at(-1)
     if (last?.date === date) last.close = bar.close
     else out.push({ date, close: bar.close })
