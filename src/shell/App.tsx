@@ -20,7 +20,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { focusedPanelOwnsTyping, openSymbolDetails, wizardKey, wizardTarget } from './keyboard-wizard'
-import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
+import { agentReady, askAgent, focusAgentInput, isAskAgentKey } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
 import { createCatalogHostStore } from '../panels/catalog-host'
@@ -236,7 +236,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         )
           return
         event.preventDefault()
-        askAgent(controller, showDialog, null)
+        if (askAgent(controller, showDialog, null).ok && agentReady(controller)) focusAgentInput()
         return
       }
       if (action === 'app.shortcuts') {
