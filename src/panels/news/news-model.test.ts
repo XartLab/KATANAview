@@ -9,6 +9,8 @@ import {
   itemOf,
   mergeRows,
   needsBridge,
+  NEWS_MAX_ROWS,
+  refreshFeed,
   rowsToCsv,
   symbolRef,
   tagsOf,
@@ -89,6 +91,48 @@ describe('补缺口', () => {
   it('服务没有更多（没有下一页）、或手上还没有行：没有缺口', () => {
     expect(needsBridge(have, [row('30', 3000)], false)).toBe(false)
     expect(needsBridge([], [row('30', 3000)], true)).toBe(false)
+  })
+})
+
+describe('一轮刷新合进手上的状态', () => {
+  const state = (patch: Partial<Parameters<typeof refreshFeed>[0] & object> = {}) => ({
+    rows: [row('10', 1000), row('9', 900)],
+    cursor: 'old-cursor',
+    more: true,
+    paging: 'idle' as const,
+    capped: false,
+    gap: false,
+    ...patch,
+  })
+  const page = (rows: NewsRow[], gap = false) => ({ rows, cursor: 'page-cursor', more: true, gap })
+
+  it('缺口提示留到「重新载入」：第一轮有缺口，第二轮接上了最新的一页，gap 仍是真', () => {
+    const first = refreshFeed(state(), page([row('30', 3000), row('20', 2000)], true), false)
+    expect(first.gap).toBe(true)
+    const second = refreshFeed(first, page([row('40', 4000), row('30', 3000)], false), false)
+    expect(second.gap).toBe(true)
+  })
+  it('重新载入（first）：手上的行丢掉、缺口提示清掉', () => {
+    const gapped = state({ gap: true })
+    const reloaded = refreshFeed(gapped, page([row('30', 3000)]), true)
+    expect(reloaded.gap).toBe(false)
+    expect(reloaded.rows.map((item) => item.key)).toEqual(['30'])
+    expect(reloaded.cursor).toBe('page-cursor')
+  })
+  it('刷新不动尾巴上的游标与 more；首次载入用这一页的', () => {
+    const refreshed = refreshFeed(state({ more: false }), page([row('30', 3000)]), false)
+    expect(refreshed).toMatchObject({ cursor: 'old-cursor', more: false })
+    const initial = refreshFeed(null, page([row('30', 3000)]), true)
+    expect(initial).toMatchObject({ cursor: 'page-cursor', more: true, gap: false })
+  })
+  it('刷新撞到 1 万行：切掉最旧的、capped 为真、more 为假（底部才会写「已载入 1 万条」，不假装还能翻）', () => {
+    const full = Array.from({ length: NEWS_MAX_ROWS }, (_, index) => row(`r${index}`, 1_000_000 - index))
+    const refreshed = refreshFeed(state({ rows: full, more: true }), page([row('new', 2_000_000)]), false)
+    expect(refreshed.rows).toHaveLength(NEWS_MAX_ROWS)
+    expect(refreshed.rows[0].key).toBe('new')
+    expect(refreshed.rows.some((item) => item.key === `r${NEWS_MAX_ROWS - 1}`)).toBe(false)
+    expect(refreshed.capped).toBe(true)
+    expect(refreshed.more).toBe(false)
   })
 })
 

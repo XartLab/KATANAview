@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { fetchNewsPage, type NewsPage, type NewsRow } from '../kit/news-data'
 import { useNewsProvider } from '../kit/use-news-provider'
-import { GAP_MAX_PAGES, NEWS_MAX_ROWS, mergeRows, needsBridge } from './news-model'
+import { GAP_MAX_PAGES, NEWS_MAX_ROWS, mergeRows, needsBridge, refreshFeed, type FeedState } from './news-model'
 
 // 新闻面板的数据（#2189 第 4 节）：首屏取第一页（limit=200）、滚到底按游标取下一页、数据集每 60 s（清单的 refresh）重取第一页并按 key 合进已有的行、
 // 重取的第一页接不上手上的行就顺着游标补缺口（最多 10 页）。最多攒 1 万行，到了上限写明，不悄悄丢。
@@ -29,16 +29,7 @@ export type NewsFeedData =
       reload: () => void
     }
 
-type Loaded = {
-  key: string
-  rows: NewsRow[]
-  cursor: string | null
-  more: boolean
-  paging: 'idle' | 'loading' | { error: string }
-  capped: boolean
-  gap: boolean
-  error: string | null
-}
+type Loaded = FeedState & { key: string; error: string | null }
 
 const reasonOf = (error: unknown): string => {
   const text = (error as { reason?: { text?: unknown } } | null)?.reason?.text
@@ -100,22 +91,11 @@ export function useNewsFeed(params: Record<string, string>): NewsFeedData {
           rows = all
           gap = !bridged
         }
-        setLoaded((old) => {
-          const same = old?.key === key
-          const merged = same ? mergeRows(old.rows, rows) : mergeRows([], rows)
-          const capped = merged.length >= NEWS_MAX_ROWS
-          return {
-            key,
-            rows: capped ? merged.slice(0, NEWS_MAX_ROWS) : merged,
-            // 游标属于最旧的那一页：刷新只管最新的一页，不动尾巴上的游标（首次载入或没有尾巴时才取这一页的）
-            cursor: same && old.rows.length > 0 && !first ? old.cursor : cursor,
-            more: same && old.rows.length > 0 && !first ? old.more : more,
-            paging: same ? old.paging : 'idle',
-            capped: same ? old.capped || capped : capped,
-            gap,
-            error: null,
-          }
-        })
+        setLoaded((old) => ({
+          key,
+          ...refreshFeed(old?.key === key ? old : null, { rows, cursor, more, gap }, first),
+          error: null,
+        }))
         first = false
         if (seconds !== null) timer = setTimeout(load, seconds * 1000)
       } catch (error) {

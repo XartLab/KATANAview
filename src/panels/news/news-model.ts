@@ -88,6 +88,42 @@ export function needsBridge(existing: readonly NewsRow[], page: readonly NewsRow
   return !page.some((row) => have.has(row.key))
 }
 
+/** 列表攒下来的状态（use-news-feed 里和 key、错误一起存）。 */
+export type FeedState = {
+  rows: NewsRow[]
+  cursor: string | null
+  more: boolean
+  paging: 'idle' | 'loading' | { error: string }
+  capped: boolean
+  gap: boolean
+}
+
+/**
+ * 一轮刷新（或首次、重新载入）取到的第一页合进手上的状态：
+ * - first 为真（首次载入、点了「重新载入」）：丢掉手上的行，只用这一页，缺口提示跟着清掉；
+ * - 否则按 key 合并，游标与 more 属于最旧的那一页、刷新不动它们；
+ * - 缺口提示一旦出现就留着，直到重新载入：下一轮刷新接上了最新的一页，中间那段洞也还在（#2189 独立审）；
+ * - 攒到 1 万行：切掉最旧的、more 写假，界面底部才会写「已载入 1 万条」，不悄悄丢也不假装还能翻。
+ */
+export function refreshFeed(
+  old: FeedState | null,
+  page: { rows: NewsRow[]; cursor: string | null; more: boolean; gap: boolean },
+  first: boolean,
+): FeedState {
+  const keep = old !== null && !first
+  const merged = mergeRows(keep ? old.rows : [], page.rows)
+  const capped = merged.length >= NEWS_MAX_ROWS
+  const tail = keep && old.rows.length > 0
+  return {
+    rows: capped ? merged.slice(0, NEWS_MAX_ROWS) : merged,
+    cursor: tail ? old.cursor : page.cursor,
+    more: capped ? false : tail ? old.more : page.more,
+    paging: old?.paging ?? 'idle',
+    capped: (keep && old.capped) || capped,
+    gap: (keep && old.gap) || page.gap,
+  }
+}
+
 /** 标签：影响类型、方向两枚，中性灰底（不用涨跌红绿：红绿读起来就是价格判断）；没标过写一枚「未标」。 */
 export function tagsOf(row: NewsRow): NewsTag[] {
   if (!row.tagged) return [{ label: t`未标`, tone: 'neutral' }]
