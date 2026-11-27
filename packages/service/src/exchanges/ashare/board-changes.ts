@@ -7,7 +7,7 @@
 // - 参与的板块：新浪概念板块（cn.fundFlow 的 concept 表，和 cn.boardMembers 同一家）里涨跌幅最高的 BOARD_TOP 个。成分要一个板块一个板块地取
 //   （新浪限频，每页隔 5 秒，见 board-members.ts），全部几百个板块取不起。
 // - 一个板块在一分钟里「异动」：这一分钟里它至少有 MIN_STOCKS 只成分股出现个股异动。一只票在几个板块里就算在几个板块里。
-// - 方向：这些异动里偏多类（CN_CHANGE_TYPES 的前 11 类）与偏空类（后 11 类）的条数比，多的一方；相等是 mixed。
+// - 方向：这些异动里偏多类（CN_CHANGE_TYPES 里 side 为 up 的）与偏空类（side 为 down 的）的条数比，多的一方；相等是 mixed。
 // 待定（测量票 #2426）：BOARD_TOP 与 MIN_STOCKS 没有实测依据，是按「一屏图上标得下」估的；定了以后只改这里。
 // 取不到成分的板块不参与，数量写进表的 source.incomplete，不悄悄少。
 
@@ -25,7 +25,9 @@ const BEIJING = 8 * 3_600_000
 const MINUTE = 60_000
 const REFRESH_SECONDS = 30
 
-const UP_TYPES: ReadonlySet<string> = new Set(CN_CHANGE_TYPES.slice(0, 11).map((type) => type.id))
+const UP_TYPES: ReadonlySet<string> = new Set(
+  CN_CHANGE_TYPES.filter((type) => type.side === 'up').map((type) => type.id),
+)
 
 export const boardChangesSpec = (): DatasetSpec =>
   describeDataset(CN_BOARD_CHANGES, {

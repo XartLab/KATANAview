@@ -2,6 +2,7 @@
 // 板块异动（#2423）：个股异动按板块成分按分钟聚合——哪一分钟、哪个板块、几只、偏多还是偏空、龙头是谁；取不到成分的板块写进来源里。不连外网。
 import { describe, expect, it } from 'vite-plus/test'
 import type { DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
+import { CN_CHANGE_TYPES } from '@katanaview/market/wire/cn/changes'
 import { aggregateBoardChanges, BOARD_TOP, createBoardChanges, MIN_STOCKS } from './board-changes.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
@@ -44,7 +45,7 @@ describe('按分钟聚合', () => {
     expect(event!.type).toBe('large_buy')
   })
 
-  it('偏空类多就是 down，多空条数相等是 mixed（前 11 类偏多、后 11 类偏空）', () => {
+  it('偏空类多就是 down，多空条数相等是 mixed（方向按 CN_CHANGE_TYPES 的 side 字段）', () => {
     const downs = [
       change('10:00:00', 'a', 'high_dive', -3),
       change('10:00:10', 'b', 'accelerate_down', -4),
@@ -58,6 +59,14 @@ describe('按分钟聚合', () => {
       change('10:00:30', 'd', 'large_buy', 2),
     ]
     expect(aggregateBoardChanges(mixed, [board('x', ['a', 'b', 'c', 'd'])])[0]!.direction).toBe('mixed')
+  })
+
+  it('CN_CHANGE_TYPES 每类都有明确的 side，偏多偏空各 11 类，涨停封板偏多、跌停封板偏空', () => {
+    const side = new Map(CN_CHANGE_TYPES.map((type) => [type.id, type.side]))
+    expect(CN_CHANGE_TYPES.filter((type) => type.side === 'up')).toHaveLength(11)
+    expect(CN_CHANGE_TYPES.filter((type) => type.side === 'down')).toHaveLength(11)
+    expect(side.get('limit_up_seal')).toBe('up')
+    expect(side.get('limit_down_seal')).toBe('down')
   })
 
   it('最新的在前；同一分钟里涨跌幅绝对值大的板块在前', () => {
