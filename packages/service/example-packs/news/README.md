@@ -35,7 +35,7 @@ Not done (see #2183 and its module issues):
 
 Open questions the contract does not answer yet:
 
-- A runner must list at least one market, and news does not belong to one. The five venues in the manifest (the four MICs plus `BINANCE`, the venue of the service's crypto symbols) are a placeholder.
+- A runner must list at least one market, and news does not belong to one. The five venues in the manifest (the four MICs plus `BINANCE`, the venue of the service's crypto symbols) are a placeholder. The top-level `katana.markets` only takes four-letter ISO 10383 codes (`manifest.ts`), so `BINANCE` appears only in the runner's own `markets`; the two lists are not meant to be the same.
 - `network` only accepts domain names, so a service on `127.0.0.1` cannot be declared. It is left empty.
 
 Numbers in the manifest and where they come from (the contract has no defaults and no caps for them, so the author states them; the open measurement ticket is XartLab/KATANAview#2063). The page cap of `themes` is the one number added with the new tools: 10 pages x 200 rows = 2000 rows, about 0.9 MB at 89 KB per 200 rows (measured below), far under the 10 MiB limit of one MCP message; provisional until #2063.

@@ -22,8 +22,13 @@ export const TIMESCALE_MARK_PREFIX = 'mark:time:'
 export const TIMESCALE_BAND = 18
 /** 数字的字号：9px 是圆里能读清一位到两位数的最小号（规格第 5 节「大小」）。 */
 const DIGIT_FONT = 9
+/**
+ * 直径的下限：只是防呆（宿主给的直径在 10 到 16 之间，规格第 5 节；10 是 9px 数字加边的最小可读尺寸）。再小连一个点也看不清，
+ * 6 取带高 18px 的三分之一，是自定的、没有实测，标「待定」（#2436），宿主给不出这么小的数，改它不影响现在的画法。
+ */
 const MIN_SIZE = 6
 const MAX_SIZE = TIMESCALE_BAND - 2
+/** 命中往外放的像素：同序列标记（primitives/series-markers.ts 的 SLOP，取 3px），两种标记点起来手感一样；没有另外实测，待定（#2436）。 */
 const SLOP = 3
 
 type Placed = { mark: TimescaleMark; index: number; box: { left: number; top: number; right: number; bottom: number } }
