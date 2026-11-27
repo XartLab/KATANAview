@@ -4,13 +4,26 @@
 // （_evaluate_rule、_evaluate_ladder、_evaluate_volume_delta、_evaluate_sector_rule、date 规则的评估）、backend/app/services/sector_monitor.py 的
 // 窗口涨幅（_window_change、历史留 31 分钟、容差 90 秒）、backend/app/services/quote_service.py 的 _update_volume_delta（相邻两张快照的成交量差）、
 // backend/app/services/abnormal_moves.py 的 build_intraday（盘中异动的优先级与分类）；Python 译成 TypeScript。
-// Copyright (c) 2026 shy3130 (tick-stock-panel contributors); MIT，全文见 ashare-rules.ts 的文件头。
+// 原许可证（上游 LICENSE 原文）：
+//   MIT License
+//   Copyright (c) 2026 tick-stock-panel contributors
+//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+//   documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+//   rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+//   persons to whom the Software is furnished to do so, subject to the following conditions:
+//   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+//   Software.
+//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+//   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+//   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+//   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
 // 跟 TSP 不一样的地方：
 // - 输入是 cn.snapshot 加涨停池的行（MarketRow），不是 polars 的 enriched 表；板块涨幅直接取板块表的值（cn.fundFlow），TSP 是按成分求平均，
 //   所以没有「有效成分 ≥5 只且覆盖 ≥80%」这一关（上游给的就是板块自己的涨幅）。
 // - 一轮里同一条规则命中超过 5 只时合成一条（TSP 只有轮询放量与策略类这样做；全市场规则第一轮就可能命中上百只，这里一律合并），
-//   冷却期仍按每只各记一份，下一轮同样的几只不会再报。
+//   冷却期仍按每只各记一份，下一轮同样的几只不会再报；合并的那条另有一份按规则的冷却（TSP monitor.py:1629 的 _volume_delta_batch 键，只轮询放量有，
+//   这里套在所有合并上），冷却期里不再出合并消息。
 // - 异动类（cn.changes）是一行一件事，不是状态：新出现的行才报；服务重启时已有的行不补报（只认引擎起来之后、规则生效之后发生的）。
 // - 判定只管「命中了什么」；推送的文字由服务拼（服务端目前只有中文一版）。
 
@@ -117,7 +130,7 @@ export type AshareHit = {
 
 export type AshareEngine = {
   evaluate(rules: readonly AshareRule[], input: AshareInput): AshareHit[]
-  /** 规则改了、删了：它的冷却、边缘、已见的异动都忘掉。 */
+  /** 规则改了、删了：它的冷却与板块的边缘状态忘掉（已见的异动是各规则共用的，不忘；旧行靠规则的 armedAt 挡住）。 */
   reset(ruleId: string): void
 }
 
@@ -209,9 +222,14 @@ export function createAshareEngine(): AshareEngine {
     extra: Partial<Extract<HitDetail, { kind: 'batch' }>> = {},
   ): AshareHit[] {
     const fresh = candidates.filter((item) => !cooling(rule, [rule.id, item.symbol, item.type].join(sep), at))
-    for (const item of fresh) lastFire.set([rule.id, item.symbol, item.type].join(sep), at)
     const base = { ruleId: rule.id, ruleName: rule.name, severity: rule.severity, at }
-    if (fresh.length > BATCH_OVER)
+    // 合并的那条自己有冷却（TSP monitor.py:1629 的 (rule_id, "_volume_delta_batch", "volume_delta") 键）：全市场放量时每一轮总有新的一批票过线，
+    // 只按每只票记冷却的话合并消息每轮都出。被它压住的这一轮，票不记冷却：冷却期过后还在放量的照样报。
+    const batchKey = [rule.id, '_batch', batchOf].join(sep)
+    if (fresh.length > BATCH_OVER && cooling(rule, batchKey, at)) return []
+    for (const item of fresh) lastFire.set([rule.id, item.symbol, item.type].join(sep), at)
+    if (fresh.length > BATCH_OVER) {
+      lastFire.set(batchKey, at)
       return [
         {
           ...base,
@@ -229,6 +247,7 @@ export function createAshareEngine(): AshareEngine {
           },
         },
       ]
+    }
     return fresh.map((item) => ({
       ...base,
       symbol: item.symbol,

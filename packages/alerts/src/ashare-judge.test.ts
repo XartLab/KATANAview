@@ -315,6 +315,51 @@ describe('轮询放量（相邻两张快照的差）', () => {
     expect((hits[0]!.detail as { names: string[] }).names[0]).toBe('名S7')
   })
 
+  it('合并的那条自己有冷却：冷却期里每轮都有新的一批票过线，也只出一条合并消息（TSP monitor.py:1629 的 _volume_delta_batch 键；独立审 #2399 的复现）', () => {
+    const engine = createAshareEngine()
+    const one = rule1() // 冷却期默认 300 秒
+    const symbols = Array.from({ length: 60 }, (_, index) => `S${index}`)
+    let totals = symbols.map(() => 1000)
+    engine.evaluate(
+      [one],
+      snap(
+        T0,
+        symbols.map((symbol, index) => lots(symbol, totals[index]!, 5e8)),
+      ),
+    )
+    const batches: number[] = []
+    for (let round = 1; round <= 6; round++) {
+      // 每轮换另外 10 只放量，每只增量 20000 手
+      totals = totals.map((total, index) => (Math.floor(index / 10) === round - 1 ? total + 20000 : total + 1))
+      const at = T0 + MINUTE * round
+      const hits = engine.evaluate(
+        [one],
+        snap(
+          at,
+          symbols.map((symbol, index) => lots(symbol, totals[index]!, 5e8)),
+        ),
+      )
+      batches.push(hits.length)
+    }
+    // 第 1 轮 10:01 出一条；10:02 到 10:05 在冷却里（不足 300 秒）；10:06 过了冷却，出第二条。
+    expect(batches).toEqual([1, 0, 0, 0, 0, 1])
+  })
+
+  it('合并被冷却压住的那一轮，这些票不记冷却：冷却期过后还在放量的照样报', () => {
+    const engine = createAshareEngine()
+    const one = rule1()
+    const symbols = Array.from({ length: 8 }, (_, index) => `S${index}`)
+    const at = (minutes: number, total: number) =>
+      snap(
+        T0 + MINUTE * minutes,
+        symbols.map((symbol) => lots(symbol, total, 5e8)),
+      )
+    engine.evaluate([one], at(0, 1000))
+    expect(engine.evaluate([one], at(1, 21000))).toHaveLength(1)
+    expect(engine.evaluate([one], at(2, 41000))).toHaveLength(0)
+    expect(engine.evaluate([one], at(7, 61000))).toHaveLength(1)
+  })
+
   it('基础过滤：价格、成交额、总市值、剔除 ST（TSP test_volume_delta_basic_filter_*）', () => {
     const engine = createAshareEngine()
     const one = rule1({
