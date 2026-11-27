@@ -3,6 +3,7 @@ import '../../styles/journal.css'
 import '../../styles/replay-trading.css'
 import { useLingui } from '@lingui/react/macro'
 import { usePanelHost } from '../kit/host'
+import { manualTradingBlocked, manualTradingText } from '../kit/manual-trading'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { useTrading } from '../kit/use-trading'
@@ -38,6 +39,18 @@ function ReplayTradingContent({ ctx }: { ctx: PanelContext }) {
           </p>
         </PanelState>
         <PausedList accounts={paused} replaying={false} />
+      </div>
+    )
+  // A 股回放只看（#2396）：公开数据没有逐笔、网关也不收 A 股手动单，不给开账户的表单
+  if (manualTradingBlocked(trading.instrument))
+    return (
+      <div className="kc-rt">
+        <PanelState tag={t`只看`} title={manualTradingText()}>
+          <p>
+            {t`A 股回放按 K 线一根一根走，没有逐笔，只看行情与盘面，不开回放账户、不下单。要练下单，换加密货币的品种回放。`}
+          </p>
+        </PanelState>
+        <PausedList accounts={paused} replaying />
       </div>
     )
   return (

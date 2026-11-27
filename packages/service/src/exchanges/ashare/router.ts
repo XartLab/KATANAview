@@ -8,6 +8,7 @@
 // 请求时才查路由，不在 open 时定死：一个时钟上的数据源对象建一次，路由怎么变它都不用重建。
 
 import { withAdjustment } from '@katanaview/market/adjust'
+import { withHistoryReplay } from '@katanaview/market/history-replay'
 import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { WireError, type Capability, type Reason, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/source'
@@ -28,6 +29,7 @@ import {
   type RouteRow,
   type RoutingStore,
 } from './routing.ts'
+import { ashareReplayBars } from './replay.ts'
 import { ASHARE_VENUES } from './symbols.ts'
 
 /** 设置页与 HTTP 接口用的路由控制：读矩阵，选源。 */
@@ -114,6 +116,8 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         ),
       }
     }
+    // 回放靠 K 线（日线 / 分钟线）：K 线没配好回放也没有，原因同 K 线的。
+    capabilities.replay = capabilities.bars.ok ? { ok: true } : { ok: false, reason: capabilities.bars.reason }
     const routed = routingMatrix(providers(), store.choices())
       .filter((row) => row.effective !== DEFAULT_ROUTE)
       .map((row): Message => {
@@ -146,7 +150,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     },
   }
 
-  return {
+  const adapter: AshareRouter = {
     info,
     routing,
     watch(listener) {
@@ -226,6 +230,19 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
           return subscribeQuotes(refs, onQuotes)
         },
         query: options.query,
+      }
+    },
+  }
+
+  // 回放（#2396，决策记录 0031）：同一份取数，K 线按回放时钟截断（replay.ts）。没有逐笔，所以按柱走；
+  // 目录照实时的，行情快照是现在的、不是回放那一刻的，回放里不给；数据集（query）不在回放里：面板按回放日期自己带 date 取（前端 analysis/replay-date.ts）。
+  return {
+    ...adapter,
+    replay: (clock) => {
+      const { feed, directory } = adapter.open(clock)
+      return {
+        feed: withHistoryReplay(feed!, clock, { finest: () => 'M1', bars: ashareReplayBars() }),
+        directory: async () => ({ instruments: (await directory!()).instruments, quotes: new Map() }),
       }
     },
   }

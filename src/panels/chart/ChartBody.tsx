@@ -1652,7 +1652,7 @@ function ChartBadges({
   if (notes.length === 0 && !replaying) return null
   return (
     <div className="kc-chart-badges" role="status" ref={onRoot}>
-      <ReplayStatus panelId={ctx.instance.id} zone={zone} />
+      <ReplayStatus panelId={ctx.instance.id} zone={zone} symbol={ctx.instance.symbol} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
       ))}

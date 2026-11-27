@@ -58,6 +58,10 @@ msgctxt "tooltip"
 msgid "0.04 是万四"
 msgstr "0.04 means 4 per 10,000"
 
+#: src/panels/replay-trading/ReplayTradingBody.tsx
+msgid "A 股回放按 K 线一根一根走，没有逐笔，只看行情与盘面，不开回放账户、不下单。要练下单，换加密货币的品种回放。"
+msgstr ""
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
 msgid "一次平仓对一次开仓算一笔"
@@ -285,6 +289,10 @@ msgstr "Reverse"
 msgctxt "tooltip"
 msgid "发起回放的那张图的品种"
 msgstr "Instrument of the chart that started the replay"
+
+#: src/panels/replay-trading/ReplayTradingBody.tsx
+msgid "只看"
+msgstr ""
 
 #: src/panels/replay-trading/SetupForm.tsx
 msgctxt "tooltip"

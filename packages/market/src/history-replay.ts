@@ -29,6 +29,12 @@ export type HistoryReplayOptions = {
   tradesFrom?: (symbol: string) => { time: number; text: Text } | null
   /** 墙钟（测试注入）：回放追到现在时，还没定下来的那几秒不读。 */
   wall?: () => number
+  /**
+   * 数据源自己把 K 线截在回放时刻（#2396）：交易时段不连续、柱不按 UTC 整点对齐的品种（A 股：日柱 15:00 收、60 分钟柱 09:30 起、午休、
+   * 公开分钟线只有最近几百根）用，上面那套「日 → 时 → 分 → 秒」的合成梯子套不上。给了它，getBars 与订阅都走它：
+   * request.end 已经截到不晚于回放时刻；返回的柱必须都已收盘，正在走的那一根要么由已收盘的更细的柱合成、要么不给。
+   */
+  bars?: (input: { feed: ServedFeed; request: BarsRequest; at: number }) => Promise<Bar[]>
 }
 
 /** 订阅多久看一次回放时钟：同服务回放时最勤的定时（clock.ts 的 REPLAY_TICK_MS）。 */
@@ -107,6 +113,7 @@ export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options:
     if (!frame) throw new Error(`不认得这个周期：${request.interval}`)
     const end = Math.min(request.end ?? at, at)
     if (request.start !== undefined && request.start > end) return []
+    if (options.bars) return options.bars({ feed, request: { ...request, end }, at })
     const bars = await feed.getBars({ ...request, end })
     request.signal.throwIfAborted()
     // 回放时刻所在的那一根（开盘不晚于回放时刻、还没收盘）：数据源给的是整根，换成截到回放时刻合出来的；

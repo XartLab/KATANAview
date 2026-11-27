@@ -169,7 +169,8 @@ export function ashareInfo(): SourceInfo {
   capabilities.depth = unsupported(
     /*i18n*/ { id: 'service.ashare.noDepth', message: 'A 股公开数据这一版还没接订单簿（腾讯快照只有五档）' },
   )
-  capabilities.replay = unsupported(/*i18n*/ { id: 'service.ashare.noReplay', message: 'A 股公开数据这一版还没接回放' })
+  // 回放：只有 K 线、按柱走（没有逐笔，replay.ts）；组合层（router.ts）按 K 线的路由把它定成可用或不可用。
+  capabilities.replay = { ok: true }
   capabilities.account = unsupported(
     /*i18n*/ { id: 'service.ashare.noAccount', message: 'A 股公开数据只有行情，没有账户' },
   )

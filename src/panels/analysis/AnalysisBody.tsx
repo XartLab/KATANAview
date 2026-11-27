@@ -23,6 +23,7 @@ import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 import { TileLack } from './TileLack'
 import { useViewSource } from './view-source'
+import { useReplayTradeDate } from './replay-date'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../i18n/problem'
 import { watchlistName } from '../kit/watchlist-name'
@@ -55,6 +56,7 @@ export function AnalysisBody({
   // 加载超过 10 秒点「重试」：attempt 加一，surface 换 key 整块重建，所有函数重新求值、query 重新发出，旧请求随卸载中止（照全部价格、图表的重试写法）。
   const [attempt, setAttempt] = useState(0)
   const replay = useReplay()
+  const replayDate = useReplayTradeDate(ctx.instance.id)
   const service = useServiceSources()
   // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，定义也跟着按新语言取（见下面的 memo 依赖）。
   const { i18n: lingui, t } = useLingui()
@@ -134,8 +136,8 @@ export function AnalysisBody({
       interval: String(ctx.settings.interval),
       count: Number(ctx.settings.count),
       sector: String(ctx.settings.sector),
-      // 没选交易日写 null：query 的参数里丢掉它，数据集按默认（最近一个交易日）取。
-      tradeDate: ctx.settings.tradeDate ? String(ctx.settings.tradeDate) : null,
+      // 没选交易日写 null：query 的参数里丢掉它，数据集按默认（最近一个交易日）取。A 股回放跟着走时是回放那一天（replay-date.ts）。
+      tradeDate: replayDate ?? (ctx.settings.tradeDate ? String(ctx.settings.tradeDate) : null),
     }),
     [
       ctx.instance.symbol,
@@ -144,6 +146,7 @@ export function AnalysisBody({
       ctx.settings.count,
       ctx.settings.sector,
       ctx.settings.tradeDate,
+      replayDate,
     ],
   )
 
@@ -199,6 +202,15 @@ export function AnalysisBody({
             ? t`这份工具要的数据集 ${missing} 由「${known.source}」提供，在连接窗里打开它。`
             : t`本机服务的连接里没有这个数据集。`}
         </p>
+      </PanelState>
+    )
+  }
+  // A 股回放跟着走时，不按交易日取的 A 股数据集（实时榜、涨停池现况……）只有现在的，回到不了那一刻：照实说，不拿现在的当回放的显示（#2396）
+  if (replayDate !== null && !keys.has('tradeDate') && [...tool.datasets].some((id) => id.startsWith('cn.'))) {
+    if (compact) return <TileLack tag={t`回放中`} text={t`这一格只有现在的数据，不随回放走`} />
+    return (
+      <PanelState tag={t`回放中`} title={t`「${tool.name}」只有现在的数据`}>
+        <p>{t`A 股回放时，只有能选交易日的工具会回到回放那一天；这个工具按现在的行情算，没法回到那一刻，回放期间不显示，免得把现在的数当成回放的。追上现在或退出回放后恢复。`}</p>
       </PanelState>
     )
   }

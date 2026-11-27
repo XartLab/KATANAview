@@ -2188,11 +2188,6 @@ msgstr "China A-share public data does not provide this data"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
-msgid "service.ashare.noReplay"
-msgstr "Replay is not connected to China A-share public data in this version"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.noDepth"
 msgstr "The order book is not connected to China A-share public data in this version (Tencent snapshots have only five levels)"
 

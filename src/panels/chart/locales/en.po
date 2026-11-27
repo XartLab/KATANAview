@@ -11234,12 +11234,15 @@ msgstr "There are no ticks at this start: replay trading will be estimated from 
 msgid "这张图上的数据源、指标和绘图。"
 msgstr "Data source, indicators and drawings on this chart."
 
-#. placeholder {0}: clockText(replayTime(replay, now), zone)
-#. placeholder {1}: zoneShort(zone)
 #: src/panels/chart/ReplayStatus.tsx
 msgctxt "tooltip"
-msgid "这张图在回放：K 线按回放时刻（{0} {1}）走，不是实时行情"
-msgstr "This chart is in replay: candles follow the replay time ({0} {1}), not the live market"
+msgid "这张图在回放：K 线按回放时刻（{time}）走，不是实时行情"
+msgstr ""
+
+#: src/panels/chart/ReplayStatus.tsx
+msgctxt "tooltip"
+msgid "这张图在回放：K 线按回放时刻（{time}）走，不是实时行情。A 股没有逐笔，一根柱收盘后才出现，正在走的那根由更细的已收盘的柱合成；回放只看，不下单"
+msgstr ""
 
 #: src/panels/chart/adjust-mode.ts
 msgid "这张图的柱从逐笔建，没有复权"

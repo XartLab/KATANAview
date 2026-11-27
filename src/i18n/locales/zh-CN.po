@@ -2188,11 +2188,6 @@ msgstr "A 股公开数据没有这项数据"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
-msgid "service.ashare.noReplay"
-msgstr "A 股公开数据这一版还没接回放"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.noDepth"
 msgstr "A 股公开数据这一版还没接订单簿（腾讯快照只有五档）"
 

@@ -36,7 +36,7 @@ async function connect(options: Omit<AshareOptions, 'endpoints'> = {}, at = EVEN
 const paths = (prefix: string) => fake!.requests.filter((path) => path.startsWith(prefix))
 
 describe('能力声明', () => {
-  it('一个连接供沪、深、北三个交易所；K 线只列原生周期（不合成）；逐笔、订单簿、回放写明还没有', () => {
+  it('一个连接供沪、深、北三个交易所；K 线只列原生周期（不合成）；回放按柱走；逐笔、订单簿写明还没有', () => {
     const info = ashareInfo()
     expect(info.venues).toEqual(['XSHG', 'XSHE', 'BJSE'])
     expect(info.capabilities.bars).toEqual({
@@ -46,7 +46,33 @@ describe('能力声明', () => {
     })
     expect(info.capabilities.quotes?.ok).toBe(true)
     expect(info.capabilities.trades?.ok).toBe(false)
-    expect(textOf(info.capabilities.replay?.reason?.text ?? '')).toContain('回放')
+    expect(info.capabilities.replay).toEqual({ ok: true })
+  })
+})
+
+describe('回放（#2396）', () => {
+  const clockAt = (time: number): ServiceClock => ({ now: () => time, every: () => () => {} })
+
+  it('回放到 10-22 的 10:30：日线停在那一天，当天那根只含 10:30 之前收盘的分钟柱；不给回放时刻之后的柱', async () => {
+    const source = await connect()
+    const replayAt = utc('2026-10-22T02:30:00') // 北京 10:30
+    const replay = ashareAdapter({ endpoints: fake!.endpoints, now: () => EVENING }).replay!(clockAt(replayAt))
+    const request = { symbol: '300750.XSHE', end: replayAt, limit: 5, signal }
+    const days = await replay.feed!.getBars({ ...request, interval: 'D' })
+    const minutes = await source.feed!.getBars({
+      ...request,
+      interval: 'M5',
+      start: utc('2026-10-22T01:30:00'),
+      limit: 400,
+    })
+    const before = minutes.filter((bar) => bar.time + 5 * 60_000 <= replayAt)
+    expect(before.length).toBeGreaterThan(0)
+    expect(days.at(-1)!.time).toBe(utc('2026-10-22T00:00:00'))
+    expect(days.at(-1)!.volume).toBe(before.reduce((sum, bar) => sum + bar.volume, 0))
+    const m5 = await replay.feed!.getBars({ ...request, interval: 'M5', limit: 400 })
+    expect(Math.max(...m5.map((bar) => bar.time))).toBeLessThan(replayAt)
+    // 回放里没有行情快照：是现在的，不是那一刻的
+    expect((await replay.directory!()).quotes.size).toBe(0)
   })
 })
 

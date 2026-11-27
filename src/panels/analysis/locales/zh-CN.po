@@ -82,6 +82,11 @@ msgstr "{table}里 {row} 的{label}{word} {slot}"
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
 
+#. placeholder {0}: tool.name
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "「{0}」只有现在的数据"
+msgstr "「{0}」只有现在的数据"
+
 #. placeholder {0}: item.name
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "「{0}」还没接上"
@@ -102,6 +107,10 @@ msgstr "「{name}」的说明"
 #: src/panels/analysis/ViewSwitch.tsx
 msgid "「{tool}」的画法"
 msgstr "「{tool}」的画法"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "A 股回放时，只有能选交易日的工具会回到回放那一天；这个工具按现在的行情算，没法回到那一刻，回放期间不显示，免得把现在的数当成回放的。追上现在或退出回放后恢复。"
+msgstr "A 股回放时，只有能选交易日的工具会回到回放那一天；这个工具按现在的行情算，没法回到那一刻，回放期间不显示，免得把现在的数当成回放的。追上现在或退出回放后恢复。"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "Agent"
@@ -322,6 +331,10 @@ msgstr "回到视图"
 msgctxt "tooltip"
 msgid "回到视图"
 msgstr "回到视图"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "回放中"
+msgstr "回放中"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "在"
@@ -786,6 +799,10 @@ msgstr "还没有：先复制一份内置工具"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "还没有明天要验证的条件。"
 msgstr "还没有明天要验证的条件。"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "这一格只有现在的数据，不随回放走"
+msgstr "这一格只有现在的数据，不随回放走"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "这一格的组件"
