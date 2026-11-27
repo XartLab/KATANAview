@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { simulateStrategy, type StrategyBar, type StrategyIntentInput, type StrategySettings } from './strategy-sim.ts'
+import {
+  simulateStrategy,
+  type AshareSettings,
+  type StrategyBar,
+  type StrategyIntentInput,
+  type StrategySettings,
+} from './strategy-sim.ts'
 
 // 每根量 1000、开盘价就是给的数：市价单在下一根开盘一口吃完（B2 的开盘点分到 250，够 1 手）。
 const bars = (opens: number[], closes = opens): StrategyBar[] =>
@@ -171,5 +177,143 @@ describe('脚本策略的成交（意图 → 回放撮合）', () => {
     expect(result.skipped.at(-1)).toEqual({ bar: 399, reason: 'unfilled' })
     // 每根最多一张在场的委托：400 根、399 次反手在毫秒级跑完（撤单前是平方增长，几秒）。
     expect(performance.now() - started).toBeLessThan(2000)
+  })
+})
+
+// A 股约束（S8–S12，#2170）。日线：每根一天，量够大；涨跌停价由测试直接给（调用方从 rules.ts 算好交进来）。
+describe('A 股成交约束', () => {
+  const DAY = 86_400_000
+  const day = (opens: number[], closes = opens): StrategyBar[] =>
+    opens.map((open, index) => ({
+      time: index * DAY,
+      open,
+      high: Math.max(open, closes[index]),
+      low: Math.min(open, closes[index]),
+      close: closes[index],
+      volume: 1_000_000,
+    }))
+  const FEES = { commissionRate: 0.00025, commissionMin: 5, stampRate: 0.0005, transferRate: 0.00001 }
+  const ashare = (count: number, patch: Partial<AshareSettings> = {}): AshareSettings => ({
+    settlement: 'T+1',
+    lot: { min: 100, step: 100 },
+    limits: Array.from({ length: count }, () => null),
+    days: Array.from({ length: count }, (_, at) => at),
+    fees: { commissionRate: 0, commissionMin: 0, stampRate: 0, transferRate: 0 },
+    ...patch,
+  })
+  const settings = (count: number, patch: Partial<AshareSettings> = {}): StrategySettings => ({
+    ...SETTINGS,
+    initialCapital: 1_000_000,
+    qtyValue: 100,
+    ashare: ashare(count, patch),
+  })
+
+  it('S9：开盘在涨停价上，进场买单撤掉，不拖到以后的日子', () => {
+    const limits = [null, { up: 11, down: 9 }, { up: 12, down: 10 }, { up: 13, down: 11 }]
+    const result = simulateStrategy(day([10, 11, 11.5, 11.8]), [entry(0, 1)], settings(4, { limits }))
+    expect(result.trades).toEqual([])
+    expect(result.fills).toEqual([])
+    expect(result.skipped).toEqual([{ bar: 1, reason: 'limit-up' }])
+  })
+
+  it('S9：开盘低于涨停价（盘中才封）正常成交', () => {
+    const limits = [null, { up: 11, down: 9 }, { up: 12, down: 10 }]
+    const result = simulateStrategy(day([10, 10.5, 11], [10, 11, 11]), [entry(0, 1)], settings(3, { limits }))
+    expect(result.trades).toMatchObject([{ entryBar: 1, entryPrice: 10.5, quantity: 100 }])
+  })
+
+  it('S10：开盘在跌停价上卖不掉，留到下一根；记进 blocks', () => {
+    const limits = [null, { up: 11, down: 9 }, { up: 10, down: 8 }, { up: 9, down: 8 }, { up: 9.5, down: 7.5 }]
+    // 第 0 根收盘进、第 1 根开盘买；第 2 根收盘出场意图 → 第 3 根开盘 8 ≤ 跌停 8 卖不掉；第 4 根开盘 8.5 卖出。
+    const result = simulateStrategy(
+      day([10, 10, 9, 8, 8.5, 8.5]),
+      [entry(0, 1), { bar: 2, kind: 'closeAll' }],
+      settings(6, { limits: [...limits, null] }),
+    )
+    expect(result.blocks).toEqual([{ bar: 3, reason: 'limit-down' }])
+    expect(result.trades).toMatchObject([{ entryBar: 1, exitBar: 4, exitPrice: 8.5, open: false }])
+  })
+
+  it('S11：T+1，当天买入的当天不能卖，下一个交易日第一根卖出', () => {
+    // 分钟线，两天各三根：第 0 根收盘进场意图、第 1 根（第一天）买入，第 1 根收盘出场意图 → 第 2 根同一天要卖，T+1 拦下，第 3 根（第二天）卖出。
+    const minute: StrategyBar[] = [10, 10, 10.2, 10.4, 10.5, 10.6].map((open, index) => ({
+      time: index * 60_000,
+      open,
+      high: open + 0.1,
+      low: open - 0.1,
+      close: open,
+      volume: 1_000_000,
+    }))
+    const days = [0, 0, 0, 1, 1, 1]
+    const intents = [entry(0, 1), { bar: 1, kind: 'closeAll' } as const]
+    const on = simulateStrategy(minute, intents, settings(6, { days }))
+    expect(on.trades).toMatchObject([{ entryBar: 1, exitBar: 3, exitPrice: 10.4 }])
+    expect(on.blocks).toEqual([{ bar: 2, reason: 't1' }])
+    // 关掉 A 股约束：下一根（同一天）就卖。
+    const off = simulateStrategy(minute, intents, { ...settings(6, { days }), ashare: undefined })
+    expect(off.trades).toMatchObject([{ entryBar: 1, exitBar: 2, exitPrice: 10.2 }])
+    expect(off.blocks).toEqual([])
+  })
+
+  it('S11：T+0 的品种（转债、部分基金）当天能卖', () => {
+    const minute: StrategyBar[] = [10, 10, 10.2, 10.4].map((open, index) => ({
+      time: index * 60_000,
+      open,
+      high: open,
+      low: open,
+      close: open,
+      volume: 1_000_000,
+    }))
+    const result = simulateStrategy(
+      minute,
+      [entry(0, 1), { bar: 1, kind: 'closeAll' }],
+      settings(4, { settlement: 'T+0', days: [0, 0, 0, 0] }),
+    )
+    expect(result.trades).toMatchObject([{ exitBar: 2 }])
+    expect(result.blocks).toEqual([])
+  })
+
+  it('S8：按 100 股取整（权益百分比折出 1234 股 → 1200），不到 100 股不下单；不做空', () => {
+    const result = simulateStrategy(day([10, 10, 10]), [entry(0, 1)], {
+      ...settings(3),
+      initialCapital: 12_345,
+      qtyType: 'percent_of_equity',
+      qtyValue: 100,
+    })
+    expect(result.trades[0].quantity).toBe(1200)
+    const small = simulateStrategy(day([10, 10]), [entry(0, 1)], {
+      ...settings(2),
+      initialCapital: 900,
+      qtyType: 'cash',
+      qtyValue: 900,
+    })
+    expect(small.trades).toEqual([])
+    expect(small.skipped).toEqual([{ bar: 0, reason: 'zero-qty' }])
+    const short = simulateStrategy(day([10, 10]), [entry(0, -1)], settings(2))
+    expect(short.trades).toEqual([])
+    expect(short.skipped).toEqual([{ bar: 0, reason: 'no-short' }])
+  })
+
+  it('S8：科创板 200 股起、1 股递增', () => {
+    const result = simulateStrategy(day([10, 10, 10]), [entry(0, 1)], {
+      ...settings(3, { lot: { min: 200, step: 1 } }),
+      qtyType: 'cash',
+      qtyValue: 2_555,
+    })
+    expect(result.trades[0].quantity).toBe(255)
+  })
+
+  it('S12：佣金每笔最低 5 元、过户费双向、印花税只卖出收；三项合计就是这笔的手续费', () => {
+    // 买 1000 股 @10 = 10000 元：佣金 max(5, 2.5) = 5、过户 0.1；卖 1000 股 @12 = 12000 元：佣金 5、过户 0.12、印花税 6。
+    const result = simulateStrategy(day([10, 10, 12, 12]), [entry(0, 1), { bar: 1, kind: 'closeAll' }], {
+      ...settings(4, { fees: FEES }),
+      qtyValue: 1000,
+    })
+    const [trade] = result.trades
+    expect(trade.commission).toBeCloseTo(5 + 0.1 + 5 + 0.12 + 6, 10)
+    expect(result.costs.commission).toBeCloseTo(10, 10)
+    expect(result.costs.transfer).toBeCloseTo(0.22, 10)
+    expect(result.costs.stamp).toBeCloseTo(6, 10)
+    expect(trade.pnl).toBeCloseTo(2000 - 16.22, 10)
   })
 })
