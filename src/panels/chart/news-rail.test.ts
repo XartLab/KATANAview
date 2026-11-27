@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { NewsRow } from '../kit/news-data'
-import { groupByImpact, railParams, setNewsNote, setRailTarget, type RailTarget } from './news-rail'
+import {
+  daysParams,
+  groupByImpact,
+  railParams,
+  remainingCount,
+  setNewsNote,
+  setRailTarget,
+  type RailTarget,
+} from './news-rail'
 
 const day: RailTarget = {
   kind: 'day',
@@ -32,6 +40,18 @@ describe('事件栏的查询参数（#2189）', () => {
       tradeDateFrom: '2026-11-24',
       tradeDateTo: '2026-11-26',
     })
+  })
+  it('「另有 N 条」：news.days 的查询用同一份条件（起止日期、过滤），总数减去已取的；数不出来是 null', () => {
+    expect(daysParams({ ...day, to: '2026-11-26' }, { impact: '公告' })).toEqual({
+      symbol: '605990.XSHG',
+      market: 'cn',
+      tradeDateFrom: '2026-11-24',
+      tradeDateTo: '2026-11-26',
+      impact: '公告',
+    })
+    expect(remainingCount(2300, 2000)).toBe(300)
+    expect(remainingCount(2000, 2000)).toBeNull()
+    expect(remainingCount(1999, 2000)).toBeNull()
   })
   it('设定与清除不抛错（没变不通知）', () => {
     setRailTarget('t', day)

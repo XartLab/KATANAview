@@ -2,6 +2,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { formatHourMinute, formatMonthDayMinute } from '../../time/format'
 import {
@@ -17,9 +18,17 @@ import type { PanelContext } from '../kit/types'
 import { useNewsProvider } from '../kit/use-news-provider'
 import { useChartZone } from '../kit/chart-zone'
 import { liveCharts } from './live-charts'
-import { groupByImpact, railParams, setRailTarget, useRailTarget, type RailTarget } from './news-rail'
+import {
+  daysParams,
+  groupByImpact,
+  railParams,
+  remainingCount,
+  setRailTarget,
+  useRailTarget,
+  type RailTarget,
+} from './news-rail'
 import { chartPrecision } from './LiveChart'
-import { impactOrder, signedPercent } from './news-marks'
+import { impactOrder, parseNewsDays, signedPercent } from './news-marks'
 import { rangeTooLong } from './range-stats'
 import { useNewsMeta } from '../kit/use-news-meta'
 import { RangeSummary } from './RangeSummary'
@@ -31,6 +40,9 @@ import { RangeSummary } from './RangeSummary'
 type Loaded =
   | { key: string; status: 'ready'; rows: NewsRow[]; more: boolean }
   | { key: string; status: 'error'; reason: string }
+
+/** 取失败后多久自己再试（毫秒）：同 K 线上标记的 RETRY_MS（use-news-marks.ts），也同热门榜（watchlist/use-hot-data.ts）。 */
+const RETRY_MS = 30_000
 
 const reasonOf = (error: unknown, fallback: string): string => {
   const text = (error as { reason?: { text?: unknown } } | null)?.reason?.text
@@ -79,6 +91,8 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
   const meta = useNewsMeta()
   const key = `${source}|${JSON.stringify(railParams(target, filter))}`
   const [loaded, setLoaded] = useState<Loaded | null>(null)
+  // 取失败后点「重试」：数字变了整个重取。
+  const [epoch, setEpoch] = useState(0)
   const bodyRef = useRef<HTMLDivElement>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const currentProvider = useEffectEvent(() => provider)
@@ -99,6 +113,7 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
           setLoaded({ key, status: 'error', reason: reasonOf(error, t`取数失败，服务没有说原因`) })
+          timer = setTimeout(load, RETRY_MS)
         })
     }
     load()
@@ -108,7 +123,7 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
     }
     // target、filter 已在 key 里
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, key, tooLong])
+  }, [source, key, tooLong, epoch])
 
   const current = loaded?.key === key ? loaded : null
   const dates = target.from === target.to ? target.from : `${target.from} ~ ${target.to}`
@@ -153,7 +168,10 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
           </p>
         ) : current.status === 'error' ? (
           <p className="kc-news-note" role="alert">
-            {current.reason}
+            {current.reason}{' '}
+            <Button variant="link" size="sm" onClick={() => setEpoch((value) => value + 1)}>
+              {t`重试`}
+            </Button>
           </p>
         ) : current.rows.length === 0 ? (
           <p className="kc-news-note">{isRange ? <Trans>这段区间没有新闻</Trans> : <Trans>这一天没有新闻</Trans>}</p>
@@ -172,7 +190,7 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
                 </ul>
               </section>
             ))}
-            {current.more && <MoreNote />}
+            {current.more && <MoreNote target={target} filter={filter} loaded={current.rows.length} />}
           </>
         ) : (
           <ul className="kc-news-list">
@@ -181,7 +199,7 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
             ))}
             {current.more && (
               <li>
-                <MoreNote />
+                <MoreNote target={target} filter={filter} loaded={current.rows.length} />
               </li>
             )}
           </ul>
@@ -191,10 +209,35 @@ function RailBody({ ctx, target }: { ctx: PanelContext; target: RailTarget }) {
   )
 }
 
-function MoreNote() {
+/** 还有没取的：写另有多少条（news.days 数出的总数减去已取的；数不出来就只写「还有更多没取」），最多取 RAIL_MAX_ROWS 条。 */
+function MoreNote({ target, filter, loaded }: { target: RailTarget; filter: Record<string, string>; loaded: number }) {
+  const provider = useNewsProvider('news.days')
+  const [total, setTotal] = useState<{ key: string; count: number } | null>(null)
+  const key = `${provider?.source}|${JSON.stringify(daysParams(target, filter))}`
+  const currentProvider = useEffectEvent(() => provider)
+  useEffect(() => {
+    const controller = new AbortController()
+    currentProvider()
+      ?.query('news.days', daysParams(target, filter), controller.signal)
+      .then((table) => {
+        if (!controller.signal.aborted)
+          setTotal({ key, count: parseNewsDays(table.rows).reduce((sum, day) => sum + day.total, 0) })
+      })
+      .catch(() => {})
+    return () => controller.abort()
+    // target、filter 已在 key 里
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  const rest = total?.key === key ? remainingCount(total.count, loaded) : null
   return (
     <p className="kc-news-note">
-      <Trans>还有更多没取（最多取 {RAIL_MAX_ROWS} 条），请加上影响类型或方向的过滤</Trans>
+      {rest === null ? (
+        <Trans>还有更多没取（最多取 {RAIL_MAX_ROWS} 条），请加上影响类型或方向的过滤</Trans>
+      ) : (
+        <Trans>
+          另有 {rest} 条没取（最多取 {RAIL_MAX_ROWS} 条），请加上影响类型或方向的过滤
+        </Trans>
+      )}
     </p>
   )
 }

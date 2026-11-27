@@ -36,6 +36,14 @@ export function railParams(target: RailTarget, filter: Record<string, string>): 
     : { ...base, tradeDateFrom: target.from, tradeDateTo: target.to, ...filter }
 }
 
+/** 同一份条件的 news.days 查询（数出这一段一共多少条，事件栏取不全时写「另有 N 条」）；条数与同参数的 /api/feed 相等（运行器 parseDays 的注释）。 */
+export function daysParams(target: RailTarget, filter: Record<string, string>): Record<string, unknown> {
+  return { symbol: target.symbol, market: target.market, tradeDateFrom: target.from, tradeDateTo: target.to, ...filter }
+}
+
+/** 总数比已取的多多少；不比已取的多（刷新时两次取数之间差了一点）数不出来，是 null。 */
+export const remainingCount = (total: number, loaded: number): number | null => (total > loaded ? total - loaded : null)
+
 const targets = new Map<string, RailTarget>()
 const listeners = new Set<() => void>()
 const emit = () => {
