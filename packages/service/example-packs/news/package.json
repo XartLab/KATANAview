@@ -58,6 +58,10 @@
         {
           "id": "feed",
           "file": "./tools/feed.json"
+        },
+        {
+          "id": "day-events",
+          "file": "./tools/day-events.json"
         }
       ],
       "boards": [
