@@ -2795,7 +2795,7 @@ msgstr "KATANA built-in analysis tool · listed stocks ranked by net buying (fea
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-hot-overview.reference"
-msgstr ""
+msgstr "Built-in KATANA analysis tool · Shanghai index minute line with per-minute turnover; sector moves are flagged at the minute they happen (sector, change, leader stock), click a flag to link the sector (method follows the TDX online manual 7-2 sector attack chart)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2870,17 +2870,17 @@ msgstr "Built-in KATANA analysis tool · stocks whose close today is a 100-tradi
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-top-concepts.reference"
-msgstr ""
+msgstr "Built-in KATANA analysis tool · the three concept sectors with the biggest gains today (Eastmoney)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-regime.reference"
-msgstr ""
+msgstr "Built-in KATANA analysis tool · sentiment score curve with level bands, limit-up counts, six cycle phases, five ladder indicators with percentiles (follows the TSP market regime page)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-strength.reference"
-msgstr ""
+msgstr "Built-in KATANA analysis tool · technical and capital scores of 1 to 10 each, strong and weak counts (method follows the TDX online manual 6-15 and TSP)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2900,12 +2900,12 @@ msgstr "Built-in KATANA analysis tool · Sina industry and concept sectors with 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-short-term.reference"
-msgstr ""
+msgstr "Built-in KATANA analysis tool · average change today of yesterday big risers, big gains, big losses, pressure height (method follows the TDX online manual 7-3)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-real-heat.reference"
-msgstr ""
+msgstr "Built-in KATANA analysis tool · not implemented: no method or source yet, only the reason is shown"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2935,7 +2935,7 @@ msgstr "KATANA built-in analysis tool · the limit-up, broken, limit-down and pr
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-earning-effect.reference"
-msgstr ""
+msgstr "Built-in KATANA analysis tool · limit-up comparison, yesterday limit-ups average change with distribution, market-cap band changes and a 30-day curve (method follows the TDX online manual 6-15)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6190,7 +6190,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-top-concepts.title"
-msgstr ""
+msgstr "Top 3 concepts"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
@@ -9002,7 +9002,7 @@ msgstr "Market status"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-regime.title"
-msgstr ""
+msgstr "Market regime"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
@@ -9021,7 +9021,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-real-heat.title"
-msgstr ""
+msgstr "Real market heat"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9344,7 +9344,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-strength.title"
-msgstr ""
+msgstr "Strength comparison"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -13483,7 +13483,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-hot-overview.title"
-msgstr ""
+msgstr "Hot overview"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -13893,7 +13893,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-short-term.title"
-msgstr ""
+msgstr "Short-term mood"
 
 #: src/analysis/board.ts
 msgid "短线机会与热点跟踪：涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速"
@@ -15773,7 +15773,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-earning-effect.title"
-msgstr ""
+msgstr "Earning effect"
 
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
