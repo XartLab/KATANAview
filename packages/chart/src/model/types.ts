@@ -309,6 +309,28 @@ export type SeriesMarker = {
   tooltip?: string
 }
 
+/**
+ * 时间轴标记（见 primitives/timescale-marks.ts 与 setTimescaleMarks）：画在主图最下面、时间轴正上方一条 18px 的带里，不挂在 K 线上下
+ * （位置照 TradingView 的财报图标与时间轴标记，2026-11-27 读自其帮助页与 Charting Library 文档）。
+ * time 是毫秒，落在开盘时间不晚于它的最后一根上（宿主要按周期自己把日期换成那一根的时间，周线、月线合并也在宿主做）；
+ * color 是填充色（CSS 颜色字符串，画布读不了 CSS 变量，设计 token 由宿主解析好再传）；shape 是 circle，square 留给公告；
+ * size 是直径（CSS 像素，夹在 6 到 16 之间）；text 写在里面（一位到两位数，「99+」这类宿主自己写）；
+ * ring 为真时外面再描一圈 1px 的环，颜色是 ringColor（不给就用 color）；hollow 画空心（描边是 color，不填），ring 对空心的不起作用；
+ * tooltip 是悬停时出的纯文本说明（可换行，不给就不出牌）；id 在这一份标记里唯一，命中给 `mark:time:${id}`（hitInfo 认它，value 是 null）。
+ */
+export type TimescaleMark = {
+  id: string
+  time: number
+  color: string
+  shape: 'circle' | 'square'
+  size: number
+  text: string
+  ring?: boolean
+  ringColor?: string
+  hollow?: boolean
+  tooltip: string
+}
+
 /** 命中的标记的说明（chart.hitInfo）：tooltip 是悬停的那句话，value 是标记代表的价（挂告警用），time 是所在那根的开盘时间。 */
 export type MarkInfo = { tooltip: string | null; value: number | null; time: number | null }
 

@@ -6,6 +6,7 @@ import { bidAskPrimitive } from '../primitives/bid-ask'
 import { fillMarkersPrimitive } from '../primitives/fill-markers'
 import { priceLine } from '../primitives/price-line'
 import { seriesMarkersPrimitive } from '../primitives/series-markers'
+import { timescaleMarksPrimitive } from '../primitives/timescale-marks'
 import { createChartView } from '../view/chart-view'
 import type { ChartApi, SeriesApi, SeriesDataApi } from './chart-api'
 
@@ -23,6 +24,10 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const seriesMarks = seriesMarkersPrimitive()
   view.attachPrimitive(seriesMarks.primitive)
   view.attachPrimitive(seriesMarks.tip)
+  // 时间轴标记（#2189）：主图最下面一条带，不跟挂在 K 线上下的标记抢地方；先于成交箭头挂（命中时成交箭头先）。
+  const timeMarks = timescaleMarksPrimitive()
+  view.attachPrimitive(timeMarks.primitive)
+  view.attachPrimitive(timeMarks.tip)
   // 成交箭头同理：创建时挂上，标记从 setFillMarkers 来。
   // 价格线的标签条是成交箭头文字要躲开的地方：箭头问当前挂着的线要这一帧的位置。
   const lines = new Set<ReturnType<typeof priceLine>>()
@@ -205,6 +210,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     setBidAsk: quote.setBidAsk,
     setFillMarkers: fills.set,
     setSeriesMarkers: seriesMarks.set,
+    setTimescaleMarks: timeMarks.set,
     hitInfo: view.hitInfo,
     setTradeLinks: fills.setLinks,
     bidAsk: quote.bidAsk,

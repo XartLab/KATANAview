@@ -91,6 +91,7 @@ export {
   type SeriesMarker,
   type SeriesMarkerPosition,
   type SeriesMarkerShape,
+  type TimescaleMark,
   type TradeLink,
   type CrosshairEvent,
   type CrosshairMode,
