@@ -5387,3 +5387,29 @@ button.kc-object-name:hover {
   padding: var(--space-2);
   color: var(--ink-400);
 }
+
+/* 新闻面板（#2189）：列表占满面板，上面按需放两行说明（没配标注模型、中间有一段没取全）。 */
+.kc-news-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.kc-news-panel > .kc-news-feed {
+  flex: 1;
+  min-height: 0;
+}
+.kc-news-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.kc-news-themes li {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-300);
+}

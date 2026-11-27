@@ -1,0 +1,234 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-27 21:55+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/news/NewsBody.tsx
+msgid "{n} 条新消息"
+msgstr "{n} 条新消息"
+
+#: src/panels/news/NewsBody.tsx
+msgid "{n} 源"
+msgstr "{n} 源"
+
+#: src/panels/news/spec.tsx
+msgid "中性"
+msgstr "中性"
+
+#: src/panels/news/NewsBody.tsx
+msgid "中间有一段没取全"
+msgstr "中间有一段没取全"
+
+#: src/panels/news/NewsReaderPane.tsx
+msgid "举报"
+msgstr "举报"
+
+#: src/panels/news/NewsBody.tsx
+msgid "全部"
+msgstr "全部"
+
+#: src/panels/news/NewsBody.tsx
+msgid "全部分类"
+msgstr "全部分类"
+
+#: src/panels/news/spec.tsx
+msgid "关键词"
+msgstr "关键词"
+
+#: src/panels/news/NewsReaderPane.tsx
+msgid "关闭阅读"
+msgstr "关闭阅读"
+
+#: src/panels/news/NewsBody.tsx
+#: src/panels/news/spec.tsx
+msgid "分类"
+msgstr "分类"
+
+#: src/panels/news/NewsBody.tsx
+msgid "列表"
+msgstr "列表"
+
+#: src/panels/news/spec.tsx
+msgid "利好"
+msgstr "利好"
+
+#: src/panels/news/spec.tsx
+msgid "利空"
+msgstr "利空"
+
+#: src/panels/news/NewsBody.tsx
+msgid "到底了"
+msgstr "到底了"
+
+#: src/panels/news/NewsBody.tsx
+msgid "卡片"
+msgstr "卡片"
+
+#: src/panels/news/use-news-feed.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
+
+#. placeholder {0}: names.join(', ')
+#. placeholder {0}: row.memberSources.join(', ')
+#: src/panels/news/NewsBody.tsx
+#: src/panels/news/NewsReaderPane.tsx
+msgid "另见：{0}"
+msgstr "另见：{0}"
+
+#: src/panels/news/spec.tsx
+msgctxt "tooltip"
+msgid "只看联动组当前品种的新闻，再按一下取消"
+msgstr "只看联动组当前品种的新闻，再按一下取消"
+
+#: src/panels/news/NewsCopyTool.tsx
+#: src/panels/news/spec.tsx
+msgid "复制"
+msgstr "复制"
+
+#: src/panels/news/NewsReaderPane.tsx
+msgid "复制链接"
+msgstr "复制链接"
+
+#: src/panels/news/NewsCopyTool.tsx
+#: src/panels/news/spec.tsx
+msgid "导出"
+msgstr "导出"
+
+#: src/panels/news/NewsBody.tsx
+msgid "已载入 1 万条；更早的请加筛选"
+msgstr "已载入 1 万条；更早的请加筛选"
+
+#: src/panels/news/NewsBody.tsx
+#: src/panels/news/spec.tsx
+msgid "影响类型"
+msgstr "影响类型"
+
+#: src/panels/news/NewsReaderPane.tsx
+msgid "打开原文"
+msgstr "打开原文"
+
+#: src/panels/news/NewsCopyTool.tsx
+msgctxt "tooltip"
+msgid "把已载入的全部行（全部列）复制成 CSV 文本"
+msgstr "把已载入的全部行（全部列）复制成 CSV 文本"
+
+#: src/panels/news/NewsCopyTool.tsx
+msgctxt "tooltip"
+msgid "把已载入的全部行（全部列）导出成 CSV"
+msgstr "把已载入的全部行（全部列）导出成 CSV"
+
+#: src/panels/news/NewsBody.tsx
+msgid "排法"
+msgstr "排法"
+
+#: src/panels/news/NewsBody.tsx
+msgid "搜索标题"
+msgstr "搜索标题"
+
+#: src/panels/news/NewsBody.tsx
+msgid "新闻"
+msgstr "新闻"
+
+#: src/panels/news/NewsBody.tsx
+msgid "新闻取不到"
+msgstr "新闻取不到"
+
+#: src/panels/news/NewsBody.tsx
+msgid "新闻服务没配标注模型：影响类型、方向不能筛"
+msgstr "新闻服务没配标注模型：影响类型、方向不能筛"
+
+#: src/panels/news/NewsBody.tsx
+msgid "新闻来自新闻包提供的数据集 news.feed；装上新闻包、起新闻服务后这里就有了。"
+msgstr "新闻来自新闻包提供的数据集 news.feed；装上新闻包、起新闻服务后这里就有了。"
+
+#: src/panels/news/NewsReaderPane.tsx
+msgid "新闻阅读"
+msgstr "新闻阅读"
+
+#: src/panels/news/NewsBody.tsx
+#: src/panels/news/spec.tsx
+msgctxt "新闻方向"
+msgid "方向"
+msgstr "方向"
+
+#: src/panels/news/NewsBody.tsx
+msgid "暂停"
+msgstr "暂停"
+
+#: src/panels/news/news-model.ts
+msgid "未标"
+msgstr "未标"
+
+#: src/panels/news/NewsBody.tsx
+#: src/panels/news/spec.tsx
+msgid "来源"
+msgstr "来源"
+
+#: src/panels/news/NewsBody.tsx
+#: src/panels/news/spec.tsx
+msgid "标的"
+msgstr "标的"
+
+#: src/panels/news/NewsBody.tsx
+msgid "正在取更早的新闻…"
+msgstr "正在取更早的新闻…"
+
+#: src/panels/news/NewsBody.tsx
+msgid "没有新闻数据源：装新闻包并起新闻服务"
+msgstr "没有新闻数据源：装新闻包并起新闻服务"
+
+#: src/panels/news/NewsBody.tsx
+msgid "没有符合条件的新闻"
+msgstr "没有符合条件的新闻"
+
+#: src/panels/news/NewsCopyTool.tsx
+msgctxt "tooltip"
+msgid "没能复制：浏览器不让写剪贴板"
+msgstr "没能复制：浏览器不让写剪贴板"
+
+#: src/panels/news/NewsBody.tsx
+msgid "清除来源"
+msgstr "清除来源"
+
+#: src/panels/news/NewsBody.tsx
+msgid "继续"
+msgstr "继续"
+
+#: src/panels/news/NewsReaderPane.tsx
+msgid "要点"
+msgstr "要点"
+
+#: src/panels/news/spec.tsx
+msgid "跟随品种"
+msgstr "跟随品种"
+
+#: src/panels/news/spec.tsx
+msgctxt "tooltip"
+msgid "跟随品种：只看联动组当前品种的新闻"
+msgstr "跟随品种：只看联动组当前品种的新闻"
+
+#: src/panels/news/NewsBody.tsx
+msgid "重新载入"
+msgstr "重新载入"
+
+#: src/panels/news/NewsBody.tsx
+msgid "重要"
+msgstr "重要"
+
+#: src/panels/news/NewsBody.tsx
+msgid "重试"
+msgstr "重试"
+
+#: src/panels/news/NewsBody.tsx
+msgid "频道"
+msgstr "频道"
+
+#: src/panels/news/NewsBody.tsx
+#: src/panels/news/NewsReaderPane.tsx
+#: src/panels/news/spec.tsx
+msgid "题材"
+msgstr "题材"
