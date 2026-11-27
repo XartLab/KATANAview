@@ -109,23 +109,23 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| S01 | 策略页 | 全 A 股一次扫表，点策略卡片得到当日命中标的 | 部分 | 脚本扫描面板（`src/panels/script-screener/`，#2150，照 TradingView Pine Screener）：选自选列表、脚本与周期，脚本每个输出一列并可加条件，点「扫描」才算；一次最多 100 个品种、每个取 500 根（起步值待测 #2017）；没有全 A 股扫表、没有策略库与命中数 | [#2170] | `docs/features.md:21-39`；`操作说明书.md:309-312`；`screenshots/策略.png` |
-| S02 | 策略库 | 趋势 / 形态、量价 / 涨停、反转 / 波动三类共 25 个策略（新装为空，旧版升级补回） | 没有 | 【#1642 要做】建议不做：不内置策略；策略放外部引擎，或由 Agent 写 | [#171] | `docs/features.md:23-29` |
+| S01 | 策略页 | 全 A 股一次扫表，点策略卡片得到当日命中标的 | 部分 | 脚本扫描面板（`src/panels/script-screener/`，#2150、#2170，照 TradingView Pine Screener）：范围选自选列表、涨停池或全市场，分批取名单与 K 线（每批 200 只，进度与取消），脚本每个输出一列并可加条件，点「扫描」才算；并发与批量是起步值（待定，测量见 #2017）；没有策略库与命中数卡片 | [#2170] | `docs/features.md:21-39`；`操作说明书.md:309-312`；`screenshots/策略.png` |
+| S02 | 策略库 | 趋势 / 形态、量价 / 涨停、反转 / 波动三类共 25 个策略（新装为空，旧版升级补回） | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：策略库；不内置策略；策略放外部引擎，或由 Agent 写 | [#171] | `docs/features.md:23-29` |
 | S03 | 策略卡片与策略池 | 卡片显示名称、命中数、监控开关；策略池选哪些策略进页面 | 没有 | 【#1642 要做】外部引擎给策略清单与命中数，分析工具用读数视图显示 | [#2170] | `components/screener/StrategyCard.tsx`；`pages/Screener.tsx:986-994` |
-| S04 | 股票 / ETF 切换 | 两类标的池独立，ETF 只开放技术类策略 | 等后端 | 数据集带资产类型字段，视图加筛选；ETF 日线等 A 股数据 | [#2170] | `pages/Screener.tsx:51`；`操作说明书.md:313-320` |
-| S05 | 历史日期切换 | 看某个交易日当时的命中 | 等后端 | 数据集按日期取（query 函数） | [#2170] | `操作说明书.md:321-334` |
-| S06 | 分钟策略 | 分钟周期策略与日线共用标的池，按周期路由 | 等后端 | 要 A 股分钟线数据集；引擎在外部 | [#2170] | `docs/features.md:35`；`pages/Screener.tsx:735-744` |
-| S07 | 结果表 | 评分排序、基础指标与策略字段筛选、列配置、点股看详情 | 部分 | 分析组件的 Table 有列、固定排序、行数上限、点行联动换品种；没有点列头排序、筛选、列配置 | [#2170] | `components/screener/ScreenerTable.tsx`；`pages/Screener.tsx:560-573` |
-| S08 | 基础过滤 | 现价、涨跌幅、5 日涨幅、成交额、总市值、流通市值、量比、RSI14 的范围过滤 | 没有 | 筛选在引擎侧；视图侧可加「数值范围」过滤 | [#2170] | `components/screener/ScreenerFilter.tsx:130-138` |
+| S04 | 股票 / ETF 切换 | 两类标的池独立，ETF 只开放技术类策略 | 有 | 扫描范围里「品种类型」选股票或 ETF：名单来自 A 股日线存档或品种目录，ETF 没存档时逐只取 K 线（慢）；没有「ETF 只开放技术类策略」这条限制（脚本不分类）；真实数据源上未验证（模拟行情与服务单测里验过） | [#2170] | `pages/Screener.tsx:51`；`操作说明书.md:313-320` |
+| S05 | 历史日期切换 | 看某个交易日当时的命中 | 有 | 扫描面板的「交易日」：日线的名单与最后一根取那一天，来自本机日线存档；这天不是交易日、存档没有这天、这只票这天停牌或还没上市都写原因，不拿别的日子顶、缺的天不插值；只配日线 | [#2170] | `操作说明书.md:321-334` |
+| S06 | 分钟策略 | 分钟周期策略与日线共用标的池，按周期路由 | 部分 | 自选列表范围可选分钟周期（M1 到 H4）；涨停池与全市场只有日线（存档与涨停池按日）；分钟线的全市场扫描没有 | [#2170] | `docs/features.md:35`；`pages/Screener.tsx:735-744` |
+| S07 | 结果表 | 评分排序、基础指标与策略字段筛选、列配置、点股看详情 | 部分 | 结果表用 KatanaUI DataGrid：代码、名称、收盘、涨跌幅、成交额（万 / 亿）加脚本输出，点表头排序、列显隐 / 固定 / 移动 / 调宽 / 重置、点行联动换品种；没有评分排序，基础指标只有收盘、涨跌幅、成交额 | [#2170] | `components/screener/ScreenerTable.tsx`；`pages/Screener.tsx:560-573` |
+| S08 | 基础过滤 | 现价、涨跌幅、5 日涨幅、成交额、总市值、流通市值、量比、RSI14 的范围过滤 | 部分 | 结果表上方「数值范围」：收盘、涨跌幅、成交额（亿元）各一个区间，两端含，没有值的格子不满足；没有 5 日涨幅、总市值、流通市值、量比、RSI14 | [#2170] | `components/screener/ScreenerFilter.tsx:130-138` |
 | S09 | 「全部」合并结果 | 多个策略的命中合并成一张表 | 没有 | 【#1642 要做】同 S01 | [#2170] | `操作说明书.md:335-338` |
-| S10 | 批量加入自选 | 结果勾选后批量加到自选 | 部分 | 脚本扫描结果行右键「加自选」，一行一行加；没有勾选后批量加入 | [#2170] | `pages/Screener.tsx:1203`；`components/screener/ScreenerTable.tsx:323` |
+| S10 | 批量加入自选 | 结果勾选后批量加到自选 | 有 | 结果表每行有勾选框与「全选」，工具条选目标自选列表、点「加入自选（N）」一次送进；右键也能对所选行加自选 | [#2170] | `pages/Screener.tsx:1203`；`components/screener/ScreenerTable.tsx:323` |
 | S11 | 策略监控开关 | 策略结果有新增命中时触发提醒 | 没有 | 告警只做价格告警（2026-10-08 记录），没有策略类告警 | [#2169] | `pages/Screener.tsx:829-856` |
-| S12 | 创建策略（AI / 自定义代码） | 用 AI 或代码模板生成策略文件 | 没有 | 【#1642 要做】建议不做：不造策略平台 | [#171] | `pages/Screener.tsx:1009-1017`；`components/screener/StrategyBuilderDialog.tsx` |
-| S13 | 组合策略 | 多个子策略按权重合成一个 | 没有 | 【#1642 要做】建议不做：同 S12 | [#171] | `components/screener/CompositeStrategyDialog.tsx` |
-| S14 | 策略设置 | 策略条件、策略权重、风控触发三页设置，基础参数默认值 | 没有 | 【#1642 要做】建议不做：同 S12 | [#171] | `components/screener/StrategySettingsDialog.tsx:533-537`；`components/screener/DefaultStrategyParamsDialog.tsx` |
-| S15 | 获取策略 | 策略商店，不定时更新更多策略 | 没有 | 建议不做：TSP 里也只是占位，写着「功能正在建设中」 | [#171] | `components/screener/StrategyStoreDialog.tsx:10-13` |
-| S16 | 策略结果导出 | 文档称结果支持导出 | 没有 | `docs/features.md:35` 写了导出，但 `pages/Screener.tsx` 与 `components/screener/` 里没找到导出代码（未核实）；我们的表格视图没有导出，图表有 CSV 导出 | [#2170] | `docs/features.md:35` |
-| S17 | 策略包导出与导入 | 一键「导出策略包」（.zip）：策略源码加引用的自定义信号、因子定义与用户调参（依赖闭包，含叠加策略的子策略）；策略池「导入策略」同时收单个 `.py` 与策略包，同名冲突先比较 | 没有 | 【#1642 要做】没有策略对象，也就没有策略包；工作区能导入导出，下单策略实例的定义见决策记录 0042 | [#2170] | `docs/features.md:33`；`frontend/src/components/screener/StrategyExportButton.tsx`；`backend/app/services/strategy_bundle.py` |
+| S12 | 创建策略（AI / 自定义代码） | 用 AI 或代码模板生成策略文件 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：创建策略；不造策略平台 | [#171] | `pages/Screener.tsx:1009-1017`；`components/screener/StrategyBuilderDialog.tsx` |
+| S13 | 组合策略 | 多个子策略按权重合成一个 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：组合策略；同 S12 | [#171] | `components/screener/CompositeStrategyDialog.tsx` |
+| S14 | 策略设置 | 策略条件、策略权重、风控触发三页设置，基础参数默认值 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：策略设置；同 S12 | [#171] | `components/screener/StrategySettingsDialog.tsx:533-537`；`components/screener/DefaultStrategyParamsDialog.tsx` |
+| S15 | 获取策略 | 策略商店，不定时更新更多策略 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：获取策略；TSP 里也只是占位，写着「功能正在建设中」 | [#171] | `components/screener/StrategyStoreDialog.tsx:10-13` |
+| S16 | 策略结果导出 | 文档称结果支持导出 | 有 | 结果表右键「导出 CSV」存整张表（原始数值：成交额按元、涨跌幅按百分数），「复制」复制所选行；不管屏幕上画了多少都是全量 | [#2170] | `docs/features.md:35` |
+| S17 | 策略包导出与导入 | 一键「导出策略包」（.zip）：策略源码加引用的自定义信号、因子定义与用户调参（依赖闭包，含叠加策略的子策略）；策略池「导入策略」同时收单个 `.py` 与策略包，同名冲突先比较 | 没有 | 2026-11-27 本期没做：扩展包的 scripts 类别装的是编译好的 WASM 加 JSON 声明（决策记录 0036、0052），不是脚本源码与参数；导出导入要先定「源码 + 参数」怎么进包、导入时谁来编译，另开票；工作区能导入导出 | [#2170] | `docs/features.md:33`；`frontend/src/components/screener/StrategyExportButton.tsx`；`backend/app/services/strategy_bundle.py` |
 
 ## 4. 指标流水线（指标、复权、盘后管道）
 
@@ -144,47 +144,47 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| B01 | 回测页 | 「策略」「验证」两个视图：策略回测，参数优化与步进优化 | 部分 | 回测面板（策略报告，`src/panels/backtest/`，#2150）：图上带 `strategy` 声明的脚本在本机服务回放撮合上跑（`packages/execution/src/strategy-sim.ts`），出概览、绩效、交易列表三页签；单品种、一次最多 2 万根（起步值待测 #2017）；没有参数优化、步进优化、组合与「验证」视图；Pine 策略也能在图上回测（#2156） | [#2170] | `docs/features.md:55-91`；`screenshots/回测.png`；`操作说明书.md:394-397` |
-| B02 | 三种回测模式 | 个股回测、策略组合（一个策略扫全市场）、自由信号组合（自定义权重） | 部分 | 只有「个股回测」一种（图上当前品种）；策略组合（一个策略扫全市场）与自由信号组合没有 | [#2170] | `docs/features.md:57-63` |
-| B03 | A 股成交约束 | T+1、佣金、印花税、滑点、止损、最大持仓天数、涨跌停不可成交 | 没有 | 回测的撮合带手续费（按成交额百分比）与滑点（跳数），没有印花税、T+1、涨跌停不可成交；这些在模拟盘账户的网关里有（P05），回测没接 | [#2170] | `docs/features.md:65`；`pages/backtest/StrategyBacktest.tsx:2108-2112`；`操作说明书.md:424-435` |
-| B04 | 成交时序与分钟成交 | 建仓、清仓分别选成交口径；开分钟成交后信号确认的下一分钟开盘价成交 | 没有 | 【#1642 要做】同 B01；分钟成交要 A 股分钟线 | [#2170] | `pages/backtest/StrategyBacktest.tsx:986, 1723-1744`；`操作说明书.md:410-423` |
-| B05 | 组合管理与全量模拟 | 最大持仓数、敞口、等权或自定义仓位；全量模拟（候选全部独立买入）对仓位模拟；TSP 现在多了评分加权与用户自写的仓位策略，见 B21 | 没有 | 【#1642 要做】同 B01 | [#2170] | `docs/features.md`；`pages/backtest/StrategyBacktest.tsx:2124, 2189`；`docs/features.md:67` |
-| B06 | 市场环境过滤 | 只在指定环境（强势、偏强等）的交易日入场，强制用前一日环境 | 没有 | 【#1642 要做】同 B01；环境由外部给，见 E01 | [#2170] | `pages/backtest/StrategyBacktest.tsx:2237-2241`；`docs/mining.md:32-44` |
-| B07 | 结果指标 | 总收益、年化、夏普、索提诺、最大回撤、胜率、盈亏比、对同期基准的超额 | 部分 | 策略报告有净盈亏、总盈利、总亏损、盈亏因子、胜率、平均每笔、最大盈亏、手续费、最大回撤与回撤比例（`src/panels/backtest/report-model.ts`）；没有夏普、索提诺、年化、基准超额（回放交易页签另有夏普，口径是回放账户的） | [#2170] | `docs/features.md:69`；`pages/backtest/StrategyBacktest.tsx:2399-2413, 2529-2538`；`操作说明书.md:436-451` |
-| B08 | 净值曲线 | 净值、回撤、基准叠加 | 部分 | 策略报告概览页有权益曲线与回撤曲线；没有基准叠加 | [#2170] | `docs/features.md:69`；`pages/backtest/StrategyBacktest.tsx:2579`；`pages/backtest/charts/StrategyNavChart.tsx` |
-| B09 | 蒙卡回撤 | 对交易收益有放回重抽样 1000 次，给回撤的中位与 95% 边界 | 没有 | 【#1642 要做】同 B01；引擎算好后用读数视图显示 | [#2170] | `docs/features.md:69`；`pages/backtest/StrategyBacktest.tsx:624-626, 2534-2536` |
-| B10 | 交易明细与分标的统计 | 每笔交易、每个标的的统计，点交易看 K 线；TSP 新版点交易看 K 线的弹窗加了分时适配与回测交易回放 | 部分 | 策略报告有「交易列表」页签，图上画成交标记；没有分标的统计，点交易看 K 线没有 | [#2170] | `docs/features.md:75`；`pages/backtest/components/TradeKlineModal.tsx`；`操作说明书.md:436-451`；`frontend/src/pages/backtest/components/TradeKlineModal.tsx` |
-| B11 | 因子归因 | 对比盈利单与亏损单入场日的因子均值 | 没有 | 【#1642 要做】同 B01；因子不内置 | [#2170] | `docs/features.md:71`；`pages/backtest/StrategyBacktest.tsx:1082` |
-| B12 | 保存候选与载入复测 | 保存完整参数与指标快照，一键回填复测 | 没有 | 【#1642 要做】外部引擎自己管运行记录；运行中心的设计见 #409 | [#2170] | `docs/features.md:75`；`pages/backtest/StrategyBacktest.tsx:973-1079, 2231` |
-| B13 | 导出回测结果 CSV | 概要、净值曲线、交易明细、分标的统计四段，带 BOM | 部分 | 【#1642 要做】回放交易的绩效与交易列表能导出 CSV；没有净值曲线和分标的两段 | [#2170] | `docs/features.md:75`；`pages/backtest/StrategyBacktest.tsx:1334-1378, 2384, 2384` |
-| B14 | 参数优化 | 在范围内扫参数组合，任务可取消、刷新后恢复；TSP 新版改成稳健参数筛选（多验证段、按稳健分排名），见 B18 | 没有 | 【#1642 要做】同 B01 | [#2170] | `pages/backtest/StrategyOptimizer.tsx`；`操作说明书.md:452-467`；`docs/features.md:77` |
-| B15 | 步进优化 | 训练、测试、步进天数滚动，看样本外；TSP 新版每折加样本外最小交易数门槛，核心产出是样本外拼接复利净值与样本内到样本外的退化 | 没有 | 【#1642 要做】同 B01 | [#2170] | `pages/backtest/StrategyWalkForward.tsx`；`操作说明书.md:468-486`；`docs/features.md:79` |
-| B16 | 研究候选库与发布门槛 | 回测和挖掘的候选集中管理；发布要过证据门槛 | 没有 | 【#1642 要做】同 B01；候选与门槛是引擎侧的流程 | [#2170] | `pages/backtest/ResearchCandidatesDialog.tsx`；`docs/mining.md:72-84` |
-| B17 | ETF 回测 | 三种模式都支持 ETF，股票与 ETF 不混 | 等后端 | 【#1642 要做】同 B01；ETF 日线等 A 股数据 | [#2170] | `docs/features.md:89` |
-| B18 | 稳健参数筛选 | 参数不按单窗样本内得分排名：每组参数在 K 个互不重叠的验证段上各回测一次，按稳健分 R = 0.6 × 中位 + 0.4 × 最差排名，只有多段行情都好的参数才能当冠军 | 没有 | 【#1642 要做】同 B01；是引擎侧的流程，权重 0.6 / 0.4 是 TSP 出厂口径，没有出处（引用时要标「TSP 出厂口径」） | [#2170] | `docs/features.md:77`；`docs/robust-optimizer-plan.md`；`frontend/src/pages/backtest/StrategyOptimizer.tsx` |
-| B19 | 策略守护 | 挖掘发布的策略在发布时建立基线（晋升门槛指标，天然样本外）；之后每天收盘数据更新后自动在新数据上切 K 段真实回测复验，按稳健分对比基线判三态：健康（退化不超阈值）、观察（退化 20% 到 50%，连续 2 次告警）、退役（退化超 50% 或交易数枯竭，只标记置灰，不自动删文件）；任意策略也可手动入护 | 没有 | 【#1642 要做】同 B01；我们的运行中心只读加停止（决策记录 2026-10-22），没有对策略做持续复验 | [#2170] | `docs/features.md:81`；`docs/auto-strategy-lab-plan.md:1-12`；`frontend/src/pages/backtest/StrategyGuardian.tsx`；`backend/app/api/guardian.py` |
-| B20 | 回测未来数据检查与版本记录 | 正式回测自动出核查报告：删去截点后的行情、扰动截点后的数值，重算后比较截点及之前的特征、候选与信号，区分未来数据依赖与非确定性；核对信号日与成交日顺序；记录数据快照与策略版本；页面写明「不是全时点无泄漏证明」 | 没有 | 【#1642 要做】同 B01；我们的数据接口标准（决策记录 0044）要求每个数据集带时点，但没有回测侧的未来数据检查 | [#2170] | `docs/backtest-evidence.md:1-20`；`frontend/src/pages/backtest/components/BacktestEvidencePanel.tsx` |
-| B21 | 自定义仓位策略 | 组合管理里除等权外，加评分加权与用户自写的仓位策略（规则加模板，建仓日动态分配），在设置里管理 | 没有 | 【#1642 要做】同 B01；我们有仓位计算器与再平衡台，没有回测里的仓位策略 | [#2170] | `docs/features.md:67`；`frontend/src/components/settings/PositionPoliciesPanel.tsx` |
-| B22 | 扩展数据进回测 | 数值型时序扩展字段（如人气排名）可在回测的叠加条件与评分里引用，引擎按（日期，标的）对齐现场注入，缺失补空值 | 没有 | 【#1642 要做】同 B01；数据集的点时口径见 F11 | [#2170] | `docs/features.md:205` |
+| B01 | 回测页 | 「策略」「验证」两个视图：策略回测，参数优化与步进优化 | 部分 | 回测面板（策略报告，`src/panels/backtest/`，#2150、#2170）：图上带 `strategy` 声明的脚本在本机服务回放撮合上跑（`packages/execution/src/strategy-sim.ts`），出概览、绩效、成交约束、分标的、交易列表五页签；单品种、一次最多 2 万根（起步值待测 #2017）；参数优化、步进优化、组合与「验证」视图本期不做；Pine 策略也能在图上回测（#2156），但撮合在外部引擎里，没有 A 股约束 | [#2170] | `docs/features.md:55-91`；`screenshots/回测.png`；`操作说明书.md:394-397` |
+| B02 | 三种回测模式 | 个股回测、策略组合（一个策略扫全市场）、自由信号组合（自定义权重） | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：组合回测（策略组合、自由信号组合）；只有「个股回测」一种（图上当前品种）；策略组合（一个策略扫全市场）与自由信号组合没有 | [#2170] | `docs/features.md:57-63` |
+| B03 | A 股成交约束 | T+1、佣金、印花税、滑点、止损、最大持仓天数、涨跌停不可成交 | 部分 | 回测按 A 股规则成交（`strategy-sim.ts` 的 S8–S12，规则取自 `rules-cn.ts`、费率取自 `paper-defaults.ts`）：T+1、涨停开盘买入撤单、跌停开盘卖出顺延、100 股取整（科创板 200 起）、佣金（最低 5 元）、股票卖出印花税、过户费；回测面板可关；没有止损与最大持仓天数；Pine 策略不适用 | [#2170] | `docs/features.md:65`；`pages/backtest/StrategyBacktest.tsx:2108-2112`；`操作说明书.md:424-435` |
+| B04 | 成交时序与分钟成交 | 建仓、清仓分别选成交口径；开分钟成交后信号确认的下一分钟开盘价成交 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：成交时序与分钟成交口径；同 B01；分钟成交要 A 股分钟线 | [#2170] | `pages/backtest/StrategyBacktest.tsx:986, 1723-1744`；`操作说明书.md:410-423` |
+| B05 | 组合管理与全量模拟 | 最大持仓数、敞口、等权或自定义仓位；全量模拟（候选全部独立买入）对仓位模拟；TSP 现在多了评分加权与用户自写的仓位策略，见 B21 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：组合管理与全量模拟；同 B01 | [#2170] | `docs/features.md`；`pages/backtest/StrategyBacktest.tsx:2124, 2189`；`docs/features.md:67` |
+| B06 | 市场环境过滤 | 只在指定环境（强势、偏强等）的交易日入场，强制用前一日环境 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：市场环境过滤；同 B01；环境由外部给，见 E01 | [#2170] | `pages/backtest/StrategyBacktest.tsx:2237-2241`；`docs/mining.md:32-44` |
+| B07 | 结果指标 | 总收益、年化、夏普、索提诺、最大回撤、胜率、盈亏比、对同期基准的超额 | 有 | 策略报告有净盈亏、总盈利、总亏损、盈亏因子、胜率、平均每笔、最大盈亏、手续费、最大回撤，加年化收益、夏普、索提诺与对沪深 300 的超额收益；口径写在绩效页（日收益、样本标准差、无风险利率默认 2%——TradingView 的默认，A 股口径待定，可改），代码在 `src/panels/backtest/risk-model.ts` | [#2170] | `docs/features.md:69`；`pages/backtest/StrategyBacktest.tsx:2399-2413, 2529-2538`；`操作说明书.md:436-451` |
+| B08 | 净值曲线 | 净值、回撤、基准叠加 | 有 | 概览页权益曲线与回撤，叠加买入持有与沪深 300 两条对照线（沪深 300 取不到时写原因，不画线）；真实数据源上沪深 300 没验过，测试车道里没有这个指数 | [#2170] | `docs/features.md:69`；`pages/backtest/StrategyBacktest.tsx:2579`；`pages/backtest/charts/StrategyNavChart.tsx` |
+| B09 | 蒙卡回撤 | 对交易收益有放回重抽样 1000 次，给回撤的中位与 95% 边界 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：蒙特卡洛；同 B01；引擎算好后用读数视图显示 | [#2170] | `docs/features.md:69`；`pages/backtest/StrategyBacktest.tsx:624-626, 2534-2536` |
+| B10 | 交易明细与分标的统计 | 每笔交易、每个标的的统计，点交易看 K 线；TSP 新版点交易看 K 线的弹窗加了分时适配与回测交易回放 | 部分 | 策略报告有「交易列表」页签，图上画成交标记；「分标的」页签列同一工作区里同一策略在各张图（各品种）上的结果，一个品种一行；点交易看 K 线没有 | [#2170] | `docs/features.md:75`；`pages/backtest/components/TradeKlineModal.tsx`；`操作说明书.md:436-451`；`frontend/src/pages/backtest/components/TradeKlineModal.tsx` |
+| B11 | 因子归因 | 对比盈利单与亏损单入场日的因子均值 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子归因；同 B01；因子不内置 | [#2170] | `docs/features.md:71`；`pages/backtest/StrategyBacktest.tsx:1082` |
+| B12 | 保存候选与载入复测 | 保存完整参数与指标快照，一键回填复测 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：保存候选与载入复测；外部引擎自己管运行记录；运行中心的设计见 #409 | [#2170] | `docs/features.md:75`；`pages/backtest/StrategyBacktest.tsx:973-1079, 2231` |
+| B13 | 导出回测结果 CSV | 概要、净值曲线、交易明细、分标的统计四段，带 BOM | 有 | 回测面板「导出 CSV」：概要、净值曲线（含买入持有与沪深 300）、交易、分标的四段，全量，带 BOM | [#2170] | `docs/features.md:75`；`pages/backtest/StrategyBacktest.tsx:1334-1378, 2384, 2384` |
+| B14 | 参数优化 | 在范围内扫参数组合，任务可取消、刷新后恢复；TSP 新版改成稳健参数筛选（多验证段、按稳健分排名），见 B18 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：参数优化；同 B01 | [#2170] | `pages/backtest/StrategyOptimizer.tsx`；`操作说明书.md:452-467`；`docs/features.md:77` |
+| B15 | 步进优化 | 训练、测试、步进天数滚动，看样本外；TSP 新版每折加样本外最小交易数门槛，核心产出是样本外拼接复利净值与样本内到样本外的退化 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：步进优化；同 B01 | [#2170] | `pages/backtest/StrategyWalkForward.tsx`；`操作说明书.md:468-486`；`docs/features.md:79` |
+| B16 | 研究候选库与发布门槛 | 回测和挖掘的候选集中管理；发布要过证据门槛 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：研究候选库与发布门槛；同 B01；候选与门槛是引擎侧的流程 | [#2170] | `pages/backtest/ResearchCandidatesDialog.tsx`；`docs/mining.md:72-84` |
+| B17 | ETF 回测 | 三种模式都支持 ETF，股票与 ETF 不混 | 部分 | A 股品种（含 ETF）的图上都能回测；ETF 的印花税按 0 算（来源待核对）；没有「股票与 ETF 分开的三种回测模式」 | [#2170] | `docs/features.md:89` |
+| B18 | 稳健参数筛选 | 参数不按单窗样本内得分排名：每组参数在 K 个互不重叠的验证段上各回测一次，按稳健分 R = 0.6 × 中位 + 0.4 × 最差排名，只有多段行情都好的参数才能当冠军 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：稳健参数筛选；同 B01；是引擎侧的流程，权重 0.6 / 0.4 是 TSP 出厂口径，没有出处（引用时要标「TSP 出厂口径」） | [#2170] | `docs/features.md:77`；`docs/robust-optimizer-plan.md`；`frontend/src/pages/backtest/StrategyOptimizer.tsx` |
+| B19 | 策略守护 | 挖掘发布的策略在发布时建立基线（晋升门槛指标，天然样本外）；之后每天收盘数据更新后自动在新数据上切 K 段真实回测复验，按稳健分对比基线判三态：健康（退化不超阈值）、观察（退化 20% 到 50%，连续 2 次告警）、退役（退化超 50% 或交易数枯竭，只标记置灰，不自动删文件）；任意策略也可手动入护 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：策略守护；同 B01；我们的运行中心只读加停止（决策记录 2026-10-22），没有对策略做持续复验 | [#2170] | `docs/features.md:81`；`docs/auto-strategy-lab-plan.md:1-12`；`frontend/src/pages/backtest/StrategyGuardian.tsx`；`backend/app/api/guardian.py` |
+| B20 | 回测未来数据检查与版本记录 | 正式回测自动出核查报告：删去截点后的行情、扰动截点后的数值，重算后比较截点及之前的特征、候选与信号，区分未来数据依赖与非确定性；核对信号日与成交日顺序；记录数据快照与策略版本；页面写明「不是全时点无泄漏证明」 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：未来数据检查与版本记录；同 B01；我们的数据接口标准（决策记录 0044）要求每个数据集带时点，但没有回测侧的未来数据检查 | [#2170] | `docs/backtest-evidence.md:1-20`；`frontend/src/pages/backtest/components/BacktestEvidencePanel.tsx` |
+| B21 | 自定义仓位策略 | 组合管理里除等权外，加评分加权与用户自写的仓位策略（规则加模板，建仓日动态分配），在设置里管理 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：自定义仓位策略；同 B01；我们有仓位计算器与再平衡台，没有回测里的仓位策略 | [#2170] | `docs/features.md:67`；`frontend/src/components/settings/PositionPoliciesPanel.tsx` |
+| B22 | 扩展数据进回测 | 数值型时序扩展字段（如人气排名）可在回测的叠加条件与评分里引用，引擎按（日期，标的）对齐现场注入，缺失补空值 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：扩展数据进回测；同 B01；数据集的点时口径见 F11 | [#2170] | `docs/features.md:205` |
 
 ## 6. 因子平台（检验、因子库、编辑器、挖掘）
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| F01 | 因子检验 | 单因子 IC、IR、IC 胜率、分层收益、多空对比，Newey-West t 值与 BH-FDR q 值 | 没有 | 【#1642 要做】外部引擎，只显示结果：目录「因子研究」有入口、点开是未实装卡；分析工具现有函数只有收益、波动、回撤、相关，没有 IC | [#2170] | `docs/features.md:99`；`操作说明书.md:491-514`；`pages/backtest/FactorBacktest.tsx`；`screenshots/挖掘因子.png` |
-| F02 | 批量检验与自动挖掘入口 | 一次检验多个因子；探索 / 均衡 / 严格三档门槛自动筛因子池 | 没有 | 【#1642 要做】同 F01 | [#2170] | `操作说明书.md:510-514`；`pages/backtest/AutoMiningDialog.tsx` |
-| F03 | 因子库 | 77 个内置因子分组展示，自定义与复合因子统一管理 | 没有 | 【#1642 要做】建议不做：因子和衍生数据不内置，由 Agent 按需搭（#350） | [#171] | `操作说明书.md:515-522`；`pages/factors/FactorLibrary.tsx` |
-| F04 | 因子状态与版本 | 草稿 / 激活 / 观察 / 退役；改公式存新版本并回草稿 | 没有 | 【#1642 要做】建议不做：同 F03 | [#171] | `docs/features.md:110`；`操作说明书.md:515-522` |
-| F05 | 因子编辑器 | DSL 公式、25 个算子、79 个字段、语法校验、试算 40 日 IC、模板 | 没有 | 【#1642 要做】建议不做：不自己写因子语言；脚本入口见 OpenMarket 表的 wrun 一节 | [#171] | `docs/features.md:97`；`操作说明书.md:523-535`；`pages/factors/FactorEditor.tsx` |
-| F06 | 复合因子 | 多因子按权重合成一个因子 | 没有 | 【#1642 要做】建议不做：同 F03 | [#171] | `操作说明书.md:536-539`；`pages/factors/FactorComposite.tsx` |
-| F07 | 因子到策略 | 因子库一键生成单因子排名策略 | 没有 | 【#1642 要做】建议不做：同 S12，不造策略平台 | [#171] | `docs/features.md:105`；`pages/factors/GenerateFactorStrategyDialog.tsx` |
-| F08 | 策略到因子 | 触发器编辑里一键从因子建条件信号 | 没有 | 【#1642 要做】建议不做：同 S12 | [#171] | `docs/features.md:106`；`pages/backtest/AddFactorSignalDialog.tsx` |
-| F09 | AI 到因子 | 自定义信号的 AI 生成，提示词带全部因子分组 | 没有 | Agent：让 Agent 提分析工具（只用目录里的组件和函数，数由平台现算）；没有因子注册表可引用 | [#446] | `docs/features.md:107`；`操作说明书.md:544-552` |
-| F10 | 因子与策略挖掘 | 嵌套样本外：方向重估、相关去重、组合搜索，持久化 run、可取消，显式确认才发布；TSP 新版冠军按稳健分（0.6 × 中位 + 0.4 × 最差外层折）排序，strict 档要求最差折夏普大于 0；另有挖掘锁的安全恢复入口，见 F14 | 没有 | 【#1642 要做】外部引擎，只显示结果；挖掘 run 与候选由引擎管 | [#2170] | `docs/features.md`；`docs/mining.md:5-20`；`pages/backtest/MiningWorkbench.tsx`；`docs/features.md:83`；`frontend/src/pages/backtest/components/MiningLockControl.tsx` |
-| F11 | 财务因子的点时口径 | 财务因子只在公告日之后的交易日生效，公告前一律空值 | 等后端 | 数据集必须带公告日（点时），视图按公告日对齐；A 股财务数据等 A 股数据 | [#2170] | `docs/mining.md:22` |
-| F12 | 扩展字段进信号与因子 | 扩展表数值字段自动成为因子，字符串字段可做「包含」条件，时序表按日对齐 | 没有 | 数据集直接给分析工具引用，不经因子注册表（#441） | [#441] | `docs/features.md:279-288` |
-| F13 | 因子图表 | IC 柱、分层净值、因子相关热图、环境对比、样本外图 | 没有 | 引擎给结果，视图来画：折线、柱已有雏形（Sparkline、Histogram），热图没有 | [#443] | `pages/backtest/charts/FactorICChart.tsx`；`pages/backtest/charts/FactorGroupNavChart.tsx`；`pages/backtest/charts/FactorCorrelationHeatmap.tsx` |
-| F14 | 自动策略实验室 | 挖掘、组合、持续验证的闭环：周度挖掘加日度守护合成一个有名额上限、有战报的总控；冠军按稳健分选、对组合做权重精调、策略级组合按日收益相关性建议，生成组合要人在前端确认 | 没有 | 【#1642 要做】同 F10；运行中心只读加停止，没有闭环；「人确认才生效」与产品底线一致 | [#169] | `docs/auto-strategy-lab-plan.md:1-12`；`backend/app/services/lab_schedule.py` |
+| F01 | 因子检验 | 单因子 IC、IR、IC 胜率、分层收益、多空对比，Newey-West t 值与 BH-FDR q 值 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；外部引擎，只显示结果：目录「因子研究」有入口、点开是未实装卡；分析工具现有函数只有收益、波动、回撤、相关，没有 IC | [#2170] | `docs/features.md:99`；`操作说明书.md:491-514`；`pages/backtest/FactorBacktest.tsx`；`screenshots/挖掘因子.png` |
+| F02 | 批量检验与自动挖掘入口 | 一次检验多个因子；探索 / 均衡 / 严格三档门槛自动筛因子池 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；同 F01 | [#2170] | `操作说明书.md:510-514`；`pages/backtest/AutoMiningDialog.tsx` |
+| F03 | 因子库 | 77 个内置因子分组展示，自定义与复合因子统一管理 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；因子和衍生数据不内置，由 Agent 按需搭（#350） | [#171] | `操作说明书.md:515-522`；`pages/factors/FactorLibrary.tsx` |
+| F04 | 因子状态与版本 | 草稿 / 激活 / 观察 / 退役；改公式存新版本并回草稿 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；同 F03 | [#171] | `docs/features.md:110`；`操作说明书.md:515-522` |
+| F05 | 因子编辑器 | DSL 公式、25 个算子、79 个字段、语法校验、试算 40 日 IC、模板 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；不自己写因子语言；脚本入口见 OpenMarket 表的 wrun 一节 | [#171] | `docs/features.md:97`；`操作说明书.md:523-535`；`pages/factors/FactorEditor.tsx` |
+| F06 | 复合因子 | 多因子按权重合成一个因子 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；同 F03 | [#171] | `操作说明书.md:536-539`；`pages/factors/FactorComposite.tsx` |
+| F07 | 因子到策略 | 因子库一键生成单因子排名策略 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；同 S12，不造策略平台 | [#171] | `docs/features.md:105`；`pages/factors/GenerateFactorStrategyDialog.tsx` |
+| F08 | 策略到因子 | 触发器编辑里一键从因子建条件信号 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；同 S12 | [#171] | `docs/features.md:106`；`pages/backtest/AddFactorSignalDialog.tsx` |
+| F09 | AI 到因子 | 自定义信号的 AI 生成，提示词带全部因子分组 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；Agent：让 Agent 提分析工具（只用目录里的组件和函数，数由平台现算）；没有因子注册表可引用 | [#446] | `docs/features.md:107`；`操作说明书.md:544-552` |
+| F10 | 因子与策略挖掘 | 嵌套样本外：方向重估、相关去重、组合搜索，持久化 run、可取消，显式确认才发布；TSP 新版冠军按稳健分（0.6 × 中位 + 0.4 × 最差外层折）排序，strict 档要求最差折夏普大于 0；另有挖掘锁的安全恢复入口，见 F14 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；外部引擎，只显示结果；挖掘 run 与候选由引擎管 | [#2170] | `docs/features.md`；`docs/mining.md:5-20`；`pages/backtest/MiningWorkbench.tsx`；`docs/features.md:83`；`frontend/src/pages/backtest/components/MiningLockControl.tsx` |
+| F11 | 财务因子的点时口径 | 财务因子只在公告日之后的交易日生效，公告前一律空值 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；数据集必须带公告日（点时），视图按公告日对齐；A 股财务数据等 A 股数据 | [#2170] | `docs/mining.md:22` |
+| F12 | 扩展字段进信号与因子 | 扩展表数值字段自动成为因子，字符串字段可做「包含」条件，时序表按日对齐 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；数据集直接给分析工具引用，不经因子注册表（#441） | [#441] | `docs/features.md:279-288` |
+| F13 | 因子图表 | IC 柱、分层净值、因子相关热图、环境对比、样本外图 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；引擎给结果，视图来画：折线、柱已有雏形（Sparkline、Histogram），热图没有 | [#443] | `pages/backtest/charts/FactorICChart.tsx`；`pages/backtest/charts/FactorGroupNavChart.tsx`；`pages/backtest/charts/FactorCorrelationHeatmap.tsx` |
+| F14 | 自动策略实验室 | 挖掘、组合、持续验证的闭环：周度挖掘加日度守护合成一个有名额上限、有战报的总控；冠军按稳健分选、对组合做权重精调、策略级组合按日收益相关性建议，生成组合要人在前端确认 | 不做 | 2026-11-27 用户在 #2170 定了本期不做（见 decisions.md）：因子平台；同 F10；运行中心只读加停止，没有闭环；「人确认才生效」与产品底线一致 | [#169] | `docs/auto-strategy-lab-plan.md:1-12`；`backend/app/services/lab_schedule.py` |
 
 ## 7. 盘中信号（信号库、分钟信号、持仓提醒）
 
