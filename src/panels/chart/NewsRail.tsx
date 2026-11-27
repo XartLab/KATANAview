@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { IconButton } from '../../ui/IconButton'
 import { formatHourMinute, formatMonthDayMinute } from '../../time/format'
 import {
@@ -16,6 +16,7 @@ import {
 import type { PanelContext } from '../kit/types'
 import { useNewsProvider } from '../kit/use-news-provider'
 import { useChartZone } from '../kit/chart-zone'
+import { liveCharts } from './live-charts'
 import { groupByImpact, railParams, setRailTarget, useRailTarget, type RailTarget } from './news-rail'
 import { chartPrecision } from './LiveChart'
 import { impactOrder, signedPercent } from './news-marks'
@@ -37,10 +38,31 @@ const reasonOf = (error: unknown, fallback: string): string => {
   return error instanceof Error && error.message ? error.message : fallback
 }
 
+/** 开栏、关栏把图挤窄、放宽那一下，图上的首根和末根不变（规格第 5 节）：改的是柱宽，不是露出几根。 */
+const HOLD_MS = 800
+
+function useKeepRangeAcrossRail(id: string, open: boolean) {
+  const was = useRef(open)
+  useLayoutEffect(() => {
+    if (was.current === open) return
+    was.current = open
+    // 布局效果在栏挂上或拿掉之后、浏览器量新尺寸之前：这时读到的还是挤窄前的范围，钉住它，图量完新宽度就按它写回去。
+    const release = liveCharts.get(id)?.holdVisibleRange()
+    if (!release) return
+    const timer = setTimeout(release, HOLD_MS)
+    return () => {
+      clearTimeout(timer)
+      release()
+    }
+  }, [id, open])
+}
+
 export function NewsRail({ ctx }: { ctx: PanelContext }) {
   const target = useRailTarget(ctx.instance.id)
   // 换了品种，栏头写的标的就对不上了：不显示（下一次点标记会覆盖）。
-  if (!target || target.symbol !== ctx.instance.symbol) return null
+  const shown = target !== null && target.symbol === ctx.instance.symbol
+  useKeepRangeAcrossRail(ctx.instance.id, shown)
+  if (!target || !shown) return null
   return <RailBody ctx={ctx} target={target} />
 }
 

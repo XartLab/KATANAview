@@ -72,6 +72,7 @@
 | `setAutoScale(on)` | 主图价格轴自动缩放开关；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 |
 | `autoScale()` / `subscribeAutoScale(listener)` | 主图价格轴现在是不是自动缩放；开 / 关变了发一次 `listener(on)`（最多每帧一次，挂上后第一帧不发）：拖价格轴、竖直拖图、滚轮拉伸价格轴、`setVisiblePriceRange` 转手动；双击价格轴、`resetView()`、`setAutoScale(true)` 回自动；`applyOptions` 改 `priceScale.autoScale` 也发。宿主拿自己存的值比一下就知道是不是自己引起的，不一样才去改自己的设置。 |
 | `visibleLogicalRange()` / `setVisibleLogicalRange({ from, to })` | 左右边缘的逻辑序号；没有数据时读到 null。 |
+| `holdVisibleRange()` | 把现在的可见逻辑范围钉住：之后图变宽变窄（宿主在旁边开关一栏），首根末根不变、改的是柱宽。返回放开它的函数。 |
 | `visibleTimeRange()` / `setVisibleTimeRange({ from, to })` | 第一根、最后一根可见 K 线的开盘时间。 |
 | `subscribeVisibleRange(listener)` | 可见的整根序号范围与总根数（`{ from, to, count }`），数据源翻页用。边缘挪了不到一根也发（拖动、缩放时每帧一次），宿主据此跟到停下的那一刻。 |
 

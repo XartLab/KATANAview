@@ -170,6 +170,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       time.setLogicalRange(range.from, range.to)
       view.invalidate()
     },
+    holdVisibleRange: () => (model.display.length > 0 ? time.holdRange() : () => {}),
     visibleTimeRange() {
       const { from, to } = time.visibleRange()
       return to >= from ? { from: model.display[from].time, to: model.display[to].time } : null

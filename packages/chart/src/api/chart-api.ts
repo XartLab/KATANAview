@@ -163,6 +163,11 @@ export type ChartApi = {
   /** 可见范围：左右边缘的逻辑序号；没有数据时 null。 */
   visibleLogicalRange(): { from: number; to: number } | null
   setVisibleLogicalRange(range: { from: number; to: number }): void
+  /**
+   * 把现在的可见逻辑范围钉住：之后图的宽度变了（宿主在旁边开了一栏把它挤窄），首根和末根 K 线不变，改的是柱宽。
+   * 返回放开它的函数；不放开会一直钉着（之后拖动、缩放照常，只是窗口再变宽变窄也会把范围写回去）。没有数据时什么也不做。
+   */
+  holdVisibleRange(): () => void
   /** 可见范围：第一根、最后一根可见 K 线的开盘时间；没有数据时 null。 */
   visibleTimeRange(): { from: number; to: number } | null
   /** 让第一根到最后一根可见的正好是开盘时间落在 from、to 之间的那些 K 线。 */
