@@ -13,6 +13,7 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
+import { createIntradayStore, withIntradaySeries } from '../exchanges/ashare/intraday-series.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
@@ -311,7 +312,10 @@ async function main() {
   const daySeries = createSeriesStore({ dataDir })
   const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries)
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
-  if (ashare) adapters.push(withDaySeries(ashare, { store: daySeries }))
+  if (ashare)
+    adapters.push(
+      withIntradaySeries(withDaySeries(ashare, { store: daySeries }), { store: createIntradayStore({ dataDir }) }),
+    )
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
   // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
