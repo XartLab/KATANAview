@@ -236,7 +236,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 - **在本地复现某一片。** 在 Playwright 官方镜像里（浏览器测试不比截图，别处也能跑）：
 
   ```sh
-  CI=1 pnpm test:e2e --shard=2/4        # 跟 CI 同一片、同样 8 个 worker；三个 blob 目录里各有 report-2.zip
+  CI=1 pnpm test:e2e --shard=2/4        # 跟 CI 同一片、同样 4 个 worker；三个 blob 目录里各有 report-2.zip
   pnpm test:e2e --shard=2/4 --workers=2 # 机器核数少时降并行度；不设 CI 就不写 blob，只在终端出报告
   ```
 
