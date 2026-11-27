@@ -96,7 +96,11 @@ describe('收益序列与风险读数', () => {
   it('R8：笔数和持仓天数都够才不算低；有一项不够就是低；没有交易是 0 笔 0 天', () => {
     const times = days(100)
     const many = Array.from({ length: MIN_SAMPLE_TRADES }, (_, at) => ({ entryBar: at * 3, exitBar: at * 3 + 1 }))
-    expect(sampleSize(times, many)).toMatchObject({ trades: MIN_SAMPLE_TRADES, heldDays: MIN_SAMPLE_TRADES * 2, low: false })
+    expect(sampleSize(times, many)).toMatchObject({
+      trades: MIN_SAMPLE_TRADES,
+      heldDays: MIN_SAMPLE_TRADES * 2,
+      low: false,
+    })
     expect(sampleSize(times, many.slice(0, MIN_SAMPLE_TRADES - 1)).low).toBe(true)
     // 笔数够、持仓天数不够：同一天进出 30 笔（只占 1 天）。
     const sameDay = Array.from({ length: MIN_SAMPLE_TRADES }, () => ({ entryBar: 0, exitBar: 0 }))
