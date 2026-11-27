@@ -6,6 +6,7 @@ import { createManualClock } from '../dev/manual-clock.ts'
 import { simAdapter, SIM_SOURCE_ID } from '../dev/sim-source.ts'
 import { createService, type Service } from '../server.ts'
 import { createScope } from '../sources.ts'
+import { request } from 'node:http'
 import { goodHeaders, send } from '../test-support.ts'
 import { alignBenchmark, ashareBarLimits, routeResearch } from './route.ts'
 import type { DailyArchive } from './market-data.ts'
@@ -38,7 +39,14 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
 
 const LOOP = `export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void { while (true) {} }`
 
-async function start(options: { runTimeout?: number; archive?: DailyArchive; days?: number } = {}) {
+async function start(
+  options: {
+    runTimeout?: number
+    archive?: DailyArchive
+    days?: number
+    second?: { id: string; archive: DailyArchive }
+  } = {},
+) {
   const token = generateToken()
   // 停在一分钟的中间：最后一根已经走了半分钟，收盘价跟前一根不同（停在整分上，刚开的那根收 = 前收，前后两根分不出来）。
   const clock = createManualClock(SIM_EPOCH + (options.days ?? 0) * 86_400_000 + 3 * 3_600_000 + 30_000)
@@ -47,7 +55,18 @@ async function start(options: { runTimeout?: number; archive?: DailyArchive; day
   const adapter = options.archive
     ? { ...sim, open: (at: typeof clock) => ({ ...sim.open(at), dailyArchive: options.archive }) }
     : sim
-  const scope = createScope([adapter], clock)
+  // 第二个数据源：同一份模拟行情换个 id，挂另一份存档（同一个代码挂在两个数据源下）。
+  const second = options.second
+  const others = second
+    ? [
+        {
+          ...sim,
+          info: () => ({ ...sim.info(), id: second.id }),
+          open: (at: typeof clock) => ({ ...sim.open(at), dailyArchive: second.archive }),
+        },
+      ]
+    : []
+  const scope = createScope([adapter, ...others], clock)
   const service = createService({
     token,
     allowedOrigins: [origin],
@@ -67,7 +86,7 @@ async function start(options: { runTimeout?: number; archive?: DailyArchive; day
     })
     return { status: reply.status, body: JSON.parse(reply.body) as Record<string, unknown> }
   }
-  return { post, scope }
+  return { post, scope, port, token }
 }
 
 const strategy = { initial_capital: 1000, commission_percent: 0, slippage_ticks: 0, qty_type: 'fixed', qty_value: 1 }
@@ -359,6 +378,70 @@ describe('研究工作流的接口', () => {
     const after = await post('/research/backtest', { ...base, source: CROSS })
     expect(after.status).toBe(200)
   }, 60_000)
+
+  it('扫描：同一个代码挂在两个数据源下，各取各的，不互相覆盖', async () => {
+    const bar = (close: number) => ({ time: 0, open: close, high: close, low: close, close, volume: 1, amount: close })
+    const archiveOf = (close: number): DailyArchive => ({
+      universe: async () => ({ ok: true, asOf: '2026-11-11', members: [] }),
+      bars: async () => ({ ok: true, asOf: '2026-11-11', bars: [bar(close)], prevClose: null, gaps: 0 }),
+    })
+    const { post } = await start({ archive: archiveOf(12), second: { id: 'sim-b', archive: archiveOf(20) } })
+    const reply = await post('/research/scan', {
+      source: LAST,
+      slots: 1,
+      inputs: [],
+      interval: 'D',
+      symbols: [
+        { source: SIM_SOURCE_ID, symbol: '600001.XSHG' },
+        { source: 'sim-b', symbol: '600001.XSHG' },
+      ],
+    })
+    expect(reply.body.rows).toMatchObject([
+      { symbol: '600001.XSHG', values: [12] },
+      { symbol: '600001.XSHG', values: [20] },
+    ])
+  })
+
+  it('扫描：页面断开连接（取消）后不再给还没开始的成员取数', async () => {
+    const asked: string[] = []
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const archive: DailyArchive = {
+      universe: async () => ({ ok: true, asOf: '2026-11-11', members: [] }),
+      bars: async (symbol) => {
+        asked.push(symbol)
+        await gate
+        return { ok: false, error: 'no_day', message: '没有' }
+      },
+    }
+    const { port, token } = await start({ archive })
+    const names = Array.from({ length: 30 }, (_, at) => `60${String(at).padStart(4, '0')}.XSHG`)
+    const outgoing = request({
+      host: '127.0.0.1',
+      port,
+      path: '/research/scan',
+      method: 'POST',
+      headers: { ...goodHeaders(port, origin, token), 'content-type': 'application/json' },
+      agent: false,
+    })
+    outgoing.on('error', () => {})
+    outgoing.end(
+      JSON.stringify({
+        source: LAST,
+        slots: 1,
+        inputs: [],
+        interval: 'D',
+        symbols: names.map((symbol) => ({ source: SIM_SOURCE_ID, symbol })),
+      }),
+    )
+    // 并发的 8 个在飞，其余 22 个还没开始：这时断开。
+    await expect.poll(() => asked.length, { timeout: 10_000 }).toBe(8)
+    outgoing.destroy()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(asked).toHaveLength(8)
+  })
 
   it('形状不对回 400，不认识的路径 404', async () => {
     const { post } = await start()

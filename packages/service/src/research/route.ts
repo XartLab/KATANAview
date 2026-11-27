@@ -43,7 +43,7 @@ const QTY_TYPES = ['fixed', 'percent_of_equity', 'cash'] as const
 const DECIMAL = /^\d+(\.\d+)?$/
 const INTERVAL = /^[A-Za-z0-9]{1,8}$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
-/** 取品种集合（涨停池、全市场名单）最多等多久（起步值，待定，#2017）。 */
+/** 取品种集合（涨停池、全市场名单）最多等多久（起步值，待定，测量票 #2391）。 */
 const UNIVERSE_TIMEOUT = 30_000
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -226,7 +226,7 @@ function readBenchmark(value: unknown): BenchmarkIn | null | undefined {
   return { source: value.source, symbol: value.symbol }
 }
 
-/** 一次最多取几根基准日线（起步值，待定，#2017）：回测最多 2 万根，日线图 2 万根是 80 年，够用；日内图取到起点前后即可。 */
+/** 一次最多取几根基准日线（起步值，待定，测量票 #2391）：回测最多 2 万根，日线图 2 万根是 80 年，够用；日内图取到起点前后即可。 */
 const BENCHMARK_BARS = 5000
 const BENCHMARK_TIMEOUT = 15_000
 
@@ -350,18 +350,20 @@ export async function routeResearch(
     )
       return reply(400, { error: 'invalid', field: 'symbols' })
     const picked = symbols as { source: string; symbol: string; name?: string | null }[]
-    const sources = new Map(picked.map((item) => [item.symbol, item.source]))
+    // 成员对象与它的数据源一一对应（不按代码做键：同一个代码挂在两个数据源下时各算各的，不互相覆盖）。
+    const members = picked.map((item): ScanMember => ({ symbol: item.symbol, name: item.name ?? null }))
+    const sources = new Map(members.map((member, index) => [member, picked[index]!.source]))
     const load = async (member: ScanMember, signal: AbortSignal) => {
-      const source = scope.resolve(sources.get(member.symbol)!, scope.clock) as ResearchSource | null
+      const source = scope.resolve(sources.get(member)!, scope.clock) as ResearchSource | null
       if (!source) return { ok: false, error: 'no_source' } as const
       return loaderFor(source, { interval, asOf, limit: SCAN_BARS })(member, signal)
     }
-    const scanned = await scanSet({
-      runner,
-      job,
-      members: picked.map((item) => ({ symbol: item.symbol, name: item.name ?? null })),
-      load,
+    // 页面取消（或关了页面）连接就断了：响应还没写完就断，中止还没开始取数的成员，不让这一批接着向上游问。
+    const aborted = new AbortController()
+    response.once('close', () => {
+      if (!response.writableFinished) aborted.abort()
     })
+    const scanned = await scanSet({ runner, job, members, load, signal: aborted.signal })
     if (!scanned.ok) return reply(422, { error: 'script', message: scanned.scriptError })
     return reply(200, { rows: scanned.rows })
   } catch (error) {
