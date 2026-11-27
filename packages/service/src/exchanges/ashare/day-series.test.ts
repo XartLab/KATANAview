@@ -8,7 +8,7 @@ import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { SourceAdapter } from '../../sources.ts'
-import { createSeriesStore, SERIES, withDaySeries } from './day-series.ts'
+import { createSeriesStore, SERIES, seriesKeyOf, withDaySeries } from './day-series.ts'
 
 const at = (text: string) => Date.parse(`${text}+08:00`)
 const signal = new AbortController().signal
@@ -69,7 +69,7 @@ function setup(start: string, dataDir?: string) {
 }
 
 describe('日序列存档', () => {
-  it('交易日 15:05 之前不取，到点取六张并存下；周末与休市日不取', async () => {
+  it('交易日 15:05 之前不取，到点取 SERIES 里每一张并存下；周末与休市日不取', async () => {
     const run = setup(`${THU}T15:04:00`)
     await run.tick()
     expect(run.calls).toEqual([])
@@ -162,5 +162,17 @@ describe('日序列存档', () => {
     run.set(at('2026-10-26T10:00:00'))
     const shse = await run.source.query!('cn.snapshot', { date: THU, venue: 'XSHE' }, signal)
     expect(shse.rows).toEqual([])
+  })
+})
+
+describe('存档键', () => {
+  it('板块异动、默认五个指数的分时按日存；写了品种的分时往日取不到；情绪分存下但不拦查询（读它的是 cn.regime）', () => {
+    expect(seriesKeyOf('cn.boardChanges', {})).toBe('cn.boardChanges')
+    expect(seriesKeyOf('cn.intraday', {})).toBe('cn.intraday')
+    expect(seriesKeyOf('cn.intraday', { symbol: '600519.XSHG' })).toBeNull()
+    expect(SERIES.map((spec) => spec.key)).toEqual(
+      expect.arrayContaining(['cn.boardChanges', 'cn.intraday', 'cn.sentiment']),
+    )
+    expect(seriesKeyOf('cn.sentiment', {})).toBeNull()
   })
 })

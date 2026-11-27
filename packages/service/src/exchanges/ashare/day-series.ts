@@ -17,8 +17,11 @@ import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
+import { CN_BOARD_CHANGES } from '@katanaview/market/wire/cn/board-changes'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { CN_SENTIMENT } from '@katanaview/market/wire/cn/derived'
 import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
+import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetTable } from '@katanaview/market/wire/dataset'
@@ -49,6 +52,12 @@ export const SERIES: readonly SeriesSpec[] = [
   { key: 'cn.fundFlow.concept', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'concept' }) },
   { key: 'cn.fundFlow.industry', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'industry' }) },
   { key: 'cn.snapshot', dataset: CN_SNAPSHOT.id, params: () => ({}) },
+  // 每日复盘（#2423）：板块异动时间线、默认五个指数的分时、当天的情绪总分与六维。上游只给当天，不存就丢。
+  { key: 'cn.boardChanges', dataset: CN_BOARD_CHANGES.id, params: (date) => ({ date }) },
+  { key: 'cn.intraday', dataset: CN_INTRADAY.id, params: () => ({}) },
+  // 情绪总分要同一天的全市场行情与板块行情，往日上游没有（cn.sentiment 对往日只有投机一维），只能当天收盘后存下来；
+  // 存档开始以前的日子没有总分（cn.regime 给空，不补）。不进 seriesKeyOf：cn.sentiment 往日的查询仍照原来用涨停四池存档算。
+  { key: 'cn.sentiment', dataset: CN_SENTIMENT.id, params: (date) => ({ date }) },
 ]
 
 /** 一次取数（数据集加参数）对应存档里的哪一张；不是这几张返回 null。 */
@@ -59,6 +68,9 @@ export function seriesKeyOf(dataset: string, params: Record<string, unknown>): s
     return type === 'concept' || type === 'industry' ? `${dataset}.${type}` : null
   }
   if (dataset === CN_SNAPSHOT.id) return 'cn.snapshot'
+  if (dataset === CN_BOARD_CHANGES.id) return 'cn.boardChanges'
+  // 分时存的是不写品种（默认五个指数）的那一张；写了品种的往日取不到（index.ts 的 CN_INTRADAY 分支报原因）。
+  if (dataset === CN_INTRADAY.id) return params.symbol === undefined ? 'cn.intraday' : null
   return null
 }
 

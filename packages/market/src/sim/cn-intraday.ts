@@ -121,8 +121,9 @@ export async function querySimCnIntraday(
   const parsed = CN_INTRADAY.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const now = clock.now()
-  const date = simTradeDate(now, undefined)
-  const requested = (parsed.data as { symbol?: string }).symbol
+  const input = parsed.data as { symbol?: string; date?: string }
+  const date = simTradeDate(now, input.date)
+  const requested = input.symbol
   const symbols = requested === undefined ? DEFAULT_SYMBOLS : [requested]
   const rows = symbols.flatMap((symbol) => {
     const series = seriesOf(symbol, date)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
 import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { cnTradeDateParams } from './pools.ts'
 
 // A 股分时（#1801）：当天每分钟的价，和上一个交易日同一时刻的累计成交额，给看板的分时与「今天比昨天放量还是缩量」。
 // 列照腾讯分时接口（appstock/app/day/query：每分钟「HHMM 价 累计量 累计额」，带每天的昨收，2026-11-12 读自真实响应）。
@@ -21,6 +22,8 @@ export const cnIntradayParams = z
       .string()
       .regex(/^\d{6}\.(XSHG|XSHE|BJSE)$/)
       .optional(),
+    /** 交易日；不写是最近一个有分时的交易日。往日只有不写品种（默认五个指数）的存过档，写了品种的往日取不到。 */
+    date: cnTradeDateParams.shape.date,
   })
   .strict()
 export type CnIntradayParams = z.infer<typeof cnIntradayParams>

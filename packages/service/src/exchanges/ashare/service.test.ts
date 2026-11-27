@@ -318,6 +318,7 @@ describe('数据集', () => {
       'cn.indices',
       'cn.adjustFactors',
       'cn.changes',
+      'cn.boardChanges',
       'cn.boards',
       'cn.breadth',
       'cn.fundFlow',
@@ -336,6 +337,9 @@ describe('数据集', () => {
       'cn.newHigh',
       'cn.boardMembers',
       'cn.sentimentHistory',
+      'cn.regime',
+      'cn.earnings',
+      'cn.shortTerm',
     ])
   })
 

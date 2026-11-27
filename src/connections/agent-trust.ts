@@ -60,6 +60,11 @@ export const DATASET_TRUST = {
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  // 每日复盘（#2423）：都是本机存档与个股异动算出来的数；板块名是新浪的分类名，龙头股名是行情里的简称。
+  'cn.boardChanges': { trust: 'platform', name: msg`板块异动` },
+  'cn.regime': { trust: 'platform', name: msg`市场环境` },
+  'cn.earnings': { trust: 'platform', name: msg`赚钱效应` },
+  'cn.shortTerm': { trust: 'platform', name: msg`短线情绪` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。
