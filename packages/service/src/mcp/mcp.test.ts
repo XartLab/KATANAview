@@ -530,6 +530,9 @@ describe('用 SDK 的 Client 真连 /mcp', () => {
     expect(listed.tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel'])
     expect(listed.tools[0]).toMatchObject({ description: 'describe the workspace', inputSchema: { type: 'object' } })
     expect(c.getInstructions()).toContain('cli:claude-code')
+    // 外部 Agent 也照同一条规矩（#2378）：只描述状态与依据、不给买卖指令，引用数据集编号与来源。
+    expect(c.getInstructions()).toContain('Never tell the person to buy, sell')
+    expect(c.getInstructions()).toContain('dataset id')
     await c.close()
   })
 

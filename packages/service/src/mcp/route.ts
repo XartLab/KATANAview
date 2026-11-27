@@ -18,6 +18,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult } fr
 import type { Role } from '@katanaview/market/wire/trading'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
+import { CITE_DATASETS, STATE_NOT_ORDERS } from '../chat/guardrails.ts'
 import type { McpService } from './service.ts'
 import { parseTools } from './tools.ts'
 
@@ -87,7 +88,7 @@ export async function handleMcp(
       instructions:
         tools === null
           ? NO_TOOLS_YET
-          : `KATANA Console trading workbench. Each tool is a KATANA platform function and runs inside the open KATANA window under the permissions the person gave this agent (cli:${who.name}). Pass the function's positional arguments, in order, as args. Changes to the interface, watchlist, ledger and orders wait for the person to confirm.`,
+          : `KATANA Console trading workbench. Each tool is a KATANA platform function and runs inside the open KATANA window under the permissions the person gave this agent (cli:${who.name}). Pass the function's positional arguments, in order, as args. Changes to the interface, watchlist, ledger and orders wait for the person to confirm. ${CITE_DATASETS} ${STATE_NOT_ORDERS}`,
     },
   )
   server.setRequestHandler(ListToolsRequestSchema, () => ({
