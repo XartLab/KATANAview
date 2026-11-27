@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share monitoring rules that fire with the page closed.** In Monitor > Settings > Alerts and notification channels you can now create rules such as \"any stock in this sector hits the limit-up\", \"limit-up seal amount falls below 30 million\", polling volume surges, intraday unusual moves (including re-seals), sector moves and date reminders. They can watch chosen symbols, a watchlist, a sector or the whole market, combine conditions with all / any, and have their own cooldown, severity and channels. The local service judges them during continuous trading, so hits reach the event stream, the notification centre and your channels even when no window is open; silences still record without pushing. WeCom group bots and email (SMTP) are new notification channels; passwords and webhook addresses stay in the system vault. The rule logic is ported from tick-stock-panel (MIT)."
+time: 2026-11-27T12:00:00Z
