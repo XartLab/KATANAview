@@ -9,16 +9,16 @@ import { useNewsProvider } from '../kit/use-news-provider'
 import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
 import {
-  MAX_RANGE_DAYS,
   buildNewsMarks,
   dailyCloses,
   daysToBars,
-  dateIn,
   impactOrder,
+  loadedSpan,
   markSpan,
   parseNewsDays,
   type MarkColors,
   type NewsDay,
+  type Span,
 } from './news-marks'
 import { setNewsNote, setRailTarget } from './news-rail'
 
@@ -26,7 +26,6 @@ import { setNewsNote, setRailTarget } from './news-rail'
 // K 线载入的范围变了才重取，另外跟着数据集的刷新间隔（60 s）重取。回放里不画：days 按交易日聚合，分不出那一刻拿不拿得到（asOf / availableAt）。
 
 const SERIES_FALLBACK = ['#6ea8fe', '#7bd389', '#e0b050', '#c792ea', '#f28b82', '#4dd0e1', '#ff9e64', '#aab2c0']
-const DAY_MS = 86_400_000
 /** 取数失败后多久重试（毫秒）：同热门榜的 RETRY_MS（panels/watchlist/use-hot-data.ts）。 */
 const RETRY_MS = 30_000
 
@@ -38,7 +37,6 @@ function readColors(): MarkColors {
   }
 }
 
-type Span = { from: string; to: string; capped: boolean }
 type Loaded = { key: string; days: NewsDay[]; order: ReadonlyMap<string, number> } | { key: string; error: string }
 
 const reasonOf = (error: unknown): string => {
@@ -65,14 +63,9 @@ export function useNewsMarks(api: ChartApi | null, ctx: PanelContext, symbol: st
 
   // K 线载入的范围：首根与末根所在的交易日（交易所时区；加密货币 UTC）。
   const zone = market === 'crypto' ? 'UTC' : (symbolTimeZone(symbol) ?? 'UTC')
-  const readSpan = useEffectEvent((chart: ChartApi): Span | null => {
-    const bars = chart.mainSeries().bars()
-    if (bars.length === 0) return null
-    const last = dateIn(bars[bars.length - 1].time, zone)
-    const floor = new Date(Date.parse(`${last}T00:00:00Z`) - (MAX_RANGE_DAYS - 1) * DAY_MS).toISOString().slice(0, 10)
-    const first = dateIn(bars[0].time, zone)
-    return first < floor ? { from: floor, to: last, capped: true } : { from: first, to: last, capped: false }
-  })
+  const readSpan = useEffectEvent((chart: ChartApi): Span | null =>
+    frame === null ? null : loadedSpan(chart.mainSeries().bars(), frame, zone),
+  )
   useEffect(() => {
     if (!api || !active) return
     const update = () => {

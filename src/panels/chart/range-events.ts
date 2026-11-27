@@ -26,7 +26,7 @@ export function openRangeEvents(ctx: PanelContext, drawing: Drawing) {
   if (symbol === null || market === null || !chart || !frame || drawing.kind !== 'date-range') return
   const zone = market === 'crypto' ? 'UTC' : (symbolTimeZone(symbol) ?? 'UTC')
   const [a, b] = drawing.points
-  const { from, to } = rangeDates([a.time, b.time], zone)
+  const { from, to } = rangeDates([a.time, b.time], frame, zone)
   setRailTarget(ctx.instance.id, {
     kind: 'range',
     symbol,

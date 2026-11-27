@@ -183,9 +183,25 @@ export function daysToBars(
   return out
 }
 
-/** 一根柱所在的交易日：日线柱的时间是交易日 UTC 0 点，日内柱按交易所时区切。 */
-export const barDate = (bar: Bar, frame: Frame, zone: string): string =>
-  frame.unit === 'D' && frame.n === 1 ? new Date(bar.time).toISOString().slice(0, 10) : dateIn(bar.time, zone)
+/** 日、周、月（含几日）线的柱时间是「本地交易日的 UTC 0 点」（市场包的约定）：日期按 UTC 取，不按交易所时区（纽约的 UTC 0 点还是前一天）。 */
+export const isDateFrame = (frame: Frame): boolean => frame.unit === 'D' || frame.unit === 'W' || frame.unit === 'MN'
+
+/** 一根柱所在的交易日：日、周、月线柱的时间是交易日 UTC 0 点，日内柱按交易所时区切。 */
+export const barDate = (bar: Bar, frame: Frame, zone: string): string => timeDate(bar.time, frame, zone)
+
+/** 一个时间戳（毫秒）所在的交易日：日、周、月线按 UTC，日内按交易所时区。 */
+export const timeDate = (time: number, frame: Frame, zone: string): string =>
+  isDateFrame(frame) ? new Date(time).toISOString().slice(0, 10) : dateIn(time, zone)
+
+/** K 线载入的范围：首根与末根所在的交易日（日、周、月线按 UTC，日内按交易所时区），最多取最近 MAX_RANGE_DAYS 个自然日（capped）。没有 K 线是 null。 */
+export type Span = { from: string; to: string; capped: boolean }
+export function loadedSpan(bars: readonly Bar[], frame: Frame, zone: string): Span | null {
+  if (bars.length === 0) return null
+  const last = barDate(bars[bars.length - 1], frame, zone)
+  const floor = new Date(Date.parse(`${last}T00:00:00Z`) - (MAX_RANGE_DAYS - 1) * DAY_MS).toISOString().slice(0, 10)
+  const first = barDate(bars[0], frame, zone)
+  return first < floor ? { from: floor, to: last, capped: true } : { from: first, to: last, capped: false }
+}
 
 /** 每个交易日（交易所时区）最后一根的收盘价，按日期升序：悬停里的当日、次日、5 日涨跌从这里算。 */
 export function dailyCloses(bars: readonly Bar[], frame: Frame, zone: string): { date: string; close: number }[] {
