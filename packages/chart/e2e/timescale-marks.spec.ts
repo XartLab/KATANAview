@@ -69,6 +69,7 @@ test('圆画在主图最下面的 18px 带里，带上方没有这个颜色；�
   await expect.poll(() => count(page, GREEN, inBand(first.x))).toBeGreaterThan(100)
   await expect.poll(() => count(page, MAGENTA, inBand(second.x))).toBeGreaterThan(100)
   expect(await count(page, GREEN, above(first.x))).toBe(0)
+  // browser-practice-allow one-shot-read: 断言「这个颜色没有」，上面的 poll 已等到别的标记画出来，这里读合成后的画面一次
   expect(await count(page, MAGENTA, above(second.x))).toBe(0)
   expect(await count(page, MAGENTA, inBand(first.x))).toBe(0)
 })
@@ -107,6 +108,7 @@ test('ring 在圆外面多一圈环；hollow 里面不填、只有描边', async
   await expect
     .poll(() => count(page, MAGENTA, { x: second.x, from: centre - 9, to: centre + 9, half: 9 }, LOOSE))
     .toBeGreaterThan(8)
+  // browser-practice-allow one-shot-read: 断言「这个颜色没有」，上面的 poll 已等到别的标记画出来，这里读合成后的画面一次
   expect(await count(page, MAGENTA, { x: second.x, from: centre - 3, to: centre + 3, half: 3 }, LOOSE)).toBe(0)
 })
 

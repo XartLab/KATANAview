@@ -18,6 +18,7 @@
     "e2e/journeys/j10-ashare-board.spec.ts",
     "e2e/journeys/j11-agent.spec.ts",
     "e2e/journeys/j12-multi-window.spec.ts",
+    "e2e/journeys/j13-news.spec.ts",
     "e2e/connect-from-empty.spec.ts",
     "e2e/feed-health.spec.ts",
     "e2e/gate.spec.ts",

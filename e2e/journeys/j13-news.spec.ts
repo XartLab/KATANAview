@@ -1,0 +1,317 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { Page, TestInfo } from '@playwright/test'
+import { startFakeNewsnow, type FakeNewsnow } from '../../packages/service/src/dev/fake-newsnow.ts'
+import { laneClient } from '../lanes'
+import { SERVICE_URL } from '../local-service-support'
+import { chart, expect, openAndConnect, setTime, test } from './app'
+
+// J13 新闻（#2189 A 块）：新闻包的运行器（真的进程，指向假新闻服务，回放在 newsnow eba18ff 上录下的响应，e2e/fixtures/news/）装进本机服务，
+// 新闻面板、K 线上的新闻标记与事件栏、日期范围的区间事件、让 Agent 总结。断言的都是用户看到的：行里的字、标签、栏头的条数、画布上点出来的栏。
+// 车道的钟拨到 2026-11-27 15:30（北京时间，周五收盘后）。每一步结束 testInfo.attach 一张截图，只是「点过」的证据，不拿来比对。
+// 第 8 步（盘后复盘看板的「当日事件」页签）要等 #2363 把 cn-after 的页签放进 board.ts，见文件末尾的 fixme。
+
+const NOW = Date.parse('2026-11-27T15:30:00+08:00')
+const SYMBOL = '605990.XSHG'
+const CATEGORY = 'finance,财经'
+const ROOT = join(import.meta.dirname, '..', '..')
+const packs = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
+/** 方向用词只有这几个：面板的文字里不许出现下面这些。 */
+const BANNED = /看涨|看跌|概率|预测|胜率/
+
+type ChartLike = {
+  element: HTMLElement
+  mainSeries(): { bars(): { time: number; open: number; high: number; low: number; close: number }[] }
+  logicalToCoordinate(index: number): number | null
+  visibleLogicalRange(): { from: number; to: number } | null
+}
+
+/** 把新闻包复制到临时目录：清单里的 NEWSNOW_URL 改成假服务的地址，node_modules 链到仓库的（包自己的两个依赖在那里）。 */
+function stagePack(url: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'katana-news-pack-'))
+  cpSync(join(ROOT, 'packages', 'service', 'example-packs', 'news'), dir, { recursive: true })
+  const manifestPath = join(dir, 'package.json')
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+    katana: { contributes: { runners: { env: Record<string, string> }[] } }
+  }
+  manifest.katana.contributes.runners[0]!.env.NEWSNOW_URL = url
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
+  symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'dir')
+  return dir
+}
+
+const shot = async (page: Page, info: TestInfo, name: string) =>
+  info.attach(name, { body: await page.screenshot(), contentType: 'image/png' })
+
+/** 假服务里录下的某个读请求的响应条目（给「栏里的字与接口一致」对照用）。 */
+function recordedItems(fake: FakeNewsnow, query: Record<string, string>) {
+  const entry = fake.recorded({ path: '/api/feed', query })
+  if (!entry) throw new Error(`没录到这个请求：${JSON.stringify(query)}`)
+  return (entry.response as { items: { groupId: number; title: string; tags: { impact?: string | null } | null }[] })
+    .items
+}
+
+/** 图上 date 这一天那根日线的位置（页面坐标）：x 在柱上，y 在时间轴上方 18px 带的正中；也给图的另一些读数。 */
+async function barAt(page: Page, date: string) {
+  return page.evaluate((date) => {
+    const charts = (globalThis as unknown as { katanaCharts: Map<string, ChartLike> }).katanaCharts
+    const chart = [...charts.values()][0]!
+    const bars = chart.mainSeries().bars()
+    const index = bars.findIndex((bar) => new Date(bar.time).toISOString().slice(0, 10) === date)
+    if (index < 0) return null
+    const box = chart.element.getBoundingClientRect()
+    // 时间轴高 28、标记带高 18（packages/chart 的 AXIS_HEIGHT 与 TIMESCALE_BAND）。
+    const pane = chart.element.clientHeight - 28
+    return { x: box.left + chart.logicalToCoordinate(index)!, mark: box.top + pane - 9, middle: box.top + pane / 2 }
+  }, date)
+}
+
+/** 图上从 from 到 to（含）的日线算出的区间涨跌（末根收盘 - 首根开盘）/ 首根开盘、最高、最低、交易日数。 */
+async function rangeOnChart(page: Page, from: string, to: string) {
+  return page.evaluate(
+    ([from, to]) => {
+      const charts = (globalThis as unknown as { katanaCharts: Map<string, ChartLike> }).katanaCharts
+      const bars = [...charts.values()][0]!
+        .mainSeries()
+        .bars()
+        .filter((bar) => {
+          const date = new Date(bar.time).toISOString().slice(0, 10)
+          return date >= from! && date <= to!
+        })
+      const first = bars[0]!
+      const last = bars.at(-1)!
+      return {
+        change: (last.close - first.open) / first.open,
+        open: first.open,
+        close: last.close,
+        high: Math.max(...bars.map((bar) => bar.high)),
+        low: Math.min(...bars.map((bar) => bar.low)),
+        days: bars.length,
+      }
+    },
+    [from, to],
+  )
+}
+
+const visibleRange = (page: Page) =>
+  page.evaluate(() => {
+    const charts = (globalThis as unknown as { katanaCharts: Map<string, ChartLike> }).katanaCharts
+    return [...charts.values()][0]!.visibleLogicalRange()
+  })
+
+/** 与 packages/chart 的 signedPercent（src/panels/chart/news-marks.ts）同一个写法：带号、两位小数、减号是「−」。 */
+const percent = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value * 100).toFixed(2)}%`
+
+test('J13 新闻', async ({ page, lane }, testInfo) => {
+  test.setTimeout(240_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const fake = await startFakeNewsnow()
+  const dir = stagePack(fake.url)
+  const packId = await packs.installPack(dir)
+  try {
+    const panel = page.getByRole('region', { name: /^新闻/ })
+    const items = panel.locator('li.k-news-item')
+    const scroller = panel.locator('.k-news-scroll')
+    const rail = page.locator('.kc-news-rail')
+
+    await test.step('1. 开新闻面板：行很多，有一行同时带「公告」「利好」「2 源」，面板里没有价格判断的词。', async () => {
+      await setTime(page, lane, NOW)
+      await openAndConnect(page)
+      await page.getByRole('button', { name: '新建', exact: true }).first().click()
+      await page.getByRole('menuitem', { name: '新面板' }).hover()
+      await page.getByRole('menuitem', { name: '新闻', exact: true }).click()
+      await expect(items.first()).toBeVisible({ timeout: 30_000 })
+      // 列表是虚拟的：DOM 里只有看得见的行，总条数写在每一行的 aria-setsize 上。
+      await expect
+        .poll(async () => Number(await items.first().getAttribute('aria-setsize')), { timeout: 15_000 })
+        .toBeGreaterThanOrEqual(30)
+      const both = items.filter({ hasText: '公告' }).filter({ hasText: '利好' }).filter({ hasText: '2 源' })
+      await expect(both.first()).toBeVisible()
+      await expect(panel).not.toContainText(BANNED)
+      await shot(page, testInfo, 'step1-news-panel')
+    })
+
+    await test.step('2. 影响类型选「公告」：服务收到 impact=公告，列表每行都带「公告」。', async () => {
+      await panel.locator('[data-facet="impact"]').click()
+      await page.locator('.k-news-facet-pop').getByRole('checkbox', { name: '公告' }).check()
+      await page.keyboard.press('Escape')
+      await expect
+        .poll(() =>
+          fake.received.some(
+            (request) =>
+              request.path === '/api/feed' && request.query.impact === '公告' && request.query.category === CATEGORY,
+          ),
+        )
+        .toBe(true)
+      await expect(items.first()).toContainText('公告')
+      await expect
+        .poll(() =>
+          items.evaluateAll((rows) => rows.length > 0 && rows.every((row) => row.textContent?.includes('公告'))),
+        )
+        .toBe(true)
+      await shot(page, testInfo, 'step2-impact-filter')
+    })
+
+    await test.step('3. 点一行，右侧打开阅读窗，列表滚动的位置不变。', async () => {
+      // 先去掉筛选，行多一些，再滚下去一段。
+      await panel.locator('[data-facet="impact"]').click()
+      await page.locator('.k-news-facet-pop').getByRole('button', { name: '重置' }).click()
+      await page.keyboard.press('Escape')
+      await expect(items.first()).toBeVisible()
+      await scroller.evaluate((el) => {
+        el.scrollTop = 240
+      })
+      const before = await scroller.evaluate((el) => el.scrollTop)
+      expect(before).toBeGreaterThan(0)
+      await items.nth(2).locator('.k-news-title').click()
+      await expect(panel.locator('[data-slot="news-reader-pane"]')).toBeVisible()
+      await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(before)
+      await shot(page, testInfo, 'step3-reader')
+    })
+
+    await test.step('4. 车道钟拨后 61 秒，订阅源里录下的新条目从顶部进来。', async () => {
+      await scroller.evaluate((el) => {
+        el.scrollTop = 0
+      })
+      fake.use('after')
+      await setTime(page, lane, NOW + 61_000)
+      // 面板按数据集清单的间隔（60 秒）重取：新条目并进已有的行，最新的在最上面。
+      await expect(items.first()).toContainText('Katana E2E 样例条目 6', { timeout: 120_000 })
+      await shot(page, testInfo, 'step4-new-items')
+    })
+
+    await test.step('5. 开 605990 的日线：点 11-24 的标记，事件栏写「4 条」，标题和顺序与服务的响应一致。', async () => {
+      await page.getByRole('tab', { name: /^图表/ }).click()
+      await chart(page)
+        .getByRole('button', { name: /^品种：/ })
+        .click()
+      await page.keyboard.type('605990')
+      await page
+        .getByRole('dialog')
+        .getByRole('row', { name: /605990/ })
+        .first()
+        .click()
+      await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
+      await chart(page).getByRole('button', { name: '1D', exact: true }).click()
+      await expect(chart(page).getByRole('button', { name: '时间框架：1D' })).toBeVisible()
+      await expect.poll(() => barAt(page, '2026-11-24'), { timeout: 30_000 }).not.toBeNull()
+      const rangeBefore = await visibleRange(page)
+      const at = (await barAt(page, '2026-11-24'))!
+      await page.mouse.click(at.x, at.mark)
+      await expect(rail).toBeVisible()
+      await expect(rail.locator('.kc-news-title-head')).toHaveText('2026-11-24 · 4 条')
+      const expected = recordedItems(fake, { symbol: SYMBOL, market: 'cn', tradeDate: '2026-11-24', limit: '200' })
+      await expect(rail.locator('.kc-news-title')).toHaveText(expected.map((item) => item.title))
+      // 开栏只是把图挤窄：可见的逻辑范围前后相等。
+      await expect.poll(() => visibleRange(page)).toEqual(rangeBefore)
+      const next = (await barAt(page, '2026-11-25'))!
+      await page.mouse.click(next.x, next.mark)
+      await expect(rail.locator('.kc-news-title-head')).toHaveText(/^2026-11-25 · 1 条$/)
+      await expect(rail.locator('.kc-news-row').first()).toContainText('盘后')
+      await shot(page, testInfo, 'step5-day-rail')
+    })
+
+    await test.step('6. 画日期范围 11-23 到 11-26，点「区间事件」：分组与条数对得上，区间涨跌是图上 K 线算的。', async () => {
+      await page.getByRole('button', { name: /^测量与标尺：/ }).hover()
+      await page.getByRole('menuitem', { name: '日期范围', exact: true }).click()
+      const start = (await barAt(page, '2026-11-23'))!
+      const end = (await barAt(page, '2026-11-26'))!
+      await page.mouse.click(start.x, start.middle)
+      await page.mouse.click(end.x, end.middle)
+      await page.getByRole('button', { name: '区间事件', exact: true }).click()
+      const items7 = recordedItems(fake, {
+        symbol: SYMBOL,
+        market: 'cn',
+        tradeDateFrom: '2026-11-23',
+        tradeDateTo: '2026-11-26',
+        limit: '200',
+      })
+      await expect(rail.locator('.kc-news-title-head')).toHaveText(`2026-11-23 ~ 2026-11-26 · ${items7.length} 条`)
+      const counts = new Map<string, number>()
+      for (const item of items7) {
+        const name = item.tags?.impact ?? '未标'
+        counts.set(name, (counts.get(name) ?? 0) + 1)
+      }
+      for (const [name, count] of counts)
+        await expect(rail.locator(`section[aria-label="${name}"] .kc-news-group-count`)).toHaveText(String(count))
+      const stats = await rangeOnChart(page, '2026-11-23', '2026-11-26')
+      await expect(rail.locator('.kc-news-stats')).toContainText(`区间涨跌 ${percent(stats.change)}`)
+      await expect(rail.locator('.kc-news-stats')).toContainText(`${stats.days} 个交易日`)
+      await shot(page, testInfo, 'step6-range-rail')
+    })
+
+    await test.step('7. 让 Agent 总结：引了区间内条目的那句显示并带脚注，引了区间外的与没来源的不显示。', async () => {
+      const keys = await rail
+        .locator('[data-news-key]')
+        .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-news-key')!))
+      const inside = keys[0]!
+      const outside = String(recordedItems(fake, { market: 'cn', tradeDate: '2026-11-27', limit: '200' })[0]!.groupId)
+      expect(keys).not.toContain(outside)
+      // 模拟 Agent（连接窗里「对话面板的 Agent」）：话里 reply: 后面的全文原样当它的回复。
+      await page.getByRole('button', { name: /个连接/ }).click()
+      await page.getByRole('button', { name: '管理连接…' }).click()
+      const dialog = page.getByRole('dialog', { name: '连接管理' })
+      await dialog.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: 'Agent' }).click()
+      await dialog
+        .getByRole('list', { name: '对话面板的 Agent' })
+        .getByRole('button', { name: '连接 模拟 Agent' })
+        .click()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await rail.getByRole('button', { name: '让 Agent 总结' }).click()
+      const input = page.getByRole('textbox', { name: '给 Agent 的话' })
+      await expect(input).toHaveValue(new RegExp(`^请总结 ${SYMBOL.replace('.', '\\.')}`))
+      const params = { symbol: SYMBOL, market: 'cn', tradeDateFrom: '2026-11-23', tradeDateTo: '2026-11-26' }
+      const cite = (key: string) => ({ dataset: 'news.feed', params, key })
+      const slots = (name: string) => ({ t: { cite: name, column: 'title', format: 'text' } })
+      const doc = {
+        module: 'range',
+        tradeDate: '2026-11-26',
+        cites: { a: cite(inside), b: cite(outside) },
+        sections: [
+          {
+            title: '总结',
+            sentences: [
+              { text: '区间内的一条：{t}。', slots: slots('a'), cites: [] },
+              { text: '区间外的一条：{t}。', slots: slots('b'), cites: [] },
+              { text: '这一句没有来源。', slots: {}, cites: [] },
+            ],
+          },
+        ],
+      }
+      const typed = await input.inputValue()
+      await input.fill(`${typed}\nreply:\`\`\`katana-brief\n${JSON.stringify(doc)}\n\`\`\``)
+      await input.press('Enter')
+      await expect(page.locator('[data-brief="range"]')).toContainText('2 句没显示', { timeout: 30_000 })
+      await page.getByRole('tab', { name: /^图表/ }).click()
+      const summary = rail.getByRole('region', { name: 'Agent 总结 · 建议' })
+      const title = recordedItems(fake, { ...params, limit: '200' }).find(
+        (item) => String(item.groupId) === inside,
+      )!.title
+      await expect(summary).toContainText(`区间内的一条：${title}。`)
+      await expect(summary).toContainText('2 句没显示')
+      await expect(summary).not.toContainText('区间外的一条')
+      await expect(summary).not.toContainText('这一句没有来源')
+      // 脚注：滚到列表里那一行并高亮它。
+      await summary
+        .getByRole('button', { name: /^来源：/ })
+        .first()
+        .click()
+      await expect(rail.locator(`[data-news-key="${inside}"]`)).toHaveAttribute('aria-current', 'true')
+      await shot(page, testInfo, 'step7-agent-summary')
+    })
+  } finally {
+    await packs.removePack(packId).catch(() => {})
+    await fake.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+  expect(errors).toEqual([])
+})
+
+// 第 8 步做不了：盘后复盘看板「当日事件」页签要放进 src/analysis/board.ts 的 cn-after，那个文件在 #2363（A 股工具改用原生件、三页签看板）里同时在改，
+// 枢纽文件同一时间只让一张票动。#2363 合并后在 board.ts 的 next 格页签末尾加 ext:news:day-events，再把下面的步骤改回 test.step 接在第 7 步之后。
+// 另外 GroupedList 现在按分组字段的值排组（不是按条数）、没有题材的组标「—」不是「未归题材」，要先改 src/analysis/katana-catalog.tsx（同样是枢纽文件，#2363、#2430 在改）。
+test.fixme('J13 第 8 步：盘后复盘看板的「当日事件」页签按题材分组 #2363', () => {})
