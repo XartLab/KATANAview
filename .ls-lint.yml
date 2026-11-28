@@ -92,6 +92,10 @@ ls:
     .dir: kebab-case
     .ts: kebab-case
     .*.ts: kebab-case
+  packages/options/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
   packages/script/src:
     .dir: kebab-case
     .ts: kebab-case

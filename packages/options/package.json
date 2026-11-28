@@ -1,0 +1,20 @@
+{
+  "name": "@katanaview/options",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KATANAview 期权计算的纯核心：Black-76 价格、隐含波动率、希腊值（含 Vanna、Volga、Charm）、多腿收益与情景网格、做市商 Gamma 敞口、偏度读数、已实现波动率。不碰 DOM、Node，浏览器与本机服务加载同一份（#2448）。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

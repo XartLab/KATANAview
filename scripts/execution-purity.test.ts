@@ -24,6 +24,8 @@ const PACKAGES = [
   { name: 'execution', allowed: ['@katanaview/ledger', '@katanaview/ledger/testing', '@tanstack/store'], minFiles: 6 },
   { name: 'alerts', allowed: [], minFiles: 5 },
   { name: 'attention', allowed: [], minFiles: 6 },
+  // 期权计算包（#2448）：浏览器与本机服务加载同一份公式，没有外部依赖。
+  { name: 'options', allowed: [], minFiles: 7 },
   // 脚本运行时（决策记录 0036）：浏览器的脚本 Worker 与服务的 Worker 线程加载同一份；外部依赖只有编译器。
   { name: 'script', allowed: ['assemblyscript/asc'], minFiles: 2 },
 ] as const
