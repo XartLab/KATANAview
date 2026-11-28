@@ -83,7 +83,7 @@ import { postReveal } from '../panels/help/help-reveal'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { postDraft } from '../panels/kit/ask-agent'
-import { collectPending, createProposals, type PendingItem } from './proposals'
+import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type PendingItem } from './proposals'
 import { placeWithRoom } from './room-for-panel'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
@@ -842,15 +842,21 @@ export function createConsoleController(
   }
 
   const proposals = createProposals()
-  const decidePending = async (id: string, decision: 'accept' | 'reject'): Promise<ActionResult> => {
+  const pendingList = (): PendingItem[] =>
+    collectPending(
+      proposals.store.state.items,
+      execution.store.state.pending,
+      ledger.query({ kind: 'batches', limit: 10_000 }) as Batch[],
+    )
+  const decidePending = async (id: string, decision: 'accept' | 'reject', reason?: string): Promise<ActionResult> => {
     const cut = id.indexOf(':')
     const kind = id.slice(0, cut)
     const rawId = id.slice(cut + 1)
     const accept = decision === 'accept'
-    if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId)
+    if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId, reason)
     if (kind === 'order') {
       // 订单在服务里：接受时锁、账户、场所、风控全部重新判，结果是服务的回答
-      const result = accept ? await execution.acceptPending(rawId) : await execution.rejectPending(rawId)
+      const result = accept ? await execution.acceptPending(rawId) : await execution.rejectPending(rawId, reason)
       return result.ok ? ok(accept ? (result.message ?? t`已下单`) : undefined) : fail(result.message)
     }
     if (kind === 'batch') {
@@ -1996,12 +2002,7 @@ export function createConsoleController(
     acceptTrial,
     revertTrial,
     /** 三处待确认（动作、订单、台账批次）读成同一种 PendingItem，最新的在前。界面订阅三个 store 的版本再调它。 */
-    pendingItems: (): PendingItem[] =>
-      collectPending(
-        proposals.store.state.items,
-        execution.store.state.pending,
-        ledger.query({ kind: 'batches', limit: 10_000 }) as Batch[],
-      ),
+    pendingItems: pendingList,
     /**
      * 人接受一条待确认（按 PendingItem 的 id 分发）：动作现在才执行；订单交给 Gateway（锁、账户、场所接受时重新校验）；
      * 台账批次入账。只给界面用，不在 window.katana 上（agent/single-gate.test.ts 守着）。
@@ -2009,6 +2010,18 @@ export function createConsoleController(
     acceptPending: (id: string): Promise<ActionResult> => decidePending(id, 'accept'),
     /** 人拒绝一条待确认：动作丢掉，订单标未下单，台账批次去掉。 */
     rejectPending: (id: string): Promise<ActionResult> => decidePending(id, 'reject'),
+    /**
+     * 等得太久没人处理的待确认自动撤回（H04，PENDING_TIMEOUT_MS）：走的是人点「拒绝」同一条路，原因写明是超时，Agent 在 pending() 里读得到。
+     * 返回这次撤回了几条。只撤动作：订单归服务那头的 1 小时过期（决策记录 0029），台账补录留给人；接受了正在执行的不动；撤回失败（服务没连上）留着，下一轮再试。
+     */
+    expirePending: async (at: number = Date.now()): Promise<number> => {
+      const minutes = Math.round(PENDING_TIMEOUT_MS / 60_000)
+      const reason = t`超过 ${minutes} 分钟没人处理，已自动撤回`
+      const results = await Promise.all(
+        stalePending(pendingList(), at).map((id) => decidePending(id, 'reject', reason)),
+      )
+      return results.filter((result) => result.ok).length
+    },
     /** 一个 Agent 的授权：每次现读（别的标签页刚改的也算）；没登记过是 undefined。 */
     agentGrant: (key: string): AgentGrant | undefined => freshPrefs().agentPermissions.agents[key],
     /** 第一次连上来的 Agent 登记一条（默认档：只能读界面状态）；已有的原样返回；登记满了返回 null。 */

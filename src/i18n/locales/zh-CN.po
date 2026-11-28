@@ -9545,6 +9545,11 @@ msgstr "打字搜画图工具、指标、命令、设置"
 msgid "打开"
 msgstr "打开"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.agent.open.name"
+msgstr "打开 Agent 会话"
+
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
 msgid "打开：{0}"
@@ -15454,6 +15459,10 @@ msgstr "起止时间要是数，起不晚于止"
 #: packages/service/src/network/network.ts
 msgid "service.network.test.timeout"
 msgstr "超时：代理没有在限定时间内连通 OKX"
+
+#: src/workspace/store.ts
+msgid "超过 {minutes} 分钟没人处理，已自动撤回"
+msgstr "超过 {minutes} 分钟没人处理，已自动撤回"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

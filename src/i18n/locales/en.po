@@ -9545,6 +9545,11 @@ msgstr "Type to search drawing tools, indicators, commands and settings"
 msgid "打开"
 msgstr "Open"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.agent.open.name"
+msgstr "Open Agent session"
+
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
 msgid "打开：{0}"
@@ -15454,6 +15459,10 @@ msgstr "Start and end times must be numbers, start not after end"
 #: packages/service/src/network/network.ts
 msgid "service.network.test.timeout"
 msgstr "Timed out: the proxy did not reach OKX in time"
+
+#: src/workspace/store.ts
+msgid "超过 {minutes} 分钟没人处理，已自动撤回"
+msgstr "Withdrawn automatically: nobody handled it within {minutes} minutes"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
