@@ -224,8 +224,9 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 - **分片切法。** `pnpm test:e2e` 是 `scripts/e2e.mjs`：图表包、面板组、整个应用组依次各跑一遍（面板和整个应用是同一份配置，`E2E_GROUP` 选组，每组只起自己要的开发服务器，#1171），命令行参数原样交给每一组，所以 `--shard=2/4`
   对三组都生效。Playwright 的 `--shard` 在 `fullyParallel` 下按用例连续切块，每个用例只属于一片，每组各自切成 4 份。
   三组都跑完再以退出码 1 报失败（不是前一组挂了就不跑后一组），分片的 blob 报告才完整。
-- **并行数写死 8。** 两个 `playwright.config.ts` 在 CI（`CI` 环境变量）下 `workers: 8`，不再按机器核数取一半：同一套件在不同核数的机器上负载不同，
-  偶发的画面不稳也就跟着机器变。要调就改这两处配置。一台机器上同时跑 K 个分片（多个 runner 实例）时，总 worker 数是 8 × K，实例数要按核数和内存定。
+- **并行数默认 4。** 两个 `playwright.config.ts` 在 CI（`CI` 环境变量）下 `workers` 取 `E2E_WORKERS`，没设就是 4，不按机器核数取一半：同一套件在不同核数的机器上负载不同，
+  偶发的画面不稳也就跟着机器变。原来是 8，前提是一个分片独占一台机器；现在四个分片的 runner 在同一台机器上，改成 4（起始值，同机对照的测量在 #2366）。
+  临时调用 `E2E_WORKERS`，改默认值就改这两处配置。一台机器上同时跑 K 个分片（多个 runner 实例）时，总 worker 数是 workers × K（默认 4 × K），实例数要按核数和内存定。
 - **blob 报告。** CI 下报告器是 `list` + `github` + `blob`。每片写 `blob-report/`（面板）、`blob-report/app/`（整个应用）和 `packages/chart/blob-report/`（图表包）各一个 `report-<片号>.zip`，
   合起来作为 artifact `blob-report-<片号>` 传出，保留 1 天，只给汇总任务用。成功的分片里只有结果；比对不过的图这类附件只在失败时才有
   （配置里 trace、视频、截图附件都没开）。自托管 runner 出境只有约 0.2 MB/s，所以只传这一份，不另传 `test-results`。
