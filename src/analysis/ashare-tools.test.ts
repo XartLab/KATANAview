@@ -233,12 +233,16 @@ describe('A 股的内置工具', () => {
       (got) => typeof got === 'number',
     )
     expect(nonSt).toBeLessThanOrEqual(all + 1000)
-    expect(Object.keys(pulse.unavailable as object).sort()).toEqual([
-      'mainNetInflow',
-      'turnoverForecast',
-      'yesterdayBroken',
-      'yesterdayLimitDown',
-    ])
+    // 昨日跌停、昨日炸板取逐日存档里前一个交易日的那一行（#2461）：是数，不再是「没有来源」。
+    for (const key of ['yesterdayLimitDown', 'yesterdayBroken']) {
+      const got = await resolve<number>(
+        context,
+        (pulse.readings as Record<string, unknown>)[key],
+        (value) => typeof value === 'number',
+      )
+      expect(got).toBeGreaterThanOrEqual(0)
+    }
+    expect(Object.keys(pulse.unavailable as object).sort()).toEqual(['mainNetInflow', 'turnoverForecast'])
   })
 
   it('涨跌分布：只有分布柱一个部件，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {

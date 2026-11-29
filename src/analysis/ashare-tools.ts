@@ -407,7 +407,7 @@ const breadthHistogram = (id: string, rows: unknown) => ({
 
 /**
  * 市场全景条的整份属性（市场宽度、市场全景、题材涨停首屏共用）。数都是今天的：家数与分布取 cn.breadth，涨停炸板最高板取 cn.sentiment，
- * 涨停成交额与封单估算是 cn.limitUp 全池的合计，昨日涨停是 cn.prevLimitUp 的只数。上游没有的几项不写 0：unavailable 带原因，件写「—」。
+ * 涨停成交额与封单估算是 cn.limitUp 全池的合计，昨日涨停是 cn.prevLimitUp 的只数，昨日跌停与昨日炸板取本机逐日存档（cn.sentimentHistory）里前一个交易日的那一行。上游没有的几项不写 0：unavailable 带原因，件写「—」。
  * 读数的取法与件的读数键照复盘吧看盘工作台首屏那一排（84x.cn/t/live-desk，2026-11-20 读），没有抄它的代码与文字。
  */
 const pulseComponent = (id: string) => {
@@ -432,6 +432,18 @@ const pulseComponent = (id: string) => {
     call: 'transform',
     args: { input: query('cn.prevLimitUp', DATE), steps: [{ aggregate: [{ op: 'count', as: 'n' }] }] },
   }
+  // 前一个交易日的那一行（#2461）：逐日存档到这一天为止取两天，按日期倒排的第二行。存档里只有今天时没有这一行，读数写「—」；
+  // 那天的涨停四池没存到时这两列是 null，同样写「—」，不写 0。
+  const dayBefore = {
+    call: 'transform',
+    args: {
+      input: query('cn.sentimentHistory', { ...DATE, days: 2 }),
+      steps: [
+        { window: [{ op: 'row_number', as: 'back' }], sort: [{ field: 'date', order: 'descending' }] },
+        { filter: 'datum.back === 2' },
+      ],
+    },
+  }
   return {
     id,
     component: 'MarketPulse',
@@ -449,11 +461,11 @@ const pulseComponent = (id: string) => {
       limitUpAmount: field(sum('amount'), 'total'),
       sealEstimate: field(sum('sealAmount'), 'total'),
       yesterdayLimitUp: field(yesterday, 'n'),
+      yesterdayLimitDown: field(dayBefore, 'limitDown'),
+      yesterdayBroken: field(dayBefore, 'broken'),
       turnover: field(market, 'amount'),
     },
     unavailable: {
-      yesterdayLimitDown: t`没有昨日跌停家数的来源，不补`,
-      yesterdayBroken: t`没有昨日炸板家数的来源，不补`,
       turnoverForecast: t`没有预估成交额的来源，不用今天的累计外推`,
       mainNetInflow: t`没有主力净流入的来源，不补`,
     },

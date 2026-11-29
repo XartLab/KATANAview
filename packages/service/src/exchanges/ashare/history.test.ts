@@ -511,5 +511,12 @@ describe('情绪走势 cn.sentimentHistory', () => {
     })
     const table = await source.query!('cn.sentimentHistory', { days: 2 }, signal)
     expect(table.rows.map((r) => r.date)).toEqual(['2026-11-18', '2026-11-19'])
+    // date 是最后一天：复盘往日时从那天往回数；周末落到之前的交易日；比已收盘的还晚的按最近一个已收盘的算。
+    const dated = (date: string) =>
+      source.query!('cn.sentimentHistory', { days: 2, date }, signal).then((got) => got.rows.map((r) => r.date))
+    expect(await dated('2026-11-17')).toEqual(['2026-11-16', '2026-11-17'])
+    expect(await dated('2026-11-15')).toEqual(['2026-11-12', '2026-11-13'])
+    expect(await dated('2026-11-20')).toEqual(['2026-11-18', '2026-11-19'])
+    await expect(source.query!('cn.sentimentHistory', { date: '11-17' }, signal)).rejects.toThrow(/参数不对/)
   })
 })

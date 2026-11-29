@@ -130,7 +130,10 @@ export const CN_BOARD_MEMBERS: DatasetDefinition<typeof cnBoardMembersParams> = 
 }
 
 /** days 收字符串也收数（界面下拉写进参数的是字符串）。 */
-export const cnSentimentHistoryParams = z.object({ days: z.coerce.number().int().min(1).max(400).optional() }).strict()
+/** date 是最后一天（不写是最近一个已收盘的交易日）：复盘往日时，「前一个交易日」要从那天往回数，不是从今天。 */
+export const cnSentimentHistoryParams = z
+  .object({ days: z.coerce.number().int().min(1).max(400).optional(), date: cnTradeDateParams.shape.date })
+  .strict()
 
 /**
  * 情绪走势：一个交易日一行，从早到晚，最近 days 个交易日（不写是 30）。涨停、跌停、炸板、封板率、连板高度、晋级率来自本机存的涨停四池

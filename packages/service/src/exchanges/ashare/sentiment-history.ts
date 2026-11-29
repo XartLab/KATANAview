@@ -107,11 +107,16 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
   }
 
   return {
-    /** 最近 days 个已收盘的交易日（含今天，今天 15:05 之后才算），从早到晚。 */
-    async query(days = DEFAULT_DAYS): Promise<DatasetTable> {
+    /**
+     * 到 end 为止的 days 个已收盘的交易日，从早到晚；end 不写是最近一个已收盘的交易日（今天 15:05 之后才算今天）。
+     * end 比它晚（还没收盘的今天、将来的日子）按最近一个已收盘的算；不是交易日的 end 落到它之前的那个交易日。
+     */
+    async query(days = DEFAULT_DAYS, end?: string): Promise<DatasetTable> {
       const at = now()
       const today = beijingDate(at)
-      const latest = isTradingDay(today, 'cn') && at >= settledAt(today) ? today : previousTradingDay(today, 'cn')
+      const settled = isTradingDay(today, 'cn') && at >= settledAt(today) ? today : previousTradingDay(today, 'cn')
+      const wanted = end === undefined || end > settled ? settled : end
+      const latest = isTradingDay(wanted, 'cn') ? wanted : previousTradingDay(wanted, 'cn')
       const dates = wantedDays(latest, days).reverse()
       const rows = await Promise.all(dates.map(row))
       const last = dates.at(-1)
