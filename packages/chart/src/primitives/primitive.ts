@@ -66,9 +66,11 @@ export type PrimitiveAxisLabel = { price: number; text: string; background: stri
  */
 export type PrimitiveDrag = {
   move(x: number, y: number): void
-  /** 松手；x、y 是松手处（窗格内 CSS 像素）。 */
+  /** 松手；x、y 是松手处（窗格内 CSS 像素，不夹进窗格：在价格轴、时间轴上松手可能落在窗格外）。 */
   end(x?: number, y?: number): void
   cancel(): void
+  /** 被系统打断（pointercancel）：只放弃这一次按下；不给就当 cancel。 */
+  interrupt?(): void
   /** 按下的当下调一次（x、y 同 hitTest）；放置的第一个点落在按下处靠它。 */
   press?(): void
   /**

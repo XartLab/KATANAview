@@ -488,7 +488,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
 
   /**
    * 手指与笔放置绘图点（上游 #37）：多点工具的第一个点落在按下处；后面的点与单点工具的点跟着手指走、落在抬起处
-   * （点一下也算）；松手前预览跟着手指。第二根手指取消没画完的图（工具仍拿着），中断（pointercancel）什么也不落。
+   * （点一下也算）；松手前预览跟着手指。第二根手指取消没画完的图（工具仍拿着）；中断（pointercancel）与抬起在窗格外都只是这一下不落点，已落的点留着。
    */
   function touchPlaceDrag(start: Pt): PrimitiveDrag {
     const first = pending.length === 0 && !!spec && (spec.variableLength || spec.pointCount > 1)
@@ -505,10 +505,23 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
         redraw()
       },
       end(x, y) {
-        if (!first) placementClick({ x: x ?? start.x, y: y ?? start.y })
+        const at = { x: x ?? start.x, y: y ?? start.y }
+        // 抬起在窗格外（价格轴、时间轴上）不落点（上游 clampToPane 默认关）。
+        const inside = !!frame && at.x >= 0 && at.x <= frame.w && at.y >= 0 && at.y <= frame.h
+        if (!first && inside) placementClick(at)
+        else {
+          cursor = null
+          redraw()
+        }
       },
+      // 第二根手指：取消没画完的图，已落的点也丢。
       cancel() {
         pending = []
+        cursor = null
+        redraw()
+      },
+      // 系统打断：只是这一下不落点，已落的点留着（上游 liftPlace 的 pointercancel）。
+      interrupt() {
         cursor = null
         redraw()
       },

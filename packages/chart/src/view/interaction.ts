@@ -296,6 +296,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
         if (drag?.kind === 'primitive') {
           if (drag.handle.cancelOnSecondFinger) {
             drag.handle.cancel()
+            if (overlay.hasPointerCapture(drag.pointerId)) overlay.releasePointerCapture(drag.pointerId)
             drag = null
             host.invalidate()
           }
@@ -367,10 +368,10 @@ export function attachInteraction(host: InteractionHost): Interaction {
     if (drag.kind === 'primitive' && (drag.moved || drag.handle.releases)) {
       if (event.type === 'pointerup') {
         const at = local(event)
-        const box = model.panes[drag.pane].box
-        drag.handle.end(at.x, Math.max(0, Math.min(box.height, at.y - box.top)))
+        drag.handle.end(at.x, at.y - model.panes[drag.pane].box.top)
         suppressClick = drag.handle.releases === true
-      } else drag.handle.cancel()
+      } else if (drag.handle.interrupt) drag.handle.interrupt()
+      else drag.handle.cancel()
     }
     // 松手时还在甩：照 OpenMarket 带惯性滑一段。
     if (drag.kind === 'pan' && event.type === 'pointerup') host.fling(tracker.velocity(event.timeStamp))
