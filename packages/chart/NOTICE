@@ -19,7 +19,7 @@ No watermark on charts or other user interface is required.
 - oakscriptjs 0.10.1 — Copyright (c) 2025-2026 Odyssée — MIT License（搬来的指标的运行库 / runtime of the vendored indicators）
 - lightweight-charts-indicators 0.10.0（源码搬进 src/studies/pine/vendor，见那里的 README.md / vendored in src/studies/pine/vendor）
   — Copyright (c) 2025 Odyssée — MIT License（TradingView 内置指标与 K 线形态 / built-in indicators and candlestick patterns）
-- lightweight-charts-drawing 0.6.2（源码 0291d9c）— Copyright (c) 2026 deepentropy — MIT License
+- lightweight-charts-drawing 0.6.2（源码 0291d9c；命中与触摸相关的文件追到 1524fef，2026-11-29）— Copyright (c) 2026 deepentropy — MIT License
   （绘图工具的图形核心，搬进 src/drawings/；画布渲染 src/drawings/canvas.ts；改写进 src/primitives/drawings.ts、drawing-coords.ts。
   这些文件头写着出处，许可证全文如下 / drawing tools core, copied into src/drawings/; full license text below）
 
