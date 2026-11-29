@@ -285,20 +285,24 @@ function dragonTiger(): AnalysisDefinition {
   )
   // 筛选的六档：封板看涨停池；游资净买 / 净卖看营业部席位的净额合计；合力是净买入的营业部不少于两个（复盘吧没写它的口径，待核对）；机构是有机构专用席位。
   const FILTERS: Record<string, string> = {
-    all: 'true',
     sealed: 'datum.sealed === true',
     branchBuy: 'datum.branchNet > 0',
     branchSell: 'datum.branchNet < 0',
     joint: 'datum.branchBuyers >= 2',
     institution: 'datum.institutionSeats > 0',
   }
+  // 药丸是单选的清单（空的是全部）：选了哪一档就按那一档的条件筛。
   const picked = Object.entries(FILTERS)
-    .slice(1)
-    .map(([value, expr]) => `show === '${value}' ? ${expr} : `)
+    .map(([value, expr]) => `indexof(show, '${value}') >= 0 ? ${expr} : `)
     .join('')
+  // 每一档的只数写在药丸上：每一行按条件记 0 / 1 再求和（同复盘吧筛选上的数）。
+  const hits = one(stocks, [
+    ...Object.entries(FILTERS).map(([value, expr]) => ({ calculate: `${expr} ? 1 : 0`, as: value })),
+    { aggregate: Object.keys(FILTERS).map((value) => ({ op: 'sum', field: value, as: value })) },
+  ])
   return {
     title: t`龙虎榜`,
-    dataModel: { params: { show: 'all' } },
+    dataModel: { show: [] },
     components: [
       { id: 'root', component: 'Column', children: ['head', 'show', 'board', 'note'] },
       { id: 'head', component: 'Row', children: ['listed', 'sealed', 'branches', 'institution', 'northbound'] },
@@ -338,11 +342,11 @@ function dragonTiger(): AnalysisDefinition {
       },
       {
         id: 'show',
-        component: 'Select',
+        component: 'FilterPills',
         label: t`筛选`,
-        value: { path: '/params/show' },
+        value: { path: '/show' },
+        counts: hits,
         options: [
-          { value: 'all', label: t`全部` },
           { value: 'sealed', label: t`封板` },
           { value: 'branchBuy', label: t`营业部净买` },
           { value: 'branchSell', label: t`营业部净卖` },
@@ -355,7 +359,7 @@ function dragonTiger(): AnalysisDefinition {
         component: 'Table',
         rows: {
           call: 'transform',
-          args: { input: stocks, steps: [{ filter: `${picked}true` }], params: { path: '/params' } },
+          args: { input: stocks, steps: [{ filter: `${picked}true` }], params: { show: { path: '/show' } } },
         },
         link: 'symbol',
         sortBy: 'netBuyAmount',
@@ -385,18 +389,31 @@ function dragonTiger(): AnalysisDefinition {
 // 三之一、龙虎榜席位榜（#2463）：一个席位一行，看它这一天碰了几只票、买了多少卖了多少。照复盘吧龙虎榜的「游资」视图（2026-11-29 读）。
 function dragonTigerTraders(): AnalysisDefinition {
   const seats = query('cn.dragonTigerDay', DATE)
+  // 每一类有几个席位，写在药丸上：先按席位合成一行，再按类别各记 0 / 1 求和。
+  const KINDS = ['branch', 'institution', 'northbound']
+  const kinds = {
+    call: 'transform',
+    args: {
+      input: seats,
+      steps: [
+        { aggregate: [{ op: 'count', as: 'n' }], groupby: ['seat', 'kind'] },
+        ...KINDS.map((kind) => ({ calculate: `datum.kind === '${kind}' ? 1 : 0`, as: kind })),
+        { aggregate: KINDS.map((kind) => ({ op: 'sum', field: kind, as: kind })) },
+      ],
+    },
+  }
   return {
     title: t`龙虎榜席位榜`,
-    dataModel: { params: { kind: 'all' } },
+    dataModel: { kind: [] },
     components: [
       { id: 'root', component: 'Column', children: ['kind', 'board', 'note'] },
       {
         id: 'kind',
-        component: 'Select',
+        component: 'FilterPills',
         label: t`席位类别`,
-        value: { path: '/params/kind' },
+        value: { path: '/kind' },
+        counts: kinds,
         options: [
-          { value: 'all', label: t`全部` },
           { value: 'branch', label: t`营业部` },
           { value: 'institution', label: t`机构` },
           { value: 'northbound', label: t`北向` },
@@ -410,7 +427,7 @@ function dragonTigerTraders(): AnalysisDefinition {
           args: {
             input: seats,
             steps: [
-              { filter: "kind === 'all' || datum.kind === kind" },
+              { filter: 'length(kind) === 0 || indexof(kind, datum.kind) >= 0' },
               {
                 aggregate: [
                   { op: 'distinct', field: 'symbol', as: 'stocks' },
@@ -421,7 +438,7 @@ function dragonTigerTraders(): AnalysisDefinition {
                 groupby: ['seat', 'kind'],
               },
             ],
-            params: { path: '/params' },
+            params: { kind: { path: '/kind' } },
           },
         },
         sortBy: 'netAmount',

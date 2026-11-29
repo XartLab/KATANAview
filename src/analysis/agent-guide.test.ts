@@ -47,6 +47,7 @@ describe('给 Agent 看的分析工具说明', () => {
   })
 
   it('够短：每个新对话都附一次', () => {
-    expect(guide.length).toBeLessThan(14400)
+    // 14400 → 14500（#2463）：表格多了 seats 列类型、FilterPills 多了 counts，各一句说明。
+    expect(guide.length).toBeLessThan(14500)
   })
 })

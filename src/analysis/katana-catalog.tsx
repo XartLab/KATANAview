@@ -214,7 +214,7 @@ const ColumnSchema = z
       .enum(CELL_ITEMS)
       .optional()
       .describe(
-        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）、seats 龙虎榜的一排席位（值是 cn.dragonTigerStocks 的 seats 列，map 给 institution、northbound 两类的写法）',
+        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）、seats 龙虎榜席位一排（cn.dragonTigerStocks 的 seats 列）',
       ),
     tones: z
       .record(z.enum(BADGE_TONES))
@@ -317,6 +317,7 @@ const FilterPillsApi = {
       rows: DynamicValueSchema.optional().describe('从数据里取药丸：一列对象或 query 的结果，配 field'),
       field: z.string().optional().describe('rows 的哪个字段：每个不同的值一个药丸，按出现次数从多到少'),
       multiple: z.boolean().optional().describe('多选；默认单选，再点一下选中的就回到全部'),
+      counts: DynamicValueSchema.optional().describe('药丸上的命中数：取第一行，键是 options 的 value'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -803,6 +804,13 @@ function children(list: unknown, build: (id: string, basePath?: string) => React
   })
 }
 
+/** 药丸配上命中数（#2463）：counts 是一行对象，键是药丸的 value；不是数的不写（取不到不当成 0）。已经带了数的药丸（pillsFrom 数出来的）不动。 */
+const pillCounts = <P extends { value: string; count?: number }>(pills: readonly P[], counts: Row | undefined): P[] =>
+  pills.map((pill) => {
+    const count = counts?.[pill.value]
+    return typeof count === 'number' && Number.isFinite(count) && pill.count === undefined ? { ...pill, count } : pill
+  })
+
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 
@@ -986,7 +994,10 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     createComponentImplementation(FilterPillsApi, ({ props }) => (
       <ChipGroup
         label={props.label}
-        items={props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : [])}
+        items={pillCounts(
+          props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : []),
+          props.counts === undefined ? undefined : tableData(props.counts).rows[0],
+        )}
         value={strings(props.value)}
         selection={props.multiple ? 'multiple' : 'single'}
         onValueChange={(value) => {

@@ -185,9 +185,12 @@ describe('A 股的内置工具', () => {
     )
     expect(listed).toBe(board.length)
     // 筛选换成「封板」：只剩在涨停池里的那只。
-    first.surface.dataModel.set('/params/show', 'sealed')
+    first.surface.dataModel.set('/show', ['sealed'])
     const sealed = await table(first.context, first.component('board').rows, (got) => got.length < board.length)
     expect(sealed.every((row) => row.sealed === true)).toBe(true)
+    // 药丸上的只数：每一档各有几只，是数出来的。
+    const hits = await table(first.context, first.component('show').counts, (got) => got.length > 0)
+    expect(hits[0]).toMatchObject({ sealed: sealed.length, institution: expect.any(Number) })
     // 席位榜：一个席位一行，机构专用合成一行，买卖净额都是数。
     const traders = open('cn-dragon-tiger-traders')
     const ranked = await table(traders.context, traders.component('board').rows, (got) => got.length > 0)
