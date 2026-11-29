@@ -18,7 +18,13 @@ export const MIN_DISTANCE_BETWEEN_POINTS = 5
  *  stroke stays smooth without an unbounded point count. */
 export const FREEHAND_SAMPLE_PX = 2
 
-/** Touch / pen hit slop in px (each side of a stroke): the platform guidelines' 44 px minimum touch target is
- *  22 px on each side; lightweight-charts-drawing 0.11.1 documents `touchHitTolerance: 22` for it (#39),
- *  read 2026-11-29. The mouse keeps HIT_TOLERANCE (6). */
+/** Touch / pen hit slop in px (each side of a stroke). lightweight-charts-drawing 0.11.1 documents
+ *  `touchHitTolerance: 22` (#39) and explains it as half of the platform guidelines' 44 px minimum touch target;
+ *  that 44 px is quoted from the upstream docs, the original guideline (Apple HIG 44 pt / Material 48 dp) was not
+ *  checked by us. Read 2026-11-29. The mouse keeps HIT_TOLERANCE (6). */
 export const TOUCH_HIT_TOLERANCE = 22
+
+/** A touch / pen press held longer than this (ms) between down and up does not select a drawing; it is a long press,
+ *  left to the host (context menu, crosshair). 240 is lightweight-charts-drawing 0.11.1's `tapMaxDuration` default
+ *  (#39), which upstream says is lightweight-charts' own long-press-crosshair delay; read 2026-11-29. */
+export const TAP_MAX_DURATION = 240

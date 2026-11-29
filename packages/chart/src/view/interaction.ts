@@ -11,7 +11,7 @@ import { wheelAction, wheelPixels, WheelResidue } from './wheel'
 // 双击价格轴回自动（锁着价格与 K 线比例的主图价格轴是重新贴合再锁）、双击时间轴复位、双击分隔线恢复默认高度；
 // 图表区域里的单击 / 双击发事件。
 // 按在能拖的可画层上（价格线开了 draggable）就拖它，不平移图表（照 TradingView 拖委托线、告警线）；Esc 取消。
-// 手指与笔：单击要按下到抬起挪动不超过 TAP_SLOP、不超过 TAP_MAX_DURATION（长按交给宿主的右键菜单）；命中范围比鼠标宽
+// 手指与笔：单击要按下到抬起挪动不超过 TAP_SLOP；按了多久放在事件的 pressMs 里，由订阅者自己判（画图层按 240ms 不选中）；命中范围比鼠标宽
 // （由可画层按 hitTest 的 pointer 参数定）；拖着可画层（含放置绘图点）时再来第二根手指，可画层要取消的就取消，
 // 所有手指抬起之前图表不平移（这里没有双指缩放，所以只是「不动」）。
 // 收成细条的窗格（折叠、别的格最大化了）高度是定的：它的分隔线不能拖、价格轴不响应、里面的可画层点不到、拖图不挪它的价格轴。
@@ -60,11 +60,6 @@ const CLICK_SLOP = 3
  * （changelog #35：「released within 10 px of the press」），2026-11-29 读；手指比鼠标抖。
  */
 const TAP_SLOP = 10
-/**
- * 手指与笔：按下到抬起超过这么久不算单击。240ms 取自 lightweight-charts-drawing 0.11.1 的 tapMaxDuration 默认值（#39），
- * 它说的是 lightweight-charts 开始长按十字线的时长，2026-11-29 读。
- */
-const TAP_MAX_DURATION = 240
 /** 绘图区（pane）的指针由 host.paneCursor() 给，这里是其余几块。 */
 const CURSORS: Record<Exclude<Region, 'pane'>, string> = {
   price: 'ns-resize',
@@ -186,7 +181,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   }
 
   /** 图表区域里某点的单击 / 双击事件；坐标轴、分隔线上返回 null。 */
-  function mouseEvent(x: number, y: number, pointer: PointerKind): ChartMouseEvent | null {
+  function mouseEvent(x: number, y: number, pointer: PointerKind, pressMs: number): ChartMouseEvent | null {
     if (region(x, y) !== 'pane') return null
     const logical = model.time.indexAt(x)
     const index = Math.round(logical)
@@ -204,8 +199,12 @@ export function attachInteraction(host: InteractionHost): Interaction {
       price: pane ? pane.price.priceAt(y - pane.box.top) : null,
       hovered: hitAt(x, y, pointer)?.id ?? null,
       pointer,
+      pressMs,
     }
   }
+
+  /** 这次按下到现在（抬起）过了多少毫秒。 */
+  const pressedFor = (event: Event) => (press ? Math.max(0, event.timeStamp - press.time) : 0)
 
   const kindOf = (event: PointerEvent): PointerKind =>
     event.pointerType === 'touch' || event.pointerType === 'pen' ? event.pointerType : 'mouse'
@@ -418,10 +417,8 @@ export function attachInteraction(host: InteractionHost): Interaction {
       return
     }
     if (press?.moved) return
-    // 手指与笔按得太久不算单击（长按留给右键菜单与十字线）。
-    if (press && press.pointer !== 'mouse' && event.timeStamp - press.time > TAP_MAX_DURATION) return
     const point = local(event)
-    const info = mouseEvent(point.x, point.y, press?.pointer ?? 'mouse')
+    const info = mouseEvent(point.x, point.y, press?.pointer ?? 'mouse', pressedFor(event))
     if (info) host.click(info)
   })
 
@@ -429,7 +426,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   overlay.addEventListener('auxclick', (event) => {
     if (event.button !== 1 || press?.moved) return
     const point = local(event)
-    const info = mouseEvent(point.x, point.y, 'mouse')
+    const info = mouseEvent(point.x, point.y, 'mouse', pressedFor(event))
     if (info) host.middleClick(info)
   })
 
@@ -437,7 +434,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
     const point = local(event)
     const where = region(point.x, point.y)
     if (where === 'pane') {
-      const info = mouseEvent(point.x, point.y, press?.pointer ?? 'mouse')
+      const info = mouseEvent(point.x, point.y, press?.pointer ?? 'mouse', pressedFor(event))
       if (info) host.dblClick(info)
       return
     }

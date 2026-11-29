@@ -12,7 +12,12 @@
 import { drawScene } from '../drawings/canvas'
 import type { Coords } from '../drawings/coords'
 import { toggleAnchored as toggleAnchoredDrawing } from '../drawings/interact/anchor'
-import { FREEHAND_SAMPLE_PX, MIN_DISTANCE_BETWEEN_POINTS, TOUCH_HIT_TOLERANCE } from '../drawings/interact/constants'
+import {
+  FREEHAND_SAMPLE_PX,
+  MIN_DISTANCE_BETWEEN_POINTS,
+  TAP_MAX_DURATION,
+  TOUCH_HIT_TOLERANCE,
+} from '../drawings/interact/constants'
 import { anchorCursor, applyDrag, type DragState } from '../drawings/interact/drag'
 import { buildNewDrawing, finishPlacement, SEGMENT_PREVIEW_KINDS, snapGannSquare } from '../drawings/interact/placement'
 import {
@@ -119,8 +124,9 @@ export type DrawingLayer = ChartPrimitive & {
   /**
    * 主图上单击（窗格内 CSS 像素）：拿着工具时落一个点；否则选中点到的图形（Shift / Ctrl 加选或减选）、点空白处取消选中。返回是否用掉了这次单击。
    * pointer 是这一下的指针种类（ChartMouseEvent.pointer，默认鼠标）：手指点在填充区上算点中这个绘图，鼠标不算；手指与笔的命中范围更宽。
+   * pressMs 是按下到抬起的毫秒数（ChartMouseEvent.pressMs）：手指与笔按住超过 240ms 是长按，点在图形上不选中；点在空白处照旧取消选中。
    */
-  click(point: Pt, pointer?: PointerKind): boolean
+  click(point: Pt, pointer?: PointerKind, pressMs?: number): boolean
   /** 主图上双击：拿着折线 / 路径类工具时结束它；双击文字类图形时请宿主开编辑框。返回是否用掉了。pointer 同 click。 */
   doubleClick(point: Pt, pointer?: PointerKind): boolean
   /** Esc（照 TradingView 的次序）：先撤落了一半的点，再放下工具，再取消选中。返回是否做了事。 */
@@ -770,7 +776,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     setLocked(next) {
       locked = next
     },
-    click(point, pointer = 'mouse') {
+    click(point, pointer = 'mouse', pressMs = 0) {
       if (measure) {
         list = list.filter((d) => d.id !== measure)
         measure = null
@@ -782,6 +788,8 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
         return true
       }
       const hit = hitTopmost(point, pointer)
+      // 手指与笔长按（上游 #39 的 tapMaxDuration）：按在图形上不选中。
+      if (hit && pointer !== 'mouse' && pressMs > TAP_MAX_DURATION) return false
       const multi = shift || ctrl
       // 有选中时 Shift 单击空白是加选里的「保持选中」（下面），不开测量。
       if (!hit && shift && selected.length === 0 && !locked && !hidden) {

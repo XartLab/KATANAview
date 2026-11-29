@@ -144,7 +144,7 @@ export function useDrawings(
       const main = api.panes()[0]
       if (main && event.pane === main.id) {
         drawing = isArmed()
-        primitive.click({ x: event.x, y: event.y - main.top }, event.pointer)
+        primitive.click({ x: event.x, y: event.y - main.top }, event.pointer, event.pressMs)
         selectionChanged(id)
       }
     })

@@ -769,7 +769,8 @@ export type PointerKind = 'mouse' | 'touch' | 'pen'
  * 单击 / 双击（照 lightweight-charts 的 MouseEventParams）。x、y：指针在图表里的位置（CSS 像素）；logical：那里的逻辑序号；
  * index / time / bar：那里那根 K 线（没有 K 线时为 null）；pane / price：那里的窗格与那格价格轴上的值；
  * hovered：那里命中的可画层给的 id（没有命中为 null）。成交箭头给的是 fill: 加标记 id；pointer：这一下是鼠标、手指还是笔。
- * 只在图表区域里发，坐标轴上不发。手指与笔只有按下到抬起不超过 10px、240ms 才算单击（见 view/interaction.ts）。
+ * pressMs：按下到抬起过了多少毫秒（宿主按需判长按；引擎不据此丢单击）。
+ * 只在图表区域里发，坐标轴上不发。手指与笔按下到抬起挪动不超过 10px 才算单击（见 view/interaction.ts）。
  */
 export type ChartMouseEvent = {
   x: number
@@ -782,6 +783,7 @@ export type ChartMouseEvent = {
   price: number | null
   hovered: string | null
   pointer: PointerKind
+  pressMs: number
 }
 
 /**
