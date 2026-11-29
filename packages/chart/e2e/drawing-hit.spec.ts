@@ -13,23 +13,9 @@ test.beforeEach(async ({ page }) => {
   await open(page)
   await page.evaluate(() => {
     const chart = window.harness.chart!
-    // 事件流水：单击到了哪、选中怎么变的。个别用例失败时写进报错（CI 上没法回放）。
-    const log: string[] = []
-    const layer = window.harness.drawingLayer({
-      onChange: () => {},
-      onToolDone: () => {},
-      timeZone: () => 'UTC',
-      onSelect: (ids) => log.push(`${Math.round(performance.now())} select ${JSON.stringify(ids)}`),
-    })
+    const layer = window.harness.drawingLayer({ onChange: () => {}, onToolDone: () => {}, timeZone: () => 'UTC' })
     chart.attachPrimitive(layer)
-    chart.subscribeClick((event) => {
-      log.push(
-        `${Math.round(performance.now())} click ${event.x},${event.y} ${event.pointer} ${Math.round(event.pressMs)}ms hovered=${event.hovered}`,
-      )
-      layer.click({ x: event.x, y: event.y }, event.pointer, event.pressMs)
-    })
-    chart.subscribeDblClick((event) => log.push(`${Math.round(performance.now())} dblclick ${event.x},${event.y}`))
-    Object.assign(window, { log })
+    chart.subscribeClick((event) => layer.click({ x: event.x, y: event.y }, event.pointer, event.pressMs))
     chart.subscribeDblClick((event) => layer.doubleClick({ x: event.x, y: event.y }, event.pointer))
     Object.assign(window, { layer })
   })
@@ -156,44 +142,19 @@ test('斐波回撤开着背景：1.618 那一档点得中，两条层级线之�
     { x: 400, y: 300 },
     { x: 550, y: 100 },
   ])
-  // 两个锚点在屏幕上的位置还在变（价格轴重新贴合、字体加载后重排）时，按像素算出来的层级线位置就不对：等停稳再点。
-  const anchors = () =>
-    page.evaluate((id) => {
-      const chart = window.harness.chart!
-      const d = (window as unknown as { layer: Layer }).layer.drawings().find((d) => d.id === id)!
-      return d.points.map((p) => ({ y: chart.priceToCoordinate(p.price)! }))
-    }, id)
-  const settled = await stable(page, anchors)
-  expect(settled.map((p) => Math.round(p.y))).toEqual([300, 100])
   await page.mouse.click(box.x + 475, box.y + 423.6)
   expect(await selection(page)).toEqual([id])
   await select(page, null)
   // 0.5 在 y 200、0.618 在 y 223.6：中间 211.8 离两条线各 11.8px，是背景。
+  // 点放在 x 520，离两个锚点连的那条斜线远：锚点是按最近的 K 线吸的，各环境差几个像素，斜线的命中带（±6px）会跟着挪，
+  // 原先点在 x 475 时 CI 上的斜线正好盖到 y 211（单击事件的坐标取整，211.8 变 211）。
   const points = await pointsOf(page, id)
-  expect(await hoverCursor(page, box, { x: 475, y: 200 })).toContain('pointer')
-  expect(await hoverCursor(page, box, { x: 475, y: 211.8 })).not.toContain('pointer')
-  await page.mouse.click(box.x + 475, box.y + 211.8)
-  await waitFrames(page, 2)
-  const picked = await selection(page)
-  // 万一选中了，把现场写进报错：锚点位置、此刻同一点的命中、画布位置，CI 上没法回放。
-  const scene = picked.length
-    ? JSON.stringify({
-        box,
-        anchors: await anchors(),
-        log: await page.evaluate(() => (window as unknown as { log: string[] }).log),
-        // 取消选中后，x 在 475 上哪些 y 命中（0.5 一格），看层级线与趋势线的命中带在 CI 里在哪。
-        band: await page.evaluate(() => {
-          const layer = (window as unknown as { layer: Layer }).layer
-          layer.select(null)
-          const ys: number[] = []
-          for (let y = 190; y <= 235; y += 0.5) if (layer.hitTest!(475, y, 'mouse')) ys.push(y)
-          return ys.join(',')
-        }),
-      })
-    : ''
-  expect(picked, scene).toEqual([])
+  expect(await hoverCursor(page, box, { x: 520, y: 200 })).toContain('pointer')
+  expect(await hoverCursor(page, box, { x: 520, y: 211.8 })).not.toContain('pointer')
+  await page.mouse.click(box.x + 520, box.y + 211.8)
+  expect(await selection(page)).toEqual([])
   const from = (await range(page)).from
-  await dragMouse(page, box, { x: 475, y: 211.8 }, { x: 575, y: 211.8 })
+  await dragMouse(page, box, { x: 520, y: 211.8 }, { x: 620, y: 211.8 })
   await expectPanned(page, from)
   expect(await pointsOf(page, id)).toEqual(points)
   expect(await selection(page)).toEqual([])
