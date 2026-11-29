@@ -12353,14 +12353,6 @@ msgstr "没有改成：格子或标签满了，或那一边没有格子"
 msgid "没有数据"
 msgstr "没有数据"
 
-#: src/analysis/ashare-tools.ts
-msgid "没有昨日炸板家数的来源，不补"
-msgstr "没有昨日炸板家数的来源，不补"
-
-#: src/analysis/ashare-tools.ts
-msgid "没有昨日跌停家数的来源，不补"
-msgstr "没有昨日跌停家数的来源，不补"
-
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "没有本机服务"

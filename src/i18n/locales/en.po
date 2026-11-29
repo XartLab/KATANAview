@@ -12353,14 +12353,6 @@ msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that
 msgid "没有数据"
 msgstr "No data"
 
-#: src/analysis/ashare-tools.ts
-msgid "没有昨日炸板家数的来源，不补"
-msgstr "No source for yesterday's broken-board count; not filled in"
-
-#: src/analysis/ashare-tools.ts
-msgid "没有昨日跌停家数的来源，不补"
-msgstr "No source for yesterday's limit-down count; not filled in"
-
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "No local service"
