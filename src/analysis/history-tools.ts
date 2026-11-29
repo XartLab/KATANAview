@@ -293,23 +293,21 @@ export const cnSignalAudit = (): AnalysisDefinition => ({
 })
 
 /**
- * 昨日信号今日结果（#2461）：前一个交易日触发的信号一则一行，今天开盘买入、收盘的浮盈；可按信号筛。点一行联动品种。
+ * 昨日信号今日结果（#2461）：前一个交易日触发的信号一则一行，今天开盘买入、收盘的浮盈；可按信号筛（药丸）。点一行联动品种。
  * 全市场与自选是两份工具：读 /watchlist 的工具在自选列表是空的时候整格显示「还没有品种」，全市场那份不能跟着空。
  */
 const signalLog = (watchlist: boolean): AnalysisDefinition => ({
   title: watchlist ? t`自选信号结果` : t`昨日信号今日结果`,
-  dataModel: { params: { signal: 'all' } },
+  // 信号的筛选用组件库的药丸（FilterPills，KatanaUI 的 ChipGroup）：单选，再点一下回到全部；选中的是清单，空的是全部。
+  dataModel: { signals: [] },
   components: [
     { id: 'root', component: 'Column', children: ['signal', 'table', 'note'] },
     {
       id: 'signal',
-      component: 'Select',
+      component: 'FilterPills',
       label: t`信号`,
-      value: { path: '/params/signal' },
-      options: [
-        { value: 'all', label: t`全部` },
-        ...Object.entries(signalNames()).map(([value, label]) => ({ value, label })),
-      ],
+      value: { path: '/signals' },
+      options: Object.entries(signalNames()).map(([value, label]) => ({ value, label })),
     },
     {
       id: 'table',
@@ -319,11 +317,11 @@ const signalLog = (watchlist: boolean): AnalysisDefinition => ({
         [
           {
             filter: watchlist
-              ? "(signal === 'all' || datum.signal === signal) && indexof(watchlist, datum.symbol) >= 0"
-              : "signal === 'all' || datum.signal === signal",
+              ? '(length(signals) === 0 || indexof(signals, datum.signal) >= 0) && indexof(watchlist, datum.symbol) >= 0'
+              : 'length(signals) === 0 || indexof(signals, datum.signal) >= 0',
           },
         ],
-        { signal: { path: '/params/signal' }, ...(watchlist ? { watchlist: { path: '/watchlist' } } : {}) },
+        { signals: { path: '/signals' }, ...(watchlist ? { watchlist: { path: '/watchlist' } } : {}) },
       ),
       link: 'symbol',
       limit: ROWS.signalLog,

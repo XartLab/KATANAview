@@ -445,7 +445,7 @@ test('ashare-tools-signal-log', async ({ page }) => {
   const rows = dataRows(page)
   await expect(rows).toHaveCount(expected.length)
   await expect(page.getByText('一字买不进').first()).toBeVisible()
-  await choose(page, '信号', '首板')
+  await page.getByRole('group', { name: '信号' }).getByRole('button', { name: '首板' }).click()
   const first = expected.filter((row) => row.signal === 'firstBoard')
   expect(first.length).toBeGreaterThan(0)
   await expect(rows).toHaveCount(first.length)
