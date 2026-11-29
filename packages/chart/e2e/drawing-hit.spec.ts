@@ -418,12 +418,19 @@ test.describe('手指', () => {
     await page.evaluate(() => (window as unknown as { layer: Layer }).layer.setTool('trend-line'))
     await send('touchStart', { x: box.x + 300, y: box.y + 200 })
     await send('touchEnd')
-    for (const lift of [
-      { x: box.x + box.width + 15, y: box.y + 240 },
-      { x: box.x + 450, y: box.y + box.height + 10 },
-    ]) {
+    // 价格轴、时间轴上的一点：用图表自己说的区域找，不猜轴有多宽。
+    const regionPoint = (kind: 'price' | 'time') =>
+      page.evaluate((kind) => {
+        const chart = window.harness.chart!
+        for (let i = 0; i < 470; i++) {
+          const at = kind === 'price' ? { x: 795 - i, y: 240 } : { x: 450, y: 475 - i }
+          if (chart.regionAt(at.x, at.y).kind === kind) return at
+        }
+        throw new Error(`没找到${kind}区域`)
+      }, kind)
+    for (const lift of [await regionPoint('price'), await regionPoint('time')]) {
       await send('touchStart', { x: box.x + 450, y: box.y + 260 })
-      await send('touchMove', lift)
+      await send('touchMove', { x: box.x + lift.x, y: box.y + lift.y })
       await send('touchEnd')
       await waitFrames(page, 2)
       await expect
