@@ -186,6 +186,8 @@ describe('A 股的内置工具', () => {
       'cn-period-rank',
       'cn-rps',
       'cn-new-high',
+      'cn-signal-audit',
+      'cn-signal-log',
       'cn-sina-boards',
       'cn-board-members',
     ])

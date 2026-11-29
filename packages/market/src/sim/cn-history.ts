@@ -4,7 +4,7 @@ import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
 import { simBoardRows } from './cn-boards'
 import { previousTradingDay } from '../rules'
-import { CN_HISTORY_DATASETS } from '../wire/cn/history'
+import { CN_HISTORY_DATASETS, CN_SIGNALS } from '../wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
@@ -111,6 +111,61 @@ function newHigh(date: string): DatasetRow[] {
     .sort((a, b) => b.changePercent - a.changePercent)
 }
 
+/**
+ * 信号对账（#2461）：每类信号一行，数按信号次序与交易日定死。故意留的形状：最后一类（百日新高）样本只有 12，enough 是 false，界面要标「样本不足」。
+ */
+function signalAudit(date: string): DatasetRow[] {
+  const n = dayIndex(date)
+  return CN_SIGNALS.map((signal, index) => {
+    const samples = index === CN_SIGNALS.length - 1 ? 12 : 400 + index * 150 + (n % 7)
+    return {
+      signal,
+      count: 3 + ((n + index * 5) % 40),
+      samples,
+      enough: samples >= 30,
+      winRate: round(40 + ((index * 7 + n) % 25)),
+      avgReturn1: round(((index * 13 + n) % 30) / 10 - 1),
+      avgReturn5: round(((index * 17 + n) % 50) / 10 - 2),
+      samples5: Math.max(0, samples - 5),
+      payoff: round(1 + ((index * 3 + n) % 10) / 10),
+      unfilled: index < 2 ? 4 + (n % 5) : 0,
+      endDate: date,
+    }
+  })
+}
+
+/** 昨日信号今日结果：模拟股票按种子分到各类信号；每类的第一只是一字买不进（entry 与浮盈是 null），界面要有这种行。 */
+function signalLog(date: string): DatasetRow[] {
+  const signalDate = previousTradingDay(date, 'cn')
+  const seen = new Set<string>()
+  return stocks()
+    .map((instrument) => {
+      const seed = instrument.sim.seed
+      const signal = CN_SIGNALS[(seed + dayIndex(date)) % CN_SIGNALS.length]!
+      const unfilled = !seen.has(signal) && signal !== 'limitDown' && signal !== 'broken'
+      seen.add(signal)
+      const entry = round(10 + (seed % 90))
+      const change = round((seed % 13) - 5)
+      return {
+        symbol: instrument.ref,
+        name: instrument.name ?? instrument.code,
+        board: instrument.board ?? null,
+        signal,
+        status: unfilled ? 'unfilled' : 'filled',
+        entry: unfilled ? null : entry,
+        last: round(entry * (1 + change / 100)),
+        changePercent: unfilled ? null : change,
+        signalDate,
+        endDate: date,
+      }
+    })
+    .sort(
+      (a, b) =>
+        CN_SIGNALS.indexOf(a.signal) - CN_SIGNALS.indexOf(b.signal) ||
+        (b.changePercent ?? -Infinity) - (a.changePercent ?? -Infinity),
+    )
+}
+
 /** 板块成分：认模拟板块排行里的板块（代码或名字，行业与概念都认），模拟股票按板块代码末位分——奇数的放前半、偶数的放后半（排名每天转，按代码分才稳）；涨停标记是涨幅 ≥ 9.9 的那只。 */
 function boardMembers(board: string, now: number): DatasetRow[] {
   const date = simTradeDate(now, undefined)
@@ -208,7 +263,11 @@ export async function querySimCnHistory(
           ? periodRank(date, Number(input.days), now)
           : dataset === 'cn.rps'
             ? rps(date)
-            : newHigh(date)
+            : dataset === 'cn.signalAudit'
+              ? signalAudit(date)
+              : dataset === 'cn.signalLog'
+                ? signalLog(date)
+                : newHigh(date)
     }
   }
   return { dataset, asOf, availableAt: now, source: { provider: PROVIDER, fallback: false }, rows }

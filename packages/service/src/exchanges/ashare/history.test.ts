@@ -382,6 +382,42 @@ describe('经连接器取：cn.periodRank、cn.rps、cn.newHigh', () => {
     await expect(source.query!('cn.rps', {}, signal)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
     await expect(source.query!('cn.newHigh', {}, signal)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
   })
+
+  it('信号对账与昨日信号今日结果（#2461）：经连接器取到，来源写 tdx；前一个交易日没存档时流水写原因', async () => {
+    // 600001 前四天平，第五天收在涨停价（首板），第六天开 11.55 收 11.55：买得进，浮盈 0。
+    const source = await connectWith(
+      filesOf(dates, {
+        '600001.XSHG': [
+          [10, 10],
+          [10, 10],
+          [10, 10],
+          [10, 10],
+          [11, 10],
+          [11.55, 11],
+        ],
+      }),
+    )
+    const audit = await source.query!('cn.signalAudit', {}, signal)
+    expect(audit).toMatchObject({ dataset: 'cn.signalAudit', source: { provider: 'tdx' } })
+    expect(audit.rows.map((r) => r.signal)).toEqual(['firstBoard', 'streak', 'broken', 'limitDown', 'newHigh'])
+    // 首板的买入日就是最后一天，持有 1 日还没到：没有样本，比例是 null，不写 0。
+    expect(audit.rows[0]).toMatchObject({ count: 0, samples: 0, winRate: null, enough: false, endDate: dates[5] })
+    const log = await source.query!('cn.signalLog', {}, signal)
+    expect(log.rows).toEqual([
+      expect.objectContaining({
+        symbol: '600001.XSHG',
+        signal: 'firstBoard',
+        status: 'filled',
+        entry: 11.55,
+        changePercent: 0,
+        signalDate: dates[4],
+      }),
+    ])
+    // 第一天的前面没有存档。
+    await expect(source.query!('cn.signalLog', { date: dates[0] }, signal)).rejects.toMatchObject({
+      reason: { code: 'not_ready' },
+    })
+  })
 })
 
 describe('板块成分 cn.boardMembers（新浪）', () => {

@@ -3,7 +3,16 @@ import { t } from '@lingui/core/macro'
 import { i18n } from '../i18n/i18n'
 import type { AnalysisDefinition, Intent } from './definition'
 import { CN_PENDING, pendingDefinition } from './cn-pending'
-import { cnBoardMembers, cnNewHigh, cnPeriodRank, cnRps, cnSentimentHistory, cnSinaBoards } from './history-tools'
+import {
+  cnBoardMembers,
+  cnNewHigh,
+  cnPeriodRank,
+  cnRps,
+  cnSentimentHistory,
+  cnSignalAudit,
+  cnSignalLog,
+  cnSinaBoards,
+} from './history-tools'
 import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
 import type { BuiltInTool } from './tools'
 
@@ -1493,6 +1502,18 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`百日新高`,
     () => t`当天收盘创 100 个交易日新高的票，由本机存的全市场日线算`,
     cnNewHigh,
+  ),
+  tool(
+    'cn-signal-audit',
+    () => t`信号对账`,
+    () => t`全市场每类信号（首板、连板、炸板、跌停、百日新高）今天触发几只，历史上触发以后的赚钱比例、平均收益与样本数`,
+    cnSignalAudit,
+  ),
+  tool(
+    'cn-signal-log',
+    () => t`昨日信号今日结果`,
+    () => t`前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛、只看自选`,
+    cnSignalLog,
   ),
   tool(
     'cn-sina-boards',

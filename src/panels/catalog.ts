@@ -779,6 +779,26 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-signal-audit.title', message: '信号对账' }),
+        'cn-signal-audit',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-signal-audit.reference',
+            message:
+              'KATANA 内置分析工具 · 全市场每类信号今天触发几只、历史上触发以后的赚钱比例、平均收益与样本数（功能照 Borearis 短线信号页的各类别成绩，数据由本机存的全市场日线算）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-signal-log.title', message: '昨日信号今日结果' }),
+        'cn-signal-log',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-signal-log.reference',
+            message:
+              'KATANA 内置分析工具 · 前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进（功能照 Borearis 短线信号页的信号流水）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-sina-boards.title', message: '新浪板块' }),
         'cn-sina-boards',
         () =>

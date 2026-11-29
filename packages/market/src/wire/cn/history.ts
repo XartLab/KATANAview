@@ -100,6 +100,68 @@ export const CN_NEW_HIGH: DatasetDefinition<typeof cnNewHighParams> = {
   ],
 }
 
+/** 信号对账的几类信号（#2461）：只用日线能判的。键写进 signal 列，界面按键换成当前语言的名字。 */
+export const CN_SIGNALS = ['firstBoard', 'streak', 'broken', 'limitDown', 'newHigh'] as const
+export type CnSignal = (typeof CN_SIGNALS)[number]
+
+export const cnSignalAuditParams = cnTradeDateParams
+/**
+ * 信号对账：一类信号一行，看这类信号在本机日线存档（最近 260 个交易日）里触发以后实际怎么走。功能照 Borearis 短线信号页的「各类别成绩」
+ * （https://borearis.com/market/short/ ，2026-11-29 读），它只对自己发的信号对账，这里对全市场的规则信号对账。口径是我们自定的：
+ * - 信号：首板（收盘封涨停、前一个交易日没封）、连板（连续两天及以上收盘封涨停）、炸板（最高触及涨停价、收盘没封住）、跌停（收盘在跌停价）、
+ *   百日新高（同 cn.newHigh）。涨跌停价按板块与风险警示算（market rules 的 limitPrices），风险警示按今天的简称认，同 cn.rps。
+ * - 买入价是信号次一交易日的开盘价；那天开盘 = 最高 = 最低 = 涨停价（一字板）的记进 unfilled，不进样本。
+ * - A 股 T+1：winRate、avgReturn1 按买入后第一个能卖的交易日收盘算，avgReturn5 是买入后第 5 个交易日收盘；价格按交易所昨收连乘，除权不失真。
+ * - 窗口里缺一天日线的那一则不进样本，不插值。收益不扣佣金与印花税（口径在 #1971 待核对）。
+ * - enough：样本数到没到 30（30 取自参考页「至少 30 则才列入排行」）；不到的界面标「样本不足」。
+ * count 是表头那一天触发的只数。一则样本都没有的信号，比例与收益是 null。
+ */
+export const CN_SIGNAL_AUDIT: DatasetDefinition<typeof cnSignalAuditParams> = {
+  id: 'cn.signalAudit',
+  name: 'Signal track record',
+  shape: 'table',
+  params: cnSignalAuditParams,
+  fields: [
+    field('signal', 'Signal', 'text', 'key'),
+    field('count', 'Triggered today', 'number', 'value'),
+    field('samples', 'Samples', 'number', 'value'),
+    field('enough', 'Enough samples', 'boolean', 'category'),
+    field('winRate', 'Win rate', 'number', 'percent', PERCENT),
+    field('avgReturn1', 'Average return, 1 day', 'number', 'percent', PERCENT),
+    field('avgReturn5', 'Average return, 5 days', 'number', 'percent', PERCENT),
+    field('samples5', 'Samples, 5 days', 'number', 'value'),
+    /** 赚钱那些则的平均收益 ÷ 亏钱那些则的平均亏损（绝对值）；没有赚的或没有亏的是 null。 */
+    field('payoff', 'Payoff ratio', 'number', 'value'),
+    field('unfilled', 'Could not buy', 'number', 'value'),
+    field('endDate', 'Date', 'text', 'category'),
+  ],
+}
+
+export const cnSignalLogParams = cnTradeDateParams
+/**
+ * 昨日信号今日结果：前一个交易日触发的信号，一则一行（一只票同一天中了两类信号是两行）。entry 是今天的开盘价；changePercent 是今天收盘相对买入价的浮盈
+ * （T+1，今天卖不了，所以是浮盈）。status：filled 买入；unfilled 一字涨停买不进（entry 与 changePercent 是 null）；noQuote 今天没有行情（停牌等）。
+ * 信号的口径同 cn.signalAudit。
+ */
+export const CN_SIGNAL_LOG: DatasetDefinition<typeof cnSignalLogParams> = {
+  id: 'cn.signalLog',
+  name: 'Yesterday signals, today results',
+  shape: 'table',
+  params: cnSignalLogParams,
+  fields: [
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('board', 'Board', 'text', 'category'),
+    field('signal', 'Signal', 'text', 'category'),
+    field('status', 'Status', 'text', 'category'),
+    field('entry', 'Entry', 'number', 'value', CNY),
+    field('last', 'Last', 'number', 'value', CNY),
+    field('changePercent', 'Unrealised return', 'number', 'percent', PERCENT),
+    field('signalDate', 'Signal date', 'text', 'category'),
+    field('endDate', 'Date', 'text', 'category'),
+  ],
+}
+
 /**
  * 板块：新浪的板块代码（new_blhy、gn_rzrq，cn.fundFlow 的 code 列）或新浪的板块名（cn.fundFlow 的 name 列，联动组的板块写的是名字）。
  * 空串是还没选板块，回空表（不是错）。名字不是新浪的板块、或在行业与概念里各有一个同名的板块时回 invalid_request（写明原因，同名的请给代码）。
@@ -170,6 +232,8 @@ export const CN_HISTORY_DATASETS: readonly DatasetDefinition[] = [
   CN_PERIOD_RANK,
   CN_RPS,
   CN_NEW_HIGH,
+  CN_SIGNAL_AUDIT,
+  CN_SIGNAL_LOG,
   CN_BOARD_MEMBERS,
   CN_SENTIMENT_HISTORY,
 ]

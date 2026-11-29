@@ -8,7 +8,7 @@ import type { AnalysisDefinition } from './definition'
 // query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以百分比列一律按小数写；RPS 没有单位，仍是 0 到 100。
 
 /** 看板里各表显示几行：待定（测量票 #1969），同 ashare-tools.ts 的 BOARD_ROWS 按一屏放得下的行数估；定了以后跟着改。 */
-const ROWS = { rank: 100, rps: 100, newHigh: 100, members: 120, history: 200 } as const
+const ROWS = { rank: 100, rps: 100, newHigh: 100, signalLog: 100, members: 120, history: 200 } as const
 
 const DATE = { date: { path: '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
@@ -242,6 +242,118 @@ export const cnNewHigh = (): AnalysisDefinition => ({
     note(
       'note',
       t`口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。`,
+    ),
+  ],
+})
+
+/** 信号的名字（键同 market wire/cn/history.ts 的 CN_SIGNALS）。 */
+const signalNames = () => ({
+  firstBoard: t`首板`,
+  streak: t`连板`,
+  broken: t`炸板`,
+  limitDown: t`跌停`,
+  newHigh: t`百日新高`,
+})
+const signalBadge = () => ({ key: 'signal', label: t`信号`, item: 'badge', map: signalNames() })
+/** 译文拼进表达式的字符串字面量：双引号加转义，同 ashare-tools.ts 的 literal。 */
+const literal = (text: string) => JSON.stringify(text)
+
+/**
+ * 信号对账（#2461）：全市场每类信号今天触发几只、历史上触发以后实际怎么走。功能照 Borearis 短线信号页的「各类别成绩」
+ * （https://borearis.com/market/short/ ，2026-11-29 读）；表达是我们的表，同百日新高。
+ */
+export const cnSignalAudit = (): AnalysisDefinition => ({
+  title: t`信号对账`,
+  components: [
+    { id: 'root', component: 'Column', children: ['table', 'note'] },
+    {
+      id: 'table',
+      component: 'Table',
+      rows: transform(query('cn.signalAudit', DATE), [
+        { calculate: `datum.enough ? '' : ${literal(t`样本不足`)}`, as: 'sampleNote' },
+      ]),
+      empty: t`这一天没有信号对账`,
+      columns: [
+        signalBadge(),
+        { key: 'count', label: t`今日触发`, format: 'number', digits: 0, signed: false },
+        { key: 'samples', label: t`样本数`, format: 'number', digits: 0, signed: false },
+        { key: 'sampleNote', label: t`样本`, format: 'text' },
+        { key: 'winRate', label: t`赚钱比例`, format: 'percent', signed: false },
+        { key: 'avgReturn1', label: t`持有 1 日`, format: 'percent', item: 'centerBar' },
+        { key: 'avgReturn5', label: t`持有 5 日`, format: 'percent', item: 'centerBar' },
+        { key: 'payoff', label: t`平均盈亏比`, format: 'number', digits: 2, signed: false },
+        { key: 'unfilled', label: t`买不进`, format: 'number', digits: 0, signed: false },
+      ],
+    },
+    note(
+      'note',
+      t`口径是我们自定的：首板 = 收盘封涨停、前一个交易日没封；连板 = 连续两天及以上收盘封涨停；炸板 = 最高触及涨停价、收盘没封住；跌停 = 收盘在跌停价；百日新高同「百日新高」工具。买入价是信号次一交易日的开盘价，那天一字涨停的记「买不进」、不进样本。A 股 T+1：赚钱比例与「持有 1 日」按买入后第一个能卖的交易日收盘算，「持有 5 日」是买入后第 5 个交易日收盘；价格按交易所昨收连乘，除权不失真。窗口里缺一天日线的那一则不进样本。收益没有扣佣金与印花税。样本来自本机存的最近 260 个交易日的全市场日线，不到 30 则的标「样本不足」。风险警示按今天的简称认，新股不设涨跌幅的头几天认不出。过去的表现不代表以后。`,
+    ),
+  ],
+})
+
+/** 昨日信号今日结果（#2461）：前一个交易日触发的信号一则一行，今天开盘买入、收盘的浮盈；可按信号筛，可只看自选。点一行联动品种。 */
+export const cnSignalLog = (): AnalysisDefinition => ({
+  title: t`昨日信号今日结果`,
+  dataModel: { params: { signal: 'all', scope: 'all' } },
+  components: [
+    { id: 'root', component: 'Column', children: ['controls', 'table', 'note'] },
+    { id: 'controls', component: 'Row', children: ['signal', 'scope'] },
+    {
+      id: 'signal',
+      component: 'Select',
+      label: t`信号`,
+      value: { path: '/params/signal' },
+      options: [
+        { value: 'all', label: t`全部` },
+        ...Object.entries(signalNames()).map(([value, label]) => ({ value, label })),
+      ],
+    },
+    {
+      id: 'scope',
+      component: 'Select',
+      label: t`范围`,
+      value: { path: '/params/scope' },
+      options: [
+        { value: 'all', label: t`全市场` },
+        { value: 'watchlist', label: t`只看自选` },
+      ],
+    },
+    {
+      id: 'table',
+      component: 'Table',
+      rows: transform(
+        query('cn.signalLog', DATE),
+        [
+          {
+            filter:
+              "(signal === 'all' || datum.signal === signal) && (scope !== 'watchlist' || indexof(watchlist, datum.symbol) >= 0)",
+          },
+        ],
+        { signal: { path: '/params/signal' }, scope: { path: '/params/scope' }, watchlist: { path: '/watchlist' } },
+      ),
+      link: 'symbol',
+      limit: ROWS.signalLog,
+      empty: t`这个范围里昨天没有信号`,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        boardBadge(),
+        signalBadge(),
+        {
+          key: 'status',
+          label: t`状态`,
+          item: 'badge',
+          map: { filled: t`买入`, unfilled: t`一字买不进`, noQuote: t`今天没有行情` },
+        },
+        { key: 'entry', label: t`买入价`, format: 'price', signed: false },
+        { key: 'last', label: t`最新`, format: 'price', signed: false },
+        { key: 'changePercent', label: t`当日浮盈`, format: 'percent', item: 'centerBar' },
+        { key: 'signalDate', label: t`信号日`, format: 'text' },
+      ],
+    },
+    note(
+      'note',
+      t`信号是前一个交易日收盘后认出来的，口径同「信号对账」。买入价是今天的开盘价；A 股 T+1，今天卖不了，所以这一列是浮盈。一字涨停买不进的没有买入价。一只票同一天中了两类信号是两行。`,
     ),
   ],
 })

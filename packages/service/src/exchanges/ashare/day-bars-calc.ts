@@ -8,7 +8,7 @@
 // - 百日新高：终点那天收盘 ≥ 前 99 个交易日调整后收盘的最大值，100 天都有数才判。位置：终点收盘 ÷ 近 150 个交易日调整后最高价的最大值，150 天都有数才算。
 
 import { boardOf } from '@katanaview/market/rules'
-import { CN_NEW_HIGH, CN_PERIOD_RANK, CN_RPS } from '@katanaview/market/wire/cn/history'
+import { CN_NEW_HIGH, CN_PERIOD_RANK, CN_RPS, CN_SIGNAL_AUDIT, CN_SIGNAL_LOG } from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { DayFile } from './day-bars.ts'
 import { closeOf } from './pools.ts'
@@ -24,6 +24,7 @@ export type Series = {
   name: string
   open: Float64Array
   high: Float64Array
+  low: Float64Array
   close: Float64Array
   prev: Float64Array
   amount: Float64Array
@@ -47,17 +48,27 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
     const at = index.get(file.date)
     if (at === undefined) continue
     stored[at] = true
-    for (const [ref, name, open, high, , close, prev, , amount] of file.rows) {
+    for (const [ref, name, open, high, low, close, prev, , amount] of file.rows) {
       let series = byRef.get(ref)
       if (!series) {
         const blank = () => new Float64Array(size).fill(Number.NaN)
-        series = { ref, name, open: blank(), high: blank(), close: blank(), prev: blank(), amount: blank() }
+        series = {
+          ref,
+          name,
+          open: blank(),
+          high: blank(),
+          low: blank(),
+          close: blank(),
+          prev: blank(),
+          amount: blank(),
+        }
         byRef.set(ref, series)
       }
       // 同一天的简称以最晚那天为准（改名、戴帽）：文件按日期从早到晚读进来，后写的盖前面的。
       series.name = name
       series.open[at] = open
       series.high[at] = high
+      series.low[at] = low
       series.close[at] = close
       series.prev[at] = prev
       series.amount[at] = amount
@@ -266,12 +277,12 @@ const ORIGIN = {
 }
 
 export const dayBarsSpecs = (): DatasetSpec[] =>
-  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH].map((definition) =>
+  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH, CN_SIGNAL_AUDIT, CN_SIGNAL_LOG].map((definition) =>
     describeDataset(definition, { refresh: { kind: 'once' }, origin: ORIGIN }),
   )
 
 /** 代码.交易所 → 板块（main、chinext、star、bse 等，同 cn.snapshot 的 board 列）。 */
-function boardOfRef(ref: string): string | null {
+export function boardOfRef(ref: string): string | null {
   const [code, venue] = ref.split('.')
   return boardOf(venue as 'XSHG' | 'XSHE' | 'BJSE', code) ?? null
 }

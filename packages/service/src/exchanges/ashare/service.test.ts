@@ -334,6 +334,8 @@ describe('数据集', () => {
       'cn.periodRank',
       'cn.rps',
       'cn.newHigh',
+      'cn.signalAudit',
+      'cn.signalLog',
       'cn.boardMembers',
       'cn.sentimentHistory',
     ])

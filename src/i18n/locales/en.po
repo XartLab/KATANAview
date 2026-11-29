@@ -2825,6 +2825,11 @@ msgstr "KATANA built-in tool · top 50 by turnover rate across the market (after
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-audit.reference"
+msgstr "KATANA built-in analysis tool · For each market-wide signal: how many stocks triggered it today, and its historical win rate, average return and sample count after triggering (modelled on the per-category results of the Borearis short-term signal page; computed from the locally stored whole-market daily bars)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-gainers.reference"
 msgstr "KATANA built-in tool · top 50 gainers across the market (after the tick-stock-panel dashboard)"
 
@@ -2832,6 +2837,11 @@ msgstr "KATANA built-in tool · top 50 gainers across the market (after the tick
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-losers.reference"
 msgstr "KATANA built-in tool · top 50 losers across the market (after the tick-stock-panel dashboard)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-log.reference"
+msgstr "KATANA built-in analysis tool · Settles each signal triggered on the previous trading day: today's opening entry price, the unrealised return at the close, and one-price limit-ups that could not be bought (modelled on the signal log of the Borearis short-term signal page)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3722,6 +3732,10 @@ msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} ins
 msgid "一句话"
 msgstr ""
 
+#: src/analysis/history-tools.ts
+msgid "一字买不进"
+msgstr "One-price limit-up, not buyable"
+
 #: src/analysis/ashare-tools.ts
 msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
 msgstr "Top 100 stocks by one-hour heat, with streak tag, concepts and change; click a row to link"
@@ -4375,10 +4389,19 @@ msgstr "Buy"
 msgid "买"
 msgstr "Buy"
 
+#: src/analysis/history-tools.ts
+msgid "买不进"
+msgstr "Not buyable"
+
 #: src/analysis/adapters/RatingDial.tsx
+#: src/analysis/history-tools.ts
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "Buy"
+
+#: src/analysis/history-tools.ts
+msgid "买入价"
+msgstr "Entry"
 
 #: src/connections/dataset-names.ts
 msgid "买入占成交"
@@ -4624,6 +4647,10 @@ msgstr "Not today"
 msgid "今天不再问，明天起照常问"
 msgstr "Not asking today; asks again from tomorrow"
 
+#: src/analysis/history-tools.ts
+msgid "今天没有行情"
+msgstr "No quote today"
+
 #: src/analysis/board.ts
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 msgstr "What's in play today: concept word cloud, limit-up themes, sector ranking, sector constituents and latest limit-ups"
@@ -4663,6 +4690,10 @@ msgstr "Today's change"
 #: src/analysis/market-words.ts
 msgid "今日涨跌"
 msgstr "Today's change"
+
+#: src/analysis/history-tools.ts
+msgid "今日触发"
+msgstr "Triggered today"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -5048,6 +5079,30 @@ msgstr "The vault is unavailable (no master key), so the key cannot be saved."
 msgid "service.qmt.vaultUnavailable"
 msgstr "The vault is unavailable; nothing was saved"
 
+#: src/analysis/history-tools.ts
+msgid "信号"
+msgstr "Signal"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-audit.title"
+msgstr "Signal track record"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "信号对账"
+msgstr "Signal track record"
+
+#: src/analysis/history-tools.ts
+msgid "信号日"
+msgstr "Signal date"
+
+#: src/analysis/history-tools.ts
+msgid "信号是前一个交易日收盘后认出来的，口径同「信号对账」。买入价是今天的开盘价；A 股 T+1，今天卖不了，所以这一列是浮盈。一字涨停买不进的没有买入价。一只票同一天中了两类信号是两行。"
+msgstr "Signals are identified after the previous trading day's close, by the same definitions as \"Signal track record\". The entry price is today's open; A-shares settle T+1, so the position cannot be sold today and this column is an unrealised return. One-price limit-ups that could not be bought have no entry price. A stock that triggered two signals on the same day appears as two rows."
+
 #: src/logging/log.ts
 msgid "信息"
 msgstr "Info"
@@ -5198,6 +5253,10 @@ msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
 msgid "全屏"
 msgstr "Full screen"
 
+#: src/analysis/history-tools.ts
+msgid "全市场"
+msgstr "Whole market"
+
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
 msgid "全市场按成交额从高到低的前 {0} 只，点一行联动"
@@ -5221,6 +5280,10 @@ msgstr "The top {0} stocks across the market by change, highest first. Click a r
 #: src/analysis/cn-pending.ts
 msgid "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
 msgstr "All-market daily bars now exist, but only the latest 260 trading days (about a year) are kept, so there is nothing to archive by year; how far back “historical” goes and where the themes for archiving by theme come from are not decided yet (TBD)."
+
+#: src/analysis/ashare-tools.ts
+msgid "全市场每类信号（首板、连板、炸板、跌停、百日新高）今天触发几只，历史上触发以后的赚钱比例、平均收益与样本数"
+msgstr "For each market-wide signal (first limit-up, consecutive limit-ups, broken limit-up, limit-down, 100-day new high): how many stocks triggered it today, and its historical win rate, average return and sample count after triggering"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "全球"
@@ -6088,6 +6151,10 @@ msgstr "Day -3"
 msgid "前 4 日"
 msgstr "Day -4"
 
+#: src/analysis/ashare-tools.ts
+msgid "前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛、只看自选"
+msgstr "Settles each signal triggered on the previous trading day: today's opening entry price, the unrealised return, one-price limit-ups that could not be bought; filter by signal or show the watchlist only"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
 msgstr "Previous"
@@ -6586,6 +6653,10 @@ msgid "service.credentials.passphraseLabel"
 msgstr "Passphrase"
 
 #: src/analysis/history-tools.ts
+msgid "口径是我们自定的：首板 = 收盘封涨停、前一个交易日没封；连板 = 连续两天及以上收盘封涨停；炸板 = 最高触及涨停价、收盘没封住；跌停 = 收盘在跌停价；百日新高同「百日新高」工具。买入价是信号次一交易日的开盘价，那天一字涨停的记「买不进」、不进样本。A 股 T+1：赚钱比例与「持有 1 日」按买入后第一个能卖的交易日收盘算，「持有 5 日」是买入后第 5 个交易日收盘；价格按交易所昨收连乘，除权不失真。窗口里缺一天日线的那一则不进样本。收益没有扣佣金与印花税。样本来自本机存的最近 260 个交易日的全市场日线，不到 30 则的标「样本不足」。风险警示按今天的简称认，新股不设涨跌幅的头几天认不出。过去的表现不代表以后。"
+msgstr "These definitions are our own. First limit-up: closed at the limit-up price and did not on the previous trading day. Consecutive limit-ups: closed at the limit-up price two or more days in a row. Broken limit-up: the high touched the limit-up price but the close did not hold it. Limit-down: closed at the limit-down price. 100-day new high: same as the \"100-day new highs\" tool. The entry price is the open of the trading day after the signal; if that day is a one-price limit-up it is counted as not buyable and left out of the samples. A-shares settle T+1: the win rate and \"Held 1 day\" use the close of the first trading day on which the position can be sold, and \"Held 5 days\" uses the close of the fifth trading day after entry; prices are chained by the exchange previous close, so ex-rights days do not distort returns. A signal whose window is missing a daily bar is left out of the samples. Returns are before commission and stamp duty. Samples come from the most recent 260 trading days of whole-market daily bars stored locally; signals with fewer than 30 samples are marked \"Too few samples\". Risk-warning status follows today's short name, and the first days of a new listing without a price limit cannot be told apart. Past results do not predict future results."
+
+#: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 msgstr "The definition is our own (the reference site does not say whether it uses close or high; to be verified): today’s close is at or above the highest close of the previous 99 trading days, with prices chained through the exchange previous close onto one basis so splits and ex-rights do not inflate old highs. Stocks missing a daily bar within the 100 days are not judged; if the archive has fewer than 100 days the whole table says why. Data comes from public files on the Tongdaxin website, not an official API."
 
@@ -6656,6 +6727,10 @@ msgstr "Favorites only"
 msgctxt "tooltip"
 msgid "只看收藏"
 msgstr "Show favorites only"
+
+#: src/analysis/history-tools.ts
+msgid "只看自选"
+msgstr "Watchlist only"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "只看重要"
@@ -8949,6 +9024,10 @@ msgstr "Close position"
 msgid "平台函数出错"
 msgstr "Platform function failed"
 
+#: src/analysis/history-tools.ts
+msgid "平均盈亏比"
+msgstr "Avg. payoff ratio"
+
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
 msgstr "Unchanged"
@@ -9227,6 +9306,10 @@ msgstr "Today's dragon-tiger board ranked by net buy amount. Click a stock to se
 #: src/analysis/ashare-tools.ts
 msgid "当日"
 msgstr "Day 0"
+
+#: src/analysis/history-tools.ts
+msgid "当日浮盈"
+msgstr "Unrealised return"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -9783,6 +9866,14 @@ msgstr "Position mode"
 #: src/analysis/premarket-tools.ts
 msgid "持卖"
 msgstr "Short"
+
+#: src/analysis/history-tools.ts
+msgid "持有 1 日"
+msgstr "Held 1 day"
+
+#: src/analysis/history-tools.ts
+msgid "持有 5 日"
+msgstr "Held 5 days"
 
 #: src/shell/AgentRow.tsx
 msgid "指定"
@@ -10828,6 +10919,18 @@ msgstr "Yesterday"
 msgid "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-log.title"
+msgstr "Yesterday signals, today results"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "昨日信号今日结果"
+msgstr "Yesterday signals, today results"
+
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
@@ -11563,9 +11666,21 @@ msgstr "A tag needs a name (1 to 64 characters)"
 msgid "service.okx.depthChecksum"
 msgstr "checksum mismatch"
 
+#: src/analysis/history-tools.ts
+msgid "样本"
+msgstr "Sample"
+
+#: src/analysis/history-tools.ts
+msgid "样本不足"
+msgstr "Too few samples"
+
 #: src/analysis/tools.ts
 msgid "样本天数"
 msgstr "Days counted"
+
+#: src/analysis/history-tools.ts
+msgid "样本数"
+msgstr "Samples"
 
 #: src/analysis/tools.ts
 msgid "根数"
@@ -13217,6 +13332,7 @@ msgstr "Prices"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/katana-catalog.tsx
 #: src/connections/connection-view.ts
 #: src/shell/ConnectionRow.tsx
@@ -15437,6 +15553,10 @@ msgstr "Fund Flow"
 msgid "赚钱"
 msgstr "Profit"
 
+#: src/analysis/history-tools.ts
+msgid "赚钱比例"
+msgstr "Win rate"
+
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
@@ -15940,6 +16060,10 @@ msgid "这一天没有事件"
 msgstr "No events on this day"
 
 #: src/analysis/history-tools.ts
+msgid "这一天没有信号对账"
+msgstr "No signal track record for this day"
+
+#: src/analysis/history-tools.ts
 msgid "这一天没有创百日新高的票"
 msgstr "No stocks made a 100-day high that day"
 
@@ -16160,6 +16284,10 @@ msgstr "This window is not showing a workspace"
 #: packages/service/src/exchanges/custom/bridge.ts
 msgid "service.custom.noLive"
 msgstr ""
+
+#: src/analysis/history-tools.ts
+msgid "这个范围里昨天没有信号"
+msgstr "No signals yesterday in this scope"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -17330,6 +17458,10 @@ msgstr "Soaring"
 #: src/analysis/ashare-tools.ts
 msgid "首封"
 msgstr "First seal"
+
+#: src/analysis/history-tools.ts
+msgid "首板"
+msgstr "First limit-up"
 
 #: src/time/zone.ts
 msgid "香港"

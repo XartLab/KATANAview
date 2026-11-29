@@ -2825,6 +2825,11 @@ msgstr "KATANA 内置分析工具 · 全市场换手率前 50（照 tick-stock-p
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-audit.reference"
+msgstr "KATANA 内置分析工具 · 全市场每类信号今天触发几只、历史上触发以后的赚钱比例、平均收益与样本数（功能照 Borearis 短线信号页的各类别成绩，数据由本机存的全市场日线算）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-gainers.reference"
 msgstr "KATANA 内置分析工具 · 全市场涨幅前 50（照 tick-stock-panel 的看板）"
 
@@ -2832,6 +2837,11 @@ msgstr "KATANA 内置分析工具 · 全市场涨幅前 50（照 tick-stock-pane
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-losers.reference"
 msgstr "KATANA 内置分析工具 · 全市场跌幅前 50（照 tick-stock-panel 的看板）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-log.reference"
+msgstr "KATANA 内置分析工具 · 前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进（功能照 Borearis 短线信号页的信号流水）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3722,6 +3732,10 @@ msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
 msgid "一句话"
 msgstr "一句话"
 
+#: src/analysis/history-tools.ts
+msgid "一字买不进"
+msgstr "一字买不进"
+
 #: src/analysis/ashare-tools.ts
 msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
 msgstr "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
@@ -4375,10 +4389,19 @@ msgstr "买"
 msgid "买"
 msgstr "买"
 
+#: src/analysis/history-tools.ts
+msgid "买不进"
+msgstr "买不进"
+
 #: src/analysis/adapters/RatingDial.tsx
+#: src/analysis/history-tools.ts
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "买入"
+
+#: src/analysis/history-tools.ts
+msgid "买入价"
+msgstr "买入价"
 
 #: src/connections/dataset-names.ts
 msgid "买入占成交"
@@ -4624,6 +4647,10 @@ msgstr "今天不再问"
 msgid "今天不再问，明天起照常问"
 msgstr "今天不再问，明天起照常问"
 
+#: src/analysis/history-tools.ts
+msgid "今天没有行情"
+msgstr "今天没有行情"
+
 #: src/analysis/board.ts
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 msgstr "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
@@ -4663,6 +4690,10 @@ msgstr "今日涨幅"
 #: src/analysis/market-words.ts
 msgid "今日涨跌"
 msgstr "今日涨跌"
+
+#: src/analysis/history-tools.ts
+msgid "今日触发"
+msgstr "今日触发"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -5048,6 +5079,30 @@ msgstr "保险箱现在用不了（没拿到主密钥），存不了 key。"
 msgid "service.qmt.vaultUnavailable"
 msgstr "保险箱用不了，没有保存"
 
+#: src/analysis/history-tools.ts
+msgid "信号"
+msgstr "信号"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-audit.title"
+msgstr "信号对账"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "信号对账"
+msgstr "信号对账"
+
+#: src/analysis/history-tools.ts
+msgid "信号日"
+msgstr "信号日"
+
+#: src/analysis/history-tools.ts
+msgid "信号是前一个交易日收盘后认出来的，口径同「信号对账」。买入价是今天的开盘价；A 股 T+1，今天卖不了，所以这一列是浮盈。一字涨停买不进的没有买入价。一只票同一天中了两类信号是两行。"
+msgstr "信号是前一个交易日收盘后认出来的，口径同「信号对账」。买入价是今天的开盘价；A 股 T+1，今天卖不了，所以这一列是浮盈。一字涨停买不进的没有买入价。一只票同一天中了两类信号是两行。"
+
 #: src/logging/log.ts
 msgid "信息"
 msgstr "信息"
@@ -5198,6 +5253,10 @@ msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgid "全屏"
 msgstr "全屏"
 
+#: src/analysis/history-tools.ts
+msgid "全市场"
+msgstr "全市场"
+
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
 msgid "全市场按成交额从高到低的前 {0} 只，点一行联动"
@@ -5221,6 +5280,10 @@ msgstr "全市场按涨跌幅从高到低的前 {0} 只，点一行联动"
 #: src/analysis/cn-pending.ts
 msgid "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
 msgstr "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
+
+#: src/analysis/ashare-tools.ts
+msgid "全市场每类信号（首板、连板、炸板、跌停、百日新高）今天触发几只，历史上触发以后的赚钱比例、平均收益与样本数"
+msgstr "全市场每类信号（首板、连板、炸板、跌停、百日新高）今天触发几只，历史上触发以后的赚钱比例、平均收益与样本数"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "全球"
@@ -6088,6 +6151,10 @@ msgstr "前 3 日"
 msgid "前 4 日"
 msgstr "前 4 日"
 
+#: src/analysis/ashare-tools.ts
+msgid "前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛、只看自选"
+msgstr "前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛、只看自选"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
 msgstr "前值"
@@ -6586,6 +6653,10 @@ msgid "service.credentials.passphraseLabel"
 msgstr "口令（Passphrase）"
 
 #: src/analysis/history-tools.ts
+msgid "口径是我们自定的：首板 = 收盘封涨停、前一个交易日没封；连板 = 连续两天及以上收盘封涨停；炸板 = 最高触及涨停价、收盘没封住；跌停 = 收盘在跌停价；百日新高同「百日新高」工具。买入价是信号次一交易日的开盘价，那天一字涨停的记「买不进」、不进样本。A 股 T+1：赚钱比例与「持有 1 日」按买入后第一个能卖的交易日收盘算，「持有 5 日」是买入后第 5 个交易日收盘；价格按交易所昨收连乘，除权不失真。窗口里缺一天日线的那一则不进样本。收益没有扣佣金与印花税。样本来自本机存的最近 260 个交易日的全市场日线，不到 30 则的标「样本不足」。风险警示按今天的简称认，新股不设涨跌幅的头几天认不出。过去的表现不代表以后。"
+msgstr "口径是我们自定的：首板 = 收盘封涨停、前一个交易日没封；连板 = 连续两天及以上收盘封涨停；炸板 = 最高触及涨停价、收盘没封住；跌停 = 收盘在跌停价；百日新高同「百日新高」工具。买入价是信号次一交易日的开盘价，那天一字涨停的记「买不进」、不进样本。A 股 T+1：赚钱比例与「持有 1 日」按买入后第一个能卖的交易日收盘算，「持有 5 日」是买入后第 5 个交易日收盘；价格按交易所昨收连乘，除权不失真。窗口里缺一天日线的那一则不进样本。收益没有扣佣金与印花税。样本来自本机存的最近 260 个交易日的全市场日线，不到 30 则的标「样本不足」。风险警示按今天的简称认，新股不设涨跌幅的头几天认不出。过去的表现不代表以后。"
+
+#: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 msgstr "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 
@@ -6656,6 +6727,10 @@ msgstr "只看收藏"
 msgctxt "tooltip"
 msgid "只看收藏"
 msgstr "只看收藏"
+
+#: src/analysis/history-tools.ts
+msgid "只看自选"
+msgstr "只看自选"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "只看重要"
@@ -8949,6 +9024,10 @@ msgstr "平仓"
 msgid "平台函数出错"
 msgstr "平台函数出错"
 
+#: src/analysis/history-tools.ts
+msgid "平均盈亏比"
+msgstr "平均盈亏比"
+
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
 msgstr "平盘"
@@ -9227,6 +9306,10 @@ msgstr "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 #: src/analysis/ashare-tools.ts
 msgid "当日"
 msgstr "当日"
+
+#: src/analysis/history-tools.ts
+msgid "当日浮盈"
+msgstr "当日浮盈"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -9783,6 +9866,14 @@ msgstr "持仓模式"
 #: src/analysis/premarket-tools.ts
 msgid "持卖"
 msgstr "持卖"
+
+#: src/analysis/history-tools.ts
+msgid "持有 1 日"
+msgstr "持有 1 日"
+
+#: src/analysis/history-tools.ts
+msgid "持有 5 日"
+msgstr "持有 5 日"
 
 #: src/shell/AgentRow.tsx
 msgid "指定"
@@ -10828,6 +10919,18 @@ msgstr "昨天"
 msgid "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 msgstr "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-log.title"
+msgstr "昨日信号今日结果"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "昨日信号今日结果"
+msgstr "昨日信号今日结果"
+
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
@@ -11563,9 +11666,21 @@ msgstr "标签要有名字（1 到 64 个字）"
 msgid "service.okx.depthChecksum"
 msgstr "校验和不符"
 
+#: src/analysis/history-tools.ts
+msgid "样本"
+msgstr "样本"
+
+#: src/analysis/history-tools.ts
+msgid "样本不足"
+msgstr "样本不足"
+
 #: src/analysis/tools.ts
 msgid "样本天数"
 msgstr "样本天数"
+
+#: src/analysis/history-tools.ts
+msgid "样本数"
+msgstr "样本数"
 
 #: src/analysis/tools.ts
 msgid "根数"
@@ -13217,6 +13332,7 @@ msgstr "物价"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/katana-catalog.tsx
 #: src/connections/connection-view.ts
 #: src/shell/ConnectionRow.tsx
@@ -15437,6 +15553,10 @@ msgstr "资金流向"
 msgid "赚钱"
 msgstr "赚钱"
 
+#: src/analysis/history-tools.ts
+msgid "赚钱比例"
+msgstr "赚钱比例"
+
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
@@ -15940,6 +16060,10 @@ msgid "这一天没有事件"
 msgstr "这一天没有事件"
 
 #: src/analysis/history-tools.ts
+msgid "这一天没有信号对账"
+msgstr "这一天没有信号对账"
+
+#: src/analysis/history-tools.ts
 msgid "这一天没有创百日新高的票"
 msgstr "这一天没有创百日新高的票"
 
@@ -16160,6 +16284,10 @@ msgstr "这个窗口没有在显示工作区"
 #: packages/service/src/exchanges/custom/bridge.ts
 msgid "service.custom.noLive"
 msgstr "这个自定义数据源只有历史 K 线，没有实时更新"
+
+#: src/analysis/history-tools.ts
+msgid "这个范围里昨天没有信号"
+msgstr "这个范围里昨天没有信号"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -17330,6 +17458,10 @@ msgstr "飙升榜"
 #: src/analysis/ashare-tools.ts
 msgid "首封"
 msgstr "首封"
+
+#: src/analysis/history-tools.ts
+msgid "首板"
+msgstr "首板"
 
 #: src/time/zone.ts
 msgid "香港"
