@@ -5,7 +5,8 @@ import { cacheImage, setImageReader } from '../drawings/kinds/images'
 import { tableCells } from '../drawings/kinds/table'
 import type { Drawing } from '../drawings/types'
 import { DEFAULT_OPTIONS, type Bar } from '../model/types'
-import { drawingLayer } from './drawings'
+import { defaultStyleFor } from '../drawings/specs'
+import { DRAWING_HIT, drawingLayer } from './drawings'
 import type { PrimitiveScope } from './primitive'
 
 // 绘图层的手势：两次单击落一条趋势线、预览、选中、拖锚点、Esc 的次序、删除、隐藏与锁定。
@@ -904,5 +905,164 @@ describe('文字、表格、图片', () => {
     expect(layer.drawings()[0].anchored).toBeDefined()
     expect(layer.toggleAnchored(id)).toBe(true)
     expect(layer.drawings()[0].anchored).toBeUndefined()
+  })
+})
+
+// 填充区与手指（上游 #30 #31 #32 #33 #35 #37 #39 #40）：照 lightweight-charts-drawing 的 manager 行为，改成引擎的 hitTest / drag / click。
+describe('填充区是背景命中', () => {
+  /** 趋势线（120, 250）→（280, 250）在带填充的矩形（100, 200）→（300, 300）底下，矩形后加、在上面。 */
+  function scene(fill = true) {
+    const s = setup()
+    const line = s.layer.add({
+      kind: 'trend-line',
+      points: [
+        { time: timeOf(12), price: 250 },
+        { time: timeOf(28), price: 250 },
+      ],
+    })
+    const rect = s.layer.add({
+      kind: 'rectangle',
+      points: [
+        { time: timeOf(10), price: 300 },
+        { time: timeOf(30), price: 200 },
+      ],
+      style: { ...defaultStyleFor('rectangle'), fillBackground: fill },
+    })
+    s.paint()
+    return { ...s, line, rect }
+  }
+
+  it('鼠标按在没选中矩形的填充上：不命中（图表平移），不选中；手指算命中', () => {
+    const { layer, rect } = scene()
+    // (150, 275) 离趋势线与矩形下边都有 25px，离手柄更远，在手指的 22px 范围外。
+    expect(layer.hitTest!(150, 275)).toBeNull()
+    expect(layer.click({ x: 150, y: 275 })).toBe(false)
+    expect(layer.selection()).toEqual([])
+    expect(layer.hitTest!(150, 275, 'pen')).toBeNull()
+    expect(layer.hitTest!(150, 275, 'touch')?.id).toBe(`${DRAWING_HIT}${rect}`)
+    layer.click({ x: 150, y: 275 }, 'touch')
+    expect(layer.selection()).toEqual([rect])
+  })
+
+  it('矩形盖住趋势线：点趋势线选中的是趋势线', () => {
+    const { layer, line } = scene()
+    layer.click({ x: 200, y: 250 })
+    expect(layer.selection()).toEqual([line])
+  })
+
+  it('没开背景：内部不命中（手指也是），边框照旧命中', () => {
+    const { layer, rect } = scene(false)
+    expect(layer.hitTest!(150, 275, 'touch')).toBeNull()
+    expect(layer.hitTest!(150, 300)?.id).toBe(`${DRAWING_HIT}${rect}`)
+  })
+
+  it('已选中的矩形：填充算本体，按下就是整体拖动', () => {
+    const { layer, rect } = scene()
+    layer.select(rect)
+    const hit = layer.hitTest!(150, 275)
+    expect(hit?.id).toBe(`${DRAWING_HIT}${rect}`)
+    expect(hit?.cursor).toBe('move')
+    hit!.drag!.move(170, 275)
+    hit!.drag!.end()
+    expect(layer.drawings().find((d) => d.id === rect)!.points[0].time).toBe(timeOf(12))
+  })
+})
+
+describe('手指与笔', () => {
+  function lineScene() {
+    const s = setup()
+    // 趋势线 (100, 200) → (300, 300)：y = 500 − 价格，价格 300 → y 200。
+    const id = s.layer.add({
+      kind: 'trend-line',
+      points: [
+        { time: timeOf(10), price: 300 },
+        { time: timeOf(30), price: 200 },
+      ],
+    })
+    s.paint()
+    return { ...s, id }
+  }
+
+  it('按在没选中的线上：手指不扣住图表（没有 drag），点一下才选中；鼠标同样', () => {
+    const { layer, id } = lineScene()
+    expect(layer.hitTest!(200, 250, 'touch')).toEqual({ id: `${DRAWING_HIT}${id}`, cursor: 'pointer' })
+    // 连它的手柄：手指也只是点选，鼠标一按就能拖手柄。
+    expect(layer.hitTest!(100, 200, 'touch')?.drag).toBeUndefined()
+    expect(layer.hitTest!(100, 200)?.drag).toBeDefined()
+    layer.click({ x: 200, y: 250 }, 'touch')
+    expect(layer.selection()).toEqual([id])
+    // 选中之后手指按下就拖。
+    expect(layer.hitTest!(200, 250, 'touch')?.drag).toBeDefined()
+  })
+
+  it('命中范围：离线 14px 鼠标够不到，手指与笔够得到', () => {
+    const { layer, id } = lineScene()
+    const far = { x: 200 - 0.4472 * 14, y: 250 + 0.8944 * 14 }
+    expect(layer.hitTest!(far.x, far.y)).toBeNull()
+    expect(layer.hitTest!(far.x, far.y, 'touch')?.id).toBe(`${DRAWING_HIT}${id}`)
+    expect(layer.hitTest!(far.x, far.y, 'pen')?.id).toBe(`${DRAWING_HIT}${id}`)
+    const out = { x: 200 - 0.4472 * 30, y: 250 + 0.8944 * 30 }
+    expect(layer.hitTest!(out.x, out.y, 'touch')).toBeNull()
+  })
+
+  it('鼠标够得到的图形优先于只有宽范围够得到的', () => {
+    const s = setup()
+    const under = s.layer.add({ kind: 'horizontal-line', points: [{ time: timeOf(10), price: 300 }] })
+    const top = s.layer.add({ kind: 'horizontal-line', points: [{ time: timeOf(10), price: 284 }] })
+    s.paint()
+    // y 200 是下面那条，y 216 是上面那条（离下面那条 16，离上面那条 0）。
+    expect(s.layer.hitTest!(300, 201, 'touch')?.id).toBe(`${DRAWING_HIT}${under}`)
+    expect(s.layer.hitTest!(300, 207.5, 'touch')?.id).toBe(`${DRAWING_HIT}${top}`)
+  })
+
+  it('放置：多点工具第一点落在按下处，第二点落在抬起处（点一下也算），点一下的单击不再落点', () => {
+    const { layer, done } = setup()
+    layer.setTool('trend-line')
+    const first = layer.hitTest!(100, 380, 'touch')!
+    expect(first.drag?.releases).toBe(true)
+    first.drag!.press!()
+    first.drag!.end(100, 380)
+    expect(layer.drawings()).toHaveLength(0)
+    // 第二下：按下时什么也不落，预览跟手指；抬起处落点。
+    const second = layer.hitTest!(300, 300, 'touch')!
+    second.drag!.press!()
+    expect(layer.drawings()).toHaveLength(0)
+    second.drag!.move(320, 290)
+    second.drag!.end(320, 290)
+    expect(done()).toBe(1)
+    const [line] = layer.drawings()
+    expect(line.points.map((p) => p.time)).toEqual([timeOf(10), timeOf(32)])
+    expect(line.points.map((p) => p.price)).toEqual([120, 210])
+  })
+
+  it('放置：单点工具落在抬起处；鼠标仍是单击落点、没有 drag', () => {
+    const { layer } = setup()
+    layer.setTool('horizontal-line')
+    const hit = layer.hitTest!(100, 300, 'touch')!
+    hit.drag!.press!()
+    expect(layer.drawings()).toHaveLength(0)
+    hit.drag!.end(100, 250)
+    expect(layer.drawings()[0].points[0].price).toBe(250)
+    layer.setTool('horizontal-line')
+    expect(layer.hitTest!(100, 300)?.drag).toBeUndefined()
+  })
+
+  it('第二根手指取消没画完的图，工具仍拿着', () => {
+    const { layer, changes } = setup()
+    layer.setTool('trend-line')
+    const hit = layer.hitTest!(100, 380, 'touch')!
+    hit.drag!.press!()
+    expect(hit.drag!.cancelOnSecondFinger).toBe(true)
+    hit.drag!.cancel()
+    expect(layer.tool()).toBe('trend-line')
+    expect(changes).toHaveLength(0)
+    // 重新来：第一点还是落在按下处，说明 pending 清掉了。
+    const again = layer.hitTest!(200, 350, 'touch')!
+    again.drag!.press!()
+    again.drag!.end(200, 350)
+    const next = layer.hitTest!(300, 300, 'touch')!
+    next.drag!.press!()
+    next.drag!.end(300, 300)
+    expect(layer.drawings()[0].points.map((p) => p.time)).toEqual([timeOf(20), timeOf(30)])
   })
 })
