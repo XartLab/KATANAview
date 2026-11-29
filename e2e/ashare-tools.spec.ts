@@ -337,7 +337,7 @@ test('ashare-tools-sentiment-history', async ({ page }) => {
   // 有存档的那天，涨停家数就是夹具里的数。
   const full = expected.at(-1)!
   const fullRow = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: String(full.date) }) })
-  await expect(fullRow.locator('[data-col]').nth(1)).toHaveText(String(full.limitUp))
+  await expect(fullRow.locator('[data-col]').nth(5)).toHaveText(String(full.limitUp))
   // 换成近 90 个交易日：行数跟着换。
   await choose(page, '区间', '近 90 个交易日')
   await expect(rows).toHaveCount(90)

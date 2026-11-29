@@ -3803,6 +3803,10 @@ msgstr "Stays until you click × or Close all"
 msgid "一线红"
 msgstr "One line red"
 
+#: src/analysis/history-tools.ts
+msgid "一进二"
+msgstr "1 to 2"
+
 #: src/connections/dataset-names.ts
 msgid "一进二晋级率"
 msgstr "1→2 promotion rate"
@@ -3925,6 +3929,7 @@ msgstr "Shanghai"
 
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/katana-catalog.tsx
 msgid "上涨"
 msgstr "Up"
@@ -4027,6 +4032,7 @@ msgstr "Lower"
 
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/katana-catalog.tsx
 msgid "下跌"
 msgstr "Down"
@@ -11009,6 +11015,10 @@ msgstr "Previous limit-ups"
 msgid "昨日涨停今天平均 {0}，翻红率 {1}；首板晋级率 {2}。"
 msgstr ""
 
+#: src/analysis/history-tools.ts
+msgid "昨日涨停今日"
+msgstr "Previous limit-ups today"
+
 #: src/connections/dataset-names.ts
 msgid "昨日涨停今日平均涨幅"
 msgstr ""
@@ -14492,6 +14502,10 @@ msgstr ""
 #: src/analysis/cn-pending.ts
 msgid "美股主题"
 msgstr "US-stock themes"
+
+#: src/analysis/history-tools.ts
+msgid "翻红率"
+msgstr "Up share"
 
 #: src/shell/settings-pages.ts
 msgid "翻译"

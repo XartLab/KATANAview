@@ -3803,6 +3803,10 @@ msgstr "一直留着，点 × 或「全部关掉」才收"
 msgid "一线红"
 msgstr "一线红"
 
+#: src/analysis/history-tools.ts
+msgid "一进二"
+msgstr "一进二"
+
 #: src/connections/dataset-names.ts
 msgid "一进二晋级率"
 msgstr "一进二晋级率"
@@ -3925,6 +3929,7 @@ msgstr "上海"
 
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/katana-catalog.tsx
 msgid "上涨"
 msgstr "上涨"
@@ -4027,6 +4032,7 @@ msgstr "下沿"
 
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 #: src/analysis/katana-catalog.tsx
 msgid "下跌"
 msgstr "下跌"
@@ -11009,6 +11015,10 @@ msgstr "昨日涨停"
 msgid "昨日涨停今天平均 {0}，翻红率 {1}；首板晋级率 {2}。"
 msgstr "昨日涨停今天平均 {0}，翻红率 {1}；首板晋级率 {2}。"
 
+#: src/analysis/history-tools.ts
+msgid "昨日涨停今日"
+msgstr "昨日涨停今日"
+
 #: src/connections/dataset-names.ts
 msgid "昨日涨停今日平均涨幅"
 msgstr "昨日涨停今日平均涨幅"
@@ -14492,6 +14502,10 @@ msgstr "美股与 ETF（NASDAQ、NYSE、Arca、American、BZX）"
 #: src/analysis/cn-pending.ts
 msgid "美股主题"
 msgstr "美股主题"
+
+#: src/analysis/history-tools.ts
+msgid "翻红率"
+msgstr "翻红率"
 
 #: src/shell/settings-pages.ts
 msgid "翻译"
