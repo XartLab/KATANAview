@@ -261,28 +261,113 @@ function pools(): AnalysisDefinition {
   }
 }
 
-// 三、龙虎榜：日榜按净买入从大到小；点一行换联动组的品种。席位另是一个工具（要先有品种），放在同一个联动组里跟着换。
+// 三、龙虎榜（#2463 做深）：报头五个数、筛选、一只票一行后面挂一排席位；点一行换联动组的品种。
+// 结构照复盘吧「复盘总览 › 龙虎榜」的个股视图（84x.cn/t/white?view=lhb，2026-11-29 读）：上榜、封板上榜、营业部席位、机构净买、北向；筛选六档；
+// 行里是名称、连板、涨跌幅、净买入、题材、席位一排。它的游资外号（营业部 → 外号的对应表）我们没有，席位写营业部简称。
+// 逐条上榜原因的那张旧表没有丢：同一只票几条原因在这里合成一行（取日榜里排最前的那条），原因写在最后一列。
 function dragonTiger(): AnalysisDefinition {
+  const stocks = query('cn.dragonTigerStocks', DATE)
+  const seats = query('cn.dragonTigerDay', DATE)
+  const one = (input: unknown, steps: unknown[]) => ({ call: 'transform', args: { input, steps } })
+  const count = (input: unknown, filter?: string) =>
+    field(one(input, [...(filter ? [{ filter }] : []), { aggregate: [{ op: 'count', as: 'n' }] }]), 'n')
+  const netOf = (kind: string) =>
+    field(
+      one(seats, [
+        { filter: `datum.kind === '${kind}'` },
+        { aggregate: [{ op: 'sum', field: 'netAmount', as: 'net' }] },
+      ]),
+      'net',
+    )
+  const branches = field(
+    one(seats, [{ filter: "datum.kind === 'branch'" }, { aggregate: [{ op: 'distinct', field: 'seat', as: 'n' }] }]),
+    'n',
+  )
+  // 筛选的六档：封板看涨停池；游资净买 / 净卖看营业部席位的净额合计；合力是净买入的营业部不少于两个（复盘吧没写它的口径，待核对）；机构是有机构专用席位。
+  const FILTERS: Record<string, string> = {
+    all: 'true',
+    sealed: 'datum.sealed === true',
+    branchBuy: 'datum.branchNet > 0',
+    branchSell: 'datum.branchNet < 0',
+    joint: 'datum.branchBuyers >= 2',
+    institution: 'datum.institutionSeats > 0',
+  }
+  const picked = Object.entries(FILTERS)
+    .slice(1)
+    .map(([value, expr]) => `show === '${value}' ? ${expr} : `)
+    .join('')
   return {
     title: t`龙虎榜`,
+    dataModel: { params: { show: 'all' } },
     components: [
-      { id: 'root', component: 'Column', children: ['board', 'note'] },
+      { id: 'root', component: 'Column', children: ['head', 'show', 'board', 'note'] },
+      { id: 'head', component: 'Row', children: ['listed', 'sealed', 'branches', 'institution', 'northbound'] },
+      {
+        id: 'listed',
+        component: 'Readout',
+        label: t`上榜`,
+        value: count(stocks),
+        format: 'number',
+        digits: 0,
+        size: 'lg',
+      },
+      {
+        id: 'sealed',
+        component: 'Readout',
+        label: t`封板上榜`,
+        value: count(stocks, 'datum.sealed === true'),
+        format: 'number',
+        digits: 0,
+      },
+      { id: 'branches', component: 'Readout', label: t`营业部席位`, value: branches, format: 'number', digits: 0 },
+      {
+        id: 'institution',
+        component: 'Readout',
+        label: t`机构净买`,
+        value: netOf('institution'),
+        format: 'cnAmount',
+        signed: true,
+      },
+      {
+        id: 'northbound',
+        component: 'Readout',
+        label: t`北向净买`,
+        value: netOf('northbound'),
+        format: 'cnAmount',
+        signed: true,
+      },
+      {
+        id: 'show',
+        component: 'Select',
+        label: t`筛选`,
+        value: { path: '/params/show' },
+        options: [
+          { value: 'all', label: t`全部` },
+          { value: 'sealed', label: t`封板` },
+          { value: 'branchBuy', label: t`营业部净买` },
+          { value: 'branchSell', label: t`营业部净卖` },
+          { value: 'joint', label: t`合力` },
+          { value: 'institution', label: t`机构` },
+        ],
+      },
       {
         id: 'board',
         component: 'Table',
-        rows: query('cn.dragonTiger', DATE),
+        rows: {
+          call: 'transform',
+          args: { input: stocks, steps: [{ filter: `${picked}true` }], params: { path: '/params' } },
+        },
         link: 'symbol',
         sortBy: 'netBuyAmount',
         descending: true,
-        empty: t`这一天没有票上榜`,
+        empty: t`这一天这一档没有票上榜`,
         columns: [
           { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'streak', label: t`连板`, item: 'streak' },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
           { key: 'netBuyAmount', label: t`净买入`, format: 'cnAmount', item: 'centerBar' },
-          { key: 'buyAmount', label: t`买入额`, format: 'cnAmount' },
-          { key: 'sellAmount', label: t`卖出额`, format: 'cnAmount' },
-          { key: 'netBuyRatio', label: t`净买占成交`, format: 'percent' },
-          { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+          { key: 'theme', label: t`题材`, format: 'text' },
+          { key: 'seats', label: t`席位`, item: 'seats', map: { institution: t`机构`, northbound: t`北向` } },
           { key: 'reason', label: t`上榜原因`, format: 'text' },
         ],
       },
@@ -290,7 +375,77 @@ function dragonTiger(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`同一只票一天有几条上榜原因就有几行。当天的榜北京时间 18:00 之后才有，之前不当成没人上榜。看席位：在同一个联动组里再开一个「龙虎榜席位」，点这里的一行它就跟着换。数据来自东方财富的公开网页接口，不是官方 API。`,
+        text: t`一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。`,
+      },
+    ],
+  }
+}
+
+// 三之一、龙虎榜席位榜（#2463）：一个席位一行，看它这一天碰了几只票、买了多少卖了多少。照复盘吧龙虎榜的「游资」视图（2026-11-29 读）。
+function dragonTigerTraders(): AnalysisDefinition {
+  const seats = query('cn.dragonTigerDay', DATE)
+  return {
+    title: t`龙虎榜席位榜`,
+    dataModel: { params: { kind: 'all' } },
+    components: [
+      { id: 'root', component: 'Column', children: ['kind', 'board', 'note'] },
+      {
+        id: 'kind',
+        component: 'Select',
+        label: t`席位类别`,
+        value: { path: '/params/kind' },
+        options: [
+          { value: 'all', label: t`全部` },
+          { value: 'branch', label: t`营业部` },
+          { value: 'institution', label: t`机构` },
+          { value: 'northbound', label: t`北向` },
+        ],
+      },
+      {
+        id: 'board',
+        component: 'Table',
+        rows: {
+          call: 'transform',
+          args: {
+            input: seats,
+            steps: [
+              { filter: "kind === 'all' || datum.kind === kind" },
+              {
+                aggregate: [
+                  { op: 'distinct', field: 'symbol', as: 'stocks' },
+                  { op: 'sum', field: 'buyAmount', as: 'buyAmount' },
+                  { op: 'sum', field: 'sellAmount', as: 'sellAmount' },
+                  { op: 'sum', field: 'netAmount', as: 'netAmount' },
+                ],
+                groupby: ['seat', 'kind'],
+              },
+            ],
+            params: { path: '/params' },
+          },
+        },
+        sortBy: 'netAmount',
+        descending: true,
+        absolute: true,
+        empty: t`这一天这一类没有席位上榜`,
+        columns: [
+          { key: 'seat', label: t`席位`, format: 'text' },
+          {
+            key: 'kind',
+            label: t`类别`,
+            item: 'badge',
+            map: { institution: t`机构`, northbound: t`北向`, branch: t`营业部` },
+          },
+          { key: 'stocks', label: t`涉及股票`, format: 'number', digits: 0, signed: false },
+          { key: 'buyAmount', label: t`买入额`, format: 'cnAmount' },
+          { key: 'sellAmount', label: t`卖出额`, format: 'cnAmount' },
+          { key: 'netAmount', label: t`净额`, format: 'cnAmount', item: 'centerBar' },
+        ],
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`一个席位一行，把它这一天在各只上榜票上的买卖加起来，按净额的绝对值从大到小。机构专用席位上游不分具体机构，所有机构合成一行；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。`,
       },
     ],
   }
@@ -1402,8 +1557,16 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-dragon-tiger',
     () => t`龙虎榜`,
-    () => t`某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动`,
+    () =>
+      t`某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动`,
     dragonTiger,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-dragon-tiger-traders',
+    () => t`龙虎榜席位榜`,
+    () => t`当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向`,
+    dragonTigerTraders,
     { intent: 'ranking' },
   ),
   tool(

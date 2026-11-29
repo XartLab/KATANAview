@@ -173,8 +173,8 @@ test('ashare-tools-changes', async ({ page }) => {
 test('ashare-tools-dragon-tiger', async ({ page }) => {
   // 龙虎榜不用先选品种就有榜；同一个联动组里的「龙虎榜席位」没有品种时停在空态，点榜上一行才有席位。
   await open(page, 'cn-dragon-tiger', {
-    width: 720,
-    height: 300,
+    width: 960,
+    height: 520,
     group: 'A',
     peer: { settings: { tool: 'cn-dragon-tiger-seats' } },
   })
@@ -186,6 +186,9 @@ test('ashare-tools-dragon-tiger', async ({ page }) => {
   const name = (await rows.first().locator('[data-col]:first-child').textContent())!.trim()
   expect(name.length).toBeGreaterThan(0)
   await rows.first().click()
+  // 榜上每一行后面有一排席位（#2463）：机构、北向按类别写，营业部写简称，后面是带正负号的净额。
+  await expect(rows.first().locator('.kc-an-seats .kc-an-badge').first()).toBeVisible()
+  await expect(board.locator('.kc-an-seats').first()).toContainText('机构')
   const sides = seats.locator('.kc-an-badge')
   await expect(sides.first()).toBeVisible()
   const shown = new Set(await sides.allTextContents())

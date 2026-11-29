@@ -214,7 +214,7 @@ const ColumnSchema = z
       .enum(CELL_ITEMS)
       .optional()
       .describe(
-        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）',
+        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）、seats 龙虎榜的一排席位（值是 cn.dragonTigerStocks 的 seats 列，map 给 institution、northbound 两类的写法）',
       ),
     tones: z
       .record(z.enum(BADGE_TONES))

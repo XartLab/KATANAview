@@ -487,7 +487,17 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-dragon-tiger.reference',
-            message: 'KATANA 内置分析工具 · 上榜股票按净买入排（功能参照 tick-stock-panel 复盘）',
+            message:
+              'KATANA 内置分析工具 · 上榜个股带一排席位，报头有机构与北向净买，可按封板、营业部净买净卖、合力、机构筛（结构照复盘吧龙虎榜的个股视图）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-dragon-tiger-traders.title', message: '龙虎榜席位榜' }),
+        'cn-dragon-tiger-traders',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-dragon-tiger-traders.reference',
+            message: 'KATANA 内置分析工具 · 当天上榜的每个席位碰了几只票、买卖与净额（结构照复盘吧龙虎榜的游资视图）',
           }),
       ),
       cnTool(

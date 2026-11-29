@@ -70,6 +70,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-big-orders': meta('rank'),
   'cn-period-rank': meta('rank'),
   'cn-dragon-tiger': meta('flow'),
+  'cn-dragon-tiger-traders': meta('flow'),
   'cn-dragon-tiger-seats': meta('flow'),
   'cn-fund-flow': meta('flow'),
   'cn-stock-flow': meta('flow'),

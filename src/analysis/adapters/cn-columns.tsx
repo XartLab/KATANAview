@@ -12,11 +12,12 @@ import {
   type LimitStatusKey,
 } from '@katana-ui/react/cn'
 import type { ReactNode } from 'react'
-import { plainText } from '../format'
+import { parseSeatChips, type SeatChip } from '@katanaview/market/cn-dragon-tiger-derived'
+import { cnAmountText, plainText } from '../format'
 import { boardOf, streakOf } from '../cn-pieces'
 import type { TableColumn, TableRow } from '../table-rows'
 
-// 目录表格的 A 股列（#2194）：连板（streak）、涨停状态（limitStatus）、板块标（board）。
+// 目录表格的 A 股列（#2194）：连板（streak）、涨停状态（limitStatus）、板块标（board）；龙虎榜的一排席位（seats，#2463）。
 // 钉住的 KatanaUI（2bd1bc2）的 DataGrid 有 streak 与 limitStatus 两种列类型，没有 board 与 cnAmount（KatanaUI#151，在 v0.4.0 里）；
 // 这三种这里统一画成 custom 列：值认不出时（人气榜的标签「持续上榜」不是连板、梯队的状态「没涨停」不是涨停状态）照原文写、不写「—」，原生列类型做不到这一点。
 // 升到 KatanaUI v0.4.0 后 board 换成原生 board 列、金额换成原生 cnAmount 列（#2352）：改这个文件与 analysis/format.ts 的 cnAmountText 两处。
@@ -89,6 +90,42 @@ export function cnItemColumn<R extends Item>(
         return value === null ? undefined : BOARD_LIMIT_PERCENT[value]
       },
       cell: (item) => <BoardMark kind={kind(item)} labels={labels.board} />,
+    }
+  }
+  if (column.item === 'seats') {
+    // 龙虎榜的一排席位（#2463）：值是席位数组的 JSON 文字（cn.dragonTigerStocks 的 seats 列）。一个席位一个小块：机构、北向按类别写（文字由 map 给），
+    // 营业部写简称；后面是净额，净买涨色、净卖跌色。照复盘吧龙虎榜个股行的席位一排（2026-11-29 读），它的游资外号我们没有。
+    // 复制、导出与读屏拿到的是写全的文字（席位全名与净额），不因为屏幕上写简称就少。
+    const chips = (item: R) => parseSeatChips(read(item))
+    const labelOf = (chip: SeatChip) =>
+      chip.kind === 'branch' ? chip.short || chip.seat : (column.map?.[chip.kind] ?? chip.kind)
+    const amount = (chip: SeatChip) => (chip.net === null ? '—' : cnAmountText(chip.net, true))
+    return {
+      id: column.key,
+      type: 'custom',
+      text: (item) =>
+        chips(item)
+          .map((chip) => `${chip.kind === 'branch' ? chip.seat : labelOf(chip)} ${amount(chip)}`)
+          .join('; '),
+      sort: (item) => chips(item).length,
+      cell: (item) => {
+        const list = chips(item)
+        if (list.length === 0) return '—'
+        return (
+          <span className="kc-an-seats">
+            {list.map((chip, at) => (
+              <span
+                // 同一只票里席位可以重名（几家机构专用），所以键带上位置。
+                key={`${chip.seat}:${at}`}
+                className={`kc-an-badge is-${chip.net === null || chip.net === 0 ? 'neutral' : chip.net > 0 ? 'up' : 'down'}`}
+                title={chip.seat}
+              >
+                {labelOf(chip)} <span className="kc-an-seat-net">{amount(chip)}</span>
+              </span>
+            ))}
+          </span>
+        )
+      },
     }
   }
   return null

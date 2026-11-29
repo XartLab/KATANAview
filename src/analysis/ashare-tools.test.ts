@@ -28,6 +28,7 @@ describe('A 股的内置工具', () => {
       'cn-hot-boards',
       'cn-market-changes',
       'cn-dragon-tiger',
+      'cn-dragon-tiger-traders',
       'cn-dragon-tiger-seats',
       'cn-fund-flow',
       'cn-stock-flow',
@@ -174,6 +175,28 @@ describe('A 股的内置工具', () => {
     const first = open('cn-dragon-tiger')
     const board = await table(first.context, first.component('board').rows, (got) => got.length > 0)
     expect(board[0]).toMatchObject({ symbol: expect.any(String), netBuyAmount: expect.any(Number) })
+    // 上榜个股一只一行（两条上榜原因的那只合成一行），带各类席位的净额与那一排席位（#2463）。
+    expect(new Set(board.map((row) => row.symbol)).size).toBe(board.length)
+    expect(board[0]).toMatchObject({ seats: expect.stringContaining('"kind"'), institutionNet: expect.any(Number) })
+    const listed = await resolve<number>(
+      first.context,
+      first.component('listed').value,
+      (got) => typeof got === 'number',
+    )
+    expect(listed).toBe(board.length)
+    // 筛选换成「封板」：只剩在涨停池里的那只。
+    first.surface.dataModel.set('/params/show', 'sealed')
+    const sealed = await table(first.context, first.component('board').rows, (got) => got.length < board.length)
+    expect(sealed.every((row) => row.sealed === true)).toBe(true)
+    // 席位榜：一个席位一行，机构专用合成一行，买卖净额都是数。
+    const traders = open('cn-dragon-tiger-traders')
+    const ranked = await table(traders.context, traders.component('board').rows, (got) => got.length > 0)
+    expect(ranked.filter((row) => row.kind === 'institution')).toHaveLength(1)
+    expect(ranked[0]).toMatchObject({
+      seat: expect.any(String),
+      stocks: expect.any(Number),
+      netAmount: expect.any(Number),
+    })
     const { context, component } = open('cn-dragon-tiger-seats', { symbol: board[0].symbol })
     const seats = await table(context, component('seats').rows, (got) => got.length > 0)
     expect(new Set(seats.map((row) => row.side))).toEqual(new Set(['buy', 'sell']))
