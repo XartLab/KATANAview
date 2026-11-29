@@ -3005,6 +3005,11 @@ msgstr "KATANA built-in analysis tool · pick a trading day to see the locally a
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-detail.reference"
+msgstr "KATANA built-in analysis tool · Follow one signal down: each day's batch with its win rate and returns, the split by board, and every stock that triggered it on a given day with what followed (linking modelled on the click-to-filter of the Fupanba dragon-hunting desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction.reference"
 msgstr "KATANA built-in analysis tool · Call-auction detail board and up/down-open counts (after Fupanba's call auction view; data from snapshots this service saves during the auction)"
 
@@ -4412,6 +4417,18 @@ msgstr "Entry"
 msgid "买入占成交"
 msgstr ""
 
+#: src/analysis/history-tools.ts
+msgid "买入当日"
+msgstr "Entry day"
+
+#: src/analysis/history-tools.ts
+msgid "买入日没有行情"
+msgstr "No quote on entry day"
+
+#: src/analysis/history-tools.ts
+msgid "买入日还没到"
+msgstr "Entry day not reached"
+
 #: src/analysis/ashare-tools.ts
 msgid "买入榜"
 msgstr "Buy side"
@@ -5088,6 +5105,11 @@ msgstr "The vault is unavailable; nothing was saved"
 msgid "信号"
 msgstr "Signal"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "信号分板表现"
+msgstr "Signal track record by board"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-signal-audit.title"
@@ -5104,9 +5126,28 @@ msgstr "Signal track record"
 msgid "信号日"
 msgstr "Signal date"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+msgid "信号明细"
+msgstr "Signal detail"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-detail.title"
+msgstr "Signal detail"
+
 #: src/analysis/history-tools.ts
 msgid "信号是前一个交易日收盘后认出来的，口径同「信号对账」。买入价是今天的开盘价；A 股 T+1，今天卖不了，所以这一列是浮盈。一字涨停买不进的没有买入价。一只票同一天中了两类信号是两行。"
 msgstr "Signals are identified after the previous trading day's close, by the same definitions as \"Signal track record\". The entry price is today's open; A-shares settle T+1, so the position cannot be sold today and this column is an unrealised return. One-price limit-ups that could not be bought have no entry price. A stock that triggered two signals on the same day appears as two rows."
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "信号逐日表现"
+msgstr "Signal results by day"
+
+#: src/analysis/history-tools.ts
+msgid "信号逐日表现：每个交易日一根柱，那天那一批还没有数的没有柱"
+msgstr "Signal results by day: one bar per trading day; days whose batch has no result yet have no bar"
 
 #: src/logging/log.ts
 msgid "信息"
@@ -6652,6 +6693,10 @@ msgstr "Overlay instrument"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "Passphrase"
+
+#: src/analysis/history-tools.ts
+msgid "口径同「信号对账」。逐日表里一行是那天触发的那一批：最近两三天的还没到能卖的那天，比例与收益是「—」，不是 0；没存档的日子没有行。点逐日表的一行，联动组的交易日换成那天，「当天触发」列出那天的每一则与之后的结果。各板涨跌幅不同（10%、20%、30%），同一类信号在不同板上不是一回事，所以按分板拆开。逐日表最多显示最近 180 个交易日。"
+msgstr "Definitions are the same as \"Signal track record\". Each row of the daily table is the batch triggered that day: the most recent two or three days have not reached the first day the position can be sold, so their win rate and returns show \"—\", not 0; days without stored bars have no row. Click a row of the daily table to set the link group's trade date to that day, and \"Triggered that day\" lists every stock from that day with what followed. Price limits differ by board (10%, 20%, 30%), so the same signal is not the same thing on different boards, which is why it is split by board. The daily table shows at most the latest 180 trading days."
 
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的：首板 = 收盘封涨停、前一个交易日没封；连板 = 连续两天及以上收盘封涨停；炸板 = 最高触及涨停价、收盘没封住；跌停 = 收盘在跌停价；百日新高同「百日新高」工具。买入价是信号次一交易日的开盘价，那天一字涨停的记「买不进」、不进样本。A 股 T+1：赚钱比例与「持有 1 日」按买入后第一个能卖的交易日收盘算，「持有 5 日」是买入后第 5 个交易日收盘；价格按交易所昨收连乘，除权不失真。窗口里缺一天日线的那一则不进样本。收益没有扣佣金与印花税。样本来自本机存的最近 260 个交易日的全市场日线，不到 30 则的标「样本不足」。风险警示按今天的简称认，新股不设涨跌幅的头几天认不出。过去的表现不代表以后。"
@@ -8636,6 +8681,10 @@ msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}; {2, pl
 msgid "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
 msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}. Entries not copied show the Chinese source. Pick it under Settings › Appearance › Interface language."
 
+#: src/analysis/history-tools.ts
+msgid "已有结果"
+msgstr "Settled"
+
 #: src/panels/CatalogItems.tsx
 msgid "已添加此组件"
 msgstr "Already added"
@@ -9296,6 +9345,10 @@ msgstr "Day closes up"
 msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
 msgstr "The day's limit-ups grouped by theme, most limit-ups first, with the top tier and the leader; click a row to link to the leader"
 
+#: src/analysis/history-tools.ts
+msgid "当天触发（联动的交易日，没选是最近一天）"
+msgstr "Triggered that day (the linked trade date, or the latest day if none is picked)"
+
 #: src/analysis/board.ts
 msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 msgstr "Today's dragon-tiger board ranked by net buy amount. Click a stock to see its buy and sell seats."
@@ -9869,8 +9922,16 @@ msgid "持有 1 日"
 msgstr "Held 1 day"
 
 #: src/analysis/history-tools.ts
+msgid "持有 1 日平均收益（%）"
+msgstr "Average return, held 1 day (%)"
+
+#: src/analysis/history-tools.ts
 msgid "持有 5 日"
 msgstr "Held 5 days"
+
+#: src/analysis/history-tools.ts
+msgid "持有 5 日平均收益（%）"
+msgstr "Average return, held 5 days (%)"
 
 #: src/shell/AgentRow.tsx
 msgid "指定"
@@ -9934,6 +9995,10 @@ msgstr "Drag a panel title or tab onto another pane: drop it in the middle to st
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "按偏移排"
 msgstr "By offset"
+
+#: src/analysis/history-tools.ts
+msgid "按分板"
+msgstr "By board"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -11618,6 +11683,11 @@ msgstr "Sector fund flow"
 #: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
 msgstr "Stocks listed on a trading day ranked by net buying: buy value, sell value, net buy over turnover and the listing reason; click a row to link"
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "某日信号明细"
+msgstr "Signals on a day and what followed"
 
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。"
@@ -14982,6 +15052,7 @@ msgstr ""
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
 
+#: src/analysis/history-tools.ts
 #: src/shell/AlertDialog.tsx
 msgid "触发"
 msgstr "Trigger"
@@ -14994,6 +15065,10 @@ msgstr "trigger {stopPrice}"
 msgctxt "tooltip"
 msgid "触发一次就停"
 msgstr "Fires once, then stops"
+
+#: src/analysis/history-tools.ts
+msgid "触发只数"
+msgstr "Stocks triggered"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -15576,6 +15651,10 @@ msgstr "Profit"
 msgid "赚钱比例"
 msgstr "Win rate"
 
+#: src/analysis/history-tools.ts
+msgid "赚钱比例（%）"
+msgstr "Win rate (%)"
+
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
@@ -16105,6 +16184,10 @@ msgstr "No auction data for this day"
 #: src/analysis/ashare-tools.ts
 msgid "这一天这个池子是空的"
 msgstr "This pool is empty on this day"
+
+#: src/analysis/history-tools.ts
+msgid "这一天这类信号没有触发"
+msgstr "This signal did not trigger on this day"
 
 #: src/analysis/brief/resolve.ts
 msgid "这一条没有阈值"
@@ -16646,6 +16729,10 @@ msgstr "This trade does not belong to this account"
 msgid "ledger.where.thisTrade"
 msgstr "This trade"
 
+#: src/analysis/history-tools.ts
+msgid "这类信号还没有样本"
+msgstr "No samples for this signal yet"
+
 #: src/shell/Gate.tsx
 msgid "进入工作台"
 msgstr "Enter workspace"
@@ -16867,6 +16954,10 @@ msgstr "Pick a trading day to see advancers and decliners, the change distributi
 #: src/shell/ProviderCards.tsx
 msgid "选一个提供方"
 msgstr "Pick a provider"
+
+#: src/analysis/ashare-tools.ts
+msgid "选一类信号顺着查：逐日那一批的赚钱比例与收益（图与表）、按分板拆开、某一天触发的每一则与之后的结果；点一天联动交易日"
+msgstr "Follow one signal down: each day's batch with its win rate and returns (chart and table), the split by board, and every stock that triggered on a given day with what followed; click a day to link the trade date"
 
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"

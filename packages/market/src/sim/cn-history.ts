@@ -4,7 +4,7 @@ import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
 import { simBoardRows } from './cn-boards'
 import { previousTradingDay } from '../rules'
-import { CN_HISTORY_DATASETS, CN_SIGNALS } from '../wire/cn/history'
+import { CN_HISTORY_DATASETS, CN_SIGNALS, type CnSignal } from '../wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
@@ -166,6 +166,83 @@ function signalLog(date: string): DatasetRow[] {
     )
 }
 
+/**
+ * 一类信号逐日的账（#2461）：最近 days 个交易日一天一行。故意留的形状：最后两天那一批还没到能卖的那天（比例与收益是 null）；
+ * 倒数第四天这类信号一只没触发（count 是 0，比例与收益是 null），行照样在。
+ */
+function signalHistory(end: string, signal: CnSignal, days: number): DatasetRow[] {
+  const dates: string[] = [end]
+  while (dates.length < days) dates.unshift(previousTradingDay(dates[0], 'cn'))
+  const offset = CN_SIGNALS.indexOf(signal)
+  return dates.map((date, index): DatasetRow => {
+    const n = dayIndex(date) + offset * 3
+    const pending = index >= dates.length - 2
+    const none = days >= 5 && index === dates.length - 4
+    const count = none ? 0 : 5 + ((n * 7) % 40)
+    const unfilled = none ? 0 : n % 4
+    const blank = pending || none
+    return {
+      date,
+      signal,
+      count,
+      settled: blank ? 0 : count - unfilled,
+      unfilled,
+      winRate: blank ? null : round(30 + ((n * 13) % 45)),
+      avgReturn1: blank ? null : round(((n * 11) % 60) / 10 - 2.5),
+      avgReturn5: blank || index >= dates.length - 6 ? null : round(((n * 17) % 90) / 10 - 4),
+    }
+  })
+}
+
+/** 一类信号按分板拆开的账：四个板各一行，北交所样本只有 9（enough 是 false）。 */
+function signalBoards(date: string, signal: CnSignal): DatasetRow[] {
+  const n = dayIndex(date) + CN_SIGNALS.indexOf(signal)
+  return (['main', 'chinext', 'star', 'bse'] as const).map((board, index) => {
+    const samples = board === 'bse' ? 9 : 600 - index * 180 + (n % 9)
+    return {
+      board,
+      signal,
+      triggered: samples + 6 + index,
+      samples,
+      enough: samples >= 30,
+      winRate: round(42 + ((n + index * 9) % 20)),
+      avgReturn1: round(((n + index * 7) % 30) / 10 - 1),
+      avgReturn5: round(((n + index * 11) % 50) / 10 - 2),
+      samples5: Math.max(0, samples - 4),
+      payoff: round(1 + ((n + index * 3) % 10) / 10),
+      unfilled: index < 2 ? 3 + index : 0,
+      endDate: date,
+    }
+  })
+}
+
+/** 一类信号在信号日 date 触发的每一则：模拟股票全上，第一只是一字买不进，最后一只买入日没有行情；信号日是最近一个交易日时买入日还没到（pending）。 */
+function signalSamples(date: string, signal: CnSignal, latest: string): DatasetRow[] {
+  const offset = CN_SIGNALS.indexOf(signal)
+  const all = stocks()
+  return all
+    .map((instrument, index) => {
+      const seed = instrument.sim.seed + offset + dayIndex(date)
+      const status =
+        date === latest ? 'pending' : index === 0 ? 'unfilled' : index === all.length - 1 ? 'noQuote' : 'filled'
+      const filled = status === 'filled'
+      return {
+        symbol: instrument.ref,
+        name: instrument.name ?? instrument.code,
+        board: instrument.board ?? null,
+        signal,
+        status,
+        entry: filled ? round(10 + (seed % 90)) : null,
+        dayReturn: filled ? round((seed % 9) - 4) : null,
+        return1: filled ? round((seed % 13) - 5) : null,
+        return5: filled ? round((seed % 21) - 9) : null,
+        signalDate: date,
+        endDate: latest,
+      }
+    })
+    .sort((a, b) => (b.return1 ?? -Infinity) - (a.return1 ?? -Infinity))
+}
+
 /** 板块成分：认模拟板块排行里的板块（代码或名字，行业与概念都认），模拟股票按板块代码末位分——奇数的放前半、偶数的放后半（排名每天转，按代码分才稳）；涨停标记是涨幅 ≥ 9.9 的那只。 */
 function boardMembers(board: string, now: number): DatasetRow[] {
   const date = simTradeDate(now, undefined)
@@ -243,12 +320,31 @@ export async function querySimCnHistory(
   const parsed = definition.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const now = clock.now()
-  const input = parsed.data as { date?: string; days?: string | number; board?: string; type?: 'industry' | 'concept' }
+  const input = parsed.data as {
+    date?: string
+    days?: string | number
+    board?: string
+    type?: 'industry' | 'concept'
+    signal?: CnSignal
+  }
   let rows: DatasetRow[]
   let asOf = now
   switch (dataset) {
     case 'cn.boardMembers':
       rows = input.board ? boardMembers(input.board, now) : []
+      break
+    case 'cn.signalHistory':
+      rows = signalHistory(
+        simTradeDate(now, undefined),
+        input.signal!,
+        typeof input.days === 'number' ? input.days : 30,
+      )
+      break
+    case 'cn.signalBoards':
+      rows = signalBoards(simTradeDate(now, input.date), input.signal!)
+      break
+    case 'cn.signalSamples':
+      rows = signalSamples(simTradeDate(now, input.date), input.signal!, simTradeDate(now, undefined))
       break
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, undefined)

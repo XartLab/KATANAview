@@ -3005,6 +3005,11 @@ msgstr "KATANA 内置分析工具 · 选一个交易日看本机存档的涨跌�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-detail.reference"
+msgstr "KATANA 内置分析工具 · 选一类信号顺着查：逐日那一批的赚钱比例与收益、按分板拆开、某一天触发的每一则与之后的结果（联动方式照复盘吧寻龙看盘的点一项筛下面）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction.reference"
 msgstr "KATANA 内置分析工具 · 集合竞价明细榜与高开低开统计（照复盘吧集合竞价，数据来自本机服务竞价时段存下的快照）"
 
@@ -4412,6 +4417,18 @@ msgstr "买入价"
 msgid "买入占成交"
 msgstr "买入占成交"
 
+#: src/analysis/history-tools.ts
+msgid "买入当日"
+msgstr "买入当日"
+
+#: src/analysis/history-tools.ts
+msgid "买入日没有行情"
+msgstr "买入日没有行情"
+
+#: src/analysis/history-tools.ts
+msgid "买入日还没到"
+msgstr "买入日还没到"
+
 #: src/analysis/ashare-tools.ts
 msgid "买入榜"
 msgstr "买入榜"
@@ -5088,6 +5105,11 @@ msgstr "保险箱用不了，没有保存"
 msgid "信号"
 msgstr "信号"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "信号分板表现"
+msgstr "信号分板表现"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-signal-audit.title"
@@ -5104,9 +5126,28 @@ msgstr "信号对账"
 msgid "信号日"
 msgstr "信号日"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+msgid "信号明细"
+msgstr "信号明细"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-detail.title"
+msgstr "信号明细"
+
 #: src/analysis/history-tools.ts
 msgid "信号是前一个交易日收盘后认出来的，口径同「信号对账」。买入价是今天的开盘价；A 股 T+1，今天卖不了，所以这一列是浮盈。一字涨停买不进的没有买入价。一只票同一天中了两类信号是两行。"
 msgstr "信号是前一个交易日收盘后认出来的，口径同「信号对账」。买入价是今天的开盘价；A 股 T+1，今天卖不了，所以这一列是浮盈。一字涨停买不进的没有买入价。一只票同一天中了两类信号是两行。"
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "信号逐日表现"
+msgstr "信号逐日表现"
+
+#: src/analysis/history-tools.ts
+msgid "信号逐日表现：每个交易日一根柱，那天那一批还没有数的没有柱"
+msgstr "信号逐日表现：每个交易日一根柱，那天那一批还没有数的没有柱"
 
 #: src/logging/log.ts
 msgid "信息"
@@ -6652,6 +6693,10 @@ msgstr "叠加品种"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "口令（Passphrase）"
+
+#: src/analysis/history-tools.ts
+msgid "口径同「信号对账」。逐日表里一行是那天触发的那一批：最近两三天的还没到能卖的那天，比例与收益是「—」，不是 0；没存档的日子没有行。点逐日表的一行，联动组的交易日换成那天，「当天触发」列出那天的每一则与之后的结果。各板涨跌幅不同（10%、20%、30%），同一类信号在不同板上不是一回事，所以按分板拆开。逐日表最多显示最近 180 个交易日。"
+msgstr "口径同「信号对账」。逐日表里一行是那天触发的那一批：最近两三天的还没到能卖的那天，比例与收益是「—」，不是 0；没存档的日子没有行。点逐日表的一行，联动组的交易日换成那天，「当天触发」列出那天的每一则与之后的结果。各板涨跌幅不同（10%、20%、30%），同一类信号在不同板上不是一回事，所以按分板拆开。逐日表最多显示最近 180 个交易日。"
 
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的：首板 = 收盘封涨停、前一个交易日没封；连板 = 连续两天及以上收盘封涨停；炸板 = 最高触及涨停价、收盘没封住；跌停 = 收盘在跌停价；百日新高同「百日新高」工具。买入价是信号次一交易日的开盘价，那天一字涨停的记「买不进」、不进样本。A 股 T+1：赚钱比例与「持有 1 日」按买入后第一个能卖的交易日收盘算，「持有 5 日」是买入后第 5 个交易日收盘；价格按交易所昨收连乘，除权不失真。窗口里缺一天日线的那一则不进样本。收益没有扣佣金与印花税。样本来自本机存的最近 260 个交易日的全市场日线，不到 30 则的标「样本不足」。风险警示按今天的简称认，新股不设涨跌幅的头几天认不出。过去的表现不代表以后。"
@@ -8636,6 +8681,10 @@ msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}，{2, plural, other
 msgid "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
 msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
 
+#: src/analysis/history-tools.ts
+msgid "已有结果"
+msgstr "已有结果"
+
 #: src/panels/CatalogItems.tsx
 msgid "已添加此组件"
 msgstr "已添加此组件"
@@ -9296,6 +9345,10 @@ msgstr "当天收阳"
 msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
 msgstr "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
 
+#: src/analysis/history-tools.ts
+msgid "当天触发（联动的交易日，没选是最近一天）"
+msgstr "当天触发（联动的交易日，没选是最近一天）"
+
 #: src/analysis/board.ts
 msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 msgstr "当天龙虎榜按净买额排，点一只票看它的买卖席位"
@@ -9869,8 +9922,16 @@ msgid "持有 1 日"
 msgstr "持有 1 日"
 
 #: src/analysis/history-tools.ts
+msgid "持有 1 日平均收益（%）"
+msgstr "持有 1 日平均收益（%）"
+
+#: src/analysis/history-tools.ts
 msgid "持有 5 日"
 msgstr "持有 5 日"
+
+#: src/analysis/history-tools.ts
+msgid "持有 5 日平均收益（%）"
+msgstr "持有 5 日平均收益（%）"
 
 #: src/shell/AgentRow.tsx
 msgid "指定"
@@ -9934,6 +9995,10 @@ msgstr "按住面板标题或页签拖到别的格子：落在中间并成页签
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "按偏移排"
 msgstr "按偏移排"
+
+#: src/analysis/history-tools.ts
+msgid "按分板"
+msgstr "按分板"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -11618,6 +11683,11 @@ msgstr "板块资金流向"
 #: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
 msgstr "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "某日信号明细"
+msgstr "某日信号明细"
 
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。"
@@ -14982,6 +15052,7 @@ msgstr "要选模拟盘或实盘"
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
 
+#: src/analysis/history-tools.ts
 #: src/shell/AlertDialog.tsx
 msgid "触发"
 msgstr "触发"
@@ -14994,6 +15065,10 @@ msgstr "触发 {stopPrice}"
 msgctxt "tooltip"
 msgid "触发一次就停"
 msgstr "触发一次就停"
+
+#: src/analysis/history-tools.ts
+msgid "触发只数"
+msgstr "触发只数"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -15576,6 +15651,10 @@ msgstr "赚钱"
 msgid "赚钱比例"
 msgstr "赚钱比例"
 
+#: src/analysis/history-tools.ts
+msgid "赚钱比例（%）"
+msgstr "赚钱比例（%）"
+
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
@@ -16105,6 +16184,10 @@ msgstr "这一天没有竞价数据"
 #: src/analysis/ashare-tools.ts
 msgid "这一天这个池子是空的"
 msgstr "这一天这个池子是空的"
+
+#: src/analysis/history-tools.ts
+msgid "这一天这类信号没有触发"
+msgstr "这一天这类信号没有触发"
 
 #: src/analysis/brief/resolve.ts
 msgid "这一条没有阈值"
@@ -16646,6 +16729,10 @@ msgstr "这笔交易不属于这个账户"
 msgid "ledger.where.thisTrade"
 msgstr "这笔成交"
 
+#: src/analysis/history-tools.ts
+msgid "这类信号还没有样本"
+msgstr "这类信号还没有样本"
+
 #: src/shell/Gate.tsx
 msgid "进入工作台"
 msgstr "进入工作台"
@@ -16867,6 +16954,10 @@ msgstr "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分
 #: src/shell/ProviderCards.tsx
 msgid "选一个提供方"
 msgstr "选一个提供方"
+
+#: src/analysis/ashare-tools.ts
+msgid "选一类信号顺着查：逐日那一批的赚钱比例与收益（图与表）、按分板拆开、某一天触发的每一则与之后的结果；点一天联动交易日"
+msgstr "选一类信号顺着查：逐日那一批的赚钱比例与收益（图与表）、按分板拆开、某一天触发的每一则与之后的结果；点一天联动交易日"
 
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"

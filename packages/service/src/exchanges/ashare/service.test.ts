@@ -336,6 +336,9 @@ describe('数据集', () => {
       'cn.newHigh',
       'cn.signalAudit',
       'cn.signalLog',
+      'cn.signalHistory',
+      'cn.signalBoards',
+      'cn.signalSamples',
       'cn.boardMembers',
       'cn.sentimentHistory',
     ])

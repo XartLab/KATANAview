@@ -10,6 +10,7 @@ import {
   cnRps,
   cnSentimentHistory,
   cnSignalAudit,
+  cnSignalDetail,
   cnSignalLog,
   cnSignalLogWatchlist,
   cnSinaBoards,
@@ -1509,6 +1510,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`信号对账`,
     () => t`全市场每类信号（首板、连板、炸板、跌停、百日新高）今天触发几只，历史上触发以后的赚钱比例、平均收益与样本数`,
     cnSignalAudit,
+  ),
+  tool(
+    'cn-signal-detail',
+    () => t`信号明细`,
+    () =>
+      t`选一类信号顺着查：逐日那一批的赚钱比例与收益（图与表）、按分板拆开、某一天触发的每一则与之后的结果；点一天联动交易日`,
+    cnSignalDetail,
   ),
   tool(
     'cn-signal-log',

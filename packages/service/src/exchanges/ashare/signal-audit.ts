@@ -132,90 +132,187 @@ export function outcomeOf(
   }
 }
 
-type Tally = {
-  count: number
-  unfilled: number
-  /** 持有 1 日的收益（%），一则一项。 */
-  short: number[]
-  long: number[]
+/** 一则信号：哪只票、哪一天、之后怎么走。收益是 %；买入日没有行情或一字买不进的没有收益，窗口越过终点或缺日线的那一档是 null。 */
+export type Sample = {
+  series: Series
+  at: number
+  outcome: Outcome['status'] | null
+  entry: number | null
+  day: number | null
+  short: number | null
+  long: number | null
 }
 
-const mean = (values: readonly number[]) =>
-  values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length
+export type Scan = Record<CnSignal, Sample[]>
 
-/** 到 end 为止每类信号的账：今天触发几只、历史样本、赚钱比例、平均收益、盈亏比。 */
-export function signalAuditRows(matrix: Matrix, end: number): DatasetRow[] {
-  const tallies = new Map<CnSignal, Tally>(
-    CN_SIGNALS.map((signal) => [signal, { count: 0, unfilled: 0, short: [], long: [] }]),
-  )
+/** 到 end 为止全市场每一则信号，按信号分开、按日期从早到晚。全市场 × 每一天只判这一遍，各张表都从它出（调用方按矩阵与终点缓存）。 */
+export function scanSignals(matrix: Matrix, end: number): Scan {
+  const scan = Object.fromEntries(CN_SIGNALS.map((signal) => [signal, [] as Sample[]])) as Scan
   for (const series of matrix.series) {
     const limits = limitsOf(matrix, series)
     for (let at = 0; at <= end; at++) {
       if (!matrix.stored[at]) continue
       const signals = signalsAt(matrix, series, at, limits)
       if (signals.length === 0) continue
-      const outcome = at < end ? outcomeOf(matrix, series, at, end, limits) : null
-      for (const signal of signals) {
-        const tally = tallies.get(signal)!
-        if (at === end) tally.count++
-        if (!outcome) continue
-        if (outcome.status === 'unfilled') tally.unfilled++
-        if (outcome.status !== 'filled') continue
-        const short = outcome.hold(1)
-        if (short !== null) tally.short.push(short)
-        const long = outcome.hold(LONG_HOLD_DAYS)
-        if (long !== null) tally.long.push(long)
+      const outcome = outcomeOf(matrix, series, at, end, limits)
+      const filled = outcome?.status === 'filled' ? outcome : null
+      const sample: Sample = {
+        series,
+        at,
+        outcome: outcome?.status ?? null,
+        entry: filled?.entry ?? null,
+        day: filled?.day ?? null,
+        short: filled?.hold(1) ?? null,
+        long: filled?.hold(LONG_HOLD_DAYS) ?? null,
       }
+      for (const signal of signals) scan[signal].push(sample)
     }
   }
-  return CN_SIGNALS.map((signal): DatasetRow => {
-    const { count, unfilled, short, long } = tallies.get(signal)!
-    const wins = short.filter((value) => value > 0)
-    const losses = short.filter((value) => value < 0)
-    const win = mean(wins)
-    const loss = mean(losses)
-    return {
+  for (const signal of CN_SIGNALS) scan[signal].sort((a, b) => a.at - b.at)
+  return scan
+}
+
+const mean = (values: readonly number[]) =>
+  values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length
+
+/** 一批样本的账：样本数（持有 1 日有数的）、赚钱比例、平均收益、盈亏比、买不进的则数。 */
+function tally(samples: readonly Sample[]) {
+  const short = samples.flatMap((sample) => (sample.short === null ? [] : [sample.short]))
+  const long = samples.flatMap((sample) => (sample.long === null ? [] : [sample.long]))
+  const win = mean(short.filter((value) => value > 0))
+  const loss = mean(short.filter((value) => value < 0))
+  return {
+    samples: short.length,
+    enough: short.length >= MIN_SAMPLES,
+    winRate: short.length === 0 ? null : round((short.filter((value) => value > 0).length / short.length) * 100, 2),
+    avgReturn1: round(mean(short), 2),
+    avgReturn5: round(mean(long), 2),
+    samples5: long.length,
+    payoff: win === null || loss === null ? null : round(win / Math.abs(loss), 2),
+    unfilled: samples.filter((sample) => sample.outcome === 'unfilled').length,
+  }
+}
+
+/** 到 end 为止每类信号的账：今天触发几只、历史样本、赚钱比例、平均收益、盈亏比。 */
+export function signalAuditRows(matrix: Matrix, end: number, scan = scanSignals(matrix, end)): DatasetRow[] {
+  return CN_SIGNALS.map((signal): DatasetRow => ({
+    signal,
+    count: scan[signal].filter((sample) => sample.at === end).length,
+    ...tally(scan[signal]),
+    endDate: matrix.calendar[end],
+  }))
+}
+
+/**
+ * 一类信号逐日的账：最近 days 个存了档的交易日，一天一行、从早到晚；那天触发的那一批之后怎么走。没有触发的日子行照样在（count 是 0，比例与收益是 null），
+ * 没存档的日子没有行（不知道那天有没有）。最近几天的那一批还没到能卖的那天，比例与收益是 null，不写 0。
+ */
+export function signalHistoryRows(
+  matrix: Matrix,
+  end: number,
+  signal: CnSignal,
+  days: number,
+  scan = scanSignals(matrix, end),
+): DatasetRow[] {
+  const byDay = new Map<number, Sample[]>()
+  for (const sample of scan[signal]) {
+    const list = byDay.get(sample.at)
+    if (list) list.push(sample)
+    else byDay.set(sample.at, [sample])
+  }
+  const rows: DatasetRow[] = []
+  for (let at = end; at >= 0 && rows.length < days; at--) {
+    if (!matrix.stored[at]) continue
+    const samples = byDay.get(at) ?? []
+    const { samples: settled, winRate, avgReturn1, avgReturn5, unfilled } = tally(samples)
+    rows.push({
+      date: matrix.calendar[at],
       signal,
-      count,
-      samples: short.length,
-      enough: short.length >= MIN_SAMPLES,
-      winRate: short.length === 0 ? null : round((wins.length / short.length) * 100, 2),
-      avgReturn1: round(mean(short), 2),
-      avgReturn5: round(mean(long), 2),
-      samples5: long.length,
-      payoff: win === null || loss === null ? null : round(win / Math.abs(loss), 2),
+      count: samples.length,
+      settled,
       unfilled,
+      winRate,
+      avgReturn1,
+      avgReturn5,
+    })
+  }
+  return rows.reverse()
+}
+
+/** 一类信号按交易所分板拆开的账（主板、创业板、科创板、北交所），到 end 为止；没有样本的板不出行。 */
+export function signalBoardRows(
+  matrix: Matrix,
+  end: number,
+  signal: CnSignal,
+  scan = scanSignals(matrix, end),
+): DatasetRow[] {
+  const byBoard = new Map<string, Sample[]>()
+  for (const sample of scan[signal]) {
+    const board = boardOfRef(sample.series.ref) ?? 'other'
+    const list = byBoard.get(board)
+    if (list) list.push(sample)
+    else byBoard.set(board, [sample])
+  }
+  return [...byBoard]
+    .map(([board, samples]): DatasetRow => ({
+      board,
+      signal,
+      triggered: samples.length,
+      ...tally(samples),
       endDate: matrix.calendar[end],
-    }
-  })
+    }))
+    .sort((a, b) => (b.samples as number) - (a.samples as number))
+}
+
+/** 一类信号在 at 那天触发的每一则与它之后的结果（到 end 为止知道的）；按持有 1 日从高到低，还没有数的排后面。 */
+export function signalSampleRows(
+  matrix: Matrix,
+  end: number,
+  signal: CnSignal,
+  at: number,
+  scan = scanSignals(matrix, end),
+): DatasetRow[] {
+  return scan[signal]
+    .filter((sample) => sample.at === at)
+    .map((sample): DatasetRow => ({
+      symbol: sample.series.ref,
+      name: sample.series.name,
+      board: boardOfRef(sample.series.ref),
+      signal,
+      // 信号在最后一天：买入日还没到。
+      status: sample.outcome ?? 'pending',
+      entry: sample.entry,
+      dayReturn: round(sample.day, 2),
+      return1: round(sample.short, 2),
+      return5: round(sample.long, 2),
+      signalDate: matrix.calendar[sample.at],
+      endDate: matrix.calendar[end],
+    }))
+    .sort((a, b) => ((b.return1 as number | null) ?? -Infinity) - ((a.return1 as number | null) ?? -Infinity))
 }
 
 /** end 的前一个存了档的日历日触发的信号，在 end 那天的结果；前一个交易日没存档是 null（调用方写原因）。 */
-export function signalLogRows(matrix: Matrix, end: number): DatasetRow[] | null {
+export function signalLogRows(matrix: Matrix, end: number, scan = scanSignals(matrix, end)): DatasetRow[] | null {
   const at = end - 1
   if (at < 0 || !matrix.stored[at]) return null
-  const order = new Map<CnSignal, number>(CN_SIGNALS.map((signal, index) => [signal, index]))
   const rows: DatasetRow[] = []
-  for (const series of matrix.series) {
-    const limits = limitsOf(matrix, series)
-    const signals = signalsAt(matrix, series, at, limits)
-    if (signals.length === 0) continue
-    const outcome = outcomeOf(matrix, series, at, end, limits)
-    if (!outcome) continue
-    for (const signal of signals)
+  for (const signal of CN_SIGNALS)
+    for (const sample of scan[signal]) {
+      if (sample.at !== at || sample.outcome === null) continue
       rows.push({
-        symbol: series.ref,
-        name: series.name,
-        board: boardOfRef(series.ref),
+        symbol: sample.series.ref,
+        name: sample.series.name,
+        board: boardOfRef(sample.series.ref),
         signal,
-        status: outcome.status,
-        entry: outcome.status === 'filled' ? outcome.entry : null,
-        last: valid(series.close[end]) ? series.close[end] : null,
-        changePercent: outcome.status === 'filled' ? round(outcome.day, 2) : null,
+        status: sample.outcome,
+        entry: sample.entry,
+        last: valid(sample.series.close[end]) ? sample.series.close[end] : null,
+        changePercent: round(sample.day, 2),
         signalDate: matrix.calendar[at],
         endDate: matrix.calendar[end],
       })
-  }
+    }
+  const order = new Map<CnSignal, number>(CN_SIGNALS.map((signal, index) => [signal, index]))
   return rows.sort(
     (a, b) =>
       order.get(a.signal as CnSignal)! - order.get(b.signal as CnSignal)! ||
@@ -231,10 +328,5 @@ const tableOf = (matrix: Matrix, end: number, now: number, dataset: string, rows
   rows,
 })
 
-export const signalAuditTable = (matrix: Matrix, end: number, now: number): DatasetTable =>
-  tableOf(matrix, end, now, 'cn.signalAudit', signalAuditRows(matrix, end))
-
-export const signalLogTable = (matrix: Matrix, end: number, now: number): DatasetTable | null => {
-  const rows = signalLogRows(matrix, end)
-  return rows === null ? null : tableOf(matrix, end, now, 'cn.signalLog', rows)
-}
+export const signalTable = (matrix: Matrix, end: number, now: number, dataset: string, rows: DatasetRow[]) =>
+  tableOf(matrix, end, now, dataset, rows)

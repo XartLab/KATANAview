@@ -3,7 +3,16 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { DayFile, DayRow } from './day-bars.ts'
 import { buildMatrix } from './day-bars-calc.ts'
-import { MIN_SAMPLES, outcomeOf, signalAuditRows, signalLogRows, signalsAt } from './signal-audit.ts'
+import {
+  MIN_SAMPLES,
+  outcomeOf,
+  signalAuditRows,
+  signalBoardRows,
+  signalHistoryRows,
+  signalLogRows,
+  signalSampleRows,
+  signalsAt,
+} from './signal-audit.ts'
 
 const MAIN = '600001.XSHG'
 const DAYS = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-23', '2026-11-24']
@@ -179,5 +188,61 @@ describe('对账表与流水', () => {
     ])
     expect(signalLogRows(matrix, 2)).toBeNull()
     expect(signalLogRows(matrix, 0)).toBeNull()
+  })
+
+  it('逐日的账：一天一行、从早到晚；没触发的日子行照样在、比例与收益是 null；只留最近 days 天', () => {
+    const matrix = matrixOf(bars)
+    const rows = signalHistoryRows(matrix, 4, 'streak', 30)
+    expect(rows.map((item) => item.date)).toEqual(DAYS.slice(0, 5))
+    expect(rows[2]).toMatchObject({ count: 1, settled: 1, unfilled: 0, winRate: 0, avgReturn1: -2.4, avgReturn5: null })
+    expect(rows[0]).toMatchObject({ count: 0, settled: 0, winRate: null, avgReturn1: null })
+    expect(signalHistoryRows(matrix, 4, 'streak', 2).map((item) => item.date)).toEqual(DAYS.slice(3, 5))
+    // 首板那天的那一批买不进：触发 1、已有结果 0、买不进 1，比例是 null 不是 0。
+    expect(signalHistoryRows(matrix, 4, 'firstBoard', 30)[1]).toMatchObject({
+      count: 1,
+      settled: 0,
+      unfilled: 1,
+      winRate: null,
+    })
+  })
+
+  it('逐日的账：没存档的日子没有行', () => {
+    const matrix = buildMatrix(DAYS.slice(0, 3), [
+      { date: DAYS[0]!, rows: [row(MAIN, bars[0]!)] },
+      { date: DAYS[2]!, rows: [row(MAIN, bars[2]!)] },
+    ])
+    expect(signalHistoryRows(matrix, 2, 'streak', 30).map((item) => item.date)).toEqual([DAYS[0], DAYS[2]])
+  })
+
+  it('按分板：有样本的板各一行，没有的不出行', () => {
+    const matrix = matrixOf(bars)
+    expect(signalBoardRows(matrix, 4, 'streak')).toEqual([
+      expect.objectContaining({ board: 'main', triggered: 1, samples: 1, enough: false, winRate: 0, avgReturn1: -2.4 }),
+    ])
+    expect(signalBoardRows(matrix, 4, 'limitDown')).toEqual([])
+  })
+
+  it('某一天触发的每一则：带之后的结果；信号在最后一天时买入日还没到', () => {
+    const matrix = matrixOf(bars)
+    expect(signalSampleRows(matrix, 4, 'streak', 2)).toEqual([
+      expect.objectContaining({
+        symbol: MAIN,
+        status: 'filled',
+        entry: 12.5,
+        dayReturn: -2.4,
+        return1: -2.4,
+        return5: null,
+        signalDate: DAYS[2],
+        endDate: DAYS[4],
+      }),
+    ])
+    expect(signalSampleRows(matrix, 4, 'firstBoard', 1)).toEqual([
+      expect.objectContaining({ status: 'unfilled', entry: null, return1: null }),
+    ])
+    expect(signalSampleRows(matrix, 4, 'streak', 3)).toEqual([])
+    // 只算到首板那天：买入日还没到。
+    expect(signalSampleRows(matrix, 1, 'firstBoard', 1)).toEqual([
+      expect.objectContaining({ status: 'pending', entry: null, return1: null }),
+    ])
   })
 })

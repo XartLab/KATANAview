@@ -162,6 +162,86 @@ export const CN_SIGNAL_LOG: DatasetDefinition<typeof cnSignalLogParams> = {
   ],
 }
 
+const signalParam = z.enum(CN_SIGNALS)
+
+/** days 的写法与上限同 cn.sentimentHistory（界面下拉写进参数的是字符串；不写是 30）。 */
+export const cnSignalHistoryParams = z
+  .object({ signal: signalParam, days: z.coerce.number().int().min(1).max(400).optional() })
+  .strict()
+/**
+ * 一类信号逐日的账（#2461）：最近 days 个存了档的交易日，一天一行、从早到晚，看这类信号是哪几天好用、哪几天不好用。
+ * count 是那天触发的只数；settled 是其中持有 1 日已经有数的则数，unfilled 是一字买不进的；winRate、avgReturn1、avgReturn5 是那天那一批之后的表现，口径同 cn.signalAudit。
+ * 那天没有触发的行照样在（count 是 0，比例与收益是 null）；没存档的日子没有行。最近几天的那一批还没到能卖的那天，比例与收益是 null，不写 0。
+ */
+export const CN_SIGNAL_HISTORY: DatasetDefinition<typeof cnSignalHistoryParams> = {
+  id: 'cn.signalHistory',
+  name: 'Signal results by day',
+  shape: 'series',
+  params: cnSignalHistoryParams,
+  fields: [
+    field('date', 'Date', 'text', 'key'),
+    field('signal', 'Signal', 'text', 'category'),
+    field('count', 'Triggered', 'number', 'value'),
+    field('settled', 'Settled', 'number', 'value'),
+    field('unfilled', 'Could not buy', 'number', 'value'),
+    field('winRate', 'Win rate', 'number', 'percent', PERCENT),
+    field('avgReturn1', 'Average return, 1 day', 'number', 'percent', PERCENT),
+    field('avgReturn5', 'Average return, 5 days', 'number', 'percent', PERCENT),
+  ],
+}
+
+export const cnSignalBoardsParams = z.object({ signal: signalParam, date: cnTradeDateParams.shape.date }).strict()
+/**
+ * 一类信号按交易所分板拆开的账（#2461）：主板、创业板、科创板、北交所各一行，没有样本的板不出行；各列口径同 cn.signalAudit，triggered 是触发的总则数。
+ * 各板涨跌幅不同（10%、20%、30%），同一类信号在不同板上不是一回事，所以拆开看。
+ */
+export const CN_SIGNAL_BOARDS: DatasetDefinition<typeof cnSignalBoardsParams> = {
+  id: 'cn.signalBoards',
+  name: 'Signal track record by board',
+  shape: 'table',
+  params: cnSignalBoardsParams,
+  fields: [
+    field('board', 'Board', 'text', 'key'),
+    field('signal', 'Signal', 'text', 'category'),
+    field('triggered', 'Triggered', 'number', 'value'),
+    field('samples', 'Samples', 'number', 'value'),
+    field('enough', 'Enough samples', 'boolean', 'category'),
+    field('winRate', 'Win rate', 'number', 'percent', PERCENT),
+    field('avgReturn1', 'Average return, 1 day', 'number', 'percent', PERCENT),
+    field('avgReturn5', 'Average return, 5 days', 'number', 'percent', PERCENT),
+    field('samples5', 'Samples, 5 days', 'number', 'value'),
+    field('payoff', 'Payoff ratio', 'number', 'value'),
+    field('unfilled', 'Could not buy', 'number', 'value'),
+    field('endDate', 'Date', 'text', 'category'),
+  ],
+}
+
+export const cnSignalSamplesParams = cnSignalBoardsParams
+/**
+ * 一类信号在某一天触发的每一则（#2461）：date 是信号日（不写是存档里最后一天），一只票一行，带之后的结果。entry 是次一交易日开盘价；
+ * dayReturn 是买入日收盘相对买入价，return1、return5 是持有到第 1、第 5 个交易日收盘，口径同 cn.signalAudit；还没到那一天的是 null。
+ * status：filled 买入；unfilled 一字买不进；noQuote 买入日没有行情；pending 买入日还没到（信号在存档的最后一天）。
+ */
+export const CN_SIGNAL_SAMPLES: DatasetDefinition<typeof cnSignalSamplesParams> = {
+  id: 'cn.signalSamples',
+  name: 'Signals on a day and what followed',
+  shape: 'table',
+  params: cnSignalSamplesParams,
+  fields: [
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('board', 'Board', 'text', 'category'),
+    field('signal', 'Signal', 'text', 'category'),
+    field('status', 'Status', 'text', 'category'),
+    field('entry', 'Entry', 'number', 'value', CNY),
+    field('dayReturn', 'Entry-day return', 'number', 'percent', PERCENT),
+    field('return1', 'Return, 1 day', 'number', 'percent', PERCENT),
+    field('return5', 'Return, 5 days', 'number', 'percent', PERCENT),
+    field('signalDate', 'Signal date', 'text', 'category'),
+    field('endDate', 'Date', 'text', 'category'),
+  ],
+}
+
 /**
  * 板块：新浪的板块代码（new_blhy、gn_rzrq，cn.fundFlow 的 code 列）或新浪的板块名（cn.fundFlow 的 name 列，联动组的板块写的是名字）。
  * 空串是还没选板块，回空表（不是错）。名字不是新浪的板块、或在行业与概念里各有一个同名的板块时回 invalid_request（写明原因，同名的请给代码）。
@@ -234,6 +314,9 @@ export const CN_HISTORY_DATASETS: readonly DatasetDefinition[] = [
   CN_NEW_HIGH,
   CN_SIGNAL_AUDIT,
   CN_SIGNAL_LOG,
+  CN_SIGNAL_HISTORY,
+  CN_SIGNAL_BOARDS,
+  CN_SIGNAL_SAMPLES,
   CN_BOARD_MEMBERS,
   CN_SENTIMENT_HISTORY,
 ]

@@ -8,7 +8,7 @@ import type { AnalysisDefinition } from './definition'
 // query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以百分比列一律按小数写；RPS 没有单位，仍是 0 到 100。
 
 /** 看板里各表显示几行：待定（测量票 #1969），同 ashare-tools.ts 的 BOARD_ROWS 按一屏放得下的行数估；定了以后跟着改。 */
-const ROWS = { rank: 100, rps: 100, newHigh: 100, signalLog: 100, members: 120, history: 200 } as const
+const ROWS = { rank: 100, rps: 100, newHigh: 100, signalLog: 100, signalDays: 180, members: 120, history: 200 } as const
 
 const DATE = { date: { path: '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
@@ -353,6 +353,165 @@ const signalLog = (watchlist: boolean): AnalysisDefinition => ({
 export const cnSignalLog = (): AnalysisDefinition => signalLog(false)
 /** 自选信号结果（#2461）：同「昨日信号今日结果」，只留面板选的自选列表里的票。 */
 export const cnSignalLogWatchlist = (): AnalysisDefinition => signalLog(true)
+
+/** 「信号明细」的曲线：逐日那一批的哪一个数。比例与收益在表里是小数，图上乘 100 画成百分数。 */
+const SIGNAL_METRICS: readonly { value: string; label: () => string; expr: string }[] = [
+  { value: 'winRate', label: () => t`赚钱比例（%）`, expr: 'datum.winRate * 100' },
+  { value: 'avgReturn1', label: () => t`持有 1 日平均收益（%）`, expr: 'datum.avgReturn1 * 100' },
+  { value: 'avgReturn5', label: () => t`持有 5 日平均收益（%）`, expr: 'datum.avgReturn5 * 100' },
+  { value: 'count', label: () => t`触发只数`, expr: 'datum.count' },
+]
+
+/**
+ * 信号明细（#2461）：选一类信号，顺着查下去——逐日那一批的表现（图与表）、按分板拆开、某一天触发的每一则与之后的结果。
+ * 逐日表点一行把联动组的交易日写成那天，下面的「当天触发」跟着换，同组的别的 A 股工具也跟。区间的几档同「情绪走势」。
+ */
+export const cnSignalDetail = (): AnalysisDefinition => {
+  const history = query('cn.signalHistory', { signal: { path: '/params/signal' }, days: { path: '/params/window' } })
+  const picked = { signal: { path: '/params/signal' }, ...DATE }
+  return {
+    title: t`信号明细`,
+    dataModel: { params: { signal: 'firstBoard', metric: 'winRate', window: '30' } },
+    components: [
+      {
+        id: 'root',
+        component: 'Column',
+        children: ['controls', 'plot', 'days', 'boardsTitle', 'boards', 'samplesTitle', 'samples', 'note'],
+      },
+      { id: 'controls', component: 'Row', children: ['signal', 'metric', 'window'] },
+      {
+        id: 'signal',
+        component: 'Select',
+        label: t`信号`,
+        value: { path: '/params/signal' },
+        options: Object.entries(signalNames()).map(([value, label]) => ({ value, label })),
+      },
+      {
+        id: 'metric',
+        component: 'Select',
+        label: t`曲线`,
+        value: { path: '/params/metric' },
+        options: SIGNAL_METRICS.map((metric) => ({ value: metric.value, label: metric.label() })),
+      },
+      {
+        id: 'window',
+        component: 'Select',
+        label: t`区间`,
+        value: { path: '/params/window' },
+        options: [
+          { value: '30', label: t`近 30 个交易日` },
+          { value: '90', label: t`近 90 个交易日` },
+          { value: '180', label: t`近 180 个交易日` },
+        ],
+      },
+      {
+        id: 'plot',
+        component: 'Plot',
+        label: t`信号逐日表现：每个交易日一根柱，那天那一批还没有数的没有柱`,
+        spec: {
+          data: { name: 'rows' },
+          height: 180,
+          mark: { type: 'bar' },
+          encoding: {
+            x: {
+              field: 'date',
+              type: 'ordinal',
+              axis: { title: null, labelOverlap: true, labelExpr: 'slice(datum.label, 5)' },
+            },
+            y: { field: 'value', type: 'quantitative', axis: { title: null, tickCount: 4 } },
+          },
+        },
+        data: {
+          rows: transform(
+            history,
+            [
+              {
+                calculate: `${SIGNAL_METRICS.slice(1)
+                  .map((metric) => `metric === '${metric.value}' ? ${metric.expr} : `)
+                  .join('')}${SIGNAL_METRICS[0].expr}`,
+                as: 'value',
+              },
+            ],
+            { path: '/params' },
+          ),
+        },
+      },
+      {
+        id: 'days',
+        component: 'Table',
+        rows: history,
+        link: 'date',
+        linkAs: 'tradeDate',
+        sortBy: 'date',
+        descending: true,
+        limit: ROWS.signalDays,
+        empty: t`还没有存下来的交易日`,
+        columns: [
+          { key: 'date', label: t`信号日`, format: 'text' },
+          { key: 'count', label: t`触发`, format: 'number', digits: 0, signed: false },
+          { key: 'settled', label: t`已有结果`, format: 'number', digits: 0, signed: false },
+          { key: 'unfilled', label: t`买不进`, format: 'number', digits: 0, signed: false },
+          { key: 'winRate', label: t`赚钱比例`, format: 'percent', signed: false },
+          { key: 'avgReturn1', label: t`持有 1 日`, format: 'percent', item: 'centerBar' },
+          { key: 'avgReturn5', label: t`持有 5 日`, format: 'percent', item: 'centerBar' },
+        ],
+      },
+      { id: 'boardsTitle', component: 'Text', variant: 'title', text: t`按分板` },
+      {
+        id: 'boards',
+        component: 'Table',
+        rows: transform(query('cn.signalBoards', picked), [
+          { calculate: `datum.enough ? '' : ${literal(t`样本不足`)}`, as: 'sampleNote' },
+        ]),
+        empty: t`这类信号还没有样本`,
+        columns: [
+          boardBadge(),
+          { key: 'triggered', label: t`触发`, format: 'number', digits: 0, signed: false },
+          { key: 'samples', label: t`样本数`, format: 'number', digits: 0, signed: false },
+          { key: 'sampleNote', label: t`样本`, format: 'text' },
+          { key: 'winRate', label: t`赚钱比例`, format: 'percent', signed: false },
+          { key: 'avgReturn1', label: t`持有 1 日`, format: 'percent', item: 'centerBar' },
+          { key: 'avgReturn5', label: t`持有 5 日`, format: 'percent', item: 'centerBar' },
+          { key: 'payoff', label: t`平均盈亏比`, format: 'number', digits: 2, signed: false },
+          { key: 'unfilled', label: t`买不进`, format: 'number', digits: 0, signed: false },
+        ],
+      },
+      { id: 'samplesTitle', component: 'Text', variant: 'title', text: t`当天触发（联动的交易日，没选是最近一天）` },
+      {
+        id: 'samples',
+        component: 'Table',
+        rows: query('cn.signalSamples', picked),
+        link: 'symbol',
+        limit: ROWS.signalLog,
+        empty: t`这一天这类信号没有触发`,
+        columns: [
+          { key: 'name', label: t`名称`, format: 'text' },
+          boardBadge(),
+          {
+            key: 'status',
+            label: t`状态`,
+            item: 'badge',
+            map: {
+              filled: t`买入`,
+              unfilled: t`一字买不进`,
+              noQuote: t`买入日没有行情`,
+              pending: t`买入日还没到`,
+            },
+          },
+          { key: 'entry', label: t`买入价`, format: 'price', signed: false },
+          { key: 'dayReturn', label: t`买入当日`, format: 'percent', item: 'centerBar' },
+          { key: 'return1', label: t`持有 1 日`, format: 'percent', item: 'centerBar' },
+          { key: 'return5', label: t`持有 5 日`, format: 'percent', item: 'centerBar' },
+          { key: 'signalDate', label: t`信号日`, format: 'text' },
+        ],
+      },
+      note(
+        'note',
+        t`口径同「信号对账」。逐日表里一行是那天触发的那一批：最近两三天的还没到能卖的那天，比例与收益是「—」，不是 0；没存档的日子没有行。点逐日表的一行，联动组的交易日换成那天，「当天触发」列出那天的每一则与之后的结果。各板涨跌幅不同（10%、20%、30%），同一类信号在不同板上不是一回事，所以按分板拆开。逐日表最多显示最近 180 个交易日。`,
+      ),
+    ],
+  }
+}
 
 /** 新浪板块（行业与概念）：按涨跌幅排，带资金净流入；点一行把板块写进联动组，「板块成分」跟着换。 */
 export const cnSinaBoards = (): AnalysisDefinition => ({

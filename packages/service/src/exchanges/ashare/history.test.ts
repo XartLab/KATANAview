@@ -417,6 +417,21 @@ describe('经连接器取：cn.periodRank、cn.rps、cn.newHigh', () => {
     await expect(source.query!('cn.signalLog', { date: dates[0] }, signal)).rejects.toMatchObject({
       reason: { code: 'not_ready' },
     })
+    // 逐日的账、按分板、某一天的每一则：都从同一遍扫描出。
+    const days = await source.query!('cn.signalHistory', { signal: 'firstBoard', days: '30' }, signal)
+    expect(days.rows.map((r) => [r.date, r.count])).toEqual(dates.map((date, at) => [date, at === 4 ? 1 : 0]))
+    // 首板那一批的买入日就是最后一天：持有 1 日还没有数。
+    expect(days.rows[4]).toMatchObject({ settled: 0, winRate: null })
+    const boards = await source.query!('cn.signalBoards', { signal: 'firstBoard' }, signal)
+    expect(boards.rows).toEqual([expect.objectContaining({ board: 'main', triggered: 1, samples: 0 })])
+    const samples = await source.query!('cn.signalSamples', { signal: 'firstBoard', date: dates[4] }, signal)
+    expect(samples.rows).toEqual([
+      expect.objectContaining({ symbol: '600001.XSHG', status: 'filled', entry: 11.55, dayReturn: 0, return1: null }),
+    ])
+    await expect(source.query!('cn.signalSamples', { signal: 'nope' }, signal)).rejects.toThrow(/参数不对/)
+    await expect(
+      source.query!('cn.signalSamples', { signal: 'firstBoard', date: '2026-01-05' }, signal),
+    ).rejects.toThrow(/没有全市场日线存档/)
   })
 })
 

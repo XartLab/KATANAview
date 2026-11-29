@@ -53,6 +53,9 @@ const ARCHIVE_BASED = [
   'cn.newHigh',
   'cn.signalAudit',
   'cn.signalLog',
+  'cn.signalHistory',
+  'cn.signalBoards',
+  'cn.signalSamples',
   'cn.boardMembers',
   'cn.sentimentHistory',
 ]

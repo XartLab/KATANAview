@@ -45,7 +45,11 @@ import {
   CN_BOARD_MEMBERS,
   CN_NEW_HIGH,
   CN_SIGNAL_AUDIT,
+  CN_SIGNAL_BOARDS,
+  CN_SIGNAL_HISTORY,
   CN_SIGNAL_LOG,
+  CN_SIGNAL_SAMPLES,
+  type CnSignal,
   CN_PERIOD_RANK,
   CN_RPS,
   CN_SENTIMENT_HISTORY,
@@ -74,7 +78,16 @@ import {
   rpsTable,
   type Matrix,
 } from './day-bars-calc.ts'
-import { signalAuditTable, signalLogTable } from './signal-audit.ts'
+import {
+  scanSignals,
+  signalAuditRows,
+  signalBoardRows,
+  signalHistoryRows,
+  signalLogRows,
+  signalSampleRows,
+  signalTable,
+  type Scan,
+} from './signal-audit.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
@@ -394,7 +407,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   if (options.schedule) dayBars.start(options.schedule)
   const matrices = new WeakMap<object, Matrix>()
-  const signalTables = new WeakMap<Matrix, Map<string, DatasetTable | null>>()
+  const signalScans = new WeakMap<Matrix, Map<number, Scan>>()
   /** 全市场日线存档摆成矩阵；存档里一天都没有就抛原因（后台还在回补）。 */
   async function matrixOf(): Promise<Matrix> {
     const files = await dayBars.load()
@@ -584,27 +597,52 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         )
       return newHighTable(matrix, end, (options.now ?? Date.now)())
     }
-    if (dataset === CN_SIGNAL_AUDIT.id || dataset === CN_SIGNAL_LOG.id) {
-      const parsed = CN_SIGNAL_AUDIT.params.safeParse(params)
+    const signalDataset = [CN_SIGNAL_AUDIT, CN_SIGNAL_LOG, CN_SIGNAL_HISTORY, CN_SIGNAL_BOARDS, CN_SIGNAL_SAMPLES].find(
+      (definition) => definition.id === dataset,
+    )
+    if (signalDataset) {
+      const parsed = signalDataset.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      const { matrix, end } = await matrixAt(parsed.data.date)
-      // 全市场 × 存档里每一天都要判一遍，同一份存档、同一天只算一次（#2461）。
-      let cached = signalTables.get(matrix)
-      if (!cached) signalTables.set(matrix, (cached = new Map()))
-      const key = `${dataset}|${end}`
-      let table = cached.get(key)
-      if (table === undefined) {
-        const now = (options.now ?? Date.now)()
-        table = dataset === CN_SIGNAL_AUDIT.id ? signalAuditTable(matrix, end, now) : signalLogTable(matrix, end, now)
-        cached.set(key, table)
+      const input = parsed.data as { date?: string; signal?: CnSignal; days?: number }
+      // 逐日的账没有 date 参数，算到存档的最后一天；逐则明细的 date 是信号日，结果也算到最后一天（之后的都知道了才有 1 日、5 日的数）。
+      const dated = dataset === CN_SIGNAL_AUDIT.id || dataset === CN_SIGNAL_LOG.id || dataset === CN_SIGNAL_BOARDS.id
+      const { matrix, end } = await matrixAt(dated ? input.date : undefined)
+      // 全市场 × 存档里每一天只判一遍：同一份存档、同一个终点的各张表共用这一遍（#2461）。
+      let scans = signalScans.get(matrix)
+      if (!scans) signalScans.set(matrix, (scans = new Map()))
+      let scan = scans.get(end)
+      if (!scan) scans.set(end, (scan = scanSignals(matrix, end)))
+      const now = (options.now ?? Date.now)()
+      if (dataset === CN_SIGNAL_AUDIT.id)
+        return signalTable(matrix, end, now, dataset, signalAuditRows(matrix, end, scan))
+      if (dataset === CN_SIGNAL_HISTORY.id)
+        return signalTable(
+          matrix,
+          end,
+          now,
+          dataset,
+          signalHistoryRows(matrix, end, input.signal!, input.days ?? 30, scan),
+        )
+      if (dataset === CN_SIGNAL_BOARDS.id)
+        return signalTable(matrix, end, now, dataset, signalBoardRows(matrix, end, input.signal!, scan))
+      if (dataset === CN_SIGNAL_SAMPLES.id) {
+        const at = endIndex(matrix, input.date)
+        if (at === null)
+          throw new WireError(
+            'source_error',
+            `${input.date} 这一天没有全市场日线存档（只存最近 260 个交易日，没存到的日子补不回来）`,
+            { code: 'source_unsupported', text: `${input.date} 没有日线存档` },
+          )
+        return signalTable(matrix, end, now, dataset, signalSampleRows(matrix, end, input.signal!, at, scan))
       }
-      if (table === null)
+      const rows = signalLogRows(matrix, end, scan)
+      if (rows === null)
         throw new WireError(
           'source_error',
           `${matrix.calendar[end]} 的前一个交易日没有全市场日线存档，认不出昨天的信号`,
           { code: 'not_ready', text: '日线存档不够' },
         )
-      return table
+      return signalTable(matrix, end, now, dataset, rows)
     }
     if (dataset === CN_BOARD_MEMBERS.id) {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)

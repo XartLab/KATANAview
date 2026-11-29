@@ -39,6 +39,9 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.newHigh': msg`百日新高`,
   'cn.signalAudit': msg`信号对账`,
   'cn.signalLog': msg`昨日信号今日结果`,
+  'cn.signalHistory': msg`信号逐日表现`,
+  'cn.signalBoards': msg`信号分板表现`,
+  'cn.signalSamples': msg`某日信号明细`,
   'cn.boardMembers': msg`板块成分`,
   'cn.sentimentHistory': msg`情绪走势`,
 }

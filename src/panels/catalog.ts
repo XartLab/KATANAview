@@ -789,6 +789,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-signal-detail.title', message: '信号明细' }),
+        'cn-signal-detail',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-signal-detail.reference',
+            message:
+              'KATANA 内置分析工具 · 选一类信号顺着查：逐日那一批的赚钱比例与收益、按分板拆开、某一天触发的每一则与之后的结果（联动方式照复盘吧寻龙看盘的点一项筛下面）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-signal-log.title', message: '昨日信号今日结果' }),
         'cn-signal-log',
         () =>
