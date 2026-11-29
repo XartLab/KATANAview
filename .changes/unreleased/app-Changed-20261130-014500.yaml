@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The A-share dragon-tiger board now shows who was behind each listing.** The header gives the number of listed stocks, how many of them closed at the limit, the number of branch seats, and the net buying by institutions and by northbound seats. Each stock is one row with its streak, theme and a row of its largest seats with their net amounts, and you can filter to sealed stocks, branch net buying or selling, joint buying, or institutional seats. A new \"Dragon-tiger seat ranking\" tool lists every seat with the stocks it touched and its buys, sells and net. Seats are fetched one stock at a time, so the first load of a day is slow and is then kept on this machine. Trader nicknames are not shown; branch seats use the branch's short name."
+time: 2026-11-30T01:45:00Z
