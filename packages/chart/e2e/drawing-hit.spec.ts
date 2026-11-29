@@ -142,6 +142,15 @@ test('斐波回撤开着背景：1.618 那一档点得中，两条层级线之�
     { x: 400, y: 300 },
     { x: 550, y: 100 },
   ])
+  // 两个锚点在屏幕上的位置还在变（价格轴重新贴合、字体加载后重排）时，按像素算出来的层级线位置就不对：等停稳再点。
+  const anchors = () =>
+    page.evaluate((id) => {
+      const chart = window.harness.chart!
+      const d = (window as unknown as { layer: Layer }).layer.drawings().find((d) => d.id === id)!
+      return d.points.map((p) => ({ y: chart.priceToCoordinate(p.price)! }))
+    }, id)
+  const settled = await stable(page, anchors)
+  expect(settled.map((p) => Math.round(p.y))).toEqual([300, 100])
   await page.mouse.click(box.x + 475, box.y + 423.6)
   expect(await selection(page)).toEqual([id])
   await select(page, null)
@@ -150,7 +159,19 @@ test('斐波回撤开着背景：1.618 那一档点得中，两条层级线之�
   expect(await hoverCursor(page, box, { x: 475, y: 200 })).toContain('pointer')
   expect(await hoverCursor(page, box, { x: 475, y: 211.8 })).not.toContain('pointer')
   await page.mouse.click(box.x + 475, box.y + 211.8)
-  expect(await selection(page)).toEqual([])
+  await waitFrames(page, 2)
+  const picked = await selection(page)
+  // 万一选中了，把现场写进报错：锚点位置、此刻同一点的命中、画布位置，CI 上没法回放。
+  const scene = picked.length
+    ? JSON.stringify({
+        box,
+        anchors: await anchors(),
+        hit: await page.evaluate(
+          () => (window as unknown as { layer: Layer }).layer.hitTest!(475, 211.8, 'mouse')?.id ?? null,
+        ),
+      })
+    : ''
+  expect(picked, scene).toEqual([])
   const from = (await range(page)).from
   await dragMouse(page, box, { x: 475, y: 211.8 }, { x: 575, y: 211.8 })
   await expectPanned(page, from)
