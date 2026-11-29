@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
 // 绘图工具的可画层：所有图形、落点预览与锚点在一次画里画完；手势照 TradingView（落点、选中、拖动锚点或整体、Esc、删除）。
 // 照 lightweight-charts-drawing（Copyright (c) 2026 deepentropy，MIT 许可，全文见包的 NOTICE）src/runtime/manager.ts 改写，
-// 取自 0291d9c（2026-10-22）。那边自己挂 DOM 指针事件；这里改走引擎的可画层接口：指针位置、悬停、拖动与按住画经
+// 取自 0291d9c（2026-10-22），命中与手指的部分追到 0.11.1 与 1524fef（2026-11-29 读 CHANGELOG #30 #31 #32 #33 #35 #37 #39 #40）。
+// 那边自己挂 DOM 指针事件；这里改走引擎的可画层接口：指针位置、悬停、拖动与按住画经
 // hitTest / drag，单击与双击由宿主从 subscribeClick / subscribeDblClick 转进来，Shift / Ctrl 由层自己听窗口按键（宿主也可用 setModifiers 给）。
 // 上游 manager 的逻辑已全部接上：双击结束与再点最后一个顶点结束、按住画、Shift / Ctrl 约束与 Ctrl 拖动复制、磁吸强弱、多选与批量删除移动、Ctrl / Cmd 拖框选（TradingView 有、上游没有，我们加的）、
 // 悬停与锁定锚点、单个与全部隐藏锁定、按周期显示、文字与表格编辑事件、图片。
@@ -11,7 +12,7 @@
 import { drawScene } from '../drawings/canvas'
 import type { Coords } from '../drawings/coords'
 import { toggleAnchored as toggleAnchoredDrawing } from '../drawings/interact/anchor'
-import { FREEHAND_SAMPLE_PX, MIN_DISTANCE_BETWEEN_POINTS } from '../drawings/interact/constants'
+import { FREEHAND_SAMPLE_PX, MIN_DISTANCE_BETWEEN_POINTS, TOUCH_HIT_TOLERANCE } from '../drawings/interact/constants'
 import { anchorCursor, applyDrag, type DragState } from '../drawings/interact/drag'
 import { buildNewDrawing, finishPlacement, SEGMENT_PREVIEW_KINDS, snapGannSquare } from '../drawings/interact/placement'
 import {
@@ -25,7 +26,7 @@ import {
 } from '../drawings/interact/project'
 import { lockAxisDelta, shiftPlacementPoint } from '../drawings/interact/shift'
 import { drawingAxisLabels } from '../drawings/kinds/axis-labels'
-import { hitTestKind } from '../drawings/kinds/hit-tests'
+import { hitTestKind, pickTopmostHit } from '../drawings/kinds/hit-tests'
 import { drawingImageFailed, imageInitialSize, onImagesChanged } from '../drawings/kinds/images'
 import { signpostPositionFor } from '../drawings/kinds/signpost'
 import {
@@ -43,6 +44,7 @@ import type { Scene } from '../drawings/scene/types'
 import type { HitResult, Pt } from '../drawings/shared'
 import { defaultStyleFor, findOverlaySpec, type OverlaySpec } from '../drawings/specs'
 import { isVisibleOnInterval, type DataPoint, type Drawing, type DrawingKind, type NewDrawing } from '../drawings/types'
+import type { PointerKind } from '../model/types'
 import { scopeCoords } from './drawing-coords'
 import type { ChartPrimitive, PrimitiveAxisLabel, PrimitiveDrag, PrimitiveHost, PrimitiveScope } from './primitive'
 
@@ -114,10 +116,13 @@ export type DrawingLayer = ChartPrimitive & {
   setHidden(hidden: boolean): void
   /** 锁定全部绘图（照 TradingView 的 Lock all drawings）：能选中，不能拖、不能删。 */
   setLocked(locked: boolean): void
-  /** 主图上单击（窗格内 CSS 像素）：拿着工具时落一个点；否则选中点到的图形（Shift / Ctrl 加选或减选）、点空白处取消选中。返回是否用掉了这次单击。 */
-  click(point: Pt): boolean
-  /** 主图上双击：拿着折线 / 路径类工具时结束它；双击文字类图形时请宿主开编辑框。返回是否用掉了。 */
-  doubleClick(point: Pt): boolean
+  /**
+   * 主图上单击（窗格内 CSS 像素）：拿着工具时落一个点；否则选中点到的图形（Shift / Ctrl 加选或减选）、点空白处取消选中。返回是否用掉了这次单击。
+   * pointer 是这一下的指针种类（ChartMouseEvent.pointer，默认鼠标）：手指点在填充区上算点中这个绘图，鼠标不算；手指与笔的命中范围更宽。
+   */
+  click(point: Pt, pointer?: PointerKind): boolean
+  /** 主图上双击：拿着折线 / 路径类工具时结束它；双击文字类图形时请宿主开编辑框。返回是否用掉了。pointer 同 click。 */
+  doubleClick(point: Pt, pointer?: PointerKind): boolean
   /** Esc（照 TradingView 的次序）：先撤落了一半的点，再放下工具，再取消选中。返回是否做了事。 */
   cancel(): boolean
   /** 删掉选中的（锁定的不删）。返回是否删了。 */
@@ -250,19 +255,31 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     return (snapped && projectPoint(coords, snapped)) || point
   }
 
-  function hitTopmost(point: Pt): Hit | null {
+  /**
+   * 点下面最上面的图形（#30、#31、#33）：先找所有图形的手柄、线、文字，没有才轮到填充区（背景命中）；
+   * 鼠标与笔点在填充区上算没点到（图表照常平移），手指算点到（上游 0.10.0：手指点填充区仍是图形的本体）。
+   * 手指与笔的命中范围放宽到 TOUCH_HIT_TOLERANCE，但鼠标范围里够得到的图形优先于只有宽范围够得到的。
+   */
+  function hitTopmost(point: Pt, pointer: PointerKind = 'mouse'): Hit | null {
     if (!frame) return null
     const { coords, w, h } = frame
     if (point.x < 0 || point.x > w || point.y < 0 || point.y > h) return null
-    for (let i = list.length - 1; i >= 0; i--) {
-      const d = list[i]
-      if (!shown(d)) continue
-      const pts = screenPoints(coords, d, { w, h })
-      if (!pts) continue
-      const mode = hitTestKind(d, pts, point, w, h, coords, isSelected(d.id))
-      if (mode) return { drawing: d, mode, pts }
+    const test =
+      (tolerance?: number) =>
+      (d: Drawing): HitResult | null => {
+        if (!shown(d)) return null
+        const pts = screenPoints(coords, d, { w, h })
+        return pts ? hitTestKind(d, pts, point, w, h, coords, isSelected(d.id), tolerance) : null
+      }
+    const wide = pointer === 'mouse' ? undefined : TOUCH_HIT_TOLERANCE
+    let pick: { item: Drawing; hit: HitResult } | null = null
+    if (wide !== undefined) {
+      const exact = pickTopmostHit(list, test(), { fills: false })
+      if (exact) pick = { item: exact.item, hit: test(wide)(exact.item) ?? exact.hit }
     }
-    return null
+    pick ??= pickTopmostHit(list, test(wide), { fills: pointer === 'touch' })
+    const pts = pick && screenPoints(coords, pick.item, { w, h })
+    return pick && pts ? { drawing: pick.item, mode: pick.hit, pts } : null
   }
 
   function add(drawing: NewDrawing | Drawing): string {
@@ -428,6 +445,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     let began = false
     let last = start
     return {
+      cancelOnSecondFinger: true,
       move(x, y) {
         if (!frame) return
         const at = { x, y }
@@ -453,6 +471,35 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
         pending = []
         cursor = null
         placeNew(kind && points.length >= 2 ? buildNewDrawing(kind, points) : null, null)
+      },
+      cancel() {
+        pending = []
+        cursor = null
+        redraw()
+      },
+    }
+  }
+
+  /**
+   * 手指与笔放置绘图点（上游 #37）：多点工具的第一个点落在按下处；后面的点与单点工具的点跟着手指走、落在抬起处
+   * （点一下也算）；松手前预览跟着手指。第二根手指取消没画完的图（工具仍拿着），中断（pointercancel）什么也不落。
+   */
+  function touchPlaceDrag(start: Pt): PrimitiveDrag {
+    const first = pending.length === 0 && !!spec && (spec.variableLength || spec.pointCount > 1)
+    return {
+      releases: true,
+      cancelOnSecondFinger: true,
+      press() {
+        cursor = start
+        if (first) placementClick(start)
+        else redraw()
+      },
+      move(x, y) {
+        cursor = { x, y }
+        redraw()
+      },
+      end(x, y) {
+        if (!first) placementClick({ x: x ?? start.x, y: y ?? start.y })
       },
       cancel() {
         pending = []
@@ -723,7 +770,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     setLocked(next) {
       locked = next
     },
-    click(point) {
+    click(point, pointer = 'mouse') {
       if (measure) {
         list = list.filter((d) => d.id !== measure)
         measure = null
@@ -734,7 +781,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
         placementClick(point)
         return true
       }
-      const hit = hitTopmost(point)
+      const hit = hitTopmost(point, pointer)
       const multi = shift || ctrl
       // 有选中时 Shift 单击空白是加选里的「保持选中」（下面），不开测量。
       if (!hit && shift && selected.length === 0 && !locked && !hidden) {
@@ -773,14 +820,14 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       setSelection([id])
       return true
     },
-    doubleClick(point) {
+    doubleClick(point, pointer = 'mouse') {
       // 折线、路径、Ghost feed：双击结束。
       if (spec?.variableLength) {
         finishVariable(false)
         return true
       }
       if (spec) return false
-      const hit = hitTopmost(point)
+      const hit = hitTopmost(point, pointer)
       if (hit && findOverlaySpec(hit.drawing.kind)?.textEditable) {
         options.onTextEdit?.(hit.drawing, textAnchor(hit.drawing, hit.pts), false)
         return true
@@ -879,15 +926,18 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       tableUi = { id, cell: removed.cell, editing: tableUi?.editing ?? false, edge: null }
     },
     // 拿着工具时整个主图是十字指针、单击归落点；不拦拖动，图照样能平移（画笔类除外：按住拖是画）。
-    hitTest(x, y) {
+    hitTest(x, y, pointer = 'mouse') {
       const point = { x, y }
       cursor = point
       if (spec) {
         if (pending.length > 0) redraw()
         const id = `${DRAWING_HIT}place`
-        return spec.freehand ? { id, cursor: 'crosshair', drag: freehandDrag(point) } : { id, cursor: 'crosshair' }
+        if (spec.freehand) return { id, cursor: 'crosshair', drag: freehandDrag(point) }
+        return pointer === 'mouse'
+          ? { id, cursor: 'crosshair' }
+          : { id, cursor: 'crosshair', drag: touchPlaceDrag(point) }
       }
-      const hit = hitTopmost(point)
+      const hit = hitTopmost(point, pointer)
       const next = hit ? { id: hit.drawing.id, anchor: hit.mode.hit === 'handle' ? hit.mode.handleIndex : -1 } : null
       if (next?.id !== hovered?.id || next?.anchor !== hovered?.anchor) {
         hovered = next
@@ -899,6 +949,8 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
         return ctrl && !hidden ? { id: `${DRAWING_HIT}place`, cursor: 'crosshair', drag: marqueeDrag(point) } : null
       const id = `${DRAWING_HIT}${hit.drawing.id}`
       if (hit.drawing.locked || locked) return { id, cursor: 'default' }
+      // 手指按在没选中的图形上（连它的手柄）：不扣住图表，滑动平移，点一下才选中（上游 #35）。
+      if (pointer !== 'mouse' && !isSelected(hit.drawing.id)) return { id, cursor: 'pointer' }
       if (edge) {
         const cursorOfEdge =
           edge.col != null && edge.row != null ? 'default' : edge.col != null ? 'ew-resize' : 'ns-resize'

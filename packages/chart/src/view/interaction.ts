@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartModel } from '../model/chart-model'
 import { paneAt, resizePanes, separatorAt } from '../model/panes'
-import type { ChartMouseEvent } from '../model/types'
+import type { ChartMouseEvent, PointerKind } from '../model/types'
 import { VelocityTracker } from '../motion/motion'
 import type { ChartPrimitive, PrimitiveDrag, PrimitiveHit } from '../primitives/primitive'
 import type { Layout } from '../render/frame'
@@ -11,6 +11,9 @@ import { wheelAction, wheelPixels, WheelResidue } from './wheel'
 // 双击价格轴回自动（锁着价格与 K 线比例的主图价格轴是重新贴合再锁）、双击时间轴复位、双击分隔线恢复默认高度；
 // 图表区域里的单击 / 双击发事件。
 // 按在能拖的可画层上（价格线开了 draggable）就拖它，不平移图表（照 TradingView 拖委托线、告警线）；Esc 取消。
+// 手指与笔：单击要按下到抬起挪动不超过 TAP_SLOP、不超过 TAP_MAX_DURATION（长按交给宿主的右键菜单）；命中范围比鼠标宽
+// （由可画层按 hitTest 的 pointer 参数定）；拖着可画层（含放置绘图点）时再来第二根手指，可画层要取消的就取消，
+// 所有手指抬起之前图表不平移（这里没有双指缩放，所以只是「不动」）。
 // 收成细条的窗格（折叠、别的格最大化了）高度是定的：它的分隔线不能拖、价格轴不响应、里面的可画层点不到、拖图不挪它的价格轴。
 // 滚轮与触控板照 OpenMarket 分开处理（换算在 wheel.ts）。这里只把输入翻译成对视图的操作，状态与画法在 chart-view.ts。
 // 坐标一进来就换成相对绘图区（减掉左价格轴的宽），x 小于 0 是左价格轴。
@@ -50,8 +53,18 @@ export type InteractionHost = {
 export type Region = 'pane' | 'price' | 'secondary' | 'time' | 'corner' | 'separator'
 
 const VERTICAL_DEAD_ZONE = 6
-/** 按下后挪过 3px 以上的松手不算单击。 */
+/** 按下后挪过 3px 以上的松手不算单击（鼠标）。 */
 const CLICK_SLOP = 3
+/**
+ * 手指与笔：按下后挪过 10px 以上的松手不算单击（是滑动）。10px 取自 lightweight-charts-drawing 0.11.0 的 TAP_SLOP
+ * （changelog #35：「released within 10 px of the press」），2026-11-29 读；手指比鼠标抖。
+ */
+const TAP_SLOP = 10
+/**
+ * 手指与笔：按下到抬起超过这么久不算单击。240ms 取自 lightweight-charts-drawing 0.11.1 的 tapMaxDuration 默认值（#39），
+ * 它说的是 lightweight-charts 开始长按十字线的时长，2026-11-29 读。
+ */
+const TAP_MAX_DURATION = 240
 /** 绘图区（pane）的指针由 host.paneCursor() 给，这里是其余几块。 */
 const CURSORS: Record<Exclude<Region, 'pane'>, string> = {
   price: 'ns-resize',
@@ -68,7 +81,7 @@ type Drag =
   | { kind: 'secondary'; x: number; y: number }
   | { kind: 'time'; x: number; y: number }
   | { kind: 'separator'; index: number; y: number; stretches: number[]; heights: number[] }
-  | { kind: 'primitive'; pane: number; handle: PrimitiveDrag; x: number; y: number; moved: boolean }
+  | { kind: 'primitive'; pane: number; handle: PrimitiveDrag; x: number; y: number; moved: boolean; pointerId: number }
 
 export type Interaction = {
   /** 正在拖图平移（拖动中价格轴走包络）。 */
@@ -89,7 +102,13 @@ export function attachInteraction(host: InteractionHost): Interaction {
   const tracker = new VelocityTracker()
   const residue = new WheelResidue()
   let drag: Drag | null = null
-  let press: { x: number; y: number; moved: boolean } | null = null
+  let press: { x: number; y: number; moved: boolean; time: number; pointer: PointerKind } | null = null
+  /** 按在overlay上还没抬起的手指与笔（PointerEvent.pointerId）。 */
+  const touches = new Set<number>()
+  /** 第二根手指按下过：所有手指抬起前图表不平移。 */
+  let held = false
+  /** 拖动的可画层已经包办了这次按下到抬起（PrimitiveDrag.releases）：紧跟着的单击事件不发。 */
+  let suppressClick = false
   /** 鼠标下面命中的可画层（悬停时的鼠标样式）。 */
   let hovered: PrimitiveHit | null = null
   /** 悬停的命中变了就告诉所有可画层（只在 id 变的时候）。 */
@@ -150,7 +169,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   const cursorAt = (where: Region) => (where === 'pane' ? host.paneCursor() : CURSORS[where])
 
   /** 鼠标下面的可画层：从最上层、最后挂上的往下找，第一个命中的算。 */
-  function hitAt(x: number, y: number): PrimitiveHit | null {
+  function hitAt(x: number, y: number, pointer: PointerKind = 'mouse'): PrimitiveHit | null {
     const pane = model.panes[paneIndex(y)]
     if (!pane || pane.collapsed) return null
     const primitives = host.primitives()
@@ -159,7 +178,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
         const primitive = primitives[k]
         if (!primitive.hitTest || (primitive.layer ?? 'normal') !== layer || (primitive.pane ?? 'main') !== pane.id)
           continue
-        const hit = primitive.hitTest(x, y - pane.box.top)
+        const hit = primitive.hitTest(x, y - pane.box.top, pointer)
         if (hit) return hit
       }
     }
@@ -167,7 +186,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   }
 
   /** 图表区域里某点的单击 / 双击事件；坐标轴、分隔线上返回 null。 */
-  function mouseEvent(x: number, y: number): ChartMouseEvent | null {
+  function mouseEvent(x: number, y: number, pointer: PointerKind): ChartMouseEvent | null {
     if (region(x, y) !== 'pane') return null
     const logical = model.time.indexAt(x)
     const index = Math.round(logical)
@@ -183,17 +202,24 @@ export function attachInteraction(host: InteractionHost): Interaction {
       bar,
       pane: pane?.id ?? null,
       price: pane ? pane.price.priceAt(y - pane.box.top) : null,
-      hovered: hitAt(x, y)?.id ?? null,
+      hovered: hitAt(x, y, pointer)?.id ?? null,
+      pointer,
     }
   }
 
+  const kindOf = (event: PointerEvent): PointerKind =>
+    event.pointerType === 'touch' || event.pointerType === 'pen' ? event.pointerType : 'mouse'
+
   overlay.addEventListener('pointermove', (event) => {
+    // 拖着可画层时，别的手指的移动不算。
+    if (drag?.kind === 'primitive' && kindOf(event) !== 'mouse' && event.pointerId !== drag.pointerId) return
     const point = local(event)
     pointer = point
-    if (press && Math.hypot(point.x - press.x, point.y - press.y) > CLICK_SLOP) press.moved = true
+    if (press && Math.hypot(point.x - press.x, point.y - press.y) > (press.pointer === 'mouse' ? CLICK_SLOP : TAP_SLOP))
+      press.moved = true
     if (!drag) {
       const where = region(point.x, point.y)
-      setHovered(where === 'pane' ? hitAt(point.x, point.y) : null)
+      setHovered(where === 'pane' ? hitAt(point.x, point.y, kindOf(event)) : null)
       overlay.style.cursor = hovered?.cursor ?? cursorAt(where)
       host.setHoverSeparator(where === 'separator' ? separatorIndex(point.y) : -1)
       host.moveCrosshair(point.x, point.y)
@@ -246,7 +272,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
       tracker.reset()
       tracker.add(at.x, event.timeStamp)
       overlay.setPointerCapture(event.pointerId)
-      press = { x: at.x, y: at.y, moved: false }
+      press = { x: at.x, y: at.y, moved: false, time: event.timeStamp, pointer: kindOf(event) }
       drag = { kind: 'pan', pane: paneIndex(at.y), x: at.x, y: at.y, dy: 0, vertical: false, moved: false, button: 2 }
       overlay.style.cursor = 'grabbing'
       return
@@ -254,13 +280,36 @@ export function attachInteraction(host: InteractionHost): Interaction {
     if (event.button === 1) {
       // 中键：只记按下的位置，松手（auxclick）时没挪过才算单击；不进拖动，也不让浏览器开自动滚动。
       const at = local(event)
-      press = { x: at.x, y: at.y, moved: false }
+      press = { x: at.x, y: at.y, moved: false, time: event.timeStamp, pointer: kindOf(event) }
       event.preventDefault()
       return
     }
     if (event.button !== 0) return
+    const kind = kindOf(event)
+    if (kind !== 'mouse') {
+      if (event.isPrimary) {
+        // 第一根手指：之前漏掉的抬起（被系统吞了）在这里清掉。
+        touches.clear()
+        held = false
+      } else {
+        // 第二根手指：从不起新手势。拖着可画层时，可画层要取消的取消（放置一半的绘图），然后图表一直不动到所有手指抬起。
+        touches.add(event.pointerId)
+        if (drag?.kind === 'primitive') {
+          if (drag.handle.cancelOnSecondFinger) {
+            drag.handle.cancel()
+            drag = null
+            host.invalidate()
+          }
+          held = true
+          return
+        }
+        if (held) return
+      }
+      touches.add(event.pointerId)
+    }
+    suppressClick = false
     const point = local(event)
-    press = { x: point.x, y: point.y, moved: false }
+    press = { x: point.x, y: point.y, moved: false, time: event.timeStamp, pointer: kind }
     const where = region(point.x, point.y)
     if (where === 'corner') return
     host.stopMotion()
@@ -286,9 +335,18 @@ export function attachInteraction(host: InteractionHost): Interaction {
       return
     }
     const pane = paneIndex(point.y)
-    const hit = where === 'pane' ? hitAt(point.x, point.y) : null
+    const hit = where === 'pane' ? hitAt(point.x, point.y, kind) : null
     if (hit?.drag) {
-      drag = { kind: 'primitive', pane, handle: hit.drag, x: point.x, y: point.y, moved: false }
+      drag = {
+        kind: 'primitive',
+        pane,
+        handle: hit.drag,
+        x: point.x,
+        y: point.y,
+        moved: false,
+        pointerId: event.pointerId,
+      }
+      hit.drag.press?.()
       return
     }
     drag =
@@ -299,11 +357,21 @@ export function attachInteraction(host: InteractionHost): Interaction {
   })
 
   const endDrag = (event: PointerEvent) => {
+    if (kindOf(event) !== 'mouse') {
+      touches.delete(event.pointerId)
+      if (touches.size === 0) held = false
+      // 拖着可画层时，别的手指抬起不结束它。
+      if (drag?.kind === 'primitive' && event.pointerId !== drag.pointerId) return
+    }
     if (!drag) return
     if (overlay.hasPointerCapture(event.pointerId)) overlay.releasePointerCapture(event.pointerId)
-    if (drag.kind === 'primitive' && drag.moved) {
-      if (event.type === 'pointerup') drag.handle.end()
-      else drag.handle.cancel()
+    if (drag.kind === 'primitive' && (drag.moved || drag.handle.releases)) {
+      if (event.type === 'pointerup') {
+        const at = local(event)
+        const box = model.panes[drag.pane].box
+        drag.handle.end(at.x, Math.max(0, Math.min(box.height, at.y - box.top)))
+        suppressClick = drag.handle.releases === true
+      } else drag.handle.cancel()
     }
     // 松手时还在甩：照 OpenMarket 带惯性滑一段。
     if (drag.kind === 'pan' && event.type === 'pointerup') host.fling(tracker.velocity(event.timeStamp))
@@ -345,9 +413,15 @@ export function attachInteraction(host: InteractionHost): Interaction {
   })
 
   overlay.addEventListener('click', (event) => {
+    if (suppressClick) {
+      suppressClick = false
+      return
+    }
     if (press?.moved) return
+    // 手指与笔按得太久不算单击（长按留给右键菜单与十字线）。
+    if (press && press.pointer !== 'mouse' && event.timeStamp - press.time > TAP_MAX_DURATION) return
     const point = local(event)
-    const info = mouseEvent(point.x, point.y)
+    const info = mouseEvent(point.x, point.y, press?.pointer ?? 'mouse')
     if (info) host.click(info)
   })
 
@@ -355,7 +429,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   overlay.addEventListener('auxclick', (event) => {
     if (event.button !== 1 || press?.moved) return
     const point = local(event)
-    const info = mouseEvent(point.x, point.y)
+    const info = mouseEvent(point.x, point.y, 'mouse')
     if (info) host.middleClick(info)
   })
 
@@ -363,7 +437,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
     const point = local(event)
     const where = region(point.x, point.y)
     if (where === 'pane') {
-      const info = mouseEvent(point.x, point.y)
+      const info = mouseEvent(point.x, point.y, press?.pointer ?? 'mouse')
       if (info) host.dblClick(info)
       return
     }

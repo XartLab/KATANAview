@@ -144,7 +144,7 @@ export function useDrawings(
       const main = api.panes()[0]
       if (main && event.pane === main.id) {
         drawing = isArmed()
-        primitive.click({ x: event.x, y: event.y - main.top })
+        primitive.click({ x: event.x, y: event.y - main.top }, event.pointer)
         selectionChanged(id)
       }
     })
@@ -152,7 +152,7 @@ export function useDrawings(
       const main = api.panes()[0]
       if (!main || event.pane !== main.id) return
       // 折线类结束、文字类开编辑框；都不是，而且点在一个绘图上：开它的设置窗（照 TradingView 双击绘图）。
-      if (primitive.doubleClick({ x: event.x, y: event.y - main.top })) return
+      if (primitive.doubleClick({ x: event.x, y: event.y - main.top }, event.pointer)) return
       if (drawing) return
       const hit = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
       if (hit && hit !== 'place') openSettings(hit)

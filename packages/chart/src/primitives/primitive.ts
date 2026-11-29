@@ -6,7 +6,7 @@
 // 适合跟着鼠标或一直在动的东西。坐标：画布已平移到所在窗格左上角并裁剪在窗格内，单位是设备像素；
 // scope.x / y 给的是 CSS 像素，画的时候乘 dpr。
 
-import type { Bar, ChartOptions, MarkInfo } from '../model/types'
+import type { Bar, ChartOptions, MarkInfo, PointerKind } from '../model/types'
 
 export type PrimitiveLayer = 'bottom' | 'normal' | 'top'
 
@@ -64,7 +64,21 @@ export type PrimitiveAxisLabel = { price: number; text: string; background: stri
  * 拖动（照 TradingView 委托线、告警线的拖动改价）：在命中的地方按下再挪，引擎不再平移图表，而是把指针的位置交给它。
  * x、y 是窗格内的 CSS 像素。挪过才算拖动：松手时没挪过算单击，不调 end。Esc 或指针被打断调 cancel。
  */
-export type PrimitiveDrag = { move(x: number, y: number): void; end(): void; cancel(): void }
+export type PrimitiveDrag = {
+  move(x: number, y: number): void
+  /** 松手；x、y 是松手处（窗格内 CSS 像素）。 */
+  end(x?: number, y?: number): void
+  cancel(): void
+  /** 按下的当下调一次（x、y 同 hitTest）；放置的第一个点落在按下处靠它。 */
+  press?(): void
+  /**
+   * 这个手势自己就是一次「按下到抬起」：松手一定调 end（没挪过也调），随后的单击事件不发。手指放置绘图点用它：
+   * 后面的点落在抬起处，点一下也算。
+   */
+  releases?: boolean
+  /** 第二根手指按下时取消它（调 cancel）；默认不取消，手势照旧由第一根手指带完。 */
+  cancelOnSecondFinger?: boolean
+}
 
 /** 命中测试的结果：id 会出现在单击 / 双击事件的 hovered 里；cursor 是悬停时的鼠标样式；给了 drag 就能拖。 */
 export type PrimitiveHit = { id: string; cursor?: string; drag?: PrimitiveDrag }
@@ -85,8 +99,8 @@ export interface ChartPrimitive {
   autoscale?(from: number, to: number): { low: number; high: number } | null
   /** 命中的东西的说明（悬停提示、右键挂告警用）：id 是 hitTest 给的；不认识这个 id 是 null。 */
   describeHit?(id: string): MarkInfo | null
-  /** 命中测试，x、y 是窗格内的 CSS 像素。 */
-  hitTest?(x: number, y: number): PrimitiveHit | null
+  /** 命中测试，x、y 是窗格内的 CSS 像素；pointer 是这次指针的种类（默认鼠标）：手指与笔的命中范围比鼠标宽。 */
+  hitTest?(x: number, y: number, pointer?: PointerKind): PrimitiveHit | null
   /** 画完一帧后问：还在动吗？在动引擎就续下一帧（top 层只重画上层画布）。 */
   animating?(now: number): boolean
   /** 鼠标悬停的命中变了（id 是 hitTest 给的；移开或离开图表是 null）。只在变的时候调；x、y 是窗格内的 CSS 像素，离开时没有。 */

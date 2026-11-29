@@ -83,6 +83,7 @@ export {
   type WheelMode,
   type ChartColors,
   type ChartMouseEvent,
+  type PointerKind,
   type ChartOptions,
   type LegendBox,
   type ChartRegion,
