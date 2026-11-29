@@ -487,6 +487,8 @@ importers:
         specifier: 0.3.25
         version: 0.3.25
 
+  packages/options: {}
+
   packages/pine-wasm: {}
 
   packages/script:

@@ -26,7 +26,7 @@ module.exports = {
       severity: 'error',
       comment: '图表包要能单独成仓库：不依赖应用，也不依赖市场包。',
       from: { path: '^packages/chart/' },
-      to: { path: '^(src|packages/(market|alerts|attention|ledger|execution|ui))/' },
+      to: { path: '^(src|packages/(market|alerts|attention|options|ledger|execution|ui))/' },
     },
     {
       name: 'market-not-app',
@@ -103,6 +103,14 @@ module.exports = {
         '告警包（packages/alerts，决策记录 0041）是最底下的一层：不依赖应用、图表包、市场包、台账包、执行包、本机服务与桌面外壳。前端与（将来的）服务用它，它不知道他们。',
       from: { path: '^packages/alerts/' },
       to: { path: '^(src|packages/(chart|market|ledger|execution|service|desktop))/' },
+    },
+    {
+      name: 'options-standalone',
+      severity: 'error',
+      comment:
+        '期权计算包（packages/options，#2448）是最底下的一层：不依赖应用、图表包、市场包、告警包、注意力包、台账包、执行包、本机服务与桌面外壳。前端与服务用它，它不知道他们。',
+      from: { path: '^packages/options/' },
+      to: { path: '^(src|packages/(chart|market|alerts|attention|ledger|execution|service|desktop))/' },
     },
     {
       name: 'attention-standalone',
@@ -195,6 +203,15 @@ module.exports = {
       to: { dependencyTypes: ['core'] },
     },
     {
+      name: 'options-no-node-builtins',
+      severity: 'error',
+      comment:
+        '期权计算包不引入 Node 内置模块（node:*）：浏览器与本机服务的 Node 进程加载同一份公式（#2448）。测试文件可以。' +
+        '（DOM / Node 的全局变量依赖规则看不见，由 scripts/execution-purity.test.ts 扫描。）',
+      from: { path: '^packages/options/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'attention-no-node-builtins',
       severity: 'error',
       comment:
@@ -208,7 +225,7 @@ module.exports = {
       severity: 'error',
       comment:
         '本机服务与桌面外壳不进前端的依赖图（决策记录 0020）：前端（应用、图表包、市场包）不引入 packages/service 与 packages/desktop，只经 src/connections/local-service.ts 用 HTTP 跟服务说话，响应形状在那里自己校验。服务的代码带着 node:http 与 Electron，进了前端就进了浏览器的包。',
-      from: { path: '^(src|packages/(chart|market|alerts|attention|ledger|execution))/' },
+      from: { path: '^(src|packages/(chart|market|alerts|attention|options|ledger|execution))/' },
       to: { path: '^packages/(service|desktop)/' },
     },
     {
@@ -280,7 +297,7 @@ module.exports = {
       comment:
         '桌面外壳只经服务包的出口用服务（消息约定与解析），不依赖应用与前端的包：界面是打包进去的静态文件，不是代码依赖。',
       from: { path: '^packages/desktop/' },
-      to: { path: '^(src|packages/(chart|market|alerts|attention|ledger|execution))/' },
+      to: { path: '^(src|packages/(chart|market|alerts|attention|options|ledger|execution))/' },
     },
     {
       name: 'app-uses-package-entry',

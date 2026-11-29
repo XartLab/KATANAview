@@ -28,6 +28,10 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
   量容器宽高、行高按一屏的行数分匀、只在编辑时开拖动与改大小、往上靠拢、一屏 24 行、最小行高 16px。代码是照着重写的，没有整段照搬；文件头写了出处。
   版权行本次没有打开它的 LICENSE 核对署名，待核对。
 
+- 期权计算包（[`packages/options`](packages/options)）的模型选法照 OpenAlgo 的 `services/option_greeks_service.py`（https://github.com/marketcalls/openalgo ，AGPL-3.0，提交 `31a37b7`，2026-11-27 读）：
+  Black-76，各到期日用合成期货作远期；做市商 Gamma 敞口沿用它 `services/gex_service.py`「看涨减看跌」的符号约定。公式按教科书式用 TypeScript 重写，没有收录它的代码；文件头写了出处。
+  版权行本次没有打开它的 LICENSE 核对署名，待核对。
+
 ## 图标与图像
 
 - **应用图标**来自 `lucide-react` 1.52.0（ISC，Copyright 2026 Lucide Icons and Contributors）。部分 Lucide 图标衍生自 Feather，采用 MIT 许可证，Copyright 2013-present Cole Bemis；两项声明均见该包的 `LICENSE`。
