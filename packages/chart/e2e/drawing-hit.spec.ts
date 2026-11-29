@@ -252,7 +252,8 @@ test.describe('手指', () => {
       { x: 600, y: 320 },
     ])
     await page.mouse.click(box.x + 450, box.y + 220)
-    expect(await selection(page)).toEqual([])
+    await waitFrames(page, 2)
+    await expect.poll(() => selection(page)).toEqual([])
     await send('touchStart', { x: box.x + 450, y: box.y + 220 })
     await send('touchEnd')
     await expect.poll(() => selection(page)).toEqual([id])
@@ -270,10 +271,12 @@ test.describe('手指', () => {
       .poll(() => page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings().length))
       .toBe(1)
     const [line] = await page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings())
+    const lastTime = line?.points[1]?.time
+    if (lastTime === undefined) throw new Error('趋势线应有两个点')
     const x1 = await page.evaluate((t) => {
       const i = window.harness.history.findIndex((bar) => bar.time / 1000 === t)
       return window.harness.chart!.logicalToCoordinate(i)
-    }, line.points[1].time)
+    }, lastTime)
     expect(Math.abs(x1 - 500)).toBeLessThan(10)
   })
 
@@ -315,8 +318,12 @@ test.describe('手指', () => {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await waitFrames(page, 2)
     expect((await range(page)).from).toBe(from)
-    expect(await page.evaluate(() => (window as unknown as { layer: Layer }).layer.tool())).toBe('trend-line')
-    expect(await page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings().length)).toBe(0)
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { layer: Layer }).layer.tool()))
+      .toBe('trend-line')
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings().length))
+      .toBe(0)
     // 重新来：第一点是新按下的位置，说明被取消的那个点没留下。
     await send('touchStart', { x: box.x + 400, y: box.y + 150 })
     await send('touchEnd')
