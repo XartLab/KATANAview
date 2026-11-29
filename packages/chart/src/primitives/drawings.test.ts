@@ -1065,4 +1065,51 @@ describe('手指与笔', () => {
     next.drag!.end(300, 300)
     expect(layer.drawings()[0].points.map((p) => p.time)).toEqual([timeOf(20), timeOf(30)])
   })
+
+  it('被系统打断（pointercancel）只是这一下不落点，已落的第一点留着；抬起在窗格外也不落点', () => {
+    const { layer, done } = setup()
+    layer.setTool('trend-line')
+    const first = layer.hitTest!(100, 380, 'touch')!
+    first.drag!.press!()
+    first.drag!.end(100, 380)
+    // 第二下被打断：drag 有 interrupt，打断后没画出图，第一点还在。
+    const second = layer.hitTest!(300, 300, 'touch')!
+    expect(second.drag!.interrupt).toBeTypeOf('function')
+    second.drag!.press!()
+    second.drag!.move(320, 290)
+    second.drag!.interrupt!()
+    expect(layer.drawings()).toHaveLength(0)
+    // 抬起在窗格外（右侧价格轴上）：不落点。
+    const outside = layer.hitTest!(300, 300, 'touch')!
+    outside.drag!.press!()
+    outside.drag!.end(830, 290)
+    expect(layer.drawings()).toHaveLength(0)
+    // 抬起在窗格下方（时间轴上）同样不落。
+    const below = layer.hitTest!(300, 300, 'touch')!
+    below.drag!.press!()
+    below.drag!.end(320, 430)
+    expect(layer.drawings()).toHaveLength(0)
+    // 再来一下落在窗格里：用的还是最早那个第一点。
+    const again = layer.hitTest!(300, 300, 'touch')!
+    again.drag!.press!()
+    again.drag!.end(320, 290)
+    expect(done()).toBe(1)
+    expect(layer.drawings()[0].points.map((p) => p.time)).toEqual([timeOf(10), timeOf(32)])
+  })
+
+  it('长按（按住超过 240ms）：手指与笔点在图形上不选中，点在空白处照旧取消选中；鼠标不看时长', () => {
+    const { layer, id } = lineScene()
+    expect(layer.click({ x: 200, y: 250 }, 'touch', 500)).toBe(false)
+    expect(layer.selection()).toEqual([])
+    expect(layer.click({ x: 200, y: 250 }, 'pen', 500)).toBe(false)
+    expect(layer.selection()).toEqual([])
+    expect(layer.click({ x: 200, y: 250 }, 'touch', 240)).toBe(true)
+    expect(layer.selection()).toEqual([id])
+    layer.select(null)
+    expect(layer.click({ x: 200, y: 250 }, 'mouse', 900)).toBe(true)
+    expect(layer.selection()).toEqual([id])
+    // 选中着，长按空白处：取消选中（上游按下当下就取消，不看时长）。
+    expect(layer.click({ x: 600, y: 60 }, 'touch', 900)).toBe(true)
+    expect(layer.selection()).toEqual([])
+  })
 })

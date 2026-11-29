@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
     const chart = window.harness.chart!
     const layer = window.harness.drawingLayer({ onChange: () => {}, onToolDone: () => {}, timeZone: () => 'UTC' })
     chart.attachPrimitive(layer)
-    chart.subscribeClick((event) => layer.click({ x: event.x, y: event.y }, event.pointer))
+    chart.subscribeClick((event) => layer.click({ x: event.x, y: event.y }, event.pointer, event.pressMs))
     chart.subscribeDblClick((event) => layer.doubleClick({ x: event.x, y: event.y }, event.pointer))
     Object.assign(window, { layer })
   })
@@ -193,6 +193,18 @@ test.describe('手指', () => {
       { x: 550, y: 260 },
     ])
     const at = await middle(page, id)
+    // 线身滑动平移由 hitTest 保证：按在没选中的线身上，鼠标与手指都不给 drag（给了引擎就扣住图表去拖线了）；
+    // 选中以后同一处手指就有 drag，说明这里断言的不是「永远没有」。
+    const bodyDrag = (pointer: 'mouse' | 'touch') =>
+      page.evaluate(
+        ({ at, pointer }) => !!(window as unknown as { layer: Layer }).layer.hitTest!(at.x, at.y, pointer)?.drag,
+        { at, pointer },
+      )
+    expect(await bodyDrag('touch')).toBe(false)
+    expect(await bodyDrag('mouse')).toBe(false)
+    await select(page, id)
+    expect(await bodyDrag('touch')).toBe(true)
+    await select(page, null)
     const screen = { x: box.x + at.x, y: box.y + at.y }
     const from = (await range(page)).from
     await swipe(screen, { x: screen.x + 100, y: screen.y })
@@ -338,5 +350,79 @@ test.describe('手指', () => {
       return window.harness.chart!.logicalToCoordinate(i)
     }, line.points[0].time)
     expect(Math.abs(x0 - 400)).toBeLessThan(10)
+  })
+
+  test('系统打断（touchCancel）只是这一下不落点：已落的第一点留着，之后落的第二点跟它连成线', async ({ page }) => {
+    const box = await pane(page)
+    await page.evaluate(() => (window as unknown as { layer: Layer }).layer.setTool('trend-line'))
+    await send('touchStart', { x: box.x + 300, y: box.y + 200 })
+    await send('touchEnd')
+    await send('touchStart', { x: box.x + 450, y: box.y + 260 })
+    await send('touchMove', { x: box.x + 480, y: box.y + 250 })
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+    await waitFrames(page, 2)
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings().length))
+      .toBe(0)
+    await send('touchStart', { x: box.x + 600, y: box.y + 240 })
+    await send('touchEnd')
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings().length))
+      .toBe(1)
+    const [line] = await page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings())
+    const x0 = await page.evaluate((t) => {
+      const i = window.harness.history.findIndex((bar) => bar.time / 1000 === t)
+      return window.harness.chart!.logicalToCoordinate(i)
+    }, line?.points[0]?.time)
+    expect(Math.abs(x0 - 300)).toBeLessThan(10)
+  })
+
+  test('抬起在窗格外（价格轴、时间轴上）不落点，工具还拿着', async ({ page }) => {
+    const box = await pane(page)
+    await page.evaluate(() => (window as unknown as { layer: Layer }).layer.setTool('trend-line'))
+    await send('touchStart', { x: box.x + 300, y: box.y + 200 })
+    await send('touchEnd')
+    for (const lift of [
+      { x: box.x + box.width + 15, y: box.y + 240 },
+      { x: box.x + 450, y: box.y + box.height + 10 },
+    ]) {
+      await send('touchStart', { x: box.x + 450, y: box.y + 260 })
+      await send('touchMove', lift)
+      await send('touchEnd')
+      await waitFrames(page, 2)
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings().length))
+        .toBe(0)
+    }
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { layer: Layer }).layer.tool()))
+      .toBe('trend-line')
+    await send('touchStart', { x: box.x + 600, y: box.y + 240 })
+    await send('touchEnd')
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings().length))
+      .toBe(1)
+  })
+
+  test('别的单击订阅者不受长按影响：手指按住超过 240ms 再抬起，引擎照旧发单击，事件带 pressMs', async ({ page }) => {
+    const box = await pane(page)
+    await page.evaluate(() => {
+      const seen: { pointer: string; pressMs: number }[] = []
+      window.harness.chart!.subscribeClick((event) => seen.push({ pointer: event.pointer, pressMs: event.pressMs }))
+      Object.assign(window, { seen })
+    })
+    const at = { x: box.x + 200, y: box.y + 350 }
+    await send('touchStart', at)
+    const held = await page.evaluate(() => performance.now())
+    await page.waitForFunction((until) => performance.now() > until, held + 400)
+    await send('touchEnd')
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { seen: { pointer: string }[] }).seen.length))
+      .toBe(1)
+    const [click] = await page.evaluate(
+      () => (window as unknown as { seen: { pointer: string; pressMs: number }[] }).seen,
+    )
+    expect(click?.pointer).toBe('touch')
+    expect(click?.pressMs).toBeGreaterThan(240)
   })
 })
