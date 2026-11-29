@@ -421,6 +421,37 @@ test('ashare-tools-new-high', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
+test('ashare-tools-signal-audit', async ({ page }) => {
+  // 信号对账（#2461）：一类信号一行，键换成了界面上的名字；样本不到 30 的那一类标「样本不足」。
+  await open(page, 'cn-signal-audit', { width: 900 })
+  const expected = await simRows('cn.signalAudit')
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(expected.length)
+  expect((await rows.locator('[data-col]:first-child').allTextContents()).map((text) => text.trim())).toEqual([
+    '首板',
+    '连板',
+    '炸板',
+    '跌停',
+    '百日新高',
+  ])
+  await expect(page.getByText('样本不足', { exact: true })).toHaveCount(expected.filter((row) => !row.enough).length)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-signal-log', async ({ page }) => {
+  // 昨日信号今日结果（#2461）：全市场，按信号筛以后只剩那一类；一字买不进的行写出来。
+  await open(page, 'cn-signal-log', { width: 900 })
+  const expected = await simRows('cn.signalLog')
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(expected.length)
+  await expect(page.getByText('一字买不进').first()).toBeVisible()
+  await choose(page, '信号', '首板')
+  const first = expected.filter((row) => row.signal === 'firstBoard')
+  expect(first.length).toBeGreaterThan(0)
+  await expect(rows).toHaveCount(first.length)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
 test('ashare-tools-board-members', async ({ page }) => {
   // 新浪板块表里点一行，同一联动组里的「板块成分」换成那个板块的票；没点之前是空表与提示。
   await open(page, 'cn-sina-boards', {

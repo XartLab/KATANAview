@@ -2985,6 +2985,11 @@ msgstr "KATANA built-in analysis tool · Change, volatility and max drawdown of 
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-log-watchlist.reference"
+msgstr "KATANA built-in analysis tool · Settles each signal triggered on the previous trading day by stocks in the watchlist, by the same definitions as \"Yesterday signals, today results\""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-fund-flow.reference"
 msgstr "KATANA built-in analysis tool · net inflow ranking of industry and concept boards (modeled on the fupanba Fund Flow, data from Sina fund flow)"
 
@@ -5253,9 +5258,9 @@ msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
 msgid "全屏"
 msgstr "Full screen"
 
-#: src/analysis/history-tools.ts
-msgid "全市场"
-msgstr "Whole market"
+#: src/analysis/ashare-tools.ts
+msgid "全市场前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛"
+msgstr "Settles each signal triggered across the whole market on the previous trading day: today's opening entry price, the unrealised return, one-price limit-ups that could not be bought; filter by signal"
 
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
@@ -6151,10 +6156,6 @@ msgstr "Day -3"
 msgid "前 4 日"
 msgstr "Day -4"
 
-#: src/analysis/ashare-tools.ts
-msgid "前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛、只看自选"
-msgstr "Settles each signal triggered on the previous trading day: today's opening entry price, the unrealised return, one-price limit-ups that could not be bought; filter by signal or show the watchlist only"
-
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
 msgstr "Previous"
@@ -6727,10 +6728,6 @@ msgstr "Favorites only"
 msgctxt "tooltip"
 msgid "只看收藏"
 msgstr "Show favorites only"
-
-#: src/analysis/history-tools.ts
-msgid "只看自选"
-msgstr "Watchlist only"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "只看重要"
@@ -10912,6 +10909,10 @@ msgstr ""
 msgid "昨天"
 msgstr "Yesterday"
 
+#: src/analysis/history-tools.ts
+msgid "昨天没有信号"
+msgstr "No signals yesterday"
+
 #. placeholder {0}: slot('up')
 #. placeholder {1}: slot('streak')
 #. placeholder {2}: slot('seal')
@@ -14622,6 +14623,16 @@ msgstr "Watchlist"
 msgid "panel.watchlist.title"
 msgstr "Watchlist"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-log-watchlist.title"
+msgstr "Watchlist signal results"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+msgid "自选信号结果"
+msgstr "Watchlist signal results"
+
 #: src/workspace/templates.ts
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 msgstr "Watchlist candidates, chart and symbol details in one link group: click a row and the chart and details follow"
@@ -14650,6 +14661,10 @@ msgstr "Each watchlist instrument's change, volatility and max drawdown. Click a
 msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
 msgstr "Watchlist instruments sorted by per-bar volatility, high to low. Click a row to switch the panels in the same linked group to that instrument."
 
+#: src/analysis/ashare-tools.ts
+msgid "自选列表里的票前一个交易日触发的信号逐则结算，口径同「昨日信号今日结果」"
+msgstr "Settles each signal triggered on the previous trading day by stocks in the watchlist, by the same definitions as \"Yesterday signals, today results\""
+
 #: src/connections/alice-sim.ts
 msgid "自选涨跌与波动散点"
 msgstr "Watchlist change vs volatility scatter"
@@ -14670,6 +14685,10 @@ msgstr "Watchlist volatility & drawdown"
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
 msgstr "Range change against per-bar volatility for each watchlist instrument: right is up, higher is more volatile, the dashed line is median volatility"
+
+#: src/analysis/history-tools.ts
+msgid "自选里的票昨天没有信号"
+msgstr "No signals yesterday from stocks in the watchlist"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -16284,10 +16303,6 @@ msgstr "This window is not showing a workspace"
 #: packages/service/src/exchanges/custom/bridge.ts
 msgid "service.custom.noLive"
 msgstr ""
-
-#: src/analysis/history-tools.ts
-msgid "这个范围里昨天没有信号"
-msgstr "No signals yesterday in this scope"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts

@@ -2985,6 +2985,11 @@ msgstr "KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-log-watchlist.reference"
+msgstr "KATANA 内置分析工具 · 自选列表里的票前一个交易日触发的信号逐则结算，口径同「昨日信号今日结果」"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-fund-flow.reference"
 msgstr "KATANA 内置分析工具 · 行业与概念板块的资金净流入排行（照复盘吧资金流向，数据来自新浪资金流向）"
 
@@ -5253,9 +5258,9 @@ msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgid "全屏"
 msgstr "全屏"
 
-#: src/analysis/history-tools.ts
-msgid "全市场"
-msgstr "全市场"
+#: src/analysis/ashare-tools.ts
+msgid "全市场前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛"
+msgstr "全市场前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛"
 
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
@@ -6151,10 +6156,6 @@ msgstr "前 3 日"
 msgid "前 4 日"
 msgstr "前 4 日"
 
-#: src/analysis/ashare-tools.ts
-msgid "前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛、只看自选"
-msgstr "前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛、只看自选"
-
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
 msgstr "前值"
@@ -6727,10 +6728,6 @@ msgstr "只看收藏"
 msgctxt "tooltip"
 msgid "只看收藏"
 msgstr "只看收藏"
-
-#: src/analysis/history-tools.ts
-msgid "只看自选"
-msgstr "只看自选"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "只看重要"
@@ -10912,6 +10909,10 @@ msgstr "明日验证没有条件"
 msgid "昨天"
 msgstr "昨天"
 
+#: src/analysis/history-tools.ts
+msgid "昨天没有信号"
+msgstr "昨天没有信号"
+
 #. placeholder {0}: slot('up')
 #. placeholder {1}: slot('streak')
 #. placeholder {2}: slot('seal')
@@ -14622,6 +14623,16 @@ msgstr "自选"
 msgid "panel.watchlist.title"
 msgstr "自选"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-signal-log-watchlist.title"
+msgstr "自选信号结果"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+msgid "自选信号结果"
+msgstr "自选信号结果"
+
 #: src/workspace/templates.ts
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 msgstr "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
@@ -14650,6 +14661,10 @@ msgstr "自选列表里每个品种的涨跌、波动、最大回撤，点一行
 msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
 msgstr "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
 
+#: src/analysis/ashare-tools.ts
+msgid "自选列表里的票前一个交易日触发的信号逐则结算，口径同「昨日信号今日结果」"
+msgstr "自选列表里的票前一个交易日触发的信号逐则结算，口径同「昨日信号今日结果」"
+
 #: src/connections/alice-sim.ts
 msgid "自选涨跌与波动散点"
 msgstr "自选涨跌与波动散点"
@@ -14670,6 +14685,10 @@ msgstr "自选的波动与回撤"
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
 msgstr "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
+
+#: src/analysis/history-tools.ts
+msgid "自选里的票昨天没有信号"
+msgstr "自选里的票昨天没有信号"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -16284,10 +16303,6 @@ msgstr "这个窗口没有在显示工作区"
 #: packages/service/src/exchanges/custom/bridge.ts
 msgid "service.custom.noLive"
 msgstr "这个自定义数据源只有历史 K 线，没有实时更新"
-
-#: src/analysis/history-tools.ts
-msgid "这个范围里昨天没有信号"
-msgstr "这个范围里昨天没有信号"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts

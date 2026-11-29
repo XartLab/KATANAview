@@ -292,13 +292,15 @@ export const cnSignalAudit = (): AnalysisDefinition => ({
   ],
 })
 
-/** 昨日信号今日结果（#2461）：前一个交易日触发的信号一则一行，今天开盘买入、收盘的浮盈；可按信号筛，可只看自选。点一行联动品种。 */
-export const cnSignalLog = (): AnalysisDefinition => ({
-  title: t`昨日信号今日结果`,
-  dataModel: { params: { signal: 'all', scope: 'all' } },
+/**
+ * 昨日信号今日结果（#2461）：前一个交易日触发的信号一则一行，今天开盘买入、收盘的浮盈；可按信号筛。点一行联动品种。
+ * 全市场与自选是两份工具：读 /watchlist 的工具在自选列表是空的时候整格显示「还没有品种」，全市场那份不能跟着空。
+ */
+const signalLog = (watchlist: boolean): AnalysisDefinition => ({
+  title: watchlist ? t`自选信号结果` : t`昨日信号今日结果`,
+  dataModel: { params: { signal: 'all' } },
   components: [
-    { id: 'root', component: 'Column', children: ['controls', 'table', 'note'] },
-    { id: 'controls', component: 'Row', children: ['signal', 'scope'] },
+    { id: 'root', component: 'Column', children: ['signal', 'table', 'note'] },
     {
       id: 'signal',
       component: 'Select',
@@ -310,31 +312,22 @@ export const cnSignalLog = (): AnalysisDefinition => ({
       ],
     },
     {
-      id: 'scope',
-      component: 'Select',
-      label: t`范围`,
-      value: { path: '/params/scope' },
-      options: [
-        { value: 'all', label: t`全市场` },
-        { value: 'watchlist', label: t`只看自选` },
-      ],
-    },
-    {
       id: 'table',
       component: 'Table',
       rows: transform(
         query('cn.signalLog', DATE),
         [
           {
-            filter:
-              "(signal === 'all' || datum.signal === signal) && (scope !== 'watchlist' || indexof(watchlist, datum.symbol) >= 0)",
+            filter: watchlist
+              ? "(signal === 'all' || datum.signal === signal) && indexof(watchlist, datum.symbol) >= 0"
+              : "signal === 'all' || datum.signal === signal",
           },
         ],
-        { signal: { path: '/params/signal' }, scope: { path: '/params/scope' }, watchlist: { path: '/watchlist' } },
+        { signal: { path: '/params/signal' }, ...(watchlist ? { watchlist: { path: '/watchlist' } } : {}) },
       ),
       link: 'symbol',
       limit: ROWS.signalLog,
-      empty: t`这个范围里昨天没有信号`,
+      empty: watchlist ? t`自选里的票昨天没有信号` : t`昨天没有信号`,
       columns: [
         { key: 'name', label: t`名称`, format: 'text' },
         boardBadge(),
@@ -357,6 +350,9 @@ export const cnSignalLog = (): AnalysisDefinition => ({
     ),
   ],
 })
+export const cnSignalLog = (): AnalysisDefinition => signalLog(false)
+/** 自选信号结果（#2461）：同「昨日信号今日结果」，只留面板选的自选列表里的票。 */
+export const cnSignalLogWatchlist = (): AnalysisDefinition => signalLog(true)
 
 /** 新浪板块（行业与概念）：按涨跌幅排，带资金净流入；点一行把板块写进联动组，「板块成分」跟着换。 */
 export const cnSinaBoards = (): AnalysisDefinition => ({

@@ -799,6 +799,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-signal-log-watchlist.title', message: '自选信号结果' }),
+        'cn-signal-log-watchlist',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-signal-log-watchlist.reference',
+            message: 'KATANA 内置分析工具 · 自选列表里的票前一个交易日触发的信号逐则结算，口径同「昨日信号今日结果」',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-sina-boards.title', message: '新浪板块' }),
         'cn-sina-boards',
         () =>

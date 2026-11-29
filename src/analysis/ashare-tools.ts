@@ -11,6 +11,7 @@ import {
   cnSentimentHistory,
   cnSignalAudit,
   cnSignalLog,
+  cnSignalLogWatchlist,
   cnSinaBoards,
 } from './history-tools'
 import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
@@ -1512,8 +1513,14 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-signal-log',
     () => t`昨日信号今日结果`,
-    () => t`前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛、只看自选`,
+    () => t`全市场前一个交易日触发的信号逐则结算：今天开盘买入价、当日浮盈、一字买不进；可按信号筛`,
     cnSignalLog,
+  ),
+  tool(
+    'cn-signal-log-watchlist',
+    () => t`自选信号结果`,
+    () => t`自选列表里的票前一个交易日触发的信号逐则结算，口径同「昨日信号今日结果」`,
+    cnSignalLogWatchlist,
   ),
   tool(
     'cn-sina-boards',
