@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
 // 搬自 lightweight-charts-drawing（Copyright (c) 2026 deepentropy，MIT 许可，全文见包的 NOTICE）src/core/scene/fib.ts，
-// 取自 0291d9c（2026-10-22）。
+// 取自 1524fef（0.11.1 之后的 Unreleased，2026-11-29 读）。
 /*
  * Fibonacci tools as scenes (moved from OpenTrader DrawingsOverlay, port
  * phase 2): retracement, trend-based extension, channel, time zone,
@@ -27,6 +27,7 @@ import {
 import { tvTextLayout } from '../kinds/tv-text'
 import { fibCoeffText, fibLevelLabel } from '../kinds/fib-labels'
 import { fibTimeZoneLevels, trendFibTimeLevels } from '../kinds/fib-time'
+import { FIB_CIRCLE_LEGACY_LEVELS, fibLevelGeom } from '../kinds/fib-levels'
 import { extendRay, speedFanGeometry } from '../kinds/speed-fan'
 import { spiralSamples } from '../kinds/hit-tests'
 import type { Scene, SceneItem } from './types'
@@ -155,48 +156,15 @@ export function fibLevelAt(
   coords: Coords | null,
 ): { index: number; y: number; left: number; right: number; textX: number } | null {
   const s = d.style
-  let yOf: ((c: number) => number) | null = null
-  let left = 0
-  let right = 0
-  if (d.kind === 'fib-retracement' && pts.length >= 2) {
-    const [a, b] = pts
-    const priceA = d.points[0].price
-    const priceB = d.points[1].price
-    left = s.extendLeft ? 0 : Math.min(a.x, b.x)
-    right = s.extendRight ? w : Math.max(a.x, b.x)
-    const useLog = !!s.fibLevelsBasedOnLogScale && !!coords?.isLog() && priceA > 0 && priceB > 0
-    const priceOf = (c: number) => {
-      const pEnd = s.reverse ? priceA : priceB
-      const pStart = s.reverse ? priceB : priceA
-      return useLog ? Math.exp(Math.log(pEnd) + c * (Math.log(pStart) - Math.log(pEnd))) : pEnd + c * (pStart - pEnd)
-    }
-    const yLin = (c: number) => (s.reverse ? a.y + (b.y - a.y) * c : b.y + (a.y - b.y) * c)
-    yOf = (c) => (useLog ? yLin(c) : (coords?.priceToY(priceOf(c)) ?? yLin(c)))
-  } else if (d.kind === 'trend-based-fib-extension' && pts.length >= 3 && d.points.length >= 3) {
-    const [, b, c] = pts
-    const p0 = d.points[0].price
-    const p1 = d.points[1].price
-    const pc = d.points[2].price
-    const move = s.reverse ? p0 - p1 : p1 - p0
-    const moveY = s.reverse ? pts[0].y - pts[1].y : pts[1].y - pts[0].y
-    left = s.extendLeft ? 0 : Math.min(b.x, c.x)
-    right = s.extendRight ? w : Math.max(b.x, c.x)
-    const useLog = !!s.fibLevelsBasedOnLogScale && !!coords?.isLog() && p0 > 0 && p1 > 0 && pc > 0
-    const priceOf = (lvl: number) => {
-      if (!useLog) return pc + move * lvl
-      const lnMove = s.reverse ? Math.log(p0) - Math.log(p1) : Math.log(p1) - Math.log(p0)
-      return Math.exp(Math.log(pc) + lvl * lnMove)
-    }
-    const yLin = (lvl: number) => c.y + moveY * lvl
-    yOf = (lvl) => (useLog ? yLin(lvl) : (coords?.priceToY(priceOf(lvl)) ?? yLin(lvl)))
-  }
-  if (!yOf) return null
+  const g = fibLevelGeom(d, pts, w, coords)
+  if (!g) return null
+  const { left, right, yOf } = g
   if (cursor.x < left - HIT_TOLERANCE || cursor.x > right + HIT_TOLERANCE) return null
   const levels = s.levels ?? FIB_LEVEL_DEFAULTS
   let best: { index: number; y: number; dist: number } | null = null
   levels.forEach((lvl, index) => {
     if (!lvl.visible) return
-    const y = yOf!(lvl.coeff)
+    const y = yOf(lvl.coeff)
     const dist = Math.abs(cursor.y - y)
     if (dist <= 6 && (!best || dist < best.dist)) best = { index, y, dist }
   })
@@ -216,28 +184,11 @@ export function sceneFib(
   coords: Coords | null,
 ): Scene {
   if (d.kind !== 'fib-retracement') return []
+  const g = fibLevelGeom(d, pts, w, coords)
+  if (!g) return []
   const [a, b] = pts
-  const priceA = d.points[0].price
-  const priceB = d.points[1].price
-  // TV: levels span the anchors' x-range; the extend flags (default off)
-  // stretch them to the pane edges.
-  const left = s.extendLeft ? 0 : Math.min(a.x, b.x)
-  const right = s.extendRight ? w : Math.max(a.x, b.x)
+  const { left, right, yOf, priceOf } = g
   const levels = activeLevels(s, FIB_LEVEL_DEFAULTS)
-  // "Fib levels based on log scale" (TV fibLevelsBasedOnLogScale): level
-  // prices interpolate in ln(price) space; TV only honours it on a log price
-  // scale, and non-positive anchors (no ln) fall back to linear.
-  const useLog = !!s.fibLevelsBasedOnLogScale && !!coords?.isLog() && priceA > 0 && priceB > 0
-  // reverse mirrors the ladder: 0 at the first click instead of the second.
-  const priceOf = (c: number) => {
-    const pEnd = s.reverse ? priceA : priceB // coeff-0 anchor
-    const pStart = s.reverse ? priceB : priceA
-    return useLog ? Math.exp(Math.log(pEnd) + c * (Math.log(pStart) - Math.log(pEnd))) : pEnd + c * (pStart - pEnd)
-  }
-  // TV fibLevelCoordinate: log mode interpolates the anchors' coordinates;
-  // linear mode maps the level price through the scale.
-  const yLin = (c: number) => (s.reverse ? a.y + (b.y - a.y) * c : b.y + (a.y - b.y) * c)
-  const yOf = (c: number) => (useLog ? yLin(c) : (coords?.priceToY(priceOf(c)) ?? yLin(c)))
   const digits = digitsOf(coords)
   return [
     ...hBands(levels, yOf, left, right, levelFillOpacity(s)),
@@ -261,24 +212,10 @@ export function sceneFibExtension(
   coords: Coords | null,
 ): Scene {
   if (d.kind !== 'trend-based-fib-extension') return []
-  const [, b, c] = pts
-  const p0 = d.points[0].price
-  const p1 = d.points[1].price
-  const pc = d.points[2].price
-  const move = s.reverse ? p0 - p1 : p1 - p0
-  const moveY = s.reverse ? pts[0].y - pts[1].y : pts[1].y - pts[0].y
+  const g = fibLevelGeom(d, pts, w, coords)
+  if (!g) return []
+  const { left, right, yOf, priceOf } = g
   const levels = activeLevels(s, FIB_LEVEL_DEFAULTS)
-  const left = s.extendLeft ? 0 : Math.min(b.x, c.x)
-  const right = s.extendRight ? w : Math.max(b.x, c.x)
-  // Log scale (TV): the move projects from pc in ln(price) space.
-  const useLog = !!s.fibLevelsBasedOnLogScale && !!coords?.isLog() && p0 > 0 && p1 > 0 && pc > 0
-  const priceOf = (lvl: number) => {
-    if (!useLog) return pc + move * lvl
-    const lnMove = s.reverse ? Math.log(p0) - Math.log(p1) : Math.log(p1) - Math.log(p0)
-    return Math.exp(Math.log(pc) + lvl * lnMove)
-  }
-  const yLin = (lvl: number) => c.y + moveY * lvl
-  const yOf = (lvl: number) => (useLog ? yLin(lvl) : (coords?.priceToY(priceOf(lvl)) ?? yLin(lvl)))
   const digits = digitsOf(coords)
   return [
     ...hBands(levels, yOf, left, right, levelFillOpacity(s)),
@@ -537,8 +474,6 @@ export function sceneFibTimeZone(
   return items
 }
 
-const FIB_CIRCLE_LEVELS = [0.236, 0.382, 0.5, 0.618, 1]
-
 /** Fib circles (TV line-tool-fib-circles): axis-aligned ellipses centred on
  *  the p0-p1 midpoint, half-axes 0.5·|dx|·coeff × 0.5·|dy|·coeff, ring
  *  fills, the value label at each ellipse bottom, dashed trend line. */
@@ -549,7 +484,7 @@ export function sceneFibCircles(d: Drawing, pts: Pt[], selected: boolean, s: Dra
     const r = Math.hypot(b.x - a.x, b.y - a.y)
     const dash = dashFor(s)
     return [
-      ...FIB_CIRCLE_LEVELS.map((lvl) => ({
+      ...FIB_CIRCLE_LEGACY_LEVELS.map((lvl) => ({
         t: 'circle' as const,
         cx: a.x,
         cy: a.y,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
 // 搬自 lightweight-charts-drawing（Copyright (c) 2026 deepentropy，MIT 许可，全文见包的 NOTICE）src/core/kinds/table.ts，
-// 取自 0291d9c（2026-10-22）。
+// 取自 1524fef（0.11.1 之后的 Unreleased，2026-11-29 读）。
 /*
  * TV Table tool (line-tool-table, module 995743): one point (top-left), a grid
  * of cells whose sizes are screen px (the table moves with its point but does
@@ -8,7 +8,7 @@
  * overlay renderer, the hit test and the drag code.
  */
 import type { Drawing, DrawingStyle } from '../types'
-import type { Pt } from '../shared'
+import { hitSlopExtra, type Pt } from '../shared'
 import { measureTextStyled, tvWordWrap } from './tv-text'
 
 /** TV table constants (enum T): CellPadding 8, CellBorderWidth 1,
@@ -165,14 +165,14 @@ export function tableHitCell(
     let col: number | null = null
     if (cur.x >= l.left && cur.x <= l.right) {
       for (let r = 0; r < l.ys.length - 1; r++)
-        if (Math.abs(cur.y - l.ys[r + 1]) <= TABLE_EDGE_TOL) {
+        if (Math.abs(cur.y - l.ys[r + 1]) <= TABLE_EDGE_TOL + hitSlopExtra()) {
           row = r
           break
         }
     }
     if (cur.y >= l.top && cur.y <= l.bottom) {
       for (let c = 0; c < l.xs.length - 1; c++)
-        if (Math.abs(cur.x - l.xs[c + 1]) <= TABLE_EDGE_TOL) {
+        if (Math.abs(cur.x - l.xs[c + 1]) <= TABLE_EDGE_TOL + hitSlopExtra()) {
           col = c
           break
         }
