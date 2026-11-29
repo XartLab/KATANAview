@@ -167,7 +167,16 @@ test.describe('手指', () => {
   })
 
   const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: Pt) =>
-    touch.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at.x, y: at.y }] : [] })
+    touch.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at.x, y: at.y, id: 1 }] : [] })
+  /** 两根手指（id 1、2）一起的触摸事件；touchEnd 带的是还按着的手指。 */
+  const sendTwo = (type: 'touchStart' | 'touchMove' | 'touchEnd', a: Pt, b: Pt) =>
+    touch.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: [
+        { x: a.x, y: a.y, id: 1 },
+        { x: b.x, y: b.y, id: 2 },
+      ],
+    })
 
   /** 手指从 from 滑到 to。 */
   async function swipe(from: Pt, to: Pt) {
@@ -206,6 +215,36 @@ test.describe('手指', () => {
     expect(await selection(page)).toEqual([])
   })
 
+  test('按在没选中趋势线的锚点上滑动：图表平移，线不动（鼠标按锚点一按就能拖）', async ({ page }) => {
+    const box = await pane(page)
+    const id = await place(page, 'trend-line', [
+      { x: 350, y: 180 },
+      { x: 550, y: 260 },
+    ])
+    const points = await pointsOf(page, id)
+    const from = (await range(page)).from
+    await swipe({ x: box.x + 350, y: box.y + 180 }, { x: box.x + 450, y: box.y + 180 })
+    await expectPanned(page, from)
+    expect(await pointsOf(page, id)).toEqual(points)
+    expect(await selection(page)).toEqual([])
+  })
+
+  test('命中范围：离趋势线 15px 的一下，手指选得中，鼠标选不中', async ({ page }) => {
+    const box = await pane(page)
+    const id = await place(page, 'trend-line', [
+      { x: 350, y: 180 },
+      { x: 550, y: 260 },
+    ])
+    const at = await middle(page, id)
+    // 线的斜率 80/200：法线方向 (0.371, -0.928)；往下偏 15px。
+    const off = { x: box.x + at.x - 0.371 * 15, y: box.y + at.y + 0.928 * 15 }
+    await page.mouse.click(off.x, off.y)
+    expect(await selection(page)).toEqual([])
+    await send('touchStart', off)
+    await send('touchEnd')
+    await expect.poll(() => selection(page)).toEqual([id])
+  })
+
   test('手指点在没选中矩形的填充里选中它，鼠标不会', async ({ page }) => {
     const box = await pane(page)
     const id = await place(page, 'rectangle', [
@@ -236,5 +275,61 @@ test.describe('手指', () => {
       return window.harness.chart!.logicalToCoordinate(i)
     }, line.points[1].time)
     expect(Math.abs(x1 - 500)).toBeLessThan(10)
+  })
+
+  test('放置到一半来第二根手指：取消没画完的图，工具还拿着，所有手指抬起前图表不动', async ({ page }) => {
+    const box = await pane(page)
+    await page.evaluate(() => (window as unknown as { layer: Layer }).layer.setTool('trend-line'))
+    const first = { x: box.x + 300, y: box.y + 200 }
+    const second = { x: box.x + 500, y: box.y + 300 }
+    const from = (await range(page)).from
+    // 第一根手指落下第一个点；第二根手指按下，两根一起往右拖。
+    await send('touchStart', first)
+    await sendTwo('touchStart', first, second)
+    for (let i = 1; i <= 6; i++) {
+      const dx = i * 20
+      await sendTwo('touchMove', { x: first.x + dx, y: first.y }, { x: second.x + dx, y: second.y })
+    }
+    // 第二根抬起、又换一根（id 3）按下再拖：只要第一根还按着，图表就不动。（touchEnd 的 touchPoints 列的是抬起的那些。）
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [{ x: second.x + 120, y: second.y, id: 2 }],
+    })
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [
+        { x: first.x + 120, y: first.y, id: 1 },
+        { x: second.x, y: second.y, id: 3 },
+      ],
+    })
+    for (let i = 1; i <= 4; i++)
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [
+          { x: first.x + 120 + i * 20, y: first.y, id: 1 },
+          { x: second.x + i * 20, y: second.y, id: 3 },
+        ],
+      })
+    await waitFrames(page, 2)
+    expect((await range(page)).from).toBe(from)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await waitFrames(page, 2)
+    expect((await range(page)).from).toBe(from)
+    expect(await page.evaluate(() => (window as unknown as { layer: Layer }).layer.tool())).toBe('trend-line')
+    expect(await page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings().length)).toBe(0)
+    // 重新来：第一点是新按下的位置，说明被取消的那个点没留下。
+    await send('touchStart', { x: box.x + 400, y: box.y + 150 })
+    await send('touchEnd')
+    await send('touchStart', { x: box.x + 600, y: box.y + 250 })
+    await send('touchEnd')
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings().length))
+      .toBe(1)
+    const [line] = await page.evaluate(() => (window as unknown as { layer: Layer }).layer.drawings())
+    const x0 = await page.evaluate((t) => {
+      const i = window.harness.history.findIndex((bar) => bar.time / 1000 === t)
+      return window.harness.chart!.logicalToCoordinate(i)
+    }, line.points[0].time)
+    expect(Math.abs(x0 - 400)).toBeLessThan(10)
   })
 })
