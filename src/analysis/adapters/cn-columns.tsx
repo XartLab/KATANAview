@@ -24,6 +24,21 @@ import type { TableColumn, TableRow } from '../table-rows'
 
 type Item = { row: TableRow }
 
+/** 一个席位在屏幕上写什么：营业部写简称（没有就写全名），机构、北向按类别写（文字由列的 map 给）。 */
+export const seatChipLabel = (chip: SeatChip, map?: Readonly<Record<string, string>>): string =>
+  chip.kind === 'branch' ? chip.short || chip.seat : (map?.[chip.kind] ?? chip.kind)
+const seatChipAmount = (chip: SeatChip): string => (chip.net === null ? '—' : cnAmountText(chip.net, true))
+/**
+ * 一行里画几个席位：复盘吧龙虎榜的个股行最多列 4 个（84x.cn/t/white?view=lhb，2026-11-29 读，57 行里没有超过 4 个的）。
+ * 多出来的不悄悄丢：后面跟一个「+N」，悬停写出是哪几个；复制与导出仍是全部。
+ */
+export const SEATS_SHOWN = 4
+/** 「+N」那一块上的字。 */
+export const seatMoreText = (hidden: number): string => `+${hidden}`
+/** 小块上的整段字（简称加净额）：画的时候用，量列宽也用，两处对得上。 */
+export const seatChipText = (chip: SeatChip, map?: Readonly<Record<string, string>>): string =>
+  `${seatChipLabel(chip, map)} ${seatChipAmount(chip)}`
+
 const isLimitStatus = (value: string): value is LimitStatusKey =>
   (LIMIT_STATUS_ORDER as readonly string[]).includes(value)
 
@@ -97,9 +112,8 @@ export function cnItemColumn<R extends Item>(
     // 营业部写简称；后面是净额，净买涨色、净卖跌色。照复盘吧龙虎榜个股行的席位一排（2026-11-29 读），它的游资外号我们没有。
     // 复制、导出与读屏拿到的是写全的文字（席位全名与净额），不因为屏幕上写简称就少。
     const chips = (item: R) => parseSeatChips(read(item))
-    const labelOf = (chip: SeatChip) =>
-      chip.kind === 'branch' ? chip.short || chip.seat : (column.map?.[chip.kind] ?? chip.kind)
-    const amount = (chip: SeatChip) => (chip.net === null ? '—' : cnAmountText(chip.net, true))
+    const labelOf = (chip: SeatChip) => seatChipLabel(chip, column.map)
+    const amount = seatChipAmount
     return {
       id: column.key,
       type: 'custom',
@@ -109,8 +123,10 @@ export function cnItemColumn<R extends Item>(
           .join('; '),
       sort: (item) => chips(item).length,
       cell: (item) => {
-        const list = chips(item)
-        if (list.length === 0) return '—'
+        const all = chips(item)
+        if (all.length === 0) return '—'
+        const list = all.slice(0, SEATS_SHOWN)
+        const rest = all.slice(SEATS_SHOWN)
         return (
           <span className="kc-an-seats">
             {list.map((chip, at) => (
@@ -123,6 +139,14 @@ export function cnItemColumn<R extends Item>(
                 {labelOf(chip)} <span className="kc-an-seat-net">{amount(chip)}</span>
               </span>
             ))}
+            {rest.length > 0 ? (
+              <span
+                className="kc-an-badge is-neutral"
+                title={rest.map((chip) => `${chip.seat} ${amount(chip)}`).join('\n')}
+              >
+                {seatMoreText(rest.length)}
+              </span>
+            ) : null}
           </span>
         )
       },

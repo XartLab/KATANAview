@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { cnLabelsFor } from './cn-labels'
-import { cnItemColumn } from './cn-columns'
+import { cnItemColumn, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
+import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
 import type { CnLabels } from '@katana-ui/react/cn'
 import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
 import { symbolMenu } from '@katana-ui/react'
@@ -228,6 +229,19 @@ export function columnWidths(
       return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
     if (column.item === 'badge' || column.item === 'streak' || column.item === 'limitStatus' || column.item === 'board')
       return Math.ceil(Math.max(head, cells + 14) + pad)
+    // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
+    // 一行最多画 SEATS_SHOWN 个加一个「+N」，要一眼看全，放不下由表格横向滚动。
+    if (column.item === 'seats') {
+      let row = 0
+      for (const item of items) {
+        const chips = parseSeatChips(item.row[column.key])
+        const shown = chips.slice(0, SEATS_SHOWN)
+        const more = chips.length > shown.length ? measure(seatMoreText(chips.length - shown.length)) + 16 : 0
+        const width = shown.reduce((total, chip) => total + measure(seatChipText(chip, column.map)) + 20, more)
+        row = Math.max(row, width)
+      }
+      return Math.ceil(Math.max(head, row) + pad)
+    }
     const widest = Math.max(head, cells)
     const isText = !column.format || column.format === 'text'
     const wide = Math.ceil(widest + pad)
