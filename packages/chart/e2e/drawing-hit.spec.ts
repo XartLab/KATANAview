@@ -13,9 +13,23 @@ test.beforeEach(async ({ page }) => {
   await open(page)
   await page.evaluate(() => {
     const chart = window.harness.chart!
-    const layer = window.harness.drawingLayer({ onChange: () => {}, onToolDone: () => {}, timeZone: () => 'UTC' })
+    // 事件流水：单击到了哪、选中怎么变的。个别用例失败时写进报错（CI 上没法回放）。
+    const log: string[] = []
+    const layer = window.harness.drawingLayer({
+      onChange: () => {},
+      onToolDone: () => {},
+      timeZone: () => 'UTC',
+      onSelect: (ids) => log.push(`${Math.round(performance.now())} select ${JSON.stringify(ids)}`),
+    })
     chart.attachPrimitive(layer)
-    chart.subscribeClick((event) => layer.click({ x: event.x, y: event.y }, event.pointer, event.pressMs))
+    chart.subscribeClick((event) => {
+      log.push(
+        `${Math.round(performance.now())} click ${event.x},${event.y} ${event.pointer} ${Math.round(event.pressMs)}ms hovered=${event.hovered}`,
+      )
+      layer.click({ x: event.x, y: event.y }, event.pointer, event.pressMs)
+    })
+    chart.subscribeDblClick((event) => log.push(`${Math.round(performance.now())} dblclick ${event.x},${event.y}`))
+    Object.assign(window, { log })
     chart.subscribeDblClick((event) => layer.doubleClick({ x: event.x, y: event.y }, event.pointer))
     Object.assign(window, { layer })
   })
@@ -166,6 +180,7 @@ test('斐波回撤开着背景：1.618 那一档点得中，两条层级线之�
     ? JSON.stringify({
         box,
         anchors: await anchors(),
+        log: await page.evaluate(() => (window as unknown as { log: string[] }).log),
         hit: await page.evaluate(
           () => (window as unknown as { layer: Layer }).layer.hitTest!(475, 211.8, 'mouse')?.id ?? null,
         ),
