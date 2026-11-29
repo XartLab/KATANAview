@@ -181,9 +181,14 @@ test('斐波回撤开着背景：1.618 那一档点得中，两条层级线之�
         box,
         anchors: await anchors(),
         log: await page.evaluate(() => (window as unknown as { log: string[] }).log),
-        hit: await page.evaluate(
-          () => (window as unknown as { layer: Layer }).layer.hitTest!(475, 211.8, 'mouse')?.id ?? null,
-        ),
+        // 取消选中后，x 在 475 上哪些 y 命中（0.5 一格），看层级线与趋势线的命中带在 CI 里在哪。
+        band: await page.evaluate(() => {
+          const layer = (window as unknown as { layer: Layer }).layer
+          layer.select(null)
+          const ys: number[] = []
+          for (let y = 190; y <= 235; y += 0.5) if (layer.hitTest!(475, y, 'mouse')) ys.push(y)
+          return ys.join(',')
+        }),
       })
     : ''
   expect(picked, scene).toEqual([])
