@@ -26,7 +26,7 @@ detach()
 | `draw(scope)` | 在窗格里画。 |
 | `axisLabels(scope)` | 价格轴上的标签 `{ price, text, title?, background, color? }`，跟别的标签一起让位。 |
 | `autoscale(from, to)` | 要求自动缩放把 `{ low, high }` 包进来；`from` / `to` 是可见的整根序号。 |
-| `hitTest(x, y, pointer?)` | 命中时返回 `{ id, cursor?, drag? }`：决定鼠标样式，事件里的 `hovered` 就是这个 id。坐标相对窗格；`pointer` 是 `'mouse'`（默认）、`'touch'`、`'pen'`，手指与笔的命中范围可以比鼠标宽。给了 `drag: { move(x, y), end(x?, y?), cancel() }` 就能拖：按住挪过 3px 后引擎不再平移图表，把窗格内的指针位置交给 `move`，松手调 `end`（带松手处），Esc 调 `cancel`。`drag` 还可带 `press()`（按下当下调一次）、`releases: true`（这个手势自己就是一次按下到抬起：松手一定调 `end`、没挪过也调，随后的单击事件不发）、`cancelOnSecondFinger: true`（第二根手指按下时调 `cancel`；不论取消与否，所有手指抬起前图表不平移）。 |
+| `hitTest(x, y, pointer?)` | 命中时返回 `{ id, cursor?, drag? }`：决定鼠标样式，事件里的 `hovered` 就是这个 id。坐标相对窗格；`pointer` 是 `'mouse'`（默认）、`'touch'`、`'pen'`，手指与笔的命中范围可以比鼠标宽。给了 `drag: { move(x, y), end(x?, y?), cancel() }` 就能拖：按住挪过 3px 后引擎不再平移图表，把窗格内的指针位置交给 `move`，松手调 `end`（带松手处，不夹进窗格，在价格轴、时间轴上松手会落在窗格外），Esc 调 `cancel`；系统打断（pointercancel）调 `interrupt`（没给就当 `cancel`）。`drag` 还可带 `press()`（按下当下调一次）、`releases: true`（这个手势自己就是一次按下到抬起：松手一定调 `end`、没挪过也调，随后的单击事件不发）、`cancelOnSecondFinger: true`（第二根手指按下时调 `cancel`；不论取消与否，所有手指抬起前图表不平移）。 |
 | `animating(now)` | 还在动就返回 true，引擎续下一帧（顶层的只续上层画布）。 |
 | `attached(host)` / `detached()` | 挂上时拿到 `host.requestUpdate()`，状态变了用它请求重画。 |
 

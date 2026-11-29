@@ -23,10 +23,10 @@
   指针移到按钮上时十字线藏起。导航按钮：缩小 / 放大一次 1.25 倍（跟键盘 Ctrl + ↑ / ↓ 一样）、向左 / 右滚可见宽度的四分之一（补间，连点接着上一次的目标滚）、
   重置（同 `resetView`）。窗格按钮：上移 / 下移（跟相邻的副图换位）、折叠 / 展开、最大化 / 还原；首格不能上移，末格不能下移。
   点按钮时图先改、再发 `PaneChange` 给宿主存；折叠的细条两边的分隔线拖不动，细条上的价格轴不响应。
-- **单击 / 双击**：鼠标拖过 3px 的松手不算单击；手指与笔要按下到抬起挪动不超过 `TAP_SLOP`（10px，lightweight-charts-drawing 0.11.0）且不超过 `TAP_MAX_DURATION`（240ms，同库 0.11.1 的 `tapMaxDuration` 默认值）才算，事件带 `pointer`；坐标轴上不发事件。**中键**点一下发 `subscribeMiddleClick`（松手时的 auxclick，同样 3px 容差、坐标轴上不发），中键不拖图表。
+- **单击 / 双击**：鼠标拖过 3px 的松手不算单击；手指与笔要按下到抬起挪动不超过 `TAP_SLOP`（10px，lightweight-charts-drawing 0.11.0）才算，事件带 `pointer` 与 `pressMs`（按下到抬起的毫秒数；引擎不按时长丢单击，别的订阅者不受影响，画图层自己按 240ms 判长按，常量在 `drawings/interact/constants.ts`）；坐标轴上不发事件。**中键**点一下发 `subscribeMiddleClick`（松手时的 auxclick，同样 3px 容差、坐标轴上不发），中键不拖图表。
 - **拖可画层**（照 TradingView 拖委托线、告警线）：按在命中结果带 `drag` 的可画层上（如开了 `draggable` 的价格线），
   挪过 3px 才算拖，这时不平移图表，指针的位置交给它（限在窗格里）；松手调 `end`，Esc 或指针被打断调 `cancel`。没挪过算单击。
-  带 `releases` 的手势（手指放置绘图点）按下到抬起就是一次：松手一定调 `end`，随后的单击不发；手指拖着可画层时来第二根手指，带 `cancelOnSecondFinger` 的取消，之后到所有手指抬起前图表不平移（这里没有双指缩放，所以只是不动）。
+  带 `releases` 的手势（手指放置绘图点）按下到抬起就是一次：松手一定调 `end`（落在窗格外就不落点），随后的单击不发；pointercancel 调 `interrupt`，只丢这一下；手指拖着可画层时来第二根手指，带 `cancelOnSecondFinger` 的取消，之后到所有手指抬起前图表不平移（这里没有双指缩放，所以只是不动）。
 - **光标**（照 TradingView 的 Cursors，2026-10-10 读自帮助中心 "Drawing tools available on TradingView"）：绘图区里的鼠标指针由
   `crosshair.mode` 定（`src/view/cursors.ts`）。`normal` 是十字线，指针是十字；`hidden` 是帮助中心说的 "The classic arrow without a crosshair"，
   系统箭头；`dot` 是一张 11×11 的 SVG 图片指针（直径 7px 的圆，1.5px 的边，热点在正中，填色取 `colors.crosshairLabelText`、边取
