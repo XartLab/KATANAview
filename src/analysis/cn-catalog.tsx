@@ -102,7 +102,7 @@ const ThemeCardsApi = {
         .strict(),
       hover: HOVER.optional().describe('悬停成员行出小卡的字段'),
       value: DynamicStringListSchema.optional().describe(
-        '点卡脚把题材写进这个路径（{ "path": "/theme" }），别的组件按它筛',
+        '点卡脚把题材写进这个路径（{ "@path": "/theme" }），别的组件按它筛',
       ),
       limit: z.number().int().min(1).max(50).optional().describe('最多几张卡，默认 12'),
     })

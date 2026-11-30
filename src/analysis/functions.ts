@@ -32,7 +32,7 @@ import { sessionStatsRows, type SessionRow } from './pine/session-stats'
 // - 还没到时值是 undefined，组件显示「—」；没连接、取不到时值里带原因（format.ts 的 Unavailable，#442），读数与表格照原样写原因。
 //   不拿样本数据填（决策记录 0005）。计算函数的输入里有原因就原样往下传，读数写的是源头的原因。
 // - 比例一律是小数（0.025 是 2.5%），读数按「百分比」格式显示时再乘 100。
-// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ path: '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
+// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ '@path': '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
 //   上游取数的函数还没到时传进来的是 undefined，A2UI 会拿解析后的参数再校验一遍，必填的会报错。
 
 /** 联动组的通道（#444）：品种是面板实例上的，同组所有面板都跟；板块、交易日是带同步的设置，同组的分析组件跟。 */
@@ -466,7 +466,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'query',
       returnType: 'object',
       description:
-        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }，或绑面板的交易日 { "date": { "path": "/tradeDate" } }），不写或 null 是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
+        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }，或绑面板的交易日 { "date": { "@path": "/tradeDate" } }），不写或 null 是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
       schema: z.object({ dataset: DynamicStringSchema, params: DynamicValueSchema.optional() }),
     },
     (args, _context, abort) => {
@@ -571,7 +571,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'transform',
       returnType: 'object',
       description:
-        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
+        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "@path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
       schema: z.object({
         input: DynamicValueSchema.optional(),
         steps: DynamicValueSchema.optional(),

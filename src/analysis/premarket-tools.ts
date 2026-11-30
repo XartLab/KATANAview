@@ -10,14 +10,14 @@ import type { AnalysisDefinition } from './definition'
 /** 看板里各表显示几行：待定（测量票 #1969），同 ashare-tools.ts 的 BOARD_ROWS 按一屏放得下的行数估；定了以后跟着改。 */
 const ROWS = { auction: 60, announcements: 90 } as const
 
-const DATE = { date: { path: '/tradeDate' } }
+const DATE = { date: { '@path': '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
-  call: 'query',
+  '@call': 'query',
   args: { dataset, ...(params ? { params } : {}) },
 })
-const field = (table: unknown, column: string) => ({ call: 'field', args: { table, column } })
+const field = (table: unknown, column: string) => ({ '@call': 'field', args: { table, column } })
 const transform = (input: unknown, steps: unknown[], params?: unknown) => ({
-  call: 'transform',
+  '@call': 'transform',
   args: { input, steps, ...(params ? { params } : {}) },
 })
 
@@ -98,7 +98,7 @@ export const cnFutures = (): AnalysisDefinition => ({
       id: 'rank',
       component: 'Select',
       label: t`排序`,
-      value: { path: '/params/rank' },
+      value: { '@path': '/params/rank' },
       options: [
         { value: 'changePercent', label: t`今日涨幅` },
         { value: 'change3d', label: t`3 日涨幅` },
@@ -117,7 +117,7 @@ export const cnFutures = (): AnalysisDefinition => ({
             as: 'rankValue',
           },
         ],
-        { path: '/params' },
+        { '@path': '/params' },
       ),
       sortBy: 'rankValue',
       descending: true,
@@ -140,7 +140,7 @@ export const cnFutures = (): AnalysisDefinition => ({
 
 /** 期指持仓：每个合约多空前 20 名的持仓与增减合计，加会员逐名次明细。 */
 export const cnFuturesOI = (): AnalysisDefinition => {
-  const rows = query('cn.futuresOI', { ...DATE, product: { path: '/params/product' } })
+  const rows = query('cn.futuresOI', { ...DATE, product: { '@path': '/params/product' } })
   return {
     title: t`期指持仓`,
     dataModel: { params: { product: 'IF' } },
@@ -150,7 +150,7 @@ export const cnFuturesOI = (): AnalysisDefinition => {
         id: 'product',
         component: 'Select',
         label: t`品种`,
-        value: { path: '/params/product' },
+        value: { '@path': '/params/product' },
         options: [
           { value: 'IF', label: t`沪深 300（IF）` },
           { value: 'IH', label: t`上证 50（IH）` },
@@ -214,7 +214,7 @@ export const cnAnnouncements = (): AnalysisDefinition => ({
       id: 'kind',
       component: 'Select',
       label: t`范围`,
-      value: { path: '/params/kind' },
+      value: { '@path': '/params/kind' },
       options: [
         { value: 'all', label: t`全部公告` },
         { value: 'holdings', label: t`增减持` },
@@ -223,7 +223,7 @@ export const cnAnnouncements = (): AnalysisDefinition => ({
     {
       id: 'table',
       component: 'Table',
-      rows: query('cn.announcements', { ...DATE, kind: { path: '/params/kind' } }),
+      rows: query('cn.announcements', { ...DATE, kind: { '@path': '/params/kind' } }),
       link: 'symbol',
       limit: ROWS.announcements,
       empty: t`这段时间没有公告`,
