@@ -359,7 +359,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
 
   const endDrag = (event: PointerEvent) => {
     // 手指与笔的单击在抬起时自己判，不等浏览器合成的 click：Windows 上的 Chromium 滑动之后紧跟的那一下轻点不发 click
-    // （2026-11-30 在 AU-5090 用 Playwright 自带的 Chromium 实测：一块只有 touch-action:none 的空 div 上也一样，第二下才有），
+    // （2026-11-30 在一台 Windows 机器上用 Playwright 自带的 Chromium 实测：一块只有 touch-action:none 的空 div 上也一样，第二下才有），
     // 真机上就是「滑完点不中图形」。只算一根手指、没第二根按下过、没挪过 TAP_SLOP 的那一下；浏览器随后补来的 click 由 suppressClick 吞掉。
     const tap =
       event.type === 'pointerup' &&
