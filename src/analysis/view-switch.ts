@@ -35,6 +35,10 @@ const VIEW_NAMES: Readonly<Record<string, ReturnType<typeof msg>>> = {
   Calendar: msg`日历`,
   Rating: msg`评级`,
   Sparkline: msg`迷你图`,
+  MarketPulse: msg`市场全景`,
+  ThemeCards: msg`题材卡`,
+  LimitTimeline: msg`涨停时间线`,
+  Sentiment: msg`情绪温度`,
 }
 
 /** 组件在界面上的名字；没登记的原样写组件名。 */
@@ -187,6 +191,16 @@ function datasetsOf(definition: AnalysisDefinition, given: unknown): string[] {
 }
 
 /**
+ * rows 背后的那次 query：rows 就是 query，或是套在一层 transform 里（涨停池要算状态、连板那几列）。
+ * transform 多算出来的列不在数据集说明里，换画法绑字段只看数据集说明的角色，用不到它们；rows 原样带过去，算出来的列还在。
+ */
+function queryOf(rows: unknown): { args: Record<string, unknown> } | null {
+  if (!isObject(rows)) return null
+  if (rows.call === 'transform' && isObject(rows.args)) return queryOf(rows.args.input)
+  return rows.call === 'query' && isObject(rows.args) ? { args: rows.args } : null
+}
+
+/**
  * 这份工具里能换画法的那个数据组件：整份只有一个数据组件、它的 rows 来自一次 query、数据集的说明都查得到且形状一样。
  * 数据集随下拉变的（几个池子）取各数据集都有的字段（名字与角色都一样）：不管下拉选哪个，绑的字段都在。
  */
@@ -194,8 +208,8 @@ function targetOf(definition: AnalysisDefinition, source: ViewSource): Target | 
   const data = definition.components.filter(isDataComponent)
   if (data.length !== 1) return null
   const component = data[0]
-  const rows = component.rows
-  if (!isObject(rows) || rows.call !== 'query' || !isObject(rows.args)) return null
+  const rows = queryOf(component.rows)
+  if (!rows) return null
   const specs = datasetsOf(definition, rows.args.dataset).map(source)
   if (specs.length === 0 || specs.some((spec) => spec === null)) return null
   const found = specs as Pick<DatasetSpec, 'fields' | 'shape'>[]

@@ -62,8 +62,41 @@ export type BoardTile = {
    */
   views?: Record<string, string>
 }
-/** preset：从哪份内置看板来的（名字按它取，跟着界面语言走）；用户改过布局也留着。 */
-export type Board = { preset?: string; tiles: BoardTile[] }
+/**
+ * 看板的一页（#2194「盘前盘中盘后」：盘前、盘中、盘后三页）：id 在这张看板里不重复，页名按它从内置模板里取（pageName，跟着界面语言走）。
+ * 一页就是一整张网格，各页的格子 id 也不重复（格子的输入值、放大状态按格子 id 认）。
+ */
+export type BoardPage = { id: string; tiles: BoardTile[] }
+/**
+ * preset：从哪份内置看板来的（名字按它取，跟着界面语言走）；用户改过布局也留着。
+ * 分页的看板（pages）：tiles 永远是当前这一页的格子，别的代码（网格、适配、改布局的动作）只认 tiles，不知道有分页；
+ * pages 里各页的格子在存之前才由 tiles 回写当前页（syncPages，boardText 调它）。没有 pages 就是一页的看板，跟以前一样。
+ */
+export type Board = { preset?: string; tiles: BoardTile[]; pages?: BoardPage[]; page?: number }
+/**
+ * 一张看板最多几页。待定：没有实测，6 是照复盘吧看盘工作台一个模板最多的页签数（盘前、盘中、盘后三个，留一倍）估的。
+ */
+export const MAX_BOARD_PAGES = 6
+
+/** 分页的看板：当前页的格子写回 pages（别的页原样）。没分页原样返回。 */
+export function syncPages(board: Board): Board {
+  const { pages } = board
+  if (!pages) return board
+  const page = board.page ?? 0
+  return { ...board, pages: pages.map((item, index) => (index === page ? { ...item, tiles: board.tiles } : item)) }
+}
+
+/** 分页的看板里按页号取一页，当成一张一页的看板用（给适配、测试读某一页的布局）；没有这一页返回 null。 */
+export function pageView(board: Board, id: string): Board | null {
+  const page = syncPages(board).pages?.find((item) => item.id === id)
+  return page ? { ...(board.preset ? { preset: board.preset } : {}), tiles: page.tiles } : null
+}
+
+/** 这张看板所有页的所有格子（没分页就是 tiles）。 */
+export const allTiles = (board: Board): BoardTile[] => {
+  const synced = syncPages(board)
+  return synced.pages ? synced.pages.flatMap((item) => item.tiles) : synced.tiles
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -141,9 +174,23 @@ const demote = (board: Board, problems: readonly BoardProblem[]): Board => {
   }
 }
 
+/** 读一组格子：写坏了（不是这种形状、超过上限、格子重名）返回 null；seen 是已经见过的格子 id（跨页也不许重名）。 */
+function parseTiles(value: unknown, seen: Set<string>): BoardTile[] | null {
+  if (!Array.isArray(value) || value.length > MAX_BOARD_TILES) return null
+  const tiles: BoardTile[] = []
+  for (const item of value) {
+    const tile = parseTile(item)
+    if (!tile || seen.has(tile.id)) return null
+    seen.add(tile.id)
+    tiles.push(tile)
+  }
+  return tiles
+}
+
 /**
  * 读面板设置里的布局文本，并报出降级的区域（编辑布局时给人看）。空串是「这个面板不是看板」，返回 null；
  * 写坏了（不是这种形状、格子重名）也返回 null，由面板照实说。区域跟位置对不上的格子降成次级，原因在 problems 里。
+ * 分页的看板（写了 pages）按页读：每页各查一遍区域，tiles 是 page 指的那一页（越界回到第一页）。
  */
 export function readBoard(text: unknown): { board: Board; problems: BoardProblem[] } | null {
   if (typeof text !== 'string' || text === '') return null
@@ -153,16 +200,27 @@ export function readBoard(text: unknown): { board: Board; problems: BoardProblem
   } catch {
     return null
   }
-  if (!isRecord(raw) || !Array.isArray(raw.tiles) || raw.tiles.length > MAX_BOARD_TILES) return null
-  const tiles: BoardTile[] = []
+  if (!isRecord(raw)) return null
+  const preset = isId(raw.preset) ? { preset: raw.preset } : {}
   const seen = new Set<string>()
-  for (const item of raw.tiles) {
-    const tile = parseTile(item)
-    if (!tile || seen.has(tile.id)) return null
-    seen.add(tile.id)
-    tiles.push(tile)
+  if (raw.pages !== undefined) {
+    if (!Array.isArray(raw.pages) || raw.pages.length < 1 || raw.pages.length > MAX_BOARD_PAGES) return null
+    const pages: BoardPage[] = []
+    const problems: BoardProblem[] = []
+    for (const item of raw.pages) {
+      if (!isRecord(item) || !isId(item.id) || pages.some((page) => page.id === item.id)) return null
+      const tiles = parseTiles(item.tiles, seen)
+      if (!tiles) return null
+      const found = checkBoard({ tiles })
+      problems.push(...found)
+      pages.push({ id: item.id, tiles: demote({ tiles }, found).tiles })
+    }
+    const page = isInt(raw.page, 0, pages.length - 1) ? raw.page : 0
+    return { board: { ...preset, tiles: pages[page].tiles, pages, page }, problems }
   }
-  const board: Board = { ...(isId(raw.preset) ? { preset: raw.preset } : {}), tiles }
+  const tiles = parseTiles(raw.tiles, seen)
+  if (!tiles) return null
+  const board: Board = { ...preset, tiles }
   const problems = checkBoard(board)
   return { board: demote(board, problems), problems }
 }
@@ -170,7 +228,13 @@ export function readBoard(text: unknown): { board: Board; problems: BoardProblem
 /** 读面板设置里的布局文本；区域对不上位置的降成次级。 */
 export const parseBoard = (text: unknown): Board | null => readBoard(text)?.board ?? null
 
-export const boardText = (board: Board): string => JSON.stringify(board)
+/** 存进设置的文本。分页的看板写 { preset, page, pages }：当前页的格子先回写进 pages，不再另存一份 tiles。 */
+export const boardText = (board: Board): string => {
+  const synced = syncPages(board)
+  if (!synced.pages) return JSON.stringify(synced)
+  const { tiles: _current, ...rest } = synced
+  return JSON.stringify(rest)
+}
 
 /** 网格有几行：最靠下的那一格的底边；空看板按 1 行。 */
 export const boardRows = (board: Board): number =>
@@ -184,17 +248,17 @@ const overlaps = (tile: BoardTile, x: number, y: number, w: number, h: number): 
   x < tile.x + tile.w && tile.x < x + w && y < tile.y + tile.h && tile.y < y + h
 
 /** 新格子放哪：从上到下、从左到右找第一处不压着别的格子的空位；现有的行里没有就排到最下面另起一行。 */
-function freeSlot(board: Board): { x: number; y: number } {
+function freeSlot(board: Board, w: number, h: number): { x: number; y: number } {
   const rows = board.tiles.length > 0 ? boardRows(board) : 0
-  for (let y = 0; y + NEW_H <= rows; y += 1)
-    for (let x = 0; x + NEW_W <= BOARD_COLS; x += 1)
-      if (!board.tiles.some((tile) => overlaps(tile, x, y, NEW_W, NEW_H))) return { x, y }
+  for (let y = 0; y + h <= rows; y += 1)
+    for (let x = 0; x + w <= BOARD_COLS; x += 1)
+      if (!board.tiles.some((tile) => overlaps(tile, x, y, w, h))) return { x, y }
   return { x: 0, y: rows }
 }
 
 function freshId(board: Board): string {
-  const taken = new Set(board.tiles.map((tile) => tile.id))
-  let n = board.tiles.length + 1
+  const taken = new Set(allTiles(board).map((tile) => tile.id))
+  let n = taken.size + 1
   while (taken.has(`t${n}`)) n += 1
   return `t${n}`
 }
@@ -219,8 +283,8 @@ export const tileMinSize = (tile: BoardTile): { w: number; h: number } =>
 export type BoardAction =
   /** 切到这一格的第几个页签。 */
   | { type: 'activate'; tile: string; index: number }
-  /** 加一个工具：给了 into 就叠进那一格当页签，没给就新开一格。 */
-  | { type: 'add'; tool: string; into?: string }
+  /** 加一个工具：给了 into 就叠进那一格当页签，没给就新开一格；新开的格子给了 size 就按这个大小（列、行），没给是默认的 8 × 6。 */
+  | { type: 'add'; tool: string; into?: string; size?: { w: number; h: number } }
   /** 关掉这一格的第几个页签；只剩一个时整格移除。 */
   | { type: 'close'; tile: string; index: number }
   /** 整格移除。 */
@@ -231,6 +295,8 @@ export type BoardAction =
   | { type: 'params'; tile: string; tool: string; params: string }
   /** 这一格某个工具换画法：view 是组件名；null 是选回原来的（默认），删掉这一项。 */
   | { type: 'view'; tile: string; tool: string; view: string | null }
+  /** 切到第几页（分页的看板；没分页、越界、已经在这一页都原样返回）。 */
+  | { type: 'page'; index: number }
 
 /** 改布局；改不了（没有那一格、格子满了、页签满了、那个工具这一格已经有了）原样返回。 */
 export function applyBoardAction(board: Board, action: BoardAction): Board {
@@ -240,6 +306,12 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
   })
   const find = (id: string) => board.tiles.find((tile) => tile.id === id)
   switch (action.type) {
+    case 'page': {
+      if (!board.pages || !isInt(action.index, 0, board.pages.length - 1) || action.index === (board.page ?? 0))
+        return board
+      const synced = syncPages(board)
+      return { ...synced, page: action.index, tiles: synced.pages![action.index].tiles }
+    }
     case 'activate': {
       const tile = find(action.tile)
       if (!tile || !isInt(action.index, 0, tile.tools.length - 1)) return board
@@ -257,11 +329,16 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
         }))
       }
       if (board.tiles.length >= MAX_BOARD_TILES) return board
-      const slot = freeSlot(board)
-      if (slot.y + NEW_H > MAX_ROWS) return board
+      // 大小不合法（不是整数、出了网格）就用默认的格子，不猜。
+      const size =
+        action.size && isInt(action.size.w, 1, BOARD_COLS) && isInt(action.size.h, 1, MAX_ROWS)
+          ? action.size
+          : { w: NEW_W, h: NEW_H }
+      const slot = freeSlot(board, size.w, size.h)
+      if (slot.y + size.h > MAX_ROWS) return board
       return {
         ...board,
-        tiles: [...board.tiles, { id: freshId(board), ...slot, w: NEW_W, h: NEW_H, tools: [action.tool], active: 0 }],
+        tiles: [...board.tiles, { id: freshId(board), ...slot, ...size, tools: [action.tool], active: 0 }],
       }
     }
     case 'close': {
@@ -331,7 +408,7 @@ export const isBoardPanel = (settings: { board?: unknown; definition?: unknown }
   typeof settings.board === 'string' && settings.board !== '' && !settings.definition
 
 /** 看板里用到的工具编号（不重复）。 */
-export const boardTools = (board: Board): string[] => [...new Set(board.tiles.flatMap((tile) => tile.tools))]
+export const boardTools = (board: Board): string[] => [...new Set(allTiles(board).flatMap((tile) => tile.tools))]
 
 const tile = (
   id: string,
@@ -385,6 +462,8 @@ export type BuiltInBoard = {
   board: Board
   /** 这份模板写进了、但还没接上数据源的块的工具编号（#2271 第 1 条）：看板底下收成一行「还没接上」。 */
   waiting: string[]
+  /** 分页的模板：各页的页号与页名（页名跟着界面语言走，存档里只存页号）；一页的模板没有。 */
+  pages?: { id: string; name: string }[]
 }
 
 /** 还没接数据源的块的工具编号（cn-pending.ts）；接上后换成真工具、编号不变、从这里消失，下一次新建模板就回到格子里。 */
@@ -471,39 +550,44 @@ const builtIn = (
   },
 })
 
-const MASTHEAD = (): BoardTile => tile('masthead', [0, 0, 40, 2], ['cn-market-strip'], 'masthead')
+/**
+ * 分页的内置看板（#2194「盘前盘中盘后」）：每页一张整网格，没接上的块各页各自去掉（liveTiles），「还没接上」是各页合起来的。
+ * 第一页是打开时的当前页。
+ */
+const builtInPaged = (
+  id: string,
+  group: BoardGroup,
+  name: () => string,
+  description: () => string,
+  pages: () => { id: string; name: () => string; tiles: BoardTile[] }[],
+): BuiltInBoard => ({
+  id,
+  group,
+  get name() {
+    return name()
+  },
+  get description() {
+    return description()
+  },
+  get board() {
+    const live = pages().map((page) => ({ id: page.id, tiles: liveTiles(page.tiles, PENDING_TOOLS) }))
+    return { preset: id, tiles: live[0]?.tiles ?? [], pages: live, page: 0 }
+  },
+  get waiting() {
+    return waitingTools(
+      pages().flatMap((page) => page.tiles),
+      PENDING_TOOLS,
+    )
+  },
+  get pages() {
+    return pages().map((page) => ({ id: page.id, name: page.name() }))
+  },
+})
+
+const MASTHEAD = (id = 'masthead'): BoardTile => tile(id, [0, 0, 40, 2], ['cn-market-strip'], 'masthead')
 
 /** 模板的全部（含整份都没接上的）；摆出来的见 BUILT_IN_BOARDS。 */
 export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
-  // ---- 盘前准备：盘前工作台、盘前行情明细表、全市场竞价数据明细、竞价数据统计 ----
-  builtIn(
-    'cn-pre',
-    'pre',
-    () => t`盘前准备`,
-    () => t`开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材`,
-    () => [
-      MASTHEAD(),
-      tile('brief', [0, 2, 10, 11], ['cn-morning-brief'], 'lead'),
-      tile('overseas', [10, 2, 10, 11], ['cn-overseas', 'cn-us-themes']),
-      tile('indices', [20, 2, 10, 11], ['cn-indices']),
-      tile('prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
-      tile('news', [0, 13, 10, 11], ['cn-news']),
-      tile('notices', [10, 13, 10, 11], ['cn-announcements']),
-      tile('auction', [20, 13, 10, 11], ['cn-auction']),
-      tile('themes', [30, 13, 10, 11], ['cn-themes']),
-    ],
-  ),
-  builtIn(
-    'cn-auction-desk',
-    'pre',
-    () => t`集合竞价`,
-    () => t`竞价强度明细与统计，旁边是昨日涨停今日与指数`,
-    () => [
-      tile('auction', [0, 0, 28, 24], ['cn-auction'], 'lead'),
-      tile('prev', [28, 0, 12, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
-      tile('indices', [28, 12, 12, 12], ['cn-indices']),
-    ],
-  ),
   // ---- 盘中盯盘：看盘工作台的三个模板，与盘中动态明细表、快速涨幅、人气榜、题材库与星图、大盘云图、资金流向、情绪恐贪 ----
   // 「A 股盘面」（用户 2026-11-11 认可的看板，#782）：七格三层，一屏看全盘；下面的「综合看盘」是照复盘吧看盘工作台补齐的版本。
   builtIn(
@@ -514,32 +598,89 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => [
       MASTHEAD(),
       tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation'], 'lead'),
-      tile('ladder', [13, 2, 17, 13], ['cn-limit-ladder'], 'lead'),
+      tile('ladder', [13, 2, 17, 13], ['cn-ladder-groups'], 'lead'),
       tile('changes', [30, 2, 10, 22], ['cn-market-changes']),
       tile('breadth', [0, 15, 10, 9], ['cn-market-breadth', 'cn-indices']),
       tile('movers', [10, 15, 10, 9], ['cn-gainers', 'cn-losers']),
       tile('active', [20, 15, 10, 9], ['cn-amount', 'cn-turnover']),
     ],
   ),
-  builtIn(
-    'cn-live',
-    'live',
-    () => t`综合看盘`,
-    () => t`盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动`,
-    // 版式语法的样板（决策记录 0059、issue #2224 的金样例）：报头整宽两行；头条带（题材与板块、连板梯队，各 16 列）占左边 32 列、第 2–12 行，
-    // 它右边不放别的格；边栏最右 8 列通高（最新涨停、龙虎榜、快讯叠成页签）；次级是头条带下面一排四格、每格 8 列。
-    // 去重：报头已有的数（涨平跌、涨停炸板跌停、封板率、成交额、情绪）一屏只出现一次，所以不单放「市场宽度」的读数那一格，
-    // 次级第一格只放涨跌分布柱（#2229：整份「市场宽度」下半截还画涨平跌、成交额、涨停跌停，跟报头重复），分时叠在它后面；
-    // 指数在报头，「A 股指数」也不单放。四格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）。
+  // ---- 复盘：盘前、盘中、盘后三页（#2194）----
+  // 复盘吧「盘前准备」「盘中盯盘」「盘后复盘」三组页面里的核心模板合成一张看板、三个页签：盘前（早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材；
+  // 原来单列的「集合竞价」就是这里的竞价那一格）、盘中（原来的「综合看盘」；原来单列的「盘中动态」里指数在报头、涨停池与炸板池是涨停池工具下拉里的一项、板块排行在题材那一格，所以不再单列）、
+  // 盘后（原来的「盘后复盘」）。每页一整张 40 × 24 的网格，各页的格子 id 带页号前缀（跨页不重名）；没接上的块各页各自去掉，「还没接上」是各页合起来的。
+  // 各格的行列是原来三份模板的，没有重新实测。
+  builtInPaged(
+    'cn-review',
+    'after',
+    () => t`盘前盘中盘后`,
+    () => t`盘前、盘中、盘后三个页签：盘前准备、盘中一屏、盘后复盘各一整屏`,
     () => [
-      MASTHEAD(),
-      tile('themes', [0, 2, 16, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'lead'),
-      tile('ladder', [16, 2, 16, 11], ['cn-limit-ladder'], 'lead'),
-      tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'], 'rail'),
-      tile('breadth', [0, 13, 8, 11], ['cn-breadth-distribution', 'cn-intraday']),
-      tile('broken', [8, 13, 8, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
-      tile('loss', [16, 13, 8, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
-      tile('speed', [24, 13, 8, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
+      {
+        id: 'pre',
+        name: () => t`盘前`,
+        // 盘前：开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材。
+        tiles: [
+          MASTHEAD('pre-masthead'),
+          tile('pre-brief', [0, 2, 10, 11], ['cn-morning-brief'], 'lead'),
+          tile('pre-overseas', [10, 2, 10, 11], ['cn-overseas', 'cn-us-themes']),
+          tile('pre-indices', [20, 2, 10, 11], ['cn-indices']),
+          tile('pre-prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
+          tile('pre-news', [0, 13, 10, 11], ['cn-news']),
+          tile('pre-notices', [10, 13, 10, 11], ['cn-announcements']),
+          tile('pre-auction', [20, 13, 10, 11], ['cn-auction']),
+          tile('pre-themes', [30, 13, 10, 11], ['cn-themes']),
+        ],
+      },
+      {
+        id: 'live',
+        name: () => t`盘中`,
+        // 版式语法的样板（决策记录 0059、issue #2224 的金样例）：报头整宽两行；头条带（题材与板块、连板梯队，各 16 列）占左边 32 列、第 2–12 行，
+        // 它右边不放别的格；边栏最右 8 列通高（最新涨停、龙虎榜、快讯叠成页签）；次级是头条带下面一排四格、每格 8 列。
+        // 去重：报头已有的数（涨平跌、涨停炸板跌停、封板率、成交额、情绪）一屏只出现一次，所以不单放「市场宽度」的读数那一格，
+        // 次级第一格只放涨跌分布柱（#2229），分时叠在它后面；指数在报头，「A 股指数」也不单放。四格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）。
+        tiles: [
+          MASTHEAD('live-masthead'),
+          tile('live-themes', [0, 2, 16, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'lead'),
+          tile('live-ladder', [16, 2, 16, 11], ['cn-ladder-groups'], 'lead'),
+          tile('live-limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'], 'rail'),
+          tile('live-breadth', [0, 13, 8, 11], ['cn-breadth-distribution', 'cn-intraday']),
+          tile('live-broken', [8, 13, 8, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
+          tile('live-loss', [16, 13, 8, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
+          tile('live-speed', [24, 13, 8, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
+        ],
+      },
+      {
+        id: 'after',
+        name: () => t`盘后`,
+        // 盘后：收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件。
+        tiles: [
+          MASTHEAD('after-masthead'),
+          tile('after-recap', [0, 2, 10, 11], ['cn-recap'], 'lead'),
+          tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth']),
+          tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'lead'),
+          tile('after-ladder', [30, 2, 10, 11], ['cn-ladder-groups']),
+          tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),
+          tile('after-loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
+          tile('after-lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
+          tile('after-next', [30, 13, 10, 11], ['cn-next-day', 'cn-futures-oi', 'cn-announcements']),
+        ],
+      },
+    ],
+  ),
+  // 「题材涨停」（#2194）：复盘吧看盘工作台首屏的信息结构（84x.cn/t/live-desk，2026-11-20 读自页面）：上面一条市场全景，中间题材卡，
+  // 下面涨停时间线与连板梯队两个页签。搬的是模块与摆法，样子是 Graphite 的。报头 5 行放得下全景条的大数与读数两行，是 1600×900 下估的，没有逐格实测。
+  builtIn(
+    'cn-theme-limit',
+    'live',
+    () => t`题材涨停`,
+    () => t`上面一条市场全景，中间按题材归并的涨停卡（催化、成员、涨停原因），下面涨停时间线与连板梯队`,
+    () => [
+      tile('pulse', [0, 0, 40, 5], ['cn-market-pulse'], 'masthead'),
+      // 题材卡 7 行、时间线与梯队 12 行：原来题材卡 10 行，模拟行情下卡只有两三行成员，卡下面空了一大块（2026-11-27 在 1600 × 900 看到，
+      // 一行约 33px，两三成员的卡约 160–200px）；真实行情下成员多的卡超出这一格，格子里自己滚，不撑高。
+      tile('themes', [0, 5, 40, 7], ['cn-themes'], 'lead'),
+      tile('flow', [0, 12, 40, 12], ['cn-limit-up-feed', 'cn-limit-ladder']),
     ],
   ),
   builtIn(
@@ -555,7 +696,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('limitUp', [10, 9, 10, 8], ['cn-limit-up-feed', 'cn-resealed', 'cn-limit-pools'], 'lead'),
       tile('attention', [20, 9, 10, 8], ['cn-popularity', 'cn-soaring', 'cn-themes']),
       tile('news', [30, 9, 10, 15], ['cn-news', 'cn-market-changes']),
-      tile('ladder', [0, 17, 10, 7], ['cn-limit-ladder']),
+      tile('ladder', [0, 17, 10, 7], ['cn-ladder-groups']),
       tile('rank', [10, 17, 10, 7], ['cn-board-rank']),
       tile('speed', [20, 17, 10, 7], ['cn-speed-up', 'cn-speed-down']),
     ],
@@ -571,20 +712,6 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('flow', [26, 2, 14, 8], ['cn-fund-flow']),
       tile('themes', [0, 10, 16, 14], ['cn-themes'], 'lead'),
       tile('feed', [16, 10, 24, 14], ['cn-limit-up-feed'], 'lead'),
-    ],
-  ),
-  builtIn(
-    'cn-session',
-    'live',
-    () => t`盘中动态`,
-    () => t`盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池`,
-    () => [
-      MASTHEAD(),
-      tile('indices', [0, 2, 10, 11], ['cn-indices']),
-      tile('breadth', [10, 2, 10, 11], ['cn-market-breadth']),
-      tile('pool', [20, 2, 20, 11], ['cn-limit-pools'], 'lead'),
-      tile('rank', [0, 13, 20, 11], ['cn-board-rank']),
-      tile('broken', [20, 13, 20, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
     ],
   ),
   builtIn(
@@ -658,31 +785,13 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
   ),
   // ---- 盘后复盘：盘后工作台、盘后总结明细表、复盘总览、A 股每日复盘、涨停与连板的几页、龙虎榜两页、情绪数据、区间与汇总、全球指数、多股同屏 ----
   builtIn(
-    'cn-after',
-    'after',
-    () => t`盘后复盘`,
-    () =>
-      t`收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件`,
-    () => [
-      MASTHEAD(),
-      tile('recap', [0, 2, 10, 11], ['cn-recap'], 'lead'),
-      tile('breadth', [10, 2, 10, 11], ['cn-market-breadth']),
-      tile('themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'lead'),
-      tile('ladder', [30, 2, 10, 11], ['cn-limit-ladder']),
-      tile('pool', [0, 13, 10, 11], ['cn-limit-pools']),
-      tile('loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
-      tile('lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
-      tile('next', [30, 13, 10, 11], ['cn-next-day', 'cn-futures-oi', 'cn-announcements']),
-    ],
-  ),
-  builtIn(
     'cn-limit-up-review',
     'after',
     () => t`涨停复盘`,
     () => t`连板梯队、风口题材、涨停池与回封、涨停时间流带原因`,
     () => [
       MASTHEAD(),
-      tile('ladder', [0, 2, 12, 22], ['cn-limit-ladder'], 'lead'),
+      tile('ladder', [0, 2, 12, 22], ['cn-ladder-groups'], 'lead'),
       tile('themes', [12, 2, 12, 11], ['cn-themes']),
       tile('pool', [12, 13, 12, 11], ['cn-limit-pools', 'cn-resealed']),
       tile('feed', [24, 2, 16, 22], ['cn-limit-up-feed']),
@@ -782,6 +891,13 @@ export function boardWaiting(board: Board): string[] {
   if (!authored) return []
   const present = new Set(boardTools(board))
   return authored.waiting.filter((id) => !present.has(id))
+}
+
+/** 第几页的页名：从内置分页模板来的用模板里的名字（跟着界面语言），别的叫「第 n 页」。 */
+export function pageName(board: Board, index: number): string {
+  const id = board.pages?.[index]?.id
+  const found = BUILT_IN_BOARDS.find((item) => item.id === board.preset)?.pages?.find((page) => page.id === id)
+  return found?.name ?? t`第 ${index + 1} 页`
 }
 
 /** 看板的名字：从内置看板来的用它的名字，别的叫「看板」。 */

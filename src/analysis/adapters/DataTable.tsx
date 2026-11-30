@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
+import { cnLabelsFor } from './cn-labels'
+import { cnItemColumn } from './cn-columns'
+import type { CnLabels } from '@katana-ui/react/cn'
 import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
 import { symbolMenu } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
@@ -11,7 +14,7 @@ import { StaleNote } from '../../ui/StaleNote'
 import { ReasonText } from '../../ui/ReasonText'
 import type { Problem } from '../../i18n/problem'
 import { formatValue, plainText, type Stale } from '../format'
-import { columnScale, type CellPick, type TableColumn, type TableRow } from '../table-rows'
+import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 
 /** 表里的一节：表格是一节（按日分组时每天一节），分组列表每组两节（正常的、淡的）。 */
 export type TableSection = {
@@ -36,6 +39,8 @@ function gridColumns(
   scales: ReadonlyMap<string, number>,
   pick: CellPick | undefined,
   zone: DisplayZone,
+  cn: boolean,
+  labels: CnLabels,
 ): GridColumn<Item>[] {
   return columns.map((column): GridColumn<Item> => {
     const read = (item: Item) => item.row[column.key]
@@ -57,6 +62,8 @@ function gridColumns(
         </button>
       )
     }
+    const market = cnItemColumn<Item>(column, labels, linked)
+    if (market) return market
     if (column.item === 'badge')
       return {
         id: column.key,
@@ -88,22 +95,33 @@ function gridColumns(
     const format = column.format
     const shown = (item: Item) => {
       const value = read(item)
-      const cell = formatValue(value, format, { digits: column.digits, signed: column.signed, zone })
+      const cell = formatValue(value, format, { digits: column.digits, signed: column.signed, zone, cn })
       const unit = column.unitKey ? item.row[column.unitKey] : undefined
       return { cell, text: typeof value === 'number' && typeof unit === 'string' ? `${cell.text}${unit}` : cell.text }
     }
-    const toneFor = (item: Item) =>
-      column.toneVs ? toneOf(read(item), item.row[column.toneVs]) : shown(item).cell.tone
     const number = (item: Item) => {
       const value = read(item)
       return typeof value === 'number' && Number.isFinite(value) ? value : null
     }
+    // 规则上色（column.rules）在最前：第一条满足的规则定色调，没有规则命中再按 toneVs 或数的正负。
+    const toneFor = (item: Item) =>
+      ruleFor(column.rules, number(item))?.tone ??
+      (column.toneVs ? toneOf(read(item), item.row[column.toneVs]) : shown(item).cell.tone)
+    const filled = column.rules?.some((rule) => rule.fill)
     const base: GridColumn<Item> = {
       id: column.key,
       type: 'number',
       text: (item) => shown(item).text,
       sort: (item) => number(item) ?? undefined,
       tone: toneFor,
+      ...(filled
+        ? {
+            fill: (item: Item) => {
+              const rule = ruleFor(column.rules, number(item))
+              return rule?.fill && rule.tone !== 'muted' ? rule.tone : undefined
+            },
+          }
+        : {}),
     }
     if (column.item === 'bar')
       return {
@@ -208,7 +226,8 @@ export function columnWidths(
     // 条形列：数字最少占 7 个字符宽（kc-an-cell-num），条在它左边。
     if (column.item === 'bar' || column.item === 'centerBar')
       return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
-    if (column.item === 'badge') return Math.ceil(Math.max(head, cells + 14) + pad)
+    if (column.item === 'badge' || column.item === 'streak' || column.item === 'limitStatus' || column.item === 'board')
+      return Math.ceil(Math.max(head, cells + 14) + pad)
     const widest = Math.max(head, cells)
     const isText = !column.format || column.format === 'text'
     const wide = Math.ceil(widest + pad)
@@ -233,6 +252,7 @@ export function DataTable({
   className,
   headOnly,
   exchangeZone,
+  cn = false,
 }: {
   columns: readonly TableColumn[]
   sections: readonly TableSection[]
@@ -247,8 +267,11 @@ export function DataTable({
   headOnly?: boolean
   /** 这张表的钟点属于哪个交易所时区（TableData.exchangeZone）：时刻列默认按它写，全局显示时区选了别的才听全局的。 */
   exchangeZone?: string | null
+  /** 这张表是 A 股的数据集（TableData.cn）：金额与紧凑写法写成万 / 亿。 */
+  cn?: boolean
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
+  const labels = cnLabelsFor(i18n.locale)
   // 显示时区变了要重画时间（决策记录 0023）。
   const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const density = useTableDensity()
@@ -258,15 +281,15 @@ export function DataTable({
     .filter((column) => column.item === 'centerBar')
     .map((column) => `${column.key}:${columnScale(all, column.key)}`)
     .join()
-  /* oxlint-disable react-hooks/exhaustive-deps -- key 与 scalesKey 就是 columns 与 all 的内容；对象每次渲染都是新的，列对象要稳定（DataGrid 的约定） */
+  /* oxlint-disable react-hooks/exhaustive-deps -- key 与 scalesKey 就是 columns 与 all 的内容；labels 按语言取、同一语言是同一个对象；对象每次渲染都是新的，列对象要稳定（DataGrid 的约定） */
   const grid = useMemo(() => {
     const scales = new Map(
       columns
         .filter((column) => column.item === 'centerBar')
         .map((column) => [column.key, columnScale(all, column.key)]),
     )
-    return gridColumns(columns, scales, pick, zone)
-  }, [key, scalesKey, pick, zone])
+    return gridColumns(columns, scales, pick, zone, cn, labels)
+  }, [key, scalesKey, pick, zone, cn, labels])
   /* oxlint-enable react-hooks/exhaustive-deps */
   const widths = columnWidths(
     columns,

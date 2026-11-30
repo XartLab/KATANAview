@@ -44,6 +44,11 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Feed: ['event'],
   Timeline: ['event'],
   Calendar: ['event'],
+  // A 股件（#2194）：要的是字段角色推不出的东西（题材与成员两张表、封板时刻、涨停原因），view-switch.ts 的 BINDERS 不登记它们，所以不进「换个画法」的候选。
+  MarketPulse: 'value',
+  Sentiment: 'value',
+  ThemeCards: ['table'],
+  LimitTimeline: ['table'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

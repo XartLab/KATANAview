@@ -37,7 +37,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
   test.setTimeout(180_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  const ladder = tile(page, '涨停梯队')
+  const ladder = tile(page, '连板梯队')
 
   await test.step('1. 新建「A 股」工作区。', async () => {
     // 模拟行情的 A 股数据都在 2026-09-30（周三）收盘后：车道和浏览器的时钟先拨到那天晚上，再打开应用。
@@ -59,15 +59,15 @@ test('J10 A 股盘面', async ({ page, lane }) => {
   })
 
   await test.step('2. 一屏看到指数、涨跌分布、涨停梯队、板块、榜单。', async () => {
-    const names = ['市场状态', '热门板块', '涨停梯队', '盘中异动', '市场宽度', '涨幅榜', '成交额榜']
+    const names = ['市场状态', '热门板块', '连板梯队', '盘中异动', '市场宽度', '涨幅榜', '成交额榜']
     for (const name of names) await expect(tile(page, name)).toBeVisible()
     // 指数：顶上一条市场状态，上证指数有点位；市场宽度那一格的第二个页签是九只指数的表。
     const strip = tile(page, '市场状态')
     await expect(strip.getByText('上证指数')).toBeVisible({ timeout: 30_000 })
     await expect(strip.locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
-    // 涨跌分布：涨平跌家数三段，十一档的柱，柱顶都是家数。
+    // 涨跌分布：市场全景条里的涨平跌家数，十一档的柱，柱顶都是家数（#2194）。
     const breadth = tile(page, '市场宽度')
-    await expect(breadth.getByText(/^上涨\s*1,950/).first()).toBeVisible()
+    await expect(breadth.locator('[data-slot="pulse-count"]').first()).toContainText(/上涨\s*1,950/)
     await expect(breadth.locator('[data-slot="distribution-bin"]')).toHaveCount(11)
     // 涨停梯队：最高 3 板，晋级写着几只里晋级几只，各板块的票都在。
     await expect(ladder.getByText('3 板')).toBeVisible()
@@ -112,7 +112,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
 test.fixme('J10 第 4 步起：换交易日只换了涨停梯队与情绪，指数、涨跌分布、板块、榜单仍是当天的数 #2167', async ({
   page,
 }) => {
-  const ladder = tile(page, '涨停梯队')
+  const ladder = tile(page, '连板梯队')
 
   await test.step('4. 换交易日，整屏一起换。', async () => {
     await fillDateTime(page.locator('.kc-pane').first(), '交易日的日期', '2026-09-29')

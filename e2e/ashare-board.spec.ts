@@ -73,7 +73,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   const tiles = board(page).locator('.kc-board-tile')
   await expect(tiles).toHaveCount(7)
   // 七格：顶上的市场状态，中间板块与涨停梯队，右边盘中异动，下面三格（页签里有第二个工具）。
-  const names = ['市场状态', '热门板块', '涨停梯队', '盘中异动', '市场宽度', '涨幅榜', '成交额榜']
+  const names = ['市场状态', '热门板块', '连板梯队', '盘中异动', '市场宽度', '涨幅榜', '成交额榜']
   for (const name of names) await expect(tile(page, name)).toBeVisible()
   await expect(tiles.locator('.kc-board-tile-index')).toHaveText(['01', '02', '03', '04', '05', '06'])
 
@@ -81,7 +81,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tile(page, '市场状态').getByText('上证指数')).toBeVisible({ timeout: 30_000 })
   await expect(tile(page, '市场状态').locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
   await expect(tile(page, '热门板块').getByText('模拟概念 A')).toBeVisible()
-  const ladder = tile(page, '涨停梯队')
+  const ladder = tile(page, '连板梯队')
   await expect(ladder.getByText('模拟沪主板')).toBeVisible()
   await expect(ladder.getByText('模拟创业板')).toBeVisible()
   await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible()
@@ -124,14 +124,14 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   )
   await tile(page, '题材轮动').getByRole('tab', { name: '热门板块' }).click()
 
+  // 题材热点是题材卡（#2194）：一个题材一张卡，写涨停家数与最高板，卡里是涨停成员。
   await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
   const themes = tile(page, '题材热点')
-  await expect(themes.locator('[data-row]').first().locator('[data-col]')).toHaveText([
-    '模拟题材 A',
-    '2',
-    '3',
-    '模拟沪主板',
-  ])
+  const firstCard = themes.locator('[data-slot="theme-card"]').first()
+  await expect(firstCard).toContainText('模拟题材 A')
+  await expect(firstCard.locator('[data-slot="theme-count"]')).toHaveText('2涨停')
+  await expect(firstCard.locator('[data-slot="theme-board"]')).toHaveText('3板')
+  await expect(firstCard.locator('[data-slot="theme-member"]').first()).toContainText('模拟')
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
   await expect(ladder.getByText('3 板')).toBeVisible()
   await expect(ladder.getByText('晋级 1/1')).toBeVisible()
@@ -145,19 +145,14 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('模拟创业板')).toBeVisible()
   await expect(ladder.locator('.kc-board-idle, .kc-board-lack')).toHaveCount(0)
   await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
-  await expect(themes.locator('[data-row]').first().locator('[data-col]')).toHaveText([
-    '模拟题材 A',
-    '2',
-    '2',
-    '模拟沪主板',
-  ])
+  await expect(firstCard.locator('[data-slot="theme-board"]')).toHaveText('2板')
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
   // 只有当天行情的格（市场宽度）不装成往日：照旧是当天的数，数据时间写着 9 月 30 日。
   await expect(tile(page, '市场宽度').getByText('2026-09-30')).toBeVisible()
   // 来源在看板头上写一次（点阵字，各格同源就不重复，#2271）；长说明在格头的信息按钮里；模拟源的指数名、领涨股都是 A 股的中文名。
   await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
   await expect(ladder.locator('.kc-board-source')).toHaveCount(0)
-  await expect(ladder.getByRole('button', { name: '「涨停梯队」的说明' })).toBeVisible()
+  await expect(ladder.getByRole('button', { name: '「连板梯队」的说明' })).toBeVisible()
   await expect(tile(page, '热门板块').getByText('模拟沪主板')).toBeVisible()
   await expect(tile(page, '热门板块').getByText(/USDT/)).toHaveCount(0)
 
@@ -195,13 +190,85 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   expect(errors).toEqual([])
 })
 
-// 同一份数据换画法（issue #2225，决策记录 0058「落地」第 2 步）：「综合看盘」里炸板的涨停池从表格换成条形榜，再换回默认，选了刷新后还在；
+// 「题材涨停」首屏（#2194）：上面市场全景条，中间题材卡，下面涨停时间线与连板梯队两个页签。走用户的路：新建 › 从模板新建 › 题材涨停，
+// 看每块有数、悬停题材卡成员出涨停原因小卡、切到梯队页签。
+test('从模板新建「题材涨停」：全景条、题材卡、涨停时间线有数，悬停成员出涨停原因，梯队在第二个页签', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openBoard(page, '题材涨停')
+  await expect(tile(page, '市场全景')).toBeVisible()
+  await expect(tile(page, '题材热点')).toBeVisible()
+  await expect(tile(page, '最新涨停')).toBeVisible()
+  // 全景条：五个大数是家数，没有来源的读数写「—」不写 0。
+  const pulse = tile(page, '市场全景').locator('[data-slot="market-pulse"]')
+  await expect(pulse.locator('[data-slot="pulse-count"]')).toHaveCount(5, { timeout: 30_000 })
+  await expect(pulse.locator('[data-slot="pulse-reading"]').filter({ hasText: '主力净流入' })).toContainText('—')
+  // 题材卡：一个题材一张卡，成员是涨停票；悬停成员出小卡，写涨停原因与封单额（万 / 亿），移开就收。
+  const card = tile(page, '题材热点').locator('[data-slot="theme-card"]').first()
+  await expect(card).toContainText('模拟题材 A')
+  // 成员右边是连板（首板、3板），不是一排「—」；分布柱的档名不被省略号截掉（区间档上下两行写两端）。
+  await expect(card.locator('[data-slot="theme-member"]')).toContainText(['首板', '3板'])
+  await expect(tile(page, '市场全景').locator('.kc-an-bin').first()).toBeVisible()
+  const member = card.locator('[data-slot="theme-member"]').first()
+  await member.hover()
+  const hover = page.locator('.kc-an-hovercard')
+  await expect(hover).toContainText('涨停原因')
+  await expect(hover).toContainText('模拟题材 A')
+  await expect(hover).toContainText(/封单额\s*[\d.,]+[万亿]/)
+  await page.mouse.move(0, 0)
+  await expect(hover).toHaveCount(0)
+  // 涨停时间线是蛇形时刻轴，按封板的分钟聚合；第二个页签是连板梯队。
+  await expect(tile(page, '最新涨停').locator('[data-slot="limit-up-timeline"]')).toBeVisible()
+  await tile(page, '最新涨停').getByRole('tab', { name: '涨停梯队' }).click()
+  await expect(tile(page, '涨停梯队').getByText('模拟沪主板')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+// 「盘前盘中盘后」（#2194）：一张看板、三个页签，盘前、盘中、盘后；原来分开的几份模板合进来了。选的页刷新后还在（存在看板布局里）。
+test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个页签各一整屏，选的页刷新后保持', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openBoard(page, '盘前盘中盘后')
+  const pages = board(page).getByRole('tablist', { name: '看板的页' })
+  await expect(pages.getByRole('tab')).toHaveText(['盘前', '盘中', '盘后'])
+  await expect(pages.getByRole('tab', { name: '盘前' })).toHaveAttribute('aria-selected', 'true')
+  await expect(tile(page, '早报')).toBeVisible()
+  await expect(tile(page, '连板梯队')).toHaveCount(0)
+
+  await pages.getByRole('tab', { name: '盘中', exact: true }).click()
+  await expect(pages.getByRole('tab', { name: '盘中', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(tile(page, '连板梯队')).toBeVisible()
+  // 报头（市场状态）已有封板率与最高连板，梯队那格不再画一遍；晋级率几项还在（0059 同屏不重复）。
+  await expect(tile(page, '连板梯队')).not.toContainText('封板率')
+  await expect(tile(page, '连板梯队')).not.toContainText('最高板')
+  await expect(tile(page, '连板梯队')).toContainText('1 进 2 晋级率')
+  await expect(tile(page, '早报')).toHaveCount(0)
+
+  await pages.getByRole('tab', { name: '盘后' }).click()
+  await expect(tile(page, '复盘总结')).toBeVisible()
+  await expect(tile(page, '市场宽度')).toBeVisible()
+  // 刷新后还在盘后这一页。
+  await page.reload()
+  await expect(
+    board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘后' }),
+  ).toHaveAttribute('aria-selected', 'true', { timeout: 40_000 })
+  await expect(tile(page, '复盘总结')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+// 同一份数据换画法（issue #2225，决策记录 0058「落地」第 2 步）：「盘前盘中盘后」盘中页里炸板的涨停池从表格换成条形榜，再换回默认，选了刷新后还在；
 // 快讯从消息流换成时间线。走用户的路：指到格头点「画法」，从下拉里选。
 test('看板换画法：涨停池表格换成条形榜再换回，刷新后保持；快讯换成时间线', async ({ page }) => {
   test.setTimeout(180_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await openBoard(page, '综合看盘')
+  await openBoard(page, '盘前盘中盘后')
+  // 盘中一页：原来的「综合看盘」（#2194 合进「盘前盘中盘后」的页签）。
+  await page.getByRole('tab', { name: '盘中', exact: true }).click()
 
   // 炸板的涨停池：这一格叠着「涨停池」与「回封」两个页签，当前是涨停池（预选炸板池）。
   const pool = board(page).locator('.kc-board-tile', { has: page.getByRole('tab', { name: '回封' }) })
@@ -260,7 +327,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(rail.locator('.k-tl-marker').first()).toHaveAccessibleName(/模拟快讯/)
   // 只换了这一个页签：切到别的页签，它自己的画法不受影响；回到大盘直播还是时间线。
   await rail.getByRole('tab', { name: '最新涨停' }).click()
-  await expect(rail.locator('.kc-an-feed li').first()).toBeVisible()
+  await expect(rail.locator('[data-slot="limit-up-timeline"]')).toBeVisible()
   await rail.getByRole('tab', { name: '大盘直播' }).click()
   await expect(rail.getByRole('region', { name: '大盘直播' })).toBeVisible()
   expect(errors).toEqual([])

@@ -31,6 +31,7 @@ import {
   CELL_CHANNELS,
   CELL_ITEMS,
   filterRows,
+  RULE_TONES,
   tableData,
   type CellPick,
   type TableData,
@@ -75,6 +76,7 @@ import { StackView } from './views/StackView'
 import { TableLoading } from './views/TableLoading'
 import { DataTable, daySections } from './adapters/DataTable'
 import { TextView } from './views/TextView'
+import { createCnComponents } from './cn-catalog'
 
 // 分析组件的目录 katana（决策记录 0011）：渲染端只认这里的组件与函数。组件用我们的 UI 件画；
 // 不放图片、链接、网页、iframe，没有下单动作。同一份目录也生成给 Agent 看的说明（describe 是写给它的）。
@@ -87,7 +89,7 @@ export const CATALOG_ID = 'katanaview/analysis/v0'
 const format = z
   .enum(VALUE_FORMATS)
   .describe(
-    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分、datetime 月-日 时:分（跨天的时刻）',
+    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M；取的是 A 股 cn.* 数据集的表时写成万 / 亿）、cnAmount A 股金额（1.23亿、4,567万，A 股的金额与读数用它）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分、datetime 月-日 时:分（跨天的时刻）',
   )
 
 const ColumnApi = {
@@ -174,7 +176,7 @@ const HeadlineApi = {
   schema: z
     .object({
       parts: DynamicValueSchema.describe(
-        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|compact|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
+        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|compact|cnAmount|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
       ),
       cite: CITE.optional(),
     })
@@ -212,7 +214,7 @@ const ColumnSchema = z
       .enum(CELL_ITEMS)
       .optional()
       .describe(
-        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）',
+        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）',
       ),
     tones: z
       .record(z.enum(BADGE_TONES))
@@ -223,6 +225,23 @@ const ColumnSchema = z
     unitKey: z.string().optional().describe('数后接这一行哪个字段当单位（4.3 接 % 写成 4.3%）'),
     toneVs: z.string().optional().describe('跟这一行哪个字段比：大涨色、小跌色（公布值比预期）'),
     channel: z.enum(CELL_CHANNELS).optional().describe('点这一格把值写进联动通道（题材列写 sector）'),
+    nameKey: z.string().optional().describe('board 列：用哪个字段的名字认 ST'),
+    rules: z
+      .array(
+        z
+          .object({
+            gt: z.number().optional().describe('大于'),
+            gte: z.number().optional().describe('大于等于'),
+            lt: z.number().optional().describe('小于'),
+            lte: z.number().optional().describe('小于等于'),
+            tone: z.enum(RULE_TONES).describe('色调（不收色值）'),
+            fill: z.boolean().optional().describe('整格铺底色'),
+          })
+          .strict(),
+      )
+      .max(6)
+      .optional()
+      .describe('规则上色：第一条满足的生效，如 { "gte": 1e8, "tone": "up" }'),
   })
   .strict()
 
@@ -931,6 +950,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             stale={data.stale}
             exchangeZone={data.exchangeZone}
+            cn={data.cn}
             onRow={linkTo(link, props.linkAs)}
             rowLabel={linkLabel(i18n, link, props.linkAs)}
             pick={pick}
@@ -956,6 +976,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           mutedLabel={props.mutedLabel}
           reason={data.reason}
           exchangeZone={data.exchangeZone}
+          cn={data.cn}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
           pick={pick}
@@ -1166,6 +1187,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           groups={props.groups ?? []}
           limit={props.limit}
           reason={data.reason}
+          cn={data.cn}
           onRow={linkTo(props.link, props.linkAs)}
         />
       )
@@ -1317,6 +1339,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         />
       )
     }),
+    // A 股的四个件（MarketPulse、ThemeCards、LimitTimeline、Sentiment，#2194）：登记与实现在 cn-catalog.tsx。
+    ...createCnComponents(env),
   ]
   return new Catalog(CATALOG_ID, 'v1.0', components, createFunctions(env))
 }

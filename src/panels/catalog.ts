@@ -405,7 +405,17 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-breadth.reference',
-            message: 'KATANA 内置分析工具 · 主要指数、涨跌家数、涨跌幅分布、情绪分（功能参照 tick-stock-panel 看板）',
+            message: 'KATANA 内置分析工具 · 主要指数、市场全景条、情绪分与六个维度（功能参照 tick-stock-panel 看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-pulse.title', message: '市场全景' }),
+        'cn-market-pulse',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-pulse.reference',
+            message:
+              'KATANA 内置分析工具 · 涨跌家数、涨停炸板跌停、最高板、成交额与涨跌分布合成一条（信息结构参照复盘吧看盘工作台首屏）',
           }),
       ),
       cnTool(
@@ -433,6 +443,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-limit-ladder.reference',
             message: 'KATANA 内置分析工具 · 按连板数分组的涨停股（功能参照 tick-stock-panel 连板梯队）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-ladder-groups.title', message: '连板梯队' }),
+        'cn-ladder-groups',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-ladder-groups.reference',
+            message: 'KATANA 内置分析工具 · 涨停梯队不画最高板与封板率（报头已有这两个数的看板用）',
           }),
       ),
       cnTool(
