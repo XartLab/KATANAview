@@ -2847,6 +2847,11 @@ msgstr "KATANA built-in tool · top 50 gainers across the market (after the tick
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-quotes.reference"
+msgstr "KATANA built-in analysis tool · one whole-market quote table with selectable sort column and exchange (columns follow the TradingView screener overview)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-losers.reference"
 msgstr "KATANA built-in tool · top 50 losers across the market (after the tick-stock-panel dashboard)"
 
@@ -2889,6 +2894,11 @@ msgstr "KATANA built-in analysis tool · today's market-wide change distribution
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-new-high.reference"
 msgstr "Built-in KATANA analysis tool · stocks whose close today is a 100-trading-day high (modelled on the reference site’s 100-day highs; computed from the local all-market daily bars)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-fear-greed.reference"
+msgstr "KATANA built-in analysis tool · the sentiment score read as fear and greed, with level and six dimensions (method from tick-stock-panel)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3899,6 +3909,10 @@ msgstr "Context"
 msgid "上个月"
 msgstr "Previous month"
 
+#: src/analysis/ashare-tools.ts
+msgid "上交所"
+msgstr "Shanghai"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.sse.name"
@@ -4543,6 +4557,7 @@ msgid "service.trading.store.unreadable"
 msgstr "The trading store cannot be read: {detail}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/ashare-tools.ts
 #: src/connections/connection-view.ts
 #: src/shell/SymbolSearch.tsx
 #: src/time/zone.ts
@@ -4746,6 +4761,10 @@ msgstr "Still loading"
 msgid "仍在加载 · {source}"
 msgstr "Still loading · {source}"
 
+#: src/analysis/ashare-tools.ts
+msgid "从低到高"
+msgstr "Low to high"
+
 #. placeholder {0}: row.instrument.ref
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -4772,6 +4791,10 @@ msgstr "New from template"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "New from template…"
+
+#: src/analysis/ashare-tools.ts
+msgid "从高到低"
+msgstr "High to low"
 
 #: src/shell/AccountSummary.tsx
 msgid "仓位"
@@ -5270,6 +5293,10 @@ msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
 msgid "全屏"
 msgstr "Full screen"
 
+#: src/analysis/ashare-tools.ts
+msgid "全市场快照按选的列排，只列前 50 行；排序列没有数的票不列。行业、地域这一版快照里没有。"
+msgstr "The whole-market snapshot sorted by the chosen column, top 50 rows only; stocks with no value in the sort column are left out. This snapshot has no industry or region."
+
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
 msgid "全市场按成交额从高到低的前 {0} 只，点一行联动"
@@ -5293,6 +5320,10 @@ msgstr "The top {0} stocks across the market by change, highest first. Click a r
 #: src/analysis/cn-pending.ts
 msgid "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
 msgstr "All-market daily bars now exist, but only the latest 260 trading days (about a year) are kept, so there is nothing to archive by year; how far back “historical” goes and where the themes for archiving by theme come from are not decided yet (TBD)."
+
+#: src/analysis/ashare-tools.ts
+msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
+msgstr "One table of whole-market quotes: sort by change, turnover, turnover rate, volume ratio or market cap, optionally one exchange; click a row to link"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "全球"
@@ -6301,6 +6332,7 @@ msgstr "BJ"
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
 msgstr "BSE"
@@ -9488,7 +9520,12 @@ msgstr "Market cap"
 msgid "总权益（美元）"
 msgstr "Total equity (USD)"
 
-#: src/analysis/cn-pending.ts
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-fear-greed.title"
+msgstr "Fear & greed"
+
+#: src/analysis/ashare-tools.ts
 msgid "恐贪指数"
 msgstr "Fear and greed index"
 
@@ -9545,6 +9582,10 @@ msgstr ""
 #: src/connections/dataset-names.ts
 msgid "情绪分"
 msgstr ""
+
+#: src/analysis/ashare-tools.ts
+msgid "情绪总分当恐贪读数（0 恐慌、100 贪婪），带档位与指数、赚钱、资金、投机、抗跌、主线六个维度"
+msgstr "The sentiment score read as fear and greed (0 fear, 100 greed), with its level and six dimensions: index, profit, money, speculation, resilience, mainline"
 
 #: src/analysis/board.ts
 msgid "情绪恐贪"
@@ -9608,6 +9649,10 @@ msgstr "Trade ID"
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.accountMissing"
 msgstr "The account of the trade does not exist"
+
+#: src/analysis/ashare-tools.ts
+msgid "成交量"
+msgstr "Volume"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10118,6 +10163,7 @@ msgstr "Authorization token"
 msgid "排名"
 msgstr ""
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "排序"
 msgstr "Sort"
@@ -12050,6 +12096,10 @@ msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
 msgid "模板要有 name 和 layout"
 msgstr "A template needs a name and a layout"
 
+#: src/analysis/ashare-tools.ts
+msgid "次序"
+msgstr "Order"
+
 #: src/analysis/premarket-tools.ts
 msgid "欧非"
 msgstr "EMEA"
@@ -12938,6 +12988,10 @@ msgid "沪深 300（IF）"
 msgstr "CSI 300 (IF)"
 
 #: src/analysis/ashare-tools.ts
+msgid "沪深京"
+msgstr "All"
+
+#: src/analysis/ashare-tools.ts
 msgid "沪深京主要指数的最新点位、涨跌幅与成交额，点一行联动"
 msgstr "Level, change and turnover of the main Shanghai, Shenzhen and Beijing indices. Click a row to link"
 
@@ -13197,6 +13251,10 @@ msgstr "SZSE"
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
 msgstr "Shenzhen Stock Exchange"
+
+#: src/analysis/ashare-tools.ts
+msgid "深交所"
+msgstr "Shenzhen"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -14926,6 +14984,15 @@ msgstr "Market replay"
 msgid "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
 msgstr "The market data source comes from the local service, which was not found. Open KATANA in the desktop app."
 
+#: src/analysis/ashare-tools.ts
+msgid "行情明细"
+msgstr "Quotes"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-quotes.title"
+msgstr "Quotes"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badFeed"
@@ -15057,10 +15124,6 @@ msgstr "{count} of the panels being closed have changed settings, indicators or 
 #: src/connections/custom-sources.ts
 msgid "要在 instruments 里列出这个源提供的品种"
 msgstr ""
-
-#: src/analysis/cn-pending.ts
-msgid "要定 A 股恐贪指数的算法（涨跌比、新高新低、成交、涨停跌停、波动），并按历史校准。"
-msgstr "Still to set the A-share fear and greed index algorithm (advance-decline ratio, new highs and lows, turnover, limit-ups and limit-downs, volatility) and calibrate it against history."
 
 #: src/analysis/pine/session-stats.ts
 msgid "要小时线或日线"
@@ -15439,6 +15502,10 @@ msgstr "Reading"
 #: src/analysis/RawDataView.tsx
 msgid "读数从哪来"
 msgstr "Where the readings come from"
+
+#: src/analysis/ashare-tools.ts
+msgid "读数是情绪总分：0 最恐慌、100 最贪婪，由六个维度按规则打分合成，口径照 tick-stock-panel 的出厂设置，没有按历史校准，不是我们的结论。要全市场快照，刚连上的头两三分钟总分是空的。逐日的涨停、跌停、炸板走势看「情绪走势」。"
+msgstr "The reading is the sentiment score: 0 is most fearful, 100 most greedy, combined from six rule-scored dimensions using the default settings of tick-stock-panel. It is not calibrated on history and is not our conclusion. It needs the whole-market snapshot, so the score is empty for the first two or three minutes after connecting. For the daily limit-up, limit-down and broken-board trend see Sentiment trend."
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -16443,6 +16510,10 @@ msgstr "This window is not showing a workspace"
 #: packages/service/src/exchanges/custom/bridge.ts
 msgid "service.custom.noLive"
 msgstr ""
+
+#: src/analysis/ashare-tools.ts
+msgid "这个范围里没有票"
+msgstr "No stocks in this range"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts

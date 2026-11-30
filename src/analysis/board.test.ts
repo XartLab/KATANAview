@@ -612,7 +612,6 @@ describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
     )
     expect(waiting).toEqual({
       'cn-review': ['cn-us-themes'],
-      'cn-fear-greed-desk': ['cn-fear-greed'],
       'cn-screen': ['cn-bull-history'],
       'cn-funds': ['cn-etf', 'cn-fund-estimate'],
     })
@@ -622,10 +621,15 @@ describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
 
   it('「选股分析」主位只有 RPS 与榜单：历史牛股那一页签去掉，百日新高留着；「情绪恐贪」的涨跌结构补满上半屏', () => {
     const screen = BUILT_IN_BOARDS.find((item) => item.id === 'cn-screen')!.board
-    expect(screen.tiles.map((item) => item.tools)).toEqual([['cn-rps'], ['cn-new-high'], ['cn-gainers', 'cn-amount']])
+    expect(screen.tiles.map((item) => item.tools)).toEqual([
+      ['cn-rps'],
+      ['cn-new-high'],
+      ['cn-quotes', 'cn-gainers', 'cn-amount'],
+    ])
     const fear = BUILT_IN_BOARDS.find((item) => item.id === 'cn-fear-greed-desk')!.board
     expect(fear.tiles.map((item) => [item.tools[0], item.x, item.y, item.w, item.h])).toEqual([
-      ['cn-market-breadth', 0, 0, 40, 12],
+      ['cn-fear-greed', 0, 0, 14, 12],
+      ['cn-market-breadth', 14, 0, 26, 12],
       ['cn-sentiment-history', 0, 12, 40, 12],
     ])
   })

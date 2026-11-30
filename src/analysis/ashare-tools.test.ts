@@ -26,6 +26,8 @@ describe('A 股的内置工具', () => {
       'cn-ladder-groups',
       'cn-theme-pool',
       'cn-seal-times',
+      'cn-fear-greed',
+      'cn-quotes',
       'cn-limit-pools',
       'cn-hot-boards',
       'cn-market-changes',
@@ -413,6 +415,28 @@ describe('A 股的内置工具', () => {
     expect(holdings.length).toBe(2)
     expect(holdings[0].symbol).toMatch(/^\d{6}\.(XSHG|XSHE)$/)
   })
+
+  it(
+    '行情明细：默认按涨跌幅从高到低；换成交额、换从低到高、只看一个交易所，表跟着变',
+    { timeout: 20_000 },
+    async () => {
+      const { surface, context, component } = open('cn-quotes')
+      const sorted = (rows: readonly Row[]) => [...rows].sort((a, b) => Number(b.rankValue) - Number(a.rankValue))
+      const all = await table(context, component('table').rows, (got) => got.length > 0)
+      expect(all.every((row) => row.rankValue === row.changePercent)).toBe(true)
+      const top = sorted(all)[0]!
+      expect(top.changePercent).toBe(Math.max(...all.map((row) => Number(row.changePercent))))
+      surface.dataModel.set('/params/sort', 'amount')
+      const byAmount = await table(context, component('table').rows, (got) => got[0]?.rankValue === got[0]?.amount)
+      expect(byAmount.every((row) => row.rankValue === row.amount)).toBe(true)
+      surface.dataModel.set('/params/order', 'asc')
+      const ascending = await table(context, component('table').rows, (got) => Number(got[0]?.rankValue) < 0)
+      expect(sorted(ascending)[0]!.amount).toBe(Math.min(...ascending.map((row) => Number(row.amount))))
+      surface.dataModel.set('/params/venue', 'XSHG')
+      const shanghai = await table(context, component('table').rows, (got) => got.length > 0 && got.length < all.length)
+      expect(shanghai.every((row) => String(row.symbol).endsWith('.XSHG'))).toBe(true)
+    },
+  )
 
   it(
     '今日重要提醒：只列归得进四类的公告；选了类别表只剩这一类，药丸上的条数和读数是从同一张表另算的',

@@ -940,6 +940,140 @@ const cnLosers = (): AnalysisDefinition => board(t`跌幅榜`, 'changePercent', 
 const cnByAmount = (): AnalysisDefinition => board(t`成交额榜`, 'amount', true)
 const cnByTurnover = (): AnalysisDefinition => board(t`换手榜`, 'turnoverRate', true)
 
+/**
+ * 行情明细（#2483，对齐表 Z37）：全市场快照一张表，排序列与交易所可选。列照 TradingView 股票筛选器的「概览」列组
+ * （名称、价格、涨跌%、成交量、相对成交量、总市值，2026-11-30 读板块成分表），加 A 股常看的成交额、换手、流通市值。
+ * 排序放在下拉里（表头不能点着排，行是按 sortBy 排好的）；行数同四个榜单（BOARD_ROWS.rank）。
+ */
+const QUOTE_SORTS = ['changePercent', 'amount', 'turnoverRate', 'volumeRatio', 'marketCap', 'floatMarketCap'] as const
+function cnQuotes(): AnalysisDefinition {
+  // 排序值：按下拉选的那一列取数，跌幅榜取反；没有数的行排最后。
+  const pick = QUOTE_SORTS.map((column) => `sort === '${column}' ? datum.${column}`).join(' : ')
+  return {
+    title: t`行情明细`,
+    dataModel: { params: { sort: 'changePercent', order: 'desc', venue: 'all' } },
+    components: [
+      { id: 'root', component: 'Column', children: ['controls', 'table', 'note'] },
+      { id: 'controls', component: 'Row', children: ['sort', 'order', 'venue'] },
+      {
+        id: 'sort',
+        component: 'Select',
+        label: t`排序`,
+        value: { '@path': '/params/sort' },
+        options: [
+          { value: 'changePercent', label: t`涨跌幅` },
+          { value: 'amount', label: t`成交额` },
+          { value: 'turnoverRate', label: t`换手` },
+          { value: 'volumeRatio', label: t`量比` },
+          { value: 'marketCap', label: t`总市值` },
+          { value: 'floatMarketCap', label: t`流通市值` },
+        ],
+      },
+      {
+        id: 'order',
+        component: 'Select',
+        label: t`次序`,
+        value: { '@path': '/params/order' },
+        options: [
+          { value: 'desc', label: t`从高到低` },
+          { value: 'asc', label: t`从低到高` },
+        ],
+      },
+      {
+        id: 'venue',
+        component: 'Select',
+        label: t`交易所`,
+        value: { '@path': '/params/venue' },
+        options: [
+          { value: 'all', label: t`沪深京` },
+          { value: 'XSHG', label: t`上交所` },
+          { value: 'XSHE', label: t`深交所` },
+          { value: 'BJSE', label: t`北交所` },
+        ],
+      },
+      {
+        id: 'table',
+        component: 'Table',
+        link: 'symbol',
+        rows: {
+          '@call': 'transform',
+          args: {
+            input: snapshot,
+            steps: [
+              { filter: "venue === 'all' || indexof(datum.symbol, '.' + venue) > 0" },
+              { calculate: `${pick} : null`, as: 'picked' },
+              { filter: 'isValid(datum.picked)' },
+              { calculate: "order === 'asc' ? -datum.picked : datum.picked", as: 'rankValue' },
+            ],
+            params: { '@path': '/params' },
+          },
+        },
+        sortBy: 'rankValue',
+        descending: true,
+        limit: BOARD_ROWS.rank,
+        empty: t`这个范围里没有票`,
+        columns: [
+          { key: 'name', label: t`名称`, item: 'symbol' },
+          { key: 'last', label: t`最新`, format: 'price' },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+          { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
+          { key: 'volume', label: t`成交量`, format: 'compact', signed: false },
+          { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+          { key: 'volumeRatio', label: t`量比`, format: 'number', signed: false },
+          { key: 'marketCap', label: t`总市值`, format: 'cnAmount', signed: false },
+          { key: 'floatMarketCap', label: t`流通市值`, format: 'cnAmount', signed: false },
+        ],
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`全市场快照按选的列排，只列前 50 行；排序列没有数的票不列。行业、地域这一版快照里没有。`,
+      },
+    ],
+  }
+}
+
+/**
+ * 恐贪指数（#2483，对齐表 Z23 / Z65）：不另造算法，直接用已有的情绪分（cn.sentiment，口径照 tick-stock-panel，MIT）：
+ * 总分 0–100 当恐贪读数，五档词由 Sentiment 件写，下面六个维度各一个表盘。没有按历史校准，照实标在读数旁。
+ */
+function cnFearGreed(): AnalysisDefinition {
+  const sentiment = sentimentOf(DATE)
+  const dimensions: [string, string, string][] = [
+    ['dIndex', t`指数`, 'indexScore'],
+    ['dProfit', t`赚钱`, 'profitScore'],
+    ['dMoney', t`资金`, 'moneyScore'],
+    ['dSpeculation', t`投机`, 'speculationScore'],
+    ['dResilience', t`抗跌`, 'resilienceScore'],
+    ['dMainline', t`主线`, 'mainlineScore'],
+  ]
+  return {
+    title: t`恐贪指数`,
+    components: [
+      { id: 'root', component: 'Column', children: ['emotion', 'dimensions', 'note'] },
+      // 档位词（冰点到高潮）是 Sentiment 件自己按分数写的，这里不另写一遍。
+      sentimentComponent('emotion'),
+      { id: 'dimensions', component: 'Row', children: dimensions.map(([id]) => id) },
+      ...dimensions.map(([id, label, column]) => ({
+        id,
+        component: 'Gauge',
+        label,
+        value: field(sentiment, column),
+        max: 100,
+        format: 'number',
+        digits: 0,
+      })),
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`读数是情绪总分：0 最恐慌、100 最贪婪，由六个维度按规则打分合成，口径照 tick-stock-panel 的出厂设置，没有按历史校准，不是我们的结论。要全市场快照，刚连上的头两三分钟总分是空的。逐日的涨停、跌停、炸板走势看「情绪走势」。`,
+      },
+    ],
+  }
+}
+
 // 看板的状态条与盘中工作台的各格（#1801）
 // 市场状态条（#782）：数取今天的全市场表（cn.breadth、cn.sentiment 都只有当天的，见市场宽度），情绪档位词同市场宽度里的写法。
 const breadthRows = query('cn.breadth')
@@ -1831,6 +1965,19 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`封板时点分布`,
     () => t`今天封住的票按首次封板时刻分到半小时一档，看资金在哪个时段上板`,
     sealTimes,
+  ),
+  tool(
+    'cn-fear-greed',
+    () => t`恐贪指数`,
+    () => t`情绪总分当恐贪读数（0 恐慌、100 贪婪），带档位与指数、赚钱、资金、投机、抗跌、主线六个维度`,
+    cnFearGreed,
+  ),
+  tool(
+    'cn-quotes',
+    () => t`行情明细`,
+    () => t`全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动`,
+    cnQuotes,
+    { intent: 'ranking' },
   ),
   tool(
     'cn-limit-pools',

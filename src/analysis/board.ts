@@ -878,7 +878,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => [
       tile('rps', [0, 0, 20, 24], ['cn-rps'], 'lead'),
       tile('bull', [20, 0, 20, 12], ['cn-bull-history', 'cn-new-high']),
-      tile('movers', [20, 12, 20, 12], ['cn-gainers', 'cn-amount']),
+      tile('movers', [20, 12, 20, 12], ['cn-quotes', 'cn-gainers', 'cn-amount']),
     ],
   ),
   // ---- 实用工具：养好基、ETF 跟踪与筛选 ----
