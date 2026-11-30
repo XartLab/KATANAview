@@ -2852,6 +2852,11 @@ msgstr "KATANA built-in tool · top 50 losers across the market (after the tick-
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-reminders.reference"
+msgstr "KATANA built-in analysis tool · exchange-notice, trading-halt, resumption and shareholder-trade announcements, filtered and counted by type (function modeled on Fupanba Today's Key Alerts; sorted by announcement title; data from CNINFO)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.reference"
 msgstr "KATANA built-in analysis tool · four index intraday lines and today vs yesterday turnover (modeled on the fupanba Intraday, data from Tencent intraday)"
 
@@ -4723,6 +4728,16 @@ msgstr "Today's change"
 msgid "execution.risk.limit.consecutiveLosses.description"
 msgstr "Number of consecutive losing closes today; a loss counts only when it reaches the \"loss threshold\", and a small loss, a win or a break-even breaks the streak"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-reminders.title"
+msgstr "Today's Key Alerts"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/premarket-tools.ts
+msgid "今日重要提醒"
+msgstr "Today's Key Alerts"
+
 #: src/ui/loading-texts.ts
 msgid "仍在加载"
 msgstr "Still loading"
@@ -5148,6 +5163,10 @@ msgstr "Stopped at {time} · {reason}"
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
 
+#: src/analysis/premarket-tools.ts
+msgid "停牌"
+msgstr "Trading halt"
+
 #: src/shell/PackDetail.tsx
 msgid "停用"
 msgstr "Stop using"
@@ -5400,6 +5419,10 @@ msgstr "Announcements and shareholding changes"
 msgid "panel.analysis-tool.cn-announcements.title"
 msgstr "Announcements and holdings changes"
 
+#: src/analysis/ashare-tools.ts
+msgid "公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动"
+msgstr "Regulatory and unusual-move notices, trading halts, resumptions and shareholder buying and selling from announcements, filtered and counted by type; click a row to link the symbol"
+
 #: src/connections/connection-state.ts
 msgid "公开行情，没有账户"
 msgstr "Public market data, no account"
@@ -5465,6 +5488,10 @@ msgstr "Silent while off"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "关联"
 msgstr "Reference"
+
+#: src/analysis/premarket-tools.ts
+msgid "关联证券"
+msgstr "Securities involved"
 
 #: src/panels/panel-menu.tsx
 #: src/shell/AboutDialog.tsx
@@ -6690,6 +6717,10 @@ msgstr "stocks"
 msgid "execution.engine.state.entriesStopped"
 msgstr "entries stopped"
 
+#: src/analysis/premarket-tools.ts
+msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
+msgstr "Only announcements whose title mentions an unusual price move, an inquiry letter, an attention letter, regulatory action, a trading halt, a resumption, or a shareholder increase or reduction are listed, each under one type; the rest are in Announcements and shareholding changes. The types come from common wording in titles, not from the upstream classification, so some will be missed or misfiled. With no trading day chosen, it covers announcements since the last close (15:00), picking from the latest 90 only. Data comes from the public CNINFO web interface."
+
 #: src/analysis/ashare-tools.ts
 msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "Only the latest 200 entries, refetched about every 30 seconds. The upstream only has the latest session, no earlier days. Securities outside the instrument directory, such as B-shares, are not listed. The number on the right is the change at that moment. Data comes from Eastmoney public web endpoints, not an official API."
@@ -7708,6 +7739,10 @@ msgstr "Adjustment factors"
 #: packages/market/src/adjust.ts
 msgid "market.adjust.factorsFailed"
 msgstr "Failed to fetch adjustment factors: {reason}"
+
+#: src/analysis/premarket-tools.ts
+msgid "复牌"
+msgstr "Resumption"
 
 #: src/analysis/tools.ts
 msgid "复盘总结"
@@ -12981,6 +13016,10 @@ msgstr "Feed"
 msgid "消费"
 msgstr "Consumer"
 
+#: src/analysis/premarket-tools.ts
+msgid "涉及类别"
+msgstr "Types involved"
+
 #: src/analysis/ashare-tools.ts
 msgid "涉及股票"
 msgstr "Stocks"
@@ -13632,6 +13671,10 @@ msgstr "copy"
 #: src/workspace/templates.ts
 msgid "监控"
 msgstr "Monitor"
+
+#: src/analysis/premarket-tools.ts
+msgid "监管 / 异常波动"
+msgstr "Regulatory / unusual move"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -16721,6 +16764,10 @@ msgstr "The operation did not complete. Please retry"
 msgid "这段时间没有公告"
 msgstr "No announcements in this period"
 
+#: src/analysis/premarket-tools.ts
+msgid "这段时间没有重要提醒"
+msgstr "No key alerts in this period"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"
 msgstr "This language has no such entry ({selected})."
@@ -17238,6 +17285,10 @@ msgstr "Reset profile"
 #: src/analysis/ashare-tools.ts
 msgid "重要"
 msgstr "Important"
+
+#: src/analysis/premarket-tools.ts
+msgid "重要提醒"
+msgstr "Key alerts"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "重要程度 {level}"

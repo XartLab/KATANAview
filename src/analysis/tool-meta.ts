@@ -78,6 +78,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-stock-flow': meta('flow'),
   'cn-news': meta('news', { w: 10, h: 11 }),
   'cn-announcements': meta('news', { w: 10, h: 11 }),
+  'cn-reminders': meta('news', { w: 12, h: 11 }),
   'cn-morning-brief': meta('news'),
   'cn-recap': meta('news'),
   'cn-next-day': meta('news'),

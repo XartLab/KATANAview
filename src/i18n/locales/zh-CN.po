@@ -2852,6 +2852,11 @@ msgstr "KATANA 内置分析工具 · 全市场跌幅前 50（照 tick-stock-pane
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-reminders.reference"
+msgstr "KATANA 内置分析工具 · 公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选计数（功能参照复盘吧今日重要提醒，按公告标题归类，数据来自巨潮资讯）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.reference"
 msgstr "KATANA 内置分析工具 · 四个指数的分时与两市成交今昨对比（照复盘吧分时，数据来自腾讯分时）"
 
@@ -4723,6 +4728,16 @@ msgstr "今日涨跌"
 msgid "execution.risk.limit.consecutiveLosses.description"
 msgstr "今日连续亏损的平仓笔数；亏损达到「亏损阈值」才算一次亏，小亏、盈利、平局都断开"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-reminders.title"
+msgstr "今日重要提醒"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/premarket-tools.ts
+msgid "今日重要提醒"
+msgstr "今日重要提醒"
+
 #: src/ui/loading-texts.ts
 msgid "仍在加载"
 msgstr "仍在加载"
@@ -5148,6 +5163,10 @@ msgstr "停在 {time} · {reason}"
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
 
+#: src/analysis/premarket-tools.ts
+msgid "停牌"
+msgstr "停牌"
+
 #: src/shell/PackDetail.tsx
 msgid "停用"
 msgstr "停用"
@@ -5400,6 +5419,10 @@ msgstr "公告与增减持"
 msgid "panel.analysis-tool.cn-announcements.title"
 msgstr "公告与增减持"
 
+#: src/analysis/ashare-tools.ts
+msgid "公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动"
+msgstr "公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动"
+
 #: src/connections/connection-state.ts
 msgid "公开行情，没有账户"
 msgstr "公开行情，没有账户"
@@ -5465,6 +5488,10 @@ msgstr "关着时不响"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "关联"
 msgstr "关联"
+
+#: src/analysis/premarket-tools.ts
+msgid "关联证券"
+msgstr "关联证券"
 
 #: src/panels/panel-menu.tsx
 #: src/shell/AboutDialog.tsx
@@ -6690,6 +6717,10 @@ msgstr "只"
 msgid "execution.engine.state.entriesStopped"
 msgstr "只停开仓"
 
+#: src/analysis/premarket-tools.ts
+msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
+msgstr "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
+
 #: src/analysis/ashare-tools.ts
 msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -7708,6 +7739,10 @@ msgstr "复权因子"
 #: packages/market/src/adjust.ts
 msgid "market.adjust.factorsFailed"
 msgstr "复权因子没取到：{reason}"
+
+#: src/analysis/premarket-tools.ts
+msgid "复牌"
+msgstr "复牌"
 
 #: src/analysis/tools.ts
 msgid "复盘总结"
@@ -12981,6 +13016,10 @@ msgstr "消息流"
 msgid "消费"
 msgstr "消费"
 
+#: src/analysis/premarket-tools.ts
+msgid "涉及类别"
+msgstr "涉及类别"
+
 #: src/analysis/ashare-tools.ts
 msgid "涉及股票"
 msgstr "涉及股票"
@@ -13632,6 +13671,10 @@ msgstr "的副本"
 #: src/workspace/templates.ts
 msgid "监控"
 msgstr "监控"
+
+#: src/analysis/premarket-tools.ts
+msgid "监管 / 异常波动"
+msgstr "监管 / 异常波动"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -16721,6 +16764,10 @@ msgstr "这次操作没有完成，请重试"
 msgid "这段时间没有公告"
 msgstr "这段时间没有公告"
 
+#: src/analysis/premarket-tools.ts
+msgid "这段时间没有重要提醒"
+msgstr "这段时间没有重要提醒"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"
 msgstr "这种语言里没有这条文案（{selected}）。"
@@ -17238,6 +17285,10 @@ msgstr "重置轮廓"
 #: src/analysis/ashare-tools.ts
 msgid "重要"
 msgstr "重要"
+
+#: src/analysis/premarket-tools.ts
+msgid "重要提醒"
+msgstr "重要提醒"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "重要程度 {level}"

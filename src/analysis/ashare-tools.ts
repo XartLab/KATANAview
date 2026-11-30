@@ -4,7 +4,15 @@ import { i18n } from '../i18n/i18n'
 import type { AnalysisDefinition, Intent } from './definition'
 import { CN_PENDING, pendingDefinition } from './cn-pending'
 import { cnBoardMembers, cnNewHigh, cnPeriodRank, cnRps, cnSentimentHistory, cnSinaBoards } from './history-tools'
-import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
+import {
+  cnAnnouncements,
+  cnAuction,
+  cnFutures,
+  cnFuturesOI,
+  cnGlobalIndices,
+  cnOverseas,
+  cnReminders,
+} from './premarket-tools'
 import type { BuiltInTool } from './tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -2034,6 +2042,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`公告与增减持`,
     () => t`上市公司公告，新的在上面，可只看增减持；没选交易日是最近一次收盘以来的`,
     cnAnnouncements,
+  ),
+  tool(
+    'cn-reminders',
+    () => t`今日重要提醒`,
+    () => t`公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动`,
+    cnReminders,
   ),
   tool(
     'cn-auction',
