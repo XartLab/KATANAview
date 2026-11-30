@@ -122,8 +122,10 @@ impl Catalog {
         let partitions = self
             .runtime
             .block_on(self.backend.partition_info_at(table.table_id, at))?;
+        // 建表与分区是两次提交（`ensure_table`）：只建了表、还没分区的，对读的人就是「还没有这张表」；
+        // 进程死在两次提交之间也一样，下次写的时候 `ensure_table` 补上分区。
         let Some(partition) = partitions.into_iter().next() else {
-            return broken(format!("湖里的表 {} 没有按交易日分区", def.name));
+            return Ok(None);
         };
         let directory = format!("{}{}", schema.path.unwrap_or_default(), table.path.unwrap_or_default());
         Ok(Some(TableHandle {

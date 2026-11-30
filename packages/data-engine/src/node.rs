@@ -138,26 +138,37 @@ impl NativeLake {
         options: NativeScanOptions,
     ) -> AsyncTask<Job<Vec<PlainColumnBox>, Vec<NativeColumn>>> {
         let lake = self.inner.clone();
+        let wanted = options.columns.unwrap_or_default();
+        // 一律按日期、代码排好再给：同一批行不管要哪几列，行序都一样（分两次要不同的列也能按行对上）。
+        // 排序要这两列，调用方没要就先带上，排完再去掉。
+        let mut columns = wanted.clone();
+        if !columns.is_empty() {
+            for key in [schema::DATE_COLUMN, schema::SYMBOL_COLUMN] {
+                if !columns.iter().any(|name| name == key) {
+                    columns.push(key.to_string());
+                }
+            }
+        }
         let request = ScanRequest {
-            columns: options.columns.unwrap_or_default(),
+            columns,
             from: options.from,
             to: options.to,
             symbols: options.symbols,
         };
         job(
             move || {
-                // 按日期、代码排好再给：同一个查询每次回来的行序一样。
-                let frame = lake.scan(&table, &request)?;
-                let names = frame.clone().collect_schema()?;
-                let order: Vec<&str> = [schema::DATE_COLUMN, schema::SYMBOL_COLUMN]
-                    .into_iter()
-                    .filter(|name| names.contains(name))
-                    .collect();
-                let frame = if order.is_empty() {
-                    frame
-                } else {
-                    frame.sort(order, Default::default())
-                };
+                // 调用方写重了列：在加排序列之前查（加上以后就分不清是谁重的）。
+                for (index, name) in wanted.iter().enumerate() {
+                    if wanted[..index].contains(name) {
+                        return Err(EngineError::Invalid(format!("列写重了：{name}")));
+                    }
+                }
+                let mut frame = lake
+                    .scan(&table, &request)?
+                    .sort([schema::DATE_COLUMN, schema::SYMBOL_COLUMN], Default::default());
+                if !wanted.is_empty() {
+                    frame = frame.select(wanted.iter().map(|name| col(name.as_str())).collect::<Vec<_>>());
+                }
                 plain_columns(&frame.collect()?)
             },
             |columns| columns.into_iter().map(|column| column.0.into()).collect(),

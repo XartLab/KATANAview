@@ -82,8 +82,12 @@ describe.skipIf(!built)('本地湖（原生模块）', () => {
     expect(one.columns.date).toEqual(['2026-11-25', '2026-11-27'])
     expect([...(one.columns.close as Float64Array)]).toEqual([11, 31])
 
-    const ranged = await lake.scan('daily_raw', { from: '2026-11-26', to: '2026-11-27', columns: ['symbol'] })
-    expect(ranged.columns.symbol).toEqual(['000001.XSHE', '000001.XSHE', '600000.XSHG'])
+    // 不要日期列，行序也还是先日期后代码（跟要全部列时一样）。
+    const ranged = await lake.scan('daily_raw', { from: '2026-11-25', to: '2026-11-27', columns: ['symbol', 'close'] })
+    expect(Object.keys(ranged.columns)).toEqual(['symbol', 'close'])
+    expect(ranged.columns.symbol).toEqual(['000001.XSHE', '600000.XSHG', '000001.XSHE', '000001.XSHE', '600000.XSHG'])
+    expect([...(ranged.columns.close as Float64Array)]).toEqual([10, 11, 20, 30, 31])
+    await expect(lake.scan('daily_raw', { columns: ['close', 'close'] })).rejects.toThrow(LakeInputError)
     expect((await lake.scan('daily_raw', { to: '2026-11-01' })).rows).toBe(0)
   })
 
