@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test'
 import type { ConnectedAgent } from '../src/agent/bridge'
 import type { PanelHarness, ServiceHarness } from './harness/panel'
-import { laneClient, type Lane } from './lanes'
+import { laneClient, type Lane, type LaneClient } from './lanes'
 import { SERVICE_URL } from './local-service-support'
 
 declare global {
@@ -53,6 +53,13 @@ export async function setTime(page: Page, time: number) {
   const lane = laneOf.get(page)
   if (lane) await lanes.setTime(lane, time)
   await page.clock.setFixedTime(time)
+}
+
+/** 往这个页面那条车道的本地仓库预置一个日线序列并留一段缺口（数据状态面板的用例，#2377）。 */
+export async function seedDataStatus(page: Page, fixture: Parameters<LaneClient['seedDataStatus']>[1]) {
+  const lane = laneOf.get(page)
+  if (!lane) throw new Error('这个页面还没有车道：先 openPanel')
+  await lanes.seedDataStatus(lane, fixture)
 }
 
 type Open = {

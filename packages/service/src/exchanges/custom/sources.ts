@@ -23,7 +23,7 @@ import { providerFor, queryCustom } from './query.ts'
 import { createRecordSource, declaredSchemas } from './source.ts'
 
 /** 管理接口的路径里占了名字的（/data-sources/preview、/data-sources/venues）：连接的 id 不能用，不然 PUT、DELETE 会打到别处。 */
-const ROUTE_IDS = ['preview', 'venues']
+const ROUTE_IDS = ['preview', 'venues', 'import-preview']
 
 /** cn.* 数据集在沪、深、北三个交易所供数；别的数据集与记录的场所由配置的 venue 定。 */
 const CN_VENUES = ['XSHG', 'XSHE', 'BJSE']
@@ -54,6 +54,8 @@ export type CustomSources = AdapterSet & {
   load(): Promise<void>
   /** token 是新连接准入时用的（连接还没存，保险箱里还没有它的 token）；已有连接不给就取保险箱里的。 */
   save(text: string, options?: { token?: string }): Promise<SaveResult>
+  /** 只校验、不存也不准入（导入前的预览用，#2377）：同 save 的前半段，含 id 被内置数据源占了。 */
+  validate(text: string): SaveResult
   /** 删一个连接；没有这个连接返回 false。 */
   remove(id: string): Promise<boolean>
   /** 某个连接存着的原文（给界面改）；没有是 null。 */
@@ -247,6 +249,7 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
       }
       notify()
     },
+    validate: check,
     async save(text, saveOptions) {
       const result = check(text)
       if (!result.ok) return result
