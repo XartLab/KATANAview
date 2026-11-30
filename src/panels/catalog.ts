@@ -455,6 +455,24 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-theme-pool.title', message: '最强题材' }),
+        'cn-theme-pool',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-theme-pool.reference',
+            message: 'KATANA 内置分析工具 · 题材卡加池子明细，点题材只看这个题材（功能参照复盘吧寻龙看盘的最强题材页）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-seal-times.title', message: '封板时点分布' }),
+        'cn-seal-times',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-seal-times.reference',
+            message: 'KATANA 内置分析工具 · 今天封住的票按首封时刻半小时一档（功能参照复盘吧寻龙看盘）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-limit-pools.title', message: '涨停池' }),
         'cn-limit-pools',
         () =>

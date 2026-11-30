@@ -2,7 +2,7 @@
 /* oxlint-disable katana-i18n/no-cjk-literal -- .describe() 的中文是写给 Agent 看的组件说明（同 katana-catalog.tsx、agent-guide.ts），不是界面文案，不随界面语言变 */
 import { createComponentImplementation, type ReactComponentImplementation } from '@a2ui/react/v0_9'
 import type { ComponentApi } from '@a2ui/web_core/catalog'
-import { DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
+import { DynamicStringListSchema, DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useLingui } from '@lingui/react/macro'
 import { z } from 'zod'
 import { renderProblem } from '../i18n/problem'
@@ -101,6 +101,9 @@ const ThemeCardsApi = {
         })
         .strict(),
       hover: HOVER.optional().describe('悬停成员行出小卡的字段'),
+      value: DynamicStringListSchema.optional().describe(
+        '点卡脚把题材写进这个路径（{ "path": "/theme" }），别的组件按它筛',
+      ),
       limit: z.number().int().min(1).max(50).optional().describe('最多几张卡，默认 12'),
     })
     .strict(),
@@ -259,6 +262,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         zone,
         source,
       ).slice(0, props.limit ?? 12)
+      // 绑到数据模型的路径时渲染器给 setValue（同 FilterPills）；没绑就没有，卡脚是普通文字。
+      const set: unknown = (props as { setValue?: unknown }).setValue
       return (
         <ThemeCardsView
           themes={cards}
@@ -269,6 +274,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
             zone,
           )}
           onSelect={(code) => env.link('symbol', code)}
+          onOpen={typeof set === 'function' ? (key) => (set as (value: string[]) => void)([key]) : undefined}
           reason={themes.reason ?? members.reason}
         />
       )

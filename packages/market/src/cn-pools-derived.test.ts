@@ -203,6 +203,25 @@ describe('梯队的题材与分时小图（#2463）', () => {
     )
   })
 
+  it('池子明细用的列（#2465）：涨停原因按代码带，成交额、流通市值、换手、末封从池子的行原样带；行的列与数据集定义对得上', () => {
+    const plain = cnLadderRows(POOLS)
+    const first = String(plain[0]!.symbol)
+    const rows = cnLadderRows(POOLS, { reasons: new Map([[first, 'Theme A+Theme B']]) })
+    expect(rows[0]!.reason).toBe('Theme A+Theme B')
+    expect(rows.slice(1).every((row) => row.reason === null)).toBe(true)
+    const source = [...POOLS.limitUp, ...POOLS.prevLimitUp]
+    for (const row of rows) {
+      const from = source.find((item) => item.symbol === row.symbol)!
+      expect([row.amount, row.floatMarketCap, row.turnoverRate]).toEqual([
+        from.amount ?? null,
+        from.floatMarketCap ?? null,
+        from.turnoverRate ?? null,
+      ])
+      if (row.status !== 'sealed') expect(row.lastSealedAt).toBeNull()
+    }
+    expect(Object.keys(rows[0]!).sort()).toEqual(CN_LADDER.fields.map((field) => field.name).sort())
+  })
+
   it('spark 列的文字读回一列数；不是数字数组的回空', () => {
     expect(parseSpark('[0,1.5,3]')).toEqual([0, 1.5, 3])
     expect(parseSpark('[0,"x"]')).toEqual([])

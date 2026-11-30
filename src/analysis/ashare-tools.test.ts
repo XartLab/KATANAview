@@ -24,6 +24,8 @@ describe('A 股的内置工具', () => {
       'cn-breadth-day',
       'cn-limit-ladder',
       'cn-ladder-groups',
+      'cn-theme-pool',
+      'cn-seal-times',
       'cn-limit-pools',
       'cn-hot-boards',
       'cn-market-changes',
@@ -116,6 +118,42 @@ describe('A 股的内置工具', () => {
     const [theme, count] = parts('topThemeValue')
     expect(await resolve<string>(context, theme!.value)).toBe('模拟题材 A')
     expect(await resolve<number>(context, count!.value)).toBe(sealed.filter((row) => row.theme === '模拟题材 A').length)
+  })
+
+  it('最强题材：选了题材，明细只剩原因里有这个题材的票，状态药丸上的家数跟着变', async () => {
+    const { surface, context, component } = open('cn-theme-pool')
+    const all = await table(context, component('table').rows, (got) => got.length > 0)
+    // 模拟源：一只「模拟题材 A+模拟题材 B」，一只「模拟题材 A」，另有没有原因的（昨天涨停今天没接上的）。
+    expect(all.some((row) => row.reason === null)).toBe(true)
+    const withB = all.filter((row) =>
+      (typeof row.reason === 'string' ? row.reason : '').split('+').includes('模拟题材 B'),
+    )
+    expect(withB.length).toBeGreaterThan(0)
+    expect(withB.length).toBeLessThan(all.length)
+    surface.dataModel.set('/params/theme', ['模拟题材 B'])
+    const picked = await table(context, component('table').rows, (got) => got.length === withB.length)
+    expect(picked.map((row) => row.symbol)).toEqual(withB.map((row) => row.symbol))
+    const counts = await table(context, component('statusPills').counts, (got) => got.length === 1)
+    expect(counts[0]!.sealed).toBe(withB.filter((row) => row.status === 'sealed').length)
+    // 题材名要整个对上：「模拟题材」不是任何一只票的题材。
+    surface.dataModel.set('/params/theme', ['模拟题材'])
+    expect(await table(context, component('table').rows, (got) => got.length === 0)).toEqual([])
+    // 封成比 = 封单额 ÷ 成交额；连板只给封住的。
+    const sealed = all.find((row) => row.status === 'sealed' && Number(row.amount) > 0)!
+    expect(sealed.sealRatio).toBeCloseTo(Number(sealed.sealAmount) / Number(sealed.amount))
+    expect(all.filter((row) => row.status !== 'sealed').every((row) => row.boards === null)).toBe(true)
+  })
+
+  it('封板时点分布：半小时一档，09:30 以前封的并进 09:30，家数加起来是封住的只数', async () => {
+    const { context, component } = open('cn-seal-times')
+    const plot = component('plot') as unknown as { data: { rows: unknown } }
+    const slots = await table(context, plot.data.rows, (got) => got.length > 0)
+    const ladder = await table(context, open('cn-limit-ladder').component('list').rows, (got) => got.length > 0)
+    expect(slots.every((row) => /^(09|1[0-4]):(00|30)$/.test(String(row.slot)))).toBe(true)
+    expect(slots.some((row) => row.slot === '09:30')).toBe(true)
+    expect(slots.reduce((sum, row) => sum + Number(row.count), 0)).toBe(
+      ladder.filter((row) => row.status === 'sealed').length,
+    )
   })
 
   it('连板梯队：同一份数据，不画最高板与封板率（报头已有），晋级率几项还在', async () => {

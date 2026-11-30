@@ -62,6 +62,15 @@ function simThemes(date: string): Map<string, string> {
   )
 }
 
+/** 梯队的涨停原因全文：模拟涨停原因表的 reasons 原样。 */
+function simReasons(date: string): Map<string, string> {
+  return new Map(
+    simPoolRows('cn.limitUpReasons', date).flatMap((row): [string, string][] =>
+      typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
+    ),
+  )
+}
+
 /**
  * 梯队的分时小图（#2463）：每只票 24 个点的涨跌幅走势，由代码的字符定死的锯齿，最后一点落在这只票今天的涨跌幅上（封住的收在涨停、炸板的冲高回落）。
  * 故意留的形状：昨日涨停里今天没接上的最后一只没有分时（null），界面那一格要写「—」。
@@ -118,7 +127,7 @@ export async function querySimCnPool(
       : undefined
   const table =
     dataset === 'cn.ladder'
-      ? cnLadderRows(pools, { themes: simThemes(date), sparks: simSparks(pools) })
+      ? cnLadderRows(pools, { themes: simThemes(date), reasons: simReasons(date), sparks: simSparks(pools) })
       : dataset === 'cn.sentiment'
         ? [cnSentimentRow(date, pools, { market })]
         : dataset === 'cn.themes'

@@ -200,6 +200,8 @@ export function cnSentimentRow(date: string, pools: CnPools, options: SentimentO
  */
 export type LadderExtras = {
   themes?: ReadonlyMap<string, string>
+  /** 涨停原因全文（寻龙看盘的池子明细最后一列）。 */
+  reasons?: ReadonlyMap<string, string>
   sparks?: ReadonlyMap<string, readonly number[]>
 }
 
@@ -220,8 +222,18 @@ export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): Dataset
   const extra = (symbol: unknown) => {
     const key = String(symbol)
     const spark = extras.sparks?.get(key)
-    return { theme: extras.themes?.get(key) ?? null, spark: spark && spark.length > 1 ? JSON.stringify(spark) : null }
+    return {
+      theme: extras.themes?.get(key) ?? null,
+      spark: spark && spark.length > 1 ? JSON.stringify(spark) : null,
+      reason: extras.reasons?.get(key) ?? null,
+    }
   }
+  // 池子本来就有的列原样带上（成交额、流通市值、换手四池都有；末封只有涨停池有），给池子明细用，不另开数据集。
+  const traded = (row: DatasetRow) => ({
+    amount: row.amount ?? null,
+    floatMarketCap: row.floatMarketCap ?? null,
+    turnoverRate: row.turnoverRate ?? null,
+  })
   const sealedByTier = new Map<number, DatasetRow[]>()
   for (const row of pools.limitUp) {
     const tier = Math.max(1, streakOf(row, 'streak'))
@@ -253,9 +265,11 @@ export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): Dataset
         status: 'sealed',
         changePercent: row.changePercent ?? null,
         firstSealedAt: row.firstSealedAt ?? null,
+        lastSealedAt: row.lastSealedAt ?? null,
         sealAmount: row.sealAmount ?? null,
         breaks: row.breaks ?? null,
         industry: row.industry ?? null,
+        ...traded(row),
         ...summary,
         ...extra(row.symbol),
       })
@@ -267,9 +281,11 @@ export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): Dataset
         status: brokenSymbols.has(row.symbol) ? 'broken' : downSymbols.has(row.symbol) ? 'limitDown' : 'missed',
         changePercent: row.changePercent ?? null,
         firstSealedAt: null,
+        lastSealedAt: null,
         sealAmount: null,
         breaks: null,
         industry: row.industry ?? null,
+        ...traded(row),
         ...summary,
         ...extra(row.symbol),
       })

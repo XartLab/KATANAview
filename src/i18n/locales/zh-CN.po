@@ -2815,6 +2815,11 @@ msgstr "KATANA 内置分析工具 · 主要指数、涨跌家数、涨跌幅分�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-seal-times.reference"
+msgstr "KATANA 内置分析工具 · 今天封住的票按首封时刻半小时一档（功能参照复盘吧寻龙看盘）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.reference"
 msgstr "KATANA 内置分析工具 · 全市场成交额前 50（照 tick-stock-panel 的看板）"
 
@@ -3012,6 +3017,11 @@ msgstr "KATANA 内置分析工具 · 集合竞价明细榜与高开低开统计�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-theme-rotation.reference"
 msgstr "KATANA 内置分析工具 · 题材 × 最近 5 个交易日的涨停只数矩阵（#448）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-theme-pool.reference"
+msgstr "KATANA 内置分析工具 · 题材卡加池子明细，点题材只看这个题材（功能参照复盘吧寻龙看盘的最强题材页）"
 
 #: src/ledger/csv.ts
 msgid "KATANA 台账（自家格式）"
@@ -4651,6 +4661,10 @@ msgstr "今天不再问"
 msgid "今天不再问，明天起照常问"
 msgstr "今天不再问，明天起照常问"
 
+#: src/analysis/ashare-tools.ts
+msgid "今天封住的票按首次封板时刻分到半小时一档，看资金在哪个时段上板"
+msgstr "今天封住的票按首次封板时刻分到半小时一档，看资金在哪个时段上板"
+
 #: src/analysis/board.ts
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 msgstr "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
@@ -5629,6 +5643,15 @@ msgstr "最大回撤"
 #: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "最大笔数"
+
+#: src/analysis/ashare-tools.ts
+msgid "最强题材"
+msgstr "最强题材"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-theme-pool.title"
+msgstr "最强题材"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -6666,6 +6689,10 @@ msgstr "只导我改过的"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "只数"
 msgstr "只数"
+
+#: src/analysis/ashare-tools.ts
+msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
+msgstr "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
@@ -8027,6 +8054,10 @@ msgstr "对象树"
 msgid "ledger.prov.reconcileRuns"
 msgstr "对账记录"
 
+#: src/analysis/board.ts
+msgid "寻龙看盘"
+msgstr "寻龙看盘"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.source.import"
@@ -8099,6 +8130,10 @@ msgid "封单额"
 msgstr "封单额"
 
 #: src/analysis/ashare-tools.ts
+msgid "封成比"
+msgstr "封成比"
+
+#: src/analysis/ashare-tools.ts
 msgid "封板"
 msgstr "封板"
 
@@ -8109,6 +8144,19 @@ msgstr "封板上榜"
 #: src/connections/dataset-names.ts
 msgid "封板成功率"
 msgstr "封板成功率"
+
+#: src/analysis/ashare-tools.ts
+msgid "封板时点分布"
+msgstr "封板时点分布"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-seal-times.title"
+msgstr "封板时点分布"
+
+#: src/analysis/ashare-tools.ts
+msgid "封板时点分布：半小时一档，柱高是这一档首次封板的家数"
+msgstr "封板时点分布：半小时一档，柱高是这一档首次封板的家数"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -10892,6 +10940,10 @@ msgid "明日验证没有条件"
 msgstr "明日验证没有条件"
 
 #: src/analysis/ashare-tools.ts
+msgid "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。"
+msgstr "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。"
+
+#: src/analysis/ashare-tools.ts
 msgid "昨天"
 msgstr "昨天"
 
@@ -11179,6 +11231,10 @@ msgstr "未连接本机服务"
 #: src/connections/engine.ts
 msgid "未配置"
 msgstr "未配置"
+
+#: src/analysis/ashare-tools.ts
+msgid "末封"
+msgstr "末封"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "本周"
@@ -12967,6 +13023,10 @@ msgstr "涨停家数多于今天的 {0} 家"
 #: src/analysis/ashare-tools.ts
 msgid "涨停按封板的分钟排成一条时间线，每个时刻下挂个股小卡：几天几板、题材、成交额，悬停看涨停原因"
 msgstr "涨停按封板的分钟排成一条时间线，每个时刻下挂个股小卡：几天几板、题材、成交额，悬停看涨停原因"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨停按题材归并成卡，下面是池子明细（封板、炸板、跌停、昨天涨停没接上的）；点题材只看这个题材，带分时、封成比与涨停原因"
+msgstr "涨停按题材归并成卡，下面是池子明细（封板、炸板、跌停、昨天涨停没接上的）；点题材只看这个题材，带分时、封成比与涨停原因"
 
 #: src/analysis/view-switch.ts
 msgid "涨停时间线"
@@ -16113,6 +16173,10 @@ msgstr "这一天这一类没有席位上榜"
 msgid "这一天这个池子是空的"
 msgstr "这一天这个池子是空的"
 
+#: src/analysis/ashare-tools.ts
+msgid "这一天这个题材没有涨停，也没有昨天涨停的票"
+msgstr "这一天这个题材没有涨停，也没有昨天涨停的票"
+
 #: src/analysis/brief/resolve.ts
 msgid "这一条没有阈值"
 msgstr "这一条没有阈值"
@@ -17439,6 +17503,10 @@ msgstr "题材轮动"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-theme-rotation.title"
 msgstr "题材轮动"
+
+#: src/analysis/board.ts
+msgid "题材龙头：顶上市场全景，左边晋级梯队与封板时点分布，右边最强题材卡与池子明细，点题材往下查到个股"
+msgstr "题材龙头：顶上市场全景，左边晋级梯队与封板时点分布，右边最强题材卡与池子明细，点题材往下查到个股"
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "颜色来自"

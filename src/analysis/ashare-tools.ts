@@ -1170,6 +1170,193 @@ const cnThemes = (): AnalysisDefinition => ({
   ],
 })
 
+/**
+ * 最强题材（#2465，寻龙看盘第 1 步）：上面题材卡，下面池子明细；点卡脚或题材药丸，明细只剩这个题材。
+ * 信息结构取自复盘吧「寻龙看盘 · 最强题材」（84x.cn/t/xlong/ticai，2026-11-30 读）：最强题材排行 + 池子明细（涨停、炸板、跌停、昨涨停断板）。
+ * 明细就是 cn.ladder 的行（封住的与昨天涨停今天没接上的），不另开数据集；一只票的涨停原因里有几个题材（「A+B」），选哪个都筛得到它。
+ * 题材过滤是这个工具自己的状态（/params/theme），不走全局联动通道。
+ */
+function themePool(): AnalysisDefinition {
+  const one = (steps: unknown[]) => ({
+    call: 'transform',
+    args: { input: query('cn.ladder', DATE), params: { themes: { path: '/params/theme' } }, steps },
+  })
+  // 原因两头各补一个「+」再找「+题材+」：整个题材名对上才算，「AI」不会筛出「AI 大模型」（表达式白名单里没有 split）。
+  const inTheme = {
+    filter: "length(themes) === 0 || indexof('+' + (datum.reason || '') + '+', '+' + themes[0] + '+') >= 0",
+  }
+  const STATUSES = ['sealed', 'broken', 'limitDown', 'missed'] as const
+  return {
+    title: t`最强题材`,
+    // 两个筛选放在 /params 下（决策记录 0039）：点一行换了联动品种、面板重建 surface 时选中的题材与状态还在（放在别处会被清掉，2026-11-30 在浏览器里看到）。
+    dataModel: { params: { theme: [], status: [] } },
+    components: [
+      { id: 'root', component: 'Column', children: ['cards', 'themePills', 'statusPills', 'table', 'note'] },
+      {
+        id: 'cards',
+        component: 'ThemeCards',
+        rows: query('cn.themes', DATE),
+        themeField: 'theme',
+        countField: 'count',
+        highestField: 'maxStreak',
+        members: {
+          rows: query('cn.limitUpReasons', DATE),
+          codeField: 'symbol',
+          nameField: 'name',
+          timeField: 'firstSealedAt',
+          streakField: 'streakLabel',
+          reasonsField: 'reasons',
+        },
+        hover: limitUpHover(),
+        value: { path: '/params/theme' },
+        limit: BOARD_ROWS.themeCards,
+      },
+      {
+        id: 'themePills',
+        component: 'FilterPills',
+        label: t`题材`,
+        value: { path: '/params/theme' },
+        // 药丸与卡是同一批题材（cn.themes 已按涨停家数排好，取前几个）。
+        rows: {
+          call: 'transform',
+          args: {
+            input: query('cn.themes', DATE),
+            steps: [
+              { window: [{ op: 'row_number', as: 'rank' }] },
+              { filter: `datum.rank <= ${BOARD_ROWS.themeCards}` },
+            ],
+          },
+        },
+        field: 'theme',
+      },
+      {
+        id: 'statusPills',
+        component: 'FilterPills',
+        label: t`状态`,
+        value: { path: '/params/status' },
+        multiple: true,
+        options: [
+          { label: t`封板`, value: 'sealed' },
+          { label: t`炸板`, value: 'broken' },
+          { label: t`跌停`, value: 'limitDown' },
+          { label: t`没涨停`, value: 'missed' },
+        ],
+        // 药丸上的家数跟着选中的题材变。
+        counts: one([
+          inTheme,
+          ...STATUSES.map((status) => ({ calculate: `datum.status === '${status}' ? 1 : 0`, as: status })),
+          { aggregate: STATUSES.map((status) => ({ op: 'sum', field: status, as: status })) },
+        ]),
+      },
+      {
+        id: 'table',
+        component: 'Table',
+        rows: one([
+          inTheme,
+          // 连板只给封住的（没接上的那一档是「本来该到的」档，不是它的连板数）。
+          { calculate: "datum.status === 'sealed' ? datum.tier : null", as: 'boards' },
+          // 封成比 = 封单额 ÷ 成交额（复盘吧同名列的口径，2026-11-30 读页面：0.02、0.24 这样的比值）；缺一个就是空。
+          {
+            calculate:
+              'datum.sealAmount !== null && datum.amount !== null && datum.amount > 0 ? datum.sealAmount / datum.amount : null',
+            as: 'sealRatio',
+          },
+        ]),
+        filterField: 'status',
+        filterValues: { path: '/params/status' },
+        link: 'symbol',
+        empty: t`这一天这个题材没有涨停，也没有昨天涨停的票`,
+        columns: [
+          { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+          { key: 'spark', label: t`分时`, item: 'spark' },
+          { key: 'boards', label: t`连板`, item: 'streak' },
+          { key: 'status', label: t`状态`, item: 'limitStatus', map: { missed: t`没涨停` } },
+          { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
+          { key: 'lastSealedAt', label: t`末封`, format: 'clock' },
+          { key: 'sealAmount', label: t`封单额`, format: 'cnAmount', rules: [{ gt: SEAL_HEAVY, tone: 'up' }] },
+          { key: 'sealRatio', label: t`封成比`, format: 'number', digits: 2, signed: false },
+          { key: 'amount', label: t`成交额`, format: 'cnAmount' },
+          { key: 'floatMarketCap', label: t`流通市值`, format: 'cnAmount' },
+          { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+          { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
+          { key: 'theme', label: t`题材`, format: 'text' },
+          { key: 'reason', label: t`涨停原因`, format: 'text' },
+        ],
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。`,
+      },
+    ],
+  }
+}
+
+/**
+ * 封板时点分布（#2465）：今天封住的票按首封时刻分到半小时一档，一档一根柱。照复盘吧寻龙看盘左下那一块（2026-11-30 读：09:30 到 14:30 八档）。
+ * 时刻按北京时间算（首封是毫秒时间戳，加 8 小时取当天的分钟数）；09:30 以前封的（集合竞价一字板，09:25）并进 09:30 那一档，两个收盘整点并进前一档。
+ */
+function sealTimes(): AnalysisDefinition {
+  return {
+    title: t`封板时点分布`,
+    components: [
+      { id: 'root', component: 'Column', gap: 'tight', children: ['plot', 'note'] },
+      {
+        id: 'plot',
+        component: 'Plot',
+        label: t`封板时点分布：半小时一档，柱高是这一档首次封板的家数`,
+        spec: {
+          data: { name: 'rows' },
+          height: 120,
+          mark: { type: 'bar' },
+          encoding: {
+            // 八档写死（上午 09:30–11:00、下午 13:00–14:30）：没有票的那一档也留着位置，一眼看得出是哪个时段空。
+            x: {
+              field: 'slot',
+              type: 'ordinal',
+              scale: { domain: ['09:30', '10:00', '10:30', '11:00', '13:00', '13:30', '14:00', '14:30'] },
+              axis: { title: null, labelAngle: 0 },
+            },
+            y: { field: 'count', type: 'quantitative', axis: { title: null, tickCount: 3, tickMinStep: 1 } },
+          },
+        },
+        data: {
+          rows: {
+            call: 'transform',
+            args: {
+              input: query('cn.ladder', DATE),
+              steps: [
+                { filter: "datum.status === 'sealed' && datum.firstSealedAt !== null" },
+                { calculate: 'floor(((datum.firstSealedAt / 60000 + 480) % 1440) / 30) * 30', as: 'raw' },
+                // 收到八档里：09:30 以前并进 09:30，11:30 整（上午收盘那一刻）并进 11:00，15:00 整并进 14:30。
+                {
+                  calculate: 'datum.raw < 570 ? 570 : datum.raw === 690 ? 660 : datum.raw >= 900 ? 870 : datum.raw',
+                  as: 'minute',
+                },
+                {
+                  calculate:
+                    "pad(floor(datum.minute / 60), 2, '0', 'left') + ':' + pad(datum.minute % 60, 2, '0', 'left')",
+                  as: 'slot',
+                },
+                { aggregate: [{ op: 'count', as: 'count' }], groupby: ['slot'] },
+              ],
+            },
+          },
+        },
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。`,
+      },
+    ],
+  }
+}
+
 /** 题材轮动（#448 第 3 条）：题材 × 最近 5 个交易日，格子里是那天带这个题材的涨停只数；那天没取到数据的格子空着（—），不写 0。 */
 const cnThemeRotation = (): AnalysisDefinition => ({
   title: t`题材轮动`,
@@ -1593,6 +1780,20 @@ export const ashareTools: readonly BuiltInTool[] = [
     LADDER_GROUPS_NAME,
     () => t`同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着`,
     () => ladder(true),
+  ),
+  tool(
+    'cn-theme-pool',
+    () => t`最强题材`,
+    () =>
+      t`涨停按题材归并成卡，下面是池子明细（封板、炸板、跌停、昨天涨停没接上的）；点题材只看这个题材，带分时、封成比与涨停原因`,
+    themePool,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-seal-times',
+    () => t`封板时点分布`,
+    () => t`今天封住的票按首次封板时刻分到半小时一档，看资金在哪个时段上板`,
+    sealTimes,
   ),
   tool(
     'cn-limit-pools',
