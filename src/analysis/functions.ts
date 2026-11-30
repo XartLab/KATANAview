@@ -53,8 +53,18 @@ export type AnalysisEnv = {
   openTable?: OpenTable
   /** 「现在在取什么」（#1234）：query 取数时在这里登记，表格的加载态读它写 caption。surface 建起来时由 AnalysisSurface 配上；没给就不登记。 */
   fetching?: FetchRegistry
+  /**
+   * 行上除了联动以外能做的事（#2486，照 TradingView 表格行的右键：加自选、建提醒）：宿主给了哪项，行菜单与悬停按钮里就有哪项。
+   * 只对联动品种的行有（行上有品种编号）。watchlist 是加进去的那个列表的名字，写在菜单项上。
+   */
+  rowActions?: SymbolRowActions
   /** 加载超过 10 秒后点「重试」：宿主换 key 整块重建，所有函数重新求值（#1234）。没给表格的加载态就不画重试。 */
   retry?: () => void
+}
+
+export type SymbolRowActions = {
+  addToWatchlist?: { list: string; run: (symbol: string) => void }
+  newAlert?: (symbol: string) => void
 }
 
 /** 打开原表：数据集编号 + 那一次的参数；开不成回原因。 */

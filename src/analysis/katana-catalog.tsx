@@ -885,6 +885,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           if (typeof value === 'string' && value) env.link(channel, value)
         }
       : undefined
+  /** 联动的是品种时，行上有品种编号：行菜单的加自选、新建提醒、复制代码用它。 */
+  const symbolOf = (field: string | undefined, channel: LinkChannel = 'symbol') =>
+    field && channel === 'symbol'
+      ? (row: TableRow) => {
+          const value = row[field]
+          return typeof value === 'string' && value ? value : undefined
+        }
+      : undefined
   const linkLabel = (i18n: I18n, field: string | undefined, channel: LinkChannel = 'symbol') =>
     field ? (row: TableRow) => channelLabel(i18n, channel, plainText(row[field])) : undefined
   /** 列声明了 channel 的格子：点了写那个通道；读屏名跟着调用方的 i18n 走。 */
@@ -963,6 +971,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             cn={data.cn}
             onRow={linkTo(link, props.linkAs)}
             rowLabel={linkLabel(i18n, link, props.linkAs)}
+            symbolOf={symbolOf(link, props.linkAs)}
+            actions={env.rowActions}
             pick={pick}
           />
         </TableLoading>
@@ -989,6 +999,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           cn={data.cn}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
+          symbolOf={symbolOf(link, props.linkAs)}
+          actions={env.rowActions}
           pick={pick}
         />
       )

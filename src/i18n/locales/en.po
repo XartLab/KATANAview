@@ -6239,6 +6239,11 @@ msgstr "Which list to add to"
 msgid "加入自选"
 msgstr "Add to watchlist"
 
+#. placeholder {0}: add.list
+#: src/analysis/adapters/DataTable.tsx
+msgid "加入自选「{0}」"
+msgstr "Add to watchlist \"{0}\""
+
 #: src/shell/MyStuff.tsx
 msgid "加到当前的图上"
 msgstr "Add to the current chart"
@@ -7735,6 +7740,10 @@ msgstr "Fallback source. Difference in definition: {difference}"
 #: src/panels/catalog.ts
 msgid "panel.copyTrading.title"
 msgstr "Copy Trading"
+
+#: src/analysis/adapters/DataTable.tsx
+msgid "复制代码"
+msgstr "Copy symbol"
 
 #: src/shell/McpTokens.tsx
 msgid "复制令牌"
@@ -10846,6 +10855,10 @@ msgstr "Open in a new workspace"
 #: src/shell/AlertDialog.tsx
 msgid "新建提醒"
 msgstr "New alert"
+
+#: src/analysis/adapters/DataTable.tsx
+msgid "新建提醒…"
+msgstr "New alert…"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
