@@ -216,7 +216,7 @@ export const CN_SIGNAL_BOARDS: DatasetDefinition<typeof cnSignalBoardsParams> = 
   ],
 }
 
-export const cnSignalSamplesParams = cnSignalBoardsParams
+export const cnSignalSamplesParams = z.object({ signal: signalParam, date: cnTradeDateParams.shape.date }).strict()
 /**
  * 一类信号在某一天触发的每一则（#2461）：date 是信号日（不写是存档里最后一天），一只票一行，带之后的结果。entry 是次一交易日开盘价；
  * dayReturn 是买入日收盘相对买入价，return1、return5 是持有到第 1、第 5 个交易日收盘，口径同 cn.signalAudit；还没到那一天的是 null。
