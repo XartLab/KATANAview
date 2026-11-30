@@ -2791,7 +2791,7 @@ msgstr "KATANA built-in analysis tool · Listed-company announcements and shareh
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger.reference"
-msgstr "KATANA built-in analysis tool · listed stocks ranked by net buying (features after tick-stock-panel Review)"
+msgstr "KATANA built-in analysis tool · Listed stocks each with their row of seats, institution and northbound net in the header, filters for sealed, branch net buying or selling, joint buying and institution (structure modelled on the stock view of Fupanba's dragon-tiger page)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2852,6 +2852,11 @@ msgstr "KATANA built-in analysis tool · a feed of seals, breaks, spikes, dives 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-resealed.reference"
 msgstr "KATANA built-in tool · limit-ups that opened and resealed (after the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-traders.reference"
+msgstr "KATANA built-in analysis tool · Every seat on the day's dragon-tiger board: how many stocks it touched, its buys, sells and net (structure modelled on the trader view of Fupanba's dragon-tiger page)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3718,6 +3723,10 @@ msgstr "The YAML is invalid: {detail}"
 msgid "σ（每根收益的标准差）"
 msgstr "σ (standard deviation of each bar's return)"
 
+#: src/analysis/ashare-tools.ts
+msgid "一个席位一行，把它这一天在各只上榜票上的买卖加起来，按净额的绝对值从大到小。机构专用席位上游不分具体机构，所有机构合成一行；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。"
+msgstr "One row per seat, adding up its buys and sells across the day's listed stocks, ordered by the absolute net. Upstream does not tell institutions apart, so all institutional seats form one row; northbound has one row each for the Shanghai and Shenzhen connect seats. A stock with several listing reasons counts once. Definitions and data source are the same as \"Dragon-tiger board\"."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.tooManyWorking"
@@ -3731,6 +3740,10 @@ msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} ins
 #: src/connections/alice-sim.ts
 msgid "一句话"
 msgstr ""
+
+#: src/analysis/ashare-tools.ts
+msgid "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "One row per stock: when a stock has several listing reasons on the same day, the one listed first on the daily board is used (and only its seats, so the same seat is not counted twice). The row of seats is ordered by absolute net and shows at most four, with \"+N\" for the rest (hover to see which; all seats are in \"Dragon-tiger seats\"); net buys use the up colour and net sells the down colour. Upstream does not name the institution behind an institutional seat, northbound means the Shanghai and Shenzhen connect seats, and the rest show the branch's short name (there is no table of trader nicknames). Sealed and streak come from the day's limit-up pool and the theme from the limit-up reasons; a dash means they could not be fetched. \"Joint buying\" means at least two branch seats were net buyers, which is our own definition. Seats are fetched one stock at a time, so the first time a day is opened is slow; afterwards it is stored on this machine. The day's board is available after 18:00 Beijing time. Data comes from Eastmoney's public web endpoints, not an official API."
 
 #: src/analysis/ashare-tools.ts
 msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
@@ -3876,6 +3889,10 @@ msgstr "Listed-company announcements, newest first, optionally only shareholder 
 #: src/workspace/WorkspaceCanvas.tsx
 msgid "上方窗格占 {percent}%"
 msgstr "Top pane takes {percent}%"
+
+#: src/analysis/ashare-tools.ts
+msgid "上榜"
+msgstr "Listed"
 
 #: src/analysis/ashare-tools.ts
 msgid "上榜原因"
@@ -5576,6 +5593,10 @@ msgstr "At most {max} alerts can be active at once; stop or delete some first"
 msgid "最多同时显示"
 msgstr "Max toasts at once"
 
+#: src/analysis/ashare-tools.ts
+msgid "最多题材"
+msgstr "Top theme"
+
 #: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "Maximize"
@@ -5693,10 +5714,6 @@ msgstr "Net buy"
 #: src/connections/dataset-names.ts
 msgid "净买入占成交"
 msgstr ""
-
-#: src/analysis/ashare-tools.ts
-msgid "净买占成交"
-msgstr "Net buy / turnover"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -6237,6 +6254,14 @@ msgid "market.venue.bse.name"
 msgstr "Beijing Stock Exchange"
 
 #: src/analysis/ashare-tools.ts
+msgid "北向"
+msgstr "Northbound"
+
+#: src/analysis/ashare-tools.ts
+msgid "北向净买"
+msgstr "Northbound net"
+
+#: src/analysis/ashare-tools.ts
 msgid "北证 50"
 msgstr "BSE 50"
 
@@ -6617,6 +6642,10 @@ msgstr ""
 msgid "service.trading.store.busy"
 msgstr "Another service process is holding this data directory, so this process does not enable the trading module"
 
+#: src/analysis/ashare-tools.ts
+msgid "只"
+msgstr "stocks"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.entriesStopped"
@@ -6837,6 +6866,10 @@ msgstr "Bottom right"
 msgid "右边"
 msgstr "Right"
 
+#: src/analysis/ashare-tools.ts
+msgid "合力"
+msgstr "Joint buying"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
 msgstr "Full merged catalog"
@@ -6861,10 +6894,6 @@ msgstr "Too many drawings combined to store"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the first one that can serve it; a chosen source is the only one used, and it is never swapped for another when it can't serve."
-
-#: src/analysis/ashare-tools.ts
-msgid "同一只票一天有几条上榜原因就有几行。当天的榜北京时间 18:00 之后才有，之前不当成没人上榜。看席位：在同一个联动组里再开一个「龙虎榜席位」，点这里的一行它就跟着换。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "A stock has one row per listing reason on a day. Today's board is published after 18:00 Beijing time; before that it is not treated as empty. For seats, open a Dragon-tiger seats tool in the same link group and click a row here. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/shell/workspace-tour.ts
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
@@ -8073,6 +8102,10 @@ msgstr "Seal value"
 msgid "封板"
 msgstr "Sealed"
 
+#: src/analysis/ashare-tools.ts
+msgid "封板上榜"
+msgstr "Listed and sealed"
+
 #: src/connections/dataset-names.ts
 msgid "封板成功率"
 msgstr ""
@@ -8925,6 +8958,10 @@ msgstr "Layout and adding panels"
 msgid "席位"
 msgstr "Seat"
 
+#: src/analysis/ashare-tools.ts
+msgid "席位类别"
+msgstr "Seat kind"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.help.title"
@@ -9239,6 +9276,10 @@ msgstr "This environment does not allow file downloads"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.panel"
 msgstr "Focused panel"
+
+#: src/analysis/ashare-tools.ts
+msgid "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
+msgstr "Every seat on the day's board: how many stocks it touched, its buys, sells and net; filter to branches, institutions or northbound"
 
 #: src/analysis/ashare-tools.ts
 msgid "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
@@ -11406,6 +11447,14 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "This software is not investment advice."
 
+#: src/analysis/ashare-tools.ts
+msgid "机构"
+msgstr "Institution"
+
+#: src/analysis/ashare-tools.ts
+msgid "机构净买"
+msgstr "Institution net"
+
 #: src/shell/PackDetail.tsx
 msgid "权限"
 msgstr "Permissions"
@@ -11553,8 +11602,8 @@ msgid "板型"
 msgstr "Board type"
 
 #: src/analysis/ashare-tools.ts
-msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
-msgstr "Stocks listed on a trading day ranked by net buying: buy value, sell value, net buy over turnover and the listing reason; click a row to link"
+msgid "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
+msgstr "Stocks on the dragon-tiger board for a trading day: listed count, institution and northbound net, one row per stock with streak, theme and its row of seats; filter by sealed, branch net buying or selling, joint buying or institution; click a row to link"
 
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。"
@@ -12410,14 +12459,6 @@ msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that
 msgid "没有数据"
 msgstr "No data"
 
-#: src/analysis/ashare-tools.ts
-msgid "没有昨日炸板家数的来源，不补"
-msgstr "No source for yesterday's broken-board count; not filled in"
-
-#: src/analysis/ashare-tools.ts
-msgid "没有昨日跌停家数的来源，不补"
-msgstr "No source for yesterday's limit-down count; not filled in"
-
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "No local service"
@@ -12862,6 +12903,10 @@ msgstr "Feed"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "消费"
 msgstr "Consumer"
+
+#: src/analysis/ashare-tools.ts
+msgid "涉及股票"
+msgstr "Stocks"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨 · 平 · 跌"
@@ -13945,6 +13990,7 @@ msgstr "Strategy ID and version belong to strategy intents only (a manual order 
 msgid "策略运行"
 msgstr "Strategy runs"
 
+#: src/analysis/ashare-tools.ts
 #: src/shell/SymbolSearch.tsx
 msgid "筛选"
 msgstr "Filters"
@@ -13978,6 +14024,7 @@ msgstr "Manage connections (market data and trading accounts) and the agents con
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
 msgid "类别"
@@ -14673,6 +14720,22 @@ msgstr "Menus, buttons and labels. When off, they show the original Chinese; too
 msgctxt "tooltip"
 msgid "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 msgstr "Menus, buttons and labels follow the interface language. When off, this group shows the Chinese original; everything else follows the current language"
+
+#: src/analysis/ashare-tools.ts
+msgid "营业部"
+msgstr "Branch"
+
+#: src/analysis/ashare-tools.ts
+msgid "营业部净买"
+msgstr "Branches net buying"
+
+#: src/analysis/ashare-tools.ts
+msgid "营业部净卖"
+msgstr "Branches net selling"
+
+#: src/analysis/ashare-tools.ts
+msgid "营业部席位"
+msgstr "Branch seats"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "营收实际"
@@ -16034,13 +16097,17 @@ msgstr "No position rankings for this day"
 msgid "这一天没有涨停"
 msgstr "No limit-ups on this day"
 
-#: src/analysis/ashare-tools.ts
-msgid "这一天没有票上榜"
-msgstr "No stocks were listed on this day"
-
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "No auction data for this day"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天这一档没有票上榜"
+msgstr "No listed stocks match this filter on this day"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天这一类没有席位上榜"
+msgstr "No seats of this kind on this day"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这个池子是空的"
@@ -17475,6 +17542,10 @@ msgid "默认的工作区名、连接名等新建时起的名字，按界面语�
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
 
 #: src/analysis/ashare-tools.ts
+msgid "龙头"
+msgstr "Leader"
+
+#: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -17486,9 +17557,19 @@ msgstr "Dragon-tiger board"
 msgid "panel.analysis-tool.cn-dragon-tiger.title"
 msgstr "Dragon-tiger board"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "龙虎榜上榜个股"
+msgstr "Dragon-tiger stocks with seats"
+
 #: src/connections/dataset-names.ts
 msgid "龙虎榜买入"
 msgstr ""
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "龙虎榜全日席位"
+msgstr "Dragon-tiger seats, whole day"
 
 #: src/connections/dataset-names.ts
 msgid "龙虎榜净买入"
@@ -17512,6 +17593,15 @@ msgstr "Dragon-tiger seats"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger-seats.title"
 msgstr "Dragon-tiger seats"
+
+#: src/analysis/ashare-tools.ts
+msgid "龙虎榜席位榜"
+msgstr "Dragon-tiger seat ranking"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-traders.title"
+msgstr "Dragon-tiger seat ranking"
 
 #: src/connections/dataset-names.ts
 msgid "龙虎榜成交占比"

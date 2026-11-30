@@ -273,6 +273,24 @@
   color: var(--pnl-down);
   background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
 }
+/* 行里的迷你线（#2463）：72×18，跟一行文字同高，不撑高行。 */
+.kc-an-spark {
+  display: block;
+  width: 72px;
+  height: 18px;
+}
+/* 龙虎榜的一排席位（#2463）：小块横着排、不换行（行高不变），放不下的由表格的横向滚动看。净额用等宽数字。 */
+.kc-an-seats {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-an-seat-net {
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
 .kc-an-badge.is-warn {
   color: var(--signal-amber);
   background: color-mix(in srgb, var(--signal-amber) 14%, transparent);

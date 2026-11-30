@@ -27,7 +27,9 @@ import { CN_DERIVED } from '@katanaview/market/wire/cn/derived'
 import {
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
+  CN_DRAGON_TIGER_DAY,
   CN_DRAGON_TIGER_SEATS,
+  CN_DRAGON_TIGER_STOCKS,
 } from '@katanaview/market/wire/cn/dragon-tiger'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
 import { CN_HOT_STOCKS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
@@ -304,6 +306,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     url: endpoints.eastmoneyDatacenter,
     now: options.now,
     archive,
+    limitUp: (date) => pools.query('cn.limitUp', date),
+    reasons: (date) => reasons.query(date),
   })
   if (options.schedule) {
     const poolJobs = (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map(
@@ -588,7 +592,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_SENTIMENT_HISTORY.id) {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return sentimentHistory.query(parsed.data.days)
+      return sentimentHistory.query(parsed.data.days, parsed.data.date)
     }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
@@ -608,6 +612,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
     const { date } = parsed.data as { date?: string }
     if (dataset === CN_DRAGON_TIGER.id) return withReason(() => dragonTiger.query(date, signal))
+    if (dataset === CN_DRAGON_TIGER_DAY.id) return withReason(() => dragonTiger.day(date, signal))
+    if (dataset === CN_DRAGON_TIGER_STOCKS.id) return withReason(() => dragonTiger.stocks(date, signal))
     if (dataset === CN_DRAGON_TIGER_SEATS.id)
       return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
     if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))

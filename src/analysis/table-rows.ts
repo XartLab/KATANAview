@@ -11,7 +11,17 @@ export type TableRow = Record<string, unknown>
  * 单元格怎么画（#443）：读数（默认）、徽标（颜色按值查 tones）、进度条（0 到 max）、居中条（以 0 为中线的正负条）。
  * A 股的三种（#2194，KatanaUI 的 A 股件包）：streak 连板（数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown…）、board 板块标（值是代码，画 20cm、30cm、北交所、ST）。
  */
-export const CELL_ITEMS = ['readout', 'badge', 'bar', 'centerBar', 'streak', 'limitStatus', 'board'] as const
+export const CELL_ITEMS = [
+  'readout',
+  'badge',
+  'bar',
+  'centerBar',
+  'streak',
+  'limitStatus',
+  'board',
+  'seats',
+  'spark',
+] as const
 export type CellItem = (typeof CELL_ITEMS)[number]
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
 export type BadgeTone = (typeof BADGE_TONES)[number]

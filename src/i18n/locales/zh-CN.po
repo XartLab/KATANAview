@@ -2855,6 +2855,11 @@ msgstr "KATANA 内置分析工具 · 开板后回封的涨停（照复盘吧看�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-traders.reference"
+msgstr "KATANA 内置分析工具 · 当天上榜的每个席位碰了几只票、买卖与净额（结构照复盘吧龙虎榜的游资视图）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-breadth-distribution.reference"
 msgstr "KATANA 内置分析工具 · 当天全市场涨跌幅分布柱（市场宽度里只留分布这一块）"
 
@@ -3718,6 +3723,10 @@ msgstr "YAML 写得不对：{detail}"
 msgid "σ（每根收益的标准差）"
 msgstr "σ（每根收益的标准差）"
 
+#: src/analysis/ashare-tools.ts
+msgid "一个席位一行，把它这一天在各只上榜票上的买卖加起来，按净额的绝对值从大到小。机构专用席位上游不分具体机构，所有机构合成一行；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。"
+msgstr "一个席位一行，把它这一天在各只上榜票上的买卖加起来，按净额的绝对值从大到小。机构专用席位上游不分具体机构，所有机构合成一行；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.tooManyWorking"
@@ -3731,6 +3740,10 @@ msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
 #: src/connections/alice-sim.ts
 msgid "一句话"
 msgstr "一句话"
+
+#: src/analysis/ashare-tools.ts
+msgid "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/ashare-tools.ts
 msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
@@ -3876,6 +3889,10 @@ msgstr "上市公司公告，新的在上面，可只看增减持；没选交易
 #: src/workspace/WorkspaceCanvas.tsx
 msgid "上方窗格占 {percent}%"
 msgstr "上方窗格占 {percent}%"
+
+#: src/analysis/ashare-tools.ts
+msgid "上榜"
+msgstr "上榜"
 
 #: src/analysis/ashare-tools.ts
 msgid "上榜原因"
@@ -5576,6 +5593,10 @@ msgstr "最多同时 {max} 条生效的提醒，先停掉或删掉几条"
 msgid "最多同时显示"
 msgstr "最多同时显示"
 
+#: src/analysis/ashare-tools.ts
+msgid "最多题材"
+msgstr "最多题材"
+
 #: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "最大化"
@@ -5693,10 +5714,6 @@ msgstr "净买入"
 #: src/connections/dataset-names.ts
 msgid "净买入占成交"
 msgstr "净买入占成交"
-
-#: src/analysis/ashare-tools.ts
-msgid "净买占成交"
-msgstr "净买占成交"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -6237,6 +6254,14 @@ msgid "market.venue.bse.name"
 msgstr "北交所"
 
 #: src/analysis/ashare-tools.ts
+msgid "北向"
+msgstr "北向"
+
+#: src/analysis/ashare-tools.ts
+msgid "北向净买"
+msgstr "北向净买"
+
+#: src/analysis/ashare-tools.ts
 msgid "北证 50"
 msgstr "北证 50"
 
@@ -6617,6 +6642,10 @@ msgstr "句式里有网址：稿里不放链接"
 msgid "service.trading.store.busy"
 msgstr "另一个服务进程占着这个数据目录，这个进程不启用交易模块"
 
+#: src/analysis/ashare-tools.ts
+msgid "只"
+msgstr "只"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.entriesStopped"
@@ -6837,6 +6866,10 @@ msgstr "右下"
 msgid "右边"
 msgstr "右边"
 
+#: src/analysis/ashare-tools.ts
+msgid "合力"
+msgstr "合力"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
 msgstr "合并后的完整目录"
@@ -6861,10 +6894,6 @@ msgstr "合起来的绘图太多，存不下了"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
-
-#: src/analysis/ashare-tools.ts
-msgid "同一只票一天有几条上榜原因就有几行。当天的榜北京时间 18:00 之后才有，之前不当成没人上榜。看席位：在同一个联动组里再开一个「龙虎榜席位」，点这里的一行它就跟着换。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "同一只票一天有几条上榜原因就有几行。当天的榜北京时间 18:00 之后才有，之前不当成没人上榜。看席位：在同一个联动组里再开一个「龙虎榜席位」，点这里的一行它就跟着换。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/shell/workspace-tour.ts
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
@@ -8073,6 +8102,10 @@ msgstr "封单额"
 msgid "封板"
 msgstr "封板"
 
+#: src/analysis/ashare-tools.ts
+msgid "封板上榜"
+msgstr "封板上榜"
+
 #: src/connections/dataset-names.ts
 msgid "封板成功率"
 msgstr "封板成功率"
@@ -8925,6 +8958,10 @@ msgstr "布局与添加面板"
 msgid "席位"
 msgstr "席位"
 
+#: src/analysis/ashare-tools.ts
+msgid "席位类别"
+msgstr "席位类别"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.help.title"
@@ -9239,6 +9276,10 @@ msgstr "当前环境不允许下载文件"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.panel"
 msgstr "当前聚焦的面板"
+
+#: src/analysis/ashare-tools.ts
+msgid "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
+msgstr "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
 
 #: src/analysis/ashare-tools.ts
 msgid "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
@@ -11406,6 +11447,14 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "本软件不构成投资建议。"
 
+#: src/analysis/ashare-tools.ts
+msgid "机构"
+msgstr "机构"
+
+#: src/analysis/ashare-tools.ts
+msgid "机构净买"
+msgstr "机构净买"
+
 #: src/shell/PackDetail.tsx
 msgid "权限"
 msgstr "权限"
@@ -11553,8 +11602,8 @@ msgid "板型"
 msgstr "板型"
 
 #: src/analysis/ashare-tools.ts
-msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
-msgstr "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
+msgid "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
+msgstr "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
 
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。"
@@ -12410,14 +12459,6 @@ msgstr "没有改成：格子或标签满了，或那一边没有格子"
 msgid "没有数据"
 msgstr "没有数据"
 
-#: src/analysis/ashare-tools.ts
-msgid "没有昨日炸板家数的来源，不补"
-msgstr "没有昨日炸板家数的来源，不补"
-
-#: src/analysis/ashare-tools.ts
-msgid "没有昨日跌停家数的来源，不补"
-msgstr "没有昨日跌停家数的来源，不补"
-
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "没有本机服务"
@@ -12862,6 +12903,10 @@ msgstr "消息流"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "消费"
 msgstr "消费"
+
+#: src/analysis/ashare-tools.ts
+msgid "涉及股票"
+msgstr "涉及股票"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨 · 平 · 跌"
@@ -13945,6 +13990,7 @@ msgstr "策略编号和版本只属于 strategy 的意图（人工单明写没�
 msgid "策略运行"
 msgstr "策略运行"
 
+#: src/analysis/ashare-tools.ts
 #: src/shell/SymbolSearch.tsx
 msgid "筛选"
 msgstr "筛选"
@@ -13978,6 +14024,7 @@ msgstr "管理连接（行情和交易账户）和连到界面的 Agent，改动
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
 msgid "类别"
@@ -14673,6 +14720,22 @@ msgstr "菜单、按钮、标签。关了显示中文原文，提示和新建的
 msgctxt "tooltip"
 msgid "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 msgstr "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
+
+#: src/analysis/ashare-tools.ts
+msgid "营业部"
+msgstr "营业部"
+
+#: src/analysis/ashare-tools.ts
+msgid "营业部净买"
+msgstr "营业部净买"
+
+#: src/analysis/ashare-tools.ts
+msgid "营业部净卖"
+msgstr "营业部净卖"
+
+#: src/analysis/ashare-tools.ts
+msgid "营业部席位"
+msgstr "营业部席位"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "营收实际"
@@ -16034,13 +16097,17 @@ msgstr "这一天没有持仓排名"
 msgid "这一天没有涨停"
 msgstr "这一天没有涨停"
 
-#: src/analysis/ashare-tools.ts
-msgid "这一天没有票上榜"
-msgstr "这一天没有票上榜"
-
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "这一天没有竞价数据"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天这一档没有票上榜"
+msgstr "这一天这一档没有票上榜"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天这一类没有席位上榜"
+msgstr "这一天这一类没有席位上榜"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这个池子是空的"
@@ -17475,6 +17542,10 @@ msgid "默认的工作区名、连接名等新建时起的名字，按界面语�
 msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 
 #: src/analysis/ashare-tools.ts
+msgid "龙头"
+msgstr "龙头"
+
+#: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -17486,9 +17557,19 @@ msgstr "龙虎榜"
 msgid "panel.analysis-tool.cn-dragon-tiger.title"
 msgstr "龙虎榜"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "龙虎榜上榜个股"
+msgstr "龙虎榜上榜个股"
+
 #: src/connections/dataset-names.ts
 msgid "龙虎榜买入"
 msgstr "龙虎榜买入"
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "龙虎榜全日席位"
+msgstr "龙虎榜全日席位"
 
 #: src/connections/dataset-names.ts
 msgid "龙虎榜净买入"
@@ -17512,6 +17593,15 @@ msgstr "龙虎榜席位"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger-seats.title"
 msgstr "龙虎榜席位"
+
+#: src/analysis/ashare-tools.ts
+msgid "龙虎榜席位榜"
+msgstr "龙虎榜席位榜"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-traders.title"
+msgstr "龙虎榜席位榜"
 
 #: src/connections/dataset-names.ts
 msgid "龙虎榜成交占比"
