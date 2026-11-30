@@ -176,6 +176,19 @@ describe.skipIf(!built)('本地湖（原生模块）', () => {
     expect(openLake(join(dir, '.'))).toBe(lake)
   })
 
+  it('关掉以后读写抛错（不是调用方的错），同一个目录可以再开，数还在', async () => {
+    const dir = await lakeDir()
+    const lake = openLake(dir)
+    await lake.append('daily_raw', '2026-11-27', day(['000001.XSHE'], 10))
+    lake.close()
+    await expect(lake.days('daily_raw')).rejects.toThrow(/湖已经关了/)
+    await expect(lake.days('daily_raw')).rejects.not.toThrow(LakeInputError)
+    const again = openLake(dir)
+    expect(again).not.toBe(lake)
+    expect(await again.days('daily_raw')).toEqual(['2026-11-27'])
+    again.close()
+  })
+
   it('读写同时发：读的人每次都看到完整的两天', async () => {
     const lake = openLake(await lakeDir())
     await lake.append('daily_raw', '2026-11-26', day(['000001.XSHE', '600000.XSHG'], 10))
