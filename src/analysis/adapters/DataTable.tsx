@@ -15,6 +15,7 @@ import {
   type GridRowProps,
 } from '@katana-ui/react/blocks'
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
+import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
 import { Fragment, useMemo, useRef, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
@@ -337,6 +338,8 @@ export function DataTable({
   empty,
   onRow,
   rowLabel,
+  symbolOf,
+  actions,
   pick,
   className,
   headOnly,
@@ -351,6 +354,9 @@ export function DataTable({
   empty?: string
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
+  /** 这一行的品种编号（联动品种的表才有）：有了，行菜单里多出加自选、新建提醒（宿主给了的）与复制代码。 */
+  symbolOf?: (row: TableRow) => string | undefined
+  actions?: SymbolRowActions
   pick?: CellPick
   className?: string
   /** 只画表头：加载态先画真表头，骨架占它下面的行区（#1234）。 */
@@ -469,10 +475,33 @@ export function DataTable({
                   rowProps={rowProps}
                   rowActions={
                     onRow
-                      ? (item) =>
-                          symbolMenu({
+                      ? (item) => {
+                          const symbol = symbolOf?.(item.row)
+                          const add = actions?.addToWatchlist
+                          const alert = actions?.newAlert
+                          return symbolMenu({
                             openChart: { label: t`联动到这一行`, onSelect: () => onRow(item.row) },
+                            ...(symbol && add
+                              ? {
+                                  addToWatchlist: {
+                                    label: t`加入自选「${add.list}」`,
+                                    onSelect: () => add.run(symbol),
+                                  },
+                                }
+                              : {}),
+                            ...(symbol && alert
+                              ? { newAlert: { label: t`新建提醒…`, onSelect: () => alert(symbol) } }
+                              : {}),
+                            ...(symbol
+                              ? {
+                                  copyCode: {
+                                    label: t`复制代码`,
+                                    onSelect: () => void navigator.clipboard?.writeText(symbol),
+                                  },
+                                }
+                              : {}),
                           })
+                        }
                       : undefined
                   }
                   classNames={{ root: 'kc-an-grid' }}

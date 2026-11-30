@@ -6239,6 +6239,11 @@ msgstr "加入到哪个列表"
 msgid "加入自选"
 msgstr "加入自选"
 
+#. placeholder {0}: add.list
+#: src/analysis/adapters/DataTable.tsx
+msgid "加入自选「{0}」"
+msgstr "加入自选「{0}」"
+
 #: src/shell/MyStuff.tsx
 msgid "加到当前的图上"
 msgstr "加到当前的图上"
@@ -7735,6 +7740,10 @@ msgstr "备用来源，口径差：{difference}"
 #: src/panels/catalog.ts
 msgid "panel.copyTrading.title"
 msgstr "复制交易"
+
+#: src/analysis/adapters/DataTable.tsx
+msgid "复制代码"
+msgstr "复制代码"
 
 #: src/shell/McpTokens.tsx
 msgid "复制令牌"
@@ -10846,6 +10855,10 @@ msgstr "新建工作区打开"
 #: src/shell/AlertDialog.tsx
 msgid "新建提醒"
 msgstr "新建提醒"
+
+#: src/analysis/adapters/DataTable.tsx
+msgid "新建提醒…"
+msgstr "新建提醒…"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
