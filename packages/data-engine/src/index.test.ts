@@ -160,12 +160,8 @@ describe.skipIf(!built)('本地湖（原生模块）', () => {
     expect(table.numRows).toBe(frame.rows)
     expect(table.getChild('symbol').toArray()).toEqual(textValues(frame.columns.symbol))
     expect(table.getChild('name').toArray()).toEqual(textValues(frame.columns.name))
-    expect(
-      table
-        .getChild('date')
-        .toArray()
-        .map((date: Date) => date.toISOString().slice(0, 10)),
-    ).toEqual(textValues(frame.columns.date))
+    const dates = Array.from(table.getChild('date').toArray(), (date) => (date as Date).toISOString().slice(0, 10))
+    expect(dates).toEqual(textValues(frame.columns.date))
     expect([...table.getChild('close').toArray()]).toEqual([...(frame.columns.close as Float64Array)])
     // 空在 Arrow 里是 null，在 scan 里是 NaN。
     expect([...table.getChild('prev_close').toArray()]).toEqual([null, 10.75, null])
