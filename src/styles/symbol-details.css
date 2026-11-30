@@ -306,7 +306,7 @@
   list-style: none;
 }
 .kc-sd-themes li {
-  padding: 1px 6px;
+  padding: 2px 6px;
   border: var(--hairline);
   color: var(--ink-100);
   font: var(--text-caption) var(--font-sans);

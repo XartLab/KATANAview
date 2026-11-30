@@ -20,6 +20,9 @@ import { symbolCode, symbolTip } from '../kit/symbol-identity'
 import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market-status'
 import { formatCompact } from '@katana-ui/react/quant'
 import { RangeBar } from '@katana-ui/react'
+import { StreakBadge } from '@katana-ui/react/cn'
+import { parseStreakLabel } from '../../analysis/cn-pieces'
+import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
 import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
@@ -278,7 +281,13 @@ function RangeSection({ daily, last, precision }: { daily: DailyBars; last: numb
 
 /** 涨停与题材（#2468，A 股股票才有）：今天涨停的写几天几板、首封时刻与涨停原因；表里没有它就是今天没有涨停；取不到写原因。 */
 function LimitUpSection({ info }: { info: CnLimitUpInfo }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
+  // 连板写法（「首板」「3天2板」，模拟源写 first、2/2）认得出就画连板徽标，跟题材卡、涨停池同一个件；认不出照原文写。
+  const labels = cnLabelsFor(i18n.locale).streak
+  const streak = (label: string) => {
+    const value = parseStreakLabel(label)
+    return value ? <StreakBadge streak={value} labels={labels} /> : null
+  }
   // 首封时刻按交易所时间写（A 股只有北京时间一个时区），跟涨停池、梯队里的「首封」一个口径，不跟显示时区走。
   const clock = (at: number) =>
     new Intl.DateTimeFormat('zh-CN', {
@@ -293,7 +302,8 @@ function LimitUpSection({ info }: { info: CnLimitUpInfo }) {
       {info.status === 'ready' && info.row ? (
         <div className="kc-sd-limit">
           <p className="kc-sd-limit-head">
-            {info.row.streakLabel && <span className="kc-sd-limit-streak">{info.row.streakLabel}</span>}
+            {info.row.streakLabel &&
+              (streak(info.row.streakLabel) ?? <span className="kc-sd-limit-streak">{info.row.streakLabel}</span>)}
             {info.row.firstSealedAt !== null && <span>{t`首封 ${clock(info.row.firstSealedAt)}`}</span>}
           </p>
           {info.row.reasons ? (
