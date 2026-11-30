@@ -473,6 +473,24 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-fear-greed.title', message: '恐贪指数' }),
+        'cn-fear-greed',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-fear-greed.reference',
+            message: 'KATANA 内置分析工具 · 情绪总分当恐贪读数，带档位与六个维度（口径照 tick-stock-panel）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-quotes.title', message: '行情明细' }),
+        'cn-quotes',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-quotes.reference',
+            message: 'KATANA 内置分析工具 · 全市场行情一张表，排序列与交易所可选（列照 TradingView 筛选器的概览）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-limit-pools.title', message: '涨停池' }),
         'cn-limit-pools',
         () =>
