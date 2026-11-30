@@ -824,6 +824,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-similar-days.title', message: '历史上类似的日子' }),
+        'cn-similar-days',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-similar-days.reference',
+            message:
+              'KATANA 内置分析工具 · 当天的一个情绪指标在存档里接近的交易日，与它们次日的涨停、炸板、溢价（KATANA 自有）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-period-rank.title', message: '区间涨跌' }),
         'cn-period-rank',
         () =>
