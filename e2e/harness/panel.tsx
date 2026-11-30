@@ -520,6 +520,9 @@ const execution = createExecutionClient({
 })
 const agentController = createConsoleController(storagePort, ledger, execution)
 installAgentBridge(agentController)
+// Agent 读数据集按控制器自己偏好里开着的连接选来源（跟应用一样，同一个控制器）：这个控制器与面板用的 store 是两份，
+// 让它跟面板连着同一批数据源，会话里读 A 股数据集（#2378）才读得到。
+agentController.receiveConnections(store.state.prefs.connections)
 // 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。
 Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }) })
 // 连 Agent 时控制器写了「新的 Agent 连上来」等日志；日志面板的测试要从空日志起步。

@@ -29,6 +29,30 @@ const textOf = (snapshot: ChatSnapshot) =>
 
 const TOOLS = [{ name: 'watchlists', description: 'read', inputSchema: { type: 'object', properties: {} } }]
 
+describe('给模型的话（#2378）', () => {
+  // 「功能不在就会失败」：把 engine.ts 的 systemPrompts 里的 STATE_NOT_ORDERS、CITE_DATASETS 去掉，这条立刻红。
+  it('系统提示里写明：只描述状态与依据、不给买卖指令；引用数据集编号、来源、数据时刻；提到数据集的两个工具', async () => {
+    const seen: string[][] = []
+    const inner = fakeChatModel({ stepMs: 1 })
+    const adapter = {
+      ...inner.adapter,
+      chatStream(call: { systemPrompts?: string[] }) {
+        seen.push(call.systemPrompts ?? [])
+        return (inner.adapter as unknown as { chatStream: (call: unknown) => AsyncIterable<unknown> }).chatStream(call)
+      },
+    }
+    const engine = createChatEngine({ model: { ...inner, adapter: adapter as never } })
+    const { id } = engine.create('hello', [])
+    await waitFor(engine, id, (s) => s.phase === 'idle')
+    const prompt = seen.flat().join(' ')
+    expect(prompt).toContain('Never tell the person to buy, sell')
+    expect(prompt).toContain('Only describe the state of things')
+    expect(prompt).toContain('dataset id')
+    expect(prompt).toContain('data time')
+    expect(prompt).toContain('datasets_read')
+  })
+})
+
 describe('引擎', () => {
   it('流式回话：先是写了一半的 streamingMessage，写完收进消息，阶段回到 idle', async () => {
     const engine = createChatEngine({ model: fakeChatModel({ stepMs: 30 }) })

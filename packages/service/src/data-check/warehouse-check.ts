@@ -124,18 +124,40 @@ export function describeOutcome(outcome: FetchOutcome): string {
   }
 }
 
+/** 一个缺口最近一次取数是什么结果（命令行与界面共用，#2377）。 */
+export type GapFetch =
+  /** 记录的区间与缺口重叠，取最近的。 */
+  | { kind: 'hit'; outcome: FetchOutcome }
+  /** 所在分区最近一次取的是别的段，不拿它冒充这一段的结果。 */
+  | { kind: 'other-segment'; outcome: FetchOutcome }
+  | { kind: 'none' }
+
 /** 一个缺口最近一次取数是什么结果：区间与缺口重叠的取最近的；没有重叠的说明该分区最近一次取的是别的段。 */
-function lastFetch(series: Series, outcomes: readonly RecordedOutcome[], gap: { from: bigint; to: bigint }): string {
+export function gapFetchOf(
+  series: Series,
+  outcomes: readonly RecordedOutcome[],
+  gap: { from: bigint; to: bigint },
+): GapFetch {
   const keys = new Set(partitionsIn(series.schema, gap.from, gap.to))
   const inPartitions = outcomes.filter((o) => keys.has(o.partition)).map((o) => o.outcome)
   const hit = inPartitions.filter((o) => o.from < gap.to && o.to > gap.from).sort((a, b) => b.at - a.at)[0]
-  const when = (at: number) => new Date(at).toISOString().slice(0, 16).replace('T', ' ')
-  if (hit)
-    return `上次取数 ${when(hit.at)} UTC，源 ${hit.source}，${day(hit.from)} 到 ${day(hit.to)}（不含）：${describeOutcome(hit)}`
+  if (hit) return { kind: 'hit', outcome: hit }
   const other = inPartitions.sort((a, b) => b.at - a.at)[0]
-  return other
-    ? `没有这一段的取数记录（所在分区最近一次取的是 ${day(other.from)} 到 ${day(other.to)}：${describeOutcome(other)}）`
-    : '没有取数记录（没试过，或记录丢了）'
+  return other ? { kind: 'other-segment', outcome: other } : { kind: 'none' }
+}
+
+function lastFetch(series: Series, outcomes: readonly RecordedOutcome[], gap: { from: bigint; to: bigint }): string {
+  const found = gapFetchOf(series, outcomes, gap)
+  const when = (at: number) => new Date(at).toISOString().slice(0, 16).replace('T', ' ')
+  if (found.kind === 'hit') {
+    const hit = found.outcome
+    return `上次取数 ${when(hit.at)} UTC，源 ${hit.source}，${day(hit.from)} 到 ${day(hit.to)}（不含）：${describeOutcome(hit)}`
+  }
+  if (found.kind === 'other-segment') {
+    const other = found.outcome
+    return `没有这一段的取数记录（所在分区最近一次取的是 ${day(other.from)} 到 ${day(other.to)}：${describeOutcome(other)}）`
+  }
+  return '没有取数记录（没试过，或记录丢了）'
 }
 
 const day = (ns: bigint) => new Date(Number(ns / 1_000_000n)).toISOString().slice(0, 10)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { withoutBrief, type ChatContentPart, type ChatMessage } from '../../connections/chat-backend'
+import { spansFromMessages } from '../kit/trace/trace-spans'
 
 // 对话的画法前一步：把 OpenAlice 的中性消息（决策记录 0011、#181）排成要画的条目。纯函数。
 // 照 OpenAlice 的做法（2026-10-10 读自其 web-presentation.ts，只照行为）：两句用户的话之间，Agent 的几次发言与工具结果算一轮，
@@ -16,6 +17,10 @@ export type ChatBlock =
       input: string
       result: string | null
       failed: boolean
+      /** 这次调用花了多久（毫秒）：时间戳不够或不准（并行调用共用开始时刻、Pi 含模型时间、还没回结果）时是 null，不写假精度。 */
+      durationMs: number | null
+      /** 读数据集的结果交回了几行（datasets.read 的 rowCount 与 totalRows）；别的工具、结果读不出来是 null。 */
+      rows: { shown: number; total: number } | null
     }
   | { kind: 'data'; json: string }
 
@@ -56,6 +61,13 @@ export function summarizeInput(input: unknown): string | null {
     if (typeof value === 'string' && value) return cut(value)
     if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return cut(value.join(', '))
   }
+  // 自带助手与 MCP 的工具把位置参数放在 args 里（{ args: ['cn.ladder', {…}] }）：取第一个字符串或数字当摘要，读数据集就是数据集编号。
+  if (Array.isArray(record.args)) {
+    const lead = record.args.find(
+      (item): item is string | number => typeof item === 'string' || typeof item === 'number',
+    )
+    if (lead !== undefined) return cut(String(lead))
+  }
   const first = Object.values(record).find((value): value is string | number | boolean =>
     ['string', 'number', 'boolean'].includes(typeof value),
   )
@@ -76,10 +88,45 @@ function blocksOf(content: readonly ChatContentPart[]): ChatBlock[] {
           input: json(part.arguments ?? {}),
           result: null,
           failed: false,
+          durationMs: null,
+          rows: null,
         },
       ]
     return [{ kind: 'data', json: json(part.value) }]
   })
+}
+
+/** 结果是不是读数据集的返回（有 rowCount 与 totalRows）：是就取出行数。结果被截断成读不出的 JSON、别的工具都是 null。 */
+export function rowsOf(result: string | null): { shown: number; total: number } | null {
+  if (result === null || !result.startsWith('{')) return null
+  try {
+    const value: unknown = JSON.parse(result)
+    if (typeof value !== 'object' || value === null) return null
+    const { rowCount, totalRows } = value as { rowCount?: unknown; totalRows?: unknown }
+    return typeof rowCount === 'number' && typeof totalRows === 'number' ? { shown: rowCount, total: totalRows } : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 每次工具调用的耗时（H03）：用这一轮的时间线（TurnTrace 画的同一份，trace-spans.ts）里那次调用的 span，所以两处的数一致。
+ * 开始时刻是几个并行调用共用的（startShared）、含模型生成时间的（Pi，includesModel）、还在跑的、没有时间戳的，都不给数。
+ */
+function measureTools(turn: Extract<ChatItem, { kind: 'assistant' }>) {
+  const spans = new Map(
+    spansFromMessages(turn.trace.messages, { streaming: turn.trace.streaming, pi: turn.trace.pi }).map((span) => [
+      span.id,
+      span,
+    ]),
+  )
+  for (const block of turn.blocks) {
+    if (block.kind !== 'tool') continue
+    const span = spans.get(block.id)
+    if (span && span.status !== 'running' && !span.startShared && !span.includesModel)
+      block.durationMs = span.startedAt !== null && span.endedAt !== undefined ? span.endedAt - span.startedAt : null
+    block.rows = rowsOf(block.result)
+  }
 }
 
 export type ChatItemsOptions = {
@@ -137,6 +184,8 @@ export function chatItems(
           input: '',
           result: plain(message.content),
           failed: message.isError,
+          durationMs: null,
+          rows: null,
         })
       return
     }
@@ -147,5 +196,6 @@ export function chatItems(
   })
   const last = items.at(-1)
   if (busy && last?.kind === 'assistant') last.trace.running = true
+  for (const item of items) if (item.kind === 'assistant') measureTools(item)
   return items
 }
