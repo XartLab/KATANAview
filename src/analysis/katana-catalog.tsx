@@ -1294,7 +1294,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       ) : (
         <TimelineStrip
           events={events}
-          session={props.session}
+          session={props.session as readonly (readonly [number, number])[] | undefined}
           label={props.label}
           onPick={
             link
@@ -1353,5 +1353,5 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     // A 股的四个件（MarketPulse、ThemeCards、LimitTimeline、Sentiment，#2194）：登记与实现在 cn-catalog.tsx。
     ...createCnComponents(env),
   ]
-  return new Catalog(CATALOG_ID, 'v1.0', components, createFunctions(env))
+  return new Catalog(CATALOG_ID, '1.0', components, createFunctions(env))
 }

@@ -88,11 +88,11 @@ export const env: AnalysisEnv = {
 export function open(id: string, host: Record<string, unknown> = {}) {
   const tool = ashareTools.find((item) => item.id === id)!
   const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-    version: 'v1.0',
+    version: '1.0',
   })
   processor.processMessages([
     {
-      version: 'v1.0',
+      version: '1.0',
       createSurface: {
         surfaceId: id,
         catalogId: CATALOG_ID,

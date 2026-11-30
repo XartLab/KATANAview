@@ -113,11 +113,11 @@ describe('结论句里停住的值', () => {
 describe('结论句经 A2UI 求值', () => {
   it('parts 里的函数调用被解析成值，跟着数据模型变', () => {
     const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-      version: 'v1.0',
+      version: '1.0',
     })
     const components = [{ id: 'root', component: 'Headline', parts: ['x'] }]
     processor.processMessages([
-      { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel: { n: 3 } } },
+      { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel: { n: 3 } } },
     ])
     const context = new DataContext(processor.model.surfacesMap.get('s')!, '/')
     const parts = ['共 ', { value: { path: '/n' }, format: 'number', digits: 0 }, ' 个']

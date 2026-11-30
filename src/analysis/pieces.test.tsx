@@ -30,12 +30,12 @@ describe('新增件：样例定义与目录', () => {
       expect(COMPONENT_NAMES).toContain(name)
       expect(checkDefinition(sample, COMPONENT_NAMES)).toEqual({ ok: true, definition: sample })
       const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       })
       expect(() =>
         processor.processMessages([
           {
-            version: 'v1.0',
+            version: '1.0',
             createSurface: {
               surfaceId: `sample-${name}`,
               catalogId: CATALOG_ID,
@@ -81,12 +81,12 @@ describe('新增件：样例定义与目录', () => {
         (c as { component: string }).component === name ? { ...c, ...props } : c,
       )
       const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       })
       expect(() =>
         processor.processMessages([
           {
-            version: 'v1.0',
+            version: '1.0',
             createSurface: { surfaceId: `extra-${name}`, catalogId: CATALOG_ID, components: components as never },
           },
         ]),
@@ -119,10 +119,10 @@ describe('新增件：样例定义与目录', () => {
     expect(checkDefinition(good, COMPONENT_NAMES)).toEqual({ ok: true, definition: good })
     const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
       new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       }).processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components as never },
         },
       ])
@@ -141,12 +141,12 @@ describe('新增件：样例定义与目录', () => {
   it('目录里缺一个必填字段的定义被挑出来（Ladder 没写 boardField）', () => {
     const { boardField: _skip, ...rest } = PIECE_SAMPLES.Ladder.components[1] as Record<string, unknown>
     const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-      version: 'v1.0',
+      version: '1.0',
     })
     expect(() =>
       processor.processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: {
             surfaceId: 'bad',
             catalogId: CATALOG_ID,
@@ -170,10 +170,10 @@ describe('组件卡的画法（#669）：定义与目录', () => {
   })
   const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
     new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-      version: 'v1.0',
+      version: '1.0',
     }).processMessages([
       {
-        version: 'v1.0',
+        version: '1.0',
         createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components as never },
       },
     ])

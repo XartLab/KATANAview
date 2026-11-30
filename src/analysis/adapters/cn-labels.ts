@@ -6,7 +6,10 @@ import { cnLabelsZh, type CnLabels } from '@katana-ui/react/cn'
 // 这份是我们自己的译法（limit-up、limit-down、streak），没有对过参照产品的英文界面（待核对）。
 // 件的字不走 Lingui：中文那份来自包、不是我们源文件里的字，翻译表里没有可对的原文。
 
+// 新版 KatanaUI（#2470）的 A 股件包多了九组文案（席位表、竞价、交易日选择、资金赛跑、迷你 K、异动流、区间拖条、竞价条、阈值缺口）：
+// 我们还没用到这些件，英文没译，先落回随包的中文；用到哪个件再补哪一组。
 const EN: CnLabels = {
+  ...cnLabelsZh,
   streak: {
     first: '1st limit-up',
     boards: (boards) => `${boards} in a row`,
@@ -66,6 +69,9 @@ const EN: CnLabels = {
     unavailable: 'No data',
     card: (name) => `Theme ${name}`,
     row: 'Theme cards',
+    amount: (text) => `Turnover ${text}`,
+    pick: (name) => `Only ${name}`,
+    memberSpark: (name) => `${name} intraday`,
   },
   timeline: {
     region: 'Limit-up timeline',

@@ -44,12 +44,12 @@ describe('katana 目录', () => {
     for (const tool of BUILT_IN_TOOLS) {
       expect(checkDefinition(tool.definition, COMPONENT_NAMES)).toEqual({ ok: true, definition: tool.definition })
       const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       })
       expect(() =>
         processor.processMessages([
           {
-            version: 'v1.0',
+            version: '1.0',
             createSurface: {
               surfaceId: tool.id,
               catalogId: CATALOG_ID,
@@ -65,7 +65,7 @@ describe('katana 目录', () => {
 
   it('函数的参数不对时处理器直接拒绝（所以要一条一条交）', () => {
     const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-      version: 'v1.0',
+      version: '1.0',
     })
     const components = [
       {
@@ -77,7 +77,7 @@ describe('katana 目录', () => {
     ]
     expect(() =>
       processor.processMessages([
-        { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components } },
+        { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components } },
       ]),
     ).toThrow()
   })
@@ -87,7 +87,7 @@ describe('katana 目录', () => {
     const processor = new MessageProcessor<ReactComponentImplementation>(
       [createKatanaCatalog({ source: () => null, link, dataset: () => null })],
       undefined,
-      { version: 'v1.0' },
+      { version: '1.0' },
     )
     const components = [
       {
@@ -98,7 +98,7 @@ describe('katana 目录', () => {
       },
     ]
     processor.processMessages([
-      { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components } },
+      { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components } },
     ])
     expect(link).not.toHaveBeenCalled()
   })

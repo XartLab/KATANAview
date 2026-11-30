@@ -170,11 +170,11 @@ describe('换画法的候选', () => {
       const processor = new MessageProcessor<ReactComponentImplementation>(
         [createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })],
         undefined,
-        { version: 'v1.0' },
+        { version: '1.0' },
       )
       processor.processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: {
             surfaceId: 'x',
             catalogId: CATALOG_ID,

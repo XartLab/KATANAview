@@ -14,9 +14,9 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 function bind(components: Record<string, unknown>[], id: string, dataModel: Record<string, unknown> = {}) {
   const catalog = createKatanaCatalog(env)
-  const processor = new MessageProcessor<ReactComponentImplementation>([catalog], undefined, { version: 'v1.0' })
+  const processor = new MessageProcessor<ReactComponentImplementation>([catalog], undefined, { version: '1.0' })
   processor.processMessages([
-    { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
+    { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
   ])
   const surface = processor.model.surfacesMap.get('s')!
   const component = components.find((item) => item.id === id)!.component as string

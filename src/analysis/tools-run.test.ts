@@ -45,11 +45,11 @@ const SYMBOLS = SIM_INSTRUMENTS.slice(0, 4).map((item) => item.ref)
 function open(id: string, host: Record<string, unknown>) {
   const tool = BUILT_IN_TOOLS.find((item) => item.id === id)!
   const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-    version: 'v1.0',
+    version: '1.0',
   })
   processor.processMessages([
     {
-      version: 'v1.0',
+      version: '1.0',
       createSurface: {
         surfaceId: id,
         catalogId: CATALOG_ID,
@@ -400,7 +400,7 @@ describe('示例工具：仓位计算器', () => {
 
   it('入场价等于止损价：算不出，读数、结论句、警示都是空的（不是 0、不是无穷）', async () => {
     const { context, component } = open('position-calculator', {})
-    context.surface.dataModel.set('/params/stop', 100)
+    context.surface!.dataModel.set('/params/stop', 100)
     expect(await resolve<number>(context, component('size').value, 500)).toBeUndefined()
     expect(await resolve<number>(context, component('r1').value, 500)).toBeUndefined()
     expect(said(await sentence(context, component('headline').parts, 500))).toBe('可开 —，名义 —，占权益 —')

@@ -15,11 +15,11 @@ const env = { source: () => null, link: () => {}, dataset: () => null }
 
 function surfaceWith(dataModel: Record<string, unknown>) {
   const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-    version: 'v1.0',
+    version: '1.0',
   })
   const components = [{ id: 'root', component: 'Text', text: 'x' }]
   processor.processMessages([
-    { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
+    { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
   ])
   const surface = processor.model.surfacesMap.get('s')!
   return { surface, context: new DataContext(surface, '/'), processor }

@@ -61,11 +61,11 @@ const definition: AnalysisDefinition = {
 function open(env: AnalysisEnv, input: AnalysisDefinition = definition) {
   const wired = wireCites(input.components)
   const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-    version: 'v1.0',
+    version: '1.0',
   })
   processor.processMessages([
     {
-      version: 'v1.0',
+      version: '1.0',
       createSurface: {
         surfaceId: 's',
         catalogId: CATALOG_ID,
