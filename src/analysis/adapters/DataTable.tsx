@@ -3,9 +3,10 @@ import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { cnLabelsFor } from './cn-labels'
 import { cnItemColumn, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
+import { parseSpark } from '@katanaview/market/cn-pools-derived'
 import type { CnLabels } from '@katana-ui/react/cn'
 import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
-import { symbolMenu } from '@katana-ui/react'
+import { Sparkline, symbolMenu } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
@@ -65,6 +66,18 @@ function gridColumns(
     }
     const market = cnItemColumn<Item>(column, labels, linked)
     if (market) return market
+    if (column.item === 'spark')
+      // 行里的迷你线（#2463）：值是数字数组的 JSON 文字（如 cn.ladder 的 spark 列），用 KatanaUI 的 Sparkline 画，线色按头尾涨跌。
+      // 没有数（来源没接、这一行没有）写「—」。复制与导出写这列数本身。
+      return {
+        id: column.key,
+        type: 'custom',
+        text: (item) => parseSpark(read(item)).join(' '),
+        cell: (item) => {
+          const values = parseSpark(read(item))
+          return values.length > 1 ? <Sparkline values={values} label={column.label} className="kc-an-spark" /> : '—'
+        },
+      }
     if (column.item === 'badge')
       return {
         id: column.key,
@@ -229,6 +242,8 @@ export function columnWidths(
       return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
     if (column.item === 'badge' || column.item === 'streak' || column.item === 'limitStatus' || column.item === 'board')
       return Math.ceil(Math.max(head, cells + 14) + pad)
+    // 行里的迷你线：固定 72px（kc-an-spark 的宽），不按复制用的那串数量。
+    if (column.item === 'spark') return Math.ceil(Math.max(head, 72) + pad)
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
     // 一行最多画 SEATS_SHOWN 个加一个「+N」，要一眼看全，放不下由表格横向滚动。
     if (column.item === 'seats') {

@@ -36,6 +36,10 @@ export const CN_LADDER: DatasetDefinition = {
     field('tierCount', 'Sealed in tier', 'number', 'value'),
     field('tierPromoted', 'Promoted', 'number', 'value'),
     field('tierCandidates', 'Candidates', 'number', 'value'),
+    /** 题材（涨停原因）；来源没接或这只票没有，是 null。 */
+    field('theme', 'Theme', 'text', 'category'),
+    /** 当天的分时走势：一列涨跌幅（%），从早到晚，写成数字数组的 JSON 文字；表格的 spark 列类型把它画成迷你线。没有是 null。 */
+    field('spark', 'Intraday line', 'text', 'label'),
   ],
 }
 

@@ -166,6 +166,9 @@ function ladder(forMasthead = false): AnalysisDefinition {
           { key: 'name', label: t`名称`, format: 'text' },
           { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+          // 分时小图与题材（#2463，照复盘吧连板天梯的卡片）：没有的那一格写「—」。
+          { key: 'spark', label: t`分时`, item: 'spark' },
+          { key: 'theme', label: t`题材`, format: 'text' },
           { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
           { key: 'sealAmount', label: t`封单额`, format: 'cnAmount' },
           { key: 'breaks', label: t`开板`, format: 'number', digits: 0 },
