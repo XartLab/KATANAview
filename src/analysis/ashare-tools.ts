@@ -1174,12 +1174,12 @@ const cnThemes = (): AnalysisDefinition => ({
  * 最强题材（#2465，寻龙看盘第 1 步）：上面题材卡，下面池子明细；点卡脚或题材药丸，明细只剩这个题材。
  * 信息结构取自复盘吧「寻龙看盘 · 最强题材」（84x.cn/t/xlong/ticai，2026-11-30 读）：最强题材排行 + 池子明细（涨停、炸板、跌停、昨涨停断板）。
  * 明细就是 cn.ladder 的行（封住的与昨天涨停今天没接上的），不另开数据集；一只票的涨停原因里有几个题材（「A+B」），选哪个都筛得到它。
- * 题材过滤是这个工具自己的状态（/theme），不走全局联动通道。
+ * 题材过滤是这个工具自己的状态（/params/theme），不走全局联动通道。
  */
 function themePool(): AnalysisDefinition {
   const one = (steps: unknown[]) => ({
     call: 'transform',
-    args: { input: query('cn.ladder', DATE), params: { themes: { path: '/theme' } }, steps },
+    args: { input: query('cn.ladder', DATE), params: { themes: { path: '/params/theme' } }, steps },
   })
   // 原因两头各补一个「+」再找「+题材+」：整个题材名对上才算，「AI」不会筛出「AI 大模型」（表达式白名单里没有 split）。
   const inTheme = {
@@ -1188,7 +1188,8 @@ function themePool(): AnalysisDefinition {
   const STATUSES = ['sealed', 'broken', 'limitDown', 'missed'] as const
   return {
     title: t`最强题材`,
-    dataModel: { theme: [], status: [] },
+    // 两个筛选放在 /params 下（决策记录 0039）：点一行换了联动品种、面板重建 surface 时选中的题材与状态还在（放在别处会被清掉，2026-11-30 在浏览器里看到）。
+    dataModel: { params: { theme: [], status: [] } },
     components: [
       { id: 'root', component: 'Column', children: ['cards', 'themePills', 'statusPills', 'table', 'note'] },
       {
@@ -1207,14 +1208,14 @@ function themePool(): AnalysisDefinition {
           reasonsField: 'reasons',
         },
         hover: limitUpHover(),
-        value: { path: '/theme' },
+        value: { path: '/params/theme' },
         limit: BOARD_ROWS.themeCards,
       },
       {
         id: 'themePills',
         component: 'FilterPills',
         label: t`题材`,
-        value: { path: '/theme' },
+        value: { path: '/params/theme' },
         // 药丸与卡是同一批题材（cn.themes 已按涨停家数排好，取前几个）。
         rows: {
           call: 'transform',
@@ -1232,7 +1233,7 @@ function themePool(): AnalysisDefinition {
         id: 'statusPills',
         component: 'FilterPills',
         label: t`状态`,
-        value: { path: '/status' },
+        value: { path: '/params/status' },
         multiple: true,
         options: [
           { label: t`封板`, value: 'sealed' },
@@ -1262,7 +1263,7 @@ function themePool(): AnalysisDefinition {
           },
         ]),
         filterField: 'status',
-        filterValues: { path: '/status' },
+        filterValues: { path: '/params/status' },
         link: 'symbol',
         empty: t`这一天这个题材没有涨停，也没有昨天涨停的票`,
         columns: [
