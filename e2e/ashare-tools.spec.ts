@@ -264,7 +264,7 @@ test('ashare-tools-futures-oi', async ({ page }) => {
 test('ashare-tools-announcements', async ({ page }) => {
   await open(page, 'cn-announcements')
   const rows = dataRows(page)
-  await expect(rows).toHaveCount(4)
+  await expect(rows).toHaveCount(8)
   // 新的在上面：时间列从晚到早。
   const times = await rows.locator('[data-col]:first-child').allTextContents()
   expect(times).toEqual([...times].sort().reverse())

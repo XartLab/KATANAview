@@ -240,6 +240,125 @@ export const cnAnnouncements = (): AnalysisDefinition => ({
   ],
 })
 
+/**
+ * 「今日重要提醒」的四类，按标题关键字归（#2474）：cn.announcements 的 category 是巨潮的类别码原文（如 01010503||010112），
+ * 分不出监管、停牌、复牌，所以看标题。关键字是按巨潮公告标题的常见写法定的，没有逐条核对（待核对）；
+ * 一条只归一类，按这里的次序取第一个对上的：「异常波动暨停牌」归监管，「停牌进展暨复牌」归复牌。归不进任何一类的公告不进这个工具。
+ * 已知会错的：标题写「不停牌」「无需停牌」的也含「停牌」，会被归进停牌（待核对有多少）。
+ */
+/* oxlint-disable katana-i18n/no-cjk-literal -- 关键字是拿来对公告标题（上游数据）的，不是界面文案 */
+const REMINDER_KINDS = [
+  { id: 'regulatory', words: ['异常波动', '问询函', '关注函', '监管'] },
+  { id: 'resume', words: ['复牌'] },
+  { id: 'suspend', words: ['停牌'] },
+  { id: 'holdings', words: ['增持', '减持'] },
+] as const
+/* oxlint-enable katana-i18n/no-cjk-literal */
+
+const reminderKind = () =>
+  `${REMINDER_KINDS.map(
+    ({ id, words }) =>
+      `${words.map((word) => `indexof(datum.title || '', ${JSON.stringify(word)}) >= 0`).join(' || ')} ? '${id}' : `,
+  ).join('')}null`
+
+/**
+ * 今日重要提醒：公告里的监管 / 异常波动、停牌、复牌、增减持（功能参照复盘吧「今日重要提醒」，2026-11-30 读，页面当时是空的、只读到结构）。
+ * 药丸是多选（不选是全部），值放在 /params 下（决策记录 0039：点一行换了联动品种、面板重建时选中的还在）；
+ * 三个读数与表是同一份「按药丸筛过的行」，药丸上的条数是不筛的各类条数。
+ */
+export const cnReminders = (): AnalysisDefinition => {
+  const classified = transform(query('cn.announcements', { ...DATE, kind: 'all' }), [
+    { calculate: reminderKind(), as: 'kind' },
+    { filter: 'datum.kind !== null' },
+  ])
+  const picked = transform(classified, [{ filter: 'length(kinds) === 0 || indexof(kinds, datum.kind) >= 0' }], {
+    kinds: { '@path': '/params/kinds' },
+  })
+  const total = (op: 'count' | 'distinct', column?: string) =>
+    field(transform(picked, [{ aggregate: [{ op, ...(column ? { field: column } : {}), as: 'n' }] }]), 'n')
+  const ids = REMINDER_KINDS.map(({ id }) => id)
+  return {
+    title: t`今日重要提醒`,
+    dataModel: { params: { kinds: [] } },
+    components: [
+      { id: 'root', component: 'Column', children: ['stats', 'kinds', 'table', 'note'] },
+      { id: 'stats', component: 'Row', children: ['count', 'categories', 'symbols'] },
+      {
+        id: 'count',
+        component: 'Readout',
+        label: t`重要提醒`,
+        value: total('count'),
+        format: 'number',
+        digits: 0,
+        size: 'lg',
+      },
+      {
+        id: 'categories',
+        component: 'Readout',
+        label: t`涉及类别`,
+        value: total('distinct', 'kind'),
+        format: 'number',
+        digits: 0,
+      },
+      {
+        id: 'symbols',
+        component: 'Readout',
+        label: t`关联证券`,
+        value: total('distinct', 'symbol'),
+        format: 'number',
+        digits: 0,
+      },
+      {
+        id: 'kinds',
+        component: 'FilterPills',
+        label: t`类别`,
+        value: { '@path': '/params/kinds' },
+        multiple: true,
+        counts: transform(classified, [
+          ...ids.map((id) => ({ calculate: `datum.kind === '${id}' ? 1 : 0`, as: id })),
+          { aggregate: ids.map((id) => ({ op: 'sum', field: id, as: id })) },
+        ]),
+        options: [
+          { value: 'regulatory', label: t`监管 / 异常波动` },
+          { value: 'suspend', label: t`停牌` },
+          { value: 'resume', label: t`复牌` },
+          { value: 'holdings', label: t`增减持` },
+        ],
+      },
+      {
+        id: 'table',
+        component: 'Table',
+        rows: picked,
+        link: 'symbol',
+        sortBy: 'time',
+        descending: true,
+        limit: ROWS.announcements,
+        empty: t`这段时间没有重要提醒`,
+        columns: [
+          { key: 'time', label: t`时间`, format: 'datetime' },
+          { key: 'name', label: t`公司`, format: 'text' },
+          {
+            key: 'kind',
+            label: t`类别`,
+            format: 'text',
+            map: {
+              regulatory: t`监管 / 异常波动`,
+              suspend: t`停牌`,
+              resume: t`复牌`,
+              holdings: t`增减持`,
+            },
+          },
+          { key: 'title', label: t`公告`, format: 'text' },
+        ],
+      },
+      note(
+        'note',
+        t`只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。`,
+      ),
+    ],
+  }
+}
+
 /** 集合竞价：明细榜按竞价金额排，上面是几个统计读数；点一行联动品种。 */
 export const cnAuction = (): AnalysisDefinition => {
   const rows = query('cn.auction', DATE)

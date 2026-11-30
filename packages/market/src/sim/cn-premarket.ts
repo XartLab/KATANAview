@@ -139,12 +139,19 @@ function futuresOI(product: string): DatasetRow[] {
 
 function announcements(now: number, kind: string): DatasetRow[] {
   // 第四项标「增减持」：真实源按标题里的增持、减持字样筛，模拟直接给标记。
+  // 标题是中文（真实源的标题是中文，「今日重要提醒」按标题关键字归类，英文标题归不进去），每一类重要提醒至少一条，另有两条归不进任何一类的（回购、股东大会）。
+  /* oxlint-disable katana-i18n/no-cjk-literal -- 公告标题是披露数据（真实源给中文原题，模拟源同样写中文），不是界面文案 */
   const rows: [string, string, string, number, boolean][] = [
-    ['605990.XSHG', 'Sim main board', 'Notice of shareholder reduction plan', 20, true],
-    ['004998.XSHE', 'Sim Shenzhen board', 'Announcement on share repurchase progress', 45, false],
-    ['689990.XSHG', 'Sim STAR board', 'Notice of controlling shareholder increase plan', 90, true],
-    ['605990.XSHG', 'Sim main board', 'Annual general meeting notice', 240, false],
+    ['605990.XSHG', 'Sim main board', '【模拟】关于股东减持计划的公告', 20, true],
+    ['004998.XSHE', 'Sim Shenzhen board', '【模拟】关于回购股份进展的公告', 45, false],
+    ['689990.XSHG', 'Sim STAR board', '【模拟】关于控股股东增持计划的公告', 90, true],
+    ['605990.XSHG', 'Sim main board', '【模拟】关于召开年度股东大会的通知', 240, false],
+    ['004998.XSHE', 'Sim Shenzhen board', '【模拟】关于股票交易异常波动的公告', 30, false],
+    ['689990.XSHG', 'Sim STAR board', '【模拟】关于收到交易所问询函的公告', 60, false],
+    ['605990.XSHG', 'Sim main board', '【模拟】关于筹划重大事项停牌的公告', 75, false],
+    ['004998.XSHE', 'Sim Shenzhen board', '【模拟】关于股票复牌的公告', 110, false],
   ]
+  /* oxlint-enable katana-i18n/no-cjk-literal */
   return rows
     .filter(([, , , , holding]) => kind === 'all' || holding)
     .map(([symbol, name, title, minutesAgo], index) => ({
