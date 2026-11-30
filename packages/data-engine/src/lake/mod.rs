@@ -154,16 +154,20 @@ impl Storage for LocalLake {
         let paths: Vec<PathBuf> = match self.catalog.find_table(def)? {
             // 表还没建过 = 一天都没写过。
             None => Vec::new(),
-            Some(handle) => self
-                .catalog
-                .live_files(&handle)?
-                .into_iter()
-                .filter(|file| {
-                    request.from.as_deref().is_none_or(|from| file.day.as_str() >= from)
-                        && request.to.as_deref().is_none_or(|to| file.day.as_str() <= to)
-                })
-                .map(|file| self.files_dir().join(file.relative_path))
-                .collect(),
+            Some(handle) => {
+                let mut files = self.catalog.live_files(&handle)?;
+                // 文件按交易日从早到晚读，每个文件里按代码排好了（写的时候排的），所以读出来的行就是先日期后代码，
+                // 不用再排一遍（一年全市场一百多万行，排序比读还贵）。整天替换过的日子文件号靠后，所以要按日子排而不是按文件号。
+                files.sort_by(|a, b| a.day.cmp(&b.day));
+                files
+                    .into_iter()
+                    .filter(|file| {
+                        request.from.as_deref().is_none_or(|from| file.day.as_str() >= from)
+                            && request.to.as_deref().is_none_or(|to| file.day.as_str() <= to)
+                    })
+                    .map(|file| self.files_dir().join(file.relative_path))
+                    .collect()
+            }
         };
         let mut frame = if paths.is_empty() {
             DataFrame::empty_with_schema(&table_schema).lazy()

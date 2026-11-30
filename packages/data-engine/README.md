@@ -46,7 +46,13 @@ await lake.append('daily_raw', '2026-11-27', {
 const frame = await lake.scan('daily_raw', { from: '2026-11-01', symbols: ['600000.XSHG'], columns: ['date', 'close'] })
 ```
 
-过界的数据按列：文字列与日期列是字符串数组，数字列是 `Float64Array`，数字列里的空是 `NaN`。调用方给错东西（表、列、日期、重复的代码）抛 `LakeInputError`。
+过界的数据按列：数字列是 `Float64Array`（空是 `NaN`）；写入时文字列是字符串数组；读出来的文字列与日期列是字典编码的
+（`{ dictionary, codes }`，空是 -1，要逐行的字符串用 `textValues`）。行序一律先日期后代码。调用方给错东西（表、列、日期、重复的代码）抛 `LakeInputError`。
+
+要把大块数据交给别的 Arrow 实现或原样转发，用 `lake.scanArrow(表, 选项)`：整块 Arrow IPC 流，一个 `Uint8Array`。
+
+把全市场 260 天 × 5500 只的 8 列搬到 JS（2026-11-30，2 核 Linux，内存盘，5 次中位）：逐行造字符串 1557 ms；字典编码 289 ms；Arrow 整块 320 ms（110 MB）。
+同一批数留在 Rust 里读是 133 ms，这是搬运的下限；要再快只能少搬——在 Rust 里算完只回结果。
 
 Rust 侧的接口是 `Storage`（`scan` / `append` / `days`，`src/storage.rs`），`scan` 给的是 Polars 的惰性帧；计算只认这个接口，不知道底下是本地湖还是别的后端。
 

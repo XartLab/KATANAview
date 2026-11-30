@@ -38,12 +38,9 @@ fn day_frame(symbols: &[&str], base: f64) -> DataFrame {
     .unwrap()
 }
 
+/// 不另外排序：行序（先日期后代码）是存储接口自己保证的，下面的断言都靠它。
 fn collect(lake: &LocalLake, request: ScanRequest) -> DataFrame {
-    lake.scan(TABLE, &request)
-        .unwrap()
-        .sort(["date", "symbol"], Default::default())
-        .collect()
-        .unwrap()
+    lake.scan(TABLE, &request).unwrap().collect().unwrap()
 }
 
 fn closes(frame: &DataFrame) -> Vec<f64> {
@@ -232,6 +229,35 @@ fn 同一天再写是整天替换_旧文件留到重开时删() {
     assert_eq!(after.len(), 2, "重开时旧的那一天的文件应该删了：{after:?}");
     assert!(after.contains(&before[0]) && !after.contains(&before[1]));
     assert_eq!(closes(&collect(&lake, ScanRequest::default())), [5.0, 99.0]);
+}
+
+#[test]
+fn 行序是先日期后代码_换过的日子也不乱() {
+    let dir = tempfile::tempdir().unwrap();
+    let lake = LocalLake::open(dir.path()).unwrap();
+    // 故意倒着写、代码也倒着给。
+    lake.append(TABLE, "2026-11-27", day_frame(&["600000.XSHG", "000001.XSHE"], 30.0))
+        .unwrap();
+    lake.append(TABLE, "2026-11-25", day_frame(&["600000.XSHG", "000001.XSHE"], 10.0))
+        .unwrap();
+    lake.append(TABLE, "2026-11-26", day_frame(&["600000.XSHG", "000001.XSHE"], 20.0))
+        .unwrap();
+    // 换掉最早的一天：它的文件号变成最靠后的。
+    lake.append(TABLE, "2026-11-25", day_frame(&["600000.XSHG", "000001.XSHE"], 50.0))
+        .unwrap();
+    let frame = collect(&lake, ScanRequest::default());
+    assert_eq!(closes(&frame), [51.0, 50.0, 21.0, 20.0, 31.0, 30.0]);
+    assert_eq!(symbols(&frame)[..2], ["000001.XSHE", "600000.XSHG"]);
+    // 只要一列、带筛选，行序不变。
+    let narrow = collect(
+        &lake,
+        ScanRequest {
+            columns: vec!["close".into()],
+            from: Some("2026-11-26".into()),
+            ..Default::default()
+        },
+    );
+    assert_eq!(closes(&narrow), [21.0, 20.0, 31.0, 30.0]);
 }
 
 #[test]
