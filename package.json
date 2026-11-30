@@ -42,6 +42,7 @@
     "test:quick": "node scripts/test-quick.mjs",
     "test:qmt-bridge": "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s bridges/qmt/tests -t bridges/qmt",
     "bump:katanaui": "node scripts/bump-katanaui.mjs",
+    "logos:sync": "katana-logos sync --out public/logos",
     "prepare": "node scripts/install-git-hooks.mjs",
     "merge:main": "node scripts/merge/merge-main.mjs",
     "merge:batch": "node scripts/merge/merge-batch.mjs",
