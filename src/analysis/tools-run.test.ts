@@ -248,7 +248,7 @@ describe('示例工具：收益分布：当前在哪', () => {
   it('最后一根还没收盘：结论取的是倒数第二根的收益，没收盘的那根不进分布', async () => {
     const { context, component } = open('return-histogram', host)
     const closes = await resolve<number[]>(context, {
-      call: 'closes',
+      '@call': 'closes',
       args: { symbol: host.symbol, interval: 'H1', count: 61 },
     })
     const closed = closes[59] / closes[58] - 1

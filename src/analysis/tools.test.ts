@@ -12,7 +12,7 @@ const custom = {
       id: 'root',
       component: 'Readout',
       label: '最新价',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'last' } },
     },
   ],
 }

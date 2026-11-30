@@ -102,7 +102,7 @@ describe('新增件：样例定义与目录', () => {
         {
           id: 's',
           component: 'Series',
-          rows: { call: 'query', args: { dataset: 'cn.sentiment.daily' } },
+          rows: { '@call': 'query', args: { dataset: 'cn.sentiment.daily' } },
           xField: 'date',
           series: [{ field: 'score', label: '情绪分' }],
           regimes,
@@ -159,8 +159,8 @@ describe('新增件：样例定义与目录', () => {
 })
 
 describe('组件卡的画法（#669）：定义与目录', () => {
-  const call = (name: string, args: Record<string, unknown> = {}) => ({ call: name, args })
-  const quote = call('quote', { symbol: { path: '/symbol' }, field: 'last' })
+  const call = (name: string, args: Record<string, unknown> = {}) => ({ '@call': name, args })
+  const quote = call('quote', { symbol: { '@path': '/symbol' }, field: 'last' })
   const definitionWith = (component: Record<string, unknown>) => ({
     title: '组件卡',
     components: [
@@ -199,9 +199,9 @@ describe('组件卡的画法（#669）：定义与目录', () => {
       component: 'Sparkline',
       label: '净值',
       values: call('closes', {
-        symbol: { path: '/symbol' },
-        interval: { path: '/interval' },
-        count: { path: '/count' },
+        symbol: { '@path': '/symbol' },
+        interval: { '@path': '/interval' },
+        count: { '@path': '/count' },
       }),
       display: 'tile',
       value: quote,
@@ -249,7 +249,7 @@ describe('组件卡的画法（#669）：定义与目录', () => {
     expect(problems(definitionWith({ component: 'Gauge', label: 'x', value: quote, dangerBelow: 0.3 }))).toHaveLength(1)
     expect(problems(samples.meter)).toEqual([])
     expect(problems(definitionWith({ component: 'Sparkline', values: quote, display: 'tile' }))).toEqual([
-      '组件 x 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "call": "field", … }）：不写的话瓦片上的数永远是「—」',
+      '组件 x 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "@call": "field", … }）：不写的话瓦片上的数永远是「—」',
     ])
     expect(problems(definitionWith({ component: 'Sparkline', values: quote }))).toEqual([])
   })

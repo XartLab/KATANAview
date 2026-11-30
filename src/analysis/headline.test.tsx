@@ -120,7 +120,7 @@ describe('结论句经 A2UI 求值', () => {
       { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel: { n: 3 } } },
     ])
     const context = new DataContext(processor.model.surfacesMap.get('s')!, '/')
-    const parts = ['共 ', { value: { path: '/n' }, format: 'number', digits: 0 }, ' 个']
+    const parts = ['共 ', { value: { '@path': '/n' }, format: 'number', digits: 0 }, ' 个']
     const subscription = context.subscribeDynamicValue<unknown[]>(parts, () => {})
     expect(headlineSegments(subscription.value).map((segment) => segment.text)).toEqual(['共 ', '3', ' 个'])
     subscription.unsubscribe()
@@ -132,7 +132,7 @@ describe('结论句的校验', () => {
     const result = checkDefinition({ title: 't', components: [{ id: 'root', component: 'Headline', parts }] })
     return result.ok ? result : { ok: false as const, problems: result.problems.map(shown) }
   }
-  const call = { call: 'quote', args: { symbol: 'A.SIM', field: 'last' } }
+  const call = { '@call': 'quote', args: { symbol: 'A.SIM', field: 'last' } }
 
   it('文字加平台函数给的值放行', () => {
     expect(headline(['最新 ', { value: call, format: 'price' }]).ok).toBe(true)
@@ -141,14 +141,14 @@ describe('结论句的校验', () => {
   it('写死的数、绑到数据模型、写错的格式与键都被挡，带路径', () => {
     const check = headline([
       { value: 5, format: 'percent' },
-      { value: { path: '/x' } },
+      { value: { '@path': '/x' } },
       { value: call, format: 'big', color: 'red' },
     ])
     expect(check.ok).toBe(false)
     if (!check.ok) {
       expect(check.problems).toEqual([
-        '/components/0/parts/0/value：要来自平台函数（{ "call": … }），不能写死或绑到数据模型',
-        '/components/0/parts/1/value：要来自平台函数（{ "call": … }），不能写死或绑到数据模型',
+        '/components/0/parts/0/value：要来自平台函数（{ "@call": … }），不能写死或绑到数据模型',
+        '/components/0/parts/1/value：要来自平台函数（{ "@call": … }），不能写死或绑到数据模型',
         '/components/0/parts/2/format：可用 percent、price、number、compact、cnAmount、text',
         '/components/0/parts/2/color：没有这个键，可用 value、format、tone、digits、signed',
       ])
