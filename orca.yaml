@@ -1,0 +1,28 @@
+# Orca 的工作区环境配方：这台 Windows 主机就是环境（Orca server 模式）。
+#
+# 每个工作区起一个独立的 orca serve 实例（独立 profile、独立端口、互不抢端口），
+# 依赖由 scripts.setup 在工作区的检出目录里装，Git 访问靠透传的 GH_TOKEN / GITHUB_TOKEN。
+# 写法和依据见 docs/contributing/orca-environment.md。
+environmentRecipes:
+  - id: local-windows-host
+    name: 本机 Windows 主机
+    description: 用这台 Windows 主机做工作区环境；每个工作区一个隔离的 orca serve 实例，依赖由 scripts.setup 装。
+    # 配方脚本由 Orca 用 cmd.exe 跑（cwd 是仓库根），路径必须写成 .\ 开头：cmd 不认 ./。
+    create: '.\scripts\orca-vm\create.cmd'
+    suspend: '.\scripts\orca-vm\suspend.cmd'
+    resume: '.\scripts\orca-vm\resume.cmd'
+    destroy: '.\scripts\orca-vm\destroy.cmd'
+    timeoutSeconds:
+      create: 300
+      suspend: 120
+      resume: 300
+      destroy: 120
+    # 令牌只按名字透传，不落盘、不进仓库、不进提交。
+    passEnv:
+      - GH_TOKEN
+      - GITHUB_TOKEN
+      - ORCA_CLI_COMMAND
+
+scripts:
+  # 环境准备：装依赖 + 给本工作区配 Git 凭据助手（助手只从环境变量取令牌）。
+  setup: node scripts/orca-vm/orca-vm.mjs setup

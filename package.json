@@ -28,6 +28,7 @@
     "lint:i18n": "lingui check sync --clean && lingui check missing && node scripts/check-i18n-catalogs.mjs",
     "lint:packs": "pnpm --workspace-concurrency=1 --filter @katanaview/chart --filter @katanaview/market run pack:check",
     "data:check": "node --no-warnings --experimental-strip-types packages/service/src/data-check/cli.ts",
+    "orca:vm": "node scripts/orca-vm/orca-vm.mjs",
     "schema:data": "node --experimental-strip-types scripts/data-schema.mjs",
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",

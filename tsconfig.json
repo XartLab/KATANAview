@@ -12,7 +12,8 @@
     "scripts/service-handoff-plugin.ts",
     "scripts/service-handoff-plugin.test.ts",
     "scripts/market-wire-purity.test.ts",
-    "scripts/execution-purity.test.ts"
+    "scripts/execution-purity.test.ts",
+    "scripts/orca-vm/orca-vm.test.ts"
   ],
   "exclude": ["packages/service", "packages/desktop"]
 }

@@ -57,3 +57,9 @@ pnpm 11 默认不跑依赖的安装脚本，要在 `pnpm-workspace.yaml` 的 `al
 
 dependency-cruiser 用 TypeScript 的编译器接口分出 `import type`，TypeScript 7 没有这套接口；`pnpm-workspace.yaml` 的
 `packageExtensions` 只给它配一份 TypeScript 6，项目自己的 `tsc` 仍是 7（#281）。dependency-cruiser 支持 TypeScript 7 后删掉那段。
+
+## 工作区环境（Orca）
+
+在 Orca 里开的每个工作区都可以有自己的运行环境，这个仓库的那套写在 `orca.yaml`：`environmentRecipes` 描述环境怎么起怎么停，
+`scripts.setup` 装依赖、配 Git 凭据。本仓库用的是「环境就是这台 Windows 主机」这一版。写法、凭据怎么走、两个 doctor 怎么读，
+见 [工作区环境（Orca 配方）](orca-environment.md)。
