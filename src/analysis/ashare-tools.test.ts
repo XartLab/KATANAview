@@ -130,13 +130,13 @@ describe('A 股的内置工具', () => {
     )
     expect(withB.length).toBeGreaterThan(0)
     expect(withB.length).toBeLessThan(all.length)
-    surface.dataModel.set('/theme', ['模拟题材 B'])
+    surface.dataModel.set('/params/theme', ['模拟题材 B'])
     const picked = await table(context, component('table').rows, (got) => got.length === withB.length)
     expect(picked.map((row) => row.symbol)).toEqual(withB.map((row) => row.symbol))
     const counts = await table(context, component('statusPills').counts, (got) => got.length === 1)
     expect(counts[0]!.sealed).toBe(withB.filter((row) => row.status === 'sealed').length)
     // 题材名要整个对上：「模拟题材」不是任何一只票的题材。
-    surface.dataModel.set('/theme', ['模拟题材'])
+    surface.dataModel.set('/params/theme', ['模拟题材'])
     expect(await table(context, component('table').rows, (got) => got.length === 0)).toEqual([])
     // 封成比 = 封单额 ÷ 成交额；连板只给封住的。
     const sealed = all.find((row) => row.status === 'sealed' && Number(row.amount) > 0)!
