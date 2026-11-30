@@ -63,8 +63,30 @@ const tradingName = () => t({ message: '交易', context: '工作区模板名' }
 const templateName = (id: string, boardName: string): string => (id === 'cn-overview' ? t`A 股复盘` : boardName)
 
 // 看板模板的工作区里就放这一个面板，进联动组 A（用户 2026-11-11 定：一个面板里的组件网格，不是七个面板各带一套头）。
+// 带「万能格」的看板（#2468）：左边看板，右边上面主图、下面品种详情，三个面板同一联动组——点看板里任何一行，图与详情一起换。
+// 版式照「个股盯盘」（右列主图在上、详情在下）；看板占七成是 1600 宽下估的（池子明细十几列要宽），没有逐格实测。
+const WITH_DETAILS: ReadonlySet<string> = new Set(['cn-xunlong'])
 const board = (id: string): WorkspaceSpec => {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
+  if (WITH_DETAILS.has(id))
+    return {
+      name: found ? templateName(id, found.name) : undefined,
+      layout: {
+        split: 'row',
+        ratio: 0.7,
+        children: [
+          { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+          {
+            split: 'column',
+            ratio: 0.5,
+            children: [
+              { panels: [{ kind: 'chart', group: 'A' }] },
+              { panels: [{ kind: 'symbolDetails', group: 'A' }] },
+            ],
+          },
+        ],
+      },
+    }
   return {
     name: found ? templateName(id, found.name) : undefined,
     layout: { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
