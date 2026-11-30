@@ -112,6 +112,7 @@ export function mergeBatch({
           ...r.resolved.parity.map((f) => `${f} 统计取 main 的`),
           ...r.resolved.rows.map((f) => `${f} 表格行按编号三方合并`),
           ...r.resolved.adr.map((f) => `${f} 索引行按编号取并集`),
+          ...r.resolved.decisions.map((f) => `${f} 两边新加的决定都留`),
           ...r.resolved.infra.map((f) => `${f} 取 main 的（PR 里这处改动被丢掉了）`),
           ...r.notes,
           ...r.resolved.fragments.map((f) => `片段改名 ${f.to}`),

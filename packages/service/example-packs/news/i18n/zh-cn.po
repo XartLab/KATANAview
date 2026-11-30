@@ -1,0 +1,23 @@
+msgid ""
+msgstr ""
+"Language: zh-CN\n"
+
+#. js-lingui-explicit-id
+msgid "pack.news.feed.title"
+msgstr "新闻时间流"
+
+#. js-lingui-explicit-id
+msgid "pack.news.feed.empty"
+msgstr "新闻服务里还没有采到新闻"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.time"
+msgstr "时间"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.title"
+msgstr "标题"

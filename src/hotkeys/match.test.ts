@@ -44,6 +44,18 @@ describe('问 Agent（#786）：macOS 是 ⌘I，别处是 Ctrl+I', () => {
   })
 })
 
+describe('打开 Agent 会话（#2378）：全局的 Ctrl/⌘+J', () => {
+  it('Mac 上 ⌘J、别处 Ctrl+J；只查全局范围就认，Alt+J（图上的另一个动作）不算', () => {
+    expect(matchHotkey(letter('j', { metaKey: true }), ['global'], 'mac')).toBe('agent.open')
+    expect(matchHotkey(letter('j', { ctrlKey: true }), ['global'], 'mac')).toBeNull()
+    for (const platform of ['windows', 'linux'] as const)
+      expect(matchHotkey(letter('j', { ctrlKey: true }), ['global'], platform)).toBe('agent.open')
+    expect(matchHotkey(letter('j', { altKey: true }), ['global'], 'linux')).toBeNull()
+    expect(hotkeyText('agent.open', 'mac')).toBe('⌘ J')
+    expect(hotkeyText('agent.open', 'linux')).toBe('Ctrl+J')
+  })
+})
+
 describe('Mod：macOS 是 ⌘，别处是 Ctrl', () => {
   it('截图 Mod+Shift+S：Mac 上按 ⌘⇧S 才算，Ctrl+Shift+S 不算', () => {
     expect(matchHotkey(letter('S', { metaKey: true, shiftKey: true }), ['chart'], 'mac')).toBe('chart.screenshot')

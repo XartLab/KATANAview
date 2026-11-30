@@ -20,7 +20,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { focusedPanelOwnsTyping, openSymbolDetails, wizardKey, wizardTarget } from './keyboard-wizard'
-import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
+import { agentReady, askAgent, focusAgentInput, isAskAgentKey } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
 import { createCatalogHostStore } from '../panels/catalog-host'
@@ -58,6 +58,7 @@ import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
 import { DerivativesWatchNotice } from './DerivativesWatchNotice'
+import { usePendingExpiry } from './use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -81,6 +82,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   // 「恢复默认布局」要确认的那个工作区（#2278）；null 是没在问。
   const [resetId, setResetId] = useState<string | null>(null)
   useDerivativesWatch(controller)
+  usePendingExpiry(controller)
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
@@ -219,6 +221,22 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         quickOpener.current = document.activeElement as HTMLElement | null
         void controller.locks.refresh()
         setQuickMenu(true)
+        return
+      }
+      if (action === 'agent.open') {
+        // 呼出 Agent 会话（#2378，TSP H01）：带修饰键的组合，文字输入框里也算（不是打字）；模态窗口、命令搜索、菜单开着时不办。
+        // 做的事同「问 Agent」只开面板那一半：开着就聚焦，没有就加到焦点格；没连 Agent 就打开「连接」里的 Agent 一栏。
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          dialog !== null ||
+          quickSearch ||
+          managerOpen ||
+          (event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+        )
+          return
+        event.preventDefault()
+        if (askAgent(controller, showDialog, null).ok && agentReady(controller)) focusAgentInput()
         return
       }
       if (action === 'app.shortcuts') {

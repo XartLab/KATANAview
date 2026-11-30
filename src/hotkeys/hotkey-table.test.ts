@@ -91,6 +91,19 @@ describe('快捷键表', () => {
     expect(defs.find((def) => def.id === 'chart.invertScale')?.keys).toEqual(['Alt+I'])
   })
 
+  it('「打开 Agent 会话」是全局的 Ctrl/Cmd+J（#2378），跟「问 Agent」的 Mod+I 是两个动作，也不抢命令搜索的 Mod+K', () => {
+    expect(defs.find((def) => def.id === 'agent.open')).toMatchObject({
+      name: '打开 Agent 会话',
+      scope: 'global',
+      category: 'agent',
+      keys: ['Mod+J'],
+    })
+    for (const platform of PLATFORMS) {
+      expect(same('Mod+J', 'Mod+I', platform)).toBe(false)
+      expect(same('Mod+J', 'Mod+K', platform)).toBe(false)
+    }
+  })
+
   it('收藏周期的默认键是 Alt+1…Alt+9、Alt+0，裸数字留给「改周期」小框（#225）', () => {
     const favorites = defs.filter((def) => def.id.startsWith('chart.favorite.'))
     expect(favorites.map((def) => [def.id, def.keys])).toEqual(

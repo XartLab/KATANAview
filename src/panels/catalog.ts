@@ -861,6 +861,15 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.inbox.title', message: '收件箱' }),
         () => i18n._({ id: 'panel.inbox.reference', message: 'KATANA · 参照 OpenAlice 收件箱（#1915）' }),
       ),
+      ours(
+        'dataStatus',
+        () => i18n._({ id: 'panel.dataStatus.title', message: '数据' }),
+        () =>
+          i18n._({
+            id: 'panel.dataStatus.reference',
+            message: 'KATANA · 本地仓库的覆盖、缺口与取数（参照 tick-stock-panel 数据页，#2377）',
+          }),
+      ),
     ],
   ),
   group(
