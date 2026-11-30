@@ -1310,7 +1310,9 @@ function sealTimes(): AnalysisDefinition {
         spec: {
           data: { name: 'rows' },
           height: 120,
-          mark: { type: 'bar' },
+          // 柱：实心的暗强调色（主题的 soft 档，不用点阵纹理：纹理在 60px 宽的柱上看着像条纹占位），柱宽封顶 22px（档再宽柱也不变粗），
+          // 顶端 3px 圆角，柱顶写家数（那一档没有票就没有柱也没有数）。顶上留 16px 给柱顶的数，最高那根不被裁。
+          padding: { top: 16, left: 8, right: 8, bottom: 8 },
           encoding: {
             // 八档写死（上午 09:30–11:00、下午 13:00–14:30）：没有票的那一档也留着位置，一眼看得出是哪个时段空。
             x: {
@@ -1321,6 +1323,23 @@ function sealTimes(): AnalysisDefinition {
             },
             y: { field: 'count', type: 'quantitative', axis: { title: null, tickCount: 3, tickMinStep: 1 } },
           },
+          layer: [
+            {
+              mark: { type: 'bar', size: 22, cornerRadiusTopLeft: 3, cornerRadiusTopRight: 3 },
+              encoding: {
+                color: {
+                  field: 'side',
+                  type: 'nominal',
+                  scale: { domain: ['up', 'down', 'accent', 'muted'], range: 'soft' },
+                  legend: null,
+                },
+              },
+            },
+            {
+              mark: { type: 'text', dy: -7, fontSize: 11, fontWeight: 600 },
+              encoding: { text: { field: 'count', type: 'quantitative' } },
+            },
+          ],
         },
         data: {
           rows: {
@@ -1341,6 +1360,8 @@ function sealTimes(): AnalysisDefinition {
                   as: 'slot',
                 },
                 { aggregate: [{ op: 'count', as: 'count' }], groupby: ['slot'] },
+                // 柱色按 soft 档的「强调」那一格取（见上面 layer 里的 color）；全部一个色，不按涨跌分。
+                { calculate: "'accent'", as: 'side' },
               ],
             },
           },

@@ -19,6 +19,7 @@ import { BRIEF_TOOLS } from '../../analysis/brief/doc'
 import { BoardCellContext } from '../../analysis/adapters/board-cell'
 import { AnalysisBody } from './AnalysisBody'
 import { BriefTile } from './BriefTile'
+import { boardToolIcon } from './board-tool-icon'
 import { boardToolName } from './board-tool-name'
 import { ViewSwitch } from './ViewSwitch'
 import { useViewSource } from './view-source'
@@ -56,6 +57,7 @@ export function BoardTile({
   const tool = tile.tools[tile.active] ?? tile.tools[0]
   const region = regionOf(tile)
   const name = boardToolName(tool)
+  const Icon = boardToolIcon(tool)
   // 稿件格（#1802）：早报、复盘总结、明日验证画专门的格子体，没有「原数」。
   const brief = BRIEF_TOOLS[tool] as (typeof BRIEF_TOOLS)[string] | undefined
   // 还没接数据源的占位自己写缺什么（cn-pending.ts），不再盖一层「未接到数据」。
@@ -141,7 +143,10 @@ export function BoardTile({
             ))}
           </div>
         ) : (
-          <b className="kc-board-tile-title">{name}</b>
+          <>
+            {Icon ? <Icon className="kc-board-tile-icon" aria-hidden="true" /> : null}
+            <b className="kc-board-tile-title">{name}</b>
+          </>
         )}
         {note ? (
           <Tooltip label={note} side="bottom">

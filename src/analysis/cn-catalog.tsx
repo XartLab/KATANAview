@@ -264,6 +264,9 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       ).slice(0, props.limit ?? 12)
       // 绑到数据模型的路径时渲染器给 setValue（同 FilterPills）；没绑就没有，卡脚是普通文字。
       const set: unknown = (props as { setValue?: unknown }).setValue
+      // 当前选中的题材（绑的路径里的第一个值）：卡上描边高亮。
+      const picked: unknown = (props as { value?: unknown }).value
+      const selected = Array.isArray(picked) && typeof picked[0] === 'string' && picked[0] ? picked[0] : undefined
       return (
         <ThemeCardsView
           themes={cards}
@@ -274,7 +277,13 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
             zone,
           )}
           onSelect={(code) => env.link('symbol', code)}
-          onOpen={typeof set === 'function' ? (key) => (set as (value: string[]) => void)([key]) : undefined}
+          // 再点一下已选中的那张卡的卡脚：取消筛选（跟药丸一样点已选的就取消）。
+          onOpen={
+            typeof set === 'function'
+              ? (key) => (set as (value: string[]) => void)(selected === key ? [] : [key])
+              : undefined
+          }
+          selected={selected}
           reason={themes.reason ?? members.reason}
         />
       )
