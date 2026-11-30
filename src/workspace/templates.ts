@@ -65,7 +65,9 @@ const templateName = (id: string, boardName: string): string => (id === 'cn-over
 // 看板模板的工作区里就放这一个面板，进联动组 A（用户 2026-11-11 定：一个面板里的组件网格，不是七个面板各带一套头）。
 // 带「万能格」的看板（#2468）：左边看板，右边上面主图、下面品种详情，三个面板同一联动组——点看板里任何一行，图与详情一起换。
 // 版式照「个股盯盘」（右列主图在上、详情在下）；看板占七成是 1600 宽下估的（池子明细十几列要宽），没有逐格实测。
-const WITH_DETAILS: ReadonlySet<string> = new Set(['cn-xunlong'])
+// 哪些看板带：要一路点到个股、又没有整屏宽报头的那几份（寻龙看盘、龙虎榜、选股分析）。带「市场状态」报头条的看板（涨停复盘、板块涨跌、
+// A 股复盘、短线盯盘……）先不带：报头是按整屏宽排的一行，挤到七成宽会折成两行、上一行被裁（2026-11-30 在 1760 宽下看到），等报头能自己换行再加。
+const WITH_DETAILS: ReadonlySet<string> = new Set(['cn-xunlong', 'cn-dragon-tiger-desk', 'cn-screen'])
 const board = (id: string): WorkspaceSpec => {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
   if (WITH_DETAILS.has(id))
