@@ -126,9 +126,7 @@ describe('A 股的内置工具', () => {
     // 模拟源：一只「模拟题材 A+模拟题材 B」，一只「模拟题材 A」，另有没有原因的（昨天涨停今天没接上的）。
     expect(all.some((row) => row.reason === null)).toBe(true)
     const withB = all.filter((row) =>
-      String(row.reason ?? '')
-        .split('+')
-        .includes('模拟题材 B'),
+      (typeof row.reason === 'string' ? row.reason : '').split('+').includes('模拟题材 B'),
     )
     expect(withB.length).toBeGreaterThan(0)
     expect(withB.length).toBeLessThan(all.length)
