@@ -227,6 +227,7 @@ const ColumnSchema = z
     channel: z.enum(CELL_CHANNELS).optional().describe('点这一格把值写进联动通道（题材列写 sector）'),
     nameKey: z.string().optional().describe('board 列：用哪个字段的名字认 ST'),
     codeKey: z.string().optional().describe('symbol 列：代码的字段，默认 symbol'),
+    pin: z.boolean().optional().describe('窄了也尽量留着：收列时排在其余列前面'),
     rules: z
       .array(
         z

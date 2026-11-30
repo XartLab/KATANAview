@@ -421,8 +421,14 @@ function dragonTiger(): AnalysisDefinition {
           { key: 'netBuyAmount', label: t`净买入`, format: 'cnAmount', item: 'centerBar' },
           { key: 'theme', label: t`题材`, format: 'text' },
           { key: 'reason', label: t`上榜原因`, format: 'text' },
-          // 席位放最后一列：它最宽，放不下时横向滚动看的是它，前面几列不动。
-          { key: 'seats', label: t`席位`, item: 'seats', map: { institution: t`机构`, northbound: t`北向` } },
+          // 席位放最后一列：它最宽；窄格收列时先收题材与原因，席位留着（pin）。
+          {
+            key: 'seats',
+            label: t`席位`,
+            item: 'seats',
+            pin: true,
+            map: { institution: t`机构`, northbound: t`北向` },
+          },
         ],
       },
       {

@@ -48,17 +48,20 @@ const toneOf = (value: unknown, other: unknown): 'up' | 'down' | undefined => {
  * 列优先级（KatanaUI#122）：窄格放不下时从大数的先收。名称列（第一列）1、主数列（第一个数值列，没有数值列就是第二列）2，
  * 其余按声明顺序接着数；这两列同时标 compact（#117，compact 分量只留名字与一个主数）。
  * 依据：用户 2026-11-22 授权的实现决定（#2274）：名称 1、主数 2、其余按声明顺序。
+ * 标了 pin 的列排在其余列前面（#2477）：这张表就是为它开的列（龙虎榜的席位、情绪历史的「缺什么」）写在最后也不先收。
  */
 export function columnPriorities(columns: readonly TableColumn[]): { priority: number; core: boolean }[] {
   const main = columns.findIndex((column, i) => i > 0 && column.format !== undefined && column.format !== 'text')
   const mainAt = main >= 0 ? main : columns.length > 1 ? 1 : -1
-  let next = 3
+  const rest = columns.map((column, i) => ({ column, i })).filter(({ i }) => i !== 0 && i !== mainAt)
+  const order = [...rest.filter(({ column }) => column.pin), ...rest.filter(({ column }) => !column.pin)]
+  const rank = new Map(order.map(({ i }, at) => [i, at + 3]))
   return columns.map((_, i) =>
     i === 0
       ? { priority: 1, core: true }
       : i === mainAt
         ? { priority: 2, core: true }
-        : { priority: next++, core: false },
+        : { priority: rank.get(i)!, core: false },
   )
 }
 

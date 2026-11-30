@@ -407,7 +407,7 @@ export const cnSentimentHistory = (): AnalysisDefinition => ({
         { key: 'tier2Plus', label: t`连板`, format: 'number', digits: 0, signed: false },
         { key: 'risingShare', label: t`上涨比例`, format: 'percent', signed: false },
         { key: 'newHigh100', label: t`百日新高`, format: 'number', digits: 0, signed: false },
-        { key: 'missing', label: t`缺什么`, format: 'text' },
+        { key: 'missing', label: t`缺什么`, format: 'text', pin: true },
       ],
     },
     note(
