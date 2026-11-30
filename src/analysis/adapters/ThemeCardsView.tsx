@@ -13,11 +13,14 @@ export function ThemeCardsView({
   themes,
   cards,
   onSelect,
+  onOpen,
   reason,
 }: {
   themes: readonly ThemeCardData[]
   cards: ReadonlyMap<string, HoverInfo>
   onSelect?: (code: string) => void
+  /** 点卡脚：这张卡的题材 key（就是题材名）。 */
+  onOpen?: (key: string) => void
   reason?: string | Problem | null
 }) {
   const { i18n } = useLingui()
@@ -29,6 +32,7 @@ export function ThemeCardsView({
       <ThemeCards
         themes={themes}
         labels={labels}
+        onOpen={onOpen}
         onSelectMember={onSelect ? (member) => onSelect(member.code) : undefined}
       />
     </HoverLayer>
