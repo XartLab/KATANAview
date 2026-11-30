@@ -6,7 +6,14 @@ import { cnItemColumn, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-colu
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
 import { parseSpark } from '@katanaview/market/cn-pools-derived'
 import type { CnLabels } from '@katana-ui/react/cn'
-import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
+import {
+  DataGrid,
+  DataGridHostProvider,
+  type DataGridHost,
+  type GridColumn,
+  type GridColumnLayout,
+  type GridRowProps,
+} from '@katana-ui/react/blocks'
 import { Sparkline, symbolMenu } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Fragment, useMemo, useRef, type ReactNode } from 'react'
@@ -15,6 +22,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
 import { StaleNote } from '../../ui/StaleNote'
 import { ReasonText } from '../../ui/ReasonText'
+import { useGridCountTexts } from '../../ui/grid-texts'
 import type { Problem } from '../../i18n/problem'
 import { formatValue, plainText, type Stale } from '../format'
 import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
@@ -36,6 +44,24 @@ const toneOf = (value: unknown, other: unknown): 'up' | 'down' | undefined => {
   return value > other ? 'up' : value < other ? 'down' : undefined
 }
 
+/**
+ * 列优先级（KatanaUI#122）：窄格放不下时从大数的先收。名称列（第一列）1、主数列（第一个数值列，没有数值列就是第二列）2，
+ * 其余按声明顺序接着数；这两列同时标 compact（#117，compact 分量只留名字与一个主数）。
+ * 依据：用户 2026-11-22 授权的实现决定（#2274）：名称 1、主数 2、其余按声明顺序。
+ */
+export function columnPriorities(columns: readonly TableColumn[]): { priority: number; core: boolean }[] {
+  const main = columns.findIndex((column, i) => i > 0 && column.format !== undefined && column.format !== 'text')
+  const mainAt = main >= 0 ? main : columns.length > 1 ? 1 : -1
+  let next = 3
+  return columns.map((_, i) =>
+    i === 0
+      ? { priority: 1, core: true }
+      : i === mainAt
+        ? { priority: 2, core: true }
+        : { priority: next++, core: false },
+  )
+}
+
 /** 目录的列声明 → DataGrid 的列。数的写法仍是 formatValue（口径：加号、减号、紧凑写法不变），DataGrid 管对齐、等宽数字与行。 */
 function gridColumns(
   columns: readonly TableColumn[],
@@ -45,7 +71,8 @@ function gridColumns(
   cn: boolean,
   labels: CnLabels,
 ): GridColumn<Item>[] {
-  return columns.map((column): GridColumn<Item> => {
+  const ranks = columnPriorities(columns)
+  const build = (column: TableColumn): GridColumn<Item> => {
     const read = (item: Item) => item.row[column.key]
     const linked = (content: ReactNode, text: string) => {
       const channel = column.channel
@@ -175,6 +202,10 @@ function gridColumns(
         },
       }
     return base
+  }
+  return columns.map((column, at) => {
+    const rank = ranks[at]
+    return { ...build(column), ...(rank ? { priority: rank.priority, ...(rank.core ? { compact: true } : {}) } : {}) }
   })
 }
 
@@ -283,6 +314,7 @@ export function DataTable({
   headOnly,
   exchangeZone,
   cn = false,
+  containerWidth,
 }: {
   columns: readonly TableColumn[]
   sections: readonly TableSection[]
@@ -299,12 +331,15 @@ export function DataTable({
   exchangeZone?: string | null
   /** 这张表是 A 股的数据集（TableData.cn）：金额与紧凑写法写成万 / 亿。 */
   cn?: boolean
+  /** 列优先级用的容器宽度（像素）：省略时 DataGrid 自己量；单测与服务端渲染量不了，由调用方给（KatanaUI#122 的 containerWidth）。 */
+  containerWidth?: number
 }) {
   const { t, i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale)
   // 显示时区变了要重画时间（决策记录 0023）。
   const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const density = useTableDensity()
+  const gridHost: DataGridHost = { texts: useGridCountTexts() }
   const all = sections.flatMap((section) => section.rows)
   const wrap = useRef<HTMLDivElement>(null)
   // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
@@ -351,67 +386,75 @@ export function DataTable({
     ...(item.muted ? { className: 'is-muted' } : {}),
   })
   const visible = sections
+  // 有两节以上带行时不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样。
+  const collapseColumns = visible.filter((section) => section.rows.length > 0).length <= 1
   const empty0 = sections.every((section) => section.rows.length === 0 && !section.title)
   return (
-    <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
-      {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
-      {(visible.length === 0 || empty0) && (
-        <>
-          <DataGrid<Item>
-            columns={grid}
-            layout={layout}
-            rows={[]}
-            rowId={(item) => String(item.index)}
-            label={t`表格`}
-            presorted
-            stretch
-            fit
-            density={density}
-            interactive={false}
-          />
-          {!headOnly && (
-            <p className={`kc-an-table-reason${reason ? ' is-unavailable' : ''}`}>
-              {reason ? <ReasonText reason={reason} /> : empty || '—'}
-            </p>
-          )}
-        </>
-      )}
-      {visible.map((section, s) => {
-        const rows = section.rows.map((row, index): Item => ({ index, row, muted: section.muted ?? false }))
-        return (
-          <Fragment key={section.key}>
-            {section.title}
-            {rows.length > 0 && (
-              <DataGrid<Item>
-                columns={grid}
-                layout={layout}
-                rows={rows}
-                rowId={(item) => `${section.key}:${item.index}`}
-                label={t`表格`}
-                presorted
-                stretch
-                fit
-                density={density}
-                maxHeight={Math.max(120, rows.length * TABLE_ROW_PX[density] + 40)}
-                hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
-                interactive={onRow !== undefined}
-                onOpen={onRow ? (item) => onRow(item.row) : undefined}
-                rowProps={rowProps}
-                rowActions={
-                  onRow
-                    ? (item) =>
-                        symbolMenu({
-                          openChart: { label: t`联动到这一行`, onSelect: () => onRow(item.row) },
-                        })
-                    : undefined
-                }
-                classNames={{ root: 'kc-an-grid' }}
-              />
+    <DataGridHostProvider value={gridHost}>
+      <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
+        {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
+        {(visible.length === 0 || empty0) && (
+          <>
+            <DataGrid<Item>
+              columns={grid}
+              layout={layout}
+              rows={[]}
+              rowId={(item) => String(item.index)}
+              label={t`表格`}
+              presorted
+              stretch
+              fit
+              density={density}
+              interactive={false}
+              collapseColumns={collapseColumns}
+              containerWidth={containerWidth}
+            />
+            {!headOnly && (
+              <p className={`kc-an-table-reason${reason ? ' is-unavailable' : ''}`}>
+                {reason ? <ReasonText reason={reason} /> : empty || '—'}
+              </p>
             )}
-          </Fragment>
-        )
-      })}
-    </div>
+          </>
+        )}
+        {visible.map((section, s) => {
+          const rows = section.rows.map((row, index): Item => ({ index, row, muted: section.muted ?? false }))
+          return (
+            <Fragment key={section.key}>
+              {section.title}
+              {rows.length > 0 && (
+                <DataGrid<Item>
+                  columns={grid}
+                  layout={layout}
+                  rows={rows}
+                  rowId={(item) => `${section.key}:${item.index}`}
+                  label={t`表格`}
+                  presorted
+                  stretch
+                  fit
+                  density={density}
+                  maxHeight={Math.max(120, rows.length * TABLE_ROW_PX[density] + 40)}
+                  hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
+                  collapseColumns={collapseColumns}
+                  containerWidth={containerWidth}
+                  interactive={onRow !== undefined}
+                  onOpen={onRow ? (item) => onRow(item.row) : undefined}
+                  rowProps={rowProps}
+                  rowActions={
+                    onRow
+                      ? (item) =>
+                          symbolMenu({
+                            openChart: { label: t`联动到这一行`, onSelect: () => onRow(item.row) },
+                          })
+                      : undefined
+                  }
+                  classNames={{ root: 'kc-an-grid' }}
+                />
+              )}
+            </Fragment>
+          )
+        })}
+      </div>
+    </DataGridHostProvider>
   )
 }
 

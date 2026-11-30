@@ -90,12 +90,17 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tile(page, '成交额榜').locator('[data-row]').first()).toContainText('模拟创业板')
   await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
 
-  // 表比格子宽就在格内横向滚动，不裁：每一格的表都走得到最后一列；1600 宽下热门板块的表走的是横向滚动，第一列固定不动。
+  // 表比格子宽不裁：每一格的表要么收起低优先级的列、表头写「+N 列」（KatanaUI#122），要么在格内横向滚动，走得到最后一列；
+  // 1600 宽下热门板块的表收起了列：点「+N 列」摊开全部、转成横向滚动，第一列固定不动，再点「收起」回来。
   for (const name of names) {
     const wraps = tile(page, name).locator('.kc-an-table-wrap')
     for (const wrap of await wraps.all()) await expect.poll(() => reach(wrap)).not.toBe('clipped')
   }
   const boardsWrap = tile(page, '热门板块').locator('.kc-an-table-wrap')
+  await expect.poll(() => reach(boardsWrap)).toBe('fits')
+  const moreColumns = boardsWrap.getByRole('button', { name: /^\+\d+ 列$/ })
+  await expect(moreColumns).toBeVisible()
+  await moreColumns.click()
   await expect.poll(() => reach(boardsWrap)).toBe('scrolls')
   await boardsWrap.evaluate((el) => (el.querySelector('.k-grid-scroll')!.scrollLeft = 1e6))
   await expect
@@ -107,6 +112,8 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
     )
     .toBe(true)
   await boardsWrap.evaluate((el) => (el.querySelector('.k-grid-scroll')!.scrollLeft = 0))
+  await boardsWrap.getByRole('button', { name: '收起' }).click()
+  await expect(moreColumns).toBeVisible()
 
   // 题材轮动：板块格的第二个页签，题材 × 最近 5 个交易日，列头从旧到新。
   await tile(page, '热门板块').getByRole('tab', { name: '题材轮动' }).click()
