@@ -36,6 +36,18 @@ export type CustomSourceSummary = {
   admission?: AdmissionView | null
 }
 
+/** 导入前的预览（#2377，服务的 import-preview.ts）：这份配置会登记什么、标识撞不撞。text 是预览所指的原文（换了标识的是改过 id 行的那份）。 */
+export type ImportPreview = {
+  text: string
+  id: string
+  name: string
+  idState: 'free' | 'exists' | 'reserved'
+  suggestedId: string | null
+  auth: CustomSourceSummary['auth']
+  datasets: string[]
+  schemas: Array<{ schema: string; source: 'file' | 'http'; poll: number | null }>
+}
+
 /** 用户登记的场所（服务的 venues.ts）。 */
 export type CustomVenue = { code: string; name: string; mic?: string; timezone?: string }
 
@@ -153,6 +165,35 @@ function parseProblems(value: unknown): ConfigProblem[] | null {
     })
   }
   return problems
+}
+
+function parseImportPreview(value: unknown): ImportPreview | null {
+  if (!isRecord(value)) return null
+  const { text, id, name, idState, suggestedId, auth, datasets, schemas } = value
+  if (typeof text !== 'string' || typeof id !== 'string' || typeof name !== 'string') return null
+  if (idState !== 'free' && idState !== 'exists' && idState !== 'reserved') return null
+  if (!(AUTH_TYPES as readonly unknown[]).includes(auth) || !Array.isArray(datasets) || !Array.isArray(schemas))
+    return null
+  return {
+    text,
+    id,
+    name,
+    idState,
+    suggestedId: typeof suggestedId === 'string' ? suggestedId : null,
+    auth: auth as ImportPreview['auth'],
+    datasets: datasets.map(String),
+    schemas: schemas.flatMap((item) =>
+      isRecord(item) && typeof item.schema === 'string'
+        ? [
+            {
+              schema: item.schema,
+              source: item.source === 'file' ? ('file' as const) : ('http' as const),
+              poll: typeof item.poll === 'number' ? item.poll : null,
+            },
+          ]
+        : [],
+    ),
+  }
 }
 
 function parsePreview(value: unknown): CustomPreview | null {
@@ -312,6 +353,8 @@ export type CustomSourcesClient = {
   }): Promise<CustomResult<CustomPreview>>
   saveToken(id: string, token: string): Promise<CustomResult<null>>
   clearToken(id: string): Promise<CustomResult<null>>
+  /** 导入前预览：不存。给 id 就按这个标识预览（配置原文的 id 行换掉）。 */
+  importPreview(input: { text: string; id?: string }): Promise<CustomResult<ImportPreview>>
   /** 用户登记的场所（新加已有的是 exists；有源在用的删不掉，回 exists 带原因）。 */
   venues(): Promise<CustomResult<CustomVenue[]>>
   saveVenue(venue: CustomVenue): Promise<CustomResult<CustomVenue>>
@@ -389,6 +432,8 @@ export function customSourcesClient(
       call('PUT', `${DATA_SOURCES_PATH}/${encode(id)}`, { text, ...(token ? { token } : {}) }, summary),
     remove: (id) => call('DELETE', `${DATA_SOURCES_PATH}/${encode(id)}`, undefined, done),
     preview: (input) => call('POST', `${DATA_SOURCES_PATH}/preview`, input, (json) => or(parsePreview(json))),
+    importPreview: (input) =>
+      call('POST', `${DATA_SOURCES_PATH}/import-preview`, input, (json) => or(parseImportPreview(json))),
     venues: () =>
       call('GET', `${DATA_SOURCES_PATH}/venues`, undefined, (json) => {
         if (!Array.isArray(json)) return INVALID

@@ -231,6 +231,11 @@ msgstr ""
 msgid "{0} 明天仍涨停"
 msgstr ""
 
+#. placeholder {0}: preview.id
+#: src/shell/ImportPreview.tsx
+msgid "{0} 是内置数据源的 id，不能用"
+msgstr "{0} is the id of a built-in source and cannot be used"
+
 #. placeholder {0}: translateText(venue.name)
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
@@ -288,6 +293,11 @@ msgstr "{0} palette color {1}"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 账户"
 msgstr "{0} account"
+
+#. placeholder {0}: preview.id
+#: src/shell/ImportPreview.tsx
+msgid "{0} 还没被用"
+msgstr "{0} is not used yet"
 
 #. placeholder {0}: cite.dataset
 #: src/analysis/brief/resolve.ts
@@ -2715,6 +2725,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.dataStatus.reference"
+msgstr "KATANA · coverage, gaps and fetches of the local warehouse (after the tick-stock-panel data page, #2377)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.multiMinute.reference"
 msgstr "KATANA · TDX multi-stock columns, TradingView multi-chart layout (watchlist group side by side as today's intraday)"
 
@@ -4195,6 +4210,10 @@ msgstr ""
 msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
 msgstr "cannot call the method .{name}(): an expression may only call functions written as {name}(…) and on the allow list"
 
+#: src/shell/ImportPreview.tsx
+msgid "不要 token"
+msgstr "No token needed"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.unknown.instrumentShort"
@@ -4232,6 +4251,10 @@ msgstr "Unknown format version \"{shown}\"; this build reads v{KATANA_CSV_VERSIO
 #: src/connections/data-sources.ts
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "Unknown instrument: {ref} (write it as SYMBOL.VENUE)"
+
+#: src/shell/ImportPreview.tsx
+msgid "不载入"
+msgstr "Do not load"
 
 #: src/shell/alert-form.ts
 msgid "不过期"
@@ -8026,9 +8049,15 @@ msgstr "Imports can only go into accounts with the \"Import\" source"
 msgid "导入成交"
 msgstr "Import trades"
 
+#: src/shell/ImportPreview.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导入预览"
 msgstr "Import preview"
+
+#. placeholder {0}: preview.name
+#: src/shell/ImportPreview.tsx
+msgid "导入预览：{0}"
+msgstr "Import preview: {0}"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导出 .po"
@@ -8610,6 +8639,11 @@ msgstr "Already accepted, running now"
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.already"
 msgstr "Already {mode} {leverage}x"
+
+#. placeholder {0}: preview.id
+#: src/shell/ImportPreview.tsx
+msgid "已经有 id 为 {0} 的数据源，载入后保存会提示重名，不会覆盖它"
+msgstr "A source with id {0} already exists. Saving after loading will report the name clash and will not overwrite it"
 
 #: src/shell/ConnectionForm.tsx
 msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
@@ -9584,6 +9618,11 @@ msgstr "Type to search drawing tools, indicators, commands and settings"
 msgid "打开"
 msgstr "Open"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.agent.open.name"
+msgstr "Open Agent session"
+
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
 msgid "打开：{0}"
@@ -9913,6 +9952,10 @@ msgstr "Lists every interface text by language, shows which layer is in use, and
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
 
+#: src/shell/ImportPreview.tsx
+msgid "按这个标识预览"
+msgstr "Preview with this id"
+
 #: src/analysis/ashare-tools.ts
 msgid "按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，没接上的放组尾；带封板率与晋级率"
 msgstr "Limit-up stocks grouped by consecutive boards: seal value, first-seal time and opens; group headers show promoted k/n and stocks that failed to follow sit at the end; with seal and promotion rates"
@@ -9937,6 +9980,10 @@ msgstr "Try another keyword or loosen the filters on the left."
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。"
 msgstr "Try another keyword, loosen the filters on the left, or turn off \"Favorites only\" to see everything."
+
+#: src/shell/ImportPreview.tsx
+msgid "换个标识"
+msgstr "Use another id"
 
 #: src/agent/ops.ts
 msgid "换品种为 {symbol}"
@@ -10415,6 +10462,11 @@ msgstr "Value"
 #: src/connections/connection.ts
 #: src/shell/CapabilityTable.tsx
 msgid "数据"
+msgstr "Data"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.dataStatus.title"
 msgstr "Data"
 
 #. js-lingui-explicit-id
@@ -12059,6 +12111,11 @@ msgstr "No broken limit-ups right now"
 #: src/router.tsx
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "This link points to a workspace that is not in this device's saved data."
+
+#. placeholder {0}: item.poll
+#: src/shell/ImportPreview.tsx
+msgid "每 {0} 秒轮询"
+msgstr "Polled every {0} s"
 
 #: src/analysis/premarket-tools.ts
 msgid "每一项的报价时刻是上游自己写的，各市场收盘时间不同，所以不一样；上游没给时刻的、或这一项取不到的，格子写「—」，不拿取数时刻顶、不写 0。期货涨跌幅对昨结算，上游没写昨结算的口径（待核对）。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
@@ -14836,6 +14893,10 @@ msgstr "Table"
 msgid "panel.group.tables.title"
 msgstr "Tables"
 
+#: src/shell/ImportPreview.tsx
+msgid "表格数据集 {id}"
+msgstr "Table dataset {id}"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.table"
@@ -14856,6 +14917,10 @@ msgstr "Failed to load"
 #: src/shell/PackDetail.tsx
 msgid "装进数据目录的扩展。"
 msgstr "An extension installed into the data directory."
+
+#: src/shell/ImportPreview.tsx
+msgid "要 token（配置里不带，载入后在下面的 Token 框里填）"
+msgstr "Needs a token (not in the config; enter it in the Token box below after loading)"
 
 #: src/connections/alice-sim.ts
 msgid "要不要把成交量也画上？"
@@ -15037,6 +15102,16 @@ msgstr ""
 #: src/shell/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
 msgstr "Training ground · quick market questions (demo)"
+
+#. placeholder {0}: item.schema
+#: src/shell/ImportPreview.tsx
+msgid "记录型 {0}（HTTP）"
+msgstr "Record schema {0} (HTTP)"
+
+#. placeholder {0}: item.schema
+#: src/shell/ImportPreview.tsx
+msgid "记录型 {0}（本地文件）"
+msgstr "Record schema {0} (local file)"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -15531,6 +15606,10 @@ msgstr "Start and end times must be numbers, start not after end"
 msgid "service.network.test.timeout"
 msgstr "Timed out: the proxy did not reach OKX in time"
 
+#: src/workspace/store.ts
+msgid "超过 {minutes} 分钟没人处理，已自动撤回"
+msgstr "Withdrawn automatically: nobody handled it within {minutes} minutes"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"
@@ -15707,6 +15786,10 @@ msgstr "Light alert"
 #: src/shell/SoundSettingsPage.tsx
 msgid "轻提醒 · {0}"
 msgstr "Light alert · {0}"
+
+#: src/shell/ImportPreview.tsx
+msgid "载入到配置框"
+msgstr "Load into the config box"
 
 #: src/analysis/tools.ts
 msgid "较早一半"

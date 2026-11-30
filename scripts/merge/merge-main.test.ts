@@ -343,6 +343,37 @@ describe('merge:main 机械冲突', () => {
     )
   })
 
+  it('决策记录：两边各在开头加一节，两节都留；同一节两边改得不一样仍停下', () => {
+    const doc = (...s: string[]) => `# 决策记录\n\n只记用户确认过的决定。\n\n${s.join('\n')}`
+    const sec = (title: string, body = '- 正文') => `## ${title}\n\n${body}\n`
+    const old = sec('2026-11-26 · 甲')
+    initRepo(dir, { 'docs/decisions.md': doc(old) })
+    run(dir, 'switch', '-q', '-c', 'feature')
+    write(dir, 'docs/decisions.md', doc(sec('2026-11-27 · 分支的'), old))
+    commitAll(dir, 'feature')
+    run(dir, 'switch', '-q', 'main')
+    write(dir, 'docs/decisions.md', doc(sec('2026-11-27 · main 的'), old))
+    commitAll(dir, 'main')
+    run(dir, 'switch', '-q', 'feature')
+
+    const r = mergeInto({ cwd: dir, ref: 'main', extract: '' })
+    expect(r.conflicts).toEqual([])
+    expect(r.committed).toBe(true)
+    expect(r.resolved.decisions).toEqual(['docs/decisions.md'])
+    expect(read(dir, 'docs/decisions.md')).toBe(doc(sec('2026-11-27 · main 的'), sec('2026-11-27 · 分支的'), old))
+
+    write(dir, 'docs/decisions.md', doc(sec('2026-11-27 · main 的', '- 分支改'), sec('2026-11-27 · 分支的'), old))
+    commitAll(dir, 'feature edits')
+    run(dir, 'switch', '-q', 'main')
+    write(dir, 'docs/decisions.md', doc(sec('2026-11-27 · main 的', '- main 改'), old))
+    commitAll(dir, 'main edits')
+    run(dir, 'switch', '-q', 'feature')
+    const again = mergeInto({ cwd: dir, ref: 'main', extract: '' })
+    expect(again.conflicts).toEqual(['docs/decisions.md'])
+    expect(again.notes).toEqual(['docs/decisions.md ## 2026-11-27 · main 的：两边改得不一样'])
+    expect(read(dir, 'docs/decisions.md')).toContain('<<<<<<<')
+  })
+
   it('.github/ 与 scripts/ci/ 的冲突取 main 的，main 删了的跟着删，输出列出丢掉的文件', () => {
     initRepo(dir, {
       '.github/workflows/ci.yml': 'name: ci\nrun: a\n',
