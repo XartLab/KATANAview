@@ -108,7 +108,7 @@ describe('A 股的内置工具', () => {
     const top = Math.max(...sealed.map((row) => Number(row.tier)))
     const leader = sealed
       .filter((row) => row.tier === top)
-      .toSorted((a, b) => Number(a.firstSealedAt) - Number(b.firstSealedAt))[0]!
+      .sort((a, b) => Number(a.firstSealedAt) - Number(b.firstSealedAt))[0]!
     expect(sealed.length).toBeGreaterThan(1)
     const [name, tier] = parts('leaderValue')
     expect(await resolve<string>(context, name!.value)).toBe(leader.name)
