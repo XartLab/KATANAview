@@ -1207,6 +1207,8 @@ function themePool(): AnalysisDefinition {
           streakField: 'streakLabel',
           reasonsField: 'reasons',
         },
+        // 成交额条与成员分时取自梯队那张表（成交额是卡里涨停成员的和，不是题材全部成分股的）。
+        stocks: { rows: query('cn.ladder', DATE), codeField: 'symbol', amountField: 'amount', sparkField: 'spark' },
         hover: limitUpHover(),
         value: { '@path': '/params/theme' },
         limit: BOARD_ROWS.themeCards,

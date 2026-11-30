@@ -4,6 +4,7 @@ import { createComponentImplementation, type ReactComponentImplementation } from
 import type { ComponentApi } from '@a2ui/web_core/catalog'
 import { DynamicStringListSchema, DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useLingui } from '@lingui/react/macro'
+import { parseSpark } from '@katanaview/market/cn-pools-derived'
 import { z } from 'zod'
 import { renderProblem } from '../i18n/problem'
 import { formatDateTime, formatTime } from '../time/format'
@@ -101,8 +102,18 @@ const ThemeCardsApi = {
         })
         .strict(),
       hover: HOVER.optional().describe('悬停成员行出小卡的字段'),
+      stocks: z
+        .object({
+          rows: VALUE.describe('个股表（如 cn.ladder）'),
+          codeField: z.string().describe('代码的字段'),
+          amountField: z.string().optional().describe('成交额的字段：卡上画成员之和与条'),
+          sparkField: z.string().optional().describe('分时的字段（数组的 JSON 文字）：成员行画迷你线'),
+        })
+        .strict()
+        .optional()
+        .describe('给了卡上多成交额条与成员分时'),
       value: DynamicStringListSchema.optional().describe(
-        '点卡脚把题材写进这个路径（{ "@path": "/theme" }），别的组件按它筛',
+        '点卡把题材写进这个路径（{ "@path": "/theme" }），别的组件按它筛',
       ),
       limit: z.number().int().min(1).max(50).optional().describe('最多几张卡，默认 12'),
     })
@@ -243,6 +254,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       const display = useDisplayZone()
       const themes = tableData(props.rows)
       const members = tableData(props.members.rows)
+      const stocks = props.stocks ? tableData(props.stocks.rows) : null
       const zone = datasetZone(display, members.exchangeZone ?? themes.exchangeZone)
       const sources = sourcesOf(props.members.rows)
       const source = sources[0]
@@ -261,6 +273,19 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         },
         zone,
         source,
+        stocks
+          ? new Map(
+              stocks.rows.map((row) => [
+                plainText(row[props.stocks!.codeField]),
+                {
+                  amount: props.stocks!.amountField
+                    ? (valueOf(row[props.stocks!.amountField], () => '').value ?? null)
+                    : null,
+                  spark: props.stocks!.sparkField ? parseSpark(row[props.stocks!.sparkField]) : null,
+                },
+              ]),
+            )
+          : undefined,
       ).slice(0, props.limit ?? 12)
       // 绑到数据模型的路径时渲染器给 setValue（同 FilterPills）；没绑就没有，卡脚是普通文字。
       const set: unknown = (props as { setValue?: unknown }).setValue
@@ -277,8 +302,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
             zone,
           )}
           onSelect={(code) => env.link('symbol', code)}
-          // 再点一下已选中的那张卡的卡脚：取消筛选（跟药丸一样点已选的就取消）。
-          onOpen={
+          // 点卡头或卡脚选这个题材；再点一下已选中的那张：取消筛选（跟药丸一样点已选的就取消）。
+          onPick={
             typeof set === 'function'
               ? (key) => (set as (value: string[]) => void)(selected === key ? [] : [key])
               : undefined

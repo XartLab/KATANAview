@@ -142,6 +142,8 @@ export function themeCardsOf(
   memberFields: MemberFields,
   zone: DisplayZone,
   source?: string,
+  /** 成员另带的两样（#2470，按代码）：成交额与分时走势。给了才画成交额条与迷你线。 */
+  extras?: ReadonlyMap<string, { amount: number | null; spark: readonly number[] | null }>,
 ): ThemeCardData[] {
   const byTheme = new Map<string, TableRow[]>()
   for (const row of members)
@@ -164,15 +166,33 @@ export function themeCardsOf(
         ...(fields.count ? { limitUpCount: finite(row[fields.count]) } : {}),
         ...(fields.highest ? { highestBoard: finite(row[fields.highest]) } : {}),
         catalyst: reasons ? { text: reasons, ...(source ? { source } : {}) } : null,
-        members: rows.map((member) => ({
-          code: plainText(member[memberFields.code]),
-          name: plainText(member[memberFields.name]),
-          time: clockAt(member[memberFields.time], zone),
-          streak: memberFields.streak ? streakOf(member[memberFields.streak]) : null,
-        })),
+        ...(extras ? { amount: memberAmount(rows, memberFields.code, extras) } : {}),
+        members: rows.map((member) => {
+          const code = plainText(member[memberFields.code])
+          return {
+            code,
+            name: plainText(member[memberFields.name]),
+            time: clockAt(member[memberFields.time], zone),
+            streak: memberFields.streak ? streakOf(member[memberFields.streak]) : null,
+            ...(extras ? { spark: extras.get(code)?.spark ?? null } : {}),
+          }
+        }),
       },
     ]
   })
+}
+
+/** 题材的成交额 = 卡里涨停成员的成交额之和（不是这个题材全部成分股的）；一个成员都没有成交额是 null（卡上写「—」），不拿 0 顶。 */
+function memberAmount(
+  rows: readonly TableRow[],
+  codeField: string,
+  extras: ReadonlyMap<string, { amount: number | null }>,
+): number | null {
+  const amounts = rows.flatMap((row) => {
+    const amount = extras.get(plainText(row[codeField]))?.amount
+    return typeof amount === 'number' && Number.isFinite(amount) ? [amount] : []
+  })
+  return amounts.length === 0 ? null : amounts.reduce((sum, amount) => sum + amount, 0)
 }
 
 /** 取不到的原因（给件的悬停）：停住的值取最后一次的数；取不到的值带原因文字，没有原因写空。 */
