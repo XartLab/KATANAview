@@ -2,7 +2,7 @@
 // 盘面补齐（#2167）：全市场日线存档、区间涨跌、RPS、百日新高、板块成分、情绪走势。数是合成的，上游是本机的假上游（dev/fake-ashare.ts），不连外网；
 // 真实上游（通达信盘后包、新浪板块成分）2026-11-20 从本机取过一次，见各连接器文件头与 PR。
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -359,8 +359,11 @@ describe('日线存档：取、存、补', () => {
     await legacy('2026-11-16', []) // 旧存档里空的一天：湖里不建这一天，文件照删
     await writeFile(join(old, '2026-11-15.json.gz'), 'not gzip')
     await writeFile(join(old, 'missing.json'), JSON.stringify({ '2026-11-14': '休市' }))
-    const touched = new Date('2026-11-18T10:00:00Z')
-    await utimes(join(old, '2026-11-17.json.gz'), touched, touched)
+    // 修改时间带小数毫秒（真实文件系统上常见）：存进湖的是取整后的毫秒。
+    const touchedSeconds = Date.parse('2026-11-18T10:00:00Z') / 1000 + 0.4885
+    await utimes(join(old, '2026-11-17.json.gz'), touchedSeconds, touchedSeconds)
+    const touched = Math.floor((await stat(join(old, '2026-11-17.json.gz'))).mtimeMs)
+    expect(touched).toBe(Date.parse('2026-11-18T10:00:00Z') + 488)
     const logs: string[] = []
     const store = createDayBarsStore({ dataDir: folder, now: () => NOW, log: (message) => logs.push(message) })
     expect(await store.days()).toEqual(['2026-11-17', '2026-11-18'])
@@ -372,7 +375,7 @@ describe('日线存档：取、存、补', () => {
     expect((await store.missing())['2026-11-14']).toBe('休市')
     // 拿到它的时刻是旧文件的修改时间，不是迁移的时刻。
     const frame = await openLake(lakeDirOf(folder)).scan('daily_raw', { to: '2026-11-17', columns: ['available_at'] })
-    expect([...(frame.columns.available_at as Float64Array)]).toEqual([touched.getTime(), touched.getTime()])
+    expect([...(frame.columns.available_at as Float64Array)]).toEqual([touched, touched])
   })
 
   it('日历：17:30 之前最新的包是上一个交易日；往回数 260 个交易日', () => {

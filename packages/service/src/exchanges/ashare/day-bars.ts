@@ -187,7 +187,9 @@ export function createDayBarsStore(options: {
           const parsed = JSON.parse(gunzipSync(await readFile(path)).toString('utf8')) as Partial<DayFile> | null
           if (parsed?.date !== date || !Array.isArray(parsed.rows)) throw new Error('not a day-bars file')
           // 旧存档允许空的一天；湖里没有数就是没有这一天。
-          if (parsed.rows.length > 0) await appendDay(lake, { date, rows: parsed.rows }, (await stat(path)).mtimeMs)
+          // 修改时间在有的文件系统上带小数毫秒；湖里的时刻是整数毫秒。
+          if (parsed.rows.length > 0)
+            await appendDay(lake, { date, rows: parsed.rows }, Math.floor((await stat(path)).mtimeMs))
         }
         await rm(path, { force: true })
         moved++
