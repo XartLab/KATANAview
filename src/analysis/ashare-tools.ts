@@ -74,6 +74,30 @@ const LADDER_GROUPS_NAME = () => t({ id: 'analysis.tool.cn-ladder-groups.name', 
 // 照 #2229 把涨跌分布从市场宽度里拆出来的做法另开一个工具）；晋级率几项报头没有，留着。
 function ladder(forMasthead = false): AnalysisDefinition {
   const sentiment = sentimentOf(DATE)
+  // 龙头与最多题材（#2463，照复盘吧复盘页的报头，2026-11-29 读）：都只算今天封住的票。
+  // 龙头 = 连板数最高的那只，同高取首封最早的；最多题材 = 封板票里出现次数最多的题材。来源没给题材时这一项是「—」。
+  const sealed = { filter: "datum.status === 'sealed'" }
+  const first = (steps: unknown[], sort: unknown[]) => ({
+    call: 'transform',
+    args: {
+      input: query('cn.ladder', DATE),
+      steps: [...steps, { window: [{ op: 'row_number', as: 'rank' }], sort }, { filter: 'datum.rank === 1' }],
+    },
+  })
+  const leader = first(
+    [sealed],
+    [
+      { field: 'tier', order: 'descending' },
+      { field: 'firstSealedAt', order: 'ascending' },
+    ],
+  )
+  const topTheme = first(
+    [sealed, { filter: 'datum.theme !== null' }, { aggregate: [{ op: 'count', as: 'count' }], groupby: ['theme'] }],
+    [
+      { field: 'count', order: 'descending' },
+      { field: 'theme', order: 'ascending' },
+    ],
+  )
   return {
     title: forMasthead ? LADDER_GROUPS_NAME() : t`涨停梯队`,
     dataModel: { status: [] },
@@ -83,8 +107,22 @@ function ladder(forMasthead = false): AnalysisDefinition {
       {
         id: 'readouts',
         component: 'Row',
-        children: forMasthead ? ['tier2', 'p12', 'p23'] : ['height', 'seal', 'tier2', 'p12', 'p23'],
+        children: forMasthead
+          ? ['leader', 'topTheme', 'tier2', 'p12', 'p23']
+          : ['height', 'leader', 'topTheme', 'seal', 'tier2', 'p12', 'p23'],
       },
+      ...metric('leader', t`龙头`, [
+        { value: field(leader, 'name'), format: 'text' },
+        ' ',
+        { value: field(leader, 'tier'), format: 'number', digits: 0, signed: false },
+        ` ${t`板`}`,
+      ]),
+      ...metric('topTheme', t`最多题材`, [
+        { value: field(topTheme, 'theme'), format: 'text' },
+        ' ',
+        { value: field(topTheme, 'count'), format: 'number', digits: 0, signed: false },
+        ` ${t`只`}`,
+      ]),
       {
         id: 'height',
         component: 'Readout',

@@ -5570,6 +5570,10 @@ msgstr "最多同时 {max} 条生效的提醒，先停掉或删掉几条"
 msgid "最多同时显示"
 msgstr "最多同时显示"
 
+#: src/analysis/ashare-tools.ts
+msgid "最多题材"
+msgstr "最多题材"
+
 #: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "最大化"
@@ -6614,6 +6618,10 @@ msgstr "句式里有网址：稿里不放链接"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.busy"
 msgstr "另一个服务进程占着这个数据目录，这个进程不启用交易模块"
+
+#: src/analysis/ashare-tools.ts
+msgid "只"
+msgstr "只"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -17449,6 +17457,10 @@ msgstr "高级：数据来源优先级"
 msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
+
+#: src/analysis/ashare-tools.ts
+msgid "龙头"
+msgstr "龙头"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts

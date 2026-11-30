@@ -5570,6 +5570,10 @@ msgstr "At most {max} alerts can be active at once; stop or delete some first"
 msgid "最多同时显示"
 msgstr "Max toasts at once"
 
+#: src/analysis/ashare-tools.ts
+msgid "最多题材"
+msgstr "Top theme"
+
 #: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "Maximize"
@@ -6614,6 +6618,10 @@ msgstr ""
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.busy"
 msgstr "Another service process is holding this data directory, so this process does not enable the trading module"
+
+#: src/analysis/ashare-tools.ts
+msgid "只"
+msgstr "stocks"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -17449,6 +17457,10 @@ msgstr "Advanced: data source priority"
 msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
+
+#: src/analysis/ashare-tools.ts
+msgid "龙头"
+msgstr "Leader"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts

@@ -98,18 +98,40 @@ describe('A 股的内置工具', () => {
     expect(sealRate).toBeLessThanOrEqual(1)
   })
 
+  it('涨停梯队的报头：龙头是封住的票里连板最高、首封最早的那只，最多题材按封板票数', async () => {
+    const { context, component } = open('cn-limit-ladder')
+    type Part = { value: unknown }
+    const parts = (id: string) => (component(id).parts as Part[]).filter((part) => typeof part === 'object')
+    const rows = await table(context, component('list').rows, (got) => got.length > 0)
+    // 期望值从同一张表另算一遍（模拟源的连板数跟着日期变，不写死是哪一只）。
+    const sealed = rows.filter((row) => row.status === 'sealed')
+    const top = Math.max(...sealed.map((row) => Number(row.tier)))
+    const leader = sealed
+      .filter((row) => row.tier === top)
+      .toSorted((a, b) => Number(a.firstSealedAt) - Number(b.firstSealedAt))[0]!
+    expect(sealed.length).toBeGreaterThan(1)
+    const [name, tier] = parts('leaderValue')
+    expect(await resolve<string>(context, name!.value)).toBe(leader.name)
+    expect(await resolve<number>(context, tier!.value)).toBe(top)
+    const [theme, count] = parts('topThemeValue')
+    expect(await resolve<string>(context, theme!.value)).toBe('模拟题材 A')
+    expect(await resolve<number>(context, count!.value)).toBe(sealed.filter((row) => row.theme === '模拟题材 A').length)
+  })
+
   it('连板梯队：同一份数据，不画最高板与封板率（报头已有），晋级率几项还在', async () => {
     const { context, component } = open('cn-ladder-groups')
     const rows = await table(context, component('list').rows, (got) => got.length > 0)
     expect(rows.length).toBeGreaterThan(0)
     const lite = ashareTools.find((item) => item.id === 'cn-ladder-groups')!.definition.components
-    expect(lite.find((item) => item.id === 'readouts')).toMatchObject({ children: ['tier2', 'p12', 'p23'] })
+    expect(lite.find((item) => item.id === 'readouts')).toMatchObject({
+      children: ['leader', 'topTheme', 'tier2', 'p12', 'p23'],
+    })
     expect(component('height')).toBeUndefined()
     expect(component('seal')).toBeUndefined()
     expect(await resolve<number>(context, component('p12').value)).toEqual(expect.any(Number))
     const full = ashareTools.find((item) => item.id === 'cn-limit-ladder')!.definition.components
     expect(full.find((item) => item.id === 'readouts')).toMatchObject({
-      children: ['height', 'seal', 'tier2', 'p12', 'p23'],
+      children: ['height', 'leader', 'topTheme', 'seal', 'tier2', 'p12', 'p23'],
     })
   })
 
