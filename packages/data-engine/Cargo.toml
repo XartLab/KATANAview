@@ -17,23 +17,24 @@ path = "src/lib.rs"
 node = ["dep:napi", "dep:napi-derive"]
 
 [dependencies]
-polars = { version = "0.55.2", default-features = false, features = ["lazy", "parquet", "dtype-date", "is_in", "fmt"] }
+# 版本写死（AGENTS.md「依赖版本」）：升级时改这里并重跑 cargo test。
+polars = { version = "=0.55.2", default-features = false, features = ["lazy", "parquet", "dtype-date", "is_in", "fmt"] }
 # 写 Parquet 时要给每列带上 field_id（DuckLake 靠它认列），Polars 的高层写入口不收自定义 Arrow schema，所以直接用它底下这两个包。
-polars-parquet = "0.55.2"
-polars-arrow = "0.55.2"
-ducklake-storage = { version = "0.2.0", default-features = false, features = ["sqlite"] }
-ducklake-catalog = "0.2.0"
-tokio = { version = "1.52", features = ["rt"] }
-uuid = { version = "1.23", features = ["v7"] }
-thiserror = "2"
-napi = { version = "3.16.3", default-features = false, features = ["napi8"], optional = true }
-napi-derive = { version = "3.7.2", optional = true }
+polars-parquet = "=0.55.2"
+polars-arrow = "=0.55.2"
+ducklake-storage = { version = "=0.2.0", default-features = false, features = ["sqlite"] }
+ducklake-catalog = "=0.2.0"
+tokio = { version = "=1.54.1", features = ["rt"] }
+uuid = { version = "=1.29.3", features = ["v7"] }
+thiserror = "=2.0.21"
+napi = { version = "=3.16.3", default-features = false, features = ["napi8"], optional = true }
+napi-derive = { version = "=3.7.2", optional = true }
 
 [build-dependencies]
-napi-build = "2.7.0"
+napi-build = "=2.7.0"
 
 [dev-dependencies]
-tempfile = "3"
+tempfile = "=3.27.0"
 
 [profile.release]
 opt-level = 3

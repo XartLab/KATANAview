@@ -378,6 +378,51 @@ fn 目录库丢了重开_数据文件一个不删() {
 }
 
 #[test]
+fn 只建了表还没分区_读的人当作还没有这张表() {
+    // `ensure_table` 是建表、分区两次提交：进程死在中间，重开后读不该报错。这里直接在目录库里造出「有表、没分区」。
+    let dir = tempfile::tempdir().unwrap();
+    {
+        let lake = LocalLake::open(dir.path()).unwrap();
+        lake.append(TABLE, "2026-11-27", day_frame(&["000001.XSHE"], 20.0))
+            .unwrap();
+    }
+    // 另起一个湖：只建表不分区的状态用「空湖 + 手工建表」造。
+    let other = tempfile::tempdir().unwrap();
+    drop(LocalLake::open(other.path()).unwrap());
+    use ducklake_storage::{CatalogBackend, CreateTableColumn, CreateTableCommit, sqlite::SqliteCatalog};
+    let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+    runtime
+        .block_on(
+            SqliteCatalog::new(other.path().join("catalog.sqlite")).commit_create_table(CreateTableCommit {
+                schema_name: "main".into(),
+                table_name: TABLE.into(),
+                columns: katana_data_engine::DAILY_RAW
+                    .columns
+                    .iter()
+                    .enumerate()
+                    .map(|(index, column)| CreateTableColumn {
+                        column_id: ducklake_catalog::ColumnId(index as i64 + 1),
+                        column_order: index as i64 + 1,
+                        column_name: column.name.into(),
+                        column_type: column.kind.ducklake().into(),
+                        nulls_allowed: column.nullable,
+                        parent_column: None,
+                    })
+                    .collect(),
+                commit_message: "half".into(),
+            }),
+        )
+        .unwrap();
+    let lake = LocalLake::open(other.path()).unwrap();
+    assert_eq!(lake.days(TABLE).unwrap(), Vec::<String>::new());
+    assert_eq!(collect(&lake, ScanRequest::default()).height(), 0);
+    // 下一次写把分区补上，照常能用。
+    lake.append(TABLE, "2026-11-27", day_frame(&["000001.XSHE"], 20.0))
+        .unwrap();
+    assert_eq!(closes(&collect(&lake, ScanRequest::default())), [20.0]);
+}
+
+#[test]
 fn 一个湖同时只许开一个实例() {
     let dir = tempfile::tempdir().unwrap();
     let first = LocalLake::open(dir.path()).unwrap();
