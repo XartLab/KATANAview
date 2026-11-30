@@ -24,7 +24,7 @@
       "component": "Select",
       "label": "pack.macro-calendar.back",
       "value": {
-        "path": "/params/back"
+        "@path": "/params/back"
       },
       "options": [
         {
@@ -50,7 +50,7 @@
       "component": "Select",
       "label": "pack.macro-calendar.days",
       "value": {
-        "path": "/params/days"
+        "@path": "/params/days"
       },
       "options": [
         {
@@ -76,7 +76,7 @@
       "component": "Select",
       "label": "pack.macro-calendar.country",
       "value": {
-        "path": "/params/country"
+        "@path": "/params/country"
       },
       "options": [
         {
@@ -142,7 +142,7 @@
       "component": "Select",
       "label": "pack.macro-calendar.importance",
       "value": {
-        "path": "/params/importance"
+        "@path": "/params/importance"
       },
       "options": [
         {
@@ -163,11 +163,11 @@
       "id": "table",
       "component": "Table",
       "rows": {
-        "call": "query",
+        "@call": "query",
         "args": {
           "dataset": "macro.calendar",
           "params": {
-            "path": "/params"
+            "@path": "/params"
           }
         }
       },

@@ -26,14 +26,14 @@ const BOARD_ROWS = { rank: 50, boards: 80, feed: 80, intraday: 120, themes: 40, 
  */
 const SEAL_HEAVY = 1e8
 
-const DATE = { date: { path: '/tradeDate' } }
-const query = (dataset: string | { path: string }, params?: Record<string, unknown>) => ({
-  call: 'query',
+const DATE = { date: { '@path': '/tradeDate' } }
+const query = (dataset: string | { '@path': string }, params?: Record<string, unknown>) => ({
+  '@call': 'query',
   args: { dataset, ...(params ? { params } : {}) },
 })
 /** 译文拼进表达式的字符串字面量：双引号加转义，译文里带引号或反斜杠也不会把表达式写坏（2026-11-14 #1761 独立审）。 */
 const literal = (text: string) => JSON.stringify(text)
-const field = (table: unknown, column: string) => ({ call: 'field', args: { table, column } })
+const field = (table: unknown, column: string) => ({ '@call': 'field', args: { table, column } })
 
 /**
  * 指数名按界面语言写：模拟源给的是英文名（真实源给中文名，对不上的原样显示），译文在 .po 里，中文界面是中文名。
@@ -78,7 +78,7 @@ function ladder(forMasthead = false): AnalysisDefinition {
   // 龙头 = 连板数最高的那只，同高取首封最早的；最多题材 = 封板票里出现次数最多的题材。来源没给题材时这一项是「—」。
   const sealed = { filter: "datum.status === 'sealed'" }
   const first = (steps: unknown[], sort: unknown[]) => ({
-    call: 'transform',
+    '@call': 'transform',
     args: {
       input: query('cn.ladder', DATE),
       steps: [...steps, { window: [{ op: 'row_number', as: 'rank' }], sort }, { filter: 'datum.rank === 1' }],
@@ -171,7 +171,7 @@ function ladder(forMasthead = false): AnalysisDefinition {
         id: 'pills',
         component: 'FilterPills',
         label: t`状态`,
-        value: { path: '/status' },
+        value: { '@path': '/status' },
         multiple: true,
         options: [
           { label: t`封板`, value: 'sealed' },
@@ -192,9 +192,9 @@ function ladder(forMasthead = false): AnalysisDefinition {
         mutedValues: ['broken', 'missed', 'limitDown'],
         mutedLabel: t`没接上`,
         filterField: 'status',
-        filterValues: { path: '/status' },
+        filterValues: { '@path': '/status' },
         matchField: 'industry',
-        matchValue: { path: '/sector' },
+        matchValue: { '@path': '/sector' },
         matchEmpty: t`梯队只能按行业筛，概念板块筛不了`,
         link: 'symbol',
         empty: t`这一天没有涨停`,
@@ -240,7 +240,7 @@ function pools(): AnalysisDefinition {
         id: 'pool',
         component: 'Select',
         label: t`池子`,
-        value: { path: '/params/pool' },
+        value: { '@path': '/params/pool' },
         options: [
           { value: 'cn.limitUp', label: t`涨停` },
           { value: 'cn.broken', label: t`炸板` },
@@ -252,10 +252,10 @@ function pools(): AnalysisDefinition {
         id: 'table',
         component: 'Table',
         rows: {
-          call: 'transform',
+          '@call': 'transform',
           args: {
-            input: query({ path: '/params/pool' }, DATE),
-            params: { path: '/params' },
+            input: query({ '@path': '/params/pool' }, DATE),
+            params: { '@path': '/params' },
             steps: [
               {
                 calculate:
@@ -309,7 +309,7 @@ function pools(): AnalysisDefinition {
 function dragonTiger(): AnalysisDefinition {
   const stocks = query('cn.dragonTigerStocks', DATE)
   const seats = query('cn.dragonTigerDay', DATE)
-  const one = (input: unknown, steps: unknown[]) => ({ call: 'transform', args: { input, steps } })
+  const one = (input: unknown, steps: unknown[]) => ({ '@call': 'transform', args: { input, steps } })
   const count = (input: unknown, filter?: string) =>
     field(one(input, [...(filter ? [{ filter }] : []), { aggregate: [{ op: 'count', as: 'n' }] }]), 'n')
   const netOf = (kind: string) =>
@@ -385,7 +385,7 @@ function dragonTiger(): AnalysisDefinition {
         id: 'show',
         component: 'FilterPills',
         label: t`筛选`,
-        value: { path: '/show' },
+        value: { '@path': '/show' },
         counts: hits,
         options: [
           { value: 'sealed', label: t`封板` },
@@ -399,8 +399,8 @@ function dragonTiger(): AnalysisDefinition {
         id: 'board',
         component: 'Table',
         rows: {
-          call: 'transform',
-          args: { input: stocks, steps: [{ filter: `${picked}true` }], params: { show: { path: '/show' } } },
+          '@call': 'transform',
+          args: { input: stocks, steps: [{ filter: `${picked}true` }], params: { show: { '@path': '/show' } } },
         },
         link: 'symbol',
         sortBy: 'netBuyAmount',
@@ -433,7 +433,7 @@ function dragonTigerTraders(): AnalysisDefinition {
   // 每一类有几个席位，写在药丸上：先按席位合成一行，再按类别各记 0 / 1 求和。
   const KINDS = ['branch', 'institution', 'northbound']
   const kinds = {
-    call: 'transform',
+    '@call': 'transform',
     args: {
       input: seats,
       steps: [
@@ -452,7 +452,7 @@ function dragonTigerTraders(): AnalysisDefinition {
         id: 'kind',
         component: 'FilterPills',
         label: t`席位类别`,
-        value: { path: '/kind' },
+        value: { '@path': '/kind' },
         counts: kinds,
         options: [
           { value: 'branch', label: t`营业部` },
@@ -464,7 +464,7 @@ function dragonTigerTraders(): AnalysisDefinition {
         id: 'board',
         component: 'Table',
         rows: {
-          call: 'transform',
+          '@call': 'transform',
           args: {
             input: seats,
             steps: [
@@ -479,7 +479,7 @@ function dragonTigerTraders(): AnalysisDefinition {
                 groupby: ['seat', 'kind'],
               },
             ],
-            params: { kind: { path: '/kind' } },
+            params: { kind: { '@path': '/kind' } },
           },
         },
         sortBy: 'netAmount',
@@ -519,7 +519,7 @@ function dragonTigerSeats(): AnalysisDefinition {
       {
         id: 'seats',
         component: 'Table',
-        rows: query('cn.dragonTigerSeats', { ...DATE, symbol: { path: '/symbol' } }),
+        rows: query('cn.dragonTigerSeats', { ...DATE, symbol: { '@path': '/symbol' } }),
         empty: t`这只票这一天没有上榜`,
         columns: [
           {
@@ -558,7 +558,7 @@ function boards(): AnalysisDefinition {
         id: 'type',
         component: 'Select',
         label: t`板块类型`,
-        value: { path: '/params/type' },
+        value: { '@path': '/params/type' },
         options: [
           { value: 'concept', label: t`概念` },
           { value: 'industry', label: t`行业` },
@@ -567,7 +567,7 @@ function boards(): AnalysisDefinition {
       {
         id: 'table',
         component: 'Table',
-        rows: query('cn.boards', { type: { path: '/params/type' } }),
+        rows: query('cn.boards', { type: { '@path': '/params/type' } }),
         link: 'name',
         linkAs: 'sector',
         sortBy: 'changePercent',
@@ -629,11 +629,11 @@ const pulseComponent = (id: string) => {
   const sentiment = sentimentOf(DATE)
   const pool = query('cn.limitUp', DATE)
   const sum = (column: string) => ({
-    call: 'transform',
+    '@call': 'transform',
     args: { input: pool, steps: [{ aggregate: [{ op: 'sum', field: column, as: 'total' }] }] },
   })
   const nonSt = {
-    call: 'transform',
+    '@call': 'transform',
     args: {
       input: pool,
       steps: [
@@ -643,13 +643,13 @@ const pulseComponent = (id: string) => {
     },
   }
   const yesterday = {
-    call: 'transform',
+    '@call': 'transform',
     args: { input: query('cn.prevLimitUp', DATE), steps: [{ aggregate: [{ op: 'count', as: 'n' }] }] },
   }
   // 前一个交易日的那一行（#2461）：逐日存档到这一天为止取两天，按日期倒排的第二行。存档里只有今天时没有这一行，读数写「—」；
   // 那天的涨停四池没存到时这两列是 null，同样写「—」，不写 0。
   const dayBefore = {
-    call: 'transform',
+    '@call': 'transform',
     args: {
       input: query('cn.sentimentHistory', { ...DATE, days: 2 }),
       steps: [
@@ -713,7 +713,7 @@ const sentimentComponent = (id: string) => ({
 // 五、市场宽度：主要指数、涨跌家数、涨跌幅分布、成交额，加照 TSP 口径的情绪分（六个维度与总分）。全是当天的。
 function breadth(): AnalysisDefinition {
   const sentiment = {
-    call: 'transform',
+    '@call': 'transform',
     args: { input: sentimentOf(), steps: [{ calculate: levelText(), as: 'levelText' }] },
   }
   const dimension = (id: string, label: string, column: string) => ({
@@ -834,7 +834,7 @@ function changes(): AnalysisDefinition {
         id: 'kind',
         component: 'Select',
         label: t`看哪一类`,
-        value: { path: '/params/kind' },
+        value: { '@path': '/params/kind' },
         options: [
           { value: 'all', label: t`全部` },
           { value: 'limit', label: t`涨跌停（封板、开板）` },
@@ -847,10 +847,10 @@ function changes(): AnalysisDefinition {
         id: 'feed',
         component: 'Feed',
         rows: {
-          call: 'transform',
+          '@call': 'transform',
           args: {
             input: query('cn.changes'),
-            params: { path: '/params' },
+            params: { '@path': '/params' },
             steps: [
               { calculate: kindExpression(), as: 'kind' },
               { filter: "kind === 'all' || datum.kind === kind" },
@@ -930,12 +930,12 @@ const cnByTurnover = (): AnalysisDefinition => board(t`换手榜`, 'turnoverRate
 // 市场状态条（#782）：数取今天的全市场表（cn.breadth、cn.sentiment 都只有当天的，见市场宽度），情绪档位词同市场宽度里的写法。
 const breadthRows = query('cn.breadth')
 const sentimentRows = {
-  call: 'transform',
+  '@call': 'transform',
   args: { input: sentimentOf(DATE), steps: [{ calculate: levelText(), as: 'levelText' }] },
 }
 /** 一行里取一只指数：按品种编号筛（不靠行号，数据源给的顺序变了也不会张冠李戴）。 */
 const indexRow = (symbol: string) => ({
-  call: 'transform',
+  '@call': 'transform',
   args: { input: query('cn.indices'), steps: [{ filter: `datum.symbol === '${symbol}'` }] },
 })
 /** 状态条上的一项：上面一行小字的名字，下面一行大号的数。 */
@@ -1091,7 +1091,7 @@ const cnResealed = (): AnalysisDefinition => ({
       id: 'root',
       component: 'Table',
       link: 'symbol',
-      rows: { call: 'transform', args: { input: limitUp, steps: [{ filter: 'datum.breaks > 0' }] } },
+      rows: { '@call': 'transform', args: { input: limitUp, steps: [{ filter: 'datum.breaks > 0' }] } },
       sortBy: 'lastSealedAt',
       descending: true,
       columns: [
@@ -1178,8 +1178,8 @@ const cnThemes = (): AnalysisDefinition => ({
  */
 function themePool(): AnalysisDefinition {
   const one = (steps: unknown[]) => ({
-    call: 'transform',
-    args: { input: query('cn.ladder', DATE), params: { themes: { path: '/params/theme' } }, steps },
+    '@call': 'transform',
+    args: { input: query('cn.ladder', DATE), params: { themes: { '@path': '/params/theme' } }, steps },
   })
   // 原因两头各补一个「+」再找「+题材+」：整个题材名对上才算，「AI」不会筛出「AI 大模型」（表达式白名单里没有 split）。
   const inTheme = {
@@ -1207,18 +1207,20 @@ function themePool(): AnalysisDefinition {
           streakField: 'streakLabel',
           reasonsField: 'reasons',
         },
+        // 成交额条与成员分时取自梯队那张表（成交额是卡里涨停成员的和，不是题材全部成分股的）。
+        stocks: { rows: query('cn.ladder', DATE), codeField: 'symbol', amountField: 'amount', sparkField: 'spark' },
         hover: limitUpHover(),
-        value: { path: '/params/theme' },
+        value: { '@path': '/params/theme' },
         limit: BOARD_ROWS.themeCards,
       },
       {
         id: 'themePills',
         component: 'FilterPills',
         label: t`题材`,
-        value: { path: '/params/theme' },
+        value: { '@path': '/params/theme' },
         // 药丸与卡是同一批题材（cn.themes 已按涨停家数排好，取前几个）。
         rows: {
-          call: 'transform',
+          '@call': 'transform',
           args: {
             input: query('cn.themes', DATE),
             steps: [
@@ -1233,7 +1235,7 @@ function themePool(): AnalysisDefinition {
         id: 'statusPills',
         component: 'FilterPills',
         label: t`状态`,
-        value: { path: '/params/status' },
+        value: { '@path': '/params/status' },
         multiple: true,
         options: [
           { label: t`封板`, value: 'sealed' },
@@ -1263,7 +1265,7 @@ function themePool(): AnalysisDefinition {
           },
         ]),
         filterField: 'status',
-        filterValues: { path: '/params/status' },
+        filterValues: { '@path': '/params/status' },
         link: 'symbol',
         empty: t`这一天这个题材没有涨停，也没有昨天涨停的票`,
         columns: [
@@ -1344,7 +1346,7 @@ function sealTimes(): AnalysisDefinition {
         },
         data: {
           rows: {
-            call: 'transform',
+            '@call': 'transform',
             args: {
               input: query('cn.ladder', DATE),
               steps: [
@@ -1418,7 +1420,7 @@ const cnBoardRank = (): AnalysisDefinition => ({
       id: 'type',
       component: 'Select',
       label: t`板块`,
-      value: { path: '/params/type' },
+      value: { '@path': '/params/type' },
       options: [
         { value: 'industry', label: t`行业` },
         { value: 'concept', label: t`概念` },
@@ -1429,7 +1431,7 @@ const cnBoardRank = (): AnalysisDefinition => ({
       component: 'Table',
       link: 'name',
       linkAs: 'sector',
-      rows: query('cn.boards', { type: { path: '/params/type' } }),
+      rows: query('cn.boards', { type: { '@path': '/params/type' } }),
       limit: BOARD_ROWS.boards,
       columns: [
         { key: 'name', label: t`板块`, format: 'text' },
@@ -1482,7 +1484,7 @@ const cnFundFlow = (): AnalysisDefinition => ({
       id: 'type',
       component: 'Select',
       label: t`板块`,
-      value: { path: '/params/type' },
+      value: { '@path': '/params/type' },
       options: [
         { value: 'industry', label: t`行业` },
         { value: 'concept', label: t`概念` },
@@ -1492,7 +1494,7 @@ const cnFundFlow = (): AnalysisDefinition => ({
       id: 'list',
       component: 'Table',
       link: 'leaderSymbol',
-      rows: query('cn.fundFlow', { type: { path: '/params/type' } }),
+      rows: query('cn.fundFlow', { type: { '@path': '/params/type' } }),
       sortBy: 'netInflow',
       descending: true,
       columns: [
@@ -1515,7 +1517,7 @@ const cnStockFlow = (): AnalysisDefinition => ({
       id: 'side',
       component: 'Select',
       label: t`方向`,
-      value: { path: '/params/side' },
+      value: { '@path': '/params/side' },
       options: [
         { value: 'inflow', label: t`主力净流入` },
         { value: 'outflow', label: t`主力净流出` },
@@ -1525,7 +1527,7 @@ const cnStockFlow = (): AnalysisDefinition => ({
       id: 'list',
       component: 'Table',
       link: 'symbol',
-      rows: query('cn.stockFlow', { side: { path: '/params/side' } }),
+      rows: query('cn.stockFlow', { side: { '@path': '/params/side' } }),
       columns: [
         { key: 'name', label: t`名称`, format: 'text' },
         { key: 'mainNetInflow', label: t`主力净流入`, format: 'cnAmount', item: 'centerBar' },
@@ -1595,7 +1597,7 @@ const cnIntraday = (): AnalysisDefinition => ({
       component: 'Series',
       label: t`分时涨跌`,
       rows: {
-        call: 'transform',
+        '@call': 'transform',
         args: {
           input: intraday,
           steps: [
@@ -1614,7 +1616,7 @@ const cnIntraday = (): AnalysisDefinition => ({
       component: 'Series',
       label: t`两市累计成交额：今天对昨天`,
       rows: {
-        call: 'transform',
+        '@call': 'transform',
         args: {
           input: intraday,
           steps: [

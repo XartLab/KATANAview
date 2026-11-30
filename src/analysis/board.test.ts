@@ -42,7 +42,7 @@ function fieldsRead(value: unknown, out = new Set<string>()): Set<string> {
   else if (typeof value === 'object' && value !== null) {
     const node = value as Record<string, unknown>
     const args = node.args as { column?: unknown } | undefined
-    if (node.call === 'field' && typeof args?.column === 'string') out.add(args.column)
+    if (node['@call'] === 'field' && typeof args?.column === 'string') out.add(args.column)
     for (const child of Object.values(node)) fieldsRead(child, out)
   }
   return out

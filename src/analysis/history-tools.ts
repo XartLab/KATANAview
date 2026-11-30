@@ -10,13 +10,13 @@ import type { AnalysisDefinition } from './definition'
 /** 看板里各表显示几行：待定（测量票 #1969），同 ashare-tools.ts 的 BOARD_ROWS 按一屏放得下的行数估；定了以后跟着改。 */
 const ROWS = { rank: 100, rps: 100, newHigh: 100, members: 120, history: 200 } as const
 
-const DATE = { date: { path: '/tradeDate' } }
+const DATE = { date: { '@path': '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
-  call: 'query',
+  '@call': 'query',
   args: { dataset, ...(params ? { params } : {}) },
 })
 const transform = (input: unknown, steps: unknown[], params?: unknown) => ({
-  call: 'transform',
+  '@call': 'transform',
   args: { input, steps, ...(params ? { params } : {}) },
 })
 const note = (id: string, text: string) => ({ id, component: 'Text', variant: 'note', text })
@@ -40,7 +40,7 @@ export const cnPeriodRank = (): AnalysisDefinition => ({
       id: 'days',
       component: 'Select',
       label: t`区间`,
-      value: { path: '/params/days' },
+      value: { '@path': '/params/days' },
       options: [
         { value: '5', label: t`5 日` },
         { value: '10', label: t`10 日` },
@@ -53,7 +53,7 @@ export const cnPeriodRank = (): AnalysisDefinition => ({
       id: 'side',
       component: 'Select',
       label: t`榜单`,
-      value: { path: '/params/side' },
+      value: { '@path': '/params/side' },
       options: [
         { value: 'up', label: t`涨幅榜` },
         { value: 'down', label: t`跌幅榜` },
@@ -63,9 +63,9 @@ export const cnPeriodRank = (): AnalysisDefinition => ({
       id: 'table',
       component: 'Table',
       rows: transform(
-        query('cn.periodRank', { ...DATE, days: { path: '/params/days' } }),
+        query('cn.periodRank', { ...DATE, days: { '@path': '/params/days' } }),
         [{ calculate: "side === 'down' ? -datum.changePercent : datum.changePercent", as: 'rankValue' }],
-        { path: '/params' },
+        { '@path': '/params' },
       ),
       link: 'symbol',
       sortBy: 'rankValue',
@@ -114,7 +114,7 @@ export const cnRps = (): AnalysisDefinition => ({
       id: 'preset',
       component: 'Select',
       label: t`阈值`,
-      value: { path: '/params/preset' },
+      value: { '@path': '/params/preset' },
       options: [
         { value: 'refined', label: t`精选 90/93/95` },
         { value: 'modern', label: t`现代 90/90/90` },
@@ -125,7 +125,7 @@ export const cnRps = (): AnalysisDefinition => ({
       id: 'need',
       component: 'Select',
       label: t`红线`,
-      value: { path: '/params/need' },
+      value: { '@path': '/params/need' },
       options: [
         { value: '3', label: t`三线红` },
         { value: '2', label: t`双线红` },
@@ -136,7 +136,7 @@ export const cnRps = (): AnalysisDefinition => ({
       id: 'show',
       component: 'Select',
       label: t`显示`,
-      value: { path: '/params/show' },
+      value: { '@path': '/params/show' },
       options: [
         { value: 'pool', label: t`在池` },
         { value: 'new', label: t`今日新入池` },
@@ -147,7 +147,7 @@ export const cnRps = (): AnalysisDefinition => ({
       id: 'position',
       component: 'Select',
       label: t`价格位置`,
-      value: { path: '/params/position' },
+      value: { '@path': '/params/position' },
       options: [
         { value: '0', label: t`不筛` },
         { value: '85', label: t`≥ 85%` },
@@ -157,7 +157,7 @@ export const cnRps = (): AnalysisDefinition => ({
       id: 'scope',
       component: 'Select',
       label: t`范围`,
-      value: { path: '/params/scope' },
+      value: { '@path': '/params/scope' },
       options: [
         { value: 'filtered', label: t`排除 ST 与北交所` },
         { value: 'all', label: t`全部` },
@@ -192,7 +192,7 @@ export const cnRps = (): AnalysisDefinition => ({
             as: 'score',
           },
         ],
-        { path: '/params' },
+        { '@path': '/params' },
       ),
       link: 'symbol',
       sortBy: 'score',
@@ -256,7 +256,7 @@ export const cnSinaBoards = (): AnalysisDefinition => ({
       id: 'type',
       component: 'Select',
       label: t`板块类型`,
-      value: { path: '/params/type' },
+      value: { '@path': '/params/type' },
       options: [
         { value: 'industry', label: t`行业` },
         { value: 'concept', label: t`概念` },
@@ -265,7 +265,7 @@ export const cnSinaBoards = (): AnalysisDefinition => ({
     {
       id: 'table',
       component: 'Table',
-      rows: query('cn.fundFlow', { type: { path: '/params/type' } }),
+      rows: query('cn.fundFlow', { type: { '@path': '/params/type' } }),
       link: 'name',
       linkAs: 'sector',
       sortBy: 'changePercent',
@@ -294,7 +294,7 @@ export const cnBoardMembers = (): AnalysisDefinition => ({
     {
       id: 'table',
       component: 'Table',
-      rows: query('cn.boardMembers', { board: { path: '/sector' } }),
+      rows: query('cn.boardMembers', { board: { '@path': '/sector' } }),
       link: 'symbol',
       sortBy: 'changePercent',
       descending: true,
@@ -342,14 +342,14 @@ export const cnSentimentHistory = (): AnalysisDefinition => ({
       id: 'metric',
       component: 'Select',
       label: t`曲线`,
-      value: { path: '/params/metric' },
+      value: { '@path': '/params/metric' },
       options: METRICS.map((metric) => ({ value: metric.value, label: metric.label() })),
     },
     {
       id: 'window',
       component: 'Select',
       label: t`区间`,
-      value: { path: '/params/window' },
+      value: { '@path': '/params/window' },
       options: [
         { value: '30', label: t`近 30 个交易日` },
         { value: '90', label: t`近 90 个交易日` },
@@ -376,7 +376,7 @@ export const cnSentimentHistory = (): AnalysisDefinition => ({
       },
       data: {
         rows: transform(
-          query('cn.sentimentHistory', { days: { path: '/params/window' } }),
+          query('cn.sentimentHistory', { days: { '@path': '/params/window' } }),
           [
             {
               calculate: `${METRICS.slice(1)
@@ -385,14 +385,14 @@ export const cnSentimentHistory = (): AnalysisDefinition => ({
               as: 'value',
             },
           ],
-          { path: '/params' },
+          { '@path': '/params' },
         ),
       },
     },
     {
       id: 'table',
       component: 'Table',
-      rows: query('cn.sentimentHistory', { days: { path: '/params/window' } }),
+      rows: query('cn.sentimentHistory', { days: { '@path': '/params/window' } }),
       sortBy: 'date',
       descending: true,
       limit: ROWS.history,

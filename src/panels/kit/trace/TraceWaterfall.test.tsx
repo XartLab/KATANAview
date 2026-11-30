@@ -19,10 +19,11 @@ describe('TraceWaterfall 运行时间线', () => {
     expect(count(html, /data-trace-row=""/g)).toBe(SETTLED_TURN.spans.length)
     expect(count(html, /data-kind="tool"/g)).toBe(4)
     expect(count(html, /data-kind="model"/g)).toBe(2)
-    const values = [...html.matchAll(/<span class="t">([^<]+)<\/span><span class="v">([^<]+)<\/span>/g)].map((m) => [
-      m[1],
-      m[2],
-    ])
+    const values = [
+      ...html.matchAll(
+        /<span class="t">([^<]+)<\/span><span class="v">(?:<span class="k-live-flash">)?([^<]+)<\/span>/g,
+      ),
+    ].map((m) => [m[1], m[2]])
     expect(values).toEqual([
       ['时长', '9.0s'],
       ['模型调用', '2'],
