@@ -244,22 +244,35 @@ export const cnAnnouncements = (): AnalysisDefinition => ({
  * 「今日重要提醒」的四类，按标题关键字归（#2474）：cn.announcements 的 category 是巨潮的类别码原文（如 01010503||010112），
  * 分不出监管、停牌、复牌，所以看标题。关键字是按巨潮公告标题的常见写法定的，没有逐条核对（待核对）；
  * 一条只归一类，按这里的次序取第一个对上的：「异常波动暨停牌」归监管，「停牌进展暨复牌」归复牌。归不进任何一类的公告不进这个工具。
- * 已知会错的：标题写「不停牌」「无需停牌」的也含「停牌」，会被归进停牌（待核对有多少）。
+ * 停牌另有一份排除词：标题写「不停牌」「无需停牌」「不申请停牌」的说的是没有停牌，不归进停牌（也不归别的类，除非对上别的关键字）。
  */
 /* oxlint-disable katana-i18n/no-cjk-literal -- 关键字是拿来对公告标题（上游数据）的，不是界面文案 */
 const REMINDER_KINDS = [
   { id: 'regulatory', words: ['异常波动', '问询函', '关注函', '监管'] },
   { id: 'resume', words: ['复牌'] },
-  { id: 'suspend', words: ['停牌'] },
+  { id: 'suspend', words: ['停牌'], not: ['不停牌', '无需停牌', '不申请停牌'] },
   { id: 'holdings', words: ['增持', '减持'] },
 ] as const
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
-const reminderKind = () =>
-  `${REMINDER_KINDS.map(
-    ({ id, words }) =>
-      `${words.map((word) => `indexof(datum.title || '', ${JSON.stringify(word)}) >= 0`).join(' || ')} ? '${id}' : `,
-  ).join('')}null`
+const has = (word: string) => `indexof(datum.t, ${JSON.stringify(word)}) >= 0`
+/**
+ * 归类的三步（给 transform）：标题取成 t（空的当空串）→ 每个带排除词的类先算一列「说的是没有」→ 按 REMINDER_KINDS 的次序取第一个对上的类，
+ * 都对不上是 null。拆成几步是因为一条表达式最长 500 个字符（definition.ts 的 MAX_EXPRESSION_CHARS）。
+ */
+export const reminderKindSteps = () => [
+  { calculate: "datum.title || ''", as: 't' },
+  ...REMINDER_KINDS.flatMap((kind) =>
+    'not' in kind ? [{ calculate: kind.not.map(has).join(' || '), as: `${kind.id}Denied` }] : [],
+  ),
+  {
+    calculate: `${REMINDER_KINDS.map((kind) => {
+      const hit = `(${kind.words.map(has).join(' || ')})`
+      return `${hit}${'not' in kind ? ` && !datum.${kind.id}Denied` : ''} ? '${kind.id}' : `
+    }).join('')}null`,
+    as: 'kind',
+  },
+]
 
 /**
  * 今日重要提醒：公告里的监管 / 异常波动、停牌、复牌、增减持（功能参照复盘吧「今日重要提醒」，2026-11-30 读，页面当时是空的、只读到结构）。
@@ -268,7 +281,7 @@ const reminderKind = () =>
  */
 export const cnReminders = (): AnalysisDefinition => {
   const classified = transform(query('cn.announcements', { ...DATE, kind: 'all' }), [
-    { calculate: reminderKind(), as: 'kind' },
+    ...reminderKindSteps(),
     { filter: 'datum.kind !== null' },
   ])
   const picked = transform(classified, [{ filter: 'length(kinds) === 0 || indexof(kinds, datum.kind) >= 0' }], {
