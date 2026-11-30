@@ -570,8 +570,8 @@ msgid "{at}/tone：可用 {0}"
 msgstr "{at}/tone: allowed: {0}"
 
 #: src/analysis/definition.ts
-msgid "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
-msgstr "{at}/value: must come from a platform function (call: …), not be hard-coded or bound to the data model"
+msgid "{at}/value：要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
+msgstr "{at}/value: must come from a platform function ({ \"@call\": … }), not be hard-coded or bound to the data model"
 
 #: src/analysis/tools.ts
 msgctxt "newdata"
@@ -1100,6 +1100,14 @@ msgid "ledger.prov.added"
 msgstr "{pending}Added {length, plural, one {# {label} record} other {# {label} records}}"
 
 #: src/analysis/definition.ts
+msgid "{pointer}：函数调用要写成 { \"@call\": \"名字\", \"args\": … }，不是 { \"call\": … }：A2UI 1.0 的绑定键都带 @，不带 @ 的当成普通对象，不会调用函数"
+msgstr "{pointer}: write a function call as { \"@call\": \"name\", \"args\": … }, not { \"call\": … }. A2UI 1.0 binding keys all start with @; without it the object is plain data and no function is called"
+
+#: src/analysis/definition.ts
+msgid "{pointer}：数据路径要写成 { \"@path\": \"/…\" }，不是 { \"path\": … }：A2UI 1.0 的绑定键都带 @，不带 @ 的当成普通对象，不会绑到数据"
+msgstr "{pointer}: write a data path as { \"@path\": \"/…\" }, not { \"path\": … }. A2UI 1.0 binding keys all start with @; without it the object is plain data and binds to nothing"
+
+#: src/analysis/definition.ts
 msgid "{pointer}/args/cite：由平台填，不用写；要来源角标在 Readout、Headline 上写 \"cite\": true"
 msgstr "{pointer}/args/cite: the platform fills this in, no need to write it; for a source marker, write \"cite\": true on Readout or Headline"
 
@@ -1112,20 +1120,20 @@ msgid "{pointer}/cite：只写 true，来源由平台从产出这个数的 query
 msgstr "{pointer}/cite: write only true; the platform takes the source from the query that produced this number, no need to write it yourself"
 
 #: src/analysis/definition.ts
-msgid "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
-msgstr "{pointer}/data: map the spec's data.name to a platform function, e.g. rows: call \"stats\" with args …"
+msgid "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"@call\": \"stats\", \"args\": … } }"
+msgstr "{pointer}/data: map the spec's data.name to a platform function, e.g. { \"rows\": { \"@call\": \"stats\", \"args\": … } }"
 
 #: src/analysis/definition.ts
 msgid "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
 msgstr "{pointer}/data: the spec uses data.name \"{name}\", but no platform function is given for it here"
 
 #: src/analysis/definition.ts
-msgid "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
-msgstr "{pointer}/data/{name}: must come from a platform function (call: …), not be hard-coded or bound to the data model"
+msgid "{pointer}/data/{name}：要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
+msgstr "{pointer}/data/{name}: must come from a platform function ({ \"@call\": … }), not be hard-coded or bound to the data model"
 
 #: src/analysis/definition.ts
-msgid "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
-msgstr "{pointer}/params: write path \"/params\" so the input control values reach the chart"
+msgid "{pointer}/params：写成 { \"@path\": \"/params\" }，输入控件的值才会进图"
+msgstr "{pointer}/params: write { \"@path\": \"/params\" } so the input control values reach the chart"
 
 #: src/analysis/definition.ts
 msgid "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
@@ -14167,24 +14175,24 @@ msgstr "Component \"{0}\" references a child that does not exist: {child}"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { \"call\": \"field\", … }）：不写的话瓦片上的数永远是「—」"
-msgstr "Component {0} drawn as a tile (KPI tile) needs a value (a platform function call, such as { \"call\": \"field\", … }); without it the tile always shows “—”"
+msgid "组件 {0} 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { \"@call\": \"field\", … }）：不写的话瓦片上的数永远是「—」"
+msgstr "Component {0} drawn as a tile (KPI tile) needs a value (a platform function call, such as { \"@call\": \"field\", … }); without it the tile always shows “—”"
 
 #. placeholder {0}: item.id
 #. placeholder {1}: listOf(either, 'disjunction')
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
-msgstr "Component \"{0}\": give exactly one {1}, and it must come from a platform function (call: …)"
+msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"@call\": … }）"
+msgstr "Component \"{0}\": give exactly one {1}, and it must come from a platform function ({ \"@call\": … })"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 {name} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
-msgstr "Component {0}: {name} must come from a platform function ({ \"call\": … }), not a literal or a data-model binding"
+msgid "组件 {0} 的 {name} 要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
+msgstr "Component {0}: {name} must come from a platform function ({ \"@call\": … }), not a literal or a data-model binding"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
-msgstr "Component \"{0}\": {prop} must come from a platform function (call: …), not be hard-coded or bound to the data model"
+msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
+msgstr "Component \"{0}\": {prop} must come from a platform function ({ \"@call\": … }), not be hard-coded or bound to the data model"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
@@ -14218,13 +14226,13 @@ msgstr "Component {0}: tone has no effect once light is set: the badge is drawn 
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
-msgstr "Component \"{0}\": value must bind to path \"/params/name\"; input control values are written under /params"
+msgid "组件 {0} 的 value 要绑到 { \"@path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+msgstr "Component \"{0}\": value must bind to { \"@path\": \"/params/name\" }; input control values are written under /params"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
-msgstr "Component \"{0}\": value must bind to a data model path (path \"/…\") so other components can filter by it"
+msgid "组件 {0} 的 value 要绑到数据模型的路径（{ \"@path\": \"/…\" }），别的组件按它筛"
+msgstr "Component \"{0}\": value must bind to a data model path ({ \"@path\": \"/…\" }) so other components can filter by it"
 
 #. placeholder {0}: item.id
 #. placeholder {1}: String(item.component)
@@ -16034,6 +16042,11 @@ msgstr "Restore the maximized pane in workspace \"{workspace}\""
 #: src/shell/quick-search-model.ts
 msgid "还原当前格子"
 msgstr "Restore current pane"
+
+#. placeholder {0}: found.length - MAX_LEGACY_LISTED
+#: src/analysis/definition.ts
+msgid "还有 {0} 处同样的旧写法（path、call 都要改成 @path、@call），先改完这些再交"
+msgstr "{0} more of the same old form (change path and call to @path and @call); fix these before submitting again"
 
 #. placeholder {0}: group.more
 #: src/shell/Gate.tsx

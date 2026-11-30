@@ -2,6 +2,7 @@
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { shapeOfSpec, type DatasetField, type DatasetShape, type DatasetSpec } from '@katanaview/market/wire/dataset'
+import { callName, pathOf } from './binding'
 import type { AnalysisComponent, AnalysisDefinition } from './definition'
 import { INTENT_VIEWS, VIEW_SHAPES, viewsFor } from './shapes'
 
@@ -173,15 +174,14 @@ const isDataComponent = (component: AnalysisComponent): boolean => {
 
 type Target = { component: AnalysisComponent; fields: DatasetField[]; shape: DatasetShape }
 
-/** 数据集写成 { path: '/params/名字' }（涨停池的池子下拉）时，它能取哪几个：绑着那个路径的 Select 的各选项；没有 Select 就用 dataModel 里的默认值。 */
+/** 数据集写成 { '@path': '/params/名字' }（涨停池的池子下拉）时，它能取哪几个：绑着那个路径的 Select 的各选项；没有 Select 就用 dataModel 里的默认值。 */
 function datasetsOf(definition: AnalysisDefinition, given: unknown): string[] {
   if (typeof given === 'string') return [given]
-  if (!isObject(given) || typeof given.path !== 'string') return []
-  const name = PARAM_PATH.exec(given.path)?.[1]
+  const path = pathOf(given)
+  if (path === undefined) return []
+  const name = PARAM_PATH.exec(path)?.[1]
   if (name === undefined) return []
-  const select = definition.components.find(
-    (item) => item.component === 'Select' && isObject(item.value) && item.value.path === given.path,
-  )
+  const select = definition.components.find((item) => item.component === 'Select' && pathOf(item.value) === path)
   if (select && Array.isArray(select.options))
     return select.options.flatMap((option) =>
       isObject(option) && typeof option.value === 'string' ? [option.value] : [],
@@ -196,8 +196,9 @@ function datasetsOf(definition: AnalysisDefinition, given: unknown): string[] {
  */
 function queryOf(rows: unknown): { args: Record<string, unknown> } | null {
   if (!isObject(rows)) return null
-  if (rows.call === 'transform' && isObject(rows.args)) return queryOf(rows.args.input)
-  return rows.call === 'query' && isObject(rows.args) ? { args: rows.args } : null
+  const name = callName(rows)
+  if (name === 'transform' && isObject(rows.args)) return queryOf(rows.args.input)
+  return name === 'query' && isObject(rows.args) ? { args: rows.args } : null
 }
 
 /**
