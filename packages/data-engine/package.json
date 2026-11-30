@@ -1,0 +1,30 @@
+{
+  "name": "@katanaview/data-engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "本机历史数据层（#2499、#2500）：本地湖（Parquet 按交易日分区 + DuckLake 目录）、Polars 计算、连接器运行时。Rust 写的，编成 Node 原生模块给本机服务用。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "native",
+    "Cargo.toml",
+    "Cargo.lock",
+    "build.rs",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build:native": "node scripts/build-native.mjs",
+    "test": "vp test run",
+    "test:rust": "cargo test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "hyparquet": "1.32.0",
+    "typescript": "7.0.2"
+  }
+}

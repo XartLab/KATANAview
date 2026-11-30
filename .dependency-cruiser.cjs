@@ -179,6 +179,21 @@ module.exports = {
       to: { path: '^(src|packages/(?!pine-wasm/))' },
     },
     {
+      name: 'data-engine-standalone',
+      severity: 'error',
+      comment:
+        '本机历史数据层（packages/data-engine，#2499）：Rust 写的原生模块加一层 Node 入口，不依赖应用和任何别的 @katanaview 包；只有本机服务引用它（浏览器里不跑查询引擎）。',
+      from: { path: '^packages/data-engine/' },
+      to: { path: '^(src|packages/(?!data-engine/))' },
+    },
+    {
+      name: 'data-engine-only-from-service',
+      severity: 'error',
+      comment: '本机历史数据层是 Node 原生模块，只许本机服务引用：前端与别的包（要能在浏览器里跑）不许碰它。',
+      from: { path: '^(src|packages/(?!service/|data-engine/))' },
+      to: { path: '^packages/data-engine/' },
+    },
+    {
       name: 'script-no-node-builtins',
       severity: 'error',
       comment: '脚本运行时不引入 Node 内置模块（node:*）：浏览器与服务加载同一份。测试文件可以。',
