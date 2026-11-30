@@ -39,9 +39,11 @@ export const chart = (page: Page) => page.locator('.kc-panel', { has: page.locat
 /**
  * 点图表工具条上的按钮；工具条窄了把它收进「更多工具」时，走真实路径：打开「更多工具」菜单，点里面同名的一项。
  * 刚打开或刚刷新时工具条要量一次宽度才决定收哪些：量完之前看到的按钮可能马上收走，点不到就按量完以后的样子重来。
+ * 按钮是开关（回放）时给 done：点击已经生效、但那次 click 在 2 秒内没等到返回，重来会把它再点回去，所以每次重来前先看是不是已经成了。
  */
-export async function clickChartTool(page: Page, name: string | RegExp) {
+export async function clickChartTool(page: Page, name: string | RegExp, done?: () => Promise<boolean>) {
   await expect(async () => {
+    if (done && (await done())) return
     const direct = chart(page).getByRole('button', { name })
     if (await direct.isVisible()) return await direct.click({ timeout: 2_000 })
     const menu = page.getByRole('menu', { name: '更多工具' })
