@@ -1143,17 +1143,18 @@
     scale 120ms var(--kc-an-ease-out);
 }
 
+/* A2UI 0.15 起每个组件外面多一层宿主元素（a2ui-react-*，display: contents，#2470）：槽与组件根之间隔着它，下面的选择器都写成「槽 > * > 组件根」。 */
 /* 读数格旁的「标题加一句结论」（龙头、最多题材：Text note 叠 Headline）：跟读数格（.k-metric）同一个壳，一排里高低一致；
    不在报头里：报头一排数自己有竖线分隔（board.css）。标题照读数格的标题（次要色、500）；非报头的格子里 note 默认收进格头的信息按钮
    （board.css），这里的标题是这个数的名字（龙头、最多题材），不是说明，要显示出来，不然只剩一句没名字的「模拟创业板 1 板」。 */
-.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > .kc-an-headline) {
+.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > * > .kc-an-headline) {
   gap: 2px;
   padding: 6px 12px;
   background: var(--bg-200);
   border: var(--hairline);
 }
 .kc-board-tile:not(.is-masthead)
-  .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > .kc-an-headline)
+  .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > * > .kc-an-headline)
   .kc-an-text.is-note {
   display: block;
   color: var(--ink-300);
@@ -1161,7 +1162,7 @@
   font-weight: 500;
   line-height: 18px;
 }
-.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column.gap-tight > .kc-an-slot > .kc-an-headline {
+.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column.gap-tight > .kc-an-slot > * > .kc-an-headline {
   font-size: var(--text-data-size);
   line-height: 18px;
   white-space: nowrap;
@@ -1169,19 +1170,25 @@
 /* 一排里有读数格：卡片等高、间距收到 8px（原来 24px 的列间距把卡片隔得很开）。 */
 .kc-board-tile:not(.is-masthead)
   .kc-an-stack.is-row:has(
-    > .kc-an-slot > .kc-an-readout,
-    > .kc-an-slot > .kc-an-stack > .kc-an-slot > .kc-an-headline
+    > .kc-an-slot > * > .kc-an-readout,
+    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
   ) {
   align-items: stretch;
   gap: var(--space-2);
 }
 .kc-board-tile:not(.is-masthead)
-  .kc-an-stack.is-row:has(> .kc-an-slot > .kc-an-readout, > .kc-an-slot > .kc-an-stack > .kc-an-slot > .kc-an-headline)
+  .kc-an-stack.is-row:has(
+    > .kc-an-slot > * > .kc-an-readout,
+    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
+  )
   > .kc-an-slot {
   display: flex;
 }
 .kc-board-tile:not(.is-masthead)
-  .kc-an-stack.is-row:has(> .kc-an-slot > .kc-an-readout, > .kc-an-slot > .kc-an-stack > .kc-an-slot > .kc-an-headline)
+  .kc-an-stack.is-row:has(
+    > .kc-an-slot > * > .kc-an-readout,
+    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
+  )
   > .kc-an-slot
   > * {
   flex: 1 1 auto;
