@@ -135,14 +135,14 @@ module.exports = {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:
-        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是编译出的 lib/ 下的 index、quant/index、quant/format/index、blocks/index、cn/index（A 股件包，#2194 用）、lib/motion、tokens-json（.js 与 .d.ts）与 src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
+        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是编译出的 lib/ 下的 index、quant/index、quant/format/index（0.5.0 起 ./quant/format 这个出口指到 lib/chart/format/index，#2470）、blocks/index、cn/index（A 股件包，#2194 用）、lib/motion、tokens-json（.js 与 .d.ts）与 src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
         '不伸手进 primitives、theme 里拿内部文件（裸路径引 @katana-ui/react/src/... 之类），内部怎么分层是包自己的事（#2：组件库在 XartLab/KatanaUI，不在本仓库）。' +
         '浏览器测试台（e2e/harness）与脚本（scripts/）不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
       from: { path: '^(src|packages/)' },
       to: {
         path: '/node_modules/@katana-ui/(react|tokens)/',
         pathNot:
-          '/node_modules/@katana-ui/react/(lib/(index|quant/index|quant/format/index|blocks/index|cn/index|lib/motion|tokens-json)\\.(d\\.ts|js)|src/(ui|tokens)\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
+          '/node_modules/@katana-ui/react/(lib/(index|quant/index|quant/format/index|lib/chart/format/index|blocks/index|cn/index|lib/motion|tokens-json)\\.(d\\.ts|js)|src/(ui|tokens)\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
       },
     },
     {
