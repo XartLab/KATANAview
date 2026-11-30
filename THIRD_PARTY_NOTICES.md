@@ -206,6 +206,44 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 
 构建应用会打包这些依赖，因此分发构建产物时必须附带相应版权与许可证声明。目前尚未在构建时生成该声明文件。
 
+## Rust 依赖（本机历史数据层 `packages/data-engine`）
+
+本机历史数据层（[决策记录 0061](docs/architecture/adr/0061-local-lake-parquet-ducklake-polars.md)）是 Rust 写的，编成 Node 原生模块随应用分发。清单来自
+`cargo tree --features node -e normal,build`（2026-11-30，Linux x64，共 327 个包，版本锁在 `packages/data-engine/Cargo.lock`）；依赖变更时重新生成。
+
+直接依赖：
+
+| 包 | 版本 | 许可证 | 用来做什么 |
+| --- | --- | --- | --- |
+| [`polars`](https://github.com/pola-rs/polars)、`polars-parquet`、`polars-arrow` | 0.55.2 | MIT | 帧、惰性查询、Parquet 读写 |
+| [`ducklake-storage`、`ducklake-catalog`](https://github.com/tobilg/datafusion-ducklake-provider) | 0.2.0 | MIT | DuckLake 目录库（SQLite）的读写 |
+| [`napi`、`napi-derive`、`napi-build`](https://github.com/napi-rs/napi-rs) | 3.16.3 / 3.7.2 / 2.7.0 | MIT | Node 原生模块绑定 |
+| [`tokio`](https://github.com/tokio-rs/tokio) | 1.52 | MIT | 目录库接口要的异步运行时 |
+| [`uuid`](https://github.com/uuid-rs/uuid)、[`thiserror`](https://github.com/dtolnay/thiserror) | 1.23 / 2 | Apache-2.0 OR MIT | 文件名、错误类型 |
+
+`ducklake-storage` 带进来的 `rusqlite`（MIT）自带 SQLite 的源码（公有领域），Apache Arrow 与 Parquet 的 Rust 实现（`arrow`、`parquet`，Apache-2.0）也由它带进来。
+
+全部 327 个包按许可证分：
+
+| 许可证 | 数量 |
+| --- | ---: |
+| Apache-2.0 OR MIT（含另可选 Zlib、ISC、BSD-2-Clause、0BSD、LLVM-exception 的） | 175 |
+| MIT | 81 |
+| Apache-2.0（含 WITH LLVM-exception 1 个） | 21 |
+| Unicode-3.0（ICU4X 的各个包；含 1 个与 MIT OR Apache-2.0 并用的） | 19 |
+| MIT OR Unlicense | 6 |
+| BSD-3-Clause（含与 MIT、BSD-2-Clause 并用或可选的 3 个） | 9 |
+| Zlib | 4 |
+| ISC | 3 |
+| MIT AND Apache-2.0（含 Apache-2.0 AND MIT、Apache-2.0 AND ISC） | 5 |
+| CC0-1.0 可选（另可选 Apache-2.0 或 MIT-0） | 2 |
+| BSL-1.0（`xxhash-rust`；另 1 个可选 Apache-2.0） | 2 |
+
+没有 GPL、LGPL、MPL 等著佐权许可证的包。
+
+做法参照 [shy3130/tick-stock-panel](https://github.com/shy3130/tick-stock-panel)（MIT，提交 `4b2d154`，2026-11-30 读）的 `backend/app/tickflow/repository.py` 与 `backend/app/services/kline_sync.py`：
+按日分区的 Parquet、先写暂存再整批提交、原子替换。只照做法，没有复制代码。日期与天数互转用 Howard Hinnant 的 `days_from_civil` / `civil_from_days`（公有领域）。
+
 ## 组件框架 `@katana-ui/react` 与 `@katana-ui/tokens`
 
 组件库与 token 在独立仓库 [XartLab/KatanaUI](https://github.com/XartLab/KatanaUI)（MIT，KatanaUI#2），本仓库按 git 提交号依赖它们，不再带源码。它收录的第三方材料（shadcn/ui、Radix、SmoothUI 等）的出处、许可证与全文见 KatanaUI 里 `packages/react/NOTICE`；分发本应用的构建产物时，一并附带那份声明。
