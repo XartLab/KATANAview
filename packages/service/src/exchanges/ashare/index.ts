@@ -57,6 +57,7 @@ import { type ServedSource } from '@katanaview/market/wire/source'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
 import { type BarsRequest } from '@katanaview/market/datafeed'
+import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createRoutingStore, type AshareProvider, type AshareProviderSet, type RoutingStore } from './routing.ts'
 import { createArchive } from './archive.ts'
@@ -67,6 +68,8 @@ import {
   buildMatrix,
   dayBarsSpecs,
   endIndex,
+  limitStates,
+  limitStatsAt,
   newHighCount,
   newHighTable,
   periodRankTable,
@@ -97,14 +100,22 @@ import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
-import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, POOLS_REFRESH_SECONDS, type PoolId } from './pools.ts'
+import {
+  closeOf,
+  createPools,
+  EASTMONEY_TOPIC_URL,
+  isDerivedId,
+  isPoolId,
+  POOLS_REFRESH_SECONDS,
+  type PoolId,
+} from './pools.ts'
 import { createIntraday, intradaySpec } from './intraday.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createQuotes } from './quotes.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
 import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
-import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
+import { ASHARE_VENUES, FIRST_TIME, parseRef, toInstrument } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
 import { createTencent, TENCENT_HEADERS, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
 import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
@@ -411,6 +422,57 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     }
     return matrix
   }
+  const limitStateCache = new WeakMap<Matrix, Uint8Array[]>()
+  /** 每只票每一天收在哪（涨停、炸板、跌停），一份矩阵算一次。 */
+  function statesOf(matrix: Matrix): Uint8Array[] {
+    let states = limitStateCache.get(matrix)
+    if (!states) {
+      const instruments = new Map<string, ReturnType<typeof toInstrument>>()
+      const instrumentOf = (ref: string, name: string) => {
+        if (!instruments.has(ref)) {
+          const symbol = parseRef(ref)
+          instruments.set(ref, symbol ? toInstrument(symbol, name) : null)
+        }
+        return instruments.get(ref) ?? null
+      }
+      // 规则按日期分层（如 ST 涨跌幅改的那天）：一只票在存档两头的涨跌幅一样，中间就都是它，不用每天查一遍规则表
+      // （5200 只 × 260 天逐天查实测 5.4 秒，会卡住服务；这样是一只票查两次）。两头不一样的才逐天查。
+      const firstDay = matrix.calendar[0]
+      const lastDay = matrix.calendar.at(-1)
+      const steady = new Map<string, { priceLimitPercent: number | null } | 'varies'>()
+      const steadyOf = (ref: string, name: string) => {
+        let known = steady.get(ref)
+        if (known === undefined) {
+          const instrument = instrumentOf(ref, name)
+          const head = instrument && firstDay ? rulesFor(instrument, closeOf(firstDay)) : null
+          const tail = instrument && lastDay ? rulesFor(instrument, closeOf(lastDay)) : null
+          known =
+            head && tail && head.priceLimitPercent === tail.priceLimitPercent
+              ? { priceLimitPercent: tail.priceLimitPercent }
+              : 'varies'
+          steady.set(ref, known)
+        }
+        return known
+      }
+      states = limitStates(
+        matrix,
+        (series, date, prevClose) => {
+          const instrument = instrumentOf(series.ref, series.name)
+          if (!instrument) return null
+          const known = steadyOf(series.ref, series.name)
+          const rules = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
+          return rules ? limitPrices(rules, prevClose, instrument.tickSize) : null
+        },
+        (series) => {
+          const instrument = instrumentOf(series.ref, series.name)
+          const last = matrix.calendar.at(-1)
+          return (instrument && last ? rulesFor(instrument, closeOf(last))?.noLimitListingDays : undefined) ?? 0
+        },
+      )
+      limitStateCache.set(matrix, states)
+    }
+    return states
+  }
   async function matrixAt(date: string | undefined) {
     const matrix = await matrixOf()
     const end = endIndex(matrix, date)
@@ -426,6 +488,16 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     archive,
     series: options.daySeries,
     now: options.now,
+    // 没有涨停四池存档的日子，涨停几列由日线推算（#2495）：涨跌停价用规则表（rulesFor）与取整（limitPrices），同下单与图上画的是一套。
+    limitStats: async (date) => {
+      try {
+        const matrix = await matrixOf()
+        const end = endIndex(matrix, date)
+        return end === null ? null : limitStatsAt(matrix, statesOf(matrix), end)
+      } catch {
+        return null
+      }
+    },
     newHigh: async (date) => {
       try {
         const matrix = await matrixOf()
