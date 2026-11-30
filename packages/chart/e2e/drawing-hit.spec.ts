@@ -434,4 +434,29 @@ test.describe('手指', () => {
     expect(click?.pointer).toBe('touch')
     expect(click?.pressMs).toBeGreaterThan(240)
   })
+
+  test('手指轻点一下只发一次单击：单独轻点、滑动之后紧跟的轻点都是一次（不靠浏览器的 click）', async ({ page }) => {
+    const box = await pane(page)
+    await page.evaluate(() => {
+      const seen: string[] = []
+      window.harness.chart!.subscribeClick((event) => seen.push(event.pointer))
+      Object.assign(window, { seen })
+    })
+    const seen = () => page.evaluate(() => (window as unknown as { seen: string[] }).seen.slice())
+    const at = { x: box.x + 200, y: box.y + 350 }
+    await send('touchStart', at)
+    await send('touchEnd')
+    await expect.poll(seen).toEqual(['touch'])
+    // 浏览器随后补来的 click 不能再算一次：多等几帧。
+    await waitFrames(page, 4)
+    expect(await seen()).toEqual(['touch'])
+    // Windows 上的 Chromium 滑动之后的第一下轻点不发 click（实测），引擎要自己判出来。
+    await swipe(at, { x: at.x + 100, y: at.y })
+    expect(await seen()).toEqual(['touch'])
+    await send('touchStart', at)
+    await send('touchEnd')
+    await expect.poll(seen).toEqual(['touch', 'touch'])
+    await waitFrames(page, 4)
+    expect(await seen()).toEqual(['touch', 'touch'])
+  })
 })

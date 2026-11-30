@@ -11,7 +11,7 @@ import { wheelAction, wheelPixels, WheelResidue } from './wheel'
 // 双击价格轴回自动（锁着价格与 K 线比例的主图价格轴是重新贴合再锁）、双击时间轴复位、双击分隔线恢复默认高度；
 // 图表区域里的单击 / 双击发事件。
 // 按在能拖的可画层上（价格线开了 draggable）就拖它，不平移图表（照 TradingView 拖委托线、告警线）；Esc 取消。
-// 手指与笔：单击要按下到抬起挪动不超过 TAP_SLOP；按了多久放在事件的 pressMs 里，由订阅者自己判（画图层按 240ms 不选中）；命中范围比鼠标宽
+// 手指与笔：单击在抬起时自己判（不靠浏览器的 click），要按下到抬起挪动不超过 TAP_SLOP；按了多久放在事件的 pressMs 里，由订阅者自己判（画图层按 240ms 不选中）；命中范围比鼠标宽
 // （由可画层按 hitTest 的 pointer 参数定）；拖着可画层（含放置绘图点）时再来第二根手指，可画层要取消的就取消，
 // 所有手指抬起之前图表不平移（这里没有双指缩放，所以只是「不动」）。
 // 收成细条的窗格（折叠、别的格最大化了）高度是定的：它的分隔线不能拖、价格轴不响应、里面的可画层点不到、拖图不挪它的价格轴。
@@ -291,7 +291,8 @@ export function attachInteraction(host: InteractionHost): Interaction {
         touches.clear()
         held = false
       } else {
-        // 第二根手指：从不起新手势。拖着可画层时，可画层要取消的取消（放置一半的绘图），然后图表一直不动到所有手指抬起。
+        // 第二根手指：拖着可画层时，可画层要取消的取消（放置一半的绘图），然后图表一直不动到所有手指抬起。
+        // 没在拖可画层、也没被扣住（held）时照 main 往下走：从这根手指的位置重新起一次平移。
         touches.add(event.pointerId)
         if (drag?.kind === 'primitive') {
           if (drag.handle.cancelOnSecondFinger) {
@@ -357,6 +358,17 @@ export function attachInteraction(host: InteractionHost): Interaction {
   })
 
   const endDrag = (event: PointerEvent) => {
+    // 手指与笔的单击在抬起时自己判，不等浏览器合成的 click：Windows 上的 Chromium 滑动之后紧跟的那一下轻点不发 click
+    // （2026-11-30 在 AU-5090 用 Playwright 自带的 Chromium 实测：一块只有 touch-action:none 的空 div 上也一样，第二下才有），
+    // 真机上就是「滑完点不中图形」。只算一根手指、没第二根按下过、没挪过 TAP_SLOP 的那一下；浏览器随后补来的 click 由 suppressClick 吞掉。
+    const tap =
+      event.type === 'pointerup' &&
+      kindOf(event) !== 'mouse' &&
+      event.isPrimary &&
+      !held &&
+      touches.size === 1 &&
+      press !== null &&
+      !press.moved
     if (kindOf(event) !== 'mouse') {
       touches.delete(event.pointerId)
       if (touches.size === 0) held = false
@@ -393,6 +405,11 @@ export function attachInteraction(host: InteractionHost): Interaction {
     host.invalidate()
     const point = local(event)
     overlay.style.cursor = cursorAt(region(point.x, point.y))
+    if (tap && !suppressClick) {
+      suppressClick = true
+      const info = mouseEvent(point.x, point.y, kindOf(event), pressedFor(event))
+      if (info) host.click(info)
+    }
   }
   overlay.addEventListener('pointerup', endDrag)
   overlay.addEventListener('pointercancel', endDrag)
