@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use napi::bindgen_prelude::{AsyncTask, Float64Array};
+use napi::bindgen_prelude::{AsyncTask, Buffer, Float64Array, Int32Array};
 use napi::{Env, Task};
 use napi_derive::napi;
 use polars::prelude::*;
@@ -28,12 +28,16 @@ impl From<EngineError> for napi::Error {
     }
 }
 
-/// 一列。`strings` 与 `numbers` 给且只给一个。
+/// 一列。写入时 `strings` 与 `numbers` 给且只给一个。
+/// 读出来的文字列与日期列是字典编码的：`dictionary` 是去重后的值，`codes` 是每行在字典里的下标（空是 -1）。
+/// 全市场一年的代码列有一百多万行、只有五千多个不同的值；逐行造 JS 字符串是过界最慢的一步（2026-11-30 实测，见 README）。
 #[napi(object)]
 pub struct NativeColumn {
     pub name: String,
     pub strings: Option<Vec<Option<String>>>,
     pub numbers: Option<Float64Array>,
+    pub dictionary: Option<Vec<String>>,
+    pub codes: Option<Int32Array>,
 }
 
 #[napi(object)]
@@ -52,7 +56,7 @@ pub struct NativeAppendResult {
 
 /// 线程池里算出来的一列（还没变成 JS 的值）。
 enum PlainColumn {
-    Strings(String, Vec<Option<String>>),
+    Coded(String, Vec<String>, Vec<i32>),
     Numbers(String, Vec<f64>),
 }
 
@@ -138,42 +142,55 @@ impl NativeLake {
         options: NativeScanOptions,
     ) -> AsyncTask<Job<Vec<PlainColumnBox>, Vec<NativeColumn>>> {
         let lake = self.inner.clone();
-        let wanted = options.columns.unwrap_or_default();
-        // 一律按日期、代码排好再给：同一批行不管要哪几列，行序都一样（分两次要不同的列也能按行对上）。
-        // 排序要这两列，调用方没要就先带上，排完再去掉。
-        let mut columns = wanted.clone();
-        if !columns.is_empty() {
-            for key in [schema::DATE_COLUMN, schema::SYMBOL_COLUMN] {
-                if !columns.iter().any(|name| name == key) {
-                    columns.push(key.to_string());
-                }
-            }
-        }
-        let request = ScanRequest {
-            columns,
-            from: options.from,
-            to: options.to,
-            symbols: options.symbols,
-        };
+        let (wanted, request) = scan_request(options);
         job(
-            move || {
-                // 调用方写重了列：在加排序列之前查（加上以后就分不清是谁重的）。
-                for (index, name) in wanted.iter().enumerate() {
-                    if wanted[..index].contains(name) {
-                        return Err(EngineError::Invalid(format!("列写重了：{name}")));
-                    }
-                }
-                let mut frame = lake
-                    .scan(&table, &request)?
-                    .sort([schema::DATE_COLUMN, schema::SYMBOL_COLUMN], Default::default());
-                if !wanted.is_empty() {
-                    frame = frame.select(wanted.iter().map(|name| col(name.as_str())).collect::<Vec<_>>());
-                }
-                plain_columns(&frame.collect()?)
-            },
+            move || plain_columns(&sorted_scan(&lake, &table, &wanted, &request)?),
             |columns| columns.into_iter().map(|column| column.0.into()).collect(),
         )
     }
+
+    /// 同 `scan`，但整块按 Arrow IPC 流给（一个 Buffer）。过界只是一次内存拷贝，行再多也不逐个造 JS 的值；
+    /// 读的那一头用任何 Arrow 的实现解（apache-arrow、DuckDB、Polars），也可以原样转发出去。
+    #[napi]
+    pub fn scan_arrow(&self, table: String, options: NativeScanOptions) -> AsyncTask<Job<Vec<u8>, Buffer>> {
+        let lake = self.inner.clone();
+        let (wanted, request) = scan_request(options);
+        job(
+            move || {
+                let mut frame = sorted_scan(&lake, &table, &wanted, &request)?;
+                let mut bytes = Vec::new();
+                // 用老一档的 Arrow 类型（LargeUtf8，不用 Utf8View）：JS 那边的 Arrow 实现不一定认新的视图类型。
+                IpcStreamWriter::new(&mut bytes)
+                    .with_compat_level(CompatLevel::oldest())
+                    .finish(&mut frame)?;
+                Ok(bytes)
+            },
+            Buffer::from,
+        )
+    }
+}
+
+fn scan_request(options: NativeScanOptions) -> (Vec<String>, ScanRequest) {
+    let wanted = options.columns.unwrap_or_default();
+    let request = ScanRequest {
+        columns: wanted.clone(),
+        from: options.from,
+        to: options.to,
+        symbols: options.symbols,
+    };
+    (wanted, request)
+}
+
+/// 行序一律先日期后代码：同一批行不管要哪几列，行序都一样（分两次要不同的列也能按行对上）。
+fn sorted_scan(lake: &LocalLake, table: &str, wanted: &[String], request: &ScanRequest) -> crate::Result<DataFrame> {
+    // 调用方写重了列：按调用方给的查（加上排序列以后就分不清是谁重的）。
+    for (index, name) in wanted.iter().enumerate() {
+        if wanted[..index].contains(name) {
+            return Err(EngineError::Invalid(format!("列写重了：{name}")));
+        }
+    }
+    // 行序由存储接口保证（先日期后代码），这里不再排。
+    Ok(lake.scan(table, request)?.collect()?)
 }
 
 /// `PlainColumn` 包一层：napi 的宏要求任务的类型是公开的。
@@ -182,15 +199,19 @@ pub struct PlainColumnBox(PlainColumn);
 impl From<PlainColumn> for NativeColumn {
     fn from(column: PlainColumn) -> Self {
         match column {
-            PlainColumn::Strings(name, values) => NativeColumn {
+            PlainColumn::Coded(name, dictionary, codes) => NativeColumn {
                 name,
-                strings: Some(values),
+                strings: None,
                 numbers: None,
+                dictionary: Some(dictionary),
+                codes: Some(Int32Array::new(codes)),
             },
             PlainColumn::Numbers(name, values) => NativeColumn {
                 name,
                 strings: None,
                 numbers: Some(Float64Array::new(values)),
+                dictionary: None,
+                codes: None,
             },
         }
     }
@@ -266,13 +287,14 @@ fn plain_columns(frame: &DataFrame) -> crate::Result<Vec<PlainColumnBox>> {
         let name = column.name().to_string();
         let series = column.as_materialized_series();
         let plain = match series.dtype() {
-            DataType::String => PlainColumn::Strings(
-                name,
-                series.str()?.iter().map(|value| value.map(str::to_string)).collect(),
-            ),
+            DataType::String => {
+                let (dictionary, codes) = encode(series.str()?.iter());
+                PlainColumn::Coded(name, dictionary.into_iter().map(str::to_string).collect(), codes)
+            }
             DataType::Date => {
                 let days = series.cast(&DataType::Int32)?;
-                PlainColumn::Strings(name, days.i32()?.iter().map(|value| value.map(epoch_to_day)).collect())
+                let (dictionary, codes) = encode(days.i32()?.iter());
+                PlainColumn::Coded(name, dictionary.into_iter().map(epoch_to_day).collect(), codes)
             }
             DataType::Int64 => PlainColumn::Numbers(
                 name,
@@ -293,4 +315,20 @@ fn plain_columns(frame: &DataFrame) -> crate::Result<Vec<PlainColumnBox>> {
         out.push(PlainColumnBox(plain));
     }
     Ok(out)
+}
+
+/// 字典编码：去重后的值（按头一次出现的先后）与每行的下标，空是 -1。
+fn encode<T: std::hash::Hash + Eq + Copy>(values: impl Iterator<Item = Option<T>>) -> (Vec<T>, Vec<i32>) {
+    let mut seen: std::collections::HashMap<T, i32> = std::collections::HashMap::new();
+    let mut dictionary = Vec::new();
+    let codes = values
+        .map(|value| match value {
+            None => -1,
+            Some(value) => *seen.entry(value).or_insert_with(|| {
+                dictionary.push(value);
+                dictionary.len() as i32 - 1
+            }),
+        })
+        .collect();
+    (dictionary, codes)
 }

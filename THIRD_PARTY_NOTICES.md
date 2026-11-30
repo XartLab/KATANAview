@@ -241,6 +241,8 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 
 没有 GPL、LGPL、MPL 等著佐权许可证的包。
 
+测试里用 [`@uwdata/flechette`](https://github.com/uwdata/flechette) 2.8.1（BSD-3-Clause，只是开发依赖，不随应用分发）解 Arrow IPC，核对 `scanArrow` 的输出。
+
 做法参照 [shy3130/tick-stock-panel](https://github.com/shy3130/tick-stock-panel)（MIT，提交 `4b2d154`，2026-11-30 读）的 `backend/app/tickflow/repository.py` 与 `backend/app/services/kline_sync.py`：
 按日分区的 Parquet、先写暂存再整批提交、原子替换。只照做法，没有复制代码。日期与天数互转用 Howard Hinnant 的 `days_from_civil` / `civil_from_days`（公有领域）。
 

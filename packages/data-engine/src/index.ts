@@ -22,10 +22,22 @@ export type LakeScanOptions = {
   symbols?: readonly string[]
 }
 
+/**
+ * 读出来的文字列或日期列，字典编码：dictionary 是去重后的值，codes 是每行在字典里的下标，空是 -1。
+ * 全市场一年的代码列有一百多万行、只有五千多个不同的值，逐行造字符串是过界最慢的一步；要逐行的字符串用 textValues。
+ */
+export type LakeTextColumn = { dictionary: string[]; codes: Int32Array }
+
 export type LakeFrame = {
   rows: number
-  /** 按日期、代码排好的各列。没有数的日子就没有行。 */
-  columns: Record<string, (string | null)[] | Float64Array>
+  /** 按日期、代码排好的各列（不管要了哪几列，行序都一样）。没有数的日子就没有行。 */
+  columns: Record<string, LakeTextColumn | Float64Array>
+}
+
+/** 文字列摊成逐行的字符串（空是 null）。行多的时候别用：慢就慢在这一步。 */
+export function textValues(column: LakeTextColumn | Float64Array | undefined): (string | null)[] {
+  if (!column || column instanceof Float64Array) throw new TypeError('Not a text column')
+  return Array.from(column.codes, (code) => (code < 0 ? null : column.dictionary[code]))
 }
 
 export type Lake = {
@@ -34,6 +46,8 @@ export type Lake = {
   /** 写一个交易日；这一天已经有数就整天替换。日期列不用给。 */
   append(table: LakeTable, day: string, columns: LakeColumns): Promise<{ rows: number; replaced: boolean }>
   scan(table: LakeTable, options?: LakeScanOptions): Promise<LakeFrame>
+  /** 同 scan，但整块按 Arrow IPC 流给：过界只拷一次内存。用任何 Arrow 的实现解，或原样转发。 */
+  scanArrow(table: LakeTable, options?: LakeScanOptions): Promise<Uint8Array>
 }
 
 /** 调用方给的东西不对（表、列、日期、重复的代码）。湖本身出错（读写文件、目录库）是普通的 Error。 */
@@ -41,14 +55,19 @@ export class LakeInputError extends Error {
   override name = 'LakeInputError'
 }
 
-type NativeColumn = { name: string; strings?: (string | null)[]; numbers?: Float64Array }
+type NativeColumn = {
+  name: string
+  strings?: (string | null)[]
+  numbers?: Float64Array
+  dictionary?: string[]
+  codes?: Int32Array
+}
+type NativeScanOptions = { columns?: string[]; from?: string; to?: string; symbols?: string[] }
 type NativeLake = {
   days(table: string): Promise<string[]>
   append(table: string, day: string, columns: NativeColumn[]): Promise<{ rows: number; replaced: boolean }>
-  scan(
-    table: string,
-    options: { columns?: string[]; from?: string; to?: string; symbols?: string[] },
-  ): Promise<NativeColumn[]>
+  scan(table: string, options: NativeScanOptions): Promise<NativeColumn[]>
+  scanArrow(table: string, options: NativeScanOptions): Promise<Uint8Array>
 }
 type NativeModule = { NativeLake: { open(dir: string): NativeLake } }
 
@@ -96,6 +115,13 @@ export function openLake(dir: string): Lake {
   return lake
 }
 
+const nativeOptions = (options: LakeScanOptions): NativeScanOptions => ({
+  columns: options.columns && [...options.columns],
+  from: options.from,
+  to: options.to,
+  symbols: options.symbols && [...options.symbols],
+})
+
 function wrap(lake: NativeLake): Lake {
   return {
     days: (table) => translated(() => lake.days(table)),
@@ -111,19 +137,17 @@ function wrap(lake: NativeLake): Lake {
       ),
     scan: (table, options = {}) =>
       translated(async () => {
-        const columns = await lake.scan(table, {
-          columns: options.columns && [...options.columns],
-          from: options.from,
-          to: options.to,
-          symbols: options.symbols && [...options.symbols],
-        })
         const frame: LakeFrame = { rows: 0, columns: {} }
-        for (const column of columns) {
-          const values = column.numbers ?? column.strings ?? []
+        for (const column of await lake.scan(table, nativeOptions(options))) {
+          const values = column.numbers ?? {
+            dictionary: column.dictionary ?? [],
+            codes: column.codes ?? new Int32Array(),
+          }
           frame.columns[column.name] = values
-          frame.rows = values.length
+          frame.rows = values instanceof Float64Array ? values.length : values.codes.length
         }
         return frame
       }),
+    scanArrow: (table, options = {}) => translated(() => lake.scanArrow(table, nativeOptions(options))),
   }
 }

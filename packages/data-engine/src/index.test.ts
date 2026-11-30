@@ -7,7 +7,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { zstdDecompressSync } from 'node:zlib'
 import { parquetMetadata, parquetReadObjects } from 'hyparquet'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { LakeInputError, nativeModulePath, openLake, type LakeColumns } from './index.ts'
+import { tableFromIPC } from '@uwdata/flechette'
+import { LakeInputError, nativeModulePath, openLake, textValues, type LakeColumns } from './index.ts'
 
 // 本机历史数据层的 Node 绑定（#2499 第 1 步）：经原生模块写一天、读回来、筛选、整天替换；调用方的错与湖的错分得开；
 // 另用不是我们自己的读法（Node 自带的 SQLite 按 DuckLake 规范查目录库 + hyparquet 读 Parquet）把同一份数读出来对一遍。
@@ -62,13 +63,13 @@ describe.skipIf(!built)('本地湖（原生模块）', () => {
     const frame = await lake.scan('daily_raw')
     expect(frame.rows).toBe(2)
     // 按日期、代码排好。
-    expect(frame.columns.symbol).toEqual(['000001.XSHE', '600000.XSHG'])
-    expect(frame.columns.date).toEqual(['2026-11-27', '2026-11-27'])
+    expect(textValues(frame.columns.symbol)).toEqual(['000001.XSHE', '600000.XSHG'])
+    expect(textValues(frame.columns.date)).toEqual(['2026-11-27', '2026-11-27'])
     expect([...(frame.columns.close as Float64Array)]).toEqual([11, 10])
-    expect(frame.columns.name).toEqual(['票000001.XSHE', null])
+    expect(textValues(frame.columns.name)).toEqual(['票000001.XSHE', null])
     expect([...(frame.columns.prev_close as Float64Array)]).toEqual([10.75, Number.NaN])
     expect([...(frame.columns.as_of as Float64Array)]).toEqual([1_764_486_000_000, 1_764_486_000_000])
-    expect(frame.columns.connector_version).toEqual([null, null])
+    expect(textValues(frame.columns.connector_version)).toEqual([null, null])
   })
 
   it('日期范围、代码、列的筛选；没有数的日子没有行', async () => {
@@ -79,13 +80,19 @@ describe.skipIf(!built)('本地湖（原生模块）', () => {
 
     const one = await lake.scan('daily_raw', { symbols: ['600000.XSHG'], columns: ['date', 'close'] })
     expect(Object.keys(one.columns)).toEqual(['date', 'close'])
-    expect(one.columns.date).toEqual(['2026-11-25', '2026-11-27'])
+    expect(textValues(one.columns.date)).toEqual(['2026-11-25', '2026-11-27'])
     expect([...(one.columns.close as Float64Array)]).toEqual([11, 31])
 
     // 不要日期列，行序也还是先日期后代码（跟要全部列时一样）。
     const ranged = await lake.scan('daily_raw', { from: '2026-11-25', to: '2026-11-27', columns: ['symbol', 'close'] })
     expect(Object.keys(ranged.columns)).toEqual(['symbol', 'close'])
-    expect(ranged.columns.symbol).toEqual(['000001.XSHE', '600000.XSHG', '000001.XSHE', '000001.XSHE', '600000.XSHG'])
+    expect(textValues(ranged.columns.symbol)).toEqual([
+      '000001.XSHE',
+      '600000.XSHG',
+      '000001.XSHE',
+      '000001.XSHE',
+      '600000.XSHG',
+    ])
     expect([...(ranged.columns.close as Float64Array)]).toEqual([10, 11, 20, 30, 31])
     await expect(lake.scan('daily_raw', { columns: ['close', 'close'] })).rejects.toThrow(LakeInputError)
     expect((await lake.scan('daily_raw', { to: '2026-11-01' })).rows).toBe(0)
@@ -96,7 +103,7 @@ describe.skipIf(!built)('本地湖（原生模块）', () => {
     await lake.append('daily_raw', '2026-11-27', day(['000001.XSHE', '600000.XSHG'], 10))
     expect(await lake.append('daily_raw', '2026-11-27', day(['600000.XSHG'], 99))).toEqual({ rows: 1, replaced: true })
     const frame = await lake.scan('daily_raw', { columns: ['symbol', 'close'] })
-    expect(frame.columns.symbol).toEqual(['600000.XSHG'])
+    expect(textValues(frame.columns.symbol)).toEqual(['600000.XSHG'])
     expect([...(frame.columns.close as Float64Array)]).toEqual([99])
   })
 
@@ -126,6 +133,40 @@ describe.skipIf(!built)('本地湖（原生模块）', () => {
     await expect(lake.scan('daily_raw', { from: '11-27' })).rejects.toThrow(/YYYY-MM-DD/)
 
     expect([...((await lake.scan('daily_raw')).columns.close as Float64Array)]).toEqual([10])
+  })
+
+  it('文字列是字典编码的：不同的值只过界一次', async () => {
+    const lake = openLake(await lakeDir())
+    await lake.append('daily_raw', '2026-11-26', day(['000001.XSHE', '600000.XSHG'], 10))
+    await lake.append('daily_raw', '2026-11-27', day(['000001.XSHE', '600000.XSHG'], 20))
+    const { columns } = await lake.scan('daily_raw', { columns: ['symbol', 'date', 'name'] })
+    expect(columns.symbol).toEqual({ dictionary: ['000001.XSHE', '600000.XSHG'], codes: Int32Array.of(0, 1, 0, 1) })
+    expect(columns.date).toEqual({ dictionary: ['2026-11-26', '2026-11-27'], codes: Int32Array.of(0, 0, 1, 1) })
+    // 空是 -1，不占字典。
+    expect(columns.name).toEqual({ dictionary: ['票600000.XSHG'], codes: Int32Array.of(-1, 0, -1, 0) })
+  })
+
+  it('scanArrow：整块 Arrow IPC，别的 Arrow 实现解出来跟 scan 是同一份数', async () => {
+    const lake = openLake(await lakeDir())
+    await lake.append('daily_raw', '2026-11-26', day(['000001.XSHE', '600000.XSHG'], 10))
+    await lake.append('daily_raw', '2026-11-27', day(['000001.XSHE'], 20))
+    const options = {
+      columns: ['symbol', 'date', 'close', 'prev_close', 'name', 'as_of'],
+      symbols: ['000001.XSHE', '600000.XSHG'],
+    }
+    const table = tableFromIPC(await lake.scanArrow('daily_raw', options), { useDate: true, useBigInt: true })
+    const frame = await lake.scan('daily_raw', options)
+    expect(table.names).toEqual(options.columns)
+    expect(table.numRows).toBe(frame.rows)
+    expect(table.getChild('symbol').toArray()).toEqual(textValues(frame.columns.symbol))
+    expect(table.getChild('name').toArray()).toEqual(textValues(frame.columns.name))
+    const dates = Array.from(table.getChild('date').toArray(), (date) => (date as Date).toISOString().slice(0, 10))
+    expect(dates).toEqual(textValues(frame.columns.date))
+    expect([...table.getChild('close').toArray()]).toEqual([...(frame.columns.close as Float64Array)])
+    // 空在 Arrow 里是 null，在 scan 里是 NaN。
+    expect([...table.getChild('prev_close').toArray()]).toEqual([null, 10.75, null])
+    expect([...table.getChild('as_of').toArray()]).toEqual([1_764_486_000_000n, 1_764_486_000_000n, 1_764_486_000_000n])
+    await expect(lake.scanArrow('daily_raw', { columns: ['oops'] })).rejects.toThrow(LakeInputError)
   })
 
   it('同一个目录再开给回同一个湖（一个湖只许一个实例开着）', async () => {

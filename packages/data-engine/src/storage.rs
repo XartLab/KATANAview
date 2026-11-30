@@ -26,6 +26,7 @@ pub struct AppendOutcome {
 
 pub trait Storage: Send + Sync {
     /// 惰性的帧：大查询由 Polars 流式执行，不把多年数据整个读进内存。没有数的日子就是没有行，不补。
+    /// 行序：先交易日（从早到晚）后代码；调用方在这之上只做保序的操作（筛、选列）时不用再排。
     fn scan(&self, table: &str, request: &ScanRequest) -> Result<LazyFrame>;
     /// 写一个交易日。整天原子替换：要么这一天全是新的，要么还是旧的。
     fn append(&self, table: &str, day: &str, frame: DataFrame) -> Result<AppendOutcome>;
