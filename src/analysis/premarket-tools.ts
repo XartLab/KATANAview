@@ -34,7 +34,7 @@ export const cnOverseas = (): AnalysisDefinition => ({
       component: 'Table',
       rows: query('cn.overseas'),
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         {
           key: 'group',
           label: t`类别`,
@@ -426,7 +426,7 @@ export const cnAuction = (): AnalysisDefinition => {
         limit: ROWS.auction,
         empty: t`这一天没有竞价数据`,
         columns: [
-          { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'name', label: t`名称`, item: 'symbol' },
           { key: 'price', label: t`竞价价`, format: 'price', signed: false },
           { key: 'changePercent', label: t`竞价涨幅`, format: 'percent', item: 'centerBar' },
           { key: 'amount', label: t`竞价金额`, format: 'cnAmount', signed: false },

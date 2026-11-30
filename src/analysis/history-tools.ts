@@ -73,7 +73,7 @@ export const cnPeriodRank = (): AnalysisDefinition => ({
       limit: ROWS.rank,
       empty: t`这个区间里没有票`,
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         boardBadge(),
         { key: 'last', label: t`最新`, format: 'price', signed: false },
         { key: 'changePercent', label: t`区间涨跌`, format: 'percent', item: 'centerBar' },
@@ -200,7 +200,7 @@ export const cnRps = (): AnalysisDefinition => ({
       limit: ROWS.rps,
       empty: t`没有满足条件的票（日线存档不够 50、120、250 个交易日时，对应的 RPS 是空的，不会入池）`,
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         boardBadge(),
         { key: 'rps50', label: t`RPS 50`, format: 'number', digits: 1, signed: false },
         { key: 'rps120', label: t`RPS 120`, format: 'number', digits: 1, signed: false },
@@ -232,7 +232,7 @@ export const cnNewHigh = (): AnalysisDefinition => ({
       limit: ROWS.newHigh,
       empty: t`这一天没有创百日新高的票`,
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         boardBadge(),
         { key: 'last', label: t`最新`, format: 'price', signed: false },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
@@ -301,7 +301,7 @@ export const cnBoardMembers = (): AnalysisDefinition => ({
       limit: ROWS.members,
       empty: t`先在「新浪板块」里点一个板块`,
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         { key: 'last', label: t`最新`, format: 'price', signed: false },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
         { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
