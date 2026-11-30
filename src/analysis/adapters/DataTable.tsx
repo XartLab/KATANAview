@@ -14,7 +14,7 @@ import {
   type GridColumnLayout,
   type GridRowProps,
 } from '@katana-ui/react/blocks'
-import { Sparkline, symbolMenu } from '@katana-ui/react'
+import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Fragment, useMemo, useRef, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
@@ -48,17 +48,20 @@ const toneOf = (value: unknown, other: unknown): 'up' | 'down' | undefined => {
  * 列优先级（KatanaUI#122）：窄格放不下时从大数的先收。名称列（第一列）1、主数列（第一个数值列，没有数值列就是第二列）2，
  * 其余按声明顺序接着数；这两列同时标 compact（#117，compact 分量只留名字与一个主数）。
  * 依据：用户 2026-11-22 授权的实现决定（#2274）：名称 1、主数 2、其余按声明顺序。
+ * 标了 pin 的列排在其余列前面（#2477）：这张表就是为它开的列（龙虎榜的席位、情绪历史的「缺什么」）写在最后也不先收。
  */
 export function columnPriorities(columns: readonly TableColumn[]): { priority: number; core: boolean }[] {
   const main = columns.findIndex((column, i) => i > 0 && column.format !== undefined && column.format !== 'text')
   const mainAt = main >= 0 ? main : columns.length > 1 ? 1 : -1
-  let next = 3
+  const rest = columns.map((column, i) => ({ column, i })).filter(({ i }) => i !== 0 && i !== mainAt)
+  const order = [...rest.filter(({ column }) => column.pin), ...rest.filter(({ column }) => !column.pin)]
+  const rank = new Map(order.map(({ i }, at) => [i, at + 3]))
   return columns.map((_, i) =>
     i === 0
       ? { priority: 1, core: true }
       : i === mainAt
         ? { priority: 2, core: true }
-        : { priority: next++, core: false },
+        : { priority: rank.get(i)!, core: false },
   )
 }
 
@@ -94,6 +97,29 @@ function gridColumns(
     }
     const market = cnItemColumn<Item>(column, labels, linked)
     if (market) return market
+    if (column.item === 'symbol')
+      // 品种圆标加名称（#2477，照 TradingView 的成分表：每只票前一个圆标，2026-11-30 读板块页）：有徽标来源（LogoProvider）时是徽标，
+      // 没有或取不到时是字母圆标（A 股代码没有字母，取名称首字）。这一列的值是名称；复制与导出只写名称。
+      return {
+        id: column.key,
+        type: 'custom',
+        text: (item) => plainText(read(item)),
+        cell: (item) => {
+          const name = plainText(read(item))
+          // 代码带交易所后缀（603259.SH）时拆开：后缀当场所传，不然字母圆标会把后缀的字母（SH、SZ）当成品种的字母。
+          const [code, venue] = plainText(item.row[column.codeKey ?? 'symbol']).split('.')
+          if (!name) return '—'
+          return (
+            <span className="kc-an-symbol">
+              {/* 圆标是装饰：名称就在旁边，读屏不念两遍。 */}
+              <span className="kc-an-symbol-mark" aria-hidden="true">
+                <SymbolMark symbol={code || undefined} venue={venue} name={name} size="sm" />
+              </span>
+              <span className="kc-an-symbol-name">{name}</span>
+            </span>
+          )
+        },
+      }
     if (column.item === 'spark')
       // 行里的迷你线（#2463）：值是数字数组的 JSON 文字（如 cn.ladder 的 spark 列），用 KatanaUI 的 Sparkline 画，线色按头尾涨跌。
       // 没有数（来源没接、这一行没有）写「—」。复制与导出写这列数本身。
@@ -276,6 +302,8 @@ export function columnWidths(
       return Math.ceil(Math.max(head, cells + 14) + pad)
     // 行里的迷你线：固定 72px（kc-an-spark 的宽），不按复制用的那串数量。
     if (column.item === 'spark') return Math.ceil(Math.max(head, 72) + pad)
+    // 品种圆标加名称：名称的宽加圆标 18px 与 6px 间隔，受文字列的上限管。
+    if (column.item === 'symbol') return Math.min(TEXT_CAP, Math.ceil(Math.max(head, cells + 24) + pad))
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
     // 一行最多画 SEATS_SHOWN 个加一个「+N」，要一眼看全，放不下由表格横向滚动。
     if (column.item === 'seats') {

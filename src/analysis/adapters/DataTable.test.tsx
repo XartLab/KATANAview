@@ -55,6 +55,12 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     expect(columnPriorities([text('a')])).toEqual([{ priority: 1, core: true }])
     expect(columnPriorities([])).toEqual([])
   })
+  it('标了 pin 的列排在其余列前面（名称与主数之后），写在最后也不先收', () => {
+    const text = (key: string, pin?: boolean) => ({ key, label: key, format: 'text' as const, ...(pin ? { pin } : {}) })
+    expect(columnPriorities([text('a'), text('b'), text('c'), text('d', true)]).map((rank) => rank.priority)).toEqual([
+      1, 2, 4, 3,
+    ])
+  })
 
   it('窄格放不下时收低优先级的列，表头写中文的「+N 列」；名称与主数（不是声明顺序的第二列）留着', () => {
     const html = render(<DataTable columns={columns} sections={[{ key: 's', rows }]} containerWidth={240} />)

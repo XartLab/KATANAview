@@ -214,7 +214,7 @@ const ColumnSchema = z
       .enum(CELL_ITEMS)
       .optional()
       .describe(
-        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）、seats 龙虎榜席位一排；spark 行里的迷你线（数字数组的 JSON 文字）',
+        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）、seats 龙虎榜席位一排；spark 行里的迷你线（数字数组的 JSON 文字）；symbol 品种圆标加名称（值是名称）',
       ),
     tones: z
       .record(z.enum(BADGE_TONES))
@@ -226,6 +226,8 @@ const ColumnSchema = z
     toneVs: z.string().optional().describe('跟这一行哪个字段比：大涨色、小跌色（公布值比预期）'),
     channel: z.enum(CELL_CHANNELS).optional().describe('点这一格把值写进联动通道（题材列写 sector）'),
     nameKey: z.string().optional().describe('board 列：用哪个字段的名字认 ST'),
+    codeKey: z.string().optional().describe('symbol 列：代码的字段，默认 symbol'),
+    pin: z.boolean().optional().describe('窄了也尽量留着：收列时排在其余列前面'),
     rules: z
       .array(
         z

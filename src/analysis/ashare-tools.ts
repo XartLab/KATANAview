@@ -209,7 +209,7 @@ function ladder(forMasthead = false): AnalysisDefinition {
         // 状态列、板块标用 KatanaUI 的 A 股列（#2194）：封板 / 炸板 / 跌停画成涨停状态胶囊，昨天在这一档今天没涨停的写「没涨停」淡字；
         // 连板数是组头（「3 板」），行里不再画一列连板徽标（同一个数不写两遍）。
         columns: [
-          { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'name', label: t`名称`, item: 'symbol' },
           { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
           // 分时小图与题材（#2463，照复盘吧连板天梯的卡片）：没有的那一格写「—」。
@@ -278,7 +278,7 @@ function pools(): AnalysisDefinition {
         link: 'symbol',
         empty: t`这一天这个池子是空的`,
         columns: [
-          { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'name', label: t`名称`, item: 'symbol' },
           { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
           { key: 'price', label: t`现价`, format: 'price', signed: false },
@@ -415,14 +415,20 @@ function dragonTiger(): AnalysisDefinition {
         descending: true,
         empty: t`这一天这一档没有票上榜`,
         columns: [
-          { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'name', label: t`名称`, item: 'symbol' },
           { key: 'streak', label: t`连板`, item: 'streak' },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
           { key: 'netBuyAmount', label: t`净买入`, format: 'cnAmount', item: 'centerBar' },
           { key: 'theme', label: t`题材`, format: 'text' },
           { key: 'reason', label: t`上榜原因`, format: 'text' },
-          // 席位放最后一列：它最宽，放不下时横向滚动看的是它，前面几列不动。
-          { key: 'seats', label: t`席位`, item: 'seats', map: { institution: t`机构`, northbound: t`北向` } },
+          // 席位放最后一列：它最宽；窄格收列时先收题材与原因，席位留着（pin）。
+          {
+            key: 'seats',
+            label: t`席位`,
+            item: 'seats',
+            pin: true,
+            map: { institution: t`机构`, northbound: t`北向` },
+          },
         ],
       },
       {
@@ -917,7 +923,7 @@ const board = (title: string, sortBy: string, descending: boolean): AnalysisDefi
       descending,
       limit: BOARD_ROWS.rank,
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         { key: 'last', label: t`最新`, format: 'price' },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
         { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
@@ -1103,7 +1109,7 @@ const cnResealed = (): AnalysisDefinition => ({
       sortBy: 'lastSealedAt',
       descending: true,
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         { key: 'streak', label: t`连板`, format: 'number', digits: 0, signed: false },
         { key: 'lastSealedAt', label: t`回封`, format: 'clock' },
         { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
@@ -1126,7 +1132,7 @@ const cnBrokenDrop = (): AnalysisDefinition => ({
       sortBy: 'changePercent',
       descending: false,
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
         { key: 'amplitude', label: t`振幅`, format: 'percent', signed: false },
         { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
@@ -1277,7 +1283,7 @@ function themePool(): AnalysisDefinition {
         link: 'symbol',
         empty: t`这一天这个题材没有涨停，也没有昨天涨停的票`,
         columns: [
-          { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'name', label: t`名称`, item: 'symbol' },
           { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
           { key: 'spark', label: t`分时`, item: 'spark' },
@@ -1537,7 +1543,7 @@ const cnStockFlow = (): AnalysisDefinition => ({
       link: 'symbol',
       rows: query('cn.stockFlow', { side: { '@path': '/params/side' } }),
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         { key: 'mainNetInflow', label: t`主力净流入`, format: 'cnAmount', item: 'centerBar' },
         { key: 'mainNetRatio', label: t`主力占比`, format: 'percent' },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
@@ -1558,7 +1564,7 @@ const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinit
       rows: query('cn.hotStocks', { list }),
       columns: [
         { key: 'rank', label: t`名次`, format: 'number', digits: 0, signed: false },
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
         // 名次比上一期升了几名（降是负数）：升的标涨色、降的标跌色（规则上色，#2194）。

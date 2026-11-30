@@ -273,6 +273,25 @@
   color: var(--pnl-down);
   background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
 }
+/* 品种圆标加名称（#2477）：圆标 18px 在前，名称在后省略；整格不换行。 */
+.kc-an-symbol {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.kc-an-symbol-mark {
+  display: inline-flex;
+  flex: none;
+}
+.kc-an-symbol-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* 行里的迷你线（#2463）：72×18，跟一行文字同高，不撑高行。 */
 .kc-an-spark {
   display: block;

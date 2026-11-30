@@ -152,17 +152,21 @@ function announcements(now: number, kind: string): DatasetRow[] {
     ['004998.XSHE', 'Sim Shenzhen board', '【模拟】关于股票复牌的公告', 110, false],
   ]
   /* oxlint-enable katana-i18n/no-cjk-literal */
-  return rows
-    .filter(([, , , , holding]) => kind === 'all' || holding)
-    .map(([symbol, name, title, minutesAgo], index) => ({
-      id: `sim-ann-${index + 1}`,
-      time: now - minutesAgo * 60_000,
-      symbol,
-      name,
-      title,
-      category: '01010503||010112',
-      url: null,
-    }))
+  return (
+    rows
+      .filter(([, , , , holding]) => kind === 'all' || holding)
+      .map(([symbol, name, title, minutesAgo], index) => ({
+        id: `sim-ann-${index + 1}`,
+        time: now - minutesAgo * 60_000,
+        symbol,
+        name,
+        title,
+        category: '01010503||010112',
+        url: null,
+      }))
+      // 真实源是新的在上面；这里的行按类别写的，不按时间，所以排一遍。
+      .sort((a, b) => b.time - a.time)
+  )
 }
 
 function auction(): DatasetRow[] {
