@@ -487,16 +487,16 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 8 | Trend line | 趋势线（Alt+T；可显示统计（价差、%、K线数、角度等，具体项见 未核实）） | 部分 | 绘图栏「趋势线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有 Alt+T（让给了足迹 Trades）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518095/ |
-| 9 | Ray | 射线 | 部分 | 绘图栏「线条 · 通道 › 射线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518113/ |
-| 10 | Info line | 信息线（自带测量信息的线段） | 部分 | 绘图栏「线条 · 通道 › 信息线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791601-info-line-drawing-tool/ |
-| 11 | Extended line | 延长线（两端无限延长） | 部分 | 绘图栏「线条 · 通道 › 延长线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518131-extended-line-drawing-tool/ |
-| 12 | Trend angle | 趋势角度线（显示角度） | 部分 | 绘图栏「趋势角」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；起点右边写着角度读数（如 23.71º）；磁吸、Shift 约束已有；还没有样式设置、存进工作区 | [#840] | https://www.tradingview.com/support/solutions/43000791602-trend-angle-drawing-tool/ |
-| 13 | Horizontal line | 水平线（Alt+H） | 部分 | 绘图栏「水平线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+H 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518124-horizontal-line-drawing-tool/ |
-| 14 | Horizontal ray | 水平射线 | 部分 | 绘图栏「水平射线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；我们给了 Alt+J；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518121-horizontal-ray-drawing-tool/ |
-| 15 | Vertical line | 垂直线（Alt+V） | 部分 | 绘图栏「垂直线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有 Alt+V（让给了足迹 Volume）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518093-vertical-line-drawing-tool/ |
-| 16 | Cross line | 十字线（Alt+C） | 部分 | 绘图栏「十字线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+C 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000477747-crossline-drawing-tool/ |
-| 17 | Parallel channel | 平行通道（可加文字；可设警报） | 部分 | 绘图栏「通道」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518117-parallel-channel-drawing-tool/ |
+| 8 | Trend line | 趋势线（Alt+T；可显示统计（价差、%、K线数、角度等，具体项见 未核实）） | 有 | 绘图栏「趋势线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有 Alt+T（让给了足迹 Trades）；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518095/ |
+| 9 | Ray | 射线 | 有 | 绘图栏「线条 · 通道 › 射线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518113/ |
+| 10 | Info line | 信息线（自带测量信息的线段） | 有 | 绘图栏「线条 · 通道 › 信息线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000791601-info-line-drawing-tool/ |
+| 11 | Extended line | 延长线（两端无限延长） | 有 | 绘图栏「线条 · 通道 › 延长线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518131-extended-line-drawing-tool/ |
+| 12 | Trend angle | 趋势角度线（显示角度） | 有 | 绘图栏「趋势角」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；起点右边写着角度读数（如 23.71º）；磁吸、Shift 约束已有；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000791602-trend-angle-drawing-tool/ |
+| 13 | Horizontal line | 水平线（Alt+H） | 有 | 绘图栏「水平线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+H 同；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518124-horizontal-line-drawing-tool/ |
+| 14 | Horizontal ray | 水平射线 | 有 | 绘图栏「水平射线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；我们给了 Alt+J；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518121-horizontal-ray-drawing-tool/ |
+| 15 | Vertical line | 垂直线（Alt+V） | 有 | 绘图栏「垂直线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有 Alt+V（让给了足迹 Volume）；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518093-vertical-line-drawing-tool/ |
+| 16 | Cross line | 十字线（Alt+C） | 有 | 绘图栏「十字线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+C 同；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000477747-crossline-drawing-tool/ |
+| 17 | Parallel channel | 平行通道（可加文字；可设警报） | 有 | 绘图栏「通道」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518117-parallel-channel-drawing-tool/ |
 | 18 | Regression trend | 回归趋势通道（回放模式下不可用） | 有 | 绘图栏「线条 · 通道 › 回归趋势」：两点定区间，按区间里的来源价（默认收盘）做最小二乘画中线，上下轨在中线 ± 偏差倍数 × 残差标准差（出厂 +2 / −2，可设，也可改成区间最高最低），区间填充、向右延伸、Pearson's R 读数；拖锚点换区间就重算；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000518108-regression-trend-drawing-tool/ |
 | 19 | Flat top/bottom | 平顶/平底通道 | 有 | 绘图栏「线条 · 通道 › 平顶 / 平底」：三点，第一条线随两点倾斜，第二条线水平；线、两端样式、延伸、端点价格、背景填充可设；Shift 约束第二点；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000791603-flat-top-bottom-drawing-tool/ |
 | 20 | Disjoint channel | 不平行通道 | 有 | 绘图栏「线条 · 通道 › 不相交通道」：三点，第二条线是第一条的镜像斜率；线、两端样式、延伸、端点价格、背景填充可设；Shift 约束第二点；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000791604-disjoint-channel-drawing-tool/ |
@@ -509,21 +509,21 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 25 | Fib retracement | 斐波那契回撤（Alt+F；Style：趋势线、Levels line、Extend left/right、自定义层级与颜色、Use one color、Background、Reverse、Prices、Levels（数值/百分比）、Labels 位置、Text、Font size、Fib levels based on log scale；Coordinates 有 Price 1/2；有 Visibility；可设警报） | 部分 | 绘图栏「斐波那契回撤」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+F 同；Style 与层级设置没有；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
-| 26 | Trend-based fib extension | 趋势斐波那契扩展（三点；可设警报） | 部分 | 绘图栏「斐波那契扩展」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518137-trend-based-fib-extension-drawing-tool/ |
+| 25 | Fib retracement | 斐波那契回撤（Alt+F；Style：趋势线、Levels line、Extend left/right、自定义层级与颜色、Use one color、Background、Reverse、Prices、Levels（数值/百分比）、Labels 位置、Text、Font size、Fib levels based on log scale；Coordinates 有 Price 1/2；有 Visibility；可设警报） | 有 | 绘图栏「斐波那契回撤」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+F 同；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
+| 26 | Trend-based fib extension | 趋势斐波那契扩展（三点；可设警报） | 有 | 绘图栏「斐波那契扩展」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518137-trend-based-fib-extension-drawing-tool/ |
 | 27 | Fib channel | 斐波那契通道 | 有 | 绘图栏「斐波那契 › 斐波那契通道」三点画：每档一条与基线平行的线，偏移是第三点到基线距离乘系数，档间填色；样式页有层级（开关、系数、颜色）、背景、价格与系数标签（数值或百分比、位置、字号）、左右延长；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000791610-fibonacci-channel-drawing-tool/ |
 | 28 | Fib time zone | 斐波那契时间周期 | 有 | 绘图栏「斐波那契 › 斐波那契时间周期」两点画：竖线落在第 0、1、2、3、5、8 … 89 个两点柱距的 K 线上（按 K 线序号算，浏览器测试断言了 x）；样式页有层级（开关、系数、颜色、线宽、线型）、背景、标签与位置；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518155-fib-time-zone-drawing-tool/ |
-| 29 | Fib speed resistance fan | 斐波那契速度阻力扇 | 部分 | 绘图栏「斐波那契扇形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518156-fib-speed-resistance-fan-drawing-tool/ |
+| 29 | Fib speed resistance fan | 斐波那契速度阻力扇 | 有 | 绘图栏「斐波那契扇形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518156-fib-speed-resistance-fan-drawing-tool/ |
 | 30 | Trend-based fib time | 趋势斐波那契时间 | 有 | 绘图栏「斐波那契 › 趋势斐波那契时间」三点画：竖线在第三点那根加系数乘前两点的柱距（取整到整根），带虚线趋势线；样式页有趋势线、层级、背景、标签；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518136-trend-based-fib-time-drawing-tool/ |
 | 31 | Fib circles | 斐波那契圆 | 有 | 绘图栏「斐波那契 › 斐波那契圆」两点画：以两点中点为心的 11 档圆（两点是外接框对角），档间填色；样式页有趋势线、层级、背景、系数标签（可显示百分比）；Shift 画正圆；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518159-fib-circles-drawing-tool/ |
 | 32 | Fib spiral | 斐波那契螺旋 | 有 | 绘图栏「斐波那契 › 斐波那契螺旋」两点画：从第一点起，半径每四分之一圈长一个斐波那契数，转满一圈过第二点，连线向外延长；样式页有线条、逆时针（默认顺时针）；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000791611-fibonacci-spiral-drawing-tool/ |
 | 33 | Fib speed resistance arcs | 斐波那契速度阻力弧 | 有 | 绘图栏「斐波那契 › 斐波那契速度阻力弧」两点画：以第一点为心、半径为系数乘两点距离的半圆，朝第二点一侧鼓出，档间填色；样式页有趋势线、层级、背景、系数标签、整圆；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518157-fib-speed-resistance-arcs-drawing-tool/ |
 | 34 | Fib wedge | 斐波那契楔形 | 有 | 绘图栏「斐波那契 › 斐波那契楔形」三点画：以第一点为顶点、两条边之间的各档弧（半径为系数乘第一条边长），档间填色；样式页有两条边（趋势线）、层级、背景、系数标签；设置窗（编辑条齿轮或双击）有「样式」「坐标」「可见性」页；画图跟着品种存进工作区；落点吸到整根 K 线，磁吸照绘图栏的设置；层级默认值照 TradingView 出厂表（帮助页没写默认值的标了待核对，见 packages/chart/src/drawings/specs.ts） | — | https://www.tradingview.com/support/solutions/43000518153-fib-wedge-drawing-tool/ |
 | 35 | Pitchfan | 叉子扇 | 有 | 绘图栏「斐波那契 › 干草叉扇形」三点画出：从 P0 射出中线（画图颜色，指向 P1、P2 的中点）与两侧层级射线（默认 0.5、1 两组可见，共 9 组），射线之间铺背景；设置里有中线、层级、同一颜色、背景与透明度；选中、拖锚点或整体移动、Delete 删；跟着工作区存；磁吸照全局设置（e2e/chart-pitchfork.spec.ts） | — | https://www.tradingview.com/support/solutions/43000518143-pitchfan-drawing-tool/ |
-| 36 | Gann box | 江恩箱 | 部分 | 绘图栏「斐波那契 › 江恩箱」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518152-gann-box-drawing-tool/ |
-| 37 | Gann square fixed | 固定江恩方格 | 部分 | 绘图栏「斐波那契 › 固定江恩方格」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791675-gann-square-fixed-drawing-tool/ |
-| 38 | Gann square | 江恩方格 | 部分 | 绘图栏「斐波那契 › 江恩方格」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518149-gann-square-drawing-tool/ |
-| 39 | Gann fan | 江恩扇 | 部分 | 绘图栏「斐波那契 › 江恩扇形」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518151-gann-fan-drawing-tool/ |
+| 36 | Gann box | 江恩箱 | 有 | 绘图栏「斐波那契 › 江恩箱」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518152-gann-box-drawing-tool/ |
+| 37 | Gann square fixed | 固定江恩方格 | 有 | 绘图栏「斐波那契 › 固定江恩方格」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000791675-gann-square-fixed-drawing-tool/ |
+| 38 | Gann square | 江恩方格 | 有 | 绘图栏「斐波那契 › 江恩方格」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518149-gann-square-drawing-tool/ |
+| 39 | Gann fan | 江恩扇 | 有 | 绘图栏「斐波那契 › 江恩扇形」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518151-gann-fan-drawing-tool/ |
 
 ### 3.4 Patterns（形态、艾略特波浪、周期）
 
@@ -535,26 +535,26 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 43 | ABCD pattern | ABCD 形态 | 有 | 绘图栏「形态 · 艾略特 › ABCD 形态」：四点折线，A→C、B→D 两条虚线腿上写回撤比值（3 位小数），各点写 A–D；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570202-abcd-pattern-drawing-tool/ |
 | 44 | Triangle pattern | 三角形态 | 有 | 绘图栏「形态 · 艾略特 › 三角形态」：四点，两条边延到交点画成填充三角，各点写 A–D；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570208-triangle-pattern-drawing-tool/ |
 | 45 | Three drives pattern | 三驱形态 | 有 | 绘图栏「形态 · 艾略特 › 三驱动形态」：七点折线，第 2→4、4→6 点两条虚线腿写回撤比值（2 位小数）；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570172-three-drives-pattern-drawing-tool/ |
-| 46 | Elliott impulse wave (12345) | 艾略特推动浪（库列表单列；帮助中心合并为 "Elliott waves patterns"） | 部分 | 绘图栏「艾略特波浪」能画推动浪（12345），其余四种也在同一组；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#686] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 47 | Elliott correction wave (ABC) | 艾略特调整浪（同上） | 部分 | 绘图栏「形态 · 艾略特 › 艾略特修正浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 48 | Elliott triangle wave (ABCDE) | 艾略特三角浪（同上） | 部分 | 绘图栏「形态 · 艾略特 › 艾略特三角浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 49 | Elliott double combo wave (WXY) | 艾略特双重组合浪（同上） | 部分 | 绘图栏「形态 · 艾略特 › 艾略特双重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 50 | Elliott triple combo wave (WXYXZ) | 艾略特三重组合浪（同上） | 部分 | 绘图栏「形态 · 艾略特 › 艾略特三重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 51 | Cyclic lines | 周期线 | 部分 | 绘图栏「形态 · 艾略特 › 循环线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518161-cyclic-lines-drawing-tool/ |
-| 52 | Time cycles | 时间周期（圆弧） | 部分 | 绘图栏「形态 · 艾略特 › 时间周期」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791682-time-cycles-drawing-tool/ |
-| 53 | Sine line | 正弦线 | 部分 | 绘图栏「形态 · 艾略特 › 正弦线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791685-sine-line-drawing-tool/ |
+| 46 | Elliott impulse wave (12345) | 艾略特推动浪（库列表单列；帮助中心合并为 "Elliott waves patterns"） | 有 | 绘图栏「艾略特波浪」能画推动浪（12345），其余四种也在同一组；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#686] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 47 | Elliott correction wave (ABC) | 艾略特调整浪（同上） | 有 | 绘图栏「形态 · 艾略特 › 艾略特修正浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 48 | Elliott triangle wave (ABCDE) | 艾略特三角浪（同上） | 有 | 绘图栏「形态 · 艾略特 › 艾略特三角浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 49 | Elliott double combo wave (WXY) | 艾略特双重组合浪（同上） | 有 | 绘图栏「形态 · 艾略特 › 艾略特双重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 50 | Elliott triple combo wave (WXYXZ) | 艾略特三重组合浪（同上） | 有 | 绘图栏「形态 · 艾略特 › 艾略特三重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 51 | Cyclic lines | 周期线 | 有 | 绘图栏「形态 · 艾略特 › 循环线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518161-cyclic-lines-drawing-tool/ |
+| 52 | Time cycles | 时间周期（圆弧） | 有 | 绘图栏「形态 · 艾略特 › 时间周期」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000791682-time-cycles-drawing-tool/ |
+| 53 | Sine line | 正弦线 | 有 | 绘图栏「形态 · 艾略特 › 正弦线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000791685-sine-line-drawing-tool/ |
 
 ### 3.5 Forecasting and measurement tools（预测与测量；库称 Predictions and measurement）
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 54 | Long position | 多头仓位（Account size、Risk（金额或%）、Lot size、Leverage、Entry、Profit level、Stop level、Quantity precision；标签显示数量、平仓后余额、目标/止损（价格、%、ticks）、盈亏、盈亏比；Compact stats mode） | 部分 | 绘图栏「多头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | https://www.tradingview.com/support/solutions/43000517002-long-position-drawing-tool/ |
-| 55 | Short position | 空头仓位（同上） | 部分 | 绘图栏「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | https://www.tradingview.com/support/solutions/43000516992-short-position-drawing-tool/ |
-| 56 | Position forecast | 仓位预测（库旧名 Forecast） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 仓位预测」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000517004-position-forecast-drawing-tool/ |
-| 57 | Bars pattern | K线复制（把一段K线复制到其他位置） | 部分 | 绘图栏「预测 · 成交量 · 区间 › K 线形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000517006-bar-pattern-drawing-tool/ |
-| 58 | Ghost feed | 幽灵行情（手画假设的未来K线） | 部分 | 绘图栏「预测 · 成交量 · 区间」组能画（逐点单击、双击结束）；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000748168-ghost-feed/ |
-| 59 | Sector | 扇区 | 部分 | 绘图栏「预测 · 成交量 · 区间 › 扇区」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516995-sector-drawing-tool/ |
-| 60 | Anchored VWAP | 锚定 VWAP（点一下K线作锚；可设警报） | 部分 | 绘图栏「锚定 VWAP」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/ |
+| 54 | Long position | 多头仓位（Account size、Risk（金额或%）、Lot size、Leverage、Entry、Profit level、Stop level、Quantity precision；标签显示数量、平仓后余额、目标/止损（价格、%、ticks）、盈亏、盈亏比；Compact stats mode） | 有 | 绘图栏「多头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（输入、样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#833] | https://www.tradingview.com/support/solutions/43000517002-long-position-drawing-tool/ |
+| 55 | Short position | 空头仓位（同上） | 有 | 绘图栏「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（输入、样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#833] | https://www.tradingview.com/support/solutions/43000516992-short-position-drawing-tool/ |
+| 56 | Position forecast | 仓位预测（库旧名 Forecast） | 有 | 绘图栏「预测 · 成交量 · 区间 › 仓位预测」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000517004-position-forecast-drawing-tool/ |
+| 57 | Bars pattern | K线复制（把一段K线复制到其他位置） | 有 | 绘图栏「预测 · 成交量 · 区间 › K 线形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000517006-bar-pattern-drawing-tool/ |
+| 58 | Ghost feed | 幽灵行情（手画假设的未来K线） | 有 | 绘图栏「预测 · 成交量 · 区间」组能画（逐点单击、双击结束）；放得上、点得中、拖得动，设置窗（输入、样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | — | https://www.tradingview.com/support/solutions/43000748168-ghost-feed/ |
+| 59 | Sector | 扇区 | 有 | 绘图栏「预测 · 成交量 · 区间 › 扇区」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000516995-sector-drawing-tool/ |
+| 60 | Anchored VWAP | 锚定 VWAP（点一下K线作锚；可设警报） | 有 | 绘图栏「锚定 VWAP」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 同；放得上、点得中、拖得动，设置窗（输入、样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/ |
 | 61 | Fixed range volume profile | 固定区间成交量分布（两个锚点；回放模式下不可用） | 有 | 绘图栏「预测 · 成交量 · 区间 › 固定范围成交量分布」：点两个锚点，两锚点之间的柱合成分布，从左锚点往右画横向柱与 POC 线；选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗输入页（行布局、行大小、成交量、价值区成交量、向右延长）与样式页（柱色、价值区色、POC / VAH / VAL / 动态 POC / 动态价值区的线、直方图框）；存进工作区 | — | https://www.tradingview.com/support/solutions/43000707985-fixed-range-volume-profile-drawing-tool/ |
 | 62 | Anchored volume profile | 锚定成交量分布（从锚点到最新K线） | 有 | 绘图栏「预测 · 成交量 · 区间 › 锚定成交量分布」：点一个锚点，从锚点到最新一根合成分布，默认从右边画；选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗输入页与样式页同固定范围（没有向右延长）；存进工作区 | — | https://www.tradingview.com/support/solutions/43000707989-anchored-volume-profile-drawing-tool/ |
 | 63 | Price range | 价格区间测量（可加文字） | 有 | 绘图栏「测量 › 价格范围」：两点落下后标出价差与百分比，可选中、拖锚点或整体移动、Delete 删、Esc 取消；样式设置另见 #840 | [#840] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
@@ -565,51 +565,51 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 66 | Brush | 画笔（自由绘制） | 部分 | 绘图栏「形状」组，按住拖动画；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000516987-brush-drawing-tool/ |
-| 67 | Highlighter | 荧光笔（半透明粗笔） | 部分 | 绘图栏「形状」组，按住拖动画；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000791735-highlighter-drawing-tool/ |
-| 68 | Arrow | 箭头线（库把它放在 Trend tools） | 部分 | 绘图栏「形状 › 箭头」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518134-arrow-drawing-tool/ |
-| 69 | Arrow marker | 箭头标记 | 部分 | 绘图栏「形状 › 箭头标记」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791736-arrow-marker-drawing-tool/ |
+| 66 | Brush | 画笔（自由绘制） | 有 | 绘图栏「形状」组，按住拖动画；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | — | https://www.tradingview.com/support/solutions/43000516987-brush-drawing-tool/ |
+| 67 | Highlighter | 荧光笔（半透明粗笔） | 有 | 绘图栏「形状」组，按住拖动画；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | — | https://www.tradingview.com/support/solutions/43000791735-highlighter-drawing-tool/ |
+| 68 | Arrow | 箭头线（库把它放在 Trend tools） | 有 | 绘图栏「形状 › 箭头」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518134-arrow-drawing-tool/ |
+| 69 | Arrow marker | 箭头标记 | 有 | 绘图栏「形状 › 箭头标记」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000791736-arrow-marker-drawing-tool/ |
 | 70 | Arrow mark up | 上箭头标（帮助中心合为 "Arrow marks"） | 有 | 绘图栏「标记 › 上箭头标记」：单击落点，箭尖在落点、箭身朝反方向；可设颜色与文字（文字框在箭身一侧）；选中、拖动、Delete 删 | — | https://www.tradingview.com/support/solutions/43000518087-arrow-marks-drawing-tools/ |
 | 71 | Arrow mark down | 下箭头标（同上） | 有 | 绘图栏「标记 › 下箭头标记」：单击落点，箭尖在落点、箭身朝反方向；可设颜色与文字（文字框在箭身一侧）；选中、拖动、Delete 删 | — | https://www.tradingview.com/support/solutions/43000518087-arrow-marks-drawing-tools/ |
 | 72 | Arrow mark left | 左箭头标（同上） | 有 | 绘图栏「标记 › 左箭头标记」：单击落点，箭尖在落点、箭身朝反方向；可设颜色与文字（文字框在箭身一侧）；选中、拖动、Delete 删 | — | https://www.tradingview.com/support/solutions/43000518087-arrow-marks-drawing-tools/ |
 | 73 | Arrow mark right | 右箭头标（同上） | 有 | 绘图栏「标记 › 右箭头标记」：单击落点，箭尖在落点、箭身朝反方向；可设颜色与文字（文字框在箭身一侧）；选中、拖动、Delete 删 | — | https://www.tradingview.com/support/solutions/43000518087-arrow-marks-drawing-tools/ |
-| 74 | Rectangle | 矩形（Alt+Shift+R；可设警报（进入/离开/在内/在外）） | 部分 | 绘图栏「矩形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+Shift+R 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516984-rectangle-drawing-tool/ |
-| 75 | Rotated rectangle | 旋转矩形 | 部分 | 绘图栏「形状 › 旋转矩形」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791738-rotated-rectangle-drawing-tool/ |
-| 76 | Path | 路径（多段折线加箭头） | 部分 | 绘图栏「形状」组，逐点单击、双击结束；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000791739-path-drawing-tool/ |
-| 77 | Circle | 圆（可在里面写字） | 部分 | 绘图栏「形状 › 圆」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000662172-circle-drawing-tool/ |
-| 78 | Ellipse | 椭圆（可在里面写字） | 部分 | 绘图栏「椭圆」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516988-ellipse-drawing-tool/ |
-| 79 | Polyline | 多边形 | 部分 | 绘图栏「形状」组，逐点单击、双击结束；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000516986-polyline-drawing-tool/ |
-| 80 | Triangle | 三角形 | 部分 | 绘图栏「三角形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516814-triangle-drawing-tool/ |
-| 81 | Arc | 弧 | 部分 | 绘图栏「形状 › 弧」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516989-arc-drawing-tool/ |
-| 82 | Curve | 曲线 | 部分 | 绘图栏「形状 › 曲线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791740-curve-and-double-curve-drawing-tools/ |
-| 83 | Double curve | 双曲线 | 部分 | 绘图栏「形状 › 双曲线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791740-curve-and-double-curve-drawing-tools/ |
+| 74 | Rectangle | 矩形（Alt+Shift+R；可设警报（进入/离开/在内/在外）） | 有 | 绘图栏「矩形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+Shift+R 同；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000516984-rectangle-drawing-tool/ |
+| 75 | Rotated rectangle | 旋转矩形 | 有 | 绘图栏「形状 › 旋转矩形」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000791738-rotated-rectangle-drawing-tool/ |
+| 76 | Path | 路径（多段折线加箭头） | 有 | 绘图栏「形状」组，逐点单击、双击结束；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | — | https://www.tradingview.com/support/solutions/43000791739-path-drawing-tool/ |
+| 77 | Circle | 圆（可在里面写字） | 有 | 绘图栏「形状 › 圆」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000662172-circle-drawing-tool/ |
+| 78 | Ellipse | 椭圆（可在里面写字） | 有 | 绘图栏「椭圆」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、文字、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000516988-ellipse-drawing-tool/ |
+| 79 | Polyline | 多边形 | 有 | 绘图栏「形状」组，逐点单击、双击结束；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | — | https://www.tradingview.com/support/solutions/43000516986-polyline-drawing-tool/ |
+| 80 | Triangle | 三角形 | 有 | 绘图栏「三角形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000516814-triangle-drawing-tool/ |
+| 81 | Arc | 弧 | 有 | 绘图栏「形状 › 弧」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000516989-arc-drawing-tool/ |
+| 82 | Curve | 曲线 | 有 | 绘图栏「形状 › 曲线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000791740-curve-and-double-curve-drawing-tools/ |
+| 83 | Double curve | 双曲线 | 有 | 绘图栏「形状 › 双曲线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000791740-curve-and-double-curve-drawing-tools/ |
 
 ### 3.7 Annotation tools（标注工具）
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 84 | Text | 文字 | 部分 | 绘图栏「文本」能放默认文字（还没有文字编辑器）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#689] | https://www.tradingview.com/support/solutions/43000516983-text-drawing-tool/ |
+| 84 | Text | 文字 | 有 | 绘图栏「文本」能放文字（放下后的文字编辑这次没验）；放得上、点得中、拖得动，设置窗（文字、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#689] | https://www.tradingview.com/support/solutions/43000516983-text-drawing-tool/ |
 | 85 | Anchored text | 锚定文字（固定在屏幕位置）（只在库 v27 列表出现） | 有 | 文字、图钉、表格的右键菜单与编辑条「更多」里有「锚定到窗格」（勾选开关）：锚定后平移、缩放图表它留在窗格同一位置，再点一次回到时间价格点 | — | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |
-| 86 | Note | 便签 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000737571-note-drawing-tool/ |
+| 86 | Note | 便签 | 有 | 绘图栏「文本 › 注释」；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#689] | https://www.tradingview.com/support/solutions/43000737571-note-drawing-tool/ |
 | 87 | Anchored note | 锚定便签（库） | 没有 | — | [#689] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 88 | Price note | 价格便签 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791741-price-note-drawing-tool/ |
-| 89 | Pin | 图钉 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791743-pin-drawing-tool/ |
-| 90 | Table | 表格（在图上画表格） | 没有 | — | [#911] | https://www.tradingview.com/support/solutions/43000744162-table-drawing-tool/ |
-| 91 | Callout | 标注气泡 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000516978-callout-drawing-tool/ |
-| 92 | Comment | 评论气泡 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000516981-comment-drawing-tool/ |
-| 93 | Price label | 价格标签 | 部分 | 绘图栏「标签 · 高亮 › 价格标签」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518083-price-label-drawing-tool/ |
-| 94 | Signpost | 路标 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791744-signpost-drawing-tool/ |
-| 95 | Flag mark | 旗标 | 部分 | 绘图栏「标签 · 高亮 › 旗帜标记」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518085-flag-mark-drawing-tool/ |
-| 96 | Image | 插入图片 | 没有 | — | [#911] | https://www.tradingview.com/support/solutions/43000632957/ |
+| 88 | Price note | 价格便签 | 有 | 绘图栏「文本 › 价格注释」；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#689] | https://www.tradingview.com/support/solutions/43000791741-price-note-drawing-tool/ |
+| 89 | Pin | 图钉 | 有 | 绘图栏「文本 › 图钉」；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#689] | https://www.tradingview.com/support/solutions/43000791743-pin-drawing-tool/ |
+| 90 | Table | 表格（在图上画表格） | 有 | 绘图栏「文本 › 表格」；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#911] | https://www.tradingview.com/support/solutions/43000744162-table-drawing-tool/ |
+| 91 | Callout | 标注气泡 | 有 | 绘图栏「文本 › 标注」；放得上、点得中、拖得动，设置窗（文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#689] | https://www.tradingview.com/support/solutions/43000516978-callout-drawing-tool/ |
+| 92 | Comment | 评论气泡 | 有 | 绘图栏「文本 › 评论」；放得上、点得中、拖得动，设置窗（文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#689] | https://www.tradingview.com/support/solutions/43000516981-comment-drawing-tool/ |
+| 93 | Price label | 价格标签 | 有 | 绘图栏「标签 · 高亮 › 价格标签」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518083-price-label-drawing-tool/ |
+| 94 | Signpost | 路标 | 有 | 绘图栏「文本 › 指示牌」；放得上、点得中、拖得动，设置窗（样式、文字、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#689] | https://www.tradingview.com/support/solutions/43000791744-signpost-drawing-tool/ |
+| 95 | Flag mark | 旗标 | 有 | 绘图栏「标签 · 高亮 › 旗帜标记」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；放得上、点得中、拖得动，设置窗（样式、坐标、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#840] | https://www.tradingview.com/support/solutions/43000518085-flag-mark-drawing-tool/ |
+| 96 | Image | 插入图片 | 有 | 绘图栏「文本 › 图片」；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#911] | https://www.tradingview.com/support/solutions/43000632957/ |
 | 97 | X posts and ideas | 粘贴 X 帖子/观点（粘贴链接即在图上生成卡片） | 没有 | 建议不做：社交平台卡片，跟交易分析无关 | [#171] | https://www.tradingview.com/support/solutions/43000662394-how-to-paste-x-posts-or-ideas-onto-the-chart/ |
 
 ### 3.8 Icons / Emojis / Stickers（图标、表情、贴纸）
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 98 | Icons | 图标 | 没有 | — | [#690] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
-| 99 | Emojis | 表情（库：基于 Twemoji v13.0） | 没有 | — | [#690] | https://www.tradingview.com/support/solutions/43000662396-how-to-chart-with-emojis/ |
-| 100 | Stickers | 贴纸（库） | 没有 | — | [#690] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 98 | Icons | 图标 | 有 | 绘图栏「图标与表情 › 图标」；放得上、点得中、拖得动，设置窗（样式、可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#690] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
+| 99 | Emojis | 表情（库：基于 Twemoji v13.0） | 有 | 绘图栏「图标与表情 › 表情」；放得上、点得中、拖得动，设置窗（可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#690] | https://www.tradingview.com/support/solutions/43000662396-how-to-chart-with-emojis/ |
+| 100 | Stickers | 贴纸（库） | 有 | 绘图栏「图标与表情 › 贴图」；放得上、点得中、拖得动，设置窗（可见性）改一项生效（2026-11-30 在应用里逐个点过（#2458）） | [#690] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 
 ### 3.9 工具栏上的辅助功能
 
@@ -620,18 +620,18 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 103 | Strong magnet | 强磁吸（无论多远，点都吸到K线 OHLC） | 有 | 绘图栏「磁吸 › 强」、设置 › 绘图「磁吸」：十字线横线、绘图的落点和拖锚点一律吸到指着那根柱最近的开高低收；Shift 在落了第一个点后临时关，Ctrl 反转 | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 104 | Weak magnet | 弱磁吸（只在靠近 OHLC 时吸附） | 有 | 绘图栏「磁吸 › 弱」：十字线横线离开高低收不到 10px 才吸；绘图的落点和拖锚点不到「磁吸范围」（设置 › 绘图，10–100px，默认 50）才吸（TradingView 没公布距离，这两个数是我们定的） | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 105 | Snap to indicators | 吸附到指标线（磁吸菜单里的开关） | 有 | 设置 › 绘图「吸附到指标」（默认关，磁吸为弱或强时可开）：画图的落点和拖锚点也吸主图上叠加的均线、布林带轨、VWAP 等在那根 K 线的值（副图指标不算），十字线不变；开关在设置页，不在绘图栏的磁吸菜单里 | — | https://www.tradingview.com/blog/en/magnet-snaps-to-indicators-instantly-50979/ |
-| 106 | Keep drawing (Stay in drawing mode) | 连续绘制（画完不退出工具） | 没有 | 有入口：绘图栏「保持绘图模式」、双击工具常驻 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 107 | Lock all drawings | 锁定全部画图 | 没有 | 有入口：绘图栏「锁定全部绘图」 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 108 | Hide drawings | 隐藏全部画图（Ctrl+Alt+H） | 没有 | 有入口：隐藏菜单「隐藏绘图」；没有绘图可隐藏 | [#691] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
+| 106 | Keep drawing (Stay in drawing mode) | 连续绘制（画完不退出工具） | 有 | 绘图栏「保持绘图模式」开着，画完一条趋势线工具还拿着，接着画第二条；双击工具常驻（2026-11-30 在应用里逐个点过（#2458）） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 107 | Lock all drawings | 锁定全部画图 | 有 | 绘图栏「锁定全部绘图」开着，按住线身拖，绘图不动（2026-11-30 在应用里逐个点过（#2458）） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 108 | Hide drawings | 隐藏全部画图（Ctrl+Alt+H） | 有 | 隐藏菜单「隐藏绘图」：图上的绘图不画、点不中，再点一次恢复（2026-11-30 在应用里逐个点过（#2458）） | [#691] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 109 | Hide indicators | 隐藏全部指标（Hide 菜单） | 有 | 隐藏菜单 / 绘图栏眼睛「隐藏指标」（hideIndicators：指标不算不画、图例收起） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 | 110 | Hide positions & orders | 隐藏仓位与订单（Hide 菜单（交易相关）） | 等后端 | 要账户的持仓与订单 | [#841] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 111 | Hide all | 全部隐藏（Hide 菜单） | 部分 | 隐藏菜单「全部隐藏」（Ctrl+Alt+H）：只有指标真被隐藏，绘图未实装 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
+| 111 | Hide all | 全部隐藏（Hide 菜单） | 有 | 隐藏菜单「全部隐藏」（Ctrl+Alt+H）：指标与绘图一起藏，绘图点不中（2026-11-30 在应用里逐个点过（#2458）） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 | 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 没有 | 没有绘图 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 没有 | 有入口：联动组菜单「组内同步：绘图」（标「有绘图后生效」） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 114 | Sync drawings globally | 全局同步画图（所有布局里同品种的图都显示；关掉会删除其他布局里的该品种画图） | 没有 | — | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 115 | Remove drawings | 删除全部画图（Remove 菜单） | 没有 | 有入口：绘图栏「清除 › 删除全部绘图」置灰；图上右键的「删除 N 个绘图」要等绘图画得出来才有 | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 115 | Remove drawings | 删除全部画图（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部绘图」（锁定全部绘图时置灰）删掉这张图的全部绘图；图上右键另有「删除 N 个绘图」（2026-11-30 在应用里逐个点过（#2458）） | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 116 | Remove indicators | 删除全部指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部指标」（clearLayers，比较品种一起删）、图上右键「删除 N 个指标」（只删指标，比较品种不算、留着；没有指标时这一项不出现） | — | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 117 | Remove drawings & indicators | 删除画图和指标（Remove 菜单） | 部分 | 只能分别删；没有合并的一项，绘图未实装 | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 117 | Remove drawings & indicators | 删除画图和指标（Remove 菜单） | 部分 | 「清除」里「删除全部绘图」「删除全部指标」两项分别删，没有合并的一项（2026-11-30 在应用里逐个点过（#2458）） | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 118 | Favorite drawings toolbar | 收藏画图工具栏（点工具旁的星标收藏；可拖动的浮动工具条） | 部分 | 绘图栏组菜单点星收藏，「收藏条」列出并点选（ChartBody.tsx FavoritesStrip）；工具本身画不了，条不能拖 | [#912] | https://www.tradingview.com/support/solutions/43000662392/ |
 | 119 | Show/hide drawing toolbar | 显示/隐藏左侧工具栏（库：全屏时默认隐藏） | 有 | 工具条「绘制对象」开关绘图栏；栏底「收起」；设置 › 绘图「显示绘图栏」 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 
@@ -639,10 +639,10 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 120 | Settings → Style | 样式页（颜色、粗细、线型、延长、背景等，按工具而异） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
-| 121 | Settings → Text | 文字页（圆、椭圆、区间工具、通道都能加文字） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000710744-how-to-add-text-to-channel-drawing-tools/ |
-| 122 | Settings → Coordinates | 坐标页（用 K线序号加价格精确定位每个点） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
-| 123 | Settings → Visibility | 按周期显示（选择在哪些周期上显示） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000484410-how-to-set-drawing-visibility-on-different-intervals/ |
+| 120 | Settings → Style | 样式页（颜色、粗细、线型、延长、背景等，按工具而异） | 有 | 绘图的设置窗都有「样式」页（颜色、线宽、线型、背景等按工具而异）；66 个工具在样式页改一项、确定后生效（2026-11-30 在应用里逐个点过（#2458）） | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
+| 121 | Settings → Text | 文字页（圆、椭圆、区间工具、通道都能加文字） | 部分 | 趋势线、射线、矩形、圆、椭圆、通道、箭头、便签等的设置窗有「文字」页；这次只核了页在，没逐个改字 | [#692] | https://www.tradingview.com/support/solutions/43000710744-how-to-add-text-to-channel-drawing-tools/ |
+| 122 | Settings → Coordinates | 坐标页（用 K线序号加价格精确定位每个点） | 部分 | 大多数绘图的设置窗有「坐标」页；这次只核了页在，没逐个改坐标 | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
+| 123 | Settings → Visibility | 按周期显示（选择在哪些周期上显示） | 有 | 绘图的设置窗都有「可见性」页，按逐笔、秒、分钟、小时、日、周、月勾选并设范围；改一项、确定后生效（2026-11-30 在应用里逐个点过（#2458）） | [#692] | https://www.tradingview.com/support/solutions/43000484410-how-to-set-drawing-visibility-on-different-intervals/ |
 | 124 | Floating drawing toolbar | 浮动编辑条（选中后出现；可批量改颜色、线宽、边框、图层顺序、字体颜色） | 有 | 选中画图后图上方出现编辑条（模板、颜色、线宽、线型、字号、设置、锁定、隐藏、删除、更多）；能拖到别处，位置记在偏好；多选时只留选中的全都有的样式按钮 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
 | 125 | Drawing templates | 画图模板（保存样式；一次套用到多个同类工具（库：只有 Trading Platform 有）） | 部分 | 编辑条「模板」：保存绘图模板、套用、恢复默认、删除，按工具种类存进个人偏好；没有多选后一次套用到几个同类绘图（多选批量改没做） | [#694] | https://www.tradingview.com/support/solutions/43000677801-how-to-apply-a-template-to-several-tools-of-the-same-type-at-once/ |
 | 126 | Multi-select | 多选（Ctrl/Cmd 逐个点，或按住拖框选） | 有 | Shift / Ctrl 点选加选减选；按住 Ctrl / Cmd 在空白处拖框，框住的加进选中；多选整组拖动、Delete 批量删 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
