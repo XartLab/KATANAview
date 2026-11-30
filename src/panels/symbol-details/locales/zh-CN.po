@@ -36,6 +36,10 @@ msgid "30 日均量 {averageText}"
 msgstr "30 日均量 {averageText}"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "52 周"
+msgstr "52 周"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "6 个月"
 msgstr "6 个月"
 
@@ -57,8 +61,16 @@ msgid "五档盘口"
 msgstr "五档盘口"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "今天没有涨停"
+msgstr "今天没有涨停"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "今年以来"
 msgstr "今年以来"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "价格区间"
+msgstr "价格区间"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "关键统计"
@@ -92,6 +104,10 @@ msgstr "封单额"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "市值、财报要基本面数据，还没有数据源"
 msgstr "市值、财报要基本面数据，还没有数据源"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "当日"
+msgstr "当日"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "总市值"
@@ -137,9 +153,17 @@ msgstr "正在取五档…"
 msgid "正在取日 K…"
 msgstr "正在取日 K…"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "正在取涨停原因…"
+msgstr "正在取涨停原因…"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
 msgstr "没在涨停或跌停价上"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "没有涨停原因"
+msgstr "没有涨停原因"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "流通市值"
@@ -148,6 +172,10 @@ msgstr "流通市值"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "涨停"
 msgstr "涨停"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "涨停与题材"
+msgstr "涨停与题材"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "现价在{board}价上，盘口里没看到封单：不下结论"
@@ -200,3 +228,12 @@ msgstr "选择一个品种看它的行情摘要"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "量比"
 msgstr "量比"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "题材"
+msgstr "题材"
+
+#. placeholder {0}: clock(info.row.firstSealedAt)
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "首封 {0}"
+msgstr "首封 {0}"

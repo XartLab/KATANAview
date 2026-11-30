@@ -19,13 +19,14 @@ import { usePanelHost } from '../kit/host'
 import { symbolCode, symbolTip } from '../kit/symbol-identity'
 import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market-status'
 import { formatCompact } from '@katana-ui/react/quant'
+import { RangeBar } from '@katana-ui/react'
 import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { useMarketStatus } from '../kit/use-market-status'
 import { formatChange, formatPrice, limitOf, tickOf } from '../kit/watchlist-model'
 import { missingReason } from '../kit/missing-reason'
-import { useCnColumns } from '../kit/use-cn-columns'
+import { useCnColumns, useCnLimitUpInfo, type CnLimitUpInfo } from '../kit/use-cn-columns'
 import type { CnFields } from '../kit/watchlist-model'
 import type { DataSource } from '../../connections/source-types'
 import { ASHARE_VENUES, isAshareStock, sealOf, type Book } from './symbol-details-model'
@@ -35,6 +36,7 @@ import {
   PERIODS,
   performanceOf,
   priceChange,
+  priceRanges,
   volumeVersusAverage,
   type Period,
   type VolumeBar,
@@ -81,6 +83,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const ashare = ASHARE_VENUES.includes(instrument.venue)
   const stock = isAshareStock(instrument)
   const cn = useCnColumns({ snapshot: stock, limitUp: false })
+  const limitUp = useCnLimitUpInfo(symbol, stock)
 
   return (
     <div className="kc-sd" data-symbol={symbol}>
@@ -106,6 +109,8 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         </div>
       )}
       <VolumeSection daily={daily} />
+      <RangeSection daily={daily} last={quote?.last} precision={instrument.precision} />
+      {stock && <LimitUpSection info={limitUp} />}
       {ashare && (
         <DepthSection
           feed={feed}
@@ -224,6 +229,86 @@ function VolumeSection({ daily }: { daily: DailyBars }) {
       ) : (
         <p className="kc-sd-empty" data-state={daily.state}>
           {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
+        </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * 价格区间（#2468）：当日与 52 周两根条，现价是条上的游标。照 TradingView 品种详情的同名两条（2026-11-30 读）。
+ * 现价跑到区间外（日 K 还没并进这一笔）时条按现价撑开，不把游标画到条外。
+ */
+function RangeSection({ daily, last, precision }: { daily: DailyBars; last: number | undefined; precision: number }) {
+  const { t } = useLingui()
+  const ranges = daily.state === 'ready' ? priceRanges(daily.bars) : null
+  const format = (value: number) => formatPrice(value, precision)
+  return (
+    <section className="kc-sd-section" aria-label={t`价格区间`}>
+      <h4>{t`价格区间`}</h4>
+      {ranges && last !== undefined ? (
+        <div className="kc-sd-ranges">
+          {(
+            [
+              [t`当日`, ranges.day],
+              [t`52 周`, ranges.year],
+            ] as const
+          ).map(([label, range]) => (
+            <div className="kc-sd-range" key={label}>
+              <span className="kc-sd-range-name">{label}</span>
+              <RangeBar
+                label={label}
+                low={Math.min(range.low, last)}
+                high={Math.max(range.high, last)}
+                value={last}
+                format={format}
+                marker="triangle"
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="kc-sd-empty" data-state={daily.state}>
+          {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** 涨停与题材（#2468，A 股股票才有）：今天涨停的写几天几板、首封时刻与涨停原因；表里没有它就是今天没有涨停；取不到写原因。 */
+function LimitUpSection({ info }: { info: CnLimitUpInfo }) {
+  const { t } = useLingui()
+  // 首封时刻按交易所时间写（A 股只有北京时间一个时区），跟涨停池、梯队里的「首封」一个口径，不跟显示时区走。
+  const clock = (at: number) =>
+    new Intl.DateTimeFormat('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'Asia/Shanghai',
+    }).format(at)
+  return (
+    <section className="kc-sd-section" aria-label={t`涨停与题材`} data-testid="sd-limit-up">
+      <h4>{t`涨停与题材`}</h4>
+      {info.status === 'ready' && info.row ? (
+        <div className="kc-sd-limit">
+          <p className="kc-sd-limit-head">
+            {info.row.streakLabel && <span className="kc-sd-limit-streak">{info.row.streakLabel}</span>}
+            {info.row.firstSealedAt !== null && <span>{t`首封 ${clock(info.row.firstSealedAt)}`}</span>}
+          </p>
+          {info.row.reasons ? (
+            <ul className="kc-sd-themes" aria-label={t`题材`}>
+              {info.row.reasons.split('+').map((theme) => (
+                <li key={theme}>{theme}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="kc-sd-empty">{t`没有涨停原因`}</p>
+          )}
+        </div>
+      ) : (
+        <p className="kc-sd-empty" data-state={info.status}>
+          {info.status === 'unavailable' ? info.reason : info.status === 'ready' ? t`今天没有涨停` : t`正在取涨停原因…`}
         </p>
       )}
     </section>
