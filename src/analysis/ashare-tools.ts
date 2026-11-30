@@ -3,7 +3,15 @@ import { t } from '@lingui/core/macro'
 import { i18n } from '../i18n/i18n'
 import type { AnalysisDefinition, Intent } from './definition'
 import { CN_PENDING, pendingDefinition } from './cn-pending'
-import { cnBoardMembers, cnNewHigh, cnPeriodRank, cnRps, cnSentimentHistory, cnSinaBoards } from './history-tools'
+import {
+  cnBoardMembers,
+  cnNewHigh,
+  cnPeriodRank,
+  cnRps,
+  cnSentimentHistory,
+  cnSimilarDays,
+  cnSinaBoards,
+} from './history-tools'
 import {
   cnAnnouncements,
   cnAuction,
@@ -2214,6 +2222,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`情绪走势`,
     () => t`每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因`,
     cnSentimentHistory,
+  ),
+  tool(
+    'cn-similar-days',
+    () => t`历史上类似的日子`,
+    () => t`拿当天的封板率、涨停家数等一个指标，找存档里接近的交易日，看它们的下一个交易日怎么走；点日期翻到那一天`,
+    cnSimilarDays,
   ),
   tool(
     'cn-period-rank',

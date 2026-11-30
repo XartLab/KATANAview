@@ -2897,6 +2897,11 @@ msgstr "KATANA 内置分析工具 · 当天收盘创 100 个交易日新高的�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-similar-days.reference"
+msgstr "KATANA 内置分析工具 · 当天的一个情绪指标在存档里接近的交易日，与它们次日的涨停、炸板、溢价（KATANA 自有）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-fear-greed.reference"
 msgstr "KATANA 内置分析工具 · 情绪总分当恐贪读数，带档位与六个维度（口径照 tick-stock-panel）"
 
@@ -4701,6 +4706,18 @@ msgstr "今天封住的票按首次封板时刻分到半小时一档，看资金
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 msgstr "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 
+#: src/analysis/history-tools.ts
+msgid "今天的值 ±10%"
+msgstr "今天的值 ±10%"
+
+#: src/analysis/history-tools.ts
+msgid "今天的值 ±20%"
+msgstr "今天的值 ±20%"
+
+#: src/analysis/history-tools.ts
+msgid "今天的值 ±30%"
+msgstr "今天的值 ±30%"
+
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "今年以来"
 msgstr "今年以来"
@@ -6493,6 +6510,16 @@ msgstr "卸载"
 msgid "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
 msgstr "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+msgid "历史上类似的日子"
+msgstr "历史上类似的日子"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-similar-days.title"
+msgstr "历史上类似的日子"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "历史值"
 msgstr "历史值"
@@ -7884,6 +7911,10 @@ msgstr "多头前 20"
 msgid "多头增减"
 msgstr "多头增减"
 
+#: src/analysis/history-tools.ts
+msgid "多接近算类似"
+msgstr "多接近算类似"
+
 #: src/analysis/board.ts
 msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
 msgstr "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
@@ -7980,6 +8011,10 @@ msgstr "存为模板"
 #: src/shell/App.tsx
 msgid "存为模板…"
 msgstr "存为模板…"
+
+#: src/analysis/history-tools.ts
+msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
+msgstr "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "它永远不能下单、读账户、读密钥。"
@@ -9421,6 +9456,10 @@ msgstr "当前聚焦的面板"
 msgid "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
 msgstr "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
 
+#: src/analysis/history-tools.ts
+msgid "当天封板率"
+msgstr "当天封板率"
+
 #: src/analysis/ashare-tools.ts
 msgid "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
 msgstr "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
@@ -9429,9 +9468,17 @@ msgstr "当天收盘创 100 个交易日新高的票，由本机存的全市场�
 msgid "当天收阳"
 msgstr "当天收阳"
 
+#: src/analysis/history-tools.ts
+msgid "当天涨停"
+msgstr "当天涨停"
+
 #: src/analysis/ashare-tools.ts
 msgid "当天涨停按题材归并成卡：涨停多的在前，卡里是成员（首封早到晚、几天几板）与催化一句，悬停成员看涨停原因，点成员联动"
 msgstr "当天涨停按题材归并成卡：涨停多的在前，卡里是成员（首封早到晚、几天几板）与催化一句，悬停成员看涨停原因，点成员联动"
+
+#: src/analysis/history-tools.ts
+msgid "当天炸板"
+msgstr "当天炸板"
 
 #: src/analysis/board.ts
 msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
@@ -9986,9 +10033,17 @@ msgstr "拒绝"
 msgid "service.okx.trade.noMarkPrice"
 msgstr "拿不到 {ref} 的标记价，算不出风险：已经开始订阅，稍等一下再下"
 
+#: src/analysis/ashare-tools.ts
+msgid "拿当天的封板率、涨停家数等一个指标，找存档里接近的交易日，看它们的下一个交易日怎么走；点日期翻到那一天"
+msgstr "拿当天的封板率、涨停家数等一个指标，找存档里接近的交易日，看它们的下一个交易日怎么走；点日期翻到那一天"
+
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
 msgstr "拿得到的时刻"
+
+#: src/analysis/history-tools.ts
+msgid "拿联动的交易日（没选是最近一个已收盘的）的一个指标，到本机按日存的情绪数据里找这个指标落在它 ± 容差以内的交易日，按接近程度排；点日期把同组的工具翻到那一天。次日打板溢价是下一个交易日「昨日涨停今日涨幅」的平均。样本只有存档里有的日子：涨停、炸板、封板率上游只留约 30 个交易日，更早的没有；样本少时均值没有统计意义，照实看第一个读数。这是统计，不是预测。"
+msgstr "拿联动的交易日（没选是最近一个已收盘的）的一个指标，到本机按日存的情绪数据里找这个指标落在它 ± 容差以内的交易日，按接近程度排；点日期把同组的工具翻到那一天。次日打板溢价是下一个交易日「昨日涨停今日涨幅」的平均。样本只有存档里有的日子：涨停、炸板、封板率上游只留约 30 个交易日，更早的没有；样本少时均值没有统计意义，照实看第一个读数。这是统计，不是预测。"
 
 #: src/agent/ops.ts
 msgid "拿起绘图工具 {tool}"
@@ -10059,6 +10114,10 @@ msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 #: src/shell/SoundSettingsPage.tsx
 msgid "按事件"
 msgstr "按事件"
+
+#: src/analysis/history-tools.ts
+msgid "按什么找"
+msgstr "按什么找"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -11084,6 +11143,10 @@ msgstr "昨日涨停今天平均 {0}，翻红率 {1}；首板晋级率 {2}。"
 #: src/connections/dataset-names.ts
 msgid "昨日涨停今日平均涨幅"
 msgstr "昨日涨停今日平均涨幅"
+
+#: src/analysis/history-tools.ts
+msgid "昨日涨停今日涨幅"
+msgstr "昨日涨停今日涨幅"
 
 #: src/connections/dataset-names.ts
 msgid "昨日涨停今日表现"
@@ -12112,6 +12175,38 @@ msgstr "模板要有 name 和 layout"
 #: src/analysis/ashare-tools.ts
 msgid "次序"
 msgstr "次序"
+
+#: src/analysis/history-tools.ts
+msgid "次日封板率"
+msgstr "次日封板率"
+
+#: src/analysis/history-tools.ts
+msgid "次日封板率（均值）"
+msgstr "次日封板率（均值）"
+
+#: src/analysis/history-tools.ts
+msgid "次日打板溢价"
+msgstr "次日打板溢价"
+
+#: src/analysis/history-tools.ts
+msgid "次日打板溢价（均值）"
+msgstr "次日打板溢价（均值）"
+
+#: src/analysis/history-tools.ts
+msgid "次日涨停"
+msgstr "次日涨停"
+
+#: src/analysis/history-tools.ts
+msgid "次日涨停（均值）"
+msgstr "次日涨停（均值）"
+
+#: src/analysis/history-tools.ts
+msgid "次日炸板"
+msgstr "次日炸板"
+
+#: src/analysis/history-tools.ts
+msgid "次日炸板（均值）"
+msgstr "次日炸板（均值）"
 
 #: src/analysis/premarket-tools.ts
 msgid "欧非"
@@ -14216,6 +14311,10 @@ msgstr "管理连接…"
 #: src/shell/ConnectionsDialog.tsx
 msgid "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
 msgstr "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
+
+#: src/analysis/history-tools.ts
+msgid "类似的日子"
+msgstr "类似的日子"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx

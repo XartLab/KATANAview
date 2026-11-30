@@ -44,6 +44,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-market-strip': meta('market'),
   'cn-intraday': meta('market'),
   'cn-sentiment-history': meta('market'),
+  'cn-similar-days': meta('market', { w: 20, h: 12 }),
   'cn-fear-greed': meta('market', { w: 14, h: 12 }),
   'cn-limit-ladder': meta('limit', { w: 16, h: 11 }),
   'cn-ladder-groups': meta('limit', { w: 16, h: 11 }),

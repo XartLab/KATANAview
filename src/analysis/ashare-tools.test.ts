@@ -64,6 +64,7 @@ describe('A 股的内置工具', () => {
       'cn-reminders',
       'cn-auction',
       'cn-sentiment-history',
+      'cn-similar-days',
       'cn-period-rank',
       'cn-rps',
       'cn-new-high',
@@ -415,6 +416,47 @@ describe('A 股的内置工具', () => {
     expect(holdings.length).toBe(2)
     expect(holdings[0].symbol).toMatch(/^\d{6}\.(XSHG|XSHE)$/)
   })
+
+  it(
+    '历史上类似的日子：只列指标落在当天的值 ± 容差以内的交易日，都带下一个交易日的数；读数是这些行另算的；容差放宽行不变少',
+    { timeout: 20_000 },
+    async () => {
+      const { surface, context, component } = open('cn-similar-days')
+      const within = (rows: readonly Row[], band: number) =>
+        rows.every(
+          (row) => Math.abs(Number(row.m) - Number(row.ref)) <= (Math.abs(Number(row.ref)) * band) / 100 + 1e-12,
+        )
+      const narrow = await table(context, component('table').rows, (got) => got.length > 0)
+      expect(within(narrow, 20)).toBe(true)
+      // 当天自己不在表里；每一行都有下一个交易日，且晚于这一行。
+      expect(narrow.every((row) => row.date !== row.today)).toBe(true)
+      expect(narrow.every((row) => String(row.nextDate) > String(row.date))).toBe(true)
+      // 按封板率找：m 就是这一行的封板率。
+      expect(narrow.every((row) => row.m === row.sealRate)).toBe(true)
+      expect(await resolve<number>(context, component('days').value, (got) => got === narrow.length)).toBe(
+        narrow.length,
+      )
+      // 次日缺存档的行（溢价是空的）不进均值，不当成 0。
+      const premiums = narrow.filter((row) => typeof row.nextPremium === 'number').map((row) => Number(row.nextPremium))
+      const mean = premiums.reduce((sum, value) => sum + value, 0) / premiums.length
+      const shown = await resolve<number>(context, component('avgPremium').value, (got) => typeof got === 'number')
+      expect(shown).toBeCloseTo(mean, 10)
+      surface.dataModel.set('/params/band', '30')
+      const wide = await table(
+        context,
+        component('table').rows,
+        (got) => got.length >= narrow.length && within(got, 30),
+      )
+      expect(wide.length).toBeGreaterThanOrEqual(narrow.length)
+      surface.dataModel.set('/params/metric', 'limitUp')
+      const byCount = await table(
+        context,
+        component('table').rows,
+        (got) => got.length > 0 && got[0]!.m === got[0]!.limitUp,
+      )
+      expect(byCount.every((row) => row.m === row.limitUp)).toBe(true)
+    },
+  )
 
   it(
     '行情明细：默认按涨跌幅从高到低；换成交额、换从低到高、只看一个交易所，表跟着变',

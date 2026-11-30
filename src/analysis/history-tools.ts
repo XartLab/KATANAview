@@ -19,6 +19,7 @@ const transform = (input: unknown, steps: unknown[], params?: unknown) => ({
   '@call': 'transform',
   args: { input, steps, ...(params ? { params } : {}) },
 })
+const field = (table: unknown, column: string) => ({ '@call': 'field', args: { table, column } })
 const note = (id: string, text: string) => ({ id, component: 'Text', variant: 'note', text })
 
 /** 板块（交易所分板）的徽标：同 cn.snapshot 的 board 列。 */
@@ -332,6 +333,163 @@ const METRICS: readonly { value: string; label: () => string; expr: string }[] =
 ]
 
 /** 情绪走势：一个交易日一根柱，选曲线与区间；缺存档的日子没有柱，下面的表里那一行写「—」与原因。 */
+/**
+ * 历史上类似的日子（#2491）：读数的「然后呢」。拿今天（联动的交易日）的一个指标，到按日存档里找这个指标跟今天接近的交易日，
+ * 列出它们各自的下一个交易日怎么样（涨停、炸板、封板率、昨日涨停的溢价），上面是这些「次日」的均值。
+ * 「接近」是指标落在今天的值 ± 容差以内，容差由下拉选（今天的值的 10% / 20% / 30%），不是模型；样本数照实写在第一个读数上。
+ * 次日的溢价 = 下一个交易日的「昨日涨停今日涨幅」，就是今天打板的票第二天的平均涨幅。
+ */
+const SIMILAR_METRICS = ['sealRate', 'limitUp', 'broken', 'maxStreak', 'risingShare', 'prevLimitUpChange'] as const
+export const cnSimilarDays = (): AnalysisDefinition => {
+  const pick = SIMILAR_METRICS.map((metric) => `metric === '${metric}' ? datum.${metric}`).join(' : ')
+  const lead = (column: string, as: string) => ({ op: 'lead', field: column, as })
+  const byDate = [{ field: 'date', order: 'ascending' }]
+  // 每一行带上：这一天选的指标（m）、今天的这个指标（ref，最后一行的）、下一个交易日的几列。
+  const base = transform(
+    query('cn.sentimentHistory', { ...DATE, days: 400 }),
+    [
+      { calculate: `${pick} : null`, as: 'm' },
+      {
+        window: [
+          lead('date', 'nextDate'),
+          lead('limitUp', 'nextLimitUp'),
+          lead('broken', 'nextBroken'),
+          lead('sealRate', 'nextSealRate'),
+          lead('prevLimitUpChange', 'nextPremium'),
+          { op: 'last_value', field: 'm', as: 'ref' },
+          { op: 'last_value', field: 'date', as: 'today' },
+        ],
+        sort: byDate,
+        frame: [null, null],
+      },
+    ],
+    { '@path': '/params' },
+  )
+  const similar = transform(
+    base,
+    [
+      { filter: 'datum.date !== datum.today && isValid(datum.m) && isValid(datum.ref) && isValid(datum.nextDate)' },
+      { calculate: 'abs(datum.m - datum.ref)', as: 'gap' },
+      { filter: 'datum.gap <= abs(datum.ref) * toNumber(band) / 100' },
+    ],
+    { '@path': '/params' },
+  )
+  const today = transform(base, [{ filter: 'datum.date === datum.today' }])
+  const summary = transform(similar, [
+    {
+      aggregate: [
+        { op: 'count', as: 'days' },
+        { op: 'mean', field: 'nextLimitUp', as: 'limitUp' },
+        { op: 'mean', field: 'nextBroken', as: 'broken' },
+        { op: 'mean', field: 'nextSealRate', as: 'sealRate' },
+        { op: 'mean', field: 'nextPremium', as: 'premium' },
+      ],
+    },
+  ])
+  const readout = (id: string, label: string, column: string, format: string, extra: object = {}) => ({
+    id,
+    component: 'Readout',
+    label,
+    value: field(summary, column),
+    format,
+    ...extra,
+  })
+  return {
+    title: t`历史上类似的日子`,
+    dataModel: { params: { metric: 'sealRate', band: '20' } },
+    components: [
+      { id: 'root', component: 'Column', children: ['controls', 'now', 'summary', 'table', 'note'] },
+      { id: 'controls', component: 'Row', children: ['metric', 'band'] },
+      {
+        id: 'metric',
+        component: 'Select',
+        label: t`按什么找`,
+        value: { '@path': '/params/metric' },
+        options: [
+          { value: 'sealRate', label: t`封板率` },
+          { value: 'limitUp', label: t`涨停家数` },
+          { value: 'broken', label: t`炸板家数` },
+          { value: 'maxStreak', label: t`最高板` },
+          { value: 'risingShare', label: t`上涨比例` },
+          { value: 'prevLimitUpChange', label: t`昨日涨停今日涨幅` },
+        ],
+      },
+      {
+        id: 'band',
+        component: 'Select',
+        label: t`多接近算类似`,
+        value: { '@path': '/params/band' },
+        options: [
+          { value: '10', label: t`今天的值 ±10%` },
+          { value: '20', label: t`今天的值 ±20%` },
+          { value: '30', label: t`今天的值 ±30%` },
+        ],
+      },
+      {
+        id: 'now',
+        component: 'Row',
+        children: ['nowDate', 'nowSealRate', 'nowLimitUp', 'nowBroken'],
+      },
+      { id: 'nowDate', component: 'Headline', parts: [{ value: field(today, 'date'), format: 'text' }] },
+      {
+        id: 'nowSealRate',
+        component: 'Readout',
+        label: t`当天封板率`,
+        value: field(today, 'sealRate'),
+        format: 'percent',
+        signed: false,
+      },
+      {
+        id: 'nowLimitUp',
+        component: 'Readout',
+        label: t`当天涨停`,
+        value: field(today, 'limitUp'),
+        format: 'number',
+        digits: 0,
+        signed: false,
+      },
+      {
+        id: 'nowBroken',
+        component: 'Readout',
+        label: t`当天炸板`,
+        value: field(today, 'broken'),
+        format: 'number',
+        digits: 0,
+        signed: false,
+      },
+      { id: 'summary', component: 'Row', children: ['days', 'avgPremium', 'avgLimitUp', 'avgBroken', 'avgSealRate'] },
+      readout('days', t`类似的日子`, 'days', 'number', { digits: 0, signed: false }),
+      readout('avgPremium', t`次日打板溢价（均值）`, 'premium', 'percent'),
+      readout('avgLimitUp', t`次日涨停（均值）`, 'limitUp', 'number', { digits: 0, signed: false }),
+      readout('avgBroken', t`次日炸板（均值）`, 'broken', 'number', { digits: 0, signed: false }),
+      readout('avgSealRate', t`次日封板率（均值）`, 'sealRate', 'percent', { signed: false }),
+      {
+        id: 'table',
+        component: 'Table',
+        rows: similar,
+        sortBy: 'gap',
+        descending: false,
+        limit: ROWS.history,
+        empty: t`存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标`,
+        columns: [
+          { key: 'date', label: t`日期`, format: 'text', channel: 'tradeDate' },
+          { key: 'limitUp', label: t`涨停`, format: 'number', digits: 0, signed: false },
+          { key: 'broken', label: t`炸板`, format: 'number', digits: 0, signed: false },
+          { key: 'sealRate', label: t`封板率`, format: 'percent', signed: false },
+          { key: 'nextPremium', label: t`次日打板溢价`, format: 'percent', item: 'centerBar', pin: true },
+          { key: 'nextLimitUp', label: t`次日涨停`, format: 'number', digits: 0, signed: false },
+          { key: 'nextBroken', label: t`次日炸板`, format: 'number', digits: 0, signed: false },
+          { key: 'nextSealRate', label: t`次日封板率`, format: 'percent', signed: false },
+        ],
+      },
+      note(
+        'note',
+        t`拿联动的交易日（没选是最近一个已收盘的）的一个指标，到本机按日存的情绪数据里找这个指标落在它 ± 容差以内的交易日，按接近程度排；点日期把同组的工具翻到那一天。次日打板溢价是下一个交易日「昨日涨停今日涨幅」的平均。样本只有存档里有的日子：涨停、炸板、封板率上游只留约 30 个交易日，更早的没有；样本少时均值没有统计意义，照实看第一个读数。这是统计，不是预测。`,
+      ),
+    ],
+  }
+}
+
 export const cnSentimentHistory = (): AnalysisDefinition => ({
   title: t`情绪走势`,
   dataModel: { params: { metric: 'limitUp', window: '30' } },

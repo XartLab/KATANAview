@@ -2897,6 +2897,11 @@ msgstr "Built-in KATANA analysis tool · stocks whose close today is a 100-tradi
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-similar-days.reference"
+msgstr "KATANA built-in analysis tool · archived days where one of the day's sentiment readings was close, with their next-day limit-ups, broken boards and premium (KATANA original)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-fear-greed.reference"
 msgstr "KATANA built-in analysis tool · the sentiment score read as fear and greed, with level and six dimensions (method from tick-stock-panel)"
 
@@ -4701,6 +4706,18 @@ msgstr "Today's sealed stocks grouped by first seal time into half-hour slots, t
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
 msgstr "What's in play today: concept word cloud, limit-up themes, sector ranking, sector constituents and latest limit-ups"
 
+#: src/analysis/history-tools.ts
+msgid "今天的值 ±10%"
+msgstr "Within ±10% of the day's value"
+
+#: src/analysis/history-tools.ts
+msgid "今天的值 ±20%"
+msgstr "Within ±20% of the day's value"
+
+#: src/analysis/history-tools.ts
+msgid "今天的值 ±30%"
+msgstr "Within ±30% of the day's value"
+
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "今年以来"
 msgstr "Year to date"
@@ -6493,6 +6510,16 @@ msgstr "Uninstall"
 msgid "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
 msgstr "Cells that use it will show \"Extension uninstalled\". Uninstall?"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+msgid "历史上类似的日子"
+msgstr "Similar days"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-similar-days.title"
+msgstr "Similar days"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "历史值"
 msgstr "History"
@@ -7884,6 +7911,10 @@ msgstr "Top-20 long"
 msgid "多头增减"
 msgstr "Long change"
 
+#: src/analysis/history-tools.ts
+msgid "多接近算类似"
+msgstr "How close counts"
+
 #: src/analysis/board.ts
 msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
 msgstr "Multi-day range gain and loss rankings, alongside today's change, turnover and turnover-rate boards"
@@ -7980,6 +8011,10 @@ msgstr "Save as template"
 #: src/shell/App.tsx
 msgid "存为模板…"
 msgstr "Save as template…"
+
+#: src/analysis/history-tools.ts
+msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
+msgstr "No archived day is close to this one: widen the tolerance or pick another reading"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "它永远不能下单、读账户、读密钥。"
@@ -9421,6 +9456,10 @@ msgstr "Focused panel"
 msgid "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
 msgstr "Every seat on the day's board: how many stocks it touched, its buys, sells and net; filter to branches, institutions or northbound"
 
+#: src/analysis/history-tools.ts
+msgid "当天封板率"
+msgstr "Seal rate that day"
+
 #: src/analysis/ashare-tools.ts
 msgid "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
 msgstr "Stocks whose close today is a 100-trading-day high, computed from the local archive of all-market daily bars"
@@ -9429,9 +9468,17 @@ msgstr "Stocks whose close today is a 100-trading-day high, computed from the lo
 msgid "当天收阳"
 msgstr "Day closes up"
 
+#: src/analysis/history-tools.ts
+msgid "当天涨停"
+msgstr "Limit-ups that day"
+
 #: src/analysis/ashare-tools.ts
 msgid "当天涨停按题材归并成卡：涨停多的在前，卡里是成员（首封早到晚、几天几板）与催化一句，悬停成员看涨停原因，点成员联动"
 msgstr "The day's limit-ups grouped into theme cards, most limit-ups first; each card lists the members (first seal early to late, how many boards) and one line of catalyst; hover a member for the limit-up reason, click to link"
+
+#: src/analysis/history-tools.ts
+msgid "当天炸板"
+msgstr "Broken that day"
 
 #: src/analysis/board.ts
 msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
@@ -9986,9 +10033,17 @@ msgstr "Deny"
 msgid "service.okx.trade.noMarkPrice"
 msgstr "No mark price available, so the risk cannot be calculated"
 
+#: src/analysis/ashare-tools.ts
+msgid "拿当天的封板率、涨停家数等一个指标，找存档里接近的交易日，看它们的下一个交易日怎么走；点日期翻到那一天"
+msgstr "Takes one reading of the day, such as the seal rate or the number of limit-ups, finds archived days where it was close, and shows how their next trading day went; click a date to move to that day"
+
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
 msgstr "Available at"
+
+#: src/analysis/history-tools.ts
+msgid "拿联动的交易日（没选是最近一个已收盘的）的一个指标，到本机按日存的情绪数据里找这个指标落在它 ± 容差以内的交易日，按接近程度排；点日期把同组的工具翻到那一天。次日打板溢价是下一个交易日「昨日涨停今日涨幅」的平均。样本只有存档里有的日子：涨停、炸板、封板率上游只留约 30 个交易日，更早的没有；样本少时均值没有统计意义，照实看第一个读数。这是统计，不是预测。"
+msgstr "Takes one reading of the linked trading day (the latest closed one if none is chosen) and looks in the locally archived daily sentiment data for days where that reading falls within the tolerance, sorted by closeness; click a date to move the tools in the same group to that day. Next-day premium is the average gain, on the following trading day, of that day's limit-up stocks. The sample is only the days in the archive: limit-ups, broken boards and seal rate are kept upstream for about 30 trading days and nothing earlier exists; with few samples the means carry no statistical weight, so read the first figure. This is a count, not a forecast."
 
 #: src/agent/ops.ts
 msgid "拿起绘图工具 {tool}"
@@ -10059,6 +10114,10 @@ msgstr "Press the new keys (Esc cancels, Backspace clears)"
 #: src/shell/SoundSettingsPage.tsx
 msgid "按事件"
 msgstr "Per event"
+
+#: src/analysis/history-tools.ts
+msgid "按什么找"
+msgstr "Match on"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -11084,6 +11143,10 @@ msgstr ""
 #: src/connections/dataset-names.ts
 msgid "昨日涨停今日平均涨幅"
 msgstr ""
+
+#: src/analysis/history-tools.ts
+msgid "昨日涨停今日涨幅"
+msgstr "Yesterday's limit-ups today"
 
 #: src/connections/dataset-names.ts
 msgid "昨日涨停今日表现"
@@ -12112,6 +12175,38 @@ msgstr "A template needs a name and a layout"
 #: src/analysis/ashare-tools.ts
 msgid "次序"
 msgstr "Order"
+
+#: src/analysis/history-tools.ts
+msgid "次日封板率"
+msgstr "Next-day seal rate"
+
+#: src/analysis/history-tools.ts
+msgid "次日封板率（均值）"
+msgstr "Next-day seal rate (mean)"
+
+#: src/analysis/history-tools.ts
+msgid "次日打板溢价"
+msgstr "Next-day premium"
+
+#: src/analysis/history-tools.ts
+msgid "次日打板溢价（均值）"
+msgstr "Next-day premium (mean)"
+
+#: src/analysis/history-tools.ts
+msgid "次日涨停"
+msgstr "Next-day limit-ups"
+
+#: src/analysis/history-tools.ts
+msgid "次日涨停（均值）"
+msgstr "Next-day limit-ups (mean)"
+
+#: src/analysis/history-tools.ts
+msgid "次日炸板"
+msgstr "Next-day broken"
+
+#: src/analysis/history-tools.ts
+msgid "次日炸板（均值）"
+msgstr "Next-day broken (mean)"
 
 #: src/analysis/premarket-tools.ts
 msgid "欧非"
@@ -14216,6 +14311,10 @@ msgstr "Manage connections…"
 #: src/shell/ConnectionsDialog.tsx
 msgid "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
 msgstr "Manage connections (market data and trading accounts) and the agents connected to the app. Changes apply immediately."
+
+#: src/analysis/history-tools.ts
+msgid "类似的日子"
+msgstr "Similar days"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx

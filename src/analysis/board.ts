@@ -795,7 +795,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => [
       tile('fear', [0, 0, 14, 12], ['cn-fear-greed'], 'lead'),
       tile('breadth', [14, 0, 26, 12], ['cn-market-breadth']),
-      tile('history', [0, 12, 40, 12], ['cn-sentiment-history']),
+      tile('history', [0, 12, 40, 12], ['cn-sentiment-history', 'cn-similar-days']),
     ],
   ),
   // ---- 盘后复盘：盘后工作台、盘后总结明细表、复盘总览、A 股每日复盘、涨停与连板的几页、龙虎榜两页、情绪数据、区间与汇总、全球指数、多股同屏 ----
@@ -828,7 +828,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`情绪数据`,
     () => t`情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下`,
     () => [
-      tile('history', [0, 0, 40, 12], ['cn-sentiment-history'], 'lead'),
+      tile('history', [0, 0, 40, 12], ['cn-sentiment-history', 'cn-similar-days'], 'lead'),
       tile('breadth', [0, 12, 27, 12], ['cn-market-breadth']),
       tile('prev', [27, 12, 13, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
     ],
