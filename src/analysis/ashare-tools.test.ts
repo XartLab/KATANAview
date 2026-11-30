@@ -100,7 +100,8 @@ describe('A 股的内置工具', () => {
     expect(sealRate).toBeLessThanOrEqual(1)
   })
 
-  it('涨停梯队的报头：龙头是封住的票里连板最高、首封最早的那只，最多题材按封板票数', async () => {
+  // 下面两条各要等好几次取数：自建 CI 机忙的时候（2026-11-30 一连合了五个 PR）默认的 5 秒不够，放宽超时，不改断言。
+  it('涨停梯队的报头：龙头是封住的票里连板最高、首封最早的那只，最多题材按封板票数', { timeout: 20_000 }, async () => {
     const { context, component } = open('cn-limit-ladder')
     type Part = { value: unknown }
     const parts = (id: string) => (component(id).parts as Part[]).filter((part) => typeof part === 'object')
@@ -120,7 +121,7 @@ describe('A 股的内置工具', () => {
     expect(await resolve<number>(context, count!.value)).toBe(sealed.filter((row) => row.theme === '模拟题材 A').length)
   })
 
-  it('最强题材：选了题材，明细只剩原因里有这个题材的票，状态药丸上的家数跟着变', async () => {
+  it('最强题材：选了题材，明细只剩原因里有这个题材的票，状态药丸上的家数跟着变', { timeout: 20_000 }, async () => {
     const { surface, context, component } = open('cn-theme-pool')
     const all = await table(context, component('table').rows, (got) => got.length > 0)
     // 模拟源：一只「模拟题材 A+模拟题材 B」，一只「模拟题材 A」，另有没有原因的（昨天涨停今天没接上的）。

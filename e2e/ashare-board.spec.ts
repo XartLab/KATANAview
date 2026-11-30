@@ -82,8 +82,8 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tile(page, '市场状态').locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
   await expect(tile(page, '热门板块').getByText('模拟概念 A')).toBeVisible()
   const ladder = tile(page, '连板梯队')
-  await expect(ladder.getByText('模拟沪主板')).toBeVisible()
-  await expect(ladder.getByText('模拟创业板')).toBeVisible()
+  await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
+  await expect(ladder.getByText('模拟创业板').first()).toBeVisible()
   await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible()
   await expect(tile(page, '市场宽度').getByText('上证指数', { exact: true })).toBeVisible()
   await expect(tile(page, '涨幅榜').locator('[data-row]').first()).toContainText('模拟')
@@ -140,7 +140,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(firstCard.locator('[data-slot="theme-board"]')).toHaveText('3板')
   await expect(firstCard.locator('[data-slot="theme-member"]').first()).toContainText('模拟')
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
-  await expect(ladder.getByText('3 板')).toBeVisible()
+  await expect(ladder.getByText('3 板', { exact: true })).toBeVisible()
   await expect(ladder.getByText('晋级 1/1')).toBeVisible()
 
   // 换到往日（2026-09-29）：涨停梯队与题材热点都换成那天的数（最高板 3 板落到 2 板，沪主板晋级 1/3），不是空态、加载中或报错。
@@ -148,8 +148,8 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('2 板', { exact: true })).toBeVisible()
   await expect(ladder.getByText('晋级 1/3')).toBeVisible()
   await expect(ladder.getByText('3 板', { exact: true })).toHaveCount(0)
-  await expect(ladder.getByText('模拟沪主板')).toBeVisible()
-  await expect(ladder.getByText('模拟创业板')).toBeVisible()
+  await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
+  await expect(ladder.getByText('模拟创业板').first()).toBeVisible()
   await expect(ladder.locator('.kc-board-idle, .kc-board-lack')).toHaveCount(0)
   await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
   await expect(firstCard.locator('[data-slot="theme-board"]')).toHaveText('2板')
@@ -172,7 +172,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await tile(page, '热门板块').getByRole('combobox', { name: '板块类型' }).click()
   await page.getByRole('option', { name: '行业', exact: true }).click()
   await tile(page, '热门板块').getByRole('gridcell', { name: '机器人' }).click()
-  await expect(ladder.getByText('模拟沪主板')).toBeVisible()
+  await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
   await expect(ladder.getByText('模拟创业板')).toHaveCount(0)
 
   // 断开数据源：每一格写原因，不留旧数、不放样本。

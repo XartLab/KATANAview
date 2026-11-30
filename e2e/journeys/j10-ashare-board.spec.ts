@@ -70,10 +70,11 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect(breadth.locator('[data-slot="pulse-count"]').first()).toContainText(/上涨\s*1,950/)
     await expect(breadth.locator('[data-slot="distribution-bin"]')).toHaveCount(11)
     // 涨停梯队：最高 3 板，晋级写着几只里晋级几只，各板块的票都在。
-    await expect(ladder.getByText('3 板')).toBeVisible()
+    // 整段字要正好是「3 板」（组头）：报头的龙头那句「模拟沪主板 3 板」里也有这三个字（#2463 加的），不加 exact 会对上两处。
+    await expect(ladder.getByText('3 板', { exact: true })).toBeVisible()
     await expect(ladder.getByText('晋级 1/1')).toBeVisible()
-    await expect(ladder.getByText('模拟沪主板')).toBeVisible()
-    await expect(ladder.getByText('模拟创业板')).toBeVisible()
+    await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
+    await expect(ladder.getByText('模拟创业板').first()).toBeVisible()
     // 板块：热门板块按涨跌幅排，领涨股写着中文名。
     await expect(tile(page, '热门板块').getByText('模拟概念 A')).toBeVisible()
     await expect(tile(page, '热门板块').getByText('模拟沪主板').first()).toBeVisible()
