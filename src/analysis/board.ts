@@ -684,17 +684,18 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     ],
   ),
   // 「寻龙看盘」（#2465）：复盘吧寻龙看盘最强题材页的信息结构（84x.cn/t/xlong/ticai，2026-11-30 读自页面）：顶上一条市场全景，
-  // 左边晋级梯队与封板时点分布，右边题材卡加池子明细。格子的行数照「题材涨停」的报头 5 行接着排，1600×900 下估的，没有逐格实测。
+  // 左边晋级梯队与封板时点分布，右边题材卡加池子明细。报头 4 行：全景条本身约 94px，1600×1000 下一行约 37px，4 行（148px）放得下
+  // 它再多出一点给读数折行的余地，多出的地方由全景条撑满（board.css），不留黑带（2026-11-30 在 1600×1000 实测，原来 5 行上下各一条约 45px 的空黑带）。
   builtIn(
     'cn-xunlong',
     'live',
     () => t`寻龙看盘`,
     () => t`题材龙头：顶上市场全景，左边晋级梯队与封板时点分布，右边最强题材卡与池子明细，点题材往下查到个股`,
     () => [
-      tile('pulse', [0, 0, 40, 5], ['cn-market-pulse'], 'masthead'),
-      tile('ladder', [0, 5, 14, 13], ['cn-ladder-groups']),
-      tile('sealTimes', [0, 18, 14, 6], ['cn-seal-times']),
-      tile('themes', [14, 5, 26, 19], ['cn-theme-pool'], 'lead'),
+      tile('pulse', [0, 0, 40, 4], ['cn-market-pulse'], 'masthead'),
+      tile('ladder', [0, 4, 14, 13], ['cn-ladder-groups']),
+      tile('sealTimes', [0, 17, 14, 7], ['cn-seal-times']),
+      tile('themes', [14, 4, 26, 20], ['cn-theme-pool'], 'lead'),
     ],
   ),
   builtIn(

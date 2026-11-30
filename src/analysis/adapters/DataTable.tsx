@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
+import { useRowEnter } from './use-row-enter'
 import { cnLabelsFor } from './cn-labels'
 import { cnItemColumn, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
@@ -8,7 +9,7 @@ import type { CnLabels } from '@katana-ui/react/cn'
 import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
 import { Sparkline, symbolMenu } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useMemo, type ReactNode } from 'react'
+import { Fragment, useMemo, useRef, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -305,6 +306,15 @@ export function DataTable({
   const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const density = useTableDensity()
   const all = sections.flatMap((section) => section.rows)
+  const wrap = useRef<HTMLDivElement>(null)
+  // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
+  const first = columns[0]?.key
+  useRowEnter(
+    wrap,
+    sections
+      .map((section) => `${section.key}:${section.rows.map((row) => (first ? String(row[first]) : '')).join(',')}`)
+      .join('|'),
+  )
   const key = JSON.stringify(columns)
   const scalesKey = columns
     .filter((column) => column.item === 'centerBar')
@@ -343,7 +353,7 @@ export function DataTable({
   const visible = sections
   const empty0 = sections.every((section) => section.rows.length === 0 && !section.title)
   return (
-    <div className={`kc-an-table-wrap ${className ?? ''}`}>
+    <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
       {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
       {(visible.length === 0 || empty0) && (
         <>

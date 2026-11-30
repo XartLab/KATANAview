@@ -153,6 +153,13 @@
   -webkit-font-smoothing: none;
   font-smooth: never;
 }
+/* 格头名字前的小图标：12px、次要色，跟格号的点阵标签同一行基线。 */
+.kc-board-tile-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--ink-300);
+}
 .kc-board-tile-title {
   overflow: hidden;
   font-weight: 500;
@@ -541,6 +548,10 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+}
+/* 市场全景条撑满报头这一格：格子比它高时多出来的地方由它自己吃掉（条里的内容照旧垂直居中），不在上下各留一条黑带。 */
+.kc-board-tile.is-masthead .kc-an > .kc-an-view > .k-pulse {
+  flex: 1 1 auto;
 }
 .kc-board-tile.is-masthead .kc-an > .kc-an-view > .kc-an-stack.is-row,
 .kc-board-tile.is-masthead .kc-an > .kc-an-stack.is-row {
