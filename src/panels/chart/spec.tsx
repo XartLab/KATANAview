@@ -1696,7 +1696,8 @@ export const chartSpec: PanelSpec = {
   indicatorLayers: (ref) => ref !== COMPARE_REF,
   drawingTools: (id) => ALL_DRAWING_TOOLS.some((tool) => tool.id === id),
   layerInputs: (layer) => (layer.ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(layer)),
-  fieldBlocked: (key, ctx) => (key === 'adjust' ? adjustBlocked(ctx.settings, ctx.instance.config.layers) : null),
+  fieldBlocked: (key, ctx, source) =>
+    key === 'adjust' ? adjustBlocked(ctx.settings, ctx.instance.config.layers, source?.feed()) : null,
   // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。
   compare: (symbol, scale, config) => {
     const color = getComputedStyle(document.documentElement)

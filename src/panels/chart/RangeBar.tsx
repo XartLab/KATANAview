@@ -12,6 +12,7 @@ import type { PanelContext } from '../kit/types'
 import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
 import { showPreset } from './go-to'
 import { adjustBlocked, adjustSetting, toggledAdjust } from './adjust-mode'
+import type { TradeFeed } from './shared'
 
 // 图下方的区间快捷键条，照 TradingView 图下方的那一排（1D 5D 1M 3M 6M YTD 1Y 5Y All + Go to）：
 // 点一个，可见范围与周期一起变（区间 → 周期的对应表在 go-to-date.ts）；按钮的提示照 TradingView 悬停提示的意思写成中文（「最近 1 年，日线」）。「转到」打开转到日期的对话框（Alt+G）。
@@ -43,7 +44,7 @@ export const rangeOptions = () =>
   RANGE_PRESETS.map((preset) => [preset.id, `${preset.id} · ${translateText(frameLabel(preset.timeframe))}`] as const)
 
 /** adjustable：图上品种的数据源能不能给复权的 K 线；不能就没有 ADJ 开关。 */
-export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: boolean }) {
+export function RangeBar({ ctx, adjustable, feed }: { ctx: PanelContext; adjustable: boolean; feed?: TradeFeed }) {
   // Order Flow 一笔一根、只看最近几分钟，没有周期可换；这时只留「转到」。
   // 订阅语言：下拉的选项每次渲染现翻，换语言要重渲染。
   const { t } = useLingui()
@@ -98,16 +99,16 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
         <CalendarDays />
         <Trans>转到</Trans>
       </button>
-      {adjustable && <AdjustToggle ctx={ctx} />}
+      {adjustable && <AdjustToggle ctx={ctx} feed={feed} />}
     </div>
   )
 }
 
-function AdjustToggle({ ctx }: { ctx: PanelContext }) {
+function AdjustToggle({ ctx, feed }: { ctx: PanelContext; feed?: TradeFeed }) {
   const { t } = useLingui()
   const adjust = adjustSetting(ctx.settings)
   // 柱从逐笔建（非时间柱、Order Flow、日内足迹、要逐笔的指标）时没有复权，灰着写原因。
-  const blocked = adjustBlocked(ctx.settings, ctx.instance.config.layers)
+  const blocked = adjustBlocked(ctx.settings, ctx.instance.config.layers, feed)
   return (
     <button
       type="button"

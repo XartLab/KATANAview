@@ -28,6 +28,7 @@ import {
   orderFlowWindow,
   set,
   valueText,
+  type TradeFeed,
 } from './shared'
 import { TIMEFRAME_IDS } from '../kit/timeframe-presets'
 
@@ -353,5 +354,5 @@ export function intervalSettings(interval: Interval): [string, string | number][
  * 周期面板底下的「加载天数」要不要出：只在图从逐笔建柱、又按天数加载时（chartRule 不是 null，且不是 Order Flow——它只加载最近几分钟）。
  * 核实过（ChartBody 的 useChartConnect）：非时间柱，以及足迹、集群统计让时间柱也从逐笔建时，加载天数都生效。
  */
-export const showsLoadDays = (settings: Settings, layers: readonly Layer[]): boolean =>
-  chartRule(settings, layers) !== null && orderFlowWindow(settings) === null
+export const showsLoadDays = (settings: Settings, layers: readonly Layer[], feed?: TradeFeed): boolean =>
+  chartRule(settings, layers, feed) !== null && orderFlowWindow(settings) === null

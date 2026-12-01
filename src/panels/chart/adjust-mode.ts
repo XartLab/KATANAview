@@ -7,7 +7,7 @@ import { sourceFor, type DataSource } from '../../connections/sources'
 import type { PanelHost } from '../kit/host'
 import { usePanelSource } from '../kit/resolve-symbol'
 import type { Layer, PanelContext, Settings } from '../kit/types'
-import { chartRule } from './shared'
+import { chartRule, type TradeFeed } from './shared'
 
 // 复权（#460）：图表的设置项 adjust（不复权 / 前复权 / 后复权），照 TradingView 底栏的「调整股息」（adj）开关。
 // 复权由数据源在本机服务里按比例口径算好（市场包 adjust.ts），图表只把方式带进 getBars / subscribeBars。
@@ -23,17 +23,15 @@ export const adjustSetting = (settings: Settings): Adjust => (isAdjust(settings.
  * 没有复权的 K 线可取。返回灰掉开关与设置项时写的原因；柱走数据源的 K 线时是 null。判断跟 ChartBody 选取数路径用同一个 chartRule，
  * 不会出现「开关开着、柱没复权」（#460 审查）。
  */
-export function adjustBlocked(settings: Settings, layers: readonly Layer[]): string | null {
-  return chartRule(settings, layers) === null ? null : t`这张图的柱从逐笔建，没有复权`
+export function adjustBlocked(settings: Settings, layers: readonly Layer[], feed?: TradeFeed): string | null {
+  return chartRule(settings, layers, feed) === null ? null : t`这张图的柱从逐笔建，没有复权`
 }
 
+type AdjustSource = Pick<DataSource, 'adjust'> & Partial<Pick<DataSource, 'feed'>>
+
 /** 这张图实际带给数据源的复权方式：数据源不支持复权、或柱从逐笔建（adjustBlocked）时是不复权。 */
-export function effectiveAdjust(
-  settings: Settings,
-  source: Pick<DataSource, 'adjust'> | null,
-  layers: readonly Layer[],
-): Adjust {
-  if (source?.adjust !== true || adjustBlocked(settings, layers) !== null) return 'none'
+export function effectiveAdjust(settings: Settings, source: AdjustSource | null, layers: readonly Layer[]): Adjust {
+  if (source?.adjust !== true || adjustBlocked(settings, layers, source.feed?.()) !== null) return 'none'
   return adjustSetting(settings)
 }
 
@@ -47,11 +45,8 @@ export const toggledAdjust = (current: Adjust): Adjust => (current === 'none' ? 
  * 图上的价乘了复权因子（后复权）：图上的坐标不是成交价，从图上取价的入口（价格轴的「+」、右键的下单与告警、拖委托线改价）都要关掉，
  * 不然下出去的单、建的告警价差着一个因子（#460 审查）。前复权的最后一段就是真实价，但更早的不是：前复权照样能点，跟 TradingView 一样。
  */
-export const rescaledPrices = (
-  settings: Settings,
-  source: Pick<DataSource, 'adjust'> | null,
-  layers: readonly Layer[],
-): boolean => effectiveAdjust(settings, source, layers) === 'backward'
+export const rescaledPrices = (settings: Settings, source: AdjustSource | null, layers: readonly Layer[]): boolean =>
+  effectiveAdjust(settings, source, layers) === 'backward'
 
 /** 菜单打开那一刻（不订阅）这张图是不是后复权。 */
 export function rescaledNow(host: PanelHost, ctx: PanelContext): boolean {

@@ -2,6 +2,7 @@
 import type { Drawing } from '@katanaview/chart'
 import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/replay'
+import type { DataSource } from '../../connections/source-types'
 import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
@@ -375,7 +376,7 @@ export type PanelSpec = {
    * 设置项现在改了也不生效时的原因（例：图表的柱从逐笔建时「复权」没用，#460）：设置页把这一项灰掉，名称下面写原因；能改是 null。
    * 现在只有下拉（enum）会灰，别的类型用到再接。
    */
-  fieldBlocked?: (key: string, ctx: PanelContext) => string | null
+  fieldBlocked?: (key: string, ctx: PanelContext, source: DataSource | null) => string | null
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
   layerInputs?: (layer: Layer) => readonly LayerInput[] | string
   /**

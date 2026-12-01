@@ -103,7 +103,12 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
         )}
       </div>
       {fields.map((field) => (
-        <FieldRow key={field.key} ctx={ctx} field={field} />
+        <FieldRow
+          key={field.key}
+          ctx={ctx}
+          field={field}
+          blocked={ctx.spec.fieldBlocked?.(field.key, ctx, source) ?? null}
+        />
       ))}
     </div>
   )
@@ -265,7 +270,9 @@ function PrefToggle({ pref, label }: { pref: 'oneTap'; label: string }) {
 }
 
 /** 字段有显示条件（FieldBase.requires）时才查品种：品种目录没到、认不得品种都当不满足。没条件的字段不挂这个钩子（不碰品种目录）。 */
-function ConditionalFieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
+type FieldRowProps = { ctx: PanelContext; field: FieldSpec; blocked?: string | null }
+
+function ConditionalFieldRow(props: FieldRowProps) {
   const resolved = useResolvedSymbol(props.ctx.instance.symbol)
   // 规则随日期变（新股前几天不设涨跌幅、风险警示换幅度）：打开设置时取一次就够。
   const [openedAt] = useState(() => Date.now())
@@ -274,17 +281,16 @@ function ConditionalFieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
   return rules !== null && rules.priceLimitPercent !== null ? <FieldRowBody {...props} /> : null
 }
 
-function FieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
+function FieldRow(props: FieldRowProps) {
   return props.field.requires ? <ConditionalFieldRow {...props} /> : <FieldRowBody {...props} />
 }
 
-function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
+function FieldRowBody({ ctx, field, blocked = null }: FieldRowProps) {
   const { t } = useLingui()
   const label = textOf(field.label)
   const value = ctx.settings[field.key]
   const overridden = field.key in ctx.instance.config.settings
   const set = (next: unknown) => ctx.dispatch({ type: 'set', key: field.key, value: next as never })
-  const blocked = ctx.spec.fieldBlocked?.(field.key, ctx) ?? null
   let control
   // 名称在上、控件占满下一行：控件宽（多选勾一排、文本框、选项名长的下拉）放不进右边那一列的。
   let stacked = false

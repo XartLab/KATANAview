@@ -56,6 +56,9 @@ const DEFAULT_ON = new Set(['dOpen', 'pPOC'])
 
 const keyOf = (period: Period, kind: Kind) => `${period.prefix}${kind.kind}`
 
+const isProfileLevel = (kind: Kind) => kind.kind === 'POC' || kind.kind === 'VAH' || kind.kind === 'VAL'
+const isEnabled = (inputs: StudyInputs, period: Period, kind: Kind) => inputs[`${keyOf(period, kind)}On`] === true
+
 /** 一个时段在 K 线里的第一根、最后一根（含）；K 线里没有这一段时 null。 */
 function rangeOf(bars: readonly Bar[], period: Period): { from: number; to: number } | null {
   const last = bars.length - 1
@@ -117,21 +120,22 @@ export function ohlcPlus(bars: readonly Bar[], inputs: StudyInputs, tick: number
   const lines: MarkLine[] = []
   const edges: MarkEdge[] = []
   const last = bars.length - 1
-  const share = Math.min(100, Math.max(1, Number(inputs.valueArea) || 70)) / 100
-  const step = priceTick(bars, tick)
-  const lineType = inputs.lineType === 'full' || inputs.lineType === 'none' ? inputs.lineType : 'bar'
+  const share = Number(inputs.valueArea) / 100
+  const lineType = inputs.lineType
   const axis = inputs.showPrice !== false
+  let step: number | undefined
   for (const period of PERIODS) {
-    const enabled = KINDS.filter((kind) => inputs[`${keyOf(period, kind)}On`] === true)
+    const enabled = KINDS.filter((kind) => isEnabled(inputs, period, kind))
     if (enabled.length === 0) continue
     const range = rangeOf(bars, period)
     if (!range) continue
-    const values = levelsOf(bars, range.from, range.to, step, share)
+    const profileTick = enabled.some(isProfileLevel) ? (step ??= priceTick(bars, tick)) : 0
+    const values = levelsOf(bars, range.from, range.to, profileTick, share)
     for (const kind of enabled) {
       const price = values[kind.kind]
       if (price === undefined || !Number.isFinite(price)) continue
       const key = keyOf(period, kind)
-      const color = String(inputs[`${key}Color`] ?? kind.color)
+      const color = String(inputs[`${key}Color`])
       if (lineType !== 'none')
         lines.push({ from: lineType === 'full' ? 0 : last, to: null, price, color, width: kind.width, dash: kind.dash })
       edges.push({ price, color, width: kind.width, length: 0, text: key, textColor: color, axis })
@@ -167,6 +171,10 @@ export const OHLC_PLUS: StudyDef = {
   short: 'OHLC+',
   overlay: true,
   precision: null,
+  needs: (inputs) =>
+    PERIODS.some((period) => KINDS.some((kind) => isProfileLevel(kind) && isEnabled(inputs, period, kind)))
+      ? 'optional-trades'
+      : undefined,
   inputs: [
     ...PERIODS.flatMap(levelInputs),
     {

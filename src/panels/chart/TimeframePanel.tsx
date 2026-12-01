@@ -5,6 +5,7 @@ import { ChevronDown, Plus, Star, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
 import { NumberInput } from '../../ui/NumberInput'
 import { usePanelHost } from '../kit/host'
+import { usePanelSource } from '../kit/resolve-symbol'
 import type { PanelContext } from '../kit/types'
 import { set } from './shared'
 import { chooseInterval, SECTIONS, sectionRows, showsLoadDays, toggleFavorite, type TimeframeRow } from './timeframes'
@@ -36,6 +37,7 @@ export function TimeframePanel({
   const scrollRef = useRef<HTMLDivElement>(null)
   const ids = useId()
   const { settings } = ctx
+  const source = usePanelSource(ctx.instance.symbol, ctx.instance.id)
 
   // 打开时把当前的周期放到可见处（它在列表中间时，不用自己去找）。
   useEffect(() => {
@@ -143,7 +145,7 @@ export function TimeframePanel({
           )
         })}
       </div>
-      {showsLoadDays(settings, ctx.instance.config.layers) && (
+      {showsLoadDays(settings, ctx.instance.config.layers, source?.feed()) && (
         <div
           className="kc-tf-days"
           title={t({

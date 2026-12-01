@@ -98,6 +98,15 @@ describe('图表什么时候从逐笔建柱', () => {
     expect(chartRule(time, [layer('bars-volume-filter')])).toBeNull()
     expect(tradesFor(time, [{ ...layer('bars-volume-filter'), params: { type: 'delta' } }])).toBe('K 线量过滤')
   })
+
+  it('OHLC 增强只为启用的分布价位请求可用的逐笔；普通柱源仍用 K 线', () => {
+    const time = { barType: 'time', chartType: 'candles', timeframe: 'M5' }
+    const ohlc = layer('ohlc-plus')
+    const feed = { getTrades: async () => [], subscribeTrades: () => () => {} }
+    expect(chartRule(time, [{ ...ohlc, params: { pPOCOn: false } }], feed)).toBeNull()
+    expect(chartRule(time, [ohlc], feed)).toEqual({ type: 'time', ms: 5 * 60_000 })
+    expect(chartRule(time, [ohlc], {})).toBeNull()
+  })
 })
 
 describe('价格步长（价位合并）', () => {

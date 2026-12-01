@@ -8,20 +8,21 @@ import type { DataSource } from '../../connections/sources'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import { settingsObjects } from '../kit/settings-model'
 import { SettingsContent } from '../kit/SettingsContent'
-import type { PanelContext } from '../kit/types'
+import type { Layer, PanelContext } from '../kit/types'
 import { chartSpec } from './spec'
 
 // 设置 › 来源里的「复权」（#460）：只在图上品种的数据源声明能复权时出现，跟底栏的 ADJ 开关同一个条件。
 
-let source: Pick<DataSource, 'adjust'> | null = null
+let source: Pick<DataSource, 'adjust' | 'feed'> | null = null
 vi.mock('../kit/resolve-symbol', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../kit/resolve-symbol')>()),
   usePanelSource: () => source,
 }))
 
-function sourceTab(adjust: boolean | undefined, settings: Record<string, unknown> = {}) {
-  source = adjust === undefined ? null : { adjust }
-  const config = { settings: {}, layers: [] }
+function sourceTab(adjust: boolean | undefined, settings: Record<string, unknown> = {}, layers: Layer[] = []) {
+  source =
+    adjust === undefined ? null : { adjust, feed: () => ({ getBars: async () => [], subscribeBars: () => () => {} }) }
+  const config = { settings: {}, layers }
   const ctx = {
     spec: chartSpec,
     settings: { barType: 'time', chartType: 'candles', timeframe: 'D', adjust: 'forward', ...settings },
@@ -59,5 +60,11 @@ describe('设置 › 来源的「复权」', () => {
     expect(select(footprint)).toContain('data-disabled')
     expect(footprint).toContain('这张图的柱从逐笔建，没有复权')
     expect(sourceTab(true)).not.toContain('这张图的柱从逐笔建')
+  })
+
+  it('只有普通 K 线的数据源加了 OHLC 增强仍可复权', () => {
+    const html = sourceTab(true, { timeframe: 'M5' }, [{ id: 'ohlc', ref: 'ohlc-plus', hidden: false }])
+    expect(html).toContain('前复权')
+    expect(html).not.toContain('这张图的柱从逐笔建')
   })
 })

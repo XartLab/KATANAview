@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import {
-  needsTrades,
+  tradeRequirement,
   studyShortName,
   type ChartOptions,
   type DeepPartial,
+  type Datafeed,
   type FootprintColors,
   type FootprintContent,
   type FootprintMode,
@@ -93,16 +94,19 @@ export const effectiveChartType = (settings: Record<string, unknown>): unknown =
 
 const DAY = 86_400_000
 
+export type TradeFeed = Pick<Datafeed, 'getTrades' | 'subscribeTrades'>
+
 /**
  * 要从逐笔建柱的是什么：足迹图型（价位明细），或图上有要逐笔的指标（集群统计：价位明细、最后一笔的时间）；都没有是 null。
  * 指标隐藏了也算：不然点一下眼睛就要重接数据、重建一遍柱。
  */
-export function tradesFor(settings: Settings, layers: readonly Layer[]): string | null {
+export function tradesFor(settings: Settings, layers: readonly Layer[], feed?: TradeFeed | null): string | null {
   if (settings.chartType === 'footprint') return t`足迹`
   if (settings.chartType === 'orderFlow') return 'Order Flow'
   const layer = layers.find((item) => {
     const def = layerDef(item)
-    return def !== undefined && needsTrades(def, item.params)
+    const requirement = def && tradeRequirement(def, item.params)
+    return requirement === 'trades' || (requirement === 'optional-trades' && feed?.getTrades && feed.subscribeTrades)
   })
   return layer ? studyShortName(chartLabel, layerDef(layer)!) : null
 }
@@ -111,11 +115,11 @@ export function tradesFor(settings: Settings, layers: readonly Layer[]): string 
  * 这张图从逐笔建柱的规则：非时间柱照设置；要逐笔的（见 tradesFor）在时间柱上也从逐笔建，只到日线
  * （柱每个 UTC 日开头断开，3 日、周、月的柱跨天）。都不是时 null，接数据源的 K 线。
  */
-export function chartRule(settings: Settings, layers: readonly Layer[]): TradeBarRule | null {
+export function chartRule(settings: Settings, layers: readonly Layer[], feed?: TradeFeed | null): TradeBarRule | null {
   // Order Flow 一笔一根（照 ATAS 的 Order Flow 周期），不管柱类型与周期。
   if (settings.chartType === 'orderFlow') return { type: 'trades', merge: settings.orderFlowTrades !== 'separated' }
   const rule = barRule(settings)
-  if (rule || !tradesFor(settings, layers)) return rule
+  if (rule || !tradesFor(settings, layers, feed)) return rule
   const ms = frameMs(String(settings.timeframe))
   return ms && ms <= DAY ? { type: 'time', ms } : null
 }

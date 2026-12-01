@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { PRICE_VOLUME, type Bar } from '../model/types'
-import { resolveInputs, studyDef } from './registry'
+import { computeStudy, studyDef } from './registry'
 import type { MarkEdge, StudyInputs } from './types'
 
 const DAY = 86_400_000
@@ -45,7 +45,7 @@ const BARS = [
 
 const run = (bars: readonly Bar[], inputs: StudyInputs = {}, tick = 1) => {
   const def = studyDef('ohlc-plus')!
-  return def.compute(bars, resolveInputs(def, inputs), { tick, visible: null })
+  return computeStudy(def, bars, inputs, { tick, visible: null })
 }
 
 /** 价格轴上的标签：线名 → 价位。 */
@@ -69,6 +69,14 @@ describe('OHLC 增强', () => {
     expect(edges[0]).toMatchObject({ price: 108, color: '#ffa500', axis: true })
     // 画到当前柱：从最新一根画到右边
     expect(output.marks!.lines).toEqual([{ from: 3, to: null, price: 108, color: '#ffa500', width: 1 }])
+  })
+
+  it('从前一日的价位明细画默认的前日 POC', () => {
+    const previous = bar(MONDAY - 1, 0, [106, 112, 100, 108], 20, [
+      [106, 15],
+      [112, 5],
+    ])
+    expect(priceOf(run([previous, ...BARS.slice(2)]).marks?.edges)).toEqual({ dOpen: 108, pPOC: 106 })
   })
 
   it('七个时段的开、高、低、收、中点与 VWAP 跟手算一致', () => {

@@ -209,7 +209,7 @@ export type {
   StudyShapeBox,
 } from './primitives/primitive'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
-export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
+export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef, tradeRequirement } from './studies/registry'
 export { sourceOptions, studyInputList, studyLabelId, studyPlotTitle, studyShortName } from './studies/study-labels'
 export {
   SOURCES,

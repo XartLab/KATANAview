@@ -299,6 +299,8 @@ export type StudyOutput = {
   hud?: (StudyHud | null)[]
 }
 
+type TradeRequirement = 'trades' | 'optional-trades'
+
 export type StudyDef = {
   id: string
   title: string
@@ -308,11 +310,11 @@ export type StudyDef = {
   /** 数值小数位；null = 跟价格精度。 */
   precision: number | null
   /**
-   * trades：要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、最后一笔的时间），宿主据此改从逐笔建柱。
-   * 柱上既没有价位明细也没有主动买入量时，画线的指标不出图，读数里报 missing。
-   * 要不要逐笔随参数变时写成函数（如 K 线量过滤按成交量过滤时普通 K 线就够），按解析后的参数答；判断一律经 registry 的 needsTrades。
+   * trades：宿主从逐笔建柱；缺价位明细和主动买入量时，画线指标不出图，读数报 missing。
+   * optional-trades：有逐笔时从逐笔建柱，普通柱也能算出部分结果。
+   * 需求随参数变时用函数，按解析后的参数判断。
    */
-  needs?: 'trades' | ((inputs: StudyInputs) => 'trades' | undefined)
+  needs?: TradeRequirement | ((inputs: StudyInputs) => TradeRequirement | undefined)
   /** 画成表格（输出带 table）：副图里没有空地方放图例，宿主把它的图例放进主图的图例。 */
   table?: boolean
   /** visible：按看得见的柱算（StudyEnv.visible，照 TradingView 的可见范围成交量分布），平移缩放后可见范围变了就重算。 */

@@ -54,6 +54,7 @@ import {
   type PaneInfo,
   type ScaleSide,
   type StudyReadout,
+  type TradeBarRule,
 } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
 import { matchHotkey } from '../../hotkeys/match'
@@ -151,7 +152,7 @@ import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
-import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
+import { adjustSetting, rescaledNow } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
 import { currentReplay } from '../../connections/replay'
@@ -1106,6 +1107,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const scripts = useMemo(() => scriptTexts(layers), [layers])
   const timeBars = settings.barType === 'time'
+  const tradeRule = chartRule(settings, layers, ready?.feed)
   // 有持仓量、资金费率、强平指标时，数据源的柱上带衍生品数据（derivatives-feed.ts）
   const chartFeed = useDerivativesFeed(ready?.source.id ?? null, ready?.feed ?? null, hideIndicators ? [] : layers)
   const connect = useChartConnect(
@@ -1113,7 +1115,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     ready?.source.id ?? null,
     chartFeed,
     grid,
-    effectiveAdjust(settings, ready?.source ?? null, layers),
+    tradeRule,
+    tradeRule === null && ready?.source.adjust === true ? adjustSetting(settings) : 'none',
   )
   const compares = useCompares(
     instance.id,
@@ -1121,7 +1124,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     timeBars ? String(settings.timeframe) : 'M1',
     priceScaleSide(settings),
     // 主图的柱从逐笔建时比较的品种也不复权，跟灰掉的开关一致
-    adjustBlocked(settings, layers) === null ? adjustSetting(settings) : 'none',
+    tradeRule === null ? adjustSetting(settings) : 'none',
   )
   const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
   const onCompareStatus = useCallback(
@@ -1515,7 +1518,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     <p>{timeBars ? t`换个周期试试。` : t`今天还没有成交；有成交了柱会接着出来。`}</p>
                   </PanelState>
                 ) : null}
-                {live && <ChartBadges ctx={ctx} status={status} />}
+                {live && <ChartBadges ctx={ctx} status={status} feed={ready?.feed} />}
                 {armedName && (
                   <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                     {armedName}
@@ -1567,7 +1570,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenuContent>
           </ContextMenu>
           {live && grid && <ReplayBar ctx={ctx} />}
-          {live && grid && <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} />}
+          {live && grid && <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} feed={ready?.feed} />}
           {!live && (
             <>
               <div className="kc-chart-price-axis" aria-hidden="true" />
@@ -1589,7 +1592,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 }
 
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
-function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
+function ChartBadges({ ctx, status, feed }: { ctx: PanelContext; status: ChartStatus | null; feed?: Datafeed }) {
   const { t } = useLingui()
   const { settings } = ctx
   // 状态牌在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
@@ -1608,8 +1611,8 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   if (status?.history) notes.push(status.history)
   if (viewNote) notes.push(viewNote)
   if (!isNativeSeries(chartType)) notes.push(t`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
-  const trades = tradesFor(settings, ctx.instance.config.layers)
-  if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))
+  const trades = tradesFor(settings, ctx.instance.config.layers, feed)
+  if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers, feed))
     notes.push(
       chartType === 'footprint'
         ? t`${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按蜡烛画`
@@ -1688,13 +1691,13 @@ function useChartConnect(
   source: string | null,
   feed: Datafeed | null,
   grid: PriceGrid | null,
+  rule: TradeBarRule | null,
   adjust: Adjust,
 ): ChartConnect | null {
   const flow = useFlow()
   const { settings, instance } = ctx
   const symbol = instance.symbol
   const id = instance.id
-  const rule = chartRule(settings, ctx.instance.config.layers)
   // 周期只对接数据源的时间柱有用、加载天数只对从逐笔建的柱有用：改了另一边的不用重接。
   const interval = rule ? null : String(settings.timeframe)
   const ruleKey = JSON.stringify(rule)

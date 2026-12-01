@@ -127,10 +127,13 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
 export const hasSides = (bars: readonly Bar[]) =>
   bars.some((bar) => bar.priceVolumes !== undefined || bar.buyVolume !== undefined)
 
-/** 这个指标按这组参数要不要从逐笔建的柱（见 StudyDef.needs）。 */
+/** 按解析后的设置判断这个指标对逐笔的需求。 */
+export function tradeRequirement(def: StudyDef, given?: StudyInputs) {
+  return typeof def.needs === 'function' ? def.needs(resolveInputs(def, given)) : def.needs
+}
+
 export function needsTrades(def: StudyDef, given?: StudyInputs): boolean {
-  const needs = typeof def.needs === 'function' ? def.needs(resolveInputs(def, given)) : def.needs
-  return needs === 'trades'
+  return tradeRequirement(def, given) !== undefined
 }
 
 export function computeStudy(
@@ -139,7 +142,9 @@ export function computeStudy(
   given?: StudyInputs,
   env: StudyEnv = { tick: 0, visible: null },
 ): StudyOutput {
+  const inputs = resolveInputs(def, given)
+  const requirement = typeof def.needs === 'function' ? def.needs(inputs) : def.needs
   // 要主动买卖的画线指标，柱上一点都没有时不出图（表格照画：成交量、时间那几行还有）。
-  if (needsTrades(def, given) && !def.table && !hasSides(bars)) return emptyOutput()
-  return def.compute(bars, resolveInputs(def, given), env)
+  if (requirement === 'trades' && !def.table && !hasSides(bars)) return emptyOutput()
+  return def.compute(bars, inputs, env)
 }
