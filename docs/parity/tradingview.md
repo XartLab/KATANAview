@@ -622,7 +622,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 105 | Snap to indicators | 吸附到指标线（磁吸菜单里的开关） | 有 | 设置 › 绘图「吸附到指标」（默认关，磁吸为弱或强时可开）：画图的落点和拖锚点也吸主图上叠加的均线、布林带轨、VWAP 等在那根 K 线的值（副图指标不算），十字线不变；开关在设置页，不在绘图栏的磁吸菜单里 | — | https://www.tradingview.com/blog/en/magnet-snaps-to-indicators-instantly-50979/ |
 | 106 | Keep drawing (Stay in drawing mode) | 连续绘制（画完不退出工具） | 有 | 绘图栏「保持绘图模式」（设置 › 绘图同一项）、双击工具常驻：画完不放下工具（2026-11-15 核对） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 107 | Lock all drawings | 锁定全部画图 | 有 | 绘图栏「锁定全部绘图」：能选中，不能拖、不能删（Delete、中键、橡皮擦、删除全部都不删）（2026-11-15 核对） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
-| 108 | Hide drawings | 隐藏全部画图（Ctrl+Alt+H） | 有 | 绘图栏「隐藏 › 隐藏绘图」：绘图不画、点不中，再点恢复（浏览器测试数画布像素，2026-11-15 核对） | [#691] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
+| 108 | Hide drawings | 隐藏全部画图（Ctrl+Alt+H） | 有 | 绘图栏「隐藏 › 隐藏绘图」：绘图不画、点不中，再点恢复（绘图层单测 + 手点截图 #2021，2026-12-01 核对） | [#691] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 109 | Hide indicators | 隐藏全部指标（Hide 菜单） | 有 | 隐藏菜单 / 绘图栏眼睛「隐藏指标」（hideIndicators：指标不算不画、图例收起） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 | 110 | Hide positions & orders | 隐藏仓位与订单（Hide 菜单（交易相关）） | 等后端 | 要账户的持仓与订单 | [#841] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 111 | Hide all | 全部隐藏（Hide 菜单） | 有 | 隐藏菜单「全部隐藏」（Ctrl+Alt+H）：绘图与指标一起隐藏（2026-11-15 核对） | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
