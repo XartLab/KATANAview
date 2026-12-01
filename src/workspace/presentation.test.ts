@@ -227,7 +227,9 @@ describe('没有呈现区', () => {
     const result = controller.present({ kind: 'analysis', definition: analysis })
     if (!result.ok || !result.id) throw new Error('呈现分析失败')
     expect(controller.panelAction(result.id, { type: 'symbol', symbol: ' ' })).toMatchObject({ ok: false })
-    expect(controller.panelAction(result.id, { type: 'symbol', symbol: ' SIM1USDT-PERP.SIM ' })).toMatchObject({ ok: true })
+    expect(controller.panelAction(result.id, { type: 'symbol', symbol: ' SIM1USDT-PERP.SIM ' })).toMatchObject({
+      ok: true,
+    })
     expect(controller.store.state.float?.symbol).toBe('SIM1USDT-PERP.SIM')
     expect(controller.activeWorkspace().layout).toBe(before)
   })

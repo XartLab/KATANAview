@@ -502,24 +502,31 @@ export const OPS = {
    * 呈现出来的白板上你的改动照旧只能 propose（见 whiteboard、whiteboardPropose）。
    */
   present: {
-    ...read('state', PLATFORM, ({ controller, agent, session, visible }, what: { kind: string; ref: unknown }): ActionResult => {
-      const active = controller.store.state.workspace.activeWorkspaceId
-      if (!visible(active)) return { ok: false, message: t`人现在看的工作区不在你的范围里` }
-      const kind = what?.kind
-      if (kind === 'whiteboard') {
-        const ref = typeof what.ref === 'string' ? what.ref : ''
-        return controller.present({ kind: 'whiteboard', boardId: ref }, { session })
-      }
-      if (kind === 'analysis') {
-        const text = typeof what.ref === 'string' ? what.ref : JSON.stringify(what.ref ?? null)
-        const checked = parseDefinition(text)
-        if (!checked.ok) return { ok: false, message: t`分析定义不合规：${renderProblem(checked.problems[0], i18n)}` }
-        return controller.present({ kind: 'analysis', definition: JSON.stringify(checked.definition), agent }, { session })
-      }
-      if (kind === 'doc' || kind === 'chart')
-        return { ok: false, message: t`「${kind}」还没实装，现在能呈现 whiteboard 与 analysis` }
-      return { ok: false, message: t`kind 只有 whiteboard、analysis、doc、chart` }
-    }),
+    ...read(
+      'state',
+      PLATFORM,
+      ({ controller, agent, session, visible }, what: { kind: string; ref: unknown }): ActionResult => {
+        const active = controller.store.state.workspace.activeWorkspaceId
+        if (!visible(active)) return { ok: false, message: t`人现在看的工作区不在你的范围里` }
+        const kind = what?.kind
+        if (kind === 'whiteboard') {
+          const ref = typeof what.ref === 'string' ? what.ref : ''
+          return controller.present({ kind: 'whiteboard', boardId: ref }, { session })
+        }
+        if (kind === 'analysis') {
+          const text = typeof what.ref === 'string' ? what.ref : JSON.stringify(what.ref ?? null)
+          const checked = parseDefinition(text)
+          if (!checked.ok) return { ok: false, message: t`分析定义不合规：${renderProblem(checked.problems[0], i18n)}` }
+          return controller.present(
+            { kind: 'analysis', definition: JSON.stringify(checked.definition), agent },
+            { session },
+          )
+        }
+        if (kind === 'doc' || kind === 'chart')
+          return { ok: false, message: t`「${kind}」还没实装，现在能呈现 whiteboard 与 analysis` }
+        return { ok: false, message: t`kind 只有 whiteboard、analysis、doc、chart` }
+      },
+    ),
     entry: (what: { kind: string; ref: unknown }) => ({
       present: true as const,
       action: { type: 'present', kind: String(what?.kind) },
