@@ -439,9 +439,10 @@ describe('分析组件的画法', () => {
     expect(zeros).toContain('market closed')
     expect(zeros).not.toContain('k-dist-fill')
     expect(zeros).not.toContain('distribution-totals')
+    // KatanaUI 0.6.0（图表契约）：空态盖在绘图区上、外框高度不变，不再是图下面的一行字。
     expect(
       textOf(<DistributionChart buckets={buckets.map((bucket) => ({ ...bucket, count: 0 }))} summary={summary} />),
-    ).toContain('<p class="k-dist-empty">—</p>')
+    ).toMatch(/data-slot="chart-state" data-state="empty"[^]*<span class="k-cstate-title" title="—">—<\/span>/)
   })
 
   it('分布柱的负家数跟取不到一样写「—」、不画柱、不进汇总，同分段条的口径（#2192 独立审查）', () => {
