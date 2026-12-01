@@ -108,10 +108,15 @@ describe('画图那一节', () => {
         style: { color: '#2962ff', width: 1, stopLevel: 5, profitLevel: 10 },
       },
     ])[0]
-    const { ctx } = setup('m1r', [position, line('a')])
+    const { ctx, layer } = setup('m1r', [position, line('a')])
     const [p, a] = liveDrawings('m1r')
     expect(outline(drawingEntries(ctx, { clicked: a, selected: [a] }))).not.toContain('反转')
     expect(outline(drawingEntries(ctx, { clicked: p, selected: [p, a] }))).not.toContain('反转')
+    // 绘图层还没画过、拿不到最小价位：不反转，不拿猜的价位写回去（#2021 审查）。
+    item(drawingEntries(ctx, { clicked: p, selected: [p] }), '反转').onSelect()
+    expect(liveDrawings('m1r')[0].kind).toBe('long-position')
+    // 画过以后坐标桥给出最小价位（这里只替身 pipSize）。
+    layer.coords = () => ({ pipSize: () => 0.01 }) as unknown as ReturnType<typeof layer.coords>
     item(drawingEntries(ctx, { clicked: p, selected: [p] }), '反转').onSelect()
     const reversed = liveDrawings('m1r')[0]
     expect(reversed.kind).toBe('short-position')

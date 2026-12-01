@@ -745,13 +745,15 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     hideLevelAt(point) {
       if (!frame || locked || hidden) return false
       const { coords, w, h } = frame
+      // 只动指针下最上面那个斐波那契：它锁着就什么也不做，不穿过它改下面叠着的那个。
       for (let i = list.length - 1; i >= 0; i--) {
         const d = list[i]
-        if (!shown(d) || d.locked) continue
+        if (!shown(d)) continue
         if (d.kind !== 'fib-retracement' && d.kind !== 'trend-based-fib-extension') continue
         const pts = screenPoints(coords, d, { w, h })
         const level = pts ? fibLevelAt(d, pts, point, w, coords) : null
         if (!level) continue
+        if (d.locked) return false
         const levels = (d.style.levels ?? FIB_LEVEL_DEFAULTS).map((item, index) =>
           index === level.index ? { ...item, visible: false } : { ...item },
         )
@@ -775,9 +777,8 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       const hit = hitTopmost(point)
       if (eraser) {
         if (!hit || locked || hit.drawing.locked) return hit !== null
-        list = list.filter((d) => d.id !== hit.drawing.id)
-        if (hovered?.id === hit.drawing.id) hovered = null
-        changed()
+        // 走 remove：选中里有它也一起拿掉（对象树里选中后再擦，选中不能留着已删的 id）。
+        remove([hit.drawing.id])
         return true
       }
       const multi = shift || ctrl

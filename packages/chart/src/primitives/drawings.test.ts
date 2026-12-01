@@ -938,6 +938,22 @@ describe('橡皮擦、删一档斐波那契（#836、#692）', () => {
     expect(layer.selection()).toEqual([high.id])
   })
 
+  it('橡皮擦开着时从对象树选中一个再擦掉它：选中里不留已删的 id，之后换周期不出错（#2021 审查）', () => {
+    const { layer, paint, selections } = setup()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    const [line] = layer.drawings()
+    layer.setEraser(true)
+    paint()
+    expect(layer.select(line.id)).toBe(true)
+    expect(layer.selection()).toEqual([line.id])
+    expect(layer.click({ x: 200, y: 300 })).toBe(true)
+    expect(layer.drawings()).toEqual([])
+    expect(layer.selection()).toEqual([])
+    expect(selections.at(-1)).toEqual([])
+    expect(() => layer.setInterval('1D')).not.toThrow()
+  })
+
   it('拿着工具时橡皮擦让位给落点', () => {
     const { layer } = setup()
     layer.setEraser(true)
@@ -965,6 +981,28 @@ describe('橡皮擦、删一档斐波那契（#836、#692）', () => {
     expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(false)
     layer.setDrawingLocked(layer.drawings()[0].id, true)
     expect(layer.hideLevelAt({ x: 200, y: 361.8 })).toBe(false)
+    vi.unstubAllGlobals()
+  })
+
+  it('两个回撤叠在一起、上面那个锁着：Ctrl + 中键不穿过它改下面那个（#2021 审查）', () => {
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) })
+    const { layer, paint } = setup()
+    for (let i = 0; i < 2; i++) {
+      layer.setTool('fib-retracement')
+      layer.click({ x: 100, y: 300 })
+      layer.click({ x: 300, y: 400 })
+    }
+    const [below, above] = layer.drawings()
+    layer.setDrawingLocked(above.id, true)
+    paint()
+    expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(false)
+    const visible = (id: string) =>
+      layer
+        .drawings()
+        .find((d) => d.id === id)!
+        .style.levels?.find((level) => level.coeff === 0.5)?.visible ?? true
+    expect(visible(below.id)).toBe(true)
+    expect(visible(above.id)).toBe(true)
     vi.unstubAllGlobals()
   })
 })

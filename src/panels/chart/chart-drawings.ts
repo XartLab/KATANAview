@@ -230,9 +230,13 @@ export function canReverse(list: readonly Drawing[]): boolean {
   return list.length > 0 && list.every(isPosition)
 }
 
-/** 多空反转（#833）：多头换空头、空头换多头，目标与止损对调（引擎的 reversePosition），锁定的不动；一次改动存一回。 */
+/**
+ * 多空反转（#833）：多头换空头、空头换多头，目标与止损对调（引擎的 reversePosition），锁定的不动；一次改动存一回。
+ * 旧存档没存偏移的仓位要按品种的最小价位补，绘图层还没画过（拿不到坐标桥与最小价位）时不反转，不拿猜的价位写回去。
+ */
 export function reversePositions(panel: string, ids: readonly string[]): void {
-  const pip = drawingLayers.get(panel)?.coords()?.pipSize() ?? 0.01
+  const pip = drawingLayers.get(panel)?.coords()?.pipSize()
+  if (pip === undefined) return
   replaceDrawings(panel, (list) =>
     list.map((d) => (ids.includes(d.id) && d.locked !== true ? (reversePosition(d, pip) ?? d) : d)),
   )
