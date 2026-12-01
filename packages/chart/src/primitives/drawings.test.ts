@@ -954,6 +954,21 @@ describe('橡皮擦、删一档斐波那契（#836、#692）', () => {
     expect(() => layer.setInterval('1D')).not.toThrow()
   })
 
+  it('橡皮擦开着时 Ctrl 在空白处拖不框选（这个模式下绘图不能选中，#2021 审查）', () => {
+    const { layer, paint } = setup()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    layer.select(null)
+    layer.setEraser(true)
+    layer.setModifiers({ ctrl: true })
+    paint()
+    expect(layer.hitTest!(200, 50)).toBeNull()
+    layer.setEraser(false)
+    paint()
+    expect(layer.hitTest!(200, 50)?.drag).toBeDefined()
+    layer.setModifiers({ ctrl: false })
+  })
+
   it('拿着工具时橡皮擦让位给落点', () => {
     const { layer } = setup()
     layer.setEraser(true)

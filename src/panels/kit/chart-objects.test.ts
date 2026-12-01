@@ -14,7 +14,14 @@ const row = (section: ChartObjectRow['section'], extra: Partial<ChartObjectRow> 
 describe('对象树的动作', () => {
   it('指标与比较品种走图层动作，绘图走图表登记的回调', () => {
     const layer = vi.fn()
-    const groups = { select: vi.fn(), patch: vi.fn(), remove: vi.fn(), rename: vi.fn(), dissolve: vi.fn() }
+    const groups = {
+      select: vi.fn(),
+      patch: vi.fn(),
+      remove: vi.fn(),
+      rename: vi.fn(),
+      dissolve: vi.fn(),
+      canRemove: () => true,
+    }
     const drawings = { patch: vi.fn(), remove: vi.fn(), select: vi.fn(), groups }
     const on = objectTreeHandlers(layer, drawings)
     on.onHidden(row('indicator'))

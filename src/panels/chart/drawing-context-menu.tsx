@@ -63,7 +63,8 @@ export function menuGroup(clicked: Drawing, selected: readonly Drawing[]): Drawi
  */
 export function positionAndGroupEntries(panel: string, group: readonly Drawing[]): MenuEntry[] {
   const ids = group.map((d) => d.id)
-  const all = drawingLayers.get(panel)?.drawings() ?? group
+  // 新组名要看这张图上全部绘图（避开已有的组名）：图没挂绘图层时拿不到，就不出「创建分组」，不拿选中的几个顶替。
+  const all = drawingLayers.get(panel)?.drawings()
   return [
     ...(canReverse(group)
       ? [
@@ -76,12 +77,16 @@ export function positionAndGroupEntries(panel: string, group: readonly Drawing[]
           } satisfies MenuEntry,
         ]
       : []),
-    {
-      type: 'item',
-      label: t`创建分组`,
-      icon: <Group />,
-      onSelect: () => groupDrawings(panel, ids, nextGroupName(all, t`分组`)),
-    },
+    ...(all
+      ? [
+          {
+            type: 'item',
+            label: t`创建分组`,
+            icon: <Group />,
+            onSelect: () => groupDrawings(panel, ids, nextGroupName(all, t`分组`)),
+          } satisfies MenuEntry,
+        ]
+      : []),
     ...(group.some((d) => d.group !== undefined)
       ? [
           {

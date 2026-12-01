@@ -253,7 +253,7 @@ describe('对象树分组的动作（#896）', () => {
     setup('g1', [line('a'), line('b'), line('c')])
     groupDrawings('g1', ['a', 'b'], '分组 1')
     groupDrawings('g1', ['c'], '分组 2')
-    const { groups } = drawingOps('g1')
+    const { groups } = drawingOps('g1', false)
     expect(groups.rename('分组 1', '  ')).toBe(false)
     expect(groups.rename('分组 1', '分组 2')).toBe(false)
     expect(groups.rename('分组 1', '突破')).toBe(true)
@@ -271,5 +271,34 @@ describe('对象树分组的动作（#896）', () => {
     expect(liveDrawings('g1')[2].group).toBeUndefined()
     groups.remove('突破')
     expect(order('g1')).toEqual(['c'])
+  })
+
+  it('图上开着「锁定全部绘图」：对象树删单个、删整组都不做，组名一行的移除灰掉（#2021 审查）', async () => {
+    const { drawingOps } = await import('./use-publish-objects')
+    const { groupDrawings } = await import('./chart-drawings')
+    setup('g2', [line('a'), line('b'), line('c')])
+    groupDrawings('g2', ['a', 'b'], '分组 1')
+    const ops = drawingOps('g2', true)
+    expect(ops.groups.canRemove()).toBe(false)
+    ops.groups.remove('分组 1')
+    ops.remove('c')
+    expect(order('g2')).toEqual(['a', 'b', 'c'])
+    expect(drawingOps('g2', false).groups.canRemove()).toBe(true)
+  })
+
+  it('图没挂绘图层（拿不到全部绘图、避不开已有组名）时不出「创建分组」', async () => {
+    const { positionAndGroupEntries } = await import('./drawing-context-menu')
+    const [a] = parseDrawings([
+      {
+        id: 'a',
+        kind: 'trend-line',
+        points: [
+          { time: 1000, price: 1 },
+          { time: 2000, price: 2 },
+        ],
+        style: { color: '#fff', lineWidth: 1 },
+      },
+    ])
+    expect(outline(positionAndGroupEntries('no-layer', [a]))).not.toContain('创建分组')
   })
 })

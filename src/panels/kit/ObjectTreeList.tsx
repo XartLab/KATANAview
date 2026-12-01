@@ -149,7 +149,7 @@ function GroupBlock({
         <IconButton label={t`解散分组`} onClick={() => groups.dissolve(name)}>
           <Ungroup />
         </IconButton>
-        <IconButton label={t`移除`} disabled={locked} onClick={() => groups.remove(name)}>
+        <IconButton label={t`移除`} disabled={locked || !groups.canRemove()} onClick={() => groups.remove(name)}>
           <X />
         </IconButton>
       </div>

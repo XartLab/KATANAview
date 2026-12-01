@@ -26,15 +26,23 @@ export function useLiveDrawings(panel: string) {
   )
 }
 
-export function drawingOps(panel: string): ChartDrawingOps {
+/**
+ * 对象树改绘图的回调。lockedAll 是这张图的「锁定全部绘图」：开着时删单个、删整组都不做（跟 Delete 键、中键、橡皮擦、删除全部一致）。
+ */
+export function drawingOps(panel: string, lockedAll: boolean): ChartDrawingOps {
   return {
     patch: (id, patch) => patchDrawing(panel, id, patch),
-    remove: (id) => removeDrawing(panel, id),
+    remove: (id) => {
+      if (!lockedAll) removeDrawing(panel, id)
+    },
     select: (id) => selectDrawing(panel, id),
     groups: {
       select: (name) => selectDrawing(panel, groupMembers(panel, name)),
       patch: (name, patch) => patchDrawings(panel, groupMembers(panel, name), patch),
-      remove: (name) => removeDrawings(panel, groupMembers(panel, name)),
+      remove: (name) => {
+        if (!lockedAll) removeDrawings(panel, groupMembers(panel, name))
+      },
+      canRemove: () => !lockedAll,
       rename: (from, to) => renameGroup(panel, from, to),
       dissolve: (name) => dissolveGroup(panel, name),
     },
@@ -50,7 +58,8 @@ export function usePublishObjects(ctx: PanelContext) {
     () => objectRows(symbol, timeframe, config.layers, drawings),
     [symbol, timeframe, config.layers, drawings],
   )
-  const ops = useMemo(() => drawingOps(id), [id])
+  const lockedAll = ctx.settings.lockDrawings === true
+  const ops = useMemo(() => drawingOps(id, lockedAll), [id, lockedAll])
   useEffect(() => {
     publishChartObjects(id, { rows, drawings: ops })
   }, [id, rows, ops])

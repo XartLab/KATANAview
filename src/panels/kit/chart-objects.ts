@@ -28,8 +28,10 @@ export type ChartGroupOps = {
   select(name: string): void
   /** 整组隐藏 / 显示、锁定 / 解锁。 */
   patch(name: string, patch: { hidden?: boolean; locked?: boolean }): void
-  /** 删掉组里没锁定的绘图。 */
+  /** 删掉组里没锁定的绘图（图上开着「锁定全部绘图」时不删）。 */
   remove(name: string): void
+  /** 现在能不能整组删（「锁定全部绘图」开着时不能）：组名一行的移除按钮据此灰掉。 */
+  canRemove(): boolean
   /** 改组名；留空、没变、跟别的组撞名返回 false，不改。 */
   rename(from: string, to: string): boolean
   /** 解散：组员留在图上，不再成组。 */

@@ -153,7 +153,7 @@ import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { ZoomBox } from './ZoomBox'
-import { contextEntries } from './context-menu'
+import { contextEntries, indicatorLayers, removeDrawingsAndIndicators } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
@@ -500,15 +500,12 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
             disabled: layers === 0,
             onSelect: () => ctx.dispatch({ type: 'clearLayers' }),
           },
-          // 照 TradingView 的 Remove 菜单「Remove drawings & indicators」：两样一起删（撤销时分两步回来）。
+          // 做法见 removeDrawingsAndIndicators：只删指标，比较的品种留着；能不能点也按指标数算。
           {
             type: 'item',
             label: t`删除全部绘图和指标`,
-            disabled: (removable === 0 || settings.lockDrawings === true) && layers === 0,
-            onSelect: () => {
-              if (settings.lockDrawings !== true) removeAllDrawings(ctx.instance.id)
-              if (layers > 0) ctx.dispatch({ type: 'clearLayers' })
-            },
+            disabled: (removable === 0 || settings.lockDrawings === true) && indicatorLayers(ctx).length === 0,
+            onSelect: () => removeDrawingsAndIndicators(ctx),
           },
         ]}
       />

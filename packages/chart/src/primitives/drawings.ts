@@ -945,8 +945,11 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       }
       const edge = hoverTableEdge(hit)
       // 空白处按住 Ctrl / Cmd：按下拖是框选，不平移图表（不拖只点照旧是单击，加选时点空白处保持选中）。
+      // 橡皮擦开着时不框选（这个模式下绘图不能选中）。
       if (!hit)
-        return ctrl && !hidden ? { id: `${DRAWING_HIT}place`, cursor: 'crosshair', drag: marqueeDrag(point) } : null
+        return ctrl && !hidden && !eraser
+          ? { id: `${DRAWING_HIT}place`, cursor: 'crosshair', drag: marqueeDrag(point) }
+          : null
       const id = `${DRAWING_HIT}${hit.drawing.id}`
       // 橡皮擦：点到的才删，不拖（按住拖照旧平移）；锁定的给「不能」指针。
       // 可擦的不给指针（留着图表的橡皮擦指针，宿主把十字线模式设成 eraser）。

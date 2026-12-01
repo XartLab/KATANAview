@@ -22,7 +22,14 @@ const drawing = (id: string, group?: string): ChartObjectRow => ({
 
 describe('对象树的绘图分组（#896）', () => {
   it('组在第一个组员的位置出现一次，组员排在组名下面；不在组里的照旧一行一个', () => {
-    const groups = { select: vi.fn(), patch: vi.fn(), remove: vi.fn(), rename: vi.fn(), dissolve: vi.fn() }
+    const groups = {
+      select: vi.fn(),
+      patch: vi.fn(),
+      remove: vi.fn(),
+      rename: vi.fn(),
+      dissolve: vi.fn(),
+      canRemove: () => true,
+    }
     const html = renderToStaticMarkup(
       <ObjectTreeList
         rows={[drawing('a'), drawing('b', '突破'), drawing('c'), drawing('d', '突破')]}
