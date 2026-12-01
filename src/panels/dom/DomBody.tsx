@@ -3,7 +3,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
-import { parseSymbolRef } from '@katanaview/market'
+import { symbolCode } from '../kit/symbol-identity'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
@@ -16,6 +16,7 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
+import { domColumnHint } from './dom-hints'
 import { DomHoverReadout } from './DomHoverReadout'
 import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
@@ -226,7 +227,7 @@ function DomLadder({
   ]
 
   const layout = layoutDomColumns(columns, 100)
-  const code = parseSymbolRef(symbol).code
+  const code = symbolCode(symbol)
   const pressure = status.pressure ?? null
   const hover = status.hover ?? null
   const centerKey = hotkeyText('dom.center')
@@ -272,7 +273,16 @@ function DomLadder({
           </div>
           <div className="kc-dom-head">
             {layout.map((column) => (
-              <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
+              <span
+                key={column.id}
+                className={`kc-dom-col is-${column.id}`}
+                style={{ width: `${column.width}%` }}
+                title={domColumnHint(column.id, {
+                  retention: Math.max(0, Number(settings.retention)),
+                  flow: settings.flow === 'count' ? 'count' : 'volume',
+                  depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
+                })}
+              >
                 {columnLabel(ctx.spec.columns, column.id)}
               </span>
             ))}

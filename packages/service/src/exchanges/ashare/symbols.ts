@@ -3,7 +3,9 @@
 // 上游各家的写法：腾讯 sh600519 / sz000001 / bj920992，东方财富 secid 1.600519（沪）/ 0.000001（深、京）。
 // 品种类别按代码段认（下面的 KIND_RULES）：股票交给市场包的 boardOf（板块），ETF 与指数这里认；别的（债券、回购、B 股……）这一版不进目录。
 
-import { boardOf, flagsOf, type Instrument, type SecurityKind } from '@katanaview/market'
+import { boardOf, flagsOf, type SecurityKind } from '@katanaview/market/rules'
+import { type Instrument } from '@katanaview/market/instruments'
+import { withPinyin } from '../../pinyin.ts'
 
 export type AshareVenue = 'XSHG' | 'XSHE' | 'BJSE'
 
@@ -32,6 +34,22 @@ export const tencentSymbol = ({ venue, code }: AshareSymbol): string => `${PREFI
 
 /** 东方财富的 secid：沪 1.，深与京 0.（#462 调研笔记第 1 节）。 */
 export const eastmoneySecid = ({ venue, code }: AshareSymbol): string => `${venue === 'XSHG' ? 1 : 0}.${code}`
+
+/** 腾讯、新浪的写法（sz300058）→ 股票的 ref；指数、ETF、债券这些不是股票的，和认不出的，是 null。 */
+export function prefixedStockRef(text: string): string | null {
+  const match = /^(sh|sz|bj)(\d{6})$/.exec(text)
+  const venue = match && ASHARE_VENUES.find((candidate) => PREFIX[candidate] === match[1])
+  return match && venue && boardOf(venue, match[2]) ? refOf({ venue, code: match[2] }) : null
+}
+
+/** 东方财富的 secid（1.601728、0.000422）→ 股票的 ref；别的市场（90. 板块、116. 港股、105. 美股）与不是股票的是 null。 */
+export function secidStockRef(secid: string): string | null {
+  const match = /^([01])\.(\d{6})$/.exec(secid)
+  if (!match) return null
+  const venues: readonly AshareVenue[] = match[1] === '1' ? ['XSHG'] : ['XSHE', 'BJSE']
+  const venue = venues.find((candidate) => boardOf(candidate, match[2]))
+  return venue ? refOf({ venue, code: match[2] }) : null
+}
 
 export type KindOf = { category: 'stocks' | 'indices'; kind: SecurityKind | 'index' }
 
@@ -67,7 +85,7 @@ export function toInstrument(symbol: AshareSymbol, name: string): Instrument | n
   if (!kind) return null
   const board = kind.kind === 'stock' ? boardOf(symbol.venue, symbol.code) : null
   const flags = kind.kind === 'stock' ? flagsOf(name) : []
-  return {
+  return withPinyin({
     ref: refOf(symbol),
     code: symbol.code,
     symbol: symbol.code,
@@ -82,5 +100,5 @@ export function toInstrument(symbol: AshareSymbol, name: string): Instrument | n
     ...(board ? { board } : {}),
     ...(flags.length > 0 ? { flags } : {}),
     ...(kind.kind === 'fund' ? { kind: 'fund' as const } : {}),
-  }
+  })
 }

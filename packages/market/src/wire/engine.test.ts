@@ -273,9 +273,33 @@ describe('桥的帧', () => {
       ],
     })
     expect(parsed.interventions).toEqual([
-      { recordedAt: Date.UTC(2026, 9, 25, 1, 2, 3, 456), action: 'stop', source: 'panel', reason: '核对仓位' },
-      { recordedAt: START, action: 'resume', source: 'cli', reason: '已核对' },
-      { recordedAt: null, action: 'stop', source: 'panel', reason: 'panel stop (未填)' },
+      {
+        recordedAt: Date.UTC(2026, 9, 25, 1, 2, 3, 456),
+        action: 'stop',
+        source: 'panel',
+        reason: '核对仓位',
+        outcome: 'requested',
+      },
+      // 旧引擎不带 outcome：按 succeeded（k-atana interventions.py 的默认值，#1261）
+      { recordedAt: START, action: 'resume', source: 'cli', reason: '已核对', outcome: 'succeeded' },
+      { recordedAt: null, action: 'stop', source: 'panel', reason: 'panel stop (未填)', outcome: 'succeeded' },
+    ])
+    // outcome 三种值原样收（引擎的词，不收窄成枚举，认不得的也收）
+    const outcomes = engineSnapshotSchema.parse({
+      ...base,
+      interventions: ['requested', 'failed', 'succeeded', 'something_new'].map((outcome) => ({
+        recorded_at: START,
+        action: 'stop',
+        source: 'panel',
+        reason: 'r',
+        outcome,
+      })),
+    })
+    expect(outcomes.interventions?.map((row) => row.outcome)).toEqual([
+      'requested',
+      'failed',
+      'succeeded',
+      'something_new',
     ])
     expect(
       engineSnapshotSchema.safeParse({ ...base, interventions: [{ recorded_at: START, action: 'stop' }] }).success,

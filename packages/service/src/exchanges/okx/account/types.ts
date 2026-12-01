@@ -95,8 +95,24 @@ export type OkxFillRaw = {
   ts: string
 }
 
-/** orders-algo 频道推来的条件单状态（#1702；字段与 state 取值来自 okx-api 的类型，含义待核对）：我们只认结束了的（canceled、order_failed）。 */
-export type OkxAlgoPushRaw = { algoId: string; algoClOrdId: string; instId: string; state: string; uTime: string }
+/** orders-algo 频道推来的条件单状态（#1702；字段与 state 取值来自 okx-api 的类型，含义待核对）：我们认结束了的（canceled、order_failed）与触发了并说明哪一边的（effective、partially_effective 带 actualSide）。 */
+export type OkxAlgoPushRaw = {
+  algoId: string
+  algoClOrdId: string
+  instId: string
+  state: string
+  uTime: string
+  /**
+   * 触发的是哪一边，tp 或 sl。出处：OKX v5 文档 REST 字段表（order-algo、orders-algo-pending、orders-algo-history）写着
+   * "Actual trigger side, tp: take profit sl: stop loss"；WS orders-algo 频道有这个字段但说明里没列取值（2026-11-25 读）。
+   * 真实推送里随单挂的止盈止损触发后是否带它、没触发时是空串还是没有，待模拟盘核对。
+   * 括号单的止盈止损共用一个客户端号，靠它认触发的是止盈还是止损；推送里没有时查 GET /trade/order-algo 的同名字段（待核对），再没有才按成交价认。
+   */
+  actualSide?: string
+  /** 触发后实际下的数量与价格（同一节，字段含义待核对）；现在不用，只记着。 */
+  actualSz?: string
+  actualPx?: string
+}
 
 /** 私有 WebSocket 推来的东西：四个频道的数据；密钥被拒（rejected：无效、环境不符、口令错、签名错……）；别的订阅错误（failed）。 */
 export type OkxPrivatePush =

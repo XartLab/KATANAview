@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf } from '@katanaview/market/wire'
-import { KATANA_ORDER_TAG } from '@katanaview/market/wire'
+import { textOf } from '@katanaview/market/wire/message'
+import { KATANA_ORDER_TAG } from '@katanaview/market/wire/account'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   SUPPORTED_POSITION_MODES,

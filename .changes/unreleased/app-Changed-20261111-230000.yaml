@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Graphite is now the default theme, with pigment-toned signal colours.** New installs open in Graphite, a neutral near-black theme, instead of the warm Console theme. Graphite's warning, up and down colours are now ochre, viridian and rose madder rather than bright neon tones; the terracotta accent is unchanged. If you already picked a theme it stays as it is, and you can switch between Graphite and Console under Settings > Appearance."
+time: 2026-11-11T23:00:00Z

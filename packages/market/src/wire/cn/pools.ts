@@ -45,6 +45,7 @@ const COMMON: readonly DatasetField[] = [
 export const CN_LIMIT_UP: DatasetDefinition = {
   id: 'cn.limitUp',
   name: 'Limit-up pool',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     ...COMMON,
@@ -62,6 +63,7 @@ export const CN_LIMIT_UP: DatasetDefinition = {
 export const CN_BROKEN: DatasetDefinition = {
   id: 'cn.broken',
   name: 'Broken limit-up pool',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     ...COMMON,
@@ -76,6 +78,7 @@ export const CN_BROKEN: DatasetDefinition = {
 export const CN_LIMIT_DOWN: DatasetDefinition = {
   id: 'cn.limitDown',
   name: 'Limit-down pool',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     ...COMMON,
@@ -89,6 +92,7 @@ export const CN_LIMIT_DOWN: DatasetDefinition = {
 export const CN_PREV_LIMIT_UP: DatasetDefinition = {
   id: 'cn.prevLimitUp',
   name: 'Previous limit-ups today',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     ...COMMON,
@@ -114,6 +118,7 @@ export const CN_POOLS: readonly DatasetDefinition[] = [CN_LIMIT_UP, CN_BROKEN, C
 export const CN_LIMIT_UP_REASONS: DatasetDefinition = {
   id: 'cn.limitUpReasons',
   name: 'Limit-up reasons',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     field('symbol', 'Symbol', 'text', 'key'),

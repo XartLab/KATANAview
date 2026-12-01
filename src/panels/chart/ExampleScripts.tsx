@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Plus } from 'lucide-react'
@@ -21,9 +22,30 @@ const LABELS = {
     name: msg`十字星`,
     note: msg`开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出`,
   },
+  'ma-cross': {
+    name: msg`均线交叉（策略）`,
+    note: msg`快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告`,
+  },
+  turtle: {
+    name: msg`海龟突破（策略）`,
+    note: msg`收盘突破前 20 根最高价进多、跌破前 10 根最低价离场`,
+  },
+  'limit-up': {
+    name: msg`打板 · 涨停次日（策略）`,
+    note: msg`日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用`,
+  },
 } as const
 
 export const exampleName = (id: ExampleScript['id']) => LABELS[id].name
+
+// 策略报告标题里的策略名（#2271）：同一个策略，不带指标库里那个「（策略）」后缀——报告本身就是策略报告。
+const REPORT_NAMES: Partial<Record<ExampleScript['id'], MessageDescriptor>> = {
+  'ma-cross': msg`均线交叉`,
+  turtle: msg`海龟突破`,
+  'limit-up': msg`打板 · 涨停次日`,
+}
+
+export const exampleReportName = (id: ExampleScript['id']): MessageDescriptor | undefined => REPORT_NAMES[id]
 
 export function ExampleScripts({
   examples,

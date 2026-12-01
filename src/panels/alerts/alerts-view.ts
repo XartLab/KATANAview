@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertRule, AlertStatus, AlertTrigger, PriceAlert } from '@katanaview/alerts'
 import { msg, t } from '@lingui/core/macro'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice } from '@katana-ui/react/quant/format'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alert-sound'

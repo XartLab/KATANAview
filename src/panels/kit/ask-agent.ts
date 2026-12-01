@@ -39,6 +39,12 @@ export function isTextEntry(target: EventTarget | null): boolean {
 export const isAskAgentKey = (event: KeyEventLike & { target: EventTarget | null }): boolean =>
   matchHotkey(event, ['panel']) === 'agent.ask' && !isTextEntry(event.target)
 
+/** 现在有没有连着的 Agent：没有的话「问 Agent」只会打开连接窗，文字哪儿也没去。 */
+export const agentReady = (host: Pick<PanelHost, 'store'>): boolean => {
+  const agent = host.store.get().prefs.agent
+  return agent.connected !== null && agentClient(agent) !== null
+}
+
 /**
  * 「问 Agent」做的事：连着 Agent 就交给宿主（打开或聚焦对话面板，text 不是 null 时新开会话、放进输入框；null 只打开面板）；
  * 没连 Agent 菜单项照样在，点了打开「连接」里的 Agent 一栏，不报错。
@@ -47,19 +53,32 @@ export function askAgent(
   host: Pick<PanelHost, 'store' | 'askAgent'>,
   openDialog: (dialog: ShellDialog) => void,
   text: string | null,
+  source?: string,
 ): ActionResult {
-  const agent = host.store.get().prefs.agent
-  if (agent.connected === null || agentClient(agent) === null) {
+  if (!agentReady(host)) {
     openDialog({ type: 'connections', page: 'agent' })
     return { ok: true }
   }
-  return host.askAgent(text)
+  return host.askAgent(text, source)
+}
+
+/**
+ * 呼出键（agent.open）打开面板以后把光标放进对话输入框，用户能直接打字。面板是刚加的时候要等它渲染出来，最多等 20 帧（起步值，待定，
+ * 没有实测：渲染一般一两帧内完成，20 帧约 330ms 只是兜底；测量票 #2385）；
+ * 开着好几个对话面板时取第一个看得见的（输入框上的 data-agent-input 是 alice-session/ChatComposer.tsx 打的）。
+ */
+export function focusAgentInput(frames = 20): void {
+  const input = [...document.querySelectorAll<HTMLTextAreaElement>('textarea[data-agent-input]')].find(
+    (element) => element.offsetParent !== null,
+  )
+  if (input) input.focus()
+  else if (frames > 0) requestAnimationFrame(() => focusAgentInput(frames - 1))
 }
 
 // ---- 摘要文字交给对话面板的短暂通道 ----
 
-/** id 递增：同一段文字再问一次也是新的一份。 */
-type Draft = { id: number; text: string }
+/** id 递增：同一段文字再问一次也是新的一份。source 是写这段话的扩展部件（有就是第三方写的，输入框里要标明，也不重置用户当前的会话）。 */
+type Draft = { id: number; text: string; source: string | null }
 
 const drafts = new Map<string, Draft>()
 const listeners = new Set<() => void>()
@@ -69,8 +88,8 @@ const emit = () => {
 }
 
 /** 给 widgetId 这个对话面板留一段文字，等它的输入框取走。 */
-export function postDraft(widgetId: string, text: string): void {
-  drafts.set(widgetId, { id: ++counter, text })
+export function postDraft(widgetId: string, text: string, source: string | null = null): void {
+  drafts.set(widgetId, { id: ++counter, text, source })
   emit()
 }
 
@@ -96,4 +115,14 @@ export function useDraft(widgetId: string): Draft | null {
     () => draftFor(widgetId),
     () => null,
   )
+}
+
+/**
+ * 输入框里该出现的文字：扩展部件来的话前面带「来自扩展 <名字>」，接在用户已经写的内容后面（不覆盖）；
+ * 自己人（图表、交易表）的话照旧整段替换。部件的话只是草稿，用户自己发。
+ */
+export function draftInput(existing: string, draft: Pick<Draft, 'text' | 'source'>): string {
+  if (draft.source === null) return draft.text
+  const marked = `[${t`来自扩展 ${draft.source}`}] ${draft.text}`
+  return existing === '' ? marked : `${existing}\n${marked}`
 }

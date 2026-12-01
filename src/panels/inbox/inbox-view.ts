@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { ChatSession } from '../../connections/chat-backend'
-import { SOURCE_ALERTS, SOURCE_OPENALICE, SOURCE_SERVICE, SOURCE_TASKS, type InboxEntry } from '../../connections/inbox'
+import {
+  SOURCE_ALERTS,
+  SOURCE_CN_WATCH,
+  SOURCE_OPENALICE,
+  SOURCE_SERVICE,
+  SOURCE_TASKS,
+  type InboxEntry,
+} from '../../connections/inbox'
 import { reportTitle } from '../../connections/inbox-alice'
 import type { AgentId } from '../../connections/agents'
 
@@ -18,6 +25,8 @@ export function sourceLabel(source: string): string {
       return t`价格告警`
     case SOURCE_TASKS:
       return t`无人值守任务`
+    case SOURCE_CN_WATCH:
+      return t`A 股异动`
     default:
       return source
   }

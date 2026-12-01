@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { Bar, Trade } from '@katanaview/market'
+import type { Bar, Trade } from '@katanaview/market/datafeed'
 import { until } from '../../dev/binance-test-support.ts'
 import { FAKE_ALPACA_KEY, FAKE_ALPACA_SECRET, createFakeAlpaca, type FakeAlpaca } from '../../dev/fake-alpaca.ts'
 import { systemClock } from '../../sources.ts'

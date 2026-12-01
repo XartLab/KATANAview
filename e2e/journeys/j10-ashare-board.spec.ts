@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Locator, Page } from '@playwright/test'
+import { chart, expect, setTime, test } from './app'
+import { fillDateTime } from '../date-time-input'
+import { openApp } from '../enter-app'
+
+// J10 A 股盘面（docs/product/journeys.md）：参考 TSP 看板。从全新的浏览器起，连上模拟行情（车道里的 cn.* 数据集，2026-09-30 周三 20:00 北京时间，
+// 交易日已收盘），新建一个 A 股工作区，一屏看全指数、涨跌分布、涨停梯队、板块、榜单；点梯队里一只票，同组的图表跳过去；换交易日，整屏一起换。
+// 断言的都是用户看到的：格子里的字与数、点一下之后图表认出的品种、日期换了之后每一格的内容。
+
+const EVENING = Date.parse('2026-09-30T20:00:00+08:00')
+
+const board = (page: Page) => page.locator('.kc-board')
+const tile = (page: Page, name: string) => board(page).locator(`.kc-board-tile[aria-label="${name}"]`)
+const tabs = (page: Page) => page.getByRole('navigation', { name: '工作区' })
+
+/**
+ * 把图表放到看板旁边：新建 › 新面板 › 图表（先落在看板那一格里当页签），再把它的页签拖到那一格的右边缘分成独立的一格。
+ * 落点要在右边缘区里；新开的面板跟着那一格当前页签的联动组走（看板在联动组 A），所以不用手动接联动组。
+ */
+async function placeChartBeside(page: Page, pane: Locator) {
+  await page.getByRole('button', { name: '新建', exact: true }).first().click()
+  await page.getByRole('menuitem', { name: '新面板' }).hover()
+  await page.getByRole('menuitem', { name: '图表', exact: true }).click()
+  const tab = page.getByRole('tab', { name: /^图表/ })
+  await expect(tab).toBeVisible()
+  const from = (await tab.boundingBox())!
+  const cell = (await pane.boundingBox())!
+  await page.mouse.move(from.x + 20, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 40, from.y - 30, { steps: 5 })
+  await page.mouse.move(cell.x + cell.width - 10, cell.y + cell.height / 2, { steps: 10 })
+  await page.mouse.up()
+}
+
+test('J10 A 股盘面', async ({ page, lane }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const ladder = tile(page, '连板梯队')
+
+  await test.step('1. 新建「A 股」工作区。', async () => {
+    // 模拟行情的 A 股数据都在 2026-09-30（周三）收盘后：车道和浏览器的时钟先拨到那天晚上，再打开应用。
+    await setTime(page, lane, EVENING)
+    await openApp(page)
+    await page.getByRole('button', { name: '连接模拟行情' }).click()
+    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+    // 新建 › 从模板新建 › A 股复盘（#2355 前叫「A 股盘面」）：多出一个工作区，成了当前的；再在标签的右键菜单里把它的市场定成 A 股，标签上写着。
+    await tabs(page).getByRole('button', { name: '新建', exact: true }).click()
+    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股复盘' }).click()
+    const link = tabs(page).getByRole('link', { name: /^A 股复盘/ })
+    await expect(link).toHaveAttribute('aria-current', 'page')
+    await link.click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '市场', exact: true }).hover()
+    await page.getByRole('menuitemcheckbox', { name: 'A 股', exact: true }).click()
+    await expect(link.locator('.kc-tab-market')).toHaveText('A 股')
+    await expect(page.locator('.kc-pane')).toHaveCount(1)
+  })
+
+  await test.step('2. 一屏看到指数、涨跌分布、涨停梯队、板块、榜单。', async () => {
+    const names = ['市场状态', '热门板块', '连板梯队', '盘中异动', '市场宽度', '涨幅榜', '成交额榜']
+    for (const name of names) await expect(tile(page, name)).toBeVisible()
+    // 指数：顶上一条市场状态，上证指数有点位；市场宽度那一格的第二个页签是九只指数的表。
+    const strip = tile(page, '市场状态')
+    await expect(strip.getByText('上证指数')).toBeVisible({ timeout: 30_000 })
+    await expect(strip.locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
+    // 涨跌分布：市场全景条里的涨平跌家数，十一档的柱，柱顶都是家数（#2194）。
+    const breadth = tile(page, '市场宽度')
+    await expect(breadth.locator('[data-slot="pulse-count"]').first()).toContainText(/上涨\s*1,950/)
+    await expect(breadth.locator('[data-slot="distribution-bin"]')).toHaveCount(11)
+    // 涨停梯队：最高 3 板，晋级写着几只里晋级几只，各板块的票都在。
+    // 整段字要正好是「3 板」（组头）：报头的龙头那句「模拟沪主板 3 板」里也有这三个字（#2463 加的），不加 exact 会对上两处。
+    await expect(ladder.getByText('3 板', { exact: true })).toBeVisible()
+    await expect(ladder.getByText('晋级 1/1')).toBeVisible()
+    await expect(ladder.getByText('模拟沪主板').first()).toBeVisible()
+    await expect(ladder.getByText('模拟创业板').first()).toBeVisible()
+    // 板块：热门板块按涨跌幅排，领涨股写着中文名。
+    await expect(tile(page, '热门板块').getByText('模拟概念 A')).toBeVisible()
+    await expect(tile(page, '热门板块').getByText('模拟沪主板').first()).toBeVisible()
+    // 榜单：涨幅榜与成交额榜都有行，涨幅榜在前、成交额榜第一名是模拟创业板。
+    await expect(tile(page, '涨幅榜').locator('[data-row]').first()).toContainText('模拟')
+    await expect(tile(page, '成交额榜').locator('[data-row]').first()).toContainText('模拟创业板')
+    // 每一格都有数：没有一格停在「未接到数据」「取数中」这种铭牌上；来源写在看板头上一次，是车道里的模拟行情。
+    await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
+    await expect(board(page).locator('.kc-board-lack')).toHaveCount(0)
+    await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
+    await expect(board(page)).not.toContainText(/USDT/)
+  })
+
+  await test.step('3. 点一只票，图表跳过去。', async () => {
+    // 看板模板里只有看板这一个面板：把图表放到它旁边（同一个联动组），这时图表还没有品种。
+    await placeChartBeside(page, page.locator('.kc-pane').first())
+    await expect(page.locator('.kc-pane')).toHaveCount(2)
+    await expect(page.getByText('选择一个品种开始看图')).toBeVisible()
+    // 点梯队里的模拟沪主板：图表换到它（上交所 605990），日 K 是 A 股的。
+    await ladder.getByText('模拟沪主板').first().click()
+    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
+    await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('2026-09-30')
+    await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('周三')
+    // 再点另一只（创业板的）：图表跟着再换一次，不是停在第一只上。
+    await ladder.getByText('模拟创业板').first().click()
+    await expect(chart(page).getByRole('button', { name: /^品种：/ })).not.toContainText('605990')
+    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText(/\b3\d{5}\b/)
+  })
+
+  expect(errors).toEqual([])
+})
+
+// 第 4 步做不了：换交易日只换了涨停梯队（晋级、最高板）、题材热点与情绪这几块有本机每日存档的；
+// 指数、涨跌家数与分布、热门板块、盘中异动、涨幅榜与成交额榜上游只给当天，换了日期仍是 9 月 30 日的数（对齐表 D14「部分」）。
+// 要等往日的全市场快照与板块行情有存档（#2167）。做完把下面的步骤改回 test.step 接在第 3 步之后。
+test.fixme('J10 第 4 步起：换交易日只换了涨停梯队与情绪，指数、涨跌分布、板块、榜单仍是当天的数 #2167', async ({
+  page,
+}) => {
+  const ladder = tile(page, '连板梯队')
+
+  await test.step('4. 换交易日，整屏一起换。', async () => {
+    await fillDateTime(page.locator('.kc-pane').first(), '交易日的日期', '2026-09-29')
+    // 梯队与最高板换成那天的（这一块今天就做得到）。
+    await expect(ladder.getByText('2 板', { exact: true })).toBeVisible()
+    await expect(ladder.getByText('晋级 1/3')).toBeVisible()
+    // 其余每一格也是那天的：涨跌分布的数据时间写着 9 月 29 日，顶上市场状态的涨平跌家数不再是 9 月 30 日的 1950 / 160 / 2650。
+    await expect(tile(page, '市场宽度')).toContainText('2026-09-29')
+    await expect(tile(page, '市场宽度')).not.toContainText('2026-09-30')
+    await expect(tile(page, '市场状态')).not.toContainText('1950 / 160 / 2650')
+  })
+})

@@ -24,12 +24,15 @@ import {
   Redo2,
   Undo2,
 } from 'lucide-react'
-import { parseFrame, parseSymbolRef } from '@katanaview/market'
+import { parseFrame } from '@katanaview/market/frames'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { symbolCode } from '../kit/symbol-identity'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
+import { sameSymbol } from '../kit/attention'
 import { Segmented } from '../../ui/Segmented'
 import { Tooltip } from '../../ui/Tooltip'
 import { ChartBody } from './ChartBody'
@@ -245,6 +248,19 @@ const fields: FieldSpec[] = [
     tip: msg({
       message:
         '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'inferSide',
+    label: msg`补推主动方向`,
+    hint: msg({ message: '数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断', context: 'tooltip' }),
+    tab: 'source',
+    type: 'bool',
+    default: false,
+    tip: msg({
+      message:
+        '照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关',
       context: 'tooltip',
     }),
   },
@@ -1686,7 +1702,7 @@ export const chartSpec: PanelSpec = {
   settingsTitle: msg`主图`,
   // 设置栏标题只写品种与周期（不露出 .SIM 这种内部 id）；没选品种写「图表设置」。
   settingsHeading: (ctx) =>
-    ctx.instance.symbol ? `${parseSymbolRef(ctx.instance.symbol).code} · ${timeframeLabel(ctx)}` : t`图表设置`,
+    ctx.instance.symbol ? `${symbolCode(ctx.instance.symbol)} · ${timeframeLabel(ctx)}` : t`图表设置`,
   objectTabs: ['footprint', 'tpo', 'orderFlow'],
   layerName: (layer) =>
     isCompare(layer)
@@ -1705,6 +1721,7 @@ export const chartSpec: PanelSpec = {
     return compareActions(symbol, scale, color)
   },
   tools,
+  showsOwnTitle: true,
   Body: ChartBody,
   dialogs: {
     indicators: IndicatorDialog,
@@ -1722,4 +1739,6 @@ export const chartSpec: PanelSpec = {
     trace: OrderTraceDialog,
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
+  // 图表：这个品种的数据源断了、这个品种的告警触发了（#2291）。
+  attention: sameSymbol('feed', 'alert'),
 }

@@ -1,0 +1,60 @@
+{
+  "title": "pack.uzi.cat.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["table"]
+    },
+    {
+      "id": "table",
+      "component": "Table",
+      "rows": {
+        "@call": "query",
+        "args": {
+          "dataset": "uzi.catalysts",
+          "params": {
+            "symbol": {
+              "@path": "/symbol"
+            }
+          }
+        }
+      },
+      "empty": "pack.uzi.cat.empty",
+      "columns": [
+        {
+          "key": "date",
+          "label": "pack.uzi.c.date",
+          "format": "text"
+        },
+        {
+          "key": "event",
+          "label": "pack.uzi.c.event",
+          "format": "text"
+        },
+        {
+          "key": "category",
+          "label": "pack.uzi.c.cat",
+          "format": "text",
+          "item": "badge",
+          "tones": {
+            "forward": "up",
+            "risk": "down",
+            "past": "neutral"
+          }
+        },
+        {
+          "key": "impact",
+          "label": "pack.uzi.c.impact",
+          "format": "text",
+          "item": "badge",
+          "tones": {
+            "high": "warn",
+            "medium": "neutral",
+            "low": "neutral"
+          }
+        }
+      ]
+    }
+  ]
+}

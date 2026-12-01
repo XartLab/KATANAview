@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DepthLevel, DepthUpdate, Message, ServedStatusListener } from '@katanaview/market/wire'
+import type { DepthLevel, DepthUpdate } from '@katanaview/market/wire/datafeed'
+import type { Message } from '@katanaview/market/wire/message'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { createBook, type RawLevel } from './book.ts'
 import { baseAmount, type OkxMeta } from './mapping.ts'
 import type { OkxStream } from './stream.ts'

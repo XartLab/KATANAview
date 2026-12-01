@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Indicator picker puts A-share sets first.** On an A-share symbol the Discover page now opens with the TDX staples (moving averages, MACD, KDJ, Bollinger Bands, volume) and Classic technicals; the order-flow sets that need tick data or L2 are folded into one expandable row. Crypto symbols keep the old order.'
+time: 2026-11-25T12:33:03.834799+08:00

@@ -58,11 +58,11 @@ describe('读数从哪来', () => {
   it('函数调用递归展开，数据路径照原样，字面量写 JSON，太长截断', () => {
     expect(
       describeValue({
-        call: 'volatility',
-        args: { values: { call: 'closes', args: { symbol: { path: '/symbol' }, count: 30 } } },
+        '@call': 'volatility',
+        args: { values: { '@call': 'closes', args: { symbol: { '@path': '/symbol' }, count: 30 } } },
       }),
     ).toBe('volatility(values: closes(symbol: /symbol, count: 30))')
-    expect(describeValue({ call: 'now' })).toBe('now()')
+    expect(describeValue({ '@call': 'now' })).toBe('now()')
     const long = describeValue('x'.repeat(200))
     expect(long).toHaveLength(80)
     expect(long.endsWith('…')).toBe(true)
@@ -77,7 +77,7 @@ describe('读数从哪来', () => {
           id: 'a',
           component: 'Stat',
           label: '波动率',
-          value: { call: 'volatility', args: { values: { path: '/x' } } },
+          value: { '@call': 'volatility', args: { values: { '@path': '/x' } } },
         },
         { id: 'b', component: 'Text', text: '写死的' },
       ],

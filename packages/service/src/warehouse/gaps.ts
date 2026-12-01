@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { OHLCV_INTERVAL_NS, msToNs, type OhlcvSchemaName } from '@katanaview/market/wire'
+import { OHLCV_INTERVAL_NS, type OhlcvSchemaName } from '@katanaview/market/wire/standard/records'
+import { msToNs } from '@katanaview/market/wire/standard/fixed'
 import { utcDays } from './dbn.ts'
 import { DAY_NS, calendarOfInstrument, expectedDays, floorDay, type Calendar } from './calendar.ts'
 import { DEFAULT_SETTLE_MS, mergeIntervals, type Interval, type Series, type Warehouse } from './warehouse.ts'

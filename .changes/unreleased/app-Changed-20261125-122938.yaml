@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Analysis tool picker is searchable and grouped.** The tool menu at the left of an analysis panel''s toolbar now has a search box and lists the built-in tools under General, China A-shares and Overseas; on a China A-share symbol (or in an A-share workspace) the A-share group comes first.'
+time: 2026-11-25T12:29:38.3636384+08:00

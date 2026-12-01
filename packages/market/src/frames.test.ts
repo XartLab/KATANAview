@@ -49,14 +49,16 @@ describe('周期 id', () => {
       expect(parseFrame(id), id).toBeNull()
   })
 
-  it('上限：秒 1–59、分 1–1439、时 1–23、日 1–365、周 1–52、月 1–120', () => {
+  it('上限：秒 1–299（#2307）、分 1–1439、时 1–23、日 1–365、周 1–52、月 1–120', () => {
     expect(parseFrame('S59')).not.toBeNull()
+    expect(parseFrame('S90')).not.toBeNull()
+    expect(parseFrame('S299')).not.toBeNull()
     expect(parseFrame('M1439')).not.toBeNull()
     expect(parseFrame('H23')).not.toBeNull()
     expect(parseFrame('D365')).not.toBeNull()
     expect(parseFrame('W52')).not.toBeNull()
     expect(parseFrame('MN120')).not.toBeNull()
-    for (const id of ['S61', 'M1441', 'H25', 'D366', 'D371', 'W53', 'MN121', 'M99999999999999999999'])
+    for (const id of ['S301', 'S300', 'M1441', 'H25', 'D366', 'D371', 'W53', 'MN121', 'M99999999999999999999'])
       expect(parseFrame(id), id).toBeNull()
   })
 })
@@ -90,7 +92,8 @@ describe('等价规范化', () => {
     expect(id('M', 61)).toBe('M61')
     expect(id('MN', 24)).toBe('MN24')
     expect(id('H', 25)).toBeNull()
-    expect(id('S', 61)).toBeNull()
+    expect(id('S', 61)).toBe('S61')
+    expect(id('S', 301)).toBeNull()
     expect(id('D', 371)).toBeNull() // 53 周
     expect(id('M', 1441)).toBeNull()
   })

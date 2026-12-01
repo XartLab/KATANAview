@@ -160,7 +160,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     }
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
-    req.on('end', () => {
+    req.on('end', async () => {
       const privateReply = account.rest(
         req.method ?? 'GET',
         req.url ?? '/',
@@ -170,6 +170,8 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       if (privateReply) {
         // 没回话：掐断连接（客户端拿不到响应）
         if (privateReply.drop) return void req.socket.destroy()
+        // 先不回话（测试要查询挂住）：放行以后才回
+        if (privateReply.hold) await privateReply.hold
         res.statusCode = privateReply.status
         res.end(privateReply.text)
         return

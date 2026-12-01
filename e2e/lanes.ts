@@ -17,7 +17,16 @@ export type LaneClient = {
   corruptRiskStorage(lane: Lane, text: string): Promise<void>
   /** 这条车道的收件箱收到一次仓库回补的结果（补了几段、跳过几个序列）。 */
   backfillReport(lane: Lane, report: { filled: number; skipped: number }): Promise<void>
+  /** 往这条车道的本地仓库预置一个日线序列（来源是车道的模拟行情）并留一段缺口 [gapFrom, gapTo)（毫秒，UTC 日边界）。 */
+  seedDataStatus(
+    lane: Lane,
+    fixture: { instrument: string; from: number; to: number; gapFrom: number; gapTo: number },
+  ): Promise<void>
   remove(lane: Lane): Promise<void>
+  /** 把一个扩展包目录装进服务的登记表（权限照清单确认），回包 id。 */
+  installPack(dir: string): Promise<string>
+  /** 卸载扩展包。 */
+  removePack(id: string): Promise<void>
 }
 
 export function laneClient(url: string, admin: string): LaneClient {
@@ -47,8 +56,28 @@ export function laneClient(url: string, admin: string): LaneClient {
     async backfillReport(lane, report) {
       await control(`/${lane.lane}/backfill-report`, { method: 'POST', body: JSON.stringify(report) })
     },
+    async seedDataStatus(lane, fixture) {
+      await control(`/${lane.lane}/data-status`, {
+        method: 'POST',
+        body: JSON.stringify({ schema: 'ohlcv-1d', ...fixture }),
+      })
+    },
     async remove(lane) {
       await control(`/${lane.lane}`, { method: 'DELETE' })
+    },
+    async installPack(dir) {
+      const reply = await fetch(`${url}/__test/packs`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dir }),
+      })
+      const body = (await reply.json()) as { id?: string; message?: string }
+      if (!reply.ok || typeof body.id !== 'string')
+        throw new Error(`装不上扩展包 ${dir}：${body.message ?? reply.status}`)
+      return body.id
+    },
+    async removePack(id) {
+      await fetch(`${url}/__test/packs/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${admin}` } })
     },
   }
 }

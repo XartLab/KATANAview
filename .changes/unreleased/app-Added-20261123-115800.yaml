@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Hidden tabs light up when something happens.** When several panels share a pane, a tab you are not looking at now shows a small status light if something concerning it happens: red when the data source of its symbol disconnects (for charts, the DOM and the tape; it goes out again when the source comes back), amber when a price alert fires (for the chart of that symbol and the alerts panel), orange when new fills arrive (for the orders, trades and positions panels). Nothing pops up; the tab's tooltip and screen-reader name say what happened, for example \"2 alerts\". The light goes out as soon as you switch to that tab."
+time: 2026-11-23T11:58:00Z

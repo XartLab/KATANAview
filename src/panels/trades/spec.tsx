@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { groupTool } from '../kit/common-tools'
+import { anyOf } from '../kit/attention'
 import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import {
@@ -26,4 +27,6 @@ export const tradesSpec: PanelSpec = {
   Body: TradesBody,
   dialogs: LEDGER_DIALOGS,
   status: () => 'ready',
+  // 新成交进这张表：哪个账户的都算（#2291）。
+  attention: anyOf('fill'),
 }

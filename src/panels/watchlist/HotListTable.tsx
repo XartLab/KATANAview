@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { translateText } from '../../i18n/translate-message'
 import { useLingui } from '@lingui/react/macro'
-import { venueById } from '@katanaview/market'
+import { venueById } from '@katanaview/market/catalog'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Badges } from '../../ui/Badges'
 import { VenueLogo } from '../../ui/VenueLogo'
@@ -102,6 +102,7 @@ export function HotListTable({
       aria-rowcount={rows.length + 1}
       aria-activedescendant={active !== null ? rowId(active) : undefined}
       className={`kc-wl-grid kc-hot-grid${comfortable ? '' : ' is-compact'}`}
+      data-group={ctx.instance.group ?? ''}
       style={{ gridTemplateColumns: template }}
       onKeyDown={onKeyDown}
     >

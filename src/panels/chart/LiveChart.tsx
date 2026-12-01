@@ -25,7 +25,8 @@ import {
   type StudyReadout,
   type StudySpec,
 } from '@katanaview/chart'
-import { frameMs, parseSymbolRef } from '@katanaview/market'
+import { frameMs } from '@katanaview/market/frames'
+import { symbolCode } from '../kit/symbol-identity'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { currentReplay } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'
@@ -56,6 +57,8 @@ import { layerDef, studyLabel } from './studies'
 import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from './style-appearance'
 import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
+import { PineStrategyOverlay } from './PineStrategyOverlay'
+import { StrategyOverlay } from './StrategyOverlay'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
 import { isDaily } from './go-to-date'
@@ -394,7 +397,7 @@ export function LiveChart({
   const [api, setApi] = useState<ChartApi | null>(null)
   const id = ctx.instance.id
   // 品种水印写品种与周期（图例里的那两个）；设置里打开了才用。
-  const code = parseSymbolRef(symbol).code
+  const code = symbolCode(symbol)
   const title = `${code}, ${timeframeLabel(ctx)}`
   // 时间轴与十字线的时区：设置 › 时间轴 › 时区（默认跟随菜单 › 设置 › 时区）；全局的变了这里跟着变。
   const zone = useChartZone(ctx, symbol)
@@ -619,6 +622,8 @@ export function LiveChart({
         <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
       )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
+      <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
+      <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} />
       <TradePlus api={api} ctx={ctx} />
     </>
   )

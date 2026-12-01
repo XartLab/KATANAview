@@ -4,7 +4,8 @@ import type { MarkCell, MarkRect, MarkSegment, MarkShape, StudyMarks } from '../
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import { footprintGroup, footprintTick } from './footprint'
 import type { Frame } from './frame'
-import { drawBubble, setBubbleStyle } from './order-flow'
+import { labelsShown } from './label-collapse'
+import { BUBBLE_TEXT, drawBubble, setBubbleStyle } from './order-flow'
 
 // 指标在主图上的标注（StudyOutput.marks，照 ATAS 指标的 LineTillTouch、PriceSelectionValue、画的点）。价位格子涂在足迹的格子里、
 // 数字之下，由足迹自己画（render/footprint.ts，这里按柱分好）；这里画别的：
@@ -125,7 +126,11 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
         // 虚线：划长 6 倍线宽、点线 1 倍线宽，缝都是 3 倍线宽（至少 2px）。
         const dash = line.dash === 'dashed' ? thick * 6 : thick
         const step = dash + Math.max(thick * 3, 2 * dpr)
-        for (let at = x0; at < x1; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
+        // 只画视口里的段（#1079）：起点在视口左边很远时（秒线、一天几万根柱再放大）从 x0 一段段画会有上百万次 fillRect，几乎全在屏外。
+        // 从视口左边界前最近的那一段起画，保持虚线相位（每段的 x 跟从 x0 画起时一样）；画到线的终点或视口右边界为止。
+        const start = x0 + Math.max(0, Math.floor((0 - x0) / step)) * step
+        const stop = Math.min(x1, px(paneWidth, dpr))
+        for (let at = start; at < stop; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
       }
       if (!line.text) continue
       const right = line.textSide === 'right'
@@ -159,19 +164,42 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
     const bubbles = (marks.bubbles ?? []).filter((bubble) => visible(bubble.index))
     if (bubbles.length > 0) {
       setBubbleStyle(ctx, frame)
-      // 大的先画，小的叠在上面。
-      for (const bubble of [...bubbles].sort((a, b) => b.size - a.size)) {
-        const size = bubble.size * dpr
-        const text = bubble.value === undefined ? undefined : formatVolume(bubble.value)
-        drawBubble(ctx, {
-          cx: px(time.xOf(bubble.index), dpr) + ((bubble.shift ?? 0) * size) / 2,
-          cy: y(bubble.price),
-          size,
-          square: false,
-          fill: bubble.color,
-          text: text && ctx.measureText(text).width <= size ? text : undefined,
+      // 大的先画，小的叠在上面。先画完所有的圆，再统一写字（#1132）：边画圆边写字时，后画的圆会盖住前面气泡里的数字。
+      const placed = [...bubbles]
+        .sort((a, b) => b.size - a.size)
+        .map((bubble) => {
+          const size = bubble.size * dpr
+          const text = bubble.value === undefined ? undefined : formatVolume(bubble.value)
+          const width = text === undefined ? 0 : ctx.measureText(text).width
+          return {
+            cx: px(time.xOf(bubble.index), dpr) + ((bubble.shift ?? 0) * size) / 2,
+            cy: y(bubble.price),
+            size,
+            fill: bubble.color,
+            // 写不进圆里的字不写（照原来）。
+            text: text !== undefined && width <= size ? text : undefined,
+            width,
+          }
         })
-      }
+      for (const bubble of placed) drawBubble(ctx, { ...bubble, square: false, text: undefined })
+      // 字跟别的气泡的字相交就都不写（label-collapse.ts，#1124 的规则）；字盖在别的圆上照写，字在最上层。
+      const height = fontSize(ctx.font)
+      const shown = labelsShown(
+        placed.map((bubble) =>
+          bubble.text === undefined
+            ? null
+            : {
+                left: bubble.cx - bubble.width / 2,
+                right: bubble.cx + bubble.width / 2,
+                top: bubble.cy - height / 2,
+                bottom: bubble.cy + height / 2,
+              },
+        ),
+      )
+      ctx.fillStyle = BUBBLE_TEXT
+      placed.forEach((bubble, index) => {
+        if (shown[index] && bubble.text !== undefined) ctx.fillText(bubble.text, bubble.cx, bubble.cy)
+      })
     }
     for (const dot of marks.dots ?? []) {
       if (!visible(dot.index)) continue

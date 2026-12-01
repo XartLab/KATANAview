@@ -8,7 +8,8 @@ import { emptyOutput, type MarkDot, type StudyDef, type StudyInputs, type StudyO
 // 就在 K 线最高价上方两个最小价位（这里再往外 6px，免得盖在影线尖上）画跌色点；Delta 为正且柱内 Delta 最高为正时，落在 [最高 × 最小值%, 最高 × 最大值%] 里
 // 就在最低价下方两个最小价位画涨色点。方向过滤按 K 线的涨跌（看涨 收 > 开、看跌 收 < 开、任意）。
 // Delta 恰好是 0 且最小值 ≤ 0 时在最低价下方画灰点。默认最大值 98、最小值 90，都开，正负方向过滤都是任意。
-// 跟 ATAS 一样：负 Delta 那一边不看两个开关（只在两个都关时整个指标不画）；正 Delta 那一边关掉哪个就不判哪个。
+// 两个开关对正负两边一样：关掉哪个就不判哪个边界，两个都关整个指标不画。跟 ATAS 不同（#1149）：ATAS 的负 Delta 那一边不看开关
+// （只在两个都关时不画），用户关掉一个开关只影响一半的点，界面上的选项跟效果对不上；我们对齐的是功能，不照搬这一处。
 // 柱上没有主动买卖或柱内 Delta 的高低（没有逐笔）的柱不画，不拿别的数冒充。
 
 const COLORS = { up: '#5bd36b', down: '#ff5a5a', neutral: 'rgba(128,128,128,0.9)' }
@@ -49,8 +50,8 @@ export function deltaStrength(bars: readonly Bar[], inputs: StudyInputs, tick = 
     if (
       delta < 0 &&
       bar.minDelta < 0 &&
-      delta <= bar.minDelta * minRatio &&
-      delta >= bar.minDelta * maxRatio &&
+      (delta <= bar.minDelta * minRatio || !minOn) &&
+      (delta >= bar.minDelta * maxRatio || !maxOn) &&
       direction(bar, inputs.negFilter)
     )
       dots.push(above(index, bar, COLORS.down))
