@@ -34,7 +34,9 @@ import {
   type ReplaySave,
   type ReplayTemplate,
 } from '../../src/connections/replay'
-import { sourceById } from '../../src/connections/sources'
+import { datasetProvider, sourceById } from '../../src/connections/sources'
+import { createBriefBook } from '../../src/analysis/brief/book'
+import { idbBriefPort } from '../../src/analysis/brief/idb-port'
 import {
   createLocalServiceMonitor,
   type LocalServiceMonitor,
@@ -71,6 +73,7 @@ import {
   templateLayers,
   type IndicatorTemplate,
 } from '../../src/panels/kit/indicator-templates'
+import { searchMarket, type SearchMarket } from '../../src/panels/kit/search-market'
 import { alertActionResult } from '../../src/panels/kit/alert-result'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing-tools'
@@ -440,10 +443,13 @@ const store = createStore({
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
     soundEvents: DEFAULT_SOUND_EVENTS,
-    appearance: DEFAULT_APPEARANCE,
+    // 面板测试台从 Console 起步：大多数用例断言的是 Console 的色值与样式。默认主题是 Graphite（#1775），
+    // Graphite 由主题、涨跌颜色、对比度这几份用例切过去测。
+    appearance: { ...DEFAULT_APPEARANCE, theme: 'console' } as Appearance,
     oneTap: false,
     tradeAccount: '',
     closeMute: null,
+    workspaceTourSeen: false,
     displayZone: initialZone,
     hotkeys: {},
     language: 'zh-CN' as const,
@@ -461,6 +467,8 @@ const store = createStore({
   },
   workspace: { workspaces },
 })
+// 根节点没写 data-theme 时 tokens.css 的 :root 就是默认主题 Graphite，所以起步的 Console 要把属性写上。
+applyAppearance(document.documentElement, store.state.prefs.appearance, false)
 // 画图与同步方式也照样放进宿主的工作区：图表照应用一样从宿主的工作区读同步范围里的画图（kit/drawing-scope.ts）。
 const mirrorDrawings = () =>
   store.setState((state) => ({
@@ -512,6 +520,9 @@ const execution = createExecutionClient({
 })
 const agentController = createConsoleController(storagePort, ledger, execution)
 installAgentBridge(agentController)
+// Agent 读数据集按控制器自己偏好里开着的连接选来源（跟应用一样，同一个控制器）：这个控制器与面板用的 store 是两份，
+// 让它跟面板连着同一批数据源，会话里读 A 股数据集（#2378）才读得到。
+agentController.receiveConnections(store.state.prefs.connections)
 // 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。
 Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }) })
 // 连 Agent 时控制器写了「新的 Agent 连上来」等日志；日志面板的测试要从空日志起步。
@@ -520,9 +531,20 @@ const openedJournal: string[] = []
 const shownPanels: string[] = []
 const placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[] = []
 const askedAgent: (string | null)[] = []
+// A 股看板的稿件（#1802）：默认只放内存；briefs=idb 存进真的 IndexedDB（测「接受后刷新还在」）。
+// 取数按测试台的连接与数据集来源（跟应用的控制器同一条路）。
+const briefs = createBriefBook({
+  ...(params.get('briefs') === 'idb' ? { port: idbBriefPort() } : {}),
+  lookup: (dataset) => {
+    const { connections, datasetSources } = store.state.prefs
+    const provider = datasetProvider(dataset, openSourceIds(connections), datasetSources)
+    return provider ? { spec: provider.spec, query: (params, signal) => provider.query(dataset, params, signal) } : null
+  },
+})
 const host: PanelHost = {
   store,
   ledger,
+  briefs,
   execution,
   ledgerAction: (action, origin = 'ui') => ledgerOutcome(ledger.action(action, origin)),
   riskAction: (action) => execution.risk.action(action),
@@ -991,6 +1013,10 @@ function Harness({ init }: { init: PanelInit }) {
   const menu = panelMenuEntries(ctx, {
     catalog: [],
     hasPanel: true,
+    add: noop,
+    maximize: noop,
+    maximized: false,
+    canMaximize: true,
     rename: noop,
     replace: noop,
     clone: () => {
@@ -1003,8 +1029,11 @@ function Harness({ init }: { init: PanelInit }) {
     },
     canClone: true,
     move: noop,
-    canMoveLeft: false,
-    canMoveRight: false,
+    canMove: { left: false, right: false, up: false, down: false },
+    split: noop,
+    canSplit: false,
+    merge: noop,
+    canMerge: { left: false, right: false, up: false, down: false },
     open: noop,
     canOpen: false,
     close: noop,
@@ -1042,6 +1071,7 @@ function Harness({ init }: { init: PanelInit }) {
       {showSearch && init.id === 'harness' && (
         <Search
           dialog={search}
+          market={searchMarket(search?.symbol, ctx.market)}
           onClose={() => setSearch(null)}
           onPick={(ref) => {
             ctx.dispatch({ type: 'symbol', symbol: ref })
@@ -1056,10 +1086,12 @@ function Harness({ init }: { init: PanelInit }) {
 /** 品种搜索对话框：目录来自模拟行情，收藏走跟应用同一个纯函数。 */
 function Search({
   dialog,
+  market,
   onClose,
   onPick,
 }: {
   dialog: Extract<ShellDialog, { type: 'instruments' }> | null
+  market: SearchMarket
   onClose: () => void
   onPick: (ref: string) => void
 }) {
@@ -1069,6 +1101,7 @@ function Search({
     <SymbolSearch
       dialog={dialog}
       directory={directory}
+      market={market}
       favorites={favorites}
       canCompare={false}
       onOpenChange={(open) => {

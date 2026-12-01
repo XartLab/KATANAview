@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Split, merge and swap panes from the pane menu.** The pane menu (the ⋮ button or a right-click on the pane header) can now move a pane up or down as well as left and right, and has a *Split and merge* submenu: split the pane to the right or downwards to get an empty pane next to it, or merge it with the neighbouring pane on any side, which joins both panes' panels into tabs. Panes can only merge when they share a whole edge; the options that cannot apply are greyed out."
+time: 2026-11-23T12:15:00Z

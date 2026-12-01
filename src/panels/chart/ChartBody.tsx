@@ -79,6 +79,7 @@ import {
   CURSOR_GROUP,
   GLYPH_TOOLS,
   placementHint,
+  hotkeyDrawTool,
   visibleTools,
   type DrawingGroup,
 } from './drawings'
@@ -87,7 +88,7 @@ import { FontIconPicker } from './FontIconPicker'
 import { ChartHover } from './ChartHover'
 import { ChartHud } from './ChartHud'
 import { HudStack } from './HudStack'
-import { useHudClearance } from './use-hud-inset'
+import { useCornerClearance } from './use-hud-inset'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
@@ -96,13 +97,24 @@ import { noteLastClose } from './last-close'
 import { IntervalInputDialog } from './IntervalInputDialog'
 import { useIntervalInput } from './use-interval-input'
 import { useChartZone } from '../kit/chart-zone'
-import { orderTicketEntry, tradeLineEntries, tradeOrderEntries, tradeScopeNow } from './trade-menu'
+import {
+  fillOrdersAt,
+  orderTicketEntry,
+  traceEntries,
+  tradeLineEntries,
+  tradeOrderEntries,
+  tradeScopeNow,
+} from './trade-menu'
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { translateText } from '../../i18n/translate-message'
-import { parseSymbolRef, tradesRoundTheClock, type Instrument, type MarketStatus } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { symbolCode, symbolTip } from '../kit/symbol-identity'
+import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
+import { type MarketStatus } from '@katanaview/market/market-status'
+import { synthesisBase } from '@katanaview/market/resample-feed'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {
@@ -112,7 +124,9 @@ import {
   chartPriceAt,
   chartPricePending,
   chartHitAt,
+  chartMarkAt,
   chartRegionAt,
+  chartBarSpanAt,
   exportChartData,
   isNativeSeries,
   LiveChart,
@@ -159,10 +173,12 @@ import { LegendFeed } from './LegendFeed'
 import { LegendInterval } from './LegendInterval'
 import { ChartSummary } from './ChartSummary'
 import { createLegendStore } from './legend-store'
+import { frameTag } from './frame-tag'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle, valuesTooltipEntry } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { timeAxisEntries } from './time-axis-menu'
 import { chooseInterval, favoriteForDigit } from './timeframes'
+import { useDerivativesFeed } from './derivatives-feed'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
@@ -540,7 +556,7 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
   const items = legendItems(ctx.settings)
   return (
     <>
-      <b>{legendTitle(items.title, ref.code, instrument)}</b>
+      <b title={symbolTip(symbol, instrument)}>{legendTitle(items.title, symbolCode(symbol), instrument)}</b>
       <Badges instrument={instrument} />
       {ref.venue && items.logo && (
         <button
@@ -923,7 +939,8 @@ function Legend({
       {!folded &&
         settings.hideIndicators !== true &&
         instance.config.layers
-          .filter((layer) => !isCompare(layer) && (!live || !ownPane(layer)))
+          // 不叠加的指标这一次没给副图输出时（#1123，引擎收起了它的窗格，paneIds 里没有它）：图例也回到主图。
+          .filter((layer) => !isCompare(layer) && (!live || !ownPane(layer) || !paneIds.has(layer.id)))
           .map((layer) => (
             <LayerRow key={layer.id} ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live={live} />
           ))}
@@ -1032,10 +1049,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [menuLoaded, setMenuLoaded] = useState(false)
   /** 右键那一刻的「问 Agent」摘要（鼠标下那根 K 线）：菜单项点下去时放进对话输入框。 */
   const [menuAsk, setMenuAsk] = useState<string | null>(null)
+  /** 右键压在标记（脚本标记、序列标记）上时：它的说明与价，菜单最前面多一项「对这个条件挂告警」。 */
+  const [menuMark, setMenuMark] = useState<{ tooltip: string | null; value: number } | null>(null)
   const [menuRescaled, setMenuRescaled] = useState(false)
   /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
   const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
   /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
+  // 右键点在哪一根 K 线上，那一根上有成交的委托号（右键菜单的「追踪这笔单」，#1992）
+  const [menuFills, setMenuFills] = useState<string[]>([])
   const [menuTrade, setMenuTrade] = useState<{ orders: MenuEntry[]; line: MenuEntry[] | null }>({
     orders: [],
     line: null,
@@ -1094,7 +1115,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
   // 绘图工具提示在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
   const [armedNote, setArmedNote] = useState<HTMLDivElement | null>(null)
-  useHudClearance(armedNote, 'armed')
+  // 右上角的状态牌与绘图提示：HUD 卡排到它们下面，提示排到状态牌下面，主图例让开状态牌（use-hud-inset.ts）。
+  const [badgesNote, setBadgesNote] = useState<HTMLDivElement | null>(null)
+  useCornerClearance(badgesNote, armedNote)
   /** 绘图区：浮动数据窗与悬停卡相对它摆、在它上面听指针（ChartHover）。 */
   const [plotRoot, setPlotRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
@@ -1102,10 +1125,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const scripts = useMemo(() => scriptTexts(layers), [layers])
   const timeBars = settings.barType === 'time'
+  // 有持仓量、资金费率、强平指标时，数据源的柱上带衍生品数据（derivatives-feed.ts）
+  const chartFeed = useDerivativesFeed(ready?.source.id ?? null, ready?.feed ?? null, hideIndicators ? [] : layers)
   const connect = useChartConnect(
     ctx,
     ready?.source.id ?? null,
-    ready?.feed ?? null,
+    chartFeed,
     grid,
     effectiveAdjust(settings, ready?.source ?? null, layers),
   )
@@ -1192,8 +1217,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       if (interval) run(() => chooseInterval(ctx, interval))
       return
     }
-    if (action.startsWith('chart.draw.'))
-      return run(() => setArmed({ tool: action.slice('chart.draw.'.length), sticky: false }))
+    if (action.startsWith('chart.draw.')) {
+      // 正式构建里藏起来的工具（#1284）键不生效：不拦，留给浏览器。
+      const tool = hotkeyDrawTool(action, import.meta.env.PROD)
+      if (tool) run(() => setArmed({ tool, sticky: false }))
+      return
+    }
     // 这些键只在图连着数据时有用；没连着不拦，留给浏览器。
     const needsLive = (task: () => void) => {
       if (live) run(task)
@@ -1366,6 +1395,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   )
                   setMenuLoaded(live && chartBarCount(instance.id) > 0)
                   setMenuAsk(live ? askSummary(false) : null)
+                  setMenuMark(live ? chartMarkAt(instance.id, event.clientX, event.clientY) : null)
                   // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
                   const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
                   const drawingId =
@@ -1379,6 +1409,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
                   const rescaled = rescaledNow(host, ctx)
                   setMenuRescaled(rescaled)
+                  setMenuFills(
+                    live ? fillOrdersAt(host, instance.symbol, chartBarSpanAt(instance.id, event.clientX)) : [],
+                  )
                   setMenuTrade({
                     orders: menuTradeOrders(price, rescaled),
                     line: live
@@ -1505,7 +1538,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     <p>{timeBars ? t`换个周期试试。` : t`今天还没有成交；有成交了柱会接着出来。`}</p>
                   </PanelState>
                 ) : null}
-                {live && <ChartBadges ctx={ctx} status={status} />}
+                {live && (
+                  <ChartBadges ctx={ctx} status={status} nativeBars={ready?.source.nativeBars} onRoot={setBadgesNote} />
+                )}
                 {armedName && (
                   <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                     {armedName}
@@ -1534,20 +1569,24 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       ? priceAxisEntries(ctx, chart())
                       : axisMenu === 'secondary'
                         ? secondaryAxisEntries(ctx)
-                        : (menuTrade.line ??
-                          contextEntries(ctx, {
-                            price: menuPrice,
-                            precision: chartPrecision(instance.id),
-                            loaded: menuLoaded,
-                            rescaled: menuRescaled,
-                            trade: menuTrade.orders,
-                            chart: chart() ?? null,
-                            copy: (text) => copyToClipboard(ctx, text),
-                            addAlert: (price) => addAlert(ctx, price),
-                            ask: () => askAgent(host, ctx.openDialog, menuAsk),
-                            exportData: () => exportChartData(ctx),
-                            drawing: clickedDrawing,
-                          }))
+                        : [
+                            ...traceEntries(ctx, menuFills),
+                            ...(menuTrade.line ??
+                              contextEntries(ctx, {
+                                price: menuPrice,
+                                precision: chartPrecision(instance.id),
+                                loaded: menuLoaded,
+                                rescaled: menuRescaled,
+                                trade: menuTrade.orders,
+                                chart: chart() ?? null,
+                                copy: (text) => copyToClipboard(ctx, text),
+                                addAlert: (price) => addAlert(ctx, price),
+                                ask: () => askAgent(host, ctx.openDialog, menuAsk),
+                                exportData: () => exportChartData(ctx),
+                                drawing: clickedDrawing,
+                                mark: menuMark,
+                              })),
+                          ]
                 }
               />
             </ContextMenuContent>
@@ -1575,12 +1614,21 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 }
 
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
-function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
+function ChartBadges({
+  ctx,
+  status,
+  nativeBars,
+  onRoot,
+}: {
+  ctx: PanelContext
+  status: ChartStatus | null
+  /** 这张图的数据源原生有哪些 K 线周期；没声明是 undefined。 */
+  nativeBars: readonly string[] | undefined
+  /** 牌子的根节点：图表拿去量，HUD 卡、绘图提示排到它下面，主图例让开它（use-hud-inset.ts）。 */
+  onRoot: (element: HTMLDivElement | null) => void
+}) {
   const { t } = useLingui()
   const { settings } = ctx
-  // 状态牌在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
-  const [root, setRoot] = useState<HTMLDivElement | null>(null)
-  useHudClearance(root, 'badges')
   const viewNote = useViewNote(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
   const zone = useChartZone(ctx)
@@ -1590,6 +1638,9 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   if (status?.building !== undefined) notes.push(t`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
   else if (!status || status.state === 'loading') notes.push(t`正在加载行情…`)
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
+  // 图表要的周期数据源没有、由它较细的原生周期合成时，写出来（不让人把合成的柱当成交易所原生的）。
+  const base = timeBars && nativeBars ? synthesisBase(String(settings.timeframe), nativeBars) : null
+  if (base && status?.state === 'ready') notes.push(t`由 ${frameTag(base)} 合成`)
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
   if (viewNote) notes.push(viewNote)
@@ -1601,9 +1652,11 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
         ? t`${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按蜡烛画`
         : t`${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按 K 线算`,
     )
+  // 买卖量里含补推的方向时写明（设置 › 数据源 › 补推主动方向），不让人把推断当成交易所给的。
+  if (settings.inferSide === true && chartRule(settings, ctx.instance.config.layers)) notes.push(t`方向含推断`)
   if (notes.length === 0 && !replaying) return null
   return (
-    <div className="kc-chart-badges" role="status" ref={setRoot}>
+    <div className="kc-chart-badges" role="status" ref={onRoot}>
       <ReplayStatus panelId={ctx.instance.id} zone={zone} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
@@ -1689,6 +1742,8 @@ function useChartConnect(
   const days = rule ? (since === null ? Math.max(1, Math.round(Number(settings.loadDays) || 1)) : 1) : 0
   // 价格步长（最小价位乘价位合并）只有从逐笔建的柱要：改价位合并时，接数据源 K 线的不用重接。
   const tick = rule ? priceStep(settings, grid) : null
+  // 只有从逐笔建的柱用得上：接数据源 K 线时改它不用重接。
+  const inferSide = rule !== null && settings.inferSide === true
   return useMemo(() => {
     if (!symbol || !feed || !source) return null
     // 区间快捷键换了周期后，新连接第一次 ready 时把等着的区间用上（go-to.ts）；接数据源的连接还能往前补历史。
@@ -1698,11 +1753,11 @@ function useChartConnect(
           attachDatafeed(chart, feed, { symbol, interval: interval!, adjust, onStatus: report }),
         )
     if (!flow || tick === null) return null
-    const init = { source, symbol, rule, tickSize: tick, days, since }
+    const init = { source, symbol, rule, tickSize: tick, days, since, inferSide }
     const frame = settings.barType === 'time' ? String(settings.timeframe) : ''
     return (chart, onStatus) =>
       connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, symbol, feed, source, interval, adjust, ruleKey, flow, tick, days, since])
+  }, [id, symbol, feed, source, interval, adjust, ruleKey, flow, tick, days, since, inferSide])
 }

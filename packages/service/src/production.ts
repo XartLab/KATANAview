@@ -6,33 +6,56 @@
 // 历史行情的块缓存（#394 PR 5）：数据目录下的 history/，没有数据目录就只用内存；币安与 OKX 回放共用。
 
 import { join } from 'node:path'
-import type { HistoryCacheControl } from '@katanaview/market/wire'
+import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
-import type { ConnectionAdmin, CredentialAdmin } from './credential-admin.ts'
+import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
+import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
+import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
+import { ashareProviderSet } from './exchanges/ashare/routing.ts'
+import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
+import { createTdxLocal } from './exchanges/tdx-local/index.ts'
+import { createSettings as createTdxSettings } from './exchanges/tdx-local/settings.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
+import { createVenueRegistry } from './exchanges/custom/venues.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
+import { createAlpacaConnectionAdmin } from './exchanges/alpaca/admin.ts'
+import { ALPACA_SOURCE_ID, alpacaAdapter } from './exchanges/alpaca/index.ts'
+import { createAlpacaManager } from './exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from './exchanges/qmt/admin.ts'
 import { createQmtManager } from './exchanges/qmt/manager.ts'
 import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
 import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
+import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
+import { createMainDataStatus, type DataStatusService } from './data-status/route.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
+import { createMcpService, type McpService } from './mcp/service.ts'
+import { createPageCallsService, type PageCallsService } from './page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
+import { createWidgetsService, type WidgetsService } from './widgets/route.ts'
 import type { SecretVault } from './secrets/vault.ts'
-import { systemClock } from './sources.ts'
+import { createRunnerHost, type RunnerHost } from './runners/host.ts'
+import { mergeAdapterSets, systemClock } from './sources.ts'
 import { createTrading, RELAX_RULES } from './trading/ops.ts'
+import { accountsOf } from './monitor/accounts.ts'
+import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
+import { createMonitorService, type MonitorService } from './monitor/service.ts'
+import { createCnWatchService, type CnWatchService } from './watch/cn-watch.ts'
+import { createPackAdmin } from './packs/admin.ts'
+import { builtinPacksDir } from './packs/builtin-dir.ts'
+import { mainOnlyPacks, type PacksAdmin } from './packs/route.ts'
 
 export type ProductionOptions = {
   vault: SecretVault
@@ -40,12 +63,20 @@ export type ProductionOptions = {
   log: (text: string, error?: unknown) => void
   /** 桌面外壳起服务时就读到的系统代理（#1609）；没有外壳是 undefined。 */
   systemProxy?: string | null
+  /**
+   * A 股异动事件源（#2236）。默认开、用真时钟；false 不装配；{ now } 把它判时段用的钟点固定住。
+   * 用途：服务进程入口的单测（child.test.ts）要结果跟钟点与网络无关：盘中异动源会把 A 股数据源建起来并向外取数，
+   * 日序列存档的补报还会混进错误报告；测试用 false 关掉它，用 { now } 钉在盘中验证关掉确实管用。
+   */
+  cnWatch?: false | { now?: () => number }
 }
 
 /** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
+  /** 把衍生品存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平才不丢）。 */
+  flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
   connectionList: ConnectionListAdmin
@@ -56,11 +87,36 @@ export type ProductionSources = {
   chat: ChatService
   /** 收件箱（#1915 第四刀）：存在数据目录的 inbox/ 下（没有数据目录只在内存里）；仓库回补的结果自动进来。 */
   inbox: InboxService
+  /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」。 */
+  dataStatus: DataStatusService
   /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
   tasks: TasksService
+  /** 页面待执行队列（#451）：任务与 MCP 的工具调用停在这里等页面执行；挂在 /page-calls。 */
+  pageCalls: PageCallsService
+  /** 本机服务的 MCP（#451，决策记录 0060）：令牌与工具说明存在数据目录的 mcp-tokens.json、mcp-tools.json。 */
+  mcp: McpService
+  /** 监控与告警（#1991 M1）：存档在数据目录的 alerts.json（没有数据目录只在内存）；渠道地址存保险箱，保险箱用不了就不能存渠道。 */
+  monitor: MonitorAdmin
+  /** 扩展的进程外运行器（#2059）：它们登记的数据集已经进了 sources；同一个宿主交给扩展包管理（createPackAdmin 的 runners），登记 contributes.runners 类别。关服务时跟着 sources.close 一起关。 */
+  runners: RunnerHost
+  /** 扩展的代码部件（#2061）：登记表就是扩展包管理的那一个；装不上的包只记日志。 */
+  widgets: WidgetsService
+  /** 扩展包（#2058）：内置包随应用发，装进来的在数据目录的 packs/ 下；服务起来时装载。 */
+  packs: PacksAdmin
+  /** 收尾（关掉判定与定时器）。 */
+  closeMonitor(): void
+  closePacks(): Promise<void>
+  /** A 股数据源的管理接口：能力路由（#1614）与本地通达信的路径（#1616）。 */
+  ashareRouting: AshareRoutingAdmin
 }
 
-export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
+export function createProductionSources({
+  vault,
+  dataDir,
+  log,
+  systemProxy,
+  cnWatch: cnWatchOption,
+}: ProductionOptions): ProductionSources {
   const network = createNetwork({
     ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
     vault,
@@ -70,7 +126,11 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const inbox = createInboxService(dataDir ? { dataDir } : {})
   // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
   let tasks: TasksService | null = null
+  // 永续的资金费率、持仓量历史与强平的本机存档（#1995）：<数据目录>/derivatives/，不在仓库里（原因见 derivatives-store.ts）。
+  const derivatives = createDerivativesStore(dataDir ? join(dataDir, 'derivatives') : undefined, log)
   const history = createServiceHistoryCache(dataDir, log, {
+    // 设置里的「清空本地历史」连衍生品存档一起清（#1995）。
+    onClear: () => derivatives.clear(),
     onBackfill: (report) => {
       try {
         inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now()))
@@ -84,26 +144,66 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
   // token 存在保险箱里（名字 source-<id>）。
   const tokens = createSourceTokens(vault)
+  // 用户登记的场所（#2258）先读，配置里的 venue 才认得。
+  const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log })
   const custom = createCustomSources({
     dataDir,
-    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID],
+    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
     tokenOf: tokens.tokenOf,
+    venues: venues.codes,
     log,
   })
-  custom.load().catch((error: unknown) => log('data-sources could not be read', error))
+  venues
+    .load()
+    .then(() => custom.load())
+    .catch((error: unknown) => log('data-sources could not be read', error))
   // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
+  // 美股 Alpaca 行情（#1995）：密钥存保险箱（名字 alpaca-<id>），没配置时数据源显示「未配置」，不出数据
+  const alpaca = createAlpacaManager({ vault, log: (message) => log(message) })
+  const runners = createRunnerHost()
+  // A 股：内置的公开数据加能力路由（#1614）；路由存在数据目录的 ashare/routing.json。
+  // 本地通达信（#1616）是路由里的一个候选：路径存在数据目录的 tdx-local.json，读完检查一次（路径还在不在、能不能读），再进能力声明。
+  const tdxSettings = createTdxSettings({ dataDir, log })
+  const tdxLocal = createTdxLocal({ stored: tdxSettings.path, log })
+  tdxSettings
+    .load()
+    .then(() => tdxLocal.refresh())
+    .catch((error: unknown) => log('tdx-local could not be read', error))
+  // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
+  const daySeries = createSeriesStore({ dataDir, log })
+  const ashare = ashareAdapter({
+    dataDir,
+    daySeries,
+    historyCache,
+    log,
+    schedule: dataDir ? systemClock : undefined,
+    providers: ashareProviderSet([tdxLocal.provider]),
+  })
   const sources = createLiveSources({
-    custom,
+    custom: mergeAdapterSets(custom, runners.adapters),
+    derivatives,
     vault,
     network,
     historyCache,
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({ historyCache, network, onReconnect: () => history.reconnected(BINANCE_SOURCE_ID) }),
-      ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
+      binanceAdapter({
+        historyCache,
+        network,
+        derivatives,
+        onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
+      }),
+      withDaySeries(ashare, { store: daySeries, log }),
       nasdaqAdapter(),
+      alpacaAdapter({
+        credentials: alpaca.credentials,
+        manager: alpaca,
+        network,
+        log,
+        onReconnect: () => history.reconnected(ALPACA_SOURCE_ID),
+      }),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
@@ -126,32 +226,80 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const closeSources = sources.close
   sources.close = () => {
     qmt.close()
+    runners.close().catch((error: unknown) => log('runners could not be closed', error))
     closeSources()
   }
   const account = sources.account
   const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
-  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
+  const pageCalls = createPageCallsService()
+  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
+  const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
+  const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
+  const monitor: MonitorService | null = mainScope
+    ? createMonitorService({
+        scope: mainScope,
+        inbox: inbox.of(MAIN_PRINCIPAL),
+        vault,
+        ...(dataDir ? { dataDir } : {}),
+        accounts: accountsOf(account, qmt),
+        log,
+      })
+    : null
+  // A 股异动事件源（#2236）：只有主范围有（车道在 dev/lanes.ts 里各自起一份）；没连 A 股数据源就一直空转。
+  const cnWatch: CnWatchService | null =
+    mainScope && cnWatchOption !== false
+      ? createCnWatchService({
+          scope: mainScope,
+          inbox: inbox.of(MAIN_PRINCIPAL),
+          log,
+          ...(cnWatchOption?.now ? { now: cnWatchOption.now } : {}),
+        })
+      : null
+  const packAdmin = createPackAdmin({
+    ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
+    builtinDir: builtinPacksDir(),
+    runners,
+    // 扩展作者开发时开：KATANA_PACKS_WATCH=1，装着的包存盘就重载（katana-pack dev，docs/contributing/packs.md）。
+    watch: process.env.KATANA_PACKS_WATCH === '1',
+    log,
+  })
+  packAdmin.start().catch((error: unknown) => log('扩展包没能装载', error))
   return {
     sources,
     historyControl,
+    flushDerivatives: () => derivatives.close(),
     credentials: () => tokens.admins(custom),
     connections: composeConnectionAdmin(
       sources.connections,
       createQmtConnectionAdmin(qmt, () => vault.status()),
+      createAlpacaConnectionAdmin(alpaca, () => vault.status()),
     ),
     connectionList: createConnectionList({
       dataDir,
       channel: {
-        connections: () => [...(account?.connections() ?? []), ...qmt.connections()],
-        connect: (id) => qmt.connect(id) ?? account?.connect(id) ?? null,
-        disconnect: (id) => qmt.disconnect(id) ?? account?.disconnect(id) ?? null,
+        connections: () => [...(account?.connections() ?? []), ...qmt.connections(), ...alpaca.connections()],
+        connect: (id) => qmt.connect(id) ?? alpaca.connect(id) ?? account?.connect(id) ?? null,
+        disconnect: (id) => qmt.disconnect(id) ?? alpaca.disconnect(id) ?? account?.disconnect(id) ?? null,
       },
       log,
     }),
-    dataSources: createDataSourceAdmin(custom, tokens),
+    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
     network,
     chat,
     inbox,
+    dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
     tasks,
+    pageCalls,
+    mcp,
+    monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
+    runners,
+    widgets: createWidgetsService(packAdmin.registry),
+    closeMonitor: () => {
+      cnWatch?.close()
+      monitor?.close()
+    },
+    packs: mainOnlyPacks(packAdmin),
+    closePacks: () => packAdmin.close(),
+    ashareRouting: firstAdmin(createAshareRoutingAdmin(ashare.routing), createTdxLocalAdmin(tdxLocal, tdxSettings)),
   }
 }

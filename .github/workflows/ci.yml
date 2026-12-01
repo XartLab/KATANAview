@@ -10,10 +10,11 @@ on:
 permissions:
   contents: read
 
-# PR 上新提交取消旧的；main 上不取消正在跑的，只留最新一个排队（GitHub 同组只保留一个待跑），
-# 否则合并一多 main 永远跑不完一次（2026-10-27 实测：main 几小时没跑完一个）。
+# PR 上新提交取消旧的。main 上每个提交各占一组、不取消：同组 GitHub 只留一个待跑，后来的会把排队中的前一个取消，
+# main 每 8 分钟合一个时一次都跑不完（2026-11-14 实测：xart/main 上 CI 连续 12 次 cancelled，#1986、#1891）。
+# 代价是合并一多排队变长，靠 runner 数量（带 katana,docker 标签的 Linux runner）消化。
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）。只按能力标签派活，不写死某台机器或某个 ARC 池的名字：
@@ -28,14 +29,14 @@ concurrency:
 # 浏览器测试只在改了界面时跑（scripts/ci/changed-scopes.mjs）；草稿 PR 什么都不跑，标 ready 时再跑。推到 main 照旧全跑。
 jobs:
   # DCO：PR 里每个提交都要有 Signed-off-by（CONTRIBUTING.md「Sign off your commits」）。只读 git 历史，机器人作者的提交在脚本里豁免。
-  # 跑的是 PR 里的脚本，所以 fork 来的 PR 走托管的 ubuntu-latest，不碰自托管机器；本仓库分支的 PR 照门禁读 RUNS_ON
-  # （私有仓库的托管 runner 被账单挡着，#259）。
+  # 跑的是 PR 里的脚本，所以 fork 来的 PR 走托管的 ubuntu-latest，不碰自托管机器；本仓库分支的 PR 去自托管池时，改派给
+  # katana-light 标签的轻量 runner（DCO 约 30 秒，别和浏览器分片排同一个队，docs/contributing/ci-runner.md）。
   dco:
     name: DCO sign-off
     outputs:
       ui: ${{ steps.scopes.outputs.ui }}
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON) && 'katana-light' || 'ubuntu-latest') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -118,6 +119,10 @@ jobs:
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
       - run: bash scripts/ci/annotate.sh pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       # PR：只查改动（test:quick，约一分钟）；全量由合并机器人在合并结果上跑。推到 main：全量。
       - if: ${{ github.event_name == 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test:quick
@@ -167,7 +172,15 @@ jobs:
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       - run: pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      # PR 上只跑 1 倍缩放（E2E_DPR，见 playwright.config.ts）：用例数约减半，面板那一段是每片最长的（2026-11-13 的 run 43374399179 里
+      # 分片 3 的面板组 3.8 分钟，占 e2e 的 70%）。推到 main 与手动触发两种缩放都跑；合并机器人整批合并前也跑全套。
       - run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        env:
+          E2E_DPR: ${{ github.event_name == 'pull_request' && '1' || '' }}
       # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
       - if: always()
         run: chmod -R a+rwX "$GITHUB_WORKSPACE"
@@ -184,13 +197,13 @@ jobs:
           if-no-files-found: warn
 
   # 固定名字的汇总检查：分支保护 / ruleset 只要求这一个名字（分片任务的名字随片数变，别直接要求它们）。
-  # 任何一片没过它就不过；合并 blob 报告也在这里。
+  # 任何一片没过它就不过；合并 blob 报告也在这里。不在容器里跑，只装依赖、合报告，所以和 dco 一样派给 katana-light。
   browser:
     name: Browser tests
     needs: browser-shard
     # 分片整体被跳过（PR 没改界面、草稿）时汇总也跳过，不把 skipped 当成失败。
     if: ${{ !cancelled() && needs.browser-shard.result != 'skipped' }}
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'katana-light' || 'ubuntu-latest') }}
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
       PLAYWRIGHT_HTML_OPEN: never
@@ -203,6 +216,10 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       - uses: actions/download-artifact@v8
         with:
           pattern: blob-report-*

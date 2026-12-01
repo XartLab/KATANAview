@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
 import { Fragment, useEffect, useId, useState, type FormEvent } from 'react'
 import { newConnectionId } from '../connections/connection-actions'
 import {
@@ -28,6 +29,7 @@ import {
 } from '../connections/connection-vault'
 import { failureHint } from '../connections/exchange-errors'
 import { localService } from '../connections/local-service'
+import { callTdxLocal } from '../connections/tdx-local'
 import { parseOkxApiPaste } from '../connections/okx-api-paste'
 import { Button } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
@@ -109,6 +111,26 @@ export function ConnectionForm({
       document.getElementById(`${formId}-${error.field}`)?.focus()
   }, [error, formId])
 
+  // 本地通达信：填的是 vipdoc 文件夹的路径，由本机服务校验并存着；编辑时从服务读现在的路径（偏好里不留一份）。
+  const localPath = info.localPath === true
+  const [pathText, setPathText] = useState('')
+  const editingId = editing?.id ?? null
+  const editingProvider = editing?.provider ?? null
+  useEffect(() => {
+    const endpoint = localService.endpoint()
+    if (editingId === null || !endpoint || !providerInfo(editingProvider ?? '').localPath) return
+    let current = true
+    void callTdxLocal(endpoint, 'GET').then((result) => {
+      if (current && result.ok && result.path !== null) setPathText((typed) => (typed === '' ? result.path! : typed))
+    })
+    return () => {
+      current = false
+    }
+  }, [editingId, editingProvider])
+  const connections = useSelector(controller.store, (state) => state.prefs.connections)
+  // 本机服务里只有一份通达信路径：已经有这个提供方的连接就不再加第二个（改它的路径就行）。
+  const duplicate = editing === null && localPath && connections.some((item) => item.provider === provider)
+
   const label = providers.find((item) => item.id === provider)?.name
   const needsKeys = info.secrets.length > 0
   const endpoint = localService.endpoint()
@@ -119,7 +141,8 @@ export function ConnectionForm({
   const keysReady = optionalKeys
     ? secretsEmpty(secrets) || secretsComplete(info.secrets, secrets)
     : secretsComplete(info.secrets, secrets)
-  const canSubmit = !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady)
+  const pathReady = !localPath || (endpoint !== null && !duplicate && (editing !== null || pathText.trim() !== ''))
+  const canSubmit = !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -136,6 +159,15 @@ export function ConnectionForm({
       })
     const saveKeys = needsKeys && !(optionalKeys && secretsEmpty(secrets))
     let warnings: string[] = []
+    if (localPath && endpoint && pathText.trim() !== '') {
+      setBusy(true)
+      const saved = await callTdxLocal(endpoint, 'PUT', pathText.trim())
+      setBusy(false)
+      if (!saved.ok) {
+        setError({ field: null, text: saved.message })
+        return
+      }
+    }
     if (saveKeys) {
       if (!endpoint) return
       const outcome = await saveConnection(createConnectionVault(endpoint), base, secrets, setBusy)
@@ -206,13 +238,17 @@ export function ConnectionForm({
         <>
           <label htmlFor={`${formId}-provider`}>{t`提供方`}</label>
           <span id={`${formId}-provider`}>{label ?? provider}</span>
-          <label htmlFor={`${formId}-env`}>{t`环境`}</label>
-          <span id={`${formId}-env`} className="kc-conn-env-line">
-            <span className="kc-conn-env" data-env={provider === 'sim' ? 'sim' : env}>
-              {connectionEnvName(provider, env)}
-            </span>
-            {provider === 'okx' && <small className="k-help">{t`实盘账户还没开放。`}</small>}
-          </span>
+          {!localPath && (
+            <>
+              <label htmlFor={`${formId}-env`}>{t`环境`}</label>
+              <span id={`${formId}-env`} className="kc-conn-env-line">
+                <span className="kc-conn-env" data-env={provider === 'sim' ? 'sim' : env}>
+                  {connectionEnvName(provider, env)}
+                </span>
+                {provider === 'okx' && <small className="k-help">{t`实盘账户还没开放。`}</small>}
+              </span>
+            </>
+          )}
         </>
       ) : (
         <b className="kc-conn-form-wide">{defaultName(provider, env, label)}</b>
@@ -269,6 +305,22 @@ export function ConnectionForm({
           />
         </>
       )}
+      {localPath && (
+        <>
+          <label htmlFor={`${formId}-path`}>{t`vipdoc 路径`}</label>
+          <TextInput
+            id={`${formId}-path`}
+            size="sm"
+            autoComplete="off"
+            spellCheck={false}
+            value={pathText}
+            placeholder={t`例：D:/new_tdx/vipdoc`}
+            maxLength={1000}
+            disabled={busy}
+            onChange={(event) => setPathText(event.target.value)}
+          />
+        </>
+      )}
       {info.secrets.map((field) => (
         <Fragment key={field}>
           <KeyField
@@ -295,7 +347,7 @@ export function ConnectionForm({
           {fieldError(field)}
         </Fragment>
       ))}
-      {editing && (
+      {editing && !localPath && (
         <>
           <span />
           <Checkbox checked={autoConnect} onChange={setAutoPick}>
@@ -303,8 +355,21 @@ export function ConnectionForm({
           </Checkbox>
         </>
       )}
+      {localPath && (
+        <p className="k-help kc-conn-help kc-conn-form-wide">
+          {t`读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。`}
+        </p>
+      )}
+      {duplicate && (
+        <p className="kc-okx-note is-error kc-conn-form-wide" role="alert">
+          {t`已经有一个本地通达信连接了：在它的「设置」里改路径就行。`}
+        </p>
+      )}
       {provider === 'okx' && (
         <p className="k-help kc-conn-help kc-conn-form-wide">{t`模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`}</p>
+      )}
+      {provider === 'alpaca' && (
+        <p className="k-help kc-conn-help kc-conn-form-wide">{t`Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。`}</p>
       )}
       {provider === 'qmt' && (
         <p className="k-help kc-conn-help kc-conn-form-wide">{t`桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。`}</p>

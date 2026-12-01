@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import type { EngineOrderRejectRecord } from '@katanaview/market/wire'
+import type { EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { ListTable } from '../kit/ListTable'
 import { orderCheckName } from './run-center-model'
 

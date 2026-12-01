@@ -53,6 +53,7 @@ import {
 import { textOf, textOptions } from '../../i18n/text'
 import {
   contractsForPct,
+  faceValueOf,
   fromContracts,
   requestText,
   isQtyUnit,
@@ -74,6 +75,7 @@ import { LeverageDialog } from './LeverageDialog'
 import { StepField } from './StepField'
 import { TicketEstimate, type EstimateRow } from './TicketEstimate'
 import { MoreSettings } from './MoreSettings'
+import { tradeEntry, tradeEntryText } from './no-account'
 import { QtyBlock } from './QtyBlock'
 import { useMarginEstimate, useMarginSetting } from './use-margin-read'
 
@@ -112,7 +114,6 @@ type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' |
 }
 
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
-  const { t } = useLingui()
   const host = usePanelHost()
   const trading = useTrading(host)
   const accounts = useLedgerRead(readAccounts)
@@ -120,34 +121,7 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   // 能下单的账户（网关报了场所、账户通道连着；回放账户是这一段回放里没结束的那个），回放账户排前面
   const choices = tradableAccounts(host, accounts)
   const account = pickTradeAccount(choices, tradeAccount)
-  if (!account)
-    return (
-      <PanelState
-        tag={t`不能下单`}
-        title={trading.replaying ? t`还没有回放账户` : t`没有在回放`}
-        actions={
-          <>
-            <Button
-              variant="primary"
-              onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: {} })}
-            >
-              {t`连接交易账户`}
-            </Button>
-            {trading.replaying ? (
-              <Button onClick={() => host.showPanel('replayTrading')}>{t`打开回放交易`}</Button>
-            ) : (
-              <Button onClick={() => startReplayFromPanel(host, ctx.workspaceId)}>{t`开始回放`}</Button>
-            )}
-          </>
-        }
-      >
-        <p>
-          {trading.replaying
-            ? t`先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。`
-            : t`下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。`}
-        </p>
-      </PanelState>
-    )
+  if (!account) return <NoAccount ctx={ctx} trading={trading} />
   if (account.source === 'replay') {
     const instrument = account.replay?.instrument ?? null
     if (!instrument) return null
@@ -163,6 +137,48 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   return <ExchangeTicket ctx={ctx} trading={trading} account={account} choices={choices} />
+}
+
+/**
+ * 没有能下单的账户（#1667）：「连接交易账户」是主按钮，能走通就写它解锁什么，走不通（服务没连上、服务没装配账户场所）就禁用并写原因；
+ * 「开始回放」是次按钮，写明在回放账户里练手、不碰真钱。回放已经开着但还没建账户时，次按钮是「打开回放交易」。
+ */
+function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState }) {
+  const { t } = useLingui()
+  const host = usePanelHost()
+  const venues = useSelector(host.execution.store, (state) => state.venues)
+  const storage = useSelector(host.execution.store, (state) => state.storage.state)
+  const entry = tradeEntry(trading.connected, venues, storage)
+  return (
+    <PanelState
+      tag={t`不能下单`}
+      title={trading.replaying ? t`还没有回放账户` : t`没有能下单的账户`}
+      actions={
+        <>
+          <Button
+            variant="primary"
+            disabled={!entry.open}
+            title={entry.open ? undefined : entry.reason}
+            onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: {} })}
+          >
+            {t`连接交易账户`}
+          </Button>
+          {trading.replaying ? (
+            <Button onClick={() => host.showPanel('replayTrading')}>{t`打开回放交易`}</Button>
+          ) : (
+            <Button onClick={() => startReplayFromPanel(host, ctx.workspaceId)}>{t`开始回放`}</Button>
+          )}
+        </>
+      }
+    >
+      <p role="status">{entry.open ? tradeEntryText(entry) : entry.reason}</p>
+      <p>
+        {trading.replaying
+          ? t`回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。`
+          : t`在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。`}
+      </p>
+    </PanelState>
+  )
 }
 
 /** 交易所账户的单：品种是面板自己的品种（联动组里换），规格与最新价来自它的数据源（品种目录、实时行情）。 */
@@ -194,6 +210,7 @@ function ExchangeTicket({
       </PanelState>
     )
   const instrument = resolved.instrument
+  const faceValue = faceValueOf(instrument)
   const spec: TicketSpec = {
     tickSize: String(instrument.tickSize),
     // 数量按基础币记（决策记录 #1659），永续的面值已经换算进数量步长
@@ -202,7 +219,7 @@ function ExchangeTicket({
     base: instrument.base,
     margin: instrument.product !== 'spot',
     ...(instrument.minQty === undefined ? {} : { minQty: String(instrument.minQty) }),
-    ...(instrument.contractMultiplier === undefined ? {} : { faceValue: String(instrument.contractMultiplier) }),
+    ...(faceValue === null ? {} : { faceValue }),
   }
   // 现货模式的账户（OKX acctLv 1）下不了合约单：先说明原因与怎么改，不等交易所拒（51010）
   const blocked =

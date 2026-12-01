@@ -79,8 +79,8 @@ const fields: FieldSpec[] = [
       ['price', msg`价格`],
       ['volume', msg`成交量`],
       ['trades', msg`笔数`],
-      ['bid', 'Bid'],
-      ['ask', 'Ask'],
+      ['bid', msg`主动卖`],
+      ['ask', msg`主动买`],
       ['delta', 'Delta'],
     ],
   },
@@ -91,8 +91,8 @@ const columns: ColumnSpec[] = [
   { id: 'price', label: msg`价格`, width: 100, fixed: true },
   { id: 'volume', label: msg`成交量`, width: 100 },
   { id: 'trades', label: msg`笔数`, width: 80 },
-  { id: 'bid', label: 'Bid', width: 90 },
-  { id: 'ask', label: 'Ask', width: 90 },
+  { id: 'bid', label: msg`主动卖`, width: 90 },
+  { id: 'ask', label: msg`主动买`, width: 90 },
   { id: 'delta', label: 'Delta', width: 90 },
 ]
 

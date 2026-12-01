@@ -1,92 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { accountsSpec } from './accounts/spec'
-import { alertsSpec } from './alerts/spec'
-import { inboxSpec } from './inbox/spec'
-import { aliceSessionSpec } from './alice-session/spec'
-import { analysisSpec } from './analysis/spec'
-import { allPricesSpec } from './all-prices/spec'
-import { bidAskSpec } from './bid-ask-tape/spec'
-import { bookDeltaSpec } from './book-delta/spec'
+import { createPluginHost } from '../plugins/host'
 import { catalogItem, visibleCatalog, type CatalogEntry, type PanelKind } from './catalog'
-import { chartSpec } from './chart/spec'
-import { depthChartSpec } from './depth-chart/spec'
-import { domSpec } from './dom/spec'
-import { externalWidgetSpec } from './external-widget/spec'
-import { heatmapSpec } from './heatmap/spec'
-import { helpSpec } from './help/spec'
-import { journalSpec } from './journal/spec'
-import { liquidityStatsSpec } from './liquidity-stats/spec'
-import { logsSpec } from './logs/spec'
-import { lossLimitsSpec } from './loss-limits/spec'
-import { marketStatsSpec } from './market-stats/spec'
-import { objectTreeSpec } from './object-tree/spec'
-import { orderTicketSpec } from './order-ticket/spec'
-import { ordersSpec } from './orders/spec'
-import { positionsSpec } from './positions/spec'
-import { rebalanceSpec } from './rebalance/spec'
-import { replayTradingSpec } from './replay-trading/spec'
-import { riskBoardSpec } from './risk-board/spec'
-import { runCenterSpec } from './run-center/spec'
-import { screenerSpec } from './screener/spec'
-import { symbolDetailsSpec } from './symbol-details/spec'
-import { tapeSpec } from './tape/spec'
-import { tickerTapeSpec } from './ticker-tape/spec'
-import { tradesSpec } from './trades/spec'
-import { tradesLiquidationsSpec } from './trades-liquidations/spec'
-import { volumeStatsSpec } from './volume-stats/spec'
-import { watchlistSpec } from './watchlist/spec'
+import { PANELS } from './kit/points'
 import { UnbuiltBody } from './kit/UnbuiltBody'
 import type { PanelSpec } from './kit/types'
+import { DEFAULT_PROFILE } from './packs/profile'
 
-// 已实装骨架的面板在这里登记；目录里其余条目都走统一的「未实装」卡（写功能名、参照来源，不给假数据）。
-const BUILT: readonly PanelSpec[] = [
-  chartSpec,
-  domSpec,
-  tapeSpec,
-  heatmapSpec,
-  allPricesSpec,
-  bidAskSpec,
-  bookDeltaSpec,
-  tradesLiquidationsSpec,
-  volumeStatsSpec,
-  liquidityStatsSpec,
-  depthChartSpec,
-  marketStatsSpec,
-  watchlistSpec,
-  symbolDetailsSpec,
-  tickerTapeSpec,
-  alertsSpec,
-  logsSpec,
-  helpSpec,
-  journalSpec,
-  analysisSpec,
-  screenerSpec,
-  aliceSessionSpec,
-  inboxSpec,
-  accountsSpec,
-  positionsSpec,
-  rebalanceSpec,
-  ordersSpec,
-  tradesSpec,
-  orderTicketSpec,
-  replayTradingSpec,
-  lossLimitsSpec,
-  riskBoardSpec,
-  runCenterSpec,
-  objectTreeSpec,
-  externalWidgetSpec,
-]
-const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
+// 面板种类由内置包登记到插件宿主（决策记录 0056 第 2 步）；这里读登记表，出口跟原来一样。
+export const plugins = createPluginHost()
+plugins.activateAll(DEFAULT_PROFILE)
 
+// 目录里没有实装的条目都走统一的「未实装」卡（写功能名、参照来源，不给假数据）。
 const unbuiltSpecs = new Map<PanelKind, PanelSpec>()
 
 export function isBuilt(kind: PanelKind): boolean {
-  return BY_KIND.has(kind)
+  return plugins.get(PANELS, kind) !== undefined
 }
 
 export function specFor(kind: PanelKind): PanelSpec {
-  const built = BY_KIND.get(kind)
-  if (built) return built
+  const built = plugins.get(PANELS, kind)
+  if (built) return built.value
   let spec = unbuiltSpecs.get(kind)
   if (!spec) {
     spec = { kind, tabs: [], fields: [], Body: UnbuiltBody }

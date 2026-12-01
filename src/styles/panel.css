@@ -13,7 +13,43 @@
   font-size: var(--text-title-size);
 }
 .k-tool.kc-tool-group {
+  gap: 4px;
   min-width: 28px;
+}
+.kc-group-letter {
+  color: var(--ink-200);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
+}
+/* 换画法的触发钮（KatanaUI 的 ViewSwitcher，issue #2225）：默认是一行字加箭头，这里只留图标；
+   写成 .k-viewsw.kc-… 的两个类，压得过排在后面引入的包样式。看板格头上的尺寸在 board.css。 */
+.k-viewsw.kc-view-switch {
+  gap: 0;
+  justify-content: center;
+  font: inherit;
+}
+.k-viewsw.kc-view-switch .k-viewsw-name {
+  display: inline-grid;
+  place-items: center;
+}
+.k-viewsw.kc-view-switch > svg {
+  display: none;
+}
+.k-viewsw.k-tool {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--ink-200);
+}
+.k-viewsw.k-tool:hover,
+.k-viewsw.k-tool[aria-expanded='true'] {
+  background: var(--alpha-white-4);
+  color: var(--ink-100);
+}
+.k-viewsw.k-tool svg {
+  width: 16px;
+  height: 16px;
 }
 .kc-tool-count {
   min-width: 16px;
@@ -1230,9 +1266,10 @@
   grid-template-columns: repeat(var(--hud-cols, 1), auto);
   gap: 2px;
 }
-/* 主图例在右上角的 HUD 卡左边截住（ChartHud 把卡的宽写进绘图区的 --hud-inset）；副图图例不受它管。 */
+/* 主图例在右上角的 HUD 卡与状态牌左边截住（ChartHud 把卡的宽写进绘图区的 --hud-inset，状态牌占的宽是 --hud-badges-inset，
+   都由 use-hud-inset.ts 写；取大的那个，#1110）；副图图例不受它管。 */
 .kc-legend:not(.is-pane) {
-  max-width: calc(100% - 16px - var(--legend-inset, 0px) - var(--hud-inset, 0px));
+  max-width: calc(100% - 16px - var(--legend-inset, 0px) - max(var(--hud-inset, 0px), var(--hud-badges-inset, 0px)));
 }
 .kc-legend-row {
   display: flex;
@@ -1791,9 +1828,10 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+/* 拿起绘图工具时的提示排在状态牌下面（#1110）：状态牌的底边加 4px 由 use-hud-inset.ts 写进 --hud-clear-badges，没有状态牌时贴顶。 */
 .kc-chart-armed {
   position: absolute;
-  top: var(--space-1);
+  top: max(var(--space-1), var(--hud-clear-badges, 0px));
   right: var(--space-2);
   padding: 2px 8px;
   background: var(--bg-000);
@@ -2172,6 +2210,31 @@
   gap: 8px;
   padding: 0 2px;
 }
+.kc-ib-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 2px 8px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--ink-300);
+  font: inherit;
+  font-size: var(--text-data-size);
+  cursor: pointer;
+}
+.kc-ib-fold:hover,
+.kc-ib-fold:focus-visible {
+  color: var(--ink-100);
+}
+.kc-ib-fold svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+}
+.kc-ib-fold[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
 .kc-ib-preset {
   display: flex;
   flex-direction: column;
@@ -2215,10 +2278,17 @@
 }
 .kc-ib-preset footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-top: 4px;
+}
+.kc-ib-preset-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
 .kc-ib-preset-need {
   display: inline-flex;
@@ -2337,6 +2407,29 @@ button.kc-object-name:hover {
   height: 100%;
   min-height: 0;
   background: var(--bg-100);
+}
+/* 资金费率与下次结算倒计时（永续才有）：一行小字，费率为负用跌色。 */
+.kc-dom-funding {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-dom-funding-rate {
+  color: var(--ink-100);
+}
+.kc-dom-funding-rate.is-negative {
+  color: var(--pnl-down);
+}
+.kc-dom-funding-next {
+  margin-left: auto;
 }
 /* 净买卖压力条：画出来的那些档里买量合计与卖量合计的占比；两段宽度按整数百分比，两头写数。 */
 .kc-dom-pressure {
@@ -2945,6 +3038,120 @@ button.kc-object-name:hover {
   inset: 0;
 }
 
+/* 热力图图例：盖在画布左下角、成交量条与 CVD 条的上面（bottom 由组件按画着哪条算出来，内联；3D 贴底），半透明底；
+   整块不接指针，只有标题与关闭钮接，图例底下的十字线、拖动照常。每段一行，高约 72px、宽不过 220px。 */
+.kc-heatmap-legend {
+  position: absolute;
+  left: var(--space-2);
+  bottom: calc(22px + var(--space-1));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: min(220px, calc(100% - 2 * var(--space-2)));
+  max-height: calc(100% - 22px - 2 * var(--space-2));
+  overflow: hidden;
+  padding: 2px var(--space-2) var(--space-1);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-300) 86%, transparent);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-200);
+  pointer-events: none;
+}
+.kc-heatmap-legend[data-mode='3d'] {
+  bottom: var(--space-2);
+  max-height: calc(100% - 2 * var(--space-2));
+}
+.kc-heatmap-legend[data-folded='true'] {
+  padding-bottom: 2px;
+}
+.kc-heatmap-legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-heatmap-legend-title,
+.kc-heatmap-legend-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.kc-heatmap-legend-title:hover,
+.kc-heatmap-legend-close:hover {
+  color: var(--ink-000, var(--ink-100));
+}
+.kc-heatmap-legend-title:focus-visible,
+.kc-heatmap-legend-close:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-heatmap-legend-title svg,
+.kc-heatmap-legend-close svg {
+  width: 12px;
+  height: 12px;
+}
+/* 一段一行；悬停提示放在整行上，所以行要接指针。 */
+.kc-heatmap-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.kc-heatmap-legend-bar {
+  flex: 0 1 100px;
+  min-width: 40px;
+  height: 6px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-pill);
+}
+.kc-heatmap-legend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-heatmap-legend-key i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.kc-heatmap-legend-key[data-tone='buy'] i,
+.kc-heatmap-legend-key[data-tone='sell'] i {
+  border-radius: 50%;
+}
+.kc-heatmap-legend-key[data-tone='bid'] i,
+.kc-heatmap-legend-key[data-tone='buy'] i {
+  background: var(--pnl-up-area);
+}
+.kc-heatmap-legend-key[data-tone='ask'] i,
+.kc-heatmap-legend-key[data-tone='sell'] i {
+  background: var(--pnl-down-area);
+}
+.kc-heatmap-legend-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.kc-heatmap-legend-sample i {
+  flex: none;
+  border: 1px solid var(--ink-300);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink-300) 25%, transparent);
+}
+
 /* 画在画布上的表格面板（逐笔成交带、所有价格）：状态一行 + 列头（DOM）+ 行（canvas）。底色与表头颜色可在设置里改（--table-*）。 */
 .kc-canvas-table {
   display: flex;
@@ -3033,6 +3240,14 @@ button.kc-object-name:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+.kc-strength-basis {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-strength-bar {
   display: block;
@@ -3122,6 +3337,59 @@ button.kc-object-name:hover {
 .kc-wl-note.is-foot {
   border-top: 1px solid var(--line-100);
 }
+.kc-wl-ranges {
+  display: grid;
+  gap: 8px;
+}
+.kc-wl-range {
+  display: grid;
+  grid-template-columns: 48px 1fr 1fr 16px;
+  align-items: center;
+  gap: 8px;
+}
+.kc-wl-import {
+  display: grid;
+  gap: 8px;
+}
+.k-in.kc-wl-import-text {
+  min-height: 96px;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption-size);
+}
+.kc-wl-import-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-import-list {
+  display: grid;
+  max-height: 200px;
+  overflow: auto;
+}
+.kc-wl-import-row {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 8px;
+  padding: 2px 4px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-import-row.is-invalid {
+  color: var(--pnl-down);
+}
+.kc-wl-import-row.is-present {
+  color: var(--ink-300);
+}
+.kc-wl-import-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-range-bad {
+  margin: 0;
+  color: var(--pnl-down);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-wl-message {
   flex: none;
   margin: 0;
@@ -3209,7 +3477,7 @@ button.kc-object-name:hover {
 .kc-wl-head {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 3;
   height: 26px;
   border-bottom: 1px solid var(--line-100);
   background: var(--bg-100);
@@ -3221,7 +3489,7 @@ button.kc-object-name:hover {
 .kc-wl-sum {
   position: sticky;
   bottom: 0;
-  z-index: 1;
+  z-index: 3;
   height: 26px;
   border-top: 1px solid var(--line-100);
   background: var(--bg-100);
@@ -3290,24 +3558,50 @@ button.kc-object-name:hover {
   cursor: pointer;
   box-shadow: inset 2px 0 0 transparent;
   scroll-margin-top: 27px;
+  scroll-margin-bottom: 27px;
 }
 .kc-wl-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+  --wl-tint: rgba(255, 255, 255, 0.035);
+  background: var(--wl-tint);
 }
 .kc-wl-row.is-selected {
-  background: rgba(255, 255, 255, 0.075);
+  --wl-tint: rgba(255, 255, 255, 0.075);
+  background: var(--wl-tint);
 }
-/* 分组标题行（#468，照 TradingView 自选的 section）：比品种行矮，组名加粗、灰一档，后面跟个数，组内平均涨跌靠右跟数值列对齐。 */
+/* 横向滚动时第一列（品种；汇总行、分组行、列头的标签）固定在左边：底色不透明，行上的悬停与选中色叠在上面。 */
+.kc-wl-row > :first-child,
+.kc-wl-sum > :first-child,
+.kc-wl-head > :first-child,
+.kc-wl-section > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)), var(--bg-100);
+}
+.kc-wl-section:hover {
+  --wl-tint: rgba(255, 255, 255, 0.035);
+}
+/* 分组标题行固定在左边的那一格（组名）也要叠上分组底色（#1061）：不透明底之上先叠底色、再叠悬停色，跟这一行后面的格子一样（PR #2094 审查）。 */
+.kc-wl-section > :first-child {
+  background:
+    linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)),
+    linear-gradient(var(--wl-band), var(--wl-band)), var(--bg-100);
+}
+/* 分组标题行（#468，照 TradingView 自选的 section）：比品种行矮，组名加粗、灰一档，后面跟个数，组内平均涨跌靠右跟数值列对齐。
+   底色（#1061，照 OpenMarket 的表头）：比品种行的底高一级的白色透明度层，跟品种行分开。依据：推导——品种行的底是透明的，
+   token 的白色透明度刻度（@katana-ui/tokens）从透明往上第一档是 --alpha-white-1；不新加 token。悬停照普通行（--wl-tint，0.035）叠在底色上，固定的组名格同样叠两层。 */
 .kc-wl-section {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   height: var(--row-base);
+  --wl-band: var(--alpha-white-1);
+  background-color: var(--wl-band);
   cursor: pointer;
   user-select: none;
 }
 .kc-wl-section:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background-image: linear-gradient(var(--wl-tint), var(--wl-tint));
 }
 .kc-wl-section-cell,
 .kc-wl-section-num {
@@ -3383,9 +3677,25 @@ button.kc-object-name:hover {
 .kc-wl-section.is-drop-after {
   box-shadow: inset 0 -2px 0 var(--signal-orange);
 }
-/* 正开在图上的那一行：左边一道强调色；表有键盘焦点时，键盘所在的那一行描一圈。 */
+/* 正开在图上的那一行：左边一道条，颜色跟面板的联动组走（#1647；取色写法同 symbol.css 的 --flash：表上挂 data-group，这里按组设变量），
+   不联动用 ink-200。固定的橙色跟 A 组撞色，所以不再用。表有键盘焦点时，键盘所在的那一行描一圈。 */
+.kc-wl-grid {
+  --opened-bar: var(--ink-200);
+}
+.kc-wl-grid[data-group='A'] {
+  --opened-bar: var(--link-a);
+}
+.kc-wl-grid[data-group='B'] {
+  --opened-bar: var(--link-b);
+}
+.kc-wl-grid[data-group='C'] {
+  --opened-bar: var(--link-c);
+}
+.kc-wl-grid[data-group='D'] {
+  --opened-bar: var(--link-d);
+}
 .kc-wl-row.is-opened {
-  box-shadow: inset 2px 0 0 var(--signal-orange);
+  box-shadow: inset 2px 0 0 var(--opened-bar);
 }
 .kc-wl-grid:focus-visible .kc-wl-row.is-cursor {
   outline: 1px solid var(--line-200);
@@ -3469,6 +3779,7 @@ button.kc-object-name:hover {
   justify-content: flex-end;
   min-width: 0;
   padding: 0 var(--space-2);
+  overflow: hidden;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -3897,6 +4208,77 @@ button.kc-object-name:hover {
   height: 100%;
   min-height: 0;
   background: var(--bg-100);
+}
+/* 日志面板顶上的「行情源」摘要（#1666）：一行，每个行情源一格，放不下换行；块与块之间靠细线分开，不加框。 */
+.kc-logs-frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-100);
+}
+.kc-logs-frame > .kc-logs,
+.kc-logs-frame > .kc-panel-state {
+  flex: 1;
+  height: auto;
+}
+.kc-logs-feeds {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-logs-feeds > ul {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-logs-feeds-title,
+.kc-logs-feeds-empty {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-logs-feed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-logs-feed:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.kc-logs-feed.is-on {
+  background: rgba(255, 255, 255, 0.075);
+}
+.kc-logs-feed-name {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-logs-feed-state[data-tone='danger'] {
+  color: var(--signal-red);
+}
+.kc-logs-feed-state[data-tone='warn'] {
+  color: var(--signal-orange);
+}
+.kc-logs-feed-meta {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-logs-feed-stale {
+  color: var(--signal-orange);
 }
 .kc-logs-head,
 .kc-logs-row {

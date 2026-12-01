@@ -20,7 +20,8 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
 
   await test.step('1. 平仓后，在交易日志里打开这一笔', async () => {
     await openAndConnect(page)
-    await clickChartTool(page, '回放')
+    // 名字从头匹配：回放开着时图上还有一个「退出回放」，只写 '回放' 会同时匹配到两个按钮。
+    await clickChartTool(page, /^回放/, () => replayBar(page).isVisible())
     await replayBar(page).getByRole('button', { name: '选择日期…' }).click()
     const dialog = page.getByRole('dialog', { name: '选择回放起点' })
     await fillDateTime(dialog, '回放起点的日期', '2026-10-07')
@@ -58,7 +59,15 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     await result.getByRole('button', { name: '在交易日志里打开' }).click()
     const journal = page.getByRole('region', { name: /^交易日志/ })
     // 日志开在左上的小格子里放不下整张表：先把这一格最大化。
-    await journal.getByRole('button', { name: '最大化' }).click()
+    await journal.getByRole('button', { name: '面板菜单' }).click()
+    await page.getByRole('menuitem', { name: '最大化' }).click()
+    // 统计页的金额按计价币 2 位写，数字与单位之间有空格（#1684）
+    await journal.getByRole('button', { name: '统计', exact: true }).click()
+    const net = journal.locator('.kc-jr-card', { hasText: '净盈亏' })
+    await expect(net.locator('.kc-jr-card-main')).toHaveText(/^[+−]?[\d,]+\.\d{2} USDT$/)
+    await expect(journal.locator('.kc-jr-card', { hasText: '最大回撤' }).locator('.kc-jr-card-main')).toHaveText(
+      /^[−\d,]+\.\d{2} USDT$/,
+    )
     await journal.getByRole('button', { name: '交易', exact: true }).click()
     await journal
       .getByRole('grid', { name: /^交易表/ })

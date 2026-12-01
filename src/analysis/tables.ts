@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import type { DatasetField } from '@katanaview/market/wire'
+import type { DatasetField } from '@katanaview/market/wire/dataset'
 import { isUnavailable, unavailable, type Unavailable } from './format'
 
 // 把现有函数的输出（决策记录 0039，MVP 不改它们的返回形状）统一成「一列对象」，给 transform 和 Plot 用。

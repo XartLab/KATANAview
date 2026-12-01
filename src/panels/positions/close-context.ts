@@ -12,6 +12,8 @@ export type CloseControls = {
   /** 保护仓位（#1732 F3）：这一行能不能挂止盈止损、点 ✎ 打开保护框。 */
   protectState: (row: BookRow) => ProtectAvailability
   protect: (row: BookRow) => void
+  /** 点盈亏数字：列出构成它的成交（#1992）。 */
+  pnlFills: (row: BookRow) => void
 }
 
 export const CloseControlsContext = createContext<CloseControls | null>(null)

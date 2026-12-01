@@ -7,6 +7,7 @@ import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 import type { AccountChoice } from './position-accounts'
 import type { Text } from '../../i18n/text'
+import type { Board, WhiteboardOp } from './whiteboard-model'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
@@ -163,6 +164,8 @@ export type PanelInstance = {
   dockWidth?: number
   /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
   drawings?: Record<string, readonly Drawing[]>
+  /** 研究白板的场景：正式元素与待人接受的建议（kit/whiteboard-model.ts）。只有白板面板有。 */
+  board?: Board
 } & AgentMark
 
 /** UI 与 Agent 共用的唯一修改通道。 */
@@ -182,6 +185,11 @@ export type PanelAction =
    * 拿着的工具是视图状态，不存档：宿主经联动通道（link-bus 的 drawingTool）只递给这一个面板。面板认不认得这个工具由 spec.drawingTools 说。
    */
   | { type: 'drawingTool'; tool: string | null }
+  /**
+   * 看不见的页签上有事（#2291，KatanaUI#107「注意力」）：on 为 true 给这个面板记一笔 topic 那类事，false 撤掉这一类（断线恢复了）。
+   * 只给工作台自己的事件源发（workspace/follow-tab-attention.ts）；面板正在前面时不记，成了格子里的当前页就清掉。不存档、不进撤销，Agent 不能发。
+   */
+  | { type: 'attention'; topic: AttentionTopic; on: boolean }
   | { type: 'column'; id: string; visible?: boolean; width?: number }
   | { type: 'moveColumn'; id: string; to: number }
   | { type: 'tool'; id: string; hidden: boolean }
@@ -215,6 +223,8 @@ export type PanelAction =
   | { type: 'settingsWidth'; width: number }
   /** 存下一个品种的全部绘图（图上画了、改了、删了时由图表发；空数组是清掉这个品种的）。 */
   | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
+  /** 研究白板（kit/whiteboard-model.ts）：Agent 只能 propose；set、accept、reject 只给人，store 在入口拦。 */
+  | ({ type: 'whiteboard' } & WhiteboardOp)
   | {
       type: 'template'
       /** link：只把这个面板记成在用 name（不改设置）；撤销删除模板时把原来引用它的面板接回去（#724）。 */
@@ -275,6 +285,8 @@ export type ShellDialog =
       query?: string
       mode?: 'switch' | 'compare' | 'watchlist'
       list?: string
+      /** 键盘精灵（#2235）在没有任何能换品种的面板的工作区里开的：选中后开一张图表放这个品种。 */
+      placeChart?: boolean
     }
   | { type: 'unbuilt'; name: string; reference: string }
   /** 建价格告警（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条。 */
@@ -380,9 +392,29 @@ export type PanelSpec = {
   compare?: (symbol: string, scale: 'percent' | 'scale' | 'pane', config: PanelConfig) => PanelAction[]
   columns?: readonly ColumnSpec[]
   tools?: readonly ToolSpec[]
+  /**
+   * 工具条上已经写着认得出这个面板的标题（图表的品种条、自选的「列表」、分析面板的工具或看板下拉）：单独成格时头部不再写一遍名字，只给读屏。
+   * 缺省 false：单独成格时头部写面板名（#2281：订单、仓位这类表格工具条上认不出是谁）。
+   */
+  showsOwnTitle?: boolean
   Body: ComponentType<{ ctx: PanelContext }>
   /** 面板自己的对话框（如图表的指标库、对象树）；工具条和主体都能用 ctx.openPanelDialog 打开。 */
   dialogs?: Record<string, ComponentType<PanelDialogProps>>
   /** 当前状态（给 Agent 的 describe 用）；省略时视为未连接。 */
   status?: (instance: PanelInstance) => PanelStatus
+  /**
+   * 哪些事算这个面板的事（#2291）：页签没在前面时命中的事在页签上点灯，切过去清掉。省略是什么都不认。
+   * 常用的两种写法在 kit/attention.ts（同品种的、某几类全认）。
+   */
+  attention?: (signal: AttentionSignal, instance: PanelInstance) => boolean
 }
+
+/**
+ * 工作台里能让页签点灯的三类事（#2291）：feed 是面板品种的数据源断开（恢复了撤掉），alert 是价格告警触发，fill 是执行网关的新成交。
+ * 同一个页签上有几类时，灯取最重的那一类（轻重见 kit/attention.ts 的 TOPIC_ORDER）。
+ */
+export type AttentionTopic = 'fill' | 'alert' | 'feed'
+export type AttentionSignal =
+  | { topic: 'feed'; symbol: string }
+  | { topic: 'alert'; symbol: string }
+  | { topic: 'fill'; account: string; instrument: string }

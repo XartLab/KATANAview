@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Pine Script indicators on the chart.** The indicator library has 20 built-in Pine indicators (Ichimoku Cloud, MACD, VWAP, Williams Fractals and more), marked \"Pine\" next to the existing built-in version of the same name. They run on your machine in a background worker and are recalculated when you change symbol or timeframe or a new bar arrives; lines, horizontal lines, shapes, fills, background colors and bar colors are drawn, and the inputs a script declares show up in the indicator settings. A script with an error shows its line number and the reason in the chart legend. Lines, labels, boxes and tables drawn by a script are not shown yet."
+time: 2026-11-19T21:00:00Z

@@ -11,6 +11,10 @@ msgstr ""
 msgid " 名义"
 msgstr " notional"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "（期初）"
+msgstr " (opening)"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "（现价 − 开仓均价）÷ 开仓均价，空头符号相反。只看价差，不乘杠杆，和图上持仓线选「百分比」是同一个数"
@@ -124,6 +128,7 @@ msgstr "Position book · by {0}"
 msgid "代码 · 名称"
 msgstr "Symbol · Name"
 
+#: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/ProtectDialog.tsx
 msgid "价格"
 msgstr "Price"
@@ -159,6 +164,10 @@ msgstr "Breakeven (move stop to entry price)"
 msgid "先联动"
 msgstr "Link first"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "关闭"
+msgstr "Close"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
@@ -172,6 +181,11 @@ msgstr "Take-profit and stop-loss prices of several positions cannot be added up
 #: src/panels/positions/PositionsBody.tsx
 msgid "分组行里有几条仓位，展开后在单条仓位上设"
 msgstr "This group holds several positions; expand it and set exits on a single position"
+
+#: src/panels/positions/PnlFillsButton.tsx
+msgctxt "tooltip"
+msgid "列出构成这个盈亏的成交，每笔可追踪"
+msgstr "List the fills behind this P&L; each can be traced"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -240,6 +254,18 @@ msgstr "Avg price"
 msgid "多"
 msgstr "Long"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "小计：{count} 笔成交"
+msgstr "Subtotal: {count} fills"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "小计：{count} 笔成交，其中已实现的毛盈亏 {pnl}；浮盈见仓位簿"
+msgstr "Subtotal: {count} fills; realized gross P&L within them {pnl}; unrealized P&L is in the Positions panel"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "小计：{count} 笔成交，已实现毛盈亏 {pnl}"
+msgstr "Subtotal: {count} fills, realized gross P&L {pnl}"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "展开"
 msgstr "Expand"
@@ -247,6 +273,10 @@ msgstr "Expand"
 #: src/panels/positions/PositionsBody.tsx
 msgid "展开全部"
 msgstr "Expand all"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "已平的分笔"
+msgstr "Closed round trips"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "已平盈亏"
@@ -266,6 +296,7 @@ msgctxt "tooltip"
 msgid "平仓"
 msgstr "Close position"
 
+#: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "手续费"
 msgstr "Fee"
@@ -277,6 +308,10 @@ msgstr "Collapse"
 #: src/panels/positions/PositionsBody.tsx
 msgid "折叠全部"
 msgstr "Collapse all"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "持仓中的分笔（含已部分平掉的）"
+msgstr "Open round trips (including partly closed ones)"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "排序"
@@ -294,6 +329,18 @@ msgstr "Discard"
 #: src/panels/positions/PositionsBody.tsx
 msgid "数据可能过期"
 msgstr "Data may be stale"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "数量"
+msgstr "Qty"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "方向"
+msgstr "Side"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "时间"
+msgstr "Time"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -326,6 +373,10 @@ msgstr "Take profit"
 msgctxt "仓位簿列"
 msgid "止盈"
 msgstr "Take profit"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "没归进分笔的成交"
+msgstr "Fills not in any round trip"
 
 #: src/panels/positions/ProtectDialog.tsx
 msgid "没有仓位"
@@ -381,6 +432,14 @@ msgctxt "tooltip"
 msgid "用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值"
 msgstr "Calculated from live prices, not reconciled figures; definite values come once reconciliation (account service) is connected"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "盈亏由哪些成交构成"
+msgstr "Fills behind the P&L"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "盈亏由哪些成交构成…"
+msgstr "Fills behind the P&L…"
+
 #: src/panels/positions/ProtectDialog.tsx
 msgid "确认"
 msgstr "Confirm"
@@ -415,6 +474,11 @@ msgstr "Missing {0}"
 msgid "补录成交…"
 msgstr "Add trade…"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgctxt "tooltip"
+msgid "补录的成交没有委托，没有链路可追"
+msgstr "Manually added fills have no order, so there is no chain to trace"
+
 #: src/panels/positions/spec.tsx
 msgid "表格"
 msgstr "Table"
@@ -446,7 +510,20 @@ msgstr "The positions under this row differ in direction or last price, so P&L %
 msgid "这个账户现在没有持仓"
 msgstr "This account has no positions right now"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgctxt "tooltip"
+msgid "这几个账户与品种下的全部成交，含对账单带入的期初持仓（标「期初」，它是已平盈亏的成本基础）。按所在的分笔分两组：已平的分笔算已实现盈亏，还没平完的分笔构成持仓与浮盈（浮盈随行情变，数在仓位簿）。小计的盈亏是毛盈亏，不含手续费。"
+msgstr "All fills under these accounts and instruments, including opening positions brought in by statements (marked \"opening\"; they are the cost basis of realized P&L). Split by round trip: closed round trips make up realized P&L, round trips still open make up the position and unrealized P&L (which moves with the market; see the Positions panel). Subtotals are gross P&L, before fees."
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
 msgstr "These accounts have different last prices (a replay account uses only the price at the replay moment): expand to see each account"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "这里还没有成交。"
+msgstr "No fills here yet."
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "追踪这笔单"
+msgstr "Trace this order"

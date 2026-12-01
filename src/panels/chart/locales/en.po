@@ -167,6 +167,11 @@ msgstr "{0} maximum is {limit}"
 msgid "{0}图型不支持回放"
 msgstr "{0} charts do not support replay"
 
+#. placeholder {0}: list(needs.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "{0}数据，当前数据源有"
+msgstr "{0} data: the current data source has it"
+
 #. placeholder {0}: translateText(frameLabel(timeframe))
 #: src/panels/chart/go-to-date.ts
 msgid "{0}线"
@@ -506,6 +511,11 @@ msgstr "ABCD pattern"
 msgid "study.adx.input.smoothing"
 msgstr "ADX smoothing"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-adx-dmi.description"
+msgstr "ADX measures how strong a trend is, not which way: above about 25 there is a trend. +DI over -DI means the trend is up, the reverse that it is down."
+
 #: src/panels/chart/axis-values.ts
 msgid "Ask 颜色"
 msgstr "Ask color"
@@ -761,6 +771,11 @@ msgstr "Above bar"
 msgid "study.volume-spike.input.position.option.below"
 msgstr "Below bar"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-awesome-oscillator.summary"
+msgstr "Fast minus slow average of the bar midpoint."
+
 #: src/panels/chart/spec.tsx
 msgid "K 线倒计时"
 msgstr "Candle countdown"
@@ -823,6 +838,11 @@ msgstr "MACD"
 #: src/panels/chart/drawings.ts
 msgid "drawing.market-profile.title"
 msgstr "Market Profile"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-chaikin-money-flow.summary"
+msgstr "Buying and selling pressure over N bars, -1 to +1."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1086,6 +1106,16 @@ msgstr "Profile length"
 msgid "study.ichimoku.title"
 msgstr "Ichimoku"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-ichimoku-cloud.title"
+msgstr "Ichimoku Cloud (Pine)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-ichimoku-cloud.description"
+msgstr "Ichimoku Kinko Hyo draws a conversion and a base line and a cloud between two leading spans shifted forward. Price above the cloud is bullish, below is bearish, inside is indecision. The lagging span is not drawn."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "一笔一根，柱很多：只取最近这么久的逐笔，之后实时接着来"
@@ -1272,7 +1302,7 @@ msgstr "Top margin"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.max"
-msgstr "Maximum (paint if ≤ this)"
+msgstr "Maximum (paint if ≤ this; adjust the limits per instrument)"
 
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
@@ -1468,6 +1498,10 @@ msgstr "Any"
 msgid "study.bars-pattern.input.location.option.off"
 msgstr "Any"
 
+#: src/panels/chart/studies.ts
+msgid "不限"
+msgstr "Any"
+
 #: src/panels/chart/shared.ts
 msgid "两者"
 msgstr "Both"
@@ -1594,6 +1628,8 @@ msgstr "Or drop a file here"
 msgid "也可以直接在图上打字搜索。"
 msgstr "You can also type on the chart to search."
 
+#: src/panels/chart/PineStrategyOverlay.tsx
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
 msgid "买"
@@ -1799,6 +1835,11 @@ msgstr "Symbol and description"
 #: src/panels/chart/shared.ts
 msgid "以 100 为基准"
 msgstr "Indexed to 100"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-keltner-channels.description"
+msgstr "A moving average with bands set by the Average True Range, so the channel follows volatility. Closes outside the channel suggest a strong move; a flat, narrow channel suggests a range."
 
 #: src/panels/chart/spec.tsx
 msgid "价位合并"
@@ -2407,6 +2448,16 @@ msgstr "All accounts"
 msgid "全部隐藏"
 msgstr "Hide all"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-moving-average-ribbon.description"
+msgstr "Six averages (SMA, EMA, WMA or HMA) from a first length in equal steps. A fanned-out ribbon means a strong trend, a tangle means a range, and the order of the lines flips when the trend does."
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-moving-average-ribbon.summary"
+msgstr "Six moving averages of increasing length."
+
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx
@@ -2437,6 +2488,11 @@ msgstr "Close data window"
 msgctxt "tooltip"
 msgid "关闭热力层与装饰动画，给没有独显的机器"
 msgstr "Turns off the heatmap layer and decorative animations, for machines without a dedicated GPU"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-cci.summary"
+msgstr "Commodity Channel Index: distance from the average price."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -2743,7 +2799,7 @@ msgstr "Min trades (value)"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.minVolume"
-msgstr "Min volume (0 = auto, 5 × average)"
+msgstr "Min volume (0 = auto, 5 × window average)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2804,9 +2860,19 @@ msgstr "Last 5 years"
 msgid "最近 6 个月"
 msgstr "Last 6 months"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-donchian-channels.summary"
+msgstr "The highest high and lowest low of the last N bars."
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "最近使用"
 msgstr "Recently used"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-linear-regression-bands.summary"
+msgstr "The least-squares line of recent closes with deviation bands."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2858,6 +2924,11 @@ msgstr "Color of the high and low lines and labels; when empty, the high uses th
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "最高价"
 msgstr "High"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-aroon.summary"
+msgstr "How recently the highest high and lowest low happened."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2939,6 +3010,11 @@ msgstr "Separated (one per trade)"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.mode.option.separate"
 msgstr "Separate (buys and sells apart)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-fractals.description"
+msgstr "A fractal is a bar whose high (or low) is the highest (lowest) of the bars either side of it. Each is confirmed after those bars close, and the mark is placed back on the bar. Fractals are often used as support, resistance and stop levels."
 
 #: src/panels/chart/chart-type-menu.tsx
 msgid "分时（昨收为基准）"
@@ -3139,6 +3215,11 @@ msgid "study.psar.input.step"
 msgstr "Acceleration step"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-parabolic-sar.summary"
+msgstr "A trailing stop that accelerates toward price."
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.dmi.title"
 msgstr "Directional Movement Index"
@@ -3235,6 +3316,11 @@ msgid "study.awesome-oscillator.title"
 msgstr "Awesome Oscillator"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-awesome-oscillator.title"
+msgstr "Awesome Oscillator (Pine)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.envelope.title"
 msgstr "Envelope"
@@ -3265,6 +3351,10 @@ msgstr "Hex color"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.direction.option.dodge"
 msgstr "Doji (close = open)"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "十字星"
+msgstr "Doji"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -3378,6 +3468,8 @@ msgstr "Single chart"
 msgid "study.absorption.input.dominance"
 msgstr "One-sided share (|Delta| / volume)"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
 msgid "卖"
@@ -3423,6 +3515,10 @@ msgstr "Original"
 #: src/panels/chart/pine-titles.ts
 msgid "study.dpo.title"
 msgstr "Detrended Price Oscillator"
+
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "去连接"
+msgstr "Connect"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3901,6 +3997,10 @@ msgstr "Extend line left"
 msgid "chart.nav.scrollLeft"
 msgstr "Scroll left"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "吞没形态"
+msgstr "Engulfing"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-morning-star.title"
@@ -4089,6 +4189,11 @@ msgstr "Could not load the instrument list: {0}"
 msgid "study.donchian.title"
 msgstr "Donchian Channels (DC)"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-donchian-channels.title"
+msgstr "Donchian Channels (Pine)"
+
 #: src/panels/chart/style-appearance.ts
 msgid "商品代码"
 msgstr "Symbol"
@@ -4219,6 +4324,7 @@ msgstr "Fixed range volume profile"
 msgid "study.speed-of-tape.input.trades"
 msgstr "Fixed filter (when auto filter is off)"
 
+#: src/panels/chart/ExampleScripts.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "图上 {count}"
@@ -4523,9 +4629,22 @@ msgid "study.ma-multiple.plot.ma3"
 msgstr "MA {n}"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.description"
+msgstr "Moving averages, MACD, KDJ, Bollinger Bands, volume"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.ma-cross.title"
 msgstr "MA Cross"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉（策略）"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4536,6 +4655,11 @@ msgstr "Average length"
 #: src/panels/chart/pine-titles.ts
 msgid "study.ma-ribbon.title"
 msgstr "Moving Average Ribbon"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-moving-average-ribbon.title"
+msgstr "Moving Average Ribbon (Pine)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4851,9 +4975,24 @@ msgid "始终显示统计"
 msgstr "Always show stats"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-atr.description"
+msgstr "Wilder's Average True Range, in price units or as a percent of the close. It measures volatility, not direction, and is widely used to size stops and positions."
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-parabolic-sar.description"
+msgstr "Wilder's Parabolic Stop and Reverse puts a dot below the bars while the trend is up and above them while it is down, speeding up as the trend runs. A dot that flips side is a reversal signal."
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.williams-fractals.title"
 msgstr "Williams Fractals"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-fractals.title"
+msgstr "Williams Fractals (Pine)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -4864,6 +5003,11 @@ msgstr "Williams Alligator"
 #: src/panels/chart/pine-titles.ts
 msgid "study.williams-r.title"
 msgstr "Williams %R"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-r.title"
+msgstr "Williams %R (Pine)"
 
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/FontSizePopover.tsx
@@ -4977,6 +5121,16 @@ msgstr "Width"
 msgid "宽度（占框的 %）"
 msgstr "Width (% of box)"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic-rsi.description"
+msgstr "Applies the Stochastic to the RSI instead of price. It reaches the ends of its range far more often than RSI itself, so it times turns earlier and gives more false ones."
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-linear-regression-bands.description"
+msgstr "Fits a straight line through the last N closes and draws bands a multiple of the standard deviation above and below it. The slope is the trend and the bands show how stretched price is from it."
+
 #: src/panels/chart/price-scale.ts
 #: src/panels/chart/shared.ts
 msgid "对数"
@@ -4991,6 +5145,10 @@ msgstr "Object tree"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "对象树…"
 msgstr "Object tree…"
+
+#: src/panels/chart/context-menu.ts
+msgid "对这个条件挂告警…"
+msgstr "Set alert on this condition…"
 
 #: src/panels/chart/context-menu.ts
 msgid "导出图表数据"
@@ -5111,6 +5269,7 @@ msgstr "Left (start)"
 msgid "已删除 {0}"
 msgstr "Deleted {0}"
 
+#: src/panels/chart/ExampleScripts.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "已在图上"
@@ -5144,6 +5303,7 @@ msgstr "Replaced “{trimmed}”"
 msgid "已有叫「{trimmed}」的模板。"
 msgstr "A template named \"{trimmed}\" already exists."
 
+#. placeholder {0}: i18n._(exampleName(example.id))
 #. placeholder {0}: indicatorDef(ref)?.name ?? ref
 #. placeholder {0}: saved.name
 #: src/panels/chart/IndicatorDialog.tsx
@@ -5355,6 +5515,11 @@ msgstr "Bandwidth settings"
 msgid "带标记的线"
 msgstr "Line with markers"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-obv.summary"
+msgstr "On-Balance Volume: a running total of signed volume."
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "常用组合"
 msgstr "Popular sets"
@@ -5383,6 +5548,8 @@ msgstr "Pitchfork"
 msgid "干草叉样式"
 msgstr "Pitchfork style"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "平仓"
 msgstr "Close"
@@ -5398,6 +5565,16 @@ msgid "study.atr.title"
 msgstr "Average True Range (ATR)"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-atr.title"
+msgstr "ATR (Pine)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-atr.summary"
+msgstr "Average True Range: the typical bar size including gaps."
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-better-volume.input.period"
 msgstr "Average length"
@@ -5406,6 +5583,11 @@ msgstr "Average length"
 #: src/panels/chart/indicators.ts
 msgid "study.adx.title"
 msgstr "ADX · Average Directional Index"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-adx-dmi.title"
+msgstr "ADX / DMI (Pine)"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "平均高低（跳数）"
@@ -5467,6 +5649,11 @@ msgstr "Smoothing BB StdDev"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.sma.input.smoothingMult"
 msgstr "Smoothing BB StdDev"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-macd.title"
+msgstr "MACD (Pine)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -5608,6 +5795,10 @@ msgstr "Start (hour)"
 msgid "开市状态"
 msgstr "Market status"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
+msgstr "Open and close almost equal; marked above the high. A dragonfly or gravestone doji is also marked by Hammer / Shooting Star"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开收柱"
 msgstr "Open-close bars"
@@ -5683,6 +5874,11 @@ msgid "强：一律吸到 OHLC"
 msgstr "Strong: always snap to OHLC"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.liquidations.title"
+msgstr "Liquidations"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.patterns.title"
 msgstr "Patterns · Elliott"
@@ -5733,10 +5929,24 @@ msgstr "Cyclic lines"
 msgid "微"
 msgstr "Micro"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-macd.description"
+msgstr "The difference between a fast and a slow EMA, a signal line of that difference, and a histogram of the gap. The histogram is darker while momentum is growing. A MACD line crossing its signal is the classic trigger."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ama.input.fast"
 msgstr "Fast constant"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-macd.summary"
+msgstr "Moving Average Convergence Divergence with signal and histogram."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6016,6 +6226,11 @@ msgid "study.vwap.title"
 msgstr "Volume Weighted Average Price (VWAP)"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-vwap.title"
+msgstr "VWAP (Pine)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.vwma.title"
 msgstr "Volume Weighted Moving Average (VWMA)"
@@ -6124,6 +6339,14 @@ msgstr "Gestures & smileys"
 msgid "手数"
 msgstr "Lots"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日"
+msgstr ""
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日（策略）"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.type"
@@ -6158,6 +6381,16 @@ msgid "把图表转到某个日期和时刻，或把可见范围设成一段区�
 msgstr "Go to a date and time, or set the visible range to a span; dates and times are read in this chart's time zone."
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic.description"
+msgstr "Compares the close with the high-low range of the last N bars, smoothed into %K and %D. Above the upper level is overbought and below the lower level is oversold."
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic-rsi.summary"
+msgstr "The Stochastic formula applied to RSI."
+
+#. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.pane.collapse"
 msgstr "Collapse pane"
@@ -6186,6 +6419,11 @@ msgstr "Line width of Line, Line with markers, Step line and Area charts"
 #: src/panels/chart/indicators.ts
 msgid "study.psar.title"
 msgstr "Parabolic SAR"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-parabolic-sar.title"
+msgstr "Parabolic SAR (Pine)"
 
 #: src/panels/chart/spec.tsx
 msgid "拆开（每块放在自己的时间上）"
@@ -6219,6 +6457,11 @@ msgstr "OI Analyzer"
 #: src/panels/chart/indicators.ts
 msgid "study.preset.book-pressure.description"
 msgstr "How resting-order walls and DOM strength change"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-keltner-channels.summary"
+msgstr "An EMA with bands a multiple of the ATR away."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -6317,6 +6560,16 @@ msgid "drawing.hint.freehand"
 msgstr "Hold and drag to draw"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-money-flow-index.summary"
+msgstr "A volume-weighted RSI, 0 to 100."
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-chaikin-money-flow.description"
+msgstr "Weights each bar's volume by where it closed inside its range and sums over N bars. Above zero means closes lean toward the highs (buying pressure). It needs volume."
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-auto-anchored.input.layout.option.ticks"
 msgstr "By ticks per row"
@@ -6404,6 +6657,10 @@ msgstr "Search my scripts"
 msgid "搜索指标"
 msgstr "Search indicators"
 
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "搜索示例"
+msgstr "Search examples"
+
 #: src/panels/chart/trade-menu.ts
 msgid "撤全部买单"
 msgstr "Cancel all buy orders"
@@ -6437,6 +6694,11 @@ msgstr "Play"
 msgid "收"
 msgstr "C"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-obv.description"
+msgstr "Adds the bar's volume on an up close and subtracts it on a down close, with a moving average of the total as its signal. Rising OBV while price is flat suggests accumulation."
+
 #: src/panels/chart/data-window.ts
 msgid "收盘"
 msgstr "Close"
@@ -6450,6 +6712,16 @@ msgstr "Close"
 msgid "收盘价"
 msgstr "Close"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-r.summary"
+msgstr "Distance of the close below the recent high, 0 to -100."
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic.summary"
+msgstr "Where the close sits inside the recent range, 0 to 100."
+
 #: src/panels/chart/style-appearance.ts
 msgid "收盘比上一根收盘"
 msgstr "Close vs previous close"
@@ -6462,6 +6734,10 @@ msgstr "Close vs open"
 msgctxt "tooltip"
 msgid "收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）"
 msgstr "Close vs open: a bar is up when the close is not below the open; Close vs previous close: a bar is up when the close is not below the previous close. Candles, bars, high-low columns and volume bars are all colored by it (hollow candles already use the previous close)"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
+msgstr ""
 
 #: src/panels/chart/symbol-info.ts
 msgid "收盘集合竞价"
@@ -6599,6 +6875,11 @@ msgstr "The data source only goes back to {0}"
 #: src/panels/chart/readout.ts
 msgid "数据源没有主动买卖"
 msgstr "The data source has no aggressor side"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+msgstr "Trades the source gives no aggressor side for are inferred from the bid and ask, then from price changes; direction includes inference"
 
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/replay-session.ts
@@ -6813,6 +7094,10 @@ msgstr "New panel"
 msgid "study.bars-pattern.input.direction"
 msgstr "Direction"
 
+#: src/panels/chart/ChartBody.tsx
+msgid "方向含推断"
+msgstr "Direction includes inference"
+
 #: src/panels/chart/shared.ts
 msgid "方块"
 msgstr "Squares"
@@ -6976,6 +7261,10 @@ msgstr "Daily"
 #: src/panels/chart/indicators.ts
 msgid "study.daily-lines.title"
 msgstr "Daily Lines"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -7193,6 +7482,11 @@ msgstr "Show reversal price"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.zigzag.input.showChange"
 msgstr "Show reversal price change"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-r.description"
+msgstr "Shows where the close is relative to the highest high of the last N bars. Above -20 is overbought and below -80 is oversold. It is the Stochastic turned upside down."
 
 #: src/panels/chart/spec.tsx
 msgid "显示方式"
@@ -7611,6 +7905,11 @@ msgstr "StdDev multiplier"
 #: src/panels/chart/indicators.ts
 msgid "study.pivots.title"
 msgstr "Pivot Points Standard · Pivots"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-williams-fractals.summary"
+msgstr "Marks swing highs and lows confirmed by the bars on each side."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -8092,6 +8391,11 @@ msgid "study.dynamic-levels.input.period.option.week"
 msgstr "Weekly"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-vwap.summary"
+msgstr "Volume weighted average price, restarted each day, with bands."
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.dynamic-levels.input.period.option.h1"
 msgstr "Hourly"
@@ -8157,6 +8461,11 @@ msgstr "Volume above average of previous N bars (N)"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.moreThanSma"
 msgstr "Volume above average of previous N bars (N) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-awesome-oscillator.description"
+msgstr "Bill Williams' histogram: a 5-period average of the midpoint minus a 34-period one. Green bars are rising and red bars falling; crossing zero is a momentum shift."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -8242,6 +8551,10 @@ msgid "没有匹配的指标"
 msgstr "No matching indicators"
 
 #: src/panels/chart/IndicatorDialog.tsx
+msgid "没有匹配的示例"
+msgstr "No matching examples"
+
+#: src/panels/chart/IndicatorDialog.tsx
 msgid "没有匹配的脚本"
 msgstr "No matching scripts"
 
@@ -8302,6 +8615,14 @@ msgstr "Measurers"
 msgid "浮动数据窗"
 msgstr "Floating data window"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破"
+msgstr ""
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破（策略）"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.exhaustion.input.cells"
@@ -8310,7 +8631,7 @@ msgstr "Paint cells"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.color"
-msgstr "Paint"
+msgstr "Paint (with no condition on, every bar is painted)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -8357,6 +8678,7 @@ msgstr "Shade by visible bars only"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/CustomIntervalDialog.tsx
+#: src/panels/chart/ExampleScripts.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "添加"
@@ -8524,6 +8846,11 @@ msgctxt "tooltip"
 msgid "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
 msgstr "As in TradingView Split by blocks; by default blocks are merged into a profile laid out to the right from the session start"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
+msgstr "As in TradingView tick-based calculations: for trades the data source gives no aggressor side, first check whether the price sits at the best bid or ask before the trade, then whether it rose or fell from the previous trade (an unchanged price keeps the previous trade's side); a trade with nothing to compare against stays unknown. Footprint, Delta, cumulative Delta and the other studies built from trades share this switch; while it is on, bought and sold volume include inferred sides, not the exchange's. Off by default"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.bull-bear-power.title"
@@ -8564,6 +8891,16 @@ msgstr "Line style of the price line; only visible when Symbol above includes Li
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "现金"
 msgstr "Cash"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-cci.description"
+msgstr "Measures how far the typical price is from its moving average in units of the mean deviation. Readings beyond +100 or -100 mark an unusually strong move."
+
+#. placeholder {0}: frameTag(base)
+#: src/panels/chart/ChartBody.tsx
+msgid "由 {0} 合成"
+msgstr "Built from {0}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -8639,6 +8976,11 @@ msgstr "Show value area lines"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.spread-volumes.input.count"
 msgstr "Segments shown"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-donchian-channels.description"
+msgstr "Draws the highest high and lowest low over a window with their midpoint. A close beyond a band is a breakout, which is the entry rule of the classic turtle system."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -8843,6 +9185,10 @@ msgstr "Kicking - Bullish"
 msgid "study.pattern-engulfing-bullish.title"
 msgstr "Engulfing - Bullish"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势"
+msgstr "Bullish engulfing is marked below the low, bearish above the high; the prior trend is not checked"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-harami-cross-bullish.title"
@@ -9020,6 +9366,11 @@ msgstr "With the magnet on, drawing points and dragged anchors snap not only to 
 #: src/panels/chart/spec.tsx
 msgid "磁吸范围"
 msgstr "Magnet range"
+
+#: src/panels/chart/ExampleScripts.tsx
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "示例"
+msgstr "Examples"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "视图"
@@ -9458,6 +9809,11 @@ msgstr "Line length in bars (0 = until touched)"
 msgid "study.linear-regression.title"
 msgstr "Linear Regression"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-linear-regression-bands.title"
+msgstr "Linear Regression Bands (Pine)"
+
 #: src/panels/chart/CustomIntervalDialog.tsx
 msgid "线数"
 msgstr "Number of lines"
@@ -9715,6 +10071,11 @@ msgstr "Flip"
 msgid "study.keltner.title"
 msgstr "Keltner Channels (KC)"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-keltner-channels.title"
+msgstr "Keltner Channels (Pine)"
+
 #: src/panels/chart/drawing-settings/BackgroundRow.tsx
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
@@ -9782,6 +10143,11 @@ msgid "study.on-balance-oi.title"
 msgstr "On Balance Open Interest"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-obv.title"
+msgstr "OBV (Pine)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.obv.title"
 msgstr "OBV · On Balance Volume"
@@ -9792,6 +10158,7 @@ msgstr "Script editor"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/studies.ts
 msgid "自动"
 msgstr "Auto"
 
@@ -9873,6 +10240,11 @@ msgstr "Auto anchored profile"
 msgid "study.volume-profile-auto-anchored.title"
 msgstr "Auto Anchored Volume Profile"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.autoWindow"
+msgstr "Auto threshold window (bars)"
+
 #: src/panels/chart/GoToDateDialog.tsx
 msgid "自定义区间"
 msgstr "Custom range"
@@ -9910,6 +10282,11 @@ msgstr "Custom session start (UTC hour)"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.initial-balance.input.sessionStart"
 msgstr "Custom session start (UTC hour)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-vwap.description"
+msgstr "The average price weighted by volume since the start of the day, with bands a multiple of the volume-weighted standard deviation away. Traders use it as the fair price of the session. It needs volume."
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "自然"
@@ -10002,6 +10379,11 @@ msgstr "Diamond marker"
 #: src/panels/chart/pine-titles.ts
 msgid "study.chaikin-mf.title"
 msgstr "Chaikin Money Flow"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-chaikin-money-flow.title"
+msgstr "Chaikin Money Flow (Pine)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -10209,6 +10591,10 @@ msgstr "Backfill stopped at the 100,000-bar limit; earlier bars were not loaded"
 msgid "补历史没成（{0}）"
 msgstr "Backfill failed ({0})"
 
+#: src/panels/chart/spec.tsx
+msgid "补推主动方向"
+msgstr "Infer trade direction"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
 msgstr "Emoji"
@@ -10252,6 +10638,16 @@ msgstr "Superseded by a later action"
 #: src/panels/chart/studies.ts
 msgid "要 L2 订单簿，下一步做"
 msgstr "Needs an L2 order book, which is coming next"
+
+#. placeholder {0}: list(missing.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "要{0}，当前数据源没有"
+msgstr "Needs {0}; the current data source doesn't have it"
+
+#. placeholder {0}: list(missing.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "要{0}，还没有连接数据源"
+msgstr "Needs {0}; no data source is connected"
 
 #: src/panels/chart/studies.ts
 msgid "要{need}数据，下一步做"
@@ -10316,6 +10712,10 @@ msgstr "Order flow"
 #: src/panels/chart/indicators.ts
 msgid "study.order-flow.title"
 msgstr "Order Flow Indicator"
+
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "订单流组合（要逐笔或 L2）"
+msgstr "Order flow sets (need tick data or L2)"
 
 #: src/panels/chart/spec.tsx
 msgid "订单簿热力"
@@ -10430,9 +10830,19 @@ msgstr "Fisher Transform"
 msgid "study.mfi.title"
 msgstr "MFI · Money Flow Index"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-money-flow-index.title"
+msgstr "Money Flow Index (Pine)"
+
 #: src/panels/chart/header-quote.ts
 msgid "资金费率"
 msgstr "Funding rate"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.funding-rate.title"
+msgstr "Funding Rate"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -10587,6 +10997,11 @@ msgid "study.supertrend.title"
 msgstr "Supertrend"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-adx-dmi.summary"
+msgstr "Trend strength (ADX) with the +DI and -DI direction lines."
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.trend-strength.title"
 msgstr "Trend Strength Index"
@@ -10629,6 +11044,11 @@ msgstr "Limit down"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "距离"
 msgstr "Distance"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-money-flow-index.description"
+msgstr "Like RSI but built from the typical price times volume. Above 80 is overbought and below 20 oversold; a new price extreme that MFI does not confirm is a divergence. It needs volume."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -10699,6 +11119,11 @@ msgstr "Conversion line"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ichimoku.plot.conversion"
 msgstr "Conversion line"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-ichimoku-cloud.summary"
+msgstr "Midline averages and a projected cloud that frames the trend."
 
 #: src/panels/chart/spec.tsx
 msgid "轻量图表"
@@ -10901,6 +11326,15 @@ msgstr "Preferred Stochastic - DiNapoli"
 msgid "study.stochastic-dinapoli.short"
 msgstr "Stoch DiNapoli"
 
+#. placeholder {0}: index + 1
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这根上的第 {0} 笔单…"
+msgstr "Trace order #{0} on this bar…"
+
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这笔单…"
+msgstr "Trace this order…"
+
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx
 msgid "退出回放"
@@ -10991,6 +11425,11 @@ msgstr "Tick data"
 #: src/panels/chart/indicators.ts
 msgid "study.tape-patterns.title"
 msgstr "Tape Patterns"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.title"
+msgstr "TDX staples"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -11187,6 +11626,10 @@ msgstr "Anchor"
 msgid "study.pattern-hammer.title"
 msgstr "Hammer - Bullish"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "锤子线 · 射击之星"
+msgstr "Hammer · Shooting Star"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-tweezer-bottom.title"
@@ -11316,6 +11759,10 @@ msgstr "Length 2"
 msgid "study.ma-multiple.input.length3"
 msgstr "Length 3"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "长影线、小实体，且前几根是下跌（锤子线）或上涨（射击之星）"
+msgstr "Long shadow, small body, after a decline (hammer) or a rise (shooting star)"
+
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx
 msgid "长按显示数值浮窗"
@@ -11406,9 +11853,19 @@ msgid "study.alma.title"
 msgstr "Arnaud Legoux Moving Average (ALMA)"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-aroon.description"
+msgstr "Aroon Up and Aroon Down, each 0 to 100, say how many bars ago the highest high and the lowest low were. A strong Aroon Up with a weak Aroon Down is an uptrend."
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.aroon.title"
 msgstr "Aroon"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-aroon.title"
+msgstr "Aroon (Pine)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -11493,9 +11950,19 @@ msgid "study.stochastic.title"
 msgstr "Stochastic"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic.title"
+msgstr "Stochastic (Pine)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.stoch-rsi.title"
 msgstr "Stochastic RSI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-stochastic-rsi.title"
+msgstr "Stochastic RSI (Pine)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -11507,19 +11974,14 @@ msgstr "Zero Lag Exponential Moving Average"
 msgid "study.cci.input.middle"
 msgstr "Zero line"
 
-#. placeholder {0}: needs.join(' · ')
+#. placeholder {0}: needs.map(needName).join(' · ')
 #: src/panels/chart/IndicatorDialog.tsx
-msgid "需{0} · 未连接"
-msgstr "Needs {0} · not connected"
+msgid "需{0} · 当前数据源有"
+msgstr "Needs {0} · the current source has it"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "需{need}"
 msgstr "Needs {need}"
-
-#. placeholder {0}: new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(needs)
-#: src/panels/chart/IndicatorDialog.tsx
-msgid "需要{0}数据，未连接"
-msgstr "Needs {0} data, not connected"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -11564,6 +12026,11 @@ msgstr "Area"
 #: src/panels/chart/indicators.ts
 msgid "study.cci.title"
 msgstr "CCI · Commodity Channel Index"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-bundled.ts
+msgid "study.pine-cci.title"
+msgstr "CCI (Pine)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts

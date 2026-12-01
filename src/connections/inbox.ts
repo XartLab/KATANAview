@@ -57,6 +57,8 @@ export type InboxSource = {
 export const SOURCE_OPENALICE = 'openalice'
 export const SOURCE_SERVICE = 'service'
 export const SOURCE_ALERTS = 'alerts'
+/** A 股盘中异动（涨停、炸板、回封、快速拉升、板块异动，#2236）；本机服务写，同 packages/service/src/watch/cn-watch.ts 的 CN_WATCH_SOURCE。 */
+export const SOURCE_CN_WATCH = 'cn-watch'
 /** 无人值守任务（#1915 第五刀）的报告。 */
 export const SOURCE_TASKS = 'tasks'
 

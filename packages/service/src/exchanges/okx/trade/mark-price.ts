@@ -10,11 +10,14 @@ export type MarkPrices = {
   watch(instId: string): void
   /** 最近一次推来的标记价；还没收到是 null。 */
   price(instId: string): string | null
+  /** 最近一次推来的时刻（我们的时钟，毫秒）；还没收到是 null。到达价要它判断新旧。 */
+  at(instId: string): number | null
   close(): void
 }
 
-export function createMarkPrices(stream: OkxStream): MarkPrices {
+export function createMarkPrices(stream: OkxStream, now: () => number = () => Date.now()): MarkPrices {
   const prices = new Map<string, string>()
+  const times = new Map<string, number>()
   const stops = new Map<string, () => void>()
   return {
     watch(instId) {
@@ -24,16 +27,21 @@ export function createMarkPrices(stream: OkxStream): MarkPrices {
         stream.subscribe({ channel: 'mark-price', instId }, (push) => {
           if (push.kind !== 'data') return
           for (const item of push.data as { markPx?: unknown }[]) {
-            if (typeof item.markPx === 'string' && item.markPx !== '') prices.set(instId, item.markPx)
+            if (typeof item.markPx === 'string' && item.markPx !== '') {
+              prices.set(instId, item.markPx)
+              times.set(instId, now())
+            }
           }
         }),
       )
     },
     price: (instId) => prices.get(instId) ?? null,
+    at: (instId) => times.get(instId) ?? null,
     close() {
       for (const stop of stops.values()) stop()
       stops.clear()
       prices.clear()
+      times.clear()
     },
   }
 }

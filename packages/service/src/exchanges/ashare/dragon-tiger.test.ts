@@ -3,7 +3,8 @@
 // 单位与列、同股多条上榜原因保留多行、机构专用席位单独标、日子对不上不冒充、当天傍晚前的空表是 not_ready、翻页、每日存档，
 // 以及整个连接器打在假上游上取一次。响应形状照 stock-sdk 的列名与 #447 调研笔记第 3 节，数据是自己写的。不连外网。
 import { describe, expect, it } from 'vite-plus/test'
-import { WireError, type ServiceClock } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { createArchive } from './archive.ts'
@@ -204,6 +205,13 @@ describe('请求与分页', () => {
       asOf: utc('2026-10-22T07:00:00'),
       source: { provider: 'eastmoney' },
     })
+  })
+
+  it('日榜里目录外的证券（B 股等）跳过并写在来源里，别的行照给（2026-11-11 真接口整张榜因此判成格式不对）', async () => {
+    const { dragon } = make([ok([DAILY, { ...DAILY, SECURITY_CODE: '900948' }], 1)])
+    const table = await dragon.query('2026-10-22', signal)
+    expect(table.rows.map((row) => row.symbol)).toEqual(['600519.XSHG'])
+    expect(table.source.incomplete).toContain('900948')
   })
 
   it('席位：买入榜和卖出榜各一张报表，过滤是代码加上榜日，买在前卖在后，卖出榜的名次自己数', async () => {

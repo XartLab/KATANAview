@@ -3,25 +3,35 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@katana-u
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Plus, Search, Star, X, Zap } from 'lucide-react'
+import { ChevronRight, Plus, Search, Star, X, Zap } from 'lucide-react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
+import { openSourceIds } from '../../connections/connection'
+import { datasetProvider } from '../../connections/sources'
+import { CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/crypto'
 import { usePanelHost } from '../kit/host'
+import { usePanelSource } from '../kit/resolve-symbol'
 import type { PanelContext } from '../kit/types'
+import { searchMarket, type SearchMarket } from '../kit/search-market'
 import { PanelState } from '../kit/PanelState'
 import { useLocaleLoaded } from '../../i18n/use-locale-loaded'
 import { SCRIPT_REF } from '../../analysis/script/definition'
 import { searchSavedScripts, type SavedScript } from '../../analysis/script/library'
 import { MyScripts } from './MyScripts'
+import { EXAMPLE_SCRIPTS, type ExampleScript } from '../../analysis/script/examples'
+import { ExampleScripts, exampleName } from './ExampleScripts'
 import { Button } from '../../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
+import { dataHave, missingNeeds, type DataHave } from './data-needs'
 import {
   INDICATOR_CATEGORIES,
   INDICATORS,
-  PRESETS,
   categoryName,
   placementName,
   indicatorDef,
+  needName,
+  needOf,
+  presetsFor,
   requirementOf,
   searchIndicators,
   type IndicatorCategory,
@@ -34,7 +44,7 @@ import {
 // 「我的脚本」列存下来的指标脚本（#182），加的是脚本图层。
 // 「发现」页是 KATANA 自己的：常用组合（内置指标成套添加）、最近使用、收藏。只有目录，不带数据。
 
-type Source = 'builtin' | 'scripts'
+type Source = 'builtin' | 'scripts' | 'examples'
 type Tab = 'discover' | 'all'
 
 export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
@@ -49,6 +59,16 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
   const [active, setActive] = useState(0)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
 
+  // 当前图的品种由哪个数据源供数：常用组合据此判断要的逐笔、L2 有没有（#1653）；没选品种或没连上是 null。
+  const dataSource = usePanelSource(ctx.instance.symbol, ctx.instance.id)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  const have = dataSource
+    ? dataHave(dataSource.feed(), datasetProvider(CRYPTO_OPEN_INTEREST.id, connections) !== null)
+    : null
+  const connect = () => {
+    onClose()
+    ctx.openDialog({ type: 'connections', page: 'connections', add: {} })
+  }
   const onChart = useMemo(() => {
     const counts = new Map<string, number>()
     for (const layer of ctx.instance.config.layers) counts.set(layer.ref, (counts.get(layer.ref) ?? 0) + 1)
@@ -71,6 +91,25 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- enReady、i18n.locale 不在函数体里读，但名字随它们变
   const hits = useMemo(() => searchIndicators(query, pool), [query, pool, enReady, i18n.locale])
   const scripts = useMemo(() => searchSavedScripts(prefs.scripts, query), [prefs.scripts, query])
+  const examples = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return needle
+      ? EXAMPLE_SCRIPTS.filter((item) =>
+          [item.id, i18n._(exampleName(item.id))].some((text) => text.toLowerCase().includes(needle)),
+        )
+      : [...EXAMPLE_SCRIPTS]
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- 名字随界面语言，换语言要重搜
+  }, [query, i18n.locale])
+  const examplesOnChart = (example: ExampleScript) =>
+    ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === example.script).length
+  const addExample = (example: ExampleScript) => {
+    const result = ctx.dispatch({ type: 'addLayer', ref: SCRIPT_REF, script: example.script })
+    setMessage(
+      result.ok
+        ? { text: t`已添加 ${i18n._(exampleName(example.id))}`, bad: false }
+        : { text: result.message, bad: true },
+    )
+  }
   const scriptsOnChart = (saved: SavedScript) =>
     ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === saved.script).length
   const addScript = (saved: SavedScript) => {
@@ -97,6 +136,22 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
     setMessage({ text: t`${plural(preset.refs.length, { other: `已添加「${preset.title}」# 个指标` })}`, bad: false })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (source === 'examples') {
+      if (examples.length === 0) return
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        setActive((index) => Math.min(examples.length - 1, index + 1))
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        setActive((index) => Math.max(0, index - 1))
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        addExample(examples[Math.min(active, examples.length - 1)])
+      }
+      return
+    }
     if (source === 'scripts') {
       if (scripts.length === 0) return
       if (event.key === 'ArrowDown') {
@@ -179,7 +234,13 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
           <input
             autoFocus
             aria-label={t`搜索指标`}
-            placeholder={source === 'builtin' ? t`搜索内置指标（中文名或英文原名）` : t`搜索我的脚本`}
+            placeholder={
+              source === 'builtin'
+                ? t`搜索内置指标（中文名或英文原名）`
+                : source === 'examples'
+                  ? t`搜索示例`
+                  : t`搜索我的脚本`
+            }
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -205,6 +266,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
           {(
             [
               ['builtin', t`内置`],
+              ['examples', t`示例`],
               ['scripts', t`我的脚本`],
             ] as const
           ).map(([id, label]) => (
@@ -239,7 +301,22 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
           </div>
         )}
         <section className="kc-ib-card" aria-label={t`指标`}>
-          {source === 'scripts' ? (
+          {source === 'examples' ? (
+            <div className="kc-ib-scroll">
+              <ExampleScripts
+                examples={examples}
+                active={Math.min(active, examples.length - 1)}
+                onChart={examplesOnChart}
+                onActive={setActive}
+                onAdd={addExample}
+              />
+              {examples.length === 0 && (
+                <p className="kc-ib-empty">
+                  <Trans>没有匹配的示例</Trans>
+                </p>
+              )}
+            </div>
+          ) : source === 'scripts' ? (
             <div className="kc-ib-scroll">
               {prefs.scripts.length === 0 ? (
                 <PanelState
@@ -320,12 +397,15 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
                   />
                 ) : (
                   <Discover
+                    market={searchMarket(ctx.instance.symbol, ctx.market)}
                     category={category}
                     recents={prefs.indicatorRecents}
                     favorites={prefs.indicatorFavorites}
                     onAdd={add}
                     onAddPreset={addPreset}
                     onChart={onChart}
+                    have={have}
+                    onConnect={connect}
                   />
                 )}
               </div>
@@ -382,6 +462,7 @@ function IndicatorList({
               role="option"
               aria-selected={index === active}
               className="kc-ib-row"
+              title={item.description}
               onMouseEnter={() => onActive(index)}
               onClick={() => onAdd(item.ref)}
             >
@@ -410,6 +491,7 @@ function IndicatorList({
                 </b>
                 <span className="kc-ib-meta">
                   {item.source} · {categoryName(item.category)} · {placementName(item.placement)}
+                  {item.summary && ` · ${item.summary}`}
                 </span>
               </span>
               <span className="kc-ib-side">
@@ -430,25 +512,35 @@ function IndicatorList({
   )
 }
 
-function Discover({
+export function Discover({
+  market,
   category,
   recents,
   favorites,
   onAdd,
   onAddPreset,
   onChart,
+  have,
+  onConnect,
 }: {
+  market: SearchMarket
   category: 'all' | IndicatorCategory
   recents: string[]
   favorites: string[]
   onAdd: (ref: string) => void
   onAddPreset: (preset: IndicatorPreset) => void
   onChart: Map<string, number>
+  /** 当前品种的数据源能给什么数据；没有数据源（没选品种、没连上）是 null。 */
+  have: DataHave | null
+  onConnect: () => void
 }) {
   const { t, i18n } = useLingui()
-  const presets = PRESETS.filter(
-    (preset) => category === 'all' || preset.refs.some((ref) => indicatorDef(ref)?.category === category),
-  )
+  const [flowOpen, setFlowOpen] = useState(false)
+  const inCategory = (preset: IndicatorPreset) =>
+    category === 'all' || preset.refs.some((ref) => indicatorDef(ref)?.category === category)
+  const { shown: ordered, folded: orderFlow } = presetsFor(market)
+  const presets = ordered.filter(inCategory)
+  const folded = orderFlow.filter(inCategory)
   const chips = (refs: string[], empty: string) =>
     refs.length === 0 ? (
       <p className="kc-ib-empty">{empty}</p>
@@ -467,46 +559,75 @@ function Discover({
         })}
       </div>
     )
+  const card = (preset: IndicatorPreset, index: number) => {
+    const items = preset.refs.flatMap((ref) => indicatorDef(ref) ?? [])
+    const needs = [...new Set(items.flatMap((item) => needOf(item) ?? []))]
+    const missing = missingNeeds(needs, have)
+    const list = (parts: readonly string[]) =>
+      new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(parts)
+    // 缺的数据写在卡片上：数据源有就写「有」，没有就禁用「全部添加」，指到连接窗；不让人加一套永远空着的指标（#1653）
+    const lack = missing.length
+      ? have
+        ? t`要${list(missing.map(needName))}，当前数据源没有`
+        : t`要${list(missing.map(needName))}，还没有连接数据源`
+      : null
+    return (
+      <article className="kc-ib-preset" key={preset.id}>
+        <span className="kc-ib-preset-tag">SET {String(index + 1).padStart(2, '0')}</span>
+        <h4>{preset.title}</h4>
+        <p>{preset.purpose}</p>
+        <div className="kc-ib-preset-items">
+          {items.map((item) => (
+            <span key={item.ref}>{item.name}</span>
+          ))}
+        </div>
+        <footer>
+          <span className="kc-ib-preset-need" role={lack ? 'status' : undefined}>
+            <Led
+              state={needs.length > 0 && !lack ? 'on' : undefined}
+              label={lack ?? (needs.length ? t`${list(needs.map(needName))}数据，当前数据源有` : t`只需 K 线`)}
+            />
+            {lack ?? (needs.length ? t`需${needs.map(needName).join(' · ')} · 当前数据源有` : t`只需 K 线`)}
+          </span>
+          <span className="kc-ib-preset-acts">
+            {lack && (
+              <Button size="sm" variant="link" onClick={onConnect}>
+                <Trans>去连接</Trans>
+              </Button>
+            )}
+            <Button size="sm" disabled={lack !== null} title={lack ?? undefined} onClick={() => onAddPreset(preset)}>
+              <Plus />
+              <Trans>全部添加</Trans>
+            </Button>
+          </span>
+        </footer>
+      </article>
+    )
+  }
   return (
     <>
       <div className="k-label kc-ib-head">
         <Trans>常用组合</Trans>
         <span>{presets.length}</span>
       </div>
-      <div className="kc-ib-presets">
-        {presets.map((preset, index) => {
-          const items = preset.refs.flatMap((ref) => indicatorDef(ref) ?? [])
-          const needs = [...new Set(items.map(requirementOf).filter((need): need is string => need !== null))]
-          return (
-            <article className="kc-ib-preset" key={preset.id}>
-              <span className="kc-ib-preset-tag">SET {String(index + 1).padStart(2, '0')}</span>
-              <h4>{preset.title}</h4>
-              <p>{preset.purpose}</p>
-              <div className="kc-ib-preset-items">
-                {items.map((item) => (
-                  <span key={item.ref}>{item.name}</span>
-                ))}
-              </div>
-              <footer>
-                <span className="kc-ib-preset-need">
-                  <Led
-                    label={
-                      needs.length
-                        ? t`需要${new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(needs)}数据，未连接`
-                        : t`只需 K 线`
-                    }
-                  />
-                  {needs.length ? t`需${needs.join(' · ')} · 未连接` : t`只需 K 线`}
-                </span>
-                <Button size="sm" onClick={() => onAddPreset(preset)}>
-                  <Plus />
-                  <Trans>全部添加</Trans>
-                </Button>
-              </footer>
-            </article>
-          )
-        })}
-      </div>
+      <div className="kc-ib-presets">{presets.map((preset, index) => card(preset, index))}</div>
+      {folded.length > 0 && (
+        <>
+          <button
+            type="button"
+            className="kc-ib-fold"
+            aria-expanded={flowOpen}
+            onClick={() => setFlowOpen((open) => !open)}
+          >
+            <ChevronRight aria-hidden />
+            <Trans>订单流组合（要逐笔或 L2）</Trans>
+            <span>{folded.length}</span>
+          </button>
+          {flowOpen && (
+            <div className="kc-ib-presets">{folded.map((preset, index) => card(preset, presets.length + index))}</div>
+          )}
+        </>
+      )}
       <div className="k-label kc-ib-head">
         <Trans>最近使用</Trans>
       </div>

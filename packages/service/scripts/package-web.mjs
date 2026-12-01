@@ -121,6 +121,8 @@ for (const target of targets) {
   chmodSync(exe, 0o755)
   await inject(exe, 'NODE_SEA_BLOB', blobData, { sentinelFuse: FUSE })
   cpSync(webBuild, join(staging, 'web'), { recursive: true })
+  // 内置扩展包放在可执行文件旁边（packs/builtin-dir.ts 找这里）。
+  cpSync(join(packageRoot, 'builtin-packs'), join(staging, 'builtin-packs'), { recursive: true })
   for (const notice of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md'])
     copyFileSync(join(repoRoot, notice), join(staging, notice))
   copyFileSync(nodeLicense(), join(staging, 'LICENSE.node.txt'))

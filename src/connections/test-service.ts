@@ -1,18 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createSimFeed, loadSimDirectory, SIM_EPOCH, SIM_VENUES, subscribeSimQuotes } from '@katanaview/market/sim'
-import {
-  CAPABILITY_IDS,
-  createChannelServer,
-  createMemoryTransport,
-  createReplayRegistry,
-  type CapabilityId,
-  type Link,
-  type Role,
-  type TradingHost,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { createChannelServer } from '@katanaview/market/wire/serve'
+import { createMemoryTransport } from '@katanaview/market/wire/memory-link'
+import { createReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
+import { type Link } from '@katanaview/market/wire/link'
+import { type Role, type TradingHost } from '@katanaview/market/wire/trading'
+import { type ServedSource } from '@katanaview/market/wire/source'
 
 // 测试夹具：本机服务那一头用线上约定（市场包的 wire）在内存里搭起来，数据源是模拟市场的纯函数，前端这头照常经链路收行情。
 // 只给测试用：产品代码不许引入（依赖规则 no-test-data-in-product）；前端里没有自带的假 Datafeed，要有数据的单测都经这里。

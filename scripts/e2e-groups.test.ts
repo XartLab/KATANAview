@@ -65,8 +65,9 @@ const usesHarness = (text: string) => {
 // 不写死整份名单（写死就又成了每加一个 spec 都要改的热点，#1354）：查几条不变量，再挑几个哨兵。
 // 哨兵：直接引用 APP_ORIGIN 的、经 journeys/app.ts 这类夹具间接引用的、含面板测试台 describe 的，各一个；规则被改坏（比如不看间接引用）会漏掉它们。
 // 算法落地时（#1357，提交 8d537121）算出的名单与原手写名单逐项相同，`playwright test --list` 前后一致，见 PR #1363。
-const SENTINEL_APP = ['first-screen.spec.ts', 'ask-agent.spec.ts', 'journeys/']
-const SENTINEL_MIXED = ['a11y-regression.spec.ts']
+const SENTINEL_APP = ['connect-from-empty.spec.ts', 'settings-window.spec.ts', 'journeys/']
+// 冒烟集里现在没有混合 spec（#2135）；以后再有就在这里放一个哨兵。
+const SENTINEL_MIXED: string[] = []
 
 describe('浏览器测试分组名单', () => {
   it('导出的名单就是算出来的、排好序、每项都在磁盘上，哨兵都在', () => {

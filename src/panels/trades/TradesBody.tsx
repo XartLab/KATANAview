@@ -50,6 +50,13 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
       disabled: picked.length !== 1,
       onSelect: () => open(picked[0]),
     },
+    {
+      type: 'item',
+      label: t`追踪这笔单…`,
+      disabled: picked.length !== 1 || picked[0].orderId === null,
+      hint: picked.length === 1 && picked[0].orderId === null ? t`没有委托` : undefined,
+      onSelect: () => ctx.openPanelDialog('trace', { orderId: picked[0].orderId }),
+    },
   ]
   const foot = [
     ctx.instance.group === null

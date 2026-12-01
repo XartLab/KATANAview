@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { groupTool } from '../kit/common-tools'
+import { anyOf } from '../kit/attention'
 import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-tables/ledger-tools'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { ProtectDialog } from './ProtectDialog'
+import { PnlFillsDialog } from './PnlFillsDialog'
 import { positionColumnSpecs, positionFields } from './positions-columns'
 import { PositionsBody } from './PositionsBody'
 
@@ -19,6 +21,8 @@ export const positionsSpec: PanelSpec = {
   columns: positionColumnSpecs,
   tools: [groupTool, addExecutionTool, importCsvTool, tableSettingsTool],
   Body: PositionsBody,
-  dialogs: { ...LEDGER_DIALOGS, close: CloseDialog, protect: ProtectDialog },
+  dialogs: { ...LEDGER_DIALOGS, close: CloseDialog, protect: ProtectDialog, pnl: PnlFillsDialog },
   status: () => 'ready',
+  // 新成交会改仓位：哪个账户的都算（#2291）。
+  attention: anyOf('fill'),
 }

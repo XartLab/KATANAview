@@ -9,3 +9,12 @@ export {
   type HistoryReport,
 } from './test-audit.ts'
 export { canonicalJson, type Violation } from './test-invariants.ts'
+// 用户的源（#2258）：准入时服务按它们逐项去问、检查。
+export {
+  auditCapabilities,
+  auditHistory,
+  auditLiveRecords,
+  auditLiveSettled,
+  type ConformanceSubject,
+  type LiveCase,
+} from './test-audit.ts'

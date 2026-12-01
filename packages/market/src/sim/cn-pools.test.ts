@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { CN_DERIVED } from '../wire/cn/derived'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
+import { CN_THEME_MATRIX, CN_THEMES } from '../wire/cn/themes'
 import { WireError } from '../wire/protocol'
 import { querySimCnPool, simCnPoolSpecs } from './cn-pools'
 
@@ -16,14 +17,14 @@ const reasonOf = (promise: Promise<unknown>) =>
   )
 
 describe('模拟涨停四池（#627）', () => {
-  it('能力声明四个池加连板梯队、市场情绪、涨停原因，编号与真实源一样', () => {
+  it('能力声明四个池加连板梯队、市场情绪、涨停原因、题材热点，编号与真实源一样', () => {
     expect(simCnPoolSpecs().map((spec) => spec.id)).toEqual(
-      [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].map((definition) => definition.id),
+      [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_THEMES, CN_THEME_MATRIX].map((definition) => definition.id),
     )
   })
 
   it('每个池的列和标准定义一一对上；同一天取两次逐项相等；品种是模拟 A 股', async () => {
-    for (const definition of [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS]) {
+    for (const definition of [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_THEMES]) {
       const first = await querySimCnPool(clock, definition.id, { date: '2026-10-22' })
       const again = await querySimCnPool(clock, definition.id, {})
       expect(again).toEqual(first)
@@ -52,6 +53,34 @@ describe('模拟涨停四池（#627）', () => {
       maxStreak: 3,
       promote2to3: 100,
     })
+  })
+
+  it('情绪分：问今天有模拟的全市场行情，六维与总分都有；问往日只有投机一维（跟真实源一样，行情只有当天的）', async () => {
+    const today = (await querySimCnPool(clock, 'cn.sentiment', {})).rows[0]
+    for (const key of [
+      'indexScore',
+      'profitScore',
+      'moneyScore',
+      'speculationScore',
+      'resilienceScore',
+      'mainlineScore',
+    ])
+      expect(today[key], key).toEqual(expect.any(Number))
+    expect(today.emotionScore).toEqual(expect.any(Number))
+    expect(['strong', 'warm', 'neutral', 'cold', 'frozen']).toContain(today.emotionLabel)
+    const past = (await querySimCnPool(clock, 'cn.sentiment', { date: '2026-10-21' })).rows[0]
+    expect(past.speculationScore).toEqual(expect.any(Number))
+    expect([past.indexScore, past.emotionScore, past.emotionLabel]).toEqual([null, null, null])
+  })
+
+  it('题材热点从模拟涨停原因算：两只票的原因拆成题材归并', async () => {
+    // 2026-10-21 的连板数是 3：605990 带「A+B」3 板，309790 只带「A」首板。
+    const themes = await querySimCnPool(clock, 'cn.themes', { date: '2026-10-21' })
+    expect(themes.rows.map((row) => [row.rank, row.theme, row.count, row.maxStreak, row.leaderSymbol])).toEqual([
+      [1, '模拟题材 A', 2, 3, '605990.XSHG'],
+      [2, '模拟题材 B', 1, 3, '605990.XSHG'],
+    ])
+    expect(themes.source).toEqual({ provider: 'sim', fallback: false })
   })
 
   it('收盘后的表描述那天 15:00；写了周末是 non_trading_day，明天和当天 09:25 前是 not_ready；不写取最近一个有数据的交易日', async () => {

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Analysis readouts say "Today''s change" on A-share symbols.** The returns-and-volatility tool labelled the quote change "24-hour change", a crypto term. For A-share symbols, or in a workspace set to the A-share market with no symbol yet, it now reads "Today''s change".'
+time: 2026-11-25T12:22:45.8079305+08:00

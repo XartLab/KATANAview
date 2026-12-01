@@ -1,0 +1,79 @@
+{
+  "title": "pack.ashare-market.ladder.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["list"]
+    },
+    {
+      "id": "list",
+      "component": "GroupedList",
+      "rows": {
+        "@call": "query",
+        "args": {
+          "dataset": "cn.ladder",
+          "params": {
+            "date": {
+              "@path": "/tradeDate"
+            }
+          }
+        }
+      },
+      "groupBy": "tier",
+      "groupLabel": "pack.ashare-market.ladder.group",
+      "progress": {
+        "label": "pack.ashare-market.ladder.promoted",
+        "done": "tierPromoted",
+        "total": "tierCandidates"
+      },
+      "mutedField": "status",
+      "mutedValues": ["broken", "limitDown", "missed"],
+      "mutedLabel": "pack.ashare-market.ladder.muted",
+      "link": "symbol",
+      "empty": "pack.ashare-market.ladder.empty",
+      "columns": [
+        {
+          "key": "name",
+          "label": "pack.ashare-market.c.name",
+          "format": "text"
+        },
+        {
+          "key": "status",
+          "label": "pack.ashare-market.c.status",
+          "format": "text",
+          "item": "badge",
+          "tones": {
+            "sealed": "up",
+            "broken": "warn",
+            "limitDown": "down",
+            "missed": "neutral"
+          }
+        },
+        {
+          "key": "changePercent",
+          "label": "pack.ashare-market.c.change",
+          "format": "percent"
+        },
+        {
+          "key": "sealAmount",
+          "label": "pack.ashare-market.c.seal",
+          "format": "compact",
+          "signed": false
+        },
+        {
+          "key": "breaks",
+          "label": "pack.ashare-market.c.breaks",
+          "format": "number",
+          "digits": 0
+        },
+        {
+          "key": "industry",
+          "label": "pack.ashare-market.c.industry",
+          "format": "text",
+          "channel": "sector"
+        }
+      ]
+    }
+  ]
+}

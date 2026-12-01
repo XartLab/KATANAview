@@ -12,6 +12,7 @@ import { useRescaled } from './adjust-mode'
 import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { token } from './css-token'
 import { closeLine, dropProtection, moveLine, type TradeScope } from './trade-actions'
+import { traceFillMarker } from './trade-menu'
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
@@ -24,6 +25,7 @@ import {
   CONFIRM_SUFFIX,
   DISCARD_SUFFIX,
   exitLegName,
+  idleOrders,
   idleTradePlan,
   dragOutLeg,
   parseTradeLine,
@@ -88,7 +90,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     ? null
     : idleTradePlan({
         accounts,
-        orders: host.ledger.queryAll({ kind: 'orders', instrument: symbol, limit: 5000, order: 'desc' }) as Order[],
+        orders: idleOrders(host.ledger, symbol),
         trades: showFills ? (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[]) : [],
         trips: showFills ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol }) as Trip[]) : [],
         instrument: symbol,
@@ -343,10 +345,12 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     else if (hit.reverse) requestPositionAction(host, ctx, actor, 'reverse')
     else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, actor, 'close')
   })
+  const traceMarker = useEffectEvent((hovered: string | null) => traceFillMarker(host, ctx, hovered))
   useEffect(() => {
     if (!api) return
     return api.subscribeClick((event) => {
       const hovered = event.hovered
+      if (traceMarker(hovered)) return
       if (
         [CLOSE_SUFFIX, REVERSE_SUFFIX, TAG_SUFFIX, CONFIRM_SUFFIX, DISCARD_SUFFIX].some((suffix) =>
           hovered?.endsWith(suffix),

@@ -21,6 +21,7 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import { tableAppearance, tableStyle } from '../kit/table-appearance'
 import type { MenuEntry, PanelContext } from '../kit/types'
+import { sameUnitHint, unitName, volumeHeader, type UnitSymbols } from '../kit/volume-unit'
 import { layoutPriceColumns, readAllPricesPalette } from './all-prices-draw'
 import { PERIODS, SORT_KEYS, nextSort, type PricePeriod, type SortKey, type SortOrder } from './all-prices-model'
 import {
@@ -34,21 +35,26 @@ import {
 // 所有价格主体（主线程这一半）：时段与档数一行、可点的列头是 DOM；行交给画图 Worker 画，汇总与实时成交也在 Worker 里收
 // （all-prices-painter.ts）。这里把设置解析成画法参数、显示 Worker 回报的状态，右键菜单照 ATAS，导出的 CSV 在这里下载。
 
-/** 列头的提示：Bid、Ask 照 ATAS 的说法（Bid 是主动卖、打在买价上；Ask 是主动买、打在卖价上）。 */
-const hint = (key: SortKey): string => {
+/**
+ * 列头的提示。列名用方向词（主动卖、主动买），ATAS 的叫法 Bid、Ask 写在提示里：Bid 是打在买价上的成交量（主动卖），
+ * Ask 是打在卖价上的成交量（主动买），不是盘口的挂单量（#1673）。量都按币写，单位同成交量列。
+ */
+const hint = (key: SortKey, symbols: UnitSymbols): string => {
+  const unit = sameUnitHint('base', symbols)
+  const volumeUnit = unitName('base', symbols)
   switch (key) {
     case 'price':
       return t`价格：档位的下沿`
     case 'volume':
-      return t`成交量：这段时间在这一档成交的量`
+      return t`成交量：这段时间在这一档成交的量，单位 ${volumeUnit}`
     case 'trades':
       return t`笔数：这段时间在这一档成交了几笔`
     case 'bid':
-      return t`Bid：主动卖的量（打在买价上）`
+      return t`主动卖：这段时间在这一档打在买价上的成交量（ATAS 叫 Bid），不是买一的挂单量。${unit}`
     case 'ask':
-      return t`Ask：主动买的量（打在卖价上）`
+      return t`主动买：这段时间在这一档打在卖价上的成交量（ATAS 叫 Ask），不是卖一的挂单量。${unit}`
     case 'delta':
-      return 'Delta = Ask − Bid'
+      return t`Delta = 主动买 − 主动卖，正数带 +。${unit}`
   }
 }
 
@@ -83,6 +89,7 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
       precision={instrument.precision}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
+      symbols={{ base: instrument.base, quote: instrument.quote }}
     />
   )
 }
@@ -111,6 +118,7 @@ function AllPricesTable({
   precision,
   tick,
   price,
+  symbols,
 }: {
   ctx: PanelContext
   source: string
@@ -118,6 +126,8 @@ function AllPricesTable({
   precision: number
   tick: number
   price: number | null
+  /** 量的单位用的基础币（列名里写）。 */
+  symbols: UnitSymbols
 }) {
   useLingui()
   const { settings, instance } = ctx
@@ -141,7 +151,9 @@ function AllPricesTable({
     key: SORT_KEYS.includes(settings.sort as SortKey) ? (settings.sort as SortKey) : 'price',
     descending: settings.sortDescending !== false,
   }
+  // 成交量那一列的名字带单位（All Prices 的量只按币写：成交量 (SIM1)）。
   const label = (id: string) => {
+    if (id === 'volume') return volumeHeader('base', symbols)
     const spec = ctx.spec.columns?.find((column) => column.id === id)
     return spec ? textOf(spec.label) : id
   }
@@ -222,7 +234,10 @@ function AllPricesTable({
                 <button
                   key={column.id}
                   type="button"
-                  title={t({ message: `${hint(column.id)}。点一下按这一列排序，再点一下反过来`, context: 'tooltip' })}
+                  title={t({
+                    message: `${hint(column.id, symbols)}。点一下按这一列排序，再点一下反过来`,
+                    context: 'tooltip',
+                  })}
                   className={`kc-canvas-table-col is-sortable${column.id === 'price' ? '' : ' is-end'}${sorted ? ' is-sorted' : ''}`}
                   style={{ width: `${column.width}%` }}
                   onClick={() => sortBy(column.id)}

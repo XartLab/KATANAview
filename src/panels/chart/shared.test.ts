@@ -98,6 +98,15 @@ describe('图表什么时候从逐笔建柱', () => {
     expect(chartRule(time, [layer('bars-volume-filter')])).toBeNull()
     expect(tradesFor(time, [{ ...layer('bars-volume-filter'), params: { type: 'delta' } }])).toBe('K 线量过滤')
   })
+
+  it('K 线形态只开 OHLC 的条件（方向、高度、成交量）不切逐笔建柱；开了 Delta 才切（#1156）', () => {
+    const time = { chartType: 'candles', timeframe: '5' }
+    const ohlc = { ...layer('bars-pattern'), params: { direction: 'bull', minHeightOn: true, minVolumeOn: true } }
+    expect(tradesFor(time, [ohlc])).toBeNull()
+    expect(chartRule(time, [ohlc])).toBeNull()
+    expect(tradesFor(time, [layer('bars-pattern')])).toBeNull()
+    expect(tradesFor(time, [{ ...ohlc, params: { ...ohlc.params, minDeltaOn: true } }])).not.toBeNull()
+  })
 })
 
 describe('价格步长（价位合并）', () => {

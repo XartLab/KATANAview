@@ -6,6 +6,8 @@ import {
   dec,
   D,
   type Dec,
+  type Ledger,
+  LIVE_ORDER_STATES,
   type Order,
   type Side,
   type Trade,
@@ -106,7 +108,15 @@ export type PositionLook = {
   clickable?: boolean
 }
 
-export const isLive = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
+export const isLive = (order: Pick<Order, 'state'>) => LIVE_ORDER_STATES.includes(order.state)
+
+/**
+ * 平时图上的只读委托线要的委托（#1275）：台账里这个品种还挂着的（working、partial），按状态筛，不截条数。
+ * 原来是 queryAll 带 limit: 5000 查出来再筛；queryAll 本来就不截条数（ledger-store.ts 的 queryAll 用 Infinity），所以没漏过单子，
+ * 改成按状态查是省掉复制全部历史委托（PR #2109 审查）。
+ */
+export const idleOrders = (ledger: Pick<Ledger, 'queryAll'>, instrument: string): Order[] =>
+  ledger.queryAll({ kind: 'orders', instrument, states: LIVE_ORDER_STATES }) as Order[]
 
 /** 止盈、止损的名字（台账里的备注是写下去的数据，不随语言变；这里是显示用的）。 */
 export const exitLegName = (leg: 'takeProfit' | 'stopLoss') =>

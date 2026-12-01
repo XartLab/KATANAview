@@ -3,6 +3,7 @@ name: builder
 description: 工厂构建步骤。在 factory/<job-id> 分支上按 spec.md 实现、按验收条件自测、提交并推送，写 build.md。审查后用 SendMessage 续接，返工时重新启动。
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
+effort: high
 hooks:
   Stop:
     - hooks:

@@ -78,7 +78,8 @@ export function fakeChatAdapter(options: { stepMs?: number } = {}): AnyTextAdapt
       const replied = /reply:(.*)/.exec(said)?.[1]
       const text =
         replied !== undefined
-          ? replied
+          ? // 提示词是一行：字面的 \n 换成换行，夹具才写得出多行的报告（例：带 katana-brief 代码块的稿）。
+            replied.replaceAll('\\n', '\n')
           : last?.role === 'tool'
             ? `tool result: ${stringOf(last.content)}`
             : `Fixture reply to: ${stringOf(last?.content ?? '').split(BRIEF_MARKER)[0]}`

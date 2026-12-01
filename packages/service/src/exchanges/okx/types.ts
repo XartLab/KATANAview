@@ -18,6 +18,8 @@ export type OkxInstrument = {
   /** 永续一张合约的面值，单位见 ctValCcy。 */
   ctVal: string
   ctValCcy: string
+  /** 合约乘数（OKX 公开 instruments 的 ctMult，永续现在都是 "1"）；现货没有。 */
+  ctMult?: string
   tickSz: string
   lotSz: string
   minSz: string
@@ -36,6 +38,11 @@ export type OkxTicker = {
   volCcy24h: string
   ts: string
 }
+
+/** GET /api/v5/public/funding-rate-history 的一行：fundingRate 是预测的、realizedRate 是实际结算的；fundingTime 是结算时刻（毫秒字符串）。 */
+export type OkxFundingHistory = { instId: string; fundingRate: string; realizedRate?: string; fundingTime: string }
+/** GET /api/v5/public/funding-rate：fundingRate 是当前这一期的，fundingTime 是这一期的结算时刻（还没到），nextFundingTime 是再下一期。 */
+export type OkxFundingNow = { instId: string; fundingRate: string; fundingTime: string; nextFundingTime: string }
 
 export type OkxOpenInterest = { instId: string; oi: string; oiCcy: string; oiUsd: string }
 

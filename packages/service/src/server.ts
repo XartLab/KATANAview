@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
-// 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
+// 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
+// 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/ashare/routing A 股能力路由（#1614）、/connections 交易所连接与密钥、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket
 // （消息约定在市场包 wire，连接上的事在 connection.ts）。下单后续开票接上。
 // 用 node:http 加 ws（noServer：升级请求由这里先过 Host、Origin 两关再验票据，不过的在握手阶段就拒绝，不建立连接）。
@@ -8,15 +9,12 @@
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
-import {
-  MAX_CLIENT_FRAME_BYTES,
-  SUBPROTOCOL,
-  TICKET_SUBPROTOCOL_PREFIX,
-  type HistoryCacheControl,
-} from '@katanaview/market/wire'
+import { MAX_CLIENT_FRAME_BYTES, SUBPROTOCOL, TICKET_SUBPROTOCOL_PREFIX } from '@katanaview/market/wire/protocol'
+import { type HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { WebSocketServer } from 'ws'
 import {
   createAccess,
+  MAIN_PRINCIPAL,
   createTicketStore,
   type Access,
   type Credential,
@@ -24,13 +22,25 @@ import {
   type TicketStore,
 } from './access.ts'
 import { serveConnection, type Connection, type ConnectionOptions } from './connection.ts'
+import { WIDGETS_PATH, type WidgetsService } from './widgets/route.ts'
 import { routeConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { routeConnections, routeCredentials, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
+import type { AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
+import { routeDataStatus, type DataStatusService } from './data-status/route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
+import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
+import { routeResearch } from './research/route.ts'
+import { createScriptRunner, type ScriptRunner } from './research/script-runner.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
+import { handleMcp, MCP_PATH, routeMcpAdmin } from './mcp/route.ts'
+import type { McpService } from './mcp/service.ts'
+import { routePageCalls } from './page-calls/route.ts'
+import type { PageCallsService } from './page-calls/queue.ts'
+import { routePacks, type PacksAdmin } from './packs/route.ts'
+import { createDerivativesWatch } from './derivatives-watch.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
@@ -69,10 +79,26 @@ export type ServiceOptions = {
   chat?: ChatService
   /** 收件箱（#1915 第四刀），挂在 /inbox；不给就没有这一族路由。 */
   inbox?: InboxService
+  /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」，挂在 /data-status；不给就没有这一族路由。 */
+  dataStatus?: DataStatusService
   /** 无人值守任务（#1915 第五刀），挂在 /tasks；不给就没有这一族路由。 */
   tasks?: TasksService
+  /** 页面待执行队列（#451，决策记录 0060），挂在 /page-calls；不给就没有这一族路由。任务与 MCP 的工具调用都停在这里等页面执行。 */
+  pageCalls?: PageCallsService
+  /** 本机服务的 MCP（#451，决策记录 0060）：POST /mcp 是 Agent 的入口（自己的三关，Origin 规则与别的接口相反），/mcp/tokens 与 /mcp/tools 给界面；不给就没有这一族路由。 */
+  mcp?: McpService
+  /** 扩展的代码部件（#2061）：GET /widgets 列表，加部件子域上的页面与入口脚本；不给就没有。 */
+  widgets?: WidgetsService
+  /** 监控与告警（#1991 M1），挂在 /monitor；不给就没有这一族路由。 */
+  monitor?: MonitorAdmin
+  /** 扩展包（#2058，决策记录 0055），挂在 /packs；不给就没有这一族路由。 */
+  packs?: PacksAdmin
+  /** 研究工作流（脚本回测与扫描，#1993），挂在 /research：不给就用一个自己的脚本线程（第一次用到才起）；给 false 没有这一族路由。 */
+  research?: ScriptRunner | false
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
   dataSources?: DataSourceAdmin
+  /** A 股能力路由的管理接口（#1614）：挂在 /ashare/routing 下；不给就没有这一族路由。 */
+  ashareRouting?: AshareRoutingAdmin
   /** 回放历史块缓存的管理（设置里的上限、清空，决策记录 0033）；不给就回 unavailable。 */
   historyCache?: HistoryCacheControl
   dev?: DevExtension
@@ -140,10 +166,16 @@ function parseSubprotocols(header: string | undefined): { ticket: string } | nul
 
 export function createService(options: ServiceOptions): Service {
   const hub = options.hub ?? createMainHub()
+  // 脚本线程第一次用到才起（script-runner.ts），不用研究工作流的服务不多一个线程。
+  const research = options.research === false ? undefined : (options.research ?? createScriptRunner())
   const tuning = options.tuning ?? {}
   const access: Access = createAccess({ ...options, resolveToken: options.dev?.resolveToken })
   const tickets: TicketStore = createTicketStore({ now: tuning.now, ttlMs: tuning.ticketTtlMs })
   const connections = new Set<Connection>()
+  // 强平的常驻订阅（#1995）：跟服务同寿，界面断开了也留着，服务关了才放。
+  const derivativesWatch = createDerivativesWatch((message, error) =>
+    console.error(message, error instanceof Error ? error.message : ''),
+  )
   const maxConnections = tuning.maxConnections ?? MAX_CONNECTIONS
   const sockets = new WebSocketServer({
     noServer: true,
@@ -163,6 +195,10 @@ export function createService(options: ServiceOptions): Service {
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     const port = (listening?.address() as AddressInfo | null)?.port ?? 0
     const { pathname } = new URL(request.url ?? '/', `http://${LISTEN_HOST}`)
+    // 部件子域（w-<随机>.localhost）：不过主接口的 token、Origin 关，也到不了主接口的任何路由；只出部件页与入口脚本。
+    if (options.widgets?.claims(request, port)) return options.widgets.serve(request, response)
+    // /mcp 先于下面所有的关：它的 Origin 规则与别的接口相反（不许有），自己过 Host、Origin、MCP 令牌三关，不看运行 token。
+    if (options.mcp && pathname === MCP_PATH) return handleMcp(options.mcp, request, response, port, options.version)
     if (options.site?.claims(request, pathname)) return options.site.route(request, response, port)
     // 同源的 GET 浏览器不带 Origin（只有跨源请求和 POST 等才带）：网页版里界面与服务同源，凭 Sec-Fetch-Site 认出来，按本来源算；
     // 不是浏览器发的请求（没有 Sec-Fetch-Site）照旧算没有 Origin、被拒。
@@ -219,17 +255,30 @@ export function createService(options: ServiceOptions): Service {
       decision.principal,
     )
     if (listReply) return send(response, listReply.status, listReply.body, cors)
+    const ashareRouting = await options.ashareRouting?.(request, pathname, decision.role)
+    if (ashareRouting) return send(response, ashareRouting.status, ashareRouting.body, cors)
     const connectionsReply = await routeConnections(options.connections, request, pathname, decision.role)
     if (connectionsReply) return send(response, connectionsReply.status, connectionsReply.body, cors)
     const networkReply = await routeNetwork(options.network, request, pathname, decision.role)
     if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
     if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
     if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeDataStatus(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
+      return
+    if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))
+      return
+    if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routePageCalls(options.pageCalls, request, response, pathname, decision.role, decision.principal, cors))
+      return
+    if (await routeMcpAdmin(options.mcp, request, response, pathname, decision.role, decision.principal, port, cors))
+      return
+    if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors)) return
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })
+    if (options.widgets && pathname === WIDGETS_PATH) return send(response, 200, options.widgets.list(), cors)
     if (pathname === HEALTH_PATH) return send(response, 200, health, cors)
     return send(response, 404, { error: 'not_found' }, cors)
   }
@@ -253,6 +302,10 @@ export function createService(options: ServiceOptions): Service {
         scope,
         role: credential.role,
         ...(options.historyCache ? { historyCache: options.historyCache } : {}),
+        // 常驻订阅是服务全局的，只认 main 范围的界面：别的范围（别的主体）发来的列表不许换掉 main 的订阅。
+        ...(credential.principal === MAIN_PRINCIPAL
+          ? { watchDerivatives: (symbols: readonly string[]) => derivativesWatch.set(symbols, scope) }
+          : {}),
         ...tuning.connection,
         log: (message, error) => console.error(message, error instanceof Error ? error.message : ''),
       })
@@ -305,8 +358,10 @@ export function createService(options: ServiceOptions): Service {
         // 保持连接的客户端不会自己走：关掉空闲连接，其余连接也不再等。
         server.closeAllConnections()
       })
+      derivativesWatch.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
       hub.close?.()
+      await research?.close()
     },
   }
 }

@@ -1,34 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type {
-  AccountFeed,
-  Bar,
-  BarsRequest,
-  ServedFeed,
-  DepthUpdate,
-  Trade,
-  TradesRequest,
-} from '@katanaview/market/wire'
-import {
-  withHistoryCache,
-  withHistoryReplay,
-  withResample,
-  type HistoryCache,
-  type Instrument,
-  type Quote24h,
-} from '@katanaview/market'
+import type { AccountFeed } from '@katanaview/market/wire/account'
+import type { Bar, BarsRequest, DepthUpdate, Trade, TradesRequest } from '@katanaview/market/wire/datafeed'
+import type { ServedFeed } from '@katanaview/market/wire/source'
 import {
   CAPABILITY_IDS,
   type Capability,
   type CapabilityId,
-  type Directory,
-  type Message,
   type ReplayHistory,
-  type ServedStatusListener,
-  type ServedSource,
   type SourceInfo,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/protocol'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/crypto'
+import { describeDataset } from '@katanaview/market/wire/dataset'
+import { type Directory, type ServedStatusListener, type ServedSource } from '@katanaview/market/wire/source'
+import { type Message } from '@katanaview/market/wire/message'
+import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
+import { withHistoryReplay } from '@katanaview/market/history-replay'
+import { withResample } from '@katanaview/market/resample-feed'
+import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import type { SourceAdapter } from '../../sources.ts'
 import { subscribeOkxDepth } from './depth.ts'
+import { createDerivativesStore, type DerivativesStore } from '../derivatives-store.ts'
+import { createOkxDerivatives } from './derivatives.ts'
 import { createOkxLiquidations } from './liquidations.ts'
 import {
   candleChannel,
@@ -70,6 +62,8 @@ export type OkxAdapterOptions = {
   historyCache?: HistoryCache
   /** 行情连接断了又重连上（不是第一次连上）：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
   onReconnect?: () => void
+  /** 永续的资金费率、持仓量历史与收到的强平的本机存档（#1995）；不给就只在内存里。 */
+  derivatives?: DerivativesStore
   /** 品种目录（instruments）缓存多久，毫秒；默认一小时（新上市的品种一小时内出现）。 */
   directoryTtlMs?: number
   /** 盘口重订的退避（测试里给 0）。 */
@@ -117,6 +111,8 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   const { rest, stream } = options
   const log = options.log ?? ((message, error) => console.error(`[okx] ${message}`, error ?? ''))
   const ttl = options.directoryTtlMs ?? DEFAULT_TTL
+  // 没给存档就只在内存里（测试、不落盘的入口）。
+  const store = options.derivatives ?? createDerivativesStore(undefined, log)
 
   // ---- 连接状态 ----
   let linkState: OkxLinkState | 'idle' = 'idle'
@@ -163,6 +159,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         /*i18n*/ { id: 'service.okx.noTradeQuotes', message: 'OKX 的公开逐笔不带成交前后的买一卖一' },
       ),
       liquidations: live(),
+      query: { ok: true },
       depthHistory: unsupported(/*i18n*/ { id: 'service.okx.noDepthHistory', message: 'OKX 没有公开的历史订单簿' }),
       volumeAtPrice: unsupported(
         /*i18n*/ { id: 'service.okx.noVolumeAtPrice', message: 'OKX 没有按价格汇总的成交接口，不拿 K 线凑' },
@@ -188,13 +185,31 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       note: /*i18n*/ {
         id: 'service.okx.note',
         message:
-          '公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接',
+          '公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计；资金费率与持仓量有历史（持仓量只有最近 1440 条，更早的靠本机存档），强平只有实时的（从连上起记，不回补）',
       },
       // 最早有数据的时刻：BTC-USDT 现货的最早日期没核对，保守取晚一点（逐品种的最早时刻本票不做）。
       firstTime: FIRST_TIME,
       state: 'ready',
       capabilities: complete,
       replayHistory: REPLAY_HISTORY,
+      datasets: [
+        describeDataset(CRYPTO_FUNDING, {
+          refresh: { kind: 'interval', seconds: 10 },
+          origin: {
+            provider: OKX_SOURCE_ID,
+            official: true,
+            note: 'OKX REST public/funding-rate-history (latest 3 months) and public/funding-rate (next settlement); older rows are kept from earlier reads on this machine',
+          },
+        }),
+        describeDataset(CRYPTO_OPEN_INTEREST, {
+          refresh: { kind: 'interval', seconds: 60 },
+          origin: {
+            provider: OKX_SOURCE_ID,
+            official: true,
+            note: 'OKX REST rubik/stat/contracts/open-interest-history (latest 1440 rows only); older rows are kept from earlier reads on this machine',
+          },
+        }),
+      ],
     }
   }
 
@@ -411,6 +426,8 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       stream,
       metaFor: (ref) => metaFor(ref, now()),
       now,
+      store,
+      log,
       pushFailure,
       trackLink,
     })
@@ -611,6 +628,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         feed: withResample(feed(now), { native: () => NATIVE_FRAMES }),
         directory: () => directory(now()),
         subscribeQuotes: (refs, onQuotes) => subscribeQuotes(refs, onQuotes, now),
+        query: createOkxDerivatives({ rest, store, metaFor: (ref) => metaFor(ref, now()), now }),
         ...(options.account ? { account: options.account.feed } : {}),
       }
     },

@@ -1,21 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { datasetName } from '../../connections/dataset-names'
+import { datasetName, fieldName } from '../../connections/dataset-names'
 import { i18n } from '../../i18n/i18n'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { FetchSummary } from '../../analysis/fetching'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
+import { marketWords } from '../../analysis/market-words'
+import { usePackTools } from '../../analysis/pack-tools'
 import { activeTool } from '../../analysis/tools'
+import { applyView, parseSaved, parseViews } from '../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { LoadingBoundary } from '../../ui/LoadingBoundary'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { searchMarket } from '../kit/search-market'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { TileLack } from './TileLack'
+import { useViewSource } from './view-source'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../i18n/problem'
 import { watchlistName } from '../kit/watchlist-name'
@@ -29,18 +36,17 @@ const AnalysisSurface = lazy(() =>
   import('../../analysis/AnalysisSurface').then((module) => ({ default: module.AnalysisSurface })),
 )
 
-const parseParams = (text: unknown): Record<string, unknown> => {
-  try {
-    const value: unknown = JSON.parse(typeof text === 'string' && text ? text : '{}')
-    return typeof value === 'object' && value !== null && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : {}
-  } catch {
-    return {}
-  }
-}
-
-export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
+export function AnalysisBody({
+  ctx,
+  onFetch,
+  compact,
+}: {
+  ctx: PanelContext
+  /** 在看板的格子里：缺数据源时只写一行原因，不给按钮（看板顶上的横幅给入口）。 */
+  compact?: boolean
+  /** 取数状况变了报一声（看板的格子用，#1801）；retry 跟加载超时的「重试」是同一个：整块重建、重新取。 */
+  onFetch?: (summary: FetchSummary | null, retry: () => void) => void
+}) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
@@ -52,21 +58,50 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const service = useServiceSources()
   // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，定义也跟着按新语言取（见下面的 memo 依赖）。
   const { i18n: lingui, t } = useLingui()
+  // 扩展登记的工具变了（装、卸载、热重载）：重算当前工具，卸载了的格子改写「扩展已卸载」。
+  const extensionTools = usePackTools()
   const tool = useMemo(
     () => activeTool(ctx.settings.tool, ctx.settings.definition, mine),
     // activeTool 里的名字与描述是调用时按当前语言取的（t`…`），语言变了要重算；规则看不见这层依赖，所以声明它。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [ctx.settings.tool, ctx.settings.definition, mine, lingui.locale],
+    [ctx.settings.tool, ctx.settings.definition, mine, lingui.locale, extensionTools],
   )
   const keys = tool.keys
+  // 输入控件的值：存在设置里的 JSON，建工具时读一次（AnalysisSurface 里和定义的默认值合并）；用户改了写回设置。
+  const saved = useMemo(() => parseSaved(ctx.settings.params), [ctx.settings.params])
+  // 换了画法（issue #2225，analysis/view-switch.ts）：按设置里存的 views 把工具里那个数据组件换掉；Agent 给的定义没有工具编号，不换。
+  // 选的画法不在候选里（换了工具、数据集没了）applyView 原样返回同一个定义对象，面板不重建。
+  const viewSource = useViewSource()
+  const view = tool.custom ? undefined : parseViews(ctx.settings.views)[String(ctx.settings.tool)]
+  const shown = useMemo(
+    () =>
+      tool.definition && view
+        ? applyView(tool.definition, view, viewSource, { label: (field) => fieldName(lingui, field.name, field.label) })
+        : tool.definition,
+    // 字段名按当前语言取，语言变了重算。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [tool.definition, view, viewSource, lingui.locale],
+  )
+  // A 股的品种（没有品种时看工作区选的市场）上「24 小时涨跌」写「今日涨跌」（analysis/market-words.ts）。
+  const market = searchMarket(ctx.instance.symbol, ctx.market)
+  const worded = useMemo(
+    () => (shown ? marketWords(shown, market === 'cn' ? 'cn' : 'general') : shown),
+    // 换词按当前语言取，语言变了重算。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [shown, market, lingui.locale],
+  )
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
 
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
+  const openDialog = useRef(ctx.openDialog)
   useLayoutEffect(() => {
     dispatch.current = ctx.dispatch
+    openDialog.current = ctx.openDialog
   })
+  const listId = list.id
+  const listName = watchlistName(list)
   // env 只跟着连接变：变了 surface 才重建、函数重新订阅。回放换了、本机服务的数据源列表到了也要重建
   // （sourceFor 按当前回放与服务的数据源取数），用 env 的依赖与下面 AnalysisSurface 的 key 表达。
   const env = useMemo<AnalysisEnv>(
@@ -81,6 +116,14 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         )
       },
       dataset: (id) => datasetProvider(id, connections, choices),
+      // 行菜单的加自选与新建提醒（#2486）：都走宿主的唯一入口（自选的 watchlistAction、提醒对话框），不另开旁路。
+      rowActions: {
+        addToWatchlist: {
+          list: listName,
+          run: (symbol) => void host.watchlistAction({ type: 'add', list: listId, symbols: [symbol] }),
+        },
+        newAlert: (symbol) => openDialog.current({ type: 'alert', symbol }),
+      },
       retry: () => setAttempt((value) => value + 1),
       // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
       openTable: (dataset, params) =>
@@ -91,10 +134,8 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service, host, ctx.instance.id],
+    [connections, choices, service, host, ctx.instance.id, listId, listName],
   )
-  // 输入控件的值：存在设置里的 JSON，建工具时读一次（AnalysisSurface 里和定义的默认值合并）；用户改了写回设置。
-  const saved = useMemo(() => parseParams(ctx.settings.params), [ctx.settings.params])
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })
   }
@@ -138,6 +179,8 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     const name =
       datasetCandidates(missing, connections).find((item) => item.source === chosen)?.name ??
       chosen.slice('service:'.length)
+    if (compact)
+      return <TileLack tag={t`未连接`} text={t`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`} />
     return (
       <PanelState
         title={t`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`}
@@ -149,6 +192,13 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   }
   if (missing) {
     const known = knownDataset(missing)
+    if (compact)
+      return (
+        <TileLack
+          tag={t`未连接`}
+          text={t`这一格要「${datasetName(i18n, missing, known?.spec.name)}」，没有数据源提供`}
+        />
+      )
     return (
       <PanelState
         title={
@@ -202,11 +252,13 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     >
       <AnalysisSurface
         key={replay?.session ?? ''}
-        definition={tool.definition}
+        definition={worded ?? tool.definition}
         env={env}
         data={data}
         params={saved}
         onParams={saveParams}
+        mode={ctx.settings.show === 'raw' ? 'raw' : 'view'}
+        onFetch={onFetch ? (summary) => onFetch(summary, () => setAttempt((value) => value + 1)) : undefined}
       />
     </LoadingBoundary>
   )

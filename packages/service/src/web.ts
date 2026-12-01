@@ -13,27 +13,21 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import packageJson from '../package.json' with { type: 'json' }
 import { generateToken } from './access.ts'
 import { createProductionSources } from './production.ts'
+import { defaultDataDir } from './data-dir.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
 import { createService } from './server.ts'
 import { createSite, LAUNCH_PATH } from './site.ts'
 
 export const DEFAULT_WEB_PORT = 7731
-const APP_DIR = 'katana-console'
 
 export type WebOptions = { port: number; dataDir: string; webRoot: string; open: boolean }
 
-/** 默认的数据目录：Windows 的 LOCALAPPDATA、macOS 的 Application Support、其余照 XDG。 */
-export function defaultDataDir(platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env) {
-  if (platform === 'win32') return join(env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'), APP_DIR)
-  if (platform === 'darwin') return join(homedir(), 'Library', 'Application Support', APP_DIR)
-  return join(env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), APP_DIR)
-}
+export { defaultDataDir }
 
 export function parseWebArguments(argv: readonly string[], defaults: { webRoot: string }): WebOptions {
   const { values } = parseArgs({
@@ -130,6 +124,15 @@ export async function runWeb(options: WebOptions): Promise<void> {
     chat,
     inbox,
     tasks,
+    pageCalls,
+    mcp,
+    monitor,
+    widgets,
+    closeMonitor,
+    packs,
+    closePacks,
+    flushDerivatives,
+    ashareRouting,
   } = createProductionSources({
     // 没有外壳交来的主密钥：保险箱不可用（原因写的是「只有桌面版能保存密钥」）。
     vault: createVaultFromInit(undefined),
@@ -150,6 +153,12 @@ export async function runWeb(options: WebOptions): Promise<void> {
     chat,
     inbox,
     tasks,
+    pageCalls,
+    mcp,
+    monitor,
+    widgets,
+    packs,
+    ashareRouting,
     historyCache: historyControl,
     site,
   })
@@ -174,11 +183,14 @@ export async function runWeb(options: WebOptions): Promise<void> {
     stopping = true
     void service
       .close()
-      .finally(() => {
+      .finally(async () => {
         rmSync(runtime, { force: true })
         sources.close()
+        await flushDerivatives()
         network.close()
         tasks.close()
+        closeMonitor()
+        await closePacks()
       })
       .finally(() => process.exit(0))
   }

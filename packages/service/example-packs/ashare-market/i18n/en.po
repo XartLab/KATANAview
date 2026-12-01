@@ -1,0 +1,129 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.title"
+msgstr "Limit-up ladder"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.group"
+msgstr "{value} boards"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.promoted"
+msgstr "Promoted"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.muted"
+msgstr "Did not hold"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.empty"
+msgstr "No limit-ups on this day"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.status"
+msgstr "Status"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.change"
+msgstr "Change"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.seal"
+msgstr "Seal value"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.breaks"
+msgstr "Opened"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.industry"
+msgstr "Industry"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.dt.title"
+msgstr "Dragon-tiger board"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.dt.empty"
+msgstr "Nothing listed on this day"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.net"
+msgstr "Net buy"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.reason"
+msgstr "Reason"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.turnover"
+msgstr "Turnover rate"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.c1"
+msgstr "1d after"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.c5"
+msgstr "5d after"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ch.title"
+msgstr "Market changes"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ch.empty"
+msgstr "No changes yet"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.time"
+msgstr "Time"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.type"
+msgstr "Type"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.price"
+msgstr "Price"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.au.title"
+msgstr "Call auction board"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.au.note"
+msgstr "Yesterday's limit-ups, today. Seizing score and the five-tier grouping need the call-auction dataset (cn.auction): not implemented yet, so those columns are not shown."
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.au.group"
+msgstr "{value} boards yesterday"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.au.empty"
+msgstr "No data for this day"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.amount"
+msgstr "Turnover value"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.turnoverz"
+msgstr "Turnover Z"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.cap"
+msgstr "Market cap"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.streak"
+msgstr "Boards"
+
+

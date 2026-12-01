@@ -190,6 +190,35 @@ export const VENUES: readonly Venue[] = [
     aliases: ['纽交所'],
   },
   {
+    id: 'ARCX',
+    word: 'arca',
+    timeZone: 'America/New_York',
+    name: 'NYSE Arca',
+    mark: 'AR',
+    classes: ['stocks'],
+    products: ['spot'],
+  },
+  {
+    id: 'XASE',
+    word: 'amex',
+    timeZone: 'America/New_York',
+    name: 'NYSE American',
+    mark: 'AM',
+    classes: ['stocks'],
+    products: ['spot'],
+    aliases: ['nyse-american'],
+  },
+  {
+    id: 'BATS',
+    word: 'bats',
+    timeZone: 'America/New_York',
+    name: 'Cboe BZX',
+    mark: 'BZ',
+    classes: ['stocks'],
+    products: ['spot'],
+    aliases: ['bzx'],
+  },
+  {
     id: 'XCBO',
     word: 'cboe',
     timeZone: 'America/Chicago',
@@ -259,7 +288,38 @@ export const SIM_VENUE: Venue = {
 }
 
 const VENUE_INDEX = new Map([...VENUES, SIM_VENUE].map((venue) => [venue.id, venue]))
-export const venueById = (id: string): Venue | undefined => VENUE_INDEX.get(id)
+
+/**
+ * 运行时场所：数据源声明了、内置表里没有的场所（用户在「连接」里登记的，决策记录 0044「用户源」）。
+ * 品种 id「代码.场所」要靠它认出场所，不然面板把这个品种当成「不认识」、找不到供数的数据源（#2258）。
+ * 只认代码：名字、时区、MIC 内置表之外的场所没有可靠来源，不猜（时区先按 UTC，同模拟市场；登记时写的时区「现在只登记与显示」）。
+ * 不进 VENUES，所以不出现在交易所筛选与分类里；内置的同名场所以内置为准。
+ */
+const runtimeVenues = new Map<string, Venue>()
+
+/** 整批换掉运行时场所（服务的数据源清单变了就重设，下线的数据源带走它的场所）。 */
+export function setRuntimeVenues(codes: readonly string[]): void {
+  runtimeVenues.clear()
+  for (const code of codes) {
+    if (code === '' || VENUE_INDEX.has(code)) continue
+    runtimeVenues.set(code, {
+      id: code,
+      word: code.toLowerCase(),
+      timeZone: 'UTC',
+      name: code,
+      mark: code.slice(0, 2),
+      classes: [],
+      products: ['spot', 'perp'],
+    })
+  }
+}
+
+export const venueById = (id: string): Venue | undefined => VENUE_INDEX.get(id) ?? runtimeVenues.get(id)
+
+/** 按搜索主词（小写）找场所，内置的（含模拟市场）先，再找运行时登记的；自选文本导入用。 */
+export const venueByWord = (word: string): Venue | undefined =>
+  [...VENUE_INDEX.values()].find((venue) => venue.word === word) ??
+  [...runtimeVenues.values()].find((venue) => venue.word === word)
 
 export const venuesFor = (category: Category): readonly Venue[] =>
   category === 'all' ? VENUES : VENUES.filter((venue) => venue.classes.includes(category))
@@ -279,7 +339,42 @@ export const productsFor = (category: Category): readonly ProductType[] => CATEG
 export const productName = (id: ProductType): Message => PRODUCTS.find(([key]) => key === id)![1]
 export const categoryName = (id: Category): Message => CATEGORIES.find(([key]) => key === id)![1]
 
-export type SymbolFilter = { category: Category; venues: string[]; quote: Quote | null; products: ProductType[] }
+/**
+ * A 股的快捷筛选（#2235）：沪、深、北是各交易所的股票（不含 ETF 与指数），指数与 ETF 不分交易所。
+ * 照通达信键盘精灵与行情软件的「沪深京 A 股 / 指数 / 基金」分法（行情软件的通行分法，没有逐家核对，待核对）。
+ * 板块（概念、行业）不在这里：它们不是目录里的品种（通达信板块指数没有价，目录不收，ashare/symbols.ts 的 kindOf），先不出这个入口。
+ */
+export const CN_SEGMENTS = [
+  ['sh', /*i18n*/ { id: 'market.segment.sh', message: '沪' }],
+  ['sz', /*i18n*/ { id: 'market.segment.sz', message: '深' }],
+  ['bj', /*i18n*/ { id: 'market.segment.bj', message: '北' }],
+  ['index', /*i18n*/ { id: 'market.segment.index', message: '指数' }],
+  ['etf', /*i18n*/ { id: 'market.segment.etf', message: 'ETF' }],
+] as const satisfies readonly (readonly [string, Message])[]
+export type CnSegment = (typeof CN_SEGMENTS)[number][0]
+
+/** 沪深北三家 A 股交易所。 */
+export const CN_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
+export const isCnVenue = (venue: string): boolean => CN_VENUES.includes(venue)
+
+export function inCnSegment(
+  instrument: { venue: string; category: AssetClass; kind?: 'stock' | 'fund' | 'convertible' },
+  segment: CnSegment,
+): boolean {
+  if (segment === 'index') return instrument.category === 'indices'
+  if (segment === 'etf') return instrument.kind === 'fund'
+  const venue = segment === 'sh' ? 'XSHG' : segment === 'sz' ? 'XSHE' : 'BJSE'
+  return instrument.venue === venue && instrument.category === 'stocks' && instrument.kind !== 'fund'
+}
+
+export type SymbolFilter = {
+  category: Category
+  venues: string[]
+  quote: Quote | null
+  products: ProductType[]
+  /** A 股快捷筛选；不给是不限（只有 A 股语境里的搜索会设，见 SymbolSearch）。 */
+  segment?: CnSegment | null
+}
 export const emptyFilter = (): SymbolFilter => ({ category: 'all', venues: [], quote: null, products: [] })
 
 /** 已保存视图 = 一组预设筛选（OpenMarket 的 Hyperliquid / 芝商所 CME 等）。A 股、港股、美股也是视图，不单开页签。 */

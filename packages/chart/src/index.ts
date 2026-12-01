@@ -2,6 +2,8 @@
 // 公开出口：包外只从这里引入（门禁里由 dependency-cruiser 把关）。
 
 export { createChart } from './api/create-chart'
+/** 单击 / 双击事件里 hovered 以它开头就是点中了成交箭头，后面是 FillMarker.id。 */
+export { FILL_MARKER_HIT } from './primitives/fill-markers'
 export type { ChartApi, SeriesApi, SeriesDataApi } from './api/chart-api'
 export {
   attachDatafeed,
@@ -25,7 +27,7 @@ export {
 } from './data/datafeed'
 export { attachBidAsk } from './data/attach-bid-ask'
 export { OrderBook } from './data/order-book'
-export { tradeBars, type BarProgress, type TradeBarRule, type TradeBars } from './data/trade-bars'
+export { tradeBars, type BarProgress, type TradeBarOptions, type TradeBarRule, type TradeBars } from './data/trade-bars'
 export { heikinAshi, inferPrecision, type UpdateKind } from './model/bars'
 export { formatAxisPrice, formatValue } from './model/format'
 export {
@@ -85,6 +87,10 @@ export {
   type LegendBox,
   type ChartRegion,
   type FillMarker,
+  type MarkInfo,
+  type SeriesMarker,
+  type SeriesMarkerPosition,
+  type SeriesMarkerShape,
   type TradeLink,
   type CrosshairEvent,
   type CrosshairMode,
@@ -201,6 +207,7 @@ export type {
   PrimitiveHost,
   PrimitiveLayer,
   PrimitiveScope,
+  StudyShapeBox,
 } from './primitives/primitive'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'

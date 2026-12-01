@@ -11,11 +11,9 @@ import {
   type AccountOrder,
   type AccountPosition,
   type AccountState,
-  type Capability,
-  textOf,
-  type Message,
-  type Text,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/account'
+import { type Capability } from '@katanaview/market/wire/protocol'
+import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { VaultError, type SecretVault, type VaultStatus } from '../../../secrets/vault.ts'
 import {
   createConnectionStore,
@@ -53,7 +51,7 @@ import {
 import type { OkxPrivateStream } from './stream.ts'
 import type { OkxTradeRest } from '../trade/rest.ts'
 import type { OkxAlgoPushRaw, OkxPrivatePush } from './types.ts'
-import type { ReportedAlgo } from '@katanaview/execution'
+import type { ExchangeIdentity, ReportedAlgo, ReportedFill, ReportedOrder } from '@katanaview/execution'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
 // 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接（多账户并行接入是以后的事）。
@@ -279,7 +277,21 @@ export type OkxAccountManagerOptions = {
   log?: (message: string) => void
   /** 品种目录（ref → 面值等）：台账回报把张数换成基础币要用；读不到目录这一次就不报（不猜单位）。 */
   metas?: () => Promise<MetaByRef>
+  /** 括号单认腿前查 order-algo 的那一次请求的超时（毫秒）；不给就是 SIDE_LOOKUP_TIMEOUT_MS。测试里缩短用，别的请求不受它影响。 */
+  sideLookupTimeoutMs?: number
 }
+
+/**
+ * 括号单认腿前查 order-algo（GET /api/v5/trade/order-algo）的超时：5 秒（#2344）。只管这一次请求，下单、读账户等别的 REST 仍用 account/rest.ts 的 DEFAULT_TIMEOUT_MS（15 秒）。
+ * 依据（没有模拟盘账户可用，下面是公开接口的往返耗时，**待核对**；测量方法、样本、分位见 #2344 与对应 PR）：
+ * - 实测 GET https://www.okx.com/api/v5/public/time 的往返耗时（本机直连，2026-11-25 两个时段各 250 个，每次间隔 300 毫秒，低于它每 2 秒 10 次的限频）。
+ *   每次新建连接（TCP 与 TLS 握手都算）：p50 163–164、p95 180–182、p99 194–227、最大 257–273 毫秒；复用连接：p50 128–129、p95 135–138、p99 175–182、最大 232–347 毫秒；1000 个样本没有失败、没有 429。
+ * - 认腿查询是私有接口，比公开接口多验签与查库，服务端耗时没有测到（要模拟盘账户）。OKX 文档（2026-11-25 读）给了这个接口的限频（每 2 秒 20 次），没有给服务端耗时或超时数值，只有错误码 50004「API endpoint request timeout」。
+ * - 推导：5 秒 = 3 秒 + 2 秒。3 秒是 TCP 的 SYN 连丢两次要等的时间（RFC 6298 的初始重传超时 1 秒，再翻倍一次，累计 3 秒）；2 秒是实测最大的 0.35 秒加上服务端处理的余量（未测）。
+ *   约是实测 p99 最大值（0.23 秒）的 22 倍；小于 REST 通用的 15 秒，这个数才起作用。
+ * - 偏长不偏短：超时以后退回按成交价认腿，台账不许事后改已结束的委托，认反了没法纠正；等得久的代价只是这一张触发单的回报晚几秒进台账（别的委托的回报不等它）。
+ */
+const SIDE_LOOKUP_TIMEOUT_MS = 5_000
 
 const FILL_PAGE = 100
 const FILL_PAGES = 5
@@ -304,6 +316,7 @@ const TRADING_READ_ONLY: Message = /*i18n*/ {
 export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxAccountManager {
   const { vault } = options
   const now = options.now ?? (() => Date.now())
+  const sideLookupTimeoutMs = options.sideLookupTimeoutMs ?? SIDE_LOOKUP_TIMEOUT_MS
   const retryMs = options.retryMs ?? ((failures) => Math.min(1000 * 2 ** failures, 30_000))
   const log = options.log ?? ((message) => console.error(`[okx-account] ${message}`))
   const store = createConnectionStore(vault)
@@ -331,14 +344,20 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
   // 换算要等品种目录，所以回报排成一条队（快照、增量不乱序）；等的这段里通道断了或换了会话的，这一条作废。
   let reportChain: Promise<void> = Promise.resolve()
-  const reportLater = (write: (sink: ExchangeLedgerSink, metas: MetaByRef) => void) => {
+  // 括号单的止盈止损共用一个算法单客户端号，触发的是哪一边：推送的 actualSide 没到时查 GET /trade/order-algo（#2341）。
+  // 只缓存两样：查到了的 tp / sl，和还在进行中的请求（同一个号同时只查一次）。查失败、查不到不缓存：这个号下一次有回报时再查。
+  // 换会话时清掉。
+  const sideLookups = new Map<string, Promise<'tp' | 'sl' | null>>()
+  // 扣着等查询的触发单回报：号 → 这个号最近一条扣着的回报写完的时刻。同一个号内部按到达次序，别的号和别的回报不等它。
+  const heldBy = new Map<string, Promise<void>>()
+  const reportLater = (write: (sink: ExchangeLedgerSink, metas: MetaByRef) => void | Promise<void>) => {
     const at = generation
     reportChain = reportChain.then(async () => {
       if (!ledgerSink || !options.metas) return
       try {
         const metas = await options.metas()
         if (at !== generation || link !== 'live') return
-        write(ledgerSink, metas)
+        await write(ledgerSink, metas)
       } catch (error) {
         options.log?.(
           `OKX 账户回报没写进台账（读不到品种目录）：${error instanceof Error ? error.message : String(error)}`,
@@ -352,7 +371,21 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (!ledgerSink || !config) return
     reported = { uid: config.uid, env: 'demo', hedge: isHedge(config) }
     const snapshotState = state
-    reportLater((sink, metas) => sink.snapshot(identityOf(config.uid, 'demo'), snapshotOf(snapshotState, metas, now())))
+    const session = generation
+    reportLater(async (sink, metas) => {
+      const identity = identityOf(config.uid, 'demo')
+      const data = snapshotOf(snapshotState, metas, now())
+      // 前面扣着的触发单回报先写完，快照不越过它们。
+      // 已知限制：快照写入排在这条回报队列里，下面按号串行去查 order-algo，最坏情况是每个待认腿的号最多等一次 REST 超时（15 秒），
+      // 而且只发生在连上和重连时；这次不拆，专门的数值与拆法待测量，见 #2344。
+      await Promise.all(heldBy.values())
+      // 断线期间触发了、orders-algo 的推送也丢了：快照里的触发单一样要先知道触发的是哪一边，再写（#2341）
+      const keys = await sink.unresolvedSides(identity, data)
+      if (keys.length > 0) await settleSides(sink, identity, keys, data.hedge, pricedIn(data.orders, data.fills))
+      // 查的这段里通道断了或换了会话的，这一条作废
+      if (session !== generation || link !== 'live') return
+      sink.snapshot(identity, data)
+    })
   }
 
   let stopSession: (() => void) | null = null
@@ -735,18 +768,26 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   function reportAlgos(rows: readonly OkxAlgoPushRaw[]) {
     const config = state.config
     if (!ledgerSink || !config) return
-    const algos: ReportedAlgo[] = rows.flatMap((row) =>
-      row.algoClOrdId && (row.state === 'canceled' || row.state === 'order_failed' || row.state === 'partially_failed')
-        ? [
-            {
-              clientId: row.algoClOrdId,
-              state: row.state === 'canceled' ? ('canceled' as const) : ('rejected' as const),
-              at: Number(row.uTime) || Date.now(),
-              note: algoNote(row.state),
-            },
-          ]
-        : [],
-    )
+    const algos: ReportedAlgo[] = rows.flatMap((row): ReportedAlgo[] => {
+      if (!row.algoClOrdId) return []
+      const at = Number(row.uTime) || Date.now()
+      if (row.state === 'canceled' || row.state === 'order_failed' || row.state === 'partially_failed')
+        return [
+          {
+            clientId: row.algoClOrdId,
+            state: row.state === 'canceled' ? 'canceled' : 'rejected',
+            at,
+            note: algoNote(row.state),
+          },
+        ]
+      // 触发了、并说明触发的是止盈还是止损：括号单的止盈止损共用一个客户端号，台账靠它认触发出来的单是哪一张
+      if (
+        (row.state === 'effective' || row.state === 'partially_effective') &&
+        (row.actualSide === 'tp' || row.actualSide === 'sl')
+      )
+        return [{ clientId: row.algoClOrdId, state: 'triggered', at, side: row.actualSide }]
+      return []
+    })
     if (algos.length === 0) return
     const hedge = isHedge(config)
     reportLater((sink) =>
@@ -764,15 +805,144 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const balances = events.some((event) => event.type === 'balances') ? reportedBalances(state) : null
     if (orders.length === 0 && fills.length === 0 && !balances) return
     const hedge = isHedge(config)
-    reportLater((sink, metas) =>
-      sink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, hedge, metas, balances)),
-    )
+    const session = generation
+    reportLater(async (sink, metas) => {
+      const identity = identityOf(config.uid, 'demo')
+      const increment = incrementOf(orders, fills, hedge, metas, balances)
+      // 括号单触发出来的单要先知道触发的是止盈还是止损：推送里没有 actualSide 就先去查（#2341）。
+      // 只扣住这几个号的触发单回报；别的委托、成交、余额照常先写，查询慢或挂住也不挡它们。
+      const unresolved = new Set(await sink.unresolvedSides(identity, increment))
+      // 同一个号前面还有扣着的回报没写完：这条也跟着扣，不能越过它
+      const held = (id: string | null | undefined): id is string => !!id && (unresolved.has(id) || heldBy.has(id))
+      const heldOrders = increment.orders.filter((item) => held(item.clientId))
+      const keyOfExchange = new Map(heldOrders.map((item) => [item.exchangeOrderId, item.clientId!]))
+      const keyOfFill = (item: ReportedFill): string | undefined => {
+        if (held(item.clientId)) return item.clientId
+        return item.exchangeOrderId ? keyOfExchange.get(item.exchangeOrderId) : undefined
+      }
+      const heldFills = increment.fills.filter((item) => keyOfFill(item) !== undefined)
+      if (heldOrders.length === 0 && heldFills.length === 0) {
+        sink.update(identity, increment)
+        return
+      }
+      const free = {
+        ...increment,
+        orders: increment.orders.filter((item) => !heldOrders.includes(item)),
+        fills: increment.fills.filter((item) => !heldFills.includes(item)),
+      }
+      if (free.orders.length > 0 || free.fills.length > 0 || free.balances) sink.update(identity, free)
+      const parts = new Map<string, { orders: ReportedOrder[]; fills: ReportedFill[] }>()
+      const partOf = (key: string) => parts.get(key) ?? parts.set(key, { orders: [], fills: [] }).get(key)!
+      for (const item of heldOrders) partOf(item.clientId!).orders.push(item)
+      for (const item of heldFills) partOf(keyOfFill(item)!).fills.push(item)
+      for (const [key, part] of parts) holdAndWrite(sink, identity, key, part, hedge, session)
+    })
+  }
+
+  /** 这一批回报里，号 key 的触发单带没带成交价（带了，查不到触发边时台账才有价格可以退而求其次）。 */
+  function pricedIn(orders: readonly ReportedOrder[], fills: readonly ReportedFill[]) {
+    return (key: string): boolean =>
+      orders.some((item) => item.clientId === key && item.avgPrice !== null) ||
+      fills.some((item) => item.clientId === key)
+  }
+
+  /** 扣住一个号的触发单回报：排在这个号前一条扣着的后面，查完触发边再写；别的号不等它。 */
+  function holdAndWrite(
+    sink: ExchangeLedgerSink,
+    identity: ExchangeIdentity,
+    key: string,
+    part: { orders: ReportedOrder[]; fills: ReportedFill[] },
+    hedge: boolean,
+    session: number,
+  ) {
+    const previous = heldBy.get(key) ?? Promise.resolve()
+    const task: Promise<void> = previous.then(async () => {
+      try {
+        if (session !== generation || link !== 'live') return
+        // 前一条扣着的已经查到、结论在台账里了就不再查
+        if ((await sink.unresolvedSides(identity, part)).includes(key))
+          await settleSides(sink, identity, [key], hedge, pricedIn(part.orders, part.fills))
+        // 查的这段里通道断了或换了会话的，这一条作废
+        if (session !== generation || link !== 'live') return
+        sink.update(identity, { ...part, hedge, balances: null })
+      } catch (error) {
+        log(`括号单 ${key} 的触发单回报没写进台账：${error instanceof Error ? error.message : String(error)}`)
+      } finally {
+        if (heldBy.get(key) === task) heldBy.delete(key)
+      }
+    })
+    heldBy.set(key, task)
+  }
+
+  /**
+   * 查 order-algo 看括号单触发的是哪一边。
+   * 查询的上限 = SIDE_LOOKUP_TIMEOUT_MS（5 秒，依据在它上面的注释），小于 account/rest.ts 的 DEFAULT_TIMEOUT_MS（15 秒，别的 REST 请求用的）；超时按失败处理：退回按成交价认，并记日志。
+   * 查询次数没有人为上限，但有自然上限：认到腿（legClaims 有结论）以后 unresolvedSides 不再返回这个号，不会再查；
+   * 所以一张触发单最多查到它第一条带价格的回报为止（带价格的回报认得出腿，没有价格的回报写不进台账、也不留结论，才会再来问）。
+   */
+  function lookupSide(clientId: string, rest: OkxTradeRest | null): Promise<'tp' | 'sl' | null> {
+    const cached = sideLookups.get(clientId)
+    if (cached) return cached
+    const run = (async (): Promise<'tp' | 'sl' | null> => {
+      if (!rest) {
+        log(`括号单 ${clientId} 触发了、推送里没带 actualSide，这个账户通道没有交易接口，没法查 order-algo`)
+        return null
+      }
+      try {
+        const outcome = await rest.algoOrder({ algoClOrdId: clientId }, { timeoutMs: sideLookupTimeoutMs })
+        if (outcome.kind !== 'ok') {
+          log(`查 order-algo（${clientId}）失败：${outcome.message}`)
+          return null
+        }
+        const side = outcome.data?.actualSide
+        if (side === 'tp' || side === 'sl') return side
+        log(
+          outcome.data
+            ? `order-algo（${clientId}）的响应里没有可用的 actualSide（${JSON.stringify(side ?? null)}）`
+            : `order-algo 查不到 ${clientId}`,
+        )
+        return null
+      } catch (error) {
+        log(`查 order-algo（${clientId}）出错：${error instanceof Error ? error.message : String(error)}`)
+        return null
+      }
+    })()
+    sideLookups.set(clientId, run)
+    // 查到了的留着；查不到、失败的不留（这个号下一次有回报时再查）；还在进行中的由这一项去重
+    void run.then((side) => {
+      if (side === null && sideLookups.get(clientId) === run) sideLookups.delete(clientId)
+    })
+    return run
+  }
+
+  /**
+   * 去 order-algo 查这几个号触发的是哪一边，查到的以 triggered 先报进台账。一个一个查，不并发。
+   * 查不到的不在这里认：回报照常写，台账按成交价认；这一批带着成交价时记一条日志。
+   */
+  async function settleSides(
+    sink: ExchangeLedgerSink,
+    identity: ExchangeIdentity,
+    keys: readonly string[],
+    hedge: boolean,
+    priced: (key: string) => boolean,
+  ) {
+    const rest = trade
+    const algos: ReportedAlgo[] = []
+    for (const clientId of keys) {
+      const side = await lookupSide(clientId, rest)
+      if (side) algos.push({ clientId, state: 'triggered', at: now(), side })
+      else if (priced(clientId))
+        log(`括号单 ${clientId} 的回报带着成交价，这一次查 order-algo 仍没拿到触发的是哪一边：按成交价认`)
+    }
+    if (algos.length > 0) sink.update(identity, { algos, orders: [], fills: [], hedge, balances: null })
   }
 
   function endSession() {
     reportLink('disconnected')
     reported = null
     generation += 1
+    sideLookups.clear()
+    heldBy.clear()
     stopSession?.()
     stopSession = null
     trade = null

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseFrame, pickBase } from '@katanaview/market'
+import { contractSize } from '@katanaview/market/instruments'
+import { parseFrame } from '@katanaview/market/frames'
+import { pickBase } from '@katanaview/market/resample-feed'
 import { describe, expect, it } from 'vite-plus/test'
 import { baseAmount, NATIVE_BARS, NATIVE_FRAMES, toBar, toInstrument, toQuote, toTrade } from './mapping.ts'
 import type { OkxInstrument } from './types.ts'
@@ -51,11 +53,63 @@ describe('toInstrument', () => {
     expect(instrument).toMatchObject({ code: 'BTCUSDT.P', product: 'perp', base: 'BTC', quote: 'USDT', qtyStep: 0.01 })
     expect(instrument.minQty).toBe(0.03)
     // 下单面板的「张」按它换算（#1757 审查：写死 1 会让下单量放大 1 / ctVal 倍）
-    expect(instrument.contractMultiplier).toBe(0.01)
+    expect(instrument).toMatchObject({ contractMultiplier: 1, unitOfMeasureQty: 0.01, unitOfMeasure: 'BTC' })
+    expect(contractSize(instrument)).toBe(0.01)
+  })
+
+  // 取值：主会话 2026-11-15 读自 OKX 公开接口 /api/v5/public/instruments?instType=SWAP：BTC-USDT-SWAP ctVal "0.01"、ctValCcy BTC、ctMult "1"、ctType linear；
+  // ETH-USDT-SWAP ctVal "0.1"、ctValCcy ETH、ctMult "1"。
+  it('ETH 永续：每张 0.1 ETH；乘数仍是整数 1，小数面值不进 contract_multiplier', () => {
+    const swap = {
+      instType: 'SWAP',
+      instId: 'ETH-USDT-SWAP',
+      uly: 'ETH-USDT',
+      settleCcy: 'USDT',
+      ctVal: '0.1',
+      ctValCcy: 'ETH',
+      ctMult: '1',
+    }
+    const { instrument } = toInstrument(raw(swap))!
+    expect(instrument).toMatchObject({ contractMultiplier: 1, unitOfMeasureQty: 0.1, unitOfMeasure: 'ETH' })
+    expect(Number.isInteger(instrument.contractMultiplier)).toBe(true)
+    expect(contractSize(instrument)).toBe(0.1)
+  })
+
+  it('contract_multiplier 取接口的 ctMult（整数）；不是正整数的不接', () => {
+    const swap = {
+      instType: 'SWAP',
+      instId: 'BTC-USDT-SWAP',
+      uly: 'BTC-USDT',
+      settleCcy: 'USDT',
+      ctVal: '0.01',
+      ctValCcy: 'BTC',
+    } as const
+    const ok = toInstrument(raw({ ...swap, ctMult: '10' }))!.instrument
+    expect(ok.contractMultiplier).toBe(10)
+    expect(contractSize(ok)).toBe(0.1)
+    expect(toInstrument(raw({ ...swap, ctMult: '0.5' }))).toBeNull()
+    expect(toInstrument(raw({ ...swap, ctMult: '0' }))).toBeNull()
+    expect(toInstrument(raw({ ...swap }))!.instrument.contractMultiplier).toBe(1)
+  })
+
+  it('反向合约一张折多少币随价格变：不填合约大小', () => {
+    const { instrument } = toInstrument(
+      raw({
+        instType: 'SWAP',
+        instId: 'BTC-USD-SWAP',
+        uly: 'BTC-USD',
+        settleCcy: 'BTC',
+        ctVal: '100',
+        ctValCcy: 'USD',
+      }),
+    )!
+    expect(instrument.contractMultiplier).toBeUndefined()
+    expect(instrument.unitOfMeasureQty).toBeUndefined()
   })
 
   it('现货没有合约乘数', () => {
     expect(toInstrument(raw({}))?.instrument.contractMultiplier).toBeUndefined()
+    expect(toInstrument(raw({}))?.instrument.unitOfMeasureQty).toBeUndefined()
   })
 
   it('不接的：已暂停、没有面值、面值币种对不上、不是现货 / 永续', () => {

@@ -7,7 +7,10 @@ import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
 import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
-import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
+import { packTools, parsePackToolKey } from '../analysis/pack-tools'
+import { packsStore } from '../connections/packs'
+import { withPackTools } from '../panels/pack-catalog'
+import { CATALOG, CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import { sourceText } from '../panels/kit/label-text'
 import type { AlertAction } from '@katanaview/alerts'
@@ -16,15 +19,17 @@ import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
 import type { WatchlistAction } from '../panels/kit/watchlists'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
+import { EMPTY_BOARD, summarizeBoard } from '../panels/kit/whiteboard-model'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
+import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/split-tree'
 import { DROP_ZONES, isDropZone } from '../workspace/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
-import { datasetTrust } from '../connections/agent-trust'
+import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent-trust'
 import { listDatasets, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 
@@ -40,6 +45,8 @@ import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 export type AgentLogTarget =
   | { widgetId: string; action: PanelAction }
   | { addPanel: true; action: { type: string } }
+  /** 面板本身的动作（关掉它），不是 PanelAction。 */
+  | { panel: string; action: { type: string } }
   | { workspace: string; action: { type: string } }
   | { watchlists: true; action: WatchlistAction }
   | { symbolFavorites: true; action: SymbolFavoriteAction }
@@ -72,19 +79,21 @@ export function describeEntry(entry: AgentLogEntry, name: string): string {
   const target =
     'widgetId' in entry
       ? `面板 ${entry.widgetId}`
-      : 'addPanel' in entry
-        ? '新面板'
-        : 'workspace' in entry
-          ? `工作区 ${entry.workspace}`
-          : 'watchlists' in entry
-            ? '自选列表'
-            : 'symbolFavorites' in entry
-              ? '品种收藏'
-              : 'ledger' in entry
-                ? '交易台账'
-                : 'execution' in entry
-                  ? '交易'
-                  : '价格提醒'
+      : 'panel' in entry
+        ? `面板 ${entry.panel}`
+        : 'addPanel' in entry
+          ? '新面板'
+          : 'workspace' in entry
+            ? `工作区 ${entry.workspace}`
+            : 'watchlists' in entry
+              ? '自选列表'
+              : 'symbolFavorites' in entry
+                ? '品种收藏'
+                : 'ledger' in entry
+                  ? '交易台账'
+                  : 'execution' in entry
+                    ? '交易'
+                    : '价格提醒'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
   const how = entry.approved ? '（人已确认）' : entry.trial ? '（试穿）' : ''
   return `Agent ${name} ${target} ${entry.action.type}${how}：${outcome}`
@@ -112,8 +121,11 @@ export const PLATFORM: ReadTrust = { trust: 'platform' }
 export type ReadSpec<A extends unknown[], R> = {
   kind: 'read'
   resource: Resource
-  trust: ReadTrust | ((...args: A) => ReadTrust)
+  /** 读之前判：给了函数就按这次的上下文与参数算（读数据集按编号，读工作台按读到的面板，#1272）。 */
+  trust: ReadTrust | ((ctx: OpContext, ...args: A) => ReadTrust)
   run: (ctx: OpContext, ...args: A) => R
+  /** 给模型看的参数说明（英文，进自带助手与 MCP 的工具说明）：没写的只说「按顺序传位置参数」。 */
+  hint?: string
 }
 
 /** 只和这个 Agent 自己有关的读（自己的记录、自己的待确认、自己的权限）：不归任何资源，永远允许。 */
@@ -149,7 +161,8 @@ const read = <A extends unknown[], R>(
   resource: Resource,
   trust: ReadSpec<A, R>['trust'],
   run: ReadSpec<A, R>['run'],
-): ReadSpec<A, R> => ({ kind: 'read', resource, trust, run })
+  hint?: string,
+): ReadSpec<A, R> => ({ kind: 'read', resource, trust, run, ...(hint === undefined ? {} : { hint }) })
 const own = <A extends unknown[], R>(run: OwnSpec<A, R>['run']): OwnSpec<A, R> => ({ kind: 'own', run })
 // 资源保留成字面量：句柄的类型据此知道哪些调用会回「试穿」（只有 panels）。显式写了类型参数的调用要把资源也写上。
 const write = <A extends unknown[], R, Res extends Resource = Resource>(
@@ -158,6 +171,21 @@ const write = <A extends unknown[], R, Res extends Resource = Resource>(
   kind: 'write',
   ...spec,
 })
+
+/**
+ * 分析组件的定义是不是外部文字（#1272）：设置里 authored 的那几项（分析工具的定义）写了东西，而这个面板带着 Agent 的标记、
+ * 人还没核对（#712）。人在本机写的、人核对过的算平台的。导入的定义也该算外部的，等有了导入路径（定义上能看出是导入的）再加在这里。
+ */
+function externalDefinition(widget: PanelInstance): boolean {
+  if (!widget.origin || widget.verified !== false) return false
+  return specFor(widget.kind).fields.some((field) => {
+    const value = widget.config.settings[field.key]
+    return field.authored === true && value !== undefined && value !== ''
+  })
+}
+/** 读回的这些面板里只要有一个的定义是外部文字，这次读就按 external 记（来源「分析工具定义」）。 */
+const definitionsTrust = (widgets: readonly PanelInstance[]): ReadTrust =>
+  widgets.some(externalDefinition) ? { trust: 'external', source: ANALYSIS_DEFINITIONS } : PLATFORM
 
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   const spec = specFor(widget.kind)
@@ -188,20 +216,28 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   }
 }
 
-const flattenCatalog = (
+const packToolLabel = (tool: string | undefined): string | null => {
+  const parsed = parsePackToolKey(tool)
+  return parsed ? `${parsed.pack}/${parsed.id}` : null
+}
+
+export const flattenCatalog = (
   entries: readonly CatalogEntry[],
   path: string[] = [],
-): { kind: string; name: string; path: string[]; built: boolean; tool?: string }[] =>
+): { kind: string; name: string; path: string[]; built: boolean; tool?: string; source?: string }[] =>
   entries.flatMap((entry) =>
     entry.type === 'item'
       ? [
           {
             kind: entry.item.kind,
-            name: entry.item.name,
+            // 扩展来源的工具名是包作者写的自由文字，不交给 Agent（提示注入口，#2087 审阅 4）：只给「包/工具 id」（有格式校验），
+            // 来源写在 source 里。
+            name: packToolLabel(entry.item.tool) ?? entry.item.name,
             path,
             built: isBuilt(entry.item.kind),
             // 内置分析工具的入口：kind 是 analysis，加完面板把设置 tool 设成它。
             ...(entry.item.tool ? { tool: entry.item.tool } : {}),
+            ...(packToolLabel(entry.item.tool) ? { source: 'extension' } : {}),
           },
         ]
       : entry.type === 'group'
@@ -251,6 +287,8 @@ function panelActionText(action: PanelAction): string {
       const name = action.name ?? ''
       return name ? t`模板 ${op} ${name}` : t`模板 ${op}`
     }
+    case 'whiteboard':
+      return t`白板：提建议`
     case 'tool': {
       const { id } = action
       return action.hidden ? t`隐藏工具 ${id}` : t`显示工具 ${id}`
@@ -323,31 +361,50 @@ const sourceField = (field: FieldSpec): FieldSpec => {
     : { ...field, ...text }
 }
 
+// 数据集两个工具的说明（英文，给模型看；进工具表的 description，自带助手与 MCP 共用）。引用的规矩写在这里是因为模型只看得到工具说明，
+// 看不到我们的文档；系统提示里也有同一条（packages/service/src/chat/，只描述状态与依据，不给买卖指令）。
+const DATASETS_LIST_HINT =
+  'Takes no arguments. Lists the datasets KATANA can read (A-share limit-up pools, ladder, sentiment, boards, dragon-tiger list and so on): id, name, fields with units, params as JSON Schema, origin and trust. Call it before datasets_read when you do not know the exact dataset id or its params.'
+const DATASETS_READ_HINT =
+  'Arguments: [datasetId, params?]. Reads one dataset table, for example args ["cn.ladder", {"date":"2026-11-26"}]; params follow the schema from datasets_list. The result carries the dataset id, name, source (provider, fallback), origin, asOf and availableAt (UTC milliseconds, zone gives the display time zone) and the rows (rowCount of totalRows; when truncated it says how many rows are left out). Always name the dataset id, the source and the data time when you answer from it. Never make up a number that is not in the rows. If ok is false, say the data could not be read and why.'
+
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
-  describe: read('state', PLATFORM, ({ controller, visible }) => {
-    const state = controller.store.state.workspace
-    const active = visible(state.activeWorkspaceId) ? state.activeWorkspaceId : null
-    return {
-      activeWorkspaceId: active,
-      workspaces: state.workspaces
-        .filter((workspace) => visible(workspace.id))
-        .map((workspace) => ({
-          id: workspace.id,
-          name: displayName(workspace),
-          market: workspace.market,
-          sync: workspace.sync,
-          focusedPaneId: workspace.layout.focusedPaneId,
-          panes: workspace.layout.panes.map((pane) => ({
-            id: pane.id,
-            activeWidgetId: pane.widgets[pane.activeWidgetIndex]?.id ?? null,
-            widgets: pane.widgets.map((widget) => describeWidget(controller, widget)),
+  describe: read(
+    'state',
+    ({ controller, visible }) =>
+      definitionsTrust(
+        controller.store.state.workspace.workspaces
+          .filter((workspace) => visible(workspace.id))
+          .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets)),
+      ),
+    ({ controller, visible }) => {
+      const state = controller.store.state.workspace
+      const active = visible(state.activeWorkspaceId) ? state.activeWorkspaceId : null
+      return {
+        activeWorkspaceId: active,
+        workspaces: state.workspaces
+          .filter((workspace) => visible(workspace.id))
+          .map((workspace) => ({
+            id: workspace.id,
+            name: displayName(workspace),
+            market: workspace.market,
+            sync: workspace.sync,
+            focusedPaneId: workspace.layout.focusedPaneId,
+            maximizedPaneId: workspace.layout.maximizedPaneId,
+            panes: workspace.layout.panes.map((pane) => ({
+              id: pane.id,
+              activeWidgetId: pane.widgets[pane.activeWidgetIndex]?.id ?? null,
+              widgets: pane.widgets.map((widget) => describeWidget(controller, widget)),
+            })),
           })),
-        })),
-    }
-  }),
+      }
+    },
+  ),
   /** 新面板目录（按市场裁剪后），path 是菜单路径。 */
-  catalog: read('state', PLATFORM, (_ctx, market: MarketScope = 'all') => flattenCatalog(catalogFor(market))),
+  catalog: read('state', PLATFORM, (_ctx, market: MarketScope = 'all') =>
+    flattenCatalog(catalogFor(market, withPackTools(CATALOG, packTools()))),
+  ),
   /** 某类面板可改的东西：设置字段、列、工具条。 */
   schema: read('state', PLATFORM, (_ctx, kind: string) => {
     if (!isPanelKind(kind)) return null
@@ -366,9 +423,33 @@ export const OPS = {
       })),
     }
   }),
-  widget: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
+  widget: read(
+    'state',
+    ({ controller, visible }, widgetId: string) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return definitionsTrust(found && visible(found.workspace.id) ? [found.widget] : [])
+    },
+    ({ controller, visible }, widgetId: string) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return found && visible(found.workspace.id) ? describeWidget(controller, found.widget) : null
+    },
+  ),
+  /**
+   * 研究白板的内容（精简 JSON：元素类型、文字、位置、连线关系，加上还没人接受的建议）。不是白板面板或范围外返回 null。
+   * 改白板只有一条路：exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })，人接受后才生效。
+   */
+  whiteboard: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
     const found = findWidget(controller.store.state.workspace, widgetId)
-    return found && visible(found.workspace.id) ? describeWidget(controller, found.widget) : null
+    return found && found.widget.kind === 'whiteboard' && visible(found.workspace.id)
+      ? summarizeBoard(found.widget.board)
+      : null
+  }),
+  /** 研究白板的截图（PNG 的 data URL，含建议态元素）；不是白板面板或范围外返回 null。 */
+  whiteboardImage: read('state', PLATFORM, async ({ controller, visible }, widgetId: string) => {
+    const found = findWidget(controller.store.state.workspace, widgetId)
+    if (!found || found.widget.kind !== 'whiteboard' || !visible(found.workspace.id)) return null
+    const { exportBoardImage } = await import('../panels/whiteboard/whiteboard-convert')
+    return exportBoardImage(found.widget.board ?? EMPTY_BOARD)
   }),
   /** 自选列表（跟账户走，所有工作区共用一份）。 */
   watchlists: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.watchlists)),
@@ -409,15 +490,65 @@ export const OPS = {
         : Promise.resolve(null),
     ),
   },
-  /** 本机服务提供的数据集（#713）：编号、名字、字段、参数、trust。external 的读了以后，这个 Agent 之后的改动一律先问（到刷新页面为止）。 */
-  datasets: read('state', PLATFORM, () => listDatasets()),
-  /** 取一张数据集的表；external 的整张表包在分隔里给（content），platform 的给 rows。调用就算读过，不管取没取到。 */
-  dataset: read(
-    'state',
-    (id: string): ReadTrust =>
-      datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
-    ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
-  ),
+  /**
+   * 扩展包（#2058，决策记录 0055）：只读两个调用，装与卸载只有人能点（会动本机进程与网络权限）。
+   * 只回有校验的结构字段（包名、版本、状态、权限、每类登记的项 id），不回包作者写的自由文字（出错原因、说明），
+   * 所以按平台内容算，不触发「读过外部内容」的收紧。
+   */
+  packs: {
+    /** 列扩展：每个包的名字、版本、来源（内置或装进来的）、状态、权限、每一类登记了几项。 */
+    list: read('state', PLATFORM, () => {
+      const view = packsStore.get().view
+      if (!view) return []
+      return view.packs.map((pack) => ({
+        id: pack.id,
+        version: pack.version,
+        source: pack.builtin ? 'builtin' : 'installed',
+        state: pack.state,
+        permissions: structuredClone(pack.permissions),
+        contributes: { ...pack.contributes },
+      }))
+    }),
+    /** 看扩展：一个包登记的每一类项的 id；没有这个包是 null。 */
+    get: read('state', PLATFORM, (_ctx, id: string) => {
+      const view = packsStore.get().view
+      const pack = view?.packs.find((entry) => entry.id === id)
+      if (!view || !pack) return null
+      const items: Record<string, string[]> = {}
+      for (const [category, list] of Object.entries(view.items)) {
+        const mine = list.filter((item) => item.pack === pack.id).map((item) => item.id)
+        if (mine.length > 0) items[category] = mine
+      }
+      return {
+        id: pack.id,
+        version: pack.version,
+        source: pack.builtin ? 'builtin' : 'installed',
+        state: pack.state,
+        markets: [...pack.markets],
+        permissions: structuredClone(pack.permissions),
+        items,
+      }
+    }),
+  },
+  /**
+   * 本机服务的数据集（#713、#2378）：一个通用的列表与一个通用的读，不按数据集各写一个（A 股的涨停池、梯队、情绪、板块、龙虎榜都从这里读）。
+   * 只读，资源归 state；自带助手与 MCP 的工具表由这张表生成，所以 datasets_list、datasets_read 两边自动都有（决策记录 0060）。
+   */
+  datasets: {
+    /** 能读的数据集：编号、名字、字段（含单位）、参数的 JSON Schema、来源、可信度与形状。 */
+    list: read('state', PLATFORM, () => listDatasets(), DATASETS_LIST_HINT),
+    /**
+     * 取一张数据集的表：返回带数据集编号、来源、数据时刻，行太多时截断并写明还有多少行；external 的整张表包在分隔里给（content），
+     * platform 的给 rows。调用就算读过，不管取没取到。
+     */
+    read: read(
+      'state',
+      (_ctx, id: string): ReadTrust =>
+        datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
+      ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
+      DATASETS_READ_HINT,
+    ),
+  },
 
   /** 这个 Agent 自己的操作记录（含被拒的、进待确认的）；日志面板里看得到所有 Agent 的。 */
   history: own(({ agent, since }) =>
@@ -538,6 +669,167 @@ export const OPS = {
         return { ok: false, message: `movePanel 要 { paneId, zone }，zone 是 ${DROP_ZONES.join(' / ')}` }
       return controller.movePanel(widgetId, target.paneId, zone)
     },
+  }),
+  /**
+   * 关掉一个面板（#2295，KatanaUI#107 差距表第 6 项，跟人点格子头部的「关闭」同一个动作）：格子里还有别的标签就只关它这个标签，
+   * 它是格子里唯一的面板就整格关掉（最后一格只清空、不删格子）。不先问「有改动，要关吗」：试穿时人点「还原」就回来。
+   */
+  closePanel: write<[widgetId: string], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, widgetId) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return { workspaces: found ? [found.workspace.id] : [] }
+    },
+    queue: (controller, widgetId) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      if (!found) return null
+      const where = t`${panelName(found.widget.kind)}（${displayName(found.workspace)}）`
+      return { summary: t`关掉${where}` }
+    },
+    entry: (widgetId) => ({ panel: widgetId, action: { type: 'closePanel' } }),
+    run: ({ controller }, widgetId) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      const pane = found?.workspace.layout.panes.find((item) => item.widgets.some((widget) => widget.id === widgetId))
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+      if (!found || !pane) return { ok: false, message: '面板不存在' }
+      const closed =
+        pane.widgets.length > 1
+          ? controller.closeWidgetTab(
+              found.workspace.id,
+              pane.id,
+              pane.widgets.findIndex((widget) => widget.id === widgetId),
+            )
+          : controller.closePane(found.workspace.id, pane.id)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+      return closed ? { ok: true } : { ok: false, message: '没有关掉' }
+    },
+  }),
+  /** 关掉一整格（连同格子里的全部标签；最后一格只清空）。paneId 是 describe() 里的格子 id，不写工作区就是当前工作区。 */
+  closePane: write<[paneId: string, target?: { workspaceId?: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, _paneId, target = {}) => ({
+      workspaces: [target.workspaceId ?? controller.activeWorkspace().id],
+    }),
+    queue: (controller, paneId, target = {}) => {
+      const workspace = workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)
+      return { summary: t`关掉工作区「${workspace}」的格子 ${paneId}` }
+    },
+    entry: (_paneId, target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'closePane' } }),
+    run: ({ controller }, paneId, target = {}) => {
+      const workspaceId = target.workspaceId ?? controller.activeWorkspace().id
+      return controller.closePane(workspaceId, paneId)
+        ? { ok: true }
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          { ok: false, message: '格子不存在，或已经是空的' }
+    },
+  }),
+  /**
+   * 最大化一格（跟人按 Alt+Enter、双击格子头部同一个动作）：paneId 是要最大化的格子，null 是还原。已经是那个样子就原样返回 ok。
+   * 不写工作区就是当前工作区。
+   */
+  maximizePane: write<[paneId: string | null, target?: { workspaceId?: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, _paneId, target = {}) => ({
+      workspaces: [target.workspaceId ?? controller.activeWorkspace().id],
+    }),
+    queue: (controller, paneId, target = {}) => {
+      const workspace = workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)
+      return {
+        summary:
+          paneId === null ? t`还原工作区「${workspace}」的最大化` : t`最大化工作区「${workspace}」的格子 ${paneId}`,
+      }
+    },
+    entry: (_paneId, target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'maximizePane' } }),
+    run: ({ controller }, paneId, target = {}) => {
+      const workspaceId = target.workspaceId ?? controller.activeWorkspace().id
+      const layout = controller.store.state.workspace.workspaces.find((item) => item.id === workspaceId)?.layout
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+      if (!layout) return { ok: false, message: '工作区不存在' }
+      if (layout.maximizedPaneId === paneId) return { ok: true }
+      if (paneId !== null && !layout.panes.some((pane) => pane.id === paneId))
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+        return { ok: false, message: `格子 ${paneId} 不存在` }
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+      if (layout.panes.length < 2) return { ok: false, message: '只有一格，没有可最大化的' }
+      // 控制器的是开关：还原就是对着现在最大化的那格再按一次。
+      return controller.maximizePane(workspaceId, paneId ?? layout.maximizedPaneId ?? '')
+        ? { ok: true }
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          { ok: false, message: '没有改成' }
+    },
+  }),
+  /**
+   * 套用多图排列预设（跟顶栏「布局」菜单同一个动作）：图表那块按预设分格，已有的图按顺序填进去，多的格子放空图。
+   * preset 是 `1`、`2-cols`、`4-grid` 这类 id（全部列在 docs/user/agent-interface.md，给错了回话里也列出来）。不写工作区就是当前工作区。
+   */
+  arrangeCharts: write<[preset: string, target?: { workspaceId?: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, _preset, target = {}) => ({
+      workspaces: [target.workspaceId ?? controller.activeWorkspace().id],
+    }),
+    // 预设不认识时不进待确认：直接执行就是原样退回、什么都不改。
+    queue: (controller, preset, target = {}) => {
+      if (!isLayoutPreset(preset)) return null
+      const workspace = workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)
+      return { summary: t`把工作区「${workspace}」的图表排成 ${preset}` }
+    },
+    entry: (_preset, target = {}) => ({
+      workspace: target.workspaceId ?? 'active',
+      action: { type: 'arrangeCharts' },
+    }),
+    run: ({ controller }, preset, target = {}) => {
+      if (!isLayoutPreset(preset))
+        return {
+          ok: false,
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          message: `没有预设 ${preset}；可用：${LAYOUT_PRESETS.map((item) => item.id).join(', ')}`,
+        }
+      const workspaceId = target.workspaceId ?? controller.activeWorkspace().id
+      return controller.applyLayoutPreset(workspaceId, preset)
+        ? { ok: true }
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          { ok: false, message: '放不下：格子或标签超过上限，或工作区不存在' }
+    },
+  }),
+  /**
+   * 恢复默认布局（跟工作区菜单、命令搜索的「恢复默认布局」同一个动作，#2278）：只换这个工作区的格子与面板，回到新建时的样子；
+   * 人在界面上点会先弹确认框，Agent 这边的确认就是「先问」的待确认或试穿（人点「还原」就回去）。不写工作区就是当前工作区。
+   * 来源不知道（空白新建、旧存档）或模板没了返回 `{ ok: false, message }`。
+   */
+  restoreLayout: write<[target?: { workspaceId?: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, target = {}) => ({ workspaces: [target.workspaceId ?? controller.activeWorkspace().id] }),
+    // 不能恢复时不进待确认：直接执行就是原样退回原因。
+    queue: (controller, target = {}) => {
+      const workspaceId = target.workspaceId ?? controller.activeWorkspace().id
+      if (controller.resetLayoutBlocker(workspaceId) !== null) return null
+      const workspace = workspaceName(controller, workspaceId)
+      return { summary: t`把工作区「${workspace}」恢复成默认布局` }
+    },
+    entry: (target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'restoreLayout' } }),
+    run: ({ controller }, target = {}) => controller.resetLayout(target.workspaceId ?? controller.activeWorkspace().id),
+  }),
+  /**
+   * 让这个窗口切到另一个工作区（跟人按 Ctrl+数字 同一条路：走路由，要拿到工作区的锁）。在另一个窗口里开着的不切。
+   * 拿锁是异步的，所以要切的时候回 Promise，拿不到锁回失败（PR #2298 审查）；已经在这个工作区里同步回失败
+   * （那时目标就是当前工作区，「先问」会走试穿，试穿要同步的结果）。
+   * 「先问」时进待确认，人接受才切（切走会结束当前工作区上的试穿）。
+   */
+  switchWorkspace: write<[workspaceId: string], ActionResult | Promise<ActionResult>, 'panels'>({
+    resource: 'panels',
+    target: (_controller, workspaceId) => ({ workspaces: [workspaceId] }),
+    // 工作区不存在时不进待确认：直接执行就是原样退回。
+    queue: (controller, workspaceId) => {
+      if (!controller.hasWorkspace(workspaceId)) return null
+      const workspace = workspaceName(controller, workspaceId)
+      return { summary: t`切到工作区「${workspace}」` }
+    },
+    entry: (workspaceId) => ({ workspace: workspaceId, action: { type: 'switchWorkspace' } }),
+    run: ({ controller }, workspaceId) =>
+      workspaceId === controller.activeWorkspace().id
+        ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+          { ok: false, message: '已经在这个工作区里' }
+        : controller.requestWorkspace(workspaceId),
   }),
   exec: write<[widgetId: string, action: PanelAction], ActionResult, 'panels'>({
     resource: 'panels',

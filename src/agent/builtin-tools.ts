@@ -3,6 +3,7 @@ import { agentKey, clampLevel, type AgentGrant, type Resource } from '../connect
 import type { BuiltinToolHost, BuiltinToolSpec } from '../connections/builtin-chat'
 import { OPS, type Spec, type SpecTree } from './ops'
 import type { KatanaAgentApi } from './bridge'
+import { MAX_RESULT_CHARS } from './result-limit'
 
 // 自带助手的工具（#1915 第二、三刀）：从 ops.ts 那张平台函数表生成。读（state、tradeRead）一直列给模型；
 // 写（panels、watch、ledgerWrite、orders）只在这个 Agent 的这项资源不是「拒绝」时才列（默认全拒，人在「连接 → Agent 权限」里按项开）。
@@ -27,15 +28,12 @@ function collect(tree: SpecTree, path: string[] = []): Tool[] {
 /** 模型的工具名只认 [A-Za-z0-9_-]：路径的点换成下划线（ledger.status → ledger_status）。 */
 const toolName = (path: readonly string[]) => path.join('_')
 
-/** 一次工具结果最多交回多少字：起步值（待定，没有实测）；服务收的请求体上限是 1 MiB，留够余量，超了截断并写明。 */
-export const MAX_RESULT_CHARS = 200_000
-
 const WRITE_NOTE =
   'This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person.'
 
 const specOf = (name: string, { path, spec }: Tool): BuiltinToolSpec => ({
   name,
-  description: `KATANA platform function ${path.join('.')} (${spec.kind === 'read' ? 'read-only' : 'write'}, resource ${spec.resource}). ${spec.kind === 'write' ? `${WRITE_NOTE} ` : ''}Pass its positional arguments, in order, as args.`,
+  description: `KATANA platform function ${path.join('.')} (${spec.kind === 'read' ? 'read-only' : 'write'}, resource ${spec.resource}). ${spec.kind === 'write' ? `${WRITE_NOTE} ` : ''}${spec.kind === 'read' && spec.hint ? `${spec.hint} ` : ''}Pass its positional arguments, in order, as args.`,
   inputSchema: {
     type: 'object',
     properties: { args: { type: 'array', items: {}, description: 'Positional arguments of the function, in order' } },
@@ -63,11 +61,12 @@ export function builtinToolHost(
         )
         .map(([name, tool]) => specOf(name, tool))
     },
-    async run(agent, name, args, options) {
+    allSpecs: () => [...tools].map(([name, tool]) => specOf(name, tool)),
+    async run(caller, name, args, options) {
       const tool = tools.get(name)
       if (!tool) return { text: `unknown tool: ${name}`, isError: true }
-      // 身份名是 <供应商>/<模型>：授权键 builtin:<名字>。
-      const handle = api.connect({ kind: 'builtin', name: agent }, options)
+      // 授权键 <kind>:<名字>：自带助手的名字是 <供应商>/<模型>，MCP 来的命令行 Agent 是令牌名。
+      const handle = api.connect({ kind: caller.kind, name: caller.name }, options)
       try {
         let node: unknown = handle
         for (const step of tool.path) node = (node as Record<string, unknown>)[step]

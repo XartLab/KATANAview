@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: 'Watchlist: section header rows now sit on a slightly lighter band, so they stand apart from instrument rows; hovering a header lightens it the same way as a row.'
+time: 2026-11-15T20:40:29Z

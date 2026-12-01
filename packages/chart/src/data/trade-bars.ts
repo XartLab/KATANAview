@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { PRICE_VOLUME, SPREAD, type Bar } from '../model/types'
 import type { Trade } from './datafeed'
+import { sideInferrer } from './trade-side'
 
 // 逐笔建柱（#101）：时间柱与六种非时间柱，每根柱同时累出价位明细与柱内 Delta 的高低。足迹、集群统计、成交量分布、
 // Delta 一类指标都从这里取数，用同一份聚合，几处的数字才对得上（KATANAview 定的规则）。
@@ -19,7 +20,8 @@ import type { Trade } from './datafeed'
 //   逐笔上的「收盘价」就是成交价）。收柱的那一笔归哪根见 shapeOf：转向的那一笔开下一根，不是收上一根。三种的建法写在 shapeOf 上。
 // 每个 UTC 日开头断开（照 NinjaTrader 的 Break at EOD）：前一天最后那根到日末就收，Renko 的砖重新起算。这样一天的柱只取决于
 // 这一天的成交，多加载几天、往左补历史、实时接着算，同一天的柱都一样。
-// 价格一律换成第几个最小价位的整数来算，没有浮点误差；方向不明的成交算进量与笔数，不进主动买卖，不动 Delta（不猜方向）。
+// 价格一律换成第几个最小价位的整数来算，没有浮点误差；方向不明的成交算进量与笔数，不进主动买卖，不动 Delta（不猜方向）——
+// 除非开了 inferSide：数据源没给方向的成交先按买卖价、再按价格变动补推方向（trade-side.ts），补推只在这里发生，足迹、Delta、CVD 等指标读到的都是同一份。
 
 export type TradeBarRule =
   /** ms 是桶长，桶从每个 UTC 日 0 点起算。 */
@@ -309,7 +311,10 @@ const lbLine = (state: LbState): Line => {
   return { open: last.open, close: last.close, high: lbTop(last), low: lbBottom(last) }
 }
 
-export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
+/** inferSide：数据源没给主动方向的成交补推方向（默认关，照 TradingView）；每个 UTC 日各起一份推断状态。 */
+export type TradeBarOptions = { inferSide?: boolean }
+
+export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBarOptions = {}): TradeBars {
   const places = decimalsOf(tickSize)
   const price = (tick: number) => Number((tick * tickSize).toFixed(places))
   let bars: Bar[] = []
@@ -328,6 +333,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
   let lb: LbState = LB_EMPTY
   let pending: Trade[] = []
   let pendingBucket = 0
+  let infer = options.inferSide === true ? sideInferrer() : null
 
   const priceVolumes = (cells: Map<number, Cell>) => {
     const ticks = [...cells.keys()].sort((a, b) => a - b)
@@ -523,9 +529,9 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
     return forming?.shown ? [grown(forming, lb)] : []
   }
 
-  const step = (trade: Trade) => {
-    const tick = tickOf(trade)
-    const today = Math.floor(trade.time / DAY)
+  const step = (raw: Trade) => {
+    const tick = tickOf(raw)
+    const today = Math.floor(raw.time / DAY)
     if (today !== day) {
       settle()
       // 价格型柱在第一根出来之前攒着的成交，到日末还没有第一根就不进任何柱。
@@ -536,7 +542,9 @@ export function tradeBars(rule: TradeBarRule, tickSize: number): TradeBars {
       dir = 0
       shape?.reset()
       lb = LB_EMPTY
+      if (infer) infer = sideInferrer()
     }
+    const trade = infer ? infer(raw) : raw
     lastTick = tick
     if (rule.type === 'lineBreak') {
       const bucket = Math.floor(trade.time / rule.ms) * rule.ms

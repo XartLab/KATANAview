@@ -5,6 +5,7 @@ import type { ChartOptions, DeepPartial } from '../model/types'
 import { bidAskPrimitive } from '../primitives/bid-ask'
 import { fillMarkersPrimitive } from '../primitives/fill-markers'
 import { priceLine } from '../primitives/price-line'
+import { seriesMarkersPrimitive } from '../primitives/series-markers'
 import { createChartView } from '../view/chart-view'
 import type { ChartApi, SeriesApi, SeriesDataApi } from './chart-api'
 
@@ -18,6 +19,10 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   // 买一卖一也是可画层，创建时挂上；价格从 setBidAsk 来，画不画看选项。
   const quote = bidAskPrimitive()
   view.attachPrimitive(quote.primitive)
+  // 序列标记（#1820）先挂、成交箭头后挂：同一层里后挂的先命中，重叠处成交箭头（用户自己的真单）压过序列标记。
+  const seriesMarks = seriesMarkersPrimitive()
+  view.attachPrimitive(seriesMarks.primitive)
+  view.attachPrimitive(seriesMarks.tip)
   // 成交箭头同理：创建时挂上，标记从 setFillMarkers 来。
   // 价格线的标签条是成交箭头文字要躲开的地方：箭头问当前挂着的线要这一帧的位置。
   const lines = new Set<ReturnType<typeof priceLine>>()
@@ -199,6 +204,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     attachPrimitive: view.attachPrimitive,
     setBidAsk: quote.setBidAsk,
     setFillMarkers: fills.set,
+    setSeriesMarkers: seriesMarks.set,
+    hitInfo: view.hitInfo,
     setTradeLinks: fills.setLinks,
     bidAsk: quote.bidAsk,
     remove: view.remove,

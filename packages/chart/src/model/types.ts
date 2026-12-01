@@ -62,6 +62,15 @@ export type Bar = {
   close: number
   volume: number
   buyVolume?: number
+  /**
+   * 永续的衍生品维度（#1995 M5），由数据源之外的数据集按时间对到这一根上（market 包的 withDerivatives），没有的不写、不拿 0 冒充：
+   * openInterest 是这一根结束时的持仓量（基础币数量）；fundingRate 是这一根结束前最近一次结算的资金费率（百分数，0.01 表示 0.01%）；
+   * liqLong、liqShort 是这一根里多头被强平、空头被强平的数量（基础币，只有本机服务接入后收到的强平，更早的没有）。
+   */
+  openInterest?: number
+  fundingRate?: number
+  liqLong?: number
+  liqShort?: number
   priceVolumes?: PriceVolumes
   /** 按成交前买一卖一分的段（见 Spreads）；只有逐笔建、成交带报价的柱才有。 */
   spreads?: Spreads
@@ -277,6 +286,31 @@ export type BidAsk = { bid: number | null; ask: number | null }
  * text 写在箭头外侧（如「开多 1」「平空 1」），空就只画箭头。
  */
 export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+
+/**
+ * 序列标记（见 primitives/series-markers.ts 与 setSeriesMarkers）：挂在 K 线时间上的小标记，接口照 TradingView Lightweight Charts 的
+ * createSeriesMarkers / SeriesMarker（Apache-2.0，2026-11-15 读自其 API 文档，只参照接口与位置语义，实现自写）。
+ * time 是毫秒，落在开盘时间不晚于它的最后一根上；position 是 aboveBar（高点之上）、belowBar（低点之下）、inBar（这一根的高低中点）、
+ * atPriceTop / atPriceBottom / atPriceMiddle（在 price 上：形状在价位的上方 / 下方 / 正中，price 必填）；
+ * shape 是 arrowUp、arrowDown、circle、square；size 是形状的倍数（默认 1）；text 写在形状外侧；
+ * tooltip 是悬停时出的一句话（不给就用 text）；id 在这一份标记里唯一，单击与右键的命中给出 `mark:series:${id}`。
+ */
+export type SeriesMarkerPosition = 'aboveBar' | 'belowBar' | 'inBar' | 'atPriceTop' | 'atPriceBottom' | 'atPriceMiddle'
+export type SeriesMarkerShape = 'arrowUp' | 'arrowDown' | 'circle' | 'square'
+export type SeriesMarker = {
+  id: string
+  time: number
+  position: SeriesMarkerPosition
+  shape: SeriesMarkerShape
+  color: string
+  price?: number
+  size?: number
+  text?: string
+  tooltip?: string
+}
+
+/** 命中的标记的说明（chart.hitInfo）：tooltip 是悬停的那句话，value 是标记代表的价（挂告警用），time 是所在那根的开盘时间。 */
+export type MarkInfo = { tooltip: string | null; value: number | null; time: number | null }
 
 /**
  * 一笔交易的连线（见 setTradeLinks）：从进场（fromTime、fromPrice）到出场（toTime、toPrice）的虚线；profit 赚了用涨色 colors.up、
@@ -732,8 +766,8 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
 /**
  * 单击 / 双击（照 lightweight-charts 的 MouseEventParams）。x、y：指针在图表里的位置（CSS 像素）；logical：那里的逻辑序号；
  * index / time / bar：那里那根 K 线（没有 K 线时为 null）；pane / price：那里的窗格与那格价格轴上的值；
- * hovered：那里命中的可画层给的 id（没有命中为 null）；ctrl：按没按着 Ctrl（mac 上 Cmd 也算，TradingView 的 Ctrl / Cmd + 中键删一档斐波那契用）。
- * 只在图表区域里发，坐标轴上不发。
+ * hovered：那里命中的可画层给的 id（没有命中为 null）。成交箭头给的是 fill: 加标记 id。ctrl：按没按着 Ctrl（mac 上 Cmd 也算，
+ * TradingView 的 Ctrl / Cmd + 中键删一档斐波那契用）。只在图表区域里发，坐标轴上不发。
  */
 export type ChartMouseEvent = {
   x: number

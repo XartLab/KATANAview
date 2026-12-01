@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**A full pane now offers a way forward.** When you open a panel into a pane whose tabs are full, a notice offers "Open in a new pane" (splits the pane and puts the panel there) and "Open in a new workspace"; if the workspace has no room for another pane, only the new workspace option is shown. This covers the command search, the + menu, the main menu and pinned tools, which used to fail silently or with a bare "this cell is full".'
+time: 2026-11-25T13:10:48.8642173+08:00

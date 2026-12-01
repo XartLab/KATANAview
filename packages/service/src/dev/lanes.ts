@@ -7,20 +7,30 @@
 //   POST   /__test/lanes/<lane>/dataset-fault {code, text}  让这条车道的模拟数据集取不到（code 是线上的原因码，如 format_changed）；不带 code 恢复（决策记录 0037 的浏览器测试用）
 //   POST   /__test/lanes/<lane>/backfill-report {filled, skipped}  这条车道的收件箱收到一次仓库回补的结果（filled: 补了几段、每段几行；skipped: 跳过几个序列）
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
+//   POST   /__test/packs {dir}                  把一个扩展包目录装进登记表（权限照清单确认，#2061 的浏览器测试装夹具包），回 { id }；dir 不合格回 400 与原因
+//   DELETE /__test/packs/<id>                   卸载
 // 管理接口要求 Host 是 127.0.0.1:端口、没有 Origin（页面里的脚本带着 Origin，够不着），再验管理 token。
 
 import { createHash, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import type { Venue } from '@katanaview/execution/venues'
-import { REASON_CODES, type EngineHost, type ReasonCode } from '@katanaview/market/wire'
+import { REASON_CODES, type ReasonCode } from '@katanaview/market/wire/protocol'
+import { type EngineHost } from '@katanaview/market/wire/engine'
 import { generateToken, MAIN_PRINCIPAL, type Principal } from '../access.ts'
+import type { PackRegistry } from '../packs/types.ts'
 import type { DevExtension } from '../server.ts'
 import { createScope, type SourceAdapter, type SourceHub, type SourceScope } from '../sources.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
 import type { InboxService } from '../inbox/route.ts'
 import type { TasksService } from '../tasks/route.ts'
+import type { McpService } from '../mcp/service.ts'
+import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTrading } from '../trading/ops.ts'
+import type { DataStatusScope } from '../data-status/route.ts'
+import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
+import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
+import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
 
@@ -35,6 +45,8 @@ type Lane = {
   connections: Set<TrackedConnection>
   /** 模拟数据集现在取不取得到（POST /__test/lanes/<lane>/dataset-fault 改）。 */
   fault: SimFault
+  /** A 股异动事件源（#2236）：用这条车道的时钟与收件箱；没有收件箱的车道没有。 */
+  watch: CnWatchService | null
 }
 
 /**
@@ -48,7 +60,21 @@ export type LaneTrading = {
   decorateVenue?: (venue: Venue) => Venue
 }
 
-export type Lanes = DevExtension & SourceHub & { count(): number }
+export type Lanes = DevExtension &
+  SourceHub & {
+    count(): number
+    /** 这条车道的本地仓库（#2377）：数据状态接口读它；没有这条车道是 null。 */
+    dataStatusOf(principal: Principal): Promise<DataStatusScope | null>
+  }
+
+function parseFixture(body: Record<string, unknown> | null): DataStatusFixture | null {
+  if (body === null) return null
+  const { schema, instrument, from, to, gapFrom, gapTo } = body
+  const numbers = [from, to, gapFrom, gapTo]
+  if (schema !== 'ohlcv-1d' || typeof instrument !== 'string' || instrument === '') return null
+  if (!numbers.every((value) => typeof value === 'number' && Number.isSafeInteger(value))) return null
+  return { schema, instrument, from, to, gapFrom, gapTo } as DataStatusFixture
+}
 
 const isReasonCode = (value: unknown): value is ReasonCode => REASON_CODES.some((code) => code === value)
 const digest = (value: string) => createHash('sha256').update(value).digest()
@@ -86,6 +112,9 @@ export function createLanes({
   engine,
   inbox,
   tasks,
+  pageCalls,
+  mcp,
+  packs,
 }: {
   adapters: readonly SourceAdapter[]
   /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
@@ -94,6 +123,11 @@ export function createLanes({
   inbox?: InboxService
   /** 无人值守任务：每条车道用自己的手动时钟调度（setTime 拨到点，任务就触发）；回补报告也触发事件任务。 */
   tasks?: TasksService
+  /** 页面待执行队列与 MCP 令牌：每条车道各一份，车道没了就清掉。 */
+  pageCalls?: PageCallsService
+  mcp?: McpService
+  /** 扩展包登记表：给了就有 /__test/packs（装、卸夹具包）。 */
+  packs?: PackRegistry
   /** 不给车道就没有交易模块。 */
   trading?: LaneTrading
   /** 不带车道的 token（运行的 token）看到的范围：开发时手动用服务，用墙钟。 */
@@ -103,6 +137,8 @@ export function createLanes({
   if (adminToken.length < 32) throw new Error('管理 token 太短（至少 32 个字符）')
   const admin = digest(adminToken)
   const lanes = new Map<string, Lane>()
+  const laneData = createLaneDataStatus()
+  const simFeedOf = (lane: Lane) => lane.scope.resolve(SIM_SOURCE_ID, lane.scope.clock)?.feed
   const byToken = new Map<string, { lane: Lane; role: 'ui' | 'agent' }>()
   let counter = 0
 
@@ -113,7 +149,12 @@ export function createLanes({
     const fault: SimFault = { reason: null }
     const scope: SourceScope = {
       ...createScope(
-        adapters.map((adapter) => (adapter.info().id === SIM_SOURCE_ID ? simAdapter({ barsOnly, fault }) : adapter)),
+        adapters.map((adapter) =>
+          adapter.info().id === SIM_SOURCE_ID
+            ? // 模拟 A 股也走日序列存档（每条车道一份内存里的）：浏览器测试拨时钟存几天、再按日期取回，走的是真路径。
+              withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) })
+            : adapter,
+        ),
         clock,
         trading
           ? (scope) =>
@@ -132,7 +173,18 @@ export function createLanes({
       disconnected: (connection) => void connections.delete(connection),
     }
     tasks?.attach(id, clock)
-    const lane: Lane = { id, token: generateToken(), agentToken: generateToken(), clock, scope, connections, fault }
+    // 异动事件源在车道上跑：拨时钟就取一轮 cn.changes 与 cn.boards（模拟 A 股，按这条车道的时间），事件进这条车道的收件箱。
+    const watch = inbox ? createCnWatchService({ scope, inbox: inbox.of(id) }) : null
+    const lane: Lane = {
+      id,
+      token: generateToken(),
+      agentToken: generateToken(),
+      clock,
+      scope,
+      connections,
+      fault,
+      watch,
+    }
     lanes.set(id, lane)
     byToken.set(digest(lane.token).toString('base64url'), { lane, role: 'ui' })
     byToken.set(digest(lane.agentToken).toString('base64url'), { lane, role: 'agent' })
@@ -141,6 +193,10 @@ export function createLanes({
 
   function remove(lane: Lane) {
     tasks?.detach(lane.id)
+    lane.watch?.close()
+    void laneData.remove(lane.id)
+    pageCalls?.detach(lane.id)
+    mcp?.detach(lane.id)
     lanes.delete(lane.id)
     byToken.delete(digest(lane.token).toString('base64url'))
     byToken.delete(digest(lane.agentToken).toString('base64url'))
@@ -150,6 +206,10 @@ export function createLanes({
 
   return {
     count: () => lanes.size,
+    async dataStatusOf(principal) {
+      const lane = lanes.get(principal)
+      return lane ? laneData.scopeOf(lane.id, lane.clock.now, () => simFeedOf(lane)) : null
+    },
     scope: (principal: Principal) => (principal === MAIN_PRINCIPAL ? main : (lanes.get(principal)?.scope ?? null)),
     resolveToken(token) {
       const found = byToken.get(digest(token).toString('base64url'))
@@ -171,6 +231,35 @@ export function createLanes({
         return true
       }
       const parts = new URL(request.url ?? '/', 'http://127.0.0.1').pathname.split('/').filter(Boolean)
+      if (packs && parts[1] === 'packs') {
+        if (request.method === 'POST' && parts.length === 2) {
+          const body = await readJson(request)
+          if (typeof body?.dir !== 'string') {
+            reply(response, 400, { error: 'invalid_request' })
+            return true
+          }
+          try {
+            const inspection = await packs.inspect(body.dir)
+            const status = await packs.load(body.dir, { confirmed: inspection.permissions })
+            reply(response, 200, { id: status.id })
+          } catch (error) {
+            reply(response, 400, {
+              error: 'invalid_pack',
+              message: error instanceof Error ? error.message : String(error),
+            })
+          }
+          return true
+        }
+        if (request.method === 'DELETE' && parts.length === 3) {
+          try {
+            await packs.unload(parts[2]!)
+            reply(response, 200, { ok: true })
+          } catch {
+            reply(response, 404, { error: 'not_found' })
+          }
+          return true
+        }
+      }
       // ['__test', 'lanes', <lane>?, 'clock'?]
       const lane = parts[2] === undefined ? undefined : lanes.get(parts[2])
       if (request.method === 'POST' && parts.length === 2 && parts[1] === 'lanes') {
@@ -203,6 +292,8 @@ export function createLanes({
         lane.clock.set(now)
         // 该推的数据已经在路上才回：等这条车道上每个连接排队的、在跑的都写出去。
         await Promise.all([...lane.connections].map((connection) => connection.settled()))
+        // 异动事件源这一轮取完、事件写进收件箱才回（浏览器测试拨完时钟就去看收件箱）。
+        await lane.watch?.settled()
         reply(response, 200, { now })
         return true
       }
@@ -239,6 +330,19 @@ export function createLanes({
         }
         inbox.of(lane.id).publish(backfillInbox(report, lane.clock.now()))
         tasks?.emit(lane.id, 'backfillDone')
+        reply(response, 200, { ok: true })
+        return true
+      }
+      // 往这条车道的本地仓库预置一个日线序列（来源 sim）并留一段缺口（#2377 的浏览器测试）
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'data-status') {
+        const body = await readJson(request)
+        const feed = simFeedOf(lane)
+        const fixture = parseFixture(body)
+        if (!fixture || !feed) {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        await laneData.seed(lane.id, fixture, feed, lane.clock.now)
         reply(response, 200, { ok: true })
         return true
       }

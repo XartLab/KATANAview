@@ -36,10 +36,6 @@ msgid "下单"
 msgstr "Order"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。"
-msgstr "Orders work in replay trading or with a connected OKX demo account: start a replay on a chart, or connect an OKX demo account under Connections."
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单账户"
 msgstr "Account"
 
@@ -89,10 +85,6 @@ msgstr "Margin mode"
 msgid "保证金模式与杠杆"
 msgstr "Margin mode and leverage"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
-msgstr "Set the starting balance and commission in the Replay trading panel, then click Start replay trading."
-
 #: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "全仓"
@@ -101,6 +93,10 @@ msgstr "Cross"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "出场"
 msgstr "Exit"
+
+#: src/panels/order-ticket/no-account.ts
+msgid "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
+msgstr "Another local service process holds the trading data directory; trading is not enabled in this one."
 
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -132,9 +128,17 @@ msgstr "Trade value about {0} {currency} (estimate)"
 msgid "品种还没就绪"
 msgstr "Instrument not ready"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+msgstr "Replay account: set the starting balance and commission in the Replay trading panel, then click Start replay trading."
+
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "Replay account: filled against historical data, not live"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。"
+msgstr "Practice in a replay account, no real money: pick a symbol on a chart first, then click Start replay."
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
@@ -234,6 +238,10 @@ msgstr "Time in force"
 msgid "未连接本机服务，不能下单。"
 msgstr "Not connected to the local service, so orders can't be placed."
 
+#: src/panels/order-ticket/no-account.ts
+msgid "本机服务没连上，连不了交易账户：账户都来自本机服务。"
+msgstr "The local service is not connected, so no trading account can be connected: accounts come from the local service."
+
 #. placeholder {0}: setting.maxLeverage
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "杠杆（最大 {0}x）"
@@ -258,7 +266,7 @@ msgstr "Stop order type"
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgctxt "paper"
 msgid "模拟"
-msgstr ""
+msgstr "Simulated"
 
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "模拟盘账户：下在交易所的模拟盘上，不是实盘"
@@ -287,8 +295,8 @@ msgid "止盈 {0}"
 msgstr "Take profit {0}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "没有在回放"
-msgstr "Not replaying"
+msgid "没有能下单的账户"
+msgstr "No account that can place orders"
 
 #: src/panels/order-ticket/QtyBlock.tsx
 msgid "百分比读数"
@@ -379,6 +387,10 @@ msgstr "No replay account yet"
 msgid "还没选品种"
 msgstr "No instrument selected"
 
+#: src/panels/order-ticket/no-account.ts
+msgid "这个本机服务没有装配可下单的账户：没有模拟盘，也没有交易所模拟盘。"
+msgstr "This local service has no account type that can place orders: no paper trading and no exchange demo accounts."
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "This account is in spot mode and cannot place contract orders: in OKX, change Trading settings › Account mode to a contract mode (single-currency margin)."
@@ -386,6 +398,18 @@ msgstr "This account is in spot mode and cannot place contract orders: in OKX, c
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"
 msgstr "Connect trading account"
+
+#: src/panels/order-ticket/no-account.ts
+msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。"
+msgstr "In Connections you can open a paper trading account (practice on live prices, no real money) or connect an exchange demo account; once you have an account you can place orders here."
+
+#: src/panels/order-ticket/no-account.ts
+msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。"
+msgstr "In Connections you can open a paper trading account (practice on live prices, no real money); once you have an account you can place orders here."
+
+#: src/panels/order-ticket/no-account.ts
+msgid "连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。"
+msgstr "In Connections you can connect an exchange demo account; once connected you can place orders here."
 
 #: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx

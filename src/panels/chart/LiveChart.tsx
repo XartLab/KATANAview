@@ -25,7 +25,8 @@ import {
   type StudyReadout,
   type StudySpec,
 } from '@katanaview/chart'
-import { frameMs, parseSymbolRef } from '@katanaview/market'
+import { frameMs } from '@katanaview/market/frames'
+import { symbolCode } from '../kit/symbol-identity'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { currentReplay } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'
@@ -56,6 +57,8 @@ import { layerDef, studyLabel } from './studies'
 import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from './style-appearance'
 import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
+import { PineStrategyOverlay } from './PineStrategyOverlay'
+import { StrategyOverlay } from './StrategyOverlay'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
 import { isDaily } from './go-to-date'
@@ -117,6 +120,37 @@ export function chartHitAt(id: string, clientX: number, clientY: number): string
   if (!chart) return null
   const box = chart.element.getBoundingClientRect()
   return chart.hitAt(clientX - box.left, clientY - box.top)
+}
+
+/** 图上 clientX 落在哪一根 K 线的时间段 [from, to)（右键菜单认这一根上有哪些成交，#1992）；不在柱上、没有引擎时 null。 */
+export function chartBarSpanAt(id: string, clientX: number): { from: number; to: number } | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  const time = chart.coordinateToTime(clientX - chart.element.getBoundingClientRect().left)
+  const bars = chart.mainSeries().bars()
+  if (time === null || bars.length < 2) return null
+  let index = -1
+  for (let at = 0; at < bars.length && bars[at].time <= time; at += 1) index = at
+  if (index < 0) return null
+  const next = bars[index + 1]
+  const to = next ? next.time : bars[index].time + (bars[index].time - bars[index - 1]?.time || 60_000)
+  // 最后一根右边的空白处（时间已经过了这一根的时间段）不归到最后一根
+  return time < to ? { from: bars[index].time, to } : null
+}
+
+/** 命中的标记（序列标记、脚本标记，命中 id 以 `mark:` 开头）的说明与价；不是标记或这张图没了是 null。 */
+export function chartMarkAt(
+  id: string,
+  clientX: number,
+  clientY: number,
+): { tooltip: string | null; value: number } | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  const box = chart.element.getBoundingClientRect()
+  const hit = chart.hitAt(clientX - box.left, clientY - box.top)
+  if (hit === null || !hit.startsWith('mark:')) return null
+  const info = chart.hitInfo(hit)
+  return info && info.value !== null ? { tooltip: info.tooltip, value: info.value } : null
 }
 
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
@@ -363,7 +397,7 @@ export function LiveChart({
   const [api, setApi] = useState<ChartApi | null>(null)
   const id = ctx.instance.id
   // 品种水印写品种与周期（图例里的那两个）；设置里打开了才用。
-  const code = parseSymbolRef(symbol).code
+  const code = symbolCode(symbol)
   const title = `${code}, ${timeframeLabel(ctx)}`
   // 时间轴与十字线的时区：设置 › 时间轴 › 时区（默认跟随菜单 › 设置 › 时区）；全局的变了这里跟着变。
   const zone = useChartZone(ctx, symbol)
@@ -588,6 +622,8 @@ export function LiveChart({
         <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
       )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
+      <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
+      <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} />
       <TradePlus api={api} ctx={ctx} />
     </>
   )

@@ -26,6 +26,14 @@ async function open() {
   opened.subscribe({ channel: 'candle1m', instId: 'BTC-USDT' }, () => {})
   // 第一次连：哪条先连上就先报 up（另一条还没开始连，okx-api 在连上之前不发事件），所以这里只等两条都在、状态是 up。
   await until(() => okx.sockets() === 2 && links.at(-1)?.startsWith('up') === true, '两条连接都连上')
+  // 假 OKX 按订阅记每条连接的主题；订阅帧还没到就断，dropSockets('candle1m') 一条都不命中（实测 12 次里 4 次）。
+  await until(
+    () =>
+      ['tickers', 'candle1m'].every((channel) =>
+        okx.subscriptions.some((item) => item.op === 'subscribe' && item.channel === channel),
+      ),
+    '两个订阅都到了假 OKX',
+  )
   return { okx, stream: opened, links }
 }
 

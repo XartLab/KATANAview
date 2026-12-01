@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { z } from 'zod'
-import { describeDataset, type DatasetDefinition } from './dataset.ts'
+import { CN_DATASETS } from './cn/datasets.ts'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST, CRYPTO_TICKERS } from './crypto.ts'
+import { describeDataset, shapeOfSpec, shapeProblem, type DatasetDefinition } from './dataset.ts'
+import { MACRO_DATASETS } from './macro.ts'
+import { US_SESSIONS } from './us.ts'
 import { sourceInfoSchema } from './protocol.ts'
 import { sourceInfo } from './test-support.ts'
 
 const DEFINITION: DatasetDefinition = {
   id: 'cn.example',
   name: '例子',
+  shape: 'table',
   params: z.object({ date: z.string().describe('交易日'), count: z.number().int().min(1).optional() }).strict(),
   fields: [
     { name: 'code', label: '代码', type: 'text', role: 'key' },
@@ -41,5 +46,50 @@ describe('数据集描述', () => {
     expect(() => describeDataset({ ...DEFINITION, id: 'limitUp' }, PROVIDED)).toThrow()
     expect(() => describeDataset({ ...DEFINITION, id: 'cn.limit-up' }, PROVIDED)).toThrow()
     expect(() => describeDataset({ ...DEFINITION, fields: [] }, PROVIDED)).toThrow()
+  })
+})
+
+// 决策记录 0058：标准数据集都写形状，形状对得上字段。
+describe('数据集的形状', () => {
+  const STANDARD: readonly DatasetDefinition[] = [
+    ...CN_DATASETS,
+    ...MACRO_DATASETS,
+    CRYPTO_TICKERS,
+    CRYPTO_FUNDING,
+    CRYPTO_OPEN_INTEREST,
+    US_SESSIONS,
+  ]
+
+  it('每个标准数据集的形状都对得上它的字段', () => {
+    const wrong = STANDARD.flatMap((item) => {
+      const problem = shapeProblem(item.shape, item.fields)
+      return problem ? [`${item.id}: ${problem}`] : []
+    })
+    expect(wrong).toEqual([])
+  })
+
+  it('形状随能力声明推给前端', () => {
+    const spec = describeDataset(DEFINITION, {
+      refresh: { kind: 'once' },
+      origin: { provider: 'x', official: false, note: '' },
+    })
+    expect(spec.shape).toBe('table')
+  })
+
+  it('没写形状的当表格', () => {
+    expect(shapeOfSpec({})).toBe('table')
+    expect(shapeOfSpec({ shape: 'event' })).toBe('event')
+  })
+
+  it('形状与字段对不上就拒绝登记', () => {
+    expect(shapeProblem('event', DEFINITION.fields)).not.toBeNull()
+    expect(() =>
+      describeDataset(
+        { ...DEFINITION, shape: 'event' },
+        { refresh: { kind: 'once' }, origin: { provider: 'x', official: false, note: '' } },
+      ),
+    ).toThrow(/shape event/)
+    expect(shapeProblem('series', [{ name: 'v', label: 'v', type: 'number', role: 'value' }])).not.toBeNull()
+    expect(shapeProblem('matrix', DEFINITION.fields)).not.toBeNull()
   })
 })

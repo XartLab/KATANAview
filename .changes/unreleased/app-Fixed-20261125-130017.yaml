@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Trading Journal numbers read consistently.** Every amount on the Statistics page (net P&L, profit factor, average win / loss, max drawdown, calendar, mistake table) now uses the quote currency''s display precision with a space before the unit, so a zero drawdown reads 0.00 USDT instead of 0.'
+time: 2026-11-25T13:00:17.9512228+08:00

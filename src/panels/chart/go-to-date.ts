@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { DEFAULT_TIME_FORMAT, formatCrosshairTime, zonedParts, zonedWallToTime } from '@katanaview/chart'
-import { bucketEnd, bucketRule, frameLabel, frameMs, parseFrame } from '@katanaview/market'
+import { bucketEnd, bucketRule } from '@katanaview/market/resample'
+import { frameLabel, frameMs, parseFrame } from '@katanaview/market/frames'
 import { translateText } from '../../i18n/translate-message'
 import { intlLocale } from '../../i18n/intl-locale'
 import type { DisplayZone } from '../../time/zone'

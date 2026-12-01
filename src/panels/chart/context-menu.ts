@@ -41,6 +41,8 @@ export type ContextEnv = {
   exportData: () => void
   /** 右键落在绘图上：菜单最上面多出画图那一节（复制、克隆、层次、锁定、隐藏、删除、设置），再接图表自己的项。 */
   drawing?: DrawingMenuEnv
+  /** 右键落在标记上：它的说明与价；菜单最前面多一项「对这个条件挂告警」，打开建提醒窗、价位填标记的价（现在只有价位类提醒，条件本身挂告警等 #1991 的服务端告警）。 */
+  mark?: { tooltip: string | null; value: number } | null
 }
 
 /** 「转到日期」菜单项：工具条放不下时的 ⋮ 菜单用（右键菜单里没有，#1832）。 */
@@ -74,8 +76,20 @@ function removeEntries(ctx: PanelContext): MenuEntry[] {
 export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] {
   const { price } = env
   const priceText = price === null ? null : priceLabel(price)
+  const mark = env.mark
   const groups: MenuEntry[][] = [
     env.drawing ? drawingEntries(ctx, env.drawing) : [],
+    mark
+      ? [
+          {
+            type: 'item',
+            label: t`对这个条件挂告警…`,
+            hint: mark.tooltip ?? undefined,
+            disabled: ctx.instance.symbol === null || env.rescaled,
+            onSelect: () => env.addAlert(mark.value),
+          },
+        ]
+      : [],
     [
       {
         type: 'item',

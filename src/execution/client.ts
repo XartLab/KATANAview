@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 命令被拒、没连上时的回执文字，和服务回的拒绝说明同一类（服务那边的原文也是中文、不随界面语言变），由调用处原样显示 */
 import { createStore } from '@tanstack/react-store'
+import { request } from '@katanaview/market/wire/remote'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type Channel, type ChannelHandlers, type Link } from '@katanaview/market/wire/link'
 import {
-  request,
-  WireError,
-  type Channel,
-  type ChannelHandlers,
-  type Link,
   type LedgerWatchItem,
   type MarginChangeInput,
   type MarginEstimateResult as WireMarginEstimateResult,
@@ -22,12 +20,13 @@ import {
   type RiskView as WireRiskView,
   type RiskWatchItem,
   type TradingOpInput,
+  type EstopResult,
   type TradingRequestOp,
   type TradingResult,
   type TradingState as WireTradingState,
   type TradingWatchItem,
   type QuoteWatchItem,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/trading'
 import {
   MIRROR_KINDS,
   type Account,
@@ -416,6 +415,9 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     action: (action: RiskActionInput): Promise<RiskResult> =>
       send('risk.action', { cid: newCid(), action }) as Promise<RiskResult>,
     reset: (): Promise<ExecutionResult> => command('risk.reset', {}),
+    /** 急停（#1991 M1）：服务先锁交易、叫引擎停，再撤挂单（保护性止损留着）；回答是清单：撤了哪些单、留着哪些单、剩下哪些仓位。 */
+    estop: (): Promise<EstopResult | ExecutionResult> =>
+      send('risk.estop', { cid: newCid() }) as Promise<EstopResult | ExecutionResult>,
     /** 如果设了这条限额，现在的使用度（确认对话框做「马上就会越限」的提醒用）。 */
     probe: (accountId: string, limit: Extract<RiskActionInput, { type: 'limit.set' }>['limit']) =>
       send('risk.probe', { account: accountId, limit }) as Promise<RiskProbeResult | ExecutionResult>,

@@ -23,6 +23,9 @@ export const SIM_MARKERS = [
   // 币安的假交易所与开发入口的环境变量开关（#325）：连接器本体在正式产物里，假的不在。
   'createFakeBinance',
   'KATANA_BINANCE',
+  // 假 Alpaca（#1995）与它的环境变量开关：连接器本体在正式产物里，假的不在。
+  'createFakeAlpaca',
+  'KATANA_ALPACA',
   // 假 OKX（#404）：本地的 REST + WebSocket 假服务和它的构造数据，只给开发 / 测试。
   'startFakeOkx',
   'FAKE_INSTRUMENTS',

@@ -6,6 +6,7 @@ import {
   CATALOG_ITEMS,
   catalogFor,
   catalogItem,
+  catalogOff,
   visibleCatalog,
   type CatalogEntry,
   type CatalogItem,
@@ -52,17 +53,15 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 21 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 11 + 我们 81 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 21])
-    // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(48)
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(42)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 11, 81])
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(107)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(48)
   })
 
-  it('经济日历是分析组件加内置工具的入口，不是一种面板；按 kind 找到的还是分析组件', () => {
-    const entry = CATALOG_ITEMS.find((item) => item.name === '经济日历')
-    expect(entry).toMatchObject({ kind: 'analysis', tool: 'economic-calendar' })
+  it('经济日历不在内置目录里（它由内置扩展包登记，经 withPackTools 并进来）；按 kind 找到的还是分析组件', () => {
+    expect(CATALOG_ITEMS.some((item) => item.name === '经济日历' || item.tool === 'economic-calendar')).toBe(false)
     expect(CATALOG_ITEMS.some((item) => item.kind === 'economicCalendar')).toBe(false)
     expect(catalogItem('analysis')?.name).toBe('分析组件')
   })
@@ -71,7 +70,8 @@ describe('新面板目录', () => {
     const cn = names(catalogFor('cn'))
     expect(cn).not.toContain('成交与强平')
     expect(cn).not.toContain('Hyperliquid 视图')
-    expect(cn).not.toContain('涨停梯队')
+    // A 股的内置工具（#448）在 A 股工作区里有。
+    expect(cn).toContain('涨停梯队')
   })
 
   it('加密工作区隐藏 A 股分组，跨市场显示全部', () => {
@@ -91,9 +91,11 @@ describe('新面板目录', () => {
     }
   })
 
-  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id', () => {
+  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id；还没接数据源的占位与稿件格不列', () => {
     const tools = CATALOG_ITEMS.filter((item) => item.tool)
-    expect(tools.map((item) => item.tool)).toEqual(BUILT_IN_TOOLS.map((tool) => tool.id))
+    expect(tools.map((item) => item.tool)).toEqual(
+      BUILT_IN_TOOLS.filter((tool) => !tool.pending && !tool.brief).map((tool) => tool.id),
+    )
     for (const item of tools) expect(item.kind).toBe('analysis')
   })
 
@@ -121,5 +123,28 @@ describe('新面板目录', () => {
       entries.some((entry) => entry.type === 'group' && entry.entries.some((inner) => inner.type === 'group'))
     expect(nested(CATALOG)).toBe(false)
     expect(nested(catalogFor('cn'))).toBe(false)
+  })
+
+  // 添加组件的目录不再滤掉不适用的，置灰并写原因；单例已经有一份也置灰（#2348）。
+  it('单例只有下单面板与账户；图表、DOM 能多开，不设', () => {
+    expect(CATALOG_ITEMS.filter((item) => item.singleton).map((item) => item.kind)).toEqual(['accounts', 'orderTicket'])
+    expect(catalogItem('chart')?.singleton).toBeUndefined()
+    expect(catalogItem('dom')?.singleton).toBeUndefined()
+  })
+
+  it('catalogOff：市场不适用 → market；单例已有一份 → singleton；其余能选', () => {
+    const cnOnly = CATALOG_ITEMS.find((item) => item.tool === 'cn-limit-ladder')!
+    const liquidations = catalogItem('tradesLiquidations')!
+    const ticket = catalogItem('orderTicket')!
+    const chart = catalogItem('chart')!
+    expect(catalogOff(cnOnly, 'crypto', false)).toBe('market')
+    expect(catalogOff(cnOnly, 'cn', false)).toBeNull()
+    expect(catalogOff(liquidations, 'cn', false)).toBe('market')
+    expect(catalogOff(liquidations, 'all', false)).toBeNull()
+    expect(catalogOff(ticket, 'crypto', true)).toBe('singleton')
+    expect(catalogOff(ticket, 'crypto', false)).toBeNull()
+    // 图表已经有了照样能再加；单例已有一份但市场不适用时，原因写市场（不适用的谈不上已添加）。
+    expect(catalogOff(chart, 'crypto', true)).toBeNull()
+    expect(catalogOff({ markets: ['cn'], singleton: true }, 'crypto', true)).toBe('market')
   })
 })
