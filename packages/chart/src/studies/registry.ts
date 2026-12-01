@@ -27,6 +27,7 @@ import { MACD } from './macd'
 import { MFI } from './mfi'
 import { MOVING_AVERAGE_STUDIES } from './moving-average-studies'
 import { OBV } from './obv'
+import { OHLC_PLUS } from './ohlc-plus'
 import { PINE_STUDIES } from './pine'
 import { PIVOT_STUDIES } from './pivot-studies'
 import { PSAR } from './psar'
@@ -75,6 +76,7 @@ export const STUDIES: readonly StudyDef[] = [
   MFI,
   ...MOVING_AVERAGE_STUDIES,
   OBV,
+  OHLC_PLUS,
   ...PINE_STUDIES,
   ...PIVOT_STUDIES,
   PSAR,

@@ -846,6 +846,11 @@ msgstr "N 根内买卖压力，-1 到 +1。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "study.ohlc-plus.title"
+msgstr "OHLC 增强"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.heat-ohlc-plus.title"
 msgstr "OHLC+ 热力"
 
@@ -1186,6 +1191,96 @@ msgstr "上周"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwPOCOn"
+msgstr "上周 POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwPOCColor"
+msgstr "上周 POC 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVAHOn"
+msgstr "上周 VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVAHColor"
+msgstr "上周 VAH 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVALOn"
+msgstr "上周 VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVALColor"
+msgstr "上周 VAL 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVWAPOn"
+msgstr "上周 VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVWAPColor"
+msgstr "上周 VWAP 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwEQOn"
+msgstr "上周中点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwEQColor"
+msgstr "上周中点的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwLowOn"
+msgstr "上周最低"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwLowColor"
+msgstr "上周最低的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwHighOn"
+msgstr "上周最高"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwHighColor"
+msgstr "上周最高的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwOpenOn"
+msgstr "上周开盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwOpenColor"
+msgstr "上周开盘的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwCloseOn"
+msgstr "上周收盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwCloseColor"
+msgstr "上周收盘的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.vwap-twap.plot.upper1"
 msgstr "上带 1"
 
@@ -1213,6 +1308,96 @@ msgstr "上月"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.text.lastMonth"
 msgstr "上月"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmPOCOn"
+msgstr "上月 POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmPOCColor"
+msgstr "上月 POC 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVAHOn"
+msgstr "上月 VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVAHColor"
+msgstr "上月 VAH 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVALOn"
+msgstr "上月 VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVALColor"
+msgstr "上月 VAL 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVWAPOn"
+msgstr "上月 VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVWAPColor"
+msgstr "上月 VWAP 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmEQOn"
+msgstr "上月中点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmEQColor"
+msgstr "上月中点的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmLowOn"
+msgstr "上月最低"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmLowColor"
+msgstr "上月最低的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmHighOn"
+msgstr "上月最高"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmHighColor"
+msgstr "上月最高的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmOpenOn"
+msgstr "上月开盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmOpenColor"
+msgstr "上月开盘的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmCloseOn"
+msgstr "上月收盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmCloseColor"
+msgstr "上月收盘的颜色"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -1470,6 +1655,11 @@ msgstr "不清零"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.cvd.input.session.option.none"
 msgstr "不清零"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.lineType.option.none"
+msgstr "不画线"
 
 #: src/panels/chart/interval-input.ts
 msgid "不认识的单位 {suffix}：s 秒、m 分、h 时、d 日、w 周、M（大写）月"
@@ -1848,6 +2038,11 @@ msgstr "价位合并"
 #: src/panels/chart/spec.tsx
 msgid "价值区"
 msgstr "价值区"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.valueArea"
+msgstr "价值区（%）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2414,9 +2609,99 @@ msgid "study.maximum-levels.text.contract"
 msgstr "全部"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cPOCOn"
+msgstr "全部 K 线 POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cPOCColor"
+msgstr "全部 K 线 POC 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVAHOn"
+msgstr "全部 K 线 VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVAHColor"
+msgstr "全部 K 线 VAH 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVALOn"
+msgstr "全部 K 线 VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVALColor"
+msgstr "全部 K 线 VAL 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVWAPOn"
+msgstr "全部 K 线 VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVWAPColor"
+msgstr "全部 K 线 VWAP 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cEQOn"
+msgstr "全部 K 线中点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cEQColor"
+msgstr "全部 K 线中点的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cLowOn"
+msgstr "全部 K 线最低"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cLowColor"
+msgstr "全部 K 线最低的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cHighOn"
+msgstr "全部 K 线最高"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cHighColor"
+msgstr "全部 K 线最高的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cOpenOn"
+msgstr "全部 K 线开盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cOpenColor"
+msgstr "全部 K 线开盘的颜色"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-all-patterns.title"
 msgstr "全部 K 线形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cCloseOn"
+msgstr "全部 K 线收盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cCloseColor"
+msgstr "全部 K 线收盘的颜色"
 
 #: src/panels/chart/RangeBar.tsx
 msgid "全部历史"
@@ -3141,6 +3426,96 @@ msgstr "前复权"
 msgctxt "tooltip"
 msgid "前复权：最新价不变；后复权：最早的价不变"
 msgstr "前复权：最新价不变；后复权：最早的价不变"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pPOCOn"
+msgstr "前日 POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pPOCColor"
+msgstr "前日 POC 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVAHOn"
+msgstr "前日 VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVAHColor"
+msgstr "前日 VAH 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVALOn"
+msgstr "前日 VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVALColor"
+msgstr "前日 VAL 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVWAPOn"
+msgstr "前日 VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVWAPColor"
+msgstr "前日 VWAP 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pEQOn"
+msgstr "前日中点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pEQColor"
+msgstr "前日中点的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pLowOn"
+msgstr "前日最低"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pLowColor"
+msgstr "前日最低的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pHighOn"
+msgstr "前日最高"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pHighColor"
+msgstr "前日最高的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pOpenOn"
+msgstr "前日开盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pOpenColor"
+msgstr "前日开盘的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pCloseOn"
+msgstr "前日收盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pCloseColor"
+msgstr "前日收盘的颜色"
 
 #: src/panels/chart/ReplayBar.tsx
 msgid "前进一根"
@@ -5862,6 +6237,96 @@ msgid "study.liquidations.title"
 msgstr "强平"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dPOCOn"
+msgstr "当日 POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dPOCColor"
+msgstr "当日 POC 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVAHOn"
+msgstr "当日 VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVAHColor"
+msgstr "当日 VAH 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVALOn"
+msgstr "当日 VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVALColor"
+msgstr "当日 VAL 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVWAPOn"
+msgstr "当日 VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVWAPColor"
+msgstr "当日 VWAP 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dEQOn"
+msgstr "当日中点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dEQColor"
+msgstr "当日中点的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dLowOn"
+msgstr "当日最低"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dLowColor"
+msgstr "当日最低的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dHighOn"
+msgstr "当日最高"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dHighColor"
+msgstr "当日最高的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dOpenOn"
+msgstr "当日开盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dOpenColor"
+msgstr "当日开盘的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dCloseOn"
+msgstr "当日收盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dCloseColor"
+msgstr "当日收盘的颜色"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.patterns.title"
 msgstr "形态 · 艾略特"
@@ -7453,6 +7918,11 @@ msgstr "显示下轨"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.showPrice"
+msgstr "显示价格"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.pivots.input.showPrices"
 msgstr "显示价格"
 
@@ -7625,6 +8095,96 @@ msgstr "本周"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wPOCOn"
+msgstr "本周 POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wPOCColor"
+msgstr "本周 POC 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVAHOn"
+msgstr "本周 VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVAHColor"
+msgstr "本周 VAH 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVALOn"
+msgstr "本周 VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVALColor"
+msgstr "本周 VAL 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVWAPOn"
+msgstr "本周 VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVWAPColor"
+msgstr "本周 VWAP 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wEQOn"
+msgstr "本周中点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wEQColor"
+msgstr "本周中点的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wLowOn"
+msgstr "本周最低"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wLowColor"
+msgstr "本周最低的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wHighOn"
+msgstr "本周最高"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wHighColor"
+msgstr "本周最高的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wOpenOn"
+msgstr "本周开盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wOpenColor"
+msgstr "本周开盘的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wCloseOn"
+msgstr "本周收盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wCloseColor"
+msgstr "本周收盘的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.period.option.currentMonth"
 msgstr "本月"
 
@@ -7632,6 +8192,96 @@ msgstr "本月"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.text.currentMonth"
 msgstr "本月"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mPOCOn"
+msgstr "本月 POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mPOCColor"
+msgstr "本月 POC 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVAHOn"
+msgstr "本月 VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVAHColor"
+msgstr "本月 VAH 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVALOn"
+msgstr "本月 VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVALColor"
+msgstr "本月 VAL 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVWAPOn"
+msgstr "本月 VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVWAPColor"
+msgstr "本月 VWAP 的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mEQOn"
+msgstr "本月中点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mEQColor"
+msgstr "本月中点的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mLowOn"
+msgstr "本月最低"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mLowColor"
+msgstr "本月最低的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mHighOn"
+msgstr "本月最高"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mHighColor"
+msgstr "本月最高的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mOpenOn"
+msgstr "本月开盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mOpenColor"
+msgstr "本月开盘的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mCloseOn"
+msgstr "本月收盘"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mCloseColor"
+msgstr "本月收盘的颜色"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "杠杆"
@@ -8705,6 +9355,11 @@ msgstr "渐变时是上端的颜色"
 msgid "study.ulcer-index.title"
 msgstr "溃疡指数 UI"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.lineType.option.full"
+msgstr "满宽"
+
 #: src/panels/chart/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
 msgstr "点图上一根 K 线作为起点"
@@ -8955,6 +9610,11 @@ msgstr "画最近几段"
 #: src/panels/chart/pine-bundled.ts
 msgid "study.pine-donchian-channels.description"
 msgstr "画出一段窗口内的最高价、最低价和它们的中线。收盘价越过通道边界就是突破，这是经典海龟系统的入场规则。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.lineType.option.bar"
+msgstr "画到当前柱"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9801,6 +10461,11 @@ msgstr "线条 · 通道"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "线条颜色"
 msgstr "线条颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.lineType"
+msgstr "线的画法"
 
 #: src/panels/chart/style-appearance.ts
 msgid "线类图线宽"

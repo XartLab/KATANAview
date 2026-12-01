@@ -658,6 +658,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('session-color', () => i18n._({ id: 'study.session-color.title', message: '时段着色' }), 'technical', 'overlay'),
   def('round-numbers', () => i18n._({ id: 'study.round-numbers.title', message: '整数关口' }), 'technical', 'overlay'),
   def('daily-lines', () => i18n._({ id: 'study.daily-lines.title', message: '日线价位' }), 'technical', 'overlay'),
+  def('ohlc-plus', () => i18n._({ id: 'study.ohlc-plus.title', message: 'OHLC 增强' }), 'technical', 'overlay'),
   def('gaps', () => i18n._({ id: 'study.gaps.title', message: '缺口' }), 'technical', 'overlay', 'ATAS · TradingView'),
   def('fvg', () => i18n._({ id: 'study.fvg.title', message: 'FVG 公允价值缺口' }), 'technical', 'overlay'),
   ...PINE_CATALOG.map((item) => {
