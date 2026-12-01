@@ -131,14 +131,17 @@ describe('呈现区', () => {
     const b = { kind: 'whiteboard', boardId: doc('乙') } as const
     const cards = (session: string) =>
       controller.store.state.presentLog.filter((record) => record.session === session).map((record) => record.what)
-    controller.present(a, { session: 'first' })
-    controller.present(b, { session: 'first' })
+    const api = createAgentApi(controller)
+    const first = api.connect({ kind: 'script', name: 'present-test', session: 'first' })
+    expect(first.present({ kind: 'whiteboard', ref: a.boardId })).toMatchObject({ ok: true })
+    expect(first.present({ kind: 'whiteboard', ref: b.boardId })).toMatchObject({ ok: true })
     expect(controller.presentStep(-1)).toMatchObject({ ok: true })
     expect(shown()).toBe(a.boardId)
     expect(cards('first')).toEqual([b, a])
 
-    controller.present(a, { session: 'second' })
-    controller.present(a, { session: 'second' })
+    const second = api.connect({ kind: 'script', name: 'present-test', session: 'second' })
+    expect(second.present({ kind: 'whiteboard', ref: a.boardId })).toMatchObject({ ok: true })
+    expect(second.present({ kind: 'whiteboard', ref: a.boardId })).toMatchObject({ ok: true })
     expect(cards('first')).toEqual([b, a])
     expect(cards('second')).toEqual([a])
   })

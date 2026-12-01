@@ -127,6 +127,7 @@ export function createGate(controller: ConsoleController) {
       const ctx: OpContext = {
         controller,
         agent: key,
+        session: identity.session,
         since,
         visible: (workspaceId) => !grant || grant.scope === 'all' || grant.scope.includes(workspaceId),
       }

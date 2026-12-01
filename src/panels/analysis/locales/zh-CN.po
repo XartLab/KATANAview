@@ -611,6 +611,10 @@ msgstr "看板布局"
 msgid "看板的布局读不出来"
 msgstr "看板的布局读不出来"
 
+#: src/panels/analysis/BoardPages.tsx
+msgid "看板的页"
+msgstr "看板的页"
+
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板里还没有组件"
 msgstr "看板里还没有组件"
@@ -769,6 +773,24 @@ msgstr "退回所选"
 #: src/panels/analysis/BriefBody.tsx
 msgid "退回的理由"
 msgstr "退回的理由"
+
+#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "选定的来源取不到「{0}」"
+msgstr "选定的来源取不到「{0}」"
+
+#. placeholder {0}: tool.name
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "选择一个品种看「{0}」"
+msgstr "选择一个品种看「{0}」"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "选择品种"
+msgstr "选择品种"
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "通用"
+msgstr "通用"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"

@@ -95,9 +95,13 @@ export function AnalysisBody({
 
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
+  const openDialog = useRef(ctx.openDialog)
   useLayoutEffect(() => {
     dispatch.current = ctx.dispatch
+    openDialog.current = ctx.openDialog
   })
+  const listId = list.id
+  const listName = watchlistName(list)
   // env 只跟着连接变：变了 surface 才重建、函数重新订阅。回放换了、本机服务的数据源列表到了也要重建
   // （sourceFor 按当前回放与服务的数据源取数），用 env 的依赖与下面 AnalysisSurface 的 key 表达。
   const env = useMemo<AnalysisEnv>(
@@ -112,6 +116,14 @@ export function AnalysisBody({
         )
       },
       dataset: (id) => datasetProvider(id, connections, choices),
+      // 行菜单的加自选与新建提醒（#2486）：都走宿主的唯一入口（自选的 watchlistAction、提醒对话框），不另开旁路。
+      rowActions: {
+        addToWatchlist: {
+          list: listName,
+          run: (symbol) => void host.watchlistAction({ type: 'add', list: listId, symbols: [symbol] }),
+        },
+        newAlert: (symbol) => openDialog.current({ type: 'alert', symbol }),
+      },
       retry: () => setAttempt((value) => value + 1),
       // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
       openTable: (dataset, params) =>
@@ -122,7 +134,7 @@ export function AnalysisBody({
         }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service, host, ctx.instance.id],
+    [connections, choices, service, host, ctx.instance.id, listId, listName],
   )
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })

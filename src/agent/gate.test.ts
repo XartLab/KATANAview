@@ -81,8 +81,8 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'i18n.lookup': { args: ['界面语言'] },
   'packs.list': { args: [] },
   'packs.get': { args: ['macro-calendar'] },
-  datasets: { args: [] },
-  dataset: { args: ['sim.movers'] },
+  'datasets.list': { args: [] },
+  'datasets.read': { args: ['sim.movers'] },
   history: { args: [] },
   pending: { args: [] },
   permissions: { args: [] },
@@ -487,7 +487,7 @@ describe('读过外部内容（#713）', () => {
   it('读过新闻：改面板设成「允许」也先试穿，试穿条带原因；自选也进待确认，卡片带原因', async () => {
     const { controller, connect } = await setup()
     const agent = connect('a', WIDE)
-    expect(await agent.dataset('news.items')).toMatchObject({ ok: false })
+    expect(await agent.datasets.read('news.items')).toMatchObject({ ok: false })
     const tried = agent.addPanel('chart')
     expect(tried).toMatchObject({ ok: true, status: 'trial' })
     expect((tried as { message: string }).message).toContain('读过外部内容')
@@ -502,8 +502,8 @@ describe('读过外部内容（#713）', () => {
     const { controller, connect } = await setup()
     const agent = connect('a', WIDE)
     agent.describe()
-    agent.datasets()
-    expect(await agent.dataset('sim.movers')).toMatchObject({ ok: false })
+    agent.datasets.list()
+    expect(await agent.datasets.read('sim.movers')).toMatchObject({ ok: false })
     agent.watchlists()
     expect(kindOf(agent.addPanel('chart'))).toBe('ran')
     expect(controller.store.state.trial).toBeNull()
@@ -516,7 +516,7 @@ describe('读过外部内容（#713）', () => {
     const who = { kind: 'openalice', name: 'ws-1' } as const
     const first = api.connect({ ...who, session: 's1' })
     controller.setAgentGrant(agentKey(who), { levels: WIDE })
-    void first.dataset('news.items')
+    void first.datasets.read('news.items')
     // 重连（照文档跑脚本的 Agent 常这样）。
     expect(kindOf(api.connect({ ...who, session: 's1' }).addPanel('chart'))).toBe('trial')
     controller.revertTrial()
@@ -535,10 +535,10 @@ describe('读过外部内容（#713）', () => {
   it('拒绝照旧是拒绝；读被拒（没读到）不算读过', async () => {
     const { connect } = await setup()
     const denied = connect('a', { panels: 'deny', watch: 'allow' })
-    void denied.dataset('news.items')
+    void denied.datasets.read('news.items')
     expect(kindOf(denied.addPanel('chart'))).toBe('denied')
     const blind = connect('b', { state: 'deny', watch: 'allow' })
-    expect(() => blind.dataset('news.items')).toThrow(AgentDenied)
+    expect(() => blind.datasets.read('news.items')).toThrow(AgentDenied)
     expect(kindOf(blind.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
   })
 })

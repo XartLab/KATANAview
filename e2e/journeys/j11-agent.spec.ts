@@ -68,7 +68,8 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       await expect(input).toHaveValue(
         /^\[图表\] SIM1USDT\.P 5m · .*\n开 [\d.]+ 高 [\d.]+ 低 [\d.]+ 收 [\d.]+ 量 [\d.]+/,
       )
-      await expect(input).toHaveValue(/可见范围：2026-10-07 18:25 – 2026-10-08 03:00/)
+      // 可见范围的左端跟图表区的宽度走：升 KatanaUI 0.5.0（#2470）后图表区宽了一根 5 分钟 K 线，左端从 18:25 变成 18:20（CI 上两次重试都是 18:20）。
+      await expect(input).toHaveValue(/可见范围：2026-10-07 18:20 – 2026-10-08 03:00/)
       // 发出去：这段话进了对话，Agent 回了话。
       await input.press('Enter')
       await expect(page.getByText(/Fixture reply to: \[图表\] SIM1USDT\.P 5m/)).toBeVisible({ timeout: 30_000 })
@@ -206,17 +207,18 @@ test('J11 Agent 呈现白板：替换、后退与钉住后浮窗', async ({ page
   const source = page.getByRole('region', { name: /^研究白板（窗格/ })
   const names = ['Presentation A', 'Presentation B'] as const
   for (const name of names) {
-    await source.getByTitle(/^白板：/).click()
+    await source.getByRole('button', { name: /^白板：/ }).click()
     await page.getByRole('menuitem', { name: '新建白板…', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: '新建白板' })
     await dialog.getByRole('textbox', { name: '白板名字' }).fill(name)
     await dialog.getByRole('button', { name: '存', exact: true }).click()
-    await expect(source.getByTitle(`白板：${name}`)).toBeVisible()
+    await expect(source.getByRole('button', { name: `白板：${name}` })).toBeVisible()
   }
 
-  await page.getByRole('tab', { name: /^市场深度/ }).click()
-  const pane = page.locator('.kc-pane', { has: page.getByRole('tab', { name: /^市场深度/ }) })
-  await pane.locator('.kc-panel-header').click({ button: 'right' })
+  const depthTab = page.getByRole('tab', { name: /^市场深度/ })
+  await depthTab.click()
+  await depthTab.click({ button: 'right' })
+  const pane = page.locator('.kc-pane', { has: depthTab })
   await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '设为呈现区' }).click()
   await expect(pane.getByText('呈现区', { exact: true })).toBeVisible()
 
@@ -227,8 +229,8 @@ test('J11 Agent 呈现白板：替换、后退与钉住后浮窗', async ({ page
       if (!board) throw new Error(`Missing whiteboard ${boardName}`)
       return agent.present({ kind: 'whiteboard', ref: board.id })
     }, name)
-  const first = pane.getByTitle(`白板：${names[0]}`)
-  const second = pane.getByTitle(`白板：${names[1]}`)
+  const first = pane.getByRole('button', { name: `白板：${names[0]}` })
+  const second = pane.getByRole('button', { name: `白板：${names[1]}` })
   const presentedTab = pane.getByRole('tab', { name: /^研究白板/ })
   expect(await present(names[0])).toMatchObject({ ok: true })
   await expect(first).toBeVisible()
@@ -242,7 +244,7 @@ test('J11 Agent 呈现白板：替换、后退与钉住后浮窗', async ({ page
   await pane.getByRole('button', { name: /^钉住/ }).click()
   expect(await present(names[1])).toMatchObject({ ok: true })
   const floating = page.getByRole('region', { name: '呈现', exact: true })
-  const floatingBoard = floating.getByTitle(`白板：${names[1]}`)
+  const floatingBoard = floating.getByRole('button', { name: `白板：${names[1]}` })
   await expect(second.or(floatingBoard)).toBeVisible()
   await testInfo.attach('presentation-after-pin.png', { body: await page.screenshot(), contentType: 'image/png' })
   await expect(floatingBoard).toBeVisible()

@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 连板梯队与市场情绪（#631）的金样例：一小份手写的四池，期望值逐项手算。
 import { describe, expect, it } from 'vite-plus/test'
-import { cnLadderRows, cnMarketMetrics, cnSentimentRow, type CnMarket, type CnPools } from './cn-pools-derived'
+import {
+  cnLadderRows,
+  cnMarketMetrics,
+  cnSentimentRow,
+  parseSpark,
+  type CnMarket,
+  type CnPools,
+} from './cn-pools-derived'
 import { CN_LADDER, CN_SENTIMENT } from './wire/cn/derived'
 
 const sealed = (symbol: string, streak: number, firstSealedAt: number, changePercent = 10) => ({
@@ -173,5 +180,53 @@ describe('市场情绪（cn.sentiment）', () => {
     const empty = cnSentimentRow('2026-10-22', { limitUp: [], broken: [], limitDown: [], prevLimitUp: [] })
     expect([empty.promote1to2, empty.sealRate, empty.prevLimitUpChange]).toEqual([null, null, null])
     expect(Object.keys(row).sort()).toEqual(CN_SENTIMENT.fields.map((field) => field.name).sort())
+  })
+})
+
+describe('梯队的题材与分时小图（#2463）', () => {
+  it('按代码带上；没给、或这只票不在里面的是 null；分时少于两个点不算', () => {
+    const plain = cnLadderRows(POOLS)
+    expect(plain.every((row) => row.theme === null && row.spark === null)).toBe(true)
+    const [first, second] = plain.map((row) => String(row.symbol))
+    const rows = cnLadderRows(POOLS, {
+      themes: new Map([[first!, 'Theme A']]),
+      sparks: new Map([
+        [first!, [0, 1.5, 3]],
+        [second!, [1]],
+      ]),
+    })
+    expect(rows[0]).toMatchObject({ theme: 'Theme A', spark: '[0,1.5,3]' })
+    expect(rows[1]).toMatchObject({ theme: null, spark: null })
+    // 别的列不因为多带两样而变。
+    expect(rows.map(({ theme: _theme, spark: _spark, ...rest }) => rest)).toEqual(
+      plain.map(({ theme: _theme, spark: _spark, ...rest }) => rest),
+    )
+  })
+
+  it('池子明细用的列（#2465）：涨停原因按代码带，成交额、流通市值、换手、末封从池子的行原样带；行的列与数据集定义对得上', () => {
+    const plain = cnLadderRows(POOLS)
+    const first = String(plain[0]!.symbol)
+    const rows = cnLadderRows(POOLS, { reasons: new Map([[first, 'Theme A+Theme B']]) })
+    expect(rows[0]!.reason).toBe('Theme A+Theme B')
+    expect(rows.slice(1).every((row) => row.reason === null)).toBe(true)
+    const source = [...POOLS.limitUp, ...POOLS.prevLimitUp]
+    for (const row of rows) {
+      const from = source.find((item) => item.symbol === row.symbol)!
+      expect([row.amount, row.floatMarketCap, row.turnoverRate]).toEqual([
+        from.amount ?? null,
+        from.floatMarketCap ?? null,
+        from.turnoverRate ?? null,
+      ])
+      if (row.status !== 'sealed') expect(row.lastSealedAt).toBeNull()
+    }
+    expect(Object.keys(rows[0]!).sort()).toEqual(CN_LADDER.fields.map((field) => field.name).sort())
+  })
+
+  it('spark 列的文字读回一列数；不是数字数组的回空', () => {
+    expect(parseSpark('[0,1.5,3]')).toEqual([0, 1.5, 3])
+    expect(parseSpark('[0,"x"]')).toEqual([])
+    expect(parseSpark('{}')).toEqual([])
+    expect(parseSpark(null)).toEqual([])
+    expect(parseSpark('nope')).toEqual([])
   })
 })

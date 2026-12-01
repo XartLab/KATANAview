@@ -8,6 +8,7 @@ import {
   isAshareStock,
   performanceOf,
   priceChange,
+  priceRanges,
   sealOf,
   topOfBook,
   volumeVersusAverage,
@@ -26,6 +27,28 @@ const bar = (time: number, close: number, volume = 100, open = close): Bar => ({
 /** 从 start 起每天一根，收盘价 close(i)。 */
 const series = (start: string, count: number, close: (index: number) => number): Bar[] =>
   Array.from({ length: count }, (_, index) => bar(day(start) + index * DAY, close(index)))
+
+describe('priceRanges', () => {
+  it('当日是最新一根的高低；52 周是最新一根往前 364 天之内的最高与最低，更早的不算', () => {
+    // 500 天，收盘价逐日加 1：最早的 100 → 599。364 天窗口的最低是倒数第 365 根。
+    const bars = series('2025-01-01', 500, (index) => 100 + index)
+    const ranges = priceRanges(bars)!
+    expect(ranges.day).toEqual({ low: 599, high: 599 })
+    expect(ranges.year).toEqual({ low: 599 - 364, high: 599 })
+  })
+
+  it('没有日 K 是 null；高低不是数、高低于低的那一根不算', () => {
+    expect(priceRanges([])).toBeNull()
+    const good = bar(day('2026-01-01'), 10)
+    const broken = { ...bar(day('2026-01-02'), 20), high: Number.NaN }
+    const upsideDown = { ...bar(day('2026-01-03'), 30), high: 1, low: 2 }
+    expect(priceRanges([good, broken, upsideDown])).toEqual({
+      day: { low: 10, high: 10 },
+      year: { low: 10, high: 10 },
+    })
+    expect(priceRanges([broken])).toBeNull()
+  })
+})
 
 describe('priceChange', () => {
   it('由最新价与涨跌幅倒推涨跌额', () => {

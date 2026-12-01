@@ -18,6 +18,17 @@ msgstr "、"
 msgid "· 第 {0} 题，共 {1} 题"
 msgstr "· 第 {0} 题，共 {1} 题"
 
+#. placeholder {0}: rows.shown
+#. placeholder {1}: rows.total
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} / {1} 行"
+msgstr "{0} / {1} 行"
+
+#. placeholder {0}: rows.shown
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} 行"
+msgstr "{0} 行"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "{count} 个组件，数来自平台函数 {names}"
 msgstr "{count} 个组件，数来自平台函数 {names}"
@@ -70,6 +81,10 @@ msgstr "Agent 给的参数："
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "Agent 给的指标脚本"
 msgstr "Agent 给的指标脚本"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "AI 生成，仅供参考，不构成投资建议"
+msgstr "AI 生成，仅供参考，不构成投资建议"
 
 #: src/panels/alice-session/spec.tsx
 msgid "会话"
