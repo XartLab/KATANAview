@@ -167,6 +167,11 @@ msgstr "{0} maximum is {limit}"
 msgid "{0}图型不支持回放"
 msgstr "{0} charts do not support replay"
 
+#. placeholder {0}: list(needs.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "{0}数据，当前数据源有"
+msgstr "{0} data: the current data source has it"
+
 #. placeholder {0}: translateText(frameLabel(timeframe))
 #: src/panels/chart/go-to-date.ts
 msgid "{0}线"
@@ -1297,7 +1302,7 @@ msgstr "Top margin"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.max"
-msgstr "Maximum (paint if ≤ this)"
+msgstr "Maximum (paint if ≤ this; adjust the limits per instrument)"
 
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
@@ -1491,6 +1496,10 @@ msgstr "Any"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.location.option.off"
+msgstr "Any"
+
+#: src/panels/chart/studies.ts
+msgid "不限"
 msgstr "Any"
 
 #: src/panels/chart/shared.ts
@@ -2790,7 +2799,7 @@ msgstr "Min trades (value)"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.minVolume"
-msgstr "Min volume (0 = auto, 5 × average)"
+msgstr "Min volume (0 = auto, 5 × window average)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3494,6 +3503,10 @@ msgstr "Original"
 #: src/panels/chart/pine-titles.ts
 msgid "study.dpo.title"
 msgstr "Detrended Price Oscillator"
+
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "去连接"
+msgstr "Connect"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4597,6 +4610,15 @@ msgstr "MA {n}"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.plot.ma3"
 msgstr "MA {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.description"
+msgstr "Moving averages, MACD, KDJ, Bollinger Bands, volume"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -6301,6 +6323,10 @@ msgid "手数"
 msgstr "Lots"
 
 #: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日"
+msgstr ""
+
+#: src/panels/chart/ExampleScripts.tsx
 msgid "打板 · 涨停次日（策略）"
 msgstr ""
 
@@ -6833,6 +6859,11 @@ msgstr "The data source only goes back to {0}"
 msgid "数据源没有主动买卖"
 msgstr "The data source has no aggressor side"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断"
+msgstr "Trades the source gives no aggressor side for are inferred from the bid and ask, then from price changes; direction includes inference"
+
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/replay-session.ts
 msgid "数据源没连接"
@@ -7045,6 +7076,10 @@ msgstr "New panel"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.direction"
 msgstr "Direction"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "方向含推断"
+msgstr "Direction includes inference"
 
 #: src/panels/chart/shared.ts
 msgid "方块"
@@ -8555,6 +8590,10 @@ msgid "浮动数据窗"
 msgstr "Floating data window"
 
 #: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破"
+msgstr ""
+
+#: src/panels/chart/ExampleScripts.tsx
 msgid "海龟突破（策略）"
 msgstr ""
 
@@ -8566,7 +8605,7 @@ msgstr "Paint cells"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.color"
-msgstr "Paint"
+msgstr "Paint (with no condition on, every bar is painted)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -8781,6 +8820,11 @@ msgctxt "tooltip"
 msgid "照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排"
 msgstr "As in TradingView Split by blocks; by default blocks are merged into a profile laid out to the right from the session start"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关"
+msgstr "As in TradingView tick-based calculations: for trades the data source gives no aggressor side, first check whether the price sits at the best bid or ask before the trade, then whether it rose or fell from the previous trade (an unchanged price keeps the previous trade's side); a trade with nothing to compare against stays unknown. Footprint, Delta, cumulative Delta and the other studies built from trades share this switch; while it is on, bought and sold volume include inferred sides, not the exchange's. Off by default"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.bull-bear-power.title"
@@ -8826,6 +8870,11 @@ msgstr "Cash"
 #: src/panels/chart/pine-bundled.ts
 msgid "study.pine-cci.description"
 msgstr "Measures how far the typical price is from its moving average in units of the mean deviation. Readings beyond +100 or -100 mark an unusually strong move."
+
+#. placeholder {0}: frameTag(base)
+#: src/panels/chart/ChartBody.tsx
+msgid "由 {0} 合成"
+msgstr "Built from {0}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -10079,6 +10128,7 @@ msgstr "Script editor"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/studies.ts
 msgid "自动"
 msgstr "Auto"
 
@@ -10159,6 +10209,11 @@ msgstr "Auto anchored profile"
 #: src/panels/chart/indicators.ts
 msgid "study.volume-profile-auto-anchored.title"
 msgstr "Auto Anchored Volume Profile"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.autoWindow"
+msgstr "Auto threshold window (bars)"
 
 #: src/panels/chart/GoToDateDialog.tsx
 msgid "自定义区间"
@@ -10506,6 +10561,10 @@ msgstr "Backfill stopped at the 100,000-bar limit; earlier bars were not loaded"
 msgid "补历史没成（{0}）"
 msgstr "Backfill failed ({0})"
 
+#: src/panels/chart/spec.tsx
+msgid "补推主动方向"
+msgstr "Infer trade direction"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
 msgstr "Emoji"
@@ -10549,6 +10608,16 @@ msgstr "Superseded by a later action"
 #: src/panels/chart/studies.ts
 msgid "要 L2 订单簿，下一步做"
 msgstr "Needs an L2 order book, which is coming next"
+
+#. placeholder {0}: list(missing.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "要{0}，当前数据源没有"
+msgstr "Needs {0}; the current data source doesn't have it"
+
+#. placeholder {0}: list(missing.map(needName))
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "要{0}，还没有连接数据源"
+msgstr "Needs {0}; no data source is connected"
 
 #: src/panels/chart/studies.ts
 msgid "要{need}数据，下一步做"
@@ -10613,6 +10682,10 @@ msgstr "Order flow"
 #: src/panels/chart/indicators.ts
 msgid "study.order-flow.title"
 msgstr "Order Flow Indicator"
+
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "订单流组合（要逐笔或 L2）"
+msgstr "Order flow sets (need tick data or L2)"
 
 #: src/panels/chart/spec.tsx
 msgid "订单簿热力"
@@ -11324,6 +11397,11 @@ msgid "study.tape-patterns.title"
 msgstr "Tape Patterns"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.tdx-common.title"
+msgstr "TDX staples"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.section.channels.title"
 msgstr "Channels"
@@ -11866,19 +11944,14 @@ msgstr "Zero Lag Exponential Moving Average"
 msgid "study.cci.input.middle"
 msgstr "Zero line"
 
-#. placeholder {0}: needs.join(' · ')
+#. placeholder {0}: needs.map(needName).join(' · ')
 #: src/panels/chart/IndicatorDialog.tsx
-msgid "需{0} · 未连接"
-msgstr "Needs {0} · not connected"
+msgid "需{0} · 当前数据源有"
+msgstr "Needs {0} · the current source has it"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "需{need}"
 msgstr "Needs {need}"
-
-#. placeholder {0}: new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(needs)
-#: src/panels/chart/IndicatorDialog.tsx
-msgid "需要{0}数据，未连接"
-msgstr "Needs {0} data, not connected"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts

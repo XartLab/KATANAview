@@ -14,6 +14,7 @@ type Schema = {
   enum?: readonly unknown[]
   $ref?: string
   oneOf?: readonly Schema[]
+  anyOf?: readonly Schema[]
   items?: Schema
   description?: string
   properties?: Record<string, Schema>
@@ -36,10 +37,11 @@ function hint(schema: Schema): string {
   if (schema.enum) return schema.enum.join('|')
   const ref = schema.$ref?.split('/').pop()
   if (ref && DYNAMIC[ref]) return DYNAMIC[ref]
-  // 带了说明的动态类型展开成 oneOf：一个字面量类型 + 数据路径 + 函数调用；子组件清单是 id 的数组或模板。
-  if (schema.oneOf) {
-    if (schema.oneOf.some((item) => item.items?.$ref?.endsWith('/ComponentId'))) return '子组件 id 清单'
-    const literals = schema.oneOf.flatMap((item) => (item.type && PRIMITIVE[item.type] ? [PRIMITIVE[item.type]] : []))
+  // 带了说明的动态类型展开成一个字面量类型 + 数据路径 + 函数调用的联合（A2UI 0.15 起写 anyOf，以前是 oneOf）；子组件清单是 id 的数组或模板。
+  const union = schema.anyOf ?? schema.oneOf
+  if (union) {
+    if (union.some((item) => item.items?.$ref?.endsWith('/ComponentId'))) return '子组件 id 清单'
+    const literals = union.flatMap((item) => (item.type && PRIMITIVE[item.type] ? [PRIMITIVE[item.type]] : []))
     return literals.length === 1 ? literals[0] : '值'
   }
   if (schema.type === 'integer') return '整数'
@@ -63,14 +65,14 @@ function props(schema: Schema, skip: readonly string[] = []): string {
 }
 
 /** 带结论句的图：自选里涨跌对波动的散点，涨绿跌红，悬停看这一行，上面一句话写涨得最多的涨幅。 */
-const symbols = { path: '/watchlist' }
-const stats = { call: 'stats', args: { symbols, interval: { path: '/interval' }, count: { path: '/count' } } }
+const symbols = { '@path': '/watchlist' }
+const stats = { '@call': 'stats', args: { symbols, interval: { '@path': '/interval' }, count: { '@path': '/count' } } }
 const rows = {
-  call: 'transform',
+  '@call': 'transform',
   args: { input: stats, steps: [{ calculate: "datum.change >= 0 ? 'up' : 'down'", as: 'side' }] },
 }
 const best = {
-  call: 'transform',
+  '@call': 'transform',
   args: { input: stats, steps: [{ aggregate: [{ op: 'max', field: 'change', as: 'best' }] }] },
 }
 // 示例定义写死在这里，不取内置工具：内置工具的字随界面语言变，Agent 的说明不该跟着界面语言变（同一份说明只用中文源文）。
@@ -84,7 +86,7 @@ const TOOL_EXAMPLE = {
       label: '最新价',
       size: 'lg',
       format: 'price',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'last' } },
     },
   ],
 }
@@ -97,7 +99,7 @@ const PLOT_EXAMPLE = {
       component: 'Headline',
       parts: [
         '涨得最多的 ',
-        { value: { call: 'field', args: { table: best, column: 'best' } }, format: 'percent', tone: 'auto' },
+        { value: { '@call': 'field', args: { table: best, column: 'best' } }, format: 'percent', tone: 'auto' },
       ],
     },
     {
@@ -130,7 +132,8 @@ export function analysisGuide(): string {
     ([name, item]) => `- ${name}：${props(item, ['id', 'component'])}`,
   )
   const functions = Object.entries(schema.functions).map(
-    ([name, item]) => `- ${name}(${props(item)})：${ours(item.description)}`,
+    // 函数的 schema 是整条调用的样子（A2UI 0.14 起）：{ "@call", args }，参数在 args 里。
+    ([name, item]) => `- ${name}(${props(item.properties?.args ?? item)})：${ours(item.description)}`,
   )
   const intents = Object.entries(INTENT_VIEWS)
     .map(([intent, views]) => `${intent} → ${views.length > 0 ? views.join('、') : '目录里没有'}`)
@@ -144,7 +147,7 @@ export function analysisGuide(): string {
       '用户在对话里预览、点「放到工作区」后它变成一个面板，存进工作区。',
     '规则：',
     '- 组件平铺、按 id 引用，id 为 root 的是根；只能用下面的组件与函数。',
-    '- 属性写字面量、数据路径 { "path": "/symbol" } 或函数调用 { "call": "…", "args": { … } }，函数调用可以套函数调用。',
+    '- 属性写字面量、数据路径 { "@path": "/symbol" } 或函数调用 { "@call": "…", "args": { … } }，函数调用可以套函数调用。',
     '- 显示的数只来自函数，不许写死数字；不写网址；没有下单、改账户的动作。',
     '- 工具定义可以加 intent（可选）说这个工具想表达什么，再按它挑组件：' + intents + '。',
     '- 面板会写这几项数据：/symbol 联动组的品种，/watchlist 选中的自选列表的品种，/interval 周期（如 H1），/count 根数，' +
@@ -153,7 +156,7 @@ export function analysisGuide(): string {
     '- 画图用 Plot：spec 是 Vega-Lite 的子集，data 只写 { "name": "…" }，名字在 Plot 的 data 里映射到函数的输出（closes 的一列数会转成 { i, value } 行）；不许写死数据、image、href、config。',
     '- 先写一句结论 Headline（放最上面），图要有参照物、直接标注。涨跌色：算一列 up/down 文字，color 的 scale 写 { domain: ["up","down"], range: "tone" }；悬停看一行用 tooltip。',
     '- 要算新的列、筛选、分组、分箱，用 transform 函数：steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot；表达式写 datum.列名，只许数学、字符串、日期函数和 if。',
-    '- 要让用户调参数，用 NumberInput、Select：value 绑 { "path": "/params/名字" }，默认值写在 dataModel.params 里；函数参数写这个路径，transform 与 Plot 的 params 写 { "path": "/params" }。',
+    '- 要让用户调参数，用 NumberInput、Select：value 绑 { "@path": "/params/名字" }，默认值写在 dataModel.params 里；函数参数写这个路径，transform 与 Plot 的 params 写 { "@path": "/params" }。',
     '- 要来源角标：Readout、Headline 写 "cite": true（值用 field 从 query 取的表里取数），点开看数据集、数据时点，可打开原表。',
     '- 正文引数据或外部消息，句末写脚注 [^dataset:数据集id]（须是已连接服务提供的，如 cn.limitUp）或 [^external:来源标题]（只写标题，不写网址）；写错的不画。',
     '组件：',

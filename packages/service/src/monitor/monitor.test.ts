@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire'
+import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
 import { describe, expect, it } from 'vite-plus/test'
 import { bridgeFrame } from '../dev/fake-engine.ts'
 import { createEventLog, rankEvents } from './events.ts'

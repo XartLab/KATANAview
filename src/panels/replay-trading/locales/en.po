@@ -336,9 +336,7 @@ msgstr "Long"
 
 #. placeholder {0}: formatPercent(long.winRate)
 #. placeholder {0}: long.trades
-#. placeholder {0}: report.stats.long.trades
 #. placeholder {1}: formatPercent(short.winRate)
-#. placeholder {1}: report.stats.short.trades
 #. placeholder {1}: short.trades
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "多 {0} / 空 {1}"
@@ -376,10 +374,21 @@ msgctxt "tooltip"
 msgid "导出这次回放交易的交易列表为 CSV"
 msgstr "Export this replay's trades list as CSV"
 
+#. placeholder {0}: report.stats.long.trades
+#. placeholder {1}: report.stats.short.trades
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "已平仓 多 {0} / 空 {1}"
+msgstr "Closed: {0} long / {1} short"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
 msgid "已平仓的盈亏合计，已扣同币种手续费"
 msgstr "Total P&L of closed trades, after commission in the same currency"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行"
+msgstr "Closed trades: one close matched with one open counts as one trade; a position still open is not counted and is listed on a second line"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -568,6 +577,16 @@ msgstr "Expectancy: average net P&L per closed trade (after fees)"
 msgid "未回放"
 msgstr "Not replaying"
 
+#. placeholder {0}: open.qty
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "未平仓：多 {0}"
+msgstr "Open: long {0}"
+
+#. placeholder {0}: open.qty
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "未平仓：空 {0}"
+msgstr "Open: short {0}"
+
 #: src/panels/replay-trading/SessionView.tsx
 msgid "未设"
 msgstr "Not set"
@@ -705,11 +724,6 @@ msgstr "Short"
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "空头"
 msgstr "Short"
-
-#: src/panels/replay-trading/replay-trading-view.ts
-msgctxt "tooltip"
-msgid "笔数：一次平仓对一次开仓算一笔"
-msgstr "Trades: one close matched with one open counts as one trade"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "第 {index} 笔 · {when}"

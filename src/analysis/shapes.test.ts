@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DATASET_SHAPES } from '@katanaview/market/wire'
+import { DATASET_SHAPES } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
 import { checkDefinition, COMPONENT_NAMES, INTENTS } from './definition'
 import { INTENT_VIEWS, VIEW_SHAPES, viewsFor } from './shapes'

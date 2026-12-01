@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { datasetTimeZone, type DatasetField, type DatasetTable } from '@katanaview/market/wire'
+import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
+import { type DatasetField, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { useLingui } from '@lingui/react/macro'
 import { useSyncExternalStore } from 'react'
 import { formatDateTime } from '../time/format'
@@ -74,7 +75,7 @@ function EntryBlock({ entry, display }: { entry: RawEntry; display: DisplayZone 
   const zone = datasetZone(display, dataset ? datasetTimeZone(String(entry.args.dataset)) : null)
   const title = dataset
     ? `${dataset.name} · ${String(entry.args.dataset)}`
-    : describeValue({ call: entry.call, args: entry.args })
+    : describeValue({ '@call': entry.call, args: entry.args })
   const value = entry.value
   let body
   if (value === undefined) body = <p className="kc-an-raw-note">{t`还没取到`}</p>

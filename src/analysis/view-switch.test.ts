@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
-import type { DatasetField, DatasetSpec } from '@katanaview/market/wire'
+import type { DatasetField, DatasetSpec } from '@katanaview/market/wire/dataset'
 import {
   simCnAttentionSpecs,
   simCnBoardSpecs,
@@ -47,7 +47,9 @@ const field = (name: string, role: DatasetField['role'], type: DatasetField['typ
 /** 一份只有一个表格的工具，数据集是 fields 描述的那一张。 */
 const tableTool = (extra = {}): AnalysisDefinition => ({
   title: '测试',
-  components: [{ id: 'root', component: 'Table', rows: { call: 'query', args: { dataset: 'test.rows' } }, ...extra }],
+  components: [
+    { id: 'root', component: 'Table', rows: { '@call': 'query', args: { dataset: 'test.rows' } }, ...extra },
+  ],
 })
 const only =
   (fields: DatasetField[], shape: DatasetSpec['shape'] = 'table'): ViewSource =>
@@ -128,7 +130,10 @@ describe('换画法的候选', () => {
         {
           id: 'root',
           component: 'Table',
-          rows: { call: 'transform', args: { table: { call: 'query', args: { dataset: 'test.rows' } }, steps: [] } },
+          rows: {
+            '@call': 'transform',
+            args: { table: { '@call': 'query', args: { dataset: 'test.rows' } }, steps: [] },
+          },
         },
       ],
     }
@@ -145,7 +150,7 @@ describe('换画法的候选', () => {
 
   it('筛选用的属性只有表和分组列表认：原来的表带筛选就只能在这两个之间换', () => {
     const fields = [field('name', 'label', 'text'), field('change', 'percent'), field('industry', 'category', 'text')]
-    const filtered = tableTool({ filterField: 'industry', filterValues: { path: '/status' } })
+    const filtered = tableTool({ filterField: 'industry', filterValues: { '@path': '/status' } })
     expect(viewCandidates(filtered, only(fields))).toEqual(['Table', 'GroupedList'])
   })
 
@@ -170,11 +175,11 @@ describe('换画法的候选', () => {
       const processor = new MessageProcessor<ReactComponentImplementation>(
         [createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })],
         undefined,
-        { version: 'v1.0' },
+        { version: '1.0' },
       )
       processor.processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: {
             surfaceId: 'x',
             catalogId: CATALOG_ID,
@@ -189,7 +194,7 @@ describe('换画法的候选', () => {
     expect(() =>
       open({
         title: 't',
-        components: [{ id: 'root', component: 'BarList', rows: { call: 'query', args: { dataset: 'cn.limitUp' } } }],
+        components: [{ id: 'root', component: 'BarList', rows: { '@call': 'query', args: { dataset: 'cn.limitUp' } } }],
       }),
     ).toThrow()
     for (const id of ['cn-limit-pools', 'cn-news', 'cn-gainers', 'cn-hot-boards', 'cn-sentiment-history']) {

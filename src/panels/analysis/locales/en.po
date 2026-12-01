@@ -82,6 +82,11 @@ msgstr ""
 msgid "「{0}」：{1}"
 msgstr ""
 
+#. placeholder {0}: item.name
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "「{0}」还没接上"
+msgstr ""
+
 #: src/panels/analysis/BoardBody.tsx
 msgid "「{name}」的区域降成了次级"
 msgstr "The region of “{name}” was demoted to secondary"
@@ -305,6 +310,10 @@ msgstr "Interval"
 msgid "命中"
 msgstr ""
 
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "哪个连接给：还没有能给的连接"
+msgstr ""
+
 #: src/panels/analysis/spec.tsx
 msgid "回到视图"
 msgstr "Back to view"
@@ -351,6 +360,7 @@ msgstr "Actual"
 msgid "对"
 msgstr ""
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
 #: src/panels/analysis/spec.tsx
 msgid "工具"
 msgstr "Tool"
@@ -437,6 +447,10 @@ msgstr ""
 #: src/panels/analysis/tile-source.ts
 msgid "推送"
 msgstr "push"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "搜索工具"
+msgstr "Search tools"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "搜索组件"
@@ -531,6 +545,10 @@ msgstr "No local service connection provides this dataset."
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr ""
 
+#: src/panels/analysis/tile-source.ts
+msgid "来源"
+msgstr "Source"
+
 #: src/panels/analysis/spec.tsx
 msgid "板块"
 msgstr "Sector boards"
@@ -559,6 +577,10 @@ msgstr "Comparison"
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "Couldn't save"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "没有匹配的工具"
+msgstr "No matching tools"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "没有匹配的组件"
@@ -634,6 +656,10 @@ msgstr "Board layout"
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板的布局读不出来"
 msgstr "Cannot read the board layout"
+
+#: src/panels/analysis/BoardPages.tsx
+msgid "看板的页"
+msgstr "Board pages"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板里还没有组件"
@@ -749,6 +775,14 @@ msgstr "Returned empty"
 msgid "还原「{name}」"
 msgstr "Restore \"{name}\""
 
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上"
+msgstr ""
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上的组件"
+msgstr ""
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "还没有：先复制一份内置工具"
 msgstr "None yet: copy a built-in tool first"
@@ -815,6 +849,10 @@ msgstr "Select an instrument to see \"{0}\""
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "选择品种"
 msgstr "Select instrument"
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "通用"
+msgstr "General"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"

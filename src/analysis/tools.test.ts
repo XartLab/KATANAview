@@ -12,7 +12,7 @@ const custom = {
       id: 'root',
       component: 'Readout',
       label: '最新价',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'last' } },
     },
   ],
 }
@@ -186,6 +186,7 @@ describe('内置工具的意图', () => {
     ])
       expect(intent(id)).toBe('ranking')
     expect(intent('cn-intraday')).toBe('change')
+    expect(intent('cn-breadth-distribution')).toBe('distribution')
     expect(intent('cn-breadth-day')).toBe('distribution')
     expect(intent('return-histogram')).toBe('distribution')
     expect(intent('cn-sector-map')).toBe('partToWhole')

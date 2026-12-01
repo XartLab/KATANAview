@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: 'Previewing a configuration before importing it. Choosing a file when adding a custom data source now shows what it would register (datasets, record schemas, whether it needs a token) and whether its id is already used. If the id clashes with an existing or built-in source you can pick another id and preview again; nothing is loaded into the editor or saved until you confirm, and saving never overwrites an existing source or its token.'
+time: 2026-11-27T14:05:00.000000000+08:00

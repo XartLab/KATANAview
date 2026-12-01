@@ -194,7 +194,46 @@ export function cnSentimentRow(date: string, pools: CnPools, options: SentimentO
 }
 
 /** 连板梯队（cn.ladder 的行）：按档从高到低，档内先封住的（按首封时间），再没接上的（按涨跌幅从高到低）。 */
-export function cnLadderRows(pools: CnPools): DatasetRow[] {
+/**
+ * 梯队每只票另带的两样（#2463，照复盘吧连板天梯的卡片：题材与分时小图，2026-11-29 读）：题材（涨停原因表的 reasons）与当天的分时走势（一列涨跌幅，从早到晚）。
+ * 都按代码给；哪样没有（来源没接、这只票不在表里），那一列是 null，不拿别的顶。spark 列写成数字数组的 JSON 文字（数据集的格子只放标量）。
+ */
+export type LadderExtras = {
+  themes?: ReadonlyMap<string, string>
+  /** 涨停原因全文（寻龙看盘的池子明细最后一列）。 */
+  reasons?: ReadonlyMap<string, string>
+  sparks?: ReadonlyMap<string, readonly number[]>
+}
+
+/** spark 列的文字 → 一列数；不是数字数组的回空数组（表格的一格画不出来不该让整张表倒）。 */
+export function parseSpark(value: unknown): number[] {
+  if (typeof value !== 'string' || value === '') return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return Array.isArray(parsed) && parsed.every((item) => typeof item === 'number' && Number.isFinite(item))
+      ? parsed
+      : []
+  } catch {
+    return []
+  }
+}
+
+export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): DatasetRow[] {
+  const extra = (symbol: unknown) => {
+    const key = String(symbol)
+    const spark = extras.sparks?.get(key)
+    return {
+      theme: extras.themes?.get(key) ?? null,
+      spark: spark && spark.length > 1 ? JSON.stringify(spark) : null,
+      reason: extras.reasons?.get(key) ?? null,
+    }
+  }
+  // 池子本来就有的列原样带上（成交额、流通市值、换手四池都有；末封只有涨停池有），给池子明细用，不另开数据集。
+  const traded = (row: DatasetRow) => ({
+    amount: row.amount ?? null,
+    floatMarketCap: row.floatMarketCap ?? null,
+    turnoverRate: row.turnoverRate ?? null,
+  })
   const sealedByTier = new Map<number, DatasetRow[]>()
   for (const row of pools.limitUp) {
     const tier = Math.max(1, streakOf(row, 'streak'))
@@ -226,10 +265,13 @@ export function cnLadderRows(pools: CnPools): DatasetRow[] {
         status: 'sealed',
         changePercent: row.changePercent ?? null,
         firstSealedAt: row.firstSealedAt ?? null,
+        lastSealedAt: row.lastSealedAt ?? null,
         sealAmount: row.sealAmount ?? null,
         breaks: row.breaks ?? null,
         industry: row.industry ?? null,
+        ...traded(row),
         ...summary,
+        ...extra(row.symbol),
       })
     for (const row of missed)
       rows.push({
@@ -239,10 +281,13 @@ export function cnLadderRows(pools: CnPools): DatasetRow[] {
         status: brokenSymbols.has(row.symbol) ? 'broken' : downSymbols.has(row.symbol) ? 'limitDown' : 'missed',
         changePercent: row.changePercent ?? null,
         firstSealedAt: null,
+        lastSealedAt: null,
         sealAmount: null,
         breaks: null,
         industry: row.industry ?? null,
+        ...traded(row),
         ...summary,
+        ...extra(row.symbol),
       })
   }
   return rows

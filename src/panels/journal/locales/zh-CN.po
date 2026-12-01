@@ -48,7 +48,7 @@ msgid "{0} 盈 / {1} 亏 / {2} 平"
 msgstr "{0} 盈 / {1} 亏 / {2} 平"
 
 #. placeholder {0}: day.day
-#. placeholder {1}: formatPnl(day.net)
+#. placeholder {1}: formatPnlMoney(day.net, stats.currency)
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
 #: src/panels/journal/TradingCalendar.tsx

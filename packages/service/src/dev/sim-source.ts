@@ -6,13 +6,24 @@
 // 数据集（#441）：一张确定性的模拟「涨跌排行」（sim.movers，@katanaview/market/sim 的 dataset.ts），分析层与浏览器测试拿它当夹具；是模拟，不是真实数据。
 // 模拟 A 股的涨停四池（#627，cn-pools.ts）、板块行情与涨跌分布（#629，cn-boards.ts）、盘口异动（#630，cn-changes.ts）和龙虎榜（#628，cn-dragon-tiger.ts）和真实源同编号，A 股看板与浏览器测试用。
 
-import { withAdjustment, withResample } from '@katanaview/market'
-import { textOf } from '@katanaview/market/wire'
+import { withAdjustment } from '@katanaview/market/adjust'
+import { withResample } from '@katanaview/market/resample-feed'
+import { textOf, type Text } from '@katanaview/market/wire/message'
+import {
+  CAPABILITY_IDS,
+  hasCapability,
+  WireError,
+  type ReasonCode,
+  type SourceInfo,
+} from '@katanaview/market/wire/protocol'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import {
   createSimFeed,
   isSimCnChanges,
   isSimCnBoards,
   isSimCnDragonTiger,
+  isSimCnHistory,
   isSimCnAttention,
   isSimCnIntraday,
   isSimCnPremarket,
@@ -22,6 +33,7 @@ import {
   querySimCnChanges,
   querySimCnBoards,
   querySimCnDragonTiger,
+  querySimCnHistory,
   querySimCnAttention,
   querySimCnIntraday,
   querySimCnPremarket,
@@ -34,6 +46,7 @@ import {
   simCnChangesSpecs,
   simCnBoardSpecs,
   simCnDragonTigerSpecs,
+  simCnHistorySpecs,
   simCnAttentionSpecs,
   simCnIntradaySpecs,
   simCnPremarketSpecs,
@@ -43,18 +56,9 @@ import {
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
-import {
-  CAPABILITY_IDS,
-  hasCapability,
-  WireError,
-  type ReasonCode,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-  type Text,
-} from '@katanaview/market/wire'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
+import { withPinyin } from '../pinyin.ts'
 import type { SourceAdapter } from '../sources.ts'
 
 export const SIM_SOURCE_ID = 'sim'
@@ -105,6 +109,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnChangesSpecs(),
       ...simCnDragonTigerSpecs(),
       ...simCnPremarketSpecs(),
+      ...simCnHistorySpecs(),
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
     ],
@@ -140,7 +145,11 @@ export function simAdapter({
     info: () => info,
     open: (clock) => ({
       feed: barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock),
-      directory: async () => loadSimDirectory(clock),
+      directory: async () => {
+        // 模拟 A 股的简称也带拼音（和真实的 A 股目录一个生成法），浏览器测试靠它敲拼音首字母。
+        const found = loadSimDirectory(clock)
+        return { ...found, instruments: found.instruments.map(withPinyin) }
+      },
       subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
       query: (dataset, params) => {
         if (fault?.reason) {
@@ -159,11 +168,13 @@ export function simAdapter({
                   ? querySimCnDragonTiger(clock, dataset, params)
                   : isSimCnPremarket(dataset)
                     ? querySimCnPremarket(clock, dataset, params)
-                    : isSimCnAttention(dataset)
-                      ? querySimCnAttention(clock, dataset, params)
-                      : isSimCnIntraday(dataset)
-                        ? querySimCnIntraday(clock, dataset, params)
-                        : querySimDataset(clock, dataset, params)
+                    : isSimCnHistory(dataset)
+                      ? querySimCnHistory(clock, dataset, params)
+                      : isSimCnAttention(dataset)
+                        ? querySimCnAttention(clock, dataset, params)
+                        : isSimCnIntraday(dataset)
+                          ? querySimCnIntraday(clock, dataset, params)
+                          : querySimDataset(clock, dataset, params)
       },
     }),
   }

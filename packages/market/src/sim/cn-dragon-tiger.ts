@@ -2,7 +2,13 @@
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
 import { simTradeDate } from './cn-pools'
-import { CN_DRAGON_TIGER, CN_DRAGON_TIGER_DATASETS } from '../wire/cn/dragon-tiger'
+import { dragonTigerDayRows, dragonTigerStockRows } from '../cn-dragon-tiger-derived'
+import {
+  CN_DRAGON_TIGER,
+  CN_DRAGON_TIGER_DATASETS,
+  CN_DRAGON_TIGER_DAY,
+  CN_DRAGON_TIGER_STOCKS,
+} from '../wire/cn/dragon-tiger'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
@@ -27,6 +33,8 @@ export const isSimCnDragonTiger = (dataset: string): boolean =>
 
 const byCode = (code: string) => SIM_INSTRUMENTS.find((instrument) => instrument.code === code)!
 
+/** 沪股通专用（真实源的席位名，按名字认北向）；用码点拼，这个文件不进翻译也不放中文字面量。 */
+const NORTHBOUND_SEAT = String.fromCodePoint(0x6caa, 0x80a1, 0x901a, 0x4e13, 0x7528)
 const REASON_RISE = 'Daily rise deviation above 7%'
 const REASON_TURNOVER = 'Daily turnover rate above 20%'
 
@@ -92,7 +100,7 @@ function seats(symbol: string): DatasetRow[] {
         symbol,
         side,
         rank,
-        institution ? 'Institutional seat' : `Sim securities branch ${rank}`,
+        institution ? 'Institutional seat' : rank === 5 ? NORTHBOUND_SEAT : `Sim securities branch ${rank}`,
         institution ? '0' : `9000${rank}`,
         (6 - rank) * 1e7,
       )
@@ -115,13 +123,23 @@ export async function querySimCnDragonTiger(
   const date = simTradeDate(now, requested)
   const asOf = Math.min(now, Date.parse(`${date}T00:00:00Z`) - BEIJING + 15 * 3_600_000)
   let rows: DatasetRow[]
-  if (dataset === CN_DRAGON_TIGER.id)
-    rows = [
-      board('605990', REASON_RISE, 8e7, 10),
-      // 同一只票同一天的第二条上榜原因，另起一行。
-      board('605990', REASON_TURNOVER, 8e7, 10),
-      board('689990', REASON_RISE, -1.5e8, -9.8),
-    ]
+  const daily = [
+    board('605990', REASON_RISE, 8e7, 10),
+    // 同一只票同一天的第二条上榜原因，另起一行。
+    board('605990', REASON_TURNOVER, 8e7, 10),
+    board('689990', REASON_RISE, -1.5e8, -9.8),
+  ]
+  // 全日席位与上榜个股（#2463）：跟真实源同一份算法（cn-dragon-tiger-derived.ts），拼的是上面两只票的模拟席位。
+  // 第一只在模拟涨停池里（2 连板、有题材），第二只不在：封板是 false、连板与题材是 null。
+  const listed = ['605990', '689990'].map((code) => byCode(code).ref)
+  const day = () => dragonTigerDayRows(daily, new Map(listed.map((ref) => [ref, seats(ref)])))
+  if (dataset === CN_DRAGON_TIGER.id) rows = daily
+  else if (dataset === CN_DRAGON_TIGER_DAY.id) rows = day()
+  else if (dataset === CN_DRAGON_TIGER_STOCKS.id)
+    rows = dragonTigerStockRows(daily, day(), {
+      streaks: new Map([[listed[0]!, 2]]),
+      themes: new Map([[listed[0]!, 'Sim theme']]),
+    })
   else {
     const known = SIM_INSTRUMENTS.find((instrument) => instrument.ref === symbol)
     // 模拟的席位只给上了日榜的两只，别的票这一天没上榜，是空表（跟真实源一样，不编席位）。

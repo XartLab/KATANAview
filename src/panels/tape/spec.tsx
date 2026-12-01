@@ -2,6 +2,7 @@
 import { msg, plural, t } from '@lingui/core/macro'
 import { Bell, LayoutGrid, Settings } from 'lucide-react'
 import { clearTool, freezeTool, groupTool, segmentTool, symbolTool } from '../kit/common-tools'
+import { sameSymbol } from '../kit/attention'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
@@ -442,4 +443,6 @@ export const tapeSpec: PanelSpec = {
     },
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
+  // 磁带只看一个品种的行情：那个品种的数据源断了才算（#2291）。
+  attention: sameSymbol('feed'),
 }

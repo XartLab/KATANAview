@@ -55,6 +55,33 @@ module.exports = {
       },
     },
     {
+      name: 'no-wire-barrel',
+      severity: 'error',
+      comment:
+        '仓库内不引线上约定的总出口 @katanaview/market/wire，只引子路径（@katanaview/market/wire/dataset、.../cn/pools……，与 packages/market/src/wire 下的文件路径一一对应）。' +
+        '总出口是几十个 export *：引了它的文件算依赖 wire 下的每一个文件，改一个文件 `vitest related` 就挑出几乎所有单测，并行的 PR 也更容易冲突（#2233，信息隐藏：模块只露窄接口）。' +
+        '总出口只给仓库外的使用方（发布到 npm 的 ./wire）。已有的引入用 `pnpm codemod:wire-subpaths` 改。' +
+        '例外：src/connections/dataset-names.test.ts 要遍历整个出口的名字找出全部内置数据集，用的是 import * ，新加的数据集不用登记就被它盖住。',
+      from: {
+        path: '^(src|packages/[^/]+/src|scripts|e2e)/',
+        pathNot: '^packages/market/src/wire/index\\.ts$|^src/connections/dataset-names\\.test\\.ts$',
+      },
+      to: { path: '^packages/market/src/wire/index\\.ts$' },
+    },
+    {
+      name: 'no-market-barrel',
+      severity: 'error',
+      comment:
+        '仓库内不引市场包的根出口 @katanaview/market，只引子路径（@katanaview/market/with-derivatives、.../rules、.../catalog……，与 packages/market/src 下的文件路径一一对应）。' +
+        '根出口是一串 export *：引了它的文件算依赖市场包下的每一个文件（含经 with-derivatives 进来的 wire/crypto），改一个文件 `vitest related` 就挑出几百个单测，并行的 PR 也更容易冲突（#2248，信息隐藏：模块只露窄接口）。' +
+        '根出口只给仓库外的使用方（发布到 npm 的 `.`）。已有的引入用 `pnpm codemod:market-subpaths` 改。',
+      from: {
+        path: '^(src|packages/[^/]+/src|scripts|e2e)/',
+        pathNot: '^packages/market/src/index\\.ts$',
+      },
+      to: { path: '^packages/market/src/index\\.ts$' },
+    },
+    {
       name: 'market-wire-no-node-builtins',
       severity: 'error',
       comment: '线上约定不引入 Node 内置模块（见 market-wire-pure）。',
@@ -108,14 +135,14 @@ module.exports = {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:
-        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是编译出的 lib/ 下的 index、quant/index、quant/format/index、blocks/index、lib/motion、tokens-json（.js 与 .d.ts）与 src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
+        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是编译出的 lib/ 下的 index、quant/index、quant/format/index（0.5.0 起 ./quant/format 这个出口指到 lib/chart/format/index，#2470）、blocks/index、cn/index（A 股件包，#2194 用）、lib/motion、tokens-json（.js 与 .d.ts）与 src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
         '不伸手进 primitives、theme 里拿内部文件（裸路径引 @katana-ui/react/src/... 之类），内部怎么分层是包自己的事（#2：组件库在 XartLab/KatanaUI，不在本仓库）。' +
         '浏览器测试台（e2e/harness）与脚本（scripts/）不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
       from: { path: '^(src|packages/)' },
       to: {
         path: '/node_modules/@katana-ui/(react|tokens)/',
         pathNot:
-          '/node_modules/@katana-ui/react/(lib/(index|quant/index|quant/format/index|blocks/index|lib/motion|tokens-json)\\.(d\\.ts|js)|src/(ui|tokens)\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
+          '/node_modules/@katana-ui/react/(lib/(index|quant/index|quant/format/index|lib/chart/format/index|blocks/index|cn/index|lib/motion|tokens-json)\\.(d\\.ts|js)|src/(ui|tokens)\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
       },
     },
     {
@@ -150,6 +177,21 @@ module.exports = {
         'Pine 引擎包（packages/pine-wasm，GPL-3.0-only，决策记录见 #2151）：不依赖应用和任何别的 @katanaview 包；它的源码也不许拷到别的包里。应用（AGPL-3.0）引用它可以。',
       from: { path: '^packages/pine-wasm/' },
       to: { path: '^(src|packages/(?!pine-wasm/))' },
+    },
+    {
+      name: 'data-engine-standalone',
+      severity: 'error',
+      comment:
+        '本机历史数据层（packages/data-engine，#2499）：Rust 写的原生模块加一层 Node 入口，不依赖应用和任何别的 @katanaview 包；只有本机服务引用它（浏览器里不跑查询引擎）。',
+      from: { path: '^packages/data-engine/' },
+      to: { path: '^(src|packages/(?!data-engine/))' },
+    },
+    {
+      name: 'data-engine-only-from-service',
+      severity: 'error',
+      comment: '本机历史数据层是 Node 原生模块，只许本机服务引用：前端与别的包（要能在浏览器里跑）不许碰它。',
+      from: { path: '^(src|packages/(?!service/|data-engine/))' },
+      to: { path: '^packages/data-engine/' },
     },
     {
       name: 'script-no-node-builtins',
@@ -259,13 +301,13 @@ module.exports = {
       name: 'app-uses-package-entry',
       severity: 'error',
       comment:
-        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/alerts、@katanaview/attention、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing、@katanaview/script、@katanaview/script/engine）引入，不许伸手进包的内部文件。' +
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market/<模块>（子路径，不是根出口，见 no-market-barrel）、@katanaview/market/wire/<模块>（子路径，不是总出口，见 no-wire-barrel）、@katanaview/market/sim、@katanaview/alerts、@katanaview/attention、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing、@katanaview/script、@katanaview/script/engine）引入，不许伸手进包的内部文件。' +
         '（@katanaview/script/engine 带编译器，只有脚本 Worker 与测试用，见 app-script-compiler-in-worker-only。）',
       from: { path: '^src/' },
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^packages/script/src/engine\\.ts$',
+          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -275,13 +317,14 @@ module.exports = {
       from: { path: '^packages/([^/]+)/' },
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|conformance/index\\.ts$|data/datafeed\\.ts$)',
+        // 市场包按模块的子路径（@katanaview/market/<模块>，src 下一层的文件）与 wire/<模块> 一样放行；根出口 index.ts 仍只给仓库外（no-market-barrel）。
         // 市场包的 ./conformance（一致性审计，不引测试框架）只给服务包的体检命令用，不发布（决策记录 0046）。
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
         // 执行包的 ./strategy 只出脚本策略的模拟成交（strategy-sim.ts：意图 → matchBar，不碰网关、场所与台账），服务的研究接口用（#1993）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim)\\.ts$|^packages/script/src/engine\\.ts$',
+          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim)\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {

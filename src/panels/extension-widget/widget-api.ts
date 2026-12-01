@@ -63,6 +63,7 @@ export const WIDGET_OPENABLE_PANELS: ReadonlySet<string> = new Set([
   'watchlist',
   'symbolDetails',
   'tickerTape',
+  'multiMinute',
   'news',
   'bookDelta',
   'tradesLiquidations',

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Quote, Trade } from '@katanaview/chart'
-import { AUTO_SIZE } from '@katana-ui/react/quant/format'
+import { AUTO_SIZE, formatQuantity } from '@katana-ui/react/quant/format'
 import {
   TAPE_COLUMN_IDS,
+  bestSizeText,
   drawTape,
   layoutTapeColumns,
   tapePalette,
@@ -257,6 +258,41 @@ describe('Tape 画法', () => {
     expect(rects.filter((rect) => rect.fill === '#f60').map((rect) => [rect.y, rect.w, rect.alpha])).toEqual([
       [0, 400, 0.28],
     ])
+  })
+})
+
+describe('Tape 买一卖一行的数量', () => {
+  const level = { price: 100, size: 3 }
+
+  it('币模式写挂单量，$ 模式写 价格 × 挂单量，与成交行同一格式', () => {
+    expect(bestSizeText(level, 'base', AUTO_SIZE)).toBe('3.00')
+    expect(bestSizeText(level, 'usd', AUTO_SIZE)).toBe('$300')
+    expect(bestSizeText(level, 'usd', AUTO_SIZE)).toBe(formatQuantity(100 * 3, 'usd', AUTO_SIZE))
+  })
+
+  it('盘口没到或价、量不是有限数，写「—」', () => {
+    expect(bestSizeText(null, 'usd', AUTO_SIZE)).toBe('—')
+    expect(bestSizeText({ price: Number.NaN, size: 3 }, 'usd', AUTO_SIZE)).toBe('—')
+    expect(bestSizeText({ price: 100, size: Number.POSITIVE_INFINITY }, 'base', AUTO_SIZE)).toBe('—')
+  })
+
+  it('画出来：$ 模式数量列里买一、卖一两行都是金额', () => {
+    const { g, texts } = recorder()
+    drawTape(g, [], columns, {
+      ...base,
+      units: 'usd',
+      width: 400,
+      height: 40,
+      rowHeight: 20,
+      palette,
+      decimals: 1,
+      average: 0,
+      max: 0,
+      best: { ask: { price: 101, size: 3 }, bid: { price: 100, size: 7 } },
+    })
+    expect(
+      texts.filter((item) => item.align === 'right' && item.text.startsWith('$')).map((item) => item.text),
+    ).toEqual(['$303', '$700'])
   })
 })
 

@@ -87,6 +87,9 @@ describe('/data-sources', () => {
       datasets: ['cn.indices'],
       auth: 'bearer',
       tokenStored: false,
+      venue: null,
+      schemas: [],
+      admission: null,
     })
     expect((await call('GET', '/data-sources')).body).toHaveLength(1)
     // 新加的不悄悄盖掉已有的：同一个 id 再 POST 是 409，改要 PUT。
@@ -100,6 +103,49 @@ describe('/data-sources', () => {
     expect(invalid.body.problems).toEqual([
       { path: ['datasets', 'cn.indices', 'formats'], code: 'missing_format', detail: 'changePercent' },
     ])
+  })
+
+  it('导入预览（#2377）：列出会登记的数据集；id 撞已有的给换标识的建议，按新标识再预览；内置的 id 也撞；不存、不动已有的', async () => {
+    const { call } = await start()
+    const free = await call('POST', '/data-sources/import-preview', { text: CONFIG })
+    expect(free.status).toBe(200)
+    expect(free.body).toMatchObject({
+      id: 'my-indices',
+      name: 'Indices',
+      idState: 'free',
+      suggestedId: null,
+      auth: 'bearer',
+      datasets: ['cn.indices'],
+      schemas: [],
+      text: CONFIG,
+    })
+    // 只预览，没有存
+    expect((await call('GET', '/data-sources')).body).toEqual([])
+
+    await call('POST', '/data-sources', { text: CONFIG })
+    const taken = await call('POST', '/data-sources/import-preview', { text: CONFIG })
+    expect(taken.body).toMatchObject({ idState: 'exists', suggestedId: 'my-indices-2' })
+    const renamed = await call('POST', '/data-sources/import-preview', { text: CONFIG, id: 'my-indices-2' })
+    expect(renamed.body).toMatchObject({ id: 'my-indices-2', idState: 'free' })
+    expect(renamed.body.text).toContain('id: my-indices-2')
+    expect(renamed.body.text).not.toContain('id: my-indices\n')
+    // 已有的那份原样
+    expect((await call('GET', '/data-sources')).body).toHaveLength(1)
+
+    const builtin = await call('POST', '/data-sources/import-preview', { text: CONFIG.replace('my-indices', 'ashare') })
+    expect(builtin.body).toMatchObject({ idState: 'reserved', suggestedId: 'ashare-2' })
+    // 路由名也不能当 id
+    const route = await call('POST', '/data-sources/import-preview', { text: CONFIG.replace('my-indices', 'venues') })
+    expect(route.body).toMatchObject({ idState: 'reserved' })
+
+    const broken = await call('POST', '/data-sources/import-preview', {
+      text: CONFIG.replace('changePercent: percent', ''),
+    })
+    expect(broken.status).toBe(422)
+    expect(broken.body.problems).toEqual([
+      { path: ['datasets', 'cn.indices', 'formats'], code: 'missing_format', detail: 'changePercent' },
+    ])
+    expect((await call('POST', '/data-sources/import-preview', {})).status).toBe(400)
   })
 
   it('试取一次：没存的配置也能试；token 先用请求里给的；回标准列（带单位）和前几行', async () => {

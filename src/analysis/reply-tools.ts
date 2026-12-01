@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这里的话是校验出的原因，跟定义的校验同一类（definition.ts）：写给 Agent 和作者看，不随界面语言变 */
+import { callName } from './binding'
 import type { CitedSource } from './cite-source'
 import { hasUrl, parseDefinition, type AnalysisDefinition, type DefinitionCheck } from './definition'
 import { parseScript, type ScriptCheck } from './script/definition'
@@ -71,7 +72,8 @@ export function agentParams(definition: AnalysisDefinition): { call: string; arg
     }
     if (typeof value !== 'object' || value === null) return
     const record = value as Record<string, unknown>
-    if (typeof record.call === 'string' && typeof record.args === 'object' && record.args !== null) {
+    const name = callName(record)
+    if (name !== undefined && typeof record.args === 'object' && record.args !== null) {
       for (const [arg, given] of Object.entries(record.args as Record<string, unknown>)) {
         const literal =
           typeof given === 'string' || typeof given === 'number' || typeof given === 'boolean'
@@ -79,10 +81,10 @@ export function agentParams(definition: AnalysisDefinition): { call: string; arg
             : Array.isArray(given) && given.every((item) => typeof item === 'string' || typeof item === 'number')
               ? given.join(', ')
               : null
-        const key = `${record.call}.${arg}=${literal}`
+        const key = `${name}.${arg}=${literal}`
         if (literal !== null && !seen.has(key)) {
           seen.add(key)
-          out.push({ call: record.call, arg, value: literal })
+          out.push({ call: name, arg, value: literal })
         }
       }
     }
@@ -99,7 +101,8 @@ export function usedFunctions(definition: AnalysisDefinition): string[] {
     if (Array.isArray(value)) for (const item of value) walk(item)
     else if (typeof value === 'object' && value !== null) {
       const record = value as Record<string, unknown>
-      if (typeof record.call === 'string') names.add(record.call)
+      const name = callName(record)
+      if (name !== undefined) names.add(name)
       for (const item of Object.values(record)) walk(item)
     }
   }

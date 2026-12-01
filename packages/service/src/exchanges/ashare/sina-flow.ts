@@ -11,16 +11,9 @@
 // 限频：新浪对行情接口按 IP 封（akshare 文档对新浪行情接口的提醒；复权因子那边社区实测 5 秒一次可行，sina.ts），
 // 跟复权因子共用新浪那一个请求口（串行、至少隔 5 秒），表按参数缓存（盘中 60 秒、盘后 10 分钟，同全市场快照），几个格子共用一次。
 
-import {
-  CN_FUND_FLOW,
-  CN_STOCK_FLOW,
-  describeDataset,
-  type CnBoardType,
-  type CnStockFlowSide,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_FUND_FLOW, CN_STOCK_FLOW, type CnStockFlowSide } from '@katanaview/market/wire/cn/flows'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type CnBoardType } from '@katanaview/market/wire/cn/boards'
 import { decodeGbk, UpstreamError, type Provider } from '../http.ts'
 import { marketHours } from './periods.ts'
 import { closeOf, tradeDate } from './pools.ts'

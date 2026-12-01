@@ -5,7 +5,8 @@
 
 import { open, readdir, stat, access, constants, type FileHandle } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
-import { WireError, type Message } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type Message } from '@katanaview/market/wire/message'
 import { FormatError, RECORD_SIZE } from './format.ts'
 
 /** 路径的问题：invalid 写得不对（空、不是绝对路径）、not_found 不存在或不是文件夹、permission 没权限、not_vipdoc 不像 vipdoc。 */

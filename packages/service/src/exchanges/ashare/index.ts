@@ -19,47 +19,66 @@
 // 这一版不给：逐笔、回放（以后各自一票），盘口只有别的数据源（模拟行情、以后的本地源）能给，内置的没有。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
+import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { CN_CHANGES } from '@katanaview/market/wire/cn/changes'
+import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { CN_DERIVED } from '@katanaview/market/wire/cn/derived'
 import {
-  CAPABILITY_IDS,
-  CN_ADJUST_FACTORS,
-  CN_CHANGES,
-  CN_BOARDS,
-  CN_BREADTH,
-  CN_DERIVED,
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
+  CN_DRAGON_TIGER_DAY,
   CN_DRAGON_TIGER_SEATS,
-  CN_INDICES,
-  CN_FUND_FLOW,
-  CN_HOT_STOCKS,
-  CN_INTRADAY,
-  CN_LIMIT_UP_REASONS,
-  CN_NEWS,
+  CN_DRAGON_TIGER_STOCKS,
+} from '@katanaview/market/wire/cn/dragon-tiger'
+import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
+import { CN_HOT_STOCKS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
+import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
+import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
+import {
   CN_ANNOUNCEMENTS,
   CN_AUCTION,
   CN_FUTURES,
   CN_FUTURES_OI,
   CN_GLOBAL_INDICES,
   CN_OVERSEAS,
-  CN_STOCK_FLOW,
-  CN_POOLS,
-  CN_SNAPSHOT,
-  CN_THEME_MATRIX,
-  CN_THEMES,
-  describeDataset,
-  WireError,
-  type Capability,
-  type Message,
-  type DatasetTable,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-} from '@katanaview/market/wire'
-import { withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
+} from '@katanaview/market/wire/cn/premarket'
+import {
+  CN_BOARD_MEMBERS,
+  CN_NEW_HIGH,
+  CN_PERIOD_RANK,
+  CN_RPS,
+  CN_SENTIMENT_HISTORY,
+} from '@katanaview/market/wire/cn/history'
+import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
+import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type Message } from '@katanaview/market/wire/message'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
+import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
+import { type BarsRequest } from '@katanaview/market/datafeed'
+import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createRoutingStore, type AshareProvider, type AshareProviderSet, type RoutingStore } from './routing.ts'
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
+import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
+import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
+import {
+  buildMatrix,
+  dayBarsSpecs,
+  endIndex,
+  limitStates,
+  limitStatsAt,
+  newHighCount,
+  newHighTable,
+  periodRankTable,
+  RPS_WINDOWS,
+  rpsTable,
+  type Matrix,
+} from './day-bars-calc.ts'
+import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
@@ -81,14 +100,22 @@ import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
-import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, POOLS_REFRESH_SECONDS, type PoolId } from './pools.ts'
+import {
+  closeOf,
+  createPools,
+  EASTMONEY_TOPIC_URL,
+  isDerivedId,
+  isPoolId,
+  POOLS_REFRESH_SECONDS,
+  type PoolId,
+} from './pools.ts'
 import { createIntraday, intradaySpec } from './intraday.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createQuotes } from './quotes.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
 import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
-import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
+import { ASHARE_VENUES, FIRST_TIME, parseRef, toInstrument } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
 import { createTencent, TENCENT_HEADERS, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
 import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
@@ -96,39 +123,8 @@ import { createThsHot, THS_HOT_URL, thsHotSpec } from './ths-hot.ts'
 
 export const ASHARE_SOURCE_ID = 'ashare'
 
-/** 上游地址（开发入口与测试指向本机的假上游）。 */
-export type AshareEndpoints = {
-  tencentKline: readonly string[]
-  tencentQuote: string
-  eastmoneyKline: string
-  /** 东方财富 push2ex（涨停四池）的根地址。 */
-  eastmoneyTopic: string
-  /** 东方财富 clist（板块列表）。 */
-  eastmoneyClist: string
-  /** 东方财富 ulist.np（三个综指的涨跌家数）。 */
-  eastmoneyUlist: string
-  tdxPackage: string
-  /** 东方财富 datacenter-web（龙虎榜）。 */
-  eastmoneyDatacenter: string
-  /** 新浪复权因子的根地址（{根}/sh600519/hfq.js）。 */
-  sinaFactor: string
-  /** 同花顺涨停揭秘的涨停池。 */
-  thsLimitUp: string
-  /** 同花顺热榜。 */
-  thsHot: string
-  /** 新浪资金流向的接口前缀（{前缀}.ssl_bkzj_bk）。 */
-  sinaMoneyflow: string
-  /** 东方财富 7×24 快讯。 */
-  eastmoneyNews: string
-  /** 新浪行情（外盘、全球指数、国内期货主连）的接口前缀（{前缀}{代码,代码}）。 */
-  sinaQuote: string
-  /** 新浪国内期货日线。 */
-  sinaFuturesKline: string
-  /** 中金所会员持仓 CSV 的根地址。 */
-  cffex: string
-  /** 巨潮资讯公告查询。 */
-  cninfo: string
-}
+export type { AshareEndpoints } from './endpoints.ts'
+import type { AshareEndpoints } from './endpoints.ts'
 
 export const ASHARE_ENDPOINTS: AshareEndpoints = {
   tencentKline: TENCENT_KLINE_HOSTS,
@@ -148,6 +144,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   sinaFuturesKline: SINA_FUTURES_KLINE_URL,
   cffex: CFFEX_URL,
   cninfo: CNINFO_QUERY_URL,
+  sinaMembers: SINA_MEMBERS_URL,
 }
 
 export type AshareOptions = {
@@ -165,6 +162,8 @@ export type AshareOptions = {
   providers?: AshareProviderSet
   /** 能力路由的存取；不给就按 dataDir 建（ashare/routing.json，没有数据目录只在内存里）。 */
   routing?: RoutingStore
+  /** 日序列存档（day-series.ts）：情绪走势读它里面存的涨跌分布；不给就没有上涨下跌家数。 */
+  daySeries?: SeriesStore
 }
 
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
@@ -231,6 +230,9 @@ export function ashareInfo(): SourceInfo {
         futuresOISpec(),
         announcementsSpec(),
         auctionSpec(),
+        dayBarsSpecs(),
+        boardMembersSpec(),
+        sentimentHistorySpec(),
       ),
   }
 }
@@ -315,6 +317,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     url: endpoints.eastmoneyDatacenter,
     now: options.now,
     archive,
+    limitUp: (date) => pools.query('cn.limitUp', date),
+    reasons: (date) => reasons.query(date),
   })
   if (options.schedule) {
     const poolJobs = (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map(
@@ -337,9 +341,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       log: options.log,
     })
   }
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+  const tdxProvider = createProvider({ ...common, name: '通达信盘后包', gapMs: 1000, timeoutMs: 90_000 })
   const packages = createPackageSource({
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-    tdx: createProvider({ ...common, name: '通达信盘后包', gapMs: 1000, timeoutMs: 90_000 }),
+    tdx: tdxProvider,
     dataDir: options.dataDir,
     url: endpoints.tdxPackage,
     now: options.now,
@@ -392,6 +397,131 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const auction = createAuction({ archive, now: options.now })
+  // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
+  const dayBars = createDayBars({
+    store: createDayBarsStore({ dataDir: options.dataDir, log: options.log }),
+    fetchDay: createDayPackageFetcher(tdxProvider, endpoints.tdxPackage),
+    now: options.now,
+    log: options.log,
+  })
+  if (options.schedule) dayBars.start(options.schedule)
+  const matrices = new WeakMap<object, Matrix>()
+  /** 全市场日线存档摆成矩阵；存档里一天都没有就抛原因（后台还在回补）。 */
+  async function matrixOf(): Promise<Matrix> {
+    const files = await dayBars.load()
+    if (files.length === 0)
+      throw new WireError(
+        'source_error',
+        '全市场日线存档里还没有数据：服务在后台从通达信盘后包回补最近 260 个交易日（约 1 小时），回补完才有区间涨跌、RPS 与百日新高；没开定时存档（没有数据目录）的不回补',
+        { code: 'not_ready', text: '全市场日线存档还是空的' },
+      )
+    let matrix = matrices.get(files)
+    if (!matrix) {
+      matrix = buildMatrix(wantedDays(latestPackageDay((options.now ?? Date.now)())).reverse(), files)
+      matrices.set(files, matrix)
+    }
+    return matrix
+  }
+  const limitStateCache = new WeakMap<Matrix, Uint8Array[]>()
+  /** 每只票每一天收在哪（涨停、炸板、跌停），一份矩阵算一次。 */
+  function statesOf(matrix: Matrix): Uint8Array[] {
+    let states = limitStateCache.get(matrix)
+    if (!states) {
+      const instruments = new Map<string, ReturnType<typeof toInstrument>>()
+      const instrumentOf = (ref: string, name: string) => {
+        if (!instruments.has(ref)) {
+          const symbol = parseRef(ref)
+          instruments.set(ref, symbol ? toInstrument(symbol, name) : null)
+        }
+        return instruments.get(ref) ?? null
+      }
+      // 规则按日期分层（如 ST 涨跌幅改的那天）：一只票在存档两头的涨跌幅一样，中间就都是它，不用每天查一遍规则表
+      // （5200 只 × 260 天逐天查实测 5.4 秒，会卡住服务；这样是一只票查两次）。两头不一样的才逐天查。
+      const firstDay = matrix.calendar[0]
+      const lastDay = matrix.calendar.at(-1)
+      const steady = new Map<string, { priceLimitPercent: number | null } | 'varies'>()
+      const steadyOf = (ref: string, name: string) => {
+        let known = steady.get(ref)
+        if (known === undefined) {
+          const instrument = instrumentOf(ref, name)
+          const head = instrument && firstDay ? rulesFor(instrument, closeOf(firstDay)) : null
+          const tail = instrument && lastDay ? rulesFor(instrument, closeOf(lastDay)) : null
+          known =
+            head && tail && head.priceLimitPercent === tail.priceLimitPercent
+              ? { priceLimitPercent: tail.priceLimitPercent }
+              : 'varies'
+          steady.set(ref, known)
+        }
+        return known
+      }
+      states = limitStates(
+        matrix,
+        (series, date, prevClose) => {
+          const instrument = instrumentOf(series.ref, series.name)
+          if (!instrument) return null
+          const known = steadyOf(series.ref, series.name)
+          const rules = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
+          return rules ? limitPrices(rules, prevClose, instrument.tickSize) : null
+        },
+        (series) => {
+          const instrument = instrumentOf(series.ref, series.name)
+          const last = matrix.calendar.at(-1)
+          return (instrument && last ? rulesFor(instrument, closeOf(last))?.noLimitListingDays : undefined) ?? 0
+        },
+      )
+      limitStateCache.set(matrix, states)
+    }
+    return states
+  }
+  async function matrixAt(date: string | undefined) {
+    const matrix = await matrixOf()
+    const end = endIndex(matrix, date)
+    if (end === null)
+      throw new WireError(
+        'source_error',
+        `${date} 这一天没有全市场日线存档（只存最近 260 个交易日，没存到的日子补不回来）`,
+        { code: 'source_unsupported', text: `${date} 没有日线存档` },
+      )
+    return { matrix, end }
+  }
+  const sentimentHistory = createSentimentHistory({
+    archive,
+    series: options.daySeries,
+    now: options.now,
+    // 没有涨停四池存档的日子，涨停几列由日线推算（#2495）：涨跌停价用规则表（rulesFor）与取整（limitPrices），同下单与图上画的是一套。
+    limitStats: async (date) => {
+      try {
+        const matrix = await matrixOf()
+        const end = endIndex(matrix, date)
+        return end === null ? null : limitStatsAt(matrix, statesOf(matrix), end)
+      } catch {
+        return null
+      }
+    },
+    newHigh: async (date) => {
+      try {
+        const matrix = await matrixOf()
+        const end = endIndex(matrix, date)
+        return end === null ? null : newHighCount(matrix, end)
+      } catch {
+        return null
+      }
+    },
+  })
+  const members = createBoardMembers(sinaProvider, {
+    url: endpoints.sinaMembers,
+    now: options.now,
+    boards: async () =>
+      (
+        await Promise.all(
+          (['industry', 'concept'] as const).map(async (type) =>
+            (await flows.fundFlow(type)).rows.map((row) => ({ code: String(row.code), name: String(row.name), type })),
+          ),
+        )
+      ).flat(),
+    limitUpSymbols: async () =>
+      new Set((await pools.query('cn.limitUp', undefined)).rows.map((row) => String(row.symbol))),
+  })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   // 历史日线（不复权）过完就不变，走块缓存，翻回去看同一段不再问上游（#462「缓存」）。只缓存日线：
@@ -478,6 +608,64 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => auction.query(parsed.data.date))
     }
+    if (dataset === CN_PERIOD_RANK.id) {
+      const parsed = CN_PERIOD_RANK.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      const { matrix, end } = await matrixAt(parsed.data.date)
+      const table = periodRankTable(matrix, end, Number(parsed.data.days), (options.now ?? Date.now)())
+      if (table.rows.length === 0)
+        throw new WireError(
+          'source_error',
+          `日线存档里到 ${matrix.calendar[end]} 还凑不齐 ${parsed.data.days} 个交易日，没有区间涨跌`,
+          {
+            code: 'not_ready',
+            text: '日线存档不够',
+          },
+        )
+      return table
+    }
+    if (dataset === CN_RPS.id) {
+      const parsed = CN_RPS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      const { matrix, end } = await matrixAt(parsed.data.date)
+      const table = rpsTable(matrix, end, (options.now ?? Date.now)())
+      // 最短的窗口都凑不齐，整张表每一格都是空：写原因，同区间涨跌，不回一张全是「—」的表（#2181 独立审）。
+      if (table.rows.every((row) => row.rps50 === null && row.rps120 === null && row.rps250 === null))
+        throw new WireError(
+          'source_error',
+          `日线存档里到 ${matrix.calendar[end]} 还凑不齐 ${RPS_WINDOWS[0]} 个交易日，算不了 RPS`,
+          {
+            code: 'not_ready',
+            text: '日线存档不够',
+          },
+        )
+      return table
+    }
+    if (dataset === CN_NEW_HIGH.id) {
+      const parsed = CN_NEW_HIGH.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      const { matrix, end } = await matrixAt(parsed.data.date)
+      if (newHighCount(matrix, end) === null)
+        throw new WireError(
+          'source_error',
+          `日线存档里到 ${matrix.calendar[end]} 还凑不齐 100 个交易日，判不了百日新高`,
+          {
+            code: 'not_ready',
+            text: '日线存档不够',
+          },
+        )
+      return newHighTable(matrix, end, (options.now ?? Date.now)())
+    }
+    if (dataset === CN_BOARD_MEMBERS.id) {
+      const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => members.members(parsed.data.board))
+    }
+    if (dataset === CN_SENTIMENT_HISTORY.id) {
+      const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return sentimentHistory.query(parsed.data.days, parsed.data.date)
+    }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
       return withReason(() => news.query())
@@ -496,6 +684,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
     const { date } = parsed.data as { date?: string }
     if (dataset === CN_DRAGON_TIGER.id) return withReason(() => dragonTiger.query(date, signal))
+    if (dataset === CN_DRAGON_TIGER_DAY.id) return withReason(() => dragonTiger.day(date, signal))
+    if (dataset === CN_DRAGON_TIGER_STOCKS.id) return withReason(() => dragonTiger.stocks(date, signal))
     if (dataset === CN_DRAGON_TIGER_SEATS.id)
       return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
     if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))

@@ -24,14 +24,16 @@
 // （fuyao），没有东方财富的列名，只借了它「三榜：全部 / 机构 / 游资席位」的分法和机构席位单独标出的做法。
 // 金额是元，百分比是「3.66 表示 3.66%」；机构专用席位的营业部代码是 "0"（#447 调研笔记第 3 节）。请求走东方财富那一个请求口（串行、限频、熔断，http.ts）。
 
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { WireError } from '@katanaview/market/wire/protocol'
 import {
-  describeDataset,
-  WireError,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
-import { CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS } from '@katanaview/market/wire'
+  CN_DRAGON_TIGER,
+  CN_DRAGON_TIGER_DATASETS,
+  CN_DRAGON_TIGER_DAY,
+  CN_DRAGON_TIGER_SEATS,
+  CN_DRAGON_TIGER_STOCKS,
+} from '@katanaview/market/wire/cn/dragon-tiger'
+import { dragonTigerDayRows, dragonTigerStockRows, firstRows } from '@katanaview/market/cn-dragon-tiger-derived'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createArchive, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
@@ -56,7 +58,7 @@ const DAILY_COLUMNS =
   'SECURITY_CODE,SECUCODE,SECURITY_NAME_ABBR,TRADE_DATE,EXPLAIN,CLOSE_PRICE,CHANGE_RATE,BILLBOARD_NET_AMT,BILLBOARD_BUY_AMT,BILLBOARD_SELL_AMT,BILLBOARD_DEAL_AMT,ACCUM_AMOUNT,DEAL_NET_RATIO,DEAL_AMOUNT_RATIO,TURNOVERRATE,FREE_MARKET_CAP,EXPLANATION,D1_CLOSE_ADJCHRATE,D2_CLOSE_ADJCHRATE,D5_CLOSE_ADJCHRATE,D10_CLOSE_ADJCHRATE'
 
 export const dragonTigerSpecs = (): DatasetSpec[] =>
-  [CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS].map((definition) =>
+  CN_DRAGON_TIGER_DATASETS.map((definition) =>
     describeDataset(definition, {
       refresh: { kind: 'interval', seconds: 300 },
       origin: {
@@ -177,7 +179,14 @@ export function seatRow(
   }
 }
 
-export type DragonTigerOptions = { url?: string; now?: () => number; archive?: Archive }
+export type DragonTigerOptions = {
+  url?: string
+  now?: () => number
+  archive?: Archive
+  /** 某个交易日的涨停池（cn.limitUp）与涨停原因（cn.limitUpReasons）：上榜个股的封板、连板、题材从它们来；不给或取不到，那三列是 null。 */
+  limitUp?: (date: string) => Promise<DatasetTable>
+  reasons?: (date: string) => Promise<DatasetTable>
+}
 
 export function createDragonTiger(provider: Provider, options: DragonTigerOptions = {}) {
   const base = options.url ?? EASTMONEY_DATACENTER_URL
@@ -306,6 +315,85 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
       if (notPublished(date))
         throw new PoolUnavailableError('not_ready', `${date} 的龙虎榜还没公布（北京时间 18:00 前不存档）`)
       return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date)))
+    },
+    /**
+     * 全日席位（#2463）：日榜上每只票逐只取席位再拼。请求口本来就串行限频，一天约几十只票，取一次要一阵子；取完进存档，同一天只取一次。
+     * 当天 18:00 前不取不存（同日榜）。个别票的席位取不到：别的票照出，来源的 incomplete 写缺哪几只；这种半张表不进存档，下一次重取。
+     * 整日一次查完的报表写法（不带代码）没在真实上游试过，待核对（#2463）；试通了换成它。
+     */
+    async day(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
+      const date = tradeDate(requested, now())
+      const load = async (): Promise<{ table: DatasetTable; complete: boolean }> => {
+        const daily = await (notPublished(date) ? loadDaily(date, signal) : this.query(date, signal))
+        const seats = new Map<string, readonly DatasetRow[]>()
+        const lost: string[] = []
+        for (const stock of firstRows(daily.rows)) {
+          const symbol = String(stock.symbol)
+          try {
+            seats.set(symbol, (await loadSeats(date, symbol, signal)).rows)
+          } catch (error) {
+            if (signal?.aborted) throw error
+            lost.push(symbol)
+          }
+        }
+        // 一只票的席位都没取到：整张表没有可看的，把原因抛出去（多半是上游整体不通），不回一张空表。
+        if (lost.length > 0 && seats.size === 0)
+          throw new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只）`, 'error')
+        const at = now()
+        return {
+          complete: lost.length === 0,
+          table: {
+            dataset: CN_DRAGON_TIGER_DAY.id,
+            asOf: Math.min(at, closeOf(date)),
+            availableAt: at,
+            source: {
+              provider: 'eastmoney',
+              fallback: false,
+              ...(lost.length > 0
+                ? { incomplete: `Seats missing for ${lost.length} listed stocks: ${lost.join(', ')}` }
+                : {}),
+            },
+            rows: dragonTigerDayRows(daily.rows, seats),
+          },
+        }
+      }
+      if (notPublished(date)) return (await load()).table
+      const stored = await archive.read(date, CN_DRAGON_TIGER_DAY.id)
+      if (stored) return stored
+      const { table, complete } = await load()
+      if (complete) await archive.write(date, CN_DRAGON_TIGER_DAY.id, table)
+      return table
+    },
+    /** 上榜个股（#2463）：日榜 + 全日席位 + 当天的涨停池与涨停原因。后两张取不到时封板、连板、题材是 null，别的照出。 */
+    async stocks(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
+      const date = tradeDate(requested, now())
+      const daily = await this.query(date, signal)
+      const day = await this.day(date, signal)
+      const rowsOf = async (load?: (date: string) => Promise<DatasetTable>) => {
+        try {
+          return load ? (await load(date)).rows : undefined
+        } catch {
+          return undefined
+        }
+      }
+      const pool = await rowsOf(options.limitUp)
+      const reasons = await rowsOf(options.reasons)
+      const at = now()
+      return {
+        dataset: CN_DRAGON_TIGER_STOCKS.id,
+        asOf: Math.min(at, closeOf(date)),
+        availableAt: at,
+        source: day.source,
+        rows: dragonTigerStockRows(daily.rows, day.rows, {
+          streaks:
+            pool && new Map(pool.map((row) => [String(row.symbol), typeof row.streak === 'number' ? row.streak : 1])),
+          themes:
+            reasons &&
+            new Map(
+              reasons.flatMap((row) => (typeof row.reasons === 'string' ? [[String(row.symbol), row.reasons]] : [])),
+            ),
+        }),
+      }
     },
     /** 一只票某个交易日的席位。symbol 是 600519.XSHG 这种写法，参数已核对过。 */
     async seats(requested: string | undefined, symbol: string, signal?: AbortSignal): Promise<DatasetTable> {

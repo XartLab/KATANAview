@@ -3,6 +3,7 @@ import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
 import { formatCount, formatQuantity, type SizeFormat } from '@katana-ui/react/quant/format'
 import type { ColumnState } from '../kit/types'
+import { withPlus } from '../kit/signed-text'
 import type { Highlights, PriceRow, SortKey } from './all-prices-model'
 
 // 所有价格的画法：Canvas2D，一行一个档位。高亮照 ATAS（成交量、笔数的最大值；Bid、Ask 大的亮、小的暗；
@@ -95,7 +96,11 @@ function cell(
     case 'delta': {
       const max = row.delta === marks.maxDelta
       const min = row.delta === marks.minDelta
-      return [formatQuantity(row.delta, 'base', size), max ? palette.up : min ? palette.down : palette.text, max || min]
+      return [
+        withPlus(formatQuantity(row.delta, 'base', size), row.delta),
+        max ? palette.up : min ? palette.down : palette.text,
+        max || min,
+      ]
     }
   }
 }

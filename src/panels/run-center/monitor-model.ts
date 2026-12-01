@@ -48,6 +48,51 @@ export function sortComponents(components: readonly Component[]): Component[] {
 export const openActions = (events: readonly MonitorEvent[]): number =>
   events.filter((event) => event.tier === 'action' && event.resolvedAt === null).length
 
+/** 状态不是 stopped 的实例：暂停、只停开仓、风控暂停、出错的实例还挂着单与仓位，都算没停。 */
+export const hasLiveInstance = (instances: readonly { state: string }[]): boolean =>
+  instances.some((instance) => instance.state !== 'stopped')
+
+/**
+ * 「急停」摆在头上常驻（它调的是全局 risk.estop()：上交易锁、撤所有账户的挂单，不只停策略实例，#2358 审查），
+ * 颜色按有没有东西可停定：有没停的实例、有活动挂单（working / partial）、有未平仓位，任一成立就是危险色；
+ * 三样都没有是中性色（红色只给真有事的时候，降噪）。台账或监控读不到（没就绪）时不知道有没有，按危险色：宁可多红一次。
+ */
+export type EstopTone = 'danger' | 'neutral'
+export function estopTone(input: {
+  /** 监控读不到（null）时不知道实例的状况，按危险色。 */
+  instances: readonly { state: string }[] | null
+  /** 活动挂单；台账没就绪是 null。 */
+  workingOrders: number | null
+  /** 未平仓位（数量非 0）的条数；台账没就绪是 null。 */
+  openPositions: number | null
+}): EstopTone {
+  if (input.instances === null || hasLiveInstance(input.instances)) return 'danger'
+  if (input.workingOrders === null || input.openPositions === null) return 'danger'
+  return input.workingOrders > 0 || input.openPositions > 0 ? 'danger' : 'neutral'
+}
+
+/** 持仓行里数量不是 0 的有几条（台账的 positions 把平掉的腿也留着，数量是 0；读不出数的不当 0，算未平）。 */
+export const countOpenPositions = (rows: readonly { qty: string }[]): number =>
+  rows.filter((row) => Number(row.qty) !== 0).length
+
+/** 事件流在运行中心正文里最多露几条，其余点「显示全部」（#2355：监控首屏一屏看完）。5 是体验值，没有出处也没有推导，测量票 #2361 在量。 */
+export const EVENTS_SHOWN = 5
+
+/** 展开后最多列几条（服务一次给的上限就是这个量级，列表再长也看不过来）；超出的不悄悄丢，界面写明「另有 M 条」（#2358 审查）。取值没有出处，同 #2361 一并量。 */
+export const EVENTS_MAX = 50
+
+/** 事件流现在列哪几条：收起列最近 EVENTS_SHOWN 条，展开列最近 EVENTS_MAX 条；beyond 是列不下的条数（只在总数超过 EVENTS_MAX 时大于 0）。 */
+export function eventWindow<T>(
+  events: readonly T[],
+  expanded: boolean,
+): { shown: T[]; beyond: number; canExpand: boolean } {
+  return {
+    shown: events.slice(0, expanded ? EVENTS_MAX : EVENTS_SHOWN),
+    beyond: Math.max(0, events.length - EVENTS_MAX),
+    canExpand: events.length > EVENTS_SHOWN,
+  }
+}
+
 /** 预算占用的比例（0 到 1，超线也照写）；没设线或没算过是 null。 */
 export const percent = (value: number | null): number | null =>
   value === null || !Number.isFinite(value) ? null : Math.round(value * 100)

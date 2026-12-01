@@ -1,13 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { datasetTimeZone, type DatasetField } from '@katanaview/market/wire'
+import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
+import { type DatasetField } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'
 import { isUnavailable, staleOf, type Stale, type ValueFormat } from './format'
 
 // 分析组件里表格的行：从函数给的一列对象里挑、排、截；没写列时按数据集的字段说明出列（#442）。纯函数。
 
 export type TableRow = Record<string, unknown>
-/** 单元格怎么画（#443）：读数（默认）、徽标（颜色按值查 tones）、进度条（0 到 max）、居中条（以 0 为中线的正负条）。 */
-export const CELL_ITEMS = ['readout', 'badge', 'bar', 'centerBar'] as const
+/**
+ * 单元格怎么画（#443）：读数（默认）、徽标（颜色按值查 tones）、进度条（0 到 max）、居中条（以 0 为中线的正负条）。
+ * A 股的三种（#2194，KatanaUI 的 A 股件包）：streak 连板（数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown…）、board 板块标（值是代码，画 20cm、30cm、北交所、ST）。
+ */
+export const CELL_ITEMS = [
+  'readout',
+  'badge',
+  'bar',
+  'centerBar',
+  'streak',
+  'limitStatus',
+  'board',
+  'seats',
+  'spark',
+  'symbol',
+] as const
 export type CellItem = (typeof CELL_ITEMS)[number]
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
 export type BadgeTone = (typeof BADGE_TONES)[number]
@@ -31,6 +46,33 @@ export type TableColumn = {
   toneVs?: string
   /** 点这一格把它的值写进联动组的哪个通道（#444）：题材列写板块。只用在文字与徽标列上。 */
   channel?: CellChannel
+  /** board 列：用这一行的哪个字段认 ST（名称以 ST 开头）；不给只按代码认板块。 */
+  nameKey?: string
+  /** symbol 列：代码在这一行的哪个字段（默认 symbol）；这一列自己的值是名称。 */
+  codeKey?: string
+  /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
+  pin?: boolean
+  /**
+   * 规则上色（#2194，学 OpenBB Workspace 的 columnsDefs colorRules：#2194 的补充评论引它的 widgets.json 文档，2026-11-21 读，只学契约，没抄代码）：按这一格的数，第一条满足的生效，
+   * 字用语义色调（涨、跌、弱），fill 为真时整格铺底色。不收色值。只用在数列上。
+   */
+  rules?: readonly ColumnRule[]
+}
+export const RULE_TONES = ['up', 'down', 'muted'] as const
+export type RuleTone = (typeof RULE_TONES)[number]
+/** 一条规则：条件（gt、gte、lt、lte 可组合，都满足才算）与色调；fill 铺底色（只有涨、跌有底色）。 */
+export type ColumnRule = { gt?: number; gte?: number; lt?: number; lte?: number; tone: RuleTone; fill?: boolean }
+
+/** 这个数落在哪条规则：第一条满足的；不是有限数、没有满足的是 undefined。纯函数。 */
+export function ruleFor(rules: readonly ColumnRule[] | undefined, value: unknown): ColumnRule | undefined {
+  if (!rules || typeof value !== 'number' || !Number.isFinite(value)) return undefined
+  return rules.find(
+    (rule) =>
+      (rule.gt === undefined || value > rule.gt) &&
+      (rule.gte === undefined || value >= rule.gte) &&
+      (rule.lt === undefined || value < rule.lt) &&
+      (rule.lte === undefined || value <= rule.lte),
+  )
 }
 /** 一格能写的联动通道：品种走行的 link，这里是板块与交易日。 */
 export const CELL_CHANNELS = ['sector', 'tradeDate'] as const
@@ -77,7 +119,12 @@ export type TableData = {
   stale: Stale | null
   /** 这张表的钟点属于哪个交易所时区（A 股的数据集是 Asia/Shanghai）；没有的跟全局显示时区。画时刻的组件经 time/zone.ts 的 datasetZone 解析。 */
   exchangeZone: string | null
+  /** 这张表是 A 股的数据集（cn.*）：金额与紧凑写法写成万 / 亿（#2194）；别的市场、算出来的表（transform 的输出没有数据集名）是 false。 */
+  cn: boolean
 }
+
+/** 数据集编号是 A 股的（cn.*）。 */
+export const isCnDataset = (dataset: unknown): boolean => typeof dataset === 'string' && dataset.startsWith('cn.')
 
 const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
   Array.isArray(value) ? (value as DatasetField[]) : null
@@ -87,7 +134,14 @@ const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
  */
 export function tableData(value: unknown, order: TableOrder = {}): TableData {
   if (isUnavailable(value))
-    return { rows: [], fields: value.fields ?? null, reason: value.unavailable, stale: null, exchangeZone: null }
+    return {
+      rows: [],
+      fields: value.fields ?? null,
+      reason: value.unavailable,
+      stale: null,
+      exchangeZone: null,
+      cn: false,
+    }
   if (typeof value === 'object' && value !== null && !Array.isArray(value) && 'rows' in value)
     return {
       rows: tableRows(value.rows, order),
@@ -95,8 +149,9 @@ export function tableData(value: unknown, order: TableOrder = {}): TableData {
       reason: null,
       stale: staleOf(value),
       exchangeZone: 'dataset' in value && typeof value.dataset === 'string' ? datasetTimeZone(value.dataset) : null,
+      cn: 'dataset' in value && isCnDataset(value.dataset),
     }
-  return { rows: tableRows(value, order), fields: null, reason: null, stale: null, exchangeZone: null }
+  return { rows: tableRows(value, order), fields: null, reason: null, stale: null, exchangeZone: null, cn: false }
 }
 
 /**

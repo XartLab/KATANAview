@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DATASET_SHAPES, type DatasetShape } from '@katanaview/market/wire'
+import { DATASET_SHAPES, type DatasetShape } from '@katanaview/market/wire/dataset'
 import type { Intent } from './definition'
 
 // 视图按数据形状挂（决策记录 0058）：目录里每个组件声明它吃哪种形状的表，或者它不吃表（排版、文字、输入、单个读数）。
@@ -44,6 +44,11 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Feed: ['event'],
   Timeline: ['event'],
   Calendar: ['event'],
+  // A 股件（#2194）：要的是字段角色推不出的东西（题材与成员两张表、封板时刻、涨停原因），view-switch.ts 的 BINDERS 不登记它们，所以不进「换个画法」的候选。
+  MarketPulse: 'value',
+  Sentiment: 'value',
+  ThemeCards: ['table'],
+  LimitTimeline: ['table'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

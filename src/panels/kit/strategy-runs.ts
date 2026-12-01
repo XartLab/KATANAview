@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { MessageDescriptor } from '@lingui/core'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useSyncExternalStore } from 'react'
 import type { BacktestResult } from '../../connections/research'
 
@@ -22,7 +24,12 @@ export type StrategyRun = {
   chartId: string
   layerId: string
   symbol: string
+  /** 品种给人看的短名：A 股的简称；没有简称（加密）或目录没到时是显示代码（BTCUSDT.P），不显示内部 id。 */
+  symbolName?: string
+  /** 脚本声明里的标题（英文原名）；报告标题优先用 titleMessage。 */
   title: string
+  /** 内置示例策略在指标库里的中文显示名（跟界面语言走，读时再翻）；用户改过的脚本没有，用 title。 */
+  titleMessage?: MessageDescriptor
   initialCapital: number
   signals: readonly string[]
   /** 跑的那段 K 线每根的开盘时刻（权益曲线的横轴）。 */
@@ -35,6 +42,10 @@ const listeners = new Set<() => void>()
 const emit = () => {
   for (const listener of listeners) listener()
 }
+
+/** 给人看的品种短名：有简称用简称，没有用显示代码；绝不显示内部 id（「300750.XSHE」）。 */
+export const symbolLabel = (symbol: string, name: string | undefined): string =>
+  name?.trim() || parseSymbolRef(symbol).code
 
 export function publishStrategyRun(run: StrategyRun) {
   const next = new Map(runs)

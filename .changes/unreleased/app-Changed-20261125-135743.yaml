@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**The Logs panel now shows data-feed health.** A Feeds strip on top lists every connected data source with its state (connected, connecting, reconnecting, disconnected), the number of live subscriptions and how long ago the latest data arrived, and flags a feed that has stopped updating. Connects, drops, reconnects and stalls are written to the log under the feed''s own source with a severity, and clicking a feed in the strip (or choosing it in the source filter) shows only its lines.'
+time: 2026-11-25T13:57:43.5785308+08:00

@@ -82,6 +82,11 @@ msgstr "{table}里 {row} 的{label}{word} {slot}"
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
 
+#. placeholder {0}: item.name
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "「{0}」还没接上"
+msgstr "「{0}」还没接上"
+
 #: src/panels/analysis/BoardBody.tsx
 msgid "「{name}」的区域降成了次级"
 msgstr "「{name}」的区域降成了次级"
@@ -305,6 +310,10 @@ msgstr "周期"
 msgid "命中"
 msgstr "命中"
 
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "哪个连接给：还没有能给的连接"
+msgstr "哪个连接给：还没有能给的连接"
+
 #: src/panels/analysis/spec.tsx
 msgid "回到视图"
 msgstr "回到视图"
@@ -351,6 +360,7 @@ msgstr "实际"
 msgid "对"
 msgstr "对"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
 #: src/panels/analysis/spec.tsx
 msgid "工具"
 msgstr "工具"
@@ -437,6 +447,10 @@ msgstr "接受所选"
 #: src/panels/analysis/tile-source.ts
 msgid "推送"
 msgstr "推送"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "搜索工具"
+msgstr "搜索工具"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "搜索组件"
@@ -531,6 +545,10 @@ msgstr "本机服务的连接里没有这个数据集。"
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr "条件只能用这些按日存档的数据集：{judgeable}。"
 
+#: src/panels/analysis/tile-source.ts
+msgid "来源"
+msgstr "来源"
+
 #: src/panels/analysis/spec.tsx
 msgid "板块"
 msgstr "板块"
@@ -559,6 +577,10 @@ msgstr "比较"
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "没存上"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "没有匹配的工具"
+msgstr "没有匹配的工具"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "没有匹配的组件"
@@ -634,6 +656,10 @@ msgstr "看板布局"
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板的布局读不出来"
 msgstr "看板的布局读不出来"
+
+#: src/panels/analysis/BoardPages.tsx
+msgid "看板的页"
+msgstr "看板的页"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板里还没有组件"
@@ -749,6 +775,14 @@ msgstr "返回为空"
 msgid "还原「{name}」"
 msgstr "还原「{name}」"
 
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上"
+msgstr "还没接上"
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上的组件"
+msgstr "还没接上的组件"
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "还没有：先复制一份内置工具"
 msgstr "还没有：先复制一份内置工具"
@@ -815,6 +849,10 @@ msgstr "选择一个品种看「{0}」"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "选择品种"
 msgstr "选择品种"
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "通用"
+msgstr "通用"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"

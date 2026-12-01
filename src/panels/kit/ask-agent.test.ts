@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import type { PanelHost } from './host'
 import {
@@ -8,6 +8,7 @@ import {
   askAgentEntry,
   draftFor,
   draftInput,
+  focusAgentInput,
   isAskAgentKey,
   isTextEntry,
   postDraft,
@@ -136,5 +137,44 @@ describe('扩展部件来的话', () => {
     postDraft('w9', '文字', 'Movers')
     expect(draftFor('w9')).toMatchObject({ text: '文字', source: 'Movers' })
     takeDraft('w9', draftFor('w9')!.id)
+  })
+})
+
+// 呼出键打开面板后把光标放进对话输入框（#2378）：「功能不在就会失败」——把 focusAgentInput 里的 input.focus() 去掉，下面两条红。
+describe('focusAgentInput', () => {
+  const stubDom = (inputs: () => unknown[]) => {
+    vi.stubGlobal('document', { querySelectorAll: () => inputs() })
+    const frames: (() => void)[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback))
+    return frames
+  }
+
+  it('输入框已经在：聚焦第一个看得见的（藏起来的标签页里的不算）', () => {
+    const hidden = { offsetParent: null, focus: vi.fn() }
+    const shown = { offsetParent: {}, focus: vi.fn() }
+    const frames = stubDom(() => [hidden, shown])
+    focusAgentInput()
+    expect(shown.focus).toHaveBeenCalledOnce()
+    expect(hidden.focus).not.toHaveBeenCalled()
+    expect(frames).toHaveLength(0)
+    vi.unstubAllGlobals()
+  })
+
+  it('面板刚加、输入框还没渲染出来：等下一帧再找，找到就聚焦；一直没有最多等 20 帧', () => {
+    const late = { offsetParent: {}, focus: vi.fn() }
+    let present = false
+    const frames = stubDom(() => (present ? [late] : []))
+    focusAgentInput()
+    expect(frames).toHaveLength(1)
+    present = true
+    frames.shift()?.()
+    expect(late.focus).toHaveBeenCalledOnce()
+
+    present = false
+    frames.length = 0
+    focusAgentInput()
+    for (let step = 0; step < 40 && frames.length > 0; step++) frames.shift()?.()
+    expect(frames).toHaveLength(0)
+    vi.unstubAllGlobals()
   })
 })

@@ -47,10 +47,10 @@ const perLocale = <T>(build: () => T): (() => T) => {
 }
 
 const closes = {
-  call: 'closes',
-  args: { symbol: { path: '/symbol' }, interval: { path: '/interval' }, count: { path: '/count' } },
+  '@call': 'closes',
+  args: { symbol: { '@path': '/symbol' }, interval: { '@path': '/interval' }, count: { '@path': '/count' } },
 }
-const returns = { call: 'returns', args: { values: closes } }
+const returns = { '@call': 'returns', args: { values: closes } }
 
 const returnsAndVolatility = perLocale((): AnalysisDefinition => ({
   title: t`收益与波动`,
@@ -63,21 +63,21 @@ const returnsAndVolatility = perLocale((): AnalysisDefinition => ({
       label: t`最新价`,
       size: 'lg',
       format: 'price',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'last' } },
     },
     {
       id: 'day',
       component: 'Readout',
       label: t`24 小时涨跌`,
       format: 'percent',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'change24h' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'change24h' } },
     },
     {
       id: 'range',
       component: 'Readout',
       label: t`区间涨跌`,
       format: 'percent',
-      value: { call: 'change', args: { values: closes } },
+      value: { '@call': 'change', args: { values: closes } },
     },
     {
       id: 'vol',
@@ -85,14 +85,14 @@ const returnsAndVolatility = perLocale((): AnalysisDefinition => ({
       label: t`每根收益的波动`,
       format: 'percent',
       signed: false,
-      value: { call: 'volatility', args: { values: returns } },
+      value: { '@call': 'volatility', args: { values: returns } },
     },
     {
       id: 'dd',
       component: 'Readout',
       label: t`最大回撤`,
       format: 'percent',
-      value: { call: 'maxDrawdown', args: { values: closes } },
+      value: { '@call': 'maxDrawdown', args: { values: closes } },
     },
     { id: 'spark', component: 'Sparkline', label: t`收盘价`, values: closes },
     {
@@ -131,8 +131,8 @@ const watchlistRisk = perLocale((): AnalysisDefinition => ({
         { key: 'maxDrawdown', label: t`最大回撤`, format: 'percent' },
       ],
       rows: {
-        call: 'stats',
-        args: { symbols: { path: '/watchlist' }, interval: { path: '/interval' }, count: { path: '/count' } },
+        '@call': 'stats',
+        args: { symbols: { '@path': '/watchlist' }, interval: { '@path': '/interval' }, count: { '@path': '/count' } },
       },
     },
     {
@@ -168,13 +168,13 @@ const fmt = (field: string, title: string, format: string) => ({ field, type: 'q
 // 一、强弱象限：自选里每个品种一个点，涨跌是横轴、波动是纵轴；零线分强弱，波动中位数分高低。
 /** 每行加上：简称、涨跌方向、是不是联动组当前的品种、涨幅排名（1 是领涨）、波动排名（1 是波动最大）。 */
 const scored = () => ({
-  call: 'transform',
+  '@call': 'transform',
   args: {
     input: {
-      call: 'stats',
-      args: { symbols: { path: '/watchlist' }, interval: { path: '/interval' }, count: { path: '/count' } },
+      '@call': 'stats',
+      args: { symbols: { '@path': '/watchlist' }, interval: { '@path': '/interval' }, count: { '@path': '/count' } },
     },
-    params: { focus: { path: '/symbol' } },
+    params: { focus: { '@path': '/symbol' } },
     steps: [
       { filter: 'isValid(datum.change) && isValid(datum.volatility)' },
       {
@@ -200,10 +200,10 @@ const scored = () => ({
 })
 /** 排名第一的那一行里的一列（结论句用）。 */
 const leader = (rank: 'gainRank' | 'volRank', column: string) => ({
-  call: 'field',
+  '@call': 'field',
   args: {
     column,
-    table: { call: 'transform', args: { input: scored(), steps: [{ filter: `datum.${rank} === 1` }] } },
+    table: { '@call': 'transform', args: { input: scored(), steps: [{ filter: `datum.${rank} === 1` }] } },
   },
 })
 /** 象限名：一边两个（上、下），用像素位置放在角上，不随数据动。 */
@@ -344,11 +344,11 @@ const watchlistScatter = perLocale((): AnalysisDefinition => ({
  * 窗口步骤不改行的顺序，所以最后一行就是最近收盘一根。
  */
 const rets = {
-  call: 'transform',
+  '@call': 'transform',
   args: {
     input: {
-      call: 'closes',
-      args: { symbol: { path: '/symbol' }, interval: { path: '/params/interval' }, count: { path: '/count' } },
+      '@call': 'closes',
+      args: { symbol: { '@path': '/symbol' }, interval: { '@path': '/params/interval' }, count: { '@path': '/count' } },
     },
     steps: [
       // 最后一根还没收盘（刚开盘时收益几乎是 0，没有意义）：整个分布、分位、橙线都按已收盘的算，先把它去掉。
@@ -383,7 +383,7 @@ const rets = {
   },
 }
 /** 最近收盘一根那一行里的一列。 */
-const latest = (column: string) => ({ call: 'field', args: { table: rets, column, row: -1 } })
+const latest = (column: string) => ({ '@call': 'field', args: { table: rets, column, row: -1 } })
 const onlyLatest = { filter: 'datum.isLatest === 1' }
 const sigmaEdges = { fold: ['lo', 'hi'], as: ['edge', 'at'] }
 
@@ -434,7 +434,7 @@ const returnHistogram = perLocale((): AnalysisDefinition => ({
       id: 'interval',
       component: 'Select',
       label: t`周期`,
-      value: { path: '/params/interval' },
+      value: { '@path': '/params/interval' },
       options: [
         { value: 'M5', label: t`5 分钟` },
         { value: 'M15', label: t`15 分钟` },
@@ -523,10 +523,10 @@ const returnHistogram = perLocale((): AnalysisDefinition => ({
 // 三、仓位计算器：按止损算仓位，再把风险说清楚——止损多远、1R / 2R / 3R 目标价在哪、杠杆有多大。
 /** 一行输入，按名字读 /params 里的四个数。入场价等于止损价时算不出，值是空的。入场价大于止损价是做多，反之做空；1R 是入场到止损的距离。 */
 const sizingTable = () => ({
-  call: 'transform',
+  '@call': 'transform',
   args: {
     input: [{ ok: 1 }],
-    params: { path: '/params' },
+    params: { '@path': '/params' },
     steps: [
       { calculate: 'entry', as: 'entry' },
       { calculate: 'stop', as: 'stop' },
@@ -547,7 +547,7 @@ const sizingTable = () => ({
     ],
   },
 })
-const sizing = (column: string) => ({ call: 'field', args: { column, table: sizingTable() } })
+const sizing = (column: string) => ({ '@call': 'field', args: { column, table: sizingTable() } })
 
 /** 价位条上的五个价位（一行摊成五行）：名字、价格、颜色、离入场价多远。 */
 const levels = () => [
@@ -615,7 +615,7 @@ const positionCalculator = perLocale((): AnalysisDefinition => ({
       unit: 'USDT',
       min: 0,
       step: 100,
-      value: { path: '/params/equity' },
+      value: { '@path': '/params/equity' },
     },
     {
       id: 'risk',
@@ -625,7 +625,7 @@ const positionCalculator = perLocale((): AnalysisDefinition => ({
       min: 0,
       max: 100,
       step: 0.1,
-      value: { path: '/params/risk' },
+      value: { '@path': '/params/risk' },
     },
     {
       id: 'entry',
@@ -633,9 +633,9 @@ const positionCalculator = perLocale((): AnalysisDefinition => ({
       label: t`入场价`,
       min: 0,
       step: 0.5,
-      value: { path: '/params/entry' },
+      value: { '@path': '/params/entry' },
     },
-    { id: 'stop', component: 'NumberInput', label: t`止损价`, min: 0, step: 0.5, value: { path: '/params/stop' } },
+    { id: 'stop', component: 'NumberInput', label: t`止损价`, min: 0, step: 0.5, value: { '@path': '/params/stop' } },
     { id: 'outputs', component: 'Row', children: ['size', 'riskAmount', 'notional', 'stopPct'] },
     {
       id: 'size',
@@ -775,8 +775,8 @@ const sessionStatsTool = perLocale((): AnalysisDefinition => ({
         { key: 'note', label: t`说明`, format: 'text' },
       ],
       rows: {
-        call: 'sessionStats',
-        args: { symbol: { path: '/symbol' }, interval: { path: '/interval' }, count: { path: '/count' } },
+        '@call': 'sessionStats',
+        args: { symbol: { '@path': '/symbol' }, interval: { '@path': '/interval' }, count: { '@path': '/count' } },
       },
     },
     {

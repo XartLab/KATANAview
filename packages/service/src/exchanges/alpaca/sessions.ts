@@ -4,7 +4,8 @@
 // 时间都是美东当地时间的文字，不换成毫秒：夏令时的换算由用到它的一侧按 America/New_York 做。
 // calendar 的查询参数名 start、end 是照 Alpaca 通用的写法，这次没读到 calendar 页的参数正文，待核对（响应字段读到了，endpoints.ts 的出处）。
 
-import { WireError, type DatasetTable } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetTable } from '@katanaview/market/wire/dataset'
 import { AlpacaError, type RestClient } from './rest.ts'
 
 type CalendarDay = {

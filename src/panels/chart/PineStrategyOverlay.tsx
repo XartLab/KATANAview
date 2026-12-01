@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { toBacktest } from '../../analysis/pine/strategy'
 import { pineError, pineKind, pineStrategyResult, pineStudy, pineTitle } from '../../analysis/pine/study'
 import { subscribeScripts } from '../../analysis/script/study'
+import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { publishStrategyRun, pruneStrategyRuns } from '../kit/strategy-runs'
 import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
@@ -18,6 +19,8 @@ import { pineSource } from './studies'
 export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
   const { t } = useLingui()
   const chartId = ctx.instance.id
+  const resolved = useResolvedSymbol(symbol, chartId)
+  const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
   const layers = ctx.instance.config.layers
   const wanted = useMemo(
     () =>
@@ -48,6 +51,7 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
           chartId,
           layerId: layer.id,
           symbol,
+          symbolName,
           title,
           times: bars.map((bar) => bar.time),
         }
@@ -82,7 +86,7 @@ export function PineStrategyOverlay({ api, ctx, symbol }: { api: ChartApi | null
     }
     // words 随语言变，换语言时重画标记即可，不必每次渲染都重订阅。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, wanted, chartId, symbol])
+  }, [api, wanted, chartId, symbol, symbolName])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'pine', new Set()), [chartId])

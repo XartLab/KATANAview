@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: 'An indicator that turns off all of its pane output (for example Volume spike with "Plot z histogram in pane" off) no longer leaves an empty pane: the pane closes, its markers stay on the main chart and its legend moves to the main legend. Indicators that need trade data keep their pane while the bars have none yet.'
+time: 2026-11-15T22:38:05Z

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: 'Run center: the interventions table has a Result column. A stop the engine did not confirm shows "Failed" in the failure colour; others show "Requested" or "Succeeded". Engines that do not send a result yet are shown as "Succeeded".'
+time: 2026-11-16T03:24:44Z

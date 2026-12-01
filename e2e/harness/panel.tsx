@@ -73,6 +73,7 @@ import {
   templateLayers,
   type IndicatorTemplate,
 } from '../../src/panels/kit/indicator-templates'
+import { searchMarket, type SearchMarket } from '../../src/panels/kit/search-market'
 import { alertActionResult } from '../../src/panels/kit/alert-result'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing-tools'
@@ -448,6 +449,7 @@ const store = createStore({
     oneTap: false,
     tradeAccount: '',
     closeMute: null,
+    workspaceTourSeen: false,
     displayZone: initialZone,
     hotkeys: {},
     language: 'zh-CN' as const,
@@ -518,6 +520,9 @@ const execution = createExecutionClient({
 })
 const agentController = createConsoleController(storagePort, ledger, execution)
 installAgentBridge(agentController)
+// Agent 读数据集按控制器自己偏好里开着的连接选来源（跟应用一样，同一个控制器）：这个控制器与面板用的 store 是两份，
+// 让它跟面板连着同一批数据源，会话里读 A 股数据集（#2378）才读得到。
+agentController.receiveConnections(store.state.prefs.connections)
 // 测试里扮演 Agent 的句柄：每项资源开到最宽（订单、台账补录最高先问）。权限本身的用例在 agent-permissions.spec.ts。
 Object.assign(window, { agent: connectTestAgent(agentController, { name: 'e2e' }) })
 // 连 Agent 时控制器写了「新的 Agent 连上来」等日志；日志面板的测试要从空日志起步。
@@ -1024,8 +1029,11 @@ function Harness({ init }: { init: PanelInit }) {
     },
     canClone: true,
     move: noop,
-    canMoveLeft: false,
-    canMoveRight: false,
+    canMove: { left: false, right: false, up: false, down: false },
+    split: noop,
+    canSplit: false,
+    merge: noop,
+    canMerge: { left: false, right: false, up: false, down: false },
     open: noop,
     canOpen: false,
     close: noop,
@@ -1063,6 +1071,7 @@ function Harness({ init }: { init: PanelInit }) {
       {showSearch && init.id === 'harness' && (
         <Search
           dialog={search}
+          market={searchMarket(search?.symbol, ctx.market)}
           onClose={() => setSearch(null)}
           onPick={(ref) => {
             ctx.dispatch({ type: 'symbol', symbol: ref })
@@ -1077,10 +1086,12 @@ function Harness({ init }: { init: PanelInit }) {
 /** 品种搜索对话框：目录来自模拟行情，收藏走跟应用同一个纯函数。 */
 function Search({
   dialog,
+  market,
   onClose,
   onPick,
 }: {
   dialog: Extract<ShellDialog, { type: 'instruments' }> | null
+  market: SearchMarket
   onClose: () => void
   onPick: (ref: string) => void
 }) {
@@ -1090,6 +1101,7 @@ function Search({
     <SymbolSearch
       dialog={dialog}
       directory={directory}
+      market={market}
       favorites={favorites}
       canCompare={false}
       onOpenChange={(open) => {

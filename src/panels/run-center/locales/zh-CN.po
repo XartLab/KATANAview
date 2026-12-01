@@ -464,6 +464,10 @@ msgstr "原因"
 msgid "原因（可不填）"
 msgstr "原因（可不填）"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "去建一个"
+msgstr "去建一个"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunLog.tsx
 msgid "参数"
@@ -491,6 +495,10 @@ msgstr "发测试消息"
 msgid "取消"
 msgstr "取消"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "另有 {beyond} 条更早的没有列出"
+msgstr "另有 {beyond} 条更早的没有列出"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "只停开仓"
 msgstr "只停开仓"
@@ -502,6 +510,10 @@ msgstr "只减仓"
 #: src/panels/run-center/TaskForm.tsx
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "只在 A 股交易日跑（休市日跳过，不补）"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "只看最近几条"
+msgstr "只看最近几条"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -540,6 +552,10 @@ msgstr "名称"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "告警"
 msgstr "告警"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "告警与通知渠道"
+msgstr "告警与通知渠道"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
@@ -587,6 +603,7 @@ msgid "失联"
 msgstr "失联"
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/task-runs-model.ts
 msgid "失败"
 msgstr "失败"
@@ -728,6 +745,10 @@ msgstr "已实现"
 msgid "已解除"
 msgstr "已解除"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "已请求"
+msgstr "已请求"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已过期"
 msgstr "已过期"
@@ -795,9 +816,9 @@ msgstr "引擎"
 msgid "引擎：{0}"
 msgstr "引擎：{0}"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "引擎：未连接"
-msgstr "引擎：未连接"
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎：{idleLabel}"
+msgstr "引擎：{idleLabel}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
@@ -840,6 +861,14 @@ msgstr "当前回撤 {0}"
 msgid "待处理"
 msgstr "待处理"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "怎么启动"
+msgstr "怎么启动"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "怎么配"
+msgstr "怎么配"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "急停"
 msgstr "急停"
@@ -870,6 +899,7 @@ msgstr "恢复"
 msgid "成交"
 msgstr "成交"
 
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
 msgid "成功"
 msgstr "成功"
@@ -1101,6 +1131,15 @@ msgstr "时区"
 msgid "时间"
 msgstr "时间"
 
+#. placeholder {0}: events.length
+#: src/panels/run-center/MonitorView.tsx
+msgid "显示全部 {0} 条"
+msgstr "显示全部 {0} 条"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
+msgstr "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "暂停"
 msgstr "暂停"
@@ -1159,6 +1198,14 @@ msgid "本机服务没有配外部引擎"
 msgstr "本机服务没有配外部引擎"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "本机服务没连上"
+msgstr "本机服务没连上"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "本机服务没配外部引擎"
+msgstr "本机服务没配外部引擎"
+
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "来源"
 
@@ -1212,6 +1259,10 @@ msgstr "正在读任务"
 msgid "正在读监控"
 msgstr "正在读监控"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "正在连引擎"
+msgstr "正在连引擎"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "正常"
 msgstr "正常"
@@ -1244,10 +1295,6 @@ msgstr "没有可用的模型：{said}"
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有回答"
 msgstr "没有回答"
-
-#: src/panels/run-center/MonitorView.tsx
-msgid "没有实例：引擎没连上，或还没有跑着的实例"
-msgstr "没有实例：引擎没连上，或还没有跑着的实例"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
@@ -1436,6 +1483,7 @@ msgstr "策略错误"
 msgid "类型"
 msgstr "类型"
 
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
 msgid "结果"
 msgstr "结果"
@@ -1530,6 +1578,10 @@ msgstr "记录 {0}"
 msgid "设提醒"
 msgstr "设提醒"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "设置"
+msgstr "设置"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
 msgstr "详情"
@@ -1604,6 +1656,26 @@ msgstr "还没有价格提醒"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
 msgstr "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有在跑的策略"
+msgstr "还没有在跑的策略"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有在跑的策略：引擎还在连"
+msgstr "还没有在跑的策略：引擎还在连"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有在跑的策略：本机服务没有接引擎"
+msgstr "还没有在跑的策略：本机服务没有接引擎"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有在跑的策略：本机服务没连上，读不到引擎"
+msgstr "还没有在跑的策略：本机服务没连上，读不到引擎"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有在跑的策略：要先启动引擎"
+msgstr "还没有在跑的策略：要先启动引擎"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
@@ -1692,6 +1764,19 @@ msgstr "退役"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "通知渠道"
 msgstr "通知渠道"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "通知渠道、价格提醒、监控规则、静默与最近的推送"
+msgstr "通知渠道、价格提醒、监控规则、静默与最近的推送"
+
+#. placeholder {0}: view.alerts.destinations.length
+#: src/panels/run-center/MonitorView.tsx
+msgid "通知渠道：{0} 个"
+msgstr "通知渠道：{0} 个"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "通知渠道：未设置"
+msgstr "通知渠道：未设置"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "通知渠道发送失败"

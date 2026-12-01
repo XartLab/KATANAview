@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { isTradingDay } from '@katanaview/market'
-import type { DatasetCell, DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+import { isTradingDay } from '@katanaview/market/rules'
+import type { DatasetCell, DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../../i18n/problem'
 import type { Compare } from './doc'
 import type { FrozenCite, StoredCheck } from './resolve'

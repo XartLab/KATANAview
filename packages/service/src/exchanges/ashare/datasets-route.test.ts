@@ -4,7 +4,9 @@
 // cn.fundFlow、cn.stockFlow、cn.hotStocks、cn.intraday、cn.news，加上 CN_POOLS、CN_DERIVED、涨停原因、题材、题材矩阵、涨跌分布、龙虎榜的数据集）。
 // 名单写死当基线：少一个、多一个都红；每一个都经路由层走到内置的取数，拿到的表与路由出现之前同形（dataset 编号对、来源写明），
 // 并且不管能力怎么选源，数据集都还是内置的取（数据集的选源是另一套，偏好 datasetSources）。不连外网：打在本机的假上游上。
-import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { simAshareProviders } from '../../dev/sim-source.ts'
@@ -34,6 +36,9 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.breadth', {}],
   ['cn.dragonTiger', {}],
   ['cn.dragonTigerSeats', { symbol: '600519.XSHG' }],
+  // 龙虎榜做深（#2463）：全日席位与上榜个股。
+  ['cn.dragonTigerDay', {}],
+  ['cn.dragonTigerStocks', {}],
   // 盘前与场外（#2166）：基线之后新增的六个。
   ['cn.overseas', {}],
   ['cn.globalIndices', {}],
@@ -42,6 +47,10 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.announcements', {}],
   ['cn.auction', {}],
 ]
+
+// 日线存档与情绪走势五张（#2167）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
+// 它们的取数与报错在 history.test.ts 测。
+const ARCHIVE_BASED = ['cn.periodRank', 'cn.rps', 'cn.newHigh', 'cn.boardMembers', 'cn.sentimentHistory']
 
 let fake: FakeAshare | undefined
 afterEach(async () => {
@@ -65,14 +74,14 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（28 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(28)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(28)
+  it('基线名单与能力声明里的数据集一致（30 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(30)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(30)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)
         .sort(),
-    ).toEqual(BASELINE.map(([id]) => id).sort())
+    ).toEqual([...BASELINE.map(([id]) => id), ...ARCHIVE_BASED].sort())
   })
 
   it('每一个都经路由层走到内置的取数，表同形', { timeout: 120_000 }, async () => {

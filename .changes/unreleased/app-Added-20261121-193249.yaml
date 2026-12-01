@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A-share alerts in the inbox.** While A-share data is connected, the local service now writes limit-up, broken limit-up, re-sealed limit-up, rapid rally and sector surge events into the inbox under the source A-share alerts. Each entry says which channel it would use and why, following the attention budget.'
+time: 2026-11-21T19:32:49.228079316+08:00

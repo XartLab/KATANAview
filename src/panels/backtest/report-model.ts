@@ -1,10 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { MessageDescriptor } from '@lingui/core'
 import type { BacktestTrade } from '../../connections/research'
+import { symbolLabel, type StrategyRun } from '../kit/strategy-runs'
 
 // 策略报告的读数（M3，#1993）：从服务交回的交易与每根权益算。指标的口径照 KatanaUI StrategyReport 的 strategy-report-model.ts
 // （KatanaUI #35、#42：净盈亏、总盈利、总亏损、盈亏因子、胜率、最大回撤……），应用依赖的 KatanaUI v0.2.0 里还没有这个件，
 // 先在应用侧算这几项；KatanaUI 发版后整页换成 StrategyReport（交易的形状已经照它的 ReportTrade）。
 // 已平的交易才进净盈亏与胜率（同 TradingView 策略测试器的 Net Profit）；没平的那笔单列「未平盈亏」。
+
+/**
+ * 报告标题：「策略显示名 · 品种名称」，如「均线交叉 · 宁德时代」（#2271）。策略名是内置示例在指标库里的中文显示名，
+ * 没有就用脚本声明的标题；品种是目录里的简称，没有简称（加密）或目录没到时是显示代码，不显示内部 id。
+ */
+export const reportTitle = (
+  run: Pick<StrategyRun, 'title' | 'titleMessage' | 'symbol' | 'symbolName'>,
+  translate: (message: MessageDescriptor) => string,
+): string =>
+  `${run.titleMessage ? translate(run.titleMessage) : run.title} · ${symbolLabel(run.symbol, run.symbolName)}`
 
 export type ReportStats = {
   count: number

@@ -8,6 +8,7 @@ import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FetchSummary } from '../../analysis/fetching'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
+import { marketWords } from '../../analysis/market-words'
 import { usePackTools } from '../../analysis/pack-tools'
 import { activeTool } from '../../analysis/tools'
 import { applyView, parseSaved, parseViews } from '../../analysis/view-switch'
@@ -17,6 +18,7 @@ import { Button } from '../../ui/Button'
 import { LoadingBoundary } from '../../ui/LoadingBoundary'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { searchMarket } from '../kit/search-market'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 import { TileLack } from './TileLack'
@@ -80,14 +82,26 @@ export function AnalysisBody({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [tool.definition, view, viewSource, lingui.locale],
   )
+  // A 股的品种（没有品种时看工作区选的市场）上「24 小时涨跌」写「今日涨跌」（analysis/market-words.ts）。
+  const market = searchMarket(ctx.instance.symbol, ctx.market)
+  const worded = useMemo(
+    () => (shown ? marketWords(shown, market === 'cn' ? 'cn' : 'general') : shown),
+    // 换词按当前语言取，语言变了重算。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [shown, market, lingui.locale],
+  )
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
 
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
+  const openDialog = useRef(ctx.openDialog)
   useLayoutEffect(() => {
     dispatch.current = ctx.dispatch
+    openDialog.current = ctx.openDialog
   })
+  const listId = list.id
+  const listName = watchlistName(list)
   // env 只跟着连接变：变了 surface 才重建、函数重新订阅。回放换了、本机服务的数据源列表到了也要重建
   // （sourceFor 按当前回放与服务的数据源取数），用 env 的依赖与下面 AnalysisSurface 的 key 表达。
   const env = useMemo<AnalysisEnv>(
@@ -102,6 +116,14 @@ export function AnalysisBody({
         )
       },
       dataset: (id) => datasetProvider(id, connections, choices),
+      // 行菜单的加自选与新建提醒（#2486）：都走宿主的唯一入口（自选的 watchlistAction、提醒对话框），不另开旁路。
+      rowActions: {
+        addToWatchlist: {
+          list: listName,
+          run: (symbol) => void host.watchlistAction({ type: 'add', list: listId, symbols: [symbol] }),
+        },
+        newAlert: (symbol) => openDialog.current({ type: 'alert', symbol }),
+      },
       retry: () => setAttempt((value) => value + 1),
       // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
       openTable: (dataset, params) =>
@@ -112,7 +134,7 @@ export function AnalysisBody({
         }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service, host, ctx.instance.id],
+    [connections, choices, service, host, ctx.instance.id, listId, listName],
   )
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })
@@ -230,7 +252,7 @@ export function AnalysisBody({
     >
       <AnalysisSurface
         key={replay?.session ?? ''}
-        definition={shown ?? tool.definition}
+        definition={worded ?? tool.definition}
         env={env}
         data={data}
         params={saved}

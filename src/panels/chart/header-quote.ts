@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { formatAxisPrice } from '@katanaview/chart'
-import type { Quote24h } from '@katanaview/market'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { formatAmount, formatChange, formatFunding } from '../kit/watchlist-model'
 import type { LastClose } from './last-close'
 import { formatVolume24h, volume24hLabel, type Volume24h } from './volume-24h'

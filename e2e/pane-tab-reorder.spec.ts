@@ -5,6 +5,8 @@ import { openApp } from './enter-app'
 
 // 格子里面板标签的拖动重排（#1928）：同一条标签条里拖（落点亮一条插入线、松手按落点重排）、拖到别的格子的标签条（插到落点位置）、
 // Alt+← / Alt+→ 挪位、Esc 取消；面板标题栏高度是组件卡的 32。全程真实的鼠标与键盘；断言用户看到的：标签的顺序、插入线的位置、标题栏的实际高度。
+// 格子的合并与最大化（#2295，PR #2298 审查）：面板菜单「拆分与合并」里合并相邻的两格，两格的面板并成标签；
+// 最大化的键（Alt+Enter）在格子上管用，焦点在文字输入框里时不管用。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 
 const panes = (page: Page) => page.getByRole('region', { name: /（窗格 \d+）/ })
@@ -170,6 +172,56 @@ test('header-32: 格子的标题栏 32 高，内容区紧接在它下面（跟�
       Math.round((await boxOf(pane.locator('.kc-pane-content, .kc-pane-empty').first())).y - (await boxOf(pane)).y),
     )
     .toBeLessThanOrEqual(34)
+})
+
+test('merge-to-tabs: 面板菜单里让自选那格跟下边的品种详情合并：少一格，两个面板并成标签、自选在前并选中', async ({
+  page,
+}) => {
+  const { spare } = await defaultTabs(page)
+  const before = await panes(page).count()
+  const spot = await grabPoint(spare)
+  await page.mouse.click(spot.x, spot.y, { button: 'right' })
+  await page.getByRole('menuitem', { name: '拆分与合并' }).click()
+  await page.getByRole('menuitem', { name: '跟下边的格子合并' }).click()
+  await expect(panes(page)).toHaveCount(before - 1)
+  const merged = panes(page).filter({ has: page.getByRole('tab', { name: /^自选/ }) })
+  await expect(merged).toHaveCount(1)
+  const tabs = merged.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')
+  await expect(tabs.locator('.kc-widget-tab-label')).toHaveText(['自选', '品种详情'])
+  await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true')
+  // 原来那一格的四个页签不动。
+  await expect(panes(page).filter({ has: page.getByRole('tab', { name: /^市场深度/ }) })).toHaveCount(1)
+})
+
+test('maximize-key: 焦点在自选的搜索框里按 Alt+Enter 不最大化；点一下格子再按就最大化，再按还原', async ({ page }) => {
+  const { spare } = await defaultTabs(page)
+  const before = await panes(page).count()
+  const search = spare.getByRole('textbox', { name: /里搜索/ })
+  await search.click()
+  await page.keyboard.press('Alt+Enter')
+  // 按完接着打一个字：字出现时前一个键要是改了布局，那一次渲染也早画完了，下面「格子一个不少」才算数。
+  await page.keyboard.type('Z')
+  await expect(search).toHaveValue('Z')
+  await expect(search).toBeFocused()
+  await expect(panes(page)).toHaveCount(before)
+  await expect(spare.getByRole('button', { name: '还原' })).toHaveCount(0)
+
+  // 点标题栏里没有控件的空白处（标题 h2 是读屏用的隐藏元素，用户点不到它），焦点离开搜索框。
+  const spot = await grabPoint(spare)
+  await page.mouse.click(spot.x, spot.y)
+  await expect(search).not.toBeFocused()
+  await page.keyboard.press('Alt+Enter')
+  await expect(panes(page)).toHaveCount(1)
+  await expect(spare.getByRole('button', { name: '还原' })).toBeVisible()
+  // 最大化的那格占满整个工作区。
+  const canvas = await boxOf(page.locator('.kc-workspace-canvas'))
+  await expect
+    .poll(async () => Math.round((await boxOf(spare)).width))
+    .toBeGreaterThanOrEqual(Math.round(canvas.width) - 4)
+
+  await page.keyboard.press('Alt+Enter')
+  await expect(panes(page)).toHaveCount(before)
+  await expect(spare.getByRole('button', { name: '还原' })).toHaveCount(0)
 })
 
 test('cross-pane-first: 把别的格子的标题拖到标签条最前面（第一个标签的左半）：插到第 0 位', async ({ page }) => {

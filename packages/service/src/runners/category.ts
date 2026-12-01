@@ -6,7 +6,7 @@ import { z } from 'zod'
 import type { PackCategory, PackItem } from '../packs/types.ts'
 import { createRunnerHost, sourceIdOf, type Revoke, type RunnerHost } from './host.ts'
 import type { DatasetStatus } from './runner.ts'
-import type { DatasetSpec } from '@katanaview/market/wire'
+import type { DatasetSpec } from '@katanaview/market/wire/dataset'
 import { runnerEntrySchema, type RunnerEntry } from './manifest.ts'
 
 const sectionSchema = z

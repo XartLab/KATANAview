@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Restore default layout from command search.** Type "restore default layout" (or "reset layout") in command search to bring the current workspace back to the layout it was created with, after the same confirmation as the workspace menu. Only that workspace changes, and Undo layout brings the old layout back. The same action is available to connected agents as restoreLayout, subject to the usual ask-first prompt.'
+time: 2026-11-26T21:48:18.802715806+08:00

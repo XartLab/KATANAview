@@ -2,15 +2,16 @@
 import type { Trade } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import {
-  MIN_BUBBLE_RADIUS,
   TradeLog,
   bookColumn,
   clusterTrades,
+  clusterWithStats,
   cvdPoints,
   ladderWindow,
   tradeLevel,
   volumeBins,
 } from './heatmap-data'
+import { MIN_BUBBLE_RADIUS } from './heatmap-view'
 
 const trade = (id: string, time: number, price: number, amount: number, side: Trade['side']): Trade => ({
   id,
@@ -100,6 +101,43 @@ describe('热力图的数据整理', () => {
     expect(bubbles.map((bubble) => bubble.time)).toEqual([100, 2100])
     expect(bubbles[1].radius).toBeCloseTo(6)
     expect(Math.min(...bubbles.map((bubble) => bubble.radius))).toBeGreaterThanOrEqual(MIN_BUBBLE_RADIUS)
+  })
+
+  it('气泡图例的读数：最大、中位的量与半径取自画出来的气泡，最小量是半径刚好 3 像素时的量；Delta 与 Volume 读的是各自的量', () => {
+    const options = { tick: 1, step: 1, windowMs: 1000, maxRadius: 20, calc: 'volume' as const, fill: 'pie' as const }
+    // 第一窗同一档里买 6 卖 4：Volume 是 10，Delta 是 2；再是第二窗 9、第三窗 0.5、第四窗 4。
+    const trades = [
+      trade('1', 100, 10, 6, 'buy'),
+      trade('2', 200, 10, 4, 'sell'),
+      trade('3', 1100, 10, 9, 'sell'),
+      trade('4', 2100, 10, 0.5, 'buy'),
+      trade('5', 3100, 10, 4, 'buy'),
+    ]
+    const volume = clusterWithStats(trades, options)
+    // 四个都画出来（最小的 0.5：面积比 0.05，半径 20 × √0.05 ≈ 4.47，不小于 3）。
+    expect(volume.bubbles).toHaveLength(4)
+    expect(volume.stats!.large).toEqual({ amount: 10, radius: 20 })
+    // 四个量 0.5、4、9、10 取偏小的中位数：第 (4 − 1) >> 1 = 1 个，是 4。
+    expect(volume.stats!.median.amount).toBe(4)
+    expect(volume.stats!.median.radius).toBeCloseTo(20 * Math.sqrt(4 / 10))
+    expect(volume.stats!.minimum).toBeCloseTo(10 * (MIN_BUBBLE_RADIUS / 20) ** 2)
+    const delta = clusterWithStats(trades, { ...options, calc: 'delta' })
+    expect(delta.stats!.large.amount).toBe(9)
+    // 同一份 clusterTrades 的结果跟带读数的版本一致。
+    expect(clusterTrades(trades, options)).toEqual(volume.bubbles)
+  })
+
+  it('气泡图例的读数：半径不到 MIN_BUBBLE_RADIUS 的不进中位；没有气泡是 null', () => {
+    const options = { tick: 1, step: 1, windowMs: 1000, maxRadius: 20, calc: 'volume' as const, fill: 'pie' as const }
+    // 100 与 1：半径 20 与 2（不到 3，不画）。画出来的只有一个，中位也是它。
+    const trades = [trade('1', 100, 10, 100, 'buy'), trade('2', 1100, 10, 1, 'sell')]
+    const { bubbles, stats } = clusterWithStats(trades, options)
+    expect(bubbles).toHaveLength(1)
+    expect(stats!.median).toEqual(stats!.large)
+    // 最小量 100 × (3 / 20)² = 2.25：比它小的 1 确实没画，比它大的会画。
+    expect(stats!.minimum).toBeCloseTo(2.25)
+    expect(clusterWithStats([], options)).toEqual({ bubbles: [], stats: null })
+    expect(clusterWithStats([trade('u', 100, 10, 5, 'unknown')], options).stats).toBeNull()
   })
 
   it('聚合窗取整到一串固定的时长', () => {

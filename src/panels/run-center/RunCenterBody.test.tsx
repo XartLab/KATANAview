@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineSnapshot } from '@katanaview/market/wire'
+import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
@@ -9,7 +9,15 @@ import { CATALOG_ITEMS } from '../catalog'
 import type { PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
 import { RunCenterBody } from './RunCenterBody'
-import { catalogRows, planRows, recentFills, recentInterventions, subtract, workingOrders } from './run-center-model'
+import {
+  catalogRows,
+  engineIdle,
+  planRows,
+  recentFills,
+  recentInterventions,
+  subtract,
+  workingOrders,
+} from './run-center-model'
 import { runCenterSpec } from './spec'
 
 // 运行中心（#409）的结构：没有引擎时的空态、计划卡上的止损与「已上移」、挂单只列没完结的、停止没确认时写明。
@@ -150,12 +158,87 @@ describe('运行中心', () => {
     expect(specFor('runCenter')).toBe(runCenterSpec)
   })
 
-  it('没有引擎：空态写怎么起引擎，不画假数据，停止按钮不可用', () => {
+  it('没有引擎：空态写怎么起引擎，不画假数据，头上不摆停止钮（#2355）', () => {
     const html = render({ view: null, message: '本机服务已断开', stop: { status: 'idle' } })
     expect(html).toContain('没有引擎的数据')
     expect(html).toContain('katana.py engine')
     expect(html).not.toContain('kc-run-plan')
-    expect(html).toMatch(/<button[^>]*\sdisabled(?=[\s=>])[^>]*>停止引擎/)
+    expect(html).not.toContain('停止引擎')
+  })
+
+  it('没有引擎的四种情况各写各的字，不混成「引擎没在运行」（#2358 审查）：服务没连上、服务没配引擎、引擎没起、正在连', () => {
+    const view = (over: object) => ({
+      link: 'connecting' as const,
+      url: 'ws://127.0.0.1:47710',
+      snapshot: null,
+      receivedAt: null,
+      budgets: {},
+      ...over,
+    })
+    const head = (html: string) => html.slice(html.indexOf('kc-run-head'), html.indexOf('</header>'))
+    const docLink =
+      /<a [^>]*href="https:\/\/github\.com\/XartLab\/KATANAview\/blob\/main\/docs\/user\/engine\.md#[^"]+"[^>]*>/
+
+    // 本机服务没连上：没有视图，也不是服务说没配
+    const down = head(render({ view: null, message: '本机服务已断开', code: 'disconnected', stop: { status: 'idle' } }))
+    expect(down).toMatch(/kc-run-light is-idle/)
+    expect(down).toContain('本机服务没连上')
+    expect(down).not.toContain('引擎没在运行')
+    expect(down).not.toMatch(docLink)
+
+    // 服务没配外部引擎：两种来源（订阅被拒 unavailable、视图里 link=off）
+    for (const state of [
+      { view: null, message: '本机服务没有配外部引擎', code: 'unavailable', stop: { status: 'idle' as const } },
+      { view: view({ link: 'off' }), stop: { status: 'idle' as const } },
+    ]) {
+      const off = head(render(state))
+      expect(off).toContain('本机服务没配外部引擎')
+      expect(off).not.toContain('引擎没在运行')
+      expect(off).toMatch(new RegExp(`${docLink.source}怎么配</a>`))
+      expect(off).not.toContain('停止引擎')
+    }
+
+    // 引擎没起：服务在连、桥那头没人应
+    const stopped = head(render({ view: view({ message: 'connect ECONNREFUSED' }), stop: { status: 'idle' } }))
+    expect(stopped).toMatch(/引擎没在运行(<!-- -->|\s)*·/)
+    expect(stopped).toMatch(new RegExp(`${docLink.source}怎么启动</a>`))
+    expect(stopped).not.toMatch(/<strong>[^<]*<\/strong>/)
+
+    // 正在连：没回音也没报错，不写成「没在运行」
+    const connecting = head(render({ view: view({}), stop: { status: 'idle' } }))
+    expect(connecting).toContain('正在连引擎')
+    expect(connecting).not.toContain('引擎没在运行')
+    expect(connecting).not.toMatch(docLink)
+  })
+
+  it('四种情况的纯判断：有快照、协议不匹配不算没引擎', () => {
+    const view = (over: object) =>
+      ({ link: 'connected', url: '', snapshot: null, receivedAt: null, budgets: {}, ...over }) as never
+    expect(engineIdle({ view: null })).toBe('service-down')
+    expect(engineIdle({ view: null, code: 'disconnected' })).toBe('service-down')
+    expect(engineIdle({ view: null, code: 'unavailable' })).toBe('not-configured')
+    expect(engineIdle({ view: view({ link: 'off' }) })).toBe('not-configured')
+    expect(engineIdle({ view: view({ link: 'connecting', message: 'x' }) })).toBe('not-running')
+    expect(engineIdle({ view: view({ link: 'connecting' }) })).toBe('connecting')
+    expect(engineIdle({ view: view({ link: 'connected' }) })).toBe('connecting')
+    expect(engineIdle({ view: view({ protocolMismatch: { engine: 1, required: 2 } }) })).toBeNull()
+    expect(engineIdle(connected())).toBeNull()
+  })
+
+  it('协议不匹配是真故障：照旧用危险灯写原因，不收成灰字', () => {
+    const html = render({
+      view: {
+        link: 'connected',
+        url: 'ws://127.0.0.1:47710',
+        snapshot: null,
+        receivedAt: null,
+        budgets: {},
+        protocolMismatch: { engine: 1, required: 2 },
+      },
+      stop: { status: 'idle' },
+    })
+    expect(html).not.toContain('is-idle')
+    expect(html).toContain('协议不匹配')
   })
 
   it('引擎桥连不上：写「引擎没在运行」、给「重试」，原始报错只在折起的「详情」里，不进灯旁的说明', () => {
@@ -235,9 +318,15 @@ describe('运行中心', () => {
     const snapshot: EngineSnapshot = {
       ...SNAPSHOT,
       interventions: [
-        { recordedAt: NOW - 60_000, action: 'stop', source: 'panel', reason: '核对仓位' },
-        { recordedAt: NOW - 30_000, action: 'resume', source: 'cli', reason: '核对完成' },
-        { recordedAt: null, action: 'something_new', source: 'panel', reason: 'panel stop (未填)' },
+        { recordedAt: NOW - 60_000, action: 'stop', source: 'panel', reason: '核对仓位', outcome: 'requested' },
+        { recordedAt: NOW - 30_000, action: 'resume', source: 'cli', reason: '核对完成', outcome: 'succeeded' },
+        {
+          recordedAt: null,
+          action: 'something_new',
+          source: 'panel',
+          reason: 'panel stop (未填)',
+          outcome: 'succeeded',
+        },
       ],
     }
     expect(recentInterventions(snapshot)?.map((row) => row.reason)).toEqual([
@@ -246,16 +335,36 @@ describe('运行中心', () => {
       '核对仓位',
     ])
     const html = render(connected(snapshot))
-    for (const head of ['时间', '动作', '来源', '原因'])
+    for (const head of ['时间', '动作', '来源', '结果', '原因'])
       // 表头的字多包了一层（列头可以带小字副标题，KatanaUI#58 所在的版本）。
       expect(html).toContain(
         `<span class="k-grid-head-text"><span class="k-grid-head-name"><span>${head}</span></span></span>`,
       )
     const cells = (needle: string) => html.match(new RegExp(`role="cell"[^>]*>${needle}</div>`, 'g'))?.length ?? 0
-    expect(html).toMatch(/>停止<\/div><div[^>]*>面板<\/div><div[^>]*>核对仓位<\/div>/)
-    expect(html).toMatch(/>解除停止<\/div><div[^>]*>命令行<\/div><div[^>]*>核对完成<\/div>/)
+    expect(html).toMatch(
+      />停止<\/div><div[^>]*>面板<\/div><div[^>]*><span[^>]*>已请求<\/span><\/div><div[^>]*>核对仓位<\/div>/,
+    )
+    expect(html).toMatch(
+      />解除停止<\/div><div[^>]*>命令行<\/div><div[^>]*><span[^>]*>成功<\/span><\/div><div[^>]*>核对完成<\/div>/,
+    )
     expect(cells('something_new')).toBe(1)
     expect(html).not.toContain('引擎未提供')
+  })
+
+  it('干预记录的结果（#1261）：成功写「成功」、已请求写「已请求」，失败的写「失败」并用失败色（类名 is-failed）', () => {
+    const snapshot: EngineSnapshot = {
+      ...SNAPSHOT,
+      interventions: [
+        { recordedAt: NOW - 90_000, action: 'resume', source: 'cli', reason: '核对完成', outcome: 'succeeded' },
+        { recordedAt: NOW - 60_000, action: 'stop', source: 'panel', reason: '收工', outcome: 'requested' },
+        { recordedAt: NOW - 30_000, action: 'stop', source: 'panel', reason: '桥断了', outcome: 'failed' },
+      ],
+    }
+    const html = render(connected(snapshot))
+    expect(html).toContain('<span class="kc-run-outcome is-failed">失败</span>')
+    expect(html).toContain('<span class="kc-run-outcome">已请求</span>')
+    expect(html).toContain('<span class="kc-run-outcome">成功</span>')
+    expect(html.match(/is-failed/g)).toHaveLength(1)
   })
 
   it('等信号的策略：写「等信号」和「平」，不认领没打计划标签的单', () => {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseFrame } from '@katanaview/market'
+import { parseFrame } from '@katanaview/market/frames'
 
 /**
  * 图表现在的周期，换成绘图层「按周期显示」认的写法（上游 TradingView 式：纯数字是分钟，60 的倍数归小时行，

@@ -46,14 +46,21 @@ function tape(from: number, to: number, step: number, prefix = 't'): Trade[] {
 const RULE: TradeBarRule = { type: 'tick', trades: 50 }
 
 /** 跑到 done 或 error 为止，收下所有事件。 */
-async function run(feed: Datafeed, days: number, rule = RULE, during?: () => void, since: number | null = null) {
+async function run(
+  feed: Datafeed,
+  days: number,
+  rule = RULE,
+  during?: () => void,
+  since: number | null = null,
+  inferSide?: boolean,
+) {
   const events: SeriesEvent[] = []
   let clock = 0
   let paused = 0
   const finished = new Promise<void>((resolve) => {
     openTradeSeries(
       feed,
-      { symbol: 'X', rule, tickSize: 0.5, days, since },
+      { symbol: 'X', rule, tickSize: 0.5, days, since, inferSide },
       (event) => {
         events.push(event)
         if (event.type === 'done' || event.type === 'error') resolve()
@@ -92,6 +99,22 @@ describe('逐笔建柱的数据服务', () => {
     expect(
       events.some((event) => event.type === 'building' && event.day === 0 && event.done > 0 && event.done < 1),
     ).toBe(true)
+  })
+
+  it('补推方向：开着时历史分窗取、实时再接上，跟一次建出来的一样；关着时方向不明的成交不进买卖', async () => {
+    const unknown = (trade: Trade): Trade => ({ ...trade, side: 'unknown' })
+    const history = tape(TODAY, NOW, 5_000).map(unknown)
+    const fresh = tape(NOW + 1, NOW + 100_000, 5_000, 'live').map(unknown)
+    const { feed, push } = fakeFeed(history)
+    const events = await run(feed, 1, RULE, () => push(fresh), null, true)
+    const bars = events.find((event) => event.type === 'bars')!.bars
+    const expected = tradeBars(RULE, 0.5, { inferSide: true })
+    expected.push([...history, ...fresh])
+    expect(bars).toEqual(expected.bars)
+    const buy = (list: readonly { buyVolume?: number }[]) => list.reduce((sum, bar) => sum + (bar.buyVolume ?? 0), 0)
+    expect(buy(bars)).toBeGreaterThan(0)
+    const { feed: off } = fakeFeed(history)
+    expect(buy((await run(off, 1)).find((event) => event.type === 'bars')!.bars)).toBe(0)
   })
 
   it('没有成交的那天（周末、节假日）跳过，接着往前补，不报空的一天', async () => {

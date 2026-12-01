@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share board gains period change ranking, RPS strength, 100-day new highs, sector members and sentiment history.** Five new built-in tools in New panel > A-shares: rank the whole market by 5, 10, 20, 30 or 60 day change, list stocks by relative strength (RPS 50/120/250 with three threshold presets and red-line counts), list 100-day new highs, click a Sina sector to see its member stocks, and chart limit-up, limit-down, seal rate, streak height and breadth day by day. The service keeps the last 260 trading days of all-market daily bars on disk (first backfill takes about an hour); days that were never stored show as gaps with the reason instead of being filled in."
+time: 2026-11-20T18:00:00Z

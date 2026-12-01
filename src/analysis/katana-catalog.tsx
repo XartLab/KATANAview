@@ -21,7 +21,7 @@ import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { histogram } from './calc'
 import { citedFrom } from './cite-source'
-import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
+import { formatValue, isStaleValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { headlineSegments } from './headline'
 import { createFunctions, LINK_CHANNELS, type AnalysisEnv, type LinkChannel } from './functions'
 import { groupRows } from './groups'
@@ -31,6 +31,7 @@ import {
   CELL_CHANNELS,
   CELL_ITEMS,
   filterRows,
+  RULE_TONES,
   tableData,
   type CellPick,
   type TableData,
@@ -41,7 +42,6 @@ import { webGpuAvailable } from './gpu/webgpu'
 import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
 import { BarListView } from './views/BarListView'
-import { BucketsView } from './views/BucketsView'
 import { FeedView } from './views/FeedView'
 import { SeriesView } from './views/SeriesView'
 import { MarketHeat } from './adapters/MarketHeat'
@@ -51,13 +51,18 @@ import { AttributionChart } from './adapters/AttributionChart'
 import { DateRangeField, asRange } from './adapters/DateRangeField'
 import { EventCalendarView } from './adapters/EventCalendarView'
 import { RatingDial } from './adapters/RatingDial'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, timelineEvents } from './pieces'
+import { MeterGauge, meterTone } from './adapters/MeterGauge'
+import { LcdFigure } from './adapters/LcdFigure'
+import { KpiTile } from './adapters/KpiTile'
+import { lightOf, StatusLight } from './adapters/StatusLight'
+import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
 import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
 import { GaugeView } from './views/GaugeView'
 import { GroupedTable } from './adapters/GroupedTable'
-import { SegmentBarView } from './views/SegmentBarView'
+import { DistributionChart } from './adapters/DistributionChart'
+import { SegmentGauge } from './adapters/SegmentGauge'
 import { CiteView } from './views/CiteView'
 import { ButtonView } from './views/ButtonView'
 import { HeadlineView } from './views/HeadlineView'
@@ -71,6 +76,7 @@ import { StackView } from './views/StackView'
 import { TableLoading } from './views/TableLoading'
 import { DataTable, daySections } from './adapters/DataTable'
 import { TextView } from './views/TextView'
+import { createCnComponents } from './cn-catalog'
 
 // 分析组件的目录 katana（决策记录 0011）：渲染端只认这里的组件与函数。组件用我们的 UI 件画；
 // 不放图片、链接、网页、iframe，没有下单动作。同一份目录也生成给 Agent 看的说明（describe 是写给它的）。
@@ -83,7 +89,7 @@ export const CATALOG_ID = 'katanaview/analysis/v0'
 const format = z
   .enum(VALUE_FORMATS)
   .describe(
-    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分、datetime 月-日 时:分（跨天的时刻）',
+    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M；取的是 A 股 cn.* 数据集的表时写成万 / 亿）、cnAmount A 股金额（1.23亿、4,567万，A 股的金额与读数用它）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分、datetime 月-日 时:分（跨天的时刻）',
   )
 
 const ColumnApi = {
@@ -170,7 +176,7 @@ const HeadlineApi = {
   schema: z
     .object({
       parts: DynamicValueSchema.describe(
-        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|compact|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
+        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|compact|cnAmount|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
       ),
       cite: CITE.optional(),
     })
@@ -188,6 +194,8 @@ const ReadoutApi = {
       signed: z.boolean().optional().describe('带正负号并按正负上色；百分比默认带，波动这类不分正负的数写 false'),
       size: z.enum(['sm', 'lg']).optional().describe('lg 只给组件里最要紧的那个数'),
       cite: CITE.optional(),
+      display: z.enum(['card', 'lcd']).optional().describe('lcd 读数窗，只给少数关键数'),
+      note: DynamicStringSchema.optional().describe('lcd 数下的小字（只 lcd 画）'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -206,7 +214,7 @@ const ColumnSchema = z
       .enum(CELL_ITEMS)
       .optional()
       .describe(
-        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）',
+        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）、seats 龙虎榜席位一排；spark 行里的迷你线（数字数组的 JSON 文字）；symbol 品种圆标加名称（值是名称）',
       ),
     tones: z
       .record(z.enum(BADGE_TONES))
@@ -217,6 +225,25 @@ const ColumnSchema = z
     unitKey: z.string().optional().describe('数后接这一行哪个字段当单位（4.3 接 % 写成 4.3%）'),
     toneVs: z.string().optional().describe('跟这一行哪个字段比：大涨色、小跌色（公布值比预期）'),
     channel: z.enum(CELL_CHANNELS).optional().describe('点这一格把值写进联动通道（题材列写 sector）'),
+    nameKey: z.string().optional().describe('board 列：用哪个字段的名字认 ST'),
+    codeKey: z.string().optional().describe('symbol 列：代码的字段，默认 symbol'),
+    pin: z.boolean().optional().describe('窄了也尽量留着：收列时排在其余列前面'),
+    rules: z
+      .array(
+        z
+          .object({
+            gt: z.number().optional().describe('大于'),
+            gte: z.number().optional().describe('大于等于'),
+            lt: z.number().optional().describe('小于'),
+            lte: z.number().optional().describe('小于等于'),
+            tone: z.enum(RULE_TONES).describe('色调（不收色值）'),
+            fill: z.boolean().optional().describe('整格铺底色'),
+          })
+          .strict(),
+      )
+      .max(6)
+      .optional()
+      .describe('规则上色：第一条满足的生效，如 { "gte": 1e8, "tone": "up" }'),
   })
   .strict()
 
@@ -240,10 +267,10 @@ const tableProps = {
   empty: DynamicStringSchema.optional().describe('没有行时表身写的话'),
   filterField: z.string().optional().describe('按哪个字段筛（配 FilterPills 用）'),
   filterValues: DynamicStringListSchema.optional().describe(
-    '只留 filterField 的值在这里面的行；绑到 FilterPills 写的那个路径（如 { "path": "/status" }），空的不筛',
+    '只留 filterField 的值在这里面的行；绑到 FilterPills 写的那个路径（如 { "@path": "/status" }），空的不筛',
   ),
   matchField: z.string().optional().describe('另一道筛：只留这个字段等于 matchValue 的行（如行业 = 联动组选的板块）'),
-  matchValue: DynamicStringSchema.optional().describe('matchField 要等于的值；绑 { "path": "/sector" }，空串不筛'),
+  matchValue: DynamicStringSchema.optional().describe('matchField 要等于的值；绑 { "@path": "/sector" }，空串不筛'),
   matchEmpty: DynamicStringSchema.optional().describe(
     '按 matchValue 筛完一行不剩时表身写的话（比如板块不是行业、筛不到）',
   ),
@@ -283,7 +310,7 @@ const FilterPillsApi = {
     .object({
       label: z.string().describe('这一排药丸筛的是什么（读屏用）'),
       value: DynamicStringListSchema.describe(
-        '选中的值：绑到数据模型的一个路径（{ "path": "/status" }），别的组件按它筛',
+        '选中的值：绑到数据模型的一个路径（{ "@path": "/status" }），别的组件按它筛',
       ),
       options: z
         .array(z.object({ label: z.string(), value: z.string() }).strict())
@@ -292,6 +319,7 @@ const FilterPillsApi = {
       rows: DynamicValueSchema.optional().describe('从数据里取药丸：一列对象或 query 的结果，配 field'),
       field: z.string().optional().describe('rows 的哪个字段：每个不同的值一个药丸，按出现次数从多到少'),
       multiple: z.boolean().optional().describe('多选；默认单选，再点一下选中的就回到全部'),
+      counts: DynamicValueSchema.optional().describe('药丸上的命中数：取第一行，键是 options 的 value'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -331,6 +359,15 @@ const GaugeApi = {
       digits: z.number().int().min(0).max(8).optional(),
       level: DynamicStringSchema.optional().describe('档位词（如「中性」），可以用 field 从表里取'),
       note: z.string().optional().describe('一句话说明这个数怎么来的（口径、出处）'),
+      display: z
+        .enum(['bar', 'meter', 'needle', 'sync'])
+        .optional()
+        .describe(
+          'meter 点阵条、needle 指针刻度（0–100 是 min 到 max 的百分位）、sync 齿条（只给进度）；阈值只在这三种画，mark 只在 meter、sync 画',
+        ),
+      warnAbove: z.number().optional().describe('到此转琥珀'),
+      dangerBelow: z.number().optional().describe('低于转红'),
+      mark: z.number().optional().describe('上限线（meter、sync）'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -341,6 +378,15 @@ const SparklineApi = {
     .object({
       values: DynamicValueSchema.describe('一列数，从旧到新（如 closes 的结果）'),
       label: DynamicStringSchema.optional().describe('标题'),
+      display: z
+        .enum(['line', 'tile'])
+        .optional()
+        .describe('tile KPI 瓦片，要写 value；value 到 lowerIsBetter 只 tile 画'),
+      value: DynamicNumberSchema.optional().describe('tile 的数'),
+      format: z.enum(VALUE_FORMATS).optional().describe('tile 的数的写法'),
+      change: DynamicNumberSchema.optional().describe('变化（小数）'),
+      threshold: z.number().optional().describe('阈值虚线'),
+      lowerIsBetter: z.boolean().optional().describe('越低越好'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -374,7 +420,9 @@ const HistogramApi = {
       summary: z
         .array(z.object({ label: z.string(), tone: z.enum(BADGE_TONES) }).strict())
         .optional()
-        .describe('汇总那一行，按颜色加起来；默认「下跌 · 平 · 上涨」'),
+        .describe(
+          '汇总那一行，按颜色加家数（只认 up、neutral、down，每种一项，按涨、平、跌排；给空的不写这一行）；默认「上涨 · 平 · 下跌」',
+        ),
     })
     .strict(),
 } satisfies ComponentApi
@@ -447,6 +495,29 @@ const SeriesApi = {
         .max(6)
         .describe('同一个单位的几条；不同单位分开画，没有第二纵轴'),
       format: format.optional().describe('纵轴数的写法'),
+      regimes: z
+        .object({
+          field: z.string().describe('每一行的哪个字段是当时所处的状态（如情绪档位）'),
+          label: z.string().optional().describe('状态带的读屏名，默认「状态」'),
+          states: z
+            .array(
+              z
+                .object({
+                  value: z.string().describe('field 的取值'),
+                  label: z.string().describe('图例里写的名字'),
+                  color: z.number().int().min(1).max(7).optional().describe('系列色 1 到 7，不写按次序挑'),
+                })
+                .strict(),
+            )
+            .min(1)
+            .max(7)
+            .describe('有哪些状态；值不在这里的行不画'),
+        })
+        .strict()
+        .optional()
+        .describe(
+          '横轴下的状态带 { field, label?, states: [{ value, label, color?（1–7） }] }：每行 field 的值是当时的状态；颜色是类别不是好坏',
+        ),
     })
     .strict(),
 } satisfies ComponentApi
@@ -489,6 +560,10 @@ const BadgeApi = {
     .object({
       text: DynamicStringSchema.describe('文字；颜色只是辅助，意思要写在字里'),
       tone: z.enum(['neutral', 'up', 'down', 'warn']).optional(),
+      light: z
+        .record(z.string(), z.enum(['off', 'on', 'ok', 'warn', 'danger']))
+        .optional()
+        .describe('指示灯 { 取值: off|on|ok|warn|danger }，没列的熄；只给真实状态；写了它不写 tone'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -515,7 +590,7 @@ const PlotApi = {
       // 整个对象按动态值解析（A2UI 不展开 record 里的函数调用）：{ 规格里的 data.name: 平台函数的调用 }。
       data: DynamicValueSchema.describe('规格里的 data.name → 平台函数的输出（stats、query、transform、closes）'),
       params: DynamicValueSchema.optional().describe(
-        '写 { "path": "/params" }：输入控件的值进图，规格里 params 同名的参数跟着变',
+        '写 { "@path": "/params" }：输入控件的值进图，规格里 params 同名的参数跟着变',
       ),
       label: DynamicStringSchema.optional().describe('给读屏用的图名'),
     })
@@ -528,7 +603,7 @@ const NumberInputApi = {
     .object({
       label: DynamicStringSchema.describe('名字，写清单位'),
       value: DynamicNumberSchema.describe(
-        '绑到 { "path": "/params/名字" }；默认值写在 dataModel.params 里。函数参数、transform 表达式（按名字用）、Plot 的 params 都读它',
+        '绑到 { "@path": "/params/名字" }；默认值写在 dataModel.params 里。函数参数、transform 表达式（按名字用）、Plot 的 params 都读它',
       ),
       min: z.number().optional(),
       max: z.number().optional(),
@@ -544,7 +619,7 @@ const SelectApi = {
     .object({
       label: DynamicStringSchema.describe('名字'),
       value: DynamicStringSchema.describe(
-        '绑到 { "path": "/params/名字" }；默认值（options 里某一项的 value）写在 dataModel.params 里',
+        '绑到 { "@path": "/params/名字" }；默认值（options 里某一项的 value）写在 dataModel.params 里',
       ),
       options: z
         .array(z.object({ value: z.string().max(64), label: z.string().max(64) }).strict())
@@ -624,7 +699,7 @@ const DateRangeApi = {
   name: 'DateRange',
   schema: z
     .object({
-      value: DynamicValueSchema.describe('绑 { "path": "/params/名字" }；值 { "start", "end" }（YYYY-MM-DD）'),
+      value: DynamicValueSchema.describe('绑 { "@path": "/params/名字" }；值 { "start", "end" }（YYYY-MM-DD）'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -673,6 +748,16 @@ const RatingApi = {
 const numbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
 
+/** 有没有数：没到、取不到、不是有限数都是没有；停住的值（决策记录 0037）算有，写的是最后一次的数。 */
+const present = (value: unknown): boolean =>
+  isStaleValue(value) ? present(value.value) : typeof value === 'number' && Number.isFinite(value)
+
+/** 一行小字：没给、取不到写成空的都当没有。 */
+const textOf = (value: unknown): string | undefined => (value === undefined ? undefined : plainText(value) || undefined)
+
+/** Gauge 的 display 到 KatanaUI Meter 的形态名。 */
+const METER_DISPLAY = { meter: 'bar', needle: 'gauge', sync: 'sync' } as const
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -720,6 +805,13 @@ function children(list: unknown, build: (id: string, basePath?: string) => React
     )
   })
 }
+
+/** 药丸配上命中数（#2463）：counts 是一行对象，键是药丸的 value；不是数的不写（取不到不当成 0）。已经带了数的药丸（pillsFrom 数出来的）不动。 */
+const pillCounts = <P extends { value: string; count?: number }>(pills: readonly P[], counts: Row | undefined): P[] =>
+  pills.map((pill) => {
+    const count = counts?.[pill.value]
+    return typeof count === 'number' && Number.isFinite(count) && pill.count === undefined ? { ...pill, count } : pill
+  })
 
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
@@ -793,6 +885,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           if (typeof value === 'string' && value) env.link(channel, value)
         }
       : undefined
+  /** 联动的是品种时，行上有品种编号：行菜单的加自选、新建提醒、复制代码用它。 */
+  const symbolOf = (field: string | undefined, channel: LinkChannel = 'symbol') =>
+    field && channel === 'symbol'
+      ? (row: TableRow) => {
+          const value = row[field]
+          return typeof value === 'string' && value ? value : undefined
+        }
+      : undefined
   const linkLabel = (i18n: I18n, field: string | undefined, channel: LinkChannel = 'symbol') =>
     field ? (row: TableRow) => channelLabel(i18n, channel, plainText(row[field])) : undefined
   /** 列声明了 channel 的格子：点了写那个通道；读屏名跟着调用方的 i18n 走。 */
@@ -830,14 +930,21 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         cite={<CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />}
       />
     )),
-    createComponentImplementation(ReadoutApi, ({ props }) => (
-      <ReadoutCard
-        label={plainText(props.label)}
-        size={props.size}
-        value={formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })}
-        cite={<CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />}
-      />
-    )),
+    createComponentImplementation(ReadoutApi, ({ props }) => {
+      const shown = formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })
+      const cite = <CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />
+      return props.display === 'lcd' ? (
+        <LcdFigure
+          label={plainText(props.label)}
+          shown={shown}
+          present={present(props.value)}
+          note={textOf(props.note)}
+          cite={cite}
+        />
+      ) : (
+        <ReadoutCard label={plainText(props.label)} size={props.size} value={shown} cite={cite} />
+      )
+    }),
     createComponentImplementation(TableApi, ({ props }) => {
       const { i18n } = useLingui()
       const display = useDisplayZone()
@@ -861,8 +968,11 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             stale={data.stale}
             exchangeZone={data.exchangeZone}
+            cn={data.cn}
             onRow={linkTo(link, props.linkAs)}
             rowLabel={linkLabel(i18n, link, props.linkAs)}
+            symbolOf={symbolOf(link, props.linkAs)}
+            actions={env.rowActions}
             pick={pick}
           />
         </TableLoading>
@@ -886,8 +996,11 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           mutedLabel={props.mutedLabel}
           reason={data.reason}
           exchangeZone={data.exchangeZone}
+          cn={data.cn}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
+          symbolOf={symbolOf(link, props.linkAs)}
+          actions={env.rowActions}
           pick={pick}
         />
       )
@@ -895,7 +1008,10 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     createComponentImplementation(FilterPillsApi, ({ props }) => (
       <ChipGroup
         label={props.label}
-        items={props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : [])}
+        items={pillCounts(
+          props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : []),
+          props.counts === undefined ? undefined : tableData(props.counts).rows[0],
+        )}
         value={strings(props.value)}
         selection={props.multiple ? 'multiple' : 'single'}
         onValueChange={(value) => {
@@ -912,38 +1028,60 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         const value = first?.[segment.field]
         return {
           label: segment.label,
-          value: typeof value === 'number' && Number.isFinite(value) ? value : 0,
+          // 取不到的段写「—」，不当成 0（决策记录 0005），同 Histogram 的档。
+          value: typeof value === 'number' && Number.isFinite(value) ? value : null,
           tone: segment.tone ?? 'neutral',
         }
       })
-      return <SegmentBarView label={props.label} segments={segments} reason={data.reason} />
+      return <SegmentGauge label={props.label} segments={segments} reason={data.reason} />
     }),
     createComponentImplementation(GaugeApi, ({ props }) => {
+      const { i18n } = useLingui()
       const min = props.min ?? 0
       const max = props.max ?? 1
       const value = props.value as unknown
-      const share =
-        typeof value === 'number' && Number.isFinite(value) && max > min
-          ? Math.max(0, Math.min(1, (value - min) / (max - min)))
-          : null
+      // 停住的值（决策记录 0037）按最后一次的数画，跟读数窗、瓦片一个口径；停住的说明由画法写。
+      const raw = isStaleValue(value) ? value.value : value
+      const number = typeof raw === 'number' && Number.isFinite(raw) ? raw : null
+      const shareOf = (at: number) => (max > min ? Math.max(0, Math.min(1, (at - min) / (max - min))) : null)
+      const share = number === null ? null : shareOf(number)
+      const shown = formatValue(value, props.format, { digits: props.digits, signed: false })
+      const level =
+        props.level === undefined || isUnavailable(props.level) ? undefined : plainText(props.level) || undefined
+      // 组件卡 Meter 的三种画法（#669）；默认 bar 照旧是进度条加说明（GaugeBar）。
+      if (props.display && props.display !== 'bar')
+        return (
+          <MeterGauge
+            label={plainText(props.label)}
+            shown={shown}
+            share={share}
+            display={METER_DISPLAY[props.display]}
+            tone={meterTone(number, props)}
+            markShare={props.mark === undefined ? undefined : shareOf(props.mark)}
+            markLabel={props.mark === undefined ? undefined : i18n._(msg`刻度线`)}
+            level={level}
+            note={props.note}
+          />
+        )
+      return <GaugeView label={plainText(props.label)} value={shown} share={share} level={level} note={props.note} />
+    }),
+    createComponentImplementation(SparklineApi, ({ props }) => {
+      const label = props.label === undefined ? undefined : plainText(props.label)
+      if (props.display !== 'tile') return <SparklineView values={numbers(props.values)} label={label} />
+      const value = props.value as unknown
+      const change = props.change as unknown
       return (
-        <GaugeView
-          label={plainText(props.label)}
-          value={formatValue(value, props.format, { digits: props.digits, signed: false })}
-          share={share}
-          level={
-            props.level === undefined || isUnavailable(props.level) ? undefined : plainText(props.level) || undefined
-          }
-          note={props.note}
+        <KpiTile
+          label={label ?? ''}
+          shown={formatValue(value, props.format)}
+          present={present(value)}
+          series={numbers(props.values)}
+          change={typeof change === 'number' && Number.isFinite(change) ? change : undefined}
+          threshold={props.threshold}
+          lowerIsBetter={props.lowerIsBetter}
         />
       )
     }),
-    createComponentImplementation(SparklineApi, ({ props }) => (
-      <SparklineView
-        values={numbers(props.values)}
-        label={props.label === undefined ? undefined : plainText(props.label)}
-      />
-    )),
     createComponentImplementation(HistogramApi, ({ props }) => {
       const { i18n } = useLingui()
       // 右上角的数据时间按显示时区写，时区变了要重画（决策记录 0023）。
@@ -955,13 +1093,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         const asOf = (props.rows as { asOf?: unknown } | null)?.asOf
         const zone = datasetZone(display, data.exchangeZone)
         return (
-          <BucketsView
+          <DistributionChart
             label={label}
             buckets={props.buckets.map((bucket) => {
               const count = first?.[bucket.field]
+              // 取不到的档写「—」不画柱，不当成 0（决策记录 0005）。
               return {
                 label: bucket.label,
-                count: typeof count === 'number' && Number.isFinite(count) ? count : 0,
+                count: typeof count === 'number' && Number.isFinite(count) ? count : null,
                 tone: bucket.tone ?? 'neutral',
               }
             })}
@@ -1034,6 +1173,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       )
     }),
     createComponentImplementation(SeriesApi, ({ props }) => {
+      const { i18n } = useLingui()
       const display = useDisplayZone()
       const data = tableData(props.rows)
       const zone = datasetZone(display, data.exchangeZone)
@@ -1051,6 +1191,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             values: data.rows.map((row) => value(row[line.field])),
           }))}
           format={props.format}
+          regimes={
+            props.regimes && {
+              ...seriesRegimes(data.rows, props.regimes),
+              label: props.regimes.label ?? i18n._(msg`状态`),
+            }
+          }
           reason={data.reason}
         />
       )
@@ -1066,6 +1212,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           groups={props.groups ?? []}
           limit={props.limit}
           reason={data.reason}
+          cn={data.cn}
           onRow={linkTo(props.link, props.linkAs)}
         />
       )
@@ -1094,9 +1241,13 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         />
       )
     }),
-    createComponentImplementation(BadgeApi, ({ props }) => (
-      <BadgeView text={plainText(props.text)} tone={props.tone} />
-    )),
+    createComponentImplementation(BadgeApi, ({ props }) => {
+      const text = plainText(props.text)
+      // 指示灯（组件卡 StatusLED，#669）：取不到的、没列进 light 的都熄。
+      if (props.light)
+        return <StatusLight text={text || '—'} state={isUnavailable(props.text) ? 'off' : lightOf(props.light, text)} />
+      return <BadgeView text={text} tone={props.tone} />
+    }),
     createComponentImplementation(PlotApi, ({ props }) => (
       <Suspense fallback={<span className="kc-an-chart-empty">—</span>}>
         <PlotWithData
@@ -1157,7 +1308,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       ) : (
         <TimelineStrip
           events={events}
-          session={props.session}
+          session={props.session as readonly (readonly [number, number])[] | undefined}
           label={props.label}
           onPick={
             link
@@ -1213,6 +1364,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         />
       )
     }),
+    // A 股的四个件（MarketPulse、ThemeCards、LimitTimeline、Sentiment，#2194）：登记与实现在 cn-catalog.tsx。
+    ...createCnComponents(env),
   ]
-  return new Catalog(CATALOG_ID, 'v1.0', components, createFunctions(env))
+  return new Catalog(CATALOG_ID, '1.0', components, createFunctions(env))
 }

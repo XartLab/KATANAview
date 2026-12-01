@@ -175,6 +175,15 @@ export function createMonitorClient(
       const response = await call('/monitor')
       return response?.ok ? parseMonitor(await response.json().catch(() => null)) : null
     },
+    /**
+     * 开屏页交班（#2353）要分清「读不到」与「这个服务没有监控」：服务回 404（没装配监控、或这个范围没有，如测试车道）是后者，
+     * 那里没有策略实例可报，回 'absent'；读不到（没连服务、别的错误码、形状认不得）是 null。
+     */
+    async viewOrAbsent(): Promise<MonitorView | 'absent' | null> {
+      const response = await call('/monitor')
+      if (response?.status === 404) return 'absent'
+      return response?.ok ? parseMonitor(await response.json().catch(() => null)) : null
+    },
     /** 价格告警的增删改（服务端判定，页面关着也触发）：action 同 @katanaview/alerts 的 AlertAction。 */
     act: (action: Record<string, unknown>) => write('/monitor/alerts', 'POST', { action }),
     addRule: (rule: Omit<HealthRule, 'id'>) => write('/monitor/rules', 'POST', rule),

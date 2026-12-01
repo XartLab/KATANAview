@@ -6,6 +6,7 @@ import type { ConsoleController } from '../workspace/store'
 import { AgentInvite } from './AgentInvite'
 import { AgentRow } from './AgentRow'
 import { ChatAgents } from './ChatAgents'
+import { McpTokens } from './McpTokens'
 
 // 「Agent」一块：先是给 Agent 的那一句话和等待状态，下面是连上来的 Agent（权限逐个设），最后是对话面板用的 OpenAlice。
 // known 是窗口打开时就已经登记的 Agent：之后多出来的才算「刚连上」。
@@ -47,6 +48,7 @@ export function AgentsPane({
           </ul>
         )}
       </section>
+      <McpTokens open={open} />
       <section className="kc-conn-section" aria-label={t`对话面板的 Agent`}>
         <h3 className="k-label">{t`对话面板的 Agent`}</h3>
         <ChatAgents agent={agent} open={open} onChange={onAgent} />
