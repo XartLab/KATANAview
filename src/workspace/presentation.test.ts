@@ -82,26 +82,26 @@ describe('呈现区', () => {
     expect(shown()).toBe(a)
   })
 
-  it('钉住后不再被替换：下一次呈现在这一格开一个新标签', async () => {
-    const { controller, doc, area, shown } = await setup()
+  it('钉住后下一次呈现开浮窗，原格子的内容和活动标签保持原样', async () => {
+    const { controller, doc, area, paneId } = await setup()
     const a = doc('甲')
     const b = doc('乙')
     controller.present({ kind: 'whiteboard', boardId: a })
     const pinned = presentedWidget(area())!
-    const count = area().widgets.length
+    const pane = () => controller.activeWorkspace().layout.panes.find((item) => item.id === paneId)!
     expect(controller.pinPresented(pinned.id)).toMatchObject({ ok: true })
-    expect(area().widgets.find((widget) => widget.id === pinned.id)).not.toHaveProperty('presented')
-    expect(shown()).toBeNull()
+    expect(presentAreaOf(controller.activeWorkspace())).toBeNull()
+    const locked = pane()
+    expect(locked.widgets[locked.activeWidgetIndex]).toMatchObject({ id: pinned.id })
+    expect(presentedWidget(locked)).toBeUndefined()
 
-    controller.present({ kind: 'whiteboard', boardId: b })
-    expect(area().widgets.length).toBe(count + 1)
-    expect(shown()).toBe(b)
-    // 钉住的那个还在
-    expect(area().widgets.some((widget) => widget.id === pinned.id)).toBe(true)
+    expect(controller.present({ kind: 'whiteboard', boardId: b })).toMatchObject({ ok: true })
+    expect(controller.store.state.float?.config.settings.boardId).toBe(b)
+    expect(pane()).toEqual(locked)
   })
 
   it('人在呈现出来的白板上画一笔就自动钉住；Agent 提建议不钉', async () => {
-    const { controller, doc, area } = await setup()
+    const { controller, doc, area, paneId } = await setup()
     const agent = createAgentApi(controller).connect({ kind: 'script', name: 'a' })
     controller.setAgentGrant(agentKey({ kind: 'script', name: 'a' }), {
       levels: { state: 'allow', panels: 'allow' },
@@ -119,8 +119,28 @@ describe('呈现区', () => {
     expect(controller.panelAction(widget.id, { type: 'whiteboard', op: 'set', elements: [rect] })).toMatchObject({
       ok: true,
     })
-    expect(presentedWidget(area())).toBeUndefined()
-    expect(area().widgets.some((item) => item.id === widget.id)).toBe(true)
+    expect(presentAreaOf(controller.activeWorkspace())).toBeNull()
+    const locked = controller.activeWorkspace().layout.panes.find((pane) => pane.id === paneId)!
+    expect(locked.widgets[locked.activeWidgetIndex]).toMatchObject({ id: widget.id })
+    expect(presentedWidget(locked)).toBeUndefined()
+  })
+
+  it('后退保留对话的已打开卡片，不同对话可以打开同一份白板', async () => {
+    const { controller, doc, shown } = await setup()
+    const a = { kind: 'whiteboard', boardId: doc('甲') } as const
+    const b = { kind: 'whiteboard', boardId: doc('乙') } as const
+    const cards = (session: string) =>
+      controller.store.state.presentLog.filter((record) => record.session === session).map((record) => record.what)
+    controller.present(a, { session: 'first' })
+    controller.present(b, { session: 'first' })
+    expect(controller.presentStep(-1)).toMatchObject({ ok: true })
+    expect(shown()).toBe(a.boardId)
+    expect(cards('first')).toEqual([b, a])
+
+    controller.present(a, { session: 'second' })
+    controller.present(a, { session: 'second' })
+    expect(cards('first')).toEqual([b, a])
+    expect(cards('second')).toEqual([a])
   })
 
   it('同一份白板在呈现区和白板面板里是同一份', async () => {
@@ -196,6 +216,35 @@ describe('没有呈现区', () => {
     controller.panelAction(id, { type: 'whiteboard', op: 'set', elements: [rect] })
     expect(controller.store.state.float?.id).toBe(id)
     expect(controller.store.state.prefs.whiteboards.find((item) => item.id === a)!.board.elements).toHaveLength(1)
+  })
+
+  it('浮窗分析接受品种选择且不改工作区布局', async () => {
+    const { controller } = await setup({ area: false })
+    const before = controller.activeWorkspace().layout
+    const result = controller.present({ kind: 'analysis', definition: analysis })
+    if (!result.ok || !result.id) throw new Error('呈现分析失败')
+    expect(controller.panelAction(result.id, { type: 'symbol', symbol: ' ' })).toMatchObject({ ok: false })
+    expect(controller.panelAction(result.id, { type: 'symbol', symbol: ' SIM1USDT-PERP.SIM ' })).toMatchObject({ ok: true })
+    expect(controller.store.state.float?.symbol).toBe('SIM1USDT-PERP.SIM')
+    expect(controller.activeWorkspace().layout).toBe(before)
+  })
+
+  it.each([true, false])('替换前写入白板待保存的编辑（呈现区：%s）', async (area) => {
+    const { controller, doc, paneId } = await setup({ area })
+    const a = doc('甲')
+    const b = doc('乙')
+    const result = controller.present({ kind: 'whiteboard', boardId: a })
+    if (!result.ok || !result.id) throw new Error('呈现白板失败')
+    const widgetId = result.id
+    controller.registerWhiteboardFlush(widgetId, () => {
+      controller.panelAction(widgetId, { type: 'whiteboard', op: 'set', elements: [rect] })
+    })
+
+    expect(controller.present({ kind: 'whiteboard', boardId: b })).toMatchObject({ ok: true })
+    expect(controller.store.state.prefs.whiteboards.find((item) => item.id === a)?.board.elements).toEqual([rect])
+    expect(controller.store.state.float?.config.settings.boardId).toBe(b)
+    const original = controller.activeWorkspace().layout.panes.find((pane) => pane.id === paneId)!
+    expect(original.widgets.some((widget) => widget.id === widgetId)).toBe(area)
   })
 
   it('没有这份白板就失败，不开空窗', async () => {

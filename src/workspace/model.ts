@@ -1072,11 +1072,11 @@ export function chartNeighbour(layout: WorkspaceLayout, paneId: PaneId, directio
 export function findWidget(
   state: WorkspaceState,
   widgetId: string,
-): { workspace: ConsoleWorkspace; widget: PanelInstance } | null {
+): { workspace: ConsoleWorkspace; pane: WorkspacePane; widget: PanelInstance } | null {
   for (const workspace of state.workspaces) {
     for (const pane of workspace.layout.panes) {
       const widget = pane.widgets.find((item) => item.id === widgetId)
-      if (widget) return { workspace, widget }
+      if (widget) return { workspace, pane, widget }
     }
   }
   return null
@@ -1301,10 +1301,11 @@ function isDrawingStore(value: unknown): boolean {
 /** 旧存档里挂在面板上的白板（#2404 之前）：读档时取出来，由调用的一方转成白板文档。 */
 export type LegacyBoard = { widgetId: string; title?: string; board: Board }
 
-/** 面板上旧的 board 字段拿掉（不再写回），空白板不值得转成文档。 */
+/** 取出导出文件中的白板和旧存档里的非空白板，读档后不写回面板。 */
 function takeLegacyBoard(widget: PanelInstance, into: LegacyBoard[] | undefined): PanelInstance {
   const { board, ...rest } = widget as PanelInstance & { board?: Board }
-  if (board && into && (board.elements.length > 0 || board.proposals.length > 0))
+  const boardId = widget.config.settings.boardId
+  if (board && into && (typeof boardId === 'string' || board.elements.length > 0 || board.proposals.length > 0))
     into.push({ widgetId: widget.id, ...(widget.title ? { title: widget.title } : {}), board })
   return rest
 }

@@ -3,7 +3,6 @@ import type { PanelInstance } from '../panels/kit/types'
 import {
   MAX_WIDGETS_PER_PANE,
   updateLayout,
-  updateWidget,
   type ConsoleWorkspace,
   type PaneId,
   type WorkspacePane,
@@ -11,7 +10,7 @@ import {
 } from './model'
 
 // 呈现区的布局规则（#2404；做法照彭博终端的「面板里的功能被替换、组件可锁定」，说明见 panels/kit/present.ts）。纯函数。
-// 一个工作区最多一格是呈现区（pane.presentArea）；呈现区里占着呈现位的面板带 presented，新的呈现替换它；钉住（锁定）去掉 presented。
+// 一个工作区最多一格是呈现区（pane.presentArea）；新的呈现替换带 presented 的面板，钉住会取消该格的呈现区标记。
 
 /** 这个工作区的呈现区；没有设就是 null（呈现开浮窗）。 */
 export const presentAreaOf = (workspace: ConsoleWorkspace): WorkspacePane | null =>
@@ -43,7 +42,7 @@ export function setPresentArea(
 }
 
 /**
- * 把 widget 呈现到这个工作区的呈现区：有占着呈现位的面板就在原位置替换它，没有（空的、被关了、被钉住了）就在这一格后面加一个标签。
+ * 把 widget 呈现到这个工作区的呈现区：有占着呈现位的面板就在原位置替换它，否则就在这一格后面加一个标签。
  * 当前页签切到它，不抢焦点、不动别的格子。没有呈现区或这一格的标签满了返回 null。
  */
 export function presentInto(state: WorkspaceState, workspaceId: string, widget: PanelInstance): WorkspaceState | null {
@@ -69,10 +68,26 @@ export function presentInto(state: WorkspaceState, workspaceId: string, widget: 
   }))
 }
 
-/** 钉住（锁定）：去掉 presented，之后不再被新的呈现替换。 */
-export const pinWidget = (state: WorkspaceState, widgetId: string): WorkspaceState =>
-  updateWidget(state, widgetId, (widget) => {
-    if (!widget.presented) return widget
-    const { presented: _presented, ...rest } = widget
-    return rest
-  })
+/** 锁定呈现位，保留原标签和活动索引。可在格子菜单里重新指定呈现区。 */
+export function pinWidget(
+  state: WorkspaceState,
+  workspaceId: string,
+  paneId: PaneId,
+  widgetId: string,
+): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => ({
+    ...layout,
+    panes: layout.panes.map((pane) => {
+      if (pane.id !== paneId) return pane
+      const { presentArea: _area, ...rest } = pane
+      return {
+        ...rest,
+        widgets: pane.widgets.map((widget) => {
+          if (widget.id !== widgetId) return widget
+          const { presented: _presented, ...pinned } = widget
+          return pinned
+        }),
+      }
+    }),
+  }))
+}

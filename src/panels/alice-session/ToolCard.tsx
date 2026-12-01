@@ -27,7 +27,9 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
       (workspace) =>
         workspace.id === target?.workspaceId &&
         workspace.layout.panes.some((pane) =>
-          pane.widgets.some((widget) => widget.kind === 'analysis' && widget.config.settings.definition === json),
+          pane.widgets.some(
+            (widget) => widget.kind === 'analysis' && !widget.presented && widget.config.settings.definition === json,
+          ),
         ),
     ),
   )

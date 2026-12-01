@@ -1137,11 +1137,29 @@ export function createConsoleController(
       ),
   })
 
-  /** 浮窗里的面板收到的动作：只认白板动作与设置（白板下拉换文档）；别的面板动作在浮窗里没有意义。 */
+  const choosePanelSymbol = (input: string | null, apply: (symbol: string | null) => void): ActionResult => {
+    const symbol = input?.trim() ?? null
+    if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail(t`品种代码长度 1–32`)
+    const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
+    if (unknown) return fail(unknown)
+    apply(symbol)
+    if (symbol !== null) {
+      const prefs = freshPrefs()
+      commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
+    }
+    return ok()
+  }
+
+  /** 浮窗支持白板编辑与设置，分析面板也可以独立选择品种。 */
   const floatAction = (action: PanelAction, by: AgentWriter | undefined): ActionResult => {
     const float = store.state.float
     if (!float) return fail(t`面板不存在`)
     if (action.type === 'whiteboard') return presenter.whiteboardAction(float.id, action, by)
+    if (action.type === 'symbol' && float.kind === 'analysis') {
+      return choosePanelSymbol(action.symbol, (symbol) => {
+        store.setState((current) => ({ ...current, float: { ...float, symbol } }))
+      })
+    }
     if (action.type === 'set') {
       const config = setSetting(specFor(float.kind), float.config, action.key, action.value)
       if (typeof config === 'string') return fail(config)
@@ -1336,20 +1354,12 @@ export function createConsoleController(
         )
         return ok()
       }
-      case 'symbol': {
-        const symbol = action.symbol?.trim() ?? null
-        if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail(t`品种代码长度 1–32`)
-        const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
-        if (unknown) return fail(unknown)
-        update((current) => setWidgetSymbol(current, widgetId, symbol))
-        if (symbol !== null) {
-          const prefs = freshPrefs()
-          commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
-        }
-        // 同一联动组在别的窗口里的面板也跟着换品种。
-        if (widget.group !== null) broadcast(found.workspace.id, { type: 'symbol', group: widget.group, symbol })
-        return ok()
-      }
+      case 'symbol':
+        return choosePanelSymbol(action.symbol, (symbol) => {
+          update((current) => setWidgetSymbol(current, widgetId, symbol))
+          // 同一联动组在别的窗口里的面板也跟着换品种。
+          if (widget.group !== null) broadcast(found.workspace.id, { type: 'symbol', group: widget.group, symbol })
+        })
       case 'group':
         update((current) => setWidgetGroup(current, widgetId, action.group))
         return ok()
@@ -2275,6 +2285,7 @@ export function createConsoleController(
     },
     /** 白板文档的修改入口（新建、改名、删、改内容；Agent 经 window.katana 调时带它的授权键，只许新建与 propose）。 */
     whiteboardAction: (action: WhiteboardDocAction, by?: AgentWriter): ActionResult => presenter.docAction(action, by),
+    registerWhiteboardFlush: presenter.registerWhiteboardFlush,
     /**
      * 呈现（#2404）：白板或分析卡片打开给人看，有呈现区就在那一格里替换占着呈现位的面板，没有就开浮窗。
      * 不走试穿、不走待确认；Agent 经 window.katana 调时分析定义带 agent（打上「Agent · 未核对」）。

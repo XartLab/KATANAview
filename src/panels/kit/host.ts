@@ -164,6 +164,8 @@ export type PanelHost = {
   screenAction: (action: ScreenAction) => ActionResult
   /** 白板文档的修改入口：新建（可带内容）、改名、删；新建的结果 id 是新文档。改文档里的内容走面板的 whiteboard 动作。 */
   whiteboardAction: (action: WhiteboardDocAction) => ActionResult
+  /** 呈现替换卸载画布之前，写入该面板尚未存档的编辑。 */
+  registerWhiteboardFlush: (widgetId: string, flush: () => void) => () => void
   /**
    * 呈现（#2404）：把白板或分析卡片打开给人看。有呈现区就替换那一格里占着呈现位的面板，没有就开浮窗；不改布局的别处，不问权限。
    * 结果的 id 是呈现出来的面板。

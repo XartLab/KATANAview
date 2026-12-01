@@ -595,6 +595,7 @@ const host: PanelHost = {
   },
   // 白板文档与呈现：测试台只放个空壳（用到的用例自己换）。
   whiteboardAction: () => ({ ok: false, message: '测试台没有白板文档' }),
+  registerWhiteboardFlush: () => () => {},
   present: () => ({ ok: false, message: '测试台没有呈现区' }),
   presentedBoard: () => null,
   removeReplayTemplate: (name) =>

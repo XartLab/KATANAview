@@ -54,6 +54,7 @@ const shortId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 8)
 
 export function createPresenter<S extends PresentState>(deps: Deps<S>) {
   const { store } = deps
+  const whiteboardFlushes = new Map<string, () => void>()
 
   const setTrail = (key: string, trail: Trail) =>
     store.setState((current) => ({ ...current, trails: { ...current.trails, [key]: trail } }))
@@ -66,7 +67,6 @@ export function createPresenter<S extends PresentState>(deps: Deps<S>) {
   }
 
   const present = (what: Presentation, options: { session?: string; history?: boolean } = {}): ActionResult => {
-    const { workspace, area, key } = target()
     let widget: PanelInstance | null
     if (what.kind === 'whiteboard') {
       if (!store.state.prefs.whiteboards.some((doc) => doc.id === what.boardId)) return fail(t`没有这份白板`)
@@ -77,6 +77,12 @@ export function createPresenter<S extends PresentState>(deps: Deps<S>) {
       if (widget && what.agent) widget = stampAgent(widget, agentOrigin({ agent: what.agent }))
     }
     if (!widget) return fail(t`这个内容放不进面板（设置没通过校验）`)
+    // 保存可能自动钉住呈现区的白板。保存之后重新选目标，避免替换刚刚钉住的面板。
+    const before = target().area
+    const outgoing = before ? presentedWidget(before) : store.state.float
+    if (outgoing) whiteboardFlushes.get(outgoing.id)?.()
+    const { workspace, area, key } = target()
+    if (before && !area && store.state.float) whiteboardFlushes.get(store.state.float.id)?.()
     if (area) {
       // 呈现出来的面板跟呈现区所在格子的联动组走（沿用 inheritedLink）。
       const linked = { ...widget, ...inheritedLink(store.state.workspace, workspace.id, area.id) }
@@ -88,14 +94,17 @@ export function createPresenter<S extends PresentState>(deps: Deps<S>) {
       store.setState((current) => ({ ...current, float: widget }))
     }
     if (options.history !== false) setTrail(key, pushTrail(store.state.trails[key] ?? EMPTY_TRAIL, what))
-    const record: PresentRecord = { what, at: stamp(), ...(options.session ? { session: options.session } : {}) }
-    store.setState((current) => ({
-      ...current,
-      presentLog: [record, ...current.presentLog.filter((item) => !sameShown(item.what, what))].slice(
-        0,
-        MAX_PRESENT_LOG,
-      ),
-    }))
+    const session = options.session
+    if (session) {
+      const record: PresentRecord = { what, at: stamp(), session }
+      store.setState((current) => ({
+        ...current,
+        presentLog: [
+          record,
+          ...current.presentLog.filter((item) => item.session !== session || !sameShown(item.what, what)),
+        ].slice(0, MAX_PRESENT_LOG),
+      }))
+    }
     if (what.kind === 'whiteboard') touchBoard(what.boardId)
     return { ok: true, id: widget.id }
   }
@@ -118,11 +127,11 @@ export function createPresenter<S extends PresentState>(deps: Deps<S>) {
     const stepped = stepTrail(trail, direction, slotOpen())
     if (!stepped) return fail(direction === -1 ? t`没有更早的呈现了` : t`没有更晚的呈现了`)
     const shown = present(stepped.show, { history: false })
-    if (shown.ok) setTrail(key, stepped.trail)
+    if (shown.ok) setTrail(target().key, stepped.trail)
     return shown
   }
 
-  /** 钉住（锁定）：呈现区里的去掉 presented，浮窗里的放进工作区成为普通面板。 */
+  /** 钉住（锁定）：格子退出呈现区，浮窗里的面板则放进工作区。 */
   const pin = (widgetId: string): ActionResult => {
     const { workspace } = target()
     const float = store.state.float
@@ -137,9 +146,9 @@ export function createPresenter<S extends PresentState>(deps: Deps<S>) {
     const found = findWidget(store.state.workspace, widgetId)
     if (!found) return fail(t`面板不存在`)
     if (!found.widget.presented) return { ok: true }
-    const area = found.workspace.layout.panes.find((pane) => pane.widgets.some((item) => item.id === widgetId))
-    deps.update((current) => pinWidget(current, widgetId))
-    const at = trailKey(found.workspace.id, area?.id ?? null)
+    const { workspace: owner, pane } = found
+    deps.update((current) => pinWidget(current, owner.id, pane.id, widgetId))
+    const at = trailKey(owner.id, pane.id)
     setTrail(at, { ...(store.state.trails[at] ?? EMPTY_TRAIL), pinned: true })
     return { ok: true, id: widgetId }
   }
@@ -246,6 +255,12 @@ export function createPresenter<S extends PresentState>(deps: Deps<S>) {
     presentedBoard,
     docAction,
     whiteboardAction,
+    registerWhiteboardFlush(widgetId: string, flush: () => void) {
+      whiteboardFlushes.set(widgetId, flush)
+      return () => {
+        if (whiteboardFlushes.get(widgetId) === flush) whiteboardFlushes.delete(widgetId)
+      }
+    },
     setArea: (workspaceId: string, paneId: string, on: boolean) =>
       deps.update((current) => setPresentArea(current, workspaceId, paneId, on)),
     touchBoard,

@@ -20,7 +20,7 @@ import {
   type LegacyBoard,
   type StoragePort,
 } from './model'
-import { bindBoards, withBoards } from './workspace-file'
+import { importBoards, withBoards } from './workspace-file'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 
 // 白板文档（#2404）：内容在个人偏好里的独立文档，面板只存 boardId；旧存档里面板上的 board 读档时转成文档；同一份文档开在几处是同一份。
@@ -166,7 +166,7 @@ describe('不悄悄丢白板（审查补，#2404）', () => {
     expect(kept.list.at(-1)!.board.elements).toEqual([rect])
   })
 
-  it('导出的工作区文件带白板内容，读回来能取出并指回新文档', async () => {
+  it('导入后共同引用同一白板的两个面板仍能读到彼此的编辑', async () => {
     const data = new Map<string, string>()
     const controller = await controllerOn(data)
     const created = controller.whiteboardAction({
@@ -177,19 +177,43 @@ describe('不悄悄丢白板（审查补，#2404）', () => {
     if (!created.ok || !created.id) throw new Error('建不了文档')
     const workspace = controller.activeWorkspace()
     const paneId = workspace.layout.panes[0].id
-    const widgetId = controller.addWidget(workspace.id, paneId, 'whiteboard', { boardId: created.id })!
+    controller.addWidget(workspace.id, paneId, 'whiteboard', { boardId: created.id })
+    controller.addWidget(workspace.id, paneId, 'whiteboard', { boardId: created.id })
+    const other = controller.whiteboardAction({ type: 'create', name: '独立空白板' })
+    if (!other.ok || !other.id) throw new Error('建不了独立文档')
+    controller.addWidget(workspace.id, paneId, 'whiteboard', { boardId: other.id })
     const exported = serializeWorkspaceState({
       version: WORKSPACE_VERSION,
       activeWorkspaceId: workspace.id,
       workspaces: [withBoards(controller.activeWorkspace(), controller.store.state.prefs.whiteboards)],
     })
-    expect(exported).toContain('"board":{')
+    const imported = await controllerOn(new Map())
+    imported.setAgentGrant(agentKey({ kind: 'script', name: 'reader' }), {
+      levels: { state: 'allow' },
+      scope: 'all',
+    })
+    const reader = createAgentApi(imported).connect({ kind: 'script', name: 'reader' })
 
     const legacy: LegacyBoard[] = []
     const decoded = decodeWorkspaceState(exported, legacy)!
-    expect(legacy).toEqual([{ widgetId, title: '要带走的', board: { elements: [rect], proposals: [] } }])
-    const bound = bindBoards(decoded.workspaces[0], new Map([[widgetId, 'wb-new']]))
-    const panel = bound.layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.id === widgetId)!
-    expect(panel.config.settings.boardId).toBe('wb-new')
+    const restored = importBoards(decoded.workspaces[0], legacy, (item) => {
+      const result = imported.whiteboardAction({ type: 'create', board: item.board, name: item.title, keep: true })
+      return result.ok ? result.id : undefined
+    })
+    const id = imported.importWorkspaceTab('ws-imported', restored.workspace)
+    const panels = imported.store.state.workspace.workspaces
+      .find((item) => item.id === id)!
+      .layout.panes.flatMap((pane) => pane.widgets)
+      .filter((widget) => widget.kind === 'whiteboard')
+    const [first, second, independent] = panels
+    expect(reader.whiteboard(second.id)).toMatchObject({ elements: [rect] })
+    expect(imported.panelAction(first.id, { type: 'whiteboard', op: 'set', elements: [] })).toMatchObject({ ok: true })
+    expect(reader.whiteboard(second.id)).toMatchObject({ elements: [] })
+    expect(imported.panelAction(second.id, { type: 'whiteboard', op: 'set', elements: [rect] })).toMatchObject({
+      ok: true,
+    })
+    expect(reader.whiteboard(first.id)).toMatchObject({ elements: [rect] })
+    expect(reader.whiteboard(independent.id)).toMatchObject({ elements: [] })
+    expect(restored.createdIds.has(independent.config.settings.boardId as string)).toBe(true)
   })
 })

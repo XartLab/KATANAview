@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { chart, expect, openAndConnect, test } from './app'
+import { openApp } from '../enter-app'
 import {
   AGENT,
   call,
@@ -194,4 +195,58 @@ test.fixme('J11 第 6 步起：Agent 提不了工具，没有存下来的工具�
   } finally {
     await agent.close()
   }
+})
+
+test('J11 Agent 呈现白板：替换、后退与钉住后浮窗', async ({ page, lane }, testInfo) => {
+  void lane
+  await openApp(page)
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: '新面板', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '研究白板', exact: true }).click()
+  const source = page.getByRole('region', { name: /^研究白板（窗格/ })
+  const names = ['Presentation A', 'Presentation B'] as const
+  for (const name of names) {
+    await source.getByTitle(/^白板：/).click()
+    await page.getByRole('menuitem', { name: '新建白板…', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '新建白板' })
+    await dialog.getByRole('textbox', { name: '白板名字' }).fill(name)
+    await dialog.getByRole('button', { name: '存', exact: true }).click()
+    await expect(source.getByTitle(`白板：${name}`)).toBeVisible()
+  }
+
+  await page.getByRole('tab', { name: /^市场深度/ }).click()
+  const pane = page.locator('.kc-pane', { has: page.getByRole('tab', { name: /^市场深度/ }) })
+  await pane.locator('.kc-panel-header').click({ button: 'right' })
+  await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '设为呈现区' }).click()
+  await expect(pane.getByText('呈现区', { exact: true })).toBeVisible()
+
+  const present = (name: string) =>
+    page.evaluate((boardName) => {
+      const agent = window.katana!.connect({ kind: 'script', name: 'presentation-smoke' })
+      const board = agent.whiteboards().find((item) => item.name === boardName)
+      if (!board) throw new Error(`Missing whiteboard ${boardName}`)
+      return agent.present({ kind: 'whiteboard', ref: board.id })
+    }, name)
+  const first = pane.getByTitle(`白板：${names[0]}`)
+  const second = pane.getByTitle(`白板：${names[1]}`)
+  const presentedTab = pane.getByRole('tab', { name: /^研究白板/ })
+  expect(await present(names[0])).toMatchObject({ ok: true })
+  await expect(first).toBeVisible()
+  expect(await present(names[1])).toMatchObject({ ok: true })
+  await expect(second).toBeVisible()
+  await expect(first).toBeHidden()
+  await expect(presentedTab).toHaveCount(1)
+  await pane.getByRole('button', { name: '后退', exact: true }).click()
+  await expect(first).toBeVisible()
+
+  await pane.getByRole('button', { name: /^钉住/ }).click()
+  expect(await present(names[1])).toMatchObject({ ok: true })
+  const floating = page.getByRole('region', { name: '呈现', exact: true })
+  const floatingBoard = floating.getByTitle(`白板：${names[1]}`)
+  await expect(second.or(floatingBoard)).toBeVisible()
+  await testInfo.attach('presentation-after-pin.png', { body: await page.screenshot(), contentType: 'image/png' })
+  await expect(floatingBoard).toBeVisible()
+  await expect(first).toBeVisible()
+  await expect(presentedTab).toHaveCount(1)
+  await expect(presentedTab).toHaveAttribute('aria-selected', 'true')
 })

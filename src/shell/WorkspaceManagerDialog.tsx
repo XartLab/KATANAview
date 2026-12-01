@@ -15,7 +15,7 @@ import {
   type LegacyBoard,
   type WorkspaceState,
 } from '../workspace/model'
-import { bindBoards, withBoards } from '../workspace/workspace-file'
+import { importBoards, withBoards } from '../workspace/workspace-file'
 import { usePackBoards } from '../workspace/pack-boards'
 import type { ConsoleController } from '../workspace/store'
 import { isBuilt } from '../panels/registry'
@@ -117,25 +117,23 @@ export function WorkspaceManagerDialog({
     const imported = decodeWorkspaceState(await file.text(), legacy)
     const picked =
       imported?.workspaces.find((item) => item.id === imported.activeWorkspaceId) ?? imported?.workspaces[0]
-    // 文件里研究白板面板带着的白板内容建成文档（不受份数上限挡，不丢），面板改成看新文档。
-    const created = new Map<string, string>()
-    if (picked) {
-      const inPicked = new Set(picked.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id)))
-      for (const board of legacy.filter((item) => inPicked.has(item.widgetId))) {
-        const result = controller.whiteboardAction({
-          type: 'create',
-          name: board.title,
-          board: board.board,
-          keep: true,
+    const restored = picked
+      ? importBoards(picked, legacy, (board) => {
+          const result = controller.whiteboardAction({
+            type: 'create',
+            name: board.title,
+            board: board.board,
+            keep: true,
+          })
+          if (result.ok && result.id) return result.id
+          log.error('workspace', `导入的研究白板没能建成白板文档：${result.ok ? '' : result.message}`)
         })
-        if (result.ok && result.id) created.set(board.widgetId, result.id)
-        else log.error('workspace', `导入的研究白板没能建成白板文档：${result.ok ? '' : result.message}`)
-      }
-    }
-    const source = picked ? bindBoards(picked, created) : undefined
+      : null
+    const source = restored?.workspace
     const id = source ? controller.importWorkspaceTab(`ws-${crypto.randomUUID()}`, source) : null
-    // 工作区没导进来（满了）：刚为它建的白板文档也撤掉，不留没人看的文档。
-    if (!id) for (const boardId of created.values()) controller.whiteboardAction({ type: 'remove', id: boardId })
+    if (!id && restored) {
+      for (const boardId of restored.createdIds) controller.whiteboardAction({ type: 'remove', id: boardId })
+    }
     if (!id) {
       log.warn('workspace', `导入工作区失败：${file.name} 无法读取，或已达到 ${MAX_WORKSPACES} 个工作区上限`)
       setMessage(t`文件无法读取，或已达到 ${plural(MAX_WORKSPACES, { other: '# 个工作区' })}上限。原工作区未改动。`)

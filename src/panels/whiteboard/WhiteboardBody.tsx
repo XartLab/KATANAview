@@ -79,6 +79,8 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
     center: () => null,
     selectNext: () => {},
   })
+  const widgetId = ctx.instance.id
+  useEffect(() => host.registerWhiteboardFlush(widgetId, () => control.current.flush()), [host, widgetId])
   // 写回的是画布这一次渲染时看的那份文档（boardId）：切换文档时旧画布卸载前写掉的内容不会落进新的那份。
   const act = (op: Extract<Parameters<typeof ctx.dispatch>[0], { type: 'whiteboard' }>) =>
     ctx.dispatch(typeof boardId === 'string' && boardId !== '' ? { ...op, board: boardId } : op)

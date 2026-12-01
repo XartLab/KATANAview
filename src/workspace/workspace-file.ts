@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { WhiteboardDoc } from '../panels/kit/whiteboard-docs'
-import type { ConsoleWorkspace } from './model'
+import type { ConsoleWorkspace, LegacyBoard } from './model'
 
 // 工作区文件（导出 / 导入）里的研究白板（#2404）：白板内容挪成白板文档以后，面板上只剩 boardId，
 // 单导出工作区就会把白板内容丢在外面。所以导出时把面板看的那份白板内容写回面板上（文件格式的一部分），
@@ -25,21 +25,36 @@ export function withBoards(workspace: ConsoleWorkspace, docs: readonly Whiteboar
   }
 }
 
-/** 导入用：面板编号 → 新建好的文档编号，把这些面板改成看新文档。 */
-export function bindBoards(workspace: ConsoleWorkspace, created: ReadonlyMap<string, string>): ConsoleWorkspace {
-  return {
+/** 同一导出文档的面板共用一个新文档；没有原编号的旧面板各建一份。 */
+export function importBoards(
+  workspace: ConsoleWorkspace,
+  legacy: readonly LegacyBoard[],
+  create: (board: LegacyBoard) => string | undefined,
+) {
+  const contentByWidget = new Map(legacy.map((board) => [board.widgetId, board]))
+  const newBySource = new Map<string, string>()
+  const createdIds = new Set<string>()
+  const bound: ConsoleWorkspace = {
     ...workspace,
     layout: {
       ...workspace.layout,
       panes: workspace.layout.panes.map((pane) => ({
         ...pane,
         widgets: pane.widgets.map((widget) => {
-          const boardId = created.get(widget.id)
-          return boardId
-            ? { ...widget, config: { ...widget.config, settings: { ...widget.config.settings, boardId } } }
-            : widget
+          const content = contentByWidget.get(widget.id)
+          if (!content) return widget
+          const sourceId = widget.config.settings.boardId
+          const sharedId = typeof sourceId === 'string' ? newBySource.get(sourceId) : undefined
+          const boardId = sharedId ?? create(content)
+          if (!boardId) return widget
+          if (!sharedId) {
+            createdIds.add(boardId)
+            if (typeof sourceId === 'string') newBySource.set(sourceId, boardId)
+          }
+          return { ...widget, config: { ...widget.config, settings: { ...widget.config.settings, boardId } } }
         }),
       })),
     },
   }
+  return { workspace: bound, createdIds }
 }
