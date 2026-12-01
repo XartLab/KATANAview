@@ -16,6 +16,7 @@ import {
 } from './panes'
 import { PriceScale, type PriceScaleOptions } from './price-scale'
 import { AddedSeries, DEFAULT_SERIES_OPTIONS, seriesPaneId, type AddedSeriesType, type SeriesOptions } from './series'
+import { barEndTime } from './session'
 import { TimeScale } from './time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial, type ScaleSide } from './types'
 
@@ -111,9 +112,12 @@ export class ChartModel {
   private lockedRatio: number | null = null
   /** 宿主放进来的折叠与最大化（按副图指标 id）；指标还没建出来的 id 先留着，建出来就生效。 */
   private layout: PaneLayout = NO_PANE_LAYOUT
+  // 连接切换期间旧柱仍在图上，指标使用这批柱到达时的周期。
+  private lastBarTime: (bar: Bar) => number
 
   constructor(initial: DeepPartial<ChartOptions>) {
     this.options = mergeOptions(DEFAULT_OPTIONS, initial)
+    this.lastBarTime = this.barCoverage()
     this.time = new TimeScale(this.options.timeScale)
     this.price = new PriceScale(this.options.priceScale)
     this.price.formatter = this.options.priceFormatter
@@ -157,11 +161,26 @@ export class ChartModel {
 
   // —— 数据 ——
 
+  private barCoverage(): (bar: Bar) => number {
+    const { intervalMs, calendarBarMonths, dayBars, seriesType } = this.options
+    if (seriesType === 'orderFlow') return (bar) => bar.lastTime ?? bar.time
+    if (intervalMs !== null && intervalMs > 0) return (bar) => barEndTime(bar.time, intervalMs) - 1
+    if (calendarBarMonths !== null) {
+      return (bar) => {
+        const start = new Date(bar.time)
+        return start.setUTCMonth(start.getUTCMonth() + calendarBarMonths, 1) - 1
+      }
+    }
+    if (dayBars) return () => Number.NaN
+    return (bar) => bar.lastTime ?? bar.time
+  }
+
   setData(bars: readonly Bar[]) {
     for (const pane of this.panes) pane.price.resetFit()
     // 换了品种或周期：锁着的比例是上一份数据的价格尺度，重新量。
     this.lockedRatio = null
     for (const scale of this.overlays.values()) scale.resetFit()
+    this.lastBarTime = this.barCoverage()
     this.raw = normalizeBars(bars)
     this.rebuildDisplay()
     this.dataChanged()
@@ -181,6 +200,7 @@ export class ChartModel {
   }
 
   update(bar: Bar, kind?: UpdateKind): 'append' | 'update' | 'ignored' {
+    if (this.raw.length === 0) this.lastBarTime = this.barCoverage()
     const result = updateBarsInPlace(this.raw, bar, kind)
     if (result === 'ignored') return 'ignored'
     this.rebuildDisplay()
@@ -442,7 +462,11 @@ export class ChartModel {
       const visible = state.def.range === 'visible' ? range : null
       const view = visible ? `${visible.from}:${visible.to}` : ''
       if (state.output !== null && state.tick === tick && state.view === view) continue
-      state.output = computeStudy(state.def, this.raw, state.spec.inputs, { tick, visible })
+      state.output = computeStudy(state.def, this.raw, state.spec.inputs, {
+        tick,
+        visible,
+        lastBarTime: this.lastBarTime,
+      })
       state.tick = tick
       state.view = view
     }

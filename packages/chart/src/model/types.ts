@@ -623,6 +623,8 @@ export type ChartOptions = {
    * UTC 0 点），不画时段分隔线，没有昨收。默认 false；intervalMs ≥ 一天时不用再给。
    */
   dayBars: boolean
+  /** 月线及其倍数的 UTC 月数，定长柱及非时间柱为 null。 */
+  calendarBarMonths: number | null
   /** 时间轴与十字线按哪个时区写：'local'、'utc' 或 IANA 时区名（model/zone.ts）。日线及以上的柱按 UTC 写，不跟这个（见 crosshairTimeParts）。 */
   timeZone: TimeZoneMode
   /** 时间轴与十字线的时间怎么写：日期格式、要不要带星期、12 / 24 小时制（照 TradingView 的 Scales and lines › Time scale）。 */
@@ -728,6 +730,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   sessionBreaks: false,
   intervalMs: null,
   dayBars: false,
+  calendarBarMonths: null,
   timeZone: 'local',
   timeFormat: DEFAULT_TIME_FORMAT,
   font: '11px "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',

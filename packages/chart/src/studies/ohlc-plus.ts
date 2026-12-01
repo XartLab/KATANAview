@@ -2,7 +2,7 @@
 import type { Bar } from '../model/types'
 import { priceTick } from './order-flow'
 import { periodKey, pocIndex, profileRows, valueArea } from './profile'
-import type { MarkEdge, MarkLine, StudyDef, StudyInput, StudyInputs, StudyOutput } from './types'
+import type { MarkEdge, MarkLine, StudyDef, StudyEnv, StudyInput, StudyInputs, StudyOutput } from './types'
 import { emptyOutput } from './types'
 
 // OHLC 增强（ATAS OHLC Plus，#620）。只读了 AtasPlatform/Indicators 仓库 Technical/OHLCPlus.cs 的算法、默认参数与界面选项
@@ -59,13 +59,18 @@ const keyOf = (period: Period, kind: Kind) => `${period.prefix}${kind.kind}`
 const isProfileLevel = (kind: Kind) => kind.kind === 'POC' || kind.kind === 'VAH' || kind.kind === 'VAL'
 const isEnabled = (inputs: StudyInputs, period: Period, kind: Kind) => inputs[`${keyOf(period, kind)}On`] === true
 
-/** 一个时段在 K 线里的第一根、最后一根（含）；K 线里没有这一段时 null。 */
-function rangeOf(bars: readonly Bar[], period: Period): { from: number; to: number } | null {
+/** 一个时段在 K 线里的范围（含两端）；无数据或被跨界的柱覆盖时不画。 */
+function rangeOf(
+  bars: readonly Bar[],
+  period: Period,
+  lastBarTime: (bar: Bar) => number,
+): { from: number; to: number } | null {
   const last = bars.length - 1
   if (last < 0) return null
   if (period.unit === null) return { from: 0, to: last }
   const unit = period.unit
   const keyAt = (index: number) => periodKey(bars[index].time, unit, 0)
+  const endKeyAt = (index: number) => periodKey(lastBarTime(bars[index]), unit, 0)
   let to = last
   if (period.back === 1) {
     const current = keyAt(last)
@@ -74,8 +79,12 @@ function rangeOf(bars: readonly Bar[], period: Period): { from: number; to: numb
   }
   const key = keyAt(to)
   let from = to
-  while (from > 0 && keyAt(from - 1) === key) from--
-  return { from, to }
+  while (from >= 0 && keyAt(from) === key) {
+    if (endKeyAt(from) !== key) return null
+    from--
+  }
+  if (from >= 0 && endKeyAt(from) >= key) return null
+  return { from: from + 1, to }
 }
 
 type Values = Partial<Record<LevelKind, number>>
@@ -115,7 +124,7 @@ function levelsOf(bars: readonly Bar[], from: number, to: number, tick: number, 
   return values
 }
 
-export function ohlcPlus(bars: readonly Bar[], inputs: StudyInputs, tick: number): StudyOutput {
+function ohlcPlus(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput {
   if (bars.length === 0) return emptyOutput()
   const lines: MarkLine[] = []
   const edges: MarkEdge[] = []
@@ -123,13 +132,14 @@ export function ohlcPlus(bars: readonly Bar[], inputs: StudyInputs, tick: number
   const share = Number(inputs.valueArea) / 100
   const lineType = inputs.lineType
   const axis = inputs.showPrice !== false
+  const lastBarTime = env.lastBarTime ?? ((bar: Bar) => bar.lastTime ?? bar.time)
   let step: number | undefined
   for (const period of PERIODS) {
     const enabled = KINDS.filter((kind) => isEnabled(inputs, period, kind))
     if (enabled.length === 0) continue
-    const range = rangeOf(bars, period)
+    const range = rangeOf(bars, period, lastBarTime)
     if (!range) continue
-    const profileTick = enabled.some(isProfileLevel) ? (step ??= priceTick(bars, tick)) : 0
+    const profileTick = enabled.some(isProfileLevel) ? (step ??= priceTick(bars, env.tick)) : 0
     const values = levelsOf(bars, range.from, range.to, profileTick, share)
     for (const kind of enabled) {
       const price = values[kind.kind]
@@ -192,5 +202,5 @@ export const OHLC_PLUS: StudyDef = {
     { key: 'showPrice', label: 'Show price', type: 'bool', default: true, legend: false },
     { key: 'valueArea', label: 'Value area (%)', type: 'int', default: 70, min: 1, max: 100, legend: false },
   ],
-  compute: (bars, inputs, env) => ohlcPlus(bars, inputs, env.tick),
+  compute: ohlcPlus,
 }

@@ -327,7 +327,12 @@ export type StudyDef = {
  * 指标算的时候知道的图表环境：最小价位（图表的 footprint.tickSize，没给按价格精度；0 是不知道，按相邻的价位算）；
  * visible 是看得见的第一根、最后一根的序号（只给 range 是 visible 的指标，别的是 null）。
  */
-export type StudyEnv = { tick: number; visible: { from: number; to: number } | null }
+export type StudyEnv = {
+  tick: number
+  visible: { from: number; to: number } | null
+  /** 柱覆盖的最后一毫秒，周期不明确时为 NaN。 */
+  lastBarTime?: (bar: Bar) => number
+}
 
 export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
 

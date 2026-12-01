@@ -20,6 +20,41 @@ const bars: Bar[] = Array.from({ length: 50 }, (_, index) => {
   return { time: index * 60_000, open: price, high: price, low: price, close: price, volume: 1, priceVolumes: levels }
 })
 
+it('OHLC Plus only draws periods that contain the loaded bars', () => {
+  const model = new ChartModel({ intervalMs: 7 * 86_400_000 })
+  const weekly = [
+    { time: Date.UTC(2026, 5, 29), open: 100, high: 160, low: 80, close: 112, volume: 10 },
+    { time: Date.UTC(2026, 6, 6), open: 112, high: 130, low: 100, close: 120, volume: 10 },
+  ]
+  model.setData(weekly)
+  model.setStudies([
+    {
+      id: 'levels',
+      type: 'ohlc-plus',
+      inputs: { dHighOn: true, pHighOn: true, wHighOn: true, mHighOn: true, pmHighOn: true, cHighOn: true },
+    },
+  ])
+  const levels = () => {
+    model.ensureStudies()
+    return Object.fromEntries(model.studies[0].output!.marks!.edges!.map(({ text, price }) => [text, price]))
+  }
+  expect(levels()).toEqual({ wHigh: 130, cHigh: 160 })
+
+  model.applyOptions({ intervalMs: 86_400_000 })
+  expect(levels()).toEqual({ wHigh: 130, cHigh: 160 })
+
+  model.setData([{ ...weekly[1], time: Date.UTC(2026, 6, 7) }])
+  expect(levels()).toEqual({ dOpen: 112, dHigh: 130, wHigh: 130, mHigh: 130, cHigh: 130 })
+
+  model.applyOptions({ intervalMs: null, dayBars: true, calendarBarMonths: 1 })
+  model.setData([{ ...weekly[1], time: Date.UTC(2026, 6, 1) }])
+  expect(levels()).toEqual({ mHigh: 130, cHigh: 130 })
+
+  model.applyOptions({ calendarBarMonths: 3 })
+  model.setData([{ ...weekly[1], time: Date.UTC(2026, 6, 1) }])
+  expect(levels()).toEqual({ cHigh: 130 })
+})
+
 describe('按可见范围算的指标', () => {
   it('可见范围变了（平移）才重算，别的指标不跟着重算', () => {
     const model = new ChartModel({ footprint: { tickSize: 1 }, timeScale: { barSpacing: 10, rightOffset: 0 } })

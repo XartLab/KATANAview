@@ -25,7 +25,7 @@ import {
   type StudyReadout,
   type StudySpec,
 } from '@katanaview/chart'
-import { frameMs, parseSymbolRef } from '@katanaview/market'
+import { frameMs, parseFrame, parseSymbolRef } from '@katanaview/market'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { currentReplay } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'
@@ -181,6 +181,7 @@ export function chartOptions(
   const downBody = pick(settings.downBody, down)
   const lastPrice = lastPriceShown(settings)
   const chartType = effectiveChartType(settings)
+  const timeframe = settings.barType === 'time' ? parseFrame(String(settings.timeframe)) : null
   const footprint = chartType === 'footprint'
   // 足迹、TPO 按价位一行一行地写，Order Flow 一笔一个圆：底下再叠成交量柱、极值标注会盖住它们（ATAS 的足迹图也不叠）。
   const rows = footprint || chartType === 'tpo' || chartType === 'orderFlow'
@@ -274,9 +275,10 @@ export function chartOptions(
     prevClose: prevCloseShown(settings),
     sessionBreaks: settings.sessionBreaks === true,
     // 非时间柱没有固定周期：不显示倒计时，十字线的时间带秒。
-    intervalMs: settings.barType === 'time' ? frameMs(String(settings.timeframe)) : null,
+    intervalMs: timeframe ? frameMs(timeframe) : null,
     // 月线、年线没有定长（intervalMs 是 null）：另外说明是日线以上，不然会被当成非时间柱按显示时区写。
     dayBars: settings.barType === 'time' && isDaily(String(settings.timeframe)),
+    calendarBarMonths: timeframe?.unit === 'MN' ? timeframe.n : null,
     // 这张图实际用的时区（chart-zone.ts）：跟随全局 / 交易所 / UTC / 本地解析出来的，由调用方给。
     timeZone: zone,
     timeFormat: timeFormatOptions(settings),
