@@ -700,7 +700,13 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       measuring = false
       measure = null
       tableUi = null
-      setSelection(selected)
+      // 换进来的图形里看不见的（宿主隐藏了单个或整组）退出选中：Delete 不能删用户看不见的。
+      setSelection(
+        selected.filter((id) => {
+          const drawing = get(id)
+          return drawing !== undefined && shown(drawing)
+        }),
+      )
       hovered = null
       redraw()
     },
@@ -744,24 +750,20 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     },
     hideLevelAt(point) {
       if (!frame || locked || hidden) return false
-      const { coords, w, h } = frame
-      // 只动指针下最上面那个斐波那契：它锁着就什么也不做，不穿过它改下面叠着的那个。
-      for (let i = list.length - 1; i >= 0; i--) {
-        const d = list[i]
-        if (!shown(d)) continue
-        if (d.kind !== 'fib-retracement' && d.kind !== 'trend-based-fib-extension') continue
-        const pts = screenPoints(coords, d, { w, h })
-        const level = pts ? fibLevelAt(d, pts, point, w, coords) : null
-        if (!level) continue
-        if (d.locked) return false
-        const levels = (d.style.levels ?? FIB_LEVEL_DEFAULTS).map((item, index) =>
-          index === level.index ? { ...item, visible: false } : { ...item },
-        )
-        list = list.map((item) => (item.id === d.id ? ({ ...d, style: { ...d.style, levels } } as Drawing) : item))
-        changed()
-        return true
-      }
-      return false
+      // 只动指针下最上面那个绘图（跟单击、中键删除命中的是同一个）：它不是斐波那契、锁着、或点的不是它的一档，
+      // 就什么也不做，不穿过它去改下面叠着的（锁定的水平线、另一个回撤）。
+      const top = hitTopmost(point)
+      if (!top || top.drawing.locked) return false
+      const d = top.drawing
+      if (d.kind !== 'fib-retracement' && d.kind !== 'trend-based-fib-extension') return false
+      const level = fibLevelAt(d, top.pts, point, frame.w, frame.coords)
+      if (!level) return false
+      const levels = (d.style.levels ?? FIB_LEVEL_DEFAULTS).map((item, index) =>
+        index === level.index ? { ...item, visible: false } : { ...item },
+      )
+      list = list.map((item) => (item.id === d.id ? ({ ...d, style: { ...d.style, levels } } as Drawing) : item))
+      changed()
+      return true
     },
     click(point) {
       if (measure) {

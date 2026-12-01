@@ -969,6 +969,21 @@ describe('橡皮擦、删一档斐波那契（#836、#692）', () => {
     layer.setModifiers({ ctrl: false })
   })
 
+  it('宿主把选中的图形换成隐藏的（对象树整组隐藏）：它们退出选中，Delete 不删看不见的（#2021 第三轮审查）', () => {
+    const { layer } = setup()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 200 })
+    const ids = layer.drawings().map((d) => d.id)
+    layer.select(ids)
+    expect(layer.selection()).toEqual(ids)
+    layer.setDrawings(layer.drawings().map((d) => ({ ...d, hidden: true })))
+    expect(layer.selection()).toEqual([])
+    expect(layer.removeSelected()).toBe(false)
+    expect(layer.drawings()).toHaveLength(2)
+  })
+
   it('拿着工具时橡皮擦让位给落点', () => {
     const { layer } = setup()
     layer.setEraser(true)
@@ -996,6 +1011,27 @@ describe('橡皮擦、删一档斐波那契（#836、#692）', () => {
     expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(false)
     layer.setDrawingLocked(layer.drawings()[0].id, true)
     expect(layer.hideLevelAt({ x: 200, y: 361.8 })).toBe(false)
+    vi.unstubAllGlobals()
+  })
+
+  it('锁定的水平线压在回撤的 0.5 档上：Ctrl + 中键点重合处不改下面的回撤（#2021 第三轮审查）', () => {
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) })
+    const { layer, paint } = setup()
+    layer.setTool('fib-retracement')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 400 })
+    const [fib] = layer.drawings()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 200, y: 350 })
+    const line = layer.drawings()[1]
+    layer.setDrawingLocked(line.id, true)
+    paint()
+    expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(false)
+    const half = layer
+      .drawings()
+      .find((d) => d.id === fib.id)!
+      .style.levels?.find((level) => level.coeff === 0.5)
+    expect(half?.visible ?? true).toBe(true)
     vi.unstubAllGlobals()
   })
 
