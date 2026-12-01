@@ -79,7 +79,8 @@ export const indicatorLayers = (ctx: PanelContext) => ctx.instance.config.layers
 
 /**
  * 绘图栏「清除 › 删除全部绘图和指标」（照 TradingView 的 Remove 菜单「Remove drawings & indicators」）：
- * 删掉没锁定的绘图（开着「锁定全部绘图」时一个也不删）和全部指标，比较的品种留着（同右键「删除 N 个指标」）。撤销分步回来。
+ * 删掉没锁定的绘图（开着「锁定全部绘图」时一个也不删）和全部指标，比较的品种留着（同右键「删除 N 个指标」）。
+ * 撤销时绘图一步、每个指标各一步：指标是逐个删的（面板动作里没有「只删这几个图层」的一步，加它要改枢纽文件 kit/types.ts，排在 #2528）。
  */
 export function removeDrawingsAndIndicators(ctx: PanelContext): void {
   if (ctx.settings.lockDrawings !== true) removeAllDrawings(ctx.instance.id)

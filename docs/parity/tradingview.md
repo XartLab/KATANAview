@@ -629,9 +629,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 有 | 绘图栏「同步绘图 › 不同步」（默认）：画图只属于这张图的这个品种（2026-11-15 核对） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 有 | 绘图栏「同步绘图 › 布局内同步」：同一工作区里同品种的图显示同一份画图，一张图改了别的图跟着换（2026-11-15 核对） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 114 | Sync drawings globally | 全局同步画图（所有布局里同品种的图都显示；关掉会删除其他布局里的该品种画图） | 部分 | 绘图栏「同步绘图 › 全局同步」：开了全局同步的工作区之间同品种共用一份画图；关掉同步时每张图留着自己那一份，不像 TradingView 那样删掉别的布局里的（workspace/model.ts 的取舍，宁可多留）（2026-11-15 核对） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 115 | Remove drawings | 删除全部画图（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部绘图」：锁定的留下；图上右键「删除 N 个绘图」（2026-11-15 核对） | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 115 | Remove drawings | 删除全部画图（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部绘图」：锁定的留下；图上右键还没有「删除 N 个绘图」（2026-12-01 核对） | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 116 | Remove indicators | 删除全部指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部指标」（clearLayers，比较品种一起删）、图上右键「删除 N 个指标」（只删指标，比较品种不算、留着；没有指标时这一项不出现） | — | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 117 | Remove drawings & indicators | 删除画图和指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部绘图和指标」：两样一起删（撤销分两步回来）（2026-11-15） | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 117 | Remove drawings & indicators | 删除画图和指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部绘图和指标」：绘图与指标一起删，比较的品种留着；撤销时绘图一步、每个指标各一步（同右键「删除 N 个指标」），合成一步待 #2528（2026-12-01） | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 118 | Favorite drawings toolbar | 收藏画图工具栏（点工具旁的星标收藏；可拖动的浮动工具条） | 部分 | 绘图栏组菜单点星收藏，「收藏条」列出并点选（ChartBody.tsx FavoritesStrip）；工具本身画不了，条不能拖 | [#912] | https://www.tradingview.com/support/solutions/43000662392/ |
 | 119 | Show/hide drawing toolbar | 显示/隐藏左侧工具栏（库：全屏时默认隐藏） | 有 | 工具条「绘制对象」开关绘图栏；栏底「收起」；设置 › 绘图「显示绘图栏」 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 
