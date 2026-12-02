@@ -4,6 +4,8 @@ import { catalogs } from '../../i18n/i18n'
 import { emptyConfig, orderedTools, resolveSettings, setSetting } from '../kit/config'
 import { textOf } from '../../i18n/text'
 import { chartSpec } from './spec'
+import { noteLastClose } from './last-close'
+import type { PanelContext, ShellDialog } from '../kit/types'
 
 // 数据源给不了的入口（交易时段、盘前盘后、市场事件、交易所时区）已经拿掉（#200）；
 // 旧存档里还带着这些键，读的时候直接忽略，不写迁移。
@@ -195,5 +197,55 @@ describe('图表设置切到英文', () => {
     expect(textOf(magnet.label)).toBe('Magnet')
     expect(magnet.options.map(([, name]) => textOf(name))).toEqual(['Off', 'Weak', 'Strong'])
     expect(textOf(magnet.tip ?? '')).toContain('snaps to the open, high, low or close')
+  })
+})
+
+describe('工具条的提醒与最大化入口（2026-12-02 用户定，照 TradingView 顶栏）', () => {
+  const tool = (id: string) => chartSpec.tools!.find((entry) => entry.id === id)!
+  const ctxWith = (patch: Record<string, unknown>) => {
+    const opened: ShellDialog[] = []
+    const toggled: number[] = []
+    const ctx = {
+      instance: { id: 'w-alert', symbol: 'SIM1USDT-PERP.SIM' },
+      openDialog: (dialog: ShellDialog) => opened.push(dialog),
+      pane: { maximized: false, canMaximize: true, toggleMaximize: () => toggled.push(1) },
+      ...patch,
+    } as unknown as PanelContext
+    return { ctx, opened, toggled }
+  }
+
+  it('「提醒」排在指标之后、回放之前；菜单项开建提醒窗，带这张图的品种与最后一根的收盘', () => {
+    const ids = chartSpec.tools!.map((entry) => entry.id)
+    expect(ids.indexOf('alert')).toBeGreaterThan(ids.indexOf('indicators'))
+    expect(ids.indexOf('alert')).toBeLessThan(ids.indexOf('replay'))
+    noteLastClose('w-alert', { latest: true, bar: { close: 91_285.3 } as never, precision: 1, volume24h: null })
+    const { ctx, opened } = ctxWith({})
+    const entry = tool('alert').menu!(ctx)
+    if (entry.type !== 'item') throw new Error('提醒应是一个菜单项')
+    entry.onSelect!()
+    expect(opened).toEqual([{ type: 'alert', symbol: 'SIM1USDT-PERP.SIM', price: 91_285.3 }])
+    noteLastClose('w-alert', null)
+  })
+
+  it('没有品种：「提醒」不可点，也不开窗', () => {
+    const { ctx, opened } = ctxWith({ instance: { id: 'w-alert', symbol: null } })
+    const entry = tool('alert').menu!(ctx)
+    if (entry.type !== 'item') throw new Error('提醒应是一个菜单项')
+    expect(entry.disabled).toBe(true)
+    entry.onSelect!()
+    expect(opened).toEqual([])
+  })
+
+  it('「最大化」走格子的同一个动作；已经最大化时工具条不再出第二个还原，菜单里改叫「还原」', () => {
+    const normal = ctxWith({})
+    const entry = tool('maximize').menu!(normal.ctx)
+    if (entry.type !== 'item') throw new Error('最大化应是一个菜单项')
+    expect(entry.label).toBe('最大化')
+    entry.onSelect!()
+    expect(normal.toggled).toHaveLength(1)
+    const maxed = ctxWith({ pane: { maximized: true, canMaximize: true, toggleMaximize: () => {} } })
+    expect(tool('maximize').render(maxed.ctx)).toBeNull()
+    const restore = tool('maximize').menu!(maxed.ctx)
+    expect(restore.type === 'item' && restore.label).toBe('还原')
   })
 })

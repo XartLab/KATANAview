@@ -48,6 +48,7 @@ const fakeCtx = (spec: PanelSpec): PanelContext =>
     templates: { items: {}, defaultName: null },
     dispatch: () => ({ ok: true }),
     openPanelDialog: () => {},
+    pane: { maximized: false, canMaximize: true, toggleMaximize: () => {} },
     openSettings: () => {},
     history: { undo: null, redo: null },
   }) as unknown as PanelContext
