@@ -198,7 +198,7 @@ export function createProductionSources({
       }),
       // 盘中分钟序列（#2367）包在日序列存档外面：交易时段每分钟存一行，cn.intradaySeries 从它读。
       withIntradaySeries(withDaySeries(ashare, { store: daySeries, log }), {
-        store: createIntradayStore({ dataDir, log }),
+        store: createIntradayStore({ dataDir }),
         log,
       }),
       nasdaqAdapter(),

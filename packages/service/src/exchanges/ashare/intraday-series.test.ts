@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 盘中分钟序列（#2367）：固定时钟、假上游、模拟行情。不连外网。
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -10,8 +10,11 @@ import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { simAdapter } from '../../dev/sim-source.ts'
 import type { SourceAdapter } from '../../sources.ts'
+import { createDatasets } from './datasets.ts'
+import type { Tencent } from './tencent.ts'
 import {
   createIntradayStore,
+  IntradayArchiveError,
   intradayRow,
   intradaySeriesSpec,
   SESSION_MINUTES,
@@ -56,12 +59,25 @@ const stock = (symbol: string, changePercent: number | null, volume: number, amo
 /** 假上游：快照的行情时间默认是「现在」，各数据集可以单独让它失败。 */
 function fakeUpstream(clock: ServiceClock) {
   const calls: string[] = []
-  const state = { fail: new Set<string>(), snapshotAt: null as number | null }
+  const state = {
+    fail: new Set<string>(),
+    snapshotAt: null as number | null,
+    /** 某个数据集「取到了、但来源写着不全」：数据集 → 原因（#2374 审查：情绪表在市场维度没取到时就是这样）。 */
+    incomplete: new Map<string, string>(),
+    /** 换掉快照的行（不写是默认那六只）。 */
+    snapshot: null as DatasetRow[] | null,
+    /** 换掉情绪表的行（不写是涨停 30、情绪分 61.5 那一行）。 */
+    sentiment: null as DatasetRow[] | null,
+  }
   const table = (dataset: string, rows: DatasetRow[], asOf = clock.now()): DatasetTable => ({
     dataset,
     asOf,
     availableAt: clock.now(),
-    source: { provider: 'fake', fallback: false },
+    source: {
+      provider: 'fake',
+      fallback: false,
+      ...(state.incomplete.has(dataset) ? { incomplete: state.incomplete.get(dataset)! } : {}),
+    },
     rows,
   })
   const source: ServedSource = {
@@ -72,7 +88,7 @@ function fakeUpstream(clock: ServiceClock) {
         case 'cn.snapshot':
           return table(
             dataset,
-            [
+            state.snapshot ?? [
               stock('A.XSHG', 10, 100, 1e8),
               stock('B.XSHG', 2, 100, 2e8),
               stock('C.XSHE', 0, 100, 3e8),
@@ -83,7 +99,7 @@ function fakeUpstream(clock: ServiceClock) {
             state.snapshotAt ?? clock.now(),
           )
         case 'cn.sentiment':
-          return table(dataset, [{ limitUp: 30, limitDown: 5, broken: 10, emotionScore: 61.5 }])
+          return table(dataset, state.sentiment ?? [{ limitUp: 30, limitDown: 5, broken: 10, emotionScore: 61.5 }])
         case 'cn.prevLimitUp':
           return table(dataset, [
             { symbol: 'A.XSHG', changePercent: 4, amount: 1e8, prevStreak: 1 },
@@ -305,17 +321,20 @@ describe('每分钟存', () => {
     await expect(seriesOf(run)).rejects.toThrow(/还没存到第一分钟/)
   })
 
-  it('快照取了十几秒才回来：记的是行情时间那一分钟，不是定时器响的那一分钟；同一分钟取两次留后取的', async () => {
+  it('快照取了十几秒才回来：记的是行情时间那一分钟，不是定时器响的那一分钟；同一分钟只存一行，先存的留着', async () => {
     const run = setup(`${THU}T09:29:00`)
     run.set(at(`${THU}T09:30:50`))
     run.state.snapshotAt = at(`${THU}T09:31:08`)
     await run.tick()
+    // 同一分钟（09:31）再响：这一分钟已经有行了，不再取、不覆盖。
+    const before = run.calls.length
     run.state.snapshotAt = at(`${THU}T09:31:50`)
     run.set(at(`${THU}T09:31:55`))
     await run.tick()
     const table = await seriesOf(run)
     expect(table.rows.map((row) => row.clock)).toEqual(['09:31'])
-    expect(table.availableAt).toBe(at(`${THU}T09:31:55`))
+    expect(table.availableAt).toBe(at(`${THU}T09:30:50`))
+    expect(run.calls).toHaveLength(before)
   })
 
   it('休市日与盘前盘后不取', async () => {
@@ -330,6 +349,200 @@ describe('每分钟存', () => {
     const run = setup(`${THU}T10:00:30`)
     await run.tick()
     expect((await seriesOf(run)).rows.map((row) => row.clock)).toEqual(['10:00'])
+  })
+})
+
+describe('存档读不出来（#2374 审查）', () => {
+  const dir = async () => {
+    folder = await mkdtemp(join(tmpdir(), 'intraday-'))
+    await mkdir(join(folder, 'ashare', 'intraday-series'), { recursive: true })
+    return join(folder, 'ashare', 'intraday-series', `${THU}.json`)
+  }
+  const goodRow = (clock: string) => ({
+    row: { time: at(`${THU}T${clock}:00`), clock, date: THU, rising: 1 } as DatasetRow,
+    availableAt: at(`${THU}T${clock}:05`),
+  })
+
+  it('只有文件不存在当那天还没有；坏文件与读不出来的都抛 IntradayArchiveError，原文件一个字不动', async () => {
+    const file = await dir()
+    const store = createIntradayStore({ dataDir: folder })
+    expect(await store.get(THU)).toEqual([])
+    for (const text of ['{"rows": [', '{"rows": {}}', '{"rows": [{"row": {"time": "x"}}]}', 'null']) {
+      await writeFile(file, text)
+      await expect(store.get(THU), text).rejects.toBeInstanceOf(IntradayArchiveError)
+      await expect(store.put(THU, goodRow('10:00')), text).rejects.toBeInstanceOf(IntradayArchiveError)
+      expect(await readFile(file, 'utf8')).toBe(text)
+    }
+  })
+
+  it('读错不是「没有」：路径是个目录（EISDIR）也抛，不当成空档', async () => {
+    const file = await dir()
+    await mkdir(file)
+    const store = createIntradayStore({ dataDir: folder })
+    await expect(store.get(THU)).rejects.toThrow(/读不出来.*原文件没动/)
+    await expect(store.put(THU, goodRow('10:00'))).rejects.toBeInstanceOf(IntradayArchiveError)
+  })
+
+  it('读失败后继续采样，不覆盖原存档：下一分钟照常再试，文件恢复可读以后在原来的行上接着存', async () => {
+    const file = await dir()
+    const first = createIntradayStore({ dataDir: folder })
+    await first.put(THU, goodRow('09:30'))
+    await first.put(THU, goodRow('09:31'))
+    const original = await readFile(file, 'utf8')
+    // 服务重启：新的 store 第一次读这一天的时候文件读不出来（这里用坏内容代替一次读错）。
+    await writeFile(file, '{"rows": [')
+    const time = manualClock(at(`${THU}T09:32:10`))
+    const upstream = fakeUpstream(time.clock)
+    const logs: string[] = []
+    const source = withIntradaySeries(upstream.adapter, {
+      store: createIntradayStore({ dataDir: folder }),
+      log: (message) => logs.push(message),
+    }).open(time.clock)
+    await time.tick()
+    expect(logs.some((line) => line.includes('09:32') && line.includes('没存上'))).toBe(true)
+    expect(await readFile(file, 'utf8')).toBe('{"rows": [')
+    // 查询也说读不出来，不说「那天没有」。
+    await expect(source.query!(CN_INTRADAY_SERIES.id, {}, signal)).rejects.toThrow(/读不出来/)
+    // 下一分钟还在试（不是永远放弃）；文件恢复以后，存在原来的两行上接着加。
+    await writeFile(file, original)
+    time.set(at(`${THU}T09:33:10`))
+    await time.tick()
+    const table = await source.query!(CN_INTRADAY_SERIES.id, {}, signal)
+    expect(table.rows.map((row) => row.clock)).toEqual(['09:30', '09:31', '09:33'])
+    expect(JSON.parse(await readFile(file, 'utf8')).rows).toHaveLength(3)
+  })
+})
+
+describe('取到了但来源写着不全（#2374 审查）', () => {
+  it('情绪表成功返回、但来源写着市场维度没取到、情绪分是空：行里 emotionScore 是 null，missing 写那句原因', async () => {
+    const run = setup(`${THU}T09:29:00`)
+    run.state.incomplete.set('cn.sentiment', '全市场行情还没取到，情绪分只有投机一维')
+    run.set(at(`${THU}T09:40:10`))
+    await run.tick()
+    const [row] = (await seriesOf(run)).rows
+    expect(row).toMatchObject({ limitUp: 30, emotionScore: 61.5 })
+    expect(String(row!.missing)).toContain(
+      '市场情绪（涨停、跌停、炸板、情绪分）不全：全市场行情还没取到，情绪分只有投机一维',
+    )
+  })
+
+  it('情绪分真是空的（来源写了原因）：emotionScore 是 null，原因不丢', async () => {
+    const run = setup(`${THU}T09:29:00`)
+    run.state.incomplete.set('cn.sentiment', '全市场行情还没取到')
+    run.state.sentiment = [{ limitUp: 30, limitDown: 5, broken: 10, emotionScore: null }]
+    run.set(at(`${THU}T09:40:10`))
+    await run.tick()
+    const [row] = (await seriesOf(run)).rows
+    expect(row).toMatchObject({ limitUp: 30, emotionScore: null })
+    expect(row!.missing).toBe('市场情绪（涨停、跌停、炸板、情绪分）不全：全市场行情还没取到')
+  })
+
+  it('昨日涨停、快照、昨日炸板池写了「不全」也都进 missing；炸板池不全就不记住，下一分钟重读', async () => {
+    const run = setup(`${THU}T09:29:00`)
+    run.state.incomplete.set('cn.prevLimitUp', 'P')
+    run.state.incomplete.set('cn.snapshot', 'S')
+    run.state.incomplete.set('cn.broken', 'B')
+    run.set(at(`${THU}T09:30:10`))
+    await run.tick()
+    run.set(at(`${THU}T09:31:10`))
+    await run.tick()
+    const rows = (await seriesOf(run)).rows
+    expect(rows).toHaveLength(2)
+    for (const row of rows) {
+      expect(String(row.missing)).toContain('昨日涨停今日表现不全：P')
+      expect(String(row.missing)).toContain('全市场快照不全：S')
+      expect(String(row.missing)).toContain('昨日炸板池不全：B')
+    }
+    expect(run.calls.filter((call) => call.startsWith('cn.broken'))).toHaveLength(2)
+  })
+
+  it('来源没写不全：missing 还是 null', async () => {
+    const run = setup(`${THU}T09:29:00`)
+    run.set(at(`${THU}T09:30:10`))
+    await run.tick()
+    expect((await seriesOf(run)).rows[0]!.missing).toBeNull()
+  })
+})
+
+describe('快照没有实际行情不存（#2374 审查）', () => {
+  /** 真的 createDatasets：腾讯批量查询成功、返回空映射。表头 asOf 是抓取时刻（datasets.ts），股票行里的行情值全是 null。 */
+  function emptyQuoteSnapshot(now: () => number) {
+    const row = (code: string, venue: 'XSHG' | 'XSHE') => ({
+      venue,
+      code,
+      name: code,
+      prevClose: 10,
+      open: 10,
+      high: 10,
+      low: 10,
+      close: 10,
+      volume: 1,
+      amount: 1,
+    })
+    const tencent = { quotes: async () => new Map() } as unknown as Tencent
+    return createDatasets({
+      tencent,
+      latestPackage: async () => ({ date: WED, rows: [row('600519', 'XSHG'), row('000001', 'XSHE')] }),
+      now,
+    })
+  }
+
+  it('前提：腾讯返回空映射时，真快照的 asOf 是抓取时刻，行里的行情值全是 null', async () => {
+    const time = manualClock(at(`${THU}T10:00:20`))
+    const table = await emptyQuoteSnapshot(time.clock.now).query('cn.snapshot', {})
+    expect(table.asOf).toBe(at(`${THU}T10:00:20`))
+    expect(table.rows).toHaveLength(2)
+    expect(table.rows.every((row) => row.changePercent === null && row.last === null)).toBe(true)
+  })
+
+  it('交易时段里空报价的一分钟不落盘：序列里没有那一行，收盘后缺的分钟数照实算（不少算一个）', async () => {
+    const time = manualClock(at(`${THU}T09:29:00`))
+    const upstream = fakeUpstream(time.clock)
+    const empty = emptyQuoteSnapshot(time.clock.now)
+    const mode = { empty: false }
+    const mixed: SourceAdapter = {
+      ...upstream.adapter,
+      open: (clock) => {
+        const base = upstream.adapter.open(clock)
+        return {
+          ...base,
+          query: async (dataset, params, signal) =>
+            dataset === 'cn.snapshot' && mode.empty
+              ? empty.query(dataset, params)
+              : base.query!(dataset, params, signal),
+        }
+      },
+    }
+    const source = withIntradaySeries(mixed, { store: createIntradayStore({}) }).open(time.clock)
+    // 09:30 正常；09:31 腾讯返回空映射；09:32 正常。
+    for (const [clock, emptyNow] of [
+      ['09:30', false],
+      ['09:31', true],
+      ['09:32', false],
+    ] as const) {
+      mode.empty = emptyNow
+      time.set(at(`${THU}T${clock}:10`))
+      await time.tick()
+    }
+    time.set(at(`${THU}T15:06:00`))
+    const table = await source.query!(CN_INTRADAY_SERIES.id, {}, signal)
+    expect(table.rows.map((row) => row.clock)).toEqual(['09:30', '09:32'])
+    expect(table.source.incomplete).toContain(`只存了 2 分钟，缺 ${SESSION_MINUTES - 2} 分钟`)
+  })
+
+  it('行情时间有效、但一只票的报价都没有的快照：不存，原因写在日志里', async () => {
+    const logs: string[] = []
+    const time = manualClock(at(`${THU}T09:30:10`))
+    const upstream = fakeUpstream(time.clock)
+    const blank = (symbol: string): DatasetRow => ({ symbol, changePercent: null, volume: null, amount: null })
+    upstream.state.snapshot = [blank('A.XSHG'), blank('B.XSHE')]
+    const source = withIntradaySeries(upstream.adapter, {
+      store: createIntradayStore({}),
+      log: (message) => logs.push(message),
+    }).open(time.clock)
+    await time.tick()
+    await expect(source.query!(CN_INTRADAY_SERIES.id, {}, signal)).rejects.toThrow(/还没存到第一分钟/)
+    expect(logs.join('\n')).toContain('没有一只票有报价')
   })
 })
 

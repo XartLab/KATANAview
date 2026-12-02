@@ -2,15 +2,23 @@
 // 盘中分钟序列 cn.intradaySeries（#2367，标准定义在 market wire/cn/intraday-series.ts，跟踪票 #2164）：交易时段里本机服务每分钟存一行盘面读数，
 // 按交易日取一天的序列。上游只给此刻的数，往日的分钟补不回来，没存的分钟就没有那一行（不补、不插值）。
 // - 包在数据源适配器外面（withIntradaySeries，同 day-series.ts 的 withDaySeries）：真实的 A 股连接与测试车道的模拟 A 股用同一套，不改 ashare/index.ts。
-// - 数据来源只用现有数据集（不加外部请求）：cn.snapshot（涨跌平家数、昨日炸板池的今日表现）、cn.sentiment（涨停、跌停、炸板、情绪分）、cn.prevLimitUp
-//   （昨日涨停今日表现），加往前一个交易日的 cn.broken（定了的往日读存档，archive.ts）。这几张表在服务里本来就按 60 秒共用缓存（datasets.ts、pools.ts），
-//   所以每分钟取一遍不多出上游请求。
+// - 数据来源只用现有数据集（不加外部请求的种类）：cn.snapshot（涨跌平家数、昨日炸板池的今日表现）、cn.sentiment（涨停、跌停、炸板、情绪分）、cn.prevLimitUp
+//   （昨日涨停今日表现），加往前一个交易日的 cn.broken（定了的往日读存档，archive.ts）。这几张表在服务里按 60 秒共用缓存（datasets.ts、pools.ts），
+//   有面板也在看时，这一轮取到的就是面板那一次的结果，不多一次请求；没有面板在看时，这一轮自己就是那次请求：全市场快照五千多只票、每 50 只一批（tencent.ts 的 QUOTE_BATCH），
+//   每分钟一百多次腾讯请求，加四个涨停池的 4 次东方财富请求，交易时段里一直如此（票数是约数，没在真上游量过）。
 // - 什么时候存：交易日北京时间 09:30–11:30、13:00–15:00（含两头，同分时 cn.intraday 的约定）每分钟一次；午休与盘前盘后不取
-//   （午休取到的还是 11:30 的数，只会反复覆盖那一行）。这一轮不让位给前台请求（不走 runInBackground）：错过的那一分钟补不回来，同竞价快照（daily.ts）。
+//   （午休取到的还是 11:30 的数，只会反复覆盖那一行）。数据源对象第一次被用到（有面板或工具读 A 股）时才打开（sources.ts 的 resolve），打开了才开始存：
+//   这次启动后没人用过 A 股源，就不会开始存。这一轮不让位给前台请求（不走 runInBackground）：错过的那一分钟补不回来，同竞价快照（daily.ts）。
+// - 怎么对齐上游的 60 秒缓存（#2374 复查）：定时器每秒响一次，换了一分钟才开始这一分钟的一轮，一轮开始时四张表一起问；四张表的行情时间（asOf）有一张早于这一分钟的开头，
+//   说明拿到的是上一轮缓存里的旧表，这一轮不存、这一分钟也不算取过，下一秒再问（命中缓存，不多发请求；缓存一过期就拿到新表）。所以每一行的四块数都是这一分钟里新取的，
+//   定时器早响晚响几毫秒不影响，数据源在一分钟的哪一秒打开也不影响；一轮因为上游慢而超过一分钟，下一轮自己会对齐回来。
+//   对齐不了的一种情况：缓存正好在这一分钟中间才过期、新取的表又要二十来秒才回来，行情时间落到下一分钟，那一分钟没有行（缺的分钟写在来源里，不补、不插值）。
+//   「依据」每秒一次：分钟边界的误差最多 1 秒（推导），再问命中缓存、不多发上游请求（datasets.ts 的 cachedSnapshot、table-cache.ts）；Node 的 setInterval 早响 1 毫秒是 11-30 复查里实测的（空回调 300 次里 8 次）。
+//   一轮里有一块取失败、又等不到新表时，这一分钟放弃，不每秒重试（失败的请求不进缓存，每秒重试会每秒打上游）。
 // - 这一行是哪一分钟：取全市场快照里最新的行情时间（asOf）落到的那一分钟，不是定时器响的那一刻，所以快照取了十几秒也不会记错分钟；
-//   行情时间不在当天、或不在交易时段内的（上游还给着旧数）不存。同一分钟取到两次，留后取的。
+//   行情时间不在当天、或不在交易时段内的（上游还给着旧数）不存；快照里一只票都没有报价的（腾讯成功返回了空结果，asOf 是抓取时刻、不是行情时间）也不存。同一分钟只存一行。
 // - 存档：数据目录下 ashare/intraday-series/{日期}.json，一天一个文件（约 242 行、每行约 460 字节，按典型取值的 JSON 长度算，约 110 KB，没用真数据量过），整个文件先写临时文件再改名；
-//   没给数据目录只在内存里。保留天数同日序列存档（day-series.ts）与每日存档（archive.ts）：不清理，存多久留多久（它们都没有删除，这里照做；一年约 28 MB）。
+//   没给数据目录只在内存里。读存档只有文件不存在（ENOENT）当那天还没有；别的读错、解析错都上报，并且不覆盖原文件（先读成功才往里加一行，读不出来就一行都不写）。保留天数同日序列存档（day-series.ts）与每日存档（archive.ts）：不清理，存多久留多久（它们都没有删除，这里照做；一年约 28 MB）。
 // - 读：不写 date 是今天（交易日且过了 09:30），否则是上一个交易日（休市时取最近一个交易日，每行的 date 写明是哪天）；那天一行都没存就写原因，
 //   不拿更早的日子顶。一天少于 242 行且那天已收盘时，来源里写缺几分钟。
 
@@ -27,6 +35,7 @@ import { beijingDate } from './periods.ts'
 
 const BEIJING = 8 * 3_600_000
 const MINUTE = 60_000
+const SECOND = 1000
 /** 交易时段（分钟数，含两头）：09:30–11:30 与 13:00–15:00，各 121 个整分钟。 */
 const SESSIONS = [
   { from: 9 * 60 + 30, to: 11 * 60 + 30 },
@@ -78,30 +87,47 @@ const isEntry = (value: unknown): value is IntradayEntry => {
   )
 }
 
-export function createIntradayStore(options: {
-  dataDir?: string
-  log?: (message: string, error?: unknown) => void
-}): IntradayStore {
+/** 存档读不出来（不是「没有」）：带原因抛出，调用方不得当成空档。 */
+export class IntradayArchiveError extends Error {
+  constructor(date: string, cause: unknown) {
+    super(unreadableText(date, cause), { cause })
+    this.name = 'IntradayArchiveError'
+  }
+}
+const unreadable = (date: string, cause: unknown) => new IntradayArchiveError(date, cause)
+
+export function createIntradayStore(options: { dataDir?: string }): IntradayStore {
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'intraday-series') : null
   const fileOf = (date: string) => join(folder!, `${date}.json`)
   /** 在写的那一天留在内存里（每分钟读一遍文件没有必要）；别的日子每次读文件。没有数据目录时全部留在内存里。 */
   const memory = new Map<string, Map<number, IntradayEntry>>()
   let writing: Promise<void> = Promise.resolve()
 
+  /**
+   * 读那一天的存档。只有文件不存在（ENOENT）才是「那天还没有」；别的读错（权限、占用、IO）与解析错（坏文件、不是数组、有坏行）都抛出来，
+   * 不当成空：当成空会让下一次存档用只有新一行的文件盖掉原来的一整天（#2374 审查）。失败的读不进内存缓存，下一次照常重读。
+   */
   async function load(date: string): Promise<Map<number, IntradayEntry>> {
     const cached = memory.get(date)
     if (cached) return cached
     const entries = new Map<number, IntradayEntry>()
-    if (folder) {
-      try {
-        const parsed: unknown = JSON.parse(await readFile(fileOf(date), 'utf8'))
-        const list = (parsed as { rows?: unknown } | null)?.rows
-        if (!Array.isArray(list)) throw new Error('rows 不是数组')
-        for (const entry of list) if (isEntry(entry)) entries.set(Number(entry.row.time), entry)
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-          options.log?.(`A 股盘中序列存档 ${date}.json 读不出来，当作没有`, error)
+    if (!folder) return entries
+    let text: string
+    try {
+      text = await readFile(fileOf(date), 'utf8')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return entries
+      throw unreadable(date, error)
+    }
+    try {
+      const list = (JSON.parse(text) as { rows?: unknown } | null)?.rows
+      if (!Array.isArray(list)) throw new Error('rows 不是数组')
+      for (const entry of list) {
+        if (!isEntry(entry)) throw new Error('有一行的形状不对')
+        entries.set(Number(entry.row.time), entry)
       }
+    } catch (error) {
+      throw unreadable(date, error)
     }
     return entries
   }
@@ -166,6 +192,8 @@ export type RowInput = {
   prevLimitUp: readonly DatasetRow[] | Gap
   /** 往前一个交易日的炸板池里的品种；取不到是原因。 */
   prevBroken: ReadonlySet<string> | Gap
+  /** 取到了、但来源写着「不全」的表：各一句原因（例如市场维度还没取到、情绪分是空）。原样进 missing，不让残缺的表看着完整。 */
+  incomplete?: readonly Gap[]
 }
 
 /** 一分钟的行（纯函数）：算法与口径见 wire/cn/intraday-series.ts。 */
@@ -202,6 +230,8 @@ export function intradayRow(input: RowInput): DatasetRow {
   if (typeof input.prevBroken === 'string') missing.push(input.prevBroken)
   const brokenPool = prevBroken ? performance(input.snapshot.filter((row) => prevBroken.has(String(row.symbol)))) : null
 
+  missing.push(...(input.incomplete ?? []))
+
   return {
     time: input.time,
     clock: clockText(input.time),
@@ -237,7 +267,20 @@ const LABEL = {
   emptySentiment: '市场情绪是空表',
   prevLimitUp: '昨日涨停今日表现',
   prevBroken: '昨日炸板池',
+  snapshot: '全市场快照',
 } as const
+
+const unreadableText = (date: string, cause: unknown) =>
+  `盘中序列存档 ${date}.json 读不出来（原文件没动）：${cause instanceof Error ? cause.message : String(cause)}`
+const oldQuoteReason = (asOf: number, today: string) =>
+  `全市场快照的行情时刻 ${new Date(asOf + BEIJING).toISOString().slice(0, 19)}（北京时间）不在 ${today} 的交易时段内，上游还给着旧数，不存`
+const gaveUpText = (today: string, minute: number, retry: boolean, reason: string) =>
+  `A 股盘中序列：${today} ${clockText(minute)} 还没存${retry ? '，下一秒再问' : '，这一分钟放弃'}：${reason}`
+const incompleteNote = (label: string, text: string) => `${label}不全：${text}`
+const staleNote = (label: string, asOf: number, minute: number) =>
+  `${label}的行情时间 ${clockText(asOf)} 早于 ${clockText(minute)}（拿到的是上一轮缓存里的旧表）`
+const noQuoteNote = (asOf: number) =>
+  `全市场快照里没有一只票有报价（行情时间 ${clockText(asOf)} 是抓取时刻、不是行情时间），不存`
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -264,9 +307,15 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
       const inner = source.query
       if (!inner) return source
       const query = inner.bind(source)
-      /** 往日的炸板池品种不会变（定了的存档），取到了就记住。 */
+      /** 往日的炸板池品种不会变（定了的存档），取到了、而且表是全的，就记住。 */
       const brokenOf = new Map<string, ReadonlySet<string>>()
       let round: Promise<void> | null = null
+      /** 最近存下的一行是哪一分钟；这一分钟（或更晚）有了就不再取。 */
+      let lastStored = Number.NEGATIVE_INFINITY
+      /** 这一分钟放弃了（取失败、或一块取失败又等不到新表）：下一分钟再来，不每秒重试。 */
+      let giveUp = Number.NEGATIVE_INFINITY
+      /** 这一分钟的「没存」原因写过日志了：每秒重试时不每秒写。 */
+      let noted = Number.NEGATIVE_INFINITY
 
       async function table(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {
         return query(dataset, params, new AbortController().signal)
@@ -281,41 +330,90 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
         }
       }
 
-      async function capture(today: string) {
-        const snapshot = await table('cn.snapshot', {})
-        if (beijingDate(snapshot.asOf) !== today || !inSession(minuteOfDay(snapshot.asOf)))
-          throw new Error(
-            `全市场快照的行情时刻 ${new Date(snapshot.asOf + BEIJING).toISOString().slice(0, 19)}（北京时间）不在 ${today} 的交易时段内，上游还给着旧数，不存`,
-          )
-        const time = Math.floor(snapshot.asOf / MINUTE) * MINUTE
+      type Outcome = { stored: true } | { stored: false; retry: boolean; reason: string }
+
+      async function capture(today: string, minute: number): Promise<Outcome> {
         const previous = previousTradingDay(today, 'cn')
-        const [sentiment, prevLimitUp, prevBroken] = await Promise.all([
-          part(LABEL.sentiment, async () => (await table('cn.sentiment', {})).rows[0] ?? LABEL.emptySentiment),
-          part(LABEL.prevLimitUp, async () => (await table('cn.prevLimitUp', {})).rows),
+        const notes: Gap[] = []
+        const note = (label: string, got: DatasetTable) => {
+          const text = got.source.incomplete
+          if (typeof text === 'string' && text !== '') notes.push(incompleteNote(label, text))
+        }
+        // 四张表一起问，不等快照（#2374 复查）：池子的缓存从发请求算起也是 60 秒，等快照回来再问，会拿到上一轮的池子。
+        const [snapshot, sentiment, prevLimitUp, prevBroken] = await Promise.all([
+          table('cn.snapshot', {}),
+          part(LABEL.sentiment, () => table('cn.sentiment', {})),
+          part(LABEL.prevLimitUp, () => table('cn.prevLimitUp', {})),
           part(LABEL.prevBroken, async () => {
             const known = brokenOf.get(previous)
             if (known) return known
-            const symbols = new Set(
-              (await table('cn.broken', { date: previous })).rows.map((row) => String(row.symbol)),
-            )
-            brokenOf.set(previous, symbols)
+            const got = await table('cn.broken', { date: previous })
+            const symbols = new Set(got.rows.map((row) => String(row.symbol)))
+            // 来源写着不全的表不记住：下一分钟重读，别把残缺的当成往日定了的。
+            if (got.source.incomplete === undefined) brokenOf.set(previous, symbols)
+            else note(LABEL.prevBroken, got)
             return symbols
           }),
         ])
-        const row = intradayRow({ date: today, time, snapshot: snapshot.rows, sentiment, prevLimitUp, prevBroken })
+        const failed = [sentiment, prevLimitUp, prevBroken].some((got) => typeof got === 'string')
+
+        if (beijingDate(snapshot.asOf) !== today || !inSession(minuteOfDay(snapshot.asOf)))
+          return {
+            stored: false,
+            retry: !failed,
+            reason: oldQuoteReason(snapshot.asOf, today),
+          }
+        // 腾讯成功返回了空结果：快照的 asOf 是抓取时刻（datasets.ts），不是行情时间。没有任何一只票有报价的，不存这一分钟。
+        if (!snapshot.rows.some((row) => numberOf(row.changePercent) !== null || numberOf(row.last) !== null))
+          return { stored: false, retry: !failed, reason: noQuoteNote(snapshot.asOf) }
+        // 四块数都要是这一分钟里新取的：行情时间早于这一分钟开头的，是上一轮缓存里的旧表。
+        const tables: [string, DatasetTable | Gap][] = [
+          [LABEL.snapshot, snapshot],
+          [LABEL.sentiment, sentiment],
+          [LABEL.prevLimitUp, prevLimitUp],
+        ]
+        for (const [label, got] of tables)
+          if (typeof got !== 'string' && got.asOf < minute)
+            return { stored: false, retry: !failed, reason: staleNote(label, got.asOf, minute) }
+
+        note(LABEL.snapshot, snapshot)
+        if (typeof sentiment !== 'string') note(LABEL.sentiment, sentiment)
+        if (typeof prevLimitUp !== 'string') note(LABEL.prevLimitUp, prevLimitUp)
+        const time = Math.floor(snapshot.asOf / MINUTE) * MINUTE
+        const row = intradayRow({
+          date: today,
+          time,
+          snapshot: snapshot.rows,
+          sentiment: typeof sentiment === 'string' ? sentiment : (sentiment.rows[0] ?? LABEL.emptySentiment),
+          prevLimitUp: typeof prevLimitUp === 'string' ? prevLimitUp : prevLimitUp.rows,
+          prevBroken,
+          incomplete: notes,
+        })
         await store.put(today, { row, availableAt: clock.now() })
+        lastStored = Math.max(lastStored, time)
         log?.(`A 股盘中序列：存下了 ${today} ${clockText(time)}`)
+        return { stored: true }
       }
 
       async function tick() {
         const now = clock.now()
         const today = beijingDate(now)
         if (!isTradingDay(today, 'cn') || !inSession(minuteOfDay(now))) return
+        const minute = Math.floor(now / MINUTE) * MINUTE
+        // 这一分钟（或更晚的）已经有行了，或者放弃了：等下一分钟。
+        if (lastStored >= minute || giveUp === minute) return
         try {
-          await capture(today)
+          const outcome = await capture(today, minute)
+          if (outcome.stored) return
+          if (!outcome.retry) giveUp = minute
+          if (noted !== minute) {
+            noted = minute
+            log?.(gaveUpText(today, minute, outcome.retry, outcome.reason))
+          }
         } catch (error) {
-          // 这一分钟补不回来：记一行日志，下一分钟照常取。
-          log?.(`A 股盘中序列：${today} ${clockText(now)} 这一分钟没存上`, error)
+          // 取不到快照、或存不进去（存档读不出来也走这里，原文件没动）：这一分钟补不回来，记一行日志，下一分钟照常取，不每秒重试。
+          giveUp = minute
+          log?.(`A 股盘中序列：${today} ${clockText(minute)} 这一分钟没存上`, error)
         }
       }
 
@@ -329,7 +427,7 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
         return round
       }
       void run()
-      clock.every(MINUTE, run)
+      clock.every(SECOND, run)
 
       /** 不写 date：今天（交易日且过了 09:30），否则上一个交易日；写了的还没到、不是交易日、盘前的今天抛原因。 */
       function dateOf(requested: string | undefined, now: number): string {
@@ -351,10 +449,16 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
             throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
           const now = clock.now()
           const date = dateOf((parsed.data as { date?: string }).date, now)
-          const entries = await store.get(date)
+          const entries = await store.get(date).catch((error: unknown) => {
+            // 存档读不出来不是「那天没有」：写明是读不出来，原文件没动，不当成空。
+            throw new WireError('source_error', messageOf(error), { code: 'error', text: messageOf(error) })
+          })
           if (entries.length === 0) {
             if (date === beijingDate(now) && now < settledAt(date))
-              throw new NoSeriesError('not_ready', `${date} 还没存到第一分钟（开盘后每分钟存一行，服务开着才有）`)
+              throw new NoSeriesError(
+                'not_ready',
+                `${date} 还没存到第一分钟（开盘后每分钟存一行；A 股数据源被用到之后才开始存，服务开着但没人用过它就不存）`,
+              )
             throw new NoSeriesError(
               'source_unsupported',
               `${date} 这一天没有盘中分钟序列（上游只给此刻的数，服务那天没开着、或每分钟的取数都失败的补不回来）`,
