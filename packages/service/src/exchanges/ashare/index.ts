@@ -88,6 +88,7 @@ import { createSentimentHistory, sentimentHistorySpec } from './sentiment-histor
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { boardChangesSpec, createBoardChanges } from './board-changes.ts'
+import { createBoardRanks, startBoardRanks } from './board-ranks.ts'
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
@@ -537,16 +538,21 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     limitUpSymbols: async () =>
       new Set((await pools.query('cn.limitUp', undefined)).rows.map((row) => String(row.symbol))),
   })
+  const conceptBoards = async () =>
+    (await flows.fundFlow('concept')).rows.map((row) => ({
+      code: String(row.code),
+      name: String(row.name),
+      changePercent: typeof row.changePercent === 'number' ? row.changePercent : null,
+    }))
+  // 每分钟记下当时的涨跌榜（board-ranks.ts）：板块异动聚合用「这一天进过榜的板块」的并集，不用收盘那一刻的榜。有定时才记（没有定时的运行方式只按此刻的榜）。
+  const boardRanks = createBoardRanks({ archive, boards: conceptBoards, now: options.now })
+  if (options.schedule) startBoardRanks({ clock: options.schedule, ranks: boardRanks, log: options.log })
   const boardChanges = createBoardChanges({
     now: options.now,
     changes: () => changes.query(undefined),
-    boards: async () =>
-      (await flows.fundFlow('concept')).rows.map((row) => ({
-        code: String(row.code),
-        name: String(row.name),
-        changePercent: typeof row.changePercent === 'number' ? row.changePercent : null,
-      })),
+    boards: conceptBoards,
     members: (code) => members.members(code),
+    ...(options.schedule ? { ranks: boardRanks } : {}),
   })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。

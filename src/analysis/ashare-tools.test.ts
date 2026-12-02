@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { querySimCnBoards } from '@katanaview/market/sim'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { ashareTools } from './ashare-tools'
@@ -643,6 +644,28 @@ describe('A 股的内置工具', () => {
         expect(score, id).toBeGreaterThanOrEqual(1)
         expect(score, id).toBeLessThanOrEqual(10)
       }
+    })
+
+    it('前三概念跟着联动组的交易日走：选了哪天就取哪天的概念排名，两天排名不同时前三名跟着换（#2430 审查）', async () => {
+      const topNames = async (tradeDate: string | null) => {
+        const { context, component } = open('cn-top-concepts', { tradeDate })
+        const rows = await table(context, component('root').rows, (got) => got.length > 0)
+        return [...rows].sort((a, b) => Number(b.changePercent) - Number(a.changePercent)).map((row) => row.name)
+      }
+      // 模拟板块的排名按交易日序号转（sim/cn-boards.ts）：这两天前三名的次序不同。
+      const clock = { now: () => Date.parse('2026-09-30T12:00:00Z') }
+      const expected = async (date: string) =>
+        [...(await querySimCnBoards(clock, 'cn.boards', { type: 'concept', date })).rows]
+          .sort((a, b) => Number(b.changePercent) - Number(a.changePercent))
+          .map((row) => row.name)
+      const first = '2026-09-28'
+      const second = '2026-09-29'
+      expect(await expected(first)).not.toEqual(await expected(second))
+      expect((await topNames(first)).slice(0, 3)).toEqual((await expected(first)).slice(0, 3))
+      expect((await topNames(second)).slice(0, 3)).toEqual((await expected(second)).slice(0, 3))
+      // 请求里带着选的那天：工具的取数参数绑 /tradeDate。
+      const { component } = open('cn-top-concepts')
+      expect(JSON.stringify(component('root').rows)).toContain('"@path":"/tradeDate"')
     })
 
     it('市场真实热度：未实装，只写原因，没有数据组件', () => {

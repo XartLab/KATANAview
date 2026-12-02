@@ -114,7 +114,7 @@ export const cnHotOverview = (): AnalysisDefinition => {
       },
       note(
         'note',
-        t`板块异动：同一分钟里板块成分股出现的盘口异动不少于 3 只就记一次，板块涨跌幅取这些异动当时涨跌幅的平均，龙头股是其中涨跌幅绝对值最大的一只；只看资金流入最多的前 10 个概念板块。旗上的虚线连到那一分钟的上证分时。阈值是待定的（#2426）。`,
+        t`板块异动：同一分钟里板块成分股出现的盘口异动不少于 3 只就记一次，板块涨跌幅取这些异动当时涨跌幅的平均，龙头股是其中涨跌幅绝对值最大的一只；参与的是这一天任一分钟进过涨幅前 10 或跌幅前 10 的概念板块（每分钟记一次榜、取并集，早盘进过榜、后来回落的也在）。旗上的虚线连到那一分钟的上证分时。阈值是待定的（#2426）。`,
       ),
     ],
   }
@@ -407,7 +407,7 @@ export const cnMarketRegime = (): AnalysisDefinition => {
   }
 }
 
-// 六、前三概念：当天涨幅最高的三个概念板块（东方财富的板块名）。不联动板块：联动组的板块是新浪那一套的名字（热点概览的旗、新浪板块、板块成分用它），
+// 六、前三概念：联动组选的那个交易日（/tradeDate，没选是最近一个有数据的）涨幅最高的三个概念板块（东方财富的板块名；往日读每日存档里那天的排名）。不联动板块：联动组的板块是新浪那一套的名字（热点概览的旗、新浪板块、板块成分用它），
 // 与东方财富的对不上，写进去「板块成分」会取不到。
 export const cnTopConcepts = (): AnalysisDefinition => ({
   title: t`前三概念`,
@@ -415,7 +415,7 @@ export const cnTopConcepts = (): AnalysisDefinition => ({
     {
       id: 'root',
       component: 'Table',
-      rows: query('cn.boards', { type: 'concept' }),
+      rows: query('cn.boards', { type: 'concept', ...DATE }),
       sortBy: 'changePercent',
       descending: true,
       limit: 3,
