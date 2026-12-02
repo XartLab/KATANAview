@@ -71,7 +71,6 @@ import {
   timeframeLabel,
   timeZoneOptions,
   toggle,
-  TPO_NAME,
 } from './shared'
 import { timeframes } from '../kit/timeframe-presets'
 import { CustomIntervalDialog } from './CustomIntervalDialog'
@@ -1712,7 +1711,8 @@ export const chartSpec: PanelSpec = {
     ['priceAxis', msg`价格轴`],
     ['timeAxis', msg`时间轴`],
     ['footprint', FOOTPRINT_NAME],
-    ['tpo', TPO_NAME],
+    // 页签栏窄，写短名；全名留给图表类型菜单。
+    ['tpo', 'TPO'],
     ['orderFlow', 'Order Flow'],
     ['trading', msg({ message: '交易', context: '设置页签' })],
     ['drawing', msg`绘图`],

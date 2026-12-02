@@ -564,12 +564,12 @@
   min-height: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
-/* 竖排页签栏：宽 80 = 页签名最长 4 个汉字 × 13px（52）+ 左右各 12px 内边（#1832，2026-11-13 算的）。
+/* 竖排页签栏：宽 96 = 放得下「Order Flow」一行（约 64px 字宽）+ 左右各 12px 内边，余 8（#2556；原来 80 按 4 个汉字算，#1832，英文页签折成两行）。
    底 bg-300（比栏的 bg-400 暗一级），这样悬停 bg-400 与当前页 bg-000 都看得出；当前页左边 2px 橙（Preferences 卡的左栏做法）。
    应用设置窗的左栏也用 .k-rail-item 这组皮肤（shell.css 的 .kc-app-settings 一节）。 */
 .k-rail {
   display: flex;
-  flex: 0 0 80px;
+  flex: 0 0 96px;
   flex-direction: column;
   overflow-y: auto;
   background: var(--bg-300);
