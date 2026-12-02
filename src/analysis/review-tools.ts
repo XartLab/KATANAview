@@ -10,19 +10,19 @@ import type { AnalysisDefinition } from './definition'
 // 交易日绑联动组的 /tradeDate（没选是最近一个有数据的交易日）：逐日序列的窗口截到那一天；点一面旗联动板块。
 // query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以百分比一律按小数写。
 
-const DATE = { date: { path: '/tradeDate' } }
+const DATE = { date: { '@path': '/tradeDate' } }
 /** 逐日序列的窗口长度：赚钱效应 30 日（#2423 的验收）；其余逐日序列同样取 30 个交易日。 */
 const WINDOW = { days: 30, ...DATE }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
-  call: 'query',
+  '@call': 'query',
   args: { dataset, ...(params ? { params } : {}) },
 })
 const transform = (input: unknown, steps: unknown[], params?: unknown) => ({
-  call: 'transform',
+  '@call': 'transform',
   args: { input, steps, ...(params ? { params } : {}) },
 })
 const field = (table: unknown, column: string, row?: number) => ({
-  call: 'field',
+  '@call': 'field',
   args: { table, column, ...(row === undefined ? {} : { row }) },
 })
 /** 译文拼进表达式的字符串字面量：双引号加转义（同 ashare-tools.ts）。 */
@@ -326,7 +326,7 @@ export const cnMarketRegime = (): AnalysisDefinition => {
         id: 'metric',
         component: 'Select',
         label: t`曲线`,
-        value: { path: '/params/metric' },
+        value: { '@path': '/params/metric' },
         options: SCORES.map((score) => ({ value: score.value, label: score.label() })),
       },
       {
@@ -343,7 +343,7 @@ export const cnMarketRegime = (): AnalysisDefinition => {
               as: 'value',
             },
           ],
-          { path: '/params' },
+          { '@path': '/params' },
         ),
         xField: 'date',
         series: [{ field: 'value', label: t`情绪分` }],

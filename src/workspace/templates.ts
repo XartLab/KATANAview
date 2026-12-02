@@ -384,7 +384,8 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     spec: watch,
   },
   {
-    id: 'cn-review',
+    // 编号不能叫 cn-review：看板预设「盘前盘中盘后」（board.ts）已经占了这个编号（#2363），上面的 BUILT_IN_BOARDS.map 把它也登记成模板。
+    id: 'cn-daily-review',
     group: 'after',
     name: () => t`每日复盘`,
     description: () =>

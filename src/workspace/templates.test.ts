@@ -215,7 +215,7 @@ describe('模板缩略图（#2279）', () => {
     expect(cells[0].width).toBeLessThan(0.25)
   })
   it('每日复盘（#2423）：左边的分析工具与右边两张图表同在联动组 A；图表一张分时一张日线；用到的工具都在内置清单里', () => {
-    const template = WORKSPACE_TEMPLATES.find((item) => item.id === 'cn-review')!
+    const template = WORKSPACE_TEMPLATES.find((item) => item.id === 'cn-daily-review')!
     expect(template.group).toBe('after')
     const spec = template.spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)

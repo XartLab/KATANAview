@@ -49,6 +49,7 @@ describe('给 Agent 看的分析工具说明', () => {
   it('够短：每个新对话都附一次', () => {
     // 14400 → 14500（#2463）：表格多了 seats 列类型、FilterPills 多了 counts，各一句说明。
     // 14500 → 14550（#2470）：绑定键加了 @（@path、@call），说明与例子里共 29 处各多一个字，14493 → 14522。
-    expect(guide.length).toBeLessThan(14550)
+    // 14550 → 14700（#2423）：Series 加事件旗（events、eventFields）与面积（area）各一句说明，14547 → 14659。
+    expect(guide.length).toBeLessThan(14700)
   })
 })
