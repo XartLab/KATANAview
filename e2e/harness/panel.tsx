@@ -990,8 +990,8 @@ function Harness({ init }: { init: PanelInit }) {
     drawingSync,
     history: { undo: (depth?.undo ?? 0) > 0, redo: (depth?.redo ?? 0) > 0 },
     dispatch,
-    // 单面板的测试页只有一格，没有可最大化的对象。
-    pane: { maximized: false, canMaximize: false, toggleMaximize: () => {} },
+    // 单面板的测试页不进全屏。
+    pane: { fullscreen: false, toggleFullscreen: () => {} },
     ...settingsOpeners(dispatch),
     settingsDock:
       docked && dockTarget !== null

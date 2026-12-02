@@ -2384,6 +2384,10 @@ msgstr "入场价"
 msgid "全局同步"
 msgstr "全局同步"
 
+#: src/panels/chart/spec.tsx
+msgid "全屏"
+msgstr "全屏"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "全部"
 msgstr "全部"
@@ -2627,10 +2631,6 @@ msgstr "最大值"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta-strength.input.max"
 msgstr "最大值（%）"
-
-#: src/panels/chart/spec.tsx
-msgid "最大化"
-msgstr "最大化"
 
 #: src/panels/chart/spec.tsx
 msgid "最大化的窗格"
@@ -5214,8 +5214,8 @@ msgstr "左侧价格签"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图；都收起：一直只留图。收起后画线工具从标题栏的「绘制对象」进。"
-msgstr "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图；都收起：一直只留图。收起后画线工具从标题栏的「绘制对象」进。"
+msgid "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。"
+msgstr "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -11186,10 +11186,6 @@ msgstr "过滤线"
 msgid "study.bars-volume-filter.input.color"
 msgstr "过滤色"
 
-#: src/panels/chart/spec.tsx
-msgid "还原"
-msgstr "还原"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.pane.restore"
@@ -11334,6 +11330,10 @@ msgstr "追踪这根上的第 {0} 笔单…"
 #: src/panels/chart/trade-menu.ts
 msgid "追踪这笔单…"
 msgstr "追踪这笔单…"
+
+#: src/panels/chart/spec.tsx
+msgid "退出全屏"
+msgstr "退出全屏"
 
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx

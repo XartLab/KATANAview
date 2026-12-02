@@ -2384,6 +2384,10 @@ msgstr "Entry price"
 msgid "全局同步"
 msgstr "Global sync"
 
+#: src/panels/chart/spec.tsx
+msgid "全屏"
+msgstr "Full screen"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "全部"
 msgstr "All"
@@ -2627,10 +2631,6 @@ msgstr "Maximum"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta-strength.input.max"
 msgstr "Max (%)"
-
-#: src/panels/chart/spec.tsx
-msgid "最大化"
-msgstr "Maximize"
 
 #: src/panels/chart/spec.tsx
 msgid "最大化的窗格"
@@ -5214,8 +5214,8 @@ msgstr "Left price label"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图；都收起：一直只留图。收起后画线工具从标题栏的「绘制对象」进。"
-msgstr "Space taken by the drawing toolbar on the left and the range bar at the bottom. Auto: hidden while this chart pane is small, leaving only the chart. Hide all: always chart only. When hidden, drawing tools are still available from Drawings in the title bar."
+msgid "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。"
+msgstr "Room taken by the drawing rail on the left and the range bar at the bottom. Auto: hidden when this chart pane is small so only the chart remains, and in an even smaller pane the title-bar tools move into the » menu; Hide all: never drawn. When hidden, drawing tools are reached from Drawings in the title bar."
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -11186,10 +11186,6 @@ msgstr "Filter"
 msgid "study.bars-volume-filter.input.color"
 msgstr "Filter color"
 
-#: src/panels/chart/spec.tsx
-msgid "还原"
-msgstr "Revert"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.pane.restore"
@@ -11334,6 +11330,10 @@ msgstr "Trace order #{0} on this bar…"
 #: src/panels/chart/trade-menu.ts
 msgid "追踪这笔单…"
 msgstr "Trace this order…"
+
+#: src/panels/chart/spec.tsx
+msgid "退出全屏"
+msgstr "Exit fullscreen"
 
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx

@@ -45,6 +45,7 @@ import {
   type WorkspacePane,
 } from './model'
 import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
+import { togglePaneFullscreen, useFullscreen } from './pane-fullscreen'
 import { placeNewPanel } from './catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
@@ -163,6 +164,12 @@ function ActivePanel({
   const [panelDialog, setPanelDialog] = useState<{ name: string; params: unknown } | null>(null)
   // 面板自己的对话框关上以后焦点回到打开它的控件（#471）。
   const dialogOpener = useRef<HTMLElement | null>(null)
+  const fullscreen = useFullscreen()
+  // 退出全屏是之后才发生的事，那时要读最新的「这一格是不是最大化着」，不是点下去那一刻的。
+  const maximizedNow = useRef(frame.maximized)
+  useEffect(() => {
+    maximizedNow.current = frame.maximized
+  })
   const spec = specFor(widget.kind)
   const dispatch: PanelContext['dispatch'] = (action) => controller.panelAction(widget.id, action)
   const ctx: PanelContext = {
@@ -187,7 +194,15 @@ function ActivePanel({
       if (panelDialog === null) dialogOpener.current = activeOpener()
       setPanelDialog({ name, params })
     },
-    pane: { maximized: frame.maximized, canMaximize: frame.canMaximize, toggleMaximize: frame.actions.onMaximize },
+    pane: {
+      fullscreen,
+      toggleFullscreen: () =>
+        togglePaneFullscreen({
+          maximized: () => maximizedNow.current,
+          canMaximize: frame.canMaximize,
+          toggleMaximize: frame.actions.onMaximize,
+        }),
+    },
   }
   const Body = spec.Body
   return (
