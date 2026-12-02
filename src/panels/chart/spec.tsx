@@ -16,7 +16,8 @@ import {
   Link2,
   LayoutTemplate,
   ListTree,
-  Maximize2,
+  Maximize,
+  Minimize,
   MousePointer2,
   PanelRight,
   Pencil,
@@ -85,7 +86,6 @@ import { currentMode } from '../kit/replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
 import { ChartStats } from './ChartStats'
 import { ReplayTool } from './ReplayTool'
-import { lastCloseOf } from './last-close'
 import { TimeframeTool } from './TimeframeTool'
 import {
   chooseInterval,
@@ -1090,7 +1090,7 @@ const fields: FieldSpec[] = [
     ],
     tip: msg({
       message:
-        '左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图；都收起：一直只留图。收起后画线工具从标题栏的「绘制对象」进。',
+        '左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。',
       context: 'tooltip',
     }),
   },
@@ -1242,11 +1242,13 @@ const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
 
 /** 工具条上的市场统计（OpenMarket）：按市场显示，没数据一律「—」。 */
 
-/** 工具条的「提醒」：开建提醒窗，价先填图上最后一根的收盘（图还没数据就不填，窗里自己取）。 */
+/**
+ * 工具条的「提醒」：开建提醒窗，只带品种，价由窗自己按现价填。不拿图上最后一根的收盘去填：
+ * 后复权的图上那是乘过因子的价（#460），提醒是按真实成交价判的。
+ */
 function openNewAlert(ctx: PanelContext) {
   const symbol = ctx.instance.symbol
-  if (symbol === null) return
-  ctx.openDialog({ type: 'alert', symbol, price: lastCloseOf(ctx.instance.id)?.close })
+  if (symbol !== null) ctx.openDialog({ type: 'alert', symbol })
 }
 
 const tools: ToolSpec[] = [
@@ -1412,7 +1414,7 @@ const tools: ToolSpec[] = [
     ),
     menuItems: (ctx) => overlayEntries(ctx),
   },
-  // 提醒：照 TradingView 顶栏「指标」后面的 Alert（2026-12-02 在用户的 Chrome 里实看），点开建提醒窗，价先填图上最后一根的收盘。
+  // 提醒：照 TradingView 顶栏「指标」后面的 Alert（2026-12-02 在用户的 Chrome 里实看），点开建提醒窗，价由窗按现价填。
   {
     id: 'alert',
     label: msg`提醒`,
@@ -1692,31 +1694,27 @@ const tools: ToolSpec[] = [
         ? { type: 'item', label: t`截图`, hint: noData(), disabled: true, onSelect: () => {} }
         : { type: 'submenu', label: t`截图`, entries: screenshotEntries(ctx) },
   },
-  // 最大化这一格：照 TradingView 顶栏的全屏钮。跟面板菜单的「最大化」、双击头部是同一个动作；最大化以后头部右边已有「还原」，这里不再出第二个。
+  // 全屏：照 TradingView 顶栏最右的全屏钮（2026-12-02 用户定「就照 TradingView 那个做」）：这一格占满整个屏幕，Esc 或再点一次退出。
+  // 格子越小越想放大看，所以它比同组的截图晚收。
   {
-    id: 'maximize',
-    label: msg`最大化`,
+    id: 'fullscreen',
+    label: msg`全屏`,
     side: 'right',
     cluster: 'capture',
-    // 格子越小越想放大看，所以它比同组的截图晚收。
     fold: 2,
-    render: (ctx) =>
-      ctx.pane.maximized ? null : (
-        <ToolButton
-          label={t`最大化`}
-          hotkey="workspace.maximizePane"
-          disabled={!ctx.pane.canMaximize}
-          onClick={ctx.pane.toggleMaximize}
-        >
-          <Maximize2 />
-        </ToolButton>
-      ),
+    render: (ctx) => (
+      <ToolButton
+        label={ctx.pane.fullscreen ? t`退出全屏` : t`全屏`}
+        pressed={ctx.pane.fullscreen}
+        onClick={ctx.pane.toggleFullscreen}
+      >
+        {ctx.pane.fullscreen ? <Minimize /> : <Maximize />}
+      </ToolButton>
+    ),
     menu: (ctx) => ({
       type: 'item',
-      label: ctx.pane.maximized ? t`还原` : t`最大化`,
-      disabled: !ctx.pane.canMaximize,
-      keys: hotkeyKeys('workspace.maximizePane'),
-      onSelect: ctx.pane.toggleMaximize,
+      label: ctx.pane.fullscreen ? t`退出全屏` : t`全屏`,
+      onSelect: ctx.pane.toggleFullscreen,
     }),
   },
   {

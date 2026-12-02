@@ -1351,7 +1351,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     [armed, armedTool],
   )
   const toolDone = useCallback(() => setArmed(null), [])
-  const chromeRef = useSmallChart()
+  const chromeRef = useSmallChart(ctx.instance.id, settings.chrome !== 'full' && settings.chrome !== 'bare')
   return (
     <>
       <div
