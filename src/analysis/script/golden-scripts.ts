@@ -116,48 +116,8 @@ export const AO_SCRIPT = {
   ].join('\n'),
 }
 
-/** 吞没形态的两个标记色（单测与 e2e 共用）。 */
-export const ENGULFING_BULL = '#00b8d4'
-export const ENGULFING_BEAR = '#ff1744'
-
-/**
- * 吞没形态：看涨（前一根收阴、这一根收阳，且实体把前一根的实体包住）在低点下方画向上三角、写名字；
- * 看跌（前阳后阴、同样包住）在高点上方画向下三角。槽里写的是那一根的低点或高点，位置由 position 定。
- */
-export const ENGULFING_SCRIPT = {
-  title: 'Engulfing',
-  overlay: true,
-  outputs: [
-    {
-      title: 'Bullish',
-      kind: 'marker',
-      color: ENGULFING_BULL,
-      shape: 'triangle-up',
-      position: 'below',
-      text: 'Bull Engulfing',
-    },
-    {
-      title: 'Bearish',
-      kind: 'marker',
-      color: ENGULFING_BEAR,
-      shape: 'triangle-down',
-      position: 'above',
-      text: 'Bear Engulfing',
-    },
-  ],
-  source: [
-    'let previousOpen: f64 = NaN',
-    'let previousClose: f64 = NaN',
-    SIGNATURE,
-    '  if (!isNaN(previousOpen)) {',
-    '    if (previousClose < previousOpen && close > open && open <= previousClose && close >= previousOpen) out(0, low)',
-    '    if (previousClose > previousOpen && close < open && open >= previousClose && close <= previousOpen) out(1, high)',
-    '  }',
-    '  previousOpen = open',
-    '  previousClose = close',
-    '}',
-  ].join('\n'),
-}
+// 吞没形态是内置示例（examples.ts），金样例照旧从这里取，免得单测与 e2e 改引入路径。
+export { ENGULFING_BEAR, ENGULFING_BULL, ENGULFING_SCRIPT } from './examples'
 
 /** 枢轴高低点的标签色（单测与 e2e 共用）。 */
 export const PIVOT_HIGH = '#d500f9'

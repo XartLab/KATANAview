@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import type { BarsRequest } from '@katanaview/market'
+import type { BarsRequest } from '@katanaview/market/datafeed'
 import { createSimFeed, loadSimDirectory } from '@katanaview/market/sim'
-import type { ServedFeed } from '@katanaview/market/wire'
+import type { ServedFeed } from '@katanaview/market/wire/source'
 import { createServiceHistoryCache, type ServiceHistoryCache } from './service-cache.ts'
 
 // 服务级（#1623 验收，写法照 OKX 的一致性测试 packages/service/src/exchanges/okx/conformance.test.ts）：
@@ -277,5 +277,24 @@ describe('回补由事件触发', () => {
     await backfill.idle()
     expect(state.calls).toBeGreaterThan(0)
     expect((await warehouse.coverage(seriesOf())).length).toBe(1)
+  })
+
+  it('清空本地历史时一并调 onClear（衍生品存档也清）；onClear 失败这次清空就失败', async () => {
+    let cleared = 0
+    const cache = createServiceHistoryCache(root, undefined, {
+      backfill: false,
+      onClear: async () => {
+        cleared += 1
+      },
+    })
+    live.push(cache)
+    await cache.control.clear()
+    expect(cleared).toBe(1)
+    const failing = createServiceHistoryCache(join(root, 'b'), undefined, {
+      backfill: false,
+      onClear: () => Promise.reject(new Error('清不掉')),
+    })
+    live.push(failing)
+    await expect(failing.control.clear()).rejects.toThrow('清不掉')
   })
 })

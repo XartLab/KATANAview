@@ -652,12 +652,82 @@
   flex: none;
 }
 
+/* 自带助手的模型凭据（#1915）：列表加表单，缩进在助手那一行里 */
+.kc-cred {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+  font: var(--text-caption) var(--font-sans);
+  color: var(--ink-300);
+}
+.kc-cred-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-cred-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-cred-row > label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-cred-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-cred-name b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-cred-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cred-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-cred-form > label,
+.kc-cred-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-cred-form > label > span,
+.kc-cred-field > span {
+  flex: none;
+  width: 56px;
+}
+.kc-cred-form .k-in {
+  flex: 1;
+}
+.kc-cred-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.kc-cred-note {
+  margin: 0;
+}
+
 /* ── 顶栏的本机服务弹出层：状态、版本、行情通道；出问题时写怎么办 ── */
-.kc-service-status[data-popup-open] {
+.kc-service-status[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.07);
   color: var(--ink-100);
 }
-.kc-service-pop {
+.k-pop.kc-service-pop {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -889,7 +959,7 @@
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
-.kc-custom-config {
+.k-in.kc-custom-config {
   min-height: 180px;
   font-family: var(--font-mono);
   resize: vertical;
@@ -905,6 +975,15 @@
   align-items: center;
   gap: var(--space-2);
 }
+.kc-custom-import {
+  display: grid;
+  gap: var(--space-1);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-custom-import ul {
+  margin: 0;
+  padding-left: 16px;
+}
 .kc-custom-problems {
   color: var(--signal-red);
   font: var(--text-data) var(--font-sans);
@@ -912,6 +991,63 @@
 .kc-custom-problems ul {
   margin: var(--space-1) 0 0;
   padding-left: 16px;
+}
+.kc-custom-caps table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-custom-caps th,
+.kc-custom-caps td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-100);
+  font-weight: 400;
+  text-align: left;
+}
+.kc-custom-caps thead th {
+  color: var(--ink-200);
+}
+.kc-custom-notes {
+  margin: var(--space-1) 0 0;
+  padding-left: 16px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-custom-venues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+}
+.kc-custom-venues legend {
+  padding: 0 var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-custom-venues ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-custom-venues li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-custom-venue-form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
 }
 .kc-custom-preview-scroll {
   overflow: auto;
@@ -986,4 +1122,44 @@
 }
 .kc-dataset-fold[open] > summary {
   margin-bottom: var(--space-2);
+}
+
+/* MCP 令牌（#451）：发令牌的一行、刚发出的令牌（只显示一次）、令牌列表 */
+.kc-mcp-form {
+  display: flex;
+  gap: var(--space-2);
+}
+.kc-mcp-form .k-in {
+  flex: 1;
+}
+.kc-mcp-issued {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+.kc-mcp-warn,
+.kc-mcp-problem {
+  margin: 0;
+  color: var(--signal-amber);
+}
+.kc-mcp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-mcp-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-mcp-row .kc-cred-name {
+  flex: 1;
+}
+.kc-mcp code {
+  font-family: var(--font-mono);
+  user-select: all;
 }

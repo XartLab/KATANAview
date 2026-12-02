@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { FRAME_UNIT_NAMES, type FrameUnit } from '@katanaview/market'
+import { FRAME_UNIT_NAMES, type FrameUnit } from '@katanaview/market/frames'
 import { useLingui } from '@lingui/react'
 import { textOf, type Text } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'

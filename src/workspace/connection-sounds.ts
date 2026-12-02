@@ -14,8 +14,12 @@ import type { ConsoleController } from './store'
 // 「正在连接…」这种中间态不算变化）；本机服务照顶栏的 LocalServiceMonitor（connected / disconnected）。
 // 只在「已连接 → 断开或出错」时响断开音、恢复时响连接音：打开页面时的第一次连上、用户自己在连接窗里关掉，都不响。
 // 去抖（FlapGate）：同一个连接 10 秒内来回抖，只报第一次变化；10 秒到了状态和报过的不一样，再补报一次（抖完停在断开就不再响，停在连上补一声连接音）。
+<<<<<<< HEAD
 // 顶栏下的断线横幅（shell/IncidentBar，#1803）用同一份判断：报过断开、还没报恢复的连接就是「断了的」，跟断开音、连接音同起同落，
 // 横幅不会比声音多抖一次。清单在 connectionIncidents 里。
+=======
+// 数据源清单里没有了的连接（服务重启时清单暂时是空的）从去抖里忘掉（#1307）：再出现时当新的，跟打开页面时一样，第一次连上不响。
+>>>>>>> origin/main
 
 /** 同一个连接这么久之内的抖动只响一次。 */
 export const FLAP_WINDOW_MS = 10_000
@@ -42,8 +46,13 @@ export type FlapGate = {
   due(now: number): Announce[]
   /** 下一次要补报检查的时刻；没有待补报的是 null。 */
   nextAt(): number | null
+<<<<<<< HEAD
   /** 报过断开、还没报恢复的连接，按断开先后。 */
   lost(): LostConnection[]
+=======
+  /** 只留这些连接，别的忘掉（不报，也不再补报）。 */
+  retain(keys: ReadonlySet<string>): void
+>>>>>>> origin/main
 }
 
 /** 纯逻辑：不碰时钟、计时器和声音，时刻由调用方给。 */
@@ -78,11 +87,16 @@ export function createFlapGate(windowMs: number = FLAP_WINDOW_MS): FlapGate {
     due(now) {
       return [...entries].flatMap(([key, entry]) => settle(key, entry, now))
     },
+<<<<<<< HEAD
     lost() {
       return [...entries]
         .filter(([, entry]) => entry.announced === 'down')
         .map(([key, entry]) => ({ key, since: entry.at }))
         .sort((a, b) => a.since - b.since)
+=======
+    retain(keys) {
+      for (const key of entries.keys()) if (!keys.has(key)) entries.delete(key)
+>>>>>>> origin/main
     },
     nextAt() {
       let next: number | null = null
@@ -96,6 +110,7 @@ export function createFlapGate(windowMs: number = FLAP_WINDOW_MS): FlapGate {
   }
 }
 
+<<<<<<< HEAD
 /** 本机服务在断线清单里的键（数据源用自己的 id）。 */
 export const SERVICE_KEY = 'local-service'
 
@@ -111,6 +126,10 @@ export const connectionIncidents = createIncidentStore()
 
 const sameLost = (a: readonly LostConnection[], b: readonly LostConnection[]) =>
   a.length === b.length && a.every((item, index) => item.key === b[index].key && item.since === b[index].since)
+=======
+/** 本机服务在去抖里的键（数据源的键是数据源 id）。 */
+export const SERVICE_KEY = 'local-service'
+>>>>>>> origin/main
 
 /** 一个数据源的卡片灯换成连接的状态：绿灯是连上，黄、红是断开或出错，其余是中间态。 */
 function sourcePhase(source: DataSource, on: boolean, monitor: LocalServiceMonitor, link: ServiceLinkState): Phase {
@@ -126,6 +145,8 @@ export type ConnectionSoundDeps = {
   link?: { state(): ServiceLinkState; subscribe(listener: () => void): () => void }
   sources?: { list(): readonly DataSource[]; subscribe(listener: () => void): () => void }
   play?: (event: SoundEventId) => void
+  /** 去抖以后要报的每一条也交给它（页签上的断线灯，#2291）：同一份结果，不另算一遍。 */
+  onAnnounce?: (items: readonly Announce[]) => void
   now?: () => number
   windowMs?: number
   incidents?: IncidentStore
@@ -146,11 +167,11 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const announce = (items: Announce[]) => {
+    if (items.length) deps.onAnnounce?.(items)
     const events = new Set<SoundEventId>()
     for (const { key, phase } of items) {
-      if (key === SERVICE_KEY) {
-        if (phase === 'down') events.add('serviceDown')
-      } else events.add(phase === 'up' ? 'sourceUp' : 'sourceDown')
+      if (key === SERVICE_KEY) events.add(phase === 'up' ? 'serviceUp' : 'serviceDown')
+      else events.add(phase === 'up' ? 'sourceUp' : 'sourceDown')
     }
     for (const event of events) play(event)
     // 第一次连上不报，所以报出来的「连上」都是恢复。
@@ -180,8 +201,11 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
     const items = gate.observe(SERVICE_KEY, servicePhase, at)
     const opened = openSourceIds(controller.store.state.prefs.connections)
     const linkState = link.state()
-    for (const source of sources.list())
+    const listed = sources.list()
+    for (const source of listed)
       items.push(...gate.observe(source.id, sourcePhase(source, opened.includes(source.id), monitor, linkState), at))
+    // 清单里没有了的数据源（服务重启、清单暂时是空的）不再留着旧状态（#1307）。
+    gate.retain(new Set([SERVICE_KEY, ...listed.map((source) => source.id)]))
     announce(items)
     schedule()
   }

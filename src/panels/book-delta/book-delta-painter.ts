@@ -4,7 +4,7 @@ import { msg } from '@lingui/core/macro'
 import type { Text } from '../../i18n/text'
 import { bidBucket } from '../kit/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import type { QuantityUnits } from '../kit/quantity-format'
+import type { QuantityUnits } from '@katana-ui/react/quant/format'
 import {
   CHART_HEIGHT,
   HEAD_HEIGHT,

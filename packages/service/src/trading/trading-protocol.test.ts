@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { LIMIT_KINDS } from '@katanaview/execution'
-import { LIMIT_ACTION_NAMES, LIMIT_KIND_NAMES, TRADING_OPS } from '@katanaview/market/wire'
+import { LIMIT_ACTION_NAMES, LIMIT_KIND_NAMES, TRADING_OPS } from '@katanaview/market/wire/trading'
 import { cleanup, cid, snapshot, spy, start, T0, SIM1, total, trader } from './test-support.ts'
 
 afterEach(cleanup)
@@ -16,11 +16,14 @@ describe('锁上以后直接往服务发命令也被拒（0029 验收 1）', () 
     const { port } = await start()
     const t = await trader(port)
     expect(await t.lock(true)).toEqual({ ok: true })
-    const before = total(await snapshot(t.ui))
+    const before = total({ ...(await snapshot(t.ui)), intents: [], batches: [] })
     const submits = spy.calls.submit.length
     expect(await t.place(t.order('buy', '1'))).toMatchObject(LOCKED)
     expect(await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow() }))).toMatchObject(LOCKED)
-    expect(total(await snapshot(t.ui))).toBe(before)
+    // 台账里没有多出委托与成交；被拦的两张各记了一条被拒的意图（#1992，订单追踪要看到为什么没下）
+    const after = await snapshot(t.ui)
+    expect(total({ ...after, intents: [], batches: [] })).toBe(before)
+    expect(after.intents.map((intent) => intent.rulesHit)).toEqual([['locked'], ['locked']])
     expect(spy.calls.submit.length).toBe(submits)
     // 解锁以后同样的单就进去了：证明上面拒的是锁，不是别的
     expect(await t.lock(false)).toEqual({ ok: true })
@@ -51,6 +54,63 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
     expect(calls).toBe(1)
     await t.lock(true)
     expect(calls).toBe(2)
+  })
+})
+
+describe('急停（#1991 M1）', () => {
+  it('锁上交易、撤掉能撤的挂单、保护性止损留着，清单写明撤了什么、留着什么、剩下什么仓位', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.fill('buy', '1')
+    const stop = Math.round(t.last() * 0.9)
+    const profit = Math.round(t.last() * 1.1)
+    expect(
+      await t.cmd('protection.set', {
+        account: t.account,
+        instrument: SIM1,
+        takeProfit: String(profit),
+        stopLoss: String(stop),
+      }),
+    ).toMatchObject({ ok: true })
+    const resting = await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow() }))
+    expect(resting).toMatchObject({ ok: true })
+    expect(await t.working()).toHaveLength(3)
+
+    const result = (await t.cmd('risk.estop')) as {
+      ok: true
+      alreadyLocked: boolean
+      engineRequested: boolean
+      canceled: { type: string }[]
+      kept: { type: string }[]
+      positions: { qty: string; account: string }[]
+    }
+    expect(result).toMatchObject({ ok: true, alreadyLocked: false, engineRequested: false })
+    expect(result.canceled.map((order) => order.type).sort()).toEqual(['limit', 'limit'])
+    expect(result.kept.map((order) => order.type)).toEqual(['stop'])
+    expect(result.positions).toMatchObject([{ account: t.account, qty: '1' }])
+    // 台账里真的只剩止损；锁真的锁上了：开仓被拒，仓位还在
+    expect((await t.working()).map((row) => row.type)).toEqual(['stop'])
+    expect(await t.place(t.order('buy', '1'))).toMatchObject(LOCKED)
+    expect(await t.net()).toBeCloseTo(1)
+  })
+
+  it('已经锁着再急停：照样撤单，标明之前就锁着', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.lock(true)
+    expect(await t.cmd('risk.estop')).toMatchObject({
+      ok: true,
+      alreadyLocked: true,
+      canceled: [],
+      kept: [],
+      positions: [],
+    })
+  })
+
+  it('agent 角色急停被拒（只有人能停）', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await expect(t.agent.request('risk.estop', { cid: cid() })).rejects.toMatchObject({ code: 'forbidden' })
   })
 })
 
@@ -288,7 +348,10 @@ describe('四条订阅', () => {
         .filter((item) => item.kind === 'state')
         .map((item) => item.state)
     expect(states()[0]).toMatchObject({ locked: { locked: false }, storage: { state: 'ok' } })
-    expect(states()[0].venues).toEqual([{ id: 'replay', source: 'replay', amend: true, state: 'ready' }])
+    expect(states()[0].venues).toEqual([
+      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], state: 'ready' },
+      { id: 'paper', source: 'paper', amend: true, tifs: ['GTC'], state: 'ready' },
+    ])
     await t.lock(true)
     await watch.until(() => states().at(-1)?.locked.locked === true)
     expect(states().at(-1)?.locked).toEqual({ locked: true, at: T0, by: 'ui' })

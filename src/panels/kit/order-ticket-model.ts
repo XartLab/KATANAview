@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { textOf, type Text } from '../../i18n/text'
 import { msg, t } from '@lingui/core/macro'
-import type { OrderRequest } from '../../execution/client'
-import { D, parseDec, type Dec, type OrderType, type Side } from '@katanaview/ledger'
+import type { OrderRequest, Tif } from '../../execution/client'
+import { parseDec, type Dec, type OrderType, type Side } from '@katanaview/ledger'
 
 // 下单面板的纯函数（#253）：表单 → 下单请求。字段和订单类型照 TradingView 的下单面板（Order Ticket，2026-10-11 读自帮助中心
 // support/solutions/43000691889：市价、限价、止损、止损限价，数量默认 1，外汇 1000；止盈止损可以跟着入场单一起设）。
@@ -40,10 +40,14 @@ export type TicketDraft = {
   stopPrice: string
   takeProfit: string
   stopLoss: string
+  /** 有效期；不给是 GTC。只有限价带（市价、止损、止损限价网关都不收：条件单触发后按各自规则走，OKX 的条件单没有有效期入参）。 */
+  tif?: Tif
 }
 
 export const needsPrice = (type: OrderType) => type === 'limit' || type === 'stop_limit'
 export const needsStop = (type: OrderType) => type === 'stop' || type === 'stop_limit'
+/** 这种单有有效期可选（#1046）：只有直接挂在簿上的限价单；市价单立即成交，条件单触发前不在簿上、场所不收有效期（#1757 独立审 B1）。 */
+export const hasTif = (type: OrderType) => type === 'limit'
 
 /** 能不能随入场单带止盈止损：条件单（止损、止损限价）不带，照 TradingView（用户 2026-10-18 定，#387）。 */
 export const exitsAllowed = (type: OrderType) => type === 'market' || type === 'limit'
@@ -65,6 +69,7 @@ export function ticketRequest(account: string, instrument: string, draft: Ticket
     ...(needsStop(draft.type) ? { stopPrice: draft.stopPrice.trim() } : {}),
     ...(blank(draft.takeProfit) || !exitsAllowed(draft.type) ? {} : { takeProfit: draft.takeProfit.trim() }),
     ...(blank(draft.stopLoss) || !exitsAllowed(draft.type) ? {} : { stopLoss: draft.stopLoss.trim() }),
+    ...(draft.tif === undefined || draft.tif === 'GTC' || !hasTif(draft.type) ? {} : { tif: draft.tif }),
   }
 }
 
@@ -86,21 +91,6 @@ export function describeRequest(request: OrderRequest): string {
     .filter(Boolean)
     .join(t`，`)
   return t`${side} ${request.qty} · ${typeName(request.type)}${price}${bracket ? t`（${bracket}）` : ''}`
-}
-
-/** 价格、数量框边上的 − / +：按步长走一格（步长 0 按 1 走），空框从 base 起（base 不在格子上时第一下先对齐）；走到 0 或以下、框里不是数，回 null（按钮不动）。 */
-export function stepValue(value: string, base: string | null, step: string, direction: 1 | -1): string | null {
-  const from = parseDec(value.trim() === '' ? (base ?? '') : value.trim())
-  const size = parseDec(step)
-  if (!from || !size) return null
-  const unit = size.isZero() ? size.plus(1) : size
-  // 不在步长整数倍上的先对齐到格子上（往走的方向取整），再走
-  const snapped = from
-    .div(unit)
-    .integerValue(direction === 1 ? D.ROUND_CEIL : D.ROUND_FLOOR)
-    .times(unit)
-  const next = snapped.eq(from) ? snapped.plus(unit.times(direction)) : snapped
-  return next.gt(0) ? next.toFixed() : null
 }
 
 /** 这张单按什么价估：限价单与止损限价单用限价，止损单用触发价，市价单用最新价。 */

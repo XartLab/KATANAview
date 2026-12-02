@@ -102,8 +102,8 @@ export const RESOURCE_INFO: Record<Resource, ResourceInfo> = {
 
 export type Levels = Record<Resource, Level>
 
-export type AgentKind = 'openalice' | 'script' | 'other'
-export const AGENT_KINDS: readonly AgentKind[] = ['openalice', 'script', 'other']
+export type AgentKind = 'openalice' | 'script' | 'other' | 'builtin' | 'cli'
+export const AGENT_KINDS: readonly AgentKind[] = ['openalice', 'script', 'other', 'builtin', 'cli']
 export const AGENT_KIND_NAMES: Record<AgentKind, string> = {
   openalice: 'OpenAlice',
   get script() {
@@ -111,6 +111,13 @@ export const AGENT_KIND_NAMES: Record<AgentKind, string> = {
   },
   get other() {
     return t`其他`
+  },
+  get builtin() {
+    return t`自带助手`
+  },
+  get cli() {
+    // 经本机服务的 MCP 连上来的命令行 Agent（Claude Code、Codex 等），名字是 MCP 令牌名（#451，决策记录 0060）
+    return t`命令行 Agent`
   },
 }
 

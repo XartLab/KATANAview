@@ -10,28 +10,45 @@ const providerOf = (body: unknown): string | undefined =>
 
 type Listing = { vault?: unknown; connections?: unknown[] }
 
-export function composeConnectionAdmin(okx: ConnectionAdmin | undefined, qmt: ConnectionAdmin): ConnectionAdmin {
-  const pick = (provider: string | undefined): ConnectionAdmin | undefined => (provider === 'qmt' ? qmt : okx)
+export function composeConnectionAdmin(
+  okx: ConnectionAdmin | undefined,
+  qmt: ConnectionAdmin | undefined,
+  alpaca?: ConnectionAdmin,
+): ConnectionAdmin {
+  const pick = (provider: string | undefined): ConnectionAdmin | undefined =>
+    provider === 'qmt' ? qmt : provider === 'alpaca' ? alpaca : okx
   const missing = (): AdminReply => ({ status: 404, body: { error: 'not_found' } })
   const list = () => {
     const first = (okx?.list() ?? {}) as Listing
-    const second = qmt.list() as Listing
+    const second = (qmt?.list() ?? {}) as Listing
+    const third = (alpaca?.list() ?? {}) as Listing
     return {
       vault: first.vault ?? second.vault,
-      connections: [...(first.connections ?? []), ...(second.connections ?? [])],
+      connections: [...(first.connections ?? []), ...(second.connections ?? []), ...(third.connections ?? [])],
     }
   }
   return {
     list,
-    get: (id) => okx?.get(id) ?? qmt.get(id),
+    get: (id) => okx?.get(id) ?? qmt?.get(id) ?? alpaca?.get(id) ?? null,
     put: (id, body) => pick(providerOf(body))?.put(id, body) ?? Promise.resolve(missing()),
     async delete(id) {
       await okx?.delete(id)
-      await qmt.delete(id)
+      await qmt?.delete(id)
+      await alpaca?.delete(id)
       return { status: 200, body: list() }
     },
-    connect: (id) => (qmt.get(id) !== null ? qmt.connect(id) : (okx?.connect(id) ?? missing())),
-    disconnect: (id) => (qmt.get(id) !== null ? qmt.disconnect(id) : (okx?.disconnect(id) ?? missing())),
+    connect: (id) =>
+      qmt?.get(id) != null
+        ? qmt.connect(id)
+        : alpaca?.get(id) != null
+          ? alpaca.connect(id)
+          : (okx?.connect(id) ?? missing()),
+    disconnect: (id) =>
+      qmt?.get(id) != null
+        ? qmt.disconnect(id)
+        : alpaca?.get(id) != null
+          ? alpaca.disconnect(id)
+          : (okx?.disconnect(id) ?? missing()),
     validate: (body) => pick(providerOf(body))?.validate(body) ?? Promise.resolve(missing()),
   }
 }

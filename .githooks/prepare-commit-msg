@@ -1,0 +1,14 @@
+#!/bin/sh
+# DCO 自动签名（#2234）：提交说明里没有 `Signed-off-by:` 就按 `git commit -s` 的办法补一行（署名取 git var GIT_COMMITTER_IDENT，
+# 即 user.name / user.email，环境变量 GIT_COMMITTER_* 优先）。CI 的 DCO 检查（scripts/ci/check-dco.mjs）只看有没有这一行，
+# 漏签要改历史、强推，所以在提交时就补上。已有任何 Signed-off-by 就不动；没有署名（git 也提交不成）或说明是空的就不动，
+# 免得「只有一行签名」的说明躲过 git 的「空说明则中止」。随 `pnpm install` 的 prepare 装上（scripts/install-git-hooks.mjs）。
+msg_file=$1
+
+grep -q '^Signed-off-by: ' "$msg_file" && exit 0
+# 空说明（只有空行与 # 注释）不补；注释符按默认的 #。
+grep -v '^#' "$msg_file" | grep -q '[^[:space:]]' || exit 0
+ident=$(git var GIT_COMMITTER_IDENT 2>/dev/null) || exit 0
+# 去掉末尾的「时间戳 时区」
+ident=${ident% * *}
+exec git interpret-trailers --in-place --if-exists addIfDifferent --no-divider --trailer "Signed-off-by: $ident" "$msg_file"

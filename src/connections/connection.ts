@@ -39,6 +39,12 @@ export type ProviderInfo = {
   secrets: readonly SecretField[]
   /** 能选的环境，第一个是默认。 */
   envs: readonly ConnectionEnv[]
+  /**
+   * 读本机文件夹的提供方（本地通达信，#1616）：要填一个路径，路径交给本机服务校验并存着（tdx-local.ts），没有环境、没有账户的说法。
+   * 它不是本机服务里单独的数据源，而是 A 股数据源（ashare）能力路由里的一个候选：连接的状态看服务里这个路径现在能不能用，
+   * 数据怎么用在「连接 › A 股数据源」里选（品种目录、日K、分钟K 指过来才生效）。
+   */
+  localPath?: true
 }
 
 export const SECRET_FIELDS = ['apiKey', 'apiSecret', 'passphrase'] as const
@@ -52,6 +58,9 @@ const PROVIDERS: readonly ProviderInfo[] = [
   // QMT 通道（#1697）：两项都存保险箱——apiKey 位放桥地址、apiSecret 位放授权 token（线上字段名见 connection-vault.ts 的 payload）；
   // 界面先只开放 QMT 模拟账号（实盘沿用「实盘账户还没开放」，产品稿待定第 7 条）；服务端的管理接口两种都认。
   { id: 'qmt', secrets: ['apiKey', 'apiSecret'], envs: ['demo'] },
+  // 美股 Alpaca 行情（#1995）：Key ID 与 Secret，只读行情；现在只开放模拟盘（paper）的密钥，免费账户就有（Alpaca 没有下单，下单推迟）。
+  { id: 'alpaca', secrets: ['apiKey', 'apiSecret'], envs: ['demo'] },
+  { id: 'tdx-local', secrets: [], envs: ['live'], localPath: true },
 ]
 
 export function providerInfo(provider: string): ProviderInfo {
@@ -74,6 +83,14 @@ export const customSourceOf = (connection: Pick<Connection, 'provider' | 'fields
 /** 这个提供方的连接要不要 key（要的话才有账户与下单这两条通道）。 */
 export const needsSecrets = (provider: string): boolean => providerInfo(provider).secrets.length > 0
 
+/** 添加时要不要先填表：要密钥的，或者要填本机路径的（本地通达信）；别的免密钥提供方点一下卡片就连。 */
+export const needsForm = (provider: string): boolean =>
+  needsSecrets(provider) || providerInfo(provider).localPath === true
+
+/** 读本机文件夹的连接（本地通达信）：不供本机服务里的某个数据源，没有连接 / 断开，也不进开着的数据源。 */
+export const isLocalPathConnection = (connection: Pick<Connection, 'provider'>): boolean =>
+  providerInfo(connection.provider).localPath === true
+
 const PROVIDER_ID = /^[a-z][a-z0-9-]{0,31}$/
 const CONNECTION_ID = /^[a-z][a-z0-9-]{0,31}$/
 export const MAX_CONNECTIONS = 50
@@ -88,6 +105,10 @@ export function providerName(provider: string): string {
       return t`币安`
     case 'qmt':
       return 'QMT'
+    case 'alpaca':
+      return t`美股（Alpaca）`
+    case 'tdx-local':
+      return t`本地通达信`
     case CUSTOM_API:
       return t`自定义 API`
     default:
@@ -107,6 +128,8 @@ export const connectionEnvName = (provider: string, env: ConnectionEnv): string 
  */
 export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
   const name = label ?? providerName(provider)
+  // 读本机文件的连接：没有「公开行情」「实盘」这些说法，名字就是提供方的名字。
+  if (providerInfo(provider).localPath) return name
   if (!needsSecrets(provider)) {
     if (label !== undefined && !PROVIDERS.some((item) => item.id === provider)) return name
     return t({ message: `${name} 公开行情`, context: 'newdata' })
@@ -229,7 +252,11 @@ let lastIds: readonly string[] = []
 export function openSourceIds(connections: readonly Connection[]): readonly string[] {
   setConnectionGatedSources(new Set(connections.flatMap((item) => customSourceId(item) ?? [])))
   const ids = [
-    ...new Set(connections.filter((item) => item.on).map((item) => customSourceId(item) ?? sourceIdOf(item))),
+    ...new Set(
+      connections
+        .filter((item) => item.on && !isLocalPathConnection(item))
+        .map((item) => customSourceId(item) ?? sourceIdOf(item)),
+    ),
   ]
   if (ids.length === lastIds.length && ids.every((id, index) => id === lastIds[index])) return lastIds
   lastIds = ids

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The watchlist row that is open on the chart now takes its edge colour from the link group.** The bar on the left of that row follows the panel's link group (A, B, C or D) and is grey when the watchlist is not linked, so it no longer looks like group A when it is not."
+time: 2026-11-25T14:35:00Z

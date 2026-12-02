@@ -357,4 +357,20 @@ describe('成交箭头', () => {
     drawMain(ctx, frame(markers.primitive))
     expect(triangles(calls)).toBe(0)
   })
+
+  it('命中测试：箭头与文字那一块点得中，id 是 fill: 加标记 id；空处、没画的点不中', () => {
+    const markers = fillMarkersPrimitive()
+    markers.set([{ id: 'hit-me', time: 60_000 + 5_000, price: 100, side: 'buy', text: '买 0.5' }])
+    expect(markers.primitive.hitTest!(100, 100)).toBeNull() // 还没画过
+    const { ctx, calls } = recorder()
+    const view = frame(markers.primitive)
+    drawMain(ctx, view)
+    const tip = calls.find((call) => call.op === 'moveTo' && triangles(calls) > 0)!
+    const x = tip.args[0] as number
+    const y = tip.args[1] as number
+    // 买入箭头在最低价下方：尖在上、身子往下，取尖下面几像素
+    expect(markers.primitive.hitTest!(x, y + 5)).toEqual({ id: 'fill:hit-me', cursor: 'pointer' })
+    expect(markers.primitive.hitTest!(x + 50, y + 5)).toBeNull()
+    expect(markers.primitive.hitTest!(x, y - 30)).toBeNull()
+  })
 })

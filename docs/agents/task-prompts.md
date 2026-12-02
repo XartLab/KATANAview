@@ -3,7 +3,7 @@
 派给子代理的提示词，照下面几份改尖括号里的内容，不每次从头写（4D 的「描述」，见 [AGENTS.md](../../AGENTS.md#人机协作4d)）。
 这些模板来自 2026-10 派活时实际用过、交回来质量稳定的写法。共同的几段放在最后，每份都要带上。
 
-模型：写代码、修 bug、调研派 Sonnet；对齐表计数、文档同步、简单的合并冲突派 Haiku。
+模型（2026-11-21 用户定）：写代码、修 bug 派 Sonnet（high）；写规格、规划、终审派 Opus（medium）；调研派 Haiku（high）；评审只用 Sonnet 与 Opus，Haiku 不评审；不用最高推理档。
 
 ## 做一个功能
 
@@ -81,6 +81,8 @@
 - 分层只许往下依赖（.dependency-cruiser.cjs）；不保留兼容层；快捷键加进 src/hotkeys/hotkey-table.ts。
 - 无分号、单引号、行宽 120；改完 `pnpm exec vp check --fix`；Oxlint 零提示；React 写法照 AGENTS.md。
 - 外观照 src/ui，用 token。不加新依赖，除非现有的做不到并在 PR 里说明；版本选发布满两周的、写死。
+- 逐条过 docs/agents/invariants.md（不变量清单），碰到的在 PR 里写怎么守住的。
+- 不改枢纽文件，除非这张票就是改它的（AGENTS.md「枢纽文件串行」）；要改先停下报告。
 
 ## 门禁（照 AGENTS.md「门禁」：每个 PR 轻，整批合并前重）
 - 边改边跑：只跑改到的那块的单测（`pnpm exec vp test run <目录>`），或 `pnpm test:quick`。
@@ -101,6 +103,7 @@
 - 用户文档（docs/user/，中文）、对齐表（只改行、不提交 `pnpm parity:fix` 算出的统计，改完跑 `pnpm parity:check`）、CHANGELOG 片段（`pnpm changelog:new`，英文）。
 - 一次提交一件事；`feat:` / `fix:` / `test:` / `docs:` / `refactor:` 前缀 + 中文主题，主题和正文之间空一行；带 AI 署名行。
 - 推送不许 force push；PR 正文中文，写做了什么、取舍、测了什么、没测什么；做完整单写 `Closes #<N>`，只做一部分写 `Refs #<N>`。
+- PR 正文、issue 评论这类要 `-F body=@文件` 传的文本，写到自己工作副本的草稿目录（AGENTS.md「开工前」第 1 条那个目录，下面记作 `<草稿目录>`）下，文件名带 PR 或票号（如 `<草稿目录>/pr-1873-body.md`），不用 `/tmp` 下的通用文件名（多个 worker 同时写会互相覆盖）；PATCH 之后读回来，核对 `Closes #N` 是这张票。（2026-11-14 #1873 正文被 #1881 的覆盖，合并时会关错 issue。）
 - 不合并、不碰 main、不动别的工作副本。
 
 ## 遇到问题

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { OHLCV_INTERVAL_NS, type RecordOf } from '@katanaview/market/wire'
+import { OHLCV_INTERVAL_NS, type RecordOf } from '@katanaview/market/wire/standard/records'
 import {
   BUY_ABSENT,
   INDEX_FRAME_LEN,
@@ -244,6 +244,10 @@ describe('帧与索引', () => {
     const frame = frameOf(makeBars('ohlcv-1m', ID, T0, 5, 1) as RecordOf<'ohlcv-1m'>[])
     const index = { ...(decodeIndex(frame.subarray(0, INDEX_FRAME_LEN)) as FrameIndex), rows: 6 }
     expect(() => decodeFrame('ohlcv-1m', frame.subarray(INDEX_FRAME_LEN), index)).toThrow(/row count/)
+  })
+
+  it('0 行的覆盖帧（只有索引帧、数据帧是空的）解出 0 行，不去解压空字节', () => {
+    expect(decodeOf([]).rows).toBe(0)
   })
 
   it('周期表没被改动：1 分钟线是 60 秒', () => {

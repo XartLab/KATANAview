@@ -12,7 +12,7 @@ msgstr ""
 msgid "{0}：{sortHint}"
 msgstr "{0}: {sortHint}"
 
-#. placeholder {0}: hint(column.id)
+#. placeholder {0}: hint(column.id, symbols)
 #: src/panels/all-prices/AllPricesBody.tsx
 msgctxt "tooltip"
 msgid "{0}。点一下按这一列排序，再点一下反过来"
@@ -50,18 +50,14 @@ msgstr "All Prices menu"
 msgid "All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。"
 msgstr "All Prices needs the data source to total up trades per price over a period; it does not build them from candles."
 
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "Ask：主动买的量（打在卖价上）"
-msgstr "Ask: aggressive buy volume (hitting the ask)"
-
 #: src/panels/all-prices/spec.tsx
 msgctxt "tooltip"
 msgid "ATAS 叫 Price Scale：几个最小变动价位并成一档；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
 msgstr "ATAS calls this Price Scale: several ticks merged into one level; Auto (minimum) picks a level by price and the toolbar shows the chosen level. Choosing a level in the toolbar is easier"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "Bid：主动卖的量（打在买价上）"
-msgstr "Bid: aggressive sell volume (hitting the bid)"
+msgid "Delta = 主动买 − 主动卖，正数带 +。{unit}"
+msgstr "Delta = aggressive buy − aggressive sell; positive values carry a +. {unit}"
 
 #: src/panels/all-prices/all-prices-model.ts
 msgid "上周"
@@ -74,6 +70,22 @@ msgstr "Last month"
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "不支持"
 msgstr "Not supported"
+
+#: src/panels/all-prices/spec.tsx
+msgid "主动买"
+msgstr "Aggressive buy"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "主动买：这段时间在这一档打在卖价上的成交量（ATAS 叫 Ask），不是卖一的挂单量。{unit}"
+msgstr "Aggressive buy: volume traded at the ask in this level during the period (ATAS calls it Ask), not the resting ask size. {unit}"
+
+#: src/panels/all-prices/spec.tsx
+msgid "主动卖"
+msgstr "Aggressive sell"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "主动卖：这段时间在这一档打在买价上的成交量（ATAS 叫 Bid），不是买一的挂单量。{unit}"
+msgstr "Aggressive sell: volume traded at the bid in this level during the period (ATAS calls it Bid), not the resting bid size. {unit}"
 
 #: src/panels/all-prices/all-prices-model.ts
 #: src/panels/all-prices/spec.tsx
@@ -121,12 +133,8 @@ msgid "填写起止…"
 msgstr "Set start/end…"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "复制面板"
-msgstr "Clone panel"
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "导出 CSV"
-msgstr "Export CSV"
+msgid "导出 CSV…"
+msgstr "Export CSV…"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "待改"
@@ -137,8 +145,8 @@ msgid "成交量"
 msgstr "Volume"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "成交量：这段时间在这一档成交的量"
-msgstr "Volume: traded at this level over the period"
+msgid "成交量：这段时间在这一档成交的量，单位 {volumeUnit}"
+msgstr "Volume: traded in this level during the period, unit {volumeUnit}"
 
 #: src/panels/all-prices/spec.tsx
 msgctxt "tooltip"
@@ -153,10 +161,6 @@ msgstr "In the display time zone (Menu › Settings › Time zone), written as 2
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "换个时段试试。"
 msgstr "Try another period."
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "换品种…"
-msgstr "Change instrument…"
 
 #: src/panels/all-prices/spec.tsx
 msgid "排序"
@@ -280,6 +284,7 @@ msgid "设置"
 msgstr "Settings"
 
 #: src/panels/all-prices/AllPricesBody.tsx
+#: src/panels/all-prices/spec.tsx
 msgid "设置…"
 msgstr "Settings…"
 
@@ -306,10 +311,6 @@ msgstr "Pick an instrument to see its trades by price"
 #: src/panels/all-prices/spec.tsx
 msgid "配色"
 msgstr "Colors"
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "重置"
-msgstr "Reset"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "重试"

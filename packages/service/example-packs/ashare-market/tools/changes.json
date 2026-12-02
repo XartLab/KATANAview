@@ -1,0 +1,58 @@
+{
+  "title": "pack.ashare-market.ch.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["table"]
+    },
+    {
+      "id": "table",
+      "component": "Table",
+      "rows": {
+        "@call": "query",
+        "args": {
+          "dataset": "cn.changes",
+          "params": {
+            "date": {
+              "@path": "/tradeDate"
+            }
+          }
+        }
+      },
+      "link": "symbol",
+      "limit": 100,
+      "empty": "pack.ashare-market.ch.empty",
+      "columns": [
+        {
+          "key": "time",
+          "label": "pack.ashare-market.c.time",
+          "format": "clock"
+        },
+        {
+          "key": "name",
+          "label": "pack.ashare-market.c.name",
+          "format": "text"
+        },
+        {
+          "key": "type",
+          "label": "pack.ashare-market.c.type",
+          "format": "text",
+          "item": "badge",
+          "tones": {}
+        },
+        {
+          "key": "price",
+          "label": "pack.ashare-market.c.price",
+          "format": "price",
+          "signed": false
+        },
+        {
+          "key": "changePercent",
+          "label": "pack.ashare-market.c.change",
+          "format": "percent"
+        }
+      ]
+    }
+  ]
+}

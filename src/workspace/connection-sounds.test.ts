@@ -38,6 +38,7 @@ describe('去抖：同一个连接 10 秒内的抖动只报一次', () => {
     expect([...gate.observe('b', 'gone', 40_000), ...gate.observe('b', 'up', 40_001)]).toEqual([])
   })
 
+<<<<<<< HEAD
   it('断了的清单（断线横幅，#1803）：报过断开、还没报恢复的才算，跟声音同起同落', () => {
     const gate = createFlapGate()
     gate.observe('a', 'up', 0)
@@ -58,6 +59,21 @@ describe('去抖：同一个连接 10 秒内的抖动只报一次', () => {
     // 用户关掉了就忘掉。
     gate.observe('b', 'gone', 20_000)
     expect(gate.lost()).toEqual([])
+=======
+  // 「功能不在就会失败」：把 retain 改成什么都不做，这条立刻红（还记着报过的连上，再出现时断着就报断开；待补报的还会补报）。
+  it('retain：清单里没有了的连接忘掉，不补报；再出现时当新的（断着不报，连上是第一次）（#1307）', () => {
+    const gate = createFlapGate()
+    gate.observe('a', 'up', 0)
+    gate.observe('b', 'up', 0)
+    // b 断了又在窗口里恢复：本来窗口到了要补报一声连上。
+    expect(gate.observe('b', 'down', 1_000)).toEqual([{ key: 'b', phase: 'down' }])
+    expect(gate.observe('b', 'up', 2_000)).toEqual([])
+    gate.retain(new Set(['other']))
+    expect(gate.nextAt()).toBeNull()
+    expect(gate.due(30_000)).toEqual([])
+    expect(gate.observe('a', 'down', 30_000)).toEqual([])
+    expect(gate.observe('a', 'up', 50_000)).toEqual([])
+>>>>>>> origin/main
   })
 })
 
@@ -144,6 +160,11 @@ function fakeConnections() {
     },
     setService(next: LocalServiceState) {
       service = next
+      notify()
+    },
+    /** 服务重启时数据源清单暂时是空的（false），之后又报回来（true，连着的币安）。 */
+    setListed(present: boolean) {
+      listed = present ? [source] : []
       notify()
     },
   }
@@ -270,11 +291,17 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
     stop()
   })
 
+<<<<<<< HEAD
   it('断线横幅的状态：服务断了，服务与数据源都进清单；恢复后清空、恢复次数加一；用户关掉断着的数据源清空但不算恢复', async () => {
+=======
+  it('本机服务断开后恢复：先响紧急警告，再响一声确认（#1307）；关掉「本机服务连上」就只有断开那声', async () => {
+    const audio = countTones()
+>>>>>>> origin/main
     const {
       followConnectionSounds,
       createConsoleController,
       withServiceConnections,
+<<<<<<< HEAD
       createIncidentStore,
       SERVICE_KEY,
     } = await load()
@@ -297,6 +324,51 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
     expect(incidents.state.lost.map((item) => item.key)).toEqual(['service:binance'])
     controller.setConnection('service:binance', false)
     expect(incidents.state).toEqual({ lost: [], recoveries: 2 })
+=======
+      setSoundEvents,
+      decodeSoundEvents,
+    } = await load()
+    // 服务断了数据源卡片也变红，恢复时「数据源连上」也会响确认：先关掉它，下面的确认音只可能是「本机服务连上」。
+    setSoundEvents(decodeSoundEvents({ sourceUp: { on: false } }))
+    const net = fakeConnections()
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), net.deps)
+    net.setService({ status: 'disconnected', message: '本机服务已退出', wasConnected: true })
+    vi.advanceTimersByTime(30_000)
+    expect(audio.tones).toBe(9)
+    net.setService({ status: 'connected', version: '0.1.0', latencyMs: 5 })
+    vi.advanceTimersByTime(30_000)
+    expect(audio.tones).toBe(12)
+    // 关掉「本机服务连上」：再断再恢复，只有断开那声。
+    setSoundEvents(decodeSoundEvents({ sourceUp: { on: false }, serviceUp: { on: false } }))
+    net.setService({ status: 'disconnected', message: '本机服务已退出', wasConnected: true })
+    vi.advanceTimersByTime(30_000)
+    net.setService({ status: 'connected', version: '0.1.0', latencyMs: 5 })
+    vi.advanceTimersByTime(30_000)
+    expect(audio.tones).toBe(21)
+    stop()
+  })
+
+  it('服务重启、数据源清单暂时是空的：恢复时只响「本机服务连上」，清单报回来不再补一声数据源连上（#1307）', async () => {
+    const audio = countTones()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
+    const net = fakeConnections()
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), net.deps)
+    // 服务退出：服务与数据源一起断，紧急警告一声。
+    net.setService({ status: 'disconnected', message: '本机服务已退出', wasConnected: true })
+    net.setLink(false)
+    vi.advanceTimersByTime(30_000)
+    expect(audio.tones).toBe(9)
+    // 重启：清单先是空的，服务连上，确认一声。
+    net.setListed(false)
+    net.setService({ status: 'connected', version: '0.1.0', latencyMs: 5 })
+    net.setLink(true)
+    vi.advanceTimersByTime(30_000)
+    expect(audio.tones).toBe(12)
+    // 清单报回来、币安连着：去抖里早忘了它断过，当第一次连上，不响。
+    net.setListed(true)
+    vi.advanceTimersByTime(30_000)
+    expect(audio.tones).toBe(12)
+>>>>>>> origin/main
     stop()
   })
 

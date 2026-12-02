@@ -48,10 +48,13 @@ export type OkxPlaceParams = {
   attachAlgoOrds?: OkxAttachAlgo[]
 }
 
-/** 随单挂的止盈或止损：触发后市价（ordPx = -1，ADR 里定的，OKX 文档「-1 表示市价」，待核对）。 */
+/**
+ * 随单挂的止盈止损：触发后市价（ordPx = -1，ADR 里定的，OKX 文档「-1 表示市价」，待核对）。止盈、止损放在同一项里（OKX 把它挂成一对 OCO），
+ * 故意没有 sz：OKX 文档里 attachAlgoOrds[].sz 只给「分批止盈」用、总和要等于原委托量（2026-11-25 读自 OKX API v5 Place order 一节），
+ * 带了就把保护数量钉死在原委托量上，部分成交撤剩余后比持仓大（#2332）。
+ */
 export type OkxAttachAlgo = {
   attachAlgoClOrdId: string
-  sz: string
   tpTriggerPx?: string
   tpOrdPx?: '-1'
   slTriggerPx?: string
@@ -83,7 +86,17 @@ export type OkxAlgoParams = {
 export type OkxAlgoAck = { algoId: string; algoClOrdId: string }
 
 /** 按 algoClOrdId 查到的条件单（GET /trade/order-algo，对账用；state 取值 live、pause、partially_effective、effective、canceled、order_failed、partially_failed，来自 okx-api 的 AlgoOrderState）。 */
-export type OkxAlgoRaw = { algoId: string; algoClOrdId: string; state: string; instId: string }
+export type OkxAlgoRaw = {
+  algoId: string
+  algoClOrdId: string
+  state: string
+  instId: string
+  /**
+   * 触发的是止盈（tp）还是止损（sl）：OKX v5 文档 REST 字段表（order-algo）写着 "Actual trigger side, tp: take profit sl: stop loss"（2026-11-25 读）。
+   * 真实响应里随单挂的止盈止损触发后是否带它、没触发时是不是空串，待模拟盘核对。
+   */
+  actualSide?: string
+}
 
 export type OkxAck = { ordId: string; clOrdId: string }
 
@@ -114,8 +127,11 @@ export type OkxTradeRest = {
     newOrdPx?: string
     newSz?: string
   }): Promise<TradeOutcome<OkxAlgoAck>>
-  /** 按 algoClOrdId 查条件单；查不到是 null。对账用。 */
-  algoOrder(params: { algoClOrdId: string }): Promise<TradeOutcome<OkxAlgoRaw | null>>
+  /**
+   * 按 algoClOrdId 查条件单；查不到是 null。对账用。
+   * options.timeoutMs 只管这一次查询（不给就是通用的 DEFAULT_TIMEOUT_MS）；okx-api 的客户端不能按单次请求改超时，所以另用一个只超时不同的客户端发。
+   */
+  algoOrder(params: { algoClOrdId: string }, options?: { timeoutMs?: number }): Promise<TradeOutcome<OkxAlgoRaw | null>>
   /** 按 clOrdId 查单；交易所说没有这张单（51603）是 null。对账用。 */
   order(params: { instId: string; clOrdId: string }): Promise<TradeOutcome<OkxOrderRaw | null>>
 }
@@ -131,6 +147,17 @@ const isBody = (value: unknown): value is Body =>
 export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest {
   const { credentials } = options
   const client = new KatanaRestClient(...restClientArgs(options))
+  // 按超时分开的客户端（只有 algoOrder 的单次超时用）：同样的签名、请求头、代理，只有 timeout 不同；按数值缓存，数值只有一两种
+  const clientsByTimeout = new Map<number, KatanaRestClient>()
+  const clientFor = (timeoutMs: number | undefined): KatanaRestClient => {
+    if (timeoutMs === undefined) return client
+    let found = clientsByTimeout.get(timeoutMs)
+    if (!found) {
+      found = new KatanaRestClient(...restClientArgs({ ...options, timeoutMs }))
+      clientsByTimeout.set(timeoutMs, found)
+    }
+    return found
+  }
 
   /** okx-api 抛出的东西换成三种结果之一；原始错误对象（带请求头里的密钥）不往外传。 */
   function classify(error: unknown, credentials: OkxCredentials): TradeOutcome<never> {
@@ -202,9 +229,11 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
             (OkxAlgoAck & { sCode: string; sMsg: string })[]
           >,
       ),
-    algoOrder: async (params) => {
+    algoOrder: async (params, callOptions) => {
       try {
-        const rows = (await client.getAlgoOrderDetails(params as never)) as unknown as OkxAlgoRaw[]
+        const rows = (await clientFor(callOptions?.timeoutMs).getAlgoOrderDetails(
+          params as never,
+        )) as unknown as OkxAlgoRaw[]
         return { kind: 'ok', data: rows[0] ?? null }
       } catch (error) {
         const outcome = classify(error, credentials)

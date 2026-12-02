@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { lingui } from '@lingui/vite-plugin'
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite-plus'
 import { resolve } from 'node:path'
@@ -37,6 +38,8 @@ export default defineConfig({
   publicDir: '../../public',
   plugins: [
     react(),
+    // @katana-ui/react 的样式用 Tailwind（它的 ui.css）。
+    tailwindcss(),
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
     serviceHandoffPlugin(),

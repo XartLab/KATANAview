@@ -19,6 +19,9 @@ const plot = (page: Page) =>
     return hash
   })
 
+// 视口要够高：市场深度那一格要放得下上下对半分（每半 ≥ 分隔线最小高 160px，motion.tokens.json），900 高时那一格只有 300，拖到下边缘放不下、分不出成交带。
+test.use({ viewport: { width: 1600, height: 1200 } })
+
 test('J04 订单流盯盘', async ({ page, lane }) => {
   void lane
   test.setTimeout(120_000)
@@ -94,5 +97,78 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
     await expect(tape('SIM2USDT.P')).toBeVisible()
     await expect(heatmap('SIM2USDT.P')).toBeVisible()
     await expect(chart(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
+  })
+
+  await test.step('5. Smart Tape 顶上的速率与买方强弱写明统计口径，窗口跟着设置变（#1664）。', async () => {
+    const top = tape('SIM2USDT.P').locator('.kc-tape-status')
+    await expect(top).toContainText('笔/秒 · 10 秒滚动')
+    await expect(top).toContainText('主动买')
+    await expect(top).toContainText('按量 · 半衰期 10 秒')
+    await expect(top.locator('.kc-tape-speed')).toHaveAttribute('title', /最近 10 秒的成交笔数/)
+    await expect(top.locator('.kc-strength')).toHaveAttribute('title', /按成交量算，不是笔数.*半衰期 10 秒/)
+    // 设置里把两个窗口改了，文字跟着变。
+    await tape('SIM2USDT.P').locator('.kc-canvas-table').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '设置…' }).click()
+    await openSettingsTab(page, '速率与强弱')
+    await page.getByRole('spinbutton', { name: '速率的统计窗口' }).fill('5')
+    await page.getByRole('spinbutton', { name: '强弱的半衰期' }).fill('30')
+    await page.keyboard.press('Tab')
+    await expect(top).toContainText('笔/秒 · 5 秒滚动')
+    await expect(top).toContainText('按量 · 半衰期 30 秒')
+    await page.keyboard.press('Escape')
+  })
+
+  await test.step('6. 联动组有可见的组标记；换品种时同组的面板闪一次，不在这一组的不闪（#1647）。', async () => {
+    // 把成交带挪到联动组 B：工具条上的组标记是组字母加组颜色，成交带写 B，其余三块写 A。
+    await tape('SIM2USDT.P').getByRole('button', { name: '联动组 A' }).click()
+    await page.getByRole('menuitemcheckbox', { name: '联动组 B' }).click()
+    await expect(tape('SIM2USDT.P').getByRole('button', { name: '联动组 B' })).toBeVisible()
+    await expect(tape('SIM2USDT.P').locator('.kc-group-letter')).toHaveText('B')
+    await expect(depth('SIM2USDT.P').locator('.kc-group-letter')).toHaveText('A')
+    await expect(chart(page).locator('.kc-group-letter')).toHaveText('A')
+
+    // 记下每一次联动闪烁（CSS 动画开始）落在哪个面板上；点之前先等上一轮的闪烁退完，免得把旧的算进来。
+    await page.evaluate(() => {
+      const flashed: string[] = []
+      Object.assign(window, { flashed })
+      document.addEventListener(
+        'animationstart',
+        (event) => {
+          if (event.animationName !== 'kc-symbol-flash') return
+          const panel = (event.target as HTMLElement).closest('.kc-panel')
+          flashed.push(panel?.getAttribute('aria-label') ?? '?')
+        },
+        true,
+      )
+    })
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter(
+                (a) => a instanceof CSSAnimation && a.animationName === 'kc-symbol-flash' && a.playState === 'running',
+              ).length,
+        ),
+      )
+      .toBe(0)
+
+    await page
+      .getByRole('region', { name: /^自选/ })
+      .getByRole('row')
+      .filter({ hasText: 'SIM1USDT' })
+      .click()
+    await expect(depth('SIM1USDT.P')).toBeVisible()
+    await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
+    await expect(heatmap('SIM1USDT.P')).toBeVisible()
+    // 成交带不在这一组：品种没动，也没闪。
+    await expect(tape('SIM2USDT.P')).toBeVisible()
+    const flashed = () => page.evaluate(() => (window as unknown as { flashed: string[] }).flashed)
+    const names = await Promise.all(
+      [chart(page), depth('SIM1USDT.P'), heatmap('SIM1USDT.P')].map((panel) => panel.getAttribute('aria-label')),
+    )
+    await expect.poll(async () => [...(await flashed())].sort()).toEqual(names.map(String).sort())
+    expect((await flashed()).some((name) => name.startsWith('Smart Tape'))).toBe(false)
   })
 })

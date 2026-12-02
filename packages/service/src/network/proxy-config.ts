@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Message } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
 import { getProxyForUrl } from 'proxy-from-env'
 import { z } from 'zod'
 import { PROXY_PROTOCOLS } from '../protocol.ts'

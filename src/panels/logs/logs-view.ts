@@ -7,7 +7,7 @@ import type { DisplayZone } from '../../time/zone'
 import {
   LEVEL_NAMES,
   LOG_LEVELS,
-  LOG_SOURCES,
+  logSources,
   sourceDepth,
   sourceWithin,
   type LogEntry,
@@ -26,7 +26,7 @@ export const levelOptions = (): readonly (readonly [LogLevel, string])[] =>
 /** 来源筛选的选项：「全部来源」加整棵来源树，子来源前面缩进。选一个来源连它下面的子来源一起显示。 */
 export const sourceOptions = (): readonly (readonly [string, string])[] => [
   ['all', t`全部来源`],
-  ...LOG_SOURCES.map((source): readonly [string, string] => [
+  ...logSources().map((source): readonly [string, string] => [
     source.id,
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 来源树缩进用的全角空格
     `${'　'.repeat(sourceDepth(source.id))}${source.label}`,

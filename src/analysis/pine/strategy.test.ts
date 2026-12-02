@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
+import { loadPine } from '@katanaview/pine-wasm'
+import { describe, expect, it } from 'vite-plus/test'
+import { reportStats } from '../../panels/backtest/report-model'
+import { toBacktest } from './strategy'
+
+// 手算得出的策略：每 6 根（第 2 根收盘后）进多，第 5 根收盘后平；市价单在下一根开盘成交。
+// 开盘价 100 + i，收盘 = 开盘 + 0.5，一共 30 根（序号 0..29）。进场成交在 3、9、15、21、27，出场成交在 6、12、18、24；
+// 第 5 笔进场（序号 27，价 127）没等到出场（出场信号在最后一根 29，成交要到不存在的第 30 根）。
+// 所以：已平 4 笔，每笔 +3（数量 1、无手续费、无滑点），净盈亏 12；没平 1 笔，按最后收盘 129.5 估 +2.5；期末权益 1000 + 12 + 2.5。
+const SOURCE = [
+  '//@version=6',
+  'strategy("手算", overlay=true, initial_capital=1000)',
+  'if bar_index % 6 == 2',
+  '    strategy.entry("L", strategy.long)',
+  'if bar_index % 6 == 5',
+  '    strategy.close("L")',
+  '',
+].join('\n')
+
+const bars = new Float64Array(30 * 6)
+for (let index = 0; index < 30; index++)
+  bars.set([1.7e12 + index * 60_000, 100 + index, 101 + index, 99 + index, 100.5 + index, 10], index * 6)
+
+describe('Pine 策略回测', () => {
+  it('引擎的成交与权益对得上手算的数，并译成策略报告的形状', async () => {
+    const pine = await loadPine(readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url)))
+    const run = pine.run({ source: SOURCE, bars, intervalMs: 60_000, ticker: 'T', tick: 0.01 })
+    if (!run.ok || !run.strategy) throw new Error(JSON.stringify(run))
+    const { result, signals } = toBacktest(run.strategy)
+
+    expect(result.trades.filter((trade) => !trade.open)).toHaveLength(4)
+    expect(result.trades.filter((trade) => trade.open)).toHaveLength(1)
+    expect(result.trades.slice(0, 4).map((trade) => trade.pnl)).toEqual([3, 3, 3, 3])
+    expect(result.trades.slice(0, 4).map((trade) => trade.entryBar)).toEqual([3, 9, 15, 21])
+    expect(result.trades[4]).toMatchObject({ open: true, entryBar: 27, entryPrice: 127, exitBar: null, pnl: 2.5 })
+    expect(signals).toEqual(['L'])
+    expect(result.fills).toHaveLength(9)
+    expect(result.fills.map((fill) => fill.role).slice(0, 4)).toEqual(['entry', 'exit', 'entry', 'exit'])
+    expect(result.equity).toHaveLength(30)
+    expect(result.equity.at(-1)).toBeCloseTo(1014.5, 9)
+
+    // 报告读数（面板用的 reportStats）：4 笔已平，净盈亏 12，期末权益 1014.5。
+    const stats = reportStats(result.trades, result.equity, 1000)
+    expect(stats).toMatchObject({ count: 4, wins: 4, netProfit: 12, finalEquity: 1014.5 })
+    expect(stats.openPnl).toBeCloseTo(2.5, 9)
+  })
+})

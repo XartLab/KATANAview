@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { frameMs } from '@katanaview/market'
-import type { ReplayHistory } from '@katanaview/market/wire'
+import { frameMs } from '@katanaview/market/frames'
+import type { ReplayHistory } from '@katanaview/market/wire/protocol'
 import type { DisplayZone } from '../../time/zone'
 import { clockText, stepLabel } from './replay'
 

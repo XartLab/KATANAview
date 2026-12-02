@@ -56,6 +56,8 @@ function readsFor(controller: ConsoleController, agent: string): Set<string> {
 /** 追加在给 Agent 的回话里：为什么这次没有直接做。 */
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
 const FORCED = '（读过外部内容，刷新页面以前改动一律先问）'
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：给 Agent 的回话（协议文字）
+const UNATTENDED = '（无人值守的运行，改动一律先问）'
 
 /** 读被拒。写被拒返回 Refused，读没有地方放这个结果，所以抛。 */
 export class AgentDenied extends Error {
@@ -94,7 +96,8 @@ const outcome = (result: { ok: boolean; message?: string; id?: string }): Action
     : { ok: false, message: result.message ?? '' }
 
 export function createGate(controller: ConsoleController) {
-  function connect(raw: unknown): ConnectedAgent {
+  /** unattended：无人值守的运行（#1915 第五刀）：「允许」压成「先问」，运行结束前什么都不生效，人在待确认里接受才生效；只会更严，不会放宽。 */
+  function connect(raw: unknown, options: { unattended?: boolean } = {}): ConnectedAgent {
     const checked = checkIdentity(raw)
     if (typeof checked === 'string') throw new TypeError(checked)
     const identity: AgentIdentity = checked
@@ -151,16 +154,22 @@ export function createGate(controller: ConsoleController) {
       }
       if (!writeSpec) {
         const readSpec = spec as ReadSpec<unknown[], unknown>
-        const trust = typeof readSpec.trust === 'function' ? readSpec.trust(...args) : readSpec.trust
+        const trust = typeof readSpec.trust === 'function' ? readSpec.trust(ctx, ...args) : readSpec.trust
         // 调用就记，不等取到：结果可能是异步的，取没取到都不让它再直接改。
         if (trust.trust === 'external') externalRead.add(trust.source)
         return run(ctx, ...args)
       }
       const external = externalRead.size > 0 ? [...externalRead] : undefined
-      const level = external && decision.level === 'allow' ? 'ask' : decision.level
+      const level = (external || options.unattended) && decision.level === 'allow' ? 'ask' : decision.level
+      const why = `${external ? FORCED : ''}${options.unattended ? UNATTENDED : ''}`
 
-      const execute = () => {
-        return run(ctx, ...args) as { ok: boolean; message?: string; id?: string }
+      // 执行时同步抛错也当成没执行成交回去，下面每条路（试穿、待确认、直接执行）都照常记日志，异常不漏给 Agent（PR #2298 审查）。
+      const execute = (): { ok: boolean; message?: string; id?: string } => {
+        try {
+          return run(ctx, ...args) as { ok: boolean; message?: string; id?: string }
+        } catch (error) {
+          return { ok: false, message: error instanceof Error ? error.message : String(error) }
+        }
       }
       if (level === 'ask') {
         const only = target.workspaces?.length === 1 && !target.crossWorkspace ? target.workspaces[0] : null
@@ -178,7 +187,7 @@ export function createGate(controller: ConsoleController) {
               ok: true,
               status: 'trial',
               // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
-              message: `已经画在工作台上试穿，人点「接受」才存进工作区，点「还原」就回到原样${external ? FORCED : ''}`,
+              message: `已经画在工作台上试穿，人点「接受」才存进工作区，点「还原」就回到原样${why}`,
             } satisfies Tried
           }
         }
@@ -195,8 +204,17 @@ export function createGate(controller: ConsoleController) {
             ...(external ? { external } : {}),
             run: () => {
               const result = execute()
-              record(writeSpec.entry(...args), outcome(result), { approved: true })
-              return outcome(result)
+              const settle = (settled: { ok: boolean; message?: string; id?: string }) => {
+                record(writeSpec.entry(...args), outcome(settled), { approved: true })
+                return outcome(settled)
+              }
+              // 切工作区要先拿到锁，run 返回 Promise；结果到了再记日志（同下面直接执行的那条路）。
+              // 执行出错（Promise 被拒）也记一条「接受了、没执行成」，再把原因交回待确认（PR #2298 审查）。
+              return result instanceof Promise
+                ? result.then(settle, (error: unknown) =>
+                    settle({ ok: false, message: error instanceof Error ? error.message : String(error) }),
+                  )
+                : settle(result)
             },
           })
           if (!submitted.ok) {
@@ -212,17 +230,21 @@ export function createGate(controller: ConsoleController) {
             status: 'pending',
             id: submitted.id,
             // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
-            message: `已提交，等人在界面里确认后才会执行；用 pending() 看结果${external ? FORCED : ''}`,
+            message: `已提交，等人在界面里确认后才会执行；用 pending() 看结果${why}`,
           } satisfies Queued
         }
       }
       const result = execute()
-      // 下单提交是发给本机服务的命令（决策记录 0029），run 返回 Promise；回执到了再记日志
+      // 下单提交是发给本机服务的命令（决策记录 0029），run 返回 Promise；回执到了再记日志。
+      // 执行出错（Promise 被拒）跟先问那条一样：记一条没执行成，回给 Agent 一个结果，不把拒绝漏出去。
       if (result instanceof Promise) {
-        return result.then((settled: { ok: boolean; message?: string; id?: string }) => {
+        const settle = (settled: { ok: boolean; message?: string; id?: string }) => {
           record(writeSpec.entry(...args), outcome(settled))
           return settled
-        })
+        }
+        return result.then(settle, (error: unknown) =>
+          settle({ ok: false, message: error instanceof Error ? error.message : String(error) }),
+        )
       }
       record(writeSpec.entry(...args), outcome(result))
       return result

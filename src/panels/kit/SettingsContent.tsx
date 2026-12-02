@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { Account } from '@katanaview/ledger'
-import { rulesFor } from '@katanaview/market'
+import { rulesFor } from '@katanaview/market/rules'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { IconButton } from '../../ui/IconButton'
@@ -19,13 +19,7 @@ import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import { accountChoices } from './position-accounts'
 import { usePanelSource, useResolvedSymbol } from './resolve-symbol'
-import {
-  PANEL_OBJECT,
-  resetLayerParams,
-  type SettingsGroup,
-  type SettingsObject,
-  type SettingsTab,
-} from './settings-model'
+import { PANEL_OBJECT, type SettingsGroup, type SettingsObject, type SettingsTab } from './settings-model'
 import type { FieldSpec, LayerInput, LayerParams, PanelContext } from './types'
 
 // 设置栏的内容（#352）：一个图层的一页，或面板本体的一个页签。外壳（标题、对象菜单、页签、关闭）在 SettingsDock。
@@ -100,10 +94,13 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
     <div className="kc-settings-section" data-section={group.id}>
       <div className="kc-settings-section-head">
         <span className="k-label">{named ? group.name : ''}</span>
-        <button type="button" className="kc-section-reset" disabled={!overridden} onClick={reset}>
-          <RotateCcw />
-          {t`重置`}
-        </button>
+        {/* 只有一组的页签，「重置」就是底栏的「恢复默认」（#1832），不在页里再放一个；分了几组的才按组重置。 */}
+        {named && (
+          <button type="button" className="kc-section-reset" disabled={!overridden} onClick={reset}>
+            <RotateCcw />
+            {t`重置`}
+          </button>
+        )}
       </div>
       {fields.map((field) => (
         <FieldRow key={field.key} ctx={ctx} field={field} />
@@ -125,7 +122,6 @@ function LayerPage({ ctx, object, onRemoved }: { ctx: PanelContext; object: Sett
     else next[input.key] = value
     ctx.dispatch({ type: 'layer', id: layer.id, params: next })
   }
-  const kept = resetLayerParams(params, inputs)
   return (
     <>
       <div className="kc-settings-section">
@@ -147,18 +143,8 @@ function LayerPage({ ctx, object, onRemoved }: { ctx: PanelContext; object: Sett
       </div>
       <div className="kc-settings-section">
         <div className="kc-settings-section-head">
+          {/* 参数的重置就是底栏的「恢复默认」（settings-model 的 pageReset，#1832），不在页里再放一个。 */}
           <span className="k-label">{t`参数`}</span>
-          {typeof inputs !== 'string' && inputs.length > 0 && (
-            <button
-              type="button"
-              className="kc-section-reset"
-              disabled={Object.keys(params).length === Object.keys(kept).length}
-              onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, params: kept })}
-            >
-              <RotateCcw />
-              {t`重置`}
-            </button>
-          )}
         </div>
         {typeof inputs === 'string' ? (
           <PanelState tag={t`无参数`} title={inputs} />

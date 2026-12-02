@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { createHistoryCache, type HistoryCache, type HistoryStore } from '@katanaview/market'
-import type { HistoryCacheControl, HistoryCacheStatus, ServedFeed } from '@katanaview/market/wire'
+import { createHistoryCache, type HistoryCache, type HistoryStore } from '@katanaview/market/history-cache'
+import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
+import type { HistoryCacheStatus } from '@katanaview/market/wire/protocol'
+import type { ServedFeed } from '@katanaview/market/wire/source'
 import { ASHARE_SOURCE_ID } from '../exchanges/ashare/index.ts'
-import { createBackfill, scheduleAshareSettle, type Backfill } from './backfill.ts'
+import {
+  createBackfill,
+  scheduleAshareSettle,
+  type Backfill,
+  type BackfillReport,
+  type BackfillSource,
+} from './backfill.ts'
 import { createFeedBackfillSource, createWarehouseBarStore } from './bars-store.ts'
 import { openWarehouse, type Warehouse } from './warehouse.ts'
 
@@ -42,6 +50,8 @@ export type ServiceHistoryCache = {
   reconnected(source: string): void
   /** 回补（没有仓库或没开回补是 undefined）；等它开好。 */
   backfill: Promise<Backfill | undefined>
+  /** 这个来源（索引帧里记的 source）原来的取数口：数据状态的「重新取」用；没有这个来源是 undefined。 */
+  sourceOf(source: string): BackfillSource | undefined
   /** 停回补、放写入锁（进程退出时锁也会自己放，这个给测试与有序关闭用）。 */
   close(): Promise<void>
 }
@@ -50,6 +60,10 @@ export type ServiceHistoryCacheOptions = {
   /** 默认开：回补仓库里的缺口。 */
   backfill?: boolean
   now?: () => number
+  /** 回补有结果时（补了、没数据、跳过）：收件箱靠它收到「回补完成 / 失败」（#1915 第四刀）。 */
+  onBackfill?: (report: BackfillReport) => void
+  /** 清空本地历史时一并清的别处存档（衍生品存档，#1995）：跟仓库一起清，失败就让这次清空失败。 */
+  onClear?: () => Promise<void>
 }
 
 export function createServiceHistoryCache(
@@ -78,8 +92,10 @@ export function createServiceHistoryCache(
           sourceOf: (series) => (series.source ? createFeedBackfillSource(feeds, series.source) : undefined),
           now,
           log,
-          onReport: (report) =>
-            log?.(`仓库回补：补了 ${report.filled.length} 段，跳过 ${report.skipped.length} 个序列`),
+          onReport: (report) => {
+            log?.(`仓库回补：补了 ${report.filled.length} 段，跳过 ${report.skipped.length} 个序列`)
+            options.onBackfill?.(report)
+          },
         })
         stopAshare = scheduleAshareSettle(backfill, ASHARE_SOURCE_ID, now)
         backfill.trigger('startup')
@@ -132,6 +148,7 @@ export function createServiceHistoryCache(
     cache,
     warehouse: ready,
     backfill: ready.then(() => backfill),
+    sourceOf: (source) => createFeedBackfillSource(feeds, source),
     reconnected(source) {
       backfill?.trigger('reconnected', source)
     },
@@ -140,6 +157,7 @@ export function createServiceHistoryCache(
       async clear() {
         cache.clearMemory()
         await (await ready)?.clear()
+        await options.onClear?.()
         return status()
       },
     },

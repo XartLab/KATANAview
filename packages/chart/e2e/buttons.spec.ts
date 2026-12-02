@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './support'
+import { open, waitFrames, span, stable } from './support'
 
 // 图上的按钮（照 TradingView 的 Canvas › Buttons）：导航按钮（图下方居中：缩小、放大、向左滚、向右滚、重置）与窗格按钮
 // （每个副图右上角：上移、下移、折叠、最大化）。显示方式总是 / 悬停 / 隐藏。在 1.75 倍（用户屏幕）跑。
@@ -94,6 +94,7 @@ test.describe('导航按钮', () => {
     await expect(nav).toHaveCSS('opacity', '1')
     const frame = (await nav.boundingBox())!
     await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2, { steps: 5 })
+    // browser-practice-allow fixed-wait: 证明指针走进按钮组的过程中它 400 ms 内没有收起（负向断言），没有「没发生」的状态可等
     await page.waitForTimeout(400)
     await expect(nav).toHaveCSS('opacity', '1')
     // 点过按钮（按钮因此拿到焦点）之后指针走开，照样淡出：鼠标点出来的焦点不算「人在图上」。
@@ -117,28 +118,21 @@ test.describe('导航按钮', () => {
     const start = await logical(page)
     const width = (range: { from: number; to: number }) => range.to - range.from
     await page.getByRole('button', { name: 'Zoom in' }).click()
-    await page.waitForTimeout(700)
-    const zoomedIn = await logical(page)
-    expect(width(zoomedIn)).toBeLessThan(width(start) * 0.9)
+    await expect.poll(async () => width(await logical(page))).toBeLessThan(width(start) * 0.9)
     await page.getByRole('button', { name: 'Zoom out' }).click()
     await page.getByRole('button', { name: 'Zoom out' }).click()
-    await page.waitForTimeout(700)
-    const zoomedOut = await logical(page)
-    expect(width(zoomedOut)).toBeGreaterThan(width(start) * 1.1)
+    await expect.poll(async () => width(await logical(page))).toBeGreaterThan(width(start) * 1.1)
     await page.getByRole('button', { name: 'Reset chart view' }).click()
-    await page.waitForTimeout(900)
-    const reset = await logical(page)
+    const reset = await stable(page, () => logical(page))
     expect(reset.from).toBeCloseTo(start.from, 1)
     expect(reset.to).toBeCloseTo(start.to, 1)
     // 向左滚：看更早的（两边的序号都变小），滚的距离是可见宽度的四分之一；向右滚回来。
     await page.getByRole('button', { name: 'Scroll left' }).click()
-    await page.waitForTimeout(700)
-    const left = await logical(page)
+    const left = await stable(page, () => logical(page))
     expect(left.to).toBeLessThan(start.to)
     expect(start.to - left.to).toBeCloseTo(width(start) * 0.25, 0)
     await page.getByRole('button', { name: 'Scroll right' }).click()
-    await page.waitForTimeout(700)
-    const right = await logical(page)
+    const right = await stable(page, () => logical(page))
     expect(right.to).toBeCloseTo(start.to, 0)
   })
 })
@@ -209,40 +203,40 @@ test.describe('窗格按钮', () => {
     const rsi = before[1]
     expect(await pixelsOf(page, color, rsi.top, rsi.height)).toBeGreaterThan(20)
     await page.locator(pane('rsi')).getByRole('button', { name: 'Collapse pane' }).click()
-    await page.waitForTimeout(300)
+    await expect.poll(async () => (await panes(page))[1].height).toBe(28)
     const folded = await panes(page)
-    expect(folded[1].height).toBe(28)
     expect(folded[1].collapsed).toBe(true)
     expect(folded[0].height).toBeGreaterThan(before[0].height)
     expect(folded[2].height).toBeGreaterThan(before[2].height)
-    expect(await pixelsOf(page, color, folded[1].top, folded[1].height)).toBe(0)
+    await expect.poll(() => pixelsOf(page, color, folded[1].top, folded[1].height)).toBe(0)
     await page.locator(pane('rsi')).getByRole('button', { name: 'Expand pane' }).click()
-    await page.waitForTimeout(300)
+    await expect
+      .poll(async () => (await panes(page)).map((item) => item.height))
+      .toEqual(before.map((item) => item.height))
     const restored = await panes(page)
-    expect(restored.map((item) => item.height)).toEqual(before.map((item) => item.height))
-    expect(await pixelsOf(page, color, restored[1].top, restored[1].height)).toBeGreaterThan(20)
+    await expect.poll(() => pixelsOf(page, color, restored[1].top, restored[1].height)).toBeGreaterThan(20)
   })
 
   test('最大化：这一格占满，其余格（含主图）收成细条；还原后各格回到原来的高度', async ({ page }) => {
     await withPanes(page, { buttons: { pane: 'always' } })
     const before = await panes(page)
     await page.locator(pane('macd')).getByRole('button', { name: 'Maximize pane' }).click()
-    await page.waitForTimeout(300)
-    const maximized = await panes(page)
-    expect(maximized.map((item) => item.collapsed)).toEqual([true, true, false])
+    await expect.poll(async () => (await panes(page)).map((item) => item.collapsed)).toEqual([true, true, false])
+    const maximized = await stable(page, () => panes(page))
     expect(maximized[0].height).toBe(28)
     expect(maximized[1].height).toBe(28)
     expect(maximized[2].height).toBeGreaterThan(before[2].height * 2)
     expect(maximized[2].maximized).toBe(true)
     // 收起的格上，主图的 K 线不再画（主图的涨色像素没了）。
     const up = await page.evaluate(() => window.harness.chart!.options().colors.up)
-    expect(await pixelsOf(page, up, maximized[0].top, maximized[0].height)).toBe(0)
+    await expect.poll(() => pixelsOf(page, up, maximized[0].top, maximized[0].height)).toBe(0)
     await page.locator(pane('macd')).getByRole('button', { name: 'Restore pane' }).click()
-    await page.waitForTimeout(300)
+    await expect
+      .poll(async () => (await panes(page)).map((item) => item.height))
+      .toEqual(before.map((item) => item.height))
     const restored = await panes(page)
-    expect(restored.map((item) => item.height)).toEqual(before.map((item) => item.height))
     expect(restored.some((item) => item.collapsed)).toBe(false)
-    expect(await pixelsOf(page, up, restored[0].top, restored[0].height)).toBeGreaterThan(50)
+    await expect.poll(() => pixelsOf(page, up, restored[0].top, restored[0].height)).toBeGreaterThan(50)
   })
 
   test('最大化着时点别的格的「展开」：退出最大化并展开它，其余恢复；点最大化那格的折叠：退出并折叠它', async ({
@@ -252,13 +246,13 @@ test.describe('窗格按钮', () => {
     const before = await panes(page)
     await page.locator(pane('macd')).getByRole('button', { name: 'Maximize pane' }).click()
     await page.locator(pane('rsi')).getByRole('button', { name: 'Expand pane' }).click()
-    await page.waitForTimeout(300)
-    expect((await panes(page)).map((item) => item.height)).toEqual(before.map((item) => item.height))
+    await expect
+      .poll(async () => (await panes(page)).map((item) => item.height))
+      .toEqual(before.map((item) => item.height))
     await page.locator(pane('macd')).getByRole('button', { name: 'Maximize pane' }).click()
     await page.locator(pane('macd')).getByRole('button', { name: 'Collapse pane' }).click()
-    await page.waitForTimeout(300)
+    await expect.poll(async () => (await panes(page)).map((item) => item.collapsed)).toEqual([false, false, true])
     const folded = await panes(page)
-    expect(folded.map((item) => item.collapsed)).toEqual([false, false, true])
     expect(folded[2].maximized).toBe(false)
   })
 
@@ -272,7 +266,7 @@ test.describe('窗格按钮', () => {
       await page.mouse.down()
       await page.mouse.move(box.x + 200, y + 30, { steps: 5 })
       await page.mouse.up()
-      await page.waitForTimeout(100)
+      await waitFrames(page, 6)
     }
     const heights = async () => (await panes(page)).map((item) => item.height)
     const before = await heights()
@@ -280,7 +274,7 @@ test.describe('窗格按钮', () => {
     const moved = await heights()
     expect(moved[1]).toBeGreaterThan(before[1])
     await page.evaluate(() => window.harness.chart!.setPaneLayout({ collapsed: ['macd'], maximized: null }))
-    await page.waitForTimeout(100)
+    await waitFrames(page, 6)
     const folded = await heights()
     await drag(1)
     expect(await heights()).toEqual(folded)
@@ -300,13 +294,12 @@ test.describe('导航按钮：触屏与键盘焦点', () => {
     await page.touchscreen.tap(box.x + 200, box.y + 100)
     await expect(nav).toHaveCSS('opacity', '1')
     // 抬起后 1 秒还在（不是手指一抬就消失）。
+    // browser-practice-allow fixed-wait: 证明抬手后过了 1 秒按钮组还没收起（负向断言，淡出的延时是 3 秒的定时器），没有状态可等
     await page.waitForTimeout(1000)
     await expect(nav).toHaveCSS('opacity', '1')
     const before = await logical(page)
     await page.getByRole('button', { name: 'Zoom in' }).tap()
-    await page.waitForTimeout(700)
-    const after = await logical(page)
-    expect(after.to - after.from).toBeLessThan((before.to - before.from) * 0.9)
+    await expect.poll(async () => span(await logical(page))).toBeLessThan(span(before) * 0.9)
     await expect(nav).toHaveCSS('opacity', '0', { timeout: 6000 })
   })
 

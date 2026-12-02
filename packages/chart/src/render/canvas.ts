@@ -35,6 +35,19 @@ export function withAlpha(color: string, alpha: number): string {
   return color
 }
 
+/** 完全透明的颜色：transparent、alpha 为 0 的 rgba()、#rrggbb00、#rgb0。别的写法（含 hsl）一律当不透明。 */
+export function isTransparent(color: string): boolean {
+  const text = color.trim().toLowerCase()
+  if (text === 'transparent') return true
+  const rgba = text.match(/^rgba\(([^)]+)\)$/)
+  if (rgba) {
+    const alpha = rgba[1].split(',')[3]
+    return alpha !== undefined && Number(alpha.trim()) === 0
+  }
+  const hex = text.match(/^#(?:[0-9a-f]{3}([0-9a-f])|[0-9a-f]{6}([0-9a-f]{2}))$/)
+  return hex !== null && (hex[1] === '0' || hex[2] === '00')
+}
+
 /**
  * 图表背景的填充：给了 colors.backgroundEnd 就是从上到下（整张图的高）由 background 渐变到它，否则是纯色 background。
  * 渐变的坐标不随 translate 的横向平移变，主层与坐标轴都用它，上下接得上。

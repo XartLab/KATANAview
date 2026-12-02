@@ -7,10 +7,145 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/analysis/BriefBody.tsx
+#: src/panels/analysis/BriefSentence.tsx
+#: src/panels/analysis/CheckForm.tsx
+#: src/panels/analysis/NextDayBody.tsx
+msgctxt "原因之间的分隔符"
+msgid "；"
+msgstr ""
+
+#: src/panels/analysis/BriefSentence.tsx
+#: src/panels/analysis/CheckRow.tsx
+msgid "（改过）"
+msgstr ""
+
+#. placeholder {0}: draft.hidden.length
+#: src/panels/analysis/BriefBody.tsx
+msgid "{0} 句没显示"
+msgstr "{0} sentences not shown"
+
+#. placeholder {0}: hidden.length
+#: src/panels/analysis/NextDayBody.tsx
+msgid "{0} 条没收"
+msgstr ""
+
+#. placeholder {0}: drafts.length
+#. placeholder {1}: drafts[0].agent
+#: src/panels/analysis/NextDayBody.tsx
+msgid "{0} 条草稿 · {1} · 未生效"
+msgstr ""
+
+#. placeholder {0}: Math.min(...seconds)
+#: src/panels/analysis/tile-source.ts
+msgid "{0} 秒刷新"
+msgstr "refreshes every {0} s"
+
 #. placeholder {0}: tool.description
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "{0}。"
 msgstr "{0}."
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "{date} 收盘定稿（15:05）后判。"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "{date} 还没有稿"
+msgstr ""
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "{date} 还没有验证条件"
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "{name}（{unit}）"
+msgstr ""
+
+#: src/panels/analysis/ViewSwitch.tsx
+#: src/panels/analysis/ViewTool.tsx
+msgid "{name}（默认）"
+msgstr "{name} (default)"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "{table}的{label}{word} {slot}"
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "{table}里 {row} 的{label}{word} {slot}"
+msgstr ""
+
+#. placeholder {0}: item.text
+#. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
+#: src/panels/analysis/BriefBody.tsx
+#: src/panels/analysis/NextDayBody.tsx
+msgid "「{0}」：{1}"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "「{0}」还没接上"
+msgstr ""
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "「{name}」的区域降成了次级"
+msgstr "The region of “{name}” was demoted to secondary"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "「{name}」的原数"
+msgstr "Raw data of \"{name}\""
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "「{name}」的说明"
+msgstr "About \"{name}\""
+
+#: src/panels/analysis/ViewSwitch.tsx
+msgid "「{tool}」的画法"
+msgstr "Views for “{tool}”"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "Agent"
+msgstr "Agent"
+
+#. placeholder {0}: byAgent.hits
+#. placeholder {1}: byAgent.total
+#. placeholder {2}: byHand.hits
+#. placeholder {3}: byHand.total
+#: src/panels/analysis/NextDayBody.tsx
+msgid "Agent {0} / {1} · 手写 {2} / {3}"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "上一份稿退回了，理由：{text}。请照这个改了重写。"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "下载 .md"
+msgstr "Download .md"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "不低于"
+msgstr ""
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "不在"
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "不等于"
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "不高于"
+msgstr ""
+
+#: src/panels/analysis/tile-source.ts
+msgid "东方财富"
+msgstr "Eastmoney"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "事后 · 不计"
+msgstr ""
 
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/TradeDateTool.tsx
@@ -22,6 +157,27 @@ msgstr "Trade date"
 msgid "交易日回到最近一个"
 msgstr "Back to the latest trade date"
 
+#: src/panels/analysis/NextDayBody.tsx
+msgid "今天的验证"
+msgstr ""
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "今天的验证（前一交易日写）"
+msgstr ""
+
+#: src/panels/analysis/BoardTools.tsx
+msgctxt "tooltip"
+msgid "从组件库往看板里加一格"
+msgstr "Add a tile from the component library"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。"
+msgstr "Pick analysis tools from the component library, one per tile, or stack several in one tile as tabs."
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "低于"
+msgstr "Less than"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "保存"
 msgstr "Save"
@@ -30,6 +186,18 @@ msgstr "Save"
 msgid "全部"
 msgstr "All"
 
+#: src/panels/analysis/NextDayBody.tsx
+msgid "全部接受"
+msgstr ""
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "关掉页签「{name}」"
+msgstr "Close tab \"{name}\""
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "关闭组件库"
+msgstr "Close component library"
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "内置"
 msgstr "Built-in"
@@ -37,6 +205,14 @@ msgstr "Built-in"
 #: src/panels/analysis/TradeDateTool.tsx
 msgid "最近交易日"
 msgstr "Latest"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "写下"
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "写下即生效，跟 Agent 的条件一样在目标交易日收盘定稿后判；开盘后才写的不计战绩。"
+msgstr ""
 
 #: src/panels/analysis/spec.tsx
 msgid "分析"
@@ -50,10 +226,18 @@ msgstr "analysis panel"
 msgid "分析组件的数都由行情现算，没连接时不显示任何数字。"
 msgstr "Analysis panel numbers are computed live from quotes; with no connection no numbers are shown."
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "列"
+msgstr "Columns"
+
 #. placeholder {0}: myToolName(tool)
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
 msgstr "Delete \"{0}\"? Analysis widgets using it will stop at \"This custom tool has been deleted\"; pick another one on the tool bar."
+
+#: src/panels/analysis/BriefSentence.tsx
+msgid "删掉这一句"
+msgstr ""
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "删除"
@@ -67,6 +251,20 @@ msgstr "Delete custom tool"
 msgid "删除这份工具…"
 msgstr "Delete this tool…"
 
+#. placeholder {0}: entry.target
+#: src/panels/analysis/CheckRow.tsx
+msgid "判 {0}"
+msgstr ""
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "加页签到「{into}」"
+msgstr "Add a tab to \"{into}\""
+
+#: src/panels/analysis/RawToggle.tsx
+#: src/panels/analysis/spec.tsx
+msgid "原数"
+msgstr "Raw data"
+
 #: src/panels/analysis/spec.tsx
 msgctxt "tooltip"
 msgid "取 K 线的周期"
@@ -77,9 +275,27 @@ msgctxt "tooltip"
 msgid "取最近多少根 K 线来算"
 msgstr "How many of the latest candles to compute from"
 
+#: src/panels/analysis/BoardTile.tsx
+msgid "取数中"
+msgstr "Loading"
+
+#: src/panels/analysis/BriefBody.tsx
+#: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/analysis/brief-request.ts
+msgid "另用第二个代码块交 {next} 的明日验证（module 写 nextDay，tradeDate 写 {date}）；条件只能用这些按日存档的数据集：{judgeable}。"
+msgstr ""
+
+#: src/panels/analysis/brief-request.ts
+msgid "可以引的数据集与参数："
+msgstr ""
+
+#: src/panels/analysis/tile-source.ts
+msgid "同花顺"
+msgstr "Tonghuashun"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "名字"
@@ -90,14 +306,61 @@ msgstr "Name"
 msgid "周期"
 msgstr "Interval"
 
+#: src/panels/analysis/NextDayBody.tsx
+msgid "命中"
+msgstr ""
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "哪个连接给：还没有能给的连接"
+msgstr ""
+
+#: src/panels/analysis/spec.tsx
+msgid "回到视图"
+msgstr "Back to view"
+
+#: src/panels/analysis/RawToggle.tsx
+msgctxt "tooltip"
+msgid "回到视图"
+msgstr "Back to view"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "在"
+msgstr ""
+
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
 msgstr "Add instruments to this list in the Watchlist panel and they are computed here."
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "复制 Markdown"
+msgstr "Copy Markdown"
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "复制为我的工具"
 msgstr "Copy as my tool"
 
+#: src/panels/analysis/BoardBody.tsx
+msgid "存着的布局不是看板认得的写法。在工具条的「工具」里换成一份内置工具，或者重新从模板新建。"
+msgstr "The saved layout is not a valid board. Switch to a built-in tool from Tool in the toolbar, or create it again from a template."
+
+#: src/panels/analysis/BoardTools.tsx
+msgctxt "tooltip"
+msgid "完成布局"
+msgstr "Finish editing"
+
+#: src/panels/analysis/tile-source.ts
+msgid "官方接口"
+msgstr "official API"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "实际"
+msgstr "Actual"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "对"
+msgstr ""
+
+#: src/panels/analysis/AnalysisToolPicker.tsx
 #: src/panels/analysis/spec.tsx
 msgid "工具"
 msgstr "Tool"
@@ -115,6 +378,25 @@ msgstr "Tool parameters"
 msgid "工具定义"
 msgstr "Tool definition"
 
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "已在看板里"
+msgstr "On the board"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "已接受"
+msgstr "Accepted"
+
+#. placeholder {0}: formatMonthDayMinute(accepted.acceptedAt ?? accepted.receivedAt, zone)
+#. placeholder {1}: accepted.version ?? 1
+#. placeholder {2}: accepted.agent
+#: src/panels/analysis/BriefBody.tsx
+msgid "已接受 · {0} · 第 {1} 版 · {2}"
+msgstr ""
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "待核"
+msgstr ""
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgctxt "分析工具"
 msgid "我的"
@@ -124,6 +406,72 @@ msgstr "Mine"
 msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
 msgstr "Custom tools are stored in your personal preferences. They follow your account and belong to no workspace."
 
+#: src/panels/analysis/NextDayBody.tsx
+msgid "战绩"
+msgstr ""
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "手写"
+msgstr ""
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "手写一条"
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "手写一条明日验证"
+msgstr ""
+
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgid "扩展"
+msgstr "Extensions"
+
+#. placeholder {0}: renderProblem(fetch.summary.error, i18n)
+#: src/panels/analysis/BoardTile.tsx
+msgid "报错：{0}"
+msgstr "Error: {0}"
+
+#: src/panels/analysis/BoardTools.tsx
+msgctxt "tooltip"
+msgid "换位置、加页签、移除格子"
+msgstr "Move, add tabs, remove tiles"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "接受"
+msgstr "Accept"
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "接受所选"
+msgstr ""
+
+#: src/panels/analysis/tile-source.ts
+msgid "推送"
+msgstr "push"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "搜索工具"
+msgstr "Search tools"
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "搜索组件"
+msgstr "Search components"
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "搜索组件名或描述"
+msgstr "Search by name or description"
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "收盘后写下明天要验证的条件；第二天收盘定稿（15:05）后自动对着数据逐条判，开盘后才接受的不计战绩。"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "收盘定稿（15:05）以后可以让 Agent 写。稿里每句都带来源，要你接受才生效。"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "改"
+msgstr "Edit"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "改名与参数"
 msgstr "Rename and parameters"
@@ -132,13 +480,74 @@ msgstr "Rename and parameters"
 msgid "改名与参数…"
 msgstr "Rename and parameters…"
 
+#: src/panels/analysis/BriefBody.tsx
+msgid "改完了"
+msgstr ""
+
+#: src/panels/analysis/BriefSentence.tsx
+msgid "改这一句"
+msgstr ""
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "放大「{name}」"
+msgstr "Maximize \"{name}\""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "数据集"
+msgstr "Datasets"
+
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
 msgstr "Dataset {missing} is set to come from \"{name}\", which is not connected now or no longer provides this dataset. Connect it in the Connections window, or set it back to Auto under \"Dataset sources\"."
 
+#: src/panels/analysis/tile-source.ts
+msgid "新浪"
+msgstr "Sina"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "无法核对"
+msgstr ""
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "明天要验证的"
+msgstr ""
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "明天要验证的（{next}）"
+msgstr ""
+
+#: src/panels/analysis/spec.tsx
+msgid "显示"
+msgstr "Show"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "未接到数据"
+msgstr "No data"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "未连接"
+msgstr "Not connected"
+
+#: src/panels/analysis/BoardBody.tsx
+#: src/panels/analysis/BriefTile.tsx
+msgid "未连接 A 股数据源"
+msgstr "A-share data source not connected"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "未连接数据源"
+msgstr "Data source not connected"
+
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "本机服务的连接里没有这个数据集。"
 msgstr "No local service connection provides this dataset."
+
+#: src/panels/analysis/brief-request.ts
+msgid "条件只能用这些按日存档的数据集：{judgeable}。"
+msgstr ""
+
+#: src/panels/analysis/tile-source.ts
+msgid "来源"
+msgstr "Source"
 
 #: src/panels/analysis/spec.tsx
 msgid "板块"
@@ -153,13 +562,29 @@ msgstr "Sector: click a theme in a table to switch it for the whole group"
 msgid "根数"
 msgstr "Bar count"
 
+#: src/panels/analysis/tile-source.ts
+msgid "模拟行情"
+msgstr "Simulated feed"
+
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "正在载入分析组件"
 msgstr "Loading analysis panel"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "比较"
+msgstr "Comparison"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "Couldn't save"
+
+#: src/panels/analysis/ToolMenu.tsx
+msgid "没有匹配的工具"
+msgstr "No matching tools"
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "没有匹配的组件"
+msgstr "No matching components"
 
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "没有行情"
@@ -174,14 +599,111 @@ msgstr "No connection provides \"{0}\""
 msgid "没有连接提供数据集 {missing}"
 msgstr "No connection provides dataset {missing}"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "没有连接提供能事后核的 A 股数据集，写不了条件。"
+msgstr ""
+
+#: src/panels/analysis/BoardBody.tsx
+#: src/panels/analysis/BoardLibrary.tsx
+#: src/panels/analysis/BoardTools.tsx
+#: src/panels/analysis/spec.tsx
+msgid "添加组件"
+msgstr "Add component"
+
 #: src/panels/analysis/SectorTool.tsx
 #: src/panels/analysis/spec.tsx
 msgid "清除板块"
 msgstr "Clear sector"
 
+#: src/panels/analysis/BriefBody.tsx
+msgid "理由（可不写）"
+msgstr ""
+
+#: src/panels/analysis/brief-request.ts
+msgid "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
+msgstr ""
+
+#: src/panels/analysis/spec.tsx
+#: src/panels/analysis/ViewTool.tsx
+msgid "画法"
+msgstr "View"
+
+#: src/panels/analysis/ViewTool.tsx
+msgid "画法：这份工具没有别的画法"
+msgstr "View: this tool has no other views"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "目标交易日"
+msgstr ""
+
+#: src/panels/analysis/spec.tsx
+msgid "看原数"
+msgstr "Show raw data"
+
+#: src/panels/analysis/RawToggle.tsx
+msgctxt "tooltip"
+msgid "看取到的原始数据"
+msgstr "Show the raw data as fetched"
+
+#: src/panels/analysis/spec.tsx
+msgid "看板"
+msgstr "Board"
+
+#: src/panels/analysis/spec.tsx
+msgid "看板布局"
+msgstr "Board layout"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "看板的布局读不出来"
+msgstr "Cannot read the board layout"
+
+#: src/panels/analysis/BoardPages.tsx
+msgid "看板的页"
+msgstr "Board pages"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "看板里还没有组件"
+msgstr "No components on this board yet"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "移除「{name}」"
+msgstr "Remove \"{name}\""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "稿的状态"
+msgstr ""
+
+#: src/panels/analysis/BriefTile.tsx
+msgid "稿里的每个数都要从 A 股数据集里取；没连上时不写稿，也不判明日验证。"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "等 Agent"
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "等于"
+msgstr ""
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "组件库"
+msgstr "Component library"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "给「{name}」这一格加页签"
+msgstr "Add a tab to the \"{name}\" tile"
+
+#: src/panels/analysis/BoardTools.tsx
+msgid "编辑布局"
+msgstr "Edit layout"
+
 #: src/panels/analysis/SectorTool.tsx
 msgid "联动板块"
 msgstr "Sector"
+
+#: src/panels/analysis/tile-source.ts
+msgid "腾讯"
+msgstr "Tencent"
 
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
@@ -196,18 +718,123 @@ msgstr "Watchlist: widen the panel to pick one on the toolbar"
 msgid "自选列表「{0}」里还没有品种"
 msgstr "Watchlist \"{0}\" has no instruments yet"
 
+#: src/panels/analysis/BriefBody.tsx
+#: src/panels/analysis/NextDayBody.tsx
+msgid "草稿"
+msgstr ""
+
+#. placeholder {0}: draft.agent
+#: src/panels/analysis/BriefBody.tsx
+msgid "草稿 · {0} · 未生效"
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "行"
+msgstr "Rows"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "行（键）；那天只有一行时不填"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+#: src/panels/analysis/NextDayBody.tsx
+msgid "让 Agent 写"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "让 Agent 用这一天的数据写；稿里每句都带来源，要你接受才生效。"
+msgstr ""
+
+#: src/panels/analysis/brief-request.ts
+msgid "请写 {date} 的{name}，放进 KATANA 的 A 股看板。"
+msgstr ""
+
+#: src/panels/analysis/brief-request.ts
+msgid "请写 {next} 要验证的条件（明日验证，{date} 收盘后写），放进 KATANA 的 A 股看板。"
+msgstr ""
+
+#. placeholder {0}: formatMonthDayMinute(waitingAt, zone)
+#: src/panels/analysis/BriefBody.tsx
+msgid "请求放进了对话输入框 · {0}；在对话里发出，等稿回来点「放进看板」"
+msgstr ""
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "请求放进了对话输入框；在对话里发出，等条件回来点「放进看板」。"
+msgstr ""
+
+#. placeholder {0}: LOADING_TIMEOUT_MS / 1000
+#: src/panels/analysis/BoardTile.tsx
+msgid "超时：{0} 秒没有回应"
+msgstr "Timed out: no response in {0} s"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "返回为空"
+msgstr "Returned empty"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "还原「{name}」"
+msgstr "Restore \"{name}\""
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上"
+msgstr ""
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "还没接上的组件"
+msgstr ""
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "还没有：先复制一份内置工具"
 msgstr "None yet: copy a built-in tool first"
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "还没有明天要验证的条件。"
+msgstr ""
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "这一格的组件"
+msgstr "Components in this tile"
+
+#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "这一格要「{0}」，没有数据源提供"
+msgstr "This cell needs \"{0}\", which no data source provides"
 
 #. placeholder {0}: known.source
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
 msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the Connections window."
 
+#: src/panels/analysis/BriefBody.tsx
+#: src/panels/analysis/NextDayBody.tsx
+msgid "连接 Agent"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "连接 Agent 后让它写；稿里每句都带来源，要你接受才生效。"
+msgstr ""
+
 #: src/panels/analysis/AnalysisBody.tsx
+#: src/panels/analysis/BoardBody.tsx
+#: src/panels/analysis/BriefTile.tsx
 msgid "连接…"
 msgstr "Connections…"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "退回"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "退回并让它重写"
+msgstr ""
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "退回所选"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "退回的理由"
+msgstr ""
 
 #. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
 #: src/panels/analysis/AnalysisBody.tsx
@@ -222,3 +849,35 @@ msgstr "Select an instrument to see \"{0}\""
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "选择品种"
 msgstr "Select instrument"
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "通用"
+msgstr "General"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "重写"
+msgstr ""
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "重试"
+msgstr "Retry"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "错"
+msgstr ""
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "阈值"
+msgstr "Value"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "阈值：{sentence}"
+msgstr ""
+
+#: src/panels/analysis/tile-source.ts
+msgid "非官方 API"
+msgstr "unofficial API"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "高于"
+msgstr "Greater than"

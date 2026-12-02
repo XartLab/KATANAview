@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { ClipboardCheck } from 'lucide-react'
+<<<<<<< HEAD
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { PendingDialog } from '../panels/ledger-tables/PendingDialog'
 import type { ConsoleController } from '../workspace/store'
 import { announce } from './notice'
+=======
+import { useEffect, useState } from 'react'
+import { PendingDialog } from '../panels/ledger-tables/PendingDialog'
+import type { ConsoleController } from '../workspace/store'
+import { peekOpenPending, takeOpenPending } from './entry-request'
+>>>>>>> origin/main
 import { PendingQueueDialog } from './PendingQueueDialog'
 import { usePendingItems } from './use-pending-items'
 
@@ -14,6 +21,7 @@ import { usePendingItems } from './use-pending-items'
 // 提示只是「刚到」，带「查看」打开同一个窗；这个按钮一直挂着，提示收了也找得到。打开页面时已经在等的不弹。
 
 export function PendingQueue({ controller }: { controller: ConsoleController }) {
+<<<<<<< HEAD
   const pending = usePendingItems(controller).filter((item) => item.state === 'pending')
   const waiting = pending.length
   const [open, setOpen] = useState(false)
@@ -40,6 +48,16 @@ export function PendingQueue({ controller }: { controller: ConsoleController }) 
     const fresh = now.filter((id) => !known.has(id))
     if (fresh.length > 0) arrived(fresh)
   }, [ids])
+=======
+  const waiting = usePendingItems(controller).filter((item) => item.state === 'pending').length
+  // 从开屏页的交班清单点「待确认」进来：对话框一开始就是开的；请求在挂上以后取走（entry-request.ts，#2353）。
+  const [open, setOpen] = useState(peekOpenPending)
+  const [batches, setBatches] = useState(false)
+  const { t } = useLingui()
+  useEffect(() => {
+    takeOpenPending()
+  }, [])
+>>>>>>> origin/main
   return (
     <>
       {waiting > 0 && (

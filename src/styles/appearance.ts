@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react'
 
-// 外观：主题、涨跌颜色与「减少透明度」。主题只换根节点上的 data-theme，颜色、圆角、玻璃都是 CSS 变量（design/tokens.json 生成的 tokens.css），
+// 外观：主题、涨跌颜色与「减少透明度」。主题只换根节点上的 data-theme，颜色、圆角、玻璃都是 CSS 变量（@katana-ui/tokens 的 tokens.json 生成的 tokens.css），
 // 组件、画布的元素都不重建。画在画布上的面板读不到变量的变化，订阅 useThemeRevision()，变了再读一遍、applyOptions / 重发画法参数。
 // 出处（2026-10-17 读取）：Apple「Adopting Liquid Glass」说「减少透明度」「增强对比」下玻璃要退化
 // https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass ；
 // 浏览器的 prefers-reduced-transparency 是 CSS Media Queries Level 5 的媒体特性，跟系统的「降低透明度」，所以我们两处都认：系统的或设置里的开关，任一开着就实色。
-// 用户 2026-10-17 定的：冷灰中性暗色，结合 Apple 新设计标准；默认主题等用户定，这一版仍是 Console。
+// 用户 2026-10-17 定的：冷灰中性暗色，结合 Apple 新设计标准；默认主题 2026-11-11 用户定为 Graphite。
 
 export const THEMES = [
   ['console', 'Console'],
   ['graphite', 'Graphite'],
 ] as const satisfies readonly (readonly [string, string])[]
 export type Theme = (typeof THEMES)[number][0]
-export const DEFAULT_THEME: Theme = 'console'
+// 默认主题是 Graphite（#1775，用户 2026-11-11：「不要现在黄色」「石墨没问题」）；Console 留着，设置里能切回去。
+export const DEFAULT_THEME: Theme = 'graphite'
 
 export const isTheme = (value: unknown): value is Theme => THEMES.some(([id]) => id === value)
 
@@ -27,11 +28,19 @@ export const DEFAULT_UPDOWN: UpDown = 'intl'
 export const isUpDown = (value: unknown): value is UpDown => UPDOWNS.some((id) => id === value)
 
 /** 外观偏好：跟账户走（个人偏好），所有工作区和标签页共用。 */
-export type Appearance = { theme: Theme; updown: UpDown; reduceTransparency: boolean }
+export type Appearance = {
+  theme: Theme
+  updown: UpDown
+  reduceTransparency: boolean
+  /** 扩展包登记的配色（#2058）：`<包 id>/<配色 id>`；null 是没用。包卸载了、配色不在了就不套，界面回主题本身的颜色。 */
+  palette: string | null
+}
+const PALETTE_KEY = /^[a-z][a-z0-9-]{1,63}\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: DEFAULT_THEME,
   updown: DEFAULT_UPDOWN,
   reduceTransparency: false,
+  palette: null,
 }
 
 /** 从存储读回来的外观：不认识的主题、涨跌约定用默认的，开关只认 true。 */
@@ -41,11 +50,15 @@ export function decodeAppearance(value: unknown): Appearance {
     theme: isTheme(raw.theme) ? raw.theme : DEFAULT_THEME,
     updown: isUpDown(raw.updown) ? raw.updown : DEFAULT_UPDOWN,
     reduceTransparency: raw.reduceTransparency === true,
+    palette: typeof raw.palette === 'string' && PALETTE_KEY.test(raw.palette) ? raw.palette : null,
   }
 }
 
 export const sameAppearance = (a: Appearance, b: Appearance) =>
-  a.theme === b.theme && a.updown === b.updown && a.reduceTransparency === b.reduceTransparency
+  a.theme === b.theme &&
+  a.updown === b.updown &&
+  a.reduceTransparency === b.reduceTransparency &&
+  a.palette === b.palette
 
 let revision = 0
 const listeners = new Set<() => void>()
@@ -67,7 +80,9 @@ export const useThemeRevision = (): number =>
  * 系统要求减少透明度（osReduces）或设置里开了，都算。套完通知订阅了 useThemeRevision 的组件。
  */
 export function applyAppearance(root: HTMLElement, appearance: Appearance, osReduces: boolean): void {
+  last = { root, appearance, osReduces }
   root.dataset.theme = appearance.theme
+  applyPalette(root, appearance.palette)
   root.dataset.updown = appearance.updown
   if (appearance.reduceTransparency || osReduces) root.dataset.transparency = 'reduced'
   else delete root.dataset.transparency
@@ -77,4 +92,47 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   if (ground && meta) meta.setAttribute('content', ground)
   revision += 1
   for (const listener of listeners) listener()
+}
+
+// 扩展包登记的配色（#2058，决策记录 0055）：一套 token（名字→颜色），盖在当前主题上：每个 token 写成根节点上的 CSS 变量（--<名字>），
+// 所以读变量的 CSS 与画布面板都跟着换；不带 CSS 文本，值在服务端装载时已查过不含 url(、@import、分号与花括号（packs/categories/palettes.ts）。
+export type PackPalette = {
+  key: string
+  name: string
+  pack: string
+  mode: 'dark' | 'light'
+  tokens: Readonly<Record<string, string>>
+}
+let palettes: ReadonlyMap<string, PackPalette> = new Map()
+let written: string[] = []
+let last: { root: HTMLElement; appearance: Appearance; osReduces: boolean } | null = null
+
+export const packPalettes = (): readonly PackPalette[] => [...palettes.values()]
+
+const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+const KEYWORD = /^[a-z]{3,30}$/i
+const COLOR_FUNCTION = /^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\(\s*[0-9a-z.%+\-\s,/]*\)$/i
+/** 颜色白名单（跟服务端 packs/categories/palettes.ts 同一份判断）：写不出 image-set(、url(、var()，配色取不了外部资源（0037，#2087 审阅 1）。 */
+export const isSafeColor = (value: string): boolean =>
+  HEX.test(value) || KEYWORD.test(value) || (COLOR_FUNCTION.test(value) && value.length <= 80)
+const SAFE_TOKEN_NAME = /^[a-z][a-z0-9-]*$/
+
+function applyPalette(root: HTMLElement, key: string | null): void {
+  for (const name of written) root.style.removeProperty(name)
+  written = []
+  root.style.removeProperty('color-scheme')
+  const palette = key === null ? undefined : palettes.get(key)
+  if (!palette) return
+  for (const [name, value] of Object.entries(palette.tokens)) {
+    if (!SAFE_TOKEN_NAME.test(name) || !isSafeColor(value)) continue
+    root.style.setProperty(`--${name}`, value)
+    written.push(`--${name}`)
+  }
+  root.style.colorScheme = palette.mode
+}
+
+/** 换扩展登记的配色清单（装、卸载、热重载时）；正在用的那套没了就自然不套。套完通知读变量画画的组件重读。 */
+export function setPackPalettes(next: readonly PackPalette[]): void {
+  palettes = new Map(next.map((palette) => [palette.key, palette]))
+  if (last) applyAppearance(last.root, last.appearance, last.osReduces)
 }

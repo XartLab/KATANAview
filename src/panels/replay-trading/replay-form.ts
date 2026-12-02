@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReplayAccountInput } from '@katanaview/market/wire'
+import type { ReplayAccountInput } from '@katanaview/market/wire/trading'
 import { D } from '@katanaview/ledger'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import type { Settings } from '../kit/types'
 import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import type { DisplayZone } from '../../time/zone'

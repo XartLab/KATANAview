@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Context2D } from '../kit/paint-protocol'
-import { formatQuantity, type SizeFormat } from '../kit/quantity-format'
+import { formatQuantity, type SizeFormat } from '@katana-ui/react/quant/format'
 import { agoText, bpsText, type FlowRow, type FlowSection } from './tl-model'
 
 // 成交与强平一段的画法：Canvas2D，最新的在最上面。照 OpenMarket 的 Trade & Liquidations（2026-10-09 读自其用户指南）：

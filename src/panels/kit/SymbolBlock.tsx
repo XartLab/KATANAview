@@ -1,34 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Popover, PopoverAnchor, PopoverContent, useHoverOpen } from '@katana-ui/react'
+import { ChangeText } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { translateText } from '../../i18n/translate-message'
 import { openSourceIds } from '../../connections/connection'
-import { Popover } from '@base-ui/react/popover'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'lucide-react'
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
-  QUICK_TOKENS,
-  TOKEN_LEGEND,
+  CN_VENUES,
   categoryName,
   emptyFilter,
-  parseSymbolQuery,
   parseSymbolRef,
   productName,
-  searchInstruments,
   venueById,
-  type AssetRow,
   type Category,
-} from '@katanaview/market'
-import { AssetIcon, assetName } from '../../ui/AssetIcon'
+  type CnSegment,
+} from '@katanaview/market/catalog'
+import { QUICK_TOKENS, TOKEN_LEGEND, parseSymbolQuery } from '@katanaview/market/query'
+import { searchInstruments, type AssetRow } from '@katanaview/market/instruments'
+import { AssetIcon, rowName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { useBadges } from '../../ui/use-badge-names'
 import { loadDirectory, useDirectory } from '../../connections/data-sources'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { Button } from '../../ui/Button'
+import { CnSegmentNav } from './CnSegmentNav'
+import { listRecentSymbols } from './recent-symbols'
+import { searchMarket } from './search-market'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
+import { symbolCode, symbolTip } from './symbol-identity'
 import { DirectoryFailures } from './DirectoryFailures'
 import type { PanelContext } from './types'
 
@@ -37,8 +41,17 @@ import type { PanelContext } from './types'
 
 export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const [open, setOpen] = useState(false)
+  // 悬停 200ms 开、离开 150ms 收（OpenMarket tb-symbol 的实测值，原 Base UI 的 delay / closeDelay 沿用）；点击不开浮层，直接开完整搜索。
+  const { open, onOpenChange, hover } = useHoverOpen({ openDelay: 200, closeDelay: 150 })
   const symbol = ctx.instance.symbol
+  // 品种换了，品种块闪一次（#1647）：联动组里点一下自选，哪些面板跟着换了一眼看得出；不在这一组的面板不换，也就不闪。
+  // 换一次加一，浮层的 key 跟着变，动画重新开始；首次渲染不闪。
+  const [shownSymbol, setShownSymbol] = useState(symbol)
+  const [flash, setFlash] = useState(0)
+  if (symbol !== shownSymbol) {
+    setShownSymbol(symbol)
+    if (symbol !== null) setFlash((count) => count + 1)
+  }
   const ref = symbol ? parseSymbolRef(symbol) : null
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
@@ -49,45 +62,47 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
     .map((item) => item.text)
     .join(t`，`)
   const openSearch = (query?: string) => {
-    setOpen(false)
+    onOpenChange(false)
     ctx.openDialog({ type: 'instruments', ...(query?.trim() ? { query: query.trim() } : {}) })
   }
-  // 点击不交给 Popover（它会把悬停打开的浮层切成「点击打开」并停掉悬停），直接开完整搜索。
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(next, details) => {
-        if (details.reason !== 'trigger-press') setOpen(next)
-      }}
-    >
-      <Popover.Trigger
-        openOnHover
-        delay={200}
-        closeDelay={150}
-        className="kc-symbol-block"
-        aria-label={symbol ? (badgeNames ? t`品种：${symbol}（${badgeNames}）` : t`品种：${symbol}`) : t`选择品种`}
-        onPointerDown={(event) => event.preventBaseUIHandler()}
-        onMouseDown={(event) => event.preventBaseUIHandler()}
-        onClick={(event) => {
-          event.preventBaseUIHandler()
-          openSearch()
-        }}
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverAnchor asChild>
+        <button
+          type="button"
+          className="kc-symbol-block"
+          title={symbol ? symbolTip(symbol, instrument) : undefined}
+          aria-label={symbol ? (badgeNames ? t`品种：${symbol}（${badgeNames}）` : t`品种：${symbol}`) : t`选择品种`}
+          onPointerEnter={hover.onPointerEnter}
+          onPointerLeave={hover.onPointerLeave}
+          onClick={() => openSearch()}
+        >
+          {flash > 0 && (
+            <span key={flash} className="kc-symbol-flash" data-group={ctx.instance.group ?? ''} aria-hidden="true" />
+          )}
+          {/* 没选品种只写「选择品种」一行：小字写「未连接」会跟右上角的「已连接本机服务」打架（#352 评审）；交易所不知道时也不放「—」。 */}
+          {ref?.venue?.name && <span className="kc-symbol-block-venue">{translateText(ref.venue.name)}</span>}
+          <span className="kc-symbol-block-code">
+            {symbol ? symbolCode(symbol) : t`选择品种`}
+            <Badges instrument={instrument} />
+          </span>
+        </button>
+      </PopoverAnchor>
+      <PopoverContent
+        variant="bare"
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className="kc-qs"
+        aria-label={t`快速换品种`}
+        {...hover}
+        // 悬停打开时不抢页面上正在用的焦点。
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
       >
-        {/* 没选品种只写「选择品种」一行：小字写「未连接」会跟右上角的「已连接本机服务」打架（#352 评审）；交易所不知道时也不放「—」。 */}
-        {ref?.venue?.name && <span className="kc-symbol-block-venue">{translateText(ref.venue.name)}</span>}
-        <span className="kc-symbol-block-code">
-          {ref?.code ?? t`选择品种`}
-          <Badges instrument={instrument} />
-        </span>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-          <Popover.Popup className="kc-qs" aria-label={t`快速换品种`}>
-            <QuickSymbolSearch ctx={ctx} onSearch={openSearch} onPicked={() => setOpen(false)} />
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+        <QuickSymbolSearch ctx={ctx} onSearch={openSearch} onPicked={() => onOpenChange(false)} />
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -104,10 +119,29 @@ function QuickSymbolSearch({
   const [query, setQuery] = useState('')
   const [legend, setLegend] = useState(false)
   const [category, setCategory] = useState<Category>('all')
+  // A 股语境（search-market.ts）：筷子与分类换成沪 / 深 / 北 / 指数 / ETF；点「其他市场」换回通用的。
+  const [segment, setSegment] = useState<CnSegment | null>(null)
+  const [leftCn, setLeftCn] = useState(false)
+  const cn = searchMarket(ctx.instance.symbol, ctx.market) === 'cn' && !leftCn
+  const searchInput = useRef<HTMLInputElement>(null)
+  // 离开 A 股语境时按钮会被换掉，焦点还给搜索框，Enter 才选得中第一行。
+  const leaveCn = () => {
+    setLeftCn(true)
+    searchInput.current?.focus()
+  }
   const [expanded, setExpanded] = useState<string | null>(null)
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
+  const recentRefs = useSelector(host.store, (state) => state.prefs.recentSymbols)
+  const recents = useMemo(
+    () =>
+      listRecentSymbols(
+        recentRefs,
+        directory?.status === 'ready' ? new Set(directory.instruments.map((item) => item.ref)) : null,
+      ),
+    [directory, recentRefs],
+  )
   const rows = useMemo(
     () =>
       directory?.status === 'ready'
@@ -115,11 +149,11 @@ function QuickSymbolSearch({
             directory.instruments,
             directory.quotes,
             parseSymbolQuery(query),
-            { ...emptyFilter(), category },
+            cn ? { ...emptyFilter(), venues: [...CN_VENUES], segment } : { ...emptyFilter(), category },
             8,
           )
         : [],
-    [directory, query, category],
+    [directory, query, category, cn, segment],
   )
   const pick = (ref: string) => {
     ctx.dispatch({ type: 'symbol', symbol: ref })
@@ -147,8 +181,9 @@ function QuickSymbolSearch({
             </span>
           )}
           <input
+            ref={searchInput}
             aria-label={t`更换代码`}
-            placeholder={t`更换代码…`}
+            placeholder={cn ? t`代码、拼音首字母或名称…` : t`更换代码…`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onKeyDown}
@@ -169,50 +204,78 @@ function QuickSymbolSearch({
           <Maximize2 />
         </button>
       </div>
-      {legend ? (
-        <div className="kc-qs-legend">
-          <header>
-            <span>{t`这些词可以直接输入，顺序不限`}</span>
-            <button type="button" className="kc-qs-more" onClick={() => setLegend(false)}>
-              {t`收起`}
-              <ChevronUp />
-            </button>
-          </header>
-          {TOKEN_LEGEND.map(([label, words]) => (
-            <div className="kc-qs-legend-row" key={label.id}>
-              <span>{translateText(label)}</span>
-              <div>
-                {words.map((word) => (
+      {recents.length > 0 && (
+        <div className="kc-qs-recents" role="group" aria-label={t`最近品种`}>
+          <span>{t`最近`}</span>
+          {recents.map((item) => {
+            const recent = parseSymbolRef(item)
+            return (
+              <button
+                type="button"
+                className="kc-qs-recent"
+                key={item}
+                title={item}
+                aria-label={t`换成 ${item}`}
+                aria-current={item === symbol ? 'true' : undefined}
+                onClick={() => pick(item)}
+              >
+                {recent.venue && <VenueLogo venue={recent.venue} size={14} />}
+                {recent.code}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {cn ? (
+        <CnSegmentNav className="kc-qs-cats" value={segment} onValue={setSegment} onOther={leaveCn} />
+      ) : (
+        <>
+          {legend ? (
+            <div className="kc-qs-legend">
+              <header>
+                <span>{t`这些词可以直接输入，顺序不限`}</span>
+                <button type="button" className="kc-qs-more" onClick={() => setLegend(false)}>
+                  {t`收起`}
+                  <ChevronUp />
+                </button>
+              </header>
+              {TOKEN_LEGEND.map(([label, words]) => (
+                <div className="kc-qs-legend-row" key={label.id}>
+                  <span>{translateText(label)}</span>
+                  <div>
+                    {words.map((word) => (
+                      <button type="button" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
+                        {word}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="kc-qs-tokens">
+              <div className="kc-qs-token-row">
+                {QUICK_TOKENS.map((word) => (
                   <button type="button" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
                     {word}
                   </button>
                 ))}
               </div>
+              <button type="button" className="kc-qs-more" onClick={() => setLegend(true)}>
+                {t`更多`}
+                <ChevronDown />
+              </button>
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="kc-qs-tokens">
-          <div className="kc-qs-token-row">
-            {QUICK_TOKENS.map((word) => (
-              <button type="button" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
-                {word}
+          )}
+          <nav className="kc-qs-cats" aria-label={t`分类`}>
+            {CATEGORIES.map(([id, label]) => (
+              <button type="button" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>
+                {translateText(label)}
               </button>
             ))}
-          </div>
-          <button type="button" className="kc-qs-more" onClick={() => setLegend(true)}>
-            {t`更多`}
-            <ChevronDown />
-          </button>
-        </div>
+          </nav>
+        </>
       )}
-      <nav className="kc-qs-cats" aria-label={t`分类`}>
-        {CATEGORIES.map(([id, label]) => (
-          <button type="button" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>
-            {translateText(label)}
-          </button>
-        ))}
-      </nav>
       {(directory?.status === 'ready' || directory?.status === 'error') && (
         <DirectoryFailures
           failures={directory.failures}
@@ -239,7 +302,16 @@ function QuickSymbolSearch({
         ) : directory.status !== 'ready' ? (
           <PanelState tag={t`加载中`} title={t`正在取品种目录`} />
         ) : rows.length === 0 ? (
-          <PanelState title={t`没有匹配的品种`} />
+          <PanelState
+            title={t`没有匹配的品种`}
+            actions={
+              cn ? (
+                <Button size="sm" onClick={leaveCn}>
+                  {t({ message: '在其他市场里找', context: 'button' })}
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <QuickRows
             rows={rows}
@@ -253,8 +325,6 @@ function QuickSymbolSearch({
     </>
   )
 }
-
-const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
 
 /** 结果照 OpenMarket：按资产类别分组，每行「N 个市场 ›」，点开原地列前 5 个合约 + 「查看全部」。 */
 function QuickRows({
@@ -303,13 +373,9 @@ function QuickRows({
                         <b>{row.base}</b>
                         <Badges instrument={lead.instrument} />
                       </span>
-                      <span>{assetName(row.base) ?? row.base}</span>
+                      <span>{rowName(row)}</span>
                     </span>
-                    {lead.quote && (
-                      <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
-                        {signed(lead.quote.changePercent)}
-                      </span>
-                    )}
+                    {lead.quote && <ChangeText value={lead.quote.changePercent} />}
                     <button
                       type="button"
                       className="kc-qs-count"
@@ -340,11 +406,7 @@ function QuickRows({
                               {translateText(productName(item.instrument.product))}
                               <small>{item.instrument.code}</small>
                             </span>
-                            {item.quote && (
-                              <em className={item.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
-                                {signed(item.quote.changePercent)}
-                              </em>
-                            )}
+                            {item.quote && <ChangeText value={item.quote.changePercent} />}
                           </button>
                         )
                       })}

@@ -73,10 +73,11 @@ describe('IANA 时区换算（交给 Intl，不手写偏移）', () => {
 })
 
 describe('本地时区跟着浏览器（进程的 TZ）', () => {
-  const saved = process.env.TZ
+  // 还原 TZ 不能用 delete：Node 只在给 TZ 赋值时重置时区，delete 之后进程仍停在上一个时区（2026-11-13 本机 Node v26.12.1 实测），
+  // 共用 worker 里后跑的文件会按纽约时间算（#1829）。没设 TZ 时还原成开跑前的系统时区名。
+  const saved = process.env.TZ ?? new Intl.DateTimeFormat().resolvedOptions().timeZone
   afterEach(() => {
-    if (saved === undefined) delete process.env.TZ
-    else process.env.TZ = saved
+    process.env.TZ = saved
   })
 
   it('local 与 utc 互换：同一刻，两边的墙上时间差一个偏移', () => {

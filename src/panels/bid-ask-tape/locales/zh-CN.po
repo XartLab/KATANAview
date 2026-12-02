@@ -29,9 +29,29 @@ msgstr "{symbol} 每个价差里的成交：最新的在最上面"
 msgid "Ask 成交"
 msgstr "Ask 成交"
 
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Ask 成交：打在卖一（含高于卖一的扫穿）的成交量，也就是主动买。单位：{unit}"
+msgstr "Ask 成交：打在卖一（含高于卖一的扫穿）的成交量，也就是主动买。单位：{unit}"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Ask：这一段的卖一价（价格，不是量）"
+msgstr "Ask：这一段的卖一价（价格，不是量）"
+
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "Bid 成交"
 msgstr "Bid 成交"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Bid 成交：打在买一（含低于买一的扫穿）的成交量，也就是主动卖。单位：{unit}"
+msgstr "Bid 成交：打在买一（含低于买一的扫穿）的成交量，也就是主动卖。单位：{unit}"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Bid：这一段的买一价（价格，不是量）"
+msgstr "Bid：这一段的买一价（价格，不是量）"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "Bid/Ask Tape 不显示任何成交"
@@ -40,6 +60,11 @@ msgstr "Bid/Ask Tape 不显示任何成交"
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "Bid/Ask Tape 菜单"
 msgstr "Bid/Ask Tape 菜单"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Delta：累计到这一行为止的 主动买 − 主动卖，正数带 +；表里全部数据一起累计，清空后从零开始。单位：{unit}"
+msgstr "Delta：累计到这一行为止的 主动买 − 主动卖，正数带 +；表里全部数据一起累计，清空后从零开始。单位：{unit}"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "不支持"
@@ -52,6 +77,11 @@ msgstr "买"
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "价差内"
 msgstr "价差内"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "价差内：打在买一与卖一之间的成交量。单位：{unit}"
+msgstr "价差内：打在买一与卖一之间的成交量。单位：{unit}"
 
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "价差外"
@@ -66,12 +96,8 @@ msgid "卖"
 msgstr "卖"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
-msgid "复制面板"
-msgstr "复制面板"
-
-#: src/panels/bid-ask-tape/BidAskBody.tsx
-msgid "导出 CSV"
-msgstr "导出 CSV"
+msgid "导出 CSV…"
+msgstr "导出 CSV…"
 
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "成交与累计 Delta"
@@ -104,6 +130,11 @@ msgstr "文字"
 msgid "时间"
 msgstr "时间"
 
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "时间：这一段（买一卖一没变的那一阵）里第一笔成交的时间"
+msgstr "时间：这一段（买一卖一没变的那一阵）里第一笔成交的时间"
+
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "时间显示毫秒"
 msgstr "时间显示毫秒"
@@ -134,6 +165,7 @@ msgid "设置"
 msgstr "设置"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
+#: src/panels/bid-ask-tape/spec.tsx
 msgid "设置…"
 msgstr "设置…"
 

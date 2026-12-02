@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ContextMenu } from '@base-ui/react/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -12,6 +12,7 @@ import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { FeedSummary } from './FeedSummary'
 import { logAskText } from './logs-ask'
 import { ROW_HEIGHT, addedAbove, visibleRows } from './logs-view'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -21,7 +22,17 @@ import { useDisplayZone } from '../../time/use-display-zone'
 // 自动滚动开着：新行来了回到最上面看最新的；关着：视线停在原来看的那几行上，新行在上面堆着，要看自己往上滚。
 // 颜色之外每行带级别的字（读屏用），整行的 title 是完整的消息。
 
+// 顶上一条「行情源」摘要（FeedSummary，#1666），下面是日志。
 export function LogsBody({ ctx }: { ctx: PanelContext }) {
+  return (
+    <div className="kc-logs-frame">
+      <FeedSummary ctx={ctx} />
+      <LogsContent ctx={ctx} />
+    </div>
+  )
+}
+
+function LogsContent({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const entries = useSyncExternalStore(log.subscribe, log.entries, log.entries)
   const levelKey = (ctx.settings.levels as string[]).join(',')
@@ -96,64 +107,65 @@ function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly 
   }, [rows, autoScroll])
 
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={<div role="table" tabIndex={0} aria-label={t`日志`} aria-rowcount={rows.length + 1} />}
-        className="kc-logs"
-        onKeyDown={onKeyDown}
-        onContextMenu={(event) => {
-          const id = rowAt(event)
-          if (id !== null) setSelected(id)
-        }}
-        onClick={(event) => {
-          const id = rowAt(event)
-          if (id !== null) setSelected(id)
-        }}
-      >
-        <div className="kc-logs-head" role="row" aria-rowindex={1}>
-          <span role="columnheader">{t`时间`}</span>
-          <span role="columnheader">{t`来源`}</span>
-          <span role="columnheader">{t`消息`}</span>
-        </div>
-        <div ref={scroller} className="kc-logs-scroll" role="rowgroup">
-          <div className="kc-logs-rows" style={{ height: virtualizer.getTotalSize() }}>
-            {virtualizer.getVirtualItems().map((item) => {
-              const row = rows[item.index]
-              return (
-                <div
-                  key={row.id}
-                  role="row"
-                  aria-rowindex={item.index + 2}
-                  className={`kc-logs-row is-${row.level}${row.id === selectedRow?.id ? ' is-selected' : ''}`}
-                  data-level={row.level}
-                  data-log={row.id}
-                  aria-selected={row.id === selectedRow?.id}
-                  title={row.message}
-                  style={{ top: item.start, height: ROW_HEIGHT }}
-                >
-                  <span role="cell" className="kc-logs-time">
-                    {formatTime(row.at, true)}
-                  </span>
-                  <span role="cell" className="kc-logs-source">
-                    {sourceLabel(row.source)}
-                  </span>
-                  <span role="cell" className="kc-logs-message">
-                    <span className="kc-visually-hidden">{t`${LEVEL_NAMES[row.level as LogLevel]}：`}</span>
-                    {row.message}
-                  </span>
-                </div>
-              )
-            })}
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          role="table"
+          tabIndex={0}
+          aria-label={t`日志`}
+          aria-rowcount={rows.length + 1}
+          className="kc-logs"
+          onKeyDown={onKeyDown}
+          onContextMenu={(event) => {
+            const id = rowAt(event)
+            if (id !== null) setSelected(id)
+          }}
+          onClick={(event) => {
+            const id = rowAt(event)
+            if (id !== null) setSelected(id)
+          }}
+        >
+          <div className="kc-logs-head" role="row" aria-rowindex={1}>
+            <span role="columnheader">{t`时间`}</span>
+            <span role="columnheader">{t`来源`}</span>
+            <span role="columnheader">{t`消息`}</span>
+          </div>
+          <div ref={scroller} className="kc-logs-scroll" role="rowgroup">
+            <div className="kc-logs-rows" style={{ height: virtualizer.getTotalSize() }}>
+              {virtualizer.getVirtualItems().map((item) => {
+                const row = rows[item.index]
+                return (
+                  <div
+                    key={row.id}
+                    role="row"
+                    aria-rowindex={item.index + 2}
+                    className={`kc-logs-row is-${row.level}${row.id === selectedRow?.id ? ' is-selected' : ''}`}
+                    data-level={row.level}
+                    data-log={row.id}
+                    aria-selected={row.id === selectedRow?.id}
+                    title={row.message}
+                    style={{ top: item.start, height: ROW_HEIGHT }}
+                  >
+                    <span role="cell" className="kc-logs-time">
+                      {formatTime(row.at, true)}
+                    </span>
+                    <span role="cell" className="kc-logs-source">
+                      {sourceLabel(row.source)}
+                    </span>
+                    <span role="cell" className="kc-logs-message">
+                      <span className="kc-visually-hidden">{t`${LEVEL_NAMES[row.level as LogLevel]}：`}</span>
+                      {row.message}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
-      </ContextMenu.Trigger>
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`日志菜单`}>
-            <MenuEntries entries={[askAgentEntry(() => ask(selectedRow))]} />
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+      </ContextMenuTrigger>
+      <ContextMenuContent aria-label={t`日志菜单`}>
+        <MenuEntries entries={[askAgentEntry(() => ask(selectedRow))]} />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

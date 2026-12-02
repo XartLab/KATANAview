@@ -1,30 +1,36 @@
 {
   "*smoke*": [
-    "e2e/first-screen.spec.ts",
-    "e2e/main-menu.spec.ts",
-    "e2e/keyboard-basics.spec.ts",
+    "e2e/ashare-board.spec.ts",
+    "e2e/ashare-day-series.spec.ts",
+    "e2e/ashare-routing.spec.ts",
+    "e2e/ashare-tools.spec.ts",
+    "e2e/ashare-first-screen.spec.ts",
+    "e2e/ashare-watch.spec.ts",
     "e2e/journeys/j01-first-open.spec.ts",
     "e2e/journeys/j02-watchlist-chart.spec.ts",
-    "e2e/okx-trading-ui.spec.ts",
-    "e2e/dom-trading.spec.ts",
-    "e2e/qmt-trading-ui.spec.ts"
-  ],
-  "src/panels/{panel}/**": ["e2e/{panel}*.spec.ts"],
-  "src/panels/chart/**": ["e2e/chart-*.spec.ts", "e2e/indicator-*.spec.ts", "e2e/drawing-markers.spec.ts"],
-  "packages/chart/**": ["e2e/chart-*.spec.ts", "e2e/indicator-*.spec.ts", "e2e/drawing-markers.spec.ts"],
-  "packages/market/**": [
-    "e2e/service-feed.spec.ts",
-    "e2e/ashare*.spec.ts",
-    "e2e/binance.spec.ts",
-    "e2e/bar-replay.spec.ts"
-  ],
-  "packages/alerts/**": ["e2e/alerts.spec.ts", "e2e/chart-alerts.spec.ts"],
-  "packages/execution/**": [
-    "e2e/execution.spec.ts",
+    "e2e/journeys/j03-indicators-drawings.spec.ts",
+    "e2e/journeys/j04-order-flow.spec.ts",
+    "e2e/journeys/j05-alerts.spec.ts",
+    "e2e/journeys/j06-plan-and-order.spec.ts",
+    "e2e/journeys/j07-manage-and-reconcile.spec.ts",
+    "e2e/journeys/j08-trade-review.spec.ts",
+    "e2e/journeys/j09-replay-training.spec.ts",
+    "e2e/journeys/j10-ashare-board.spec.ts",
+    "e2e/journeys/j11-agent.spec.ts",
+    "e2e/journeys/j12-multi-window.spec.ts",
+    "e2e/connect-from-empty.spec.ts",
+    "e2e/data-status.spec.ts",
+    "e2e/feed-health.spec.ts",
+    "e2e/import-preview.spec.ts",
     "e2e/gate.spec.ts",
-    "e2e/loss-limits.spec.ts",
-    "e2e/order-ticket.spec.ts"
+    "e2e/mcp-agent.spec.ts",
+    "e2e/pane-tab-reorder.spec.ts",
+    "e2e/research-strategy.spec.ts",
+    "e2e/review-flow.spec.ts",
+    "e2e/settings-window.spec.ts",
+    "e2e/tdx-local.spec.ts"
   ],
+<<<<<<< HEAD
   "packages/ledger/**": ["e2e/ledger.spec.ts", "e2e/position-*.spec.ts", "e2e/trade-tables.spec.ts"],
   "packages/service/**": ["e2e/local-service.spec.ts", "e2e/service-feed.spec.ts", "e2e/trading-service.spec.ts"],
   "packages/desktop/**": ["e2e/first-screen.spec.ts", "e2e/multi-window.spec.ts"],
@@ -132,6 +138,13 @@
   "e2e/local-service-support.ts": ["*smoke*"],
   "e2e/service-feed-support.ts": ["*smoke*"],
   "e2e/vite.config.ts": ["*smoke*"],
+=======
+  "src/**": ["*smoke*"],
+  "packages/**": ["*smoke*"],
+  "e2e/**": ["*smoke*"],
+  "scripts/e2e*": ["*smoke*"],
+  "playwright.config.ts": ["*smoke*"],
+>>>>>>> origin/main
   "vite.config.ts": ["*smoke*"],
   "package.json": ["*smoke*"],
   "pnpm-lock.yaml": ["*smoke*"]

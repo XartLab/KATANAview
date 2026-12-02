@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import { AA, blend, contrast, parseColor, type Rgb } from '../kit/legible-ink'
@@ -6,11 +7,12 @@ import { DOM_COLUMN_IDS, drawDom, layoutDomColumns, type DomPalette } from './do
 import type { DomRow } from './dom-model'
 
 // 市场深度画布上的数字对比度 ≥ 4.5:1（#473，来自 #470 的 P-02：黄条上 1.56:1、绿条上 3.21:1）。
-// 用 design/tokens.json 里三个主题的真颜色、两种色阶（KATANA 与 Ocean 的紫 → 黄），把一整列从空到满的色条都画一遍，
+// 用 @katana-ui/tokens 的 tokens.json 里三个主题的真颜色、两种色阶（KATANA 与 Ocean 的紫 → 黄），把一整列从空到满的色条都画一遍，
 // 对每段数字取它实际压着的底色（条里的像素按叠好的颜色，条外的按画布底色）逐个量。
 
 type Token = { name: string; value: Record<string, string> }
-const tokens = (JSON.parse(readFileSync('design/tokens.json', 'utf8')) as { color: { tokens: Token[] } }).color.tokens
+const tokensRaw = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.json'), 'utf8')
+const tokens = (JSON.parse(tokensRaw) as { color: { tokens: Token[] } }).color.tokens
 const value = (name: string, theme: string): string => {
   const raw = tokens.find((token) => token.name === name)!.value[theme]!
   const ref = /^\{(.+)\}$/.exec(raw)
@@ -101,6 +103,8 @@ const row = (index: number, patch: Partial<DomRow>): DomRow => ({
   above: null,
   below: null,
   best: false,
+  bidLevel: patch.bid ?? null,
+  askLevel: patch.ask ?? null,
   ...patch,
 })
 

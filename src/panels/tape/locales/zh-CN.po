@@ -16,8 +16,8 @@ msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}，量 {amount}"
 
 #: src/panels/tape/TapeBody.tsx
-msgid "{rate} 笔/秒"
-msgstr "{rate} 笔/秒"
+msgid "{rate} 笔/秒 · {speedSeconds} 秒滚动"
+msgstr "{rate} 笔/秒 · {speedSeconds} 秒滚动"
 
 #. placeholder {0}: hotkeyText('tape.clear')
 #: src/panels/tape/TapeBody.tsx
@@ -28,6 +28,11 @@ msgstr "{symbol} 逐笔成交：{0} 清空，右键打开菜单"
 msgctxt "tooltip"
 msgid "「单笔高亮」范围里的成交那一行的底色；留空用主题的 POC 色"
 msgstr "「单笔高亮」范围里的成交那一行的底色；留空用主题的 POC 色"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "+/-：价格连续涨（跌）的第几笔，不变时沿用上一笔；超过 5 笔写成 +6 这样"
+msgstr "+/-：价格连续涨（跌）的第几笔，不变时沿用上一笔；超过 5 笔写成 +6 这样"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
@@ -59,6 +64,10 @@ msgstr "不认识的图层"
 msgid "不限金额"
 msgstr "不限金额"
 
+#: src/panels/tape/StrengthBar.tsx
+msgid "主动买 {percent}%"
+msgstr "主动买 {percent}%"
+
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
 msgid "主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）"
@@ -89,10 +98,6 @@ msgstr "主动卖的价格与强度条；留空用主题的跌色"
 msgid "买"
 msgstr "买"
 
-#: src/panels/tape/StrengthBar.tsx
-msgid "买 {percent}%"
-msgstr "买 {percent}%"
-
 #: src/panels/tape/spec.tsx
 #: src/panels/tape/TapeBody.tsx
 msgid "买一"
@@ -103,10 +108,15 @@ msgctxt "tooltip"
 msgid "买一、卖一、挂单量列用成交前的（ATAS 的 Show Previous Level 1 Data）；默认是成交后的"
 msgstr "买一、卖一、挂单量列用成交前的（ATAS 的 Show Previous Level 1 Data）；默认是成交后的"
 
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "买一：成交时的买一价（设置里可改用成交前的）"
+msgstr "买一：成交时的买一价（设置里可改用成交前的）"
+
 #: src/panels/tape/StrengthBar.tsx
 msgctxt "tooltip"
-msgid "买方强弱：主动买占 {percent}%（按设置里的半衰期衰减）"
-msgstr "买方强弱：主动买占 {percent}%（按设置里的半衰期衰减）"
+msgid "买方强弱：主动买量 ÷（主动买量 + 主动卖量）= {percent}%。按成交量算，不是笔数；方向不明的成交不算。统计窗口是半衰期 {halfLifeSeconds} 秒的指数衰减，越新的成交权重越大，设置 › 速率与强弱里改"
+msgstr "买方强弱：主动买量 ÷（主动买量 + 主动卖量）= {percent}%。按成交量算，不是笔数；方向不明的成交不算。统计窗口是半衰期 {halfLifeSeconds} 秒的指数衰减，越新的成交权重越大，设置 › 速率与强弱里改"
 
 #: src/panels/tape/spec.tsx
 msgid "价差内"
@@ -119,6 +129,11 @@ msgstr "价差外"
 #: src/panels/tape/spec.tsx
 msgid "价格"
 msgstr "价格"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "价格：这一笔成交的价格，按主动方向上色（买、卖）；打在价差内或扫穿买一卖一的价格另用「价差内」「价差外」色"
+msgstr "价格：这一笔成交的价格，按主动方向上色（买、卖）；打在价差内或扫穿买一卖一的价格另用「价差内」「价差外」色"
 
 #: src/panels/tape/spec.tsx
 msgid "全部"
@@ -167,6 +182,11 @@ msgstr "卖"
 msgid "卖一"
 msgstr "卖一"
 
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "卖一：成交时的卖一价（设置里可改用成交前的）"
+msgstr "卖一：成交时的卖一价（设置里可改用成交前的）"
+
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
 msgid "只显示金额不低于这个数的成交；「鲸鱼」预设是 $200K"
@@ -181,10 +201,6 @@ msgstr "同一毫秒、同一方向、连续的几笔合成一笔，看出原来
 msgid "启用这条提醒"
 msgstr "启用这条提醒"
 
-#: src/panels/tape/TapeBody.tsx
-msgid "复制面板"
-msgstr "复制面板"
-
 #: src/panels/tape/spec.tsx
 msgid "币"
 msgstr "币"
@@ -192,6 +208,11 @@ msgstr "币"
 #: src/panels/tape/spec.tsx
 msgid "平均量"
 msgstr "平均量"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "平均量：合成的这一笔里每一笔平均多大。{same}"
+msgstr "平均量：合成的这一笔里每一笔平均多大。{same}"
 
 #: src/panels/tape/spec.tsx
 msgid "强度条"
@@ -215,6 +236,21 @@ msgctxt "tooltip"
 msgid "成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有订单簿时不显示"
 msgstr "成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有订单簿时不显示"
 
+#: src/panels/tape/TapeBody.tsx
+msgctxt "tooltip"
+msgid "成交速率：最近 {speedSeconds} 秒的成交笔数 ÷ 秒数，滚动窗口，设置 › 速率与强弱里改。清空后不满一个窗口时按实际过去的时间算（至少 1 秒）"
+msgstr "成交速率：最近 {speedSeconds} 秒的成交笔数 ÷ 秒数，滚动窗口，设置 › 速率与强弱里改。清空后不满一个窗口时按实际过去的时间算（至少 1 秒）"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "成交量：这一笔的数量，单位 {unit}。最上面钉着的买一、卖一两行写的是挂单量，单位同这一列；盘口没到写「—」"
+msgstr "成交量：这一笔的数量，单位 {unit}。最上面钉着的买一、卖一两行写的是挂单量，单位同这一列；盘口没到写「—」"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "成交额：这一笔的金额 = 价格 × 数量，单位 {unit}。最上面钉着的买一、卖一两行写的是挂单量，按 价格 × 挂单量 折成同一单位；盘口没到或缺价写「—」"
+msgstr "成交额：这一笔的金额 = 价格 × 数量，单位 {unit}。最上面钉着的买一、卖一两行写的是挂单量，按 价格 × 挂单量 折成同一单位；盘口没到或缺价写「—」"
+
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
 msgid "打在价差里的成交的价格（ATAS 的 Between Color）；留空用主题色"
@@ -233,6 +269,15 @@ msgstr "打开累计成交时，合成后的量小于它的不显示；按数量
 #: src/panels/tape/spec.tsx
 msgid "挂单量"
 msgstr "挂单量"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "挂单量：成交时买一 / 卖一的挂单量，固定按币（{unit}），盘口里的量没有金额，不随 $ / 币 切换"
+msgstr "挂单量：成交时买一 / 卖一的挂单量，固定按币（{unit}），盘口里的量没有金额，不随 $ / 币 切换"
+
+#: src/panels/tape/StrengthBar.tsx
+msgid "按量 · 半衰期 {halfLifeSeconds} 秒"
+msgstr "按量 · 半衰期 {halfLifeSeconds} 秒"
 
 #: src/panels/tape/spec.tsx
 msgid "提醒"
@@ -279,6 +324,11 @@ msgstr "方向"
 #: src/panels/tape/spec.tsx
 msgid "时间"
 msgstr "时间"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "时间：这一笔成交的时间"
+msgstr "时间：这一笔成交的时间"
 
 #: src/panels/tape/spec.tsx
 msgid "时间显示毫秒"
@@ -362,6 +412,7 @@ msgstr "自定义…"
 msgid "设置"
 msgstr "设置"
 
+#: src/panels/tape/spec.tsx
 #: src/panels/tape/TapeBody.tsx
 msgid "设置…"
 msgstr "设置…"

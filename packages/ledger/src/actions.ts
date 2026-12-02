@@ -36,6 +36,7 @@ import {
   type IntentRequest,
   type IntentVerdict,
   type Order,
+  type OrderEvent,
   type OrderState,
   type OrderType,
   type Origin,
@@ -51,6 +52,7 @@ import {
   type ReconcileLayer,
   type ReconcileRun,
   type ReconcileStatus,
+  type PaperMeta,
   type ReplayMeta,
   type Side,
   type SnapshotReason,
@@ -123,6 +125,8 @@ export type OrderInput = {
   by?: IntentBy | null
   intentId?: string | null
   clientId?: string | null
+  /** 父单的台账委托号（括号单的出场单、算法单的子单，#1992）；要在同一个账户里、已经存在或在同一批里排在前面。 */
+  parentId?: string | null
 }
 
 /** 委托的改动（只由适配器写：挂单的状态是场所的状态）。已结束的委托不能再改。 */
@@ -135,6 +139,8 @@ export type OrderPatch = {
   stopPrice?: string | null
   endedAt?: number | null
   comment?: string
+  /** 挂上父单（括号单的出场单、算法单的子单，#1992）：下单时子单先于父单的编号落台账，之后补上；只写一次。 */
+  parentId?: string
   /** 回放场所用它记括号单、保护单的归属（'bracket:<入场单号>'、'oco:<组首单号>'），恢复会话时据此接回。 */
   exchangeOrderId?: string | null
 }
@@ -172,14 +178,19 @@ export type IntentInput = {
   strategyVersionId?: string | null
   verdict: IntentVerdict
   rulesHit?: string[]
+  /** 被拒或被拦时网关给的原话（#1992）。 */
+  reason?: Message | null
   request: IntentRequest
   arrival?: Arrival | null
   plan?: IntentPlan | null
 }
 
-/** 意图事后只能补结局和证据：批准、过期、核实后的 verdict，批准人，补记的到达价和计划。谁决定、请求原样、时刻不能改。 */
+/** 意图事后只能补结局和证据：批准、过期、核实后的 verdict（下单同步失败时由放行改成被拒，连原话 reason 一起补），批准人，补记的到达价和计划。谁决定、请求原样、时刻不能改。 */
 export type IntentPatch = Partial<
-  Pick<Intent, 'verdict' | 'rulesHit' | 'approvedBy' | 'approvedAt' | 'arrival' | 'plan' | 'strategyVersionId'>
+  Pick<
+    Intent,
+    'verdict' | 'rulesHit' | 'reason' | 'approvedBy' | 'approvedAt' | 'arrival' | 'plan' | 'strategyVersionId'
+  >
 >
 
 export type StrategyVersionInput = {
@@ -232,6 +243,8 @@ export type LedgerAction =
       external?: { provider: string; ref: string } | null
       /** 回放账户的回放交易设置（只由适配器给）。 */
       replay?: ReplayMeta
+      /** 模拟盘账户的设置（只由适配器给）。 */
+      paper?: PaperMeta
     }
   | {
       type: 'account.update'
@@ -251,6 +264,8 @@ export type LedgerAction =
       }
     }
   | { type: 'account.delete'; account: string; withRecords?: boolean }
+  /** 模拟盘重置（只由适配器做，只在模拟盘账户上）：成交、委托、资金流水清掉，账户设置里的重置次数加一；重新入初始资金由网关紧跟着记（同一个事务）。 */
+  | { type: 'account.reset'; account: string }
   | { type: 'instrument.upsert'; spec: InstrumentInput }
   | { type: 'trade.add'; account: string; trades: TradeInput[] }
   | { type: 'trade.update'; id: string; patch: Partial<Omit<TradeInput, 'instrument'>> }
@@ -463,6 +478,42 @@ function replayMetaFrom(value: unknown): ReplayMeta | Message {
     ...(value.fidelity === 'bar' ? { fidelity: 'bar' as const } : {}),
     lastTime: value.lastTime,
     endedAt: value.endedAt === null ? null : (value.endedAt as number),
+  }
+}
+
+/** 模拟盘账户的设置：形状不对返回原因。 */
+function paperMetaFrom(value: unknown): PaperMeta | Message {
+  const bad = /*i18n*/ { id: 'ledger.paper.badSetup', message: 'paper 的市场、初始资金、费率不合法' }
+  if (!isRecord(value) || (value.market !== 'ashare' && value.market !== 'crypto')) return bad
+  const dec = (input: unknown) => (typeof input === 'string' ? normalize(input) : null)
+  const initialCash = dec(value.initialCash)
+  const commissionRate = dec(value.commissionRate)
+  const commissionMin = dec(value.commissionMin)
+  const stampRate = dec(value.stampRate)
+  const transferRate = dec(value.transferRate)
+  if (
+    initialCash === null ||
+    commissionRate === null ||
+    commissionMin === null ||
+    stampRate === null ||
+    transferRate === null
+  )
+    return bad
+  if (!(Number(initialCash) > 0) || [commissionRate, commissionMin, stampRate, transferRate].some((x) => Number(x) < 0))
+    return bad
+  const resets = value.resets === undefined ? 0 : value.resets
+  if (typeof resets !== 'number' || !Number.isInteger(resets) || resets < 0) return bad
+  const lastResetAt = value.lastResetAt === undefined || value.lastResetAt === null ? null : value.lastResetAt
+  if (lastResetAt !== null && !isTime(lastResetAt)) return bad
+  return {
+    market: value.market,
+    initialCash,
+    commissionRate,
+    commissionMin,
+    stampRate,
+    transferRate,
+    resets,
+    lastResetAt,
   }
 }
 
@@ -975,6 +1026,13 @@ function parseOrder(
       message: '{where}：clientId 要是不超过 {MAX_ID} 字的字符串',
       values: { where, MAX_ID },
     }
+  const parentId = input.parentId === undefined || input.parentId === null ? null : text(input.parentId, MAX_ID)
+  if (parentId === null && input.parentId !== undefined && input.parentId !== null)
+    return /*i18n*/ {
+      id: 'ledger.order.badParentId',
+      message: '{where}：parentId 要是不超过 {MAX_ID} 字的字符串',
+      values: { where, MAX_ID },
+    }
   if (intentId !== null && !data.intents.has(intentId))
     return /*i18n*/ {
       id: 'ledger.order.unknownIntent',
@@ -985,6 +1043,7 @@ function parseOrder(
     ...(by !== null ? { by } : {}),
     ...(intentId !== null ? { intentId } : {}),
     ...(clientId !== null ? { clientId } : {}),
+    ...(parentId !== null ? { parentId } : {}),
     instrument,
     side: input.side,
     type: input.type as OrderType,
@@ -1076,7 +1135,11 @@ function addSimple<K extends 'orders' | 'cashflows'>(
     if (kind === 'orders') {
       const parsed = parseOrder(list[index], where, data, ctx)
       if (isMessage(parsed)) return fail(parsed)
-      records.push({ ...parsed, ...base, id: `o-${ctx.newId()}` })
+      // 适配器写的挂单从「发出」记起（#1992）；补录与导入的已结束的单没有过程可记。
+      const events: OrderEvent[] = TERMINAL_ORDER_STATES.includes(parsed.state)
+        ? []
+        : [{ time: parsed.createdAt, kind: 'sent', note: '' }]
+      records.push({ ...parsed, ...(events.length > 0 ? { events } : {}), ...base, id: `o-${ctx.newId()}` })
     } else {
       const parsed = parseCashflow(list[index], where, data, ctx.now)
       if (isMessage(parsed)) return fail(parsed)
@@ -1181,8 +1244,18 @@ function updateOrders(
         return fail(/*i18n*/ { id: 'ledger.update.badExchangeOrderId', message: 'exchangeOrderId 不合法' })
       next.exchangeOrderId = ref
     }
+    if (patch.parentId !== undefined) {
+      const parent = text(patch.parentId, MAX_ID)
+      if (parent === null || (order.parentId != null && order.parentId !== parent) || parent === order.id)
+        return fail(
+          /*i18n*/ { id: 'ledger.order.badParentPatch', message: 'parentId 不合法，或这张订单已经有别的父单' },
+        )
+      next.parentId = parent
+    }
     if (parseDec(next.filledQty)!.gt(parseDec(next.qty)!))
       return fail(/*i18n*/ { id: 'ledger.order.overfilled', message: '已成交量不能大于订单量' })
+    const steps = orderSteps(order, next, entry.patch, ctx.now)
+    if (steps.length > 0) next.events = [...(order.events ?? []), ...steps]
     touched.set(next.id, next)
     out.push(next)
   }
@@ -1190,6 +1263,30 @@ function updateOrders(
     { orders: [...touched.values()] },
     { message: /*i18n*/ { id: 'ledger.order.updated', message: '更新 {size} 张订单', values: { size: touched.size } } },
   )
+}
+
+/**
+ * 一次改动记成过程里的哪几步（#1992）：拿到交易所委托号 = ack；价或量变了 = amended（写原值与新值）；状态变了按新状态记。
+ * 时刻：结束的步用 endedAt（场所的时钟，回放里是回放的时刻），其余用动作的时刻。旧单没有 events 也照记，从这一步起。
+ */
+function orderSteps(before: Order, after: Order, patch: Record<string, unknown>, now: number): OrderEvent[] {
+  const steps: OrderEvent[] = []
+  const at = typeof patch.endedAt === 'number' ? patch.endedAt : now
+  if (before.exchangeOrderId == null && after.exchangeOrderId != null && !after.exchangeOrderId.includes(':'))
+    steps.push({ time: at, kind: 'ack', note: after.exchangeOrderId })
+  const changes: string[] = []
+  for (const [field, name] of [
+    ['qty', 'qty'],
+    ['price', 'price'],
+    ['stopPrice', 'stop'],
+  ] as const)
+    if (before[field] !== after[field]) changes.push(`${name} ${before[field] ?? '-'} → ${after[field] ?? '-'}`)
+  if (changes.length > 0) steps.push({ time: at, kind: 'amended', note: changes.join('; ') })
+  if (before.state !== after.state && after.state !== 'working') {
+    const note = after.state === 'rejected' || after.state === 'canceled' ? after.comment : ''
+    steps.push({ time: at, kind: after.state, note })
+  }
+  return steps
 }
 
 function deleteSimple(
@@ -1470,20 +1567,27 @@ function arrivalFrom(value: unknown, now: number): Arrival | null | Message {
   const bid = optDecimal(value.bid)
   const ask = optDecimal(value.ask)
   const last = optDecimal(value.last)
+  const mark = optDecimal(value.mark)
   const source = text(value.source, 32)
+  const dataTime = value.dataTime === undefined || value.dataTime === null ? null : value.dataTime
   if (!isTime(value.time) || value.time > now + FUTURE_SKEW)
     return /*i18n*/ { id: 'ledger.intent.arrivalBadTime', message: 'arrival.time 要是 UTC 毫秒，不在未来' }
-  if (bid === undefined || ask === undefined || last === undefined || !source)
+  if (dataTime !== null && (!isTime(dataTime) || dataTime > value.time))
+    return /*i18n*/ {
+      id: 'ledger.intent.arrivalBadDataTime',
+      message: 'arrival.dataTime 要是 UTC 毫秒，不晚于 arrival.time',
+    }
+  if (bid === undefined || ask === undefined || last === undefined || mark === undefined || !source)
     return /*i18n*/ {
       id: 'ledger.intent.arrivalBadPrices',
-      message: 'arrival 的 bid、ask、last 是十进制字符串或 null，source 非空',
+      message: 'arrival 的 bid、ask、last、mark 是十进制字符串或 null，source 非空',
     }
   if ((bid === null) !== (ask === null))
     return /*i18n*/ { id: 'ledger.intent.arrivalQuotePair', message: 'arrival 的买一卖一要么都有，要么都没有' }
-  for (const price of [bid, ask, last])
+  for (const price of [bid, ask, last, mark])
     if (price !== null && !parseDec(price)!.gt(0))
       return /*i18n*/ { id: 'ledger.intent.arrivalBadPrice', message: 'arrival 的价格要大于 0' }
-  return { time: value.time, bid, ask, last, source }
+  return { time: value.time, bid, ask, last, source, mark, dataTime }
 }
 
 function planFrom(value: unknown): IntentPlan | null | Message {
@@ -1646,6 +1750,7 @@ function intentFrom(
         : text(input.strategyVersionId, MAX_ID),
     verdict: input.verdict as IntentVerdict,
     rulesHit: rules as string[],
+    ...(isMessage(input.reason) ? { reason: input.reason } : {}),
     request,
     arrival,
     plan,
@@ -2007,7 +2112,7 @@ function updateProvenance(
     if (denied) return fail(denied)
     const patch = entry.patch
     const allowed: Record<ProvKind, readonly string[]> = {
-      intents: ['verdict', 'rulesHit', 'approvedBy', 'approvedAt', 'arrival', 'plan', 'strategyVersionId'],
+      intents: ['verdict', 'rulesHit', 'reason', 'approvedBy', 'approvedAt', 'arrival', 'plan', 'strategyVersionId'],
       strategyVersions: ['engine'],
       accountSnapshots: ['equity', 'wallet', 'unrealized', 'currency', 'source', 'reason'],
       reconcileRuns: ['status', 'counts', 'diffs'],
@@ -2254,6 +2359,16 @@ export function applyLedgerAction(
         if (isMessage(parsed)) return fail(parsed)
         replay = parsed
       }
+      let paper: PaperMeta | null = null
+      if (action.paper !== undefined) {
+        if (!isAdapter(ctx.origin) || source !== 'paper')
+          return fail(
+            /*i18n*/ { id: 'ledger.account.paperByAdapter', message: '模拟盘的设置只由适配器记在模拟盘账户上' },
+          )
+        const parsed = paperMetaFrom(action.paper)
+        if (isMessage(parsed)) return fail(parsed)
+        paper = parsed
+      }
       const id = `a-${ctx.newId()}`
       const account: Account = {
         id,
@@ -2264,6 +2379,7 @@ export function applyLedgerAction(
         costMethod,
         external,
         ...(replay ? { replay } : {}),
+        ...(paper ? { paper } : {}),
         archivedAt: null,
         createdAt: ctx.now,
         rev: 0,
@@ -2366,6 +2482,34 @@ export function applyLedgerAction(
         next.margin = [...rest, setting]
       }
       return done({ accounts: [next] })
+    }
+    case 'account.reset': {
+      if (!isAdapter(ctx.origin))
+        return fail(/*i18n*/ { id: 'ledger.account.resetByAdapter', message: '模拟盘重置只由适配器做' })
+      const account = data.accounts.get(action.account)
+      if (!account) return fail(/*i18n*/ { id: 'ledger.fail.noAccount', message: '没有这个账户' })
+      if (account.source !== 'paper' || !account.paper)
+        return fail(/*i18n*/ { id: 'ledger.account.notPaper', message: '这不是模拟盘账户，不能重置' })
+      const ofAccount = <T extends { accountId: string }>(map: Map<string, T>) =>
+        [...map.values()].filter((r) => r.accountId === account.id)
+      return done(
+        {
+          accounts: [
+            { ...account, paper: { ...account.paper, resets: account.paper.resets + 1, lastResetAt: ctx.now } },
+          ],
+          trades: ofAccount(data.trades).map((t) => ({ ...dead(t, ctx.now), dedupeKey: null })),
+          orders: ofAccount(data.orders).map((o) => dead(o, ctx.now)),
+          cashflows: ofAccount(data.cashflows).map((c) => dead(c, ctx.now)),
+        },
+        {
+          id: account.id,
+          message: /*i18n*/ {
+            id: 'ledger.account.reset',
+            message: '模拟盘「{name}」已重置',
+            values: { name: account.name },
+          },
+        },
+      )
     }
     case 'account.delete': {
       if (ctx.origin !== 'ui')

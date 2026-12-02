@@ -3,6 +3,7 @@ import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, Eraser, LayoutGrid, Settings } from 'lucide-react'
 import { hotkeyText } from '../../hotkeys/match'
 import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
+import { sameSymbol } from '../kit/attention'
 import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
@@ -19,6 +20,10 @@ import { DomBody, domViews } from './DomBody'
 const UNITS: readonly (readonly [string, Text])[] = [
   ['usd', '$'],
   ['base', msg`币`],
+]
+const DEPTHS: readonly (readonly [string, Text])[] = [
+  ['single', msg`单档`],
+  ['cumulative', msg`累计`],
 ]
 const THEMES = [
   ['ocean', 'Ocean'],
@@ -37,6 +42,18 @@ const fields: FieldSpec[] = [
       ['usd', msg`美元`],
     ],
     tip: msg({ message: '数量按币，或按价位折成美元', context: 'tooltip' }),
+  },
+  {
+    key: 'depth',
+    label: msg`买卖单深度`,
+    tab: 'display',
+    type: 'enum',
+    default: 'single',
+    options: DEPTHS,
+    tip: msg({
+      message: '单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'grouping',
@@ -196,11 +213,11 @@ const fields: FieldSpec[] = [
 ]
 
 const columns: ColumnSpec[] = [
-  { id: 'bids', label: msg`买单`, width: 100 },
+  { id: 'bids', label: msg`买挂单`, width: 100 },
   { id: 'buys', label: msg({ message: '主动买', context: 'DOM 列' }), width: 100 },
   { id: 'price', label: msg`价格`, width: 100, fixed: true },
   { id: 'sells', label: msg({ message: '主动卖', context: 'DOM 列' }), width: 100 },
-  { id: 'asks', label: msg`卖单`, width: 100 },
+  { id: 'asks', label: msg`卖挂单`, width: 100 },
   { id: 'delta', label: 'Delta', width: 100 },
   // 我们自己的挂单（点价下单，#1700）：只在有交易账户时出现
   { id: 'mine', label: msg`我的挂单`, width: 100 },
@@ -212,6 +229,8 @@ const columns: ColumnSpec[] = [
   { id: 'above', label: msg`穿卖一`, width: 100, visible: false },
   { id: 'below', label: msg`穿买一`, width: 100, visible: false },
   { id: 'combined', label: msg`增减与成交`, width: 140, visible: false },
+  // 在每一档平仓的浮盈（ATAS 的 PNL & Orders 列，#1732 F8）：有持仓才有数
+  { id: 'pnl', label: msg({ message: '盈亏', context: 'DOM 列' }), width: 100, visible: false },
 ]
 
 const center = (id: string) => domViews.get(id)?.center()
@@ -266,6 +285,7 @@ const tools: ToolSpec[] = [
     }),
   },
   segmentTool('units', msg`单位`, UNITS, { usd: msg`美元` }),
+  segmentTool('depth', msg`买卖单深度`, DEPTHS),
   {
     id: 'grouping',
     label: msg`价位合并`,
@@ -305,7 +325,7 @@ const tools: ToolSpec[] = [
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
+    menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 
@@ -321,4 +341,6 @@ export const domSpec: PanelSpec = {
   Body: DomBody,
   dialogs: { close: CloseDialog },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
+  // 盘口只看一个品种的行情：那个品种的数据源断了才算（#2291）。
+  attention: sameSymbol('feed'),
 }

@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: 'Big Trades: when bubbles overlap, a later bubble no longer cuts off the number inside an earlier one (all circles are drawn first, then the numbers; numbers that would overlap each other are left out). The legend shows "Auto" and "No limit" instead of "0 0" for the minimum and maximum volume. The automatic threshold is now computed over a fixed window (new setting, 20 bars by default), so loading older history no longer changes the bubbles on recent bars.'
+time: 2026-11-15T23:46:52Z

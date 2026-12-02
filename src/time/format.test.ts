@@ -14,15 +14,16 @@ import {
   formatTime,
   sameDay,
 } from './format'
-import { chartZone, decodeDisplayZone, zoneLabel, zoneShort } from './zone'
+import { chartZone, datasetZone, decodeDisplayZone, zoneLabel, zoneShort } from './zone'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 
-const savedTz = process.env.TZ
+// 还原 TZ 不能用 delete：Node 只在给 TZ 赋值时重置时区，delete 之后进程仍停在上一个时区（2026-11-13 本机 Node v26.12.1 实测）。
+// 单测共用 worker（isolate: false），停在 America/New_York 会让后跑的文件按纽约时间断言失败（#1829）。所以没设 TZ 时还原成开跑前的系统时区名。
+const savedTz = process.env.TZ ?? new Intl.DateTimeFormat().resolvedOptions().timeZone
 afterEach(() => {
   setDisplayZone('local')
-  if (savedTz === undefined) delete process.env.TZ
-  else process.env.TZ = savedTz
+  process.env.TZ = savedTz
 })
 
 describe('时间的写法：同一刻按显示时区写', () => {
@@ -123,6 +124,14 @@ describe('显示时区的值', () => {
     // 旧存档与不认识的值
     expect(chartZone(undefined, 'utc', null)).toBe('utc')
     expect(chartZone('whatever', 'utc', null)).toBe('utc')
+  })
+
+  it('带交易所时区的数据集（A 股）：全局还是默认的本地就按交易所写，用户明确选了的听用户的；没有交易所时区的跟全局', () => {
+    expect(datasetZone('local', 'Asia/Shanghai')).toBe('Asia/Shanghai')
+    expect(datasetZone('utc', 'Asia/Shanghai')).toBe('utc')
+    expect(datasetZone('America/New_York', 'Asia/Shanghai')).toBe('America/New_York')
+    expect(datasetZone('local', null)).toBe('local')
+    expect(datasetZone('utc', null)).toBe('utc')
   })
 
   it('标签：短名放读数旁，全名带偏移（夏令时按那一刻）', () => {

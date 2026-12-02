@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { formatCompact as compact } from '../kit/quantity-format'
+import { formatCompact as compact } from '@katana-ui/react/quant'
 import { share } from './market-stats-model'
 
 // 市场统计的比例条（OpenMarket 的 Depth Gauge / Flow Gauge，2026-10-08 读自其截图）：左边买（绿）、右边卖（红）的读数，

@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  DropdownMenuCheckboxItem,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  MenuItemLabel,
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
-import { Menu } from '@base-ui/react/menu'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import type { ConsoleWorkspace } from '../workspace/model'
@@ -22,6 +30,10 @@ export function WorkspaceMenu({
   onLoad,
   onOpenInNewWindow,
   onManage,
+  layout,
+  onUndoLayout,
+  onRedoLayout,
+  onResetLayout,
 }: {
   workspaces: readonly ConsoleWorkspace[]
   workspaceId: string
@@ -32,68 +44,75 @@ export function WorkspaceMenu({
   onLoad: (id: string) => void
   onOpenInNewWindow: (id: string) => void
   onManage: () => void
+  /** 当前工作区的布局能不能撤销、重做，「恢复默认布局」不能用的原因（能用是 null，#2278）。 */
+  layout: { undo: boolean; redo: boolean; resetBlocker: string | null }
+  onUndoLayout: () => void
+  onRedoLayout: () => void
+  onResetLayout: () => void
 }) {
   const nameOf = useWorkspaceName()
   const [notice, setNotice] = useState('')
   const { t } = useLingui()
   return (
-    <Menu.SubmenuRoot
+    <DropdownMenuSub
       onOpenChange={(open) => {
         setNotice('')
         if (open) onRefresh()
       }}
     >
-      <Menu.SubmenuTrigger className="k-pop-item">
-        {t`工作区`}
-        <span aria-hidden="true">›</span>
-      </Menu.SubmenuTrigger>
-      <Menu.Portal>
-        <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-          <Menu.Popup className="k-pop kc-workspace-menu" aria-label={t`工作区`}>
-            {workspaces.map((item) => {
-              const busy = item.id !== workspaceId && elsewhere.has(item.id)
-              return (
-                <div key={item.id} className="kc-menu-row kc-workspace-row">
-                  <Menu.CheckboxItem
-                    className="k-pop-item"
-                    checked={item.id === workspaceId}
-                    closeOnClick={!busy}
-                    onCheckedChange={() => (busy ? setNotice(t`这个工作区已在另一个窗口打开`) : onLoad(item.id))}
-                  >
-                    <Menu.CheckboxItemIndicator className="k-pop-check" keepMounted>
-                      {item.id === workspaceId ? '✓' : ''}
-                    </Menu.CheckboxItemIndicator>
-                    <span className="k-pop-label">{nameOf(item)}</span>
-                    {busy && <small className="kc-workspace-busy">{t`在其他窗口`}</small>}
-                  </Menu.CheckboxItem>
-                  <Menu.Item
-                    className="kc-pin-item kc-workspace-new-window"
-                    aria-label={t`在新窗口打开：${nameOf(item)}`}
-                    title={
-                      busy
-                        ? t({ message: '已在另一个窗口打开', context: 'tooltip' })
-                        : t({ message: '在新窗口打开', context: 'tooltip' })
-                    }
-                    disabled={busy}
-                    onClick={() => onOpenInNewWindow(item.id)}
-                  >
-                    <ExternalLink />
-                  </Menu.Item>
-                </div>
-              )
-            })}
-            {notice && (
-              <p className="kc-workspace-notice" role="status">
-                {notice}
-              </p>
-            )}
-            <Menu.Separator className="k-pop-sep" />
-            <Menu.Item className="k-pop-item" onClick={onManage}>
-              {t`工作区管理…`}
-            </Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.SubmenuRoot>
+      <DropdownMenuSubTrigger>{t`工作区`}</DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="kc-workspace-menu" aria-label={t`工作区`}>
+        {workspaces.map((item) => {
+          const busy = item.id !== workspaceId && elsewhere.has(item.id)
+          return (
+            <div key={item.id} className="kc-menu-row kc-workspace-row">
+              <DropdownMenuCheckboxItem
+                checked={item.id === workspaceId}
+                onSelect={(event) => busy && event.preventDefault()}
+                onCheckedChange={() => (busy ? setNotice(t`这个工作区已在另一个窗口打开`) : onLoad(item.id))}
+              >
+                <MenuItemLabel>{nameOf(item)}</MenuItemLabel>
+                {busy && <small className="kc-workspace-busy">{t`在其他窗口`}</small>}
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuItem
+                bare
+                className="kc-pin-item kc-workspace-new-window"
+                aria-label={t`在新窗口打开：${nameOf(item)}`}
+                title={
+                  busy
+                    ? t({ message: '已在另一个窗口打开', context: 'tooltip' })
+                    : t({ message: '在新窗口打开', context: 'tooltip' })
+                }
+                disabled={busy}
+                onSelect={() => onOpenInNewWindow(item.id)}
+              >
+                <ExternalLink />
+              </DropdownMenuItem>
+            </div>
+          )
+        })}
+        {notice && (
+          <p className="kc-workspace-notice" role="status">
+            {notice}
+          </p>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onUndoLayout} disabled={!layout.undo}>
+          {t`撤销布局`}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onRedoLayout} disabled={!layout.redo}>
+          {t`重做布局`}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={onResetLayout}
+          disabled={layout.resetBlocker !== null}
+          title={layout.resetBlocker ?? undefined}
+        >
+          {t`恢复默认布局…`}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onManage}>{t`工作区管理…`}</DropdownMenuItem>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   )
 }

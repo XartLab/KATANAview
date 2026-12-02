@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { ArrowUpToLine, Download, Settings } from 'lucide-react'
-import { LEVEL_NAMES, LOG_LEVELS, log, type LogLevel } from '../../logging/log'
+import { LEVEL_NAMES, LOG_LEVELS, isFeedSource, log, type LogLevel } from '../../logging/log'
 import { downloadText } from '../kit/download'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
@@ -39,6 +39,8 @@ const fields: FieldSpec[] = [
     get options() {
       return sourceOptions()
     },
+    // 行情源是服务运行时报的，存档里选着的那个在清单到之前选项里还没有：按前缀认（#1666）。
+    accepts: isFeedSource,
   },
   { key: 'query', label: msg`搜索`, tab: 'view', type: 'text', default: '', maxLength: 200 },
 ]

@@ -5,7 +5,7 @@ import type { Connection } from '../../connections/connection'
 import type { ConnectionAction } from '../../connections/connection-actions'
 import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/replay'
-import type { RiskActionInput } from '@katanaview/market/wire'
+import type { RiskActionInput } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, RiskResult } from '../../execution/client'
 import type { LedgerAction, Ledger } from '@katanaview/ledger'
 import type { HotkeyBindings } from '../../hotkeys/bindings'
@@ -32,6 +32,7 @@ import type { Screen, ScreenAction } from './screens'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
 import type { LedgerOutcome } from '../../ledger/outcome'
+import type { BriefBook } from '../../analysis/brief/book'
 
 // 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
 // 各磁带面板的提醒；同组的图之间同步十字线与可见时间范围走 link 这条短暂通道。面板实例本身的修改仍只走 ctx.dispatch，
@@ -52,6 +53,8 @@ export type Prefs = {
   /** 收藏的资产（品种搜索里加星的，资产代码如 BTC）。 */
   symbolFavorites: string[]
   indicatorRecents: string[]
+  /** 最近选过的品种（品种代码，最新的在前，最多 MAX_RECENT_SYMBOLS 个）：品种块的搜索里顶上列出来。 */
+  recentSymbols: string[]
   /** 命令搜索里最近选过的几项（条目 id，最新的在前，最多 MAX_QUICK_SEARCH_RECENTS 个；#697）。 */
   quickSearchRecents: string[]
   /** 周期面板里折叠着的节（节的 id）。 */
@@ -81,6 +84,8 @@ export type Prefs = {
    * 怎么判在 workspace/close-confirm.ts。
    */
   closeMute: string | null
+  /** 工作区教程看过了（#2290）：「跳过」「完成」或 Esc 关掉以后是 true，首次进工作区不再自动弹；菜单 › 帮助 › 工作区教程照样能再看。 */
+  workspaceTourSeen: boolean
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
   oneTap: boolean
   /** 当前交易账户（账户号；空串是没选过）：下单面板与盘口共用这一个选择，改一处另一处跟着变（#1702）。不在能下单的账户里（断了、归档了）就退回第一个。 */
@@ -113,7 +118,15 @@ export type Prefs = {
   drawingTools: DrawingToolPrefs
   /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */
   screens: Screen[]
+  /** 我的模板（#2279）：工作区标签右键「存为模板…」存下的工作区，「从模板新建」的「我的模板」里再建。旧的偏好里没有这一项。 */
+  workspaceTemplates?: MyWorkspaceTemplate[]
 }
+
+/**
+ * 一份「我的模板」。workspace 是一份工作区导出文件的内容（workspace/model.ts 的 serializeWorkspaceState，只有这一个工作区），
+ * 由工作区那一层存、解码和搭建（workspace/templates.ts）；面板不读它。
+ */
+export type MyWorkspaceTemplate = { id: string; name: string; workspace: string }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
 export type HostWorkspaces = {
@@ -171,11 +184,13 @@ export type PanelHost = {
    * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。
    * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。
    */
-  askAgent: (text: string | null) => ActionResult
+  askAgent: (text: string | null, source?: string) => ActionResult
   /** 在 besideId 那个面板右边开一个新面板、带上设置（对话里「放到工作区」用）；结果的 id 是新面板。 */
   placePanel: (besideId: string, kind: string, settings?: Settings) => ActionResult
   /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */
   ledger: Ledger
+  /** A 股看板的稿件（#1802）：读订阅 briefs.store；收稿、接受、改、退回、判定只经它（briefs.receive / act / judge）。 */
+  briefs: BriefBook
   /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */
   ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerOutcome
   /**

@@ -7,6 +7,8 @@ import {
   connectionName,
   customSourceOf,
   defaultName,
+  isLocalPathConnection,
+  needsForm,
   needsSecrets,
   newConnection,
   providerName,
@@ -25,6 +27,8 @@ import { useServiceSources } from '../connections/data-sources'
 import { localService } from '../connections/local-service'
 import { SERVICE_PREFIX } from '../connections/service-sources'
 import { sourceHealth, testSource } from '../connections/source-health'
+import { callTdxLocal } from '../connections/tdx-local'
+import { useTdxLocal } from '../connections/use-tdx-local'
 import { Button } from '../ui/Button'
 import type { ConsoleController } from '../workspace/store'
 import { AccountSummary } from './AccountSummary'
@@ -66,8 +70,8 @@ export function ConnectionList({
   const server = useConnectionRows()
   const account = useOkxAccount()
   const [adding, setAdding] = useState(add !== undefined)
-  // 添加的第一屏是提供方卡片（#1671）；预选的提供方要密钥时直接进它的表单（免密钥的还是给卡片：点一下就连）。
-  const [pick, setPick] = useState<string | null>(add?.provider && needsSecrets(add.provider) ? add.provider : null)
+  // 添加的第一屏是提供方卡片（#1671）；预选的提供方要填表（密钥或本机路径）时直接进它的表单（免密钥的还是给卡片：点一下就连）。
+  const [pick, setPick] = useState<string | null>(add?.provider && needsForm(add.provider) ? add.provider : null)
   const [fromCards, setFromCards] = useState(pick === null)
   const [connected, setConnected] = useState<string | null>(null)
   // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
@@ -84,6 +88,8 @@ export function ConnectionList({
   const [saved, setSaved] = useState<Record<string, string[]>>({})
   const [notice, setNotice] = useState<string | null>(null)
   const { summaries } = useCustomSources(controller)
+  // 本地通达信的路径在服务里：有这样的连接才问服务现状（行的灯看它）。
+  const tdx = useTdxLocal(connections.some(isLocalPathConnection), service.status === 'connected')
 
   const providers = providerChoices(
     sources.map((source) => ({ id: source.id.slice(SERVICE_PREFIX.length), name: sourceShortName(source) })),
@@ -132,6 +138,22 @@ export function ConnectionList({
       setTesting(null)
       return
     }
+    if (isLocalPathConnection(connection)) {
+      // 本地通达信：让服务重新读一遍目录（路径在不在、读得了、像不像 vipdoc），这就是测试。
+      const endpoint = localService.endpoint()
+      const checked = endpoint ? await callTdxLocal(endpoint, 'GET') : null
+      const result: TestResult = !checked
+        ? { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
+        : !checked.ok
+          ? { ok: false, text: t`测试没通过：${checked.message}` }
+          : checked.state === 'ready'
+            ? { ok: true, text: t`${testedAt()} 测试通过：读到了通达信的 vipdoc 文件夹。` }
+            : { ok: false, text: t`测试没通过：${checked.reason ?? t`服务里没有这个路径`}` }
+      await tdx.refresh()
+      setTests((current) => ({ ...current, [connection.id]: result }))
+      setTesting(null)
+      return
+    }
     const source = sources.find((item) => item.id === sourceIdOf(connection))
     let result: TestResult
     if (localService.endpoint() === null)
@@ -172,6 +194,14 @@ export function ConnectionList({
       customSourceStore.remove(customId)
       const result = controller.connectionAction({ type: 'remove', id: connection.id })
       return result.ok ? null : (result.message ?? t`没有删掉`)
+    }
+    // 本地通达信的路径只存在服务里：删连接时一起删，删不掉就留着连接，免得路径留在服务里却没人管。
+    if (isLocalPathConnection(connection)) {
+      const endpoint = localService.endpoint()
+      if (!endpoint) return t`连不上本机服务，保存的路径删不掉，所以连接先留着。`
+      const cleared = await callTdxLocal(endpoint, 'DELETE')
+      if (!cleared.ok) return cleared.message
+      void tdx.refresh()
     }
     if (needsSecrets(connection.provider)) {
       const endpoint = localService.endpoint()
@@ -214,7 +244,7 @@ export function ConnectionList({
           custom={customClient !== null}
           onCancel={() => setAdding(false)}
           onPick={(provider) => {
-            if (provider === CUSTOM_PROVIDER || needsSecrets(provider)) setPick(provider)
+            if (provider === CUSTOM_PROVIDER || needsForm(provider)) setPick(provider)
             else connectKeyless(provider)
           }}
         />
@@ -250,6 +280,7 @@ export function ConnectionList({
             const row = controller.store.state.prefs.connections.find((item) => item.id === id)
             if (row) succeed(connectionName(row))
             void server.refresh()
+            void tdx.refresh()
           }}
         />
       )}
@@ -278,6 +309,7 @@ export function ConnectionList({
               holderName: heldBy ? connectionName(heldBy) : undefined,
               accountLive: account.live,
               custom: customContext(connection, summaries),
+              local: tdx.state,
             })
             const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
             const customId = customSourceOf(connection)
@@ -329,6 +361,7 @@ export function ConnectionList({
                         setEditing(null)
                         setSaved((current) => ({ ...current, [id]: newWarnings }))
                         void server.refresh()
+                        void tdx.refresh()
                       }}
                     />
                   )

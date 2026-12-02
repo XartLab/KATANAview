@@ -23,13 +23,17 @@ msgstr "{label}: one step up"
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "The instrument catalog for {symbol} is not loaded, or its data source is not connected."
 
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "GTC（回放账户只支持 GTC）"
+msgstr "GTC (replay accounts support GTC only)"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "GTC（该场所只支持 GTC）"
+msgstr "GTC (this venue supports GTC only)"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
 msgstr "Order"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。"
-msgstr "Orders work in replay trading or with a connected OKX demo account: start a replay on a chart, or connect an OKX demo account under Connections."
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单账户"
@@ -53,6 +57,10 @@ msgstr "Can't trade"
 msgid "买入"
 msgstr "Buy"
 
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "交易已锁定：先在顶栏解锁，再改保证金模式和杠杆。"
+msgstr "Trading is locked: unlock it in the top bar before changing the margin mode or leverage."
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "Trading is locked: opening, adding and reversing are rejected and you can only reduce. Unlock it in the top bar first."
@@ -69,14 +77,15 @@ msgstr "Est."
 msgid "估算，不是成交价"
 msgstr "Estimate, not the fill price"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "保证金模式与杠杆（改杠杆在下一版）"
-msgstr "Margin mode and leverage (changing leverage comes in a later version)"
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "保证金模式"
+msgstr "Margin mode"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
-msgstr "Set the starting balance and commission in the Replay trading panel, then click Start replay trading."
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "保证金模式与杠杆"
+msgstr "Margin mode and leverage"
 
+#: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "全仓"
 msgstr "Cross"
@@ -85,10 +94,22 @@ msgstr "Cross"
 msgid "出场"
 msgstr "Exit"
 
+#: src/panels/order-ticket/no-account.ts
+msgid "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
+msgstr "Another local service process holds the trading data directory; trading is not enabled in this one."
+
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "卖出"
 msgstr "Sell"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "只做 Maker（post-only）"
+msgstr "Post only (maker)"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可用保证金"
@@ -108,8 +129,16 @@ msgid "品种还没就绪"
 msgstr "Instrument not ready"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+msgstr "Replay account: set the starting balance and commission in the Replay trading panel, then click Start replay trading."
+
+#: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "Replay account: filled against historical data, not live"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。"
+msgstr "Practice in a replay account, no real money: pick a symbol on a chart first, then click Start replay."
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
@@ -123,10 +152,25 @@ msgstr "Enter a take profit price, or turn take profit off"
 msgid "多"
 msgstr "Long"
 
+#. placeholder {0}: coins.toFixed()
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "实际下单 {0} {baseName}"
+msgstr "Order size: {0} {baseName}"
+
+#. placeholder {0}: formatQty(contractsPlaced.toFixed(), qtyPlaces)
+#. placeholder {1}: coins.toFixed()
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "实际下单 {0} 张 · {1} {baseName}"
+msgstr "Order size: {0} contracts · {1} {baseName}"
+
 #. placeholder {0}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0}"
 msgstr "Submitted: {0}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "币"
+msgstr "Coin"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "市价"
@@ -149,22 +193,67 @@ msgid "打开回放交易"
 msgstr "Open Replay Trading"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "换算不出数量：缺价格，或不足一个最小下单量"
+msgstr "Can't convert to a size: no price yet, or below the minimum order size"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "改保证金模式"
+msgstr "Change margin mode"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "改杠杆"
+msgstr "Change leverage"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
+msgstr "Change the margin mode and leverage for this instrument. It takes effect through the execution gateway when you confirm."
+
+#: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
 msgid "数量"
 msgstr "Qty"
 
-#. placeholder {0}: spec?.base ?? code
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "数量 · {0}"
-msgstr "Quantity · {0}"
+#: src/panels/order-ticket/QtyBlock.tsx
+#: src/panels/order-ticket/spec.tsx
+msgid "数量单位"
+msgstr "Size unit"
+
+#: src/panels/order-ticket/QtyBlock.tsx
+msgid "数量占可用额的百分比"
+msgstr "Size as a percentage of available funds"
 
 #: src/panels/order-ticket/DirectionPicker.tsx
 msgid "方向"
 msgstr "Side"
 
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "更多设置"
+msgstr "More settings"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "有效期"
+msgstr "Time in force"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "未连接本机服务，不能下单。"
 msgstr "Not connected to the local service, so orders can't be placed."
+
+#: src/panels/order-ticket/no-account.ts
+msgid "本机服务没连上，连不了交易账户：账户都来自本机服务。"
+msgstr "The local service is not connected, so no trading account can be connected: accounts come from the local service."
+
+#. placeholder {0}: setting.maxLeverage
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "杠杆（最大 {0}x）"
+msgstr "Leverage (max {0}x)"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "杠杆倍数"
+msgstr "Leverage multiple"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "杠杆滑块"
+msgstr "Leverage slider"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
@@ -174,9 +263,18 @@ msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Dr
 msgid "条件单类型"
 msgstr "Stop order type"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/AccountModeTag.tsx
+msgctxt "paper"
+msgid "模拟"
+msgstr "Simulated"
+
+#: src/panels/order-ticket/AccountModeTag.tsx
 msgid "模拟盘账户：下在交易所的模拟盘上，不是实盘"
 msgstr "Demo account: orders go to the exchange demo environment, not live"
+
+#: src/panels/order-ticket/AccountModeTag.tsx
+msgid "模拟盘账户：用实时行情在本机撮合，不是实盘"
+msgstr ""
 
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "止损"
@@ -197,8 +295,16 @@ msgid "止盈 {0}"
 msgstr "Take profit {0}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "没有在回放"
-msgstr "Not replaying"
+msgid "没有能下单的账户"
+msgstr "No account that can place orders"
+
+#: src/panels/order-ticket/QtyBlock.tsx
+msgid "百分比读数"
+msgstr "Percentage readout"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "确定"
+msgstr "OK"
 
 #. placeholder {0}: sideName(side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -211,8 +317,12 @@ msgstr "Short"
 
 #: src/panels/order-ticket/spec.tsx
 msgctxt "tooltip"
-msgid "空着是品种的默认数量：1，外汇 1000。要是十进制数"
-msgstr "Empty uses the instrument default quantity: 1, or 1000 for forex. Must be a decimal number"
+msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
+msgstr "Empty uses the instrument's default size. It is a number in the unit chosen under \"Size unit\" and must be a decimal"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "股"
+msgstr "Shares"
 
 #. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -277,6 +387,10 @@ msgstr "No replay account yet"
 msgid "还没选品种"
 msgstr "No instrument selected"
 
+#: src/panels/order-ticket/no-account.ts
+msgid "这个本机服务没有装配可下单的账户：没有模拟盘，也没有交易所模拟盘。"
+msgstr "This local service has no account type that can place orders: no paper trading and no exchange demo accounts."
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "This account is in spot mode and cannot place contract orders: in OKX, change Trading settings › Account mode to a contract mode (single-currency margin)."
@@ -285,6 +399,19 @@ msgstr "This account is in spot mode and cannot place contract orders: in OKX, c
 msgid "连接交易账户"
 msgstr "Connect trading account"
 
+#: src/panels/order-ticket/no-account.ts
+msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。"
+msgstr "In Connections you can open a paper trading account (practice on live prices, no real money) or connect an exchange demo account; once you have an account you can place orders here."
+
+#: src/panels/order-ticket/no-account.ts
+msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。"
+msgstr "In Connections you can open a paper trading account (practice on live prices, no real money); once you have an account you can place orders here."
+
+#: src/panels/order-ticket/no-account.ts
+msgid "连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。"
+msgstr "In Connections you can connect an exchange demo account; once connected you can place orders here."
+
+#: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "逐仓"
 msgstr "Isolated"

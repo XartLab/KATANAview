@@ -1,0 +1,88 @@
+{
+  "title": "pack.uzi.cons.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["note", "table"]
+    },
+    {
+      "id": "note",
+      "component": "Text",
+      "variant": "note",
+      "text": "pack.uzi.note"
+    },
+    {
+      "id": "table",
+      "component": "Table",
+      "rows": {
+        "@call": "query",
+        "args": {
+          "dataset": "uzi.consensus",
+          "params": {
+            "symbol": {
+              "@path": "/symbol"
+            }
+          }
+        }
+      },
+      "empty": "pack.uzi.cons.empty",
+      "columns": [
+        {
+          "key": "label",
+          "label": "pack.uzi.c.school",
+          "format": "text"
+        },
+        {
+          "key": "state",
+          "label": "pack.uzi.c.state",
+          "format": "text",
+          "item": "badge",
+          "tones": {
+            "available": "neutral",
+            "unavailable": "warn"
+          },
+          "map": {
+            "available": "pack.uzi.s.ok",
+            "unavailable": "pack.uzi.s.na"
+          }
+        },
+        {
+          "key": "bullish",
+          "label": "pack.uzi.c.bull",
+          "format": "number",
+          "digits": 0,
+          "signed": false
+        },
+        {
+          "key": "neutral",
+          "label": "pack.uzi.c.neu",
+          "format": "number",
+          "digits": 0,
+          "signed": false
+        },
+        {
+          "key": "bearish",
+          "label": "pack.uzi.c.bear",
+          "format": "number",
+          "digits": 0,
+          "signed": false
+        },
+        {
+          "key": "abstain",
+          "label": "pack.uzi.c.abs",
+          "format": "number",
+          "digits": 0,
+          "signed": false
+        },
+        {
+          "key": "avgScore",
+          "label": "pack.uzi.c.avg",
+          "format": "number",
+          "digits": 1,
+          "signed": false
+        }
+      ]
+    }
+  ]
+}

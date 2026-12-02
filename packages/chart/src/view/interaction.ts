@@ -92,6 +92,14 @@ export function attachInteraction(host: InteractionHost): Interaction {
   let press: { x: number; y: number; moved: boolean } | null = null
   /** 鼠标下面命中的可画层（悬停时的鼠标样式）。 */
   let hovered: PrimitiveHit | null = null
+  /** 悬停的命中变了就告诉所有可画层（只在 id 变的时候）。 */
+  function setHovered(next: PrimitiveHit | null) {
+    const before = hovered?.id ?? null
+    hovered = next
+    const after = next?.id ?? null
+    if (before === after) return
+    for (const primitive of host.primitives()) primitive.hoverChanged?.(after)
+  }
   /** 指针最后在图上的位置（相对绘图区）；不在图上是 null。 */
   let pointer: { x: number; y: number } | null = null
   let ctrlHeld = false
@@ -185,7 +193,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
     if (press && Math.hypot(point.x - press.x, point.y - press.y) > CLICK_SLOP) press.moved = true
     if (!drag) {
       const where = region(point.x, point.y)
-      hovered = where === 'pane' ? hitAt(point.x, point.y) : null
+      setHovered(where === 'pane' ? hitAt(point.x, point.y) : null)
       overlay.style.cursor = hovered?.cursor ?? cursorAt(where)
       host.setHoverSeparator(where === 'separator' ? separatorIndex(point.y) : -1)
       host.moveCrosshair(point.x, point.y)
@@ -322,6 +330,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   overlay.addEventListener('pointercancel', endDrag)
   overlay.addEventListener('pointerleave', () => {
     pointer = null
+    setHovered(null)
     if (!drag) host.leave()
   })
 

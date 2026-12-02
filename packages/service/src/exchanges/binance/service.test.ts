@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { readFileSync } from 'node:fs'
-import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/market'
-import { createRemoteSource, setReplay } from '@katanaview/market/wire'
+import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/market/datafeed'
+import { createRemoteSource, setReplay } from '@katanaview/market/wire/remote'
 import { generateToken } from '../../access.ts'
 import { createService, type Service } from '../../server.ts'
 import { createMainHub } from '../../sources.ts'
@@ -68,6 +68,8 @@ describe('能力声明', () => {
       'tradeQuotes',
       'liquidations',
       'replay',
+      // 声明了数据集（crypto.tickers）就要有 query，前端按它决定接不接数据集。
+      'query',
     ] as const)
       expect(capabilities[id]).toMatchObject({ ok: true })
     for (const id of ['depthHistory', 'volumeAtPrice'] as const) {

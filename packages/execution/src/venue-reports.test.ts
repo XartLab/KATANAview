@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  BRACKET_TAG,
   createLedger,
   createMemoryPort,
+  legComment,
   type Account,
   type InstrumentInput,
   type Order,
   type Trade,
 } from '@katanaview/ledger'
+import { clientOrderIdOf } from './client-order-id.ts'
 import { createGateway } from './gateway.ts'
 import { createFakeReplayPort } from './test-port.ts'
 import {
@@ -420,5 +423,106 @@ describe('gateway.reports：交易所账户写进台账', () => {
       'ui',
     )
     expect(added.ok).toBe(false)
+  })
+
+  describe('括号单的认腿缓存（#2341）', () => {
+    /** 交易所里挂着的一对止盈止损（共用一个客户端号，占位委托号 bracket:E1，台账里是两张子单）。 */
+    async function protectedPair() {
+      const rig = await setup()
+      const leg = (id: string, exit: 'takeProfit' | 'stopLoss'): ReportedOrder =>
+        order({
+          exchangeOrderId: 'bracket:E1',
+          clientId: null,
+          side: 'sell',
+          type: exit === 'takeProfit' ? 'limit' : 'market',
+          price: exit === 'takeProfit' ? '65000' : null,
+          qty: '1',
+          note: legComment(BRACKET_TAG, exit),
+          // 两张子单靠不同的 createdAt 区分顺序，台账委托号由写入顺序决定
+          createdAt: T + (id === 'tp' ? 0 : 1),
+        })
+      rig.gateway.reports.snapshot(IDENTITY, snapshot({ orders: [leg('tp', 'takeProfit'), leg('sl', 'stopLoss')] }))
+      const all = rig.orders()
+      const tp = all.find((item) => item.comment === legComment(BRACKET_TAG, 'takeProfit'))!
+      const sl = all.find((item) => item.comment === legComment(BRACKET_TAG, 'stopLoss'))!
+      // 一项里止盈止损共用止盈那张的客户端号
+      return { ...rig, tp, sl, pair: clientOrderIdOf(tp.id) }
+    }
+    const trigger = (pair: string, patch: Partial<ReportedOrder> = {}): ReportedOrder =>
+      order({
+        exchangeOrderId: 'TRIG-1',
+        clientId: pair,
+        side: 'sell',
+        type: 'market',
+        price: null,
+        qty: '1',
+        state: 'working',
+        filledQty: '0',
+        external: false,
+        ...patch,
+      })
+
+    it('unresolvedSides：括号单触发出来的单还没有 actualSide 才要查；已有 actualSide、已认过腿、不是括号单的都不要', async () => {
+      const { gateway, pair } = await protectedPair()
+      const pushed = { orders: [trigger(pair)], fills: [] }
+      expect(gateway.reports.unresolvedSides(IDENTITY, pushed)).toEqual([pair])
+      // 成交先到也一样要问
+      const fillOnly = { orders: [], fills: [fill({ execId: 'F-T', exchangeOrderId: 'TRIG-1', clientId: pair })] }
+      expect(gateway.reports.unresolvedSides(IDENTITY, fillOnly)).toEqual([pair])
+      // 不是我们的括号单：别人的单、没有客户端号的都不问
+      expect(
+        gateway.reports.unresolvedSides(IDENTITY, { orders: [trigger('kother'), trigger(null as never)], fills: [] }),
+      ).toEqual([])
+      // 交易所说了触发的是哪一边（orders-algo 推送，或查 order-algo 查到的）：不用再问
+      gateway.reports.update(IDENTITY, {
+        hedge: false,
+        orders: [],
+        fills: [],
+        algos: [{ clientId: pair, state: 'triggered', at: T, side: 'sl' }],
+      })
+      expect(gateway.reports.unresolvedSides(IDENTITY, pushed)).toEqual([])
+    })
+
+    it('unresolvedSides：这个交易所委托号已经认过腿就不再问', async () => {
+      const { gateway, pair } = await protectedPair()
+      // 没有 actualSide：按价认一次（零成交又没价，认不出就不记；有成交价才认得出）
+      gateway.reports.update(IDENTITY, {
+        hedge: false,
+        orders: [trigger(pair, { state: 'partial', filledQty: '0.4', avgPrice: '65100', price: '65100' })],
+        fills: [],
+      })
+      expect(gateway.reports.cacheSize().legClaims).toBe(1)
+      expect(gateway.reports.unresolvedSides(IDENTITY, { orders: [trigger(pair)], fills: [] })).toEqual([])
+    })
+
+    it('子单组全部结束时，sides 和 legClaims 里对应的键被清掉；没结束之前留着', async () => {
+      const { gateway, orders, tp, sl, pair } = await protectedPair()
+      expect(gateway.reports.cacheSize()).toEqual({ sides: 0, legClaims: 0 })
+      // 交易所说触发的是止损
+      gateway.reports.update(IDENTITY, {
+        hedge: false,
+        orders: [],
+        fills: [],
+        algos: [{ clientId: pair, state: 'triggered', at: T, side: 'sl' }],
+      })
+      expect(gateway.reports.cacheSize()).toEqual({ sides: 1, legClaims: 0 })
+      // 触发出来的单成交了一部分：认到止损，止盈作废；止损还没结束，两张表都留着
+      gateway.reports.update(IDENTITY, {
+        hedge: false,
+        orders: [trigger(pair, { state: 'partial', filledQty: '0.4', avgPrice: '58000' })],
+        fills: [],
+      })
+      expect(orders().find((item) => item.id === sl.id)).toMatchObject({ state: 'partial', filledQty: '0.4' })
+      expect(orders().find((item) => item.id === tp.id)!.state).toBe('canceled')
+      expect(gateway.reports.cacheSize()).toEqual({ sides: 1, legClaims: 1 })
+      // 成交满：整组都结束了，键清掉
+      gateway.reports.update(IDENTITY, {
+        hedge: false,
+        orders: [trigger(pair, { state: 'filled', filledQty: '1', avgPrice: '58000', updatedAt: T + 9 })],
+        fills: [],
+      })
+      expect(orders().find((item) => item.id === sl.id)!.state).toBe('filled')
+      expect(gateway.reports.cacheSize()).toEqual({ sides: 0, legClaims: 0 })
+    })
   })
 })

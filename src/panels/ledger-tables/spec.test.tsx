@@ -51,10 +51,20 @@ describe('交易表四个面板的契约', () => {
   })
 
   it('每个面板都挂同一组对话框：补录、导入、待确认、整库导出 / 导入 / 重置', () => {
-    // 仓位簿另有自己的平仓确认框（close），其余面板就是这一组
+    // 仓位簿另有自己的平仓确认框（close）、保护框与盈亏构成框（pnl），其余面板就是这一组
     for (const [, spec] of SPECS) expect(spec.dialogs).toMatchObject(LEDGER_DIALOGS)
-    expect(Object.keys(positionsSpec.dialogs!).sort()).toEqual([...Object.keys(LEDGER_DIALOGS), 'close'].sort())
-    expect(Object.keys(LEDGER_DIALOGS).sort()).toEqual(['execution', 'export', 'import', 'pending', 'reset', 'restore'])
+    expect(Object.keys(positionsSpec.dialogs!).sort()).toEqual(
+      [...Object.keys(LEDGER_DIALOGS), 'close', 'pnl', 'protect'].sort(),
+    )
+    expect(Object.keys(LEDGER_DIALOGS).sort()).toEqual([
+      'execution',
+      'export',
+      'import',
+      'pending',
+      'reset',
+      'restore',
+      'trace',
+    ])
   })
 
   it('列：表头列的 id 和数据列的 id 一一对上，顺序一致', () => {

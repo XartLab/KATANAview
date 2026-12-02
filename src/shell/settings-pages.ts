@@ -7,6 +7,7 @@ import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
+import { PacksSettingsPage } from './PacksSettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { TranslationsSettingsPage } from './TranslationsSettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
@@ -50,7 +51,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'events',
         title: msg`按事件`,
         description: msg({
-          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听',
+          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听',
           context: 'tooltip',
         }),
       },
@@ -111,6 +112,14 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         title: msg`主题`,
         description: msg({
           message: 'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'palette',
+        title: msg`扩展配色`,
+        description: msg({
+          message: '盖在当前主题上的一套颜色，来自已装的扩展；没有扩展带配色时这里选不了',
           context: 'tooltip',
         }),
       },
@@ -255,6 +264,22 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: HotkeySettingsPage,
+  },
+  {
+    id: 'packs',
+    title: msg`扩展`,
+    items: [
+      {
+        id: 'list',
+        title: msg`扩展`,
+        description: msg({
+          message:
+            '已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: PacksSettingsPage,
   },
 ]
 

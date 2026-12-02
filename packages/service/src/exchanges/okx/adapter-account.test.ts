@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { applyAccountEvent, emptyAccountState, hasCapability, textOf, type AccountState } from '@katanaview/market/wire'
+import { applyAccountEvent, emptyAccountState, type AccountState } from '@katanaview/market/wire/account'
+import { hasCapability } from '@katanaview/market/wire/protocol'
+import { textOf } from '@katanaview/market/wire/message'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../../access.ts'
 import { FAKE_CREDENTIALS } from '../../dev/fake-okx-account.ts'

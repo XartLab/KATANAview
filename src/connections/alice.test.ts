@@ -2,10 +2,11 @@
 import '../i18n/test-locale'
 import keywordData from './alice-sim-keywords.json'
 import { describe, expect, it } from 'vite-plus/test'
-import { AliceGone, AliceMissing, aliceBusy, createAliceClient, normalizeAliceUrl, type AliceSnapshot } from './alice'
+import { createAliceClient, normalizeAliceUrl } from './alice'
+import { ChatGone, ChatMissing, chatBusy, type ChatSnapshot } from './chat-backend'
 import { createSimAlice, type SimSchedule } from './alice-sim'
 
-const SNAPSHOT: AliceSnapshot = {
+const SNAPSHOT: ChatSnapshot = {
   agent: 'claude',
   phase: 'idle',
   messages: [],
@@ -58,7 +59,7 @@ describe('OpenAlice 客户端', () => {
     expect(JSON.parse(calls[0].init?.body as string)).toEqual({ prompt: '你好', surface: 'webpi' })
   })
 
-  it('读快照：没变是 null，进程没在跑是 AliceGone，会话没了是 AliceMissing', async () => {
+  it('读快照：没变是 null，进程没在跑是 ChatGone，会话没了是 ChatMissing', async () => {
     const client = (status: number, json: unknown) =>
       createAliceClient(
         BASE,
@@ -66,8 +67,8 @@ describe('OpenAlice 客户端', () => {
       )
     expect(await client(200, { snapshot: SNAPSHOT }).read(SESSION)).toEqual(SNAPSHOT)
     expect(await client(200, { unchanged: true, revision: 3 }).read(SESSION, 3)).toBeNull()
-    await expect(client(409, { error: 'web_not_running' }).read(SESSION)).rejects.toBeInstanceOf(AliceGone)
-    await expect(client(404, { error: 'not_found' }).read(SESSION)).rejects.toBeInstanceOf(AliceMissing)
+    await expect(client(409, { error: 'web_not_running' }).read(SESSION)).rejects.toBeInstanceOf(ChatGone)
+    await expect(client(404, { error: 'not_found' }).read(SESSION)).rejects.toBeInstanceOf(ChatMissing)
   })
 
   it('发问、停止、回答都回新快照；出错时带上它给的说明', async () => {
@@ -88,8 +89,8 @@ describe('OpenAlice 客户端', () => {
   })
 
   it('等人回答也算在一轮里', () => {
-    expect(aliceBusy('awaiting-input')).toBe(true)
-    expect(aliceBusy('idle')).toBe(false)
+    expect(chatBusy('awaiting-input')).toBe(true)
+    expect(chatBusy('idle')).toBe(false)
   })
 })
 
@@ -326,7 +327,7 @@ describe('模拟 Agent', () => {
     expect(await sim.inbox({ before: 'nope' })).toEqual({ reports: [], hasMore: false })
   })
 
-  it('没有的会话是 AliceMissing', async () => {
-    await expect(createSimAlice().read({ wsId: 'sim', sessionId: 'nope' })).rejects.toBeInstanceOf(AliceMissing)
+  it('没有的会话是 ChatMissing', async () => {
+    await expect(createSimAlice().read({ wsId: 'sim', sessionId: 'nope' })).rejects.toBeInstanceOf(ChatMissing)
   })
 })

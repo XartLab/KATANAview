@@ -8,7 +8,7 @@ import ExchangeGateIo from '@web3icons/react/icons/exchanges/ExchangeGateIo'
 import ExchangeOkx from '@web3icons/react/icons/exchanges/ExchangeOkx'
 import ExchangeUpbit from '@web3icons/react/icons/exchanges/ExchangeUpbit'
 import NetworkHyperEvm from '@web3icons/react/icons/networks/NetworkHyperEvm'
-import type { Venue } from '@katanaview/market'
+import type { Venue } from '@katanaview/market/catalog'
 
 // 交易所 logo 用开源的 web3icons（MIT）的 background 款（方块底，和 OpenMarket 的列表一样）。
 // 库里没有的（Deribit、Bitfinex、BitMEX、CME、各证券交易所）退回字母块。

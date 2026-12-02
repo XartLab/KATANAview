@@ -153,6 +153,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.kc-chat-step-facts {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+  white-space: nowrap;
+}
+/* 每条回答写完以后底部固定的一行提示（H07）：不随内容变，比正文小一档、灰一档。 */
+.kc-chat-disclaimer {
+  margin: 4px 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-chat-step-label {
   margin: 6px 0 2px 16px;
   color: var(--ink-300);
@@ -381,16 +393,16 @@
   height: 30px;
   font-weight: 500;
 }
-.kc-chat-request-choice {
+.k-btn.kc-chat-request-choice {
   gap: 8px;
 }
 /* 选中态（键盘选了、还没按回车）：键位标实心 signal-orange，行底提亮、边加深；点一下就直接回答，所以选中只在键盘上出现。 */
-.kc-chat-request-choice[aria-pressed='true'] {
+.k-btn.kc-chat-request-choice[aria-pressed='true'] {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.28);
   color: var(--ink-100);
 }
-.kc-chat-request-choice[aria-pressed='true'] .kc-chat-request-key {
+.k-btn.kc-chat-request-choice[aria-pressed='true'] .kc-chat-request-key {
   border-color: var(--signal-orange);
   background: var(--signal-orange);
   color: var(--bg-000);

@@ -1,0 +1,144 @@
+msgid ""
+msgstr ""
+"Language: zh-CN\n"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.note"
+msgstr "只是研究注解：评委投票不进告警、纪律规则与下单。来源与时点见格子底部。"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.cons.title"
+msgstr "UZI 评委共识"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.cons.empty"
+msgstr "这只票还没有 UZI 报告"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.school"
+msgstr "流派"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.state"
+msgstr "状态"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.s.ok"
+msgstr "有票"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.s.na"
+msgstr "不可用（全员弃权）"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.bull"
+msgstr "看多"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.neu"
+msgstr "中性"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.bear"
+msgstr "看空"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.abs"
+msgstr "弃权"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.avg"
+msgstr "均分"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.val.title"
+msgstr "UZI 估值摘要"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.val.empty"
+msgstr "这只票没有估值"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.price"
+msgstr "现价"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.dcf"
+msgstr "DCF 内在价"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.margin"
+msgstr "安全边际"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.dcfv"
+msgstr "DCF 结论"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.lbo"
+msgstr "LBO 回报"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.comps"
+msgstr "同行对比"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.rating"
+msgstr "评级"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.target"
+msgstr "目标价"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.cat.title"
+msgstr "UZI 催化剂日历"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.cat.empty"
+msgstr "没有催化剂"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.date"
+msgstr "日期"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.event"
+msgstr "事件"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.cat"
+msgstr "类别"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.impact"
+msgstr "影响"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.lhb.title"
+msgstr "UZI 龙虎榜席位"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.lhb.empty"
+msgstr "没有核实过的龙虎榜记录"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.seat"
+msgstr "席位"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.youzi"
+msgstr "知名游资"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.buy"
+msgstr "买入"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.sell"
+msgstr "卖出"
+
+#. js-lingui-explicit-id
+msgid "pack.uzi.c.net"
+msgstr "净买"
+

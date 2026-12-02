@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { replayTradesGap } from '@katanaview/market/wire'
+import { replayTradesGap } from '@katanaview/market/wire/protocol'
 import { currentReplay, replayTime } from '../connections/replay'
 import { knownInstrument } from '../connections/data-sources'
 import { replaySourceFor } from '../connections/sources'
 import { D, type InstrumentInput } from '@katanaview/ledger'
-import type { Instrument } from '@katanaview/market'
+import type { Instrument } from '@katanaview/market/instruments'
 
 // 界面在开回放账户、下单之前要知道的几样提示，都从前端这一侧已有的东西来（品种目录、回放状态）：品种规格、默认数量、这一段回放里这个品种会按什么撮合。
 // 它们只是表单上的提示；实际的撮合、规格以服务里的网关为准（回放场所在服务里，决策记录 0029）。
@@ -43,6 +43,16 @@ export function appSpecFor(ref: string): InstrumentInput | null {
     contractSize: '1',
     qtyStep: '0',
   }
+}
+
+/**
+ * 品种目录里的最小下单量步长（没有取最小下单量）：回放账户的台账规格里数量步长是 0（服务不校验），面板取整、按 − / + 走一格要用目录的。
+ * 目录里没有（认不得、数据源没连）是 null。
+ */
+export function appQtyStep(ref: string): string | null {
+  const found = knownInstrument(ref)
+  const step = found?.qtyStep ?? found?.minQty
+  return step === undefined || !(step > 0) ? null : decimal(step)
 }
 
 /** 默认下单数量（照 TradingView 帮助中心 Replay Trading：数量默认 1，外汇 1000，2026-10-11 读）。 */

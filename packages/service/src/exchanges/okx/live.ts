@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { HistoryCache } from '@katanaview/market'
+import type { HistoryCache } from '@katanaview/market/history-cache'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
+import type { DerivativesStore } from '../derivatives-store.ts'
 import type { Network } from '../../network/network.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import type { EngineBridge } from '../../engines/nautilus-bridge.ts'
@@ -19,6 +20,7 @@ import { createOkxPrivateRest } from './account/rest.ts'
 import { createOkxPrivateStream } from './account/stream.ts'
 import { createOkxTradeRest } from './trade/rest.ts'
 import { createMarkPrices } from './trade/mark-price.ts'
+import { createTickerQuotes } from './trade/ticker-quotes.ts'
 import { createOkxVenue } from './trade/venue.ts'
 import type { VenueFactory } from '@katanaview/execution/venues'
 import type { Trading } from '../../trading/ops.ts'
@@ -49,12 +51,14 @@ export type LiveSourcesOptions = {
   stream?: OkxStreamOptions
   /** 保险箱（桌面外壳经 init 交来的主密钥造的；开发入口是内存保险箱）。给了才有账户这一路，造出来就按已存的密钥连。 */
   vault?: SecretVault
-  /** 账户的私有 REST / WebSocket 连哪里：开发入口连假 OKX；不给就是 OKX 官方的模拟盘。 */
-  account?: { baseUrl?: string; wsUrl?: string }
+  /** 账户的私有 REST / WebSocket 连哪里：开发入口连假 OKX；不给就是 OKX 官方的模拟盘。sideLookupTimeoutMs 只管括号单认腿前查 order-algo 的那一次请求（见 account/manager.ts），测试里缩短用。 */
+  account?: { baseUrl?: string; wsUrl?: string; sideLookupTimeoutMs?: number }
   /** 历史行情的块缓存（#394 PR 5），回放用。 */
   historyCache?: HistoryCache
   /** 行情连接断了又重连上：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
   onReconnect?: () => void
+  /** 永续的资金费率、持仓量历史与收到的强平存在这里（#1995）；不给就只在内存里。 */
+  derivatives?: DerivativesStore
   /** 交易模块（决策记录 0029 PR2）：外壳给了数据目录才有。 */
   /** 交易模块的工厂；第二个参数是 OKX 场所的装配口（有账户这一路才有），工厂交给 createTrading 的 venues。 */
   trading?: (scope: ReplayScope, venues: readonly VenueFactory[]) => Trading
@@ -72,6 +76,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   const rest = createOkxRest({ network: options.network, ...options.rest })
   const stream = createOkxStream({ network: options.network, ...options.stream })
   const marks = createMarkPrices(stream)
+  const tickerQuotes = createTickerQuotes(stream)
   // 台账回报换算数量要的品种目录（面值、是否反向）：读成功的缓存着，失败不留（下次再读）
   let metas: Promise<MetaByRef> | null = null
   const loadMetas = (): Promise<MetaByRef> => {
@@ -94,10 +99,21 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     ? createOkxAccountManager({
         vault: options.vault,
         metas: loadMetas,
+        sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
         makeRest: (credentials, env) =>
-          createOkxPrivateRest({ credentials, env, baseUrl: options.account?.baseUrl, network: options.network }),
+          createOkxPrivateRest({
+            credentials,
+            env,
+            baseUrl: options.account?.baseUrl,
+            network: options.network,
+          }),
         makeTrade: (credentials, env) =>
-          createOkxTradeRest({ credentials, env, baseUrl: options.account?.baseUrl, network: options.network }),
+          createOkxTradeRest({
+            credentials,
+            env,
+            baseUrl: options.account?.baseUrl,
+            network: options.network,
+          }),
         makeStream: (credentials) =>
           createOkxPrivateStream({ credentials, wsUrl: options.account?.wsUrl, network: options.network }),
       })
@@ -123,6 +139,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
             return loadedMetas
           },
           mark: marks,
+          quotes: tickerQuotes,
           log: (message) => console.error(`[okx-venue] ${message}`),
         })
       }
@@ -132,6 +149,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     stream,
     ...(options.historyCache ? { historyCache: options.historyCache } : {}),
     ...(options.onReconnect ? { onReconnect: options.onReconnect } : {}),
+    ...(options.derivatives ? { derivatives: options.derivatives } : {}),
     ...(account ? { account } : {}),
   })
   account?.start()
@@ -154,6 +172,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     connections: account ? createOkxConnectionAdmin(account) : undefined,
     close: () => {
       marks.close()
+      tickerQuotes.close()
       adapter.close()
     },
   }

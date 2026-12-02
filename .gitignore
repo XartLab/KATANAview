@@ -16,3 +16,5 @@ blob-report/
 /factory/**/__pycache__/
 data-check-report.json
 __pycache__/
+# 自托管的品种徽标（pnpm logos:sync 下的，商标图归使用者，不进仓库）
+public/logos/

@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
+import { describe, expect, it } from 'vite-plus/test'
+import { bridgeFrame } from '../dev/fake-engine.ts'
+import { createEventLog, rankEvents } from './events.ts'
+import { createHealthRegistry, HEARTBEAT_STALE_MS, percentile, WINDOW_MS } from './health.ts'
+import { createMonitor, type AccountConnectionInfo } from './monitor.ts'
+import { checkSync } from './sync.ts'
+
+const frame = (overrides: Record<string, unknown> = {}) => engineSnapshotSchema.parse(bridgeFrame(overrides))
+
+function rig() {
+  let now = 1_000_000
+  const timers: { ms: number; tick: () => void }[] = []
+  const clock = {
+    now: () => now,
+    every: (ms: number, tick: () => void) => {
+      timers.push({ ms, tick })
+      return () => {}
+    },
+  }
+  let accounts: AccountConnectionInfo[] = []
+  const accountListeners = new Set<() => void>()
+  let engineListener: ((view: EngineView) => void) | null = null
+  const monitor = createMonitor({
+    clock,
+    accounts: {
+      list: () => accounts,
+      watch: (listener) => {
+        accountListeners.add(listener)
+        return () => accountListeners.delete(listener)
+      },
+    },
+    engine: {
+      watch: (listener) => {
+        engineListener = listener
+        return () => {}
+      },
+    },
+  })
+  return {
+    monitor,
+    advance: (ms: number) => {
+      now += ms
+    },
+    setAccounts: (next: AccountConnectionInfo[]) => {
+      accounts = next
+      for (const listener of accountListeners) listener()
+    },
+    push: (snapshot: ReturnType<typeof frame> | null, extra: Partial<EngineView> = {}) =>
+      engineListener?.({ link: 'connected', url: 'ws://x', snapshot, budgets: {}, receivedAt: now, ...extra }),
+  }
+}
+
+describe('health registry', () => {
+  it('分位用最近邻，没有样本是 null', () => {
+    let now = 0
+    const registry = createHealthRegistry(() => now)
+    registry.observe('a', { kind: 'connection', name: 'a', state: 'up' })
+    expect(registry.get('a')?.latency).toBeNull()
+    for (const ms of [10, 20, 30, 40, 100]) registry.latency('a', ms)
+    expect(registry.get('a')?.latency).toEqual({ p50: 30, p95: 100, p99: 100, count: 5 })
+    expect(percentile([1, 2, 3, 4], 0.5)).toBe(2)
+    now = WINDOW_MS + 1
+    expect(registry.get('a')?.latency).toBeNull()
+  })
+
+  it('错误只数窗口内的，累计另算', () => {
+    let now = 0
+    const registry = createHealthRegistry(() => now)
+    registry.observe('a', { kind: 'instance', name: 'a', state: 'up' })
+    registry.fail('a', 'x')
+    now = WINDOW_MS + 1
+    registry.fail('a', 'y')
+    expect(registry.get('a')?.errors).toMatchObject({ count: 1, total: 2, last: 'y' })
+  })
+
+  it('报过心跳又超时没有新的，标 stale', () => {
+    let now = 0
+    const registry = createHealthRegistry(() => now)
+    registry.observe('a', { kind: 'connection', name: 'a', state: 'up' })
+    expect(registry.get('a')?.stale).toBe(false)
+    registry.beat('a')
+    now = HEARTBEAT_STALE_MS + 1
+    expect(registry.get('a')?.stale).toBe(true)
+  })
+})
+
+describe('events', () => {
+  it('没解除的 action 排最前，解除后落到后面', () => {
+    const log = createEventLog(
+      () => 1,
+      (() => {
+        let n = 0
+        return () => `e${++n}`
+      })(),
+    )
+    log.append({ tier: 'record', code: 'a', subject: 's', detail: '' })
+    const down = log.append({ tier: 'action', code: 'link.down', subject: 's', detail: '', key: 'k' })
+    log.append({ tier: 'notice', code: 'n', subject: 's', detail: '' })
+    expect(log.list()[0]?.id).toBe(down.id)
+    expect(down.needsAction).toBe(true)
+    expect(log.resolve('k')).toBe(1)
+    expect(log.list().map((event) => event.code)).toEqual(['n', 'link.down', 'a'])
+    expect(rankEvents([])).toEqual([])
+  })
+})
+
+describe('sync', () => {
+  it('策略说有仓而账户没有，是未同步；对得上是同步；没有关联的策略是未知', () => {
+    expect(checkSync(frame()).map((item) => item.state)).toEqual(['synced', 'unknown'])
+    const broken = frame({ positions: [] })
+    const [btc] = checkSync(broken)
+    expect(btc).toMatchObject({ instanceId: 'trend-btc', state: 'unsynced' })
+    expect(btc?.detail).toContain('strategy long, account flat')
+  })
+})
+
+describe('monitor', () => {
+  it('没有任何输入时什么都不报：没有组件、没有引擎', () => {
+    const { monitor } = rig()
+    expect(monitor.snapshot()).toMatchObject({ engine: null, components: [], instances: [], events: [] })
+  })
+
+  it('账户连接断线：灯变 down、出一条要人处理的「断线」，恢复后解除并记一条恢复', () => {
+    const { monitor, setAccounts, advance } = rig()
+    setAccounts([{ id: 'okx-demo', link: 'live', connected: true }])
+    expect(monitor.snapshot().components.find((item) => item.id === 'account:okx-demo')?.state).toBe('up')
+    advance(1000)
+    setAccounts([{ id: 'okx-demo', link: 'down', connected: true, reason: 'socket closed' }])
+    const down = monitor.snapshot()
+    expect(down.components[0]).toMatchObject({ state: 'down', reason: 'socket closed' })
+    expect(down.events[0]).toMatchObject({ code: 'link.down', tier: 'action', needsAction: true, resolvedAt: null })
+    setAccounts([{ id: 'okx-demo', link: 'live', connected: true }])
+    const up = monitor.snapshot()
+    expect(up.events.find((event) => event.code === 'link.down')?.resolvedAt).not.toBeNull()
+    expect(up.events.some((event) => event.code === 'link.up')).toBe(true)
+  })
+
+  it('没连上的连接不算断线', () => {
+    const { monitor, setAccounts } = rig()
+    setAccounts([{ id: 'okx-demo', link: 'idle', connected: false }])
+    expect(monitor.snapshot().components[0]?.state).toBe('unknown')
+    expect(monitor.snapshot().events).toEqual([])
+  })
+
+  it('引擎帧：实例、同步；仓位对不上就出「未同步」，对上了解除', () => {
+    const { monitor, push } = rig()
+    push(frame())
+    expect(monitor.snapshot().instances.map((item) => [item.id, item.sync.state])).toEqual([
+      ['trend-btc', 'synced'],
+      ['trend-eth', 'unknown'],
+    ])
+    push(frame({ positions: [] }))
+    const broken = monitor.snapshot()
+    expect(broken.instances[0]?.sync.state).toBe('unsynced')
+    expect(broken.events.find((event) => event.code === 'instance.unsynced')).toMatchObject({
+      tier: 'action',
+      subject: 'trend-btc',
+    })
+    push(frame())
+    expect(monitor.snapshot().events.find((event) => event.code === 'instance.unsynced')?.resolvedAt).not.toBeNull()
+  })
+
+  it('策略报错：每多一条就记一次，错误数读数跟着变', () => {
+    const { monitor, push } = rig()
+    const withErrors = (errors: string[]) =>
+      frame({ strategies: [{ ...(bridgeFrame().strategies as Record<string, unknown>[])[0], errors }] })
+    push(withErrors([]))
+    expect(monitor.snapshot().instances[0]?.health?.errors.count).toBe(0)
+    push(withErrors(['e1', 'e2', 'e3']))
+    expect(monitor.snapshot().instances[0]?.health?.errors).toMatchObject({ count: 3, last: 'e3' })
+    push(withErrors(['e1', 'e2', 'e3']))
+    expect(monitor.snapshot().instances[0]?.health?.errors.count).toBe(3)
+  })
+
+  it('引擎很久没有新帧就算断，出「断线」', () => {
+    const { monitor, push, advance } = rig()
+    push(frame())
+    expect(monitor.snapshot().engine?.fresh).toBe(true)
+    advance(10_000)
+    monitor.refresh()
+    expect(monitor.snapshot().engine?.fresh).toBe(false)
+    expect(monitor.snapshot().events.find((event) => event.code === 'link.down')?.subject).toBe('engine')
+  })
+
+  it('引擎帧间隔记成延迟样本', () => {
+    const { monitor, push, advance } = rig()
+    push(frame())
+    advance(500)
+    push(frame())
+    expect(monitor.snapshot().components.find((item) => item.id === 'engine')?.latency).toMatchObject({
+      p50: 500,
+      count: 1,
+    })
+  })
+})

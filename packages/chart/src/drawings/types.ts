@@ -448,7 +448,10 @@ export function isVisibleOnInterval(v: IntervalVisibility | undefined, interval:
     case 'R':
       return v.ranges // range charts ("1R".."1000R")
     case 'S':
-      return inRange(v.seconds, n)
+      // Custom second frames go up to 299 (#2307); one past the 1-59 Seconds
+      // row (e.g. 90S) is filed by its minute span, like an odd >59-minute
+      // frame under Hours, so it can't fail CLOSED against the Seconds row.
+      return n < 60 ? inRange(v.seconds, n) : inRange(v.minutes, Math.round(n / 60))
     case 'D':
       return inRange(v.days, n)
     case 'W':

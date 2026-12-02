@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Multi-intraday panel for watching a group at once.** Add it from New › New panel › Multi-intraday: it draws one cell per instrument of a watchlist (or one of its groups) with the name, last price, change and today''s intraday line against the previous close. Click a cell and the charts and other panels in the same link group switch to that instrument; the columns are chosen automatically from the panel size or can be fixed in settings.'
+time: 2026-11-21T19:32:48.718216033+08:00

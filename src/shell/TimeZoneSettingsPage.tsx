@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Fragment, useMemo, useState } from 'react'
-import { symbolTimeZone } from '@katanaview/market'
+import { symbolTimeZone } from '@katanaview/market/catalog'
 import { filterZoneRows, zoneRows } from '../time/zone-list'
 import { TextInput } from '../ui/TextInput'
 import { activeWorkspace } from '../workspace/model'
@@ -62,7 +62,7 @@ export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
                   className="kc-tm-main"
                   onClick={() => controller.setDisplayZone(row.zone)}
                 >
-                  <span className="k-pop-check kc-tm-check" aria-hidden>
+                  <span className="kc-tm-check" aria-hidden>
                     {current ? '✓' : ''}
                   </span>
                   <b>{row.name}</b>

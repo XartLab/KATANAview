@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
+import { isBoard } from '../panels/kit/whiteboard-model'
 import { emptyConfig, isAgentMark, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
-import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
@@ -13,16 +13,19 @@ import {
   createMarketHomeTree,
   createPresetTree,
   isLayoutPreset,
+  mergeSplitLeaf,
+  paneNeighbour,
   presetCount,
   removeSplitLeaf,
   replaceSplitLeaf,
   replaceSplitRatio,
-  horizontalNeighbour,
   splitLeaves,
   swapSplitLeaves,
   type LayoutPresetId,
+  type PaneDirection,
   type SplitNode,
 } from './split-tree'
+import { DROP_ZONES, zoneFits, type DropZone } from './pane-drop'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
 
@@ -34,7 +37,7 @@ const MAX_PINNED = 6
 const MAX_CONFIG_BYTES = 100_000
 
 export type PaneId = string
-export type DockSide = 'center' | 'left' | 'right' | 'top' | 'bottom'
+export type DockSide = DropZone
 export type WorkspacePane = { id: PaneId; widgets: PanelInstance[]; activeWidgetIndex: number }
 export type WorkspaceLayout = {
   panes: WorkspacePane[]
@@ -65,9 +68,21 @@ export type ConsoleWorkspace = {
   /** 画图同步方式（#694）；不写是 off。 */
   drawingSync?: Exclude<DrawingSync, 'off'>
   openedAt?: number
+  /** 收藏（#726）：收藏的工作区在「工作区管理」里排前面，也列在「.」快捷菜单里；不写是没收藏。 */
+  favorite?: true
   /** 存着的行情回放会话（退出回放时存下，可以继续；跟着工作区走，#251）。 */
   replay?: ReplaySave
+  /** 这个工作区的布局从哪来（#2278「恢复默认布局」按它恢复）；不写是不知道（空白新建、旧存档），那就没有默认可恢复。 */
+  origin?: WorkspaceOrigin
 }
+/**
+ * 工作区布局的来源：首屏的默认工作区、某份内置工作区模板（templates.ts 的 id），或某份我的模板（个人偏好里 workspaceTemplates 的 id，#2279）。
+ * myTemplate 是后加的一种，旧存档里没有，照常读。
+ */
+export type WorkspaceOrigin =
+  | { kind: 'default' }
+  | { kind: 'template'; template: string }
+  | { kind: 'myTemplate'; template: string }
 /**
  * 存档版本。2：品种 id 全面换成「代码.场所」（600519.XSHG、BTCUSDT-PERP.BINANCE，决策记录 0044、0047，#1638）；
  * 版本对不上的存档（含旧的 1）读到直接当没有，不迁移（AGENTS.md：不保留兼容层）。
@@ -98,8 +113,8 @@ export function emptyLayout(): WorkspaceLayout {
 
 /**
  * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：以行情为主，没连交易账户也有东西可看（决策记录 2026-10-30，推翻 #492）。
- * 左边图表（约 62%）；右上自选；右下一格做成页签：市场深度、持仓、订单、账户，默认停在市场深度。运行中心不进首屏，用户从目录里加。
- * 六个面板同在联动组 A，品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
+ * 左边图表（约 62%）；右上自选；右中品种详情（#1730）；右下一格做成页签：市场深度、持仓、订单、账户，默认停在市场深度。运行中心不进首屏，用户从目录里加。
+ * 七个面板同在联动组 A，品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
  * 默认值只管新建；已经存过的工作区不动、不迁移。
  */
 export function defaultLayout(): WorkspaceLayout {
@@ -114,19 +129,20 @@ export function defaultLayout(): WorkspaceLayout {
     panes: [
       { id: 'p1', widgets: [widget('chart')], activeWidgetIndex: 0 },
       { id: 'p2', widgets: [widget('watchlist')], activeWidgetIndex: 0 },
+      { id: 'p3', widgets: [widget('symbolDetails')], activeWidgetIndex: 0 },
       {
-        id: 'p3',
+        id: 'p4',
         widgets: [widget('dom'), widget('positions'), widget('orders'), widget('accounts')],
         activeWidgetIndex: 0,
       },
     ],
-    tree: createMarketHomeTree(['p1', 'p2', 'p3']),
+    tree: createMarketHomeTree(['p1', 'p2', 'p3', 'p4']),
     focusedPaneId: 'p1',
     maximizedPaneId: null,
   }
 }
 
-const initialWorkspace = (layout: WorkspaceLayout): WorkspaceState => ({
+const initialWorkspace = (layout: WorkspaceLayout, origin?: WorkspaceOrigin): WorkspaceState => ({
   version: WORKSPACE_VERSION,
   activeWorkspaceId: 'tab-1',
   workspaces: [
@@ -138,13 +154,25 @@ const initialWorkspace = (layout: WorkspaceLayout): WorkspaceState => ({
       pinned: [],
       sync: { ...DEFAULT_SYNC },
       openedAt: Date.now(),
+      ...(origin ? { origin } : {}),
     },
   ],
 })
 
-export const initialWorkspaceState = (): WorkspaceState => initialWorkspace(defaultLayout())
+export const initialWorkspaceState = (): WorkspaceState => initialWorkspace(defaultLayout(), { kind: 'default' })
 /** 两个空格子的工作区：测试和「新标签」用，不是首屏。 */
 export const emptyWorkspaceState = (): WorkspaceState => initialWorkspace(emptyLayout())
+
+/**
+ * 最近用过的在前：当前的（activeWorkspaceId）最前，其余按上次打开的时刻（openedAt）新的在前。
+ * 「直接打开应用该进哪个」（store 的 freeWorkspaceId）与开屏页的工作区列表（#1351）用这同一个口径。
+ */
+export const recentWorkspaces = (state: Pick<WorkspaceState, 'activeWorkspaceId' | 'workspaces'>): ConsoleWorkspace[] =>
+  [...state.workspaces].sort(
+    (a, b) =>
+      Number(b.id === state.activeWorkspaceId) - Number(a.id === state.activeWorkspaceId) ||
+      (b.openedAt ?? 0) - (a.openedAt ?? 0),
+  )
 
 export function activeWorkspace(state: WorkspaceState): ConsoleWorkspace {
   return state.workspaces.find((item) => item.id === state.activeWorkspaceId) ?? state.workspaces[0]
@@ -178,6 +206,12 @@ function updateLayout(
 
 const copyLayout = (layout: WorkspaceLayout): WorkspaceLayout => structuredClone(layout)
 const freshWidget = (widget: PanelInstance): PanelInstance => ({ ...structuredClone(widget), id: crypto.randomUUID() })
+/** 布局的一份拷贝，面板换新 id（克隆、导入、按我的模板恢复默认布局用）：旧 id 会跟原来的面板撞上，改一个就改了两个。 */
+export function freshLayout(layout: WorkspaceLayout): WorkspaceLayout {
+  const copy = copyLayout(layout)
+  copy.panes = copy.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
+  return copy
+}
 
 // ---- 顶层 Tab ----
 
@@ -217,6 +251,13 @@ export function renameWorkspace(state: WorkspaceState, id: string, name: string)
   })
 }
 
+export function toggleWorkspaceFavorite(state: WorkspaceState, id: string): WorkspaceState {
+  return updateWorkspace(state, id, (workspace) => {
+    const { favorite: _was, ...rest } = workspace
+    return workspace.favorite ? rest : { ...rest, favorite: true }
+  })
+}
+
 export function setWorkspaceMarket(state: WorkspaceState, id: string, market: MarketScope): WorkspaceState {
   if (!MARKETS.includes(market)) return state
   return updateWorkspace(state, id, (workspace) => (workspace.market === market ? workspace : { ...workspace, market }))
@@ -231,9 +272,8 @@ export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: 
     state.workspaces.length >= MAX_WORKSPACES
   )
     return state
-  const layout = copyLayout(source.layout)
-  layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
-  const { autoName: _inherited, ...rest } = source
+  const layout = freshLayout(source.layout)
+  const { autoName: _inherited, favorite: _starred, ...rest } = source
   const copy: ConsoleWorkspace = {
     ...rest,
     id,
@@ -250,9 +290,8 @@ export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: 
 export function importWorkspace(state: WorkspaceState, id: string, source: ConsoleWorkspace): WorkspaceState {
   if (!validId(id) || state.workspaces.some((item) => item.id === id) || state.workspaces.length >= MAX_WORKSPACES)
     return state
-  const layout = copyLayout(source.layout)
-  layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
-  const { autoName: _inherited, ...rest } = structuredClone(source)
+  const layout = freshLayout(source.layout)
+  const { autoName: _inherited, favorite: _starred, ...rest } = structuredClone(source)
   const imported: ConsoleWorkspace = {
     ...rest,
     id,
@@ -734,9 +773,10 @@ export function dockPaneWidget(
       }
     }
     if (side === 'center' && target.widgets.length >= MAX_WIDGETS_PER_PANE) return layout
+    const widgetsLeft = source.widgets.length - 1
     if (
       side !== 'center' &&
-      (layout.panes.length >= MAX_PANES ||
+      (layout.panes.length + (widgetsLeft === 0 && sourceId !== targetId ? 0 : 1) > MAX_PANES ||
         !validId(newPaneId) ||
         layout.panes.some((pane) => pane.id === newPaneId) ||
         (sourceId === targetId && source.widgets.length === 1))
@@ -786,17 +826,123 @@ export function dockPaneWidget(
   })
 }
 
-/** 窗格「移到左边 / 右边」：跟水平方向紧挨着的邻居窗格换位（内容随窗格走，分割比例不动）；那一侧没有邻居就原样返回。 */
+/**
+ * 把一个面板拖到别的格子（#1840，界面拖标题与 Agent 的 movePanel 共用）：zone 是目标格子的哪个区。
+ * - 上 / 下 / 左 / 右：把目标格子按该方向一分为二（各 50%），面板放进新的那一半；
+ * - 中间：并进目标格子的标签，排在末尾（options.index 给了就插在那个位置）并选中；同一格里拖到中间不动（给了 index 才是调标签次序）；
+ * - 原格子空了就从树里删掉，兄弟补位；
+ * - 不动的情况原样返回：面板或目标格子不存在 / 不在同一个工作区、区不认识、拖在原地（只有它一个面板的格子拖到自己的边上）、
+ *   窗格或标签满了、options.size（目标格子眼下的像素宽高，界面给；Agent 不给就不查）放不下切开后的两半（见 zoneFits）。
+ * newPaneId 是切出来的新格子的 id（只有边区用）。
+ */
+export function movePanel(
+  state: WorkspaceState,
+  widgetId: string,
+  targetPaneId: PaneId,
+  zone: DropZone,
+  newPaneId: PaneId,
+  options: { size?: { width: number; height: number }; index?: number } = {},
+): WorkspaceState {
+  if (!DROP_ZONES.includes(zone)) return state
+  const found = findWidget(state, widgetId)
+  if (!found) return state
+  const { layout } = found.workspace
+  const source = layout.panes.find((pane) => pane.widgets.some((widget) => widget.id === widgetId))
+  if (!source || !layout.panes.some((pane) => pane.id === targetPaneId)) return state
+  if (options.size && !zoneFits(zone, options.size)) return state
+  const index = source.widgets.findIndex((widget) => widget.id === widgetId)
+  return dockPaneWidget(
+    state,
+    found.workspace.id,
+    source.id,
+    index,
+    targetPaneId,
+    zone,
+    newPaneId,
+    zone === 'center' ? options.index : undefined,
+  )
+}
+
+/** 窗格「移到左边 / 右边 / 上边 / 下边」：跟那个方向紧挨着的邻居窗格换位（内容随窗格走，分割比例不动）；那一侧没有邻居就原样返回。 */
 export function movePane(
   state: WorkspaceState,
   workspaceId: string,
   paneId: PaneId,
-  direction: 'left' | 'right',
+  direction: PaneDirection,
 ): WorkspaceState {
   return updateLayout(state, workspaceId, (layout) => {
-    const neighbour = horizontalNeighbour(layout.tree, paneId, direction)
+    const neighbour = paneNeighbour(layout.tree, paneId, direction)
     if (!neighbour) return layout
     return { ...layout, tree: swapSplitLeaves(layout.tree, paneId, neighbour), focusedPaneId: paneId }
+  })
+}
+
+/**
+ * 合并相邻格子（#2295，KatanaUI#107 差距表第 5 项）：paneId 这一格吞掉 direction 那边跟它共用一整条边的格子（见 split-tree.ts 的 mergeSplitLeaf），
+ * 两格的面板并成标签，按位置排（左 / 上那格的在前），选中的仍是这一格原来选中的那个（这一格是空的就取对面那格选中的）。
+ * 不动的情况原样返回：没有能合的邻居、合起来标签超过上限。焦点落在这一格，最大化取消。
+ */
+export function mergePane(
+  state: WorkspaceState,
+  workspaceId: string,
+  paneId: PaneId,
+  direction: PaneDirection,
+): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => mergedLayout(layout, paneId, direction) ?? layout)
+}
+
+/** 这一格能不能往 direction 合并（菜单项、命令搜索置灰用，跟 mergePane 同一套判断）。 */
+export const canMergePane = (layout: WorkspaceLayout, paneId: PaneId, direction: PaneDirection): boolean =>
+  mergedLayout(layout, paneId, direction) !== null
+
+function mergedLayout(layout: WorkspaceLayout, paneId: PaneId, direction: PaneDirection): WorkspaceLayout | null {
+  const merged = mergeSplitLeaf(layout.tree, paneId, direction)
+  const keep = layout.panes.find((pane) => pane.id === paneId)
+  const gone = merged && layout.panes.find((pane) => pane.id === merged.removed)
+  if (!merged || !keep || !gone || keep.widgets.length + gone.widgets.length > MAX_WIDGETS_PER_PANE) return null
+  const first = direction === 'left' || direction === 'up'
+  const widgets = first ? [...gone.widgets, ...keep.widgets] : [...keep.widgets, ...gone.widgets]
+  const activeWidgetIndex =
+    keep.widgets.length === 0 ? gone.activeWidgetIndex : keep.activeWidgetIndex + (first ? gone.widgets.length : 0)
+  return {
+    ...layout,
+    panes: layout.panes
+      .filter((pane) => pane.id !== gone.id)
+      .map((pane) => (pane.id === paneId ? { ...pane, widgets, activeWidgetIndex } : pane)),
+    tree: merged.tree,
+    focusedPaneId: paneId,
+    maximizedPaneId: null,
+  }
+}
+
+/**
+ * 拆分格子（照 Blender 拆区域：从区域的角往左右拖是竖着拆、往上下拖是横着拆，2026-11-23 读自 Blender 5.3 手册
+ * Interface › Window System › Areas；拖角的手势还没做，先给菜单与命令搜索的入口）：
+ * 这一格一分为二各一半，原来的面板留在左 / 上，右 / 下多出一个空格子（空态，在里面挑面板），焦点落到新格子。
+ * 窗格满了、newPaneId 不合法或已有时原样返回。
+ */
+export function splitPane(
+  state: WorkspaceState,
+  workspaceId: string,
+  paneId: PaneId,
+  side: 'right' | 'down',
+  newPaneId: PaneId,
+): WorkspaceState {
+  return updateLayout(state, workspaceId, (layout) => {
+    if (
+      !layout.panes.some((pane) => pane.id === paneId) ||
+      layout.panes.length >= MAX_PANES ||
+      !validId(newPaneId) ||
+      layout.panes.some((pane) => pane.id === newPaneId)
+    )
+      return layout
+    return {
+      ...layout,
+      panes: [...layout.panes, { id: newPaneId, widgets: [], activeWidgetIndex: -1 }],
+      tree: addSplitLeaf(layout.tree, newPaneId, paneId, side === 'right' ? 'row' : 'column'),
+      focusedPaneId: newPaneId,
+      maximizedPaneId: null,
+    }
   })
 }
 
@@ -1121,12 +1267,12 @@ function isInstance(value: unknown): value is PanelInstance {
     (widget.symbol === null ||
       (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= 32)) &&
     (widget.group === null || LINK_GROUPS.includes(widget.group as LinkGroup)) &&
-    (widget.dockWidth === undefined ||
-      (Number.isFinite(widget.dockWidth) &&
-        (widget.dockWidth as number) >= DOCK_WIDTH_MIN &&
-        (widget.dockWidth as number) <= DOCK_WIDTH_MAX)) &&
+    // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
+    // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
+    (widget.dockWidth === undefined || (Number.isFinite(widget.dockWidth) && (widget.dockWidth as number) > 0)) &&
     isConfig(widget.config) &&
     (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
+    (widget.board === undefined || isBoard(widget.board)) &&
     isAgentMark(widget)
   )
 }
@@ -1181,6 +1327,16 @@ function decodeLayout(value: unknown): WorkspaceLayout | null {
   return { panes, tree, focusedPaneId: candidate.focusedPaneId, maximizedPaneId: candidate.maximizedPaneId ?? null }
 }
 
+/** 布局来源读不出来（形状不对）就当不知道，不拦整个存档（同回放会话）。 */
+function decodeOrigin(value: unknown): WorkspaceOrigin | null {
+  if (!value || typeof value !== 'object') return null
+  const origin = value as { kind?: unknown; template?: unknown }
+  if (origin.kind === 'default') return { kind: 'default' }
+  if (origin.kind === 'template' && validId(origin.template)) return { kind: 'template', template: origin.template }
+  if (origin.kind === 'myTemplate' && validId(origin.template)) return { kind: 'myTemplate', template: origin.template }
+  return null
+}
+
 export function decodeWorkspaceState(raw: string): WorkspaceState | null {
   let value: unknown
   try {
@@ -1228,10 +1384,12 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     const flags = Object.keys(DEFAULT_SYNC) as SyncFlag[]
     if (!flags.every((flag) => typeof raw[flag] === 'boolean')) return null
     const sync = Object.fromEntries(flags.map((flag) => [flag, raw[flag]])) as SyncFlags
+    if (item.favorite !== undefined && item.favorite !== true) return null
     if (item.drawingSync !== undefined && item.drawingSync !== 'layout' && item.drawingSync !== 'global') return null
     // 会话读不出来（形状不对）就当没有，不拦整个存档。
     const replay = decodeReplaySave(item.replay)
     const autoName = decodeAutoName(item.autoName)
+    const origin = decodeOrigin(item.origin)
     workspaces.push({
       id: item.id,
       name: item.name,
@@ -1242,7 +1400,9 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       sync,
       ...(item.drawingSync !== undefined ? { drawingSync: item.drawingSync as 'layout' | 'global' } : {}),
       ...(item.openedAt !== undefined ? { openedAt: item.openedAt } : {}),
+      ...(item.favorite ? { favorite: true as const } : {}),
       ...(replay ? { replay } : {}),
+      ...(origin ? { origin } : {}),
     })
   }
   if (!ids.has(candidate.activeWorkspaceId)) return null

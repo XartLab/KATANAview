@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote, Trade } from '@katanaview/chart'
-import { AUTO_SIZE, formatQuantity, type QuantityUnits, type SizeFormat } from './quantity-format'
+import { AUTO_SIZE, formatQuantity, type QuantityUnits, type SizeFormat } from '@katana-ui/react/quant/format'
 
 // 逐笔成交带（Tape）的模型：照 OpenMarket 的 Tape（2026-10-07 读自其用户指南），第二批照 ATAS Smart Tape（#36，
 // 2026-10-08 读自 help.atas.net 的 Smart Tape 说明与 docs.atas.net 的 CumulativeTrade）。
@@ -256,7 +256,7 @@ export function speedLevel(rate: number | null, threshold: number): SpeedLevel {
   return rate >= threshold * 2 ? 'hot' : rate >= threshold ? 'fast' : 'slow'
 }
 
-/** 数量：按单位取币量或美元金额，再按写法缩写、留小数（kit/quantity-format.ts）。 */
+/** 数量：按单位取币量或美元金额，再按写法缩写、留小数（@katana-ui/react/quant/format）。 */
 export const formatSize = (row: TapeRow, units: QuantityUnits, format: SizeFormat = AUTO_SIZE) =>
   formatQuantity(quantityOf(row, units), units, format)
 

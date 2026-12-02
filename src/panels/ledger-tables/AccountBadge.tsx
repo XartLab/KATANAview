@@ -5,7 +5,7 @@ import type { AccountSource } from '@katanaview/ledger'
 import { SOURCE_NAMES } from './ledger-view'
 
 /**
- * 账户牌（#1459，产品稿「模式」）：实盘 / 模拟 / 回放写在账户名旁边，三种分开写、不混；手工、导入的账户写它们自己的来源。
+ * 账户牌（#1459，产品稿「模式」）：实盘 / 模拟（含模拟盘）/ 回放写在账户名旁边，三种分开写、不混；手工、导入的账户写它们自己的来源。
  * stale：交易所账户的账户通道断开了，记录是断开前的，写「数据可能过期」；mismatch：最近一次对账与交易所不符（只用在持仓行，见 positions）。
  */
 export function AccountBadge({
@@ -20,7 +20,7 @@ export function AccountBadge({
 }) {
   return (
     <>
-      {(always || source === 'sim' || source === 'replay' || source === 'live') && (
+      {(always || source === 'sim' || source === 'paper' || source === 'replay' || source === 'live') && (
         <small className={`kc-dt-tag kc-acc-badge is-${source}`}>{i18n._(SOURCE_NAMES[source])}</small>
       )}
       {stale && (

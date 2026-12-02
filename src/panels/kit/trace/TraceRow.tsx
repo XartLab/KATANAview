@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover } from '@base-ui/react/popover'
+import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronRight } from 'lucide-react'
 import type { CSSProperties } from 'react'
@@ -67,7 +67,7 @@ export function TraceRow({
         {span.source && <span className="kc-trace-source">{span.source}</span>}
       </div>
       <div className="kc-trace-lane">
-        <Popover.Root>
+        <Popover>
           {timed ? (
             <>
               {fromParent > 0 && (
@@ -77,7 +77,7 @@ export function TraceRow({
                   style={{ left: `${start}%`, height: fromParent * TRACE_ROW_PX } as CSSProperties}
                 />
               )}
-              <Popover.Trigger
+              <PopoverTrigger
                 className="kc-trace-bar"
                 aria-label={barLabel}
                 data-trace-bar=""
@@ -94,18 +94,21 @@ export function TraceRow({
               </span>
             </>
           ) : (
-            <Popover.Trigger className="kc-trace-notime" aria-label={barLabel}>
+            <PopoverTrigger className="kc-trace-notime" aria-label={barLabel}>
               <Trans>无时间</Trans>
-            </Popover.Trigger>
+            </PopoverTrigger>
           )}
-          <Popover.Portal>
-            <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={6}>
-              <Popover.Popup className="k-pop kc-trace-pop" aria-label={name}>
-                <TraceDetail span={span} origin={origin} now={now} />
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
+          <PopoverContent
+            variant="menu"
+            side="bottom"
+            align="start"
+            sideOffset={6}
+            className="kc-trace-pop"
+            aria-label={name}
+          >
+            <TraceDetail span={span} origin={origin} now={now} />
+          </PopoverContent>
+        </Popover>
       </div>
     </div>
   )
