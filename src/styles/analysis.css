@@ -84,11 +84,14 @@
 }
 
 /* 读数格（#2192）：画的是 KatanaUI 的 MetricCard（.k-metric），这里只管三件事：紧凑的内距、涨跌色与取不到时的字、lg 的密排大字。
-   不在应用里另写皮：底色、边与标题字都用它自己的。 */
+   标题字用它自己的；边与底色盖掉（2026-12-02 用户定：面板里的卡片边框「太难看了」，#2552，取代 #2192 里「底色、边都用它自己的」）：
+   读数格之间靠间距分开。KatanaUI 的 MetricCard 本身不改。 */
 .kc-an-readout.k-metric {
   display: inline-flex;
   gap: 2px;
-  padding: 6px 12px;
+  padding: 6px 12px 6px 0;
+  border: 0;
+  background: transparent;
 }
 .kc-an-readout .k-metric-value {
   font: var(--text-lcd) var(--font-lcd);
@@ -1168,9 +1171,7 @@
    （board.css），这里的标题是这个数的名字（龙头、最多题材），不是说明，要显示出来，不然只剩一句没名字的「模拟创业板 1 板」。 */
 .kc-board-tile:not(.is-masthead) .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > * > .kc-an-headline) {
   gap: 2px;
-  padding: 6px 12px;
-  background: var(--bg-200);
-  border: var(--hairline);
+  padding: 6px 12px 6px 0;
 }
 .kc-board-tile:not(.is-masthead)
   .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > * > .kc-an-headline)

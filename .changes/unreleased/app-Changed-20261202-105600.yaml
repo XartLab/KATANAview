@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Cards inside panels are no longer boxed.** The connection cards in the Run Center monitor and the readout tiles in analysis panels lose their outlines and fills; they are now grouped by spacing and a thin divider. A connection that is down is marked with a red bar on its left edge instead of a red outline."
+time: 2026-12-02T10:56:00+08:00
