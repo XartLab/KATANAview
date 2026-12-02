@@ -13867,6 +13867,11 @@ msgstr "盘中异动"
 msgid "panel.analysis-tool.cn-market-changes.title"
 msgstr "盘中异动"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "盘中走势"
+msgstr "盘中走势"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
 msgid "盘前"

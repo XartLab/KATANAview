@@ -10,6 +10,7 @@ import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
+import { createIntradayStore, withIntradaySeries } from './exchanges/ashare/intraday-series.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
@@ -195,7 +196,11 @@ export function createProductionSources({
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
-      withDaySeries(ashare, { store: daySeries, log }),
+      // 盘中分钟序列（#2367）包在日序列存档外面：交易时段每分钟存一行，cn.intradaySeries 从它读。
+      withIntradaySeries(withDaySeries(ashare, { store: daySeries, log }), {
+        store: createIntradayStore({ dataDir }),
+        log,
+      }),
       nasdaqAdapter(),
       alpacaAdapter({
         credentials: alpaca.credentials,

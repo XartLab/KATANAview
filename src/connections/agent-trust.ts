@@ -62,6 +62,8 @@ export const DATASET_TRUST = {
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  // 盘中分钟序列（#2367）：本机服务每分钟存的盘面读数（家数、涨停、情绪分、昨日涨停表现），都是行情算出来的数。
+  'cn.intradaySeries': { trust: 'platform', name: msg`盘中走势` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

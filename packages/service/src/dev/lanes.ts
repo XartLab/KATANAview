@@ -31,6 +31,7 @@ import type { DataStatusScope } from '../data-status/route.ts'
 import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
+import { createIntradayStore, withIntradaySeries } from '../exchanges/ashare/intraday-series.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
 
@@ -152,7 +153,9 @@ export function createLanes({
         adapters.map((adapter) =>
           adapter.info().id === SIM_SOURCE_ID
             ? // 模拟 A 股也走日序列存档（每条车道一份内存里的）：浏览器测试拨时钟存几天、再按日期取回，走的是真路径。
-              withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) })
+              withIntradaySeries(withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) }), {
+                store: createIntradayStore({}),
+              })
             : adapter,
         ),
         clock,
