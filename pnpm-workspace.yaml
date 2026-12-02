@@ -16,7 +16,7 @@ minimumReleaseAge: 0
 # Vite+（#188）：vite 换成 Vite+ 自带的那份，插件（@vitejs/plugin-react 等）的 vite 对等依赖也指向它。升级用 vp upgrade 改这里；
 # packages/chart 要能单独成仓库，它的 package.json 里写的是明版本，升级时一起改。
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@1.6.0
+  vite: npm:@voidzero-dev/vite-plus-core@1.4.0
   vite-plus: 1.4.0
 overrides:
   vite@*: 'catalog:'
