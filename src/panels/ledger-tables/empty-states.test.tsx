@@ -41,9 +41,16 @@ afterEach(() => {
   for (const env of envs.splice(0)) env.dispose()
 })
 
-async function mount(kind: Parameters<typeof specFor>[0], body: (ctx: PanelContext) => ReactElement, account: boolean) {
+async function mount(
+  kind: Parameters<typeof specFor>[0],
+  body: (ctx: PanelContext) => ReactElement,
+  account: boolean,
+  prepare?: (env: TradingEnv) => void,
+) {
   const env = await tradingEnv({ now: () => Date.now() })
   envs.push(env)
+  await env.settle()
+  prepare?.(env)
   if (account) await env.openReplay({ name: '回放A', initialCash: '10000' })
   const host = {
     store: createStore({ prefs: { connections: [], targets: [] } as unknown as Prefs, workspace: { workspaces: [] } }),
@@ -96,7 +103,7 @@ describe('台账面板的空态：没有账户', () => {
     const html = await mount(kind, body, false)
     expect(html).toContain(HINT)
     // 面板自己的工具条可以有按钮（风险管理的「触发历史」），空态那一块里没有
-    const state = html.match(/<div class="kc-panel-state"[\s\S]*?<\/div>/)?.[0] ?? ''
+    const state = html.match(/<div class="[^"]*kc-panel-state"[\s\S]*?<\/div>/)?.[0] ?? ''
     expect(state).toContain(HINT)
     expect(state).not.toContain('<button')
     expect(html).not.toContain('补录成交…')
@@ -118,11 +125,31 @@ describe('台账面板的空态：有账户但没有数据', () => {
   })
 })
 
-describe('下单面板的空态：没有在回放', () => {
-  it('给「连接交易账户」和「开始回放」两个按钮，不让人自己去找', async () => {
-    const html = await mount('orderTicket', (ctx) => <OrderTicketBody ctx={ctx} />, false)
-    expect(html).toContain('没有在回放')
-    expect(html).toMatch(/<button[^>]*k-btn pri[^>]*>连接交易账户<\/button>/)
+describe('下单面板的空态：没有能下单的账户（#1667）', () => {
+  const primary = /<button(?![^>]*disabled=)[^>]*k-btn pri[^>]*>连接交易账户<\/button>/
+  it('服务装配了模拟盘场所：「连接交易账户」是主按钮、可点，写它解锁什么；「开始回放」是次按钮并写不碰真钱', async () => {
+    const html = await mount(
+      'orderTicket',
+      (ctx) => <OrderTicketBody ctx={ctx} />,
+      false,
+      (env) =>
+        env.client.store.setState((state) => ({
+          ...state,
+          venues: [...state.venues, { id: 'paper', source: 'paper', amend: true, tifs: ['GTC'], state: 'ready' }],
+        })),
+    )
+    expect(html).toContain('没有能下单的账户')
+    expect(html).toMatch(primary)
+    expect(html).toContain('开模拟盘账户')
     expect(html).toMatch(/<button[^>]*>开始回放<\/button>/)
+    expect(html).not.toMatch(/<button[^>]*k-btn pri[^>]*>开始回放<\/button>/)
+    expect(html).toContain('不碰真钱')
+    expect(html).not.toContain('下单在回放交易里')
+  })
+  it('服务只有回放场所：「连接交易账户」禁用，写原因（不放一个走不通的入口）', async () => {
+    const html = await mount('orderTicket', (ctx) => <OrderTicketBody ctx={ctx} />, false)
+    expect(html).not.toMatch(primary)
+    expect(html).toMatch(/<button[^>]*disabled=[^>]*>连接交易账户<\/button>/)
+    expect(html).toContain('没有装配可下单的账户')
   })
 })

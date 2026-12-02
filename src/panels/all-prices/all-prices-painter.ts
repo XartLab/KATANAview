@@ -2,7 +2,7 @@
 import type { Trade } from '@katanaview/chart'
 import { subscribeDisplayZone } from '../../time/current'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import type { SizeFormat } from '../kit/quantity-format'
+import type { SizeFormat } from '@katana-ui/react/quant/format'
 import type { ColumnState } from '../kit/types'
 import { drawAllPrices, layoutPriceColumns, maxOffset, type AllPricesPalette } from './all-prices-draw'
 import {

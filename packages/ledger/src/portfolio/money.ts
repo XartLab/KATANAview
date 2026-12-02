@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PositionRow } from '../derive.ts'
-import { canon, dec, ZERO } from '../num.ts'
+import { canon, dec, parseDec, ZERO, type Dec } from '../num.ts'
 import { unrealizedPnl } from '../pairing.ts'
 import type { InstrumentSpec, Money } from '../types.ts'
 
@@ -34,6 +34,23 @@ export function positionPnlAt(
 ): Money | null {
   if (!spec || last === null || last === undefined) return null
   return unrealizedPnl({ qty: position.qty, avgPrice: position.avgPrice, lots: position.lots }, spec, last)
+}
+
+/**
+ * 价差百分比：（现价 − 开仓均价）÷ 开仓均价 × 100，多头价涨为正、空头价跌为正。只看价差，不乘杠杆，不含合约乘数与手续费
+ * （TradingView 设置里的 Profit and loss value 选 Percents 同口径，2026-10-17 读自其帮助 how-to-configure-your-supercharts；
+ * 图上持仓线、仓位簿的「浮盈 %」共用它，所以两边是同一个数）。没有价、均价、持仓为 0、均价不是正数是 null。
+ */
+export function priceMovePercent(qty: string, avgPrice: string | null, price: string | null): Dec | null {
+  const held = dec(qty)
+  const avg = avgPrice === null ? null : parseDec(avgPrice)
+  const last = price === null ? null : parseDec(price)
+  if (!avg || !last || held.isZero() || !avg.gt(0)) return null
+  return last
+    .minus(avg)
+    .times(held.gt(0) ? 1 : -1)
+    .div(avg)
+    .times(100)
 }
 
 /** 一个仓位的浮动盈亏（按品种的实时价）：没有行情、没有品种规格就是 null。 */

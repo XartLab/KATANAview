@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
-import type { Upstream } from '@katanaview/market/wire'
+import type { Upstream } from '@katanaview/market/wire/protocol'
 import type { FailureField, VaultFailure } from './connection-vault'
 
 // 交易所的错误按排障清单写成一句话，并指到出错的输入（#1650，规格 #1648 实现决定 4；清单的做法参照 Wick Hunter、CryptoCopy、
@@ -81,6 +81,8 @@ function okxHint(code: string): Omit<ExchangeHint, 'raw'> | null {
  */
 export function failureHint(provider: string, failure: VaultFailure): ExchangeHint | null {
   if (failure.code === undefined) return null
+  // Alpaca 的服务端已经按失败的种类写好了整句话（密钥不对、环境不符、没有行情权限），不再套交易所的通用话。
+  if (provider === 'alpaca') return null
   const known = provider === 'okx' ? okxHint(failure.code) : null
   if (known) return known
   return {

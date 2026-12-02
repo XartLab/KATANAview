@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { connectionAccountName } from '../../connections/account-names'
+import { translateMessage } from '../../i18n/translate-message'
 import {
   type AccountSummary,
   type PositionRow,
@@ -25,8 +26,10 @@ import {
   type Batch,
   type Fee,
   type InstrumentSpec,
+  type Intent,
   type Money,
   type Order,
+  LIVE_ORDER_STATES,
   type OrderState,
   type OrderType,
   type Side,
@@ -40,8 +43,6 @@ import {
 // 浮动盈亏要实时价：有行情才算，没有写「—」。
 
 export const DASH = '—'
-/** 还没了结的委托状态：挂着、部分成交。 */
-const LIVE_ORDER_STATES: readonly OrderState[] = ['working', 'partial']
 const MASK = '••••'
 /** 表最多读多少行（台账 query 的上限）；超过时留下最新的，表下面写明。 */
 export const TABLE_LIMIT = 10_000
@@ -65,6 +66,7 @@ export const SOURCE_NAMES: Record<AccountSource, MessageDescriptor> = {
   sim: msg`模拟`,
   replay: msg`回放`,
   live: msg`实盘`,
+  paper: msg({ message: '模拟', context: 'paper' }),
 }
 export const SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`买入`, sell: msg`卖出` }
 export const ORDER_TYPE_NAMES: Record<OrderType, MessageDescriptor> = {
@@ -105,11 +107,20 @@ export const readSummaries = (ledger: Ledger): Map<string, AccountSummary> =>
   new Map(read<AccountSummary>(ledger, { kind: 'summary' }).map((summary) => [summary.accountId, summary]))
 export const readTrades = (ledger: Ledger): Trade[] =>
   read<Trade>(ledger, { kind: 'trades', order: 'desc', limit: TABLE_LIMIT })
+/**
+ * 网关拒掉的意图（订单表里写成「已拒绝」的行，#1992）：先筛被拒的、再取最新的 TABLE_LIMIT 条。
+ * 放行的意图（人工单、策略单都记）量大，不能先截断再筛，否则被拒的行会被挤出表。
+ */
+export const readRejectedIntents = (ledger: Ledger): Intent[] =>
+  (ledger.queryAll({ kind: 'intents' }) as Intent[])
+    .filter((intent) => intent.verdict === 'rejected')
+    .sort((a, b) => b.time - a.time)
+    .slice(0, TABLE_LIMIT)
 export const readOrders = (ledger: Ledger): Order[] =>
   read<Order>(ledger, { kind: 'orders', order: 'desc', limit: TABLE_LIMIT })
 /** 还在场上的委托（挂单、部分成交），已生效批次里的；不设上限：在途要全。 */
 export const readLiveOrders = (ledger: Ledger): Order[] =>
-  (ledger.queryAll({ kind: 'orders' }) as Order[]).filter((order) => LIVE_ORDER_STATES.includes(order.state))
+  ledger.queryAll({ kind: 'orders', states: LIVE_ORDER_STATES }) as Order[]
 
 export type PendingBatch = { batch: Batch; account: string; trades: Trade[]; orders: Order[] }
 /** 待确认的批次（Agent 补录的）：带上它名下的成交与委托，对话框里逐批看。 */
@@ -340,13 +351,56 @@ export type OrderTableRow = {
   comment: string
   /** 谁决定下的这张单（台账的 by）；交易所里别处下的（QMT 客户端、QMT 内策略）是 external，备注里是对方的策略名。 */
   by: Order['by']
+  /** 网关拦下、没有委托的单（#1992）：行的 id 是 `intent:<意图号>`，状态写已拒绝，只能追踪不能撤。 */
+  intentId: string | null
+  /** 有子单的父单（算法单、括号单的入场单）与它是第几层：订单表给父单一个「N 个子单」的记号。 */
+  childCount: number
   /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
   places: Places
+}
+
+/** 网关拒掉的意图在订单表里是一行「已拒绝」，点「追踪」看规则与原话。 */
+export function rejectedIntentRows(
+  intents: readonly Intent[],
+  accounts: readonly Account[],
+  placesOf: PlacesOf,
+): OrderTableRow[] {
+  const byId = new Map(accounts.map((account) => [account.id, account]))
+  return intents
+    .filter((intent) => intent.verdict === 'rejected' && intent.deletedAt === null)
+    .map((intent) => {
+      const account = byId.get(intent.accountId)
+      return {
+        id: `intent:${intent.id}`,
+        accountId: intent.accountId,
+        account: account?.name ?? intent.accountId,
+        accountSource: account?.source ?? 'manual',
+        stale: false,
+        instrument: intent.instrument,
+        state: 'rejected' as const,
+        ended: true,
+        unverified: false,
+        side: intent.request.side,
+        type: intent.request.type,
+        time: intent.time,
+        price: intent.request.price,
+        stopPrice: intent.request.stopPrice,
+        qty: intent.request.qty,
+        filledQty: '0',
+        comment: intent.reason ? translateMessage(intent.reason) : '',
+        by: intent.by,
+        intentId: intent.id,
+        childCount: 0,
+        places: placesOf(intent.instrument),
+      }
+    })
 }
 
 export function orderRows(orders: readonly Order[], accounts: readonly Account[], placesOf: PlacesOf): OrderTableRow[] {
   const names = new Map(accounts.map((account) => [account.id, account.name]))
   const byId = new Map(accounts.map((account) => [account.id, account]))
+  const kids = new Map<string, number>()
+  for (const order of orders) if (order.parentId) kids.set(order.parentId, (kids.get(order.parentId) ?? 0) + 1)
   return orders.map((order) => ({
     id: order.id,
     accountId: order.accountId,
@@ -366,6 +420,8 @@ export function orderRows(orders: readonly Order[], accounts: readonly Account[]
     filledQty: order.filledQty,
     comment: order.comment,
     by: order.by ?? null,
+    intentId: null,
+    childCount: kids.get(order.id) ?? 0,
     places: placesOf(order.instrument),
   }))
 }

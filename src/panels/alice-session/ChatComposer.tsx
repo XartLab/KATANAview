@@ -3,7 +3,7 @@ import { AuiIf, ComposerPrimitive, useAui } from '@assistant-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ArrowUp, Square } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { takeDraft, useDraft } from '../kit/ask-agent'
+import { draftInput, takeDraft, useDraft } from '../kit/ask-agent'
 
 // 输入框（#181），用 assistant-ui 的 ComposerPrimitive：回车发送、Shift+回车换行，输入法选字时的回车不算；一轮在走时按钮换成「停止」。
 // 样子学 Claude 网站的输入框：一块圆角的框，字在上、按钮在右下，发送是实心的圆钮。
@@ -35,8 +35,9 @@ export function ChatComposer({
     previous.current = conversation
   }, [aui, conversation])
   useEffect(() => {
-    if (!draft || conversation) return
-    aui.composer().setText(draft.text)
+    // 扩展部件来的草稿接在输入框已有的内容后面，不管有没有会话在进行；自己人的草稿只在没有会话时整段放进去。
+    if (!draft || (conversation && draft.source === null)) return
+    aui.composer().setText(draftInput(aui.composer().getState().text, draft))
     takeDraft(panelId, draft.id)
     // 等输入框显示出这段字再放光标：文字进了运行时的状态，输入框在随后的渲染里才有它。
     // 不在清理里取消：takeDraft 让 draft 变成 null，这个 effect 马上会重跑，清理会把这一帧取消掉。
@@ -62,6 +63,7 @@ export function ChatComposer({
         submitMode="enter"
         placeholder={placeholder}
         aria-label={t`给 Agent 的话`}
+        data-agent-input=""
         onKeyDown={(event) => {
           if (waiting && event.key === 'Enter' && !event.shiftKey) event.preventDefault()
         }}

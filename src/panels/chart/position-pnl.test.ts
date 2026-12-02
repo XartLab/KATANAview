@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, beforeAll } from 'vite-plus/test'
-import { NO_PNL, pnlText } from './position-pnl'
+import { HIDDEN_PNL, NO_PNL, PNL_UNITS, hasPnl, isPnlUnit, nextPnlUnit, pnlText } from './position-pnl'
 import { activateLocale } from '../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -35,6 +35,22 @@ describe('盈亏文字：金额 / 跳数 / 百分比', () => {
     expect(pnlText('percent', base)).toEqual({ text: '+2.50%', tone: 'up' })
     expect(pnlText('percent', { ...base, qty: '-1', price: '99' })).toEqual({ text: '+1.00%', tone: 'up' })
     expect(pnlText('percent', { ...base, price: '100' })).toEqual({ text: '0.00%', tone: null })
+  })
+
+  it('隐藏：不写盈亏（空文字），不是「—」；四个单位都认', () => {
+    expect(pnlText('hidden', base)).toEqual(HIDDEN_PNL)
+    expect(PNL_UNITS.map(([unit]) => unit)).toEqual(['money', 'ticks', 'percent', 'hidden'])
+    expect(isPnlUnit('hidden')).toBe(true)
+    expect(isPnlUnit('bogus')).toBe(false)
+    // 点仓位标签循环切换（#1732 F5）
+    expect(['money', 'ticks', 'percent', 'hidden'].map((unit) => nextPnlUnit(unit as never))).toEqual([
+      'ticks',
+      'percent',
+      'hidden',
+      'money',
+    ])
+    expect([HIDDEN_PNL, NO_PNL, null].map(hasPnl)).toEqual([false, false, false])
+    expect(hasPnl(pnlText('percent', base))).toBe(true)
   })
 
   it('算不出就写「—」，不猜：没有现价、没有最小价位（跳数）、没有均价', () => {

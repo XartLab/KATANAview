@@ -4,18 +4,18 @@ import { hotkeyKeys } from '../../hotkeys/match'
 import { askAgentEntry } from '../kit/ask-agent'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { chartTypeEntries } from './chart-type-menu'
 import { drawingEntries, type DrawingMenuEnv } from './drawing-context-menu'
 import { isCompare } from './compare'
 import { rescaledHint } from './adjust-mode'
 import { priceCopyText, priceLabel } from './copy-price'
-import { choice, CURSORS, toggle, valuesTooltipEntry } from './shared'
+import { toggle } from './shared'
 
-// 图上右键菜单的项（#224）。结构照 TradingView 的图表菜单，ATAS 有而 TradingView 没有的几项补进来（2026-10-10 两边都在实物上读过，
-// 菜单原文记在 #221）：图型（ATAS Mode）、鼠标（Mouse）、转到日期（Go to date）、克隆图表（Clone）、导出图表数据（Export）。
-// 从上到下分九组，组间一条分隔线，空的组整组不出现：
+// 图上右键菜单的项（#224，#1832 收拢）。结构照 TradingView 的图表菜单（2026-10-10 在实物上读过，菜单原文记在 #221）。
+// #1832 把低频项移出右键（菜单最多两层、TradingView 的右键只有这么几组）：图型 ›、鼠标 ›（工具条的图表类型与鼠标）、转到日期…（工具条与 ⋮）、
+// 存成回放模板…（回放栏的模板）、品种信息…（图例品种行的 i）、克隆图表（格子标题右键的克隆面板）；导出图表数据没有别的入口，所以留下。
+// 从上到下分八组，组间一条分隔线，空的组整组不出现：
 // （右键落在绘图上时最前面多一节画图的项，见 drawing-context-menu.ts）
-// 重置视图 ｜ 复制价格 ｜ 告警与交易 ｜ 问 Agent（#786） ｜ 锁定纵向光标 ｜ 图型 · 鼠标 · 转到日期 ｜ 对象树 · 模板 ｜ 删除 ｜ 克隆 · 导出 ｜ 设置。
+// 重置视图 ｜ 复制价格 ｜ 告警与交易 ｜ 问 Agent（#786） ｜ 锁定纵向光标 ｜ 对象树 · 模板 · 导出图表数据 ｜ 删除 ｜ 设置。
 // 要碰图表实例、剪贴板的动作由 ChartBody 经 env 传进来，这里只排菜单（单测不用起图表）。
 
 export const noData = () => t`没有图表数据`
@@ -26,8 +26,6 @@ export type ContextEnv = {
   price: number | null
   /** 图上的价格精度（几位小数）。 */
   precision: number
-  /** 右键那一刻指针下那根柱的开盘时间（「存成回放模板」的起点）；不在柱上、还没有引擎时 null。 */
-  time: number | null
   /** 右键那一刻图上有没有载入的柱（导出图表数据要有）。 */
   loaded: boolean
   /** 图上的价乘了复权因子（后复权，adjust-mode.ts）：在指针价加告警灰着。 */
@@ -43,9 +41,11 @@ export type ContextEnv = {
   exportData: () => void
   /** 右键落在绘图上：菜单最上面多出画图那一节（复制、克隆、层次、锁定、隐藏、删除、设置），再接图表自己的项。 */
   drawing?: DrawingMenuEnv
+  /** 右键落在标记上：它的说明与价；菜单最前面多一项「对这个条件挂告警」，打开建提醒窗、价位填标记的价（现在只有价位类提醒，条件本身挂告警等 #1991 的服务端告警）。 */
+  mark?: { tooltip: string | null; value: number } | null
 }
 
-/** 「转到日期」菜单项：工具条放不下时的 ⋮ 菜单与图上右键共用，label 各写各的。 */
+/** 「转到日期」菜单项：工具条放不下时的 ⋮ 菜单用（右键菜单里没有，#1832）。 */
 export const goToDateEntry = (ctx: PanelContext, label = t`转到日期`): MenuEntry => ({
   type: 'item',
   label,
@@ -54,26 +54,6 @@ export const goToDateEntry = (ctx: PanelContext, label = t`转到日期`): MenuE
   disabled: ctx.instance.symbol === null,
   onSelect: () => ctx.openPanelDialog('goToDate'),
 })
-
-/**
- * 「鼠标 ▸」照 ATAS 的 Mouse：前一半管指针，后一半管滚轮，中间一条分隔线。
- * 指针三项是工具条「鼠标」里已有的（十字线 / 圆点 / 箭头），ATAS 的 Global crosshair 对到联动组里的「同步十字线」（#202）。
- * 滚轮：ATAS 有缩放 / 平移 / 双轴缩放三种，这里滚轮只做缩放（Shift + 滚轮或触控板横滑才平移，不能默认改成平移；双轴缩放没有，
- * 对齐表 ATAS 84、85），所以只放这一项，做不到的不放。
- */
-export const mouseEntries = (ctx: PanelContext): MenuEntry[] => [
-  ...choice(ctx, 'cursor', CURSORS),
-  {
-    type: 'item',
-    label: t`同步十字线`,
-    hint: ctx.instance.group === null ? t`要先加入联动组` : undefined,
-    checked: ctx.sync.crosshair,
-    onSelect: () => ctx.dispatch({ type: 'sync', flag: 'crosshair', value: !ctx.sync.crosshair }),
-  },
-  valuesTooltipEntry(ctx),
-  { type: 'separator' },
-  { type: 'item', label: t`滚轮缩放`, checked: true, onSelect: () => {} },
-]
 
 /**
  * 「删除 N 个指标」（照 TradingView 的 Remove N indicators）：N 是图上指标的个数，比较的品种不算（它们在图例里自己移除）；没有指标不出这一项。
@@ -96,8 +76,20 @@ function removeEntries(ctx: PanelContext): MenuEntry[] {
 export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] {
   const { price } = env
   const priceText = price === null ? null : priceLabel(price)
+  const mark = env.mark
   const groups: MenuEntry[][] = [
     env.drawing ? drawingEntries(ctx, env.drawing) : [],
+    mark
+      ? [
+          {
+            type: 'item',
+            label: t`对这个条件挂告警…`,
+            hint: mark.tooltip ?? undefined,
+            disabled: ctx.instance.symbol === null || env.rescaled,
+            onSelect: () => env.addAlert(mark.value),
+          },
+        ]
+      : [],
     [
       {
         type: 'item',
@@ -137,26 +129,6 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
       },
     ],
     [
-      { type: 'submenu', label: t`图型`, entries: chartTypeEntries(ctx) },
-      { type: 'submenu', label: t`鼠标`, entries: mouseEntries(ctx) },
-      goToDateEntry(ctx, t`转到日期…`),
-      // 照 ATAS 8.0.13 的 Add replay template：图上一段存成回放模板，起点是右键的那根柱（回放模板对话框里起名字）。
-      {
-        type: 'item',
-        label: t`存成回放模板…`,
-        hint: env.time === null ? noData() : undefined,
-        disabled: env.time === null || ctx.instance.symbol === null,
-        onSelect: () => ctx.openPanelDialog('replayTemplates', { start: env.time }),
-      },
-    ],
-    [
-      // 品种信息（#700）：照 TradingView 图上右键菜单与图例的 Symbol info（入口位置待核对）。
-      {
-        type: 'item',
-        label: t`品种信息…`,
-        disabled: ctx.instance.symbol === null,
-        onSelect: () => ctx.openPanelDialog('symbolInfo'),
-      },
       {
         type: 'item',
         label: t`对象树…`,
@@ -164,16 +136,6 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
         onSelect: () => ctx.openPanelDialog('objects'),
       },
       { type: 'submenu', label: t`模板`, entries: templateEntries(ctx) },
-    ],
-    removeEntries(ctx),
-    [
-      {
-        type: 'item',
-        label: t`克隆图表`,
-        hint: ctx.clone ? undefined : t`格子已满`,
-        disabled: ctx.clone === null,
-        onSelect: () => ctx.clone?.(),
-      },
       {
         type: 'item',
         label: t`导出图表数据`,
@@ -182,6 +144,7 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
         onSelect: env.exportData,
       },
     ],
+    removeEntries(ctx),
     [{ type: 'item', label: t`设置…`, keys: hotkeyKeys('chart.settings'), onSelect: () => ctx.openSettings() }],
   ]
   return groups

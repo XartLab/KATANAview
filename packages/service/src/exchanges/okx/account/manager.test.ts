@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AccountState } from '@katanaview/market/wire'
-import { KATANA_ORDER_TAG, textOf } from '@katanaview/market/wire'
+import type { AccountState } from '@katanaview/market/wire/account'
+import { KATANA_ORDER_TAG } from '@katanaview/market/wire/account'
+import { textOf } from '@katanaview/market/wire/message'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createAccountRig, RIG_CONNECTION, type AccountRig } from '../../../dev/account-rig.ts'
 import { FAKE_CREDENTIALS } from '../../../dev/fake-okx-account.ts'

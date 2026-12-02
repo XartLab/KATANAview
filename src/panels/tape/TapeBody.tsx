@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react'
 import { hotkeyText } from '../../hotkeys/match'
-import { ContextMenu } from '@base-ui/react/context-menu'
 import { t } from '@lingui/core/macro'
 import { columnLabel } from '../kit/label-text'
 import { useId, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { playEvent } from '../kit/sound-events'
-import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
+import { useFreezeClear } from '../kit/freeze-clear'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
@@ -23,8 +23,10 @@ import { tapeAlerts } from '../kit/tape-alerts'
 import { TAPE_PAINTER, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
 import { speedLevel } from '../kit/tape-model'
 import { tapeView } from './tape-settings'
+import { tapeColumnHint, tapeColumnName } from './tape-hints'
 import { tapeSummary } from './tape-summary'
 import { useThrottledText } from '../kit/use-throttled-text'
+import type { UnitSymbols } from '../kit/volume-unit'
 
 // 逐笔成交带主体（主线程这一半）：速率与列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（tape-painter.ts）。
 // 这里把设置解析成画法参数、读颜色与字体，显示 Worker 回报的状态；冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
@@ -56,6 +58,7 @@ export function TapeBody({ ctx }: { ctx: PanelContext }) {
       source={resolved.source.id}
       symbol={resolved.symbol}
       precision={resolved.instrument.precision}
+      symbols={{ base: resolved.instrument.base, quote: resolved.instrument.quote }}
     />
   )
 }
@@ -68,11 +71,14 @@ function TapeList({
   source,
   symbol,
   precision,
+  symbols,
 }: {
   ctx: PanelContext
   source: string
   symbol: string
   precision: number
+  /** 量的单位用的基础币与计价币（列名里写）。 */
+  symbols: UnitSymbols
 }) {
   useLingui()
   const { settings, instance } = ctx
@@ -105,78 +111,82 @@ function TapeList({
     // 同一个音高 0.4 秒内只响一次（提示音那边管），一阵密集成交不会连成一片。设置 › 声音里「磁带提醒」关了不响、选了别的音就响那个。
     playEvent('tape', `tick-${message.tone}`)
   }
-  // 右键菜单照 ATAS Smart Tape 的 Freeze、Reset（我们叫清空）、Clone Window、Settings。
-  const entries: MenuEntry[] = [
-    ...freezeClearEntries(instance.id, frozen),
-    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
-    { type: 'separator' },
-    { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
-  ]
+  // 面板级的项（冻结、清空在工具条，克隆面板在 ⋮）不放内容区右键，这里只剩设置（#1839）。
+  const entries: MenuEntry[] = [{ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }]
 
   const layout = layoutTapeColumns(view.columns, 100)
   const rate = status.rate === null ? null : status.rate.toFixed(1)
+  // 口径写在数字旁边（#1664）：速率是最近几秒的滚动笔数，买方强弱按量、按半衰期衰减；两个窗口都是设置里的值，改了文字跟着变。
+  const speedSeconds = view.speedWindowMs / 1000
+  const halfLifeSeconds = view.strengthHalfLifeMs / 1000
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={
-          <div
-            tabIndex={0}
-            role="group"
-            aria-describedby={`${statusId} ${summaryId}`}
-            aria-label={t`${symbol} 逐笔成交：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
-          />
-        }
-        className="kc-canvas-table"
-        style={tableStyle(view)}
-        onKeyDown={onKeyDown}
-      >
-        <div className="kc-canvas-table-status kc-tape-status" id={statusId}>
-          <span className={`kc-tape-speed is-${speedLevel(status.rate, view.speedThreshold)}`}>
-            {rate === null ? t`等成交…` : t`${rate} 笔/秒`}
-            {frozen ? t` · 已冻结` : ''}
-          </span>
-          {status.strength !== null && <StrengthBar buy={status.strength} />}
-        </div>
-        <span className="kc-visually-hidden" id={summaryId}>
-          {summary}
-        </span>
-        <div className="kc-canvas-table-head">
-          {layout.map((column) => (
-            <span
-              key={column.id}
-              className={`kc-canvas-table-col${START.has(column.id) ? '' : ' is-end'}`}
-              style={{ width: `${column.width}%` }}
-            >
-              {column.id === 'bar' ? null : columnLabel(ctx.spec.columns, column.id)}
-            </span>
-          ))}
-        </div>
-        <PaintSurface
-          kind={TAPE_PAINTER}
-          source={source}
-          symbol={symbol}
-          view={paintView}
-          onStatus={onReport}
-          onHandle={register}
-          className="kc-canvas-table-rows"
-          canvasClassName="kc-canvas-table-canvas"
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          tabIndex={0}
+          role="group"
+          aria-describedby={`${statusId} ${summaryId}`}
+          aria-label={t`${symbol} 逐笔成交：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
+
+          className="kc-canvas-table"
+          style={tableStyle(view)}
+          onKeyDown={onKeyDown}
         >
-          {!status.ready && <PanelState tag={t`等待`} title={t`等成交…`} />}
-          {status.ready && status.filteredOut && (
-            <PanelState title={t`最近的成交都被筛掉了`}>
-              <p>{t`放宽方向、最小金额或过滤条件。`}</p>
-            </PanelState>
-          )}
-        </PaintSurface>
-      </ContextMenu.Trigger>
+          <div className="kc-canvas-table-status kc-tape-status" id={statusId}>
+            <span
+              className={`kc-tape-speed is-${speedLevel(status.rate, view.speedThreshold)}`}
+              title={t({
+                message: `成交速率：最近 ${speedSeconds} 秒的成交笔数 ÷ 秒数，滚动窗口，设置 › 速率与强弱里改。清空后不满一个窗口时按实际过去的时间算（至少 1 秒）`,
+                context: 'tooltip',
+              })}
+            >
+              {rate === null ? t`等成交…` : t`${rate} 笔/秒 · ${speedSeconds} 秒滚动`}
+              {frozen ? t` · 已冻结` : ''}
+            </span>
+            {status.strength !== null && <StrengthBar buy={status.strength} halfLifeSeconds={halfLifeSeconds} />}
+          </div>
+          <span className="kc-visually-hidden" id={summaryId}>
+            {summary}
+          </span>
+          <div className="kc-canvas-table-head">
+            {layout.map((column) => {
+              // 数量那一列的名字带单位，$ / 币 切换时跟着变（成交量 (SIM1) / 成交额 (USDT)）；挂单量一直按币，名字写「挂单量 (SIM1)」。
+              const label = tapeColumnName(column.id, view.units, symbols, columnLabel(ctx.spec.columns, column.id))
+              return (
+                <span
+                  key={column.id}
+                  className={`kc-canvas-table-col${START.has(column.id) ? '' : ' is-end'}`}
+                  style={{ width: `${column.width}%` }}
+                  title={tapeColumnHint(column.id, view.units, symbols)}
+                >
+                  {column.id === 'bar' ? null : label}
+                </span>
+              )
+            })}
+          </div>
+          <PaintSurface
+            kind={TAPE_PAINTER}
+            source={source}
+            symbol={symbol}
+            view={paintView}
+            onStatus={onReport}
+            onHandle={register}
+            className="kc-canvas-table-rows"
+            canvasClassName="kc-canvas-table-canvas"
+          >
+            {!status.ready && <PanelState tag={t`等待`} title={t`等成交…`} />}
+            {status.ready && status.filteredOut && (
+              <PanelState title={t`最近的成交都被筛掉了`}>
+                <p>{t`放宽方向、最小金额或过滤条件。`}</p>
+              </PanelState>
+            )}
+          </PaintSurface>
+        </div>
+      </ContextMenuTrigger>
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着清空的键，也在这里拦下。 */}
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`逐笔成交菜单`} onKeyDown={onKeyDown}>
-            <MenuEntries entries={entries} />
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+      <ContextMenuContent aria-label={t`逐笔成交菜单`} onKeyDown={onKeyDown}>
+        <MenuEntries entries={entries} />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

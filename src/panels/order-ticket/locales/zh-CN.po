@@ -23,13 +23,17 @@ msgstr "{label}加一格"
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "GTC（回放账户只支持 GTC）"
+msgstr "GTC（回放账户只支持 GTC）"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "GTC（该场所只支持 GTC）"
+msgstr "GTC（该场所只支持 GTC）"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
 msgstr "下单"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。"
-msgstr "下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单账户"
@@ -53,6 +57,10 @@ msgstr "不能下单"
 msgid "买入"
 msgstr "买入"
 
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "交易已锁定：先在顶栏解锁，再改保证金模式和杠杆。"
+msgstr "交易已锁定：先在顶栏解锁，再改保证金模式和杠杆。"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
@@ -69,14 +77,15 @@ msgstr "估算"
 msgid "估算，不是成交价"
 msgstr "估算，不是成交价"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "保证金模式与杠杆（改杠杆在下一版）"
-msgstr "保证金模式与杠杆（改杠杆在下一版）"
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "保证金模式"
+msgstr "保证金模式"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
-msgstr "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "保证金模式与杠杆"
+msgstr "保证金模式与杠杆"
 
+#: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "全仓"
 msgstr "全仓"
@@ -85,10 +94,22 @@ msgstr "全仓"
 msgid "出场"
 msgstr "出场"
 
+#: src/panels/order-ticket/no-account.ts
+msgid "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
+msgstr "别的本机服务进程占着交易的数据目录，这个进程没有启用交易。"
+
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "卖出"
 msgstr "卖出"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "取消"
+msgstr "取消"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "只做 Maker（post-only）"
+msgstr "只做 Maker（post-only）"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可用保证金"
@@ -108,8 +129,16 @@ msgid "品种还没就绪"
 msgstr "品种还没就绪"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+msgstr "回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+
+#: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。"
+msgstr "在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
@@ -123,10 +152,25 @@ msgstr "填止盈价，或者关掉止盈"
 msgid "多"
 msgstr "多"
 
+#. placeholder {0}: coins.toFixed()
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "实际下单 {0} {baseName}"
+msgstr "实际下单 {0} {baseName}"
+
+#. placeholder {0}: formatQty(contractsPlaced.toFixed(), qtyPlaces)
+#. placeholder {1}: coins.toFixed()
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "实际下单 {0} 张 · {1} {baseName}"
+msgstr "实际下单 {0} 张 · {1} {baseName}"
+
 #. placeholder {0}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0}"
 msgstr "已提交：{0}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "币"
+msgstr "币"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "市价"
@@ -149,22 +193,67 @@ msgid "打开回放交易"
 msgstr "打开回放交易"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "换算不出数量：缺价格，或不足一个最小下单量"
+msgstr "换算不出数量：缺价格，或不足一个最小下单量"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "改保证金模式"
+msgstr "改保证金模式"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "改杠杆"
+msgstr "改杠杆"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
+msgstr "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
+
+#: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
 msgid "数量"
 msgstr "数量"
 
-#. placeholder {0}: spec?.base ?? code
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "数量 · {0}"
-msgstr "数量 · {0}"
+#: src/panels/order-ticket/QtyBlock.tsx
+#: src/panels/order-ticket/spec.tsx
+msgid "数量单位"
+msgstr "数量单位"
+
+#: src/panels/order-ticket/QtyBlock.tsx
+msgid "数量占可用额的百分比"
+msgstr "数量占可用额的百分比"
 
 #: src/panels/order-ticket/DirectionPicker.tsx
 msgid "方向"
 msgstr "方向"
 
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "更多设置"
+msgstr "更多设置"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "有效期"
+msgstr "有效期"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "未连接本机服务，不能下单。"
 msgstr "未连接本机服务，不能下单。"
+
+#: src/panels/order-ticket/no-account.ts
+msgid "本机服务没连上，连不了交易账户：账户都来自本机服务。"
+msgstr "本机服务没连上，连不了交易账户：账户都来自本机服务。"
+
+#. placeholder {0}: setting.maxLeverage
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "杠杆（最大 {0}x）"
+msgstr "杠杆（最大 {0}x）"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "杠杆倍数"
+msgstr "杠杆倍数"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "杠杆滑块"
+msgstr "杠杆滑块"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
@@ -174,9 +263,18 @@ msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上仓
 msgid "条件单类型"
 msgstr "条件单类型"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/AccountModeTag.tsx
+msgctxt "paper"
+msgid "模拟"
+msgstr "模拟"
+
+#: src/panels/order-ticket/AccountModeTag.tsx
 msgid "模拟盘账户：下在交易所的模拟盘上，不是实盘"
 msgstr "模拟盘账户：下在交易所的模拟盘上，不是实盘"
+
+#: src/panels/order-ticket/AccountModeTag.tsx
+msgid "模拟盘账户：用实时行情在本机撮合，不是实盘"
+msgstr "模拟盘账户：用实时行情在本机撮合，不是实盘"
 
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "止损"
@@ -197,8 +295,16 @@ msgid "止盈 {0}"
 msgstr "止盈 {0}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "没有在回放"
-msgstr "没有在回放"
+msgid "没有能下单的账户"
+msgstr "没有能下单的账户"
+
+#: src/panels/order-ticket/QtyBlock.tsx
+msgid "百分比读数"
+msgstr "百分比读数"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
+msgid "确定"
+msgstr "确定"
 
 #. placeholder {0}: sideName(side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -211,8 +317,12 @@ msgstr "空"
 
 #: src/panels/order-ticket/spec.tsx
 msgctxt "tooltip"
-msgid "空着是品种的默认数量：1，外汇 1000。要是十进制数"
-msgstr "空着是品种的默认数量：1，外汇 1000。要是十进制数"
+msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
+msgstr "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "股"
+msgstr "股"
 
 #. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -277,6 +387,10 @@ msgstr "还没有回放账户"
 msgid "还没选品种"
 msgstr "还没选品种"
 
+#: src/panels/order-ticket/no-account.ts
+msgid "这个本机服务没有装配可下单的账户：没有模拟盘，也没有交易所模拟盘。"
+msgstr "这个本机服务没有装配可下单的账户：没有模拟盘，也没有交易所模拟盘。"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
@@ -285,6 +399,19 @@ msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设�
 msgid "连接交易账户"
 msgstr "连接交易账户"
 
+#: src/panels/order-ticket/no-account.ts
+msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。"
+msgstr "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。"
+
+#: src/panels/order-ticket/no-account.ts
+msgid "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。"
+msgstr "连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。"
+
+#: src/panels/order-ticket/no-account.ts
+msgid "连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。"
+msgstr "连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。"
+
+#: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "逐仓"
 msgstr "逐仓"

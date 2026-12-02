@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { dec, formatMoneyAmount, formatPrice, formatQty } from '@katanaview/ledger'
+import { PnlText } from '@katana-ui/react/quant'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
@@ -74,11 +75,11 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
               {held.gt(0) ? t`多` : t`空`} {formatQty(held.abs().toFixed(), places.qty)}
               {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, places.price)}` : ''}
               {pnl && position.unrealized && (
-                <span className={pnl.gte(0) ? 'is-up' : 'is-down'}>
+                <PnlText value={pnl.toString()}>
                   {' '}
                   {pnl.gt(0) ? '+' : pnl.lt(0) ? '−' : ''}
                   {formatMoneyAmount(pnl.abs().toFixed(), position.unrealized.currency)} {position.unrealized.currency}
-                </span>
+                </PnlText>
               )}
             </>
           ) : (

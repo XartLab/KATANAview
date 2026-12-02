@@ -16,6 +16,8 @@ import { describe, expect, it } from 'vite-plus/test'
 const GUARDED = new Set(['i18n/translate-message.ts'])
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src')
 const ENTRIES = ['paint-worker.ts', 'flow-worker.ts'].map((name) => join(SRC, name))
+/** 路径统一成正斜杠再比：Windows 上 join / relative 出来的是反斜杠。 */
+const slash = (path: string) => path.replaceAll('\\', '/')
 
 /** 翻译调用：宏 t`…` / t(…)、运行时 i18n._(…)、文字的 textOf(…)。msg 只造描述符，不算。 */
 const TRANSLATE_CALL = /(?<![\w.$])(t\s*`|t\s*\(|textOf\s*\()|\bi18n\._\s*\(/
@@ -60,14 +62,14 @@ describe('画图 Worker 与成交流 Worker 的依赖图里没有翻译调用', 
   it('扫到了真的模块（不是空扫）：两个入口，且图里有数据源与服务链路', () => {
     expect(ENTRIES.every((entry) => graph.has(entry))).toBe(true)
     expect(graph.size).toBeGreaterThan(40)
-    expect([...graph].some((file) => file.endsWith('connections/service-sources.ts'))).toBe(true)
-    expect([...graph].some((file) => file.endsWith('connections/service-link.ts'))).toBe(true)
+    expect([...graph].some((file) => slash(file).endsWith('connections/service-sources.ts'))).toBe(true)
+    expect([...graph].some((file) => slash(file).endsWith('connections/service-link.ts'))).toBe(true)
   })
 
   it('图里没有模块调用 t、i18n._ 或 textOf', () => {
     const calls = [...graph]
       .filter((file) => TRANSLATE_CALL.test(code(readFileSync(file, 'utf8'))))
-      .map((file) => relative(SRC, file))
+      .map((file) => slash(relative(SRC, file)))
       .filter((file) => !GUARDED.has(file))
     expect(calls).toEqual([])
   })

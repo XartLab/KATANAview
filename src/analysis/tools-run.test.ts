@@ -399,8 +399,13 @@ describe('示例工具：仓位计算器', () => {
   })
 
   it('入场价等于止损价：算不出，读数、结论句、警示都是空的（不是 0、不是无穷）', async () => {
+<<<<<<< HEAD
     const { surface, context, component } = open('position-calculator', {})
     surface.dataModel.set('/params/stop', 100)
+=======
+    const { context, component } = open('position-calculator', {})
+    context.surface!.dataModel.set('/params/stop', 100)
+>>>>>>> origin/main
     expect(await resolve<number>(context, component('size').value, 500)).toBeUndefined()
     expect(await resolve<number>(context, component('r1').value, 500)).toBeUndefined()
     expect(said(await sentence(context, component('headline').parts, 500))).toBe('可开 —，名义 —，占权益 —')

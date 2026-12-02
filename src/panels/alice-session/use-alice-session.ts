@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ALICE_IDLE_MS,
-  ALICE_RETRY_MS,
-  AliceGone,
-  AliceMissing,
-  aliceBusy,
-  type AliceClient,
-  type AliceSession,
-  type AliceSnapshot,
-} from '../../connections/alice'
+  CHAT_IDLE_MS,
+  CHAT_RETRY_MS,
+  ChatGone,
+  ChatMissing,
+  chatBusy,
+  type ChatBackend,
+  type ChatSession,
+  type ChatSnapshot,
+} from '../../connections/chat-backend'
 
 // 一个会话的实况（#181）：拉快照、发问、停止、回答。照 OpenAlice 自己页面的做法（2026-10-10 读自其 useWebConversation，只照行为）：
 // - 忙时 350 毫秒拉一次，闲时 1.5 秒；只收 revision 更新的快照，晚到的旧回复不会把对话倒回去。
@@ -19,7 +19,7 @@ import {
 const BUSY_MS = 350
 
 export type AliceLive = {
-  snapshot: AliceSnapshot | null
+  snapshot: ChatSnapshot | null
   /** 会话在 OpenAlice 里没了。 */
   missing: boolean
   /** 最近一次出的错（连不上、发不出去）；下一次拉到快照就清掉。 */
@@ -30,12 +30,12 @@ export type AliceLive = {
   respond: (requestId: string, optionId: string, text?: string) => Promise<void>
 }
 
-type State = { key: string; snapshot: AliceSnapshot | null; missing: boolean; error: string | null }
+type State = { key: string; snapshot: ChatSnapshot | null; missing: boolean; error: string | null }
 
 const fresh = (key: string): State => ({ key, snapshot: null, missing: false, error: null })
 
 /** session 为空：还没有会话，什么也不拉（面板为了让输入框跨「开会话」不换掉，没会话时也走同一棵树，#1230）。 */
-export function useAliceSession(client: AliceClient, session: AliceSession | null): AliceLive {
+export function useAliceSession(client: ChatBackend, session: ChatSession | null): AliceLive {
   const wsId = session?.wsId ?? ''
   const sessionId = session?.sessionId ?? ''
   const key = session ? `${wsId}/${sessionId}` : ''
@@ -43,9 +43,9 @@ export function useAliceSession(client: AliceClient, session: AliceSession | nul
   const [state, setState] = useState<State>(() => fresh(key))
   const live = state.key === key ? state : fresh(key)
   /** 这个会话收到的最新快照：只收 revision 更新的，换会话时清掉。 */
-  const latest = useRef<AliceSnapshot | null>(null)
+  const latest = useRef<ChatSnapshot | null>(null)
 
-  const accept = useCallback((at: string, next: AliceSnapshot) => {
+  const accept = useCallback((at: string, next: ChatSnapshot) => {
     if (latest.current && next.revision < latest.current.revision) return
     latest.current = next
     setState({ key: at, snapshot: next, missing: false, error: next.error })
@@ -63,17 +63,17 @@ export function useAliceSession(client: AliceClient, session: AliceSession | nul
     const target = { wsId, sessionId }
     let timer: ReturnType<typeof setTimeout> | undefined
     const poll = async () => {
-      let wait = aliceBusy(latest.current?.phase) ? BUSY_MS : ALICE_IDLE_MS
+      let wait = chatBusy(latest.current?.phase) ? BUSY_MS : CHAT_IDLE_MS
       try {
         const next = await client.read(target, latest.current?.revision)
         if (active && next) accept(at, next)
       } catch (cause) {
         if (!active) return
-        if (cause instanceof AliceMissing) {
+        if (cause instanceof ChatMissing) {
           fail(at, { missing: true })
           return
         }
-        if (cause instanceof AliceGone) {
+        if (cause instanceof ChatGone) {
           try {
             const reopened = await client.open(target)
             if (!active) return
@@ -82,17 +82,17 @@ export function useAliceSession(client: AliceClient, session: AliceSession | nul
           } catch (reopen) {
             if (!active) return
             fail(at, { error: reopen instanceof Error ? reopen.message : String(reopen) })
-            wait = ALICE_RETRY_MS
+            wait = CHAT_RETRY_MS
           }
         } else {
           fail(at, { error: cause instanceof Error ? cause.message : String(cause) })
-          wait = ALICE_RETRY_MS
+          wait = CHAT_RETRY_MS
         }
       }
       if (active)
         // 这个变量是 effect 或渲染里自己声明的局部量，不是 props / state；react/immutability 把它当成「渲染后重赋值」（oxlint 1.x 新规则的误报）。
         // oxlint-disable-next-line react/immutability
-        timer = setTimeout(() => void poll(), aliceBusy(latest.current?.phase) ? Math.min(wait, BUSY_MS) : wait)
+        timer = setTimeout(() => void poll(), chatBusy(latest.current?.phase) ? Math.min(wait, BUSY_MS) : wait)
     }
     void poll()
     return () => {
@@ -101,7 +101,7 @@ export function useAliceSession(client: AliceClient, session: AliceSession | nul
     }
   }, [client, wsId, sessionId, accept, fail])
 
-  const run = async (action: () => Promise<AliceSnapshot>) => {
+  const run = async (action: () => Promise<ChatSnapshot>) => {
     try {
       accept(key, await action())
     } catch (cause) {
@@ -115,7 +115,7 @@ export function useAliceSession(client: AliceClient, session: AliceSession | nul
     snapshot: live.snapshot,
     missing: live.missing,
     error: live.error,
-    busy: aliceBusy(live.snapshot?.phase),
+    busy: chatBusy(live.snapshot?.phase),
     send: (message) => (session ? run(() => client.prompt(target, message)) : Promise.reject(new Error('没有会话'))),
     stop: () => (session ? run(() => client.abort(target)) : Promise.resolve()),
     respond: (requestId, optionId, text) =>

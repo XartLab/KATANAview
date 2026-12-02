@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { frameLabel } from '@katanaview/market'
+import { frameLabel } from '@katanaview/market/frames'
 import { translateText } from '../../i18n/translate-message'
 
 /**

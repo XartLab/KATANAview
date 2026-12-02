@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import { ContextMenu } from '@base-ui/react/context-menu'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
-import { parseSymbolRef } from '@katanaview/market'
+import { symbolCode } from '../kit/symbol-identity'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
@@ -16,8 +16,12 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
+import { domColumnHint } from './dom-hints'
+import { DomHoverReadout } from './DomHoverReadout'
+import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
+import { useDomPosition } from './use-dom-position'
 import { domSummary } from './dom-summary'
 import {
   DOM_CENTER,
@@ -78,6 +82,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
     <DomLadder
       key={symbol}
       ctx={ctx}
+      now={source.now}
       source={source.id}
       symbol={symbol}
       precision={instrument.precision}
@@ -95,6 +100,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
 
 function DomLadder({
   ctx,
+  now,
   source,
   symbol,
   precision,
@@ -103,6 +109,8 @@ function DomLadder({
   trade,
 }: {
   ctx: PanelContext
+  /** 数据源的时钟（倒计时用）。 */
+  now: () => number
   source: string
   symbol: string
   precision: number
@@ -114,6 +122,7 @@ function DomLadder({
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null, act: null })
   const trading = useDomTrading(ctx, symbol, trade)
+  const position = useDomPosition(symbol, trading.account)
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
   const onStatus = (next: DomStatus) => {
@@ -142,6 +151,7 @@ function DomLadder({
     flow: settings.flow === 'count' ? 'count' : 'volume',
     flowDisplay: settings.flowDisplay === 'bar' || settings.flowDisplay === 'number' ? settings.flowDisplay : 'both',
     changeMode: settings.changeMode === 'stacking' || settings.changeMode === 'pulling' ? settings.changeMode : 'both',
+    depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
     format: { abbreviate: settings.abbreviate !== false, digits: Number(settings.digits) },
     centerLine:
       settings.centerLine === true
@@ -149,6 +159,7 @@ function DomLadder({
         : null,
     autoCenter: Math.max(0, Number(settings.autoCenter)),
     trade: trading.account ? { orders: trading.marks, interactive: trading.ready, placeable: trading.placeable } : null,
+    position,
   })
   const commands = useRef<DomCommands | null>(null)
   // 换档：step 在可选档位里挪 by 档；0 是自动。
@@ -191,15 +202,8 @@ function DomLadder({
     return () => element.removeEventListener('wheel', onWheel, { capture: true })
   }, [])
   const entries: MenuEntry[] = [
-    { type: 'item', label: t`回到中间`, keys: hotkeyKeys('dom.center'), onSelect: () => commands.current?.center() },
     { type: 'item', label: t`全部回到中间`, keys: hotkeyKeys('dom.centerAll'), onSelect: centerAllDoms },
     { type: 'separator' },
-    {
-      type: 'item',
-      label: t`清空主动买卖`,
-      keys: hotkeyKeys('dom.clearTrades'),
-      onSelect: () => commands.current?.clearTrades(),
-    },
     {
       type: 'item',
       label: t`恢复主动买卖`,
@@ -219,79 +223,110 @@ function DomLadder({
       onSelect: () => commands.current?.clearChanges(),
     },
     { type: 'separator' },
-    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
 
   const layout = layoutDomColumns(columns, 100)
-  const code = parseSymbolRef(symbol).code
+  const code = symbolCode(symbol)
+  const pressure = status.pressure ?? null
+  const hover = status.hover ?? null
   const centerKey = hotkeyText('dom.center')
   const clearKey = hotkeyText('dom.clearTrades')
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={
-          <div
-            ref={frame}
-            tabIndex={0}
-            role="group"
-            aria-label={t`${code} 市场深度：${centerKey} 回到中间，${clearKey} 清空主动买卖，右键打开菜单`}
-          />
-        }
-        className="kc-dom"
-        data-dom-theme={theme}
-        onKeyDown={onKeyDown}
-      >
-        <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />
-        <div className="kc-dom-head">
-          {layout.map((column) => (
-            <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
-              {columnLabel(ctx.spec.columns, column.id)}
-            </span>
-          ))}
-        </div>
-        <PaintSurface
-          kind={DOM_PAINTER}
-          source={source}
-          symbol={symbol}
-          view={view}
-          wheel
-          pointer
-          middle
-          onStatus={(next) => onStatus(next as DomStatus)}
-          onHandle={(handle) => {
-            if (handle) {
-              const send = (name: string) => handle.input({ type: 'command', name })
-              commands.current = {
-                center: () => send(DOM_CENTER),
-                clearTrades: () => send(DOM_CLEAR_TRADES),
-                restoreTrades: () => send(DOM_RESTORE_TRADES),
-                resetProfile: () => send(DOM_RESET_PROFILE),
-                clearChanges: () => send(DOM_CLEAR_CHANGES),
-              }
-              domViews.set(instance.id, commands.current)
-            } else {
-              commands.current = null
-              domViews.delete(instance.id)
-            }
-          }}
-          className={`kc-dom-rows${trading.placeable ? ' is-trading' : ''}`}
-          canvasClassName="kc-dom-canvas"
-          label={t`${code} 市场深度`}
-          description={domSummary(status, price, precision, trading.account ? { orders: trading.marks, tick } : null)}
-          title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          ref={frame}
+          tabIndex={0}
+          role="group"
+          aria-label={t`${code} 市场深度：${centerKey} 回到中间，${clearKey} 清空主动买卖，右键打开菜单`}
+
+          className="kc-dom"
+          data-dom-theme={theme}
+          onKeyDown={onKeyDown}
         >
-          {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
-        </PaintSurface>
-      </ContextMenu.Trigger>
+          <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />
+          <DomFunding source={source} symbol={symbol} now={now} />
+          <div
+            className="kc-dom-pressure"
+            role="img"
+            aria-label={
+              pressure === null ? t`净买卖压力：没有数据` : t`净买卖压力：买 ${pressure}%，卖 ${100 - pressure}%`
+            }
+            title={t({
+              message: '当前画出来的那些档里，买单量合计与卖单量合计各占多少',
+              context: 'tooltip',
+            })}
+          >
+            <span className="kc-dom-pressure-label is-buy">{pressure === null ? t`买 —` : t`买 ${pressure}%`}</span>
+            <span className="kc-dom-pressure-bar" aria-hidden="true">
+              {pressure !== null && (
+                <>
+                  <i className="is-buy" style={{ width: `${pressure}%` }} />
+                  <i className="is-sell" style={{ width: `${100 - pressure}%` }} />
+                </>
+              )}
+            </span>
+            <span className="kc-dom-pressure-label is-sell">
+              {pressure === null ? t`卖 —` : t`卖 ${100 - pressure}%`}
+            </span>
+          </div>
+          <div className="kc-dom-head">
+            {layout.map((column) => (
+              <span
+                key={column.id}
+                className={`kc-dom-col is-${column.id}`}
+                style={{ width: `${column.width}%` }}
+                title={domColumnHint(column.id, {
+                  retention: Math.max(0, Number(settings.retention)),
+                  flow: settings.flow === 'count' ? 'count' : 'volume',
+                  depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
+                })}
+              >
+                {columnLabel(ctx.spec.columns, column.id)}
+              </span>
+            ))}
+          </div>
+          <PaintSurface
+            kind={DOM_PAINTER}
+            source={source}
+            symbol={symbol}
+            view={view}
+            wheel
+            pointer
+            middle
+            onStatus={(next) => onStatus(next as DomStatus)}
+            onHandle={(handle) => {
+              if (handle) {
+                const send = (name: string) => handle.input({ type: 'command', name })
+                commands.current = {
+                  center: () => send(DOM_CENTER),
+                  clearTrades: () => send(DOM_CLEAR_TRADES),
+                  restoreTrades: () => send(DOM_RESTORE_TRADES),
+                  resetProfile: () => send(DOM_RESET_PROFILE),
+                  clearChanges: () => send(DOM_CLEAR_CHANGES),
+                }
+                domViews.set(instance.id, commands.current)
+              } else {
+                commands.current = null
+                domViews.delete(instance.id)
+              }
+            }}
+            className={`kc-dom-rows${trading.placeable ? ' is-trading' : ''}`}
+            canvasClassName="kc-dom-canvas"
+            label={t`${code} 市场深度`}
+            description={domSummary(status, price, precision, trading.account ? { orders: trading.marks, tick } : null)}
+            title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
+          >
+            {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
+            {hover && <DomHoverReadout hover={hover} />}
+          </PaintSurface>
+        </div>
+      </ContextMenuTrigger>
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着的键也在这里拦下。 */}
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`市场深度菜单`} onKeyDown={onKeyDown}>
-            <MenuEntries entries={entries} />
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+      <ContextMenuContent aria-label={t`市场深度菜单`} onKeyDown={onKeyDown}>
+        <MenuEntries entries={entries} />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

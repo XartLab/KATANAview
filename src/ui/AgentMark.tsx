@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover } from '@base-ui/react/popover'
+import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { formatDateTime } from '../time/format'
@@ -32,8 +32,8 @@ export function AgentMark({
   const time = Date.parse(at)
   const when = Number.isFinite(time) ? formatDateTime(time, zone) : at
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         className="k-agent-mark"
         title={t({ message: `${agent} 做的或最后改的（${when}），还没人核对`, context: 'tooltip' })}
       >
@@ -43,34 +43,37 @@ export function AgentMark({
         <span>
           <Trans>Agent · 未核对</Trans>
         </span>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-          <Popover.Popup className="k-pop k-agent-mark-pop" aria-label={t`Agent 生成 · 未核对`}>
-            <p className="k-agent-mark-text">
-              {what === 'panel' ? (
-                <Trans>
-                  这个面板是 Agent {agent} 在 {when}{' '}
-                  做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。
-                </Trans>
-              ) : (
-                <Trans>
-                  这个图层是 Agent {agent} 在 {when}{' '}
-                  加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。
-                </Trans>
-              )}
-            </p>
-            <Button
-              onClick={() => {
-                setOpen(false)
-                onVerify()
-              }}
-            >
-              <Trans>标为已核对</Trans>
-            </Button>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent
+        variant="menu"
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className="k-agent-mark-pop"
+        aria-label={t`Agent 生成 · 未核对`}
+      >
+        <p className="k-agent-mark-text">
+          {what === 'panel' ? (
+            <Trans>
+              这个面板是 Agent {agent} 在 {when}{' '}
+              做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。
+            </Trans>
+          ) : (
+            <Trans>
+              这个图层是 Agent {agent} 在 {when}{' '}
+              加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。
+            </Trans>
+          )}
+        </p>
+        <Button
+          onClick={() => {
+            setOpen(false)
+            onVerify()
+          }}
+        >
+          <Trans>标为已核对</Trans>
+        </Button>
+      </PopoverContent>
+    </Popover>
   )
 }

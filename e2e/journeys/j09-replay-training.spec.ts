@@ -16,7 +16,6 @@ const replayBar = (page: Page) => page.getByRole('toolbar', { name: '回放' })
 async function addPanel(page: Page, group: string, name: string) {
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name: new RegExp(`^${group}`) }).hover()
   await page.getByRole('menuitem', { name, exact: true }).click()
 }
 
@@ -30,7 +29,7 @@ test('J09 回放与训练', async ({ page, lane }) => {
     await openAndConnect(page)
     // 克隆一张图留作实时图（同一格子里多一个标签，回放只开在第一张上）。
     await chart(page).locator('.kc-pane-actions').click({ button: 'right' })
-    await page.getByRole('menu', { name: '窗口菜单' }).getByRole('menuitem', { name: '克隆' }).click()
+    await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '克隆面板' }).click()
     await expect(charts(page)).toHaveCount(2)
     await chart(page).getByRole('button', { name: '回放', exact: true }).click()
     await expect(replayBar(page)).toBeVisible()
@@ -64,6 +63,10 @@ test('J09 回放与训练', async ({ page, lane }) => {
     await replayBar(page).getByRole('button', { name: /^播放/ }).click()
     await setTime(page, lane, FIXED_TIME + 30_000)
     await expect(replayDesk()).toContainText('0.01', { timeout: 30_000 })
+    // 概览的笔数那格：头部写着仓位多 0.01，这一格写明数的是已平仓（0 笔），并另写一行未平仓，两处不再对不上（#1680）
+    const trades = replayDesk().locator('[data-card="trades"]')
+    await expect(trades).toContainText('已平仓 多 0 / 空 0')
+    await expect(trades).toContainText('未平仓：多 0.01')
   })
 
   await test.step('3. 同时开着的实时图不受影响，账户里没有这笔', async () => {
@@ -86,7 +89,7 @@ test('J09 回放与训练', async ({ page, lane }) => {
 
   await test.step('4. 训练场练一局，结束看得到成绩', async () => {
     await page.getByRole('button', { name: '打开菜单' }).click()
-    await page.getByRole('menuitem', { name: '学习' }).click()
+    await page.getByRole('menuitem', { name: '帮助' }).click()
     await page.getByRole('menuitem', { name: /^训练场/ }).click()
     await expect(page.getByRole('note')).toContainText('合成行情')
     await page.getByRole('button', { name: '开始一轮 · 10 题' }).click()
@@ -108,12 +111,12 @@ test('J09 回放与训练', async ({ page, lane }) => {
 test('J09 下单面板空态的「开始回放」：切到图表、进回放选起点，不用自己去找回放钮', async ({ page, lane }) => {
   void lane
   await openAndConnect(page)
-  // 下单面板加在自选那一格（首屏不带），没在回放时空态给「开始回放」。
+  // 下单面板加在自选那一格（首屏不带），没有能下单的账户时空态给「连接交易账户」，「开始回放」是旁边的次要入口。
   // 点在格子上让它成为聚焦的格子（工具条上的按钮会抢点击，所以直接发按下事件）。
   await page.getByRole('region', { name: /^自选/ }).dispatchEvent('pointerdown')
   await addPanel(page, '终端', '下单面板')
   const ticket = page.getByRole('region', { name: /^下单面板/ })
-  await expect(ticket.getByRole('heading', { name: '没有在回放' })).toBeVisible()
+  await expect(ticket.getByRole('heading', { name: '没有能下单的账户' })).toBeVisible()
   await expect(replayBar(page)).toHaveCount(0)
 
   await ticket.getByRole('button', { name: '开始回放' }).click()

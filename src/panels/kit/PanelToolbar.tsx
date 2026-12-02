@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
+import { ToolButton as ToolButtonBlock, Toolbar, ToolbarGroup, ToolSlot } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
-import { ContextMenu } from '@base-ui/react/context-menu'
-import { Menu } from '@base-ui/react/menu'
 import { ChevronsRight } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { Tooltip } from '../../ui/Tooltip'
-import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { orderedTools } from './config'
 import { MenuEntries } from './MenuEntries'
+import { usePanelMenu } from './panel-menu-context'
 import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
-import { SEP_WIDTH, foldTools, overflowEntries, separatorIds } from './toolbar-fit'
+import { SEP_WIDTH, fitTools, overflowEntries, separatorIds } from './toolbar-fit'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 // 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……）。
@@ -19,23 +19,18 @@ import type { MenuEntry, PanelContext, ToolSpec } from './types'
 // 两个都写成 ⋮ 会让人分不清，左右各一个「»」又让人以为是两个入口（#352 评审）。
 // 工具按用途分组（ToolSpec.cluster），组间一道分隔线。隐藏 / 排序来自面板配置，可在设置的「工具条」页改，在工具条上右键也能打开。
 
-const MORE_WIDTH = 24
 const FALLBACK_WIDTH = 28
 
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  // 面板自己的 ⋮ 菜单：设置与自定义工具条（原来跟「收起的工具」混在一个 ⋮ 里）。
-  const panelEntries: MenuEntry[] = [
-    { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
-    { type: 'item', label: t`自定义工具条…`, onSelect: () => ctx.openSettings('toolbar') },
-  ]
+  // 面板自己的 ⋮ 菜单，跟格子标题右键是同一个（panels/panel-menu.tsx，由格子外壳算好递进来）。
+  const panelEntries = usePanelMenu()
   const visible = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
     .filter((entry) => !entry.hidden && entry.tool.available?.(ctx) !== false)
     .map((entry) => entry.tool)
   const left = visible.filter((tool) => tool.side === 'left')
   const right = visible.filter((tool) => tool.side === 'right')
   const ref = useRef<HTMLDivElement>(null)
-  const roving = useRovingToolbar(ref)
   const widths = useRef(new Map<string, number>())
   // 收起来的工具 id（逗号连起来，好比较）。
   const [foldedKey, setFoldedKey] = useState('')
@@ -70,15 +65,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
         const base = widths.current.get(tool.id) ?? FALLBACK_WIDTH
         return base === 0 ? 0 : base + (starts.has(tool.id) ? SEP_WIDTH : 0)
       }
-      // 面板的 ⋮ 永远占一格；有东西收起时再多占一格「»」，占了以后可能又要多收，所以算到稳定为止（最多两轮：占的格数只增不减）。
-      let chevrons = 0
-      let next = new Set<string>()
-      for (let round = 0; round < 2; round++) {
-        next = foldTools(all, width, element.clientWidth - MORE_WIDTH * (1 + chevrons))
-        const needed = all.some((tool) => next.has(tool.id) && tool.menu) ? 1 : 0
-        if (needed === chevrons) break
-        chevrons = needed
-      }
+      const next = fitTools(all, width, element.clientWidth)
       const key = [...next].sort().join(',')
       setFoldedKey((current) => (current === key ? current : key))
     }
@@ -95,16 +82,17 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const group = (tools: readonly ToolSpec[], side: 'left' | 'right') => {
     const separators = separatorIds(tools, folded)
     return (
-      <div className={`kc-toolbar-group is-${side}`}>
+      <ToolbarGroup side={side} className="kc-toolbar-group">
         {tools.map((tool) => (
-          <span
+          <ToolSlot
             key={tool.id}
-            data-tool={tool.id}
-            data-sep={separators.has(tool.id) ? '' : undefined}
-            className={`kc-tool-slot${folded.has(tool.id) ? ' is-folded' : ''}`}
+            tool={tool.id}
+            separator={separators.has(tool.id)}
+            folded={folded.has(tool.id)}
+            className="kc-tool-slot"
           >
             {tool.render(ctx)}
-          </span>
+          </ToolSlot>
         ))}
         {side === 'right' && overflow.length > 0 && (
           <MoreMenu label={t`更多工具`} entries={overflow} className="kc-tool-overflow">
@@ -116,34 +104,19 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
             ⋮
           </MoreMenu>
         )}
-      </div>
+      </ToolbarGroup>
     )
   }
 
+  // 工具条空白处的右键冒泡到头部，是同一个面板菜单；落在控件上的都不冒泡，输入框要留着浏览器自带的复制粘贴菜单。
+  const onContextMenu = (event: MouseEvent<HTMLDivElement>) => {
+    if (!(event.target as Element).matches('.kc-toolbar, .kc-toolbar-group, .kc-tool-slot')) event.stopPropagation()
+  }
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={<div ref={ref} />}
-        className="kc-toolbar"
-        role="toolbar"
-        aria-label={t`面板工具条`}
-        // 头部整条有自己的窗口菜单（重命名、克隆……）；在工具条上右键是工具条的菜单，不再往上冒。
-        onContextMenu={(event) => event.stopPropagation()}
-        onKeyDown={roving.onKeyDown}
-      >
-        {group(left, 'left')}
-        {group(right, 'right')}
-      </ContextMenu.Trigger>
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`工具条菜单`}>
-            <ContextMenu.Item className="k-pop-item" onClick={() => ctx.openSettings('toolbar')}>
-              {t`自定义工具条…`}
-            </ContextMenu.Item>
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+    <Toolbar ref={ref} className="kc-toolbar" label={t`面板工具条`} onContextMenu={onContextMenu}>
+      {group(left, 'left')}
+      {group(right, 'right')}
+    </Toolbar>
   )
 }
 
@@ -160,20 +133,16 @@ function MoreMenu({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <Tooltip label={label} disabled={open}>
-        <Menu.Trigger className={`kc-tool kc-tool-more${className ? ` ${className}` : ''}`} aria-label={label}>
+        <DropdownMenuTrigger className={`k-tool kc-tool-more${className ? ` ${className}` : ''}`} aria-label={label}>
           {children}
-        </Menu.Trigger>
+        </DropdownMenuTrigger>
       </Tooltip>
-      <Menu.Portal>
-        <Menu.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={2}>
-          <Menu.Popup className="k-pop" aria-label={label}>
-            <MenuEntries entries={entries} />
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      <DropdownMenuContent side="bottom" align="end" sideOffset={2} aria-label={label}>
+        <MenuEntries entries={entries} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -199,17 +168,18 @@ export function ToolButton({
   children: ReactNode
 }) {
   return (
-    <Tooltip label={title ?? label} hotkey={hotkey}>
-      <button
-        type="button"
-        className={`kc-tool${pressed ? ' is-on' : ''}`}
-        aria-label={label}
-        aria-pressed={pressed}
-        disabled={disabled}
-        onClick={onClick}
-      >
-        {children}
-      </button>
-    </Tooltip>
+    <ToolButtonBlock
+      label={label}
+      pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      renderTooltip={(button) => (
+        <Tooltip label={title ?? label} hotkey={hotkey}>
+          {button}
+        </Tooltip>
+      )}
+    >
+      {children}
+    </ToolButtonBlock>
   )
 }

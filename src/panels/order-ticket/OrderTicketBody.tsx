@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { openSourceIds } from '../../connections/connection'
 import { useLiveQuotes } from '../../connections/data-sources'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { appDefaultQty } from '../../execution/replay-hints'
+import type { Tif } from '../../execution/client'
+import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
 import { rememberedQty, rememberQty } from '../kit/last-qty'
 import {
   dec,
@@ -26,10 +27,11 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { startReplayFromPanel } from '../kit/start-replay'
 import type { PanelContext } from '../kit/types'
+import { AccountModeTag } from './AccountModeTag'
 import { pickTradeAccount, tradableAccounts } from '../kit/trade-accounts'
 import { useTrading, type TradingState } from '../kit/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readAccounts, readSpecs } from '../ledger-tables/ledger-view'
+import { instrumentCode, readAccounts, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import {
   CONDITIONAL_TYPES,
@@ -38,6 +40,7 @@ import {
   entryOf,
   exitsAllowed,
   feeOf,
+  hasTif,
   isOrderType,
   needsPrice,
   needsStop,
@@ -47,15 +50,34 @@ import {
   typeName,
   type TicketDraft,
 } from '../kit/order-ticket-model'
-import { textOptions } from '../../i18n/text'
+import { textOf, textOptions } from '../../i18n/text'
+import {
+  contractsForPct,
+  faceValueOf,
+  fromContracts,
+  requestText,
+  isQtyUnit,
+  orderContracts,
+  pctOfAvailable,
+  switchUnit,
+  unitFor,
+  unitsOf,
+  unitText,
+  UNIT_NAMES,
+  type QtyBasis,
+} from '../kit/order-ticket-qty'
 import '../../styles/replay-trading.css'
 import { EstimateBadge } from '../kit/EstimateBadge'
 import { ConfirmOrder } from '../kit/ConfirmOrder'
 import { DirectionPicker } from './DirectionPicker'
 import { ExitRow } from './ExitRow'
+import { LeverageDialog } from './LeverageDialog'
 import { StepField } from './StepField'
 import { TicketEstimate, type EstimateRow } from './TicketEstimate'
-import { useMarginRead } from './use-margin-read'
+import { MoreSettings } from './MoreSettings'
+import { tradeEntry, tradeEntryText } from './no-account'
+import { QtyBlock } from './QtyBlock'
+import { useMarginEstimate, useMarginSetting } from './use-margin-read'
 
 // 下单面板（#387 界面第一刀，照第三版对齐稿；最早一版是 #253）。从上到下：品种与账户、模式牌（REPLAY）、永续的保证金模式与杠杆；
 // 卖出 | 买入两块选方向；市价 / 限价 / 条件三个页签（条件里再选止损、止损限价）；价格与数量框带 − / +（按最小价位、最小下单量走）；
@@ -63,7 +85,20 @@ import { useMarginRead } from './use-margin-read'
 // 持仓一行。提交先预检（order.check，被拒把原因写在提交钮上方），再按「一键交易」开关决定弹不弹确认框，确认后经执行客户端发给服务里的网关下单
 // （host.execution.place，唯一入口，决策记录 0016、0029；命令是异步的，等回答期间提交钮置灰）。面板不写台账的订单和成交。
 // 订单类型和数量存成面板设置（下次打开还在）；方向、价格、止盈止损只在这次表单里。
-// 还没做（第二刀）：改杠杆与保证金模式、数量单位与百分比滑块、「主输入 ⇄ 副读数」、更多设置（有效期）。
+// 永续的「全仓 20x」两个字都能点，开调杠杆弹层改保证金模式与杠杆（#1043）。
+// 数量一行的标签是单位下拉（永续 / 期货：张、币、名义价值、保证金；现货：币、名义价值），框里写的是当前单位的数，
+// 提交前换回张并向下取整到最小下单量，框下小字写实际会下多少；下面一条 5 档百分比滑块按可用保证金（现货是可用余额）填数量（#1044）。
+// 限价类订单的「更多设置」里有有效期（#1046）：能选哪些由网关按账户的场所报，回放账户只有 GTC，写成文字、不给下拉。
+// 还没做（第二刀）：「主输入 ⇄ 副读数」。
+
+const MARGIN_KINDS: readonly string[] = ['linear', 'inverse', 'future']
+
+/** 现货 / 股票可用于买入的余额：交易所账户取交易所报的账户币种的可用额，回放与本机账户取台账算的现金；读不到是 null。 */
+function spotAvailable(account: Account, summary: { balance: string } | undefined): string | null {
+  if (account.venue)
+    return account.venue.balances?.items.find((item) => item.ccy === account.currency)?.available ?? null
+  return summary?.balance ?? null
+}
 
 type Prices = Pick<TicketDraft, 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'>
 const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
@@ -72,10 +107,13 @@ const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
 type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' | 'base'> & {
   /** 最小下单量（基础币）：默认数量取它，不是 1。 */
   minQty?: string
+  /** 一张合约折多少基础币（品种目录的合约乘数）；没有就不能按「张」下单。 */
+  faceValue?: string
+  /** 永续 / 期货（有杠杆和保证金）：数量单位多「张」和「保证金」两个（交易所账户由品种目录的 product 判，回放账户由台账里的品种类别判）。 */
+  margin?: boolean
 }
 
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
-  const { t } = useLingui()
   const host = usePanelHost()
   const trading = useTrading(host)
   const accounts = useLedgerRead(readAccounts)
@@ -83,34 +121,7 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   // 能下单的账户（网关报了场所、账户通道连着；回放账户是这一段回放里没结束的那个），回放账户排前面
   const choices = tradableAccounts(host, accounts)
   const account = pickTradeAccount(choices, tradeAccount)
-  if (!account)
-    return (
-      <PanelState
-        tag={t`不能下单`}
-        title={trading.replaying ? t`还没有回放账户` : t`没有在回放`}
-        actions={
-          <>
-            <Button
-              variant="primary"
-              onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: {} })}
-            >
-              {t`连接交易账户`}
-            </Button>
-            {trading.replaying ? (
-              <Button onClick={() => host.showPanel('replayTrading')}>{t`打开回放交易`}</Button>
-            ) : (
-              <Button onClick={() => startReplayFromPanel(host, ctx.workspaceId)}>{t`开始回放`}</Button>
-            )}
-          </>
-        }
-      >
-        <p>
-          {trading.replaying
-            ? t`先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。`
-            : t`下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。`}
-        </p>
-      </PanelState>
-    )
+  if (!account) return <NoAccount ctx={ctx} trading={trading} />
   if (account.source === 'replay') {
     const instrument = account.replay?.instrument ?? null
     if (!instrument) return null
@@ -126,6 +137,48 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   return <ExchangeTicket ctx={ctx} trading={trading} account={account} choices={choices} />
+}
+
+/**
+ * 没有能下单的账户（#1667）：「连接交易账户」是主按钮，能走通就写它解锁什么，走不通（服务没连上、服务没装配账户场所）就禁用并写原因；
+ * 「开始回放」是次按钮，写明在回放账户里练手、不碰真钱。回放已经开着但还没建账户时，次按钮是「打开回放交易」。
+ */
+function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState }) {
+  const { t } = useLingui()
+  const host = usePanelHost()
+  const venues = useSelector(host.execution.store, (state) => state.venues)
+  const storage = useSelector(host.execution.store, (state) => state.storage.state)
+  const entry = tradeEntry(trading.connected, venues, storage)
+  return (
+    <PanelState
+      tag={t`不能下单`}
+      title={trading.replaying ? t`还没有回放账户` : t`没有能下单的账户`}
+      actions={
+        <>
+          <Button
+            variant="primary"
+            disabled={!entry.open}
+            title={entry.open ? undefined : entry.reason}
+            onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: {} })}
+          >
+            {t`连接交易账户`}
+          </Button>
+          {trading.replaying ? (
+            <Button onClick={() => host.showPanel('replayTrading')}>{t`打开回放交易`}</Button>
+          ) : (
+            <Button onClick={() => startReplayFromPanel(host, ctx.workspaceId)}>{t`开始回放`}</Button>
+          )}
+        </>
+      }
+    >
+      <p role="status">{entry.open ? tradeEntryText(entry) : entry.reason}</p>
+      <p>
+        {trading.replaying
+          ? t`回放账户：先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。`
+          : t`在回放账户里练手，不碰真钱：先在图表上选好品种，再点「开始回放」。`}
+      </p>
+    </PanelState>
+  )
 }
 
 /** 交易所账户的单：品种是面板自己的品种（联动组里换），规格与最新价来自它的数据源（品种目录、实时行情）。 */
@@ -157,13 +210,16 @@ function ExchangeTicket({
       </PanelState>
     )
   const instrument = resolved.instrument
+  const faceValue = faceValueOf(instrument)
   const spec: TicketSpec = {
     tickSize: String(instrument.tickSize),
     // 数量按基础币记（决策记录 #1659），永续的面值已经换算进数量步长
     contractSize: '1',
     qtyStep: String(instrument.qtyStep ?? 0),
     base: instrument.base,
+    margin: instrument.product !== 'spot',
     ...(instrument.minQty === undefined ? {} : { minQty: String(instrument.minQty) }),
+    ...(faceValue === null ? {} : { faceValue }),
   }
   // 现货模式的账户（OKX acctLv 1）下不了合约单：先说明原因与怎么改，不等交易所拒（51010）
   const blocked =
@@ -216,6 +272,8 @@ function OrderTicketForm({
   const [exits, setExits] = useState({ takeProfit: false, stopLoss: false })
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [levering, setLevering] = useState(false)
+  const [pickedTif, setPickedTif] = useState<Tif>('GTC')
   // 命令发给服务、等回答：这期间提交钮置灰，免得连点下两张单
   const [busy, setBusy] = useState(false)
   const spec: TicketSpec | undefined = given ?? specs.get(instrument)
@@ -228,20 +286,43 @@ function OrderTicketForm({
   const fallbackQty = given
     ? (rememberedQty(instrument) ?? given.minQty ?? appDefaultQty(instrument))
     : appDefaultQty(instrument)
-  const qty = typed.trim() === '' ? fallbackQty : typed
   const tick = spec?.tickSize ?? '0'
   const lastText = last === null ? '—' : formatPrice(last, pricePlaces)
   const exitsOk = exitsAllowed(type)
+  const margin = spec?.margin ?? MARGIN_KINDS.includes(specs.get(instrument)?.kind ?? 'spot')
+  // 回放账户的请求数量就是张（台账规格的合约面值）；交易所账户的请求数量是基础币，一张折多少看品种目录
+  const faceValue = given ? (given.faceValue ?? null) : (spec?.contractSize ?? null)
+  const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null)
+  const { setting, reload: reloadMargin } = useMarginSetting(host.execution, account.id, instrument)
+  const entry = entryOf(type, prices, last)
+  const qtyStep = parseDec(spec?.qtyStep ?? '0')?.gt(0) ? spec!.qtyStep : (appQtyStep(instrument) ?? '0')
+  const basis: QtyBasis = {
+    contractSize: spec?.contractSize ?? '1',
+    faceValue,
+    margin,
+    price: entry?.toFixed() ?? last,
+    leverage: setting?.leverage ?? null,
+  }
+  // 下单请求里的数量永远是「张」：空着用默认；张直接用（合不合法交给网关）；别的单位换算后向下取整到最小下单量
+  // 「张」就是请求数量（回放账户）时原样用，合不合法交给网关；交易所账户的「张」要乘面值才是基础币（#1757 审查）
+  const contractIsRequestUnit =
+    faceValue !== null && parseDec(faceValue)?.eq(parseDec(basis.contractSize) ?? 0) === true
+  const blankQty = typed.trim() === ''
+  const placed = blankQty ? null : orderContracts(typed, unit, basis, qtyStep)
+  const qty = blankQty ? fallbackQty : unit === 'contract' && contractIsRequestUnit ? typed : (placed?.toFixed() ?? '')
+  // 有效期：选项来自网关报的场所能力；选过的值在换账户后不在选项里就退回 GTC
+  const tifs = host.execution.tifsOf(account)
+  const tif: Tif = tifs.includes(pickedTif) ? pickedTif : 'GTC'
   const draft: TicketDraft = {
     side,
     type,
     qty,
+    tif,
     ...prices,
     takeProfit: exits.takeProfit ? prices.takeProfit : '',
     stopLoss: exits.stopLoss ? prices.stopLoss : '',
   }
   const request = ticketRequest(account.id, instrument, draft)
-  const entry = entryOf(type, prices, last)
   const quantity = parseDec(qty.trim())
   const contractSize = spec?.contractSize ?? '1'
   const notional = entry && quantity ? entry.times(quantity).times(dec(contractSize)) : null
@@ -256,14 +337,18 @@ function OrderTicketForm({
     takeProfit: exitsOk && exits.takeProfit ? prices.takeProfit : null,
     stopLoss: exitsOk && exits.stopLoss ? prices.stopLoss : null,
   })
-  // 杠杆与保证金估算在服务里算：异步读，没读到之前先不显示（不猜）
-  const { setting, estimate: marginOk } = useMarginRead(
+  // 保证金估算在服务里算：异步读，没读到之前先不显示（不猜）
+  const { estimate: marginOk, availableBefore } = useMarginEstimate(
     host.execution,
-    account.id,
-    instrument,
     typeof request === 'string' ? null : request,
     last,
+    setting,
+    { account: account.id, instrument },
   )
+  // 百分比滑块的底：永续是可用保证金（估算里的下单前可用额），现货是账户的可用余额
+  const summaries = useLedgerRead(readSummaries)
+  const available = margin ? availableBefore : spotAvailable(account, summaries.get(account.id))
+  const pct = pctOfAvailable(quantity, available, basis)
 
   const money = (value: Dec | null) => (value === null ? null : formatMoneyAmount(value.toFixed(), currency))
   const signed = (value: Dec) =>
@@ -286,6 +371,45 @@ function OrderTicketForm({
       : []),
     { label: t`手续费`, value: money(fee), unit: currency },
   ]
+
+  const baseName = specs.get(instrument)?.kind === 'stock' ? t`股` : t`币`
+  const unitName = (id: (typeof UNIT_NAMES)[number][0]) =>
+    id === 'base'
+      ? baseName
+      : id === 'notional' || id === 'margin'
+        ? `${textOf(UNIT_NAMES.find(([key]) => key === id)![1])} ${currency}`
+        : textOf(UNIT_NAMES.find(([key]) => key === id)![1])
+  const setTyped = (value: string) => ctx.dispatch({ type: 'set', key: 'qty', value })
+  // 切单位：已填的数按当前价格和杠杆换成新单位
+  const changeUnit = (next: string) => {
+    if (!isQtyUnit(next)) return
+    setTyped(switchUnit(typed, unit, next, basis, qtyStep))
+    ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
+  }
+  // 拖滑块：百分比 → 张（向下取整）→ 当前单位的数。金额单位向上进位，换回张时才不会少一格
+  const setPct = (value: number) => {
+    const contracts = contractsForPct(value, available, basis, qtyStep)
+    const shown = contracts ? fromContracts(contracts, unit, basis) : null
+    if (contracts && shown) setTyped(unitText(shown, unit, basis, qtyStep, 'up'))
+  }
+  /** − / + 走一格：一格最小下单量折成当前单位（金额单位走 1）。 */
+  const stepIn = (to: typeof unit) => {
+    if (to !== 'base' && to !== 'contract') return '1'
+    const one = parseDec(qtyStep)?.gt(0) ? qtyStep : '1'
+    return fromContracts(dec(one), to, basis)?.toFixed() ?? '0'
+  }
+  const placeholderQty = requestText(fallbackQty, unit, basis, qtyStep)
+  const coins = placed ? placed.times(dec(basis.contractSize)) : null
+  // 永续把实际会下的张数也写出来；「张」就是请求数量时输入框里已经是它，不重复
+  const contractsPlaced = margin && placed && faceValue !== null ? fromContracts(placed, 'contract', basis) : null
+  const qtyHint =
+    (unit === 'contract' && contractIsRequestUnit) || blankQty
+      ? null
+      : placed && coins
+        ? contractsPlaced
+          ? t`实际下单 ${formatQty(contractsPlaced.toFixed(), qtyPlaces)} 张 · ${coins.toFixed()} ${baseName}`
+          : t`实际下单 ${coins.toFixed()} ${baseName}`
+        : t`换算不出数量：缺价格，或不足一个最小下单量`
 
   const setPrice = (key: keyof Prices) => (value: string) => setPrices((current) => ({ ...current, [key]: value }))
   const setType = (value: string) => ctx.dispatch({ type: 'set', key: 'type', value })
@@ -385,18 +509,15 @@ function OrderTicketForm({
             )}
           </span>
         </div>
-        {account.source === 'replay' ? (
-          <span className="kc-ot-mode" title={t`回放账户：用历史行情撮合，不是实盘`}>
-            REPLAY
-          </span>
-        ) : (
-          <span className="kc-ot-mode" title={t`模拟盘账户：下在交易所的模拟盘上，不是实盘`}>
-            DEMO
-          </span>
-        )}
+        <AccountModeTag source={account.source} />
         {setting && (
-          <span className="kc-ot-leverage" title={t`保证金模式与杠杆（改杠杆在下一版）`}>
-            {setting.mode === 'cross' ? t`全仓` : t`逐仓`} {setting.leverage}x
+          <span className="kc-ot-leverage">
+            <button type="button" title={t`改保证金模式`} onClick={() => setLevering(true)}>
+              {setting.mode === 'cross' ? t`全仓` : t`逐仓`}
+            </button>
+            <button type="button" title={t`改杠杆`} onClick={() => setLevering(true)}>
+              {setting.leverage}x
+            </button>
           </span>
         )}
       </header>
@@ -449,18 +570,23 @@ function OrderTicketForm({
           />
         </div>
       )}
-      <div className="kc-ot-block">
-        <span className="kc-ot-label">{t`数量 · ${spec?.base ?? code}`}</span>
-        <StepField
-          label={t`数量`}
-          value={typed}
-          onValue={(value) => ctx.dispatch({ type: 'set', key: 'qty', value })}
-          step={spec?.qtyStep ?? '0'}
-          base={fallbackQty}
-          placeholder={fallbackQty}
-        />
-      </div>
+      <QtyBlock
+        unit={unit}
+        units={unitsOf(margin, faceValue !== null).map((id) => [id, unitName(id)] as const)}
+        onUnit={changeUnit}
+        typed={typed}
+        onTyped={setTyped}
+        step={stepIn(unit)}
+        base={placeholderQty || null}
+        placeholder={placeholderQty}
+        hint={qtyHint}
+        pct={pct}
+        onPct={setPct}
+      />
       <TicketEstimate rows={rows} />
+      {hasTif(type) && (
+        <MoreSettings options={tifs} value={tif} onValue={setPickedTif} replay={account.source === 'replay'} />
+      )}
       <section className="kc-ot-exits" aria-label={t`出场`}>
         <h4 className="kc-ot-section">{t`出场`}</h4>
         {!exitsOk && (
@@ -520,6 +646,16 @@ function OrderTicketForm({
           {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, pricePlaces)}` : ''}
           {pnl && <span className={pnl.gte(0) ? 'is-up' : 'is-down'}> {signed(pnl)}</span>}
         </p>
+      )}
+      {levering && setting && (
+        <LeverageDialog
+          account={account.id}
+          instrument={instrument}
+          setting={setting}
+          locked={trading.connected && trading.locked}
+          onChanged={reloadMargin}
+          onClose={() => setLevering(false)}
+        />
       )}
       {confirming && (
         <ConfirmOrder

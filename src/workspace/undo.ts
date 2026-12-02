@@ -17,7 +17,8 @@ export type UndoEntry =
   | { type: 'layers'; layers: readonly Layer[] }
   | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
 
-export type History = { undo: UndoEntry[]; redo: UndoEntry[]; last: { key: string; at: number } | null }
+/** 一份撤销历史；E 是一步记的东西（面板的是 UndoEntry，工作区布局的见 layout-history.ts，#2278）。 */
+export type History<E = UndoEntry> = { undo: E[]; redo: E[]; last: { key: string; at: number } | null }
 
 export const EMPTY_HISTORY: History = { undo: [], redo: [], last: null }
 
@@ -83,11 +84,11 @@ export function differs(entry: UndoEntry, widget: PanelInstance): boolean {
   }
 }
 
-/** 记一步：同一个键在一秒内连着改算一步（留最早的「改之前」）；做了新的改动就清掉重做。 */
-export function record(history: History, entry: UndoEntry, key: string, now: number): History {
+/** 记一步：同一个键在一秒内连着改算一步（留最早的「改之前」）；做了新的改动就清掉重做。limit 是最多留几步。 */
+export function record<E>(history: History<E>, entry: E, key: string, now: number, limit = LIMIT): History<E> {
   const merge = key !== '' && history.last?.key === key && now - history.last.at < MERGE_MS && history.undo.length > 0
   return {
-    undo: merge ? history.undo : [...history.undo, entry].slice(-LIMIT),
+    undo: merge ? history.undo : [...history.undo, entry].slice(-limit),
     redo: [],
     last: key ? { key, at: now } : null,
   }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { AUTO_SIZE } from '../kit/quantity-format'
+import { AUTO_SIZE } from '@katana-ui/react/quant/format'
 import { drawFlow, rowHeightOf, TIER_ALPHA, type FlowDrawOptions, type FlowPalette } from './tl-draw'
 import type { FlowRow, FlowSection } from './tl-model'
 

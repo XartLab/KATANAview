@@ -1,0 +1,73 @@
+{
+  "name": "竞价看板",
+  "layout": {
+    "panes": [
+      {
+        "id": "p1",
+        "widgets": [
+          {
+            "id": "w1",
+            "kind": "analysis",
+            "symbol": null,
+            "group": "A",
+            "config": {
+              "settings": {
+                "tool": "ext:ashare-market:auction"
+              },
+              "columns": [],
+              "toolbar": {
+                "hidden": [],
+                "order": []
+              },
+              "layers": [],
+              "template": null
+            }
+          }
+        ],
+        "activeWidgetIndex": 0
+      },
+      {
+        "id": "p2",
+        "widgets": [
+          {
+            "id": "w2",
+            "kind": "analysis",
+            "symbol": null,
+            "group": "A",
+            "config": {
+              "settings": {
+                "tool": "ext:ashare-market:ladder"
+              },
+              "columns": [],
+              "toolbar": {
+                "hidden": [],
+                "order": []
+              },
+              "layers": [],
+              "template": null
+            }
+          }
+        ],
+        "activeWidgetIndex": 0
+      }
+    ],
+    "tree": {
+      "kind": "split",
+      "axis": "row",
+      "ratio": 0.5,
+      "defaultRatio": 0.5,
+      "children": [
+        {
+          "kind": "pane",
+          "instanceId": "p1"
+        },
+        {
+          "kind": "pane",
+          "instanceId": "p2"
+        }
+      ]
+    },
+    "focusedPaneId": "p1",
+    "maximizedPaneId": null
+  }
+}

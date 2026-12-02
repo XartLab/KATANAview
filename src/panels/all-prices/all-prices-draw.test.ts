@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { AUTO_SIZE } from '../kit/quantity-format'
+import { AUTO_SIZE } from '@katana-ui/react/quant/format'
 import {
   ALL_PRICES_COLUMN_IDS,
   allPricesPalette,
@@ -80,7 +80,7 @@ describe('All Prices 的画法', () => {
       '#fff',
       '#fff',
     ])
-    expect(at('3.00', 10)).toMatchObject({ fill: '#0f0', font: '600 12px sans-serif' })
+    expect(at('+3.00', 10)).toMatchObject({ fill: '#0f0', font: '600 12px sans-serif' })
     expect(at('-6.00', 30)).toMatchObject({ fill: '#f00', font: '600 12px sans-serif' })
     expect(at('0', 50)).toMatchObject({ fill: '#fff', font: '12px sans-serif' })
   })
@@ -138,5 +138,15 @@ describe('All Prices 的画法', () => {
       altRow: null,
     })
     expect(allPricesPalette(read, '#1a1a1a').altRow).toBe('#1a1a1a')
+  })
+})
+
+describe('All Prices 的 Delta 符号（#1673）', () => {
+  it('正数带 +，负数带 -，0 不带符号', () => {
+    const rows = [row(102, 5, 9, 1, 4), row(101, 12, 3, 9, 3), row(100, 6, 2, 3, 3)]
+    const { g, texts } = recorder()
+    drawAllPrices(g, rows, columns, highlights(rows), base)
+    const delta = texts.filter((item) => item.x === 592).map((item) => item.text)
+    expect(delta).toEqual(['+3.00', '-6.00', '0'])
   })
 })

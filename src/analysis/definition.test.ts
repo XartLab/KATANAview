@@ -81,6 +81,71 @@ describe('分析组件定义的校验', () => {
       problems: ['组件 root 的 value 要绑到数据模型的路径（{ "@path": "/…" }），别的组件按它筛'],
     })
     expect(check({ component: 'FilterPills', label: 'x', value: { '@path': '/status' } }).ok).toBe(true)
+<<<<<<< HEAD
+=======
+  })
+
+  it('Histogram 的汇总只认 up、neutral、down 各一项：写成 warn 或同色写两项的报错，告诉怎么改（#2192 独立审查）', () => {
+    const histogram = (summary: unknown) => {
+      const result = checkDefinition({
+        title: 't',
+        components: [
+          {
+            id: 'root',
+            component: 'Histogram',
+            rows: { '@call': 'query', args: { dataset: 'cn.breadth' } },
+            buckets: [{ label: '涨停', field: 'limitUp', tone: 'up' }],
+            summary,
+          },
+        ],
+      })
+      return result.ok ? [] : result.problems.map(shown)
+    }
+    expect(
+      histogram([
+        { label: '跌', tone: 'down' },
+        { label: '平', tone: 'neutral' },
+        { label: '涨', tone: 'up' },
+      ]),
+    ).toEqual([])
+    expect(histogram([])).toEqual([])
+    expect(histogram(undefined)).toEqual([])
+    expect(
+      histogram([
+        { label: '涨', tone: 'up' },
+        { label: '炸板', tone: 'warn' },
+      ]),
+    ).toEqual([
+      '/components/0/summary/1/tone：汇总只按 up（涨）、neutral（平）、down（跌）三种颜色加家数，没有 warn；改成这三种之一，或删掉这一项',
+    ])
+    expect(
+      histogram([
+        { label: '涨', tone: 'up' },
+        { label: '涨停', tone: 'up' },
+      ]),
+    ).toEqual([
+      '/components/0/summary/1/tone：汇总里已经有一项是 up，同一种颜色只写一项（家数按颜色加，写两项会只剩后一项）；删掉重复的这项，或改成还没用的颜色',
+    ])
+  })
+
+  it('只给 values 的 Histogram 不画汇总、不读 summary：写了 warn 或重复的颜色也不报（#2192 独立审查）', () => {
+    const result = checkDefinition({
+      title: 't',
+      components: [
+        {
+          id: 'root',
+          component: 'Histogram',
+          values: { '@call': 'returns', args: { symbol: 'X' } },
+          summary: [
+            { label: '涨', tone: 'up' },
+            { label: '涨停', tone: 'up' },
+            { label: '炸板', tone: 'warn' },
+          ],
+        },
+      ],
+    })
+    expect(result.ok ? [] : result.problems.map(shown)).toEqual([])
+>>>>>>> origin/main
   })
 
   it('缺标题、不是对象、没有组件', () => {
@@ -91,8 +156,61 @@ describe('分析组件定义的校验', () => {
   })
 })
 
+describe('旧写法的绑定（#2470）', () => {
+  const legacy = {
+    ...ok,
+    components: [
+      ok.components[0],
+      ok.components[1],
+      { ...ok.components[2], value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } } },
+    ],
+  }
+
+  it('不带 @ 的 path、call 被挡住，说清要写成 @path、@call，指到出错的位置', () => {
+    expect(problems(legacy)).toEqual([
+      '/components/2/value：函数调用要写成 { "@call": "名字", "args": … }，不是 { "call": … }：A2UI 1.0 的绑定键都带 @，不带 @ 的当成普通对象，不会调用函数',
+      '/components/2/value/args/symbol：数据路径要写成 { "@path": "/…" }，不是 { "path": … }：A2UI 1.0 的绑定键都带 @，不带 @ 的当成普通对象，不会绑到数据',
+    ])
+  })
+
+  it('不翻译：旧写法不会被当成新写法放行，也不会改写传进来的定义', () => {
+    expect(checkDefinition(legacy, NAMES).ok).toBe(false)
+    expect(legacy.components[2].value).toEqual({
+      call: 'quote',
+      args: { symbol: { path: '/symbol' }, field: 'last' },
+    })
+  })
+
+  it('只有一个 path 键的对象才算绑定：别的键一起写的、path 不是文字的不误报', () => {
+    const plain = {
+      ...ok,
+      components: [ok.components[0], ok.components[1], { ...ok.components[2], extra: { path: 1 } }],
+    }
+    expect(problems(plain)).toEqual([])
+    const withMore = {
+      ...ok,
+      components: [...ok.components, { id: 'c', component: 'Text', text: { path: 'x', a: 1 } }],
+    }
+    expect(problems(withMore)).toEqual([])
+  })
+
+  it('旧写法太多只列前 10 处，其余给个数', () => {
+    const many = {
+      title: 't',
+      components: [{ id: 'root', component: 'Text', text: Array.from({ length: 13 }, () => ({ path: '/x' })) }],
+    }
+    const got = problems(many)
+    expect(got).toHaveLength(11)
+    expect(got[10]).toBe('还有 3 处同样的旧写法（path、call 都要改成 @path、@call），先改完这些再交')
+  })
+})
+
 describe('定义绑到哪些顶层数据', () => {
+<<<<<<< HEAD
   it('从 { @path } 绑定里收集', () => {
+=======
+  it('从 { "@path" } 绑定里收集', () => {
+>>>>>>> origin/main
     expect([...boundKeys(ok)]).toEqual(['symbol'])
     expect([
       ...boundKeys({

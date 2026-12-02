@@ -22,7 +22,9 @@ export type {
   RejectCode,
   ReplayFidelity,
   ReplayPort,
+  VenueQuote,
 } from './types.ts'
 export * from './engine-feed.ts'
 export * from './venue-reports.ts'
 export { clientOrderIdOf } from './client-order-id.ts'
+export { PAPER_DEFAULTS } from './paper-defaults.ts'

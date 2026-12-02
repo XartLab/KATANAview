@@ -1,0 +1,26 @@
+{
+  "e2e/journeys/j01-first-open.spec.ts": {
+    "one-shot-read": 1
+  },
+  "packages/chart/e2e/api.spec.ts": {
+    "one-shot-read": 7
+  },
+  "packages/chart/e2e/bid-ask.spec.ts": {
+    "one-shot-read": 6
+  },
+  "packages/chart/e2e/buttons.spec.ts": {
+    "one-shot-read": 3
+  },
+  "packages/chart/e2e/cursors.spec.ts": {
+    "one-shot-read": 5
+  },
+  "packages/chart/e2e/drawings.spec.ts": {
+    "one-shot-read": 1
+  },
+  "packages/chart/e2e/interaction.spec.ts": {
+    "one-shot-read": 3
+  },
+  "packages/chart/e2e/visual.spec.ts": {
+    "one-shot-read": 4
+  }
+}

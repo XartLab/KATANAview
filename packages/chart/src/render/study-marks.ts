@@ -4,7 +4,8 @@ import type { MarkCell, MarkRect, MarkSegment, MarkShape, StudyMarks } from '../
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import { footprintGroup, footprintTick } from './footprint'
 import type { Frame } from './frame'
-import { drawBubble, setBubbleStyle } from './order-flow'
+import { labelsShown } from './label-collapse'
+import { BUBBLE_TEXT, drawBubble, setBubbleStyle } from './order-flow'
 
 // 指标在主图上的标注（StudyOutput.marks，照 ATAS 指标的 LineTillTouch、PriceSelectionValue、画的点）。价位格子涂在足迹的格子里、
 // 数字之下，由足迹自己画（render/footprint.ts，这里按柱分好）；这里画别的：
@@ -125,7 +126,11 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
         // 虚线：划长 6 倍线宽、点线 1 倍线宽，缝都是 3 倍线宽（至少 2px）。
         const dash = line.dash === 'dashed' ? thick * 6 : thick
         const step = dash + Math.max(thick * 3, 2 * dpr)
-        for (let at = x0; at < x1; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
+        // 只画视口里的段（#1079）：起点在视口左边很远时（秒线、一天几万根柱再放大）从 x0 一段段画会有上百万次 fillRect，几乎全在屏外。
+        // 从视口左边界前最近的那一段起画，保持虚线相位（每段的 x 跟从 x0 画起时一样）；画到线的终点或视口右边界为止。
+        const start = x0 + Math.max(0, Math.floor((0 - x0) / step)) * step
+        const stop = Math.min(x1, px(paneWidth, dpr))
+        for (let at = start; at < stop; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
       }
       if (!line.text) continue
       const right = line.textSide === 'right'
@@ -159,19 +164,42 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
     const bubbles = (marks.bubbles ?? []).filter((bubble) => visible(bubble.index))
     if (bubbles.length > 0) {
       setBubbleStyle(ctx, frame)
-      // 大的先画，小的叠在上面。
-      for (const bubble of [...bubbles].sort((a, b) => b.size - a.size)) {
-        const size = bubble.size * dpr
-        const text = bubble.value === undefined ? undefined : formatVolume(bubble.value)
-        drawBubble(ctx, {
-          cx: px(time.xOf(bubble.index), dpr) + ((bubble.shift ?? 0) * size) / 2,
-          cy: y(bubble.price),
-          size,
-          square: false,
-          fill: bubble.color,
-          text: text && ctx.measureText(text).width <= size ? text : undefined,
+      // 大的先画，小的叠在上面。先画完所有的圆，再统一写字（#1132）：边画圆边写字时，后画的圆会盖住前面气泡里的数字。
+      const placed = [...bubbles]
+        .sort((a, b) => b.size - a.size)
+        .map((bubble) => {
+          const size = bubble.size * dpr
+          const text = bubble.value === undefined ? undefined : formatVolume(bubble.value)
+          const width = text === undefined ? 0 : ctx.measureText(text).width
+          return {
+            cx: px(time.xOf(bubble.index), dpr) + ((bubble.shift ?? 0) * size) / 2,
+            cy: y(bubble.price),
+            size,
+            fill: bubble.color,
+            // 写不进圆里的字不写（照原来）。
+            text: text !== undefined && width <= size ? text : undefined,
+            width,
+          }
         })
-      }
+      for (const bubble of placed) drawBubble(ctx, { ...bubble, square: false, text: undefined })
+      // 字跟别的气泡的字相交就都不写（label-collapse.ts，#1124 的规则）；字盖在别的圆上照写，字在最上层。
+      const height = fontSize(ctx.font)
+      const shown = labelsShown(
+        placed.map((bubble) =>
+          bubble.text === undefined
+            ? null
+            : {
+                left: bubble.cx - bubble.width / 2,
+                right: bubble.cx + bubble.width / 2,
+                top: bubble.cy - height / 2,
+                bottom: bubble.cy + height / 2,
+              },
+        ),
+      )
+      ctx.fillStyle = BUBBLE_TEXT
+      placed.forEach((bubble, index) => {
+        if (shown[index] && bubble.text !== undefined) ctx.fillText(bubble.text, bubble.cx, bubble.cy)
+      })
     }
     for (const dot of marks.dots ?? []) {
       if (!visible(dot.index)) continue
@@ -266,9 +294,22 @@ export function drawRects(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
     }
 }
 
-function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string, number>) {
+/** 一个形状标注摆在哪（CSS 像素）：box 是整块（形状连字）的外框，命中测试与悬停提示用；stack 是画完后同一根同一边已排出去的距离。 */
+type ShapePlacement = {
+  cx: number
+  base: number
+  outward: number
+  size: number
+  box: { left: number; top: number; right: number; bottom: number }
+  label?: { width: number; height: number; top: number; near: number; tip: number }
+  stack: number
+  key: string
+}
+
+/** 按同一根同一边往外排的规则，算出一个形状标注的位置；ctx 的字体要先设好（标签的宽度量字）。 */
+function placeShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string, number>): ShapePlacement | null {
   const bar = frame.bars[shape.index]
-  if (!bar) return
+  if (!bar) return null
   const { dpr } = frame.layout
   const anchor =
     shape.position === 'above' ? bar.high : shape.position === 'below' ? bar.low : (shape.price ?? bar.close)
@@ -276,9 +317,8 @@ function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string,
   const outward = shape.position === 'above' ? -1 : shape.position === 'below' ? 1 : 0
   const key = `${shape.index}:${shape.position}`
   const used = stacks.get(key) ?? 0
-  const cx = frame.time.xOf(shape.index) * dpr
+  const cxCss = frame.time.xOf(shape.index)
   const base = frame.price.yOf(anchor) + outward * (SHAPE_GAP + used)
-  ctx.font = scaleFont(frame.options.font, dpr)
   const size = fontSize(frame.options.font)
   if (shape.shape === 'label') {
     const text = shape.text ?? ''
@@ -289,6 +329,80 @@ function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string,
     const near = base + outward * tip
     const far = near + (outward === 0 ? height / 2 : outward * height)
     const top = Math.min(near, far) - (outward === 0 ? height / 2 : 0)
+    return {
+      cx: cxCss,
+      base,
+      outward,
+      size,
+      label: { width, height, top, near, tip },
+      box: {
+        left: cxCss - width / 2,
+        right: cxCss + width / 2,
+        top: outward === 0 ? top : Math.min(top, base),
+        bottom: outward === 0 ? top + height : Math.max(top + height, base),
+      },
+      stack: used + tip + height + SHAPE_STACK_GAP,
+      key,
+    }
+  }
+  const half = SHAPE_SIZE / 2
+  const cy = base + outward * half
+  let extent = SHAPE_SIZE
+  let top = cy - half
+  let bottom = cy + half
+  let reach = half
+  if (shape.text) {
+    const away = outward === 0 ? 1 : outward
+    const textY = base + away * (SHAPE_SIZE + 2 + size / 2)
+    top = Math.min(top, textY - size / 2)
+    bottom = Math.max(bottom, textY + size / 2)
+    reach = Math.max(reach, ctx.measureText(shape.text).width / dpr / 2)
+    extent += 2 + size
+  }
+  return {
+    cx: cxCss,
+    base,
+    outward,
+    size,
+    box: { left: cxCss - reach, right: cxCss + reach, top, bottom },
+    stack: used + extent + SHAPE_STACK_GAP,
+    key,
+  }
+}
+
+/**
+ * 这一帧里每个可见形状标注的外框（CSS 像素，窗格内）；owner 是给标注的那个指标（编号照传回）。排布与 drawMarks 同一套：
+ * 同一根同一边往外排，按 owners 的先后。命中测试与悬停提示用；看不见的那几根不算、不量字。
+ */
+export function shapeBoxes<K>(
+  ctx: Ctx,
+  frame: Frame,
+  owners: readonly { owner: K; marks: StudyMarks }[],
+  extent: { from: number; to: number },
+): { owner: K; shape: MarkShape; box: ShapePlacement['box'] }[] {
+  const out: { owner: K; shape: MarkShape; box: ShapePlacement['box'] }[] = []
+  const stacks = new Map<string, number>()
+  ctx.font = scaleFont(frame.options.font, frame.layout.dpr)
+  for (const { owner, marks } of owners)
+    for (const shape of marks.shapes ?? []) {
+      if (shape.index < extent.from - 1 || shape.index > extent.to + 1) continue
+      const placed = placeShape(ctx, frame, shape, stacks)
+      if (!placed) continue
+      stacks.set(placed.key, placed.stack)
+      out.push({ owner, shape, box: placed.box })
+    }
+  return out
+}
+
+function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string, number>) {
+  const { dpr } = frame.layout
+  ctx.font = scaleFont(frame.options.font, dpr)
+  const placed = placeShape(ctx, frame, shape, stacks)
+  if (!placed) return
+  const { outward, base, size, label } = placed
+  const cx = placed.cx * dpr
+  if (label) {
+    const { width, height, top, near, tip } = label
     ctx.fillStyle = shape.color
     ctx.beginPath()
     ctx.roundRect(cx - (width / 2) * dpr, top * dpr, width * dpr, height * dpr, 2 * dpr)
@@ -301,13 +415,13 @@ function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string,
       ctx.closePath()
       ctx.fill()
     }
-    if (text) {
+    if (shape.text) {
       ctx.fillStyle = shape.textColor ?? '#ffffff'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(text, cx, (top + height / 2) * dpr)
+      ctx.fillText(shape.text, cx, (top + height / 2) * dpr)
     }
-    stacks.set(key, used + tip + height + SHAPE_STACK_GAP)
+    stacks.set(placed.key, placed.stack)
     return
   }
   const half = SHAPE_SIZE / 2
@@ -364,16 +478,14 @@ function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string,
       ctx.fill()
       break
   }
-  let extent = SHAPE_SIZE
   if (shape.text) {
     ctx.fillStyle = shape.textColor ?? shape.color
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     const away = outward === 0 ? 1 : outward
     ctx.fillText(shape.text, cx, (base + away * (SHAPE_SIZE + 2 + size / 2)) * dpr)
-    extent += 2 + size
   }
-  stacks.set(key, used + extent + SHAPE_STACK_GAP)
+  stacks.set(placed.key, placed.stack)
 }
 
 /** 价位格子按柱的序号分好，交给足迹画（足迹画在格子底色之上、数字之下）；没有时 undefined。 */

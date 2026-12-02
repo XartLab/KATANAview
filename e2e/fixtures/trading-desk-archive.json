@@ -1,0 +1,165 @@
+{
+  "version": 2,
+  "activeWorkspaceId": "tab-1",
+  "workspaces": [
+    {
+      "id": "tab-1",
+      "name": "Tab 1",
+      "autoName": { "kind": "tab", "n": 1 },
+      "market": "all",
+      "layout": {
+        "panes": [
+          {
+            "id": "p1",
+            "widgets": [
+              {
+                "id": "27950f4c-0c26-4fd7-bb7c-cfcd2440a772",
+                "kind": "chart",
+                "symbol": null,
+                "group": "A",
+                "config": {
+                  "settings": {},
+                  "columns": [],
+                  "toolbar": { "hidden": [], "order": [] },
+                  "layers": [],
+                  "template": null
+                }
+              }
+            ],
+            "activeWidgetIndex": 0
+          },
+          {
+            "id": "p2",
+            "widgets": [
+              {
+                "id": "a2fe16f5-822e-4054-9a4a-031ec64c09e0",
+                "kind": "watchlist",
+                "symbol": null,
+                "group": "A",
+                "config": {
+                  "settings": {},
+                  "columns": [],
+                  "toolbar": { "hidden": [], "order": [] },
+                  "layers": [],
+                  "template": null
+                }
+              }
+            ],
+            "activeWidgetIndex": 0
+          },
+          {
+            "id": "p3",
+            "widgets": [
+              {
+                "id": "deaeb426-86ee-428f-a99b-69a208b67ebe",
+                "kind": "symbolDetails",
+                "symbol": null,
+                "group": "A",
+                "config": {
+                  "settings": {},
+                  "columns": [],
+                  "toolbar": { "hidden": [], "order": [] },
+                  "layers": [],
+                  "template": null
+                }
+              }
+            ],
+            "activeWidgetIndex": 0
+          },
+          {
+            "id": "p4",
+            "widgets": [
+              {
+                "id": "3f00d580-80d6-43d7-b13f-c417b1e5da74",
+                "kind": "dom",
+                "symbol": null,
+                "group": "A",
+                "config": {
+                  "settings": {},
+                  "columns": [],
+                  "toolbar": { "hidden": [], "order": [] },
+                  "layers": [],
+                  "template": null
+                }
+              },
+              {
+                "id": "7c26b6d5-b260-4615-a507-db74d044d64b",
+                "kind": "positions",
+                "symbol": null,
+                "group": "A",
+                "config": {
+                  "settings": {},
+                  "columns": [],
+                  "toolbar": { "hidden": [], "order": [] },
+                  "layers": [],
+                  "template": null
+                }
+              },
+              {
+                "id": "77e0b378-906b-4a8d-82c6-0b7d22f16142",
+                "kind": "orders",
+                "symbol": null,
+                "group": "A",
+                "config": {
+                  "settings": {},
+                  "columns": [],
+                  "toolbar": { "hidden": [], "order": [] },
+                  "layers": [],
+                  "template": null
+                }
+              },
+              {
+                "id": "9fc66cb5-1e70-4302-9d34-04ca2e3c2c26",
+                "kind": "accounts",
+                "symbol": null,
+                "group": "A",
+                "config": {
+                  "settings": {},
+                  "columns": [],
+                  "toolbar": { "hidden": [], "order": [] },
+                  "layers": [],
+                  "template": null
+                }
+              }
+            ],
+            "activeWidgetIndex": 0
+          }
+        ],
+        "tree": {
+          "kind": "split",
+          "axis": "row",
+          "ratio": 0.62,
+          "defaultRatio": 0.62,
+          "children": [
+            { "kind": "pane", "instanceId": "p1" },
+            {
+              "kind": "split",
+              "axis": "column",
+              "ratio": 0.26,
+              "defaultRatio": 0.26,
+              "children": [
+                { "kind": "pane", "instanceId": "p2" },
+                {
+                  "kind": "split",
+                  "axis": "column",
+                  "ratio": 0.514,
+                  "defaultRatio": 0.514,
+                  "children": [
+                    { "kind": "pane", "instanceId": "p3" },
+                    { "kind": "pane", "instanceId": "p4" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "focusedPaneId": "p1",
+        "maximizedPaneId": null
+      },
+      "pinned": [],
+      "sync": { "interval": false, "sector": true, "tradeDate": true, "crosshair": false, "time": false },
+      "openedAt": 1795703581283,
+      "origin": { "kind": "default" }
+    }
+  ]
+}

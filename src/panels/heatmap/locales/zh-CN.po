@@ -16,6 +16,11 @@ msgctxt "tooltip"
 msgid "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
 msgstr "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "3D 的高度是同一个量，跟色条同刻度、按平方抬起，低于左端的贴地。"
+msgstr "3D 的高度是同一个量，跟色条同刻度、按平方抬起，低于左端的贴地。"
+
 #: src/panels/heatmap/spec.tsx
 msgid "上截断 %（Cut-off Upper）"
 msgstr "上截断 %（Cut-off Upper）"
@@ -28,6 +33,27 @@ msgstr "下截断 %（Cut-off Lower）"
 msgid "不支持"
 msgstr "不支持"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "主动买"
+msgstr "主动买"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "主动卖"
+msgstr "主动卖"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "主动成交气泡"
+msgstr "主动成交气泡"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "买一"
+msgstr "买一"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "买一（绿）、卖一（红）两条阶梯线，价格轴上的标签前写着「买一」「卖一」"
+msgstr "买一（绿）、卖一（红）两条阶梯线，价格轴上的标签前写着「买一」「卖一」"
+
 #: src/panels/heatmap/spec.tsx
 msgid "买一卖一（Best Bid/Ask）"
 msgstr "买一卖一（Best Bid/Ask）"
@@ -39,6 +65,10 @@ msgstr "买卖分开（Asks / Bids）"
 #: src/panels/heatmap/spec.tsx
 msgid "买卖差（Delta）"
 msgstr "买卖差（Delta）"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "买挂单"
+msgstr "买挂单"
 
 #: src/panels/heatmap/spec.tsx
 msgid "价位合并"
@@ -65,6 +95,10 @@ msgstr "最大的气泡的半径；半径不到 3 像素的不画"
 msgctxt "tooltip"
 msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
 msgstr "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "最新"
+msgstr "最新"
 
 #: src/panels/heatmap/spec.tsx
 msgid "最新成交价线（Current price）"
@@ -134,6 +168,16 @@ msgstr "分叉 · 红 → 黑 → 绿"
 msgid "加载中"
 msgstr "加载中"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "半径不到 {radius} 像素（约小于 {minimum}）的不画。"
+msgstr "半径不到 {radius} 像素（约小于 {minimum}）的不画。"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "半径不到 {radius} 像素的不画。"
+msgstr "半径不到 {radius} 像素的不画。"
+
 #: src/panels/heatmap/palettes.ts
 msgid "单色系 · Ice"
 msgstr "单色系 · Ice"
@@ -158,6 +202,14 @@ msgstr "单色系 · 蓝"
 msgid "单色系 · 青"
 msgstr "单色系 · 青"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "卖一"
+msgstr "卖一"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "卖挂单"
+msgstr "卖挂单"
+
 #: src/panels/heatmap/spec.tsx
 msgctxt "设置页签"
 msgid "叠加"
@@ -175,6 +227,10 @@ msgstr "只看主动买（Asks）"
 msgid "只看主动卖（Bids）"
 msgstr "只看主动卖（Bids）"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "可见区没有气泡"
+msgstr "可见区没有气泡"
+
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
 msgid "可见格子里挂单量在这个百分位以上的都取最热的颜色"
@@ -184,6 +240,11 @@ msgstr "可见格子里挂单量在这个百分位以上的都取最热的颜色
 msgctxt "tooltip"
 msgid "可见格子里挂单量在这个百分位以下的不画，小单因此不显示"
 msgstr "可见格子里挂单量在这个百分位以下的不画，小单因此不显示"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "右边两个圆：小的是画出来的气泡里的中位数，大的是最大的一个，按同一比例缩小。"
+msgstr "右边两个圆：小的是画出来的气泡里的中位数，大的是最大的一个，按同一比例缩小。"
 
 #: src/panels/heatmap/LiveTool.tsx
 #: src/panels/heatmap/spec.tsx
@@ -199,6 +260,10 @@ msgstr "回到实时：正在跟随实时"
 msgctxt "tooltip"
 msgid "回到实时（也可以双击热力区）"
 msgstr "回到实时（也可以双击热力区）"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "图例"
+msgstr "图例"
 
 #: src/panels/heatmap/spec.tsx
 msgid "填色（Fill）"
@@ -226,9 +291,23 @@ msgstr "实时订单簿未连上"
 msgid "实时订单簿未连接"
 msgstr "实时订单簿未连接"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "展开图例"
+msgstr "展开图例"
+
 #: src/panels/heatmap/spec.tsx
 msgid "市场深度条（Depth of Market）"
 msgstr "市场深度条（Depth of Market）"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "当前盘口深度"
+msgstr "当前盘口深度"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "当前盘口深度：右侧横条是此刻各价位的挂单量，条长按可见价位里最大的一档归一。"
+msgstr "当前盘口深度：右侧横条是此刻各价位的挂单量，条长按可见价位里最大的一档归一。"
 
 #: src/panels/heatmap/spec.tsx
 msgid "总量（Total）"
@@ -238,6 +317,16 @@ msgstr "总量（Total）"
 msgctxt "tooltip"
 msgid "总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响"
 msgstr "总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "成交气泡：大小是聚合窗内的买卖差（Delta），面积跟量成正比。"
+msgstr "成交气泡：大小是聚合窗内的买卖差（Delta），面积跟量成正比。"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "成交气泡：大小是聚合窗内的成交量，面积跟量成正比。"
+msgstr "成交气泡：大小是聚合窗内的成交量，面积跟量成正比。"
 
 #: src/panels/heatmap/spec.tsx
 msgid "成交量（Volume）"
@@ -251,9 +340,31 @@ msgstr "成交量按 Delta 着色"
 msgid "成交量显示（Volume mode）"
 msgstr "成交量显示（Volume mode）"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "挂单"
+msgstr "挂单"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "挂单流动性（历史）"
+msgstr "挂单流动性（历史）"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "挂单流动性（历史）：每格是该价位那一刻的挂单量。按可见格子的第 {lower}–{upper} 百分位归一，低于左端不画，高于右端取最热色。"
+msgstr "挂单流动性（历史）：每格是该价位那一刻的挂单量。按可见格子的第 {lower}–{upper} 百分位归一，低于左端不画，高于右端取最热色。"
+
 #: src/panels/heatmap/spec.tsx
 msgid "按买卖占比分扇形（Pie）"
 msgstr "按买卖占比分扇形（Pie）"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "收起图例"
+msgstr "收起图例"
+
+#: src/panels/heatmap/spec.tsx
+msgid "显示图例"
+msgstr "显示图例"
 
 #: src/panels/heatmap/spec.tsx
 msgid "显示气泡（Bubbles）"
@@ -278,8 +389,8 @@ msgstr "模板：{name}"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
-msgid "横贯热力区的虚线，价格轴上有同价的标签"
-msgstr "横贯热力区的虚线，价格轴上有同价的标签"
+msgid "横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」"
+msgstr "横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」"
 
 #: src/panels/heatmap/heatmap-summary.ts
 #: src/panels/heatmap/HeatmapBody.tsx
@@ -303,6 +414,10 @@ msgstr "热力"
 msgid "热力图不显示任何挂单"
 msgstr "热力图不显示任何挂单"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "热力图图例"
+msgstr "热力图图例"
+
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "热力图要 WebGL2：{gpuError}"
 msgstr "热力图要 WebGL2：{gpuError}"
@@ -314,6 +429,11 @@ msgstr "热力图要实时订单簿。"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "现价 {now}"
 msgstr "现价 {now}"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "画布左下角的图例：说明背景色、右侧深度条、成交气泡各是什么，色条与数值跟着设置走；点图例标题可以收起"
+msgstr "画布左下角的图例：说明背景色、右侧深度条、成交气泡各是什么，色条与数值跟着设置走；点图例标题可以收起"
 
 #: src/panels/heatmap/spec.tsx
 msgid "视图"
@@ -344,6 +464,10 @@ msgstr "色板（Heat Map color）"
 msgid "设置"
 msgstr "设置"
 
+#: src/panels/heatmap/spec.tsx
+msgid "设置…"
+msgstr "设置…"
+
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个数据源不提供订单簿"
 msgstr "这个数据源不提供订单簿"
@@ -359,6 +483,10 @@ msgstr "这是订单簿挂单的热度，不是成交"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "选择一个品种看它的订单簿热力"
 msgstr "选择一个品种看它的订单簿热力"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgid "隐藏图例"
+msgstr "隐藏图例"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { callName, isRecord } from './binding'
 import type { AnalysisComponent, AnalysisDefinition } from './definition'
 
 // 来源角标的接线（#1069）：定义里 Readout、Headline 写 "cite": true，渲染前由这里把它接到值里的 field 调用上：
@@ -6,16 +7,17 @@ import type { AnalysisComponent, AnalysisDefinition } from './definition'
 // 由 A2UI 按路径读。来源因此跟值同一次算出，不是定义里另写一份（Agent 想写也写不了：checkDefinition 不许 field 带 cite）。
 // 纯函数，不改传进来的定义。
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
 /** 把一棵值里的 field 调用都标上键（复制一份，不改原来的）；keys 里追加用到的键。 */
 function tag(value: unknown, next: () => string, keys: string[]): unknown {
   if (Array.isArray(value)) return value.map((item) => tag(item, next, keys))
   if (!isRecord(value)) return value
   const out: Record<string, unknown> = {}
   for (const [key, item] of Object.entries(value)) out[key] = tag(item, next, keys)
+<<<<<<< HEAD
   if (value['@call'] === 'field') {
+=======
+  if (callName(value) === 'field') {
+>>>>>>> origin/main
     const key = next()
     keys.push(key)
     out.args = { ...(isRecord(out.args) ? out.args : {}), cite: key }

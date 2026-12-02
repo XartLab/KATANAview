@@ -1,142 +1,88 @@
 # 测试
 
-- **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了图表或画布上画的面板再跑 `pnpm test:e2e`。
+- **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了界面、图表或启动与连接的路径再跑 `pnpm test:e2e`（只有冒烟集，见下），改了界面还要自己点一遍、贴截图。
 - **开发中用快门禁 `pnpm test:quick`**（`scripts/test-quick.mjs`，#1008）：取相对 `origin/main` 的改动（含未提交与未跟踪），只对改动文件跑 `vp check`，
   跑便宜的结构检查，再用 `vp test related` 只跑 import 图上碰得到改动的单测，每项打印耗时；没有改动就只跑全仓库的 `vp check`。
   不跑 knip、文档链接、许可证、内部名、国际化、包打包。**推送前仍要跑一次全量 `pnpm test`**，CI 也跑全量。
   `TEST_QUICK_BASE=HEAD pnpm test:quick` 把基准换成 HEAD（只看还没提交的改动）。
+  **相关单测有预算（#2232）**：先用 `scripts/list-related-tests.mjs`（vitest Node API，只列不跑）列出每个改动文件的相关测试；超过 `QUICK_TEST_FILE_BUDGET`（100，`scripts/quick-related.mjs`）个的枢纽文件
+  （经 `export *` 总出口导出的文件会让 `vitest related` 退化成近全量，2026-11-21 实测 `packages/market/src/wire/dataset.ts` 是 340 个、494 s）只跑同目录与同名的测试，汇总标「部分（超预算）」，并打印被削的枢纽文件；
+  其余改动文件照旧全跑相关测试。`TEST_QUICK_BUDGET=<n>` 覆盖预算，`0` 不设预算。
 - **单测的隔离**：`vite.config.ts` 的 `test.projects` 分两个 project。`shared` 不隔离（同一 worker 里的文件共用已求值的模块，全量约省三分之一时间），
   `isolated` 每个文件一个全新环境。依赖全局单例、`vi.mock` 状态或端口的测试放进 `ISOLATED` 列表；新测试若在 `shared` 里被别的文件带红，把它加进去，别靠放宽断言。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。
 - **单元测试**（Vitest，Node）：面板契约（设置、列、工具条、模板）、工作区模型、控制器、Agent 接口、市场包解析都直接测；
   组件用 `react-dom/server` 渲染成字符串测结构（例：`src/ui/Toggle.test.tsx`）。
-- **图表的浏览器测试**见 [图表的测试](../../packages/chart/docs/contributing/testing.md)。
+- **图表的浏览器测试**见 [图表的测试](../../packages/chart/docs/contributing/testing.md)（图表包能单独成仓库，有自己的 CI，这一层暂时没动，见下）。
 - **测试要能分辨对错**：新加的测试临时把对应功能关掉，确认它会失败。
 - **测试数据**用模拟市场并固定时间（K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据，前端也没有内置的模拟行情（#324 PR5 删了进程内那套）。
   纯逻辑的单测直接调 `@katanaview/market/sim` 的纯函数（`createSimFeed`、`loadSimDirectory`，时钟可注入）；
   要经「数据源」这一层的单测（解析品种、回放、告警监视……）用 `src/connections/test-service.ts`：它用 `@katanaview/market/wire` 的内存传输把一个服务端和前端的链路接起来，
   数据源清单来自 sim 包的纯函数，全局的服务数据源单例用 `vi.mock('../connections/service-sources', …)` 换成接在这条链路上的实例（例：`src/workspace/store.test.ts`）。
-  不要再起一套进程内的假 Datafeed。面板的浏览器测试一律经本机服务的测试车道收行情（下面「面板的浏览器测试」）。
-  图表包自己的浏览器测试仍用它录下的 K 线（见图表的测试）。
+  不要再起一套进程内的假 Datafeed。冒烟集一律经本机服务的测试车道收行情（下面「浏览器测试：只留冒烟集」）。
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
   连上「模拟行情」、选品种、看图；纯 `build` + `vp preview` 的页面没有服务，见下），看过截图（给自己看的，不进仓库）、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
 
-## 面板的浏览器测试
+## 浏览器测试：只留冒烟集
 
-画在画布上的面板（磁带、所有价格……）在 `e2e/` 里读画布像素断言（Playwright，`pnpm test:e2e` 跟图表包的一起跑，没有路径参数时参数原样交给两套配置，见下面「分片」）：
+**口径（用户 2026-11-17 定，#2135，见 [decisions.md](../decisions.md)）。** GUI 的浏览器测试只留一层薄回归：关键流程的冒烟测试，10 条左右，都在 `e2e/`。
+其余的（每个面板、每种画法、每个设置项的浏览器测试，无障碍、对比度、文字间距的扫描）都删了。
+图表包自己的浏览器测试（`packages/chart/e2e/`，17 个 spec）暂时留着：图表包单独成仓库，它自己的 CI 跑 `pnpm e2e`，删它要连那边的工作流一起改，等用户定。分工是：
 
-- 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
-  （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
-- **浏览器测试默认跑在打包产物上**（#1678）：开发服务器一页要拉约 1500 个不打包的模块，渲染进程约 1.2 GB，同一页连开几次就 `Page crashed`；`playwright.config.ts` 的 webServer 命令是
-  `node scripts/e2e-build.mjs <harness|app> && vp preview …`：先打包（面板测试台 `e2e/vite.config.ts`、整个应用 `e2e/vite.app.config.ts`，产物在 `node_modules/.cache/katana-e2e/`），再用预览服务器给页面。
-  源码哈希没变就跳过打包（旁边的 `.stamp`，`E2E_REBUILD=1` 强制重打），所以本地每跑一个 spec 不必等；冷打一份约 20 秒（2 核机器）。
-  本机服务的交接中间件（`scripts/service-handoff-plugin.ts`）在预览服务器里也有（`configurePreviewServer`），只在测试 / 预览的服务进程里，正式打包产物里没有（决策记录 0020）。
-  两份测试打包把 `import.meta.env.DEV` 写成 true（`scripts/e2e-env-define.ts`）：测试要验的是开发服务器下的行为（未完成的面板、模拟 Agent 等只在开发里露出）。
-  **本地改一点跑一个 spec：设 `E2E_DEV=1`**，改连开发服务器（不打包，改完直接测；代价是上面的内存与模块数）。
-  打包产物里没有开发服务器的 `/@fs/…` 路径，页面里不能动态引源码：要在页面里用的源码模块，在测试台（`e2e/harness/panel.tsx`）里静态引入、挂到 `window` 上（例：`harnessDomDraw`）。
-- 开发服务器（`E2E_DEV=1`）下，测试台不给浏览器发 source map（一页少传约 40 MB，指标脚本的编译器那一个文件从 123 MB 降到 13.6 MB，#1401）：测试读画布像素和界面，用不到。打包产物本来就没有 source map。
-  要在浏览器里调试，起测试前设 `E2E_DEV=1 E2E_SOURCEMAPS=1`。
-- **行情经本机服务的测试车道**（#324）：`playwright.config.ts` 的第二个 webServer 起服务的开发 / 测试入口（模拟市场 + 车道的控制接口，端口 `E2E_SERVICE_PORT`，默认页面端口加一），
-  一个服务进程跑完整个 e2e，两个缩放项目、所有 worker 共用；管理 token 由配置随机生成，经环境变量交给服务与测试进程。`openPanel` 给每个页面建一条车道（`e2e/lanes.ts`：自己的 token、手动拨的时钟，页面一关就清理），
-  把服务的地址和车道的 token 放进页面的 `window.katanaDiscover`，测试台的连接是 `service:sim`，健康检查、换票据、WebSocket 都是真的；`openPanel` 等链路连上、数据源清单到了才返回。
-  **拨时间用 `setTime(page, t)`（`e2e/support.ts`）**，不要直接 `page.clock.setFixedTime`：它先拨服务这条车道的时钟（等该推的帧写出去才返回），再拨浏览器的 `Date.now()`
-  （告警的创建时间、回放的墙钟对齐读的是浏览器的）。`connect: false` 不建车道、不接行情（测试台的 `connect=off`）。
-  进程内的模拟行情在 PR5 删了，现在车道就是唯一的来源。
-- `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, columns, layers, connect, time })` 固定时间（默认 `FIXED_TIME`，要别的时刻传 `time`）后打开测试台；
-  要让时间往前走（例：冻结后有新成交），再调一次 `setTime(page, t)`；
-  读像素前先 `await page.evaluate(() => window.panelHarness.settle())` 等字体到齐、重画一遍。浏览器时区固定 UTC，测试台的全局显示时区也固定在 UTC（`openPanel` 的 `displayZone` 改它，页面里用 `window.panelHarness.setDisplayZone`），时间列才不随机器变；要测别的时区就传 `displayZone: 'Asia/Shanghai'`。
-  要让模拟数据集（`sim.movers`）取不到，用 `setDatasetFault(page, { code: 'format_changed', text: '…' })`（`null` 恢复）：车道的控制接口让这条车道上模拟源的 query 抛该原因，下一次重取就失败（`e2e/panel-stale-on-error.spec.ts`，决策记录 0037）。
-  测面板渲染时抛错：测试台里 `window.harnessCrash` 为真（所有面板）或面板 id 的列表（例 `['harness']`，只那个）时主体渲染抛错。
-- 要测联动组里两张图的配合（例：组内同步十字线与时间），`openPanel` 再给 `peer`（第二张图，id 是 `harness2`：`symbol`、`settings`、`group`，
-  没给的跟第一张一样，`settings` 叠在第一张的设置上）与 `sync`（工作区的同步开关）；`window.panelHarness.chart(id)` 取各张图的引擎，`setSync(patch)` 在页面里改开关。
-  两张图经测试台里的 `PanelHost.link` 通信，规则跟控制器一样（同组、开关开着）。例子：`e2e/chart-group-sync.spec.ts`。
-- 要测导出的文件（CSV 这类）：点导出前 `page.waitForEvent('download')`，用 `download.path()` 读出内容跟图上的数据比（行数、首末行、文件名）；
-  测试台只挂面板的主体、没有工具条，入口在右键菜单里的，就测右键菜单。例子：`e2e/chart-export-data.spec.ts`。
-- 要测本机服务（真服务进程 + 开发服务器插件 + 页面里的找服务与健康检查）：`e2e/harness/local-service.html` 挂真的顶栏状态与它的弹出层，检查间隔缩到 300 毫秒；
-  测试自己起、杀、重起服务进程（`packages/service/src/standalone.ts`），交接文件路径由 `playwright.config.ts` 统一设（`e2e/local-service-support.ts`），所以这个 spec 共用一个文件，
-  只在 `dpr-1` 里串行跑一遍。例子：`e2e/local-service.spec.ts`。外壳本身（Electron）的验证见[桌面外壳与本机服务](desktop.md#验证外壳)。
-- 要测行情经本机服务（#324 PR3，真服务进程 + 真 WebSocket + 真的画图 Worker）：`e2e/service-feed-support.ts` 起服务进程（开发 / 测试入口，带测试车道的控制接口）、建车道、拨车道的时间；
-  `openViaService(page, endpoint, { kind, paintWorker, peer })` 打开测试台的 `connect=service`：连接是 `service:sim`，服务的地址与 token 经 `window.katanaDiscover` 交给页面的找服务
-  （不走开发服务器的交接文件，那个文件本机服务的另一组用例在用），其余——健康检查、换票据、WebSocket、断线重连——都是真的；`paintWorker` 让成交带这类画家跑在真的画图 Worker 里，自己连服务。
-  **不装 `page.clock`**：假时钟管不到 Worker 里的时间，车道的时钟（`lane(now)`、`setTime`）才是数据的时间，`Date.now()` 只当「现在」。
-  断线用 `page.routeWebSocket` 在浏览器一侧掐（服务还在、token 没变，同一个 token 重新换票据就能连回来），掐了以后先不放新连接过去，断着时拨车道的时间，放开以后看按 `since` 补的柱有没有断档。断得比续传上限（2000 根）还久的那条，车道时间拨 2500 分钟，看服务的 `reset` 帧让图整张重取（柱时间连续、最早一根晚于断线前最后一根）。
-  `window.serviceHarness` 给出链路状态、找服务的监视器和画图 Worker 里没接住的错。`window.katanaPaint.stats()` 在测试台里也有（量「标脏到画完」用）。
-  这个 spec 各自起服务进程，只在 `dpr-1` 里串行跑一遍。例子：`e2e/service-feed.spec.ts`。
-- 要测服务本身（真 WebSocket）：`packages/service/src/test-support.ts` 起真服务、换票据、连上，并把这条 ws 接成前端一侧的链路（`connectLink`，和以后浏览器里的 service-link 同一个核心）；
-  握手矩阵、背压、限流、心跳、关闭码见 `ws-handshake.test.ts`、`ws-connection.test.ts`、`outbound.test.ts`；测试车道的隔离见 `dev/lanes.test.ts`（两条车道不同时钟并发互不影响）。
-  这些测试在 `packages/service`，用 `vp test run` 跑，不要浏览器。
-- 要测交易所连接器（币安，#325）：沙箱和 CI 连不上交易所，一律对着本机的假交易所 `packages/service/src/dev/fake-binance.ts`（HTTP + WebSocket：按路径登记 REST 响应，往某个流推消息，断开、拒绝握手、回错误），
-  回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取（来源见那里的 README）；样本里没有的（长历史）照真实样本的形状合成，并在测试里写明。共用的夹具在 `dev/binance-test-support.ts`（快的重连参数、登记好样本响应的假交易所、合成的 K 线与逐笔）。
-  订单簿对齐是纯状态机，`book-sync.test.ts` 用真实快照与差量回放，另外造缺口与过旧的快照；服务级的整条路见 `binance/service.test.ts`；浏览器里 `e2e/binance.spec.ts` 起服务进程指向假币安（环境变量 `KATANA_BINANCE`），共用的 e2e 服务设成 `off`，不碰外网。
-  **真连接**测不了，由人在自己电脑上验证（步骤写在 PR 里）。
-- 要走完整界面（菜单、路由、跳到别的页面）：整个应用组的 webServer 起整个应用的打包产物预览（根目录的 vite 配置加 `e2e/vite.app.config.ts`，端口 `E2E_APP_PORT`，默认页面端口加二），不连本机服务；
-  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
-- 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
-  每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
-- **不比截图，读像素**（用户 2026-10-28 定：截图基线让 CI 太慢、带宽不够；审 diff 看画法）。画在画布上的东西要断言用户看得见的：颜色、位置、长度，不断言「元素在」「画布非空」。
-  - 图表上的画法（足迹、TPO、成交量剖面……）：`chart.screenshot()` 拿到画布，用 `priceToCoordinate` / `logicalToCoordinate` 算出该落在哪，读那里的像素；
-    共用的件在 `e2e/chart-pixels.ts`（`scan` 数符合颜色的像素与它们围成的框，`footprintColumns` 按柱数足迹的涂色，`imbalanceBoxes`、`bodyTones` 等）。
-  - 画在画布上的面板（磁带、所有价格、订单簿 Delta、统计小图）：画布在离屏线程里，页面读不到它的像素（`getContext` 会抛错），所以先截下这块画布再解码：`e2e/pane-pixels.ts`
-    的 `paneScan(page, 规则, { selector, box })` 数符合规则的像素（个数、框、重心、连着的最长一段），`paneChange` 比较指针悬停前后哪些像素变了。
-  - 颜色用明确的通道差，不比整张图（例：涨 `g − r > 50 && g − b > 30`；半透明的底色块门槛更低）；个数留合理的比例阈值（取观察值的一半上下），别设成刚好等于现在的值。
-  - 空态与读数写在 DOM 里的（「没有行情」、状态行、表格单元格）直接断言文字，不用像素。
-  - 每条像素断言都要过「正面证明」：临时把对应的画法关掉（改产品代码让它不画，或把颜色改掉），确认这条会红，再恢复；PR 里写下是怎么关的。
-  - 看自己的眼睛：边改边看画面，用 `page.screenshot({ path })` 存到自己的草稿目录（不进仓库、不比对）。
+- **逻辑对不对**归单测（纯函数、契约、`react-dom/server` 渲染出的结构）。新写的行为先想能不能用单测证明。
+- **流程走不走得通**归冒烟集：下面表里的每一条守一条用户流程，哪一步走不下去就红。
+- **样子变没变**归 pixelgate（视觉回归，试点见 #2130）。浏览器测试里不读画布像素、不量颜色、不比截图。
+- **改的功能真的能用**归作者自己：在真实浏览器里点一遍，贴截图（下一节）。
 
-### 分片
+冒烟集（`e2e/impact.json` 的 `"*smoke*"` 就是全部 spec）：
 
-`pnpm test:e2e` 是 `scripts/e2e.mjs`，依次跑三组：图表包、面板、整个应用（#1171）。面板和整个应用是同一份 `playwright.config.ts`，用环境变量 `E2E_GROUP`（`panel` / `app`）选组，
-每组只起自己要的服务器：面板组起面板测试页和本机服务；整个应用组起整个应用和本机服务。默认两个都是打包产物的预览服务器（很省内存）；`E2E_DEV=1` 时是开发服务器，两个 vite 各占约 2GB，同时起会把 6GB 内存的机器撑爆（chrome 渲染进程被杀，`page.goto: Page crashed`）。
-分组名单由 `e2e/app-specs.ts` 从 spec 本身算出：直接或经共用夹具间接引用 `APP_ORIGIN` / `APP_PORT` 的 spec 属于整个应用组，其余属于面板组；`scripts/e2e-groups.test.ts` 拿算出来的结果核对一份写死的期望，新写要走完整界面的 spec 时只在期望里加一行。
-`a11y-regression`、`text-contrast` 里各有一组「面板测试台」用例要用面板测试页：它们留在面板组（面板组多一个 `dpr-1-harness` 项目只跑这两组），整个应用组跳过。
-直接 `playwright test`（不设 `E2E_GROUP`）三个服务全起（两个都要先打包），只适合临时跑一两个 spec，全量别这样跑。
+| spec | 守的流程 |
+|---|---|
+| `journeys/j01-first-open.spec.ts`（4 条） | 应用启动出第一屏；一键连上模拟行情，图表、自选、市场深度有内容；新开的面板跟着联动组；第一次进工作区出工作区教程（跟着布局走、F6 进出、跳过后不再出、菜单里再看）；数据源只有 K 线时写明缺什么数据 |
+| `journeys/j02-watchlist-chart.spec.ts` | 搜品种加进自选，点自选换图表的品种，换周期、换图型，叠对比品种 |
+| `journeys/j03-indicators-drawings.spec.ts` | 加指标、画线，刷新后工作区里还在 |
+| `journeys/j04-order-flow.spec.ts` | 订单流盯盘：磁带、足迹、市场深度跟着同一个品种 |
+| `journeys/j05-alerts.spec.ts` | 建提醒、触发、看到通知 |
+| `journeys/j08-trade-review.spec.ts` | 复盘一笔交易（另有一条 `test.fixme` 占位，等 #429 #992 #993 #994） |
+| `journeys/j09-replay-training.spec.ts`（2 条） | 开回放、跳到某一天、在回放账户里下单；下单面板空态的「开始回放」 |
+| `journeys/j12-multi-window.spec.ts` | 面板拆到新窗口，关掉再开工作区恢复 |
+| `gate.spec.ts` | 开屏页交班（#2353）：没事打开就进上次的工作区；有待确认与收件箱未读时列交班清单，点一条进工作台并跳到对应面板；服务连不上才显示连接诊断 |
+| `connect-from-empty.spec.ts` | 下单前的那一段：账户空态 → 连接窗口 → 填密钥 → 连上交易账户（对着本机的假 OKX） |
+| `settings-window.spec.ts` | 设置窗口打得开、换页、关掉、记得上次那一页 |
 
-CI 把浏览器测试固定分成 4 片并行（三组都按 Playwright 的 `--shard` 切，每个用例只属于一片）。没有路径参数时参数原样交给每一组，所以本地复现 CI 里的某一片：
+**加不加新的。** 冒烟集不随功能长：新功能默认不加浏览器测试。只有新出现一条「走不通就等于产品不能用」的流程，才加一条或并进已有的流程，并在上表登记它守什么；总数保持在 10 条左右，超了先删再加。
+不写的：单个控件的状态、设置项逐个点、像素与颜色、键盘走查、无障碍扫描。这些要么是单测的事，要么是 pixelgate 的事。
+
+**怎么跑。**
 
 ```sh
-CI=1 pnpm test:e2e --shard=2/4   # 第 2 片，8 个 worker，blob-report/ 与 blob-report/app/、packages/chart/blob-report/ 里各有 report-2.zip
-pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不设 CI 就只在终端出报告
+pnpm test:e2e                                        # 整个冒烟集
+pnpm test:e2e e2e/journeys/j02-watchlist-chart.spec.ts
+pnpm test:journeys                                   # 只跑 journeys/，跑完打出流程完整度报告（#814）
 ```
 
-想只跑某个 spec 或目录，直接把路径写在命令里：`pnpm test:e2e e2e/chart-drawings.spec.ts`（`e2e/` 下属于面板）、`pnpm test:e2e packages/chart/e2e/drawings.spec.ts`（`packages/chart/` 下属于图表包，脚本会改成相对 `packages/chart` 的路径）。
-有路径时只跑它所属的那一组（`e2e/` 下的路径按 `e2e/app-specs.ts` 分到面板组或整个应用组；`a11y-regression`、`text-contrast` 和整个 `e2e` 目录两组都跑），几边的路径都给就各跑各的；`--grep`、`--workers`、`--list` 这些其余参数交给要跑的每一套（分派规则在 `scripts/e2e-route.mjs`）。
-路径要写成仓库根目录起的 `e2e/…` 或 `packages/chart/…`，只写文件名片段（如 `chart-drawings`）不算路径，仍然每组都跑。
-CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写哪个名字，见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。
+- 冒烟集走完整界面：`playwright.config.ts` 起本机服务（`packages/service/src/standalone.ts`，测试车道，时间固定）和整个应用的打包产物预览（先 `scripts/e2e-build.mjs app` 打包，源码哈希没变就跳过，`E2E_REBUILD=1` 强制重打；#1678）。
+  `E2E_DEV=1` 改连开发服务器，本地改一点跑一条时不必先打包。端口默认 5330 起连用三个，同一台机器上几个工作副本同时跑各设一个 `E2E_PORT`。
+- 行情只走本机服务的测试车道（`e2e/lanes.ts`、`e2e/journeys/app.ts` 的 `lane` 夹具）：每条用例一条车道，自己的 token 与时钟，不往存储里预先塞工作区，不连外网。
+- 只跑 1 倍缩放（`E2E_DPR` 可以另给）。CI 上 8 个 worker、失败重试 1 次（重试后过的在报告里标 flaky）。
+- `scripts/e2e.mjs` 仍按图表包、面板组、整个应用组三组分派（`scripts/e2e-route.mjs`、`e2e/app-specs.ts`），没有用例的组不跑。现在面板组没有用例，跑的是图表包和整个应用组。
+- 面板测试台（`e2e/harness/`，`panel.html` 挂单个面板）留着没删：它不再有浏览器测试，但出截图时可以用它单独打开一个面板。要不要删另议。
+- **不用固定等待（#1858）。** 不写 `page.waitForTimeout`（`pnpm lint:browser-practice` 查）：等状态用可重试断言（`expect(locator)`、`expect.poll`）、`waitForFunction`、`waitForResponse`。
+  没有状态可等的才保留，并在上一行写 `// browser-practice-allow fixed-wait: <理由>`。
 
-## 无障碍回归（axe）
+CI 怎么分片、怎么汇总报告见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。冒烟集一片就跑得完，分片数待基础设施的主人改（#2135 的 PR 里有建议）。
 
-`e2e/a11y-regression.spec.ts` 在主要场景里对整页跑 axe-core（`@axe-core/playwright`，WCAG 2.0 / 2.1 的 A 与 AA 规则，覆盖名字、角色、嵌套、ARIA 合法性、颜色对比度），
-新出现的违规让用例失败（#475，审计 #470）。场景：默认工作区（连上测试车道的模拟行情）、主菜单、「新建 › 新面板」目录、连接窗口、设置窗口、图表设置栏、品种选择器、下单面板（有回放账户的表单）、分析组件。
-前七个走完整界面（`APP_ORIGIN`，桥交出测试车道的地址；配置里把它加进了服务的来源白名单），后两个在面板测试台里（完整界面里下单面板只有「没有在回放」的空态，分析组件要先联动品种）。没有截图，只在 `dpr-1` 里跑。
+## 改了界面：自己点一遍，贴截图
 
-```sh
-pnpm exec playwright test e2e/a11y-regression.spec.ts --workers=2   # 在仓库根目录；端口被占就设 E2E_PORT
-```
+**规矩（用户 2026-11-17 定）。** 改了界面的 PR，作者（人或 AI）要亲手在真实浏览器里把自己改的功能点一遍，把点过之后的截图贴进 PR。
 
-失败信息每条一行：场景、规则、影响程度、axe 给的节点选择器和原因。
-
-**为什么用 axe，而不是接着扩 `e2e/contrast.ts`。** axe 是 Deque 官方维护的规则引擎，官方的 Playwright 集成很薄（只负责在页面里注入并跑、取回结果）；它的规则比我们自己量的两样（名字、对比度）多得多，
-规则随它升级。`contrast.ts` 当初没用 axe，只是不想为两项检查加依赖（注释里没有别的理由）；现在要覆盖的场景和规则多了，自己写不如用现成的。
-`contrast.ts` 的 `lowContrast` 保留：设置栏（`e2e/settings-a11y.spec.ts`）与 OKX 一节要把每一页、每个图层都量一遍，量法按 WCAG 公式，跟 axe 一致，不必改。
-包是开发依赖，写死确切版本（AGENTS.md）；升级时看一眼新版本的规则变动，新规则报出来的老问题按下面的办法处理。
-axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查、非文字对比度）不在这道检查里，见 #470 与 #474 的调研。
-
-**文字间距（#572）。** `e2e/text-spacing.spec.ts` 注入 WCAG 1.4.12 的四项间距（`e2e/text-spacing.ts`，行高 1.5、段距 2、字距 0.12em、词距 0.16em，出处写在文件头），
-在默认工作区、主菜单、连接窗口、设置窗口、品种选择器里找出被省略号或行数截掉的文字，逐个悬停，断言自己或祖先有含全文的 `title` / `aria-label`。
-全文提示由 `src/ui/truncation-title.ts` 全应用共用一处写（鼠标进入时才写，被截才有）；弹层打开时只扫弹层，背后的页面是惰性的。
-
-**文字对比度（#473）。** `e2e/text-contrast.spec.ts` 用 `lowContrast` 在默认工作区、菜单、品种选择器、下单面板、分析组件、图表图例里量每一段文字（禁用态豁免），Console 与 Graphite 各量一遍，断言没有低于 4.5:1 的；
-画在画布上的文字 axe 与 `lowContrast` 都量不到，市场深度另有 `e2e/dom-contrast.spec.ts`（真画布的像素）和 `src/panels/dom/dom-contrast.test.ts`（三个主题的真颜色逐档量）。
-`ink-400` 是装饰层，不当文字色：`src/styles/ink-400-not-text.test.ts` 扫样式表，非禁用态的规则里出现 `color: var(--ink-400)` 就失败。
-
-**白名单（`e2e/a11y.ts` 的 `KNOWN`）。** #470 里还没修的已知项列在这里，一条 = 若干场景 + axe 规则 + 节点选择器的正则 + 票号 + 说明。
-- 命中白名单的违规不让用例失败；其余一律失败。
-- 修好一条，就在修它的那个 PR 里把这条删掉：条目在自己列的场景里一个节点都没匹配上，用例就失败（「白名单过期」），不会留着过期的条目。
-- 新发现的老问题要先开票（票号写进条目），不许不写票号就加；不许为了让用例变绿放宽已有条目的正则。
-- 排除某类节点（比如确认是误报的第三方元素）是另一回事：要有出处和结论，写在 `a11y.ts` 里，不放进 `KNOWN`。
-
-**加一个场景。** 在 `a11y-regression.spec.ts` 里加一个用例：摆出场景、等内容出来，再 `expectNoProblems(page, '<场景名>')`；场景名用在 `KNOWN` 的 `scenes` 里。
-动了某个控件的名字或结构，要证明这道检查有牙：临时把按钮的名字去掉，对应场景应该变红（`button-name`）。
+- **为什么。** 这条是为了逼作者真的去点：点了，问题就会暴露。截图是「点过」的证明，不是拿来比对对不对的；对不对的回归由 pixelgate 和冒烟集负责。
+- **截什么。** 截图上要看得到改的那个功能处在被操作之后的状态：菜单是开着的、对话框里填了值、拖过的线在新位置、报错的提示出来了。只截首页、只截没动过的界面不算。
+- **怎么来。** 必须是真实浏览器里跑出来的（`pnpm dev:all` 起界面和本机服务，用 agent-browser 或自己的浏览器，见下一节），不是设计稿、不是拼的图。
+- **标 commit。** 每张截图标明是在哪个提交上截的（完整或 7 位以上的 SHA）。截完又改了代码，重新点、重新截。
+- **抽查。** 维护者会随机抽查，照着截图自己点一遍。敷衍的截图（没操作、对不上 SHA、看不出改了什么）整个 PR 打回。
+- **脚本。** 帮着产出证据的脚本可以写（起服务、开页面、走到某个状态、截图）。替人看结果的脚本不再写：不为一次改动新写一套断言来代替自己看。
+- 没改界面的 PR（纯逻辑、文档、CI）不用贴。
 
 ## 浏览器里验证用什么
 

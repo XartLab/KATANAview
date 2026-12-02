@@ -31,6 +31,7 @@
 
 - **往图上加东西只走可画层。** 内置的装饰也是可画层；不在 `render/` 或 `view/` 里为某个功能硬写画法。
   可画层要读主图叠加指标的值（绘图的「吸附到指标」）走 `PrimitiveScope.overlayValues(index)`，由 `render/primitive-layer.ts` 从这一帧窗格里的指标输出取，可画层不直接碰指标与 model。
+  读指标形状标注（脚本的 marker 输出）这一帧的外框同理只走 `PrimitiveScope.studyShapes()`（只含可见的、给了 id 的），命中与悬停提示（`primitives/study-mark-hits.ts`）用它。
 - **render 只读 `Frame`。** 画法不改状态、不碰 DOM、不排帧；同样的 `Frame` 画出同样的像素。
 - **model 不知道动画。** 补间、淡入淡出、甩动的状态都在 view；model 给的永远是目标值。
 - **不画假数据。** 没有数据就不画，引擎不带样本 K 线；测试数据只用录下的真实行情，只在测试里用。

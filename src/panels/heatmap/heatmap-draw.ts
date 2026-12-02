@@ -2,7 +2,16 @@
 import type { Context2D } from '../kit/paint-protocol'
 import { formatTime } from '../../time/format'
 import type { CvdPoint } from './heatmap-data'
-import type { HeatmapColors, VolumeMode } from './heatmap-view'
+import {
+  CVD_MAX,
+  CVD_SHARE,
+  TIME_AXIS_HEIGHT,
+  VOLUME_MAX,
+  VOLUME_SHARE,
+  type HeatmapColors,
+  type LineNames,
+  type VolumeMode,
+} from './heatmap-view'
 import type { VisibleWindow } from './heatmap-viewport'
 
 // 热力图的文字层：Canvas2D，画在热力上面（热力、线、气泡在 GPU 上画，见 @katanaview/chart/gpu 的 HeatmapLayer，
@@ -16,7 +25,6 @@ import type { VisibleWindow } from './heatmap-viewport'
 // 3D（规格 #58）：没有坐标轴区，价格与时间刻度投影到画面上标在地面边上（drawTicks3d），不标高度；买一卖一的红底、绿底标签
 // 标在价格刻度那条边上（#72）；盘口条、成交量条、十字线不画。
 
-export const TIME_AXIS_HEIGHT = 22
 const AXIS_PAD = 8
 const MIN_PRICE_AXIS = 56
 const LABEL_HEIGHT = 16
@@ -27,16 +35,10 @@ const TIME_TICK_GAP = 120
 /** 盘口条最长多少像素、占画面宽度的几成。 */
 const DEPTH_MAX = 80
 const DEPTH_SHARE = 0.08
-/** 成交量细条区最高多少像素、占画面高度的几成。 */
-const VOLUME_MAX = 48
-const VOLUME_SHARE = 0.12
 
 export type DepthBar = { level: number; amount: number; side: 'bid' | 'ask' }
 export type VolumeBar = { x: number; width: number; buy: number; sell: number; count: number }
 
-/** 底部 CVD 条：最高多少像素、占画面高度的几成（叠在成交量条上面）。 */
-const CVD_MAX = 56
-const CVD_SHARE = 0.14
 /** 成交量细条区的高度。 */
 const volumeHeight = (plotHeight: number) => Math.min(VOLUME_MAX, plotHeight * VOLUME_SHARE)
 
@@ -94,6 +96,8 @@ export type OverlayInput = {
   now: number | null
   /** 价格轴上的买一、卖一标签（档）；不显示是 null。 */
   labels: { bid: number | null; ask: number | null } | null
+  /** 价格线的短名（最新、买一、卖一）：标在价格轴标签的左边；不给就不标。 */
+  names?: LineNames
   depth: readonly DepthBar[] | null
   volume: readonly VolumeBar[] | null
   volumeMode: VolumeMode
@@ -123,6 +127,8 @@ export type Ticks3dInput = {
   target: { x: number; z: number }
   /** 买一、卖一标签（档），标在价格刻度那条边上；不显示是 null。 */
   labels: { bid: number | null; ask: number | null } | null
+  /** 价格线的短名：写在买一卖一标签里、价格前面；不给就只写价格。 */
+  names?: LineNames
   /** 设备像素比：标签的底按它对齐到整物理像素。 */
   ratio: number
 }
@@ -194,14 +200,14 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
   }
   const quoteLabels = (x: number): TickLabel[] => {
     const quotes: TickLabel[] = []
-    for (const [level, fill] of [
-      [input.labels?.ask, colors.ask],
-      [input.labels?.bid, colors.bid],
+    for (const [level, fill, name] of [
+      [input.labels?.ask, colors.ask, input.names?.ask],
+      [input.labels?.bid, colors.bid, input.names?.bid],
     ] as const) {
       if (level == null || level < window.bottom || level > window.top) continue
       const anchor = anchorOf(x, level)
       if (!anchor) continue
-      const text = priceText(level)
+      const text = name ? `${name} ${priceText(level)}` : priceText(level)
       const w = g.measureText(text).width + QUOTE_PAD * 2
       const left = anchor.right ? anchor.x : anchor.x - w
       quotes.push({
@@ -417,17 +423,21 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
     g.fillText(priceText(level), plotWidth + AXIS_PAD, y)
   }
   const labels = input.labels
+  const chips: AxisChip[] = []
   if (labels?.ask != null)
-    axisLabel(g, priceText(labels.ask), plotWidth, width, yOf(labels.ask), colors.ask, colors.labelText, snap)
+    chips.push({ y: yOf(labels.ask), text: priceText(labels.ask), name: input.names?.ask, fill: colors.ask })
   if (labels?.bid != null)
-    axisLabel(g, priceText(labels.bid), plotWidth, width, yOf(labels.bid), colors.bid, colors.labelText, snap)
+    chips.push({ y: yOf(labels.bid), text: priceText(labels.bid), name: input.names?.bid, fill: colors.bid })
   if (input.lastPrice !== null) {
-    const level = input.lastPrice / input.levelPrice
-    const y = yOf(level)
+    const y = yOf(input.lastPrice / input.levelPrice)
     // 出了热力区的不标（标签会压到时间轴上）。
     if (y >= LABEL_HEIGHT / 2 && y <= plotHeight - LABEL_HEIGHT / 2)
-      axisLabel(g, input.lastPrice.toFixed(input.decimals), plotWidth, width, y, colors.text, colors.labelText, snap)
+      chips.push({ y, text: input.lastPrice.toFixed(input.decimals), name: input.names?.last, fill: colors.text })
   }
+  const spread = spreadLabels(chips.map((chip) => chip.y))
+  chips.forEach((chip, index) =>
+    axisLabel(g, chip.text, plotWidth, width, spread[index], chip.fill, colors.labelText, snap, chip.name),
+  )
 
   // 时间轴。
   const msPerPx = (window.right - window.left) / plotWidth
@@ -443,7 +453,30 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
   if (input.crosshair) drawCrosshair(g, input, yOf, priceText, snap, hair)
 }
 
-/** 价格轴上的彩色标签（买一、卖一、十字线）。 */
+/** 价格轴上的一个彩色标签：y 是价格在画面上的位置，name 是价格线的短名。 */
+type AxisChip = { y: number; text: string; name: string | undefined; fill: string }
+
+/** 短名标签里字两边各留多少（CSS 像素）。 */
+const NAME_PAD = 5
+
+/**
+ * 价格轴上的标签竖着挨得比一个标签还近时，从上往下推到刚好挨着（TradingView 价格轴上的标签同样不叠）；
+ * 没挤在一起的不动。返回跟传入同一次序的位置。短名跟着标签走，所以叠在一起的标签也认得出谁是谁。
+ */
+export function spreadLabels(ys: readonly number[]): number[] {
+  const order = ys.map((_, index) => index).sort((a, b) => ys[a] - ys[b])
+  const out = [...ys]
+  for (let k = 1; k < order.length; k += 1) {
+    const above = out[order[k - 1]]
+    if (out[order[k]] - above < LABEL_HEIGHT) out[order[k]] = above + LABEL_HEIGHT
+  }
+  return out
+}
+
+/**
+ * 价格轴上的彩色标签（买一、卖一、最新价、十字线）。给了 name 就在标签左边接一块同色的短名（画在热力区右缘上，跟价格连成一个标签），
+ * 读的人不用对着颜色猜这是哪条线。
+ */
 function axisLabel(
   g: Context2D,
   text: string,
@@ -453,13 +486,22 @@ function axisLabel(
   fill: string,
   ink: string,
   snap: (value: number) => number,
+  name?: string,
 ) {
   g.fillStyle = fill
   const top = snap(y - LABEL_HEIGHT / 2)
-  g.fillRect(snap(plotWidth + 1), top, width - snap(plotWidth + 1), snap(y + LABEL_HEIGHT / 2) - top)
+  const bottom = snap(y + LABEL_HEIGHT / 2)
+  g.fillRect(snap(plotWidth + 1), top, width - snap(plotWidth + 1), bottom - top)
   g.fillStyle = ink
   g.textAlign = 'left'
   g.fillText(text, plotWidth + AXIS_PAD, y)
+  if (name) {
+    const w = g.measureText(name).width + NAME_PAD * 2
+    g.fillStyle = fill
+    g.fillRect(snap(plotWidth - w), top, snap(plotWidth + 1) - snap(plotWidth - w), bottom - top)
+    g.fillStyle = ink
+    g.fillText(name, plotWidth - w + NAME_PAD, y)
+  }
 }
 
 function drawDepth(

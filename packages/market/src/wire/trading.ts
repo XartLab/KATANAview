@@ -46,6 +46,39 @@ export type RiskResult =
   | { ok: false; code: RejectCode | 'confirm' | 'cooldown' | 'expired' | 'nochange'; message: Message }
 
 export type Rejected = Extract<TradingResult, { ok: false }>
+
+/** 急停结果清单里的一张单、一个仓位（数字照台账是十进制字符串）。 */
+export type EstopOrder = {
+  account: string
+  id: string
+  instrument: string
+  side: string
+  type: string
+  qty: string
+  price: string | null
+}
+export type EstopPosition = { account: string; instrument: string; leg: string; qty: string; avgPrice: string | null }
+export type EstopResult =
+  | {
+      ok: true
+      /** 急停执行的时刻（服务时钟）。 */
+      at: number
+      /** 之前就锁着（这次没有新锁）。 */
+      alreadyLocked: boolean
+      /** 配了外部引擎：已请它暂停实例并整台停止（回执在 engine.watch 的 lockStop 里，不在这里等）。 */
+      engineRequested: boolean
+      /** 台账里已经撤掉的。 */
+      canceled: EstopOrder[]
+      /** 撤单已经发给交易所、台账还没看到结果（等交易所确认，不当成撤掉了）。 */
+      requested: EstopOrder[]
+      /** 锁着撤不掉、还留着的挂单（保护性止损）。 */
+      kept: EstopOrder[]
+      /** 撤失败了的（别的原因，例如场所拒了），带原因。 */
+      failed: (EstopOrder & { reason: string })[]
+      /** 撤单之后还有的仓位（急停不平仓）。 */
+      positions: EstopPosition[]
+    }
+  | Rejected
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
 export type MarginSettingResult = { ok: true; setting: MarginSettingView | null } | Rejected
 export type MarginEstimateResult = { ok: true; estimate: MarginEstimate } | Rejected
@@ -131,6 +164,22 @@ export const replayAccountInputSchema = z
 
 export type ReplayAccountInput = z.input<typeof replayAccountInputSchema>
 
+/** 开模拟盘账户（#1108）：费率不给用默认（execution 的 PAPER_DEFAULTS）。 */
+export const paperAccountInputSchema = z
+  .object({
+    name: text(100),
+    market: z.enum(['ashare', 'crypto']),
+    initialCash: decimal,
+    currency: text(16).optional(),
+    commissionRate: decimal.optional(),
+    commissionMin: decimal.optional(),
+    stampRate: decimal.optional(),
+    transferRate: decimal.optional(),
+  })
+  .strict()
+
+export type PaperAccountInput = z.input<typeof paperAccountInputSchema>
+
 const amendPatch = z
   .object({ qty: decimal.optional(), price: decimal.optional(), stopPrice: decimal.optional() })
   .strict()
@@ -157,7 +206,16 @@ export const TRADING_OPS = {
   'order.cancelAll': {
     kind: 'request',
     roles: UI,
-    params: z.object({ cid, account, instrument: instrument.optional() }).strict(),
+    // side / kind：只撤买单或卖单、只撤限价或止损（含止损限价）单（#1732 F7）；不给是全撤
+    params: z
+      .object({
+        cid,
+        account,
+        instrument: instrument.optional(),
+        side: z.enum(['buy', 'sell']).optional(),
+        kind: z.enum(['limit', 'stop']).optional(),
+      })
+      .strict(),
   },
   'position.close': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },
   'position.reverse': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },
@@ -172,6 +230,12 @@ export const TRADING_OPS = {
     params: z.object({ cid, account, instrument, takeProfit: optionalDecimal, stopLoss: optionalDecimal }).strict(),
   },
   'margin.set': { kind: 'request', roles: UI, params: z.object({ cid, change: marginChange }).strict() },
+  'account.paper.open': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, input: paperAccountInputSchema }).strict(),
+  },
+  'account.paper.reset': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
   'account.replay.open': {
     kind: 'request',
     roles: UI,
@@ -208,6 +272,9 @@ export const TRADING_OPS = {
   'lock.set': { kind: 'request', roles: UI, params: z.object({ cid, locked: z.boolean() }).strict() },
   'risk.action': { kind: 'request', roles: UI, params: z.object({ cid, action: riskActionSchema }).strict() },
   'risk.reset': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
+  // 急停（#1991 M1，产品稿：一键全停保留）：先锁交易（增加敞口的拒，减仓放行；外部引擎的实例暂停、整台停止，同 lock.set），
+  // 再撤每个账户的挂单（保护性止损在锁下撤不掉，留着），回答里列撤了哪些单、留着哪些单、剩下哪些仓位。只给人（ui），agent 不能急停。
+  'risk.estop': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
   'risk.probe': { kind: 'request', roles: UI, params: z.object({ account, limit: limitSchema }).strict() },
   // 永续合约的杠杆、保证金模式与规则 / 下单前的保证金预估：只读，下单面板的估算块读（0029 没列，PR3 补，见 PR3 落地记录）。
   'margin.setting': { kind: 'request', roles: UI, params: z.object({ account, instrument }).strict() },
@@ -391,8 +458,15 @@ export type TradingState = {
   /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
   risk: 'ok' | 'unreadable'
   unverified: UnverifiedOrder[]
-  /** 装配了哪些场所；amend 是能不能原地改单（false 的由界面撤了重下），provider 有值的只服务那种 external.provider 的账户（QMT）。 */
-  venues: { id: string; source: string; provider?: string; amend: boolean; state: 'ready' }[]
+  /** 装配了哪些场所；amend 是能不能原地改单（false 的由界面撤了重下），tifs 是能选的有效期（回放场所只有 GTC），provider 有值的只服务那种 external.provider 的账户（QMT）。 */
+  venues: {
+    id: string
+    source: string
+    provider?: string
+    amend: boolean
+    tifs: ('GTC' | 'IOC' | 'FOK' | 'post_only')[]
+    state: 'ready'
+  }[]
   /** ok：读得出来；unreadable：锁或限额或台账读不出来，按锁着处理，原因在 reasons。disabled：别的服务进程占着数据目录，这个进程不启用交易。 */
   storage: { state: 'ok' | 'unreadable' | 'disabled'; reasons: Text[] }
   version: number

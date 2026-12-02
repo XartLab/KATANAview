@@ -48,7 +48,7 @@ msgid "{0} 盈 / {1} 亏 / {2} 平"
 msgstr "{0} wins / {1} losses / {2} breakeven"
 
 #. placeholder {0}: day.day
-#. placeholder {1}: formatPnl(day.net)
+#. placeholder {1}: formatPnlMoney(day.net, stats.currency)
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
 #: src/panels/journal/TradingCalendar.tsx
@@ -186,8 +186,8 @@ msgid "先联动"
 msgstr "Link first"
 
 #: src/panels/journal/trip-focus.ts
-msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
-msgstr "Link first: give the journal and a chart the same link group (the dot at the panel's top left) to view a trade on the chart."
+msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
+msgstr "Link first: give the journal and a chart the same link group (the dot at the panel's top left) to open a trade on the chart."
 
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
@@ -418,8 +418,8 @@ msgstr "Icons"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
-msgid "在图上看"
-msgstr "View on chart"
+msgid "在图上打开"
+msgstr "Open on chart"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"

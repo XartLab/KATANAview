@@ -3,14 +3,22 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { formatMoneyAmount, type Dec, type ReplayReport } from '@katanaview/ledger'
 import { EquityCurve } from '../kit/EquityCurve'
-import { equityCurve, overviewCards } from './replay-trading-view'
+import { equityCurve, overviewCards, type OpenPosition } from './replay-trading-view'
 import { useReplayZone } from './replay-zone'
 import { ReportCards } from './ReportCards'
 
 // 概览：一行六格读数（组件卡 PerformanceReport）加权益曲线与镜像回撤（组件卡 EquityCurve）。
 // 曲线只含已平盈亏（跟交易日志同口径，台账没有行情）；浮动盈亏写在权益那格的小字里，读 Gateway 的持仓。
 
-export function OverviewPage({ report, floating }: { report: ReplayReport; floating: Dec | null }) {
+export function OverviewPage({
+  report,
+  floating,
+  open,
+}: {
+  report: ReplayReport
+  floating: Dec | null
+  open: OpenPosition | null
+}) {
   const { t } = useLingui()
   const zone = useReplayZone(report.meta.instrument)
   // 回放放着时账户的「记到哪一刻」每步都在变，报告跟着换新对象，可曲线上的点没变：按点的内容（时间与权益）认，没变就不重算，
@@ -24,7 +32,7 @@ export function OverviewPage({ report, floating }: { report: ReplayReport; float
   const currency = report.currency
   return (
     <>
-      <ReportCards cards={overviewCards(report, floating)} />
+      <ReportCards cards={overviewCards(report, floating, true, open)} />
       <section className="kc-jr-panel" aria-label={t`权益曲线`}>
         {points.length > 0 ? (
           <EquityCurve

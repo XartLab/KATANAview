@@ -1,0 +1,101 @@
+{
+  "ticker": "002273.SZ",
+  "name": "水晶光电",
+  "market": "A",
+  "fetched_at": "2026-04-14T12:34:56+08:00",
+  "dimensions": {
+    "16_lhb": {
+      "data": {
+        "verified": true,
+        "status": "ok",
+        "lhb_records": [
+          {
+            "交易日期": "2026-04-10",
+            "营业部名称": "机构专用",
+            "买入金额": 52000000,
+            "卖出金额": 8000000
+          },
+          {
+            "交易日期": "2026-04-10",
+            "营业部名称": "某证券股份有限公司上海分公司",
+            "买入金额": 31000000,
+            "卖出金额": 45000000
+          },
+          {
+            "交易日期": "2026-04-09",
+            "营业部名称": "国泰君安证券股份有限公司成都北一环路证券营业部",
+            "买入金额": 12000000,
+            "卖出金额": 0
+          }
+        ],
+        "matched_youzi_detail": {
+          "成都帮": [
+            {
+              "营业部名称": "国泰君安证券股份有限公司成都北一环路证券营业部"
+            }
+          ]
+        }
+      },
+      "source": "akshare:stock_lhb_stock_detail_em + statistic + seat_db",
+      "fallback": false
+    },
+    "20_valuation_models": {
+      "data": {
+        "dcf": {
+          "intrinsic_per_share": 20.73,
+          "current_price": 29.03,
+          "safety_margin_pct": -28.6,
+          "verdict": "🟠 略微高估"
+        },
+        "comps": {
+          "valuation_verdict": "🟢 便宜（PE 低于 75% 同行）"
+        },
+        "lbo": {
+          "irr_pct": 21.7
+        },
+        "summary": {
+          "dcf_intrinsic": 20.73,
+          "dcf_safety_margin_pct": -28.6,
+          "lbo_irr_pct": 21.7,
+          "comps_verdict": "🟢 便宜（PE 低于 75% 同行）"
+        }
+      },
+      "source": "compute:fin_models (DCF/Comps/3-stmt/LBO)",
+      "fallback": false
+    },
+    "21_research_workflow": {
+      "data": {
+        "initiating_coverage": {
+          "headline": {
+            "rating": "减持 (Underperform)",
+            "target_price": 20.73,
+            "current_price": 29.03,
+            "upside_pct": -28.6
+          }
+        },
+        "catalyst_calendar": {
+          "events": [
+            {
+              "date": "2026-04-28",
+              "event": "一季报披露",
+              "category": "forward",
+              "impact": "high"
+            },
+            {
+              "date": "2026-04-15",
+              "event": "股东大会",
+              "category": "past",
+              "impact": "low"
+            },
+            {
+              "date": "2026-06-30",
+              "event": "限售股解禁",
+              "category": "risk",
+              "impact": "medium"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

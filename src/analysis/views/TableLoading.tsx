@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { Loading } from '../../ui/Loading'
 import type { FetchRegistry } from '../fetching'
 import type { TableColumn } from '../table-rows'
-import { TableView } from './TableView'
+import { DataTable } from '../adapters/DataTable'
 
 const none = () => () => {}
 const noEntries: ReturnType<FetchRegistry['list']> = []
@@ -35,7 +35,7 @@ export function TableLoading({
       label={t`正在载入表格`}
       what={current?.name}
       source={current?.source}
-      header={columns && <TableView columns={columns} rows={[]} headOnly />}
+      header={columns && <DataTable columns={columns} sections={[]} headOnly />}
       onRetry={onRetry}
     >
       {children}

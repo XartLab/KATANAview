@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Context2D } from '../kit/paint-protocol'
-import type { QuantityUnits } from '../kit/quantity-format'
+import type { QuantityUnits } from '@katana-ui/react/quant/format'
 import { BUCKETS, bucketLabel, formatChange, type DeltaRow } from './book-delta-model'
 
 // 订单簿 Delta 的画法：Canvas2D。版式照 OpenMarket 演示视频（2026-10-08 逐帧量的；尺寸按我们的行高折算）：
@@ -10,7 +10,7 @@ import { BUCKETS, bucketLabel, formatChange, type DeltaRow } from './book-delta-
 // - 买一那一行铺一层底色、上下各一条线；指针下的行、点开的行也铺底色。时段起点那本没覆盖到的价位（不知道变没变）价格写淡。
 // - 点开的行下面插一块直方图（七行高）：12 格每格一根，正的往上绿、负的往下红；下面写格初的时刻，最后一格写「现在」；
 //   指针移到哪一格，那根柱旁边出一个带颜色的小牌子写数。
-// 颜色全部来自 CSS 变量（design/tokens.json）。
+// 颜色全部来自 CSS 变量（@katana-ui/tokens 的 tokens.json）。
 
 export const ROW_HEIGHT = 20
 export const HEAD_HEIGHT = 2 * ROW_HEIGHT

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Large scatter plots stay smooth.** In browsers with WebGPU, single-layer scatter plots in analysis views are drawn on the GPU, so panning and zooming through tens of thousands of points no longer stalls. Browsers without WebGPU keep the previous renderer.'
+time: 2026-11-14T09:21:41.1747807+08:00

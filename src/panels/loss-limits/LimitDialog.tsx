@@ -4,7 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { Translated } from '../../i18n/translate-message'
-import type { RiskLimitStatus } from '@katanaview/market/wire'
+import type { RiskLimitStatus } from '@katanaview/market/wire/trading'
 import {
   type AccountRiskView,
   checkLimit,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这是发给 Agent 的格式说明、不是界面文案：跟目录里的中文说明（同样只给 Agent 看）一起，不随界面语言变 */
+import { INTENT_VIEWS } from './shapes'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { TOOL_FENCE } from './reply-tools'
 import { sourceList } from '../i18n/problem'
@@ -36,12 +37,20 @@ function hint(schema: Schema): string {
   if (schema.enum) return schema.enum.join('|')
   const ref = schema.$ref?.split('/').pop()
   if (ref && DYNAMIC[ref]) return DYNAMIC[ref]
+<<<<<<< HEAD
   // 带了说明的动态类型展开成 oneOf：一个字面量类型 + 数据路径 + 函数调用；子组件清单是 id 的数组或模板。
   // @a2ui/web_core 0.15 起 z.union 写成 anyOf（之前是 oneOf），两种都认。
   const alternatives = schema.oneOf ?? schema.anyOf
   if (alternatives) {
     if (alternatives.some((item) => item.items?.$ref?.endsWith('/ComponentId'))) return '子组件 id 清单'
     const literals = alternatives.flatMap((item) => (item.type && PRIMITIVE[item.type] ? [PRIMITIVE[item.type]] : []))
+=======
+  // 带了说明的动态类型展开成一个字面量类型 + 数据路径 + 函数调用的联合（A2UI 0.15 起写 anyOf，以前是 oneOf）；子组件清单是 id 的数组或模板。
+  const union = schema.anyOf ?? schema.oneOf
+  if (union) {
+    if (union.some((item) => item.items?.$ref?.endsWith('/ComponentId'))) return '子组件 id 清单'
+    const literals = union.flatMap((item) => (item.type && PRIMITIVE[item.type] ? [PRIMITIVE[item.type]] : []))
+>>>>>>> origin/main
     return literals.length === 1 ? literals[0] : '值'
   }
   if (schema.type === 'integer') return '整数'
@@ -132,8 +141,12 @@ export function analysisGuide(): string {
     ([name, item]) => `- ${name}：${props(item, ['id', 'component'])}`,
   )
   const functions = Object.entries(schema.functions).map(
-    ([name, item]) => `- ${name}(${props(item)})：${ours(item.description)}`,
+    // 函数的 schema 是整条调用的样子（A2UI 0.14 起）：{ "@call", args }，参数在 args 里。
+    ([name, item]) => `- ${name}(${props(item.properties?.args ?? item)})：${ours(item.description)}`,
   )
+  const intents = Object.entries(INTENT_VIEWS)
+    .map(([intent, views]) => `${intent} → ${views.length > 0 ? views.join('、') : '目录里没有'}`)
+    .join('；')
   const example = JSON.stringify(TOOL_EXAMPLE)
   const plotExample = JSON.stringify(PLOT_EXAMPLE)
   cached = [
@@ -145,6 +158,7 @@ export function analysisGuide(): string {
     '- 组件平铺、按 id 引用，id 为 root 的是根；只能用下面的组件与函数。',
     '- 属性写字面量、数据路径 { "@path": "/symbol" } 或函数调用 { "@call": "…", "args": { … } }，函数调用可以套函数调用。',
     '- 显示的数只来自函数，不许写死数字；不写网址；没有下单、改账户的动作。',
+    '- 工具定义可以加 intent（可选）说这个工具想表达什么，再按它挑组件：' + intents + '。',
     '- 面板会写这几项数据：/symbol 联动组的品种，/watchlist 选中的自选列表的品种，/interval 周期（如 H1），/count 根数，' +
       '/sector 联动组的板块、/tradeDate 交易日（空串是没选；query 的 date 绑它）。',
     '- 比例一律是小数（0.025 是 2.5%）。一次只交一个代码块，代码块外用一两句话说明它看什么。',

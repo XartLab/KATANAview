@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Infer trade direction from ticks.** `tradeBars(rule, tickSize, { inferSide: true })` now gives a direction to trades whose data source did not say who the aggressor was (`side: 'unknown'`), so footprint, Volume Delta and cumulative delta no longer leave them out. The direction the exchange gives is used as is; without one the trade is placed by its price against the best bid and ask before the trade (at or above the ask is a buy, at or below the bid is a sell, in between by the nearer side), and if that is a tie or unavailable by whether the price rose or fell from the previous trade (an unchanged price keeps the previous direction, and a day's first trade stays unknown). It is off by default, matching TradingView, and never changes the trades themselves."
+time: 2026-11-25T10:30:00Z

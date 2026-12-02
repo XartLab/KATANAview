@@ -4,7 +4,7 @@ import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { checkDefinition, COMPONENT_NAMES } from './definition'
-import { CATALOG_ID, channelLabel, createKatanaCatalog, defaultSummary, treemapLabels } from './katana-catalog'
+import { CATALOG_ID, channelLabel, createKatanaCatalog, defaultSummary } from './katana-catalog'
 import { BUILT_IN_TOOLS } from './tools'
 
 const env = { source: () => null, link: () => {}, dataset: () => null }
@@ -17,6 +17,7 @@ describe('katana 目录', () => {
       'quote',
       'closes',
       'stats',
+      'sessionStats',
       'query',
       'returns',
       'volatility',
@@ -104,16 +105,14 @@ describe('katana 目录', () => {
 })
 
 describe('分析组件的读屏名与工具条字随界面语言变', () => {
-  it('英文界面下联动读屏名、分布柱汇总、热图工具条写英文', async () => {
+  it('英文界面下联动读屏名、分布柱汇总写英文', async () => {
     try {
       await activateLocale('en')
       expect(channelLabel(i18n, 'symbol', 'XAU')).toBe('Switch linked group to XAU')
       expect(defaultSummary(i18n).map((item) => item.label)).toEqual(['Down', 'Flat', 'Up'])
-      expect(treemapLabels(i18n).size).toBe('Size by')
     } finally {
       await activateLocale('zh-CN')
     }
     expect(channelLabel(i18n, 'symbol', 'XAU')).toBe('在联动组里换到 XAU')
-    expect(treemapLabels(i18n).size).toBe('大小来自')
   })
 })

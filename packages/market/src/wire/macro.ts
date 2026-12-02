@@ -23,6 +23,7 @@ export type Importance = (typeof IMPORTANCE_LEVELS)[number]
 export const MACRO_CALENDAR = {
   id: 'macro.calendar',
   name: 'Economic calendar',
+  shape: 'event',
   params: z
     .object({
       back: z.coerce.number().int().min(0).max(15).optional(),

@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Select as BaseSelect } from '@base-ui/react/select'
-import { ChevronDown } from 'lucide-react'
+import { useRef } from 'react'
+import {
+  cn,
+  Select as SelectRoot,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  selectTriggerVariants,
+} from '@katana-ui/react'
 
-// 组件卡 Controls · 下拉（交互与无障碍走 Base UI）。外观是卡上的皮肤（ui.css）。
+// 组件卡 Controls · 下拉。里面是 @katana-ui/react 的 Select（Radix 底座，#1796）；外观照 OpenMarket combo-box，在包里。
+// 原来是 Base UI 的 Select 加 ui.css 里的 .k-sel* 皮肤。.k-sel / .k-sel-pop / .k-sel-opt 留作钩子（面板里有按它们调的规则，深色主题按它们改圆角）。
 
 export function Select({
   value,
@@ -13,6 +22,7 @@ export function Select({
   swatches,
   placeholder,
   disabled,
+  disabledOptions,
 }: {
   /** null：还没选，触发器里显示 placeholder。 */
   value: string | null
@@ -25,39 +35,56 @@ export function Select({
   placeholder?: string
   /** 灰着、打不开（原因由调用方写在旁边）。 */
   disabled?: boolean
+  /** 这些选项灰着、选不了（原因由调用方写在选项名里）。 */
+  disabledOptions?: ReadonlySet<string>
 }) {
-  const items = options.map(([id, text]) => ({ value: id, label: text }))
+  // 打开时的值：选中的就是它才补报。鼠标选新项时 Radix 在 pointerup 上已经上报，随后的 click 落在项上，此时 value 已是新值，不能拿 value 比（会报两次）。
+  const openedWith = useRef<string | null>(null)
   return (
-    <BaseSelect.Root
-      items={items}
-      value={value}
+    // 再选当前这一项也上报（改前的 Base UI 如此，区间条靠它「再点一次回到那一段」）：Radix 只在值变了才触发 onValueChange，所以选项上补一份。
+    // Radix 的「没选」是空串（value 给 undefined 会变成非受控）。
+    <SelectRoot
+      value={value ?? ''}
       disabled={disabled}
-      onValueChange={(next) => {
-        if (typeof next === 'string') onValue(next)
+      onValueChange={onValue}
+      onOpenChange={(open) => {
+        if (open) openedWith.current = value
       }}
     >
-      <BaseSelect.Trigger className="k-sel" aria-label={label} style={width ? { width } : undefined}>
-        <BaseSelect.Value placeholder={placeholder} />
-        <BaseSelect.Icon className="k-sel-icon">
-          <ChevronDown />
-        </BaseSelect.Icon>
-      </BaseSelect.Trigger>
-      <BaseSelect.Portal>
-        <BaseSelect.Positioner className="kc-menu-positioner" sideOffset={2} alignItemWithTrigger={false}>
-          <BaseSelect.Popup className="k-sel-pop">
-            <BaseSelect.List>
-              {items.map((item) => (
-                <BaseSelect.Item key={item.value} value={item.value} className="k-sel-opt">
-                  {swatches?.[item.value] && (
-                    <span className="k-sel-swatch" style={{ background: swatches[item.value] }} aria-hidden="true" />
-                  )}
-                  <BaseSelect.ItemText>{item.label}</BaseSelect.ItemText>
-                </BaseSelect.Item>
-              ))}
-            </BaseSelect.List>
-          </BaseSelect.Popup>
-        </BaseSelect.Positioner>
-      </BaseSelect.Portal>
-    </BaseSelect.Root>
+      <SelectTrigger className="k-sel" aria-label={label} style={width ? { width } : undefined}>
+        {/* 触发器上的字直接写：Radix 靠选项挂载后搬过来，服务端渲染和选项还没挂上时是空的。 */}
+        <SelectValue placeholder={placeholder}>{options.find(([id]) => id === value)?.[1]}</SelectValue>
+      </SelectTrigger>
+      <SelectContent className="k-sel-pop">
+        {options.map(([id, text]) => (
+          <SelectItem
+            key={id}
+            value={id}
+            className="k-sel-opt"
+            disabled={disabledOptions?.has(id)}
+            onClick={() => id === openedWith.current && onValue(id)}
+            onKeyDown={(event) =>
+              (event.key === 'Enter' || event.key === ' ') && id === openedWith.current && onValue(id)
+            }
+            leading={
+              swatches?.[id] ? (
+                <span
+                  className="h-[10px] w-14 flex-none rounded-[2px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+                  style={{ background: swatches[id] }}
+                  aria-hidden="true"
+                />
+              ) : undefined
+            }
+          >
+            {text}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </SelectRoot>
   )
+}
+
+/** 下拉触发器的类名：自己做的触发按钮（线宽、线型的弹层）要画成下拉时用。 */
+export function selectClass(className?: string) {
+  return cn(selectTriggerVariants(), 'k-sel', className)
 }

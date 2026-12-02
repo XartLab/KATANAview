@@ -14,6 +14,8 @@ import type { OkxTicker } from '../exchanges/okx/types.ts'
 import { createFakeAccount, PRIVATE_CHANNELS, type FakeAccount, type PrivateChannel } from './fake-okx-account.ts'
 import {
   FAKE_BAR_MS,
+  FAKE_OI_PERIOD_MS,
+  FAKE_OI_ROWS,
   FAKE_INSTRUMENTS,
   FAKE_NOW,
   FAKE_OPEN_INTEREST,
@@ -23,6 +25,9 @@ import {
   FAKE_TRADE_COUNT,
   fakeBarTime,
   fakeCandleRow,
+  fakeFundingRate,
+  fakeFundingTime,
+  fakeOpenInterestCcy,
   fakeTrade,
 } from './fake-okx-data.ts'
 
@@ -63,8 +68,10 @@ export type FakeOkx = {
   updateBook(instId: string, change: FakeBookChange, options?: FakeBookOptions): void
   /** 假 OKX 现在的 books 序号。 */
   bookSeq(instId: string): number
-  /** 断开所有 WebSocket（okx-api 会自己重连）。 */
-  dropSockets(): void
+  /** 断开 WebSocket（okx-api 会自己重连）。给了 channel 就只断订了这个频道的连接（私有或公共），其余连接不动。 */
+  dropSockets(channel?: string): void
+  /** 接下来 count 次 WebSocket 握手直接拒掉（HTTP 503），okx-api 会按重连间隔再试。 */
+  refuseConnections(count: number): void
   /** 私有账户（#405）：验签、账户数据、推送。 */
   account: FakeAccount
   /** WebSocket 登录请求的结果：登录成功 / 被拒的次数在 account.counts；这里是收到过多少条 login。 */
@@ -130,7 +137,15 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
   let logins = 0
 
   const server: Server = createServer((req, res) => handle(req, res))
-  const wss = new WebSocketServer({ server })
+  let refusals = 0
+  const wss = new WebSocketServer({
+    server,
+    verifyClient: (_info, done) => {
+      if (refusals <= 0) return done(true)
+      refusals -= 1
+      done(false, 503)
+    },
+  })
 
   function handle(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://fake')
@@ -145,7 +160,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     }
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
-    req.on('end', () => {
+    req.on('end', async () => {
       const privateReply = account.rest(
         req.method ?? 'GET',
         req.url ?? '/',
@@ -155,6 +170,8 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       if (privateReply) {
         // 没回话：掐断连接（客户端拿不到响应）
         if (privateReply.drop) return void req.socket.destroy()
+        // 先不回话（测试要查询挂住）：放行以后才回
+        if (privateReply.hold) await privateReply.hold
         res.statusCode = privateReply.status
         res.end(privateReply.text)
         return
@@ -171,6 +188,53 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
         return ok([...(tickers[query.instType as 'SPOT' | 'SWAP'] ?? [])])
       case '/api/v5/public/open-interest':
         return ok([...FAKE_OPEN_INTEREST])
+      case '/api/v5/public/funding-rate-history': {
+        const limit = Math.min(Number(query.limit ?? 100), 100)
+        const after = query.after === undefined ? Infinity : Number(query.after)
+        const out: unknown[] = []
+        // 假 OKX 只有最近 270 期（90 天，真接口「最近三个月」）。
+        for (let index = 0; index < 270 && out.length < limit; index++) {
+          const time = fakeFundingTime(index)
+          if (time >= after) continue
+          const rate = String(fakeFundingRate(time))
+          out.push({
+            fundingRate: rate,
+            fundingTime: String(time),
+            instId: query.instId,
+            instType: 'SWAP',
+            method: 'current_period',
+            realizedRate: rate,
+          })
+        }
+        return ok(out)
+      }
+      case '/api/v5/public/funding-rate': {
+        const next = fakeFundingTime(0) + 8 * 3_600_000
+        return ok([
+          {
+            fundingRate: String(fakeFundingRate(next)),
+            fundingTime: String(next),
+            nextFundingTime: String(next + 8 * 3_600_000),
+            instId: query.instId,
+            instType: 'SWAP',
+          },
+        ])
+      }
+      case '/api/v5/rubik/stat/contracts/open-interest-history': {
+        const step = FAKE_OI_PERIOD_MS[query.period ?? '5m']
+        if (!step) return ok([])
+        const limit = Math.min(Number(query.limit ?? 100), 100)
+        const end = query.end === undefined ? Infinity : Number(query.end)
+        const latest = Math.floor(FAKE_NOW / step) * step
+        const out: string[][] = []
+        for (let index = 0; index < FAKE_OI_ROWS && out.length < limit; index++) {
+          const time = latest - index * step
+          if (time >= end) continue
+          const coin = fakeOpenInterestCcy(time)
+          out.push([String(time), String(coin * 100), String(coin), String(coin * 65_000)])
+        }
+        return ok(out)
+      }
       case '/api/v5/market/candles':
         return ok(candles(query, FAKE_RECENT_BARS, 300))
       case '/api/v5/market/history-candles':
@@ -221,12 +285,15 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       socket.send(typeof payload === 'string' ? payload : JSON.stringify(payload))
   }
   const key = (channel: string, instId: string) => `${channel}:${instId}`
+  /** liquidation-orders 按产品类型订，arg 里是 instType 不是 instId（OKX 官方文档，2026-11-12 读）；instId 参数这时放的是产品类型。 */
+  const argOf = (channel: string, instId: string) =>
+    channel === 'liquidation-orders' ? { channel, instType: instId } : { channel, instId }
 
   const push: FakeOkx['push'] = (channel, instId, frame) => {
     let count = 0
     for (const [socket, topics] of sockets) {
       if (!topics.has(key(channel, instId))) continue
-      send(socket, { arg: { channel, instId }, ...frame })
+      send(socket, { arg: argOf(channel, instId), ...frame })
       count += 1
     }
     return count
@@ -306,10 +373,10 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
           }
           continue
         }
-        const instId = arg.instId ?? ''
+        const instId = arg.instId ?? arg.instType ?? ''
         if (message.op === 'subscribe') {
           topics.add(key(arg.channel, instId))
-          send(socket, { event: 'subscribe', arg: { channel: arg.channel, instId }, connId: 'fake' })
+          send(socket, { event: 'subscribe', arg: argOf(arg.channel, instId), connId: 'fake' })
           // 真 OKX 订阅 books 先回一本整本（prevSeqId 是 -1）。
           // mark-price（#407）：订阅后推一帧当前标记价（取同品种行情的最新价，没有就 60000）
           if (arg.channel === 'mark-price') {
@@ -322,7 +389,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
           }
         } else {
           topics.delete(key(arg.channel, instId))
-          send(socket, { event: 'unsubscribe', arg: { channel: arg.channel, instId }, connId: 'fake' })
+          send(socket, { event: 'unsubscribe', arg: argOf(arg.channel, instId), connId: 'fake' })
         }
       }
     })
@@ -361,8 +428,17 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       push('books', instId, bookFrame(current, previous, 'update', change, options.badChecksum === true))
     },
     bookSeq: (instId) => book(instId).seq,
-    dropSockets() {
-      for (const socket of sockets.keys()) socket.terminate()
+    dropSockets(channel) {
+      for (const [socket, topics] of sockets) {
+        const hit =
+          channel === undefined ||
+          topics.has(privateKey(channel)) ||
+          [...topics].some((topic) => topic.startsWith(`${channel}:`))
+        if (hit) socket.terminate()
+      }
+    },
+    refuseConnections(count) {
+      refusals = count
     },
     failNext(path, times = 1) {
       failures.set(path, times)

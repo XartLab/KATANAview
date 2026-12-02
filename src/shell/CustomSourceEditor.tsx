@@ -9,12 +9,17 @@ import {
   formatCell,
   previewParams,
   type CustomFailure,
+  type ImportPreview as Incoming,
   type CustomPreview,
   type CustomSourcesClient,
   type CustomSourceSummary,
 } from '../connections/custom-sources'
 import { Button } from '../ui/Button'
+import { CapabilityTable } from './CapabilityTable'
+import { CustomVenues } from './CustomVenues'
+import { ImportPreview } from './ImportPreview'
 import { Select } from '../ui/Select'
+import { inputClass } from '../ui/TextInput'
 import { TextInput } from '../ui/TextInput'
 
 // 按配置接的数据源（#450）的编辑器：粘贴或导入一份 YAML 配置，挑一个标准数据集「试取一次」看映射出来的前几行，再保存。
@@ -56,13 +61,17 @@ export function CustomSourceEditor({
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>(null)
+  // 新加时选了文件：先预览（#2377），载入前不动文本框。
+  const [incoming, setIncoming] = useState<{ text: string; preview: Incoming } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   // 选项跟着配置原文走：选过的还在配置里就用它，不在了（或还没选）用配置里的第一个。
   const options = configuredDatasets(text)
   const definition = options.find((item) => item.id === chosen) ?? options[0]
-  const dataset = definition.id
-  const keys = datasetParamKeys(definition)
+  // 只接记录型 schema 的源（没有 datasets 段）没有表格可试取：保存时服务做一致性检查，结果写在下面。
+  const previewable = definition !== undefined
+  const dataset = definition?.id ?? ''
+  const keys = definition ? datasetParamKeys(definition) : []
   const needsToken = editing === null || editing.auth !== 'none'
 
   const tryOnce = async () => {
@@ -83,18 +92,21 @@ export function CustomSourceEditor({
   const save = async () => {
     setBusy(true)
     setOutcome(null)
-    const tried = await client.preview({
-      text,
-      dataset,
-      params: previewParams(Object.fromEntries(keys.map((key) => [key, params[key] ?? '']))),
-      ...(token === '' ? {} : { token }),
-    })
-    if (!tried.ok) {
-      setBusy(false)
-      setOutcome({ kind: 'failure', failure: tried })
-      return
+    if (previewable) {
+      const tried = await client.preview({
+        text,
+        dataset,
+        params: previewParams(Object.fromEntries(keys.map((key) => [key, params[key] ?? '']))),
+        ...(token === '' ? {} : { token }),
+      })
+      if (!tried.ok) {
+        setBusy(false)
+        setOutcome({ kind: 'failure', failure: tried })
+        return
+      }
     }
-    const saved = editing ? await client.update(editing.id, text) : await client.create(text)
+    const given = token === '' ? undefined : token
+    const saved = editing ? await client.update(editing.id, text, given) : await client.create(text, given)
     if (!saved.ok) {
       setBusy(false)
       setOutcome({ kind: 'failure', failure: saved })
@@ -123,7 +135,27 @@ export function CustomSourceEditor({
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (file) setText(await file.text())
+    if (!file) return
+    const content = await file.text()
+    if (editing !== null) return setText(content)
+    await previewIncoming(content)
+  }
+
+  // 预览不过（配置有问题）也把原文放进文本框：用户要的是改，不是被挡在外面。
+  const previewIncoming = async (content: string, id?: string) => {
+    setBusy(true)
+    setOutcome(null)
+    const result = await client.importPreview(id === undefined ? { text: content } : { text: content, id })
+    setBusy(false)
+    if (result.ok) {
+      setIncoming({ text: content, preview: result.value })
+      return
+    }
+    if (id === undefined) {
+      setIncoming(null)
+      setText(content)
+    }
+    setOutcome({ kind: 'failure', failure: result })
   }
 
   return (
@@ -145,10 +177,10 @@ export function CustomSourceEditor({
       </div>
       <textarea
         id="custom-source-config"
-        className="k-in kc-custom-config"
+        className={inputClass({ multiline: true, className: 'kc-custom-config' })}
         spellCheck={false}
         value={text}
-        placeholder={t`粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats`}
+        placeholder={t`粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats`}
         disabled={busy}
         onChange={(event) => setText(event.target.value)}
       />
@@ -165,16 +197,20 @@ export function CustomSourceEditor({
           placeholder={editing?.tokenStored ? t`已保存一份（不再显示），填了就换掉` : ''}
           onChange={(event) => setToken(event.target.value)}
         />
-        <span className="kc-custom-label">{t`试取的数据集`}</span>
-        <Select
-          value={dataset}
-          label={t`试取的数据集`}
-          options={options.map((item) => [item.id, `${item.id} · ${item.name}`] as const)}
-          onValue={(next) => {
-            setChosen(next)
-            setOutcome(null)
-          }}
-        />
+        {previewable && (
+          <>
+            <span className="kc-custom-label">{t`试取的数据集`}</span>
+            <Select
+              value={dataset}
+              label={t`试取的数据集`}
+              options={options.map((item) => [item.id, `${item.id} · ${item.name}`] as const)}
+              onValue={(next) => {
+                setChosen(next)
+                setOutcome(null)
+              }}
+            />
+          </>
+        )}
         {keys.map((key) => (
           <ParamInput
             key={`${dataset}.${key}`}
@@ -186,9 +222,11 @@ export function CustomSourceEditor({
         ))}
       </div>
       <div className="kc-custom-actions">
-        <Button size="sm" disabled={busy || text.trim() === ''} onClick={() => void tryOnce()}>
-          {t`试取一次`}
-        </Button>
+        {previewable && (
+          <Button size="sm" disabled={busy || text.trim() === ''} onClick={() => void tryOnce()}>
+            {t`试取一次`}
+          </Button>
+        )}
         <Button variant="primary" size="sm" disabled={busy || text.trim() === ''} onClick={() => void save()}>
           {t`保存`}
         </Button>
@@ -207,8 +245,22 @@ export function CustomSourceEditor({
         )}
         {busy && <span className="k-help">{t`正在问本机服务…`}</span>}
       </div>
+      {incoming && (
+        <ImportPreview
+          preview={incoming.preview}
+          busy={busy}
+          onRename={(id) => void previewIncoming(incoming.text, id)}
+          onLoad={() => {
+            setText(incoming.preview.text)
+            setIncoming(null)
+          }}
+          onDismiss={() => setIncoming(null)}
+        />
+      )}
       {outcome?.kind === 'failure' && <FailureNote failure={outcome.failure} />}
       {outcome?.kind === 'preview' && <PreviewTable preview={outcome.preview} />}
+      {editing && (editing.schemas?.length ?? 0) > 0 && <CapabilityTable source={editing} />}
+      <CustomVenues client={client} />
     </section>
   )
 }

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Protect a position from the Positions table.** A pencil button at the end of each position row, and Protect position… in its right-click menu, open a small panel with take profit and stop loss: tick each one, type a price and see how many ticks it is from the average price, or use Set to entry price for the stop. Nothing is placed until you press Confirm, and unticking a side cancels it. It works for replay accounts; for manual, imported and exchange demo accounts the button is greyed out with the reason on hover."
+time: 2026-11-10T13:00:00Z

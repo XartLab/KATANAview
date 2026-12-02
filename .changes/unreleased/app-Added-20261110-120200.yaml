@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Unrealized P&L % in the Positions table, and a Hidden P&L option on chart position lines.** A new Unrealized P&L % column (off by default, switch it on in the column settings) shows how far the last price has moved from the average entry price, with the sign flipped for shorts, for example +2.50%. The P&L display on chart position lines also gains a Hidden choice next to money, ticks and percent."
+time: 2026-11-10T12:02:00Z

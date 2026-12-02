@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Slimmer boards.** Explanations under gauges on boards are hidden and show on hover instead, so the numbers get the space."
+time: 2026-11-12T15:00:00Z

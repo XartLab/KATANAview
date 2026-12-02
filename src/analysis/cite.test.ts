@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { simDatasetSpecs } from '@katanaview/market/sim'
-import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
@@ -86,7 +86,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('角标和显示的数同源', () => {
+// transform 第一次调用时才动态引入 vega（functions.ts 的 import('./vega/run-transform')）：单独跑约 0.2 秒，
+// 全量单测时冷加载与别的 worker 抢 CPU，2026-11-13 在 16 核机器上实测超过默认的 5 秒（#1829）。只放宽超时，不改断言。
+describe('角标和显示的数同源', { timeout: 30_000 }, () => {
   it('定时刷新后，角标的 asOf、字段、参数始终是显示的那个数所在的那一次取数', async () => {
     vi.useFakeTimers()
     const { env, calls } = ticking()

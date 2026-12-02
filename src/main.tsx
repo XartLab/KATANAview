@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { I18nProvider } from '@lingui/react'
 import { RouterProvider } from '@tanstack/react-router'
+import { LogoSources } from './ui/LogoSources'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
 import { attachWorkerLogging, installGlobalLogging } from './logging/global'
@@ -8,8 +9,10 @@ import { installTruncationTitles } from './ui/truncation-title'
 import { localService } from './connections/local-service'
 import { clockMessage } from './connections/clock'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
+import { attachFeedTraffic } from './connections/feed-traffic'
 import { startServiceFeeds } from './connections/service-feeds'
 import { createBrowserLedger } from './ledger/browser'
+import { idbBriefPort } from './analysis/brief/idb-port'
 import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
@@ -18,14 +21,18 @@ import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/curr
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playEvent } from './panels/kit/sound-events'
 import { startAlertMonitor } from './workspace/alert-monitor'
+import { publishAlerts } from './shell/alert-inbox'
 import { notifyDesktop } from './shell/alert-notify'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
 import { followHotkeys } from './workspace/follow-hotkeys'
+import { followPacks } from './workspace/follow-packs'
 import { followSoundSettings } from './workspace/follow-sound'
 import { announceConnected } from './shell/connected-notice'
 import { followConnections } from './workspace/connection-sync'
 import { followConnectionSounds } from './workspace/connection-sounds'
+import { followFeedHealthLog } from './workspace/feed-health-log'
+import { followTabAttention } from './workspace/follow-tab-attention'
 import { i18n } from './i18n/i18n'
 import { userLocales } from './i18n/user-locales-app'
 import { followLanguage } from './workspace/follow-language'
@@ -35,7 +42,7 @@ import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
-import './styles/tokens.css'
+import '@katana-ui/tokens/tokens.css'
 import './styles/base.css'
 import './ui/ui.css'
 import './styles/shell.css'
@@ -45,6 +52,8 @@ import './styles/connections.css'
 import './styles/chat.css'
 import './styles/trace.css'
 import './styles/graphite.css'
+// @katana-ui/react 的 Tailwind 类不分层，要压得过上面没分层的旧样式，所以排在最后（@katana-ui/react 的 src/ui.css 开头写了为什么）。
+import '@katana-ui/react/ui.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Console root missing')
@@ -66,9 +75,11 @@ try {
 // 交易台账（决策记录 0014）：存在 IndexedDB 里，多标签页互相通知。
 const { ledger, dispose: disposeLedger } = createBrowserLedger()
 // 多窗口（决策记录 0028）：同一工作区只在一个窗口打开（Web Locks），联动组跨窗口（BroadcastChannel）。
+// A 股看板的稿件（#1802）：也存在 IndexedDB 里（另一个库）。
 const controller = createConsoleController(storage, ledger, undefined, {
   locks: createWindowLocks(),
   bridge: createLinkBridge(openLinkChannel()),
+  briefs: idbBriefPort(),
 })
 import.meta.hot?.dispose(disposeLedger)
 import.meta.hot?.dispose(controller.dispose)
@@ -105,6 +116,9 @@ import.meta.hot?.dispose(stopZone)
 // 改过的快捷键同理：按键匹配和菜单上标的键读 src/hotkeys/bindings.ts 的镜像。
 const stopHotkeys = followHotkeys(controller)
 import.meta.hot?.dispose(stopHotkeys)
+// 扩展包登记的语言包、配色、帮助并进现有的目录（#2058）；分析工具与看板模板用到时才取，同一份清单。
+const stopPacks = followPacks()
+import.meta.hot?.dispose(stopPacks)
 // 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
 // 提示音与系统通知由判断的那个标签页发（在后台也发），弹出提示每个标签页都有（AlertToasts）。
 let stopAlerts = () => {}
@@ -114,6 +128,7 @@ const watchAlerts = () =>
     onFire: (fired) => {
       playEvent('priceAlert')
       notifyDesktop(controller, fired)
+      publishAlerts(controller, fired)
     },
   })
 if ('locks' in navigator) {
@@ -136,6 +151,8 @@ import.meta.hot?.dispose(() => {
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
 // Worker 里没人接住的异常记进日志（#748）。
 attachWorkerLogging(paintWorker, 'paint')
+// 两个 Worker 里各自数的行情订阅与最近数据，每秒报回来（日志面板顶上的「行情源」摘要用，#1666）。
+attachFeedTraffic(paintWorker, 'paint')
 // Worker 里的画家（成交带、热力图的时间……）也按显示时区写时间：先发一次现在的，之后每次变了再发。
 const sendZone = () => paintWorker.postMessage({ type: 'zone', zone: displayZone() } satisfies ZoneMessage)
 sendZone()
@@ -145,8 +162,14 @@ import.meta.hot?.dispose(stopZoneToWorker)
 // 行情都经服务：连接窗里的「（本机服务）」数据源不开，就没有任何面板取数。
 const serviceFeeds = startServiceFeeds(localService)
 // 连接、断线的提示音（#744）：数据源与本机服务从已连接变成断开时响断开音，恢复时响连接音，10 秒内的抖动只响一次。
-const stopConnectionSounds = followConnectionSounds(controller)
+// 看不见的页签有事时点灯（#2291）：告警、成交、断线命中的面板在它的页签上点灯，切过去清掉；断线用的是提示音这条去抖后的结果。
+const tabAttention = followTabAttention(controller)
+import.meta.hot?.dispose(tabAttention.stop)
+const stopConnectionSounds = followConnectionSounds(controller, { onAnnounce: tabAttention.connections })
 import.meta.hot?.dispose(stopConnectionSounds)
+// 行情源的连上、断开、重连、没在更新写进日志（#1666）：日志面板里按来源看哪个源、哪一步出了问题。
+const stopFeedHealthLog = followFeedHealthLog(controller)
+import.meta.hot?.dispose(stopFeedHealthLog)
 // 要密钥的模拟盘连接：连接列表的「连接」「断开」告诉本机服务真的连上、断开账户通道（#1484）。
 const stopConnections = followConnections(controller, { notify: announceConnected })
 import.meta.hot?.dispose(stopConnections)
@@ -162,6 +185,7 @@ let flowWorker: Worker | null = null
 const flow = createFlowClient(() => {
   flowWorker = new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' })
   attachWorkerLogging(flowWorker, 'flow')
+  attachFeedTraffic(flowWorker, 'flow')
   flowWorker.postMessage(clockMessage())
   serviceFeeds.attach(flowWorker)
   flowWorker.postMessage({ type: 'replay', replay: currentReplay() } satisfies ReplayMessage)
@@ -179,7 +203,9 @@ createRoot(root).render(
   <I18nProvider i18n={i18n}>
     <PaintContext value={paint}>
       <FlowContext value={flow}>
-        <RouterProvider router={createConsoleRouter(controller)} />
+        <LogoSources>
+          <RouterProvider router={createConsoleRouter(controller)} />
+        </LogoSources>
       </FlowContext>
     </PaintContext>
   </I18nProvider>,

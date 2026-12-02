@@ -4,7 +4,9 @@ import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
-import { DataSourceError, msToNs, type DataSource, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
+import { DataSourceError, type DataSource } from '@katanaview/market/wire/standard/source'
+import { msToNs } from '@katanaview/market/wire/standard/fixed'
+import { type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'
 import { FAST } from '../dev/binance-test-support.ts'
 import { filePath } from '../warehouse/layout.ts'
 import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
@@ -72,14 +74,6 @@ const only = (...ids: string[]) => ({
 describe('整条链路（三家假上游）', () => {
   it('每个源、每个样本、每个 schema 都有契约与往返两行，全部通过，退出码 0；JSON 与表是同一份报告，两次一样', async () => {
     const first = await run()
-    console.error(
-      'XX',
-      JSON.stringify(
-        first.report.rows
-          .filter((r) => r.check.startsWith('跨口径'))
-          .map((r) => [r.source, r.subject, r.status, r.detail, r.examples]),
-      ),
-    )
     expect(first.code).toBe(0)
     expect(first.report.summary).toEqual({ pass: 51, fail: 0, skip: 1, hint: 0 })
     expect(JSON.parse(first.json)).toEqual(first.report)

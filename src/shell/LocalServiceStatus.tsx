@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { Popover } from '@base-ui/react/popover'
 import { RefreshCw } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { serviceLink } from '../connections/service-sources'
@@ -8,7 +8,7 @@ import type { ConnectionSummary } from '../connections/connection-summary'
 import { describeServiceStatus } from '../connections/connection-view'
 import type { ServiceLinkState } from '../connections/service-link'
 import { localService, type LocalServiceMonitor, type LocalServiceState } from '../connections/local-service'
-import { Button } from '../ui/Button'
+import { Button, buttonClass } from '../ui/Button'
 import { Led } from '../ui/Led'
 
 /** 本机服务的状态（变了重新渲染）；有组件在看的时候才定时检查。 */
@@ -41,74 +41,77 @@ export function LocalServiceStatus({
   const view = summary ? { ...base, tone: summary.tone, label: summary.label, hint: summary.hint } : base
   const refresh = () => (monitor ?? localService).refresh()
   return (
-    <Popover.Root>
-      <Popover.Trigger className="kc-service-status" title={view.hint}>
+    <Popover>
+      <PopoverTrigger className="kc-service-status" title={view.hint}>
         {/* 灯和旁边的字是同一句话；灯留给眼睛，不再单独带名字，否则按钮读成「已连接本机服务 已连接本机服务」。 */}
         <span aria-hidden="true" className="kc-service-led">
           <Led state={view.tone} label={view.label} />
         </span>
         <span>{view.label}</span>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={6}>
-          <Popover.Popup className="k-pop kc-service-pop" aria-label={t`本机服务`}>
-            {summary && summary.rows.length > 0 && (
-              <>
-                <div className="kc-service-pop-head">
-                  <Led state={summary.tone} label={summary.label} />
-                  <b>{t`连接`}</b>
-                </div>
-                <ul className="kc-service-pop-conns">
-                  {summary.rows.map((row) => (
-                    <li key={row.id}>
-                      <Popover.Close
-                        className="kc-service-pop-conn"
-                        onClick={() => onOpen(row.id)}
-                        aria-label={t`${row.name}：${row.text}，打开设置`}
-                      >
-                        <Led state={row.tone} label={row.text} />
-                        <span className="kc-service-pop-conn-name">{row.name}</span>
-                        <span className="kc-service-pop-conn-state" data-tone={row.tone}>
-                          {row.text}
-                        </span>
-                        {row.detail && <span className="kc-service-pop-conn-detail">{row.detail}</span>}
-                      </Popover.Close>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+      </PopoverTrigger>
+      <PopoverContent
+        variant="menu"
+        side="bottom"
+        align="end"
+        sideOffset={6}
+        className="kc-service-pop"
+        aria-label={t`本机服务`}
+      >
+        {summary && summary.rows.length > 0 && (
+          <>
             <div className="kc-service-pop-head">
-              <Led state={base.tone} label={base.label} />
-              <b>{t`本机服务`}</b>
+              <Led state={summary.tone} label={summary.label} />
+              <b>{t`连接`}</b>
             </div>
-            <dl className="kc-service-pop-rows">
-              {base.rows.map((row) => (
-                <div key={row.label}>
-                  <dt>{row.label}</dt>
-                  <dd data-tone={row.tone}>{row.value}</dd>
-                </div>
+            <ul className="kc-service-pop-conns">
+              {summary.rows.map((row) => (
+                <li key={row.id}>
+                  <PopoverClose
+                    className="kc-service-pop-conn"
+                    onClick={() => onOpen(row.id)}
+                    aria-label={t`${row.name}：${row.text}，打开设置`}
+                  >
+                    <Led state={row.tone} label={row.text} />
+                    <span className="kc-service-pop-conn-name">{row.name}</span>
+                    <span className="kc-service-pop-conn-state" data-tone={row.tone}>
+                      {row.text}
+                    </span>
+                    {row.detail && <span className="kc-service-pop-conn-detail">{row.detail}</span>}
+                  </PopoverClose>
+                </li>
               ))}
-            </dl>
-            {base.advice && (
-              <p className="kc-service-pop-advice" data-tone={base.tone} role="status">
-                {base.advice}
-              </p>
-            )}
-            <div className="kc-service-pop-foot">
-              {base.recheck && (
-                <Button size="sm" onClick={refresh}>
-                  <RefreshCw aria-hidden="true" />
-                  {t`重新检查`}
-                </Button>
-              )}
-              <Popover.Close className="k-btn sm" onClick={() => onOpen()}>
-                {t`管理连接…`}
-              </Popover.Close>
+            </ul>
+          </>
+        )}
+        <div className="kc-service-pop-head">
+          <Led state={base.tone} label={base.label} />
+          <b>{t`本机服务`}</b>
+        </div>
+        <dl className="kc-service-pop-rows">
+          {base.rows.map((row) => (
+            <div key={row.label}>
+              <dt>{row.label}</dt>
+              <dd data-tone={row.tone}>{row.value}</dd>
             </div>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+          ))}
+        </dl>
+        {base.advice && (
+          <p className="kc-service-pop-advice" data-tone={base.tone} role="status">
+            {base.advice}
+          </p>
+        )}
+        <div className="kc-service-pop-foot">
+          {base.recheck && (
+            <Button size="sm" onClick={refresh}>
+              <RefreshCw aria-hidden="true" />
+              {t`重新检查`}
+            </Button>
+          )}
+          <PopoverClose className={buttonClass({ size: 'sm' })} onClick={() => onOpen()}>
+            {t`管理连接…`}
+          </PopoverClose>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

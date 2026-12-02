@@ -6,6 +6,7 @@ import type { Order } from '@katanaview/ledger'
 import {
   ALL_ACCOUNTS,
   dragOutLeg,
+  idleOrders,
   idleTradePlan,
   orderLineId,
   orderLines,
@@ -17,7 +18,8 @@ import {
   POSITION_LINE,
   readOnlyOrderLineId,
 } from './trade-overlay'
-import { formatSignedMoney, type Trip } from '@katanaview/ledger'
+import { createLedger, createMemoryPort, formatSignedMoney, type Account, type Trip } from '@katanaview/ledger'
+import { BTC_PERP, T0 } from '@katanaview/ledger/testing'
 import { ordersOf, PERP, place, t, tradeEnv as env, tradesOf, disposeEnvs } from './trade-test-env'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -89,6 +91,9 @@ describe('委托线', () => {
     await settle()
     const [exit] = orderLines(ordersOf(ledger), PERP)
     expect(exit).toMatchObject({ title: '止盈', leg: 'takeProfit', protection: true, price: 120, body: '2' })
+    // 盈亏单位选「隐藏」：止盈止损线不写盈亏，退回数量
+    const [hidden] = orderLines(ordersOf(ledger), PERP, () => ({ text: '', tone: null }))
+    expect(hidden).toMatchObject({ title: '止盈', body: '2', bodyTone: null })
   })
 
   it('部分成交的委托数量写「已成交/总量」', () => {
@@ -126,6 +131,8 @@ describe('仓位线', () => {
     const short = positionLine({ qty: '-2', avgPrice: '100', pnl: pnl('+3.00 USDT', 'up') })!
     expect(short).toMatchObject({ title: '空 2', body: '+3.00 USDT', bodyTone: 'up' })
     expect(positionLine({ qty: '1', avgPrice: '100', pnl: null })).toMatchObject({ body: '—', bodyTone: null })
+    // 盈亏单位选「隐藏」：标签只留方向与数量
+    expect(positionLine({ qty: '3', avgPrice: '100', pnl: pnl('', null) })).toMatchObject({ title: '多 3', body: '' })
     expect(positionLine({ qty: '0', avgPrice: null, pnl: null })).toBeNull()
     expect(positionLine(null)).toBeNull()
   })
@@ -139,6 +146,12 @@ describe('仓位线', () => {
     ])
     expect(positionLine(held, { reverseButton: false, hasTakeProfit: true })!.chips).toEqual([
       { key: 'stopLoss', interactive: false },
+    ])
+    // 有拖出来的草稿（#1732 F6）：占位块换成能点的「确认」「放弃」
+    expect(positionLine(held, { draft: true })!.chips).toEqual([
+      { key: 'reverse', interactive: true },
+      { key: 'confirm', interactive: true },
+      { key: 'discard', interactive: true },
     ])
     expect(positionLine(held, { editable: false, id: 'trade:ro:a1' })).toMatchObject({
       id: 'trade:ro:a1',
@@ -377,6 +390,59 @@ describe('成交箭头', () => {
     expect(marker.text).toBe('买 3.000')
     expect(positionLine({ qty: '0.15306608', avgPrice: '100', pnl: null }, { qtyPlaces: 3 })!.title).toBe('多 0.153')
     expect(positionLine({ qty: '-2000', avgPrice: '100', pnl: null }, { qtyPlaces: 0 })!.title).toBe('空 2,000')
+  })
+})
+
+describe('平时图上只读委托线要的委托（#1275）', () => {
+  // 「功能不在就会失败」：idleOrders 不按状态查（换回查全部委托再交给 idleTradePlan 筛），它给出的就不止那一张挂单，这条立刻红。
+  it('台账里有 5001 条已成交委托，加上更早的一条挂单：那条挂单进了委托线计划，也画出了线', async () => {
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+    await ledger.ready
+    const writer = ledger.claimAdapter('venue')
+    const account = writer({
+      type: 'account.create',
+      name: '模拟盘',
+      currency: 'USDT',
+      source: 'sim',
+      external: { provider: 'venue', ref: 'sim-1' },
+    }) as { id: string }
+    expect(writer({ type: 'instrument.upsert', spec: BTC_PERP })).toMatchObject({ ok: true })
+    const base = { instrument: BTC_PERP.ref, type: 'limit', qty: '1' } as const
+    expect(
+      writer({
+        type: 'order.add',
+        account: account.id,
+        orders: [{ ...base, side: 'buy', price: '90', state: 'working', createdAt: T0 }],
+      }),
+    ).toMatchObject({ ok: true })
+    const filled = Array.from({ length: 5001 }, (_, index) => ({
+      ...base,
+      side: index % 2 === 0 ? 'buy' : 'sell',
+      price: '100',
+      state: 'filled',
+      filledQty: '1',
+      avgPrice: '100',
+      createdAt: T0 + 1000 + index,
+      endedAt: T0 + 1000 + index,
+    }))
+    expect(writer({ type: 'order.add', account: account.id, orders: filled as never })).toMatchObject({ ok: true })
+    expect(ledger.queryAll({ kind: 'orders', instrument: BTC_PERP.ref })).toHaveLength(5002)
+
+    const orders = idleOrders(ledger, BTC_PERP.ref)
+    expect(orders.map((order) => [order.state, order.price])).toEqual([['working', '90']])
+    const plan = idleTradePlan({
+      accounts: ledger.queryAll({ kind: 'accounts' }) as Account[],
+      orders,
+      trades: [],
+      trips: [],
+      instrument: BTC_PERP.ref,
+      account: ALL_ACCOUNTS,
+      showFills: false,
+      labels: false,
+      withOrders: true,
+      qtyPlaces: 0,
+    })
+    expect(plan.lines.map((line) => line.price)).toEqual([90])
   })
 })
 

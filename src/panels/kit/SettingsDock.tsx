@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { Menu } from '@base-ui/react/menu'
 import { ChevronDown, X } from 'lucide-react'
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { IconButton } from '../../ui/IconButton'
 import { MenuEntries } from './MenuEntries'
 import { SettingsContent } from './SettingsContent'
+import { SettingsFooter } from './SettingsFooter'
+import { SettingsRail } from './SettingsRail'
 import {
   DOCK_WIDTH_MAX,
   DOCK_WIDTH_MIN,
   PANEL_OBJECT,
   clampDockWidth,
-  fitTabs,
   locateSettings,
   settingsObjects,
-  type SettingsTab,
 } from './settings-model'
 import type { MenuEntry, PanelContext } from './types'
 
 // 设置栏（#352，替掉原来的模态设置窗）：停靠在面板右边，改动实时看得见。结构照 OpenMarket 设置栏（2026-10-17 读自它的截图）：
-// 顶上是标题（品种与周期），下面一行是对象下拉（面板本体或图上的某个指标，带 ⌄），再下面一排页签，页签放不下的整个收进右端的 ⌄ 菜单；
+// 顶上是标题（品种与周期），下面一行是对象下拉（面板本体或图上的某个指标，带 ⌄），下面左边一列竖排页签（#1832 起，取代原来的横排页签加 ⌄ 溢出菜单）；
 // 页里是分组小标题加「名称 + 灰字说明 · 控件」的行。开关状态、看哪一页、宽度都是面板状态（走 ctx.dispatch，跟 Agent 同一条通道）。
 
 /** 栏的外壳：mode 是并排还是浮在图上（由 DockLayout 按宽度定），宽度的拖动与键盘调整经 onWidth 交回 DockLayout。 */
@@ -75,19 +75,15 @@ export function SettingsDock({
           <h2 className="kc-dock-title">{heading}</h2>
           {objects.length > 1 ? (
             // 对象下拉（面板本体 / 图上的每个指标）：照 OpenMarket 设置栏标题下的「主图 ⌄」，有 ⌄、悬停有底色。
-            <Menu.Root modal={false}>
-              <Menu.Trigger className="kc-dock-object is-menu" aria-label={t`设置对象：${object.name}`}>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className="kc-dock-object is-menu" aria-label={t`设置对象：${object.name}`}>
                 <ObjectName object={object} />
                 <ChevronDown />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={2}>
-                  <Menu.Popup className="k-pop" aria-label={t`设置对象`}>
-                    <MenuEntries entries={objectEntries(objects, object.id, choose)} />
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.Root>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={t`设置对象`}>
+                <MenuEntries entries={objectEntries(objects, object.id, choose)} />
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <span className="kc-dock-object">
               <ObjectName object={object} />
@@ -98,14 +94,19 @@ export function SettingsDock({
           <X />
         </IconButton>
       </header>
-      {object.tabs.length > 0 && <Tabs uid={uid} tabs={object.tabs} current={tab?.id ?? null} onSelect={go} />}
-      <div
-        key={`${object.id}/${tab?.id ?? ''}`}
-        className="kc-dock-content"
-        {...(tab ? { role: 'tabpanel', id: `${uid}-panel`, 'aria-labelledby': `${uid}-tab-${tab.id}` } : {})}
-      >
-        <SettingsContent ctx={ctx} object={object} tab={tab} onTarget={go} />
+      <div className="kc-dock-body">
+        {object.tabs.length > 0 && (
+          <SettingsRail uid={uid} tabs={object.tabs} current={tab?.id ?? null} onSelect={go} />
+        )}
+        <div
+          key={`${object.id}/${tab?.id ?? ''}`}
+          className="kc-dock-content"
+          {...(tab ? { role: 'tabpanel', id: `${uid}-panel`, 'aria-labelledby': `${uid}-tab-${tab.id}` } : {})}
+        >
+          <SettingsContent ctx={ctx} object={object} tab={tab} onTarget={go} />
+        </div>
       </div>
+      <SettingsFooter ctx={ctx} object={object} tab={tab} />
     </aside>
   )
 }
@@ -146,130 +147,6 @@ const objectEntries = (
     icon: item.color ? <ObjectDot object={item} /> : undefined,
     onSelect: () => choose(item.id),
   }))
-
-/** 「全部页签」按钮占的宽度（含它前面的间距）：放不下页签时留给它。要跟 panel.css 里 .kc-dock-more 的宽度和 .kc-dock-tabs 的 gap 一致。 */
-const MORE_SPACE = 26 + 4
-
-function Tabs({
-  uid,
-  tabs,
-  current,
-  onSelect,
-}: {
-  uid: string
-  tabs: readonly SettingsTab[]
-  current: string | null
-  onSelect: (id: string) => void
-}) {
-  const { t } = useLingui()
-  const box = useRef<HTMLDivElement>(null)
-  const ghosts = useRef<HTMLDivElement>(null)
-  // 放得下的页签（下标）：放不下的整个收进 ⌄ 菜单，不画被切掉一半的页签；当前这个永远在里面。
-  const [shown, setShown] = useState<readonly number[]>(() => tabs.map((_, index) => index))
-  const currentIndex = tabs.findIndex((item) => item.id === current)
-  useLayoutEffect(() => {
-    const element = box.current
-    const row = ghosts.current
-    if (!element || !row) return
-    const measure = () => {
-      const style = getComputedStyle(element)
-      const room = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-      const next = fitTabs(
-        [...row.children].map((child) => child.getBoundingClientRect().width),
-        room,
-        parseFloat(getComputedStyle(row).columnGap) || 0,
-        currentIndex,
-        MORE_SPACE,
-      )
-      setShown((previous) =>
-        previous.length === next.length && previous.every((value, index) => value === next[index]) ? previous : next,
-      )
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    observer.observe(row)
-    // 字体换上之后文字宽度才是真的。
-    void document.fonts?.ready.then(measure)
-    return () => observer.disconnect()
-  }, [tabs, currentIndex])
-
-  // 页签的键盘：左右换页签（跟着选中，WAI-ARIA 的自动激活），Home / End 到头尾；收起来的也在循环里，选中后会换进来。
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const next =
-      event.key === 'ArrowRight'
-        ? (currentIndex + 1) % tabs.length
-        : event.key === 'ArrowLeft'
-          ? (currentIndex - 1 + tabs.length) % tabs.length
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? tabs.length - 1
-              : -1
-    if (next < 0) return
-    event.preventDefault()
-    onSelect(tabs[next].id)
-    requestAnimationFrame(() => document.getElementById(`${uid}-tab-${tabs[next].id}`)?.focus())
-  }
-
-  return (
-    <div ref={box} className="kc-dock-tabs">
-      <div role="tablist" aria-label={t`设置页签`} className="kc-dock-tablist" onKeyDown={onKeyDown}>
-        {shown.map((index) => {
-          const item = tabs[index]
-          return (
-            <button
-              key={item.id}
-              id={`${uid}-tab-${item.id}`}
-              type="button"
-              role="tab"
-              aria-selected={item.id === current}
-              aria-controls={`${uid}-panel`}
-              tabIndex={item.id === current ? 0 : -1}
-              className="kc-dock-tab"
-              onClick={() => onSelect(item.id)}
-            >
-              {item.name}
-            </button>
-          )
-        })}
-      </div>
-      {/* 量宽度用的影子：跟页签同样的字，不可见、不可点、不进无障碍树。 */}
-      <div ref={ghosts} className="kc-dock-ghosts" aria-hidden>
-        {tabs.map((item) => (
-          <span key={item.id} className="kc-dock-ghost">
-            {item.name}
-          </span>
-        ))}
-      </div>
-      {shown.length < tabs.length && (
-        <Menu.Root modal={false}>
-          <Menu.Trigger
-            className="kc-dock-more"
-            aria-label={t`全部页签`}
-            title={t({ message: `全部页签`, context: 'tooltip' })}
-          >
-            <ChevronDown />
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={2}>
-              <Menu.Popup className="k-pop" aria-label={t`全部页签`}>
-                <MenuEntries
-                  entries={tabs.map((item): MenuEntry => ({
-                    type: 'item',
-                    label: item.name,
-                    checked: item.id === current,
-                    onSelect: () => onSelect(item.id),
-                  }))}
-                />
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
-      )}
-    </div>
-  )
-}
 
 /** 栏左边缘的拖动条：左右拖调宽（向左变宽）；键盘上 ←→ 每次 16px。 */
 function Grip({ width, onWidth }: { width: number; onWidth: (width: number, final: boolean) => void }) {

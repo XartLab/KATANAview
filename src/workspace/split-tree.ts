@@ -1,25 +1,36 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { clampSplitRatio } from '@katana-ui/react'
+import { splitterTuning } from '../styles/motion'
 export type SplitNode =
   | { kind: 'pane'; instanceId: string }
   | { kind: 'split'; axis: 'row' | 'column'; ratio: number; defaultRatio: number; children: [SplitNode, SplitNode] }
 
 const pane = (instanceId: string): SplitNode => ({ kind: 'pane', instanceId })
-const split = (axis: 'row' | 'column', first: SplitNode, second: SplitNode, ratio = 0.5): SplitNode => ({
+const split = (
+  axis: 'row' | 'column',
+  first: SplitNode,
+  second: SplitNode,
+  ratio = 0.5,
+  defaultRatio = ratio,
+): SplitNode => ({
   kind: 'split',
   axis,
   ratio,
-  defaultRatio: ratio,
+  defaultRatio,
   children: [first, second],
 })
 
 /**
- * 首屏默认工作区的分割（行情首屏，决策记录 2026-10-30）：左 62 右 38，图表占左边整列；右列上下分，上面自选、下面一格放页签（盘口深度等），
- * 高度约 0.32:0.68（下面要放得下盘口梯）。比例是我们按 1600×900 窗口摊出来的，不是从参照产品量的；待用户验收后调。
- * ids 依次是：图表、自选、页签那一格。
+ * 首屏默认工作区的分割（行情首屏，决策记录 2026-10-30；#1730 在自选与页签之间加了品种详情）：左 62 右 38，图表占左边整列；
+ * 右列自上而下三格：自选、品种详情、一格放页签（盘口深度等），高度约 0.26 : 0.38 : 0.36。
+ * 照 TradingView 右栏 Watchlist 上、详情在下（2026-11-10 读自 cn.tradingview.com），详情要放得下品种头、现价、成交量条和绩效格（约 300 像素，
+ * 矮了面板自己滚）；页签那一格比原来的 0.68 让出 0.32。比例是我们按 1600×900 窗口摊出来的，不是从参照产品量的；待用户验收后调。
+ * ids 依次是：图表、自选、品种详情、页签那一格。
  */
-export function createMarketHomeTree(ids: readonly [string, string, string]): SplitNode {
-  const [chart, watchlist, tabs] = ids.map(pane) as [SplitNode, SplitNode, SplitNode]
-  return split('row', chart, split('column', watchlist, tabs, 0.32), 0.62)
+export function createMarketHomeTree(ids: readonly [string, string, string, string]): SplitNode {
+  const [chart, watchlist, details, tabs] = ids.map(pane) as [SplitNode, SplitNode, SplitNode, SplitNode]
+  // 第二刀分的是自选以下的 0.74：详情占其中 0.514（≈ 0.38 / 0.74）。
+  return split('row', chart, split('column', watchlist, split('column', details, tabs, 0.514), 0.26), 0.62)
 }
 
 /**
@@ -178,6 +189,42 @@ export function splitCells(node: SplitNode, rect: CellRect = { x: 0, y: 0, width
   ]
 }
 
+/** 一棵子树沿 axis 方向至少要多宽 / 高（像素）：窗格取分隔线拖动用的最小宽高，同方向的分割相加再加缝。WorkspaceCanvas 的夹取与拖放预览共用。 */
+export function minimumSpan(node: SplitNode, axis: 'row' | 'column', gap: number = splitterTuning.gapPx): number {
+  if (node.kind === 'pane') return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
+  const first = minimumSpan(node.children[0], axis, gap)
+  const second = minimumSpan(node.children[1], axis, gap)
+  return node.axis === axis ? first + second + gap : Math.max(first, second)
+}
+
+/**
+ * 分格树摊在一块像素矩形里时每个窗格占的矩形（窗格 id → 矩形）：跟 WorkspaceCanvas 的 grid 一样，两个孩子之间隔 gap 像素，
+ * 余下的宽 / 高按 ratio 分，并且像画布那样用 clampSplitRatio 夹在两边的最小尺寸之间。拖面板时拿它算「松手后面板会占多大」。
+ */
+export function splitRects(node: SplitNode, rect: CellRect, gap: number): Map<string, CellRect> {
+  if (node.kind === 'pane') return new Map([[node.instanceId, rect]])
+  const { x, y, width, height } = rect
+  const [first, second] = node.children
+  const row = node.axis === 'row'
+  const extent = Math.max(0, (row ? width : height) - gap)
+  const ratio = clampSplitRatio(
+    node.ratio,
+    extent,
+    minimumSpan(first, node.axis, gap),
+    minimumSpan(second, node.axis, gap),
+  )
+  const head = extent * ratio
+  const tail = extent - head
+  return new Map([
+    ...splitRects(first, row ? { x, y, width: head, height } : { x, y, width, height: head }, gap),
+    ...splitRects(
+      second,
+      row ? { x: x + head + gap, y, width: tail, height } : { x, y: y + head + gap, width, height: tail },
+      gap,
+    ),
+  ])
+}
+
 /** 窗格按阅读顺序（树的先序：左 / 上的在前）。 */
 export function splitLeaves(node: SplitNode): string[] {
   return node.kind === 'pane' ? [node.instanceId] : [...splitLeaves(node.children[0]), ...splitLeaves(node.children[1])]
@@ -207,57 +254,188 @@ export function swapSplitLeaves(node: SplitNode, firstId: string, secondId: stri
   return swap(node)
 }
 
+/** 格子的四个方向（移到、合并用）。左右跨的是横向分割（row），上下跨的是纵向分割（column）。 */
+export type PaneDirection = 'left' | 'right' | 'up' | 'down'
+export const PANE_DIRECTIONS: readonly PaneDirection[] = ['left', 'right', 'up', 'down']
+/** 四个方向各算一次。 */
+export const byDirection = <T>(of: (direction: PaneDirection) => T): Record<PaneDirection, T> => ({
+  left: of('left'),
+  right: of('right'),
+  up: of('up'),
+  down: of('down'),
+})
+const axisOf = (direction: PaneDirection): 'row' | 'column' =>
+  direction === 'left' || direction === 'right' ? 'row' : 'column'
+/** 往右 / 下是往分割的第二个孩子那边。 */
+const forward = (direction: PaneDirection) => direction === 'right' || direction === 'down'
+
+/** 分格树里一个孩子在单位正方形里占的矩形（按 ratio，不算缝）。 */
+const childRect = (node: Extract<SplitNode, { kind: 'split' }>, rect: CellRect, index: 0 | 1): CellRect => {
+  const row = node.axis === 'row'
+  const head = (row ? rect.width : rect.height) * node.ratio
+  if (row) return index === 0 ? { ...rect, width: head } : { ...rect, x: rect.x + head, width: rect.width - head }
+  return index === 0 ? { ...rect, height: head } : { ...rect, y: rect.y + head, height: rect.height - head }
+}
+
 /**
- * 窗格在版面里水平方向上紧挨着的邻居（没有返回 null）：从该窗格往上找第一个横向分割（row），它在右半就往左找、在左半就往右找，
- * 取对面那一半里紧贴分割线的窗格（再遇到横向分割取靠近的一侧，遇到纵向分割取上面那个）。「移到左 / 右」就是跟这个邻居换位。
+ * 窗格在版面里某个方向上紧挨着的邻居（没有返回 null）：从该窗格往上找第一个跨这个方向的分割（左右找 row、上下找 column），
+ * 它在后半就往前找、在前半就往后找，取对面那一半里紧贴分割线的窗格：再遇到同向分割取靠近的一侧；遇到另一向的分割，取跟这一格的
+ * 左 / 上边对齐的那一侧（2×2 里右上那格往下是右下，不是左下；默认版面的图表往右仍是右列最上面的自选）。
+ * 「移到左 / 右 / 上 / 下」就是跟这个邻居换位。
  */
-export function horizontalNeighbour(node: SplitNode, paneId: string, direction: 'left' | 'right'): string | null {
+export function paneNeighbour(node: SplitNode, paneId: string, direction: PaneDirection): string | null {
+  const axis = axisOf(direction)
+  const ahead = forward(direction)
+  const unit: CellRect = { x: 0, y: 0, width: 1, height: 1 }
   const hasPane = (current: SplitNode): boolean =>
     current.kind === 'pane'
       ? current.instanceId === paneId
       : hasPane(current.children[0]) || hasPane(current.children[1])
-  const nearest = (current: SplitNode): string => {
+  const rectOf = (current: SplitNode, rect: CellRect): CellRect | null => {
+    if (current.kind === 'pane') return current.instanceId === paneId ? rect : null
+    return (
+      rectOf(current.children[0], childRect(current, rect, 0)) ??
+      rectOf(current.children[1], childRect(current, rect, 1))
+    )
+  }
+  const own = rectOf(node, unit)
+  if (!own) return null
+  // 另一向上这一格从哪儿起（左右移看上边，上下移看左边）。
+  const start = axis === 'row' ? own.y : own.x
+  const nearest = (current: SplitNode, rect: CellRect): string => {
     if (current.kind === 'pane') return current.instanceId
-    // 横向分割：要左边的邻居就取这块里最右的一格，反之取最左的；纵向分割：取上面那个。
-    const pick = current.axis === 'row' ? (direction === 'left' ? 1 : 0) : 0
-    return nearest(current.children[pick])
+    if (current.axis === axis) {
+      // 同向分割：往后找就取这块里最前的一格，往前找取最后的。
+      const pick = ahead ? 0 : 1
+      return nearest(current.children[pick], childRect(current, rect, pick))
+    }
+    const second = childRect(current, rect, 1)
+    const pick = start >= (axis === 'row' ? second.y : second.x) - 1e-9 ? 1 : 0
+    return nearest(current.children[pick], pick === 1 ? second : childRect(current, rect, 0))
   }
   let found: string | null = null
-  const walk = (current: SplitNode): boolean => {
+  const walk = (current: SplitNode, rect: CellRect): boolean => {
     if (current.kind === 'pane') return current.instanceId === paneId
     const [first, second] = current.children
     const inFirst = hasPane(first)
     const inSecond = !inFirst && hasPane(second)
     if (!inFirst && !inSecond) return false
     // 先让更深的分割有机会认领：只有下面没有合适邻居时才轮到这一层。
-    walk(inFirst ? first : second)
-    if (found === null && current.axis === 'row') {
-      if (direction === 'right' && inFirst) found = nearest(second)
-      if (direction === 'left' && inSecond) found = nearest(first)
+    walk(inFirst ? first : second, childRect(current, rect, inFirst ? 0 : 1))
+    if (found === null && current.axis === axis) {
+      if (ahead && inFirst) found = nearest(second, childRect(current, rect, 1))
+      if (!ahead && inSecond) found = nearest(first, childRect(current, rect, 0))
     }
     return true
   }
-  walk(node)
+  walk(node, unit)
   return found
 }
 
-export function snapSplitRatio(ratio: number, span: number, thresholdPx: number): number {
-  if (!Number.isFinite(ratio) || !Number.isFinite(span) || span <= 0 || thresholdPx <= 0) return ratio
-  return [1 / 3, 0.5, 2 / 3].find((point) => Math.abs(point - ratio) * span <= thresholdPx) ?? ratio
-}
+/** 沿合并方向摊开的一段：extent 是现在的长度，fallback 是各分割都在默认位置时的长度。 */
+type Segment = { node: SplitNode; extent: number; fallback: number }
 
 /**
- * 把分隔比例夹在两边最小尺寸之间。两边的最小尺寸加起来都放不下时，按两边最小尺寸的比例分（两边一样就是对半）：
- * 一律对半的话，多图预设那种向一边嵌套的树（9 列 = 1 列 | 剩下 8 列）会一层层减半，最后几张图几乎看不见。
+ * 合并相邻的两格（照 Blender 的 Join Areas：从一块拖进相邻的一块，两块并成一块，2026-11-23 读自 Blender 5.3 手册
+ * Interface › Window System › Areas）：paneId 这一格吞掉 direction 那边紧挨着、跟它共用一整条边的那一格，占下两格加起来的地方。
+ * 手册没写两块要不要一样宽 / 高；我们要求共用一整条边，因为合出来要还是一个矩形格子（分格树里只有矩形）。共用不了整条边
+ * （对面那块再按另一向分过、或这一格只占分割线一侧的一部分）就是 null，不合。返回新树与被吞掉的窗格 id。
+ * 做法：找到两格之间那条分割线所在的分割（往上只经过同向的分割）；它两边沿这个方向摊成一串（只摊通往两格的那条同向链，
+ * 链外的子树整块不动），两格并成一段，再按原来的长度重新串成同向的分割。别的格子摊在画布上的长度不变。
  */
-export function clampSplitRatio(ratio: number, span: number, firstMinimum: number, secondMinimum: number): number {
-  if (!Number.isFinite(ratio) || !Number.isFinite(span) || span <= 0) return 0.5
-  if (span < firstMinimum + secondMinimum)
-    return firstMinimum + secondMinimum > 0 ? firstMinimum / (firstMinimum + secondMinimum) : 0.5
-  const minimum = firstMinimum / span
-  const maximum = 1 - secondMinimum / span
-  return Math.max(minimum, Math.min(maximum, ratio))
+export function mergeSplitLeaf(
+  node: SplitNode,
+  paneId: string,
+  direction: PaneDirection,
+): { tree: SplitNode; removed: string } | null {
+  const axis = axisOf(direction)
+  const ahead = forward(direction)
+  // 从根走到这一格：每一步记下经过的分割和走的是第几个孩子。
+  const path: { split: Extract<SplitNode, { kind: 'split' }>; index: 0 | 1 }[] = []
+  const find = (current: SplitNode): boolean => {
+    if (current.kind === 'pane') return current.instanceId === paneId
+    for (const index of [0, 1] as const) {
+      path.push({ split: current, index })
+      if (find(current.children[index])) return true
+      path.pop()
+    }
+    return false
+  }
+  if (!find(node)) return null
+  // 往上找分割线：经过的分割都得是同向的（另一向的分割说明这一格只占那条边的一部分），并且这一格在线的这一侧。
+  let at = path.length - 1
+  while (at >= 0) {
+    const { split, index } = path[at]
+    if (split.axis !== axis) return null
+    if (index === (ahead ? 0 : 1)) break
+    at -= 1
+  }
+  if (at < 0) return null
+  const divider = path[at].split
+  // 对面那块往线这边走，只经过同向的分割，走到的那一格就是要吞的。
+  let other = divider.children[ahead ? 1 : 0]
+  while (other.kind === 'split') {
+    if (other.axis !== axis) return null
+    other = other.children[ahead ? 0 : 1]
+  }
+  const removed = other.instanceId
+
+  // 一块沿 axis 摊成几段：往线那头（toward：0 是第一个孩子那头）一路走到底，链外的孩子整块成一段。
+  // 每段同时按 ratio 和 defaultRatio 各摊一次：重新串起来的分割也带回「双击分割线回到默认」的那个位置（PR #2298 审查：重建的节点原来丢了 defaultRatio）。
+  const chain = (start: SplitNode, extent: number, fallback: number, toward: 0 | 1): Segment[] => {
+    const away: Segment[] = []
+    let current = start
+    let length = extent
+    let base = fallback
+    const cut = (total: number, ratio: number) => {
+      const head = total * ratio
+      return toward === 0 ? [head, total - head] : [total - head, head]
+    }
+    while (current.kind === 'split') {
+      const [near, far] = cut(length, current.ratio)
+      const [nearBase, farBase] = cut(base, current.defaultRatio)
+      away.push({ node: current.children[toward === 0 ? 1 : 0], extent: far, fallback: farBase })
+      current = current.children[toward]
+      length = near
+      base = nearBase
+    }
+    // 线那头的那一格放最后，其余按离线从远到近。
+    return [...away, { node: current, extent: length, fallback: base }]
+  }
+  const before = chain(divider.children[0], divider.ratio, divider.defaultRatio, 1)
+  const after = chain(divider.children[1], 1 - divider.ratio, 1 - divider.defaultRatio, 0).reverse()
+  const last = before[before.length - 1]
+  const joined: Segment = {
+    node: pane(paneId),
+    extent: last.extent + after[0].extent,
+    fallback: last.fallback + after[0].fallback,
+  }
+  const segments = [...before.slice(0, -1), joined, ...after.slice(1)]
+  const round = (value: number) => Math.round(value * 1000) / 1000
+  const build = (items: readonly Segment[]): SplitNode => {
+    if (items.length === 1) return items[0].node
+    const total = items.reduce((sum, item) => sum + item.extent, 0)
+    const totalBase = items.reduce((sum, item) => sum + item.fallback, 0)
+    return split(
+      axis,
+      items[0].node,
+      build(items.slice(1)),
+      round(items[0].extent / total),
+      round(items[0].fallback / totalBase),
+    )
+  }
+  const rebuilt = build(segments)
+  const replace = (current: SplitNode): SplitNode =>
+    current === divider
+      ? rebuilt
+      : current.kind === 'pane'
+        ? current
+        : { ...current, children: [replace(current.children[0]), replace(current.children[1])] }
+  return { tree: replace(node), removed }
 }
+
+// 夹取的实现在组件库的 Splitter（#1901）；工作区的代码与测试仍从这里取。
+export { clampSplitRatio }
 
 export function replaceSplitRatio(node: SplitNode, path: number[], ratio: number): SplitNode {
   if (node.kind !== 'split') return node
@@ -297,6 +475,20 @@ export function addSplitLeaf(
     return second === current.children[1] ? current : { ...current, children: [current.children[0], second] }
   }
   return insert(node)
+}
+
+/**
+ * 在整棵树的外面再分一刀：原来的整棵树占 1 - ratio，新窗格占 ratio（沿 axis 排在后面）。
+ * 跟 addSplitLeaf 不同，它不是切某一格，而是切出一整条放在整个工作区的边上，新窗格因此总有工作区一边的全长。
+ */
+export function addRootSplitLeaf(
+  node: SplitNode,
+  instanceId: string,
+  axis: 'row' | 'column',
+  newShare: number,
+): SplitNode {
+  const ratio = 1 - newShare
+  return split(axis, node, pane(instanceId), ratio, ratio)
 }
 
 function removeLeaf(node: SplitNode, instanceId: string): SplitNode | null {

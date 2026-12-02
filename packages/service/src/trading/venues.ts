@@ -8,14 +8,10 @@
 
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { RawPrint, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
-import { closedBars } from '@katanaview/market'
-import {
-  replayTradesGap,
-  type ReplayRegistry,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { closedBars } from '@katanaview/market/history-replay'
+import { replayTradesGap, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
+import { type ServedSource } from '@katanaview/market/wire/source'
 
 /** 交易模块需要范围里的哪几样（SourceScope 的子集；这里不引 sources.ts，免得循环）。 */
 export type ReplayScope = {
@@ -32,7 +28,11 @@ export type ReplayScope = {
 const venueOf = (ref: string): string => ref.slice(ref.lastIndexOf('.') + 1)
 
 /** 允许的数据源里哪一个管这个品种的场所：按数据源的能力声明（venues）找，品种 id 里没有数据源。 */
-const sourceOf = (scope: Pick<ReplayScope, 'sources'>, allowed: readonly string[], ref: string): string | undefined =>
+export const sourceOf = (
+  scope: Pick<ReplayScope, 'sources'>,
+  allowed: readonly string[],
+  ref: string,
+): string | undefined =>
   allowed.find((id) =>
     scope.sources
       .list()
@@ -49,7 +49,7 @@ type TradeLike = {
   before?: { bid: number; ask: number }
 }
 
-const toRaw = (trade: TradeLike): RawPrint => ({
+export const toRaw = (trade: TradeLike): RawPrint => ({
   id: trade.id,
   time: trade.time,
   price: trade.price,

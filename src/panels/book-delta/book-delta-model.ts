@@ -5,7 +5,7 @@ import { msg } from '@lingui/core/macro'
 import { formatHourMinute } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
 import { groupSide } from '../kit/grouping'
-import { formatQuantity, type QuantityUnits } from '../kit/quantity-format'
+import { formatQuantity, type QuantityUnits } from '@katana-ui/react/quant/format'
 
 // 订单簿 Delta（OpenMarket Order Book Delta）的模型：一段时间里每个价位的挂单是多了还是少了。
 // 功能读自 OpenMarket 用户指南，版式与直方图读自指南里的演示视频（2026-10-08，逐帧看的）。
@@ -168,7 +168,7 @@ export function histogram(snapshots: readonly (Book | null)[], now: Book | null,
   return snapshots.map((snapshot, i) => levelChange(snapshot, i + 1 < snapshots.length ? snapshots[i + 1] : now, index))
 }
 
-/** 变化量的写法：照 OpenMarket 带正负号（+140.07 / -89.83），数字本身跟其他面板的数量一样写（kit/quantity-format.ts）。 */
+/** 变化量的写法：照 OpenMarket 带正负号（+140.07 / -89.83），数字本身跟其他面板的数量一样写（@katana-ui/react/quant/format）。 */
 export const formatChange = (value: number, units: QuantityUnits) =>
   `${value > 0 ? '+' : ''}${formatQuantity(value, units)}`
 

@@ -5,12 +5,11 @@ import type { A2uiErrorPayload, SurfaceModel } from '@a2ui/web_core/v0_9'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import '../styles/analysis.css'
-import { Segmented } from '../ui/Segmented'
 import { wireCites } from './cite-wiring'
 import { checkDefinition, type AnalysisDefinition } from './definition'
-import { createFetchRegistry } from './fetching'
+import { createFetchRegistry, type FetchRegistry, type FetchSummary } from './fetching'
 import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { RawDataView } from './RawDataView'
@@ -26,7 +25,7 @@ import { renderProblem } from '../i18n/problem'
 //   绑在别的路径上的函数不重跑。
 // - 来源角标（cite: true）由 wireCites 接到值里的 field 调用上：来源跟值同一次算出，写在数据模型的 /cite 下，组件按路径读。
 // 定义先在这里过 checkDefinition：目录外的组件、不存在的子组件、网址都挡在渲染之前，整份不画、列出原因。
-// 右上角「视图 / 原数」（决策记录 0037，#660）：每个 surface 一份原数记录（raw-log.ts），取数的平台函数往里记上游原样给的值；
+// 「视图 / 原数」（决策记录 0037，#660；切换钮在面板工具条上，mode 由面板传进来）：每个 surface 一份原数记录（raw-log.ts），取数的平台函数往里记上游原样给的值；
 // 切到原数时视图留着不卸（只藏起来），切回来画面不变、函数也不重跑。
 
 let nextSurface = 0
@@ -65,12 +64,16 @@ export function mergeParams(
   return out
 }
 
+const noSubscribe = () => () => {}
+
 export function AnalysisSurface({
   definition,
   env,
   data,
   params = {},
   onParams,
+  mode = 'view',
+  onFetch,
 }: {
   definition: AnalysisDefinition
   env: AnalysisEnv
@@ -79,6 +82,13 @@ export function AnalysisSurface({
   params?: Readonly<Record<string, unknown>>
   /** 用户改了输入控件：整份 /params 的新值，面板存起来。 */
   onParams?: (params: Record<string, unknown>) => void
+  /** 看算好的视图，还是看取到的原数（决策记录 0037，#660）。切换在面板工具条上（#782：不占正文的一行）。 */
+  mode?: 'view' | 'raw'
+  /**
+   * 这张 surface 的取数状况（fetching.ts 的 summary）变了就报一声；卸载时报 null。
+   * 看板的格子用它分「在取 / 超时 / 返回为空 / 报错」，整格没数时换成一块铭牌（#1801）。
+   */
+  onFetch?: (summary: FetchSummary | null) => void
 }) {
   const check = useMemo(() => checkDefinition(definition), [definition])
   /** 建好的 surface（建不出来时 surface 是 null，报错照样记在这个 id 上）。 */
@@ -87,8 +97,8 @@ export function AnalysisSurface({
     processor: MessageProcessor<ReactComponentImplementation>
     surface: Surface | null
     log: RawLog
+    fetching: FetchRegistry
   } | null>(null)
-  const [mode, setMode] = useState<'view' | 'raw'>('view')
   const { t, i18n } = useLingui()
   /** 处理器报的错，记在是哪个 surface 的：换了 surface，旧的错不再显示。 */
   const [reported, setReported] = useState<{ id: string; errors: readonly ErrorReport[] } | null>(null)
@@ -102,9 +112,10 @@ export function AnalysisSurface({
   useEffect(() => {
     if (!check.ok) return
     const log = createRawLog()
+    // 「在取什么」的登记表一个 surface 一张（#1234）：query 登记、表格的加载态读，surface 重建时跟着丢。
+    const fetching = createFetchRegistry()
     const processor = new MessageProcessor<ReactComponentImplementation>(
-      // 「在取什么」的登记表一个 surface 一张（#1234）：query 登记、表格的加载态读，surface 重建时跟着丢。
-      [createKatanaCatalog({ ...env, record: log.record, fetching: createFetchRegistry() })],
+      [createKatanaCatalog({ ...env, record: log.record, fetching })],
       undefined,
       {
         version: '1.0',
@@ -157,7 +168,7 @@ export function AnalysisSurface({
     })
     // surface 是处理器（外部系统）建出来的，建的时候平台函数就开始取数、订阅，不能挪到渲染里；建完放进 state 才画得出来。
     // oxlint-disable-next-line react/set-state-in-effect
-    setLive({ id, processor, surface, log })
+    setLive({ id, processor, surface, log, fetching })
     return () => {
       subscription?.unsubscribe()
       paramsSubscription?.unsubscribe()
@@ -184,6 +195,13 @@ export function AnalysisSurface({
 
   // 定义没过检查：不画，列出原因（旧的 surface 已在 effect 的清理里删掉）。
   const current = check.ok ? live : null
+  const registry = current?.fetching
+  const summary = useSyncExternalStore(registry ? registry.subscribe : noSubscribe, () =>
+    registry ? registry.summary() : null,
+  )
+  const reportFetch = useEffectEvent((next: FetchSummary | null) => onFetch?.(next))
+  useEffect(() => reportFetch(summary), [summary])
+  useEffect(() => () => reportFetch(null), [])
   const errors: readonly (string | ErrorReport)[] = !check.ok
     ? check.problems.map((problem) => renderProblem(problem, i18n))
     : reported && reported.id === current?.id
@@ -192,20 +210,6 @@ export function AnalysisSurface({
 
   return (
     <div className="kc-an">
-      {current?.surface && (
-        <div className="kc-an-bar">
-          <Segmented
-            size="sm"
-            label={t`显示`}
-            value={mode}
-            options={[
-              ['view', t`视图`],
-              ['raw', t`原数`],
-            ]}
-            onValue={(next) => setMode(next === 'raw' ? 'raw' : 'view')}
-          />
-        </div>
-      )}
       {current?.surface && (
         <div className="kc-an-view" hidden={mode === 'raw'}>
           <A2uiSurface surface={current.surface} />

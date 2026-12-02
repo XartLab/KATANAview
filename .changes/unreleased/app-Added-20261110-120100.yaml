@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Take-profit and stop-loss prices in the Positions table.** Two new columns, Take profit and Stop loss, sit right after Unrealized P&L and show the protective orders resting on each position, formatted to the instrument's price precision. A position with no protective order shows a dash, and so do manual and imported accounts, which do not have protective orders. Group rows show a dash too; expand them to see each position."
+time: 2026-11-10T12:01:00Z

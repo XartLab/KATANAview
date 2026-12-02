@@ -16,8 +16,8 @@ msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}, size {amount}"
 
 #: src/panels/tape/TapeBody.tsx
-msgid "{rate} 笔/秒"
-msgstr "{rate} trades/s"
+msgid "{rate} 笔/秒 · {speedSeconds} 秒滚动"
+msgstr "{rate} trades/s · {speedSeconds} s rolling"
 
 #. placeholder {0}: hotkeyText('tape.clear')
 #: src/panels/tape/TapeBody.tsx
@@ -28,6 +28,11 @@ msgstr "{symbol} trade tape: {0} to clear, right-click for menu"
 msgctxt "tooltip"
 msgid "「单笔高亮」范围里的成交那一行的底色；留空用主题的 POC 色"
 msgstr "Background of rows for trades inside the \"Highlight single trades\" range; leave empty to use the theme's POC color"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "+/-：价格连续涨（跌）的第几笔，不变时沿用上一笔；超过 5 笔写成 +6 这样"
+msgstr "+/-: how many trades in a row the price has risen (fallen); an unchanged price keeps the previous count; more than 5 shows as +6"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
@@ -59,6 +64,10 @@ msgstr "Unknown layer"
 msgid "不限金额"
 msgstr "Any amount"
 
+#: src/panels/tape/StrengthBar.tsx
+msgid "主动买 {percent}%"
+msgstr "Aggressive buys {percent}%"
+
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
 msgid "主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤（ATAS 的 Level 1 Filters）"
@@ -89,10 +98,6 @@ msgstr "Price and strength bar of aggressive sells; leave empty to use the theme
 msgid "买"
 msgstr "Buy"
 
-#: src/panels/tape/StrengthBar.tsx
-msgid "买 {percent}%"
-msgstr "Buy {percent}%"
-
 #: src/panels/tape/spec.tsx
 #: src/panels/tape/TapeBody.tsx
 msgid "买一"
@@ -103,10 +108,15 @@ msgctxt "tooltip"
 msgid "买一、卖一、挂单量列用成交前的（ATAS 的 Show Previous Level 1 Data）；默认是成交后的"
 msgstr "The Bid, Ask and resting-size columns use the values before the trade (ATAS Show Previous Level 1 Data); the default is after the trade"
 
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "买一：成交时的买一价（设置里可改用成交前的）"
+msgstr "Bid: best bid price at the time of the trade (settings can switch to the one before the trade)"
+
 #: src/panels/tape/StrengthBar.tsx
 msgctxt "tooltip"
-msgid "买方强弱：主动买占 {percent}%（按设置里的半衰期衰减）"
-msgstr "Buyer strength: aggressive buys are {percent}% (decayed by the half-life in settings)"
+msgid "买方强弱：主动买量 ÷（主动买量 + 主动卖量）= {percent}%。按成交量算，不是笔数；方向不明的成交不算。统计窗口是半衰期 {halfLifeSeconds} 秒的指数衰减，越新的成交权重越大，设置 › 速率与强弱里改"
+msgstr "Buyer strength: aggressive buy volume ÷ (aggressive buy + aggressive sell volume) = {percent}%. Counted by volume, not trade count; trades with unknown side are ignored. The window is an exponential decay with a {halfLifeSeconds} s half-life, so newer trades weigh more; change it in Settings › Rate and strength"
 
 #: src/panels/tape/spec.tsx
 msgid "价差内"
@@ -119,6 +129,11 @@ msgstr "Outside spread"
 #: src/panels/tape/spec.tsx
 msgid "价格"
 msgstr "Price"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "价格：这一笔成交的价格，按主动方向上色（买、卖）；打在价差内或扫穿买一卖一的价格另用「价差内」「价差外」色"
+msgstr "Price: price of the trade, colored by aggressor side (buy, sell); trades inside the spread or sweeping the best bid or ask use the Inside Spread / Outside Spread colors"
 
 #: src/panels/tape/spec.tsx
 msgid "全部"
@@ -167,6 +182,11 @@ msgstr "Sell"
 msgid "卖一"
 msgstr "Ask"
 
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "卖一：成交时的卖一价（设置里可改用成交前的）"
+msgstr "Ask: best ask price at the time of the trade (settings can switch to the one before the trade)"
+
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
 msgid "只显示金额不低于这个数的成交；「鲸鱼」预设是 $200K"
@@ -181,10 +201,6 @@ msgstr "Consecutive trades in the same millisecond and direction are merged into
 msgid "启用这条提醒"
 msgstr "Enable this alert"
 
-#: src/panels/tape/TapeBody.tsx
-msgid "复制面板"
-msgstr "Clone panel"
-
 #: src/panels/tape/spec.tsx
 msgid "币"
 msgstr "Coin"
@@ -192,6 +208,11 @@ msgstr "Coin"
 #: src/panels/tape/spec.tsx
 msgid "平均量"
 msgstr "Avg size"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "平均量：合成的这一笔里每一笔平均多大。{same}"
+msgstr "Average size: the average size of each trade merged into this row. {same}"
 
 #: src/panels/tape/spec.tsx
 msgid "强度条"
@@ -215,6 +236,21 @@ msgctxt "tooltip"
 msgid "成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有订单簿时不显示"
 msgstr "Pins two rows at the top of the tape: the current Ask and Bid price and size, colored like the buy and sell colors (ATAS Current Best Bid / Best Ask); hidden when the data source has no order book"
 
+#: src/panels/tape/TapeBody.tsx
+msgctxt "tooltip"
+msgid "成交速率：最近 {speedSeconds} 秒的成交笔数 ÷ 秒数，滚动窗口，设置 › 速率与强弱里改。清空后不满一个窗口时按实际过去的时间算（至少 1 秒）"
+msgstr "Trade rate: trades in the last {speedSeconds} s ÷ seconds, a rolling window; change it in Settings › Rate and strength. After a clear, until a full window has passed it divides by the time actually elapsed (at least 1 s)"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "成交量：这一笔的数量，单位 {unit}。最上面钉着的买一、卖一两行写的是挂单量，单位同这一列；盘口没到写「—」"
+msgstr "Volume: size of this trade, unit {unit}. The pinned best ask and best bid rows at the top show resting size in the same unit as this column; \"—\" until the order book arrives"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "成交额：这一笔的金额 = 价格 × 数量，单位 {unit}。最上面钉着的买一、卖一两行写的是挂单量，按 价格 × 挂单量 折成同一单位；盘口没到或缺价写「—」"
+msgstr "Turnover: amount of this trade = price × size, unit {unit}. The pinned best ask and best bid rows at the top show resting size converted to the same unit as price × resting size; \"—\" until the order book arrives or when the price is missing"
+
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
 msgid "打在价差里的成交的价格（ATAS 的 Between Color）；留空用主题色"
@@ -233,6 +269,15 @@ msgstr "With cumulative trades on, merged trades smaller than this are hidden; i
 #: src/panels/tape/spec.tsx
 msgid "挂单量"
 msgstr "Resting size"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "挂单量：成交时买一 / 卖一的挂单量，固定按币（{unit}），盘口里的量没有金额，不随 $ / 币 切换"
+msgstr "Resting size: best bid / best ask size at the time of the trade, always in coin ({unit}); order book sizes carry no amount, so it does not follow the $ / coin switch"
+
+#: src/panels/tape/StrengthBar.tsx
+msgid "按量 · 半衰期 {halfLifeSeconds} 秒"
+msgstr "By volume · half-life {halfLifeSeconds} s"
 
 #: src/panels/tape/spec.tsx
 msgid "提醒"
@@ -279,6 +324,11 @@ msgstr "Side"
 #: src/panels/tape/spec.tsx
 msgid "时间"
 msgstr "Time"
+
+#: src/panels/tape/tape-hints.ts
+msgctxt "tooltip"
+msgid "时间：这一笔成交的时间"
+msgstr "Time: when the trade happened"
 
 #: src/panels/tape/spec.tsx
 msgid "时间显示毫秒"
@@ -362,6 +412,7 @@ msgstr "Custom…"
 msgid "设置"
 msgstr "Settings"
 
+#: src/panels/tape/spec.tsx
 #: src/panels/tape/TapeBody.tsx
 msgid "设置…"
 msgstr "Settings…"

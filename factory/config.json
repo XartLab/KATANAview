@@ -13,7 +13,7 @@
   "routing": {
     "low": {
       "builder": "sonnet",
-      "code": "haiku"
+      "code": "sonnet"
     },
     "medium": {
       "builder": "sonnet",
@@ -27,7 +27,7 @@
   "surface_reviewers": {
     "ui": {
       "ux": "sonnet",
-      "ui": "haiku"
+      "ui": "sonnet"
     },
     "security": {
       "security": "opus"
@@ -80,7 +80,6 @@
     "timeout": 60
   },
   "model_ladder": [
-    "haiku",
     "sonnet",
     "opus"
   ],

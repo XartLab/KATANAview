@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Plot 的悬停提示（#1029）：不用 Vega 自带的（浏览器 title），用 ui 里的 Tooltip 件的样式（.k-tip，照 OpenMarket q-tooltip）。
+// Plot 的悬停提示（#1029）：不用 Vega 自带的（浏览器 title），用 @katana-ui/react 的 Tooltip 件的外观类（tooltipContentClass，照 OpenMarket q-tooltip）。
 // 规格里的 tooltip 编码（数组，每项 { field, title, format }）经 Vega-Lite 变成 { 标题: 已按 format 写好的文字 }，
 // 这里只负责摆出来：一行一个字段，标题在左、值在右；没格式化的数按有效数字写。
 // 提示挂在图的容器里，位置跟着指针，靠右、靠下放不下时翻到另一侧；离开标记就收起。
+
+import { cn, tooltipContentClass } from '@katana-ui/react'
 
 type TooltipValue = Record<string, unknown>
 
@@ -42,7 +44,7 @@ export function createTooltip(host: HTMLElement): { handler: Handler; dispose: (
     }
     if (!tip) {
       tip = host.ownerDocument.createElement('div')
-      tip.className = 'k-tip kc-an-tip'
+      tip.className = cn(tooltipContentClass, 'k-tip kc-an-tip')
       tip.setAttribute('role', 'tooltip')
       host.append(tip)
     }

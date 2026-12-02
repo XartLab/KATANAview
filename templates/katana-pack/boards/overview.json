@@ -1,0 +1,29 @@
+{
+  "name": "{{name}}",
+  "layout": {
+    "panes": [
+      {
+        "id": "p1",
+        "widgets": [
+          {
+            "id": "w1",
+            "kind": "analysis",
+            "symbol": null,
+            "group": "A",
+            "config": {
+              "settings": { "tool": "ext:{{id}}:symbol-readout" },
+              "columns": [],
+              "toolbar": { "hidden": [], "order": [] },
+              "layers": [],
+              "template": null
+            }
+          }
+        ],
+        "activeWidgetIndex": 0
+      }
+    ],
+    "tree": { "kind": "pane", "instanceId": "p1" },
+    "focusedPaneId": "p1",
+    "maximizedPaneId": null
+  }
+}

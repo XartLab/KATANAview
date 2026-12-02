@@ -149,7 +149,11 @@ describe('结论句的校验', () => {
       expect(check.problems).toEqual([
         '/components/0/parts/0/value：要来自平台函数（{ "@call": … }），不能写死或绑到数据模型',
         '/components/0/parts/1/value：要来自平台函数（{ "@call": … }），不能写死或绑到数据模型',
+<<<<<<< HEAD
         '/components/0/parts/2/format：可用 percent、price、number、text',
+=======
+        '/components/0/parts/2/format：可用 percent、price、number、compact、cnAmount、text',
+>>>>>>> origin/main
         '/components/0/parts/2/color：没有这个键，可用 value、format、tone、digits、signed',
       ])
     }

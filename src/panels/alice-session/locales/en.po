@@ -18,6 +18,17 @@ msgstr ", "
 msgid "· 第 {0} 题，共 {1} 题"
 msgstr "· Question {0} of {1}"
 
+#. placeholder {0}: rows.shown
+#. placeholder {1}: rows.total
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} / {1} 行"
+msgstr "{0} of {1} rows"
+
+#. placeholder {0}: rows.shown
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} 行"
+msgstr "{0} rows"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "{count} 个组件，数来自平台函数 {names}"
 msgstr "{count} components, numbers from platform functions {names}"
@@ -37,6 +48,15 @@ msgstr "{name} is replying…"
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{tools} 次工具调用"
 msgstr "{tools, plural, one {# tool call} other {# tool calls}}"
+
+#. placeholder {0}: parsed.doc.tradeDate
+#: src/panels/alice-session/BriefCard.tsx
+msgid "「{where}」· {0}"
+msgstr ""
+
+#: src/panels/alice-session/BriefCard.tsx
+msgid "Agent 交的稿"
+msgstr ""
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "Agent 在整理上下文…"
@@ -61,6 +81,10 @@ msgstr "Parameters set by the agent:"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "Agent 给的指标脚本"
 msgstr "Indicator script from the agent"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "AI 生成，仅供参考，不构成投资建议"
+msgstr "AI-generated, for reference only. Not investment advice."
 
 #: src/panels/alice-session/spec.tsx
 msgid "会话"
@@ -196,9 +220,27 @@ msgstr "Added to chart"
 msgid "已存进我的脚本"
 msgstr "Saved to My scripts"
 
+#: src/panels/alice-session/BriefCard.tsx
+msgid "已接受"
+msgstr "Accepted"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "已放到工作区"
 msgstr "Added to workspace"
+
+#. placeholder {0}: parsed.doc.tradeDate
+#. placeholder {1}: STATES[placed.state]
+#: src/panels/alice-session/BriefCard.tsx
+msgid "已放进「{where}」· {0}（{1}）"
+msgstr ""
+
+#: src/panels/alice-session/BriefCard.tsx
+msgid "已被替换"
+msgstr ""
+
+#: src/panels/alice-session/BriefCard.tsx
+msgid "已退回"
+msgstr ""
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "开一格副图，画："
@@ -233,6 +275,10 @@ msgstr "Ask {name} more"
 msgid "放到工作区"
 msgstr "Add to workspace"
 
+#: src/panels/alice-session/BriefCard.tsx
+msgid "放进看板"
+msgstr ""
+
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "数据"
 msgstr "Data"
@@ -251,7 +297,13 @@ msgstr "New chat: start a fresh session in this panel (the old one stays in Open
 msgid "无时间"
 msgstr "No timing"
 
-#: src/panels/alice-session/AliceSessionBody.tsx
+#. placeholder {0}: placed.shown
+#. placeholder {1}: placed.hidden
+#: src/panels/alice-session/BriefCard.tsx
+msgid "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
+msgstr ""
+
+#: src/panels/alice-session/agent-name.ts
 msgid "模拟 Agent"
 msgstr "Simulated Agent"
 
@@ -262,6 +314,10 @@ msgstr "Writing an analysis tool…"
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "正在写指标脚本…"
 msgstr "Writing an indicator script…"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "正在写稿…"
+msgstr ""
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "正在启动会话…"
@@ -279,6 +335,14 @@ msgstr "For example: \"Which watchlist symbols moved the most in the past day?\"
 msgid "没有连 Agent"
 msgstr "No Agent connected"
 
+#: src/panels/alice-session/BriefCard.tsx
+msgid "点「放进看板」才作为草稿落进那一格；不点就只留在对话里。"
+msgstr ""
+
+#: src/panels/alice-session/BriefCard.tsx
+msgid "稿认不出，放不进看板"
+msgstr ""
+
 #: src/panels/alice-session/ToolStep.tsx
 msgid "结果"
 msgstr "Results"
@@ -294,6 +358,14 @@ msgstr "Message to Agent"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "脚本"
 msgstr "Script"
+
+#: src/panels/alice-session/agent-name.ts
+msgid "自带助手"
+msgstr ""
+
+#: src/panels/alice-session/BriefCard.tsx
+msgid "草稿"
+msgstr ""
 
 #: src/panels/alice-session/ChatThread.tsx
 msgid "认不出的记录"

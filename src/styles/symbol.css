@@ -28,8 +28,9 @@
 
 /* ── 完整搜索窗 ── */
 .kc-ss {
+  --k-in-scale: 0.98;
+  --k-in-y: 6px;
   position: fixed;
-  z-index: 41;
   top: 50%;
   left: 50%;
   translate: -50% -50%;
@@ -47,14 +48,6 @@
   font: var(--text-body) var(--font-sans);
   line-height: 1.4;
   outline: 0;
-  transition:
-    transform var(--dur-gentle) var(--ease-gentle),
-    opacity 120ms linear;
-}
-.kc-ss[data-starting-style],
-.kc-ss[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.98) translateY(6px);
 }
 .kc-ss svg.lucide {
   width: 14px;
@@ -277,7 +270,7 @@
     color 0.1s;
 }
 .kc-ss-refine:hover,
-.kc-ss-refine[data-popup-open] {
+.kc-ss-refine[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.09);
   color: var(--ink-100);
 }
@@ -298,7 +291,7 @@
   height: 12px;
   transition: rotate var(--dur-snappy) var(--ease-snappy);
 }
-.kc-ss-refine[data-popup-open] .kc-ss-chevron {
+.kc-ss-refine[aria-expanded='true'] .kc-ss-chevron {
   rotate: 180deg;
 }
 .kc-ss-pills {
@@ -443,7 +436,7 @@
 }
 
 /* ── 交易所多选（scope-filter-menu）── */
-.kc-venue-pop {
+.k-pop.kc-venue-pop {
   width: 349px;
   padding: 6px;
   border-radius: 12px;
@@ -575,7 +568,7 @@
   color: var(--ink-100);
   font-weight: 700;
 }
-.kc-quote-pop {
+.k-pop.kc-quote-pop {
   min-width: 196px;
   border-radius: 12px;
 }
@@ -600,8 +593,43 @@
     background-color 0.1s,
     border-color 0.1s;
 }
+/* 联动换品种的反馈（#1647）：按联动组的颜色亮一下再退掉，贴在品种块上不挡点击。时长用动效 token 里的 gentle（约半秒）。
+   不跟 prefers-reduced-motion（AGENTS.md：不做「减少动态效果」）。 */
+.kc-symbol-block {
+  position: relative;
+}
+.kc-symbol-flash {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  --flash: var(--link-a);
+  animation: kc-symbol-flash var(--dur-gentle) var(--ease-gentle) both;
+}
+.kc-symbol-flash[data-group='B'] {
+  --flash: var(--link-b);
+}
+.kc-symbol-flash[data-group='C'] {
+  --flash: var(--link-c);
+}
+.kc-symbol-flash[data-group='D'] {
+  --flash: var(--link-d);
+}
+.kc-symbol-flash[data-group=''] {
+  --flash: var(--ink-100);
+}
+@keyframes kc-symbol-flash {
+  from {
+    background: color-mix(in srgb, var(--flash) 45%, transparent);
+    box-shadow: 0 0 0 1px var(--flash);
+  }
+  to {
+    background: transparent;
+    box-shadow: 0 0 0 1px transparent;
+  }
+}
 .kc-symbol-block:hover,
-.kc-symbol-block[data-popup-open] {
+.kc-symbol-block[aria-expanded='true'] {
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.05);
 }
@@ -627,10 +655,14 @@
 
 /* ── 快速下拉（quick-symbol-search-dropdown）── */
 .kc-qs {
+  --k-in-scale: 0.97;
+  --k-in-y: -4px;
+  --k-in-dur: var(--dur-snappy);
+  --k-in-ease: var(--ease-snappy);
   display: flex;
   flex-direction: column;
   width: 320px;
-  max-height: min(458px, var(--available-height, 100dvh));
+  max-height: min(458px, var(--radix-popper-available-height, 100dvh));
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -643,15 +675,7 @@
   font-weight: 400;
   line-height: 1.3;
   outline: 0;
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--dur-snappy) var(--ease-snappy),
-    opacity 90ms linear;
-}
-.kc-qs[data-starting-style],
-.kc-qs[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.97) translateY(-4px);
+  transform-origin: var(--radix-popper-transform-origin);
 }
 .kc-qs svg.lucide {
   width: 13px;
@@ -735,6 +759,37 @@
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.04);
+}
+.kc-qs-recents {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 8px 6px 12px;
+}
+.kc-qs-recents > span {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+}
+.kc-qs-recent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 1;
+  cursor: pointer;
+}
+.kc-qs-recent:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.kc-qs-recent[aria-current='true'] {
+  background: rgba(255, 255, 255, 0.14);
 }
 .kc-qs-token-row {
   display: flex;
@@ -1191,8 +1246,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-qs-row > .is-up,
-.kc-qs-row > .is-down {
+.kc-qs-row > [data-slot='change-text'] {
   font: var(--text-caption) var(--font-sans);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -1249,8 +1303,7 @@
   color: var(--ink-300);
   font-size: var(--text-micro-size);
 }
-.kc-qs-venue em {
-  font-style: normal;
+.kc-qs-venue [data-slot='change-text'] {
   font-size: var(--text-caption-size);
   font-variant-numeric: tabular-nums;
 }
@@ -1490,7 +1543,8 @@
   width: 13px;
   height: 13px;
 }
-.kc-replay-bar .k-icon-btn.is-on {
+.kc-replay-bar .k-icon-btn.is-on,
+.kc-replay-bar .k-icon-btn.is-on:hover:not(:disabled) {
   background: rgba(79, 163, 255, 0.18);
   color: var(--signal-blue);
 }
@@ -1774,15 +1828,26 @@
   font: var(--text-caption) var(--font-sans);
   line-height: 1.3;
 }
-/* 没数据源的视图（#1652）：单选钮加一个可点的「无数据源」兄弟按钮，同一行。 */
+/* 没数据源的视图（#1652、#1654）：单选钮禁用（变灰），下面一行写缺什么连接，右边一个可点的「去连接」。 */
 .kc-ss-options .kc-ss-view {
   display: flex;
-  align-items: center;
-  gap: 2px;
+  flex-direction: column;
+  gap: 0;
 }
-.kc-ss-options .kc-ss-view > [role='radio'] {
-  flex: 1;
+.kc-ss-options .kc-ss-need {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 4px 4px 32px;
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+}
+.kc-ss-options .kc-ss-need > span {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-ss-options .kc-ss-view .kc-ss-hint {
   flex: none;
@@ -1791,4 +1856,12 @@
   border-radius: 6px;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* 往自选里加时，页脚左边选要加进哪个列表（#2168，TSP W09）。 */
+.kc-ss-list-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
 }
