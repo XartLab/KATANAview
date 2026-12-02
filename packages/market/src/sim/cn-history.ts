@@ -239,7 +239,7 @@ export async function querySimCnHistory(
       rows = input.board ? boardMembers(input.board, now) : []
       break
     case 'cn.sentimentHistory': {
-      const end = simTradeDate(now, undefined)
+      const end = simTradeDate(now, input.date)
       rows = sentimentHistory(end, typeof input.days === 'number' ? input.days : 30, input.market ?? 'all')
       break
     }

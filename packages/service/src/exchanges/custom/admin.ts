@@ -5,6 +5,7 @@
 //   PUT    /data-sources/<id>     改配置（请求体 {text}）；路径的 id 要和配置里的一样。校验不过 422 带问题清单
 //   DELETE /data-sources/<id>     删连接，连同它的 token
 //   GET    /data-sources/venues   用户登记的场所；POST 登记（{code, name, mic?, timezone?}，已有 409），PUT /data-sources/venues/<代码> 改，DELETE 删（有连接在用回 409 带连接 id）
+//   POST   /data-sources/import-preview  导入前预览（{text, id?}，#2377）：这份配置会登记哪些数据集与 schema、id 撞不撞已有的或内置的、撞了换哪个；给 id 就按这个标识预览（配置原文的 id 行换掉）；只校验不存
 //   POST   /data-sources/preview  试取一次（{text, dataset, params?, token?}）：用没存的配置也能试；没给 token 用已存的
 // token 走 /credentials/<id>（同交易所密钥那一族）：存进保险箱，名字 source-<id>；回答里只说存没存，不回显。
 // 线上帧（WebSocket）里没有这些：token 不进线上，配置的增删也只给界面。
@@ -15,6 +16,7 @@ import { WireError } from '@katanaview/market/wire/protocol'
 import { BodyError, readJson, type AdminReply, type CredentialAdmin } from '../../credential-admin.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import { parseConfig } from './config.ts'
+import { previewImport } from './import-preview.ts'
 import { previewCustom, providerFor } from './query.ts'
 import type { CustomSources } from './sources.ts'
 import type { VenueRegistry } from './venues.ts'
@@ -185,6 +187,17 @@ export function createDataSourceAdmin(
     }
     const id = pathname.slice(DATA_SOURCES_PATH.length + 1)
     if (id === 'venues' || id.startsWith('venues/')) return venueRoute(request, id.slice('venues/'.length))
+    if (id === 'import-preview') {
+      if (request.method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } }
+      const body = (await readJson(request, MAX_CONFIG_BODY)) as { text?: unknown; id?: unknown } | null
+      if (typeof body?.text !== 'string' || (body.id !== undefined && typeof body.id !== 'string'))
+        return { status: 400, body: { error: 'invalid', message: 'text is required' } }
+      const reply = previewImport(custom, parse, body.text, body.id)
+      if (reply.ok) return { status: 200, body: reply.preview }
+      return reply.error === 'invalid_config'
+        ? { status: 422, body: { error: 'invalid_config', problems: reply.problems } }
+        : { status: 422, body: { error: 'cannot_rename', message: 'no top-level id line to change' } }
+    }
     if (id === 'preview') {
       if (request.method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } }
       return preview(await readJson(request, MAX_CONFIG_BODY))

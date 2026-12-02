@@ -469,21 +469,27 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+/* 连接卡不描边（2026-12-02 用户定：面板里的卡片边框「太难看了」，#2552）：卡与卡之间靠间距加一条细竖线；
+   断线的那张原来靠红色描边，改成左侧一条红色竖条。 */
 .kc-mon-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 0;
 }
 .kc-mon-block {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 190px;
-  padding: 6px 8px;
-  border: 1px solid var(--line-100);
+  padding: 2px 16px 2px 0;
+}
+.kc-mon-block + .kc-mon-block {
+  padding-left: 16px;
+  border-left: 1px solid var(--line-100);
 }
 .kc-mon-block[data-state='down'] {
-  border-color: var(--danger, var(--line-100));
+  padding-left: 16px;
+  border-left: 2px solid var(--danger, var(--line-200));
 }
 .kc-mon-block-head {
   display: flex;

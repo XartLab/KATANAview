@@ -118,7 +118,7 @@ export function AnalysisSurface({
       [createKatanaCatalog({ ...env, record: log.record, fetching })],
       undefined,
       {
-        version: 'v1.0',
+        version: '1.0',
       },
     )
     const id = `analysis-${++nextSurface}`
@@ -142,7 +142,7 @@ export function AnalysisSurface({
     try {
       processor.processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: {
             surfaceId: id,
             catalogId: CATALOG_ID,
@@ -170,7 +170,7 @@ export function AnalysisSurface({
     return () => {
       subscription?.unsubscribe()
       paramsSubscription?.unsubscribe()
-      if (surface) processor.processMessages([{ version: 'v1.0', deleteSurface: { surfaceId: id } }])
+      if (surface) processor.processMessages([{ version: '1.0', deleteSurface: { surfaceId: id } }])
     }
   }, [check, definition, env])
 
@@ -183,7 +183,7 @@ export function AnalysisSurface({
       written.current.set(key, json)
       try {
         live.processor.processMessages([
-          { version: 'v1.0', updateDataModel: { surfaceId: surface.id, path: `/${key}`, value: value ?? null } },
+          { version: '1.0', updateDataModel: { surfaceId: surface.id, path: `/${key}`, value: value ?? null } },
         ])
       } catch {
         /* 写宿主数据不会不合规；万一出错，下次变了再写 */

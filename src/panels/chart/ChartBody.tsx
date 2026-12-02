@@ -156,6 +156,7 @@ import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
+import { useSmallChart } from './use-small-chart'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
@@ -1350,9 +1351,15 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     [armed, armedTool],
   )
   const toolDone = useCallback(() => setArmed(null), [])
+  const chromeRef = useSmallChart()
   return (
     <>
-      <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
+      <div
+        ref={chromeRef}
+        className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`}
+        data-chrome={settings.chrome === 'full' || settings.chrome === 'bare' ? settings.chrome : 'auto'}
+        onKeyDown={onKeyDown}
+      >
         {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={arm} />}
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
           <ContextMenu>

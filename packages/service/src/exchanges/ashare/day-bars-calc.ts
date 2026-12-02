@@ -261,6 +261,137 @@ export function newHighCount(matrix: Matrix, end: number, market: CnMarketScope 
   return judged > 0 ? count : null
 }
 
+/**
+ * 由日线推算涨停、炸板、跌停与连板（#2495）。做法照 tick-stock-panel：不依赖上游只留约 30 天的涨停池，
+ * 把全市场日线存在本机，按涨跌停规则自己判（它的 backend/app/price_limits.py 与 indicators/pipeline.py 的 limit_up_price、
+ * consecutive_limit_ups，MIT，2026-11-30 读；只照做法，规则与取整用我们自己的 rulesFor / limitPrices，代码是自己写的）。
+ * 口径：涨停 = 收盘 ≥ 涨停价；炸板 = 最高 ≥ 涨停价而收盘没封住；跌停 = 收盘 ≤ 跌停价；连板 = 到这一天为止连续涨停的天数，
+ * 中间缺一天存档就断。涨跌幅按那一天、这只票的板块与简称取（ST 认的是存档里最晚那天的简称，戴帽摘帽当天前后会差）。
+ * 新股：这只票在存档里头一次出现之后的前几个交易日不设涨跌幅（主板 5 天、北交所 1 天），按规则表的 noLimitListingDays 跳过；
+ * 存档头一天（存下的最早那天）就在的票当成老股。跟交易所涨停池的差别：没有封单与首封时间，「一字」「回封」分不出，只有收盘结果。
+ */
+export type LimitStats = {
+  limitUp: number
+  limitDown: number
+  broken: number
+  sealRate: number | null
+  maxStreak: number
+  tier2Plus: number
+  /** 首板、2 板、3 板、4 板及以上的家数（今天封住的票按连板天数分档，同涨停池里的分档）。 */
+  tier1: number
+  tier2: number
+  tier3: number
+  tier4Plus: number
+  promote1to2: number | null
+  promote2to3: number | null
+  promote3plus: number | null
+  prevLimitUpChange: number | null
+  prevLimitUpRedRate: number | null
+}
+
+/** 这只票在这一天的涨跌停价；那天不设涨跌幅或没有数是 null。 */
+export type LimitsOf = (series: Series, date: string, prevClose: number) => { up: number; down: number } | null
+
+const STATE = { none: 0, up: 1, broken: 2, down: 3 } as const
+
+/**
+ * 每只票每一天收在哪（0 都不是或判不了、1 涨停、2 炸板、3 跌停），一次算好：情绪走势一次要几百天，逐天重判太慢。
+ * noLimitDays 是上市头几天不设涨跌幅的天数。
+ */
+export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (series: Series) => number): Uint8Array[] {
+  const firstStored = matrix.stored.indexOf(true)
+  return matrix.series.map((series) => {
+    const states = new Uint8Array(matrix.calendar.length)
+    const first = series.close.findIndex((value) => valid(value))
+    // 存档的头一天之后才出现的票是新上市的：头几个交易日不设涨跌幅。存档头一天就在的当成老股。
+    const skipUntil = first > firstStored ? first + noLimitDays(series) : 0
+    for (let at = Math.max(0, first); at < states.length; at++) {
+      const close = series.close[at]
+      const prev = series.prev[at]
+      if (at < skipUntil || !valid(close) || !valid(prev)) continue
+      const limits = limitsOf(series, matrix.calendar[at], prev)
+      if (!limits) continue
+      // 半分钱的容差：存档里的价是浮点，跟四舍五入到分的涨跌停价比。
+      if (close >= limits.up - 0.005) states[at] = STATE.up
+      else if (valid(series.high[at]) && series.high[at] >= limits.up - 0.005) states[at] = STATE.broken
+      else if (close <= limits.down + 0.005) states[at] = STATE.down
+    }
+    return states
+  })
+}
+
+const ratio = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : null)
+
+/**
+ * 一个交易日的涨停统计（cn.sentimentHistory 里涨停那几列）；这一天没存档是 null。states 是 limitStates 的结果。
+ * market 不写是全 A；写了只数那个市场的票（#2368，归属同四池存档那条路：cn-markets.ts 的 inCnMarket）。
+ * 日线存档只存股票（boardOf 认得出板块的，dayRowOf），推算那条路里没有「认不出板块」的票，不用像四池那样数被排除了几只。
+ */
+export function limitStatsAt(
+  matrix: Matrix,
+  states: readonly Uint8Array[],
+  end: number,
+  market: CnMarketScope = 'all',
+): LimitStats | null {
+  if (!matrix.stored[end]) return null
+  const streakAt = (row: Uint8Array, at: number) => {
+    let streak = 0
+    for (let i = at; i >= 0 && row[i] === STATE.up; i--) streak++
+    return streak
+  }
+  let limitUp = 0
+  let limitDown = 0
+  let broken = 0
+  let maxStreak = 0
+  let tier2Plus = 0
+  const tier = { one: 0, two: 0, three: 0, fourPlus: 0 }
+  const hasPrev = end > 0 && matrix.stored[end - 1]
+  const tiers = { one: [0, 0], two: [0, 0], three: [0, 0] } // [昨天这一档的只数, 今天接上的只数]
+  const prevChanges: number[] = []
+  for (const [index, series] of matrix.series.entries()) {
+    if (!inCnMarket(series.ref, market)) continue
+    const row = states[index]
+    const now = row[end]
+    if (now === STATE.up) limitUp++
+    else if (now === STATE.broken) broken++
+    else if (now === STATE.down) limitDown++
+    const streak = now === STATE.up ? streakAt(row, end) : 0
+    if (streak > maxStreak) maxStreak = streak
+    if (streak >= 2) tier2Plus++
+    if (streak >= 4) tier.fourPlus++
+    else if (streak === 3) tier.three++
+    else if (streak === 2) tier.two++
+    else if (streak === 1) tier.one++
+    if (!hasPrev) continue
+    const before = streakAt(row, end - 1)
+    if (before === 0) continue
+    const prevTier = before === 1 ? tiers.one : before === 2 ? tiers.two : tiers.three
+    prevTier[0]++
+    if (now === STATE.up) prevTier[1]++
+    const close = series.close[end]
+    const prev = series.prev[end]
+    if (valid(close) && valid(prev)) prevChanges.push((close / prev - 1) * 100)
+  }
+  return {
+    limitUp,
+    limitDown,
+    broken,
+    sealRate: ratio(limitUp, limitUp + broken),
+    maxStreak,
+    tier2Plus,
+    tier1: tier.one,
+    tier2: tier.two,
+    tier3: tier.three,
+    tier4Plus: tier.fourPlus,
+    promote1to2: hasPrev ? ratio(tiers.one[1], tiers.one[0]) : null,
+    promote2to3: hasPrev ? ratio(tiers.two[1], tiers.two[0]) : null,
+    promote3plus: hasPrev ? ratio(tiers.three[1], tiers.three[0]) : null,
+    prevLimitUpChange:
+      prevChanges.length > 0 ? prevChanges.reduce((sum, value) => sum + value, 0) / prevChanges.length : null,
+    prevLimitUpRedRate: ratio(prevChanges.filter((value) => value > 0).length, prevChanges.length),
+  }
+}
+
 const ORIGIN = {
   provider: 'tdx',
   official: false,

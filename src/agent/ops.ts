@@ -124,6 +124,8 @@ export type ReadSpec<A extends unknown[], R> = {
   /** 读之前判：给了函数就按这次的上下文与参数算（读数据集按编号，读工作台按读到的面板，#1272）。 */
   trust: ReadTrust | ((ctx: OpContext, ...args: A) => ReadTrust)
   run: (ctx: OpContext, ...args: A) => R
+  /** 给模型看的参数说明（英文，进自带助手与 MCP 的工具说明）：没写的只说「按顺序传位置参数」。 */
+  hint?: string
 }
 
 /** 只和这个 Agent 自己有关的读（自己的记录、自己的待确认、自己的权限）：不归任何资源，永远允许。 */
@@ -159,7 +161,8 @@ const read = <A extends unknown[], R>(
   resource: Resource,
   trust: ReadSpec<A, R>['trust'],
   run: ReadSpec<A, R>['run'],
-): ReadSpec<A, R> => ({ kind: 'read', resource, trust, run })
+  hint?: string,
+): ReadSpec<A, R> => ({ kind: 'read', resource, trust, run, ...(hint === undefined ? {} : { hint }) })
 const own = <A extends unknown[], R>(run: OwnSpec<A, R>['run']): OwnSpec<A, R> => ({ kind: 'own', run })
 // 资源保留成字面量：句柄的类型据此知道哪些调用会回「试穿」（只有 panels）。显式写了类型参数的调用要把资源也写上。
 const write = <A extends unknown[], R, Res extends Resource = Resource>(
@@ -358,6 +361,13 @@ const sourceField = (field: FieldSpec): FieldSpec => {
     : { ...field, ...text }
 }
 
+// 数据集两个工具的说明（英文，给模型看；进工具表的 description，自带助手与 MCP 共用）。引用的规矩写在这里是因为模型只看得到工具说明，
+// 看不到我们的文档；系统提示里也有同一条（packages/service/src/chat/，只描述状态与依据，不给买卖指令）。
+const DATASETS_LIST_HINT =
+  'Takes no arguments. Lists the datasets KATANA can read (A-share limit-up pools, ladder, sentiment, boards, dragon-tiger list and so on): id, name, fields with units, params as JSON Schema, origin and trust. Call it before datasets_read when you do not know the exact dataset id or its params.'
+const DATASETS_READ_HINT =
+  'Arguments: [datasetId, params?]. Reads one dataset table, for example args ["cn.ladder", {"date":"2026-11-26"}]; params follow the schema from datasets_list. The result carries the dataset id, name, source (provider, fallback), origin, asOf and availableAt (UTC milliseconds, zone gives the display time zone) and the rows (rowCount of totalRows; when truncated it says how many rows are left out). Always name the dataset id, the source and the data time when you answer from it. Never make up a number that is not in the rows. If ok is false, say the data could not be read and why.'
+
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
   describe: read(
@@ -520,15 +530,25 @@ export const OPS = {
       }
     }),
   },
-  /** 本机服务提供的数据集（#713）：编号、名字、字段、参数、trust。external 的读了以后，这个 Agent 之后的改动一律先问（到刷新页面为止）。 */
-  datasets: read('state', PLATFORM, () => listDatasets()),
-  /** 取一张数据集的表；external 的整张表包在分隔里给（content），platform 的给 rows。调用就算读过，不管取没取到。 */
-  dataset: read(
-    'state',
-    (_ctx, id: string): ReadTrust =>
-      datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
-    ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
-  ),
+  /**
+   * 本机服务的数据集（#713、#2378）：一个通用的列表与一个通用的读，不按数据集各写一个（A 股的涨停池、梯队、情绪、板块、龙虎榜都从这里读）。
+   * 只读，资源归 state；自带助手与 MCP 的工具表由这张表生成，所以 datasets_list、datasets_read 两边自动都有（决策记录 0060）。
+   */
+  datasets: {
+    /** 能读的数据集：编号、名字、字段（含单位）、参数的 JSON Schema、来源、可信度与形状。 */
+    list: read('state', PLATFORM, () => listDatasets(), DATASETS_LIST_HINT),
+    /**
+     * 取一张数据集的表：返回带数据集编号、来源、数据时刻，行太多时截断并写明还有多少行；external 的整张表包在分隔里给（content），
+     * platform 的给 rows。调用就算读过，不管取没取到。
+     */
+    read: read(
+      'state',
+      (_ctx, id: string): ReadTrust =>
+        datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
+      ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
+      DATASETS_READ_HINT,
+    ),
+  },
 
   /** 这个 Agent 自己的操作记录（含被拒的、进待确认的）；日志面板里看得到所有 Agent 的。 */
   history: own(({ agent, since }) =>

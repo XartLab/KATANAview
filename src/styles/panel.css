@@ -61,34 +61,10 @@
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
 }
-/* 行情块（价格与涨跌、统计）：照 OpenMarket 图表头，大字最新价 + 带色的涨跌幅，统计是「小标签在上、读数在下」；没有数据时组件什么都不画 */
-.kc-quote {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 0 6px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.kc-quote-last {
-  color: var(--ink-100);
-  font: var(--text-title) var(--font-sans);
-  line-height: 1;
-  /* font 简写会把 font-variant-numeric 重置，等宽数字要写在简写之后，价格每笔变动才不会改宽度（#1418） */
-  font-variant-numeric: tabular-nums;
-}
-.kc-quote-change {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.kc-quote-change.is-up,
+/* 行情块（统计）：照 OpenMarket 图表头，「小标签在上、读数在下」；没有数据时组件什么都不画。最新价不放标题栏（2026-12-02 用户定）。 */
 .kc-stat-value.is-up {
   color: var(--pnl-up);
 }
-.kc-quote-change.is-down,
 .kc-stat-value.is-down {
   color: var(--pnl-down);
 }
@@ -564,12 +540,12 @@
   min-height: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
-/* 竖排页签栏：宽 80 = 页签名最长 4 个汉字 × 13px（52）+ 左右各 12px 内边（#1832，2026-11-13 算的）。
+/* 竖排页签栏：宽 96 = 放得下「Order Flow」一行（约 64px 字宽）+ 左右各 12px 内边，余 8（#2556；原来 80 按 4 个汉字算，#1832，英文页签折成两行）。
    底 bg-300（比栏的 bg-400 暗一级），这样悬停 bg-400 与当前页 bg-000 都看得出；当前页左边 2px 橙（Preferences 卡的左栏做法）。
    应用设置窗的左栏也用 .k-rail-item 这组皮肤（shell.css 的 .kc-app-settings 一节）。 */
 .k-rail {
   display: flex;
-  flex: 0 0 80px;
+  flex: 0 0 96px;
   flex-direction: column;
   overflow-y: auto;
   background: var(--bg-300);
@@ -1131,6 +1107,15 @@
 .kc-rail-spacer {
   flex: 1;
   min-height: var(--space-2);
+}
+/* 边栏收起（#2554）：「边栏」设成都收起，或设成自动且图表那格小（ChartBody 写 data-small）时，不画绘图栏与底部区间条，只留图。 */
+.kc-chart[data-chrome='bare'] > .kc-drawing-rail,
+.kc-chart[data-chrome='bare'] > .kc-rail-restore,
+.kc-chart[data-chrome='bare'] .kc-range-bar,
+.kc-chart[data-chrome='auto'][data-small] > .kc-drawing-rail,
+.kc-chart[data-chrome='auto'][data-small] > .kc-rail-restore,
+.kc-chart[data-chrome='auto'][data-small] .kc-range-bar {
+  display: none;
 }
 .kc-rail-restore {
   flex: 0 0 10px;
@@ -5100,6 +5085,28 @@ button.kc-object-name:hover {
 .kc-lt-batch header small {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
+}
+
+/* 标题栏工具条一行平铺（2026-12-02 用户定，样机三选一后选「一行平铺」，照 TradingView 顶栏 2026-12-02 实看）：
+   组间不画竖线，只留 8 像素（toolbar-fit.ts 的 SEP_WIDTH 跟这里一致）；收藏周期不要容器底，只有选中的那一项有底。
+   组件库的 .k-tool-slot[data-sep]::before 是 1 像素线加留白共 11 像素，这里两个类压过它。 */
+.kc-toolbar .k-tool-slot[data-sep]::before {
+  width: 8px;
+  height: 0;
+  margin: 0;
+  background: none;
+}
+.kc-toolbar .k-seg.sm {
+  padding: 0;
+  background: transparent;
+}
+.kc-toolbar .k-seg.sm .k-seg-pill {
+  background: rgba(255, 255, 255, 0.1);
+}
+/* 选中项的底换成深的，字就不能再用配浅底的 --seg-on-ink；状态由底、字色（ink-100 对 ink-200）和字重三样一起给。 */
+.kc-toolbar .k-seg.sm button[data-state='on'],
+.kc-toolbar .k-seg.sm button[data-state='on']:hover {
+  color: var(--ink-100);
 }
 
 /* 收起的工具的「»」：只在真有东西收起时才有，跟最右的面板 ⋮ 分开 */

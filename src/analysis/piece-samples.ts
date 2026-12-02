@@ -6,7 +6,7 @@ import type { AnalysisDefinition } from './definition'
 // 单测钉住「过 checkDefinition、目录收得下」，Agent 说明里的例子也取这里。字段名照内置数据集（cn.ladder、cn.changes、cn.boards）；
 // Calendar 与 Rating 还没有对应的内置数据集，rows 写的是 query 的形状，数据集 id 是示意，装包的作者换成自己的。
 const query = (dataset: string, params?: Record<string, unknown>) => ({
-  call: 'query',
+  '@call': 'query',
   args: { dataset, ...(params ? { params } : {}) },
 })
 const stage = (id: string, component: Record<string, unknown> & { component: string }) => ({ id, ...component })
@@ -63,7 +63,7 @@ export const PIECE_SAMPLES = {
     dataModel: { params: { range: { start: '2026-09-01', end: '2026-09-30' } } },
     components: [
       { id: 'root', component: 'Column', children: ['range', 'attr'] },
-      stage('range', { component: 'DateRange', value: { path: '/params/range' } }),
+      stage('range', { component: 'DateRange', value: { '@path': '/params/range' } }),
       stage('attr', {
         component: 'Attribution',
         title: '板块涨跌',
@@ -96,7 +96,7 @@ export const PIECE_SAMPLES = {
       { id: 'root', component: 'Column', children: ['rating'] },
       stage('rating', {
         component: 'Rating',
-        rows: query('cn.technicalRating', { symbol: { path: '/symbol' } }),
+        rows: query('cn.technicalRating', { symbol: { '@path': '/symbol' } }),
         groups: [
           { label: '综合', valueField: 'score', sellField: 'sell', neutralField: 'neutral', buyField: 'buy' },
           {
