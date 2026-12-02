@@ -5214,6 +5214,11 @@ msgstr "Left"
 msgid "drawing.marker-price-left.title"
 msgstr "Left price label"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图；都收起：一直只留图。收起后画线工具从标题栏的「绘制对象」进。"
+msgstr "Space taken by the drawing toolbar on the left and the range bar at the bottom. Auto: hidden while this chart pane is small, leaving only the chart. Hide all: always chart only. When hidden, drawing tools are still available from Drawings in the title bar."
+
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "左标签"
@@ -11128,6 +11133,10 @@ msgctxt "tooltip"
 msgid "输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。"
 msgstr "Type an interval and press Enter to switch: a number is minutes, optionally with a unit: s seconds, m minutes, h hours, d days, w weeks, M months; Esc cancels."
 
+#: src/panels/chart/spec.tsx
+msgid "边栏"
+msgstr "Side bars"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -11425,6 +11434,14 @@ msgstr "SMI Ergodic Oscillator"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gaps.input.partial"
 msgstr "Partial fill"
+
+#: src/panels/chart/spec.tsx
+msgid "都收起"
+msgstr "Hide all"
+
+#: src/panels/chart/spec.tsx
+msgid "都显示"
+msgstr "Show all"
 
 #: src/panels/chart/spec.tsx
 msgid "配色"
