@@ -130,6 +130,13 @@ describe('OHLC 增强', () => {
     expect(price).toEqual({ dOpen: 108 })
   })
 
+  it('hides the previous-month level when the final weekly bar crosses into March', () => {
+    const january = bar(30, 0, [100, 110, 95, 105], 10)
+    const finalWeek = { ...bar(53, 0, [106, 112, 100, 108], 20), lastTime: 60 * DAY }
+    const price = priceOf(run([january, finalWeek], only(['pmOpen'])).marks!.edges)
+    expect(price.pmOpen).toBeUndefined()
+  })
+
   it('K 线里没有前一段时，前日、上周、上月不画；没有 K 线时什么都不画', () => {
     const today = BARS.slice(2)
     const price = priceOf(run(today, only(['pOpen', 'pwOpen', 'pmOpen', 'dOpen'])).marks!.edges)

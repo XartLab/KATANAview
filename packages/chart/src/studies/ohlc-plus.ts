@@ -73,7 +73,7 @@ function rangeOf(
   const endKeyAt = (index: number) => periodKey(lastBarTime(bars[index]), unit, 0)
   let to = last
   if (period.back === 1) {
-    const current = keyAt(last)
+    const current = endKeyAt(last)
     while (to >= 0 && keyAt(to) === current) to--
     if (to < 0) return null
   }
