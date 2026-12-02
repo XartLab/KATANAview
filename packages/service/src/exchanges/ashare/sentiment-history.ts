@@ -6,7 +6,7 @@
 // - 百日新高只数：由全市场日线存档（day-bars.ts）算，日线存档里那天的前 99 个交易日不全就是 null。
 // 分市场（#2368，market 参数：main / chinext / star / bse / sh / sz，默认全 A）：同一套算法，先按市场过滤四池（市场归属在 market 包的 cn-markets.ts，用板块规则 boardOf）；
 //   成交额与涨跌家数读那天全市场快照存档（day-series 的 cn.snapshot）里该市场的票，全 A 仍读涨跌分布；百日新高只数按日线存档里该市场的票数。
-//   快照存档从装机那天攒起，不补往日。认不出板块的票（B 股、基金等）不在任何分市场里，missing 里写排除了几只。
+//   快照存档从装机那天攒起，不补往日。缺报价（快照里有这只票、报价列是 null）不当停牌：涨跌家数、上涨占比与成交额是 null，missing 写缺几只、哪个市场；全市场停牌是已知的零。认不出板块的票（B 股、基金等）不在任何分市场里，missing 里写排除了几只。
 // 缺哪一块，那几列是 null，missing 里写缺什么；行照样在（横轴不少一天、不连线）。不拿别的日子顶替，不插值。
 // 情绪总分与六维这里不给：往日的全市场行情、指数、板块行情上游没有（cn.sentiment 对往日同样是空），而「周期阶段」的判定规则还没有出处，见 PR 的待定。
 
@@ -42,6 +42,15 @@ const MIN_TOUCHED = TSP_EMOTION_CONFIG.dimensions.speculation!.terms.find((term)
 const tooFewTouched = (touched: number) => `投机分：样本太少（触板 ${touched} 只，少于 ${MIN_TOUCHED} 只）`
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
 const unclassifiedNote = (count: number) => `有 ${count} 只票认不出板块，没计入这个市场`
+const noQuoteNote = (market: string, count: number, total: number) =>
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  `${market} 市场快照里 ${count} 只票（共 ${total} 只）缺报价，涨跌家数与上涨占比算不出`
+const noAmountNote = (market: string, count: number, total: number) =>
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  `${market} 市场快照里 ${count} 只票（共 ${total} 只）缺成交额，成交额算不出`
+const allHaltedNote = (market: string, total: number) =>
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  `${market} 市场 ${total} 只票当天全部停牌，涨跌家数是 0，上涨占比没有分母`
 
 export const sentimentHistorySpec = (): DatasetSpec =>
   describeDataset(CN_SENTIMENT_HISTORY, {
@@ -68,6 +77,19 @@ export type SentimentHistoryOptions = {
 }
 
 const finite = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+
+/**
+ * 一只票在快照里的交易情况：停牌 = 成交量 0 且涨跌幅 0（同 cnMarketMetrics）；涨跌幅非 0 一定在交易；涨跌幅是 0 而成交量缺、或涨跌幅缺，是缺报价，不知道。
+ * 缺报价不能当停牌：停牌是已知的零，缺报价是不知道，混在一起会让成交额与涨跌家数看着完整。
+ */
+const tradingState = (item: DatasetRow): 'traded' | 'halted' | 'unknown' => {
+  const change = finite(item.changePercent)
+  if (change === null) return 'unknown'
+  if (change !== 0) return 'traded'
+  const volume = finite(item.volume)
+  if (volume === null) return 'unknown'
+  return volume > 0 ? 'traded' : 'halted'
+}
 
 const cell = (table: DatasetTable | undefined, column: string): number | null => {
   const value = table?.rows[0]?.[column]
@@ -155,21 +177,29 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
       }
     } else {
       const snapshot = options.series ? (await options.series.get(date, 'cn.snapshot'))?.table : undefined
-      // 停牌（没有成交量、涨跌幅也是 0）不算涨跌平，同 cnMarketMetrics。
-      const stocks = snapshot
-        ? filterCnMarket(snapshot.rows, market).filter(
-            (item) => (finite(item.volume) ?? 0) > 0 || (finite(item.changePercent) ?? 0) !== 0,
-          )
-        : []
-      if (stocks.length > 0) {
-        const change = (item: DatasetRow) => finite(item.changePercent) ?? 0
-        const rising = stocks.filter((item) => change(item) > 0).length
-        const falling = stocks.filter((item) => change(item) < 0).length
-        base.rising = rising
-        base.falling = falling
-        base.unchanged = stocks.length - rising - falling
-        base.risingShare = Math.round((rising / stocks.length) * 10_000) / 100
-        base.amount = stocks.reduce((sum, item) => sum + (finite(item.amount) ?? 0), 0)
+      const members = snapshot ? filterCnMarket(snapshot.rows, market) : []
+      if (members.length > 0) {
+        // 先看这个市场有没有票，再数交易情况：缺报价（腾讯没返回，快照里留着这只票、报价列是 null）与已知停牌（成交量 0、涨跌幅 0）不是一回事。
+        const states = members.map(tradingState)
+        const unknown = states.filter((state) => state === 'unknown').length
+        const noAmount = members.filter((item) => finite(item.amount) === null).length
+        if (unknown === 0) {
+          const change = (item: DatasetRow) => finite(item.changePercent) ?? 0
+          const traded = members.filter((_, index) => states[index] === 'traded')
+          const rising = traded.filter((item) => change(item) > 0).length
+          const falling = traded.filter((item) => change(item) < 0).length
+          base.rising = rising
+          base.falling = falling
+          base.unchanged = traded.length - rising - falling
+          base.risingShare = traded.length > 0 ? Math.round((rising / traded.length) * 10_000) / 100 : null
+          if (traded.length === 0) {
+            missing.push(allHaltedNote(market, members.length))
+          }
+        } else {
+          missing.push(noQuoteNote(market, unknown, members.length))
+        }
+        if (noAmount === 0) base.amount = members.reduce((sum, item) => sum + (finite(item.amount) ?? 0), 0)
+        else missing.push(noAmountNote(market, noAmount, members.length))
       } else {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
         missing.push(snapshot ? '全市场快照存档里没有这个市场的票' : '没有全市场快照的存档（成交额与涨跌家数）')

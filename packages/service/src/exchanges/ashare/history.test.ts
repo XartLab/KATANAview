@@ -723,7 +723,7 @@ describe('情绪走势分市场（#2368）', () => {
   const DAY = '2026-11-19'
 
   /** 11-19：创业板 6 只涨停（4 连板一只）+ 1 炸板；科创板 1 只涨停；主板 1 只涨停 + 1 只 B 股涨停；北交所只有一只炸板。快照里每个市场几只。 */
-  async function setup() {
+  async function setup(snapshotRows?: Record<string, unknown>[]) {
     folder = await mkdtemp(join(tmpdir(), 'hist-'))
     const archive = createArchive({ dataDir: folder })
     const series = createSeriesStore({ dataDir: folder })
@@ -744,15 +744,18 @@ describe('情绪走势分市场（#2368）', () => {
     })
     await series.put(DAY, 'cn.snapshot', {
       fetchedAt: 1,
-      table: pool('cn.snapshot', [
-        stock('300001.XSHE', 5, 3e9),
-        stock('300002.XSHE', -2, 1e9),
-        stock('300003.XSHE', 0, 5e8),
-        stock('300004.XSHE', 0, 0, 0), // 停牌：不算涨跌平，成交额 0
-        stock('688001.XSHG', 1, 2e9),
-        stock('600519.XSHG', -1, 4e9),
-        stock('920001.BJSE', 3, 1e8),
-      ]),
+      table: pool(
+        'cn.snapshot',
+        snapshotRows ?? [
+          stock('300001.XSHE', 5, 3e9),
+          stock('300002.XSHE', -2, 1e9),
+          stock('300003.XSHE', 0, 5e8),
+          stock('300004.XSHE', 0, 0, 0), // 停牌：不算涨跌平，成交额 0
+          stock('688001.XSHG', 1, 2e9),
+          stock('600519.XSHG', -1, 4e9),
+          stock('920001.BJSE', 3, 1e8),
+        ],
+      ),
     })
     fake = await startFakeAshare({ now: () => NOW })
     return ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder, daySeries: series }).open(clock)
@@ -829,6 +832,55 @@ describe('情绪走势分市场（#2368）', () => {
   it('参数：market 不认识的值是请求不对', async () => {
     const source = await setup()
     await expect(source.query!('cn.sentimentHistory', { market: 'xx' }, signal)).rejects.toThrow(/参数不对/)
+  })
+
+  describe('快照里缺报价、全市场停牌（#2376 审查）', () => {
+    /** 腾讯没返回的票：快照里留着这只票，报价列全是 null（datasets.ts 的 loadSnapshot）。 */
+    const noQuote = (symbol: string) => ({
+      symbol,
+      changePercent: null,
+      amount: null,
+      volume: null,
+    })
+
+    it('缺报价不是停牌：创业板两只，一只有行情、一只报价全 null，涨跌家数、上涨占比与成交额是 null，原因写缺几只、哪个市场', async () => {
+      const source = await setup([stock('300001.XSHE', 5, 90), noQuote('300002.XSHE')])
+      const row = await rowOf(source, 'chinext')
+      expect(row).toMatchObject({
+        rising: null,
+        unchanged: null,
+        falling: null,
+        risingShare: null,
+        amount: null,
+      })
+      expect(String(row.missing)).toMatch(/chinext.*1 只.*共 2 只.*缺报价|缺报价.*1 只.*共 2 只.*chinext/)
+    })
+
+    it('只缺成交额（有涨跌、有成交量）：涨跌家数照算，成交额是 null 并写缺几只', async () => {
+      const source = await setup([stock('300001.XSHE', 5, 90), { ...stock('300002.XSHE', -1, 0), amount: null }])
+      const row = await rowOf(source, 'chinext')
+      expect(row).toMatchObject({ rising: 1, falling: 1, unchanged: 0, risingShare: 50, amount: null })
+      expect(String(row.missing)).toMatch(/1 只.*缺成交额/)
+    })
+
+    it('报价齐全、没有缺报价：不写缺报价的原因', async () => {
+      const row = await rowOf(await setup([stock('300001.XSHE', 5, 90), stock('300002.XSHE', 0, 0, 0)]), 'chinext')
+      expect(row).toMatchObject({ rising: 1, falling: 0, unchanged: 0, risingShare: 100, amount: 90 })
+      expect(String(row.missing)).not.toContain('缺报价')
+    })
+
+    it('全市场停牌是已知的零：涨、跌、平家数与成交额都是 0，上涨占比没有分母是 null，不写成「没有这个市场的票」', async () => {
+      const row = await rowOf(await setup([stock('300001.XSHE', 0, 0, 0)]), 'chinext')
+      expect(row).toMatchObject({ rising: 0, unchanged: 0, falling: 0, amount: 0, risingShare: null })
+      expect(String(row.missing)).not.toContain('没有这个市场的票')
+      expect(String(row.missing)).toContain('停牌')
+    })
+
+    it('快照存了、但这个市场一只票都没有：仍然是 null，原因写没有这个市场的票', async () => {
+      const row = await rowOf(await setup([stock('600519.XSHG', 1, 90)]), 'chinext')
+      expect(row).toMatchObject({ rising: null, unchanged: null, falling: null, amount: null })
+      expect(String(row.missing)).toContain('没有这个市场的票')
+    })
   })
 })
 

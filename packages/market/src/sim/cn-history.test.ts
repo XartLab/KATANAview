@@ -60,4 +60,32 @@ describe('模拟盘面补齐（#2167）', () => {
     expect(all.find((row) => row.limitUp !== null)!.speculationScore).toEqual(expect.any(Number))
     expect(await codeOf(querySimCnHistory(clock, 'cn.sentimentHistory', { market: 'xx' }))).toBe('invalid_request')
   })
+
+  it('情绪走势同一行里最高板与板位家数不矛盾（#2376 审查）：最高板由板位家数派生，各市场、各天都成立', async () => {
+    const derivedStreak = (row: Record<string, unknown>) =>
+      Number(row.tier4Plus) > 0
+        ? 4
+        : Number(row.tier3) > 0
+          ? 3
+          : Number(row.tier2) > 0
+            ? 2
+            : Number(row.tier1) > 0
+              ? 1
+              : 0
+    // 审查给的复现：北京时间 2026-11-03 20:00、默认全 A、days=1，原来是 maxStreak=2、tier4Plus=2。
+    const repro = await querySimCnHistory({ now: () => utc('2026-11-03T12:00:00') }, 'cn.sentimentHistory', { days: 1 })
+    expect(repro.rows).toHaveLength(1)
+    for (const market of ['all', 'main', 'chinext', 'star', 'bse', 'sh', 'sz']) {
+      const rows = (await querySimCnHistory(clock, 'cn.sentimentHistory', { days: 60, market })).rows
+      for (const row of [...rows, ...repro.rows]) {
+        if (row.limitUp === null) continue
+        expect(Number(row.tier1) + Number(row.tier2) + Number(row.tier3) + Number(row.tier4Plus)).toBe(row.limitUp)
+        expect(Number(row.tier2) + Number(row.tier3) + Number(row.tier4Plus)).toBe(row.tier2Plus)
+        // 最高板至少是板位家数里最高非空档的下限；4 板及以上那一档才可以更高。
+        const lowest = derivedStreak(row)
+        expect(Number(row.maxStreak)).toBeGreaterThanOrEqual(lowest)
+        if (lowest < 4) expect(row.maxStreak).toBe(lowest)
+      }
+    }
+  })
 })

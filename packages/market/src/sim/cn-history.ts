@@ -185,13 +185,8 @@ function sentimentHistory(end: string, days: number, market: string): DatasetRow
       limitDown: gap ? null : scaled((n * 5) % 12),
       broken: gap ? null : broken,
       sealRate: gap || touched === 0 ? null : round((limitUp / touched) * 100),
-      maxStreak: gap
-        ? null
-        : tier2Plus > 0
-          ? Math.max(2, 2 + (n % 6) - Math.floor((1 - share) * 2))
-          : limitUp > 0
-            ? 1
-            : 0,
+      // 最高板与板位家数同一组数：由最高的那一档非空板位派生；4 板及以上那一档里再往上走几板由日期定（4–6）。
+      maxStreak: gap ? null : tier4Plus > 0 ? 4 + (n % 3) : tier3 > 0 ? 3 : tier2 > 0 ? 2 : limitUp > 0 ? 1 : 0,
       tier2Plus: gap ? null : tier2Plus,
       tier1: gap ? null : limitUp - tier2Plus,
       tier2: gap ? null : tier2,
