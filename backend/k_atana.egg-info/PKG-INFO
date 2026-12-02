@@ -1,0 +1,71 @@
+Metadata-Version: 2.4
+Name: k-atana
+Version: 0.2.0
+Summary: A股量化交易终端 - FastAPI后端
+Requires-Python: >=3.13
+Requires-Dist: fastapi>=0.109.0
+Requires-Dist: uvicorn[standard]>=0.27.0
+Requires-Dist: python-multipart>=0.0.6
+Requires-Dist: websockets>=12.0
+Requires-Dist: pydantic>=2.5.0
+Requires-Dist: polars>=0.20.0
+Requires-Dist: pandera[polars]==0.35.0
+Requires-Dist: duckdb>=0.9.0
+Requires-Dist: numpy>=1.24.0
+Requires-Dist: scipy>=1.11.0
+Requires-Dist: pandas-datareader==0.11.1
+Requires-Dist: linearmodels==7.1
+Requires-Dist: statsmodels==0.15.0
+Requires-Dist: httpx>=0.26.0
+Requires-Dist: requests>=2.31.0
+Requires-Dist: pytdx>=1.72
+Requires-Dist: akshare>=1.13.0
+Requires-Dist: python-okx>=0.4.0
+Requires-Dist: hmmlearn>=0.3.0
+Requires-Dist: scikit-learn>=1.3.0
+Requires-Dist: skfolio==1.12.5
+Requires-Dist: attrs>=23.2.0
+Requires-Dist: jsonschema<5,>=4.23.0
+Requires-Dist: loguru>=0.7.0
+Requires-Dist: apscheduler>=3.10.0
+Requires-Dist: reportlab>=4.0.0
+Requires-Dist: python-dotenv>=1.0.0
+Requires-Dist: pyyaml>=6.0.0
+Requires-Dist: psutil>=5.9.0
+Requires-Dist: pywin32>=306; sys_platform == "win32"
+Requires-Dist: orjson>=3.10.0
+Requires-Dist: desktop-notifier<7,>=6.2
+Requires-Dist: iii-sdk==0.25.0
+Requires-Dist: ddtrace>=1.18.0
+Requires-Dist: opentelemetry-exporter-otlp-proto-http>=1.44.0
+Requires-Dist: pywinauto>=0.6.9; sys_platform == "win32"
+Requires-Dist: easyquotation>=0.7.7
+Requires-Dist: optuna>=4.9.0
+Requires-Dist: baostock>=0.9.3
+Requires-Dist: gplearn>=0.4.3
+Requires-Dist: numba>=0.66.0
+Requires-Dist: nautilus-trader==2.0.0rc9.dev20261104
+Requires-Dist: pyarrow>=25.0.1
+Requires-Dist: msgspec>=0.21.1
+Requires-Dist: mcp>=2.2.0
+Requires-Dist: anyio>=4.0
+Requires-Dist: click>=8.1
+Requires-Dist: mcp-types>=2.2.0
+Requires-Dist: openpyxl>=3.1
+Requires-Dist: pandas>=2.0
+Requires-Dist: rich>=13.0
+Requires-Dist: tqdm>=4.66
+Requires-Dist: filelock>=3.8.2
+Provides-Extra: rust
+Requires-Dist: katana-py; extra == "rust"
+Provides-Extra: native
+Requires-Dist: akquant; extra == "native"
+Provides-Extra: gpu
+Requires-Dist: torch>=2.3.0; extra == "gpu"
+Requires-Dist: torchvision>=0.15.0; extra == "gpu"
+Provides-Extra: vbt
+Requires-Dist: vectorbtpro; extra == "vbt"
+Provides-Extra: evolution
+Requires-Dist: openevolve==0.4.1; extra == "evolution"
+Provides-Extra: qmt
+Requires-Dist: xtquant==250807.1.2; sys_platform == "win32" and extra == "qmt"
