@@ -1074,6 +1074,25 @@ const fields: FieldSpec[] = [
     }),
   },
 
+  // 边栏（#2554，2026-12-02 用户定：图表「应该能设定成无边框」）：左侧绘图栏与底部区间条收不收。
+  // 自动 = 图表那格小了就收起（门槛在 ChartBody 的 useSmallChart）；收起时不改「显示绘图栏」的值。
+  {
+    key: 'chrome',
+    label: msg`边栏`,
+    tab: 'pane',
+    type: 'enum',
+    default: 'auto',
+    options: [
+      ['auto', msg`自动`],
+      ['full', msg`都显示`],
+      ['bare', msg`都收起`],
+    ],
+    tip: msg({
+      message:
+        '左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图；都收起：一直只留图。收起后画线工具从标题栏的「绘制对象」进。',
+      context: 'tooltip',
+    }),
+  },
   { key: 'showDrawingRail', label: msg`显示绘图栏`, tab: 'drawing', type: 'bool', default: true },
   { key: 'railCollapsed', label: msg`收起绘图栏`, tab: 'drawing', type: 'bool', default: false },
   {
