@@ -573,25 +573,24 @@
   border-radius: 12px;
 }
 
-/* ── 工具条品种块（tb-symbol）── */
+/* ── 工具条品种块（tb-symbol）──
+   一行、平时不描边（#2558，2026-12-02 用户定：这一栏有视觉干扰，改轻，要自适应）：交易所小字在前、代码在后；
+   悬停、键盘焦点、浮层开着时才出底色。原来是两行加一圈描边。 */
 .kc-symbol-block {
   display: inline-flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-width: 96px;
-  max-width: 180px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.016);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 220px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--ink-100);
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color 0.1s,
-    border-color 0.1s;
+  transition: background-color 0.1s;
 }
 /* 联动换品种的反馈（#1647）：按联动组的颜色亮一下再退掉，贴在品种块上不挡点击。时长用动效 token 里的 gentle（约半秒）。
    不跟 prefers-reduced-motion（AGENTS.md：不做「减少动态效果」）。 */
@@ -629,11 +628,24 @@
   }
 }
 .kc-symbol-block:hover,
+.kc-symbol-block:focus-visible,
 .kc-symbol-block[aria-expanded='true'] {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
+}
+/* 自适应（#2558）：跟着面板标题栏的宽。窄于 480 只写代码（交易所还在悬停提示里）；窄于 320 代码最多 96px，放不下截成省略号。
+   两个数是估的，跟小图表收边栏的门槛（#2554）取同一组，待实测。 */
+@container kc-panel-header (max-width: 480px) {
+  .kc-symbol-block-venue {
+    display: none;
+  }
+}
+@container kc-panel-header (max-width: 320px) {
+  .kc-symbol-block {
+    max-width: 96px;
+  }
 }
 .kc-symbol-block-venue {
+  flex: none;
   overflow: hidden;
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
@@ -644,6 +656,7 @@
   white-space: nowrap;
 }
 .kc-symbol-block-code {
+  min-width: 0;
   overflow: hidden;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
