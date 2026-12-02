@@ -2629,6 +2629,10 @@ msgid "study.delta-strength.input.max"
 msgstr "最大值（%）"
 
 #: src/panels/chart/spec.tsx
+msgid "最大化"
+msgstr "最大化"
+
+#: src/panels/chart/spec.tsx
 msgid "最大化的窗格"
 msgstr "最大化的窗格"
 
@@ -6602,6 +6606,10 @@ msgstr "换周期时图表靠左"
 msgid "描述"
 msgstr "描述"
 
+#: src/panels/chart/spec.tsx
+msgid "提醒"
+msgstr "提醒"
+
 #. placeholder {0}: MARKS[alert.condition] ?? ''
 #: src/panels/chart/alert-lines.ts
 msgid "提醒 {0}"
@@ -7066,6 +7074,21 @@ msgstr "新价线图表柱不支持回放"
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
 msgstr "新名字"
+
+#: src/panels/chart/spec.tsx
+msgid "新建提醒"
+msgstr "新建提醒"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "新建提醒"
+msgstr "新建提醒"
+
+#. placeholder {0}: noData()
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "新建提醒（{0}）"
+msgstr "新建提醒（{0}）"
 
 #: src/panels/chart/compare.ts
 msgid "新面板"
@@ -11162,6 +11185,10 @@ msgstr "过滤线"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.color"
 msgstr "过滤色"
+
+#: src/panels/chart/spec.tsx
+msgid "还原"
+msgstr "还原"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts

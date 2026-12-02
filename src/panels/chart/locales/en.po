@@ -2629,6 +2629,10 @@ msgid "study.delta-strength.input.max"
 msgstr "Max (%)"
 
 #: src/panels/chart/spec.tsx
+msgid "最大化"
+msgstr "Maximize"
+
+#: src/panels/chart/spec.tsx
 msgid "最大化的窗格"
 msgstr "Maximized pane"
 
@@ -6602,6 +6606,10 @@ msgstr "Keep left edge when changing interval"
 msgid "描述"
 msgstr "Description"
 
+#: src/panels/chart/spec.tsx
+msgid "提醒"
+msgstr "Alert"
+
 #. placeholder {0}: MARKS[alert.condition] ?? ''
 #: src/panels/chart/alert-lines.ts
 msgid "提醒 {0}"
@@ -7066,6 +7074,21 @@ msgstr "Line Break bars do not support replay"
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
 msgstr "New name"
+
+#: src/panels/chart/spec.tsx
+msgid "新建提醒"
+msgstr "New alert"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "新建提醒"
+msgstr "New alert"
+
+#. placeholder {0}: noData()
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "新建提醒（{0}）"
+msgstr "New alert ({0})"
 
 #: src/panels/chart/compare.ts
 msgid "新面板"
@@ -11162,6 +11185,10 @@ msgstr "Filter"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.color"
 msgstr "Filter color"
+
+#: src/panels/chart/spec.tsx
+msgid "还原"
+msgstr "Revert"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts

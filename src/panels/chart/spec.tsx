@@ -5,6 +5,7 @@ import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
 import {
   CalendarDays,
+  Bell,
   Camera,
   Copy,
   Download,
@@ -15,6 +16,7 @@ import {
   Link2,
   LayoutTemplate,
   ListTree,
+  Maximize2,
   MousePointer2,
   PanelRight,
   Pencil,
@@ -83,6 +85,7 @@ import { currentMode } from '../kit/replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
 import { ChartStats } from './ChartStats'
 import { ReplayTool } from './ReplayTool'
+import { lastCloseOf } from './last-close'
 import { TimeframeTool } from './TimeframeTool'
 import {
   chooseInterval,
@@ -1238,6 +1241,14 @@ const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
 ]
 
 /** 工具条上的市场统计（OpenMarket）：按市场显示，没数据一律「—」。 */
+
+/** 工具条的「提醒」：开建提醒窗，价先填图上最后一根的收盘（图还没数据就不填，窗里自己取）。 */
+function openNewAlert(ctx: PanelContext) {
+  const symbol = ctx.instance.symbol
+  if (symbol === null) return
+  ctx.openDialog({ type: 'alert', symbol, price: lastCloseOf(ctx.instance.id)?.close })
+}
+
 const tools: ToolSpec[] = [
   { ...groupTool, cluster: 'symbol' },
   { ...symbolTool, cluster: 'symbol' },
@@ -1400,6 +1411,35 @@ const tools: ToolSpec[] = [
       />
     ),
     menuItems: (ctx) => overlayEntries(ctx),
+  },
+  // 提醒：照 TradingView 顶栏「指标」后面的 Alert（2026-12-02 在用户的 Chrome 里实看），点开建提醒窗，价先填图上最后一根的收盘。
+  {
+    id: 'alert',
+    label: msg`提醒`,
+    side: 'left',
+    cluster: 'analyze',
+    fold: 3,
+    render: (ctx) => (
+      <ToolButton
+        label={t`提醒`}
+        title={
+          ctx.instance.symbol === null
+            ? t({ message: `新建提醒（${noData()}）`, context: 'tooltip' })
+            : t({ message: '新建提醒', context: 'tooltip' })
+        }
+        disabled={ctx.instance.symbol === null}
+        onClick={() => openNewAlert(ctx)}
+      >
+        <Bell />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: t`新建提醒`,
+      disabled: ctx.instance.symbol === null,
+      hint: ctx.instance.symbol === null ? noData() : undefined,
+      onSelect: () => openNewAlert(ctx),
+    }),
   },
   {
     id: 'replay',
@@ -1651,6 +1691,33 @@ const tools: ToolSpec[] = [
       ctx.instance.symbol === null
         ? { type: 'item', label: t`截图`, hint: noData(), disabled: true, onSelect: () => {} }
         : { type: 'submenu', label: t`截图`, entries: screenshotEntries(ctx) },
+  },
+  // 最大化这一格：照 TradingView 顶栏的全屏钮。跟面板菜单的「最大化」、双击头部是同一个动作；最大化以后头部右边已有「还原」，这里不再出第二个。
+  {
+    id: 'maximize',
+    label: msg`最大化`,
+    side: 'right',
+    cluster: 'capture',
+    // 格子越小越想放大看，所以它比同组的截图晚收。
+    fold: 2,
+    render: (ctx) =>
+      ctx.pane.maximized ? null : (
+        <ToolButton
+          label={t`最大化`}
+          hotkey="workspace.maximizePane"
+          disabled={!ctx.pane.canMaximize}
+          onClick={ctx.pane.toggleMaximize}
+        >
+          <Maximize2 />
+        </ToolButton>
+      ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: ctx.pane.maximized ? t`还原` : t`最大化`,
+      disabled: !ctx.pane.canMaximize,
+      keys: hotkeyKeys('workspace.maximizePane'),
+      onSelect: ctx.pane.toggleMaximize,
+    }),
   },
   {
     id: 'goToDate',

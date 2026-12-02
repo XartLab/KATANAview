@@ -187,6 +187,7 @@ function ActivePanel({
       if (panelDialog === null) dialogOpener.current = activeOpener()
       setPanelDialog({ name, params })
     },
+    pane: { maximized: frame.maximized, canMaximize: frame.canMaximize, toggleMaximize: frame.actions.onMaximize },
   }
   const Body = spec.Body
   return (

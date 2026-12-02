@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Alert and Maximize buttons on the chart toolbar.** The bell opens the new-alert window for the chart\u0027s symbol with the latest close filled in; the maximize button expands the chart pane to fill the workspace (use Restore in the pane header to go back). Both can be hidden in the toolbar customization and fold into the overflow menu on narrow panes."
+time: 2026-12-02T16:08:00Z

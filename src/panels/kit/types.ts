@@ -263,6 +263,8 @@ export type PanelContext = {
   openDialog: (dialog: ShellDialog) => void
   /** 打开面板自己声明的对话框（spec.dialogs）；params 原样交给那个对话框的 params 属性（例：仓位簿的平仓确认框要平哪几条）。 */
   openPanelDialog: (name: string, params?: unknown) => void
+  /** 这个面板所在的格子：能不能最大化、现在是不是最大化着，以及切换（跟面板菜单的「最大化 / 还原」、双击头部是同一个动作）。 */
+  pane: { maximized: boolean; canMaximize: boolean; toggleMaximize: () => void }
 }
 
 /** 「连接」窗的三块。 */
