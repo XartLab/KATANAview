@@ -537,6 +537,16 @@ msgstr "Ask (from highest price down)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.atr-upper"
+msgstr "ATR band +2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.atr-lower"
+msgstr "ATR band -2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.chandelier-exit.input.multiplier"
 msgstr "ATR multiplier"
 
@@ -544,6 +554,11 @@ msgstr "ATR multiplier"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.block-ma.input.period"
 msgstr "ATR length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showAtr"
+msgstr "ATR bands"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -828,6 +843,51 @@ msgstr "Kaufman's Adaptive Moving Average (KAMA)"
 #: src/panels/chart/indicators.ts
 msgid "study.kdj.title"
 msgstr "KDJ"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showKeltnerM"
+msgstr "Keltner mid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-m-upper"
+msgstr "Keltner mid upper"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-m-lower"
+msgstr "Keltner mid lower"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showKeltnerS"
+msgstr "Keltner short"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-s-upper"
+msgstr "Keltner short upper"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-s-lower"
+msgstr "Keltner short lower"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showKeltnerL"
+msgstr "Keltner long"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-l-upper"
+msgstr "Keltner long upper"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-l-lower"
+msgstr "Keltner long lower"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1845,6 +1905,11 @@ msgstr "A moving average with bands set by the Average True Range, so the channe
 msgid "价位合并"
 msgstr "Price level grouping"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.short"
+msgstr "Key level groups"
+
 #: src/panels/chart/spec.tsx
 msgid "价值区"
 msgstr "Value area"
@@ -2473,6 +2538,11 @@ msgstr "Used when auto row height is off"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.auto-key-levels.short"
 msgstr "Key levels"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.key-levels.title"
+msgstr "Key Level Groups"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -3151,6 +3221,11 @@ msgstr "Step forward one bar"
 #: src/panels/chart/ReplayBar.tsx
 msgid "前进一根（一个回放周期：{0}） {1}"
 msgstr "Step forward one bar (one replay step: {0}) {1}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showExtreme"
+msgstr "Prior highs and lows"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "副图"
@@ -5404,6 +5479,11 @@ msgstr "Smoothing upper band"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.boll-upper"
+msgstr "BB upper"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.rsi.plot.smoothingUpper"
 msgstr "Smoothing upper band"
 
@@ -5429,6 +5509,11 @@ msgstr "Smoothing lower band"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.boll-lower"
+msgstr "BB lower"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.rsi.plot.smoothingLower"
 msgstr "Smoothing lower band"
 
@@ -5438,9 +5523,19 @@ msgid "study.sma.plot.smoothingLower"
 msgstr "Smoothing lower band"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.boll-basis"
+msgstr "BB basis"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.bollinger.title"
 msgstr "Bollinger Bands"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showBoll"
+msgstr "Bollinger bands"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -6093,6 +6188,11 @@ msgstr "Trades"
 #: src/panels/chart/spec.tsx
 msgid "成交与委托账户"
 msgstr "Executions and orders account"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showSr"
+msgstr "Volume nodes"
 
 #: src/panels/chart/spec.tsx
 msgid "成交标签"
@@ -6916,6 +7016,11 @@ msgid "整数"
 msgstr "Integer"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showRound"
+msgstr "Round numbers"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.round-numbers.title"
 msgstr "Round Numbers"
@@ -6986,6 +7091,11 @@ msgstr "Fibonacci"
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.section.fib.title"
+msgstr "Fibonacci"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showFib"
 msgstr "Fibonacci"
 
 #. js-lingui-explicit-id
@@ -7830,8 +7940,18 @@ msgstr "Pivot bars each side"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showPivot"
+msgstr "Pivot points"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.pivots.short"
 msgstr "Pivots"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.pivotRank"
+msgstr "Pivot tiers shown"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -9967,6 +10087,11 @@ msgstr "Gaps"
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.gaps.title"
+msgstr "Gaps"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showGap"
 msgstr "Gaps"
 
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx

@@ -13219,7 +13219,7 @@ msgstr "Limit-ups and boards"
 
 #: src/connections/dataset-names.ts
 msgid "涨停价"
-msgstr ""
+msgstr "Limit-up price"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts

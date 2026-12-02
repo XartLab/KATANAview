@@ -237,19 +237,19 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| K01 | 个股分析页 | 以行情和关键价位为主体的单标的决策页：日 K、价位、AI 报告 | 部分 | 图表面板就是单品种看盘（日 K、成交量、指标、缩放平移），A 股公开数据已接；F10 或自选里点一行打开「品种详情」（A 股的五档与封单、关键统计，财务写未接数据源，#2168、#2289）；没有把价位线与 AI 报告放在同一页的决策页 | — | `docs/features.md:165-172`；`操作说明书.md:570-582`；`screenshots/个股分析.png` |
+| K01 | 个股分析页 | 以行情和关键价位为主体的单标的决策页：日 K、价位、AI 报告 | 部分 | 图表面板就是单品种看盘（日 K、成交量、指标、缩放平移），A 股公开数据已接；F10 或自选里点一行打开「品种详情」（A 股的五档与封单、关键统计，财务写未接数据源，#2168、#2289），详情里有「关键价位」块（现价上方 3 个压力、下方 3 个支撑，离现价百分比与来源价位组，点一行建提醒，#2572）；图上有「关键价位组」指标；价位与图表在两个面板里（联动组同步品种），没有把 AI 报告也放进同一页的决策页 | — | `docs/features.md:165-172`；`操作说明书.md:570-582`；`screenshots/个股分析.png` |
 | K02 | 专用日 K 图表 | 主图加成交量加滑块，默认近 6 个月 | 有 | 图表有日 K、成交量、缩放平移；A 股公开数据给沪深京日 K，底栏 ADJ 切前复权或后复权 | — | `docs/features.md:169`；`components/stock-analysis/AnalysisKChart.tsx` |
-| K03 | 压力支撑（成交密集区） | 价量驱动的压力、支撑价位线 | 部分 | 图表有可见范围成交量分布（`volume-profile-visible`）；没有由它算出压力、支撑线；指标库另有「自动关键价位」（`auto-key-levels`）与按时段滚动的 POC、价值区（动态价位）；都不是 TSP 那种由成交密集区直接算出的压力支撑线 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:48` |
+| K03 | 压力支撑（成交密集区） | 价量驱动的压力、支撑价位线 | 有 | 指标「关键价位组」的「成交密集区」组：照 TSP 的筹码分布（40 档、有换手率时按换手率衰减，我们的日 K 现在不给换手率就不衰减）算出压力、支撑线，金样例对 TSP 的 Python 逐项对上（`key-levels.test.ts`，#2572）；原有的可见范围成交量分布与「自动关键价位」另保留 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:48` |
 | K04 | 枢轴点 | 日度枢轴点位线 | 有 | 指标「标准枢轴点」（`pivots`，六种算法：Traditional、Fibonacci、Woodie、Classic、DM、Camarilla） | — | `components/stock-analysis/AnalysisKChart.tsx:49` |
-| K05 | 前高前低 | 区间前高、前低位线 | 部分 | 指标「日线价位」画前日、前周高低与今日开盘（#1075）；TSP 的区间前高前低没有 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:50` |
+| K05 | 前高前低 | 区间前高、前低位线 | 有 | 指标「关键价位组」的「前高前低」组：近 60、250 日高低加摆动高低点（窗口 5，±1% 内合并），与 TSP 的 Python 逐项对上（#2572）；「日线价位」仍画前日、前周高低与今日开盘 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:50` |
 | K06 | 布林带 | MA20 ± 2σ 曲线 | 有 | 图表指标「布林带」，长度和标准差倍数可调 | — | `components/stock-analysis/AnalysisKChart.tsx:51` |
-| K07 | Keltner 通道 | 短 / 中 / 长三条：MA20 ± 2ATR、MA60 ± 2.5ATR、MA120 ± 3ATR | 部分 | 指标库有肯特纳通道（`keltner`，长度与倍数可调），一个指标一组参数；TSP 的短、中、长三条要加三次，没有一键三条 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:52-54` |
-| K08 | ATR 波动通道 | 以 ATR 画的止损通道 | 部分 | 指标库有 ATR（`atr`）与吊灯止损（`chandelier-exit`，用 ATR 画）；没有 TSP 那种以 ATR 画的止损通道 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:55` |
+| K07 | Keltner 通道 | 短 / 中 / 长三条：MA20 ± 2ATR、MA60 ± 2.5ATR、MA120 ± 3ATR | 有 | 指标「关键价位组」的「肯特纳通道」组，一次出短、中、长三条（MA20 ± 2ATR、MA60 ± 2.5ATR、MA120 ± 3ATR），曲线与价轴端点标，数值对 TSP 的 Python（#2572）；单条可调的 `keltner` 指标另保留 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:52-54` |
+| K08 | ATR 波动通道 | 以 ATR 画的止损通道 | 有 | 指标「关键价位组」的「ATR 波动通道」组（现价 ± 1.5 / ± 2 ATR）画上下止损通道，数值对 TSP 的 Python（#2572）；ATR（`atr`）与吊灯止损仍在指标库 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:55` |
 | K09 | 缺口位 | 跳空缺口价位 | 有 | 指标「缺口」（`gaps`）：向上绿、向下红的缺口区域，最小偏离与部分回补可调 | — | `components/stock-analysis/AnalysisKChart.tsx:56` |
 | K10 | 斐波那契 | 斐波那契回撤位 | 有 | 绘图工具「斐波那契回撤」（Alt+F）能画；指标库另有自动斐波那契回撤与扩展（`auto-fib-retracement`、`auto-fib-extension`） | — | `components/stock-analysis/AnalysisKChart.tsx:57` |
-| K11 | 整数关口 | 心理价位线 | 没有 | 图表指标，没有 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:58` |
-| K12 | 价位组开关 | 11 个价位组各有开关，选哪些线显示 | 没有 | 随 K03 到 K11 一起做 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:47-58, 420` |
-| K13 | 点位提醒 | 在关键价位上建价格提醒，到价上穿下穿后提示 | 部分 | 图上任一价都能建价格告警（价格轴「+」菜单、右键）；没有价位线，不能直接对价位线建 | [#2169] | `components/stock-analysis/PriceAlertDialog.tsx`；`操作说明书.md:579-582` |
+| K11 | 整数关口 | 心理价位线 | 有 | 指标「关键价位组」的「整数关口」组：现价上下 10% 内按价位档取整数关口，最多 8 条，离现价不到 1% 的不画，数值对 TSP 的 Python（#2572） | [#158] | `components/stock-analysis/AnalysisKChart.tsx:58` |
+| K12 | 价位组开关 | 11 个价位组各有开关，选哪些线显示 | 有 | 指标「关键价位组」的设置里 11 个价位组各一个开关（成交密集区、前高前低、枢轴点默认开，其余默认关），改了立刻增减图上的线，也跟着存进布局（#2572）；品种详情「关键价位」块另有 A 股涨跌停价一组 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:47-58, 420` |
+| K13 | 点位提醒 | 在关键价位上建价格提醒，到价上穿下穿后提示 | 有 | 价位提醒三条路：图上右键一条价位线 →「对这个条件挂告警…」，价取线的价；品种详情「关键价位」块里点一行；图上任一价都能建（价格轴「+」菜单、右键）。都走同一个建提醒窗，建出来进告警列表（#2572）；到价上穿下穿后提示沿用既有告警 | [#2169] | `components/stock-analysis/PriceAlertDialog.tsx`；`操作说明书.md:579-582` |
 | K14 | AI 四维分析 | 技术、基本面、财务、消息面流式生成，客观分析视角，不给买卖建议 | 没有 | Agent：分析由 Agent 在会话里做并写出处（现在能用 `datasets.read` 读 A 股数据集，结果带数据集编号、来源、数据时刻，#2378），只作带来源的建议；产品不内置固定四维报告 | [#2378] | `docs/features.md:171`；`操作说明书.md:583-588`；`screenshots/个股分析报告.png` |
 | K15 | 分析报告历史 | 同一交易日已有报告时提示；查看、复制、删除、重新分析 | 没有 | 同 K14；没有报告库 | [#446] | `操作说明书.md:589-592`；`components/stock-analysis/StockAnalysisBubble.tsx` |
 | K16 | 分时图 | 当日与近几日分时，周期可选 | 部分 | 图表图型下拉有「分时（昨收为基准）」：基线图、1 天的 1 分钟线、VWAP 均价线，午休处时间轴直接接 13:00；另有「多股分时」面板（`src/panels/multi-minute/`，#2236）：一屏并排一个自选列表的分时，每格写现价与涨跌幅、虚线是昨收。A 股公开数据只有最近约一天半的 1 分钟线，没有近几日分时（接了本地通达信的 1 分钟线文件有更长历史，没在这次重算里验证），集合竞价没有 | [#161] | `components/StockIntradayChart.tsx`；`components/StockMultiDayIntradayChart.tsx` |

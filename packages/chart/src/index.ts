@@ -208,6 +208,18 @@ export type {
   PrimitiveScope,
   StudyShapeBox,
 } from './primitives/primitive'
+export {
+  computeKeyLevels,
+  KEY_LEVEL_GROUPS,
+  nearbyLevels,
+  type KeyLevel,
+  type KeyLevelGroup,
+  type KeyLevelOptions,
+  type KeyLevels,
+  type KeyLevelSide,
+  type KeyLevelStrength,
+  type NearbyLevel,
+} from './studies/key-levels'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export { sourceOptions, studyInputList, studyLabelId, studyPlotTitle, studyShortName } from './studies/study-labels'

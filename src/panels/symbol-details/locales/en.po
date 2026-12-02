@@ -15,6 +15,26 @@ msgstr "{board} but not sealed: {qty} of orders still open at the {board} price"
 msgid "{board}封死"
 msgstr "{board} sealed"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "{count} 日新低"
+msgstr "{count}-day low"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "{count} 日新高"
+msgstr "{count}-day high"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "{group}上轨"
+msgstr "{group} upper"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "{group}下轨"
+msgstr "{group} lower"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "{name} {price}（{group}）：建提醒"
+msgstr "{name} {price} ({group}): create alert"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1M"
@@ -47,6 +67,38 @@ msgstr "6M"
 msgid "A 股快照里没有这只品种"
 msgstr "Not in the A-share snapshot"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 上轨 +1.5"
+msgstr "ATR band +1.5"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 上轨 +2"
+msgstr "ATR band +2"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 下轨 −1.5"
+msgstr "ATR band −1.5"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 下轨 −2"
+msgstr "ATR band −2"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 波动通道"
+msgstr "ATR bands"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "Keltner 中期"
+msgstr "Keltner mid"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "Keltner 短期"
+msgstr "Keltner short"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "Keltner 长期"
+msgstr "Keltner long"
+
 #. placeholder {0}: index + 1
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "买{0}"
@@ -73,6 +125,10 @@ msgid "价格区间"
 msgstr "Price range"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "关键价位"
+msgstr "Key levels"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "关键统计"
 msgstr "Key stats"
 
@@ -84,14 +140,42 @@ msgstr "Write a note"
 msgid "切换封单量与封单额"
 msgstr "Switch between sealed volume and sealed value"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "前低"
+msgstr "Swing low"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "前高"
+msgstr "Swing high"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "前高前低"
+msgstr "Prior highs and lows"
+
 #. placeholder {0}: asks.length - index
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "卖{0}"
 msgstr "Ask {0}"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "压力位 {id}"
+msgstr "Resistance {id}"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "向上缺口"
+msgstr "Gap up"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "向下缺口"
+msgstr "Gap down"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种详情不显示任何数字"
 msgstr "Symbol details shows no numbers"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "在 {price} 建价格提醒"
+msgstr "Create a price alert at {price}"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
@@ -105,6 +189,22 @@ msgstr "Seal value"
 msgid "市值、财报要基本面数据，还没有数据源"
 msgstr "Market cap and earnings need fundamentals data; no source yet"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "布林上轨"
+msgstr "BB upper"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "布林下轨"
+msgstr "BB lower"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "布林中轨"
+msgstr "BB basis"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "布林带"
+msgstr "Bollinger bands"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "当日"
 msgstr "Day 0"
@@ -112,6 +212,14 @@ msgstr "Day 0"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "总市值"
 msgstr "Market cap"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "成交密集区"
+msgstr "Volume nodes"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "成交密集区 POC"
+msgstr "Volume node POC"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "成交量"
@@ -124,6 +232,22 @@ msgstr "Volume {volumeText}, average volume (30D) {averageText}"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "换手率"
 msgstr "Turnover rate"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "支撑位 {id}"
+msgstr "Support {id}"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "整数关口"
+msgstr "Round numbers"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "斐波那契"
+msgstr "Fibonacci"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "斐波那契 {percent}%"
+msgstr "Fib {percent}%"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "新闻"
@@ -140,6 +264,14 @@ msgstr "Not built"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "未接数据源"
 msgstr "No data source yet"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "枢轴位 P"
+msgstr "Pivot P"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "枢轴点"
+msgstr "Pivot points"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取 A 股快照…"
@@ -177,9 +309,25 @@ msgstr "Limit up"
 msgid "涨停与题材"
 msgstr "Limit-up and themes"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "涨停价"
+msgstr "Limit-up price"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "涨跌停价"
+msgstr "Limit up/down prices"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "现价 {current}"
+msgstr "Last {current}"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "现价在{board}价上，盘口里没看到封单：不下结论"
 msgstr "Last price is at the {board} price but the book shows no seal: no conclusion"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "现价附近没有价位"
+msgstr "No levels near the last price"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "盘口断开"
@@ -201,6 +349,10 @@ msgstr "Note"
 msgid "绩效"
 msgstr "Performance"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "缺口位"
+msgstr "Gaps"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
 msgstr "Financials"
@@ -212,6 +364,10 @@ msgstr "The financial statements dataset (period comparison, aligned by announce
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "Limit down"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "跌停价"
+msgstr "Limit-down price"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "还没有新闻数据源"
