@@ -10,6 +10,7 @@ import {
   auditHistory,
   auditHistoryReport,
   auditLive,
+  auditLiveSettled,
   checkLiveBars,
   type ConformanceRig,
   type ConformanceSubject,
@@ -262,6 +263,32 @@ describe('套件自己的规则：好的源不报，坏的源报', () => {
     expect(checkLiveBars(bad).length).toBeGreaterThanOrEqual(4)
   })
 
+  it('auditLiveSettled（真上游的实时体检）：连上了不报；订阅就失败报 live-unavailable；退订后还在推报 live-unsubscribe；没有新记录只记提示', async () => {
+    const rulesOf = async (make: () => ConformanceRig) => {
+      const made = make()
+      const outcome = await auditLiveSettled(made, liveBars, async () => made.advance!(5_000))
+      return { rules: new Set(outcome.violations.map((v) => v.rule)), notes: outcome.notes }
+    }
+    expect((await rulesOf(rig())).rules).toEqual(new Set())
+    const failing = rig((inner) => ({
+      subscribe: (subscription, onRecords, onStatus) => (
+        onStatus?.(false, 'down'),
+        inner.subscribe!(subscription, onRecords)
+      ),
+    }))
+    expect((await rulesOf(failing)).rules).toContain('live-unavailable')
+    const leaking = rig((inner) => ({
+      subscribe: (subscription, onRecords, onStatus) => (inner.subscribe!(subscription, onRecords, onStatus), () => {}),
+    }))
+    expect((await rulesOf(leaking)).rules).toContain('live-unsubscribe')
+    const quiet = rig(() => ({
+      subscribe: (_subscription, _onRecords, onStatus) => (onStatus?.(true), () => {}),
+    }))
+    const outcome = await rulesOf(quiet)
+    expect(outcome.rules).toEqual(new Set())
+    expect(outcome.notes).toHaveLength(1)
+  })
+
   it('price-limit-unchecked：源不给涨跌停价时，除权日记「未核对」列在报告里，不判不合格', async () => {
     const withoutStatistics = await auditHistoryReport(noStatistics()(), days)
     expect(withoutStatistics.violations).toEqual([])
@@ -281,7 +308,12 @@ describe('套件自己的规则：好的源不报，坏的源报', () => {
   })
 
   it('suite.ts 里的每个规则名都有坏的源', () => {
-    const covered = new Set([...rows.map((row) => row.rule), 'live-ohlcv-replace', 'price-limit-unchecked'])
+    const covered = new Set([
+      ...rows.map((row) => row.rule),
+      'live-ohlcv-replace',
+      'price-limit-unchecked',
+      'live-unavailable',
+    ])
     // 下面几条来自 invariants.ts 里的同名规则，在 invariants.test.ts 里已逐条证明。
     const shared = new Set(['factor-ex-date'])
     const text = readFileSync(new URL('./test-audit.ts', import.meta.url), 'utf8')

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**A-share boards now read in a fixed order.** Each tile sits in a region: a masthead strip on top, a lead band with the biggest blocks, secondary tiles beneath, and a rail down the right edge. The "Overview desk" board is rearranged this way, with the rail showing the latest limit-ups, the dragon-tiger board and the news flow as tabs. Layouts you saved before this change keep their tiles but lose their old emphasis, and a tile dragged out of its region's rule is shown as secondary with the reason while you edit the layout."
+time: 2026-11-21T17:00:00Z

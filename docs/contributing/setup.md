@@ -28,8 +28,13 @@
 | `pnpm typecheck:tsc` | 同样的范围用官方 tsc 跑，tsrs 报得可疑时拿它对照。`pnpm typecheck:tsrs` 是 CI 影子步骤还在用的旧名字，内容同 `pnpm typecheck`。 |
 | `pnpm test:e2e` | 浏览器测试：图表的，加上面板的画布像素断言（`e2e/`）。 |
 | `pnpm build` | 同步设计 token、类型检查、构建应用。 |
+| `pnpm bump:katanaui <标签或提交号>` | 把依赖的 KatanaUI 升到指定版本：改根 `package.json` 的两条依赖、`pnpm-workspace.yaml` 的 `allowBuilds` 键、`pnpm-lock.yaml` 的提交号与 integrity（#2234）。KatanaUI 按批打标签，优先给标签；分支名不收。先试 `pnpm install --lockfile-only`；代理挡了 codeload 取不到压缩包时退回本地算：对 KatanaUI 的克隆（`--katanaui <路径>`，默认找 `$KATANAUI_DIR`、`../KatanaUI`，都没有就浅克隆到临时目录）跑 `git archive | gzip -n` 取 sha512，并且先拿锁文件里现有的提交复算，对不上就停；两个提交之间 KatanaUI 的依赖变了也停（改用正常的 `pnpm install`）。`--local` 跳过 pnpm 直接本地算。升完用 `pnpm install --frozen-lockfile` 核对。 |
 
 浏览器测试不比截图：画在画布上的东西读像素断言（做法见 [测试 · 面板的浏览器测试](testing.md#面板的浏览器测试)），在哪台机器上跑结果都一样。
+
+## Git 钩子（DCO 自动签名）
+
+`pnpm install` 的 `prepare` 会把 `core.hooksPath` 指到仓库里的 `.githooks`（`scripts/install-git-hooks.mjs`；已经指到别处的不覆盖，只提示）。里面的 `prepare-commit-msg` 在提交说明没有 `Signed-off-by:` 时按 `git commit -s` 的办法补一行，不用每次记得 `-s`，CI 的 DCO 检查（`scripts/ci/check-dco.mjs`）就不会因为漏签变红。已有签名、说明为空时不动。没装上（没跑过 `pnpm install`）时手动跑 `node scripts/install-git-hooks.mjs`。
 
 ## 网络代理
 
@@ -59,3 +64,16 @@ pnpm 默认（11 起）不跑依赖的安装脚本，要在 `pnpm-workspace.yaml
 
 dependency-cruiser 用 TypeScript 的编译器接口分出 `import type`，TypeScript 7 没有这套接口；`pnpm-workspace.yaml` 的
 `packageExtensions` 只给它配一份 TypeScript 6，项目自己的 `tsc` 仍是 7（#281）。dependency-cruiser 支持 TypeScript 7 后删掉那段。
+
+## 品种徽标（自托管）
+
+表格、自选、品种详情里的品种圆标走 KatanaUI 的 `@katana-ui/logos`：加密币的图随包带（web3icons）；股票的徽标是商标，不进仓库，
+要自己下到 `public/logos/`（已在 `.gitignore` 里）：
+
+```
+pnpm logos:sync --list market.csv
+```
+
+`market.csv` 的表头是 `symbol,venue,name,domain`（`venue` 写 ISO MIC，如 `XSHG`、`XSHE`、`BJSE`）。默认只用免费来源（公司官网的图标、Wikidata），
+要接 Logo.dev 这类带 key 的服务加 `--config`，写法见 `node_modules/@katana-ui/logos/README.md`。目录里有 `manifest.json` 应用才去读它；
+没下过或取不到的品种画名称首字的字母圆标。不用别的平台的私有 CDN（如 TradingView 的徽标文件）。

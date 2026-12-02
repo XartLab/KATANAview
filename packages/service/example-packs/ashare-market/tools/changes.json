@@ -10,12 +10,12 @@
       "id": "table",
       "component": "Table",
       "rows": {
-        "call": "query",
+        "@call": "query",
         "args": {
           "dataset": "cn.changes",
           "params": {
             "date": {
-              "path": "/tradeDate"
+              "@path": "/tradeDate"
             }
           }
         }

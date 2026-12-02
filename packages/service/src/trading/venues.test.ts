@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { RawBar } from '@katanaview/execution/venues'
-import {
-  createReplayRegistry,
-  type Bar,
-  type Datafeed,
-  type ServiceClock,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { createReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
+import { type Bar, type Datafeed } from '@katanaview/market/wire/datafeed'
+import { type SourceInfo } from '@katanaview/market/wire/protocol'
 import { createReplayPort } from './venues.ts'
 
 // 服务里的回放来源（#394）：这一段回放到的时刻数据源取不到逐笔的品种按 K 线估算，给已收盘的最细 K 线。

@@ -36,6 +36,17 @@ const fields: FieldSpec[] = [
   },
   { key: 'heatmap', label: msg`显示热力（Heatmap）`, tab: 'heat', type: 'bool', default: true },
   {
+    key: 'legend',
+    label: msg`显示图例`,
+    tab: 'heat',
+    type: 'bool',
+    default: true,
+    tip: msg({
+      message: '画布左下角的图例：说明背景色、右侧深度条、成交气泡各是什么，色条与数值跟着设置走；点图例标题可以收起',
+      context: 'tooltip',
+    }),
+  },
+  {
     key: 'palette',
     label: msg`色板（Heat Map color）`,
     tab: 'heat',
@@ -129,7 +140,17 @@ const fields: FieldSpec[] = [
       ['dominant', msg`只用多的一边（Dominant）`],
     ],
   },
-  { key: 'bestPrices', label: msg`买一卖一（Best Bid/Ask）`, tab: 'overlays', type: 'bool', default: true },
+  {
+    key: 'bestPrices',
+    label: msg`买一卖一（Best Bid/Ask）`,
+    tab: 'overlays',
+    type: 'bool',
+    default: true,
+    tip: msg({
+      message: '买一（绿）、卖一（红）两条阶梯线，价格轴上的标签前写着「买一」「卖一」',
+      context: 'tooltip',
+    }),
+  },
   { key: 'depth', label: msg`市场深度条（Depth of Market）`, tab: 'overlays', type: 'bool', default: true },
   { key: 'volume', label: msg`成交量（Volume）`, tab: 'overlays', type: 'bool', default: true },
   {
@@ -160,7 +181,7 @@ const fields: FieldSpec[] = [
     tab: 'overlays',
     type: 'bool',
     default: true,
-    tip: msg({ message: '横贯热力区的虚线，价格轴上有同价的标签', context: 'tooltip' }),
+    tip: msg({ message: '横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」', context: 'tooltip' }),
   },
   {
     key: 'cvd',

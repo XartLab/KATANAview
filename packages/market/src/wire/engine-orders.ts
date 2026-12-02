@@ -151,6 +151,11 @@ export type EngineOrderGateway = {
   /** 这个账户的下单是不是经网关（有场所）：界面据此写「下单前拦」还是「事后守」。 */
   gated(account: string): boolean
   /**
+   * 交易锁锁着吗（#1494，ADR 0042 写指令那张表「恢复：交易锁锁着时拒绝」）：桥转发 instance.resume 之前问它。锁在服务的交易模块里
+   * （决策记录 0029），桥不引执行层，由入口接线时连同这个口一起交给桥；网关还没准备好时算锁着（同交易状态里的 locked）。
+   */
+  locked(): boolean
+  /**
    * 引擎自己下的单的订单与成交更新（#1493）：每次变化推一批帧（已带 v 与 ts）。桥在入口接线时订一次，连着引擎时把帧发过去，没连着的先留在 backlog。
    */
   watch(listener: (items: EngineOrderFeedItem[]) => void): () => void

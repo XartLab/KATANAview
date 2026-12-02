@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test'
 import type { ConnectedAgent } from '../src/agent/bridge'
 import type { PanelHarness, ServiceHarness } from './harness/panel'
-import { laneClient, type Lane } from './lanes'
+import { laneClient, type Lane, type LaneClient } from './lanes'
 import { SERVICE_URL } from './local-service-support'
 
 declare global {
@@ -28,13 +28,11 @@ export const SIM3 = 'SIM3USDT.SIM'
 const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
 const laneOf = new WeakMap<Page, Lane>()
 
-const keptLanes = new WeakSet<Page>()
-
-/** 把车道交给这个页面：页面里的找服务指向它，页面一关就清理（keepLane 过的除外）。 */
+/** 把车道交给这个页面：页面里的找服务指向它，页面一关就清理。 */
 async function attachLane(page: Page, lane: Lane) {
   laneOf.set(page, lane)
   page.once('close', () => {
-    if (!keptLanes.has(page)) void lanes.remove(lane).catch(() => {})
+    void lanes.remove(lane).catch(() => {})
   })
   await page.addInitScript((endpoint) => {
     Object.assign(window, { katanaDiscover: () => Promise.resolve(endpoint) })
@@ -47,29 +45,6 @@ async function openLane(page: Page, now: number): Promise<Lane> {
   return attachLane(page, await lanes.create(now))
 }
 
-/** 这个页面的车道（要自己开原始连接时用）。 */
-export function laneOfPage(page: Page): Lane {
-  const lane = laneOf.get(page)
-  if (!lane) throw new Error('这个页面没有车道')
-  return lane
-}
-
-/** 页面关掉时不清理车道（服务里的锁、账户、待确认都留着）；用完要 dropLane。测「浏览器不开」。 */
-export function keepLane(page: Page): Lane {
-  keptLanes.add(page)
-  return laneOfPage(page)
-}
-
-/** 清理 keepLane 留下的车道。 */
-export async function dropLane(lane: Lane) {
-  await lanes.remove(lane).catch(() => {})
-}
-
-/** 让一个新页面接着用已有的车道（之后 openPanel 不再另建）。 */
-export async function adoptLane(page: Page, lane: Lane) {
-  await attachLane(page, lane)
-}
-
 /**
  * 拨时间：服务这条车道的时钟和浏览器的 Date.now() 一起拨到 time（前端的告警时间、回放的墙钟对齐读的是浏览器的）。
  * 服务那头先拨，返回时该推的数据已经在路上。没有车道的页面（connect=false）只拨浏览器的。
@@ -80,23 +55,11 @@ export async function setTime(page: Page, time: number) {
   await page.clock.setFixedTime(time)
 }
 
-/** 让这个页面的车道上的模拟数据集取不到（例：{ code: 'format_changed', text: '…' }），null 恢复；之后下一次重取就失败 / 恢复。 */
-export async function setDatasetFault(page: Page, reason: { code: string; text: string } | null) {
+/** 往这个页面那条车道的本地仓库预置一个日线序列并留一段缺口（数据状态面板的用例，#2377）。 */
+export async function seedDataStatus(page: Page, fixture: Parameters<LaneClient['seedDataStatus']>[1]) {
   const lane = laneOf.get(page)
-  if (!lane) throw new Error('这个页面没有车道（connect=false）')
-  await lanes.setDatasetFault(lane, reason)
-}
-
-/** 让这个页面的车道里的服务发生一次仓库回补有结果（收件箱收到「回补完成 / 失败」）。 */
-export async function reportBackfill(page: Page, report: { filled: number; skipped: number }) {
-  await lanes.backfillReport(laneOfPage(page), report)
-}
-
-/** 把这个页面的车道里服务的风控存储写成这段文本（服务那头的库坏了；下一次评估读到就是「读不出来」）。 */
-export async function corruptRiskStorage(page: Page, text: string) {
-  const lane = laneOf.get(page)
-  if (!lane) throw new Error('这个页面没有车道')
-  await lanes.corruptRiskStorage(lane, text)
+  if (!lane) throw new Error('这个页面还没有车道：先 openPanel')
+  await lanes.seedDataStatus(lane, fixture)
 }
 
 type Open = {
@@ -139,6 +102,8 @@ type Open = {
   paintWorker?: boolean
   /** 台账存进真的 IndexedDB（默认只放内存）：测刷新后记录还在。 */
   persistLedger?: boolean
+  /** A 股看板的稿件存进真的 IndexedDB（默认只放内存）：测接受后刷新还在。 */
+  persistBriefs?: boolean
   /** 全局显示时区（默认 UTC，固定住，不靠机器或浏览器的时区）：'Asia/Shanghai'、'local'、'utc'……运行中用 panelHarness.setDisplayZone 改。 */
   displayZone?: string
   /** 联动组内的同步开关（工作区级）：初始值，运行中用 window.panelHarness.setSync 改。 */
@@ -172,6 +137,7 @@ export async function openPanel(
     sync,
     displayZone,
     persistLedger,
+    persistBriefs,
     paintWorker,
   }: Open,
 ) {
@@ -195,6 +161,7 @@ export async function openPanel(
   if (sync) params.set('sync', JSON.stringify(sync))
   if (displayZone) params.set('displayZone', displayZone)
   if (persistLedger) params.set('ledger', 'idb')
+  if (persistBriefs) params.set('briefs', 'idb')
   if (paintWorker) params.set('paint', 'worker')
   // 列表可能很长（250 个品种），不放进地址：页面加载前放到 window 上。
   if (watchlists)

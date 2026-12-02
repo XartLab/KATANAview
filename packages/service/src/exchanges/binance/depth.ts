@@ -5,8 +5,9 @@
 // 快照取 1000 档（DEPTH_SNAPSHOT_LIMIT）：现货权重 50、U 本位 20；5000 档现货要 250，一次断线重取就是一大笔。
 // 快照之外更深的价位，差量流里有变化的才会陆续进来，所以簿比快照深；没变过的深价位簿里就没有（文档里的说明）。
 
-import type { DepthUpdate } from '@katanaview/market'
-import { messageText, type Message, type ServedStatusListener, type Text } from '@katanaview/market/wire'
+import type { DepthUpdate } from '@katanaview/market/datafeed'
+import { messageText, type Message, type Text } from '@katanaview/market/wire/message'
+import { type ServedStatusListener } from '@katanaview/market/wire/source'
 import { createBookSync, type DepthEvent, type DepthSnapshotRaw, type RawLevel, type Variant } from './book-sync.ts'
 import { DEPTH_SNAPSHOT_LIMIT, REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'

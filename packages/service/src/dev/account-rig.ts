@@ -6,8 +6,8 @@ import {
   emptyAccountState,
   type AccountEvent,
   type AccountState,
-  type Text,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/account'
+import { type Text } from '@katanaview/market/wire/message'
 import { createOkxAccountManager, type OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { vaultNameOf, type OkxCredentials } from '../exchanges/okx/account/credentials.ts'
 import { createOkxPrivateRest } from '../exchanges/okx/account/rest.ts'

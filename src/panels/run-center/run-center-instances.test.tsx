@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type {
-  EngineBudgetState,
-  EngineInstance,
-  EngineSnapshot,
-  EngineView,
-  ParamsSchema,
-} from '@katanaview/market/wire'
+import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import type { EngineInstance, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import type { ParamsSchema } from '@katanaview/market/wire/engine-params'
 import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { renderToString } from 'react-dom/server'
@@ -102,7 +98,10 @@ const store = (
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
 })
 
-const host = (locked: boolean) => ({ execution: { store: createStore({ locked }) } }) as unknown as PanelHost
+// 急停常驻（#2358 审查），按台账里有没有挂单与仓位定颜色：台账给一个空的就绪实例。
+const emptyLedger = { store: createStore({ status: 'ready', version: 0 }), query: () => [], queryAll: () => [] }
+const host = (locked: boolean) =>
+  ({ execution: { store: createStore({ locked }) }, ledger: emptyLedger }) as unknown as PanelHost
 
 const render = (
   snap: EngineSnapshot,

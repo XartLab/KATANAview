@@ -14,6 +14,8 @@ export type FlowOpen = {
   tickSize: number
   days: number
   since: number | null
+  /** 补推没给主动方向的成交的方向（见 SeriesOptions.inferSide）。 */
+  inferSide?: boolean
 }
 
 export type ToFlow = ({ type: 'open' } & FlowOpen) | { type: 'close'; id: number }

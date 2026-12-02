@@ -36,6 +36,17 @@ describe('自选的面板契约', () => {
       ['volume', true],
       ['oi', false],
       ['funding', false],
+      // A 股列（#2168）默认都不显示：不为新列多占像素。
+      ['board', false],
+      ['turnover', false],
+      ['volRatio', false],
+      ['mcap', false],
+      ['fmcap', false],
+      ['limit', false],
+      ['limitGap', false],
+      ['streak', false],
+      ['addedAt', false],
+      ['sinceAdded', false],
     ])
     expect(watchlistSpec.columns?.[0].fixed).toBe(true)
   })
@@ -48,10 +59,13 @@ describe('自选的面板契约', () => {
       logo: true,
       summary: true,
       summaryStat: 'avg',
+      groupStat: 'avg',
       list: '',
       assetClass: 'all',
       venue: 'all',
       product: 'all',
+      board: 'all',
+      ranges: '',
       hot: '',
       hotVenues: '',
     })
@@ -61,6 +75,8 @@ describe('自选的面板契约', () => {
       'list',
       'assetClass',
       'venue',
+      'board',
+      'ranges',
       'hot',
       'hotVenues',
       'product',
@@ -75,6 +91,8 @@ describe('自选的面板契约', () => {
       'assetClass',
       'venue',
       'product',
+      'board',
+      'ranges',
       'add',
       'settings',
     ])
@@ -126,10 +144,10 @@ describe('自选的面板契约', () => {
     >
     entry.onSelect()
     expect(opened).toEqual(['hot'])
-    expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'symbolNote', 'hot'])
+    expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'symbolNote', 'hot', 'ranges', 'import'])
     const available = (id: string, settings: Record<string, string>) =>
       watchlistSpec.tools!.find((tool) => tool.id === id)!.available?.(fakeCtx(settings).ctx) ?? true
-    for (const id of ['assetClass', 'venue', 'product', 'add']) {
+    for (const id of ['assetClass', 'venue', 'product', 'board', 'ranges', 'add']) {
       expect(available(id, {})).toBe(true)
       expect(available(id, { hot: 'cn:gain' })).toBe(false)
     }
@@ -145,13 +163,23 @@ describe('自选切到英文', () => {
     const columns = resolveColumns(watchlistSpec.columns, [])
     expect(watchlistSpec.columns?.map((column) => textOf(column.label))).toEqual([
       'Instrument',
-      'Price',
+      'Last',
       '24h change',
       '24h turnover',
       'Open interest',
       'Funding rate',
+      'Board',
+      'Turnover rate',
+      'Volume ratio',
+      'Market cap',
+      'Float market cap',
+      'Limit up/down prices',
+      'To limit up',
+      'Streak',
+      'Added',
+      'Since added',
     ])
-    expect(columns).toHaveLength(6)
+    expect(columns).toHaveLength(16)
     expect(watchlistSpec.fields.map((field) => textOf(field.label)).slice(0, 3)).toEqual([
       'Row spacing',
       'Row style',

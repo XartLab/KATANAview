@@ -15,7 +15,7 @@
 //   - 数值拆成「数 + 单位」（4.3%、1,728K、2.969T）。
 // 这是 nasdaq.com 网页用的接口，不是有文档的 API，随时可能变；格式不对一律当失败报原因，不猜。
 
-import type { Importance } from '@katanaview/market/wire'
+import type { Importance } from '@katanaview/market/wire/macro'
 import { malformed, UpstreamError } from '../http.ts'
 import { classifyImportance } from './importance.ts'
 

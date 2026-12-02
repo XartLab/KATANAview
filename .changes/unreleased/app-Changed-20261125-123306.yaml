@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Research whiteboard notes land where you are looking.** Pasting a symbol note now places it at the centre of the visible canvas and selects it, instead of below the existing content. While a research whiteboard is the focused panel, letter and number keys go to its tool shortcuts instead of opening symbol search.'
+time: 2026-11-25T12:33:06.1696054+08:00

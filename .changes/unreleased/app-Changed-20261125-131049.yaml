@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Saved views without a data source can no longer be selected.** In symbol search, views such as Hyperliquid, CME, US stocks and HK stocks are greyed out when no connected source provides them, with a line saying which connection is missing and a "Connect" link that opens the connection form.'
+time: 2026-11-25T13:10:49.7556118+08:00

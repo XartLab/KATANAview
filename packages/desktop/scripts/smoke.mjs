@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 外壳的冒烟验证（手动跑，不进 CI：要 Electron 二进制和显示；无头环境用 xvfb-run -a pnpm desktop:smoke）。
 // 用 Playwright 的 Electron 支持起真的外壳，验证 issue #323 的验收：
-//   0. 界面语言固定成中文（启动参数 --lang=zh-CN，应用跟随浏览器语言），断言按中文写；先在欢迎页看到「已连接本机服务」并进工作台；
+//   0. 界面语言固定成中文（启动参数 --lang=zh-CN，应用跟随浏览器语言），断言按中文写；先在欢迎页看到「已连接本机服务」并进工作台（#2353 起没事时欢迎页直接进工作区，两种都认）；
 //   1. 工作台里本机服务的状态读状态药丸弹层的「本机服务」一节（药丸本身现在是所有连接的汇总，#1655），来源是 katana://app，页面拿得到地址与 token；
 //   2. 外壳里的真服务也守住鉴权：没有 token 回 401，Host 不对、Origin 不对回 403；
 //   3. 界面里的 Worker（图表的取数以后都在 Worker 里）能换票据、带 Origin katana://app 连上 WebSocket 收到 hello；
@@ -62,13 +62,19 @@ const launch = (userData) =>
   electron.launch({ executablePath: executable, args: launchArguments(userData), env: environment, timeout: 60_000 })
 
 const chip = (page) => page.locator('.kc-service-status')
-// 欢迎页：状态标题（#kc-gate-title）说本机服务现在怎么样。
+// 欢迎页：状态标题（#kc-gate-title）说本机服务现在怎么样。服务正常且没事时欢迎页直接进工作区（#2353），这一页只闪一下：
+// 全新的数据目录没有待确认与未读，所以看到标题或者已经在工作区（药丸出现）都算服务连上了。
 const waitGate = (page, text, timeout = 30_000) =>
-  page.waitForFunction((expected) => document.querySelector('#kc-gate-title')?.textContent === expected, text, {
-    timeout,
-  })
+  page.waitForFunction(
+    (expected) =>
+      document.querySelector('#kc-gate-title')?.textContent === expected ||
+      document.querySelector('.kc-service-status') !== null,
+    text,
+    { timeout },
+  )
 const enterWorkspace = async (page) => {
-  await page.getByRole('button', { name: '进入工作台' }).click()
+  const enter = page.getByRole('button', { name: '进入工作台' })
+  if (await enter.isVisible()) await enter.click()
   await chip(page).waitFor({ state: 'visible', timeout: 30_000 })
 }
 // 工作台：药丸现在是连接汇总，本机服务的状态在它的弹层里（第一个 dl 是「本机服务」一节的行）。

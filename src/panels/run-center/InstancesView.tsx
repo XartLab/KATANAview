@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { Trans, useLingui } from '@lingui/react/macro'
-import {
-  ENGINE_STOP_REASON_MAX,
-  type EngineBudgetState,
-  type EngineGuardMode,
-  type EngineOrderRejectRecord,
-  type EngineInstanceCommand,
-  type EngineSnapshot,
-} from '@katanaview/market/wire'
+import { ENGINE_STOP_REASON_MAX, type EngineInstanceCommand, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { useMemo, useState } from 'react'
 import type { EngineStore } from '../../connections/engine'
 import { Button } from '../../ui/Button'
@@ -230,6 +225,7 @@ export function InstancesView({
           stretch
           fit
           classNames={{ root: 'kc-run-grid', cell: 'kc-run-cell', subrow: 'kc-run-params-row' }}
+          collapseColumns={false}
         />
       )}
       <RejectedOrders rejects={rejects} />

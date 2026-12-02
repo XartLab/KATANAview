@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ChartModel } from './chart-model'
 import { COLLAPSED_HEIGHT } from './panes'
+import { emptyOutput, type StudyOutput, type StudySpec } from '../studies/types'
 import {
   DEFAULT_COLORS,
   DEFAULT_OPTIONS,
@@ -455,6 +456,67 @@ describe('副图窗格的顺序、折叠与最大化', () => {
       { id: 'cci', type: 'cci' },
     ])
     expect(model.panes.map((pane) => pane.collapsed)).toEqual([false, false, false])
+  })
+})
+
+describe('指标关掉副图输出后收起空窗格（#1123）', () => {
+  const model = () => {
+    const chart = new ChartModel({ timeScale: { barSpacing: 10, rightOffset: 0 } })
+    chart.time.setWidth(100)
+    chart.setData(bars)
+    return chart
+  }
+  const ids = (chart: ChartModel) => chart.panes.map((pane) => pane.id)
+  /** 宿主给的指标：不叠加，输出由 make 给。 */
+  const own = (id: string, make: () => StudyOutput): StudySpec => ({
+    id,
+    type: id,
+    def: { id, title: id, short: id, overlay: false, precision: 2, inputs: [], compute: make },
+  })
+
+  it('成交量异动关掉「副图柱」：算完副图收起，图例进主图；再打开副图回来', () => {
+    const chart = model()
+    chart.setStudies([{ id: 'spike', type: 'volume-spike', inputs: { length: 5, histogram: false } }])
+    // 还没算：先按占着排。
+    expect(ids(chart)).toEqual(['main', 'spike'])
+    chart.ensureStudies()
+    expect(ids(chart)).toEqual(['main'])
+    expect(chart.studyReadout(null).map((item) => item.pane)).toEqual(['main'])
+    expect(chart.studyData().map((item) => item.pane)).toEqual(['main'])
+    // 主图那一格的高度占满：没有留一块空副图。
+    chart.layoutPanes(400)
+    expect(chart.panes.map((pane) => pane.box.height)).toEqual([400])
+    chart.setStudies([{ id: 'spike', type: 'volume-spike', inputs: { length: 5, histogram: true } }])
+    chart.ensureStudies()
+    expect(ids(chart)).toEqual(['main', 'spike'])
+    expect(chart.studyReadout(null).map((item) => item.pane)).toEqual(['spike'])
+  })
+
+  it('输出没有线、带、水平线、水平带、背景、表格的不占副图；有其中一样的照占', () => {
+    const chart = model()
+    chart.setStudies([
+      own('marks-only', () => ({ ...emptyOutput(), marks: { shapes: [] } })),
+      own('levels-only', () => ({ ...emptyOutput(), levels: [{ value: 1, color: 'x' }] })),
+      own('nothing', emptyOutput),
+      { id: 'rsi', type: 'rsi' },
+    ])
+    chart.ensureStudies()
+    expect(ids(chart)).toEqual(['main', 'levels-only', 'rsi'])
+  })
+
+  it('要逐笔的指标在没有逐笔的柱上（computeStudy 给空输出）副图照留，图例在副图里写缺逐笔', () => {
+    const chart = new ChartModel({ timeScale: { barSpacing: 10, rightOffset: 0 } })
+    chart.time.setWidth(100)
+    chart.setData(bars.map(({ priceVolumes: _levels, ...bar }) => bar))
+    const delta = own('delta', () => ({
+      ...emptyOutput(),
+      plots: [{ key: 'd', title: 'd', kind: 'line', values: [], color: 'x' }],
+    }))
+    chart.setStudies([{ ...delta, def: { ...delta.def!, needs: 'trades' } }])
+    chart.ensureStudies()
+    expect(chart.studies[0].output!.plots).toEqual([])
+    expect(ids(chart)).toEqual(['main', 'delta'])
+    expect(chart.studyReadout(null)).toMatchObject([{ pane: 'delta', missing: 'trades' }])
   })
 })
 

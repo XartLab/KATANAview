@@ -227,3 +227,87 @@
 .kc-sd-cell.is-down .kc-sd-cell-value {
   color: var(--pnl-down);
 }
+
+/* 五档与封单（#2168）：卖盘在上、买盘在下，一行「档名 价 量」；涨跌色走 --pnl-up / --pnl-down（A 股红涨绿跌由 token 定）。 */
+.kc-sd-book {
+  display: grid;
+  gap: 0;
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-sd-book-row {
+  display: grid;
+  grid-template-columns: 2.5em 1fr 1fr;
+  gap: 8px;
+}
+.kc-sd-book-row.is-ask .kc-sd-book-price {
+  color: var(--pnl-down);
+}
+.kc-sd-book-row.is-bid .kc-sd-book-price {
+  color: var(--pnl-up);
+}
+.kc-sd-book-price,
+.kc-sd-book-qty {
+  text-align: right;
+}
+.kc-sd-empty.is-warn {
+  color: var(--pnl-down);
+}
+.kc-sd-toggle {
+  padding: 0 4px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 价格区间（#2468）：两根 RangeBar 上下排；涨停与题材：一行「几天几板 · 首封」，下面题材一排小标签。 */
+.kc-sd-ranges {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* 一根区间条一行：左边名字（当日 / 52 周）定宽，右边条占满。 */
+.kc-sd-range {
+  display: grid;
+  grid-template-columns: 3.5em minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+.kc-sd-range-name {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sd-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-sd-limit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-sd-limit-streak {
+  color: var(--pnl-up);
+  font-weight: 600;
+}
+.kc-sd-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-sd-themes li {
+  padding: 2px 6px;
+  border: var(--hairline);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+}

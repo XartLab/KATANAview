@@ -2,6 +2,7 @@
 import type { HeatBubble } from '@katanaview/chart/gpu'
 import type { Trade } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../kit/grouping'
+import { MIN_BUBBLE_RADIUS } from './heatmap-view'
 
 // 热力图的数据整理：纯函数与小容器，画家（Worker）用。
 // - 盘口 → 一列：两侧按合并档位归并（买单往下、卖单往上，跟市场深度一样），买一卖一取归并后的档。
@@ -112,9 +113,6 @@ export function ladderWindow(ms: number): number {
   return WINDOW_LADDER.find((step) => step >= ms) ?? WINDOW_LADDER[WINDOW_LADDER.length - 1]
 }
 
-/** 半径不到这么多像素的气泡不画：看不清是买是卖，只把画面撒满小点（Bookmap 的 Minimum accountable dot volume 同理）。 */
-export const MIN_BUBBLE_RADIUS = 3
-
 export type BubbleOptions = {
   tick: number
   step: number
@@ -124,12 +122,31 @@ export type BubbleOptions = {
   fill: 'pie' | 'dominant'
 }
 
+/** 图例用的气泡读数：画出来的气泡里最大与中位的一个（量、半径），以及刚好画得出的最小量（见 HeatmapLegend）。 */
+export type BubbleStats = {
+  large: { amount: number; radius: number }
+  median: { amount: number; radius: number }
+  minimum: number
+}
+
 /**
  * 成交合成气泡：同一聚合窗、同一档的合成一个，画在窗的中间（窗还没走完时画在最后一笔那里，不画到「现在」右边去）。大小按 Volume（买卖总量）或 Delta（买卖之差的绝对值），
  * 面积跟量成正比，最大的那个是 maxRadius；Pie 按卖出占比分扇形，Dominant 只用多的那一边的颜色。
  * 方向不明的成交不进气泡（分不出颜色）。
  */
 export function clusterTrades(trades: readonly Trade[], options: BubbleOptions): HeatBubble[] {
+  return clusterWithStats(trades, options).bubbles
+}
+
+/**
+ * 同 clusterTrades，另给图例要的读数：最大、中位的量与半径取自画出来的气泡（半径不到 MIN_BUBBLE_RADIUS 的不画，也不进中位）。
+ * 取中位而不是平均：气泡的量差几个数量级，平均会被一两个大单拉高，图例里的小圆就不像画面上常见的那一种了；个数是偶数时取偏小的那个。
+ * minimum：半径 = maxRadius × √(量 / 最大量) 等于 MIN_BUBBLE_RADIUS 时的量，即 最大量 × (MIN_BUBBLE_RADIUS / maxRadius)²。
+ */
+export function clusterWithStats(
+  trades: readonly Trade[],
+  options: BubbleOptions,
+): { bubbles: HeatBubble[]; stats: BubbleStats | null } {
   const cells = new Map<string, { time: number; last: number; level: number; buy: number; sell: number }>()
   for (const trade of trades) {
     if (trade.side === 'unknown') continue
@@ -148,17 +165,31 @@ export function clusterTrades(trades: readonly Trade[], options: BubbleOptions):
     size: options.calc === 'delta' ? Math.abs(cell.buy - cell.sell) : cell.buy + cell.sell,
   }))
   const largest = sized.reduce((max, cell) => Math.max(max, cell.size), 0)
-  if (largest <= 0) return []
+  if (largest <= 0) return { bubbles: [], stats: null }
   const out: HeatBubble[] = []
+  const shown: { size: number; radius: number }[] = []
+  const radiusOf = (size: number) => options.maxRadius * Math.sqrt(size / largest)
   for (const cell of sized) {
     if (cell.size <= 0) continue
     const total = cell.buy + cell.sell
     const sell = options.fill === 'pie' ? cell.sell / total : cell.sell > cell.buy ? 1 : 0
-    const radius = options.maxRadius * Math.sqrt(cell.size / largest)
+    const radius = radiusOf(cell.size)
     if (radius < MIN_BUBBLE_RADIUS) continue
     out.push({ time: Math.min(cell.time, cell.last), level: cell.level, radius, sell })
+    shown.push({ size: cell.size, radius })
   }
-  return out
+  if (shown.length === 0) return { bubbles: out, stats: null }
+  shown.sort((a, b) => a.size - b.size)
+  const median = shown[(shown.length - 1) >> 1]
+  const top = shown[shown.length - 1]
+  return {
+    bubbles: out,
+    stats: {
+      large: { amount: top.size, radius: top.radius },
+      median: { amount: median.size, radius: median.radius },
+      minimum: largest * (MIN_BUBBLE_RADIUS / options.maxRadius) ** 2,
+    },
+  }
 }
 
 export type VolumeBin = { time: number; buy: number; sell: number; /** 笔数（买卖两边加起来）。 */ count: number }

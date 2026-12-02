@@ -63,6 +63,7 @@ export function ChatComposer({
         submitMode="enter"
         placeholder={placeholder}
         aria-label={t`给 Agent 的话`}
+        data-agent-input=""
         onKeyDown={(event) => {
           if (waiting && event.key === 'Enter' && !event.shiftKey) event.preventDefault()
         }}

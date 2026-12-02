@@ -6,7 +6,7 @@
 // - 只缓存成功的；失败不缓存（下一次调用就是重试）。
 // - 按字节限（lru-cache 的 maxSize + sizeCalculation，ISC，isaacs/node-lru-cache 11.5.3），不按条数：一张表可以有几万行，条数限不住内存（独立审第 3 条）。
 
-import type { DatasetTable } from '@katanaview/market/wire'
+import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { LRUCache } from 'lru-cache'
 import type { RunnerEntry } from './manifest.ts'
 

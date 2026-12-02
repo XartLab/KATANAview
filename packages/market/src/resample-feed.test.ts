@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart/datafeed'
 import { parseFrame } from './frames'
 import { bucketEnd, bucketRule, bucketStart, combineBars } from './resample'
-import { pickBase, withResample, type NativeFrames } from './resample-feed'
+import { pickBase, synthesisBase, withResample, type NativeFrames } from './resample-feed'
 import { SIM_EPOCH } from './sim/minute'
 import { createSimFeed, type SimClock } from './sim/sim-feed'
 
@@ -87,6 +87,15 @@ describe('pickBase：以哪个原生周期为底', () => {
   ]
   it.each(cases)('%s', (_name, target, native, expected) => {
     expect(pickBase(target, native)).toBe(expected)
+  })
+})
+
+describe('synthesisBase：图上标「由 X 合成」用', () => {
+  it('合成的给底周期；原生的、合不出来的是 null', () => {
+    expect(synthesisBase('M5', ['M1'])).toBe('M1')
+    expect(synthesisBase('H4', ['M1', 'H1'])).toBe('H1')
+    expect(synthesisBase('M1', ['M1'])).toBeNull()
+    expect(synthesisBase('D', ['M1'])).toBeNull()
   })
 })
 
@@ -235,7 +244,9 @@ describe('withResample：历史', () => {
   it('合不出来的周期报错；limit 为 0 不取数', async () => {
     const { feed, requests } = restrict(createSimFeed(fixedClock), ['M1', 'D'])
     const wrapped = withResample(feed, { native: () => ['M1', 'D'] })
-    await expect(wrapped.getBars({ symbol: SIM1, interval: 'S45', limit: 3, signal: signal() })).rejects.toThrow('S45')
+    await expect(wrapped.getBars({ symbol: SIM1, interval: 'S45', limit: 3, signal: signal() })).rejects.toThrow(
+      '这个数据源没有 45 秒 周期，也合不出来；它有的周期：1m, D',
+    )
     await expect(wrapped.getBars({ symbol: SIM1, interval: 'X9', limit: 3, signal: signal() })).rejects.toThrow('X9')
     expect(await wrapped.getBars({ symbol: SIM1, interval: 'M7', limit: 0, signal: signal() })).toEqual([])
     expect(requests).toHaveLength(0)
@@ -244,7 +255,9 @@ describe('withResample：历史', () => {
   it('日以上不从日内合：只有分钟线时 5 日不提供', async () => {
     const { feed } = restrict(createSimFeed(fixedClock), ['S1', 'M1', 'H1'])
     const wrapped = withResample(feed, { native: () => ['S1', 'M1', 'H1'] })
-    await expect(wrapped.getBars({ symbol: SIM1, interval: 'D5', limit: 3, signal: signal() })).rejects.toThrow('D5')
+    await expect(wrapped.getBars({ symbol: SIM1, interval: 'D5', limit: 3, signal: signal() })).rejects.toThrow(
+      '这个数据源没有 5 日 周期，也合不出来；它有的周期：1s, 1m, 1h',
+    )
   })
 
   it('signal 取消：不再向底取数', async () => {
@@ -555,7 +568,7 @@ describe('withResample：实时', () => {
     const bad = run('S45', ['M1'], history)
     expect(bad.source.listeners()).toBe(0)
     expect(bad.statuses[0][0]).toBe(false)
-    expect(textOf(bad.statuses[0][1]!)).toContain('S45')
+    expect(textOf(bad.statuses[0][1]!)).toContain('45 秒')
     bad.stop()
   })
 

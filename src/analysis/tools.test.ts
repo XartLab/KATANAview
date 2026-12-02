@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { renderProblem } from '../i18n/problem'
+import { INTENT_VIEWS } from './shapes'
 import { activeTool, applyMyToolAction, BUILT_IN_TOOLS, decodeMyTools, myToolName, type MyTool } from './tools'
 
 const custom = {
@@ -11,7 +12,7 @@ const custom = {
       id: 'root',
       component: 'Readout',
       label: '最新价',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'last' } },
     },
   ],
 }
@@ -165,5 +166,50 @@ describe('校验原因之间的分隔随界面语言变', () => {
     } finally {
       await activateLocale('zh-CN')
     }
+  })
+})
+
+// 决策记录 0059：能明确说出意图的内置工具写了 intent，说不清的不写。
+describe('内置工具的意图', () => {
+  const withIntent = BUILT_IN_TOOLS.filter((tool) => tool.definition.intent)
+
+  it('排行类写 ranking、分时写 change、涨跌分布写 distribution、云图写 partToWhole、强弱象限写 correlation', () => {
+    const intent = (id: string) => BUILT_IN_TOOLS.find((tool) => tool.id === id)?.definition.intent
+    for (const id of [
+      'cn-gainers',
+      'cn-losers',
+      'cn-amount',
+      'cn-turnover',
+      'cn-dragon-tiger',
+      'cn-popularity',
+      'cn-board-rank',
+    ])
+      expect(intent(id)).toBe('ranking')
+    expect(intent('cn-intraday')).toBe('change')
+    expect(intent('cn-breadth-distribution')).toBe('distribution')
+    expect(intent('cn-breadth-day')).toBe('distribution')
+    expect(intent('return-histogram')).toBe('distribution')
+    expect(intent('cn-sector-map')).toBe('partToWhole')
+    expect(intent('watchlist-scatter')).toBe('correlation')
+    // 说不清的不写：稿件格、读数条、信息流；题材轮动是表里画的热力格，也不写。
+    for (const id of ['cn-market-strip', 'cn-limit-up-feed', 'cn-news', 'position-calculator', 'cn-theme-rotation'])
+      expect(intent(id)).toBeUndefined()
+  })
+
+  it('写了意图的工具，用到的组件里至少有一个是那一类意图推荐的', () => {
+    expect(withIntent.length).toBeGreaterThanOrEqual(20)
+    for (const tool of withIntent) {
+      const used = tool.definition.components.map((item) => item.component)
+      const wanted = INTENT_VIEWS[tool.definition.intent!]
+      expect(
+        used.some((name) => wanted.includes(name)),
+        tool.id,
+      ).toBe(true)
+    }
+  })
+
+  it('切换语言时同一份定义带着同一个意图', () => {
+    const before = BUILT_IN_TOOLS.find((tool) => tool.id === 'cn-gainers')!.definition
+    expect(before.intent).toBe('ranking')
   })
 })

@@ -48,6 +48,7 @@ function slug(sourceName: string): string {
     面板: 'panels',
     终端: 'terminal',
     分析工具: 'analysis-tools',
+    'A 股': 'ashare',
     组合: 'portfolio',
     研究: 'research',
     量化: 'quant',
@@ -67,7 +68,8 @@ describe('功能名字的文案 id', () => {
     expect(lists.画图工具.length).toBeGreaterThan(100)
     expect(lists.面板.length).toBeGreaterThan(40)
     expect(lists.快捷键.length).toBeGreaterThan(100)
-    expect(lists.指标预设标题.length).toBe(6)
+    // 7：#2271 加了 A 股的「通达信常用」预设。
+    expect(lists.指标预设标题.length).toBe(7)
   })
 
   it('id 不重复', () => {

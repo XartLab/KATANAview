@@ -29,9 +29,29 @@ msgstr "{symbol} trades within each spread: newest on top"
 msgid "Ask 成交"
 msgstr "Ask volume"
 
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Ask 成交：打在卖一（含高于卖一的扫穿）的成交量，也就是主动买。单位：{unit}"
+msgstr "Ask trades: volume traded at the ask (including sweeps above it), i.e. aggressive buy. Unit: {unit}"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Ask：这一段的卖一价（价格，不是量）"
+msgstr "Ask: the best ask price during this segment (a price, not a size)"
+
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "Bid 成交"
 msgstr "Bid volume"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Bid 成交：打在买一（含低于买一的扫穿）的成交量，也就是主动卖。单位：{unit}"
+msgstr "Bid trades: volume traded at the bid (including sweeps below it), i.e. aggressive sell. Unit: {unit}"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Bid：这一段的买一价（价格，不是量）"
+msgstr "Bid: the best bid price during this segment (a price, not a size)"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "Bid/Ask Tape 不显示任何成交"
@@ -40,6 +60,11 @@ msgstr "Bid/Ask Tape shows no trades"
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "Bid/Ask Tape 菜单"
 msgstr "Bid/Ask Tape menu"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "Delta：累计到这一行为止的 主动买 − 主动卖，正数带 +；表里全部数据一起累计，清空后从零开始。单位：{unit}"
+msgstr "Delta: cumulative aggressive buy − aggressive sell up to this row, positive values carry a +; everything in the table accumulates and clearing restarts from zero. Unit: {unit}"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "不支持"
@@ -52,6 +77,11 @@ msgstr "Buy"
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "价差内"
 msgstr "Inside spread"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "价差内：打在买一与卖一之间的成交量。单位：{unit}"
+msgstr "Inside spread: volume traded between the best bid and the best ask. Unit: {unit}"
 
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "价差外"
@@ -99,6 +129,11 @@ msgstr "Text"
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "时间"
 msgstr "Time"
+
+#: src/panels/bid-ask-tape/bid-ask-hints.ts
+msgctxt "tooltip"
+msgid "时间：这一段（买一卖一没变的那一阵）里第一笔成交的时间"
+msgstr "Time: when the first trade of this segment (a stretch with an unchanged best bid and ask) happened"
 
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "时间显示毫秒"
