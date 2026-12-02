@@ -14,9 +14,9 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 function bind(components: Record<string, unknown>[], id: string, dataModel: Record<string, unknown> = {}) {
   const catalog = createKatanaCatalog(env)
-  const processor = new MessageProcessor<ReactComponentImplementation>([catalog], undefined, { version: 'v1.0' })
+  const processor = new MessageProcessor<ReactComponentImplementation>([catalog], undefined, { version: '1.0' })
   processor.processMessages([
-    { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
+    { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
   ])
   const surface = processor.model.surfacesMap.get('s')!
   const component = components.find((item) => item.id === id)!.component as string
@@ -36,9 +36,9 @@ describe('组件属性的绑定', () => {
           component: 'Plot',
           spec: { data: { name: 'rows' }, mark: 'point' },
           data: {
-            rows: { call: 'transform', args: { input: [1, 2], steps: [{ calculate: 'datum.value * 2', as: 'y' }] } },
+            rows: { '@call': 'transform', args: { input: [1, 2], steps: [{ calculate: 'datum.value * 2', as: 'y' }] } },
           },
-          params: { path: '/params' },
+          params: { '@path': '/params' },
         },
       ],
       'root',
@@ -59,7 +59,7 @@ describe('组件属性的绑定', () => {
   })
 
   it('NumberInput：读到绑定的值，setValue 写回 /params，别处读同一路径的跟着变', () => {
-    const components = [{ id: 'root', component: 'NumberInput', label: 'k', value: { path: '/params/k' } }]
+    const components = [{ id: 'root', component: 'NumberInput', label: 'k', value: { '@path': '/params/k' } }]
     const { binder, surface } = bind(components, 'root', { params: { k: 3 } })
     binder.subscribe(() => {})
     expect(binder.snapshot.value).toBe(3)
@@ -74,7 +74,7 @@ describe('组件属性的绑定', () => {
         id: 'root',
         component: 'Select',
         label: 'p',
-        value: { path: '/params/p' },
+        value: { '@path': '/params/p' },
         options: [
           { value: 'a', label: 'A' },
           { value: 'b', label: 'B' },

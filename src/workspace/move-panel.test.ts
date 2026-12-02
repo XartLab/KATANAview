@@ -127,17 +127,17 @@ describe('movePanel：放不下与不认识的', () => {
   it('目标格子切开后某一半小于最小宽 / 高就拒绝；中间不受限', () => {
     const { controller, chart } = setup()
     const before = controller.store.state.workspace
-    expect(controller.movePanel(chart, 'p2', 'left', sizeOf(487, 900))).toMatchObject({ ok: false })
-    expect(controller.movePanel(chart, 'p2', 'top', sizeOf(900, 327))).toMatchObject({ ok: false })
+    expect(controller.movePanel(chart, 'p2', 'left', sizeOf(480, 900))).toMatchObject({ ok: false })
+    expect(controller.movePanel(chart, 'p2', 'top', sizeOf(900, 320))).toMatchObject({ ok: false })
     expect(controller.store.state.workspace).toBe(before)
     expect(controller.movePanel(chart, 'p2', 'center', sizeOf(10, 10))).toEqual({ ok: true })
   })
 
-  it('刚好放得下就放：宽 488（两半各 240，中间 8 的缝）、高 328（两半各 160）', () => {
-    expect(zoneFits('right', { width: 488, height: 0 })).toBe(true)
-    expect(zoneFits('right', { width: 487, height: 9999 })).toBe(false)
-    expect(zoneFits('bottom', { width: 0, height: 328 })).toBe(true)
-    expect(zoneFits('bottom', { width: 9999, height: 327 })).toBe(false)
+  it('刚好放得下就放：宽 481（两半各 240，中间 1 的线）、高 321（两半各 160）', () => {
+    expect(zoneFits('right', { width: 481, height: 0 })).toBe(true)
+    expect(zoneFits('right', { width: 480, height: 9999 })).toBe(false)
+    expect(zoneFits('bottom', { width: 0, height: 321 })).toBe(true)
+    expect(zoneFits('bottom', { width: 9999, height: 320 })).toBe(false)
   })
 
   it('面板不存在、格子不存在、区不认识都原样返回', () => {

@@ -92,16 +92,17 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
   const named = tab.groups.length > 1
   return (
     <div className="kc-settings-section" data-section={group.id}>
-      <div className="kc-settings-section-head">
-        <span className="k-label">{named ? group.name : ''}</span>
-        {/* 只有一组的页签，「重置」就是底栏的「恢复默认」（#1832），不在页里再放一个；分了几组的才按组重置。 */}
-        {named && (
+      {/* 没有名字的小节不画标题行，内容跟左侧第一个页签齐平（#2556）。 */}
+      {/* 只有一组的页签，「重置」就是底栏的「恢复默认」（#1832），不在页里再放一个；分了几组的才按组重置。 */}
+      {named && (
+        <div className="kc-settings-section-head">
+          <span className="k-label">{group.name}</span>
           <button type="button" className="kc-section-reset" disabled={!overridden} onClick={reset}>
             <RotateCcw />
             {t`重置`}
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {fields.map((field) => (
         <FieldRow key={field.key} ctx={ctx} field={field} />
       ))}
@@ -242,7 +243,8 @@ function LayerInputRow({
 }
 
 /** 数字框与下拉在设置栏里的宽度（栏默认 280px，去掉两侧 16px 的边距还剩 248px，名称占一半左右）。 */
-const FIELD_NUMBER_WIDTH = 96
+// 132 = 下拉的宽：数字框与下拉同宽，左右两边都对齐（#2556；原来 96，左边缘比下拉靠右 36px）。开关与色块照旧靠右，名称那一侧才放得下长名字。
+const FIELD_NUMBER_WIDTH = 132
 const FIELD_SELECT_WIDTH = 132
 /** 选项名长的下拉（半数以上字放不进 132px 的触发器）改成名称在上、下拉占满一行。 */
 const isWide = (options: readonly (readonly [string, Text])[]) => options.some(([, text]) => textOf(text).length > 9)

@@ -75,7 +75,7 @@ function EntryBlock({ entry, display }: { entry: RawEntry; display: DisplayZone 
   const zone = datasetZone(display, dataset ? datasetTimeZone(String(entry.args.dataset)) : null)
   const title = dataset
     ? `${dataset.name} · ${String(entry.args.dataset)}`
-    : describeValue({ call: entry.call, args: entry.args })
+    : describeValue({ '@call': entry.call, args: entry.args })
   const value = entry.value
   let body
   if (value === undefined) body = <p className="kc-an-raw-note">{t`还没取到`}</p>

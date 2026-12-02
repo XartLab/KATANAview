@@ -38,6 +38,7 @@ import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
+import { createMainDataStatus, type DataStatusService } from './data-status/route.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
 import { createMcpService, type McpService } from './mcp/service.ts'
@@ -87,6 +88,8 @@ export type ProductionSources = {
   chat: ChatService
   /** 收件箱（#1915 第四刀）：存在数据目录的 inbox/ 下（没有数据目录只在内存里）；仓库回补的结果自动进来。 */
   inbox: InboxService
+  /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」。 */
+  dataStatus: DataStatusService
   /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
   tasks: TasksService
   /** 页面待执行队列（#451）：任务与 MCP 的工具调用停在这里等页面执行；挂在 /page-calls。 */
@@ -289,6 +292,7 @@ export function createProductionSources({
     network,
     chat,
     inbox,
+    dataStatus: createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }),
     tasks,
     pageCalls,
     mcp,

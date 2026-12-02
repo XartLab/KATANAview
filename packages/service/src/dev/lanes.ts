@@ -27,6 +27,8 @@ import type { TasksService } from '../tasks/route.ts'
 import type { McpService } from '../mcp/service.ts'
 import type { PageCallsService } from '../page-calls/queue.ts'
 import { createTrading } from '../trading/ops.ts'
+import type { DataStatusScope } from '../data-status/route.ts'
+import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { createIntradayStore, withIntradaySeries } from '../exchanges/ashare/intraday-series.ts'
@@ -59,7 +61,21 @@ export type LaneTrading = {
   decorateVenue?: (venue: Venue) => Venue
 }
 
-export type Lanes = DevExtension & SourceHub & { count(): number }
+export type Lanes = DevExtension &
+  SourceHub & {
+    count(): number
+    /** 这条车道的本地仓库（#2377）：数据状态接口读它；没有这条车道是 null。 */
+    dataStatusOf(principal: Principal): Promise<DataStatusScope | null>
+  }
+
+function parseFixture(body: Record<string, unknown> | null): DataStatusFixture | null {
+  if (body === null) return null
+  const { schema, instrument, from, to, gapFrom, gapTo } = body
+  const numbers = [from, to, gapFrom, gapTo]
+  if (schema !== 'ohlcv-1d' || typeof instrument !== 'string' || instrument === '') return null
+  if (!numbers.every((value) => typeof value === 'number' && Number.isSafeInteger(value))) return null
+  return { schema, instrument, from, to, gapFrom, gapTo } as DataStatusFixture
+}
 
 const isReasonCode = (value: unknown): value is ReasonCode => REASON_CODES.some((code) => code === value)
 const digest = (value: string) => createHash('sha256').update(value).digest()
@@ -122,6 +138,8 @@ export function createLanes({
   if (adminToken.length < 32) throw new Error('管理 token 太短（至少 32 个字符）')
   const admin = digest(adminToken)
   const lanes = new Map<string, Lane>()
+  const laneData = createLaneDataStatus()
+  const simFeedOf = (lane: Lane) => lane.scope.resolve(SIM_SOURCE_ID, lane.scope.clock)?.feed
   const byToken = new Map<string, { lane: Lane; role: 'ui' | 'agent' }>()
   let counter = 0
 
@@ -179,6 +197,7 @@ export function createLanes({
   function remove(lane: Lane) {
     tasks?.detach(lane.id)
     lane.watch?.close()
+    void laneData.remove(lane.id)
     pageCalls?.detach(lane.id)
     mcp?.detach(lane.id)
     lanes.delete(lane.id)
@@ -190,6 +209,10 @@ export function createLanes({
 
   return {
     count: () => lanes.size,
+    async dataStatusOf(principal) {
+      const lane = lanes.get(principal)
+      return lane ? laneData.scopeOf(lane.id, lane.clock.now, () => simFeedOf(lane)) : null
+    },
     scope: (principal: Principal) => (principal === MAIN_PRINCIPAL ? main : (lanes.get(principal)?.scope ?? null)),
     resolveToken(token) {
       const found = byToken.get(digest(token).toString('base64url'))
@@ -310,6 +333,19 @@ export function createLanes({
         }
         inbox.of(lane.id).publish(backfillInbox(report, lane.clock.now()))
         tasks?.emit(lane.id, 'backfillDone')
+        reply(response, 200, { ok: true })
+        return true
+      }
+      // 往这条车道的本地仓库预置一个日线序列（来源 sim）并留一段缺口（#2377 的浏览器测试）
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'data-status') {
+        const body = await readJson(request)
+        const feed = simFeedOf(lane)
+        const fixture = parseFixture(body)
+        if (!fixture || !feed) {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        await laneData.seed(lane.id, fixture, feed, lane.clock.now)
         reply(response, 200, { ok: true })
         return true
       }
