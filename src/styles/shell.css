@@ -1014,6 +1014,8 @@ html.is-pane-dragging * {
 }
 /* 面板标题栏的高（32）用组件库 PanelFrame 的，不在这里另写（用户 2026-11-14 在 #1928 里定；原来压成 40，照 OpenMarket 图表工具条） */
 .kc-panel-header {
+  /* 标题栏是容器：里面的件（品种按钮，#2558）按它的宽自适应。只约束行内方向，高照旧由内容定。 */
+  container: kc-panel-header / inline-size;
   display: flex;
   align-items: center;
   gap: 4px;
