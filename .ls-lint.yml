@@ -162,3 +162,11 @@ ignore:
   - agentskills.patches
   - .claude/skills/codebase-design/DEEPENING.md
   - .claude/skills/codebase-design/DESIGN-IT-TWICE.md
+  # emilkowalski/skills 上游原样保留的大写文件名（#2524 收进来时漏了这里，main 的结构检查红过一次；#2550 补）
+  - .claude/skills/animate/RECIPES.md
+  - .claude/skills/break-ui/CATALOG.md
+  - .claude/skills/choreograph/RECIPES.md
+  - .claude/skills/improve-animations/AUDIT.md
+  - .claude/skills/improve-animations/PLAN-TEMPLATE.md
+  - .claude/skills/prototype/PICKER.md
+  - .claude/skills/review-animations/STANDARDS.md

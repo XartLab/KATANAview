@@ -95,7 +95,7 @@ describe('dropNewWidget：从目录拖进格子', () => {
     const { controller, workspaceId } = setup()
     const before = controller.store.state.workspace
     expect(
-      controller.dropNewWidget(workspaceId, 'p1', 'left', 'positions', {}, { size: { width: 487, height: 900 } }),
+      controller.dropNewWidget(workspaceId, 'p1', 'left', 'positions', {}, { size: { width: 480, height: 900 } }),
     ).toBeNull()
     expect(controller.dropNewWidget(workspaceId, 'p1', 'left', 'no-such-panel')).toBeNull()
     expect(controller.dropNewWidget(workspaceId, 'p9', 'left', 'positions')).toBeNull()
