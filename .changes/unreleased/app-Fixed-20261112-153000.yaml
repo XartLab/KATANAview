@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A-share boards with many tiles load their limit-up data in seconds again.** When several tiles on a board asked for the limit-up pools, the advance/decline distribution or intraday market changes at the same time, each tile fetched them separately, so later tiles such as the streak ladder, broken limit-ups and limit-downs could wait more than a minute. Tiles that ask during the same refresh now share one fetch. The daily archive's catch-up after startup also waits behind the tiles you are looking at instead of in front of them. Intraday market changes no longer fail outright when Eastmoney includes B shares in the list; B shares are skipped."
+time: 2026-11-12T15:30:00Z

@@ -30,8 +30,10 @@ TypeScript pnpm monorepo 的调研（2026-10-17 读，出处与提交号见末�
 | `@katanaview/chart` | 是 | 图表引擎，设计上就是给别人用的库（见图表的[决策记录 0008](../../packages/chart/docs/architecture/adr/0008-source-in-console-split-with-history.md)）。 |
 | `@katanaview/market` | 是 | 品种身份、目录、搜索、周期聚合和只给开发测试的模拟市场；依赖 chart，所以 chart 得先发布。`./sim` 随包发布，文档里写明只给开发与测试。 |
 | `@katanaview/alerts` | 否，`private` | 价格告警的纯核心（格式、编解码、增删改校验、判定），前端与本机服务共用（决策记录 0041）；接口随判定搬进服务而变，没有外部使用者。 |
+| `@katanaview/attention` | 否，`private` | 注意力路由的纯核心（事件推不推、用哪条渠道的打分，每小时打断预算的对偶调节，处理概率的计数），前端与本机服务共用（决策记录 0057）；接口随第 2 步接进服务而变，没有外部使用者。 |
 | `@katanaview/ledger` | 否，`private` | 交易台账的纯核心，前端与本机服务共用（决策记录 0029）；接口还在随网关搬进服务而变，没有外部使用者。 |
 | `@katanaview/execution` | 否，`private` | 执行网关、交易锁、风控的纯核心，前端与本机服务共用（决策记录 0029）；理由同上。 |
+| `@katanaview/data-engine` | 否，`private` | 本机历史数据层（决策记录 0061）：Rust 写的本地湖与计算，编成 Node 原生模块，只给本机服务用；产物是平台相关的二进制，不是给别人 `import` 的库。 |
 | `@katanaview/service` | 否，`private` | 本机服务，只听 127.0.0.1，协议还在变；用户拿到的是桌面安装包，不是 npm 包。要做成独立命令行工具时再单独立项。 |
 | `@katanaview/desktop` | 否，`private` | Electron 壳，产物是安装包（electron-builder），发在 GitHub Releases，不是库。 |
 | `katana-console`（根） | 否，`private` | 应用本体。 |
@@ -160,7 +162,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
   lightweight-charts 的插件包用脚本手动发布；Changesets 在 pnpm 工作区里会调 `pnpm pack` / `pnpm publish`，跟 `publishConfig` 配合 [TT] [SK] [CS] [VT] [LW]。
   版本（2026-10-17 查）：`@changesets/cli` 3.0.3（2026-09-14）、`@changesets/changelog-github` 1.0.1（2026-09-04）。
 - **配置要点：** `access: "public"`、`baseBranch: "main"`、`updateInternalDependencies: "patch"`、两个发布的包各自独立版本（不 `fixed`），
-  `ignore` 列出 `@katanaview/service`、`@katanaview/desktop`、`@katanaview/alerts`、`@katanaview/ledger`、`@katanaview/execution`；`privatePackages` 的取舍留到第 4 项（应用本体版本和桌面安装包要不要也走 Changesets）[TT] [SK] [CS]。
+  `ignore` 列出 `@katanaview/service`、`@katanaview/desktop`、`@katanaview/alerts`、`@katanaview/attention`、`@katanaview/ledger`、`@katanaview/execution`；`privatePackages` 的取舍留到第 4 项（应用本体版本和桌面安装包要不要也走 Changesets）[TT] [SK] [CS]。
 - **发给 npm 的方式：** GitHub Actions 里用 npm 可信发布（OIDC，`id-token: write`），不存 npm token；可信发布会自动给公开仓库的公开包带 provenance，
   所以不在 `package.json` 里写。npm 要 ≥ 11.5.2 才支持可信发布（Vite 的工作流里注明）。TanStack 另外在 `.npmrc` 里写 `provenance=true`；
   pnpm 的 `provenance` 设置写在 `pnpm-workspace.yaml`，我们的 pnpm 是 11.20.0，pnpm.io 文档是最新版，第 4 项落地时要在 11.20.0 上验证 [VT] [SK] [CS] [TT] [PN]。
@@ -172,11 +174,10 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 ## 许可证与源码头
 
 - 整仓 AGPL-3.0-only（用户已定，第 2 项已落地）：根目录 `LICENSE`、`NOTICE`，每个包 `license` 字段；发布的包带自己的 `LICENSE` / `NOTICE`（见上）。
-- **例外：组件库 `packages/ui`（`@katanaview/ui`）是 MIT**（用户 2026-11-14 定，#1876），其余包与应用都是 AGPL-3.0-only。两种许可证各管哪：
-  - `packages/ui/**`：`package.json` 的 `license` 写 `MIT`，`LICENSE` 是 MIT 全文（`Copyright (c) 2026 Curry`，署名待用户确认），`NOTICE` 写 shadcn/ui 与 Radix 的出处；源文件头写 `SPDX-License-Identifier: MIT`。`primitives/` 里 shadcn 衍生的文件保留原 MIT 与出处，仍进 `VENDORED`。
-  - 其余（根目录、`src/`、别的 `packages/*`）：AGPL-3.0-only，`LICENSE` 与根目录逐字节相同。
-  - 方向只许 AGPL 的用 MIT 的：`packages/ui` 不许引应用与任何别的 `@katanaview/*` 包（`ui-standalone`，它同时是许可证边界）；MIT 的包里不许搬进 GPL / AGPL 第三方代码，也不许搬 Commons Clause 或商业许可的代码（rare-ui 是 MIT 加 Commons Clause，kobra 是商业的，只参照、不搬代码）。
-  - `scripts/check-license.mjs` 的 `PACKAGE_LICENSES` 按包名定许可证；包里写了 AGPL 头、包外写了 MIT 头都红；`node scripts/check-license.mjs --fix` 补缺的头，并把写错的改过来（别的分支带进来的新文件头写错了，合并后跑一次它）。
+- **例外：组件库 `@katana-ui/react`、`@katana-ui/tokens` 是 MIT**（用户 2026-11-14 定，#1876），源头在独立仓库 XartLab/KatanaUI（KatanaUI#2），本仓库按 git 提交号依赖，不再带源码。
+  - 本仓库自己（根目录、`src/`、`packages/*`）：AGPL-3.0-only，`LICENSE` 与根目录逐字节相同。
+  - 方向只许 AGPL 的用 MIT 的：KatanaUI 不依赖应用与任何 `@katanaview/*` 包（它自己仓库里管）；应用只从包的出口引入它（`ui-only-via-entry`）。MIT 的包里不许搬进 GPL / AGPL 第三方代码，也不许搬 Commons Clause 或商业许可的代码（rare-ui 是 MIT 加 Commons Clause，kobra 是商业的，只参照、不搬代码）。
+  - `scripts/check-license.mjs` 的 `PACKAGE_LICENSES` 按包名定许可证（`ui` 是历史条目，目录已搬走）；包外写了 MIT 头就红；`node scripts/check-license.mjs --fix` 补缺的头，并把写错的改过来（别的分支带进来的新文件头写错了，合并后跑一次它）。
 - SPDX 标识 `AGPL-3.0-only` 只表达许可证本身，表达不了 NOTICE 里的第 7(b) 条附加条款（署名要求），所以署名要求靠随包的 `NOTICE` 传达，README 里写明。
 - **源码头：** 调研结果是两派。TanStack、Vite、SvelteKit、Grafana（AGPL 根）的源码文件没有许可证头，只靠仓库根与包里的 LICENSE；
   Nextcloud 的 AGPL 库（nextcloud-vue）每个源文件有 SPDX 头，并用 REUSE 检查；lightweight-charts 只在打出来的包里放一行 `@license` 注释 [TT] [VT] [SK] [GF] [NC] [LW]。

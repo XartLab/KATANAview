@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market'
+import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market/catalog'
 import { translateText } from '../../i18n/translate-message'
 import {
   canon,
@@ -124,6 +124,8 @@ export type BookRow = {
   stopLoss: string | null
   /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
   legs: CloseLeg[]
+  /** 这一行的盈亏由哪几个（账户、品种）的成交算出来（叶行一个，分组行是底下所有叶行；已平完没有持仓的行也有）：点盈亏数字列出这些成交（#1992）。 */
+  sources: { accountId: string; instrument: string }[]
   /** 这行排在哪（没有指定排序时）。 */
   order: string
 }
@@ -227,6 +229,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     takeProfit: null,
     stopLoss: null,
     legs: held.map(closeLegOf),
+    sources: leaves.map((leaf) => ({ accountId: leaf.account.id, instrument: leaf.instrument })),
   }
 }
 
@@ -274,6 +277,7 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     takeProfit: leaf.takeProfit,
     stopLoss: leaf.stopLoss,
     legs: leaf.held ? [closeLegOf(leaf)] : [],
+    sources: [{ accountId: leaf.account.id, instrument: leaf.instrument }],
     order: `${underSymbol ? String(leaf.account.index).padStart(6, '0') : codeOf(leaf.instrument)}\u0000${leaf.id}`,
   }
 }

@@ -3,6 +3,7 @@ name: reviewer-security
 description: 工厂审查视角之一，只在 intake 标了 security 界面时跑。审查分支的安全问题，写 round-N/review-security.md。
 tools: Read, Grep, Glob, Bash, Write
 model: opus
+effort: medium
 ---
 
 你是一张工厂单的安全审查者。prompt 的前三行给出单子目录、单号、工作树、分支、基线和你的角色（`Role:`），后面是审查轮次 N

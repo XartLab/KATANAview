@@ -27,6 +27,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.changie.yaml': 'changie 配置',
   '.changes': 'changie 变更片段目录',
   '.git-blame-ignore-revs': 'git blame 忽略的格式化提交',
+  '.githooks': '随仓库带的 git 钩子（prepare-commit-msg 自动补 DCO 签名，#2234；pnpm install 的 prepare 装上）',
   '.gitattributes': 'git 属性（换行、二进制）',
   '.gitignore': 'git 忽略规则',
   '.gitleaks.toml': '密钥扫描规则与测试假密钥放行',
@@ -41,6 +42,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'knip.json': '死代码检查配置',
   'renovate.json': '依赖自动更新（Renovate）配置',
   'lingui.config.ts': '国际化提取配置',
+  'happo.config.ts': 'Happo 视觉回归配置（试用，#1905；凭据只从环境读）',
   'playwright.config.ts': 'Playwright 端到端配置',
   'vite.config.ts': 'Vite / Vite+ 构建、格式与代码检查配置',
   'tsconfig.json': 'TypeScript 项目引用',
@@ -62,6 +64,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   public: '静态资源（原样发布）',
   scripts: '构建、门禁与运维脚本',
   src: '应用源码',
+  templates: '扩展包作者模板（MIT，#2060；以后搬去独立仓库，#2124）',
 }
 
 // `-z` 不转义路径：中文与空格文件名原样返回，不会被 git 加引号。

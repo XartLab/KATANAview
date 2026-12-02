@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { inferPrecision, type ChartApi, type CrosshairEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'

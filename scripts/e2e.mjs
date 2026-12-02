@@ -8,7 +8,19 @@
 // 为什么不是 `a && b`：package.json 里的 && 链只会把多出来的参数交给最后一个命令，--shard 就只分到了面板；
 // 也不是一边挂了就不跑另一边：分片的 CI 要两边的 blob 报告都在，失败信息才完整。要跑的几套都跑完，任何一套挂了就以 1 退出。
 import { spawnSync } from 'node:child_process'
+import { globSync } from 'node:fs'
+import { sep } from 'node:path'
+import { inAppSpecs } from '../e2e/app-specs.ts'
 import { routeE2eArgs } from './e2e-route.mjs'
+
+// 没有用例的组不跑（#2135）：浏览器测试只剩冒烟集以后面板组一条用例都没有（图表包以后也可能没有），Playwright 遇到「没有用例」按失败退出，
+// 还白起一遍那一组的服务器。哪一组以后又有了 spec，自己就回来。
+const appSpecs = globSync('e2e/**/*.spec.ts').map((path) => path.split(sep).join('/').slice('e2e/'.length))
+const hasSpecs = {
+  图表包: globSync('packages/chart/e2e/**/*.spec.ts').length > 0,
+  面板: appSpecs.some((path) => !inAppSpecs(path)),
+  整个应用: appSpecs.some((path) => inAppSpecs(path)),
+}
 
 const routed = routeE2eArgs(process.argv.slice(2))
 const suites = [
@@ -21,7 +33,7 @@ const suites = [
     // 两组都写 blob-report/：每组开跑时清自己的输出目录，整个应用组放子目录才不会删掉面板组刚写的报告（CI 上传 blob-report 整个目录）。
     env: { E2E_GROUP: 'app', PLAYWRIGHT_BLOB_OUTPUT_DIR: 'blob-report/app' },
   },
-].filter((suite) => suite.args !== null)
+].filter((suite) => suite.args !== null && hasSpecs[suite.name])
 
 let failed = false
 for (const { name, command, args, env } of suites) {

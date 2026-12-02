@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { MessagesSquare } from 'lucide-react'
 import { useState } from 'react'
-import { agentClient, type AgentId } from '../../connections/agents'
+import { agentClient } from '../../connections/agents'
 import { withBrief, type ChatBackend, type ChatSession } from '../../connections/chat-backend'
 import { textOf, type Text } from '../../i18n/text'
 import { Button } from '../../ui/Button'
@@ -17,14 +17,13 @@ import { PlaceToolContext } from './place-tool'
 import { RequestCard } from './RequestCard'
 import { readSession, writeSession } from '../../connections/agent-session'
 import { useAliceSession } from './use-alice-session'
+import { AGENT_NAMES } from './agent-name'
 
 // OpenAlice 会话面板（#181）：跟连着的 Agent 对话。没连 Agent 时停在空态，不放假对话；
 // 面板只记自己的会话（session 设置），新对话由第一句话开出来。Agent 说的只是建议，这里没有下单、改账户的按钮。
 // 第一句话后面附上分析工具的说明（由目录生成，按需加载，不进首屏）：Agent 据此在回复里交工具，人点「放到工作区」，
 // 在这个面板旁边开一个分析组件面板（#182）；
 // 同样附上指标脚本的说明：Agent 交脚本，人点「加到图上」，工作区里的图表加一个脚本图层（决策记录 0036）。
-
-const AGENT_NAMES: Record<AgentId, Text> = { openalice: 'OpenAlice', sim: msg`模拟 Agent` }
 
 const PHASE_NOTES: Partial<Record<string, Text>> = {
   starting: msg`正在启动会话…`,

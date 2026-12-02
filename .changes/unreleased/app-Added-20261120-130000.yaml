@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share review tasks only run on trading days.** The after-close trigger now skips exchange holidays instead of running on them, scheduled tasks gain an *A-share trading days only* option, and creating a task offers two templates (pre-market brief at 08:30, after-close review at 15:30). Reports in the inbox can be copied or downloaded as Markdown, and a report that contains a brief shows every sentence with its source: numbers are filled in by the platform from the cited dataset, and sentences without a citation or with hand-written numbers are not shown and are listed with the reason."
+time: 2026-11-20T13:00:00Z

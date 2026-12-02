@@ -18,7 +18,7 @@ import type { DisplayZone } from '../../time/zone'
 import type { LcdTone } from '../../ui/Lcd'
 import { formatDuration, formatPercent, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 import { translateMessage } from '../../i18n/translate-message'
-import { tableCsv } from '@katanaview/ui/blocks'
+import { tableCsv } from '@katana-ui/react/blocks'
 import { textOf } from '../../i18n/text'
 import type { EquityCurvePoint } from '../kit/EquityCurve'
 import type { DataColumn } from '../kit/DataTable'
@@ -294,12 +294,21 @@ const toneOf = (tone: Tone): LcdTone => (tone === 'is-up' ? 'up' : tone === 'is-
 const signedPercent = (ratio: number | null, digits = 2): string =>
   ratio === null ? '—' : `${ratio > 0 ? '+' : ''}${formatPercent(ratio, digits)}`
 
+/** 还没平的仓位（方向与已按数量步长写好的数量）：笔数那格的小字多写一行，免得「多 0」被读成没有多头仓位（#1680）。 */
+export type OpenPosition = { long: boolean; qty: string }
+
 /**
+ * open：当前未平仓的仓位；有就在笔数那格多写一行「未平仓：多 1」，没有就不写。
  * floating：持仓的浮动盈亏合计（读 Gateway 的持仓，回放到的最新价算的；没有持仓或没有最新价是 null，权益那格的小字写 0）。
  * withFloating 是 false 时（结束弹窗：回放停了，没有最新价可算）权益那格的小字写初始资金。
  * 六格：净盈亏、权益、最大回撤、胜率、盈亏比、笔数；原来的初始资金并进权益与头部的起点一行。
  */
-export function overviewCards(report: ReplayReport, floating: Dec | null, withFloating = true): OverviewCard[] {
+export function overviewCards(
+  report: ReplayReport,
+  floating: Dec | null,
+  withFloating = true,
+  open: OpenPosition | null = null,
+): OverviewCard[] {
   const all = report.stats.all
   const unit = report.currency
   const net = pnl(all.netPnl, unit)
@@ -380,13 +389,20 @@ export function overviewCards(report: ReplayReport, floating: Dec | null, withFl
     {
       id: 'trades',
       tag: 'TRADES',
-      hint: t({ message: `笔数：一次平仓对一次开仓算一笔`, context: 'tooltip' }),
+      hint: t({
+        message: `已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行`,
+        context: 'tooltip',
+      }),
       value: String(all.trades),
       tone: 'neutral',
-      note: t`多 ${report.stats.long.trades} / 空 ${report.stats.short.trades}`,
+      note: openNote(t`已平仓 多 ${report.stats.long.trades} / 空 ${report.stats.short.trades}`, open),
     },
   ]
 }
+
+/** 读数窗小字的第二行（ReportCards 的样式按换行显示）：有未平仓仓位时写「未平仓：多 1」。 */
+const openNote = (note: string, open: OpenPosition | null): string =>
+  open ? `${note}\n${open.long ? t`未平仓：多 ${open.qty}` : t`未平仓：空 ${open.qty}`}` : note
 
 /** 持仓时长的 LCD 写法：读数窗里不放汉字（typography.md），写 3.2d、5.4h、1m40s、45s（组件卡 TradeStats 写 3.2d）。 */
 export function formatHoldShort(ms: number): string {

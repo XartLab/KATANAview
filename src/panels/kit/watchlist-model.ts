@@ -1,20 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { parseSymbolRef, type AssetClass, type ProductType } from '@katanaview/market/catalog'
+import { symbolCode } from './symbol-identity'
+import { limitPrices, rulesFor, type Board, type InstrumentFlag } from '@katanaview/market/rules'
+import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
+import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katana-ui/react/quant/format'
 import {
-  parseSymbolRef,
-  type AssetClass,
-  type Board,
-  type InstrumentFlag,
-  type Instrument,
-  type ProductType,
-  type Quote24h,
-} from '@katanaview/market'
-import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katanaview/ui/quant/format'
-import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistSort } from './watchlists'
+  watchlistGroups,
+  type Watchlist,
+  type WatchlistItem,
+  type WatchlistSection,
+  type WatchlistSort,
+} from './watchlists'
 
 // 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。
 // 列表本身（增删改、存哪）在 kit/watchlists.ts，这里只管怎么显示。分组（#468）的显示与拖放落点也在这里。
 
-export const COLUMN_IDS = ['symbol', 'price', 'change', 'volume', 'oi', 'funding'] as const
+export const COLUMN_IDS = [
+  'symbol',
+  'price',
+  'change',
+  'volume',
+  'oi',
+  'funding',
+  // A 股列（#2168，数据来自 cn.snapshot、cn.limitUp 与行情里的昨收；默认都不显示，列设置里勾）
+  'board',
+  'turnover',
+  'volRatio',
+  'mcap',
+  'fmcap',
+  'limit',
+  'limitGap',
+  'streak',
+  // 列表条目自己带的：加入时间与加入以来涨幅
+  'addedAt',
+  'sinceAdded',
+] as const
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
 /** 一行。品种目录里没有的（数据源没连、品种下架）只有代码与交易所，其余是 null，数字显示「—」。 */
@@ -33,13 +53,66 @@ export type WatchRow = {
   flags?: readonly InstrumentFlag[]
   /** 合并行（行模式 Aggregated）背后的全部品种；普通行没有。 */
   members?: readonly string[]
+  /** 品种类别（基金是 ETF）：板块筛选的「ETF」要它。 */
+  kind?: Instrument['kind']
+  /** A 股快照与涨停池里这一行的数；没取到是 undefined，cnWhy 说为什么（悬停用）。 */
+  cn?: CnFields
+  cnWhy?: string
+  /** 涨停价、跌停价：行情给了昨收、规则表认得这个品种才有（rules.ts 的 limitPrices）。 */
+  limit?: { up: number; down: number }
+  /** 加入列表的时刻与那一刻的价（列表条目带的，旧条目没有）。 */
+  addedAt?: number
+  addedPrice?: number
 }
 
-export function watchRow(ref: string, instrument: Instrument | undefined, data: Quote24h | null): WatchRow {
+/** A 股快照（cn.snapshot）与涨停池（cn.limitUp）里一只票的数；连板数 0 是今天不在涨停池。 */
+export type CnFields = {
+  turnoverRate: number | null
+  volumeRatio: number | null
+  marketCap: number | null
+  floatMarketCap: number | null
+  streak: number | null
+}
+
+/** 板块筛选与板块列用的编号：四个板块加 ETF；认不出的（加密、指数……）是 null。 */
+export type BoardKey = Board | 'etf'
+export const rowBoard = (row: Pick<WatchRow, 'board' | 'kind'>): BoardKey | null =>
+  row.board ?? (row.kind === 'fund' ? 'etf' : null)
+
+/**
+ * 涨停价、跌停价：行情带了交易所口径的（Quote24h.limitUp / limitDown）就用它，null 是交易所说不设涨跌幅；
+ * 没带的，行情有昨收、规则表认得它时按规则表算（at 是此刻，毫秒，新股前几天不设涨跌幅要按日子判，要目录给上市日期）。
+ */
+export function limitOf(
+  instrument: Instrument | undefined,
+  data: Quote24h | null,
+  at: number,
+): { up: number; down: number } | undefined {
+  if (data?.limitUp !== undefined || data?.limitDown !== undefined)
+    return typeof data.limitUp === 'number' && typeof data.limitDown === 'number'
+      ? { up: data.limitUp, down: data.limitDown }
+      : undefined
+  if (!instrument || data?.prevClose === undefined) return undefined
+  const rules = rulesFor(instrument, at)
+  if (!rules) return undefined
+  return limitPrices(rules, data.prevClose, tickOf(instrument, at)) ?? undefined
+}
+
+/** 这一刻的最小变动价位：规则表（类别层，基金 0.001 元）盖过目录里的；涨跌停价与封板判断（sealOf）都用它，两边才对得上。 */
+export const tickOf = (instrument: Instrument, at: number): number =>
+  rulesFor(instrument, at)?.tickSize ?? instrument.tickSize
+
+export function watchRow(
+  ref: string,
+  instrument: Instrument | undefined,
+  data: Quote24h | null,
+  at?: number,
+): WatchRow {
   const parsed = parseSymbolRef(ref)
+  const limit = at === undefined ? undefined : limitOf(instrument, data, at)
   return {
     ref,
-    code: instrument?.code ?? parsed.code,
+    code: symbolCode(ref),
     base: instrument?.base ?? null,
     quote: instrument?.quote ?? null,
     venue: instrument?.venue ?? parsed.venue?.id ?? null,
@@ -49,23 +122,111 @@ export function watchRow(ref: string, instrument: Instrument | undefined, data: 
     data,
     board: instrument?.board,
     flags: instrument?.flags,
+    ...(instrument?.kind ? { kind: instrument.kind } : {}),
+    ...(limit ? { limit } : {}),
   }
 }
+
+/** 把列表条目带的加入时间与价放进行里。 */
+export function withAdded(row: WatchRow, item: WatchlistItem | undefined): WatchRow {
+  if (item?.type !== 'symbol') return row
+  return {
+    ...row,
+    ...(item.addedAt === undefined ? {} : { addedAt: item.addedAt }),
+    ...(item.addedPrice === undefined ? {} : { addedPrice: item.addedPrice }),
+  }
+}
+
+/** 加入以来的涨跌（%）：现价对加入时的价；两样缺一样是 null。 */
+export const sinceAdded = (row: Pick<WatchRow, 'data' | 'addedPrice'>): number | null =>
+  row.data && row.addedPrice ? ((row.data.last - row.addedPrice) / row.addedPrice) * 100 : null
+
+/** 现价离涨停价还差多少（%，涨停了是 0）：没有涨停价是 null。 */
+export const gapToLimitUp = (row: Pick<WatchRow, 'data' | 'limit'>): number | null =>
+  row.data && row.limit && row.data.last > 0
+    ? Math.max(0, ((row.limit.up - row.data.last) / row.data.last) * 100)
+    : null
 
 /** 市场类型的字母（照 OpenMarket）：P 永续、S 现货、D 交割、O 期权。 */
 export const MARKET_LETTER: Record<ProductType, string> = { perp: 'P', spot: 'S', future: 'D', option: 'O' }
 
-/** 筛选：名字里含的字（不分大小写），与资产类、交易所、市场类型（'all' 是不限）。 */
-export type RowFilter = { text: string; assetClass: string; venue: string; product: string }
+/** 数值范围筛选能筛的三列（TSP 自选的涨幅、换手、量比，#2168）：key 同列编号，change 是涨跌幅（%）。 */
+export const RANGE_KEYS = ['change', 'turnover', 'volRatio'] as const
+export type RangeKey = (typeof RANGE_KEYS)[number]
+/** 一列的上下限；null 是不限。 */
+export type Range = { min: number | null; max: number | null }
+export type Ranges = Partial<Record<RangeKey, Range>>
+
+/** 存在面板设置里的写法：`change:-3:5,turnover:5:`（空的一头是不限）。认不得的段丢掉。 */
+export function parseRanges(text: unknown): Ranges {
+  const out: Ranges = {}
+  if (typeof text !== 'string') return out
+  for (const part of text.split(',')) {
+    const [key, min, max] = part.split(':')
+    if (!(RANGE_KEYS as readonly string[]).includes(key)) continue
+    const bound = (value: string | undefined) => (value === undefined || value.trim() === '' ? null : Number(value))
+    const range = { min: bound(min), max: bound(max) }
+    if ((range.min !== null && !Number.isFinite(range.min)) || (range.max !== null && !Number.isFinite(range.max)))
+      continue
+    if (range.min !== null || range.max !== null) out[key as RangeKey] = range
+  }
+  return out
+}
+
+export const encodeRanges = (ranges: Ranges): string =>
+  RANGE_KEYS.flatMap((key) => {
+    const range = ranges[key]
+    return range && (range.min !== null || range.max !== null) ? [`${key}:${range.min ?? ''}:${range.max ?? ''}`] : []
+  }).join(',')
+
+/** 这一行这一列的数；没有的是 null（有范围条件的行，缺这一列就不显示：不知道的不能算符合）。 */
+export function rangeValue(row: WatchRow, key: RangeKey): number | null {
+  switch (key) {
+    case 'change':
+      return row.data?.changePercent ?? null
+    case 'turnover':
+      return row.cn?.turnoverRate ?? null
+    case 'volRatio':
+      return row.cn?.volumeRatio ?? null
+  }
+}
+
+const inRange = (value: number | null, range: Range) =>
+  value !== null && (range.min === null || value >= range.min) && (range.max === null || value <= range.max)
+
+/**
+ * 筛选：名字里含的字（不分大小写），与资产类、交易所、市场类型（'all' 是不限）；
+ * board 是板块（BoardKey，'all' 不限），ranges 是涨幅、换手、量比的范围。
+ */
+export type RowFilter = {
+  text: string
+  assetClass: string
+  venue: string
+  product: string
+  board?: string
+  ranges?: Ranges
+}
+
+/** 开着多少项筛选（搜索字也算）：提示「已筛」与清除用。 */
+export function filterActive(filter: RowFilter): boolean {
+  return (
+    filter.text.trim() !== '' ||
+    [filter.assetClass, filter.venue, filter.product, filter.board ?? 'all'].some((value) => value !== 'all') ||
+    Object.keys(filter.ranges ?? {}).length > 0
+  )
+}
 
 export function filterRows(rows: readonly WatchRow[], filter: RowFilter): WatchRow[] {
   const text = filter.text.trim().toUpperCase()
+  const ranges = Object.entries(filter.ranges ?? {}) as [RangeKey, Range][]
   return rows.filter(
     (row) =>
       (!text || row.code.toUpperCase().includes(text) || (row.base?.toUpperCase().includes(text) ?? false)) &&
       (filter.assetClass === 'all' || row.category === filter.assetClass) &&
       (filter.venue === 'all' || row.venue === filter.venue) &&
-      (filter.product === 'all' || row.product === filter.product),
+      (filter.product === 'all' || row.product === filter.product) &&
+      (!filter.board || filter.board === 'all' || rowBoard(row) === filter.board) &&
+      ranges.every(([key, range]) => inRange(rangeValue(row, key), range)),
   )
 }
 
@@ -85,6 +246,26 @@ function sortValue(row: WatchRow, column: string): number | string | null {
       return data?.openInterest ?? null
     case 'funding':
       return data?.fundingRate ?? null
+    case 'board':
+      return rowBoard(row)
+    case 'turnover':
+      return row.cn?.turnoverRate ?? null
+    case 'volRatio':
+      return row.cn?.volumeRatio ?? null
+    case 'mcap':
+      return row.cn?.marketCap ?? null
+    case 'fmcap':
+      return row.cn?.floatMarketCap ?? null
+    case 'limit':
+      return row.limit?.up ?? null
+    case 'limitGap':
+      return gapToLimitUp(row)
+    case 'streak':
+      return row.cn?.streak ?? null
+    case 'addedAt':
+      return row.addedAt ?? null
+    case 'sinceAdded':
+      return sinceAdded(row)
     default:
       return null
   }
@@ -108,7 +289,7 @@ export function sortRows(rows: readonly WatchRow[], sort: WatchlistSort | null):
 
 /** 点列头：先按这一列排（名字从 A 到 Z，数字从大到小），再点反过来，第三下回到加进来的顺序。 */
 export function nextSort(current: WatchlistSort | null, column: ColumnId): WatchlistSort | null {
-  const first = column !== 'symbol'
+  const first = column !== 'symbol' && column !== 'board'
   if (current?.column !== column) return { column, descending: first }
   return current.descending === first ? { column, descending: !first } : null
 }
@@ -261,7 +442,43 @@ export function summarize(rows: readonly WatchRow[], column: ColumnId, stat: Sum
  * total 是组里一共几个品种、average 是组里有行情的品种 24h 涨跌的等权平均（TSP 分组的平均涨跌，#305 ②），都不管筛选。
  * section 为 null 的是列表最上面不属于任何分组的那一段。
  */
-export type RowGroup = { section: WatchlistSection | null; rows: WatchRow[]; total: number; average: number | null }
+export type RowGroup = {
+  section: WatchlistSection | null
+  rows: WatchRow[]
+  total: number
+  average: number | null
+  stats: GroupStats
+}
+
+/** 组里有行情的品种的涨跌分布（W13，#2168）：等权平均、中位数、上涨占比（%）、最强与最弱（品种代码带涨跌幅）。没有行情都是 null。 */
+export type GroupStats = {
+  count: number
+  avg: number | null
+  median: number | null
+  upShare: number | null
+  up: number
+  best: { code: string; change: number } | null
+  worst: { code: string; change: number } | null
+}
+export const GROUP_STATS = ['avg', 'median', 'up', 'best', 'worst'] as const
+export type GroupStatKey = (typeof GROUP_STATS)[number]
+
+export function groupStats(rows: readonly WatchRow[]): GroupStats {
+  const quoted = rows.flatMap((row) => (row.data ? [{ code: row.code, change: row.data.changePercent }] : []))
+  if (quoted.length === 0) return { count: 0, avg: null, median: null, upShare: null, up: 0, best: null, worst: null }
+  const sorted = [...quoted].sort((a, b) => a.change - b.change)
+  const mid = sorted.length >> 1
+  const up = quoted.filter((item) => item.change > 0).length
+  return {
+    count: quoted.length,
+    avg: quoted.reduce((sum, item) => sum + item.change, 0) / quoted.length,
+    median: sorted.length % 2 ? sorted[mid].change : (sorted[mid - 1].change + sorted[mid].change) / 2,
+    upShare: (up / quoted.length) * 100,
+    up,
+    best: sorted[sorted.length - 1],
+    worst: sorted[0],
+  }
+}
 
 /**
  * 按分组切出要显示的行。不属于分组的那一段没有行时不显示；分组没有品种也显示标题行（照 TradingView，空分组留着等拖进来），
@@ -273,14 +490,14 @@ export function groupRows(
   filter: RowFilter,
   aggregated: boolean,
 ): RowGroup[] {
-  const filtering =
-    filter.text.trim() !== '' || [filter.assetClass, filter.venue, filter.product].some((v) => v !== 'all')
+  const filtering = filterActive(filter)
   return watchlistGroups(list).flatMap(({ section, refs }) => {
     const all = refs.map(rowOf)
     const matched = filterRows(all, filter)
     const rows = sortRows(aggregated ? aggregateRows(matched) : matched, list.sort)
     if (rows.length === 0 && (section === null || filtering)) return []
-    return [{ section, rows, total: refs.length, average: summarize(all, 'change', 'avg') }]
+    const stats = groupStats(all)
+    return [{ section, rows, total: refs.length, average: stats.avg, stats }]
   })
 }
 

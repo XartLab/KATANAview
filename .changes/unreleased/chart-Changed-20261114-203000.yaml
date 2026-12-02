@@ -1,0 +1,4 @@
+project: chart
+kind: Changed
+body: "**Footprint stays smooth when you zoom with numbers shown.** The footprint now draws its cells and digits on the GPU, so zooming or panning with the bid and ask numbers visible no longer stutters, even with thousands of bars. If the GPU is not available the chart falls back to the previous drawing, with the same picture."
+time: 2026-11-14T20:30:00Z

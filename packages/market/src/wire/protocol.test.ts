@@ -120,6 +120,7 @@ describe('op 表', () => {
     'account.watch': { source: 'sim' },
     'historyCache.get': {},
     'historyCache.clear': {},
+    'derivatives.watch': { symbols: [] },
   }
 
   it('表里每个 op 的最小参数都过校验，服务那边每个 op 都有实现（没有实现是 internal）', async () => {
@@ -144,7 +145,7 @@ describe('op 表', () => {
   })
 
   it('本机存的历史的管理只给界面，Agent 调不了', () => {
-    for (const op of ['historyCache.get', 'historyCache.clear'] as const) {
+    for (const op of ['historyCache.get', 'historyCache.clear', 'derivatives.watch'] as const) {
       expect(opAllows('ui', op), op).toBe(true)
       expect(opAllows('agent', op), op).toBe(false)
     }

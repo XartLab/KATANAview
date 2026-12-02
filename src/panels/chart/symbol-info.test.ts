@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Instrument } from '@katanaview/market'
+import type { Instrument } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { marketStatusName, quoteDelayText } from './market-status'
+import { marketStatusName, quoteDelayText } from '../kit/market-status'
 import { sessionLines, stepText, symbolInfoRows } from './symbol-info'
 
 // 品种信息窗的字段（#700）：从品种目录与交易规则读，缺的写「未知」，不猜。时刻一律注入。

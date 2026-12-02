@@ -15,6 +15,7 @@ import {
   type Changes,
   type LedgerRecords,
   type Message,
+  type OrderState,
   type Origin,
   type RecordKind,
 } from './types.ts'
@@ -79,6 +80,11 @@ export type LedgerQuery = {
   to?: number
   /** trades / orders / cashflows：true 只看待确认批次里的，默认只看已生效的。 */
   pending?: boolean
+  /**
+   * orders：只要这几种状态的（如 working、partial 是还挂着的，#1275）；不给是全部。跟账户、品种一样逐条筛，
+   * 不用 limit 截：只看最近几千条的话，更早下的、还挂着的单子会被截掉。
+   */
+  states?: readonly OrderState[]
   limit?: number
   /** trades / orders / cashflows：默认最旧的在前；desc 是最新的在前（行数超过 limit 时留下最新的）。 */
   order?: 'asc' | 'desc'
@@ -88,7 +94,7 @@ export type LedgerQuery = {
  * 镜像里的记录类（决策记录 0029 第 2 节）：服务里的网关拥有的记录——账户、品种规格、委托、成交、资金流水、批次。
  * 剧本、标签、交易复盘是用户自己敲的，永远在这本台账里，不进镜像。
  */
-export const MIRROR_KINDS = ['accounts', 'instruments', 'trades', 'orders', 'cashflows', 'batches'] as const
+export const MIRROR_KINDS = ['accounts', 'instruments', 'trades', 'orders', 'cashflows', 'batches', 'intents'] as const
 export type MirrorKind = (typeof MIRROR_KINDS)[number]
 type Mirrored = { [K in MirrorKind]: Map<string, LedgerRecords[K][number]> }
 
@@ -135,6 +141,7 @@ export function createLedger(deps: LedgerDeps) {
     orders: new Map(),
     cashflows: new Map(),
     batches: new Map(),
+    intents: new Map(),
   }
   let mirrorClaimed = false
   /** data.instruments 里现在是镜像那份的品种。品种规格是共用的：本地已经有同一个 ref 的，本地那份优先，镜像的不覆盖。 */
@@ -151,6 +158,7 @@ export function createLedger(deps: LedgerDeps) {
       orders: [...mirror.orders.values()],
       cashflows: [...mirror.cashflows.values()],
       batches: [...mirror.batches.values()],
+      intents: [...mirror.intents.values()],
     })
   }
 
@@ -405,7 +413,7 @@ export function createLedger(deps: LedgerDeps) {
     data.playbooks.size +
     data.tags.size +
     data.tripReviews.size +
-    data.intents.size +
+    (data.intents.size - mirror.intents.size) +
     data.strategyVersions.size +
     data.accountSnapshots.size +
     data.reconcileRuns.size
@@ -538,6 +546,7 @@ export function createLedger(deps: LedgerDeps) {
                 (o) =>
                   byAccount(o.accountId) &&
                   (!request.instrument || o.instrument === request.instrument) &&
+                  (!request.states || request.states.includes(o.state)) &&
                   inRange(o.createdAt) &&
                   wanted(o.batchId),
               )

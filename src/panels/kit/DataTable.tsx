@@ -7,13 +7,14 @@ import {
   type GridColumn,
   type GridColumnLayout,
   type GridMenuEntry,
-} from '@katanaview/ui/blocks'
+} from '@katana-ui/react/blocks'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, type ReactNode } from 'react'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { textOf } from '../../i18n/text'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { useGridCountTexts } from '../../ui/grid-texts'
 import { askAgent, isAskAgentKey } from './ask-agent'
 import { resolveColumns } from './config'
 import { formatSort, parseSort } from './data-table-model'
@@ -22,7 +23,7 @@ import { usePanelHost } from './host'
 import { MenuEntries } from './MenuEntries'
 import type { ColumnSpec, MenuEntry, PanelContext } from './types'
 
-// 数据表：账户、仓位、订单、交易几张表共用的表格（#237）。表本身是 @katanaview/ui/blocks 的 DataGrid（#1869 拆出去），
+// 数据表：账户、仓位、订单、交易几张表共用的表格（#237）。表本身是 @katana-ui/react/blocks 的 DataGrid（#1869 拆出去），
 // 这里是应用侧的薄适配层：把面板的列配置、排序设置、「问 Agent」、快捷键表与 Lingui 文案接给它，调用方不用改。
 // 列的排序、显隐、宽度、顺序由面板自己存（排序在面板设置 sort，列显隐 / 宽度 / 顺序在面板的列配置），所以改设置、Agent 的 panelAction 和表头上的操作是同一条路。
 // 行为出处：ATAS X 8.0.15 Tables 四张表，2026-10-11 实测（#232），见 DataGrid。
@@ -195,12 +196,14 @@ export function DataTable<Row extends object>({
     ctx.dispatch({ type: 'set', key: sortKey, value: defaultSort })
   }
 
+  const countTexts = useGridCountTexts()
   const gridHost: DataGridHost = {
     matchKey,
     keysOf,
     askAgent: (text) => void askAgent(host, ctx.openDialog, text),
     renderMenu: (entries) => <MenuEntries entries={entries as MenuEntry[]} />,
     texts: {
+      ...countTexts,
       copy: t`复制`,
       save: t`导出 CSV…`,
       resetColumns: t`重置列`,
@@ -242,6 +245,8 @@ export function DataTable<Row extends object>({
         foot={foot}
         presorted={presorted}
         rowTree={rowTree}
+        // 台账表先不收列：按声明顺序收会最先收走「操作」（平仓按钮），看不见平仓比截半列更糟；各表的列优先级另做（#2277）。
+        collapseColumns={false}
         timeZone={zone}
         sortLocale="zh-CN"
         classNames={HOOKS}

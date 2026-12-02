@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
-import { segmentTool } from './common-tools'
+import { groupTool, segmentTool } from './common-tools'
 import type { MenuEntry, PanelAction, PanelContext } from './types'
 
 const UNITS = [
@@ -51,5 +51,32 @@ describe('工具条的分段按钮（segmentTool）', () => {
     ])
     items[1].onSelect()
     expect(actions).toEqual([{ type: 'set', key: 'units', value: 'base' }])
+  })
+})
+
+describe('工具条的联动组（groupTool，#1647）', () => {
+  const render = (group: string | null) =>
+    renderToStaticMarkup(
+      <>
+        {groupTool.render!({
+          instance: { group },
+          sync: {},
+          dispatch: () => ({ ok: true }),
+        } as unknown as PanelContext)}
+      </>,
+    )
+
+  it('联动组写出组字母，旁边是组颜色的灯；读屏读的名字还是「联动组 B」', () => {
+    const html = render('B')
+    expect(html).toContain('aria-label="联动组 B"')
+    expect(html).toContain('link-b')
+    expect(html).toMatch(/<span class="kc-group-letter" aria-hidden="true">B<\/span>/)
+  })
+
+  it('不联动：灯是灰的，字母位写一条短横', () => {
+    const html = render(null)
+    expect(html).toContain('aria-label="联动组：不联动"')
+    expect(html).not.toContain('link-')
+    expect(html).toMatch(/<span class="kc-group-letter" aria-hidden="true">–<\/span>/)
   })
 })

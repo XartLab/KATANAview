@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vite-plus/test'
 import { paletteFrom, parseColor, type PondTokens } from './koi-palette'
 
-const css = readFileSync(new URL('../../../packages/ui/src/tokens/tokens.css', import.meta.url), 'utf8')
+const css = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
 
-/** 从生成的 tokens.css 里取某个主题的变量：Console 在 `:root`，Graphite 在 `:root[data-theme='graphite']`。 */
-function themeVars(selector: string) {
+/** 从生成的 tokens.css 里取某个主题的变量：默认主题 Graphite 在 `:root`，Console 是 `:root[data-theme='console']` 里的覆盖（KatanaUI#58）。 */
+function blockVars(selector: string) {
   const start = css.indexOf(`${selector} {`)
-  const body = css.slice(start, css.indexOf('\n}', start))
+  const body = start < 0 ? '' : css.slice(start, css.indexOf('\n}', start))
   return new Map([...body.matchAll(/^\s*(--[\w-]+):\s*(.+);$/gm)].map((m) => [m[1], m[2]]))
+}
+function themeVars(selector: string) {
+  return selector === ':root' ? blockVars(':root') : new Map([...blockVars(':root'), ...blockVars(selector)])
 }
 
 function tokensOf(selector: string): PondTokens {
@@ -44,8 +48,8 @@ describe('parseColor', () => {
 })
 
 describe('锦鲤池配色', () => {
-  const console_ = paletteFrom(tokensOf(':root'))
-  const graphite = paletteFrom(tokensOf(":root[data-theme='graphite']"))
+  const console_ = paletteFrom(tokensOf(":root[data-theme='console']"))
+  const graphite = paletteFrom(tokensOf(':root'))
 
   it('白、红、黑是互不相同的数组对象（渲染器按引用认斑纹）', () => {
     for (const palette of [console_, graphite]) {
@@ -64,8 +68,8 @@ describe('锦鲤池配色', () => {
   })
 
   it('鱼身白、红斑、水、背景直接是 token 的值，两个主题各是各的', () => {
-    const c = tokensOf(':root')
-    const g = tokensOf(":root[data-theme='graphite']")
+    const c = tokensOf(":root[data-theme='console']")
+    const g = tokensOf(':root')
     expect(console_.white).toEqual(c.ink100)
     expect(console_.red).toEqual(c.orange)
     expect(console_.bg).toEqual(c.bg100)

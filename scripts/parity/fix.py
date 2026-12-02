@@ -6,7 +6,11 @@ import sys
 
 root = sys.argv[1]
 STATUS = ['有', '部分', '没有', '等后端', '不做']
+<<<<<<< HEAD
 files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'dsa': 'DSA'}
+=======
+files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT', 'institutional': 'INST'}
+>>>>>>> origin/main
 
 
 def rows(text):
@@ -73,8 +77,8 @@ readme = re.sub(
 )
 pk = collections.defaultdict(collections.Counter)
 for tag, r in allrows.items():
-    if tag == 'QMT':
-        continue  # QMT 表的缺口行暂归跟踪票 #1642，工作包表没有 QMT 这一列
+    if tag in ('QMT', 'INST'):
+        continue  # QMT 表的缺口行暂归跟踪票 #1642、机构级表的缺口行归 #2047 与各专属票，工作包表没有这两列
     for _, _, p in r:
         pk[p][tag] += 1
 

@@ -5,11 +5,13 @@
 .kc-an {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  /* 留白收紧（#782：数据密度；用户 2026-11-11「数据密度太低了」）：四周 12px 改成上下 4px、左右 8px，块之间 12px 改成 8px，
+     一格能多露出两行左右。8px 是表格单元格的横向内边，左右对齐。 */
+  gap: var(--space-2);
   height: 100%;
   min-height: 0;
   overflow: auto;
-  padding: 12px 12px 12px;
+  padding: 4px 8px 4px;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -81,64 +83,49 @@
   line-height: 16px;
 }
 
-/* 读数格：照 LCDReadout 组件卡——bg-000 凹槽（recess）+ 细边，内距 6 × 12；标签在上（次要色），数用 lcd 档（DM Mono 16 / 500 / +0.1em）。
-   标签是汉字，卡里的点阵标签（Doto）只放大写拉丁，所以标签用正文字体的说明档。 */
-.kc-an-readout {
+/* 读数格（#2192）：画的是 KatanaUI 的 MetricCard（.k-metric），这里只管三件事：紧凑的内距、涨跌色与取不到时的字、lg 的密排大字。
+   不在应用里另写皮：底色、边与标题字都用它自己的。 */
+.kc-an-readout.k-metric {
   display: inline-flex;
-  flex-direction: column;
   gap: 2px;
-  min-width: 0;
   padding: 6px 12px;
-  background: var(--lcd-bg);
-  border: var(--hairline);
-  box-shadow: var(--recess);
 }
-.kc-an-readout-label {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kc-an-readout-value {
-  color: var(--lcd-fg);
+.kc-an-readout .k-metric-value {
   font: var(--text-lcd) var(--font-lcd);
   letter-spacing: var(--text-lcd-tracking);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* 来源角标（#1069）：读数格里数的下面一行；药丸自己的皮肤在 ui.css（.k-cite），贴左不加外边距。 */
-.kc-an-readout-cite {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin-top: 2px;
+.kc-an-readout.is-up .k-metric-value {
+  color: var(--pnl-up);
 }
-.kc-an-readout-cite .k-cite {
+.kc-an-readout.is-down .k-metric-value {
+  color: var(--pnl-down);
+}
+/* 取不到时写原因（#442）：正文字号、次要颜色，长了换行，不撑宽读数。 */
+.kc-an-readout.is-unavailable .k-metric-value {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  letter-spacing: normal;
+  white-space: normal;
+}
+/* 密排大字（signature.md display-dense）：一个工具里最要紧的那个数；字重 700（随应用打包的 Barlow Condensed 只有 600 / 700）。 */
+.kc-an-readout.is-lg .k-metric-value {
+  font: var(--text-display-dense) var(--font-display);
+  letter-spacing: var(--text-display-dense-tracking);
+}
+.kc-an-readout.is-title .k-metric-value {
+  font-size: var(--text-title-size);
+  line-height: 18px;
+}
+.kc-an-readout .k-metric-foot {
+  gap: 4px;
+}
+.kc-an-readout .k-cite {
   margin-inline: 0;
 }
 .kc-an-cite-problem {
   color: var(--signal-red);
   font: var(--text-caption) var(--font-sans);
-}
-/* 密排大字（signature.md display-dense）：一个工具里最要紧的那个数，唯一的签名元素；字重 700（随应用打包的 Barlow Condensed 只有 600 / 700）。 */
-.kc-an-readout.is-lg .kc-an-readout-value {
-  font: var(--text-display-dense) var(--font-display);
-  letter-spacing: var(--text-display-dense-tracking);
-}
-.kc-an-readout-value.is-up {
-  color: var(--pnl-up);
-}
-.kc-an-readout-value.is-down {
-  color: var(--pnl-down);
-}
-/* 取不到时写原因（#442）：正文字号、次要颜色，长了换行，不撑宽读数。 */
-.kc-an-readout-value.is-unavailable {
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  letter-spacing: normal;
-  white-space: normal;
 }
 
 .kc-an-chart {
@@ -191,6 +178,17 @@
 .kc-an-table-wrap {
   min-width: 0;
   overflow-x: auto;
+}
+/* 云图（MarketHeatmap）：件自己是 flex 列、画布 flex: 1，要有一个 flex 的父才撑得满。这层壳以前没有样式，是个按内容高的块，
+   画布只剩件里写的最小高度 240px（车道里一格 748px，占 32%）；现在跟着一格的高度走，复盘吧的「大盘云图」铺满一屏。
+   带「分组」下拉时下拉在上面，云图拿剩下的高。 */
+.kc-an-heat {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
 }
 .kc-an-table {
   width: 100%;
@@ -252,6 +250,10 @@
   outline-offset: -1px;
 }
 
+/* 淡字：不是涨停状态的那一格（梯队里「没涨停」） */
+.kc-an-cell-muted {
+  color: var(--ink-300);
+}
 .kc-an-badge {
   display: inline-flex;
   align-items: center;
@@ -270,6 +272,43 @@
 .kc-an-badge.is-down {
   color: var(--pnl-down);
   background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
+}
+/* 品种圆标加名称（#2477）：圆标 18px 在前，名称在后省略；整格不换行。 */
+.kc-an-symbol {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.kc-an-symbol-mark {
+  display: inline-flex;
+  flex: none;
+}
+.kc-an-symbol-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 行里的迷你线（#2463）：72×18，跟一行文字同高，不撑高行。 */
+.kc-an-spark {
+  display: block;
+  width: 72px;
+  height: 18px;
+}
+/* 龙虎榜的一排席位（#2463）：小块横着排、不换行（行高不变），放不下的由表格的横向滚动看。净额用等宽数字。 */
+.kc-an-seats {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-an-seat-net {
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 .kc-an-badge.is-warn {
   color: var(--signal-amber);
@@ -398,100 +437,45 @@
 .kc-an-group-progress .kc-an-cell-bar {
   margin-right: 0;
 }
-.kc-an-table tr.is-muted td {
+/* 组尾淡的那一段（连板梯队里没接上的）：字退成辅助色，涨跌色也退掉（数前的正负号照样说方向），条减半；
+   状态标签照旧（它是字，也是这一行为什么淡的原因）。不用整行 opacity：2026-11-12 量过，跌幅对比掉到 2.3:1，低于 readability.md 的 4.5:1；ink-300 在 graphite 上 7.0:1。 */
+.kc-an-grid .is-muted,
+.kc-an-grid .is-muted * {
+  color: var(--ink-300);
+}
+.kc-an-grid .is-muted .kc-an-cell-bar,
+.kc-an-grid .is-muted .kc-an-cell-center {
   opacity: 0.5;
 }
-.kc-an-table tr.kc-an-subgroup td {
+.kc-an-subgroup {
+  margin: 0;
+  padding: 0 8px;
   height: 22px;
+  line-height: 22px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-
-/* 筛选药丸（#443）：照 TradingView 与长桥，圆角小按钮，选中的白底黑字。 */
-.kc-an-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.kc-an-pill {
-  height: 26px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-pill);
+.kc-an-table-group {
+  margin: 0;
+  padding: 0 8px;
+  height: 24px;
+  line-height: 24px;
+  background: rgba(255, 255, 255, 0.04);
   color: var(--ink-200);
-  background: rgba(255, 255, 255, 0.06);
   font: var(--text-data) var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
 }
-.kc-an-pill:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-.kc-an-pill[aria-pressed='true'] {
-  color: var(--bg-000);
-  background: var(--ink-100);
-}
-.kc-an-pill:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
-}
-
-/* 分段条（#443）：照 TradingView「市场广度」，一条按比例分段的横条，段间留 2px，下面一行段名、家数与占比。 */
-.kc-an-segbar {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  min-width: 0;
-}
-.kc-an-segbar-track {
-  display: flex;
-  gap: 2px;
-  height: 6px;
-}
-.kc-an-segbar-track > span {
-  min-width: 2px;
-  border-radius: 3px;
-  background: var(--ink-300);
-}
-.kc-an-segbar-track > .is-up {
-  background: var(--pnl-up);
-}
-.kc-an-segbar-track > .is-down {
-  background: var(--pnl-down);
-}
-.kc-an-segbar-track > .is-warn {
-  background: var(--signal-amber);
-}
-.kc-an-segbar-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: var(--text-data) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.kc-an-segbar-legend li {
+/* 格子里的条加数（DataGrid 的自定义格）：数靠右，条在左；涨跌色给数。 */
+.kc-an-cell-bars {
   display: inline-flex;
-  gap: 6px;
-  color: var(--ink-100);
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
 }
-.kc-an-segbar-legend .kc-an-segbar-name {
-  color: var(--ink-300);
-}
-.kc-an-segbar-legend .is-up .kc-an-segbar-value {
+.kc-an-cell-bars.is-up .kc-an-cell-num {
   color: var(--pnl-up);
 }
-.kc-an-segbar-legend .is-down .kc-an-segbar-value {
+.kc-an-cell-bars.is-down .kc-an-cell-num {
   color: var(--pnl-down);
-}
-.kc-an-segbar-legend .is-warn .kc-an-segbar-value {
-  color: var(--signal-amber);
 }
 
 /* 居中条列表（#443）：照 TradingView「板块表现」，一行名称、以中线为零的正负条、涨跌幅；列表模式照长桥「热门板块」再加一行。 */
@@ -604,7 +588,7 @@
   white-space: nowrap;
 }
 
-/* 分好档的分布柱（#443）：照长桥「涨跌分布」，柱顶家数、柱下档名，下面一行按颜色汇总，右上角数据时间。 */
+/* 分好档的分布柱：柱与汇总是 KatanaUI 的 DistributionBars（#2192），这里只排件外面那一行标题与右上角的数据时间。 */
 .kc-an-buckets {
   display: flex;
   flex-direction: column;
@@ -623,59 +607,20 @@
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
-.kc-an-buckets-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-}
-.kc-an-bucket {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  min-width: 0;
-}
-.kc-an-bucket-count {
-  color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.kc-an-bucket-bar {
-  width: 100%;
-  min-height: 1px;
-  border-radius: 2px 2px 0 0;
-  background: var(--ink-300);
-}
-.kc-an-bucket.is-up .kc-an-bucket-bar {
-  background: var(--pnl-up);
-}
-.kc-an-bucket.is-down .kc-an-bucket-bar {
-  background: var(--pnl-down);
-}
-.kc-an-bucket.is-warn .kc-an-bucket-bar {
-  background: var(--signal-amber);
-}
-.kc-an-bucket-label {
-  overflow: hidden;
-  max-width: 100%;
+
+/* 市场全景条下面的数据时间（#2194）：同涨跌分布柱头上的时间一个写法。 */
+.kc-an-pulse-asof {
+  display: block;
+  padding: 4px 12px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kc-an-buckets-summary {
-  margin: 0;
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
-.kc-an-buckets-summary .is-up {
-  color: var(--pnl-up);
-}
-.kc-an-buckets-summary .is-down {
-  color: var(--pnl-down);
+
+/* 全景条分布柱的区间档名：两端上下两行写，件的省略号不会把它截掉。 */
+.kc-an-bin {
+  display: grid;
+  line-height: 1.2;
 }
 
 /* 时间流（#443）：照长桥「市场异动」，一行时间、名字、类型、数值；新来的一条短暂高亮。形式接近成交流面板。 */
@@ -696,6 +641,11 @@
   height: 24px;
   padding: 0 8px;
   border-bottom: 1px solid var(--line-100);
+}
+.kc-an-feed > li.has-detail {
+  grid-template-rows: 22px 18px;
+  height: 44px;
+  row-gap: 0;
 }
 .kc-an-feed > li.is-link {
   cursor: pointer;
@@ -725,6 +675,15 @@
 }
 .kc-an-feed-type {
   color: var(--ink-200);
+  white-space: nowrap;
+}
+/* 第二行：涨停原因这类一段话，接在时间那一列下面，占满整行。 */
+.kc-an-feed-detail {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .kc-an-feed-value {
@@ -976,7 +935,7 @@
   white-space: normal;
 }
 
-/* Plot 的悬停提示（#1029）：外观是 @katanaview/ui 的 tooltipContentClass（照 OpenMarket q-tooltip），.k-tip 只是钩子，这里只管摆法：竖排、跟着指针、不挡鼠标。 */
+/* Plot 的悬停提示（#1029）：外观是 @katana-ui/react 的 tooltipContentClass（照 OpenMarket q-tooltip），.k-tip 只是钩子，这里只管摆法：竖排、跟着指针、不挡鼠标。 */
 /* 悬停提示是一个 LCD 窗（dataviz.md §4）：bg-000 + recess + 细边，数值用 num（font-mono）。 */
 .k-tip.kc-an-tip {
   position: absolute;
@@ -1015,12 +974,8 @@
 .kc-an-readout .kc-stale-note.is-inline {
   max-width: 24ch;
 }
-/* 「视图 / 原数」切换（决策记录 0037，#660）：靠右，不挤读数。视图那层只是个壳（display: contents），不改原来的排版；切到原数时藏起来不卸。 */
-.kc-an-bar {
-  display: flex;
-  justify-content: flex-end;
-  flex: none;
-}
+/* 「视图 / 原数」（决策记录 0037，#660）：切换钮在面板工具条上，不占正文的地方（#782：数据密度）。
+   视图那层只是个壳（display: contents），不改原来的排版；切到原数时藏起来不卸。 */
 .kc-an-view {
   display: contents;
 }
@@ -1140,4 +1095,120 @@
 .kc-tool-channel-clear:hover {
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-100);
+}
+
+/* 悬停小卡（#2194，adapters/HoverLayer.tsx）：题材卡成员与涨停时间线个股卡停 400ms 出的补充信息。
+   皮肤照弹层（shell.css 的 .kc-tour-pop 写了出处）：7% 白边、overlay 圆角、浮层阴影；不挡鼠标，宽 280。 */
+.kc-an-hover-root {
+  display: contents;
+}
+.kc-an-hovercard {
+  position: fixed;
+  z-index: 50;
+  width: 280px;
+  padding: var(--space-3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  background: var(--bg-400);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  pointer-events: none;
+}
+.kc-an-hovercard-title {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+.kc-an-hovercard dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.kc-an-hovercard dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.kc-an-hovercard dt {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-an-hovercard dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 寻龙看盘的视觉打磨（2026-11-30） ---- */
+
+/* 分析件里动效的曲线：ease-out（出得快、收得慢），只用在 opacity、transform、颜色上（Emil Kowalski 的动效原则）；
+   不跟 prefers-reduced-motion（AGENTS.md）。 */
+.kc-an {
+  --kc-an-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 药丸：选中的过渡比件自带的 120ms 稍长一点点，按下去微缩（件自带的 scale）也走同一条曲线。 */
+.kc-an .k-chip {
+  transition:
+    color 160ms var(--kc-an-ease-out),
+    background-color 160ms var(--kc-an-ease-out),
+    border-color 160ms var(--kc-an-ease-out),
+    scale 120ms var(--kc-an-ease-out);
+}
+
+/* A2UI 0.15 起每个组件外面多一层宿主元素（a2ui-react-*，display: contents，#2470）：槽与组件根之间隔着它，下面的选择器都写成「槽 > * > 组件根」。 */
+/* 读数格旁的「标题加一句结论」（龙头、最多题材：Text note 叠 Headline）：跟读数格（.k-metric）同一个壳，一排里高低一致；
+   不在报头里：报头一排数自己有竖线分隔（board.css）。标题照读数格的标题（次要色、500）；非报头的格子里 note 默认收进格头的信息按钮
+   （board.css），这里的标题是这个数的名字（龙头、最多题材），不是说明，要显示出来，不然只剩一句没名字的「模拟创业板 1 板」。 */
+.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > * > .kc-an-headline) {
+  gap: 2px;
+  padding: 6px 12px;
+  background: var(--bg-200);
+  border: var(--hairline);
+}
+.kc-board-tile:not(.is-masthead)
+  .kc-an-stack.is-column.gap-tight:has(> .kc-an-slot > * > .kc-an-headline)
+  .kc-an-text.is-note {
+  display: block;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 500;
+  line-height: 18px;
+}
+.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column.gap-tight > .kc-an-slot > * > .kc-an-headline {
+  font-size: var(--text-data-size);
+  line-height: 18px;
+  white-space: nowrap;
+}
+/* 一排里有读数格：卡片等高、间距收到 8px（原来 24px 的列间距把卡片隔得很开）。 */
+.kc-board-tile:not(.is-masthead)
+  .kc-an-stack.is-row:has(
+    > .kc-an-slot > * > .kc-an-readout,
+    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
+  ) {
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.kc-board-tile:not(.is-masthead)
+  .kc-an-stack.is-row:has(
+    > .kc-an-slot > * > .kc-an-readout,
+    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
+  )
+  > .kc-an-slot {
+  display: flex;
+}
+.kc-board-tile:not(.is-masthead)
+  .kc-an-stack.is-row:has(
+    > .kc-an-slot > * > .kc-an-readout,
+    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
+  )
+  > .kc-an-slot
+  > * {
+  flex: 1 1 auto;
 }

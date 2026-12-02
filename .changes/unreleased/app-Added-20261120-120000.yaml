@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share breadth now keeps a daily history.** After each trading day's close the local service saves market breadth, sector quotes, sector fund flow and the full-market snapshot, which the upstream only gives for the current day. A new Breadth by day tool lets you pick any past trading day and see what was stored; a day that was never saved says there is no archive for it instead of showing another day."
+time: 2026-11-20T12:00:00Z

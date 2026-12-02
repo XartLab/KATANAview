@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katanaview/ui'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
-import { parseSymbolRef } from '@katanaview/market'
+import { symbolCode } from '../kit/symbol-identity'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
@@ -16,9 +16,12 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
+import { domColumnHint } from './dom-hints'
 import { DomHoverReadout } from './DomHoverReadout'
+import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
+import { useDomPosition } from './use-dom-position'
 import { domSummary } from './dom-summary'
 import {
   DOM_CENTER,
@@ -79,6 +82,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
     <DomLadder
       key={symbol}
       ctx={ctx}
+      now={source.now}
       source={source.id}
       symbol={symbol}
       precision={instrument.precision}
@@ -96,6 +100,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
 
 function DomLadder({
   ctx,
+  now,
   source,
   symbol,
   precision,
@@ -104,6 +109,8 @@ function DomLadder({
   trade,
 }: {
   ctx: PanelContext
+  /** 数据源的时钟（倒计时用）。 */
+  now: () => number
   source: string
   symbol: string
   precision: number
@@ -115,6 +122,7 @@ function DomLadder({
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null, act: null })
   const trading = useDomTrading(ctx, symbol, trade)
+  const position = useDomPosition(symbol, trading.account)
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
   const onStatus = (next: DomStatus) => {
@@ -151,6 +159,7 @@ function DomLadder({
         : null,
     autoCenter: Math.max(0, Number(settings.autoCenter)),
     trade: trading.account ? { orders: trading.marks, interactive: trading.ready, placeable: trading.placeable } : null,
+    position,
   })
   const commands = useRef<DomCommands | null>(null)
   // 换档：step 在可选档位里挪 by 档；0 是自动。
@@ -218,7 +227,7 @@ function DomLadder({
   ]
 
   const layout = layoutDomColumns(columns, 100)
-  const code = parseSymbolRef(symbol).code
+  const code = symbolCode(symbol)
   const pressure = status.pressure ?? null
   const hover = status.hover ?? null
   const centerKey = hotkeyText('dom.center')
@@ -237,6 +246,7 @@ function DomLadder({
           onKeyDown={onKeyDown}
         >
           <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />
+          <DomFunding source={source} symbol={symbol} now={now} />
           <div
             className="kc-dom-pressure"
             role="img"
@@ -263,7 +273,16 @@ function DomLadder({
           </div>
           <div className="kc-dom-head">
             {layout.map((column) => (
-              <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
+              <span
+                key={column.id}
+                className={`kc-dom-col is-${column.id}`}
+                style={{ width: `${column.width}%` }}
+                title={domColumnHint(column.id, {
+                  retention: Math.max(0, Number(settings.retention)),
+                  flow: settings.flow === 'count' ? 'count' : 'volume',
+                  depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
+                })}
+              >
                 {columnLabel(ctx.spec.columns, column.id)}
               </span>
             ))}

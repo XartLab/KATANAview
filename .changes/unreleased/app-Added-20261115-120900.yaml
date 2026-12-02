@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**US stocks from Alpaca.** Add \"US stocks (Alpaca)\" under Connections with your Alpaca Key ID and Secret (a free account or a paper-trading key is enough) and the charts, watchlist and tape get US stock and ETF data: history, live prices and trades, and the best bid and ask. Prices are adjusted for splits, and the default IEX feed covers only a small share of market volume (a SIP subscription gives full-market data). Until keys are added it shows as not configured and no data is drawn. This version is market data only: there is no order depth for stocks and no order placement."
+time: 2026-11-15T12:09:00Z

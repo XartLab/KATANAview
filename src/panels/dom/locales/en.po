@@ -25,6 +25,11 @@ msgctxt "tooltip"
 msgid "「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变"
 msgstr "The \"Order changes\" column: for each price level, how many orders were added and pulled since opening (or clearing); orders eaten by trades count as pulled. The \"Changes & trades\" column counts pulled orders only, with the traded volume at that price on the right. The traded volume on the right is cleared together with \"Clear order changes\"; it does not follow the trade retention auto-clear, nor \"Clear trades\", \"Restore buys/sells\" or \"Reset profile\""
 
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "Delta：这一档里 (主动买 − 主动卖) ÷ (主动买 + 主动卖)，从 −100% 到 +100%，正数带 +，主动买多是买色、主动卖多是卖色。一直按成交量算（成交统计改成笔数也不变），统计范围是{range}；只说这一档已成交的买卖谁多"
+msgstr "Delta: (aggressive buy − aggressive sell) ÷ (aggressive buy + aggressive sell) in this level, from −100% to +100%, positive values carry a +; buy color when buyers dominate, sell color when sellers do. Always computed on volume (unchanged when the trade statistic is set to trade count). Range: {range}. It only says who dominated the trades already done in this level"
+
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
@@ -69,10 +74,20 @@ msgctxt "tooltip"
 msgid "主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计"
 msgstr "Buys, Sells and Volume only count trades from the last N seconds; older ones are cleared automatically; 0 = accumulate from opening"
 
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "主动买：这一档上主动买入成交的量（已经成交，不是挂单），{flowUnit}，统计范围是{range}。柱贴着列左边往右长、买色、淡淡的一层，长度是这一档 ÷ 画面里主动买、主动卖里最大的一档"
+msgstr "Aggressive buy: traded volume of aggressive buys in this level (already executed, not resting orders), {flowUnit}. Range: {range}. The faint buy-colored bar grows from the left edge of the column; its length is this level ÷ the largest aggressive buy or sell level on screen"
+
 #: src/panels/dom/spec.tsx
 msgctxt "DOM 列"
 msgid "主动卖"
 msgstr "Sells"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "主动卖：这一档上主动卖出成交的量（已经成交，不是挂单），{flowUnit}，统计范围是{range}。柱贴着列右边往左长、卖色、淡淡的一层，长度是这一档 ÷ 画面里主动买、主动卖里最大的一档"
+msgstr "Aggressive sell: traded volume of aggressive sells in this level (already executed, not resting orders), {flowUnit}. Range: {range}. The faint sell-colored bar grows from the right edge of the column; its length is this level ÷ the largest aggressive buy or sell level on screen"
 
 #: src/panels/dom/spec.tsx
 msgid "主题"
@@ -99,12 +114,22 @@ msgid "买入"
 msgstr "Buy"
 
 #: src/panels/dom/spec.tsx
-msgid "买单"
-msgstr "Bids"
-
-#: src/panels/dom/spec.tsx
 msgid "买卖单深度"
 msgstr ""
+
+#: src/panels/dom/spec.tsx
+msgid "买挂单"
+msgstr "Resting bids"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "买挂单：买方挂着、还没成交的量，从买一往下累计；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是累计量 ÷ 画面里最大的累计量；柱的颜色是热力：这一档自己的挂单量越接近画面里最大的单档，颜色越亮（灵敏度见设置）"
+msgstr "Resting bids: buy orders still waiting to trade, accumulated from the best bid downward; unit follows the $ / coin switch in the toolbar. The bar grows from the right edge of the column to the left; its length is the cumulative size ÷ the largest cumulative size on screen. Bar color is a heat map: the closer this level's own size is to the largest single level on screen, the brighter (sensitivity is in settings)"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "买挂单：买方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
+msgstr "Resting bids: buy orders still waiting to trade at each price; unit follows the $ / coin switch in the toolbar. The bar grows from the right edge of the column to the left; its length is this level ÷ the largest level on screen. Bar color is a heat map: the closer to the largest single level on screen, the brighter (sensitivity is in settings)"
 
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
@@ -126,9 +151,19 @@ msgstr "Spread {spread}"
 msgid "价差内"
 msgstr "Inside spread"
 
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "价差内：成交价严格落在成交那一刻买一与卖一之间的成交，{flowUnit}"
+msgstr "Inside spread: trades priced strictly between the best bid and the best ask at the moment of the trade, {flowUnit}"
+
 #: src/panels/dom/spec.tsx
 msgid "价格"
 msgstr "Price"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "价格：按「价位合并」并成的档位；买一那一行加粗，上下各一条线；最新成交落在哪一档，左边有一条竖条"
+msgstr "Price: levels merged by Price Grouping; the best bid row is bold with a line above and below; a bar on the left marks the level of the latest trade"
 
 #: src/panels/dom/DomBody.tsx
 msgid "全部回到中间"
@@ -139,9 +174,23 @@ msgctxt "tooltip"
 msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
 msgstr "A multiple of the tick size; Auto (minimum) picks a step by price and the toolbar shows the chosen step. Choosing a step in the toolbar is easier"
 
+#: src/panels/dom/dom-summary.ts
+msgid "最新价 {price}"
+msgstr "Last price {price}"
+
 #: src/panels/dom/spec.tsx
 msgid "最新成交"
 msgstr "Last trade"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "最新成交：最新一笔成交落在这一档时它的量，买色是主动买、卖色是主动卖"
+msgstr "Last trade: size of the latest trade when it falls in this level; buy color is an aggressive buy, sell color an aggressive sell"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "最近 {retention} 秒的成交"
+msgstr "trades of the last {retention} seconds"
 
 #. placeholder {0}: 100 - pressure
 #: src/panels/dom/DomBody.tsx
@@ -191,8 +240,18 @@ msgid "卖出"
 msgstr "Sell"
 
 #: src/panels/dom/spec.tsx
-msgid "卖单"
-msgstr "Asks"
+msgid "卖挂单"
+msgstr "Resting asks"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "卖挂单：卖方挂着、还没成交的量，从卖一往上累计；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是累计量 ÷ 画面里最大的累计量；柱的颜色是热力：这一档自己的挂单量越接近画面里最大的单档，颜色越亮（灵敏度见设置）"
+msgstr "Resting asks: sell orders still waiting to trade, accumulated from the best ask upward; unit follows the $ / coin switch in the toolbar. The bar grows from the left edge of the column to the right; its length is the cumulative size ÷ the largest cumulative size on screen. Bar color is a heat map: the closer this level's own size is to the largest single level on screen, the brighter (sensitivity is in settings)"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "卖挂单：卖方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）"
+msgstr "Resting asks: sell orders still waiting to trade at each price; unit follows the $ / coin switch in the toolbar. The bar grows from the left edge of the column to the right; its length is this level ÷ the largest level on screen. Bar color is a heat map: the closer to the largest single level on screen, the brighter (sensitivity is in settings)"
 
 #: src/panels/dom/DomTradeBar.tsx
 msgid "反手"
@@ -236,6 +295,11 @@ msgstr "Enter a quantity"
 msgid "增减与成交"
 msgstr "Changes & trades"
 
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "增减与成交：左半格是挂单净增减（只算撤单），右半格是这一价的成交量"
+msgstr "Changes and trades: the left half is the net change of resting orders (cancellations only), the right half is the traded volume at this price"
+
 #: src/panels/dom/spec.tsx
 msgid "增减都算"
 msgstr "Stacking and pulling"
@@ -243,6 +307,10 @@ msgstr "Stacking and pulling"
 #: src/panels/dom/DomTradeBar.tsx
 msgid "多"
 msgstr "Long"
+
+#: src/panels/dom/use-dom-position.ts
+msgid "多 {amount}"
+msgstr "Long {amount}"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -320,6 +388,11 @@ msgstr "Trade stats"
 msgid "成交量"
 msgstr "Volume"
 
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "成交量：主动买 + 主动卖，{flowUnit}，统计范围是{range}。柱长是这一档 ÷ 画面里最大的成交量"
+msgstr "Volume: aggressive buy + aggressive sell, {flowUnit}. Range: {range}. Bar length is this level ÷ the largest volume on screen"
+
 #: src/panels/dom/spec.tsx
 msgid "我的挂单"
 msgstr "My orders"
@@ -328,9 +401,29 @@ msgstr "My orders"
 msgid "我的挂单：{list}"
 msgstr "My orders: {list}"
 
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "我的挂单：我自己挂在这一档的委托"
+msgstr "My orders: my own working orders at this level"
+
 #: src/panels/dom/spec.tsx
 msgid "挂单增减"
 msgstr "Order changes"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "挂单增减：这一档从打开（或清空）起挂单加了多少、撤了多少，撤单是负数；被成交吃掉的也算撤"
+msgstr "Order changes: how much resting size was added and pulled in this level since opening (or clearing); pulls are negative and orders eaten by trades count as pulled"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "按成交笔数"
+msgstr "by trade count"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "按成交量"
+msgstr "by traded volume"
 
 #: src/panels/dom/DomTradeBar.tsx
 msgid "撤全部"
@@ -388,6 +481,11 @@ msgstr "Stop"
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
 
+#: src/panels/dom/DomFunding.tsx
+msgctxt "tooltip"
+msgid "永续当前这一期的资金费率，和距下次结算的时间"
+msgstr "Funding rate for the current period of this perpetual, and the time to the next settlement"
+
 #: src/panels/dom/dom-summary.ts
 msgid "没有买单"
 msgstr "No bids"
@@ -427,14 +525,20 @@ msgstr "After scrolling, re-centers automatically when the Bid is more than this
 msgid "热力灵敏度"
 msgstr "Heat sensitivity"
 
-#: src/panels/dom/dom-summary.ts
-msgid "现价 {price}"
-msgstr "Last price {price}"
-
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "留空用主题的次要文字色"
 msgstr "Leave empty to use the theme's secondary text color"
+
+#: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
+msgid "盈亏"
+msgstr "P&L"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "盈亏：在这一档平仓的浮盈，有持仓才有数"
+msgstr "P&L: unrealized profit if the position is closed at this level; only shown with an open position"
 
 #: src/panels/dom/DomTradeBar.tsx
 msgid "盘口交易"
@@ -465,17 +569,35 @@ msgstr "seconds"
 msgid "空"
 msgstr "Short"
 
+#: src/panels/dom/use-dom-position.ts
+msgid "空 {amount}"
+msgstr "Short {amount}"
+
 #: src/panels/dom/spec.tsx
 msgid "穿买一"
 msgstr "Below Bid"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "穿买一：成交价低于成交那一刻买一的成交（主动卖扫穿），{flowUnit}"
+msgstr "Below bid: trades priced below the best bid at the moment of the trade (aggressive sell sweeps), {flowUnit}"
 
 #: src/panels/dom/spec.tsx
 msgid "穿卖一"
 msgstr "Above Ask"
 
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "穿卖一：成交价高于成交那一刻卖一的成交（主动买扫穿），{flowUnit}"
+msgstr "Above ask: trades priced above the best ask at the moment of the trade (aggressive buy sweeps), {flowUnit}"
+
 #: src/panels/dom/spec.tsx
 msgid "累计"
 msgstr "Cumulative"
+
+#: src/panels/dom/DomFunding.tsx
+msgid "结算中"
+msgstr "Settling"
 
 #: src/panels/dom/spec.tsx
 msgid "美元"
@@ -504,10 +626,18 @@ msgstr "Settings"
 msgid "设置…"
 msgstr "Settings…"
 
+#: src/panels/dom/DomFunding.tsx
+msgid "资金费率"
+msgstr "Funding rate"
+
 #. placeholder {0}: formatDistance(hover.percent)
 #: src/panels/dom/DomHoverReadout.tsx
 msgid "距中间价 {0}"
 msgstr ""
+
+#: src/panels/dom/DomFunding.tsx
+msgid "距结算 {left}"
+msgstr "Settles in {left}"
 
 #: src/panels/dom/DomBody.tsx
 msgid "这个数据源不提供订单簿或逐笔"
@@ -528,3 +658,8 @@ msgstr "Reset profile"
 #: src/panels/dom/dom-summary.ts
 msgid "限价"
 msgstr "Limit"
+
+#: src/panels/dom/dom-hints.ts
+msgctxt "tooltip"
+msgid "面板打开（或最近一次「清空成交」）起的全部成交"
+msgstr "all trades since the panel was opened (or since the last Clear Trades)"

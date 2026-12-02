@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@katanaview/ui'
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { RefreshCw } from 'lucide-react'
 import { useSyncExternalStore } from 'react'

@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import type { Bar } from '@katanaview/chart'
+import {
+  AVERAGE_DAYS,
+  applyDepth,
+  emptyBook,
+  isAshareStock,
+  performanceOf,
+  priceChange,
+  priceRanges,
+  sealOf,
+  topOfBook,
+  volumeVersusAverage,
+} from './symbol-details-model'
+
+const DAY = 24 * 60 * 60 * 1000
+const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
+const bar = (time: number, close: number, volume = 100, open = close): Bar => ({
+  time,
+  open,
+  high: Math.max(open, close),
+  low: Math.min(open, close),
+  close,
+  volume,
+})
+/** 从 start 起每天一根，收盘价 close(i)。 */
+const series = (start: string, count: number, close: (index: number) => number): Bar[] =>
+  Array.from({ length: count }, (_, index) => bar(day(start) + index * DAY, close(index)))
+
+describe('priceRanges', () => {
+  it('当日是最新一根的高低；52 周是最新一根往前 364 天之内的最高与最低，更早的不算', () => {
+    // 500 天，收盘价逐日加 1：最早的 100 → 599。364 天窗口的最低是倒数第 365 根。
+    const bars = series('2025-01-01', 500, (index) => 100 + index)
+    const ranges = priceRanges(bars)!
+    expect(ranges.day).toEqual({ low: 599, high: 599 })
+    expect(ranges.year).toEqual({ low: 599 - 364, high: 599 })
+  })
+
+  it('没有日 K 是 null；高低不是数、高低于低的那一根不算', () => {
+    expect(priceRanges([])).toBeNull()
+    const good = bar(day('2026-01-01'), 10)
+    const broken = { ...bar(day('2026-01-02'), 20), high: Number.NaN }
+    const upsideDown = { ...bar(day('2026-01-03'), 30), high: 1, low: 2 }
+    expect(priceRanges([good, broken, upsideDown])).toEqual({
+      day: { low: 10, high: 10 },
+      year: { low: 10, high: 10 },
+    })
+    expect(priceRanges([broken])).toBeNull()
+  })
+})
+
+describe('priceChange', () => {
+  it('由最新价与涨跌幅倒推涨跌额', () => {
+    expect(priceChange(110, 10)).toBeCloseTo(10)
+    expect(priceChange(90, -10)).toBeCloseTo(-10)
+    expect(priceChange(100, 0)).toBe(0)
+  })
+  it('涨跌幅 ≤ -100% 或不是数是 null', () => {
+    expect(priceChange(5, -100)).toBeNull()
+    expect(priceChange(5, Number.NaN)).toBeNull()
+  })
+})
+
+describe('volumeVersusAverage', () => {
+  it('均量是最新一根之前的 30 根，不含它自己', () => {
+    const bars = Array.from({ length: AVERAGE_DAYS + 1 }, (_, index) =>
+      bar(index * DAY, 10, index === AVERAGE_DAYS ? 500 : 100),
+    )
+    expect(volumeVersusAverage(bars)).toEqual({ volume: 500, average: 100, up: true })
+  })
+  it('最新一根收跌时 up 为 false', () => {
+    const bars = Array.from({ length: AVERAGE_DAYS + 1 }, (_, index) => bar(index * DAY, 9, 100, 10))
+    expect(volumeVersusAverage(bars)?.up).toBe(false)
+  })
+  it('不足 30 根之前的日 K、均量为 0 都是 null', () => {
+    expect(volumeVersusAverage([])).toBeNull()
+    expect(volumeVersusAverage(Array.from({ length: AVERAGE_DAYS }, (_, index) => bar(index * DAY, 10)))).toBeNull()
+    expect(
+      volumeVersusAverage(Array.from({ length: AVERAGE_DAYS + 1 }, (_, index) => bar(index * DAY, 10, 0))),
+    ).toBeNull()
+  })
+})
+
+describe('performanceOf', () => {
+  // 2025-01-01 起每天一根，收盘价 = 100 + 序号；now = 2026-10-08 03:00 UTC。
+  const bars = series('2025-01-01', 640, (index) => 100 + index)
+  const now = Date.parse('2026-10-08T03:00:00Z')
+  const closeOn = (iso: string) => 100 + (day(iso) - day('2025-01-01')) / DAY
+  const latest = closeOn('2026-10-08')
+
+  it('各区间取起点那天之前最后一根的收盘价做基准', () => {
+    const result = performanceOf(bars, latest, now)
+    const pct = (base: string) => (latest / closeOn(base) - 1) * 100
+    expect(result['1W']).toBeCloseTo(pct('2026-09-30'))
+    expect(result['1M']).toBeCloseTo(pct('2026-09-07'))
+    expect(result['3M']).toBeCloseTo(pct('2026-07-07'))
+    expect(result['6M']).toBeCloseTo(pct('2026-04-07'))
+    expect(result.YTD).toBeCloseTo(pct('2025-12-31'))
+    expect(result['1Y']).toBeCloseTo(pct('2025-10-07'))
+  })
+
+  it('历史不够早的区间是 null，不拿第一根凑', () => {
+    const short = series('2026-09-20', 19, (index) => 100 + index)
+    const result = performanceOf(short, 120, now)
+    expect(result['1W']).not.toBeNull()
+    expect(result['1M']).toBeNull()
+    expect(result['1Y']).toBeNull()
+    expect(result.YTD).toBeNull()
+  })
+
+  it('没有最新价就用最后一根的收盘；什么都没有全是 null', () => {
+    expect(performanceOf(bars, null, now)['1W']).toBeCloseTo(performanceOf(bars, bars.at(-1)!.close, now)['1W']!)
+    expect(Object.values(performanceOf([], null, now)).every((value) => value === null)).toBe(true)
+  })
+
+  it('跨年边界：1 月 3 日的 YTD 以上一年最后一根为基准', () => {
+    const early = Date.parse('2026-01-03T03:00:00Z')
+    const result = performanceOf(bars, 200, early)
+    expect(result.YTD).toBeCloseTo((200 / closeOn('2025-12-31') - 1) * 100)
+  })
+})
+
+describe('五档与封单', () => {
+  const book = (bids: [number, number][], asks: [number, number][]) => ({
+    bids: bids.map(([price, amount]) => ({ price, amount })),
+    asks: asks.map(([price, amount]) => ({ price, amount })),
+  })
+  const limit = { up: 11, down: 9 }
+
+  it('盘口：整本先清空再填，增量按价位覆盖，0 是没了；各取前五档', () => {
+    let state = applyDepth(emptyBook(), {
+      snapshot: true,
+      bids: [10, 9.99, 9.98, 9.97, 9.96, 9.95].map((price) => ({ price, amount: 100 })),
+      asks: [10.01, 10.02].map((price) => ({ price, amount: 200 })),
+    })
+    state = applyDepth(state, {
+      snapshot: false,
+      bids: [
+        { price: 10, amount: 0 },
+        { price: 9.99, amount: 500 },
+      ],
+      asks: [{ price: 10.03, amount: 300 }],
+    })
+    const top = topOfBook(state)
+    expect(top.bids.map((level) => level.price)).toEqual([9.99, 9.98, 9.97, 9.96, 9.95])
+    expect(top.bids[0].amount).toBe(500)
+    expect(top.asks.map((level) => level.price)).toEqual([10.01, 10.02, 10.03])
+    // 再来一整本：旧的全清。
+    expect(topOfBook(applyDepth(state, { snapshot: true, bids: [], asks: [] }))).toEqual({ bids: [], asks: [] })
+  })
+
+  it('不在板上：none；没有涨跌停价：none（不猜）', () => {
+    expect(sealOf(10.5, limit, book([[10.49, 1]], [[10.5, 1]]), 0.01)).toEqual({ state: 'none' })
+    expect(sealOf(11, undefined, book([], []), 0.01)).toEqual({ state: 'none' })
+  })
+
+  it('涨停价上卖盘清空、买一有量：封死，封单量是买一量，封单额 = 价 × 量', () => {
+    expect(
+      sealOf(
+        11,
+        limit,
+        book(
+          [
+            [11, 50_000],
+            [10.99, 100],
+          ],
+          [],
+        ),
+        0.01,
+      ),
+    ).toEqual({
+      state: 'sealed',
+      side: 'up',
+      price: 11,
+      qty: 50_000,
+      amount: 550_000,
+    })
+  })
+
+  it('现价在涨停价、卖盘在涨停价上还有挂单：没封死，给出卖盘的量', () => {
+    expect(sealOf(11, limit, book([[11, 1000]], [[11, 300]]), 0.01)).toEqual({
+      state: 'open',
+      side: 'up',
+      price: 11,
+      qty: 300,
+    })
+  })
+
+  it('涨停价上看不到买单：不下结论；跌停对称', () => {
+    expect(sealOf(11, limit, book([[10.9, 10]], []), 0.01)).toEqual({ state: 'unknown', side: 'up' })
+    expect(sealOf(9, limit, book([], [[9, 8000]]), 0.01)).toEqual({
+      state: 'sealed',
+      side: 'down',
+      price: 9,
+      qty: 8000,
+      amount: 72_000,
+    })
+    expect(sealOf(9, limit, book([[9, 200]], [[9, 8000]]), 0.01)).toMatchObject({
+      state: 'open',
+      side: 'down',
+      qty: 200,
+    })
+  })
+})
+
+describe('A 股股票', () => {
+  it('有板块的才是股票：关键统计读的全市场快照只含股票，财务块也只给股票；ETF、指数、别的市场都不是（#2168 审查）', () => {
+    expect(isAshareStock({ venue: 'XSHG', board: 'main' })).toBe(true)
+    expect(isAshareStock({ venue: 'BJSE', board: 'bse' })).toBe(true)
+    expect(isAshareStock({ venue: 'XSHE', board: undefined })).toBe(false)
+    expect(isAshareStock({ venue: 'XSHG', board: undefined })).toBe(false)
+    expect(isAshareStock({ venue: 'SIM', board: 'main' })).toBe(false)
+  })
+})

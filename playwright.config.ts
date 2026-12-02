@@ -22,6 +22,9 @@ const port = Number(process.env.E2E_PORT ?? 5330)
 process.env.KATANA_SERVICE_HANDOFF = HANDOFF_FILE
 // 测试车道的管理 token（#324）：只在这里生成一次（先到先得，测试的 worker 继承主进程的环境），服务与测试进程共用，不进仓库。
 process.env.KATANA_TEST_ADMIN_TOKEN ??= randomBytes(24).toString('hex')
+// 自带对话（#1915）的浏览器测试：服务进程的环境里放一个假的 API key，页面里任何地方出现它都是泄露（e2e/builtin-chat.spec.ts 断言）。
+// 测试入口用夹具模型，不读这个 key。
+process.env.ANTHROPIC_API_KEY ??= 'sk-ant-e2e-sentinel-do-not-leak'
 
 // 分组（#1171）：E2E_GROUP=panel 只跑面板组（面板测试页的 vite + 本机服务），=app 只跑整个应用组（整个应用的 vite + 本机服务），
 // 不设就全跑、三个服务都起（单个 spec 的临时跑法；全量别这样，内存装不下）。分组名单在 e2e/app-specs.ts，调用见 scripts/e2e.mjs。
@@ -58,6 +61,7 @@ const serviceServer = {
     // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
     KATANA_BINANCE: 'off',
     KATANA_ASHARE: 'off',
+    KATANA_ALPACA: 'off',
     KATANA_MACRO: 'off',
     // 设置 › 网络的「测试」按钮连这个地址，不连外网的 OKX（e2e/network-settings.spec.ts 起本机的「代理」应答）。
     KATANA_NETWORK_PROBE_URL: 'http://okx.test/api/v5/public/time',
@@ -80,50 +84,38 @@ const servers =
       ? [serviceServer, appServer]
       : [panelServer, serviceServer, appServer]
 
-// 本机服务的测试不分缩放，而且各自起服务进程（local-service 共用一个交接文件）：只在 dpr-1 里跑一遍。
-const dpr1Only = [
-  '**/local-service.spec.ts',
-  '**/service-feed.spec.ts',
-  '**/run-center.spec.ts',
-  '**/binance.spec.ts',
-  '**/directory-partial-failure.spec.ts',
-  '**/ashare.spec.ts',
-  '**/economic-calendar.spec.ts',
-  '**/training.spec.ts',
-  '**/multi-window.spec.ts',
-  '**/a11y-regression.spec.ts',
-  '**/quick-search.spec.ts',
-  '**/exchange-accounts.spec.ts',
-  '**/okx-trading-ui.spec.ts',
-  '**/journeys/**',
-]
 const appGlobs = toGlobs(APP_SPECS.filter((entry) => !MIXED_SPECS.includes(entry)))
 const mixedGlobs = toGlobs(MIXED_SPECS)
 const harnessTitle = new RegExp(HARNESS_DESCRIBE)
 
-// 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
+// E2E_DPR 选缩放（逗号分隔，如 `1,1.75`）；不设只跑 1 倍。浏览器测试只剩冒烟集（2026-11-17 用户定，#2135，见 docs/decisions.md），
+// 断言的是流程走得通，不读画布像素，不必每种缩放各跑一遍；非整数缩放下画布发糊这类外观问题归 pixelgate。
+const DPRS = (process.env.E2E_DPR || '1').split(',').map(Number)
+if (DPRS.some((dpr) => !Number.isFinite(dpr) || dpr <= 0))
+  throw new Error(`E2E_DPR 只认逗号分隔的正数，收到 ${process.env.E2E_DPR}`)
+
 // 面板组：不含整个应用组的 spec，加上混合 spec 里「面板测试台」describe 的用例（另开 harness 项目）；
 // 整个应用组：名单里的 spec，混合 spec 里同一个 describe 用 grepInvert 跳过（app-mixed 项目）。。
-const projects = [1, 1.75].flatMap((dpr): NonNullable<PlaywrightTestConfig['projects']> => {
+const projects = DPRS.flatMap((dpr): NonNullable<PlaywrightTestConfig['projects']> => {
   const use = { deviceScaleFactor: dpr }
-  const ignore = dpr === 1 ? [] : dpr1Only
   const name = `dpr-${dpr}`
   if (group === 'panel') {
     return [
-      { name, use, testIgnore: [...ignore, ...toGlobs(APP_SPECS)] },
-      { name: `${name}-harness`, use, testMatch: mixedGlobs, testIgnore: ignore, grep: harnessTitle },
+      { name, use, testIgnore: toGlobs(APP_SPECS) },
+      { name: `${name}-harness`, use, testMatch: mixedGlobs, grep: harnessTitle },
     ]
   }
   if (group === 'app') {
     return [
-      { name, use, testMatch: appGlobs, testIgnore: ignore },
-      { name: `${name}-app-mixed`, use, testMatch: mixedGlobs, testIgnore: ignore, grepInvert: harnessTitle },
+      { name, use, testMatch: appGlobs },
+      { name: `${name}-app-mixed`, use, testMatch: mixedGlobs, grepInvert: harnessTitle },
     ]
   }
-  return [{ name, use, testIgnore: ignore }]
+  return [{ name, use }]
 })
 
-// 面板的浏览器测试（e2e/）：面板主体挂在测试台里（e2e/harness/panel.tsx），模拟行情的时间用 page.clock 固定，读画布像素断言（不比截图）。
+// 应用的浏览器测试（e2e/）只剩冒烟集（#2135，清单见 docs/contributing/testing.md）：走完整界面，行情经本机服务的测试车道，时间固定。
+// 面板测试台（e2e/harness/panel.tsx）与面板组的配置留着，现在没有用例用它。
 // 图表包自己的浏览器测试在 packages/chart（它要能单独成仓库）。时区固定 UTC，时间列才不随机器变。
 export default defineConfig({
   testDir: 'e2e',

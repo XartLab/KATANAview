@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Switch how a tool is drawn.** The same data can now be redrawn in place: the limit-up pool flips between a table, a grouped list and a ranked bar list, and the market news flips between a feed and a timeline. On a board, hover the tile header and pick from the new views icon; on a standalone analysis panel it is in the toolbar. The tool's own view is listed first and marked as the default, and your choice is saved with the workspace and survives a reload. Only views that can be drawn from the data's fields are offered."
+time: 2026-11-21T19:00:00Z

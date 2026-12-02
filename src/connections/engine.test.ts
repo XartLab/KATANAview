@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  createChannelServer,
-  createMemoryTransport,
-  createReplayRegistry,
-  type EngineHost,
-  type EngineSnapshot,
-  type EngineView,
-} from '@katanaview/market/wire'
+import { createChannelServer } from '@katanaview/market/wire/serve'
+import { createMemoryTransport } from '@katanaview/market/wire/memory-link'
+import { createReplayRegistry } from '@katanaview/market/wire/clock'
+import { type EngineHost, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
 import { describe, expect, it } from 'vite-plus/test'
 import '../i18n/i18n'
 import { createEngineStore, describeEngine } from './engine'

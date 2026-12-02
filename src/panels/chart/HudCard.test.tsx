@@ -2,6 +2,8 @@
 import type { PaneInfo, StudyHud, StudyReadout } from '@katanaview/chart'
 import { I18nProvider } from '@lingui/react'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
@@ -57,10 +59,10 @@ describe('HUD 读数卡', () => {
       /<div class="kc-hud" role="group" style="--hud-cols:4" aria-labelledby="([^"]+)"><span class="kc-hud-title" id="\1">市场<\/span>/,
     )
     expect(html).toContain(
-      '<span class="k-lcd fill tone-up"><span class="t">趋势</span><span class="v">上行</span></span>',
+      '<span class="k-lcd fill tone-up"><span class="t">趋势</span><span class="v"><span class="k-live-flash">上行</span></span></span>',
     )
     expect(html).toContain(
-      '<span class="k-lcd fill tone-neutral"><span class="t">RSI</span><span class="v">61</span></span>',
+      '<span class="k-lcd fill tone-neutral"><span class="t">RSI</span><span class="v"><span class="k-live-flash">61</span></span></span>',
     )
     expect(html).toContain('class="k-lcd fill tone-down"')
     expect(html).toContain('class="k-lcd fill tone-warn"')
@@ -72,13 +74,16 @@ describe('HUD 读数卡', () => {
   })
 
   it('tone 类的颜色都是 token', () => {
-    // 读数窗的样式搬进了 @katanaview/ui（#1860）：规则原样，只换了文件。
-    const css = readFileSync(new URL('../../../packages/ui/src/theme/lcd.css', import.meta.url), 'utf8')
+    // 读数窗的样式搬进了 @katana-ui/react（#1860）；新版（#2470）颜色读 characteristics（--k-*）与语义 token，不再直接读色阶（--pnl-up、--signal-*）。
+    const css = readFileSync(
+      join(dirname(createRequire(import.meta.url).resolve('@katana-ui/react')), '../src/theme/lcd.css'),
+      'utf8',
+    )
     for (const [tone, token] of [
-      ['up', '--pnl-up'],
-      ['down', '--pnl-down'],
-      ['accent', '--signal-orange'],
-      ['warn', '--signal-amber'],
+      ['up', '--k-tone-up-foreground'],
+      ['down', '--k-tone-down-foreground'],
+      ['accent', '--accent'],
+      ['warn', '--k-status-warn-foreground'],
     ])
       expect(css).toContain(`.k-lcd.tone-${tone} .v {\n  color: var(${token});\n}`)
   })

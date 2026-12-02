@@ -3,16 +3,19 @@ import { textOf } from '../i18n/text'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, catalogs } from '../i18n/i18n'
 import { CATALOG_ITEMS } from '../panels/catalog'
+import { packToolItem } from '../panels/pack-catalog'
 import { ALL_DRAWING_TOOLS } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
 import { SCALES } from '../panels/chart/shared'
 import { timeframes } from '../panels/kit/timeframe-presets'
 import type { PanelAction } from '../panels/kit/types'
 import { initialWorkspaceState, emptyWorkspaceState } from '../workspace/model'
+import { LAYOUT_PRESETS } from '../workspace/split-tree'
 import {
   quickSearchChart,
   quickSearchDefault,
   quickSearchEntries,
+  quickSearchLayout,
   runQuickSearch,
   searchQuickSearch,
   type QuickSearchDeps,
@@ -64,14 +67,32 @@ describe('命令搜索：条目', () => {
     }
   })
 
+  it('「恢复默认布局」是一条命令：搜得到（中英文别名），选中走 resetLayout', () => {
+    expect(first('恢复默认')).toMatchObject({ id: 'command:resetLayout', run: { type: 'resetLayout' } })
+    expect(first('reset layout')?.id).toBe('command:resetLayout')
+    expect(quickSearchEntries({ ...SOURCES, chart: false }).some((entry) => entry.id === 'command:resetLayout')).toBe(
+      true,
+    )
+  })
+
   it('id 不重复（「最近」按 id 存）', () => {
     expect(new Set(entries.map((entry) => entry.id)).size).toBe(entries.length)
   })
 
-  it('内置分析工具的入口新开的是分析组件加那份工具', () => {
-    const calendar = entries.find((entry) => entry.title === '经济日历')
-    expect(calendar?.id).toBe('panel:analysis:economic-calendar')
-    expect(calendar?.run).toMatchObject({ type: 'addPanel', kind: 'analysis', settings: { tool: 'economic-calendar' } })
+  it('扩展工具的入口新开的是分析组件加那份工具（键是 ext:包:工具）', () => {
+    const tool = 'ext:macro-calendar:economic-calendar'
+    const item = packToolItem({
+      key: tool,
+      id: 'economic-calendar',
+      source: { pack: 'macro-calendar', version: '1.0.0', builtin: true },
+      name: '经济日历',
+      description: '',
+      definition: null,
+      problems: [],
+    })
+    const entry = quickSearchEntries({ ...SOURCES, panels: [item] }).find((candidate) => candidate.title === '经济日历')
+    expect(entry?.id).toBe(`panel:analysis:${tool}`)
+    expect(entry?.run).toMatchObject({ type: 'addPanel', kind: 'analysis', settings: { tool } })
   })
 })
 
@@ -171,6 +192,9 @@ describe('命令搜索：对哪张图、怎么做', () => {
       },
       addPanel: vi.fn((kind: string) => (kind === 'full' ? null : `w-${kind}`)),
       openDialog: vi.fn(),
+      layout: vi.fn(() => ({ ok: true }) as const),
+      resetLayout: vi.fn(() => ({ ok: true }) as const),
+      openWorkspace: vi.fn(async () => ({ ok: true }) as const),
     }
     return { calls, value }
   }
@@ -206,13 +230,126 @@ describe('命令搜索：对哪张图、怎么做', () => {
 
   it('切换品种在当前图表上开品种搜索；设置开设置窗的那一页；面板在聚焦的格子里新开，放不下返回原因', () => {
     const { value } = deps()
-    runQuickSearch({ type: 'symbolSearch', mode: 'switch' }, value)
+    expect(runQuickSearch({ type: 'symbolSearch', mode: 'switch' }, value)).toEqual({ ok: true })
     expect(value.openDialog).toHaveBeenCalledWith({ type: 'instruments', widgetId: 'c1', mode: 'switch' })
     const volume = entries.find((entry) => entry.id === 'setting:sound.volume')!
-    runQuickSearch(volume.run, value)
+    expect(runQuickSearch(volume.run, value)).toEqual({ ok: true })
     expect(value.openDialog).toHaveBeenLastCalledWith({ type: 'settings', page: 'sound' })
     expect(runQuickSearch({ type: 'addPanel', kind: 'dom' }, value)).toEqual({ ok: true })
     expect(value.addPanel).toHaveBeenCalledWith('dom', undefined)
-    expect(runQuickSearch({ type: 'addPanel', kind: 'full' }, value).ok).toBe(false)
+    expect(runQuickSearch({ type: 'addPanel', kind: 'full' }, value)).toMatchObject({ ok: false })
+  })
+})
+
+// 布局的命令（#2295，KatanaUI#107 差距表第 6 项）：对聚焦的格子做，能不能做跟格子菜单同一套判断。
+describe('命令搜索：布局与工作区', () => {
+  // 首屏默认版面：图表 p1 在左，右列自上而下自选 p2、品种详情 p3、页签 p4。
+  const home = initialWorkspaceState().workspaces[0]
+  const focus = (paneId: string) => ({ ...home, layout: { ...home.layout, focusedPaneId: paneId } })
+  const withLayout = (workspace: typeof home, narrow = false) =>
+    quickSearchEntries({
+      ...SOURCES,
+      layout: { ...quickSearchLayout(workspace, narrow), maximizeKeys: 'Alt+Enter' },
+      presets: LAYOUT_PRESETS.map((preset) => ({ ...preset, name: preset.id })),
+      workspaces: [{ id: 'ws-2', name: '加密货币', keys: 'Mod+2' }],
+    })
+  const ids = (list: ReturnType<typeof withLayout>) =>
+    list.filter((entry) => entry.kind === 'layout' || entry.id.startsWith('command:layout')).map((entry) => entry.id)
+
+  it('聚焦图表：能最大化、拆分、往右换位，右边三格不共用整条边所以不能合并', () => {
+    const list = withLayout(focus('p1'))
+    expect(ids(list).filter((id) => !id.startsWith('layout:preset.'))).toEqual([
+      'command:layout.maximize',
+      'layout:split.right',
+      'layout:split.down',
+      'layout:move.right',
+    ])
+    expect(list.find((entry) => entry.id === 'command:layout.maximize')).toMatchObject({
+      title: '最大化当前格子',
+      keys: 'Alt+Enter',
+      kind: 'command',
+    })
+  })
+
+  it('聚焦右列中间的品种详情：能跟上下两格合并、上下换位、往左跟图表换位', () => {
+    const merge = ids(withLayout(focus('p3'))).filter(
+      (id) => id.startsWith('layout:merge.') || id.startsWith('layout:move.'),
+    )
+    expect(merge).toEqual([
+      'layout:merge.up',
+      'layout:merge.down',
+      'layout:move.left',
+      'layout:move.up',
+      'layout:move.down',
+    ])
+  })
+
+  it('最大化着就是「还原」；只有一格或窄屏时不列最大化', () => {
+    const maximized = { ...home, layout: { ...home.layout, maximizedPaneId: home.layout.focusedPaneId } }
+    expect(withLayout(maximized).find((entry) => entry.id === 'command:layout.maximize')?.title).toBe('还原当前格子')
+    expect(ids(withLayout(home, true))).not.toContain('command:layout.maximize')
+    const one = {
+      ...home,
+      layout: {
+        ...home.layout,
+        panes: home.layout.panes.slice(0, 1),
+        tree: { kind: 'pane', instanceId: 'p1' } as const,
+      },
+    }
+    expect(ids(withLayout(one))).not.toContain('command:layout.maximize')
+  })
+
+  it('搜得到：拆分、多图排列、工作区名；空框的「命令」里有最大化', () => {
+    const list = withLayout(home)
+    expect(searchQuickSearch(list, '拆分').map((hit) => hit.entry.id)).toEqual([
+      'layout:split.right',
+      'layout:split.down',
+    ])
+    expect(searchQuickSearch(list, '多图排列 4-grid')[0].entry.run).toEqual({
+      type: 'layout',
+      command: { op: 'preset', preset: '4-grid' },
+    })
+    expect(searchQuickSearch(list, '加密')[0].entry).toMatchObject({
+      kind: 'workspace',
+      keys: 'Mod+2',
+      run: { type: 'workspace', id: 'ws-2' },
+    })
+    expect(quickSearchDefault(list, []).commands.map((entry) => entry.id)).toContain('command:layout.maximize')
+  })
+
+  it('打「布局」出的是对这一格的操作，多图排列的 36 条不带这个别名、不盖住它们（PR #2298 审查）', () => {
+    const hits = searchQuickSearch(withLayout(home), '布局').map((hit) => hit.entry.id)
+    expect(hits).toEqual(
+      expect.arrayContaining([
+        'command:layout.maximize',
+        'layout:split.right',
+        'layout:split.down',
+        'layout:move.right',
+      ]),
+    )
+    expect(hits.filter((id) => id.startsWith('layout:preset.'))).toEqual([])
+    // 多图排列照旧按名字、预设 id 搜得到。
+    const presets = searchQuickSearch(withLayout(home), '多图排列').filter((hit) =>
+      hit.entry.id.startsWith('layout:preset.'),
+    )
+    expect(presets).toHaveLength(LAYOUT_PRESETS.length)
+  })
+
+  it('选中以后：布局命令交给 deps.layout，工作区交给 deps.openWorkspace，失败的原因原样返回', async () => {
+    const value: QuickSearchDeps = {
+      chartId: null,
+      panelAction: () => ({ ok: true }),
+      addPanel: () => null,
+      openDialog: () => {},
+      layout: vi.fn(() => ({ ok: true }) as const),
+      resetLayout: vi.fn(() => ({ ok: true }) as const),
+      openWorkspace: vi.fn(async () => ({ ok: true }) as const),
+    }
+    expect(runQuickSearch({ type: 'layout', command: { op: 'merge', direction: 'up' } }, value)).toEqual({ ok: true })
+    expect(value.layout).toHaveBeenCalledWith({ op: 'merge', direction: 'up' })
+    expect(runQuickSearch({ type: 'resetLayout' }, value)).toEqual({ ok: true })
+    expect(value.resetLayout).toHaveBeenCalledOnce()
+    value.openWorkspace = vi.fn(async () => ({ ok: false, message: '在别的窗口' }) as const)
+    expect(await runQuickSearch({ type: 'workspace', id: 'ws-2' }, value)).toEqual({ ok: false, message: '在别的窗口' })
   })
 })

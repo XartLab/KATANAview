@@ -30,6 +30,14 @@
   color: var(--ink-100);
   font-weight: 500;
 }
+.kc-run-light.is-idle {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-run-light.is-idle a {
+  color: inherit;
+  text-decoration: underline;
+}
 .kc-run-detail {
   overflow: hidden;
   color: var(--ink-300);
@@ -125,24 +133,6 @@
   margin: 6px 0 0;
   padding-left: 16px;
   color: var(--signal-red);
-}
-.kc-run-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.kc-run-table th,
-.kc-run-table td {
-  padding: 2px 8px 2px 0;
-  border-bottom: 1px solid var(--line-100);
-  text-align: left;
-  white-space: nowrap;
-}
-.kc-run-table th {
-  color: var(--ink-300);
-  font-weight: 400;
-}
-.kc-run-table td {
-  font-family: var(--font-mono);
 }
 .kc-run-confirm {
   display: flex;
@@ -255,8 +245,9 @@
 }
 
 /* 实例列表与参数表单（#1478） */
-.kc-run-instances td {
-  vertical-align: top;
+.kc-run-grid .kc-run-cell {
+  align-items: flex-start;
+  font-family: var(--font-mono);
 }
 .kc-run-instance-state {
   display: inline-flex;
@@ -268,9 +259,11 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.kc-run-params-row > td {
-  padding: 8px 0 12px;
+.kc-run-params-row {
   background: var(--panel-100);
+}
+.kc-run-params-pane {
+  padding: 8px 0 12px;
 }
 .kc-run-params {
   display: flex;
@@ -329,5 +322,299 @@
   gap: 12px;
   margin: 0;
   color: var(--ink-200);
+  font-size: var(--text-caption-size);
+}
+
+/* 无人值守任务（#1915 第五刀）：任务清单、运行清单、运行记录。颜色只走 token。 */
+.kc-task {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 45%;
+  padding: 8px var(--inset-x);
+  overflow: auto;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-task-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kc-task-head strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-task-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  align-items: center;
+  padding: 4px 0;
+  border-top: 1px solid var(--line-100);
+}
+.kc-task-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-100);
+}
+.kc-task-meta {
+  grid-column: 1;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-task-reason {
+  grid-column: 1;
+  color: var(--ink-200);
+}
+.kc-task-actions {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  gap: 4px;
+}
+.kc-task-empty {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-task-steps {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-caption-size);
+}
+.kc-task-steps th,
+.kc-task-steps td {
+  padding: 2px 6px;
+  text-align: left;
+  border-top: 1px solid var(--line-100);
+}
+.kc-task-args {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-task-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-task-row {
+  display: flex;
+  gap: 8px;
+}
+.kc-task-caps {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-task-error {
+  margin: 0;
+  color: var(--ink-100);
+}
+
+/* 监控与告警（#1991 M1）：状态条（一块一个连接）、实例表、事件流、告警配置。颜色只走 token。 */
+.kc-mon {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-mon-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.kc-mon-head strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-mon-spacer {
+  flex: 1;
+}
+.kc-mon-count {
+  color: var(--ink-300);
+}
+.kc-mon-count.is-hot,
+.kc-mon-bad {
+  color: var(--danger, var(--ink-100));
+}
+.kc-mon-stale,
+.kc-mon-note,
+.kc-mon-empty {
+  margin: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-mon-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kc-mon-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 190px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-100);
+}
+.kc-mon-block[data-state='down'] {
+  border-color: var(--danger, var(--line-100));
+}
+.kc-mon-block-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-mon-state {
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-mon-readout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 8px;
+  margin: 0;
+}
+.kc-mon-readout dt {
+  color: var(--ink-300);
+}
+.kc-mon-readout dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.kc-mon-dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-mon-dims li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-mon-events ol,
+.kc-mon-group ul,
+.kc-mon-stop-lists ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-mon-events li,
+.kc-mon-group li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.kc-mon-events li[data-open='true'] {
+  color: var(--ink-100);
+}
+.kc-mon-tier {
+  min-width: 48px;
+  color: var(--ink-300);
+}
+.kc-mon-detail {
+  color: var(--ink-300);
+}
+.kc-mon h4,
+.kc-mon h5 {
+  margin: 0;
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-mon-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.kc-mon-stop-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.kc-mon-two {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+}
+.kc-mon-sub {
+  grid-column: 1;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-mon-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-mon-status.is-bright {
+  color: var(--ink-100);
+}
+.kc-mon-status.is-dim {
+  color: var(--ink-300);
+}
+.kc-mon-status.is-amber {
+  color: var(--signal-amber);
+}
+.kc-mon-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+/* 干预记录的结果（#1261）：失败的用失败色，跟成功、已请求分开；颜色走 token，不写死。 */
+.kc-run-outcome.is-failed {
+  color: var(--signal-red);
+}
+
+/* 监控里的告警与通知渠道设置：开在对话框里，不摆在运行中心正文里（#2355）。 */
+.kc-mon-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(70dvh, 560px);
+  padding: 8px var(--inset-x);
+  overflow: auto;
+}
+.kc-mon-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-300);
   font-size: var(--text-caption-size);
 }

@@ -20,7 +20,15 @@ export const SOURCES: readonly (readonly [Source, string])[] = [
 type InputBase = { key: string; label: string; legend?: boolean }
 
 export type StudyInput =
-  | (InputBase & { type: 'int' | 'float'; default: number; min: number; max: number; step?: number })
+  | (InputBase & {
+      type: 'int' | 'float'
+      default: number
+      min: number
+      max: number
+      step?: number
+      /** 0 在这个参数里的意思（#1132）：auto 自动、unlimited 不限。图例上 0 写成这个词，不写「0」。 */
+      zero?: 'auto' | 'unlimited'
+    })
   | (InputBase & { type: 'source'; default: Source })
   | (InputBase & { type: 'bool'; default: boolean })
   | (InputBase & { type: 'enum'; default: string; options: readonly (readonly [string, string])[] })
@@ -207,6 +215,13 @@ export type MarkShape = {
   color: string
   text?: string
   textColor?: string
+  /**
+   * 悬停与右键的挂点：给了 id（指标内唯一）的标注才能悬停出 tooltip、被右键命中；value 是这个标注代表的数（如形态那一根的高低点），
+   * 右键「挂告警」用它当价位。tooltip 是悬停时出的一句话（指标自己写好，引擎照画）。
+   */
+  id?: string
+  tooltip?: string
+  value?: number
 }
 /**
  * 区间框（照 Pine 的 box.new；OpenMarket wrun 的 box()）：从第 from 根的左沿到第 to 根的右沿（to 是 null 时到图的右边）、

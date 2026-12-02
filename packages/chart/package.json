@@ -58,7 +58,8 @@
     "e2e": "playwright test",
     "bench:gpu": "vp dev --config bench/gpu-heatmap/vite.config.ts",
     "bench:gpu:build": "vp build --config bench/gpu-heatmap/vite.config.ts",
-    "bench:candles": "node bench/candles/run.mjs"
+    "bench:candles": "node bench/candles/run.mjs",
+    "bench:footprint-gpu": "node bench/footprint-gpu/run.mjs"
   },
   "dependencies": {
     "@ixjb94/indicators": "^1.2.6",

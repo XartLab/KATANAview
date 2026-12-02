@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { OrderTraceDialog } from '../ledger-tables/OrderTraceDialog'
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
@@ -23,12 +24,15 @@ import {
   Redo2,
   Undo2,
 } from 'lucide-react'
-import { parseFrame, parseSymbolRef } from '@katanaview/market'
+import { parseFrame } from '@katanaview/market/frames'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { symbolCode } from '../kit/symbol-identity'
 import { DropdownTool } from '../kit/MenuEntries'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
+import { sameSymbol } from '../kit/attention'
 import { Segmented } from '../../ui/Segmented'
 import { Tooltip } from '../../ui/Tooltip'
 import { ChartBody } from './ChartBody'
@@ -244,6 +248,19 @@ const fields: FieldSpec[] = [
     tip: msg({
       message:
         '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'inferSide',
+    label: msg`补推主动方向`,
+    hint: msg({ message: '数据源没给主动方向的成交，按买卖价、再按价格变动补推；方向含推断', context: 'tooltip' }),
+    tab: 'source',
+    type: 'bool',
+    default: false,
+    tip: msg({
+      message:
+        '照 TradingView 的按 tick 计算：数据源没给主动方向的成交，先看成交价贴着买一还是卖一（用成交前的买一卖一），再看比上一笔涨还是跌（平价沿用上一笔）；第一笔没有参照，仍算方向不明。足迹、Delta、累计 Delta 等从逐笔建的柱共用这一项；开了之后买卖量里含推断，不是交易所给的方向。默认关',
       context: 'tooltip',
     }),
   },
@@ -959,6 +976,39 @@ const fields: FieldSpec[] = [
     default: true,
     tip: msg({ message: '仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。', context: 'tooltip' }),
   },
+  // 仓位线的显隐、偏移、颜色（#1732 F5，照 ATAS Trading settings › Position：Visibility、Offset、Text Color、Background、
+  // Positive / Negative PnL，help.atas.net trading-settings，2026-11-10 读自 #1732 调研第 28 行）
+  {
+    key: 'positionVisible',
+    label: msg`仓位线`,
+    tab: 'trading',
+    type: 'enum',
+    default: 'show',
+    options: [
+      ['show', msg`显示`],
+      ['hide', msg`隐藏`],
+      ['panel', msg`开着交易面板时显示`],
+    ],
+    tip: msg({
+      message: '图上画不画仓位线（连同它的标签条与 ⇅、✕）。止盈止损、挂单线不受这一项管。',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'positionOffset',
+    label: msg`仓位标签偏移`,
+    tab: 'trading',
+    type: 'number',
+    default: 0,
+    min: 0,
+    // 上限 400 像素：常见图宽下绘图区的一半左右，再远就看不出标签属于哪条线；属手感，用户可再提
+    max: 400,
+    tip: msg({ message: '仓位线的标签条离价格轴再挪开多少像素。', context: 'tooltip' }),
+  },
+  { key: 'positionColor', label: msg`仓位线颜色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
+  { key: 'positionBackground', label: msg`仓位标签底色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
+  { key: 'positionUp', label: msg`仓位盈利色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
+  { key: 'positionDown', label: msg`仓位亏损色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
   {
     key: 'showExecutions',
     label: msg`成交标记`,
@@ -1006,7 +1056,8 @@ const fields: FieldSpec[] = [
     default: 'money',
     options: PNL_UNITS,
     tip: msg({
-      message: '仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。',
+      message:
+        '仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。在图上点仓位标签也能依次切换。',
       context: 'tooltip',
     }),
   },
@@ -1293,7 +1344,7 @@ const tools: ToolSpec[] = [
     fold: 2,
     render: (ctx) => (
       <Tooltip label={t`指标`} hotkey="chart.indicators">
-        <button type="button" className="kc-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
+        <button type="button" className="k-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
           <Trans>指标</Trans>
           {indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
         </button>
@@ -1651,7 +1702,7 @@ export const chartSpec: PanelSpec = {
   settingsTitle: msg`主图`,
   // 设置栏标题只写品种与周期（不露出 .SIM 这种内部 id）；没选品种写「图表设置」。
   settingsHeading: (ctx) =>
-    ctx.instance.symbol ? `${parseSymbolRef(ctx.instance.symbol).code} · ${timeframeLabel(ctx)}` : t`图表设置`,
+    ctx.instance.symbol ? `${symbolCode(ctx.instance.symbol)} · ${timeframeLabel(ctx)}` : t`图表设置`,
   objectTabs: ['footprint', 'tpo', 'orderFlow'],
   layerName: (layer) =>
     isCompare(layer)
@@ -1670,6 +1721,7 @@ export const chartSpec: PanelSpec = {
     return compareActions(symbol, scale, color)
   },
   tools,
+  showsOwnTitle: true,
   Body: ChartBody,
   dialogs: {
     indicators: IndicatorDialog,
@@ -1684,6 +1736,9 @@ export const chartSpec: PanelSpec = {
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
     close: CloseDialog,
+    trace: OrderTraceDialog,
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
+  // 图表：这个品种的数据源断了、这个品种的告警触发了（#2291）。
+  attention: sameSymbol('feed', 'alert'),
 }

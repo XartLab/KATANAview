@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DataGrid, type GridColumn, type GridColumnLayout } from '@katanaview/ui/blocks'
+import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { useMemo } from 'react'
 import { useDisplayZone } from '../../time/use-display-zone'
 
-// 只读的列表表（#1869）：对话框与面板里原来手写 <table> 的小表，换成包里的 DataGrid 的「只读、高度跟着内容走」变体：
+// 只读的列表表（#1869）：对话框与面板里原来手写的 HTML 表格（table 标签）的小表，换成包里的 DataGrid 的「只读、高度跟着内容走」变体：
 // 样子跟数据表一样（行高、表头、等宽数字），不可选、不排序、没有右键菜单；语义是 ARIA table（行、列头、格）。
 // 列宽是比例（stretch）：容器比列宽之和宽时按比例撑开。时间列用全局显示时区，时区变了表跟着重画。
 
@@ -63,6 +63,7 @@ export function ListTable<Row extends object>({
       maxHeight={maxHeight}
       rowClass={rowClass}
       timeZone={zone}
+      collapseColumns={false}
     />
   )
 }

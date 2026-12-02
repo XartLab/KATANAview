@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ServedSource } from '@katanaview/market/wire'
+import type { ServedSource } from '@katanaview/market/wire/source'
 import { ashareAdapter, ASHARE_SOURCE_ID, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import {
   BINANCE_SOURCE_ID,

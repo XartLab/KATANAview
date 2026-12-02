@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katanaview/ui'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -12,6 +12,7 @@ import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { FeedSummary } from './FeedSummary'
 import { logAskText } from './logs-ask'
 import { ROW_HEIGHT, addedAbove, visibleRows } from './logs-view'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -21,7 +22,17 @@ import { useDisplayZone } from '../../time/use-display-zone'
 // 自动滚动开着：新行来了回到最上面看最新的；关着：视线停在原来看的那几行上，新行在上面堆着，要看自己往上滚。
 // 颜色之外每行带级别的字（读屏用），整行的 title 是完整的消息。
 
+// 顶上一条「行情源」摘要（FeedSummary，#1666），下面是日志。
 export function LogsBody({ ctx }: { ctx: PanelContext }) {
+  return (
+    <div className="kc-logs-frame">
+      <FeedSummary ctx={ctx} />
+      <LogsContent ctx={ctx} />
+    </div>
+  )
+}
+
+function LogsContent({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const entries = useSyncExternalStore(log.subscribe, log.entries, log.entries)
   const levelKey = (ctx.settings.levels as string[]).join(',')

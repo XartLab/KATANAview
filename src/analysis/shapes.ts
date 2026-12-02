@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { DATASET_SHAPES, type DatasetShape } from '@katanaview/market/wire/dataset'
+import type { Intent } from './definition'
+
+// 视图按数据形状挂（决策记录 0058）：目录里每个组件声明它吃哪种形状的表，或者它不吃表（排版、文字、输入、单个读数）。
+// 同一形状的数据集能在这些视图之间换着画；要一个新功能时先找形状对得上的视图，做成工具（数据集 + 定义），不加组件。
+// 只有出现新的形状或新的交互，才往目录里加组件（0030 第 4 条「按需加组件」的判据）。
+// 参照：Grafana dataplane 的数据种类（timeseries、numeric、logs、heatmap）与 TradingView「任何序列都能画在图上」，见 0058。
+
+/** 不吃表的组件：排版、文字、输入，或者只读一个数（值来自平台函数，跟表的形状无关）。 */
+type NotRows = 'layout' | 'text' | 'input' | 'value'
+
+/** 目录里每个组件吃什么：形状清单，或者不吃表。新加组件必须在这里登记（shapes.test.ts 查）。 */
+export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotRows>> = {
+  Column: 'layout',
+  Row: 'layout',
+  Grid: 'layout',
+  Sidebar: 'layout',
+  Text: 'text',
+  Headline: 'text',
+  Badge: 'text',
+  NumberInput: 'input',
+  Select: 'input',
+  DateRange: 'input',
+  FilterPills: 'input',
+  Button: 'input',
+  Readout: 'value',
+  Gauge: 'value',
+  Sparkline: 'value',
+  // 任何表都能先出一张表格（0030 第 3 条）。
+  Table: DATASET_SHAPES,
+  GroupedList: ['table'],
+  BarList: ['table'],
+  Treemap: ['table'],
+  SegmentBar: ['table'],
+  Histogram: ['table'],
+  Attribution: ['table'],
+  Rating: ['table'],
+  Ladder: ['table'],
+  Waterfall: ['table', 'series'],
+  Series: ['series'],
+  // Vega-Lite 子集（0039）：按编码画，表、序列、热力格都能画。
+  Plot: ['table', 'series', 'matrix'],
+  Feed: ['event'],
+  Timeline: ['event'],
+  Calendar: ['event'],
+  // A 股件（#2194）：要的是字段角色推不出的东西（题材与成员两张表、封板时刻、涨停原因），view-switch.ts 的 BINDERS 不登记它们，所以不进「换个画法」的候选。
+  MarketPulse: 'value',
+  Sentiment: 'value',
+  ThemeCards: ['table'],
+  LimitTimeline: ['table'],
+}
+
+/** 能画这种形状的组件，目录里的顺序。 */
+export function viewsFor(shape: DatasetShape): string[] {
+  return Object.entries(VIEW_SHAPES).flatMap(([name, takes]) =>
+    Array.isArray(takes) && takes.includes(shape) ? [name] : [],
+  )
+}
+
+/**
+ * 意图 → 能画它的组件，按推荐顺序（决策记录 0059，意图九类照 FT Visual Vocabulary，见 definition.ts 的 INTENTS）。
+ * 同一个意图常有几种画法：第一个是默认，Agent 与「换个画法」按这个顺序列候选。
+ * 空间（spatial）没有：目录里没有地图，要做是新的形状或新交互，先照 0058 第 3 条改 `DATASET_SHAPES` 或 `VIEW_SHAPES`。
+ * 组件名必须在目录里（shapes.test.ts 钉住）。
+ */
+export const INTENT_VIEWS: Readonly<Record<Intent, readonly string[]>> = {
+  ranking: ['BarList', 'Table'],
+  change: ['Series', 'Sparkline', 'Plot'],
+  partToWhole: ['Treemap', 'SegmentBar'],
+  distribution: ['Histogram', 'Plot'],
+  deviation: ['Waterfall', 'BarList', 'Plot'],
+  correlation: ['Plot'],
+  magnitude: ['BarList', 'Readout', 'Gauge'],
+  flow: ['Attribution', 'Waterfall'],
+  spatial: [],
+}

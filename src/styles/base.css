@@ -142,7 +142,7 @@ textarea {
   cursor: pointer;
 }
 
-/* Menus：外观在 @katanaview/ui（菜单皮肤与对齐列）；这里只放目录行的图钉列与行布局。 */
+/* Menus：外观在 @katana-ui/react（菜单皮肤与对齐列）；这里只放目录行的图钉列与行布局。 */
 /* 查看器的右键菜单（InspectContextMenu，手摆位置）盖在面板上。 */
 .kc-inspect-menu {
   z-index: 50;
@@ -202,4 +202,63 @@ textarea {
 .kc-pin-item svg.lucide {
   width: 12px;
   height: 12px;
+}
+/* 目录按组分段（#2280）：组头是一条带计数的窄栏，跟下面的项分开；第一组以外的组头上面空一截、画一条分隔线。 */
+.kc-catalog-group + .kc-catalog-group,
+.kc-catalog [role='group']:not(.kc-catalog-group) + .kc-catalog-group {
+  margin-top: 4px;
+  border-top: var(--hairline);
+}
+.kc-catalog-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 -6px;
+  padding: 6px 12px 4px;
+  background: var(--bg-300);
+  color: var(--ink-200);
+}
+.kc-catalog-count {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+/* 已开的面板：项右边一个小点加「已开」，点它跳到那一格（点项本身照旧新开一份）。 */
+.kc-catalog-open {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  color: var(--signal-green);
+  font-size: var(--text-micro-size);
+  outline: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kc-catalog-open[data-highlighted] {
+  background: var(--bg-000);
+}
+.kc-catalog-open-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.kc-catalog-more {
+  color: var(--ink-300);
+}
+/* 置灰的项（#2348）：组件不适用当前市场、单例已经有一份。不可选但键盘走得到；原因平时收着，悬停或聚焦到那一行才写出来。 */
+.kc-catalog [data-catalog-off] {
+  color: var(--ink-300);
+  cursor: default;
+}
+.kc-catalog [data-catalog-off] > [data-slot='menu-label'] {
+  opacity: 0.6;
+}
+.kc-catalog [data-catalog-off] > .kc-catalog-reason {
+  display: none;
+  color: var(--ink-200);
+}
+.kc-catalog [data-catalog-off]:is([data-highlighted], :hover, :focus-visible) > .kc-catalog-reason {
+  display: inline-flex;
 }

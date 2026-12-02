@@ -6,8 +6,9 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { zipSync } from 'fflate'
-import { isTradingDay } from '@katanaview/market'
-import type { AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { isTradingDay } from '@katanaview/market/rules'
+import type { AshareEndpoints } from '../exchanges/ashare/endpoints.ts'
+import { withinRetention } from '../exchanges/ashare/pools.ts'
 
 const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
@@ -129,6 +130,28 @@ export function fakePackage(ymd: string, without: readonly string[] = []): Uint8
   return zipSync(files)
 }
 
+/**
+ * 东方财富全市场盘口异动（push2ex 的 getAllStockChanges）：按请求的类型码（type，逗号分隔）筛几条写死的异动，字段照 changes.ts 文件头
+ * （tm 是 HHMMSS，i 是逗号分隔的相关信息，异动类是「不明的数、价格、涨跌幅（比例）」）。照真上游带一条深市 B 股（200488），A 股的数据集要跳过它。
+ * 只有一页：服务按「这一页不满」停止翻页。
+ */
+function fakeChanges(query: URLSearchParams): unknown {
+  const all = [
+    { tm: 101500, c: '600519', m: 1, n: 'Fake 600519', t: 8201, i: '0.031000,1701.00,0.031000' },
+    { tm: 100200, c: '300750', m: 0, n: 'Fake 300750', t: 8202, i: '0.012000,252.00,0.012000' },
+    { tm: 100000, c: '200488', m: 0, n: 'Fake B 200488', t: 8201, i: '0.040000,2.60,0.040000' },
+    { tm: 103000, c: '000004', m: 0, n: '*ST Fake 000004', t: 8204, i: '-0.021000,7.44,-0.021000' },
+    { tm: 104500, c: '688981', m: 1, n: 'Fake 688981', t: 8203, i: '-0.035000,82.00,-0.035000' },
+    // 涨跌停类：4 封涨停板（价格、?、?、涨跌幅）、32 打开跌停板（价格、涨跌幅），列的含义见 changes.ts 的 SEAL_COLUMNS、OPEN_COLUMNS
+    { tm: 102500, c: '600519', m: 1, n: 'Fake 600519', t: 4, i: '1870.00,0,0,0.100000' },
+    { tm: 103500, c: '000004', m: 0, n: '*ST Fake 000004', t: 32, i: '6.80,-0.080000' },
+  ]
+  const types = new Set((query.get('type') ?? '').split(',').map(Number))
+  const rows = all.filter((row) => types.has(row.t))
+  if (Number(query.get('pageindex') ?? 0) > 0 || rows.length === 0) return { rc: 0, data: null }
+  return { rc: 0, data: { tc: rows.length, allstock: rows } }
+}
+
 /** publishAt：当天的盘后包北京时间几点（分钟）发布，默认 17:00。 */
 /**
  * 东方财富涨停四池（push2ex）的一天：几只假证券各放进一个池，字段照 #447 调研笔记第 3 节（价格 × 1000，时间 HHMMSS），数是写死的，不是行情；名字用英文占位（新代码不写中文字面量，决策记录 0034）。
@@ -213,6 +236,117 @@ export const FAKE_FENBU: Record<string, number>[] = Array.from({ length: 23 }, (
   [String(index - 11)]: 10 + index,
 }))
 
+/** 假证券的名字（从 GBK 字节解，假上游的文件不放中文字面量）。 */
+const nameOf = (security: FakeSecurity) => new TextDecoder('gbk').decode(Buffer.from(security.gbk, 'hex'))
+
+/**
+ * 新浪资金流向（#1801，形状照 2026-11-12 的真实响应，见 exchanges/ashare/sina-flow.ts）：板块各三个，净流入一正一小一负；
+ * 个股排行里放一只 ETF（510300，真上游也混着 ETF，连接器要把它筛掉）。涨跌幅、占比是小数，金额是元。板块名用英文占位。
+ */
+export function fakeMoneyflow(path: string, query: URLSearchParams): Record<string, string>[] {
+  const fixed = (value: number) => value.toFixed(4)
+  const [moutai, catl, etf, star] = [FAKE_SECURITIES[0], FAKE_SECURITIES[7], FAKE_SECURITIES[2], FAKE_SECURITIES[1]]
+  if (path.endsWith('.ssl_bkzj_bk')) {
+    const kind = query.get('fenlei') === '1' ? 'concept' : 'industry'
+    const sector = (code: string, change: number, net: number, leader: FakeSecurity) => ({
+      cate_type: query.get('fenlei') ?? '0',
+      category: code,
+      name: `Fake ${kind} ${code}`,
+      avg_price: '10.0000',
+      avg_changeratio: String(change),
+      turnover: '100.000',
+      inamount: fixed(5e9 + Math.max(net, 0)),
+      outamount: fixed(5e9 - Math.min(net, 0)),
+      netamount: fixed(net),
+      ratioamount: String(net / 1e10),
+      ts_symbol: `${leader.prefix}${leader.code}`,
+      ts_name: nameOf(leader),
+      ts_trade: '100.0000',
+      ts_changeratio: '0.1',
+    })
+    return kind === 'concept'
+      ? [
+          sector('gn_fake1', 0.021, 1.2e9, catl),
+          sector('gn_fake2', -0.004, 3e7, star),
+          sector('gn_fake3', -0.015, -8e8, moutai),
+        ]
+      : [
+          sector('new_fake1', 0.012, 2.5e9, moutai),
+          sector('new_fake2', 0.003, 1e8, catl),
+          sector('new_fake3', -0.02, -1.5e9, star),
+        ]
+  }
+  const stock = (security: FakeSecurity, net: number) => ({
+    symbol: `${security.prefix}${security.code}`,
+    name: nameOf(security),
+    trade: String(security.base),
+    changeratio: String(net > 0 ? 0.05 : -0.03),
+    turnover: '100.00',
+    amount: fixed(1e10),
+    inamount: fixed(5e9 + net / 2),
+    outamount: fixed(5e9 - net / 2),
+    netamount: fixed(net),
+    ratioamount: String(net / 1e10),
+    r0_in: fixed(4e9 + net / 2),
+    r0_out: fixed(4e9 - net / 2),
+    r0_net: fixed(net * 0.9),
+    r0_ratio: String((net * 0.9) / 1e10),
+  })
+  const rows = [stock(moutai, 9e8), stock(etf, 5e8), stock(catl, 3e8), stock(star, -6e8)]
+  return query.get('asc') === '1' ? rows.reverse() : rows
+}
+
+/** 新浪板块成分（#2167）：fake 板块里放茅台、宁德时代、中芯国际三只；别的板块或第二页回 []。数值是确定的，不是真实行情。 */
+export function fakeMembers(node: string, page: number): Record<string, unknown>[] {
+  if (!/^(new|gn)_fake\d$/.test(node) || page !== 1) return []
+  const rows: [FakeSecurity, number][] = [
+    [FAKE_SECURITIES[0], 10],
+    [FAKE_SECURITIES[7], 2.5],
+    [FAKE_SECURITIES[1], -1.5],
+  ]
+  return rows.map(([security, change]) => ({
+    symbol: `${security.prefix}${security.code}`,
+    code: security.code,
+    name: nameOf(security),
+    trade: security.base.toFixed(3),
+    pricechange: 1,
+    changepercent: change,
+    amount: 1e9,
+    volume: 1e7,
+    ticktime: '15:00:00',
+    mktcap: 1e7,
+    nmc: 5e6,
+    turnoverratio: 1.5,
+  }))
+}
+
+/**
+ * 同花顺热榜（#1801，形状照 2026-11-12 的真实响应，见 exchanges/ashare/ths-hot.ts）：人气榜三只、飙升榜两只；标签、概念用英文占位。
+ */
+export function fakeHotList(listType: string) {
+  const row = (order: number, security: FakeSecurity, change: number, rate: string, tag?: string) => ({
+    market: security.prefix === 'sh' ? 17 : 33,
+    code: security.code,
+    name: nameOf(security),
+    rate,
+    rise_and_fall: change,
+    hot_rank_chg: order === 1 ? 0 : 2,
+    topic: null,
+    tag: { concept_tag: ['Fake concept X', 'Fake concept Y'], ...(tag ? { popularity_tag: tag } : {}) },
+    order,
+    analyse: 'Upstream commentary that the connector drops',
+  })
+  const stock_list =
+    listType === 'skyrocket'
+      ? [row(1, FAKE_SECURITIES[1], -1.5, '31.9'), row(2, FAKE_SECURITIES[0], 0.4, '12.0')]
+      : [
+          row(1, FAKE_SECURITIES[7], 10.0, '1056047.0', '2 days 2 boards'),
+          row(2, FAKE_SECURITIES[0], 2.5, '881000.0'),
+          row(3, FAKE_SECURITIES[1], -3.1, '640000.0', 'On the list'),
+        ]
+  return { status_code: 0, status_msg: 'success', data: { stock_list } }
+}
+
 /** 东方财富三个综指的涨跌家数（ulist.np）。 */
 export const FAKE_ULIST = [
   { f12: '000001', f104: 1200, f105: 900, f106: 60, f6: 500_000_000_000 },
@@ -220,11 +354,17 @@ export const FAKE_ULIST = [
   { f12: '899050', f104: 150, f105: 100, f106: 10, f6: 20_000_000_000 },
 ]
 
+/** 假上游里一个国内期货品种的基准价（代码各字符的编码和加 1000，各品种互不相同又稳定）；昨结算就是它。 */
+export const fakeFutureBase = (symbol: string): number =>
+  1000 + `nf_${symbol}`.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0)
+
 export type FakeAshareOptions = {
   now?: () => number
   publishAt?: number
   /** 行情快照里漏掉这些代码（照腾讯对不认识的代码的回法）。 */
   missingQuotes?: readonly string[]
+  /** 行情快照里这些代码的涨跌停价（第 47、48 位）留空：腾讯哪类票会这样没实测到，测的是留空时回到规则表。 */
+  blankLimits?: readonly string[]
 }
 
 export type FakeAshare = {
@@ -233,7 +373,24 @@ export type FakeAshare = {
   requests: string[]
   /** 之后这一家上游的请求一律回这个状态（null 恢复）。 */
   fail(
-    upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'emdc' | 'emclist' | 'emulist' | 'tdx' | 'sina' | 'ths',
+    upstream:
+      | 'tencent'
+      | 'qt'
+      | 'eastmoney'
+      | 'emtopic'
+      | 'emdc'
+      | 'emclist'
+      | 'emulist'
+      | 'tdx'
+      | 'sina'
+      | 'ths'
+      | 'sinamf'
+      | 'sinamem'
+      | 'thshot'
+      | 'emnews'
+      | 'sinaq'
+      | 'cffex'
+      | 'cninfo',
     status: number | null,
   ): void
   close(): Promise<void>
@@ -316,6 +473,82 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     }
   }
 
+  /**
+   * 腾讯分时（appstock/app/day/query，#1801，形状照 2026-11-12 的真实响应，见 exchanges/ashare/tencent.ts 的 parseDays）：
+   * 最近两个交易日，新的在前；今天开盘了只到此刻。每点「HHMM 价 累计量 累计额」，价从开盘线性走到收盘，累计额每分钟加一个定数
+   * （昨天每分钟少两成，看得出今天放量）。不在假证券里的指数（创业板指、科创 50、深证综指）按代码算一个基数，同样确定。
+   */
+  function tencentDays(symbol: string) {
+    const security = find(symbol) ?? {
+      prefix: symbol.slice(0, 2) as FakeSecurity['prefix'],
+      code: symbol.slice(2),
+      gbk: Buffer.from(`Fake ${symbol.slice(2)}`).toString('hex'),
+      base: 1000 + (Number(symbol.slice(2)) % 997),
+    }
+    const today = lastDay(9 * 60 + 30)
+    const { date, clock } = local()
+    const before = tradingDays(iso(Date.parse(`${today}T00:00:00Z`) - 20 * DAY), today).at(-2)!
+    const clocks = ['09:30', ...minuteEnds(1)]
+    const points = (day: string, perMinute: number) => {
+      const bar = fakeDay(security, day)
+      return clocks
+        .filter((at) => day !== date || Number(at.slice(0, 2)) * 60 + Number(at.slice(3)) <= clock)
+        .map((at, index) => {
+          const price = round(bar.open + ((bar.close - bar.open) * index) / (clocks.length - 1))
+          return `${at.replace(':', '')} ${price} ${(index + 1) * 1000} ${(index + 1) * perMinute}`
+        })
+    }
+    const day = (ymd: string, perMinute: number) => ({
+      date: ymd.replaceAll('-', ''),
+      data: points(ymd, perMinute),
+      prec: String(fakeDay(security, ymd).prevClose),
+    })
+    return {
+      code: 0,
+      msg: '',
+      data: {
+        [symbol]: {
+          data: [day(today, 1e9), day(before, 8e8)],
+          qt: { [symbol]: ['1', nameOf(security), security.code] },
+        },
+      },
+    }
+  }
+
+  /**
+   * 东方财富 7×24 快讯（#1801，形状照 2026-11-12 的真实响应，见 exchanges/ashare/news.ts）：三条，最新的是此刻前一分钟；
+   * 第二条标红、关联茅台和一个板块（板块不进 symbols）。正文开头照上游把标题用【】再写一遍。标题、正文用英文占位，【】用 GBK 字节解。
+   */
+  function fastNews() {
+    const [open, close] = new TextDecoder('gbk').decode(Buffer.from('a1bea1bf', 'hex'))
+    const stamp = (minutesAgo: number) =>
+      new Date(now() + BEIJING - minutesAgo * 60_000).toISOString().slice(0, 19).replace('T', ' ')
+    const item = (index: number, minutesAgo: number, red: boolean, stocks: string[]) => ({
+      summary: `${open}Fake headline ${index}${close}Fake body text ${index}.`,
+      code: `2026111200000${index}`,
+      titleColor: red ? 1 : 0,
+      realSort: String(index),
+      showTime: stamp(minutesAgo),
+      title: `Fake headline ${index}`,
+      share: 0,
+      pinglun_Num: 0,
+      stockList: stocks,
+      image: [],
+    })
+    return {
+      req_trace: '1',
+      code: '1',
+      message: 'success',
+      data: {
+        sortEnd: '1',
+        index: 1,
+        total: 3,
+        size: 3,
+        fastNewsList: [item(3, 1, false, []), item(2, 5, true, ['1.600519', '90.BK0800']), item(1, 30, false, [])],
+      },
+    }
+  }
+
   function eastmoney(query: URLSearchParams) {
     const [market, code] = (query.get('secid') ?? '').split('.')
     const security = FAKE_SECURITIES.find(
@@ -342,6 +575,11 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
   function quotes(list: string): Buffer {
     const parts: Buffer[] = []
     for (const symbol of list.split(',')) {
+      const overseas = overseasQuote(symbol)
+      if (overseas) {
+        parts.push(Buffer.from(overseas))
+        continue
+      }
       const security = find(symbol)
       if (!security || options.missingQuotes?.includes(security.code)) {
         parts.push(Buffer.from(`v_pv_none_match="1";\n`))
@@ -365,8 +603,10 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       fields[44] = String(round((security.base * 1_000_000) / 100_000_000))
       fields[45] = String(round((security.base * 2_000_000) / 100_000_000))
       fields[49] = '1.2'
-      fields[47] = String(round(day.prevClose * 1.1))
-      fields[48] = String(round(day.prevClose * 0.9))
+      if (!options.blankLimits?.includes(security.code)) {
+        fields[47] = String(round(day.prevClose * 1.1))
+        fields[48] = String(round(day.prevClose * 0.9))
+      }
       parts.push(
         Buffer.from(`v_${symbol}="${fields[0]}~`),
         Buffer.from(security.gbk, 'hex'),
@@ -374,6 +614,130 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       )
     }
     return Buffer.concat(parts)
+  }
+
+  /**
+   * 腾讯美股（us）、港股（hk）的行情（#2166，形状照 2026-11-20 的真实响应，见
+   * exchanges/ashare/global-quotes.ts）：1 名称、3 现价、4 昨收、30 报价时间、31 涨跌额、32 涨跌幅。
+   * 美股的报价时间是美东时间、港股是 YYYY/MM/DD HH:MM:SS（A 股指数走下面原有的 A 股快照）。名字用英文占位。hkHSCEI 不认识（照真上游：回 v_pv_none_match）。
+   */
+  function overseasQuote(code: string): string | null {
+    const known: Record<string, [name: string, last: number, prev: number, stamp: string]> = {
+      usDJI: ['Fake Dow Jones', 46247.29, 45947.32, '2026-11-19 16:59:13'],
+      usIXIC: ['Fake Nasdaq', 22484.07, 22384.7, '2026-11-19 17:15:59'],
+      usINX: ['Fake S&P 500', 6643.7, 6604.72, '2026-11-19 16:59:18'],
+      hkHSI: ['Fake Hang Seng', 22841.62, 23294.75, '2026/11/19 18:31:05'],
+      hkHSTECH: ['Fake Hang Seng TECH', 3649.14, 3736.33, '2026/11/19 16:08:30'],
+    }
+    if (code === 'hkHSCEI') return 'v_pv_none_match="1";\n'
+    const item = known[code]
+    if (!item) return null
+    const [name, last, prev, stamp] = item
+    const fields: string[] = Array.from({ length: 40 }, () => '')
+    fields[0] = '200'
+    fields[1] = name
+    fields[2] = code
+    fields[3] = String(last)
+    fields[4] = String(prev)
+    fields[30] = stamp
+    fields[31] = String(round(last - prev))
+    fields[32] = String(round(((last - prev) / prev) * 100))
+    return `v_${code}="${fields.join('~')}";\n`
+  }
+
+  /**
+   * 新浪行情（hq.sinajs.cn，#2166，形状照 2026-11-20 的真实响应）：znb_ 全球指数（名称、现价、涨跌额、涨跌幅、…、日期、时间）、
+   * hf_ 外盘期货（现价、…、时间、昨结算、…、日期、名称）、nf_ 国内期货主连（名称、时间、…、现价、…、昨结算、…、持仓、成交量、交易所、…、日期）。
+   * znb_SMI 只有前 6 项（真上游就是这样：没有日期时间）；znb_KOSPI 空串（真上游对没有的代码也回空串）仅当 emptyKospi 时。
+   */
+  function sinaQuotes(codes: string[]): string {
+    const day = local().date
+    return codes
+      .map((code) => {
+        let value = ''
+        if (code === 'znb_SMI') value = 'Fake SMI,11929.80,54.00,0.45,9/26/2025,1758859200'
+        else if (code.startsWith('znb_') && code !== 'znb_UNKNOWN')
+          value = `Fake ${code.slice(4)},1000.5000,10.50,1.06,,,${day},08:59:25,990.0,990.0,1010.0,980.0,0`
+        else if (code.startsWith('hf_'))
+          value = `100.5,,100.4,100.6,101.0,99.8,08:59:05,100.0,100.2,0,1,1,${day},Fake ${code.slice(3)},0`
+        else if (code.startsWith('nf_')) {
+          const base = fakeFutureBase(code.slice(3))
+          value = `Fake ${code.slice(3)},085900,${base},${base + 20},${base - 20},0.000,${base + 4},${base + 5},${base + 5},0.000,${base},387,219,1596313.000,719778,SH,Fake,${day},1,,,,,,,,,,,,,,,,,,,,,`
+        }
+        return `var hq_str_${code}="${value}";\n`
+      })
+      .join('')
+  }
+
+  /** 新浪国内期货日线：[[日期, 开, 高, 低, 收, 量], …]，从早到晚，到今天之前的上一个交易日为止（共 12 个交易日），收盘价每天加 1。 */
+  function futuresKline(symbol: string) {
+    const base = fakeFutureBase(symbol)
+    const end = lastDay(9 * 60)
+    const days = tradingDays(iso(Date.parse(`${end}T00:00:00Z`) - 30 * DAY), end).slice(-12)
+    return days.map((date, index) => [
+      date,
+      String(base),
+      String(base + 10),
+      String(base - 10),
+      String(base - 12 + index),
+      '1000',
+    ])
+  }
+
+  /** 中金所会员持仓 CSV（GBK，ASCII 就是合法的 GBK）：两个合约各 3 个名次；当天 15:30 之前、非交易日回一个 HTML 页（真上游是 302 跳到错误页）。 */
+  function cffexCsv(pathname: string): { body: string; type: string } {
+    const match = /\/(\d{4})(\d{2})\/(\d{2})\/(IF|IH|IC|IM)_1\.csv$/.exec(pathname)
+    const date = match ? `${match[1]}-${match[2]}-${match[3]}` : ''
+    if (!match || date > lastDay(15 * 60 + 30) || !isTradingDay(date, 'cn'))
+      return { body: '<html>error</html>', type: 'text/html' }
+    const ymd = date.replaceAll('-', '')
+    const lines = [
+      'trade day,contract,rank,volume rank,,,long rank,,,short rank,,',
+      ',,,member,volume,change,member,long,change,member,short,change',
+    ]
+    for (const contract of [`${match[4]}2611`, `${match[4]}2612`])
+      for (const rank of [1, 2, 3])
+        lines.push(
+          `${ymd},${contract},${rank},Fake member ${rank},${1000 * (4 - rank)},${rank % 2 ? -50 : 50},Fake member ${rank},${900 * (4 - rank)},${rank % 2 ? 30 : -30},Fake member ${(rank % 3) + 1},${800 * (4 - rank)},${rank % 2 ? -20 : 20}`,
+        )
+    return { body: `${lines.join('\r\n')}\r\n`, type: 'text/csv' }
+  }
+
+  /**
+   * 巨潮资讯公告（POST，#2166，形状照 2026-11-20 的真实响应，见 exchanges/ashare/cninfo.ts）：一页 30 条，共 40 条，新的在前，每 20 分钟一条；
+   * 股权变动类（category_gqbd_szsh）里是前 12 条，其中偶数条的标题带「增持」或「减持」。标题用英文占位加那两个关键词（码点拼，不放中文字面量）。
+   */
+  function cninfoPage(form: URLSearchParams) {
+    const hold = String.fromCodePoint(0x589e, 0x6301)
+    const cut = String.fromCodePoint(0x51cf, 0x6301)
+    const all = Array.from({ length: 40 }, (_, index) => ({
+      index,
+      title: index % 2 === 0 ? `Fake notice ${index} ${index % 4 === 0 ? hold : cut}` : `Fake notice ${index}`,
+    }))
+    const pool = form.get('category')?.startsWith('category_gqbd') ? all.slice(0, 12) : all
+    const size = Number(form.get('pageSize') ?? 30)
+    const pageNum = Number(form.get('pageNum') ?? 1)
+    const slice = pool.slice((pageNum - 1) * size, pageNum * size)
+    return {
+      classifiedAnnouncements: null,
+      totalSecurities: 0,
+      totalAnnouncement: pool.length,
+      totalRecordNum: pool.length,
+      hasMore: pageNum * size < pool.length,
+      announcements: slice.length
+        ? slice.map(({ index, title }) => ({
+            id: null,
+            secCode: index % 2 ? '600519' : '300750',
+            secName: index % 2 ? 'Fake Moutai' : 'Fake CATL',
+            announcementId: String(1225680000 + index),
+            announcementTitle: title,
+            announcementTime: now() - (index + 1) * 20 * 60_000,
+            adjunctUrl: `finalpage/2026-11-19/${1225680000 + index}.PDF`,
+            adjunctType: 'PDF',
+            announcementType: '01010503||010112||010115||011501',
+          }))
+        : null,
+    }
   }
 
   /**
@@ -516,7 +880,48 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     const upstream = url.pathname.split('/')[1]
     const status = failing.get(upstream)
     if (status) return send(response, status, {})
+    if (upstream === 'tencent' && url.pathname.endsWith('/day/query'))
+      return send(response, 200, tencentDays(url.searchParams.get('code') ?? ''))
     if (upstream === 'tencent') return send(response, 200, tencent(url.pathname, url.searchParams.get('param') ?? ''))
+    if (upstream === 'sinamf')
+      return send(
+        response,
+        200,
+        // 照真上游：中文写成 \uXXXX 转义，整段是 ASCII（也就是合法的 GBK）。
+        JSON.stringify(fakeMoneyflow(url.pathname, url.searchParams)).replace(
+          /[\u0080-￿]/g,
+          (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+        ),
+        'application/json; charset=gbk',
+      )
+    if (upstream === 'sinamem')
+      // 新浪板块成分（形状照 2026-11-20 的真实响应，见 exchanges/ashare/board-members.ts）：中文写成 \uXXXX；
+      // fake 的板块代码 new_fake1 / gn_fake1 里放三只票，别的板块代码回 []；一页最多 100 条，这里不够一页。
+      return send(
+        response,
+        200,
+        JSON.stringify(
+          fakeMembers(url.searchParams.get('node') ?? '', Number(url.searchParams.get('page') ?? 1)),
+        ).replace(/[\u0080-￿]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`),
+      )
+    if (upstream === 'thshot') return send(response, 200, fakeHotList(url.searchParams.get('list_type') ?? ''))
+    if (upstream === 'emnews') return send(response, 200, fastNews())
+    if (upstream === 'sinaq') {
+      if (url.pathname === '/sinaq/kline')
+        return send(response, 200, futuresKline(url.searchParams.get('symbol') ?? ''))
+      const codes = decodeURIComponent(url.pathname.slice('/sinaq/list='.length)).split(',')
+      return send(response, 200, sinaQuotes(codes), 'text/plain')
+    }
+    if (upstream === 'cffex') {
+      const csv = cffexCsv(url.pathname)
+      return send(response, 200, csv.body, csv.type)
+    }
+    if (upstream === 'cninfo') {
+      let text = ''
+      request.on('data', (chunk: Buffer) => (text += chunk.toString()))
+      request.on('end', () => send(response, 200, cninfoPage(new URLSearchParams(text))))
+      return
+    }
     if (upstream === 'eastmoney') return send(response, 200, eastmoney(url.searchParams))
     if (upstream === 'emtopic' && url.pathname === '/emtopic/getTopicZDFenBu')
       // 照上游：只有最近一个交易日的，qdate 写那一天（09:25 之前还是上一个交易日的）。
@@ -532,17 +937,17 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       return send(response, 200, { rc: 0, data: diff.length ? { total: all.length, diff } : null })
     }
     if (upstream === 'emulist') return send(response, 200, { rc: 0, data: { total: 3, diff: FAKE_ULIST } })
+    if (upstream === 'emtopic' && url.pathname === '/emtopic/getAllStockChanges')
+      return send(response, 200, fakeChanges(url.searchParams))
     if (upstream === 'emtopic') {
-      // 照上游：请求的日子没有池子（非交易日、还没到）时回最近一个交易日的，qdate 写那一天。
+      // 照上游（2026-11-14 实测）：qdate 永远是最近一个交易日；池子是请求那天的，非交易日、还没到、超出保留期的回空池子。
       const asked = url.searchParams.get('date') ?? ''
       const latest = lastDay(9 * 60 + 25).replaceAll('-', '')
-      const day =
-        asked <= latest && isTradingDay(`${asked.slice(0, 4)}-${asked.slice(4, 6)}-${asked.slice(6, 8)}`, 'cn')
-          ? asked
-          : latest
+      const askedDay = `${asked.slice(0, 4)}-${asked.slice(4, 6)}-${asked.slice(6, 8)}`
+      const has = asked <= latest && isTradingDay(askedDay, 'cn') && withinRetention(askedDay, latest)
       return send(response, 200, {
         rc: 0,
-        data: { qdate: Number(day), pool: fakePools(url.pathname.slice('/emtopic'.length)) },
+        data: { qdate: Number(latest), pool: has ? fakePools(url.pathname.slice('/emtopic'.length)) : [] },
       })
     }
     if (upstream === 'qt')
@@ -566,7 +971,9 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     if (upstream === 'tdx') {
       const ymd = url.pathname.slice('/tdx/'.length, -'.zip'.length)
       const published = lastDay(options.publishAt ?? 17 * 60).replaceAll('-', '')
-      return ymd === published
+      // 真的通达信留着往日的盘后包：发布过的那天及以前都给。原先只给最新的一天，北京时间 17:00–17:30 之间
+      // 假上游已经发了今天的、服务按 17:30 还从昨天找起，五天全 404，浏览器测试在这半小时里必红（2026-11-12 17:11 撞上）。
+      return /^\d{8}$/.test(ymd) && ymd <= published
         ? send(response, 200, fakePackage(ymd), 'application/zip')
         : send(response, 404, 'not found', 'text/plain')
     }
@@ -586,6 +993,14 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       tdxPackage: `${base}/tdx/`,
       sinaFactor: `${base}/sina`,
       thsLimitUp: `${base}/ths/dataapi/limit_up/limit_up_pool`,
+      thsHot: `${base}/thshot/fuyao/hot_list_data/out/hot_list/v1/stock`,
+      sinaMoneyflow: `${base}/sinamf/MoneyFlow`,
+      sinaMembers: `${base}/sinamem/getHQNodeData`,
+      eastmoneyNews: `${base}/emnews/comm/web/getFastNewsList`,
+      sinaQuote: `${base}/sinaq/list=`,
+      sinaFuturesKline: `${base}/sinaq/kline`,
+      cffex: `${base}/cffex/sj/ccpm`,
+      cninfo: `${base}/cninfo/new/hisAnnouncement/query`,
     },
     requests,
     fail: (upstream, status) => (status === null ? failing.delete(upstream) : failing.set(upstream, status)),

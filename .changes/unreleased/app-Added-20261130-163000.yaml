@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Similar days: what happened next.** A new A-share tool takes one reading of the selected trading day, such as the seal rate or the number of limit-ups, finds the archived days where that reading was close, and shows what the following day looked like on each: limit-ups, broken boards, seal rate and the average next-day gain of that day's limit-up stocks. You choose the reading and how close counts as similar; click a date to move the linked tools to that day. It is a count over the days you have archived, not a forecast."
+time: 2026-11-30T16:30:00Z

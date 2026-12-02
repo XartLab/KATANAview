@@ -3,8 +3,10 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { ohlcvToBar, type Bar, type HistoryChunkId } from '@katanaview/market'
-import type { RecordOf } from '@katanaview/market/wire'
+import { ohlcvToBar } from '@katanaview/market/bars-standard'
+import { type Bar } from '@katanaview/market/datafeed'
+import { type HistoryChunkId } from '@katanaview/market/history-cache'
+import type { RecordOf } from '@katanaview/market/wire/standard/records'
 import { columnsToBars, createWarehouseBarStore } from './bars-store.ts'
 import { columnsToRecords, packOhlcv, unpackOhlcvColumns } from './dbn.ts'
 import { findGaps } from './gaps.ts'
@@ -134,7 +136,7 @@ describe('块的读写', () => {
   it('装不下的不存（也不报错）：非标准周期、没登记的数据源、成交量为负、买入量比成交量还大、只读', async () => {
     const store = createWarehouseBarStore({ warehouse })
     await store.write(chunk({ interval: 'M5' }), dailyBars(3))
-    await store.write(chunk({ symbol: 'AAPL.XNAS' }), dailyBars(3))
+    await store.write(chunk({ symbol: 'AAPL.XXXX' }), dailyBars(3))
     await store.write(
       chunk(),
       dailyBars(3).map((b) => ({ ...b, volume: -1 })),

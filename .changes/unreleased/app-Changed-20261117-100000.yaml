@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Breaking: the economic calendar is now a built-in extension.** Existing economic calendar panels saved before this change now say that the tool does not exist instead of silently showing another tool; add the calendar again from New panel › Extensions. Extension palettes only accept real colors, and a panel's tool name is never passed to an Agent as free text."
+time: 2026-11-17T10:00:00Z

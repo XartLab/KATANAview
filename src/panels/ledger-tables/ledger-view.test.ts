@@ -30,6 +30,8 @@ import {
   readPositions,
   readSpecs,
   readSummaries,
+  readRejectedIntents,
+  TABLE_LIMIT,
   readTrades,
   sign,
   tradeInfo,
@@ -382,5 +384,18 @@ describe('待确认批次与格式', () => {
         { currency: 'BNB', amount: '0.01' },
       ]),
     ).toContain('BNB')
+  })
+})
+
+describe('被拒意图的读取（#1992）', () => {
+  it('先筛被拒的再截断：放行的意图再多也不会把更早的被拒意图挤出表', () => {
+    const allowed = Array.from({ length: TABLE_LIMIT + 50 }, (_, index) => ({
+      id: `a${index}`,
+      verdict: 'allowed',
+      time: 1000 + index,
+    }))
+    const rejected = { id: 'r1', verdict: 'rejected', time: 1 }
+    const ledger = { queryAll: () => [rejected, ...allowed] } as unknown as Ledger
+    expect(readRejectedIntents(ledger).map((intent) => intent.id)).toEqual(['r1'])
   })
 })

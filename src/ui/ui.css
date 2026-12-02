@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* KATANA Console 组件库皮肤（应用里的件）。基础件照 OpenMarket（2026-10-05 实测 openmarket.xyz 的样式规则，数值照抄，颜色落到我们的 token）；
-   KATANA 自有件（状态灯、LCD 读数窗、数字框、日期时间框、加载骨架、滚动数字、徽标、快捷键方块，#1860）已搬进 @katanaview/ui 的 theme/*.css（类名没改）。按钮、图标按钮、文本框、下拉、分段、滑块、提示、开关、勾选的皮肤已搬进 @katanaview/ui（Tailwind 类，#1794–#1796），这里不再有它们。 */
+   KATANA 自有件（状态灯、LCD 读数窗、数字框、日期时间框、加载骨架、滚动数字、徽标、快捷键方块，#1860）已搬进 @katana-ui/react 的 theme/*.css（类名没改）。按钮、图标按钮、文本框、下拉、分段、滑块、提示、开关、勾选的皮肤已搬进 @katana-ui/react（Tailwind 类，#1794–#1796），这里不再有它们。 */
 
 /* Controls · Checkbox（LED 方块） */
 .k-ck {
@@ -10,7 +10,7 @@
   font-size: var(--text-data-size);
   cursor: pointer;
 }
-/* 开关与勾选的方块在 @katanaview/ui 里（packages/ui/src/primitives，#1838），皮肤是 Tailwind 的类，这里不再有 .k-sw、.k-ck-box。 */
+/* 开关与勾选的方块在 @katana-ui/react 里（src/primitives，#1838），皮肤是 Tailwind 的类，这里不再有 .k-sw、.k-ck-box。 */
 
 /* AgentMark「Agent · 未核对」（#712）：药丸外形同 .k-cite（20px 高、点阵字、全圆角），前面 StatusLED 的 6px 琥珀灯（warn：要人处理）。
    底与边是琥珀的淡色（同 .k-cite.is-external），字是正文灰：标记常驻，不发光、不闪（StatusLED 卡的预算）。 */
@@ -411,4 +411,22 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* 滑块的实色填充（下单面板：点阵进度条在组件卡里没有说明它表示什么，主会话评审第二版第 3 条）。
+   @katana-ui/react 已冻结（#1968），所以在应用侧覆盖它填充的点阵背景。 */
+.k-sl.plain [data-slot='slider-fill'] {
+  background-image: none;
+  background-color: var(--signal-orange);
+}
+
+/* MiniIntraday（迷你分时线，#2236）：沿用 KatanaUI 迷你图 .k-spark 的线色与线宽，高度跟父级；基准（昨收）是一条虚线。 */
+.kc-mini-intraday {
+  height: 100%;
+}
+.kc-mini-intraday-base {
+  stroke: var(--ink-400);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
 }

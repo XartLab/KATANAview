@@ -16,7 +16,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { IncomingMessage } from 'node:http'
-import type { Role } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
 import { MAIN_PRINCIPAL, type Principal } from './access.ts'
 import { BodyError, readJson, type AdminReply } from './credential-admin.ts'
 
@@ -34,7 +34,7 @@ export type StoredConnection = {
   manual: boolean
 }
 
-/** 账户通道那一侧（OKX、QMT 管理器合起来的这三个口，按 id 找是谁的连接）；没有就没有。 */
+/** 账户通道那一侧（OKX、QMT、Alpaca 管理器合起来的这三个口，按 id 找是谁的连接）；没有就没有。 */
 export type AccountChannel = {
   connections(): { id: string; provider?: string; env?: 'demo' | 'live'; connected: boolean }[]
   connect(id: string): unknown
@@ -142,8 +142,12 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
   }
 
   const apply = (item: StoredConnection, on: boolean) => {
-    // OKX 只接模拟盘（实盘只存不连）；QMT 模拟与实盘都接（下单仍要桥开着交易、令牌逐笔授权）
-    if (!channel || (item.provider === 'okx' ? item.env !== 'demo' : item.provider !== 'qmt')) return
+    // OKX 只接模拟盘（实盘只存不连）；Alpaca 只有行情、没有交易，两种环境都接；QMT 模拟与实盘都接（下单仍要桥开着交易、令牌逐笔授权）
+    if (
+      !channel ||
+      (item.provider === 'okx' ? item.env !== 'demo' : item.provider !== 'qmt' && item.provider !== 'alpaca')
+    )
+      return
     if (on) channel.connect(item.id)
     else channel.disconnect(item.id)
   }
@@ -203,7 +207,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       .connections()
       .filter(
         (row) =>
-          (row.provider === 'okx' || row.provider === 'qmt') &&
+          (row.provider === 'okx' || row.provider === 'qmt' || row.provider === 'alpaca') &&
           row.env !== undefined &&
           !list.some((item) => item.id === row.id),
       )
@@ -213,7 +217,14 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
         ? [
             {
               id: row.id,
-              name: row.provider === 'qmt' ? 'QMT' : row.env === 'demo' ? 'OKX demo' : 'OKX live',
+              name:
+                row.provider === 'qmt'
+                  ? 'QMT'
+                  : row.provider === 'alpaca'
+                    ? 'Alpaca'
+                    : row.env === 'demo'
+                      ? 'OKX demo'
+                      : 'OKX live',
               autoName: true as const,
               provider: row.provider!,
               env: row.env!,

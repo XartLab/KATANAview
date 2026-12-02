@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFileSync, readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vite-plus/test'
 import { applyAppearance } from './appearance'
 
+const tokensCss = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
+const tokensRaw = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.json'), 'utf8')
 type Token = { name: string; value: Record<string, string>; reduced?: Record<string, string> }
-const tokens = (JSON.parse(readFileSync('design/tokens.json', 'utf8')) as { color: { tokens: Token[] } }).color.tokens
+const tokens = (JSON.parse(tokensRaw) as { color: { tokens: Token[] } }).color.tokens
 
 // 解出 {引用}，得到某个主题下 token 的最终值。
 const value = (name: string, theme: string): string => {
@@ -80,7 +83,11 @@ describe('Graphite 的色板', () => {
 
 describe('applyAppearance', () => {
   const fakeRoot = () => {
-    const root = { dataset: {} as Record<string, string | undefined>, ownerDocument: { querySelector: () => null } }
+    const root = {
+      dataset: {} as Record<string, string | undefined>,
+      style: { removeProperty: () => '', setProperty: () => undefined, colorScheme: '' },
+      ownerDocument: { querySelector: () => null },
+    }
     return root as unknown as HTMLElement
   }
   // getComputedStyle 在 node 里没有：只测不碰它的部分
@@ -88,35 +95,36 @@ describe('applyAppearance', () => {
 
   it('主题写到 data-theme；设置里的开关或系统的偏好，任一开着就 data-transparency=reduced', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: false }, false)
+    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: false, palette: null }, false)
     expect(root.dataset.theme).toBe('graphite')
     expect(root.dataset.transparency).toBeUndefined()
-    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: true }, false)
+    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: true, palette: null }, false)
     expect(root.dataset.transparency).toBe('reduced')
-    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false }, true)
+    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, true)
     expect(root.dataset.theme).toBe('console')
     expect(root.dataset.transparency).toBe('reduced')
   })
 
   it('涨跌颜色写到 data-updown', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'console', updown: 'cn', reduceTransparency: false }, false)
+    applyAppearance(root, { theme: 'console', updown: 'cn', reduceTransparency: false, palette: null }, false)
     expect(root.dataset.updown).toBe('cn')
-    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false }, false)
+    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, false)
     expect(root.dataset.updown).toBe('intl')
   })
 })
 
-describe('红涨绿跌的 token（packages/ui/src/tokens/tokens.css 由 sync-tokens 生成）', () => {
-  const css = readFileSync('packages/ui/src/tokens/tokens.css', 'utf8')
+describe('红涨绿跌的 token（@katana-ui/tokens 的 tokens.css）', () => {
+  const css = tokensCss
   const block = (selector: string) => {
     const start = css.indexOf(`${selector} {`)
     expect(start, `${selector} 这一块不在 tokens.css 里`).toBeGreaterThan(-1)
     return css.slice(start, css.indexOf('}', start))
   }
 
-  it("data-updown='cn' 把 pnl-up / pnl-down 对调，Graphite 下也一样", () => {
-    for (const selector of [":root[data-updown='cn']", ":root[data-theme='graphite'][data-updown='cn']"]) {
+  // 默认主题 Graphite 在 :root，Console 是 [data-theme='console'] 的覆盖块（KatanaUI#58）。
+  it("data-updown='cn' 把 pnl-up / pnl-down 对调，Console 下也一样", () => {
+    for (const selector of [":root[data-updown='cn']", ":root[data-theme='console'][data-updown='cn']"]) {
       const body = block(selector)
       expect(body).toContain('--pnl-up: var(--signal-red);')
       expect(body).toContain('--pnl-down: var(--signal-green);')
@@ -124,15 +132,15 @@ describe('红涨绿跌的 token（packages/ui/src/tokens/tokens.css 由 sync-tok
   })
 
   it('面积版和发散色阶的深浅档跟着对调，每个主题用自己的色值', () => {
-    expect(block(":root[data-updown='cn']")).toContain(`--pnl-up-area: ${value('pnl-down-area', 'console')};`)
-    expect(block(":root[data-updown='cn']")).toContain(`--div-pos-200: ${value('div-neg-200', 'console')};`)
-    expect(block(":root[data-theme='graphite'][data-updown='cn']")).toContain(
-      `--div-pos-200: ${value('div-neg-200', 'graphite')};`,
+    expect(block(":root[data-updown='cn']")).toContain(`--pnl-up-area: ${value('pnl-down-area', 'graphite')};`)
+    expect(block(":root[data-updown='cn']")).toContain(`--div-pos-200: ${value('div-neg-200', 'graphite')};`)
+    expect(block(":root[data-theme='console'][data-updown='cn']")).toContain(
+      `--div-pos-200: ${value('div-neg-200', 'console')};`,
     )
   })
 
   it('表示错误、危险的 signal-red 不跟着换', () => {
-    for (const selector of [":root[data-updown='cn']", ":root[data-theme='graphite'][data-updown='cn']"]) {
+    for (const selector of [":root[data-updown='cn']", ":root[data-theme='console'][data-updown='cn']"]) {
       expect(block(selector)).not.toMatch(/--signal-(red|green):/)
     }
   })

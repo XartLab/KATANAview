@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
-import { formatQuantity, type QuantityUnits, type SizeFormat } from '@katanaview/ui/quant/format'
+import { formatQuantity, type QuantityUnits, type SizeFormat } from '@katana-ui/react/quant/format'
 import { formatTime } from '../../time/format'
 import type { ColumnState } from '../kit/types'
 import { formatAverage, formatSize, formatTick, isLarge, type TapeRow } from '../kit/tape-model'
 
 // 逐笔成交带的画法：Canvas2D，最新的一笔在最上面。照 OpenMarket 的 Tape：价格按方向上色（买绿卖红）、
-// 最左边一条强度条看来单的强度与频率、大单加粗。默认颜色来自 CSS 变量（design/tokens.json）；
+// 最左边一条强度条看来单的强度与频率、大单加粗。默认颜色来自 CSS 变量（@katana-ui/tokens 的 tokens.json）；
 // 设置里改的颜色（照 ATAS Smart Tape 的配色项）盖在上面，留空就用主题色。
 // 第二批照 ATAS：打在价差里、价差外（扫穿）的价格另上色（改的是文字色，跟 ATAS 一样）；单笔高亮给整行加底色；
 // 合提醒的那一行（或数量那一格）铺提醒的底色。
@@ -129,7 +129,21 @@ export function drawTape(
   // 当前卖一在上、买一在下，钉在最上面，成交从它们下面开始。
   const pinned = best ? 2 : 0
   if (best) {
-    drawBest(g, columns, width, 0, rowHeight, 'ask', best.ask, bestLabels?.ask ?? '', palette, decimals, size, font)
+    drawBest(
+      g,
+      columns,
+      width,
+      0,
+      rowHeight,
+      'ask',
+      best.ask,
+      bestLabels?.ask ?? '',
+      palette,
+      decimals,
+      units,
+      size,
+      font,
+    )
     drawBest(
       g,
       columns,
@@ -141,6 +155,7 @@ export function drawTape(
       bestLabels?.bid ?? '',
       palette,
       decimals,
+      units,
       size,
       font,
     )
@@ -214,7 +229,17 @@ export function drawTape(
   }
 }
 
-/** 钉住的最优价行：淡底色加价格、挂单量（按币）、时间列的位置写「卖一 / 买一」；盘口没到写「—」。 */
+/** 挂单量（币）按数量列的单位写：币照写，美元按 价格 × 数量 折算（量与成交行同一格式）；价或量不是有限数换算不了，写「—」。 */
+export function bestSizeText(level: BestLevel | null, units: QuantityUnits, size: SizeFormat): string {
+  if (level === null) return '—'
+  const value = units === 'usd' ? level.price * level.size : level.size
+  return Number.isFinite(value) ? formatQuantity(value, units, size) : '—'
+}
+
+/**
+ * 钉住的最优价行：淡底色加价格、挂单量、时间列的位置写「卖一 / 买一」；盘口没到写「—」。
+ * 挂单量与数量列同一个单位（币，或 $ 模式下的金额），一列里不混两种单位（#1663）。
+ */
 function drawBest(
   g: Context2D,
   columns: readonly TapeColumn[],
@@ -226,6 +251,7 @@ function drawBest(
   label: string,
   palette: TapePalette,
   decimals: number,
+  units: QuantityUnits,
   size: SizeFormat,
   font: string,
 ) {
@@ -236,8 +262,16 @@ function drawBest(
     const { x, width: span } = column
     if (column.id === 'price')
       text(g, level ? level.price.toFixed(decimals) : '—', x + PAD, mid, 'left', color, `600 ${font}`)
-    else if (column.id === 'size' && level)
-      text(g, formatQuantity(level.size, 'base', size), x + span - PAD, mid, 'right', palette.text, font)
+    else if (column.id === 'size')
+      text(
+        g,
+        bestSizeText(level, units, size),
+        x + span - PAD,
+        mid,
+        'right',
+        level ? palette.text : palette.muted,
+        font,
+      )
     else if (column.id === 'time') text(g, label, x + span - PAD, mid, 'right', palette.muted, font)
   }
 }

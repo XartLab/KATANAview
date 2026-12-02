@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { simDatasetSpecs } from '@katanaview/market/sim'
-import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire'
+import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
@@ -47,8 +47,8 @@ function ticking() {
   return { env, calls }
 }
 
-const query = { call: 'query', args: { dataset: spec.id, params: { count: 1 } } }
-const lastOf = (table: unknown) => ({ call: 'field', args: { table, column: 'last' } })
+const query = { '@call': 'query', args: { dataset: spec.id, params: { count: 1 } } }
+const lastOf = (table: unknown) => ({ '@call': 'field', args: { table, column: 'last' } })
 const definition: AnalysisDefinition = {
   title: '角标',
   components: [
@@ -61,11 +61,11 @@ const definition: AnalysisDefinition = {
 function open(env: AnalysisEnv, input: AnalysisDefinition = definition) {
   const wired = wireCites(input.components)
   const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-    version: 'v1.0',
+    version: '1.0',
   })
   processor.processMessages([
     {
-      version: 'v1.0',
+      version: '1.0',
       createSurface: {
         surfaceId: 's',
         catalogId: CATALOG_ID,
@@ -119,7 +119,7 @@ describe('角标和显示的数同源', { timeout: 30_000 }, () => {
   it('经 transform 取数也同源：输出继承输入的来源', async () => {
     const { env } = ticking()
     const through = {
-      call: 'transform',
+      '@call': 'transform',
       args: { input: query, steps: [{ calculate: 'datum.last + 1', as: 'next' }] },
     }
     const { component, watch } = open(env, {
@@ -148,7 +148,7 @@ describe('角标和显示的数同源', { timeout: 30_000 }, () => {
   it('一个值里有几次 query：角标列全部来源', async () => {
     vi.useFakeTimers()
     const { env } = ticking()
-    const other = { call: 'query', args: { dataset: spec.id, params: { count: 1, date: '2026-10-26' } } }
+    const other = { '@call': 'query', args: { dataset: spec.id, params: { count: 1, date: '2026-10-26' } } }
     const both: CitedSource[] = []
     const { component, watch } = open(env, {
       title: '两个',
@@ -173,7 +173,7 @@ describe('角标和显示的数同源', { timeout: 30_000 }, () => {
           id: 'root',
           component: 'Readout',
           label: '无',
-          value: lastOf({ call: 'query', args: { dataset: 'cn.nothing' } }),
+          value: lastOf({ '@call': 'query', args: { dataset: 'cn.nothing' } }),
           cite: true,
         },
       ],
@@ -192,10 +192,10 @@ describe('接线与校验', () => {
     expect(JSON.stringify(definition)).toBe(before)
     expect(wired.keys).toEqual(['c0', 'c1'])
     const readout = wired.components.find((item) => item.id === 'r')!
-    expect(readout.cite).toEqual([{ path: '/cite/c0' }])
+    expect(readout.cite).toEqual([{ '@path': '/cite/c0' }])
     expect((readout.value as { args: Record<string, unknown> }).args.cite).toBe('c0')
     const headline = wired.components.find((item) => item.id === 'h')!
-    expect(headline.cite).toEqual([{ path: '/cite/c1' }])
+    expect(headline.cite).toEqual([{ '@path': '/cite/c1' }])
   })
 
   it('没写 cite 的组件原样不动', () => {
@@ -212,23 +212,23 @@ describe('接线与校验', () => {
       })
       return result.ok ? [] : result.problems.map(shown)
     }
-    expect(problems({ cite: [{ path: '/cite/c0' }] })[0]).toContain('只写 true')
+    expect(problems({ cite: [{ '@path': '/cite/c0' }] })[0]).toContain('只写 true')
     expect(
-      problems({ cite: true, value: { call: 'last', args: { values: { call: 'closes', args: {} } } } })[0],
+      problems({ cite: true, value: { '@call': 'last', args: { values: { '@call': 'closes', args: {} } } } })[0],
     ).toContain('才有来源可写')
     expect(
-      problems({ cite: true, value: { call: 'field', args: { table: query, column: 'last', cite: 'c9' } } })[0],
+      problems({ cite: true, value: { '@call': 'field', args: { table: query, column: 'last', cite: 'c9' } } })[0],
     ).toContain('由平台填')
   })
 
   it('打开原表的定义：只含一个 Table，query 同一个数据集与参数，自己过校验', () => {
     const open = sourceTableDefinition('涨跌排行', spec.id, { count: 1 })
     expect(open.components).toEqual([
-      { id: 'root', component: 'Table', rows: { call: 'query', args: { dataset: spec.id, params: { count: 1 } } } },
+      { id: 'root', component: 'Table', rows: { '@call': 'query', args: { dataset: spec.id, params: { count: 1 } } } },
     ])
     expect(checkDefinition(open).ok).toBe(true)
     expect(sourceTableDefinition('x', spec.id, {}).components[0].rows).toEqual({
-      call: 'query',
+      '@call': 'query',
       args: { dataset: spec.id },
     })
   })

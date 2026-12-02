@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katanaview/ui'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react'
 import { hotkeyText } from '../../hotkeys/match'
 import { t } from '@lingui/core/macro'
@@ -23,8 +23,10 @@ import { tapeAlerts } from '../kit/tape-alerts'
 import { TAPE_PAINTER, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
 import { speedLevel } from '../kit/tape-model'
 import { tapeView } from './tape-settings'
+import { tapeColumnHint, tapeColumnName } from './tape-hints'
 import { tapeSummary } from './tape-summary'
 import { useThrottledText } from '../kit/use-throttled-text'
+import type { UnitSymbols } from '../kit/volume-unit'
 
 // 逐笔成交带主体（主线程这一半）：速率与列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（tape-painter.ts）。
 // 这里把设置解析成画法参数、读颜色与字体，显示 Worker 回报的状态；冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
@@ -56,6 +58,7 @@ export function TapeBody({ ctx }: { ctx: PanelContext }) {
       source={resolved.source.id}
       symbol={resolved.symbol}
       precision={resolved.instrument.precision}
+      symbols={{ base: resolved.instrument.base, quote: resolved.instrument.quote }}
     />
   )
 }
@@ -68,11 +71,14 @@ function TapeList({
   source,
   symbol,
   precision,
+  symbols,
 }: {
   ctx: PanelContext
   source: string
   symbol: string
   precision: number
+  /** 量的单位用的基础币与计价币（列名里写）。 */
+  symbols: UnitSymbols
 }) {
   useLingui()
   const { settings, instance } = ctx
@@ -110,6 +116,9 @@ function TapeList({
 
   const layout = layoutTapeColumns(view.columns, 100)
   const rate = status.rate === null ? null : status.rate.toFixed(1)
+  // 口径写在数字旁边（#1664）：速率是最近几秒的滚动笔数，买方强弱按量、按半衰期衰减；两个窗口都是设置里的值，改了文字跟着变。
+  const speedSeconds = view.speedWindowMs / 1000
+  const halfLifeSeconds = view.strengthHalfLifeMs / 1000
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
@@ -124,25 +133,36 @@ function TapeList({
           onKeyDown={onKeyDown}
         >
           <div className="kc-canvas-table-status kc-tape-status" id={statusId}>
-            <span className={`kc-tape-speed is-${speedLevel(status.rate, view.speedThreshold)}`}>
-              {rate === null ? t`等成交…` : t`${rate} 笔/秒`}
+            <span
+              className={`kc-tape-speed is-${speedLevel(status.rate, view.speedThreshold)}`}
+              title={t({
+                message: `成交速率：最近 ${speedSeconds} 秒的成交笔数 ÷ 秒数，滚动窗口，设置 › 速率与强弱里改。清空后不满一个窗口时按实际过去的时间算（至少 1 秒）`,
+                context: 'tooltip',
+              })}
+            >
+              {rate === null ? t`等成交…` : t`${rate} 笔/秒 · ${speedSeconds} 秒滚动`}
               {frozen ? t` · 已冻结` : ''}
             </span>
-            {status.strength !== null && <StrengthBar buy={status.strength} />}
+            {status.strength !== null && <StrengthBar buy={status.strength} halfLifeSeconds={halfLifeSeconds} />}
           </div>
           <span className="kc-visually-hidden" id={summaryId}>
             {summary}
           </span>
           <div className="kc-canvas-table-head">
-            {layout.map((column) => (
-              <span
-                key={column.id}
-                className={`kc-canvas-table-col${START.has(column.id) ? '' : ' is-end'}`}
-                style={{ width: `${column.width}%` }}
-              >
-                {column.id === 'bar' ? null : columnLabel(ctx.spec.columns, column.id)}
-              </span>
-            ))}
+            {layout.map((column) => {
+              // 数量那一列的名字带单位，$ / 币 切换时跟着变（成交量 (SIM1) / 成交额 (USDT)）；挂单量一直按币，名字写「挂单量 (SIM1)」。
+              const label = tapeColumnName(column.id, view.units, symbols, columnLabel(ctx.spec.columns, column.id))
+              return (
+                <span
+                  key={column.id}
+                  className={`kc-canvas-table-col${START.has(column.id) ? '' : ' is-end'}`}
+                  style={{ width: `${column.width}%` }}
+                  title={tapeColumnHint(column.id, view.units, symbols)}
+                >
+                  {column.id === 'bar' ? null : label}
+                </span>
+              )
+            })}
           </div>
           <PaintSurface
             kind={TAPE_PAINTER}

@@ -3,7 +3,8 @@
 // ref 是品种 id「代码.场所」（决策记录 0044）：现货 BTCUSDT.BINANCE，U 本位永续加 -PERP 后缀（BTCUSDT-PERP.BINANCE，NautilusTrader 的写法）。
 // 币安接口里的原代码（BTCUSDT）现货与永续共用，靠 id 里的 -PERP 分开；显示用的 code 仍是 BTCUSDT.P。
 
-import { formatSymbolRef, type Instrument } from '@katanaview/market'
+import { formatSymbolRef } from '@katanaview/market/catalog'
+import { type Instrument } from '@katanaview/market/instruments'
 
 export type BinanceProduct = 'spot' | 'perp'
 

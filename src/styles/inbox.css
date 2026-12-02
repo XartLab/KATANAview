@@ -1,0 +1,134 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 收件箱（#1915 第四刀，原 Agent 报告 #662）：顶上一条（来源筛选、未读数、全部已读），左边一列条目（标题一行、时间与来源一行灰字，未读有点），右边正文；正文的 Markdown 样式是对话里那套（chat.css 的 .k-md）。
+   颜色只走 token；按需加载。 */
+
+.kc-inbox {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  line-height: 18px;
+}
+.kc-inbox-stale {
+  flex: none;
+  margin: 0;
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--signal-amber);
+  font-size: var(--text-caption-size);
+}
+.kc-inbox-main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(160px, 34%) minmax(0, 1fr);
+  min-height: 0;
+}
+.kc-inbox-list {
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--line-100);
+  list-style: none;
+}
+.kc-inbox-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px var(--inset-x);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-inbox-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.kc-inbox-item[aria-current='true'] {
+  background: rgba(255, 255, 255, 0.08);
+}
+.kc-inbox-item:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+.kc-inbox-item-title {
+  overflow: hidden;
+  color: var(--ink-100);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-inbox-item-meta,
+.kc-inbox-doc-meta {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-inbox-doc {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+}
+.kc-inbox-doc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.kc-inbox-files {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-100);
+}
+.kc-inbox-files h4 {
+  margin: 0 0 4px;
+  color: var(--ink-300);
+  font: inherit;
+  font-size: var(--text-caption-size);
+}
+.kc-inbox-files ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-inbox-missing {
+  margin-left: var(--space-2);
+  color: var(--ink-300);
+}
+
+.kc-inbox-bar {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-inbox-unread {
+  margin-left: auto;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-inbox-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--signal-amber);
+  vertical-align: middle;
+}
+.kc-inbox-item[data-unread='true'] .kc-inbox-item-title {
+  font-weight: 600;
+}
+.kc-inbox-more {
+  padding: var(--space-2) var(--inset-x);
+}

@@ -60,6 +60,8 @@ export function selectE2e({ changed, table, specs, limit = E2E_LIMIT }) {
   const exists = new Set(specs)
   const own = [...new Set(changed.filter((f) => isSpec(f) && exists.has(f)))].sort(byName)
   const smokeSet = (table[SMOKE_KEY] ?? []).filter((f) => exists.has(f))
+  // 冒烟集是兜底：它自己超过上限时上限跟着涨，不然「超限就退到冒烟集」会把冒烟集也砍掉（2026-11-25 冒烟集到 26 个，上限 25）。
+  limit = Math.max(limit, smokeSet.length)
   /** spec → {prefix, size, rules}：命中它的各规则里最具体的那个，加上命中它的不同规则有几条 */
   const hits = new Map()
   const note = (spec, prefix, size, rule) => {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { applyView, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
+import { applyView, inCnSegment, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
 import type { ParsedQuery } from './query'
 import type { Board, InstrumentFlag, RulesPatch, SecurityKind } from './rules'
 
@@ -30,6 +30,12 @@ export type Instrument = {
   minQty?: number
   /** 中文简称（A 股的「贵州茅台」）；搜索也按它找。 */
   name?: string
+  /**
+   * 简称的拼音（小写、只含字母与数字）：本机服务建目录时按简称生成、随目录下发，前端不再算（#2235）。
+   * full 是默认读音的全拼（guizhoumaotai；ST、*ST、N 这类前缀去掉后的写法也收在里面），initials 是首字母（gzmt）；
+   * 多音字的别的读音只加首字母候选（长江电力：cjdl、zjdl），命中任何一项都算命中。简称里没有汉字的品种没有这一项。
+   */
+  pinyin?: { full: readonly string[]; initials: readonly string[] }
   /** 板块、风险警示标记、品种类别（不写是股票）：交易规则按它们分层（rules.ts）。数据源可以用 boardOf / flagsOf 按代码和简称认。 */
   board?: Board
   flags?: readonly InstrumentFlag[]
@@ -39,10 +45,14 @@ export type Instrument = {
   /** 数据源按品种覆盖的规则（跟踪 20% 品种的 ETF、T+0 的基金、可转债首日等），叠在最后。 */
   rules?: RulesPatch
   /**
-   * 合约乘数（一手 / 一张合约值多少个基础单位，照 TradingView LibrarySymbolInfo 的 pointvalue 一类，原页待核对）：数据源给得了才填，
-   * 没有就是不知道（品种信息窗写「未知」，不按品种类别猜）。
+   * 合约乘数：照 DBN InstrumentDefMsg 的 contract_multiplier，**整数**（i32，线协议装不下小数）；数据源给得了才填。
+   * 每张合约折多少标的不看它一个字段，用 `contractSize`（它与 `unitOfMeasureQty` 相乘，决策记录 0044 的 2026-11-15 修订）。
    */
   contractMultiplier?: number
+  /** 每张合约的标的数量（DBN 的 unit_of_measure_qty，OKX 永续的 ctVal，如 0.01）；线上是 1e-9 定点。数据源给得了才填。 */
+  unitOfMeasureQty?: number
+  /** unitOfMeasureQty 的单位（DBN 的 unit_of_measure，如 'BTC'）；只是标注，不参与计算。 */
+  unitOfMeasure?: string
   /** 行情延迟多少秒（照 TradingView LibrarySymbolInfo 的 delay，原页待核对）：数据源声明是延迟行情时才填；没有就是没声明（不当成实时，也不当成延迟）。 */
   delaySeconds?: number
 }
@@ -71,6 +81,12 @@ export type Quote24h = {
   markPrice?: number
   /** 交易所口径的昨收（除权除息日是除权（息）参考价、新股首日是发行价）：涨跌停的基准，由数据源给，不从 K 线推。 */
   prevClose?: number
+  /**
+   * 交易所口径的涨停价、跌停价：数据源给得了才填，null 是交易所说这只不设涨跌幅（新股上市头几天）。
+   * 给了就以它为准，不再按规则表算：上市日期、跟踪 20% 品种的 ETF 这些规则表要的品种信息，目录里不一定有。
+   */
+  limitUp?: number | null
+  limitDown?: number | null
 }
 
 export type InstrumentRow = { instrument: Instrument; quote: Quote24h | null }
@@ -81,13 +97,31 @@ const STABLE = new Set(['USDT', 'USDC', 'FDUSD', 'USD', 'BUSD', 'TUSD', 'USDE', 
 /** 只把稳定币计价的成交额算进排序，避免拿 BTC 计价的数字跟 USDT 比。 */
 const usdVolume = (row: InstrumentRow) => (row.quote && STABLE.has(row.instrument.quote) ? row.quote.quoteVolume : 0)
 
+/**
+ * 一个品种对搜索词的名次，越小越靠前；null 是不匹配。文字已转大写。
+ * 0 代码或简称完全相同；1 代码或简称以它开头；2 交易所代码以它开头；3 拼音全拼或首字母完全相同；4 拼音以它开头；
+ * 5 代码、简称里含有它；6 拼音里含有它（至少三个字母）。三个字母的依据：2026-11-21 在 6185 只沪深北股票上量（全拼与首字母里「包含」），
+ * 676 种两个字母的组合命中只数中位 39、平均 119、最大 3946，38% 的组合命中超过 60 只（搜索结果只留 60 行）；
+ * 首字母里出现过的 4546 种三个字母，命中只数中位 2、平均 4.4，只有 0.7% 超过 60 只（最大 1676，是 ong、ian 这类全拼里的常见音节）。
+ * 拼音排在代码前缀之后（敲数字的人要的是代码），照通达信键盘精灵的次序：代码、拼音首字母、名称（2026-11-21 凭使用习惯定，原页待核对）。
+ */
 function rank(instrument: Instrument, text: string): number | null {
-  if (!text) return 4
+  if (!text) return 7
   const name = instrument.name?.toUpperCase() ?? ''
   if (instrument.base === text || name === text) return 0
   if (instrument.base.startsWith(text) || name.startsWith(text)) return 1
   if (instrument.code.startsWith(text)) return 2
-  if (instrument.base.includes(text) || instrument.code.includes(text) || name.includes(text)) return 3
+  const { pinyin } = instrument
+  // 搜索词里的空格（「gui zhou」）不是拼音的一部分；拼音里只有小写字母与数字。
+  const letters = text.replace(/\s+/g, '').toLowerCase()
+  if (pinyin && letters) {
+    const forms = [...pinyin.initials, ...pinyin.full]
+    if (forms.some((form) => form === letters)) return 3
+    if (forms.some((form) => form.startsWith(letters))) return 4
+  }
+  if (instrument.base.includes(text) || instrument.code.includes(text) || name.includes(text)) return 5
+  if (pinyin && letters.length >= 3 && [...pinyin.initials, ...pinyin.full].some((form) => form.includes(letters)))
+    return 6
   return null
 }
 
@@ -108,6 +142,7 @@ export function searchInstruments(
     if (filter.category !== 'all' && instrument.category !== filter.category) continue
     if (query.classes.length && !query.classes.includes(instrument.category)) continue
     if (filter.venues.length && !filter.venues.includes(instrument.venue)) continue
+    if (filter.segment && !inCnSegment(instrument, filter.segment)) continue
     if (query.venues.length && !query.venues.includes(instrument.venue)) continue
     if (
       views.some(
@@ -137,9 +172,26 @@ export function searchInstruments(
         rank: group.rank,
         instruments: rows,
         volume: rows.reduce((sum, row) => sum + usdVolume(row), 0),
+        // 计价货币不是稳定币的（A 股的人民币）usdVolume 是 0，同名次时按各行自己的成交额比：同一个标的的合约同币种，加起来有意义。
+        turnover: rows.reduce((sum, row) => sum + (row.quote?.quoteVolume ?? 0), 0),
       }
     })
-    .sort((a, b) => a.rank - b.rank || b.volume - a.volume)
+    .sort((a, b) => a.rank - b.rank || b.volume - a.volume || b.turnover - a.turnover)
     .slice(0, limit)
-    .map(({ rank: _rank, ...row }) => row)
+    .map(({ rank: _rank, turnover: _turnover, ...row }) => row)
+}
+
+/**
+ * 每张合约折多少个标的（基础币）：`unitOfMeasureQty × contractMultiplier`，两个字段都对应 DBN 的 InstrumentDefMsg（决策记录 0044）。
+ * 两个都没填就是 1：现货与股票一手（一股、一币）就是 1 个标的，币安 U 本位永续的数量本来就是基础币；只填一个时另一个按 1。
+ * 「不知道」和「就是 1」在这里分不开，要区分的读者（下单面板的「张」、品种信息窗）先问 `hasContractSize`。
+ */
+export function contractSize(instrument: Pick<Instrument, 'contractMultiplier' | 'unitOfMeasureQty'>): number {
+  // 浮点乘会带出 0.1 × 3 = 0.30000000000000004：结果落回线协议的 1e-9 刻度（unit_of_measure_qty 本来就是 1e-9 定点），与线上读回的一致。
+  return Math.round((instrument.unitOfMeasureQty ?? 1) * (instrument.contractMultiplier ?? 1) * 1e9) / 1e9
+}
+
+/** 数据源给了合约大小（unitOfMeasureQty 或 contractMultiplier 至少一个）；没给就是不知道，不猜。 */
+export function hasContractSize(instrument: Pick<Instrument, 'contractMultiplier' | 'unitOfMeasureQty'>): boolean {
+  return instrument.unitOfMeasureQty !== undefined || instrument.contractMultiplier !== undefined
 }

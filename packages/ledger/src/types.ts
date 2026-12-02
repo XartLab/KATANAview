@@ -12,8 +12,8 @@
 // 2：加了剧本（playbooks）这一类记录（#238）。比当前版本旧的库按「格式对不上」处理（只读，先导出），不迁移。
 export const LEDGER_FORMAT = 4
 
-export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
-export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'live']
+export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'paper' | 'live'
+export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'paper', 'live']
 export type PositionMode = 'netting' | 'hedge'
 export type CostMethod = 'fifo' | 'average'
 export type Side = 'buy' | 'sell'
@@ -45,6 +45,22 @@ export type ReplayMeta = {
   fidelity?: 'bar'
   lastTime: number
   endedAt: number | null
+}
+
+/**
+ * 模拟盘账户（#1108，source 'paper'）的设置：在实时行情上用虚拟资金交易，不连券商。market 定费率与规则（A 股有 T+1、涨跌停、最小单位；加密没有）。
+ * 费率都是十进制字符串：commissionRate 按成交额，commissionMin 是每笔佣金的下限（0 不设），stampRate 只在卖出时收，transferRate 买卖都收。
+ * resets / lastResetAt 记重置了几次、最后一次什么时候（重置清掉持仓、委托、成交，资金回初始；这两项是台账里留的痕迹）。
+ */
+export type PaperMeta = {
+  market: 'ashare' | 'crypto'
+  initialCash: string
+  commissionRate: string
+  commissionMin: string
+  stampRate: string
+  transferRate: string
+  resets: number
+  lastResetAt: number | null
 }
 
 /** 保证金模式：全仓（账户里的可用资金共用）/ 逐仓（每个仓位只押自己那份保证金）。 */
@@ -102,6 +118,8 @@ export type Account = Meta & {
   external: { provider: string; ref: string } | null
   /** 回放账户的回放交易设置与进度；别的账户没有。 */
   replay?: ReplayMeta | null
+  /** 模拟盘账户的设置；别的账户没有。加这个字段不升格式版本（同 replay）。 */
+  paper?: PaperMeta | null
   /**
    * 永续合约的保证金模式与杠杆，一个品种一条；只有改过的才有（没有这个字段的账户读成空）。
    * 加这个字段不升格式版本（同 replay）：旧库里的账户没有它，读成「都用默认」，不需要迁移。
@@ -173,6 +191,8 @@ export type Trade = Meta & {
 export type OrderType = 'market' | 'limit' | 'stop' | 'stop_limit'
 export type OrderState = 'working' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
 export const TERMINAL_ORDER_STATES: readonly OrderState[] = ['filled', 'canceled', 'rejected', 'expired']
+/** 还没了结的委托状态：挂着、部分成交（查还挂着的单子用 query 的 states，#1275）。 */
+export const LIVE_ORDER_STATES: readonly OrderState[] = ['working', 'partial']
 
 /**
  * 谁做的这个下单决定（#429，#435 的口径；和 Origin 分开：Origin 说记录怎么进台账，by 说谁做的决定）：
@@ -206,8 +226,28 @@ export type Order = Meta & {
   by?: IntentBy | null
   intentId?: string | null
   clientId?: string | null
+  /**
+   * 父单的台账委托号（#1992）：括号单的止盈止损指着入场单，算法单（TWAP、冰山一类，以后的调度器写）的子单指着父单。
+   * 没有就是顶层的单。可选字段、不升格式版本。
+   */
+  parentId?: string | null
+  /**
+   * 场所回报的过程（#1992）：发出、交易所确认、改单、部分成交、成交、撤销、拒绝，按时间先后，只增不改。
+   * 由改订单的动作（适配器写）在状态与参数变化时自己记，不另有写入口；成交本身不在这里，在成交记录里（Trade.orderId）。
+   * 旧来源的单没有这个字段，读成「没有过程记录」。可选字段、不升格式版本。
+   */
+  events?: OrderEvent[]
   batchId: string
   origin: Origin
+}
+
+/** 委托的一步过程：sent 发给场所；ack 场所确认收到（拿到交易所委托号）；amended 改了价或量；partial、filled、canceled、rejected、expired 是状态变化。 */
+export type OrderEventKind = 'sent' | 'ack' | 'amended' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
+export type OrderEvent = {
+  time: number
+  kind: OrderEventKind
+  /** 这一步的说明：改单写原值与新值，拒绝与撤销写场所给的原因；没有就空。是存档文字，不随界面语言变。 */
+  note: string
 }
 
 export type CashflowKind = 'deposit' | 'withdraw' | 'funding' | 'interest' | 'dividend' | 'fee_adjust' | 'other'
@@ -288,8 +328,15 @@ export type Arrival = {
   bid: string | null
   ask: string | null
   last: string | null
-  /** 行情从哪来（'mark'、'book' 这类，由写入方定）。 */
+  /**
+   * 实际用的是哪一种价（#1992，取价顺序：有盘口取买卖中间价 'mid'；否则场所最新成交价 'last'；再否则标记价 'mark'）。
+   * 'mid' 时 bid、ask 有值；'last' 时 last 有值；'mark' 时 mark 有值。不用别的价冒充。
+   */
   source: string
+  /** 标记价（source 是 'mark' 时有）。旧记录没有这一项。 */
+  mark?: string | null
+  /** 这个价自己的数据时间戳（收到的时刻，UTC 毫秒）；time 与它之差就是取价时它有多旧。旧记录没有。 */
+  dataTime?: number | null
 }
 
 /** 下单计划：理由、入场、止损、目标、初始风险。初始风险缺，R 倍数显示「不可计算」。 */
@@ -333,6 +380,8 @@ export type Intent = Meta & {
   verdict: IntentVerdict
   /** 命中的风控规则。 */
   rulesHit: string[]
+  /** 被拒或被拦时网关给的原话（消息描述符，界面按语言翻；#1992）；放行的没有。可选字段、不升格式版本。 */
+  reason?: Message | null
   request: IntentRequest
   arrival: Arrival | null
   plan: IntentPlan | null

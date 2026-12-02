@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Candlestick pattern examples and marker alerts.** The indicator library has a new Examples tab with Engulfing, Hammer / Shooting Star and Doji, which mark the candle where the pattern forms. Hover a marker to see the script, the output and its price; right-click it and choose Set alert on this condition to open the alert dialog at that price."
+time: 2026-11-15T13:00:01Z

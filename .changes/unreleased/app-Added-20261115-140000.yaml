@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Strategy scripts with a report.** A script can now declare a strategy and call strategyEntry, strategyClose and strategyCloseAll. Add it to a chart and it is filled on the replay matching engine (next bar's open, with your commission and slippage settings): every fill is drawn on the chart as an arrow, and the new Backtest panel shows the overview, performance figures, the trade list and the equity curve. The Examples tab has three strategies to start from: MA Cross, Turtle Breakout and Limit-up Next Day."
+time: 2026-11-15T14:00:00Z

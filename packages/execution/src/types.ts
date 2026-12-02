@@ -220,14 +220,50 @@ export const DEFAULT_VENUE_CONFIG: AccountVenueConfig = { slippageTicks: 0, limi
  */
 export type VenueResult = { ok: true; pending?: true } | { ok: false; code: RejectCode; message: Message }
 
+// ---- 模拟盘（#1108）----
+
+/**
+ * 模拟盘场所要的实时行情：现在几点（服务的时钟）、某品种的逐笔成交（没有逐笔的品种由服务用实时行情的最新价合成）。
+ * 撮合复用回放场所（matching.ts），回放的「段」在这里恒是 1，时间就是服务时钟。
+ */
+export type PaperFeed = {
+  now: () => number
+  /** 按批推，批内升序，从订阅那一刻起不重不漏；返回取消订阅函数。 */
+  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void) => () => void
+}
+
+/**
+ * 模拟盘的 A 股规则与品种归属（规则表在市场包，执行包不引它，所以由服务交进来）。
+ * ashare：A 股账户下单前要的情形（held、buys 由场所按台账算好交进来）；拿不到（行情还没到）返回原因。
+ * sealed：这个价上品种是不是封在涨停（买单只排队）或跌停（卖单只排队）；不是 A 股、没有涨跌停是 null。
+ * market：这个品种属于哪个市场，认不得是 null（账户只能交易自己市场的品种）。
+ */
+export type PaperRules = {
+  market: (instrument: string) => 'ashare' | 'crypto' | null
+  ashare: (input: {
+    instrument: string
+    now: number
+    held: number
+    buys: readonly { qty: number; time: number }[]
+    reserved: number
+  }) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
+  sealed: (instrument: string, price: number, now: number) => 'up' | 'down' | null
+}
+
 /** 场所读台账的只读句柄（场所不能写台账：写只有网关经适配器写入口）。 */
 export type VenueLookup = {
   /** 台账委托号对应的交易所客户端委托号（clOrdId，`client-order-id.ts`）：算法在网关这边，场所不自己引网关。 */
   clientId: (orderId: string) => string
   order: (orderId: string) => Order | undefined
+  /** 这个账户在这个品种上的净持仓数量（十进制字符串，空仓 "0"）。 */
+  net: (accountId: string, instrument: string) => string
+  /** 这个账户的买入成交（模拟盘算 T+1 可卖用）。 */
+  buys: (accountId: string, instrument: string) => { qty: number; time: number }[]
   account: (accountId: string) => Account | undefined
   /** 这个账户里还没结束的委托（场所对账、重连后核实用）。 */
   liveOrders: (accountId: string) => Order[]
+  /** 括号单的出场单：同一张入场单挂出来的全部止盈止损子单，含已结束的（传其中任何一张的号）；不是括号单的子单是空数组。 */
+  legsOf: (orderId: string) => Order[]
   /** 待核实的委托（发出后没收到回话、还没结束），所有账户；重启后留下的与这次运行里超时的都在。 */
   unverified: () => Order[]
 }
@@ -250,6 +286,8 @@ export type AshareContext = {
   settlement: 'T+0' | 'T+1'
   /** 当天的涨停价与跌停价（券商柜台给的，不是自己按前收盘算的）。 */
   limits: { up: string; down: string }
+  /** 场所自己撮合（模拟盘）：市价单、止损单也收，不止限价单；QMT 只发限价单所以不设。 */
+  localOrders?: boolean
   /** 账户在这个品种上的持仓与可用数量（T+1 下当天买入的不在可用里；已经挂着的卖单占的量也扣掉）。 */
   held: string
   sellable: string
@@ -259,6 +297,15 @@ export type AshareContext = {
  * 执行场所：一种地方的撮合与账户（回放场所；以后的实盘接同一个接口，界面不改）。
  * 只有 Gateway 能调用它（依赖规则 execution-venues-only-via-gateway）。
  */
+export type VenueQuote = {
+  /** 盘口（买一、卖一）。 */
+  book: { bid: string; ask: string; time: number } | null
+  /** 最新成交价。 */
+  last: { price: string; time: number } | null
+  /** 标记价。 */
+  mark: { price: string; time: number } | null
+}
+
 export type Venue = {
   readonly id: string
   /** 账户的 external.provider 要对上才用这个场所（QMT 是 'qmt'）；不给是回放与 OKX 这类按来源认的场所。 */
@@ -290,7 +337,7 @@ export type Venue = {
   ashare?: (
     account: Account,
     instrument: string,
-  ) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
+  ) => { ok: true; context: AshareContext | null } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
   submit: (order: VenueOrderIn, account: Account) => VenueResult
   amend: (
@@ -308,6 +355,12 @@ export type Venue = {
   watch: (account: Account, instrument: string) => void
   /** 最新价（来自回放到的逐笔）；还没收到逐笔就是 null，不猜。 */
   lastPrice: (account: Account, instrument: string) => string | null
+  /**
+   * 到达价用的行情快照（#1992）：每一种价各带自己的数据时间戳（收到的时刻，毫秒）；没有的是 null。
+   * 与 lastPrice 分开：lastPrice 是风控与保证金估算用的参考价（交易所场所可以是标记价），到达价要如实说是哪一种价。
+   * 不实现的场所没有到达价（滑点算不出），不拿 lastPrice 顶替。
+   */
+  quote?: (account: Account, instrument: string) => VenueQuote | null
   onUpdate: (listener: (update: VenueUpdate) => void) => () => void
   dispose: () => void
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   formatForDisplay,
+  formatHotkey,
   matchesKeyboardEvent,
   normalizeHotkey,
   parseHotkey,
@@ -51,6 +52,16 @@ export function isHotkey(event: KeyEventLike, id: HotkeyId, platform?: HotkeyPla
 
 /** 动作现在的键（第一个；用户改过的优先）；菜单项的 keys 和绘图工具的提示读它。没有键是 undefined。 */
 export const hotkeyKeys = (id: HotkeyId): string | undefined => keysOf(id)[0]
+
+/**
+ * 动作现在的键写成 aria-keyshortcuts 的值（WAI-ARIA 1.2 aria-keyshortcuts：修饰键写 Control / Alt / Shift / Meta，几个键空格隔开），
+ * 表里的 Mod 换成这个平台上真按的那个（macOS 是 Meta，别处是 Control）。没有键是 undefined。
+ */
+export const hotkeyAria = (id: HotkeyId, platform?: HotkeyPlatform): string | undefined => {
+  const where = platform ?? currentPlatform()
+  const keys = keysOf(id).map((keys) => formatHotkey(parsed(keys, where)))
+  return keys.length > 0 ? keys.join(' ') : undefined
+}
 
 export function currentPlatform(): HotkeyPlatform {
   if (typeof navigator === 'undefined') return 'linux'

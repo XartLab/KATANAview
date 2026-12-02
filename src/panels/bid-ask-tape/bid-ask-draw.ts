@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
-import { formatQuantity, type SizeFormat } from '@katanaview/ui/quant/format'
+import { formatQuantity, type SizeFormat } from '@katana-ui/react/quant/format'
 import { formatTime } from '../../time/format'
+import { withPlus } from '../kit/signed-text'
 import type { ColumnState } from '../kit/types'
 import type { SpreadRow } from './bid-ask-model'
 
@@ -86,7 +87,7 @@ function cell(
       return [row.ask.toFixed(decimals), palette.text]
     case 'delta':
       return [
-        formatQuantity(row.delta, 'base', size),
+        withPlus(formatQuantity(row.delta, 'base', size), row.delta),
         row.delta > 0 ? palette.buy : row.delta < 0 ? palette.sell : palette.text,
       ]
     case 'bidSize':

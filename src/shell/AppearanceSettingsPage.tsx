@@ -7,7 +7,9 @@ import { AGENT_REPLY_LANGUAGES, decodeAgentReplyLanguage } from '../i18n/agent-l
 import { catalogs } from '../i18n/i18n'
 import { BUILTIN_LOCALE_NAMES, decodeLanguage } from '../i18n/locale'
 import { type MessageClass } from '../i18n/message-class'
-import { THEMES, isTheme, isUpDown } from '../styles/appearance'
+import { packsStore } from '../connections/packs'
+import { THEMES, isTheme, isUpDown, packPalettes } from '../styles/appearance'
+import { Select } from '../ui/Select'
 import { Segmented } from '../ui/Segmented'
 import { Toggle } from '../ui/Toggle'
 import type { SettingsPageProps } from './settings-types'
@@ -25,6 +27,9 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
   const { t, i18n } = useLingui()
   // 用户新建、删除语言时语言选项跟着变
   useSyncExternalStore(catalogs.subscribe, catalogs.version, catalogs.version)
+  // 扩展登记的配色随登记表变（装、卸载）：订阅清单，重画时再读 packPalettes()。
+  useSyncExternalStore(packsStore.subscribe, packsStore.get, packsStore.get)
+  const palettes = packPalettes()
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
   const language = useSelector(controller.store, (state) => state.prefs.language)
   const inspect = useSelector(controller.store, (state) => state.prefs.inspect)
@@ -76,6 +81,35 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             onValue={(theme) => {
               if (isTheme(theme)) controller.setAppearance({ theme })
             }}
+          />
+        </div>
+      )}
+      {show('palette') && (
+        <div className="kc-appearance-row">
+          <div className="kc-appearance-text">
+            <span className="kc-appearance-title">{t`扩展配色`}</span>
+            <span className="kc-appearance-hint">
+              {palettes.length > 0
+                ? t({
+                    message: '盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。',
+                    context: 'tooltip',
+                  })
+                : t({
+                    message: '还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。',
+                    context: 'tooltip',
+                  })}
+            </span>
+          </div>
+          <Select
+            label={t`扩展配色`}
+            value={appearance.palette ?? ''}
+            options={[
+              ['', t`无`],
+              ...palettes.map((palette) => [palette.key, `${palette.name}（${palette.pack}）`] as const),
+            ]}
+            width={220}
+            disabled={palettes.length === 0}
+            onValue={(value) => controller.setAppearance({ palette: value === '' ? null : value })}
           />
         </div>
       )}

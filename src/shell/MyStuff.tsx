@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@katanaview/ui'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Check, Pencil, Play, Trash2, X } from 'lucide-react'

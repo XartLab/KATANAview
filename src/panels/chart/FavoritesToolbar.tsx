@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katanaview/ui'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）
 // src/window/drawings/FavoritesToolbar.tsx 与 favorite-tools.ts 改写，取自 28b5ede（2026-10-22）。
 // 照抄的：浮在图上的一条收藏工具，左边一个拖手，一个工具一个按钮，点了拿起这个工具；拖到哪里记下来，下次还在那里；
@@ -12,7 +12,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { GripHorizontal, GripVertical } from 'lucide-react'
 import { useRef, useState, type PointerEvent } from 'react'
-import { useRovingToolbar } from '@katanaview/ui/blocks'
+import { useRovingToolbar } from '@katana-ui/react/blocks'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { PanelContext } from '../kit/types'

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Replay Trading overview tells closed trades from the open position.** The trade count card is labelled as closed trades and, while a position is still open, adds a second line such as "Open: long 1", so "0 long" is no longer mistaken for a missing fill.'
+time: 2026-11-25T13:00:18.3514838+08:00

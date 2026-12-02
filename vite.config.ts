@@ -2,25 +2,13 @@
 import { lingui } from '@lingui/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { accessSync, constants } from 'node:fs'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
-import { tokensSyncPlugin } from './scripts/tokens-sync-plugin.ts'
-import { uiGalleryPlugin } from './scripts/ui-gallery-plugin.ts'
 
-const TEST_FILES = [
-  'src/**/*.test.ts',
-  'src/**/*.test.tsx',
-  'packages/*/src/**/*.test.ts',
-  // 组件框架包的件用 react-dom/server 渲染成字符串测结构。
-  'packages/ui/src/**/*.test.tsx',
-  // 设计系统包的生成器（packages/ui/scripts、packages/ui/ds）。
-  'packages/ui/scripts/**/*.test.ts',
-  'packages/ui/ds/**/*.test.ts',
-  'packages/ui/ds/**/*.test.tsx',
-  'scripts/**/*.test.ts',
-]
+const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
 const ISOLATED = [
   ...[
     'packages/service',
@@ -35,6 +23,8 @@ const ISOLATED = [
   'src/workspace/alert-monitor.test.ts',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
+  // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。
+  'src/workspace/pane-drag.test.ts',
   'src/shell/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
@@ -43,6 +33,21 @@ const ISOLATED = [
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
 // 所以单开一个 project，排在最后一组（sequence.groupOrder），等其余测试跑完再单独跑。
 const PERF = ['packages/service/src/warehouse/read-perf.test.ts']
+// 单测的临时目录在 Linux 上放进内存盘 /dev/shm（#2215）。交易库（SQLite synchronous=FULL）、数据仓库（写完 fsync 文件与目录）
+// 每次落盘都要 fsync；CI 上两个 runner 与浏览器分片同在一台机器写盘，fsync 要等别人的脏页一起刷，单次几百毫秒，
+// 一条用例几十次 fsync 就过 5 秒（2026-11-21 本机两路 dd 写盘时实测 fsync p90 277 ms、最长 835 ms，
+// trading-storage 首条 4.5 s、backfill 多条超时；临时目录换到 /dev/shm 后同样负载下 0.5 s、全过）。
+// 单测验的是重启与进程被杀后的语义，进程死了页缓存还在，用不着真落盘；断电语义本来就没测（warehouse/file.ts 开头）。
+// 全量单测临时目录峰值约 6 MB（同日实测）。没有 /dev/shm 或不可写（Windows、macOS、某些容器）就照旧用系统临时目录。
+const TEST_TMPDIR = (() => {
+  if (process.platform !== 'linux') return undefined
+  try {
+    accessSync('/dev/shm', constants.W_OK)
+    return '/dev/shm'
+  } catch {
+    return undefined
+  }
+})()
 
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
@@ -50,19 +55,15 @@ export default defineConfig({
   // Relative asset URLs: the build runs from any static host or file path.
   base: './',
   // 开发服务器把独立起的本机服务（pnpm dev:service）的地址与 token 交给同源页面（决策记录 0020）；正式构建里没有。
-  // design/tokens.json 改了就重新生成 tokens.css 并热更新（scripts/tokens-sync-plugin.ts），调样式不用重启。
   // 国际化（#382）：lingui 插件在导入时编译 PO 目录，并用原生的宏转换展开 t / <Trans>（不经 Babel）。
   // 两个 Worker 是单独打的包，插件要另给一份（不给会在 Worker 引到文案时报 .po 解析失败）。
   plugins: [
     react(),
-    // @katanaview/ui 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
+    // @katana-ui/react 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
     tailwindcss(),
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
     serviceHandoffPlugin(),
-    tokensSyncPlugin(),
-    // @katanaview/ui 的展示页，开发服务器的 /ui-gallery.html；正式构建里没有。
-    uiGalleryPlugin(),
   ],
   // 指标脚本的编译器（AssemblyScript + binaryen，约 15 MB，决策记录 0036）本身是 ES 模块，只在 Worker 里用到脚本时才加载：
   // 不让开发服务器启动时预打包它，否则每次冷启动都多打一个 15 MB 的包（外加 30 MB 的 source map），页面首开慢一截。
@@ -72,7 +73,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
-    setupFiles: ['src/i18n/test-locale.ts'],
+    setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
+    // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
+    env: { TZ: 'UTC', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [
@@ -87,8 +90,47 @@ export default defineConfig({
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
     fsModuleCache: true,
   },
-  // 格式化（Oxfmt，#188）。不格式化的：Markdown（表格会被补空格对齐，改一格动整张表）；脚本生成的 tokens.css
-  // （sync-tokens 每次按自己的写法重写）；design/（设计源文件与设计稿存档）；
+  // Vite+ 任务图与缓存（#2088）：门禁拆成互不依赖的小任务并行跑，输入没变就命中缓存。
+  // 不手写 cache.input：Vite+ 自动记录命令读过的文件（fspy），手列的路径漏一个就会误命中（#2088 实测改成自动）。
+  // 并行度默认 4，本机 16 核用 `vp run --concurrency-limit 16 gate:all`。
+  run: {
+    tasks: {
+      'g:check': { command: 'vp check' },
+      'g:lsl': { command: 'ls-lint', cache: { input: [{ auto: true }, '!node_modules/**'] } },
+      'g:depcruise': { command: 'depcruise src packages --config .dependency-cruiser.cjs --ignore-known' },
+      'g:components': { command: 'node scripts/check-components.mjs src' },
+      'g:typography': { command: 'node scripts/check-typography.mjs' },
+      'g:docs': { command: 'pnpm lint:docs' },
+      'g:dead': { command: 'pnpm lint:dead' },
+      'g:license': { command: 'pnpm lint:license' },
+      'g:names': { command: 'pnpm lint:names' },
+      'g:scratchpad': { command: 'pnpm lint:scratchpad' },
+      'g:i18n': { command: 'pnpm lint:i18n' },
+      'g:typecheck': { command: 'pnpm typecheck' },
+      'g:unit': { command: 'vp test run' },
+      'g:packs': { command: 'pnpm lint:packs' },
+      'gate:all': {
+        command: 'echo gate:all',
+        cache: false,
+        // g:i18n（Windows 上 extract 的排序和 Linux 不同，4 个目录报不同步）、g:unit（本机还剩 11 条红：merge-batch、check-* 超时、read-perf、data-check，见 #2088）
+        // 先不进聚合：一个任务红会中止其余，等它们在 main 上绿了再并进来。
+        dependsOn: [
+          'g:check',
+          'g:lsl',
+          'g:depcruise',
+          'g:components',
+          'g:typography',
+          'g:docs',
+          'g:dead',
+          'g:license',
+          'g:names',
+          'g:scratchpad',
+          'g:typecheck',
+        ],
+      },
+    },
+  },
+  // 格式化（Oxfmt，#188）。不格式化的：Markdown（表格会被补空格对齐，改一格动整张表）；design/（设计源文件与设计稿存档）；
   // public/training/（训练场 demo，#395：原型原样放进来、正式实现时整页删掉重写，不按产品代码维护，格式化会改动原型的每一行）、
   // .changes/（CHANGELOG 片段与版本节，changie 写、changie 读，格式归它管）。
   // factory/ 是第三方代码（issue-factory，GPL-3.0），保持上游原样，不格式化（#1496）。
@@ -99,13 +141,6 @@ export default defineConfig({
     printWidth: 120,
     ignorePatterns: [
       '**/*.md',
-      'packages/ui/src/tokens/tokens.css',
-      // design/tokens.json 的原样副本（sync-tokens 写），格式化会让它与源不一致
-      'packages/ui/src/tokens/tokens.json',
-      // 设计系统包由 ds-build.mjs 生成，格式归生成器管。
-      'packages/ui/design-system/**',
-      // shadcn 注册表清单由 registry-json.mjs 生成。
-      'packages/ui/registry.json',
       'design/**',
       'public/training/**',
       '.changes/**',
@@ -146,16 +181,14 @@ export default defineConfig({
           'e2e/**',
           'packages/*/e2e/**',
           'packages/*/bench/**',
-          // 组件框架的展示页是开发者看的演示，文案是演示数据（#1838）。
-          'packages/ui/gallery/**',
-          // 设计系统包的预览（ds/render.tsx，读文档站的页数据）同理，是给设计稿看的演示文案。
-          'packages/ui/ds/**',
-          // 设计稿覆盖表的汇总逻辑（docs/coverage-core.ts，#1870）：文档站与脚本共用，字面量是给开发者看的归属与状态名。
-          'packages/ui/docs/**',
           '*.config.ts',
           '*.cjs',
           // 体检命令（决策记录 0046）是开发者在终端里跑的工具，报告用中文写，不进界面、不翻译。
           'packages/service/src/data-check/**',
+          // 扩展包装载层（决策记录 0052）的报错与命令行输出是装包的人（开发者）在终端里读的，同体检命令，用中文写，不进界面、不翻译。
+          'packages/service/src/packs/**',
+          // 样板包的运行器：中文是上游 UZI-Skill 的字段名与流派名（数据，不是界面文案），界面文案走包自己的 .po（#2060）。
+          'packages/service/example-packs/**',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
       },

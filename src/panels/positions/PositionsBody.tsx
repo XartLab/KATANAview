@@ -37,6 +37,8 @@ import {
   uniqueLegs,
   type CloseAction,
 } from '../ledger-tables/position-close'
+import type { InstrumentSpec } from '@katanaview/ledger'
+import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
 
@@ -191,9 +193,36 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     }
     ctx.openPanelDialog('close', { action, legs: plans.map((plan) => plan.leg) })
   }
+  // ---- 保护仓位（#1732 F3）：叶行行尾 ✎、右键「保护仓位…」 ----
+  const protectState = (row: BookRow) =>
+    row.kind === 'leaf'
+      ? protectAvailability(row.legs, accountMap.get(row.legs[0]?.accountId ?? ''), replayId)
+      : { ok: false, why: t`分组行里有几条仓位，展开后在单条仓位上设` }
+  const beginProtect = (row: BookRow) => {
+    const [leg] = row.legs
+    if (leg) ctx.openPanelDialog('protect', { accountId: leg.accountId, instrument: leg.instrument })
+  }
+  // 保本（#1732 F7，ATAS 的 Breakeven）：止损移到开仓均价（按最小价位取整到不亏的一边），直接经网关设，结果写在视角条右边
+  const breakeven = (row: BookRow) => {
+    const [leg] = row.legs
+    if (!leg || row.avgPrice === null) return
+    const tick = (host.ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find(
+      (spec) => spec.ref === leg.instrument,
+    )?.tickSize
+    void host.execution
+      .setProtection(leg.accountId, leg.instrument, { stopLoss: breakevenPrice(row.avgPrice, leg.qty, tick) })
+      .then((result) =>
+        setNotice(result.ok ? { text: t`止损已移到开仓价`, bad: false } : { text: result.message, bad: true }),
+      )
+  }
+  // 盈亏数字（点或右键）：列出构成它的成交，每笔能追踪（#1992）
+  const pnlFills = (row: BookRow) => ctx.openPanelDialog('pnl', { sources: row.sources, label: row.main })
   const closeControls: CloseControls = {
     availability: (row, action) => availability(plansFor([row], action), action),
     start: (row, action) => beginClose([row], action),
+    protectState,
+    protect: beginProtect,
+    pnlFills,
   }
   const everything = groupIds(tree)
   const foldEntries = (): MenuEntry[] => [
@@ -213,8 +242,28 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         onSelect: () => beginClose(picked, action),
       }
     }
-    // 照 2026-10-17 TradingView Paper Trading 仓位行右键：持仓操作在前（平仓、反手；保护持仓等止盈止损做好再加）
+    // 照 2026-10-17 TradingView Paper Trading 仓位行右键：持仓操作在前（保护仓位、平仓、反手）
+    const one = picked.length === 1 ? picked[0] : null
+    const protect = one ? protectState(one) : { ok: false, why: t`一次只能保护一条仓位` }
     return [
+      ...(legs.length > 0
+        ? [
+            {
+              type: 'item' as const,
+              label: t`保护仓位…`,
+              hint: protect.ok ? undefined : protect.why,
+              disabled: !protect.ok,
+              onSelect: () => one && beginProtect(one),
+            },
+            {
+              type: 'item' as const,
+              label: t`保本（止损移到开仓价）`,
+              hint: protect.ok ? undefined : protect.why,
+              disabled: !protect.ok || one?.avgPrice === null,
+              onSelect: () => one && breakeven(one),
+            },
+          ]
+        : []),
       entry('close', many ? t`${plural(legs.length, { other: '平仓 # 个仓位' })}` : t`平仓`),
       ...(many ? [] : [entry('reverse', t`反手`)]),
     ]
@@ -240,6 +289,12 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
             },
           ]
         : []),
+      {
+        type: 'item',
+        label: t`盈亏由哪些成交构成…`,
+        disabled: one === null || one.sources.length === 0,
+        onSelect: () => one && pnlFills(one),
+      },
       { type: 'item', label: t`交易设置…`, onSelect: () => ctx.openSettings('trading') },
     ]
   }

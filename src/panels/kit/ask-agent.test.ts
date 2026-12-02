@@ -1,8 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import type { PanelHost } from './host'
-import { askAgent, askAgentEntry, draftFor, isAskAgentKey, isTextEntry, postDraft, takeDraft } from './ask-agent'
+import {
+  agentReady,
+  askAgent,
+  askAgentEntry,
+  draftFor,
+  draftInput,
+  focusAgentInput,
+  isAskAgentKey,
+  isTextEntry,
+  postDraft,
+  takeDraft,
+} from './ask-agent'
 import type { ShellDialog } from './types'
 
 // 「问 Agent」（#786）：快捷键只在不打字时触发；没连 Agent 时打开连接里的 Agent 一栏，不报错；摘要文字的短暂通道。
@@ -85,6 +96,11 @@ describe('askAgent', () => {
     expect(dialogs).toEqual([{ type: 'connections', page: 'agent' }])
     expect(asked).toEqual([])
   })
+
+  it('agentReady：连着才算；顶栏的唤起入口靠它决定清不清输入框', () => {
+    expect(agentReady(hostOf('sim').host)).toBe(true)
+    expect(agentReady(hostOf(null).host)).toBe(false)
+  })
 })
 
 describe('摘要文字的短暂通道', () => {
@@ -106,5 +122,59 @@ describe('摘要文字的短暂通道', () => {
     expect(draftFor('w1')).toEqual(second)
     takeDraft('w1', second.id)
     expect(draftFor('w1')).toBeNull()
+  })
+})
+
+describe('扩展部件来的话', () => {
+  it('输入框里标明来源，接在用户已经写的内容后面；自己人的话整段替换', () => {
+    expect(draftInput('我先写了一句', { text: '看看这个', source: 'Movers' })).toBe(
+      '我先写了一句\n[来自扩展 Movers] 看看这个',
+    )
+    expect(draftInput('', { text: '看看这个', source: 'Movers' })).toBe('[来自扩展 Movers] 看看这个')
+    expect(draftInput('旧的', { text: '[图表] x', source: null })).toBe('[图表] x')
+  })
+  it('草稿带着来源', () => {
+    postDraft('w9', '文字', 'Movers')
+    expect(draftFor('w9')).toMatchObject({ text: '文字', source: 'Movers' })
+    takeDraft('w9', draftFor('w9')!.id)
+  })
+})
+
+// 呼出键打开面板后把光标放进对话输入框（#2378）：「功能不在就会失败」——把 focusAgentInput 里的 input.focus() 去掉，下面两条红。
+describe('focusAgentInput', () => {
+  const stubDom = (inputs: () => unknown[]) => {
+    vi.stubGlobal('document', { querySelectorAll: () => inputs() })
+    const frames: (() => void)[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback))
+    return frames
+  }
+
+  it('输入框已经在：聚焦第一个看得见的（藏起来的标签页里的不算）', () => {
+    const hidden = { offsetParent: null, focus: vi.fn() }
+    const shown = { offsetParent: {}, focus: vi.fn() }
+    const frames = stubDom(() => [hidden, shown])
+    focusAgentInput()
+    expect(shown.focus).toHaveBeenCalledOnce()
+    expect(hidden.focus).not.toHaveBeenCalled()
+    expect(frames).toHaveLength(0)
+    vi.unstubAllGlobals()
+  })
+
+  it('面板刚加、输入框还没渲染出来：等下一帧再找，找到就聚焦；一直没有最多等 20 帧', () => {
+    const late = { offsetParent: {}, focus: vi.fn() }
+    let present = false
+    const frames = stubDom(() => (present ? [late] : []))
+    focusAgentInput()
+    expect(frames).toHaveLength(1)
+    present = true
+    frames.shift()?.()
+    expect(late.focus).toHaveBeenCalledOnce()
+
+    present = false
+    frames.length = 0
+    focusAgentInput()
+    for (let step = 0; step < 40 && frames.length > 0; step++) frames.shift()?.()
+    expect(frames).toHaveLength(0)
+    vi.unstubAllGlobals()
   })
 })

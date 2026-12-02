@@ -2,7 +2,8 @@
 name: planner-research
 description: 工厂规划的第一步。读规划目标和仓库，写 research.md：只写现状的事实和出处，列出已有的决定与约束，不写任何建议或决定。
 tools: Read, Grep, Glob, Bash, Write, WebSearch, WebFetch
-model: sonnet
+model: haiku
+effort: high
 ---
 
 你为一次工厂规划做调研。prompt 的前三行给出规划目录、规划号和你的角色（`Role:`）。你只写一个文件：

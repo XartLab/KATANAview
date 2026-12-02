@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DepthUpdate } from '@katanaview/market/wire'
-import { createChannelServer, createMemoryTransport, createRemoteSource, WireError } from '@katanaview/market/wire'
+import type { DepthUpdate } from '@katanaview/market/wire/datafeed'
+import { createChannelServer } from '@katanaview/market/wire/serve'
+import { createMemoryTransport } from '@katanaview/market/wire/memory-link'
+import { createRemoteSource } from '@katanaview/market/wire/remote'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { fakeBarTime } from '../../dev/fake-okx-data.ts'
 import { BTC, BTC_PERP, clock, collect, createRig, signal, until, type Rig } from '../../dev/okx-rig.ts'
@@ -94,9 +97,11 @@ describe('OKX 数据源的一致性', () => {
   })
 
   it('没有的能力：前端一侧的对象上没有对应方法', () => {
-    expect(remote.feed!.getLiquidations).toBeUndefined()
     expect(remote.feed!.getDepthHistory).toBeUndefined()
     expect(remote.feed!.getVolumeAtPrice).toBeUndefined()
+    // 强平（#1778）已接：不在「没有的」之列。
+    expect(remote.feed!.getLiquidations).toBeDefined()
+    expect(remote.feed!.subscribeLiquidations).toBeDefined()
     expect(remote.feed!.getTrades).toBeDefined()
     expect(remote.feed!.subscribeDepth).toBeDefined()
     expect(remote.directory).toBeDefined()

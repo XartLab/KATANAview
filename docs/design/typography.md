@@ -1,7 +1,7 @@
 # 字号、字体与间距
 
 三张表：**字号表**（9 档）、**字体角色表**（7 个字体变量各管什么）、**间距刻度**（含左右对齐线）。
-表的权威在 `design/tokens.json`（`type.scale`、`type.families`、`spacing`），经 `scripts/sync-tokens.mjs` 生成到 `packages/ui/src/tokens/tokens.css`；本页是读者版。
+表的权威在 `@katana-ui/tokens` 的 `tokens.json`（`type.scale`、`type.families`、`spacing`；源头在 XartLab/KatanaUI 的 `packages/tokens/src/`），由包里的脚本生成 `tokens.css`；本页是读者版。
 `pnpm lint:structure` 里的 `scripts/check-typography.mjs` 守这三张表：CSS 与组件里写数字字号、字面字体族、不在刻度上的 padding / margin / gap 都不过（规则见文末）。
 
 两个主题共用同一张字号表。Graphite 只在 `src/styles/graphite.css` 里调整「哪里用哪一档、字重与留白放松多少」，不另立字号。
@@ -70,7 +70,7 @@
 | `font-mono` | 等宽：要按位对齐的数字列、代码、日志与对话里的命令 | JetBrains Mono，汉字回退 Maple Mono NF CN / 更纱 | `src/` 全部 | 随应用打包 |
 | `font-display` | 压缩标题：品牌标记、密排大字与将来的大屏标题；不给正文 | Barlow Condensed，汉字回退得意黑 | `src/styles/shell.css`、`src/styles/analysis.css` | 顶栏的 K/ 标记，和分析组件的密排大字 |
 | `font-lcd` | LCD 读数：回放时刻、延迟、百分比这类硬件读数的数字 | DM Mono | `src/ui/ui.css`、`src/styles/analysis.css`（分析组件的读数与悬停窗）、`src/styles/equity-curve.css`（权益曲线提示窗里的数） | 在用 |
-| `font-dot` | 点阵标签：型号、状态牌、账户短码这类固定位置的短词 | Doto，汉字回退方舟像素 12 | `src/ui/ui.css`、`src/styles/panel.css`、`src/styles/risk-board.css` | 在用；**字体文件还没随应用打包，现在回退到等宽字体** |
+| `font-dot` | 点阵标签：型号、状态牌、账户短码这类固定位置的短词 | Doto，汉字回退方舟像素 12 | `src/ui/ui.css`、`src/styles/panel.css`、`src/styles/risk-board.css`、`src/styles/board.css`（看板格号、读数小标签） | 在用；**字体文件还没随应用打包，现在回退到等宽字体** |
 | `font-seg` | 七段数码管：纯数值硬件读数的可选样式；不放金额 | DSEG7 Classic | `src/ui/ui.css` | **预留**：没有组件在用，用户还没定回放控制条要不要换七段；字体未打包 |
 | `font-led` | LED 点阵字：顶栏时钟这类「活的」读数 | Sixtyfour | `src/ui/ui.css`、`src/styles/shell.css` | **预留**：顶栏市场时钟还没做；字体未打包 |
 

@@ -8,7 +8,7 @@ import {
   MenuItemIcon,
   MenuItemLabel,
   useMenuParts,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useState, type ReactNode } from 'react'
 import { Star } from 'lucide-react'
@@ -16,7 +16,7 @@ import { Keys } from '../../ui/Keys'
 import { Tooltip } from '../../ui/Tooltip'
 import type { MenuEntry } from './types'
 
-/** MenuEntry 数据 → 菜单项（@katanaview/ui 的下拉菜单）。工具条下拉、⋮ 溢出菜单共用。 */
+/** MenuEntry 数据 → 菜单项（@katana-ui/react 的下拉菜单）。工具条下拉、⋮ 溢出菜单共用。 */
 export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
   const { t } = useLingui()
   const Menu = useMenuParts()
@@ -99,24 +99,35 @@ export function DropdownTool({
   label,
   title,
   entries,
+  content,
   className,
+  hint,
 }: {
   label: ReactNode
   title: string
+  /** 悬停提示写得比按钮名字（title，读屏读它）长时给：联动组的名字是「联动组 A」，提示要讲同组的面板一起换品种。 */
+  hint?: string
   entries: readonly MenuEntry[]
+  /** 弹层里画别的内容而不是 entries（带搜索的工具菜单）：弹层容器不是菜单（role=presentation），role=menu 与名字由内容自己挂。 */
+  content?: ReactNode
   className?: string
 }) {
   const [open, setOpen] = useState(false)
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       {/* 悬停出提示（#720），菜单开着时不出 */}
-      <Tooltip label={title} disabled={open}>
-        <DropdownMenuTrigger className={`kc-tool${className ? ` ${className}` : ''}`} aria-label={title}>
+      <Tooltip label={hint ?? title} disabled={open}>
+        <DropdownMenuTrigger className={`k-tool${className ? ` ${className}` : ''}`} aria-label={title}>
           {label}
         </DropdownMenuTrigger>
       </Tooltip>
-      <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={title}>
-        <MenuEntries entries={entries} />
+      <DropdownMenuContent
+        side="bottom"
+        align="start"
+        sideOffset={2}
+        {...(content === undefined ? { 'aria-label': title } : { role: 'presentation' })}
+      >
+        {content ?? <MenuEntries entries={entries} />}
       </DropdownMenuContent>
     </DropdownMenu>
   )

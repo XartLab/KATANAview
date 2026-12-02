@@ -234,6 +234,14 @@ export const OPS = {
   // 本机服务存的历史（决策记录 0045，取代 0033 的块缓存与它的上限）：看占用、清空（只清本地仓库）。只给 ui：这是用户在设置里做的事，Agent 不碰。回 HistoryCacheStatus。
   'historyCache.get': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
   'historyCache.clear': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
+  // 强平常驻订阅（#1995）：界面把自选与工作区里的永续品种全量交给本机服务，服务常驻订阅它们的强平流并存档（面板关了也在攒）。
+  // 只给 ui；回 { watching }（实际订了几个，超过上限的被截掉）。
+  'derivatives.watch': {
+    kind: 'request',
+    capability: null,
+    roles: ['ui'],
+    params: z.object({ symbols: z.array(text(64)).max(500) }).strict(),
+  },
   'directory.get': { kind: 'request', capability: 'directory', params: z.object(sourceShape).strict() },
   'quotes.subscribe': {
     kind: 'stream',

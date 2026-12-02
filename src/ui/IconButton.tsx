@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Button, buttonVariants, cn } from '@katanaview/ui'
+import { Button, buttonVariants, cn } from '@katana-ui/react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { Tooltip } from './Tooltip'
 
-// 组件卡 Controls · 图标按钮。里面是 @katanaview/ui 的 Button（icon 变体，#1795）；外观照 OpenMarket asd-panel-close，在包里。
+// 组件卡 Controls · 图标按钮。里面是 @katana-ui/react 的 Button（icon 变体，#1795）；外观照 OpenMarket asd-panel-close，在包里。
 // 原来是 ui.css 里的 .k-icon-btn 皮肤。.k-icon-btn 留作钩子（面板里有按它调的规则）。悬停出 Tooltip（名字，给了 hotkey 再带快捷键，#720）；
 // title 给了就是提示里的字（比 label 多一句说明时用），不再落成原生 title。
 

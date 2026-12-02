@@ -2,15 +2,10 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import {
-  DATA_STANDARD_VERSION,
-  declares,
-  type DataSource,
-  type Directory,
-  parseInstrumentId,
-  type OhlcvSchemaName,
-  type RecordOf,
-} from '@katanaview/market/wire'
+import { DATA_STANDARD_VERSION, declares, type DataSource } from '@katanaview/market/wire/standard/source'
+import { type Directory } from '@katanaview/market/wire/source'
+import { parseInstrumentId } from '@katanaview/market/wire/standard/venue'
+import { type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'
 import { DEFAULT_SETTLE_MS, openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
 import { auditRow, failureOf, type RowIdentity } from './audit-row.ts'
 import { volumeCrossRow } from './cross-check.ts'

@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
 import { Trans, useLingui } from '@lingui/react/macro'
-import {
-  ENGINE_STOP_REASON_MAX,
-  type EngineBudgetState,
-  type EngineGuardMode,
-  type EngineOrderRejectRecord,
-  type EngineSnapshot,
-} from '@katanaview/market/wire'
+import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/engine'
@@ -21,11 +17,17 @@ import { PanelHostContext } from '../kit/host'
 import { ListTable } from '../kit/ListTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
 import { InstancesView } from './InstancesView'
+import { MonitorView } from './MonitorView'
+import { TaskRuns } from './TaskRuns'
 import {
   catalogRows,
+  engineIdle,
+  type EngineIdle,
   catalogStatusName,
   interventionActionName,
+  interventionOutcomeName,
   interventionSourceName,
   lastOrderAt,
   paramText,
@@ -72,10 +74,28 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   useDisplayZone()
   const light = describeEngine(state, now)
   const locked = useTradeLocked()
+  const hosted = useContext(PanelHostContext) !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
+  // 没有引擎的数据、也不是协议不匹配这类真故障：没启动引擎不是故障，头上只写一行灰字，不用警示色，也不摆停止钮（#2355，监控首屏）。
+  const idleKind = snapshot || light.led === 'danger' ? null : engineIdle(state)
+  const idle = idleKind !== null
+  // 四种「没有引擎」各写各的字（#2358 审查），不混成「引擎没在运行」一句；原始说明留在 title。
+  const idleText: Record<EngineIdle, string> = {
+    'service-down': t`本机服务没连上`,
+    'not-configured': t`本机服务没配外部引擎`,
+    'not-running': t`引擎没在运行`,
+    connecting: t`正在连引擎`,
+  }
+  const idleLabel = idleKind ? idleText[idleKind] : ''
+  const idleLink =
+    idleKind === 'not-running'
+      ? { href: ENGINE_START_URL, label: t`怎么启动` }
+      : idleKind === 'not-configured'
+        ? { href: ENGINE_CONFIG_URL, label: t`怎么配` }
+        : null
   const confirmStop = () => {
     setConfirming(false)
     void store.stop(reason)
@@ -84,11 +104,29 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   return (
     <div className="kc-run">
       <header className="kc-run-head">
-        <span className="kc-run-light">
-          <Led state={light.led} label={t`引擎：${light.text}`} />
-          <strong>{light.text}</strong>
-          <span className="kc-run-detail">{light.detail}</span>
-        </span>
+        {idleKind ? (
+          <span className="kc-run-light is-idle" title={light.detail}>
+            <Led state="off" label={t`引擎：${idleLabel}`} />
+            <span>
+              {idleLabel}
+              {idleLink && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <a href={idleLink.href} target="_blank" rel="noreferrer noopener">
+                    {idleLink.label}
+                  </a>
+                </>
+              )}
+            </span>
+          </span>
+        ) : (
+          <span className="kc-run-light">
+            <Led state={light.led} label={t`引擎：${light.text}`} />
+            <strong>{light.text}</strong>
+            <span className="kc-run-detail">{light.detail}</span>
+          </span>
+        )}
         {snapshot && (
           <span
             className={`kc-run-exec${snapshot.engine.exec === 'okx-live' ? ' is-live' : ''}`}
@@ -97,19 +135,24 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
             {execName(snapshot.engine.exec)}
           </span>
         )}
-        <Button
-          variant="danger"
-          size="sm"
-          disabled={!running || state.stop.status === 'pending'}
-          onClick={() => {
-            setReason('')
-            setConfirming(true)
-          }}
-        >
-          {state.stop.status === 'pending' ? t`正在停…` : t`停止引擎`}
-        </Button>
+        {running && (
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={state.stop.status === 'pending'}
+            onClick={() => {
+              setReason('')
+              setConfirming(true)
+            }}
+          >
+            {state.stop.status === 'pending' ? t`正在停…` : t`停止引擎`}
+          </Button>
+        )}
       </header>
       <StopLine state={state.stop} />
+      {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
+      {hosted && <MonitorView engineIdle={idleKind} />}
+      {hosted && <TaskRuns />}
       {snapshot && light.raw && (
         <details className="kc-run-details">
           <summary>{t`详情`}</summary>
@@ -126,8 +169,10 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
           rejects={state.view?.orderRejects ?? []}
           now={now}
         />
-      ) : (
-        <NoEngine store={store} off={state.view?.link === 'off'} raw={light.raw} />
+      ) : idle && hosted ? null : (
+        // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
+        // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
+        <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
       )}
       <ConsoleDialog
         open={confirming}
@@ -449,6 +494,19 @@ function InterventionsView({ snapshot }: { snapshot: EngineSnapshot }) {
             },
             { id: 'action', label: t`动作`, width: 110, text: (row) => interventionActionName(row.action) },
             { id: 'source', label: t`来源`, width: 100, text: (row) => interventionSourceName(row.source) },
+            // 结果（#1261）：失败的用失败色（token --signal-red），跟成功、已请求分开。原因是长短不定的自由文本、宽 320，
+            // 排在结果后面，窄面板里才不会把结果挤出可见区域。
+            {
+              id: 'outcome',
+              label: t`结果`,
+              width: 80,
+              text: (row) => interventionOutcomeName(row.outcome),
+              render: (row) => (
+                <span className={`kc-run-outcome${row.outcome === 'failed' ? ' is-failed' : ''}`}>
+                  {interventionOutcomeName(row.outcome)}
+                </span>
+              ),
+            },
             { id: 'reason', label: t`原因`, width: 320, text: (row) => row.reason },
           ]}
         />

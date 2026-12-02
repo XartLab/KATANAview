@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clientOrderIdOf } from '@katanaview/execution'
-import type { Account, Order, Trade } from '@katanaview/ledger'
-import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import type { Account, Intent, Order, Trade } from '@katanaview/ledger'
+import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire/trading'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { FAKE_CREDENTIALS } from '../dev/fake-okx-account.ts'
 import { startFakeOkx, type FakeOkx } from '../dev/fake-okx.ts'
@@ -27,7 +27,7 @@ afterEach(async () => {
   fake = live = abort = null
 })
 
-async function start(options: { hedge?: boolean; acctLv?: string } = {}) {
+async function start(options: { hedge?: boolean; acctLv?: string; sideLookupTimeoutMs?: number } = {}) {
   fake = await startFakeOkx()
   fake.account.setConfig({
     perm: 'read_only,trade',
@@ -37,7 +37,7 @@ async function start(options: { hedge?: boolean; acctLv?: string } = {}) {
   live = createLiveSources({
     rest: { baseUrl: fake.url, rateLimit: false },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
-    account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
+    account: { baseUrl: fake.url, wsUrl: fake.wsUrl, sideLookupTimeoutMs: options.sideLookupTimeoutMs },
     vault: createMemoryVault(),
     trading: (scope, venues) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'], venues }),
   })
@@ -47,6 +47,7 @@ async function start(options: { hedge?: boolean; acctLv?: string } = {}) {
     accounts: new Map<string, Account>(),
     trades: new Map<string, Trade>(),
     orders: new Map<string, Order>(),
+    intents: new Map<string, Intent>(),
   }
   let state: TradingState | null = null
   abort = new AbortController()
@@ -355,7 +356,7 @@ describe('止盈止损是一对 OCO（语义照 OKX 的 TP/SL，官方文档没�
       '入场单与两张出场单都撤了',
     )
 
-    // 市价成交后的一对：撤止盈，止损一起撤，交易所收到两个撤算法单请求
+    // 市价成交后的一对：撤止盈，止损一起撤；止盈止损是交易所里的同一项算法单（共用止盈那张的客户端号），所以只有一个撤算法单请求
     const filled = await t.send('order.place', {
       request: {
         account: t.accountId,
@@ -369,30 +370,118 @@ describe('止盈止损是一对 OCO（语义照 OKX 的 TP/SL，官方文档没�
     })
     const [, tp2, sl2] = (filled as { ids?: string[] }).ids!
     await until(() => t.trades().length === 1, '开仓成交')
-    expect((await t.send('order.cancel', { order: tp2 })).ok).toBe(true)
+    expect((await t.send('order.cancel', { order: sl2 })).ok).toBe(true)
     await until(
       () => [tp2, sl2].every((id) => t.orders().find((item) => item.id === id)?.state === 'canceled'),
       '一对止盈止损一起变已撤',
     )
-    expect(
-      posts(t.okx, '/api/v5/trade/cancel-algos')
-        .map((item) => (item.body as { algoClOrdId: string }[])[0].algoClOrdId)
-        .sort(),
-    ).toEqual([clientOrderIdOf(tp2), clientOrderIdOf(sl2)].sort())
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos').map((item) => item.body)).toEqual([
+      [{ instId: INST, algoClOrdId: clientOrderIdOf(tp2) }],
+    ])
   })
 
-  it('一张触发成交：对侧的子单在台账里作废，并去交易所撤对侧的算法单', async () => {
+  it('一张触发成交：对侧的子单在台账里作废；交易所那项触发后自己结束了，不再发撤算法单的请求', async () => {
     const t = await start()
     const placed = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })
     const [, tp, sl] = (placed as { ids?: string[] }).ids!
     await until(() => t.trades().length === 1, '开仓成交')
-    t.okx.account.triggerAlgo(clientOrderIdOf(sl))
-    await until(() => t.orders().find((item) => item.id === sl)?.state === 'filled', '止损成交')
-    await until(() => t.orders().find((item) => item.id === tp)?.state === 'canceled', '对侧止盈作废')
-    await until(() => posts(t.okx, '/api/v5/trade/cancel-algos').length >= 1, '去交易所撤对侧的算法单')
-    expect((posts(t.okx, '/api/v5/trade/cancel-algos')[0].body as { algoClOrdId: string }[])[0].algoClOrdId).toBe(
-      clientOrderIdOf(tp),
+    // 同一项里止盈止损共用止盈那张的客户端号；触发的是止损那一边
+    t.okx.account.triggerAlgo(clientOrderIdOf(tp), 'sl')
+    await until(
+      () => t.orders().find((item) => item.id === sl)?.state === 'filled',
+      '止损成交（认到止损那张，不是止盈）',
     )
+    await until(() => t.orders().find((item) => item.id === tp)?.state === 'canceled', '对侧止盈作废')
+    expect(t.trades()[1]).toMatchObject({ side: 'sell', qty: '0.02', price: '58000', orderId: sl })
+    expect(t.okx.account.positionSize(INST)).toBe('0')
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos')).toHaveLength(0)
+  })
+
+  it('触发的是止盈（交易所没有 actualSide）：成交价离止盈的触发价近，按成交价认到止盈那张，止损作废', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })
+    const [, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '开仓成交')
+    t.okx.account.triggerAlgo(clientOrderIdOf(tp), 'tp', { actualSide: false })
+    await until(() => t.orders().find((item) => item.id === tp)?.state === 'filled', '止盈成交')
+    await until(() => t.orders().find((item) => item.id === sl)?.state === 'canceled', '对侧止损作废')
+    expect(t.trades()[1]).toMatchObject({ side: 'sell', qty: '0.02', price: '65000', orderId: tp })
+  })
+})
+
+describe('保护单的数量跟成交量走，不跟原委托量走（#2332）', () => {
+  /** 限价 0.1（10 张）远离市价挂着，随单带止盈止损；返回入场单与两张子单的台账号、交易所里的委托号。 */
+  async function placeBracketed(t: Awaited<ReturnType<typeof start>>) {
+    const placed = await t.placeReady({ price: '50000', qty: '0.1', takeProfit: '65000', stopLoss: '48000' })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order')
+    const [entry, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(
+      () =>
+        t
+          .orders()
+          .find((item) => item.id === entry)
+          ?.exchangeOrderId?.startsWith('FO') === true,
+      '入场单认领',
+    )
+    return { entry, tp, sl, exchangeId: t.orders().find((item) => item.id === entry)!.exchangeOrderId! }
+  }
+  const qtyOf = (t: Awaited<ReturnType<typeof start>>, id: string) => t.orders().find((item) => item.id === id)?.qty
+
+  it('请求里止盈止损在同一项（tp+sl 一起），没有 sz', async () => {
+    const t = await start()
+    const { tp } = await placeBracketed(t)
+    const body = posts(t.okx, '/api/v5/trade/order')[0].body as { sz: string; attachAlgoOrds: unknown[] }
+    expect(body.sz).toBe('10')
+    expect(body.attachAlgoOrds).toEqual([
+      {
+        attachAlgoClOrdId: clientOrderIdOf(tp),
+        tpTriggerPx: '65000',
+        tpOrdPx: '-1',
+        slTriggerPx: '48000',
+        slOrdPx: '-1',
+      },
+    ])
+  })
+
+  it('委托 0.1、成交 0.04 后撤掉剩余：交易所里的保护数量、台账里两张子单的数量都是 0.04；触发后持仓归零，不反向开仓', async () => {
+    const t = await start()
+    const { entry, tp, sl, exchangeId } = await placeBracketed(t)
+    // 还一手没成交：子单还是预定的保护，数量留着原委托量
+    expect(qtyOf(t, tp)).toBe('0.1')
+    expect(qtyOf(t, sl)).toBe('0.1')
+
+    t.okx.account.fill(exchangeId, { tradeId: 'PART-1', px: '50000', sz: '4' })
+    t.okx.account.setPosition({ posId: 'P-BTC-USDT-SWAP-net', instId: INST, pos: '4', avgPx: '50000' })
+    await until(() => qtyOf(t, tp) === '0.04' && qtyOf(t, sl) === '0.04', '成交 0.04：两张子单的数量跟到 0.04')
+
+    expect((await t.send('order.cancel', { order: entry })).ok).toBe(true)
+    await until(() => t.orders().find((item) => item.id === entry)?.state === 'canceled', '剩余的撤掉了')
+    // 撤剩余以后：入场单成交 0.04、已撤；保护单还在，数量仍是 0.04（不是 0.1）
+    expect(t.orders().find((item) => item.id === entry)).toMatchObject({ filledQty: '0.04', state: 'canceled' })
+    expect(t.orders().find((item) => item.id === tp)).toMatchObject({ state: 'working', qty: '0.04' })
+    expect(t.orders().find((item) => item.id === sl)).toMatchObject({ state: 'working', qty: '0.04' })
+    // 交易所那边：这一项算法单保护的就是已成交的 4 张，与持仓一样
+    expect(t.okx.account.algoSize(clientOrderIdOf(tp))).toBe('4')
+    expect(t.okx.account.positionSize(INST)).toBe('4')
+
+    // 止损触发：平掉 4 张，持仓归零（不是平掉以后再反向开 6 张），止损子单成交、止盈作废
+    t.okx.account.triggerAlgo(clientOrderIdOf(tp), 'sl')
+    await until(() => t.orders().find((item) => item.id === sl)?.state === 'filled', '止损成交')
+    await until(() => t.orders().find((item) => item.id === tp)?.state === 'canceled', '止盈作废')
+    expect(t.okx.account.positionSize(INST)).toBe('0')
+    expect(t.orders().find((item) => item.id === sl)).toMatchObject({ qty: '0.04', filledQty: '0.04' })
+    expect(t.trades().at(-1)).toMatchObject({ side: 'sell', qty: '0.04', price: '48000', orderId: sl })
+  })
+
+  it('入场单继续成交：保护单的数量跟着涨，成交满就是原委托量', async () => {
+    const t = await start()
+    const { tp, sl, exchangeId } = await placeBracketed(t)
+    t.okx.account.fill(exchangeId, { tradeId: 'PART-1', px: '50000', sz: '4' })
+    await until(() => qtyOf(t, tp) === '0.04', '成交 0.04')
+    t.okx.account.fill(exchangeId, { tradeId: 'PART-2', px: '50000', sz: '6' })
+    await until(() => qtyOf(t, tp) === '0.1' && qtyOf(t, sl) === '0.1', '成交满 0.1：子单的数量也是 0.1')
+    expect(t.okx.account.algoSize(clientOrderIdOf(tp))).toBe('10')
   })
 })
 
@@ -405,7 +494,7 @@ describe('D：随单挂止盈止损（attachAlgoOrds）进台账', () => {
     const body = posts(t.okx, '/api/v5/trade/order')[0].body as { attachAlgoOrds: Record<string, string>[] }
     const stopId = (placed as { ids?: string[] }).ids?.[1]
     expect(body.attachAlgoOrds).toEqual([
-      { attachAlgoClOrdId: clientOrderIdOf(stopId!), sz: '2', slTriggerPx: '58000', slOrdPx: '-1' },
+      { attachAlgoClOrdId: clientOrderIdOf(stopId!), slTriggerPx: '58000', slOrdPx: '-1' },
     ])
     // 台账里：入场单 + 一张止损子单（只发了一个下单请求，止损没有单独 submit）
     expect(posts(t.okx, '/api/v5/trade/order')).toHaveLength(1)
@@ -434,8 +523,281 @@ describe('D：随单挂止盈止损（attachAlgoOrds）进台账', () => {
     t.okx.account.triggerAlgo(clientOrderIdOf(stopId))
     await until(() => t.orders().find((item) => item.id === stopId)?.state === 'filled', '止损子单成交')
     await until(() => t.trades().length === 2, '止损成交写进台账')
+    // 只有止损的括号单：入场单 + 一张止损子单，触发后还是这两张，没有多出第三张
     expect(t.orders()).toHaveLength(2)
     expect(t.trades()[1]).toMatchObject({ side: 'sell', qty: '0.02', orderId: stopId })
+  })
+})
+
+describe('保护单的结束与认腿（#2332 复审）', () => {
+  type Rig = Awaited<ReturnType<typeof start>>
+  /** 市价开多 0.02（2 张），带止盈 65000 与止损 58000；成交后返回两张子单与它们共用的算法单号（止盈那张的客户端号）。 */
+  async function placeProtected(t: Rig) {
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })
+    const [, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '开仓成交')
+    return { tp, sl, algo: clientOrderIdOf(tp) }
+  }
+  const stateOf = (t: Rig, id: string) => t.orders().find((item) => item.id === id)?.state
+
+  it('交易所侧撤掉了这一项（orders-algo 频道推 canceled）：两张子单都变已撤，不再发撤算法单的请求', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    t.okx.account.cancelAlgo(algo)
+    await until(() => stateOf(t, tp) === 'canceled' && stateOf(t, sl) === 'canceled', '止盈止损两张都变已撤')
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos')).toHaveLength(0)
+  })
+
+  it('交易所侧这一项没下成（order_failed）：两张子单都变被拒', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    t.okx.account.failAlgo(algo)
+    await until(() => stateOf(t, tp) === 'rejected' && stateOf(t, sl) === 'rejected', '止盈止损两张都变被拒')
+  })
+
+  it('认触发的是哪一边先看 actualSide，不看成交价：止盈触发、成交价离止损的触发价更近，仍认到止盈', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    t.okx.account.triggerAlgo(algo, 'tp', { fillPx: '58100' })
+    await until(() => stateOf(t, tp) === 'filled', '止盈成交')
+    await until(() => stateOf(t, sl) === 'canceled', '对侧止损作废')
+    expect(t.trades()[1]).toMatchObject({ side: 'sell', qty: '0.02', price: '58100', orderId: tp })
+  })
+
+  it('推送里的 actualSide 先到：直接用，不发 order-algo 查询（#2341）', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    t.okx.account.triggerAlgo(algo, 'tp', { fillPx: '58100' })
+    await until(() => stateOf(t, tp) === 'filled', '止盈成交')
+    await until(() => stateOf(t, sl) === 'canceled', '对侧止损作废')
+    expect(t.okx.account.algoQueries()).toEqual([])
+  })
+
+  it('orders 先到、orders-algo 后到：先查 order-algo 拿 actualSide，认到真正触发的那一边，不按价格抢着认（#2341）', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    // 触发的是止盈，成交价 58100 离止损的触发价 58000 更近：按价格认会认到止损，而台账不许事后改已结束的委托
+    t.okx.account.triggerAlgo(algo, 'tp', { ordersFirst: true, fillPx: '58100' })
+    await until(() => stateOf(t, tp) === 'filled', '止盈成交（查到 actualSide 是 tp）')
+    await until(() => stateOf(t, sl) === 'canceled', '对侧止损作废')
+    expect(t.trades()[1]).toMatchObject({ side: 'sell', qty: '0.02', price: '58100', orderId: tp })
+    expect(t.okx.account.algoQueries()).toEqual([{ algoClOrdId: algo }])
+  })
+
+  it('orders 先到、查 order-algo 失败：退回按成交价认，并留一条日志写明原因（#2341）', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const t = await start()
+      const { tp, sl, algo } = await placeProtected(t)
+      t.okx.account.failAlgoQueries(true)
+      // 分步推送：先只推挂出来的委托（没有价格，认不了腿），查询失败；再推成交（带价格），再查一次仍失败，才按价格认
+      const exchangeId = t.okx.account.triggerAlgo(algo, 'sl', { ordersFirst: true, algoPush: false, fill: false })
+      await until(() => t.okx.account.algoQueries().length === 1, '第一条回报：查询发出去（失败）')
+      t.okx.account.fill(exchangeId, { tradeId: 'TRIG-1', px: '58000', sz: '2' })
+      await until(() => stateOf(t, sl) === 'filled', '止损成交（按价认到止损）')
+      await until(() => stateOf(t, tp) === 'canceled', '对侧止盈作废')
+      expect(t.trades()[1]).toMatchObject({ price: '58000', orderId: sl })
+      // 失败不缓存：第二条要认腿的回报（带价格）再查一次，仍失败才按价格认；认到以后不再查
+      expect(t.okx.account.algoQueries()).toHaveLength(2)
+      const lines = logged.mock.calls.map((call) => call.map(String).join(' '))
+      expect(lines.some((line) => line.includes('查 order-algo') && line.includes('失败'))).toBe(true)
+      expect(lines.some((line) => line.includes('带着成交价') && line.includes('按成交价认'))).toBe(true)
+    } finally {
+      logged.mockRestore()
+    }
+  })
+
+  it('orders 先到、同一张触发单分几笔成交：order-algo 只查一次，几笔成交都跟这个结论走（#2341）', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    const exchangeId = t.okx.account.triggerAlgo(algo, 'sl', { ordersFirst: true, fill: false })
+    // 两笔成交几乎同时到，第二笔的价格离止盈更近：不能因此改认
+    t.okx.account.fill(exchangeId, { tradeId: 'TRIG-1', px: '58500', sz: '1' })
+    t.okx.account.fill(exchangeId, { tradeId: 'TRIG-2', px: '64000', sz: '1' })
+    await until(() => t.trades().length === 3, '两笔触发成交写进台账')
+    expect(
+      t
+        .trades()
+        .slice(1)
+        .map((trade) => trade.orderId),
+    ).toEqual([sl, sl])
+    await until(() => stateOf(t, sl) === 'filled', '止损成交满')
+    await until(() => stateOf(t, tp) === 'canceled', '对侧止盈作废')
+    expect(t.okx.account.algoQueries()).toHaveLength(1)
+  })
+
+  it('查 order-algo 挂住：只扣住这一个号的触发单回报，别的委托的成交照常写进台账；查询回来后再补上（#2341）', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    const release = t.okx.account.holdAlgoQueries()
+    t.okx.account.triggerAlgo(algo, 'tp', { ordersFirst: true, algoPush: false, fillPx: '58100' })
+    await until(() => t.okx.account.algoQueries().length === 1, '查询发出去了，挂着没回话')
+    // 别的委托（交易所 App 下的单）的成交：不在被扣的那个号里，不许等这次查询
+    t.okx.account.placeOrder({ ordId: 'EXT-1', instId: INST, side: 'buy', ordType: 'market', sz: '1' })
+    t.okx.account.fill('EXT-1', { tradeId: 'EXT-T1', px: '60500', sz: '1' })
+    await until(() => t.trades().some((trade) => trade.price === '60500'), '别的委托的成交先写进台账（查询还挂着）')
+    // 触发单的回报还扣着：止盈止损都没动
+    expect(stateOf(t, tp)).toBe('working')
+    expect(stateOf(t, sl)).toBe('working')
+    release()
+    await until(() => stateOf(t, tp) === 'filled', '查询回来：止盈成交')
+    await until(() => stateOf(t, sl) === 'canceled', '对侧止损作废')
+    expect(t.trades().find((trade) => trade.price === '58100')).toMatchObject({ orderId: tp })
+  })
+
+  it('查 order-algo 超时：这个号退回按成交价认，日志里写明是超时（ECONNABORTED），不一直挂着（#2344）', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let release = () => {}
+    try {
+      // 只缩这一次查询的超时（别的 REST 仍是通用的 15 秒）：查询被假 OKX 挂住、不回话，超时一到就按失败处理。
+      // 结果不取决于机器快慢：超时多久到都是同一个结论，所以不会因为 CI 慢而偶发
+      const t = await start({ sideLookupTimeoutMs: 100 })
+      const { tp, sl, algo } = await placeProtected(t)
+      release = t.okx.account.holdAlgoQueries()
+      t.okx.account.triggerAlgo(algo, 'sl', { ordersFirst: true, algoPush: false })
+      await until(() => stateOf(t, sl) === 'filled', '超时以后按成交价认到止损')
+      await until(() => stateOf(t, tp) === 'canceled', '对侧止盈作废')
+      // 超时的查询不缓存：每条要认腿的回报再查一次，所以不止一次，但查的都是这个号
+      const queries = t.okx.account.algoQueries()
+      expect(queries.length).toBeGreaterThanOrEqual(1)
+      expect(queries.every((query) => query.algoClOrdId === algo)).toBe(true)
+      const lines = logged.mock.calls.map((call) => call.map(String).join(' '))
+      // 超时的原文：区别于交易所回错误码的失败（那种没有 ECONNABORTED）
+      expect(
+        lines.some((line) => line.includes('查 order-algo') && line.includes('失败') && line.includes('ECONNABORTED')),
+      ).toBe(true)
+      expect(lines.some((line) => line.includes('按成交价认'))).toBe(true)
+    } finally {
+      release()
+      logged.mockRestore()
+    }
+  })
+
+  it('第一次查失败、触发单的第一条回报又没有价格：不缓存失败，下一条回报再查，认到真正触发的那一边（#2341）', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    t.okx.account.failAlgoQueries(true)
+    // 触发出来的是市价单：第一条回报（挂出，没成交）没有价格可认，查询又失败，先不写
+    const exchangeId = t.okx.account.triggerAlgo(algo, 'tp', { ordersFirst: true, algoPush: false, fill: false })
+    await until(() => t.okx.account.algoQueries().length === 1, '第一次查询（失败）')
+    expect(stateOf(t, tp)).toBe('working')
+    t.okx.account.failAlgoQueries(false)
+    // 成交价 58100 离止损的触发价更近：只按价格认会认到止损，台账又不许事后改
+    t.okx.account.fill(exchangeId, { tradeId: 'TRIG-1', px: '58100', sz: '2' })
+    await until(() => stateOf(t, tp) === 'filled', '第二条回报再查，认到止盈')
+    await until(() => stateOf(t, sl) === 'canceled', '对侧止损作废')
+    expect(t.trades()[1]).toMatchObject({ price: '58100', orderId: tp })
+    expect(t.okx.account.algoQueries()).toHaveLength(2)
+  })
+
+  it('断线期间触发、orders-algo 的推送也丢了：重连后的快照写进台账前也查 order-algo，认到真正触发的那一边（#2341）', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    t.okx.dropSockets()
+    // 连接断着的时候止盈触发了（成交价离止损更近），什么推送都没收到
+    t.okx.account.triggerAlgo(algo, 'tp', { push: false, fillPx: '58100' })
+    await until(() => stateOf(t, tp) === 'filled', '重连后的快照里认到止盈')
+    await until(() => stateOf(t, sl) === 'canceled', '对侧止损作废')
+    // 快照里触发单的成交客户端号是空的（REST 成交没有 algoClOrdId），靠委托回填才挂得上止盈那张子单
+    expect(t.trades()[1]).toMatchObject({ price: '58100', orderId: tp })
+    expect(t.okx.account.algoQueries()).toHaveLength(1)
+  })
+
+  it('推送里没有 actualSide：退回按成交价就近认', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    t.okx.account.triggerAlgo(algo, 'sl', { actualSide: false })
+    await until(() => stateOf(t, sl) === 'filled', '止损成交（按价认到止损）')
+    await until(() => stateOf(t, tp) === 'canceled', '对侧止盈作废')
+    expect(t.trades()[1]).toMatchObject({ side: 'sell', qty: '0.02', price: '58000', orderId: sl })
+  })
+
+  it('同一张触发单分几笔成交：每个交易所委托号只认一次腿，后面的成交不因价格跑到对面而改认', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    // 没有 actualSide：第一笔按价认到止损（58500 离 58000 近），第二笔 64000 离止盈近，但仍跟第一笔的结论
+    const exchangeId = t.okx.account.triggerAlgo(algo, 'sl', { actualSide: false, fill: false })
+    t.okx.account.fill(exchangeId, { tradeId: 'TRIG-1', px: '58500', sz: '1' })
+    await until(() => t.trades().length === 2, '第一笔触发成交写进台账')
+    t.okx.account.fill(exchangeId, { tradeId: 'TRIG-2', px: '64000', sz: '1' })
+    await until(() => t.trades().length === 3, '第二笔触发成交写进台账')
+    expect(
+      t
+        .trades()
+        .slice(1)
+        .map((trade) => trade.orderId),
+    ).toEqual([sl, sl])
+    await until(() => stateOf(t, sl) === 'filled', '止损成交满')
+    await until(() => stateOf(t, tp) === 'canceled', '对侧止盈作废')
+  })
+
+  it('触发出来的单零成交就结束、推送也没有 actualSide（认不出是哪一边）：整组子单一起收掉', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    const exchangeId = t.okx.account.triggerAlgo(algo, 'tp', { actualSide: false, fill: false })
+    t.okx.account.cancel(exchangeId)
+    await until(() => stateOf(t, tp) === 'canceled' && stateOf(t, sl) === 'canceled', '两张子单都收掉')
+  })
+
+  it('触发出来的单零成交就结束、认得出是止盈：止盈收掉，止损也一起收掉（这一项已经用掉）', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    const exchangeId = t.okx.account.triggerAlgo(algo, 'tp', { fill: false })
+    t.okx.account.cancel(exchangeId)
+    await until(() => stateOf(t, tp) === 'canceled' && stateOf(t, sl) === 'canceled', '两张子单都收掉')
+  })
+
+  it('一张子单只成交了一部分（触发出来的单还在成交）：对侧收掉，成交中的这张不收；撤它发的撤算法单请求用止盈那张的号', async () => {
+    const t = await start()
+    const { tp, sl, algo } = await placeProtected(t)
+    const exchangeId = t.okx.account.triggerAlgo(algo, 'sl', { fill: false })
+    t.okx.account.fill(exchangeId, { tradeId: 'TRIG-1', px: '58000', sz: '1' })
+    await until(() => stateOf(t, sl) === 'partial', '止损成交了一部分')
+    await until(() => stateOf(t, tp) === 'canceled', '对侧止盈收掉')
+    expect(stateOf(t, sl)).toBe('partial')
+    // 止盈已经结束、只剩止损这张还没结束：撤算法单的请求还是用止盈那张的客户端号（那一项的号）
+    await t.send('order.cancel', { order: sl })
+    await received(t.okx, '/api/v5/trade/cancel-algos')
+    expect((posts(t.okx, '/api/v5/trade/cancel-algos')[0].body as { algoClOrdId: string }[])[0].algoClOrdId).toBe(algo)
+  })
+
+  it('现货卖出入场的买方向子单：数量不被触发出来的单的 sz（可能是计价币数量）覆盖，只看成交量', async () => {
+    const t = await start()
+    t.okx.account.setBalance('BTC', '1')
+    await until(
+      () =>
+        [...t.records.accounts.values()].some((item) =>
+          item.venue?.balances?.items.some((balance) => balance.ccy === 'BTC' && balance.available === '1'),
+        ),
+      '台账里有 BTC 余额',
+    )
+    const placed = await t.placeReady({
+      instrument: 'BTCUSDT.OKX',
+      side: 'sell',
+      price: '80000',
+      qty: '0.002',
+      takeProfit: '50000',
+      stopLoss: '90000',
+    })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order')
+    const [entry, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(
+      () =>
+        t
+          .orders()
+          .find((item) => item.id === entry)
+          ?.exchangeOrderId?.startsWith('FO') === true,
+      '入场单认领',
+    )
+    const entryId = t.orders().find((item) => item.id === entry)!.exchangeOrderId!
+    t.okx.account.fill(entryId, { tradeId: 'PART-1', px: '80000', sz: '0.001' })
+    await until(() => t.orders().find((item) => item.id === tp)?.qty === '0.001', '成交 0.001：子单的数量跟到 0.001')
+    // 止盈触发：买回 0.001 BTC，市价买的委托 sz 写的是计价币数量 50（USDT）
+    t.okx.account.triggerAlgo(clientOrderIdOf(tp), 'tp', { orderSz: '50', fillPx: '50000' })
+    await until(() => t.orders().find((item) => item.id === tp)?.filledQty === '0.001', '止盈成交 0.001')
+    expect(t.orders().find((item) => item.id === tp)?.qty).toBe('0.001')
+    expect(t.orders().find((item) => item.id === sl)?.state).toBe('canceled')
   })
 })
 
@@ -621,5 +983,68 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
       await fake?.close()
       fake = live = abort = null
     }
+  })
+})
+
+describe('订单追踪要的记录（#1992）：假 OKX 下', () => {
+  it('限价单：意图（人、最新价到达价）挂在单上，过程是发出、确认、改单、撤销；被锁拦下的单记一条被拒的意图', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000' })
+    expect(placed.ok).toBe(true)
+    await until(() => t.orders().some((order) => order.exchangeOrderId?.startsWith('FO')), '委托号认领')
+    await t.send('order.amend', { order: placed.id, patch: { price: '49000' } })
+    await until(() => t.orders()[0].price === '49000', '改单推送写进台账')
+    await t.send('order.cancel', { order: placed.id })
+    await until(() => t.orders()[0].state === 'canceled', '撤销推送写进台账')
+    const order = t.orders()[0]
+    expect(order.events?.map((event) => event.kind)).toEqual(['sent', 'ack', 'amended', 'canceled'])
+    const intent = t.records.intents.get(order.intentId!)!
+    expect(intent).toMatchObject({ by: 'human', verdict: 'allowed' })
+    // 到达价取场所的行情快照；这条测试里还没推过 tickers，也没有新的标记价，所以没记（滑点不可计算）
+    expect(intent.arrival).toBeNull()
+
+    await t.send('lock.set', { locked: true })
+    const blocked = await t.place({ price: '50000' })
+    expect(blocked).toMatchObject({ ok: false, code: 'locked' })
+    await until(() => [...t.records.intents.values()].some((item) => item.verdict === 'rejected'), '被拒的意图推送')
+    expect([...t.records.intents.values()].find((item) => item.verdict === 'rejected')).toMatchObject({
+      rulesHit: ['locked'],
+      reason: { id: 'execution.lock.reduceOnlyIncreases' },
+    })
+    expect(t.orders()).toHaveLength(1)
+    // 带止损的市价开仓（下单面板的写法）被锁拦下也记
+    const withStop = await t.place({ type: 'market', qty: '0.02', stopLoss: '58000' })
+    expect(withStop).toMatchObject({ ok: false, code: 'locked' })
+    await until(
+      () => [...t.records.intents.values()].filter((item) => item.verdict === 'rejected').length === 2,
+      '第二条被拒的意图',
+    )
+  })
+
+  it('到达价照实记来源：tickers 有买一卖一取中间价，只有最新成交取最新成交价；断线后作废（不拿标记价冒充）', async () => {
+    const t = await start()
+    await t.placeReady({ price: '50000' }) // 第一张单触发订 tickers 与标记价
+    await until(
+      () => t.okx.subscriptions.some((item) => item.channel === 'tickers' && item.op === 'subscribe'),
+      '订了 tickers',
+    )
+    /** 下一张限价单的到达价；推送是异步进场所缓存的，所以下单重试到来源变成想要的（最多几十次）。 */
+    const arrivalUntil = async (source: string, price: number) => {
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        const placed = await t.place({ price: String(price + attempt) })
+        expect(placed.ok).toBe(true)
+        await until(() => t.orders().some((order) => order.id === placed.id && order.intentId), '委托带意图')
+        const arrival = t.records.intents.get(t.orders().find((order) => order.id === placed.id)!.intentId!)!.arrival
+        if (arrival?.source === source) return arrival
+        await new Promise((resolve) => setTimeout(resolve, 25))
+      }
+      throw new Error(`到达价来源一直不是 ${source}`)
+    }
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last: '50010', bidPx: '50000', askPx: '50020' }] })
+    const mid = await arrivalUntil('mid', 40000)
+    expect(mid).toMatchObject({ source: 'mid', bid: '50000', ask: '50020', last: null, mark: null })
+    expect(mid.dataTime).toBeGreaterThan(0)
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last: '50011', bidPx: '', askPx: '' }] })
+    expect(await arrivalUntil('last', 41000)).toMatchObject({ source: 'last', last: '50011', bid: null, mark: null })
   })
 })

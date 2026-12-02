@@ -1,169 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SimClock } from './sim-feed'
-import { SIM_INSTRUMENTS } from './sim-market'
 import { isTradingDay, previousTradingDay } from '../rules'
-import { cnLadderRows, cnSentimentRow } from '../cn-pools-derived'
+import { cnLadderRows, cnSentimentRow, type CnMarket, type CnPools } from '../cn-pools-derived'
+import { querySimCnBoards } from './cn-boards'
+import { at, simPoolRows } from './cn-pool-rows'
+import { querySimCnSnapshot, simCnIndexRows } from './cn-snapshot'
+import { cnThemeMatrixRows, cnThemeRows, themeMatrixDays } from '../cn-themes'
 import { CN_DERIVED } from '../wire/cn/derived'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
-import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
+import { CN_THEME_MATRIX, CN_THEMES } from '../wire/cn/themes'
+import { describeDataset, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
 // 模拟 A 股的涨停四池（#627）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/pools.ts），前端的 A 股看板与浏览器测试拿它当夹具：模拟 A 股品种各放进一个池，
 // 价格是品种的基准价，涨跌幅是它那一板的涨跌停幅度，连板数随交易日变（1 到 3 循环），同一天取两次逐项相等。
-// 连板梯队与市场情绪（#631）用同一组纯函数从这四个模拟池算，不另造数。涨停原因（#447）给涨停池里的两只各写一个模拟原因。
+// 连板梯队与市场情绪（#631）用同一组纯函数从这四个模拟池算，不另造数。情绪分另外五个维度要的全市场行情只有当天的（跟真实源一样）：
+// 问的是今天，就拿模拟的快照、指数、板块行情一起算出六维与总分；问往日只有投机一维。涨停原因（#447）给涨停池里的两只各写一个模拟原因；题材热点（cn.themes）用这两行原因跑 cnThemeRows。
 // 取不到的情形照真实源：日子还没到、09:25 之前的今天回 not_ready，不是交易日回 non_trading_day。
 
-const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
 const PROVIDER = 'sim'
 
+const SIM_DEFINITIONS = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_THEMES, CN_THEME_MATRIX]
+
 /** 能力声明里的四项。 */
 export const simCnPoolSpecs = (): DatasetSpec[] =>
-  [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].map((definition) =>
+  SIM_DEFINITIONS.map((definition) =>
     describeDataset(definition, {
       refresh: { kind: 'interval', seconds: 60 },
       origin: { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' },
     }),
   )
 
-export const isSimCnPool = (dataset: string): boolean =>
-  [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].some((definition) => definition.id === dataset)
-
-const byCode = (code: string) => SIM_INSTRUMENTS.find((instrument) => instrument.code === code)!
-
-/** 那天北京时间 hh:mm 的毫秒 epoch。 */
-const at = (date: string, hh: number, mm: number) => Date.parse(`${date}T00:00:00Z`) - BEIJING + (hh * 60 + mm) * 60_000
-
-/** 上一个交易日。 */
-function previousDay(date: string): string {
-  let time = Date.parse(`${date}T00:00:00Z`)
-  do time -= DAY
-  while (!isTradingDay(new Date(time).toISOString().slice(0, 10), 'cn'))
-  return new Date(time).toISOString().slice(0, 10)
-}
-
-/** 模拟的行业：两只票一个行业，联动板块（#444）的测试要能点出一个题材。 */
-const INDUSTRY: Readonly<Record<string, string>> = {
-  '605990': 'Robotics',
-  '309790': 'Semiconductors',
-  '689990': 'Robotics',
-  '004997': 'Semiconductors',
-}
-
-function common(code: string, changePercent: number): DatasetRow {
-  const instrument = byCode(code)
-  const price = instrument.sim.price
-  return {
-    symbol: instrument.ref,
-    name: instrument.name ?? instrument.code,
-    price,
-    changePercent,
-    amount: Math.round(price * instrument.sim.volume * 240),
-    floatMarketCap: Math.round(price * 1e9),
-    marketCap: Math.round(price * 2e9),
-    turnoverRate: 3.5,
-    industry: INDUSTRY[code] ?? null,
-  }
-}
-
-/** 涨停原因的公共列（同花顺的口径：没有行业与市值）。 */
-function reason(code: string, changePercent: number): DatasetRow {
-  const instrument = byCode(code)
-  return {
-    symbol: instrument.ref,
-    name: instrument.name ?? instrument.code,
-    price: instrument.sim.price,
-    changePercent,
-    turnoverRate: 3.5,
-    sealSuccessRate: 80,
-  }
-}
-
-function rows(dataset: string, date: string): DatasetRow[] {
-  const streak = 1 + (Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 3)
-  switch (dataset) {
-    case 'cn.limitUp':
-      return [
-        {
-          ...common('605990', 10),
-          streak,
-          firstSealedAt: at(date, 9, 30),
-          lastSealedAt: at(date, 10, 15),
-          sealAmount: 3e8,
-          breaks: 1,
-          statDays: streak,
-          statCount: streak,
-        },
-        {
-          ...common('309790', 20),
-          streak: 1,
-          firstSealedAt: at(date, 9, 25),
-          lastSealedAt: at(date, 9, 25),
-          sealAmount: 8e7,
-          breaks: 0,
-          statDays: 1,
-          statCount: 1,
-        },
-      ]
-    case 'cn.broken':
-      return [
-        {
-          ...common('689990', 12.5),
-          limitPrice: Math.round(byCode('689990').sim.price * 1.2 * 100) / 100,
-          firstSealedAt: at(date, 10, 0),
-          breaks: 3,
-          amplitude: 15.2,
-          speed: -0.8,
-        },
-      ]
-    case 'cn.limitDown':
-      return [{ ...common('004997', -5), streak: 2, lastSealedAt: at(date, 14, 5), sealAmount: 3e6, opens: 0 }]
-    case 'cn.prevLimitUp': {
-      // 昨天涨停的：沪主板（连板数大于 1 时，今天接着封）、科创板（今天炸板）、北交所（今天没涨停）。
-      const prev = (code: string, changePercent: number, prevStreak: number, limit: number): DatasetRow => ({
-        ...common(code, changePercent),
-        limitPrice: Math.round(byCode(code).sim.price * limit * 100) / 100,
-        prevStreak,
-        prevSealedAt: at(previousDay(date), 14, 30),
-        amplitude: 8,
-        speed: 0.2,
-        statDays: prevStreak,
-        statCount: prevStreak,
-      })
-      return [
-        ...(streak > 1 ? [prev('605990', 10, streak - 1, 1.1)] : []),
-        prev('689990', 12.5, 1, 1.2),
-        prev('920999', 8, 1, 1.3),
-      ]
-    }
-    case 'cn.limitUpReasons':
-      return [
-        {
-          ...reason('605990', 10),
-          reasons: 'Simulated theme A+Simulated theme B',
-          boardType: 'turnover',
-          streakLabel: `${streak}/${streak}`,
-          firstSealedAt: at(date, 9, 30),
-          lastSealedAt: at(date, 10, 15),
-          opens: 1,
-          sealAmount: 3e8,
-        },
-        {
-          ...reason('309790', 20),
-          reasons: 'Simulated theme A',
-          boardType: 'one-price',
-          streakLabel: 'first',
-          firstSealedAt: at(date, 9, 25),
-          lastSealedAt: at(date, 9, 25),
-          opens: null,
-          sealAmount: 8e7,
-        },
-      ]
-    default:
-      return []
-  }
-}
+export const isSimCnPool = (dataset: string): boolean => SIM_DEFINITIONS.some((definition) => definition.id === dataset)
 
 /**
  * 模拟源的交易日核对（龙虎榜的模拟也用），照服务的 tradeDate：不写是最近一个有数据的交易日（今天是交易日且过了 09:25 是今天，否则是上一个交易日）；
@@ -181,13 +51,58 @@ export function simTradeDate(now: number, requested: string | undefined): string
   return date
 }
 
+/** 梯队的题材（#2463）：模拟涨停原因表里每只票的第一条原因。 */
+function simThemes(date: string): Map<string, string> {
+  return new Map(
+    simPoolRows('cn.limitUpReasons', date).flatMap((row): [string, string][] =>
+      typeof row.reasons === 'string' && row.reasons
+        ? [[String(row.symbol), row.reasons.split(/[+,]/)[0]!.trim()]]
+        : [],
+    ),
+  )
+}
+
+/** 梯队的涨停原因全文：模拟涨停原因表的 reasons 原样。 */
+function simReasons(date: string): Map<string, string> {
+  return new Map(
+    simPoolRows('cn.limitUpReasons', date).flatMap((row): [string, string][] =>
+      typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
+    ),
+  )
+}
+
+/**
+ * 梯队的分时小图（#2463）：每只票 24 个点的涨跌幅走势，由代码的字符定死的锯齿，最后一点落在这只票今天的涨跌幅上（封住的收在涨停、炸板的冲高回落）。
+ * 故意留的形状：昨日涨停里今天没接上的最后一只没有分时（null），界面那一格要写「—」。
+ */
+function simSparks(pools: CnPools) {
+  const sparks = new Map<string, number[]>()
+  const all = [...pools.limitUp, ...pools.broken, ...pools.limitDown, ...pools.prevLimitUp]
+  const skip = pools.prevLimitUp.at(-1)?.symbol
+  for (const row of all) {
+    const symbol = String(row.symbol)
+    if (symbol === skip || sparks.has(symbol)) continue
+    const end = typeof row.changePercent === 'number' ? row.changePercent : 0
+    let seed = 0
+    for (let index = 0; index < symbol.length; index++) seed += symbol.charCodeAt(index)
+    const peakAt = 6 + (seed % 10)
+    const points = Array.from({ length: 24 }, (_, index) => {
+      const ramp = index <= peakAt ? index / peakAt : 1
+      const wobble = (((seed * (index + 3)) % 7) - 3) * 0.15
+      return Math.round((end * ramp + (index === 23 ? 0 : wobble)) * 100) / 100
+    })
+    sparks.set(symbol, points)
+  }
+  return sparks
+}
+
 /** 取一个模拟池；参数不对抛 invalid_request。 */
 export async function querySimCnPool(
   clock: Pick<SimClock, 'now'>,
   dataset: string,
   params: Record<string, unknown>,
 ): Promise<DatasetTable> {
-  const definition = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].find((item) => item.id === dataset)
+  const definition = SIM_DEFINITIONS.find((item) => item.id === dataset)
   if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = definition.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
@@ -195,16 +110,30 @@ export async function querySimCnPool(
   const date = simTradeDate(now, (parsed.data as { date?: string }).date)
   const asOf = Math.min(now, at(date, 15, 0))
   const pools = {
-    limitUp: rows('cn.limitUp', date),
-    broken: rows('cn.broken', date),
-    limitDown: rows('cn.limitDown', date),
-    prevLimitUp: rows('cn.prevLimitUp', date),
+    limitUp: simPoolRows('cn.limitUp', date),
+    broken: simPoolRows('cn.broken', date),
+    limitDown: simPoolRows('cn.limitDown', date),
+    prevLimitUp: simPoolRows('cn.prevLimitUp', date),
   }
+  const today = new Date(now + BEIJING).toISOString().slice(0, 10)
+  const market: CnMarket | undefined =
+    dataset === 'cn.sentiment' && date === today
+      ? {
+          snapshot: (await querySimCnSnapshot(clock, {})).rows,
+          indices: simCnIndexRows(now),
+          concepts: (await querySimCnBoards(clock, 'cn.boards', { type: 'concept' })).rows,
+          industries: (await querySimCnBoards(clock, 'cn.boards', { type: 'industry' })).rows,
+        }
+      : undefined
   const table =
     dataset === 'cn.ladder'
-      ? cnLadderRows(pools)
+      ? cnLadderRows(pools, { themes: simThemes(date), reasons: simReasons(date), sparks: simSparks(pools) })
       : dataset === 'cn.sentiment'
-        ? [cnSentimentRow(date, pools)]
-        : rows(dataset, date)
+        ? [cnSentimentRow(date, pools, { market })]
+        : dataset === 'cn.themes'
+          ? cnThemeRows(simPoolRows('cn.limitUpReasons', date))
+          : dataset === 'cn.themeMatrix'
+            ? cnThemeMatrixRows(themeMatrixDays(date).map((day) => simPoolRows('cn.limitUpReasons', day)))
+            : simPoolRows(dataset, date)
   return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows: table }
 }

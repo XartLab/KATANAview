@@ -1,0 +1,162 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/inbox/BriefBlock.tsx
+msgctxt "原因之间的分隔符"
+msgid "；"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "（没有标题）"
+msgstr "(Untitled)"
+
+#. placeholder {0}: resolved.hidden.length
+#: src/panels/inbox/BriefBlock.tsx
+msgid "{0} 句没显示"
+msgstr "{0} sentences not shown"
+
+#. placeholder {0}: item.text
+#. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(sep)
+#: src/panels/inbox/BriefBlock.tsx
+msgid "{0}：{1}"
+msgstr "{0}: {1}"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "A 股异动"
+msgstr "A-share alerts"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "下载 .md"
+msgstr "Download .md"
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "下载稿的 .md"
+msgstr "Download brief .md"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "价格告警"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "全部"
+msgstr "All"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "全部标为已读"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "回到会话"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "复制 Markdown"
+msgstr "Copy Markdown"
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "复制稿的 Markdown"
+msgstr "Copy brief Markdown"
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "已接受"
+msgstr "Accepted"
+
+#. placeholder {0}: STATES[placed]
+#: src/panels/inbox/BriefBlock.tsx
+msgid "已放进看板（{0}）：到那一格里接受、改或退回"
+msgstr ""
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "已被替换"
+msgstr ""
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "已退回"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "引用的文件"
+msgstr "Referenced files"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "按来源筛选"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+#: src/panels/inbox/spec.tsx
+msgid "收件箱"
+msgstr "Inbox"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+msgstr ""
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "放进看板"
+msgstr ""
+
+#: src/panels/inbox/inbox-view.ts
+msgid "无人值守任务"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "更多"
+msgstr "More"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "未读"
+msgstr ""
+
+#. placeholder {0}: inbox.page.unreadCount
+#: src/panels/inbox/InboxBody.tsx
+msgid "未读 {0}"
+msgstr ""
+
+#: src/panels/inbox/inbox-view.ts
+msgid "本机服务"
+msgstr "Local service"
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "正在按引用取数…"
+msgstr "Fetching the cited data…"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "正在读收件箱"
+msgstr "Reading the inbox"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "没有连上本机服务"
+msgstr "Not connected to the local service"
+
+#. placeholder {0}: doc.tradeDate
+#: src/panels/inbox/BriefBlock.tsx
+msgid "稿 · {0}"
+msgstr "Brief · {0}"
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "草稿"
+msgstr ""
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "要验证的条件"
+msgstr ""
+
+#. placeholder {0}: formatDateTime(inbox.updatedAt)
+#: src/panels/inbox/InboxBody.tsx
+msgid "读不到本机服务。列表停在 {0}"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "还没有新消息"
+msgstr "No new messages yet"
+
+#. placeholder {0}: state.problems.map((problem) => renderProblem(problem, i18n)).join(sep)
+#: src/panels/inbox/BriefBlock.tsx
+msgid "这份稿的格式认不出：{0}"
+msgstr "This brief's format is not recognised: {0}"
