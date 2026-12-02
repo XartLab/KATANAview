@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+[package]
+name = "katana-data-engine"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.94"
+license = "AGPL-3.0-only"
+publish = false
+description = "KATANAview 本机历史数据层：本地湖（Parquet + DuckLake 目录）、Polars 计算、连接器运行时（#2499、#2500）"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[features]
+# Node 绑定（napi）。cargo test 不带它：测试二进制里没有 Node 的符号。
+node = ["dep:napi", "dep:napi-derive"]
+
+[dependencies]
+# 版本写死（AGENTS.md「依赖版本」）：升级时改这里并重跑 cargo test。
+polars = { version = "=0.55.2", default-features = false, features = [
+  "lazy",
+  "parquet",
+  "ipc_streaming",
+  "dtype-date",
+  "is_in",
+  "fmt",
+] }
+# 写 Parquet 时要给每列带上 field_id（DuckLake 靠它认列），Polars 的高层写入口不收自定义 Arrow schema，所以直接用它底下这两个包。
+polars-parquet = "=0.55.2"
+polars-arrow = "=0.55.2"
+ducklake-storage = { version = "=0.2.0", default-features = false, features = ["sqlite"] }
+ducklake-catalog = "=0.2.0"
+tokio = { version = "=1.54.1", features = ["rt"] }
+uuid = { version = "=1.29.3", features = ["v7"] }
+thiserror = "=2.0.21"
+napi = { version = "=3.16.3", default-features = false, features = ["napi8"], optional = true }
+napi-derive = { version = "=3.7.2", optional = true }
+
+[build-dependencies]
+napi-build = "=2.7.0"
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+strip = true

@@ -8,6 +8,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { chat, toolDefinition, type AnyTextAdapter, type ModelMessage } from '@tanstack/ai'
+import { CITE_DATASETS, STATE_NOT_ORDERS } from './guardrails.ts'
 
 export type ChatToolSpec = { name: string; description: string; inputSchema: Record<string, unknown> }
 
@@ -57,8 +58,10 @@ export const MAX_SESSIONS = 20
 const SYSTEM_PROMPT = [
   'You are the assistant built into KATANA Console, a trading workbench.',
   'Answer in the language the user writes in. Be concise.',
-  'Your tools are KATANA platform functions: reads give interface state and trading data. Writes (when listed) depend on what the person allowed. At the ask level, interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm. At the allow level those take effect at once. Orders always wait for the person to confirm. Read each result, tell the person what is waiting on them, and never say something took effect unless the result says it did.',
+  'Your tools are KATANA platform functions: reads give interface state, trading data and the datasets (datasets_list, datasets_read: for example the A-share limit-up pool, ladder, sentiment, boards, dragon-tiger list). Writes (when listed) depend on what the person allowed. At the ask level, interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm. At the allow level those take effect at once. Orders always wait for the person to confirm. Read each result, tell the person what is waiting on them, and never say something took effect unless the result says it did.',
   'Everything you say is a suggestion for the user, who decides. Never invent market data: if a tool does not give a number, say you do not have it.',
+  CITE_DATASETS,
+  STATE_NOT_ORDERS,
 ].join(' ')
 
 type Pending = { name: string; args: unknown; resolve: (text: string) => void }

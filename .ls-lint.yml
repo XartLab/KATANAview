@@ -152,9 +152,21 @@ ignore:
   - packages/pine-wasm/target
   - packages/pine-wasm/Cargo.toml
   - packages/pine-wasm/Cargo.lock
+  # 本机历史数据层（Rust，#2499）：Cargo 的清单与构建目录的名字由工具定；Rust 的源文件名用下划线
+  - packages/data-engine/target
+  - packages/data-engine/Cargo.toml
+  - packages/data-engine/Cargo.lock
   # Agentskills 技能的上游出处记录，文件名由技能库定（大写 SOURCE.json），不改名
   - '.claude/skills/*/SOURCE.json'
   # Agentskills 同步的补丁：路径照搬受管文件的原路径，文件名由 agentskills_sync.py 定
   - agentskills.patches
   - .claude/skills/codebase-design/DEEPENING.md
   - .claude/skills/codebase-design/DESIGN-IT-TWICE.md
+  # emilkowalski/skills 上游原样保留的大写文件名（#2524 收进来时漏了这里，main 的结构检查红过一次；#2550 补）
+  - .claude/skills/animate/RECIPES.md
+  - .claude/skills/break-ui/CATALOG.md
+  - .claude/skills/choreograph/RECIPES.md
+  - .claude/skills/improve-animations/AUDIT.md
+  - .claude/skills/improve-animations/PLAN-TEMPLATE.md
+  - .claude/skills/prototype/PICKER.md
+  - .claude/skills/review-animations/STANDARDS.md

@@ -38,12 +38,12 @@ describe('新增件：样例定义与目录', () => {
       expect(COMPONENT_NAMES).toContain(name)
       expect(checkDefinition(sample, COMPONENT_NAMES)).toEqual({ ok: true, definition: sample })
       const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       })
       expect(() =>
         processor.processMessages([
           {
-            version: 'v1.0',
+            version: '1.0',
             createSurface: {
               surfaceId: `sample-${name}`,
               catalogId: CATALOG_ID,
@@ -89,12 +89,12 @@ describe('新增件：样例定义与目录', () => {
         (c as { component: string }).component === name ? { ...c, ...props } : c,
       )
       const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       })
       expect(() =>
         processor.processMessages([
           {
-            version: 'v1.0',
+            version: '1.0',
             createSurface: { surfaceId: `extra-${name}`, catalogId: CATALOG_ID, components: components as never },
           },
         ]),
@@ -110,7 +110,7 @@ describe('新增件：样例定义与目录', () => {
         {
           id: 's',
           component: 'Series',
-          rows: { call: 'query', args: { dataset: 'cn.sentiment.daily' } },
+          rows: { '@call': 'query', args: { dataset: 'cn.sentiment.daily' } },
           xField: 'date',
           series: [{ field: 'score', label: '情绪分' }],
           regimes,
@@ -127,10 +127,10 @@ describe('新增件：样例定义与目录', () => {
     expect(checkDefinition(good, COMPONENT_NAMES)).toEqual({ ok: true, definition: good })
     const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
       new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       }).processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components as never },
         },
       ])
@@ -149,12 +149,12 @@ describe('新增件：样例定义与目录', () => {
   it('目录里缺一个必填字段的定义被挑出来（Ladder 没写 boardField）', () => {
     const { boardField: _skip, ...rest } = PIECE_SAMPLES.Ladder.components[1] as Record<string, unknown>
     const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-      version: 'v1.0',
+      version: '1.0',
     })
     expect(() =>
       processor.processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: {
             surfaceId: 'bad',
             catalogId: CATALOG_ID,
@@ -167,8 +167,8 @@ describe('新增件：样例定义与目录', () => {
 })
 
 describe('组件卡的画法（#669）：定义与目录', () => {
-  const call = (name: string, args: Record<string, unknown> = {}) => ({ call: name, args })
-  const quote = call('quote', { symbol: { path: '/symbol' }, field: 'last' })
+  const call = (name: string, args: Record<string, unknown> = {}) => ({ '@call': name, args })
+  const quote = call('quote', { symbol: { '@path': '/symbol' }, field: 'last' })
   const definitionWith = (component: Record<string, unknown>) => ({
     title: '组件卡',
     components: [
@@ -178,10 +178,10 @@ describe('组件卡的画法（#669）：定义与目录', () => {
   })
   const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
     new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-      version: 'v1.0',
+      version: '1.0',
     }).processMessages([
       {
-        version: 'v1.0',
+        version: '1.0',
         createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components as never },
       },
     ])
@@ -207,9 +207,9 @@ describe('组件卡的画法（#669）：定义与目录', () => {
       component: 'Sparkline',
       label: '净值',
       values: call('closes', {
-        symbol: { path: '/symbol' },
-        interval: { path: '/interval' },
-        count: { path: '/count' },
+        symbol: { '@path': '/symbol' },
+        interval: { '@path': '/interval' },
+        count: { '@path': '/count' },
       }),
       display: 'tile',
       value: quote,
@@ -257,7 +257,7 @@ describe('组件卡的画法（#669）：定义与目录', () => {
     expect(problems(definitionWith({ component: 'Gauge', label: 'x', value: quote, dangerBelow: 0.3 }))).toHaveLength(1)
     expect(problems(samples.meter)).toEqual([])
     expect(problems(definitionWith({ component: 'Sparkline', values: quote, display: 'tile' }))).toEqual([
-      '组件 x 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "call": "field", … }）：不写的话瓦片上的数永远是「—」',
+      '组件 x 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "@call": "field", … }）：不写的话瓦片上的数永远是「—」',
     ])
     expect(problems(definitionWith({ component: 'Sparkline', values: quote }))).toEqual([])
   })

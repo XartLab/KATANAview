@@ -63,8 +63,32 @@ const tradingName = () => t({ message: '交易', context: '工作区模板名' }
 const templateName = (id: string, boardName: string): string => (id === 'cn-overview' ? t`A 股复盘` : boardName)
 
 // 看板模板的工作区里就放这一个面板，进联动组 A（用户 2026-11-11 定：一个面板里的组件网格，不是七个面板各带一套头）。
+// 带「万能格」的看板（#2468）：左边看板，右边上面主图、下面品种详情，三个面板同一联动组——点看板里任何一行，图与详情一起换。
+// 版式照「个股盯盘」（右列主图在上、详情在下）；看板占七成是 1600 宽下估的（池子明细十几列要宽），没有逐格实测。
+// 哪些看板带：要一路点到个股、又没有整屏宽报头的那几份（寻龙看盘、龙虎榜、选股分析）。带「市场状态」报头条的看板（涨停复盘、板块涨跌、
+// A 股复盘、短线盯盘……）先不带：报头是按整屏宽排的一行，挤到七成宽会折成两行、上一行被裁（2026-11-30 在 1760 宽下看到），等报头能自己换行再加。
+const WITH_DETAILS: ReadonlySet<string> = new Set(['cn-xunlong', 'cn-dragon-tiger-desk', 'cn-screen'])
 const board = (id: string): WorkspaceSpec => {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
+  if (WITH_DETAILS.has(id))
+    return {
+      name: found ? templateName(id, found.name) : undefined,
+      layout: {
+        split: 'row',
+        ratio: 0.7,
+        children: [
+          { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+          {
+            split: 'column',
+            ratio: 0.5,
+            children: [
+              { panels: [{ kind: 'chart', group: 'A' }] },
+              { panels: [{ kind: 'symbolDetails', group: 'A' }] },
+            ],
+          },
+        ],
+      },
+    }
   return {
     name: found ? templateName(id, found.name) : undefined,
     layout: { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
@@ -208,7 +232,6 @@ const review = (): WorkspaceSpec => ({
 /**
  * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
  * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
-
  * 监控（#2355）只管首屏、不管新标签：加密与跨市场的新标签保持原来的空白，见下面的 FIRST_SCREEN_TEMPLATE。
  * 没写的市场仍是空白新标签；交易布局留在模板菜单里（trading-desk）。
  * 市场范围里没有「美股」（MarketScope 只有美国期货）：等有了再把它加在这里，不拿美国期货顶。

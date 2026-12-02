@@ -94,6 +94,34 @@ function useDataset(dataset: string, enabled: boolean) {
     : { status: 'ready' as const, rows: loaded.rows }
 }
 
+/** 一只票今天的涨停原因（cn.limitUpReasons 里它那一行）：几天几板、首封时刻、原因（题材用「+」连）。 */
+export type CnLimitUpReason = { reasons: string | null; streakLabel: string | null; firstSealedAt: number | null }
+export type CnLimitUpInfo =
+  | { status: 'off' | 'loading' }
+  | { status: 'unavailable'; reason: string }
+  /** row 是 null：表取到了，这只票不在里面（今天没有涨停）。 */
+  | { status: 'ready'; row: CnLimitUpReason | null }
+
+/** 品种详情的「涨停与题材」（#2468）：跟自选共用同一份取数（同一个数据集一个刷新间隔只取一次）。 */
+export function useCnLimitUpInfo(symbol: string, enabled: boolean): CnLimitUpInfo {
+  const table = useDataset('cn.limitUpReasons', enabled)
+  return useMemo((): CnLimitUpInfo => {
+    if (table.status !== 'ready') return table
+    const row = table.rows.find((item) => item.symbol === symbol)
+    if (!row) return { status: 'ready', row: null }
+    const text = (value: unknown) => (typeof value === 'string' && value ? value : null)
+    return {
+      status: 'ready',
+      row: {
+        reasons: text(row.reasons),
+        streakLabel: text(row.streakLabel),
+        firstSealedAt:
+          typeof row.firstSealedAt === 'number' && Number.isFinite(row.firstSealedAt) ? row.firstSealedAt : null,
+      },
+    }
+  }, [table, symbol])
+}
+
 export function useCnColumns(needs: CnNeeds): CnData {
   const snapshot = useDataset('cn.snapshot', needs.snapshot)
   const limitUp = useDataset('cn.limitUp', needs.limitUp)

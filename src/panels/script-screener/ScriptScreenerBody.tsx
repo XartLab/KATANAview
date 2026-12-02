@@ -234,6 +234,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
             menu={menu}
             extrasFirst
             onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.symbol })}
+            collapseColumns={false}
           />
           {failed.length > 0 && (
             <p className="kc-sscan-note">

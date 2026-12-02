@@ -2811,14 +2811,8 @@ msgid "最新"
 msgstr "最新"
 
 #: src/panels/chart/price-scale.ts
-#: src/panels/chart/spec.tsx
 msgid "最新价"
 msgstr "最新价"
-
-#: src/panels/chart/ChartPrice.tsx
-msgctxt "tooltip"
-msgid "最新价（图上最后一根的收盘）与 24 小时涨跌"
-msgstr "最新价（图上最后一根的收盘）与 24 小时涨跌"
 
 #: src/panels/chart/style-appearance.ts
 msgid "最新价数字"
@@ -5213,6 +5207,11 @@ msgstr "左"
 #: src/panels/chart/drawings.ts
 msgid "drawing.marker-price-left.title"
 msgstr "左侧价格签"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图；都收起：一直只留图。收起后画线工具从标题栏的「绘制对象」进。"
+msgstr "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图；都收起：一直只留图。收起后画线工具从标题栏的「绘制对象」进。"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -11128,6 +11127,10 @@ msgctxt "tooltip"
 msgid "输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。"
 msgstr "输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。"
 
+#: src/panels/chart/spec.tsx
+msgid "边栏"
+msgstr "边栏"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -11425,6 +11428,14 @@ msgstr "遍历 SMI 震荡器 SMIO"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gaps.input.partial"
 msgstr "部分回补"
+
+#: src/panels/chart/spec.tsx
+msgid "都收起"
+msgstr "都收起"
+
+#: src/panels/chart/spec.tsx
+msgid "都显示"
+msgstr "都显示"
 
 #: src/panels/chart/spec.tsx
 msgid "配色"

@@ -657,6 +657,10 @@ msgstr "Board layout"
 msgid "看板的布局读不出来"
 msgstr "Cannot read the board layout"
 
+#: src/panels/analysis/BoardPages.tsx
+msgid "看板的页"
+msgstr "Board pages"
+
 #: src/panels/analysis/BoardBody.tsx
 msgid "看板里还没有组件"
 msgstr "No components on this board yet"
@@ -845,6 +849,10 @@ msgstr "Select an instrument to see \"{0}\""
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "选择品种"
 msgstr "Select instrument"
+
+#: src/panels/analysis/BoardLibrary.tsx
+msgid "通用"
+msgstr "General"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"

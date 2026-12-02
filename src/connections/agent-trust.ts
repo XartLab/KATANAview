@@ -35,6 +35,8 @@ export const DATASET_TRUST = {
   // 龙虎榜的上榜原因是交易所公布的上榜类别（如「日涨幅偏离值达7%」），席位是营业部名称，都是交易所披露的数据，不是第三方写的评论。
   'cn.dragonTiger': { trust: 'platform', name: msg`龙虎榜` },
   'cn.dragonTigerSeats': { trust: 'platform', name: msg`龙虎榜席位` },
+  'cn.dragonTigerDay': { trust: 'platform', name: msg`龙虎榜全日席位` },
+  'cn.dragonTigerStocks': { trust: 'platform', name: msg`龙虎榜上榜个股` },
   // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
   'cn.boards': { trust: 'platform', name: msg`板块` },

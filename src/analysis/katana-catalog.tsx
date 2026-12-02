@@ -31,6 +31,7 @@ import {
   CELL_CHANNELS,
   CELL_ITEMS,
   filterRows,
+  RULE_TONES,
   tableData,
   type CellPick,
   type TableData,
@@ -83,6 +84,7 @@ import { StackView } from './views/StackView'
 import { TableLoading } from './views/TableLoading'
 import { DataTable, daySections } from './adapters/DataTable'
 import { TextView } from './views/TextView'
+import { createCnComponents } from './cn-catalog'
 
 // 分析组件的目录 katana（决策记录 0011）：渲染端只认这里的组件与函数。组件用我们的 UI 件画；
 // 不放图片、链接、网页、iframe，没有下单动作。同一份目录也生成给 Agent 看的说明（describe 是写给它的）。
@@ -95,7 +97,7 @@ export const CATALOG_ID = 'katanaview/analysis/v0'
 const format = z
   .enum(VALUE_FORMATS)
   .describe(
-    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分、datetime 月-日 时:分（跨天的时刻）',
+    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M；取的是 A 股 cn.* 数据集的表时写成万 / 亿）、cnAmount A 股金额（1.23亿、4,567万，A 股的金额与读数用它）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分、datetime 月-日 时:分（跨天的时刻）',
   )
 
 const ColumnApi = {
@@ -182,7 +184,7 @@ const HeadlineApi = {
   schema: z
     .object({
       parts: DynamicValueSchema.describe(
-        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|compact|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
+        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|compact|cnAmount|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
       ),
       cite: CITE.optional(),
     })
@@ -220,7 +222,7 @@ const ColumnSchema = z
       .enum(CELL_ITEMS)
       .optional()
       .describe(
-        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）',
+        '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）、seats 龙虎榜席位一排；spark 行里的迷你线（数字数组的 JSON 文字）；symbol 品种圆标加名称（值是名称）',
       ),
     tones: z
       .record(z.enum(BADGE_TONES))
@@ -231,6 +233,25 @@ const ColumnSchema = z
     unitKey: z.string().optional().describe('数后接这一行哪个字段当单位（4.3 接 % 写成 4.3%）'),
     toneVs: z.string().optional().describe('跟这一行哪个字段比：大涨色、小跌色（公布值比预期）'),
     channel: z.enum(CELL_CHANNELS).optional().describe('点这一格把值写进联动通道（题材列写 sector）'),
+    nameKey: z.string().optional().describe('board 列：用哪个字段的名字认 ST'),
+    codeKey: z.string().optional().describe('symbol 列：代码的字段，默认 symbol'),
+    pin: z.boolean().optional().describe('窄了也尽量留着：收列时排在其余列前面'),
+    rules: z
+      .array(
+        z
+          .object({
+            gt: z.number().optional().describe('大于'),
+            gte: z.number().optional().describe('大于等于'),
+            lt: z.number().optional().describe('小于'),
+            lte: z.number().optional().describe('小于等于'),
+            tone: z.enum(RULE_TONES).describe('色调（不收色值）'),
+            fill: z.boolean().optional().describe('整格铺底色'),
+          })
+          .strict(),
+      )
+      .max(6)
+      .optional()
+      .describe('规则上色：第一条满足的生效，如 { "gte": 1e8, "tone": "up" }'),
   })
   .strict()
 
@@ -254,10 +275,10 @@ const tableProps = {
   empty: DynamicStringSchema.optional().describe('没有行时表身写的话'),
   filterField: z.string().optional().describe('按哪个字段筛（配 FilterPills 用）'),
   filterValues: DynamicStringListSchema.optional().describe(
-    '只留 filterField 的值在这里面的行；绑到 FilterPills 写的那个路径（如 { "path": "/status" }），空的不筛',
+    '只留 filterField 的值在这里面的行；绑到 FilterPills 写的那个路径（如 { "@path": "/status" }），空的不筛',
   ),
   matchField: z.string().optional().describe('另一道筛：只留这个字段等于 matchValue 的行（如行业 = 联动组选的板块）'),
-  matchValue: DynamicStringSchema.optional().describe('matchField 要等于的值；绑 { "path": "/sector" }，空串不筛'),
+  matchValue: DynamicStringSchema.optional().describe('matchField 要等于的值；绑 { "@path": "/sector" }，空串不筛'),
   matchEmpty: DynamicStringSchema.optional().describe(
     '按 matchValue 筛完一行不剩时表身写的话（比如板块不是行业、筛不到）',
   ),
@@ -297,7 +318,7 @@ const FilterPillsApi = {
     .object({
       label: z.string().describe('这一排药丸筛的是什么（读屏用）'),
       value: DynamicStringListSchema.describe(
-        '选中的值：绑到数据模型的一个路径（{ "path": "/status" }），别的组件按它筛',
+        '选中的值：绑到数据模型的一个路径（{ "@path": "/status" }），别的组件按它筛',
       ),
       options: z
         .array(z.object({ label: z.string(), value: z.string() }).strict())
@@ -306,6 +327,7 @@ const FilterPillsApi = {
       rows: DynamicValueSchema.optional().describe('从数据里取药丸：一列对象或 query 的结果，配 field'),
       field: z.string().optional().describe('rows 的哪个字段：每个不同的值一个药丸，按出现次数从多到少'),
       multiple: z.boolean().optional().describe('多选；默认单选，再点一下选中的就回到全部'),
+      counts: DynamicValueSchema.optional().describe('药丸上的命中数：取第一行，键是 options 的 value'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -594,7 +616,7 @@ const PlotApi = {
       // 整个对象按动态值解析（A2UI 不展开 record 里的函数调用）：{ 规格里的 data.name: 平台函数的调用 }。
       data: DynamicValueSchema.describe('规格里的 data.name → 平台函数的输出（stats、query、transform、closes）'),
       params: DynamicValueSchema.optional().describe(
-        '写 { "path": "/params" }：输入控件的值进图，规格里 params 同名的参数跟着变',
+        '写 { "@path": "/params" }：输入控件的值进图，规格里 params 同名的参数跟着变',
       ),
       label: DynamicStringSchema.optional().describe('给读屏用的图名'),
     })
@@ -607,7 +629,7 @@ const NumberInputApi = {
     .object({
       label: DynamicStringSchema.describe('名字，写清单位'),
       value: DynamicNumberSchema.describe(
-        '绑到 { "path": "/params/名字" }；默认值写在 dataModel.params 里。函数参数、transform 表达式（按名字用）、Plot 的 params 都读它',
+        '绑到 { "@path": "/params/名字" }；默认值写在 dataModel.params 里。函数参数、transform 表达式（按名字用）、Plot 的 params 都读它',
       ),
       min: z.number().optional(),
       max: z.number().optional(),
@@ -623,7 +645,7 @@ const SelectApi = {
     .object({
       label: DynamicStringSchema.describe('名字'),
       value: DynamicStringSchema.describe(
-        '绑到 { "path": "/params/名字" }；默认值（options 里某一项的 value）写在 dataModel.params 里',
+        '绑到 { "@path": "/params/名字" }；默认值（options 里某一项的 value）写在 dataModel.params 里',
       ),
       options: z
         .array(z.object({ value: z.string().max(64), label: z.string().max(64) }).strict())
@@ -703,7 +725,7 @@ const DateRangeApi = {
   name: 'DateRange',
   schema: z
     .object({
-      value: DynamicValueSchema.describe('绑 { "path": "/params/名字" }；值 { "start", "end" }（YYYY-MM-DD）'),
+      value: DynamicValueSchema.describe('绑 { "@path": "/params/名字" }；值 { "start", "end" }（YYYY-MM-DD）'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -810,6 +832,13 @@ function children(list: unknown, build: (id: string, basePath?: string) => React
   })
 }
 
+/** 药丸配上命中数（#2463）：counts 是一行对象，键是药丸的 value；不是数的不写（取不到不当成 0）。已经带了数的药丸（pillsFrom 数出来的）不动。 */
+const pillCounts = <P extends { value: string; count?: number }>(pills: readonly P[], counts: Row | undefined): P[] =>
+  pills.map((pill) => {
+    const count = counts?.[pill.value]
+    return typeof count === 'number' && Number.isFinite(count) && pill.count === undefined ? { ...pill, count } : pill
+  })
+
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 
@@ -880,6 +909,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       ? (row: TableRow) => {
           const value = row[field]
           if (typeof value === 'string' && value) env.link(channel, value)
+        }
+      : undefined
+  /** 联动的是品种时，行上有品种编号：行菜单的加自选、新建提醒、复制代码用它。 */
+  const symbolOf = (field: string | undefined, channel: LinkChannel = 'symbol') =>
+    field && channel === 'symbol'
+      ? (row: TableRow) => {
+          const value = row[field]
+          return typeof value === 'string' && value ? value : undefined
         }
       : undefined
   const linkLabel = (i18n: I18n, field: string | undefined, channel: LinkChannel = 'symbol') =>
@@ -957,8 +994,11 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             stale={data.stale}
             exchangeZone={data.exchangeZone}
+            cn={data.cn}
             onRow={linkTo(link, props.linkAs)}
             rowLabel={linkLabel(i18n, link, props.linkAs)}
+            symbolOf={symbolOf(link, props.linkAs)}
+            actions={env.rowActions}
             pick={pick}
           />
         </TableLoading>
@@ -982,8 +1022,11 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           mutedLabel={props.mutedLabel}
           reason={data.reason}
           exchangeZone={data.exchangeZone}
+          cn={data.cn}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
+          symbolOf={symbolOf(link, props.linkAs)}
+          actions={env.rowActions}
           pick={pick}
         />
       )
@@ -991,7 +1034,10 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     createComponentImplementation(FilterPillsApi, ({ props }) => (
       <ChipGroup
         label={props.label}
-        items={props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : [])}
+        items={pillCounts(
+          props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : []),
+          props.counts === undefined ? undefined : tableData(props.counts).rows[0],
+        )}
         value={strings(props.value)}
         selection={props.multiple ? 'multiple' : 'single'}
         onValueChange={(value) => {
@@ -1211,6 +1257,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           groups={props.groups ?? []}
           limit={props.limit}
           reason={data.reason}
+          cn={data.cn}
           onRow={linkTo(props.link, props.linkAs)}
         />
       )
@@ -1306,7 +1353,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       ) : (
         <TimelineStrip
           events={events}
-          session={props.session}
+          session={props.session as readonly (readonly [number, number])[] | undefined}
           label={props.label}
           onPick={
             link
@@ -1362,6 +1409,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         />
       )
     }),
+    // A 股的四个件（MarketPulse、ThemeCards、LimitTimeline、Sentiment，#2194）：登记与实现在 cn-catalog.tsx。
+    ...createCnComponents(env),
   ]
-  return new Catalog(CATALOG_ID, 'v1.0', components, createFunctions(env))
+  return new Catalog(CATALOG_ID, '1.0', components, createFunctions(env))
 }
