@@ -8,9 +8,9 @@ import { createService, type Service } from '../server.ts'
 import { createScope } from '../sources.ts'
 import { request } from 'node:http'
 import { goodHeaders, send } from '../test-support.ts'
-import { alignBenchmark, ashareBarLimits, routeResearch } from './route.ts'
 import type { DailyArchive } from './market-data.ts'
-import { createScriptRunner } from './script-runner.ts'
+import { alignBenchmark, ashareBarLimits, routeResearch } from './route.ts'
+import { COMPILE_TIMEOUT, createScriptRunner } from './script-runner.ts'
 
 // 研究工作流的 HTTP 接口（#1993）：回测在 Worker 线程里跑脚本、交给回放撮合成交；扫描按品种自己取 K 线，交回最后两根的输出。
 // 跑的是真的编译器与真的 Worker 线程（同一份 @katanaview/script），不是替身。
@@ -99,8 +99,12 @@ const row = (index: number, open: number, close: number) => [
   100,
 ]
 
+// 前两条跑真的 AssemblyScript 编译器（每条新起一个 Worker 线程再编译）：空闲机器上 1 到 1.3 秒，CI 上同机还跑着别的任务时 5.3 秒
+// （main 25925ee1 的两条红：Test timed out in 5000ms）。编译本身的预算是 COMPILE_TIMEOUT，用例不该比服务自己的编译预算先超时。
+const compiles = { timeout: COMPILE_TIMEOUT }
+
 describe('研究工作流的接口', () => {
-  it('回测：意图在下一根开盘成交，交回交易、成交与权益', async () => {
+  it('回测：意图在下一根开盘成交，交回交易、成交与权益', compiles, async () => {
     const { post } = await start()
     const bars = [row(0, 10, 10), row(1, 10, 13), row(2, 13, 14), row(3, 15, 11), row(4, 11, 10), row(5, 9, 9)]
     const reply = await post('/research/backtest', {
@@ -120,7 +124,7 @@ describe('研究工作流的接口', () => {
     expect(reply.body.equity).toEqual([1000, 1000, 1001, 998, 998, 998])
   })
 
-  it('扫描：按品种取 K 线，交回最后两根每个输出槽的值；认不得的数据源那一行写原因', async () => {
+  it('扫描：按品种取 K 线，交回最后两根每个输出槽的值；认不得的数据源那一行写原因', compiles, async () => {
     const { post, scope } = await start()
     const reply = await post('/research/scan', {
       source: CROSS,

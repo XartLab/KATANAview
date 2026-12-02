@@ -27,7 +27,7 @@ export function LadderBoard({ levels, onPick }: { levels: readonly LadderLevel[]
     <LimitLadder
       levels={levels}
       labels={labels}
-      onSelect={onPick}
+      onSelect={onPick ? (item) => onPick(item.code) : undefined}
       rowActions={
         onPick
           ? (item) => symbolMenu({ openChart: { label: t`联动到这一行`, onSelect: () => onPick(item.code) } })

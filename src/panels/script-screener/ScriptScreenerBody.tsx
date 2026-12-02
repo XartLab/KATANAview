@@ -532,6 +532,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
             onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.symbol })}
             exportName={t`脚本扫描`}
             onExport={(csv, name) => downloadText(csv, `${name}.csv`)}
+            collapseColumns={false}
           />
           {gapped > 0 && (
             <p className="kc-sscan-note">

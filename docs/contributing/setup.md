@@ -64,3 +64,16 @@ pnpm 默认（11 起）不跑依赖的安装脚本，要在 `pnpm-workspace.yaml
 
 dependency-cruiser 用 TypeScript 的编译器接口分出 `import type`，TypeScript 7 没有这套接口；`pnpm-workspace.yaml` 的
 `packageExtensions` 只给它配一份 TypeScript 6，项目自己的 `tsc` 仍是 7（#281）。dependency-cruiser 支持 TypeScript 7 后删掉那段。
+
+## 品种徽标（自托管）
+
+表格、自选、品种详情里的品种圆标走 KatanaUI 的 `@katana-ui/logos`：加密币的图随包带（web3icons）；股票的徽标是商标，不进仓库，
+要自己下到 `public/logos/`（已在 `.gitignore` 里）：
+
+```
+pnpm logos:sync --list market.csv
+```
+
+`market.csv` 的表头是 `symbol,venue,name,domain`（`venue` 写 ISO MIC，如 `XSHG`、`XSHE`、`BJSE`）。默认只用免费来源（公司官网的图标、Wikidata），
+要接 Logo.dev 这类带 key 的服务加 `--config`，写法见 `node_modules/@katana-ui/logos/README.md`。目录里有 `manifest.json` 应用才去读它；
+没下过或取不到的品种画名称首字的字母圆标。不用别的平台的私有 CDN（如 TradingView 的徽标文件）。

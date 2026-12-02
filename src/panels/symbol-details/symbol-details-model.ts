@@ -46,6 +46,25 @@ export function volumeVersusAverage(bars: readonly Bar[]): VolumeBar | null {
   return { volume: last.volume, average, up: last.close >= last.open }
 }
 
+export type PriceRange = { low: number; high: number }
+/** 52 周按日历算：最新一根往前 364 天之内的日 K（加密天天有、A 股只有交易日，都落在同一个窗口里）。 */
+const YEAR_DAYS = 364
+
+/**
+ * 价格区间（#2468，照 TradingView 品种详情的「当日价格范围」「52 周范围」，2026-11-30 读）：当日 = 最新一根日 K 的高低；
+ * 52 周 = 最新一根往前 364 天之内各根的最高与最低。没有日 K 是 null；高低不是数、或高低于低的那一根不算。
+ */
+export function priceRanges(bars: readonly Bar[]): { day: PriceRange; year: PriceRange } | null {
+  const sane = bars.filter((bar) => Number.isFinite(bar.high) && Number.isFinite(bar.low) && bar.high >= bar.low)
+  const last = sane.at(-1)
+  if (!last) return null
+  const window = sane.filter((bar) => bar.time >= last.time - YEAR_DAYS * DAY)
+  return {
+    day: { low: last.low, high: last.high },
+    year: { low: Math.min(...window.map((bar) => bar.low)), high: Math.max(...window.map((bar) => bar.high)) },
+  }
+}
+
 const startOfDay = (time: number) => Math.floor(time / DAY) * DAY
 
 /** 一个绩效区间的起点（毫秒）：之前最后一根收盘价就是基准。日历按 UTC 算（交易所当地日历待核对，只在跨年、跨月的那一天可能差一根）。 */
