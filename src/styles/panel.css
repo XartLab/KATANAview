@@ -5111,6 +5111,28 @@ button.kc-object-name:hover {
   font-size: var(--text-caption-size);
 }
 
+/* 标题栏工具条一行平铺（2026-12-02 用户定，样机三选一后选「一行平铺」，照 TradingView 顶栏 2026-12-02 实看）：
+   组间不画竖线，只留 8 像素（toolbar-fit.ts 的 SEP_WIDTH 跟这里一致）；收藏周期不要容器底，只有选中的那一项有底。
+   组件库的 .k-tool-slot[data-sep]::before 是 1 像素线加留白共 11 像素，这里两个类压过它。 */
+.kc-toolbar .k-tool-slot[data-sep]::before {
+  width: 8px;
+  height: 0;
+  margin: 0;
+  background: none;
+}
+.kc-toolbar .k-seg.sm {
+  padding: 0;
+  background: transparent;
+}
+.kc-toolbar .k-seg.sm .k-seg-pill {
+  background: rgba(255, 255, 255, 0.1);
+}
+/* 选中项的底换成深的，字就不能再用配浅底的 --seg-on-ink；状态由底、字色（ink-100 对 ink-200）和字重三样一起给。 */
+.kc-toolbar .k-seg.sm button[data-state='on'],
+.kc-toolbar .k-seg.sm button[data-state='on']:hover {
+  color: var(--ink-100);
+}
+
 /* 收起的工具的「»」：只在真有东西收起时才有，跟最右的面板 ⋮ 分开 */
 .k-tool.kc-tool-overflow {
   color: var(--ink-200);
