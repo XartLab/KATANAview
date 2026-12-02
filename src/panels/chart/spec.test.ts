@@ -118,11 +118,11 @@ describe('图表工具条（#352）', () => {
     }
   })
 
-  it('价格与统计块排在图型后面，是只读的信息块：放不下就隐藏，不进 ⋮；而且最先收', () => {
+  it('统计块排在图型后面，是只读的信息块：放不下就隐藏，不进 ⋮；而且最先收。标题栏没有最新价（2026-12-02 用户定）', () => {
     const ids = tools.map((tool) => tool.id)
-    expect(ids.indexOf('price')).toBeGreaterThan(ids.indexOf('chartType'))
-    expect(ids.indexOf('marketStats')).toBe(ids.indexOf('price') + 1)
-    for (const id of ['price', 'marketStats']) expect(tools.find((tool) => tool.id === id)!.menu).toBeUndefined()
+    expect(ids).not.toContain('price')
+    expect(ids.indexOf('marketStats')).toBeGreaterThan(ids.indexOf('chartType'))
+    expect(tools.find((tool) => tool.id === 'marketStats')!.menu).toBeUndefined()
     const folds = tools.filter((tool) => !tool.keep).map((tool) => tool.fold ?? 5)
     expect(tools.find((tool) => tool.id === 'marketStats')!.fold).toBe(Math.max(...folds))
   })

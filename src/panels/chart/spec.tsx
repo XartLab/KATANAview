@@ -81,7 +81,6 @@ import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { replayBlocker } from './replay'
 import { currentMode } from '../kit/replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
-import { ChartPrice } from './ChartPrice'
 import { ChartStats } from './ChartStats'
 import { ReplayTool } from './ReplayTool'
 import { TimeframeTool } from './TimeframeTool'
@@ -1316,14 +1315,7 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({ type: 'item', label: t`足迹图设置`, onSelect: () => ctx.toggleSettings('footprint') }),
   },
-  {
-    id: 'price',
-    label: msg`最新价`,
-    side: 'left',
-    cluster: 'quote',
-    fold: 4,
-    render: (ctx) => <ChartPrice ctx={ctx} />,
-  },
+  // 标题栏不放最新价（2026-12-02 用户定：本身就是看图，价在价格轴和图例上）。
   {
     id: 'marketStats',
     label: msg`市场统计`,
