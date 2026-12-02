@@ -2811,14 +2811,8 @@ msgid "最新"
 msgstr "最新"
 
 #: src/panels/chart/price-scale.ts
-#: src/panels/chart/spec.tsx
 msgid "最新价"
 msgstr "最新价"
-
-#: src/panels/chart/ChartPrice.tsx
-msgctxt "tooltip"
-msgid "最新价（图上最后一根的收盘）与 24 小时涨跌"
-msgstr "最新价（图上最后一根的收盘）与 24 小时涨跌"
 
 #: src/panels/chart/style-appearance.ts
 msgid "最新价数字"

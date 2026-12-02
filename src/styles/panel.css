@@ -61,34 +61,10 @@
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
 }
-/* 行情块（价格与涨跌、统计）：照 OpenMarket 图表头，大字最新价 + 带色的涨跌幅，统计是「小标签在上、读数在下」；没有数据时组件什么都不画 */
-.kc-quote {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 0 6px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.kc-quote-last {
-  color: var(--ink-100);
-  font: var(--text-title) var(--font-sans);
-  line-height: 1;
-  /* font 简写会把 font-variant-numeric 重置，等宽数字要写在简写之后，价格每笔变动才不会改宽度（#1418） */
-  font-variant-numeric: tabular-nums;
-}
-.kc-quote-change {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.kc-quote-change.is-up,
+/* 行情块（统计）：照 OpenMarket 图表头，「小标签在上、读数在下」；没有数据时组件什么都不画。最新价不放标题栏（2026-12-02 用户定）。 */
 .kc-stat-value.is-up {
   color: var(--pnl-up);
 }
-.kc-quote-change.is-down,
 .kc-stat-value.is-down {
   color: var(--pnl-down);
 }
