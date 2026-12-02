@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**You can see which panels are linked and which ones just followed.** Each panel toolbar now shows its link group as a colored dot plus the group letter, with a hover note that panels in the same group change symbol together. When a symbol changes, the symbol block of every panel that followed lights up briefly in the group color; panels in other groups stay still.'
+time: 2026-11-25T13:44:38.6294976+08:00

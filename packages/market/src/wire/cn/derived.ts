@@ -21,6 +21,7 @@ const field = (
 export const CN_LADDER: DatasetDefinition = {
   id: 'cn.ladder',
   name: 'Limit-up ladder',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     field('symbol', 'Symbol', 'text', 'key'),
@@ -35,16 +36,27 @@ export const CN_LADDER: DatasetDefinition = {
     field('tierCount', 'Sealed in tier', 'number', 'value'),
     field('tierPromoted', 'Promoted', 'number', 'value'),
     field('tierCandidates', 'Candidates', 'number', 'value'),
+    /** 题材（涨停原因）；来源没接或这只票没有，是 null。 */
+    field('theme', 'Theme', 'text', 'category'),
+    /** 当天的分时走势：一列涨跌幅（%），从早到晚，写成数字数组的 JSON 文字；表格的 spark 列类型把它画成迷你线。没有是 null。 */
+    field('spark', 'Intraday line', 'text', 'label'),
+    field('lastSealedAt', 'Last sealed', 'time', 'time'),
+    field('amount', 'Turnover value', 'number', 'value', 'CNY'),
+    field('floatMarketCap', 'Float market cap', 'number', 'value', 'CNY'),
+    field('turnoverRate', 'Turnover rate', 'number', 'percent', '%'),
+    field('reason', 'Limit-up reason', 'text', 'label'),
   ],
 }
 
 /**
- * 市场情绪：一个交易日一行。计数与比率由四池算；情绪分照 TSP 的 emotion_score（cn-sentiment.ts 的出处），
- * 这一版只有涨停四池，只能算出六个维度里的「投机」（speculationScore），总分要等全市场快照与涨跌分布接上才给（emotionScore 为空）。
+ * 市场情绪：一个交易日一行。计数与比率由四池算；情绪分照 TSP 的 emotion_score（cn-pools-derived.ts 的出处），六个维度各一列（0 到 100）：
+ * 指数、赚钱、资金、投机、抗跌、主线。只有四池时只有「投机」（speculationScore）；另外五个要同一天的全市场快照、主要指数与板块行情，
+ * 上游只有当天的，所以往日、或这些行情还没取到时它们是空，总分（emotionScore）与档位（emotionLabel）也是空，不拿中性分充数。
  */
 export const CN_SENTIMENT: DatasetDefinition = {
   id: 'cn.sentiment',
   name: 'Market sentiment',
+  shape: 'series',
   params: cnTradeDateParams,
   fields: [
     field('date', 'Date', 'text', 'key'),
@@ -62,7 +74,12 @@ export const CN_SENTIMENT: DatasetDefinition = {
     /** 昨日涨停的票今天的平均涨跌幅与翻红率（涨的只数 ÷ 总数）。 */
     field('prevLimitUpChange', 'Previous limit-ups change', 'number', 'percent', '%'),
     field('prevLimitUpRedRate', 'Previous limit-ups up share', 'number', 'percent', '%'),
+    field('indexScore', 'Index score', 'number', 'value'),
+    field('profitScore', 'Profit score', 'number', 'value'),
+    field('moneyScore', 'Money score', 'number', 'value'),
     field('speculationScore', 'Speculation score', 'number', 'value'),
+    field('resilienceScore', 'Resilience score', 'number', 'value'),
+    field('mainlineScore', 'Mainline score', 'number', 'value'),
     field('emotionScore', 'Sentiment score', 'number', 'value'),
     field('emotionLabel', 'Sentiment', 'text', 'category'),
   ],

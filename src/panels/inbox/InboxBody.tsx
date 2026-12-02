@@ -14,6 +14,7 @@ import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { entryTitle, jumpSession, sourceLabel } from './inbox-view'
+import { copyText, downloadMarkdown } from '../kit/export-markdown'
 import { ReportText } from './ReportText'
 import { useInbox } from './use-inbox'
 
@@ -93,9 +94,8 @@ export function InboxBody() {
         </Button>
       </div>
       {inbox.entries.length === 0 ? (
-        <PanelState title={t`收件箱是空的`}>
-          <p>{t`本机服务的任务跑完、价格告警触发、连着的 Agent 写了报告，都会放进这里。`}</p>
-        </PanelState>
+        // 一行空态（#2355）：不放样本；来源（任务、告警、Agent 报告）在面板目录的说明里。
+        <PanelState title={t`还没有新消息`} />
       ) : (
         <div className="kc-inbox-main">
           <ul className="kc-inbox-list" aria-label={t`收件箱`}>
@@ -132,13 +132,27 @@ export function InboxBody() {
                 <span className="kc-inbox-doc-meta">
                   {formatDateTime(current.ts)} · {sourceLabel(current.source)}
                 </span>
+                <Button size="sm" onClick={() => void copyText(current.body)}>
+                  {t`复制 Markdown`}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => downloadMarkdown(current.body, `${entryTitle(current) || 'report'}.md`)}
+                >
+                  {t`下载 .md`}
+                </Button>
                 {jumpSession(current, agent.connected) && (
                   <Button size="sm" onClick={() => jump(current)}>
                     {t`回到会话`}
                   </Button>
                 )}
               </header>
-              <ReportText text={current.body} className="kc-inbox-body" />
+              <ReportText
+                text={current.body}
+                className="kc-inbox-body"
+                origin={`inbox:${current.id}`}
+                agent={sourceLabel(current.source)}
+              />
               {current.files.length > 0 && (
                 <section className="kc-inbox-files" aria-label={t`引用的文件`}>
                   <h4>{t`引用的文件`}</h4>

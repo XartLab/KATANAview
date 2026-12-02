@@ -452,10 +452,15 @@ function start(text: string, definition: ScriptDefinition, entry: Entry, bars: r
     const queued = entry.queued
     entry.queued = null
     if (queued && barsKey(queued) !== key) start(text, definition, entry, queued, values)
-    scriptRevisions.set(text, (scriptRevisions.get(text) ?? 0) + 1)
-    for (const listener of listeners) listener()
-    for (const listener of scriptListeners.get(text) ?? []) listener()
+    announceScript(text)
   })
+}
+
+/** 这份脚本有新结果（或出错）了：通知订阅方（图重算、图例刷新）。Pine 指标（analysis/pine）算完也走这里，同一套订阅。 */
+export function announceScript(text: string) {
+  scriptRevisions.set(text, (scriptRevisions.get(text) ?? 0) + 1)
+  for (const listener of listeners) listener()
+  for (const listener of scriptListeners.get(text) ?? []) listener()
 }
 
 /** 图层上存的脚本文本 → 引擎的指标定义；定义不合规是 null（原因见 parseScript）。 */

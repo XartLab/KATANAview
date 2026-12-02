@@ -27,6 +27,14 @@ describe('监控的接口读写', () => {
     expect(await createMonitorClient(endpoint, reply(200, view)).view()).toMatchObject({ at: 1 })
   })
 
+  it('交班页的读：404（服务没有监控）是 absent，其余读不到仍是 null，读到了是内容', async () => {
+    expect(await createMonitorClient(endpoint, reply(404, { error: 'not_found' })).viewOrAbsent()).toBe('absent')
+    expect(await createMonitorClient(async () => null).viewOrAbsent()).toBeNull()
+    expect(await createMonitorClient(endpoint, reply(500, { error: 'boom' })).viewOrAbsent()).toBeNull()
+    expect(await createMonitorClient(endpoint, reply(200, { nope: 1 })).viewOrAbsent()).toBeNull()
+    expect(await createMonitorClient(endpoint, reply(200, view)).viewOrAbsent()).toMatchObject({ at: 1 })
+  })
+
   it('写：成功带回内容，失败带回服务给的原因，没连上写 offline', async () => {
     expect(
       await createMonitorClient(endpoint, reply(200, { id: 'x' })).addRule({

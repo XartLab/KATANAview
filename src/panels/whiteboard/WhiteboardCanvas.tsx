@@ -7,7 +7,17 @@ import '@excalidraw/excalidraw/index.css'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { BoardElement } from '../kit/whiteboard-model'
 import { createDebouncedWriter } from './debounced-writer'
-import { isSuggestionId, sceneKey } from './whiteboard-scene'
+import { isSuggestionId, sceneKey, viewportCenter } from './whiteboard-scene'
+
+/** 父级经 controlRef 用画布的几个动作；见 WhiteboardCanvas 的 controlRef。 */
+export type CanvasControl = {
+  flush: () => void
+  cancel: () => void
+  /** 视口中心在场景里的坐标；画布还没起来是 null。 */
+  center: () => { x: number; y: number } | null
+  /** 下一次场景换进画布时选中这些元素（贴品种便签用：便签追加进存档后才画出来）。 */
+  selectNext: (ids: readonly string[]) => void
+}
 
 // 字体随应用带（public/excalidraw/fonts），不从网上取；相对页面地址，网页版与桌面壳都能用。
 if (typeof window !== 'undefined')
@@ -33,8 +43,8 @@ export default function WhiteboardCanvas({
   accepted: readonly BoardElement[]
   onElements: (elements: BoardElement[]) => void
   langCode: string
-  /** 父级用：接受建议前 flush（把还没写的画布改动先写进存档）；撤销到上次已保存前 cancel（丢掉写不进去的待写内容）。 */
-  controlRef: RefObject<{ flush: () => void; cancel: () => void }>
+  /** 父级用：接受建议前 flush（把还没写的画布改动先写进存档）；撤销到上次已保存前 cancel（丢掉写不进去的待写内容）；贴便签前取视口中心、贴后选中。 */
+  controlRef: RefObject<CanvasControl>
 }) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null)
   const [initial] = useState(scene)
@@ -46,10 +56,33 @@ export default function WhiteboardCanvas({
     latest.current = onElements
   })
   const writer = useRef<ReturnType<typeof createDebouncedWriter<BoardElement[]>> | null>(null)
+  const apiRef = useRef(api)
+  const pendingSelect = useRef<readonly string[] | null>(null)
+  useEffect(() => {
+    apiRef.current = api
+  })
   useEffect(() => {
     const created = createDebouncedWriter<BoardElement[]>((elements) => latest.current(elements))
     writer.current = created
-    controlRef.current = { flush: created.flush, cancel: created.cancel }
+    controlRef.current = {
+      flush: created.flush,
+      cancel: created.cancel,
+      center: () => {
+        const state = apiRef.current?.getAppState()
+        return state
+          ? viewportCenter({
+              scrollX: state.scrollX,
+              scrollY: state.scrollY,
+              zoom: state.zoom.value,
+              width: state.width,
+              height: state.height,
+            })
+          : null
+      },
+      selectNext: (ids) => {
+        pendingSelect.current = ids
+      },
+    }
     return () => {
       created.flush()
       writer.current = null
@@ -61,7 +94,13 @@ export default function WhiteboardCanvas({
     if (!api || sig === canvasSig.current) return
     canvasSig.current = sig
     storedSig.current = sceneKey(live(accepted))
-    api.updateScene({ elements: scene as never, captureUpdate: CaptureUpdateAction.NEVER })
+    const select = pendingSelect.current
+    pendingSelect.current = null
+    api.updateScene({
+      elements: scene as never,
+      ...(select ? { appState: { selectedElementIds: Object.fromEntries(select.map((id) => [id, true])) } } : {}),
+      captureUpdate: CaptureUpdateAction.NEVER,
+    })
   }, [api, scene, accepted])
 
   return (

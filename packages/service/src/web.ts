@@ -124,12 +124,15 @@ export async function runWeb(options: WebOptions): Promise<void> {
     chat,
     inbox,
     tasks,
+    pageCalls,
+    mcp,
     monitor,
     widgets,
     closeMonitor,
     packs,
     closePacks,
     flushDerivatives,
+    ashareRouting,
   } = createProductionSources({
     // 没有外壳交来的主密钥：保险箱不可用（原因写的是「只有桌面版能保存密钥」）。
     vault: createVaultFromInit(undefined),
@@ -150,9 +153,12 @@ export async function runWeb(options: WebOptions): Promise<void> {
     chat,
     inbox,
     tasks,
+    pageCalls,
+    mcp,
     monitor,
     widgets,
     packs,
+    ashareRouting,
     historyCache: historyControl,
     site,
   })

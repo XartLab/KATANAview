@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Symbol details for A-share stocks show market data, five-level depth and limit-order size.** Key statistics now include market cap, float market cap, turnover rate and volume ratio. When a data source provides order books, the details show five asks and five bids, and at a limit-up or limit-down price they tell a sealed limit from one that still has opposing orders, with the sealed volume and value. Financials say plainly that no data source is connected yet. A new Stock Watch workspace template puts the watchlist, a chart and the details in one link group."
+time: 2026-11-20T19:00:01Z

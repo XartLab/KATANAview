@@ -84,6 +84,14 @@ export const HOTKEY_SCOPES = {
   get request() {
     return i18n._({ id: 'hotkey.scope.request', message: 'Agent 提问卡' })
   },
+  /** 焦点在格子里的某个面板标签上（格子底部的标签条）。 */
+  get paneTabs() {
+    return i18n._({ id: 'hotkey.scope.paneTabs', message: '格子里的面板标签' })
+  },
+  /** 焦点不在图表里（别的面板、格子标签、标签栏、空白处，#2278）；文字输入框、菜单、对话框里不算。 */
+  get workspace() {
+    return i18n._({ id: 'hotkey.scope.workspace', message: '工作区（焦点不在图表里）' })
+  },
 } as const
 export type HotkeyScope = keyof typeof HOTKEY_SCOPES
 
@@ -177,6 +185,18 @@ const ENTRIES = [
     scope: 'global',
     keys: ['Ctrl+Shift+Tab'],
   },
+  // 最大化 / 还原当前格子（#2295，KatanaUI#107 差距表第 6 项）：照 TradingView 的 Toggle maximize chart（Windows / Linux 上 Alt + Enter，
+  // macOS 上 ⌥ + Return；2026-11-23 读自 Charting Library 文档 Keyboard shortcuts 页
+  // https://www.tradingview.com/charting-library-docs/latest/configuration/Shortcuts ，标的是 Trading Platform 才有）。
+  // 不用 Blender 的 Ctrl+Space：Windows 中文输入法与 macOS 默认拿它切输入法，浏览器多半收不到（PR #2298 审查）。
+  // 文字输入框里、输入法组字时、菜单与对话框里不触发（App 的监听里判断）。
+  {
+    id: 'workspace.maximizePane',
+    title: () => i18n._({ id: 'hotkey.workspace.maximizePane.name', message: '最大化 / 还原当前格子' }),
+    category: 'global',
+    scope: 'global',
+    keys: ['Alt+Enter'],
+  },
   // 命令搜索（#697）：照 TradingView 的 Quick Search（Ctrl / ⌘ + K，2026-10-26 读自帮助中心 support/solutions/43000659671）。
   {
     id: 'quickSearch.open',
@@ -194,6 +214,15 @@ const ENTRIES = [
     scope: 'global',
     keys: ['.'],
   },
+  // 品种资料（#2235）：照通达信的 F10 个股资料。裸 F10 在表里没人占（Shift+F10 是自选与表格的行菜单，修饰键不同，互不抢）；
+  // 浏览器里 F10 没有页面级的默认动作（Windows 上 Firefox 用它切菜单栏，我们拦下来）。焦点在对话框、菜单里时不触发（App 的监听里判断）。
+  {
+    id: 'symbol.details',
+    title: () => i18n._({ id: 'hotkey.symbol.details.name', message: '品种资料（F10）' }),
+    category: 'global',
+    scope: 'global',
+    keys: ['F10'],
+  },
   // 打开「设置 › 快捷键」页（#698）：照 TradingView 的 Ctrl+/ 打开 Keyboard shortcuts，但不另做列表窗，直接落在我们已有的快捷键页（可搜、可改键）。
   // 图上的裸 `/`（chart.indicators）不带修饰键，两者按键事件不同，互不抢。
   {
@@ -202,6 +231,31 @@ const ENTRIES = [
     category: 'global',
     scope: 'global',
     keys: ['Mod+/'],
+  },
+  // 工作区教程（#2290）：卡片开着时在卡片和工作区之间切焦点。F6 照 WAI-ARIA 早年 Dialog (Non-Modal) 模式的进出键
+  // （w3.org/WAI/ARIA/track/issues/478，2026-11-23 读；那里也记着它跟浏览器在地址栏与页面之间轮转的 F6 撞），所以只在卡片开着时拦，别的时候照旧归浏览器。
+  {
+    id: 'workspaceTour.focus',
+    title: () => i18n._({ id: 'hotkey.workspaceTour.focus.name', message: '工作区教程：进出卡片' }),
+    category: 'global',
+    scope: 'global',
+    keys: ['F6'],
+  },
+
+  // 布局的撤销、重做（#2278）：跟图表的撤销同一组键，按焦点分：焦点在图表里走图表的历史（chart.undo），在别处走工作区布局的历史。
+  {
+    id: 'workspace.undoLayout',
+    title: () => i18n._({ id: 'hotkey.workspace.undoLayout.name', message: '撤销布局' }),
+    category: 'global',
+    scope: 'workspace',
+    keys: ['Mod+Z'],
+  },
+  {
+    id: 'workspace.redoLayout',
+    title: () => i18n._({ id: 'hotkey.workspace.redoLayout.name', message: '重做布局' }),
+    category: 'global',
+    scope: 'workspace',
+    keys: ['Mod+Y', 'Mod+Shift+Z'],
   },
 
   // 问 Agent（#786）：把当前聚焦的面板里选中的东西（图表十字光标下那根、表格选中的行、日志选中的行）写成一段话放进 Agent 对话的输入框，不自动发送。
@@ -212,6 +266,19 @@ const ENTRIES = [
     category: 'agent',
     scope: 'panel',
     keys: ['Mod+I'],
+  },
+
+  // 呼出 Agent 会话（#2378，TSP H01）：不管焦点在哪（含文字输入框里，带修饰键的组合不是打字）都打开或聚焦会话面板，没连 Agent 就打开「连接」里的 Agent 一栏。
+  // 不做悬浮球（用户定）。TSP 用 ⌘K / Ctrl+K 呼出，在我们这里是命令搜索（#697），所以另选 Mod+J：表里没人占，也不是编辑类的键。
+  // 跟 VS Code 与 Cursor 里 Ctrl/Cmd+J 开关底部面板的习惯一致（2026-11-27 凭已知用法写，没逐页核对，待核对）。
+  // 待核对：网页版在真浏览器里，Ctrl+J（下载列表）会不会被浏览器先拿走；测试用的无界面浏览器没有浏览器自己的快捷键，验不了。桌面壳里没有这条。
+  // 跟「问 Agent」（Mod+I，带着选中的东西进输入框、焦点在输入框里不触发）是两件事。
+  {
+    id: 'agent.open',
+    title: () => i18n._({ id: 'hotkey.agent.open.name', message: '打开 Agent 会话' }),
+    category: 'agent',
+    scope: 'global',
+    keys: ['Mod+J'],
   },
 
   // 图表：视图
@@ -652,6 +719,22 @@ const ENTRIES = [
     category: 'screenshot',
     scope: 'chart',
     keys: ['Mod+Shift+S'],
+  },
+
+  // 格子里的面板标签（#1928）：照组件库 WorkspaceTabs 的 Alt+← / Alt+→ 挪一位（WAI-ARIA APG 的 Tabs 没有这一条，重排是它之外的约定）。
+  {
+    id: 'paneTabs.moveLeft',
+    title: () => i18n._({ id: 'hotkey.paneTabs.moveLeft.name', message: '当前标签左移一位' }),
+    category: 'global',
+    scope: 'paneTabs',
+    keys: ['Alt+ArrowLeft'],
+  },
+  {
+    id: 'paneTabs.moveRight',
+    title: () => i18n._({ id: 'hotkey.paneTabs.moveRight.name', message: '当前标签右移一位' }),
+    category: 'global',
+    scope: 'paneTabs',
+    keys: ['Alt+ArrowRight'],
   },
 
   // 自选

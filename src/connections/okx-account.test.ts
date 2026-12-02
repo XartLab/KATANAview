@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { emptyAccountState, type AccountEvent, type AccountFeed, type AccountState } from '@katanaview/market/wire'
+import {
+  emptyAccountState,
+  type AccountEvent,
+  type AccountFeed,
+  type AccountState,
+} from '@katanaview/market/wire/account'
 import { describe, expect, it } from 'vite-plus/test'
 import { createOkxAccountStore } from './okx-account'
 

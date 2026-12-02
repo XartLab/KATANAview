@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Smart Tape says what its top-row numbers measure.** The trade rate reads "5.2 trades/s · 10 s rolling" and the buyer-strength bar reads "Aggressive buys 59% · By volume · half-life 10 s". Both windows follow the settings under Rate and strength, and hovering either number explains how it is computed.'
+time: 2026-11-25T13:44:37.1324158+08:00

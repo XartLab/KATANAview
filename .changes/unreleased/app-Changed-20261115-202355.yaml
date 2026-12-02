@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: 'Watchlist: deleting a section together with its instruments now asks first ("Delete section … and its N instruments?"); Cancel keeps everything. Deleting a section but keeping its instruments still happens right away.'
+time: 2026-11-15T20:23:55Z

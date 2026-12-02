@@ -8,9 +8,10 @@ import type { ChatToolSpec } from '../chat/engine.ts'
 import { scheduleValidationError, type Schedule } from './schedule-expr.ts'
 
 export type TaskTrigger =
-  | { kind: 'cron'; cron: string; timezone?: string }
+  /** tradingDays: 'cn' 是只在 A 股交易日（沪深休市日历，按 timezone 的日期，没写时区按上海）跑；休市日那一次直接跳过，不补。 */
+  | { kind: 'cron'; cron: string; timezone?: string; tradingDays?: 'cn' }
   | { kind: 'manual' }
-  /** 收盘后：周一到周五 15:05（上海）；没有交易日历，节假日也会跑（待定：接了日历再收紧）。 */
+  /** 收盘后：周一到周五 15:05（上海），休市日（沪深休市日历，2027 年起没有日历只排除周末）不跑。 */
   | { kind: 'afterClose' }
   /** 仓库回补跑完（成功或有跳过都算跑完）。 */
   | { kind: 'backfillDone' }
@@ -52,6 +53,12 @@ export const AFTER_CLOSE: Extract<Schedule, { kind: 'cron' }> = {
   cron: '5 15 * * 1-5',
   timezone: 'Asia/Shanghai',
   catchUp: true,
+}
+
+/** 这个任务按日历只在 A 股交易日跑吗（收盘后一律是；cron 看 tradingDays）。 */
+export function tradingDaysOnly(task: Pick<Task, 'trigger'>): boolean {
+  const { trigger } = task
+  return trigger.kind === 'afterClose' || (trigger.kind === 'cron' && trigger.tradingDays === 'cn')
 }
 
 /** 这个任务按时间触发的日程；手动与事件触发的任务没有。 */
@@ -106,7 +113,13 @@ export function parseTask(body: unknown): { ok: true; task: ParsedTask } | { ok:
       return { ok: false, field: 'trigger' }
     const schedule: Schedule = { kind: 'cron', cron: triggerRaw.cron, ...(timezone ? { timezone } : {}) }
     if (scheduleValidationError(schedule)) return { ok: false, field: 'trigger' }
-    trigger = { kind: 'cron', cron: triggerRaw.cron.trim(), ...(timezone ? { timezone } : {}) }
+    if (triggerRaw.tradingDays !== undefined && triggerRaw.tradingDays !== 'cn') return { ok: false, field: 'trigger' }
+    trigger = {
+      kind: 'cron',
+      cron: triggerRaw.cron.trim(),
+      ...(timezone ? { timezone } : {}),
+      ...(triggerRaw.tradingDays === 'cn' ? { tradingDays: 'cn' as const } : {}),
+    }
   } else if (['manual', 'afterClose', 'backfillDone'].includes(triggerRaw.kind as string)) {
     trigger = { kind: triggerRaw.kind } as TaskTrigger
   } else return { ok: false, field: 'trigger' }

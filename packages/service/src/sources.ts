@@ -3,15 +3,11 @@
 // 一个时钟、一份回放登记、一份数据源清单，以及按（数据源，时钟）取数据源对象。正式运行只有一个范围（墙钟）；开发 / 测试入口里每条测试车道一个范围、
 // 一个手动拨的时钟（dev/lanes.ts），所以用例之间互不影响。适配器本身（模拟市场、将来的交易所）各自实现，这个文件不认识任何一个。
 
-import {
-  createReplayRegistry,
-  type EngineHost,
-  type ReplayRegistry,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-  type SourcesProvider,
-} from '@katanaview/market/wire'
+import { createReplayRegistry, type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
+import { type EngineHost } from '@katanaview/market/wire/engine'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type SourceInfo } from '@katanaview/market/wire/protocol'
+import { type SourcesProvider } from '@katanaview/market/wire/serve'
 import { MAIN_PRINCIPAL, type Principal } from './access.ts'
 import type { Trading } from './trading/ops.ts'
 import type { ReplayScope } from './trading/venues.ts'

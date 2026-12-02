@@ -28,6 +28,8 @@ import {
 } from './bid-ask-painter'
 import { bidAskView } from './bid-ask-settings'
 import { formatFileStamp } from '../../time/format'
+import { QUANTITY_COLUMNS, spreadColumnHint } from './bid-ask-hints'
+import type { UnitSymbols } from '../kit/volume-unit'
 
 // Bid/Ask Tape 主体（主线程这一半）：段数一行、列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（bid-ask-painter.ts）。
 // 冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
@@ -56,7 +58,16 @@ export function BidAskBody({ ctx }: { ctx: PanelContext }) {
       </PanelState>
     )
   }
-  return <SpreadList key={symbol} ctx={ctx} source={source.id} symbol={symbol} precision={instrument.precision} />
+  return (
+    <SpreadList
+      key={symbol}
+      ctx={ctx}
+      source={source.id}
+      symbol={symbol}
+      precision={instrument.precision}
+      symbols={{ base: instrument.base, quote: instrument.quote }}
+    />
+  )
 }
 
 function SpreadList({
@@ -64,11 +75,14 @@ function SpreadList({
   source,
   symbol,
   precision,
+  symbols,
 }: {
   ctx: PanelContext
   source: string
   symbol: string
   precision: number
+  /** 量的单位用的基础币（列名里写）。 */
+  symbols: UnitSymbols
 }) {
   const { t } = useLingui()
   const { settings, instance } = ctx
@@ -106,6 +120,8 @@ function SpreadList({
   ]
 
   const layout = layoutSpreadColumns(view.columns, 100)
+  const firstQuantity = layout.find((column) => QUANTITY_COLUMNS.includes(column.id))?.id
+  const unitSuffix = symbols.base.trim() ? ` (${symbols.base.trim()})` : ''
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
@@ -124,15 +140,22 @@ function SpreadList({
             {frozen ? t` · 已冻结` : ''}
           </div>
           <div className="kc-canvas-table-head">
-            {layout.map((column) => (
-              <span
-                key={column.id}
-                className={`kc-canvas-table-col${END.has(column.id) ? ' is-end' : ''}`}
-                style={{ width: `${column.width}%` }}
-              >
-                {columnLabel(ctx.spec.columns, column.id)}
-              </span>
-            ))}
+            {layout.map((column) => {
+              // 量都按币写、没有 $ / 币 切换：看得见的第一列量的列名带单位，其余的在提示里写。
+              const label = columnLabel(ctx.spec.columns, column.id)
+              const unit = column.id === firstQuantity ? unitSuffix : ''
+              return (
+                <span
+                  key={column.id}
+                  className={`kc-canvas-table-col${END.has(column.id) ? ' is-end' : ''}`}
+                  style={{ width: `${column.width}%` }}
+                  title={spreadColumnHint(column.id, symbols)}
+                >
+                  {label}
+                  {unit}
+                </span>
+              )
+            })}
           </div>
           <PaintSurface
             kind={BID_ASK_PAINTER}

@@ -4,7 +4,7 @@
 // 主线程用 logging/global.ts 的 attachWorkerLogging 记进日志。照 ATAS X 8.0.14.602 的「全局异常处理」（[CL-X]）：
 // 画图、订单流、脚本 Worker 里的错也统一记下来，不只留在控制台。这个文件 Worker 里也引：不引日志的存放处。
 
-export type WorkerName = 'paint' | 'flow' | 'script'
+export type WorkerName = 'paint' | 'flow' | 'script' | 'pine'
 
 /** Worker 发回主线程的异常：error 是没接住的异常，rejection 是没人处理的 Promise 拒绝；日志里那一行由主线程写（logging/global.ts）。 */
 export type WorkerErrorMessage = {

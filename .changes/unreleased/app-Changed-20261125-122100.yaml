@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**New analysis, backtest and whiteboard panels open with room to work.** Adding one of these chart-and-canvas panels into a small cell used to squeeze it into a strip where only the readouts showed. When the target cell covers less than half the workspace''s width or height, the panel now opens in its own full-width row along the bottom, taking half the height. Adding into a large cell, or any other panel, still opens a tab.'
+time: 2026-11-25T12:21:00.5652631+08:00

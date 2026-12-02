@@ -14,6 +14,7 @@ import { useMemo, type ReactNode } from 'react'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { textOf } from '../../i18n/text'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { useGridCountTexts } from '../../ui/grid-texts'
 import { askAgent, isAskAgentKey } from './ask-agent'
 import { resolveColumns } from './config'
 import { formatSort, parseSort } from './data-table-model'
@@ -195,12 +196,14 @@ export function DataTable<Row extends object>({
     ctx.dispatch({ type: 'set', key: sortKey, value: defaultSort })
   }
 
+  const countTexts = useGridCountTexts()
   const gridHost: DataGridHost = {
     matchKey,
     keysOf,
     askAgent: (text) => void askAgent(host, ctx.openDialog, text),
     renderMenu: (entries) => <MenuEntries entries={entries as MenuEntry[]} />,
     texts: {
+      ...countTexts,
       copy: t`复制`,
       save: t`导出 CSV…`,
       resetColumns: t`重置列`,
@@ -242,6 +245,8 @@ export function DataTable<Row extends object>({
         foot={foot}
         presorted={presorted}
         rowTree={rowTree}
+        // 台账表先不收列：按声明顺序收会最先收走「操作」（平仓按钮），看不见平仓比截半列更糟；各表的列优先级另做（#2277）。
+        collapseColumns={false}
         timeZone={zone}
         sortLocale="zh-CN"
         classNames={HOOKS}

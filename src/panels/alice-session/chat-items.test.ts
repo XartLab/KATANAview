@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { withBrief, type ChatMessage } from '../../connections/chat-backend'
-import { chatItems, summarizeInput } from './chat-items'
+import { chatItems, rowsOf, summarizeInput } from './chat-items'
 
 const user = (text: string): ChatMessage => ({ role: 'user', content: text })
 
@@ -47,6 +47,8 @@ describe('对话条目', () => {
         input: '{\n  "list": "主力"\n}',
         result: '4 个品种',
         failed: false,
+        durationMs: null,
+        rows: null,
       },
       { kind: 'text', text: '**主力**里有 4 个' },
     ])
@@ -108,10 +110,70 @@ describe('对话条目', () => {
     })
   })
 
+  // 工具足迹的耗时与行数（#2378，TSP H03）：「功能不在就会失败」——把 measureTools 里取耗时的一行去掉，头一条的 durationMs 变回 null；
+  // 把 rowsOf 的读取去掉，头一条与第三条的 rows 变回 null。
+  describe('工具足迹：耗时与读到几行', () => {
+    const read = (stamp: number | undefined, extra: object = {}): ChatMessage => ({
+      role: 'assistant',
+      content: [
+        { type: 'toolCall', id: 't1', name: 'datasets_read', arguments: { args: ['cn.ladder', { date: 'x' }] } },
+      ],
+      ...(stamp === undefined ? {} : { timestamp: stamp }),
+      ...extra,
+    })
+    const result = (text: string, stamp?: number): ChatMessage => ({
+      role: 'toolResult',
+      toolCallId: 't1',
+      toolName: 'datasets_read',
+      content: text,
+      isError: false,
+      ...(stamp === undefined ? {} : { timestamp: stamp }),
+    })
+    const tool = (messages: ChatMessage[], options = {}) => {
+      const turn = chatItems(messages, null, options).find((item) => item.kind === 'assistant')
+      return (turn as Extract<NonNullable<typeof turn>, { kind: 'assistant' }>).blocks.find(
+        (block) => block.kind === 'tool',
+      ) as Extract<Extract<NonNullable<typeof turn>, { kind: 'assistant' }>['blocks'][number], { kind: 'tool' }>
+    }
+    const body = JSON.stringify({ ok: true, dataset: 'cn.ladder', rowCount: 38, totalRows: 38, rows: [] })
+
+    it('耗时是调用那条消息到结果的时间差；参数摘要是 args 里的数据集编号；行数取自结果', () => {
+      const block = tool([user('今天连板梯队怎么样'), read(1_000), result(body, 1_180)])
+      expect(block).toMatchObject({ durationMs: 180, summary: 'cn.ladder', rows: { shown: 38, total: 38 } })
+    })
+
+    it('没有时间戳、还没结果、并行调用共用开始时刻、pi 会话：不写耗时，不写假精度', () => {
+      expect(tool([user('a'), read(undefined), result(body)]).durationMs).toBeNull()
+      expect(tool([user('a'), read(1_000)]).durationMs).toBeNull()
+      const two: ChatMessage = {
+        role: 'assistant',
+        timestamp: 1_000,
+        content: [
+          { type: 'toolCall', id: 't1', name: 'datasets_read', arguments: {} },
+          { type: 'toolCall', id: 't2', name: 'datasets_read', arguments: {} },
+        ],
+      }
+      expect(tool([user('a'), two, result(body, 1_200)]).durationMs).toBeNull()
+      expect(tool([user('a'), read(1_000), result(body, 1_200)], { agent: 'pi' }).durationMs).toBeNull()
+    })
+
+    it('被截断时两个数都在；结果读不出（别的工具、被截断的 JSON、失败的文字）没有行数', () => {
+      expect(rowsOf(JSON.stringify({ rowCount: 120, totalRows: 5000 }))).toEqual({ shown: 120, total: 5000 })
+      expect(rowsOf('[1,2,3]')).toBeNull()
+      expect(rowsOf('{"rowCount":')).toBeNull()
+      expect(rowsOf('没有连接提供数据集 cn.x')).toBeNull()
+      expect(rowsOf(JSON.stringify({ rowCount: '3' }))).toBeNull()
+      expect(rowsOf(null)).toBeNull()
+    })
+  })
+
   it('参数摘要：先找路径、品种这类字段，太长截断', () => {
     expect(summarizeInput({ symbols: ['A', 'B'], count: 3 })).toBe('A, B')
     expect(summarizeInput({ count: 3 })).toBe('3')
     expect(summarizeInput({ query: 'x'.repeat(80) })).toHaveLength(60)
     expect(summarizeInput({ nested: { a: 1 } })).toBeNull()
+    // 自带助手与 MCP 的工具参数：位置参数放在 args 里，读数据集的第一个就是数据集编号。
+    expect(summarizeInput({ args: ['cn.ladder', { date: '2026-11-26' }] })).toBe('cn.ladder')
+    expect(summarizeInput({ args: [{ kind: 'accounts' }] })).toBeNull()
   })
 })

@@ -17,9 +17,13 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { panelName } from '../panels/registry'
+import type { ActionResult } from '../panels/kit/types'
+import { Button } from '../ui/Button'
+import type { ConsoleController } from '../workspace/store'
 import { alertText, alertTitle } from './alert-notify'
 import { onConnected } from './connected-notice'
-import type { ConsoleController } from '../workspace/store'
+import { onPaneFull, openInNewPane, openInNewWorkspace, type PaneFullOffer } from './pane-full-notice'
 import { resumeAfterPause, toastsToClose, type QueuedToast } from './toast-queue'
 import { useOkxAccount } from './use-okx-account'
 
@@ -34,8 +38,13 @@ import { useOkxAccount } from './use-okx-account'
 /** 多久看一次有没有到时的提示。 */
 const SWEEP_MS = 250
 
-/** status：提示条图标的状态；不给就是告警的铃。 */
-type ToastContent = { title: string; description: string; status?: StatusIconStatus }
+/** status：提示条图标的状态；不给就是告警的铃。actions：提示下面的动作按钮（点了做一件事，提示随即收起）。 */
+type ToastContent = {
+  title: string
+  description: string
+  status?: StatusIconStatus
+  actions?: readonly { label: string; run: () => void }[]
+}
 type Show = (options: ToastContent, sticky: boolean) => void
 
 export function AlertToasts({ controller }: { controller: ConsoleController }) {
@@ -137,6 +146,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
       <AlertFeed controller={controller} show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
+      <PaneFullFeed controller={controller} show={show} />
       {createPortal(
         // 常驻的 live region（ToastViewport：assertive，新插入的条目由它播报，动态插入的 role=status 读屏器常漏播）。assertive 对应 main 上 Base UI 的 priority: 'high'。
         <ToastViewport
@@ -216,6 +226,31 @@ function ConnectedFeed({ show }: { show: Show }) {
   return null
 }
 
+// 往放满页签的格子里开面板（#1668）：pane-full-notice.ts 算出出路，这里弹提示、按用户点的那条做；做不成再弹一条说原因。
+function PaneFullFeed({ controller, show }: { controller: ConsoleController; show: Show }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent((offer: PaneFullOffer) => {
+    const name = panelName(offer.kind)
+    const settle = (result: ActionResult) => {
+      if (!result.ok) show({ title: result.message, description: '', status: 'warning' }, false)
+    }
+    const actions: NonNullable<ToastContent['actions']> = [
+      ...(offer.canSplit ? [{ label: t`在新格子打开`, run: () => settle(openInNewPane(controller, offer)) }] : []),
+      ...(offer.canCreateWorkspace
+        ? [{ label: t`新建工作区打开`, run: () => void openInNewWorkspace(controller, offer).then(settle) }]
+        : []),
+    ]
+    const reason = offer.canSplit
+      ? t`「${name}」没加进去：这一格的页签满了。`
+      : offer.canCreateWorkspace
+        ? t`「${name}」没加进去：这一格的页签满了，工作区的格子也满了。`
+        : t`「${name}」没加进去：这一格、这个工作区和工作区的个数都满了，先关掉一些再开。`
+    show({ title: t`这一格放不下了`, description: reason, status: 'warning', actions }, false)
+  })
+  useEffect(() => onPaneFull(announce), [])
+  return null
+}
+
 function ToastList({ toasts, close }: { toasts: readonly ToastItem[]; close: (id?: string) => void }) {
   const { t } = useLingui()
   const items = toasts.map((toast) => (
@@ -232,6 +267,22 @@ function ToastList({ toasts, close }: { toasts: readonly ToastItem[]; close: (id
         <ToastText>
           <ToastTitle className="kc-toast-title">{toast.title}</ToastTitle>
           {toast.description && <ToastDescription>{toast.description}</ToastDescription>}
+          {toast.actions && toast.actions.length > 0 && (
+            <div className="kc-toast-actions">
+              {toast.actions.map((action) => (
+                <Button
+                  key={action.label}
+                  size="sm"
+                  onClick={() => {
+                    action.run()
+                    close(toast.id)
+                  }}
+                >
+                  {action.label}
+                </Button>
+              ))}
+            </div>
+          )}
         </ToastText>
         <ToastClose label={t`关掉这条提示`} onClick={() => close(toast.id)} />
       </ToastContent>

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'Engine orders: the gateway now treats a repeated client order id as a retry only within the same strategy instance. Before, if two instances on one account used the same client order id, the second got the first one''s order back as success and its own order was never placed.'
+time: 2026-11-16T09:01:38Z

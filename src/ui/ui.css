@@ -419,3 +419,14 @@
   background-image: none;
   background-color: var(--signal-orange);
 }
+
+/* MiniIntraday（迷你分时线，#2236）：沿用 KatanaUI 迷你图 .k-spark 的线色与线宽，高度跟父级；基准（昨收）是一条虚线。 */
+.kc-mini-intraday {
+  height: 100%;
+}
+.kc-mini-intraday-base {
+  stroke: var(--ink-400);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}

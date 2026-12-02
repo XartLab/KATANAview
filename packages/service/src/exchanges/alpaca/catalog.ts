@@ -3,7 +3,7 @@
 // 交易所不在我们登记的场所里的（OTC 等）不收。一次拉下来全部（大约一万只，JSON 几 MB），缓存 30 分钟：上市退市以天计，没有更短的依据；
 // 30 分钟同币安目录，没有 Alpaca 自己的数，待定（测量票 #2012）。拉失败时旧的目录比没有强。
 
-import type { Instrument } from '@katanaview/market'
+import type { Instrument } from '@katanaview/market/instruments'
 import type { RestClient } from './rest.ts'
 import { AlpacaError } from './rest.ts'
 import { toInstrument, type RawAsset } from './symbols.ts'

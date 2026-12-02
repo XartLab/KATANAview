@@ -10,8 +10,9 @@ export const SERVICE_NAME = 'katana-service'
  * 线上约定的版本：响应形状、鉴权方式或 WebSocket 消息有不兼容改动时加一，界面见到不认识的版本就报「版本不符」。
  * 与前端、WebSocket 的 hello 用同一个数（市场包 wire 里定，不是三处各写一份）。
  */
-export { PROTOCOL_VERSION } from '@katanaview/market/wire'
-import { isMessage, PROTOCOL_VERSION, type Message } from '@katanaview/market/wire'
+export { PROTOCOL_VERSION } from '@katanaview/market/wire/protocol'
+import { isMessage, type Message } from '@katanaview/market/wire/message'
+import { PROTOCOL_VERSION } from '@katanaview/market/wire/protocol'
 
 export type { Message }
 

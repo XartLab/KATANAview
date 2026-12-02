@@ -63,6 +63,7 @@ export function ListTable<Row extends object>({
       maxHeight={maxHeight}
       rowClass={rowClass}
       timeZone={zone}
+      collapseColumns={false}
     />
   )
 }

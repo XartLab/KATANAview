@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Heatmap legend.** The heatmap now has a legend at the bottom left of the canvas that says what the background colors, the depth bars on the right and the trade bubbles mean. The color bar follows the chosen palette and cut-off percentiles, the numbers (resting size at both ends of the bar, sizes of a typical and the largest bubble, the smallest bubble that is drawn) are read from what the chart is painting, and 3D uses the same bar plus a line about what height means. Price-axis labels for the last price and the best bid and ask now carry the names Latest, Bid and Ask, and stay apart when the quotes are close. Turn the legend off with Show legend in the settings, or collapse it by clicking its title.'
+time: 2026-11-25T11:29:54.1848482+08:00

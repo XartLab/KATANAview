@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { px, readableOn, scaleFont, withAlpha, type Ctx } from './canvas'
+import { isTransparent, px, readableOn, scaleFont, withAlpha, type Ctx } from './canvas'
 import { formatCountdown } from '../model/format'
 import { barEndTime } from '../model/session'
 import { hasLabel, lastColor, type Frame, type PaneView } from './frame'
@@ -159,7 +159,10 @@ export function placeValueLabels(
       const last = plot.values.length - 1
       const value = plot.values[last]
       if (value === null || value === undefined) continue
-      const background = withAlpha(plot.colors?.[last] ?? plot.color, 1)
+      // 最后一段是透明的（成交量分布的动态线在新时段第一根透明，免得前后两个分布连起来，#1216）：线上看不到这一段，价格轴也不标。
+      const segment = plot.colors?.[last] ?? plot.color
+      if (isTransparent(segment)) continue
+      const background = withAlpha(segment, 1)
       const title = studyLabelName(study, plot)
       // 名称与值都开：名字作值标签的标题；只开名称：一块只写名字的标签；只开值：只有值。
       labels.push({

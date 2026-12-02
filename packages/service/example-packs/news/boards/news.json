@@ -1,0 +1,37 @@
+{
+  "name": "新闻",
+  "layout": {
+    "tree": {
+      "kind": "pane",
+      "instanceId": "p1"
+    },
+    "panes": [
+      {
+        "id": "p1",
+        "widgets": [
+          {
+            "id": "w1",
+            "kind": "analysis",
+            "symbol": null,
+            "group": "A",
+            "config": {
+              "settings": {
+                "tool": "ext:news:feed"
+              },
+              "columns": [],
+              "toolbar": {
+                "hidden": [],
+                "order": []
+              },
+              "layers": [],
+              "template": null
+            }
+          }
+        ],
+        "activeWidgetIndex": 0
+      }
+    ],
+    "focusedPaneId": "p1",
+    "maximizedPaneId": null
+  }
+}

@@ -84,10 +84,45 @@ export type FakeAccount = {
    * 都是掐断连接，客户端看到没拿到响应。
    */
   dropNextResponse(path: string, options: { process: boolean }): void
-  /** 随单挂的止盈或止损被触发：按触发后市价平掉对应的仓位（成交、推送、持仓都更新）；不会替另一张撤单（假 OKX 不做 OCO，待核对）。 */
-  triggerAlgo(attachAlgoClOrdId: string): void
-  /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）。 */
+  /**
+   * 随单挂的止盈止损被触发：按触发后市价平掉对应的仓位（成交、推送、持仓都更新）。
+   * 同一项里带 tp 与 sl 的（OCO）要用 leg 指明触发的是哪一边，成交价取那一边的触发价；触发后这一项就结束了（对侧跟着没了）。
+   * 没带 sz 的随单算法单，数量是父单到现在为止的成交量（假 OKX 按「按成交量挂」建模，真 OKX 待模拟盘核对）。
+   * options.fill 为 false：触发出来的单挂着不成交（测试自己用 api.cancel 撤掉就是零成交结束）；
+   * options.actualSide 为 false：交易所根本没有 actualSide，推送里不带、GET /trade/order-algo 也不返回；
+   * options.ordersFirst 为真：先推触发出来的委托与成交（orders 频道），再推 orders-algo（真 OKX 两条连接的先后没有保证，#2341）；
+   * options.algoPush 为 false：只不推 orders-algo（触发出来的委托与成交照推；GET /trade/order-algo 仍返回 actualSide），模拟那条连接的推送丢了；
+   * options.push 为 false：什么都不推（模拟断线期间触发，重连后只能从 REST 快照里认）；
+   * options.fillPx：成交价不取触发价；options.orderSz：触发出来的委托写的数量不是持仓数量（现货市价买的 sz 是计价币数量）。
+   * 返回触发出来的那张委托的交易所委托号。
+   */
+  triggerAlgo(
+    attachAlgoClOrdId: string,
+    leg?: 'tp' | 'sl',
+    options?: {
+      fill?: boolean
+      actualSide?: boolean
+      ordersFirst?: boolean
+      push?: boolean
+      algoPush?: boolean
+      fillPx?: string
+      orderSz?: string
+    },
+  ): string
+  /** GET /trade/order-algo 收到过的查询（按 algoClOrdId 或 algoId），测试拿它断言查了几次（#2341）。 */
+  algoQueries(): readonly { algoClOrdId?: string; algoId?: string }[]
+  /** 让 GET /trade/order-algo 之后都回错误（51000）；false 恢复。模拟查询失败（#2341）。 */
+  failAlgoQueries(fail: boolean): void
+  /** 让 GET /trade/order-algo 收到请求后先不回话；返回的函数一调，挂着的请求才回。模拟查询挂住（#2341）。 */
+  holdAlgoQueries(): () => void
+  /** 假 OKX 里某品种某条腿现在的持仓张数（净持仓带符号，双向持仓每条腿是正数）；没有是 '0'。 */
+  positionSize(instId: string, posSide?: 'long' | 'short' | 'net'): string
+  /** 随单算法单现在的数量（张）：带 sz 的是那个 sz，没带的是父单已成交量；不存在是 null。 */
+  algoSize(attachAlgoClOrdId: string): string | null
+  /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）；随单挂的止盈止损（OCO 一整项）也一样。 */
   cancelAlgo(algoClOrdId: string): void
+  /** 交易所侧的算法单触发后没下成（order_failed）：推 orders-algo，不下触发单。 */
+  failAlgo(algoClOrdId: string): void
   /** 服务端所有已知的成交（按 billId 升序），测试拿它当「该有的」标准答案。 */
   allFills(): readonly OkxFillRaw[]
 }
@@ -133,13 +168,24 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     sz: string
     parent: string
     state: string
+    /** 随单挂的止盈止损（attachAlgoOrds）：没带 sz 的数量跟着父单的成交量走，带了就钉死。 */
+    followsFill?: boolean
+    tpTriggerPx?: string
+    slTriggerPx?: string
     /** 单独下的条件单（order-algo，#1702）才有：触发价、触发后的委托价（'-1' 市价）、只减仓、算法单号。 */
     algoId?: string
     triggerPx?: string
     orderPx?: string
     reduceOnly?: boolean
+    /** 触发后记下的触发边（同一项里带 tp 与 sl 的才有）；GET /trade/order-algo 回给调用方。 */
+    actualSide?: string
   }
   const algos = new Map<string, Algo>()
+  const algoQueries: { algoClOrdId?: string; algoId?: string }[] = []
+  let algoQueriesFail = false
+  let algoQueriesHeld: Promise<void> | null = null
+  /** 算法单现在的数量：随单挂且没带 sz 的是父单的已成交量。 */
+  const algoSz = (algo: Algo): string => (algo.followsFill ? (orders.get(algo.parent)?.accFillSz ?? '0') : algo.sz)
   let tradeSeq = 0
   /** 条件单的算法单号单独数，不占普通委托的 FO 序号（测试里按 FO<n> 认委托）。 */
   let algoSeq = 0
@@ -218,7 +264,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     requestUrl: string,
     headers: IncomingHttpHeaders,
     requestBody = '',
-  ): { status: number; text: string; drop?: true } | null {
+  ): { status: number; text: string; drop?: true; hold?: Promise<void> } | null {
     const url = new URL(requestUrl, 'http://fake')
     if (!url.pathname.startsWith('/api/v5/account/') && !url.pathname.startsWith('/api/v5/trade/')) return null
     const tradeWrite = method === 'POST' && TRADE_WRITES.has(url.pathname)
@@ -262,25 +308,34 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         return found ? ok([found]) : { status: 200, text: body('51603', 'Order does not exist') }
       }
       case '/api/v5/trade/order-algo': {
+        algoQueries.push({
+          ...(query.algoClOrdId !== undefined ? { algoClOrdId: query.algoClOrdId } : {}),
+          ...(query.algoId !== undefined ? { algoId: query.algoId } : {}),
+        })
+        if (algoQueriesFail)
+          return { status: 200, text: body('51000', 'Parameter error (fake okx: query failure switch)') }
+        // 随单挂的止盈止损（没有单独的算法单号，用 ATT- 加客户端号顶）也查得到
+        const held = algoQueriesHeld
         const found = [...algos.values()].find(
           (item) =>
-            item.algoId !== undefined &&
-            ((query.algoClOrdId !== undefined && item.algoClOrdId === query.algoClOrdId) ||
-              (query.algoId !== undefined && item.algoId === query.algoId)),
+            (query.algoClOrdId !== undefined && item.algoClOrdId === query.algoClOrdId) ||
+            (query.algoId !== undefined && (item.algoId ?? `ATT-${item.algoClOrdId}`) === query.algoId),
         )
-        return found
+        const reply = found
           ? ok([
               {
-                algoId: found.algoId,
+                algoId: found.algoId ?? `ATT-${found.algoClOrdId}`,
                 algoClOrdId: found.algoClOrdId,
                 instId: found.instId,
                 state: found.state,
-                ordType: 'trigger',
+                ordType: found.algoId === undefined ? 'oco' : 'trigger',
                 triggerPx: found.triggerPx,
                 ordPx: found.orderPx,
+                ...(found.actualSide ? { actualSide: found.actualSide } : {}),
               },
             ])
           : ok([])
+        return held ? { ...reply, hold: held } : reply
       }
       case '/api/v5/trade/orders-pending':
         return ok([...orders.values()].filter(isOpen).reverse())
@@ -351,8 +406,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   }
 
   let tradeNo = 0
-  function execute(order: OkxOrderRaw & { posSide?: string }, px: string, sz: string) {
-    api.fill(order.ordId, { tradeId: `T${(tradeNo += 1)}`, px, sz })
+  function execute(order: OkxOrderRaw & { posSide?: string }, px: string, sz: string, push = true) {
+    api.fill(order.ordId, { tradeId: `T${(tradeNo += 1)}`, px, sz }, { push })
     applyFillToPosition(order, px, sz)
   }
 
@@ -413,7 +468,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         instId,
         side: side === 'buy' ? 'sell' : 'buy',
         posSide: hedgeMode() ? (posSide as string) : 'net',
-        sz: item.sz ?? sz,
+        sz: item.sz ?? '',
+        followsFill: item.sz === undefined,
+        ...(item.tpTriggerPx ? { tpTriggerPx: item.tpTriggerPx } : {}),
+        ...(item.slTriggerPx ? { slTriggerPx: item.slTriggerPx } : {}),
         parent: ordId,
         state: 'live',
       })
@@ -467,17 +525,21 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     return success({ algoId, algoClOrdId })
   }
 
-  /** orders-algo 频道的推送：一张条件单现在的状态（只有单独下的条件单有算法单号，随单挂的不推）。 */
-  function pushAlgo(key: string) {
+  /**
+   * orders-algo 频道的推送：一张算法单现在的状态。随单挂的止盈止损也推（没有单独的算法单号，用 ATT- 加客户端号顶）；
+   * 触发时 extra 带 actualSide 等（OKX 文档：只有 oco 与条件单才有，待核对）。
+   */
+  function pushAlgo(key: string, extra: Record<string, string> = {}) {
     const algo = algos.get(key)
-    if (!algo || algo.algoId === undefined) return
+    if (!algo) return
     hooks.push('orders-algo', [
       {
-        algoId: algo.algoId,
+        algoId: algo.algoId ?? `ATT-${algo.algoClOrdId}`,
         algoClOrdId: algo.algoClOrdId,
         instId: algo.instId,
         state: algo.state,
         uTime: String(tick()),
+        ...extra,
       },
     ])
   }
@@ -698,18 +760,44 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     dropNextResponse(path, options) {
       dropping.set(path, options)
     },
+    failAlgo(id) {
+      const algo = algos.get(id)
+      if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
+      algos.set(id, { ...algo, state: 'order_failed' })
+      pushAlgo(id)
+    },
     cancelAlgo(id) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
       algos.set(id, { ...algo, state: 'canceled' })
       pushAlgo(id)
     },
-    triggerAlgo(id) {
+    positionSize(instId, posSide = 'net') {
+      return String(held(instId, posSide))
+    },
+    algoSize(id) {
+      const algo = algos.get(id)
+      return algo ? algoSz(algo) : null
+    },
+    triggerAlgo(id, leg, options) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
-      algos.set(id, { ...algo, state: 'effective' })
-      pushAlgo(id)
-      // 触发后是一张市价单（没有 clOrdId，带 algoClOrdId），成交把持仓平掉
+      const both = algo.tpTriggerPx !== undefined && algo.slTriggerPx !== undefined
+      if (both && !leg) throw new Error(`算法单 ${id} 同一项里有止盈和止损：要指明触发的是 tp 还是 sl`)
+      const sz = algoSz(algo)
+      if (!(Number(sz) > 0)) throw new Error(`算法单 ${id} 的父单还没成交，没有可保护的数量`)
+      const triggerPx =
+        leg === 'tp' ? algo.tpTriggerPx : leg === 'sl' ? algo.slTriggerPx : (algo.tpTriggerPx ?? algo.slTriggerPx)
+      const withSide = both && options?.actualSide !== false
+      const push = options?.push !== false
+      algos.set(id, { ...algo, state: 'effective', ...(withSide ? { actualSide: leg as string } : {}) })
+      // 同一项里带 tp 与 sl 的（OCO）推 actualSide（触发的是哪一边）；只带一边的条件单没有这个字段
+      const announce = () => {
+        if (push && options?.algoPush !== false)
+          pushAlgo(id, withSide ? { actualSide: leg as string, actualSz: sz, actualPx: triggerPx ?? '' } : {})
+      }
+      if (!options?.ordersFirst) announce()
+      // 触发后是一张市价单（没有 clOrdId，带 algoClOrdId），成交把持仓平掉；成交价取触发价（没有触发价的条件单取最新价）
       const ordId = `FO${(tradeSeq += 1)}`
       const placed = api.placeOrder(
         {
@@ -718,17 +806,39 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           side: algo.side,
           ordType: algo.orderPx && algo.orderPx !== '-1' ? 'limit' : 'market',
           px: algo.orderPx && algo.orderPx !== '-1' ? algo.orderPx : '',
-          sz: algo.sz,
+          sz: options?.orderSz ?? sz,
           ...(algo.posSide === 'net' ? {} : { posSide: algo.posSide }),
           algoClOrdId: id,
         } as never,
-        { push: true },
+        { push },
       ) as OkxOrderRaw & { posSide?: string }
       // 触发后的限价单价格没到就挂着（成交由测试调 fill）；市价与已经跨价的限价立即成交
       const crossed =
         placed.ordType === 'market' ||
         (algo.side === 'buy' ? Number(placed.px) >= Number(lastPrice) : Number(placed.px) <= Number(lastPrice))
-      if (crossed) execute(placed, placed.ordType === 'market' ? lastPrice : placed.px, algo.sz)
+      if (options?.fill !== false && crossed)
+        execute(
+          placed,
+          options?.fillPx ?? (placed.ordType === 'market' ? (triggerPx ?? lastPrice) : placed.px),
+          sz,
+          push,
+        )
+      if (options?.ordersFirst) announce()
+      return ordId
+    },
+    algoQueries: () => algoQueries,
+    failAlgoQueries(fail) {
+      algoQueriesFail = fail
+    },
+    holdAlgoQueries() {
+      let release = () => {}
+      algoQueriesHeld = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      return () => {
+        release()
+        algoQueriesHeld = null
+      }
     },
     allFills: () => fills,
     seedHolding(options) {

@@ -84,6 +84,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 小字可以写两行（笔数那格的「未平仓：多 1」，#1680）：按换行显示，不折行 */
+.kc-rt-kpi-cell .k-lcd .n {
+  white-space: pre;
+}
 .kc-rt-page.is-trades {
   overflow: hidden;
 }

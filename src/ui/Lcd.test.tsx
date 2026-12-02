@@ -9,7 +9,7 @@ describe('Lcd 读数窗', () => {
     const html = renderToStaticMarkup(<Lcd label="NET" value="+12.30" tone="up" note="+1.23% · USDT" fill />)
     expect(html).toContain('class="k-lcd fill tone-up"')
     expect(html).toContain('<span class="t">NET</span>')
-    expect(html).toContain('<span class="v">+12.30</span>')
+    expect(html).toContain('<span class="v"><span class="k-live-flash">+12.30</span></span>')
     expect(html).toContain('<span class="n">+1.23% · USDT</span>')
     const empty = renderToStaticMarkup(<Lcd label="PF" value={null} tone="up" />)
     expect(empty).toContain('is-empty')

@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { useEffect, useState, type KeyboardEvent } from 'react'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
@@ -11,6 +11,8 @@ import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
+import { HeatmapLegend } from './HeatmapLegend'
+import { amountUnitOf } from './heatmap-legend'
 import { heatmapSummary } from './heatmap-summary'
 import {
   HEATMAP_LIVE,
@@ -41,6 +43,7 @@ const INITIAL: HeatmapStatus = {
   pxPerLevel: 0,
   history: 'loading',
   gpuError: null,
+  legend: null,
   summary: null,
 }
 
@@ -94,6 +97,7 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
       source={source.id}
       symbol={symbol}
       precision={instrument.precision}
+      unit={amountUnitOf(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
     />
@@ -105,6 +109,7 @@ function HeatmapPlot({
   source,
   symbol,
   precision,
+  unit,
   tick,
   price,
 }: {
@@ -112,12 +117,16 @@ function HeatmapPlot({
   source: string
   symbol: string
   precision: number
+  /** 挂单量与成交量的单位（基础币）；不知道是 null。 */
+  unit: string | null
   tick: number
   price: number | null
 }) {
   useLingui()
   const { settings, instance } = ctx
   const [status, setStatus] = useState<HeatmapStatus>(INITIAL)
+  // 图例收起来只是看的时候的事（点标题），不进面板设置、不进撤销；换品种（重挂）回到展开。
+  const [legendFolded, setLegendFolded] = useState(false)
   const code = parseSymbolRef(symbol).code
   const gpuError = status.gpuError ?? ''
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
@@ -144,6 +153,8 @@ function HeatmapPlot({
     bubbleCalc: settings.bubbleCalc === 'volume' ? 'volume' : 'delta',
     bubbleFill: settings.bubbleFill === 'dominant' ? 'dominant' : 'pie',
     mode: settings.mode === '3d' ? '3d' : '2d',
+    legend: settings.legend === true,
+    names: { last: t`最新`, bid: t`买一`, ask: t`卖一` },
     colors: readColors(element),
     font: canvasFont(element, 'caption', 'mono'),
   })
@@ -192,6 +203,25 @@ function HeatmapPlot({
         describeEvery={HEATMAP_SUMMARY_MS}
         title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
       >
+        {settings.legend === true && status.ready && status.gpuError === null && (
+          <HeatmapLegend
+            palette={String(settings.palette)}
+            lowerCutoff={Number(settings.lowerCutoff)}
+            upperCutoff={Math.max(Number(settings.upperCutoff), Number(settings.lowerCutoff))}
+            heatmap={settings.heatmap === true}
+            depth={settings.depth === true}
+            bubbles={settings.bubbles === true}
+            volume={settings.volume === true}
+            cvd={settings.cvd === true}
+            bubbleCalc={settings.bubbleCalc === 'volume' ? 'volume' : 'delta'}
+            mode={settings.mode === '3d' ? '3d' : '2d'}
+            legend={status.legend}
+            unit={unit}
+            folded={legendFolded}
+            onFold={() => setLegendFolded((folded) => !folded)}
+            onHide={() => ctx.dispatch({ type: 'set', key: 'legend', value: false })}
+          />
+        )}
         {status.gpuError !== null ? (
           <PanelState tag={t`不支持`} title={t`这个浏览器画不了热力图`}>
             <p>{t`热力图要 WebGL2：${gpuError}`}</p>

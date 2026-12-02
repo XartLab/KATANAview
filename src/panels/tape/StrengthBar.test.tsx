@@ -14,11 +14,18 @@ beforeAll(() => activateLocale('en'))
 afterAll(() => activateLocale('zh-CN'))
 
 describe('Smart Tape 切到英文', () => {
-  it('买方强弱条写 Buy 62%，悬停提示是英文，没有中文', () => {
-    const html = render(<StrengthBar buy={0.62} />)
-    expect(html).toContain('Buy 62%')
-    expect(html).toContain('Buyer strength: aggressive buys are 62%')
+  it('买方强弱条写 Buy 62%，口径（按量、半衰期）写在旁边，悬停提示是英文，没有中文', () => {
+    const html = render(<StrengthBar buy={0.62} halfLifeSeconds={10} />)
+    expect(html).toContain('Aggressive buys 62%')
+    expect(html).toContain('By volume · half-life 10 s')
+    expect(html).toContain('Buyer strength: aggressive buy volume')
     expect(html).not.toMatch(/[一-鿿]/)
+  })
+
+  it('半衰期跟着设置走：改成 30 秒，文字与提示里都是 30', () => {
+    const html = render(<StrengthBar buy={0.5} halfLifeSeconds={30} />)
+    expect(html).toContain('half-life 30 s')
+    expect(html).not.toContain('half-life 10 s')
   })
 
   it('列名、设置项名和方向分段按钮都是英文', () => {

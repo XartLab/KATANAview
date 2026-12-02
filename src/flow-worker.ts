@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { applyClockMessage, type ClockMessage } from './connections/clock'
 import { setReplay, type ReplayMessage } from './connections/replay'
+import { reportFeedTraffic } from './connections/feed-traffic'
 import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
 import { reportWorkerErrors } from './logging/worker-errors'
@@ -16,6 +17,7 @@ type Scope = {
 }
 const scope = self as unknown as Scope
 reportWorkerErrors('flow')
+reportFeedTraffic('flow')
 
 const host = createFlowHost({
   source: (id) => {

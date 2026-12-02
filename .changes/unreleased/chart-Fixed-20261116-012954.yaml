@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: 'Bars Pattern only switches the chart to bars built from trades when a condition needs trade data (buy, sell, Delta, trade count or the max-volume level). With only volume, previous-bar, direction or height conditions it now works on plain candles and leaves the chart as is. The paint setting now says that with no condition on every bar is painted.'
+time: 2026-11-16T01:29:54Z

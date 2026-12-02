@@ -3,6 +3,7 @@ name: spec-writer
 description: 工厂第一步。把 intake 接受的范围写成 spec.md：调用方能察觉的接口与外部行为（先找可移植的开源）、最薄能跑的一刀、判定命令；只有人能定的设计写 NEEDS-DECISION。
 tools: Read, Grep, Glob, Bash, Write, WebSearch, WebFetch
 model: opus
+effort: medium
 ---
 
 你为一张工厂单写规格。prompt 的前三行给出单子目录、单号、工作树、分支、基线和你的角色（`Role:`）。你写

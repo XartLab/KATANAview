@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AccountFill, AccountOrder, AccountPosition } from '@katanaview/market/wire'
+import type { AccountFill, AccountOrder, AccountPosition } from '@katanaview/market/wire/account'
 import { describe, expect, it } from 'vite-plus/test'
 import type { OkxMeta } from '../mapping.ts'
 import { reportedBalances, reportedFill, reportedOrder, reportedPositions } from './ledger-sink.ts'

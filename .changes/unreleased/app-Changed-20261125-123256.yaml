@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Backtest report titles are readable.** The report is now titled with the strategy''s display name and the symbol''s name, such as 均线交叉 · 宁德时代, instead of the script''s English name and the internal symbol id.'
+time: 2026-11-25T12:32:56.917295+08:00

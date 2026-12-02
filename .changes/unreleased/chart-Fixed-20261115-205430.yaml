@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: 'Dashed and dotted indicator mark lines only draw the segments inside the viewport. A line that starts far off-screen to the left (second bars over a long day, zoomed in) no longer issues hundreds of thousands of draw calls per frame; the visible dashes keep the same phase.'
+time: 2026-11-15T20:54:30Z
