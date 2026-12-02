@@ -304,8 +304,6 @@ export function PaneFrame({
     <PanelFrame
       className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}${trial ? ' is-trial' : ''}`}
       focused={focused}
-      brackets={focused}
-      classNames={{ brackets: 'kc-pane-brackets' }}
       aria-label={t`${title}（窗格 ${position}）`}
       onPointerDown={actions.onFocus}
     >
