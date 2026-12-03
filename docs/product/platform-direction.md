@@ -91,6 +91,23 @@ Palantir 的界面很普通（Blueprint 组件库），值钱的是显式的对�
 
 最值得先动手的是三件开源的：FDC3 管联动、Perspective 管流式表格与透视、Legend 管本体建模；它们都出自大机构内部、已经在交易桌面上用过。
 
+## 从机构商业产品学功能（2026-12-03）
+
+商业产品不抄代码，学的是功能。按对我们的价值排序（用户的策略里有套利与对冲、交易以加密为主、要研究宏观框架）：
+
+| 功能 | 学谁 | 我们的形态 | 票 |
+| --- | --- | --- | --- |
+| 下单前 what-if 与事前合规 | Aladdin | 下单与调仓先出「前后对比」：敞口、集中度、保证金、额度、风控占用；不合规当场拦并说明哪条 | [#2626](https://github.com/XartLab/KATANAview/issues/2626) |
+| 价差与多腿交易 | TT Autospreader、Talos 多腿 | 价差是对象，有自己的 K 线、盘口与告警；下价差单由内核管腿间补单 | [#2629](https://github.com/XartLab/KATANAview/issues/2629)、2233admin/k-atana#2715 |
+| 交易成本分析（TCA） | Talos、彭博 | 每张委托记到达价，按策略、算法、场所看滑点与成本 | [#2627](https://github.com/XartLab/KATANAview/issues/2627) |
+| 积木式拼交易算法 | TT ADL | 拼出来的就是插件，走同一条审查与晋级；不写代码的用户的扩展路 | [#2628](https://github.com/XartLab/KATANAview/issues/2628) |
+| 宏观经济数据库与图 | Wind EDB、彭博经济数据 | 宏观序列是本体对象，可检索、叠图、算领先滞后，能挂到推演链白板上 | [#2630](https://github.com/XartLab/KATANAview/issues/2630) |
+| 相关功能、深度资料页、函数代码 | 彭博、Wind F9 | 对象视图自动列「相关视图」；个股详情往 F9 的深度长；每个视图有可敲的短代码 | [#2610](https://github.com/XartLab/KATANAview/issues/2610) |
+| 因子暴露与风险归因、跨账户总视图 | Barra / Axioma、Addepar | 放在 sleeve 与组合视图里 | [#2615](https://github.com/XartLab/KATANAview/issues/2615) |
+| 跨场所聚合与智能路由 | Talos | 内核做，面板看 | 2233admin/k-atana#2715 |
+
+对这些产品功能的描述来自公开资料与通行用法，写规格时逐条对产品页并记读取日期。
+
 ## 前端缺口（2026-12-02 按 main 盘点）
 
 按面板代码行数粗估，行数只是代理指标，不等于好不好用：
