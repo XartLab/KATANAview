@@ -8,9 +8,10 @@ import { secondPrints } from './trades'
 // 模拟 A 股逐笔委托（KATANAview #2637）：沪深逐笔委托 / 逐笔成交的样子，开发与测试用。
 // 无状态：每一笔委托在它挂出的那一秒就定好命运（成交、撤单、留到收盘），哪一段时间要多少都能原样重算，
 // 不用从开盘回放。价格挂在那一刻模拟成交路径的买一卖一附近（lastTouch，最小价位计），夹在涨跌停价带里。
-// 阶段照 rules-cn：集合竞价只挂单（9:20 前可撤），连续竞价挂单、撤单、成交；9:25 的集合竞价撮合这一版不模拟。
+// 阶段照 rules-cn：集合竞价只挂单（9:20 前可撤），连续竞价挂单、撤单、成交。
 // 撮合：挂着的单在连续竞价里第一次被对手价碰到（买单遇卖一 ≤ 挂价、卖单遇买一 ≥ 挂价）就按挂价成交，
-// 所以重建出来的盘口在连续竞价里不会交叉（买一 < 卖一）；集合竞价里本来就可以交叉，开盘第一秒全部成交掉。
+// 所以重建出来的盘口在连续竞价里不会交叉（买一 < 卖一）；集合竞价里可以交叉，到这场集合竞价结束时统一撮合。
+// 简化：集合竞价按各自挂价成交，不算交易所那个统一的集合竞价成交价（依据: 待定，#2637 跟进）。
 // 数量与概率是模拟用的起始值，不代表真实分布（依据: 待定，真实逐笔接入后按分布再定，#2637）。
 
 const SECOND = 1000
@@ -80,8 +81,24 @@ function firstHit(tree: Int32Array, size: number, start: number, hit: (value: nu
   return walk(1, 0, size - 1)
 }
 
-/** 从 time 起、连续竞价里第一次被对手价碰到的整秒时刻；碰不到是 null。 */
+/** at 所在的集合竞价一直到哪一刻（相邻的同一阶段连起来算，如 9:15–9:20 与 9:20–9:30 是同一场开盘集合竞价）。 */
+function auctionEnd(phases: readonly PhaseSpan[], at: number): number {
+  let index = phases.findIndex((span) => at >= span.from && at < span.to)
+  while (
+    index + 1 < phases.length &&
+    phases[index + 1].phase === phases[index].phase &&
+    phases[index + 1].from === phases[index].to
+  )
+    index += 1
+  return phases[index].to
+}
+
+/**
+ * 从 time 起第一次被对手价碰到而成交的时刻；碰不到是 null。连续竞价里碰到就在那一秒成交；集合竞价里碰到的，
+ * 到这场集合竞价结束时对手价仍然碰得到才成交（集合竞价统一撮合，时刻记在结束前 1 毫秒，算在这场集合竞价里）。
+ */
 function crossedAt(touch: DayTouch, phases: readonly PhaseSpan[], side: 'buy' | 'sell', ticks: number, time: number) {
+  const reaches = (i: number) => (side === 'buy' ? touch.ask[i] <= ticks : touch.bid[i] >= ticks)
   let index = Math.ceil((time - touch.from) / SECOND)
   while (index < touch.bid.length) {
     const found =
@@ -90,7 +107,15 @@ function crossedAt(touch: DayTouch, phases: readonly PhaseSpan[], side: 'buy' | 
         : firstHit(touch.maxBid, touch.size, index, (value) => value >= ticks)
     if (found < 0 || found >= touch.bid.length) return null
     const at = touch.from + found * SECOND
-    if (phaseAt(phases, at)?.phase === 'continuous') return at
+    const phase = phaseAt(phases, at)
+    if (phase?.phase === 'continuous') return at
+    if (phase && phase.phase !== 'continuous') {
+      const end = auctionEnd(phases, at)
+      const last = Math.min(touch.bid.length - 1, Math.floor((end - 1 - touch.from) / SECOND))
+      if (reaches(last)) return end - 1
+      index = last + 1
+      continue
+    }
     index = found + 1
   }
   return null

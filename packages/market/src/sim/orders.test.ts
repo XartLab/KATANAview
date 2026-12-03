@@ -28,7 +28,7 @@ describe('simOrderEvents', () => {
     for (let i = 1; i < whole.length; i += 1) expect(whole[i].seq).toBeGreaterThan(whole[i - 1].seq)
   })
 
-  test('集合竞价只挂单不成交，9:20 之后不撤单', () => {
+  test('集合竞价里只挂单，成交都在集合竞价结束那一刻统一撮合；9:20 之后不撤单', () => {
     const events = simOrderEvents(ashare, {
       start: auction.from,
       end: morning.from - 1,
@@ -36,7 +36,9 @@ describe('simOrderEvents', () => {
       now: closeOfDay,
     })
     expect(events.some((event) => event.kind === 'add')).toBe(true)
-    expect(events.filter((event) => event.kind === 'trade')).toEqual([])
+    const trades = events.filter((event) => event.kind === 'trade')
+    expect(trades.length).toBeGreaterThan(0)
+    expect(new Set(trades.map((trade) => trade.time))).toEqual(new Set([morning.from - 1]))
     expect(events.filter((event) => event.kind === 'cancel' && event.time >= locked.from)).toEqual([])
   })
 
@@ -185,5 +187,18 @@ describe('撮合：挂着的单被对手价碰到就成交', () => {
       expect(quote.bid).toBeLessThan(quote.ask)
     }
     expect(checked).toBeGreaterThan(100)
+  })
+
+  test('收盘集合竞价撮合之后，收盘后的盘口也不交叉', () => {
+    const events = simOrderEvents(ashare, {
+      start: auction.from,
+      end: closeOfDay,
+      limit: Infinity,
+      now: closeOfDay + 3_600_000,
+    })
+    const book = new OrderEventBook()
+    book.apply(events)
+    const quote = book.quote()!
+    expect(quote.bid).toBeLessThan(quote.ask)
   })
 })
