@@ -93,6 +93,20 @@ describe('收益序列与风险读数', () => {
     expect(sample).toEqual({ trades: 3, heldDays: 3 + 1 + 31, low: true })
   })
 
+  it('R8：周五到周一只数真实观测到的两个交易日；同一天的分钟线与重复交易都只算一天', () => {
+    const friday = Date.UTC(2025, 10, 7, 1)
+    const monday = Date.UTC(2025, 10, 10, 1)
+    expect(sampleSize([friday, monday], [{ entryBar: 0, exitBar: 1 }])).toMatchObject({ trades: 1, heldDays: 2 })
+    // 同一天两根分钟线，重叠的两笔交易：仍只数一天。
+    const intraday = [friday + 3_600_000, friday + 7_200_000, monday]
+    expect(
+      sampleSize(intraday, [
+        { entryBar: 0, exitBar: 1 },
+        { entryBar: 0, exitBar: 2 },
+      ]),
+    ).toMatchObject({ trades: 2, heldDays: 2 })
+  })
+
   it('R8：笔数和持仓天数都够才不算低；有一项不够就是低；没有交易是 0 笔 0 天', () => {
     const times = days(100)
     const many = Array.from({ length: MIN_SAMPLE_TRADES }, (_, at) => ({ entryBar: at * 3, exitBar: at * 3 + 1 }))

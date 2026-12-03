@@ -247,6 +247,7 @@ async function loadBenchmark(
 ) {
   const fail = (error: string) => ({ symbol: benchmark.symbol, error })
   const feed = scope?.resolve(benchmark.source, scope.clock)?.feed
+  if (benchmark.frame && (benchmark.frame.unit === 'W' || benchmark.frame.unit === 'MN')) return fail('coarse_cadence')
   if (!feed || bars.length === 0) return fail('no_source')
   try {
     // 起点往前留几天：日内的图要上一个交易日的收盘；取不到的日子（周末、休市）本来就没有。

@@ -205,7 +205,11 @@ function RunView({
               label={t`年化收益`}
               value={percent(analysis.strategy.annualReturn)}
               tone={analysis.strategy.annualReturn === null ? undefined : tone(analysis.strategy.annualReturn)}
-              note={t`${analysis.strategy.periods} 个交易日`}
+              note={
+                analysis.dailyMetrics
+                  ? t`${analysis.strategy.periods} 个交易日`
+                  : t`周线/月线没有日频指标`
+              }
               fill
             />
           </span>
@@ -240,6 +244,7 @@ function RunView({
             {t`有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。`}
           </p>
         )}
+        <DailyMetricsNote analysis={analysis} />
         <SampleNote analysis={analysis} />
         <BenchmarkNote analysis={analysis} />
         <EquityCurve
@@ -302,15 +307,20 @@ function RunView({
       {
         id: 'periods',
         label: t`样本交易日数`,
-        value: String(analysis.strategy.periods),
-        ...reading((item) => String(item.periods)),
+        value: analysis.dailyMetrics ? String(analysis.strategy.periods) : '—',
+        ...reading((item) => (analysis.dailyMetrics ? String(item.periods) : '—')),
       },
       { id: 'sampleTrades', label: t`交易笔数（已平加未平）`, value: String(analysis.sample.trades) },
-      { id: 'heldDays', label: t`有持仓的交易日数`, value: String(analysis.sample.heldDays) },
+      {
+        id: 'heldDays',
+        label: analysis.dailyMetrics ? t`有持仓的交易日数` : t`有持仓的观测日数`,
+        value: String(analysis.sample.heldDays),
+      },
       { id: 'excess', label: t`超额收益（对沪深 300）`, value: percent(analysis.excess) },
     ]
     return (
       <>
+        <DailyMetricsNote analysis={analysis} />
         <SampleNote analysis={analysis} />
         <BenchmarkNote analysis={analysis} />
         <ListTable
@@ -369,6 +379,17 @@ function RunView({
   )
 }
 
+/** 周线、月线没有日频收益：日频年化、夏普、索提诺一致写「—」，区间收益与曲线仍保留。 */
+function DailyMetricsNote({ analysis }: { analysis: Analysis }) {
+  const { t } = useLingui()
+  if (analysis.dailyMetrics) return null
+  return (
+    <p className="kc-backtest-note" data-daily-metrics="unavailable">
+      {t`这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。`}
+    </p>
+  )
+}
+
 /** 沪深 300 对照没有时写原因（不编数）；有的话写它怎么对齐到这张图的 K 线。 */
 /** 样本低于下限时提醒夏普与索提诺靠不住：净值大多数日子不动，标准差接近 0，比值被放大（R8；下限是起步值，待定，#2391）。 */
 function SampleNote({ analysis }: { analysis: Analysis }) {
@@ -396,7 +417,9 @@ function BenchmarkNote({ analysis }: { analysis: Analysis }) {
   if (benchmark.kind === 'error')
     return (
       <p className="kc-backtest-note" data-benchmark="error">
-        {t`沪深 300 对照没有出来（${benchmark.symbol}）：${benchmark.message ?? benchmark.error}。其余读数不受影响。`}
+        {benchmark.error === 'coarse_cadence'
+          ? t`沪深 300 对照：这次回测用的是周线或月线，没有对应的日频基准；沪深 300 对照不提供。其余读数不受影响。`
+          : t`沪深 300 对照没有出来（${benchmark.symbol}）：${benchmark.message ?? benchmark.error}。其余读数不受影响。`}
       </p>
     )
   return benchmark.mode === 'previous-close' ? (
@@ -412,20 +435,28 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
   const { perYear, periods } = analysis.strategy
   return (
     <div className="kc-backtest-basis" role="note" aria-label={t`口径`}>
-      <p>
-        {t`收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 ${periods} 个交易日；日历按北京时间。`}
-      </p>
-      <p>
-        {t`无风险利率：${riskFree}%/年，折成每期 rf = (1 + ${riskFree}%)^(1/${perYear}) − 1。默认的 2% 是 TradingView 策略测试器的默认值，不是 A 股的无风险利率：A 股口径（例如一年期国债收益率）待定，可以在上面改。`}
-      </p>
-      <p>
-        {analysis.ashare
-          ? t`一年的期数 N = ${perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。`
-          : t`一年的期数 N = ${perYear}（有周末的 K 线取 365，没有取 252）。`}
-      </p>
-      <p>
-        {t`夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。`}
-      </p>
+      {analysis.dailyMetrics ? (
+        <>
+          <p>
+            {t`收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 ${periods} 个交易日；日历按北京时间。`}
+          </p>
+          <p>
+            {t`无风险利率：${riskFree}%/年，折成每期 rf = (1 + ${riskFree}%)^(1/${perYear}) − 1。默认的 2% 是 TradingView 策略测试器的默认值，不是 A 股的无风险利率：A 股口径（例如一年期国债收益率）待定，可以在上面改。`}
+          </p>
+          <p>
+            {analysis.ashare
+              ? t`一年的期数 N = ${perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。`
+              : t`一年的期数 N = ${perYear}（有周末的 K 线取 365，没有取 252）。`}
+          </p>
+          <p>
+            {t`夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。`}
+          </p>
+        </>
+      ) : (
+        <p>
+          {t`这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。`}
+        </p>
+      )}
       <p>
         {t`买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。`}
       </p>
@@ -603,9 +634,9 @@ function ExportButton({ run, runs, riskFree }: { run: StrategyRun; runs: readonl
             analysis.buyHold?.reading.sortino ?? null,
             analysis.benchmark.kind === 'ok' ? analysis.benchmark.reading.sortino : null,
           ],
-          [t`样本交易日数`, analysis.strategy.periods, null, null],
+          [t`样本交易日数`, analysis.dailyMetrics ? analysis.strategy.periods : null, null, null],
           [t`交易笔数（已平加未平）`, analysis.sample.trades, null, null],
-          [t`有持仓的交易日数`, analysis.sample.heldDays, null, null],
+          [analysis.dailyMetrics ? t`有持仓的交易日数` : t`有持仓的观测日数`, analysis.sample.heldDays, null, null],
           [t`夏普、索提诺样本`, analysis.sample.low ? t`太少，只供参考` : t`够`, null, null],
           [t`无风险利率 %/年`, riskFree, null, null],
           [t`最大回撤`, stats.maxDrawdown, null, null],

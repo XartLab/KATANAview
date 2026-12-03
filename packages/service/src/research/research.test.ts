@@ -370,6 +370,29 @@ describe('研究工作流的接口', () => {
       benchmark: { source: 'nope', symbol: 'X', interval: 'M1' },
     })
     expect(none.body.benchmark).toEqual({ symbol: 'X', error: 'no_source' })
+    // 周线、月线图没有对应的日频基准。
+    const coarse = await post('/research/backtest', {
+      source: CROSS,
+      slots: 1,
+      inputs: [],
+      bars,
+      strategy,
+      tickSize: '0.01',
+      qtyStep: '0',
+      benchmark: { source: SIM_SOURCE_ID, symbol: 'SIM3USDT.SIM', interval: 'W' },
+    })
+    expect(coarse.body.benchmark).toEqual({ symbol: 'SIM3USDT.SIM', error: 'coarse_cadence' })
+    const bad = await post('/research/backtest', {
+      source: CROSS,
+      slots: 1,
+      inputs: [],
+      bars,
+      strategy,
+      tickSize: '0.01',
+      qtyStep: '0',
+      benchmark: { source: SIM_SOURCE_ID, symbol: 'SIM3USDT.SIM', interval: 'M60' },
+    })
+    expect(bad.status).toBe(400)
   })
 
   it('编译不过、死循环超时都回 422，线程重建后还能接着跑', async () => {

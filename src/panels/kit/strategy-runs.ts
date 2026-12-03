@@ -60,6 +60,8 @@ export type StrategyRun = {
   constraints?: RunConstraints
   /** 日线基准（沪深 300）的品种；没有是这个品种没有对应的基准。 */
   benchmarkSymbol?: string
+  /** 图表周期的粗细：intraday 日内，daily 日线，coarse 周线及更粗（没有日频收益，日频年化、夏普、索提诺不算）。没给按日线看。 */
+  cadence?: 'intraday' | 'daily' | 'coarse'
   status: StrategyRunStatus
 }
 

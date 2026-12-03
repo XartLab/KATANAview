@@ -14,7 +14,7 @@ import { exampleReportName } from './ExampleScripts'
 import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
 import type { PriceGrid } from './shared'
-import { setStrategyMarkers, strategyLayers, strategyMarkers, tickText } from './strategy-overlay'
+import { intervalCadence, setStrategyMarkers, strategyLayers, strategyMarkers, tickText } from './strategy-overlay'
 import { currentInterval } from './timeframes'
 
 // 图上的脚本策略（M3，#1993；决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy 的脚本图层，拿图上同一段 K 线交给本机服务跑
@@ -55,6 +55,7 @@ export function StrategyOverlay({
   const instrumentId = resolved.state === 'ready' ? resolved.instrument.symbol : ''
   const interval = currentInterval(ctx.settings)
   const timeFrame = interval.kind === 'time' ? interval.id : null
+  const cadence = intervalCadence(timeFrame)
 
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
   /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，调用方下次不按指纹跳过（脚本错误、服务回错照旧等 K 线变了再跑，免得按行情频率反复发）。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
@@ -92,6 +93,7 @@ export function StrategyOverlay({
           prices,
           constraints,
           ...(benchmarkSource ? { benchmarkSymbol: CSI300 } : {}),
+          cadence,
         }
         if (first) publishStrategyRun({ ...base, status: { kind: 'running' } })
         const def = scriptStudy(layer.script!)

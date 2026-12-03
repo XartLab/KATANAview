@@ -32,6 +32,8 @@ export type BenchmarkReading =
 export type Analysis = {
   /** 按 A 股交易日历数一年的期数（R3）。 */
   ashare: boolean
+  /** 是否有日频收益可算日频年化、夏普、索提诺；周线/月线为 false。 */
+  dailyMetrics: boolean
   strategy: CurveReading
   buyHold: { curve: number[]; reading: CurveReading } | null
   benchmark: BenchmarkReading
@@ -42,25 +44,38 @@ export type Analysis = {
 }
 
 export function analyze(
-  run: Pick<StrategyRun, 'times' | 'initialCapital' | 'prices' | 'benchmarkSymbol'>,
+  run: Pick<StrategyRun, 'times' | 'initialCapital' | 'prices' | 'benchmarkSymbol' | 'cadence'>,
   result: Pick<BacktestResult, 'equity' | 'benchmark'> & {
     trades?: Pick<BacktestResult['trades'][number], 'entryBar' | 'exitBar'>[]
   },
   riskFreePercent: number,
 ): Analysis {
   const ashare = run.benchmarkSymbol !== undefined
+  const dailyMetrics = run.cadence !== 'coarse'
   const perYear = periodsPerYear(run.times, ashare)
   const initial = run.initialCapital
   const equity = result.equity
   const final = equity.at(-1) ?? initial
-  const strategy: CurveReading = {
-    ...riskStats(dailyReturns(run.times, equity, initial), initial > 0 ? final / initial : 0, perYear, riskFreePercent),
-    totalReturn: initial > 0 ? final / initial - 1 : null,
-  }
+  const strategy: CurveReading = dailyMetrics
+    ? {
+        ...riskStats(dailyReturns(run.times, equity, initial), initial > 0 ? final / initial : 0, perYear, riskFreePercent),
+        totalReturn: initial > 0 ? final / initial - 1 : null,
+      }
+    : {
+        periods: 0,
+        perYear,
+        annualReturn: null,
+        sharpe: null,
+        sortino: null,
+        totalReturn: initial > 0 ? final / initial - 1 : null,
+      }
   let buyHold: Analysis['buyHold'] = null
   if (run.prices && run.prices.closes.length === equity.length && run.prices.firstOpen > 0) {
     const curve = buyAndHold(run.prices.firstOpen, run.prices.closes, initial)
-    buyHold = { curve, reading: curveStats(run.times, curve, initial, perYear, riskFreePercent, 'initial') }
+    buyHold = {
+      curve,
+      reading: curveStats(run.times, curve, initial, perYear, riskFreePercent, 'initial', dailyMetrics),
+    }
   }
   let benchmark: BenchmarkReading = { kind: 'none' }
   const given = result.benchmark
@@ -78,12 +93,12 @@ export function analyze(
       symbol: given.symbol,
       mode: given.mode,
       curve,
-      reading: curveStats(run.times, curve, initial, perYear, riskFreePercent, 'first'),
+      reading: curveStats(run.times, curve, initial, perYear, riskFreePercent, 'first', dailyMetrics),
     }
   }
   const excess =
     benchmark.kind === 'ok' && strategy.totalReturn !== null && benchmark.reading.totalReturn !== null
       ? strategy.totalReturn - benchmark.reading.totalReturn
       : null
-  return { ashare, strategy, buyHold, benchmark, excess, sample: sampleSize(run.times, result.trades ?? []) }
+  return { ashare, dailyMetrics, strategy, buyHold, benchmark, excess, sample: sampleSize(run.times, result.trades ?? []) }
 }
