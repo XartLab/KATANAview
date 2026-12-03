@@ -17,7 +17,7 @@ const definition = {
   name: 't',
   components: [
     { id: 'root', component: 'Column', children: ['a'] },
-    { id: 'a', component: 'Stat', label: '涨停数', value: { call: 'query', args: { dataset: 'cn.sentiment' } } },
+    { id: 'a', component: 'Stat', label: '涨停数', value: { '@call': 'query', args: { dataset: 'cn.sentiment' } } },
   ],
 } as unknown as AnalysisDefinition
 const render = (log: ReturnType<typeof createRawLog>) =>
@@ -53,8 +53,10 @@ describe('原数一栏', () => {
     const out = render(log)
     expect(out).toContain('市场情绪 · cn.sentiment')
     expect(out).toContain('eastmoney（备源：口径不同）')
-    expect(out).toContain(`数据时点 ${formatDateTime(NOW)}`)
-    expect(out).toContain(`拿得到的时刻 ${formatDateTime(NOW + 60_000)}`)
+    // A 股的数据集（cn.*）的时刻照交易所所在的北京时间写，不随浏览器时区变成 UTC（#2204）。
+    expect(out).toContain(`数据时点 ${formatDateTime(NOW, 'Asia/Shanghai')}`)
+    expect(out).toContain(`拿得到的时刻 ${formatDateTime(NOW + 60_000, 'Asia/Shanghai')}`)
+    expect(out).toContain('数据时点 2026-10-22 15:30:00')
     expect(out).toContain('上涨占比 (%)')
     expect(out).toContain('61.5')
     expect(out).toContain('{&quot;count&quot;:1}')

@@ -8,7 +8,7 @@ import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
-import { formatPnl, pnlClass } from '../ledger-tables/journal-view'
+import { formatPnlMoney, pnlClass } from '../ledger-tables/journal-view'
 
 // 交易日历（照 ATAS X Trading Calendar，#232 实测）：月历，每周一行，左侧是周汇总（第 N 周、净盈亏、N 天），日格子写净盈亏和笔数；
 // 上一月 / 下一月 / 回到本月。星期一在前。盈利日格子底色偏绿，亏损日偏红，深浅不跟金额走（金额差几个数量级，深浅没有意义）。
@@ -75,7 +75,9 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
           <div key={week.index} className="kc-jr-cal-row" role="row">
             <span role="rowheader" className="kc-jr-cal-week">
               <small>{t`第 ${week.index} 周`}</small>
-              <strong className={pnlClass(week.net)}>{week.activeDays ? formatPnl(week.net, 2) : '—'}</strong>
+              <strong className={pnlClass(week.net)}>
+                {week.activeDays ? formatPnlMoney(week.net, stats.currency) : '—'}
+              </strong>
               <small>{t`${plural(week.activeDays, { other: '# 天' })}`}</small>
             </span>
             {week.days.map((day) => (
@@ -86,7 +88,7 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
                 title={
                   day.net
                     ? t({
-                        message: `${day.day}：${formatPnl(day.net)} ${stats.currency}，${plural(day.trades, { other: '# 笔' })}`,
+                        message: `${day.day}：${formatPnlMoney(day.net, stats.currency)} ${stats.currency}，${plural(day.trades, { other: '# 笔' })}`,
                         context: 'tooltip',
                       })
                     : day.day
@@ -95,7 +97,7 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
                 <small>{day.date}</small>
                 {day.net && (
                   <>
-                    <strong className={pnlClass(day.net)}>{formatPnl(day.net, 2)}</strong>
+                    <strong className={pnlClass(day.net)}>{formatPnlMoney(day.net, stats.currency)}</strong>
                     <small>{t({ message: `${plural(day.trades, { other: '# 笔' })}`, context: '交易' })}</small>
                   </>
                 )}

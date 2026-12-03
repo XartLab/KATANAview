@@ -501,6 +501,60 @@
   stroke: currentColor;
   stroke-width: 1;
 }
+/* 工作区教程（#2290）：高亮框照全局焦点环（2px 实线、外移 2px），颜色用焦点角括号的橙色，不挡点击。 */
+.kc-tour-ring {
+  position: fixed;
+  /* 卡片是 z-50（下面 .kc-tour-pop）：框压在工作区上面、卡片下面，卡片盖住框的地方看得见卡片。 */
+  z-index: 49;
+  border-radius: 4px;
+  outline: 2px solid var(--signal-orange);
+  outline-offset: 2px;
+  pointer-events: none;
+}
+/* 卡片的皮肤照 @katana-ui/react 弹层的 panel 皮肤（primitives/popover.tsx，2026-11-23 读）：宽 288 · 内边 12 · 圆角 overlay · 7% 白边 · 0 16 48 + 0 2 8 阴影，层级 z-50。
+   卡片不用 Popover（WorkspaceTour.tsx 写了为什么），那份皮肤是 Tailwind 类、没导出，所以在这里照写一份；入场动效与盒模型经 data-slot 接弹层的。 */
+.kc-tour-pop {
+  z-index: 50;
+  width: 288px;
+  padding: var(--space-3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  background: var(--bg-400);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  outline: 0;
+}
+.kc-tour-count {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-tour-title {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  line-height: 1.3;
+}
+.kc-tour-points {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding-left: 1.1em;
+  color: var(--ink-200);
+  font-size: var(--text-data-size);
+}
+.kc-tour-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.kc-tour-actions .lnk {
+  margin-right: auto;
+}
 .kc-pinned-tools {
   display: flex;
   align-items: center;
@@ -868,8 +922,14 @@
 /* 拖面板标题重排布局（#1840，PaneDropOverlay）：ghost 跟指针，落点预览块是松手后面板会占的位置与大小。 */
 /* 拖动入口不让浏览器抢去当滚动 / 缩放手势，触屏上才拖得动。 */
 .kc-panel-header,
-.kc-widget-tab {
+.kc-widget-tab,
+[data-catalog-drag] {
   touch-action: none;
+}
+/* 从面板目录拖起来（#2280）菜单就收起：收起的动画里也不挡住指针，不然落点算到菜单上。 */
+html.is-pane-dragging [data-radix-popper-content-wrapper] {
+  visibility: hidden;
+  pointer-events: none;
 }
 html.is-pane-dragging,
 html.is-pane-dragging * {
@@ -887,6 +947,10 @@ html.is-pane-dragging * {
   box-sizing: border-box;
   border: 2px solid var(--signal-orange);
   background: color-mix(in srgb, var(--signal-orange) 20%, transparent);
+}
+.kc-drop-preview.kc-drop-line {
+  border: 0;
+  background: var(--signal-orange);
 }
 .kc-drag-ghost {
   position: fixed;
@@ -944,14 +1008,12 @@ html.is-pane-dragging * {
   background: var(--bg-300);
   box-shadow: var(--plate);
 }
-/* 面板标题栏照 OpenMarket 图表工具条：40 高，工具 28 高 */
+/* 面板标题栏的高（32）用组件库 PanelFrame 的，不在这里另写（用户 2026-11-14 在 #1928 里定；原来压成 40，照 OpenMarket 图表工具条） */
 .kc-panel-header {
   display: flex;
   align-items: center;
   gap: 4px;
-  flex: 0 0 40px;
   min-width: 0;
-  height: 40px;
   padding: 0 var(--inset-x);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background: var(--bg-300);
@@ -1012,27 +1074,32 @@ html.is-pane-dragging * {
 .kc-empty-choose {
   min-width: 150px;
 }
+/* 格子里叠了几个面板时的标签：排在头部最左、跟工具条同一行（#2138），不另占一行。最多占头部一半，剩下的给工具条（它按宽度把工具收进「»」）。 */
 .kc-widget-tabs {
   display: flex;
-  flex: 0 0 24px;
+  flex: 0 1 auto;
+  align-self: stretch;
   min-width: 0;
-  gap: 2px;
-  overflow-x: auto;
-  border-top: 1px solid var(--line-200);
-  background: var(--bg-300);
-  scrollbar-width: thin;
+  max-width: 50%;
+  margin-left: calc(-1 * var(--inset-x));
+  overflow: hidden;
 }
 .kc-widget-tab {
   display: flex;
   align-items: center;
-  flex: 0 0 auto;
-  min-width: 82px;
-  max-width: 180px;
+  flex: 0 1 auto;
+  min-width: 44px;
+  max-width: 160px;
   border-right: 1px solid var(--line-100);
   color: var(--ink-300);
   cursor: grab;
 }
+.kc-widget-tab:hover {
+  color: var(--ink-100);
+}
+/* 当前标签不让位：别的标签缩到省略号，它写全。 */
 .kc-widget-tab.active {
+  flex-shrink: 0;
   background: var(--bg-000);
   color: var(--ink-100);
   box-shadow: inset 0 2px 0 var(--signal-orange);
@@ -1040,24 +1107,42 @@ html.is-pane-dragging * {
 .kc-widget-tab-label {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0 var(--space-2);
+  padding: 0 2px 0 8px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-caption-size);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
   user-select: none;
 }
+/* 没在前面的页签有事时的灯（#2291）：在名字前面，左边留名字原来的 8px，灯和字之间取一半。 */
+.kc-widget-tab-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding-left: 8px;
+}
+.kc-widget-tab-mark + .kc-widget-tab-label {
+  padding-left: 4px;
+}
+/* × 悬停才出（当前标签常在）。位置一直留着：悬停时标签不变宽、字不被盖。 */
 .kc-widget-tab-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 20px;
-  width: 20px;
+  flex: 0 0 18px;
+  width: 18px;
   height: 20px;
+  margin-right: 2px;
+  border-radius: var(--radius-sm, 6px);
   color: var(--ink-300);
   font-size: var(--text-body-size);
   line-height: 1;
   cursor: pointer;
+  visibility: hidden;
+}
+.kc-widget-tab:hover .kc-widget-tab-close,
+.kc-widget-tab.active .kc-widget-tab-close {
+  visibility: visible;
 }
 .kc-widget-tab-close:hover {
   background: var(--bg-400);
@@ -1771,6 +1856,25 @@ html.is-pane-dragging * {
 .kc-gate-readout .k-lcd.is-empty > .v {
   text-align: center;
 }
+/* 工作区列表（#1351）：自选的行皮（kc-wl-grid / kc-wl-row，panel.css），两列：名字、「在其他窗口」。最多 8 个工作区（MAX_WORKSPACES），不滚。 */
+.kc-gate-workspaces {
+  --inset-x: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-top: 1px solid var(--line-100);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-gate-workspaces .kc-wl-col {
+  align-items: center;
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-gate-workspaces .kc-wl-col.is-end {
+  justify-content: flex-end;
+  color: var(--ink-300);
+}
 .kc-gate-actions {
   display: flex;
   justify-content: flex-end;
@@ -1915,4 +2019,113 @@ html.is-pane-dragging * {
 .kc-tr-actions {
   display: flex;
   gap: 8px;
+}
+/* 「从模板新建」每项左边的布局缩略图（#2279）：格子由模板的分割树画，线条同「布局」菜单的预设图标。 */
+.kc-template-thumb {
+  flex: none;
+  margin-right: 8px;
+  color: var(--ink-300);
+}
+/* 我的模板的删除钮平时藏着，悬停这一行或键盘移到它上面时才显出来。 */
+.kc-template-row:not(:hover) .kc-template-remove:not([data-highlighted]) {
+  opacity: 0;
+}
+/* 提示条下面的动作按钮（#1668 格子满了：在新格子打开、新建工作区打开）：按钮窄了换行，不撑出提示条。 */
+.kc-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* 交班页（#2353，规格 #2351 M-A）：开屏面板里的交班清单。一类一块：小标题加读数，下面每条一行按钮；
+   中性灰为主，不用红（红只给真坏了的，规格 #2351 的共同约束）。地址、延迟、版本收成底部一行灰字。 */
+.kc-gate-panel[data-stage='handover'] {
+  width: min(460px, calc(100vw - 2 * var(--space-4)));
+}
+.kc-gate-away {
+  margin-left: auto;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-handover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.kc-handover-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-handover-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  letter-spacing: 0.04em;
+}
+.kc-handover-count {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-handover-unknown {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--line-100);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-handover-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-top: 1px solid var(--line-100);
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-handover-row:hover,
+.kc-handover-row:focus-visible {
+  background: var(--bg-400);
+}
+.kc-handover-row.is-more {
+  color: var(--ink-300);
+}
+.kc-handover-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-handover-detail {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-gate-service {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-gate-service summary {
+  cursor: pointer;
+}
+.kc-gate-service dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+}
+.kc-gate-service dd {
+  margin: 0;
+  font-family: var(--font-mono);
 }

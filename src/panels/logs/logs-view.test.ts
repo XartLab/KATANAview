@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { createLog, LOG_LEVELS, type LogEntry } from '../../logging/log'
+import {
+  createLog,
+  decodeLogSettings,
+  feedSourceId,
+  LOG_LEVELS,
+  registerFeedLabel,
+  type LogEntry,
+} from '../../logging/log'
 import { sourceOptions, addedAbove, exportFile, visibleRows } from './logs-view'
 
 const sample = () => {
@@ -64,6 +71,62 @@ describe('哪些行显示', () => {
   it('来源筛选的选项是整棵树，子来源缩进', () => {
     expect(sourceOptions()[0]).toEqual(['all', '全部来源'])
     expect(sourceOptions().find(([id]) => id === 'connections.data')?.[1]).toBe('　　数据源')
+  })
+})
+
+describe('行情源作为来源（#1666）', () => {
+  const feedSample = () => {
+    registerFeedLabel('sim', '模拟行情')
+    registerFeedLabel('binance', '币安')
+    let time = 0
+    const log = createLog({ now: () => time++ })
+    log.info(feedSourceId('sim'), '已连接')
+    log.warn(feedSourceId('binance'), '重连中：已开启，行情通道断开了，正在重连')
+    log.error('connections.data', '品种目录拉取失败：后端 502')
+    log.info('connections.service', '已连接本机服务（版本 0.1.0）')
+    return log.entries()
+  }
+
+  it('来源下拉里数据源下面列出登记过名字的行情源，缩进一级', () => {
+    feedSample()
+    const options = sourceOptions()
+    const data = options.findIndex(([id]) => id === 'connections.data')
+    expect(options.slice(data, data + 3)).toEqual([
+      ['connections.data', '　　数据源'],
+      ['connections.data.binance', '　　　币安'],
+      ['connections.data.sim', '　　　模拟行情'],
+    ])
+  })
+
+  it('选一个行情源只看它；选「数据源」连行情源一起；选「本机服务」不含行情源', () => {
+    const rows = feedSample()
+    const sources = (source: string) => visibleRows(rows, { ...all, source }).map((row) => row.source)
+    expect(sources('connections.data.sim')).toEqual(['connections.data.sim'])
+    expect(sources('connections.data')).toEqual([
+      'connections.data',
+      'connections.data.binance',
+      'connections.data.sim',
+    ])
+    expect(sources('connections.service')).toEqual(['connections.service'])
+  })
+
+  it('级别筛选照样管行情源的行：只看警告以上', () => {
+    const rows = feedSample()
+    expect(
+      visibleRows(rows, { ...all, levels: ['error', 'warn'], source: 'connections.data' }).map((row) => row.level),
+    ).toEqual(['error', 'warn'])
+  })
+
+  it('行情源的级别可以单独设，默认继承「数据源」；存的设置读回来不丢', () => {
+    registerFeedLabel('sim', '模拟行情')
+    const log = createLog({ now: () => 0 })
+    log.setLevel(feedSourceId('sim'), 'debug')
+    log.debug(feedSourceId('sim'), '细节')
+    log.debug(feedSourceId('binance'), '细节')
+    expect(log.entries().map((entry) => entry.source)).toEqual([feedSourceId('sim')])
+    expect(decodeLogSettings({ levels: { [feedSourceId('sim')]: 'debug', 'no.such': 'debug' } }).levels).toEqual({
+      [feedSourceId('sim')]: 'debug',
+    })
   })
 })
 

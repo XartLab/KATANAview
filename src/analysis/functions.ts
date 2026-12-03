@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 工具的 description 是写给 Agent 看的说明，不是界面文案，不随界面语言变；取不到的原因在下面都是 msg 描述符（problem.ts），显示时翻、给 Agent 时用源文 */
 import type { Bar } from '@katanaview/chart'
-import type { Quote24h } from '@katanaview/market'
-import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire'
+import type { Quote24h } from '@katanaview/market/instruments'
+import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
 import { msg } from '@lingui/core/macro'
 import { createFunctionImplementation, type FunctionImplementation } from '@a2ui/web_core/catalog'
 import { setValue, signal, type Signal } from '@a2ui/web_core/reactivity'
@@ -17,13 +17,14 @@ import type { DatasetProvider, DataSource } from '../connections/sources'
 import { withCalendarWindow } from './calendar-window'
 import { displayZone, subscribeDisplayZone } from '../time/current'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
-import type { FetchRegistry } from './fetching'
+import type { FetchOutcome, FetchRegistry } from './fetching'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import type { RawEntry, RawRecorder } from './raw-log'
 import { rowsOf, type Table } from './tables'
 import { sub, type Problem } from '../i18n/problem'
 import { checkSteps } from './transform-steps'
+import { sessionStatsRows, type SessionRow } from './pine/session-stats'
 
 // 分析组件的平台函数（决策记录 0011）：组件里显示的数只从这里来。
 // - 取数的函数返回 signal，跟着行情更新；用传进来的 abortSignal 退订（参数变了、组件删了都会中止）。
@@ -31,7 +32,7 @@ import { checkSteps } from './transform-steps'
 // - 还没到时值是 undefined，组件显示「—」；没连接、取不到时值里带原因（format.ts 的 Unavailable，#442），读数与表格照原样写原因。
 //   不拿样本数据填（决策记录 0005）。计算函数的输入里有原因就原样往下传，读数写的是源头的原因。
 // - 比例一律是小数（0.025 是 2.5%），读数按「百分比」格式显示时再乘 100。
-// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ path: '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
+// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ '@path': '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
 //   上游取数的函数还没到时传进来的是 undefined，A2UI 会拿解析后的参数再校验一遍，必填的会报错。
 
 /** 联动组的通道（#444）：品种是面板实例上的，同组所有面板都跟；板块、交易日是带同步的设置，同组的分析组件跟。 */
@@ -52,8 +53,18 @@ export type AnalysisEnv = {
   openTable?: OpenTable
   /** 「现在在取什么」（#1234）：query 取数时在这里登记，表格的加载态读它写 caption。surface 建起来时由 AnalysisSurface 配上；没给就不登记。 */
   fetching?: FetchRegistry
+  /**
+   * 行上除了联动以外能做的事（#2486，照 TradingView 表格行的右键：加自选、建提醒）：宿主给了哪项，行菜单与悬停按钮里就有哪项。
+   * 只对联动品种的行有（行上有品种编号）。watchlist 是加进去的那个列表的名字，写在菜单项上。
+   */
+  rowActions?: SymbolRowActions
   /** 加载超过 10 秒后点「重试」：宿主换 key 整块重建，所有函数重新求值（#1234）。没给表格的加载态就不画重试。 */
   retry?: () => void
+}
+
+export type SymbolRowActions = {
+  addToWatchlist?: { list: string; run: (symbol: string) => void }
+  newAlert?: (symbol: string) => void
 }
 
 /** 打开原表：数据集编号 + 那一次的参数；开不成回原因。 */
@@ -320,6 +331,76 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
+  const sessionStats = createFunctionImplementation(
+    {
+      name: 'sessionStats',
+      returnType: 'array',
+      description:
+        '一个品种最近 count 根 K 线（要小时线或日线）覆盖的交易日里，六个问题各发生了多少次，一行一个问题：question 问题、n 样本天数、hits 命中天数、rate 命中率（小数）、low 与 high 是 95% 区间、older 与 newer 是样本较早一半与较晚一半各自的命中率（某一半不足 10 天是空）、note 说明或没有答案的原因。这是历史频率，不是预测。一天按 UTC 日历日分。',
+      schema: z.object({ symbol: DynamicStringSchema, interval: DynamicStringSchema, count: DynamicNumberSchema }),
+    },
+    (args, _context, abort) => {
+      const out = pending<SessionRow[]>()
+      const symbol = text(args.symbol)
+      const interval = text(args.interval)
+      const count = clampCount(args.count)
+      const source = symbol ? env.source(symbol) : null
+      const raw = trace('sessionStats', { symbol, interval, count }, abort)
+      if (source) {
+        // 只在 K 线整段变了（新开一根、历史到了）时重算；实时那一根在跳不重算，免得按行情频率反复发 Worker。
+        let key = ''
+        let running = false
+        let queued: readonly Bar[] | null = null
+        const compute = (bars: readonly Bar[]) => {
+          running = true
+          void sessionStatsRows(bars)
+            .then((rows) => {
+              if (abort?.aborted) return
+              setValue(out, rows)
+              raw(rows)
+            })
+            .catch((error: unknown) => {
+              if (abort?.aborted) return
+              const reason = unavailable(reasonText(error))
+              setValue(out, reason as unknown as SessionRow[])
+              raw(reason)
+            })
+            .finally(() => {
+              running = false
+              const next = queued
+              queued = null
+              if (next && !abort?.aborted) compute(next)
+            })
+        }
+        watchBars(
+          source,
+          symbol,
+          interval,
+          count,
+          abort,
+          (bars) => {
+            const last = bars[bars.length - 1]
+            const next = last ? `${bars.length}:${bars[0].time}:${last.time}` : ''
+            if (next === key) return
+            key = next
+            if (running) queued = bars
+            else compute(bars)
+          },
+          (reason) => {
+            const failed = unavailable(reason)
+            setValue(out, failed as unknown as SessionRow[])
+            raw(failed)
+          },
+        )
+      } else if (symbol) {
+        const reason = noFeed(symbol)
+        setValue(out, reason as unknown as SessionRow[])
+        raw(reason)
+      }
+      return out
+    },
+  )
+
   const returns = createFunctionImplementation(
     {
       name: 'returns',
@@ -395,7 +476,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'query',
       returnType: 'object',
       description:
-        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }，或绑面板的交易日 { "date": { "path": "/tradeDate" } }），不写或 null 是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
+        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }，或绑面板的交易日 { "date": { "@path": "/tradeDate" } }），不写或 null 是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
       schema: z.object({ dataset: DynamicStringSchema, params: DynamicValueSchema.optional() }),
     },
     (args, _context, abort) => {
@@ -426,15 +507,20 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       let timer: ReturnType<typeof setTimeout> | undefined
       /** 最后一次取到的结果和取到的时刻：之后重取失败时留着它，不换成空白（决策记录 0037）。 */
       let last: { result: QueryResult; at: number } | null = null
+      /** 这个查询在取数登记表里的身份：定时重取沿用它，销毁时撤掉它的结果（fetching.ts）。 */
+      const key = {}
       const again = () => {
         if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
       }
       function load() {
-        const done = env.fetching?.begin({ name: spec.name, source: provider!.name ?? null })
+        const registered = env.fetching?.begin({ name: spec.name, source: provider!.name ?? null }, { key, dataset })
+        // 查询销毁之后才回来的结果不报：它已经从登记表撤掉了，不能再算进去。
+        const done = (outcome: FetchOutcome) => registered?.(controller.signal.aborted ? undefined : outcome)
         provider!
           .query(dataset, params, controller.signal)
           .then((table) => {
-            done?.()
+            // 结果报给登记表（取到几行）：看板的格子据此分「返回为空」与有数（fetching.ts）。
+            done({ rows: table.rows.length, asOf: table.asOf })
             if (controller.signal.aborted) return
             // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
             const rows = registerSources(
@@ -448,9 +534,14 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             again()
           })
           .catch((error: unknown) => {
-            done?.()
-            if (controller.signal.aborted) return
             const reason = reasonText(error)
+            // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
+            done(
+              last
+                ? { rows: last.result.rows.length, error: reason, asOf: last.result.asOf }
+                : { rows: 0, error: reason },
+            )
+            if (controller.signal.aborted) return
             const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
             const value = last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields)
             setValue(out, value)
@@ -473,6 +564,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
           unfollow?.()
           clearTimeout(timer)
           controller.abort()
+          env.fetching?.forget(key)
         },
         { once: true },
       )
@@ -489,7 +581,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'transform',
       returnType: 'object',
       description:
-        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
+        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "@path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
       schema: z.object({
         input: DynamicValueSchema.optional(),
         steps: DynamicValueSchema.optional(),
@@ -520,7 +612,13 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             if (sources.length > 0) registerSources(table.rows, sources)
             // 输入表是停住的：变换出的表也带着同一份说明，下游的表格与读数才知道数是旧的（决策记录 0037）。
             const stale = staleOf(args.input)
-            setValue(out, stale ? ({ ...table, stale } as Table) : table)
+            // 输入表的数据集编号带下去（#2194）：表里的钟点属于哪个交易所的时区、金额写不写万 / 亿（cn.*）都按它认，变换不改这两件事。
+            const dataset = (args.input as { dataset?: unknown } | null)?.dataset
+            setValue(out, {
+              ...table,
+              ...(stale ? { stale } : {}),
+              ...(typeof dataset === 'string' ? { dataset } : {}),
+            } as Table)
           })
           .catch((error: unknown) => {
             if (!abort?.aborted) setValue(out, unavailable(msg`变换失败：${sub(reasonText(error))}`))
@@ -580,5 +678,5 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
-  return [quote, closes, stats, query, returns, vol, drawdown, corr, last, change, transform, field, link]
+  return [quote, closes, stats, sessionStats, query, returns, vol, drawdown, corr, last, change, transform, field, link]
 }

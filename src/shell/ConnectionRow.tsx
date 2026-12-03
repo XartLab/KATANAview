@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { venueById } from '@katanaview/market'
+import { venueById } from '@katanaview/market/catalog'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown, FileCode2, FlaskConical, Settings, Trash2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { connectionEnvName, connectionName, CUSTOM_API, providerName, type Connection } from '../connections/connection'
+import {
+  connectionEnvName,
+  connectionName,
+  CUSTOM_API,
+  isLocalPathConnection,
+  providerName,
+  type Connection,
+} from '../connections/connection'
 import { channelName } from '../connections/connection-list'
 import { CHANNELS, isLiveClosed, type ConnectionChannels, type Led as LedTone } from '../connections/connection-state'
 import { Button } from '../ui/Button'
@@ -76,6 +83,8 @@ export function ConnectionRow({
   const [showSummary, setShowSummary] = useState(false)
   const summaryId = useId()
   const closed = isLiveClosed(connection)
+  // 读本机文件夹的连接（本地通达信）：没有环境，也没有连接 / 断开与自动连接（路径存着就是连着）。
+  const local = isLocalPathConnection(connection)
   const name = connectionName(connection)
 
   // 同一句话（实盘没开放这类三条通道一样的）只写一次。
@@ -105,13 +114,19 @@ export function ConnectionRow({
             <b>{name}</b>
             <small>
               {providerLabel}
-              {' · '}
-              <span
-                className="kc-conn-env"
-                data-env={connection.provider === 'sim' || connection.provider === CUSTOM_API ? 'sim' : connection.env}
-              >
-                {connectionEnvName(connection.provider, connection.env)}
-              </span>
+              {!local && (
+                <>
+                  {' · '}
+                  <span
+                    className="kc-conn-env"
+                    data-env={
+                      connection.provider === 'sim' || connection.provider === CUSTOM_API ? 'sim' : connection.env
+                    }
+                  >
+                    {connectionEnvName(connection.provider, connection.env)}
+                  </span>
+                </>
+              )}
             </small>
           </span>
         </span>
@@ -127,14 +142,20 @@ export function ConnectionRow({
           ))}
         </span>
         <span className="kc-conn-row-auto">
-          <Checkbox checked={connection.autoConnect} disabled={closed} onChange={onAutoConnect}>
-            {t`自动连接`}
-          </Checkbox>
+          {!local && (
+            <Checkbox checked={connection.autoConnect} disabled={closed} onChange={onAutoConnect}>
+              {t`自动连接`}
+            </Checkbox>
+          )}
         </span>
         <span className="kc-conn-row-actions">
           {confirming ? (
             <>
-              <span className="kc-conn-confirm">{t`删除「${name}」？保存的密钥也会一起删掉。`}</span>
+              <span className="kc-conn-confirm">
+                {local
+                  ? t`删除「${name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。`
+                  : t`删除「${name}」？保存的密钥也会一起删掉。`}
+              </span>
               <Button size="sm" variant="danger" disabled={deleting} onClick={() => void remove()}>
                 {t`确认删除`}
               </Button>
@@ -161,15 +182,17 @@ export function ConnectionRow({
               >
                 <Trash2 />
               </button>
-              <Button
-                size="sm"
-                variant={connection.on ? undefined : 'primary'}
-                disabled={closed}
-                onClick={onToggle}
-                aria-label={connection.on ? t`断开 ${name}` : t`连接 ${name}`}
-              >
-                {connection.on ? t`断开` : t({ message: '连接', context: '连接按钮' })}
-              </Button>
+              {!local && (
+                <Button
+                  size="sm"
+                  variant={connection.on ? undefined : 'primary'}
+                  disabled={closed}
+                  onClick={onToggle}
+                  aria-label={connection.on ? t`断开 ${name}` : t`连接 ${name}`}
+                >
+                  {connection.on ? t`断开` : t({ message: '连接', context: '连接按钮' })}
+                </Button>
+              )}
             </>
           )}
         </span>

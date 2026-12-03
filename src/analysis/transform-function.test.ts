@@ -15,11 +15,11 @@ const env = { source: () => null, link: () => {}, dataset: () => null }
 
 function surfaceWith(dataModel: Record<string, unknown>) {
   const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-    version: 'v1.0',
+    version: '1.0',
   })
   const components = [{ id: 'root', component: 'Text', text: 'x' }]
   processor.processMessages([
-    { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
+    { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
   ])
   const surface = processor.model.surfacesMap.get('s')!
   return { surface, context: new DataContext(surface, '/'), processor }
@@ -41,11 +41,11 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
   it('输入是一列数：转成 { i, value } 行，表达式读 /params 里的数', async () => {
     const { context } = surfaceWith({ params: { k: 10 } })
     const table = await resolve<Table>(context, {
-      call: 'transform',
+      '@call': 'transform',
       args: {
         input: [1, 2, 3],
         steps: [{ calculate: 'datum.value * k', as: 'y' }],
-        params: { path: '/params' },
+        params: { '@path': '/params' },
       },
     })
     expect(table.rows).toEqual([
@@ -60,13 +60,13 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
     const stale = { at: 1_000, reason: serverProblem('上游格式变了') }
     const input = { rows: [{ last: 2 }], fields: [], stale }
     const table = await resolve<Table & { stale?: unknown }>(context, {
-      call: 'transform',
+      '@call': 'transform',
       args: { input, steps: [{ calculate: 'datum.last * 2', as: 'y' }] },
     })
     expect(table.rows).toEqual([{ last: 2, y: 4 }])
     expect(table.stale).toEqual(stale)
     const fresh = await resolve<Table & { stale?: unknown }>(context, {
-      call: 'transform',
+      '@call': 'transform',
       args: { input: { rows: [{ last: 2 }], fields: [] }, steps: [] },
     })
     expect(fresh.stale).toBeUndefined()
@@ -81,8 +81,8 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
       ],
       fields: [],
     }
-    expect(await resolve<string>(context, { call: 'field', args: { table, column: 'symbol', row: -1 } })).toBe('B')
-    expect(await resolve<number>(context, { call: 'field', args: { table, column: 'last' } })).toBe(1)
+    expect(await resolve<string>(context, { '@call': 'field', args: { table, column: 'symbol', row: -1 } })).toBe('B')
+    expect(await resolve<number>(context, { '@call': 'field', args: { table, column: 'last' } })).toBe(1)
   })
 
   it('输入是 query 那样的表或 stats 那样的行；field 取出一个数', async () => {
@@ -92,28 +92,32 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
       { symbol: 'B', last: 50 },
     ]
     const call = {
-      call: 'transform',
+      '@call': 'transform',
       args: {
         input: { rows, fields: [] },
         steps: [{ calculate: 'datum.last * risk', as: 'risked' }],
-        params: { path: '/params' },
+        params: { '@path': '/params' },
       },
     }
-    expect(await resolve<number>(context, { call: 'field', args: { table: call, column: 'risked', row: 1 } })).toBe(1)
-    expect(await resolve<number>(context, { call: 'field', args: { table: call, column: 'risked', row: -2 } })).toBe(2)
+    expect(await resolve<number>(context, { '@call': 'field', args: { table: call, column: 'risked', row: 1 } })).toBe(
+      1,
+    )
+    expect(await resolve<number>(context, { '@call': 'field', args: { table: call, column: 'risked', row: -2 } })).toBe(
+      2,
+    )
     expect(
-      await resolve<number>(context, { call: 'field', args: { table: call, column: 'nope' } }, 300),
+      await resolve<number>(context, { '@call': 'field', args: { table: call, column: 'nope' } }, 300),
     ).toBeUndefined()
   })
 
   it('改了 /params 的值，变换用新的值重跑', async () => {
     const { surface, context } = surfaceWith({ params: { k: 2 } })
     const field = {
-      call: 'field',
+      '@call': 'field',
       args: {
         table: {
-          call: 'transform',
-          args: { input: [5], steps: [{ calculate: 'datum.value * k', as: 'y' }], params: { path: '/params' } },
+          '@call': 'transform',
+          args: { input: [5], steps: [{ calculate: 'datum.value * k', as: 'y' }], params: { '@path': '/params' } },
         },
         column: 'y',
       },
@@ -130,13 +134,13 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
   it('步骤不合规、输入取不到：值里带原因，不是空表', async () => {
     const { context } = surfaceWith({})
     const bad = await resolve<{ unavailable: Problem }>(context, {
-      call: 'transform',
+      '@call': 'transform',
       args: { input: [1], steps: [{ lookup: 'x' }] },
     })
     expect(shown(bad.unavailable)).toContain('/steps/0')
     const upstream = await resolve<{ unavailable: Problem }>(context, {
-      call: 'transform',
-      args: { input: { call: 'closes', args: { symbol: 'X.SIM', interval: 'H1', count: 20 } }, steps: [] },
+      '@call': 'transform',
+      args: { input: { '@call': 'closes', args: { symbol: 'X.SIM', interval: 'H1', count: 20 } }, steps: [] },
     })
     expect(shown(upstream.unavailable)).toContain('X.SIM')
   })
@@ -144,7 +148,7 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
   it('白名单外的表达式函数在求值前就被拒', async () => {
     const { context } = surfaceWith({})
     const out = await resolve<{ unavailable: Problem }>(context, {
-      call: 'transform',
+      '@call': 'transform',
       args: { input: [1], steps: [{ calculate: 'data("input")', as: 'y' }] },
     })
     expect(shown(out.unavailable)).toContain('data')

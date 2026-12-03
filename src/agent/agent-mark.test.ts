@@ -12,6 +12,7 @@ import {
 } from '../workspace/model'
 import { agentOrigin, markAgentWrites } from '../workspace/agent-origin'
 import { mapWidgets } from '../workspace/model'
+import { createLinkBridge } from '../panels/kit/link-bridge'
 import { createConsoleController } from '../workspace/store'
 import { OPS, type Spec, type SpecTree } from './ops'
 import { connectTestAgent } from './test-agent'
@@ -287,5 +288,88 @@ describe('存档里的标记', () => {
     expect(withMark({ origin })).toBeNull()
     expect(withMark({ verified: true })).toBeNull()
     expect(withMark({ origin: { ...origin, kind: 'human' }, verified: false })).toBeNull()
+  })
+})
+
+describe('联动组跨窗口：Agent 换品种、周期也让别的窗口里跟着换的 Agent 面板回到未核对（#1266）', () => {
+  /** 一对互通的通道（BroadcastChannel 的样子：发的人自己不收，对面收到的是克隆）。 */
+  function channelPair() {
+    type End = {
+      onmessage: ((event: { data: unknown }) => void) | null
+      postMessage(data: unknown): void
+      close(): void
+    }
+    const a: End = {
+      onmessage: null,
+      postMessage: (data) => b.onmessage?.({ data: structuredClone(data) }),
+      close() {},
+    }
+    const b: End = {
+      onmessage: null,
+      postMessage: (data) => a.onmessage?.({ data: structuredClone(data) }),
+      close() {},
+    }
+    return [a, b] as unknown as [BroadcastChannel, BroadcastChannel]
+  }
+
+  async function twoWindows() {
+    const [left, right] = channelPair()
+    const open = async (channel: BroadcastChannel) => {
+      const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
+      await ledger.ready
+      return createConsoleController(memory(), ledger, undefined, { bridge: createLinkBridge(channel) })
+    }
+    const sender = await open(left)
+    const receiver = await open(right)
+    // 接收端：一张 Agent 做的图、人核对过、在 A 组（开了周期同步）
+    const receiverAgent = connectTestAgent(receiver, { name: 'maker' })
+    const { widgetId: target } = receiverAgent.addPanel('chart') as { ok: true; widgetId: string }
+    receiver.panelAction(target, { type: 'group', group: 'A' })
+    receiver.setSync(receiver.activeWorkspace().id, 'interval', true)
+    receiver.verifyAgentWork(target)
+    // 发送端：人加的一张图，同在 A 组（开了周期同步）；Agent 去改它
+    const workspace = sender.activeWorkspace()
+    const source = sender.addWidget(workspace.id, workspace.layout.focusedPaneId, 'chart')!
+    sender.panelAction(source, { type: 'group', group: 'A' })
+    sender.setSync(workspace.id, 'interval', true)
+    const agent = connectTestAgent(sender, { name: 'bot' })
+    const read = (id: string) => findWidget(receiver.store.state.workspace, id)!.widget
+    return { sender, receiver, agent, source, target, read }
+  }
+
+  it('Agent 换品种：接收端那张已核对的 Agent 图跟着换，回到未核对，origin 是这一次的；人换品种时不变', async () => {
+    const { sender, agent, source, target, read } = await twoWindows()
+    expect(read(target)).toMatchObject({ origin: { agent: 'script:maker' }, verified: true })
+    // 人换：接收端跟着换品种，标记不动
+    expect(sender.panelAction(source, { type: 'symbol', symbol: 'SIM2USDT-PERP.SIM' })).toMatchObject({ ok: true })
+    expect(read(target)).toMatchObject({
+      symbol: 'SIM2USDT-PERP.SIM',
+      origin: { agent: 'script:maker' },
+      verified: true,
+    })
+    // Agent 换：接收端那张回到未核对，origin 换成这一次（谁、什么时候）
+    const startedAt = Date.now()
+    expect(agent.exec(source, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })).toMatchObject({ ok: true })
+    const after = read(target)
+    expect(after).toMatchObject({
+      symbol: 'SIM1USDT-PERP.SIM',
+      origin: { kind: 'agent', agent: 'script:bot' },
+      verified: false,
+    })
+    expect(Date.parse(after.origin!.at)).toBeGreaterThanOrEqual(startedAt - 1000)
+  })
+
+  it('Agent 换周期（周期同步开着）：接收端那张也回到未核对；人换周期时不变', async () => {
+    const { sender, receiver, agent, source, target, read } = await twoWindows()
+    expect(sender.panelAction(source, { type: 'set', key: 'timeframe', value: 'H4' })).toMatchObject({ ok: true })
+    expect(read(target).config.settings.timeframe).toBe('H4')
+    expect(read(target).verified).toBe(true)
+    expect(agent.exec(source, { type: 'set', key: 'timeframe', value: 'H1' })).toMatchObject({ ok: true })
+    expect(read(target)).toMatchObject({ origin: { agent: 'script:bot' }, verified: false })
+    expect(read(target).config.settings.timeframe).toBe('H1')
+    // 人核对以后，人在发送端再换：不变
+    receiver.verifyAgentWork(target)
+    sender.panelAction(source, { type: 'set', key: 'timeframe', value: 'D' })
+    expect(read(target)).toMatchObject({ verified: true })
   })
 })

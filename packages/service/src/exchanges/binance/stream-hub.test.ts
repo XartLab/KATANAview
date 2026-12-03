@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf } from '@katanaview/market/wire'
+import { textOf } from '@katanaview/market/wire/message'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createStreamHub, type StreamHub, type StreamListener } from './stream-hub.ts'

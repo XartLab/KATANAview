@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent-permissions'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { summarizeDenials } from '../connections/agent-denials'
-import { activateLocale } from '../i18n/i18n'
+import { activateLocale, i18n } from '../i18n/i18n'
 import { messageId } from '../i18n/message-id'
 import { log } from '../logging/log'
 import {
@@ -14,8 +14,14 @@ import {
   type StoragePort,
 } from '../workspace/model'
 import { createConsoleController, type ConsoleController } from '../workspace/store'
+import { createWindowLocks, type WindowLocks } from '../workspace/window-locks'
 import { createAgentApi } from './bridge'
 import { AgentDenied } from './gate'
+import { ANALYSIS_DEFINITIONS } from '../connections/agent-trust'
+import { ExternalReason } from '../shell/ExternalReason'
+import { I18nProvider } from '@lingui/react'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { OPS, type Spec, type SpecTree } from './ops'
 
 // 权限的关口（决策记录 0018）：每个调用 × 它那项资源的每一档，都有一条断言；再加范围、先问、收回即生效、只看自己的记录。
@@ -27,11 +33,11 @@ const memory = (): StoragePort => {
   return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }
 }
 
-async function setup() {
+async function setup({ locks }: { locks?: WindowLocks } = {}) {
   const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()) })
   await ledger.ready
   const storage = memory()
-  const controller = createConsoleController(storage, ledger)
+  const controller = createConsoleController(storage, ledger, undefined, locks ? { locks } : undefined)
   const api = createAgentApi(controller)
   const workspaceId = controller.store.state.workspace.activeWorkspaceId
   const widgetId = controller.addWidget(workspaceId, controller.activeWorkspace().layout.focusedPaneId, 'chart')!
@@ -69,14 +75,22 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'i18n.lookup': { args: ['界面语言'] },
   'packs.list': { args: [] },
   'packs.get': { args: ['macro-calendar'] },
-  datasets: { args: [] },
-  dataset: { args: ['sim.movers'] },
+  'datasets.list': { args: [] },
+  'datasets.read': { args: ['sim.movers'] },
   history: { args: [] },
   pending: { args: [] },
   permissions: { args: [] },
   addPanel: { args: ['chart'], ask: 'trial' },
   setWorkspace: { args: [{ layout: { panels: [{ kind: 'chart' }] } }], ask: 'trial' },
   movePanel: { args: [widgetId, { paneId: 'p2', zone: 'center' }], ask: 'trial' },
+  closePanel: { args: [widgetId], ask: 'trial' },
+  closePane: { args: ['p2'], ask: 'trial' },
+  maximizePane: { args: ['p2'], ask: 'trial' },
+  arrangeCharts: { args: ['2-cols'], ask: 'trial' },
+  // 样本工作区是空白新建的、没有来源：不能恢复，原样退回（能恢复时的试穿见「布局」）。
+  restoreLayout: { args: [], ask: 'ran' },
+  // 不存在的工作区不进待确认，直接退回；切到别的工作区的「先问」见下面「布局」。
+  switchWorkspace: { args: ['nope'], ask: 'ran' },
   exec: { args: [widgetId, { type: 'tool', id: 'screenshot', hidden: true }], ask: 'trial' },
   watchlist: { args: [{ type: 'create', name: '主力' }], ask: 'queued' },
   symbolFavorite: { args: [{ type: 'set', base: 'BTC', on: true }], ask: 'queued' },
@@ -317,7 +331,9 @@ describe('先问', () => {
     })
     expect(agent.pending().filter((item) => item.state === 'pending')).toHaveLength(1)
 
-    controller.proposals.accept(controller.proposals.store.state.items.find((item) => item.state === 'pending')!.id)
+    expect(
+      controller.proposals.accept(controller.proposals.store.state.items.find((item) => item.state === 'pending')!.id),
+    ).toMatchObject({ ok: true })
     const added = agent.ledger.action({
       type: 'trade.add',
       account,
@@ -465,7 +481,7 @@ describe('读过外部内容（#713）', () => {
   it('读过新闻：改面板设成「允许」也先试穿，试穿条带原因；自选也进待确认，卡片带原因', async () => {
     const { controller, connect } = await setup()
     const agent = connect('a', WIDE)
-    expect(await agent.dataset('news.items')).toMatchObject({ ok: false })
+    expect(await agent.datasets.read('news.items')).toMatchObject({ ok: false })
     const tried = agent.addPanel('chart')
     expect(tried).toMatchObject({ ok: true, status: 'trial' })
     expect((tried as { message: string }).message).toContain('读过外部内容')
@@ -480,8 +496,8 @@ describe('读过外部内容（#713）', () => {
     const { controller, connect } = await setup()
     const agent = connect('a', WIDE)
     agent.describe()
-    agent.datasets()
-    expect(await agent.dataset('sim.movers')).toMatchObject({ ok: false })
+    agent.datasets.list()
+    expect(await agent.datasets.read('sim.movers')).toMatchObject({ ok: false })
     agent.watchlists()
     expect(kindOf(agent.addPanel('chart'))).toBe('ran')
     expect(controller.store.state.trial).toBeNull()
@@ -494,7 +510,7 @@ describe('读过外部内容（#713）', () => {
     const who = { kind: 'openalice', name: 'ws-1' } as const
     const first = api.connect({ ...who, session: 's1' })
     controller.setAgentGrant(agentKey(who), { levels: WIDE })
-    void first.dataset('news.items')
+    void first.datasets.read('news.items')
     // 重连（照文档跑脚本的 Agent 常这样）。
     expect(kindOf(api.connect({ ...who, session: 's1' }).addPanel('chart'))).toBe('trial')
     controller.revertTrial()
@@ -513,11 +529,73 @@ describe('读过外部内容（#713）', () => {
   it('拒绝照旧是拒绝；读被拒（没读到）不算读过', async () => {
     const { connect } = await setup()
     const denied = connect('a', { panels: 'deny', watch: 'allow' })
-    void denied.dataset('news.items')
+    void denied.datasets.read('news.items')
     expect(kindOf(denied.addPanel('chart'))).toBe('denied')
     const blind = connect('b', { state: 'deny', watch: 'allow' })
-    expect(() => blind.dataset('news.items')).toThrow(AgentDenied)
+    expect(() => blind.datasets.read('news.items')).toThrow(AgentDenied)
     expect(kindOf(blind.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
+  })
+})
+
+describe('读回的分析工具定义可能是外部文字（#1272）', () => {
+  // 「功能不在就会失败」：把 ops.ts 里 describe / widget 的 definitionsTrust 换回 PLATFORM，头两条立刻红（直接执行了）。
+  const WIDE: Partial<Levels> = { panels: 'allow', watch: 'allow' }
+  const DEFINITION = JSON.stringify({ version: 1, title: '别人给的工具', data: [], view: { type: 'table' } })
+  /** 工作台上放一个分析组件，写好定义：by 是 Agent 时带未核对的标记（#712），是 null 时是人写的。 */
+  type Agent = ReturnType<ReturnType<typeof createAgentApi>['connect']>
+  const analysisBy = (controller: ConsoleController, maker: Agent | null) => {
+    const workspace = controller.activeWorkspace()
+    if (maker) {
+      const { widgetId } = maker.addPanel('analysis') as { ok: true; widgetId: string }
+      expect(maker.exec(widgetId, { type: 'set', key: 'definition', value: DEFINITION })).toMatchObject({ ok: true })
+      return widgetId
+    }
+    const widgetId = controller.addWidget(workspace.id, workspace.layout.focusedPaneId, 'analysis')!
+    expect(controller.panelAction(widgetId, { type: 'set', key: 'definition', value: DEFINITION })).toMatchObject({
+      ok: true,
+    })
+    return widgetId
+  }
+
+  it('有一个带未核对 Agent 标记的分析组件：describe() 以后设成「允许」的改面板变成试穿，原因是「读过外部内容：分析工具定义」', async () => {
+    const { controller, connect } = await setup()
+    analysisBy(controller, connect('maker', WIDE))
+    const agent = connect('a', WIDE)
+    agent.describe()
+    const tried = agent.addPanel('chart')
+    expect(tried).toMatchObject({ ok: true, status: 'trial' })
+    expect(controller.store.state.trial).toMatchObject({ agent: 'script:a', external: [ANALYSIS_DEFINITIONS] })
+    const reason = renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        { i18n },
+        createElement(ExternalReason, { ids: controller.store.state.trial!.external }),
+      ),
+    )
+    expect(reason).toContain('读过外部内容：分析工具定义')
+  })
+
+  it('widget(id) 读回那一个带未核对标记的分析组件：同样算读过外部内容', async () => {
+    const { controller, connect } = await setup()
+    const id = analysisBy(controller, connect('maker', WIDE))
+    const agent = connect('a', WIDE)
+    agent.widget(id)
+    expect(kindOf(agent.addPanel('chart'))).toBe('trial')
+  })
+
+  it('全是人写的定义、或 Agent 写的已经人核对过：照原来的权限直接做', async () => {
+    const { controller, connect } = await setup()
+    analysisBy(controller, null)
+    const agent = connect('a', WIDE)
+    agent.describe()
+    expect(kindOf(agent.addPanel('chart'))).toBe('ran')
+    expect(controller.store.state.trial).toBeNull()
+    const checked = analysisBy(controller, connect('maker', WIDE))
+    controller.verifyAgentWork(checked)
+    const other = connect('b', WIDE)
+    other.describe()
+    other.widget(checked)
+    expect(kindOf(other.addPanel('chart'))).toBe('ran')
   })
 })
 
@@ -767,5 +845,171 @@ describe('无人值守的运行（#1915 第五刀）', () => {
     expect(kindOf(plain.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
     controller.setAgentGrant(agentKey(identity), { levels: { watch: 'deny' }, scope: 'all' })
     expect(kindOf(unattended.watchlist({ type: 'create', name: '乙' }))).toBe('denied')
+  })
+})
+
+// 布局（#2295，KatanaUI#107 差距表第 6 项）：关闭、最大化、套预设、切工作区，跟人在界面上做的是同一个动作。
+describe('布局：关闭、最大化、套预设、切工作区', () => {
+  const layoutOf = (controller: ConsoleController) => controller.activeWorkspace().layout
+
+  it('允许时直接做：最大化一格再还原、套 2×2、关掉一个面板', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('a', { panels: 'allow' })
+    expect(agent.maximizePane('p2')).toEqual({ ok: true })
+    expect(layoutOf(controller).maximizedPaneId).toBe('p2')
+    expect(agent.describe().workspaces[0].maximizedPaneId).toBe('p2')
+    expect(agent.maximizePane(null)).toEqual({ ok: true })
+    expect(layoutOf(controller).maximizedPaneId).toBeNull()
+    expect(agent.maximizePane('nope')).toMatchObject({ ok: false })
+
+    expect(agent.arrangeCharts('4-grid')).toEqual({ ok: true })
+    const charts = layoutOf(controller)
+      .panes.flatMap((pane) => pane.widgets)
+      .filter((widget) => widget.kind === 'chart')
+    expect(charts).toHaveLength(4)
+    expect(charts[0].id).toBe(widgetId)
+    expect(agent.arrangeCharts('17-grid')).toMatchObject({ ok: false, message: expect.stringContaining('4-grid') })
+
+    expect(agent.closePanel(widgetId)).toEqual({ ok: true })
+    expect(findWidget(controller.store.state.workspace, widgetId)).toBeNull()
+    expect(layoutOf(controller).panes).toHaveLength(3)
+  })
+
+  it('恢复默认布局：只换指定工作区的格子；空白新建的工作区不知道默认，原样退回', async () => {
+    const { connect, controller, workspaceId } = await setup()
+    const agent = connect('a', { panels: 'allow' })
+    const panes = (id: string) => controller.store.state.workspace.workspaces.find((w) => w.id === id)!.layout.panes
+    expect(agent.restoreLayout()).toMatchObject({ ok: false, message: expect.stringContaining('不知道它的默认布局') })
+
+    const made = controller.createWorkspaceFromTemplate('ws-tpl', 'cn-compare')!
+    const built = panes(made).length
+    const kept = panes(workspaceId).length
+    controller.closePane(made, panes(made)[0].id)
+    expect(panes(made)).toHaveLength(built - 1)
+    controller.activateWorkspace(workspaceId)
+
+    expect(agent.restoreLayout({ workspaceId: made })).toEqual({ ok: true })
+    expect(panes(made)).toHaveLength(built)
+    expect(panes(workspaceId)).toHaveLength(kept)
+  })
+
+  it('先问时恢复默认布局：能恢复的进试穿，不能恢复的不进待确认', async () => {
+    const { connect, controller, workspaceId } = await setup()
+    const asked = connect('a', { panels: 'ask' })
+    expect(asked.restoreLayout()).toMatchObject({ ok: false })
+    expect(asked.pending()).toEqual([])
+    controller.createWorkspaceFromTemplate('ws-tpl', 'cn-compare')
+    expect(kindOf(asked.restoreLayout())).toBe('trial')
+    expect(controller.store.state.workspace.activeWorkspaceId).not.toBe(workspaceId)
+  })
+
+  it('先问时切工作区进待确认，人接受了才交给界面去切', async () => {
+    const { connect, controller, workspaceId } = await setup()
+    const other = controller.createWorkspace('ws-other')!
+    controller.activateWorkspace(workspaceId)
+    const seen: string[] = []
+    // 界面照路由那样切过去：拿锁、设为当前。
+    controller.onWorkspaceRequest(async (id) => {
+      seen.push(id)
+      await controller.claimWorkspace(id)
+    })
+    const agent = connect('a', { panels: 'ask' })
+    const queued = agent.switchWorkspace(other) as { status: string; id: string }
+    expect(queued.status).toBe('pending')
+    expect(seen).toEqual([])
+    expect(await controller.proposals.accept(queued.id)).toMatchObject({ ok: true })
+    expect(seen).toEqual([other])
+    expect(controller.proposals.store.state.items.find((item) => item.id === queued.id)?.state).toBe('accepted')
+  })
+
+  // PR #2298 审查：拿锁失败（别的窗口刚把它打开）原来仍回 ok:true。
+  it('切工作区拿不到锁就不切、回失败；先问时人接受了也记成没执行', async () => {
+    // 浏览器回答「锁被别人拿着」，但本窗口还没刷新过「别处占着」（query 是空的）。
+    const deny = createWindowLocks({
+      manager: {
+        request: (_name: string, _options: unknown, callback: (lock: null) => unknown) =>
+          Promise.resolve(callback(null)),
+        query: () => Promise.resolve({ held: [], pending: [] }),
+      } as unknown as LockManager,
+      channel: null,
+    })
+    const { connect, controller, workspaceId } = await setup({ locks: deny })
+    const other = controller.createWorkspace('ws-other')!
+    controller.activateWorkspace(workspaceId)
+    const seen: string[] = []
+    controller.onWorkspaceRequest((id) => seen.push(id))
+    const allowed = connect('a', { panels: 'allow' })
+    expect(await allowed.switchWorkspace(other)).toEqual({
+      ok: false,
+      message: expect.stringContaining('另一个窗口'),
+    })
+    const asked = connect('b', { panels: 'ask' })
+    const queued = asked.switchWorkspace(other) as { status: string; id: string }
+    expect(queued.status).toBe('pending')
+    expect(await controller.proposals.accept(queued.id)).toMatchObject({ ok: false })
+    expect(controller.proposals.store.state.items.find((item) => item.id === queued.id)?.state).toBe('rejected')
+    expect(seen).toEqual([])
+  })
+
+  // PR #2298 审查：人接受以后执行出错（拿锁时抛了），Agent 日志里也要有这一条「接受了、没执行成」。
+  it('先问时人接受了、切工作区出错：记成没执行，Agent 日志里有这次接受和它的结果', async () => {
+    let broken = ''
+    const base = createWindowLocks({ manager: null, channel: null })
+    const locks: WindowLocks = {
+      ...base,
+      claim: (id) => (id === broken ? Promise.reject(new Error('锁坏了')) : base.claim(id)),
+    }
+    const { connect, controller, workspaceId } = await setup({ locks })
+    broken = controller.createWorkspace('ws-other')!
+    controller.activateWorkspace(workspaceId)
+    controller.onWorkspaceRequest(() => {})
+    const agent = connect('a', { panels: 'ask' })
+    const queued = agent.switchWorkspace(broken) as { status: string; id: string }
+    expect(queued.status).toBe('pending')
+    expect(await controller.proposals.accept(queued.id)).toEqual({ ok: false, message: '锁坏了' })
+    expect(controller.proposals.store.state.items.find((item) => item.id === queued.id)?.state).toBe('rejected')
+    expect(agent.history().at(-1)).toMatchObject({ approved: true, result: { ok: false, message: '锁坏了' } })
+  })
+
+  // 允许时直接执行、执行出错（拿锁时抛了）：跟先问那条一样，回一个没执行成的结果，Agent 日志里有这一条。
+  it('允许时切工作区出错：回没执行成，Agent 日志里有这次的结果', async () => {
+    let broken = ''
+    const base = createWindowLocks({ manager: null, channel: null })
+    const locks: WindowLocks = {
+      ...base,
+      claim: (id) => (id === broken ? Promise.reject(new Error('锁坏了')) : base.claim(id)),
+    }
+    const { connect, controller, workspaceId } = await setup({ locks })
+    broken = controller.createWorkspace('ws-other')!
+    controller.activateWorkspace(workspaceId)
+    controller.onWorkspaceRequest(() => {})
+    const agent = connect('a', { panels: 'allow' })
+    expect(await agent.switchWorkspace(broken)).toEqual({ ok: false, message: '锁坏了' })
+    expect(agent.history().at(-1)).toMatchObject({ result: { ok: false, message: '锁坏了' } })
+  })
+
+  // PR #2298 审查：执行时同步抛错，也要回没执行成、Agent 日志里有这一条，不把异常漏给 Agent。
+  it('允许时执行同步抛错：回没执行成，Agent 日志里有这次的结果', async () => {
+    const { connect, controller, workspaceId } = await setup()
+    const other = controller.createWorkspace('ws-other')!
+    controller.activateWorkspace(workspaceId)
+    controller.requestWorkspace = () => {
+      throw new Error('坏了')
+    }
+    const agent = connect('a', { panels: 'allow' })
+    expect(agent.switchWorkspace(other)).toEqual({ ok: false, message: '坏了' })
+    expect(agent.history().at(-1)).toMatchObject({ result: { ok: false, message: '坏了' } })
+  })
+
+  it('先问时关面板、最大化在工作台上试穿，还原就回到原样', async () => {
+    const { connect, controller, widgetId } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    expect(agent.maximizePane('p2')).toMatchObject({ status: 'trial' })
+    expect(layoutOf(controller).maximizedPaneId).toBe('p2')
+    expect(agent.closePanel(widgetId)).toMatchObject({ status: 'trial' })
+    expect(findWidget(controller.store.state.workspace, widgetId)).toBeNull()
+    controller.revertTrial()
+    expect(findWidget(controller.store.state.workspace, widgetId)).not.toBeNull()
+    expect(layoutOf(controller).maximizedPaneId).toBeNull()
   })
 })

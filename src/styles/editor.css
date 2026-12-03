@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 脚本编辑器（#2151）：上面一条工具栏，中间多行文本框，下面诊断与参数两栏。颜色只走 token。按需加载：打开面板时才进来。 */
+
+.kc-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: 8px 12px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-editor-bar,
+.kc-editor-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-editor-declared {
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-editor-area {
+  flex: 1;
+  min-height: 120px;
+  font-family: var(--font-mono);
+  resize: none;
+  white-space: pre;
+  tab-size: 2;
+}
+.kc-editor-side {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-3);
+  max-height: 35%;
+  overflow: auto;
+}
+.kc-editor-side h3 {
+  margin: 0 0 4px;
+  color: var(--ink-300);
+  font-weight: 500;
+}
+.kc-editor-side ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-editor-side li button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-editor-side li.is-error button {
+  color: var(--pnl-down);
+}
+.kc-editor-side li.is-warning button {
+  color: var(--signal-warn, var(--ink-300));
+}
+.kc-editor-muted {
+  color: var(--ink-300);
+}
+.kc-editor-bad,
+.kc-editor-note {
+  color: var(--ink-300);
+}

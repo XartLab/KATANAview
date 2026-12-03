@@ -2867,7 +2867,7 @@ def cmd_watch(args):
 TUNE_DEFAULTS = {"min_jobs": 5, "escape_rate_max": 0.1, "avg_rounds_max": 2.0,
                  "reason_share_max": {"design-unsettled": 0.3, "flaky": 0.1, "base-red": 0.1},
                  "required_refusals_per_job_max": 1.0}
-LADDER_DEFAULT = ["haiku", "sonnet", "opus"]
+LADDER_DEFAULT = ["sonnet", "opus"]  # 2026-11-21 用户定：Haiku 只做调研，不写码、不评审
 REASON_ADVICE = {
     "design-unsettled": "收紧 intake（设计没定的单判 NEEDS-INFO），或先走规划，把设计定稿后再开票。",
     "flaky": "开一张票修偶发失败的测试（看下面这些单的 checks.log），修好前别靠重跑过门禁。",

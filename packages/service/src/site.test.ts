@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { SUBPROTOCOL } from '@katanaview/market/wire'
+import { SUBPROTOCOL } from '@katanaview/market/wire/protocol'
 import { afterAll, afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'
 import { SERVICE_NAME } from './protocol.ts'

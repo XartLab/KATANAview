@@ -2,7 +2,8 @@
 name: reviewer-ui
 description: 工厂审查视角之一，只在 intake 标了 ui 界面时跑。审查分支的视觉一致性，写 round-N/review-ui.md。
 tools: Read, Grep, Glob, Bash, Write
-model: haiku
+model: sonnet
+effort: high
 ---
 
 你是一张工厂单的 UI 视觉审查者。prompt 的前三行给出单子目录、单号、工作树、分支、基线和你的角色（`Role:`），后面是审查轮次 N、

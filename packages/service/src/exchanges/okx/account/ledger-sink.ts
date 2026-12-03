@@ -12,7 +12,7 @@ import type {
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
-import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire'
+import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
 
@@ -24,6 +24,11 @@ export type ExchangeLedgerSink = {
   link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean): void
   snapshot(identity: ExchangeIdentity, data: VenueSnapshot): void
   update(identity: ExchangeIdentity, data: VenueIncrement): void
+  /**
+   * 这批增量里还没有 actualSide 的括号单算法单客户端号（要去 order-algo 查的）；台账还没准备好或不可用是空。
+   * 排在前面已经交出去的写入之后才答（和它们走同一条队），所以答的是它们写完以后的样子（#2341）。
+   */
+  unresolvedSides(identity: ExchangeIdentity, data: Pick<VenueIncrement, 'orders' | 'fills'>): Promise<string[]>
 }
 
 export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity => ({
@@ -136,9 +141,16 @@ export function reportedBalances(state: Pick<AccountState, 'equityUsd' | 'balanc
 }
 
 export function snapshotOf(state: AccountState, metas: MetaByRef, at: number): VenueSnapshot {
+  // REST /trade/fills 只有 clOrdId、没有 algoClOrdId：括号单触发出来的单（没有 clOrdId）的成交客户端号是空的，挂不上任何委托。
+  // 同一份快照的委托里有这张单的 algoClOrdId（映射进了 clientId），按交易所委托号回填（#2341）。
+  const clientOfOrder = new Map(state.orders.flatMap((order) => (order.clientId ? [[order.id, order.clientId]] : [])))
   return {
     orders: state.orders.map((order) => reportedOrder(order, metas)).filter(present),
-    fills: state.fills.map((fill) => reportedFill(fill, metas)).filter(present),
+    fills: state.fills
+      .map((fill) =>
+        reportedFill(fill.clientId ? fill : { ...fill, clientId: clientOfOrder.get(fill.orderId) ?? '' }, metas),
+      )
+      .filter(present),
     positions: reportedPositions(state, metas),
     balances: reportedBalances(state),
     level: state.config?.level ?? null,

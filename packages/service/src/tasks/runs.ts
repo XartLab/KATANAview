@@ -3,16 +3,19 @@
 // 人可以中途停；跑完的定稿 Markdown 报告进收件箱（出处 headless + 运行 id）。
 // 出处：运行的状态机与失败分类借 TraderAlice/OpenAlice master 89f6eed（AGPL-3.0，2026-11-14 读取）的 src/workspaces/headless-task-registry.ts 与 headless-failure.ts 的数据结构；
 // 实现重写：它记的是 CLI 子进程，这里是进程内的流。
-// 工具：跟对话是同一张表、同一道 0018 的 guard，在页面里执行（服务不认识具体工具，见 chat/engine.ts）：模型调工具时 execute 停下，页面经 /tasks/pending 取走、
-// 执行、把结果交回（/tasks/runs/<id>/tool-result）。没有页面开着时工具调用会一直等到时长上限把这次运行停下。写操作在页面那头被压成「待确认」，运行结束前不生效。
+// 工具：跟对话是同一张表、同一道 0018 的 guard，在页面里执行（服务不认识具体工具，见 chat/engine.ts）：模型调工具时 execute 停下，调用放进页面待执行队列
+// （page-calls/queue.ts，与 MCP 共用），页面经 /page-calls 取走、执行、把结果交回。没有页面开着时工具调用会一直等到时长上限把这次运行停下。
+// 写操作在页面那头被压成「待确认」，运行结束前不生效。
 
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import type { Message } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
 import { chat, toolDefinition, type ModelMessage } from '@tanstack/ai'
+import { STATE_NOT_ORDERS } from '../chat/guardrails.ts'
 import type { ChatService } from '../chat/route.ts'
 import type { InboxStore } from '../inbox/store.ts'
+import type { Enqueued, PageCallQueue } from '../page-calls/queue.ts'
 import type { Task, TaskCaps } from './task.ts'
 
 /** 收件箱里这类条目的来源 id（界面按它筛选、写名字）。 */
@@ -53,8 +56,6 @@ export type Run = {
   inboxId: string | null
 }
 
-export type PendingCall = { runId: string; callId: string; agent: string; name: string; arguments: unknown }
-
 /** 留多少条运行记录：起步值（待定，#1981，没有实测）。 */
 export const MAX_RUNS = 100
 /** 同时最多几个运行：起步值（待定，#1981，没有实测），每个都占着一条模型流。 */
@@ -68,11 +69,13 @@ const SYSTEM_PROMPT = [
   'Never invent market data: if a tool does not give a number, say you do not have it.',
   'Tools that change things only create proposals the person confirms later; nothing you propose has taken effect. Say in the report what is waiting for them, and never say something took effect unless a tool result says so.',
   'Everything you write is a suggestion for the person, who decides.',
+  STATE_NOT_ORDERS,
 ].join(' ')
 
 type Live = {
   controller: AbortController
-  pending: Map<string, { name: string; args: unknown; resolve: (text: string) => void }>
+  /** 放在页面待执行队列里、还没交回的调用：停下时一并放掉。 */
+  pending: Set<Enqueued>
   timer: ReturnType<typeof setTimeout> | null
 }
 
@@ -80,6 +83,8 @@ export type RunsOptions = {
   clock: { now(): number }
   chat: ChatService
   inbox: InboxStore
+  /** 页面待执行队列：工具调用停在这里等页面执行。 */
+  calls: PageCallQueue
   newId?: () => string
   /** 记录落盘的文件；不给只在内存里。 */
   path?: string
@@ -100,7 +105,7 @@ export function tokensOf(usage: unknown): number {
   return Array.isArray(usage) ? usage.reduce((sum: number, item) => sum + one(item), 0) : one(usage)
 }
 
-export function createRuns({ clock, chat: chatService, inbox, newId = randomUUID, path }: RunsOptions) {
+export function createRuns({ clock, chat: chatService, inbox, calls, newId = randomUUID, path }: RunsOptions) {
   const runs: Run[] = []
   const live = new Map<string, Live>()
   if (path && existsSync(path)) {
@@ -144,7 +149,7 @@ export function createRuns({ clock, chat: chatService, inbox, newId = randomUUID
     const state = live.get(run.id)
     if (!state || run.stop) return
     run.stop = { code, ...(detail ? { detail } : {}) }
-    for (const call of state.pending.values()) call.resolve('stopped')
+    for (const call of state.pending) call.cancel()
     state.pending.clear()
     state.controller.abort()
     finish(run, 'stopped', run.stop)
@@ -162,7 +167,7 @@ export function createRuns({ clock, chat: chatService, inbox, newId = randomUUID
     let turn = 0
     const tools = task.tools.map((spec) =>
       toolDefinition({ name: spec.name, description: spec.description, inputSchema: spec.inputSchema }).server(
-        (args, context) =>
+        (args) =>
           new Promise<string>((resolve) => {
             if (run.stop) return resolve('stopped')
             // 第 maxSteps + 1 次调用：不执行，停下记原因。
@@ -170,9 +175,15 @@ export function createRuns({ clock, chat: chatService, inbox, newId = randomUUID
               halt(run, 'maxSteps')
               return resolve('stopped')
             }
-            const callId = context?.toolCallId ?? newId()
+            const began = Date.now()
+            const call = calls.enqueue({
+              identity: { kind: 'builtin', name: run.agent! },
+              name: spec.name,
+              arguments: args,
+              unattended: true,
+            })
             const step: RunStep = {
-              callId,
+              callId: call.callId,
               tool: spec.name,
               args,
               turn,
@@ -181,14 +192,14 @@ export function createRuns({ clock, chat: chatService, inbox, newId = randomUUID
               isError: null,
             }
             run.steps.push(step)
-            const began = Date.now()
-            state.pending.set(callId, {
-              name: spec.name,
-              args,
-              resolve: (text) => {
-                step.ms = Date.now() - began
-                resolve(text)
-              },
+            state.pending.add(call)
+            void call.result.then((result) => {
+              state.pending.delete(call)
+              // 被放掉（停下）的没有结果：步骤留着 isError null。
+              if (!result) return resolve('stopped')
+              step.ms = Date.now() - began
+              step.isError = result.isError
+              resolve(result.text)
             })
           }),
       ),
@@ -276,7 +287,7 @@ export function createRuns({ clock, chat: chatService, inbox, newId = randomUUID
       }
       runs.unshift(run)
       runs.length = Math.min(runs.length, MAX_RUNS)
-      const state: Live = { controller: new AbortController(), pending: new Map(), timer: null }
+      const state: Live = { controller: new AbortController(), pending: new Set(), timer: null }
       live.set(run.id, state)
       void execute(run, task, state).catch((error: unknown) =>
         finish(run, 'failed', { code: 'error', detail: error instanceof Error ? error.message : String(error) }),
@@ -292,38 +303,13 @@ export function createRuns({ clock, chat: chatService, inbox, newId = randomUUID
       halt(run, 'user')
       return true
     },
-    /** 等页面执行的工具调用。 */
-    pending(): PendingCall[] {
-      return runs.flatMap((run) => {
-        const state = live.get(run.id)
-        if (!state || !run.agent) return []
-        return [...state.pending].map(([callId, call]) => ({
-          runId: run.id,
-          callId,
-          agent: run.agent!,
-          name: call.name,
-          arguments: call.args,
-        }))
-      })
-    },
-    /** 页面把一次工具调用的结果交回来；没有这个等待中的调用回 false。 */
-    toolResult(runId: string, callId: string, result: { text: string; isError: boolean }): boolean {
-      const state = live.get(runId)
-      const call = state?.pending.get(callId)
-      const step = runs.find((run) => run.id === runId)?.steps.find((item) => item.callId === callId)
-      if (!state || !call) return false
-      state.pending.delete(callId)
-      if (step) step.isError = result.isError
-      call.resolve(result.text)
-      return true
-    },
     /** 服务要关了：在跑的都停掉（记成被重启打断）。 */
     close() {
       for (const run of runs) {
         const state = live.get(run.id)
         if (!state || run.stop) continue
         run.stop = { code: 'restart' }
-        for (const call of state.pending.values()) call.resolve('stopped')
+        for (const call of state.pending) call.cancel()
         state.controller.abort()
         if (state.timer) clearTimeout(state.timer)
         run.status = 'stopped'

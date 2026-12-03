@@ -4,7 +4,7 @@
 //   交易这一族 op 的前端接线是 PR3，这里先只为测试；
 // - 起服务（测试车道，每条车道一个交易模块）、造车道、开好回放账户的交易员。
 
-import type { EngineHost } from '@katanaview/market/wire'
+import type { EngineHost } from '@katanaview/market/wire/engine'
 import { createVenueSpy } from '@katanaview/execution/testing'
 import { WebSocket } from 'ws'
 import { generateToken } from '../access.ts'

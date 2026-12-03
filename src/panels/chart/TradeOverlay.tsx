@@ -25,6 +25,7 @@ import {
   CONFIRM_SUFFIX,
   DISCARD_SUFFIX,
   exitLegName,
+  idleOrders,
   idleTradePlan,
   dragOutLeg,
   parseTradeLine,
@@ -89,7 +90,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     ? null
     : idleTradePlan({
         accounts,
-        orders: host.ledger.queryAll({ kind: 'orders', instrument: symbol, limit: 5000, order: 'desc' }) as Order[],
+        orders: idleOrders(host.ledger, symbol),
         trades: showFills ? (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[]) : [],
         trips: showFills ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol }) as Trip[]) : [],
         instrument: symbol,

@@ -11,8 +11,10 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
+import { useEffect } from 'react'
 import { App } from './shell/App'
 import { Gate } from './shell/Gate'
+import { trackLastSeen } from './shell/last-seen'
 import { WorkspaceInUse } from './shell/WorkspaceInUse'
 import { PanelHostContext } from './panels/kit/host'
 import type { ConsoleController } from './workspace/store'
@@ -49,11 +51,12 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
     // 不会撞上第一个窗口的）；放不下新的、全被占着时落到最近的那个，由工作区路由说「已在另一个窗口打开」。深链接 /w/$workspaceId 不经过这里。
     component: function IndexRoute() {
       const navigate = indexRoute.useNavigate()
-      const enter = async () => {
-        const id = (await controller.freeWorkspaceId()) ?? controller.store.state.workspace.activeWorkspaceId
+      // 开屏页列表里选了哪个就进哪个（#1351，被别的窗口占着的由工作区路由说「已在另一个窗口打开」）；没选（没连上服务、全被占着）照旧挑。
+      const enter = async (picked?: string) => {
+        const id = picked ?? (await controller.freeWorkspaceId()) ?? controller.store.state.workspace.activeWorkspaceId
         await navigate({ to: '/w/$workspaceId', params: { workspaceId: id }, replace: true })
       }
-      return <Gate onEnter={enter} />
+      return <Gate onEnter={enter} controller={controller} />
     },
   })
   const workspaceRoute = createRoute({
@@ -67,6 +70,8 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
     component: function WorkspaceRoute() {
       const { workspaceId } = workspaceRoute.useParams()
       const { claimed } = workspaceRoute.useRouteContext()
+      // 开着工作台就记「最后在场」的时刻，开屏页的交班用它算「离开多久」（#2353）；这个窗口没拿到工作区（在别的窗口开着）时不记。
+      useEffect(() => (claimed ? trackLastSeen() : undefined), [claimed])
       if (!claimed) return <WorkspaceInUse controller={controller} workspaceId={workspaceId} />
       return (
         <PanelHostContext value={controller}>

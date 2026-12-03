@@ -4,7 +4,8 @@
 // OTC 与 TXSE 这一版不收（行情是 IEX 或 SIP，OTC 的报价另有来源，TXSE 在 Alpaca 文档里的写法这次没核对）。
 // 成交发生在哪个场所不是 id 的一部分：同一只股票全国只有一个 id。
 
-import { formatSymbolRef, type Instrument } from '@katanaview/market'
+import { formatSymbolRef } from '@katanaview/market/catalog'
+import { type Instrument } from '@katanaview/market/instruments'
 
 export const VENUE_OF_EXCHANGE: Readonly<Record<string, string>> = {
   NASDAQ: 'XNAS',

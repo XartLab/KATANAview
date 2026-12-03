@@ -368,7 +368,7 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
   })
 
   it('当前买一卖一：钉在最上面两行（卖一在上），成交从下面开始；订单簿更新跟着变', async () => {
-    const t = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]), {}, [], true)
+    const t = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]), { units: 'base' }, [], true)
     await Promise.resolve()
     await Promise.resolve()
     t.depth({
@@ -388,6 +388,17 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     t.painter.draw()
     expect(t.texts).toContain('99.0')
     expect(t.texts).not.toContain('100.0')
+  })
+
+  it('当前买一卖一：$ 模式与成交行同一单位（价格 × 挂单量），不在数量列里混币和金额（#1663）', async () => {
+    const t = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]), { units: 'usd' }, [], true)
+    await Promise.resolve()
+    await Promise.resolve()
+    t.depth({ time: 1, snapshot: true, bids: [{ price: 100, amount: 7 }], asks: [{ price: 101, amount: 3 }] })
+    t.painter.draw()
+    expect(t.texts).toEqual(expect.arrayContaining(['$303', '$700']))
+    expect(t.texts).not.toContain('3.00')
+    expect(t.texts).not.toContain('7.00')
   })
 
   it('当前买一卖一：设置里关掉不订订单簿、不画；数据源没有订单簿也不画；订单簿没到画「—」', async () => {

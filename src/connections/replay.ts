@@ -8,7 +8,7 @@
 // - 回放时刻 = 对齐那一刻的回放时刻 + 走过的整步数 × 回放周期；暂停时不走。播放、暂停、换速度时重新对齐，回放时刻连续、不跳。
 // - 不设终点，一直放到追上现在，追上了就停在现在。
 
-import { replayTime } from '@katanaview/market/wire'
+import { replayTime } from '@katanaview/market/wire/clock'
 
 export type ReplayScope = 'single' | 'all'
 

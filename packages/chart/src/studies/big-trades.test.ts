@@ -94,6 +94,31 @@ describe('大单（照 ATAS Big Trades）', () => {
     ])
   })
 
+  it('自动门槛按窗口算（#1132）：往前补历史，最近一段的气泡一个不变', () => {
+    // 25 根，每根 100 档买 10 卖 10；最后一根 101 档多一笔买 100。窗口 20 根：均量约 13.9，门槛约 69，只有那笔 100。
+    const recent = Array.from({ length: 25 }, (_, k) =>
+      bar(
+        1_000_000 + k * 60_000,
+        k === 24
+          ? [
+              [100, 10, 10],
+              [101, 100, 0],
+            ]
+          : [[100, 10, 10]],
+      ),
+    )
+    // 往前补 30 根放大量的历史（每档买卖各 1000）：按全部历史算的话门槛涨到上千，最近那笔 100 就没了。
+    const history = Array.from({ length: 30 }, (_, k) => bar(k * 60_000, [[100, 1000, 1000]]))
+    const auto = (data: Bar[]) =>
+      run({ minVolume: 0 }, data)
+        .filter((b) => data[b.index].time >= 1_000_000)
+        .map((b) => [data[b.index].time, b.price, b.value])
+    expect(auto(recent)).toEqual([[1_000_000 + 24 * 60_000, 101, 100]])
+    expect(auto([...history, ...recent])).toEqual(auto(recent))
+    // 窗口只看这一根（autoWindow 1）：这根自己均量 40，门槛 200，100 不够。
+    expect(run({ minVolume: 0, autoWindow: 1 }, recent)).toEqual([])
+  })
+
   it('注册表里有它：要逐笔建的柱、画在主图', () => {
     const def = studyDef('big-trades')
     expect([def?.overlay, def?.needs]).toEqual([true, 'trades'])

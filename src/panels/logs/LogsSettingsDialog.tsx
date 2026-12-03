@@ -5,10 +5,10 @@ import { useState, useSyncExternalStore } from 'react'
 import {
   LEVEL_NAMES,
   LOG_LEVELS,
-  LOG_SOURCES,
   MAX_ROWS,
   MIN_ROWS,
   log,
+  logSources,
   sourceDepth,
   type LogLevel,
 } from '../../logging/log'
@@ -80,7 +80,7 @@ export function LogsSettingsDialog({ open, onClose }: { ctx: PanelContext; open:
             <p className="kc-logs-note">
               {t`来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息。`}
             </p>
-            {LOG_SOURCES.map((source) => (
+            {logSources().map((source) => (
               <div key={source.id} className="kc-logs-level-row" style={{ paddingLeft: sourceDepth(source.id) * 18 }}>
                 <span>{source.label}</span>
                 <Select

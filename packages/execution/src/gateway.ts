@@ -453,6 +453,8 @@ export function createGateway(deps: GatewayDeps) {
     now: () => wallNow(),
     log,
     changed: () => bump(),
+    // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
+    nativeBracket: adapter === 'okx',
     siblingsClosed: (closed) => {
       for (const order of closed) {
         const account = accountOf(order.accountId)
@@ -475,6 +477,12 @@ export function createGateway(deps: GatewayDeps) {
     },
     snapshot: (identity, data) => reportsOf(identity).snapshot(identity, data),
     update: (identity, data) => reportsOf(identity).update(identity, data),
+    unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
+    cacheSize: () => {
+      const okx = okxReports.cacheSize()
+      const qmt = qmtReports.cacheSize()
+      return { sides: okx.sides + qmt.sides, legClaims: okx.legClaims + qmt.legClaims }
+    },
   }
 
   const netQty = (accountId: string, instrument: string): string =>
@@ -1394,6 +1402,13 @@ export function createGateway(deps: GatewayDeps) {
     order: orderOf,
     account: accountOf,
     liveOrders: (accountId) => ordersOf(accountId).filter(isLiveOrder),
+    legsOf: (orderId) => {
+      const order = orderOf(orderId)
+      const group = order?.exchangeOrderId ?? ''
+      return order && group.startsWith('bracket:')
+        ? ordersOf(order.accountId).filter((item) => item.exchangeOrderId === group && exitLegOf(item) !== null)
+        : []
+    },
     unverified: () => ordersOf().filter((order) => isLiveOrder(order) && deps.isUnverified?.(order.id) === true),
     net: netQty,
     buys: (accountId, instrument) =>
@@ -1875,12 +1890,11 @@ export function createGateway(deps: GatewayDeps) {
     const engine = call as EngineCall
     const fail = (result: GatewayResult, rule: string | null = null) =>
       engineRejected(request, instance, result, rule, engine.reduceOnly === true)
-    // 同一个引擎委托号再来一次（重试）：还是那张单，不重复下
-    if (engine.clientOrderId) {
-      const again = ordersOf(
-        isRecord(request) && typeof request.account === 'string' ? request.account : undefined,
-      ).find((order) => order.clientId === engine.clientOrderId)
-      if (again) return { ok: true, id: again.id }
+    // 同一个实例拿同一个引擎委托号再来一次（重试）：还是那张单，不重复下。只在这个实例名下找（#1495，跟改单、撤单的
+    // engineOrderId 一个查法）：别的实例碰巧用了同一个委托号，不能拿到它的单、回 ok 而自己的单没下出去。
+    if (engine.clientOrderId && isRecord(request) && typeof request.account === 'string') {
+      const again = engineOrderId(request.account, instance, engine.clientOrderId)
+      if (again !== null) return { ok: true, id: again }
     }
     if (isRecord(request)) {
       const account = accountOf(request.account)

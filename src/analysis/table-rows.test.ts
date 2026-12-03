@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { tableRows } from './table-rows'
+import { tableData, tableRows } from './table-rows'
 
 const rows = [
   { symbol: 'A', change: 0.02 },
@@ -34,5 +34,18 @@ describe('表格的行', () => {
 
   it('文字按字典序', () => {
     expect(tableRows([{ s: 'b' }, { s: 'a' }], { sortBy: 's' }).map((row) => row.s)).toEqual(['a', 'b'])
+  })
+})
+
+describe('表的钟点属于哪个时区', () => {
+  const table = (dataset: string) => ({ dataset, fields: [], rows: [{ symbol: 'A' }] })
+
+  it('A 股的数据集（cn.*）带交易所的时区 Asia/Shanghai，别的数据集和没有数据集名的行没有', () => {
+    expect(tableData(table('cn.limitUp')).exchangeZone).toBe('Asia/Shanghai')
+    expect(tableData(table('cn.overseas')).exchangeZone).toBe('Asia/Shanghai')
+    expect(tableData(table('crypto.tickers')).exchangeZone).toBeNull()
+    expect(tableData(table('sim.movers')).exchangeZone).toBeNull()
+    expect(tableData({ fields: [], rows: [] }).exchangeZone).toBeNull()
+    expect(tableData([{ a: 1 }]).exchangeZone).toBeNull()
   })
 })

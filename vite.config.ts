@@ -2,6 +2,7 @@
 import { lingui } from '@lingui/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { accessSync, constants } from 'node:fs'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
@@ -22,6 +23,8 @@ const ISOLATED = [
   'src/workspace/alert-monitor.test.ts',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
+  // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。
+  'src/workspace/pane-drag.test.ts',
   'src/shell/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
@@ -30,6 +33,21 @@ const ISOLATED = [
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
 // 所以单开一个 project，排在最后一组（sequence.groupOrder），等其余测试跑完再单独跑。
 const PERF = ['packages/service/src/warehouse/read-perf.test.ts']
+// 单测的临时目录在 Linux 上放进内存盘 /dev/shm（#2215）。交易库（SQLite synchronous=FULL）、数据仓库（写完 fsync 文件与目录）
+// 每次落盘都要 fsync；CI 上两个 runner 与浏览器分片同在一台机器写盘，fsync 要等别人的脏页一起刷，单次几百毫秒，
+// 一条用例几十次 fsync 就过 5 秒（2026-11-21 本机两路 dd 写盘时实测 fsync p90 277 ms、最长 835 ms，
+// trading-storage 首条 4.5 s、backfill 多条超时；临时目录换到 /dev/shm 后同样负载下 0.5 s、全过）。
+// 单测验的是重启与进程被杀后的语义，进程死了页缓存还在，用不着真落盘；断电语义本来就没测（warehouse/file.ts 开头）。
+// 全量单测临时目录峰值约 6 MB（同日实测）。没有 /dev/shm 或不可写（Windows、macOS、某些容器）就照旧用系统临时目录。
+const TEST_TMPDIR = (() => {
+  if (process.platform !== 'linux') return undefined
+  try {
+    accessSync('/dev/shm', constants.W_OK)
+    return '/dev/shm'
+  } catch {
+    return undefined
+  }
+})()
 
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
@@ -55,9 +73,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
-    setupFiles: ['src/i18n/test-locale.ts'],
+    setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
-    env: { TZ: 'UTC' },
+    env: { TZ: 'UTC', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [

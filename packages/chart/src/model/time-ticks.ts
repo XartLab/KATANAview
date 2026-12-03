@@ -360,7 +360,7 @@ export type BarTimeOptions = {
 
 /**
  * 一根 K 线的时间拆成日期和时刻，规则跟十字线下面的时间标签一样：周期到日线及以上只有日期；没有固定周期（非时间柱，
- * 一根可能只有几秒）或周期不到一分钟时时刻带秒。宿主在图以外的地方（数据窗口）把日期和时刻分行写同一根柱的时间用它，
+ * 一根可能只有几秒）或周期不是整分钟时时刻带秒（90 秒这类自定义秒周期的柱开在半分上，#2307）。宿主在图以外的地方（数据窗口）把日期和时刻分行写同一根柱的时间用它，
  * 免得两处的规则各写一份。
  */
 export function barTimeParts(time: number, options: BarTimeOptions): BarTimeParts {
@@ -370,7 +370,7 @@ export function barTimeParts(time: number, options: BarTimeOptions): BarTimePart
     time,
     timeZone,
     daily,
-    !daily && (intervalMs === null || intervalMs < 60_000),
+    !daily && (intervalMs === null || intervalMs % 60_000 !== 0),
     options.timeFormat ?? DEFAULT_TIME_FORMAT,
     options.localization?.locale ?? DEFAULT_LOCALE,
   )
