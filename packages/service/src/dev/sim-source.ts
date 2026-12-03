@@ -67,7 +67,7 @@ export const SIM_SOURCE_ID = 'sim'
 export type SimFault = { reason: { code: ReasonCode; text: Text } | null }
 
 /** 只给 K 线的数据源缺的这几项（逐笔、盘口、盘口历史，和由它们算出来的）；测试车道的 barsOnly 用（#970）。 */
-const BARS_ONLY_MISSING = ['trades', 'tradeQuotes', 'liquidations', 'depth', 'depthHistory', 'volumeAtPrice'] as const
+const BARS_ONLY_MISSING = ['trades', 'tradeQuotes', 'liquidations', 'orders', 'depth', 'depthHistory', 'volumeAtPrice'] as const
 
 export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {}): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}

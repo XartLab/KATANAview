@@ -42,6 +42,8 @@ export const CAPABILITY_IDS = [
   'trades',
   'tradeQuotes',
   'liquidations',
+  /** 逐笔委托（A 股 L2 委托级：加单、撤单、成交带双方委托号，KATANAview #2637）。 */
+  'orders',
   'depth',
   'depthHistory',
   'volumeAtPrice',
@@ -270,6 +272,12 @@ export const OPS = {
   'liquidations.subscribe': {
     kind: 'stream',
     capability: 'liquidations',
+    params: z.object({ ...sourceShape, symbol: text(64), since: sinceTrade.optional() }).strict(),
+  },
+  'orders.get': { kind: 'request', capability: 'orders', params: z.object(historyShape).strict() },
+  'orders.subscribe': {
+    kind: 'stream',
+    capability: 'orders',
     params: z.object({ ...sourceShape, symbol: text(64), since: sinceTrade.optional() }).strict(),
   },
   'depth.subscribe': {

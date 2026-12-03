@@ -20,6 +20,7 @@ export {
   type FeedStatusListener,
   type HistoryReach,
   type Liquidation,
+  type OrderEvent,
   type Quote,
   type Trade,
   type TradesRequest,

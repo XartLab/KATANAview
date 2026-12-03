@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Adjust, Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
+import type { Adjust, Bar, Liquidation, OrderEvent, Trade } from '@katanaview/chart/datafeed'
 import { tradeColumnChunks } from './trade-columns.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
@@ -159,6 +159,7 @@ const WHEN_CONGESTED: Partial<
   'quotes.subscribe': (entry) => (entry as [string, unknown])[0],
   'trades.subscribe': 'end',
   'liquidations.subscribe': 'end',
+  'orders.subscribe': 'end',
   'depth.subscribe': 'end',
   // 交易的流：台账记录一条不能丢，堵着就结束，客户端带 since 重订；状态只留最新的，事件按 seq 各留各的；风控读数按账户、账户行情按品种留最新的。
   'ledger.watch': 'end',
@@ -303,6 +304,12 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
       array: await method(feed.getLiquidations, 'getLiquidations').call(feed, { symbol, start, end, limit, signal }),
     }
   },
+  'orders.get': async ({ source, signal }, { symbol, start, end, limit }) => {
+    const feed = feedOf(source)
+    return {
+      array: await method(feed.getOrderEvents, 'getOrderEvents').call(feed, { symbol, start, end, limit, signal }),
+    }
+  },
   'depth.history': async ({ source, signal }, params) => {
     const feed = feedOf(source)
     return {
@@ -383,6 +390,25 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
       (on) => subscribe.call(feed, { symbol }, on, (live, message) => ctx.status(live, message)),
       (stamp) =>
         getLiquidations.call(feed, {
+          symbol,
+          start: Math.max(stamp.time, ctx.clock.now() - STREAM_SINCE_MS),
+          limit: 100_000,
+          signal: ctx.signal,
+        }),
+      since,
+    )
+  },
+  'orders.subscribe': (ctx, { symbol, since }) => {
+    const feed = feedOf(ctx.source)
+    const subscribe = method(feed.subscribeOrderEvents, 'subscribeOrderEvents')
+    const getOrderEvents = method(feed.getOrderEvents, 'getOrderEvents')
+    if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS)
+      ctx.status(true, /*i18n*/ { id: 'market.serve.ordersGap', message: '断线太久，中间的逐笔委托没补上' })
+    return resumable<OrderEvent>(
+      ctx,
+      (on) => subscribe.call(feed, { symbol }, on, (live, message) => ctx.status(live, message)),
+      (stamp) =>
+        getOrderEvents.call(feed, {
           symbol,
           start: Math.max(stamp.time, ctx.clock.now() - STREAM_SINCE_MS),
           limit: 100_000,
@@ -528,7 +554,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     let resumeAt: Since | undefined = trading || engine ? undefined : (params as { since?: Since }).since
     let startedAt = 0
     const resumePoint = (): Since | undefined =>
-      opName === 'trades.subscribe' || opName === 'liquidations.subscribe'
+      opName === 'trades.subscribe' || opName === 'liquidations.subscribe' || opName === 'orders.subscribe'
         ? (resumeAt ?? { time: startedAt, id: '' })
         : undefined
     const release = () => {

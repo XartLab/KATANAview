@@ -54,6 +54,27 @@ export type Trade = {
  */
 export type Liquidation = { id: string; time: number; price: number; amount: number; side: 'buy' | 'sell' }
 
+/**
+ * 一条逐笔委托事件（A 股 L2 委托级）。形状照沪深交易所逐笔委托 / 逐笔成交的字段：委托有委托号，成交带买卖双方委托号。
+ * - add：挂一笔新委托，orderId 与方向、价格、数量。
+ * - cancel：撤掉某笔委托的剩余量，amount 是撤掉的量。
+ * - trade：一笔成交，buyOrderId / sellOrderId 是双方委托号（某一方是市价或已不在簿上时为空），side 是主动方。
+ * seq 在这个品种这一天里严格递增，按它排序；id 是 seq 的字符串（断线续订按 time + id 接上，同逐笔）；time 是毫秒 epoch。DBN MBO（决策记录 0044）是数据接入侧格式，映射到这里另做。
+ */
+export type OrderEvent =
+  | { seq: number; id: string; time: number; kind: 'add'; orderId: string; side: 'buy' | 'sell'; price: number; amount: number }
+  | { seq: number; id: string; time: number; kind: 'cancel'; orderId: string; side: 'buy' | 'sell'; price: number; amount: number }
+  | {
+      seq: number
+      id: string
+      time: number
+      kind: 'trade'
+      price: number
+      amount: number
+      side: 'buy' | 'sell' | 'unknown'
+      buyOrderId?: string
+      sellOrderId?: string
+    }
 export type TradesRequest = {
   symbol: string
   /** 只要 time ≥ start 的；不传 = 不限。 */
@@ -133,6 +154,14 @@ export type Datafeed = {
   subscribeLiquidations?(
     request: { symbol: string },
     onLiquidations: (liquidations: Liquidation[]) => void,
+    onStatus?: FeedStatusListener,
+  ): () => void
+  /** 逐笔委托历史：按 seq 升序，时间在 [start, end] 里最近的最多 limit 条。数据源没有委托级数据就不提供。 */
+  getOrderEvents?(request: TradesRequest): Promise<OrderEvent[]>
+  /** 实时逐笔委托：按批推，批内按 seq 升序，不重不漏（规则同 subscribeTrades）。返回取消订阅函数。 */
+  subscribeOrderEvents?(
+    request: { symbol: string },
+    onEvents: (events: OrderEvent[]) => void,
     onStatus?: FeedStatusListener,
   ): () => void
   /**
