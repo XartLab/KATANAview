@@ -101,10 +101,10 @@ const BASE_FALLING = 2650
  */
 const daySwing = (date: string): number => ((Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 7) - 6) * 3
 
-/** 某一天的涨跌分布一行：各档家数与它们加出来的上涨 / 平盘 / 下跌。涨停、跌停取这一天模拟池子的只数。 */
-export function simBreadthRow(date: string): DatasetRow {
-  const limitUp = simPoolRows('cn.limitUp', date).length
-  const limitDown = simPoolRows('cn.limitDown', date).length
+/** 某一天的涨跌分布一行：各档家数与它们加出来的上涨 / 平盘 / 下跌。涨停、跌停取这一天模拟池子到 now 那一刻的只数（同涨停池）。 */
+export function simBreadthRow(date: string, now = Number.POSITIVE_INFINITY): DatasetRow {
+  const limitUp = simPoolRows('cn.limitUp', date, now).length
+  const limitDown = simPoolRows('cn.limitDown', date, now).length
   const swing = daySwing(date)
   const up0To3 = BASE_RISING - limitUp - SHAPE.upOver7 - SHAPE.up5To7 - SHAPE.up3To5 + swing
   const down0To3 = BASE_FALLING - limitDown - SHAPE.downOver7 - SHAPE.down5To7 - SHAPE.down3To5 - swing
@@ -165,6 +165,6 @@ export async function querySimCnBoards(
     asOf,
     availableAt: asOf,
     source,
-    rows: [simBreadthRow(date)],
+    rows: [simBreadthRow(date, now)],
   }
 }

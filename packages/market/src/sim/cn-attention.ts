@@ -71,18 +71,19 @@ const MAIN_RATIO: Readonly<Record<string, number>> = {
 }
 
 /** 涨停池、炸板池、跌停池与昨日涨停池里的票，按代码去重：同一只在几个池里只算一行，取最先出现的（涨停 > 炸板 > 跌停 > 昨日涨停）。 */
-function poolStocks(date: string): DatasetRow[] {
+function poolStocks(date: string, now: number): DatasetRow[] {
   const seen = new Map<string, DatasetRow>()
   for (const dataset of ['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'])
-    for (const row of simPoolRows(dataset, date)) if (!seen.has(String(row.symbol))) seen.set(String(row.symbol), row)
+    for (const row of simPoolRows(dataset, date, now))
+      if (!seen.has(String(row.symbol))) seen.set(String(row.symbol), row)
   return [...seen.values()]
 }
 
 const codeOf = (symbol: unknown) => String(symbol).split('.')[0]!
 
 /** 个股资金流向：净流入一侧是主力净流入为正的、从多到少；净流出一侧是为负的、从多到少（最负的在最前）。 */
-function stockFlow(side: CnStockFlowSide, date: string): DatasetRow[] {
-  const rows = poolStocks(date).flatMap((row) => {
+function stockFlow(side: CnStockFlowSide, date: string, now: number): DatasetRow[] {
+  const rows = poolStocks(date, now).flatMap((row) => {
     const ratio = MAIN_RATIO[codeOf(row.symbol)]
     if (ratio === undefined) return []
     const amount = row.amount as number
@@ -126,10 +127,10 @@ function conceptsOf(row: DatasetRow, reasons: ReadonlyMap<string, DatasetRow>): 
  * 人气榜（热度从高到低）与飙升榜（热度升幅从高到低）：涨停四池里的那几只，热度、升幅由代码的种子写死，
  * 名次变化是比上一期升了几名（降是负数）。
  */
-function hotStocks(list: CnHotList, date: string): DatasetRow[] {
-  const limitUp = new Map(simPoolRows('cn.limitUp', date).map((row) => [String(row.symbol), row]))
-  const reasons = new Map(simPoolRows('cn.limitUpReasons', date).map((row) => [String(row.symbol), row]))
-  const rows = poolStocks(date).map((row) => {
+function hotStocks(list: CnHotList, date: string, now: number): DatasetRow[] {
+  const limitUp = new Map(simPoolRows('cn.limitUp', date, now).map((row) => [String(row.symbol), row]))
+  const reasons = new Map(simPoolRows('cn.limitUpReasons', date, now).map((row) => [String(row.symbol), row]))
+  const rows = poolStocks(date, now).map((row) => {
     const seed = Number(codeOf(row.symbol)) % 97
     // 人气：热度 = 基数 + 涨幅越大越热；飙升：升幅与种子有关，跟涨幅没有直接关系（飙升榜上的不一定是涨得最多的）。
     const popularity = Math.round(50_000 + Math.abs(row.changePercent as number) * 8_000 + seed * 300)
@@ -263,10 +264,10 @@ export async function querySimCnAttention(
       rows = fundFlow(args.type!, date)
       break
     case 'cn.stockFlow':
-      rows = stockFlow(args.side ?? 'inflow', date)
+      rows = stockFlow(args.side ?? 'inflow', date, now)
       break
     case 'cn.hotStocks':
-      rows = hotStocks(args.list!, date)
+      rows = hotStocks(args.list!, date, now)
       break
     default:
       rows = news(now)
