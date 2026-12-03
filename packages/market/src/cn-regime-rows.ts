@@ -44,8 +44,11 @@ export function regimeRows(days: readonly RegimeDay[], keep: number): DatasetRow
   const rows = days.map((day, index): DatasetRow => {
     const regime = scored[index]
     const phase = phaseAt.get(index) ?? null
-    run = phase !== null && phase === previous ? run + 1 : phase === null ? 0 : 1
-    if (phase !== null) previous = phase
+    // 缺读数的日子不进阶段序列（同原实现），天数也跳过它接着数，不在那天清零。
+    if (phase !== null) {
+      run = phase === previous ? run + 1 : 1
+      previous = phase
+    }
     const metrics = day.metrics
     const ladder = day.ladder
     const rates = ladder ? ladderRates(ladder) : null

@@ -54,6 +54,9 @@ describe('模拟市场环境走势', () => {
     expect([gap.score, gap.state, gap.phase, gap.limitUp]).toEqual([null, null, null, null])
     expect(gap.missing).toMatch(/No daily bars/)
     expect(rows.at(-1)!.score).not.toBeNull()
+    // 缺数那天不进阶段序列，天数跳过它接着数：最后一天与倒数第三天同一阶段时，天数接着加一。
+    if (rows.at(-1)!.phase === rows.at(-3)!.phase)
+      expect(rows.at(-1)!.phaseDays).toBe((rows.at(-3)!.phaseDays as number) + 1)
   })
 
   it('档位与阶段都在起落：至少 3 种档位、4 种阶段；阶段的「第几天」逐日加一', async () => {
