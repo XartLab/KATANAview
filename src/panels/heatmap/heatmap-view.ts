@@ -64,6 +64,8 @@ export type HeatmapView = {
   bubbleFill: 'pie' | 'dominant'
   /** 视图模式：2D（时间 × 价格）或 3D（挂单量立成地形）。 */
   mode: '2d' | '3d'
+  /** 数据来源：盘口（数据源的盘口与成交），或逐笔委托（从委托事件重建，#2637）。 */
+  source: 'book' | 'orders'
   /** 显示图例：开着时画家才算图例要的读数并回报（status.legend）。 */
   legend: boolean
   /** 价格线标签上的短名（主线程翻译好交过来，Worker 里没有翻译）。 */

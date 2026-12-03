@@ -62,8 +62,26 @@ export type Liquidation = { id: string; time: number; price: number; amount: num
  * seq 在这个品种这一天里严格递增，按它排序；id 是 seq 的字符串（断线续订按 time + id 接上，同逐笔）；time 是毫秒 epoch。DBN MBO（决策记录 0044）是数据接入侧格式，映射到这里另做。
  */
 export type OrderEvent =
-  | { seq: number; id: string; time: number; kind: 'add'; orderId: string; side: 'buy' | 'sell'; price: number; amount: number }
-  | { seq: number; id: string; time: number; kind: 'cancel'; orderId: string; side: 'buy' | 'sell'; price: number; amount: number }
+  | {
+      seq: number
+      id: string
+      time: number
+      kind: 'add'
+      orderId: string
+      side: 'buy' | 'sell'
+      price: number
+      amount: number
+    }
+  | {
+      seq: number
+      id: string
+      time: number
+      kind: 'cancel'
+      orderId: string
+      side: 'buy' | 'sell'
+      price: number
+      amount: number
+    }
   | {
       seq: number
       id: string

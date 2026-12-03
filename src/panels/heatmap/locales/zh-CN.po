@@ -363,6 +363,10 @@ msgid "收起图例"
 msgstr "收起图例"
 
 #: src/panels/heatmap/spec.tsx
+msgid "数据来源"
+msgstr "数据来源"
+
+#: src/panels/heatmap/spec.tsx
 msgid "显示图例"
 msgstr "显示图例"
 
@@ -436,6 +440,10 @@ msgid "画布左下角的图例：说明背景色、右侧深度条、成交气�
 msgstr "画布左下角的图例：说明背景色、右侧深度条、成交气泡各是什么，色条与数值跟着设置走；点图例标题可以收起"
 
 #: src/panels/heatmap/spec.tsx
+msgid "盘口"
+msgstr "盘口"
+
+#: src/panels/heatmap/spec.tsx
 msgid "视图"
 msgstr "视图"
 
@@ -473,6 +481,10 @@ msgid "这个数据源不提供订单簿"
 msgstr "这个数据源不提供订单簿"
 
 #: src/panels/heatmap/HeatmapBody.tsx
+msgid "这个数据源不提供逐笔委托"
+msgstr "这个数据源不提供逐笔委托"
+
+#: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个浏览器画不了热力图"
 msgstr "这个浏览器画不了热力图"
 
@@ -483,6 +495,19 @@ msgstr "这是订单簿挂单的热度，不是成交"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "选择一个品种看它的订单簿热力"
 msgstr "选择一个品种看它的订单簿热力"
+
+#: src/panels/heatmap/spec.tsx
+msgid "逐笔委托"
+msgstr "逐笔委托"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "逐笔委托：从每一笔加单、撤单、成交重建挂单与成交（A 股 L2 委托级），看委托地图；数据源没有逐笔委托时不可用"
+msgstr "逐笔委托：从每一笔加单、撤单、成交重建挂单与成交（A 股 L2 委托级），看委托地图；数据源没有逐笔委托时不可用"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。"
+msgstr "逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "隐藏图例"

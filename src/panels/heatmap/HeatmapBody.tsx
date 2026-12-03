@@ -81,7 +81,16 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
       />
     )
   const { feed, source, symbol, instrument, quote } = resolved
-  if (!feed.subscribeDepth) {
+  if (ctx.settings.source === 'orders' && !(feed.getOrderEvents && feed.subscribeOrderEvents)) {
+    const why = missingReason(source, 'orders')
+    return (
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔委托`}>
+        <p>{t`逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。`}</p>
+        {why && <p>{why}</p>}
+      </PanelState>
+    )
+  }
+  if (ctx.settings.source !== 'orders' && !feed.subscribeDepth) {
     const why = missingReason(source, 'depth')
     return (
       <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿`}>
@@ -153,6 +162,7 @@ function HeatmapPlot({
     bubbleCalc: settings.bubbleCalc === 'volume' ? 'volume' : 'delta',
     bubbleFill: settings.bubbleFill === 'dominant' ? 'dominant' : 'pie',
     mode: settings.mode === '3d' ? '3d' : '2d',
+    source: settings.source === 'orders' ? 'orders' : 'book',
     legend: settings.legend === true,
     names: { last: t`最新`, bid: t`买一`, ask: t`卖一` },
     colors: readColors(element),
@@ -183,6 +193,8 @@ function HeatmapPlot({
       data-px-per-level={status.pxPerLevel.toFixed(2)}
     >
       <PaintSurface
+        // 换数据来源要重新订阅：画家按创建时的来源取数，换了就重建。
+        key={settings.source === 'orders' ? 'orders' : 'book'}
         kind={HEATMAP_PAINTER}
         source={source}
         symbol={symbol}

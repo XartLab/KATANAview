@@ -10846,6 +10846,11 @@ msgstr "断线太久，中间的强平没补上"
 msgid "market.serve.tradesGap"
 msgstr "断线太久，中间的成交没补上"
 
+#. js-lingui-explicit-id
+#: packages/market/src/wire/serve.ts
+msgid "market.serve.ordersGap"
+msgstr "断线太久，中间的逐笔委托没补上"
+
 #: src/shell/SymbolSearch.tsx
 msgid "新价格坐标轴"
 msgstr "新价格坐标轴"

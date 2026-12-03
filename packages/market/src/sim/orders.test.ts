@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, test } from 'vite-plus/test'
-import { OrderEventBook } from '../order-events'
+import type { DepthUpdate } from '@katanaview/chart/datafeed'
+import { OrderEventBook, orderDerivedFeed } from '../order-events'
+import { createSimFeed, type SimClock } from './sim-feed'
 import { orderPhases, dayReference } from './ashare'
 import { simOrderEvents } from './orders'
 import { SIM_INSTRUMENTS } from './sim-market'
@@ -27,7 +29,12 @@ describe('simOrderEvents', () => {
   })
 
   test('集合竞价只挂单不成交，9:20 之后不撤单', () => {
-    const events = simOrderEvents(ashare, { start: auction.from, end: morning.from - 1, limit: Infinity, now: closeOfDay })
+    const events = simOrderEvents(ashare, {
+      start: auction.from,
+      end: morning.from - 1,
+      limit: Infinity,
+      now: closeOfDay,
+    })
     expect(events.some((event) => event.kind === 'add')).toBe(true)
     expect(events.filter((event) => event.kind === 'trade')).toEqual([])
     expect(events.filter((event) => event.kind === 'cancel' && event.time >= locked.from)).toEqual([])
@@ -35,7 +42,12 @@ describe('simOrderEvents', () => {
 
   test('价格在涨跌停价带里，数量是整手', () => {
     const limits = dayReference(ashare, DAY)!.limits!
-    const events = simOrderEvents(ashare, { start: morning.from, end: morning.from + 600_000, limit: Infinity, now: closeOfDay })
+    const events = simOrderEvents(ashare, {
+      start: morning.from,
+      end: morning.from + 600_000,
+      limit: Infinity,
+      now: closeOfDay,
+    })
     for (const event of events) {
       expect(event.price).toBeGreaterThanOrEqual(limits.down)
       expect(event.price).toBeLessThanOrEqual(limits.up)
@@ -44,7 +56,12 @@ describe('simOrderEvents', () => {
   })
 
   test('从开盘重放一整段，盘口重建不出负数、撤单和成交都对得上委托号', () => {
-    const events = simOrderEvents(ashare, { start: auction.from, end: morning.from + 1_800_000, limit: Infinity, now: closeOfDay })
+    const events = simOrderEvents(ashare, {
+      start: auction.from,
+      end: morning.from + 1_800_000,
+      limit: Infinity,
+      now: closeOfDay,
+    })
     const book = new OrderEventBook()
     book.apply(events)
     for (const amount of [...book.bids.values(), ...book.asks.values()]) expect(amount).toBeGreaterThan(0)
@@ -61,5 +78,90 @@ describe('simOrderEvents', () => {
     const events = simOrderEvents(ashare, { start: morning.from, limit: Infinity, now })
     expect(events.every((event) => event.time <= now)).toBe(true)
     expect(crypto).toBeDefined()
+  })
+})
+
+describe('orderDerivedFeed（逐笔委托 → 盘口与成交）', () => {
+  const symbol = ashare.ref
+  const at = morning.from + 1_200_000
+  const clockAt = (start: number) => {
+    let now = start
+    const ticks = new Set<() => void>()
+    const clock: SimClock = {
+      now: () => now,
+      every: (_ms, tick) => {
+        ticks.add(tick)
+        return () => ticks.delete(tick)
+      },
+    }
+    return { clock, advance: (ms: number) => ((now += ms), ticks.forEach((tick) => tick())) }
+  }
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  test('订阅盘口：先给从当天第一条委托重建的整本，再给增量；跟直接重放一样', async () => {
+    const { clock, advance } = clockAt(at)
+    const sim = createSimFeed(clock)
+    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now)
+    const book = { bids: new Map<number, number>(), asks: new Map<number, number>() }
+    const apply = (update: DepthUpdate) => {
+      if (update.snapshot) {
+        book.bids.clear()
+        book.asks.clear()
+      }
+      for (const [side, levels] of [
+        [book.bids, update.bids],
+        [book.asks, update.asks],
+      ] as const)
+        for (const level of levels) {
+          if (level.amount > 0) side.set(level.price, level.amount)
+          else side.delete(level.price)
+        }
+    }
+    const stop = feed.subscribeDepth({ symbol }, apply)
+    await flush()
+    advance(5_000)
+    await flush()
+    const direct = new OrderEventBook()
+    direct.apply(simOrderEvents(ashare, { start: auction.from, end: clock.now(), limit: Infinity, now: clock.now() }))
+    expect(Object.fromEntries(book.bids)).toEqual(Object.fromEntries(direct.bids))
+    expect(Object.fromEntries(book.asks)).toEqual(Object.fromEntries(direct.asks))
+    expect(book.bids.size).toBeGreaterThan(0)
+    stop()
+  })
+
+  test('盘口历史按步长采样，合并档位后买盘从高到低、卖盘从低到高', async () => {
+    const { clock } = clockAt(at)
+    const sim = createSimFeed(clock)
+    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now)
+    const books = await feed.getDepthHistory({
+      symbol,
+      start: morning.from,
+      end: at,
+      step: 60_000,
+      group: 0.05,
+      depth: 10,
+      signal: new AbortController().signal,
+    })
+    expect(books).toHaveLength(21)
+    const last = books.at(-1)!
+    expect(last.bids.length).toBeGreaterThan(0)
+    expect(last.bids.length).toBeLessThanOrEqual(10)
+    for (let i = 1; i < last.bids.length; i += 1) expect(last.bids[i].price).toBeLessThan(last.bids[i - 1].price)
+    for (let i = 1; i < last.asks.length; i += 1) expect(last.asks[i].price).toBeGreaterThan(last.asks[i - 1].price)
+  })
+
+  test('成交来自委托事件，带成交前后的买一卖一', async () => {
+    const { clock } = clockAt(at)
+    const sim = createSimFeed(clock)
+    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now)
+    const trades = await feed.getTrades({
+      symbol,
+      start: morning.from,
+      end: at,
+      limit: Infinity,
+      signal: new AbortController().signal,
+    })
+    expect(trades.length).toBeGreaterThan(10)
+    expect(trades.filter((trade) => trade.before && trade.after).length).toBeGreaterThan(trades.length / 2)
   })
 })
