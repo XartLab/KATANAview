@@ -67,8 +67,10 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       await expect(input).toHaveValue(
         /^\[图表\] SIM1USDT\.P 5m · .*\n开 [\d.]+ 高 [\d.]+ 低 [\d.]+ 收 [\d.]+ 量 [\d.]+/,
       )
-      // 可见范围的左端跟图表区的宽度走：升 KatanaUI 0.5.0（#2470）后图表区宽了一根 5 分钟 K 线，左端从 18:25 变成 18:20（CI 上两次重试都是 18:20）。
-      await expect(input).toHaveValue(/可见范围：2026-10-07 18:20 – 2026-10-08 03:00/)
+      // 可见范围的左端跟图表区的宽度走：升 KatanaUI 0.5.0（#2470）后图表区宽了一根 5 分钟 K 线，左端从 18:25 变成 18:20（CI 上两次重试都是 18:20）；
+      // 格子去掉外框与 8px 格间缝（#2551）后图表区又宽了，CI 上左端变成 18:15，Windows 本机是 18:10：左端差的这一两根取决于平台上图表区量出来的宽，
+      // 不是这一步要验的东西。这里只验可见范围写进了输入框：左端是当天 18 点头半小时里的一根 5 分钟 K 线，右端是最新那根（#2582）。
+      await expect(input).toHaveValue(/可见范围：2026-10-07 18:[0-2][05] – 2026-10-08 03:00/)
       // 发出去：这段话进了对话，Agent 回了话。
       await input.press('Enter')
       await expect(page.getByText(/Fixture reply to: \[图表\] SIM1USDT\.P 5m/)).toBeVisible({ timeout: 30_000 })
