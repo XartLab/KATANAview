@@ -42,3 +42,27 @@ describe('模拟盘面补齐（#2167）', () => {
     expect((await querySimCnHistory(clock, 'cn.boardMembers', { board: '' })).rows).toEqual([])
   })
 })
+
+describe('模拟市场环境走势', () => {
+  it('120 个交易日从早到晚，列与标准定义一一对上；倒数第二天没存日线，各数是空、写了原因', async () => {
+    const { rows } = await querySimCnHistory(clock, 'cn.regimeHistory', {})
+    const definition = CN_HISTORY_DATASETS.find((item) => item.id === 'cn.regimeHistory')!
+    expect(rows).toHaveLength(120)
+    expect(rows.at(-1)!.date).toBe('2026-10-22')
+    for (const row of rows) expect(Object.keys(row).sort()).toEqual(definition.fields.map((field) => field.name).sort())
+    const gap = rows.at(-2)!
+    expect([gap.score, gap.state, gap.phase, gap.limitUp]).toEqual([null, null, null, null])
+    expect(gap.missing).toMatch(/No daily bars/)
+    expect(rows.at(-1)!.score).not.toBeNull()
+  })
+
+  it('档位与阶段都在起落：至少 3 种档位、4 种阶段；阶段的「第几天」逐日加一', async () => {
+    const { rows } = await querySimCnHistory(clock, 'cn.regimeHistory', { days: 120 })
+    const filled = rows.filter((row) => row.phase !== null)
+    expect(new Set(filled.map((row) => row.state)).size).toBeGreaterThanOrEqual(3)
+    expect(new Set(filled.map((row) => row.phase)).size).toBeGreaterThanOrEqual(4)
+    for (let i = 1; i < filled.length; i++)
+      if (filled[i]!.phase === filled[i - 1]!.phase)
+        expect(filled[i]!.phaseDays).toBe((filled[i - 1]!.phaseDays as number) + 1)
+  })
+})
