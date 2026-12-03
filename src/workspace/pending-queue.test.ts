@@ -5,6 +5,7 @@ import { type TradeInput } from '@katanaview/ledger'
 import { BTC_PERP, trade } from '@katanaview/ledger/testing'
 import { PERP, tradingEnv, type TradingEnv } from '../execution/test-env'
 import type { StoragePort } from './model'
+import { PENDING_TIMEOUT_MS } from './proposals'
 import { createConsoleController } from './store'
 
 // 顶栏「待确认」背后的合并读与人的接受 / 拒绝（决策记录 0018、0029）：订单、台账补录、其余动作三种待确认读成同一种 PendingItem，
@@ -117,6 +118,50 @@ describe('待确认：人接受与拒绝', () => {
     expect(await controller.acceptPending(ids.action)).toMatchObject({ ok: true })
     expect(await controller.acceptPending('nope:1')).toMatchObject({ ok: false })
     expect(await controller.acceptPending('batch:missing')).toMatchObject({ ok: false })
+  })
+})
+
+// 超时自动撤（#2378，TSP H04）：「功能不在就会失败」——把 store.ts 的 expirePending 里 decidePending 那一行去掉，下面头一条红（还在等）。
+describe('待确认：超时自动撤回', () => {
+  // 动作的提交时刻取页面的时钟，订单与批次取测试环境的固定时钟（比现在早）：「没到点」取固定时钟起算，「到点」取现在起算。
+  const later = (ms: number) => Date.now() + ms
+  const fixedClock = (controller: Awaited<ReturnType<typeof setup>>['controller']) =>
+    Math.min(...controller.pendingItems().map((item) => item.submittedAt))
+
+  it('没到点的不动；到点的只撤动作，原因写明是超时、Agent 读得到；订单与台账补录不动，留给人和服务端', async () => {
+    const { controller, agent, widgetId, submitAll, settle } = await setup()
+    const ids = await submitAll()
+    expect(await controller.expirePending(fixedClock(controller) + PENDING_TIMEOUT_MS - 60_000)).toBe(0)
+    expect(controller.pendingItems().filter((item) => item.state === 'pending')).toHaveLength(3)
+
+    expect(await controller.expirePending(later(PENDING_TIMEOUT_MS))).toBe(1)
+    await settle()
+    expect(
+      controller
+        .pendingItems()
+        .filter((item) => item.state === 'pending')
+        .map((item) => item.id)
+        .sort(),
+    ).toEqual([ids.batch, ids.order].sort())
+    expect(hidden(controller, widgetId)).toEqual([])
+    const outcomes = Object.fromEntries(agent.pending().map((item) => [item.kind, [item.state, item.outcome]]))
+    expect(outcomes.action).toEqual(['rejected', '超过 10 分钟没人处理，已自动撤回'])
+    expect(outcomes.order?.[0]).toBe('pending')
+    // 台账补录还在、还能由人接受（它是会计记录，不自动去掉）
+    expect(await controller.acceptPending(ids.batch)).toMatchObject({ ok: true })
+    // 撤回了就不能再接受
+    expect(await controller.acceptPending(ids.action)).toMatchObject({ ok: false })
+    // 再查一遍没有新的可撤（幂等，开着几个标签页各查也不要紧）
+    expect(await controller.expirePending(later(PENDING_TIMEOUT_MS))).toBe(0)
+  })
+
+  it('人已经处理过的不算：先接受的动作还是接受，不会被改成超时撤回', async () => {
+    const { controller, widgetId, submitAll } = await setup()
+    const ids = await submitAll()
+    expect(await controller.acceptPending(ids.action)).toMatchObject({ ok: true })
+    expect(await controller.expirePending(later(PENDING_TIMEOUT_MS))).toBe(0)
+    expect(hidden(controller, widgetId)).toEqual(['screenshot'])
+    expect(controller.pendingItems().find((item) => item.id === ids.action)).toMatchObject({ state: 'accepted' })
   })
 })
 

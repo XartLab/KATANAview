@@ -4,9 +4,10 @@ import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
-import type { CustomSourcesClient } from '../connections/custom-sources'
+import type { CustomSourcesClient, ImportPreview as Incoming } from '../connections/custom-sources'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { CustomSourceEditor } from './CustomSourceEditor'
+import { ImportPreview } from './ImportPreview'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -21,6 +22,7 @@ const client: CustomSourcesClient = {
   preview: unused,
   saveToken: unused,
   clearToken: unused,
+  importPreview: unused,
   venues: () => new Promise(() => {}),
   saveVenue: unused,
   removeVenue: unused,
@@ -100,5 +102,44 @@ describe('按配置接的数据源', () => {
     // 原来列表下那块的「导出」「清 token」搬进了这里（#1658）。
     expect(out).toContain('导出配置')
     expect(out).toContain('清 token')
+  })
+})
+
+describe('导入预览（#2377）', () => {
+  const preview: Incoming = {
+    text: 'id: mine',
+    id: 'mine',
+    name: 'Mine',
+    idState: 'free',
+    suggestedId: null,
+    auth: 'bearer',
+    datasets: ['cn.indices'],
+    schemas: [{ schema: 'trades', source: 'file', poll: null }],
+  }
+  const show = (over: Partial<Incoming>) =>
+    render(
+      <ImportPreview
+        preview={{ ...preview, ...over }}
+        busy={false}
+        onRename={() => {}}
+        onLoad={() => {}}
+        onDismiss={() => {}}
+      />,
+    )
+
+  it('写出会登记什么与要不要 token；id 没被用时没有换标识的输入', () => {
+    const html = show({})
+    expect(html).toContain('cn.indices')
+    expect(html).toContain('trades')
+    expect(html).toContain('要 token')
+    expect(html).not.toContain('custom-import-rename')
+  })
+
+  it('id 撞了已有的：有换标识的输入，建议的标识预填；撞了内置的不能载入', () => {
+    const exists = show({ idState: 'exists', suggestedId: 'mine-2' })
+    expect(exists).toContain('custom-import-rename')
+    expect(exists).toContain('value="mine-2"')
+    expect(exists).toContain('不会覆盖')
+    expect(show({ idState: 'reserved' })).toMatch(/<button[^>]*disabled=""[^>]*>载入到配置框/)
   })
 })
