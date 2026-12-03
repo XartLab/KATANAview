@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@katanaview/service": "workspace:*",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.56.1",
     "@types/node": "22.20.7",
     "electron": "45.6.0",
     "electron-builder": "26.18.0",

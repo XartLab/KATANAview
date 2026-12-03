@@ -3,7 +3,7 @@
 ## 需要
 
 - Node.js 22.13 或更高（LTS）。
-- pnpm 12.18.0（`package.json` 的 `packageManager` 固定了版本）。
+- pnpm 12.25.1（`package.json` 的 `packageManager` 固定了版本）。
 - 浏览器测试要 Chromium：`pnpm --filter @katanaview/chart exec playwright install chromium`（只装一次）。
 - 浏览器里验证用 agent-browser（开发依赖，装依赖时就有）；它找本机的 Chrome，找不到时加 `--executable-path <chrome>`。见 [测试](testing.md#浏览器里验证用什么)。
 
