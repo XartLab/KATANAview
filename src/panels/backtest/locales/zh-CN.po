@@ -206,6 +206,10 @@ msgid "名称"
 msgstr "名称"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "周线/月线没有日频指标"
+msgstr "周线/月线没有日频指标"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "品种"
 msgstr "品种"
 
@@ -351,6 +355,10 @@ msgid "有持仓的交易日数"
 msgstr "有持仓的交易日数"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "有持仓的观测日数"
+msgstr "有持仓的观测日数"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "期末权益"
 msgstr "期末权益"
 
@@ -433,6 +441,10 @@ msgstr "沪深 300 对照：只有本机服务跑的脚本策略、且品种是 
 msgid "沪深 300 对照：这次回测没有带基准。"
 msgstr "沪深 300 对照：这次回测没有带基准。"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "沪深 300 对照：这次回测用的是周线或月线，没有对应的日频基准；沪深 300 对照不提供。其余读数不受影响。"
+msgstr "沪深 300 对照：这次回测用的是周线或月线，没有对应的日频基准；沪深 300 对照不提供。其余读数不受影响。"
+
 #. placeholder {0}: benchmark.symbol
 #. placeholder {1}: benchmark.message ?? benchmark.error
 #: src/panels/backtest/BacktestBody.tsx
@@ -512,6 +524,10 @@ msgstr "过户费"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
 msgstr "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
+msgstr "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这次的值"
