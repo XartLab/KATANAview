@@ -49,8 +49,7 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
         ),
     ),
   )
-  const [pinResult, setPinResult] = useState<{ ok: boolean; text: string } | null>(null)
-  const pinned = onBoard || pinResult?.ok === true
+  const [pinError, setPinError] = useState<string | null>(null)
   const title = check.ok ? check.definition.title : t`分析工具（不合规）`
   const titleId = useId()
   return (
@@ -102,17 +101,17 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
           </Button>
           <Button
             size="sm"
-            disabled={pinned}
+            disabled={onBoard}
             onClick={() => {
               const outcome = target.pin(json, check.definition.title)
-              setPinResult(outcome.ok ? { ok: true, text: t`已放到白板` } : { ok: false, text: outcome.message })
+              setPinError(outcome.ok ? null : outcome.message)
             }}
           >
-            {pinned ? t`已放到白板` : t`放到白板`}
+            {onBoard ? t`已放到白板` : t`放到白板`}
           </Button>
-          {pinResult && !pinResult.ok && (
+          {pinError && (
             <span className="kc-chat-tool-error" role="alert">
-              {pinResult.text}
+              {pinError}
             </span>
           )}
           {result && !result.ok && (
