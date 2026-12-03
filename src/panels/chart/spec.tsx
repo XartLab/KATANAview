@@ -5,6 +5,7 @@ import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
 import {
   CalendarDays,
+  Bell,
   Camera,
   Copy,
   Download,
@@ -15,6 +16,8 @@ import {
   Link2,
   LayoutTemplate,
   ListTree,
+  Maximize,
+  Minimize,
   MousePointer2,
   PanelRight,
   Pencil,
@@ -71,7 +74,6 @@ import {
   timeframeLabel,
   timeZoneOptions,
   toggle,
-  TPO_NAME,
 } from './shared'
 import { timeframes } from '../kit/timeframe-presets'
 import { CustomIntervalDialog } from './CustomIntervalDialog'
@@ -82,7 +84,6 @@ import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { replayBlocker } from './replay'
 import { currentMode } from '../kit/replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
-import { ChartPrice } from './ChartPrice'
 import { ChartStats } from './ChartStats'
 import { ReplayTool } from './ReplayTool'
 import { TimeframeTool } from './TimeframeTool'
@@ -1074,6 +1075,25 @@ const fields: FieldSpec[] = [
     }),
   },
 
+  // 边栏（#2554，2026-12-02 用户定：图表「应该能设定成无边框」）：左侧绘图栏与底部区间条收不收。
+  // 自动 = 图表那格小了就收起（门槛在 ChartBody 的 useSmallChart）；收起时不改「显示绘图栏」的值。
+  {
+    key: 'chrome',
+    label: msg`边栏`,
+    tab: 'pane',
+    type: 'enum',
+    default: 'auto',
+    options: [
+      ['auto', msg`自动`],
+      ['full', msg`都显示`],
+      ['bare', msg`都收起`],
+    ],
+    tip: msg({
+      message:
+        '左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。',
+      context: 'tooltip',
+    }),
+  },
   { key: 'showDrawingRail', label: msg`显示绘图栏`, tab: 'drawing', type: 'bool', default: true },
   { key: 'railCollapsed', label: msg`收起绘图栏`, tab: 'drawing', type: 'bool', default: false },
   {
@@ -1221,6 +1241,16 @@ const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
 ]
 
 /** 工具条上的市场统计（OpenMarket）：按市场显示，没数据一律「—」。 */
+
+/**
+ * 工具条的「提醒」：开建提醒窗，只带品种，价由窗自己按现价填。不拿图上最后一根的收盘去填：
+ * 后复权的图上那是乘过因子的价（#460），提醒是按真实成交价判的。
+ */
+function openNewAlert(ctx: PanelContext) {
+  const symbol = ctx.instance.symbol
+  if (symbol !== null) ctx.openDialog({ type: 'alert', symbol })
+}
+
 const tools: ToolSpec[] = [
   { ...groupTool, cluster: 'symbol' },
   { ...symbolTool, cluster: 'symbol' },
@@ -1298,14 +1328,7 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({ type: 'item', label: t`足迹图设置`, onSelect: () => ctx.toggleSettings('footprint') }),
   },
-  {
-    id: 'price',
-    label: msg`最新价`,
-    side: 'left',
-    cluster: 'quote',
-    fold: 4,
-    render: (ctx) => <ChartPrice ctx={ctx} />,
-  },
+  // 标题栏不放最新价（2026-12-02 用户定：本身就是看图，价在价格轴和图例上）。
   {
     id: 'marketStats',
     label: msg`市场统计`,
@@ -1390,6 +1413,35 @@ const tools: ToolSpec[] = [
       />
     ),
     menuItems: (ctx) => overlayEntries(ctx),
+  },
+  // 提醒：照 TradingView 顶栏「指标」后面的 Alert（2026-12-02 在用户的 Chrome 里实看），点开建提醒窗，价由窗按现价填。
+  {
+    id: 'alert',
+    label: msg`提醒`,
+    side: 'left',
+    cluster: 'analyze',
+    fold: 3,
+    render: (ctx) => (
+      <ToolButton
+        label={t`提醒`}
+        title={
+          ctx.instance.symbol === null
+            ? t({ message: `新建提醒（${noData()}）`, context: 'tooltip' })
+            : t({ message: '新建提醒', context: 'tooltip' })
+        }
+        disabled={ctx.instance.symbol === null}
+        onClick={() => openNewAlert(ctx)}
+      >
+        <Bell />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: t`新建提醒`,
+      disabled: ctx.instance.symbol === null,
+      hint: ctx.instance.symbol === null ? noData() : undefined,
+      onSelect: () => openNewAlert(ctx),
+    }),
   },
   {
     id: 'replay',
@@ -1642,6 +1694,29 @@ const tools: ToolSpec[] = [
         ? { type: 'item', label: t`截图`, hint: noData(), disabled: true, onSelect: () => {} }
         : { type: 'submenu', label: t`截图`, entries: screenshotEntries(ctx) },
   },
+  // 全屏：照 TradingView 顶栏最右的全屏钮（2026-12-02 用户定「就照 TradingView 那个做」）：这一格占满整个屏幕，Esc 或再点一次退出。
+  // 格子越小越想放大看，所以它比同组的截图晚收。
+  {
+    id: 'fullscreen',
+    label: msg`全屏`,
+    side: 'right',
+    cluster: 'capture',
+    fold: 2,
+    render: (ctx) => (
+      <ToolButton
+        label={ctx.pane.fullscreen ? t`退出全屏` : t`全屏`}
+        pressed={ctx.pane.fullscreen}
+        onClick={ctx.pane.toggleFullscreen}
+      >
+        {ctx.pane.fullscreen ? <Minimize /> : <Maximize />}
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: ctx.pane.fullscreen ? t`退出全屏` : t`全屏`,
+      onSelect: ctx.pane.toggleFullscreen,
+    }),
+  },
   {
     id: 'goToDate',
     label: msg`转到日期`,
@@ -1693,7 +1768,8 @@ export const chartSpec: PanelSpec = {
     ['priceAxis', msg`价格轴`],
     ['timeAxis', msg`时间轴`],
     ['footprint', FOOTPRINT_NAME],
-    ['tpo', TPO_NAME],
+    // 页签栏窄，写短名；全名留给图表类型菜单。
+    ['tpo', 'TPO'],
     ['orderFlow', 'Order Flow'],
     ['trading', msg({ message: '交易', context: '设置页签' })],
     ['drawing', msg`绘图`],
