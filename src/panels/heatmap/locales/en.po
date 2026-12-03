@@ -507,7 +507,7 @@ msgstr "Market by order: rebuilds resting orders and trades from every add, canc
 
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。"
-msgstr "Market-by-order mode needs order-level data (China A-share Level 2). Switch the data source back to "Order book" in settings."
+msgstr "Market-by-order mode needs order-level data (China A-share Level 2). Switch the data source back to \"Order book\" in settings."
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "隐藏图例"
