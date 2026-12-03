@@ -48,7 +48,7 @@ export function useConnectionSummary(controller: ConsoleController): ConnectionS
         describeConnection(connection, {
           service,
           link,
-          info: infos.find((item) => item.id === connection.provider) ?? null,
+          info: infos.find((item) => `service:${item.id}` === sourceIdOf(connection)) ?? null,
           failure: sources.find((item) => item.id === sourceIdOf(connection))?.failure,
           server: row,
           holderName: heldBy ? connectionName(heldBy) : undefined,

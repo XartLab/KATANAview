@@ -814,6 +814,18 @@ msgstr "Kaufman 自适应移动平均线 KAMA"
 msgid "study.kdj.title"
 msgstr "KDJ"
 
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "KiT"
+msgstr "KiT"
+
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "KiT 操作失败"
+msgstr "KiT 操作失败"
+
+#: src/panels/chart/spec.tsx
+msgid "KiT 预测"
+msgstr "KiT 预测"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.macd.title"
@@ -1676,6 +1688,10 @@ msgstr "交易时段"
 msgid "交易面板"
 msgstr "交易面板"
 
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "仅支持 OKX BTC/ETH 永续的时间柱"
+msgstr "仅支持 OKX BTC/ETH 永续的时间柱"
+
 #: src/panels/chart/spec.tsx
 msgid "仅横线"
 msgstr "仅横线"
@@ -2286,6 +2302,10 @@ msgstr "偏离倍数（Deviation）"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.auto-fib-retracement.input.deviation"
 msgstr "偏离倍数（Deviation）"
+
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "停止"
+msgstr "停止"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3411,6 +3431,10 @@ msgstr "历史波动率 HV"
 msgid "原始"
 msgstr "原始"
 
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "原生预测"
+msgstr "原生预测"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.dpo.title"
@@ -3891,6 +3915,10 @@ msgstr "向左滚动"
 #: src/panels/chart/ExampleScripts.tsx
 msgid "吞没形态"
 msgstr "吞没形态"
+
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "启动"
+msgstr "启动"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -6884,6 +6912,10 @@ msgstr "无"
 msgid "无此品种"
 msgstr "无此品种"
 
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "无法读取 KiT 状态"
+msgstr "无法读取 KiT 状态"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 #: src/panels/chart/interval-input.ts
 msgid "日"
@@ -7367,9 +7399,17 @@ msgstr "本月"
 msgid "study.maximum-levels.text.currentMonth"
 msgstr "本月"
 
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "本机服务未连接"
+msgstr "本机服务未连接"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "杠杆"
 msgstr "杠杆"
+
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "条样本"
+msgstr "条样本"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -7741,6 +7781,10 @@ msgstr "样式"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta.input.mode"
 msgstr "样式"
+
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "样本中位数与 5% / 95% 分位不保证价格范围"
+msgstr "样本中位数与 5% / 95% 分位不保证价格范围"
 
 #: src/panels/chart/canvas-appearance.ts
 #: src/panels/chart/spec.tsx
@@ -9246,6 +9290,10 @@ msgstr "第二足迹 · 显示方式"
 #: src/panels/chart/spec.tsx
 msgid "第二足迹 · 配色"
 msgstr "第二足迹 · 配色"
+
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "等待预测"
+msgstr "等待预测"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -11613,6 +11661,14 @@ msgstr "预测"
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.forecast.title"
 msgstr "预测 · 成交量 · 区间"
+
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "预测已过期"
+msgstr "预测已过期"
+
+#: src/panels/chart/KitForecastOverlay.tsx
+msgid "预测范围不足"
+msgstr "预测范围不足"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts

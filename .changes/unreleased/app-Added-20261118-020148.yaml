@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Run local KiT historical simulations.** The Run Center can compare five A-share research strategies using saved KiT forecasts and validated TDX daily bars. Each run uses isolated in-memory paper accounts and displays signals, simulated orders, fills, holdings and research assumptions; no real account is connected."
+time: 2026-11-18T02:01:48+08:00

@@ -20,6 +20,7 @@ import {
   Pencil,
   Scaling,
   Settings,
+  Sparkles,
   TableProperties,
   Redo2,
   Undo2,
@@ -313,6 +314,7 @@ const fields: FieldSpec[] = [
   { key: 'marginTop', label: msg`上边距`, tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'marginBottom', label: msg`下边距`, tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'lockCursor', label: msg`锁定纵向光标`, tab: 'pane', type: 'bool', default: false },
+  { key: 'showKitForecast', label: msg`KiT 预测`, tab: 'pane', type: 'bool', default: false },
   {
     key: 'showDataWindow',
     label: msg`数据窗口`,
@@ -1492,6 +1494,28 @@ const tools: ToolSpec[] = [
       label: t`对象树`,
       keys: hotkeyKeys('chart.objects'),
       onSelect: () => ctx.openPanelDialog('objects'),
+    }),
+  },
+  {
+    id: 'kitForecast',
+    label: msg`KiT 预测`,
+    side: 'left',
+    cluster: 'view',
+    fold: 5,
+    render: (ctx) => (
+      <ToolButton
+        label={t`KiT 预测`}
+        pressed={ctx.settings.showKitForecast === true}
+        onClick={() => toggle(ctx, 'showKitForecast')}
+      >
+        <Sparkles />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: t`KiT 预测`,
+      checked: ctx.settings.showKitForecast === true,
+      onSelect: () => toggle(ctx, 'showKitForecast'),
     }),
   },
   {

@@ -47,7 +47,7 @@ export type SiteOptions = {
 
 /** 服务的接口：这些路径不归网页版管，照常过 access.ts 的三关。 */
 const API_PATHS = [HEALTH_PATH, TICKET_PATH, WS_PATH, LAUNCH_PATH]
-const API_PREFIXES = [CREDENTIALS_PATH, '/__test/']
+const API_PREFIXES = [CREDENTIALS_PATH, '/__test/', '/kit']
 
 const digest = (value: string) => createHash('sha256').update(value).digest('base64url')
 

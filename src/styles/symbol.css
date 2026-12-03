@@ -1371,6 +1371,20 @@
   position: absolute;
   inset: 0;
 }
+.kc-kit-forecast-status {
+  position: absolute;
+  z-index: 5;
+  right: 80px;
+  bottom: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: calc(100% - 100px);
+  padding: 4px 8px;
+  color: var(--ink-100);
+  background: var(--bg-300);
+  font: var(--text-data) var(--font-sans);
+}
 /* 图上的行内编辑框（文字类图形、表格单元格，#1038）：盖在图上，只有框自己接指针。 */
 .kc-drawing-edits {
   position: absolute;

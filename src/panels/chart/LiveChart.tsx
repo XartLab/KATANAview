@@ -68,6 +68,7 @@ import { DrawingTextEdit } from './DrawingTextEdit'
 import { textHint } from './drawing-text'
 import { useDrawings, type ArmedDrawing } from './use-drawings'
 import { volume24h, type Volume24h } from './volume-24h'
+import { KitForecastOverlay } from './KitForecastOverlay'
 import { formatFileStamp } from '../../time/format'
 
 // 图表面板的实图层：把 @katanaview/chart 挂进面板，设置项映射成引擎选项，数据按 connect 接上（时间柱接数据源，
@@ -593,6 +594,9 @@ export function LiveChart({
   return (
     <>
       <div ref={host} className="kc-live-chart" />
+      {ctx.settings.showKitForecast === true && (
+        <KitForecastOverlay api={api} ctx={ctx} symbol={symbol} replay={replay} />
+      )}
       {(edits.text || edits.table) && (
         <div className="kc-drawing-edits">
           {edits.text && (

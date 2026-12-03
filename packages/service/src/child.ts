@@ -70,6 +70,8 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         inbox: production.inbox,
         tasks: production.tasks,
         monitor: production.monitor,
+        kit: production.kit,
+        kitHistory: production.kitHistory,
         widgets: production.widgets,
         packs: production.packs,
         historyCache: production.historyControl,

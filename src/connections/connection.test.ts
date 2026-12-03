@@ -7,6 +7,7 @@ import {
   newConnection,
   openSourceIds,
   parseConnections,
+  needsSecrets,
   sourceIdOf,
   startsConnected,
   vaultNameOf,
@@ -116,6 +117,12 @@ describe('启动时自动连接', () => {
 })
 
 describe('开着的数据源', () => {
+  it('OKX 公开行情免密钥并复用 OKX 行情源', () => {
+    const publicFeed = newConnection({ id: 'okx-public', provider: 'okx-public', env: 'live' })
+    expect(needsSecrets(publicFeed.provider)).toBe(false)
+    expect(sourceIdOf(publicFeed)).toBe('service:okx')
+    expect(openSourceIds([{ ...publicFeed, on: true }])).toEqual(['service:okx'])
+  })
   it('只列连着的连接供数的数据源，去重；内容没变返回同一个数组', () => {
     const list = [okx({ on: true }), okx({ id: 'c2', on: true }), okx({ id: 'c3', provider: 'binance', on: false })]
     const ids = openSourceIds(list)

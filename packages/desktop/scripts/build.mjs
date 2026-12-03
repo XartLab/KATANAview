@@ -36,5 +36,8 @@ const bundle = spawnSync(process.execPath, [join(packageRoot, 'scripts', 'check-
 if (bundle.status !== 0) process.exit(bundle.status ?? 1)
 // 随应用发的内置扩展包（决策记录 0055）：服务进程在 service.cjs 旁边找 builtin-packs（packs/builtin-dir.ts）。
 await cp(join(packageRoot, '..', 'service', 'builtin-packs'), join(output, 'builtin-packs'), { recursive: true })
+await cp(join(packageRoot, '..', 'service', 'kit', 'worker.py'), join(output, 'kit-worker.py'))
+await cp(join(packageRoot, '..', 'service', 'kit', 'ashare_history_input.py'), join(output, 'kit-history-input.py'))
+await cp(join(packageRoot, '..', 'service', 'kit', 'ashare_factors.py'), join(output, 'ashare_factors.py'))
 if (withWeb) await cp(webBuild, join(output, 'web'), { recursive: true })
 console.log('外壳已构建：packages/desktop/dist')

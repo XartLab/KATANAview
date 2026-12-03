@@ -133,6 +133,10 @@ msgstr "下单前拦：超额的单进不了网关"
 msgid "下穿"
 msgstr "下穿"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "下行风险策略"
+msgstr "下行风险策略"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "不在可选项里"
@@ -150,6 +154,10 @@ msgstr "不能小于 {0}"
 #: src/panels/run-center/run-center-model.ts
 msgid "买"
 msgstr "买"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "买入"
+msgstr "买入"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "事件"
@@ -178,6 +186,10 @@ msgstr "交易锁"
 #: src/panels/run-center/InstancesView.tsx
 msgid "交易锁锁着"
 msgstr "交易锁锁着"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "仅供历史事后研究，与真实订单分开；预测为本机缓存，模拟权益不是网站实盘业绩，不代表未来收益。"
+msgstr "仅供历史事后研究，与真实订单分开；预测为本机缓存，模拟权益不是网站实盘业绩，不代表未来收益。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
@@ -275,6 +287,14 @@ msgstr "保护单"
 msgid "保证金"
 msgstr "保证金"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "信号与目标"
+msgstr "信号与目标"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "信号日期"
+msgstr "信号日期"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/TaskRuns.tsx
@@ -306,6 +326,10 @@ msgstr "全部停止"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "全部恢复"
 msgstr "全部恢复"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "全部模拟订单"
+msgstr "全部模拟订单"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "关掉"
@@ -394,6 +418,10 @@ msgstr "出错"
 msgid "出错：{said}"
 msgstr "出错：{said}"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "列表包含因手数或资金不足而未下单的记录。"
+msgstr "列表包含因手数或资金不足而未下单的记录。"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "删除"
@@ -428,11 +456,32 @@ msgstr "单笔名义上限"
 msgid "卖"
 msgstr "卖"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "卖出"
+msgstr "卖出"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "占用"
 msgstr "占用"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "历史信号与目标"
+msgstr "历史信号与目标"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "历史区间"
+msgstr "历史区间"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "历史模拟失败"
+msgstr "历史模拟失败"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "历史模拟已完成"
+msgstr "历史模拟已完成"
+
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/KitHistoryView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -495,6 +544,10 @@ msgstr "可用"
 msgid "可用写工具（只进待确认）"
 msgstr "可用写工具（只进待确认）"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "可用资金不足以支付最小手数及费用"
+msgstr "可用资金不足以支付最小手数及费用"
+
 #. placeholder {0}: item.count
 #: src/panels/run-center/AlertRouting.tsx
 msgid "合并了 {0} 条"
@@ -549,6 +602,10 @@ msgstr "地址读不出来"
 #: src/panels/run-center/run-center-model.ts
 msgid "场所"
 msgstr "场所"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "均衡配置策略"
+msgstr "均衡配置策略"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "备注"
@@ -645,6 +702,10 @@ msgstr "实盘，真钱"
 msgid "对实例 {id} 发出{name}"
 msgstr "对实例 {id} 发出{name}"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "尚未运行历史模拟"
+msgstr "尚未运行历史模拟"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
 msgstr "就绪"
@@ -694,11 +755,24 @@ msgstr "已同步"
 msgid "已实现"
 msgstr "已实现"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "已成交"
+msgstr "已成交"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "已拒绝"
+msgstr "已拒绝"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "已撤销"
+msgstr "已撤销"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "已解除"
 msgstr "已解除"
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/KitHistoryView.tsx
 msgid "已过期"
 msgstr "已过期"
 
@@ -840,6 +914,10 @@ msgstr "恢复"
 msgid "成交"
 msgstr "成交"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "成交价"
+msgstr "成交价"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "成功"
 msgstr "成功"
@@ -856,6 +934,10 @@ msgstr "手续费"
 msgid "打开"
 msgstr "打开"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "执行日期"
+msgstr "执行日期"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "执行端：回放、模拟、实盘不混"
@@ -864,6 +946,10 @@ msgstr "执行端：回放、模拟、实盘不混"
 msgid "拦在"
 msgstr "拦在"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "持仓市值"
+msgstr "持仓市值"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
 msgstr "挂单"
@@ -871,6 +957,10 @@ msgstr "挂单"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单 {working}"
 msgstr "挂单 {working}"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "挂单中"
+msgstr "挂单中"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
@@ -892,6 +982,10 @@ msgstr "按时间"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按状态"
 msgstr "按状态"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "排除的含公司行动股票："
+msgstr "排除的含公司行动股票："
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "提示词"
@@ -1012,6 +1106,7 @@ msgstr "放宽要冷却 24 小时：期间旧额度继续管用，到点后还�
 msgid "放宽额度"
 msgstr "放宽额度"
 
+#: src/panels/run-center/KitHistoryView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
 msgstr "数量"
@@ -1029,9 +1124,14 @@ msgstr "断线"
 msgid "新建任务"
 msgstr "新建任务"
 
+#: src/panels/run-center/KitHistoryView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "方向"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "无"
+msgstr "无"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "无人值守任务"
@@ -1044,6 +1144,18 @@ msgstr "无人值守任务：到点由本机服务里的助手跑，写好的报
 #: src/panels/run-center/MonitorView.tsx
 msgid "无数据"
 msgstr "无数据"
+
+#: src/panels/run-center/KitHistorySection.tsx
+msgid "无法启动历史模拟"
+msgstr "无法启动历史模拟"
+
+#: src/panels/run-center/KitHistorySection.tsx
+msgid "无法读取历史模拟状态"
+msgstr "无法读取历史模拟状态"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "无目标股票"
+msgstr "无目标股票"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "日志"
@@ -1061,6 +1173,7 @@ msgstr "日志更多操作"
 msgid "时区"
 msgstr "时区"
 
+#: src/panels/run-center/KitHistoryView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
@@ -1104,9 +1217,37 @@ msgstr "服务还没报"
 msgid "服务重启时被打断"
 msgstr "服务重启时被打断"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "期末收盘价"
+msgstr "期末收盘价"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "期末模拟持仓"
+msgstr "期末模拟持仓"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "期末模拟权益（非实盘业绩）"
+msgstr "期末模拟权益（非实盘业绩）"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "期末模拟现金"
+msgstr "期末模拟现金"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "未下单"
+msgstr "未下单"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "未同步"
 msgstr "未同步"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "未提供研究假设；不能据此判断模拟有效性。"
+msgstr "未提供研究假设；不能据此判断模拟有效性。"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "未收到历史结果，不显示模拟数据。"
+msgstr "未收到历史结果，不显示模拟数据。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "未设额度"
@@ -1120,6 +1261,14 @@ msgstr "未运行"
 msgid "未连接"
 msgstr "未连接"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "本地历史模拟"
+msgstr "本地历史模拟"
+
+#: src/panels/run-center/KitHistorySection.tsx
+msgid "本机服务未连接"
+msgstr "本机服务未连接"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "本机服务没有配外部引擎"
 msgstr "本机服务没有配外部引擎"
@@ -1128,6 +1277,10 @@ msgstr "本机服务没有配外部引擎"
 msgid "来源"
 msgstr "来源"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "查看策略结果"
+msgstr "查看策略结果"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "模型"
 msgstr "模型"
@@ -1135,6 +1288,14 @@ msgstr "模型"
 #: src/panels/run-center/InstancesView.tsx
 msgid "模拟"
 msgstr "模拟"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "模拟成交与费用"
+msgstr "模拟成交与费用"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "模拟报价无效"
+msgstr "模拟报价无效"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
@@ -1178,9 +1339,17 @@ msgstr "正在读任务"
 msgid "正在读监控"
 msgstr "正在读监控"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "正在运行本地历史模拟"
+msgstr "正在运行本地历史模拟"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "正常"
 msgstr "正常"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "每周前十策略"
+msgstr "每周前十策略"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有"
@@ -1194,6 +1363,10 @@ msgstr "没有仓位"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "没有余额"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "没有信号记录"
+msgstr "没有信号记录"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "没有可用的模型"
@@ -1228,6 +1401,18 @@ msgstr "没有成功：{0}"
 msgid "没有挂单"
 msgstr "没有挂单"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "没有模拟成交"
+msgstr "没有模拟成交"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "没有模拟持仓"
+msgstr "没有模拟持仓"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "没有模拟订单"
+msgstr "没有模拟订单"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有渠道投递"
 msgstr "没有渠道投递"
@@ -1235,6 +1420,14 @@ msgstr "没有渠道投递"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有符合的提醒"
 msgstr "没有符合的提醒"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "没有策略结果"
+msgstr "没有策略结果"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "没有策略结果，不显示模拟数据。"
+msgstr "没有策略结果，不显示模拟数据。"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"
@@ -1285,6 +1478,7 @@ msgid "渠道类型"
 msgstr "渠道类型"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/KitHistoryView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "状态"
@@ -1330,9 +1524,21 @@ msgstr "监控告警"
 msgid "监控规则"
 msgstr "监控规则"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "目标股票"
+msgstr "目标股票"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "目标金额不足最小申报数量"
+msgstr "目标金额不足最小申报数量"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "研究"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "研究假设与限制"
+msgstr "研究假设与限制"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "确认"
@@ -1398,9 +1604,21 @@ msgstr "类型"
 msgid "结果"
 msgstr "结果"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "缓冲换仓前十策略"
+msgstr "缓冲换仓前十策略"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
 msgstr "耗时"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "股票"
+msgstr "股票"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "股票池数量"
+msgstr "股票池数量"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
@@ -1509,6 +1727,10 @@ msgstr "账户 {account}（{mode}）：恢复后策略会按规则重新下单�
 msgid "账户限制"
 msgstr "账户限制"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "费用"
+msgstr "费用"
+
 #. placeholder {0}: run.caps.maxTokens
 #: src/panels/run-center/task-runs-model.ts
 msgid "超过 token 上限（{0}），已停下"
@@ -1546,6 +1768,10 @@ msgstr "运行中"
 #: src/panels/run-center/spec.tsx
 msgid "运行中心"
 msgstr "运行中心"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "运行本地历史模拟"
+msgstr "运行本地历史模拟"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "运行记录"
@@ -1647,6 +1873,10 @@ msgstr "连接的六个方面"
 msgid "退役"
 msgstr "退役"
 
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "选择历史模拟策略"
+msgstr "选择历史模拟策略"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "通知渠道"
 msgstr "通知渠道"
@@ -1654,6 +1884,10 @@ msgstr "通知渠道"
 #: src/panels/run-center/MonitorView.tsx
 msgid "通知渠道发送失败"
 msgstr "通知渠道发送失败"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "部分成交"
+msgstr "部分成交"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "重试"
@@ -1724,6 +1958,10 @@ msgstr "风控暂停"
 #: src/panels/run-center/InstancesView.tsx
 msgid "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
 msgstr "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
+
+#: src/panels/run-center/KitHistoryView.tsx
+msgid "风险调整策略"
+msgstr "风险调整策略"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "飞书"

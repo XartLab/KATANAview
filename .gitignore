@@ -5,6 +5,8 @@ dist/
 test-results/
 playwright-report/
 .scratchpad/
+/.kit-dev-data/
+/.kit-service-handoff.json
 .vitest/
 release/
 blob-report/

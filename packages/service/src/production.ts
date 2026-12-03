@@ -16,6 +16,9 @@ import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
+import { createOkxRest } from './exchanges/okx/rest.ts'
+import { createKitMonitor, type KitMonitor } from './kit/monitor.ts'
+import { createAshareHistory, type AshareHistory } from './kit/ashare-history.ts'
 import { createAlpacaConnectionAdmin } from './exchanges/alpaca/admin.ts'
 import { ALPACA_SOURCE_ID, alpacaAdapter } from './exchanges/alpaca/index.ts'
 import { createAlpacaManager } from './exchanges/alpaca/manager.ts'
@@ -74,6 +77,8 @@ export type ProductionSources = {
   tasks: TasksService
   /** 监控与告警（#1991 M1）：存档在数据目录的 alerts.json（没有数据目录只在内存）；渠道地址存保险箱，保险箱用不了就不能存渠道。 */
   monitor: MonitorAdmin
+  kit: KitMonitor
+  kitHistory: AshareHistory
   /** 扩展的进程外运行器（#2059）：它们登记的数据集已经进了 sources；同一个宿主交给扩展包管理（createPackAdmin 的 runners），登记 contributes.runners 类别。关服务时跟着 sources.close 一起关。 */
   runners: RunnerHost
   /** 扩展的代码部件（#2061）：登记表就是扩展包管理的那一个；装不上的包只记日志。 */
@@ -222,6 +227,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     inbox,
     tasks,
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
+    kit: createKitMonitor({ rest: createOkxRest({ network }) }),
+    kitHistory: createAshareHistory(),
     runners,
     widgets: createWidgetsService(packAdmin.registry),
     closeMonitor: () => monitor?.close(),

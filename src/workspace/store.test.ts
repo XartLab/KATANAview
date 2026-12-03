@@ -895,6 +895,20 @@ describe('控制台状态', () => {
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual([])
   })
 
+  it('连接 OKX 行情只启用公开来源，不启动已有账户连接', () => {
+    const { controller } = setup()
+    controller.setConnectionSender(() => {})
+    controller.connectionAction({
+      type: 'add',
+      connection: { id: 'account', name: 'OKX', provider: 'okx', env: 'demo', autoConnect: false, fields: {}, on: false, manual: false },
+    })
+    controller.setConnection('service:okx', true)
+    expect(controller.store.state.prefs.connections.find((item) => item.id === 'account')?.on).toBe(false)
+    expect(controller.store.state.prefs.connections.find((item) => item.provider === 'okx-public')?.on).toBe(true)
+    controller.setConnection('service:okx', false)
+    expect(controller.store.state.prefs.connections.find((item) => item.id === 'account')?.on).toBe(false)
+  })
+
   // #1688：连接列表在本机服务里；没连上服务时不改（不在浏览器里另存一份），改的动作交给发送口，浏览器存档里没有连接。
   it('连接列表不在浏览器存档里：改动交给发送口，没有发送口（没连服务）就不改', () => {
     const { storage, controller } = setup()

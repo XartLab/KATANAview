@@ -22,6 +22,7 @@ import { ListTable } from '../kit/ListTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { InstancesView } from './InstancesView'
+import { KitHistorySection } from './KitHistorySection'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
 import {
@@ -113,6 +114,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         </Button>
       </header>
       <StopLine state={state.stop} />
+      {hosted && <KitHistorySection />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
       {hosted && <MonitorView />}
       {hosted && <TaskRuns />}

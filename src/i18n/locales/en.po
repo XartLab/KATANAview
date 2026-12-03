@@ -3254,10 +3254,25 @@ msgid "买入"
 msgstr "Buy"
 
 #. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.unverified"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.training"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
 msgid "execution.risk.badLossThreshold"
 msgstr "The loss threshold must be a decimal number not less than 0"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.memory"
+msgstr ""
 
 #: src/logging/log.ts
 msgid "交易"
@@ -3564,6 +3579,11 @@ msgstr "Code widgets"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "Never ask"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.price"
+msgstr ""
 
 #: src/analysis/tools.ts
 msgid "价位"
@@ -4671,6 +4691,11 @@ msgstr "Uninstall"
 msgid "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
 msgstr "Cells that use it will show \"Extension uninstalled\". Uninstall?"
 
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.limitations"
+msgstr ""
+
 #: src/connections/connection-view.ts
 msgid "原因"
 msgstr "Reason"
@@ -5319,6 +5344,11 @@ msgstr "Answer with the selected option"
 #: src/panels/catalog.ts
 msgid "panel.factorResearch.title"
 msgstr "Factor Research"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.universe"
+msgstr ""
 
 #: src/panels/CatalogItems.tsx
 msgctxt "tooltip"
@@ -7094,15 +7124,15 @@ msgstr "Extension uninstalled: {0}"
 msgid "扩展装载失败：{0}（{1}）"
 msgstr "Extension failed to load: {0} ({1})"
 
-#: src/shell/AppearanceSettingsPage.tsx
-#: src/shell/settings-pages.ts
-msgid "扩展配色"
-msgstr "Extension palette"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.extensionWidget.title"
 msgstr "Extension widget"
+
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "扩展配色"
+msgstr "Extension palette"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -7260,6 +7290,11 @@ msgstr "Change instrument to {symbol}"
 #: src/connections/connection-list.ts
 msgid "授权 Token"
 msgstr "Authorization token"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.actions"
+msgstr ""
 
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -8326,6 +8361,11 @@ msgstr "The local OpenAlice, which chats with you in the chat panel"
 msgctxt "tooltip"
 msgid "本次打开页面以来，这个 Agent 被拒绝的调用数"
 msgstr "Calls this Agent was denied since the page was opened"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.forecast"
+msgstr ""
 
 #: src/shell/AboutDialog.tsx
 msgctxt "tooltip"
@@ -11192,6 +11232,11 @@ msgid "ledger.account.hasRecords"
 msgstr "The account still has records; to delete them together, pass withRecords: true"
 
 #. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.fees"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.paper.badFees"
 msgstr ""
@@ -12457,6 +12502,11 @@ msgstr "Volume"
 #: src/shell/AccountSummary.tsx
 msgid "项目"
 msgstr "Item"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.adjustment"
+msgstr ""
 
 #: src/analysis/tools.ts
 msgid "领涨"

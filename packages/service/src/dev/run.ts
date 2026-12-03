@@ -36,6 +36,9 @@ import { createConnectionList } from '../connection-list.ts'
 import type { ConnectionAdmin } from '../credential-admin.ts'
 import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
+import { createOkxRest } from '../exchanges/okx/rest.ts'
+import { createKitMonitor } from '../kit/monitor.ts'
+import { createAshareHistory } from '../kit/ashare-history.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import {
   adapterSet,
@@ -415,6 +418,8 @@ async function main() {
     }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
+    kit: createKitMonitor({ rest: createOkxRest({ network }) }),
+    kitHistory: createAshareHistory(),
     chat,
     inbox,
     tasks: tasksService,

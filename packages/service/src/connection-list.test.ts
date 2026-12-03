@@ -95,6 +95,18 @@ describe('连接列表', () => {
     expect(rows(admin.list(MAIN_PRINCIPAL)).find((item) => item.id === 'c1')).toMatchObject({ on: false, manual: true })
   })
 
+  it('OKX 公开行情启停和重启均不触碰账户通道', () => {
+    const dir = tempDir()
+    const { channel, calls } = fakeChannel()
+    const admin = createConnectionList({ dataDir: dir, channel })
+    admin.put(MAIN_PRINCIPAL, 'public', { name: 'OKX 公开行情', provider: 'okx-public', env: 'live', autoConnect: true, fields: {} })
+    admin.setOn(MAIN_PRINCIPAL, 'public', { on: true })
+    const restarted = createConnectionList({ dataDir: dir, channel })
+    expect(rows(restarted.list(MAIN_PRINCIPAL)).find((item) => item.id === 'public')?.on).toBe(true)
+    restarted.setOn(MAIN_PRINCIPAL, 'public', { on: false })
+    expect(calls).toEqual([])
+  })
+
   it('改名不改提供方与环境；删除放掉账户通道；实盘要密钥的连不上', () => {
     const { channel, calls } = fakeChannel()
     const admin = createConnectionList({ channel })

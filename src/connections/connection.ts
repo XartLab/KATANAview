@@ -48,6 +48,7 @@ export type SecretField = (typeof SECRET_FIELDS)[number]
 // OKX 现在只开放模拟盘：实盘账户什么时候开放还没定（产品稿「待定」第 7 条），所以环境里只有 demo。
 const PROVIDERS: readonly ProviderInfo[] = [
   { id: 'okx', secrets: ['apiKey', 'apiSecret', 'passphrase'], envs: ['demo'] },
+  { id: 'okx-public', secrets: [], envs: ['live'] },
   { id: 'binance', secrets: [], envs: ['live'] },
   // QMT 通道（#1697）：两项都存保险箱——apiKey 位放桥地址、apiSecret 位放授权 token（线上字段名见 connection-vault.ts 的 payload）；
   // 界面先只开放 QMT 模拟账号（实盘沿用「实盘账户还没开放」，产品稿待定第 7 条）；服务端的管理接口两种都认。
@@ -86,6 +87,8 @@ export function providerName(provider: string): string {
   switch (provider) {
     case 'okx':
       return 'OKX'
+    case 'okx-public':
+      return 'OKX'
     case 'binance':
       return t`币安`
     case 'qmt':
@@ -103,7 +106,7 @@ export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : 
 
 /** 环境牌上的字：模拟行情是「模拟」，不是「实盘」（没有真钱的东西不挂实盘牌，#1649）；别的按环境。 */
 export const connectionEnvName = (provider: string, env: ConnectionEnv): string =>
-  provider === 'sim' ? t`模拟` : provider === CUSTOM_API ? t`数据` : envName(env)
+  provider === 'sim' ? t`模拟` : provider === CUSTOM_API || provider === 'okx-public' ? t`数据` : envName(env)
 
 /**
  * 新连接的默认名字：提供方 + 环境；免 key 的已知提供方（币安）写「公开行情」。
@@ -136,8 +139,9 @@ export const defaultAutoConnect = (provider: string, env: ConnectionEnv): boolea
 export const startsConnected = (connection: Pick<Connection, 'autoConnect' | 'manual'>): boolean =>
   connection.autoConnect && !connection.manual
 
-/** 这个连接的数据源 id（service:<provider>）。 */
-export const sourceIdOf = (connection: Pick<Connection, 'provider'>): string => `service:${connection.provider}`
+/** 公开行情与 OKX 账户连接使用同一行情源。 */
+export const sourceIdOf = (connection: Pick<Connection, 'provider'>): string =>
+  `service:${connection.provider === 'okx-public' ? 'okx' : connection.provider}`
 
 /** 这个连接在本机服务保险箱里的名字（符合保险箱的命名规则：字母开头，小写字母、数字、短横线，不超过 48 个字符）。 */
 export const vaultNameOf = (connection: Pick<Connection, 'id'>): string => `conn-${connection.id}`

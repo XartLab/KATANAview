@@ -3254,10 +3254,25 @@ msgid "买入"
 msgstr "买入"
 
 #. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.unverified"
+msgstr "事后历史演示：{checkpoint} 元数据声明训练截止 {trainEnd}；样本外资格和信号的历史可用时间未核实。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.training"
+msgstr "事后历史演示：{checkpoint} 元数据声明训练截止 {trainEnd}；首个锚点处于所报训练期内，信号的历史可用时间未证实。"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
 msgid "execution.risk.badLossThreshold"
 msgstr "亏损阈值要是不小于 0 的十进制数"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.memory"
+msgstr "五个账户各自仅在内存中计算；页面刷新可查看当前结果，服务重启后须重新运行，不连接真实账户。"
 
 #: src/logging/log.ts
 msgid "交易"
@@ -3564,6 +3579,11 @@ msgstr "代码部件"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "以后都不问"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.price"
+msgstr "以锚点收盘信息为信号输入；用下一交易日日 K 开盘价加减单边 10bp 并分向取整作为模拟报价，假设下单后的合成事件可同价成交，不是真实逐笔。"
 
 #: src/analysis/tools.ts
 msgid "价位"
@@ -4671,6 +4691,11 @@ msgstr "卸载"
 msgid "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
 msgstr "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
 
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.limitations"
+msgstr "历史 ST、上市状态及官方涨跌停参考价未核实；代码规则以普通股及前收近似，不保证真实可成交。"
+
 #: src/connections/connection-view.ts
 msgid "原因"
 msgstr "原因"
@@ -5319,6 +5344,11 @@ msgstr "回答选中的选项"
 #: src/panels/catalog.ts
 msgid "panel.factorResearch.title"
 msgstr "因子研究"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.universe"
+msgstr "固定 100 股样本池，并非当时全市场或官网历史持仓；每项独立 100 万元模拟资金。"
 
 #: src/panels/CatalogItems.tsx
 msgctxt "tooltip"
@@ -7094,15 +7124,15 @@ msgstr "扩展已卸载：{0}"
 msgid "扩展装载失败：{0}（{1}）"
 msgstr "扩展装载失败：{0}（{1}）"
 
-#: src/shell/AppearanceSettingsPage.tsx
-#: src/shell/settings-pages.ts
-msgid "扩展配色"
-msgstr "扩展配色"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.extensionWidget.title"
 msgstr "扩展部件"
+
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "扩展配色"
+msgstr "扩展配色"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -7260,6 +7290,11 @@ msgstr "换品种为 {symbol}"
 #: src/connections/connection-list.ts
 msgid "授权 Token"
 msgstr "授权 Token"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.actions"
+msgstr "排除区间内出现股本变动或除权除息记录的股票；按实际持仓执行缓冲和再平衡。"
 
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -8326,6 +8361,11 @@ msgstr "本机的 OpenAlice，在对话面板里跟你聊天"
 msgctxt "tooltip"
 msgid "本次打开页面以来，这个 Agent 被拒绝的调用数"
 msgstr "本次打开页面以来，这个 Agent 被拒绝的调用数"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.forecast"
+msgstr "本次运行使用已保存在本机的 KiT 历史预测，不重新调用模型；原推理脚本要求未来 20 根数据可用，存在事后筛选。"
 
 #: src/shell/AboutDialog.tsx
 msgctxt "tooltip"
@@ -11192,6 +11232,11 @@ msgid "ledger.account.hasRecords"
 msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: true"
 
 #. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.fees"
+msgstr "费率：佣金万 2.5、每笔最低 5 元，双边过户费十万分之一，卖出印花税万分之五。"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.paper.badFees"
 msgstr "费率要是不小于 0 的十进制字符串，比例小于 1"
@@ -12457,6 +12502,11 @@ msgstr "音量"
 #: src/shell/AccountSummary.tsx
 msgid "项目"
 msgstr "项目"
+
+#. js-lingui-explicit-id
+#: packages/service/src/kit/ashare-paper.ts
+msgid "kit.history.adjustment"
+msgstr "预测使用模型复权口径，模拟成交与现金使用通达信非复权日线；预测不是官网成交或实盘收益。"
 
 #: src/analysis/tools.ts
 msgid "领涨"

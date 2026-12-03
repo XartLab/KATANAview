@@ -137,14 +137,14 @@ export function ConnectionList({
     if (localService.endpoint() === null)
       result = { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
     else if (!source) result = { ok: false, text: t`本机服务没有这个数据源，测不了。` }
-    else if (await testSource(connection.provider, () => source.directory())) {
+    else if (await testSource(sourceIdOf(connection).slice('service:'.length), () => source.directory())) {
       // 只测了行情请求；要密钥的连接，账户权限在保存密钥时已经验过，这里没有重测（说清测了什么，#1649）。
       const at = testedAt()
       result = needsSecrets(connection.provider)
         ? { ok: true, text: t`${at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。` }
         : { ok: true, text: t`${at} 测试通过：行情请求成功。` }
     } else {
-      const reason = sourceHealth.get(connection.provider)?.text ?? ''
+      const reason = sourceHealth.get(sourceIdOf(connection).slice('service:'.length))?.text ?? ''
       result = { ok: false, text: t`测试没通过：${reason}` }
     }
     await server.refresh()
@@ -261,7 +261,7 @@ export function ConnectionList({
       ) : (
         <ul className="kc-conn-rows">
           {connections.map((connection) => {
-            const info = infos.find((item) => item.id === connection.provider) ?? null
+            const info = infos.find((item) => `service:${item.id}` === sourceIdOf(connection)) ?? null
             const failure = sources.find((item) => item.id === sourceIdOf(connection))?.failure
             const row =
               needsSecrets(connection.provider) && server.rows

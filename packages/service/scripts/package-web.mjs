@@ -123,6 +123,9 @@ for (const target of targets) {
   cpSync(webBuild, join(staging, 'web'), { recursive: true })
   // 内置扩展包放在可执行文件旁边（packs/builtin-dir.ts 找这里）。
   cpSync(join(packageRoot, 'builtin-packs'), join(staging, 'builtin-packs'), { recursive: true })
+  copyFileSync(join(packageRoot, 'kit', 'worker.py'), join(staging, 'kit-worker.py'))
+  copyFileSync(join(packageRoot, 'kit', 'ashare_history_input.py'), join(staging, 'kit-history-input.py'))
+  copyFileSync(join(packageRoot, 'kit', 'ashare_factors.py'), join(staging, 'ashare_factors.py'))
   for (const notice of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md'])
     copyFileSync(join(repoRoot, notice), join(staging, notice))
   copyFileSync(nodeLicense(), join(staging, 'LICENSE.node.txt'))

@@ -33,6 +33,8 @@ import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
 import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
+import type { KitMonitor } from './kit/monitor.ts'
+import type { AshareHistory } from './kit/ashare-history.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
 import { routePacks, type PacksAdmin } from './packs/route.ts'
 import { createDerivativesWatch } from './derivatives-watch.ts'
@@ -80,6 +82,9 @@ export type ServiceOptions = {
   widgets?: WidgetsService
   /** 监控与告警（#1991 M1），挂在 /monitor；不给就没有这一族路由。 */
   monitor?: MonitorAdmin
+  /** KiT 公开行情监控：只有主范围的界面可读状态、启停工作进程。 */
+  kit?: KitMonitor
+  kitHistory?: AshareHistory
   /** 扩展包（#2058，决策记录 0055），挂在 /packs；不给就没有这一族路由。 */
   packs?: PacksAdmin
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
@@ -211,6 +216,33 @@ export function createService(options: ServiceOptions): Service {
       response.writeHead(204, { ...cors, 'cache-control': 'no-store' })
       return response.end()
     }
+    if (pathname === '/kit/history/status' || pathname === '/kit/history/start') {
+      if (decision.principal !== MAIN_PRINCIPAL || decision.role !== 'ui')
+        return send(response, 403, { error: 'forbidden' }, cors)
+      if (!options.kitHistory) return send(response, 404, { error: 'not_found' }, cors)
+      const method = pathname === '/kit/history/status' ? 'GET' : 'POST'
+      if (request.method !== method)
+        return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: `${method}, OPTIONS` })
+      if (pathname === '/kit/history/start') {
+        void options.kitHistory.start()
+        return send(response, 202, options.kitHistory.snapshot(), cors)
+      }
+      return send(response, 200, options.kitHistory.snapshot(), cors)
+    }
+    if (pathname === '/kit/status' || pathname === '/kit/start' || pathname === '/kit/stop') {
+      if (decision.principal !== MAIN_PRINCIPAL || decision.role !== 'ui')
+        return send(response, 403, { error: 'forbidden' }, cors)
+      if (!options.kit) return send(response, 404, { error: 'not_found' }, cors)
+      const method = pathname === '/kit/status' ? 'GET' : 'POST'
+      if (request.method !== method)
+        return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: `${method}, OPTIONS` })
+      if (pathname === '/kit/start') {
+        void options.kit.start()
+        return send(response, 202, options.kit.snapshot(), cors)
+      }
+      if (pathname === '/kit/stop') options.kit.close()
+      return send(response, 200, options.kit.snapshot(), cors)
+    }
     if (pathname === TICKET_PATH) {
       if (request.method !== 'POST')
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
@@ -331,6 +363,8 @@ export function createService(options: ServiceOptions): Service {
         server.closeAllConnections()
       })
       derivativesWatch.close()
+      options.kit?.close()
+      options.kitHistory?.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
       hub.close?.()
     },

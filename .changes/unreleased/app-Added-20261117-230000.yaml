@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**KiT forecasts on the chart.** Connect OKX public market data and enable KiT Forecast on a BTC or ETH perpetual time chart to see local model sample paths alongside live candles. The overlay shows the input time, forecast status and model controls; unavailable or stale forecasts are not presented as current."
+time: 2026-11-17T23:00:00+08:00

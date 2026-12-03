@@ -629,7 +629,7 @@ export function createConsoleController(
     if (action.type === 'setOn') {
       const found = result.connections.find((item) => item.id === action.id)
       // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
-      if (found && action.on) sourceHealth.ok(found.provider)
+      if (found && action.on) sourceHealth.ok(sourceIdOf(found).slice('service:'.length))
       log.info('connections.data', `${action.on ? '连接' : '断开'}连接：${found?.name ?? action.id}`)
     } else
       log.info(
@@ -1712,8 +1712,11 @@ export function createConsoleController(
       if (!isDataSourceId(id)) return
       const before = openSourceIds(store.state.prefs.connections)
       if (before.includes(id) === on) return
-      const provider = id.slice('service:'.length)
-      const matching = store.state.prefs.connections.filter((item) => sourceIdOf(item) === id)
+      const source = id.slice('service:'.length)
+      const provider = source === 'okx' ? 'okx-public' : source
+      const matching = store.state.prefs.connections.filter(
+        (item) => sourceIdOf(item) === id && (source !== 'okx' || item.provider === 'okx-public'),
+      )
       if (matching.length === 0) {
         // 打开一个还没有连接的数据源：新建一行（默认设置，免 key 的才会走到这里）再连上
         if (!on) return
@@ -1722,7 +1725,7 @@ export function createConsoleController(
         changeConnections({ type: 'setOn', id: added.id, on: true }, false)
       } else for (const item of matching) changeConnections({ type: 'setOn', id: item.id, on }, false)
       // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
-      if (on) sourceHealth.ok(provider)
+      if (on) sourceHealth.ok(source)
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${textOf(sourceById(id)?.name ?? id)}`)
       // 看真正连着的数据源：留着服务已不再发布的 id 时，before.length 不为 0，却一个源都没连着。
       if (on && connectedSources(before).length === 0) void seedEmptyWatchlist(id)
