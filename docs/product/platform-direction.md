@@ -20,6 +20,25 @@
 
 参考产品清单（TradingView、ATAS、复盘吧、TSP）全是看盘与复盘工具，没有一个是管理平台，所以照它们对齐得越认真，管理面的缺口越不会被发现。
 
+## 怎么想我们做的东西（媒介的角度）
+
+讨论从麦克卢汉「媒介即讯息」开始：一个媒介真正改变的是人的感知和关系，不只是它传了什么内容。落到 KATANA：
+
+- **我们的「讯息」**：用户和行情的关系，从盯盘的人变成监督系统的研究员；系统替人承担并行，吸收预期性焦虑（注意力路由见[架构决策记录](../architecture/adr/README.md) 0057）。
+- **后视镜**：新媒介最初的内容总是旧媒介。照 TradingView、ATAS、复盘吧、TSP 做超集是必经阶段，但超集再全，也只会被说「比谁全」；让人记住的是上面「我们自己的想法」那一层。
+- **四元律**（增强、淘汰、召回、反转）：增强一个人跨市场、24 小时的研究能力；淘汰盯盘与逐页手翻复盘；召回科学方法与交易员日志；推到极致会反转成两种风险——
+  信息过载（抖音式无限下拉的新闻流与「降低预期性焦虑」直接冲突，要么接到注意力路由下面，要么承认是另一种产品），以及自动化自满（系统决定得越多，人越看不懂它在做什么，所以验证与证据原语是这个产品成立的前提）。
+- **从现实物品再设计**：调性已经选了「精密仪器 + 实验测量记录单」（2026-11-14），但目前只借了表皮。往下借结构：示波器的**触发**就是「看到条件一步变成告警、回测」；**实验记录本**就是时光机加证据链（每块看板一页记录，每个数字有出处，翻页即回放）；仪器的**固定读数窗**就是换层也不动的通用格。
+
+## 判断收敛的四个问题
+
+一轮头脑风暴之后用这四条挑：
+
+1. 它改变用户和市场的关系，还是只多一个功能？
+2. 它降低预期性焦虑吗？
+3. 它属于哪一层：继承、变异还是原创？
+4. 它是骨架还是血肉？骨架先做。
+
 ## 从 Palantir 学什么
 
 依据：yogupro/palantir-gallery（从 Palantir 官方视频抽出的 2737 个界面状态、205 个应用，MIT；截图本身是 Palantir 的版权素材，只研究模式，不进产品与文档站），读于 2026-12-02。
@@ -55,6 +74,28 @@ Palantir 的界面很普通（Blueprint 组件库），值钱的是显式的对�
 | 实验与假说、策略目录与晋级、通用对象视图、血缘、分布式节点、推演分支 | 没有 |
 
 ATAS X 对齐表按节的完成率（同日统计）：成交带 85%、绘图 68%、图表 50%、Smart DOM 49%、热力图 38%、告警 38%、工作区 34%、交易 30%、模块 23%、指标 13%。足迹图本体扎实，缺的是订单流指标层（[#2560](https://github.com/XartLab/KATANAview/issues/2560)）与 DOM、热力图的深度（[#2561](https://github.com/XartLab/KATANAview/issues/2561)）。
+
+## 可搬的成熟实现（2026-12-02 核对过许可）
+
+| 用途 | 实现 | 许可 | 用在哪张票 |
+| --- | --- | --- | --- |
+| 订单流指标（足迹、自适应成交量气泡、冰山检测、成交量分布、CVD） | Flowdepth（Niketion/flowdepth，Flowsurface 的分支，Rust） | GPL-3.0 | [#2560](https://github.com/XartLab/KATANAview/issues/2560) |
+| 热力图与成交量分布的数据结构 | Flowsurface（flowsurface-rs/flowsurface，Rust） | GPL-3.0 | [#2560](https://github.com/XartLab/KATANAview/issues/2560)、[#2561](https://github.com/XartLab/KATANAview/issues/2561) |
+| 热力图渲染（每列在 GPU 上只栅格化一次，缩小按求和做 mip） | FlowMap（nazmiefearmutcu/flowmap，React + WebGL2） | Apache-2.0 | [#2561](https://github.com/XartLab/KATANAview/issues/2561) |
+| 个股关键价位组 | TSP `backend/app/indicators/levels.py`（提交 a8d1ae5） | MIT | [#2572](https://github.com/XartLab/KATANAview/issues/2572) |
+| 执行算法（TWAP 以外） | vnpy_algotrading | MIT | 2233admin/k-atana#2715 |
+
+GPL-3.0、Apache-2.0、MIT 都与本仓库的 AGPL-3.0 兼容，照搬时文件头写出处与许可，并记进 `THIRD_PARTY_NOTICES.md`（AGENTS.md 工作循环第 2 步）。
+
+## TSP 三块可视化（2026-12-02 按节统计）
+
+| TSP 对齐表的节 | 有 / 总 | 去向 |
+| --- | --- | --- |
+| 看板与市场环境 | 5 / 29 | [#2167](https://github.com/XartLab/KATANAview/issues/2167)（PR #2376、#2374、#2430、#2506） |
+| 连板梯队与概念 | 1 / 18 | [#2167](https://github.com/XartLab/KATANAview/issues/2167) |
+| 个股分析 | 5 / 16 | [#2572](https://github.com/XartLab/KATANAview/issues/2572)（PR #2578） |
+
+可视化追不上 TSP 不全是「画得不好」：TSP 的图画的是先算出来的指标（情绪周期、连板梯队、板块强度），我们「指标流水线」一节同日只有 1/8 是「有」。序列没算出来，前端就没东西可画；所以先照 TSP 搬指标算法，再谈画得比它好。
 
 ## 算法交易
 
