@@ -171,7 +171,8 @@ export function simulateStrategy(
   let cash = settings.initialCapital
   /** 带符号的持仓数量（多正空负）。 */
   let position = ZERO
-  let open: Open | null = null
+  const open = new Map<number, Open>()
+  let activeTrade: number | null = null
   let pending: Pending[] = []
   let seq = 0
 
@@ -185,7 +186,7 @@ export function simulateStrategy(
   /** S3：已成交的仓位加上还没成交完的委托。 */
   const expected = (): { qty: Dec; signal: number | null } => {
     let qty = position
-    let signal = open?.trade.signal ?? null
+    let signal = activeTrade === null ? null : trades[activeTrade].signal
     for (const item of pending) {
       const left = item.order.qty.minus(item.order.filled)
       qty = item.order.side === 'buy' ? qty.plus(left) : qty.minus(left)
@@ -240,9 +241,9 @@ export function simulateStrategy(
         pending = pending.filter((item) => item.order.filled.lt(item.order.qty))
         now = expected()
         if (now.qty.isZero()) return
-        const trade = pendingTrade()
-        if (trade !== null) trades[trade].exitSignal = exitSignal
-        submit(now.qty.gt(0) ? 'sell' : 'buy', now.qty.abs(), next.time, 'exit', trade ?? -1, exitSignal)
+        if (activeTrade === null) return
+        trades[activeTrade].exitSignal = exitSignal
+        submit(now.qty.gt(0) ? 'sell' : 'buy', now.qty.abs(), next.time, 'exit', activeTrade, exitSignal)
       }
       if (intent.kind === 'entry') {
         if (direction === intent.direction) continue
@@ -289,12 +290,6 @@ export function simulateStrategy(
     }
   }
 
-  /** 现在（含还没成交完的委托）持着的是第几笔交易。 */
-  const pendingTrade = (): number | null => {
-    for (let at = pending.length - 1; at >= 0; at--) if (pending[at].role === 'entry') return pending[at].trade
-    return open?.trade.id ?? null
-  }
-
   const equityAt = (price: number) => cash + position.toNumber() * price
 
   const apply = (item: Pending, qty: Dec, price: number, bar: number, time: number) => {
@@ -319,31 +314,35 @@ export function simulateStrategy(
     cash += buy ? -amount * price - commission : amount * price - commission
     position = buy ? position.plus(qty) : position.minus(qty)
     fills.push({ bar, time, side: item.order.side, qty: amount, price, commission, trade: item.trade, role: item.role })
+    let holding = open.get(item.trade)
     if (item.role === 'entry') {
       const trade = trades[item.trade]
-      if (!open || open.trade !== trade) {
-        open = { trade, entered: ZERO, exited: ZERO, entryCost: 0, exitValue: 0 }
+      if (!holding) {
+        holding = { trade, entered: ZERO, exited: ZERO, entryCost: 0, exitValue: 0 }
+        open.set(item.trade, holding)
+        activeTrade = item.trade
         trade.entryBar = bar
         trade.entryTime = time
       }
-      open.entered = open.entered.plus(qty)
-      open.entryCost += amount * price
-      trade.quantity = open.entered.toNumber()
-      trade.entryPrice = open.entryCost / trade.quantity
+      holding.entered = holding.entered.plus(qty)
+      holding.entryCost += amount * price
+      trade.quantity = holding.entered.toNumber()
+      trade.entryPrice = holding.entryCost / trade.quantity
       trade.commission += commission
-    } else if (open) {
-      const trade = open.trade
-      open.exited = open.exited.plus(qty)
-      open.exitValue += amount * price
+    } else if (holding) {
+      const { trade } = holding
+      holding.exited = holding.exited.plus(qty)
+      holding.exitValue += amount * price
       trade.commission += commission
-      trade.exitPrice = open.exitValue / open.exited.toNumber()
-      if (open.exited.gte(open.entered)) {
+      trade.exitPrice = holding.exitValue / holding.exited.toNumber()
+      if (holding.exited.gte(holding.entered)) {
         trade.exitBar = bar
         trade.exitTime = time
         trade.open = false
         const sign = trade.side === 'long' ? 1 : -1
-        trade.pnl = sign * (open.exitValue - open.entryCost) - trade.commission
-        open = null
+        trade.pnl = sign * (holding.exitValue - holding.entryCost) - trade.commission
+        open.delete(item.trade)
+        if (activeTrade === item.trade) activeTrade = null
       }
     }
   }
@@ -377,7 +376,7 @@ export function simulateStrategy(
       // S10、S11：出场卖单这一根能卖多少。
       const downOpen = ashare && limit !== null && raw.open <= limit.down
       const day = ashare?.days[index] ?? 0
-      const sellable = ashare && ashare.settlement === 'T+1' ? position.toNumber() - (bought.get(day) ?? 0) : null
+      let sellable = ashare?.settlement === 'T+1' ? position.minus(num(bought.get(day) ?? 0)) : null
       let flagged = false
       const room = (order: EngineOrder): Dec => {
         const left = order.qty.minus(order.filled)
@@ -387,14 +386,25 @@ export function simulateStrategy(
           flagged = true
           return ZERO
         }
-        if (sellable !== null && sellable < left.toNumber()) {
+        if (sellable !== null && sellable.lt(left)) {
           if (!flagged) blocks.push({ bar: index, reason: 't1' })
           flagged = true
-          return num(Math.max(0, sellable))
+          return sellable.gt(0) ? sellable : ZERO
         }
         return left
       }
-      const matched = matchBar(orders, bar, rules, room)
+      const matched = matchBar(
+        orders,
+        bar,
+        rules,
+        room,
+        undefined,
+        sellable === null
+          ? undefined
+          : (order, qty) => {
+              if (sellable !== null && order.side === 'sell') sellable = sellable.minus(qty)
+            },
+      )
       for (const fill of matched) {
         const item = pending.find((entry) => entry.order.id === fill.orderId)!
         apply(item, fill.qty, fill.price.toNumber(), index, fill.time)
@@ -402,8 +412,7 @@ export function simulateStrategy(
       pending = pending.filter((item) => item.order.filled.lt(item.order.qty))
     }
     // S6：持仓期间每根的浮盈浮亏极值。
-    const holding = open as Open | null
-    if (holding && holding.entered.gt(0)) {
+    for (const holding of open.values()) {
       const { trade } = holding
       const qty = holding.entered.minus(holding.exited).toNumber()
       const sign = trade.side === 'long' ? 1 : -1
@@ -417,17 +426,18 @@ export function simulateStrategy(
   })
 
   if (pending.length > 0 && bars.length > 0) skipped.push({ bar: bars.length - 1, reason: 'unfilled' })
-  // S7：没平的那笔按最后一根收盘价计；一笔都没成交的进场（量一直不够，或最后一根）不算交易。
+  // S7：未平交易按最后一根收盘价计；从未成交的委托不算交易。
   const last = bars.at(-1)
-  const final = open as Open | null
-  if (final && last) {
-    const { trade } = final
-    const qty = final.entered.minus(final.exited).toNumber()
-    const sign = trade.side === 'long' ? 1 : -1
-    trade.pnl =
-      sign * (last.close - trade.entryPrice) * qty +
-      sign * (final.exitValue - trade.entryPrice * final.exited.toNumber()) -
-      trade.commission
+  if (last) {
+    for (const final of open.values()) {
+      const { trade } = final
+      const qty = final.entered.minus(final.exited).toNumber()
+      const sign = trade.side === 'long' ? 1 : -1
+      trade.pnl =
+        sign * (last.close - trade.entryPrice) * qty +
+        sign * (final.exitValue - trade.entryPrice * final.exited.toNumber()) -
+        trade.commission
+    }
   }
   const filled = trades.filter((trade) => trade.entryBar >= 0)
   const renumber = new Map(filled.map((trade, at) => [trade.id, at]))

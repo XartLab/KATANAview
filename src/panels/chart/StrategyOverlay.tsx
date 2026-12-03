@@ -15,6 +15,7 @@ import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
 import type { PriceGrid } from './shared'
 import { setStrategyMarkers, strategyLayers, strategyMarkers, tickText } from './strategy-overlay'
+import { currentInterval } from './timeframes'
 
 // 图上的脚本策略（M3，#1993；决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy 的脚本图层，拿图上同一段 K 线交给本机服务跑
 // （服务里同一份运行时出意图、回放撮合成交），交易画成序列标记（买在低点下方的上箭头、卖在高点上方的下箭头，照 TradingView 策略的成交标记），
@@ -52,6 +53,8 @@ export function StrategyOverlay({
   // 回测面板里的「A 股约束」开关（#2170）；品种认出来了、开关变了都要重跑（下面 effect 的依赖）。
   const { ashare: ashareOn } = useStrategyOptions()
   const instrumentId = resolved.state === 'ready' ? resolved.instrument.symbol : ''
+  const interval = currentInterval(ctx.settings)
+  const timeFrame = interval.kind === 'time' ? interval.id : null
 
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
   /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，调用方下次不按指纹跳过（脚本错误、服务回错照旧等 K 线变了再跑，免得按行情频率反复发）。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
@@ -103,7 +106,7 @@ export function StrategyOverlay({
             tickSize: tick,
             qtyStep: '0',
             ...(ashare ? { ashare } : {}),
-            ...(benchmarkSource ? { benchmark: { source: benchmarkSource, symbol: CSI300 } } : {}),
+            ...(benchmarkSource ? { benchmark: { source: benchmarkSource, symbol: CSI300, interval: timeFrame } } : {}),
           },
           signal,
         )
@@ -166,7 +169,7 @@ export function StrategyOverlay({
       controller?.abort()
       setStrategyMarkers(api, 'script', [])
     }
-  }, [api, wanted, chartId, tick, ashareOn, instrumentId])
+  }, [api, wanted, chartId, tick, ashareOn, instrumentId, timeFrame])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'script', new Set()), [chartId])

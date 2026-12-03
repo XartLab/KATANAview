@@ -255,6 +255,37 @@ describe('A 股成交约束', () => {
     expect(off.blocks).toEqual([])
   })
 
+  it('同一根 K 线的多次撮合共用 T+1 可卖数量', () => {
+    const volumes = [400, 400, 400, 4000, 4000]
+    const result = simulateStrategy(
+      bars([10, 10, 10, 10, 10]).map((bar, index) => ({ ...bar, high: 10, low: 10, volume: volumes[index] })),
+      [entry(0, 1, 0, 800), { bar: 2, kind: 'closeAll' }],
+      settings(5, { days: [0, 0, 1, 1, 2] }),
+    )
+    expect(result.fills.filter((fill) => fill.side === 'sell').map((fill) => [fill.bar, fill.qty])).toEqual([
+      [3, 400],
+      [4, 400],
+    ])
+    expect(result.blocks).toEqual([{ bar: 3, reason: 't1' }])
+  })
+
+  it('顺延的平仓把成交、费用和盈亏记回原来的交易', () => {
+    const result = simulateStrategy(
+      bars([10, 10, 10, 11, 12, 13]).map((bar) => ({ ...bar, volume: 4000 })),
+      [entry(0, 1), { bar: 1, kind: 'closeAll' }, entry(2, 1, 1)],
+      settings(6, { days: [0, 0, 0, 0, 1, 2], fees: { ...FEES, stampRate: 0, transferRate: 0 } }),
+    )
+    expect(result.fills.map(({ bar, side, trade }) => [bar, side, trade])).toEqual([
+      [1, 'buy', 0],
+      [3, 'buy', 1],
+      [4, 'sell', 0],
+    ])
+    expect(result.trades).toMatchObject([
+      { id: 0, quantity: 100, exitBar: 4, commission: 10, pnl: 190, open: false },
+      { id: 1, quantity: 100, exitBar: null, commission: 5, pnl: 195, open: true },
+    ])
+  })
+
   it('S11：T+0 的品种（转债、部分基金）当天能卖', () => {
     const minute: StrategyBar[] = [10, 10, 10.2, 10.4].map((open, index) => ({
       time: index * 60_000,

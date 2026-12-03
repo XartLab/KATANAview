@@ -3,7 +3,7 @@
 //   POST /research/backtest  {source, slots, inputs, bars: [[time, open, high, low, close, volume], …], strategy, tickSize, qtyStep, ashare?, benchmark?}
 //                            → {trades, fills, equity, skipped, blocks, costs, benchmark?}；脚本编译不过、超时 → 422 {error: 'script', message}
 //                            ashare：A 股约束（T+1、涨跌幅与它随日期的变化 limitSchedule、申报单位、卖出收不收印花税 stampDuty，数值由页面从规则表取来；费率由服务取模拟盘默认值，随结果交回 fees）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
-//                            benchmark：{source, symbol} 日线基准（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
+//                            benchmark：{source, symbol, interval} 日线基准（interval 是图表实际周期 id，非时间柱传 null；日线及更粗取当天收盘，日内取上一个交易日收盘）（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
 //   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?}], interval, asOf?}
 //                            → {rows: [{symbol, name, time, values, previous, last, gaps?} | {symbol, name, error, message?}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null），
 //                            last 是最后一根的行情（开高低收量、前收、成交额）；asOf（'YYYY-MM-DD'，只配日线）是看哪个交易日，取到那天为止、那天没有就是那一行取不到
@@ -15,6 +15,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { PAPER_DEFAULTS } from '@katanaview/execution/paper-defaults'
 import type { AshareSettings, StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
+import { type Frame, parseFrame } from '@katanaview/market/frames'
 import { limitPrices } from '@katanaview/market/rules'
 import type { Role } from '@katanaview/market/wire/trading'
 import { BAR_FIELDS } from '@katanaview/script'
@@ -192,13 +193,17 @@ export function ashareBarLimits(
   return { limits, days }
 }
 
-/** 日线基准（沪深 300）：取回来的日线对齐到每根 K 线；日线及更粗的图取当天的收盘，日内的图取上一个交易日的收盘（当天的还没收）。 */
+/**
+ * 日线基准（沪深 300）：取回来的日线对齐到每根 K 线；日线及更粗的图（周期单位 D、W、MN）取当天的收盘，日内的图取上一个交易日的收盘（当天的还没收）。
+ * 周期按图表实际周期定，不按相邻 K 线间距猜：跨周末、停牌的稀疏分钟柱间距很大，按间距会误判成日线而看到当天还没收的收盘；
+ * 周期未知（null，如非时间柱）时保守取上一个交易日的收盘。
+ */
 export function alignBenchmark(
   bars: readonly { time: number }[],
   daily: readonly { time: number; close: number }[],
+  frame: Frame | null,
 ): { closes: (number | null)[]; mode: 'same-day' | 'previous-close' } {
-  const spacing = bars.length > 1 ? (bars[bars.length - 1]!.time - bars[0]!.time) / (bars.length - 1) : 86_400_000
-  const mode = spacing >= 20 * 3_600_000 ? 'same-day' : 'previous-close'
+  const mode = frame && (frame.unit === 'D' || frame.unit === 'W' || frame.unit === 'MN') ? 'same-day' : 'previous-close'
   const closes: (number | null)[] = []
   let at = -1
   for (const bar of bars) {
@@ -219,11 +224,16 @@ const pack = (
   return out
 }
 
-type BenchmarkIn = { source: string; symbol: string }
+type BenchmarkIn = { source: string; symbol: string; frame: Frame | null }
 function readBenchmark(value: unknown): BenchmarkIn | null | undefined {
   if (value === undefined) return undefined
   if (!isRecord(value) || typeof value.source !== 'string' || typeof value.symbol !== 'string') return null
-  return { source: value.source, symbol: value.symbol }
+  // interval：图表实际周期（非时间柱、没给是 null）；给了却不是合法周期 id 就是请求错。
+  const { interval } = value
+  if (interval !== undefined && interval !== null && typeof interval !== 'string') return null
+  const frame = typeof interval === 'string' ? parseFrame(interval) : null
+  if (typeof interval === 'string' && !frame) return null
+  return { source: value.source, symbol: value.symbol, frame }
 }
 
 /** 一次最多取几根基准日线（起步值，待定，测量票 #2391）：回测最多 2 万根，日线图 2 万根是 80 年，够用；日内图取到起点前后即可。 */
@@ -249,7 +259,7 @@ async function loadBenchmark(
       signal: AbortSignal.timeout(BENCHMARK_TIMEOUT),
     })
     if (daily.length === 0) return fail('no_bars')
-    return { symbol: benchmark.symbol, ...alignBenchmark(bars, daily) }
+    return { symbol: benchmark.symbol, ...alignBenchmark(bars, daily, benchmark.frame) }
   } catch (error) {
     return { symbol: benchmark.symbol, error: 'bars', message: error instanceof Error ? error.message : String(error) }
   }

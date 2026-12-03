@@ -315,8 +315,8 @@ export function createResearchClient(
         qtyStep: string
         /** A 股约束（T+1、涨跌停、申报单位、费率）：不给就不约束。 */
         ashare?: AshareConstraints
-        /** 日线基准（沪深 300）：数据源 id（不带 service: 前缀）与品种。 */
-        benchmark?: { source: string; symbol: string }
+        /** 日线基准：数据源 id、品种与实际图表周期（非时间柱传 null）。 */
+        benchmark?: { source: string; symbol: string; interval: string | null }
       },
       signal?: AbortSignal,
     ): Promise<ResearchReply<BacktestResult>> {

@@ -347,7 +347,7 @@ describe('研究工作流的接口', () => {
       strategy,
       tickSize: '0.01',
       qtyStep: '0',
-      benchmark: { source: SIM_SOURCE_ID, symbol: 'SIM3USDT.SIM' },
+      benchmark: { source: SIM_SOURCE_ID, symbol: 'SIM3USDT.SIM', interval: 'M1' },
     })
     expect(reply.status).toBe(200)
     // 分钟线的图：日内每根取上一个交易日的收盘（当天的还没收）；SIM 是 7×24 的，前一天一定有日线。
@@ -363,7 +363,7 @@ describe('研究工作流的接口', () => {
       strategy,
       tickSize: '0.01',
       qtyStep: '0',
-      benchmark: { source: 'nope', symbol: 'X' },
+      benchmark: { source: 'nope', symbol: 'X', interval: 'M1' },
     })
     expect(none.body.benchmark).toEqual({ symbol: 'X', error: 'no_source' })
   })
@@ -501,13 +501,20 @@ describe('A 股约束的纯函数', () => {
 
   it('基准对齐：日线图取当天收盘，日内图取上一个交易日收盘；起点之前没有的是 null', () => {
     const daily = [1, 2, 3].map((close, index) => ({ time: Date.UTC(2026, 8, 1 + index), close }))
-    expect(alignBenchmark([{ time: Date.UTC(2026, 8, 1) }, { time: Date.UTC(2026, 8, 3) }], daily)).toEqual({
-      closes: [1, 3],
-      mode: 'same-day',
-    })
+    expect(
+      alignBenchmark([{ time: Date.UTC(2026, 8, 1) }, { time: Date.UTC(2026, 8, 3) }], daily, { unit: 'D', n: 1 }),
+    ).toEqual({ closes: [1, 3], mode: 'same-day' })
     const minutes = [Date.UTC(2026, 8, 1, 2), Date.UTC(2026, 8, 2, 2), Date.UTC(2026, 8, 2, 3)].map((time) => ({
       time,
     }))
-    expect(alignBenchmark(minutes, daily)).toEqual({ closes: [null, 1, 1], mode: 'previous-close' })
+    expect(alignBenchmark(minutes, daily, { unit: 'M', n: 1 })).toEqual({ closes: [null, 1, 1], mode: 'previous-close' })
+  })
+
+  it('跨周末的稀疏分钟柱也只能看到当日之前的指数收盘', () => {
+    const daily = [26, 27, 30].map((day, index) => ({ time: Date.UTC(2026, 10, day), close: [98, 100, 105][index] }))
+    const minutes = [{ time: Date.UTC(2026, 10, 27, 6) }, { time: Date.UTC(2026, 10, 30, 2) }]
+    const expected = { closes: [98, 100], mode: 'previous-close' }
+    expect(alignBenchmark(minutes, daily, { unit: 'M', n: 1 })).toEqual(expected)
+    expect(alignBenchmark(minutes, daily, null)).toEqual(expected)
   })
 })

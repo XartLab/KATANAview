@@ -215,6 +215,7 @@ export function matchBar(
   rules: MatchRules,
   room: (order: EngineOrder) => Dec = remaining,
   rivals: (order: EngineOrder) => readonly EngineOrder[] = () => [],
+  onFill?: (order: EngineOrder, qty: Dec) => void,
 ): EngineFill[] {
   const fills: EngineFill[] = []
   const legs = barPath(bar)
@@ -285,6 +286,7 @@ export function matchBar(
       if (qty.lte(ZERO)) continue
       order.filled = order.filled.plus(qty)
       available[k] = available[k].minus(qty)
+      onFill?.(order, qty)
       fills.push({
         orderId: order.id,
         printId: `bar:${bar.time}:${leg.leg}`,
