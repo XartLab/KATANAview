@@ -58,7 +58,12 @@ export function analyze(
   const final = equity.at(-1) ?? initial
   const strategy: CurveReading = dailyMetrics
     ? {
-        ...riskStats(dailyReturns(run.times, equity, initial), initial > 0 ? final / initial : 0, perYear, riskFreePercent),
+        ...riskStats(
+          dailyReturns(run.times, equity, initial),
+          initial > 0 ? final / initial : 0,
+          perYear,
+          riskFreePercent,
+        ),
         totalReturn: initial > 0 ? final / initial - 1 : null,
       }
     : {
@@ -100,5 +105,13 @@ export function analyze(
     benchmark.kind === 'ok' && strategy.totalReturn !== null && benchmark.reading.totalReturn !== null
       ? strategy.totalReturn - benchmark.reading.totalReturn
       : null
-  return { ashare, dailyMetrics, strategy, buyHold, benchmark, excess, sample: sampleSize(run.times, result.trades ?? []) }
+  return {
+    ashare,
+    dailyMetrics,
+    strategy,
+    buyHold,
+    benchmark,
+    excess,
+    sample: sampleSize(run.times, result.trades ?? []),
+  }
 }

@@ -17,12 +17,18 @@ export type ScanBar = {
   amount: number | null
 }
 
-export type ScanMember = { symbol: string; name: string | null }
+/** 品种类型：股票或基金（ETF）。事实来源是品种目录的 kind；没查到就不知道，不猜。 */
+export type ScanAsset = 'stock' | 'fund'
+
+export type ScanMember = { symbol: string; name: string | null; asset?: ScanAsset }
 
 export type ArchiveFailure = {
   ok: false
-  /** no_day：这一天没有存档；not_in_archive：存档里没有这只票（ETF、指数、当天停牌没行情）；empty：存档还是空的。 */
-  error: 'no_day' | 'not_in_archive' | 'empty'
+  /**
+   * no_day：这一天没有存档；not_in_archive：存档里没有这只票（ETF、指数、当天停牌没行情）；
+   * invalid_bar：目标日有存档，但目标日的 K 线不可用（开高低收缺失或不是正数）；empty：存档还是空的。
+   */
+  error: 'no_day' | 'not_in_archive' | 'invalid_bar' | 'empty'
   message: string
 }
 

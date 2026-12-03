@@ -4,7 +4,7 @@
 //                            → {trades, fills, equity, skipped, blocks, costs, benchmark?}；脚本编译不过、超时 → 422 {error: 'script', message}
 //                            ashare：A 股约束（T+1、涨跌幅与它随日期的变化 limitSchedule、申报单位、卖出收不收印花税 stampDuty，数值由页面从规则表取来；费率由服务取模拟盘默认值，随结果交回 fees）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
 //                            benchmark：{source, symbol, interval} 日线基准（interval 是图表实际周期 id，非时间柱传 null；日线及更粗取当天收盘，日内取上一个交易日收盘）（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
-//   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?}], interval, asOf?}
+//   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?, asset?}], interval, asOf?}
 //                            → {rows: [{symbol, name, time, values, previous, last, gaps?} | {symbol, name, error, message?}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null），
 //                            last 是最后一根的行情（开高低收量、前收、成交额）；asOf（'YYYY-MM-DD'，只配日线）是看哪个交易日，取到那天为止、那天没有就是那一行取不到
 //   POST /research/universe  {dataSource, universe: {kind: 'limitUp' | 'all', asset: 'stock' | 'fund'}, asOf?}
@@ -22,7 +22,7 @@ import { BAR_FIELDS } from '@katanaview/script'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import type { SourceHub } from '../sources.ts'
-import type { ResearchSource, ScanMember } from './market-data.ts'
+import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
 import { scanSet } from './scan-set.ts'
 import type { ScriptRunner } from './script-runner.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
@@ -203,7 +203,8 @@ export function alignBenchmark(
   daily: readonly { time: number; close: number }[],
   frame: Frame | null,
 ): { closes: (number | null)[]; mode: 'same-day' | 'previous-close' } {
-  const mode = frame && (frame.unit === 'D' || frame.unit === 'W' || frame.unit === 'MN') ? 'same-day' : 'previous-close'
+  const mode =
+    frame && (frame.unit === 'D' || frame.unit === 'W' || frame.unit === 'MN') ? 'same-day' : 'previous-close'
   const closes: (number | null)[] = []
   let at = -1
   for (const bar of bars) {
@@ -356,13 +357,18 @@ export async function routeResearch(
           isRecord(item) &&
           typeof item.source === 'string' &&
           typeof item.symbol === 'string' &&
-          (item.name === undefined || item.name === null || typeof item.name === 'string'),
+          (item.name === undefined || item.name === null || typeof item.name === 'string') &&
+          (item.asset === undefined || item.asset === 'stock' || item.asset === 'fund'),
       )
     )
       return reply(400, { error: 'invalid', field: 'symbols' })
-    const picked = symbols as { source: string; symbol: string; name?: string | null }[]
+    const picked = symbols as { source: string; symbol: string; name?: string | null; asset?: ScanAsset }[]
     // 成员对象与它的数据源一一对应（不按代码做键：同一个代码挂在两个数据源下时各算各的，不互相覆盖）。
-    const members = picked.map((item): ScanMember => ({ symbol: item.symbol, name: item.name ?? null }))
+    const members = picked.map((item): ScanMember => ({
+      symbol: item.symbol,
+      name: item.name ?? null,
+      ...(item.asset ? { asset: item.asset } : {}),
+    }))
     const sources = new Map(members.map((member, index) => [member, picked[index]!.source]))
     const load = async (member: ScanMember, signal: AbortSignal) => {
       const source = scope.resolve(sources.get(member)!, scope.clock) as ResearchSource | null

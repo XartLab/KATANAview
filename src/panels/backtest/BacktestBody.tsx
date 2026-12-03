@@ -205,11 +205,7 @@ function RunView({
               label={t`年化收益`}
               value={percent(analysis.strategy.annualReturn)}
               tone={analysis.strategy.annualReturn === null ? undefined : tone(analysis.strategy.annualReturn)}
-              note={
-                analysis.dailyMetrics
-                  ? t`${analysis.strategy.periods} 个交易日`
-                  : t`周线/月线没有日频指标`
-              }
+              note={analysis.dailyMetrics ? t`${analysis.strategy.periods} 个交易日` : t`周线/月线没有日频指标`}
               fill
             />
           </span>
@@ -453,9 +449,7 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
           </p>
         </>
       ) : (
-        <p>
-          {t`这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。`}
-        </p>
+        <p>{t`这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。`}</p>
       )}
       <p>
         {t`买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。`}

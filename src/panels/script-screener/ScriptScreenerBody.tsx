@@ -114,7 +114,9 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const check = parseScript(choice.script)
   const definition = check.ok ? check.definition : null
   const scope = readScope(settings.scope)
-  const asset = readAsset(settings.asset)
+  const assetSetting = readAsset(settings.asset)
+  // 涨停池的数据集里只有股票：设置里留着 ETF 时按股票扫并说明，不拿 ETF 去要一个只有股票的池子。
+  const asset: ScanAsset = scope === 'limitUp' ? 'stock' : assetSetting
   // 涨停池与全市场只有日线（存档与涨停池都是按日的）；自选列表可以选分钟周期。
   const interval = scope !== 'list' ? 'D' : typeof settings.interval === 'string' ? settings.interval : 'D'
   const asOfInput = readAsOf(settings.asOf)
@@ -155,7 +157,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       setBusy(null)
     }
     // 名单：自选列表用列表里的品种（各自的数据源）；涨停池与全市场由服务按数据源给。
-    let members: { source: string; symbol: string; name: string | null }[] = []
+    let members: { source: string; symbol: string; name: string | null; asset?: ScanAsset }[] = []
     let reportedAsOf: string | null = asOf
     let universeNote: string | null = null
     const missing: ScanRow[] = []
@@ -180,6 +182,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       if (controller.signal.aborted) return fail(t`已取消。`)
       if (!reply.ok) return fail(reply.reason === 'absent' ? t`没连上本机服务：扫描在本机服务里跑。` : reply.message)
       if (!reply.value.ok) return fail(reply.value.message || reply.value.error)
+      // 名单锁在它自己返回的交易日：涨停池的快照可能已经到今天，而输入框还空着（= 最新）。
       reportedAsOf = reply.value.asOf ?? asOf
       universeNote = reply.value.note ?? null
       members = reply.value.members.map((member) => ({ source: dataSource, ...member }))

@@ -72,6 +72,21 @@ describe('全市场日线存档的读口', () => {
     expect(await archive.bars('600001.XSHG', '2026-11-13', 10)).toMatchObject({ ok: false, error: 'no_day' })
   })
 
+  it('bars：目标日的 K 线不可用（开盘价是 0）是 invalid_bar，不拿前一根顶', async () => {
+    const broken = createDailyArchive(async () =>
+      buildMatrix(
+        ['2026-11-10', '2026-11-11'],
+        [
+          file('2026-11-10', [row('600004.XSHG', '丁', 10, 10.5, 10)]),
+          file('2026-11-11', [row('600004.XSHG', '丁', 0, 10.5, 10.5)]),
+        ],
+      ),
+    )
+    const bad = await broken.bars('600004.XSHG', '2026-11-11', 5)
+    expect(bad).toMatchObject({ ok: false, error: 'invalid_bar' })
+    expect((await broken.bars('600004.XSHG', '2026-11-10', 5)).ok).toBe(true)
+  })
+
   it('存档还是空的：直说，不交空名单', async () => {
     const empty = createDailyArchive(async () => {
       throw new Error('全市场日线存档里还没有数据')

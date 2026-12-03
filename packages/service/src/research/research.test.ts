@@ -534,7 +534,10 @@ describe('A 股约束的纯函数', () => {
     const minutes = [Date.UTC(2026, 8, 1, 2), Date.UTC(2026, 8, 2, 2), Date.UTC(2026, 8, 2, 3)].map((time) => ({
       time,
     }))
-    expect(alignBenchmark(minutes, daily, { unit: 'M', n: 1 })).toEqual({ closes: [null, 1, 1], mode: 'previous-close' })
+    expect(alignBenchmark(minutes, daily, { unit: 'M', n: 1 })).toEqual({
+      closes: [null, 1, 1],
+      mode: 'previous-close',
+    })
   })
 
   it('跨周末的稀疏分钟柱也只能看到当日之前的指数收盘', () => {

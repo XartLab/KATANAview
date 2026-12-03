@@ -110,7 +110,14 @@ export function readAsOf(text: unknown): { ok: true; asOf: string | null } | { o
   if (typeof text !== 'string' || text.trim() === '') return { ok: true, asOf: null }
   const value = text.trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { ok: false }
-  return new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value ? { ok: true, asOf: value } : { ok: false }
+  // 自己按年月日算：new Date('2026-13-01T00:00:00Z') 是 Invalid Date，取 toISOString 会抛，渲染就崩了。
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number]
+  if (month < 1 || month > 12 || day < 1 || day > 31) return { ok: false }
+  const date = new Date(Date.UTC(year, month - 1, day))
+  // Date.UTC 会把 2 月 30 日挪到 3 月 2 日，往返对不上就是不存在。
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day)
+    return { ok: false }
+  return { ok: true, asOf: value }
 }
 
 export function chunk<T>(items: readonly T[], size: number): T[][] {

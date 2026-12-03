@@ -8,6 +8,11 @@ import { endIndex, type Matrix, type Series } from './day-bars-calc.ts'
 
 const valid = (value: number) => Number.isFinite(value) && value > 0
 
+/** 目标日这一根能不能用：开高低收都得是正数（有值、不是 0）。 */
+function barUsable(series: Series, at: number): boolean {
+  return valid(series.open[at]) && valid(series.high[at]) && valid(series.low[at]) && valid(series.close[at])
+}
+
 export function createDailyArchive(loadMatrix: () => Promise<Matrix>): DailyArchive {
   const byRef = new WeakMap<Matrix, Map<string, Series>>()
   const refs = (matrix: Matrix) => {
@@ -58,6 +63,14 @@ export function createDailyArchive(loadMatrix: () => Promise<Matrix>): DailyArch
           error: 'not_in_archive',
           // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
           message: `${matrix.calendar[end]} 这天日线存档里没有 ${symbol}（不是股票，或那天停牌、还没上市）`,
+        }
+      // 目标日这一根不可用（开高低收缺一个、或不是正数）：这一行取不到，不拿前一根当目标日返回。
+      if (!barUsable(series, end))
+        return {
+          ok: false,
+          error: 'invalid_bar',
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+          message: `${matrix.calendar[end]} 这天 ${symbol} 的日线不可用（开高低收缺值或不是正数），不拿别的日子顶`,
         }
       const bars: ScanBar[] = []
       for (let at = end; at >= 0 && bars.length < limit; at--) {

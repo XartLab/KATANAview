@@ -130,6 +130,8 @@ describe('A 股扫描的读数与范围', () => {
     expect(readAsOf('')).toEqual({ ok: true, asOf: null })
     expect(readAsOf('2026-11-20')).toEqual({ ok: true, asOf: '2026-11-20' })
     expect(readAsOf('2026-02-30')).toEqual({ ok: false })
+    expect(readAsOf('2026-13-01')).toEqual({ ok: false })
+    expect(readAsOf('2026-00-10')).toEqual({ ok: false })
     expect(readAsOf('20261120')).toEqual({ ok: false })
   })
 

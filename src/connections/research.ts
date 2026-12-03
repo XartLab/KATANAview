@@ -336,7 +336,7 @@ export function createResearchClient(
         inputs: number[]
         interval: string
         asOf?: string
-        symbols: { source: string; symbol: string; name?: string | null }[]
+        symbols: { source: string; symbol: string; name?: string | null; asset?: 'stock' | 'fund' }[]
       },
       signal?: AbortSignal,
     ): Promise<ResearchReply<ScanRow[]>> {
