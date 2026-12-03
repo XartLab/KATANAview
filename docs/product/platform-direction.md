@@ -72,6 +72,25 @@ Palantir 的界面很普通（Blueprint 组件库），值钱的是显式的对�
 
 研究 Palantir 的固定做法：挑它的典型工作流，找到交易场景里的对应，在我们这里像用户一样走一遍，断在哪一步记一个缺口（[#2620](https://github.com/XartLab/KATANAview/issues/2620)）。
 
+## 除了彭博，还能参考谁（2026-12-03 整理）
+
+按职能分。**开源**一列是能直接拿来用或照搬的；其余只读、量、记出处（AGENTS.md 工作循环第 2 步）。许可读于 2026-12-03，用之前再核一次。
+
+| 职能 | 参照 | 开源 | 学什么 | 用到哪 |
+| --- | --- | --- | --- | --- |
+| 跨应用联动的标准 | FDC3（FINOS，Apache-2.0） | 是 | 应用之间共享「当前关注的对象」（context）和触发动作（intent）的通用约定，大机构桌面上的研究、交易、OMS 应用靠它联动 | 工作区模块联动（#2447）；本体的对象就是 context 的天然载体（[#2609](https://github.com/XartLab/KATANAview/issues/2609)） |
+| 流式透视表与可视化 | Perspective（J.P. Morgan 开源，现属 FINOS / perspective-dev，Apache-2.0） | 是 | WebAssembly 的流式查询引擎 + 可配置透视表，在 J.P. Morgan 内部用于交易员桌面；新版能把视图配置翻成 DuckDB 等外部引擎的查询 | 表格「像电子表格、没设计」的问题；与 DuckLake 数据层对接 |
+| 数据建模与治理 | Legend（Goldman Sachs 开源，FINOS） | 是 | 把数据模型当代码管：可视化建模、模型版本化、按模型查询 | 市场本体的建模与版本管理（[#2609](https://github.com/XartLab/KATANAview/issues/2609)） |
+| 实时表引擎 | Deephaven（源自 HFT 公司 Walleye，Community License：源码可得，但不许当成服务卖） | 源码可得 | 「活的数据表」：历史与实时同一套查询，as-of join、滚动窗口；表格与图表直接订阅 | 数据层的流式部分、盘中序列 |
+| 前中后台一体 | BlackRock Aladdin | 否 | 一套统一的数据语言贯穿投资、运营、风控，省掉系统之间的对账 | 本体与「组合 / sleeve」（[#2615](https://github.com/XartLab/KATANAview/issues/2615)） |
+| 机构级加密 EMS | Talos | 否 | 一个界面覆盖现货、期货、永续、期权；执行算法有 TWAP、按成交量比例、Pegged、分时切片、多腿等；预交易到结算全流程 | 执行算法与篮子（2233admin/k-atana#2715）；我们做加密，这是最贴的机构参照 |
+| 终端与数据 | LSEG Workspace、FactSet、S&P Capital IQ Pro；国内 Wind、同花顺 iFinD、东方财富 Choice | 否 | 信息组织、检索、函数式命令行；国内三家是 A 股专业用户的习惯 | 个股详情、看板、命令搜索 |
+| 期货与订单流交易 | Trading Technologies、CQG、Sierra Chart、Bookmap、Quantower | 否 | 盘口交易手感、订单流 | ATAS 终端模块（[#2560](https://github.com/XartLab/KATANAview/issues/2560)、[#2561](https://github.com/XartLab/KATANAview/issues/2561)） |
+| 组合风险与归因 | MSCI Barra、SimCorp Axioma | 否 | 因子风险模型、归因口径 | 归因与风控视图 |
+| 家族办公室 | Addepar | 否 | 多账户、多资产的总视图 | 「家族办公室感」（2026-11-21） |
+
+最值得先动手的是三件开源的：FDC3 管联动、Perspective 管流式表格与透视、Legend 管本体建模；它们都出自大机构内部、已经在交易桌面上用过。
+
 ## 前端缺口（2026-12-02 按 main 盘点）
 
 按面板代码行数粗估，行数只是代理指标，不等于好不好用：
