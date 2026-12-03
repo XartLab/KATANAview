@@ -824,6 +824,45 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-regime.title', message: '环境总览' }),
+        'cn-market-regime',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-regime.reference',
+            message:
+              'KATANA 内置分析工具 · 环境综合分与五档、情绪周期阶段、四个子分与「然后呢」（照 tick-stock-panel 的市场环境页，数由本机存的全市场日线逐日算）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-regime-trend.title', message: '环境走势' }),
+        'cn-regime-trend',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-regime-trend.reference',
+            message: 'KATANA 内置分析工具 · 综合分走势与情绪周期阶段色带、各档天数（照 tick-stock-panel 的市场环境页）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-regime-ladder.title', message: '梯队与阶段' }),
+        'cn-regime-ladder',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-regime-ladder.reference',
+            message:
+              'KATANA 内置分析工具 · 梯队五项与百分位、梯队走势与环境档位色带（照 tick-stock-panel 的情绪周期页）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-regime-phases.title', message: '阶段规律' }),
+        'cn-regime-phases',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-regime-phases.reference',
+            message:
+              'KATANA 内置分析工具 · 情绪周期各阶段的段数、平均与最长天数与逐段起止（照 tick-stock-panel 的情绪周期页）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-similar-days.title', message: '历史上类似的日子' }),
         'cn-similar-days',
         () =>
