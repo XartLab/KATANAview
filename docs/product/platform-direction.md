@@ -8,6 +8,18 @@
 
 用户同日把产品说成「一套自动化交易、管理平台、IDE，实验这些东西得有」。
 
+## 定位：工作台是引擎，自己扩展自己
+
+用户 2026-12-03：「本身就是项目作为工作台引擎自己扩展」。KATANA 不是我们一块块把功能做齐的终端，而是一台引擎：用户、agent 和我们自己用同一套接口在它上面长功能。前面的「Blender 式」（2026-10-30）、「一切皆插件」（ADR 0056）、「问一句生成看板」、系统的 RSI 能力，都是这一句的不同侧面。
+
+这条路上成熟的先例：Emacs 绝大部分功能是用它自己的扩展语言写的；Blender 的界面本身由 Python 插件搭成；VS Code 把很多内置功能也做成随包带的扩展。它们共同的一条是**内置功能和第三方走同一套接口**。由此得出三条检验：
+
+1. **内置功能能不能改写成插件。** 我们自己的看板、面板、工具，只用对外公开的插件接口能不能做出来；做不出来，说明引擎缺接口，先补接口，再做功能。
+2. **agent 能不能自己长功能。** 一个 agent 只经插件接口与本体（[#2609](https://github.com/XartLab/KATANAview/issues/2609)），能不能生成一块看板、一个工具、一个插件，并存成模板（[#2619](https://github.com/XartLab/KATANAview/issues/2619)）。几百个 agent 并行时（[#2616](https://github.com/XartLab/KATANAview/issues/2616)），长出来的东西走同一条审查与晋级路径。
+3. **长出来的东西能不能被验证。** 引擎自己扩展，就得能自己检查：验证原语、血缘（[#2611](https://github.com/XartLab/KATANAview/issues/2611)）是扩展的安全带，不是附属品。
+
+这也改了「先做什么」的读法：本体与插件接口（[#2609](https://github.com/XartLab/KATANAview/issues/2609)、[#2618](https://github.com/XartLab/KATANAview/issues/2618)）是引擎的地基；ATAS 终端、TSP 可视化这些功能，是在地基上长出来的第一批，也是检验接口够不够的样本。
+
 ## 判断功能的三层
 
 每个功能先分清属于哪一层（写进设计规范的事见 [#2621](https://github.com/XartLab/KATANAview/issues/2621)）：
