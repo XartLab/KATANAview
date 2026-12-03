@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Analysis boards follow All Charts replay.** When a replay runs with the *All charts* scope, the A-share boards (limit-up ladder, market status, sentiment and the other dataset tiles) show the market as it stood at the replay time instead of today's close: a stock that seals at 09:30 is not in the limit-up pool at 09:25. If a tile's data source can't replay, the tile says so and stays empty during the replay instead of showing live numbers. Single-chart replay still leaves the boards on live data."
+time: 2026-12-04T06:30:00Z

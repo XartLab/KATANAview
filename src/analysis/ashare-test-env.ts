@@ -81,7 +81,9 @@ export const env: AnalysisEnv = {
   link: () => {},
   dataset: (id) => {
     const spec = SPECS.find((item) => item.id === id)
-    return spec ? { source: 'service:sim', spec, query: (dataset, params) => querySim(dataset, params) } : null
+    return spec
+      ? { source: 'service:sim', clock: 'live', spec, query: (dataset, params) => querySim(dataset, params) }
+      : null
   },
 }
 

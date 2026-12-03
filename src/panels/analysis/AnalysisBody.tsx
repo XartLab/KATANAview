@@ -13,6 +13,7 @@ import { usePackTools } from '../../analysis/pack-tools'
 import { activeTool } from '../../analysis/tools'
 import { applyView, parseSaved, parseViews } from '../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
+import { replayFollows } from '../../connections/replay'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { LoadingBoundary } from '../../ui/LoadingBoundary'
@@ -214,6 +215,17 @@ export function AnalysisBody({
       </PanelState>
     )
   }
+  // 全部图表的回放开着、这张表的来源不能回放：它只有实时的数，拿来当回放时刻的数就是看到了未来，所以回放期间不显示（产品盘点「时间光标」）。
+  const live = [...tool.datasets].find((id) => datasetProvider(id, connections, choices)?.clock === 'liveDuringReplay')
+  if (live) {
+    const name = datasetName(i18n, live, knownDataset(live)?.spec.name)
+    if (compact) return <TileLack tag={t`回放中`} text={t`「${name}」的来源不能回放`} />
+    return (
+      <PanelState title={t`回放中：「${name}」的来源不能回放`}>
+        <p>{t`这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。`}</p>
+      </PanelState>
+    )
+  }
   const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.feed
   if (needsFeed && !anyConnected(connections)) {
     return (
@@ -251,7 +263,8 @@ export function AnalysisBody({
       onRetry={() => setAttempt((value) => value + 1)}
     >
       <AnalysisSurface
-        key={replay?.session ?? ''}
+        // 全部图表的回放换了一段（开始、换起点、退出）：整块重建，表按新的时刻重取。单图回放只管那张图，看板不跟。
+        key={replayFollows(replay) ? replay.session : ''}
         definition={worded ?? tool.definition}
         env={env}
         data={data}

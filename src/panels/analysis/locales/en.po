@@ -95,6 +95,10 @@ msgstr "The region of “{name}” was demoted to secondary"
 msgid "「{name}」的原数"
 msgstr "Raw data of \"{name}\""
 
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "「{name}」的来源不能回放"
+msgstr "The source of “{name}” can’t be replayed"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的说明"
 msgstr "About \"{name}\""
@@ -322,6 +326,14 @@ msgstr "Back to view"
 msgctxt "tooltip"
 msgid "回到视图"
 msgstr "Back to view"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "回放中"
+msgstr "Replaying"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "回放中：「{name}」的来源不能回放"
+msgstr "Replaying: the source of “{name}” can’t be replayed"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "在"
@@ -804,6 +816,10 @@ msgstr "This cell needs \"{0}\", which no data source provides"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
 msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the Connections window."
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。"
+msgstr "This table’s source only has live data, so it can’t show how things looked at the replay time. It stays hidden during replay and comes back when you exit replay."
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx

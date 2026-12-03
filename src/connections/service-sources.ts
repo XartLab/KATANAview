@@ -94,6 +94,11 @@ export type ServiceSources = {
   account(id: string): RemoteSource['account'] | null
   /** 这个数据源按数据集取表的方法（能力 query，#441）；没有这个源或它没有数据集返回 null。只提供表格的数据源也在这里。 */
   query(id: string): RemoteSource['query'] | null
+  /**
+   * 第 session 段回放里这个数据源按数据集取表的方法：请求带回放编号，服务按这一段回放的时钟出表（serve.ts 的 query.get）。
+   * 没有这个源、没有数据集或不能回放返回 null。只提供表格、不出行情的数据源也算（它们不在 list() 里）。
+   */
+  replayQuery(id: string, session: number): RemoteSource['query'] | null
   /** 这个数据源有没有回放。 */
   canReplay(id: string): boolean
   /** 第 session 段回放的数据源：同一个服务数据源，每个请求带 replay 编号，并把这段回放的时钟同步给服务。服务没有这个源或没有回放能力返回 null。 */
@@ -254,6 +259,13 @@ export function createServiceSources(
     account(id) {
       const item = isServiceId(id) ? built.get(id.slice(SERVICE_PREFIX.length)) : undefined
       return item && hasCapability(item.info, 'account') ? (remoteFor(item.info).account ?? null) : null
+    },
+    replayQuery(id, session) {
+      const info = isServiceId(id) ? infos.find((item) => item.id === id.slice(SERVICE_PREFIX.length)) : undefined
+      if (!info || !hasCapability(info, 'query') || !hasCapability(info, 'replay')) return null
+      // 这一段回放的时钟先同步给服务（排在这之后的请求前面），服务才认得这个回放编号。
+      syncReplay()
+      return remoteFor(info, { replay: session }).query ?? null
     },
     canReplay: (id) => {
       const item = isServiceId(id) ? built.get(id.slice(SERVICE_PREFIX.length)) : undefined
