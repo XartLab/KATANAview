@@ -165,3 +165,25 @@ describe('orderDerivedFeed（逐笔委托 → 盘口与成交）', () => {
     expect(trades.filter((trade) => trade.before && trade.after).length).toBeGreaterThan(trades.length / 2)
   })
 })
+
+describe('撮合：挂着的单被对手价碰到就成交', () => {
+  test('连续竞价里任何时刻重建出来的盘口都不交叉（买一 < 卖一）', () => {
+    const events = simOrderEvents(ashare, { start: auction.from, end: closeOfDay, limit: Infinity, now: closeOfDay })
+    const book = new OrderEventBook()
+    let checked = 0
+    let index = 0
+    const continuous = orderPhases(ashare, DAY).filter((span) => span.phase === 'continuous')
+    for (let time = morning.from + 1000; time < closeOfDay; time += 60_000) {
+      const batch: typeof events = []
+      while (index < events.length && events[index].time <= time) batch.push(events[index++])
+      book.apply(batch)
+      // 集合竞价（含 14:57 起的收盘集合竞价）本来就可以交叉，只查连续竞价。
+      if (!continuous.some((span) => time >= span.from + 1000 && time < span.to)) continue
+      const quote = book.quote()
+      if (!quote) continue
+      checked += 1
+      expect(quote.bid).toBeLessThan(quote.ask)
+    }
+    expect(checked).toBeGreaterThan(100)
+  })
+})
