@@ -25,7 +25,12 @@ test('chart-volume-bar-range-ratio: 从指标库加上「量程比」，副图�
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 50, undefined, {
     timeout: 20_000,
   })
-  const previousStudyIds = await page.evaluate(() => window.panelHarness.chart()!.studyData().map((item) => item.id))
+  const previousStudyIds = await page.evaluate(() =>
+    window.panelHarness
+      .chart()!
+      .studyData()
+      .map((item) => item.id),
+  )
 
   // 走真实的指标库入口：图上按 / 打开指标库，搜「量程比」、回车添加。
   await page.locator('.kc-chart-plot').focus()
@@ -45,7 +50,12 @@ test('chart-volume-bar-range-ratio: 从指标库加上「量程比」，副图�
     ),
   ).toEqual(['volume-bar-range-ratio'])
   const addedStudyIds = await page.evaluate(
-    (previous) => window.panelHarness.chart()!.studyData().filter((item) => !previous.includes(item.id)).map((item) => item.id),
+    (previous) =>
+      window.panelHarness
+        .chart()!
+        .studyData()
+        .filter((item) => !previous.includes(item.id))
+        .map((item) => item.id),
     previousStudyIds,
   )
   expect(addedStudyIds).toHaveLength(1)
@@ -53,43 +63,46 @@ test('chart-volume-bar-range-ratio: 从指标库加上「量程比」，副图�
 
   // 看用户看到的：副图里那根柱上的值 = 这根柱的量 ÷ 幅度（高 − 低），画布上那个位置是这条线的颜色。
   const sample = () =>
-    page.evaluate(({ color, id }) => {
-      const chart = window.panelHarness.chart()!
-      const bars = chart.mainSeries().bars()
-      const data = chart.studyData().find((item) => item.id === id)
-      if (!data) return 'no data'
-      const pane = chart.panes().find((item) => item.id === data.id)
-      if (!pane) return 'no pane'
-      const values = data.plots[0].values
-      // 找一根看得见、幅度不为 0 的柱（幅度为 0 的柱照源码继承上一根的值，不拿它当参照）。
-      const range = chart.visibleLogicalRange()!
-      const from = Math.max(1, Math.ceil(range.from))
-      let index = Math.min(bars.length - 1, Math.floor(range.to)) - 1
-      while (index >= from && bars[index].high === bars[index].low) index--
-      if (index < from) return 'no visible bar with a nonzero range'
-      const bar = bars[index]
-      const value = values[index]
-      if (typeof value !== 'number' || !Number.isFinite(value)) return `no finite value at ${index}`
-      const expected = bar.volume / (bar.high - bar.low)
-      if (!Number.isFinite(expected)) return `no finite reference at ${index}`
-      if (Math.abs(value - expected) > Math.abs(expected) * 1e-9 + 1e-9) return `value ${value} is not ${expected}`
-      const x = chart.logicalToCoordinate(index)
-      const paneY = chart.priceToCoordinate(value, data.id)
-      if (x === null || !Number.isFinite(x) || paneY === null || !Number.isFinite(paneY) || pane.height <= 0)
-        return 'no visible line coordinates'
-      const y = pane.top + paneY
-      const canvas = chart.screenshot()
-      const scale = canvas.width / chart.element.clientWidth
-      const ctx = canvas.getContext('2d')!
-      // 线宽 1.5 像素，位置差一点就落在邻近的像素上：看 5×5 里有没有这条线的颜色。
-      for (let dx = -2; dx <= 2; dx++)
-        for (let dy = -2; dy <= 2; dy++) {
-          const at = ctx.getImageData(Math.round(x * scale) + dx, Math.round(y * scale) + dy, 1, 1).data
-          if (Math.abs(at[0] - color[0]) <= 8 && Math.abs(at[1] - color[1]) <= 8 && Math.abs(at[2] - color[2]) <= 8)
-            return 'ok'
-        }
-      return `no color at ${index}`
-    }, { color: COLOR, id: studyId })
+    page.evaluate(
+      ({ color, id }) => {
+        const chart = window.panelHarness.chart()!
+        const bars = chart.mainSeries().bars()
+        const data = chart.studyData().find((item) => item.id === id)
+        if (!data) return 'no data'
+        const pane = chart.panes().find((item) => item.id === data.id)
+        if (!pane) return 'no pane'
+        const values = data.plots[0].values
+        // 找一根看得见、幅度不为 0 的柱（幅度为 0 的柱照源码继承上一根的值，不拿它当参照）。
+        const range = chart.visibleLogicalRange()!
+        const from = Math.max(1, Math.ceil(range.from))
+        let index = Math.min(bars.length - 1, Math.floor(range.to)) - 1
+        while (index >= from && bars[index].high === bars[index].low) index--
+        if (index < from) return 'no visible bar with a nonzero range'
+        const bar = bars[index]
+        const value = values[index]
+        if (typeof value !== 'number' || !Number.isFinite(value)) return `no finite value at ${index}`
+        const expected = bar.volume / (bar.high - bar.low)
+        if (!Number.isFinite(expected)) return `no finite reference at ${index}`
+        if (Math.abs(value - expected) > Math.abs(expected) * 1e-9 + 1e-9) return `value ${value} is not ${expected}`
+        const x = chart.logicalToCoordinate(index)
+        const paneY = chart.priceToCoordinate(value, data.id)
+        if (x === null || !Number.isFinite(x) || paneY === null || !Number.isFinite(paneY) || pane.height <= 0)
+          return 'no visible line coordinates'
+        const y = pane.top + paneY
+        const canvas = chart.screenshot()
+        const scale = canvas.width / chart.element.clientWidth
+        const ctx = canvas.getContext('2d')!
+        // 线宽 1.5 像素，位置差一点就落在邻近的像素上：看 5×5 里有没有这条线的颜色。
+        for (let dx = -2; dx <= 2; dx++)
+          for (let dy = -2; dy <= 2; dy++) {
+            const at = ctx.getImageData(Math.round(x * scale) + dx, Math.round(y * scale) + dy, 1, 1).data
+            if (Math.abs(at[0] - color[0]) <= 8 && Math.abs(at[1] - color[1]) <= 8 && Math.abs(at[2] - color[2]) <= 8)
+              return 'ok'
+          }
+        return `no color at ${index}`
+      },
+      { color: COLOR, id: studyId },
+    )
   await expect.poll(sample, { timeout: 10_000 }).toBe('ok')
   expect(errors).toEqual([])
 })
