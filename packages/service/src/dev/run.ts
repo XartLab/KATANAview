@@ -9,6 +9,7 @@
 import { readFile } from 'node:fs/promises'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
+import { createKitMonitor } from '../kit/monitor.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createService } from '../server.ts'
 import type { CredentialAdmin } from '../credential-admin.ts'
@@ -89,6 +90,7 @@ async function main() {
     token,
     allowedOrigins,
     version: await packageVersion(),
+    kit: createKitMonitor(),
     hub: lanes ?? createMainHub(adapters),
     credentials,
     dev: lanes ?? undefined,

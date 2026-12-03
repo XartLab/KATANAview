@@ -4,6 +4,7 @@
 // token 走 Electron 的私有消息通道，不进命令行参数。
 // 本包不依赖 Electron：parentPort 的形状在这里按需声明，runChild 接受任何同形状的端口，单测里用假的。
 
+import { createKitMonitor } from './kit/monitor.ts'
 import { createLiveSources, type LiveSources } from './okx/live.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
@@ -37,7 +38,12 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
       // 保险箱按外壳交来的主密钥造（拿不到系统钥匙串就是不可用，不退回明文）；主密钥只在这一步用，不进服务的选项。
       const { vault, ...options } = message
       sources = createLiveSources({ vault: createVaultFromInit(vault) })
-      const service = createService({ ...options, hub: sources.hub, credentials: sources.credentials })
+      const service = createService({
+        ...options,
+        hub: sources.hub,
+        credentials: sources.credentials,
+        kit: createKitMonitor(),
+      })
       starting = Promise.resolve(service)
       port.postMessage({ type: 'ready', port: await service.listen() })
       return

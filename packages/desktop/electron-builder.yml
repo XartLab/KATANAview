@@ -14,6 +14,7 @@ asar: true
 # 本机服务以 utilityProcess 跑 service.cjs：放在 asar 里 fork 能读，但不赌这一点，解出来放在 app.asar.unpacked。
 asarUnpack:
   - dist/service.cjs
+  - dist/kit-worker.py
 npmRebuild: false
 publish: null
 linux:

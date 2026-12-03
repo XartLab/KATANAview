@@ -1,7 +1,7 @@
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
 // 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/credentials/<名字> 交易所密钥的配置（credential-admin.ts，
-// 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket
-// （消息约定在市场包 wire，连接上的事在 connection.ts）。下单后续开票接上。
+// 密钥只走这一条 HTTP，不走 WebSocket）。KiT 状态和控制走主客户端认证的 /kit HTTP；
+// 行情、账户等数据走 GET /ws 升级出来的 WebSocket（消息约定在市场包 wire）。下单后续开票接上。
 // 用 node:http 加 ws（noServer：升级请求由这里先过 Host、Origin 两关再验票据，不过的在握手阶段就拒绝，不建立连接）。
 // 路由就几条，不值得引路由库；以后要加再选。
 
@@ -12,6 +12,7 @@ import { WebSocketServer } from 'ws'
 import {
   createAccess,
   createTicketStore,
+  MAIN_PRINCIPAL,
   type Access,
   type Principal,
   type Rejection,
@@ -19,6 +20,7 @@ import {
 } from './access.ts'
 import { serveConnection, type Connection, type ConnectionOptions } from './connection.ts'
 import { routeCredentials, type CredentialAdmin } from './credential-admin.ts'
+import type { KitMonitor } from './kit/monitor.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
 
@@ -46,6 +48,7 @@ export type ServiceOptions = {
   hub?: SourceHub
   /** 交易所密钥的配置接口（#405）：每个一个名字，挂在 /credentials/<名字>；不给就没有这一族路由。 */
   credentials?: readonly CredentialAdmin[]
+  kit?: KitMonitor
   dev?: DevExtension
   /** 可调项（测试里压小）。 */
   tuning?: {
@@ -156,6 +159,19 @@ export function createService(options: ServiceOptions): Service {
       return response.end()
     }
     const { pathname } = new URL(request.url ?? '/', `http://${LISTEN_HOST}`)
+    if (pathname === '/kit/status' || pathname === '/kit/start' || pathname === '/kit/stop') {
+      if (decision.principal !== MAIN_PRINCIPAL) return send(response, 403, { error: 'forbidden' }, cors)
+      if (!options.kit) return send(response, 404, { error: 'not_found' }, cors)
+      const method = pathname === '/kit/status' ? 'GET' : 'POST'
+      if (request.method !== method)
+        return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: `${method}, OPTIONS` })
+      if (pathname === '/kit/start') {
+        void options.kit.start()
+        return send(response, 202, options.kit.snapshot(), cors)
+      }
+      if (pathname === '/kit/stop') options.kit.close()
+      return send(response, 200, options.kit.snapshot(), cors)
+    }
     if (pathname === TICKET_PATH) {
       if (request.method !== 'POST')
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
@@ -227,6 +243,7 @@ export function createService(options: ServiceOptions): Service {
       const server = listening
       if (!server) return
       listening = null
+      options.kit?.close()
       options.dev?.closing?.()
       // WebSocket 先按 1001 关（对方收得到「服务关闭」，不是一声不响的断开），给一秒让 close 握手走完。
       for (const connection of connections) connection.shutdown()

@@ -113,6 +113,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     ours('runCenter', '运行中心', 'KATANA 量化'),
   ]),
   group('模型', [
+    ours('kitForecast', 'KiT 多周期', 'KATANA 模型 · 本机 KiT 推理', ['crypto']),
     ours('datasets', '数据集', 'KATANA 模型'),
     ours('modelTraining', '模型训练', 'KATANA 模型'),
     ours('modelCard', '模型卡', 'KATANA 模型'),

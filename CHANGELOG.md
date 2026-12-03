@@ -13,6 +13,8 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Changed
 
+- **KiT forecast paths are easier to read.** The chart highlights the sample median and 5th/95th percentiles,
+  and fits the selected timeframe's forecast into view while retaining every sampled path.
 - **History loading recovers from brief request throttling.** Charts retry a historical data request
   after a short pause instead of abandoning older days immediately. Cancelling still stops the load,
   and persistent failures remain visible.
@@ -23,6 +25,10 @@ Nothing has been released yet. This entry describes what the application does to
 
 ### Added
 
+- **Local KiT forecasts for OKX perpetuals.** The KiT multi-timeframe panel displays live public BTC and ETH candles at
+  the selected interval, with an optional overlay of sampled forecast paths. KiT uses confirmed candles and a separately
+  installed local checkpoint. The panel distinguishes native and derived periods and marks unavailable or expired
+  results. Starting and stopping inference does not access accounts or place orders.
 - **A read-only OKX demo-trading account.** In Connections you can enter an OKX demo-trading API key, secret and
   passphrase (pick the read-only permission; live keys are refused). The key is stored encrypted on your computer with a
   master key held by the system keychain, it is never shown again, and if the keychain is unavailable the key is not

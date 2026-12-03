@@ -34,5 +34,6 @@ const bundle = spawnSync(process.execPath, [join(packageRoot, 'scripts', 'check-
   stdio: 'inherit',
 })
 if (bundle.status !== 0) process.exit(bundle.status ?? 1)
+await cp(join(packageRoot, '..', 'service', 'kit', 'worker.py'), join(output, 'kit-worker.py'))
 if (withWeb) await cp(webBuild, join(output, 'web'), { recursive: true })
 console.log('外壳已构建：packages/desktop/dist')

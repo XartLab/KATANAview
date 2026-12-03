@@ -11,6 +11,7 @@ import { domSpec } from './dom/spec'
 import { heatmapSpec } from './heatmap/spec'
 import { journalSpec } from './journal/spec'
 import { liquidityStatsSpec } from './liquidity-stats/spec'
+import { kitForecastSpec } from './kit-forecast/spec'
 import { logsSpec } from './logs/spec'
 import { lossLimitsSpec } from './loss-limits/spec'
 import { marketStatsSpec } from './market-stats/spec'
@@ -46,6 +47,7 @@ const BUILT: readonly PanelSpec[] = [
   logsSpec,
   journalSpec,
   analysisSpec,
+  kitForecastSpec,
   aliceSessionSpec,
   accountsSpec,
   positionsSpec,

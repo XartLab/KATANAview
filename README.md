@@ -69,8 +69,8 @@ the `PanelHost` interface and `ctx.dispatch`. These rules are checked on every t
 
 ## Quick start
 
-You need Node.js 22.13 or later and pnpm 11.20.0 (pinned by the project). No network
-access to a market is needed.
+You need Node.js 22.13 or later and pnpm 11.20.0 (pinned by the project). The simulated
+market needs no network access; the KiT panel separately requires access to OKX.
 
 ```bash
 git clone https://github.com/XartLab/KatanaConsole.git
@@ -88,9 +88,9 @@ Open the address it prints, normally `http://localhost:5173`. Then:
 
 ## Market data
 
-All market data reaches the front end through the local service and the chart's single
-`Datafeed` interface; the front end has no built-in data source. With no service
-connected, panels show their empty states.
+Chart market data reaches the front end through the local service and the chart's single
+`Datafeed` interface; the KiT panel reads its forecasts from the local service separately.
+With no service connected, panels show their empty states.
 
 Development and tests use the local service's deterministic simulated market (started by
 `pnpm dev:all`, or `pnpm dev:service` next to `pnpm dev`). It is clearly labelled as
@@ -102,6 +102,30 @@ the service's dev entry only; neither the front-end bundle nor a production buil
 contains it. The panels that show trades and order books (DOM,
 Tape, heatmap) are not built yet. A menu entry or setting being visible does not mean the
 feature behind it is available; unbuilt panels say so.
+
+### KiT multi-timeframe forecasts
+
+The **模型 → KiT 多周期** panel starts a local KiT worker when the local service is
+connected. The worker uses public OKX BTC-USDT-SWAP and ETH-USDT-SWAP closed candles;
+the development service's simulated market is not its input. Install KiT and its Python
+environment separately as a sibling `KiT` directory, or set `KATANA_KIT_HOME` to its
+location before starting the service. The `step_market_284M` checkpoint and a CUDA-capable
+PyTorch installation are required.
+
+The first load backfills history and can take several minutes. To display live OKX market
+data in a development build, start the service with `KATANA_OKX=live pnpm dev:all`.
+Select the contract and chart interval in the panel. The chart shows live OKX candles for
+that interval, including the current unfinished candle; KiT uses closed candles only.
+The blue overlay shows all sampled close paths. A solid line marks their per-time median,
+and dashed lines mark their 5th and 95th percentiles; these are sample statistics, not
+guaranteed price bounds. The overlay can be hidden independently.
+
+Native forecasts use 1m, 5m, 15m, 1h and 1d data; 3m, 4h, 12h and 3d show close-price
+distributions derived from the corresponding smaller-scale forecast paths, not independent
+model predictions. The panel identifies derived periods, stale data, insufficient forecast
+coverage and errors. Its controls start or stop this worker; the worker has no account or
+order access. Forecast quantiles are model scenarios, not execution prices, and the
+checkpoint's training-market match to perpetual swaps is unverified.
 
 ## Agent interface
 
