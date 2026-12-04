@@ -223,11 +223,11 @@ export function IntradayView({
             <dd>{price(main.prevClose)}</dd>
           </div>
           <div>
-            <dt>{t`额`}</dt>
+            <dt>{t`分钟额`}</dt>
             <dd>{amount(point.amount)}</dd>
           </div>
           <div>
-            <dt>{t`累计`}</dt>
+            <dt>{t`累计额`}</dt>
             <dd>{amount(point.cumAmount)}</dd>
           </div>
         </dl>

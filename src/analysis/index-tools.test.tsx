@@ -133,7 +133,7 @@ describe('指数页的工具（#2661）', () => {
       </I18nProvider>,
     )
     expect(text(html)).toContain('*ST 北交所某某超长简称科技股份有限公司 · 2026-10-20 09:31')
-    expect(text(html)).toContain('均价 — 昨收 — 额 — 累计 —')
+    expect(text(html)).toContain('均价 — 昨收 — 分钟额 — 累计额 —')
     expect(html).not.toMatch(/kc-an-idx-(big|chg) is-(up|down)/)
     const one = renderToStaticMarkup(
       <I18nProvider i18n={i18n}>
