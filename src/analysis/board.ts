@@ -741,6 +741,19 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('all', [30, 0, 10, 24], ['cn-market-changes']),
     ],
   ),
+  // 异动监控（#2659，照 tick-stock-panel 的异动监控页：竞价、盘中、偏移异动三个页签，2026-12-05 读 frontend/src/custom/abnormal/Page.tsx）：
+  // 偏离异动占大格；右上盘中异动的时间流，右下竞价与今日重要提醒（公告里的异常波动公告）叠成页签。
+  builtIn(
+    'cn-abnormal',
+    'live',
+    () => t`异动监控`,
+    () => t`偏离异动占大格：3、10、30 日累计偏离与明日需涨跌多少触发；旁边盘中异动、竞价与异常波动公告`,
+    () => [
+      tile('deviation', [0, 0, 26, 24], ['cn-deviation'], 'lead'),
+      tile('changes', [26, 0, 14, 14], ['cn-market-changes']),
+      tile('notice', [26, 14, 14, 10], ['cn-reminders', 'cn-auction']),
+    ],
+  ),
   builtIn(
     'cn-attention',
     'live',

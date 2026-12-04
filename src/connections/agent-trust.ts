@@ -62,6 +62,8 @@ export const DATASET_TRUST = {
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  // 偏离异动（#2659）：由本机日线存档与指数日线按交易所口径算出来的估算。
+  'cn.deviation': { trust: 'platform', name: msg`偏离异动` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

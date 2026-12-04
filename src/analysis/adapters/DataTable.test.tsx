@@ -93,3 +93,36 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     expect(html).toContain('换手')
   })
 })
+
+// 到阈值的进度（threshold 列，#2659 设计评审）：数不带正负号、方向写箭头；阈值处一道刻度；过了阈值的那截加深，超出满格加溢出标、不截掉。
+describe('threshold 列', () => {
+  const gauge: TableColumn[] = [
+    { key: 'name', label: '名称', format: 'text' },
+    { key: 'shown', label: '接近度', format: 'percent', item: 'threshold' },
+  ]
+  const html = (shown: number) =>
+    render(<DataTable columns={gauge} sections={[{ key: 's', rows: [{ name: 'A', shown }] }]} containerWidth={4000} />)
+
+  it('向上 0.6：「↑60%」，涨色，没有加深的那截', () => {
+    const out = html(0.6)
+    expect(out).toContain('↑60%')
+    expect(out).toContain('kc-an-cell-bars is-gauge is-up')
+    expect(out).toContain('kc-an-gauge-tick')
+    expect(out).not.toContain('kc-an-gauge-over')
+  })
+
+  it('向下 1.04：「↓104%」，跌色，过了刻度的那截加深', () => {
+    const out = html(-1.04)
+    expect(out).toContain('↓104%')
+    expect(out).not.toContain('−104%')
+    expect(out).toContain('kc-an-cell-bars is-gauge is-down')
+    expect(out).toContain('kc-an-gauge-over')
+    expect(out).not.toContain('kc-an-gauge-clip')
+  })
+
+  it('超出满格（1.25 倍阈值）：画满加溢出标，数照写', () => {
+    const out = html(1.6)
+    expect(out).toContain('↑160%')
+    expect(out).toContain('kc-an-gauge-clip')
+  })
+})

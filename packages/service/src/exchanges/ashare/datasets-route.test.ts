@@ -50,7 +50,15 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
 
 // 日线存档与情绪走势五张（#2167）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
 // 它们的取数与报错在 history.test.ts 测。
-const ARCHIVE_BASED = ['cn.periodRank', 'cn.rps', 'cn.newHigh', 'cn.boardMembers', 'cn.sentimentHistory']
+// 偏离异动（#2659）同样要存档，取数在 deviation.test.ts 测。
+const ARCHIVE_BASED = [
+  'cn.periodRank',
+  'cn.rps',
+  'cn.newHigh',
+  'cn.boardMembers',
+  'cn.sentimentHistory',
+  'cn.deviation',
+]
 
 let fake: FakeAshare | undefined
 afterEach(async () => {

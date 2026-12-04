@@ -5,6 +5,8 @@ import { simTradeDate } from './cn-pools'
 import { simBoardRows } from './cn-boards'
 import { previousTradingDay } from '../rules'
 import { CN_HISTORY_DATASETS } from '../wire/cn/history'
+import { CN_DEVIATION } from '../wire/cn/deviation'
+import { simDeviationRows } from './cn-deviation'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
@@ -16,7 +18,8 @@ import { WireError } from '../wire/protocol'
 const PROVIDER = 'sim'
 const DAY = 86_400_000
 const ORIGIN = { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' }
-const DEFINITIONS = CN_HISTORY_DATASETS
+// 偏离异动（#2659）也由这里给：同样按交易日算、同一套取数入口。
+const DEFINITIONS = [...CN_HISTORY_DATASETS, CN_DEVIATION]
 
 export const simCnHistorySpecs = (): DatasetSpec[] =>
   DEFINITIONS.map((definition) =>
@@ -208,7 +211,9 @@ export async function querySimCnHistory(
           ? periodRank(date, Number(input.days), now)
           : dataset === 'cn.rps'
             ? rps(date)
-            : newHigh(date)
+            : dataset === 'cn.deviation'
+              ? simDeviationRows(date)
+              : newHigh(date)
     }
   }
   return { dataset, asOf, availableAt: now, source: { provider: PROVIDER, fallback: false }, rows }

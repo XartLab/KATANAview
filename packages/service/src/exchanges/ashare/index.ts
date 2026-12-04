@@ -63,7 +63,14 @@ import { createRoutingStore, type AshareProvider, type AshareProviderSet, type R
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
-import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
+import {
+  createDayBars,
+  createDayBarsStore,
+  createDayPackageFetcher,
+  KEEP_DAYS,
+  latestPackageDay,
+  wantedDays,
+} from './day-bars.ts'
 import {
   buildMatrix,
   dayBarsSpecs,
@@ -78,6 +85,8 @@ import {
   type Matrix,
 } from './day-bars-calc.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import { createDeviation, deviationSpec } from './deviation.ts'
+import { CN_DEVIATION } from '@katanaview/market/wire/cn/deviation'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
@@ -99,7 +108,7 @@ import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
-import { NATIVE_INTERVALS } from './periods.ts'
+import { beijingDate, NATIVE_INTERVALS } from './periods.ts'
 import {
   closeOf,
   createPools,
@@ -166,6 +175,11 @@ export type AshareOptions = {
   daySeries?: SeriesStore
 }
 
+/**
+ * 取基准指数日线的超时（#2659）：同一次查询里等它。
+ * 依据：待定，起始值 15 s，照市场环境取上证指数日线的同一个起始值；测量票 #2655（冷取 265 根日线的 p95）。
+ */
+const INDEX_TIMEOUT_MS = 15_000
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
 
 export function ashareInfo(): SourceInfo {
@@ -233,6 +247,7 @@ export function ashareInfo(): SourceInfo {
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
+        deviationSpec(),
       ),
   }
 }
@@ -532,6 +547,27 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     ...feed,
     getBars: (request: BarsRequest) => (cached && request.interval === 'D' ? cached : feed).getBars(request),
   }
+  // 偏离异动（#2659）：个股读全市场日线存档，基准指数取日线（走上面的块缓存）。
+  const deviation = createDeviation({
+    matrixAt,
+    now: options.now,
+    log: options.log,
+    indexChanges: async (ref) => {
+      const bars = await plain.getBars({
+        symbol: ref,
+        interval: 'D',
+        limit: KEEP_DAYS + 5,
+        signal: AbortSignal.timeout(INDEX_TIMEOUT_MS),
+      })
+      const changes = new Map<string, number>()
+      for (let at = 1; at < bars.length; at++) {
+        const before = bars[at - 1]!.close
+        if (before > 0) changes.set(beijingDate(bars[at]!.time), (bars[at]!.close / before - 1) * 100)
+      }
+      if (changes.size === 0) throw new Error(`${ref} 没有日线`)
+      return changes
+    },
+  })
   // 复权由组合层（router.ts）包在最外面：这里只给不复权的 K 线与因子，里面的取数、块缓存只看到不复权的请求；周、月线的复权从复权好的日线合（adjust.ts），日线照样走缓存。
   const provider: AshareProvider = {
     id: ASHARE_SOURCE_ID,
@@ -660,6 +696,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => members.members(parsed.data.board))
+    }
+    if (dataset === CN_DEVIATION.id) {
+      const parsed = CN_DEVIATION.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return deviation.query(parsed.data.date)
     }
     if (dataset === CN_SENTIMENT_HISTORY.id) {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)

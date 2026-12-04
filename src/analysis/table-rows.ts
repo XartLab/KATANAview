@@ -10,6 +10,7 @@ export type TableRow = Record<string, unknown>
 /**
  * 单元格怎么画（#443）：读数（默认）、徽标（颜色按值查 tones）、进度条（0 到 max）、居中条（以 0 为中线的正负条）。
  * A 股的三种（#2194，KatanaUI 的 A 股件包）：streak 连板（数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown…）、board 板块标（值是代码，画 20cm、30cm、北交所、ST）。
+ * 偏离异动的两种（#2659）：threshold 到阈值的进度（值带方向，1 是到阈值，写「↑104%」）、boardName 板块名每行都写（值是代码，涨跌幅取 unitKey 指的字段，ST 另标）。
  */
 export const CELL_ITEMS = [
   'readout',
@@ -22,6 +23,8 @@ export const CELL_ITEMS = [
   'seats',
   'spark',
   'symbol',
+  'threshold',
+  'boardName',
 ] as const
 export type CellItem = (typeof CELL_ITEMS)[number]
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
@@ -40,7 +43,7 @@ export type TableColumn = {
   max?: number
   /** 文字列的取值 → 显示的字（如 high → 高）；对不上的原样写。 */
   map?: Readonly<Record<string, string>>
-  /** 数后面接这一行的哪个字段当单位（如 unit：4.3 接 % 写成 4.3%、194 接 K 写成 194K）。 */
+  /** 数后面接这一行的哪个字段当单位（如 unit：4.3 接 % 写成 4.3%、194 接 K 写成 194K）；boardName 列是涨跌幅档位的字段（小数）。 */
   unitKey?: string
   /** 这一格跟这一行的哪个字段比：大于它按涨色、小于它按跌色，相等或缺一个不上色（如公布值比预期）。 */
   toneVs?: string

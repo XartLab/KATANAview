@@ -481,6 +481,67 @@
   color: var(--pnl-down);
 }
 
+/* 到阈值的进度（#2659 偏离异动的接近度）：64px 的条，阈值处一道刻度；没到阈值的那截是涨跌色的淡色，过了刻度的那截是实色，
+   超出满格（1.25 倍阈值）的右端加一个溢出标。看板里不收窄（同格的居中条收到 32px），窄格也不藏：这一列就是看这个条。 */
+.kc-an-cell-gauge {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 64px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  vertical-align: middle;
+}
+.kc-an-gauge-fill,
+.kc-an-gauge-over {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.kc-an-gauge-fill {
+  left: 0;
+  border-radius: 1px 0 0 1px;
+}
+.is-up > .kc-an-cell-gauge > .kc-an-gauge-fill {
+  background: color-mix(in srgb, var(--pnl-up) 45%, transparent);
+}
+.is-down > .kc-an-cell-gauge > .kc-an-gauge-fill {
+  background: color-mix(in srgb, var(--pnl-down) 45%, transparent);
+}
+.is-up > .kc-an-cell-gauge > .kc-an-gauge-over {
+  background: var(--pnl-up);
+}
+.is-down > .kc-an-cell-gauge > .kc-an-gauge-over {
+  background: var(--pnl-down);
+}
+.kc-an-gauge-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--ink-200);
+}
+/* 溢出标：满格右端外一个小三角。 */
+.kc-an-gauge-clip {
+  position: absolute;
+  top: -1px;
+  right: -5px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 4px solid var(--ink-100);
+}
+.kc-an-cell-bars.is-gauge {
+  justify-content: flex-start;
+}
+.kc-an-board-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
 /* 居中条列表（#443）：照 TradingView「板块表现」，一行名称、以中线为零的正负条、涨跌幅；列表模式照长桥「热门板块」再加一行。 */
 .kc-an-barlist {
   display: flex;

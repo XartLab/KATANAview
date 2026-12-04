@@ -230,7 +230,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | A01 | 竞价异动（盘前） | 当日竞价强势榜，带竞价涨幅和概念标签，附当日 / 次日真实收益对照 | 部分 | 分析工具「竞价」（`cn-auction`，`cn.auction`）：明细榜、竞价涨幅、竞价金额；没有概念标签与当日 / 次日收益对照（#1823 待定）。数据是本机服务竞价时段存的快照，竞价时段的上游**未验证** | [#2166] | `docs/features.md:157, 161`；`custom/abnormal/extension.tsx`；`screenshots/异动监控.png` |
 | A02 | 追高风险标记 | 高开 ≥5% 的竞价股标「追高风险」（来自 TSP 自己 60 日回测） | 没有 | 没有：不内置这个结论标签（它是 TSP 自己 60 日回测得出的结论）。口径做成可改的规则、标「规则评分 · 未历史校准」，由 M4 规则包（#2370）出；竞价异动的分类规则同属它（#1823） | [#2370] | `docs/features.md:157` |
 | A03 | 盘中异动 | 涨停 / 炸板 / 翘板 / 跌停 / 新高 / 新低 / 放量等当日信号聚合，按信号优先级和涨跌幅排序 | 部分 | 内置工具「盘中异动」：`cn.changes` 的 22 类盘口异动做成时间流，新的在上面，按「涨跌停、拉升与新高、跳水与新低、大单」筛，点一行联动；另有「涨速」「跌速」「回封」「炸板回落」「大单异动」几个按类取的工具，A 股盯盘看板里排在一起。本机服务另有异动事件源（涨停、炸板、回封、快速拉升、板块异动，30 秒一轮、盘中才取）写进收件箱，按注意力路由定渠道（#2236，`docs/user/ashare-watch.md`）。TSP 的信号优先级排序与多信号聚合没有搬 | [#448] | `docs/features.md:158`；`custom/abnormal/extension.tsx` |
-| A04 | 偏移异动（多日累计） | 交易所异动偏离值：主板 3 日 ±20%、创业板与科创板 ±30%、北交所 ±40%，10 日 +100% / −50%，30 日 +200% / −70%；按接近度分已触发、边缘、观察 | 没有 | 同 A03；数据在（全市场日线存档 260 个交易日，`cn.periodRank` 有 5、10、30 日涨幅），但「偏离值」的算法与多日累计的接近度分档没做；阈值跟品种的交易规则走（决策记录 0019），不写死在面板里 | [#2169] | `docs/features.md:159`；`custom/abnormal/extension.tsx` |
+| A04 | 偏移异动（多日累计） | 交易所异动偏离值：主板 3 日 ±20%、创业板与科创板 ±30%、北交所 ±40%，10 日 +100% / −50%，30 日 +200% / −70%；按接近度分已触发、边缘、观察 | 有 | 分析工具「偏离异动」（`cn-deviation`，`cn.deviation`，#2659），看板模板「异动监控」：本机服务由全市场日线存档加五个基准指数的日线算 3、10、30 日累计偏离（单日偏离相加，停牌日不计、新股不设涨跌幅的日子不计）、接近度与档位，阈值与基准写在交易规则层（`rules-cn.ts`，决策记录 0019）；比 TSP 多给「明日涨跌触发」（按明天基准不动估、和明天的涨跌停比，超涨停写明）、判不了的票写原因（停牌、新股、旧 ST 规则、存档缺日、基准缺数）、按联动交易日看往日。阈值与基准转引自 TSP，交易所原文**待核对**；「10 日内 4 次同向异常波动」的计数、盘中叠加今天的实时涨跌没做 | [#2659] | `backend/app/services/abnormal_moves.py`；`frontend/src/custom/abnormal/Page.tsx` |
 | A05 | 异动告警 | 在监控中心建异动规则，由后端持续评估，走统一的触发记录、站内通知和外部渠道 | 部分 | 本机服务有异动事件源（`packages/service/src/watch/cn-watch.ts`，#2236）：涨停、炸板、回封、快速拉升（涨幅不低于 5%）、板块异动（涨幅不低于 3%）由服务持续判断，页面关着也跑，写进收件箱并按注意力路由定渠道与原因；规则是内置的固定几条（阈值是起步值，测量票 #2240），不能在监控中心自己建异动规则，打断级别的推送还没接手机（收件箱里照实写「没推」） | [#2169] | `custom/abnormal/extension.tsx` |
 
 ## 10. 个股分析（日 K、关键价位、AI 分析）
@@ -438,6 +438,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
+[#2659]: https://github.com/XartLab/KATANAview/issues/2659
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170
 [#2300]: https://github.com/XartLab/KATANAview/issues/2300
 [#2370]: https://github.com/XartLab/KATANAview/issues/2370

@@ -86,6 +86,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-recap': meta('news'),
   'cn-next-day': meta('news'),
   'cn-auction': meta('pre'),
+  'cn-deviation': meta('rank'),
   'cn-overseas': meta('pre'),
   'cn-global-indices': meta('global'),
   'cn-futures': meta('global'),
