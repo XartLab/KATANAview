@@ -1280,6 +1280,15 @@
   --kc-an-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* 药丸上的名字封顶 10 个字宽，多的省略（#2663 设计评审：席位透视里一个超长营业部名的药丸占了一整行）。
+   分析件里的药丸是题材、类别、营业部简称，平常 2 到 8 个字，封顶碰不到；KatanaUI 的 ChipGroup 自己截断后（XartLab/KatanaUI#313）删掉这条。 */
+.kc-an .k-chip > span:first-child {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* 药丸：选中的过渡比件自带的 120ms 稍长一点点，按下去微缩（件自带的 scale）也走同一条曲线。 */
 .kc-an .k-chip {
   transition:

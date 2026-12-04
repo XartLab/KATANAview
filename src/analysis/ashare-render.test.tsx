@@ -23,16 +23,9 @@ const ENGLISH_UNIT = /\d(?:[.,]\d+)*\s?[KMB](?![A-Za-z])/
 const text = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ')
 
 /** 一个工具渲染出来的字：每张表一段 HTML 的文字，每个读数、结论句一段。 */
-/**
- * 要先选点什么才有数的工具：龙虎榜席位透视的两个读数是选中营业部的战绩，没选时一直是「—」（undefined），等不到值。
- * 选模拟源里的「杭州文一西路」（sim/cn-dragon-tiger.ts 的第一个营业部）。
- */
-const HOSTS: Readonly<Record<string, Record<string, unknown>>> = {
-  'cn-dragon-tiger-seat-view': { seat: ['杭州文一西路'] },
-}
 
 async function rendered(id: string): Promise<{ tables: string[]; values: string[] }> {
-  const { context, component } = open(id, HOSTS[id])
+  const { context, component } = open(id)
   const tool = ashareTools.find((item) => item.id === id)!
   const tables: string[] = []
   const values: string[] = []

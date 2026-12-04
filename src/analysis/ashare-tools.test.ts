@@ -293,7 +293,7 @@ describe('A 股的内置工具', () => {
     const first = rows
       .filter((row) => row.group === groups[0])
       .sort((a, b) => (a.order as number) - (b.order as number))
-    expect(first.map((row) => `${row.side}${row.rank}`)).toEqual([
+    expect(first.map((row) => String(row.side) + String(row.rank))).toEqual([
       'buy1',
       'buy2',
       'buy3',
@@ -350,26 +350,35 @@ describe('A 股的内置工具', () => {
     expect(counts).toEqual([...counts].sort((a, b) => b - a))
   }, 20_000)
 
-  it('龙虎榜席位透视（#2663）：不选营业部时当天是全部营业部、近 30 天是空的；选一个只剩它，近 30 天按它的代码取到几天的记录', async () => {
+  it('龙虎榜席位透视（#2663）：没选时看当天净额绝对值最大的营业部，读数与近 30 天都有数；选一个换成它', async () => {
     const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    // 药丸最多 12 个（模拟源只有 8 个营业部，全在）。
     const pills = await table(context, component('seat').rows, (got) => got.length > 0)
-    expect(pills.every((row) => row.kind === 'branch')).toBe(true)
-    const all = await table(context, component('today').rows, (got) => got.length > 0)
-    expect(all.every((row) => row.kind === 'branch')).toBe(true)
-    const target = all.find((row) => row.seatCode === '90001')!
-    surface.dataModel.set('/seat', [target.seatShort])
-    const mine = await table(context, component('today').rows, (got) => got.length > 0 && got.length < all.length)
-    expect(mine.every((row) => row.seatShort === target.seatShort)).toBe(true)
-    // 近 30 天：查询的营业部代码是从当天的全日席位里按简称找到的（嵌在 query 参数里的 field 调用）。
-    // 选中营业部的战绩：两个读数取它当天那几行的近三月次数与 3 日上涨率（模拟源给的 86 次、45.35%）。
+    expect(pills.length).toBeLessThanOrEqual(12)
+    // 默认：净额绝对值最大的是杭州文一西路（模拟源 90001，当天净买 1.36 亿），当天的表只剩它、不带营业部一列。
+    const today = await table(context, component('today').rows, (got) => got.length > 0)
+    expect(new Set(today.map((row) => row.seatCode))).toEqual(new Set(['90001']))
+    expect((component('today').columns as { key: string }[]).some((column) => column.key === 'seatShort')).toBe(false)
     expect(await resolve<number>(context, component('times').value, (got) => typeof got === 'number')).toBe(86)
-    expect(await resolve<number>(context, component('rise').value, (got) => typeof got === 'number')).toBeCloseTo(
-      0.4535,
+    const before = await table(context, component('history').rows, (got) => got.length > 0)
+    expect(before.every((row) => row.seatCode === '90001')).toBe(true)
+    // 选「上海溧阳路」（90002）：当天、读数、近 30 天都换成它。
+    const target = pills.find((row) => row.seatCode === '90002')!
+    surface.dataModel.set('/seat', [target.seatShort])
+    const mine = await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90002')
+    expect(mine.every((row) => row.seatCode === '90002')).toBe(true)
+    expect(await resolve<number>(context, component('times').value, (got) => got === 231)).toBe(231)
+    expect(await resolve<number>(context, component('rise').value, (got) => Math.abs(got - 0.521) < 1e-9)).toBeCloseTo(
+      0.521,
     )
-    const history = await table(context, component('history').rows, (got) => got.length > 0)
-    expect(history.every((row) => row.seatCode === '90001')).toBe(true)
+    const history = await table(
+      context,
+      component('history').rows,
+      (got) => got.length > 0 && got[0]!.seatCode === '90001',
+    )
+    expect(history.every((row) => row.seatCode === '90002')).toBe(true)
     expect(new Set(history.map((row) => row.date)).size).toBeGreaterThan(1)
-  }, 20_000)
+  }, 30_000)
 
   it('热门板块：默认概念；下拉换成行业，板块名换了一批', async () => {
     const { surface, context, component } = open('cn-hot-boards')
