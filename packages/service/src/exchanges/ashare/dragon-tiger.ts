@@ -339,6 +339,34 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     }
   }
 
+  /** 某个交易日全部上榜票的席位：买入榜、卖出榜各一次（不带代码），按票分组、排好名次。目录外的证券（B 股等）跳过。 */
+  async function loadDaySeats(date: string, signal?: AbortSignal): Promise<Map<string, DatasetRow[]>> {
+    const filter = `(TRADE_DATE='${date}')`
+    const sorted = { sortColumns: 'SECURITY_CODE', sortTypes: '1', filter }
+    const buy = await report('RPT_BILLBOARD_DAILYDETAILSBUY', sorted, 5000, signal)
+    const sell = await report('RPT_BILLBOARD_DAILYDETAILSSELL', sorted, 5000, signal)
+    const raw: Record<string, unknown>[] = []
+    const rows: DatasetRow[] = []
+    for (const [side, list] of [
+      ['buy', buy],
+      ['sell', sell],
+    ] as const)
+      list.forEach((item, index) => {
+        const symbol = stockRef(typeof item.SECURITY_CODE === 'string' ? item.SECURITY_CODE : '')
+        if (!symbol) return
+        raw.push(item)
+        rows.push(seatRow(date, symbol, side, index, item))
+      })
+    const bySymbol = new Map<string, DatasetRow[]>()
+    for (const row of rankSeats(rows, raw)) {
+      const symbol = String(row.symbol)
+      const list = bySymbol.get(symbol)
+      if (list) list.push(row)
+      else bySymbol.set(symbol, [row])
+    }
+    return bySymbol
+  }
+
   /**
    * 存档里的日榜：上榜后 1 / 2 / 5 / 10 日涨幅是事后才有的值，存档不冻结取数那一刻的半截值，这四列存成 null（存档是上榜日口径）。
    */
@@ -364,26 +392,19 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
       return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date)))
     },
     /**
-     * 全日席位（#2463）：日榜上每只票逐只取席位再拼。请求口本来就串行限频，一天约几十只票，取一次要一阵子；取完进存档，同一天只取一次。
-     * 当天 18:00 前不取不存（同日榜）。个别票的席位取不到：别的票照出，来源的 incomplete 写缺哪几只；这种半张表不进存档，下一次重取。
-     * 整日一次查完的报表写法（不带代码）没在真实上游试过，待核对（#2463）；试通了换成它。
+     * 全日席位（#2463）：日榜上全部票的席位。席位报表只按上榜日过滤、不带代码就能一次取到全天（2026-12-05 实测：12-04 买入榜 435 行、76 只票，
+     * 一页 5000 行放得下），买入榜、卖出榜各取一次再按票拼（#2663；原来逐只取，一天几十只要串行请求几十次）。取完进存档，同一天只取一次。
+     * 当天 18:00 前不取不存（同日榜）。日榜上有、席位里没有的票：别的票照出，来源的 incomplete 写缺哪几只；这种半张表不进存档，下一次重取。
      */
     async day(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
       const date = tradeDate(requested, now())
       const load = async (): Promise<{ table: DatasetTable; complete: boolean }> => {
         const daily = await (notPublished(date) ? loadDaily(date, signal) : this.query(date, signal))
-        const seats = new Map<string, readonly DatasetRow[]>()
-        const lost: string[] = []
-        for (const stock of firstRows(daily.rows)) {
-          const symbol = String(stock.symbol)
-          try {
-            seats.set(symbol, (await loadSeats(date, symbol, signal)).rows)
-          } catch (error) {
-            if (signal?.aborted) throw error
-            lost.push(symbol)
-          }
-        }
-        // 一只票的席位都没取到：整张表没有可看的，把原因抛出去（多半是上游整体不通），不回一张空表。
+        const seats = await loadDaySeats(date, signal)
+        const lost = firstRows(daily.rows)
+          .map((stock) => String(stock.symbol))
+          .filter((symbol) => !seats.has(symbol))
+        // 日榜有票、席位一只都没有：整张表没有可看的，把原因抛出去（多半是上游没出齐或不通），不回一张空表。
         if (lost.length > 0 && seats.size === 0)
           throw new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只）`, 'error')
         const at = now()
@@ -406,7 +427,8 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
       }
       if (notPublished(date)) return (await load()).table
       const stored = await archive.read(date, CN_DRAGON_TIGER_DAY.id)
-      if (stored) return stored
+      // #2663 之前存的表没有名次、战绩列：重取一次覆盖（现在一天只要两次请求）。
+      if (stored && (stored.rows.length === 0 || 'buyRank' in stored.rows[0]!)) return stored
       const { table, complete } = await load()
       if (complete) await archive.write(date, CN_DRAGON_TIGER_DAY.id, table)
       return table

@@ -272,6 +272,45 @@ describe('请求与分页', () => {
     ])
   })
 
+  it('全日席位（#2463 → #2663）：买入榜、卖出榜各一次、不带代码只按日过滤（2026-12-05 实测可行），按票分组；日榜上有、席位里没有的票写进 incomplete、不存档', async () => {
+    const other = { ...DAILY, SECURITY_CODE: '300750', SECUCODE: '300750.SZ' }
+    const seatOf = (code: string, name: string, buy: number, sell: number) => ({
+      SECURITY_CODE: code,
+      TRADE_DATE: '2026-10-22 00:00:00',
+      OPERATEDEPT_NAME: name,
+      OPERATEDEPT_CODE: name === 'Institutional seat' ? '0' : '9' + name.length,
+      BUY: buy,
+      SELL: sell,
+      NET: buy - sell,
+      EXPLANATION: DAILY.EXPLANATION,
+    })
+    const { urls, dragon } = make([
+      ok([DAILY, other, { ...DAILY, SECURITY_CODE: '000001' }]),
+      ok([seatOf('600519', 'Institutional seat', 5e7, 0), seatOf('600519', 'Branch', 1e7, 0)]),
+      // 目录外的证券（B 股）在席位里也跳过，不让整张表倒。
+      ok([seatOf('600519', 'Seller', 0, 4e7), seatOf('900948', 'B share', 0, 1)]),
+    ])
+    const table = await dragon.day('2026-10-22', signal)
+    const seatCalls = urls.filter((url) => url.searchParams.get('reportName')?.startsWith('RPT_BILLBOARD_DAILYDETAILS'))
+    expect(seatCalls.map((url) => [url.searchParams.get('reportName'), url.searchParams.get('filter')])).toEqual([
+      ['RPT_BILLBOARD_DAILYDETAILSBUY', "(TRADE_DATE='2026-10-22')"],
+      ['RPT_BILLBOARD_DAILYDETAILSSELL', "(TRADE_DATE='2026-10-22')"],
+    ])
+    expect(table.rows.map((row) => [row.symbol, row.seat, row.buyRank, row.sellRank])).toEqual([
+      ['600519.XSHG', 'Institutional seat', 1, null],
+      ['600519.XSHG', 'Branch', 2, null],
+      ['600519.XSHG', 'Seller', null, 1],
+    ])
+    expect(table.source.incomplete).toContain('300750.XSHE')
+    expect(table.source.incomplete).toContain('000001.XSHE')
+  })
+
+  it('全日席位：日榜有票、席位一只都没有是失败，不回空表', async () => {
+    const { dragon } = make([ok([DAILY]), ok([]), ok([])])
+    const error = await dragon.day('2026-10-22', signal).catch((caught) => caught)
+    expect(error).toBeInstanceOf(UpstreamError)
+  })
+
   it('空表：往日的 9201 是空表；当天傍晚 18:00 前的空表是 not_ready（龙虎榜还没出），不说成没人上榜', async () => {
     const empty = { code: 9201, message: 'no data', success: false, result: null }
     const past = await make([empty]).dragon.query('2026-10-21', signal)

@@ -861,9 +861,11 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
             daily('600519', moutai, 'Daily rise deviation above 7%', 8e7),
             daily('600519', moutai, 'Daily turnover rate above 20%', 8e7),
           ]
-        : name === 'RPT_BILLBOARD_DAILYDETAILSBUY' && filter.includes('"600519"')
+        : // 席位：按代码取一只（filter 带 "600519"），或不带代码取全天（#2663，全天只有这一只有席位）。
+          name === 'RPT_BILLBOARD_DAILYDETAILSBUY' && (filter.includes('"600519"') || !filter.includes('SECURITY_CODE'))
           ? [seat(1, 'Institutional seat', '0', 5e7, 1e6), seat(2, 'Sample branch A', '90001', 3e7, 2e6)]
-          : name === 'RPT_BILLBOARD_DAILYDETAILSSELL' && filter.includes('"600519"')
+          : name === 'RPT_BILLBOARD_DAILYDETAILSSELL' &&
+              (filter.includes('"600519"') || !filter.includes('SECURITY_CODE'))
             ? [seat(1, 'Sample branch B', '90002', 1e6, 4e7)]
             : []
     return { code: 0, message: 'ok', success: true, result: { pages: 1, count: data.length, data } }
