@@ -34,6 +34,8 @@ describe('A 股的内置工具', () => {
       'cn-dragon-tiger',
       'cn-dragon-tiger-traders',
       'cn-dragon-tiger-seats',
+      'cn-dragon-tiger-top',
+      'cn-dragon-tiger-seat-view',
       'cn-fund-flow',
       'cn-stock-flow',
       'cn-popularity',
@@ -270,6 +272,70 @@ describe('A 股的内置工具', () => {
     expect(new Set(seats.map((row) => row.side))).toEqual(new Set(['buy', 'sell']))
     expect(seats.every((row) => row.symbol === board[0].symbol)).toBe(true)
   })
+
+  it('龙虎榜 Top5（#2663）：机构按票、营业部按席位各取前五；排序换的是取哪五个；营业部一行带它碰过的票', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-top')
+    // transform 的结果不按名次排（窗口只编号），表格按 place 排：这里也按它排了再看。
+    const byPlace = (rows: readonly Row[]) => [...rows].sort((a, b) => (a.place as number) - (b.place as number))
+    const branch = byPlace(await table(context, component('branch').rows, (got) => got.length > 0))
+    expect(branch.length).toBeLessThanOrEqual(5)
+    const nets = branch.map((row) => row.netAmount as number)
+    expect(nets).toEqual([...nets].sort((a, b) => b - a))
+    expect(branch.map((row) => row.place)).toEqual(branch.map((_, at) => at + 1))
+    // 它碰过的票：aggregate 的 values 给的原行，数得上「涉及几只」（同一只票只算一次）。
+    for (const row of branch) {
+      expect(Array.isArray(row.stocks)).toBe(true)
+      expect(new Set((row.stocks as Row[]).map((stock) => stock.symbol)).size).toBe(row.count)
+    }
+    const institution = byPlace(await table(context, component('institution').rows, (got) => got.length > 0))
+    expect(institution.every((row) => (row.institutionSeats as number) > 0)).toBe(true)
+    const inst = institution.map((row) => row.institutionNet as number)
+    expect(inst).toEqual([...inst].sort((a, b) => b - a))
+    // 换成「净卖最多」：取的是净额最小的五个，第一行是全天营业部里净卖最多的。
+    surface.dataModel.set('/params/order', 'sell')
+    const sold = byPlace(
+      await table(
+        context,
+        component('branch').rows,
+        (got) => got.length > 0 && !got.some((row) => row.netAmount === nets[0]),
+      ),
+    )
+    const soldNets = sold.map((row) => row.netAmount as number)
+    expect(soldNets).toEqual([...soldNets].sort((a, b) => a - b))
+    expect(soldNets[0]).toBeLessThan(0)
+    // 换成「涉及最多」：按碰过的票数从多到少。
+    surface.dataModel.set('/params/order', 'count')
+    const busy = byPlace(
+      await table(
+        context,
+        component('branch').rows,
+        (got) => got.length > 0 && !got.some((row) => row.netAmount === soldNets[0]),
+      ),
+    )
+    const counts = busy.map((row) => row.count as number)
+    expect(counts).toEqual([...counts].sort((a, b) => b - a))
+  }, 20_000)
+
+  it('龙虎榜席位透视（#2663）：不选营业部时当天是全部营业部、近 30 天是空的；选一个只剩它，近 30 天按它的代码取到几天的记录', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    const pills = await table(context, component('seat').rows, (got) => got.length > 0)
+    expect(pills.every((row) => row.kind === 'branch')).toBe(true)
+    const all = await table(context, component('today').rows, (got) => got.length > 0)
+    expect(all.every((row) => row.kind === 'branch')).toBe(true)
+    const target = all.find((row) => row.seatCode === '90001')!
+    surface.dataModel.set('/seat', [target.seatShort])
+    const mine = await table(context, component('today').rows, (got) => got.length > 0 && got.length < all.length)
+    expect(mine.every((row) => row.seatShort === target.seatShort)).toBe(true)
+    // 近 30 天：查询的营业部代码是从当天的全日席位里按简称找到的（嵌在 query 参数里的 field 调用）。
+    // 选中营业部的战绩：两个读数取它当天那几行的近三月次数与 3 日上涨率（模拟源给的 86 次、45.35%）。
+    expect(await resolve<number>(context, component('times').value, (got) => typeof got === 'number')).toBe(86)
+    expect(await resolve<number>(context, component('rise').value, (got) => typeof got === 'number')).toBeCloseTo(
+      0.4535,
+    )
+    const history = await table(context, component('history').rows, (got) => got.length > 0)
+    expect(history.every((row) => row.seatCode === '90001')).toBe(true)
+    expect(new Set(history.map((row) => row.date)).size).toBeGreaterThan(1)
+  }, 20_000)
 
   it('热门板块：默认概念；下拉换成行业，板块名换了一批', async () => {
     const { surface, context, component } = open('cn-hot-boards')

@@ -77,6 +77,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-dragon-tiger': meta('flow'),
   'cn-dragon-tiger-traders': meta('flow'),
   'cn-dragon-tiger-seats': meta('flow'),
+  'cn-dragon-tiger-top': meta('flow'),
+  'cn-dragon-tiger-seat-view': meta('flow'),
   'cn-fund-flow': meta('flow'),
   'cn-stock-flow': meta('flow'),
   'cn-news': meta('news', { w: 10, h: 11 }),

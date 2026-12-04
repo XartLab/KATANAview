@@ -15,9 +15,13 @@ import type { ReactNode } from 'react'
 import { parseSeatChips, type SeatChip } from '@katanaview/market/cn-dragon-tiger-derived'
 import { cnAmountText, plainText } from '../format'
 import { boardOf, streakOf } from '../cn-pieces'
-import type { TableColumn, TableRow } from '../table-rows'
+import type { CellPick, TableColumn, TableRow } from '../table-rows'
+import { stockTouches } from './dragon-tiger-cells'
+import { SeatsCell } from './SeatsCell'
+import { StockChipsCell } from './StockChipsCell'
 
-// 目录表格的 A 股列（#2194）：连板（streak）、涨停状态（limitStatus）、板块标（board）；龙虎榜的一排席位（seats，#2463）。
+// 目录表格的 A 股列（#2194）：连板（streak）、涨停状态（limitStatus）、板块标（board）；龙虎榜的一排席位（seats，#2463，#2663 点开看买卖前五）
+// 与营业部碰过的票（stocks，#2663）。
 // 钉住的 KatanaUI（2bd1bc2）的 DataGrid 有 streak 与 limitStatus 两种列类型，没有 board 与 cnAmount（KatanaUI#151，在 v0.4.0 里）；
 // 这三种这里统一画成 custom 列：值认不出时（人气榜的标签「持续上榜」不是连板、梯队的状态「没涨停」不是涨停状态）照原文写、不写「—」，原生列类型做不到这一点。
 // 升到 KatanaUI v0.4.0 后 board 换成原生 board 列、金额换成原生 cnAmount 列（#2352）：改这个文件与 analysis/format.ts 的 cnAmountText 两处。
@@ -30,23 +34,38 @@ export const seatChipLabel = (chip: SeatChip, map?: Readonly<Record<string, stri
 const seatChipAmount = (chip: SeatChip): string => (chip.net === null ? '—' : cnAmountText(chip.net, true))
 /**
  * 一行里画几个席位：复盘吧龙虎榜的个股行最多列 4 个（84x.cn/t/white?view=lhb，2026-11-29 读，57 行里没有超过 4 个的）。
- * 多出来的不悄悄丢：后面跟一个「+N」，悬停写出是哪几个；复制与导出仍是全部。
+ * 小块只写名字（#2663）才放得下四个：2026-12-05 在 1600×900 的浏览器里量，模板里上榜个股那一格约 720px，名称与净买入之后剩约 440px，
+ * 一块只写名字约 90px；带净额一块约 150px，三块就把整列撑出格子、被收进「+N 列」。
+ * 多出来的不悄悄丢：后面跟一个「+N」，悬停写出是哪几个，点开是全部买卖前五；复制与导出仍是全部。
  */
 export const SEATS_SHOWN = 4
+/**
+ * 小块上的名字最多占几个字宽：6 个（kc-an-seat-label 的 max-width: 6em），多的省略、悬停看全名。依据：真实营业部简称多是 4 到 6 个字
+ * （「杭州文一西路」「上海溧阳路」，2026-12-05 东方财富 12-04 全日席位），个别很长（「深圳益田路荣超商务中心」）或认不出公司全称的整名，
+ * 不截就把整列撑出格子、被收进「+N 列」（2026-12-05 浏览器里看到的）。量列宽时按同样的上限量。
+ */
+export const SEAT_LABEL_EM = 6
+/**
+ * 营业部名那一列（seatName，#2663）最多占几个字宽：8 个，多的省略、悬停看全名。依据：真实营业部简称多是 4 到 6 个字，长的「深圳益田路荣超商务中心」11 个
+ * （2026-12-05 东方财富 12-04 全日席位）；认不出公司全称的整名会到 20 多个字，按文字列的上限（260px）一放，Top5 表里「涉及」那一列（下钻的入口）
+ * 就被收进「+N 列」（2026-12-05 在 1600×900 的浏览器里看到的）。量列宽时按同样的上限量。
+ */
+export const SEAT_NAME_EM = 8
 /** 「+N」那一块上的字。 */
 export const seatMoreText = (hidden: number): string => `+${hidden}`
-/** 小块上的整段字（简称加净额）：画的时候用，量列宽也用，两处对得上。 */
-export const seatChipText = (chip: SeatChip, map?: Readonly<Record<string, string>>): string =>
-  `${seatChipLabel(chip, map)} ${seatChipAmount(chip)}`
 
 const isLimitStatus = (value: string): value is LimitStatusKey =>
   (LIMIT_STATUS_ORDER as readonly string[]).includes(value)
 
-/** A 股三种列的 DataGrid 列；不是这三种返回 null（由 DataTable 照原样画）。linked 是联动按钮的包装（点这一格写联动通道）。 */
+/**
+ * A 股几种列的 DataGrid 列；不是这几种返回 null（由 DataTable 照原样画）。linked 是联动按钮的包装（点这一格写联动通道）；
+ * pick 给营业部 Top5 那一格的票名小块用（点一只票换联动组的品种）。
+ */
 export function cnItemColumn<R extends Item>(
   column: TableColumn,
   labels: CnLabels,
   linked: (content: ReactNode, text: string) => ReactNode,
+  pick?: CellPick,
 ): GridColumn<R> | null {
   const read = (item: R): unknown => item.row[column.key]
   if (column.item === 'streak') {
@@ -109,7 +128,8 @@ export function cnItemColumn<R extends Item>(
   }
   if (column.item === 'seats') {
     // 龙虎榜的一排席位（#2463）：值是席位数组的 JSON 文字（cn.dragonTigerStocks 的 seats 列）。一个席位一个小块：机构、北向按类别写（文字由 map 给），
-    // 营业部写简称；后面是净额，净买涨色、净卖跌色。照复盘吧龙虎榜个股行的席位一排（2026-11-29 读），它的游资外号我们没有。
+    // 营业部写简称；净买涨色、净卖跌色。小块上不写净额（#2663）：带净额一块约 150px，三块就把整列撑出 720px 的格子、被收进「+N 列」，
+    // 点开买卖前五的入口跟着没了；金额在悬停与弹层（买入前五、卖出前五）里。照复盘吧龙虎榜个股行的席位一排（2026-11-29 读），它的游资外号我们没有。
     // 复制、导出与读屏拿到的是写全的文字（席位全名与净额），不因为屏幕上写简称就少。
     const chips = (item: R) => parseSeatChips(read(item))
     const labelOf = (chip: SeatChip) => seatChipLabel(chip, column.map)
@@ -127,16 +147,24 @@ export function cnItemColumn<R extends Item>(
         if (all.length === 0) return '—'
         const list = all.slice(0, SEATS_SHOWN)
         const rest = all.slice(SEATS_SHOWN)
+        // 整排是一个按钮（#2663）：点开是这只票的买入前五、卖出前五；弹层头上写票名与上榜原因。
+        const name = plainText(item.row[column.nameKey ?? 'name'])
+        const reason = plainText(item.row.reason)
         return (
-          <span className="kc-an-seats">
+          <SeatsCell
+            chips={all}
+            title={reason ? `${name} · ${reason}` : name}
+            kinds={column.map ?? {}}
+            labels={labels.seatTable}
+          >
             {list.map((chip, at) => (
               <span
                 // 同一只票里席位可以重名（几家机构专用），所以键带上位置。
                 key={`${chip.seat}:${at}`}
                 className={`kc-an-badge is-${chip.net === null || chip.net === 0 ? 'neutral' : chip.net > 0 ? 'up' : 'down'}`}
-                title={chip.seat}
+                title={`${chip.seat} ${amount(chip)}`}
               >
-                {labelOf(chip)} <span className="kc-an-seat-net">{amount(chip)}</span>
+                <span className="kc-an-seat-label">{labelOf(chip)}</span>
               </span>
             ))}
             {rest.length > 0 ? (
@@ -147,9 +175,50 @@ export function cnItemColumn<R extends Item>(
                 {seatMoreText(rest.length)}
               </span>
             ) : null}
-          </span>
+          </SeatsCell>
         )
       },
+    }
+  }
+  if (column.item === 'seatName') {
+    // 营业部名（#2663）：封顶 SEAT_NAME_EM 个字宽，多的省略，悬停与复制写全（这一行有 seat 全名时用全名）。
+    // 简称是空的（机构专用、沪深股通专用没有简称）写全名。
+    const short = (item: R) => plainText(read(item)) || plainText(item.row.seat)
+    const full = (item: R) => plainText(item.row.seat) || short(item)
+    return {
+      id: column.key,
+      type: 'custom',
+      text: full,
+      sort: short,
+      cell: (item) =>
+        short(item) ? (
+          <span className="kc-an-seat-name" title={full(item)}>
+            {short(item)}
+          </span>
+        ) : (
+          '—'
+        ),
+    }
+  }
+  if (column.item === 'stocks') {
+    // 营业部 Top5 那一格（#2663）：值是这个营业部这一天碰过的票（transform 的 aggregate values 给的原行）。
+    // 屏幕上是「N 只」按钮加最多三个票名小块（只写名字，净额在悬停与弹层里）；复制与导出写全部票的名字与净额。
+    const touches = (item: R) => stockTouches(read(item))
+    return {
+      id: column.key,
+      type: 'custom',
+      text: (item) =>
+        touches(item)
+          .map((touch) => `${touch.name} ${touch.net === null ? '—' : cnAmountText(touch.net, true)}`)
+          .join('; '),
+      sort: (item) => touches(item).length,
+      cell: (item) => (
+        <StockChipsCell
+          touches={touches(item)}
+          seat={plainText(item.row[column.nameKey ?? 'seat'])}
+          onPick={pick ? (symbol) => pick.onPick('symbol', symbol) : undefined}
+        />
+      ),
     }
   }
   return null
