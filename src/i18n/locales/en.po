@@ -12800,6 +12800,10 @@ msgstr "No vault is available: saving the proxy username and password requires t
 msgid "没有可用的品种"
 msgstr "No instruments available"
 
+#: src/analysis/views/PlotView.tsx
+msgid "没有可画的数据"
+msgstr "Nothing to plot"
+
 #: src/workspace/store.ts
 msgid "没有可重做的"
 msgstr "Nothing to redo"
