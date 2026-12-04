@@ -9,6 +9,11 @@
   padding: 0 var(--inset-x);
   background: var(--bg-100);
 }
+/* 一格全屏（workspace/pane-fullscreen.ts，照 TradingView 的全屏钮）：页面是脚本请求的全屏时收起顶栏，屏幕上只剩工作区。
+   F11 那种浏览器自己的全屏不匹配 :fullscreen，不受影响。 */
+:root:fullscreen .kc-topbar {
+  display: none;
+}
 .kc-topbar > * {
   margin-bottom: 4px;
 }
@@ -790,7 +795,8 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  padding: var(--space-1);
+  /* 画布四周不留边距，格子贴到工作台边上（2026-12-02 用户定：「边框挺碍事的」，#2550）。 */
+  padding: 0;
   overflow: hidden;
 }
 .kc-workspace-canvas {
@@ -857,14 +863,23 @@
 .kc-split-branch.is-resizing * {
   user-select: none;
 }
+/* 两格之间只占 1px：就是那条线（2026-12-02 用户定，#2550）。能抓的范围靠 ::after 往两侧各伸 4px，不占布局；
+   两侧各 4px 是估的（合起来 9px，比原来 8px 的缝略宽），鼠标够用、触屏偏窄，待实测（#2550）。 */
 .kc-splitter {
   position: relative;
-  display: grid;
-  place-items: center;
-  min-width: var(--space-2);
-  min-height: var(--space-2);
+  z-index: 2;
+  min-width: 1px;
+  min-height: 1px;
   touch-action: none;
   cursor: col-resize;
+}
+.kc-splitter::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+}
+.kc-split-column > .kc-splitter::after {
+  inset: -4px 0;
 }
 .kc-splitter::before {
   content: '';
@@ -876,14 +891,9 @@
   background: var(--line-100);
 }
 .kc-splitter-grip {
-  position: relative;
-  display: block;
-  width: 2px;
-  height: 16px;
-  background: var(--line-200);
+  display: none;
 }
-.kc-splitter:hover .kc-splitter-grip,
-.kc-splitter:focus-visible .kc-splitter-grip {
+.kc-splitter:focus-visible::before {
   background: var(--ink-200);
 }
 .kc-split-branch.is-resizing > .kc-splitter::before {
@@ -898,11 +908,8 @@
   left: 0;
   top: calc(50% - 1px);
 }
-.kc-split-branch.is-resizing > .kc-splitter .kc-splitter-grip {
-  background: var(--signal-orange);
-}
 .kc-splitter:hover::before {
-  background: var(--line-200);
+  background: var(--ink-300);
 }
 .kc-split-column > .kc-splitter {
   cursor: row-resize;
@@ -914,10 +921,6 @@
   right: 0;
   width: auto;
   height: 1px;
-}
-.kc-split-column > .kc-splitter .kc-splitter-grip {
-  width: 16px;
-  height: 2px;
 }
 /* 拖面板标题重排布局（#1840，PaneDropOverlay）：ghost 跟指针，落点预览块是松手后面板会占的位置与大小。 */
 /* 拖动入口不让浏览器抢去当滚动 / 缩放手势，触屏上才拖得动。 */
@@ -1008,8 +1011,16 @@ html.is-pane-dragging * {
   background: var(--bg-300);
   box-shadow: var(--plate);
 }
+/* 工作台里的格子没有外框：不描边、不圆角、不投影，格与格之间只靠分隔线（2026-12-02 用户定，#2550）。 */
+.kc-workspace-canvas .kc-pane {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 /* 面板标题栏的高（32）用组件库 PanelFrame 的，不在这里另写（用户 2026-11-14 在 #1928 里定；原来压成 40，照 OpenMarket 图表工具条） */
 .kc-panel-header {
+  /* 标题栏是容器：里面的件（品种按钮，#2558）按它的宽自适应。只约束行内方向，高照旧由内容定。 */
+  container: kc-panel-header / inline-size;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1102,6 +1113,10 @@ html.is-pane-dragging * {
   flex-shrink: 0;
   background: var(--bg-000);
   color: var(--ink-100);
+  box-shadow: inset 0 2px 0 var(--line-200);
+}
+/* 焦点在哪一格，看选中标签顶上那条线：当前格是橙色，别的格是中性色（取代角括号，2026-12-02 用户定，#2550）。 */
+.kc-panel.is-focused .kc-widget-tab.active {
   box-shadow: inset 0 2px 0 var(--signal-orange);
 }
 .kc-widget-tab-label {
@@ -1147,44 +1162,6 @@ html.is-pane-dragging * {
 .kc-widget-tab-close:hover {
   background: var(--bg-400);
   color: var(--ink-100);
-}
-.kc-pane-brackets {
-  position: absolute;
-  inset: 0;
-  display: none;
-  pointer-events: none;
-}
-.kc-pane-brackets i {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-color: var(--signal-orange);
-  border-style: solid;
-}
-.kc-pane-brackets i:nth-child(1) {
-  top: -1px;
-  left: -1px;
-  border-width: 1px 0 0 1px;
-}
-.kc-pane-brackets i:nth-child(2) {
-  top: -1px;
-  right: -1px;
-  border-width: 1px 1px 0 0;
-}
-.kc-pane-brackets i:nth-child(3) {
-  bottom: -1px;
-  right: -1px;
-  border-width: 0 1px 1px 0;
-}
-.kc-pane-brackets i:nth-child(4) {
-  bottom: -1px;
-  left: -1px;
-  border-width: 0 0 1px 1px;
-}
-@media (min-width: 1200px) {
-  .kc-pane-brackets {
-    display: block;
-  }
 }
 
 /* Shell dialogs（外观见 ui.css 的 .k-dlg）. */
