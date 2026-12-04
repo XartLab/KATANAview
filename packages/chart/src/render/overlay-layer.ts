@@ -5,7 +5,7 @@ import { formatBarTime } from '../model/time-ticks'
 import type { LineStyle } from '../model/types'
 import { crosshairAxisColors, px, scaleFont, withAlpha, type Ctx } from './canvas'
 import { panesOf, paneTable, scoped, type Crosshair, type Frame, type PaneView } from './frame'
-import { axisLabel } from './price-labels'
+import { crosshairAxisLabel } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawTableHover } from './study-table'
 
@@ -64,11 +64,11 @@ function drawSecondaryLabel(ctx: Ctx, frame: Frame, panes: readonly PaneView[], 
   const tag = crosshairAxisColors(options.colors)
   ctx.save()
   ctx.translate(0, px(main.top, layout.dpr))
-  axisLabel(
+  crosshairAxisLabel(
     ctx,
     scoped(frame, main),
     y,
-    [secondary.format(secondary.price.priceAt(y))],
+    secondary.format(secondary.price.priceAt(y)),
     tag.background,
     tag.text,
     options.priceScale.side === 'right' ? 'left' : 'right',
@@ -144,11 +144,11 @@ function drawShifted(
   if (label) {
     ctx.save()
     ctx.translate(0, px(label.pane.top, dpr))
-    axisLabel(
+    crosshairAxisLabel(
       ctx,
       scoped(frame, label.pane),
       label.y,
-      [label.pane.format(label.pane.price.priceAt(label.y))],
+      label.pane.format(label.pane.price.priceAt(label.y)),
       tag.background,
       tag.text,
       options.priceScale.side,
