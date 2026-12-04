@@ -160,7 +160,12 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
   await expect(ladder.locator('.kc-board-source')).toHaveCount(0)
   await expect(ladder.getByRole('button', { name: '「连板梯队」的说明' })).toBeVisible()
-  await expect(tile(page, '热门板块').getByText('模拟沪主板')).toBeVisible()
+  // 领涨股按行看：模拟源十二个板块轮着用三只领涨股，同一个名字出现在几行的领涨股列里，是不同板块各自的领涨股，不是重复画。
+  await expect(
+    tile(page, '热门板块')
+      .getByRole('row', { name: '联动组的板块换到 模拟概念 A' })
+      .getByRole('gridcell', { name: '模拟沪主板' }),
+  ).toBeVisible()
   await expect(tile(page, '热门板块').getByText(/USDT/)).toHaveCount(0)
 
   // 点概念板块：梯队只能按行业筛，写原因，不写「这一天没有涨停」。
@@ -230,7 +235,8 @@ test('从模板新建「题材涨停」：全景条、题材卡、涨停时间�
   // 涨停时间线是蛇形时刻轴，按封板的分钟聚合；第二个页签是连板梯队。
   await expect(tile(page, '最新涨停').locator('[data-slot="limit-up-timeline"]')).toBeVisible()
   await tile(page, '最新涨停').getByRole('tab', { name: '涨停梯队' }).click()
-  await expect(tile(page, '涨停梯队').getByText('模拟沪主板')).toBeVisible()
+  // 梯队表里的那一行（读数「龙头」也写这只票的名字，所以按表格的格子找）。
+  await expect(tile(page, '涨停梯队').getByRole('gridcell', { name: '模拟沪主板' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
