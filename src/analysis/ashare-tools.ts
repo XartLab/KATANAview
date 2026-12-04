@@ -2238,7 +2238,7 @@ export const ashareTools: readonly BuiltInTool[] = [
   ),
   tool(
     'cn-regime-ladder',
-    () => t`梯队与阶段`,
+    () => t`梯队五项`,
     () => t`市场高度、首板与 2 板以上家数、晋级率、梯队完整度与它们的百分位；梯队走势下方色带是每日环境档位`,
     cnRegimeLadder,
   ),

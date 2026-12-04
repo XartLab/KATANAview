@@ -84,6 +84,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'MarketPulse',
   'ThemeCards',
   'LimitTimeline',
+  'ScoreCycle',
   'Sentiment',
 ]
 
@@ -126,6 +127,7 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   ThemeCards: ['rows'],
   LimitTimeline: ['rows'],
   Sentiment: ['score'],
+  ScoreCycle: ['rows'],
 }
 
 /** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */

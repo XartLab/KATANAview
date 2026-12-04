@@ -35,6 +35,7 @@ msgstr "- 话里提到「确认」时，它会先停下来要你回答一张权�
 msgid "- 这段字是一段一段写出来的；"
 msgstr "- 这段字是一段一段写出来的；"
 
+#: src/analysis/regime-tools.ts
 #: src/analysis/tools.ts
 #: src/workspace/proposals.ts
 msgid "，"
@@ -49,6 +50,10 @@ msgstr "，{conflicts} 笔冲突未写入"
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.keptStops"
 msgstr "，{kept} 张止损因交易锁定没撤"
+
+#: src/analysis/regime-tools.ts
+msgid "，5 日后平均"
+msgstr "，5 日后平均"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1880,10 +1885,6 @@ msgstr "「{shown}」的格子与面板会换回新建时的样子，现在的�
 msgid "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
 msgstr "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
 
-#: src/analysis/regime-tools.ts
-msgid "「然后呢」是近 250 个交易日里同档、同阶段日子的平均，样本少时参考意义有限。"
-msgstr "「然后呢」是近 250 个交易日里同档、同阶段日子的平均，样本少时参考意义有限。"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.limitPrice"
@@ -2032,6 +2033,10 @@ msgstr "3 行"
 msgid "3×3"
 msgstr "3×3"
 
+#: src/analysis/regime-tools.ts
+msgid "30 偏弱"
+msgstr "30 偏弱"
+
 #: src/shell/alert-form.ts
 msgid "30 天"
 msgstr "30 天"
@@ -2065,6 +2070,10 @@ msgstr "4 小时"
 msgid "4 行"
 msgstr "4 行"
 
+#: src/analysis/regime-tools.ts
+msgid "45 震荡"
+msgstr "45 震荡"
+
 #: src/analysis/tools.ts
 msgid "5 分钟"
 msgstr "5 分钟"
@@ -2088,6 +2097,10 @@ msgstr "5、10、20、30、60 日的涨幅榜与跌幅榜，由本机存的全�
 #: src/analysis/ashare-tools.ts
 msgid "50、120、250 日相对强度，三线红、双线红、一线红，今日新入池与出池，价格位置"
 msgstr "50、120、250 日相对强度，三线红、双线红、一线红，今日新入池与出池，价格位置"
+
+#: src/analysis/regime-tools.ts
+msgid "55 偏强"
+msgstr "55 偏强"
 
 #: src/shell/layout-preset-names.ts
 msgid "6 列"
@@ -2132,6 +2145,10 @@ msgstr "7 日涨幅"
 #: src/analysis/ashare-tools.ts
 msgid "7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」"
 msgstr "7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」"
+
+#: src/analysis/regime-tools.ts
+msgid "70 强势"
+msgstr "70 强势"
 
 #: src/shell/layout-preset-names.ts
 msgid "8 列"
@@ -5849,6 +5866,7 @@ msgid "最高板"
 msgstr "最高板"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/connections/dataset-names.ts
 msgid "最高连板"
 msgstr "最高连板"
@@ -5926,6 +5944,10 @@ msgstr "分布"
 msgid "分布柱"
 msgstr "分布柱"
 
+#: src/analysis/view-switch.ts
+msgid "分数周期"
+msgstr "分数周期"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.title"
@@ -5991,6 +6013,10 @@ msgstr "分钟"
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.minute"
 msgstr "分钟K"
+
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "分项"
+msgstr "分项"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -7114,16 +7140,8 @@ msgid "同时最多几条提示（1–10），再来新的最旧的一条先收�
 msgstr "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
 
 #: src/analysis/regime-tools.ts
-msgid "同档 5 日后综合分变化（均值）"
-msgstr "同档 5 日后综合分变化（均值）"
-
-#: src/analysis/regime-tools.ts
-msgid "同档 5 日后转好的比例"
-msgstr "同档 5 日后转好的比例"
-
-#: src/analysis/regime-tools.ts
-msgid "同档次日综合分变化（均值）"
-msgstr "同档次日综合分变化（均值）"
+msgid "同档、同阶段是近 250 个交易日里的平均，样本少时参考意义有限。"
+msgstr "同档、同阶段是近 250 个交易日里的平均，样本少时参考意义有限。"
 
 #: src/workspace/store.ts
 msgid "同步方式只有 off、layout、global"
@@ -7134,12 +7152,8 @@ msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数�
 msgstr "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
 
 #: src/analysis/regime-tools.ts
-msgid "同阶段 5 日后综合分变化（均值）"
-msgstr "同阶段 5 日后综合分变化（均值）"
-
-#: src/analysis/regime-tools.ts
-msgid "同阶段的日子"
-msgstr "同阶段的日子"
+msgid "同阶段"
+msgstr "同阶段"
 
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
@@ -8065,6 +8079,14 @@ msgid "天"
 msgstr "天"
 
 #: src/analysis/regime-tools.ts
+msgid "天：5 日后平均"
+msgstr "天：5 日后平均"
+
+#: src/analysis/regime-tools.ts
+msgid "天：次日平均"
+msgstr "天：次日平均"
+
+#: src/analysis/regime-tools.ts
 msgid "天数"
 msgstr "天数"
 
@@ -8222,6 +8244,10 @@ msgstr "实盘账户还没开放。开放以后，下单也要先过全局交易
 msgid "实际"
 msgstr "实际"
 
+#: src/analysis/regime-tools.ts
+msgid "家"
+msgstr "家"
+
 #: src/workspace/store.ts
 msgid "宽度要是数"
 msgstr "宽度要是数"
@@ -8253,10 +8279,6 @@ msgstr "密钥已存好，账户通道现在接着另一个模拟盘连接（一
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.fileUnreadable"
 msgstr "密钥文件读不出来"
-
-#: src/analysis/regime-tools.ts
-msgid "对照子分"
-msgstr "对照子分"
 
 #: src/shell/AgentsPane.tsx
 #: src/shell/ChatAgents.tsx
@@ -8384,6 +8406,7 @@ msgstr "封板时点分布：半小时一档，柱高是这一档首次封板的
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/connections/dataset-names.ts
 msgid "封板率"
 msgstr "封板率"
@@ -9036,10 +9059,6 @@ msgstr "已连接本机服务"
 msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 msgstr "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 
-#: src/analysis/regime-tools.ts
-msgid "已连续"
-msgstr "已连续"
-
 #: src/connections/connection.ts
 msgid "币安"
 msgstr "币安"
@@ -9533,6 +9552,10 @@ msgstr "强烈买入"
 msgid "强烈卖出"
 msgstr "强烈卖出"
 
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "当前"
+msgstr "当前"
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "当前：{current}"
@@ -9759,14 +9782,6 @@ msgstr "情绪与接力"
 #: src/connections/dataset-names.ts
 msgid "情绪分"
 msgstr "情绪分"
-
-#: src/analysis/regime-tools.ts
-msgid "情绪周期（天数）"
-msgstr "情绪周期（天数）"
-
-#: src/analysis/regime-tools.ts
-msgid "情绪周期阶段"
-msgstr "情绪周期阶段"
 
 #: src/analysis/ashare-tools.ts
 msgid "情绪总分当恐贪读数（0 恐慌、100 贪婪），带档位与指数、赚钱、资金、投机、抗跌、主线六个维度"
@@ -11343,6 +11358,10 @@ msgstr "晋级率"
 msgid "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
 msgstr "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
 
+#: src/analysis/regime-tools.ts
+msgid "晋级率（%）"
+msgstr "晋级率（%）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.paused"
@@ -11910,6 +11929,7 @@ msgstr "来自"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "板"
 msgstr "板"
 
@@ -12099,8 +12119,8 @@ msgstr "梯队"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/regime-tools.ts
-msgid "梯队与阶段"
-msgstr "梯队与阶段"
+msgid "梯队五项"
+msgstr "梯队五项"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -12112,8 +12132,8 @@ msgid "梯队只能按行业筛，概念板块筛不了"
 msgstr "梯队只能按行业筛，概念板块筛不了"
 
 #: src/analysis/regime-tools.ts
-msgid "梯队完整度"
-msgstr "梯队完整度"
+msgid "梯队完整度（%）"
+msgstr "梯队完整度（%）"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -12874,6 +12894,10 @@ msgstr "没有指标模板「{name}」"
 #: src/shell/QuickSearch.tsx
 msgid "没有改成：格子或标签满了，或那一边没有格子"
 msgstr "没有改成：格子或标签满了，或那一边没有格子"
+
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "没有数"
+msgstr "没有数"
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
@@ -13816,10 +13840,6 @@ msgid "panel.analysis-tool.cn-market-regime.title"
 msgstr "环境总览"
 
 #: src/analysis/regime-tools.ts
-msgid "环境档位"
-msgstr "环境档位"
-
-#: src/analysis/regime-tools.ts
 msgid "环境综合分"
 msgstr "环境综合分"
 
@@ -14000,6 +14020,10 @@ msgstr "白板动作走 panelAction 的入口"
 msgid "百分位"
 msgstr "百分位"
 
+#: src/analysis/regime-tools.ts
+msgid "百分位是今天的值在所选区间里排第几；逐日走势看「环境走势」底下的分项小线图。"
+msgstr "百分位是今天的值在所选区间里排第几；逐日走势看「环境走势」底下的分项小线图。"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
@@ -14024,6 +14048,10 @@ msgstr "百日新高家数"
 #: src/analysis/tools.ts
 msgid "的副本"
 msgstr "的副本"
+
+#: src/analysis/regime-tools.ts
+msgid "的日子 5 日后转好"
+msgstr "的日子 5 日后转好"
 
 #: src/workspace/templates.ts
 msgid "监控"
@@ -14402,6 +14430,10 @@ msgstr "竞价金额"
 msgid "端口"
 msgstr "端口"
 
+#: src/analysis/regime-tools.ts
+msgid "第"
+msgstr "第"
+
 #. placeholder {0}: i + 1
 #: src/analysis/definition.ts
 msgid "第 {0} 个组件缺 id"
@@ -14751,20 +14783,12 @@ msgid "统计天数"
 msgstr "统计天数"
 
 #: src/analysis/regime-tools.ts
-msgid "综合分"
-msgstr "综合分"
+msgid "综合分 = 赚钱 35% + 投机 25% + 抗跌 20% + 趋势 20%；70 以上强势、55 偏强、45 震荡、30 偏弱，再低弱势。"
+msgstr "综合分 = 赚钱 35% + 投机 25% + 抗跌 20% + 趋势 20%；70 以上强势、55 偏强、45 震荡、30 偏弱，再低弱势。"
 
 #: src/analysis/ashare-tools.ts
 msgid "综合分与一条对照子分的走势，下方色带是情绪周期阶段；加这段时间各档天数"
 msgstr "综合分与一条对照子分的走势，下方色带是情绪周期阶段；加这段时间各档天数"
-
-#: src/analysis/regime-tools.ts
-msgid "综合分每天都在跳（tick-stock-panel 统计约四分之三的交易日会换档），看节奏看下方平滑过的情绪周期阶段。"
-msgstr "综合分每天都在跳（tick-stock-panel 统计约四分之三的交易日会换档），看节奏看下方平滑过的情绪周期阶段。"
-
-#: src/analysis/regime-tools.ts
-msgid "综合分走势（下方色带是情绪周期阶段）"
-msgstr "综合分走势（下方色带是情绪周期阶段）"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
@@ -16094,10 +16118,6 @@ msgstr "资金流向"
 msgid "赚钱"
 msgstr "赚钱"
 
-#: src/analysis/regime-tools.ts
-msgid "赚钱 35%、投机 25%、抗跌 20%、趋势 20% 加权；70 以上强势、55 偏强、45 震荡、30 偏弱，再低弱势"
-msgstr "赚钱 35%、投机 25%、抗跌 20%、趋势 20% 加权；70 以上强势、55 偏强、45 震荡、30 偏弱，再低弱势"
-
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
@@ -16162,6 +16182,7 @@ msgstr "足迹显示：Delta 分布"
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "跌停"
 msgstr "跌停"
 
@@ -16291,6 +16312,10 @@ msgstr "跳过"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.goToDate.name"
 msgstr "转到日期"
+
+#: src/analysis/regime-tools.ts
+msgid "转好"
+msgstr "转好"
 
 #. placeholder {0}: item.poll
 #: src/shell/CapabilityTable.tsx
@@ -16444,6 +16469,11 @@ msgstr "运行器"
 msgid "运行器命令："
 msgstr "运行器命令："
 
+#. placeholder {0}: days.length
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "近 {0} 个交易日"
+msgstr "近 {0} 个交易日"
+
 #: src/analysis/regime-tools.ts
 msgid "近 120 个交易日"
 msgstr "近 120 个交易日"
@@ -16457,8 +16487,24 @@ msgid "近 250 个交易日"
 msgstr "近 250 个交易日"
 
 #: src/analysis/regime-tools.ts
-msgid "近 250 日同档的日子"
-msgstr "近 250 日同档的日子"
+msgid "近 250 日各档天数"
+msgstr "近 250 日各档天数"
+
+#: src/analysis/regime-tools.ts
+msgid "近 250 日同档"
+msgstr "近 250 日同档"
+
+#: src/analysis/regime-tools.ts
+msgid "近 250 日没有同档的日子"
+msgstr "近 250 日没有同档的日子"
+
+#: src/analysis/regime-tools.ts
+msgid "近 250 日没有同阶段的日子"
+msgstr "近 250 日没有同阶段的日子"
+
+#: src/analysis/regime-tools.ts
+msgid "近 250 日第"
+msgstr "近 250 日第"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -16590,6 +16636,10 @@ msgstr "还没有扩展带配色；在「设置 › 扩展」里装带配色的�
 #: src/shell/SymbolSearch.tsx
 msgid "还没有收藏的品种"
 msgstr "还没有收藏的品种"
+
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "还没有数"
+msgstr "还没有数"
 
 #: src/shell/PaperAccountsPane.tsx
 msgid "还没有模拟盘账户。"
@@ -17179,10 +17229,6 @@ msgstr "这次操作没有完成，订单状态未知，先核实再重试"
 msgid "service.trading.writeFailed"
 msgstr "这次操作没有完成，请重试"
 
-#: src/analysis/regime-tools.ts
-msgid "这段时间各档天数"
-msgstr "这段时间各档天数"
-
 #: src/analysis/premarket-tools.ts
 msgid "这段时间没有公告"
 msgstr "这段时间没有公告"
@@ -17398,10 +17444,6 @@ msgstr "连板梯队"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
-
-#: src/analysis/regime-tools.ts
-msgid "连板梯队走势（下方色带是每日环境档位）"
-msgstr "连板梯队走势（下方色带是每日环境档位）"
 
 #: src/analysis/ashare-tools.ts
 msgid "连跌停"
@@ -17814,6 +17856,7 @@ msgstr "阈值引的不是数"
 msgid "阈值要是一个数"
 msgstr "阈值要是一个数"
 
+#: src/analysis/adapters/ScoreCycleView.tsx
 #: src/analysis/regime-tools.ts
 msgid "阶段"
 msgstr "阶段"
@@ -18108,10 +18151,6 @@ msgstr "飙升榜"
 #: src/analysis/ashare-tools.ts
 msgid "首封"
 msgstr "首封"
-
-#: src/analysis/regime-tools.ts
-msgid "首板"
-msgstr "首板"
 
 #: src/analysis/regime-tools.ts
 msgid "首板家数"

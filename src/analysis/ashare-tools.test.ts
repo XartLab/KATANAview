@@ -430,12 +430,11 @@ describe('A 股的内置工具', () => {
       // 阶段规律与环境走势按同一个区间（120 天）比。
       const phasesTool = open('cn-regime-phases', { params: { window: '120' } })
       const { context, component } = overview
-      const score = await resolve<number>(context, component('score').value, (got) => typeof got === 'number')
-      expect(score).toBeGreaterThanOrEqual(0)
-      expect(score).toBeLessThanOrEqual(100)
-      // 读数下的小字：档位 · 近 250 日第几百分位。
-      const note = await resolve<string>(context, component('score').note, (got) => typeof got === 'string')
-      expect(note).toMatch(/^(强势|偏强|震荡|偏弱|弱势) · 近 250 日第 \d{1,3} 百分位$/)
+      // 头一行：档位 · 近 250 日第几百分位 · 阶段第几天。
+      const headline = await resolve<string>(context, component('headline').text, (got) => typeof got === 'string')
+      expect(headline).toMatch(
+        /^(强势|偏强|震荡|偏弱|弱势) · 近 250 日第 \d{1,3} 百分位 · (冰点|启动|主升|高潮|退潮|修复) 第 \d+ 天$/,
+      )
       // 阶段段落：新的在上；从早到晚首尾相接，天数加起来就是有阶段的日子。
       const segments = await table(phasesTool.context, phasesTool.component('segments').rows, (got) => got.length > 1)
       const ordered = [...segments].sort((a, b) => Number(a.segment) - Number(b.segment))
@@ -443,28 +442,33 @@ describe('A 股的内置工具', () => {
         expect(String(ordered[i]!.from) > String(ordered[i - 1]!.to)).toBe(true)
         expect(ordered[i]!.phase).not.toBe(ordered[i - 1]!.phase)
       }
-      const series = await table(trendTool.context, trendTool.component('trend').rows, (got) => got.length > 0)
+      const series = await table(trendTool.context, trendTool.component('cycle').rows, (got) => got.length > 0)
       const phased = series.filter((row) => typeof row.phase === 'string')
       expect(ordered.reduce((sum, row) => sum + Number(row.days), 0)).toBe(phased.length)
+      // 综合分在 0 到 100 之间（主图的刻度固定 0 到 100）。
+      for (const row of series)
+        if (typeof row.score === 'number') {
+          expect(row.score).toBeGreaterThanOrEqual(0)
+          expect(row.score).toBeLessThanOrEqual(100)
+        }
       // 同档的日子（总览看近 250 个交易日）：除了今天、跟今天同一档、下一个交易日有综合分的。
-      const long = open('cn-regime-trend', { params: { window: '250', line: 'profit' } })
-      const days = await table(long.context, long.component('trend').rows, (got) => got.length > 200)
+      const long = open('cn-regime-trend', { params: { window: '250' } })
+      const days = await table(long.context, long.component('cycle').rows, (got) => got.length > 200)
       const last = days.at(-1)!
       const same = days.filter(
         (row, index) =>
           index < days.length - 1 && row.state === last.state && typeof days[index + 1]!.score === 'number',
       )
       expect(same.length).toBeGreaterThan(0)
-      expect(await resolve<number>(context, component('stateDays').value, (got) => got === same.length)).toBe(
-        same.length,
-      )
-      // 各档天数加起来等于有档位的日子。
-      const mix = await table(trendTool.context, trendTool.component('distribution').rows, (got) => got.length === 1)
+      const sentence = await resolve<string>(context, component('stateAfter').text, (got) => typeof got === 'string')
+      expect(sentence.startsWith(`近 250 日同档 ${same.length} 天：`)).toBe(true)
+      // 各档天数加起来等于近 250 日有档位的日子。
+      const mix = await table(context, component('distribution').rows, (got) => got.length === 1)
       const total = ['strong', 'leanStrong', 'range', 'leanWeak', 'weak'].reduce(
         (sum, key) => sum + Number(mix[0]![key]),
         0,
       )
-      expect(total).toBe(series.filter((row) => typeof row.state === 'string').length)
+      expect(total).toBe(days.filter((row) => typeof row.state === 'string').length)
     },
   )
 

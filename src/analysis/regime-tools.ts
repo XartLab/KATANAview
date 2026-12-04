@@ -4,10 +4,10 @@ import type { AnalysisDefinition } from './definition'
 
 // 市场环境（TSP 对齐表 E01–E08，照 tick-stock-panel 的「市场环境」页，算法在市场包 cn-regime.ts，数来自 cn.regimeHistory）。
 // 拆成四个工具、由看板模板「市场环境」拼起来（board.ts）：一份定义有大小上限（definition.ts），四块各取各要的列，
-// 也合产品盘点的信息架构（一个场景一个工作区，工具是格子）：环境总览、环境走势、梯队与阶段、阶段规律。
+// 也合产品盘点的信息架构（一个场景一个工作区，工具是格子）：环境总览、环境走势、梯队五项、阶段规律。
 // 内容跟 TSP 同一套（综合分与 5 档、4 个子分、6 阶段情绪周期、梯队五项、状态分布、状态时间轴），表达按产品盘点 5.2 的深度标准改：
 // - 一屏放下 TSP 分在两个页签的「市场环境」与「情绪周期」：环境分每天都在跳（TSP 自己写 76.6% 的天数在切换），读节奏看平滑过的阶段，
-//   所以综合分走势下面的色带画阶段，梯队走势下面的色带画每日档位，两条对着看；
+//   所以综合分走势下面的色带画阶段，每日档位由走势上的四条档位界线读（主图是 KatanaUI 的 SentimentCycle，组件 ScoreCycle）；
 // - 每个数带「然后呢」：历史上处在今天这一档、这一阶段的日子，次日与 5 日后综合分平均怎么走、5 日后转好的比例，样本数照实写；
 // - 子分带「较昨日」，梯队五项带在这段时间里的百分位（TSP 写的是分位，我们写成第几百分位）。
 // 阈值都是 TSP 的出厂口径（它写的是按 A 股真实分位数标定），不是我们的结论，说明里写明。
@@ -41,13 +41,6 @@ const PHASES = () =>
     ['ebb', t`退潮`],
     ['repair', t`修复`],
   ] as const
-
-/**
- * 色带的颜色（系列色 1 到 7）：按冷暖排，不按出现先后，免得冰点画成暖色。系列色的次序读自图上的图例（2026-12-04 在浏览器里看）：
- * 1 橙、2 蓝、3 绿、4 紫、5 琥珀、6 青。阶段：冰点蓝、修复紫、启动青、主升绿、退潮琥珀、高潮橙；档位：弱势蓝、偏弱青、震荡紫、偏强琥珀、强势橙。
- */
-const PHASE_COLORS: Readonly<Record<string, number>> = { ice: 2, repair: 4, ignite: 6, rally: 3, ebb: 5, climax: 1 }
-const STATE_COLORS: Readonly<Record<string, number>> = { weak: 2, leanWeak: 6, range: 4, leanStrong: 5, strong: 1 }
 
 const quote = (text: string) => `'${text.replaceAll("'", '’')}'`
 /** 键 → 名的三元表达式；认不得的是空串。 */
@@ -86,13 +79,6 @@ const windowSelect = () => ({
     { value: '250', label: t`近 250 个交易日` },
   ],
 })
-const readout = (id: string, label: string, table: unknown, column: string, extraProps: object) => ({
-  id,
-  component: 'Readout',
-  label,
-  value: field(table, column),
-  ...extraProps,
-})
 const SOURCE_NOTE = () =>
   t`照 tick-stock-panel 的市场环境页逐位移植，阈值是它按 A 股历史分位数标定的出厂口径，不是我们的结论；数由本机存的全市场日线逐日算，缺存档的日子没有数、原因写在原数里。`
 
@@ -118,14 +104,10 @@ export const cnMarketRegime = (): AnalysisDefinition => {
     { filter: 'isValid(datum.score)' },
     { window: [{ op: 'percent_rank', as: 'scoreRank' }], sort: [{ field: 'score', order: 'ascending' }] },
     { filter: 'datum.date === datum.today' },
-    {
-      calculate: `datum.stateLabel + ' · ' + ${quote(t`近 250 日第`)} + ' ' + round(datum.scoreRank * 100) + ' ' + ${quote(t`百分位`)}`,
-      as: 'scoreNote',
-    },
     ...SUBSCORES.map((column) => ({ calculate: delta(column, `${column}Prev`), as: `${column}Delta` })),
     {
-      calculate: `datum.phaseLabel + ' · ' + ${quote(t`已连续`)} + ' ' + datum.phaseDays + ' ' + ${quote(t`天`)}`,
-      as: 'phaseNote',
+      calculate: `datum.stateLabel + ' · ' + ${quote(t`近 250 日第`)} + ' ' + round(datum.scoreRank * 100) + ' ' + ${quote(t`百分位`)} + ' · ' + datum.phaseLabel + ' ' + ${quote(t`第`)} + ' ' + datum.phaseDays + ' ' + ${quote(t`天`)}`,
+      as: 'headline',
     },
   ])
   /** 「然后呢」：近 250 个交易日里跟今天同一档（或同一阶段）的日子，次日、5 日后综合分变化的均值与 5 日后转好的比例。 */
@@ -146,29 +128,32 @@ export const cnMarketRegime = (): AnalysisDefinition => {
     ])
   const sameState = after('state', 'todayState')
   const samePhase = after('phase', 'todayPhase')
+  const signed = (column: string) => `(datum.${column} > 0 ? '+' : '') + format(datum.${column}, '.1f')`
+  /** 「然后呢」写成一句话：样本几天、次日与 5 日后平均怎么走、5 日后转好的比例；样本为 0 写没有。 */
+  const stateSentence = transform(sameState, [
+    {
+      calculate: `datum.days > 0 ? ${quote(t`近 250 日同档`)} + ' ' + datum.days + ' ' + ${quote(t`天：次日平均`)} + ' ' + ${signed('next1')} + ${quote(t`，5 日后平均`)} + ' ' + ${signed('next5')} + ${quote(t`，`)} + format(datum.better5, '.0%') + ' ' + ${quote(t`的日子 5 日后转好`)} : ${quote(t`近 250 日没有同档的日子`)}`,
+      as: 'text',
+    },
+  ])
+  const phaseSentence = transform(samePhase, [
+    {
+      calculate: `datum.days > 0 ? ${quote(t`同阶段`)} + ' ' + datum.days + ' ' + ${quote(t`天：5 日后平均`)} + ' ' + ${signed('next5')} + ${quote(t`，`)} + format(datum.better5, '.0%') + ' ' + ${quote(t`转好`)} : ${quote(t`近 250 日没有同阶段的日子`)}`,
+      as: 'text',
+    },
+  ])
+  const distribution = transform(regime('250'), [
+    { filter: 'isValid(datum.state)' },
+    ...STATES().map(([key]) => ({ calculate: `datum.state === '${key}' ? 1 : 0`, as: `is_${key}` })),
+    { aggregate: STATES().map(([key]) => ({ op: 'sum', field: `is_${key}`, as: key })) },
+  ])
   const names = subscoreLabels()
   return {
     title: t`环境总览`,
     components: [
-      { id: 'root', component: 'Column', children: ['head', 'subs', 'after', 'note'] },
-      { id: 'head', component: 'Row', children: ['score', 'phase'] },
-      readout('score', t`环境综合分（0 到 100）`, today, 'score', {
-        format: 'number',
-        digits: 0,
-        signed: false,
-        display: 'lcd',
-        size: 'lg',
-        note: field(today, 'scoreNote'),
-      }),
-      readout('phase', t`情绪周期（天数）`, today, 'phaseDays', {
-        format: 'number',
-        digits: 0,
-        signed: false,
-        display: 'lcd',
-        size: 'lg',
-        note: field(today, 'phaseNote'),
-      }),
-      { id: 'subs', component: 'Row', children: SUBSCORES.map((column) => idOf('sub', column)) },
+      { id: 'root', component: 'Column', children: ['headline', 'subs', 'distribution', 'after', 'note'] },
+      { id: 'headline', component: 'Text', variant: 'title', text: field(today, 'headline') },
+      { id: 'subs', component: 'Column', children: SUBSCORES.map((column) => idOf('sub', column)) },
       ...SUBSCORES.map((column) => ({
         id: idOf('sub', column),
         component: 'Gauge',
@@ -180,91 +165,9 @@ export const cnMarketRegime = (): AnalysisDefinition => {
         level: field(today, `${column}Delta`),
       })),
       {
-        id: 'after',
-        component: 'Row',
-        children: ['stateDays', 'stateNext1', 'stateNext5', 'stateBetter', 'phaseDaysSeen', 'phaseNext5'],
-      },
-      readout('stateDays', t`近 250 日同档的日子`, sameState, 'days', { format: 'number', digits: 0, signed: false }),
-      readout('stateNext1', t`同档次日综合分变化（均值）`, sameState, 'next1', {
-        format: 'number',
-        digits: 1,
-        signed: true,
-      }),
-      readout('stateNext5', t`同档 5 日后综合分变化（均值）`, sameState, 'next5', {
-        format: 'number',
-        digits: 1,
-        signed: true,
-      }),
-      readout('stateBetter', t`同档 5 日后转好的比例`, sameState, 'better5', { format: 'percent', signed: false }),
-      readout('phaseDaysSeen', t`同阶段的日子`, samePhase, 'days', { format: 'number', digits: 0, signed: false }),
-      readout('phaseNext5', t`同阶段 5 日后综合分变化（均值）`, samePhase, 'next5', {
-        format: 'number',
-        digits: 1,
-        signed: true,
-      }),
-      {
-        id: 'note',
-        component: 'Text',
-        variant: 'note',
-        text: `${t`综合分 = 赚钱 35% + 投机 25% + 抗跌 20% + 趋势 20%；70 以上强势、55 偏强、45 震荡、30 偏弱，再低弱势。`}${SOURCE_NOTE()}${t`「然后呢」是近 250 个交易日里同档、同阶段日子的平均，样本少时参考意义有限。`}`,
-      },
-    ],
-  }
-}
-
-/** 环境走势：综合分与一条对照子分，下方色带是情绪周期阶段（平滑过，读节奏看它）；加这段时间各档天数。 */
-export const cnRegimeTrend = (): AnalysisDefinition => {
-  const names = subscoreLabels()
-  const rows = transform(
-    regime(),
-    [
-      {
-        calculate: SUBSCORES.map((column) => `line === '${column}' ? datum.${column}`).join(' : ') + ' : null',
-        as: 'extra',
-      },
-    ],
-    { '@path': '/params' },
-  )
-  const distribution = transform(regime(), [
-    { filter: 'isValid(datum.state)' },
-    ...STATES().map(([key]) => ({ calculate: `datum.state === '${key}' ? 1 : 0`, as: `is_${key}` })),
-    { aggregate: STATES().map(([key]) => ({ op: 'sum', field: `is_${key}`, as: key })) },
-  ])
-  return {
-    title: t`环境走势`,
-    dataModel: { params: { window: '120', line: 'speculation' } },
-    components: [
-      { id: 'root', component: 'Column', children: ['controls', 'trend', 'distribution', 'note'] },
-      { id: 'controls', component: 'Row', children: ['window', 'line'] },
-      windowSelect(),
-      {
-        id: 'line',
-        component: 'Select',
-        label: t`对照子分`,
-        value: { '@path': '/params/line' },
-        options: SUBSCORES.map((column) => ({ value: column, label: names[column] })),
-      },
-      {
-        id: 'trend',
-        component: 'Series',
-        label: t`综合分走势（下方色带是情绪周期阶段）`,
-        rows,
-        xField: 'date',
-        series: [
-          { field: 'score', label: t`综合分` },
-          { field: 'extra', label: t`对照子分` },
-        ],
-        format: 'number',
-        regimes: {
-          field: 'phase',
-          label: t`情绪周期阶段`,
-          states: PHASES().map(([value, label]) => ({ value, label, color: PHASE_COLORS[value] })),
-        },
-      },
-      {
         id: 'distribution',
         component: 'SegmentBar',
-        label: t`这段时间各档天数`,
+        label: t`近 250 日各档天数`,
         rows: distribution,
         segments: STATES().map(([key, label]) => ({
           label,
@@ -272,17 +175,67 @@ export const cnRegimeTrend = (): AnalysisDefinition => {
           tone: key === 'strong' || key === 'leanStrong' ? 'up' : key === 'range' ? 'neutral' : 'down',
         })),
       },
+      { id: 'after', component: 'Column', children: ['stateAfter', 'phaseAfter'] },
+      { id: 'stateAfter', component: 'Text', variant: 'body', text: field(stateSentence, 'text') },
+      { id: 'phaseAfter', component: 'Text', variant: 'body', text: field(phaseSentence, 'text') },
       {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`综合分每天都在跳（tick-stock-panel 统计约四分之三的交易日会换档），看节奏看下方平滑过的情绪周期阶段。`,
+        text: `${t`综合分 = 赚钱 35% + 投机 25% + 抗跌 20% + 趋势 20%；70 以上强势、55 偏强、45 震荡、30 偏弱，再低弱势。`}${SOURCE_NOTE()}${t`同档、同阶段是近 250 个交易日里的平均，样本少时参考意义有限。`}`,
       },
     ],
   }
 }
 
-/** 梯队与阶段：梯队五项（今天的值与在这段时间里的百分位），梯队走势下方色带是每日环境档位。 */
+/**
+ * 阶段的语气色（ScoreCycle 的阶段带用状态色，不用类别色、不用涨跌色）：6 个阶段配 4 种语气，冷的灰、回暖与退潮黄、启动主升绿、高潮红。
+ * 启动与主升同色、相邻时带上连成一段，名字在悬停与图例里分开写。
+ */
+const PHASE_TONES: Readonly<Record<string, 'neutral' | 'ok' | 'warn' | 'danger'>> = {
+  ice: 'neutral',
+  repair: 'warn',
+  ignite: 'ok',
+  rally: 'ok',
+  climax: 'danger',
+  ebb: 'warn',
+}
+
+/** 环境走势（主图）：综合分走势带 5 档的界线，下方色带是情绪周期阶段（平滑过，读节奏看它），底下一排梯队分项，跟走势共用十字线。 */
+export const cnRegimeTrend = (): AnalysisDefinition => ({
+  title: t`环境走势`,
+  dataModel: { params: { window: '120' } },
+  components: [
+    { id: 'root', component: 'Column', children: ['window', 'cycle'] },
+    windowSelect(),
+    {
+      id: 'cycle',
+      component: 'ScoreCycle',
+      rows: regime(),
+      dateField: 'date',
+      scoreField: 'score',
+      stageField: 'phase',
+      scoreName: t`环境综合分`,
+      stages: PHASES().map(([id, name]) => ({ id, name, tone: PHASE_TONES[id]! })),
+      thresholds: [
+        { value: 70, label: t`70 强势` },
+        { value: 55, label: t`55 偏强` },
+        { value: 45, label: t`45 震荡` },
+        { value: 30, label: t`30 偏弱` },
+      ],
+      metrics: [
+        { field: 'limitUp', label: t`涨停`, unit: t`家` },
+        { field: 'limitDown', label: t`跌停`, unit: t`家` },
+        { field: 'maxStreak', label: t`最高连板`, unit: t`板` },
+        { field: 'ge2', label: t`2 板及以上`, unit: t`家` },
+        { field: 'promoRate', label: t`晋级率`, format: 'percent' },
+        { field: 'sealRate', label: t`封板率`, format: 'percent' },
+      ],
+    },
+  ],
+})
+
+/** 梯队：梯队五项今天的值与在所选区间里的百分位（逐日走势在环境走势的分项小线图里）。 */
 export const cnRegimeLadder = (): AnalysisDefinition => {
   const ranked = transform(regime(), [
     { filter: 'isValid(datum.score)' },
@@ -307,12 +260,12 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
     ['completeness', t`梯队完整度（%）`, 100],
   ]
   return {
-    title: t`梯队与阶段`,
+    title: t`梯队五项`,
     dataModel: { params: { window: '120' } },
     components: [
-      { id: 'root', component: 'Column', children: ['window', 'gauges', 'ladder'] },
+      { id: 'root', component: 'Column', children: ['window', 'gauges', 'note'] },
       windowSelect(),
-      { id: 'gauges', component: 'Row', children: gauges.map(([column]) => idOf('ladder', column)) },
+      { id: 'gauges', component: 'Column', children: gauges.map(([column]) => idOf('ladder', column)) },
       ...gauges.map(([column, label, max]) => ({
         id: idOf('ladder', column),
         component: 'Gauge',
@@ -324,22 +277,10 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
         level: field(ranked, `${column}Level`),
       })),
       {
-        id: 'ladder',
-        component: 'Series',
-        label: t`连板梯队走势（下方色带是每日环境档位）`,
-        rows: regime(),
-        xField: 'date',
-        series: [
-          { field: 'firstBoard', label: t`首板`, kind: 'bar' },
-          { field: 'ge2', label: t`2 板及以上`, kind: 'bar' },
-          { field: 'limitUp', label: t`涨停` },
-        ],
-        format: 'number',
-        regimes: {
-          field: 'state',
-          label: t`环境档位`,
-          states: STATES().map(([value, label]) => ({ value, label, color: STATE_COLORS[value] })),
-        },
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`百分位是今天的值在所选区间里排第几；逐日走势看「环境走势」底下的分项小线图。`,
       },
     ],
   }

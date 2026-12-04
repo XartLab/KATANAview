@@ -843,7 +843,7 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-regime-ladder.title', message: '梯队与阶段' }),
+        () => i18n._({ id: 'panel.analysis-tool.cn-regime-ladder.title', message: '梯队五项' }),
         'cn-regime-ladder',
         () =>
           i18n._({
