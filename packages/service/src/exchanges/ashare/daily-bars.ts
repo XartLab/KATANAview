@@ -12,6 +12,7 @@ import {
   type CnDailyBarsParams,
 } from '@katanaview/market/wire/cn/intraday'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { UpstreamError } from '../http.ts'
 import { beijingDate, dayTime, isoDate, marketHours } from './periods.ts'
 import { createTableCache } from './table-cache.ts'
@@ -82,10 +83,13 @@ export function createDailyBars(options: { bars: Pick<AshareBars, 'getBars'>; no
     }
     const bars = await options.bars.getBars(request)
     const rows = dailyRows(symbol, bars, start, start === undefined ? CN_DAILY_DEFAULT_BARS : CN_DAILY_MAX_BARS)
-    if (rows.length === 0)
-      throw new UpstreamError(
-        start === undefined ? `${symbol} 到 ${last} 没有日 K` : `${symbol} 在 ${start} 到 ${last} 之间没有日 K`,
-      )
+    if (rows.length === 0) {
+      // 区间里没有日 K（上市之前、全是休市日）是预期的限制，不是出错（#2661）。
+      const text =
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因的原文，同别的 WireError 的文字直接给人看，不进界面的翻译
+        start === undefined ? `${symbol} 到 ${last} 没有日 K` : `${symbol} 在 ${start} 到 ${last} 之间没有日 K`
+      throw new WireError('source_error', text, { code: 'source_unsupported', text })
+    }
     const latest = rows.at(-1)!.time as number
     return {
       dataset: CN_DAILY_BARS.id,

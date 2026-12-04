@@ -9,6 +9,7 @@ const summary = (patch: Partial<FetchSummary>): FetchSummary => ({
   settled: 0,
   rows: 0,
   error: null,
+  limited: false,
   asOf: {},
   ...patch,
 })
@@ -32,5 +33,8 @@ describe('tileStatus：看板一格整格没数时是哪一种空（#1801）', (
     expect(tileStatus(summary({ settled: 1 }), false)).toBe('empty')
     expect(tileStatus(summary({ settled: 1, error: { id: 'e' } }), false)).toBe('error')
     expect(tileStatus(summary({ fetching: true, since: 5, settled: 1 }), true)).toBe('empty')
+  })
+  it('没取到是预期的限制（没有这一天、不是交易日，#2661）：是限制，不是报错', () => {
+    expect(tileStatus(summary({ settled: 1, error: { id: 'e' }, limited: true }), false)).toBe('limit')
   })
 })

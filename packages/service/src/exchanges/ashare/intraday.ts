@@ -10,6 +10,7 @@
 import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { isTradingDay } from '@katanaview/market/rules'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { UpstreamError } from '../http.ts'
 import { marketHours } from './periods.ts'
 import { parseRef, refOf, type AshareSymbol } from './symbols.ts'
@@ -100,11 +101,14 @@ export function createIntraday(options: { tencent: Tencent; now?: () => number }
     }))
     if (date !== undefined && parts.every((part) => part.rows.length === 0)) {
       const given = daysOf(fetched[0])
-      throw new UpstreamError(
+      // 上游不给这一天是预期的限制，不是出错（原因编号 source_unsupported，看板画中性空态，#2661）。
+      const text =
         given.length === 0
-          ? `腾讯分时没有一个交易日有数据，${date} 也没有`
-          : `腾讯分时只给最近 ${given.length} 个交易日（${given[0]} 到 ${given.at(-1)}），${date} 不在里面`,
-      )
+          ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因的原文，同别的 WireError 的文字直接给人看，不进界面的翻译
+            `腾讯分时没有一个交易日有数据，${date} 也没有`
+          : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因的原文，同别的 WireError 的文字直接给人看，不进界面的翻译
+            `腾讯分时只给最近 ${given.length} 个交易日（${given[0]} 到 ${given.at(-1)}），${date} 不在里面`
+      throw new WireError('source_error', text, { code: 'source_unsupported', text })
     }
     if (parts.every((part) => part.rows.length === 0))
       throw new UpstreamError('腾讯分时没有一个交易日有数据', 'format_changed')

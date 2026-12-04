@@ -314,6 +314,10 @@ msgstr ""
 msgid "哪个连接给：还没有能给的连接"
 msgstr ""
 
+#: src/panels/analysis/BoardTile.tsx
+msgid "回到最近交易日"
+msgstr "Back to the latest trading day"
+
 #: src/panels/analysis/spec.tsx
 msgid "回到视图"
 msgstr "Back to view"
@@ -578,6 +582,10 @@ msgstr "Comparison"
 msgid "没存上"
 msgstr "Couldn't save"
 
+#: src/panels/analysis/BoardTile.tsx
+msgid "没有 {chosenDay} 的数据"
+msgstr "No data for {chosenDay}"
+
 #: src/panels/analysis/ToolMenu.tsx
 msgid "没有匹配的工具"
 msgstr "No matching tools"
@@ -589,6 +597,10 @@ msgstr "No matching components"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "没有行情"
 msgstr "No quotes"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "没有这一天的数据"
+msgstr "No data for this day"
 
 #. placeholder {0}: datasetName(i18n, missing, known.spec.name)
 #: src/panels/analysis/AnalysisBody.tsx

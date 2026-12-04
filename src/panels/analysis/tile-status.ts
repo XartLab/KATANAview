@@ -11,15 +11,15 @@ export const LOADING_TIMEOUT_MS = 10_000
 
 /**
  * none：这一格不经数据集取数（按行情现算、没有 query），或者还没开始取——不盖铭牌；
- * data：取到过行；其余四种是整格没数。
+ * data：取到过行；其余是整格没数。limit：没取到是预期的限制（没有这一天、不是交易日、还没出，#2661），不算报错。
  */
-export type TileStatus = 'none' | 'data' | 'fetching' | 'timeout' | 'empty' | 'error'
+export type TileStatus = 'none' | 'data' | 'fetching' | 'timeout' | 'empty' | 'error' | 'limit'
 
 export function tileStatus(summary: FetchSummary | null, timedOut: boolean): TileStatus {
   if (!summary || (!summary.fetching && summary.settled === 0)) return 'none'
   if (summary.rows > 0) return 'data'
   // 取完过的按最后一次的结果算：定时重取时不在「返回为空」与「取数中」之间来回换。
-  if (summary.settled > 0) return summary.error ? 'error' : 'empty'
+  if (summary.settled > 0) return summary.error ? (summary.limited ? 'limit' : 'error') : 'empty'
   return timedOut ? 'timeout' : 'fetching'
 }
 

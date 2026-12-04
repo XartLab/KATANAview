@@ -314,6 +314,10 @@ msgstr "命中"
 msgid "哪个连接给：还没有能给的连接"
 msgstr "哪个连接给：还没有能给的连接"
 
+#: src/panels/analysis/BoardTile.tsx
+msgid "回到最近交易日"
+msgstr "回到最近交易日"
+
 #: src/panels/analysis/spec.tsx
 msgid "回到视图"
 msgstr "回到视图"
@@ -578,6 +582,10 @@ msgstr "比较"
 msgid "没存上"
 msgstr "没存上"
 
+#: src/panels/analysis/BoardTile.tsx
+msgid "没有 {chosenDay} 的数据"
+msgstr "没有 {chosenDay} 的数据"
+
 #: src/panels/analysis/ToolMenu.tsx
 msgid "没有匹配的工具"
 msgstr "没有匹配的工具"
@@ -589,6 +597,10 @@ msgstr "没有匹配的组件"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "没有行情"
 msgstr "没有行情"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "没有这一天的数据"
+msgstr "没有这一天的数据"
 
 #. placeholder {0}: datasetName(i18n, missing, known.spec.name)
 #: src/panels/analysis/AnalysisBody.tsx

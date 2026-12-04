@@ -651,6 +651,19 @@
 .kc-board-tile.is-error > .kc-board-idle {
   box-shadow: inset 2px 0 0 var(--signal-red);
 }
+/* 预期的限制（没有这一天、不是交易日、还没出，#2661）：不是出错，没有左边的状态条；名、原因、按钮上下排，原因可以长（写清能看哪些天）。 */
+.kc-board-idle.is-limit {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px;
+  box-shadow: none;
+}
+.kc-board-idle.is-limit .kc-board-idle-reason {
+  max-width: 60ch;
+  color: var(--ink-300);
+}
 .kc-board-idle b {
   color: var(--ink-100);
   font-weight: 600;

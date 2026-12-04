@@ -9,7 +9,16 @@ import type { Problem } from '../i18n/problem'
 export type Fetching = { readonly name: string; readonly source: string | null }
 
 /** 一次取数的结果：取到几行（出错时留着的旧数也算）；出错时带原因；取到的表描述的是哪一刻（asOf，毫秒）。 */
-export type FetchOutcome = { readonly rows: number; readonly error?: Problem; readonly asOf?: number }
+/**
+ * limited：这个错是预期的限制、不是出错（#2661）：上游与本机存档都没有这一天（source_unsupported）、不是交易日（non_trading_day）、
+ * 数据还没出（not_ready）。看板把它画成中性的空态，不画红条与「报错」。
+ */
+export type FetchOutcome = {
+  readonly rows: number
+  readonly error?: Problem
+  readonly limited?: boolean
+  readonly asOf?: number
+}
 
 /** 一张 surface 的取数状况。 */
 export type FetchSummary = {
@@ -23,6 +32,8 @@ export type FetchSummary = {
   readonly rows: number
   /** 没取到行、出了错的那个查询的原因（多个取第一个）；没有是 null。 */
   readonly error: Problem | null
+  /** error 那个查询的错是预期的限制（见 FetchOutcome.limited）。 */
+  readonly limited: boolean
   /** 各数据集最后一次取到的表描述的是哪一刻（键是数据集编号，几个查询取同一个数据集的取最晚）：看板的文头按它写交易日。 */
   readonly asOf: Readonly<Record<string, number>>
 }
@@ -33,7 +44,7 @@ export type FetchSummary = {
  */
 export type FetchQuery = { readonly key: object; readonly dataset: string }
 
-const IDLE: FetchSummary = { fetching: false, since: null, settled: 0, rows: 0, error: null, asOf: {} }
+const IDLE: FetchSummary = { fetching: false, since: null, settled: 0, rows: 0, error: null, limited: false, asOf: {} }
 
 export type FetchRegistry = {
   /**
@@ -60,14 +71,18 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
   const summarize = (): FetchSummary => {
     let rows = 0
     let error: Problem | null = null
+    let limited = false
     const asOf: Record<string, number> = {}
     for (const { dataset, outcome } of outcomes.values()) {
       rows += outcome.rows
-      if (outcome.rows === 0 && outcome.error && error === null) error = outcome.error
+      if (outcome.rows === 0 && outcome.error && error === null) {
+        error = outcome.error
+        limited = outcome.limited === true
+      }
       if (dataset !== null && outcome.asOf !== undefined) asOf[dataset] = Math.max(asOf[dataset] ?? 0, outcome.asOf)
     }
     const since = entries.length > 0 ? Math.min(...entries.map((item) => item.at)) : null
-    return { fetching: entries.length > 0, since, settled: outcomes.size, rows, error, asOf }
+    return { fetching: entries.length > 0, since, settled: outcomes.size, rows, error, limited, asOf }
   }
   const change = () => {
     shown = entries.map((item) => item.entry)

@@ -156,11 +156,12 @@ export async function querySimCnIntraday(
   const { symbol: requested, date: wanted } = parsed.data as { symbol?: string; date?: string }
   const date = wanted === undefined ? latest : simTradeDate(now, wanted)
   const window = recentDays(latest, SIM_INTRADAY_DAYS)
-  if (!window.includes(date))
-    throw new WireError(
-      'source_error',
-      `模拟分时只给最近 ${SIM_INTRADAY_DAYS} 个交易日（${window.at(-1)} 到 ${window[0]}），${date} 不在里面`,
-    )
+  if (!window.includes(date)) {
+    // 不在里面是预期的限制（source_unsupported，看板画中性空态，#2661），同真实源。
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因的原文，同别的 WireError 的文字直接给人看，不进界面的翻译
+    const text = `模拟分时只给最近 ${SIM_INTRADAY_DAYS} 个交易日（${window.at(-1)} 到 ${window[0]}），${date} 不在里面`
+    throw new WireError('source_error', text, { code: 'source_unsupported', text })
+  }
   const symbols = requested === undefined ? DEFAULT_SYMBOLS : [requested]
   const rows = symbols.flatMap((symbol) => {
     const series = seriesOf(symbol, date)
@@ -209,7 +210,11 @@ function simDailyBars(now: number, params: Record<string, unknown>): DatasetTabl
       volume: amount === null ? 0 : Math.round((amount * swing) / series.base),
     }
   })
-  if (rows.length === 0) throw new WireError('source_error', `${symbol} 在 ${start ?? ''} 到 ${last} 之间没有日 K`)
+  if (rows.length === 0) {
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因的原文，同别的 WireError 的文字直接给人看，不进界面的翻译
+    const text = `${symbol} 在 ${start ?? ''} 到 ${last} 之间没有日 K`
+    throw new WireError('source_error', text, { code: 'source_unsupported', text })
+  }
   const asOf = Math.min(now, Date.parse(`${rows.at(-1)!.date}T07:00:00Z`))
   return { dataset: CN_DAILY_BARS.id, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows }
 }
