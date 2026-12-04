@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Watchlist fills missing daily bars on demand.** With the local service storing history, the watchlist checks whether each instrument has the past year of daily bars and fetches only what is missing for the instruments in the list. Rows show Filling or No data (hover for the reason, click to retry), and a line under the table counts instruments that are filling, have no data, or need a data source that can provide daily bars."
+time: 2026-12-04T19:01:00Z
