@@ -59,10 +59,10 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | D11 | 涨停梯队（看板小卡） | 涨停数与连板分层的小图 | 有 | 内置工具「涨停梯队」可以摆在工作区任一格：涨停 · 炸板 · 跌停比例条加按连板数分组的列表（`cn.ladder`、`cn.sentiment`）。真实数据源未验证（#2149 的 PR 正文：上游在沙箱连不上，浏览器测试只用模拟数据） | [#448] | `components/dashboard/registry.tsx:250-258` |
 | D12 | 监控中心（看板小卡） | 看板里嵌监控通知列表，点股票开详情 | 部分 | 告警面板、收件箱面板与运行中心的监控区都能摆在工作区任一格（#2000、#1978、#2355 的监控模板）；收件箱里有价格告警触发与 A 股异动（涨停、炸板、回封、快速拉升、板块异动，#2236）；看板的格子里没有「监控通知」这一块，要从工作区的格子摆，不能叠在看板里（待核对：看板目录是否能加收件箱） | [#2169] | `components/dashboard/registry.tsx:138-160, 259-262` |
 | D13 | 外部链接 | 把任意网址嵌进看板 | 部分 | 目录「外部小组件」（ATAS 的「网页」那一格，#727，决策记录 0040）嵌 TradingView 官方小组件，只做参考；不能嵌任意网址 | [#155] | `components/dashboard/registry.tsx:263-265` |
-| D14 | 看板日期切换 | 选历史交易日看那天的大盘快照 | 部分 | 分析面板工具条有交易日选择（`src/panels/analysis/TradeDateTool.tsx`，联动通道 `/tradeDate`）：涨停四池、梯队、情绪、龙虎榜、题材轮动按所选交易日取，涨停类靠本机每日存档（`ashare/archive.ts`）。涨跌分布、板块行情、板块资金流向、全市场快照上游只给当天，本机服务从装机那天起每个交易日 15:05 后存下来（`ashare/day-series/`，#2181），数据集带 `date` 就读存档；目前只有「涨跌分布（按日）」工具接了它，别的工具读不到往日的板块行情与快照，没存过的日子写没有存档、不补 | [#2167] | `pages/Dashboard.tsx:273-283` |
+| D14 | 看板日期切换 | 选历史交易日看那天的大盘快照 | 部分 | 分析面板工具条有交易日选择（`src/panels/analysis/TradeDateTool.tsx`，联动通道 `/tradeDate`）：涨停四池、梯队、情绪、龙虎榜、题材轮动按所选交易日取，涨停类靠本机每日存档（`ashare/archive.ts`）。涨跌分布、板块行情、板块资金流向、全市场快照上游只给当天，本机服务从装机那天起每个交易日 15:05 后存下来（`ashare/day-series/`，#2181），数据集带 `date` 就读存档；目前只有「涨跌分布（按日）」工具接了它，别的工具读不到往日的板块行情与快照，没存过的日子写没有存档、不补；分时（`cn-intraday`）与指数页的按日分时、分时对比也跟交易日走（上游给最近 5 个交易日，更早的读日序列存档，#2661） | [#2167] | `pages/Dashboard.tsx:273-283` |
 | D15 | 行情时延与实时标识 | 显示行情多久前更新、实时 / 非实时、手动重载；TSP 新版另有行情新鲜度徽标 | 部分 | 分析工具的「原数」视图写每次取数的来源、数据时点与拿得到的时刻（#660）；日志面板顶上有「行情源」摘要：每个开着的数据源一格，写连接状态、订阅数、最近一条数据距今多久，超过 25 秒没有新数据标「没在更新」（#2336）。没有 TSP 那样每个看板上的行情时延徽标、实时 / 非实时标识与手动重载 | [#448] | `pages/Dashboard.tsx:284-293`；`frontend/src/components/QuoteFreshnessBadge.tsx` |
 | D16 | 「自选实时」模式提示 | 提示大盘是盘后快照、仅自选实时 | 没有 | 建议不做：是 TSP 按数据套餐分级造成的提示，我们没有分级 | [#171] | `pages/Dashboard.tsx:321-329` |
-| D17 | 指数页 | 管理指数列表、指数日 K、与日 K 联动的分时 | 部分 | A 股公开数据给指数品种（如 `000001.XSHG` 上证指数）的日 K、周月 K 和 1 到 60 分钟线，图表面板能看；没有指数列表的管理页，也没有与日 K 联动的分时 | [#161] | `操作说明书.md:782-802` |
+| D17 | 指数页 | 管理指数列表、指数日 K、与日 K 联动的分时 | 有 | 看板模板「指数」（盘后复盘组，`src/analysis/board.ts` 的 `cn-index`，#2661）：左边九只主要指数（`cn-indices`，比 TSP 固定的核心四只多五只，同样不做全指数搜索），中间日 K（`cn-index-daily`，起止日期，默认最近 120 根，数据集 `cn.dailyBars`），点一根或 ← → 把那天写进联动组的交易日，右边那天的分时（`cn-index-intraday`：昨收为 0 的涨跌幅轴、成交额加权均价线、每分钟成交额），下面同一天四只指数的涨跌幅叠加与强弱排序（`cn-index-compare`），旁边那天的涨跌家数与成交额（`cn-breadth-day`）。分钟线上游只给最近 5 个交易日，更早的读本机日序列存档，没存过的写原因。真实数据源未验证（沙箱连不上腾讯；浏览器里只走过模拟行情，模拟行情没有指数品种，点指数表换品种在模拟里被品种目录拦下，换品种只在单测里验过） | [#2661] | `操作说明书.md:782-802`；`frontend/src/pages/Indices.tsx` |
 
 ### 1.2 市场环境与情绪周期
 
@@ -436,6 +436,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
+[#2661]: https://github.com/XartLab/KATANAview/issues/2661
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170
