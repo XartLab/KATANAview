@@ -3177,24 +3177,12 @@ msgid "service.trading.store.kvRead"
 msgstr "Cannot read the key-value store: {detail}"
 
 #: src/analysis/market-trend-tools.ts
-msgid "MA20"
-msgstr "MA20"
-
-#: src/analysis/market-trend-tools.ts
 msgid "MA20 上"
 msgstr "Above MA20"
 
 #: src/analysis/market-trend-tools.ts
-msgid "MA5"
-msgstr "MA5"
-
-#: src/analysis/market-trend-tools.ts
 msgid "MA5 上"
 msgstr "Above MA5"
-
-#: src/analysis/market-trend-tools.ts
-msgid "MA60"
-msgstr "MA60"
 
 #: src/analysis/market-trend-tools.ts
 msgid "MA60 上"
@@ -4339,6 +4327,10 @@ msgstr "Unknown format version \"{shown}\"; this build reads v{KATANA_CSV_VERSIO
 #: src/connections/data-sources.ts
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "Unknown instrument: {ref} (write it as SYMBOL.VENUE)"
+
+#: src/analysis/market-trend-tools.ts
+msgid "不足 60 日，无 MA60 与新高新低"
+msgstr "Under 60 days: no MA60, highs or lows"
 
 #: src/shell/ImportPreview.tsx
 msgid "不载入"
@@ -6259,6 +6251,10 @@ msgstr "Expiration time must be in the future"
 #: src/analysis/katana-catalog.tsx
 msgid "刻度线"
 msgstr "Marker"
+
+#: src/analysis/market-trend-tools.ts
+msgid "前 {COUNT} 天日线不足 60 日，没有 MA60"
+msgstr "First {COUNT} days have under 60 days of bars, so no MA60"
 
 #: src/analysis/ashare-tools.ts
 msgid "前 1 日"
@@ -9458,10 +9454,6 @@ msgid "强势"
 msgstr "Strong"
 
 #: src/analysis/market-trend-tools.ts
-msgid "强势 · 其余 · 弱势"
-msgstr "Strong · others · weak"
-
-#: src/analysis/market-trend-tools.ts
 msgid "强势 · 弱势（±3%）"
 msgstr "Strong · weak (±3%)"
 
@@ -9553,6 +9545,10 @@ msgstr "Stocks whose close today is a 100-trading-day high, computed from the lo
 #: src/analysis/pine/session-stats.ts
 msgid "当天收阳"
 msgstr "Day closes up"
+
+#: src/analysis/market-trend-tools.ts
+msgid "当天无快照存档，由日线算，换手缺"
+msgstr "No snapshot stored that day; from daily bars, no turnover"
 
 #: src/analysis/history-tools.ts
 msgid "当天涨停"
@@ -11114,6 +11110,10 @@ msgstr "None"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "无异常"
 msgstr "No issues"
+
+#: src/analysis/market-trend-tools.ts
+msgid "无快照存档，换手缺"
+msgstr "No snapshot stored, no turnover"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -12848,6 +12848,10 @@ msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that
 msgid "没有数据"
 msgstr "No data"
 
+#: src/analysis/market-trend-tools.ts
+msgid "没有日线存档"
+msgstr "No daily bars stored"
+
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "No local service"
@@ -13887,10 +13891,6 @@ msgstr ""
 #: src/analysis/market-trend-tools.ts
 msgid "由全市场快照算"
 msgstr "from the market snapshot"
-
-#: src/analysis/market-trend-tools.ts
-msgid "由全市场日线存档算"
-msgstr "from the stored daily bars"
 
 #: src/connections/alice-sim.ts
 msgid "画上"

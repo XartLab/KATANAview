@@ -30,7 +30,7 @@ const count = (table: unknown, column: string, tone?: 'up' | 'down' | 'accent') 
   signed: false,
   ...(tone ? { tone } : {}),
 })
-const percent = (table: unknown, column: string, signed = false, digits = 2) => ({
+const percent = (table: unknown, column: string, signed = false, digits = 1) => ({
   value: field(table, column),
   format: 'percent',
   digits,
@@ -47,14 +47,53 @@ const ratio = (table: unknown, column: string) => ({
 const withMiddle = (table: unknown) =>
   transform(table, [{ calculate: 'datum.total - datum.strongUp - datum.strongDown', as: 'middle' }])
 
-/** 这一行由什么算的、缺什么：一句小字。 */
+/**
+ * 这一行由什么算的、缺什么：一句小字。原因按 basis 在界面这一层用当前语言写，不显示数据集 missing 列的原文
+ * （那一列是给 Agent 与「原数」看的，各数据源写法不一，#2654 设计评审：中文界面里漏出模拟源的英文）。
+ */
 const basisLine = (table: unknown) =>
   transform(table, [
     {
-      calculate: `datum.date + ${literal(' · ')} + (datum.basis === 'snapshot' ? ${literal(t`由全市场快照算`)} : ${literal(t`由全市场日线存档算`)}) + ${literal(' · ')} + ${literal(t`有成交`)} + ' ' + datum.total + ' ' + ${literal(t`只`)} + (datum.missing ? ${literal(' · ')} + datum.missing : '')`,
+      calculate: `datum.date + ${literal(' · ')} + (datum.basis === 'snapshot' ? ${literal(t`由全市场快照算`)} : ${literal(t`当天无快照存档，由日线算，换手缺`)}) + ${literal(' · ')} + ${literal(t`有成交`)} + ' ' + datum.total + ' ' + ${literal(t`只`)}`,
       as: 'line',
     },
   ])
+
+/**
+ * 读数排成等宽列（Grid：每格至少 120px，Grid 收的最小值，放得下几列就几列），宽格子里一行排开，窄格子里换行也是整齐的列。
+ * 依据: 实测 2026-12-04 浏览器截图：24 列的趋势强度格约 960px，7 格读数在 120px 下一行排开（132px 时第 7 格单独掉到第二行）；
+ * 最长的标签「放量占比（量比 ≥1.5）」约 128px，比格宽长时在格里折行，不挤别的格。
+ */
+const READOUT_MIN = 120
+
+/**
+ * 逐日表「缺什么」一列：按哪几列是空的、用当前语言写，不显示数据集 missing 列的原文（理由同 basisLine）。
+ * 没有日线存档的那天整行是空；日线不满 60 天时 MA60 与新高新低是空；那天没存快照时高换手是空。
+ */
+const withReason = (table: unknown) => {
+  const short = `(datum.aboveMa60 === null ? ${literal(t`不足 60 日，无 MA60 与新高新低`)} : '')`
+  const turnover = `(datum.highTurnover === null ? ${literal(t`无快照存档，换手缺`)} : '')`
+  return transform(table, [
+    { calculate: short, as: 'reasonShort' },
+    { calculate: turnover, as: 'reasonTurnover' },
+    {
+      calculate: `datum.total === null ? ${literal(t`没有日线存档`)} : datum.reasonShort && datum.reasonTurnover ? datum.reasonShort + ${literal(' · ')} + datum.reasonTurnover : datum.reasonShort + datum.reasonTurnover || null`,
+      as: 'reason',
+    },
+  ])
+}
+
+/** 译文里天数的占位：整句一条译文（语序跟着语言走），数在表达式里换进去。 */
+const COUNT = '{n}'
+
+/** 两张逐日图的横轴：月-日，横排，挤了按 greedy 隔开（60 个交易日时一屏写得下约十个）。 */
+const X_AXIS = {
+  title: null,
+  labelAngle: 0,
+  labelOverlap: 'greedy',
+  labelSeparation: 12,
+  labelExpr: 'slice(datum.label, 5)',
+}
 
 /** 大盘指标：某个交易日的一排读数（D04、D05）。 */
 export const cnMarketStatsTool = (): AnalysisDefinition => {
@@ -65,8 +104,9 @@ export const cnMarketStatsTool = (): AnalysisDefinition => {
       { id: 'root', component: 'Column', children: ['readouts', 'strength', 'basis', 'note'] },
       {
         id: 'readouts',
-        component: 'Row',
-        gap: 'normal',
+        component: 'Grid',
+        min: READOUT_MIN,
+        gap: 'space-2',
         children: ['breadth', 'strong', 'big', 'avg', 'median', 'turnover', 'hot', 'volume', 'surge'],
       },
       ...metric('breadth', t`涨 · 平 · 跌`, [
@@ -82,8 +122,8 @@ export const cnMarketStatsTool = (): AnalysisDefinition => {
         count(stats, 'strongDown', 'down'),
       ]),
       ...metric('big', t`涨 >5% · 跌 >5%`, [count(stats, 'up5', 'up'), ' / ', count(stats, 'down5', 'down')]),
-      ...metric('avg', t`平均涨跌`, [percent(stats, 'avgChange', true)]),
-      ...metric('median', t`中位涨跌`, [percent(stats, 'medianChange', true)]),
+      ...metric('avg', t`平均涨跌`, [percent(stats, 'avgChange', true, 2)]),
+      ...metric('median', t`中位涨跌`, [percent(stats, 'medianChange', true, 2)]),
       ...metric('turnover', t`平均换手`, [percent(stats, 'avgTurnover')]),
       ...metric('hot', t`高换手家数（≥5%）`, [count(stats, 'highTurnover')]),
       ...metric('volume', t`量比 均 · 中`, [ratio(stats, 'avgVolumeRatio'), ' · ', ratio(stats, 'medianVolumeRatio')]),
@@ -91,7 +131,7 @@ export const cnMarketStatsTool = (): AnalysisDefinition => {
       {
         id: 'strength',
         component: 'SegmentBar',
-        label: t`强势 · 其余 · 弱势`,
+        // 不写标题：条下面的图例已经写了「强势 · 其余 · 弱势」各几只，省一行高，格子按内容定高（#2654 设计评审）。
         rows: withMiddle(stats),
         segments: [
           { label: t`强势`, field: 'strongUp', tone: 'up' },
@@ -125,7 +165,7 @@ export const cnMarketTrendTool = (): AnalysisDefinition => {
       {
         id: 'root',
         component: 'Column',
-        children: ['controls', 'readouts', 'ma', 'extremesTitle', 'extremes', 'table', 'note'],
+        children: ['controls', 'readouts', 'maTitle', 'ma', 'maGap', 'extremesTitle', 'extremes', 'table', 'note'],
       },
       { id: 'controls', component: 'Row', children: ['window'] },
       {
@@ -142,35 +182,74 @@ export const cnMarketTrendTool = (): AnalysisDefinition => {
       },
       {
         id: 'readouts',
-        component: 'Row',
-        gap: 'normal',
+        component: 'Grid',
+        min: READOUT_MIN,
+        gap: 'space-2',
         children: ['ma5', 'ma20', 'ma60', 'extreme', 'hl', 'surge', 'turnover'],
       },
-      ...metric('ma5', t`站上 MA5`, [percent(last, 'aboveMa5', false, 1)]),
-      ...metric('ma20', t`站上 MA20`, [percent(last, 'aboveMa20', false, 1)]),
-      ...metric('ma60', t`站上 MA60`, [percent(last, 'aboveMa60', false, 1)]),
+      ...metric('ma5', t`站上 MA5`, [percent(last, 'aboveMa5')]),
+      ...metric('ma20', t`站上 MA20`, [percent(last, 'aboveMa20')]),
+      ...metric('ma60', t`站上 MA60`, [percent(last, 'aboveMa60')]),
       ...metric('extreme', t`60 日新高 · 新低`, [
         count(last, 'newHigh60', 'up'),
         ' / ',
         count(last, 'newLow60', 'down'),
       ]),
-      ...metric('hl', t`高低比`, [percent(last, 'highLowRatio', false, 1)]),
-      ...metric('surge', t`放量占比`, [percent(last, 'highVolumeShare', false, 1)]),
+      ...metric('hl', t`高低比`, [percent(last, 'highLowRatio')]),
+      ...metric('surge', t`放量占比`, [percent(last, 'highVolumeShare')]),
       ...metric('turnover', t`高换手家数（≥5%）`, [count(last, 'highTurnover')]),
+      // Plot 的 label 只给读屏，看板里不画标题：另放一行字。
+      { id: 'maTitle', component: 'Text', variant: 'body', text: t`站上均线的占比` },
       {
         id: 'ma',
-        component: 'Series',
+        component: 'Plot',
         label: t`站上均线的占比`,
-        rows,
-        xField: 'date',
-        series: [
-          { field: 'aboveMa5', label: t`MA5` },
-          { field: 'aboveMa20', label: t`MA20` },
-          { field: 'aboveMa60', label: t`MA60` },
-        ],
-        format: 'percent',
+        spec: {
+          data: { name: 'rows' },
+          height: 140,
+          layer: [
+            // 纵轴固定 0–100%，刻度只写 0 / 50% / 100%（#2654 设计评审：按数据取最大最小时刻度是 80.00%、20.26% 这种怪数），
+            // 50% 是一半票站上、一半没站上的分界，画一条淡色参考线。
+            {
+              mark: { type: 'line', strokeWidth: 1.5, filled: false, fillOpacity: 0, interpolate: 'monotone' },
+              encoding: {
+                x: { field: 'date', type: 'ordinal', axis: X_AXIS },
+                y: {
+                  field: 'share',
+                  type: 'quantitative',
+                  scale: { domain: [0, 1] },
+                  axis: { title: null, values: [0, 0.5, 1], format: '.0%', grid: false, labelOverlap: false },
+                },
+                color: { field: 'line', type: 'nominal', sort: null, legend: { title: null, orient: 'bottom' } },
+              },
+            },
+            { mark: { type: 'rule', strokeDash: [3, 3], opacity: 0.4 }, encoding: { y: { datum: 0.5 } } },
+          ],
+        },
+        data: {
+          rows: transform(rows, [
+            { fold: ['aboveMa5', 'aboveMa20', 'aboveMa60'], as: ['key', 'share'] },
+            { calculate: "upper(replace(datum.key, 'above', ''))", as: 'line' },
+          ]),
+        },
       },
-      // Plot 的 label 只给读屏，看板里不画标题：另放一行字，跟上面序列图的标题同一层级。
+      // 区间前段日线不满 60 天时 MA60 那条线从第一个有数的点画起，这里写一句为什么前面没有（没有这种日子时是空串，不占地方）。
+      {
+        id: 'maGap',
+        component: 'Text',
+        variant: 'body',
+        text: field(
+          transform(rows, [
+            { filter: 'datum.aboveMa5 !== null && datum.aboveMa60 === null' },
+            { aggregate: [{ op: 'count', as: 'n' }] },
+            {
+              calculate: `datum.n > 0 ? replace(${literal(t`前 ${COUNT} 天日线不足 60 日，没有 MA60`)}, ${literal(COUNT)}, '' + datum.n) : ''`,
+              as: 'line',
+            },
+          ]),
+          'line',
+        ),
+      },
       { id: 'extremesTitle', component: 'Text', variant: 'body', text: t`60 日新高（向上）与新低（向下）家数` },
       {
         id: 'extremes',
@@ -183,7 +262,7 @@ export const cnMarketTrendTool = (): AnalysisDefinition => {
             x: {
               field: 'date',
               type: 'ordinal',
-              axis: { title: null, labelAngle: 0, labelOverlap: true, labelExpr: 'slice(datum.label, 5)' },
+              axis: X_AXIS,
             },
           },
           layer: [
@@ -224,7 +303,7 @@ export const cnMarketTrendTool = (): AnalysisDefinition => {
       {
         id: 'table',
         component: 'Table',
-        rows,
+        rows: withReason(rows),
         sortBy: 'date',
         descending: true,
         limit: 200,
@@ -245,7 +324,7 @@ export const cnMarketTrendTool = (): AnalysisDefinition => {
           { key: 'strongDown', label: t`弱势`, format: 'number', digits: 0, signed: false },
           { key: 'highVolumeShare', label: t`放量占比`, format: 'percent', digits: 1, signed: false },
           { key: 'highTurnover', label: t`高换手`, format: 'number', digits: 0, signed: false },
-          { key: 'missing', label: t`缺什么`, format: 'text' },
+          { key: 'reason', label: t`缺什么`, format: 'text' },
         ],
       },
       {

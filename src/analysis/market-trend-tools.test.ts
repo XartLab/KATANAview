@@ -31,8 +31,8 @@ describe('大盘指标', () => {
     // 模拟源：最近交易日往前第 2 天以前由日线算；2026-09-30 往前第 3 个交易日是 09-24（09-25 中秋休市）。
     const { context, component } = open('cn-market-stats', { tradeDate: '2026-09-24' })
     const line = await resolve<string>(context, component('basis').text, (got) => typeof got === 'string')
-    expect(line).toContain('由全市场日线存档算')
-    expect(line).toContain('turnover')
+    expect(line).toContain('当天无快照存档，由日线算，换手缺')
+    expect(line).not.toMatch(/[A-Za-z]{3,}/)
     const [row] = await table(context, component('strength').rows, (rows) => rows.length > 0)
     expect(row!.avgTurnover).toBeNull()
     expect(row!.highTurnover).toBeNull()
@@ -42,7 +42,7 @@ describe('大盘指标', () => {
 describe('趋势强度', () => {
   it('走势一天一行，区间换了行数跟着换；站上均线是 0 到 1 的小数；读数取最后一天', async () => {
     const { surface, context, component } = open('cn-market-trend')
-    const rows = await table(context, component('ma').rows, (got) => got.length === 60)
+    const rows = await table(context, component('table').rows, (got) => got.length === 60)
     expect(rows).toHaveLength(60)
     for (const row of rows.filter((item) => item.aboveMa5 !== null)) {
       expect(Number(row.aboveMa5)).toBeGreaterThanOrEqual(0)
@@ -51,15 +51,19 @@ describe('趋势强度', () => {
     const latest = await resolve<number>(context, valueOf(component('ma5Value').parts), Number.isFinite)
     expect(latest).toBe(rows.at(-1)!.aboveMa5)
     surface.dataModel.set('/params/window', '20')
-    expect(await table(context, component('ma').rows, (got) => got.length === 20)).toHaveLength(20)
+    expect(await table(context, component('table').rows, (got) => got.length === 20)).toHaveLength(20)
   })
 
-  it('没存日线的那天各列空着，「缺什么」写原因', async () => {
+  it('没存日线的那天各列空着，「缺什么」用中文写原因（不显示数据源原文）', async () => {
     const { context, component } = open('cn-market-trend')
     const rows = await table(context, component('table').rows, (got) => got.length > 0)
     const gap = rows.at(-2)!
     expect(gap.aboveMa5).toBeNull()
-    expect(String(gap.missing)).toMatch(/No daily bars/)
+    expect(gap.reason).toBe('没有日线存档')
+    // 区间前段（模拟源前 10 天）日线不足 60 天：表里写中文原因，图下面写一句「前 N 天」。
+    expect(rows.find((row) => row.aboveMa60 === null && row.aboveMa5 !== null)!.reason).toContain('不足 60 日')
+    const note = await resolve<string>(context, component('maGap').text, (got) => typeof got === 'string' && got !== '')
+    expect(note).toBe('前 10 天日线不足 60 日，没有 MA60')
   })
 
   it('新高新低图：新高向上、新低画成负的，颜色按涨跌分；没存日线的那天留在横轴上、没有柱', async () => {
