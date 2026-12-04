@@ -833,7 +833,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('prev', [27, 12, 13, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
     ],
   ),
-  // 市场环境（TSP 对齐表 E01–E08，照 tick-stock-panel 的市场环境页，regime-tools.ts）：主图「环境走势」占左上大格，总览在右，梯队五项与阶段规律在下。
+  // 市场环境（TSP 对齐表 E01–E08，照 tick-stock-panel 的市场环境页，regime-tools.ts）：左列主图「环境走势」在上、阶段规律在下，右列总览在上、梯队五项在下（两列都铺满，不留空洞）。
   builtIn(
     'cn-regime-desk',
     'after',
@@ -841,9 +841,9 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`环境综合分与五档、情绪周期阶段、梯队五项，同档同阶段的日子之后怎么走`,
     () => [
       tile('trend', [0, 0, 27, 17], ['cn-regime-trend'], 'lead'),
-      tile('overview', [27, 0, 13, 17], ['cn-market-regime']),
-      tile('ladder', [0, 17, 14, 11], ['cn-regime-ladder']),
-      tile('phases', [14, 17, 26, 11], ['cn-regime-phases']),
+      tile('phases', [0, 17, 27, 11], ['cn-regime-phases']),
+      tile('overview', [27, 0, 13, 14], ['cn-market-regime']),
+      tile('ladder', [27, 14, 13, 14], ['cn-regime-ladder']),
     ],
   ),
   builtIn(
