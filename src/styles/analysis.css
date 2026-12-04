@@ -557,10 +557,16 @@
 .kc-an-group button[aria-expanded='false'] .kc-an-group-chevron {
   transform: none;
 }
+/* 组名一行写不下就省略、悬停看全（#2663：龙虎榜席位的组名是「上榜原因 · 买入前五合计 · 卖出前五合计」，窄格子里折成两行压到表头上）。 */
 .kc-an-group-title {
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-an-group-count {
+  flex: none;
   color: var(--ink-300);
 }
 .kc-an-group-progress {
