@@ -66,6 +66,15 @@ export function columnPriorities(columns: readonly TableColumn[]): { priority: n
   )
 }
 
+/**
+ * 到阈值进度条的满格：1.25 倍阈值，刻度在 80% 处。依据：推导，交易所异动刚触发的票接近度多在 100%–125%（3 日 ±20% 的主板再多一个涨停是 150%），
+ * 这一段要看得出超了多少；再高的一律画满加溢出标，数照写。
+ */
+const THRESHOLD_SCALE = 1.25
+/** 「↑104%」「↓96%」：不带正负号，方向写箭头。 */
+const thresholdText = (value: number | null): string =>
+  value === null ? '—' : `${value < 0 ? '↓' : '↑'}${Math.round(Math.abs(value) * 100)}%`
+
 /** 目录的列声明 → DataGrid 的列。数的写法仍是 formatValue（口径：加号、减号、紧凑写法不变），DataGrid 管对齐、等宽数字与行。 */
 function gridColumns(
   columns: readonly TableColumn[],
@@ -210,6 +219,34 @@ function gridColumns(
           )
         },
       }
+    if (column.item === 'threshold')
+      // 到阈值的进度（#2659 偏离异动的接近度）：值带方向（向下为负），1 是到阈值。数写成不带正负号的「↑104%」，方向用箭头与涨跌色；
+      // 条 0 到 THRESHOLD_SCALE，阈值处一道刻度，过了刻度的那一截颜色加深，超出满格的在右端加一个溢出标，不截掉。
+      return {
+        ...base,
+        type: 'custom',
+        text: (item) => thresholdText(number(item)),
+        cell: (item) => {
+          const value = number(item)
+          if (value === null) return '—'
+          const size = Math.abs(value)
+          const tick = 100 / THRESHOLD_SCALE
+          const fill = (Math.min(size, THRESHOLD_SCALE) / THRESHOLD_SCALE) * 100
+          return (
+            <span className={`kc-an-cell-bars is-gauge is-${value < 0 ? 'down' : 'up'}`}>
+              <span className="kc-an-cell-gauge" aria-hidden="true">
+                <span className="kc-an-gauge-fill" style={{ width: `${Math.min(fill, tick)}%` }} />
+                {size > 1 && (
+                  <span className="kc-an-gauge-over" style={{ left: `${tick}%`, width: `${fill - tick}%` }} />
+                )}
+                <span className="kc-an-gauge-tick" style={{ left: `${tick}%` }} />
+                {size > THRESHOLD_SCALE && <span className="kc-an-gauge-clip" />}
+              </span>
+              <span className="kc-an-cell-num">{thresholdText(value)}</span>
+            </span>
+          )
+        },
+      }
     if (column.item === 'centerBar')
       return {
         ...base,
@@ -297,8 +334,12 @@ export function columnWidths(
     const text = grid[i]?.text
     if (text) for (const item of items) cells = Math.max(cells, measure(text(item)))
     // 条形列：数字最少占 7 个字符宽（kc-an-cell-num），条在它左边。
+    // 到阈值的进度条固定 64px（设计评审：条要读得出进度），加 8px 间隔。
+    if (column.item === 'threshold') return Math.ceil(Math.max(head, Math.max(measure('↑000%'), cells) + 72) + pad)
     if (column.item === 'bar' || column.item === 'centerBar')
       return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
+    // 板块名加淡字的涨跌幅，ST 另一块：文字宽加 ST 块的内距。
+    if (column.item === 'boardName') return Math.ceil(Math.max(head, cells + 20) + pad)
     if (column.item === 'badge' || column.item === 'streak' || column.item === 'limitStatus' || column.item === 'board')
       return Math.ceil(Math.max(head, cells + 14) + pad)
     // 行里的迷你线：固定 72px（kc-an-spark 的宽），不按复制用的那串数量。
@@ -387,15 +428,14 @@ export function DataTable({
   const key = JSON.stringify(columns)
   const scalesKey = columns
     .filter((column) => column.item === 'centerBar')
-    .map((column) => `${column.key}:${column.max ?? columnScale(all, column.key)}`)
+    .map((column) => `${column.key}:${columnScale(all, column.key)}`)
     .join()
   /* oxlint-disable react-hooks/exhaustive-deps -- key 与 scalesKey 就是 columns 与 all 的内容；labels 按语言取、同一语言是同一个对象；对象每次渲染都是新的，列对象要稳定（DataGrid 的约定） */
   const grid = useMemo(() => {
     const scales = new Map(
       columns
         .filter((column) => column.item === 'centerBar')
-        // 给了 max 的居中条按它定满格（如偏离异动的接近度：半格是到阈值），不按这一列的最大值。
-        .map((column) => [column.key, column.max ?? columnScale(all, column.key)]),
+        .map((column) => [column.key, columnScale(all, column.key)]),
     )
     return gridColumns(columns, scales, pick, zone, cn, labels)
   }, [key, scalesKey, pick, zone, cn, labels])
@@ -413,7 +453,8 @@ export function DataTable({
     visible: true,
     // 横向滚动时第一列粘在左边（分组列表的各节各是一张表，不固定）。
     fixed: i === 0 && className !== 'kc-an-grouped',
-    align: column.format && column.format !== 'text' ? 'end' : 'start',
+    // 到阈值的进度靠左：条紧跟前一列，不跟着拉宽的列漂到右边（#2659 设计评审：档位与接近度之间空一大块）。
+    align: column.format && column.format !== 'text' && column.item !== 'threshold' ? 'end' : 'start',
   }))
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const rowProps = (item: Item): GridRowProps => ({

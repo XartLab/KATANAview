@@ -54,3 +54,34 @@ describe('seats 列', () => {
     expect(column.cell!(item(null))).toBe('—')
   })
 })
+
+// 偏离异动的板块列（boardName，#2659 设计评审）：每行都写板块名（主板也写），涨跌幅档位是淡字，ST 另标一块。
+describe('boardName 列', () => {
+  const labels = {
+    board: {
+      kind: { main: '主板', gem: '创业板', star: '科创板', bj: '北交所', st: 'ST' },
+      limit: (p: number) => `${p}cm`,
+      unavailable: '—',
+    },
+  } as unknown as CnLabels
+  const board = cnItemColumn<{ row: Record<string, unknown> }>(
+    { key: 'symbol', label: 'Board', item: 'boardName', nameKey: 'name', unitKey: 'limitPercent' },
+    labels,
+    (content) => content,
+  )!
+  const row = (symbol: string, name: string, limitPercent: number | null) => ({ row: { symbol, name, limitPercent } })
+
+  it('主板也写板块名，后面淡字是涨跌幅；ST 另标，不顶掉板块', () => {
+    if (board.type !== 'custom') throw new Error('boardName is a custom column')
+    const main = renderToStaticMarkup(<>{board.cell!(row('605990.XSHG', '模拟沪主板', 0.1))}</>)
+    expect(main).toContain('主板<span class="kc-an-cell-muted">10%</span>')
+    const st = renderToStaticMarkup(<>{board.cell!(row('300001.XSHE', '*ST测试', 0.2))}</>)
+    expect(st).toContain('创业板<span class="kc-an-cell-muted">20%</span>')
+    expect(st).toContain('data-kind="st"')
+    expect(board.text!(row('920001.BJSE', 'B', 0.3))).toBe('北交所 30%')
+  })
+
+  it('明天不设涨跌幅（新股）只写板块名', () => {
+    expect(board.text!(row('688001.XSHG', 'N', null))).toBe('科创板')
+  })
+})
