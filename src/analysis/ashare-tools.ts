@@ -160,6 +160,7 @@ function ladder(forMasthead = false): AnalysisDefinition {
         minTier: { '@path': '/params/minTier' },
         dim: { '@path': '/params/dim' },
         picked: { '@path': '/params/picked' },
+        status: { '@path': '/status' },
       },
       steps: [...LADDER_TAGS, ...PICK_HITS, ...steps],
     },
@@ -259,8 +260,12 @@ function ladder(forMasthead = false): AnalysisDefinition {
           { label: t`北交所`, value: 'bse' },
           { label: 'ST', value: 'st' },
         ],
+        // 药丸上的数 = 点了它梯队里留几只：跟梯队用同样的起算板数、题材与状态筛选，只是不按板块筛。原来只数封住的，
+        // 「科创板 0」点下去却出来一只炸板的科创板票（#2646 浏览器走查）。
         counts: ladderRows([
-          { filter: "datum.status === 'sealed'" },
+          fromTier,
+          inPicked,
+          { filter: '!isArray(status) || length(status) === 0 || indexof(status, datum.status) >= 0' },
           ...MARKETS.map((market) => ({ calculate: `datum.market === '${market}' ? 1 : 0`, as: market })),
           { aggregate: MARKETS.map((market) => ({ op: 'sum', field: market, as: market })) },
         ]),

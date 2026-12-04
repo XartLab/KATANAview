@@ -223,6 +223,27 @@ describe('A 股的内置工具', () => {
     expect(picked.length).toBe(all.filter((row) => row.theme === theme).length)
   })
 
+  it('涨停梯队的板块药丸：药丸上的数等于点了它梯队里留几只（#2646 浏览器走查：「科创板 0」点下去出来一只炸板的票）', async () => {
+    const { surface, context, component } = open('cn-limit-ladder')
+    const all = await table(context, component('list').rows, (got) => got.length > 0)
+    // 模拟梯队里科创板只有一只炸板的：只数封住的会写 0。
+    expect(all.some((row) => row.market === 'star' && row.status !== 'sealed')).toBe(true)
+    const [counts] = await table(context, component('boardPills').counts, (got) => got.length === 1)
+    for (const market of ['main', 'chinext', 'star', 'bse', 'st']) {
+      expect(counts![market], market).toBe(all.filter((row) => row.market === market).length)
+    }
+    // 状态药丸选了「封板」：板块药丸的数跟着只数封住的。
+    surface.dataModel.set('/status', ['sealed'])
+    const [sealed] = await table(
+      context,
+      component('boardPills').counts,
+      (got) => got.length === 1 && got[0]!.star === 0,
+    )
+    for (const market of ['main', 'chinext', 'star', 'bse', 'st']) {
+      expect(sealed![market], market).toBe(all.filter((row) => row.market === market && row.status === 'sealed').length)
+    }
+  })
+
   it('涨停梯队切「按行业」时，题材药丸留下的选择不再把梯队筛空；切回「按题材」又按它筛（#2646 评审）', async () => {
     const { surface, context, component } = open('cn-limit-ladder')
     const rows = (accept: (got: readonly Row[]) => boolean) => table(context, component('list').rows, accept)
