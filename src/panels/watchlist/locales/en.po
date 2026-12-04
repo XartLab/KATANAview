@@ -9,6 +9,9 @@ msgstr ""
 
 #: src/panels/watchlist/HotListBody.tsx
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/watchlist-filters.ts
+#: src/panels/watchlist/WatchlistBody.tsx
+#: src/panels/watchlist/WatchlistTable.tsx
 msgid "、"
 msgstr ", "
 
@@ -31,6 +34,12 @@ msgstr "{0, plural, one {# valid} other {# valid}}, {invalid, plural, one {# inv
 msgctxt "tooltip"
 msgid "{0, plural, other {合并了 # 个市场}}"
 msgstr "{0, plural, one {Merged # market} other {Merged # markets}}"
+
+#. placeholder {0}: boards.length
+#: src/panels/watchlist/watchlist-filters.ts
+msgctxt "交易板块"
+msgid "{0} 个板块"
+msgstr "{0} boards"
 
 #. placeholder {0}: label(column.id)
 #: src/panels/watchlist/WatchlistTable.tsx
@@ -75,6 +84,11 @@ msgstr "{product} has no funding rate; only perpetuals do"
 msgid "{selectedCount, plural, other {选了 # 行}}"
 msgstr "{selectedCount, plural, one {# row selected} other {# rows selected}}"
 
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "{why}。点一下重试"
+msgstr "{why}. Click to retry"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "「{fileName}」里没有认得出的品种{skipped}"
 msgstr "No recognizable instruments in \"{fileName}\"{skipped}"
@@ -99,6 +113,14 @@ msgstr "\"{listName}\" has no instruments yet"
 msgid "「{name}」要用{fields}，这个数据源没给。"
 msgstr "\"{name}\" needs {fields}, which this data source does not provide."
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "「全部」「未分组」是几个列表合起来的，不能手动排顺序：切到一个列表里排"
+msgstr "“All” and “Ungrouped” combine several lists and can't be reordered by hand: switch to a list to reorder"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "「全部」把所有列表的品种去重合在一起看。"
+msgstr "“All” shows the instruments of every list together, without duplicates."
+
 #: src/panels/watchlist/spec.tsx
 msgid "24h 成交额"
 msgstr "24h turnover"
@@ -122,6 +144,11 @@ msgstr "Not in the A-share snapshot (it only has Shanghai, Shenzhen and Beijing 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "一个都不选是全部"
 msgstr "None selected means all"
+
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "上次补日 K 失败：{reason}"
+msgstr "Last daily bar fill failed: {reason}"
 
 #: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/WatchlistSectionRow.tsx
@@ -165,6 +192,15 @@ msgstr "Median"
 msgid "中位涨跌"
 msgstr "Median change"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "也在：{alsoIn}"
+msgstr "Also in: {alsoIn}"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "也在：{alsoIn}"
+msgstr "Also in: {alsoIn}"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "交易所"
@@ -189,6 +225,15 @@ msgstr "Remove from list"
 msgid "从列表移除 {0, plural, other {# 个}}"
 msgstr "Remove {0, plural, one {# instrument} other {# instruments}} from list"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "从所有列表移除"
+msgstr "Remove from all lists"
+
+#. placeholder {0}: refs.length
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "从所有列表移除 {0, plural, other {# 个}}"
+msgstr "Remove {0} from all lists"
+
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "代码段不认识"
 msgstr "Unknown code range"
@@ -196,6 +241,10 @@ msgstr "Unknown code range"
 #: src/panels/watchlist/HotListTable.tsx
 msgid "价格"
 msgstr "Price"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "先切到一个列表"
+msgstr "Switch to a list first"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "先联动"
@@ -279,6 +328,15 @@ msgstr "List…"
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
 msgstr "The list has {0, plural, one {# instrument} other {# instruments}}, all hidden by the search or filters."
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "列表颜色"
+msgstr "List color"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "列表颜色：切换器里和别的列表的行上画这个颜色的小点"
+msgstr "List color: a dot of this color in the list switcher and on rows in other lists"
 
 #: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/RemoveSectionDialog.tsx
@@ -516,6 +574,10 @@ msgstr "Deleted section \"{sectionName}\" and its {count, plural, one {# instrum
 msgid "已删除「{listName}」"
 msgstr "Deleted \"{listName}\""
 
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "已去掉颜色"
+msgstr "Color removed"
+
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "已在列表里"
 msgstr "Already in the list"
@@ -564,6 +626,10 @@ msgstr "Already at the bottom"
 msgid "已置顶"
 msgstr "Pinned to top"
 
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "已设颜色"
+msgstr "Color set"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "市场"
 msgstr "Market"
@@ -584,6 +650,26 @@ msgstr "App"
 msgid "开盘价"
 msgstr "Open"
 
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "日K"
+msgid "待数据"
+msgstr "No data"
+
+#. placeholder {0}: dailySum.data.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "待数据 {0}"
+msgstr "No data {0}"
+
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "日K"
+msgid "待配置"
+msgstr "Needs source"
+
+#. placeholder {0}: dailySum.config.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "待配置 {0}"
+msgstr "Needs source {0}"
+
 #: src/panels/watchlist/spec.tsx
 msgid "总市值"
 msgstr "Market cap"
@@ -603,6 +689,10 @@ msgstr "Turnover"
 #: src/panels/watchlist/hot-lists.ts
 msgid "或"
 msgstr " or "
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "所有列表都还没有品种"
+msgstr "No list has instruments yet"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "打开"
@@ -702,6 +792,11 @@ msgstr "Value filter…"
 msgid "数据时间 {0}（只读，跟着数据刷新）"
 msgstr "Data as of {0} (read-only, refreshes with the data)"
 
+#. placeholder {0}: codes(dailySum.config)
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "数据源不在本机服务里（或没装配），补不了日 K，要在「连接」里接一个能给日 K 的源：{0}"
+msgstr "Their data source isn't in the local service (or isn't set up), so daily bars can't be filled; add one that provides daily bars under Connections: {0}"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "数据源回的表是空的。"
 msgstr "The data source returned an empty table."
@@ -715,6 +810,11 @@ msgstr "The data source provides no open interest"
 msgctxt "tooltip"
 msgid "数据源没给资金费率"
 msgstr "The data source provides no funding rate"
+
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "数据源没给这个品种近一年的日 K（新股、长期停牌，或源不支持）"
+msgstr "The data source returned no daily bars for the past year (new listing, long suspension, or not supported)"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "数据源还没给出交易所"
@@ -748,6 +848,24 @@ msgstr "Flag"
 msgctxt "tooltip"
 msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "A flag list is named after its color and cannot be renamed"
+
+#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "无颜色"
+msgstr "No color"
+
+#. placeholder {0}: codes(dailySum.data)
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "日 K 缺或没取到（悬停行上的标签看原因，点「重试」再补）：{0}"
+msgstr "Daily bars missing or not fetched (hover the tag on the row for the reason, click Retry to fill again): {0}"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "日 K："
+msgstr "Daily bars:"
+
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgid "日 K：{label}。{hint}"
+msgstr "Daily bars: {label}. {hint}"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "日内涨幅榜"
@@ -791,6 +909,11 @@ msgstr "Normal"
 msgid "有笔记"
 msgstr "Has note"
 
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "本地仓库被别的进程占着，只能读不能写，补不了日 K"
+msgstr "The local store is held by another process and is read-only, so daily bars can't be filled"
+
 #. placeholder {0}: data.dataset
 #: src/panels/watchlist/HotListBody.tsx
 msgid "本机服务的连接里没有数据集 {0}。"
@@ -817,6 +940,20 @@ msgstr "Loading the A-share snapshot…"
 msgid "正在取「{listName}」…"
 msgstr "Loading \"{listName}\"…"
 
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "正在按需补近一年的日 K，已有的数据照常看"
+msgstr "Filling the past year of daily bars; existing data stays viewable"
+
+#. placeholder {0}: codes(dailySum.preparing)
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "正在按需补近一年的日 K：{0}"
+msgstr "Filling the past year of daily bars: {0}"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "每个品种都归进了某个列表里的分组。「未分组」列出在任何列表里都没归进分组的品种。"
+msgstr "Every instrument is in a section of some list. “Ungrouped” lists instruments that aren't in a section in any list."
+
 #: src/panels/watchlist/spec.tsx
 msgid "汇总方式"
 msgstr "Summary statistic"
@@ -842,6 +979,10 @@ msgstr "No other lists"
 msgid "没有匹配的品种"
 msgstr "No matching instruments"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "没有未分组的品种"
+msgstr "No ungrouped instruments"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
 msgid "没有涨跌停价：行情没给昨收，或这个品种不设涨跌幅"
@@ -850,6 +991,10 @@ msgstr "No limit prices: the quote has no previous close, or this instrument has
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没有连接提供「{name}」"
 msgstr "No connection provides \"{name}\""
+
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgid "没给原因"
+msgstr "no reason given"
 
 #: src/panels/watchlist/HotListBody.tsx
 #: src/panels/watchlist/WatchlistBody.tsx
@@ -1008,6 +1153,10 @@ msgstr "The target section is collapsed: expand it first"
 msgid "确认改名"
 msgstr "Confirm rename"
 
+#: src/panels/watchlist/spec.tsx
+msgid "视图排序"
+msgstr "View sort"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "移到分组"
 msgstr "Move to section"
@@ -1115,6 +1264,16 @@ msgstr "Row mode"
 msgid "行距"
 msgstr "Row spacing"
 
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "日K"
+msgid "补齐中"
+msgstr "Filling"
+
+#. placeholder {0}: dailySum.preparing.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "补齐中 {0}"
+msgstr "Filling {0}"
+
 #: src/panels/watchlist/spec.tsx
 msgctxt "tooltip"
 msgid "表尾的 Σ 行：点它换 Min / Max / Avg / Median"
@@ -1179,6 +1338,11 @@ msgstr "Gap up"
 msgid "跳空下跌榜"
 msgstr "Gap down"
 
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "近一年的日 K 缺 {days} 个交易日"
+msgstr "{days} trading days of daily bars missing in the past year"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
 msgid "还没有 24 小时成交额"
@@ -1198,6 +1362,11 @@ msgstr "No price yet: the data source is not connected, or nothing has arrived"
 msgctxt "tooltip"
 msgid "这个品种没有 A 股快照数据"
 msgstr "No A-share snapshot data for this instrument"
+
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "这个品种的数据源不在本机服务里（或没装配），补不了日 K：在「连接」里接一个能给它日 K 的数据源"
+msgstr "This instrument's data source isn't in the local service (or isn't set up), so daily bars can't be filled: add a source that provides its daily bars under Connections"
 
 #. placeholder {0}: data.dataset
 #. placeholder {1}: data.source
@@ -1248,10 +1417,19 @@ msgstr "Choose file…"
 msgid "重置"
 msgstr "Reset"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgctxt "补日K"
+msgid "重试"
+msgstr "Retry"
+
 #: src/panels/watchlist/RangesDialog.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "量比"
 msgstr "Volume ratio"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "颜色：{listName}"
+msgstr "Color: {listName}"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "首次封板时间"
