@@ -49,6 +49,9 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Sentiment: 'value',
   ThemeCards: ['table'],
   LimitTimeline: ['table'],
+  // 指数页（#2661）：日 K 要开高低收、分时要昨收，字段角色推不出，不进「换个画法」的候选（同上）。
+  Candles: ['series'],
+  Intraday: ['series'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

@@ -1213,3 +1213,200 @@
   > * {
   flex: 1 1 auto;
 }
+
+/* 指数页的日 K 与分时（#2661）：上面一行读数，下面图表包的图撑满剩下的高；读数的大数只到标题档（决策记录 0059：大字档只给报头）。
+   数字等宽、涨跌色跟涨跌配色走；高频刷新的面，不加装饰动效。 */
+.kc-an-stack.is-column:has(> .kc-an-slot > * > :is(.kc-an-idx, .kc-an-idx-empty)) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 图要撑满格子剩下的高：放它的那一格（与外面那一列）跟着伸，读数与说明行不伸。 */
+.kc-an-slot:has(> * > :is(.kc-an-idx, .kc-an-idx-empty)) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-an-idx {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  outline: none;
+}
+.kc-an-idx:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--line-200);
+}
+.kc-an-idx-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-when {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-an-idx-when em {
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--bg-400);
+  color: var(--ink-200);
+  font: var(--text-tag) var(--font-sans);
+  font-style: normal;
+}
+.kc-an-idx-big {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-chg {
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-big.is-up,
+.kc-an-idx-chg.is-up,
+.kc-an-idx-num.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-idx-big.is-down,
+.kc-an-idx-chg.is-down,
+.kc-an-idx-num.is-down {
+  color: var(--pnl-down);
+}
+.kc-an-idx-ohlc {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 0;
+  color: var(--ink-200);
+}
+.kc-an-idx-ohlc {
+  column-gap: 12px;
+}
+/* 一对「名 数」不拆行：窄格子里整对折到下一行。 */
+.kc-an-idx-ohlc > div {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-an-idx-ohlc dt {
+  color: var(--ink-300);
+}
+.kc-an-idx-ohlc dt.is-avg::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 2px;
+  margin-right: 4px;
+  background: var(--signal-amber);
+  vertical-align: middle;
+}
+.kc-an-idx-ohlc dd {
+  margin: 0;
+}
+.kc-an-idx-note {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-idx-chart {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 140px;
+  min-width: 0;
+}
+.kc-an-candles .kc-an-idx-chart {
+  cursor: pointer;
+}
+.kc-an-idx-hint {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-an-idx-split {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 0;
+}
+.kc-an-idx-split .kc-an-idx-chart {
+  height: 100%;
+}
+.kc-an-idx-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 112px;
+  max-width: 160px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-rank li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-200);
+}
+.kc-an-idx-rank li::before {
+  content: '';
+  width: 10px;
+  height: 2px;
+  background: var(--kc-idx-line);
+}
+.kc-an-idx-rank li.is-on {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-an-idx-rank li.is-on::before {
+  height: 3px;
+}
+.kc-an-idx-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-an-idx-num {
+  text-align: right;
+}
+.kc-an-idx-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 120px;
+  padding: 12px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: center;
+}
+.kc-an-idx-empty b {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-an-idx-empty span {
+  max-width: 44ch;
+  overflow-wrap: anywhere;
+}

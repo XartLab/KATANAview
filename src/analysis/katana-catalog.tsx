@@ -77,6 +77,7 @@ import { TableLoading } from './views/TableLoading'
 import { DataTable, daySections } from './adapters/DataTable'
 import { TextView } from './views/TextView'
 import { createCnComponents } from './cn-catalog'
+import { createIndexComponents } from './index-catalog'
 
 // 分析组件的目录 katana（决策记录 0011）：渲染端只认这里的组件与函数。组件用我们的 UI 件画；
 // 不放图片、链接、网页、iframe，没有下单动作。同一份目录也生成给 Agent 看的说明（describe 是写给它的）。
@@ -1366,6 +1367,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     // A 股的四个件（MarketPulse、ThemeCards、LimitTimeline、Sentiment，#2194）：登记与实现在 cn-catalog.tsx。
     ...createCnComponents(env),
+    // 指数页的两个件（Candles、Intraday，#2661）：登记与实现在 index-catalog.tsx。
+    ...createIndexComponents(env),
   ]
   return new Catalog(CATALOG_ID, '1.0', components, createFunctions(env))
 }
