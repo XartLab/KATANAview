@@ -12,6 +12,7 @@ import {
   type LimitStatusKey,
 } from '@katana-ui/react/cn'
 import type { ReactNode } from 'react'
+import { t } from '@lingui/core/macro'
 import { parseSeatChips, type SeatChip } from '@katanaview/market/cn-dragon-tiger-derived'
 import { cnAmountText, plainText } from '../format'
 import { boardOf, streakOf } from '../cn-pieces'
@@ -134,6 +135,13 @@ export function cnItemColumn<R extends Item>(
     const chips = (item: R) => parseSeatChips(read(item))
     const labelOf = (chip: SeatChip) => seatChipLabel(chip, column.map)
     const amount = seatChipAmount
+    const toneOf = (chip: SeatChip) => (chip.net === null || chip.net === 0 ? 'neutral' : chip.net > 0 ? 'up' : 'down')
+    // 悬停写全：全名、类别、净买还是净卖与金额（#2663 设计评审：红绿是买卖方向要写清）。
+    const chipTitle = (chip: SeatChip) => {
+      const side = chip.net === null || chip.net === 0 ? t`净额` : chip.net > 0 ? t`净买` : t`净卖`
+      const kind = chip.kind === 'branch' ? t`营业部` : labelOf(chip)
+      return t`${chip.seat}（${kind}）· ${side} ${amount(chip)}`
+    }
     return {
       id: column.key,
       type: 'custom',
@@ -161,8 +169,9 @@ export function cnItemColumn<R extends Item>(
               <span
                 // 同一只票里席位可以重名（几家机构专用），所以键带上位置。
                 key={`${chip.seat}:${at}`}
-                className={`kc-an-badge is-${chip.net === null || chip.net === 0 ? 'neutral' : chip.net > 0 ? 'up' : 'down'}`}
-                title={`${chip.seat} ${amount(chip)}`}
+                // 机构、北向是带框的圆角小块（is-kind，跟弹层里的类别标签同一个形状），营业部是方角实底（#2663 设计评审：原来一个样，类别分不开）。
+                className={`kc-an-badge is-${toneOf(chip)}${chip.kind === 'branch' ? '' : ' is-kind'}`}
+                title={chipTitle(chip)}
               >
                 <span className="kc-an-seat-label">{labelOf(chip)}</span>
               </span>

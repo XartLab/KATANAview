@@ -45,8 +45,16 @@ describe('seats 列', () => {
     if (column.type !== 'custom') throw new Error('seats is a custom column')
     const html = renderToStaticMarkup(<>{column.cell!(item(JSON.stringify(chips)))}</>)
     expect(html.match(/kc-an-badge/g)).toHaveLength(SEATS_SHOWN + 1)
-    expect(html).toContain('is-up" title="Institutional seat +5,000万"><span class="kc-an-seat-label">Inst<')
-    expect(html).toContain('is-down" title="Connect seat −4,000万"><span class="kc-an-seat-label">North<')
+    // 机构、北向是带框圆角（is-kind），营业部不是；悬停写全名、类别、净买还是净卖与金额（#2663 设计评审）。
+    expect(html).toContain(
+      'class="kc-an-badge is-up is-kind" title="Institutional seat（Inst）· 净买 +5,000万"><span class="kc-an-seat-label">Inst<',
+    )
+    expect(html).toContain(
+      'class="kc-an-badge is-down is-kind" title="Connect seat（North）· 净卖 −4,000万"><span class="kc-an-seat-label">North<',
+    )
+    expect(html).toContain('class="kc-an-badge is-up" title="Broker Ltd Beijing branch（营业部）· 净买 +3,000万"')
+    // 整排的悬停是图例：颜色是买卖方向、形状是类别。
+    expect(html).toMatch(/kc-an-seats-trigger"[^>]*title="[^"]*涨色是净买、跌色是净卖[^"]*机构、北向/)
     expect(html).toContain('>Beijing<')
     expect(html).toContain('>Shanghai<')
     expect(html).not.toContain('>Hangzhou<')

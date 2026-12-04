@@ -31,23 +31,23 @@ export type SeatChip = {
   rise: number | null
 }
 
-// 席位名里的几个词用码点拼，源码里不放中文字面量（决策记录 0034）：「股通专用」「有限公司」「有限责任公司」与三个后缀「证券营业部」「营业部」「分公司」。
+// 席位名里的几个词用码点拼，源码里不放中文字面量（决策记录 0034）：「股通专用」「有限公司」「有限责任公司」与两个后缀「证券营业部」「营业部」。
 const NORTHBOUND_MARK = String.fromCodePoint(0x80a1, 0x901a, 0x4e13, 0x7528)
 const COMPANY_MARKS = [
   String.fromCodePoint(0x6709, 0x9650, 0x8d23, 0x4efb, 0x516c, 0x53f8),
   String.fromCodePoint(0x6709, 0x9650, 0x516c, 0x53f8),
 ]
+// 「分公司」不去掉（#2663 设计评审）：「××证券北京分公司」去掉后只剩「北京」，在席位小块里像个类别，跟「机构」「北向」分不开；留成「北京分公司」。
 const BRANCH_SUFFIXES = [
   String.fromCodePoint(0x8bc1, 0x5238, 0x8425, 0x4e1a, 0x90e8),
   String.fromCodePoint(0x8425, 0x4e1a, 0x90e8),
-  String.fromCodePoint(0x5206, 0x516c, 0x53f8),
 ]
 
 export const seatKindOf = (seat: string, institution: boolean): SeatKind =>
   institution ? 'institution' : seat.includes(NORTHBOUND_MARK) ? 'northbound' : 'branch'
 
 /**
- * 营业部简称：去掉券商的公司全称与「证券营业部 / 营业部 / 分公司」后缀，剩下所在地（如「北京呼家楼」）。认不出公司全称、或去完是空的，就用原名。
+ * 营业部简称：去掉券商的公司全称与「证券营业部 / 营业部」后缀（分公司留着），剩下所在地（如「北京呼家楼」）。认不出公司全称、或去完是空的，就用原名。
  * 机构专用与沪深股通没有简称（界面按类别写「机构」「北向」），返回空串。
  */
 export function seatShortOf(seat: string, kind: SeatKind): string {

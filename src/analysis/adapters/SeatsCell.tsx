@@ -30,6 +30,8 @@ export function SeatsCell({
   children: ReactNode
 }) {
   const { t } = useLingui()
+  // 表里那一排小块怎么读（#2663 设计评审）：颜色是买卖方向，形状是类别；悬停整排与弹层头上都写。
+  const legend = t`点开看买入前五、卖出前五。小块：涨色是净买、跌色是净卖；带框的圆角小块是机构、北向，方角的是营业部。`
   // 「86 次 · 45%」：近三月买入上榜次数与上榜后 3 天上涨概率（口径见 wire/cn/dragon-tiger.ts）。概率取整：上游给到小数点后十几位，个位已够判断。
   const record = (chip: SeatChip) =>
     chip.times === null
@@ -46,6 +48,7 @@ export function SeatsCell({
           type="button"
           className="kc-an-seats kc-an-seats-trigger"
           aria-label={t`${title}：买入前五与卖出前五席位`}
+          title={legend}
           onClick={keep}
           onKeyDown={keep}
         >
@@ -61,6 +64,7 @@ export function SeatsCell({
         onPointerDown={keep}
       >
         <p className="kc-an-seat-pop-title">{title}</p>
+        <p className="kc-an-seat-pop-note is-legend">{legend}</p>
         <SeatTable
           buy={sides.buy.map((chip) => seatOf(chip, kinds, record))}
           sell={sides.sell.map((chip) => seatOf(chip, kinds, record))}

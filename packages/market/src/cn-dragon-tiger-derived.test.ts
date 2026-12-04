@@ -54,9 +54,10 @@ describe('席位的类别与简称', () => {
     expect(seatKindOf(`Broker${LIMITED}${place}${BRANCH}`, false)).toBe('branch')
   })
 
-  it('营业部简称：去掉券商全称与「证券营业部 / 分公司」后缀；认不出就用原名；机构与北向没有简称', () => {
+  it('营业部简称：去掉券商全称与「证券营业部」后缀、分公司留着；认不出就用原名；机构与北向没有简称', () => {
     expect(seatShortOf(`Broker${LIMITED}${place}${BRANCH}`, 'branch')).toBe(place)
-    expect(seatShortOf(`Broker${LIMITED}${place}${SUB}`, 'branch')).toBe(place)
+    // 分公司留着（#2663 设计评审）：只剩地名像个类别。
+    expect(seatShortOf(`Broker${LIMITED}${place}${SUB}`, 'branch')).toBe(`${place}${SUB}`)
     expect(seatShortOf('Sim securities branch 2', 'branch')).toBe('Sim securities branch 2')
     // 去完是空的（席位名就是公司全称）：用原名，不留空。
     expect(seatShortOf(`Broker${LIMITED}`, 'branch')).toBe(`Broker${LIMITED}`)

@@ -397,6 +397,12 @@ msgstr "{0}。点「重新检查」重新连接。"
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
 
+#. placeholder {0}: chip.seat
+#. placeholder {1}: amount(chip)
+#: src/analysis/adapters/cn-columns.tsx
+msgid "{0}（{kind}）· {side} {1}"
+msgstr "{0}（{kind}）· {side} {1}"
+
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
@@ -5899,6 +5905,7 @@ msgstr "决策队列"
 msgid "execution.risk.cooldownNotOver"
 msgstr "冷却还没到"
 
+#: src/analysis/adapters/cn-columns.tsx
 #: src/analysis/ashare-tools.ts
 msgid "净买"
 msgstr "净买"
@@ -5920,6 +5927,10 @@ msgstr "净买最多"
 msgid "service.okx.positionMode.net"
 msgstr "净仓位"
 
+#: src/analysis/adapters/cn-columns.tsx
+msgid "净卖"
+msgstr "净卖"
+
 #: src/analysis/ashare-tools.ts
 msgid "净卖最多"
 msgstr "净卖最多"
@@ -5929,6 +5940,7 @@ msgstr "净卖最多"
 msgid "净流入"
 msgstr "净流入"
 
+#: src/analysis/adapters/cn-columns.tsx
 #: src/analysis/adapters/StockChipsCell.tsx
 #: src/analysis/ashare-tools.ts
 msgid "净额"
@@ -13697,6 +13709,10 @@ msgstr "点位"
 msgid "点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。"
 msgstr "点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。"
 
+#: src/analysis/adapters/SeatsCell.tsx
+msgid "点开看买入前五、卖出前五。小块：涨色是净买、跌色是净卖；带框的圆角小块是机构、北向，方角的是营业部。"
+msgstr "点开看买入前五、卖出前五。小块：涨色是净买、跌色是净卖；带框的圆角小块是机构、北向，方角的是营业部。"
+
 #: src/shell/SymbolSearch.tsx
 msgid "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
 msgstr "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
@@ -15166,6 +15182,7 @@ msgctxt "tooltip"
 msgid "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 msgstr "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 
+#: src/analysis/adapters/cn-columns.tsx
 #: src/analysis/ashare-tools.ts
 msgid "营业部"
 msgstr "营业部"
