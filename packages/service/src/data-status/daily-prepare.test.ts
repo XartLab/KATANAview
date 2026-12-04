@@ -6,7 +6,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { BackfillSource } from '../warehouse/backfill.ts'
 import { MS, makeBars } from '../warehouse/test-support.ts'
 import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
-import { DAILY_BATCH_MAX, checkDaily, parseDailyItems, prepareDaily, type DailyScope } from './daily-prepare.ts'
+import {
+  DAILY_BATCH_MAX,
+  checkDaily,
+  parseDailyItems,
+  prepareDaily,
+  subtractIntervals,
+  type DailyScope,
+} from './daily-prepare.ts'
 
 // 自选的缺日 K 按需补齐（W19）：近一年日线齐不齐、缺的按来源补、源回空的不算缺、同一只同时只补一次。
 // 现在是 2026-06-12 中午；加密 7×24 每天都该有一根，A 股按交易日历。
@@ -130,5 +137,56 @@ describe('自选补日 K', () => {
     expect(parseDailyItems({ items: [{ instrument: '', source: null }] })).toBeNull()
     expect(parseDailyItems({ items: [{ instrument: BTC }] })).toBeNull()
     expect(parseDailyItems(null)).toBeNull()
+  })
+})
+
+describe('源回过空的区间（#2653 审查）', () => {
+  const DAY = 86_400_000
+  type Timed = { calls: [number, number][]; dataFrom: number }
+  /** 只给 dataFrom 之后（含）的日线，更早的回空：上游昨天还没有、今天有了的样子。 */
+  const timed = (fake: Timed): BackfillSource => ({
+    id: 'binance',
+    async fetch(series, from, to) {
+      fake.calls.push([Number(from / MS), Number(to / MS)])
+      const out = []
+      for (let t = from; t < to; t += ONE_DAY)
+        if (Number(t / MS) >= fake.dataFrom) out.push(...makeBars('ohlcv-1d', series.instrument, Number(t / MS), 1, 7))
+      return out
+    },
+  })
+  const at = (now: number, fake: Timed): DailyScope => ({ warehouse, sourceById: () => timed(fake), now: () => now })
+  const item = [{ instrument: BTC, source: 'binance' }]
+
+  it('只扣空应答实际覆盖的区间：昨天整段回空，今天缺口延长，新增的日子照去取，旧的空段自动补齐不再取', async () => {
+    const fake: Timed = { calls: [], dataFrom: Infinity }
+    expect((await prepareDaily(at(NOW, fake), item))[0].state).toBe('no_data')
+    const firstTo = fake.calls[0][1]
+    // 三天以后：上游从昨天起有数据了
+    const later = NOW + 3 * DAY
+    fake.dataFrom = firstTo - DAY
+    fake.calls = []
+    const [row] = await prepareDaily(at(later, fake), item)
+    expect(fake.calls.length).toBe(1)
+    expect(fake.calls[0][0]).toBe(firstTo)
+    expect(row.state).toBe('ready')
+  })
+
+  it('点重试连空应答的段也重取（上游恢复了）；自动补齐不取', async () => {
+    const fake: Timed = { calls: [], dataFrom: Infinity }
+    await prepareDaily(at(NOW, fake), item)
+    fake.dataFrom = 0
+    fake.calls = []
+    expect((await prepareDaily(at(NOW, fake), item))[0].state).toBe('no_data')
+    expect(fake.calls).toEqual([])
+    const [row] = await prepareDaily(at(NOW, fake), item, undefined, true)
+    expect(fake.calls.length).toBe(1)
+    expect(row.state).toBe('ready')
+  })
+
+  it('扣区间：切成两头、整段扣掉、不相交的不动', () => {
+    const i = (from: number, to: number) => ({ from: BigInt(from), to: BigInt(to) })
+    expect(subtractIntervals([i(0, 10)], [i(3, 5)])).toEqual([i(0, 3), i(5, 10)])
+    expect(subtractIntervals([i(0, 10)], [i(0, 10)])).toEqual([])
+    expect(subtractIntervals([i(0, 10)], [i(20, 30)])).toEqual([i(0, 10)])
   })
 })

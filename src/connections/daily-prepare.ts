@@ -56,7 +56,8 @@ export function parseDailyReply(value: unknown): DailyReply {
 
 export type DailyClient = {
   check(items: readonly DailyItem[]): Promise<DailyReply>
-  prepare(items: readonly DailyItem[]): Promise<DailyReply>
+  /** retry：人点了重试，服务连源回过空的段也重取；自动补齐不带。 */
+  prepare(items: readonly DailyItem[], retry?: boolean): Promise<DailyReply>
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
@@ -65,14 +66,14 @@ export function createDailyClient(
   endpoint: () => Promise<ServiceEndpoint | null> = sharedEndpoint,
   fetchImpl: Fetch = (input, init) => fetch(input, init),
 ): DailyClient {
-  const post = async (path: string, items: readonly DailyItem[]): Promise<DailyReply> => {
+  const post = async (path: string, items: readonly DailyItem[], retry = false): Promise<DailyReply> => {
     const at = await endpoint()
     if (!at) return null
     try {
       const res = await fetchImpl(`${at.url}${path}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${at.token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items }),
+        body: JSON.stringify(retry ? { items, retry } : { items }),
       })
       return res.ok ? parseDailyReply(await res.json().catch(() => null)) : null
     } catch {
@@ -81,7 +82,7 @@ export function createDailyClient(
   }
   return {
     check: (items) => post('/data-status/daily/check', items),
-    prepare: (items) => post('/data-status/daily/prepare', items),
+    prepare: (items, retry) => post('/data-status/daily/prepare', items, retry),
   }
 }
 
@@ -132,13 +133,13 @@ export function createDailyTracker(client: DailyClient, now: () => number = cloc
       entries.set(instrument, entry)
     }
   }
-  const prepare = async (items: readonly DailyItem[]) => {
+  const prepare = async (items: readonly DailyItem[], retry = false) => {
     for (const item of items) {
       attempted.add(item.instrument)
       entries.set(item.instrument, { ...entries.get(item.instrument), state: 'preparing', since: now() })
     }
     changed()
-    for (const part of chunks(items)) apply(await client.prepare(part), part)
+    for (const part of chunks(items)) apply(await client.prepare(part, retry), part)
     changed()
   }
   const check = async (items: readonly DailyItem[]) => {
@@ -166,7 +167,7 @@ export function createDailyTracker(client: DailyClient, now: () => number = cloc
     },
     retry(item) {
       if (entries.get(item.instrument)?.state === 'preparing') return
-      void prepare([item])
+      void prepare([item], true)
     },
     subscribe(listener) {
       listeners.add(listener)

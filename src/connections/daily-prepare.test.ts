@@ -14,9 +14,9 @@ import {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function fakeClient(answer: (instrument: string, phase: 'check' | 'prepare') => DailyState) {
-  const calls: { phase: string; refs: string[] }[] = []
-  const reply = (phase: 'check' | 'prepare', items: readonly DailyItem[]): DailyReply => {
-    calls.push({ phase, refs: items.map((item) => item.instrument) })
+  const calls: { phase: string; refs: string[]; retry?: boolean }[] = []
+  const reply = (phase: 'check' | 'prepare', items: readonly DailyItem[], retry?: boolean): DailyReply => {
+    calls.push({ phase, refs: items.map((item) => item.instrument), ...(retry ? { retry } : {}) })
     return {
       warehouse: 'ready',
       results: items.map((item) => ({ instrument: item.instrument, state: answer(item.instrument, phase) })),
@@ -24,7 +24,7 @@ function fakeClient(answer: (instrument: string, phase: 'check' | 'prepare') => 
   }
   const client: DailyClient = {
     check: async (items) => reply('check', items),
-    prepare: async (items) => reply('prepare', items),
+    prepare: async (items, retry) => reply('prepare', items, retry),
   }
   return { client, calls }
 }
@@ -65,6 +65,8 @@ describe('补日 K 的前端状态', () => {
     expect(tracker.get('A')?.since).toBe(1234)
     await settle()
     expect(calls.map((call) => call.phase)).toEqual(['check', 'prepare', 'prepare'])
+    // 自动补齐不带 retry，点重试带（服务据此连源回过空的段也重取）
+    expect(calls.map((call) => call.retry ?? false)).toEqual([false, false, true])
   })
 
   it('一次最多 50 只：120 只分三批问', async () => {

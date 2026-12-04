@@ -9,7 +9,10 @@ import type { Interval, Series, Warehouse } from '../warehouse/warehouse.ts'
 // 自选的缺日 K 按需补齐（TSP W19，口径照 TSP `backend/app/services/daily_bootstrap.py:90-110` 与 `backend/app/api/watchlist.py:156-172`，MIT，2026-12-04 读）：
 // - check：只读仓库，看每个品种近一年的日线齐不齐；
 // - prepare：缺的段按品种的数据源取回来写进仓库（回补用的同一个 fillSegment，取数结果照样记进取数记录，决策记录 0045 第 11 条），再看一遍。
-// 「齐」= 窗口里按交易日历应有的天都已覆盖；源对某段回了空（取数记录是「源返回空」：停牌、上市前）的不算缺，不反复去取。
+// 「齐」= 窗口里按交易日历应有的天都已覆盖；源对某段回了空（取数记录是「源返回空」：停牌、上市前）的那一段不算缺，自动补齐不反复去取，
+// 只扣掉空应答实际覆盖的区间，缺口后来变长（新的交易日）的部分照补（#2653 审查）。用户点「重试」（retry）连空应答的段也重取：上游可能已经恢复。
+// 已知的缝：仓库每个分区只留最近一次取数记录（决策记录 0045 第 11 条），日线一个分区，补了新的一段后旧的空应答记录就被盖掉，
+// 下一次（换页面、重开）会把那段再自动取一遍；这一页里不会（前端每只只自动补一次）。
 // 同一个品种同时只补一次：几个面板、几个窗口同时要补同一只，等的是同一个在途的补（不像「重新取」那样回 busy）。
 
 /** 补多长：近 365 天（依据：TSP `daily_bootstrap.py:95` 的 `end - timedelta(days=365)`）。 */
@@ -36,37 +39,72 @@ export type DailyScope = {
   now(): number
 }
 
-type Look = { status: DailyStatus; remaining: Interval[] }
+/** skipped：这次扣掉的空应答区间（prepare 补完再看时还要扣，免得刚补的新记录盖掉旧的空应答记录后误报缺）。 */
+type Look = { status: DailyStatus; remaining: Interval[]; skipped: Interval[] }
 
-/** 看一只：窗口里还缺哪些段（去掉源回过空的），合成状态；missing 时交给 prepare 去补。 */
-async function look(scope: DailyScope, item: DailyItem, known: string | undefined): Promise<Look> {
+/** 从区间里扣掉另一些区间（都按 [from, to)），留下的按先后排。 */
+export function subtractIntervals(from: readonly Interval[], cut: readonly Interval[]): Interval[] {
+  let pieces = [...from]
+  for (const c of cut) {
+    pieces = pieces.flatMap((piece) => {
+      if (c.to <= piece.from || c.from >= piece.to) return [piece]
+      const out: Interval[] = []
+      if (c.from > piece.from) out.push({ from: piece.from, to: c.from })
+      if (c.to < piece.to) out.push({ from: c.to, to: piece.to })
+      return out
+    })
+  }
+  return pieces
+}
+
+/**
+ * 看一只：窗口里还缺哪些段，合成状态；missing 时交给 prepare 去补。
+ * retry 为 false（问、自动补）时扣掉源回过空的区间；为 true（人点重试）时不扣，空应答的段也重取。
+ */
+async function look(
+  scope: DailyScope,
+  item: DailyItem,
+  known: string | undefined,
+  retry = false,
+  alsoSkip: readonly Interval[] = [],
+): Promise<Look> {
   const { warehouse } = scope
   const series: Series = { schema: SCHEMA, instrument: item.instrument }
   const windowFrom = floorDay(msToNs(scope.now() - DAILY_WINDOW_DAYS * DAY_MS))
   const gaps = await findGaps(warehouse, series, { from: windowFrom, now: scope.now })
   const outcomes = gaps.length ? await warehouse.fetchOutcomes(series) : []
-  const fetched = gaps.map((gap) => ({ gap, last: gapFetchOf(series, outcomes, gap) }))
-  const remaining = fetched
-    .filter(({ last }) => !(last.kind === 'hit' && last.outcome.result === 'source-returned-empty'))
-    .map(({ gap }) => gap)
   const calendar = calendarOfInstrument(item.instrument)
+  const empty = retry
+    ? []
+    : [
+        ...outcomes
+          .filter((o) => o.outcome.result === 'source-returned-empty')
+          .map((o) => ({ from: o.outcome.from, to: o.outcome.to })),
+        ...alsoSkip,
+      ]
+  // 扣完只剩非交易日的碎片（周末）不算缺
+  const remaining = subtractIntervals(gaps, empty).filter((gap) => expectedDays(calendar, gap.from, gap.to).length > 0)
+  const fetched = remaining.map((gap) => ({ gap, last: gapFetchOf(series, outcomes, gap) }))
   const days = remaining.reduce((sum, gap) => sum + expectedDays(calendar, gap.from, gap.to).length, 0)
   const base = { instrument: item.instrument }
   if (remaining.length === 0) {
     const covered = (await warehouse.coverage(series)).some((part) => part.to > windowFrom)
     // 窗口里一段都没覆盖、缺的全是源回过空的：源对这只没有日线
-    return { status: { ...base, state: covered || gaps.length === 0 ? 'ready' : 'no_data' }, remaining }
+    return { status: { ...base, state: covered || gaps.length === 0 ? 'ready' : 'no_data' }, remaining, skipped: empty }
   }
-  const failed = fetched.find(
-    ({ gap, last }) => remaining.includes(gap) && last.kind === 'hit' && last.outcome.result === 'failed',
-  )
+  const failed = fetched.find(({ last }) => last.kind === 'hit' && last.outcome.result === 'failed')
   if (failed && failed.last.kind === 'hit')
-    return { status: { ...base, state: 'failed', days, reason: failed.last.outcome.reason ?? '' }, remaining }
-  if (warehouse.readOnly) return { status: { ...base, state: 'unsupported', days, reason: 'read_only' }, remaining }
+    return {
+      status: { ...base, state: 'failed', days, reason: failed.last.outcome.reason ?? '' },
+      remaining,
+      skipped: empty,
+    }
+  if (warehouse.readOnly)
+    return { status: { ...base, state: 'unsupported', days, reason: 'read_only' }, remaining, skipped: empty }
   const source = known ?? item.source
   if (!source || !scope.sourceById?.(source))
-    return { status: { ...base, state: 'unsupported', days, reason: 'no_source' }, remaining }
-  return { status: { ...base, state: 'missing', days }, remaining }
+    return { status: { ...base, state: 'unsupported', days, reason: 'no_source' }, remaining, skipped: empty }
+  return { status: { ...base, state: 'missing', days }, remaining, skipped: empty }
 }
 
 /** 仓库里已有序列记的来源（优先于前端给的：同一序列不换来源）。 */
@@ -84,16 +122,17 @@ export async function checkDaily(scope: DailyScope, items: readonly DailyItem[])
   return out
 }
 
-/** 在途的补：键里带仓库对象（测试车道各有一份），同一只品种同时只有一个。 */
+/** 在途的补：键里带仓库对象（测试车道各有一份），同一只品种、同一种补法（自动 / 重试）同时只有一个。 */
 const inflight = new WeakMap<Warehouse, Map<string, Promise<DailyStatus>>>()
 
 async function prepareOne(
   scope: DailyScope,
   item: DailyItem,
   known: string | undefined,
+  retry: boolean,
   log?: (message: string, error?: unknown) => void,
 ): Promise<DailyStatus> {
-  const first = await look(scope, item, known)
+  const first = await look(scope, item, known, retry)
   // 失败过的也再试（用户点了重试才会走到 prepare）；只读、没有源、齐了的不取
   if (first.status.state !== 'missing' && first.status.state !== 'failed') return first.status
   if (scope.warehouse.readOnly) return first.status
@@ -113,23 +152,27 @@ async function prepareOne(
       break
     }
   }
-  return (await look(scope, item, known ?? source.id)).status
+  // 补完再看：这次扣掉的空应答区间照样扣（新的取数记录可能盖掉了旧的空应答记录，见文件头的「已知的缝」）
+  return (await look(scope, item, known ?? source.id, false, first.skipped)).status
 }
 
+/** retry：人点了重试（连源回过空的段也重取）；不给是自动补齐。 */
 export async function prepareDaily(
   scope: DailyScope,
   items: readonly DailyItem[],
   log?: (message: string, error?: unknown) => void,
+  retry = false,
 ): Promise<DailyStatus[]> {
   const running = inflight.get(scope.warehouse) ?? new Map<string, Promise<DailyStatus>>()
   inflight.set(scope.warehouse, running)
   const known = await knownSources(scope.warehouse)
   const out: DailyStatus[] = []
   for (const item of items) {
-    let job = running.get(item.instrument)
+    const key = `${item.instrument}|${retry ? 'retry' : 'auto'}`
+    let job = running.get(key)
     if (!job) {
-      job = prepareOne(scope, item, known.get(item.instrument), log).finally(() => running.delete(item.instrument))
-      running.set(item.instrument, job)
+      job = prepareOne(scope, item, known.get(item.instrument), retry, log).finally(() => running.delete(key))
+      running.set(key, job)
     }
     out.push(await job)
   }
@@ -139,7 +182,9 @@ export async function prepareDaily(
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** 请求体 {items: [{instrument, source}]}：1 到 DAILY_BATCH_MAX 只，重复的合成一只；不对的整个回 400。 */
+/** 请求体 {items: [{instrument, source}], retry?}：1 到 DAILY_BATCH_MAX 只，重复的合成一只；不对的整个回 400。retry 由 parseDailyRetry 读。 */
+export const parseDailyRetry = (body: unknown): boolean => isRecord(body) && body.retry === true
+
 export function parseDailyItems(body: unknown): DailyItem[] | null {
   if (!isRecord(body) || !Array.isArray(body.items)) return null
   if (body.items.length === 0 || body.items.length > DAILY_BATCH_MAX) return null
