@@ -8,7 +8,7 @@ import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { createArchive } from './archive.ts'
-import { createDragonTiger, dailyRow, parseDatacenter, seatRow } from './dragon-tiger.ts'
+import { createDragonTiger, dailyRow, parseDatacenter, rankSeats, seatRow } from './dragon-tiger.ts'
 import { ashareAdapter } from './index.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
@@ -143,6 +143,9 @@ describe('席位一行', () => {
       sellRatio: 0.05,
       netAmount: 49_000_000,
       reason: 'Daily rise deviation above 7%',
+      kind: 'institution',
+      buyTimes3m: null,
+      riseRate3d: null,
     })
     const branch = seatRow('2026-10-22', '600519.XSHG', 'sell', 2, {
       OPERATEDEPT_NAME: 'Sample branch',
@@ -168,6 +171,41 @@ describe('席位一行', () => {
         OPERATEDEPT_NAME: String.fromCodePoint(0x673a, 0x6784, 0x4e13, 0x7528),
       }).institution,
     ).toBe(true)
+  })
+
+  it('类别与战绩（#2663）：北向按名字认；近三月买入上榜次数、上榜后 3 天上涨概率照上游的两列（2026-12-05 实测的列名）', () => {
+    const northbound = seatRow('2026-10-22', '600519.XSHG', 'sell', 0, {
+      OPERATEDEPT_NAME: String.fromCodePoint(0x6df1, 0x80a1, 0x901a, 0x4e13, 0x7528),
+      OPERATEDEPT_CODE: '10634757',
+      TOTAL_BUYER_SALESTIMES_3DAY: 875,
+      RISE_PROBABILITY_3DAY: 38.4,
+    })
+    expect(northbound).toMatchObject({ kind: 'northbound', buyTimes3m: 875, riseRate3d: 38.4 })
+    const branch = seatRow('2026-10-22', '600519.XSHG', 'buy', 0, {
+      OPERATEDEPT_NAME: 'Sample branch',
+      OPERATEDEPT_CODE: '10026937',
+      TOTAL_BUYER_SALESTIMES_3DAY: 86,
+      RISE_PROBABILITY_3DAY: '45.348837209302',
+    })
+    expect(branch).toMatchObject({ kind: 'branch', buyTimes3m: 86, riseRate3d: 45.348837209302 })
+  })
+
+  it('上游没给名次：同一只票、同一边、同一条原因里按金额排，几条原因各自从 1 数（原来会数到 6 以后）', () => {
+    const raw = [
+      { OPERATEDEPT_NAME: 'A', BUY: 1e6, SELL: 0, EXPLANATION: 'one' },
+      { OPERATEDEPT_NAME: 'B', BUY: 3e6, SELL: 0, EXPLANATION: 'one' },
+      { OPERATEDEPT_NAME: 'C', BUY: 2e6, SELL: 0, EXPLANATION: 'three' },
+      { OPERATEDEPT_NAME: 'D', BUY: 0, SELL: 5e6, EXPLANATION: 'one' },
+      { OPERATEDEPT_NAME: 'E', BUY: 0, SELL: 9e6, EXPLANATION: 'one' },
+    ]
+    const rows = raw.map((item, at) => seatRow('2026-10-22', '600519.XSHG', at < 3 ? 'buy' : 'sell', at, item))
+    expect(rankSeats(rows, raw).map((row) => [row.seat, row.rank])).toEqual([
+      ['A', 2],
+      ['B', 1],
+      ['C', 1],
+      ['D', 2],
+      ['E', 1],
+    ])
   })
 
   it('席位行的上榜日对不上是失败', () => {

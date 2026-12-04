@@ -44,13 +44,17 @@ describe('模拟龙虎榜（#628）', () => {
     const board = await querySimCnDragonTiger(clock, 'cn.dragonTiger', {})
     expect(board.rows.filter((row) => row.symbol === '605990.XSHG').map((row) => row.reason)).toHaveLength(2)
     const seats = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', { symbol: '605990.XSHG' })
-    expect(seats.rows.filter((row) => row.side === 'buy')).toHaveLength(5)
-    expect(seats.rows.filter((row) => row.side === 'sell')).toHaveLength(5)
+    // 两条上榜原因各一组买卖前五。
+    expect(seats.rows.filter((row) => row.side === 'buy')).toHaveLength(10)
+    expect(seats.rows.filter((row) => row.side === 'sell' && row.reason === board.rows[0]!.reason)).toHaveLength(5)
+    // 两条上榜原因各一组：机构专用在买入榜第 1、第 4。
     expect(seats.rows.filter((row) => row.institution).map((row) => [row.side, row.rank])).toEqual([
       ['buy', 1],
-      ['sell', 2],
+      ['buy', 4],
+      ['buy', 1],
+      ['buy', 4],
     ])
-    const none = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', { symbol: '309790.XSHE' })
+    const none = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', { symbol: '605991.XSHG' })
     expect(none.rows).toEqual([])
   })
 
@@ -67,12 +71,26 @@ describe('模拟龙虎榜（#628）', () => {
     const day = await querySimCnDragonTiger(clock, 'cn.dragonTigerDay', {})
     expect(new Set(day.rows.map((row) => row.kind))).toEqual(new Set(['institution', 'northbound', 'branch']))
     const stocks = await querySimCnDragonTiger(clock, 'cn.dragonTigerStocks', {})
-    expect(stocks.rows.map((row) => row.symbol)).toEqual(['605990.XSHG', '689990.XSHG'])
-    // 第一只在模拟涨停池里，第二只不在。
+    expect(stocks.rows.map((row) => row.symbol)).toEqual([
+      '605990.XSHG',
+      '689990.XSHG',
+      '004998.XSHE',
+      '309790.XSHE',
+      '004997.XSHE',
+      '920999.BJSE',
+    ])
+    // 第一只 2 连板、第三只首板，别的不在涨停池里。
     expect(stocks.rows.map((row) => [row.sealed, row.streak])).toEqual([
       [true, 2],
       [false, null],
+      [true, 1],
+      [false, null],
+      [false, null],
+      [false, null],
     ])
+    // 第一只的 B2 在买卖两边都上了榜：全日席位里只有一行，带两个名次。
+    const twice = day.rows.filter((row) => row.symbol === '605990.XSHG' && row.seatCode === '90002')
+    expect(twice.map((row) => [row.buyRank, row.sellRank, row.netAmount])).toEqual([[3, 2, 0]])
     expect(stocks.rows.every((row) => typeof row.seats === 'string' && row.seats.includes('"kind"'))).toBe(true)
     expect(Object.keys(stocks.rows[0]!)).toEqual(
       CN_DRAGON_TIGER_DATASETS.find((item) => item.id === 'cn.dragonTigerStocks')!.fields.map((field) => field.name),

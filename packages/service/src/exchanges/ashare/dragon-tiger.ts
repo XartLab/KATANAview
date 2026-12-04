@@ -33,7 +33,12 @@ import {
   CN_DRAGON_TIGER_SEATS,
   CN_DRAGON_TIGER_STOCKS,
 } from '@katanaview/market/wire/cn/dragon-tiger'
-import { dragonTigerDayRows, dragonTigerStockRows, firstRows } from '@katanaview/market/cn-dragon-tiger-derived'
+import {
+  dragonTigerDayRows,
+  dragonTigerStockRows,
+  firstRows,
+  seatKindOf,
+} from '@katanaview/market/cn-dragon-tiger-derived'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createArchive, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
@@ -168,13 +173,14 @@ export function seatRow(
     )
   const seat = text(item.OPERATEDEPT_NAME) ?? ''
   const code = plain(item.OPERATEDEPT_CODE)
+  const institution = code === '0' || seat === INSTITUTION_NAME
   return {
     symbol,
     side,
     rank: num(item.RANK) ?? index + 1,
     seat,
     seatCode: code === '' ? null : code,
-    institution: code === '0' || seat === INSTITUTION_NAME,
+    institution,
     // 列名两套：stock-sdk 用的 *_REAL / *_RATIO_TOTAL，调研笔记（akshare）里的 BUY / SELL / NET / TOTAL_BUYRIO。
     // 2026-12-05 实测真实上游（300366 在 2026-12-04 的买入榜、卖出榜，columns=ALL）只回 BUY / SELL / NET / TOTAL_BUYRIO / TOTAL_SELLRIO，
     // 而且 TOTAL_BUYRIO 是小数（买入 7676 万、成交 36.19 亿，给的是 0.0212），要乘 100 才是「2.12 表示 2.12%」。
@@ -184,7 +190,37 @@ export function seatRow(
     sellRatio: pick(item, 'SELL_RATIO_TOTAL', 'SELL_AMT_RATIO') ?? percentOf(item.TOTAL_SELLRIO),
     netAmount: pick(item, 'NET_AMT', 'NET'),
     reason: text(item.EXPLANATION) ?? text(item.EXPLAIN),
+    kind: seatKindOf(seat, institution),
+    // 近三月买入上榜次数与上榜后 3 天上涨概率（口径见 wire/cn/dragon-tiger.ts）：2026-12-05 实测买入榜、卖出榜都有这两列。
+    buyTimes3m: num(item.TOTAL_BUYER_SALESTIMES_3DAY),
+    riseRate3d: num(item.RISE_PROBABILITY_3DAY),
   }
+}
+
+/**
+ * 上游没给名次时（2026-12-05 实测席位报表没有 RANK 列）自己排：同一只票、同一边、同一条上榜原因里按那一边的金额从大到小，从 1 数起。
+ * 原来按整张响应的次序数，一只票几条上榜原因时名次会数到 6 以后（#2663）。一组里上游给过 RANK 的整组不动。
+ */
+export function rankSeats(rows: readonly DatasetRow[], raw: readonly Record<string, unknown>[]): DatasetRow[] {
+  const groups = new Map<string, number[]>()
+  rows.forEach((row, at) => {
+    const key = [row.symbol, row.side, row.reason].join('|')
+    const list = groups.get(key)
+    if (list) list.push(at)
+    else groups.set(key, [at])
+  })
+  const out = rows.map((row) => ({ ...row }))
+  for (const list of groups.values()) {
+    // 这一组里上游给过名次：照旧（有名次的用名次，没有的按次序数），不混着排。
+    if (list.some((at) => num(raw[at]?.RANK) !== null)) continue
+    const amount = (at: number) => {
+      const value = out[at]![out[at]!.side === 'sell' ? 'sellAmount' : 'buyAmount']
+      return typeof value === 'number' ? value : -Infinity
+    }
+    // 同额保持上游的次序（sort 是稳定的）。
+    list.sort((a, b) => amount(b) - amount(a)).forEach((at, rank) => (out[at]!.rank = rank + 1))
+  }
+  return out
 }
 
 export type DragonTigerOptions = {
@@ -293,10 +329,13 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
       asOf,
       availableAt: at,
       source: { provider: 'eastmoney', fallback: false },
-      rows: [
-        ...buy.map((item, index) => seatRow(date, symbol, 'buy', index, item)),
-        ...sell.map((item, index) => seatRow(date, symbol, 'sell', index, item)),
-      ],
+      rows: rankSeats(
+        [
+          ...buy.map((item, index) => seatRow(date, symbol, 'buy', index, item)),
+          ...sell.map((item, index) => seatRow(date, symbol, 'sell', index, item)),
+        ],
+        [...buy, ...sell],
+      ),
     }
   }
 

@@ -13,8 +13,23 @@ import type { DatasetRow } from './wire/dataset'
 
 export type SeatKind = 'institution' | 'northbound' | 'branch'
 
-/** 一只票的一个席位，画在个股那一行后面；序列化进 cn.dragonTigerStocks 的 seats 列（JSON 文字）。 */
-export type SeatChip = { seat: string; short: string; kind: SeatKind; net: number | null }
+/**
+ * 一只票的一个席位，画在个股那一行后面；序列化进 cn.dragonTigerStocks 的 seats 列（JSON 文字）。
+ * buy、sell、buyRank、sellRank、times（近三月买入上榜次数）、rise（上榜后 3 天上涨概率，百分数）是 #2663 加的，点开席位时画买入前五、卖出前五用；
+ * 旧存档里没有，读作 null。
+ */
+export type SeatChip = {
+  seat: string
+  short: string
+  kind: SeatKind
+  net: number | null
+  buy: number | null
+  sell: number | null
+  buyRank: number | null
+  sellRank: number | null
+  times: number | null
+  rise: number | null
+}
 
 // 席位名里的几个词用码点拼，源码里不放中文字面量（决策记录 0034）：「股通专用」「有限公司」「有限责任公司」与三个后缀「证券营业部」「营业部」「分公司」。
 const NORTHBOUND_MARK = String.fromCodePoint(0x80a1, 0x901a, 0x4e13, 0x7528)
@@ -83,24 +98,37 @@ export function dragonTigerDayRows(
     const reason = stock.reason
     // 席位行带上榜原因时只留跟日榜第一条同一条原因的；一行都对不上（两边写法不一样）就不按原因筛。
     const matched = list.filter((row) => row.reason === reason)
-    const seen = new Set<string>()
+    // 同一个席位又在买入榜又在卖出榜是同一行数：只留一行，两边的名次都记上（#2663）。
+    const seen = new Map<string, DatasetRow>()
     for (const row of matched.length > 0 ? matched : list) {
       const seat = textOf(row.seat)
       const key = [seat, row.seatCode, row.buyAmount, row.sellAmount, row.netAmount].join('|')
-      if (seen.has(key)) continue
-      seen.add(key)
+      const rank = numberOf(row.rank)
+      const rankKey = row.side === 'sell' ? 'sellRank' : 'buyRank'
+      const known = seen.get(key)
+      if (known) {
+        if (known[rankKey] === null) known[rankKey] = rank
+        continue
+      }
       const kind = seatKindOf(seat, row.institution === true)
-      rows.push({
+      const out: DatasetRow = {
         symbol,
         name: stock.name ?? null,
         seat,
         seatShort: seatShortOf(seat, kind),
         seatCode: row.seatCode ?? null,
-        kind,
         buyAmount: numberOf(row.buyAmount),
         sellAmount: numberOf(row.sellAmount),
         netAmount: numberOf(row.netAmount),
-      })
+        buyRank: null,
+        sellRank: null,
+        kind,
+        buyTimes3m: numberOf(row.buyTimes3m),
+        riseRate3d: numberOf(row.riseRate3d),
+      }
+      out[rankKey] = rank
+      seen.set(key, out)
+      rows.push(out)
     }
   }
   return rows
@@ -132,9 +160,9 @@ export function dragonTigerStockRows(
   return firstRows(daily).map((stock): DatasetRow => {
     const symbol = textOf(stock.symbol)
     const seats = bySymbol.get(symbol)
-    const sum = (kind: SeatKind) =>
+    const sum = (kind: SeatKind, column = 'netAmount') =>
       seats
-        ? seats.filter((row) => row.kind === kind).reduce((total, row) => total + (numberOf(row.netAmount) ?? 0), 0)
+        ? seats.filter((row) => row.kind === kind).reduce((total, row) => total + (numberOf(row[column]) ?? 0), 0)
         : null
     const branches = seats?.filter((row) => row.kind === 'branch') ?? []
     const chips: SeatChip[] = (seats ?? [])
@@ -143,6 +171,12 @@ export function dragonTigerStockRows(
         short: textOf(row.seatShort),
         kind: row.kind as SeatKind,
         net: numberOf(row.netAmount),
+        buy: numberOf(row.buyAmount),
+        sell: numberOf(row.sellAmount),
+        buyRank: numberOf(row.buyRank),
+        sellRank: numberOf(row.sellRank),
+        times: numberOf(row.buyTimes3m),
+        rise: numberOf(row.riseRate3d),
       }))
       .sort((a, b) => Math.abs(b.net ?? 0) - Math.abs(a.net ?? 0))
     const streak = join.streaks?.get(symbol)
@@ -156,6 +190,8 @@ export function dragonTigerStockRows(
       streak: join.streaks ? (streak ?? null) : null,
       theme: join.themes?.get(symbol) ?? null,
       institutionNet: sum('institution'),
+      institutionBuy: sum('institution', 'buyAmount'),
+      institutionSell: sum('institution', 'sellAmount'),
       northboundNet: sum('northbound'),
       branchNet: sum('branch'),
       institutionSeats: seats ? seats.filter((row) => row.kind === 'institution').length : null,
@@ -174,9 +210,22 @@ export function parseSeatChips(value: unknown): SeatChip[] {
     if (!Array.isArray(parsed)) return []
     return parsed.flatMap((item): SeatChip[] => {
       if (typeof item !== 'object' || item === null) return []
-      const { seat, short, kind, net } = item as Record<string, unknown>
+      const { seat, short, kind, net, buy, sell, buyRank, sellRank, times, rise } = item as Record<string, unknown>
       if (typeof seat !== 'string' || (kind !== 'institution' && kind !== 'northbound' && kind !== 'branch')) return []
-      return [{ seat, short: typeof short === 'string' ? short : '', kind, net: numberOf(net) }]
+      return [
+        {
+          seat,
+          short: typeof short === 'string' ? short : '',
+          kind,
+          net: numberOf(net),
+          buy: numberOf(buy),
+          sell: numberOf(sell),
+          buyRank: numberOf(buyRank),
+          sellRank: numberOf(sellRank),
+          times: numberOf(times),
+          rise: numberOf(rise),
+        },
+      ]
     })
   } catch {
     return []
