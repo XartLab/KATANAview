@@ -387,14 +387,15 @@ export function DataTable({
   const key = JSON.stringify(columns)
   const scalesKey = columns
     .filter((column) => column.item === 'centerBar')
-    .map((column) => `${column.key}:${columnScale(all, column.key)}`)
+    .map((column) => `${column.key}:${column.max ?? columnScale(all, column.key)}`)
     .join()
   /* oxlint-disable react-hooks/exhaustive-deps -- key 与 scalesKey 就是 columns 与 all 的内容；labels 按语言取、同一语言是同一个对象；对象每次渲染都是新的，列对象要稳定（DataGrid 的约定） */
   const grid = useMemo(() => {
     const scales = new Map(
       columns
         .filter((column) => column.item === 'centerBar')
-        .map((column) => [column.key, columnScale(all, column.key)]),
+        // 给了 max 的居中条按它定满格（如偏离异动的接近度：半格是到阈值），不按这一列的最大值。
+        .map((column) => [column.key, column.max ?? columnScale(all, column.key)]),
     )
     return gridColumns(columns, scales, pick, zone, cn, labels)
   }, [key, scalesKey, pick, zone, cn, labels])

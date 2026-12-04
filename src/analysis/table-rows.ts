@@ -36,7 +36,7 @@ export type TableColumn = {
   item?: CellItem
   /** 徽标：值 → 颜色；没列的值是 neutral。 */
   tones?: Readonly<Record<string, BadgeTone>>
-  /** 进度条的满格；不给是 1。 */
+  /** 进度条的满格；不给是 1。居中条给了就按它定半格的满格（不给是这一列绝对值的最大值）。 */
   max?: number
   /** 文字列的取值 → 显示的字（如 high → 高）；对不上的原样写。 */
   map?: Readonly<Record<string, string>>
