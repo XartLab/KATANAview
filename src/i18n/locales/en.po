@@ -209,6 +209,25 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 
+#. placeholder {0}: band.name
+#. placeholder {1}: band.from
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "{0} · {1} 以上"
+msgstr "{0} · {1} and above"
+
+#. placeholder {0}: band.name
+#. placeholder {1}: band.to
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "{0} · {1} 以下"
+msgstr "{0} · below {1}"
+
+#. placeholder {0}: band.name
+#. placeholder {1}: band.from
+#. placeholder {2}: band.to
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "{0} · {1} 到 {2}"
+msgstr "{0} · {1} to {2}"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -1970,10 +1989,6 @@ msgstr "2 columns × 4 rows"
 #: src/analysis/regime-tools.ts
 msgid "2 板及以上"
 msgstr "2+ boards"
-
-#: src/analysis/regime-tools.ts
-msgid "2 板及以上家数"
-msgstr "Stocks at 2+ boards"
 
 #: src/shell/layout-preset-names.ts
 msgid "2 行"
@@ -5944,6 +5959,14 @@ msgstr "Faulted"
 msgid "出错：{0}"
 msgstr "Error: {0}"
 
+#: src/analysis/regime-tools.ts
+msgid "分位"
+msgstr "pctl"
+
+#: src/analysis/regime-tools.ts
+msgid "分位是今天的值在所选区间里排第几（0 最低，100 最高）；最高连板即 tick-stock-panel 的市场高度。逐日走势看「环境走势」底下的分项小线图。"
+msgstr "Percentile ranks today's value within the selected range (0 lowest, 100 highest); top streak is tick-stock-panel's market height. See the small charts under Regime trend for the daily path."
+
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "Distribution"
@@ -9248,7 +9271,6 @@ msgid "市场高度、首板与 2 板以上家数、晋级率、梯队完整度�
 msgstr "Market height, first boards and 2+ board counts, promotion rate and ladder completeness with their percentiles; the ladder trend sits over a daily regime band"
 
 #: src/analysis/history-tools.ts
-#: src/analysis/regime-tools.ts
 msgid "市场高度（最高连板）"
 msgstr "Market height (highest tier)"
 
@@ -11366,10 +11388,6 @@ msgstr "Promotion rate"
 msgid "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
 msgstr "Promotion rate = the share of yesterday's n-board stocks that sealed n + 1 boards today. \"Promoted k/n\" in a group header counts the stocks promoted into this tier from the one below. Data comes from Eastmoney public web endpoints, not an official API; the upstream keeps about 30 trading days."
 
-#: src/analysis/regime-tools.ts
-msgid "晋级率（%）"
-msgstr "Promotion rate (%)"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.paused"
@@ -12140,8 +12158,8 @@ msgid "梯队只能按行业筛，概念板块筛不了"
 msgstr "The ladder can only be filtered by industry, not by concept board"
 
 #: src/analysis/regime-tools.ts
-msgid "梯队完整度（%）"
-msgstr "Ladder completeness (%)"
+msgid "梯队完整度"
+msgstr "Ladder completeness"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -14035,10 +14053,6 @@ msgstr "Whiteboard actions go through the panelAction entry"
 #: src/analysis/regime-tools.ts
 msgid "百分位"
 msgstr "percentile"
-
-#: src/analysis/regime-tools.ts
-msgid "百分位是今天的值在所选区间里排第几；逐日走势看「环境走势」底下的分项小线图。"
-msgstr "Percentile ranks today's value within the selected range; see the small charts under Regime trend for the daily path."
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -16347,6 +16361,10 @@ msgstr "Light alert · {0}"
 msgid "载入到配置框"
 msgstr "Load into the config box"
 
+#: src/analysis/regime-tools.ts
+msgid "较"
+msgstr "vs"
+
 #: src/analysis/tools.ts
 msgid "较早一半"
 msgstr "Older half"
@@ -17248,10 +17266,6 @@ msgstr "No announcements in this period"
 #: src/analysis/premarket-tools.ts
 msgid "这段时间没有重要提醒"
 msgstr "No key alerts in this period"
-
-#: src/analysis/regime-tools.ts
-msgid "这段时间的第"
-msgstr "Percentile"
 
 #: src/analysis/regime-tools.ts
 msgid "这段时间还没有阶段"
@@ -18165,8 +18179,8 @@ msgid "首封"
 msgstr "First seal"
 
 #: src/analysis/regime-tools.ts
-msgid "首板家数"
-msgstr "First-board stocks"
+msgid "首板"
+msgstr "First boards"
 
 #: src/time/zone.ts
 msgid "香港"
