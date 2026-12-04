@@ -94,7 +94,11 @@ export function BoardTile({
           ? t`返回为空`
           : status === 'error' && fetch.summary?.error
             ? t`报错：${renderProblem(fetch.summary.error, i18n)}`
-            : ''
+            : status === 'limit' && fetch.summary?.error
+              ? renderProblem(fetch.summary.error, i18n)
+              : ''
+  // 预期的限制（没有这一天，#2661）：选了往日的交易日时给一个回到最近交易日的按钮（清掉交易日，同组一起回去）。
+  const chosenDay = ctx.settings.tradeDate ? String(ctx.settings.tradeDate) : ''
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
   const inner = useMemo<PanelContext>(
     () => ({
@@ -225,7 +229,21 @@ export function BoardTile({
         </BoardCellContext>
       </div>
       {source && !empty && !pending ? <div className="kc-board-source">{source}</div> : null}
-      {empty ? (
+      {empty && status === 'limit' ? (
+        <div className="kc-board-idle is-limit" role="status">
+          <b>{chosenDay ? t`没有 ${chosenDay} 的数据` : t`没有这一天的数据`}</b>
+          <span className="kc-board-idle-reason">{reason}</span>
+          {chosenDay ? (
+            <button
+              type="button"
+              className="kc-board-idle-retry"
+              onClick={() => ctx.dispatch({ type: 'set', key: 'tradeDate', value: '' })}
+            >
+              {t`回到最近交易日`}
+            </button>
+          ) : null}
+        </div>
+      ) : empty ? (
         <div className="kc-board-idle" role="status">
           <b>{t`未接到数据`}</b>
           <span className="kc-board-idle-reason">{reason}</span>

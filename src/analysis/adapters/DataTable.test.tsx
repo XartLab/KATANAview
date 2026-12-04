@@ -93,3 +93,24 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     expect(html).toContain('换手')
   })
 })
+
+describe('联动组当前的那一行（#2661）', () => {
+  it('opened 认的行标为当前（is-opened），别的行不标；跟点过的选中样式分开', () => {
+    const two = [
+      { ...rows[0], name: '上证指数', symbol: '000001.XSHG' },
+      { ...rows[0], name: '创业板指', symbol: '399006.XSHE' },
+    ]
+    const html = render(
+      <DataTable
+        columns={columns}
+        sections={[{ key: 's', rows: two }]}
+        containerWidth={4000}
+        onRow={() => {}}
+        opened={(row) => row.symbol === '000001.XSHG'}
+      />,
+    )
+    expect(html.match(/is-opened/g)).toHaveLength(1)
+    expect(html.slice(html.indexOf('is-opened'))).toContain('上证指数')
+    expect(html.slice(html.indexOf('is-opened'), html.indexOf('创业板指'))).toContain('上证指数')
+  })
+})

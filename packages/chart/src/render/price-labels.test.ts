@@ -7,7 +7,7 @@ import { resolveInputs, studyDef } from '../studies/registry'
 import { periodProfiles } from '../studies/volume-profile'
 import { isTransparent } from './canvas'
 import type { Frame, PaneView } from './frame'
-import { placeValueLabels } from './price-labels'
+import { placeValueLabels, crosshairLabelBand } from './price-labels'
 
 const DAY = 86_400_000
 
@@ -99,5 +99,20 @@ describe('isTransparent', () => {
       expect([color, isTransparent(color)]).toEqual([color, true])
     for (const color of ['#ff0000', '#f00', 'rgba(0,0,0,0.5)', 'rgb(0,0,0)', '#112233ff', 'hsl(0 0% 0% / 0)'])
       expect([color, isTransparent(color)]).toEqual([color, false])
+  })
+})
+
+describe('十字线价格标签盖住的刻度段（#2661）', () => {
+  it('比标签上下各多半个刻度字高：离标签不到半个字高的刻度也不画', () => {
+    const band = crosshairLabelBand(100, 400)
+    expect(band.top).toBeLessThan(100 - 9)
+    expect(band.bottom).toBeGreaterThan(100 + 9)
+    // 刻度字中线离标签中线 16px（-0.10% 对 0.00% 的距离）也落在里面。
+    expect(band.top).toBeLessThanOrEqual(100 - 16)
+  })
+
+  it('贴着窗格上下边时不伸出窗格', () => {
+    expect(crosshairLabelBand(0, 400).top).toBe(0)
+    expect(crosshairLabelBand(400, 400).bottom).toBe(400)
   })
 })

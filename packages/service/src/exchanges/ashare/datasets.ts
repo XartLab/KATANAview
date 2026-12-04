@@ -24,7 +24,8 @@ export const LIVE_TTL = 60_000
 export const IDLE_TTL = 600_000
 
 /** 主要指数（腾讯写法的代码段见 symbols.ts）。 */
-const INDICES: readonly AshareSymbol[] = [
+/** 主要指数（cn.indices 的九只，次序就是表里的次序）；日序列存档也按它存这几只的分时（day-series.ts，#2661）。 */
+export const INDICES: readonly AshareSymbol[] = [
   { venue: 'XSHG', code: '000001' },
   { venue: 'XSHE', code: '399001' },
   { venue: 'XSHE', code: '399006' },

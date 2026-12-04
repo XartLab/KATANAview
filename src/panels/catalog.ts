@@ -883,6 +883,45 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
           }),
       ),
+      // 指数页（#2661）
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-index-day.title', message: '当日盘面' }),
+        'cn-index-day',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-index-day.reference',
+            message:
+              'KATANA 内置分析工具 · 选中那天的涨跌家数、成交额与涨停跌停，往日按存档回算（照 tick-stock-panel 看板日期切换）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-index-daily.title', message: '日 K' }),
+        'cn-index-daily',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-index-daily.reference',
+            message:
+              'KATANA 内置分析工具 · 联动品种的日 K，点一根换交易日（照 tick-stock-panel 指数页，数据来自腾讯 K 线）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-index-intraday.title', message: '分时（按日）' }),
+        'cn-index-intraday',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-index-intraday.reference',
+            message: 'KATANA 内置分析工具 · 联动品种在交易日那天的分时（照 tick-stock-panel 指数页，数据来自腾讯分时）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-index-compare.title', message: '分时对比' }),
+        'cn-index-compare',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-index-compare.reference',
+            message: 'KATANA 内置分析工具 · 四只指数在交易日那天的涨跌幅叠加与强弱（照复盘吧四分时，数据来自腾讯分时）',
+          }),
+      ),
     ],
   ),
   group(

@@ -105,6 +105,12 @@ function reasonText(error: unknown): Problem {
   }
   return msg`取数失败，服务没有说原因`
 }
+/** 预期的限制、不是出错的原因编号（线协议 REASON_CODES 里的几个，#2661）：上游与存档都没有这一天、不是交易日、数据还没出。 */
+const LIMIT_CODES: ReadonlySet<string> = new Set(['source_unsupported', 'non_trading_day', 'not_ready'])
+const isLimit = (error: unknown): boolean => {
+  const code = (error as { reason?: { code?: unknown } } | null)?.reason?.code
+  return typeof code === 'string' && LIMIT_CODES.has(code)
+}
 const noFeed = (symbol: string) => unavailable(msg`没有连接提供 ${symbol} 的行情`)
 
 const numbers = (value: unknown): number[] =>
@@ -535,11 +541,11 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
           })
           .catch((error: unknown) => {
             const reason = reasonText(error)
-            // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
+            // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」；预期的限制（没有这一天）另记，看板画中性空态。
             done(
               last
                 ? { rows: last.result.rows.length, error: reason, asOf: last.result.asOf }
-                : { rows: 0, error: reason },
+                : { rows: 0, error: reason, limited: isLimit(error) },
             )
             if (controller.signal.aborted) return
             const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`

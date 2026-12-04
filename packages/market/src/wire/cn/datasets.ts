@@ -9,7 +9,7 @@ import { CN_LIMIT_UP_REASONS, CN_POOLS } from './pools.ts'
 import { CN_THEME_MATRIX, CN_THEMES } from './themes.ts'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from './flows.ts'
 import { CN_HOT_STOCKS, CN_NEWS } from './attention.ts'
-import { CN_INTRADAY } from './intraday.ts'
+import { CN_DAILY_BARS, CN_INTRADAY } from './intraday.ts'
 import { CN_PREMARKET_DATASETS } from './premarket.ts'
 import { CN_HISTORY_DATASETS } from './history.ts'
 
@@ -35,6 +35,8 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   CN_NEWS,
   ...CN_PREMARKET_DATASETS,
   ...CN_HISTORY_DATASETS,
+  // 日 K（#2661）：追加在末尾。
+  CN_DAILY_BARS,
 ]
 
 /** A 股数据集里的钟点（首封、回封、快讯、报价时刻）是哪个时区的墙上时间：交易所所在的上海，北京时间。 */

@@ -889,6 +889,23 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`场内 ETF 行情与场外基金的盘中估值`,
     () => [tile('etf', [0, 0, 24, 24], ['cn-etf'], 'lead'), tile('funds', [24, 0, 16, 24], ['cn-fund-estimate'])],
   ),
+  // ---- 指数（#2661，对齐 tick-stock-panel 指数页 D17 与复盘吧分时 Z12）----
+  // TSP 的指数页是左边核心指数、中间日 K、右边那天的分时（frontend/src/pages/Indices.tsx，51f0929）；我们照这个阅读顺序摆：
+  // 左列指数表与那天的盘面读数（往日按存档回算的「当日盘面」在前，只有当天与存过的日子才有的「涨跌分布（按日）」叠在后面），头条带日 K 与分时（同 y 同 h），下面一整条是几只指数那天的涨跌幅对比。格子之间靠联动组的品种与交易日串起来。
+  // 列宽在 1600 宽下估的：指数表四列要 10 列（400px），分时 12 列（480px）放得下一天 242 点，没有逐格实测。
+  builtIn(
+    'cn-index',
+    'after',
+    () => t`指数`,
+    () => t`核心指数表、日 K、点日 K 某天看那天的分时与几只指数的强弱对比，旁边是那天的涨跌家数与成交额`,
+    () => [
+      tile('list', [0, 0, 10, 11], ['cn-indices']),
+      tile('daily', [10, 0, 18, 14], ['cn-index-daily'], 'lead'),
+      tile('minute', [28, 0, 12, 14], ['cn-index-intraday'], 'lead'),
+      tile('day', [0, 11, 10, 13], ['cn-index-day', 'cn-breadth-day']),
+      tile('compare', [10, 14, 30, 10], ['cn-index-compare', 'cn-intraday']),
+    ],
+  ),
 ]
 
 /**

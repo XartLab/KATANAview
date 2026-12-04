@@ -16,8 +16,8 @@ const reasonOf = (promise: Promise<unknown>) =>
   )
 
 describe('模拟分时（#2204）', () => {
-  it('能力声明一项，编号与真实源一样', () => {
-    expect(simCnIntradaySpecs().map((spec) => spec.id)).toEqual([CN_INTRADAY.id])
+  it('能力声明两项（分时与日 K），编号与真实源一样', () => {
+    expect(simCnIntradaySpecs().map((spec) => spec.id)).toEqual([CN_INTRADAY.id, 'cn.dailyBars'])
   })
 
   it('不写品种是五个指数，每个 242 个整分钟（09:30–11:30、13:00–15:00 含两头），列和标准定义一一对上，同一时刻取两次相等', async () => {
@@ -81,5 +81,51 @@ describe('模拟分时（#2204）', () => {
     expect(snapshot.rows.some((row) => row.symbol === '605990.XSHG')).toBe(true)
     expect(await reasonOf(querySimCnIntraday(clock, 'cn.intraday', { symbol: '600519.XSHG' }))).toBe('not_found')
     expect(await reasonOf(querySimCnIntraday(clock, 'cn.intraday', { symbol: 'x' }))).toBe('invalid_request')
+  })
+})
+
+describe('模拟分时按日取与模拟日 K（#2661）', () => {
+  // 2026-10-22 周四收盘后。
+  const clock = { now: () => Date.parse('2026-10-22T08:00:00Z') }
+
+  it('写了日子取那一天；只给最近 5 个交易日，更早的写不在里面', async () => {
+    const table = await querySimCnIntraday(clock, CN_INTRADAY.id, { symbol: '000001.XSHG', date: '2026-10-20' })
+    expect(new Set(table.rows.map((row) => new Date(row.time as number).toISOString().slice(0, 10)))).toEqual(
+      new Set(['2026-10-20']),
+    )
+    expect(table.rows).toHaveLength(242)
+    await expect(querySimCnIntraday(clock, CN_INTRADAY.id, { date: '2026-09-30' })).rejects.toThrow('不在里面')
+  })
+
+  it('每分钟成交额加起来是收盘累计额；均价在最高最低之间', async () => {
+    const { rows } = await querySimCnIntraday(clock, CN_INTRADAY.id, { symbol: '000001.XSHG' })
+    const prices = rows.map((row) => row.price as number)
+    const last = rows.at(-1)!
+    expect(rows.slice(1).reduce((sum, row) => sum + (row.amount as number), rows[0]!.amount as number)).toBeGreaterThan(
+      (last.cumAmount as number) * 0.99,
+    )
+    expect(last.avgPrice as number).toBeGreaterThanOrEqual(Math.min(...prices))
+    expect(last.avgPrice as number).toBeLessThanOrEqual(Math.max(...prices))
+    expect(last.prevClose).toBeGreaterThan(0)
+  })
+
+  it('日 K 某天的收盘与涨跌幅就是那天分时的最后一点', async () => {
+    const daily = await querySimCnIntraday(clock, 'cn.dailyBars', { symbol: '000001.XSHG' })
+    expect(daily.rows).toHaveLength(120)
+    const day = daily.rows.find((row) => row.date === '2026-10-20')!
+    const minute = await querySimCnIntraday(clock, CN_INTRADAY.id, { symbol: '000001.XSHG', date: '2026-10-20' })
+    expect(day.close).toBe(minute.rows.at(-1)!.price)
+    expect(day.changePercent).toBe(minute.rows.at(-1)!.changePercent)
+    // 点位连乘走：那天的昨收就是前一个交易日日 K 的收盘（不是每天都回到基准点位）。
+    const before = daily.rows.find((row) => row.date === '2026-10-19')!
+    expect(minute.rows.at(-1)!.prevClose).toBe(before.close)
+    expect(new Set(daily.rows.map((row) => row.close)).size).toBeGreaterThan(100)
+    const ranged = await querySimCnIntraday(clock, 'cn.dailyBars', {
+      symbol: '000001.XSHG',
+      start: '2026-10-19',
+      end: '2026-10-21',
+    })
+    expect(ranged.rows.map((row) => row.date)).toEqual(['2026-10-19', '2026-10-20', '2026-10-21'])
+    await expect(querySimCnIntraday(clock, 'cn.dailyBars', { symbol: '600519.XSHG' })).rejects.toThrow('模拟指数')
   })
 })

@@ -62,6 +62,8 @@ export const DATASET_TRUST = {
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  // 指数页（#2661）：日 K 是上游给的开高低收与成交量，同别的行情表。
+  'cn.dailyBars': { trust: 'platform', name: msg`日 K` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

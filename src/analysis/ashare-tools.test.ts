@@ -70,6 +70,10 @@ describe('A 股的内置工具', () => {
       'cn-new-high',
       'cn-sina-boards',
       'cn-board-members',
+      'cn-index-day',
+      'cn-index-daily',
+      'cn-index-intraday',
+      'cn-index-compare',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)

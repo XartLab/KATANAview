@@ -31,8 +31,21 @@ export type BarsOptions = {
   idleMs?: number
 }
 
+/**
+ * 一次取 K 线实际用了哪家（#2661 审查）：北交所只有东方财富（是主源，不算备源）；沪深先腾讯，腾讯失败才用东方财富补，那时 fallback 写为什么换、口径差在哪。
+ * 数据集（cn.dailyBars）据此写表的 source，不把备源藏成主源。
+ */
+export type SourcedBars = {
+  bars: Bar[]
+  provider: 'tencent' | 'eastmoney'
+  /** 用了备源时写换源的原因与口径差别；用主源是 null。 */
+  fallback: string | null
+}
+
 export type AshareBars = {
   getBars(request: BarsRequest): Promise<Bar[]>
+  /** 同 getBars，另带实际来源。 */
+  getBarsSourced(request: BarsRequest): Promise<SourcedBars>
   subscribeBars(
     request: { symbol: string; interval: string },
     onBar: (bar: Bar) => void,
@@ -110,24 +123,36 @@ export function createBars(options: BarsOptions): AshareBars {
     return eastmoney.klines(symbol, period, begin, end, Math.min(request.limit + pad, EASTMONEY_MAX), request.signal)
   }
 
-  async function getBars(request: BarsRequest): Promise<Bar[]> {
+  async function getBarsSourced(request: BarsRequest): Promise<SourcedBars> {
     const symbol = parseRef(request.symbol)
     if (!symbol) throw new Error(`不是 A 股的品种：${request.symbol}`)
     const period = periodOf(request.interval)
     if (!period) throw new Error(`A 股公开数据不提供这个周期：${request.interval}`)
-    if (symbol.venue === 'BJSE') return clip(await fromEastmoney(symbol, period, request), request)
+    if (symbol.venue === 'BJSE')
+      return {
+        bars: clip(await fromEastmoney(symbol, period, request), request),
+        provider: 'eastmoney',
+        fallback: null,
+      }
     try {
-      return clip(await fromTencent(symbol, period, request), request)
+      return { bars: clip(await fromTencent(symbol, period, request), request), provider: 'tencent', fallback: null }
     } catch (first) {
       if (request.signal.aborted || !(first instanceof UpstreamError)) throw first
       try {
-        return clip(await fromEastmoney(symbol, period, request), request)
+        return {
+          bars: clip(await fromEastmoney(symbol, period, request), request),
+          provider: 'eastmoney',
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 备源的口径说明，同失败原因直接给人看，不进界面的翻译
+          fallback: `腾讯 K 线没取到（${message(first)}），用东方财富补：同样不复权，量已统一成股`,
+        }
       } catch (second) {
         if (request.signal.aborted) throw second
         throw new UpstreamError(`${message(first)}；备源也没取到：${message(second)}`)
       }
     }
   }
+
+  const getBars = async (request: BarsRequest): Promise<Bar[]> => (await getBarsSourced(request)).bars
 
   function subscribeBars(
     request: { symbol: string; interval: string },
@@ -167,5 +192,5 @@ export function createBars(options: BarsOptions): AshareBars {
     }
   }
 
-  return { getBars, subscribeBars }
+  return { getBars, getBarsSourced, subscribeBars }
 }

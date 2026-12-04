@@ -164,3 +164,37 @@ describe('日序列存档', () => {
     expect(shse.rows).toEqual([])
   })
 })
+
+describe('分时：上游自己留几天（#2661）', () => {
+  it('往日的先读存档；没有就问上游（带着日子），问到了顺手存下，下一次不再问', async () => {
+    const run = setup(`${THU}T10:00:00`)
+    run.state.asOfOverride = at('2026-10-20T15:00:00')
+    const first = await run.source.query!('cn.intraday', { symbol: '000001.XSHG', date: '2026-10-20' }, signal)
+    expect(first.rows).toHaveLength(1)
+    expect(run.calls).toEqual(['cn.intraday:{"symbol":"000001.XSHG","date":"2026-10-20"}'])
+    expect(await run.store.get('2026-10-20', 'cn.intraday.000001.XSHG')).not.toBeNull()
+    await run.source.query!('cn.intraday', { symbol: '000001.XSHG', date: '2026-10-20' }, signal)
+    expect(run.calls).toHaveLength(1)
+  })
+
+  it('存档没有、上游也取不到：原因写两边，不说「上游只给当天的」', async () => {
+    const run = setup(`${THU}T10:00:00`)
+    run.state.fail = true
+    const query = run.source.query!('cn.intraday', { symbol: '000001.XSHG', date: '2026-09-01' }, signal)
+    await expect(query).rejects.toThrow('2026-09-01 没有存档，上游也取不到：上游不通')
+    await expect(
+      run.source.query!('cn.intraday', { symbol: '000001.XSHG', date: '2026-09-01' }, signal),
+    ).rejects.not.toThrow('上游只给当天的')
+  })
+
+  it('不是主要指数的品种不存，照旧直接问上游；今天的带着日子往下传', async () => {
+    const run = setup(`${THU}T10:00:00`)
+    await run.source.query!('cn.intraday', { symbol: '600519.XSHG', date: '2026-10-20' }, signal)
+    await run.source.query!('cn.intraday', { date: THU }, signal)
+    expect(run.calls).toEqual([
+      'cn.intraday:{"symbol":"600519.XSHG","date":"2026-10-20"}',
+      `cn.intraday:{"date":"${THU}"}`,
+    ])
+    expect(await run.store.get('2026-10-20', 'cn.intraday.600519.XSHG')).toBeNull()
+  })
+})

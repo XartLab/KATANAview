@@ -27,7 +27,15 @@ describe('createFetchRegistry', () => {
   it('summary 汇总取数状况：在取、最早开始的时刻、取完过几个数据集、行数、没取到行时的出错原因、各数据集的 asOf', () => {
     let clock = 1000
     const registry = createFetchRegistry(() => clock)
-    expect(registry.summary()).toEqual({ fetching: false, since: null, settled: 0, rows: 0, error: null, asOf: {} })
+    expect(registry.summary()).toEqual({
+      fetching: false,
+      since: null,
+      settled: 0,
+      rows: 0,
+      error: null,
+      limited: false,
+      asOf: {},
+    })
     const limitUp = {}
     const doneA = registry.begin({ name: '涨停池', source: null }, { key: limitUp, dataset: 'cn.limitUp' })
     clock = 2000
@@ -43,6 +51,7 @@ describe('createFetchRegistry', () => {
       settled: 2,
       rows: 0,
       error: reason,
+      limited: false,
       asOf: { 'cn.limitUp': 5000 },
     })
     // 同一个查询再取一次：只记最后一次，不叠加。
@@ -69,5 +78,19 @@ describe('createFetchRegistry', () => {
     const registry = createFetchRegistry()
     registry.begin({ name: 'x', source: null })()
     expect(registry.summary()).toMatchObject({ fetching: false, settled: 0 })
+  })
+})
+
+describe('预期的限制（#2661）', () => {
+  it('没取到行的那个查询的错是限制：summary.limited 为真；换成普通的错就不是', () => {
+    const registry = createFetchRegistry(() => 0)
+    const key = {}
+    registry.begin(
+      { name: '分时', source: null },
+      { key, dataset: 'cn.intraday' },
+    )({ rows: 0, error: { id: 'x' }, limited: true })
+    expect(registry.summary()).toMatchObject({ settled: 1, rows: 0, limited: true })
+    registry.begin({ name: '分时', source: null }, { key, dataset: 'cn.intraday' })({ rows: 0, error: { id: 'y' } })
+    expect(registry.summary().limited).toBe(false)
   })
 })

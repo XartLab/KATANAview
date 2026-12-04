@@ -129,6 +129,39 @@ export function axisLabel(
   paintLabel(ctx, frame, placeLabels([{ y, lines }], frame.layout.paneHeight)[0], { y, lines, background, color }, side)
 }
 
+/** 刻度字的半高（CSS 像素）：刻度字按中线摆，跟标签离这么近就会被压住一半；取 11px 字的一半多一点。 */
+const TICK_HALF = 7
+
+/**
+ * 十字线的价格标签要盖住的那一段价格轴（窗格内的 y，上下各多出半个刻度字高）：只盖到标签本身时，离它不到半个字高的刻度字会露出一半、
+ * 跟标签的字叠在一起（#2661 截图：-0.10% 的标签压住 0.00% 的刻度）。照 TradingView：十字线标签出现时，它所在的那段刻度不画。
+ */
+export function crosshairLabelBand(y: number, paneHeight: number): { top: number; bottom: number } {
+  const height = labelHeight([''])
+  const top = placeLabels([{ y, lines: [''] }], paneHeight)[0]
+  return { top: Math.max(0, top - TICK_HALF), bottom: Math.min(paneHeight, top + height + TICK_HALF) }
+}
+
+/** 十字线的价格标签：先用轴的底色盖掉它所在的那一段刻度（crosshairLabelBand），再画标签。 */
+export function crosshairAxisLabel(
+  ctx: Ctx,
+  frame: Frame,
+  y: number,
+  text: string,
+  background: string,
+  color: string,
+  side: 'right' | 'left' = 'right',
+) {
+  const { layout, options } = frame
+  const { dpr } = layout
+  const band = crosshairLabelBand(y, layout.paneHeight)
+  const from = side === 'right' ? px(layout.paneWidth, dpr) + 1 : -px(layout.leftWidth, dpr)
+  const width = side === 'right' ? px(layout.axisWidth, dpr) : px(layout.leftWidth, dpr) - 1
+  ctx.fillStyle = options.colors.axisBackground ?? options.colors.background
+  ctx.fillRect(from, px(band.top, dpr), width, px(band.bottom - band.top, dpr))
+  axisLabel(ctx, frame, y, [text], background, color, side)
+}
+
 /** 指标标签上写的名字：指标的短名；一个指标有几条线时后面跟这条线的名字（「MACD 柱」），免得几块标签写一样的字；线名就是短名（MACD 的 MACD 线）时不重复写。 */
 export const studyLabelName = (study: { name: string; output: StudyOutput }, plot: Plot) =>
   study.output.plots.length > 1 && plot.title !== study.name ? `${study.name} ${plot.title}` : study.name

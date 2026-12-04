@@ -907,6 +907,8 @@ const cnIndices = (): AnalysisDefinition => ({
       id: 'root',
       component: 'Table',
       link: 'symbol',
+      // 联动组当前的指数那一行标一道强调色（#2661）：跟点过、键盘停着的行分开。
+      current: { '@path': '/symbol' },
       rows: query('cn.indices'),
       columns: [
         { key: 'name', label: t`指数`, format: 'text', map: indexNames() },
@@ -1731,7 +1733,8 @@ const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinit
 const cnPopularity = (): AnalysisDefinition => hotList(t`人气榜`, 'popularity')
 const cnSoaring = (): AnalysisDefinition => hotList(t`飙升榜`, 'soaring')
 
-const intraday = query('cn.intraday')
+// 跟联动组的交易日走（#2661）：没选是最近一个交易日（跟原来一样），选了是那一天（上游给最近 5 个交易日，更早的读本机存档）。
+const intraday = query('cn.intraday', DATE)
 /** 分时里的一个指数：品种编号里的点换成下划线当列名（pivot 出的列名，点在表达式里会被当成取属性）。 */
 const INTRADAY_LINES = [
   { key: '000001_XSHG', label: () => t`上证` },
@@ -1914,6 +1917,206 @@ function breadthByDay(): AnalysisDefinition {
   }
 }
 
+// ---- 指数页（#2661）：对齐 tick-stock-panel 的指数页（D17）与复盘吧的分时（Z12）----
+// 三个工具与「A 股指数」（cn-indices）放进看板模板「指数」（board.ts）：指数表点一行换品种，日 K 点一根换交易日，分时与对比跟着换到那只、那天。
+
+const SYMBOL = { '@path': '/symbol' }
+
+/** 日 K：联动品种在起止日期里的日 K（不选是最近 120 根），点一根把那天写进交易日。 */
+const cnIndexDaily = (): AnalysisDefinition => ({
+  title: t`日 K`,
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['chart', 'note'] },
+    {
+      id: 'chart',
+      component: 'Candles',
+      // 起止日期画在件里（#2661 第二轮）：没选时框里写实际画的范围，不空着显示「年-月-日」。
+      value: { '@path': '/params/range' },
+      rows: query('cn.dailyBars', {
+        symbol: SYMBOL,
+        start: { '@path': '/params/range/start' },
+        end: { '@path': '/params/range/end' },
+      }),
+      selected: { '@path': '/tradeDate' },
+      symbol: SYMBOL,
+    },
+    {
+      id: 'note',
+      component: 'Text',
+      variant: 'note',
+      text: t`不选起止日期是最近 120 个交易日，一次最多 500 根；不复权。点一根 K 线（或 ← → 逐日移）把那一天写进联动组的交易日，同组的分时、对比与当日读数一起换。日 K 来自腾讯的公开网页接口（失败用东方财富补），不是官方 API。`,
+    },
+  ],
+})
+
+/** 分时（按日）：联动品种在交易日那天的分时，昨收为基准，带均价线与每分钟成交额。 */
+const cnIndexIntraday = (): AnalysisDefinition => ({
+  title: t`分时`,
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['chart', 'note'] },
+    {
+      id: 'chart',
+      component: 'Intraday',
+      rows: query('cn.intraday', { symbol: SYMBOL, ...DATE }),
+      symbol: SYMBOL,
+      date: { '@path': '/tradeDate' },
+      names: indexNames(),
+    },
+    {
+      id: 'note',
+      component: 'Text',
+      variant: 'note',
+      text: t`跟联动组的品种与交易日走，没选交易日是最近一个。上游只给最近 5 个交易日的分钟线；更早的读本机存档（九只主要指数每个交易日收盘后存），没存过的日子写原因，不补、不插值。均价按成交额加权，单位是点位，不是行情软件指数分时里的那条黄线。`,
+    },
+  ],
+})
+
+/** 分时对比（按日）：四只指数那一天的涨跌幅叠在一张图，右边按强弱排。 */
+const cnIndexCompare = (): AnalysisDefinition => ({
+  title: t`分时对比`,
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['chart', 'note'] },
+    {
+      id: 'chart',
+      component: 'Intraday',
+      compare: true,
+      rows: {
+        '@call': 'transform',
+        args: { input: query('cn.intraday', DATE), steps: [{ filter: "datum.symbol !== '399106.XSHE'" }] },
+      },
+      symbol: SYMBOL,
+      date: { '@path': '/tradeDate' },
+      names: indexNames(),
+    },
+    {
+      id: 'note',
+      component: 'Text',
+      variant: 'note',
+      text: t`上证、深成、创业板、科创 50 在交易日那天的涨跌幅（各自以昨收为 0）叠在一张图，右边按指针下那一分钟（移开是收盘）从强到弱排，联动组选中的那只加粗。`,
+    },
+  ],
+})
+
+/**
+ * 当日盘面（#2661 第二轮）：选中的那一天（不选是最近一个已收盘的交易日）的涨跌家数、成交额、涨停跌停炸板、封板率、最高板，
+ * 下面是到那天为止 20 个交易日的涨停跌停柱。数来自情绪走势（cn.sentimentHistory）：涨停四池按日存档，没有四池存档的日子由全市场日线
+ * 按涨跌停规则推算，往日也算得出来；上涨下跌家数与成交额只有存过涨跌分布的日子有，没有的写「—」并在下面写缺什么。
+ * 原来这一格放「涨跌分布（按日）」，它只有当天和存过的日子，往日一选就整格报错（用户 2026-12-05 看截图指出）。20 天：一格 10 列宽放得下 20 根柱，
+ * 是看得出这一天在最近一个月里高还是低的最短窗（待定，没有实测）。
+ */
+const DAY_TREND = 20
+function cnIndexDay(): AnalysisDefinition {
+  const days = query('cn.sentimentHistory', { ...DATE, days: DAY_TREND })
+  // 那一天：表里最后一行（终点就是选中的那天）。
+  const day = {
+    '@call': 'transform',
+    args: {
+      input: days,
+      steps: [
+        { window: [{ op: 'row_number', as: 'rank' }], sort: [{ field: 'date', order: 'descending' }] },
+        { filter: 'datum.rank === 1' },
+      ],
+    },
+  }
+  const readout = (id: string, label: string, column: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    component: 'Readout',
+    label,
+    value: field(day, column),
+    format: 'number',
+    digits: 0,
+    signed: false,
+    ...extra,
+  })
+  return {
+    title: t`当日盘面`,
+    components: [
+      {
+        id: 'root',
+        component: 'Column',
+        gap: 'tight',
+        children: ['when', 'breadth', 'grid', 'trend', 'missing', 'note'],
+      },
+      // 是哪一天：用正文写，不用 Headline（「紧凑一列 + 结论句」在看板里会把说明当副标题露出来，analysis.css 的 headline 规则）。
+      { id: 'when', component: 'Text', variant: 'body', text: field(day, 'date') },
+      {
+        id: 'breadth',
+        component: 'SegmentBar',
+        label: t`上涨 · 平盘 · 下跌`,
+        rows: day,
+        segments: [
+          { label: t`上涨`, field: 'rising', tone: 'up' },
+          { label: t`平盘`, field: 'unchanged', tone: 'neutral' },
+          { label: t`下跌`, field: 'falling', tone: 'down' },
+        ],
+      },
+      {
+        id: 'grid',
+        component: 'Grid',
+        min: 120,
+        gap: 'space-2',
+        children: ['amount', 'up', 'down', 'broken', 'seal', 'streak'],
+      },
+      readout('amount', t`两市成交额`, 'amount', { format: 'cnAmount' }),
+      readout('up', t`涨停`, 'limitUp'),
+      readout('down', t`跌停`, 'limitDown'),
+      readout('broken', t`炸板`, 'broken'),
+      readout('seal', t`封板率`, 'sealRate', { format: 'percent', digits: 1 }),
+      readout('streak', t`最高板`, 'maxStreak'),
+      {
+        id: 'trend',
+        component: 'Series',
+        label: t`到这天为止 ${DAY_TREND} 个交易日的涨停 · 跌停`,
+        rows: days,
+        xField: 'date',
+        series: [
+          { field: 'limitUp', label: t`涨停`, kind: 'bar' },
+          { field: 'limitDown', label: t`跌停`, kind: 'bar' },
+        ],
+        // 家数是整数：auto 在一百万以下按价的写法，整数不带小数（number、compact 会写成 58.00）。
+        format: 'auto',
+      },
+      // 那天缺哪一块（存档里没有），写在正文里，不收进信息按钮。
+      { id: 'missing', component: 'Text', variant: 'body', text: field(day, 'missing') },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`跟联动组的交易日走，不选是最近一个已收盘的交易日。涨停、跌停、炸板、封板率、最高板来自本机按日存的涨停池；没有涨停池存档的日子由全市场日线按涨跌停规则推算。上涨下跌家数与成交额只有本机存过涨跌分布的日子有，没有的写「—」，不补、不插值。`,
+      },
+    ],
+  }
+}
+
+/** 指数页的三个工具（#2661），按看板里的次序。指数表就是「A 股指数」（cn-indices），不另做一份。 */
+const indexPageTools = (): BuiltInTool[] => [
+  tool(
+    'cn-index-day',
+    () => t`当日盘面`,
+    () =>
+      t`选中那天的涨跌家数、成交额、涨停跌停炸板、封板率与最高板，加到那天为止 20 个交易日的涨停跌停；往日按存档回算`,
+    cnIndexDay,
+  ),
+  tool(
+    'cn-index-daily',
+    () => t`日 K`,
+    () => t`联动品种在起止日期里的日 K，点一根（或 ← →）把那天写进交易日`,
+    cnIndexDaily,
+  ),
+  tool(
+    'cn-index-intraday',
+    () => t`分时（按日）`,
+    () => t`联动品种在交易日那天的分时：昨收为基准，均价线，每分钟成交额；拿不到的日子写原因`,
+    cnIndexIntraday,
+  ),
+  tool(
+    'cn-index-compare',
+    () => t`分时对比`,
+    () => t`四只指数在交易日那天的涨跌幅叠在一张图，右边按强弱排`,
+    cnIndexCompare,
+  ),
+]
+
 /** A 股的内置工具，按目录里「A 股」一组的次序。 */
 export const ashareTools: readonly BuiltInTool[] = [
   tool(
@@ -2058,7 +2261,7 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-intraday',
     () => t`分时`,
-    () => t`上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻`,
+    () => t`上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额对前一天同一时刻；跟交易日走`,
     cnIntraday,
     { intent: 'change' },
   ),
@@ -2259,6 +2462,8 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`联动组当前（新浪）板块里的票与最新涨停标记`,
     cnBoardMembers,
   ),
+  // 指数页（#2661）
+  ...indexPageTools(),
 ]
 
 /**
