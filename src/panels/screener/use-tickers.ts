@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
+import { useReplay } from '../../connections/data-sources'
+import { replayFollows } from '../../connections/replay'
 import { datasetProvider, type DatasetChoices } from '../../connections/sources'
 import { SCREENER_DATASET } from './screener-model'
 
 // 筛选器取数：按「数据集来源」的选择找提供 crypto.tickers 的连接（#450），打开时取一次，之后按自动刷新的间隔再取；
-// 连接、来源、间隔变了重来。取不到时留着上一张表（标明是旧的）并写原因，不清空成 0（决策记录 0005）。
+// 连接、来源、间隔、全部图表的回放（开始、换一段、退出）变了重来：取表的方法跟着回放换，退出回放后不再拿已结束那一段的去取（PR #2642 评审）。取不到时留着上一张表（标明是旧的）并写原因，不清空成 0（决策记录 0005）。
 
 export type TickersState = {
   /** 提供它的连接（service:<id>）；没有连接提供是 null。 */
@@ -31,6 +33,8 @@ export function useTickers(
   revision: unknown,
 ): TickersState {
   const source = datasetProvider(SCREENER_DATASET, connections, choices)?.source ?? null
+  const replay = useReplay()
+  const replaySession = replayFollows(replay) ? replay.session : null
   const [state, setState] = useState<TickersState>({ source, table: null, error: null, loading: source !== null })
   // 来源换了：旧表不是这个来源的，丢掉（渲染时调整，不在 effect 里）。
   if (state.source !== source) setState({ source, table: null, error: null, loading: source !== null })
@@ -57,7 +61,7 @@ export function useTickers(
       controller.abort()
       clearInterval(timer)
     }
-  }, [connections, choices, refreshMs, revision])
+  }, [connections, choices, refreshMs, revision, replaySession])
 
   return state
 }

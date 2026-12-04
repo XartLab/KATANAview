@@ -11,6 +11,7 @@ import {
   WireError,
   clientFrameSchema,
   hasCapability,
+  replaysDatasets,
   isOpName,
   opAllows,
   servesAdjusted,
@@ -704,6 +705,9 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       if (params.replay !== undefined) {
         if (!hasCapability(info, 'replay'))
           throw new WireError('unsupported', `数据源 ${textOf(info.name)} 不能回放`, info.capabilities.replay?.reason)
+        // 行情能回放不等于表能回放：没声明的拒掉，不让回放对象上缺 query 落成「数据源没有 query」（PR #2642 评审）。
+        if (opName === 'query.get' && !replaysDatasets(info))
+          throw new WireError('unsupported', `数据源 ${textOf(info.name)} 回放里没有数据集`)
         const session = options.replays.clockFor(params.replay)
         if (!session) throw new WireError('not_found', `没有这一段回放：${params.replay}（先发 replay.set）`)
         clock = session

@@ -586,6 +586,23 @@ describe('回放', () => {
     await expect(ask()).rejects.toMatchObject({ code: 'not_found' })
   })
 
+  it('取表：声明了回放里出表的按回放时刻取；只有行情能回放的（币安、OKX）拒绝（unsupported），不落成「数据源没有 query」', async () => {
+    const replayed = createHarness({ replayDatasets: true })
+    expect(await setReplay(replayed.transport.link, params())).toBe(true)
+    const at = { now: () => START - 3_600_000, every: () => () => {} }
+    const got = await replayed.remote({ replay: 1 }).query!('sim.movers', {}, signal())
+    expect(got.rows).toEqual((await replayed.directAt(at).query!('sim.movers', {}, signal())).rows)
+
+    const barsOnly = createHarness()
+    expect(await setReplay(barsOnly.transport.link, params())).toBe(true)
+    await expect(barsOnly.remote({ replay: 1 }).query!('sim.movers', {}, signal())).rejects.toMatchObject({
+      code: 'unsupported',
+      message: expect.stringContaining('回放里没有数据集'),
+    })
+    // 不带 replay 的照常取实时的表。
+    expect((await barsOnly.remote().query!('sim.movers', {}, signal())).rows.length).toBeGreaterThan(0)
+  })
+
   it('没同步过的回放段、没有回放能力的源：带 replay 的请求被拒绝', async () => {
     const h = createHarness()
     await expect(

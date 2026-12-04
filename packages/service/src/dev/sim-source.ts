@@ -74,6 +74,8 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
   // 复权（#460）：模拟深主板有一次除权除息（@katanaview/market/sim），因子跟着模拟市场走；别的品种因子是空表，复权了也不变。
   for (const id of CAPABILITY_IDS)
     capabilities[id] = id === 'bars' ? { ok: true, intervals: 'all', adjust: true } : { ok: true }
+  // 模拟行情没有单独的回放对象：回放时按这一段回放的时钟打开同一个数据源，表也按回放时刻出（池子只出已经发生的行）。
+  capabilities.query = { ok: true, replay: true }
   if (barsOnly)
     for (const id of BARS_ONLY_MISSING)
       capabilities[id] = {

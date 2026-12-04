@@ -16,11 +16,13 @@ const spec = (provider: string) =>
     origin: { provider, official: false, note: '' },
   })
 
-function info(id: string, bars: boolean): SourceInfo {
+/** replayDatasets：query 能力上声明回放里也按回放时刻出表（模拟行情那样）；不写是币安、OKX 那样只有行情能回放。 */
+function info(id: string, bars: boolean, replayDatasets = false): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const capability of CAPABILITY_IDS)
     capabilities[capability] =
       bars || capability === 'query' ? { ok: true } : { ok: false, reason: { code: 'source_unsupported', text: '-' } }
+  if (replayDatasets) capabilities.query = { ok: true, replay: true }
   return {
     id,
     venues: ['XSHG', 'XSHE', 'BJSE'],
@@ -105,7 +107,7 @@ describe('数据集跟时间光标走（产品盘点「时间光标」）', () =
   })
 
   it('全部图表的回放开着、来源能回放：按回放时刻取（带这一段回放的编号，不是实时那一份）', () => {
-    serviceSources.set([info('ashare', true)])
+    serviceSources.set([info('ashare', true, true)])
     replay('all')
     const provider = datasetProvider('cn.indices', ['service:ashare'])
     expect(provider?.clock).toBe('replay')
@@ -114,7 +116,7 @@ describe('数据集跟时间光标走（产品盘点「时间光标」）', () =
   })
 
   it('单图回放只管那张图：表照旧是实时的', () => {
-    serviceSources.set([info('ashare', true)])
+    serviceSources.set([info('ashare', true, true)])
     replay('single')
     expect(datasetProvider('cn.indices', ['service:ashare'])?.clock).toBe('live')
   })
@@ -125,5 +127,15 @@ describe('数据集跟时间光标走（产品盘点「时间光标」）', () =
     const provider = datasetProvider('cn.indices', openSourceIds([]))
     expect(provider?.clock).toBe('liveDuringReplay')
     expect(serviceSources.replayQuery('service:my-indices', 7)).toBeNull()
+  })
+
+  it('行情能回放、数据集不能回放（币安、OKX 的回放里没有 query）：不给回放的取表方法，照实标出来', () => {
+    serviceSources.set([info('ashare', true)])
+    replay('all')
+    expect(serviceSources.canReplay('service:ashare')).toBe(true)
+    expect(serviceSources.replayQuery('service:ashare', 7)).toBeNull()
+    const provider = datasetProvider('cn.indices', ['service:ashare'])
+    expect(provider?.clock).toBe('liveDuringReplay')
+    expect(provider?.query).toBe(serviceSources.query('service:ashare'))
   })
 })
