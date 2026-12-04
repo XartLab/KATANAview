@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Instrument } from './instruments'
-import { boardOf, flagsOf, isTradingDay, rulesFor, type DeviationRule } from './rules'
+import { boardOf, flagsOf, isTradingDay, limitPrices, rulesFor, type DeviationRule } from './rules'
 
 // A 股偏离异动（#2659，TSP 对齐表 A04）：按交易所异常波动的偏离值口径，算每只股票 3 / 10 / 30 日的累计偏离值、到阈值的接近度，
 // 以及「明天涨跌多少会触发」。纯函数，不碰网络与文件；本机服务拿全市场日线存档调它，模拟源拿合成的日线调它，两边是同一套算法。
@@ -19,7 +19,7 @@ export const DEVIATION_WATCH = 0.5
 export type DeviationStatus = 'triggered' | 'edge' | 'watch' | 'calm' | 'na'
 /** 一个窗口算不出来的原因（只写最先碰到的那个）。 */
 export type DeviationReason = 'suspended' | 'newListing' | 'stLegacy' | 'noBenchmark' | 'archiveGap' | 'short'
-/** 明天能不能触发：certain 跌停（涨停）也触发、possible 涨跌停以内可以、impossible 超过涨跌停。 */
+/** 明天能不能触发：certain 跌停（涨停）也触发、possible 涨跌停以内可以、impossible 超过涨跌停（都按取整后的涨跌停价算）。 */
 export type DeviationReach = 'certain' | 'possible' | 'impossible'
 
 /** 一只票的日线：与 calendar 对齐，没有行情是 NaN；amount 为 0 也当没成交（停牌）。 */
@@ -125,13 +125,23 @@ export function statusOf(closeness: number | null): DeviationStatus {
   return size >= 1 ? 'triggered' : size >= DEVIATION_EDGE ? 'edge' : size >= DEVIATION_WATCH ? 'watch' : 'calm'
 }
 
-/** 明天要涨 need（%）才触发：limit 是明天的涨跌幅（null 不设）。向上：need ≤ −limit 是跌停也触发，need > limit 是涨停也够不着。 */
-export function reachOf(need: number, limit: number | null, side: 'up' | 'down'): DeviationReach {
-  if (limit === null) return 'possible'
-  const toward = side === 'up' ? need : -need
-  // 半个基点的容差：阈值与涨跌幅都是整数百分比，偏离是浮点相加。
-  if (toward <= -limit + 1e-6) return 'certain'
-  return toward > limit + 1e-6 ? 'impossible' : 'possible'
+/**
+ * 明天收盘涨跌 need（%）能不能触发：range 是明天实际能到的涨跌幅（%，由取整后的涨跌停价算，低价股跟名义的 ±10% 差一截），null 是不设涨跌幅。
+ * 向上（收盘涨跌 ≥ need 触发）：need ≤ 跌停那一档是跌停也触发，need > 涨停那一档是够不着；向下反过来。
+ */
+export function reachOf(need: number, range: { up: number; down: number } | null, side: 'up' | 'down'): DeviationReach {
+  if (range === null) return 'possible'
+  // 一点点容差：阈值是整数百分比，偏离是浮点相加。
+  const eps = 1e-6
+  if (side === 'up') return need <= range.down + eps ? 'certain' : need > range.up + eps ? 'impossible' : 'possible'
+  return need >= range.up - eps ? 'certain' : need < range.down - eps ? 'impossible' : 'possible'
+}
+
+/** 明天能到的涨跌幅（%）：前收盘是今天的收盘，涨跌停价按规则表的 limitPrices 取整到最小价位。 */
+function rangeOf(limit: number | null, close: number, tickSize: number): { up: number; down: number } | null {
+  if (limit === null) return null
+  const prices = limitPrices({ priceLimitPercent: limit }, close, tickSize)
+  return prices ? { up: (prices.up / close - 1) * 100, down: (prices.down / close - 1) * 100 } : null
 }
 
 type Walk = { devs: number[]; stop: DeviationReason | null; benchmark: string | null }
@@ -367,8 +377,9 @@ export function deviationRows(input: DeviationInput): { rows: DeviationRow[]; co
       nextUpReach: null,
       nextDownReach: null,
     }
-    if (row.nextUp !== null) row.nextUpReach = reachOf(row.nextUp, limit, 'up')
-    if (row.nextDown !== null) row.nextDownReach = reachOf(row.nextDown, limit, 'down')
+    const range = rangeOf(limit, series.close[end]!, instrument.tickSize)
+    if (row.nextUp !== null) row.nextUpReach = reachOf(row.nextUp, range, 'up')
+    if (row.nextDown !== null) row.nextDownReach = reachOf(row.nextDown, range, 'down')
     rows.push(row)
   }
   rows.sort(

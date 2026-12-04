@@ -226,20 +226,35 @@ describe('明天再涨跌多少触发', () => {
     const maybe = rowOf(input(cal, [stock('300001.XSHE', 'M', [1, 20, 20])]), '300001.XSHE')
     // 创业板前两天 +40，3 日阈值 30：明天跌不过 10% 就触发，跌停（−20%）不触发，所以只是够得着。
     expect(maybe).toMatchObject({ nextUp: -10, nextUpReach: 'possible', limitPercent: 20 })
-    // 前两天 +50（合成的数，只验算法）：明天要 −20%，跌停也触发。
-    const sure = rowOf(input(cal, [stock('300002.XSHE', 'S', [1, 25, 25])]), '300002.XSHE')
-    expect(sure).toMatchObject({ nextUp: -20, nextUpReach: 'certain' })
+    // 前两天 +52（合成的数，只验算法）：明天要 −22%，比跌停（约 −20%）还低，跌停也触发。
+    const sure = rowOf(input(cal, [stock('300002.XSHE', 'S', [1, 26, 26])]), '300002.XSHE')
+    expect(sure).toMatchObject({ nextUp: -22, nextUpReach: 'certain' })
   })
   it('向下同理：取最容易触发的窗口', () => {
     const row = rowOf(input(cal, [stock('605990.XSHG', 'D', [-6, -7, -5])]), '605990.XSHG')
     expect(row).toMatchObject({ nextDown: -8, nextDownDays: 3, nextDownReach: 'possible' })
   })
+  it('低价股按取整后的涨跌停价判可达（#2660 评审的例子）：收盘 1.98、前两天偏离 +9.95%，要 +10.05%，涨停 2.18 是 +10.10%，够得着', () => {
+    const b = 1.98 / 1.05
+    // 头一天 +2%，3 日偏离 11.95% 在观察档，才列出来。
+    const series: DeviationSeries = {
+      ref: '605990.XSHG',
+      name: 'L',
+      close: [1.836, b, 1.98],
+      prev: [1.8, b / 1.0495, b],
+    }
+    const row = rowOf(input(cal, [series]), '605990.XSHG')
+    expect(row?.nextUp).toBeCloseTo(10.05, 2)
+    expect(row?.nextUpReach).toBe('possible')
+  })
   it('reachOf 的边界：正好等于涨停算够得着，不设涨跌幅总是够得着', () => {
-    expect(reachOf(10, 10, 'up')).toBe('possible')
-    expect(reachOf(10.01, 10, 'up')).toBe('impossible')
-    expect(reachOf(-10, 10, 'up')).toBe('certain')
-    expect(reachOf(-10, 10, 'down')).toBe('possible')
-    expect(reachOf(10, 10, 'down')).toBe('certain')
+    const range = { up: 10, down: -10 }
+    expect(reachOf(10, range, 'up')).toBe('possible')
+    expect(reachOf(10.01, range, 'up')).toBe('impossible')
+    expect(reachOf(-10, range, 'up')).toBe('certain')
+    expect(reachOf(-10, range, 'down')).toBe('possible')
+    expect(reachOf(-10.01, range, 'down')).toBe('impossible')
+    expect(reachOf(10, range, 'down')).toBe('certain')
     expect(reachOf(50, null, 'up')).toBe('possible')
   })
   it('statusOf 的分档：1、0.7、0.5', () => {
