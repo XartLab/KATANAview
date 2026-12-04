@@ -16,8 +16,11 @@ const codeOf = (promise: Promise<unknown>) =>
   )
 
 describe('模拟盘面补齐（#2167）', () => {
-  it('能力声明只有盘面补齐的几项：板块资金流向 cn.fundFlow 归 cn-attention.ts（#2205），这里不再登记一份', () => {
-    expect(simCnHistorySpecs().map((spec) => spec.id)).toEqual(CN_HISTORY_DATASETS.map((definition) => definition.id))
+  it('能力声明只有盘面补齐的几项加偏离异动：板块资金流向 cn.fundFlow 归 cn-attention.ts（#2205），这里不再登记一份', () => {
+    expect(simCnHistorySpecs().map((spec) => spec.id)).toEqual([
+      ...CN_HISTORY_DATASETS.map((definition) => definition.id),
+      'cn.deviation',
+    ])
     expect(isSimCnHistory('cn.fundFlow')).toBe(false)
   })
 
@@ -40,5 +43,18 @@ describe('模拟盘面补齐（#2167）', () => {
   it('板块成分：不认识的板块是请求不对（invalid_request），同真实源；还没选板块回空表', async () => {
     expect(await codeOf(querySimCnHistory(clock, 'cn.boardMembers', { board: 'nope' }))).toBe('invalid_request')
     expect((await querySimCnHistory(clock, 'cn.boardMembers', { board: '' })).rows).toEqual([])
+  })
+
+  it('偏离异动由真实源同一个算法算：同一天取两次相等，有已触发的票，每行带明日所需', async () => {
+    const day = { now: () => Date.parse('2026-12-04T09:00:00Z') }
+    const first = await querySimCnHistory(day, 'cn.deviation', { date: '2026-12-04' })
+    const again = await querySimCnHistory(day, 'cn.deviation', { date: '2026-12-04' })
+    expect(again.rows).toEqual(first.rows)
+    expect(first.rows.some((row) => row.status === 'triggered')).toBe(true)
+    for (const row of first.rows.filter((item) => item.status !== 'na'))
+      expect(row.nextUp === null && row.nextDown === null).toBe(false)
+    // 换一天档位跟着变（往日回算，不是同一张表）。
+    const before = await querySimCnHistory(day, 'cn.deviation', { date: '2026-11-30' })
+    expect(before.rows).not.toEqual(first.rows)
   })
 })
