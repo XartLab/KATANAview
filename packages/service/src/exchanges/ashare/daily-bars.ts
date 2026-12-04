@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 日 K cn.dailyBars（#2661，标准定义在 market wire/cn/intraday.ts）：指数页的日 K 要按起止日期取一个品种的日线、带每天的涨跌幅。
-// 不另找上游：走同一个连接的 K 线（bars.ts：沪深腾讯、失败用东方财富补，北交所东方财富），所以跟图表面板的日线是同一份数。
+// 不另找上游：走同一个连接的 K 线（bars.ts：沪深腾讯、失败用东方财富补，北交所东方财富），所以跟图表面板的日线是同一份数；
+// 表的 source 写实际用的那一家，用了备源写 fallback 与口径（#2661 审查）。
 // 区间第一根的涨跌幅要它前一天的收盘：多往前取一段（20 个自然日，长假也够一个交易日），算完再截掉。
 // 表按参数缓存（盘中 60 秒、盘后 10 分钟，同分时）。
 
@@ -64,7 +65,7 @@ export function dailyRows(
   return kept.slice(-limit)
 }
 
-export function createDailyBars(options: { bars: Pick<AshareBars, 'getBars'>; now?: () => number }) {
+export function createDailyBars(options: { bars: Pick<AshareBars, 'getBarsSourced'>; now?: () => number }) {
   const now = options.now ?? Date.now
   const cache = createTableCache(now)
 
@@ -81,7 +82,8 @@ export function createDailyBars(options: { bars: Pick<AshareBars, 'getBars'>; no
         ? { limit: CN_DAILY_DEFAULT_BARS + 1 }
         : { start: dayTime(start) - LEAD_DAYS * DAY, limit: CN_DAILY_MAX_BARS + LEAD_DAYS }),
     }
-    const bars = await options.bars.getBars(request)
+    // 实际用了哪家照实写进 source（北交所是东方财富；沪深腾讯失败时东方财富补，写成备源）。
+    const { bars, provider, fallback } = await options.bars.getBarsSourced(request)
     const rows = dailyRows(symbol, bars, start, start === undefined ? CN_DAILY_DEFAULT_BARS : CN_DAILY_MAX_BARS)
     if (rows.length === 0) {
       // 区间里没有日 K（上市之前、全是休市日）是预期的限制，不是出错（#2661）。
@@ -95,7 +97,7 @@ export function createDailyBars(options: { bars: Pick<AshareBars, 'getBars'>; no
       dataset: CN_DAILY_BARS.id,
       asOf: Math.min(latest + CLOSE, now()),
       availableAt: now(),
-      source: { provider: 'tencent', fallback: false },
+      source: fallback === null ? { provider, fallback: false } : { provider, fallback: true, difference: fallback },
       rows,
     }
   }

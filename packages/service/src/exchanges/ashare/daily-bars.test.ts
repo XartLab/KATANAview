@@ -38,9 +38,10 @@ describe('日 K（#2661）', () => {
     const requests: BarsRequest[] = []
     const source = createDailyBars({
       bars: {
-        getBars: async (request) => {
+        getBarsSourced: async (request) => {
           requests.push(request)
-          return request.start === undefined ? [bar('2026-11-12', 1), bar('2026-11-13', 2)] : []
+          const bars = request.start === undefined ? [bar('2026-11-12', 1), bar('2026-11-13', 2)] : []
+          return { bars, provider: 'tencent', fallback: null }
         },
       },
       now: () => Date.parse('2026-11-13T08:00:00Z'),
@@ -55,5 +56,26 @@ describe('日 K（#2661）', () => {
     await expect(source.query({ symbol: '000001.XSHG', start: '2026-10-09', end: '2026-10-01' })).rejects.toThrow(
       '起点 2026-10-09 晚于终点 2026-10-01',
     )
+  })
+
+  it('表的来源写实际用的那一家：主源写腾讯；备源（东方财富）写 fallback 与口径（#2661 审查）', async () => {
+    const make = (provider: 'tencent' | 'eastmoney', fallback: string | null) =>
+      createDailyBars({
+        bars: { getBarsSourced: async () => ({ bars: [bar('2026-11-13', 2)], provider, fallback }) },
+        now: () => Date.parse('2026-11-13T08:00:00Z'),
+      })
+    expect((await make('tencent', null).query({ symbol: '000001.XSHG' })).source).toEqual({
+      provider: 'tencent',
+      fallback: false,
+    })
+    expect((await make('eastmoney', null).query({ symbol: '899050.BJSE' })).source).toEqual({
+      provider: 'eastmoney',
+      fallback: false,
+    })
+    expect((await make('eastmoney', '腾讯没取到').query({ symbol: '000001.XSHG' })).source).toEqual({
+      provider: 'eastmoney',
+      fallback: true,
+      difference: '腾讯没取到',
+    })
   })
 })
