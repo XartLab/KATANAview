@@ -55,6 +55,29 @@ describe('cn.deviation 的取数', () => {
     })
   })
 
+  it('部分基准取不到：下一次查询重取失败的那几只（#2660 评审），上游恢复后就有数', async () => {
+    const m = matrix(5)
+    let up = false
+    const asked: string[] = []
+    const deviation = createDeviation({
+      matrixAt: async () => ({ matrix: m, end: m.calendar.length - 1 }),
+      indexChanges: async (ref) => {
+        asked.push(ref)
+        if (!up && ref !== '899050.BJSE') throw new Error('down')
+        return new Map(m.calendar.map((date) => [date, 1]))
+      },
+    })
+    // 只有北证50：沪主板的票没有基准，一个窗口都算不出来。
+    await expect(deviation.query(undefined)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+    const first = asked.length
+    up = true
+    const table = await deviation.query(undefined)
+    expect(asked.length).toBeGreaterThan(first)
+    // 取到过的不重取。
+    expect(asked.filter((ref) => ref === '899050.BJSE')).toHaveLength(1)
+    expect(table.rows[0]).toMatchObject({ benchmark: '000002.XSHG', status: 'triggered' })
+  })
+
   it('基准全取不到写原因，不当 0；下一次再取', async () => {
     const m = matrix(5)
     let calls = 0
