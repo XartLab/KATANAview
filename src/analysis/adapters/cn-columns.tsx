@@ -39,6 +39,14 @@ export const seatMoreText = (hidden: number): string => `+${hidden}`
 export const seatChipText = (chip: SeatChip, map?: Readonly<Record<string, string>>): string =>
   `${seatChipLabel(chip, map)} ${seatChipAmount(chip)}`
 
+/** 数据集 board 列的值 → KatanaUI 的板块（boardName 列用）。 */
+const BOARD_KINDS: Readonly<Record<string, 'main' | 'gem' | 'star' | 'bj'>> = {
+  main: 'main',
+  chinext: 'gem',
+  star: 'star',
+  bse: 'bj',
+}
+
 const isLimitStatus = (value: string): value is LimitStatusKey =>
   (LIMIT_STATUS_ORDER as readonly string[]).includes(value)
 
@@ -109,8 +117,10 @@ export function cnItemColumn<R extends Item>(
   }
   if (column.item === 'boardName') {
     // 板块名每行都写（主板也写），涨跌幅档位是后面的淡字（取这一行 unitKey 指的字段，小数，按交易规则算好的），ST 另标一块（#2659 设计评审）。
-    // 板块按代码认（不看简称，ST 不顶掉板块）；涨跌幅不从 KatanaUI 的 BOARD_LIMIT_PERCENT 取，那张表的 ST 还是 5%（2026-07-06 前的规则）。
-    const kind = (item: R) => boardOf(read(item))
+    // 值是数据集的 board 列（main、chinext、star、bse，同 cn.snapshot，按市场包 boardOf 的代码区间认，309 段也是创业板）；
+    // 不用 KatanaUI 的 boardKindOf 从代码猜：它只认 300–302 段（2026-12-05 在浏览器里看到 309790 被写成主板）。ST 不顶掉板块。
+    // 涨跌幅不从 KatanaUI 的 BOARD_LIMIT_PERCENT 取，那张表的 ST 还是 5%（2026-07-06 前的规则）。
+    const kind = (item: R) => BOARD_KINDS[plainText(read(item))] ?? null
     const st = (item: R) => /^\s*\*?ST/i.test(plainText(column.nameKey ? item.row[column.nameKey] : ''))
     const limit = (item: R) => {
       const value = column.unitKey ? item.row[column.unitKey] : undefined
@@ -118,7 +128,7 @@ export function cnItemColumn<R extends Item>(
     }
     const name = (item: R) => {
       const value = kind(item)
-      return value === null || value === 'st' ? '' : labels.board.kind[value]
+      return value === null ? '' : labels.board.kind[value]
     }
     return {
       id: column.key,

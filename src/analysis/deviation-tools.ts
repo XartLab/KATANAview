@@ -168,7 +168,7 @@ export const cnDeviation = (): AnalysisDefinition => {
         columns: [
           { key: 'name', label: t`名称`, item: 'symbol' },
           // 板块名每行都写，后面淡字是涨跌幅档位（按交易规则算好的），ST 另标。
-          { key: 'symbol', label: t`板块`, item: 'boardName', nameKey: 'name', unitKey: 'limitPercent' },
+          { key: 'board', label: t`板块`, item: 'boardName', nameKey: 'name', unitKey: 'limitPercent' },
           {
             key: 'level',
             label: t`档位`,
