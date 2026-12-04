@@ -62,7 +62,7 @@ describe('趋势强度', () => {
     expect(String(gap.missing)).toMatch(/No daily bars/)
   })
 
-  it('新高新低图：新高向上、新低画成负的，颜色按涨跌分；没存日线的那天没有柱', async () => {
+  it('新高新低图：新高向上、新低画成负的，颜色按涨跌分；没存日线的那天留在横轴上、没有柱', async () => {
     const { context, component } = open('cn-market-trend')
     const data = (component('extremes').data as { rows: unknown }).rows
     const bars = await table(context, data, (got) => got.length > 0)
@@ -70,6 +70,6 @@ describe('趋势强度', () => {
     const last = trend.find((row) => row.date === '2026-09-30')!
     expect(bars.find((row) => row.date === '2026-09-30' && row.side === 'up')!.signed).toBe(last.newHigh60)
     expect(bars.find((row) => row.date === '2026-09-30' && row.side === 'down')!.signed).toBe(-Number(last.newLow60))
-    expect(bars.some((row) => row.date === '2026-09-29')).toBe(false)
+    expect(bars.filter((row) => row.date === '2026-09-29').map((row) => row.signed)).toEqual([null, null])
   })
 })

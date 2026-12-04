@@ -85,7 +85,7 @@ export const cnMarketStatsTool = (): AnalysisDefinition => {
       ...metric('avg', t`平均涨跌`, [percent(stats, 'avgChange', true)]),
       ...metric('median', t`中位涨跌`, [percent(stats, 'medianChange', true)]),
       ...metric('turnover', t`平均换手`, [percent(stats, 'avgTurnover')]),
-      ...metric('hot', t`高换手家数（≥5%）`, [count(stats, 'highTurnover', 'accent')]),
+      ...metric('hot', t`高换手家数（≥5%）`, [count(stats, 'highTurnover')]),
       ...metric('volume', t`量比 均 · 中`, [ratio(stats, 'avgVolumeRatio'), ' · ', ratio(stats, 'medianVolumeRatio')]),
       ...metric('surge', t`放量占比（量比 ≥1.5）`, [percent(stats, 'highVolumeShare')]),
       {
@@ -156,7 +156,7 @@ export const cnMarketTrendTool = (): AnalysisDefinition => {
       ]),
       ...metric('hl', t`高低比`, [percent(last, 'highLowRatio', false, 1)]),
       ...metric('surge', t`放量占比`, [percent(last, 'highVolumeShare', false, 1)]),
-      ...metric('turnover', t`高换手家数（≥5%）`, [count(last, 'highTurnover', 'accent')]),
+      ...metric('turnover', t`高换手家数（≥5%）`, [count(last, 'highTurnover')]),
       {
         id: 'ma',
         component: 'Series',
@@ -185,22 +185,39 @@ export const cnMarketTrendTool = (): AnalysisDefinition => {
               type: 'ordinal',
               axis: { title: null, labelAngle: 0, labelOverlap: true, labelExpr: 'slice(datum.label, 5)' },
             },
-            // 新低画成负的，纵轴写绝对值：一眼看出哪边多，不用对两种颜色的柱高。
-            y: {
-              field: 'signed',
-              type: 'quantitative',
-              axis: { title: null, tickCount: 4, labelExpr: 'abs(datum.value)' },
-            },
-            color: { field: 'side', type: 'nominal', scale: { domain: ['up', 'down'], range: 'soft' }, legend: null },
           },
-          mark: { type: 'bar' },
+          layer: [
+            {
+              mark: { type: 'bar' },
+              encoding: {
+                // 新低画成负的，纵轴写绝对值：一眼看出哪边多，不用对两种颜色的柱高。y 只放在柱这一层：
+                // 放在外层时 Vega-Lite 在共用的数据上先滤掉 signed 为空的行，下面那层也就看不到缺数的日子了。
+                y: {
+                  field: 'signed',
+                  type: 'quantitative',
+                  axis: { title: null, tickCount: 4, labelExpr: 'abs(datum.value)' },
+                },
+                color: {
+                  field: 'side',
+                  type: 'nominal',
+                  scale: { domain: ['up', 'down'], range: 'soft' },
+                  legend: null,
+                },
+              },
+            },
+            // 看不见的一层零线点：缺数的日子 signed 是 null，柱子那层会把它从横轴上去掉；这一层每天都有，横轴上照样留着那一天（空着）。
+            { mark: { type: 'tick', opacity: 0 }, encoding: { y: { datum: 0 } } },
+          ],
         },
         data: {
           rows: transform(rows, [
             { fold: ['newHigh60', 'newLow60'], as: ['which', 'count'] },
-            { filter: 'datum.count !== null' },
             { calculate: "datum.which === 'newHigh60' ? 'up' : 'down'", as: 'side' },
-            { calculate: "datum.which === 'newHigh60' ? datum.count : -datum.count", as: 'signed' },
+            // 没存日线的那天 count 是 null，signed 也留 null：横轴上照样有这一天（空着），不把缺口挤掉。
+            {
+              calculate: "datum.count === null ? null : datum.which === 'newHigh60' ? datum.count : -datum.count",
+              as: 'signed',
+            },
           ]),
         },
       },
