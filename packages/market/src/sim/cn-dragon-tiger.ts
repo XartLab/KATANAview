@@ -3,7 +3,7 @@ import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
 import { simTradeDate } from './cn-pools'
 import { previousTradingDay } from '../rules'
-import { dragonTigerDayRows, dragonTigerStockRows, seatKindOf } from '../cn-dragon-tiger-derived'
+import { dragonTigerDayRows, dragonTigerStockRows, seatKindOf, seatShortOf } from '../cn-dragon-tiger-derived'
 import {
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
@@ -319,6 +319,7 @@ function seatRows(symbol: string): DatasetRow[] {
           side,
           rank: at + 1,
           seat: seat.name,
+          seatShort: seatShortOf(seat.name, seatKindOf(seat.name, seat.code === '0')),
           seatCode: seat.code,
           institution: seat.code === '0',
           buyAmount,
@@ -414,6 +415,9 @@ export async function querySimCnDragonTiger(
   else if (dataset === CN_DRAGON_TIGER_SEAT_TRADES.id) rows = seatTrades(date, seat, daily, day())
   else {
     const known = SIM_INSTRUMENTS.find((instrument) => instrument.ref === symbol)
+    // 不是 A 股的品种（图表默认的模拟加密品种）：跟真实源一样回一句人话，不是校验库的报错。
+    if (!symbol || !/^\d{6}\.(XSHG|XSHE|BJSE)$/.test(symbol))
+      throw new WireError('invalid_request', `参数不对：${symbol ?? ''} 不是 A 股股票，龙虎榜只有 A 股`)
     // 模拟的席位只给上了日榜的票，别的票这一天没上榜，是空表（跟真实源一样，不编席位）。
     rows = known ? seatRows(known.ref) : []
   }

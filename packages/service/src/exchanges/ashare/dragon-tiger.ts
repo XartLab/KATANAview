@@ -40,6 +40,7 @@ import {
   dragonTigerStockRows,
   firstRows,
   seatKindOf,
+  seatShortOf,
 } from '@katanaview/market/cn-dragon-tiger-derived'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createArchive, type Archive } from './archive.ts'
@@ -176,11 +177,13 @@ export function seatRow(
   const seat = text(item.OPERATEDEPT_NAME) ?? ''
   const code = plain(item.OPERATEDEPT_CODE)
   const institution = code === '0' || seat === INSTITUTION_NAME
+  const kind = seatKindOf(seat, institution)
   return {
     symbol,
     side,
     rank: num(item.RANK) ?? index + 1,
     seat,
+    seatShort: seatShortOf(seat, kind),
     seatCode: code === '' ? null : code,
     institution,
     // 列名两套：stock-sdk 用的 *_REAL / *_RATIO_TOTAL，调研笔记（akshare）里的 BUY / SELL / NET / TOTAL_BUYRIO。
@@ -192,7 +195,7 @@ export function seatRow(
     sellRatio: pick(item, 'SELL_RATIO_TOTAL', 'SELL_AMT_RATIO') ?? percentOf(item.TOTAL_SELLRIO),
     netAmount: pick(item, 'NET_AMT', 'NET'),
     reason: text(item.EXPLANATION) ?? text(item.EXPLAIN),
-    kind: seatKindOf(seat, institution),
+    kind,
     // 近三月买入上榜次数与上榜后 3 天上涨概率（口径见 wire/cn/dragon-tiger.ts）：2026-12-05 实测买入榜、卖出榜都有这两列。
     buyTimes3m: num(item.TOTAL_BUYER_SALESTIMES_3DAY),
     riseRate3d: num(item.RISE_PROBABILITY_3DAY),
@@ -540,7 +543,7 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     async seats(requested: string | undefined, symbol: string, signal?: AbortSignal): Promise<DatasetTable> {
       const date = tradeDate(requested, now())
       if (stockRef(symbol.slice(0, 6)) !== symbol)
-        throw new WireError('invalid_request', `参数不对：${symbol} 不是 A 股股票`)
+        throw new WireError('invalid_request', `参数不对：${symbol} 不是 A 股股票，龙虎榜只有 A 股`)
       return loadSeats(date, symbol, signal)
     },
   }

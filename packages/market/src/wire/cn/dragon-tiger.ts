@@ -72,8 +72,12 @@ export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
   shape: 'table',
   params: cnTradeDateParams
     .extend({
-      /** 品种（600519.XSHG 这种写法）；场所是 XSHG / XSHE / BJSE；模拟源的模拟 A 股用的也是这三个。 */
-      symbol: z.string().regex(/^\d{6}\.[A-Z]+$/),
+      /**
+       * 品种（600519.XSHG 这种写法）；场所是 XSHG / XSHE / BJSE；模拟源的模拟 A 股用的也是这三个。
+       * 这里只要求非空：联动组的品种常是别的市场的（图表默认的加密品种），由数据源回一句「不是 A 股股票」，
+       * 不让界面上出现校验库的英文正则（#2663 在浏览器里看到的）。
+       */
+      symbol: z.string().min(1).max(64),
     })
     .strict(),
   fields: [
@@ -82,6 +86,8 @@ export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
     field('side', 'Side', 'text', 'category'),
     field('rank', 'Rank', 'number', 'value'),
     field('seat', 'Seat', 'text', 'label'),
+    /** 营业部简称（#2663，cn-dragon-tiger-derived.ts 的 seatShortOf）；机构与北向是空串。 */
+    field('seatShort', 'Seat short name', 'text', 'label'),
     /** 上游的营业部代码；机构专用席位是 0。 */
     field('seatCode', 'Seat code', 'text', 'category'),
     /** 机构专用席位（上游不给具体机构）。 */

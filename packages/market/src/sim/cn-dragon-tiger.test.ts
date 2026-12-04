@@ -70,6 +70,13 @@ describe('模拟龙虎榜（#628）', () => {
     )
     expect(await reasonOf(querySimCnDragonTiger(clock, 'cn.dragonTiger', { date: '2026-10-27' }))).toBe('not_ready')
     expect(await reasonOf(querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', {}))).toBe('invalid_request')
+    // 联动的是别的市场的品种（图表默认的加密品种）：一句人话，不是校验库的英文正则（#2663）。
+    const crypto = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', { symbol: 'SIM1USDT-PERP.SIM' }).catch(
+      (error: unknown) => error,
+    )
+    expect(crypto).toBeInstanceOf(WireError)
+    expect((crypto as WireError).message).toContain('SIM1USDT-PERP.SIM')
+    expect((crypto as WireError).message).not.toMatch(/pattern/)
     expect(await reasonOf(querySimCnDragonTiger(clock, 'cn.nothing', {}))).toBe('not_found')
   })
 

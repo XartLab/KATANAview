@@ -135,6 +135,7 @@ describe('席位一行', () => {
       side: 'buy',
       rank: 1,
       seat: 'Institutional seat',
+      seatShort: '',
       seatCode: '0',
       institution: true,
       buyAmount: 50_000_000,
