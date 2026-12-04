@@ -64,6 +64,8 @@ export type CnBoardLeadersParams = z.infer<typeof cnBoardLeadersParams>
 /**
  * 板块龙头：一个板块的成分，一只一行，按龙头分从高到低，rank 从 1 起。成分与行情是新浪的（同 cn.boardMembers），量比取全市场快照（cn.snapshot），
  * 连板数取涨停梯队（cn.ladder，封住的那一档；没涨停是 0）。
+ * date 是往日时：行情与量比取那天的全市场快照存档，连板取那天的梯队，成分是今天的（新浪不给往日成分，来源的 incomplete 写明）；
+ * 那天没有快照存档就报「没有存档」，不拿今天的顶（#2646 评审）。
  * 龙头分（0–100）照 tick-stock-panel 的 6 因子（frontend/src/custom/concept-analysis/Page.tsx 的 leaderScore，MIT，2026-12-04 读）：
  * 动能 35%、换手 22%、成交 18%、市值 15%、量比 7%、连板 3%，每项先压到 0–100（*Part 列），口径见 cn-sectors.ts。缺的输入按 TSP 的默认补
  * （涨跌幅、换手、成交、市值缺是 0，量比缺是 1），那一项的分照算，不是 null；缺了什么写在 missing 里。

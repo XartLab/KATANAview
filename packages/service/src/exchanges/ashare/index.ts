@@ -530,7 +530,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     fundFlow: (type) => flows.fundFlow(type),
     members: (board) => members.members(board),
     snapshot: () => datasets.query('cn.snapshot', {}),
-    ladder: () => pools.derived('cn.ladder', undefined),
+    ladder: (date) => pools.derived('cn.ladder', date),
     series: options.daySeries,
     now: options.now,
   })
@@ -681,7 +681,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_BOARD_LEADERS.id) {
       const parsed = CN_BOARD_LEADERS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => sectors.leaders(parsed.data.board))
+      return withReason(() => sectors.leaders(parsed.data.board, parsed.data.date))
     }
     if (dataset === CN_SENTIMENT_HISTORY.id) {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)
