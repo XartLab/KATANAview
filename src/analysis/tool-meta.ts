@@ -92,6 +92,10 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-futures-oi': meta('global'),
   'cn-rps': meta('screen'),
   'cn-new-high': meta('screen'),
+  // 指数页（#2661）：表窄、图宽；大小照模板「指数」里的格子。
+  'cn-index-daily': meta('market', { w: 18, h: 13 }),
+  'cn-index-intraday': meta('market', { w: 12, h: 13 }),
+  'cn-index-compare': meta('market', { w: 18, h: 11 }),
 }
 
 /** 一个工具在组件库里属于哪一类；没登记（不是 A 股的）是 undefined。 */

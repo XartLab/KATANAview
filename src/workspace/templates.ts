@@ -68,6 +68,8 @@ const templateName = (id: string, boardName: string): string => (id === 'cn-over
 // 哪些看板带：要一路点到个股、又没有整屏宽报头的那几份（寻龙看盘、龙虎榜、选股分析）。带「市场状态」报头条的看板（涨停复盘、板块涨跌、
 // A 股复盘、短线盯盘……）先不带：报头是按整屏宽排的一行，挤到七成宽会折成两行、上一行被裁（2026-11-30 在 1760 宽下看到），等报头能自己换行再加。
 const WITH_DETAILS: ReadonlySet<string> = new Set(['cn-xunlong', 'cn-dragon-tiger-desk', 'cn-screen'])
+// 联动组一开始就选好品种的看板（#2661）：「指数」的日 K 与分时要一只品种，新建时先放上证指数，不让三格一起写「先选一只」。
+const BOARD_SYMBOL: Readonly<Record<string, string>> = { 'cn-index': '000001.XSHG' }
 const board = (id: string): WorkspaceSpec => {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
   if (WITH_DETAILS.has(id))
@@ -91,7 +93,9 @@ const board = (id: string): WorkspaceSpec => {
     }
   return {
     name: found ? templateName(id, found.name) : undefined,
-    layout: { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+    layout: {
+      panels: [{ kind: 'analysis', board: id, group: 'A', ...(BOARD_SYMBOL[id] ? { symbol: BOARD_SYMBOL[id] } : {}) }],
+    },
   }
 }
 

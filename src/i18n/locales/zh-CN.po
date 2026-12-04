@@ -638,6 +638,10 @@ msgstr "{count} 次告警"
 msgid "{count} 笔成交"
 msgstr "{count} 笔成交"
 
+#: src/analysis/index-catalog.tsx
+msgid "{date} 的分时取不到"
+msgstr "{date} 的分时取不到"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.retrying"
@@ -1245,6 +1249,10 @@ msgstr "{source} 不提供{capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "{source} 账户还没有接场所"
+
+#: src/analysis/index-catalog.tsx
+msgid "{symbol} 日 K"
+msgstr "{symbol} 日 K"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -2867,6 +2875,11 @@ msgstr "KATANA 内置分析工具 · 四个指数的分时与两市成交今昨�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-compare.reference"
+msgstr "KATANA 内置分析工具 · 四只指数在交易日那天的涨跌幅叠加与强弱（照复盘吧四分时，数据来自腾讯分时）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.reference"
 msgstr "KATANA 内置分析工具 · 国内期货主连按今日、3 日、7 日涨幅排（照复盘吧全球与期货，数据来自新浪行情）"
 
@@ -2997,6 +3010,11 @@ msgstr "KATANA 内置分析工具 · 美股、港股、亚太、外盘期货与 
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-intraday.reference"
+msgstr "KATANA 内置分析工具 · 联动品种在交易日那天的分时（照 tick-stock-panel 指数页，数据来自腾讯分时）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.reference"
 msgstr "KATANA 内置分析工具 · 联动品种每根收益的分布"
 
@@ -3009,6 +3027,11 @@ msgstr "KATANA 内置分析工具 · 联动品种的买卖前五席位（功能�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.returns-volatility.reference"
 msgstr "KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-daily.reference"
+msgstr "KATANA 内置分析工具 · 联动品种的日 K，点一根换交易日（照 tick-stock-panel 指数页，数据来自腾讯 K 线）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4015,8 +4038,12 @@ msgid "上证 50（IH）"
 msgstr "上证 50（IH）"
 
 #: src/analysis/ashare-tools.ts
-msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
-msgstr "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
+msgid "上证、深成、创业板、科创 50 在交易日那天的涨跌幅（各自以昨收为 0）叠在一张图，右边按指针下那一分钟（移开是收盘）从强到弱排，联动组选中的那只加粗。"
+msgstr "上证、深成、创业板、科创 50 在交易日那天的涨跌幅（各自以昨收为 0）叠在一张图，右边按指针下那一分钟（移开是收盘）从强到弱排，联动组选中的那只加粗。"
+
+#: src/analysis/ashare-tools.ts
+msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额对前一天同一时刻；跟交易日走"
+msgstr "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额对前一天同一时刻；跟交易日走"
 
 #: src/analysis/ashare-tools.ts
 msgid "上证指数"
@@ -4309,6 +4336,10 @@ msgstr "不过期"
 #: src/connections/connection-state.ts
 msgid "不适用"
 msgstr "不适用"
+
+#: src/analysis/ashare-tools.ts
+msgid "不选起止日期是最近 120 个交易日，一次最多 500 根；不复权。点一根 K 线（或 ← → 逐日移）把那一天写进联动组的交易日，同组的分时、对比与当日读数一起换。日 K 来自腾讯的公开网页接口（失败用东方财富补），不是官方 API。"
+msgstr "不选起止日期是最近 120 个交易日，一次最多 500 根；不复权。点一根 K 线（或 ← → 逐日移）把那一天写进联动组的交易日，同组的分时、对比与当日读数一起换。日 K 来自腾讯的公开网页接口（失败用东方财富补），不是官方 API。"
 
 #: src/workspace/templates.ts
 msgid "专业（盘口在右）"
@@ -5035,6 +5066,10 @@ msgstr "会话"
 msgid "伦敦"
 msgstr "伦敦"
 
+#: src/analysis/views/CandlesView.tsx
+msgid "低"
+msgstr "低"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
@@ -5223,6 +5258,10 @@ msgstr "允许"
 #: src/analysis/history-tools.ts
 msgid "先在「新浪板块」里点一个板块"
 msgstr "先在「新浪板块」里点一个板块"
+
+#: src/analysis/index-catalog.tsx
+msgid "先在指数表里点一只指数"
+msgstr "先在指数表里点一只指数"
 
 #: src/connections/engine.ts
 msgid "先在本机启动引擎，本机服务会自己连上它"
@@ -5743,6 +5782,7 @@ msgstr "最强题材"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/views/CandlesView.tsx
 msgid "最新"
 msgstr "最新"
 
@@ -5873,9 +5913,30 @@ msgid "panel.analysis-tool.cn-intraday.title"
 msgstr "分时"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/index-catalog.tsx
+#: src/analysis/view-switch.ts
 #: src/connections/agent-trust.ts
 msgid "分时"
 msgstr "分时"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-intraday.title"
+msgstr "分时（按日）"
+
+#: src/analysis/ashare-tools.ts
+msgid "分时（按日）"
+msgstr "分时（按日）"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/index-catalog.tsx
+msgid "分时对比"
+msgstr "分时对比"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-compare.title"
+msgstr "分时对比"
 
 #: src/connections/dataset-names.ts
 msgid "分时数据"
@@ -7302,6 +7363,10 @@ msgstr "商品"
 msgid "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的、连板那一列换成连跌停，昨日涨停没有封单与状态；没有的格子写「—」。回封是开过板又封回的涨停。封单额大于 1 亿的标涨色。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的、连板那一列换成连跌停，昨日涨停没有封单与状态；没有的格子写「—」。回封是开过板又封回的涨停。封单额大于 1 亿的标涨色。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
 
+#: src/analysis/ashare-tools.ts
+msgid "四只指数在交易日那天的涨跌幅叠在一张图，右边按强弱排"
+msgstr "四只指数在交易日那天的涨跌幅叠在一张图，右边按强弱排"
+
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
 msgstr "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
@@ -7692,6 +7757,10 @@ msgstr "场所里没有这张订单"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.venueLostOrder"
 msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
+
+#: src/analysis/views/IntradayView.tsx
+msgid "均价"
+msgstr "均价"
 
 #: src/analysis/tools.ts
 msgid "均值"
@@ -9239,6 +9308,10 @@ msgstr "建这个工作区的那份「我的模板」已经删掉了"
 msgid "建这个工作区的那份「我的模板」读不出来了"
 msgstr "建这个工作区的那份「我的模板」读不出来了"
 
+#: src/analysis/views/CandlesView.tsx
+msgid "开"
+msgstr "开"
+
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
 msgid "开为「{0}」"
@@ -9394,6 +9467,10 @@ msgstr "强平记录"
 #: src/shell/DerivativesWatchNotice.tsx
 msgid "强平记录不全"
 msgstr "强平记录不全"
+
+#: src/analysis/views/IntradayView.tsx
+msgid "强弱，从强到弱"
+msgstr "强弱，从强到弱"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -10070,6 +10147,7 @@ msgid "指定"
 msgstr "指定"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/board.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/agent-trust.ts
 msgid "指数"
@@ -11019,6 +11097,22 @@ msgid "market.frame.unit.D"
 msgstr "日"
 
 #. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-daily.title"
+msgstr "日 K"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/index-catalog.tsx
+#: src/analysis/view-switch.ts
+#: src/connections/agent-trust.ts
+msgid "日 K"
+msgstr "日 K"
+
+#: src/connections/dataset-names.ts
+msgid "日 K（按日期区间）"
+msgstr "日 K（按日期区间）"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.daily"
 msgstr "日K"
@@ -11127,6 +11221,10 @@ msgstr "昨天"
 #: src/connections/alice-sim.ts
 msgid "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 msgstr "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
+
+#: src/analysis/views/IntradayView.tsx
+msgid "昨收"
+msgstr "昨收"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
@@ -11891,6 +11989,10 @@ msgstr "校验和不符"
 msgid "样本天数"
 msgstr "样本天数"
 
+#: src/analysis/board.ts
+msgid "核心指数表、日 K、点日 K 某天看那天的分时与几只指数的强弱对比，旁边是那天的涨跌家数与成交额"
+msgstr "核心指数表、日 K、点日 K 某天看那天的分时与几只指数的强弱对比，旁边是那天的涨跌家数与成交额"
+
 #: src/analysis/tools.ts
 msgid "根数"
 msgstr "根数"
@@ -12574,6 +12676,10 @@ msgstr "没有作废成功：本机服务没有答复。"
 msgid "service.vault.missing"
 msgstr "没有保存过"
 
+#: src/analysis/index-catalog.tsx
+msgid "没有分时"
+msgstr "没有分时"
+
 #: src/shell/ConnectionList.tsx
 msgid "没有删掉"
 msgstr "没有删掉"
@@ -12728,6 +12834,10 @@ msgstr "没有改成：格子或标签满了，或那一边没有格子"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
 msgstr "没有数据"
+
+#: src/analysis/views/CandlesView.tsx
+msgid "没有日 K"
+msgstr "没有日 K"
 
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
@@ -13326,6 +13436,10 @@ msgstr "涨跌家数"
 msgid "涨跌幅"
 msgstr "涨跌幅"
 
+#: src/analysis/views/IntradayView.tsx
+msgid "涨跌幅，以各自昨收为 0"
+msgstr "涨跌幅，以各自昨收为 0"
+
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
 msgstr "涨跌幅分布（家数）"
@@ -13545,6 +13659,10 @@ msgstr "点一下就连"
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
 msgstr "点一下水面，喂鱼"
+
+#: src/analysis/views/CandlesView.tsx
+msgid "点一根 K 线看那天的分时 · ← → 逐日"
+msgstr "点一根 K 线看那天的分时 · ← → 逐日"
 
 #: src/analysis/ashare-tools.ts
 msgid "点位"
@@ -14386,6 +14504,10 @@ msgstr "红线数"
 msgid "纽约"
 msgstr "纽约"
 
+#: src/analysis/views/IntradayView.tsx
+msgid "累计"
+msgstr "累计"
+
 #: src/shell/BuiltinCredentials.tsx
 msgid "线协议"
 msgstr "线协议"
@@ -14754,6 +14876,14 @@ msgstr "联动到这一行"
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
 msgstr "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动品种在交易日那天的分时：昨收为基准，均价线，每分钟成交额；拿不到的日子写原因"
+msgstr "联动品种在交易日那天的分时：昨收为基准，均价线，每分钟成交额；拿不到的日子写原因"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动品种在起止日期里的日 K，点一根（或 ← →）把那天写进交易日"
+msgstr "联动品种在起止日期里的日 K，点一根（或 ← →）把那天写进交易日"
 
 #: src/analysis/ashare-tools.ts
 msgid "联动品种某个交易日的买入前五与卖出前五席位"
@@ -16016,6 +16146,10 @@ msgstr "跟左边的格子合并"
 msgid "跟电脑一致"
 msgstr "跟电脑一致"
 
+#: src/analysis/ashare-tools.ts
+msgid "跟联动组的品种与交易日走，没选交易日是最近一个。上游只给最近 5 个交易日的分钟线；更早的读本机存档（九只主要指数每个交易日收盘后存），没存过的日子写原因，不补、不插值。均价按成交额加权，单位是点位，不是行情软件指数分时里的那条黄线。"
+msgstr "跟联动组的品种与交易日走，没选交易日是最近一个。上游只给最近 5 个交易日的分钟线；更早的读本机存档（九只主要指数每个交易日收盘后存），没存过的日子写原因，不补、不插值。均价按成交额加权，单位是点位，不是行情软件指数分时里的那条黄线。"
+
 #: src/time/zone.ts
 msgid "跟随全局"
 msgstr "跟随全局"
@@ -17205,6 +17339,10 @@ msgstr "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分
 msgid "选一个提供方"
 msgstr "选一个提供方"
 
+#: src/analysis/views/CandlesView.tsx
+msgid "选中"
+msgstr "选中"
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
@@ -17772,6 +17910,10 @@ msgstr "题材龙头：顶上市场全景，左边晋级梯队与封板时点分
 msgid "颜色来自"
 msgstr "颜色来自"
 
+#: src/analysis/views/IntradayView.tsx
+msgid "额"
+msgstr "额"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"
@@ -17842,6 +17984,10 @@ msgstr "香港"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.unknown"
 msgstr "验证时出了意外"
+
+#: src/analysis/views/CandlesView.tsx
+msgid "高"
+msgstr "高"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

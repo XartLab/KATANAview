@@ -638,6 +638,10 @@ msgstr "{count} alerts"
 msgid "{count} 笔成交"
 msgstr "{count} fills"
 
+#: src/analysis/index-catalog.tsx
+msgid "{date} 的分时取不到"
+msgstr "No intraday data for {date}"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.retrying"
@@ -1245,6 +1249,10 @@ msgstr "{source} does not provide {capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "The {source} account has no venue yet"
+
+#: src/analysis/index-catalog.tsx
+msgid "{symbol} 日 K"
+msgstr "{symbol} daily"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -2867,6 +2875,11 @@ msgstr "KATANA built-in analysis tool · four index intraday lines and today vs 
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-compare.reference"
+msgstr "Built-in KATANA analysis tool · four indices’ change on the trading day overlaid and ranked by strength (modelled on the reference site’s four-index intraday; data from Tencent intraday)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.reference"
 msgstr "KATANA built-in analysis tool · Domestic futures main contracts ranked by 1-day, 3-day and 7-day change (after Fupanba's global and futures view; data from Sina quotes)"
 
@@ -2997,6 +3010,11 @@ msgstr "KATANA built-in analysis tool · US, Hong Kong, Asia-Pacific, overseas f
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-intraday.reference"
+msgstr "Built-in KATANA analysis tool · the linked symbol’s intraday chart on the trading day (modelled on tick-stock-panel’s index page; data from Tencent intraday)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.reference"
 msgstr "KATANA built-in analysis tool · Distribution of per-bar returns of the linked instrument"
 
@@ -3009,6 +3027,11 @@ msgstr "KATANA built-in analysis tool · top five buying and selling seats of th
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.returns-volatility.reference"
 msgstr "KATANA built-in analysis tool · Last price, change, volatility and max drawdown of the linked instrument"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-daily.reference"
+msgstr "Built-in KATANA analysis tool · daily candles of the linked symbol; click one to change the trading day (modelled on tick-stock-panel’s index page; data from Tencent K lines)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4015,8 +4038,12 @@ msgid "上证 50（IH）"
 msgstr "SSE 50 (IH)"
 
 #: src/analysis/ashare-tools.ts
-msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
-msgstr "Intraday change of SSE, SZSE Component, ChiNext and STAR 50 on one chart, with both markets' cumulative turnover today vs the same time yesterday below"
+msgid "上证、深成、创业板、科创 50 在交易日那天的涨跌幅（各自以昨收为 0）叠在一张图，右边按指针下那一分钟（移开是收盘）从强到弱排，联动组选中的那只加粗。"
+msgstr "Change of the SSE Composite, SZSE Component, ChiNext and STAR 50 on the trading day (each from its previous close) on one chart. The list on the right ranks them strongest first at the minute under the pointer (at the close when the pointer leaves); the linked index is bold."
+
+#: src/analysis/ashare-tools.ts
+msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额对前一天同一时刻；跟交易日走"
+msgstr "Intraday change of the SSE Composite, SZSE Component, ChiNext and STAR 50 on one chart, with both markets' cumulative turnover against the day before at the same minute; follows the trading day"
 
 #: src/analysis/ashare-tools.ts
 msgid "上证指数"
@@ -4309,6 +4336,10 @@ msgstr "Never expires"
 #: src/connections/connection-state.ts
 msgid "不适用"
 msgstr "N/A"
+
+#: src/analysis/ashare-tools.ts
+msgid "不选起止日期是最近 120 个交易日，一次最多 500 根；不复权。点一根 K 线（或 ← → 逐日移）把那一天写进联动组的交易日，同组的分时、对比与当日读数一起换。日 K 来自腾讯的公开网页接口（失败用东方财富补），不是官方 API。"
+msgstr "Without a date range it shows the last 120 trading days, up to 500 bars, unadjusted. Click a candle (or use ← →) to set the link group's trading day; intraday, comparison and day readings in the same group follow. Daily bars come from Tencent's public web API (Eastmoney as fallback), not an official API."
 
 #: src/workspace/templates.ts
 msgid "专业（盘口在右）"
@@ -5035,6 +5066,10 @@ msgstr "Session"
 msgid "伦敦"
 msgstr "London"
 
+#: src/analysis/views/CandlesView.tsx
+msgid "低"
+msgstr "Low"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
@@ -5223,6 +5258,10 @@ msgstr "Allow"
 #: src/analysis/history-tools.ts
 msgid "先在「新浪板块」里点一个板块"
 msgstr "Click a sector in “Sina sectors” first"
+
+#: src/analysis/index-catalog.tsx
+msgid "先在指数表里点一只指数"
+msgstr "Pick an index in the index table first"
 
 #: src/connections/engine.ts
 msgid "先在本机启动引擎，本机服务会自己连上它"
@@ -5743,6 +5782,7 @@ msgstr "Top themes"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/views/CandlesView.tsx
 msgid "最新"
 msgstr "Latest"
 
@@ -5873,9 +5913,30 @@ msgid "panel.analysis-tool.cn-intraday.title"
 msgstr "Intraday"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/index-catalog.tsx
+#: src/analysis/view-switch.ts
 #: src/connections/agent-trust.ts
 msgid "分时"
 msgstr "Intraday"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-intraday.title"
+msgstr "Intraday (by day)"
+
+#: src/analysis/ashare-tools.ts
+msgid "分时（按日）"
+msgstr "Intraday (by day)"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/index-catalog.tsx
+msgid "分时对比"
+msgstr "Intraday comparison"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-compare.title"
+msgstr "Intraday comparison"
 
 #: src/connections/dataset-names.ts
 msgid "分时数据"
@@ -7302,6 +7363,10 @@ msgstr "Commodities"
 msgid "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的、连板那一列换成连跌停，昨日涨停没有封单与状态；没有的格子写「—」。回封是开过板又封回的涨停。封单额大于 1 亿的标涨色。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "The four pools do not share all columns: the broken pool has no consecutive boards or seal value, the limit-down pool has no first-seal time and its board column is replaced by consecutive limit-downs, and previous limit-ups have no seal value or status; a missing cell shows \"—\". Resealed means a limit-up that opened and sealed again. A seal value above 100 million is shown in the rising colour. For previous limit-ups the change is today's performance. Data comes from Eastmoney public web endpoints, not an official API."
 
+#: src/analysis/ashare-tools.ts
+msgid "四只指数在交易日那天的涨跌幅叠在一张图，右边按强弱排"
+msgstr "Change of four indices on the trading day on one chart, ranked by strength on the right"
+
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
 msgstr "Four time streams side by side: fast risers, fast fallers, large-order anomalies and all market changes"
@@ -7692,6 +7757,10 @@ msgstr "The venue does not have this order"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.venueLostOrder"
 msgstr "The venue does not have this order (left over from the previous page); cancel it"
+
+#: src/analysis/views/IntradayView.tsx
+msgid "均价"
+msgstr "Avg price"
 
 #: src/analysis/tools.ts
 msgid "均值"
@@ -9239,6 +9308,10 @@ msgstr "The My templates entry this workspace was created from has been deleted"
 msgid "建这个工作区的那份「我的模板」读不出来了"
 msgstr "The My templates entry this workspace was created from can no longer be read"
 
+#: src/analysis/views/CandlesView.tsx
+msgid "开"
+msgstr "O"
+
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
 msgid "开为「{0}」"
@@ -9394,6 +9467,10 @@ msgstr "Liquidation record"
 #: src/shell/DerivativesWatchNotice.tsx
 msgid "强平记录不全"
 msgstr "Liquidation record incomplete"
+
+#: src/analysis/views/IntradayView.tsx
+msgid "强弱，从强到弱"
+msgstr "Strength, strongest first"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -10070,6 +10147,7 @@ msgid "指定"
 msgstr "Custom"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/board.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/agent-trust.ts
 msgid "指数"
@@ -11019,6 +11097,22 @@ msgid "market.frame.unit.D"
 msgstr "days"
 
 #. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-index-daily.title"
+msgstr "Daily"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/index-catalog.tsx
+#: src/analysis/view-switch.ts
+#: src/connections/agent-trust.ts
+msgid "日 K"
+msgstr "Daily"
+
+#: src/connections/dataset-names.ts
+msgid "日 K（按日期区间）"
+msgstr "Daily bars"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.daily"
 msgstr "Daily bars"
@@ -11127,6 +11221,10 @@ msgstr "Yesterday"
 #: src/connections/alice-sim.ts
 msgid "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 msgstr ""
+
+#: src/analysis/views/IntradayView.tsx
+msgid "昨收"
+msgstr "Previous close"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
@@ -11891,6 +11989,10 @@ msgstr "checksum mismatch"
 msgid "样本天数"
 msgstr "Days counted"
 
+#: src/analysis/board.ts
+msgid "核心指数表、日 K、点日 K 某天看那天的分时与几只指数的强弱对比，旁边是那天的涨跌家数与成交额"
+msgstr "Core index table and daily candles; click a day to see its intraday chart and how the indices compared, next to that day's advancers, decliners and turnover"
+
 #: src/analysis/tools.ts
 msgid "根数"
 msgstr "Bar count"
@@ -12574,6 +12676,10 @@ msgstr ""
 msgid "service.vault.missing"
 msgstr "Nothing saved"
 
+#: src/analysis/index-catalog.tsx
+msgid "没有分时"
+msgstr "No intraday data"
+
 #: src/shell/ConnectionList.tsx
 msgid "没有删掉"
 msgstr "Could not delete"
@@ -12728,6 +12834,10 @@ msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
 msgstr "No data"
+
+#: src/analysis/views/CandlesView.tsx
+msgid "没有日 K"
+msgstr "No daily bars"
 
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
@@ -13326,6 +13436,10 @@ msgstr "Market breadth"
 msgid "涨跌幅"
 msgstr "Change"
 
+#: src/analysis/views/IntradayView.tsx
+msgid "涨跌幅，以各自昨收为 0"
+msgstr "Change, each from its previous close"
+
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
 msgstr "Change distribution (stocks)"
@@ -13545,6 +13659,10 @@ msgstr "One click to connect"
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
 msgstr "Click the water to feed the koi"
+
+#: src/analysis/views/CandlesView.tsx
+msgid "点一根 K 线看那天的分时 · ← → 逐日"
+msgstr "Click a candle to see that day's intraday chart · ← → by day"
 
 #: src/analysis/ashare-tools.ts
 msgid "点位"
@@ -14386,6 +14504,10 @@ msgstr "Red lines"
 msgid "纽约"
 msgstr "New York"
 
+#: src/analysis/views/IntradayView.tsx
+msgid "累计"
+msgstr "Cumulative"
+
 #: src/shell/BuiltinCredentials.tsx
 msgid "线协议"
 msgstr "Wire protocol"
@@ -14754,6 +14876,14 @@ msgstr "Link to this row"
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
 msgstr "Per-bar returns come from the closes of the linked instrument's recent bars, counted in 30 bins. The percentile is the share of other returns below the latest closed bar's return. The bar still forming is excluded. The count is set in panel settings; pick the interval above."
+
+#: src/analysis/ashare-tools.ts
+msgid "联动品种在交易日那天的分时：昨收为基准，均价线，每分钟成交额；拿不到的日子写原因"
+msgstr "The linked symbol's intraday chart on the trading day: previous close as the base, average line, turnover per minute; says why when a day is unavailable"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动品种在起止日期里的日 K，点一根（或 ← →）把那天写进交易日"
+msgstr "The linked symbol's daily candles in a date range; click one (or ← →) to set the trading day"
 
 #: src/analysis/ashare-tools.ts
 msgid "联动品种某个交易日的买入前五与卖出前五席位"
@@ -16016,6 +16146,10 @@ msgstr "Merge with the pane on the left"
 msgid "跟电脑一致"
 msgstr "Same as this computer"
 
+#: src/analysis/ashare-tools.ts
+msgid "跟联动组的品种与交易日走，没选交易日是最近一个。上游只给最近 5 个交易日的分钟线；更早的读本机存档（九只主要指数每个交易日收盘后存），没存过的日子写原因，不补、不插值。均价按成交额加权，单位是点位，不是行情软件指数分时里的那条黄线。"
+msgstr "Follows the link group's symbol and trading day; without a trading day it is the latest. The upstream only keeps minutes for the last 5 trading days; older days are read from the local archive (the nine major indices are saved after every close), and days never saved say why, with nothing filled in or interpolated. The average is turnover-weighted in points, not the yellow line in quote software's index intraday chart."
+
 #: src/time/zone.ts
 msgid "跟随全局"
 msgstr "Follow global"
@@ -17205,6 +17339,10 @@ msgstr "Pick a trading day to see advancers and decliners, the change distributi
 msgid "选一个提供方"
 msgstr "Pick a provider"
 
+#: src/analysis/views/CandlesView.tsx
+msgid "选中"
+msgstr "Selected"
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
@@ -17772,6 +17910,10 @@ msgstr "Theme leaders: market overview on top, promotion ladder and seal time di
 msgid "颜色来自"
 msgstr "Color by"
 
+#: src/analysis/views/IntradayView.tsx
+msgid "额"
+msgstr "Turnover"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"
@@ -17842,6 +17984,10 @@ msgstr "Hong Kong"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.unknown"
 msgstr ""
+
+#: src/analysis/views/CandlesView.tsx
+msgid "高"
+msgstr "H"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
