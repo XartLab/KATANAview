@@ -352,7 +352,7 @@
   width: min(480px, calc(100vw - 32px));
   max-height: min(560px, calc(100vh - 32px));
   overflow: auto;
-  padding: 10px;
+  padding: 12px;
 }
 .kc-an-seat-pop .k-seat {
   padding: 0;

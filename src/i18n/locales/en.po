@@ -2828,6 +2828,11 @@ msgstr "KATANA built-in tool · level, change and turnover of the main A-share i
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seat-view.reference"
+msgstr "KATANA built-in analysis tool · one branch's stocks that day, its 3-month record and its listings over the last 30 days (features after Fupanba's hot-money seat view, without made-up nicknames)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-popularity.reference"
 msgstr "KATANA built-in analysis tool · top 100 by one-hour heat, with streak tags and concepts (modeled on the fupanba Popularity list, data from the Tonghuashun hot list)"
 
@@ -2965,6 +2970,11 @@ msgstr "KATANA built-in analysis tool · limit-up stocks grouped by consecutive 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.reference"
 msgstr "Built-in KATANA analysis tool · Sina industry and concept sectors with changes and net fund inflow; click a row to link Sector members (data from Sina Finance)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-top.reference"
+msgstr "KATANA built-in analysis tool · top five stocks by institutional net buying and top five branches by net buying, each branch with the stocks it traded (features after the dragon-tiger card in tick-stock-panel Review)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -18043,6 +18053,11 @@ msgstr "Dragon-tiger board"
 msgid "龙虎榜 Top5"
 msgstr "Dragon-tiger top 5"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-top.title"
+msgstr "Dragon-tiger top 5"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "龙虎榜上榜个股"
@@ -18091,6 +18106,11 @@ msgstr "Dragon-tiger seat ranking"
 
 #: src/analysis/ashare-tools.ts
 msgid "龙虎榜席位透视"
+msgstr "Dragon-tiger branch view"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seat-view.title"
 msgstr "Dragon-tiger branch view"
 
 #: src/connections/dataset-names.ts

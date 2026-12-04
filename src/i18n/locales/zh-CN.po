@@ -2828,6 +2828,11 @@ msgstr "KATANA 内置分析工具 · A 股主要指数的点位、涨跌幅、�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seat-view.reference"
+msgstr "KATANA 内置分析工具 · 一个营业部当天的票、近三月战绩与近 30 天的上榜（功能参照复盘吧的游资席位透视，不编游资外号）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-popularity.reference"
 msgstr "KATANA 内置分析工具 · 一小时热度前 100，带几天几板与概念（照复盘吧人气榜，数据来自同花顺热榜）"
 
@@ -2965,6 +2970,11 @@ msgstr "KATANA 内置分析工具 · 按连板数分组的涨停股（功能参�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.reference"
 msgstr "KATANA 内置分析工具 · 新浪的行业与概念板块涨跌与资金净流入，点一行联动板块成分（数据来自新浪财经）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-top.reference"
+msgstr "KATANA 内置分析工具 · 机构净买前五的票与营业部净买前五的席位，营业部带它碰的票（功能参照 tick-stock-panel 复盘的龙虎榜卡片）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -18043,6 +18053,11 @@ msgstr "龙虎榜"
 msgid "龙虎榜 Top5"
 msgstr "龙虎榜 Top5"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-top.title"
+msgstr "龙虎榜 Top5"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "龙虎榜上榜个股"
@@ -18091,6 +18106,11 @@ msgstr "龙虎榜席位榜"
 
 #: src/analysis/ashare-tools.ts
 msgid "龙虎榜席位透视"
+msgstr "龙虎榜席位透视"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seat-view.title"
 msgstr "龙虎榜席位透视"
 
 #: src/connections/dataset-names.ts
