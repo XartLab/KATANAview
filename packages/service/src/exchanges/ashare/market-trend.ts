@@ -264,7 +264,10 @@ export function createMarketTrend(options: MarketTrendOptions) {
       const latestStored = endIndex(matrix, undefined)
       const fallback =
         latestStored === null ? previousTradingDay(beijingDate(now()), 'cn') : matrix.calendar[latestStored]
-      const wanted = end === undefined || end > fallback ? fallback : end
+      // 只有没写日期时才取日线存档里最近的一天；写了日期就按写的来（#2656 审查）：那天还没存档时这一行照样在、各列空着写原因，
+      // 不悄悄换成前一天。将来的日子没有可说的，按今天算。
+      const today = beijingDate(now())
+      const wanted = end === undefined ? fallback : end > today ? today : end
       const last = isTradingDay(wanted, 'cn') ? wanted : previousTradingDay(wanted, 'cn')
       const dates = wantedDays(last, days).reverse()
       const rows = await Promise.all(

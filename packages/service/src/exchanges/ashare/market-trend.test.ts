@@ -160,4 +160,13 @@ describe('大盘指标与趋势强度的取数（createMarketTrend）', () => {
     expect(table.rows.find((row) => row.date === archived)).toMatchObject({ highTurnover: 1, aboveMa5: 100 })
     expect(table.rows.at(-1)!.highTurnover).toBeNull()
   })
+
+  it('写了日期、那天还没存档：照写的日子出行（各列空着写原因），不悄悄换成存档里最近的一天（#2656 审查）', async () => {
+    // 存档到 2026-11-20（CALENDAR 的最后一天），此刻是 11-23 周一。
+    const table = await trend.trend(2, '2026-11-23')
+    expect(table.rows.map((row) => row.date)).toEqual(['2026-11-20', '2026-11-23'])
+    expect(table.rows[1]).toMatchObject({ aboveMa5: null, missing: '没有这一天的全市场日线存档' })
+    // 不写日期还是存档里最近的一天。
+    expect((await trend.trend(1)).rows.map((row) => row.date)).toEqual(['2026-11-20'])
+  })
 })
