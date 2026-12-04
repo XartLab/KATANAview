@@ -41,6 +41,12 @@ msgctxt "交易板块"
 msgid "{0} 个板块"
 msgstr "{0} boards"
 
+#. placeholder {0}: clock(entry.since)
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "{0} 开始补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看"
+msgstr "Started filling the past year of daily bars at {0}: runs at background priority, behind live quotes and the charts you are viewing, so it can take tens of seconds; existing data stays viewable"
+
 #. placeholder {0}: label(column.id)
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
@@ -942,13 +948,13 @@ msgstr "Loading \"{listName}\"…"
 
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
-msgid "正在按需补近一年的日 K，已有的数据照常看"
-msgstr "Filling the past year of daily bars; existing data stays viewable"
+msgid "正在补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看"
+msgstr "Filling the past year of daily bars: runs at background priority, behind live quotes and the charts you are viewing, so it can take tens of seconds; existing data stays viewable"
 
 #. placeholder {0}: codes(dailySum.preparing)
 #: src/panels/watchlist/WatchlistBody.tsx
-msgid "正在按需补近一年的日 K：{0}"
-msgstr "Filling the past year of daily bars: {0}"
+msgid "正在补近一年的日 K（后台优先级，实时行情与正在看的图先走，可能要几十秒）：{0}"
+msgstr "Filling the past year of daily bars (background priority, behind live quotes and open charts; can take tens of seconds): {0}"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "每个品种都归进了某个列表里的分组。「未分组」列出在任何列表里都没归进分组的品种。"
