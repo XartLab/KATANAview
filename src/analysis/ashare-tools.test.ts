@@ -273,6 +273,40 @@ describe('A 股的内置工具', () => {
     expect(seats.every((row) => row.symbol === board[0].symbol)).toBe(true)
   })
 
+  it('龙虎榜席位（#2663 设计评审）：一只票两条上榜原因各有一份前五，按原因分组，组头写原因与那份榜买入前五、卖出前五的合计', async () => {
+    // 模拟源的 605990 同一天两条上榜原因，每条一份买卖前五（同真实源：300366 在 2026-12-04 三条原因、买入榜 15 行）。
+    const { context, component } = open('cn-dragon-tiger-seats', { symbol: '605990.XSHG' })
+    const rows = await table(context, component('seats').rows, (got) => got.length > 0 && got[0]!.group !== undefined)
+    const groups = [...new Set(rows.map((row) => row.group as string))]
+    expect(groups).toHaveLength(2)
+    expect(new Set(rows.map((row) => row.reason)).size).toBe(2)
+    for (const group of groups) {
+      const mine = rows.filter((row) => row.group === group)
+      expect(mine.filter((row) => row.side === 'buy')).toHaveLength(5)
+      expect(mine.filter((row) => row.side === 'sell')).toHaveLength(5)
+      // 买入前五合计 6,200 + 4,800 + 4,000 + 2,100 + 1,500 万 = 1.86 亿；卖出前五 5,500 + 4,000 + 1,200 + 900 + 400 万 = 1.20 亿。
+      expect(group).toContain(mine[0]!.reason as string)
+      expect(group).toContain('1.86亿')
+      expect(group).toContain('1.20亿')
+    }
+    // 组里买入榜在前、卖出榜在后，各按名次（表按 order 排）。
+    const first = rows
+      .filter((row) => row.group === groups[0])
+      .sort((a, b) => (a.order as number) - (b.order as number))
+    expect(first.map((row) => `${row.side}${row.rank}`)).toEqual([
+      'buy1',
+      'buy2',
+      'buy3',
+      'buy4',
+      'buy5',
+      'sell1',
+      'sell2',
+      'sell3',
+      'sell4',
+      'sell5',
+    ])
+  }, 20_000)
+
   it('龙虎榜 Top5（#2663）：机构按票、营业部按席位各取前五；排序换的是取哪五个；营业部一行带它碰过的票', async () => {
     const { surface, context, component } = open('cn-dragon-tiger-top')
     // transform 的结果不按名次排（窗口只编号），表格按 place 排：这里也按它排了再看。

@@ -7,6 +7,14 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/analysis/ashare-tools.ts
+msgid " · 买入前五 "
+msgstr " · top-five buys "
+
+#: src/analysis/ashare-tools.ts
+msgid " · 卖出前五 "
+msgstr " · top-five sells "
+
 #: src/shell/AgentRow.tsx
 msgid " · 自定义权限"
 msgstr " · custom permissions"
@@ -3908,6 +3916,10 @@ msgstr "1→2 promotion rate"
 msgid "一进二晋级率（%）"
 msgstr "1→2 promotion rate (%)"
 
+#: src/analysis/ashare-tools.ts
+msgid "万"
+msgstr "万"
+
 #: src/connections/dataset-names.ts
 msgid "三板以上晋级率"
 msgstr ""
@@ -3999,6 +4011,10 @@ msgstr "Listed"
 #: src/analysis/ashare-tools.ts
 msgid "上榜原因"
 msgstr "Listing reason"
+
+#: src/analysis/ashare-tools.ts
+msgid "上榜原因没写"
+msgstr "Reason not given"
 
 #: src/connections/dataset-names.ts
 msgid "上榜后一日涨幅"
@@ -4731,6 +4747,10 @@ msgstr "Popularity"
 #: src/analysis/board.ts
 msgid "人气榜、飙升榜与题材热点并排"
 msgstr "Popularity board, fast-risers board and limit-up themes side by side"
+
+#: src/analysis/ashare-tools.ts
+msgid "亿"
+msgstr "亿"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -14062,8 +14082,8 @@ msgid "看板模板"
 msgstr "Board templates"
 
 #: src/analysis/ashare-tools.ts
-msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。「近三月上榜」是近三月内这个营业部买入个股的上榜次数，「3 日上涨率」是所买个股上榜后 3 天的上涨概率，都是东方财富给的；机构与北向的这两个数是所有机构（所有北向）合起来的，看营业部的才有意义。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Shows the link group's current symbol: click a row in \"Dragon-tiger board\" or pick a symbol on the toolbar. Each listing reason of the day has its own set of seats. Institutional seats are not broken down by upstream. \"3-month listings\" is how many times this branch bought a listed stock in the last three months, \"3-day rise rate\" is how often those stocks rose 3 days after listing, both from Eastmoney; for institutional and northbound seats the two numbers cover all of them combined, so they mean something only for branches. Data from Eastmoney's public web endpoints, not an official API."
+msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因（如日涨幅偏离、连续三日累计偏离）各有一份买入前五、卖出前五，按原因分组，组头写那份榜买入前五与卖出前五的合计；按「累计偏离」上榜的是多日合计。机构专用席位上游不给具体机构。「近三月上榜」是近三月内这个营业部买入个股的上榜次数，「3 日上涨率」是所买个股上榜后 3 天的上涨概率，都是东方财富给的；机构与北向的这两个数是所有机构（所有北向）合起来的，看营业部的才有意义。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "Shows the link group's current symbol: click a row in \"Dragon-tiger board\" or pick a symbol on the toolbar. Each listing reason of the day (such as daily deviation or three-day cumulative deviation) has its own top five buying and selling seats, grouped by reason, with the group header giving that list's top-five buy and sell totals; listings for cumulative deviation are multi-day totals. Institutional seats are not broken down by upstream. \"3-month listings\" is how many times this branch bought a listed stock in the last three months, \"3-day rise rate\" is how often those stocks rose 3 days after listing, both from Eastmoney; for institutional and northbound seats the two numbers cover all of them combined, so they mean something only for branches. Data from Eastmoney's public web endpoints, not an official API."
 
 #: src/analysis/history-tools.ts
 msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"

@@ -534,19 +534,51 @@ function dragonTigerTraders(): AnalysisDefinition {
   }
 }
 
+/** Vega 表达式：金额写成万 / 亿（同 cnAmountText 的口径，≥ 1 亿写亿、两位小数，其余写万、取整）。单位字走翻译，拼成字面量。 */
+const cnAmountExpr = (x: string) =>
+  `(abs(${x}) >= 1e8 ? format(${x} / 1e8, ',.2f') + ${literal(t`亿`)} : format(${x} / 1e4, ',.0f') + ${literal(t`万`)})`
+
 // 三之二、龙虎榜席位：联动组当前品种那一天的买入前五与卖出前五。要先有品种（面板的空态会说）。
+// 一只票同一天几条上榜原因（日涨幅偏离 7%、连续三日累计偏离 20%……）各有一份买卖前五：按上榜原因分组（#2663 设计评审：
+// 原来一张平表里同一批席位从第 1 名到第 5 名重复出现两三遍，像 bug），组头写原因与那份榜买入前五合计、卖出前五合计；
+// 组里买入榜在前、卖出榜在后，各按名次。
 function dragonTigerSeats(): AnalysisDefinition {
+  const buyTotal = 'groupBuy'
+  const sellTotal = 'groupSell'
   return {
     title: t`龙虎榜席位`,
     components: [
       { id: 'root', component: 'Column', children: ['seats', 'note'] },
       {
         id: 'seats',
-        component: 'Table',
-        rows: query('cn.dragonTigerSeats', { ...DATE, symbol: { '@path': '/symbol' } }),
+        component: 'GroupedList',
+        rows: {
+          '@call': 'transform',
+          args: {
+            input: query('cn.dragonTigerSeats', { ...DATE, symbol: { '@path': '/symbol' } }),
+            steps: [
+              { calculate: "datum.side === 'buy' ? datum.buyAmount : 0", as: 'buyPart' },
+              { calculate: "datum.side === 'sell' ? datum.sellAmount : 0", as: 'sellPart' },
+              {
+                window: [
+                  { op: 'sum', field: 'buyPart', as: buyTotal },
+                  { op: 'sum', field: 'sellPart', as: sellTotal },
+                ],
+                groupby: ['reason'],
+                frame: [null, null],
+              },
+              {
+                calculate: `(datum.reason || ${literal(t`上榜原因没写`)}) + ${literal(t` · 买入前五 `)} + ${cnAmountExpr(`datum.${buyTotal}`)} + ${literal(t` · 卖出前五 `)} + ${cnAmountExpr(`datum.${sellTotal}`)}`,
+                as: 'group',
+              },
+              { calculate: "(datum.side === 'buy' ? 0 : 100) + datum.rank", as: 'order' },
+            ],
+          },
+        },
+        groupBy: 'group',
+        sortBy: 'order',
         empty: t`这只票这一天没有上榜`,
-        // 列的次序（#2663）：席位（简称，悬停与复制是全名）与净额在前，窄格收列时留着，方向紧跟（pin）；原来名次在前，它是第一个数值列，
-        // 被当成主数留着，净额反而收进「+N 列」。
+        // 列的次序（#2663）：席位（简称，悬停与复制是全名）与净额在前，窄格收列时留着，方向紧跟（pin）。
         columns: [
           { key: 'seatShort', label: t`席位`, item: 'seatName' },
           { key: 'netAmount', label: t`净额`, format: 'cnAmount', item: 'centerBar' },
@@ -569,14 +601,13 @@ function dragonTigerSeats(): AnalysisDefinition {
           { key: 'sellAmount', label: t`卖出额`, format: 'cnAmount' },
           { key: 'buyTimes3m', label: t`近三月上榜`, format: 'number', digits: 0, signed: false },
           { key: 'riseRate3d', label: t`3 日上涨率`, format: 'percent', signed: false },
-          { key: 'reason', label: t`上榜原因`, format: 'text' },
         ],
       },
       {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。「近三月上榜」是近三月内这个营业部买入个股的上榜次数，「3 日上涨率」是所买个股上榜后 3 天的上涨概率，都是东方财富给的；机构与北向的这两个数是所有机构（所有北向）合起来的，看营业部的才有意义。数据来自东方财富的公开网页接口，不是官方 API。`,
+        text: t`看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因（如日涨幅偏离、连续三日累计偏离）各有一份买入前五、卖出前五，按原因分组，组头写那份榜买入前五与卖出前五的合计；按「累计偏离」上榜的是多日合计。机构专用席位上游不给具体机构。「近三月上榜」是近三月内这个营业部买入个股的上榜次数，「3 日上涨率」是所买个股上榜后 3 天的上涨概率，都是东方财富给的；机构与北向的这两个数是所有机构（所有北向）合起来的，看营业部的才有意义。数据来自东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }
