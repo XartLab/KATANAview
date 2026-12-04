@@ -63,6 +63,29 @@
 .kc-an-stack.is-row > .kc-an-slot {
   flex: 0 1 auto;
 }
+/* 撑满格子的件（.kc-an-fill，如 ScoreCycle 的主图，#2643）：它所在的那一格、那一列一路长到格子底，件自己再按量出来的高画。
+   A2UI 的组件元素是 display: contents，所以隔一层写 > * >。 */
+.kc-an-slot:has(> * > .kc-an-fill) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-an-stack.is-column:has(> .kc-an-slot > * > .kc-an-fill) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 矮格子里 SentimentCycle 的走势区不许被压到比它自己的内容（标题行 + 64px 走势 + 阶段带）还矮：KatanaUI 写的 min-height: 0
+   让它缩到几像素，SVG 照 64px 画、溢出去压在分项小线图上（#2644 走查，820×640 截图）。改回 flex 的默认，放不下时整格滚动。
+   SVG 的高跟着量出来的走势区高走，留在文档流里会把走势区撑高、再量再撑，一路涨到浏览器上限（实测 33554432px）；
+   所以 SVG 绝对定位铺满走势区，不参与量内容，走势区的下限只剩 KatanaUI 的 64px。 */
+.kc-an-fill[data-fill] .k-senti-trend {
+  min-height: auto;
+}
+.kc-an-fill[data-fill] .k-senti-plot svg {
+  position: absolute;
+  inset: 0;
+}
 
 .kc-an-text {
   margin: 0;

@@ -7,11 +7,13 @@ import { previousTradingDay } from '../rules'
 import { CN_HISTORY_DATASETS } from '../wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
+import { regimeRows, type RegimeDay } from '../cn-regime-rows'
 
-// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
+// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势、市场环境走势。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
 // 只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。和真实源同样的编号与字段（market wire/cn/history.ts）：
 // 数全是由（交易日、品种种子）算出来的固定值，同一天取两次逐项相等；名字用英文（这个文件不进翻译）。
-// 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年）；情绪走势里中间有一天什么都没存（各列 null、missing 写原因），横轴不少那一天。
+// 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年）；情绪走势与市场环境走势里倒数第二天什么都没存（各列 null、missing 写原因），横轴不少那一天。
+// 市场环境走势的读数按 40 个交易日一个周期起落，冰点、启动、主升、高潮、退潮、修复都会出现；综合分与阶段由市场包 cn-regime.ts 算，同真实源。
 
 const PROVIDER = 'sim'
 const DAY = 86_400_000
@@ -177,6 +179,69 @@ function sentimentHistory(end: string, days: number): DatasetRow[] {
   })
 }
 
+/** 市场环境走势前面多算的天数：阶段要整段平滑，从更早开始判，截最后 days 天（同真实源从存档的头算起）。 */
+const REGIME_WARMUP = 60
+
+/** 市场环境走势：最近 days 个交易日（含终点），从早到晚；倒数第二天（days ≥ 3 时）没存日线。 */
+function regimeHistory(end: string, days: number): DatasetRow[] {
+  const dates: string[] = [end]
+  while (dates.length < days + REGIME_WARMUP) dates.unshift(previousTradingDay(dates[0], 'cn'))
+  const gapAt = days >= 3 ? dates.length - 2 : -1
+  return regimeRows(
+    dates.map((date, index): RegimeDay => {
+      if (index === gapAt)
+        return {
+          date,
+          metrics: null,
+          ladder: null,
+          broken: null,
+          limitDown: null,
+          missing: ['No daily bars for this day (simulated gap)'],
+        }
+      const n = dayIndex(date)
+      // 周期约 40 个交易日（按 56 个自然日算），−1 到 1；加一点按日子变的抖动，同一天取两次逐项相等。
+      const wave = Math.sin((2 * Math.PI * n) / 56)
+      const jitter = ((n * 37) % 11) / 10 - 0.5
+      const maxStreak = Math.max(1, Math.round(5 + 5 * wave + jitter * 2))
+      const ge2 = Math.max(0, Math.round(16 + 30 * wave + jitter * 6))
+      const firstBoard = Math.max(5, Math.round(60 + 80 * wave + jitter * 20))
+      const limitUp = firstBoard + ge2
+      const broken = Math.max(0, Math.round(limitUp * (0.32 - 0.12 * wave)))
+      const promoPool = 30 + Math.round(10 * (wave + 1))
+      const upShare = round(50 + 28 * wave + jitter * 8)
+      return {
+        date,
+        metrics: {
+          upShare,
+          avgChange: round(1.4 * wave + jitter * 0.4),
+          medianChange: round(1.1 * wave + jitter * 0.3),
+          strongUpShare: round(Math.max(0, 9 + 9 * wave)),
+          strongDownShare: round(Math.max(0, 9 - 9 * wave)),
+          limitUp,
+          sealRate: limitUp + broken > 0 ? limitUp / (limitUp + broken) : null,
+          maxStreak,
+          indexChange: round(1.6 * wave + jitter * 0.5),
+          aboveMa20: Math.max(0, Math.min(1, 0.5 + 0.3 * wave)),
+        },
+        ladder: {
+          maxStreak,
+          firstBoard,
+          ge2,
+          ge3: Math.round(ge2 * 0.5),
+          ge5: Math.round(ge2 * 0.15),
+          rungsFilled: Math.max(0, Math.min(maxStreak - 1, 1 + (n % 4))),
+          promoPool,
+          promoOk: Math.max(0, Math.round(promoPool * (0.2 + 0.12 * wave))),
+        },
+        broken,
+        limitDown: Math.max(0, Math.round(10 - 8 * wave)),
+        missing: [],
+      }
+    }),
+    days,
+  )
+}
+
 /** 取一张模拟数据集；参数不对抛 invalid_request。 */
 export async function querySimCnHistory(
   clock: Pick<SimClock, 'now'>,
@@ -198,6 +263,11 @@ export async function querySimCnHistory(
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, input.date)
       rows = sentimentHistory(end, typeof input.days === 'number' ? input.days : 30)
+      break
+    }
+    case 'cn.regimeHistory': {
+      const end = simTradeDate(now, input.date)
+      rows = regimeHistory(end, typeof input.days === 'number' ? input.days : 120)
       break
     }
     default: {

@@ -10,6 +10,7 @@
 import { boardOf } from '@katanaview/market/rules'
 import { CN_NEW_HIGH, CN_PERIOD_RANK, CN_RPS } from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import type { LadderCounts, RegimeMetrics } from '@katanaview/market/cn-regime'
 import type { DayFile } from './day-bars.ts'
 import { closeOf } from './pools.ts'
 
@@ -363,6 +364,107 @@ export function limitStatsAt(matrix: Matrix, states: readonly Uint8Array[], end:
     prevLimitUpChange:
       prevChanges.length > 0 ? prevChanges.reduce((sum, value) => sum + value, 0) / prevChanges.length : null,
     prevLimitUpRedRate: ratio(prevChanges.filter((value) => value > 0).length, prevChanges.length),
+  }
+}
+
+/** 均线的天数（站上 20 日线比例）。 */
+const MA_DAYS = 20
+/** 大涨、大跌的界（%）：照 tick-stock-panel regime_builder._aggregate_daily 的 change_pct ≥ 0.03 / ≤ −0.03。 */
+const STRONG_MOVE = 3
+
+/** 一个交易日的市场环境读数（cn.regimeHistory，算法在市场包 cn-regime.ts）；这一天没存档是 null。指数涨幅由调用方给（日线存档里没有指数）。 */
+export function regimeDayAt(
+  matrix: Matrix,
+  states: readonly Uint8Array[],
+  end: number,
+  indexChange: number | null,
+): { metrics: RegimeMetrics; ladder: LadderCounts; broken: number; limitDown: number } | null {
+  if (!matrix.stored[end]) return null
+  const streakAt = (row: Uint8Array, at: number) => {
+    let streak = 0
+    for (let i = at; i >= 0 && row[i] === STATE.up; i--) streak++
+    return streak
+  }
+  const changes: number[] = []
+  let up = 0
+  let strongUp = 0
+  let strongDown = 0
+  let limitUp = 0
+  let broken = 0
+  let limitDown = 0
+  let maxStreak = 0
+  const ladder = { firstBoard: 0, ge2: 0, ge3: 0, ge5: 0, promoPool: 0, promoOk: 0 }
+  const rungs = new Set<number>()
+  let aboveMa = 0
+  let withMa = 0
+  const hasPrev = end > 0 && matrix.stored[end - 1]
+  for (const [index, series] of matrix.series.entries()) {
+    const close = series.close[end]
+    const prev = series.prev[end]
+    if (valid(close) && valid(prev)) {
+      const change = (close / prev - 1) * 100
+      changes.push(change)
+      if (change > 0) up++
+      if (change >= STRONG_MOVE) strongUp++
+      if (change <= -STRONG_MOVE) strongDown++
+    }
+    const row = states[index]
+    const now = row[end]
+    if (now === STATE.up) limitUp++
+    else if (now === STATE.broken) broken++
+    else if (now === STATE.down) limitDown++
+    const streak = now === STATE.up ? streakAt(row, end) : 0
+    if (streak > maxStreak) maxStreak = streak
+    if (streak === 1) ladder.firstBoard++
+    if (streak >= 2) {
+      ladder.ge2++
+      rungs.add(streak)
+    }
+    if (streak >= 3) ladder.ge3++
+    if (streak >= 5) ladder.ge5++
+    if (hasPrev && streakAt(row, end - 1) >= 1) {
+      ladder.promoPool++
+      if (now === STATE.up) ladder.promoOk++
+    }
+    // 站上 20 日线：20 天都有数（复权后连得上）才算进分母。
+    if (valid(close) && end - MA_DAYS + 1 >= 0) {
+      const factor = adjustment(series, end, MA_DAYS)
+      let sum = 0
+      let complete = true
+      for (let k = 0; k < MA_DAYS; k++) {
+        if (Number.isNaN(factor[k]) || !valid(series.close[end - k])) {
+          complete = false
+          break
+        }
+        sum += series.close[end - k] * factor[k]
+      }
+      if (complete) {
+        withMa++
+        if (close > sum / MA_DAYS) aboveMa++
+      }
+    }
+  }
+  const total = changes.length
+  const sorted = [...changes].sort((a, b) => a - b)
+  const median =
+    total === 0 ? null : total % 2 === 1 ? sorted[(total - 1) / 2] : (sorted[total / 2 - 1] + sorted[total / 2]) / 2
+  const share = (count: number) => (total > 0 ? (count / total) * 100 : null)
+  return {
+    metrics: {
+      upShare: share(up),
+      avgChange: total > 0 ? changes.reduce((sum, value) => sum + value, 0) / total : null,
+      medianChange: median,
+      strongUpShare: share(strongUp),
+      strongDownShare: share(strongDown),
+      limitUp,
+      sealRate: limitUp + broken > 0 ? limitUp / (limitUp + broken) : null,
+      maxStreak,
+      indexChange,
+      aboveMa20: withMa > 0 ? aboveMa / withMa : null,
+    },
+    ladder: { maxStreak, ...ladder, rungsFilled: rungs.size },
+    broken,
+    limitDown,
   }
 }
 

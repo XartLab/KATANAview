@@ -29,11 +29,13 @@ import {
   periodChange,
   periodRankTable,
   pricePosition,
+  regimeDayAt,
   rpsAt,
   rpsTable,
 } from './day-bars-calc.ts'
 import { limitPrices } from '@katanaview/market/rules'
 import { createSeriesStore } from './day-series.ts'
+import { createRegimeHistory } from './regime-history.ts'
 import { ashareAdapter } from './index.ts'
 import { parseMembers } from './board-members.ts'
 import { parsePackage, type PackageRow } from './tdx-package.ts'
@@ -522,6 +524,46 @@ describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
     const gapStates = limitStates(gap, limitsOf, noLimitDays)
     expect(limitStatsAt(gap, gapStates, 2)).toBeNull()
     expect(limitStatsAt(gap, gapStates, 3)).toMatchObject({ limitUp: 0, promote1to2: null })
+  })
+
+  it('市场环境读数（照 tick-stock-panel 的口径）：涨跌占比、均值中位数、±3% 占比、梯队与晋级池', () => {
+    // 第三天五只票的涨幅：+10%、+20%、+4.545…%、−10%、+10%（新股不判涨跌停，但算涨跌）。
+    const day = regimeDayAt(matrix, states, 2, 0.8)!
+    const changes = [10, 20, (11.5 / 11 - 1) * 100, -10, 10]
+    expect(day.metrics.upShare).toBe(80)
+    expect(day.metrics.strongUpShare).toBe(80)
+    expect(day.metrics.strongDownShare).toBe(20)
+    expect(day.metrics.avgChange).toBeCloseTo(changes.reduce((a, b) => a + b) / 5, 9)
+    expect(day.metrics.medianChange).toBeCloseTo(10, 9)
+    expect(day.metrics).toMatchObject({ limitUp: 2, maxStreak: 2, indexChange: 0.8, aboveMa20: null })
+    expect(day.metrics.sealRate).toBeCloseTo(2 / 3, 9)
+    // 首板只有创业板那只；2 板 1 只；昨天连板的两只里一只接上。
+    expect(day.ladder).toEqual({
+      maxStreak: 2,
+      firstBoard: 1,
+      ge2: 1,
+      ge3: 0,
+      ge5: 0,
+      rungsFilled: 1,
+      promoPool: 2,
+      promoOk: 1,
+    })
+    expect([day.broken, day.limitDown]).toEqual([1, 1])
+  })
+
+  it('市场环境走势：取不到指数时照实写明；缺存档的那天各列是空、写原因', async () => {
+    const gap = buildMatrix(dates, [files[0], files[1], files[3]])
+    const history = createRegimeHistory({
+      matrix: async () => gap,
+      states: (m) => limitStates(m, limitsOf, noLimitDays),
+      indexChanges: () => Promise.reject(new Error('offline')),
+      now: () => NOW,
+    })
+    const { rows } = await history.query(10)
+    expect(rows.map((row) => row.date)).toEqual(dates)
+    expect(rows[2]).toMatchObject({ score: null, phase: null, missing: '没有这天的日线存档' })
+    expect(String(rows[1]!.missing)).toContain('取不到上证指数')
+    expect(typeof rows[1]!.score).toBe('number')
   })
 })
 

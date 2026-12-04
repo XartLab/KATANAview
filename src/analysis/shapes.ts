@@ -49,6 +49,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Sentiment: 'value',
   ThemeCards: ['table'],
   LimitTimeline: ['table'],
+  // 分数周期（#2643）：要阶段的 id 与语气、阈值，同样不进「换个画法」的候选。
+  ScoreCycle: ['series'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

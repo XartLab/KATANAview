@@ -17,6 +17,7 @@ import type { AnalysisEnv } from './functions'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
 import type { HoverInfo } from './adapters/HoverLayer'
 import { PulseView } from './adapters/PulseView'
+import { ScoreCycleView } from './adapters/ScoreCycleView'
 import { SentimentView } from './adapters/SentimentView'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
@@ -154,6 +155,64 @@ const SentimentApi = {
       basis: DynamicStringSchema.optional().describe('评分口径的一句话（怎么算、有没有历史校准）'),
       today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
       yesterday: VALUE.optional().describe('昨日四项，同 today；两个都不给不画对比'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const TONES = ['neutral', 'ok', 'warn', 'danger'] as const
+
+/** 分数周期：0 到 100 的逐日分数，下方是调用方判好的阶段色带，底下一排分项小线图；市场环境的主图（#2643）。 */
+const ScoreCycleApi = {
+  name: 'ScoreCycle',
+  schema: z
+    .object({
+      rows: VALUE.describe('逐日的表（如 cn.regimeHistory）'),
+      dateField: z.string(),
+      scoreField: z.string().describe('0 到 100'),
+      stageField: z.string().describe('值是 stages 的 id'),
+      scoreName: z.string().describe('读数的名字'),
+      stages: z
+        .array(
+          z
+            .object({
+              id: z.string(),
+              name: z.string(),
+              tone: z.enum(TONES).describe('阶段的语气色：neutral 灰、ok 绿、warn 黄、danger 红；不表示涨跌'),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(12)
+        .describe('阶段 { id, name, tone }'),
+      thresholds: z
+        .array(
+          z
+            .object({
+              value: z.number().min(0).max(100),
+              label: z.string().optional(),
+              tone: z.enum(TONES).optional(),
+              band: z.string().optional().describe('分数在这条线以上（到上一条线为止）叫什么档，如「强势」'),
+            })
+            .strict(),
+        )
+        .max(8)
+        .optional()
+        .describe('阈值线 { value, label?, band? }'),
+      floorBand: z.string().optional().describe('分数低于最低一条线叫什么档，如「弱势」'),
+      metrics: z
+        .array(
+          z
+            .object({
+              field: z.string(),
+              label: z.string(),
+              format: z.enum(['number', 'percent']).optional().describe('number 整数（默认）、percent（列是小数）'),
+              unit: z.string().optional().describe('number 后面的单位（如「家」「板」）'),
+            })
+            .strict(),
+        )
+        .max(8)
+        .optional()
+        .describe('分项小线图 { field, label, format?, unit? }'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -337,6 +396,41 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           items={items}
           cards={hoverCards(data.rows, { code: props.codeField, name: props.nameField }, props.hover, zone)}
           onSelect={(code) => env.link('symbol', code)}
+          reason={data.reason}
+        />
+      )
+    }),
+    createComponentImplementation(ScoreCycleApi, ({ props }) => {
+      const data = tableData(props.rows)
+      // 取不到的数写 NaN：件把那天的线断开、小线图留空，不当成 0（决策记录 0005）。
+      const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : Number.NaN)
+      const rows = [...data.rows].sort((a, b) =>
+        plainText(a[props.dateField]).localeCompare(plainText(b[props.dateField])),
+      )
+      const days = rows.map((row) => ({
+        date: plainText(row[props.dateField]),
+        score: num(row[props.scoreField]),
+        stage: plainText(row[props.stageField]),
+      }))
+      const metrics = (props.metrics ?? []).map((metric) => ({
+        key: metric.field,
+        label: metric.label,
+        values: rows.map((row) => num(row[metric.field])),
+        format:
+          metric.format === 'percent'
+            ? (value: number) => (Number.isFinite(value) ? `${Math.round(value * 100)}%` : '—')
+            : (value: number) =>
+                Number.isFinite(value) ? `${Math.round(value)}${metric.unit ? ` ${metric.unit}` : ''}` : '—',
+      }))
+      return (
+        <ScoreCycleView
+          title={props.scoreName}
+          scoreName={props.scoreName}
+          days={days}
+          stages={props.stages}
+          metrics={metrics}
+          thresholds={props.thresholds ?? []}
+          floorBand={props.floorBand}
           reason={data.reason}
         />
       )

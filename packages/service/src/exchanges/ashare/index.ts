@@ -48,6 +48,7 @@ import {
   CN_NEW_HIGH,
   CN_PERIOD_RANK,
   CN_RPS,
+  CN_REGIME_HISTORY,
   CN_SENTIMENT_HISTORY,
 } from '@katanaview/market/wire/cn/history'
 import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
@@ -63,7 +64,15 @@ import { createRoutingStore, type AshareProvider, type AshareProviderSet, type R
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
-import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
+import {
+  createDayBars,
+  createDayBarsStore,
+  createDayPackageFetcher,
+  KEEP_DAYS,
+  latestPackageDay,
+  wantedDays,
+} from './day-bars.ts'
+import { beijingDate } from './periods.ts'
 import {
   buildMatrix,
   dayBarsSpecs,
@@ -78,6 +87,7 @@ import {
   type Matrix,
 } from './day-bars-calc.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import { createRegimeHistory, regimeHistorySpec } from './regime-history.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
@@ -166,6 +176,13 @@ export type AshareOptions = {
   daySeries?: SeriesStore
 }
 
+/** 上证指数（沪的 000001 是指数，深的 000001 是平安银行，symbols.ts）。 */
+const SSE_COMPOSITE = '000001.XSHG'
+/**
+ * 取指数日线的超时：同一次查询里等它，取不到就按原实现补 0（regime-history.ts）。
+ * 依据：待定，起始值 15 s，没有实测；测量票 #2655（用户机器上冷取 265 根日线 20 次，按 p95 定）。
+ */
+const INDEX_TIMEOUT_MS = 15_000
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
 
 export function ashareInfo(): SourceInfo {
@@ -233,6 +250,7 @@ export function ashareInfo(): SourceInfo {
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
+        regimeHistorySpec(),
       ),
   }
 }
@@ -532,6 +550,26 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     ...feed,
     getBars: (request: BarsRequest) => (cached && request.interval === 'D' ? cached : feed).getBars(request),
   }
+  // 市场环境走势（照 tick-stock-panel 的市场环境页）：读数由全市场日线算，趋势子分要的上证指数涨幅取指数日线（走上面的块缓存）。
+  const regimeHistory = createRegimeHistory({
+    matrix: matrixOf,
+    states: statesOf,
+    now: options.now,
+    indexChanges: async () => {
+      const bars = await plain.getBars({
+        symbol: SSE_COMPOSITE,
+        interval: 'D',
+        limit: KEEP_DAYS + 5,
+        signal: AbortSignal.timeout(INDEX_TIMEOUT_MS),
+      })
+      const changes = new Map<string, number>()
+      for (let at = 1; at < bars.length; at++) {
+        const before = bars[at - 1]!.close
+        if (before > 0) changes.set(beijingDate(bars[at]!.time), (bars[at]!.close / before - 1) * 100)
+      }
+      return changes
+    },
+  })
   // 复权由组合层（router.ts）包在最外面：这里只给不复权的 K 线与因子，里面的取数、块缓存只看到不复权的请求；周、月线的复权从复权好的日线合（adjust.ts），日线照样走缓存。
   const provider: AshareProvider = {
     id: ASHARE_SOURCE_ID,
@@ -660,6 +698,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => members.members(parsed.data.board))
+    }
+    if (dataset === CN_REGIME_HISTORY.id) {
+      const parsed = CN_REGIME_HISTORY.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return regimeHistory.query(parsed.data.days, parsed.data.date)
     }
     if (dataset === CN_SENTIMENT_HISTORY.id) {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)

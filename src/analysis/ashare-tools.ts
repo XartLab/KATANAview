@@ -12,6 +12,7 @@ import {
   cnSimilarDays,
   cnSinaBoards,
 } from './history-tools'
+import { cnMarketRegime, cnRegimeLadder, cnRegimePhases, cnRegimeTrend } from './regime-tools'
 import {
   cnAnnouncements,
   cnAuction,
@@ -2222,6 +2223,30 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`情绪走势`,
     () => t`每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因`,
     cnSentimentHistory,
+  ),
+  tool(
+    'cn-market-regime',
+    () => t`环境总览`,
+    () => t`今天的环境综合分与五档、情绪周期阶段与天数、四个子分，以及同档、同阶段的日子之后怎么走`,
+    cnMarketRegime,
+  ),
+  tool(
+    'cn-regime-trend',
+    () => t`环境走势`,
+    () => t`综合分与一条对照子分的走势，下方色带是情绪周期阶段；加这段时间各档天数`,
+    cnRegimeTrend,
+  ),
+  tool(
+    'cn-regime-ladder',
+    () => t`梯队五项`,
+    () => t`市场高度、首板与 2 板以上家数、晋级率、梯队完整度与它们的百分位；梯队走势下方色带是每日环境档位`,
+    cnRegimeLadder,
+  ),
+  tool(
+    'cn-regime-phases',
+    () => t`阶段规律`,
+    () => t`每个情绪周期阶段出现几段、平均几天、最长几天，与逐段的起止；点一段交易日翻到那段的最后一天`,
+    cnRegimePhases,
   ),
   tool(
     'cn-similar-days',
