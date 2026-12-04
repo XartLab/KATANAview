@@ -76,4 +76,12 @@ describe('趋势强度', () => {
     expect(bars.find((row) => row.date === '2026-09-30' && row.side === 'down')!.signed).toBe(-Number(last.newLow60))
     expect(bars.filter((row) => row.date === '2026-09-29').map((row) => row.signed)).toEqual([null, null])
   })
+
+  it('选近 250 个交易日：逐日表一行不省（不设 limit，#2656 审查）', async () => {
+    const { surface, context, component } = open('cn-market-trend')
+    surface.dataModel.set('/params/window', '250')
+    const rows = await table(context, component('table').rows, (got) => got.length === 250)
+    expect(rows).toHaveLength(250)
+    expect(component('table').limit ?? Infinity).toBeGreaterThanOrEqual(250)
+  })
 })

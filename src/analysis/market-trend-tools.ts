@@ -306,7 +306,7 @@ export const cnMarketTrendTool = (): AnalysisDefinition => {
         rows: withReason(rows),
         sortBy: 'date',
         descending: true,
-        limit: 200,
+        // 不设 limit：区间最长 250 个交易日，表在格子里滚，一行都不省（#2656 审查：limit 200 会悄悄切掉最早 50 天）。
         empty: t`日线存档里还没有交易日`,
         columns: [
           { key: 'date', label: t`日期`, format: 'text', pin: true },
