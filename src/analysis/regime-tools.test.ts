@@ -5,7 +5,7 @@ import { DataContext } from '@a2ui/web_core/v0_9'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
-import { cnMarketRegime } from './regime-tools'
+import { cnMarketRegime, cnRegimeLadder } from './regime-tools'
 import type { Row } from './tables'
 
 // 环境总览的「然后呢」（#2644 评审）：次日与 5 日后各按自己有没有数取样本，次日缺存档不连坐有效的五日样本。
@@ -104,5 +104,18 @@ describe('环境总览的子分较前一天（#2644 浏览器走查）', { timeo
   it('昨天有数：写「较昨日」', async () => {
     const { profit } = await sentences([day('2026-12-02', 50), day('2026-12-03', 47), day('2026-12-04', 44)])
     expect(profit).toBe('较昨日 -3')
+  })
+})
+
+describe('梯队五项的写法（#2644 浏览器走查：窄格子里名字与档位词折行）', () => {
+  it('比率两项按百分比写、满格 1，名字里不挂「（%）」；档位词是「87 分位」这样的短写', () => {
+    const components = cnRegimeLadder().components as unknown as Record<string, unknown>[]
+    const gauge = (id: string) => components.find((item) => item.id === id)!
+    for (const id of ['ladderPromoRate', 'ladderCompleteness']) {
+      expect(gauge(id)).toMatchObject({ format: 'percent', max: 1 })
+      expect(gauge(id).label).not.toContain('%')
+    }
+    expect(JSON.stringify(components)).not.toContain('这段时间的第')
+    expect(JSON.stringify(components)).toContain("' ' + '分位'")
   })
 })

@@ -277,19 +277,19 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
     })),
     { window: [{ op: 'last_value', field: 'date', as: 'today' }], sort: byDate, frame: [null, null] },
     { filter: 'datum.date === datum.today' },
-    { calculate: 'isValid(datum.promoRate) ? datum.promoRate * 100 : null', as: 'promoRatePercent' },
-    { calculate: 'isValid(datum.completeness) ? datum.completeness * 100 : null', as: 'completenessPercent' },
+    // 档位词短写（「87 分位」）：窄格子里「这段时间的第 87 百分位」折成两行、把名字也挤折（#2644 走查，820×640）；口径写在说明里。
     ...LADDER.map((column) => ({
-      calculate: `isValid(datum.${column}) ? ${quote(t`这段时间的第`)} + ' ' + round(datum.${column}Rank * 100) + ' ' + ${quote(t`百分位`)} : ''`,
+      calculate: `isValid(datum.${column}) ? round(datum.${column}Rank * 100) + ' ' + ${quote(t`分位`)} : ''`,
       as: `${column}Level`,
     })),
   ])
-  const gauges: readonly [(typeof LADDER)[number], string, number][] = [
-    ['maxStreak', t`市场高度（最高连板）`, 15],
-    ['firstBoard', t`首板家数`, 200],
-    ['ge2', t`2 板及以上家数`, 60],
-    ['promoRate', t`晋级率（%）`, 100],
-    ['completeness', t`梯队完整度（%）`, 100],
+  // 比率两项按百分比写（值是小数，满格 1），不在名字里挂「（%）」。
+  const gauges: readonly [(typeof LADDER)[number], string, number, 'percent' | undefined][] = [
+    ['maxStreak', t`最高连板`, 15, undefined],
+    ['firstBoard', t`首板`, 200, undefined],
+    ['ge2', t`2 板及以上`, 60, undefined],
+    ['promoRate', t`晋级率`, 1, 'percent'],
+    ['completeness', t`梯队完整度`, 1, 'percent'],
   ]
   return {
     title: t`梯队五项`,
@@ -298,13 +298,14 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
       { id: 'root', component: 'Column', children: ['window', 'gauges', 'note'] },
       windowSelect(),
       { id: 'gauges', component: 'Column', children: gauges.map(([column]) => idOf('ladder', column)) },
-      ...gauges.map(([column, label, max]) => ({
+      ...gauges.map(([column, label, max, format]) => ({
         id: idOf('ladder', column),
         component: 'Gauge',
         label,
-        value: field(ranked, column === 'promoRate' || column === 'completeness' ? `${column}Percent` : column),
+        value: field(ranked, column),
         min: 0,
         max,
+        ...(format ? { format } : {}),
         digits: 0,
         level: field(ranked, `${column}Level`),
       })),
@@ -312,7 +313,7 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`百分位是今天的值在所选区间里排第几；逐日走势看「环境走势」底下的分项小线图。`,
+        text: t`分位是今天的值在所选区间里排第几（0 最低，100 最高）；最高连板即 tick-stock-panel 的市场高度。逐日走势看「环境走势」底下的分项小线图。`,
       },
     ],
   }
