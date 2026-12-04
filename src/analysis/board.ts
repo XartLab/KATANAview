@@ -806,7 +806,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`连板梯队、风口题材、涨停池与回封、涨停时间流带原因`,
     () => [
       MASTHEAD(),
-      tile('ladder', [0, 2, 12, 22], ['cn-ladder-groups'], 'lead'),
+      tile('ladder', [0, 2, 12, 22], ['cn-ladder-groups', 'cn-limit-down-ladder'], 'lead'),
       tile('themes', [12, 2, 12, 11], ['cn-themes']),
       tile('pool', [12, 13, 12, 11], ['cn-limit-pools', 'cn-resealed']),
       tile('feed', [24, 2, 16, 22], ['cn-limit-up-feed']),

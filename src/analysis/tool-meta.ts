@@ -48,6 +48,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-fear-greed': meta('market', { w: 14, h: 12 }),
   'cn-limit-ladder': meta('limit', { w: 16, h: 11 }),
   'cn-ladder-groups': meta('limit', { w: 16, h: 11 }),
+  'cn-limit-down-ladder': meta('limit', { w: 16, h: 11 }),
   'cn-limit-pools': meta('limit', { w: 10, h: 11 }),
   'cn-theme-pool': meta('limit', { w: 28, h: 19 }),
   'cn-seal-times': meta('limit', { w: 12, h: 6 }),

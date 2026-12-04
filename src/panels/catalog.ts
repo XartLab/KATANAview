@@ -455,6 +455,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-down-ladder.title', message: '跌停梯队' }),
+        'cn-limit-down-ladder',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-down-ladder.reference',
+            message: 'KATANA 内置分析工具 · 跌停池按连续跌停天数分组，首跌、N 连跌（照 tick-stock-panel 跌停梯队）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-theme-pool.title', message: '最强题材' }),
         'cn-theme-pool',
         () =>

@@ -24,6 +24,7 @@ describe('A 股的内置工具', () => {
       'cn-breadth-day',
       'cn-limit-ladder',
       'cn-ladder-groups',
+      'cn-limit-down-ladder',
       'cn-theme-pool',
       'cn-seal-times',
       'cn-fear-greed',

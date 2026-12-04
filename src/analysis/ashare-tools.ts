@@ -383,6 +383,109 @@ function ladder(forMasthead = false): AnalysisDefinition {
   }
 }
 
+/**
+ * 跌停梯队（#2645，TSP 对齐表 L02 的跌停模式：首跌、N 连跌）：跌停池按连续跌停天数分组，高的在上；板块与 ST 药丸同涨停梯队。
+ * 照 tick-stock-panel 连板梯队页 direction=down 的分组（tierLabel「首跌 / N 连跌」，MIT，2026-12-04 读）。TSP 的翘板（跌停后回升收阳）与止跌
+ * （昨天跌停今天没跌停）要逐只的开高低收与昨天的跌停池，跌停池里没有，这一版不画，见对齐表；跌停池里「开板」大于 0 的是盘中撬开过又被砸回的。
+ */
+function limitDownLadder(): AnalysisDefinition {
+  const rows = (steps: unknown[]) => ({
+    '@call': 'transform',
+    args: {
+      input: query('cn.limitDown', DATE),
+      params: { boards: { '@path': '/params/boards' } },
+      steps: [LADDER_TAGS[0], ...steps],
+    },
+  })
+  const inBoards = { filter: '!isArray(boards) || length(boards) === 0 || indexof(boards, datum.market) >= 0' }
+  const all = rows([inBoards])
+  const one = (steps: unknown[]) => rows([inBoards, ...steps])
+  return {
+    title: t`跌停梯队`,
+    dataModel: { params: { boards: [] } },
+    components: [
+      { id: 'root', component: 'Column', children: ['readouts', 'boardPills', 'list', 'note'] },
+      { id: 'readouts', component: 'Row', children: ['count', 'deepest', 'opened'] },
+      {
+        id: 'count',
+        component: 'Readout',
+        label: t`跌停家数`,
+        value: field(one([{ aggregate: [{ op: 'count', as: 'n' }] }]), 'n'),
+        format: 'number',
+        digits: 0,
+        signed: false,
+        size: 'lg',
+      },
+      {
+        id: 'deepest',
+        component: 'Readout',
+        label: t`最高连跌`,
+        value: field(one([{ aggregate: [{ op: 'max', field: 'streak', as: 'n' }] }]), 'n'),
+        format: 'number',
+        digits: 0,
+        signed: false,
+      },
+      {
+        id: 'opened',
+        component: 'Readout',
+        label: t`撬开过的`,
+        value: field(
+          one([{ calculate: 'datum.opens > 0 ? 1 : 0', as: 'o' }, { aggregate: [{ op: 'sum', field: 'o', as: 'n' }] }]),
+          'n',
+        ),
+        format: 'number',
+        digits: 0,
+        signed: false,
+      },
+      {
+        id: 'boardPills',
+        component: 'FilterPills',
+        label: t`板块`,
+        value: { '@path': '/params/boards' },
+        multiple: true,
+        options: [
+          { label: t`主板`, value: 'main' },
+          { label: t`创业板`, value: 'chinext' },
+          { label: t`科创板`, value: 'star' },
+          { label: t`北交所`, value: 'bse' },
+          { label: 'ST', value: 'st' },
+        ],
+        counts: rows([
+          ...MARKETS.map((market) => ({ calculate: `datum.market === '${market}' ? 1 : 0`, as: market })),
+          { aggregate: MARKETS.map((market) => ({ op: 'sum', field: market, as: market })) },
+        ]),
+      },
+      {
+        id: 'list',
+        component: 'GroupedList',
+        rows: all,
+        groupBy: 'streak',
+        // {value} 是组件自己换的占位符，不能进 Lingui 的消息。
+        groupLabel: `{value} ${t`连跌`}`,
+        link: 'symbol',
+        empty: t`这一天没有跌停`,
+        columns: [
+          { key: 'name', label: t`名称`, item: 'symbol' },
+          { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+          { key: 'lastSealedAt', label: t`末封`, format: 'clock' },
+          { key: 'sealAmount', label: t`封单额`, format: 'cnAmount', signed: false },
+          { key: 'opens', label: t`开板`, format: 'number', digits: 0, signed: false },
+          { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
+          { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+          { key: 'industry', label: t`行业`, format: 'text' },
+        ],
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`按连续跌停的天数分组（1 连跌就是首跌），高的在上。「开板」是盘中撬开过的次数，大于 0 的是撬开过又被砸回跌停的。翘板（跌停后回升收阳）与止跌（昨天跌停今天没跌停）要逐只的日线，这一版没有。数据来自东方财富的公开网页接口，不是官方 API。`,
+      },
+    ],
+  }
+}
+
 // 二、涨停池：涨停、炸板、跌停、昨日涨停四张表，一个下拉切。四张表的列不全一样，这一张没有的列写「—」。
 // 涨停状态（回封、封板、炸板、跌停）由池子与开板次数算：涨停池里开过板又封回的是回封，炸板池都是炸板，跌停池都是跌停，昨日涨停没有状态。
 // 连板只给涨停一族（跌停池的 streak 是连续跌停的天数，不是连板，单列「连跌停」）。
@@ -2099,6 +2202,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     LADDER_GROUPS_NAME,
     () => t`同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着`,
     () => ladder(true),
+  ),
+  tool(
+    'cn-limit-down-ladder',
+    () => t`跌停梯队`,
+    () => t`跌停池按连续跌停天数分组（首跌、N 连跌），带封单、开板次数与板块、ST 筛`,
+    limitDownLadder,
   ),
   tool(
     'cn-theme-pool',
