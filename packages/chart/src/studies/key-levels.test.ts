@@ -144,6 +144,22 @@ describe('取整与聚合的小函数', () => {
     expect(roundHalfEven(1.5, 0)).toBe(2)
   })
 
+  // 手算：-15.875 与 -12.125 是平局，Python 的 round(-15.875, 2) = -15.88（7 是奇数，向绝对值大的取）、round(-12.125, 2) = -12.12（2 是偶数）；
+  // -2.675 不是平局（2.67499999…），得 -2.67。S2 的例子：high=30、low=1、close=8.375，pivot = 13.125，S2 = pivot − (high − low) = -15.875，不能变成正价 15.88。
+  it('枢轴点 S2 原值为负且正好是平局（high=30、low=1、close=8.375）时仍是负的 -15.88，不变成正价', () => {
+    const bar: Bar = { time: 0, open: 8, high: 30, low: 1, close: 8.375, volume: 1 }
+    const s2 = computeKeyLevels([bar]).pivot.find((level) => level.id === 'S2')
+    expect(s2?.value).toBe(-15.88)
+  })
+
+  it('roundHalfEven 负数平局保留负号，按绝对值选取整结果', () => {
+    expect(roundHalfEven(-15.875, 2)).toBe(-15.88)
+    expect(roundHalfEven(-12.125, 2)).toBe(-12.12)
+    expect(roundHalfEven(-2.675, 2)).toBe(-2.67)
+    expect(roundHalfEven(-1.5, 0)).toBe(-2)
+    expect(roundHalfEven(-0.5, 0)).toBe(0)
+  })
+
   // 手算：10、10.05、10.1 逐个比前一个代表值：10.05 / 10 − 1 = 0.5% ≤ 1%，并进去、代表值换成 10.05；10.1 对 10.05 是 0.497% ≤ 1%，再并，代表值 10.1；
   // 11 对 10.1 是 8.9%，另起一个。
   it('aggregateLevels 把相邻相差不超过容差的并成一个，留较高的', () => {

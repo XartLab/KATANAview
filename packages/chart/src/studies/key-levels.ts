@@ -96,15 +96,18 @@ const finitePositive = (value: number | null | undefined): value is number =>
  * toFixed 按精确值取整、平局取远离 0 的那个，非平局的数两边一样。
  */
 export function roundHalfEven(value: number, digits: number): number {
-  const fixed = value.toFixed(digits)
+  // 全程按绝对值选取整结果，最后只恢复一次符号：toFixed 对负数的结果自带负号，再取负会翻成正的。
+  const magnitude = Math.abs(value)
+  const fixed = magnitude.toFixed(digits)
   // 精确展开多写 60 位：double 的二进制小数在这么多位里一定写完，尾巴是「5 后全 0」才是平局。
-  const exact = Math.abs(value).toFixed(Math.min(100, digits + 60))
+  const exact = magnitude.toFixed(Math.min(100, digits + 60))
   const tail = exact.slice(exact.length - 60)
-  if (!/^50*$/.test(tail)) return Number(fixed)
-  const lower = exact.slice(0, exact.length - 60).replace(/\.$/, '')
-  const even = Number(lower.slice(-1)) % 2 === 0
-  const picked = even ? Number(lower) : Number(fixed)
-  return value < 0 ? -picked : picked
+  let picked = Number(fixed)
+  if (/^50*$/.test(tail)) {
+    const lower = exact.slice(0, exact.length - 60).replace(/\.$/, '')
+    if (Number(lower.slice(-1)) % 2 === 0) picked = Number(lower)
+  }
+  return value < 0 && picked !== 0 ? -picked : picked
 }
 
 const sideOf = (level: number, close: number): KeyLevelSide =>
