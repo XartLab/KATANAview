@@ -52,8 +52,54 @@ export const BSE_RULES: TradingRules = {
   lot: { min: 100, step: 1, max: 1_000_000 },
 }
 
+/**
+ * 异常波动的偏离值阈值（#2659）：3 日是异常波动，10 日、30 日是严重异常波动，负向比正向严，各板块相同。
+ * 依据：tick-stock-panel（MIT）backend/app/services/abnormal_moves.py:3-13、48-51 的注释，它引上交所《交易规则（2026年修订）》5.4.2（主板 3 日 ±20%）、
+ * 5.4.3 与 6.11（10 日 +100% / −50%、30 日 +200% / −70%）、6.10（科创板 3 日 ±30%）；创业板 ±30%、北交所 ±40% 它没写条号。2026-12-05 读；交易所原文没读到，待核对。
+ */
+const SEVERE = [
+  { days: 10, up: 100, down: 50 },
+  { days: 30, up: 200, down: 70 },
+] as const
+const deviationOf = (benchmarks: readonly string[], threeDays: number) => ({
+  deviation: { benchmarks, windows: [{ days: 3, up: threeDays, down: threeDays }, ...SEVERE] },
+})
+
 /** 板块、标记、品种类别的分层，按顺序叠（后面的盖前面的）。 */
 export const RULE_LAYERS: readonly RuleLayer[] = [
+  // 偏离值的对应基准指数（#2659）：沪主板 上证A指（回退上证指数）、科创板 科创50（回退上证A指）、深主板 深证A指（回退深证成指）、
+  // 创业板 创业板综（回退深证A指）、北交所 北证50（回退上证指数）。依据：tick-stock-panel backend/app/indicators/pipeline.py:1110-1122 的注释
+  // （科创板引上交所《交易规则（2026年修订）》6.12，北交所引北交所《交易规则》5.4.4），2026-12-05 读；交易所原文待核对。
+  {
+    when: { venues: ['XSHG'], boards: ['main'] },
+    rules: deviationOf(['000002.XSHG', '000001.XSHG'], 20),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+    source: '上交所《交易规则（2026年修订）》5.4.2、5.4.3（经 tick-stock-panel 转引，原文待核对）',
+  },
+  {
+    when: { venues: ['XSHG'], boards: ['star'] },
+    rules: deviationOf(['000688.XSHG', '000002.XSHG'], 30),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+    source: '上交所《交易规则（2026年修订）》6.10、6.11、6.12（经 tick-stock-panel 转引，原文待核对）',
+  },
+  {
+    when: { venues: ['XSHE'], boards: ['main'] },
+    rules: deviationOf(['399107.XSHE', '399001.XSHE'], 20),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+    source: '深交所主板异常波动 3 日 ±20%（经 tick-stock-panel 转引，原文待核对）',
+  },
+  {
+    when: { venues: ['XSHE'], boards: ['chinext'] },
+    rules: deviationOf(['399102.XSHE', '399107.XSHE'], 30),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+    source: '创业板异常波动 3 日 ±30%（经 tick-stock-panel 转引，原文待核对）',
+  },
+  {
+    when: { venues: ['BJSE'], boards: ['bse'] },
+    rules: deviationOf(['899050.BJSE', '000001.XSHG'], 40),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+    source: '北交所《交易规则》5.4.4、异常波动 3 日 ±40%（经 tick-stock-panel 转引，原文待核对）',
+  },
   {
     when: { boards: ['chinext'] },
     rules: { priceLimitPercent: 20, lot: { min: 100, step: 100, max: 300_000 } },
@@ -70,7 +116,8 @@ export const RULE_LAYERS: readonly RuleLayer[] = [
   {
     when: { boards: ['main'], flags: ['st', 'delist_risk'] },
     until: '2026-07-06',
-    rules: { priceLimitPercent: 5 },
+    // 那时主板 ST 的异常波动另有特别规定（3 日 ±12% 与 ±15% 两种说法，2026-12-05 没读到原文），阈值待核对，偏离值不判（#2659）。
+    rules: { priceLimitPercent: 5, deviation: null },
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
     source: '上证发〔2026〕41号、深交所《交易规则（2026年修订）》10.9（2026-07-06 施行）',
   },
@@ -333,3 +380,8 @@ export const TRADING_CALENDARS: Readonly<Record<string, Readonly<Record<number, 
     ],
   },
 }
+
+/** 偏离值规则里用到的全部基准指数（品种 id），本机服务按它取指数日线（#2659）。 */
+export const DEVIATION_BENCHMARKS: readonly string[] = [
+  ...new Set(RULE_LAYERS.flatMap((layer) => layer.rules.deviation?.benchmarks ?? [])),
+]
