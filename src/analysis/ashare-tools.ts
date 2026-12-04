@@ -21,6 +21,7 @@ import {
   cnOverseas,
   cnReminders,
 } from './premarket-tools'
+import { cnBoardLeaders, cnBoardPulse, cnBoardRotation } from './sector-tools'
 import type { BuiltInTool } from './tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -2258,6 +2259,28 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`板块成分`,
     () => t`联动组当前（新浪）板块里的票与最新涨停标记`,
     cnBoardMembers,
+  ),
+  // 板块分析（#2645，照 tick-stock-panel 的概念与行业分析）。
+  tool(
+    'cn-board-rotation',
+    () => t`板块轮动`,
+    () => t`最近 7–30 个交易日 × 新浪板块的涨跌幅热力格，格子里是当天排名，看谁在上来、谁在掉`,
+    cnBoardRotation,
+    { intent: 'change' },
+  ),
+  tool(
+    'cn-board-pulse',
+    () => t`领涨领跌`,
+    () => t`最强主线、最大风险、涨跌板块数、资金最活跃，加领涨与领跌各前 8 个板块`,
+    cnBoardPulse,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-board-leaders',
+    () => t`板块龙头`,
+    () => t`板块排行点一个，右边是它的强度、风险、主龙头与辅龙，成分按 6 因子龙头分排并逐项拆开`,
+    cnBoardLeaders,
+    { intent: 'ranking' },
   ),
 ]
 

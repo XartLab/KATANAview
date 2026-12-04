@@ -869,6 +869,20 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('members', [27, 16, 13, 8], ['cn-board-members']),
     ],
   ),
+  // 板块分析（#2645）：照 tick-stock-panel 的概念与行业分析页（领涨主线 / 领跌方向、概念矩阵、龙头与评分拆解、涨幅 RPS 轮动），
+  // 板块一律用新浪一家。左边轮动热力格看这几天谁在换，右上领涨领跌，右下点一个板块看强度与龙头（领涨领跌与板块龙头同组联动板块）。
+  builtIn(
+    'cn-sector-analysis',
+    'topic',
+    () => t`板块分析`,
+    () => t`板块轮动热力格、领涨与领跌主线、板块强度与 6 因子龙头分（照 tick-stock-panel 概念与行业分析）`,
+    () => [
+      MASTHEAD(),
+      tile('rotation', [0, 2, 17, 22], ['cn-board-rotation'], 'lead'),
+      tile('pulse', [17, 2, 23, 10], ['cn-board-pulse']),
+      tile('leaders', [17, 12, 23, 12], ['cn-board-leaders']),
+    ],
+  ),
   // ---- 选股分析：选股工具台、RPS 相对强度榜、恐慌指数、个股量化回测工具箱、历史牛股图鉴 ----
   builtIn(
     'cn-screen',

@@ -70,6 +70,9 @@ describe('A 股的内置工具', () => {
       'cn-new-high',
       'cn-sina-boards',
       'cn-board-members',
+      'cn-board-rotation',
+      'cn-board-pulse',
+      'cn-board-leaders',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
