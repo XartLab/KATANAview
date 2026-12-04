@@ -5685,6 +5685,10 @@ msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（�
 msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 
 #: src/analysis/sector-tools.ts
+msgid "最后一天没有数据（{LAST}），行按 {RANKED} 的排名排"
+msgstr "最后一天没有数据（{LAST}），行按 {RANKED} 的排名排"
+
+#: src/analysis/sector-tools.ts
 msgid "最后一天领涨的"
 msgstr "最后一天领涨的"
 
@@ -15357,6 +15361,10 @@ msgstr "行情通道连接中"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.envMismatch"
 msgstr "行情验过了，但交易接口不认这对密钥：模拟盘（paper）的密钥要选模拟盘，实盘的选实盘"
+
+#: src/analysis/sector-tools.ts
+msgid "行按最后一天的排名排"
+msgstr "行按最后一天的排名排"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "行操作"

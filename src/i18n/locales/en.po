@@ -5685,6 +5685,10 @@ msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（�
 msgstr "Run the KATANA program once more. It opens a new sign-in link (also printed in the terminal); open the app again with that link."
 
 #: src/analysis/sector-tools.ts
+msgid "最后一天没有数据（{LAST}），行按 {RANKED} 的排名排"
+msgstr "No data for the last day ({LAST}); rows are ordered by the ranking on {RANKED}"
+
+#: src/analysis/sector-tools.ts
 msgid "最后一天领涨的"
 msgstr "Top on the last day"
 
@@ -15357,6 +15361,10 @@ msgstr "Market data channel connecting"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.envMismatch"
 msgstr ""
+
+#: src/analysis/sector-tools.ts
+msgid "行按最后一天的排名排"
+msgstr "Rows are ordered by the ranking on the last day"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "行操作"

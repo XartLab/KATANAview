@@ -48,6 +48,62 @@ const typeSelect = () => ({
  */
 const ROTATION_HEIGHT = 520
 
+const literal = (text: string) => JSON.stringify(text)
+/** 「最后一天没有数据」那句里的两个日子：先占位，表达式里换成 MM-DD（文案整句进翻译，不拆碎）。 */
+const LAST = '%LAST%'
+const RANKED = '%RANKED%'
+const lastMissing = () => t`最后一天没有数据（${LAST}），行按 ${RANKED} 的排名排`
+
+/**
+ * 轮动矩阵的格子：行按「排名日」的排名排。排名日是区间里最后一个有数据的交易日；最后一天没有数据（没存档、上游取不到，服务给的是 count 0、
+ * 板块列空着的一行）时，缺数行不参与排名，退到前面最近一个有数据的日子，basis 一列写明「最后一天没有数据，按哪天排」（#2646 评审：
+ * 原来按每个板块各自最后出现的那天取名次，最后一天缺数时 lastCount 是 0，领跌那头的 order 全变成非正数，行数限制失效，旧排名冒充最后一天的）。
+ * 排名日那天没出现的板块排在最后。
+ */
+const rotationCells = () =>
+  transform(
+    query('cn.boardRotation', { ...TYPE, days: { '@path': '/params/days' }, ...DATE }),
+    [
+      { calculate: 'datum.changePercent === null ? null : datum.changePercent * 100', as: 'pct' },
+      { calculate: 'substring(datum.date, 5)', as: 'day' },
+      { calculate: 'datum.name === null ? 0 : 1', as: 'hasData' },
+      // 区间最后一天与它有没有数据。
+      {
+        window: [
+          { op: 'last_value', field: 'date', as: 'lastDate' },
+          { op: 'last_value', field: 'hasData', as: 'lastHas' },
+        ],
+        sort: [{ field: 'date', order: 'ascending' }],
+        frame: [null, null],
+      },
+      // 排名日：有数据的行里最晚的那天（先按有没有数据、再按日期排，取最后一行）。
+      {
+        window: [{ op: 'last_value', field: 'date', as: 'rankDate' }],
+        sort: [
+          { field: 'hasData', order: 'ascending' },
+          { field: 'date', order: 'ascending' },
+        ],
+        frame: [null, null],
+      },
+      { calculate: 'datum.hasData === 1 && datum.date === datum.rankDate ? datum.rank : null', as: 'rankOnDay' },
+      { calculate: 'datum.hasData === 1 && datum.date === datum.rankDate ? datum.count : null', as: 'countOnDay' },
+      // 每个板块在排名日的名次（那天没出现是空，排在最后）与排名日一共排了几个板块（领跌那头从倒数第一往上数）。
+      { window: [{ op: 'max', field: 'rankOnDay', as: 'latest' }], groupby: ['name'], frame: [null, null] },
+      { window: [{ op: 'max', field: 'countOnDay', as: 'rankCount' }], frame: [null, null] },
+      {
+        calculate:
+          "!isValid(datum.latest) ? 9999 : side === 'bottom' ? datum.rankCount - datum.latest + 1 : datum.latest",
+        as: 'order',
+      },
+      {
+        calculate: `datum.lastHas === 1 ? ${literal(t`行按最后一天的排名排`)} : replace(replace(${literal(lastMissing())}, '${LAST}', substring(datum.lastDate, 5)), '${RANKED}', substring(datum.rankDate, 5))`,
+        as: 'basis',
+      },
+      { filter: 'datum.name === null || datum.order <= toNumber(rows)' },
+    ],
+    { side: { '@path': '/params/side' }, rows: { '@path': '/params/rows' } },
+  )
+
 /**
  * 一、板块轮动（L12、L14）：最近 N 个交易日 × 板块的涨跌幅热力格。TSP 是「每天一列、各列自己排序、点一个板块追踪」；
  * 我们把板块固定成行（按最后一天的排名排），一行就是这个板块这几天的排名轨迹，不用点就看得出谁在上来、谁在掉；格子里写当天排名，颜色是当天涨跌幅。
@@ -57,7 +113,7 @@ export const cnBoardRotation = (): AnalysisDefinition => ({
   title: t`板块轮动`,
   dataModel: { params: { type: 'industry', days: '12', side: 'top', rows: '15' } },
   components: [
-    { id: 'root', component: 'Column', gap: 'tight', children: ['controls', 'plot', 'note'] },
+    { id: 'root', component: 'Column', gap: 'tight', children: ['controls', 'plot', 'basis', 'note'] },
     { id: 'controls', component: 'Row', children: ['type', 'days', 'side', 'rows'] },
     typeSelect(),
     {
@@ -156,36 +212,9 @@ export const cnBoardRotation = (): AnalysisDefinition => ({
           },
         ],
       },
-      data: {
-        cells: transform(
-          query('cn.boardRotation', { ...TYPE, days: { '@path': '/params/days' }, ...DATE }),
-          [
-            { calculate: 'datum.changePercent === null ? null : datum.changePercent * 100', as: 'pct' },
-            { calculate: 'substring(datum.date, 5)', as: 'day' },
-            // 每个板块在最后一天的排名：按交易日排好取最后一个（没有最后一天的板块是空，排在最后）。
-            {
-              window: [{ op: 'last_value', field: 'rank', as: 'latest' }],
-              groupby: ['name'],
-              sort: [{ field: 'date', order: 'ascending' }],
-              frame: [null, null],
-            },
-            // 领跌那头从倒数第一往上数；count 取最后一天的板块数，那天没数据时退到这一行自己那天的数。
-            {
-              window: [{ op: 'last_value', field: 'count', as: 'lastCount' }],
-              sort: [{ field: 'date', order: 'ascending' }],
-              frame: [null, null],
-            },
-            {
-              calculate:
-                "datum.latest === null ? 9999 : side === 'bottom' ? datum.lastCount - datum.latest + 1 : datum.latest",
-              as: 'order',
-            },
-            { filter: 'datum.name === null || datum.order <= toNumber(rows)' },
-          ],
-          { side: { '@path': '/params/side' }, rows: { '@path': '/params/rows' } },
-        ),
-      },
+      data: { cells: rotationCells() },
     },
+    { id: 'basis', component: 'Text', variant: 'note', text: field(rotationCells(), 'basis') },
     note(
       'note',
       t`照 tick-stock-panel 的「涨幅 RPS 轮动」：每天把所有板块按当天涨跌幅从高到低排名（格子里的数），颜色是当天涨跌幅（±5% 以外按 ±5% 画）。行按最后一天的排名排，一行看得出这个板块这几天的名次怎么走。涨跌幅是新浪板块页给的板块涨跌幅，不是 TSP 的成分简单平均。往日的数只有本机存过档的日子有（服务每个交易日 15:05 后存一份），没存的那天整列空着、写「无存档」，不补。`,
