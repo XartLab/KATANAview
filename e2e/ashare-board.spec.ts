@@ -230,7 +230,8 @@ test('从模板新建「题材涨停」：全景条、题材卡、涨停时间�
   // 涨停时间线是蛇形时刻轴，按封板的分钟聚合；第二个页签是连板梯队。
   await expect(tile(page, '最新涨停').locator('[data-slot="limit-up-timeline"]')).toBeVisible()
   await tile(page, '最新涨停').getByRole('tab', { name: '涨停梯队' }).click()
-  await expect(tile(page, '涨停梯队').getByText('模拟沪主板')).toBeVisible()
+  // 梯队表里的那一行（读数「龙头」也写这只票的名字，所以按表格的格子找）。
+  await expect(tile(page, '涨停梯队').getByRole('gridcell', { name: '模拟沪主板' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
