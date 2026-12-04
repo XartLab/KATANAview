@@ -39,6 +39,9 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-indices': meta('market', { w: 10, h: 11 }),
   'cn-market-breadth': meta('market', { w: 20, h: 11 }),
   'cn-market-pulse': meta('market', { w: 40, h: 5 }),
+  // 大盘指标 40 × 6：一排读数加比例条与口径一行，2026-12-04 在 1600×1000 的看板里截图看过放得下；趋势强度 24 × 16：读数、两张图与表头，同日截图看过。
+  'cn-market-stats': meta('market', { w: 40, h: 6 }),
+  'cn-market-trend': meta('market', { w: 24, h: 16 }),
   'cn-breadth-distribution': meta('market'),
   'cn-breadth-day': meta('market'),
   'cn-market-strip': meta('market'),
