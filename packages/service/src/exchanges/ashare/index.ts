@@ -178,7 +178,10 @@ export type AshareOptions = {
 
 /** 上证指数（沪的 000001 是指数，深的 000001 是平安银行，symbols.ts）。 */
 const SSE_COMPOSITE = '000001.XSHG'
-/** 取指数日线的超时：同一次查询里等它，取不到就按原实现补 0（regime-history.ts）。待定：没有实测，按日线一个请求的量级估。 */
+/**
+ * 取指数日线的超时：同一次查询里等它，取不到就按原实现补 0（regime-history.ts）。
+ * 依据：待定，起始值 15 s，没有实测；测量票 #2655（用户机器上冷取 265 根日线 20 次，按 p95 定）。
+ */
 const INDEX_TIMEOUT_MS = 15_000
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
 
