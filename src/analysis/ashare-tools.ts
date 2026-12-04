@@ -86,6 +86,27 @@ const limitBar = (id: string, rows: unknown) => ({
 // 「连板梯队」同时是数据集 cn.ladder 的名字（英文写 Limit-up ladder），这里用自己的 id，英文写 Board ladder，目录里才分得开两个梯队。
 const LADDER_GROUPS_NAME = () => t({ id: 'analysis.tool.cn-ladder-groups.name', message: '连板梯队' })
 
+/** 梯队里的板块分类（TSP 的 BOARD_TABS：A 主板、创业板、科创板、北交所、ST；简称带 ST 的只算 ST，不算主板）。 */
+const MARKETS = ['main', 'chinext', 'star', 'bse', 'st'] as const
+/**
+ * 梯队每行补的几列（#2645）：market 是板块分类（代码 30 开头创业板、68 开头科创板、北交所场所 BJSE，照 TSP matchFilter 的代码段，
+ * 它写的是 300 / 301 / 688；我们放宽到 30 / 68 两位，模拟品种用的是 309、689 段）；dimValue 是题材或行业（按 /params/dim）；
+ * shownStatus 是状态格画的：封住的里 09:25 竞价就封、一直没开板的画「一字」（TSP 用开高低收四价相等判，涨停池没有开盘价，用首封时刻与开板次数判），开过板又封回的画「回封」。
+ */
+const LADDER_TAGS = [
+  {
+    calculate:
+      "indexof(upper(datum.name || ''), 'ST') >= 0 ? 'st' : indexof(datum.symbol, '.BJSE') >= 0 ? 'bse' : substring(datum.symbol, 0, 2) === '68' ? 'star' : substring(datum.symbol, 0, 2) === '30' ? 'chinext' : 'main'",
+    as: 'market',
+  },
+  { calculate: "dim === 'industry' ? datum.industry : datum.theme", as: 'dimValue' },
+  {
+    calculate:
+      "datum.status !== 'sealed' ? datum.status : datum.breaks > 0 ? 'resealed' : datum.firstSealedAt !== null && floor((datum.firstSealedAt / 60000 + 480) % 1440) <= 565 ? 'oneWord' : 'sealed'",
+    as: 'shownStatus',
+  },
+]
+
 // 一、涨停梯队：按连板数分组，组头写晋级 k/n；没接上的（炸板、跌停、没涨停）放组尾。
 // forMasthead 为真是「连板梯队」：不画最高板与封板率，给报头（市场状态条）已有这两个数的看板用（决策记录 0059「同屏不重复」，
 // 照 #2229 把涨跌分布从市场宽度里拆出来的做法另开一个工具）；晋级率几项报头没有，留着。
@@ -115,11 +136,31 @@ function ladder(forMasthead = false): AnalysisDefinition {
       { field: 'theme', order: 'ascending' },
     ],
   )
+  // 板块 / ST、炸板断板起算板数、题材或行业分布（#2645，照 tick-stock-panel 连板梯队页的 BOARD_TABS、BrokenFailedConfig、TagStats，MIT，2026-12-04 读）。
+  // 筛选都放在 /params 下（同「最强题材」，决策记录 0039）：点一行换了联动品种、面板重建 surface 时选中的还在。
+  const ladderRows = (steps: unknown[]) => ({
+    '@call': 'transform',
+    args: {
+      input: query('cn.ladder', DATE),
+      params: {
+        boards: { '@path': '/params/boards' },
+        minTier: { '@path': '/params/minTier' },
+        dim: { '@path': '/params/dim' },
+        picked: { '@path': '/params/picked' },
+      },
+      steps: [...LADDER_TAGS, ...steps],
+    },
+  })
+  const inBoards = { filter: '!isArray(boards) || length(boards) === 0 || indexof(boards, datum.market) >= 0' }
+  // 没接上的（炸板、跌停、没涨停）只看 N 板及以上：TSP 的 brokenMinBoards / failedMinBoards（0 = 不限），我们合成一个，1 = 不限。
+  const fromTier = { filter: "datum.status === 'sealed' || !isValid(minTier) || datum.tier >= toNumber(minTier)" }
+  const inPicked = { filter: '!isArray(picked) || length(picked) === 0 || datum.dimValue === picked[0]' }
+  const shown = ladderRows([inBoards, fromTier, inPicked])
   return {
     title: forMasthead ? LADDER_GROUPS_NAME() : t`涨停梯队`,
-    dataModel: { status: [] },
+    dataModel: { status: [], params: { boards: [], minTier: 1, dim: 'theme', picked: [] } },
     components: [
-      { id: 'root', component: 'Column', children: ['breadth', 'readouts', 'pills', 'list', 'note'] },
+      { id: 'root', component: 'Column', children: ['breadth', 'readouts', 'tiers', 'filters', 'list', 'note'] },
       limitBar('breadth', sentiment),
       {
         id: 'readouts',
@@ -127,6 +168,53 @@ function ladder(forMasthead = false): AnalysisDefinition {
         children: forMasthead
           ? ['leader', 'topTheme', 'tier2', 'p12', 'p23']
           : ['height', 'leader', 'topTheme', 'seal', 'tier2', 'p12', 'p23'],
+      },
+      // 梯队总览条（TSP 的 OverviewBar）：每一档封住几只，跟着下面的板块、题材筛选变。
+      {
+        id: 'tiers',
+        component: 'Plot',
+        label: t`梯队总览：每一档封住的只数`,
+        spec: {
+          data: { name: 'rows' },
+          height: 64,
+          padding: { top: 14, left: 4, right: 4, bottom: 4 },
+          encoding: {
+            x: {
+              field: 'label',
+              type: 'ordinal',
+              sort: { field: 'tier', order: 'ascending' },
+              axis: { title: null, labelAngle: 0, domain: false, ticks: false },
+            },
+            y: { field: 'count', type: 'quantitative', axis: null },
+          },
+          layer: [
+            {
+              mark: { type: 'bar', size: 18, cornerRadiusTopLeft: 2, cornerRadiusTopRight: 2 },
+              encoding: {
+                color: {
+                  field: 'side',
+                  type: 'nominal',
+                  scale: { domain: ['up', 'down', 'accent', 'muted'], range: 'soft' },
+                  legend: null,
+                },
+              },
+            },
+            {
+              mark: { type: 'text', dy: -6, fontSize: 10, fontWeight: 600 },
+              encoding: { text: { field: 'count', type: 'quantitative' } },
+            },
+          ],
+        },
+        data: {
+          rows: ladderRows([
+            inBoards,
+            inPicked,
+            { filter: "datum.status === 'sealed'" },
+            { aggregate: [{ op: 'count', as: 'count' }], groupby: ['tier'] },
+            { calculate: `datum.tier === 1 ? ${literal(t`首板`)} : datum.tier + ${literal(t`板`)}`, as: 'label' },
+            { calculate: "datum.tier >= 3 ? 'accent' : 'muted'", as: 'side' },
+          ]),
+        },
       },
       ...metric('leader', t`龙头`, [
         { value: field(leader, 'name'), format: 'text' },
@@ -140,6 +228,56 @@ function ladder(forMasthead = false): AnalysisDefinition {
         { value: field(topTheme, 'count'), format: 'number', digits: 0, signed: false },
         ` ${t`只`}`,
       ]),
+      { id: 'filters', component: 'Column', gap: 'tight', children: ['pillRow', 'dimRow', 'dimPills'] },
+      { id: 'pillRow', component: 'Row', children: ['pills', 'boardPills'] },
+      {
+        id: 'boardPills',
+        component: 'FilterPills',
+        label: t`板块`,
+        value: { '@path': '/params/boards' },
+        multiple: true,
+        options: [
+          { label: t`主板`, value: 'main' },
+          { label: t`创业板`, value: 'chinext' },
+          { label: t`科创板`, value: 'star' },
+          { label: t`北交所`, value: 'bse' },
+          { label: 'ST', value: 'st' },
+        ],
+        counts: ladderRows([
+          { filter: "datum.status === 'sealed'" },
+          ...MARKETS.map((market) => ({ calculate: `datum.market === '${market}' ? 1 : 0`, as: market })),
+          { aggregate: MARKETS.map((market) => ({ op: 'sum', field: market, as: market })) },
+        ]),
+      },
+      { id: 'dimRow', component: 'Row', children: ['dim', 'minTier'] },
+      {
+        id: 'dim',
+        component: 'Select',
+        label: t`分布`,
+        value: { '@path': '/params/dim' },
+        options: [
+          { value: 'theme', label: t`按题材` },
+          { value: 'industry', label: t`按行业` },
+        ],
+      },
+      {
+        id: 'minTier',
+        component: 'NumberInput',
+        label: t`炸板、断板从几板算`,
+        value: { '@path': '/params/minTier' },
+        min: 1,
+        max: 10,
+        unit: t`板`,
+      },
+      // 题材 / 行业分布（TSP 的 TagStats）：今天封住的票按题材或行业数，多的在前；点一个只看它，再点回到全部。
+      {
+        id: 'dimPills',
+        component: 'FilterPills',
+        label: t`题材或行业`,
+        value: { '@path': '/params/picked' },
+        rows: ladderRows([inBoards, { filter: "datum.status === 'sealed' && datum.dimValue !== null" }]),
+        field: 'dimValue',
+      },
       {
         id: 'height',
         component: 'Readout',
@@ -200,7 +338,7 @@ function ladder(forMasthead = false): AnalysisDefinition {
       {
         id: 'list',
         component: 'GroupedList',
-        rows: query('cn.ladder', DATE),
+        rows: shown,
         groupBy: 'tier',
         // {value} 是组件自己换的占位符，不能进 Lingui 的消息（花括号会被当成它的变量）。
         groupLabel: `{value} ${t`板`}`,
@@ -221,6 +359,8 @@ function ladder(forMasthead = false): AnalysisDefinition {
           { key: 'name', label: t`名称`, item: 'symbol' },
           { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+          // 状态紧跟涨跌幅（一字、回封、炸板要一眼看到，TSP 把「一字」标在名字旁边；格子窄时后面的列要横向滚才看得到）。
+          { key: 'shownStatus', label: t`状态`, item: 'limitStatus', map: { missed: t`没涨停` } },
           // 分时小图与题材（#2463，照复盘吧连板天梯的卡片）：没有的那一格写「—」。
           { key: 'spark', label: t`分时`, item: 'spark' },
           { key: 'theme', label: t`题材`, format: 'text' },
@@ -228,7 +368,6 @@ function ladder(forMasthead = false): AnalysisDefinition {
           { key: 'sealAmount', label: t`封单额`, format: 'cnAmount' },
           { key: 'breaks', label: t`开板`, format: 'number', digits: 0 },
           { key: 'industry', label: t`行业`, format: 'text' },
-          { key: 'status', label: t`状态`, item: 'limitStatus', map: { missed: t`没涨停` } },
         ],
       },
       {
@@ -237,8 +376,8 @@ function ladder(forMasthead = false): AnalysisDefinition {
         variant: 'note',
         // 连板梯队不画封板率，说明里也不写它的算法（说的是屏上没有的数）。
         text: forMasthead
-          ? t`晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。`
-          : t`封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。`,
+          ? t`晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。一字 = 09:25 竞价就封住、一直没开板。板块按代码段认（30 开头创业板、68 开头科创板），简称带 ST 的单列。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。`
+          : t`封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。一字 = 09:25 竞价就封住、一直没开板。板块按代码段认（30 开头创业板、68 开头科创板），简称带 ST 的单列。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。`,
       },
     ].filter((item) => !(forMasthead && (item.id === 'height' || item.id === 'seal'))),
   }

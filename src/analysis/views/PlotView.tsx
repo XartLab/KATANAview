@@ -167,7 +167,14 @@ function PlotCanvas({
 
   return (
     <figure className="kc-an-chart">
-      <div ref={host} className="kc-an-plot" role="img" aria-label={label} />
+      {/* 规格写了数字高度的，占位就按它（加上下边距），不按 CSS 的 240px 留白：小的总览条（如梯队总览，#2645）不在格子里空出一大块。 */}
+      <div
+        ref={host}
+        className="kc-an-plot"
+        role="img"
+        aria-label={label}
+        style={typeof spec.height === 'number' ? { minHeight: spec.height } : undefined}
+      />
       {error && <span className="kc-an-chart-empty kc-an-plot-error">{error}</span>}
     </figure>
   )
