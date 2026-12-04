@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { CN_DRAGON_TIGER, CN_DRAGON_TIGER_DATASETS, CN_DRAGON_TIGER_SEATS } from '../wire/cn/dragon-tiger'
+import {
+  CN_DRAGON_TIGER,
+  CN_DRAGON_TIGER_DATASETS,
+  CN_DRAGON_TIGER_SEAT_TRADES,
+  CN_DRAGON_TIGER_SEATS,
+} from '../wire/cn/dragon-tiger'
 import { WireError } from '../wire/protocol'
 import { querySimCnDragonTiger, simCnDragonTigerSpecs } from './cn-dragon-tiger'
 
@@ -21,6 +26,7 @@ describe('模拟龙虎榜（#628）', () => {
       'cn.dragonTigerSeats',
       'cn.dragonTigerDay',
       'cn.dragonTigerStocks',
+      'cn.dragonTigerSeatTrades',
     ])
     expect(CN_DRAGON_TIGER_DATASETS.slice(0, 2)).toEqual([CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS])
   })
@@ -95,5 +101,19 @@ describe('模拟龙虎榜（#628）', () => {
     expect(Object.keys(stocks.rows[0]!)).toEqual(
       CN_DRAGON_TIGER_DATASETS.find((item) => item.id === 'cn.dragonTigerStocks')!.fields.map((field) => field.name),
     )
+  })
+
+  it('席位透视（#2663）：不写营业部是空表；写了是它近五个模拟交易日的上榜，当天那几行跟全日席位对得上，新的在前', async () => {
+    expect((await querySimCnDragonTiger(clock, 'cn.dragonTigerSeatTrades', {})).rows).toEqual([])
+    const trades = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeatTrades', { seat: '90001' })
+    const dates = [...new Set(trades.rows.map((row) => row.date))]
+    expect(dates).toEqual(['2026-10-22', '2026-10-21', '2026-10-20', '2026-10-19', '2026-10-16'])
+    const day = await querySimCnDragonTiger(clock, 'cn.dragonTigerDay', {})
+    const today = (row: Record<string, unknown>) => [row.symbol, row.netAmount]
+    expect(trades.rows.filter((row) => row.date === '2026-10-22').map(today)).toEqual(
+      day.rows.filter((row) => row.seatCode === '90001').map(today),
+    )
+    for (const row of trades.rows)
+      expect(Object.keys(row).sort()).toEqual(CN_DRAGON_TIGER_SEAT_TRADES.fields.map((field) => field.name).sort())
   })
 })

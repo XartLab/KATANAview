@@ -156,9 +156,48 @@ export const CN_DRAGON_TIGER_STOCKS: DatasetDefinition<typeof cnTradeDateParams>
   ],
 }
 
+/**
+ * 一个营业部近一段日子的上榜记录（席位透视，#2663）：截至 date（含）往前 SEAT_TRADES_DAYS 个自然日，它在哪天上了哪只票的榜、买卖多少。
+ * seat 是营业部代码（cn.dragonTigerDay 的 seatCode）；不写是空表（界面先让人选营业部）。机构专用（代码 0）不收：所有机构合在一个代码上，近一月几千行，不是「一个席位」。
+ * 同一天同一只票几条上榜原因、数一样的只留一行（原因取第一条）。新的在前。
+ */
+export const CN_DRAGON_TIGER_SEAT_TRADES: DatasetDefinition = {
+  id: 'cn.dragonTigerSeatTrades',
+  name: 'Dragon-tiger trades of a branch',
+  shape: 'table',
+  params: cnTradeDateParams
+    .extend({
+      /** 营业部代码（上游的 OPERATEDEPT_CODE，8 位上下的数字，不是 0）。 */
+      seat: z
+        .string()
+        .regex(/^[1-9]\d{0,11}$/)
+        .optional(),
+    })
+    .strict(),
+  fields: [
+    field('date', 'Trade date', 'text', 'category'),
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('reason', 'Listing reason', 'text', 'category'),
+    field('changePercent', 'Change', 'number', 'percent', PERCENT),
+    field('buyAmount', 'Buy', 'number', 'value', CNY),
+    field('sellAmount', 'Sell', 'number', 'value', CNY),
+    field('netAmount', 'Net', 'number', 'value', CNY),
+    field('seat', 'Seat', 'text', 'label'),
+    field('seatCode', 'Seat code', 'text', 'category'),
+  ],
+}
+
+/**
+ * 席位透视往前看几个自然日。依据：东方财富营业部统计的「统计周期」最短一档是「近一月」（个股龙虎榜页 stockdetail.js 的统计周期表头，
+ * 2026-12-05 读）；30 个自然日约 20 个交易日，实测 10025080 与 10026937 两个活跃营业部 11-05 到 12-04 合计 431 行（2026-12-05），取的时候照样翻页取完。
+ */
+export const SEAT_TRADES_DAYS = 30
+
 export const CN_DRAGON_TIGER_DATASETS: readonly DatasetDefinition[] = [
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_SEATS,
   CN_DRAGON_TIGER_DAY,
   CN_DRAGON_TIGER_STOCKS,
+  CN_DRAGON_TIGER_SEAT_TRADES,
 ]

@@ -8,7 +8,7 @@ import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { createArchive } from './archive.ts'
-import { createDragonTiger, dailyRow, parseDatacenter, rankSeats, seatRow } from './dragon-tiger.ts'
+import { createDragonTiger, dailyRow, parseDatacenter, rankSeats, seatRow, seatTradeRow } from './dragon-tiger.ts'
 import { ashareAdapter } from './index.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
@@ -303,6 +303,54 @@ describe('请求与分页', () => {
     ])
     expect(table.source.incomplete).toContain('300750.XSHE')
     expect(table.source.incomplete).toContain('000001.XSHE')
+  })
+
+  it('席位透视（#2663）：营业部明细报表按代码与近 30 个自然日过滤，新的在前；同一天同一只票几条原因数一样的只留一条；不写营业部不发请求', async () => {
+    // 列名与写法照 2026-12-05 实测的 RPT_OPERATEDEPT_TRADE_DETAILSNEW 一行（金额、名称换成了自己写的）。
+    const trade = {
+      OPERATEDEPT_CODE: '10025080',
+      OPERATEDEPT_NAME: 'Sample branch',
+      TRADE_DATE: '2026-10-22 00:00:00',
+      SECURITY_CODE: '300366',
+      SECUCODE: '300366.SZ',
+      SECURITY_NAME_ABBR: 'Sample B',
+      ACT_BUY: 42_157_470,
+      ACT_SELL: 2_732_649,
+      NET_AMT: 39_424_821,
+      EXPLANATION: 'Daily rise above 15%',
+      CHANGE_RATE: 20,
+      D1_CLOSE_ADJCHRATE: null,
+    }
+    const { urls, dragon } = make([
+      ok([
+        trade,
+        { ...trade, EXPLANATION: 'Three-day deviation above 30%' },
+        { ...trade, TRADE_DATE: '2026-10-21 00:00:00', SECURITY_CODE: '900948' },
+      ]),
+    ])
+    expect((await dragon.seatTrades('2026-10-22', undefined, signal)).rows).toEqual([])
+    expect(urls).toHaveLength(0)
+    const table = await dragon.seatTrades('2026-10-22', '10025080', signal)
+    expect(urls[0]!.searchParams.get('reportName')).toBe('RPT_OPERATEDEPT_TRADE_DETAILSNEW')
+    expect(urls[0]!.searchParams.get('filter')).toBe(
+      `(OPERATEDEPT_CODE="10025080")(TRADE_DATE<='2026-10-22')(TRADE_DATE>='2026-09-22')`,
+    )
+    expect(table.rows).toEqual([
+      {
+        date: '2026-10-22',
+        symbol: '300366.XSHE',
+        name: 'Sample B',
+        reason: 'Daily rise above 15%',
+        changePercent: 20,
+        buyAmount: 42_157_470,
+        sellAmount: 2_732_649,
+        netAmount: 39_424_821,
+        seat: 'Sample branch',
+        seatCode: '10025080',
+      },
+    ])
+    expect(table.source.incomplete).toContain('900948')
+    expect(seatTradeRow({ ...trade, SECURITY_CODE: '900948' })).toBeNull()
   })
 
   it('全日席位：日榜有票、席位一只都没有是失败，不回空表', async () => {

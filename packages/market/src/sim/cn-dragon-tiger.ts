@@ -2,11 +2,13 @@
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
 import { simTradeDate } from './cn-pools'
+import { previousTradingDay } from '../rules'
 import { dragonTigerDayRows, dragonTigerStockRows, seatKindOf } from '../cn-dragon-tiger-derived'
 import {
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
   CN_DRAGON_TIGER_DAY,
+  CN_DRAGON_TIGER_SEAT_TRADES,
   CN_DRAGON_TIGER_STOCKS,
 } from '../wire/cn/dragon-tiger'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
@@ -334,6 +336,48 @@ function seatRows(symbol: string): DatasetRow[] {
   )
 }
 
+/** 席位透视往前看几个模拟交易日：五天（一周）够翻历史日、够把表撑出几屏，不追求跟真实源的 30 个自然日一样多。 */
+const SIM_TRADE_DAYS = 5
+
+/**
+ * 一个营业部近几个交易日的上榜（席位透视，#2663）：当天的就是全日席位里它的那几行（跟别的表对得上）；
+ * 往前第 k 天取它碰过的票里 (位置 + k) 不是 3 的倍数的那几只，金额按 1 − 0.1k 缩，看得出是不同的日子。新的在前。
+ */
+function seatTrades(
+  date: string,
+  seat: string | undefined,
+  daily: readonly DatasetRow[],
+  day: readonly DatasetRow[],
+): DatasetRow[] {
+  if (!seat) return []
+  const mine = day.filter((row) => row.seatCode === seat)
+  const changeOf = (symbol: unknown) => daily.find((row) => row.symbol === symbol)
+  let at = date
+  const rows: DatasetRow[] = []
+  for (let k = 0; k < SIM_TRADE_DAYS; k++) {
+    if (k > 0) at = previousTradingDay(at, 'cn')
+    const scale = 1 - 0.1 * k
+    mine.forEach((row, index) => {
+      if (k > 0 && (index + k) % 3 === 0) return
+      const stock = changeOf(row.symbol)
+      const money = (value: unknown) => (typeof value === 'number' ? Math.round(value * scale) : null)
+      rows.push({
+        date: at,
+        symbol: row.symbol,
+        name: row.name,
+        reason: stock?.reason ?? null,
+        changePercent: stock?.changePercent ?? null,
+        buyAmount: money(row.buyAmount),
+        sellAmount: money(row.sellAmount),
+        netAmount: money(row.netAmount),
+        seat: row.seat,
+        seatCode: row.seatCode,
+      })
+    })
+  }
+  return rows
+}
+
 /** 取一张模拟龙虎榜；参数不对抛 invalid_request。 */
 export async function querySimCnDragonTiger(
   clock: Pick<SimClock, 'now'>,
@@ -345,7 +389,7 @@ export async function querySimCnDragonTiger(
   const parsed = definition.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const now = clock.now()
-  const { date: requested, symbol } = parsed.data as { date?: string; symbol?: string }
+  const { date: requested, symbol, seat } = parsed.data as { date?: string; symbol?: string; seat?: string }
   const date = simTradeDate(now, requested)
   const asOf = Math.min(now, Date.parse(`${date}T00:00:00Z`) - BEIJING + 15 * 3_600_000)
   let rows: DatasetRow[]
@@ -367,6 +411,7 @@ export async function querySimCnDragonTiger(
         [listed[2]!, 'Sim theme with a fairly long name for narrow cells'],
       ]),
     })
+  else if (dataset === CN_DRAGON_TIGER_SEAT_TRADES.id) rows = seatTrades(date, seat, daily, day())
   else {
     const known = SIM_INSTRUMENTS.find((instrument) => instrument.ref === symbol)
     // 模拟的席位只给上了日榜的票，别的票这一天没上榜，是空表（跟真实源一样，不编席位）。
