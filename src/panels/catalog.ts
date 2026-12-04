@@ -885,6 +885,16 @@ export const CATALOG: readonly CatalogEntry[] = [
       ),
       // 指数页（#2661）
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-index-day.title', message: '当日盘面' }),
+        'cn-index-day',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-index-day.reference',
+            message:
+              'KATANA 内置分析工具 · 选中那天的涨跌家数、成交额与涨停跌停，往日按存档回算（照 tick-stock-panel 看板日期切换）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-index-daily.title', message: '日 K' }),
         'cn-index-daily',
         () =>

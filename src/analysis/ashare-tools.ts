@@ -1997,8 +1997,106 @@ const cnIndexCompare = (): AnalysisDefinition => ({
   ],
 })
 
+/**
+ * 当日盘面（#2661 第二轮）：选中的那一天（不选是最近一个已收盘的交易日）的涨跌家数、成交额、涨停跌停炸板、封板率、最高板，
+ * 下面是到那天为止 20 个交易日的涨停跌停柱。数来自情绪走势（cn.sentimentHistory）：涨停四池按日存档，没有四池存档的日子由全市场日线
+ * 按涨跌停规则推算，往日也算得出来；上涨下跌家数与成交额只有存过涨跌分布的日子有，没有的写「—」并在下面写缺什么。
+ * 原来这一格放「涨跌分布（按日）」，它只有当天和存过的日子，往日一选就整格报错（用户 2026-12-05 看截图指出）。20 天：一格 10 列宽放得下 20 根柱，
+ * 是看得出这一天在最近一个月里高还是低的最短窗（待定，没有实测）。
+ */
+const DAY_TREND = 20
+function cnIndexDay(): AnalysisDefinition {
+  const days = query('cn.sentimentHistory', { ...DATE, days: DAY_TREND })
+  // 那一天：表里最后一行（终点就是选中的那天）。
+  const day = {
+    '@call': 'transform',
+    args: {
+      input: days,
+      steps: [
+        { window: [{ op: 'row_number', as: 'rank' }], sort: [{ field: 'date', order: 'descending' }] },
+        { filter: 'datum.rank === 1' },
+      ],
+    },
+  }
+  const readout = (id: string, label: string, column: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    component: 'Readout',
+    label,
+    value: field(day, column),
+    format: 'number',
+    digits: 0,
+    signed: false,
+    ...extra,
+  })
+  return {
+    title: t`当日盘面`,
+    components: [
+      {
+        id: 'root',
+        component: 'Column',
+        gap: 'tight',
+        children: ['when', 'breadth', 'grid', 'trend', 'missing', 'note'],
+      },
+      // 是哪一天：用正文写，不用 Headline（「紧凑一列 + 结论句」在看板里会把说明当副标题露出来，analysis.css 的 headline 规则）。
+      { id: 'when', component: 'Text', variant: 'body', text: field(day, 'date') },
+      {
+        id: 'breadth',
+        component: 'SegmentBar',
+        label: t`上涨 · 平盘 · 下跌`,
+        rows: day,
+        segments: [
+          { label: t`上涨`, field: 'rising', tone: 'up' },
+          { label: t`平盘`, field: 'unchanged', tone: 'neutral' },
+          { label: t`下跌`, field: 'falling', tone: 'down' },
+        ],
+      },
+      {
+        id: 'grid',
+        component: 'Grid',
+        min: 120,
+        gap: 'space-2',
+        children: ['amount', 'up', 'down', 'broken', 'seal', 'streak'],
+      },
+      readout('amount', t`两市成交额`, 'amount', { format: 'cnAmount' }),
+      readout('up', t`涨停`, 'limitUp'),
+      readout('down', t`跌停`, 'limitDown'),
+      readout('broken', t`炸板`, 'broken'),
+      readout('seal', t`封板率`, 'sealRate', { format: 'percent', digits: 1 }),
+      readout('streak', t`最高板`, 'maxStreak'),
+      {
+        id: 'trend',
+        component: 'Series',
+        label: t`到这天为止 ${DAY_TREND} 个交易日的涨停 · 跌停`,
+        rows: days,
+        xField: 'date',
+        series: [
+          { field: 'limitUp', label: t`涨停`, kind: 'bar' },
+          { field: 'limitDown', label: t`跌停`, kind: 'bar' },
+        ],
+        // 家数是整数：auto 在一百万以下按价的写法，整数不带小数（number、compact 会写成 58.00）。
+        format: 'auto',
+      },
+      // 那天缺哪一块（存档里没有），写在正文里，不收进信息按钮。
+      { id: 'missing', component: 'Text', variant: 'body', text: field(day, 'missing') },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`跟联动组的交易日走，不选是最近一个已收盘的交易日。涨停、跌停、炸板、封板率、最高板来自本机按日存的涨停池；没有涨停池存档的日子由全市场日线按涨跌停规则推算。上涨下跌家数与成交额只有本机存过涨跌分布的日子有，没有的写「—」，不补、不插值。`,
+      },
+    ],
+  }
+}
+
 /** 指数页的三个工具（#2661），按看板里的次序。指数表就是「A 股指数」（cn-indices），不另做一份。 */
 const indexPageTools = (): BuiltInTool[] => [
+  tool(
+    'cn-index-day',
+    () => t`当日盘面`,
+    () =>
+      t`选中那天的涨跌家数、成交额、涨停跌停炸板、封板率与最高板，加到那天为止 20 个交易日的涨停跌停；往日按存档回算`,
+    cnIndexDay,
+  ),
   tool(
     'cn-index-daily',
     () => t`日 K`,

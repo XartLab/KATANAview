@@ -148,6 +148,20 @@ describe('指数页的工具（#2661）', () => {
     expect(text(one)).toContain('2026-10-20 1 — 开 1 高 1 低 1')
   })
 
+  it('当日盘面：选中那天（往日）的涨跌家数、成交额、涨停跌停按存档回算；到那天为止 20 个交易日的走势', async () => {
+    const run = open('cn-index-day', { tradeDate: '2026-08-20' })
+    const rows = await table(run.context, run.component('trend').rows, (got) => got.length > 0)
+    expect(rows).toHaveLength(20)
+    expect(rows.at(-1)!.date).toBe('2026-08-20')
+    const limitUp = await resolve<unknown>(run.context, run.component('up').value, (got) => typeof got === 'number')
+    expect(limitUp).toBe(rows.at(-1)!.limitUp)
+    const amount = await resolve<unknown>(run.context, run.component('amount').value, (got) => typeof got === 'number')
+    expect(amount).toBeGreaterThan(1e12)
+    const latest = open('cn-index-day')
+    const last = await table(latest.context, latest.component('trend').rows, (got) => got.length > 0)
+    expect(last.at(-1)!.date).toBe('2026-09-30')
+  })
+
   it('日 K 的起止日期：没选时框里是实际画的范围（第一根到最后一根），写「最近 N 根」；选了给回到默认的按钮', () => {
     const rows = ['2026-09-28', '2026-09-29', '2026-09-30'].map((date) => ({
       date,
