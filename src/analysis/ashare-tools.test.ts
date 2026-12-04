@@ -223,6 +223,26 @@ describe('A 股的内置工具', () => {
     expect(picked.length).toBe(all.filter((row) => row.theme === theme).length)
   })
 
+  it('涨停梯队切「按行业」时，题材药丸留下的选择不再把梯队筛空；切回「按题材」又按它筛（#2646 评审）', async () => {
+    const { surface, context, component } = open('cn-limit-ladder')
+    const rows = (accept: (got: readonly Row[]) => boolean) => table(context, component('list').rows, accept)
+    const all = await rows((got) => got.length > 0)
+    const theme = all.find((row) => row.status === 'sealed' && row.theme)?.theme
+    expect(theme).toBeTruthy()
+    // 模拟数据里题材名与行业名不重，旧题材当行业筛会一只不剩。
+    expect(all.some((row) => row.industry === theme)).toBe(false)
+    const byTheme = all.filter((row) => row.theme === theme).length
+    expect(byTheme).toBeLessThan(all.length)
+    surface.dataModel.set('/params/picked', [theme])
+    await rows((got) => got.length === byTheme)
+    surface.dataModel.set('/params/dim', 'industry')
+    const industry = await rows((got) => got.length === all.length)
+    expect(industry.length).toBe(all.length)
+    surface.dataModel.set('/params/dim', 'theme')
+    const back = await rows((got) => got.length === byTheme)
+    expect(back.every((row) => row.theme === theme)).toBe(true)
+  })
+
   it('涨停池：默认是涨停池；下拉换成炸板池，表跟着换成另一批票', async () => {
     const { surface, context, component } = open('cn-limit-pools')
     const symbols = (rows: readonly Row[]) => rows.map((row) => row.symbol).join()

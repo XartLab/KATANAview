@@ -107,6 +107,19 @@ const LADDER_TAGS = [
   },
 ]
 
+/**
+ * 选中的药丸（/params/picked）在当前维度的药丸里有几只封住的票（pickHits，整张表同一个数）。药丸只从封住的票里取（dimPills），
+ * 所以是 0 就说明它是另一个维度留下的，不拿它筛。
+ */
+const PICK_HITS = [
+  {
+    calculate:
+      "isArray(picked) && length(picked) > 0 && datum.status === 'sealed' && datum.dimValue === picked[0] ? 1 : 0",
+    as: 'pickHit',
+  },
+  { window: [{ op: 'sum', field: 'pickHit', as: 'pickHits' }], frame: [null, null] },
+]
+
 // 一、涨停梯队：按连板数分组，组头写晋级 k/n；没接上的（炸板、跌停、没涨停）放组尾。
 // forMasthead 为真是「连板梯队」：不画最高板与封板率，给报头（市场状态条）已有这两个数的看板用（决策记录 0059「同屏不重复」，
 // 照 #2229 把涨跌分布从市场宽度里拆出来的做法另开一个工具）；晋级率几项报头没有，留着。
@@ -148,13 +161,16 @@ function ladder(forMasthead = false): AnalysisDefinition {
         dim: { '@path': '/params/dim' },
         picked: { '@path': '/params/picked' },
       },
-      steps: [...LADDER_TAGS, ...steps],
+      steps: [...LADDER_TAGS, ...PICK_HITS, ...steps],
     },
   })
   const inBoards = { filter: '!isArray(boards) || length(boards) === 0 || indexof(boards, datum.market) >= 0' }
   // 没接上的（炸板、跌停、没涨停）只看 N 板及以上：TSP 的 brokenMinBoards / failedMinBoards（0 = 不限），我们合成一个，1 = 不限。
   const fromTier = { filter: "datum.status === 'sealed' || !isValid(minTier) || datum.tier >= toNumber(minTier)" }
-  const inPicked = { filter: '!isArray(picked) || length(picked) === 0 || datum.dimValue === picked[0]' }
+  // 选中的题材只在它属于当前维度时筛（pickHits > 0）：先点了题材再切「按行业」，旧题材不再把梯队筛空，切回「按题材」它又生效、药丸还亮着（#2646 评审）。
+  const inPicked = {
+    filter: '!isArray(picked) || length(picked) === 0 || datum.pickHits === 0 || datum.dimValue === picked[0]',
+  }
   const shown = ladderRows([inBoards, fromTier, inPicked])
   return {
     title: forMasthead ? LADDER_GROUPS_NAME() : t`涨停梯队`,
