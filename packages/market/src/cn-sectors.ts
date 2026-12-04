@@ -28,7 +28,7 @@ export function cnBoardRotationRows(days: readonly RotationDay[]): DatasetRow[] 
     }
     const ranked = day.rows
       .filter((row) => num(row.changePercent) !== null && typeof row.name === 'string')
-      .toSorted(
+      .sort(
         (a, b) =>
           (b.changePercent as number) - (a.changePercent as number) ||
           String(a.name).localeCompare(String(b.name), 'zh-CN'),
