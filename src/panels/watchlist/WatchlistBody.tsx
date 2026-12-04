@@ -222,9 +222,9 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         <p className="kc-wl-note is-foot kc-wl-daily-foot" role="status">
           <span title={dailyTip}>
             {t`日 K：`}
-            {dailySum.preparing.length > 0 && <b className="is-busy">{t`补齐中 ${dailySum.preparing.length}`}</b>}
-            {dailySum.data.length > 0 && <b className="is-data">{t`待数据 ${dailySum.data.length}`}</b>}
-            {dailySum.config.length > 0 && <b className="is-config">{t`待配置 ${dailySum.config.length}`}</b>}
+            {dailySum.preparing.length > 0 && <span>{t`补齐中 ${dailySum.preparing.length}`}</span>}
+            {dailySum.data.length > 0 && <span>{t`待数据 ${dailySum.data.length}`}</span>}
+            {dailySum.config.length > 0 && <span>{t`待配置 ${dailySum.config.length}`}</span>}
           </span>
           {dailySum.data.length > 0 && (
             <Button size="sm" onClick={() => dailySum.data.forEach((ref) => daily.retry(ref))}>

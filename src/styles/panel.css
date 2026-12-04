@@ -5369,21 +5369,10 @@ button.kc-object-name:hover {
 .kc-wl-daily.is-data {
   color: var(--signal-amber);
 }
-/* 表下面的日 K 汇总（W19）：一句小字，数字按状态上色，跟行上的标签同色。 */
+/* 表下面的日 K 汇总（W19）：次级小字，不上色（行上的标签已经用琥珀提醒过，汇总再上色是重复、抢眼）；要强调的只有「重试」按钮。 */
 .kc-wl-daily-foot > span {
   display: inline-flex;
   gap: 8px;
   align-items: baseline;
-}
-.kc-wl-daily-foot b {
-  font-weight: 500;
-}
-.kc-wl-daily-foot .is-busy {
-  color: var(--ink-200);
-}
-.kc-wl-daily-foot .is-data {
-  color: var(--signal-amber);
-}
-.kc-wl-daily-foot .is-config {
   color: var(--ink-300);
 }
