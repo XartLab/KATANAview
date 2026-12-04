@@ -9,6 +9,7 @@ import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
 import {
   DAILY_BATCH_MAX,
   checkDaily,
+  dailyIdle,
   parseDailyItems,
   prepareDaily,
   subtractIntervals,
@@ -188,5 +189,22 @@ describe('源回过空的区间（#2653 审查）', () => {
     expect(subtractIntervals([i(0, 10)], [i(3, 5)])).toEqual([i(0, 3), i(5, 10)])
     expect(subtractIntervals([i(0, 10)], [i(0, 10)])).toEqual([])
     expect(subtractIntervals([i(0, 10)], [i(20, 30)])).toEqual([i(0, 10)])
+  })
+})
+
+describe('关仓库前等在途的补', () => {
+  it('dailyIdle 等在途的补写完才回：删车道仓库前用它，免得边删边写（#2653 浏览器测试的 ENOTEMPTY）', async () => {
+    let release = () => {}
+    const fake: Fake = { calls: 0, wait: new Promise((resolve) => (release = resolve)) }
+    const job = prepareDaily(scopeOf(fake), [{ instrument: BTC, source: 'binance' }])
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    let idle = false
+    const waiting = dailyIdle(warehouse).then(() => (idle = true))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(idle).toBe(false)
+    release()
+    await waiting
+    expect((await job)[0].state).toBe('ready')
+    await dailyIdle(warehouse)
   })
 })

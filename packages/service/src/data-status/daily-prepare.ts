@@ -156,6 +156,15 @@ async function prepareOne(
   return (await look(scope, item, known ?? source.id, false, first.skipped)).status
 }
 
+/**
+ * 等这个仓库上在途的补都结束（成败都算）：关仓库、删仓库目录之前要等，不然补到一半还在往里写，
+ * 删目录会撞上新写的文件（测试车道删车道时就撞过：ENOTEMPTY，#2653 的浏览器测试）。
+ */
+export async function dailyIdle(warehouse: Warehouse): Promise<void> {
+  const running = inflight.get(warehouse)
+  while (running && running.size > 0) await Promise.allSettled(running.values())
+}
+
 /** retry：人点了重试（连源回过空的段也重取）；不给是自动补齐。 */
 export async function prepareDaily(
   scope: DailyScope,
