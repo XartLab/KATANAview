@@ -51,8 +51,9 @@ const labelOf = (column: string, pairs: readonly (readonly [string, string])[]) 
  * 子分较前一个有数的交易日：「较昨日 +5」；昨天缺存档时跟再往前最近有数的那天比，写出那天（「较 12-02 +5」），不留空也不冒充昨天（#2644 走查：
  * 模拟源与真实存档都会缺某一天，原来缺了就整条不写）。前面一天有数的都没有是空串。
  */
+// 负号写真负号（U+2212），跟「然后呢」里 d3 格式写的一样，同一格里不混用连字符。
 const delta = (column: string, prev: string) =>
-  `isValid(datum.${prev}) && isValid(datum.${column}) ? (datum.prevDate === datum.dayBefore ? ${quote(t`较昨日`)} : ${quote(t`较`)} + ' ' + substring(datum.prevDate, 5)) + ' ' + (datum.${column} >= datum.${prev} ? '+' : '') + (datum.${column} - datum.${prev}) : ''`
+  `isValid(datum.${prev}) && isValid(datum.${column}) ? (datum.prevDate === datum.dayBefore ? ${quote(t`较昨日`)} : ${quote(t`较`)} + ' ' + substring(datum.prevDate, 5)) + ' ' + (datum.${column} >= datum.${prev} ? '+' : '−') + abs(datum.${column} - datum.${prev}) : ''`
 
 const SUBSCORES = ['profit', 'speculation', 'resilience', 'trend'] as const
 /** 组件编号要是标识符（不能带连字符）：sub + 首字母大写的列名。 */

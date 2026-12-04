@@ -103,7 +103,7 @@ describe('环境总览的子分较前一天（#2644 浏览器走查）', { timeo
   })
   it('昨天有数：写「较昨日」', async () => {
     const { profit } = await sentences([day('2026-12-02', 50), day('2026-12-03', 47), day('2026-12-04', 44)])
-    expect(profit).toBe('较昨日 -3')
+    expect(profit).toBe('较昨日 −3')
   })
 })
 
