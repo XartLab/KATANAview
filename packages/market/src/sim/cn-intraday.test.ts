@@ -106,7 +106,7 @@ describe('模拟分时按日取与模拟日 K（#2661）', () => {
     )
     expect(last.avgPrice as number).toBeGreaterThanOrEqual(Math.min(...prices))
     expect(last.avgPrice as number).toBeLessThanOrEqual(Math.max(...prices))
-    expect(last.prevClose).toBe(3600)
+    expect(last.prevClose).toBeGreaterThan(0)
   })
 
   it('日 K 某天的收盘与涨跌幅就是那天分时的最后一点', async () => {
@@ -116,6 +116,10 @@ describe('模拟分时按日取与模拟日 K（#2661）', () => {
     const minute = await querySimCnIntraday(clock, CN_INTRADAY.id, { symbol: '000001.XSHG', date: '2026-10-20' })
     expect(day.close).toBe(minute.rows.at(-1)!.price)
     expect(day.changePercent).toBe(minute.rows.at(-1)!.changePercent)
+    // 点位连乘走：那天的昨收就是前一个交易日日 K 的收盘（不是每天都回到基准点位）。
+    const before = daily.rows.find((row) => row.date === '2026-10-19')!
+    expect(minute.rows.at(-1)!.prevClose).toBe(before.close)
+    expect(new Set(daily.rows.map((row) => row.close)).size).toBeGreaterThan(100)
     const ranged = await querySimCnIntraday(clock, 'cn.dailyBars', {
       symbol: '000001.XSHG',
       start: '2026-10-19',

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
-import { SIM_INDICES, simCnIndexRows } from './cn-snapshot'
+import { SIM_INDICES, simCnIndexRows, simIndexPrevClose } from './cn-snapshot'
 import { simTradeDate } from './cn-pools'
 import { isTradingDay, previousTradingDay } from '../rules'
 import { CN_DAILY_BARS, CN_DAILY_DEFAULT_BARS, CN_DAILY_MAX_BARS, CN_INTRADAY } from '../wire/cn/intraday'
@@ -48,14 +48,16 @@ const dayIndex = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / 
 
 /** 一个品种这一天的走势参数：昨收（基准价）、收盘涨跌幅（%）、全天成交额。找不到的品种返回 null。 */
 function seriesOf(symbol: string, date: string): Series | null {
-  const index = SIM_INDICES.find((item) => item.symbol === symbol)
+  const position = SIM_INDICES.findIndex((item) => item.symbol === symbol)
+  const index = SIM_INDICES[position]
   if (index) {
     // 指数的收盘涨跌幅与成交额取 cn.indices 的行（同一个函数、同一天），分时的最后一点跟指数表对得上。
     const row = simCnIndexRows(Date.parse(`${date}T04:00:00Z`)).find((item) => item.symbol === symbol)!
     return {
       symbol,
       name: index.name,
-      base: index.base,
+      // 昨收按每天的涨跌幅连乘走（cn-snapshot.ts 的 simIndexPrevClose），日 K 才是一条走势。
+      base: simIndexPrevClose(position, date),
       changePercent: row.changePercent as number,
       amount: row.amount as number,
     }
@@ -191,7 +193,10 @@ function simDailyBars(now: number, params: Record<string, unknown>): DatasetTabl
     const series = seriesOf(symbol, date)!
     const points = rowsOf(series, date, date === latest ? now : Number.POSITIVE_INFINITY)
     const prices = points.map((point) => point.price as number)
-    const amount = points.at(-1)?.cumAmount as number | null
+    // 量按日子变（0.7 到 1.29 倍），量柱才有高低；只为画得像，不是真的成交量。
+    const amount = (points.at(-1)?.cumAmount as number | null) ?? null
+    const swing =
+      0.7 + ((Math.imul(Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000), 2_654_435_761) >>> 0) % 60) / 100
     return {
       symbol,
       date,
@@ -201,7 +206,7 @@ function simDailyBars(now: number, params: Record<string, unknown>): DatasetTabl
       low: Math.min(...prices),
       close: prices.at(-1)!,
       changePercent: points.at(-1)!.changePercent as number,
-      volume: amount === null ? 0 : Math.round(amount / series.base),
+      volume: amount === null ? 0 : Math.round((amount * swing) / series.base),
     }
   })
   if (rows.length === 0) throw new WireError('source_error', `${symbol} 在 ${start ?? ''} 到 ${last} 之间没有日 K`)
