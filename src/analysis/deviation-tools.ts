@@ -65,7 +65,7 @@ export const cnDeviation = (): AnalysisDefinition => {
   const rows = transform(base, [
     // 阈值 = 偏离 ÷ 接近度（同一个窗口、同一个方向），不在界面写死。
     {
-      calculate: `isValid(datum.shown) && datum.shown !== 0 && isValid(datum.shownDev) ? datum.shownDays + ${literal(t`日内`)} + ' ' + (datum.shown > 0 ? '+' : '−') + round(abs(datum.shownDev / datum.shown) * 100) + '%' : null`,
+      calculate: `isValid(datum.shown) && datum.shown !== 0 && isValid(datum.shownDev) ? datum.shownDays + ${literal(t`日内`)} + ' ' + (datum.shown > 0 ? '↑' : '↓') + round(abs(datum.shownDev / datum.shown) * 100) + '%' : null`,
       as: 'thresholdText',
     },
     { calculate: 'isValid(datum.shown) && datum.shown < 0 ? -1 : 1', as: 'dir' },
@@ -86,9 +86,10 @@ export const cnDeviation = (): AnalysisDefinition => {
       calculate: `datum.status === 'na' || !isValid(datum.need) ? null : (datum.reach === 'certain' ? (datum.dir > 0 ? ${literal(t`跌停也触发`)} : ${literal(t`涨停也触发`)}) : datum.needText) + datum.needWindow + (datum.reach === 'impossible' ? ' · ' + (datum.dir > 0 ? ${literal(t`超涨停`)} : ${literal(t`超跌停`)}) : '')`,
       as: 'tomorrow',
     },
-    // 说明：判不了的、或有窗口算不出来的写原因；停牌的写数据截至哪天。
+    // 说明：判不了的、或有窗口算不出来的写原因；停牌的写数据截至哪天。没有原因时是空串（不写「—」）：空的一列只占表头宽；
+    // 不并进名称格的次级字，因为窄格里名称列本来就最宽、最先被省略号截，原因跟着被截就看不见了（#2659 设计评审）。
     {
-      calculate: `datum.reason === 'suspended' ? ${literal(t`停牌，截至`)} + ' ' + slice(datum.date, 5) : datum.reasonText || null`,
+      calculate: `datum.reason === 'suspended' ? ${literal(t`停牌，截至`)} + ' ' + slice(datum.date, 5) : datum.reasonText`,
       as: 'note',
     },
     // 排序：判不了的在最后，其余按接近度的大小。
@@ -166,7 +167,8 @@ export const cnDeviation = (): AnalysisDefinition => {
         empty: t`没有接近异动阈值的票`,
         columns: [
           { key: 'name', label: t`名称`, item: 'symbol' },
-          { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
+          // 板块名每行都写，后面淡字是涨跌幅档位（按交易规则算好的），ST 另标。
+          { key: 'symbol', label: t`板块`, item: 'boardName', nameKey: 'name', unitKey: 'limitPercent' },
           {
             key: 'level',
             label: t`档位`,
@@ -174,8 +176,8 @@ export const cnDeviation = (): AnalysisDefinition => {
             map: { triggered: t`已触发`, edge: t`边缘`, watch: t`观察`, na: t`判不了` },
             tones: { triggered: 'warn' },
           },
-          // 接近度：以 0 为中线，半格是到阈值（max 1），涨色向上、跌色向下；数是 |偏离| ÷ 阈值。
-          { key: 'shown', label: t`接近度`, format: 'percent', digits: 0, item: 'centerBar', max: 1, pin: true },
+          // 接近度：不带正负号的进度（↑104%），方向用箭头与涨跌色，跟阈值列的箭头一致；条在阈值处有刻度，超过的那截加深。
+          { key: 'shown', label: t`接近度`, format: 'percent', item: 'threshold', pin: true },
           { key: 'thresholdText', label: t`阈值`, format: 'text' },
           // 明日触发：收盘涨跌到这个条件就触发（按明天基准不动估，取最容易的窗口）。
           { key: 'tomorrow', label: t`明日涨跌触发`, format: 'text', pin: true },

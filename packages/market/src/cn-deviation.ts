@@ -302,7 +302,11 @@ export function deviationRows(input: DeviationInput): { rows: DeviationRow[]; co
       nextDown: null,
       nextDownDays: null,
     }
-    const quiet = { nextUpReach: null, nextDownReach: null, limitPercent: null }
+    // 明天的涨跌幅：按明天的规则；明天还在新股不设涨跌幅的那几天里，明天没有涨跌幅、也不计入窗口，没有「明天触发」。
+    // 判不了的行也写（板块列的涨跌幅档位读它）。
+    const unlimitedTomorrow = end + 1 < unlimitedUntil
+    const limit = unlimitedTomorrow ? null : (rulesFor(instrument, closeAt(tomorrow))?.priceLimitPercent ?? null)
+    const quiet = { nextUpReach: null, nextDownReach: null, limitPercent: limit }
     if (rules.deviation === null) {
       rows.push({
         ...base,
@@ -350,10 +354,6 @@ export function deviationRows(input: DeviationInput): { rows: DeviationRow[]; co
     if (judged.closeness !== null) computed++
     const status = statusOf(judged.closeness)
     if (status === 'calm') continue
-    // 明天的涨跌幅：按明天的规则；明天还在新股不设涨跌幅的那几天里，明天不计入窗口，没有「明天触发」。
-    const tomorrowRules = rulesFor(instrument, closeAt(tomorrow))
-    const unlimitedTomorrow = end + 1 < unlimitedUntil
-    const limit = tomorrowRules?.priceLimitPercent ?? null
     const next = unlimitedTomorrow ? { nextUp: null, nextUpDays: null, nextDown: null, nextDownDays: null } : {}
     const row: DeviationRow = {
       ...base,

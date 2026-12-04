@@ -155,6 +155,11 @@ describe('判不了的写原因', () => {
       { ...listed, close: Array.from(listed.close).slice(0, 8), prev: Array.from(listed.prev).slice(0, 8) },
     ])
     expect(rowOf(early, '605990.XSHG')).toMatchObject({ status: 'na', reason: 'newListing', dev3: null })
+    // 明天还在不设涨跌幅的那几天里：明天没有涨跌幅（板块列不写档位）。
+    const fresh = input(cal.slice(0, 4), [
+      { ...listed, close: Array.from(listed.close).slice(0, 4), prev: Array.from(listed.prev).slice(0, 4) },
+    ])
+    expect(rowOf(fresh, '605990.XSHG')).toMatchObject({ reason: 'newListing', limitPercent: null })
   })
   it('今天停牌：停牌前在观察以上的照停牌前的数列出，平静的不列', () => {
     const cal = days('2026-12-04', 4)
@@ -167,6 +172,7 @@ describe('判不了的写原因', () => {
       dev3: 24,
       date: cal[2],
       nextUp: null,
+      limitPercent: 10,
     })
     expect(rowOf(data, '605991.XSHG')).toBeUndefined()
   })
