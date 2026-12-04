@@ -15,7 +15,8 @@ import {
   strengthOrder,
   type MinuteSeries,
 } from '../index-charts'
-import { chartColors, readChartTokens } from './chart-tokens'
+import { useThemeRevision } from '../../styles/appearance'
+import { chartStyle, readChartTokens, type ChartStyle } from './chart-tokens'
 
 // 分时（#2661，指数页）：用图表包画，横轴固定一整天（242 点，盘中右边留白），纵轴围绕昨收对称、刻度写涨跌幅，
 // 上面一行读数（指针在图上时跟着十字线走，移开是最后一分钟）。
@@ -26,9 +27,6 @@ import { chartColors, readChartTokens } from './chart-tokens'
 // 高频刷新的面，不加装饰动效。
 
 export type IntradayMode = 'single' | 'compare'
-
-/** 一条线的颜色：对比时第 i 只用系列色 i。 */
-const seriesColor = (series: readonly string[], index: number) => series[index % series.length]!
 
 export function IntradayView({
   series,
@@ -55,7 +53,9 @@ export function IntradayView({
   const host = useRef<HTMLDivElement>(null)
   const chart = useRef<ChartApi | null>(null)
   const extra = useRef<SeriesApi[]>([])
-  const colors = useRef<string[]>([])
+  const style = useRef<ChartStyle | null>(null)
+  // 换主题、换涨跌颜色（#2661 审查）：画布读的是建图时算好的颜色，变了要重读、applyOptions，读数与图才同色。
+  const theme = useThemeRevision()
   const [hover, setHover] = useState<number | null>(null)
   const shown = useMemo(() => (mode === 'single' ? series.slice(0, 1) : series), [series, mode])
   const main = shown[0]
@@ -66,8 +66,8 @@ export function IntradayView({
   useEffect(() => {
     const element = host.current
     if (!element || !has) return
-    const tokens = readChartTokens(element)
-    colors.current = tokens.series
+    const look = chartStyle(readChartTokens(element), mode)
+    style.current = look
     const api = createChart(element, {
       localization: { locale: intlLocale(), labels: null },
       seriesType: mode === 'single' ? 'baseline' : 'line',
@@ -85,7 +85,7 @@ export function IntradayView({
       crosshair: { snap: 'strong' },
       timeScale: { rightOffset: 0, minBarSpacing: 0.5, maxBarSpacing: 12 },
       lineWidth: 1.5,
-      colors: { ...chartColors(tokens), lineSeries: mode === 'single' ? tokens.text : seriesColor(tokens.series, 0) },
+      colors: look.colors,
     })
     chart.current = api
     // 横轴画满一整天：盘中只画到现在，右边留白；格子变宽变窄都重新铺满（不然按原来的柱距裁掉上午）。
@@ -94,7 +94,7 @@ export function IntradayView({
     observer.observe(element)
     const stop = api.subscribeCrosshair((event) => setHover(event.external ? null : (event.bar?.time ?? null)))
     if (mode === 'single')
-      extra.current = [api.addSeries('line', { color: tokens.average, priceScaleId: 'right', lastValueVisible: false })]
+      extra.current = [api.addSeries('line', { color: look.line(0), priceScaleId: 'right', lastValueVisible: false })]
     return () => {
       observer.disconnect()
       stop()
@@ -103,6 +103,16 @@ export function IntradayView({
       api.remove()
     }
   }, [has, mode])
+
+  useEffect(() => {
+    const api = chart.current
+    const element = host.current
+    if (!api || !element) return
+    const look = chartStyle(readChartTokens(element), mode)
+    style.current = look
+    api.applyOptions({ colors: look.colors })
+    extra.current.forEach((line, index) => line.applyOptions({ color: look.line(index) }))
+  }, [theme, mode])
 
   useEffect(() => {
     const api = chart.current
@@ -141,7 +151,7 @@ export function IntradayView({
       for (const line of extra.current) line.remove()
       extra.current = shown.slice(1).map((item, index) => {
         const line = api.addSeries('line', {
-          color: seriesColor(colors.current, index + 1),
+          color: style.current?.line(index) ?? '',
           priceScaleId: 'right',
           lastValueVisible: false,
         })

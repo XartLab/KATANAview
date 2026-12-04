@@ -10,7 +10,8 @@ import { DateRangeField } from '../adapters/DateRangeField'
 import { formatValue } from '../format'
 import { dayCandles, selectedIndex, stepDay, type DayCandle } from '../index-charts'
 import type { TableRow } from '../table-rows'
-import { chartColors, readChartTokens } from './chart-tokens'
+import { useThemeRevision } from '../../styles/appearance'
+import { chartStyle, readChartTokens } from './chart-tokens'
 
 // 日 K（#2661，指数页）：用图表包画（跟图表面板同一个引擎：蜡烛、成交量、十字线、拖动与缩放），上面一行读数。
 // 照 tick-stock-panel 指数页（frontend/src/pages/Indices.tsx，51f0929，MIT）：点日 K 某一天，旁边的分时换到那天；没选时是最新一天。
@@ -99,7 +100,7 @@ export function CandlesView({
       crosshair: { snap: 'strong' },
       timeScale: { rightOffset: 1, minBarSpacing: 2, maxBarSpacing: 40 },
       priceFormatter: (value) => formatValue(value, 'price', { signed: false }).text,
-      colors: chartColors(tokens),
+      colors: chartStyle(tokens, 'candles').colors,
     })
     chart.current = api
     // 格子变宽变窄：一屏放得下的（默认 120 根）重新铺满，放不下的照引擎的柱距（能拖着看）。
@@ -119,6 +120,17 @@ export function CandlesView({
       api.remove()
     }
   }, [has])
+
+  // 换主题、换涨跌颜色（#2661 审查）：重读颜色给图，K 线与上面读数的涨跌色才一致。
+  const theme = useThemeRevision()
+  useEffect(() => {
+    const api = chart.current
+    const element = host.current
+    if (!api || !element) return
+    const tokens = readChartTokens(element)
+    band.current.color = tokens.selection
+    api.applyOptions({ colors: chartStyle(tokens, 'candles').colors })
+  }, [theme, has])
 
   useEffect(() => {
     daysRef.current = days

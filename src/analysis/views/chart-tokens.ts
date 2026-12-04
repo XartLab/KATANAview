@@ -2,7 +2,7 @@
 import type { ChartColors } from '@katanaview/chart'
 
 // 分析组件里的图表包小图（#2661 的日 K 与分时）读主题色：跟图表面板（panels/chart/LiveChart.tsx 的 chartOptions）同一套 token，
-// 只取画这两张图要的几样，换主题、换涨跌配色跟着变（读的是算好的颜色，建图时读一次，主题变了格子会重建）。
+// 只取画这两张图要的几样。读的是算好的颜色：换主题、换涨跌颜色时图不会自己变，视图订阅 useThemeRevision，变了重读、applyOptions（#2661 审查）。
 
 export type ChartTokens = {
   background: string
@@ -65,4 +65,19 @@ export function chartColors(tokens: ChartTokens): Partial<ChartColors> {
     baselineDown: tokens.down,
     lineSeries: tokens.text,
   }
+}
+
+/** 一张图该用的颜色：图本身的颜色与加上的几条线的颜色（第 i 条加上的线）。 */
+export type ChartStyle = { colors: Partial<ChartColors>; line: (index: number) => string }
+
+/**
+ * 按图的种类给颜色（建图与换主题、换涨跌颜色时都走这里，两处不会各算一套）：
+ * candles 日 K；single 单只分时（价格线用次要文字色，加上的那条是均价线）；compare 对比（第 0 只是主序列，第 i 条加上的线是第 i + 1 只）。
+ */
+export function chartStyle(tokens: ChartTokens, kind: 'candles' | 'single' | 'compare'): ChartStyle {
+  const series = (index: number) => tokens.series[index % tokens.series.length]!
+  if (kind === 'candles') return { colors: chartColors(tokens), line: () => tokens.text }
+  if (kind === 'single')
+    return { colors: { ...chartColors(tokens), lineSeries: tokens.text }, line: () => tokens.average }
+  return { colors: { ...chartColors(tokens), lineSeries: series(0) }, line: (index) => series(index + 1) }
 }
