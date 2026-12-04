@@ -117,7 +117,6 @@ const projects = DPRS.flatMap((dpr): NonNullable<PlaywrightTestConfig<VisualArgs
   return [{ name, use }]
 })
 
-<<<<<<< HEAD
 // 视觉回归试点（#1905 之外的第二个例外，决策记录 2026-11-17）：一个项目 `visual`，基线目录是 e2e/visual/pixelgate/baseline/visual-<平台>/，
 // 只提交 Linux 的（CI 容器里生成，docs/contributing/testing.md「视觉回归」）。update 写明：CI 上从不写基线，本地第一次跑才写（再由 .gitignore 挡掉 win32 的）。
 const visualProjects: NonNullable<PlaywrightTestConfig<VisualArgs>['projects']> = [
@@ -132,11 +131,8 @@ const visualProjects: NonNullable<PlaywrightTestConfig<VisualArgs>['projects']> 
   },
 ]
 
-// 面板的浏览器测试（e2e/）：面板主体挂在测试台里（e2e/harness/panel.tsx），模拟行情的时间用 page.clock 固定，读画布像素断言（不比截图）。
-=======
 // 应用的浏览器测试（e2e/）只剩冒烟集（#2135，清单见 docs/contributing/testing.md）：走完整界面，行情经本机服务的测试车道，时间固定。
 // 面板测试台（e2e/harness/panel.tsx）与面板组的配置留着，现在没有用例用它。
->>>>>>> origin/main
 // 图表包自己的浏览器测试在 packages/chart（它要能单独成仓库）。时区固定 UTC，时间列才不随机器变。
 export default defineConfig<VisualArgs>({
   testDir: 'e2e',

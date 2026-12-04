@@ -372,7 +372,6 @@ importers:
       knip:
         specifier: 6.44.1
         version: 6.44.1
-<<<<<<< HEAD
       pixelgate-cli:
         specifier: 0.2.0
         version: 0.2.0(@playwright/test@1.56.1)(@voidzero-dev/vite-plus-core@1.4.0(@arethetypeswrong/core@0.18.5)(@types/node@22.20.5)(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1))(playwright-core@1.56.1)(playwright@1.56.1)(vitest@5.0.5)
@@ -382,8 +381,6 @@ importers:
       playwright-core:
         specifier: 1.56.1
         version: 1.56.1
-=======
->>>>>>> origin/main
       remark:
         specifier: 15.0.1
         version: 15.0.1(supports-color@9.4.0)
@@ -740,20 +737,12 @@ packages:
       react:
         optional: true
 
-<<<<<<< HEAD
-  '@axe-core/playwright@4.13.0':
-    resolution: {integrity: sha512-6YLx+kxXu5GJceG4ozFg+33a2EMTdjYwWGloJ3sb9Kta5pp+ZNS53uxGVog5JetIY8s++P5UrtX+cri+u0VAVg==}
-    peerDependencies:
-      playwright-core: '>= 1.0.0'
-
-  '@axe-core/playwright@4.14.0':
-    resolution: {integrity: sha512-SGUhG5PIHd2eMdpgBF2PyQLOhX+qyDR2PT4cmoS4Qk2ak+jX/rrSvst9l0PGv5WTHolKpUMvVmoHpr4cZgf1RQ==}
+  '@axe-core/playwright@4.14.1':
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       playwright-core: '>= 1.0.0'
 
-=======
->>>>>>> origin/main
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
     engines: {node: '>=6.9.0'}
@@ -3910,17 +3899,10 @@ packages:
   aws4@1.13.2:
     resolution: {integrity: sha512-lHe62zvbTB5eEABUVi/AwVh0ZKY9rMMDhmm+eeyuuUQbQ3+J+fONVQOZyj+DdrvD4BY33uYniyRJ4UJIaSKAfw==}
 
-<<<<<<< HEAD
-  axe-core@4.13.0:
-    resolution: {integrity: sha512-UzGt8zg7Ny8djbYMhxl2zuEevVa7r2gJjYY5Lwr1xM7+XU2nd6CkIWFTVcCIbAP63vSz71NaVyyuSk9lHKcy0A==}
-    engines: {node: '>=4'}
-
   axe-core@4.14.1:
     resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
-=======
->>>>>>> origin/main
   axios@1.20.0:
     resolution: {integrity: sha512-r8aOh8j9cGKpgQAqpzrUHnSIc6a59Y3Xf/cv8sy1DrHCkZHzQGEuoq1tARk6qSyDdtQGSDgpb9kFlruzPvrgwg==}
 
@@ -6039,7 +6021,9 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
-<<<<<<< HEAD
+  pinyin-pro@3.29.5:
+    resolution: {integrity: sha512-Fk5YoRmtdHqJWqAuzYVG/NzvzeCbaG+ZEwbY6Nbps3QAIrvQQEtcm49frcyCM8i2b5najnzPDtYqrHRYTTiuwQ==}
+
   pixelgate-cli@0.2.0:
     resolution: {integrity: sha512-4ypmSYtzavIuwSp9TyDFjRsOOruHVU6h4rUrQURg4bHDpAGxx3Re3Db4fDkIamRq57g6CUqzXqe4d3zX1/64LQ==}
     engines: {node: ^22.18.0 || >=23.6.0}
@@ -6060,10 +6044,6 @@ packages:
   pixelmatch@8.0.0:
     resolution: {integrity: sha512-cIqOLfh5k52us715qf3B3+kTOxZv+WDv77HN7xokLScYQGYQHi4m/ynoDIPpvF2LvCyUJGyvzY64i0QCXtzu1g==}
     hasBin: true
-=======
-  pinyin-pro@3.29.5:
-    resolution: {integrity: sha512-Fk5YoRmtdHqJWqAuzYVG/NzvzeCbaG+ZEwbY6Nbps3QAIrvQQEtcm49frcyCM8i2b5najnzPDtYqrHRYTTiuwQ==}
->>>>>>> origin/main
 
   pkce-challenge@5.0.1:
     resolution: {integrity: sha512-wQ0b/W4Fr01qtpHlqSqspcj3EhBvimsdh0KlHhH8HRZnMsEa0ea2fTULOXOS9ccQr3om+GcGRk4e+isrZWV8qQ==}
@@ -7562,19 +7542,11 @@ snapshots:
       '@types/react': 19.3.0
       react: 19.3.1
 
-<<<<<<< HEAD
-  '@axe-core/playwright@4.13.0(playwright-core@1.56.1)':
-    dependencies:
-      axe-core: 4.13.0
-      playwright-core: 1.56.1
-
-  '@axe-core/playwright@4.14.0(playwright-core@1.56.1)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.56.1)':
     dependencies:
       axe-core: 4.14.1
       playwright-core: 1.56.1
 
-=======
->>>>>>> origin/main
   '@babel/code-frame@7.29.7':
     dependencies:
       '@babel/helper-validator-identifier': 7.29.7
@@ -10598,13 +10570,8 @@ snapshots:
 
   aws4@1.13.2: {}
 
-<<<<<<< HEAD
-  axe-core@4.13.0: {}
-
   axe-core@4.14.1: {}
 
-=======
->>>>>>> origin/main
   axios@1.20.0(debug@4.4.3(supports-color@9.4.0))(supports-color@9.4.0):
     dependencies:
       follow-redirects: 1.16.2(debug@4.4.3(supports-color@9.4.0))
@@ -12890,10 +12857,11 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-<<<<<<< HEAD
+  pinyin-pro@3.29.5: {}
+
   pixelgate-cli@0.2.0(@playwright/test@1.56.1)(@voidzero-dev/vite-plus-core@1.4.0(@arethetypeswrong/core@0.18.5)(@types/node@22.20.5)(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1))(playwright-core@1.56.1)(playwright@1.56.1)(vitest@5.0.5):
     dependencies:
-      '@axe-core/playwright': 4.14.0(playwright-core@1.56.1)
+      '@axe-core/playwright': 4.14.1(playwright-core@1.56.1)
       diff: 9.0.0
       fast-png: 8.0.0
       jpeg-js: 0.4.4
@@ -12910,9 +12878,6 @@ snapshots:
   pixelmatch@8.0.0:
     dependencies:
       pngjs: 7.0.0
-=======
-  pinyin-pro@3.29.5: {}
->>>>>>> origin/main
 
   pkce-challenge@5.0.1: {}
 
