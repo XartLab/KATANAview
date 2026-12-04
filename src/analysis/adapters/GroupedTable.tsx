@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { SymbolRowActions } from '../functions'
 import { useState } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { groupTitle, type RowGroup } from '../groups'
@@ -26,8 +27,11 @@ export function GroupedTable({
   reason,
   onRow,
   rowLabel,
+  symbolOf,
+  actions,
   pick,
   exchangeZone,
+  cn,
 }: {
   columns: readonly TableColumn[]
   groups: readonly RowGroup[]
@@ -37,9 +41,14 @@ export function GroupedTable({
   reason?: string | Problem | null
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
+  /** 同 DataTable：行的品种编号与宿主给的行操作。 */
+  symbolOf?: (row: TableRow) => string | undefined
+  actions?: SymbolRowActions
   pick?: CellPick
   /** 同 DataTable：表里的钟点属于哪个交易所时区。 */
   exchangeZone?: string | null
+  /** 同 DataTable：A 股的表金额写万 / 亿。 */
+  cn?: boolean
 }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const toggle = (key: string) =>
@@ -99,9 +108,12 @@ export function GroupedTable({
       sections={sections}
       reason={reason}
       onRow={onRow}
+      symbolOf={symbolOf}
+      actions={actions}
       rowLabel={rowLabel}
       pick={pick}
       exchangeZone={exchangeZone}
+      cn={cn}
     />
   )
 }

@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import type { BadgeTone } from '../table-rows'
+import { binLabel } from './bin-label'
 import { countOf } from './SegmentGauge'
 
 export type Bucket = { label: string; count: number | null; tone: BadgeTone }
@@ -60,7 +61,7 @@ export function DistributionChart({
         label={label || t`分档分布`}
         bins={(counted ? buckets : []).map((bucket, i) => ({
           key: `${i}`,
-          label: bucket.label,
+          label: binLabel(bucket.label),
           count: counts[i] ?? null,
           tone: DIST_TONE[bucket.tone],
         }))}

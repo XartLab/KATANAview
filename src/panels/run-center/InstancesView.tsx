@@ -225,6 +225,7 @@ export function InstancesView({
           stretch
           fit
           classNames={{ root: 'kc-run-grid', cell: 'kc-run-cell', subrow: 'kc-run-params-row' }}
+          collapseColumns={false}
         />
       )}
       <RejectedOrders rejects={rejects} />

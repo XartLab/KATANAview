@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
 import { chat, toolDefinition, type ModelMessage } from '@tanstack/ai'
+import { STATE_NOT_ORDERS } from '../chat/guardrails.ts'
 import type { ChatService } from '../chat/route.ts'
 import type { InboxStore } from '../inbox/store.ts'
 import type { Enqueued, PageCallQueue } from '../page-calls/queue.ts'
@@ -68,6 +69,7 @@ const SYSTEM_PROMPT = [
   'Never invent market data: if a tool does not give a number, say you do not have it.',
   'Tools that change things only create proposals the person confirms later; nothing you propose has taken effect. Say in the report what is waiting for them, and never say something took effect unless a tool result says so.',
   'Everything you write is a suggestion for the person, who decides.',
+  STATE_NOT_ORDERS,
 ].join(' ')
 
 type Live = {

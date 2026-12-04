@@ -1,0 +1,4 @@
+project: app
+kind: Removed
+body: "**The chart title bar no longer repeats the last price.** The price is already on the price axis and in the legend; the 24-hour statistics stay."
+time: 2026-12-02T14:48:00Z

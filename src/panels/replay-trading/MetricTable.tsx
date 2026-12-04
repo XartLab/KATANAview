@@ -52,6 +52,7 @@ export function MetricTable({
       stretch
       fit
       classNames={{ root: 'kc-rt-grid' }}
+      collapseColumns={false}
     />
   )
 }

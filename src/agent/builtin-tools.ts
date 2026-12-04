@@ -3,6 +3,7 @@ import { agentKey, clampLevel, type AgentGrant, type Resource } from '../connect
 import type { BuiltinToolHost, BuiltinToolSpec } from '../connections/builtin-chat'
 import { OPS, type Spec, type SpecTree } from './ops'
 import type { KatanaAgentApi } from './bridge'
+import { MAX_RESULT_CHARS } from './result-limit'
 
 // 自带助手的工具（#1915 第二、三刀）：从 ops.ts 那张平台函数表生成。读（state、tradeRead）一直列给模型；
 // 写（panels、watch、ledgerWrite、orders）只在这个 Agent 的这项资源不是「拒绝」时才列（默认全拒，人在「连接 → Agent 权限」里按项开）。
@@ -27,15 +28,12 @@ function collect(tree: SpecTree, path: string[] = []): Tool[] {
 /** 模型的工具名只认 [A-Za-z0-9_-]：路径的点换成下划线（ledger.status → ledger_status）。 */
 const toolName = (path: readonly string[]) => path.join('_')
 
-/** 一次工具结果最多交回多少字：起步值（待定，没有实测）；服务收的请求体上限是 1 MiB，留够余量，超了截断并写明。 */
-export const MAX_RESULT_CHARS = 200_000
-
 const WRITE_NOTE =
   'This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person.'
 
 const specOf = (name: string, { path, spec }: Tool): BuiltinToolSpec => ({
   name,
-  description: `KATANA platform function ${path.join('.')} (${spec.kind === 'read' ? 'read-only' : 'write'}, resource ${spec.resource}). ${spec.kind === 'write' ? `${WRITE_NOTE} ` : ''}Pass its positional arguments, in order, as args.`,
+  description: `KATANA platform function ${path.join('.')} (${spec.kind === 'read' ? 'read-only' : 'write'}, resource ${spec.resource}). ${spec.kind === 'write' ? `${WRITE_NOTE} ` : ''}${spec.kind === 'read' && spec.hint ? `${spec.hint} ` : ''}Pass its positional arguments, in order, as args.`,
   inputSchema: {
     type: 'object',
     properties: { args: { type: 'array', items: {}, description: 'Positional arguments of the function, in order' } },

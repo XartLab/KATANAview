@@ -22,6 +22,8 @@ import {
   adjustment,
   buildMatrix,
   isNewHigh,
+  limitStates,
+  limitStatsAt,
   newHighCount,
   newHighTable,
   periodChange,
@@ -30,6 +32,7 @@ import {
   rpsAt,
   rpsTable,
 } from './day-bars-calc.ts'
+import { limitPrices } from '@katanaview/market/rules'
 import { createSeriesStore } from './day-series.ts'
 import { ashareAdapter } from './index.ts'
 import { parseMembers } from './board-members.ts'
@@ -442,6 +445,86 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
   })
 })
 
+describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
+  const dates = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19']
+  /** 一行：[收, 昨收, 最高]；最高不写就是收盘。 */
+  const bar = (ref: string, close: number, prev: number, high = close): DayRow => [
+    ref,
+    ref,
+    prev,
+    Math.max(high, close),
+    Math.min(close, prev),
+    close,
+    prev,
+    1e6,
+    1e8,
+  ]
+  const files: DayFile[] = [
+    {
+      date: dates[0],
+      rows: [
+        bar('600001.XSHG', 10, 10),
+        bar('300001.XSHE', 10, 10),
+        bar('600002.XSHG', 10, 10),
+        bar('600003.XSHG', 10, 10),
+      ],
+    },
+    {
+      date: dates[1],
+      rows: [
+        bar('600001.XSHG', 11, 10), // 主板 +10%：涨停，1 板
+        bar('300001.XSHE', 11, 10), // 创业板 +10%：不是涨停（20% 的板）
+        bar('600002.XSHG', 11, 10), // 涨停，1 板
+        bar('600003.XSHG', 10, 10),
+        bar('600004.XSHG', 14.4, 10), // 存档开始之后才出现的新股 +44%：头 5 天不设涨跌幅，不算
+      ],
+    },
+    {
+      date: dates[2],
+      rows: [
+        bar('600001.XSHG', 12.1, 11), // 2 连板
+        bar('300001.XSHE', 13.2, 11), // 创业板 +20%：涨停，1 板
+        bar('600002.XSHG', 11.5, 11, 12.1), // 摸过涨停价、收盘没封住：炸板
+        bar('600003.XSHG', 9, 10), // −10%：跌停
+        bar('600004.XSHG', 15.84, 14.4),
+      ],
+    },
+    { date: dates[3], rows: [bar('600001.XSHG', 12.1, 12.1)] },
+  ]
+  // 涨跌停价用规则表里真的那一套取整；涨跌幅按板块：创业板 20%，别的 10%。
+  const limitsOf = (series: { ref: string }, _date: string, prev: number) =>
+    limitPrices({ priceLimitPercent: series.ref.startsWith('300') ? 20 : 10 }, prev, 0.01)
+  const noLimitDays = () => 5
+  const matrix = buildMatrix(dates, files)
+  const states = limitStates(matrix, limitsOf, noLimitDays)
+
+  it('按收盘与最高判涨停、炸板、跌停；创业板按 20%；新上市头几天不算', () => {
+    const d17 = limitStatsAt(matrix, states, 1)!
+    expect(d17).toMatchObject({ limitUp: 2, broken: 0, limitDown: 0, maxStreak: 1, tier2Plus: 0 })
+    const d18 = limitStatsAt(matrix, states, 2)!
+    expect(d18).toMatchObject({ limitUp: 2, broken: 1, limitDown: 1, maxStreak: 2, tier2Plus: 1 })
+    expect(d18.sealRate).toBeCloseTo((2 / 3) * 100, 9)
+  })
+
+  it('晋级率与昨日涨停今日涨幅：昨天 1 板的两只，一只接上、一只炸板', () => {
+    const d18 = limitStatsAt(matrix, states, 2)!
+    expect(d18.promote1to2).toBeCloseTo(50, 9)
+    expect(d18.promote2to3).toBeNull() // 昨天没有 2 板的
+    // 昨日涨停的两只今天 +10% 与 +4.545…%。
+    expect(d18.prevLimitUpChange).toBeCloseTo(((12.1 / 11 - 1) * 100 + (11.5 / 11 - 1) * 100) / 2, 9)
+    expect(d18.prevLimitUpRedRate).toBe(100)
+    // 第一天没有前一天：晋级率与昨日涨停几列是 null，不写 0。
+    expect(limitStatsAt(matrix, states, 0)).toMatchObject({ limitUp: 0, promote1to2: null, prevLimitUpChange: null })
+  })
+
+  it('没存档的那天是 null；中间缺一天连板就断', () => {
+    const gap = buildMatrix(dates, [files[0], files[1], files[3]])
+    const gapStates = limitStates(gap, limitsOf, noLimitDays)
+    expect(limitStatsAt(gap, gapStates, 2)).toBeNull()
+    expect(limitStatsAt(gap, gapStates, 3)).toMatchObject({ limitUp: 0, promote1to2: null })
+  })
+})
+
 describe('情绪走势 cn.sentimentHistory', () => {
   it('每个已收盘的交易日一行：有存档的算，缺哪块那几列是 null 并写缺什么，行不少；今天 15:05 之前不算', async () => {
     folder = await mkdtemp(join(tmpdir(), 'hist-'))
@@ -502,6 +585,34 @@ describe('情绪走势 cn.sentimentHistory', () => {
     expect(d20.limitUp).toBeNull()
   })
 
+  it('没有涨停四池存档、但有全市场日线的日子：涨停几列由日线推算，原因里写明是推算的', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'hist-'))
+    const store = createDayBarsStore({ dataDir: folder })
+    const flat = (ref: string, close: number, prev: number): DayRow => [
+      ref,
+      ref,
+      prev,
+      close,
+      prev,
+      close,
+      prev,
+      1e6,
+      1e8,
+    ]
+    await store.write({ date: '2026-11-18', rows: [flat('600001.XSHG', 10, 10), flat('600002.XSHG', 10, 10)] })
+    await store.write({ date: '2026-11-19', rows: [flat('600001.XSHG', 11, 10), flat('600002.XSHG', 9, 10)] })
+    fake = await startFakeAshare({ now: () => NOW })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder }).open(clock)
+    const table = await source.query!('cn.sentimentHistory', { days: 3 }, signal)
+    const [d18, d19, d20] = table.rows
+    expect(d18).toMatchObject({ limitUp: 0, limitDown: 0, broken: 0 })
+    expect(d19).toMatchObject({ limitUp: 1, limitDown: 1, broken: 0, maxStreak: 1, sealRate: 100 })
+    expect(String(d19.missing)).toContain('由日线推算')
+    // 11-20 日线也没有：照旧是 null，写缺什么。
+    expect(d20.limitUp).toBeNull()
+    expect(String(d20.missing)).toContain('没有涨停四池的存档')
+  })
+
   it('一个都没存时今天 15:05 之前不含今天', async () => {
     fake = await startFakeAshare({ now: () => beijing('2026-11-20T10:00:00') })
     const early = beijing('2026-11-20T10:00:00')
@@ -511,5 +622,12 @@ describe('情绪走势 cn.sentimentHistory', () => {
     })
     const table = await source.query!('cn.sentimentHistory', { days: 2 }, signal)
     expect(table.rows.map((r) => r.date)).toEqual(['2026-11-18', '2026-11-19'])
+    // date 是最后一天：复盘往日时从那天往回数；周末落到之前的交易日；比已收盘的还晚的按最近一个已收盘的算。
+    const dated = (date: string) =>
+      source.query!('cn.sentimentHistory', { days: 2, date }, signal).then((got) => got.rows.map((r) => r.date))
+    expect(await dated('2026-11-17')).toEqual(['2026-11-16', '2026-11-17'])
+    expect(await dated('2026-11-15')).toEqual(['2026-11-12', '2026-11-13'])
+    expect(await dated('2026-11-20')).toEqual(['2026-11-18', '2026-11-19'])
+    await expect(source.query!('cn.sentimentHistory', { date: '11-17' }, signal)).rejects.toThrow(/参数不对/)
   })
 })
