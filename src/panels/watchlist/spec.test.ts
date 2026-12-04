@@ -61,6 +61,7 @@ describe('自选的面板契约', () => {
       summaryStat: 'avg',
       groupStat: 'avg',
       list: '',
+      viewSort: '',
       assetClass: 'all',
       venue: 'all',
       product: 'all',
@@ -73,6 +74,7 @@ describe('自选的面板契约', () => {
     expect(watchlistSpec.fields.filter((field) => field.tab === 'view').map((field) => field.key)).toEqual([
       'summaryStat',
       'list',
+      'viewSort',
       'assetClass',
       'venue',
       'board',

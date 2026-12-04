@@ -104,6 +104,8 @@ const fields: FieldSpec[] = [
   },
   // 下面这些在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
   { key: 'list', label: msg`列表`, tab: 'view', type: 'text', default: '', maxLength: 64 },
+  // 「全部」「未分组」视图（W12）没有列表可存排序，记在面板上：'column:d' / 'column:a'，空是加进来的顺序。
+  { key: 'viewSort', label: msg`视图排序`, tab: 'view', type: 'text', default: '', maxLength: 40 },
   {
     key: 'assetClass',
     label: msg`资产类`,
@@ -185,6 +187,7 @@ const filterTool = (kind: FilterKind, label: Text, fold?: number): ToolSpec => (
 /** 板块与数值筛选是 A 股才用的：工具条放不下时比别的工具先收进 ⋮（缺省 5，数大的先收），不挤掉添加与设置。8 只是比现有工具的 5 大即可，没有实测依据，待定。 */
 const BOARD_TOOLS_FOLD = 8
 
+// 「全部」「未分组」里加品种：搜索窗把虚拟视图的 id 认成第一个普通列表（ShellDialogs），页脚能换
 const addSymbols = (ctx: PanelContext) =>
   ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: String(ctx.settings.list ?? '') })
 

@@ -3956,6 +3956,27 @@ button.kc-object-name:hover {
   width: 11px;
   height: 11px;
 }
+/* 行上「还在哪些有颜色的列表里」（W12）：最多三个点，跟旗、笔记同一排，不占列宽。 */
+.kc-wl-colors {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+}
+.kc-wl-colors small {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+}
+/* 列表颜色的小圆点（W12）：切换器、行、搜索窗共用；颜色跟旗标同一套，由 is-flag-* 给 color。 */
+.kc-list-dot {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
 /* 旗标颜色（#703）：七色用分类色（series，CVD 下相邻可分），红旗用信号红。 */
 .is-flag-red {
   color: var(--signal-red);
@@ -5299,4 +5320,15 @@ button.kc-object-name:hover {
 .kc-tm-actions svg.is-on {
   color: var(--signal-amber);
   fill: currentColor;
+}
+/* 管理列表窗里的颜色按钮（W12）：没设颜色时画一个空心圈。 */
+.kc-tm-color.k-tool {
+  width: 24px;
+  min-width: 24px;
+  padding: 0;
+  justify-content: center;
+}
+.kc-list-dot.is-none {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-300);
 }

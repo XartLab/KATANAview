@@ -31,7 +31,10 @@ import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
   FLAG_COLORS,
+  colorsOf,
+  encodeViewSort,
   flagOf,
+  isVirtualView,
   watchlistGroups,
   watchlistSections,
   type FlagColor,
@@ -324,8 +327,10 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
   // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能用键盘与菜单排；拖行在按列排着时只换分组（dropPlace），所以不看排序。
   const aggregated = ctx.settings.rowMode === 'aggregated'
-  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated })
-  const canDrag = !filtered && !aggregated
+  // 「全部」「未分组」（W12）是几个列表合起来的：不能手动排、不能拖、不能加分组，排序记在面板上
+  const virtual = isVirtualView(list.id)
+  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated, virtual })
+  const canDrag = !filtered && !aggregated && !virtual
 
   // 换列表时选择清掉：父组件按列表给这张表换 key，状态从头来。
   // 面板外换了品种，键盘也挪到那一行：跟上一次的品种比，在渲染时调整。
@@ -364,7 +369,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     }
     const listName = watchlistName(list)
     const count = all.length
-    onMessage(t`已从「${listName}」移除 ${plural(count, { other: '# 个' })}`, false)
+    onMessage(result.message ?? t`已从「${listName}」移除 ${plural(count, { other: '# 个' })}`, false)
     setSelection({ selected: new Set(next === null ? [] : [next]), anchor: next, cursor: next })
   }
   const moveTo = (to: { id: string; name: string }, copy: boolean, refs: readonly string[]) => {
@@ -386,6 +391,10 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     }
   }
   const sortBy = (column: ColumnId) => {
+    if (virtual) {
+      ctx.dispatch({ type: 'set', key: 'viewSort', value: encodeViewSort(nextSort(list.sort, column)) })
+      return
+    }
     const result = host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
     if (!result.ok) onMessage(result.message, true)
   }
@@ -616,6 +625,71 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       t`已置顶`,
     )
   }
+  /** 行菜单的尾巴：旗标、笔记、提醒（普通列表与「全部」「未分组」共用）。 */
+  const tailEntries = (refs: readonly string[]): MenuEntry[] => [
+    // 照 TradingView 自选的 Flag symbol：一个品种一种颜色，每种颜色自成一张列表（kit/watchlists.ts 的 flag 动作）。
+    {
+      type: 'submenu',
+      label: t`旗标`,
+      entries: [
+        ...FLAG_COLORS.map((color): MenuEntry => ({
+          type: 'item',
+          label: flagName(color),
+          icon: <Flag className={`kc-flag-icon is-flag-${color}`} aria-hidden="true" />,
+          checked: flagged(refs) === color,
+          onSelect: () => flag(refs, color),
+        })),
+        { type: 'separator' },
+        {
+          type: 'item',
+          label: t`摘掉旗标`,
+          disabled: refs.every((ref) => flagOf(lists, ref) === null),
+          onSelect: () => flag(refs, null),
+        },
+      ],
+    },
+    {
+      type: 'item',
+      label: t`笔记…`,
+      disabled: refs.length !== 1,
+      onSelect: () => ctx.openPanelDialog('symbolNote', { symbol: refs[0] }),
+    },
+    { type: 'separator' },
+    // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
+    {
+      type: 'item',
+      label: t`添加提醒…`,
+      disabled: refs.length !== 1,
+      onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }),
+    },
+  ]
+  /** 「全部」「未分组」里的行菜单：只能复制到列表（源不是一个列表，照 TSP 的批量分组「全部」里只能复制），移除是从所有列表去掉。 */
+  const virtualEntries = (refs: readonly string[]): MenuEntry[] => [
+    {
+      type: 'item',
+      label: t`在图上打开`,
+      hint: ctx.instance.group === null ? t`先联动` : undefined,
+      disabled: refs.length !== 1,
+      onSelect: () => open(refs[0]),
+    },
+    { type: 'separator' },
+    {
+      type: 'submenu',
+      label: t`复制到列表`,
+      entries: lists.map((item): MenuEntry => ({
+        type: 'item',
+        label: watchlistName(item),
+        onSelect: () => moveTo(item, true, refs),
+      })),
+    },
+    {
+      type: 'item',
+      label: refs.length > 1 ? t`从所有列表移除 ${plural(refs.length, { other: '# 个' })}` : t`从所有列表移除`,
+      keys: hotkeyKeys('watchlist.remove'),
+      onSelect: () => remove(refs),
+    },
+    ...tailEntries(refs),
+  ]
   const rowEntries = (refs: readonly string[]): MenuEntry[] => [
     {
       type: 'item',
@@ -692,41 +766,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       keys: hotkeyKeys('watchlist.remove'),
       onSelect: () => remove(refs),
     },
-    // 照 TradingView 自选的 Flag symbol：一个品种一种颜色，每种颜色自成一张列表（kit/watchlists.ts 的 flag 动作）。
-    {
-      type: 'submenu',
-      label: t`旗标`,
-      entries: [
-        ...FLAG_COLORS.map((color): MenuEntry => ({
-          type: 'item',
-          label: flagName(color),
-          icon: <Flag className={`kc-flag-icon is-flag-${color}`} aria-hidden="true" />,
-          checked: flagged(refs) === color,
-          onSelect: () => flag(refs, color),
-        })),
-        { type: 'separator' },
-        {
-          type: 'item',
-          label: t`摘掉旗标`,
-          disabled: refs.every((ref) => flagOf(lists, ref) === null),
-          onSelect: () => flag(refs, null),
-        },
-      ],
-    },
-    {
-      type: 'item',
-      label: t`笔记…`,
-      disabled: refs.length !== 1,
-      onSelect: () => ctx.openPanelDialog('symbolNote', { symbol: refs[0] }),
-    },
-    { type: 'separator' },
-    // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
-    {
-      type: 'item',
-      label: t`添加提醒…`,
-      disabled: refs.length !== 1,
-      onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }),
-    },
+    ...tailEntries(refs),
   ]
   const sectionEntries = (sectionId: string): MenuEntry[] => {
     const group = groups.find((item) => item.section?.id === sectionId)
@@ -760,7 +800,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   }
   const panelEntries: MenuEntry[] = [
     { type: 'item', label: t`添加品种…`, onSelect: onAdd },
-    { type: 'item', label: t`添加分组`, onSelect: () => addSection() },
+    ...(virtual ? [] : [{ type: 'item', label: t`添加分组`, onSelect: () => addSection() } satisfies MenuEntry]),
     { type: 'item', label: t`管理列表…`, onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
@@ -802,6 +842,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       .join(' ')
     const bells = armed.get(row.ref) ?? 0
     const rowFlag = flagOf(lists, row.ref)
+    // 还在哪些别的有颜色列表里（W12）：当前列表自己的颜色每行一样，不画
+    const rowColors = colorsOf(lists, row.ref, virtual ? undefined : list.id)
+    const alsoIn = rowColors.map((item) => watchlistName(item.list)).join(t`、`)
     return (
       <div
         key={row.ref}
@@ -878,6 +921,15 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       <span className={`kc-wl-flag is-flag-${rowFlag}`} title={flagName(rowFlag)}>
                         <Flag aria-hidden="true" />
                         <span className="kc-visually-hidden">{flagName(rowFlag)}</span>
+                      </span>
+                    )}
+                    {rowColors.length > 0 && (
+                      <span className="kc-wl-colors" title={t({ message: `也在：${alsoIn}`, context: 'tooltip' })}>
+                        {rowColors.slice(0, 3).map((item) => (
+                          <i key={item.list.id} className={`kc-list-dot is-flag-${item.color}`} aria-hidden="true" />
+                        ))}
+                        {rowColors.length > 3 && <small>+{rowColors.length - 3}</small>}
+                        <span className="kc-visually-hidden">{t`也在：${alsoIn}`}</span>
                       </span>
                     )}
                     {notes[row.ref] !== undefined && (
@@ -1057,7 +1109,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
             typeof menuOn === 'object'
               ? sectionEntries(menuOn.section)
               : menuOn === 'rows' && targets().length
-                ? rowEntries(targets())
+                ? virtual
+                  ? virtualEntries(targets())
+                  : rowEntries(targets())
                 : panelEntries
           }
         />

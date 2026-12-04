@@ -11,16 +11,19 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
+import { DropdownTool } from '../kit/MenuEntries'
 import { parseWatchlistText, watchlistText } from '../kit/watchlist-text'
 import type { ActionResult, PanelContext } from '../kit/types'
 import {
+  FLAG_COLORS,
   MAX_WATCHLISTS,
   MAX_WATCHLIST_NAME,
   resolveWatchlist,
   watchlistSymbols,
   type WatchlistAction,
 } from '../kit/watchlists'
-import { watchlistName } from '../kit/watchlist-name'
+import { listColorName, watchlistName } from '../kit/watchlist-name'
+import type { MenuEntry } from '../kit/types'
 
 // 管理列表（照 OpenMarket 列表的 ⋯ 菜单：改名、复制、清空、删除；版式跟模板管理窗一样）：上面填名字新建，
 // 下面一行一个列表，点一行在这个面板里显示它，行尾改名 / 复制 / 清空 / 删除。清空、删除先问一句；最后一个列表删不掉。
@@ -228,11 +231,42 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
               >
                 {showing ? <Led state="on" label={t`显示中`} /> : <span className="kc-tm-dot" />}
                 {list.flag && <Flag className={`kc-flag-icon is-flag-${list.flag}`} aria-hidden="true" />}
+                {list.color && <i className={`kc-list-dot is-flag-${list.color}`} aria-hidden="true" />}
                 <b>{listName}</b>
                 {list.favorite && <Star className="kc-flag-icon kc-wl-fav" aria-label={t`已收藏`} />}
                 <small>{t`${plural(count, { other: '# 个品种' })}`}</small>
               </button>
               <span className="kc-tm-actions">
+                {!list.flag && (
+                  <DropdownTool
+                    className="kc-tm-color"
+                    title={t`颜色：${listName}`}
+                    hint={t({ message: '列表颜色：切换器里和别的列表的行上画这个颜色的小点', context: 'tooltip' })}
+                    label={
+                      list.color ? (
+                        <i className={`kc-list-dot is-flag-${list.color}`} aria-hidden="true" />
+                      ) : (
+                        <i className="kc-list-dot is-none" aria-hidden="true" />
+                      )
+                    }
+                    entries={[
+                      {
+                        type: 'item',
+                        label: t`无颜色`,
+                        checked: !list.color,
+                        onSelect: () => run({ type: 'color', list: list.id, color: null }, t`已去掉颜色`),
+                      },
+                      { type: 'separator' },
+                      ...FLAG_COLORS.map((color): MenuEntry => ({
+                        type: 'item',
+                        label: listColorName(color),
+                        icon: <i className={`kc-list-dot is-flag-${color}`} aria-hidden="true" />,
+                        checked: list.color === color,
+                        onSelect: () => run({ type: 'color', list: list.id, color }, t`已设颜色`),
+                      })),
+                    ]}
+                  />
+                )}
                 <IconButton
                   label={list.favorite ? t`取消收藏：${listName}` : t`收藏：${listName}`}
                   title={

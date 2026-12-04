@@ -7,7 +7,7 @@ import { useDirectory } from '../../connections/data-sources'
 import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { PanelContext } from '../kit/types'
-import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { resolveView, watchlistSymbols } from '../kit/watchlists'
 import { rowBoard } from '../kit/watchlist-model'
 import { filterEntries, filterLabel, filterOn, type FilterKind } from './watchlist-filters'
 
@@ -19,7 +19,7 @@ export function WatchlistFilterTool({ ctx, kind }: { ctx: PanelContext; kind: Fi
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
-  const refs = watchlistSymbols(resolveWatchlist(lists, ctx.settings.list))
+  const refs = watchlistSymbols(resolveView(lists, ctx.settings.list))
   let present: string[] | null
   if (kind === 'venue') present = refs.flatMap((ref) => parseSymbolRef(ref).venue?.id ?? [])
   else if (directory?.status !== 'ready') present = null
