@@ -3,6 +3,8 @@
 //   GET  /data-status                 {warehouse: 'ready' | 'read-only' | 'none', at, datasets: DatasetStatus[]}（status.ts）；只读
 //   POST /data-status/refetch         {schema, instrument, from, to}（毫秒，UTC 日边界）→ {result, dataset}：把这段与现有缺口相交的部分
 //                                     按序列原来的来源重取一遍，写进仓库并记进取数记录（refetchRange）；不改已存的值，不做版本（决策记录 0046 的边界不变）
+//   POST /data-status/daily/check    {items: [{instrument, source}]}（1–50 只）→ {warehouse, results: DailyStatus[]}：自选的近一年日 K 齐不齐（daily-prepare.ts）；只读
+//   POST /data-status/daily/prepare  同上 → {warehouse, results}：缺的段按品种的来源取回来写进仓库，再看一遍；同一只同时只补一次
 // 重取只认现有缺口：请求的区间与缺口不相交回 409 no_gap，所以接口不能被用来反复重取已经取全的历史。
 // 过的关同别的接口：Host、Origin、Bearer token（access.ts）。
 
@@ -15,6 +17,7 @@ import { refetchRange, type BackfillSource, type RefetchResult } from '../wareho
 import { findGaps } from '../warehouse/gaps.ts'
 import type { ListedSeries, Warehouse } from '../warehouse/warehouse.ts'
 import { datasetStatus, readDataStatus, type DatasetStatus } from './status.ts'
+import { checkDaily, parseDailyItems, prepareDaily } from './daily-prepare.ts'
 
 export const DATA_STATUS_PATH = '/data-status'
 
@@ -24,6 +27,8 @@ export type DataStatusScope = {
   warehouse: Warehouse | null
   /** 这个序列原来的来源（没有或没连上是 undefined）。 */
   sourceOf(series: ListedSeries): BackfillSource | undefined
+  /** 按来源 id 取数据源：自选补日 K 时品种还不在仓库里，没有序列可问（没给就是都不能补）。 */
+  sourceById?(source: string): BackfillSource | undefined
   now(): number
 }
 
@@ -149,6 +154,18 @@ export async function routeDataStatus(
         ? reply(200, { result: done.result, dataset: done.dataset })
         : reply(done.status, { error: done.error })
     }
+    if (pathname === `${DATA_STATUS_PATH}/daily/check` || pathname === `${DATA_STATUS_PATH}/daily/prepare`) {
+      if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+      // 请求体上限 16 KiB：50 只 × 每只最多约 200 字节（品种 128 + 来源 64 + 键名与引号）≈ 10 KiB，取整到 16 KiB（推导）
+      const items = parseDailyItems(await readJson(request, 16 * 1024))
+      if (!items) return reply(400, { error: 'invalid' })
+      if (!scope?.warehouse) return reply(200, { warehouse: 'none', results: [] })
+      const daily = { warehouse: scope.warehouse, sourceById: scope.sourceById, now: scope.now }
+      const results = pathname.endsWith('/check')
+        ? await checkDaily(daily, items)
+        : await prepareDaily(daily, items, log)
+      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', results })
+    }
     return reply(404, { error: 'not_found' })
   } catch (error) {
     if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
@@ -171,6 +188,7 @@ export function createMainDataStatus(options: {
       return {
         warehouse: await options.warehouse,
         sourceOf: (series) => (series.source ? options.sourceOf(series.source) : undefined),
+        sourceById: options.sourceOf,
         now,
       }
     },

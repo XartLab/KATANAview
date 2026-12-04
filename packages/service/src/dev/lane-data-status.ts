@@ -59,6 +59,13 @@ export function createLaneDataStatus(): LaneDataStatus {
             ? createFeedBackfillSource(new Map([[SIM_SOURCE_ID, served]]), SIM_SOURCE_ID)
             : undefined
         },
+        // 自选补日 K（W19）：车道里只有模拟行情一个来源
+        sourceById: (source) => {
+          const served = feed()
+          return source === SIM_SOURCE_ID && served
+            ? createFeedBackfillSource(new Map([[SIM_SOURCE_ID, served]]), SIM_SOURCE_ID)
+            : undefined
+        },
         now,
       }
     },
