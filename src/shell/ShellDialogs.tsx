@@ -11,6 +11,7 @@ import { watchlistName } from '../panels/kit/watchlist-name'
 import {
   homeList,
   isVirtualView,
+  listColor,
   resolveWatchlist,
   toggleSymbol,
   watchlistSymbols,
@@ -95,6 +96,19 @@ export function ShellDialogs({
         lists={adding ? lists.map((list) => [list.id, watchlistName(list)] as const) : undefined}
         listId={adding?.id}
         onList={(id) => from !== null && setChosen({ from, id })}
+        membership={
+          adding
+            ? {
+                lists: lists.map((list) => ({ id: list.id, name: watchlistName(list), color: listColor(list) })),
+                of: (ref) =>
+                  new Set(lists.filter((list) => watchlistSymbols(list).includes(ref)).map((list) => list.id)),
+                toggle: (ref, id) => {
+                  const list = lists.find((item) => item.id === id)
+                  return list ? toggle(list, ref) : ''
+                },
+              }
+            : undefined
+        }
         favorites={favorites}
         onFavorite={(base) => controller.symbolFavoriteAction({ type: 'toggle', base })}
         canCompare={compare !== undefined}
