@@ -6,6 +6,7 @@ import {
   isSimCnChanges,
   isSimCnDragonTiger,
   isSimCnHistory,
+  isSimCnMarketStats,
   isSimCnIntraday,
   isSimCnPool,
   isSimCnPremarket,
@@ -15,6 +16,7 @@ import {
   querySimCnChanges,
   querySimCnDragonTiger,
   querySimCnHistory,
+  querySimCnMarketStats,
   querySimCnIntraday,
   querySimCnPool,
   querySimCnPremarket,
@@ -24,6 +26,7 @@ import {
   simCnChangesSpecs,
   simCnDragonTigerSpecs,
   simCnHistorySpecs,
+  simCnMarketStatsSpecs,
   simCnIntradaySpecs,
   simCnPoolSpecs,
   simCnPremarketSpecs,
@@ -53,6 +56,7 @@ const SPECS = [
   ...simCnAttentionSpecs(),
   ...simCnIntradaySpecs(),
   ...simCnHistorySpecs(),
+  ...simCnMarketStatsSpecs(),
 ]
 
 const querySim = (dataset: string, params: Record<string, unknown>) =>
@@ -74,7 +78,9 @@ const querySim = (dataset: string, params: Record<string, unknown>) =>
                   ? querySimCnIntraday(clock, dataset, params)
                   : isSimCnHistory(dataset)
                     ? querySimCnHistory(clock, dataset, params)
-                    : Promise.reject(new Error(`no dataset ${dataset}`))
+                    : isSimCnMarketStats(dataset)
+                      ? querySimCnMarketStats(clock, dataset, params)
+                      : Promise.reject(new Error(`no dataset ${dataset}`))
 
 export const env: AnalysisEnv = {
   source: () => null,

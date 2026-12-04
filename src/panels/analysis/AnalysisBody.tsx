@@ -5,7 +5,7 @@ import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { FetchSummary } from '../../analysis/fetching'
+import type { FetchRegistry } from '../../analysis/fetching'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { marketWords } from '../../analysis/market-words'
@@ -44,8 +44,8 @@ export function AnalysisBody({
   ctx: PanelContext
   /** 在看板的格子里：缺数据源时只写一行原因，不给按钮（看板顶上的横幅给入口）。 */
   compact?: boolean
-  /** 取数状况变了报一声（看板的格子用，#1801）；retry 跟加载超时的「重试」是同一个：整块重建、重新取。 */
-  onFetch?: (summary: FetchSummary | null, retry: () => void) => void
+  /** 交出这块的取数登记表（看板的格子订阅它的取数状况，#1801）；retry 跟加载超时的「重试」是同一个：整块重建、重新取。 */
+  onFetch?: (registry: FetchRegistry | null, retry: () => void) => void
 }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
@@ -258,7 +258,7 @@ export function AnalysisBody({
         params={saved}
         onParams={saveParams}
         mode={ctx.settings.show === 'raw' ? 'raw' : 'view'}
-        onFetch={onFetch ? (summary) => onFetch(summary, () => setAttempt((value) => value + 1)) : undefined}
+        onFetch={onFetch ? (registry) => onFetch(registry, () => setAttempt((value) => value + 1)) : undefined}
       />
     </LoadingBoundary>
   )

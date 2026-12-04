@@ -426,7 +426,7 @@ msgstr "手写一条明日验证"
 msgid "扩展"
 msgstr "扩展"
 
-#. placeholder {0}: renderProblem(fetch.summary.error, i18n)
+#. placeholder {0}: renderProblem(summary.error, i18n)
 #: src/panels/analysis/BoardTile.tsx
 msgid "报错：{0}"
 msgstr "报错：{0}"

@@ -26,6 +26,8 @@ export type Series = {
   high: Float64Array
   close: Float64Array
   prev: Float64Array
+  /** 成交量（股，不复权）；趋势强度的量比用（market-trend.ts）。 */
+  volume: Float64Array
   amount: Float64Array
 }
 
@@ -47,11 +49,20 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
     const at = index.get(file.date)
     if (at === undefined) continue
     stored[at] = true
-    for (const [ref, name, open, high, , close, prev, , amount] of file.rows) {
+    for (const [ref, name, open, high, , close, prev, volume, amount] of file.rows) {
       let series = byRef.get(ref)
       if (!series) {
         const blank = () => new Float64Array(size).fill(Number.NaN)
-        series = { ref, name, open: blank(), high: blank(), close: blank(), prev: blank(), amount: blank() }
+        series = {
+          ref,
+          name,
+          open: blank(),
+          high: blank(),
+          close: blank(),
+          prev: blank(),
+          volume: blank(),
+          amount: blank(),
+        }
         byRef.set(ref, series)
       }
       // 同一天的简称以最晚那天为准（改名、戴帽）：文件按日期从早到晚读进来，后写的盖前面的。
@@ -60,6 +71,7 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
       series.high[at] = high
       series.close[at] = close
       series.prev[at] = prev
+      series.volume[at] = volume
       series.amount[at] = amount
     }
   }

@@ -3,10 +3,10 @@ import { useLingui } from '@lingui/react/macro'
 import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } from '../../analysis/board'
 import type { AnalysisDefinition } from '../../analysis/definition'
-import type { FetchSummary } from '../../analysis/fetching'
+import type { FetchRegistry } from '../../analysis/fetching'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
 import { viewCandidates } from '../../analysis/view-switch'
 import { datasetName } from '../../connections/dataset-names'
@@ -28,6 +28,8 @@ import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
 // 头上的控件平时不显示，指到这一格或焦点进来才出（照 OpenBB Workspace 的组件头，docs.openbb.co/workspace，2026-11-11 读）：
 // 看原数、放大；编辑布局时换成加页签、移除，头是拖动的把手（位置与大小由 BoardBody 里的网格管）。
+
+const noSubscribe = () => () => {}
 
 export function BoardTile({
   ctx,
@@ -81,9 +83,13 @@ export function BoardTile({
   // 工具定义里的长说明（Text 的 note）：不占格子的地方，收进格头信息按钮的提示。
   const note = useMemo(() => noteOf(active.definition), [active])
   // 取数状况（analysis/fetching.ts）：整格没数时按它分「取数中、超时、返回为空、报错」写原因，不读画出来的字或类名（#1801，用户 2026-11-12 定）。
-  const [fetch, setFetch] = useState<{ summary: FetchSummary | null; retry?: () => void }>({ summary: null })
-  const onFetch = useCallback((summary: FetchSummary | null, retry: () => void) => setFetch({ summary, retry }), [])
-  const status = useTileStatus(fetch.summary)
+  // 格子订阅分析块交上来的登记表（#2654）：取数状况由 useSyncExternalStore 读，不经 effect 里 setState 逐次转一手。
+  const [fetch, setFetch] = useState<{ registry: FetchRegistry | null; retry?: () => void }>({ registry: null })
+  const onFetch = useCallback((registry: FetchRegistry | null, retry: () => void) => setFetch({ registry, retry }), [])
+  const summary = useSyncExternalStore(fetch.registry ? fetch.registry.subscribe : noSubscribe, () =>
+    fetch.registry ? fetch.registry.summary() : null,
+  )
+  const status = useTileStatus(summary)
   const empty = !pending && !brief && !raw && status !== 'none' && status !== 'data'
   const reason =
     status === 'fetching'
@@ -92,8 +98,8 @@ export function BoardTile({
         ? t`超时：${LOADING_TIMEOUT_MS / 1000} 秒没有回应`
         : status === 'empty'
           ? t`返回为空`
-          : status === 'error' && fetch.summary?.error
-            ? t`报错：${renderProblem(fetch.summary.error, i18n)}`
+          : status === 'error' && summary?.error
+            ? t`报错：${renderProblem(summary.error, i18n)}`
             : ''
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
   const inner = useMemo<PanelContext>(

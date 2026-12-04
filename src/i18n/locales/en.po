@@ -2108,6 +2108,14 @@ msgstr "60-day low"
 msgid "60 日新高"
 msgstr "60-day high"
 
+#: src/analysis/market-trend-tools.ts
+msgid "60 日新高 · 新低"
+msgstr "60-day highs · lows"
+
+#: src/analysis/market-trend-tools.ts
+msgid "60 日新高（向上）与新低（向下）家数"
+msgstr "60-day new highs (up) and new lows (down)"
+
 #: src/shell/layout-preset-names.ts
 msgid "7 列"
 msgstr "7 columns"
@@ -2882,6 +2890,11 @@ msgstr "KATANA built-in tool · limit-ups that opened and resealed (after the 84
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-stats.reference"
+msgstr "KATANA built-in analysis tool · strong and weak stocks, average and median change, stocks moving more than 5%, turnover and volume ratio, with past days (definitions follow the tick-stock-panel dashboard's market indicators)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger-traders.reference"
 msgstr "KATANA built-in analysis tool · Every seat on the day's dragon-tiger board: how many stocks it touched, its buys, sells and net (structure modelled on the trader view of Fupanba's dragon-tiger page)"
 
@@ -2984,6 +2997,11 @@ msgstr "KATANA built-in tool · intraday surges from the market changes (short-t
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-speed-down.reference"
 msgstr "KATANA built-in tool · intraday dives from the market changes (short-term moves on the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-trend.reference"
+msgstr "KATANA built-in analysis tool · daily share of stocks above moving averages and 60-day new highs and lows, from the locally stored whole-market daily bars (definitions follow the tick-stock-panel dashboard's trend strength)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3157,6 +3175,18 @@ msgstr "Cannot write to the key-value store: {detail}"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.kvRead"
 msgstr "Cannot read the key-value store: {detail}"
+
+#: src/analysis/market-trend-tools.ts
+msgid "MA20 上"
+msgstr "Above MA20"
+
+#: src/analysis/market-trend-tools.ts
+msgid "MA5 上"
+msgstr "Above MA5"
+
+#: src/analysis/market-trend-tools.ts
+msgid "MA60 上"
+msgstr "Above MA60"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4298,6 +4328,10 @@ msgstr "Unknown format version \"{shown}\"; this build reads v{KATANA_CSV_VERSIO
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "Unknown instrument: {ref} (write it as SYMBOL.VENUE)"
 
+#: src/analysis/market-trend-tools.ts
+msgid "不足 60 日，无 MA60 与新高新低"
+msgstr "Under 60 days: no MA60, highs or lows"
+
 #: src/shell/ImportPreview.tsx
 msgid "不载入"
 msgstr "Do not load"
@@ -4351,6 +4385,10 @@ msgstr "Stock Flow"
 #: src/connections/dataset-names.ts
 msgid "个股资金流向"
 msgstr "Stock fund flow"
+
+#: src/analysis/market-trend-tools.ts
+msgid "中位涨跌"
+msgstr "Median change"
 
 #: src/analysis/premarket-tools.ts
 msgid "中国"
@@ -5608,6 +5646,10 @@ msgstr "Other"
 msgid "其他 {folded} 项"
 msgstr "Other ({folded} items)"
 
+#: src/analysis/market-trend-tools.ts
+msgid "其余"
+msgstr "Others"
+
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/ui/loading-texts.ts
 msgid "内容"
@@ -6210,6 +6252,10 @@ msgstr "Expiration time must be in the future"
 msgid "刻度线"
 msgstr "Marker"
 
+#: src/analysis/market-trend-tools.ts
+msgid "前 {COUNT} 天日线不足 60 日，没有 MA60"
+msgstr "First {COUNT} days have under 60 days of bars, so no MA60"
+
 #: src/analysis/ashare-tools.ts
 msgid "前 1 日"
 msgstr "Day -1"
@@ -6387,6 +6433,7 @@ msgstr "Matches {alias}"
 
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/history-tools.ts
+#: src/analysis/market-trend-tools.ts
 msgid "区间"
 msgstr "Range"
 
@@ -6751,6 +6798,10 @@ msgstr "Passphrase"
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 msgstr "The definition is our own (the reference site does not say whether it uses close or high; to be verified): today’s close is at or above the highest close of the previous 99 trading days, with prices chained through the exchange previous close onto one basis so splits and ex-rights do not inflate old highs. Stocks missing a daily bar within the 100 days are not judged; if the archive has fewer than 100 days the whole table says why. Data comes from public files on the Tongdaxin website, not an official API."
 
+#: src/analysis/market-trend-tools.ts
+msgid "口径照 tick-stock-panel：强势、弱势是涨跌幅不低于 +3%、不高于 −3% 的只数；中位涨跌取排序后正中那只；高换手是换手率不低于 5%；放量是量比不低于 1.5；停牌（没有成交）不计。涨 >5%、跌 >5% 照复盘吧。当天读全市场快照；往日读那天收盘后存下的快照，没存过就由全市场日线存档算（日线没有流通股本，换手写「—」；量比是当日量 ÷ 前 5 日均量）；两样都没有写「没有存档」，不补、不拿别的日子顶。"
+msgstr "Definitions follow tick-stock-panel: strong and weak count stocks up at least 3% or down at least 3%; the median change is the middle stock after sorting; high turnover means a turnover rate of at least 5%; a volume surge means a volume ratio of at least 1.5; suspended stocks (no trades) are left out. Up >5% and down >5% follow Fupanba. Today reads the whole-market snapshot; past days read the snapshot stored after that day's close, or, if none was stored, the stored whole-market daily bars (daily bars carry no float shares, so turnover shows “—”, and the volume ratio is that day's volume ÷ the average of the previous 5 days). If neither exists the day shows “no archive”; nothing is filled in or borrowed from another day."
+
 #: src/analysis/brief/resolve.ts
 msgid "句子是空的"
 msgstr ""
@@ -6773,6 +6824,7 @@ msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/market-trend-tools.ts
 msgid "只"
 msgstr "stocks"
 
@@ -7957,6 +8009,18 @@ msgstr "Market and sentiment"
 #: src/analysis/board.ts
 msgid "大盘云图"
 msgstr "Market word cloud"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-stats.title"
+msgstr "Market indicators"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/market-trend-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "大盘指标"
+msgstr "Market indicators"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9197,6 +9261,14 @@ msgstr "Close position"
 msgid "平台函数出错"
 msgstr "Platform function failed"
 
+#: src/analysis/market-trend-tools.ts
+msgid "平均换手"
+msgstr "Average turnover"
+
+#: src/analysis/market-trend-tools.ts
+msgid "平均涨跌"
+msgstr "Average change "
+
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
 msgstr "Unchanged"
@@ -9359,6 +9431,7 @@ msgid "引的是整张表（{0} 行）"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/market-trend-tools.ts
 msgid "弱势"
 msgstr "Very weak"
 
@@ -9376,8 +9449,13 @@ msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "Which corner of the window notices appear in: bottom right, bottom left, top right, top left"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/market-trend-tools.ts
 msgid "强势"
 msgstr "Strong"
+
+#: src/analysis/market-trend-tools.ts
+msgid "强势 · 弱势（±3%）"
+msgstr "Strong · weak (±3%)"
 
 #: src/analysis/tools.ts
 msgid "强势低波动"
@@ -9467,6 +9545,10 @@ msgstr "Stocks whose close today is a 100-trading-day high, computed from the lo
 #: src/analysis/pine/session-stats.ts
 msgid "当天收阳"
 msgstr "Day closes up"
+
+#: src/analysis/market-trend-tools.ts
+msgid "当天无快照存档，由日线算，换手缺"
+msgstr "No snapshot stored that day; from daily bars, no turnover"
 
 #: src/analysis/history-tools.ts
 msgid "当天涨停"
@@ -10669,6 +10751,14 @@ msgstr "Relaxation applied"
 msgid "execution.risk.cooling"
 msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanwhile, and you confirm once more when the time is up for it to take effect"
 
+#: src/analysis/market-trend-tools.ts
+msgid "放量占比"
+msgstr "Volume surge share"
+
+#: src/analysis/market-trend-tools.ts
+msgid "放量占比（量比 ≥1.5）"
+msgstr "Volume surge share (ratio ≥1.5)"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
 msgstr "Government"
@@ -10850,6 +10940,10 @@ msgstr "Disconnected for too long; trades in between were not backfilled"
 msgid "新价格坐标轴"
 msgstr "New price scale"
 
+#: src/analysis/market-trend-tools.ts
+msgid "新低"
+msgstr "New lows"
+
 #: src/shell/MainMenu.tsx
 msgid "新功能"
 msgstr "What's new"
@@ -10985,6 +11079,10 @@ msgstr "News"
 msgid "新面板"
 msgstr "New panel"
 
+#: src/analysis/market-trend-tools.ts
+msgid "新高"
+msgstr "New highs"
+
 #: src/analysis/ashare-tools.ts
 #: src/ledger/csv.ts
 msgid "方向"
@@ -11012,6 +11110,10 @@ msgstr "None"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "无异常"
 msgstr "No issues"
+
+#: src/analysis/market-trend-tools.ts
+msgid "无快照存档，换手缺"
+msgstr "No snapshot stored, no turnover"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -11044,6 +11146,7 @@ msgid "日志"
 msgstr "Log"
 
 #: src/analysis/history-tools.ts
+#: src/analysis/market-trend-tools.ts
 msgid "日期"
 msgstr "Date"
 
@@ -11057,6 +11160,10 @@ msgstr "Daily profit cap"
 #: src/connections/alice-sim.ts
 msgid "日线"
 msgstr "Daily"
+
+#: src/analysis/market-trend-tools.ts
+msgid "日线存档里还没有交易日"
+msgstr "No trading days in the daily-bar archive yet"
 
 #: src/analysis/tools.ts
 msgid "早报"
@@ -11265,6 +11372,10 @@ msgstr "Big buy order"
 #: src/analysis/ashare-tools.ts
 msgid "有大卖盘"
 msgstr "Big sell order"
+
+#: src/analysis/market-trend-tools.ts
+msgid "有成交"
+msgstr "Traded"
 
 #: src/connections/service-link-view.ts
 msgid "有数据源用到本机服务时才连"
@@ -11839,6 +11950,10 @@ msgstr "Board type"
 msgid "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
 msgstr "Stocks on the dragon-tiger board for a trading day: listed count, institution and northbound net, one row per stock with streak, theme and its row of seats; filter by sealed, branch net buying or selling, joint buying or institution; click a row to link"
 
+#: src/analysis/ashare-tools.ts
+msgid "某个交易日的一排读数：涨平跌、强势弱势（±3%）、涨跌超 5% 家数、平均与中位涨跌、平均换手与高换手、量比与放量占比；往日读存档"
+msgstr "One row of readings for a trading day: up/flat/down, strong and weak (±3%), stocks moving more than 5%, average and median change, average and high turnover, volume ratio and volume surge share; past days read the archive"
+
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。"
 msgstr "Search drawing tools, indicators, commands, layouts, workspaces, intervals, settings and panels; press Enter to run."
@@ -12399,6 +12514,10 @@ msgstr "One bar per trading day: limit-ups, limit-downs, broken limit-ups, seal 
 msgid "每个交易日一行，是本机服务自己存的：涨停、跌停、炸板、连板高度、晋级率读每日存档的涨停四池（上游只留约 30 天）；没有四池存档的日子由全市场日线按涨跌停规则推算，能回到日线存档的头（最近 260 个交易日），「缺什么」那一格写明是推算的；上涨比例读每天存的涨跌分布（从开始存的那天攒起）；百日新高由日线存档算（要 100 个交易日）。缺哪一块写「—」与原因，那一天的柱不画，不拿别的日子顶、不插值。情绪总分、周期阶段（冰点、启动、主升、高潮、退潮、修复）的判定规则还没有出处，这一版没做。"
 msgstr "One row per trading day, stored by the local service itself: limit-ups, limit-downs, broken boards, highest tier and promotion rates read the daily archive of the four limit pools (kept upstream for about 30 days); days without a stored pool are worked out from the whole-market daily bars using the price-limit rules, back to the start of the daily-bar archive (the latest 260 trading days), and the Missing cell says they were computed; rising share reads the breadth stored each day (accumulated from the first stored day); 100-day new highs are computed from the daily-bar archive (needs 100 trading days). A missing part shows a dash and the reason, that day's bar is not drawn, and no other day is substituted or interpolated. The overall score and the cycle stage (freeze, start, main rise, climax, retreat, repair) have no sourced rules yet and are not in this version."
 
+#: src/analysis/market-trend-tools.ts
+msgid "每个交易日一行，由本机存的全市场日线算（通达信盘后包，最近 260 个交易日）。站上均线 = 收盘不低于 N 日均线的只数 ÷ 当天有成交的只数；60 日新高 / 新低 = 收盘不低于 / 不高于近 60 个交易日（含当天）收盘的最高 / 最低；高低比 = 新高 ÷（新高 + 新低）。价格按交易所昨收换成同一口径，除权日不当大跌。窗口里缺日的票不判；存档不满 60 天时 MA60 与新高新低写「—」。高换手要流通股本，只有那天存过全市场快照才有。没存过的日子各格写「—」与原因，不补、不插值。"
+msgstr "One row per trading day, computed from the whole-market daily bars stored on this machine (TDX end-of-day packages, last 260 trading days). Above MA = stocks closing at or above their N-day average ÷ stocks that traded that day; 60-day new high / low = close at or above / at or below the highest / lowest close of the last 60 trading days (today included); high-low ratio = highs ÷ (highs + lows). Prices are put on one basis using the exchange's previous close, so ex-dividend days are not read as drops. Stocks with a missing day in the window are not judged; with fewer than 60 stored days, MA60 and the highs and lows show “—”. High turnover needs float shares, so it only appears on days whose market snapshot was stored. Days never stored show “—” with the reason; nothing is filled in or interpolated."
+
 #: src/shell/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
 msgstr "A connection can serve both market data and a trading account."
@@ -12728,6 +12847,10 @@ msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
 msgstr "No data"
+
+#: src/analysis/market-trend-tools.ts
+msgid "没有日线存档"
+msgstr "No daily bars stored"
 
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
@@ -13187,8 +13310,17 @@ msgid "涉及股票"
 msgstr "Stocks"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/market-trend-tools.ts
 msgid "涨 · 平 · 跌"
 msgstr "Up · Flat · Down"
+
+#: src/analysis/market-trend-tools.ts
+msgid "涨 >5%"
+msgstr "Up >5%"
+
+#: src/analysis/market-trend-tools.ts
+msgid "涨 >5% · 跌 >5%"
+msgstr "Up >5% · down >5%"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -13756,6 +13888,10 @@ msgstr "Your translation"
 msgid "service.alpaca.iexNote"
 msgstr ""
 
+#: src/analysis/market-trend-tools.ts
+msgid "由全市场快照算"
+msgstr "from the market snapshot"
+
 #: src/connections/alice-sim.ts
 msgid "画上"
 msgstr "Draw it"
@@ -14164,6 +14300,26 @@ msgstr "Down this much from the window high"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.badWindow"
 msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day"
+
+#: src/analysis/market-trend-tools.ts
+msgid "站上 MA20"
+msgstr "Above MA20"
+
+#: src/analysis/market-trend-tools.ts
+msgid "站上 MA5"
+msgstr "Above MA5"
+
+#: src/analysis/ashare-tools.ts
+msgid "站上 MA5 / MA20 / MA60 的占比、60 日新高新低与高低比、放量占比，带逐日走势与逐日表，由本机全市场日线算"
+msgstr "Share of stocks above MA5 / MA20 / MA60, 60-day new highs and lows with the high-low ratio, and volume surge share, with daily trend lines and a daily table, computed from the whole-market daily bars stored on this machine"
+
+#: src/analysis/market-trend-tools.ts
+msgid "站上 MA60"
+msgstr "Above MA60"
+
+#: src/analysis/market-trend-tools.ts
+msgid "站上均线的占比"
+msgstr "Share above moving averages"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -14622,6 +14778,7 @@ msgid "缺 token：打开设置，填好 token 再保存。"
 msgstr "Token missing: open Settings, enter the token and save."
 
 #: src/analysis/history-tools.ts
+#: src/analysis/market-trend-tools.ts
 msgid "缺什么"
 msgstr "What is missing"
 
@@ -15924,6 +16081,18 @@ msgid "execution.engine.maxNotional"
 msgstr "Exceeds the instance single-order notional limit {limit}: this order has a notional value of {value}"
 
 #. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-trend.title"
+msgstr "Trend strength"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/market-trend-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "趋势强度"
+msgstr "Trend strength"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.bidAsk.name"
 msgstr "Footprint content: Bid × Ask"
@@ -15942,6 +16111,10 @@ msgstr "Footprint content: Volume"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "Footprint display: Delta profile"
+
+#: src/analysis/market-trend-tools.ts
+msgid "跌 >5%"
+msgstr "Down >5%"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -16224,9 +16397,21 @@ msgstr "Runners"
 msgid "运行器命令："
 msgstr "Runner commands: "
 
+#: src/analysis/market-trend-tools.ts
+msgid "近 120 个交易日"
+msgstr "Last 120 trading days"
+
 #: src/analysis/history-tools.ts
 msgid "近 180 个交易日"
 msgstr "Last 180 trading days"
+
+#: src/analysis/market-trend-tools.ts
+msgid "近 20 个交易日"
+msgstr "Last 20 trading days"
+
+#: src/analysis/market-trend-tools.ts
+msgid "近 250 个交易日"
+msgstr "Last 250 trading days"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -16241,6 +16426,10 @@ msgstr "Last 30 trading days"
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.30d"
 msgstr "Last 30 days"
+
+#: src/analysis/market-trend-tools.ts
+msgid "近 60 个交易日"
+msgstr "Last 60 trading days"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -17505,6 +17694,10 @@ msgstr "Quant"
 msgid "量比"
 msgstr "Volume ratio"
 
+#: src/analysis/market-trend-tools.ts
+msgid "量比 均 · 中"
+msgstr "Volume ratio avg · median"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.mode.lock"
@@ -17848,6 +18041,10 @@ msgstr ""
 msgid "execution.direction.above"
 msgstr "Above"
 
+#: src/analysis/market-trend-tools.ts
+msgid "高低比"
+msgstr "High-low ratio"
+
 #: src/analysis/ashare-tools.ts
 msgid "高台跳水"
 msgstr "High dive"
@@ -17859,6 +18056,14 @@ msgstr "Open above 5-day MA"
 #: src/analysis/premarket-tools.ts
 msgid "高开家数"
 msgstr "Opened higher"
+
+#: src/analysis/market-trend-tools.ts
+msgid "高换手"
+msgstr "High turnover"
+
+#: src/analysis/market-trend-tools.ts
+msgid "高换手家数（≥5%）"
+msgstr "High-turnover stocks (≥5%)"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "高级：数据来源优先级"
