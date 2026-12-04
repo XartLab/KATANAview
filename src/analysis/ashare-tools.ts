@@ -619,15 +619,22 @@ function dragonTigerSeats(): AnalysisDefinition {
  */
 const DRAGON_TIGER_TOP = 5
 
-/** 按排序档取前 DRAGON_TIGER_TOP 行：先算排序键 key（表达式里 order 是 Select 的值），按它从大到小编号 place，只留前几个；同键按净额的绝对值。 */
-const topRows = (input: unknown, steps: unknown[], key: string, size: string) => ({
+/**
+ * 按排序档取前 DRAGON_TIGER_TOP 行。order 是药丸写的清单（空的当「净买最多」）。
+ * 净买最多只取净额为正的、净卖最多只取净额为负的（#2663 设计评审：净卖最多里混着净买为正的票）；不足五个就少几行，不拿反方向的补；
+ * 涉及最多不看方向。再按排序键 key 从大到小编号 place，同键按净额的绝对值。net 是净额的字段。
+ */
+const ORDER_SELL = "indexof(order, 'sell') >= 0"
+const ORDER_COUNT = "indexof(order, 'count') >= 0"
+const topRows = (input: unknown, steps: unknown[], net: string, count: string) => ({
   '@call': 'transform',
   args: {
     input,
     steps: [
       ...steps,
-      { calculate: key, as: 'key' },
-      { calculate: size, as: 'size' },
+      { filter: `${ORDER_COUNT} ? true : ${ORDER_SELL} ? datum.${net} < 0 : datum.${net} > 0` },
+      { calculate: `${ORDER_SELL} ? -datum.${net} : ${ORDER_COUNT} ? datum.${count} : datum.${net}`, as: 'key' },
+      { calculate: `abs(datum.${net})`, as: 'size' },
       {
         window: [{ op: 'row_number', as: 'place' }],
         sort: [
@@ -637,7 +644,7 @@ const topRows = (input: unknown, steps: unknown[], key: string, size: string) =>
       },
       { filter: `datum.place <= ${DRAGON_TIGER_TOP}` },
     ],
-    params: { order: { '@path': '/params/order' } },
+    params: { order: { '@path': '/order' } },
   },
 })
 
@@ -650,37 +657,34 @@ function dragonTigerTop(): AnalysisDefinition {
   const seats = query('cn.dragonTigerDay', DATE)
   return {
     title: t`龙虎榜 Top5`,
-    dataModel: { params: { order: 'net' } },
+    dataModel: { order: ['net'] },
     components: [
       {
         id: 'root',
         component: 'Column',
-        children: ['order', 'institutionTitle', 'institution', 'branchTitle', 'branch', 'note'],
+        children: ['institutionHead', 'institution', 'branchTitle', 'branch', 'note'],
       },
+      // 排序跟机构那一节的标题同一行（设计评审：原来下拉单独占一行加标签），是一排单选药丸，两张表一起换。
+      { id: 'institutionHead', component: 'Row', children: ['institutionTitle', 'order'] },
+      { id: 'institutionTitle', component: 'Text', variant: 'title', text: t`机构 · 前 5 只票` },
       {
         id: 'order',
-        component: 'Select',
+        component: 'FilterPills',
         label: t`排序`,
-        value: { '@path': '/params/order' },
+        value: { '@path': '/order' },
         options: [
           { value: 'net', label: t`净买最多` },
           { value: 'sell', label: t`净卖最多` },
           { value: 'count', label: t`涉及最多` },
         ],
       },
-      { id: 'institutionTitle', component: 'Text', variant: 'title', text: t`机构 · 前 5 只票` },
       {
         id: 'institution',
         component: 'Table',
-        rows: topRows(
-          stocks,
-          [{ filter: 'datum.institutionSeats > 0' }],
-          "order === 'sell' ? -datum.institutionNet : order === 'count' ? datum.institutionSeats : datum.institutionNet",
-          'abs(datum.institutionNet)',
-        ),
+        rows: topRows(stocks, [{ filter: 'datum.institutionSeats > 0' }], 'institutionNet', 'institutionSeats'),
         link: 'symbol',
         sortBy: 'place',
-        empty: t`这一天没有机构专用席位上榜`,
+        empty: t`这一天这一档没有机构上榜的票`,
         columns: [
           { key: 'name', label: t`名称`, item: 'symbol' },
           { key: 'institutionNet', label: t`机构净买`, format: 'cnAmount', item: 'centerBar' },
@@ -709,11 +713,11 @@ function dragonTigerTop(): AnalysisDefinition {
               groupby: ['seat', 'seatShort'],
             },
           ],
-          "order === 'sell' ? -datum.netAmount : order === 'count' ? datum.count : datum.netAmount",
-          'abs(datum.netAmount)',
+          'netAmount',
+          'count',
         ),
         sortBy: 'place',
-        empty: t`这一天没有营业部席位上榜`,
+        empty: t`这一天这一档没有营业部`,
         columns: [
           { key: 'seatShort', label: t`营业部`, item: 'seatName' },
           { key: 'netAmount', label: t`净买`, format: 'cnAmount', item: 'centerBar' },
@@ -726,7 +730,7 @@ function dragonTigerTop(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`跟联动组的交易日走。机构按票排：一只票上几家机构专用席位的买卖加起来（上游不分具体机构）；点一行联动图表。营业部按席位排：一个营业部这一天在各只上榜票上的买卖加起来，「N 只」点开看每只的买卖，点票名联动图表。排序换的是取哪五个：净买最多、净卖最多、涉及的票最多。全部席位在「龙虎榜席位榜」里。营业部不分游资与普通营业部：游资外号没有可靠的公开来源，不编；要看活跃不活跃，在「龙虎榜席位透视」里看它近三月的上榜次数与近 30 天的记录。同一只票几条上榜原因只算一条。数据来自东方财富的公开网页接口，不是官方 API。`,
+        text: t`跟联动组的交易日走。机构按票排：一只票上几家机构专用席位的买卖加起来（上游不分具体机构）；点一行联动图表。营业部按席位排：一个营业部这一天在各只上榜票上的买卖加起来，「N 只」点开看每只的买卖，点票名联动图表。排序换的是取哪五个：净买最多只列净额为正的、净卖最多只列净额为负的（不足五个就少几行，不拿反方向的补），涉及最多按碰的票数、不看方向。全部席位在「龙虎榜席位榜」里。营业部不分游资与普通营业部：游资外号没有可靠的公开来源，不编；要看活跃不活跃，在「龙虎榜席位透视」里看它近三月的上榜次数与近 30 天的记录。同一只票几条上榜原因只算一条。数据来自东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }

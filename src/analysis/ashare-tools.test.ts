@@ -325,8 +325,11 @@ describe('A 股的内置工具', () => {
     expect(institution.every((row) => (row.institutionSeats as number) > 0)).toBe(true)
     const inst = institution.map((row) => row.institutionNet as number)
     expect(inst).toEqual([...inst].sort((a, b) => b - a))
+    // 净买最多只列净额为正的（设计评审：不混反方向的）。
+    expect(nets.every((net) => net > 0)).toBe(true)
+    expect(inst.every((net) => net > 0)).toBe(true)
     // 换成「净卖最多」：取的是净额最小的五个，第一行是全天营业部里净卖最多的。
-    surface.dataModel.set('/params/order', 'sell')
+    surface.dataModel.set('/order', ['sell'])
     const sold = byPlace(
       await table(
         context,
@@ -336,9 +339,16 @@ describe('A 股的内置工具', () => {
     )
     const soldNets = sold.map((row) => row.netAmount as number)
     expect(soldNets).toEqual([...soldNets].sort((a, b) => a - b))
-    expect(soldNets[0]).toBeLessThan(0)
+    // 净卖最多只列净额为负的；不足五个就少几行（模拟源机构净卖的只有两只），不拿净买的补。
+    expect(soldNets.every((net) => net < 0)).toBe(true)
+    const instSold = await table(context, component('institution').rows, (got) =>
+      got.every((row) => (row.institutionNet as number) < 0),
+    )
+    expect(instSold.length).toBeGreaterThan(0)
+    expect(instSold.length).toBeLessThan(5)
+    expect(instSold.every((row) => (row.institutionNet as number) < 0)).toBe(true)
     // 换成「涉及最多」：按碰过的票数从多到少。
-    surface.dataModel.set('/params/order', 'count')
+    surface.dataModel.set('/order', ['count'])
     const busy = byPlace(
       await table(
         context,

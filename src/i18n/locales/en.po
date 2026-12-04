@@ -16181,8 +16181,8 @@ msgid "跟电脑一致"
 msgstr "Same as this computer"
 
 #: src/analysis/ashare-tools.ts
-msgid "跟联动组的交易日走。机构按票排：一只票上几家机构专用席位的买卖加起来（上游不分具体机构）；点一行联动图表。营业部按席位排：一个营业部这一天在各只上榜票上的买卖加起来，「N 只」点开看每只的买卖，点票名联动图表。排序换的是取哪五个：净买最多、净卖最多、涉及的票最多。全部席位在「龙虎榜席位榜」里。营业部不分游资与普通营业部：游资外号没有可靠的公开来源，不编；要看活跃不活跃，在「龙虎榜席位透视」里看它近三月的上榜次数与近 30 天的记录。同一只票几条上榜原因只算一条。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Follows the link group's trade date. Institutions are ranked by stock: the institutional seats on a stock are added up (upstream does not name them); click a row to link the chart. Branches are ranked by seat: a branch's trades across the day's listed stocks are added up; click \"N stocks\" to see each one, click a stock name to link the chart. The order picks which five: most net bought, most net sold, or most stocks. All seats are in \"Dragon-tiger seat ranking\". Branches are not split into hot money and ordinary branches: nicknames have no reliable public source, so none are made up; to judge how active a branch is, see its 3-month listing count and last 30 days in \"Dragon-tiger branch view\". A stock listed for several reasons counts once. Data from Eastmoney's public web endpoints, not an official API."
+msgid "跟联动组的交易日走。机构按票排：一只票上几家机构专用席位的买卖加起来（上游不分具体机构）；点一行联动图表。营业部按席位排：一个营业部这一天在各只上榜票上的买卖加起来，「N 只」点开看每只的买卖，点票名联动图表。排序换的是取哪五个：净买最多只列净额为正的、净卖最多只列净额为负的（不足五个就少几行，不拿反方向的补），涉及最多按碰的票数、不看方向。全部席位在「龙虎榜席位榜」里。营业部不分游资与普通营业部：游资外号没有可靠的公开来源，不编；要看活跃不活跃，在「龙虎榜席位透视」里看它近三月的上榜次数与近 30 天的记录。同一只票几条上榜原因只算一条。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "Follows the link group's trade date. Institutions are ranked by stock: the institutional seats on a stock are added up (upstream does not name them); click a row to link the chart. Branches are ranked by seat: a branch's trades across the day's listed stocks are added up; click \"N stocks\" to see each one, click a stock name to link the chart. The order picks which five: most net bought lists only positive net amounts, most net sold only negative ones (fewer than five rows when there are fewer, never filled from the other side), most stocks ranks by stocks traded regardless of direction. All seats are in \"Dragon-tiger seat ranking\". Branches are not split into hot money and ordinary branches: nicknames have no reliable public source, so none are made up; to judge how active a branch is, see its 3-month listing count and last 30 days in \"Dragon-tiger branch view\". A stock listed for several reasons counts once. Data from Eastmoney's public web endpoints, not an official API."
 
 #: src/time/zone.ts
 msgid "跟随全局"
@@ -16582,10 +16582,6 @@ msgid "这一天没有持仓排名"
 msgstr "No position rankings for this day"
 
 #: src/analysis/ashare-tools.ts
-msgid "这一天没有机构专用席位上榜"
-msgstr "No institutional seats listed that day"
-
-#: src/analysis/ashare-tools.ts
 msgid "这一天没有涨停"
 msgstr "No limit-ups on this day"
 
@@ -16598,8 +16594,16 @@ msgid "这一天没有营业部席位上榜"
 msgstr "No branch seats listed that day"
 
 #: src/analysis/ashare-tools.ts
+msgid "这一天这一档没有机构上榜的票"
+msgstr "No stocks with institutions in this order that day"
+
+#: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
 msgstr "No listed stocks match this filter on this day"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天这一档没有营业部"
+msgstr "No branches in this order that day"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一类没有席位上榜"
