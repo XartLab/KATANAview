@@ -40,6 +40,8 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.rps': msg`RPS 相对强度`,
   'cn.newHigh': msg`百日新高`,
   'cn.boardMembers': msg`板块成分`,
+  'cn.boardRotation': msg`板块轮动`,
+  'cn.boardLeaders': msg`板块龙头`,
   'cn.sentimentHistory': msg`情绪走势`,
 }
 

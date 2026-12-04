@@ -29,6 +29,7 @@ import {
   isSimCnPremarket,
   isSimCnPool,
   isSimCnSnapshot,
+  isSimCnSectors,
   loadSimDirectory,
   querySimCnChanges,
   querySimCnBoards,
@@ -39,6 +40,7 @@ import {
   querySimCnPremarket,
   querySimCnPool,
   querySimCnSnapshot,
+  querySimCnSectors,
   querySimDataset,
   SIM_EPOCH,
   SIM_INSTRUMENTS,
@@ -53,6 +55,7 @@ import {
   simFactors,
   simCnPoolSpecs,
   simCnSnapshotSpecs,
+  simCnSectorSpecs,
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
@@ -112,6 +115,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnHistorySpecs(),
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
+      ...simCnSectorSpecs(),
     ],
   }
 }
@@ -174,7 +178,9 @@ export function simAdapter({
                         ? querySimCnAttention(clock, dataset, params)
                         : isSimCnIntraday(dataset)
                           ? querySimCnIntraday(clock, dataset, params)
-                          : querySimDataset(clock, dataset, params)
+                          : isSimCnSectors(dataset)
+                            ? querySimCnSectors(clock, dataset, params)
+                            : querySimDataset(clock, dataset, params)
       },
     }),
   }

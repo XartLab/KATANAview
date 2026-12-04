@@ -36,7 +36,7 @@ export const isSimCnAttention = (dataset: string): boolean =>
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits
 
 /** 板块资金流向：一个板块一行，净流入从多到少。净流入 = 涨跌幅（%）× 20 亿，流入流出各在 500 亿上下分，占比 = 涨跌幅 × 0.8（%）。 */
-function fundFlow(type: CnBoardType, date: string): DatasetRow[] {
+export function simFundFlowRows(type: CnBoardType, date: string): DatasetRow[] {
   const rows = simBoardRows(type, date).map((board) => {
     const changePercent = board.changePercent as number
     const net = Math.round(changePercent * 2e9)
@@ -260,7 +260,7 @@ export async function querySimCnAttention(
   switch (dataset) {
     case 'cn.fundFlow':
       requireToday(now, args.date)
-      rows = fundFlow(args.type!, date)
+      rows = simFundFlowRows(args.type!, date)
       break
     case 'cn.stockFlow':
       rows = stockFlow(args.side ?? 'inflow', date)
