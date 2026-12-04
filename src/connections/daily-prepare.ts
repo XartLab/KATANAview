@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { sharedEndpoint } from './builtin-chat'
+import type { ServiceEndpoint } from './local-service'
+
+// 自选的缺日 K 按需补齐（TSP W19）：问本机服务近一年的日线齐不齐（/data-status/daily/check），缺的自动提交一次补齐（/data-status/daily/prepare），
+// 失败的等用户点重试（同 TSP 的 useWatchlistPrepare：缺数时提交一次、retry: false）。接口与状态的含义见服务的 data-status/daily-prepare.ts。
+// 状态是整个页面一份（tracker）：几个自选面板看同一只品种，只问一次、只补一次；服务那边也按品种合并在途的补。
+// 服务的包不进前端依赖图，响应的形状在这里自己校验，不认的当没有。
+
+export type DailyState = 'ready' | 'missing' | 'no_data' | 'unsupported' | 'failed'
+/** checking：在问齐不齐；preparing：在补（界面写「补齐中」）。 */
+export type DailyEntry = { state: DailyState | 'checking' | 'preparing'; days?: number; reason?: string }
+/** 一只品种与它的来源：本机服务里的来源 id，浏览器直连的数据源是 null（服务补不了）。 */
+export type DailyItem = { instrument: string; source: string | null }
+export type DailyStatus = { instrument: string; state: DailyState; days?: number; reason?: string }
+/** none：服务没有本地仓库（没给数据目录），没处可存，也就不显示补齐状态；unknown：还没问到或没连上服务。 */
+export type DailyWarehouse = 'ready' | 'read-only' | 'none' | 'unknown'
+export type DailyReply = { warehouse: DailyWarehouse; results: DailyStatus[] } | null
+
+/** 一次最多几只：同服务的 DAILY_BATCH_MAX（依据 TSP `api/watchlist.py:156` 的 50）。 */
+export const DAILY_BATCH = 50
+
+const STATES: ReadonlySet<string> = new Set<DailyState>(['ready', 'missing', 'no_data', 'unsupported', 'failed'])
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+export function parseDailyReply(value: unknown): DailyReply {
+  if (!isRecord(value) || !Array.isArray(value.results)) return null
+  const { warehouse } = value
+  if (warehouse !== 'ready' && warehouse !== 'read-only' && warehouse !== 'none') return null
+  return {
+    warehouse,
+    results: value.results.flatMap((item): DailyStatus[] => {
+      if (!isRecord(item) || typeof item.instrument !== 'string' || typeof item.state !== 'string') return []
+      if (!STATES.has(item.state)) return []
+      return [
+        {
+          instrument: item.instrument,
+          state: item.state as DailyState,
+          ...(typeof item.days === 'number' ? { days: item.days } : {}),
+          ...(typeof item.reason === 'string' ? { reason: item.reason } : {}),
+        },
+      ]
+    }),
+  }
+}
+
+export type DailyClient = {
+  check(items: readonly DailyItem[]): Promise<DailyReply>
+  prepare(items: readonly DailyItem[]): Promise<DailyReply>
+}
+
+type Fetch = (input: string, init?: RequestInit) => Promise<Response>
+
+export function createDailyClient(
+  endpoint: () => Promise<ServiceEndpoint | null> = sharedEndpoint,
+  fetchImpl: Fetch = (input, init) => fetch(input, init),
+): DailyClient {
+  const post = async (path: string, items: readonly DailyItem[]): Promise<DailyReply> => {
+    const at = await endpoint()
+    if (!at) return null
+    try {
+      const res = await fetchImpl(`${at.url}${path}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${at.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      })
+      return res.ok ? parseDailyReply(await res.json().catch(() => null)) : null
+    } catch {
+      return null
+    }
+  }
+  return {
+    check: (items) => post('/data-status/daily/check', items),
+    prepare: (items) => post('/data-status/daily/prepare', items),
+  }
+}
+
+export type DailyTracker = {
+  /** 这只品种现在的状态；还没问过是 undefined。 */
+  get(ref: string): DailyEntry | undefined
+  warehouse(): DailyWarehouse
+  /** 没问过的问一遍，缺的（这一页里第一次）自动提交补齐。 */
+  ensure(items: readonly DailyItem[]): void
+  /** 点了重试：不管上次是什么，提交补齐。 */
+  retry(item: DailyItem): void
+  subscribe(listener: () => void): () => void
+  /** 变一次加一（useSyncExternalStore 的快照）。 */
+  version(): number
+}
+
+function chunks<T>(items: readonly T[]): T[][] {
+  const out: T[][] = []
+  for (let at = 0; at < items.length; at += DAILY_BATCH) out.push(items.slice(at, at + DAILY_BATCH))
+  return out
+}
+
+export function createDailyTracker(client: DailyClient): DailyTracker {
+  const entries = new Map<string, DailyEntry>()
+  /** 这一页里自动补过的：失败了不再自动补，等用户点。 */
+  const attempted = new Set<string>()
+  let store: DailyWarehouse = 'unknown'
+  let version = 0
+  const listeners = new Set<() => void>()
+  const changed = () => {
+    version++
+    for (const listener of listeners) listener()
+  }
+  const apply = (reply: DailyReply, items: readonly DailyItem[]) => {
+    if (!reply) {
+      // 没连上服务、服务不是这一版：这几只回到「没问过」，下次 ensure 再问
+      for (const item of items) entries.delete(item.instrument)
+      return
+    }
+    store = reply.warehouse
+    for (const status of reply.results) {
+      const { instrument, ...entry } = status
+      entries.set(instrument, entry)
+    }
+  }
+  const prepare = async (items: readonly DailyItem[]) => {
+    for (const item of items) {
+      attempted.add(item.instrument)
+      entries.set(item.instrument, { ...entries.get(item.instrument), state: 'preparing' })
+    }
+    changed()
+    for (const part of chunks(items)) apply(await client.prepare(part), part)
+    changed()
+  }
+  const check = async (items: readonly DailyItem[]) => {
+    for (const item of items) entries.set(item.instrument, { state: 'checking' })
+    for (const part of chunks(items)) apply(await client.check(part), part)
+    changed()
+    const missing = items.filter(
+      (item) => entries.get(item.instrument)?.state === 'missing' && !attempted.has(item.instrument),
+    )
+    if (missing.length) await prepare(missing)
+  }
+  return {
+    get: (ref) => entries.get(ref),
+    warehouse: () => store,
+    ensure(items) {
+      const fresh = items.filter((item) => !entries.has(item.instrument))
+      if (fresh.length) void check(fresh)
+    },
+    retry(item) {
+      if (entries.get(item.instrument)?.state === 'preparing') return
+      void prepare([item])
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    version: () => version,
+  }
+}
+
+/** 整个页面一份。 */
+export const dailyTracker = createDailyTracker(createDailyClient())

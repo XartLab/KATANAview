@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  createDailyTracker,
+  parseDailyReply,
+  type DailyClient,
+  type DailyItem,
+  type DailyReply,
+  type DailyState,
+} from './daily-prepare'
+
+// 自选的缺日 K 按需补齐（W19）的前端状态：问一遍、缺的自动补一次、失败等点重试、几处要同一只只问一次。
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+function fakeClient(answer: (instrument: string, phase: 'check' | 'prepare') => DailyState) {
+  const calls: { phase: string; refs: string[] }[] = []
+  const reply = (phase: 'check' | 'prepare', items: readonly DailyItem[]): DailyReply => {
+    calls.push({ phase, refs: items.map((item) => item.instrument) })
+    return {
+      warehouse: 'ready',
+      results: items.map((item) => ({ instrument: item.instrument, state: answer(item.instrument, phase) })),
+    }
+  }
+  const client: DailyClient = {
+    check: async (items) => reply('check', items),
+    prepare: async (items) => reply('prepare', items),
+  }
+  return { client, calls }
+}
+
+describe('补日 K 的前端状态', () => {
+  it('缺的自动提交一次补齐，齐了的不补；补完是 ready', async () => {
+    const { client, calls } = fakeClient((ref, phase) => (ref === 'A' && phase === 'check' ? 'missing' : 'ready'))
+    const tracker = createDailyTracker(client)
+    tracker.ensure([
+      { instrument: 'A', source: 'ashare' },
+      { instrument: 'B', source: 'ashare' },
+    ])
+    expect(tracker.get('A')?.state).toBe('checking')
+    await settle()
+    await settle()
+    expect(calls).toEqual([
+      { phase: 'check', refs: ['A', 'B'] },
+      { phase: 'prepare', refs: ['A'] },
+    ])
+    expect(tracker.get('A')?.state).toBe('ready')
+    expect(tracker.warehouse()).toBe('ready')
+  })
+
+  it('补失败不再自动补；点重试才再补；几处同时 ensure 同一只只问一次', async () => {
+    const { client, calls } = fakeClient((_ref, phase) => (phase === 'check' ? 'missing' : 'failed'))
+    const tracker = createDailyTracker(client)
+    const item = { instrument: 'A', source: 'ashare' }
+    tracker.ensure([item])
+    tracker.ensure([item])
+    await settle()
+    await settle()
+    expect(tracker.get('A')?.state).toBe('failed')
+    tracker.ensure([item])
+    await settle()
+    expect(calls.map((call) => call.phase)).toEqual(['check', 'prepare'])
+    tracker.retry(item)
+    expect(tracker.get('A')?.state).toBe('preparing')
+    await settle()
+    expect(calls.map((call) => call.phase)).toEqual(['check', 'prepare', 'prepare'])
+  })
+
+  it('一次最多 50 只：120 只分三批问', async () => {
+    const { client, calls } = fakeClient(() => 'ready')
+    const tracker = createDailyTracker(client)
+    tracker.ensure(Array.from({ length: 120 }, (_, i) => ({ instrument: `S${i}`, source: null })))
+    await settle()
+    await settle()
+    await settle()
+    expect(calls.map((call) => call.refs.length)).toEqual([50, 50, 20])
+  })
+
+  it('没连上服务：回到没问过，不留「在问」', async () => {
+    const tracker = createDailyTracker({ check: async () => null, prepare: async () => null })
+    tracker.ensure([{ instrument: 'A', source: null }])
+    await settle()
+    expect(tracker.get('A')).toBeUndefined()
+    expect(tracker.warehouse()).toBe('unknown')
+  })
+
+  it('响应形状：不认的状态与坏行丢掉，仓库状态不认整个不认', () => {
+    expect(
+      parseDailyReply({
+        warehouse: 'ready',
+        results: [{ instrument: 'A', state: 'failed', reason: 'x', days: 3 }, { instrument: 'B', state: 'weird' }, 5],
+      }),
+    ).toEqual({ warehouse: 'ready', results: [{ instrument: 'A', state: 'failed', reason: 'x', days: 3 }] })
+    expect(parseDailyReply({ warehouse: 'odd', results: [] })).toBeNull()
+  })
+})

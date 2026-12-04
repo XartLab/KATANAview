@@ -24,6 +24,7 @@ import {
 } from '../kit/watchlist-model'
 import { useCnColumns } from '../kit/use-cn-columns'
 import { WatchlistTable } from './WatchlistTable'
+import { useDailyPrepare } from './use-daily-prepare'
 import { watchlistName } from '../kit/watchlist-name'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
@@ -44,6 +45,8 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const directory = useDirectory(connections)
   const live = useLiveQuotes(refs, connections)
   const anyOn = anyConnected(connections)
+  // 缺日 K 按需补齐（W19）：只问这张列表里的品种，没连数据源不问
+  const daily = useDailyPrepare(refs, connections, anyOn)
   const [text, setText] = useState('')
   // 提示记着是哪个列表的：换了列表，上一句就不显示了。
   const [said, setSaid] = useState<{ list: string; text: string; bad: boolean } | null>(null)
@@ -163,6 +166,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         onAdd={addSymbols}
         onMessage={(next, bad) => setSaid({ list: list.id, text: next, bad })}
         filtered={filtered}
+        daily={daily}
       />
     )
   }

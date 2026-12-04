@@ -23,7 +23,9 @@ import {
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { VenueLogo } from '../../ui/VenueLogo'
+import { DailyStatusTag } from './DailyStatusTag'
 import { RemoveSectionDialog } from './RemoveSectionDialog'
+import type { DailyView } from './use-daily-prepare'
 import { WatchlistSectionRow } from './WatchlistSectionRow'
 import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
@@ -264,12 +266,14 @@ type Props = {
   onMessage: (message: string, bad: boolean) => void
   /** 搜索或筛选开着：看到的不是整张列表，不能手动排顺序。 */
   filtered: boolean
+  /** 缺日 K 的标记与重试（W19）；不给就不标。 */
+  daily?: DailyView
 }
 
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
 
-export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered }: Props) {
+export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered, daily }: Props) {
   useLingui()
   const host = usePanelHost()
   const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
@@ -844,6 +848,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     const rowFlag = flagOf(lists, row.ref)
     // 还在哪些别的有颜色列表里（W12）：当前列表自己的颜色每行一样，不画
     const rowColors = colorsOf(lists, row.ref, virtual ? undefined : list.id)
+    // 合并行背后是几个市场，不标
+    const dailyEntry = row.members ? null : (daily?.of(row.ref) ?? null)
     const alsoIn = rowColors.map((item) => watchlistName(item.list)).join(t`、`)
     return (
       <div
@@ -938,6 +944,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                         <span className="kc-visually-hidden">{t`有笔记`}</span>
                       </span>
                     )}
+                    {dailyEntry && <DailyStatusTag entry={dailyEntry} onRetry={() => daily?.retry(row.ref)} />}
                     {bells > 0 && (
                       <span
                         className="kc-wl-bell"
