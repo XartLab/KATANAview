@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share market indicators and trend strength.** Two new A-share tools. *Market indicators* shows one row of readings for a trading day: stocks up, flat and down; strong and weak stocks (up or down at least 3%); stocks up or down more than 5%; average and median change; average turnover and high-turnover stocks; average and median volume ratio and the share of stocks trading on heavy volume. Pick a past trading day to read it from that day's stored data; days that were never stored say so instead of showing made-up numbers. *Trend strength* shows, for each trading day, the share of stocks above their 5-, 20- and 60-day moving averages and the number of 60-day new highs and new lows, as lines, up-and-down bars and a daily table, computed from the daily bars the local service stores."
+time: 2026-12-04T22:00:00Z
