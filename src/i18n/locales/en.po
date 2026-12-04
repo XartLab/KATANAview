@@ -51,10 +51,6 @@ msgstr ", {conflicts, plural, one {# conflict} other {# conflicts}} not written"
 msgid "execution.cancelAll.keptStops"
 msgstr ", {kept, plural, one {# stop-loss order} other {# stop-loss orders}} not canceled because trading is locked"
 
-#: src/analysis/regime-tools.ts
-msgid "，5 日后平均"
-msgstr ", 5 days later avg"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.skippedDuplicates"
@@ -108,6 +104,10 @@ msgstr "… (too long, the rest is not shown)"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "…还有 {0, plural, other {# 条}}"
 msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
+
+#: src/analysis/regime-tools.ts
+msgid "（"
+msgstr " ("
 
 #: src/workspace/proposals.ts
 msgid "（{joined}）"
@@ -2085,6 +2085,14 @@ msgstr "5 columns"
 #: src/analysis/history-tools.ts
 msgid "5 日"
 msgstr "5 days"
+
+#: src/analysis/regime-tools.ts
+msgid "5 日后平均"
+msgstr "5 days later avg"
+
+#: src/analysis/regime-tools.ts
+msgid "5 日后没有数"
+msgstr "no 5-day data"
 
 #: src/shell/layout-preset-names.ts
 msgid "5 行"
@@ -8079,16 +8087,16 @@ msgid "天"
 msgstr "days"
 
 #: src/analysis/regime-tools.ts
-msgid "天：5 日后平均"
-msgstr "days: 5 days later avg"
-
-#: src/analysis/regime-tools.ts
-msgid "天：次日平均"
-msgstr "days: next day avg"
+msgid "天："
+msgstr "days: "
 
 #: src/analysis/regime-tools.ts
 msgid "天数"
 msgstr "Days"
+
+#: src/analysis/regime-tools.ts
+msgid "天有数）"
+msgstr "days with data)"
 
 #: src/shell/TranslationEditor.tsx
 msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
@@ -12350,6 +12358,10 @@ msgstr "Next-day seal rate"
 msgid "次日封板率（均值）"
 msgstr "Next-day seal rate (mean)"
 
+#: src/analysis/regime-tools.ts
+msgid "次日平均"
+msgstr "next day avg"
+
 #: src/analysis/history-tools.ts
 msgid "次日打板溢价"
 msgstr "Next-day premium"
@@ -12357,6 +12369,10 @@ msgstr "Next-day premium"
 #: src/analysis/history-tools.ts
 msgid "次日打板溢价（均值）"
 msgstr "Next-day premium (mean)"
+
+#: src/analysis/regime-tools.ts
+msgid "次日没有数"
+msgstr "no next-day data"
 
 #: src/analysis/history-tools.ts
 msgid "次日涨停"
@@ -14048,10 +14064,6 @@ msgstr "100-day new highs"
 #: src/analysis/tools.ts
 msgid "的副本"
 msgstr "copy"
-
-#: src/analysis/regime-tools.ts
-msgid "的日子 5 日后转好"
-msgstr "of days were better 5 days later"
 
 #: src/workspace/templates.ts
 msgid "监控"

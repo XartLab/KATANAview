@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import { MessageProcessor } from '@a2ui/web_core/processing'
+import { DataContext } from '@a2ui/web_core/v0_9'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
+import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
+import { cnMarketRegime } from './regime-tools'
+import type { Row } from './tables'
+
+// 环境总览的「然后呢」（#2644 评审）：次日与 5 日后各按自己有没有数取样本，次日缺存档不连坐有效的五日样本。
+
+beforeAll(() => activateLocale('zh-CN'))
+
+const env = { source: () => null, link: () => {}, dataset: () => null }
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+/** 把定义里所有取 cn.regimeHistory 的 query 换成写死的行，别的步骤原样跑。 */
+const withRows = (value: unknown, rows: Row[]): unknown => {
+  if (Array.isArray(value)) return value.map((item) => withRows(item, rows))
+  if (typeof value !== 'object' || value === null) return value
+  const record = value as Record<string, unknown>
+  if (record['@call'] === 'query' && (record.args as { dataset?: string }).dataset === 'cn.regimeHistory') return rows
+  return Object.fromEntries(Object.entries(record).map(([key, item]) => [key, withRows(item, rows)]))
+}
+
+async function sentences(rows: Row[]) {
+  const components = cnMarketRegime().components
+  const text = (id: string) =>
+    withRows((components.find((item) => item.id === id) as unknown as { text: unknown }).text, rows)
+  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+    version: '1.0',
+  })
+  processor.processMessages([
+    {
+      version: '1.0',
+      createSurface: {
+        surfaceId: 's',
+        catalogId: CATALOG_ID,
+        components: [{ id: 'root', component: 'Text', text: 'x' }],
+        dataModel: {},
+      },
+    },
+  ])
+  const context = new DataContext(processor.model.surfacesMap.get('s')!, '/')
+  const resolve = async (value: unknown) => {
+    const subscription = context.subscribeDynamicValue<string>(value, () => {})
+    for (let waited = 0; subscription.value === undefined && waited < 10_000; waited += 20) await settle()
+    const out = subscription.value
+    subscription.unsubscribe()
+    return out
+  }
+  return { state: await resolve(text('stateAfter')), phase: await resolve(text('phaseAfter')) }
+}
+
+/** 评审给的同档综合分序列：第 2 天缺存档（没有分、没有档位），最后一天是今天。 */
+const SCORES = [40, null, 50, 42, 48, 65, 43, 45]
+const ROWS: Row[] = SCORES.map((score, index) => ({
+  date: `2026-11-${String(index + 20).padStart(2, '0')}`,
+  score,
+  state: score === null ? null : 'range',
+  phase: score === null ? null : 'repair',
+  profit: null,
+  speculation: null,
+  resilience: null,
+  trend: null,
+}))
+
+describe('环境总览的「然后呢」（#2644 评审）', { timeout: 30_000 }, () => {
+  it('五日样本不因次日缺数被筛掉：+25 与 −5 两份，均值 +10、转好 50%；次日另按自己的 5 份算', async () => {
+    const { state, phase } = await sentences(ROWS)
+    // d3 的格式用真负号（U+2212）。次日：50→42、42→48、48→65、65→43、43→45，均值 (−8 + 6 + 17 − 22 + 2) ÷ 5 = −1.0。
+    expect(state).toBe('近 250 日同档 6 天：次日平均 −1.0（5 天有数），5 日后平均 +10.0（2 天有数），50% 转好')
+    expect(phase).toBe('同阶段 6 天：5 日后平均 +10.0（2 天有数），50% 转好')
+  })
+})

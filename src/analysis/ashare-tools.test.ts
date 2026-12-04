@@ -451,13 +451,12 @@ describe('A 股的内置工具', () => {
           expect(row.score).toBeGreaterThanOrEqual(0)
           expect(row.score).toBeLessThanOrEqual(100)
         }
-      // 同档的日子（总览看近 250 个交易日）：除了今天、跟今天同一档、下一个交易日有综合分的。
+      // 同档的日子（总览看近 250 个交易日）：除了今天、跟今天同一档、当天有综合分的（次日、5 日后各按自己有没有数取样本，#2644 评审）。
       const long = open('cn-regime-trend', { params: { window: '250' } })
       const days = await table(long.context, long.component('cycle').rows, (got) => got.length > 200)
       const last = days.at(-1)!
       const same = days.filter(
-        (row, index) =>
-          index < days.length - 1 && row.state === last.state && typeof days[index + 1]!.score === 'number',
+        (row, index) => index < days.length - 1 && row.state === last.state && typeof row.score === 'number',
       )
       expect(same.length).toBeGreaterThan(0)
       const sentence = await resolve<string>(context, component('stateAfter').text, (got) => typeof got === 'string')

@@ -110,17 +110,22 @@ export const cnMarketRegime = (): AnalysisDefinition => {
       as: 'headline',
     },
   ])
-  /** 「然后呢」：近 250 个交易日里跟今天同一档（或同一阶段）的日子，次日、5 日后综合分变化的均值与 5 日后转好的比例。 */
+  /**
+   * 「然后呢」：近 250 个交易日里跟今天同一档（或同一阶段）、当天有综合分的日子，次日、5 日后综合分变化的均值与 5 日后转好的比例。
+   * 次日与 5 日后各按自己有没有数取样本（days1、days5），不互相连坐：次日缺存档、第 5 个交易日有数的日子照样算进 5 日后的统计（#2644 评审）。
+   */
   const after = (column: 'state' | 'phase', todayColumn: string) =>
     transform(base, [
-      { filter: `datum.date !== datum.today && datum.${column} === datum.${todayColumn} && isValid(datum.next1)` },
-      { calculate: 'datum.next1 - datum.score', as: 'change1' },
+      { filter: `datum.date !== datum.today && datum.${column} === datum.${todayColumn} && isValid(datum.score)` },
+      { calculate: 'isValid(datum.next1) ? datum.next1 - datum.score : null', as: 'change1' },
       { calculate: 'isValid(datum.next5) ? datum.next5 - datum.score : null', as: 'change5' },
       { calculate: 'isValid(datum.change5) ? (datum.change5 > 0 ? 1 : 0) : null', as: 'better5' },
       {
         aggregate: [
           { op: 'count', as: 'days' },
+          { op: 'valid', field: 'change1', as: 'days1' },
           { op: 'mean', field: 'change1', as: 'next1' },
+          { op: 'valid', field: 'change5', as: 'days5' },
           { op: 'mean', field: 'change5', as: 'next5' },
           { op: 'mean', field: 'better5', as: 'better5' },
         ],
@@ -129,16 +134,31 @@ export const cnMarketRegime = (): AnalysisDefinition => {
   const sameState = after('state', 'todayState')
   const samePhase = after('phase', 'todayPhase')
   const signed = (column: string) => `(datum.${column} > 0 ? '+' : '') + format(datum.${column}, '.1f')`
-  /** 「然后呢」写成一句话：样本几天、次日与 5 日后平均怎么走、5 日后转好的比例；样本为 0 写没有。 */
-  const stateSentence = transform(sameState, [
+  /** 一段的样本数：「（5 天有数）」。 */
+  const sample = (count: string) => `${quote(t`（`)} + datum.${count} + ' ' + ${quote(t`天有数）`)}`
+  /** 次日、5 日后两段各自写；那一段没有样本写「没有数」，不拿另一段的样本顶。 */
+  const parts = [
     {
-      calculate: `datum.days > 0 ? ${quote(t`近 250 日同档`)} + ' ' + datum.days + ' ' + ${quote(t`天：次日平均`)} + ' ' + ${signed('next1')} + ${quote(t`，5 日后平均`)} + ' ' + ${signed('next5')} + ${quote(t`，`)} + format(datum.better5, '.0%') + ' ' + ${quote(t`的日子 5 日后转好`)} : ${quote(t`近 250 日没有同档的日子`)}`,
+      calculate: `datum.days1 > 0 ? ${quote(t`次日平均`)} + ' ' + ${signed('next1')} + ${sample('days1')} : ${quote(t`次日没有数`)}`,
+      as: 'part1',
+    },
+    {
+      calculate: `datum.days5 > 0 ? ${quote(t`5 日后平均`)} + ' ' + ${signed('next5')} + ${sample('days5')} + ${quote(t`，`)} + format(datum.better5, '.0%') + ' ' + ${quote(t`转好`)} : ${quote(t`5 日后没有数`)}`,
+      as: 'part5',
+    },
+  ]
+  /** 「然后呢」写成一句话：样本几天、次日与 5 日后平均怎么走（各带自己的样本数）、5 日后转好的比例；样本为 0 写没有。 */
+  const stateSentence = transform(sameState, [
+    ...parts,
+    {
+      calculate: `datum.days > 0 ? ${quote(t`近 250 日同档`)} + ' ' + datum.days + ' ' + ${quote(t`天：`)} + datum.part1 + ${quote(t`，`)} + datum.part5 : ${quote(t`近 250 日没有同档的日子`)}`,
       as: 'text',
     },
   ])
   const phaseSentence = transform(samePhase, [
+    ...parts,
     {
-      calculate: `datum.days > 0 ? ${quote(t`同阶段`)} + ' ' + datum.days + ' ' + ${quote(t`天：5 日后平均`)} + ' ' + ${signed('next5')} + ${quote(t`，`)} + format(datum.better5, '.0%') + ' ' + ${quote(t`转好`)} : ${quote(t`近 250 日没有同阶段的日子`)}`,
+      calculate: `datum.days > 0 ? ${quote(t`同阶段`)} + ' ' + datum.days + ' ' + ${quote(t`天：`)} + datum.part5 : ${quote(t`近 250 日没有同阶段的日子`)}`,
       as: 'text',
     },
   ])
