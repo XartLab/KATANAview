@@ -353,7 +353,8 @@ export const cnBoardLeaders = (): AnalysisDefinition => {
     metric(id, label, [
       { value: field(nth(n), 'name'), format: 'text' },
       ' ',
-      { value: field(nth(n), 'leaderScore'), format: 'number', digits: 0, tone: 'accent' },
+      // 龙头分不分涨跌，不上色：原来写 accent，Graphite 的强调色是玫瑰茜红，跟旁边跌的红分不开，读成负面（#2646 浏览器走查）。
+      { value: field(nth(n), 'leaderScore'), format: 'number', digits: 0 },
     ])
   const readout = (id: string, label: string, column: string, format: string, extra: Record<string, unknown> = {}) => ({
     id,

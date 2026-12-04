@@ -5,7 +5,7 @@ import { DataContext } from '@a2ui/web_core/v0_9'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
-import { cnBoardRotation } from './sector-tools'
+import { cnBoardLeaders, cnBoardRotation } from './sector-tools'
 import type { Row, Table } from './tables'
 
 // 板块轮动的格子（#2646 评审）：区间最后一天缺数（服务给 count 0、板块列空着的一行）时，缺数行不参与排名，
@@ -107,5 +107,18 @@ describe('板块轮动：最后一天缺数（#2646 评审）', { timeout: 30_00
     })
     expect(new Set(shownNames(full.cells))).toEqual(new Set(NAMES.slice(5)))
     expect(full.basis).toBe('行按最后一天的排名排')
+  })
+})
+
+describe('板块龙头的读数（#2646 浏览器走查）', () => {
+  it('主龙头、辅龙的龙头分不上色：它不分涨跌，强调色跟跌的红分不开', () => {
+    const components = cnBoardLeaders().components as unknown as { id: string; parts?: unknown }[]
+    for (const id of ['lead1Value', 'lead2Value', 'lead3Value']) {
+      const parts = components.find((item) => item.id === id)!.parts as Record<string, unknown>[]
+      expect(
+        parts.some((part) => typeof part === 'object' && 'tone' in part),
+        id,
+      ).toBe(false)
+    }
   })
 })
