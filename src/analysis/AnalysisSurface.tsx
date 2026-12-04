@@ -5,11 +5,11 @@ import type { A2uiErrorPayload, SurfaceModel } from '@a2ui/web_core/v0_9'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import '../styles/analysis.css'
 import { wireCites } from './cite-wiring'
 import { checkDefinition, type AnalysisDefinition } from './definition'
-import { createFetchRegistry, type FetchRegistry, type FetchSummary } from './fetching'
+import { createFetchRegistry, type FetchRegistry } from './fetching'
 import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { RawDataView } from './RawDataView'
@@ -64,8 +64,6 @@ export function mergeParams(
   return out
 }
 
-const noSubscribe = () => () => {}
-
 export function AnalysisSurface({
   definition,
   env,
@@ -85,10 +83,12 @@ export function AnalysisSurface({
   /** 看算好的视图，还是看取到的原数（决策记录 0037，#660）。切换在面板工具条上（#782：不占正文的一行）。 */
   mode?: 'view' | 'raw'
   /**
-   * 这张 surface 的取数状况（fetching.ts 的 summary）变了就报一声；卸载时报 null。
-   * 看板的格子用它分「在取 / 超时 / 返回为空 / 报错」，整格没数时换成一块铭牌（#1801）。
+   * 这张 surface 的取数登记表（fetching.ts）：建好（或换了一张 surface）时交出去一次，卸载时交 null。
+   * 看板的格子自己订阅它的 summary 分「在取 / 超时 / 返回为空 / 报错」，整格没数时换成一块铭牌（#1801）。
+   * 交的是登记表而不是每次变了的 summary（#2654）：以前在 effect 里逐次报 summary、格子 setState，一张看板几十个 query 同时取完时
+   * React 在一次提交里连着嵌套更新几十次，开发态报「Maximum update depth exceeded」（四格看板三次里出现一两次）。
    */
-  onFetch?: (summary: FetchSummary | null) => void
+  onFetch?: (registry: FetchRegistry | null) => void
 }) {
   const check = useMemo(() => checkDefinition(definition), [definition])
   /** 建好的 surface（建不出来时 surface 是 null，报错照样记在这个 id 上）。 */
@@ -194,12 +194,11 @@ export function AnalysisSurface({
   // 定义没过检查：不画，列出原因（旧的 surface 已在 effect 的清理里删掉）。
   const current = check.ok ? live : null
   const registry = current?.fetching
-  const summary = useSyncExternalStore(registry ? registry.subscribe : noSubscribe, () =>
-    registry ? registry.summary() : null,
-  )
-  const reportFetch = useEffectEvent((next: FetchSummary | null) => onFetch?.(next))
-  useEffect(() => reportFetch(summary), [summary])
-  useEffect(() => () => reportFetch(null), [])
+  const reportFetch = useEffectEvent((next: FetchRegistry | null) => onFetch?.(next))
+  useEffect(() => {
+    reportFetch(registry ?? null)
+    return () => reportFetch(null)
+  }, [registry])
   const errors: readonly (string | ErrorReport)[] = !check.ok
     ? check.problems.map((problem) => renderProblem(problem, i18n))
     : reported && reported.id === current?.id
