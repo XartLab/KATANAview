@@ -58,6 +58,15 @@ export function PlotView({
         </span>
       </figure>
     )
+  // 数据到了、每张表都是空的（筛选筛空了、这一天没有）：写一句，不画一块只有底色的空图（#2646 走查：梯队总览点「科创板」后剩一块灰框）。
+  if (Object.values(shown.tables).every((rows) => rows.length === 0))
+    return (
+      <figure className="kc-an-chart">
+        <span className="kc-an-chart-empty kc-an-plot-empty" role="img" aria-label={label}>
+          {t`没有可画的数据`}
+        </span>
+      </figure>
+    )
   return <PlotChoice spec={spec} tables={shown.tables} params={params} label={label || t`图表`} />
 }
 
