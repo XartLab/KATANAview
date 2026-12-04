@@ -455,6 +455,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-down-ladder.title', message: '跌停梯队' }),
+        'cn-limit-down-ladder',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-down-ladder.reference',
+            message: 'KATANA 内置分析工具 · 跌停池按连续跌停天数分组，首跌、N 连跌（照 tick-stock-panel 跌停梯队）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-theme-pool.title', message: '最强题材' }),
         'cn-theme-pool',
         () =>
@@ -881,6 +890,36 @@ export const CATALOG: readonly CatalogEntry[] = [
             id: 'panel.analysis-tool.cn-board-members.reference',
             message:
               'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-rotation.title', message: '板块轮动' }),
+        'cn-board-rotation',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-rotation.reference',
+            message:
+              'KATANA 内置分析工具 · 最近几个交易日新浪板块的涨跌幅排名热力格（照 tick-stock-panel 涨幅 RPS 轮动，往日数据来自本机存档）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-pulse.title', message: '领涨领跌' }),
+        'cn-board-pulse',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-pulse.reference',
+            message:
+              'KATANA 内置分析工具 · 最强主线、最大风险与领涨、领跌各前 8 个板块（照 tick-stock-panel 概念分析）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-leaders.title', message: '板块龙头' }),
+        'cn-board-leaders',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-leaders.reference',
+            message:
+              'KATANA 内置分析工具 · 板块强度、主龙头与辅龙，成分按 6 因子龙头分排并拆开（照 tick-stock-panel 龙头算法，数据来自新浪财经）',
           }),
       ),
     ],

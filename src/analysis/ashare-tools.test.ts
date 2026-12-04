@@ -24,6 +24,7 @@ describe('A 股的内置工具', () => {
       'cn-breadth-day',
       'cn-limit-ladder',
       'cn-ladder-groups',
+      'cn-limit-down-ladder',
       'cn-theme-pool',
       'cn-seal-times',
       'cn-fear-greed',
@@ -70,6 +71,9 @@ describe('A 股的内置工具', () => {
       'cn-new-high',
       'cn-sina-boards',
       'cn-board-members',
+      'cn-board-rotation',
+      'cn-board-pulse',
+      'cn-board-leaders',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
@@ -153,7 +157,9 @@ describe('A 股的内置工具', () => {
     const { context, component } = open('cn-seal-times')
     const plot = component('plot') as unknown as { data: { rows: unknown } }
     const slots = await table(context, plot.data.rows, (got) => got.length > 0)
-    const ladder = await table(context, open('cn-limit-ladder').component('list').rows, (got) => got.length > 0)
+    // 梯队的行读它自己数据模型里的筛选（#2645），在它自己的面上取。
+    const own = open('cn-limit-ladder')
+    const ladder = await table(own.context, own.component('list').rows, (got) => got.length > 0)
     expect(slots.every((row) => /^(09|1[0-4]):(00|30)$/.test(String(row.slot)))).toBe(true)
     expect(slots.some((row) => row.slot === '09:30')).toBe(true)
     expect(slots.reduce((sum, row) => sum + Number(row.count), 0)).toBe(
@@ -176,6 +182,86 @@ describe('A 股的内置工具', () => {
     expect(full.find((item) => item.id === 'readouts')).toMatchObject({
       children: ['height', 'leader', 'topTheme', 'seal', 'tier2', 'p12', 'p23'],
     })
+  })
+
+  it('涨停梯队的筛选（#2645）：板块药丸只留那一类，一字是 09:25 封住且没开过板，炸板断板按起算板数收，题材药丸只留那个题材', async () => {
+    const { surface, context, component } = open('cn-limit-ladder')
+    const rows = (accept: (got: readonly Row[]) => boolean = (got) => got.length > 0) =>
+      table(context, component('list').rows, accept)
+    const all = await rows()
+    for (const row of all) {
+      const code = String(row.symbol)
+      const expected = String(row.name).toUpperCase().includes('ST')
+        ? 'st'
+        : code.endsWith('.BJSE')
+          ? 'bse'
+          : code.startsWith('68')
+            ? 'star'
+            : code.startsWith('30')
+              ? 'chinext'
+              : 'main'
+      expect(row.market, code).toBe(expected)
+      if (row.status === 'sealed' && row.breaks === 0) {
+        const minute = Math.floor((Number(row.firstSealedAt) / 60_000 + 480) % 1440)
+        expect(row.shownStatus, code).toBe(minute <= 565 ? 'oneWord' : 'sealed')
+      }
+    }
+    expect(all.some((row) => row.shownStatus === 'oneWord')).toBe(true)
+    surface.dataModel.set('/params/boards', ['chinext'])
+    const chinext = await rows((got) => got.length < all.length)
+    expect(chinext.length).toBeGreaterThan(0)
+    expect(chinext.every((row) => row.market === 'chinext')).toBe(true)
+    surface.dataModel.set('/params/boards', [])
+    const highest = Math.max(...all.map((row) => Number(row.tier)))
+    surface.dataModel.set('/params/minTier', highest + 1)
+    const sealedOnly = await rows((got) => got.every((row) => row.status === 'sealed'))
+    expect(sealedOnly.length).toBe(all.filter((row) => row.status === 'sealed').length)
+    surface.dataModel.set('/params/minTier', 1)
+    const theme = all.find((row) => row.status === 'sealed' && row.theme)?.theme
+    surface.dataModel.set('/params/picked', [theme])
+    const picked = await rows((got) => got.length > 0 && got.every((row) => row.theme === theme))
+    expect(picked.length).toBe(all.filter((row) => row.theme === theme).length)
+  })
+
+  it('涨停梯队的板块药丸：药丸上的数等于点了它梯队里留几只（#2646 浏览器走查：「科创板 0」点下去出来一只炸板的票）', async () => {
+    const { surface, context, component } = open('cn-limit-ladder')
+    const all = await table(context, component('list').rows, (got) => got.length > 0)
+    // 模拟梯队里科创板只有一只炸板的：只数封住的会写 0。
+    expect(all.some((row) => row.market === 'star' && row.status !== 'sealed')).toBe(true)
+    const [counts] = await table(context, component('boardPills').counts, (got) => got.length === 1)
+    for (const market of ['main', 'chinext', 'star', 'bse', 'st']) {
+      expect(counts![market], market).toBe(all.filter((row) => row.market === market).length)
+    }
+    // 状态药丸选了「封板」：板块药丸的数跟着只数封住的。
+    surface.dataModel.set('/status', ['sealed'])
+    const [sealed] = await table(
+      context,
+      component('boardPills').counts,
+      (got) => got.length === 1 && got[0]!.star === 0,
+    )
+    for (const market of ['main', 'chinext', 'star', 'bse', 'st']) {
+      expect(sealed![market], market).toBe(all.filter((row) => row.market === market && row.status === 'sealed').length)
+    }
+  })
+
+  it('涨停梯队切「按行业」时，题材药丸留下的选择不再把梯队筛空；切回「按题材」又按它筛（#2646 评审）', async () => {
+    const { surface, context, component } = open('cn-limit-ladder')
+    const rows = (accept: (got: readonly Row[]) => boolean) => table(context, component('list').rows, accept)
+    const all = await rows((got) => got.length > 0)
+    const theme = all.find((row) => row.status === 'sealed' && row.theme)?.theme
+    expect(theme).toBeTruthy()
+    // 模拟数据里题材名与行业名不重，旧题材当行业筛会一只不剩。
+    expect(all.some((row) => row.industry === theme)).toBe(false)
+    const byTheme = all.filter((row) => row.theme === theme).length
+    expect(byTheme).toBeLessThan(all.length)
+    surface.dataModel.set('/params/picked', [theme])
+    await rows((got) => got.length === byTheme)
+    surface.dataModel.set('/params/dim', 'industry')
+    const industry = await rows((got) => got.length === all.length)
+    expect(industry.length).toBe(all.length)
+    surface.dataModel.set('/params/dim', 'theme')
+    const back = await rows((got) => got.length === byTheme)
+    expect(back.every((row) => row.theme === theme)).toBe(true)
   })
 
   it('涨停池：默认是涨停池；下拉换成炸板池，表跟着换成另一批票', async () => {

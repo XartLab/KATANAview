@@ -2862,6 +2862,16 @@ msgstr "KATANA built-in analysis tool · exchange-notice, trading-halt, resumpti
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-pulse.reference"
+msgstr "KATANA built-in analysis tool · strongest and weakest themes plus the top 8 rising and falling sectors (after the tick-stock-panel concept analysis)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-rotation.reference"
+msgstr "KATANA built-in analysis tool · heat grid of Sina sector change ranks over recent trading days (after the tick-stock-panel RPS rotation; past days come from the local archive)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.reference"
 msgstr "KATANA built-in analysis tool · four index intraday lines and today vs yesterday turnover (modeled on the fupanba Intraday, data from Tencent intraday)"
 
@@ -2919,6 +2929,11 @@ msgstr "KATANA built-in analysis tool · limit-up stocks grouped by consecutive 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.reference"
 msgstr "Built-in KATANA analysis tool · Sina industry and concept sectors with changes and net fund inflow; click a row to link Sector members (data from Sina Finance)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-leaders.reference"
+msgstr "KATANA built-in analysis tool · sector strength, lead and runner-up stocks, members ranked by a six-factor leader score with its breakdown (after the tick-stock-panel leader algorithm; data from Sina Finance)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3034,6 +3049,11 @@ msgstr "KATANA built-in analysis tool · net inflow ranking of industry and conc
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sector-map.reference"
 msgstr "KATANA built-in tool · Word cloud of industry boards (after the 84x.cn market cloud)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-down-ladder.reference"
+msgstr "KATANA built-in analysis tool · limit-down stocks grouped by consecutive limit-down days (after the tick-stock-panel limit-down ladder)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3982,6 +4002,7 @@ msgstr "Up"
 msgid "上涨 · 平盘 · 下跌"
 msgstr "Advancers · Unchanged · Decliners"
 
+#: src/analysis/sector-tools.ts
 #: src/analysis/tools.ts
 msgid "上涨占比"
 msgstr "Up share"
@@ -4352,6 +4373,10 @@ msgstr "Stock Flow"
 msgid "个股资金流向"
 msgstr "Stock fund flow"
 
+#: src/analysis/sector-tools.ts
+msgid "中位"
+msgstr "Median"
+
 #: src/analysis/premarket-tools.ts
 msgid "中国"
 msgstr "China"
@@ -4409,6 +4434,7 @@ msgstr "The master key has the wrong length (32 bytes required)"
 msgid "主机"
 msgstr "Host"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "Main board"
@@ -4433,6 +4459,10 @@ msgstr "Main contracts are Sina's continuous contracts (product code plus 0). To
 #: src/shell/settings-pages.ts
 msgid "主题"
 msgstr "Theme"
+
+#: src/analysis/sector-tools.ts
+msgid "主龙头"
+msgstr "Leader"
 
 #: src/shell/AgentRow.tsx
 msgctxt "tooltip"
@@ -4607,6 +4637,10 @@ msgstr "Realized P&L reported by the exchange (for comparison only, not used)"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.venueByAdapter"
 msgstr "An exchange account's link state and reconciliation result are written only by adapters, on paper or live accounts"
+
+#: src/analysis/sector-tools.ts
+msgid "交易日"
+msgstr "Trade date"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5224,6 +5258,10 @@ msgstr "Allow"
 msgid "先在「新浪板块」里点一个板块"
 msgstr "Click a sector in “Sina sectors” first"
 
+#: src/analysis/sector-tools.ts
+msgid "先在左边点一个板块"
+msgstr "Pick a sector on the left first"
+
 #: src/connections/engine.ts
 msgid "先在本机启动引擎，本机服务会自己连上它"
 msgstr "Start the engine on this machine; the local service will connect to it by itself"
@@ -5646,6 +5684,18 @@ msgstr "When a new one arrives, the oldest hides first; the trigger log keeps ev
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "Run the KATANA program once more. It opens a new sign-in link (also printed in the terminal); open the app again with that link."
 
+#: src/analysis/sector-tools.ts
+msgid "最后一天没有数据（{LAST}），行按 {RANKED} 的排名排"
+msgstr "No data for the last day ({LAST}); rows are ordered by the ranking on {RANKED}"
+
+#: src/analysis/sector-tools.ts
+msgid "最后一天领涨的"
+msgstr "Top on the last day"
+
+#: src/analysis/sector-tools.ts
+msgid "最后一天领跌的"
+msgstr "Bottom on the last day"
+
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
 msgstr "Last seal"
@@ -5731,6 +5781,18 @@ msgstr "Max drawdown"
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "Max trades"
 
+#: src/analysis/sector-tools.ts
+msgid "最大风险"
+msgstr "Biggest risk"
+
+#: src/analysis/sector-tools.ts
+msgid "最强主线"
+msgstr "Strongest theme"
+
+#: src/analysis/ashare-tools.ts
+msgid "最强主线、最大风险、涨跌板块数、资金最活跃，加领涨与领跌各前 8 个板块"
+msgstr "Strongest theme, biggest risk, rising and falling sector counts, most active money, plus the top 8 rising and falling sectors"
+
 #: src/analysis/ashare-tools.ts
 msgid "最强题材"
 msgstr "Top themes"
@@ -5768,6 +5830,14 @@ msgstr "Recent"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "最近 {n} 次"
 msgstr "Last {n}"
+
+#: src/analysis/sector-tools.ts
+msgid "最近 {value} 日"
+msgstr "Last {value} days"
+
+#: src/analysis/ashare-tools.ts
+msgid "最近 7–30 个交易日 × 新浪板块的涨跌幅热力格，格子里是当天排名，看谁在上来、谁在掉"
+msgstr "Heat grid of Sina sectors over the last 7–30 trading days; each cell is that day’s rank, so you can see who is rising and who is fading"
 
 #: src/analysis/ashare-tools.ts
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
@@ -5807,6 +5877,10 @@ msgstr "Longest streak"
 msgid "最高连板高于今天的 {0} 板"
 msgstr ""
 
+#: src/analysis/ashare-tools.ts
+msgid "最高连跌"
+msgstr "Longest streak"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
@@ -5832,6 +5906,7 @@ msgstr "Net"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "净流入"
 msgstr "Net inflow"
 
@@ -5859,6 +5934,7 @@ msgstr "Faulted"
 msgid "出错：{0}"
 msgstr "Error: {0}"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "Distribution"
@@ -6335,6 +6411,10 @@ msgstr "Invalid action"
 msgid "ledger.fail.badAction"
 msgstr "Invalid action"
 
+#: src/analysis/sector-tools.ts
+msgid "动能"
+msgstr "Momentum"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "募资额"
 msgstr "Deal size"
@@ -6664,6 +6744,10 @@ msgstr "Unavailable: "
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "Got {0} rows; the first {1} are below (in standard columns)"
+
+#: src/analysis/sector-tools.ts
+msgid "取哪头"
+msgstr "Which end"
 
 #: src/analysis/brief/book.ts
 msgid "取数失败，下次再判：{reason}"
@@ -7103,6 +7187,7 @@ msgstr "Rank change"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/shell/BuiltinCredentials.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "名称"
@@ -7696,6 +7781,10 @@ msgstr "The venue does not have this order (left over from the previous page); c
 #: src/analysis/tools.ts
 msgid "均值"
 msgstr "Mean"
+
+#: src/analysis/sector-tools.ts
+msgid "均涨"
+msgstr "Avg change"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8292,8 +8381,8 @@ msgid "封板率"
 msgstr "Seal rate"
 
 #: src/analysis/ashare-tools.ts
-msgid "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
-msgstr "Seal rate = limit-ups ÷ (limit-ups + broken). Promotion rate = the share of yesterday's n-board stocks that sealed n + 1 boards today. \"Promoted k/n\" in a group header counts the stocks promoted into this tier from the one below. Data comes from Eastmoney public web endpoints, not an official API; the upstream keeps about 30 trading days."
+msgid "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。一字 = 09:25 竞价就封住、一直没开板。板块按代码段认（30 开头创业板、68 开头科创板），简称带 ST 的单列。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
+msgstr "Seal rate = limit-ups ÷ (limit-ups + broken). Promotion rate = share of yesterday’s n-board stocks that sealed n + 1 boards today. “Promoted k/n” in a group header counts stocks promoted from the tier below. One-price = sealed in the 09:25 auction and never opened. Boards are read from the code range (30… ChiNext, 68… STAR); names with ST are listed apart. Data comes from Eastmoney’s public web endpoints, not an official API; the upstream keeps about 30 trading days."
 
 #: src/analysis/history-tools.ts
 msgid "封板率（%）"
@@ -9032,6 +9121,7 @@ msgstr "market"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "市值"
 msgstr "Market value"
 
@@ -9362,6 +9452,10 @@ msgstr ""
 msgid "弱势"
 msgstr "Very weak"
 
+#: src/analysis/sector-tools.ts
+msgid "弱势（≤−5%）"
+msgstr "Weak (≤−5%)"
+
 #: src/analysis/tools.ts
 msgid "弱势低波动"
 msgstr "Weak, low volatility"
@@ -9379,6 +9473,10 @@ msgstr "Which corner of the window notices appear in: bottom right, bottom left,
 msgid "强势"
 msgstr "Strong"
 
+#: src/analysis/sector-tools.ts
+msgid "强势（≥5%）"
+msgstr "Strong (≥5%)"
+
 #: src/analysis/tools.ts
 msgid "强势低波动"
 msgstr "Strong, low volatility"
@@ -9394,6 +9492,10 @@ msgstr "Liquidation record"
 #: src/shell/DerivativesWatchNotice.tsx
 msgid "强平记录不全"
 msgstr "Liquidation record incomplete"
+
+#: src/analysis/sector-tools.ts
+msgid "强度"
+msgstr "Strength"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -9459,6 +9561,10 @@ msgstr "Every seat on the day's board: how many stocks it touched, its buys, sel
 #: src/analysis/history-tools.ts
 msgid "当天封板率"
 msgstr "Seal rate that day"
+
+#: src/analysis/sector-tools.ts
+msgid "当天排名"
+msgstr "Rank that day"
 
 #: src/analysis/ashare-tools.ts
 msgid "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
@@ -9685,6 +9791,7 @@ msgid "ledger.prov.intents"
 msgstr "intent"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/analysis/sector-tools.ts
 msgid "成交"
 msgstr "Fills"
 
@@ -9717,6 +9824,7 @@ msgstr "Volume Stats"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/connections/dataset-names.ts
 msgid "成交额"
 msgstr "Turnover"
@@ -10155,6 +10263,10 @@ msgstr "At the current volume"
 msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
 msgstr "Computed live from the linked instrument, with the interval and count from settings. Volatility is the sample standard deviation of each bar's return, not annualized."
 
+#: src/analysis/ashare-tools.ts
+msgid "按行业"
+msgstr "By industry"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置"
@@ -10172,9 +10284,17 @@ msgstr "Preview with this id"
 msgid "按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，没接上的放组尾；带封板率与晋级率"
 msgstr "Limit-up stocks grouped by consecutive boards: seal value, first-seal time and opens; group headers show promoted k/n and stocks that failed to follow sit at the end; with seal and promotion rates"
 
+#: src/analysis/ashare-tools.ts
+msgid "按连续跌停的天数分组（1 连跌就是首跌），高的在上。「开板」是盘中撬开过的次数，大于 0 的是撬开过又被砸回跌停的。翘板（跌停后回升收阳）与止跌（昨天跌停今天没跌停）要逐只的日线，这一版没有。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "Grouped by consecutive limit-down days (1 means the first one), longest on top. “Opened” counts how often the limit-down was pried open intraday; above 0 means it opened and was pushed back down. Rebounds off the limit and stops (limit-down yesterday, not today) need per-stock daily bars and are not in this version. Data comes from Eastmoney’s public web endpoints, not an official API."
+
 #: src/shell/ProviderCards.tsx
 msgid "按配置接"
 msgstr "From a config"
+
+#: src/analysis/ashare-tools.ts
+msgid "按题材"
+msgstr "By theme"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
@@ -10203,6 +10323,7 @@ msgstr "Change instrument to {symbol}"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "换手"
 msgstr "Turnover rate"
 
@@ -10233,6 +10354,7 @@ msgstr ""
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "排序"
 msgstr "Sort"
 
@@ -10452,6 +10574,10 @@ msgstr "Undo layout"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.undoLayout.name"
 msgstr "Undo layout"
+
+#: src/analysis/ashare-tools.ts
+msgid "撬开过的"
+msgstr "Pried open"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/MyStuff.tsx
@@ -11009,6 +11135,10 @@ msgctxt "没有快捷键"
 msgid "无"
 msgstr "None"
 
+#: src/analysis/sector-tools.ts
+msgid "无存档"
+msgstr "Not archived"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "无异常"
 msgstr "No issues"
@@ -11208,8 +11338,8 @@ msgid "晋级率"
 msgstr "Promotion rate"
 
 #: src/analysis/ashare-tools.ts
-msgid "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
-msgstr "Promotion rate = the share of yesterday's n-board stocks that sealed n + 1 boards today. \"Promoted k/n\" in a group header counts the stocks promoted into this tier from the one below. Data comes from Eastmoney public web endpoints, not an official API; the upstream keeps about 30 trading days."
+msgid "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。一字 = 09:25 竞价就封住、一直没开板。板块按代码段认（30 开头创业板、68 开头科创板），简称带 ST 的单列。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
+msgstr "Promotion rate = share of yesterday’s n-board stocks that sealed n + 1 boards today. “Promoted k/n” in a group header counts stocks promoted from the tier below. One-price = sealed in the 09:25 auction and never opened. Boards are read from the code range (30… ChiNext, 68… STAR); names with ST are listed apart. Data comes from Eastmoney’s public web endpoints, not an official API; the upstream keeps about 30 trading days."
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -11783,6 +11913,7 @@ msgstr "boards"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "板块"
@@ -11791,6 +11922,10 @@ msgstr "Sector boards"
 #: src/analysis/board.ts
 msgid "板块与个股的主力资金净流入"
 msgstr "Main-force net fund inflow by sector and stock"
+
+#: src/analysis/board.ts
+msgid "板块分析"
+msgstr "Sector analysis"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -11817,12 +11952,17 @@ msgstr "Sector ranking"
 msgid "板块排行、行业与概念云图、板块热度与板块成分"
 msgstr "Sector ranking, industry and concept word clouds, sector heat and sector constituents"
 
+#: src/analysis/ashare-tools.ts
+msgid "板块排行点一个，右边是它的强度、风险、主龙头与辅龙，成分按 6 因子龙头分排并逐项拆开"
+msgstr "Pick a sector from the ranking to see its strength, risk, leader and runners-up; members are ranked by a six-factor leader score, broken down factor by factor"
+
 #: src/analysis/board.ts
 msgid "板块涨跌"
 msgstr "Sector moves"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "板块类型"
 msgstr "Sector type"
 
@@ -11830,6 +11970,38 @@ msgstr "Sector type"
 #: src/connections/dataset-names.ts
 msgid "板块资金流向"
 msgstr "Sector fund flow"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "板块轮动"
+msgstr "Sector rotation"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-rotation.title"
+msgstr "Sector rotation"
+
+#: src/analysis/sector-tools.ts
+msgid "板块轮动：行是板块（按最后一天的排名），列是交易日，格子里是当天排名，颜色是当天涨跌幅"
+msgstr "Sector rotation: rows are sectors (ordered by the last day’s rank), columns are trading days, each cell shows that day’s rank and is colored by that day’s change"
+
+#: src/analysis/board.ts
+msgid "板块轮动热力格、领涨与领跌主线、板块强度与 6 因子龙头分（照 tick-stock-panel 概念与行业分析）"
+msgstr "Sector rotation heat grid, leading and lagging themes, sector strength and six-factor leader scores (after the tick-stock-panel concept and industry analysis)"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "板块龙头"
+msgstr "Sector leaders"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-leaders.title"
+msgstr "Sector leaders"
 
 #: src/analysis/ashare-tools.ts
 msgid "板型"
@@ -11969,6 +12141,10 @@ msgstr "Ladder"
 msgid "梯队只能按行业筛，概念板块筛不了"
 msgstr "The ladder can only be filtered by industry, not by concept board"
 
+#: src/analysis/ashare-tools.ts
+msgid "梯队总览：每一档封住的只数"
+msgstr "Ladder overview: stocks sealed at each tier"
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "检查模式"
@@ -11981,6 +12157,7 @@ msgstr "Checking this folder failed; details are in the service log"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "概念"
 msgstr "Concept"
 
@@ -12623,6 +12800,10 @@ msgstr "No vault is available: saving the proxy username and password requires t
 msgid "没有可用的品种"
 msgstr "No instruments available"
 
+#: src/analysis/views/PlotView.tsx
+msgid "没有可画的数据"
+msgstr "Nothing to plot"
+
 #: src/workspace/store.ts
 msgid "没有可重做的"
 msgstr "Nothing to redo"
@@ -13139,6 +13320,7 @@ msgstr "Liquidity Stats"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/connections/dataset-names.ts
 msgid "流通市值"
 msgstr "Float market cap"
@@ -13189,6 +13371,10 @@ msgstr "Stocks"
 #: src/analysis/ashare-tools.ts
 msgid "涨 · 平 · 跌"
 msgstr "Up · Flat · Down"
+
+#: src/analysis/sector-tools.ts
+msgid "涨 / 跌板块"
+msgstr "Rising / falling sectors"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -13274,6 +13460,10 @@ msgstr "Limit-up pool"
 msgid "panel.analysis-tool.cn-limit-pools.title"
 msgstr "Limit-up pools"
 
+#: src/analysis/sector-tools.ts
+msgid "涨幅"
+msgstr "Change"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "涨幅榜"
@@ -13322,9 +13512,14 @@ msgstr "Market breadth"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/connections/dataset-names.ts
 msgid "涨跌幅"
 msgstr "Change"
+
+#: src/analysis/sector-tools.ts
+msgid "涨跌幅（%）"
+msgstr "Change (%)"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
@@ -13507,6 +13702,10 @@ msgid "炸板"
 msgstr "Broken"
 
 #: src/analysis/ashare-tools.ts
+msgid "炸板、断板从几板算"
+msgstr "Count broken and missed from tier"
+
+#: src/analysis/ashare-tools.ts
 msgid "炸板回落"
 msgstr "Broken and falling"
 
@@ -13589,6 +13788,18 @@ msgstr "Hot sectors"
 #: src/analysis/ashare-tools.ts
 msgid "热门板块"
 msgstr "Hot sectors"
+
+#: src/analysis/sector-tools.ts
+msgid "照 tick-stock-panel 概念分析页的领涨主线与领跌方向。板块是新浪的，按今天的涨跌幅排；资金最活跃按净流入（新浪板块清单没有成交额）。点一行，同组的「板块龙头」换到这个板块。"
+msgstr "After the leading and lagging lists on the tick-stock-panel concept analysis page. Sectors are Sina’s, ranked by today’s change; most active money uses net inflow (Sina’s sector list has no turnover). Click a row to switch Sector leaders in the same group to that sector."
+
+#: src/analysis/sector-tools.ts
+msgid "照 tick-stock-panel 的「涨幅 RPS 轮动」：每天把所有板块按当天涨跌幅从高到低排名（格子里的数），颜色是当天涨跌幅（±5% 以外按 ±5% 画）。行按最后一天的排名排，一行看得出这个板块这几天的名次怎么走。涨跌幅是新浪板块页给的板块涨跌幅，不是 TSP 的成分简单平均。往日的数只有本机存过档的日子有（服务每个交易日 15:05 后存一份），没存的那天整列空着、写「无存档」，不补。"
+msgstr "After the tick-stock-panel RPS rotation: each day all sectors are ranked by that day’s change (the number in the cell), and the color is that day’s change (clamped at ±5%). Rows follow the last day’s rank, so a row shows how the sector’s rank moved. Changes are the sector changes on Sina’s sector page, not TSP’s simple average of members. Past days exist only if this machine archived them (the service stores one after 15:05 each trading day); missing days stay empty and read “Not archived”, never filled in."
+
+#: src/analysis/sector-tools.ts
+msgid "照 tick-stock-panel 的龙头算法：龙头分 = 动能 35% + 换手 22% + 成交 18% + 市值 15% + 量比 7% + 连板 3%，每项先压到 0–100（动能 =（涨幅 + 2%）÷ 12%，换手、成交、市值取对数，量比 =（量比 − 1）÷ 4，连板 ÷ 5 板）。强度看均涨、上涨占比、强势只数、成交额与主龙头，风险看均跌与弱势只数。成分与行情是新浪的，量比取全市场快照，连板取涨停梯队；缺量比的按 1 算。"
+msgstr "After the tick-stock-panel leader algorithm: leader score = momentum 35% + turnover 22% + value traded 18% + market cap 15% + volume ratio 7% + boards 3%, each scaled to 0–100 first (momentum = (change + 2%) ÷ 12%; turnover, value and cap on a log scale; volume ratio = (ratio − 1) ÷ 4; boards ÷ 5). Strength looks at average change, up share, strong stocks, value traded and the leader; risk at average decline and weak stocks. Members and quotes are Sina’s, volume ratio comes from the market snapshot and boards from the limit-up ladder; a missing volume ratio counts as 1."
 
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
@@ -14062,6 +14273,7 @@ msgstr "S"
 msgid "科创 50"
 msgstr "STAR 50"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "STAR Market"
@@ -15051,6 +15263,7 @@ msgstr "Saving failed; this change did not take effect ({error})"
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "行业"
 msgstr "Industry"
 
@@ -15153,9 +15366,17 @@ msgstr "Market data channel connecting"
 msgid "service.alpaca.envMismatch"
 msgstr ""
 
+#: src/analysis/sector-tools.ts
+msgid "行按最后一天的排名排"
+msgstr "Rows are ordered by the ranking on the last day"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "行操作"
 msgstr "Row actions"
+
+#: src/analysis/sector-tools.ts
+msgid "行数"
+msgstr "Number of rows"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "行菜单"
@@ -15872,6 +16093,10 @@ msgstr ""
 msgid "资金与龙虎榜"
 msgstr "Fund flow and dragon-tiger list"
 
+#: src/analysis/sector-tools.ts
+msgid "资金最活跃"
+msgstr "Most active money"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
 msgid "资金流向"
@@ -15955,10 +16180,27 @@ msgstr "Limit down"
 msgid "跌停家数"
 msgstr "Limit-downs"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-down-ladder.title"
+msgstr "Limit-down ladder"
+
+#: src/analysis/ashare-tools.ts
+msgid "跌停梯队"
+msgstr "Limit-down ladder"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "跌停池"
 msgstr "Limit-down pool"
+
+#: src/analysis/ashare-tools.ts
+msgid "跌停池按连续跌停天数分组（首跌、N 连跌），带封单、开板次数与板块、ST 筛"
+msgstr "Limit-down pool grouped by consecutive limit-down days, with seal orders, times opened and board / ST filters"
+
+#: src/analysis/sector-tools.ts
+msgid "跌幅"
+msgstr "Decline"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -16101,6 +16343,14 @@ msgstr "Older half"
 #: src/analysis/tools.ts
 msgid "较晚一半"
 msgstr "Newer half"
+
+#: src/analysis/sector-tools.ts
+msgid "辅龙 1"
+msgstr "Runner-up 1"
+
+#: src/analysis/sector-tools.ts
+msgid "辅龙 2"
+msgstr "Runner-up 2"
 
 #: src/analysis/tables.ts
 msgid "输入不是表：一列里既有对象又有别的值"
@@ -16408,6 +16658,10 @@ msgstr "No limit-ups on this day"
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "No auction data for this day"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天没有跌停"
+msgstr "No limit-downs this day"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -17117,6 +17371,7 @@ msgstr "A connection needs a name"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "连板"
 msgstr "Streak"
 
@@ -17150,6 +17405,10 @@ msgstr "Board ladder"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "Limit-up ladder, hot themes, limit-up pool and resealed stocks, and a limit-up time stream with reasons"
+
+#: src/analysis/ashare-tools.ts
+msgid "连跌"
+msgstr "days down"
 
 #: src/analysis/ashare-tools.ts
 msgid "连跌停"
@@ -17502,6 +17761,7 @@ msgid "panel.group.quant.title"
 msgstr "Quant"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "量比"
 msgstr "Volume ratio"
 
@@ -17684,6 +17944,10 @@ msgstr "Forecast"
 msgid "领涨"
 msgstr "leads"
 
+#: src/analysis/sector-tools.ts
+msgid "领涨主线"
+msgstr "Leading"
+
 #: src/connections/alice-sim.ts
 msgid "领涨价"
 msgstr "Top gainer price"
@@ -17698,6 +17962,7 @@ msgstr "Top gainer is "
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "领涨股"
 msgstr "Leader"
 
@@ -17705,6 +17970,20 @@ msgstr "Leader"
 #: src/analysis/history-tools.ts
 msgid "领涨股涨跌幅"
 msgstr "Leader change"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
+msgid "领涨领跌"
+msgstr "Leaders and laggards"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-pulse.title"
+msgstr "Leaders and laggards"
+
+#: src/analysis/sector-tools.ts
+msgid "领跌方向"
+msgstr "Lagging"
 
 #: src/analysis/ashare-tools.ts
 msgid "题材"
@@ -17729,6 +18008,10 @@ msgstr "Theme cards"
 #: src/analysis/board.ts
 msgid "题材异动"
 msgstr "Theme moves"
+
+#: src/analysis/ashare-tools.ts
+msgid "题材或行业"
+msgstr "Theme or industry"
 
 #: src/analysis/board.ts
 msgid "题材星图"
@@ -17792,6 +18075,10 @@ msgstr "Blocked by risk control: {message}"
 msgid "execution.engine.state.riskPaused"
 msgstr "paused by risk control"
 
+#: src/analysis/sector-tools.ts
+msgid "风险"
+msgstr "Risk"
+
 #: src/analysis/tools.ts
 msgid "风险比例"
 msgstr "Risk %"
@@ -17834,6 +18121,10 @@ msgstr "Soaring"
 msgid "首封"
 msgstr "First seal"
 
+#: src/analysis/ashare-tools.ts
+msgid "首板"
+msgstr "1st board"
+
 #: src/time/zone.ts
 msgid "香港"
 msgstr "Hong Kong"
@@ -17872,6 +18163,10 @@ msgstr "Default names for workspaces, connections and the like, shown in the int
 #: src/analysis/ashare-tools.ts
 msgid "龙头"
 msgstr "Leader"
+
+#: src/analysis/sector-tools.ts
+msgid "龙头分"
+msgstr "Leader score"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts

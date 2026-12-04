@@ -58,6 +58,15 @@ export function PlotView({
         </span>
       </figure>
     )
+  // 数据到了、每张表都是空的（筛选筛空了、这一天没有）：写一句，不画一块只有底色的空图（#2646 走查：梯队总览点「科创板」后剩一块灰框）。
+  if (Object.values(shown.tables).every((rows) => rows.length === 0))
+    return (
+      <figure className="kc-an-chart">
+        <span className="kc-an-chart-empty kc-an-plot-empty" role="img" aria-label={label}>
+          {t`没有可画的数据`}
+        </span>
+      </figure>
+    )
   return <PlotChoice spec={spec} tables={shown.tables} params={params} label={label || t`图表`} />
 }
 
@@ -167,7 +176,14 @@ function PlotCanvas({
 
   return (
     <figure className="kc-an-chart">
-      <div ref={host} className="kc-an-plot" role="img" aria-label={label} />
+      {/* 规格写了数字高度的，占位就按它（加上下边距），不按 CSS 的 240px 留白：小的总览条（如梯队总览，#2645）不在格子里空出一大块。 */}
+      <div
+        ref={host}
+        className="kc-an-plot"
+        role="img"
+        aria-label={label}
+        style={typeof spec.height === 'number' ? { minHeight: spec.height } : undefined}
+      />
       {error && <span className="kc-an-chart-empty kc-an-plot-error">{error}</span>}
     </figure>
   )

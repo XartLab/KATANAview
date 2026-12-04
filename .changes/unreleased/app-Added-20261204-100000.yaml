@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share sector analysis and a fuller limit-up ladder.** A new Sector analysis board template shows a sector rotation heat grid (each sector's daily rank over the last 7 to 30 trading days, colored by that day's change), the leading and lagging sectors, and a Sector leaders view that scores a sector's strength and ranks its members by a six-factor leader score with every factor shown. The limit-up ladder can now be filtered by board (main, ChiNext, STAR, Beijing) and ST, shows an overview of how many stocks sealed at each tier, marks one-price limit-ups sealed in the opening auction, lets you count broken and missed stocks only from a chosen tier, and lists today's limit-ups by theme or industry so you can narrow the ladder to one. A Limit-down ladder groups limit-down stocks by consecutive days."
+time: 2026-12-04T10:00:00Z

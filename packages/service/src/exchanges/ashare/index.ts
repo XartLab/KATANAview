@@ -78,6 +78,8 @@ import {
   type Matrix,
 } from './day-bars-calc.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import { createSectors, sectorSpecs } from './sectors.ts'
+import { CN_BOARD_LEADERS, CN_BOARD_ROTATION } from '@katanaview/market/wire/cn/sectors'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
@@ -233,6 +235,7 @@ export function ashareInfo(): SourceInfo {
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
+        sectorSpecs(),
       ),
   }
 }
@@ -522,6 +525,15 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     limitUpSymbols: async () =>
       new Set((await pools.query('cn.limitUp', undefined)).rows.map((row) => String(row.symbol))),
   })
+  // 板块分析（#2645）：轮动矩阵读新浪板块的当天行情与日序列存档，龙头读成分加快照的量比与梯队的连板。
+  const sectors = createSectors({
+    fundFlow: (type) => flows.fundFlow(type),
+    members: (board) => members.members(board),
+    snapshot: () => datasets.query('cn.snapshot', {}),
+    ladder: (date) => pools.derived('cn.ladder', date),
+    series: options.daySeries,
+    now: options.now,
+  })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   // 历史日线（不复权）过完就不变，走块缓存，翻回去看同一段不再问上游（#462「缓存」）。只缓存日线：
@@ -660,6 +672,16 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => members.members(parsed.data.board))
+    }
+    if (dataset === CN_BOARD_ROTATION.id) {
+      const parsed = CN_BOARD_ROTATION.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => sectors.rotation(parsed.data.type, parsed.data.days, parsed.data.date))
+    }
+    if (dataset === CN_BOARD_LEADERS.id) {
+      const parsed = CN_BOARD_LEADERS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => sectors.leaders(parsed.data.board, parsed.data.date))
     }
     if (dataset === CN_SENTIMENT_HISTORY.id) {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)

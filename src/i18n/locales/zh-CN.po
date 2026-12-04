@@ -2862,6 +2862,16 @@ msgstr "KATANA 内置分析工具 · 公告里的监管 / 异常波动、停牌�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-pulse.reference"
+msgstr "KATANA 内置分析工具 · 最强主线、最大风险与领涨、领跌各前 8 个板块（照 tick-stock-panel 概念分析）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-rotation.reference"
+msgstr "KATANA 内置分析工具 · 最近几个交易日新浪板块的涨跌幅排名热力格（照 tick-stock-panel 涨幅 RPS 轮动，往日数据来自本机存档）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.reference"
 msgstr "KATANA 内置分析工具 · 四个指数的分时与两市成交今昨对比（照复盘吧分时，数据来自腾讯分时）"
 
@@ -2919,6 +2929,11 @@ msgstr "KATANA 内置分析工具 · 按连板数分组的涨停股（功能参�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.reference"
 msgstr "KATANA 内置分析工具 · 新浪的行业与概念板块涨跌与资金净流入，点一行联动板块成分（数据来自新浪财经）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-leaders.reference"
+msgstr "KATANA 内置分析工具 · 板块强度、主龙头与辅龙，成分按 6 因子龙头分排并拆开（照 tick-stock-panel 龙头算法，数据来自新浪财经）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3034,6 +3049,11 @@ msgstr "KATANA 内置分析工具 · 行业与概念板块的资金净流入排�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sector-map.reference"
 msgstr "KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘云图）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-down-ladder.reference"
+msgstr "KATANA 内置分析工具 · 跌停池按连续跌停天数分组，首跌、N 连跌（照 tick-stock-panel 跌停梯队）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3982,6 +4002,7 @@ msgstr "上涨"
 msgid "上涨 · 平盘 · 下跌"
 msgstr "上涨 · 平盘 · 下跌"
 
+#: src/analysis/sector-tools.ts
 #: src/analysis/tools.ts
 msgid "上涨占比"
 msgstr "上涨占比"
@@ -4352,6 +4373,10 @@ msgstr "个股资金"
 msgid "个股资金流向"
 msgstr "个股资金流向"
 
+#: src/analysis/sector-tools.ts
+msgid "中位"
+msgstr "中位"
+
 #: src/analysis/premarket-tools.ts
 msgid "中国"
 msgstr "中国"
@@ -4409,6 +4434,7 @@ msgstr "主密钥的长度不对（要 32 字节）"
 msgid "主机"
 msgstr "主机"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "主板"
@@ -4433,6 +4459,10 @@ msgstr "主连是新浪的连续合约（品种代码加 0）。今日涨幅对�
 #: src/shell/settings-pages.ts
 msgid "主题"
 msgstr "主题"
+
+#: src/analysis/sector-tools.ts
+msgid "主龙头"
+msgstr "主龙头"
 
 #: src/shell/AgentRow.tsx
 msgctxt "tooltip"
@@ -4607,6 +4637,10 @@ msgstr "交易所算的已实现盈亏（只对照，不采用）"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.venueByAdapter"
 msgstr "交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上"
+
+#: src/analysis/sector-tools.ts
+msgid "交易日"
+msgstr "交易日"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5224,6 +5258,10 @@ msgstr "允许"
 msgid "先在「新浪板块」里点一个板块"
 msgstr "先在「新浪板块」里点一个板块"
 
+#: src/analysis/sector-tools.ts
+msgid "先在左边点一个板块"
+msgstr "先在左边点一个板块"
+
 #: src/connections/engine.ts
 msgid "先在本机启动引擎，本机服务会自己连上它"
 msgstr "先在本机启动引擎，本机服务会自己连上它"
@@ -5646,6 +5684,18 @@ msgstr "再来新的，最旧的一条先收起；触发记录照旧留着"
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 
+#: src/analysis/sector-tools.ts
+msgid "最后一天没有数据（{LAST}），行按 {RANKED} 的排名排"
+msgstr "最后一天没有数据（{LAST}），行按 {RANKED} 的排名排"
+
+#: src/analysis/sector-tools.ts
+msgid "最后一天领涨的"
+msgstr "最后一天领涨的"
+
+#: src/analysis/sector-tools.ts
+msgid "最后一天领跌的"
+msgstr "最后一天领跌的"
+
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
 msgstr "最后封板"
@@ -5731,6 +5781,18 @@ msgstr "最大回撤"
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "最大笔数"
 
+#: src/analysis/sector-tools.ts
+msgid "最大风险"
+msgstr "最大风险"
+
+#: src/analysis/sector-tools.ts
+msgid "最强主线"
+msgstr "最强主线"
+
+#: src/analysis/ashare-tools.ts
+msgid "最强主线、最大风险、涨跌板块数、资金最活跃，加领涨与领跌各前 8 个板块"
+msgstr "最强主线、最大风险、涨跌板块数、资金最活跃，加领涨与领跌各前 8 个板块"
+
 #: src/analysis/ashare-tools.ts
 msgid "最强题材"
 msgstr "最强题材"
@@ -5768,6 +5830,14 @@ msgstr "最近"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "最近 {n} 次"
 msgstr "最近 {n} 次"
+
+#: src/analysis/sector-tools.ts
+msgid "最近 {value} 日"
+msgstr "最近 {value} 日"
+
+#: src/analysis/ashare-tools.ts
+msgid "最近 7–30 个交易日 × 新浪板块的涨跌幅热力格，格子里是当天排名，看谁在上来、谁在掉"
+msgstr "最近 7–30 个交易日 × 新浪板块的涨跌幅热力格，格子里是当天排名，看谁在上来、谁在掉"
 
 #: src/analysis/ashare-tools.ts
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
@@ -5807,6 +5877,10 @@ msgstr "最高连板"
 msgid "最高连板高于今天的 {0} 板"
 msgstr "最高连板高于今天的 {0} 板"
 
+#: src/analysis/ashare-tools.ts
+msgid "最高连跌"
+msgstr "最高连跌"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
@@ -5832,6 +5906,7 @@ msgstr "净仓位"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "净流入"
 msgstr "净流入"
 
@@ -5859,6 +5934,7 @@ msgstr "出错"
 msgid "出错：{0}"
 msgstr "出错：{0}"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "分布"
@@ -6335,6 +6411,10 @@ msgstr "动作不合法"
 msgid "ledger.fail.badAction"
 msgstr "动作不合法"
 
+#: src/analysis/sector-tools.ts
+msgid "动能"
+msgstr "动能"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "募资额"
 msgstr "募资额"
@@ -6664,6 +6744,10 @@ msgstr "取不到："
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
+
+#: src/analysis/sector-tools.ts
+msgid "取哪头"
+msgstr "取哪头"
 
 #: src/analysis/brief/book.ts
 msgid "取数失败，下次再判：{reason}"
@@ -7103,6 +7187,7 @@ msgstr "名次升降"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/shell/BuiltinCredentials.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "名称"
@@ -7696,6 +7781,10 @@ msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
 #: src/analysis/tools.ts
 msgid "均值"
 msgstr "均值"
+
+#: src/analysis/sector-tools.ts
+msgid "均涨"
+msgstr "均涨"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8292,8 +8381,8 @@ msgid "封板率"
 msgstr "封板率"
 
 #: src/analysis/ashare-tools.ts
-msgid "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
-msgstr "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
+msgid "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。一字 = 09:25 竞价就封住、一直没开板。板块按代码段认（30 开头创业板、68 开头科创板），简称带 ST 的单列。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
+msgstr "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。一字 = 09:25 竞价就封住、一直没开板。板块按代码段认（30 开头创业板、68 开头科创板），简称带 ST 的单列。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
 
 #: src/analysis/history-tools.ts
 msgid "封板率（%）"
@@ -9032,6 +9121,7 @@ msgstr "市价"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "市值"
 msgstr "市值"
 
@@ -9362,6 +9452,10 @@ msgstr "引的是整张表（{0} 行）"
 msgid "弱势"
 msgstr "弱势"
 
+#: src/analysis/sector-tools.ts
+msgid "弱势（≤−5%）"
+msgstr "弱势（≤−5%）"
+
 #: src/analysis/tools.ts
 msgid "弱势低波动"
 msgstr "弱势低波动"
@@ -9379,6 +9473,10 @@ msgstr "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgid "强势"
 msgstr "强势"
 
+#: src/analysis/sector-tools.ts
+msgid "强势（≥5%）"
+msgstr "强势（≥5%）"
+
 #: src/analysis/tools.ts
 msgid "强势低波动"
 msgstr "强势低波动"
@@ -9394,6 +9492,10 @@ msgstr "强平记录"
 #: src/shell/DerivativesWatchNotice.tsx
 msgid "强平记录不全"
 msgstr "强平记录不全"
+
+#: src/analysis/sector-tools.ts
+msgid "强度"
+msgstr "强度"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -9459,6 +9561,10 @@ msgstr "当天上榜的每个席位碰了几只票、买卖与净额，可只看
 #: src/analysis/history-tools.ts
 msgid "当天封板率"
 msgstr "当天封板率"
+
+#: src/analysis/sector-tools.ts
+msgid "当天排名"
+msgstr "当天排名"
 
 #: src/analysis/ashare-tools.ts
 msgid "当天收盘创 100 个交易日新高的票，由本机存的全市场日线算"
@@ -9685,6 +9791,7 @@ msgid "ledger.prov.intents"
 msgstr "意图"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/analysis/sector-tools.ts
 msgid "成交"
 msgstr "成交"
 
@@ -9717,6 +9824,7 @@ msgstr "成交量统计"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/connections/dataset-names.ts
 msgid "成交额"
 msgstr "成交额"
@@ -10155,6 +10263,10 @@ msgstr "按现在的音量"
 msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
 msgstr "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
 
+#: src/analysis/ashare-tools.ts
+msgid "按行业"
+msgstr "按行业"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置"
@@ -10172,9 +10284,17 @@ msgstr "按这个标识预览"
 msgid "按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，没接上的放组尾；带封板率与晋级率"
 msgstr "按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，没接上的放组尾；带封板率与晋级率"
 
+#: src/analysis/ashare-tools.ts
+msgid "按连续跌停的天数分组（1 连跌就是首跌），高的在上。「开板」是盘中撬开过的次数，大于 0 的是撬开过又被砸回跌停的。翘板（跌停后回升收阳）与止跌（昨天跌停今天没跌停）要逐只的日线，这一版没有。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "按连续跌停的天数分组（1 连跌就是首跌），高的在上。「开板」是盘中撬开过的次数，大于 0 的是撬开过又被砸回跌停的。翘板（跌停后回升收阳）与止跌（昨天跌停今天没跌停）要逐只的日线，这一版没有。数据来自东方财富的公开网页接口，不是官方 API。"
+
 #: src/shell/ProviderCards.tsx
 msgid "按配置接"
 msgstr "按配置接"
+
+#: src/analysis/ashare-tools.ts
+msgid "按题材"
+msgstr "按题材"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
@@ -10203,6 +10323,7 @@ msgstr "换品种为 {symbol}"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "换手"
 msgstr "换手"
 
@@ -10233,6 +10354,7 @@ msgstr "排名"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "排序"
 msgstr "排序"
 
@@ -10452,6 +10574,10 @@ msgstr "撤销布局"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.undoLayout.name"
 msgstr "撤销布局"
+
+#: src/analysis/ashare-tools.ts
+msgid "撬开过的"
+msgstr "撬开过的"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/MyStuff.tsx
@@ -11009,6 +11135,10 @@ msgctxt "没有快捷键"
 msgid "无"
 msgstr "无"
 
+#: src/analysis/sector-tools.ts
+msgid "无存档"
+msgstr "无存档"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "无异常"
 msgstr "无异常"
@@ -11208,8 +11338,8 @@ msgid "晋级率"
 msgstr "晋级率"
 
 #: src/analysis/ashare-tools.ts
-msgid "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
-msgstr "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
+msgid "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。一字 = 09:25 竞价就封住、一直没开板。板块按代码段认（30 开头创业板、68 开头科创板），简称带 ST 的单列。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
+msgstr "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。一字 = 09:25 竞价就封住、一直没开板。板块按代码段认（30 开头创业板、68 开头科创板），简称带 ST 的单列。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -11783,6 +11913,7 @@ msgstr "板"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "板块"
@@ -11791,6 +11922,10 @@ msgstr "板块"
 #: src/analysis/board.ts
 msgid "板块与个股的主力资金净流入"
 msgstr "板块与个股的主力资金净流入"
+
+#: src/analysis/board.ts
+msgid "板块分析"
+msgstr "板块分析"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -11817,12 +11952,17 @@ msgstr "板块排行"
 msgid "板块排行、行业与概念云图、板块热度与板块成分"
 msgstr "板块排行、行业与概念云图、板块热度与板块成分"
 
+#: src/analysis/ashare-tools.ts
+msgid "板块排行点一个，右边是它的强度、风险、主龙头与辅龙，成分按 6 因子龙头分排并逐项拆开"
+msgstr "板块排行点一个，右边是它的强度、风险、主龙头与辅龙，成分按 6 因子龙头分排并逐项拆开"
+
 #: src/analysis/board.ts
 msgid "板块涨跌"
 msgstr "板块涨跌"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "板块类型"
 msgstr "板块类型"
 
@@ -11830,6 +11970,38 @@ msgstr "板块类型"
 #: src/connections/dataset-names.ts
 msgid "板块资金流向"
 msgstr "板块资金流向"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "板块轮动"
+msgstr "板块轮动"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-rotation.title"
+msgstr "板块轮动"
+
+#: src/analysis/sector-tools.ts
+msgid "板块轮动：行是板块（按最后一天的排名），列是交易日，格子里是当天排名，颜色是当天涨跌幅"
+msgstr "板块轮动：行是板块（按最后一天的排名），列是交易日，格子里是当天排名，颜色是当天涨跌幅"
+
+#: src/analysis/board.ts
+msgid "板块轮动热力格、领涨与领跌主线、板块强度与 6 因子龙头分（照 tick-stock-panel 概念与行业分析）"
+msgstr "板块轮动热力格、领涨与领跌主线、板块强度与 6 因子龙头分（照 tick-stock-panel 概念与行业分析）"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "板块龙头"
+msgstr "板块龙头"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-leaders.title"
+msgstr "板块龙头"
 
 #: src/analysis/ashare-tools.ts
 msgid "板型"
@@ -11969,6 +12141,10 @@ msgstr "梯队"
 msgid "梯队只能按行业筛，概念板块筛不了"
 msgstr "梯队只能按行业筛，概念板块筛不了"
 
+#: src/analysis/ashare-tools.ts
+msgid "梯队总览：每一档封住的只数"
+msgstr "梯队总览：每一档封住的只数"
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "检查模式"
@@ -11981,6 +12157,7 @@ msgstr "检查这个文件夹时出错了，详情在服务日志里"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "概念"
 msgstr "概念"
 
@@ -12623,6 +12800,10 @@ msgstr "没有可用的保险箱：保存代理的用户名和密码需要桌面
 msgid "没有可用的品种"
 msgstr "没有可用的品种"
 
+#: src/analysis/views/PlotView.tsx
+msgid "没有可画的数据"
+msgstr "没有可画的数据"
+
 #: src/workspace/store.ts
 msgid "没有可重做的"
 msgstr "没有可重做的"
@@ -13139,6 +13320,7 @@ msgstr "流动性统计"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/connections/dataset-names.ts
 msgid "流通市值"
 msgstr "流通市值"
@@ -13189,6 +13371,10 @@ msgstr "涉及股票"
 #: src/analysis/ashare-tools.ts
 msgid "涨 · 平 · 跌"
 msgstr "涨 · 平 · 跌"
+
+#: src/analysis/sector-tools.ts
+msgid "涨 / 跌板块"
+msgstr "涨 / 跌板块"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -13274,6 +13460,10 @@ msgstr "涨停池"
 msgid "panel.analysis-tool.cn-limit-pools.title"
 msgstr "涨停池"
 
+#: src/analysis/sector-tools.ts
+msgid "涨幅"
+msgstr "涨幅"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "涨幅榜"
@@ -13322,9 +13512,14 @@ msgstr "涨跌家数"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/sector-tools.ts
 #: src/connections/dataset-names.ts
 msgid "涨跌幅"
 msgstr "涨跌幅"
+
+#: src/analysis/sector-tools.ts
+msgid "涨跌幅（%）"
+msgstr "涨跌幅（%）"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
@@ -13507,6 +13702,10 @@ msgid "炸板"
 msgstr "炸板"
 
 #: src/analysis/ashare-tools.ts
+msgid "炸板、断板从几板算"
+msgstr "炸板、断板从几板算"
+
+#: src/analysis/ashare-tools.ts
 msgid "炸板回落"
 msgstr "炸板回落"
 
@@ -13589,6 +13788,18 @@ msgstr "热门板块"
 #: src/analysis/ashare-tools.ts
 msgid "热门板块"
 msgstr "热门板块"
+
+#: src/analysis/sector-tools.ts
+msgid "照 tick-stock-panel 概念分析页的领涨主线与领跌方向。板块是新浪的，按今天的涨跌幅排；资金最活跃按净流入（新浪板块清单没有成交额）。点一行，同组的「板块龙头」换到这个板块。"
+msgstr "照 tick-stock-panel 概念分析页的领涨主线与领跌方向。板块是新浪的，按今天的涨跌幅排；资金最活跃按净流入（新浪板块清单没有成交额）。点一行，同组的「板块龙头」换到这个板块。"
+
+#: src/analysis/sector-tools.ts
+msgid "照 tick-stock-panel 的「涨幅 RPS 轮动」：每天把所有板块按当天涨跌幅从高到低排名（格子里的数），颜色是当天涨跌幅（±5% 以外按 ±5% 画）。行按最后一天的排名排，一行看得出这个板块这几天的名次怎么走。涨跌幅是新浪板块页给的板块涨跌幅，不是 TSP 的成分简单平均。往日的数只有本机存过档的日子有（服务每个交易日 15:05 后存一份），没存的那天整列空着、写「无存档」，不补。"
+msgstr "照 tick-stock-panel 的「涨幅 RPS 轮动」：每天把所有板块按当天涨跌幅从高到低排名（格子里的数），颜色是当天涨跌幅（±5% 以外按 ±5% 画）。行按最后一天的排名排，一行看得出这个板块这几天的名次怎么走。涨跌幅是新浪板块页给的板块涨跌幅，不是 TSP 的成分简单平均。往日的数只有本机存过档的日子有（服务每个交易日 15:05 后存一份），没存的那天整列空着、写「无存档」，不补。"
+
+#: src/analysis/sector-tools.ts
+msgid "照 tick-stock-panel 的龙头算法：龙头分 = 动能 35% + 换手 22% + 成交 18% + 市值 15% + 量比 7% + 连板 3%，每项先压到 0–100（动能 =（涨幅 + 2%）÷ 12%，换手、成交、市值取对数，量比 =（量比 − 1）÷ 4，连板 ÷ 5 板）。强度看均涨、上涨占比、强势只数、成交额与主龙头，风险看均跌与弱势只数。成分与行情是新浪的，量比取全市场快照，连板取涨停梯队；缺量比的按 1 算。"
+msgstr "照 tick-stock-panel 的龙头算法：龙头分 = 动能 35% + 换手 22% + 成交 18% + 市值 15% + 量比 7% + 连板 3%，每项先压到 0–100（动能 =（涨幅 + 2%）÷ 12%，换手、成交、市值取对数，量比 =（量比 − 1）÷ 4，连板 ÷ 5 板）。强度看均涨、上涨占比、强势只数、成交额与主龙头，风险看均跌与弱势只数。成分与行情是新浪的，量比取全市场快照，连板取涨停梯队；缺量比的按 1 算。"
 
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
@@ -14062,6 +14273,7 @@ msgstr "科"
 msgid "科创 50"
 msgstr "科创 50"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "科创板"
@@ -15051,6 +15263,7 @@ msgstr "落盘失败，这次改动没有生效（{error}）"
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "行业"
 msgstr "行业"
 
@@ -15153,9 +15366,17 @@ msgstr "行情通道连接中"
 msgid "service.alpaca.envMismatch"
 msgstr "行情验过了，但交易接口不认这对密钥：模拟盘（paper）的密钥要选模拟盘，实盘的选实盘"
 
+#: src/analysis/sector-tools.ts
+msgid "行按最后一天的排名排"
+msgstr "行按最后一天的排名排"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "行操作"
 msgstr "行操作"
+
+#: src/analysis/sector-tools.ts
+msgid "行数"
+msgstr "行数"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "行菜单"
@@ -15872,6 +16093,10 @@ msgstr "资金不够：这张单要 {need} {currency}（含佣金），可用资
 msgid "资金与龙虎榜"
 msgstr "资金与龙虎榜"
 
+#: src/analysis/sector-tools.ts
+msgid "资金最活跃"
+msgstr "资金最活跃"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
 msgid "资金流向"
@@ -15955,10 +16180,27 @@ msgstr "跌停"
 msgid "跌停家数"
 msgstr "跌停家数"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-down-ladder.title"
+msgstr "跌停梯队"
+
+#: src/analysis/ashare-tools.ts
+msgid "跌停梯队"
+msgstr "跌停梯队"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "跌停池"
 msgstr "跌停池"
+
+#: src/analysis/ashare-tools.ts
+msgid "跌停池按连续跌停天数分组（首跌、N 连跌），带封单、开板次数与板块、ST 筛"
+msgstr "跌停池按连续跌停天数分组（首跌、N 连跌），带封单、开板次数与板块、ST 筛"
+
+#: src/analysis/sector-tools.ts
+msgid "跌幅"
+msgstr "跌幅"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -16101,6 +16343,14 @@ msgstr "较早一半"
 #: src/analysis/tools.ts
 msgid "较晚一半"
 msgstr "较晚一半"
+
+#: src/analysis/sector-tools.ts
+msgid "辅龙 1"
+msgstr "辅龙 1"
+
+#: src/analysis/sector-tools.ts
+msgid "辅龙 2"
+msgstr "辅龙 2"
 
 #: src/analysis/tables.ts
 msgid "输入不是表：一列里既有对象又有别的值"
@@ -16408,6 +16658,10 @@ msgstr "这一天没有涨停"
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "这一天没有竞价数据"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天没有跌停"
+msgstr "这一天没有跌停"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -17117,6 +17371,7 @@ msgstr "连接要有名字"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "连板"
 msgstr "连板"
 
@@ -17150,6 +17405,10 @@ msgstr "连板梯队"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
+
+#: src/analysis/ashare-tools.ts
+msgid "连跌"
+msgstr "连跌"
 
 #: src/analysis/ashare-tools.ts
 msgid "连跌停"
@@ -17502,6 +17761,7 @@ msgid "panel.group.quant.title"
 msgstr "量化"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "量比"
 msgstr "量比"
 
@@ -17684,6 +17944,10 @@ msgstr "预期"
 msgid "领涨"
 msgstr "领涨"
 
+#: src/analysis/sector-tools.ts
+msgid "领涨主线"
+msgstr "领涨主线"
+
 #: src/connections/alice-sim.ts
 msgid "领涨价"
 msgstr "领涨价"
@@ -17698,6 +17962,7 @@ msgstr "领涨的是 "
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/sector-tools.ts
 msgid "领涨股"
 msgstr "领涨股"
 
@@ -17705,6 +17970,20 @@ msgstr "领涨股"
 #: src/analysis/history-tools.ts
 msgid "领涨股涨跌幅"
 msgstr "领涨股涨跌幅"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/sector-tools.ts
+msgid "领涨领跌"
+msgstr "领涨领跌"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-board-pulse.title"
+msgstr "领涨领跌"
+
+#: src/analysis/sector-tools.ts
+msgid "领跌方向"
+msgstr "领跌方向"
 
 #: src/analysis/ashare-tools.ts
 msgid "题材"
@@ -17729,6 +18008,10 @@ msgstr "题材卡"
 #: src/analysis/board.ts
 msgid "题材异动"
 msgstr "题材异动"
+
+#: src/analysis/ashare-tools.ts
+msgid "题材或行业"
+msgstr "题材或行业"
 
 #: src/analysis/board.ts
 msgid "题材星图"
@@ -17792,6 +18075,10 @@ msgstr "风控拦下：{message}"
 msgid "execution.engine.state.riskPaused"
 msgstr "风控暂停"
 
+#: src/analysis/sector-tools.ts
+msgid "风险"
+msgstr "风险"
+
 #: src/analysis/tools.ts
 msgid "风险比例"
 msgstr "风险比例"
@@ -17834,6 +18121,10 @@ msgstr "飙升榜"
 msgid "首封"
 msgstr "首封"
 
+#: src/analysis/ashare-tools.ts
+msgid "首板"
+msgstr "首板"
+
 #: src/time/zone.ts
 msgid "香港"
 msgstr "香港"
@@ -17872,6 +18163,10 @@ msgstr "默认的工作区名、连接名等新建时起的名字，按界面语
 #: src/analysis/ashare-tools.ts
 msgid "龙头"
 msgstr "龙头"
+
+#: src/analysis/sector-tools.ts
+msgid "龙头分"
+msgstr "龙头分"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts

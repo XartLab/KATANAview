@@ -82,11 +82,13 @@ test('ashare-tools-ladder', async ({ page }) => {
   await expect(
     page.locator('.kc-an-readout').filter({ hasText: '封板率' }).locator('[data-slot="metric-value"]'),
   ).toHaveText(/^\d+\.\d%$/)
-  // 状态是 KatanaUI 的涨停状态胶囊（#2194），写成界面上的字，不是编号；昨天在这一档今天没涨停的写「没涨停」淡字。
+  // 状态是 KatanaUI 的涨停状态胶囊（#2194），写成界面上的字，不是编号；封住的里开过板又封回的写「回封」、竞价就封住没开过板的写「一字」（#2645）；
+  // 昨天在这一档今天没涨停的写「没涨停」淡字。
   const badges = list.locator('[data-slot="limit-status"]')
+  const sealedStates = ['封板', '回封', '一字']
   const states = await badges.allTextContents()
   expect(states.length).toBeGreaterThan(0)
-  for (const state of states) expect(['封板', '炸板', '跌停']).toContain(state)
+  for (const state of states) expect([...sealedStates, '炸板', '跌停']).toContain(state)
   expect(new Set(states).size).toBeGreaterThan(1)
   await expect(list.locator('.kc-an-cell-muted').filter({ hasText: '没涨停' }).first()).toBeVisible()
   // 板块标（20cm、30cm）是 KatanaUI 的 BoardMark。
@@ -96,14 +98,14 @@ test('ashare-tools-ladder', async ({ page }) => {
       .filter({ hasText: /20cm|30cm/ })
       .first(),
   ).toBeVisible()
-  // 点「封板」：只剩封板的行；再点回到全部。
+  // 点「封板」：只剩封住的行（封板、回封、一字都是封住的）；再点回到全部。
   const rows = list.locator('[data-row]')
   const before = await rows.count()
   const sealed = page.getByRole('button', { name: '封板' })
   await sealed.click()
   await expect(sealed).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(() => rows.count()).toBeLessThan(before)
-  for (const state of await badges.allTextContents()) expect(state).toBe('封板')
+  for (const state of await badges.allTextContents()) expect(sealedStates).toContain(state)
   await sealed.click()
   await expect.poll(() => rows.count()).toBe(before)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
