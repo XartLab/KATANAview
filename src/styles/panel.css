@@ -5332,22 +5332,33 @@ button.kc-object-name:hover {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--ink-300);
 }
-/* 自选行上的缺日 K 标记（W19）：跟旗、铃铛同一排的小字，不占列宽。补齐中是中性色，待配置更淡，待数据用琥珀提醒；不加动效（高频刷新的面）。 */
+/* 自选行上的缺日 K 标记（W19）：跟旗、铃铛同一排的小字，不占列宽；前面一个小点、不加底色，跟板块、ST 这类徽标（有底色）分得开。
+   补齐中是中性色，待数据用琥珀提醒；不加动效（高频刷新的面）。 */
 .kc-wl-daily {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 3px;
   margin-left: 6px;
-  padding: 0 4px;
+  padding: 0;
   border: 0;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.06);
+  background: transparent;
   color: var(--ink-200);
   font: var(--text-micro) var(--font-sans);
   line-height: 14px;
   white-space: nowrap;
   cursor: pointer;
 }
+.kc-wl-daily::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
 .kc-wl-daily:hover:not(:disabled) {
-  color: var(--ink-100);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .kc-wl-daily:disabled {
   cursor: default;
@@ -5357,4 +5368,22 @@ button.kc-object-name:hover {
 }
 .kc-wl-daily.is-data {
   color: var(--signal-amber);
+}
+/* 表下面的日 K 汇总（W19）：一句小字，数字按状态上色，跟行上的标签同色。 */
+.kc-wl-daily-foot > span {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.kc-wl-daily-foot b {
+  font-weight: 500;
+}
+.kc-wl-daily-foot .is-busy {
+  color: var(--ink-200);
+}
+.kc-wl-daily-foot .is-data {
+  color: var(--signal-amber);
+}
+.kc-wl-daily-foot .is-config {
+  color: var(--ink-300);
 }

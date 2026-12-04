@@ -231,8 +231,8 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
               >
                 {showing ? <Led state="on" label={t`显示中`} /> : <span className="kc-tm-dot" />}
                 {list.flag && <Flag className={`kc-flag-icon is-flag-${list.flag}`} aria-hidden="true" />}
-                {list.color && <i className={`kc-list-dot is-flag-${list.color}`} aria-hidden="true" />}
                 <b>{listName}</b>
+                {list.color && <i className={`kc-list-dot is-flag-${list.color}`} aria-hidden="true" />}
                 {list.favorite && <Star className="kc-flag-icon kc-wl-fav" aria-label={t`已收藏`} />}
                 <small>{t`${plural(count, { other: '# 个品种' })}`}</small>
               </button>
@@ -253,6 +253,7 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
                       {
                         type: 'item',
                         label: t`无颜色`,
+                        icon: <i className="kc-list-dot is-none" aria-hidden="true" />,
                         checked: !list.color,
                         onSelect: () => run({ type: 'color', list: list.id, color: null }, t`已去掉颜色`),
                       },

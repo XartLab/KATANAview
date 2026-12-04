@@ -106,6 +106,17 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const filtered = filterActive(filter)
   const hidden = filtered && ctx.settings.rowMode !== 'aggregated' && shown > 0 ? refs.length - shown : 0
   const listName = watchlistName(list)
+  const dailySum = daily.summary(refs)
+  const codes = (items: readonly string[]) => items.map((ref) => parseSymbolRef(ref).code).join(t`、`)
+  const dailyTip = [
+    dailySum.preparing.length ? t`正在按需补近一年的日 K：${codes(dailySum.preparing)}` : '',
+    dailySum.data.length ? t`日 K 缺或没取到（悬停行上的标签看原因，点「重试」再补）：${codes(dailySum.data)}` : '',
+    dailySum.config.length
+      ? t`数据源不在本机服务里（或没装配），补不了日 K，要在「连接」里接一个能给日 K 的源：${codes(dailySum.config)}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
   const clearFilters = () => {
     setText('')
     for (const key of ['assetClass', 'venue', 'product', 'board']) ctx.dispatch({ type: 'set', key, value: 'all' })
@@ -203,6 +214,21 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
           <Button size="sm" onClick={clearFilters}>
             {t`清除筛选`}
           </Button>
+        </p>
+      )}
+      {(dailySum.preparing.length > 0 || dailySum.data.length > 0 || dailySum.config.length > 0) && (
+        <p className="kc-wl-note is-foot kc-wl-daily-foot" role="status">
+          <span title={dailyTip}>
+            {t`日 K：`}
+            {dailySum.preparing.length > 0 && <b className="is-busy">{t`补齐中 ${dailySum.preparing.length}`}</b>}
+            {dailySum.data.length > 0 && <b className="is-data">{t`待数据 ${dailySum.data.length}`}</b>}
+            {dailySum.config.length > 0 && <b className="is-config">{t`待配置 ${dailySum.config.length}`}</b>}
+          </span>
+          {dailySum.data.length > 0 && (
+            <Button size="sm" onClick={() => dailySum.data.forEach((ref) => daily.retry(ref))}>
+              {t({ message: '重试', context: '补日K' })}
+            </Button>
+          )}
         </p>
       )}
       {ctx.instance.group === null && refs.length > 0 && (

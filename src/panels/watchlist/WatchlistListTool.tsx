@@ -86,7 +86,13 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
             type: 'submenu',
             label: t`列表颜色`,
             entries: [
-              { type: 'item', label: t`无颜色`, checked: color === null, onSelect: () => setColor(null) },
+              {
+                type: 'item',
+                label: t`无颜色`,
+                icon: <i className="kc-list-dot is-none" aria-hidden="true" />,
+                checked: color === null,
+                onSelect: () => setColor(null),
+              },
               { type: 'separator' },
               ...FLAG_COLORS.map((item): MenuEntry => ({
                 type: 'item',

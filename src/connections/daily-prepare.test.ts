@@ -94,3 +94,16 @@ describe('补日 K 的前端状态', () => {
     expect(parseDailyReply({ warehouse: 'odd', results: [] })).toBeNull()
   })
 })
+
+describe('换了来源', () => {
+  it('同一只换了数据源（连上了能补的源）重新问一遍', async () => {
+    const { client, calls } = fakeClient((_ref, phase) => (phase === 'check' ? 'unsupported' : 'ready'))
+    const tracker = createDailyTracker(client)
+    tracker.ensure([{ instrument: 'A', source: null }])
+    await settle()
+    tracker.ensure([{ instrument: 'A', source: null }])
+    tracker.ensure([{ instrument: 'A', source: 'ashare' }])
+    await settle()
+    expect(calls.map((call) => call.phase)).toEqual(['check', 'check'])
+  })
+})

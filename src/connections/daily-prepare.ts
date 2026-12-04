@@ -99,6 +99,8 @@ export function createDailyTracker(client: DailyClient): DailyTracker {
   const entries = new Map<string, DailyEntry>()
   /** 这一页里自动补过的：失败了不再自动补，等用户点。 */
   const attempted = new Set<string>()
+  /** 每只上次是按哪个来源问的：换了来源（连上了能补的数据源）要重新问。 */
+  const askedWith = new Map<string, string | null>()
   let store: DailyWarehouse = 'unknown'
   let version = 0
   const listeners = new Set<() => void>()
@@ -109,7 +111,10 @@ export function createDailyTracker(client: DailyClient): DailyTracker {
   const apply = (reply: DailyReply, items: readonly DailyItem[]) => {
     if (!reply) {
       // 没连上服务、服务不是这一版：这几只回到「没问过」，下次 ensure 再问
-      for (const item of items) entries.delete(item.instrument)
+      for (const item of items) {
+        entries.delete(item.instrument)
+        askedWith.delete(item.instrument)
+      }
       return
     }
     store = reply.warehouse
@@ -128,7 +133,10 @@ export function createDailyTracker(client: DailyClient): DailyTracker {
     changed()
   }
   const check = async (items: readonly DailyItem[]) => {
-    for (const item of items) entries.set(item.instrument, { state: 'checking' })
+    for (const item of items) {
+      entries.set(item.instrument, { state: 'checking' })
+      askedWith.set(item.instrument, item.source)
+    }
     for (const part of chunks(items)) apply(await client.check(part), part)
     changed()
     const missing = items.filter(
@@ -140,7 +148,11 @@ export function createDailyTracker(client: DailyClient): DailyTracker {
     get: (ref) => entries.get(ref),
     warehouse: () => store,
     ensure(items) {
-      const fresh = items.filter((item) => !entries.has(item.instrument))
+      const fresh = items.filter(
+        (item) =>
+          !entries.has(item.instrument) ||
+          (askedWith.get(item.instrument) !== item.source && entries.get(item.instrument)?.state !== 'preparing'),
+      )
       if (fresh.length) void check(fresh)
     },
     retry(item) {
