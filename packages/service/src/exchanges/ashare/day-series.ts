@@ -12,6 +12,8 @@
 // - 失败：记在 failures.json（哪天、哪张、原因、试了几次），30 分钟后再试（同 daily.ts 的 RETRY_MS），到那天过完还没取到就留着这条记录并写日志，
 //   读那天时把原因写进「没有存档」里。上游不会回头给往日的数，所以补取只在当天里。
 // - 读：按日期取往日的，有存档就原样给，没有抛「这一天没有存档」（不拿别的日子顶，不给空表）；今天和更晚的、不写日期的照旧问上游。
+// - 分时（cn.intraday，#2661）：上游自己留最近 5 个交易日，所以往日的先读存档，没有再问上游（问到了顺手存下）；两边都没有才写原因。
+//   存的是看板那一包（不写品种）和九只主要指数各一份（datasets.ts 的 INDICES），别的品种不存。
 
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -19,6 +21,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
 import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
+import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetTable } from '@katanaview/market/wire/dataset'
@@ -27,7 +30,9 @@ import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { settledAt } from './archive.ts'
+import { INDICES } from './datasets.ts'
 import { beijingDate } from './periods.ts'
+import { refOf } from './symbols.ts'
 
 const MINUTE = 60_000
 /** 失败后再试的间隔：同 daily.ts 的 RETRY_MS（#447）。 */
@@ -49,7 +54,18 @@ export const SERIES: readonly SeriesSpec[] = [
   { key: 'cn.fundFlow.concept', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'concept' }) },
   { key: 'cn.fundFlow.industry', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'industry' }) },
   { key: 'cn.snapshot', dataset: CN_SNAPSHOT.id, params: () => ({}) },
+  // 分时（#2661）：看板那一包加九只主要指数，各一个文件。
+  { key: CN_INTRADAY.id, dataset: CN_INTRADAY.id, params: (date) => ({ date }) },
+  ...INDICES.map((symbol) => ({
+    key: `${CN_INTRADAY.id}.${refOf(symbol)}`,
+    dataset: CN_INTRADAY.id,
+    params: (date: string) => ({ symbol: refOf(symbol), date }),
+  })),
 ]
+
+const INDEX_REFS: ReadonlySet<string> = new Set(INDICES.map(refOf))
+/** 上游自己留几天的数据集（#2661）：往日的先读存档，没有再问上游，不直接说没有。 */
+const UPSTREAM_KEEPS: ReadonlySet<string> = new Set([CN_INTRADAY.id])
 
 /** 一次取数（数据集加参数）对应存档里的哪一张；不是这几张返回 null。 */
 export function seriesKeyOf(dataset: string, params: Record<string, unknown>): string | null {
@@ -59,6 +75,11 @@ export function seriesKeyOf(dataset: string, params: Record<string, unknown>): s
     return type === 'concept' || type === 'industry' ? `${dataset}.${type}` : null
   }
   if (dataset === CN_SNAPSHOT.id) return 'cn.snapshot'
+  if (dataset === CN_INTRADAY.id) {
+    const symbol = params.symbol
+    if (symbol === undefined) return CN_INTRADAY.id
+    return typeof symbol === 'string' && INDEX_REFS.has(symbol) ? `${CN_INTRADAY.id}.${symbol}` : null
+  }
   return null
 }
 
@@ -293,12 +314,15 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
       void run()
       clock.every(MINUTE, run)
 
-      async function missing(date: string, key: string): Promise<never> {
+      async function missing(date: string, key: string, upstream?: string): Promise<never> {
         const failure = (await store.failures()).find((item) => item.date === date && item.key === key)
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
         const tried = failure && failure.attempts > 0 ? `那天试了 ${failure.attempts} 次都没取到：` : '原因：'
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
         const why = failure ? `；${tried}${failure.reason}` : ''
+        // 上游自己留几天的（分时）：写上游为什么也没有（如「只给最近 5 个交易日」），不说「上游只给当天的」。
+        if (upstream !== undefined)
+          throw new NoSeriesError('source_unsupported', `${date} 没有存档，上游也取不到：${upstream}${why}`)
         throw new NoSeriesError(
           'source_unsupported',
           `${date} 这一天没有存档（上游只给当天的，没存下的补不回来）${why}`,
@@ -315,6 +339,21 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
           if (requested !== undefined && requested < today) {
             if (!isTradingDay(requested, 'cn')) throw new NoSeriesError('non_trading_day', `${requested} 不是交易日`)
             const entry = await store.get(requested, key)
+            if (!entry && UPSTREAM_KEEPS.has(dataset)) {
+              let table: DatasetTable
+              try {
+                table = await query(dataset, params, signal)
+              } catch (error) {
+                return missing(requested, key, messageOf(error))
+              }
+              // 往日的整天，上游给到了：顺手存下，过了上游留的那几天也还能看。
+              if (describesDay(table, requested))
+                await store
+                  .put(requested, key, { fetchedAt: clock.now(), table })
+                  .then(() => store.clearFailure(requested, key))
+                  .catch((error: unknown) => log?.(`A 股日序列存档 ${requested}/${key} 写不进去`, error))
+              return table
+            }
             if (!entry) return missing(requested, key)
             const venue = dataset === CN_SNAPSHOT.id ? params.venue : undefined
             return typeof venue === 'string'
@@ -323,7 +362,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
           }
           // 今天、更晚的、不写日期的：问上游。涨跌分布的上游认日期；别的三张的数据集定义里有 date，但上游只给当天，不往下传。
           const live =
-            dataset === CN_BREADTH.id
+            dataset === CN_BREADTH.id || UPSTREAM_KEEPS.has(dataset)
               ? params
               : Object.fromEntries(Object.entries(params).filter(([name]) => name !== 'date'))
           const table = await query(dataset, live, signal)

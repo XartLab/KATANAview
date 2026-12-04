@@ -33,7 +33,7 @@ import {
 } from '@katanaview/market/wire/cn/dragon-tiger'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
 import { CN_HOT_STOCKS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
-import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
+import { CN_DAILY_BARS, CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import {
   CN_ANNOUNCEMENTS,
@@ -110,6 +110,7 @@ import {
   type PoolId,
 } from './pools.ts'
 import { createIntraday, intradaySpec } from './intraday.ts'
+import { createDailyBars, dailyBarsSpec } from './daily-bars.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createQuotes } from './quotes.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
@@ -233,6 +234,8 @@ export function ashareInfo(): SourceInfo {
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
+        // 日 K（#2661）
+        dailyBarsSpec(),
       ),
   }
 }
@@ -354,6 +357,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const quotes = createQuotes({ tencent, now: options.now, log: options.log })
   const datasets = createDatasets({ tencent, latestPackage: packages.latest, now: options.now })
   const intraday = createIntraday({ tencent, now: options.now })
+  const dailyBars = createDailyBars({ bars, now: options.now })
   // 新浪限频很严：串行、至少隔 5 秒（sina.ts）；复权因子与资金流向共用这一个口。
   const sinaProvider = createProvider({
     ...common,
@@ -580,7 +584,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_INTRADAY.id) {
       const parsed = CN_INTRADAY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => intraday.query(parsed.data.symbol))
+      return withReason(() => intraday.query(parsed.data.symbol, parsed.data.date))
+    }
+    if (dataset === CN_DAILY_BARS.id) {
+      const parsed = CN_DAILY_BARS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => dailyBars.query(parsed.data))
     }
     if (dataset === CN_OVERSEAS.id || dataset === CN_GLOBAL_INDICES.id || dataset === CN_FUTURES.id) {
       const definition = [CN_OVERSEAS, CN_GLOBAL_INDICES, CN_FUTURES].find((item) => item.id === dataset)!

@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 日 K cn.dailyBars（#2661，标准定义在 market wire/cn/intraday.ts）：指数页的日 K 要按起止日期取一个品种的日线、带每天的涨跌幅。
+// 不另找上游：走同一个连接的 K 线（bars.ts：沪深腾讯、失败用东方财富补，北交所东方财富），所以跟图表面板的日线是同一份数。
+// 区间第一根的涨跌幅要它前一天的收盘：多往前取一段（20 个自然日，长假也够一个交易日），算完再截掉。
+// 表按参数缓存（盘中 60 秒、盘后 10 分钟，同分时）。
+
+import type { BarsRequest } from '@katanaview/market/datafeed'
+import {
+  CN_DAILY_BARS,
+  CN_DAILY_DEFAULT_BARS,
+  CN_DAILY_MAX_BARS,
+  type CnDailyBarsParams,
+} from '@katanaview/market/wire/cn/intraday'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { UpstreamError } from '../http.ts'
+import { beijingDate, dayTime, isoDate, marketHours } from './periods.ts'
+import { createTableCache } from './table-cache.ts'
+import type { AshareBars } from './bars.ts'
+
+const DAY = 86_400_000
+/** 日线的收盘：北京时间 15:00 = 那天 UTC 0 点之后 7 小时。 */
+const CLOSE = 7 * 3_600_000
+const LIVE_TTL = 60_000
+const IDLE_TTL = 600_000
+/** 往前多取的自然日：春节最长休 9 天左右，20 天里一定有一个交易日。 */
+const LEAD_DAYS = 20
+
+export const dailyBarsSpec = (): DatasetSpec =>
+  describeDataset(CN_DAILY_BARS, {
+    refresh: { kind: 'interval', seconds: 60 },
+    origin: {
+      provider: 'tencent',
+      official: false,
+      note: 'Tencent daily K lines (Eastmoney as fallback), unadjusted; public web data, not an official API',
+    },
+  })
+
+const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits
+
+/** K 线 → 标准行：从早到晚，每根的涨跌幅对前一根的收盘；from 之前的那几根只用来算，不出表。 */
+export function dailyRows(
+  symbol: string,
+  bars: readonly { time: number; open: number; high: number; low: number; close: number; volume: number }[],
+  from: string | undefined,
+  limit: number,
+): DatasetRow[] {
+  const sorted = bars.toSorted((a, b) => a.time - b.time)
+  const rows = sorted.map((bar, index) => {
+    const before = sorted[index - 1]
+    return {
+      symbol,
+      date: isoDate(bar.time),
+      time: bar.time,
+      open: bar.open,
+      high: bar.high,
+      low: bar.low,
+      close: bar.close,
+      changePercent: before && before.close > 0 ? round((bar.close / before.close - 1) * 100, 4) : null,
+      volume: bar.volume,
+    }
+  })
+  const kept = from === undefined ? rows : rows.filter((row) => row.date >= from)
+  return kept.slice(-limit)
+}
+
+export function createDailyBars(options: { bars: Pick<AshareBars, 'getBars'>; now?: () => number }) {
+  const now = options.now ?? Date.now
+  const cache = createTableCache(now)
+
+  async function load({ symbol, start, end }: CnDailyBarsParams): Promise<DatasetTable> {
+    if (start !== undefined && end !== undefined && start > end)
+      throw new UpstreamError(`起点 ${start} 晚于终点 ${end}`)
+    const last = end ?? beijingDate(now())
+    const request: BarsRequest = {
+      symbol,
+      interval: 'D',
+      end: dayTime(last),
+      signal: new AbortController().signal,
+      ...(start === undefined
+        ? { limit: CN_DAILY_DEFAULT_BARS + 1 }
+        : { start: dayTime(start) - LEAD_DAYS * DAY, limit: CN_DAILY_MAX_BARS + LEAD_DAYS }),
+    }
+    const bars = await options.bars.getBars(request)
+    const rows = dailyRows(symbol, bars, start, start === undefined ? CN_DAILY_DEFAULT_BARS : CN_DAILY_MAX_BARS)
+    if (rows.length === 0)
+      throw new UpstreamError(
+        start === undefined ? `${symbol} 到 ${last} 没有日 K` : `${symbol} 在 ${start} 到 ${last} 之间没有日 K`,
+      )
+    const latest = rows.at(-1)!.time as number
+    return {
+      dataset: CN_DAILY_BARS.id,
+      asOf: Math.min(latest + CLOSE, now()),
+      availableAt: now(),
+      source: { provider: 'tencent', fallback: false },
+      rows,
+    }
+  }
+
+  return {
+    /** 一个品种在区间里的日 K；参数已由调用方核对过。 */
+    query(params: CnDailyBarsParams): Promise<DatasetTable> {
+      const key = `${params.symbol}@${params.start ?? ''}..${params.end ?? ''}`
+      return cache(key, marketHours(now()) ? LIVE_TTL : IDLE_TTL, () => load(params))
+    },
+  }
+}

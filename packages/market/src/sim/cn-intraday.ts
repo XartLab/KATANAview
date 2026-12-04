@@ -3,7 +3,8 @@ import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
 import { SIM_INDICES, simCnIndexRows } from './cn-snapshot'
 import { simTradeDate } from './cn-pools'
-import { CN_INTRADAY } from '../wire/cn/intraday'
+import { isTradingDay, previousTradingDay } from '../rules'
+import { CN_DAILY_BARS, CN_DAILY_DEFAULT_BARS, CN_DAILY_MAX_BARS, CN_INTRADAY } from '../wire/cn/intraday'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
@@ -14,20 +15,26 @@ import { WireError } from '../wire/protocol'
 // 在盘中只给到「现在」那一分钟，收盘后给全天。
 // 跟别的模拟数据对得上：指数的收盘涨跌幅就是 cn.indices 那一天的涨跌幅（simCnIndexRows；今天开盘前问的是上一个交易日，cn.indices 那时给的还是今天的算法值，两边对不上，盘后才对得上），上证加深证综指的累计成交额收盘时是 1.1 万亿，
 // 同涨跌分布里的两市成交额（cn-boards.ts）。昨天同一时刻的累计成交额 = 今天的乘一个按日变的比例（0.85 到 1.03），看得出放量还是缩量。
+// 按日取（#2661）：照真实源（腾讯一次给最近 5 个交易日）只给最近 SIM_INTRADAY_DAYS 个交易日，更早的抛「不在里面」，拿它在开发时看空态。
+// 日 K（cn.dailyBars，#2661）也在这里：模拟指数每天的开高低收就是那天分时的开、最高、最低、收（基准都是昨收 = 指数的基准点位），
+// 所以日 K 某天的收盘涨跌幅、分时最后一点、cn.indices 那天的涨跌幅三处对得上。
 
 const DAY = 86_400_000
 const MINUTE = 60_000
 const BEIJING = 8 * 3_600_000
 const PROVIDER = 'sim'
 
+const ORIGIN = { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' }
+
 export const simCnIntradaySpecs = (): DatasetSpec[] => [
-  describeDataset(CN_INTRADAY, {
-    refresh: { kind: 'interval', seconds: 60 },
-    origin: { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' },
-  }),
+  describeDataset(CN_INTRADAY, { refresh: { kind: 'interval', seconds: 60 }, origin: ORIGIN }),
+  describeDataset(CN_DAILY_BARS, { refresh: { kind: 'interval', seconds: 60 }, origin: ORIGIN }),
 ]
 
-export const isSimCnIntraday = (dataset: string): boolean => dataset === CN_INTRADAY.id
+export const isSimCnIntraday = (dataset: string): boolean => dataset === CN_INTRADAY.id || dataset === CN_DAILY_BARS.id
+
+/** 按日取分时时给最近几个交易日：同腾讯分时接口（服务 ashare/tencent.ts 的 parseDays，一次 5 天）。 */
+export const SIM_INTRADAY_DAYS = 5
 
 /** 深证综指：cn.indices 里没有它，分时只拿它跟上证加出两市成交额。收盘累计成交额 1 万亿，加上证的 1000 亿正好是 1.1 万亿。 */
 const SZ_COMPOSITE = { symbol: '399106.XSHE', name: 'SZSE Composite', base: 2300, amount: 1e12 }
@@ -92,23 +99,44 @@ function rowsOf(series: Series, date: string, now: number): DatasetRow[] {
   const last = minutes.length - 1
   const ratio = 0.85 + (dayIndex(date) % 7) * 0.03
   const rows: DatasetRow[] = []
+  let previous = 0
+  let weighted = 0
+  let traded = 0
   minutes.forEach((time, index) => {
     if (time > now) return
     const progress = index / last
     const change = changeAt(series, progress)
     const cum = series.amount === null ? null : Math.round(series.amount * progress ** 1.1)
+    const price = round(series.base * (1 + change / 100), 2)
+    // 第一点（09:30 开盘那一点）给全天的 0.8%，当集合竞价的量；不然它是 0，开盘那根柱是空的。
+    const amount = cum === null ? null : index === 0 ? Math.round((series.amount ?? 0) * 0.008) : cum - previous
+    if (cum !== null) previous = cum
+    if (amount !== null && amount > 0) {
+      weighted += price * amount
+      traded += amount
+    }
     rows.push({
       symbol: series.symbol,
       name: series.name,
       time,
       clock: hhmm(time),
-      price: round(series.base * (1 + change / 100), 2),
+      price,
       changePercent: round(change, 4),
       cumAmount: cum,
       prevCumAmount: cum === null ? null : Math.round(cum * ratio),
+      prevClose: series.base,
+      amount,
+      avgPrice: traded > 0 ? round(weighted / traded, 2) : null,
     })
   })
   return rows
+}
+
+/** 最近 count 个交易日（新的在前），从 date 往回数（含 date）。 */
+function recentDays(date: string, count: number): string[] {
+  const days = [date]
+  while (days.length < count) days.push(previousTradingDay(days.at(-1)!, 'cn'))
+  return days
 }
 
 /** 取模拟分时；参数不对抛 invalid_request，品种不是模拟的指数或 A 股抛 not_found。 */
@@ -118,11 +146,19 @@ export async function querySimCnIntraday(
   params: Record<string, unknown>,
 ): Promise<DatasetTable> {
   if (!isSimCnIntraday(dataset)) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
-  const parsed = CN_INTRADAY.params.safeParse(params)
+  const parsed = (dataset === CN_DAILY_BARS.id ? CN_DAILY_BARS : CN_INTRADAY).params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const now = clock.now()
-  const date = simTradeDate(now, undefined)
-  const requested = (parsed.data as { symbol?: string }).symbol
+  if (dataset === CN_DAILY_BARS.id) return simDailyBars(now, parsed.data as Record<string, unknown>)
+  const latest = simTradeDate(now, undefined)
+  const { symbol: requested, date: wanted } = parsed.data as { symbol?: string; date?: string }
+  const date = wanted === undefined ? latest : simTradeDate(now, wanted)
+  const window = recentDays(latest, SIM_INTRADAY_DAYS)
+  if (!window.includes(date))
+    throw new WireError(
+      'source_error',
+      `模拟分时只给最近 ${SIM_INTRADAY_DAYS} 个交易日（${window.at(-1)} 到 ${window[0]}），${date} 不在里面`,
+    )
   const symbols = requested === undefined ? DEFAULT_SYMBOLS : [requested]
   const rows = symbols.flatMap((symbol) => {
     const series = seriesOf(symbol, date)
@@ -131,4 +167,44 @@ export async function querySimCnIntraday(
   })
   const asOf = Math.min(now, sessionMinutes(date).at(-1)!)
   return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows }
+}
+
+/**
+ * 模拟日 K（#2661）：只给模拟指数（SIM_INDICES）。每天一根：开高低收取那天分时的开、最高、最低、收；量是那天的成交额按点位折成的股数
+ * （只为柱有高低，不是真的成交量）。区间同真实源：不写起点是最近 CN_DAILY_DEFAULT_BARS 根，最多 CN_DAILY_MAX_BARS 根；今天开盘后才有今天那根。
+ */
+function simDailyBars(now: number, params: Record<string, unknown>): DatasetTable {
+  const { symbol, start, end } = params as { symbol: string; start?: string; end?: string }
+  if (!SIM_INDICES.some((item) => item.symbol === symbol))
+    throw new WireError('not_found', `模拟行情只有模拟指数的日 K，没有 ${symbol}`)
+  const latest = simTradeDate(now, undefined)
+  const last = end === undefined || end > latest ? latest : end
+  const limit = start === undefined ? CN_DAILY_DEFAULT_BARS : CN_DAILY_MAX_BARS
+  const days: string[] = []
+  // 从 last 往回数到起点（或够 limit 根）；last 不是交易日时从它之前最近的交易日数起。
+  let day = isTradingDay(last, 'cn') ? last : previousTradingDay(last, 'cn')
+  while (days.length < limit && (start === undefined || day >= start)) {
+    days.push(day)
+    day = previousTradingDay(day, 'cn')
+  }
+  const rows = [...days].reverse().map((date) => {
+    const series = seriesOf(symbol, date)!
+    const points = rowsOf(series, date, date === latest ? now : Number.POSITIVE_INFINITY)
+    const prices = points.map((point) => point.price as number)
+    const amount = points.at(-1)?.cumAmount as number | null
+    return {
+      symbol,
+      date,
+      time: Date.parse(`${date}T00:00:00Z`),
+      open: prices[0]!,
+      high: Math.max(...prices),
+      low: Math.min(...prices),
+      close: prices.at(-1)!,
+      changePercent: points.at(-1)!.changePercent as number,
+      volume: amount === null ? 0 : Math.round(amount / series.base),
+    }
+  })
+  if (rows.length === 0) throw new WireError('source_error', `${symbol} 在 ${start ?? ''} 到 ${last} 之间没有日 K`)
+  const asOf = Math.min(now, Date.parse(`${rows.at(-1)!.date}T07:00:00Z`))
+  return { dataset: CN_DAILY_BARS.id, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows }
 }
