@@ -1926,11 +1926,12 @@ const SYMBOL = { '@path': '/symbol' }
 const cnIndexDaily = (): AnalysisDefinition => ({
   title: t`日 K`,
   components: [
-    { id: 'root', component: 'Column', gap: 'tight', children: ['range', 'chart', 'note'] },
-    { id: 'range', component: 'DateRange', value: { '@path': '/params/range' } },
+    { id: 'root', component: 'Column', gap: 'tight', children: ['chart', 'note'] },
     {
       id: 'chart',
       component: 'Candles',
+      // 起止日期画在件里（#2661 第二轮）：没选时框里写实际画的范围，不空着显示「年-月-日」。
+      value: { '@path': '/params/range' },
       rows: query('cn.dailyBars', {
         symbol: SYMBOL,
         start: { '@path': '/params/range/start' },

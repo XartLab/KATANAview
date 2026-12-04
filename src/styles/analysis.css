@@ -1269,6 +1269,27 @@
   font: var(--text-tag) var(--font-sans);
   font-style: normal;
 }
+.kc-an-idx-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.kc-an-idx-reset {
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-an-idx-reset:hover {
+  background: var(--bg-300);
+  color: var(--ink-100);
+}
 .kc-an-idx-big {
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);

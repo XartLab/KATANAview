@@ -7,6 +7,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { z } from 'zod'
 import type { AnalysisEnv } from './functions'
+import { asRange } from './adapters/DateRangeField'
 import { minuteSeries } from './index-charts'
 import { plainText } from './format'
 import { tableData } from './table-rows'
@@ -26,8 +27,9 @@ const CandlesApi = {
   schema: z
     .object({
       rows: DynamicValueSchema.describe('日 K（如 cn.dailyBars）：date、open、high、low、close、volume'),
-      selected: DynamicStringSchema.optional().describe('选中的日子，绑 /tradeDate；点一根写进去'),
-      symbol: DynamicStringSchema.optional().describe('绑 /symbol，空时提示先选品种'),
+      selected: DynamicStringSchema.optional().describe('绑 /tradeDate，点一根写进去'),
+      symbol: DynamicStringSchema.optional().describe('绑 /symbol'),
+      value: DynamicValueSchema.optional().describe('绑 /params/range'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -37,9 +39,9 @@ const IntradayApi = {
   schema: z
     .object({
       rows: DynamicValueSchema.describe('分时（如 cn.intraday）'),
-      compare: z.boolean().optional().describe('几只的涨跌幅叠在一起比'),
-      symbol: DynamicStringSchema.optional().describe('单只画它；对比时加粗它'),
-      date: DynamicStringSchema.optional().describe('绑 /tradeDate，写进空态'),
+      compare: z.boolean().optional().describe('叠几只比涨跌幅'),
+      symbol: DynamicStringSchema.optional().describe('单只画它'),
+      date: DynamicStringSchema.optional().describe('绑 /tradeDate'),
       names: z.record(z.string(), z.string()).optional(),
     })
     .strict(),
@@ -54,9 +56,13 @@ export function createIndexComponents(env: AnalysisEnv): ReactComponentImplement
       const selected = text(props.selected)
       // 选了交易日的组件才写得回去：没绑 selected 的只看不选。
       const bound = props.selected !== undefined
+      // 起止日期绑到数据模型时渲染器给 setValue（同 DateRange 件）；没绑就不画起止日期。
+      const set: unknown = (props as { setValue?: unknown }).setValue
       return (
         <CandlesView
           rows={data.rows}
+          range={asRange(props.value)}
+          onRange={typeof set === 'function' ? (range) => (set as (value: unknown) => void)(range) : undefined}
           selected={selected}
           onPick={bound ? (date) => env.link('tradeDate', date) : undefined}
           label={symbol ? t`${symbol} 日 K` : t`日 K`}

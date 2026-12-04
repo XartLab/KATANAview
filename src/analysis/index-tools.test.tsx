@@ -147,4 +147,35 @@ describe('指数页的工具（#2661）', () => {
     )
     expect(text(one)).toContain('2026-10-20 1 — 开 1 高 1 低 1')
   })
+
+  it('日 K 的起止日期：没选时框里是实际画的范围（第一根到最后一根），写「最近 N 根」；选了给回到默认的按钮', () => {
+    const rows = ['2026-09-28', '2026-09-29', '2026-09-30'].map((date) => ({
+      date,
+      open: 1,
+      high: 1,
+      low: 1,
+      close: 1,
+    }))
+    const html = renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <CandlesView rows={rows} range={null} onRange={() => {}} selected={null} label="" reason={null} />
+      </I18nProvider>,
+    )
+    expect(html).toContain('value="2026-09-28"')
+    expect(html).toContain('value="2026-09-30"')
+    expect(text(html)).toContain('最近 3 根')
+    const picked = renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <CandlesView
+          rows={rows}
+          range={{ start: '2026-09-28', end: '2026-09-30' }}
+          onRange={() => {}}
+          selected={null}
+          label=""
+          reason={null}
+        />
+      </I18nProvider>,
+    )
+    expect(text(picked)).toContain('回到最近 120 根')
+  })
 })

@@ -5,6 +5,8 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { intlLocale } from '../../i18n/intl-locale'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
+import type { DateRange } from '@katana-ui/react'
+import { DateRangeField } from '../adapters/DateRangeField'
 import { formatValue } from '../format'
 import { dayCandles, selectedIndex, stepDay, type DayCandle } from '../index-charts'
 import type { TableRow } from '../table-rows'
@@ -18,6 +20,8 @@ import { chartColors, readChartTokens } from './chart-tokens'
 /** 选中那天的竖带：画在 K 线下面，宽一根柱，主题的强调色压很淡。 */
 /** 多少根以内一屏铺满：数据集不写起点时给 120 根（cn.dailyBars 的默认），再多按引擎的柱距画、能拖着往前看。 */
 const FIT_BARS = 160
+/** 不选起止日期时数据集给几根（cn.dailyBars 的 CN_DAILY_DEFAULT_BARS），写在「回到默认」的按钮上。 */
+const DEFAULT_BARS = 120
 
 type Band = { index: number; color: string; update: () => void }
 function selectionBand(state: Band): ChartPrimitive {
@@ -39,6 +43,8 @@ function selectionBand(state: Band): ChartPrimitive {
 
 export function CandlesView({
   rows,
+  range,
+  onRange,
   selected,
   onPick,
   label,
@@ -46,6 +52,10 @@ export function CandlesView({
   empty,
 }: {
   rows: readonly TableRow[]
+  /** 用户选的起止日期；没选是 null（数据集给默认的最近 120 根，框里写实际画的范围）。 */
+  range?: DateRange | null
+  /** 改起止日期；null 是回到默认。没给就不画起止日期。 */
+  onRange?: (range: DateRange | null) => void
   /** 选中的日子（YYYY-MM-DD）；没选是 null（看最新一天）。 */
   selected: string | null
   /** 点了某一天（或方向键挪到某一天）；没给就不能选。 */
@@ -151,6 +161,22 @@ export function CandlesView({
         }
       }}
     >
+      {onRange ? (
+        <div className="kc-an-idx-range">
+          {/* 没选起止日期时框里写实际画的范围（第一根到最后一根），不空着显示「年-月-日」。 */}
+          <DateRangeField
+            value={range ?? { start: days[0]!.date, end: days.at(-1)!.date }}
+            onValue={(next) => onRange(next)}
+          />
+          {range ? (
+            <button type="button" className="kc-an-idx-reset" onClick={() => onRange(null)}>
+              {t`回到最近 ${DEFAULT_BARS} 根`}
+            </button>
+          ) : (
+            <span className="kc-an-idx-note">{t`最近 ${days.length} 根`}</span>
+          )}
+        </div>
+      ) : null}
       {shown ? (
         <figcaption className="kc-an-idx-read">
           <span className="kc-an-idx-when">
