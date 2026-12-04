@@ -350,8 +350,11 @@ export const cnRegimePhases = (): AnalysisDefinition => {
     title: t`阶段规律`,
     dataModel: { params: { window: '250' } },
     components: [
-      { id: 'root', component: 'Column', children: ['window', 'habits', 'segments', 'note'] },
+      { id: 'root', component: 'Column', children: ['window', 'tables', 'note'] },
       windowSelect(),
+      // 两张表左右排（宽格子里上下叠时四列拉满 1000 多像素、数离名字很远，逐段表被挤到格子底下只露几行；#2644 走查），窄了照旧上下叠。
+      // 320px 放得下阶段统计的四列（阶段 + 三个短数）。
+      { id: 'tables', component: 'Sidebar', children: ['habits', 'segments'], sideWidth: 320 },
       {
         id: 'habits',
         component: 'Table',

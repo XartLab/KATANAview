@@ -5,7 +5,7 @@ import { DataContext } from '@a2ui/web_core/v0_9'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
-import { cnMarketRegime, cnRegimeLadder } from './regime-tools'
+import { cnMarketRegime, cnRegimeLadder, cnRegimePhases } from './regime-tools'
 import type { Row } from './tables'
 
 // 环境总览的「然后呢」（#2644 评审）：次日与 5 日后各按自己有没有数取样本，次日缺存档不连坐有效的五日样本。
@@ -117,5 +117,15 @@ describe('梯队五项的写法（#2644 浏览器走查：窄格子里名字与�
     }
     expect(JSON.stringify(components)).not.toContain('这段时间的第')
     expect(JSON.stringify(components)).toContain("' ' + '分位'")
+  })
+})
+
+describe('阶段规律的排版（#2644 浏览器走查）', () => {
+  it('阶段统计与逐段两张表放进一个 Sidebar：宽格子里左右排，窄了上下叠', () => {
+    const components = cnRegimePhases().components as unknown as Record<string, unknown>[]
+    expect(components.find((item) => item.id === 'tables')).toMatchObject({
+      component: 'Sidebar',
+      children: ['habits', 'segments'],
+    })
   })
 })
