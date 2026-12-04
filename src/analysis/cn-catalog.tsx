@@ -187,12 +187,18 @@ const ScoreCycleApi = {
       thresholds: z
         .array(
           z
-            .object({ value: z.number().min(0).max(100), label: z.string().optional(), tone: z.enum(TONES).optional() })
+            .object({
+              value: z.number().min(0).max(100),
+              label: z.string().optional(),
+              tone: z.enum(TONES).optional(),
+              band: z.string().optional().describe('分数在这条线以上（到上一条线为止）叫什么档，如「强势」'),
+            })
             .strict(),
         )
         .max(8)
         .optional()
-        .describe('阈值线 { value, label? }'),
+        .describe('阈值线 { value, label?, band? }'),
+      floorBand: z.string().optional().describe('分数低于最低一条线叫什么档，如「弱势」'),
       metrics: z
         .array(
           z
@@ -424,6 +430,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           stages={props.stages}
           metrics={metrics}
           thresholds={props.thresholds ?? []}
+          floorBand={props.floorBand}
           reason={data.reason}
         />
       )

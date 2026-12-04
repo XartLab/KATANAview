@@ -238,11 +238,12 @@ export const cnRegimeTrend = (): AnalysisDefinition => ({
       scoreName: t`环境综合分`,
       stages: PHASES().map(([id, name]) => ({ id, name, tone: PHASE_TONES[id]! })),
       thresholds: [
-        { value: 70, label: t`70 强势` },
-        { value: 55, label: t`55 偏强` },
-        { value: 45, label: t`45 震荡` },
-        { value: 30, label: t`30 偏弱` },
+        { value: 70, label: t`70 强势`, band: t`强势` },
+        { value: 55, label: t`55 偏强`, band: t`偏强` },
+        { value: 45, label: t`45 震荡`, band: t`震荡` },
+        { value: 30, label: t`30 偏弱`, band: t`偏弱` },
       ],
+      floorBand: t`弱势`,
       metrics: [
         { field: 'limitUp', label: t`涨停`, unit: t`家` },
         { field: 'limitDown', label: t`跌停`, unit: t`家` },
