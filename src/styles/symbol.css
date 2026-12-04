@@ -1890,7 +1890,7 @@
 .kc-ss-list-dots {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 .kc-ss-list-dots small {
   color: var(--ink-300);

@@ -3961,7 +3961,7 @@ button.kc-object-name:hover {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   margin-left: 6px;
 }
 .kc-wl-colors small {
@@ -5338,7 +5338,7 @@ button.kc-object-name:hover {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   margin-left: 6px;
   padding: 0;
   border: 0;
