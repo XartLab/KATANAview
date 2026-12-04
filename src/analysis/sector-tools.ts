@@ -101,7 +101,16 @@ export const cnBoardRotation = (): AnalysisDefinition => ({
             type: 'ordinal',
             sort: { field: 'date' },
             scale: { paddingInner: 0.08 },
-            axis: { title: null, labelAngle: 0, orient: 'top', domain: false, ticks: false, grid: false },
+            // 30 天放不下全部日期：挤的时候隔几个写一个（greedy 去掉压住前一个的标签）。
+            axis: {
+              title: null,
+              labelAngle: 0,
+              orient: 'top',
+              domain: false,
+              ticks: false,
+              grid: false,
+              labelOverlap: 'greedy',
+            },
           },
         },
         layer: [
