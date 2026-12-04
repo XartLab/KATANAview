@@ -907,6 +907,8 @@ const cnIndices = (): AnalysisDefinition => ({
       id: 'root',
       component: 'Table',
       link: 'symbol',
+      // 联动组当前的指数那一行标一道强调色（#2661）：跟点过、键盘停着的行分开。
+      current: { '@path': '/symbol' },
       rows: query('cn.indices'),
       columns: [
         { key: 'name', label: t`指数`, format: 'text', map: indexNames() },
