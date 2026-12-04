@@ -50,7 +50,13 @@ async function sentences(rows: Row[]) {
     subscription.unsubscribe()
     return out
   }
-  return { state: await resolve(text('stateAfter')), phase: await resolve(text('phaseAfter')) }
+  const level = (id: string) =>
+    withRows((components.find((item) => item.id === id) as unknown as { level: unknown }).level, rows)
+  return {
+    state: await resolve(text('stateAfter')),
+    phase: await resolve(text('phaseAfter')),
+    profit: await resolve(level('subProfit')),
+  }
 }
 
 /** 评审给的同档综合分序列：第 2 天缺存档（没有分、没有档位），最后一天是今天。 */
@@ -72,5 +78,31 @@ describe('环境总览的「然后呢」（#2644 评审）', { timeout: 30_000 }
     // d3 的格式用真负号（U+2212）。次日：50→42、42→48、48→65、65→43、43→45，均值 (−8 + 6 + 17 − 22 + 2) ÷ 5 = −1.0。
     expect(state).toBe('近 250 日同档 6 天：次日平均 −1.0（5 天有数），5 日后平均 +10.0（2 天有数），50% 转好')
     expect(phase).toBe('同阶段 6 天：5 日后平均 +10.0（2 天有数），50% 转好')
+  })
+})
+
+describe('环境总览的子分较前一天（#2644 浏览器走查）', { timeout: 30_000 }, () => {
+  const day = (date: string, profit: number | null) => ({
+    date,
+    score: profit,
+    state: 'range',
+    phase: 'repair',
+    profit,
+    speculation: profit,
+    resilience: profit,
+    trend: profit,
+  })
+  it('昨天缺存档：跟再往前最近有数的那天比，写出那天', async () => {
+    const { profit } = await sentences([
+      day('2026-12-01', 40),
+      day('2026-12-02', 50),
+      day('2026-12-03', null),
+      day('2026-12-04', 53),
+    ])
+    expect(profit).toBe('较 12-02 +3')
+  })
+  it('昨天有数：写「较昨日」', async () => {
+    const { profit } = await sentences([day('2026-12-02', 50), day('2026-12-03', 47), day('2026-12-04', 44)])
+    expect(profit).toBe('较昨日 -3')
   })
 })

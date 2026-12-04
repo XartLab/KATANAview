@@ -47,9 +47,12 @@ const quote = (text: string) => `'${text.replaceAll("'", '’')}'`
 const labelOf = (column: string, pairs: readonly (readonly [string, string])[]) =>
   pairs.map(([key, label]) => `datum.${column} === '${key}' ? ${quote(label)}`).join(' : ') + " : ''"
 
-/** 子分较昨日的写法：「较昨日 +5」；昨天没有数是空串。 */
+/**
+ * 子分较前一个有数的交易日：「较昨日 +5」；昨天缺存档时跟再往前最近有数的那天比，写出那天（「较 12-02 +5」），不留空也不冒充昨天（#2644 走查：
+ * 模拟源与真实存档都会缺某一天，原来缺了就整条不写）。前面一天有数的都没有是空串。
+ */
 const delta = (column: string, prev: string) =>
-  `isValid(datum.${prev}) && isValid(datum.${column}) ? ${quote(t`较昨日`)} + ' ' + (datum.${column} >= datum.${prev} ? '+' : '') + (datum.${column} - datum.${prev}) : ''`
+  `isValid(datum.${prev}) && isValid(datum.${column}) ? (datum.prevDate === datum.dayBefore ? ${quote(t`较昨日`)} : ${quote(t`较`)} + ' ' + substring(datum.prevDate, 5)) + ' ' + (datum.${column} >= datum.${prev} ? '+' : '') + (datum.${column} - datum.${prev}) : ''`
 
 const SUBSCORES = ['profit', 'speculation', 'resilience', 'trend'] as const
 /** 组件编号要是标识符（不能带连字符）：sub + 首字母大写的列名。 */
@@ -84,12 +87,12 @@ const SOURCE_NOTE = () =>
 
 /** 环境总览：今天的综合分与档位、情绪周期阶段与天数、4 个子分（较昨日），与「然后呢」。 */
 export const cnMarketRegime = (): AnalysisDefinition => {
-  // 每一行带上：档位与阶段名、子分的昨天值、次日与 5 日后综合分、这段最后一天（今天）的档位与阶段。
+  // 每一行带上：档位与阶段名、前一个交易日、次日与 5 日后综合分、这段最后一天（今天）的档位与阶段。
   const base = transform(regime('250'), [
     ...labels(),
     {
       window: [
-        ...SUBSCORES.map((column) => ({ op: 'lag', field: column, as: `${column}Prev` })),
+        { op: 'lag', field: 'date', as: 'dayBefore' },
         { op: 'lead', field: 'score', as: 'next1' },
         { op: 'lead', field: 'score', param: 5, as: 'next5' },
         { op: 'last_value', field: 'state', as: 'todayState' },
@@ -102,6 +105,14 @@ export const cnMarketRegime = (): AnalysisDefinition => {
   ])
   const today = transform(base, [
     { filter: 'isValid(datum.score)' },
+    // 子分的「前一天」取前一个有分的交易日（缺存档的日子上面已筛掉）；dayBefore 是不管有没有数的前一个交易日，两者相同才写「较昨日」。
+    {
+      window: [
+        ...SUBSCORES.map((column) => ({ op: 'lag', field: column, as: `${column}Prev` })),
+        { op: 'lag', field: 'date', as: 'prevDate' },
+      ],
+      sort: byDate,
+    },
     { window: [{ op: 'percent_rank', as: 'scoreRank' }], sort: [{ field: 'score', order: 'ascending' }] },
     { filter: 'datum.date === datum.today' },
     ...SUBSCORES.map((column) => ({ calculate: delta(column, `${column}Prev`), as: `${column}Delta` })),
