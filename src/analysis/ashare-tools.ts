@@ -21,6 +21,7 @@ import {
   cnOverseas,
   cnReminders,
 } from './premarket-tools'
+import { cnDeviation } from './deviation-tools'
 import type { BuiltInTool } from './tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -2215,6 +2216,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`竞价`,
     () => t`集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动`,
     cnAuction,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-deviation',
+    () => t`偏离异动`,
+    () => t`交易所异常波动口径的 3、10、30 日累计偏离与接近度，明日需涨跌多少触发；可看往日`,
+    cnDeviation,
     { intent: 'ranking' },
   ),
   tool(

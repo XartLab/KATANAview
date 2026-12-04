@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share deviation alerts.** A new analysis tool, *Deviation alerts*, and an *Abnormal moves* board template show which stocks are close to the exchanges' abnormal-fluctuation thresholds: the 3-, 10- and 30-day cumulative deviation from each board's benchmark index, how close each stock is to its threshold (triggered, edge, watch), and what close tomorrow would trigger it, checked against tomorrow's price limit so impossible triggers are marked. Stocks that can't be judged (suspended, newly listed, missing data) are listed with the reason instead of being dropped. Filter by level, board, direction and window, pick any past trading day, and click a row to switch linked panels to that stock. Thresholds and benchmarks follow each stock's trading rules; they are an estimate, not an exchange notice."
+time: 2026-12-05T01:00:00Z

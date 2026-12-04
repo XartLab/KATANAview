@@ -1937,9 +1937,14 @@ msgstr "1 年"
 msgid "1 进 2 晋级率"
 msgstr "1 进 2 晋级率"
 
+#: src/analysis/deviation-tools.ts
 #: src/analysis/history-tools.ts
 msgid "10 日"
 msgstr "10 日"
+
+#: src/analysis/deviation-tools.ts
+msgid "10 日偏离"
+msgstr "10 日偏离"
 
 #: src/analysis/tools.ts
 msgid "15 分钟"
@@ -2007,9 +2012,14 @@ msgstr "3 列"
 msgid "3 列 × 2 行"
 msgstr "3 列 × 2 行"
 
+#: src/analysis/deviation-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "3 日"
 msgstr "3 日"
+
+#: src/analysis/deviation-tools.ts
+msgid "3 日偏离"
+msgstr "3 日偏离"
 
 #: src/analysis/premarket-tools.ts
 msgid "3 日涨幅"
@@ -2027,9 +2037,14 @@ msgstr "3×3"
 msgid "30 天"
 msgstr "30 天"
 
+#: src/analysis/deviation-tools.ts
 #: src/analysis/history-tools.ts
 msgid "30 日"
 msgstr "30 日"
+
+#: src/analysis/deviation-tools.ts
+msgid "30 日偏离"
+msgstr "30 日偏离"
 
 #: src/analysis/tools.ts
 msgid "3R 目标价"
@@ -2824,6 +2839,11 @@ msgstr "KATANA 内置分析工具 · 中金所股指期货会员持仓排名与�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-breadth.reference"
 msgstr "KATANA 内置分析工具 · 主要指数、涨跌家数、涨跌幅分布、情绪分（功能参照 tick-stock-panel 看板）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-deviation.reference"
+msgstr "KATANA 内置分析工具 · 交易所异常波动口径的 3、10、30 日累计偏离、接近度与明日需涨跌多少触发（口径照 tick-stock-panel 异动监控的偏移异动，由本机全市场日线算）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3909,6 +3929,10 @@ msgstr "上一步"
 msgid "上下文"
 msgstr "上下文"
 
+#: src/analysis/deviation-tools.ts
+msgid "上下都看"
+msgstr "上下都看"
+
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
@@ -4409,6 +4433,7 @@ msgstr "主密钥的长度不对（要 32 字节）"
 msgid "主机"
 msgstr "主机"
 
+#: src/analysis/deviation-tools.ts
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "主板"
@@ -4594,6 +4619,10 @@ msgstr "交易所列表"
 #: src/shell/ConnectionForm.tsx
 msgid "交易所原文"
 msgstr "交易所原文"
+
+#: src/analysis/ashare-tools.ts
+msgid "交易所异常波动口径的 3、10、30 日累计偏离与接近度，明日需涨跌多少触发；可看往日"
+msgstr "交易所异常波动口径的 3、10、30 日累计偏离与接近度，明日需涨跌多少触发；可看往日"
 
 #: src/connections/exchange-errors.ts
 msgid "交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。"
@@ -5182,6 +5211,26 @@ msgstr "偏弱"
 msgid "偏强"
 msgstr "偏强"
 
+#: src/analysis/deviation-tools.ts
+msgid "偏离值 = 最近 N 个有行情的交易日（个股涨跌幅 − 对应基准指数涨跌幅）之和；接近度 = |偏离| ÷ 该方向阈值，≥100% 已触发、≥70% 边缘、≥50% 观察（口径照 tick-stock-panel）。阈值：主板 3 日 ±20%、创业板与科创板 ±30%、北交所 ±40%；10 日 +100% / −50%、30 日 +200% / −70%。基准：沪主板上证A指、科创板科创50、深主板深证A指、创业板创业板综、北交所北证50。阈值与基准转引自 tick-stock-panel，交易所原文待核对；这是估算，不是交易所公告。「明日涨跌触发」是明天收盘涨跌到多少会触发，按明天基准不动估，取最容易触发的窗口，并和明天的涨跌停比。停牌日不计；新股不设涨跌幅的日子不计。由本机全市场日线存档算，盘中不含今天。"
+msgstr "偏离值 = 最近 N 个有行情的交易日（个股涨跌幅 − 对应基准指数涨跌幅）之和；接近度 = |偏离| ÷ 该方向阈值，≥100% 已触发、≥70% 边缘、≥50% 观察（口径照 tick-stock-panel）。阈值：主板 3 日 ±20%、创业板与科创板 ±30%、北交所 ±40%；10 日 +100% / −50%、30 日 +200% / −70%。基准：沪主板上证A指、科创板科创50、深主板深证A指、创业板创业板综、北交所北证50。阈值与基准转引自 tick-stock-panel，交易所原文待核对；这是估算，不是交易所公告。「明日涨跌触发」是明天收盘涨跌到多少会触发，按明天基准不动估，取最容易触发的窗口，并和明天的涨跌停比。停牌日不计；新股不设涨跌幅的日子不计。由本机全市场日线存档算，盘中不含今天。"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-deviation.title"
+msgstr "偏离异动"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/deviation-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "偏离异动"
+msgstr "偏离异动"
+
+#: src/analysis/board.ts
+msgid "偏离异动占大格：3、10、30 日累计偏离与明日需涨跌多少触发；旁边盘中异动、竞价与异常波动公告"
+msgstr "偏离异动占大格：3、10、30 日累计偏离与明日需涨跌多少触发；旁边盘中异动、竞价与异常波动公告"
+
 #: src/ledger/csv.ts
 msgid "做市 / 吃单"
 msgstr "做市 / 吃单"
@@ -5206,6 +5255,10 @@ msgstr "停止、已触发、已过期的不画"
 #: src/analysis/premarket-tools.ts
 msgid "停牌"
 msgstr "停牌"
+
+#: src/analysis/deviation-tools.ts
+msgid "停牌，截至"
+msgstr "停牌，截至"
 
 #: src/shell/PackDetail.tsx
 msgid "停用"
@@ -5443,6 +5496,10 @@ msgstr "全部是重复的，没有新增"
 #: src/connections/connection-summary.ts
 msgid "全部未连接"
 msgstr "全部未连接"
+
+#: src/analysis/deviation-tools.ts
+msgid "全部板块"
+msgstr "全部板块"
 
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
@@ -5739,6 +5796,10 @@ msgstr "最强题材"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-theme-pool.title"
 msgstr "最强题材"
+
+#: src/analysis/deviation-tools.ts
+msgid "最接近的"
+msgstr "最接近的"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -6075,6 +6136,7 @@ msgid "market.badge.chinext.label"
 msgstr "创"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/deviation-tools.ts
 #: src/analysis/history-tools.ts
 msgid "创业板"
 msgstr "创业板"
@@ -6188,6 +6250,10 @@ msgstr "删除这种语言"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
+
+#: src/analysis/deviation-tools.ts
+msgid "判不了"
+msgstr "判不了"
 
 #: src/analysis/adapters/RatingDial.tsx
 msgid "判断"
@@ -6355,6 +6421,7 @@ msgid "market.venue.bse.mark"
 msgstr "北"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/deviation-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
 msgstr "北交所"
@@ -7101,6 +7168,7 @@ msgstr "名次升降"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/deviation-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/shell/BuiltinCredentials.tsx
@@ -7125,9 +7193,17 @@ msgstr "后面的 K 线突破第一根的最高价"
 msgid "后面的 K 线跌破第一根的最低价"
 msgstr "后面的 K 线跌破第一根的最低价"
 
+#: src/analysis/deviation-tools.ts
+msgid "向上"
+msgstr "向上"
+
 #: src/analysis/ashare-tools.ts
 msgid "向上缺口"
 msgstr "向上缺口"
+
+#: src/analysis/deviation-tools.ts
+msgid "向下"
+msgstr "向下"
 
 #: src/panels/panel-menu.tsx
 msgid "向下拆分"
@@ -7697,6 +7773,10 @@ msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
 msgid "均值"
 msgstr "均值"
 
+#: src/analysis/deviation-tools.ts
+msgid "基准缺数"
+msgstr "基准缺数"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.fundamentals.title"
@@ -8011,6 +8091,14 @@ msgstr "存为模板"
 #: src/shell/App.tsx
 msgid "存为模板…"
 msgstr "存为模板…"
+
+#: src/analysis/deviation-tools.ts
+msgid "存档天数不够"
+msgstr "存档天数不够"
+
+#: src/analysis/deviation-tools.ts
+msgid "存档缺日"
+msgstr "存档缺日"
 
 #: src/analysis/history-tools.ts
 msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
@@ -8883,6 +8971,10 @@ msgctxt "tooltip"
 msgid "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
 msgstr "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
 
+#: src/analysis/deviation-tools.ts
+msgid "已触发"
+msgstr "已触发"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
 msgstr "已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
@@ -9299,6 +9391,10 @@ msgstr "开过板又封回涨停的票，最近封住的在上面"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "异动"
 msgstr "异动"
+
+#: src/analysis/board.ts
+msgid "异动监控"
+msgstr "异动监控"
 
 #: src/shell/TradeLockToggle.tsx
 msgid "引擎未确认停止"
@@ -10260,6 +10356,10 @@ msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 msgid "接着查。"
 msgstr "接着查。"
 
+#: src/analysis/deviation-tools.ts
+msgid "接近度"
+msgstr "接近度"
+
 #: src/connections/agent-permissions.ts
 msgid "提交订单"
 msgstr "提交订单"
@@ -10971,6 +11071,10 @@ msgstr "新窗口"
 msgid "新股"
 msgstr "新股"
 
+#: src/analysis/deviation-tools.ts
+msgid "新股，天数不够"
+msgstr "新股，天数不够"
+
 #: src/connections/agent-trust.ts
 msgid "新闻"
 msgstr "新闻"
@@ -10986,6 +11090,7 @@ msgid "新面板"
 msgstr "新面板"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/deviation-tools.ts
 #: src/ledger/csv.ts
 msgid "方向"
 msgstr "方向"
@@ -11029,6 +11134,10 @@ msgstr "日K"
 msgid "execution.risk.limit.dailyLoss.name"
 msgstr "日亏限额"
 
+#: src/analysis/deviation-tools.ts
+msgid "日内"
+msgstr "日内"
+
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/analysis/view-switch.ts
 msgid "日历"
@@ -11057,6 +11166,10 @@ msgstr "日盈上限"
 #: src/connections/alice-sim.ts
 msgid "日线"
 msgstr "日线"
+
+#: src/analysis/deviation-tools.ts
+msgid "旧 ST 规则待核对"
+msgstr "旧 ST 规则待核对"
 
 #: src/analysis/tools.ts
 msgid "早报"
@@ -11104,6 +11217,10 @@ msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请�
 #: src/analysis/view-switch.ts
 msgid "时间线"
 msgstr "时间线"
+
+#: src/analysis/deviation-tools.ts
+msgid "明日涨跌触发"
+msgstr "明日涨跌触发"
 
 #: src/analysis/tools.ts
 msgid "明日验证"
@@ -11782,6 +11899,7 @@ msgid "板"
 msgstr "板"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/deviation-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -11923,6 +12041,10 @@ msgstr "格式不对：{path}"
 #: src/shell/McpTokens.tsx
 msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
 msgstr "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
+
+#: src/analysis/deviation-tools.ts
+msgid "档位"
+msgstr "档位"
 
 #: src/shell/ConnectionForm.tsx
 msgid "桥启动时打印的授权 Token"
@@ -12721,6 +12843,10 @@ msgstr "没有指定要改的记录"
 msgid "没有指标模板「{name}」"
 msgstr "没有指标模板「{name}」"
 
+#: src/analysis/deviation-tools.ts
+msgid "没有接近异动阈值的票"
+msgstr "没有接近异动阈值的票"
+
 #: src/shell/QuickSearch.tsx
 msgid "没有改成：格子或标签满了，或那一边没有格子"
 msgstr "没有改成：格子或标签满了，或那一边没有格子"
@@ -13216,6 +13342,10 @@ msgstr "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，
 #: src/analysis/tool-meta.ts
 msgid "涨停与连板"
 msgstr "涨停与连板"
+
+#: src/analysis/deviation-tools.ts
+msgid "涨停也触发"
+msgstr "涨停也触发"
 
 #: src/connections/dataset-names.ts
 msgid "涨停价"
@@ -14062,6 +14192,7 @@ msgstr "科"
 msgid "科创 50"
 msgstr "科创 50"
 
+#: src/analysis/deviation-tools.ts
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "科创板"
@@ -14146,6 +14277,7 @@ msgstr "空白区域"
 msgid "突破前一日最高价"
 msgstr "突破前一日最高价"
 
+#: src/analysis/deviation-tools.ts
 #: src/shell/AlertDialog.tsx
 msgid "窗口"
 msgstr "窗口"
@@ -15276,6 +15408,10 @@ msgstr "要选模拟或实盘"
 msgid "service.alpaca.badEnv"
 msgstr "要选模拟盘或实盘"
 
+#: src/analysis/deviation-tools.ts
+msgid "观察"
+msgstr "观察"
+
 #: src/analysis/ashare-tools.ts
 msgid "规则评分 · 未历史校准"
 msgstr "规则评分 · 未历史校准"
@@ -15525,6 +15661,7 @@ msgid "语言标签，如 fr、pt-BR"
 msgstr "语言标签，如 fr、pt-BR"
 
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/deviation-tools.ts
 #: src/analysis/tools.ts
 #: src/connections/connection-view.ts
 msgid "说明"
@@ -15909,6 +16046,14 @@ msgstr "起止时间要是数，起不晚于止"
 msgid "service.network.test.timeout"
 msgstr "超时：代理没有在限定时间内连通 OKX"
 
+#: src/analysis/deviation-tools.ts
+msgid "超涨停"
+msgstr "超涨停"
+
+#: src/analysis/deviation-tools.ts
+msgid "超跌停"
+msgstr "超跌停"
+
 #: src/workspace/store.ts
 msgid "超过 {minutes} 分钟没人处理，已自动撤回"
 msgstr "超过 {minutes} 分钟没人处理，已自动撤回"
@@ -15948,6 +16093,10 @@ msgstr "足迹显示：Delta 分布"
 #: src/analysis/history-tools.ts
 msgid "跌停"
 msgstr "跌停"
+
+#: src/analysis/deviation-tools.ts
+msgid "跌停也触发"
+msgstr "跌停也触发"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -16190,6 +16339,10 @@ msgstr "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值�
 #: src/analysis/board.ts
 msgid "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
 msgstr "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
+
+#: src/analysis/deviation-tools.ts
+msgid "边缘"
+msgstr "边缘"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "过滤"
@@ -17546,6 +17699,7 @@ msgstr "问不到本机服务里的路径现状"
 msgid "问题"
 msgstr "问题"
 
+#: src/analysis/deviation-tools.ts
 #: src/analysis/history-tools.ts
 msgid "阈值"
 msgstr "阈值"

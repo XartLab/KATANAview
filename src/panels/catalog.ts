@@ -814,6 +814,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-deviation.title', message: '偏离异动' }),
+        'cn-deviation',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-deviation.reference',
+            message:
+              'KATANA 内置分析工具 · 交易所异常波动口径的 3、10、30 日累计偏离、接近度与明日需涨跌多少触发（口径照 tick-stock-panel 异动监控的偏移异动，由本机全市场日线算）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-sentiment-history.title', message: '情绪走势' }),
         'cn-sentiment-history',
         () =>
