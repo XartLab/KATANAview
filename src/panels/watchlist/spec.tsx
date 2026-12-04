@@ -119,14 +119,15 @@ const fields: FieldSpec[] = [
   },
   { key: 'venue', label: msg`交易所`, tab: 'view', type: 'text', default: 'all', maxLength: 32 },
   // 热门榜（#464）：'市场:榜单'（cn:gain），空是显示自选列表；交易所药丸选中的，逗号隔开，空是全部。
-  // A 股的板块筛选（主板、创业板、科创板、北交所、ETF）与涨幅、换手、量比的范围（'change:-3:5,turnover:5:'，空的一头不限）。
+  // A 股的板块筛选（主板、创业板、科创板、北交所、ETF，多选：逗号隔开）与涨幅、换手、量比的范围（'change:-3:5,turnover:5:'，空的一头不限）。
   {
     key: 'board',
     label: msg({ message: '板块', context: '交易板块' }),
     tab: 'view',
     type: 'text',
     default: 'all',
-    maxLength: 16,
+    // 五个板块全选是 'main,chinext,star,bse,etf'，25 个字
+    maxLength: 40,
   },
   { key: 'ranges', label: msg`数值筛选`, tab: 'view', type: 'text', default: '', maxLength: 120 },
   { key: 'hot', label: msg`热门榜`, tab: 'view', type: 'text', default: '', maxLength: 32 },
