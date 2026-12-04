@@ -16,6 +16,13 @@ const render = (entry: DailyEntry) =>
   )
 
 describe('缺日 K 标记', () => {
+  it('补齐中：写开始的时刻与为什么可能慢（后台优先级），不编进度', () => {
+    const since = new Date(2026, 11, 4, 14, 3, 12).getTime()
+    const html = render({ state: 'preparing', since })
+    expect(html).toContain('14:03:12 开始补近一年的日 K')
+    expect(html).toContain('后台优先级，实时行情与正在看的图先走')
+    expect(render({ state: 'preparing' })).toContain('后台优先级')
+  })
   it('补齐中：中性、不能点', () => {
     const html = render({ state: 'preparing' })
     expect(html).toContain('>补齐中<')

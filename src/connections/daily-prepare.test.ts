@@ -50,7 +50,7 @@ describe('补日 K 的前端状态', () => {
 
   it('补失败不再自动补；点重试才再补；几处同时 ensure 同一只只问一次', async () => {
     const { client, calls } = fakeClient((_ref, phase) => (phase === 'check' ? 'missing' : 'failed'))
-    const tracker = createDailyTracker(client)
+    const tracker = createDailyTracker(client, () => 1234)
     const item = { instrument: 'A', source: 'ashare' }
     tracker.ensure([item])
     tracker.ensure([item])
@@ -62,6 +62,7 @@ describe('补日 K 的前端状态', () => {
     expect(calls.map((call) => call.phase)).toEqual(['check', 'prepare'])
     tracker.retry(item)
     expect(tracker.get('A')?.state).toBe('preparing')
+    expect(tracker.get('A')?.since).toBe(1234)
     await settle()
     expect(calls.map((call) => call.phase)).toEqual(['check', 'prepare', 'prepare'])
   })

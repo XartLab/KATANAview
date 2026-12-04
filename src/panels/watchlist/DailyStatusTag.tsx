@@ -7,6 +7,13 @@ import type { DailyEntry } from '../../connections/daily-prepare'
 
 type Tone = 'busy' | 'config' | 'data'
 
+/** 本地时区的 HH:MM:SS。 */
+const clock = (time: number): string => {
+  const date = new Date(time)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
 export function DailyStatusTag({ entry, onRetry }: { entry: DailyEntry; onRetry: () => void }) {
   const { t } = useLingui()
   const days = entry.days ?? 0
@@ -17,7 +24,17 @@ export function DailyStatusTag({ entry, onRetry }: { entry: DailyEntry; onRetry:
     case 'preparing':
       tone = 'busy'
       label = t({ message: '补齐中', context: '日K' })
-      why = t({ message: '正在按需补近一年的日 K，已有的数据照常看', context: 'tooltip' })
+      // 服务不中途报取了几段（补齐是一个请求），这里只写真知道的：什么时候开始的、为什么可能慢
+      why =
+        entry.since === undefined
+          ? t({
+              message: '正在补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看',
+              context: 'tooltip',
+            })
+          : t({
+              message: `${clock(entry.since)} 开始补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看`,
+              context: 'tooltip',
+            })
       break
     case 'unsupported':
       tone = 'config'

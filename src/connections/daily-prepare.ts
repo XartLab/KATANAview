@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { sharedEndpoint } from './builtin-chat'
 import type { ServiceEndpoint } from './local-service'
+import { now as clockNow } from './clock'
 
 // 自选的缺日 K 按需补齐（TSP W19）：问本机服务近一年的日线齐不齐（/data-status/daily/check），缺的自动提交一次补齐（/data-status/daily/prepare），
 // 失败的等用户点重试（同 TSP 的 useWatchlistPrepare：缺数时提交一次、retry: false）。接口与状态的含义见服务的 data-status/daily-prepare.ts。
@@ -8,8 +9,16 @@ import type { ServiceEndpoint } from './local-service'
 // 服务的包不进前端依赖图，响应的形状在这里自己校验，不认的当没有。
 
 export type DailyState = 'ready' | 'missing' | 'no_data' | 'unsupported' | 'failed'
-/** checking：在问齐不齐；preparing：在补（界面写「补齐中」）。 */
-export type DailyEntry = { state: DailyState | 'checking' | 'preparing'; days?: number; reason?: string }
+/**
+ * checking：在问齐不齐；preparing：在补（界面写「补齐中」），since 是这一页提交补齐的时刻（毫秒）。
+ * 补齐是一个请求、服务不中途报进度（取几段要等它回来才知道），所以界面上能说的真实进度只有「什么时候开始的」。
+ */
+export type DailyEntry = {
+  state: DailyState | 'checking' | 'preparing'
+  days?: number
+  reason?: string
+  since?: number
+}
 /** 一只品种与它的来源：本机服务里的来源 id，浏览器直连的数据源是 null（服务补不了）。 */
 export type DailyItem = { instrument: string; source: string | null }
 export type DailyStatus = { instrument: string; state: DailyState; days?: number; reason?: string }
@@ -95,7 +104,7 @@ function chunks<T>(items: readonly T[]): T[][] {
   return out
 }
 
-export function createDailyTracker(client: DailyClient): DailyTracker {
+export function createDailyTracker(client: DailyClient, now: () => number = clockNow): DailyTracker {
   const entries = new Map<string, DailyEntry>()
   /** 这一页里自动补过的：失败了不再自动补，等用户点。 */
   const attempted = new Set<string>()
@@ -126,7 +135,7 @@ export function createDailyTracker(client: DailyClient): DailyTracker {
   const prepare = async (items: readonly DailyItem[]) => {
     for (const item of items) {
       attempted.add(item.instrument)
-      entries.set(item.instrument, { ...entries.get(item.instrument), state: 'preparing' })
+      entries.set(item.instrument, { ...entries.get(item.instrument), state: 'preparing', since: now() })
     }
     changed()
     for (const part of chunks(items)) apply(await client.prepare(part), part)

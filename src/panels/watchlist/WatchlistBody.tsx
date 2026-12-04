@@ -109,7 +109,9 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const dailySum = daily.summary(refs)
   const codes = (items: readonly string[]) => items.map((ref) => parseSymbolRef(ref).code).join(t`、`)
   const dailyTip = [
-    dailySum.preparing.length ? t`正在按需补近一年的日 K：${codes(dailySum.preparing)}` : '',
+    dailySum.preparing.length
+      ? t`正在补近一年的日 K（后台优先级，实时行情与正在看的图先走，可能要几十秒）：${codes(dailySum.preparing)}`
+      : '',
     dailySum.data.length ? t`日 K 缺或没取到（悬停行上的标签看原因，点「重试」再补）：${codes(dailySum.data)}` : '',
     dailySum.config.length
       ? t`数据源不在本机服务里（或没装配），补不了日 K，要在「连接」里接一个能给日 K 的源：${codes(dailySum.config)}`
