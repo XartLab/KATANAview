@@ -82,6 +82,8 @@ describe('每日数据汇总（服务）', () => {
       themes: async () => {
         throw new Error('上游没给')
       },
+      storedThemes: async () => null,
+      inUpstream: () => true,
     })
     const result = await digest.query(1, '2026-12-03')
     expect(asked).toEqual([{ days: 2, end: '2026-12-03' }])
@@ -100,5 +102,36 @@ describe('每日数据汇总（服务）', () => {
     const two = await digest.query(2, '2026-12-03')
     expect(two.rows[0]!.shChange).toBeNull()
     expect(two.rows[0]!.missing).toContain('指数存档')
+  })
+  it('超出上游保留期的日子只读本地存档、不发请求；近期的照常问上游（#2685 评审）', async () => {
+    const asked: string[] = []
+    const dates = ['2026-08-03', '2026-08-04', '2026-12-02', '2026-12-03']
+    const digest = createDailyDigest({
+      history: async () => ({
+        dataset: 'cn.sentimentHistory',
+        asOf: 1,
+        availableAt: 2,
+        source: { provider: 'local-archive', fallback: false },
+        rows: dates.map((date) => historyRow(date, 1e12)),
+      }),
+      newLow: async () => 1,
+      indices: async () => null,
+      emotion: async () => null,
+      themes: async (date) => {
+        asked.push(date)
+        return [{ theme: `近期${date}`, count: 3 }]
+      },
+      storedThemes: async (date) => (date === '2026-08-04' ? [{ theme: '本机存的', count: 2 }] : null),
+      inUpstream: (date) => date >= '2026-11-05',
+    })
+    const result = await digest.query(3, '2026-12-03')
+    expect(asked).toEqual(['2026-12-02', '2026-12-03'])
+    const [old, recent] = [result.rows[0]!, result.rows[2]!]
+    expect(old.date).toBe('2026-08-04')
+    expect(old.theme1).toBe('本机存的')
+    expect(recent.theme1).toBe('近期2026-12-03')
+    const none = (await digest.query(4, '2026-12-03')).rows[0]!
+    expect(none.theme1).toBeNull()
+    expect(none.missing).toContain('保留期')
   })
 })

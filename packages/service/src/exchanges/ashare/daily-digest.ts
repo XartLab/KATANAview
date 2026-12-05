@@ -59,8 +59,15 @@ export type DailyDigestOptions = {
   indices: (date: string) => Promise<readonly DatasetRow[] | null>
   /** 那天的情绪总分；没有是 null。 */
   emotion: (date: string) => Promise<number | null>
-  /** 那天的题材表（cn.themes 的行）；取不到是 null。 */
+  /** 那天的题材表（cn.themes 的行），本机没存就问上游；取不到是 null。只在上游还留着的日子里调（inUpstream）。 */
   themes: (date: string) => Promise<readonly DatasetRow[] | null>
+  /** 那天本机存档里的题材表，不发请求；没存是 null。 */
+  storedThemes: (date: string) => Promise<readonly DatasetRow[] | null>
+  /**
+   * 这一天上游（同花顺涨停揭秘）还留不留着：超出保留期的日子只读本地存档、不发请求。
+   * 不然选 60 / 120 日时几十个过期日子挨个去问，被拒的请求连着几次会让请求口熔断，近期本来取得到的题材也跟着取不到（#2685 评审）。
+   */
+  inUpstream: (date: string) => boolean
 }
 
 const quietly = async <T>(work: () => Promise<T>): Promise<T | null> => {
@@ -77,7 +84,7 @@ export function createDailyDigest(options: DailyDigestOptions) {
       quietly(() => options.newLow(date)),
       quietly(() => options.indices(date)),
       quietly(() => options.emotion(date)),
-      quietly(() => options.themes(date)),
+      options.inUpstream(date) ? quietly(() => options.themes(date)) : quietly(() => options.storedThemes(date)),
     ])
     const change = (symbol: string) => {
       const value = indexRows?.find((row) => row.symbol === symbol)?.changePercent
@@ -93,8 +100,14 @@ export function createDailyDigest(options: DailyDigestOptions) {
     if (!indices) missing.push('没有那天的指数存档（从开始存的那天攒起）')
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
     if (emotionScore === null) missing.push('没有那天的情绪总分存档（从开始存的那天攒起）')
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-    if (!themes) missing.push('没有那天的涨停原因，排不出题材')
+    if (!themes)
+      missing.push(
+        options.inUpstream(date)
+          ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+            '没有那天的涨停原因，排不出题材'
+          : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+            '那天超出同花顺的保留期，本机也没有存档，排不出题材',
+      )
     return { newLow100, indices, emotionScore, themes, missing }
   }
 

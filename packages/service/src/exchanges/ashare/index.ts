@@ -52,6 +52,7 @@ import {
 } from '@katanaview/market/wire/cn/history'
 import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
 import { CN_DAILY_DIGEST } from '@katanaview/market/wire/cn/digest'
+import { cnThemeRows } from '@katanaview/market/cn-themes'
 import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { type Message } from '@katanaview/market/wire/message'
 import { type ServedSource } from '@katanaview/market/wire/source'
@@ -84,7 +85,7 @@ import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
-import { startDailyArchive, type DailyJob } from './daily.ts'
+import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
@@ -536,6 +537,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       return typeof score === 'number' && Number.isFinite(score) ? score : null
     },
     themes: async (date) => (await reasons.themes(date)).rows,
+    storedThemes: async (date) => {
+      const stored = await archive.read(date, CN_LIMIT_UP_REASONS.id)
+      return stored ? cnThemeRows(stored.rows) : null
+    },
+    // 上游约留 30 个自然日（daily.ts 的 KEEP_DAYS，出处 #447 调研笔记第 3 节）：同 daily.ts 的补齐窗口，往前数 KEEP_DAYS 个自然日（含今天）。
+    inUpstream: (date) =>
+      Date.parse(`${date}T00:00:00Z`) >
+      Date.parse(`${beijingDate((options.now ?? Date.now)())}T00:00:00Z`) - UPSTREAM_KEEP_DAYS * 86_400_000,
   })
   const members = createBoardMembers(sinaProvider, {
     url: endpoints.sinaMembers,
