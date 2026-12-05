@@ -1739,8 +1739,9 @@
 .kc-chart[data-chrome='auto'][data-small] .kc-range-bar.kc-intraday-bar {
   display: flex;
 }
-/* 很窄时（一个格子三四百像素）先收「分时」二字，日期再截断，按钮不缩。 */
-@container (max-width: 330px) {
+/* 窄时先收「分时」二字，日期再截断，按钮不缩。阈值：五档天数、‹ ›、「回到今天」加「11-27 至 12-01」实测约 470px
+   （2026-12-05，本机 Chromium，820×640 视口里两格并排时条宽约 450px，日期被截断），收掉「分时」省约 36px。 */
+@container (max-width: 470px) {
   .kc-intraday-name {
     display: none;
   }
