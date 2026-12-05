@@ -75,25 +75,25 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       await input.press('Enter')
       await expect(page.getByText(/Fixture reply to: \[图表\] SIM1USDT\.P 5m/)).toBeVisible({ timeout: 30_000 })
 
-      // 可见范围的左端要是图上真正看得见的第一根（#2624 审查）：十字光标放到图表区最左边，它指着的那根 K 线就是第一根可见的，
+      // 可见范围的左端要是图上真正看得见的第一根（#2624 审查）：十字光标放到图表区第 0 个像素，它指着的那根 K 线就是第一根可见的，
       // 摘要里「可见范围」的左端必须正好是这根的开盘时间。上面的正则放过了左端差一两根的平台差，这里用图自己的十字光标对一遍。
       await expect(input).toHaveValue('')
       // 会话开在图表同一个格子的另一个标签上：切回图表那个标签，重新量图表区。
       await page.getByRole('tab', { name: /^SIM1USDT\.P/ }).click()
       const now = (await plot.boundingBox())!
-      await page.mouse.move(now.x + 2, now.y + now.height / 2)
-      await page.mouse.click(now.x + 2, now.y + now.height / 2, { button: 'right' })
+      // 十字光标指的是 Math.round(indexAt(x))（packages/chart/src/view/chart-view.ts moveCrosshair），第一根可见是
+      // floor(indexAt(0) + 0.5)（model/time-scale.ts visibleRange）：光标正好在图表区第 0 个像素上时两者是同一根。
+      const edgeX = Math.ceil(now.x)
+      expect(edgeX - now.x, '图表区左缘不在整像素上，光标落不到第 0 个像素').toBe(0)
+      await page.mouse.move(edgeX, now.y + now.height / 2)
+      await page.mouse.click(edgeX, now.y + now.height / 2, { button: 'right' })
       await page.getByRole('menuitem', { name: /^问 Agent/ }).click()
       await expect(input).toHaveValue(/可见范围：/)
       const edge = await input.inputValue()
       const pointed = /^\[图表\] SIM1USDT\.P 5m · (\d{4}-\d\d-\d\d \d\d:\d\d)–/.exec(edge)?.[1]
       const left = /可见范围：(\d{4}-\d\d-\d\d \d\d:\d\d) – /.exec(edge)?.[1]
       expect(pointed, edge).toBeDefined()
-      expect(left, edge).toBeDefined()
-      // 最左边那根可能被图表区左缘切掉一半：它的中线在区外，十字光标吸不到它，指着的是下一根，但它仍算「可见」。
-      // 所以左端是光标指着的那根，或正好早一根（5 分钟）；差两根以上就是摘要和图对不上。
-      const minutes = (Date.parse(`${pointed}Z`) - Date.parse(`${left}Z`)) / 60_000
-      expect([0, 5], edge).toContain(minutes)
+      expect(left, edge).toBe(pointed)
       await input.fill('')
     })
 
