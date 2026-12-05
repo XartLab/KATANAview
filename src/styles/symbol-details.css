@@ -311,3 +311,34 @@
   color: var(--ink-100);
   font: var(--text-caption) var(--font-sans);
 }
+
+/* 上一只 / 下一只（#2720）：品种头上面一条细行，‹ 列表名 第 n / N 只 ›，跟详情的小字同一个字号，数字等宽、走动时不跳宽。 */
+.kc-sd-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin: -4px 0 -2px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sd-nav-text {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.kc-sd-nav-list {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-sd-nav-count {
+  flex: none;
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-sd:focus {
+  outline: 0;
+}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -35,6 +35,8 @@ import type { DataSource } from '../../connections/source-types'
 import { ASHARE_VENUES, isAshareStock, sealOf, type Book } from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
+import { SequenceNav } from './SequenceNav'
+import { useSequencePosition } from '../kit/symbol-sequence'
 import {
   PERIODS,
   performanceOf,
@@ -88,8 +90,24 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const cn = useCnColumns({ snapshot: stock, limitUp: false })
   const limitUp = useCnLimitUpInfo(symbol, stock)
 
+  // 上一只 / 下一只（#2720）：在同一联动组的来源列表（自选）里按它此刻显示的顺序切；换品种走面板动作，同组的面板跟着换。
+  const position = useSequencePosition(ctx.instance.group, symbol)
+  const go = (next: string | null) => {
+    if (next !== null) ctx.dispatch({ type: 'symbol', symbol: next })
+  }
+  // [ 与 ] 只在焦点在这一格里时接（tabIndex=-1 让点到详情里也能拿到焦点）；在输入框里、带修饰键时不接。
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!position || event.altKey || event.ctrlKey || event.metaKey) return
+    if ((event.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')) return
+    if (event.key === '[' || event.key === ']') {
+      event.preventDefault()
+      go(event.key === '[' ? position.previous : position.next)
+    }
+  }
+
   return (
-    <div className="kc-sd" data-symbol={symbol}>
+    <div className="kc-sd" data-symbol={symbol} tabIndex={-1} onKeyDown={onKeyDown}>
+      {position && <SequenceNav position={position} onGo={go} />}
       <Head ctx={ctx} instrument={instrument} symbol={symbol} note={note} />
       <Price instrument={instrument} quote={quote} />
       {(status !== null || delay !== null) && (
