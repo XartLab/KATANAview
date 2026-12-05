@@ -883,6 +883,16 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-technical-rating.title', message: '技术评级' }),
+        'cn-technical-rating',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-technical-rating.reference',
+            message:
+              'KATANA 内置分析工具 · 联动品种 26 项技术指标的机械读数合成一个分数，可展开到每一项（照 TradingView Technical Ratings 的口径，由品种的 K 线现算）',
+          }),
+      ),
     ],
   ),
   group(

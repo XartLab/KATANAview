@@ -33,7 +33,8 @@ const meta = (category: ToolCategory, size?: Meta['size']): Meta => ({ category,
  * - 题材卡 20 × 10：一行两张卡（「题材涨停」里整宽 40 列时一行放三四张）；涨停时间线 20 × 9：站点两三排；
  * - 涨停梯队 16 × 11：「盘前盘中盘后」盘中页头条带里它那一格；
  * - 市场宽度 20 × 11：指数表、全景条、情绪温度叠在一起，「盘前盘中盘后」盘后页里 10 × 11 放不下（2026-11-26 在浏览器里看到全景条的读数收成「+3」），取两倍宽；
- * - 表格类的榜单、池子、指数、快讯 10 × 11：盘前页、盘后页里这几类表格那一格的大小。
+ * - 表格类的榜单、池子、指数、快讯 10 × 11：盘前页、盘后页里这几类表格那一格的大小；
+ * - 技术评级 20 × 14：没有内置看板格可取，2026-12-05 在 1600×900 的浏览器里量：三个仪表一排加两行组头要这么大（#2665）。
  */
 const META: Readonly<Record<string, Meta>> = {
   'cn-indices': meta('market', { w: 10, h: 11 }),
@@ -92,6 +93,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-futures-oi': meta('global'),
   'cn-rps': meta('screen'),
   'cn-new-high': meta('screen'),
+  'cn-technical-rating': meta('screen', { w: 20, h: 14 }),
 }
 
 /** 一个工具在组件库里属于哪一类；没登记（不是 A 股的）是 undefined。 */

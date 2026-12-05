@@ -204,6 +204,12 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 
+#. placeholder {0}: used.length
+#. placeholder {1}: rows.length
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "{0} / {1} 项参与"
+msgstr "{0} / {1} counted"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -339,6 +345,12 @@ msgstr "{0}: {1}. Open settings"
 #: src/shell/Gate.tsx
 msgid "{0}：还有 {1} 条"
 msgstr "{0}: {1} more"
+
+#. placeholder {0}: rule[item.rule]
+#. placeholder {1}: item.need
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "{0}。数据不够：要 {1} 根 K 线"
+msgstr "{0}. Not enough data: needs {1} bars"
 
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connection-view.ts
@@ -842,6 +854,10 @@ msgstr "{minutes}m ago"
 msgid "{minutes} 分钟后"
 msgstr "in {minutes} min"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "{missing} 项数据不够"
+msgstr "{missing} lack data"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "{n} 个国家"
 msgstr "{n} countries"
@@ -888,6 +904,10 @@ msgstr "{n, plural, one {# month} other {# months}}"
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
 msgstr "{n, plural, one {# second} other {# seconds}}"
+
+#: src/analysis/adapters/RatingDial.tsx
+msgid "{n} 项参与"
+msgstr "{n} counted"
 
 #: src/shell/handover-model.ts
 msgid "{name} · 净值 {equity}"
@@ -1894,6 +1914,12 @@ msgstr "*ST"
 msgid "# 模拟复盘报告"
 msgstr "# Simulated review report"
 
+#. placeholder {0}: LEVELS.stoch.low
+#. placeholder {1}: LEVELS.stoch.high
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "%K、%D 都低于 {0} 且 %K 在 %D 上偏多，都高于 {1} 且 %K 在 %D 下偏空；读数是 %K"
+msgstr "Bullish when %K and %D are both below {0} and %K is above %D; bearish when both are above {1} and %K is below %D. Reading is %K"
+
 #: src/shell/PackDetail.tsx
 msgid "← 返回列表"
 msgstr "← Back to list"
@@ -1901,6 +1927,12 @@ msgstr "← Back to list"
 #: src/ui/grid-texts.ts
 msgid "+{hidden} 列"
 msgstr "+{hidden} cols"
+
+#. placeholder {0}: LEVELS.adx
+#. placeholder {1}: LEVELS.adx
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "+DI 在 −DI 上、ADX 高于 {0} 且在升偏多，+DI 在 −DI 下、ADX 高于 {1} 且在降偏空"
+msgstr "Bullish when +DI is above −DI and ADX is above {0} and rising; bearish when +DI is below −DI and ADX is above {1} and falling"
 
 #: src/analysis/history-tools.ts
 msgid "≥ 85%"
@@ -1922,6 +1954,7 @@ msgstr "1 week"
 msgid "1 天"
 msgstr "1 day"
 
+#: src/analysis/rating-tool.ts
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 #: src/shell/alert-form.ts
@@ -2997,6 +3030,11 @@ msgstr "KATANA built-in analysis tool · US, Hong Kong, Asia-Pacific, overseas f
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-technical-rating.reference"
+msgstr "KATANA built-in analysis tool · 26 technical indicators on the linked symbol combined into one score, expandable to each item (TradingView Technical Ratings method, computed from the symbol's bars)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.reference"
 msgstr "KATANA built-in analysis tool · Distribution of per-bar returns of the linked instrument"
 
@@ -3157,6 +3195,10 @@ msgstr "Cannot write to the key-value store: {detail}"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.kvRead"
 msgstr "Cannot read the key-value store: {detail}"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "MACD 线在信号线上偏多，在信号线下偏空"
+msgstr "Bullish when the MACD line is above the signal line, bearish when below"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3923,6 +3965,10 @@ msgstr "Shanghai"
 msgid "market.venue.sse.name"
 msgstr "Shanghai Stock Exchange"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "上升趋势里空头力量为负且回升偏多，下降趋势里多头力量为正且回落偏空；读数是多空力量之和，{trend}"
+msgstr "Bullish in an uptrend when Bear Power is negative and rising; bearish in a downtrend when Bull Power is positive and falling. Reading is Bull + Bear Power; {trend}"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "上市公司公告"
@@ -4001,6 +4047,10 @@ msgstr "Rising share (%)"
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "The upstream returned nothing usable"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "上穿 0，或在 0 上方连着两根后拐头向上偏多；下穿 0，或在 0 下方连着两根后拐头向下偏空"
+msgstr "Bullish on a cross above 0, or when it turns up after two bars above 0; bearish on a cross below 0, or when it turns down after two bars below 0"
 
 #: src/analysis/ashare-tools.ts
 msgid "上证"
@@ -4099,6 +4149,12 @@ msgstr "Download and start the KATANA local service and this page connects on it
 #: src/shell/quick-search-model.ts
 msgid "下边"
 msgstr "Below"
+
+#. placeholder {0}: LEVELS.stoch.low
+#. placeholder {1}: LEVELS.stoch.high
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "下降趋势里 K、D 都低于 {0} 且 K 在 D 上偏多，上升趋势里都高于 {1} 且 K 在 D 下偏空；{trend}"
+msgstr "Bullish in a downtrend when K and D are below {0} and K is above D; bearish in an uptrend when both are above {1} and K is below D; {trend}"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问"
@@ -4360,6 +4416,7 @@ msgstr "China"
 msgid "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 msgstr "Main indices of China, Asia, the Americas and EMEA, with change and quote time"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "中性"
 msgstr "Neutral"
@@ -4448,7 +4505,6 @@ msgstr "Buy"
 msgid "买"
 msgstr "Buy"
 
-#: src/analysis/adapters/RatingDial.tsx
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "Buy"
@@ -5040,6 +5096,16 @@ msgstr "London"
 msgid "execution.direction.below"
 msgstr "Below"
 
+#. placeholder {0}: LEVELS.cci.low
+#. placeholder {0}: LEVELS.rsi.low
+#. placeholder {0}: LEVELS.williamsR.low
+#. placeholder {1}: LEVELS.cci.high
+#. placeholder {1}: LEVELS.rsi.high
+#. placeholder {1}: LEVELS.williamsR.high
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "低于 {0} 且回升偏多，高于 {1} 且回落偏空，其余中性"
+msgstr "Bullish below {0} and rising, bearish above {1} and falling, otherwise neutral"
+
 #: src/analysis/ashare-tools.ts
 msgid "低开 5 日线"
 msgstr "Open below 5-day MA"
@@ -5174,6 +5240,11 @@ msgstr "Rename this panel; leave it empty to restore the default name."
 msgid "债券"
 msgstr "Bonds"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+#: src/analysis/adapters/RatingDial.tsx
+msgid "偏多"
+msgstr "Bullish"
+
 #: src/analysis/ashare-tools.ts
 msgid "偏弱"
 msgstr "Weak"
@@ -5181,6 +5252,11 @@ msgstr "Weak"
 #: src/analysis/ashare-tools.ts
 msgid "偏强"
 msgstr "Firm"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+#: src/analysis/adapters/RatingDial.tsx
+msgid "偏空"
+msgstr "Bearish"
 
 #: src/ledger/csv.ts
 msgid "做市 / 吃单"
@@ -5243,6 +5319,10 @@ msgstr "First see what data is needed, then decide which tool to call."
 #: src/workspace/store.ts
 msgid "先联动：给这个面板和图表选同一个联动组（左上角的圆点）"
 msgstr "Link first: give this panel and the chart the same link group (the dot at the top left)"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "先行 A 在先行 B 上、基准线在先行 A 上、转换线在基准线上、价格在转换线上偏多，四条全反过来偏空，其余中性；读数是基准线"
+msgstr "Bullish when Span A is above Span B, the Base Line above Span A, the Conversion Line above the Base Line and price above the Conversion Line; bearish when all four are reversed, otherwise neutral. Reading is the Base Line"
 
 #: src/connections/agent-permissions.ts
 msgid "先问"
@@ -5492,10 +5572,6 @@ msgstr "Formula: combine instruments with ÷ − + ×"
 #: src/shell/ShellDialogs.tsx
 msgid "公式品种"
 msgstr "Formula instrument"
-
-#: src/analysis/adapters/RatingDial.tsx
-msgid "共 {n} 项"
-msgstr "{n} in total"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -6189,8 +6265,9 @@ msgstr "Delete this language"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "Delete selected drawings"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
 #: src/analysis/adapters/RatingDial.tsx
-msgid "判断"
+msgid "判定"
 msgstr "Verdict"
 
 #: src/analysis/tools.ts
@@ -6472,7 +6549,6 @@ msgstr "Sell"
 msgid "service.okx.external.sell"
 msgstr "Sell"
 
-#: src/analysis/adapters/RatingDial.tsx
 #: src/workspace/proposals.ts
 msgid "卖出"
 msgstr "Sell"
@@ -7198,6 +7274,7 @@ msgid "周"
 msgstr "Weeks"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/analysis/rating-tool.ts
 #: src/analysis/tools.ts
 msgid "周期"
 msgstr "Interval"
@@ -7205,6 +7282,10 @@ msgstr "Interval"
 #: src/analysis/tools.ts
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
+
+#: src/analysis/rating-tool.ts
+msgid "周线"
+msgstr "Weekly"
 
 #: src/analysis/tools.ts
 msgid "命中天数"
@@ -7696,6 +7777,15 @@ msgstr "The venue does not have this order (left over from the previous page); c
 #: src/analysis/tools.ts
 msgid "均值"
 msgstr "Mean"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+#: src/analysis/rating-tool.ts
+msgid "均线"
+msgstr "Moving averages"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "均线在价格之下偏多，在价格之上偏空，相等中性"
+msgstr "Bullish when the average is below price, bearish when above, neutral when equal"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9375,6 +9465,14 @@ msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "Which corner of the window notices appear in: bottom right, bottom left, top right, top left"
 
+#: src/analysis/adapters/RatingDial.tsx
+msgid "强偏多"
+msgstr "Strong bullish"
+
+#: src/analysis/adapters/RatingDial.tsx
+msgid "强偏空"
+msgstr "Strong bearish"
+
 #: src/analysis/ashare-tools.ts
 msgid "强势"
 msgstr "Strong"
@@ -9403,14 +9501,6 @@ msgstr "Strength quadrants"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-scatter.title"
 msgstr "Strength quadrants"
-
-#: src/analysis/adapters/RatingDial.tsx
-msgid "强烈买入"
-msgstr "Strong buy"
-
-#: src/analysis/adapters/RatingDial.tsx
-msgid "强烈卖出"
-msgstr "Strong sell"
 
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -9949,7 +10039,18 @@ msgid "找本机服务时出错"
 msgstr "Error while looking for the local service"
 
 #: src/analysis/adapters/RatingDial.tsx
+msgid "技术指标的机械读数，不是买卖建议。"
+msgstr "A mechanical reading of technical indicators, not advice to buy or sell."
+
+#: src/analysis/adapters/RatingDial.tsx
+#: src/analysis/ashare-tools.ts
+#: src/analysis/rating-tool.ts
 msgid "技术评级"
+msgstr "Technical rating"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-technical-rating.title"
 msgstr "Technical rating"
 
 #: src/agent/ops.ts
@@ -10085,6 +10186,7 @@ msgstr "Indices"
 msgid "market.segment.index"
 msgstr "Indices"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -10687,6 +10789,10 @@ msgstr "Data"
 msgid "panel.dataStatus.title"
 msgstr "Data"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "数据不够"
+msgstr "Not enough data"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthMalformed"
@@ -11053,6 +11159,7 @@ msgstr "Date"
 msgid "execution.risk.limit.dailyProfit.name"
 msgstr "Daily profit cap"
 
+#: src/analysis/rating-tool.ts
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "日线"
@@ -12454,6 +12561,10 @@ msgstr "EPS surprise"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股收益预期"
 msgstr "EPS estimate"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "比上一根高偏多，比上一根低偏空"
+msgstr "Bullish when higher than the previous bar, bearish when lower"
 
 #: src/analysis/view-switch.ts
 msgid "比例条"
@@ -14497,6 +14608,10 @@ msgstr "Component error"
 msgid "组件太多（超过 {MAX_COMPONENTS} 个）"
 msgstr "Too many components (more than {MAX_COMPONENTS})"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "组内平均分，−1 到 +1"
+msgstr "Group average, −1 to +1"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.portfolio.title"
@@ -14558,6 +14673,10 @@ msgstr "Add a note to trade {id}"
 #: src/connections/dataset-names.ts
 msgid "统计天数"
 msgstr ""
+
+#: src/analysis/rating-tool.ts
+msgid "综合"
+msgstr "Summary"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
@@ -14750,6 +14869,10 @@ msgstr "Translate interface"
 #: src/analysis/adapters/LadderBoard.tsx
 msgid "联动到这一行"
 msgstr "Link to this row"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动品种 26 项技术指标的机械读数合成一个分数（TradingView 口径），可展开到每一项；不是买卖建议"
+msgstr "26 technical indicators on the linked symbol combined into one score (TradingView method), expandable to each item; not trading advice"
 
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
@@ -15221,6 +15344,11 @@ msgstr "Failed to load"
 msgid "装进数据目录的扩展。"
 msgstr "An extension installed into the data directory."
 
+#. placeholder {0}: item.need
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "要 {0} 根"
+msgstr "Needs {0}"
+
 #: src/shell/ImportPreview.tsx
 msgid "要 token（配置里不带，载入后在下面的 Token 框里填）"
 msgstr "Needs a token (not in the config; enter it in the Token box below after loading)"
@@ -15607,6 +15735,7 @@ msgstr "Loading…"
 msgid "读取你的自选列表"
 msgstr "Read your watchlist"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "读数"
 msgstr "Reading"
@@ -15673,6 +15802,10 @@ msgstr "Warning"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "警报"
 msgstr "Alert"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "贡献"
+msgstr "Contribution"
 
 #: src/analysis/view-switch.ts
 msgid "贡献条"
@@ -15922,6 +16055,10 @@ msgstr "Exceeds the instance maximum position {limit}: after this order (and res
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxNotional"
 msgstr "Exceeds the instance single-order notional limit {limit}: this order has a notional value of {value}"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "趋势按收盘价在 SMA {TREND_LENGTH} 之上或之下算"
+msgstr "trend is the close above or below SMA {TREND_LENGTH}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -17624,6 +17761,11 @@ msgstr ""
 msgid "震荡"
 msgstr "Range-bound"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+#: src/analysis/rating-tool.ts
+msgid "震荡指标"
+msgstr "Oscillators"
+
 #: src/ui/Cite.tsx
 msgid "非官方"
 msgstr "Unofficial"
@@ -17847,6 +17989,12 @@ msgstr ""
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.above"
 msgstr "Above"
+
+#. placeholder {0}: LEVELS.uo.high
+#. placeholder {1}: LEVELS.uo.low
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "高于 {0} 偏多，低于 {1} 偏空，其余中性"
+msgstr "Bullish above {0}, bearish below {1}, otherwise neutral"
 
 #: src/analysis/ashare-tools.ts
 msgid "高台跳水"

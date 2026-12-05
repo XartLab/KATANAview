@@ -21,6 +21,7 @@ import {
   cnOverseas,
   cnReminders,
 } from './premarket-tools'
+import { cnTechnicalRating } from './rating-tool'
 import type { BuiltInTool } from './tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -2258,6 +2259,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`板块成分`,
     () => t`联动组当前（新浪）板块里的票与最新涨停标记`,
     cnBoardMembers,
+  ),
+  tool(
+    'cn-technical-rating',
+    () => t`技术评级`,
+    () => t`联动品种 26 项技术指标的机械读数合成一个分数（TradingView 口径），可展开到每一项；不是买卖建议`,
+    cnTechnicalRating,
   ),
 ]
 
