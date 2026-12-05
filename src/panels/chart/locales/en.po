@@ -3022,6 +3022,10 @@ msgstr "Intraday (previous close as base)"
 msgid "分类"
 msgstr "Categories"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "分组"
+msgstr "Group"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 #: src/panels/chart/interval-input.ts
 msgid "分钟"
@@ -3045,6 +3049,10 @@ msgstr "{0} is already in the list"
 #: src/panels/chart/timeframes.ts
 msgid "列表里已经有 {label}"
 msgstr "{label} is already in the list"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "创建分组"
+msgstr "Create group"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -3085,6 +3093,10 @@ msgstr "Delete all indicators"
 #: src/panels/chart/ChartBody.tsx
 msgid "删除全部绘图"
 msgstr "Delete all drawings"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "删除全部绘图和指标"
+msgstr "Remove drawings & indicators"
 
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除列"
@@ -3368,8 +3380,8 @@ msgstr "Cross"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）"
-msgstr "Cross: draws a crosshair; Dot: the pointer is a dot; Arrow: the system arrow. Dot and Arrow draw no crosshair (the legend still follows the bar under the pointer)"
+msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）"
+msgstr "Cross: draws a crosshair; Dot: the pointer is a dot; Arrow: the system arrow; Eraser: click a drawing to delete it. Dot, Arrow and Eraser draw no crosshair (the legend still follows the bar under the pointer)"
 
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
@@ -3553,6 +3565,11 @@ msgstr "Reverse button"
 #: src/panels/chart/spec.tsx
 msgid "反转"
 msgstr "Invert"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgctxt "仓位"
+msgid "反转"
+msgstr "Reverse"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -8159,6 +8176,15 @@ msgstr "Template name"
 msgid "横着放"
 msgstr "Lay out horizontally"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.eraser.title"
+msgstr "Eraser"
+
+#: src/panels/chart/shared.ts
+msgid "橡皮擦"
+msgstr "Eraser"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次千年"
 msgstr "Sub-millennium"
@@ -9391,6 +9417,10 @@ msgstr "Seconds"
 msgctxt "周期节"
 msgid "秒"
 msgstr "Seconds"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "移出分组"
+msgstr "Remove from group"
 
 #: src/panels/chart/price-scale.ts
 msgid "移到右边"

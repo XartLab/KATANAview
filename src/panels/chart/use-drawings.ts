@@ -158,7 +158,13 @@ export function useDrawings(
       if (hit && hit !== 'place') openSettings(hit)
     })
     // 中键点一个绘图就删掉它（照 TradingView）；锁定的、整张图锁着绘图的不删，点在别处什么也不做。
+    // Ctrl / Cmd + 中键点在斐波那契回撤、扩展的一档上只去掉那一档（照 TradingView，对齐表 3.133）。
     const stopMiddle = api.subscribeMiddleClick((event) => {
+      const main = api.panes()[0]
+      if (event.ctrl) {
+        if (main && event.pane === main.id) primitive.hideLevelAt({ x: event.x, y: event.y - main.top })
+        return
+      }
       const target = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
       if (target && target !== 'place' && !allLocked()) removeDrawing(id, target)
     })
@@ -201,6 +207,12 @@ export function useDrawings(
   useEffect(() => {
     layer.current?.setInterval(interval)
   }, [api, symbol, interval])
+  // 橡皮擦光标（#836）：点哪个绘图删哪个，由绘图层做（锁定的不删）；删了经 onChange 存进工作区，能撤销。
+  const eraser = ctx.settings.cursor === 'eraser'
+  useEffect(() => {
+    layer.current?.setEraser(eraser)
+    selectionChanged(id)
+  }, [api, id, symbol, eraser])
   const hidden = ctx.settings.hideDrawings === true
   const locked = ctx.settings.lockDrawings === true
   useEffect(() => {
