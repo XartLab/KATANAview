@@ -6,6 +6,8 @@ import {
   layoutLabels,
   lineColor,
   linesOf,
+  pickLabels,
+  polylinePoints,
   pointAt,
   segmentsOf,
   sortRank,
@@ -112,5 +114,33 @@ describe('板块盘中轮动件的计算', () => {
 
   it('交易分钟写成钟点：下午从 13:00 接着', () => {
     expect([0, 60, 120, 121, 240].map(clockOfMinute)).toEqual(['09:30', '10:30', '11:30', '13:01', '15:00'])
+  })
+
+  it('线是直线段：一分钟一个点，没有样条指令（C、Q、S、T）也没有插出来的中间点', () => {
+    const segment = [point(0, 0.01), point(1, 0.03), point(2, -0.02)]
+    const text = polylinePoints(
+      segment,
+      'change',
+      (m) => m * 10,
+      (v) => 100 - v * 1000,
+    )
+    expect(text).toBe('0,90 10,70 20,120')
+    expect(text).not.toMatch(/[A-Za-z]/)
+    expect(text.split(' ')).toHaveLength(segment.length)
+  })
+
+  it('右端标签：每组前 5（按离 0 远近）加悬停 / 选中的，其余按组数个数', () => {
+    const items = [
+      ...Array.from({ length: 8 }, (_, i) => ({ key: `t${i}`, group: 'top' as const, value: 10 - i, keep: false })),
+      ...Array.from({ length: 6 }, (_, i) => ({
+        key: `b${i}`,
+        group: 'bottom' as const,
+        value: -6 + i,
+        keep: i === 5,
+      })),
+    ]
+    const { shown, more } = pickLabels(items)
+    expect(shown.map((item) => item.key)).toEqual(['t0', 't1', 't2', 't3', 't4', 'b0', 'b1', 'b2', 'b3', 'b4', 'b5'])
+    expect(more).toEqual({ top: 3 })
   })
 })

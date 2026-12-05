@@ -16,12 +16,13 @@ import {
   lineColor,
   niceTicks,
   pointAt,
+  pickLabels,
+  polylinePoints,
   segmentsOf,
   sortRank,
   valueOf,
   X_TICKS,
   type Line,
-  type LinePoint,
   type Metric,
   type RankSort,
   type Side,
@@ -193,16 +194,33 @@ export function BoardRotationView(props: BoardRotationProps) {
   // 右端标签：每条线在游标那一分钟（没有游标是最后一点）的读数；放不下的按离 0 远近丢、合成「+N」。
   // 标签贴在线尾（盘中线尾在图中间，右边是还没到的时段）：线尾后面放得下就放那儿，放不下才进右边的标签栏，引线短。
   const labelX = Math.min(x(clipAt ?? lastM) + 12, plot.right + 8)
+  // 每组只常显前 5 个名字加悬停 / 选中的那条，其余在那一组标签末尾合成「+N」，靠悬停读（#2677 评审：一串标签堆在零轴、引线又长又斜读不出谁对谁）。
   const labels = (() => {
-    const items = lines.flatMap((line) => {
+    const candidates = lines.flatMap((line) => {
       const point = pointAt(line, at) ?? (cursor === null ? (line.points.at(-1) ?? null) : null)
       const value = point ? valueOf(point, metric) : null
-      if (value === null) return []
-      const boost = line.code === highlight || line.group === 'pinned' ? 1e18 : 0
-      return [{ key: line.code, y: y(value), priority: boost + Math.abs(value), value }]
+      return value === null
+        ? []
+        : [{ key: line.code, group: line.group, value, keep: line.code === highlight || line.code === picked?.code }]
     })
+    const { shown, more } = pickLabels(candidates)
+    const items = shown.map((item) => ({
+      key: item.key,
+      y: y(item.value),
+      priority: (item.keep || item.group === 'pinned' ? 1e18 : 0) + Math.abs(item.value),
+    }))
+    // 「+N」放在那一组离 0 最近的那个名字再往 0 那边一行，跟着组走。
+    for (const group of ['top', 'bottom'] as const) {
+      const count = more[group]
+      if (!count) continue
+      const inner = shown
+        .filter((item) => item.group === group)
+        .sort((a, b) => Math.abs(a.value) - Math.abs(b.value))[0]
+      if (!inner) continue
+      items.push({ key: `more:${group}`, y: y(inner.value) + (group === 'top' ? 1 : -1), priority: 1e17 })
+    }
     const { placed, hidden } = layoutLabels(items, { gap: LABEL_GAP, top: plot.top + 5, bottom: plot.bottom - 2 })
-    return { placed, hidden, value: new Map(items.map((item) => [item.key, item.value])) }
+    return { placed, hidden, more, value: new Map(candidates.map((item) => [item.key, item.value])) }
   })()
 
   const onMove = (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -385,7 +403,7 @@ export function BoardRotationView(props: BoardRotationProps) {
               data-name={line.name}
               className={`kc-br-line${focusClass(line.code)}`}
               style={{ stroke: colorOf(line) }}
-              points={segment.map((point: LinePoint) => `${x(point.m)},${y(valueOf(point, metric)!)}`).join(' ')}
+              points={polylinePoints(segment, metric, x, y)}
               onPointerEnter={() => setHoverCode(line.code)}
             />
           )),
@@ -395,6 +413,17 @@ export function BoardRotationView(props: BoardRotationProps) {
         <line className="kc-br-cursor" x1={x(cursor)} x2={x(cursor)} y1={plot.top} y2={plot.bottom} />
       )}
       {labels.placed.map((label) => {
+        if (label.key.startsWith('more:')) {
+          const group = label.key.slice(5) as 'top' | 'bottom'
+          return (
+            <g key={label.key}>
+              <title>{t`这一组其余的线没标名字，悬停线或看十字线读数`}</title>
+              <text className="kc-br-more" x={labelX} y={label.y} dy="0.32em">
+                {t`+${labels.more[group] ?? 0} 条`}
+              </text>
+            </g>
+          )
+        }
         const line = lines.find((item) => item.code === label.key)!
         const value = labels.value.get(label.key) ?? null
         const ex = (clipAt !== null ? x(clipAt) : x(pointAt(line, at)?.m ?? line.points.at(-1)!.m)) + 2

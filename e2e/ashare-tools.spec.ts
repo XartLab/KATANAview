@@ -482,6 +482,21 @@ test('ashare-tools-board-rotation', async ({ page }) => {
   const chart = page.locator('.kc-br-svg')
   await expect(chart).toHaveAttribute('aria-label', '板块盘中净流入曲线，20 条')
   await expect(page.locator('.kc-br-clock')).toHaveText('10-22 截至 13:45')
+  // 分钟数据画直线段（#2677 评审）：线是 polyline、一分钟一个点，不是带样条指令的 path。09:30–13:45 共 167 份快照
+  // （上午 09:30–11:30 是 121 点、下午 13:00–13:45 是 46 点），没断开的板块一条线正好 167 个点，没有插出来的点。
+  await expect(page.locator('.kc-br-svg path')).toHaveCount(0)
+  const counts = await page
+    .locator('.kc-br-line')
+    .evaluateAll((nodes) => nodes.map((node) => (node.getAttribute('points') ?? '').trim().split(/\s+/).length))
+  expect(Math.max(...counts)).toBe(121 + 46)
+  // 午休不占宽度：11:30 与 13:00 落在同一个横坐标，正好在 09:30 与 15:00 的正中。
+  const ticks = await page
+    .locator('.kc-br-xtick line')
+    .evaluateAll((nodes) => nodes.map((node) => Number(node.getAttribute('x1'))))
+  expect(Math.abs(ticks[2]! - (ticks[0]! + ticks[4]!) / 2)).toBeLessThan(0.5)
+  // 右端名字只给每组前 5，其余合成「+N 条」。
+  await expect(page.locator('.kc-br-label')).toHaveCount(10)
+  await expect(page.locator('.kc-br-more').filter({ hasText: /^\+5 条$/ })).toHaveCount(2)
   // 右端名字带读数（亿 / 万），彼此不重叠：相邻两个的纵坐标至少隔一行。
   const labels = page.locator('.kc-br-label text')
   await expect(labels.first()).toContainText(/[+−-][\d,.]+(亿|万)/)

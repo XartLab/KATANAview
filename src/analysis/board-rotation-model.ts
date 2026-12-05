@@ -213,3 +213,48 @@ export function clockOfMinute(m: number): string {
   const wall = m <= 120 ? 9 * 60 + 30 + m : 13 * 60 + (m - 120)
   return `${String(Math.floor(wall / 60)).padStart(2, '0')}:${String(Math.round(wall % 60)).padStart(2, '0')}`
 }
+
+/**
+ * 一段线的 SVG polyline 点：一分钟一个点、点与点之间是直线段，不做样条、不加中间点（分钟数据只有这些点，曲线插值会画出数据里没有的鼓包与过冲，
+ * #2677 评审）。值取不到的点不该进来（segmentsOf 已经断开）。
+ */
+export function polylinePoints(
+  segment: readonly LinePoint[],
+  metric: Metric,
+  x: (m: number) => number,
+  y: (value: number) => number,
+): string {
+  return segment
+    .flatMap((point) => {
+      const value = valueOf(point, metric)
+      return value === null ? [] : [`${x(point.m)},${y(value)}`]
+    })
+    .join(' ')
+}
+
+/** 右端每组常显几个名字。依据：#2677 评审「标签只给每组前 5 和被悬停 / 选中的线」（主会话 2026-12-05）。 */
+export const LABELS_PER_GROUP = 5
+
+export type LabelCandidate = { key: string; group: Group; value: number; keep: boolean }
+
+/**
+ * 右端标签挑哪些：每组按离 0 远近取前 LABELS_PER_GROUP 个，加上悬停、选中、点名的（keep）；其余不标名，按组数个数，
+ * 由调用方在那一组标签的末尾写「+N」。
+ */
+export function pickLabels(
+  candidates: readonly LabelCandidate[],
+  perGroup = LABELS_PER_GROUP,
+): { shown: LabelCandidate[]; more: Partial<Record<Group, number>> } {
+  const shown: LabelCandidate[] = []
+  const more: Partial<Record<Group, number>> = {}
+  for (const group of ['top', 'bottom', 'pinned'] as const) {
+    const members = candidates
+      .filter((item) => item.group === group)
+      .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+    members.forEach((item, index) => {
+      if (index < perGroup || item.keep) shown.push(item)
+      else more[group] = (more[group] ?? 0) + 1
+    })
+  }
+  return { shown, more }
+}

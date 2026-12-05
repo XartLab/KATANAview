@@ -1914,6 +1914,11 @@ msgstr "# 模拟复盘报告"
 msgid "← 返回列表"
 msgstr "← 返回列表"
 
+#. placeholder {0}: labels.more[group] ?? 0
+#: src/analysis/adapters/BoardRotationView.tsx
+msgid "+{0} 条"
+msgstr "+{0} 条"
+
 #: src/ui/grid-texts.ts
 msgid "+{hidden} 列"
 msgstr "+{hidden} 列"
@@ -16661,6 +16666,10 @@ msgstr "这一版只收 Alpaca 模拟盘（paper）的密钥：行情用不着�
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.notInThisVersion"
 msgstr "这一版没有"
+
+#: src/analysis/adapters/BoardRotationView.tsx
+msgid "这一组其余的线没标名字，悬停线或看十字线读数"
+msgstr "这一组其余的线没标名字，悬停线或看十字线读数"
 
 #: src/connections/alice-sim.ts
 #: src/connections/builtin-chat.ts
