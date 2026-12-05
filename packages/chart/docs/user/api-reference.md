@@ -145,7 +145,7 @@ ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CV
 `env.visible` 是看得见的第一根、最后一根的序号，平移缩放后可见范围变了引擎就重算（别的指标不跟着重算，`env.visible` 是 null）。
 引擎还给 `env.colors`（图表的涨跌色 `colors.up` / `colors.down`，跟着宿主的红涨绿跌设置走）、`env.intervalMs` 与 `env.dayBars`（同选项）、
 `env.market`（选项 `market`）和 `env.now`（图表的「现在」，`setNow` 给了时钟就用它）；这几样变了引擎重算，定义上 `clock: 'minute'` 的指标
-每过一分钟也重算一次（量比的盘中折算）。`computeStudy` 单独调时它们可以不给。指标要在某一根的读数旁写一句说明时给 `notes`（按根，
+每过一分钟也重算一次（量比的盘中折算）：图上有这类指标时引擎按图表时钟的整分自己排定时器，不靠新行情、操作或倒计时，重算后经 `subscribeStudyClock` 通知宿主重读 `studyReadout`。`computeStudy` 单独调时它们可以不给。指标要在某一根的读数旁写一句说明时给 `notes`（按根，
 `{ key, text, values }`），`studyReadout` 的 `note` 是换成当前语言（`study.<id>.text.<key>`）后的字；定义里的 `notes` 列出会给的键与英文默认。
 
 **振幅**（`amplitude`，A 股，口径同 tick-stock-panel）：每根（最高 − 最低）÷ 上一根收盘 × 100%（读数与轴带「%」，`StudyDef.unit`），柱按收 ≥ 开用涨跌色；`market.priceLimitPercent`

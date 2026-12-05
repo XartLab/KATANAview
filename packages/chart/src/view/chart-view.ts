@@ -49,6 +49,7 @@ import { chartLabel, type ChartLabelId } from '../model/labels'
 import { createLatestButton } from './latest-button'
 import { createNavButtons, NAV_GAP } from './nav-buttons'
 import { createPaneButtons } from './pane-buttons'
+import { createStudyClock } from './study-clock'
 import { createSurface, type DeviceSize } from './surface'
 
 // 图表的视图：DOM 与两层画布、逐帧绘制、动效、十字线、事件。两层画布（主层 + 十字线层），按设备像素比清晰绘制；
@@ -103,6 +104,7 @@ export type ChartView = {
   studiesChanged(): void
   attachPrimitive(primitive: ChartPrimitive): () => void
   subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
+  subscribeStudyClock(listener: () => void): () => void
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
   /** 摆宿主给的十字线（null 摘掉）：摆上就是这张图现在的十字线（顶掉光标的）；光标在这张图上一动就摘掉。 */
   setCrosshair(position: ExternalCrosshair | null): void
@@ -207,6 +209,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const middleClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const studyInputListeners = new Set<(event: StudyInputsEvent) => void>()
+  const studyClockListeners = new Set<() => void>()
 
   /** 按钮的文字：每次现取，宿主换了 labels 回调后 relabel 时就是新的。 */
   const text = (id: ChartLabelId) => chartLabel(model.options.localization.labels, id)
@@ -933,6 +936,16 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   latest.paint(model.options.colors)
   nav.paint(model.options.colors)
   paneButtons.paint(model.options.colors)
+  // 分钟指标（量比的盘中折算）自己按整分重算并通知宿主，不靠倒计时、新行情或操作（study-clock.ts）。
+  const studyClock = createStudyClock({
+    now: () => model.now(),
+    active: () => model.studies.some((state) => state.def.clock === 'minute'),
+    tick: () => {
+      model.ensureStudies()
+      invalidate()
+      for (const listener of studyClockListeners) listener()
+    },
+  })
   const ticker = window.setInterval(() => {
     if (model.options.lastPrice.countdown && model.options.intervalMs !== null && model.display.length > 0) invalidate()
     // 十字线时间标签下的「离现在多久」跟着 frame.now 走：十字线停着不动时也要每秒重画上层，不依赖倒计时开没开
@@ -1016,10 +1029,12 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
     studiesChanged() {
       syncTableRows()
+      studyClock.sync()
       invalidate()
     },
     attachPrimitive,
     subscribeStudyInputs: (listener) => subscribe(studyInputListeners, listener),
+    subscribeStudyClock: (listener) => subscribe(studyClockListeners, listener),
     subscribeCrosshair: (listener) => subscribe(crosshairListeners, listener),
     setCrosshair: setExternalCrosshair,
     subscribeVisibleRange: (listener) => subscribe(rangeListeners, listener),
@@ -1059,6 +1074,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     setNow(source) {
       nowSource = source
       model.now = source ?? (() => Date.now())
+      studyClock.sync()
       invalidate()
     },
     screenshot() {
@@ -1077,6 +1093,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       nav.dispose()
       paneButtons.dispose()
       window.clearInterval(ticker)
+      studyClock.dispose()
       if (frameRequest) cancelAnimationFrame(frameRequest)
       footprints.dispose()
       surface.dispose()

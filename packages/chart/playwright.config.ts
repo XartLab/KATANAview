@@ -59,6 +59,7 @@ export default defineConfig({
             /drawings\.spec\.ts/,
             /vsa-wsd\.spec\.ts/,
             /amplitude\.spec\.ts/,
+            /volume-ratio-clock\.spec\.ts/,
           ]
         : []),
     ],
