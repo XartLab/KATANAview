@@ -85,14 +85,14 @@ export const MA_LENGTHS = [10, 20, 30, 50, 100, 200] as const
 
 /**
  * 各项的参数。依据：TradingView 帮助中心「Technical Ratings」每项后面括号里的参数（2026-12-05 读）：
- * Hull MA (9)、VWMA (20)、Ichimoku Cloud (9, 26, 52)、RSI (14)、Stochastic (14, 3, 3)、CCI (20)、ADX (14, 14)、Momentum (10)、
+ * Hull MA (9)、VWMA (20)、Ichimoku Cloud (9, 26, 52)（位移 26：一目均衡表的标准值，帮助中心没写，同 TradingView 内置 Ichimoku 的默认，图表包 ichimoku 也是 26）、RSI (14)、Stochastic (14, 3, 3)、CCI (20)、ADX (14, 14)、Momentum (10)、
  * MACD (12, 26, 9)、Stochastic RSI (3, 3, 14, 14)、Williams %R (14)、Bull Bear Power (13)、Ultimate Oscillator (7, 14, 28)。
  * AO 没有参数（5 与 34 的中价 SMA 差，图表包 awesome-oscillator 的写法）。
  */
 export const PARAMS = {
   hma: 9,
   vwma: 20,
-  ichimoku: { conversion: 9, base: 26, spanB: 52 },
+  ichimoku: { conversion: 9, base: 26, spanB: 52, displacement: 26 },
   rsi: 14,
   stoch: { k: 14, smooth: 3, d: 3 },
   cci: 20,
@@ -123,6 +123,9 @@ export const LEVELS = {
  * 待核对（TradingView 脚本源码读不到）：取收盘价在 SMA 50 之上为上升、之下为下降，SMA 50 是均线组里的中期线。
  */
 export const TREND_LENGTH = 50
+
+/** Ichimoku 要几根：先行 B 要 52 根算出第一个值，再往前位移 25 根才落到当前这根上。依据：推导（52 + 26 − 1）。 */
+const ICHIMOKU_NEED = PARAMS.ichimoku.spanB + PARAMS.ichimoku.displacement - 1
 
 /** 计算一次要的 K 线根数。依据：推导：SMA 200 要 200 根；EMA 200 以首值起算，再往前多取 400 根让首值的权重降到 (1 − 2/201)^400 ≈ 0.02% 以下。 */
 export const RATING_BARS = 600
@@ -255,12 +258,15 @@ export function technicalRating(bars: readonly Bar[]): TechnicalRatingResult {
       'ma',
       `Ichimoku (${PARAMS.ichimoku.conversion}, ${PARAMS.ichimoku.base}, ${PARAMS.ichimoku.spanB})`,
       'ichimoku',
-      PARAMS.ichimoku.spanB,
+      ICHIMOKU_NEED,
       count,
       () => {
-        // 待核对：比的是当根算出的先行线（不往后平移 26 根），图表包 ichimoku 的 spanA / spanB 本身就是当根值、平移只在画的时候做。
-        const plots = study('ichimoku', bars, { ...PARAMS.ichimoku, displacement: PARAMS.ichimoku.base })
-        const [conv, base, a, b] = [at(plots.conversion), at(plots.base), at(plots.spanA), at(plots.spanB)]
+        // 当前这根 K 线上的云是 displacement − 1 根之前算出的先行 A / B（图表包 ichimoku 的 spanA / spanB 是当根算出的值，画的时候往右移 offset）。
+        // 不能拿当根算出的先行 A 比：它就是 (转换线 + 基准线) / 2，「基准线 > 先行 A」与「转换线 > 基准线」同根时互斥，Ichimoku 会恒为中性（#2667 Codex 审查，实测 300 条随机序列全是 0）。
+        const plots = study('ichimoku', bars, { ...PARAMS.ichimoku, displacement: PARAMS.ichimoku.displacement })
+        const shift = PARAMS.ichimoku.displacement - 1
+        const [conv, base] = [at(plots.conversion), at(plots.base)]
+        const [a, b] = [at(plots.spanA, shift), at(plots.spanB, shift)]
         if (conv === null || base === null || a === null || b === null || last === null) return null
         return {
           value: base,

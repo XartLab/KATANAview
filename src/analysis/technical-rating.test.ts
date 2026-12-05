@@ -94,22 +94,36 @@ describe('判定规则', () => {
 })
 
 describe('整条链', () => {
-  it('直线上涨：12 条均线与 VWMA 在价下偏多；Hull 在直线上没有滞后、正好等于收盘价算中性；Ichimoku 基准线低于先行 A 不算；均线组 13/15', () => {
-    // 手算：高低离收盘 1，Donchian 中值 = 收盘 − (周期 − 1)·斜率 / 2：转换线 −4、基准线 −12.5、先行 A −8.25、先行 B −25.5，基准线 < 先行 A。
+  it('直线上涨：12 条均线、VWMA 与 Ichimoku 偏多；Hull 在直线上没有滞后、正好等于收盘价算中性；均线组 14/15', () => {
     const result = technicalRating(line(300, 1))
     const ma = result.items.filter((one) => one.group === 'ma')
-    expect(ma.filter((one) => one.verdict === 1).map((one) => one.key)).toHaveLength(13)
-    expect(result.items.find((one) => one.key === 'ichimoku')).toMatchObject({ verdict: 0, value: 299 + 500 - 12.5 })
+    expect(ma.filter((one) => one.verdict === 1).map((one) => one.key)).toHaveLength(14)
     expect(result.items.find((one) => one.key === 'hma')).toMatchObject({ verdict: 0, value: 799 })
-    expect(result.ma).toMatchObject({ buy: 13, neutral: 2, sell: 0, used: 15, total: 15 })
-    expect(result.ma.score).toBeCloseTo(13 / 15, 12)
+    expect(result.ma).toMatchObject({ buy: 14, neutral: 1, sell: 0, used: 15, total: 15 })
+    expect(result.ma.score).toBeCloseTo(14 / 15, 12)
     expect(result.items.find((one) => one.key === 'sma10')!.value).toBeCloseTo(799 - 4.5, 9)
   })
 
-  it('直线下跌是镜像：均线组 −13/15', () => {
+  it('Ichimoku 经图表包的真实计算：直线上涨偏多、直线下跌偏空，比的是 25 根之前算出的云（#2667 审查）', () => {
+    // 手算：高低离收盘 1，Donchian 中值 = 收盘 − (周期 − 1)·斜率 / 2。当根：转换线 −4、基准线 −12.5；
+    // 落在当根的云是 25 根之前算的：先行 A = −25 − 8.25 = −33.25，先行 B = −25 − 25.5 = −50.5。
+    // 四条排成 价 > 转换线 > 基准线 > 先行 A > 先行 B，偏多；拿当根算出的先行 A（−8.25）比就永远不成立。
+    const up = technicalRating(line(300, 1)).items.find((one) => one.key === 'ichimoku')!
+    expect(up).toMatchObject({ verdict: 1, value: 799 - 12.5 })
+    const down = technicalRating(line(300, -1, 1000)).items.find((one) => one.key === 'ichimoku')!
+    expect(down).toMatchObject({ verdict: -1, value: 701 + 12.5 })
+    // 先行 B 要 52 根、再位移 25 根：76 根不够，77 根够。
+    expect(technicalRating(line(76, 1)).items.find((one) => one.key === 'ichimoku')).toMatchObject({
+      verdict: null,
+      need: 77,
+    })
+    expect(technicalRating(line(77, 1)).items.find((one) => one.key === 'ichimoku')!.verdict).toBe(1)
+  })
+
+  it('直线下跌是镜像：均线组 −14/15', () => {
     const result = technicalRating(line(300, -1, 1000))
-    expect(result.ma).toMatchObject({ buy: 0, neutral: 2, sell: 13 })
-    expect(result.ma.score).toBeCloseTo(-13 / 15, 12)
+    expect(result.ma).toMatchObject({ buy: 0, neutral: 1, sell: 14 })
+    expect(result.ma.score).toBeCloseTo(-14 / 15, 12)
   })
 
   it('综合 = 两组平均；每项贡献加起来正好是综合分', () => {
@@ -129,8 +143,8 @@ describe('整条链', () => {
         value: null,
         contribution: null,
       })
-    expect(result.ma).toMatchObject({ used: 13, total: 15, buy: 11 })
-    expect(result.ma.score).toBeCloseTo(11 / 13, 12)
+    expect(result.ma).toMatchObject({ used: 13, total: 15, buy: 12 })
+    expect(result.ma.score).toBeCloseTo(12 / 13, 12)
   })
 
   it('只有 20 根：长周期项全写数据不够；没有 K 线时分数是空的，不是 0', () => {
@@ -153,8 +167,8 @@ describe('给分析组件的一行', () => {
       used: 25,
       total: 26,
       maScore: result.ma.score,
-      maBuy: 13,
-      maNeutral: 2,
+      maBuy: 14,
+      maNeutral: 1,
       maSell: 0,
       oscTotal: 11,
       bars: 300,
