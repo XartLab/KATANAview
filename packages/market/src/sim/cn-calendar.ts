@@ -15,7 +15,7 @@ import { WireError } from '../wire/protocol'
 
 // 模拟 A 股事件日历（#2711）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。和真实源同一个编号与字段（wire/cn/calendar.ts），
 // 走同一份归一与 PIT（cn-calendar.ts）。事件按「站在哪天看」排在之后的几个交易日上，同一个日子取两次逐项相等。
-// 故意带上界面要扛住的最坏情况（break-ui）：次日一天 36 条解禁、一条占流通 18% 的自选解禁、超长公司名、*ST 名字、发行价还没定的新股、
+// 故意带上界面要扛住的最坏情况（break-ui）：次日一天 40 条解禁、一条占流通 18% 的自选解禁、超长公司名、*ST 名字、发行价还没定的新股、
 // 公告日在明天的预约披露（往日回放时看不到）、周六开的股东大会（归到下一个交易日）。往日回放时没有公告日的种类只剩当天的，几类会整类是空的。
 
 const BEIJING = 8 * 3_600_000
@@ -60,7 +60,7 @@ function events(from: string, days: number): CalendarEvent[] {
   const d4 = nextTradingDay(d3)
   const d5 = nextTradingDay(d4)
   const inputs: CalendarInput[] = [
-    // 次日：自选里的模拟沪主板解禁 18%（置顶并标出），加 35 条别的解禁（一天几十条），其中一条超长名、一条 *ST。
+    // 次日：自选里的模拟沪主板解禁 18%（置顶并标出），加 39 条别的解禁（一天几十条，次日那组超过列表先列的 40 件），其中一条超长名、一条 *ST。
     {
       ...empty,
       kind: 'unlock',
@@ -72,11 +72,11 @@ function events(from: string, days: number): CalendarEvent[] {
       amount: 334_800_000,
       floatShares: 100_000_000,
     },
-    ...Array.from({ length: 35 }, (_, index): CalendarInput => {
+    ...Array.from({ length: 39 }, (_, index): CalendarInput => {
       const code = String(605_100 + index * 7).padStart(6, '0')
       const floatShares = 50_000_000 + index * 9_000_000
-      // 占比从 0.5% 到 60% 摊开，几条过了大比例解禁的线、多数没过。
-      const ratio = [0.5, 1.2, 2.8, 4.5, 7.9, 12.5, 26, 60][index % 8]!
+      // 占比从 0.004% 到 109% 摊开（真实源两头都有：追加承诺的限售股比解禁前流通股还多），几条过了大比例解禁的线、多数没过。
+      const ratio = [0.004, 1.2, 2.8, 4.5, 7.9, 12.5, 26, 109][index % 8]!
       return {
         ...empty,
         kind: 'unlock',
@@ -115,7 +115,7 @@ function events(from: string, days: number): CalendarEvent[] {
       noticeDate: shift(from, -1),
       symbol: '309790.XSHE',
       name: '模拟创业板',
-      detail: '10转4股派2.00元(含税)',
+      detail: '10送3转7股派10.00元(含税,扣税后9.00元)',
     },
     // 股东大会：次日一场、周六一场（归到下一个交易日）。
     {
