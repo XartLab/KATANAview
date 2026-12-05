@@ -87,7 +87,7 @@ export function DailyDigestView({
   through,
   members,
   membersDate,
-  pick,
+  pick: chosen,
   onPick,
   onLink,
 }: {
@@ -108,6 +108,8 @@ export function DailyDigestView({
   const [notice, setNotice] = useState('')
   const [sort, setSort] = useState<{ id: string; desc: boolean } | null>({ id: 'date', desc: true })
   const rows = useMemo(() => digestRows(data.rows, through), [data.rows, through])
+  // 选中的题材只在那天还在表里时算数：把交易日切到更早，选过的那天已在终点之后（不在行里），抽屉不能再画那天的个股（PIT，#2685 评审）。
+  const pick = chosen && rows.some((row) => row.date === chosen.date) ? chosen : null
   const root = useRef<HTMLDivElement>(null)
   // 空态时没有这个根节点：有行之后再量（依赖它）。
   const hasRows = rows.length > 0
