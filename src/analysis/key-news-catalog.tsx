@@ -67,7 +67,7 @@ function newsItems(rows: readonly TableRow[], source: string): NewsItem[] {
   })
 }
 
-/** 公告：正文写公司名；symbol 认不出交易所的（B 股、基金）是上游的 6 位代码原文，不当品种。 */
+/** 公告：没有正文（公司名在品种上写，搜索也按它找）；symbol 认不出交易所的（B 股、基金）是上游的 6 位代码原文，不当品种。 */
 function announcementItems(rows: readonly TableRow[], source: string): NewsItem[] {
   return rows.flatMap((row) => {
     const time = num(row.time)
@@ -79,7 +79,7 @@ function announcementItems(rows: readonly TableRow[], source: string): NewsItem[
         id,
         time,
         title: plainText(row.title),
-        summary: plainText(row.name),
+        summary: '',
         flagged: false,
         symbols: symbol.includes('.') ? [symbol] : [],
         source,
@@ -163,14 +163,20 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
             : provider === 'sim'
               ? t`模拟`
               : provider
-      const newsProvider = providerOf(props.news)
-      const announcementProvider = providerOf(props.announcements)
+      // 取到了表就列（表上没写来源 provider 的，来源名只写「快讯」「公告」）；没取到的那一路不列进来源。
+      const newsProvider = props.news === undefined || news.reason ? null : (providerOf(props.news) ?? '')
+      const announcementProvider =
+        !announcements || announcements.reason ? null : (providerOf(props.announcements) ?? '')
+      const sourceLabel = (provider: string, kind: 'news' | 'announcements') => {
+        const what = kind === 'news' ? t`快讯` : t`公告`
+        return provider ? `${providerName(provider)}${what}` : what
+      }
       const sources: NewsSource[] = []
-      if (newsProvider) sources.push({ id: `news:${newsProvider}`, label: t`${providerName(newsProvider)}快讯` })
-      if (announcementProvider)
+      if (newsProvider !== null) sources.push({ id: `news:${newsProvider}`, label: sourceLabel(newsProvider, 'news') })
+      if (announcementProvider !== null)
         sources.push({
           id: `announcements:${announcementProvider}`,
-          label: t`${providerName(announcementProvider)}公告`,
+          label: sourceLabel(announcementProvider, 'announcements'),
         })
       const mineValue = props.mine as { watchlist?: unknown; holdings?: unknown } | null | undefined
       const watchlist = strings(mineValue?.watchlist)
@@ -178,8 +184,8 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
       const mineKey = `${watchlist.join(',')}|${holdings.join(',')}`
       const items = useMemo(
         () => [
-          ...(newsProvider ? newsItems(news.rows, `news:${newsProvider}`) : []),
-          ...(announcementProvider && announcements
+          ...(newsProvider !== null ? newsItems(news.rows, `news:${newsProvider}`) : []),
+          ...(announcementProvider !== null && announcements
             ? announcementItems(announcements.rows, `announcements:${announcementProvider}`)
             : []),
         ],
@@ -228,7 +234,13 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
       }
       const visible = filterNews(events, { ...filters, text }, (symbol) => facts.get(symbol)?.name)
       const { top, more } = splitTop(visible)
-      const partial = announcements?.reason && news.rows.length > 0 ? announcements.reason : null
+      // 一路没取到、另一路有数：写一行原因，不挡着有的那一路。
+      const partial =
+        announcements?.reason && news.rows.length > 0
+          ? { missing: 'announcements' as const, reason: announcements.reason }
+          : news.reason && (announcements?.rows.length ?? 0) > 0
+            ? { missing: 'news' as const, reason: news.reason }
+            : null
       return (
         <TableLoading pending={props.news === undefined} fetching={env.fetching} onRetry={env.retry}>
           <KeyNewsView

@@ -232,7 +232,8 @@
 }
 .kc-kn-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* 标题至少占一半：右边的标签与品种多了就折行，不把标题挤成几个字。 */
+  grid-template-columns: minmax(50%, 1fr) minmax(0, auto);
   align-items: center;
   gap: 0 var(--space-2);
   min-width: 0;
@@ -261,6 +262,9 @@
 .kc-kn-row:hover {
   background: var(--bg-300);
 }
+.kc-kn-row .kc-kn-time {
+  font: var(--text-caption) var(--font-num);
+}
 .kc-kn-row.is-key .kc-kn-row-title {
   font-weight: 600;
 }
@@ -272,6 +276,7 @@
 }
 .kc-kn-row-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-1) var(--space-2);
@@ -289,8 +294,11 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-/* 窄格：标题一行，标签、品种、来源折到下一行（左边让出时间那一列）。 */
+/* 窄格：卡片不写正文（六张卡别把「更多」挤出一屏）；行的标题一行，标签、品种、来源折到下一行（左边让出时间那一列）。 */
 @container (max-width: 459px) {
+  .kc-kn-summary {
+    display: none;
+  }
   .kc-kn-row {
     grid-template-columns: minmax(0, 1fr);
   }

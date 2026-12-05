@@ -405,20 +405,10 @@ msgstr "{0} (dashed)"
 msgid "{0}（还没配置）"
 msgstr "{0} (not set up yet)"
 
-#. placeholder {0}: providerName(announcementProvider)
-#: src/analysis/key-news-catalog.tsx
-msgid "{0}公告"
-msgstr "{0} announcements"
-
 #. placeholder {0}: fieldName(result.field)
 #: src/shell/BuiltinCredentials.tsx
 msgid "{0}填得不对。"
 msgstr "{0} is not valid."
-
-#. placeholder {0}: providerName(newsProvider)
-#: src/analysis/key-news-catalog.tsx
-msgid "{0}快讯"
-msgstr "{0} news"
 
 #. placeholder {0}: i18n._(APP_BUILD)
 #: src/shell/AboutDialog.tsx
@@ -5584,6 +5574,7 @@ msgid "公司"
 msgstr "Company"
 
 #: src/analysis/adapters/TimelineStrip.tsx
+#: src/analysis/key-news-catalog.tsx
 #: src/analysis/premarket-tools.ts
 msgid "公告"
 msgstr "Announcement"
@@ -9807,9 +9798,17 @@ msgstr "snapshot"
 msgid "service.binance.book.snapshotOld"
 msgstr "Snapshot {snapshot} is older than the first buffered event U={first}"
 
+#: src/analysis/key-news-catalog.tsx
+msgid "快讯"
+msgstr "News"
+
 #: src/analysis/ashare-tools.ts
 msgid "快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动"
 msgstr "News and announcements merged and split into key items (flagged by the source, regulatory or policy keywords, touching your watchlist or holdings): six cards up front plus more, filterable by source, key, watchlist and keyword; click a symbol to link it"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "快讯没取到，只列了公告："
+msgstr "News unavailable, showing announcements only: "
 
 #: src/shell/MainMenu.tsx
 msgid "快速上手"

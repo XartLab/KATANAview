@@ -52,8 +52,8 @@ export function KeyNewsView({
   zone: DisplayZone
   /** 快讯一条都没取到时的原因。 */
   reason?: string | Problem | null
-  /** 公告没取到（快讯还在）的原因：写在工具条下面，不挡着已有的。 */
-  partial?: string | Problem | null
+  /** 一路没取到（另一路还在）：哪一路、为什么，写在工具条下面，不挡着已有的。 */
+  partial?: { missing: 'news' | 'announcements'; reason: string | Problem } | null
   onSymbol: (symbol: string) => void
 }) {
   const { t } = useLingui()
@@ -199,8 +199,8 @@ export function KeyNewsView({
       </div>
       {partial && (
         <p className="kc-kn-partial">
-          {t`公告没取到，只列了快讯：`}
-          <ReasonText reason={partial} />
+          {partial.missing === 'announcements' ? t`公告没取到，只列了快讯：` : t`快讯没取到，只列了公告：`}
+          <ReasonText reason={partial.reason} />
         </p>
       )}
       {total === 0 ? (
