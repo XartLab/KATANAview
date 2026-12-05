@@ -34,6 +34,8 @@ const meta = (category: ToolCategory, size?: Meta['size']): Meta => ({ category,
  * - 涨停梯队 16 × 11：「盘前盘中盘后」盘中页头条带里它那一格；
  * - 市场宽度 20 × 11：指数表、全景条、情绪温度叠在一起，「盘前盘中盘后」盘后页里 10 × 11 放不下（2026-11-26 在浏览器里看到全景条的读数收成「+3」），取两倍宽；
  * - 表格类的榜单、池子、指数、快讯 10 × 11：盘前页、盘后页里这几类表格那一格的大小。
+ * - 每日数据汇总 24 × 12：推导——日期、题材、涨停、炸板率、赚钱效应、成交额、温度、跌停、连板约 690px，40 列约 1600px 的屏上 24 列约 960px 放得下再加三四列；
+ *   今昨对比 12 × 11：四列约 410px，12 行指标加表头与总评约 11 行（#2681）。
  */
 const META: Readonly<Record<string, Meta>> = {
   'cn-indices': meta('market', { w: 10, h: 11 }),
@@ -44,6 +46,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-market-strip': meta('market'),
   'cn-intraday': meta('market'),
   'cn-sentiment-history': meta('market'),
+  'cn-daily-digest': meta('market', { w: 24, h: 12 }),
+  'cn-close-compare': meta('market', { w: 12, h: 11 }),
   'cn-similar-days': meta('market', { w: 20, h: 12 }),
   'cn-fear-greed': meta('market', { w: 14, h: 12 }),
   'cn-limit-ladder': meta('limit', { w: 16, h: 11 }),

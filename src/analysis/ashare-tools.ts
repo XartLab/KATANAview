@@ -21,6 +21,7 @@ import {
   cnOverseas,
   cnReminders,
 } from './premarket-tools'
+import { cnCloseCompare, cnDailyDigest } from './digest-tools'
 import type { BuiltInTool } from './tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -2222,6 +2223,19 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`情绪走势`,
     () => t`每个交易日一根柱：涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高，加逐日表；缺存档的日子写原因`,
     cnSentimentHistory,
+  ),
+  tool(
+    'cn-daily-digest',
+    () => t`每日数据汇总`,
+    () =>
+      t`一个交易日一行：涨跌家数、涨停跌停、炸板率、连板、赚钱效应、成交额与较前日、百日新高新低、三大指数、温度、前三题材；点题材看个股，可导出通达信板块`,
+    cnDailyDigest,
+  ),
+  tool(
+    'cn-close-compare',
+    () => t`今昨对比`,
+    () => t`今天与上一交易日并排：指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度，每项差值、箭头与好坏`,
+    cnCloseCompare,
   ),
   tool(
     'cn-similar-days',

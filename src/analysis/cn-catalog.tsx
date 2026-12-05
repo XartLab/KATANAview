@@ -18,6 +18,8 @@ import type { AnalysisEnv } from './functions'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
 import type { HoverInfo } from './adapters/HoverLayer'
 import { TableLoading } from './views/TableLoading'
+import { CloseCompareView } from './adapters/CloseCompareView'
+import { DailyDigestView } from './adapters/DailyDigestView'
 import { PulseView } from './adapters/PulseView'
 import { RpsBoardView } from './adapters/RpsBoardView'
 import { rpsParams } from './rps-model'
@@ -180,6 +182,46 @@ const RpsBoardApi = {
     })
     .strict(),
 } satisfies ComponentApi
+
+/**
+ * 每日数据汇总（#2681）：cn.dailyDigest 的表画成一天一行，题材标签点开看那天这个题材的涨停个股。members 是选中那天的 cn.limitUpReasons
+ * （定义里 date 绑 /params/pickDate），pickDate / pickTheme 各绑一个数据模型路径（同 RpsBoard：绑整个 /params 收不到子路径的更新）。
+ * through 是复盘往日选的交易日（/tradeDate），只画那天及以前的行。只给内置工具用，不写进 Agent 的说明。
+ */
+const DailyDigestApi = {
+  name: 'DailyDigest',
+  schema: z
+    .object({
+      rows: VALUE.describe('cn.dailyDigest 的表'),
+      members: VALUE.optional().describe('选中那天的 cn.limitUpReasons'),
+      pickDate: DynamicStringSchema.optional(),
+      pickTheme: DynamicStringSchema.optional(),
+      through: DynamicStringSchema.optional(),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/** 收盘今昨对比（#2681）：cn.dailyDigest 的最后两行并排。只给内置工具用。 */
+const CloseCompareApi = {
+  name: 'CloseCompare',
+  schema: z
+    .object({
+      rows: VALUE.describe('cn.dailyDigest 的表（days 至少 2）'),
+      through: DynamicStringSchema.optional(),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/** 取数结果的 asOf 是北京时间的哪一天；没有是 null。 */
+const asOfDate = (value: unknown): string | null => {
+  const asOf = isRecord(value) ? value.asOf : undefined
+  return typeof asOf === 'number' && Number.isFinite(asOf)
+    ? new Date(asOf + 8 * 3_600_000).toISOString().slice(0, 10)
+    : null
+}
+
+/** 字符串参数：空串与没给都是 null。 */
+const textParam = (value: unknown): string | null => (typeof value === 'string' && value ? value : null)
 
 /** 绑到数据模型路径的属性，渲染器给一个 set<名字>（A2UI 的 generic-binder）；没有就是 undefined。 */
 const setter = (props: object, name: string): ((value: string) => void) | undefined => {
@@ -417,6 +459,39 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
             onShow={setter(props, 'setShow')}
             onPosition={setter(props, 'setPosition')}
           />
+        </TableLoading>
+      )
+    }),
+    createComponentImplementation(DailyDigestApi, ({ props }) => {
+      const data = useMemo(() => tableData(props.rows), [props.rows])
+      const members = useMemo(() => (props.members === undefined ? null : tableData(props.members)), [props.members])
+      const pickDate = textParam(props.pickDate)
+      const pickTheme = textParam(props.pickTheme)
+      const setDate = setter(props, 'setPickDate')
+      const setTheme = setter(props, 'setPickTheme')
+      return (
+        <TableLoading pending={props.rows === undefined} fetching={env.fetching} onRetry={env.retry}>
+          <DailyDigestView
+            data={data}
+            through={textParam(props.through)}
+            members={members}
+            membersDate={asOfDate(props.members)}
+            pick={pickDate && pickTheme ? { date: pickDate, theme: pickTheme } : null}
+            onPick={(next) => {
+              // 收起只清题材、不清日子：日子清成空串，取涨停原因的参数就不合法了。
+              if (next) setDate?.(next.date)
+              setTheme?.(next ? next.theme : '')
+            }}
+            onLink={(symbol) => env.link('symbol', symbol)}
+          />
+        </TableLoading>
+      )
+    }),
+    createComponentImplementation(CloseCompareApi, ({ props }) => {
+      const data = useMemo(() => tableData(props.rows), [props.rows])
+      return (
+        <TableLoading pending={props.rows === undefined} fetching={env.fetching} onRetry={env.retry}>
+          <CloseCompareView data={data} through={textParam(props.through)} />
         </TableLoading>
       )
     }),
