@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, StudyLabelId } from '../model/types'
+import type { Bar, StudyLabelId, StudyMarket } from '../model/types'
 
 // 指标定义照 Vela / TradingView 的做法：一个指标 = 输入参数表 + 纯函数 compute(K 线, 参数) → 线 / 柱 / 填充带 / 水平线。
 // 输出按 K 线下标对齐，null 表示这一根没有值。overlay 的画在主图，否则各自一个副图。
@@ -305,7 +305,18 @@ export type StudyOutput = {
    * 宿主在图例层用 DOM 画在主图的 anchor 角上；指标在副图里也一样贴主图。
    */
   hud?: (StudyHud | null)[]
+  /**
+   * 某一根读数旁边的说明（量比盘中「折算中 · 已过 37 分钟」、非日 K「只在日 K 上算」），按 K 线下标给，null 这一根没有。
+   * 引擎不画，经 studyReadout 的 note 交给宿主写在图例里这个指标的值后面。
+   */
+  notes?: (StudyNote | null)[]
 }
+
+/**
+ * 读数旁边的一句说明：text 是写好的英文默认；宿主的 labels 有 `study.<指标>.text.<key>` 时换成当前语言，values 填进占位符
+ * （同 Plot.titleValues 的做法）。
+ */
+export type StudyNote = { key: string; text: string; values?: Readonly<Record<string, string | number>> }
 
 export type StudyDef = {
   id: string
@@ -325,6 +336,10 @@ export type StudyDef = {
   table?: boolean
   /** visible：按看得见的柱算（StudyEnv.visible，照 TradingView 的可见范围成交量分布），平移缩放后可见范围变了就重算。 */
   range?: 'visible'
+  /** minute：结果跟着「现在」变（量比的盘中折算），没有新数据也每分钟重算一次（StudyEnv.now）。 */
+  clock?: 'minute'
+  /** 这个指标会给的读数说明（StudyOutput.notes）：键与英文默认，宿主据此备好 `study.<id>.text.<键>` 的翻译。 */
+  notes?: readonly (readonly [key: string, text: string])[]
   inputs: StudyInput[]
   compute(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput
 }
@@ -332,8 +347,19 @@ export type StudyDef = {
 /**
  * 指标算的时候知道的图表环境：最小价位（图表的 footprint.tickSize，没给按价格精度；0 是不知道，按相邻的价位算）；
  * visible 是看得见的第一根、最后一根的序号（只给 range 是 visible 的指标，别的是 null）。
+ * 以下几项引擎都给，单独调 computeStudy（测试）时可以不给：colors 是图表的涨跌色（跟着宿主「红涨绿跌 / 绿涨红跌」的全局设置走，
+ * 决策记录 0019 那一段的涨跌配色），不给按包里的默认；intervalMs、dayBars 同 ChartOptions；market 是品种的交易规则（StudyMarket）；
+ * now 是图表的「现在」（毫秒 epoch，回放时是回放时刻）。
  */
-export type StudyEnv = { tick: number; visible: { from: number; to: number } | null }
+export type StudyEnv = {
+  tick: number
+  visible: { from: number; to: number } | null
+  colors?: { up: string; down: string }
+  intervalMs?: number | null
+  dayBars?: boolean
+  market?: StudyMarket | null
+  now?: number
+}
 
 export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
 
@@ -355,6 +381,8 @@ export type StudyReadout = {
   missing: 'trades' | null
   /** 这一根的 HUD 读数卡（StudyOutput.hud 的第 index 个）；没有卡、或指标隐藏着（visible: false）是 null。 */
   hud: StudyHud | null
+  /** 这一根的说明（StudyOutput.notes，已换成当前语言）；没有、或指标隐藏着是 null。 */
+  note: string | null
 }
 
 /**
