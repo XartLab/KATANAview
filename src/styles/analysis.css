@@ -1601,3 +1601,21 @@
 .kc-an-compare {
   max-width: 640px;
 }
+/* 每日数据汇总的列组（#2685 评审）：指数、宽度、涨停生态、量能、温度、题材各组的第一列左边一条淡线，表头与格子一起画。 */
+.kc-an-digest-grid
+  :is(
+    [data-col='shChange'],
+    [data-col='breadth'],
+    [data-col='limitUp'],
+    [data-col='amount'],
+    [data-col='emotionScore'],
+    [data-col='themes']
+  ) {
+  box-shadow: inset 1px 0 0 var(--line-100);
+}
+.kc-an-digest-more {
+  flex: none;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}

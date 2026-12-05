@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 import { ReasonText } from '../../ui/ReasonText'
 import { useGridCountTexts } from '../../ui/grid-texts'
@@ -15,13 +15,67 @@ import { download, writeClipboard } from './sheet-io'
 // 每日数据汇总的一格（#2681，复盘吧 Z104「每日股票数据汇总」）：一个交易日一行，最新的在上；列头点了排序；数等宽右对齐，涨跌按 A 股涨红跌绿；
 // 涨停、温度两列有同列强弱的淡底（KatanaUI DataGrid 的 heat，底色在 analysis.css 压淡到一半，不花）；带正负的列已经按涨跌着字色，不再铺底（2026-12-05 截图：赚钱效应整列都是负数时整列铺满跌色，太花）。
 // 每行前三个题材是标签：点了在表下展开那天这个题材的涨停个股（点个股联动），可复制代码、导出通达信自定义板块 .blk。
-// 窄格按列优先级收列（DataGrid 的 priority，表头出「+N 列」）：日期、题材、涨停、炸板率、赚钱效应、成交额先留，指数与新高新低先收。
+// 列按组排（日期、指数、宽度、涨停生态、量能、温度、题材），组之间一条淡分隔线；窄格按 PRIORITY 收列（表头出「+N 列」），题材只画 1 个标签加「+N」。
 // 复制、导出是全部行与全部列（不变量：显示方式只管怎么画）。
 
 type Pick = { date: string; theme: string }
 
+/**
+ * 显示次序：日期 | 指数 | 宽度 | 涨停生态 | 量能 | 温度 | 热门题材（主会话评审 #2685：同类挨着，题材放最后）。GROUP_START 是每组的第一列，左边画一条淡分隔线。
+ */
+const ORDER = [
+  'date',
+  'shChange',
+  'szChange',
+  'cybChange',
+  'breadth',
+  'highLow',
+  'limitUp',
+  'limitDown',
+  'maxStreak',
+  'brokenRate',
+  'prevLimitUpChange',
+  'amount',
+  'amountChange',
+  'emotionScore',
+  'themes',
+] as const
+/**
+ * 窄格收列的优先级（1 最先留）：日期、涨停、跌停、涨 / 平 / 跌、温度是一眼看情绪的五项，窄格（约 520px）里留下；题材窄格里只画 1 个标签加「+N」，排第六；
+ * 其余按「复盘时多常看」排。依据：主会话评审 #2685 定的窄格保留项；第六项以后是我们定的次序。
+ */
+const PRIORITY: Readonly<Record<(typeof ORDER)[number], number>> = {
+  date: 1,
+  limitUp: 2,
+  limitDown: 3,
+  breadth: 4,
+  emotionScore: 5,
+  themes: 6,
+  brokenRate: 7,
+  prevLimitUpChange: 8,
+  amount: 9,
+  maxStreak: 10,
+  shChange: 11,
+  amountChange: 12,
+  highLow: 13,
+  szChange: 14,
+  cybChange: 15,
+}
+/** 格子比这窄时题材只画 1 个标签加「+N」。依据：推导——保留的五列约 340px，加三个标签约 200px 就超过 520px 的窄格，留余量取 640。 */
+const NARROW_PX = 640
+
 /** 列宽（像素）：按数据字号下最长的读数量（如「1.23万亿」约 56px、「+12.34%」约 52px）加 14px 内距取整；DataGrid 放得下时按比例摊开。依据：推导，2026-12-05 截图核对。 */
-const WIDTH = { date: 70, count: 50, percent: 66, amount: 76, score: 50, themes: 196, pair: 96, breadth: 120 } as const
+const WIDTH = {
+  date: 70,
+  count: 50,
+  percent: 66,
+  amount: 76,
+  score: 50,
+  themes: 196,
+  themesNarrow: 104,
+  pair: 96,
+  breadth: 120,
+} as const
 
 /** 「12-04」加周几：日期是北京时间的交易日，按 UTC 取周几不会跨天。 */
 function weekdayOf(date: string): number {
@@ -54,6 +108,18 @@ export function DailyDigestView({
   const [notice, setNotice] = useState('')
   const [sort, setSort] = useState<{ id: string; desc: boolean } | null>({ id: 'date', desc: true })
   const rows = useMemo(() => digestRows(data.rows, through), [data.rows, through])
+  const root = useRef<HTMLDivElement>(null)
+  // 空态时没有这个根节点：有行之后再量（依赖它）。
+  const hasRows = rows.length > 0
+  const [width, setWidth] = useState<number | null>(null)
+  useEffect(() => {
+    const element = root.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [hasRows])
+  const narrow = width !== null && width < NARROW_PX
   // 星期几的单字带上下文：「日」「一」单独一个字在别处另有意思（日线、一手），译文分开。
   const weekdays = [
     t({ message: '日', context: '星期几的单字' }),
@@ -93,7 +159,7 @@ export function DailyDigestView({
             : undefined,
       ...(options.heat ? heat(id) : {}),
     })
-    return [
+    const all: GridColumn<DigestRow>[] = [
       {
         id: 'date',
         type: 'text',
@@ -125,7 +191,7 @@ export function DailyDigestView({
             <span className="kc-an-digest-none">—</span>
           ) : (
             <span className="kc-an-digest-tags">
-              {row.themes.map((theme) => {
+              {(narrow ? row.themes.slice(0, 1) : row.themes).map((theme) => {
                 const on = pick?.date === row.date && pick.theme === theme.name
                 return (
                   <button
@@ -144,6 +210,17 @@ export function DailyDigestView({
                   </button>
                 )
               })}
+              {narrow && row.themes.length > 1 && (
+                <span
+                  className="kc-an-digest-more"
+                  title={row.themes
+                    .slice(1)
+                    .map((theme) => `${theme.name} ${theme.count ?? '—'}`)
+                    .join(' · ')}
+                >
+                  +{row.themes.length - 1}
+                </span>
+              )}
             </span>
           ),
       },
@@ -164,11 +241,11 @@ export function DailyDigestView({
         sort: (row) => row.rising ?? undefined,
         cell: (row) => (
           <span className="kc-an-digest-pair">
-            <span className="is-up">{row.rising ?? '—'}</span>
+            <span className={row.rising === null ? 'is-flat' : 'is-up'}>{row.rising ?? '—'}</span>
             <span className="kc-an-digest-sep">/</span>
-            <span className="is-flat">{row.unchanged ?? '—'}</span>
+            <span className={row.unchanged === null ? 'is-flat' : 'is-flat'}>{row.unchanged ?? '—'}</span>
             <span className="kc-an-digest-sep">/</span>
-            <span className="is-down">{row.falling ?? '—'}</span>
+            <span className={row.falling === null ? 'is-flat' : 'is-down'}>{row.falling ?? '—'}</span>
           </span>
         ),
       },
@@ -181,16 +258,19 @@ export function DailyDigestView({
         sort: (row) => row.newHigh100 ?? undefined,
         cell: (row) => (
           <span className="kc-an-digest-pair">
-            <span className="is-up">{row.newHigh100 ?? '—'}</span>
+            <span className={row.newHigh100 === null ? 'is-flat' : 'is-up'}>{row.newHigh100 ?? '—'}</span>
             <span className="kc-an-digest-sep">/</span>
-            <span className="is-down">{row.newLow100 ?? '—'}</span>
+            <span className={row.newLow100 === null ? 'is-flat' : 'is-down'}>{row.newLow100 ?? '—'}</span>
           </span>
         ),
       },
       number('szChange', 'percent', { signed: true, priority: 14 }),
       number('cybChange', 'percent', { signed: true, priority: 15 }),
     ]
-  }, [rows, pick, t])
+    // 显示次序按组（主会话评审 #2685）；收列优先级另由 PRIORITY 定，跟次序分开。
+    const byId = new Map(all.map((column) => [column.id, column]))
+    return ORDER.map((id) => ({ ...byId.get(id)!, priority: PRIORITY[id] }))
+  }, [rows, pick, t, narrow])
   /* oxlint-enable react-hooks/exhaustive-deps */
 
   const label: Record<string, string> = {
@@ -214,7 +294,9 @@ export function DailyDigestView({
     id === 'date'
       ? WIDTH.date
       : id === 'themes'
-        ? WIDTH.themes
+        ? narrow
+          ? WIDTH.themesNarrow
+          : WIDTH.themes
         : id === 'breadth'
           ? WIDTH.breadth
           : id === 'highLow'
@@ -276,7 +358,7 @@ export function DailyDigestView({
       </p>
     )
   return (
-    <div className="kc-an-digest">
+    <div className="kc-an-digest" ref={root}>
       <div className="kc-an-rps-bar">
         <span className="kc-an-rps-sum">
           {t`近 ${rows.length} 个交易日，到 ${end}`}
