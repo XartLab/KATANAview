@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   type JournalStats,
+  type NavSummary,
   type Dec,
   type JournalRow,
   type Money,
@@ -13,14 +14,11 @@ import {
 } from '@katanaview/ledger'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
-import { formatDateTime } from '../../time/format'
-import type { DisplayZone } from '../../time/zone'
 import type { LcdTone } from '../../ui/Lcd'
 import { formatDuration, formatPercent, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 import { translateMessage } from '../../i18n/translate-message'
 import { tableCsv } from '@katana-ui/react/blocks'
 import { textOf } from '../../i18n/text'
-import type { EquityCurvePoint } from '../kit/EquityCurve'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
 
@@ -294,6 +292,16 @@ const toneOf = (tone: Tone): LcdTone => (tone === 'is-up' ? 'up' : tone === 'is-
 const signedPercent = (ratio: number | null, digits = 2): string =>
   ratio === null ? '—' : `${ratio > 0 ? '+' : ''}${formatPercent(ratio, digits)}`
 
+/**
+ * 概览页额外给的（#2710、#2716）：FIFO 回合数、按定版净值的最大回撤（还没有定版日时 null）、最新的净值点（权益格用）。
+ * 结束弹窗没有行情，不给。
+ */
+export type OverviewNav = {
+  rounds: number | null
+  drawdown: Pick<NavSummary, 'maxDrawdown' | 'maxDrawdownRatio'> | null
+  equity: Dec | null
+}
+
 /** 还没平的仓位（方向与已按数量步长写好的数量）：笔数那格的小字多写一行，免得「多 0」被读成没有多头仓位（#1680）。 */
 export type OpenPosition = { long: boolean; qty: string }
 
@@ -308,37 +316,53 @@ export function overviewCards(
   floating: Dec | null,
   withFloating = true,
   open: OpenPosition | null = null,
+  nav: OverviewNav | null = null,
 ): OverviewCard[] {
   const all = report.stats.all
   const unit = report.currency
   const net = pnl(all.netPnl, unit)
   const noTrades = all.trades === 0
+  // 有净值序列时（概览页）权益取最新的净值点：已平盈亏按笔算会漏掉还没回到空仓的那一笔里已平掉的部分，跟净值对不上（#2716）
   const equity =
     report.finalEquity === null
       ? null
       : formatMoneyAmount(
-          (withFloating && floating ? report.finalEquity.plus(floating) : report.finalEquity).toFixed(),
+          (
+            nav?.equity ?? (withFloating && floating ? report.finalEquity.plus(floating) : report.finalEquity)
+          ).toFixed(),
           unit,
         )
+  const byTrip = nav !== null
+  const noTripText = byTrip ? t`还没有回到空仓的一笔` : t`还没有平仓`
+  const dd = nav?.drawdown ?? null
   const floatingText = floating === null ? formatMoneyAmount('0', unit) : formatSignedMoney(floating, unit)
   const drawdownTone: Tone = all.maxDrawdown.isZero() ? '' : 'is-down'
   return [
     {
       id: 'net',
       tag: 'NET',
-      hint: t({
-        message: `已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例`,
-        context: 'tooltip',
-      }),
+      hint: byTrip
+        ? t({
+            message: `已平净盈亏，按笔（空仓到空仓）：回到空仓的那几笔的盈亏合计，已扣同币种手续费；还没回到空仓的那一笔里已平掉的部分不算，在下面的回合表里；小字是占初始资金的比例`,
+            context: 'tooltip',
+          })
+        : t({
+            message: `已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例`,
+            context: 'tooltip',
+          }),
       value: net.text,
       tone: toneOf(net.tone),
-      note: `${report.returnRatio === null ? t`未设初始资金` : signedPercent(report.returnRatio)} · ${unit}`,
+      note: `${byTrip ? `${t`按笔`} · ` : ''}${report.returnRatio === null ? t`未设初始资金` : signedPercent(report.returnRatio)} · ${unit}`,
     },
     {
       id: 'equity',
       tag: 'EQUITY',
-      hint:
-        withFloating && floating !== null
+      hint: nav?.equity
+        ? t({
+            message: `权益：最新的净值点（初始资金 + 全部已实现盈亏 − 手续费 + 持仓按回放最新价的浮动盈亏），跟下面净值对基准同一份`,
+            context: 'tooltip',
+          })
+        : withFloating && floating !== null
           ? t({ message: `权益：初始资金 + 已平净盈亏 + 浮动盈亏`, context: 'tooltip' })
           : t({
               message: `权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0`,
@@ -356,24 +380,37 @@ export function overviewCards(
     {
       id: 'drawdown',
       tag: 'MAX DD',
-      hint: t({
-        message: `最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例`,
-        context: 'tooltip',
-      }),
-      value: all.maxDrawdown.isZero()
-        ? formatMoneyAmount('0', unit)
-        : formatSignedMoney(all.maxDrawdown.negated(), unit),
-      tone: toneOf(drawdownTone),
-      note: `${report.drawdownRatio === null ? '' : `${formatPercent(report.drawdownRatio, 2)} · `}${unit}`,
+      hint: dd
+        ? t({
+            message: `最大回撤：每日定版净值（含浮动）从高点到之后低点的最大跌幅，跟下面净值对基准同一份；小字是比例，峰值从初始资金算起`,
+            context: 'tooltip',
+          })
+        : t({
+            message: `最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例`,
+            context: 'tooltip',
+          }),
+      value: dd
+        ? dd.maxDrawdown.isZero()
+          ? formatMoneyAmount('0', unit)
+          : formatSignedMoney(dd.maxDrawdown, unit)
+        : all.maxDrawdown.isZero()
+          ? formatMoneyAmount('0', unit)
+          : formatSignedMoney(all.maxDrawdown.negated(), unit),
+      tone: dd ? (dd.maxDrawdown.isZero() ? 'neutral' : 'down') : toneOf(drawdownTone),
+      note: dd
+        ? `${dd.maxDrawdownRatio === null ? '' : `${signedPercent(dd.maxDrawdownRatio)} · `}${t`定版净值`}`
+        : `${report.drawdownRatio === null ? '' : `${formatPercent(report.drawdownRatio, 2)} · `}${unit}`,
     },
     {
       id: 'win-rate',
       tag: 'WIN',
-      hint: t({ message: `胜率：盈利笔数 ÷ 总笔数`, context: 'tooltip' }),
+      hint: byTrip
+        ? t({ message: `胜率，按笔（空仓到空仓）：盈利笔数 ÷ 总笔数；按回合的胜率在回合表头`, context: 'tooltip' })
+        : t({ message: `胜率：盈利笔数 ÷ 总笔数`, context: 'tooltip' }),
       value: all.winRate === null ? null : formatPercent(all.winRate),
       tone: 'neutral',
       note: noTrades
-        ? t`还没有平仓`
+        ? noTripText
         : all.breakeven
           ? t`${all.wins} 盈 / ${all.losses} 亏 / ${all.breakeven} 平`
           : t`${all.wins} 盈 / ${all.losses} 亏`,
@@ -384,25 +421,39 @@ export function overviewCards(
       hint: t({ message: `盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数`, context: 'tooltip' }),
       value: all.profitFactor === null || !Number.isFinite(all.profitFactor) ? null : formatRatio(all.profitFactor),
       tone: 'neutral',
-      note: noTrades ? t`还没有平仓` : all.profitFactor === Number.POSITIVE_INFINITY ? t`无亏损单` : t`盈利 ÷ 亏损`,
+      note: noTrades ? noTripText : all.profitFactor === Number.POSITIVE_INFINITY ? t`无亏损单` : t`盈利 ÷ 亏损`,
     },
     {
       id: 'trades',
       tag: 'TRADES',
-      hint: t({
-        message: `已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行`,
-        context: 'tooltip',
-      }),
+      hint: byTrip
+        ? t({
+            message: `已平仓笔数，按笔（空仓到空仓）：回到空仓算一笔，还没平的仓位不计；小字第二行是 FIFO 回合数（一次平仓吃掉一个开仓批次的一段算一个回合）与未平仓`,
+            context: 'tooltip',
+          })
+        : t({
+            message: `已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行`,
+            context: 'tooltip',
+          }),
       value: String(all.trades),
       tone: 'neutral',
-      note: openNote(t`已平仓 多 ${report.stats.long.trades} / 空 ${report.stats.short.trades}`, open),
+      note: openNote(
+        t`已平仓 多 ${report.stats.long.trades} / 空 ${report.stats.short.trades}`,
+        open,
+        nav?.rounds ?? null,
+      ),
     },
   ]
 }
 
-/** 读数窗小字的第二行（ReportCards 的样式按换行显示）：有未平仓仓位时写「未平仓：多 1」。 */
-const openNote = (note: string, open: OpenPosition | null): string =>
-  open ? `${note}\n${open.long ? t`未平仓：多 ${open.qty}` : t`未平仓：空 ${open.qty}`}` : note
+/** 读数窗小字的第二行（ReportCards 的样式按换行显示）：回合数（概览页才有）与未平仓仓位「未平仓：多 1」。 */
+const openNote = (note: string, open: OpenPosition | null, rounds: number | null = null): string => {
+  const second = [
+    rounds === null ? null : t`回合 ${rounds}`,
+    open ? (open.long ? t`未平仓：多 ${open.qty}` : t`未平仓：空 ${open.qty}`) : null,
+  ].filter((part) => part !== null)
+  return second.length > 0 ? `${note}\n${second.join(' · ')}` : note
+}
 
 /** 持仓时长的 LCD 写法：读数窗里不放汉字（typography.md），写 3.2d、5.4h、1m40s、45s（组件卡 TradeStats 写 3.2d）。 */
 export function formatHoldShort(ms: number): string {
@@ -503,31 +554,6 @@ export const SIDE_NAMES: Readonly<Record<ReplaySide, MessageDescriptor>> = {
   all: msg`全部`,
   long: msg`多头`,
   short: msg`空头`,
-}
-
-/**
- * 概览的权益曲线（组件卡 EquityCurve）：起点（回放起点，初始资金）加每笔平仓后的权益，一笔一个点、等间隔排；回撤是权益离此前高点的距离。
- * 横轴是第几笔，不是几点几分（主会话定的，照 TradingView 策略测试器的权益曲线：「每个点是一笔平仓」，悬停写 Trade #；横轴本身写什么
- * 帮助中心没写：待核对）：一笔市价单常被连着几笔逐笔吃掉，几笔平仓只隔几百毫秒，按时间写的轴上成了「07:05:00、07:05:00、07:05:01」，
- * 看着像真实时钟。提示窗写「第 n 笔 · 带日期的回放时刻」，时刻是这笔平仓的真实回放时刻。只有起点没有平仓时没有曲线。
- */
-export function equityCurve(report: ReplayReport, zone: DisplayZone): EquityCurvePoint[] {
-  if (report.stats.all.trades === 0) return []
-  const currency = report.currency
-  let peak = report.equity[0].equity
-  return report.equity.map((point, index) => {
-    if (point.equity.gt(peak)) peak = point.equity
-    const drawdown = point.equity.minus(peak)
-    const when = formatDateTime(point.time, zone)
-    return {
-      time: point.time,
-      equity: point.equity.toNumber(),
-      drawdown: drawdown.toNumber(),
-      title: index === 0 ? t`起点 · ${when}` : t`第 ${index} 笔 · ${when}`,
-      equityText: formatMoneyAmount(point.equity.toFixed(), currency),
-      drawdownText: drawdown.isZero() ? formatMoneyAmount('0', currency) : formatSignedMoney(drawdown, currency),
-    }
-  })
 }
 
 /** 交易列表导出的 CSV：列和顺序跟交易日志的日志页一样，行按平仓时间从早到晚。 */

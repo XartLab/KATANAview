@@ -4,6 +4,7 @@ import { dec, fifoRounds, type Trade } from '@katanaview/ledger'
 import {
   benchmarkSymbol,
   dayCloses,
+  fitColumns,
   navCurve,
   navSeries,
   orderBatches,
@@ -159,5 +160,20 @@ describe('净值曲线', () => {
     expect(curve.benchmark).toEqual([1000, 1100])
     expect(curve.provisional).toMatchObject({ time: t + DAY + 3_600_000, nav: 1200 })
     expect(dec(series.summary.excess!.toString()).toFixed()).toBe('0')
+  })
+})
+
+describe('回合表按宽度收列', () => {
+  const specs = [
+    { id: 'a', width: 100 },
+    { id: 'b', width: 100 },
+    { id: 'c', width: 100 },
+    { id: 'd', width: 100 },
+  ]
+  it('从前往后放，放不下的整列收起，至少留前三列', () => {
+    expect(fitColumns(specs, 350).shown.map((spec) => spec.id)).toEqual(['a', 'b', 'c'])
+    expect(fitColumns(specs, 350).hidden.map((spec) => spec.id)).toEqual(['d'])
+    expect(fitColumns(specs, 400).hidden).toEqual([])
+    expect(fitColumns(specs, 120).shown.map((spec) => spec.id)).toEqual(['a', 'b', 'c'])
   })
 })

@@ -149,8 +149,17 @@ export function navCurve(
   const base = options.cash === null ? 0 : Number(options.cash)
   const scaled = options.cash !== null && base > 0 && series.benchmarkBase !== null
   const settled = series.points.filter((point) => point.settled)
+  // 回撤用比例画、写百分比（#2716：金额写在轴上跟净值主区的刻度挤在一起，比例也跟读数行的最大回撤同一种写法）；
+  // 没设初始资金时没有比例，退回金额
+  const percent = options.cash !== null && base > 0
+  const ddValue = (point: NavSeries['points'][number]): number | null =>
+    percent ? point.drawdownRatio : point.drawdown === null ? null : point.drawdown.toNumber()
   const drawdownText = (value: number) =>
-    value === 0 ? formatMoneyAmount('0', options.currency) : formatSignedMoney(String(value), options.currency)
+    percent
+      ? `${value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(2)}%`
+      : value === 0
+        ? formatMoneyAmount('0', options.currency)
+        : formatSignedMoney(String(value), options.currency)
   const points: EquityCurveInputPoint[] = [
     {
       time: options.start,
@@ -163,10 +172,10 @@ export function navCurve(
     ...settled.map((point) => ({
       time: point.time,
       equity: point.nav === null ? null : point.nav.toNumber(),
-      drawdown: point.drawdown === null ? null : point.drawdown.toNumber(),
+      drawdown: ddValue(point),
       title: `${point.day} · ${options.when(point.time)}`,
       equityText: point.nav === null ? '—' : formatMoneyAmount(point.nav.toFixed(), options.currency),
-      drawdownText: point.drawdown === null ? '—' : drawdownText(point.drawdown.toNumber()),
+      drawdownText: ddValue(point) === null ? '—' : drawdownText(ddValue(point)!),
     })),
   ]
   const provisional = series.points.find((point) => !point.settled && point.nav !== null)
@@ -249,6 +258,26 @@ export function dayTicks(
   return inside
     .filter((_, index) => index % step === 0)
     .map((point) => ({ time: point.time, label: point.day!.slice(5) }))
+}
+
+/**
+ * 回合表按宽度收列（#2716：窄格里右边的列只露半截数字）：列按 roundColumnSpecs 的次序就是优先级，从前往后放，放不下的整列收起；
+ * 至少留前 min 列（平仓、方向 / 数量、净盈亏）。收起的列由表下写出来，导出另有按钮导全部列（显示方式不管数据）。
+ * 用的是列配置的宽度（用户拖宽过的按拖过的算）。
+ */
+export function fitColumns<Spec extends { id: string; width: number }>(
+  specs: readonly Spec[],
+  width: number,
+  min = 3,
+): { shown: Spec[]; hidden: Spec[] } {
+  const shown: Spec[] = []
+  let used = 0
+  for (const spec of specs) {
+    if (shown.length >= min && used + spec.width > width) break
+    shown.push(spec)
+    used += spec.width
+  }
+  return { shown, hidden: specs.slice(shown.length) }
 }
 
 export type RoundsModel = { rounds: Round[]; stats: RoundStats; unmatched: number }

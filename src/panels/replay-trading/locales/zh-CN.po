@@ -243,7 +243,6 @@ msgstr "最大单笔亏损：净盈亏最小的一笔；小字是最长连亏"
 msgid "最大单笔盈利"
 msgstr "最大单笔盈利"
 
-#: src/panels/replay-trading/NavBenchmark.tsx
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "最大回撤"
 msgstr "最大回撤"
@@ -262,6 +261,11 @@ msgstr "最大回撤 ÷ 初始资金（分母怎么取：待核对）；没设�
 msgctxt "tooltip"
 msgid "最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
 msgstr "最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "最大回撤：每日定版净值（含浮动）从高点到之后低点的最大跌幅，跟下面净值对基准同一份；小字是比例，峰值从初始资金算起"
+msgstr "最大回撤：每日定版净值（含浮动）从高点到之后低点的最大跌幅，跟下面净值对基准同一份；小字是比例，峰值从初始资金算起"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "最大回撤占初始资金"
@@ -297,7 +301,6 @@ msgid "净值的基准"
 msgstr "净值的基准"
 
 #: src/panels/replay-trading/NavBenchmark.tsx
-#: src/panels/replay-trading/OverviewPage.tsx
 #: src/panels/replay-trading/replay-trading-view.ts
 #: src/panels/replay-trading/round-columns.ts
 msgid "净盈亏"
@@ -353,11 +356,6 @@ msgstr "初始 {0} {unit}"
 msgid "初始资金"
 msgstr "初始资金"
 
-#: src/panels/replay-trading/OverviewPage.tsx
-msgctxt "tooltip"
-msgid "初始资金 + 已平净盈亏（{currency}），每平一笔一个点，横轴是回放时间"
-msgstr "初始资金 + 已平净盈亏（{currency}），每平一笔一个点，横轴是回放时间"
-
 #: src/panels/replay-trading/PausedList.tsx
 msgid "删除记录"
 msgstr "删除记录"
@@ -385,6 +383,11 @@ msgctxt "tooltip"
 msgid "发起回放的那张图的品种"
 msgstr "发起回放的那张图的品种"
 
+#. placeholder {0}: model.unmatched
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
+msgstr "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
+
 #: src/panels/replay-trading/SetupForm.tsx
 msgctxt "tooltip"
 msgid "和上一项相加"
@@ -403,22 +406,25 @@ msgstr "品种的计价币；没有汇率换算"
 msgid "回合"
 msgstr "回合"
 
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "回合 {rounds}"
+msgstr "回合 {rounds}"
+
 #: src/panels/replay-trading/RoundsTable.tsx
 msgid "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔"
 msgstr "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔"
-
-#. placeholder {0}: model.unmatched
-#: src/panels/replay-trading/RoundsTable.tsx
-msgid "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔。另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
-msgstr "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔。另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
 
 #: src/panels/replay-trading/spec.tsx
 msgid "回合排序"
 msgstr "回合排序"
 
 #: src/panels/replay-trading/RoundsTable.tsx
-msgid "回合数"
-msgstr "回合数"
+msgid "回合盈亏比"
+msgstr "回合盈亏比"
+
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "回合胜率"
+msgstr "回合胜率"
 
 #: src/panels/replay-trading/NavBenchmark.tsx
 msgid "回撤"
@@ -501,6 +507,10 @@ msgstr "天"
 msgid "定版"
 msgstr "定版"
 
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "定版净值"
+msgstr "定版净值"
+
 #: src/panels/replay-trading/NavBenchmark.tsx
 msgctxt "tooltip"
 msgid "实线是收盘定版的净值（{unit}），横轴是回放时间；虚线是还没收盘的当日按回放最新价估的，未定版"
@@ -510,6 +520,10 @@ msgstr "实线是收盘定版的净值（{unit}），横轴是回放时间；虚
 msgid "对数"
 msgstr "对数"
 
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "导出"
+msgstr "导出"
+
 #: src/panels/replay-trading/NavBenchmark.tsx
 msgid "导出 CSV"
 msgstr "导出 CSV"
@@ -517,6 +531,11 @@ msgstr "导出 CSV"
 #: src/panels/replay-trading/TradesPage.tsx
 msgid "导出交易列表"
 msgstr "导出交易列表"
+
+#: src/panels/replay-trading/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "导出全部回合为 CSV（全部列，不管表里收起了几列）"
+msgstr "导出全部回合为 CSV（全部列，不管表里收起了几列）"
 
 #: src/panels/replay-trading/SessionView.tsx
 msgid "导出绩效"
@@ -545,18 +564,23 @@ msgstr "已平仓的盈亏合计，已扣同币种手续费"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
+msgid "已平仓笔数，按笔（空仓到空仓）：回到空仓算一笔，还没平的仓位不计；小字第二行是 FIFO 回合数（一次平仓吃掉一个开仓批次的一段算一个回合）与未平仓"
+msgstr "已平仓笔数，按笔（空仓到空仓）：回到空仓算一笔，还没平的仓位不计；小字第二行是 FIFO 回合数（一次平仓吃掉一个开仓批次的一段算一个回合）与未平仓"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
 msgid "已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行"
 msgstr "已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
+msgid "已平净盈亏，按笔（空仓到空仓）：回到空仓的那几笔的盈亏合计，已扣同币种手续费；还没回到空仓的那一笔里已平掉的部分不算，在下面的回合表里；小字是占初始资金的比例"
+msgstr "已平净盈亏，按笔（空仓到空仓）：回到空仓的那几笔的盈亏合计，已扣同币种手续费；还没回到空仓的那一笔里已平掉的部分不算，在下面的回合表里；小字是占初始资金的比例"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
 msgid "已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例"
 msgstr "已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例"
-
-#: src/panels/replay-trading/OverviewPage.tsx
-msgctxt "tooltip"
-msgid "已平净盈亏（{currency}），每平一笔一个点，横轴是回放时间"
-msgstr "已平净盈亏（{currency}），每平一笔一个点，横轴是回放时间"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -618,7 +642,6 @@ msgid "平均持有"
 msgstr "平均持有"
 
 #: src/panels/replay-trading/replay-trading-view.ts
-#: src/panels/replay-trading/RoundsTable.tsx
 msgid "平均盈亏比"
 msgstr "平均盈亏比"
 
@@ -740,6 +763,10 @@ msgctxt "tooltip"
 msgid "按平仓时间排，连续盈利的最多笔数"
 msgstr "按平仓时间排，连续盈利的最多笔数"
 
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "按笔"
+msgstr "按笔"
+
 #: src/panels/replay-trading/PausedList.tsx
 msgctxt "tooltip"
 msgid "接着这次回放交易做：账户和挂单接回来"
@@ -847,9 +874,10 @@ msgstr "未设初始资金"
 msgid "本品种持有"
 msgstr "本品种持有"
 
-#: src/panels/replay-trading/OverviewPage.tsx
-msgid "权益"
-msgstr "权益"
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "权益：最新的净值点（初始资金 + 全部已实现盈亏 − 手续费 + 持仓按回放最新价的浮动盈亏），跟下面净值对基准同一份"
+msgstr "权益：最新的净值点（初始资金 + 全部已实现盈亏 − 手续费 + 持仓按回放最新价的浮动盈亏），跟下面净值对基准同一份"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -860,14 +888,6 @@ msgstr "权益：初始资金 + 已平净盈亏 + 浮动盈亏"
 msgctxt "tooltip"
 msgid "权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0"
 msgstr "权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0"
-
-#: src/panels/replay-trading/OverviewPage.tsx
-msgid "权益曲线"
-msgstr "权益曲线"
-
-#: src/panels/replay-trading/OverviewPage.tsx
-msgid "权益曲线与回撤"
-msgstr "权益曲线与回撤"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "概览"
@@ -1009,6 +1029,12 @@ msgstr "空"
 msgid "空头"
 msgstr "空头"
 
+#. placeholder {0}: fit.hidden.length
+#. placeholder {1}: fit.hidden.map((spec) => textOf(spec.label)).join(' / ')
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "窄了收起 {0} 列：{1}"
+msgstr "窄了收起 {0} 列：{1}"
+
 #: src/panels/replay-trading/NavBenchmark.tsx
 msgid "窗口"
 msgstr "窗口"
@@ -1020,10 +1046,6 @@ msgstr "窗口终点"
 #: src/panels/replay-trading/NavBenchmark.tsx
 msgid "窗口起点"
 msgstr "窗口起点"
-
-#: src/panels/replay-trading/replay-trading-view.ts
-msgid "第 {index} 笔 · {when}"
-msgstr "第 {index} 笔 · {when}"
 
 #: src/panels/replay-trading/NavBenchmark.tsx
 msgid "纵轴"
@@ -1059,9 +1081,13 @@ msgid "绩效"
 msgstr "绩效"
 
 #: src/panels/replay-trading/replay-trading-view.ts
-#: src/panels/replay-trading/RoundsTable.tsx
 msgid "胜率"
 msgstr "胜率"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "胜率，按笔（空仓到空仓）：盈利笔数 ÷ 总笔数；按回合的胜率在回合表头"
+msgstr "胜率，按笔（空仓到空仓）：盈利笔数 ÷ 总笔数；按回合的胜率在回合表头"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -1094,10 +1120,6 @@ msgstr "费用"
 msgid "起点 · {0}"
 msgstr "起点 · {0}"
 
-#: src/panels/replay-trading/replay-trading-view.ts
-msgid "起点 · {when}"
-msgstr "起点 · {when}"
-
 #. placeholder {0}: formatDateTimeOrDash(meta.start, zone)
 #: src/panels/replay-trading/SessionView.tsx
 msgid "起点 {0} · 初始资金"
@@ -1121,6 +1143,10 @@ msgid "还有没平的仓位："
 msgstr "还有没平的仓位："
 
 #: src/panels/replay-trading/replay-trading-view.ts
+msgid "还没有回到空仓的一笔"
+msgstr "还没有回到空仓的一笔"
+
+#: src/panels/replay-trading/replay-trading-view.ts
 msgid "还没有平仓"
 msgstr "还没有平仓"
 
@@ -1131,10 +1157,6 @@ msgstr "还没有平仓：开仓以后平掉一部分或全部，就有回合。
 #: src/panels/replay-trading/TradesPage.tsx
 msgid "还没有平仓的成交"
 msgstr "还没有平仓的成交"
-
-#: src/panels/replay-trading/OverviewPage.tsx
-msgid "还没有平仓的成交：曲线从第一笔平仓开始画。"
-msgstr "还没有平仓的成交：曲线从第一笔平仓开始画。"
 
 #: src/panels/replay-trading/NavBenchmark.tsx
 msgid "还没有收盘定版的交易日：回放走过第一个收盘，这里出第一个点。"

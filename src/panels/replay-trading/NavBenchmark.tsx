@@ -1,88 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EquityCurve } from '@katana-ui/react/quant'
-import { formatMoneyAmount, formatSignedMoney, type FillIn, type SpecIn } from '@katanaview/ledger'
+import { formatMoneyAmount } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useMemo, useState } from 'react'
-import { useReplay } from '../../connections/data-sources'
-import { replayTime } from '../../connections/replay'
 import { textOptions } from '../../i18n/text'
 import { formatDateTime, formatHourMinute } from '../../time/format'
 import { Select } from '../../ui/Select'
 import { formatPercent } from '../ledger-tables/journal-view'
 import type { PanelContext } from '../kit/types'
-import {
-  BENCHMARKS,
-  benchmarkSymbol,
-  dayTicks,
-  isBenchmark,
-  navCurve,
-  navSeries,
-  settleKey,
-  type BenchmarkChoice,
-} from './nav-view'
+import { BENCHMARKS, dayTicks, navCurve, type BenchmarkChoice } from './nav-view'
 import { useReplayZone } from './replay-zone'
 import { NavNotes } from './NavNotes'
-import { useDayCloses, type DayClosesState } from './use-day-closes'
+import type { DayClosesState } from './use-day-closes'
+import type { NavSource, NavState } from './use-nav-series'
 
 // 概览的「净值对基准」（#2710，TSP P09）：每个交易日收盘定版一个净值点（实线），对一个基准（A 股默认沪深 300，可换）；
 // 还没收盘的当日按回放最新价估一个点，画成一条虚线、写明「未定版」，不跟定版点连在一起。图件是 KatanaUI 的 EquityCurve（上区净值与基准、
 // 下区镜像回撤），不另造。基准的选法是面板设置 benchmark，改动走 ctx.dispatch。
 
-/** 回放时刻多久读一次：曲线只在跨过交易日收盘时变，估算点每秒更新一次足够（回放控制条的读数是 250ms，这里不用那么密）。 */
-const TICK_MS = 1000
-/** 日 K 往起点之前多取几天：要拿到起点前一个交易日的基准收盘当基准起点（长假最长 9 个自然日，国庆 + 周末，取 14 留余量）。 */
-const LOOKBACK_MS = 14 * 86_400_000
-
-export type NavSource = {
-  instrument: string
-  spec: SpecIn
-  fills: readonly FillIn[]
-  currency: string
-  cash: string | null
-  start: number
-  lastTime: number
-}
-
-function useReplayNow(fallback: number): number {
-  const replay = useReplay()
-  const [wall, setWall] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setWall(Date.now()), TICK_MS)
-    return () => clearInterval(timer)
-  }, [])
-  return replay ? replayTime(replay, wall) : fallback
-}
-
-export function NavBenchmark({ ctx, source, last }: { ctx: PanelContext; source: NavSource; last: string | null }) {
+export function NavBenchmark({ ctx, source, nav }: { ctx: PanelContext; source: NavSource; nav: NavState }) {
   const { t } = useLingui()
   const zone = useReplayZone(source.instrument)
-  const asOf = Math.max(useReplayNow(source.lastTime), source.start)
-  const choice: BenchmarkChoice = isBenchmark(ctx.settings.benchmark) ? ctx.settings.benchmark : 'auto'
-  const benchSymbol = benchmarkSymbol(choice, source.instrument)
-  const refresh = `${settleKey(asOf, source.instrument)}|${source.fills.length}`
-  const from = source.start - LOOKBACK_MS
-  const closes = useDayCloses(source.instrument, from, asOf, refresh)
-  const benchState = useDayCloses(
-    benchSymbol === source.instrument ? null : benchSymbol,
-    from,
-    asOf,
-    `${settleKey(asOf, benchSymbol ?? source.instrument)}`,
-  )
-  const bench: DayClosesState = benchSymbol === source.instrument ? closes : benchState
-
-  const series = useMemo(
-    () =>
-      closes.state === 'ready'
-        ? navSeries({
-            ...source,
-            last,
-            asOf,
-            closes: closes.closes,
-            benchmark: bench.state === 'ready' ? bench.closes : null,
-          })
-        : null,
-    [closes, bench, source, asOf, last],
-  )
+  const { asOf, choice, benchSymbol, closes, bench, series } = nav
   const when = (time: number) => formatDateTime(time, zone)
   const curve = series
     ? navCurve(series, {
@@ -133,16 +71,6 @@ export function NavBenchmark({ ctx, source, last }: { ctx: PanelContext; source:
             <div>
               <dt>{t`超额`}</dt>
               <dd className={toneOf(summary.excess)}>{signed(summary.excess)}</dd>
-            </div>
-            <div>
-              <dt>{t`最大回撤`}</dt>
-              <dd className={summary.maxDrawdown.isZero() ? '' : 'is-down'}>
-                {summary.maxDrawdownRatio === null
-                  ? summary.maxDrawdown.isZero()
-                    ? formatMoneyAmount('0', unit)
-                    : formatSignedMoney(summary.maxDrawdown, unit)
-                  : signed(summary.maxDrawdownRatio)}
-              </dd>
             </div>
             <div>
               <dt>{t`定版`}</dt>

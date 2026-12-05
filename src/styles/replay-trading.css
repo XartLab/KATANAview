@@ -681,3 +681,12 @@
 .kc-rt-rounds-table .kc-dt-row.is-detail {
   color: var(--ink-300);
 }
+/* 回撤副区的 0 刻度跟净值主区最下面的刻度挤在一起（#2716）：两区之间多留 16px（刻度字高约 12px） */
+.kc-rt-nav .k-eq-dd {
+  margin-top: 16px;
+}
+/* 「未定版」的阈值标签放到线的左端：右端是末点的数，估算点又常挨着末点，放右边会被盖住（#2716；KatanaUI 的标签不避让末点标签） */
+.kc-rt-nav .k-th-label[data-tone='warn'] {
+  right: auto;
+  left: 4px;
+}

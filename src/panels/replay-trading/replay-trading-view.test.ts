@@ -17,15 +17,12 @@ import {
   type TripReview,
 } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
-import { formatDateTime } from '../../time/format'
 import { formatPercent, formatRatio } from '../ledger-tables/journal-view'
 import { journalColumns, journalColumnSpecs } from '../ledger-tables/journal-columns'
-import { timeX } from '../kit/EquityCurve'
 import { textOf } from '../../i18n/text'
 import { tripRows } from '../journal/trips-view'
 import {
   analysisCards,
-  equityCurve,
   formatHoldShort,
   isPage,
   metricTables,
@@ -275,58 +272,36 @@ describe('概览', () => {
     expect(cards['win-rate']).toMatchObject({ value: null, note: '还没有平仓' })
   })
 
-  it('权益曲线：起点 + 每笔平仓一个点，没有平仓就没有曲线；回撤是离此前高点的距离（≤ 0）', async () => {
+  it('概览页有净值时（#2716）：权益取最新净值点、最大回撤按定版净值、笔数格并列回合数，按笔的几格写明「按笔」', async () => {
     const { report } = await build()
-    const points = equityCurve(report, 'utc')
-    expect(points.map((point) => [point.equity, point.drawdown])).toEqual([
-      [10000, 0],
-      [10019.16, 0],
-      [10013.915, -5.245],
-    ])
-    expect(points.map((point) => point.equityText)).toEqual(['10,000.00', '10,019.16', '10,013.92'])
-    expect(points.map((point) => point.drawdownText)).toEqual([
-      '0.00',
-      '0.00',
-      formatSignedMoney(dec('-5.245'), 'USDT'),
-    ])
-    expect(
-      equityCurve({ ...report, stats: { ...report.stats, all: { ...report.stats.all, trades: 0 } } }, 'utc'),
-    ).toEqual([])
-    // 创新高后回撤清零，再跌从新高算
-    const recover = {
+    const cards = Object.fromEntries(
+      overviewCards(
+        report,
+        null,
+        true,
+        { long: true, qty: '1' },
+        {
+          rounds: 3,
+          drawdown: { maxDrawdown: dec('-1200'), maxDrawdownRatio: -0.12 },
+          equity: dec('10500'),
+        },
+      ).map((card) => [card.id, card]),
+    )
+    expect(cards.equity.value).toBe('10,500.00')
+    expect(cards.drawdown).toMatchObject({ value: formatSignedMoney(dec('-1200'), 'USDT'), tone: 'down' })
+    expect(cards.drawdown.note).toBe('-12.00% · 定版净值')
+    expect(cards.trades.note).toBe('已平仓 多 1 / 空 1\n回合 3 · 未平仓：多 1')
+    expect(cards.net.note.startsWith('按笔 · ')).toBe(true)
+    const none = {
       ...report,
-      equity: [
-        ...report.equity,
-        { time: T0 + 5 * 60_000, equity: dec('10030') },
-        { time: T0 + 6 * 60_000, equity: dec('10020') },
-      ],
+      stats: { ...report.stats, all: { ...report.stats.all, trades: 0, profitFactor: null, winRate: null } },
     }
-    expect(equityCurve(recover, 'utc').map((point) => point.drawdown)).toEqual([0, 0, -5.245, 0, -10])
-  })
-
-  it('权益曲线的横轴是回放时间（#725）：点带平仓时刻，起点是回放起点；两笔隔得久，点就隔得远', async () => {
-    const { report } = await build()
-    const later = { ...report, equity: [...report.equity, { time: T0 + 5 * 60_000, equity: dec('10020') }] }
-    const points = equityCurve(later, 'utc')
-    expect(points.map((point) => point.time)).toEqual([T0, T0 + 2 * 60_000, T0 + 4 * 60_000, T0 + 5 * 60_000])
-    const xs = points.map((point) => timeX(point.time, points[0].time, points.at(-1)!.time, 0, 500))
-    // 前两笔各隔 2 分钟，最后一笔只隔 1 分钟：间距是 2 : 1，不是等距
-    expect(xs[1] - xs[0]).toBeCloseTo(200)
-    expect(xs[3] - xs[2]).toBeCloseTo(100)
-  })
-
-  it('提示窗第一行写「第 n 笔 · 带日期的回放时刻」，起点写「起点 · 回放起点」；同一毫秒的几笔各占一个点，时刻读真实的那一毫秒', async () => {
-    const { report } = await build()
-    const clash = { ...report, equity: [...report.equity, { time: T0 + 4 * 60_000, equity: dec('9999') }] }
-    const points = equityCurve(clash, 'utc')
-    const at = (time: number) => formatDateTime(time, 'utc')
-    expect(points.map((point) => point.title)).toEqual([
-      `起点 · ${at(T0)}`,
-      `第 1 笔 · ${at(T0 + 2 * 60_000)}`,
-      `第 2 笔 · ${at(T0 + 4 * 60_000)}`,
-      `第 3 笔 · ${at(T0 + 4 * 60_000)}`,
-    ])
-    expect(points[2].title).toMatch(/^第 2 笔 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+    const empty = Object.fromEntries(
+      overviewCards(none, null, true, null, { rounds: 2, drawdown: null, equity: null }).map((card) => [card.id, card]),
+    )
+    expect(empty['win-rate'].note).toBe('还没有回到空仓的一笔')
+    // 还没有定版日：最大回撤退回按已平盈亏算
+    expect(empty.drawdown.note).not.toContain('定版净值')
   })
 })
 
