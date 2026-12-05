@@ -787,6 +787,18 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('stocks', [20, 0, 20, 24], ['cn-stock-flow'], 'lead'),
     ],
   ),
+  // 盘中资金动向（复盘吧 Z103、TSP L16）：板块盘中轮动占上面一大格，下面板块与个股资金流排行（复盘吧那一页也是这三块）。
+  builtIn(
+    'cn-board-rotation-desk',
+    'live',
+    () => t`盘中资金动向`,
+    () => t`板块盘中净流入曲线、切换走势与盘中板块榜，下面板块与个股资金流排行`,
+    () => [
+      tile('rotation', [0, 0, 40, 14], ['cn-board-rotation'], 'lead'),
+      tile('boards', [0, 14, 20, 10], ['cn-fund-flow']),
+      tile('stocks', [20, 14, 20, 10], ['cn-stock-flow']),
+    ],
+  ),
   builtIn(
     'cn-fear-greed-desk',
     'live',

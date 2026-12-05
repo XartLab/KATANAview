@@ -19,7 +19,6 @@ import { openSourceIds } from '../../connections/connection'
 import {
   ChevronLeft,
   ChevronRight,
-  Eraser,
   Eye,
   Info,
   Link,
@@ -29,6 +28,7 @@ import {
   Settings2,
   Star,
   StickyNote,
+  Trash2,
   X,
 } from 'lucide-react'
 import {
@@ -153,7 +153,7 @@ import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { ZoomBox } from './ZoomBox'
-import { contextEntries } from './context-menu'
+import { contextEntries, indicatorLayers, removeDrawingsAndIndicators } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
 import { useSmallChart } from './use-small-chart'
@@ -485,7 +485,7 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
       />
       <RailMenu
         label={t`清除`}
-        icon={<Eraser />}
+        icon={<Trash2 />}
         entries={[
           {
             type: 'item',
@@ -500,6 +500,13 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
             hint: String(layers),
             disabled: layers === 0,
             onSelect: () => ctx.dispatch({ type: 'clearLayers' }),
+          },
+          // 做法见 removeDrawingsAndIndicators：只删指标，比较的品种留着；能不能点也按指标数算。
+          {
+            type: 'item',
+            label: t`删除全部绘图和指标`,
+            disabled: (removable === 0 || settings.lockDrawings === true) && indicatorLayers(ctx).length === 0,
+            onSelect: () => removeDrawingsAndIndicators(ctx),
           },
         ]}
       />

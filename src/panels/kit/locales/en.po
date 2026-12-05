@@ -562,9 +562,18 @@ msgctxt "newdata"
 msgid "分组 {n}"
 msgstr "Group {n}"
 
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "分组 {name}"
+msgstr "Group {name}"
+
 #: src/panels/kit/watchlists.ts
 msgid "分组不存在"
 msgstr "Group not found"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgctxt "绘图分组"
+msgid "分组名"
+msgstr "Group name"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "列"
@@ -741,6 +750,10 @@ msgstr "Notional"
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
 msgstr "Name can't be empty"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "名字不能留空，也不能跟别的分组重名"
+msgstr "The name can't be empty or the same as another group"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字最多 {MAX_WATCHLIST_NAME} 字"
@@ -1299,6 +1312,10 @@ msgstr "Less"
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "收起 {name}"
 msgstr "Collapse {name}"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "改名"
+msgstr "Rename"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
@@ -1929,6 +1946,10 @@ msgstr "Header text"
 #: src/panels/kit/table-appearance.ts
 msgid "表头背景"
 msgstr "Header background"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "解散分组"
+msgstr "Ungroup"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"

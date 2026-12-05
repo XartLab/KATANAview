@@ -32,7 +32,7 @@ async function connect(page: Page) {
 
 async function openBoard(page: Page, template = 'A 股复盘') {
   await connect(page)
-  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: template }).click()
 }
@@ -230,7 +230,8 @@ test('从模板新建「题材涨停」：全景条、题材卡、涨停时间�
   // 涨停时间线是蛇形时刻轴，按封板的分钟聚合；第二个页签是连板梯队。
   await expect(tile(page, '最新涨停').locator('[data-slot="limit-up-timeline"]')).toBeVisible()
   await tile(page, '最新涨停').getByRole('tab', { name: '涨停梯队' }).click()
-  await expect(tile(page, '涨停梯队').getByText('模拟沪主板')).toBeVisible()
+  // 梯队的报头「龙头」也写这只票的名字（#2463），数据先到时同名的有两处：取表里那一行（名字列）。
+  await expect(tile(page, '涨停梯队').locator('.kc-an-symbol-name', { hasText: '模拟沪主板' }).first()).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -346,7 +347,7 @@ test('分析面板换画法：涨幅榜换成条形榜，刷新后保持，换�
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await connect(page)
-  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: '新面板' }).click()
   await page.getByRole('menuitem', { name: '涨幅榜', exact: true }).click()
   const pane = page.locator('.kc-pane', { has: page.getByRole('button', { name: '「涨幅榜」的画法' }) })
@@ -395,7 +396,7 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await page.keyboard.press('Escape')
 
   // 「情绪恐贪」里的恐贪指数接上了（#2483，#2679 改成按历史校准）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
-  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   const menu = page.getByRole('menu', { name: '从模板新建' })
   await expect(menu.getByRole('menuitem', { name: '基金与 ETF' })).toHaveCount(0)

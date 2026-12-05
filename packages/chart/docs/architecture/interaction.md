@@ -31,7 +31,7 @@
   系统箭头；`dot` 是一张 11×11 的 SVG 图片指针（直径 7px 的圆，1.5px 的边，热点在正中，填色取 `colors.crosshairLabelText`、边取
   `colors.crosshairLabel`，随主题走）。圆点用 CSS 图片指针而不画在画布上：指针本身就是点，没有画布晚一帧的拖尾。
   三种都不影响其余区域：命中的可画层用它自己的指针，拖图是抓手，价格轴、时间轴、分隔线照旧；选项改了（`optionsChanged`），
-  鼠标停着不动也马上换（`Interaction.refreshCursor`）。`dot`、`hidden` 不画十字线，十字线事件（图例读数）照常发。
+  鼠标停着不动也马上换（`Interaction.refreshCursor`）。`dot`、`hidden`、`eraser` 不画十字线，十字线事件（图例读数）照常发。
 - **十字线吸附**（`crosshair.snap`，取价在 `src/model/crosshair-snap.ts`，应用在 `chart-view.ts` 的 `snapped`）：只在画着十字线（`normal`）、
   指针在主图里时吸；横线挪到指针所在那根柱的开高低收之一，竖线仍在柱的正中。候选价全换成像素、按离指针的像素距离取最近的
   （照 lightweight-charts 5.2.1 的 `Magnet` / `MagnetOHLC`，2026-10-10 读自它的 `src/model/magnet.ts`）；画着开高低收的图型候选是四个价，

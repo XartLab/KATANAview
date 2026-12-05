@@ -562,9 +562,18 @@ msgctxt "newdata"
 msgid "分组 {n}"
 msgstr "分组 {n}"
 
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "分组 {name}"
+msgstr "分组 {name}"
+
 #: src/panels/kit/watchlists.ts
 msgid "分组不存在"
 msgstr "分组不存在"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgctxt "绘图分组"
+msgid "分组名"
+msgstr "分组名"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "列"
@@ -741,6 +750,10 @@ msgstr "名义价值"
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
 msgstr "名字不能为空"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "名字不能留空，也不能跟别的分组重名"
+msgstr "名字不能留空，也不能跟别的分组重名"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字最多 {MAX_WATCHLIST_NAME} 字"
@@ -1299,6 +1312,10 @@ msgstr "收起"
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "收起 {name}"
 msgstr "收起 {name}"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "改名"
+msgstr "改名"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
@@ -1929,6 +1946,10 @@ msgstr "表头文字"
 #: src/panels/kit/table-appearance.ts
 msgid "表头背景"
 msgstr "表头背景"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "解散分组"
+msgstr "解散分组"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"

@@ -167,7 +167,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   }
 
   /** 图表区域里某点的单击 / 双击事件；坐标轴、分隔线上返回 null。 */
-  function mouseEvent(x: number, y: number): ChartMouseEvent | null {
+  function mouseEvent(x: number, y: number, ctrl = false): ChartMouseEvent | null {
     if (region(x, y) !== 'pane') return null
     const logical = model.time.indexAt(x)
     const index = Math.round(logical)
@@ -184,6 +184,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
       pane: pane?.id ?? null,
       price: pane ? pane.price.priceAt(y - pane.box.top) : null,
       hovered: hitAt(x, y)?.id ?? null,
+      ctrl,
     }
   }
 
@@ -347,7 +348,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   overlay.addEventListener('click', (event) => {
     if (press?.moved) return
     const point = local(event)
-    const info = mouseEvent(point.x, point.y)
+    const info = mouseEvent(point.x, point.y, event.ctrlKey || event.metaKey)
     if (info) host.click(info)
   })
 
@@ -355,7 +356,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   overlay.addEventListener('auxclick', (event) => {
     if (event.button !== 1 || press?.moved) return
     const point = local(event)
-    const info = mouseEvent(point.x, point.y)
+    const info = mouseEvent(point.x, point.y, event.ctrlKey || event.metaKey)
     if (info) host.middleClick(info)
   })
 
@@ -363,7 +364,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
     const point = local(event)
     const where = region(point.x, point.y)
     if (where === 'pane') {
-      const info = mouseEvent(point.x, point.y)
+      const info = mouseEvent(point.x, point.y, event.ctrlKey || event.metaKey)
       if (info) host.dblClick(info)
       return
     }
