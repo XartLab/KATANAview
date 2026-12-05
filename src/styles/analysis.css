@@ -1216,7 +1216,7 @@
 /* 竞价走势的台阶线格（#2666）：小台阶线本身是按钮，样子不变（同 kc-an-spark 的 72×18），悬停与焦点给一圈淡底，点开看大图。 */
 .kc-an-steps-trigger {
   display: inline-flex;
-  padding: 1px 2px;
+  padding: 2px;
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;

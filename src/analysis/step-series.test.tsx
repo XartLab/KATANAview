@@ -62,7 +62,7 @@ describe('台阶线的格与大图', () => {
         ]}
       />,
     )
-    expect(html.match(/kc-an-steps/g)).toHaveLength(1)
+    expect(html.match(/kc-an-steps-trigger/g)).toHaveLength(1)
   })
 
   it('大图：画图并写最后的值与缺几分钟；一格都没有写没有快照', () => {

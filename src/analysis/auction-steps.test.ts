@@ -43,6 +43,13 @@ describe('竞价榜的步骤', () => {
       ['E', 'p4'],
       ['F', null],
     ])
+    // 边界：恰好 4 板进「四进五+」，3 板还是三进四。
+    const edge = await runTransform(
+      [4, 3].map((prevStreak) => ({ symbol: String(prevStreak), prevStreak, limit: 'none' })),
+      auctionDerivedSteps(),
+      { watchlist: [], pin: [] },
+    )
+    expect(edge.rows.map((row) => row.tier)).toEqual(['p4', 'p3'])
   })
 
   it('竞价涨停、跌停画成涨停状态的标，没到的留空串，判不了是 null', async () => {
