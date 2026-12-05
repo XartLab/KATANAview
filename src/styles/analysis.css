@@ -1216,12 +1216,12 @@
 
 /* ---- RPS 强度（#2674）：池回溯小格、汇总条、悬停卡、情绪趋势线 ---- */
 
-/* 逐日小格（dayStrip 列）：格 4px、间隔 1px（cn-columns.tsx 的 DAY_STRIP_STEP 跟着它；30 天 150px，看板的窄格里还放得下 RPS 三列）。实格在池（涨色，跟涨跌配色走），
+/* 逐日小格（dayStrip 列）：格 4px、间隔 2px（间距刻度里最小的一档；cn-columns.tsx 的 DAY_STRIP_STEP 跟着它，30 天 180px）。实格在池（涨色，跟涨跌配色走），
    淡格不在池，虚线框是那天判不了（存档缺、没行情），跟「不在池」分得开。最后一格（当天）高一点，一眼找到今天。 */
 .kc-an-daystrip {
   display: inline-flex;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
   height: 12px;
   vertical-align: middle;
 }

@@ -187,5 +187,5 @@ export function cnItemColumn<R extends Item>(
   return null
 }
 
-/** dayStrip 列每天占多宽（像素）：格 4 加间隔 1，对得上 analysis.css 的 .kc-an-daystrip。30 天 150px，窄格里由列优先级收。 */
-export const DAY_STRIP_STEP = 5
+/** dayStrip 列每天占多宽（像素）：格 4 加间隔 2，对得上 analysis.css 的 .kc-an-daystrip。30 天 180px，窄格里由列优先级收。 */
+export const DAY_STRIP_STEP = 6
