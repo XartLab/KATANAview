@@ -29,6 +29,7 @@ import {
   isSimCnPremarket,
   isSimCnPool,
   isSimCnSnapshot,
+  isSimCnSignals,
   loadSimDirectory,
   querySimCnChanges,
   querySimCnBoards,
@@ -39,6 +40,7 @@ import {
   querySimCnPremarket,
   querySimCnPool,
   querySimCnSnapshot,
+  querySimCnSignals,
   querySimDataset,
   SIM_EPOCH,
   SIM_INSTRUMENTS,
@@ -53,6 +55,7 @@ import {
   simFactors,
   simCnPoolSpecs,
   simCnSnapshotSpecs,
+  simCnSignalSpecs,
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
@@ -107,6 +110,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnPoolSpecs(),
       ...simCnBoardSpecs(),
       ...simCnSnapshotSpecs(),
+      ...simCnSignalSpecs(),
       ...simCnChangesSpecs(),
       ...simCnDragonTigerSpecs(),
       ...simCnPremarketSpecs(),
@@ -166,19 +170,21 @@ export function simAdapter({
             ? querySimCnChanges(clock, dataset, params)
             : isSimCnBoards(dataset)
               ? querySimCnBoards(clock, dataset, params)
-              : isSimCnSnapshot(dataset)
-                ? querySimCnSnapshot(clock, params, dataset)
-                : isSimCnDragonTiger(dataset)
-                  ? querySimCnDragonTiger(clock, dataset, params)
-                  : isSimCnPremarket(dataset)
-                    ? querySimCnPremarket(clock, dataset, params)
-                    : isSimCnHistory(dataset)
-                      ? querySimCnHistory(clock, dataset, params)
-                      : isSimCnAttention(dataset)
-                        ? querySimCnAttention(clock, dataset, params)
-                        : isSimCnIntraday(dataset)
-                          ? querySimCnIntraday(clock, dataset, params)
-                          : querySimDataset(clock, dataset, params)
+              : isSimCnSignals(dataset)
+                ? querySimCnSignals(clock, dataset, params)
+                : isSimCnSnapshot(dataset)
+                  ? querySimCnSnapshot(clock, params, dataset)
+                  : isSimCnDragonTiger(dataset)
+                    ? querySimCnDragonTiger(clock, dataset, params)
+                    : isSimCnPremarket(dataset)
+                      ? querySimCnPremarket(clock, dataset, params)
+                      : isSimCnHistory(dataset)
+                        ? querySimCnHistory(clock, dataset, params)
+                        : isSimCnAttention(dataset)
+                          ? querySimCnAttention(clock, dataset, params)
+                          : isSimCnIntraday(dataset)
+                            ? querySimCnIntraday(clock, dataset, params)
+                            : querySimDataset(clock, dataset, params)
       },
     }),
   }

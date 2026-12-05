@@ -98,6 +98,10 @@ export type TencentQuote = Quote24h & {
   /** 行情时间（北京时间 YYYYMMDDHHMMSS）。 */
   stamp: string
   name: string
+  /** 今开、最高、最低（元；没有成交的是 null，#2689 盘中异动判炸板、翘板用）。字段位置 5、33、34（2026-12-05 对照腾讯快照的字段表）。 */
+  open: number | null
+  high: number | null
+  low: number | null
   /** 成交量（股）。 */
   volume: number | null
   /** 换手率（%）、量比；没有的是 null。 */
@@ -142,6 +146,9 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       limitDown: optional(fields[48]) || null,
       stamp: fields[30],
       name: fields[1],
+      open: optional(fields[5]) || null,
+      high: optional(fields[33]) || null,
+      low: optional(fields[34]) || null,
       volume: scaled(optional(fields[36]), lots),
       turnoverRate: optional(fields[38]),
       volumeRatio: optional(fields[49]),
