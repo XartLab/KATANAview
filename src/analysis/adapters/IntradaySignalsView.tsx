@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ChipGroup } from '@katana-ui/react'
 import { CN_SIGNALS, type CnSignal } from '@katanaview/market/cn-intraday-signals'
+import { CN_TIME_ZONE } from '@katanaview/market/wire/cn/datasets'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import { ReasonText } from '../../ui/ReasonText'
@@ -171,7 +172,8 @@ export function IntradaySignalsView({
                 rows={feedRows.slice(0, FEED_LIMIT)}
                 fields={{ time: 'time', name: 'name', type: 'typeName', value: 'changePercent' }}
                 format="percent"
-                exchangeZone={feed?.exchangeZone ?? null}
+                // 时间流是 transform 算出来的表（没有数据集名，exchangeZone 是空的）：钟点照 cn.changes 按北京时间写。
+                exchangeZone={feed?.exchangeZone ?? CN_TIME_ZONE}
                 onRow={(row) => onLink(String(row.symbol))}
                 rowLabel={(row) => t`联动到 ${String(row.name)}`}
               />

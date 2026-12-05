@@ -91,6 +91,8 @@ describe('盘中异动三件的画法', () => {
     expect(html).toContain('封涨停板')
     expect(html).not.toContain('火箭发射')
     expect(html).toContain('1 条')
+    // 时间流的钟点按北京时间写（transform 的表没有数据集名，不能落到浏览器时区）。
+    expect(html).toContain('08:00:00')
   })
 
   it('涨速：表头写样本时长；样本不够时写攒了几分钟', () => {
