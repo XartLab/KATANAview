@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { auctionCountSteps, auctionDerivedSteps, auctionFilterSteps } from './auction-steps'
 import type { AnalysisDefinition } from './definition'
 
 // A 股盘前与场外的内置工具（#2166，跟踪票 #2164）：隔夜外盘、全球指数、期货涨幅、期指持仓、公告与增减持、集合竞价。
@@ -372,10 +373,28 @@ export const cnReminders = (): AnalysisDefinition => {
   }
 }
 
-/** 集合竞价：明细榜按竞价金额排，上面是几个统计读数；点一行联动品种。 */
+/** 竞价走势的格名（steps 列的 map：下标 → 名字）：09:15 到 09:25 每分钟一格（cn.auction 的 trail 列，11 格）。 */
+const AUCTION_SLOTS = Object.fromEntries(
+  Array.from({ length: 11 }, (_, at) => [String(at), `09:${String(15 + at).padStart(2, '0')}`]),
+)
+
+/**
+ * 集合竞价（#2166，#2666 加深）：上面几个读数与自选置顶开关，下面三排带家数的筛选药丸（层级、盘面、板块，点即筛），
+ * 再下面是明细榜：按竞价金额排，开着置顶时自选在最上面；竞价走势列点开看大图。
+ * 层级、筛选、置顶的表达式在 auction-steps.ts（单测在 auction-steps.test.ts）。
+ */
 export const cnAuction = (): AnalysisDefinition => {
-  const rows = query('cn.auction', DATE)
-  const total = transform(rows, [
+  const derived = transform(query('cn.auction', DATE), auctionDerivedSteps(), {
+    watchlist: { '@path': '/watchlist' },
+    pin: { '@path': '/params/pin' },
+  })
+  const picked = transform(derived, auctionFilterSteps(), {
+    tiers: { '@path': '/params/tiers' },
+    tape: { '@path': '/params/tape' },
+    boards: { '@path': '/params/boards' },
+  })
+  const counts = transform(derived, auctionCountSteps())
+  const total = transform(derived, [
     {
       aggregate: [
         { op: 'count', as: 'count' },
@@ -383,12 +402,23 @@ export const cnAuction = (): AnalysisDefinition => {
       ],
     },
   ])
-  const side = (filter: string) => transform(rows, [{ filter }, { aggregate: [{ op: 'count', as: 'count' }] }])
+  const side = (filter: string) => transform(derived, [{ filter }, { aggregate: [{ op: 'count', as: 'count' }] }])
+  const pills = (id: string, label: string, options: { value: string; label: string }[], multiple = true) => ({
+    id,
+    component: 'FilterPills',
+    label,
+    value: { '@path': `/params/${id}` },
+    multiple,
+    counts,
+    options,
+  })
   return {
     title: t`竞价`,
+    // 置顶用到自选，给默认值：自选是空的照样出榜（tools.ts 的 optionalKeys）。
+    dataModel: { watchlist: [], params: { tiers: [], tape: [], boards: [], pin: ['on'] } },
     components: [
-      { id: 'root', component: 'Column', children: ['stats', 'table', 'note'] },
-      { id: 'stats', component: 'Row', children: ['amount', 'up', 'down'] },
+      { id: 'root', component: 'Column', children: ['stats', 'tiers', 'tape', 'boards', 'table', 'note'] },
+      { id: 'stats', component: 'Row', children: ['amount', 'up', 'down', 'pin'] },
       {
         id: 'amount',
         component: 'Readout',
@@ -416,27 +446,68 @@ export const cnAuction = (): AnalysisDefinition => {
         digits: 0,
         signed: false,
       },
+      pills('pin', t`自选置顶`, [{ value: 'on', label: t`自选置顶` }], false),
+      pills('tiers', t`层级`, [
+        { value: 'prev', label: t`昨日涨停` },
+        { value: 'first', label: t`首板` },
+        { value: 'p1', label: t`一进二` },
+        { value: 'p2', label: t`二进三` },
+        { value: 'p3', label: t`三进四` },
+        { value: 'p4', label: t`四进五+` },
+      ]),
+      pills(
+        'tape',
+        t`盘面`,
+        [
+          { value: 'limit', label: t`竞价涨停` },
+          { value: 'red', label: t`红盘` },
+          { value: 'green', label: t`绿盘` },
+          { value: 'gt3', label: t`涨幅 >3%` },
+          { value: 'gt5', label: t`涨幅 >5%` },
+        ],
+        false,
+      ),
+      pills('boards', t`板块`, [
+        { value: 'main', label: t`主板` },
+        { value: 'chinext', label: t`创业板` },
+        { value: 'star', label: t`科创板` },
+        { value: 'bse', label: t`北交所` },
+      ]),
       {
         id: 'table',
         component: 'Table',
-        rows,
+        rows: picked,
         link: 'symbol',
-        sortBy: 'amount',
+        sortBy: 'order',
         descending: true,
         limit: ROWS.auction,
-        empty: t`这一天没有竞价数据`,
+        empty: t`这一天没有竞价数据，或筛完一只不剩`,
         columns: [
-          { key: 'name', label: t`名称`, item: 'symbol' },
+          { key: 'watch', label: '★', format: 'text' },
+          { key: 'name', label: t`名称`, item: 'symbol', pin: true },
+          { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
+          {
+            key: 'tierTag',
+            label: t`层级`,
+            item: 'badge',
+            map: { p1: t`一进二`, p2: t`二进三`, p3: t`三进四`, p4: t`四进五+` },
+            tones: { p1: 'warn', p2: 'warn', p3: 'warn', p4: 'warn' },
+          },
+          { key: 'limitTag', label: t`竞价`, item: 'limitStatus' },
+          { key: 'trail', label: t`竞价走势`, item: 'steps', map: AUCTION_SLOTS, pin: true },
+          { key: 'changePercent', label: t`竞价涨幅`, format: 'percent', item: 'centerBar', pin: true },
           { key: 'price', label: t`竞价价`, format: 'price', signed: false },
-          { key: 'changePercent', label: t`竞价涨幅`, format: 'percent', item: 'centerBar' },
           { key: 'amount', label: t`竞价金额`, format: 'cnAmount', signed: false },
           { key: 'lateAmount', label: t`09:20 后新增`, format: 'cnAmount', signed: false },
-          { key: 'volume', label: t`竞价量`, format: 'cnAmount', signed: false },
+          { key: 'fromOpen', label: t`开盘买→收盘`, format: 'percent' },
+          { key: 'dayChange', label: t`当日`, format: 'percent' },
+          { key: 'nextChange', label: t`次日`, format: 'percent' },
+          { key: 'themes', label: t`题材`, format: 'text' },
         ],
       },
       note(
         'note',
-        t`竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。`,
+        t`竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。走势里断开的是那一分钟没存到快照，不插值。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。层级按昨日涨停池的连板数（首板是昨日没涨停的）；竞价涨停按规则表的涨停价判。题材是上一个交易日的涨停原因（同花顺），只有昨日涨停的票有。「开盘买到收盘」「当日」「次日」是事后对照、不是预测，取自本机的全市场日线存档：今天的是现价、次日写「—」，存档里没有那天的也写「—」。未匹配量上游没有；竞价评分这一版不做。`,
       ),
     ],
   }

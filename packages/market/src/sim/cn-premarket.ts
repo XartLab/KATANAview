@@ -174,7 +174,7 @@ function announcements(now: number, kind: string): DatasetRow[] {
 /**
  * 模拟的竞价榜（#2666）：模拟 A 股品种加一批只在竞价榜里出现的模拟票，造出 09:15–09:25 的逐分钟快照，再跑真实源的同一份算法（cn-auction.ts）。
  * 造的情形：各板块都有（含北交所、ST）、竞价涨停与跌停各至少一只、平盘一只、超长简称一只；09:21 那份快照整份缺（服务那一分钟没取到），
- * 有一只票 09:16–09:17 不在快照里（取数时没有它）——两处走势都要断开、不插值。昨日连板 1 到 5 板都有，有板的票带题材。
+ * 有一只票 09:16–09:17 不在快照里（取数时没有它）、一只 09:22 才进快照——走势都要断开、不插值。昨日连板 1 到 5 板都有，有板的票带题材。
  * 收益对照：往日由代码与日期算一个固定的收盘与次日；当天（15:05 之前）给现价的，次日是 null；下一个交易日还没到的，次日是 null。
  */
 type SimAuctionStock = {
@@ -222,7 +222,17 @@ const SIM_AUCTION_EXTRA: readonly SimAuctionStock[] = [
     streak: 0,
     amount: 1.6e7,
   },
-  { venue: 'XSHE', code: '309788', name: '模拟消费电子', prev: 27.9, final: -2.85, streak: 0, amount: 8.8e7 },
+  {
+    venue: 'XSHE',
+    code: '309788',
+    name: '模拟消费电子',
+    prev: 27.9,
+    final: -2.85,
+    streak: 0,
+    amount: 8.8e7,
+    // 09:22 才进快照（如临时停牌后复牌）：09:20 那份里没有它，「09:20 后新增」判不了，是 null。
+    missing: [915, 916, 917, 918, 919, 920, 921].map((at) => 9 * 60 + (at % 100)),
+  },
   { venue: 'XSHG', code: '605985', name: '模拟银行', prev: 6.12, final: 0, streak: 0, amount: 2.3e8 },
   { venue: 'XSHE', code: '004993', name: '模拟煤炭', prev: 8.44, final: -1.42, streak: 0, amount: 7.5e7 },
   { venue: 'XSHG', code: '689988', name: '模拟半导体设备', prev: 158.3, final: -4.1, streak: 2, amount: 3.6e8 },
