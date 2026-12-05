@@ -288,7 +288,7 @@ describe('模板库的收藏与最近用过（#2723）', () => {
     const reopened = withServiceConnections(createConsoleController(storage))
     const prefs = reopened.store.state.prefs
     expect(prefs.templateFavorites).toEqual([mine, 'crypto-kline'])
-    expect(Object.keys(prefs.templateRecents ?? {}).toSorted()).toEqual(['crypto-kline', mine].toSorted())
+    expect(Object.keys(prefs.templateRecents ?? {}).sort()).toEqual(['crypto-kline', mine].sort())
     expect(JSON.parse(storage.getItem(PREFS_STORAGE_KEY)!).templateFavorites).toEqual([mine, 'crypto-kline'])
 
     reopened.removeWorkspaceTemplate(mine)
