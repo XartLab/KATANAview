@@ -16,6 +16,7 @@ import {
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Problem } from '../../i18n/problem'
+import { shownDay } from '../mainline-model'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
@@ -102,12 +103,7 @@ export function MainlineView({
   const missingDays = status.filter((day) => !day.covered)
   const leader = list[0]
 
-  const dayOf = (row: Row): string | null => {
-    const chosen = picked[row.id]
-    if (chosen) return chosen
-    for (let i = row.ranks.length - 1; i >= 0; i--) if (row.ranks[i] !== null) return status[i]?.date ?? null
-    return null
-  }
+  const dayOf = (row: Row): string | null => shownDay(picked[row.id], row.ranks, status)
 
   const cellTitle = (row: Row, day: MainlineDayStatus, i: number) => {
     if (!day.covered) return day.missing ? t`${day.date}：没有数据（${day.missing}）` : t`${day.date}：没有数据`
