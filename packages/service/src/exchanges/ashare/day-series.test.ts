@@ -69,7 +69,7 @@ function setup(start: string, dataDir?: string) {
 }
 
 describe('日序列存档', () => {
-  it('交易日 15:05 之前不取，到点取六张并存下；周末与休市日不取', async () => {
+  it('交易日 15:05 之前不取，到点取八张并存下；周末与休市日不取', async () => {
     const run = setup(`${THU}T15:04:00`)
     await run.tick()
     expect(run.calls).toEqual([])

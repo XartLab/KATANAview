@@ -229,7 +229,7 @@ function boardMembers(board: string, now: number): DatasetRow[] {
 }
 
 /** 情绪走势：最近 days 个交易日（含终点），从早到晚；倒数第二天（days ≥ 3 时）什么都没存。 */
-function sentimentHistory(end: string, days: number): DatasetRow[] {
+export function simSentimentHistory(end: string, days: number): DatasetRow[] {
   const dates: string[] = [end]
   while (dates.length < days) dates.unshift(previousTradingDay(dates[0], 'cn'))
   return dates.map((date, index): DatasetRow => {
@@ -290,7 +290,7 @@ export async function querySimCnHistory(
       break
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, input.date)
-      rows = sentimentHistory(end, typeof input.days === 'number' ? input.days : 30)
+      rows = simSentimentHistory(end, typeof input.days === 'number' ? input.days : 30)
       break
     }
     default: {

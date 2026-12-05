@@ -19,7 +19,8 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
 import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
-import { CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { CN_SENTIMENT } from '@katanaview/market/wire/cn/derived'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetTable } from '@katanaview/market/wire/dataset'
 import { type ServedSource } from '@katanaview/market/wire/source'
@@ -49,6 +50,9 @@ export const SERIES: readonly SeriesSpec[] = [
   { key: 'cn.fundFlow.concept', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'concept' }) },
   { key: 'cn.fundFlow.industry', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'industry' }) },
   { key: 'cn.snapshot', dataset: CN_SNAPSHOT.id, params: () => ({}) },
+  // 每日数据汇总（#2681）的三大指数与温度：上游只给当天，收盘后存一份。只给汇总按日读（daily-digest.ts），不经 seriesKeyOf 改 cn.indices、cn.sentiment 自己的读法。
+  { key: 'cn.indices', dataset: CN_INDICES.id, params: () => ({}) },
+  { key: 'cn.sentiment', dataset: CN_SENTIMENT.id, params: (date) => ({ date }) },
 ]
 
 /** 一次取数（数据集加参数）对应存档里的哪一张；不是这几张返回 null。 */
