@@ -3143,6 +3143,11 @@ msgstr "前一天收盘的线和价格轴标签的颜色；留空用主题的次
 msgid "前一天收盘颜色"
 msgstr "前一天收盘颜色"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.input.length"
+msgstr "前几天的均量"
+
 #: src/panels/chart/spec.tsx
 msgid "前复权"
 msgstr "前复权"
@@ -3674,6 +3679,11 @@ msgstr "叠加第二足迹"
 #: src/panels/chart/spec.tsx
 msgid "另一张图正在回放"
 msgstr "另一张图正在回放"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.text.dailyOnly"
+msgstr "只在日 K 上算"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -4698,6 +4708,11 @@ msgstr "均线长度（0 = 不画）"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume.plot.ma"
 msgstr "均量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.plot.ma2"
+msgstr "均量 2"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
@@ -6399,6 +6414,11 @@ msgid "chart.pane.collapse"
 msgstr "折叠窗格"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.text.projected"
+msgstr "折算中 · 已过 {n} 分钟"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.polyline.title"
 msgstr "折线"
@@ -6606,6 +6626,21 @@ msgstr "按行数"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-visible.input.layout.option.rows"
 msgstr "按行数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.short"
+msgstr "振幅"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.amplitude.title"
+msgstr "振幅"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.plot.amplitude"
+msgstr "振幅 %"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "换个周期试试。"
@@ -9593,6 +9628,11 @@ msgstr "第一条线"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.volume.input.ma2"
+msgstr "第二条均线长度（0 = 不画）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.block-ma.plot.mid2"
 msgstr "第二条线"
 
@@ -11063,6 +11103,11 @@ msgstr "足迹图设置"
 msgid "跌停"
 msgstr "跌停"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.input.limitLine"
+msgstr "跌停到涨停参考线"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "距离"
 msgstr "距离"
@@ -11577,6 +11622,21 @@ msgstr "量差柱"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-spike.short"
 msgstr "量异动"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.plot.ratio"
+msgstr "量比"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.short"
+msgstr "量比"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-ratio.title"
+msgstr "量比"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

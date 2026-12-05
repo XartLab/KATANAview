@@ -747,17 +747,22 @@ function LayerRow({
   else if (!items.indicatorValues) values = null
   else if (shown.kind === 'empty') values = <span className="kc-legend-kv">—</span>
   else if (shown.kind === 'values')
-    values = shown.values.map((value) => (
-      <span
-        key={value.key}
-        className="kc-legend-kv"
-        style={{ color: value.color }}
-        title={value.title}
-        data-hover-key={value.key}
-      >
-        {value.text}
-      </span>
-    ))
+    values = (
+      <>
+        {shown.values.map((value) => (
+          <span
+            key={value.key}
+            className="kc-legend-kv"
+            style={{ color: value.color }}
+            title={value.title}
+            data-hover-key={value.key}
+          >
+            {value.text}
+          </span>
+        ))}
+        {shown.note && <span className="kc-legend-note">{shown.note}</span>}
+      </>
+    )
   return (
     <div
       className={`kc-legend-row${layer.hidden ? ' is-hidden' : ''}${background ? ' has-bg' : ''}`}
