@@ -9697,8 +9697,8 @@ msgstr "Day 0"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
-msgid "当日逐笔的成交额 ÷ 成交量；没有逐笔的数据源判断不了"
-msgstr "Today's turnover ÷ volume, trade by trade; can't be checked on sources without trades"
+msgid "当日逐笔成交额 ÷ 成交量，按走完的每分钟判；没有逐笔的数据源判断不了"
+msgstr "Today's turnover ÷ volume from trades, checked on each finished minute; needs a source with trades"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts

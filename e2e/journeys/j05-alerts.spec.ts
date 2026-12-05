@@ -158,7 +158,7 @@ test('J05 提醒', async ({ page, lane }) => {
     await dialog.getByRole('combobox', { name: '条件' }).click()
     await page.getByRole('option', { name: '价上穿分时均价' }).click()
     // 分时均价类不用填价：价格框没了，换成一句口径说明。
-    await expect(dialog).toContainText('当日逐笔的成交额')
+    await expect(dialog).toContainText('当日逐笔成交额')
     await expect(dialog.getByRole('spinbutton', { name: '价格' })).toHaveCount(0)
     await dialog.getByRole('button', { name: '创建提醒' }).click()
     await expect(dialog).toHaveCount(0)

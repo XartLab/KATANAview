@@ -9697,8 +9697,8 @@ msgstr "当日"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
-msgid "当日逐笔的成交额 ÷ 成交量；没有逐笔的数据源判断不了"
-msgstr "当日逐笔的成交额 ÷ 成交量；没有逐笔的数据源判断不了"
+msgid "当日逐笔成交额 ÷ 成交量，按走完的每分钟判；没有逐笔的数据源判断不了"
+msgstr "当日逐笔成交额 ÷ 成交量，按走完的每分钟判；没有逐笔的数据源判断不了"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts

@@ -308,7 +308,7 @@ export function AlertDialog({
               {t`均价`}
               <small>
                 {t({
-                  message: '当日逐笔的成交额 ÷ 成交量；没有逐笔的数据源判断不了',
+                  message: '当日逐笔成交额 ÷ 成交量，按走完的每分钟判；没有逐笔的数据源判断不了',
                   context: 'tooltip',
                 })}
               </small>

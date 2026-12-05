@@ -170,30 +170,34 @@ describe('提醒的判定', () => {
     stop()
   })
 
-  it('分时均价类按逐笔的成交量算均价：第一次由下到上穿过均价的那一笔触发（#2719）', async () => {
-    const trades = await nextTrades()
-    // 参照：当天 Σ价 × 量 ÷ Σ量，价 ≥ 均价算上方，第一次由下方变上方的那一笔（20 秒都在同一个 UTC 日里）。
+  it('分时均价类按逐笔的成交量算均价、按走完的一分钟判：第一次由下到上的那一分钟触发，记它的收盘（#2719）', async () => {
+    const trades = await tradesAhead(10 * 60_000)
+    // 参照：当天 Σ价 × 量 ÷ Σ量；一分钟最后一笔 ≥ 那一刻的均价算上方，第一次由下方变上方的那一分钟（10 分钟都在同一个 UTC 日里）。
     let pv = 0
     let volume = 0
     let side: boolean | null = null
     let first: (typeof trades)[number] | undefined
-    for (const trade of trades) {
+    trades.forEach((trade, index) => {
+      const previous = trades[index - 1]
+      if (previous && Math.floor(previous.time / 60_000) !== Math.floor(trade.time / 60_000)) {
+        const above = previous.price >= pv / volume
+        if (side === false && above && !first) first = previous
+        side = above
+      }
       pv += trade.price * trade.amount
       volume += trade.amount
-      const above = trade.price >= pv / volume
-      if (side === false && above && !first) first = trade
-      side = above
-    }
+    })
     expect(first).toBeDefined()
     const controller = withServiceConnections(createConsoleController(memory()))
     controller.setConnection('service:sim', true)
     const stop = startAlertMonitor(controller)
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'avgAbove', price: 0 })
-    await vi.advanceTimersByTimeAsync(20_000)
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
     expect(controller.store.state.prefs.alerts.alerts[0]).toMatchObject({
       status: 'triggered',
       triggeredAt: first!.time,
     })
+    expect(controller.store.state.prefs.alerts.log[0]).toMatchObject({ at: first!.time, last: first!.price })
     stop()
   })
 

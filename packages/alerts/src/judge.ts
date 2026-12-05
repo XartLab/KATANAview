@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ALERT_WINDOWS, EVENTS, MINUTE } from './rules.ts'
+import { ALERT_WINDOWS, EVENTS, MINUTE, conditionKind } from './rules.ts'
 import type { AlertRule, PriceAlert, Tick } from './types.ts'
 
 // 告警的判定：一个品种的一串新价格里，哪些生效的告警触发了。现在由前端的 src/workspace/alert-monitor.ts 调用，
@@ -30,9 +30,21 @@ function pushTrail(trail: Trail, tick: Tick) {
 
 /**
  * 分时均价（#2719）：每个 UTC 日清零的 Σ(成交价 × 成交量) ÷ Σ成交量，只有带量的逐笔才算得出（行情推送没有每笔的量，算不出就不判）。
- * A 股一个交易日在同一个 UTC 日内，跟图表包分时均价线的切法一样。side 是上一笔在均价上方（≥）还是下方，当天第一笔之前为 null。
+ * A 股一个交易日在同一个 UTC 日内，跟图表包分时均价线的切法一样。穿越按已经走完的一分钟判（照 TSP 的盘中信号「基于已完成的一分钟 K」，
+ * 操作说明书.md 第 719–740 行与 docs/features.md 第 116–121 行，读自 51f0929）：一分钟的最后一笔（收盘）≥ 那一刻的均价算上方，
+ * 跟上一分钟比换了边就是穿越；逐笔判会在均价附近来回抖，几秒一次。一分钟走完要等下一分钟的第一笔来了才知道。
+ * minute、close 是正在走的那一分钟与它到现在的最后一笔；side 是上一个走完的分钟在哪边，当天第一个走完的分钟之前为 null。
  */
-type Average = { day: number; pv: number; volume: number; side: boolean | null }
+type Average = {
+  day: number
+  pv: number
+  volume: number
+  minute: number
+  close: Tick | null
+  side: boolean | null
+}
+/** 一次穿越：方向与走完的那一分钟的收盘（时刻与价）。 */
+type Flip = { up: boolean; at: number; price: number }
 const DAY = 86_400_000
 
 /**
@@ -51,33 +63,39 @@ export const createWatch = (): Watch => ({
   trail: createTrail(),
   held: new Map(),
   prevClose: null,
-  average: { day: Number.NaN, pv: 0, volume: 0, side: null },
+  average: { day: Number.NaN, pv: 0, volume: 0, minute: Number.NaN, close: null, side: null },
 })
 
-/** 把这一笔算进分时均价，返回价相对均价的穿越：'up' 由下方到上方，'down' 由上方到下方，其余 null。当天第一笔、没有量的不算穿越。 */
-function stepAverage(average: Average, tick: Tick): 'up' | 'down' | null {
+/** 把这一笔算进分时均价；这一笔开了新的一分钟时，看刚走完的那一分钟有没有穿过均价。没有量的笔不算。 */
+function stepAverage(average: Average, tick: Tick): Flip | null {
+  if (!(tick.size !== undefined && tick.size > 0)) return null
+  const minute = Math.floor(tick.time / MINUTE)
+  let flip: Flip | null = null
+  if (average.close !== null && minute !== average.minute) {
+    const above = average.close.price >= average.pv / average.volume
+    if (average.side !== null && average.side !== above)
+      flip = { up: above, at: average.close.time, price: average.close.price }
+    average.side = above
+  }
   const day = Math.floor(tick.time / DAY)
   if (day !== average.day) Object.assign(average, { day, pv: 0, volume: 0, side: null })
-  if (!(tick.size !== undefined && tick.size > 0)) return null
   average.pv += tick.price * tick.size
   average.volume += tick.size
-  const above = tick.price >= average.pv / average.volume
-  const before = average.side
-  average.side = above
-  if (before === null || before === above) return null
-  return above ? 'up' : 'down'
+  average.minute = minute
+  average.close = tick
+  return flip
 }
 
 const changePct = (price: number, prevClose: number) => ((price - prevClose) / prevClose) * 100
 
 const inside = (rule: AlertRule, price: number) => price >= rule.price && price <= rule.upper!
 
-/** 一下子的事：从 before 到 after 有没有发生。flip 是这一笔相对分时均价的穿越，prevClose 是昨收。 */
+/** 一下子的事：从 before 到 after 有没有发生。flip 是这一笔带出的分时均价穿越（刚走完的那一分钟），prevClose 是昨收。 */
 function happened(
   rule: AlertRule,
   before: number,
   after: number,
-  flip: 'up' | 'down' | null,
+  flip: Flip | null,
   prevClose: number | null,
 ): boolean {
   switch (rule.condition) {
@@ -93,9 +111,9 @@ function happened(
         )
       )
     case 'avgAbove':
-      return flip === 'up'
+      return flip?.up === true
     case 'avgBelow':
-      return flip === 'down'
+      return flip?.up === false
     case 'cross':
       return crossed('above', rule.price, before, after) || crossed('below', rule.price, before, after)
     case 'above':
@@ -179,7 +197,13 @@ export function findTriggers(
         watch.held.set(key(alert), now)
         fire = now && (alert.repeat === 'every' ? !before : alert.repeat === 'minute' ? cooled : true)
       }
-      if (fire) out.push({ id: alert.id, at: tick.time, last: tick.price })
+      // 分时均价类记的是走完的那一分钟的收盘，不是带出它的下一笔。
+      if (fire)
+        out.push(
+          flip && conditionKind(alert.condition) === 'average'
+            ? { id: alert.id, at: flip.at, last: flip.price }
+            : { id: alert.id, at: tick.time, last: tick.price },
+        )
     }
     watch.last = tick.price
   }

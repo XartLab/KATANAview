@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { applyAlertAction, createWatch, findTriggers, type AlertBook, type PriceAlert, type Tick } from './index.ts'
 
 // 日涨跌幅（相对昨收）与分时价穿越均价两类告警（#2719）的不变量，用 fast-check 随机生成逐笔检查。
-// 参照模型在测试里按定义逐笔重算（不调实现）：涨跌幅 = (价 − 昨收) ÷ 昨收 × 100；分时均价 = 当天 Σ价 × 量 ÷ Σ量，价 ≥ 均价算上方。
+// 参照模型在测试里按定义逐笔重算（不调实现）：涨跌幅 = (价 − 昨收) ÷ 昨收 × 100；分时均价 = 当天 Σ价 × 量 ÷ Σ量，
+// 穿越按走完的一分钟判：那一分钟最后一笔的价 ≥ 那一刻的均价算上方，跟上一个走完的分钟比换了边就是穿越，在下一分钟的第一笔报出来。
 
 const DAY = 86_400_000
 const START = Date.UTC(2026, 11, 7, 1, 30)
@@ -26,20 +27,21 @@ const alert = (patch: Partial<PriceAlert>): PriceAlert => ({
   ...patch,
 })
 
-/** 一串逐笔：价在 9 到 11 之间（两位小数），量 1 到 1000，时间一秒一笔；dayBreak 处跨到第二天。 */
+/** 一串逐笔：价在 9 到 11 之间（两位小数），量 1 到 1000，相邻两笔隔 1 到 40 秒（一分钟里几笔到几十笔）；dayBreak 处跨到第二天。 */
 const ticksArb = fc
   .record({
-    prices: fc.array(fc.integer({ min: 900, max: 1100 }), { minLength: 2, maxLength: 120 }),
-    sizes: fc.array(fc.integer({ min: 1, max: 1000 }), { minLength: 120, maxLength: 120 }),
-    dayBreak: fc.integer({ min: 0, max: 150 }),
+    prices: fc.array(fc.integer({ min: 900, max: 1100 }), { minLength: 2, maxLength: 200 }),
+    sizes: fc.array(fc.integer({ min: 1, max: 1000 }), { minLength: 200, maxLength: 200 }),
+    gaps: fc.array(fc.integer({ min: 1, max: 40 }), { minLength: 200, maxLength: 200 }),
+    dayBreak: fc.integer({ min: 0, max: 250 }),
   })
-  .map(({ prices, sizes, dayBreak }) =>
-    prices.map((cents, index): Tick => ({
-      time: START + index * 1000 + (index >= dayBreak ? DAY : 0),
-      price: cents / 100,
-      size: sizes[index],
-    })),
-  )
+  .map(({ prices, sizes, gaps, dayBreak }) => {
+    let time = START
+    return prices.map((cents, index): Tick => {
+      time += gaps[index] * 1000
+      return { time: time + (index >= dayBreak ? DAY : 0), price: cents / 100, size: sizes[index] }
+    })
+  })
 
 /** 逐笔喂（每笔一批，免得同一批只记第一次），返回触发的那几笔的序号。 */
 function fireIndexes(rule: PriceAlert, ticks: readonly Tick[], prevClose: number | null = null): number[] {
@@ -52,15 +54,25 @@ function fireIndexes(rule: PriceAlert, ticks: readonly Tick[], prevClose: number
   return hits
 }
 
-/** 参照：每一笔在均价的哪一边（当天重算），以及由下到上（up）、由上到下（down）的那几笔。当天第一笔不算穿越。 */
+/** 参照：按走完的一分钟判，返回报出上穿（up）、下穿（down）的那几笔的序号（下一分钟的第一笔），以及走完的那一分钟的收盘。 */
 function referenceFlips(ticks: readonly Tick[]) {
   const up: number[] = []
   const down: number[] = []
+  const closes: Tick[] = []
   let day = Number.NaN
   let pv = 0
   let volume = 0
   let side: boolean | null = null
   ticks.forEach((tick, index) => {
+    const previous = ticks[index - 1]
+    if (previous && Math.floor(previous.time / 60_000) !== Math.floor(tick.time / 60_000)) {
+      const above = previous.price >= pv / volume
+      if (side !== null && side !== above) {
+        ;(above ? up : down).push(index)
+        closes.push(previous)
+      }
+      side = above
+    }
     if (Math.floor(tick.time / DAY) !== day) {
       day = Math.floor(tick.time / DAY)
       pv = 0
@@ -69,12 +81,8 @@ function referenceFlips(ticks: readonly Tick[]) {
     }
     pv += tick.price * tick.size!
     volume += tick.size!
-    const above = tick.price >= pv / volume
-    if (side === false && above) up.push(index)
-    if (side === true && !above) down.push(index)
-    side = above
   })
-  return { up, down }
+  return { up, down, closes }
 }
 
 describe('分时价穿越均价告警的不变量', () => {
@@ -87,15 +95,25 @@ describe('分时价穿越均价告警的不变量', () => {
     )
   })
 
-  it('同一天里两次上穿之间一定有一次下穿；跨日后第一笔不触发', () => {
+  it('同一天里两次上穿之间一定有一次下穿；记下的是走完的那一分钟的收盘', () => {
     fc.assert(
       fc.property(ticksArb, (ticks) => {
         const up = fireIndexes(alert({ condition: 'avgAbove' }), ticks)
         const down = fireIndexes(alert({ condition: 'avgBelow' }), ticks)
         const day = (index: number) => Math.floor(ticks[index].time / DAY)
         for (let k = 1; k < up.length; k++)
-          if (day(up[k]) === day(up[k - 1])) expect(down.some((d) => d > up[k - 1] && d < up[k])).toBe(true)
-        for (const index of [...up, ...down]) expect(index > 0 && day(index - 1) === day(index)).toBe(true)
+          if (day(up[k] - 1) === day(up[k - 1] - 1)) expect(down.some((d) => d > up[k - 1] && d < up[k])).toBe(true)
+        // 触发记录的时刻与价是那一分钟最后一笔的。
+        const watch = createWatch()
+        const hits = ticks.flatMap((tick) => findTriggers([alert({ condition: 'avgAbove' })], 'X.SIM', watch, [tick]))
+        const { up: ref, closes } = referenceFlips(ticks)
+        const all = [...referenceFlips(ticks).up, ...referenceFlips(ticks).down].sort((a, b) => a - b)
+        expect(hits.map(({ at, last }) => ({ at, last }))).toEqual(
+          ref.map((index) => {
+            const close = closes[all.indexOf(index)]
+            return { at: close.time, last: close.price }
+          }),
+        )
       }),
     )
   })
