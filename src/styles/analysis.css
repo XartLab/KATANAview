@@ -1275,3 +1275,16 @@
   width: 100%;
   height: 92px;
 }
+/* 分析组件里的筛选药丸（FilterPills）一排不换行，放不下横向滚（#2666；照 TSP 盘中异动的信号筛选「单行横向滚动，不折行」，
+   custom/abnormal/Page.tsx，2026-12-05 读，只照做法）：竞价榜有三排药丸，看板里 400px 宽的小格子换行会叠成五六排、把表挤没。
+   滚动条留细的一条当「还有」的提示。 */
+.kc-an .k-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.kc-an .k-chips > * {
+  flex: none;
+}
