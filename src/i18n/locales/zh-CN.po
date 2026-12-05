@@ -7262,6 +7262,10 @@ msgid "名字只能用小写字母、数字和 -，最多 64 个字符。"
 msgstr "名字只能用小写字母、数字和 -，最多 64 个字符。"
 
 #: src/analysis/history-tools.ts
+msgid "名字对不上，成分也重合不到一半，所以不列成分，也不拿别的板块顶"
+msgstr "名字对不上，成分也重合不到一半，所以不列成分，也不拿别的板块顶"
+
+#: src/analysis/history-tools.ts
 msgid "名字归一后相同"
 msgstr "名字归一后相同"
 
@@ -11215,10 +11219,6 @@ msgstr "新浪板块"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sina-boards.title"
 msgstr "新浪板块"
-
-#: src/analysis/history-tools.ts
-msgid "新浪没有对应板块：名字对不上，成分也重合不到一半，不拿别的板块顶"
-msgstr "新浪没有对应板块：名字对不上，成分也重合不到一半，不拿别的板块顶"
 
 #: src/analysis/history-tools.ts
 msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的。点一行把板块写进联动组，同组的「板块成分」列出它的票；「热门板块」（东方财富）点的板块也会对到这里的板块。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"

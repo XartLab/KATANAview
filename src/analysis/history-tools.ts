@@ -280,7 +280,7 @@ export const cnBoardMembers = (): AnalysisDefinition => {
       {
         id: 'match',
         component: 'Text',
-        variant: 'note',
+        variant: 'body',
         text: field(transform(query('cn.boardMatch', { board: sector }), [{ calculate: line, as: 'line' }]), 'line'),
       },
       {
@@ -297,7 +297,7 @@ export const cnBoardMembers = (): AnalysisDefinition => {
             [0],
             [
               {
-                calculate: `sector ? ${lit(t`新浪没有对应板块：名字对不上，成分也重合不到一半，不拿别的板块顶`)} : ${lit(t`先在「热门板块」或「新浪板块」里点一个板块`)}`,
+                calculate: `sector ? ${lit(t`名字对不上，成分也重合不到一半，所以不列成分，也不拿别的板块顶`)} : ${lit(t`先在「热门板块」或「新浪板块」里点一个板块`)}`,
                 as: 'text',
               },
             ],
@@ -307,6 +307,7 @@ export const cnBoardMembers = (): AnalysisDefinition => {
         ),
         columns: [
           { key: 'name', label: t`名称`, item: 'symbol', pin: true },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar', pin: true },
           {
             key: 'leader',
             label: t`龙头`,
@@ -315,10 +316,10 @@ export const cnBoardMembers = (): AnalysisDefinition => {
             tones: { true: 'warn' },
             pin: true,
           },
-          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar', pin: true },
+          // 上市板紧跟在固定列后面：窄格收列时先留它（ST、北交所、创业板、科创板标出来），连板与涨停排在后面。
+          { key: 'symbol', label: t`上市板`, item: 'board', nameKey: 'name' },
           { key: 'streak', label: t`连板`, item: 'streak' },
           { key: 'limitUp', label: t`涨停`, item: 'badge', map: { true: t`涨停`, false: '' }, tones: { true: 'up' } },
-          { key: 'symbol', label: t`上市板`, item: 'board', nameKey: 'name' },
           { key: 'last', label: t`最新`, format: 'price', signed: false },
           { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
           { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },

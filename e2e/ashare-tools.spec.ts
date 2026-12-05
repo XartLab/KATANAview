@@ -520,7 +520,7 @@ test('ashare-tools-board-align', async ({ page }) => {
 
   await dataRows(boards).filter({ hasText: '模拟概念 B' }).click()
   await expect(members.getByText('东方财富 · 模拟概念 B：新浪没有对应板块')).toBeVisible()
-  await expect(members.getByText('新浪没有对应板块：名字对不上，成分也重合不到一半，不拿别的板块顶')).toBeVisible()
+  await expect(members.getByText('名字对不上，成分也重合不到一半，所以不列成分，也不拿别的板块顶')).toBeVisible()
   await expect(dataRows(members)).toHaveCount(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
