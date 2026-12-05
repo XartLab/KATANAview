@@ -35,6 +35,31 @@
 .kc-ev-pills {
   min-width: 0;
 }
+/* 药丸是周历格与事件行的图例（窄格周历每格只剩色点与数），所以每个药丸前面画同色的点。ChipGroup 的芯片只收文字，
+   点按芯片的次序上色：次序就是 CN_EVENT_CATEGORIES（解禁、新股、分红送转、业绩预约、停复牌），CnEventsView.test.tsx 钉住两边一致。 */
+.kc-ev-pills .k-chip::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ev-pill);
+}
+.kc-ev-pills .k-chip:nth-child(1) {
+  --ev-pill: var(--ev-unlock);
+}
+.kc-ev-pills .k-chip:nth-child(2) {
+  --ev-pill: var(--ev-ipo);
+}
+.kc-ev-pills .k-chip:nth-child(3) {
+  --ev-pill: var(--ev-dividend);
+}
+.kc-ev-pills .k-chip:nth-child(4) {
+  --ev-pill: var(--ev-earnings);
+}
+.kc-ev-pills .k-chip:nth-child(5) {
+  --ev-pill: var(--ev-suspension);
+}
 .kc-ev-notice {
   margin: 0;
   color: var(--signal-amber);

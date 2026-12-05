@@ -9,9 +9,9 @@ const rowsAt = async () =>
   eventsOf((await querySimCnEvents({ now: () => Date.parse('2026-12-08T10:00:00+08:00') }, 'cn.events', {})).rows)
 
 describe('A 股事件日历的摆法', () => {
-  it('三个读数：明日事件数跟药丸筛；本周解禁市值是本周交易日的解禁之和；本周新股是本周有申购日的只数', async () => {
+  it('三个读数：明日事件数是下一个交易日全部类别的条数；本周解禁市值是本周交易日的解禁之和；本周新股是本周有申购日的只数', async () => {
     const events = await rowsAt()
-    const all = readoutsOf(events, events, ANCHOR)
+    const all = readoutsOf(events, ANCHOR)
     expect(all.nextDay).toBe('2026-12-09')
     expect(all.next).toBe(events.filter((event) => event.tradeDate === '2026-12-09').length)
     const weekUnlock = events
@@ -19,9 +19,7 @@ describe('A 股事件日历的摆法', () => {
       .reduce((sum, event) => sum + (event.value ?? 0), 0)
     expect(all.weekUnlock).toBe(weekUnlock)
     expect(all.weekIpo).toBe(1)
-    const onlyUnlock = readoutsOf(events, pickKinds(events, ['unlock']), ANCHOR)
-    expect(onlyUnlock.next).toBe(0)
-    expect(onlyUnlock.weekUnlock).toBe(weekUnlock)
+    expect(all.next).toBe(2)
   })
 
   it('周视图两周各五格，按类别计数；下周三 30 条解禁', async () => {

@@ -74,7 +74,7 @@ export function categoryCounts(events: readonly CnEvent[]): Record<CnEventCatego
 }
 
 export type Readouts = {
-  /** 锚定日之后下一个交易日的事件条数（跟药丸筛）。 */
+  /** 锚定日之后下一个交易日的事件条数（全部类别）。 */
   next: number
   nextDay: string
   /** 本周各交易日解禁市值之和（元）；本周没有一条带市值的解禁是 null（写「—」，不写 0）。 */
@@ -83,15 +83,15 @@ export type Readouts = {
   weekIpo: number
 }
 
-/** 三个读数：明日事件数跟药丸筛；本周解禁市值、本周新股数本来就只看一类，不跟药丸。 */
-export function readoutsOf(events: readonly CnEvent[], picked: readonly CnEvent[], anchor: string): Readouts {
+/** 三个读数说的是日历本身，始终按全部类别算，不跟药丸筛（药丸只筛周历格与列表；筛成几类后「明日 0 件」会被读成明天没事）。 */
+export function readoutsOf(events: readonly CnEvent[], anchor: string): Readouts {
   const nextDay = focusDay(anchor, 'next')
   // 本周 = 锚定日所在周一到周日的交易日（含已过的几天与「明天」落在本周的）。
   const week = new Set(windowWeeks(anchor).thisWeek)
   const thisWeek = (event: CnEvent) => week.has(event.tradeDate)
   const unlocks = events.filter((event) => event.category === 'unlock' && thisWeek(event) && event.value !== null)
   return {
-    next: picked.filter((event) => event.tradeDate === nextDay).length,
+    next: events.filter((event) => event.tradeDate === nextDay).length,
     nextDay,
     weekUnlock: unlocks.length === 0 ? null : unlocks.reduce((sum, event) => sum + event.value!, 0),
     weekIpo: new Set(

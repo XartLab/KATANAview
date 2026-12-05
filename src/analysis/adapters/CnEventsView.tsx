@@ -50,7 +50,7 @@ export function CnEventsView(props: CnEventsViewProps) {
     focus !== null && props.focusDay !== null ? rows.filter((event) => event.tradeDate === props.focusDay) : rows,
   )
   const labels = useCategoryLabels()
-  const readouts = readoutsOf(rows, picked, anchor)
+  const readouts = readoutsOf(rows, anchor)
   const pills = (
     <ChipGroup
       className="kc-ev-pills"
