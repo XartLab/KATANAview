@@ -6,6 +6,7 @@ import { chart, expect, openAndConnect, setTime, test } from './app'
 // J05 告警（docs/product/journeys.md）：参考 TradingView 告警。连上模拟行情，在图上右键某个价位设价格告警，
 // 在下方格子里开告警中心；把时间往前拨到价格穿过那个价位，响铃、弹出提示、告警中心里记一条；再改告警的价位、删掉它。
 // 断言的都是用户看到的：右键菜单与建告警窗、图上的线（画布像素）、告警中心的行与触发记录、弹出的提示、响了几个音。
+// 最后建一条「价上穿分时均价」的提醒（#2719），等它触发，再在触发记录里按条件类型筛。
 
 /** 图表所有画布的指纹：告警线是画在图上的，画面变了它就变。 */
 const picture = (page: Page) =>
@@ -95,11 +96,13 @@ test('J05 提醒', async ({ page, lane }) => {
     await expect(rows.filter({ hasText: 'SIM1USDT.P' })).toContainText(`上穿 ${level}`)
   })
 
+  let clock = FIXED_TIME
   await test.step('3. 价格穿过时响铃，提醒进提醒中心。', async () => {
     expect(await tones()).toBe(0)
     // 每次往前拨一刻钟，行情在服务那头按时间走；穿过之后弹出提示。
     for (let step = 1; step <= 48; step++) {
-      await setTime(page, lane, FIXED_TIME + step * 15 * 60_000)
+      clock = FIXED_TIME + step * 15 * 60_000
+      await setTime(page, lane, clock)
       const toast = page.locator('.kc-toasts').filter({ hasText: 'SIM1USDT.P' })
       // 提示一出现就停；没出现就再往前拨一刻钟
       if (
@@ -145,5 +148,44 @@ test('J05 提醒', async ({ page, lane }) => {
       .click()
     await expect(rows.filter({ hasText: '99,500' })).toHaveCount(0)
     await expect.poll(() => picture(page)).not.toBe(moved)
+  })
+
+  await test.step('5. 价上穿分时均价的提醒触发后，触发记录能按条件类型筛。', async () => {
+    const box = (await plot.boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.5, { button: 'right' })
+    await page.getByRole('menuitem', { name: /^在 .* 添加提醒…/ }).click()
+    const dialog = page.getByRole('dialog', { name: '新建提醒' })
+    await dialog.getByRole('combobox', { name: '条件' }).click()
+    await page.getByRole('option', { name: '价上穿分时均价' }).click()
+    // 分时均价类不用填价：价格框没了，换成一句口径说明。
+    await expect(dialog).toContainText('当日分时均价')
+    await expect(dialog.getByRole('spinbutton', { name: '价格' })).toHaveCount(0)
+    await dialog.getByRole('button', { name: '创建提醒' }).click()
+    await expect(dialog).toHaveCount(0)
+    const mine = rows.filter({ hasText: '价上穿分时均价' })
+    await expect(mine).toContainText(['生效'])
+    const toast = page.locator('.kc-toasts').filter({ hasText: '价上穿分时均价' })
+    // 每次往前拨 5 分钟，直到价从均价下方穿到上方。
+    for (let step = 1; step <= 96; step++) {
+      clock += 5 * 60_000
+      await setTime(page, lane, clock)
+      if (
+        await toast.waitFor({ timeout: 300 }).then(
+          () => true,
+          () => false,
+        )
+      )
+        break
+    }
+    await expect(toast).toContainText('SIM1USDT.P 价上穿分时均价')
+    await expect(mine).toContainText(['已触发'])
+    await center.getByRole('button', { name: /^触发记录/ }).click()
+    const log = center.getByRole('table', { name: '触发记录' })
+    await expect(log.getByRole('row', { name: /SIM1USDT\.P/ })).toHaveCount(2)
+    await center.getByRole('combobox', { name: '条件类型' }).click()
+    await page.getByRole('option', { name: '分时均价', exact: true }).click()
+    await expect(log.getByRole('row', { name: /SIM1USDT\.P/ })).toHaveCount(1)
+    await expect(log).toContainText('价上穿分时均价')
+    await expect(center.getByRole('button', { name: '触发记录 1 / 2' })).toBeVisible()
   })
 })

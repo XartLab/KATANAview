@@ -8,7 +8,7 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { textOf } from '../../i18n/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { AlertsBody } from './AlertsBody'
-import { STATUS_FILTERS, newAlert } from './alerts-view'
+import { LOG_KINDS, STATUS_FILTERS, isLogRange, newAlert } from './alerts-view'
 
 // 告警：目录里的「告警」（OpenMarket Terminal › Alerts）。OpenMarket 的指南没写告警面板的列和状态，照 TradingView 的告警管理补上
 // （#40）：一行一条告警，四种状态（生效、已触发、已停止、已过期），停止、恢复、编辑、删除，双击编辑；另一页是触发记录。
@@ -18,6 +18,26 @@ import { STATUS_FILTERS, newAlert } from './alerts-view'
 const fields: FieldSpec[] = [
   // 在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
   { key: 'status', label: msg`状态`, tab: 'view', type: 'enum', default: 'all', options: STATUS_FILTERS },
+  // 触发记录的筛选（#2719）：条件类型、品种、时间范围，在触发记录页上改。品种与时间的选项随记录变，固定的只有「全部」，其余靠 accepts 认。
+  { key: 'logKind', label: msg`条件类型`, tab: 'view', type: 'enum', default: 'all', options: LOG_KINDS },
+  {
+    key: 'logSymbol',
+    label: msg`品种`,
+    tab: 'view',
+    type: 'enum',
+    default: 'all',
+    options: [['all', msg`全部品种`]],
+    accepts: (value) => value.length > 0 && value.length <= 64,
+  },
+  {
+    key: 'logRange',
+    label: msg`时间`,
+    tab: 'view',
+    type: 'enum',
+    default: 'all',
+    options: [['all', msg`全部时间`]],
+    accepts: isLogRange,
+  },
 ]
 
 const statusLabel = (ctx: PanelContext) =>

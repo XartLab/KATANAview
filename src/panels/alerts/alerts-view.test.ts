@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { displayZone, setDisplayZone } from '../../time/current'
-import type { PriceAlert } from '@katanaview/alerts'
+import type { AlertTrigger, PriceAlert } from '@katanaview/alerts'
 import type { Layer, LayerParams, PanelInstance } from '../kit/types'
 import {
   conditionText,
   expiryText,
   formatLevel,
+  filterLog,
+  isLogRange,
+  logChoices,
   logCsv,
+  logRangeValue,
   repeatText,
   symbolCode,
   tapeAlertRows,
@@ -205,5 +209,65 @@ describe('Smart Tape 提醒进提醒列表', () => {
     const [head, row] = csv.trim().split('\n')
     expect(head).toBe('时刻,品种,条件,成交价')
     expect(row).toMatch(/^1970-01-01T\d\d:00:00(Z|[+-]\d\d:\d\d),SIM1USDT-PERP\.SIM,上穿 96500,96512\.5$/)
+  })
+})
+
+describe('触发记录的筛选（#2719）', () => {
+  const DAY = 86_400_000
+  const T0 = Date.UTC(2026, 11, 7, 2) // 2026-12-07 10:00 北京时间
+  const trigger = (id: string, patch: Partial<AlertTrigger>): AlertTrigger => ({
+    id,
+    alert: 'a',
+    symbol: '605990.XSHG',
+    condition: 'above',
+    price: 18,
+    upper: null,
+    window: null,
+    at: T0,
+    last: 18.01,
+    ...patch,
+  })
+  const log = [
+    trigger('t1', { at: T0 + 2000, condition: 'chgAbove', price: 3 }),
+    trigger('t2', { at: T0 + 1000, symbol: 'SIM1USDT-PERP.SIM', condition: 'avgBelow', price: 0 }),
+    trigger('t3', { at: T0 - DAY, condition: 'inside', price: 17, upper: 19 }),
+  ]
+  const all = { kind: 'all', symbol: 'all', range: 'all' }
+  const ids = (filter: Partial<typeof all>) => filterLog(log, { ...all, ...filter }).map((item) => item.id)
+
+  it('按条件类型、品种筛，先后不变；几样一起筛是同时满足', () => {
+    expect(ids({})).toEqual(['t1', 't2', 't3'])
+    expect(ids({ kind: 'change' })).toEqual(['t1'])
+    expect(ids({ kind: 'average' })).toEqual(['t2'])
+    expect(ids({ kind: 'channel' })).toEqual(['t3'])
+    expect(ids({ symbol: '605990.XSHG' })).toEqual(['t1', 't3'])
+    expect(ids({ symbol: '605990.XSHG', kind: 'average' })).toEqual([])
+  })
+
+  it('时间范围：「最近 1 小时」在选的那一刻换成起点；也能选记录里出现过的某一天（显示时区）', () => {
+    const previousZone = displayZone()
+    setDisplayZone('Asia/Shanghai')
+    try {
+      const since = logRangeValue('1h', T0 + 10_000)
+      expect(since).toBe(`since:${T0 + 10_000 - 3_600_000}`)
+      expect(isLogRange(since)).toBe(true)
+      expect(ids({ range: since })).toEqual(['t1', 't2'])
+      expect(logChoices(log)).toEqual({
+        symbols: ['605990.XSHG', 'SIM1USDT-PERP.SIM'],
+        days: ['2026-12-07', '2026-12-06'],
+      })
+      expect(ids({ range: 'day:2026-12-06' })).toEqual(['t3'])
+      expect(isLogRange('day:2026-12-06')).toBe(true)
+      expect(isLogRange('since:abc')).toBe(false)
+      expect(logRangeValue('day:2026-12-06', T0)).toBe('day:2026-12-06')
+    } finally {
+      setDisplayZone(previousZone)
+    }
+  })
+
+  it('新条件在记录里的写法：日涨跌幅带正负号与 %，分时均价只写条件名', () => {
+    expect(conditionText(log[0], 2)).toBe('日涨跌幅上穿 +3%')
+    expect(conditionText({ ...log[0], price: -2.5, condition: 'chgLess' }, 2)).toBe('日涨跌幅低于 -2.5%')
+    expect(conditionText(log[1], 2)).toBe('价下穿分时均价')
   })
 })

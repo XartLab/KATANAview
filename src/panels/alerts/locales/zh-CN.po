@@ -43,6 +43,10 @@ msgstr "不过期"
 msgid "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
 msgstr "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
 
+#: src/panels/alerts/alerts-view.ts
+msgid "价位"
+msgstr "价位"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "价格提醒"
 msgstr "价格提醒"
@@ -67,8 +71,43 @@ msgid "全部"
 msgstr "全部"
 
 #: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
+msgid "全部品种"
+msgstr "全部品种"
+
+#: src/panels/alerts/alerts-view.ts
+#: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
+msgid "全部时间"
+msgstr "全部时间"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "全部条件"
+msgstr "全部条件"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "共 {logCount} 条，换个条件类型、品种或时间范围看看。"
+msgstr "共 {logCount} 条，换个条件类型、品种或时间范围看看。"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "最近 1 小时"
+msgstr "最近 1 小时"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "最近 24 小时"
+msgstr "最近 24 小时"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "最近 7 天"
+msgstr "最近 7 天"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "最近触发"
 msgstr "最近触发"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "分时均价"
+msgstr "分时均价"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "列头"
@@ -98,6 +137,7 @@ msgstr "启用：{where} {code} {alertName}"
 
 #: src/panels/alerts/alerts-view.ts
 #: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
 msgid "品种"
 msgstr "品种"
 
@@ -119,6 +159,10 @@ msgstr "在联动的图上打开 {symbol}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "导出 CSV"
 msgstr "导出 CSV"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "导出筛出的 {logShown} 条"
+msgstr "导出筛出的 {logShown} 条"
 
 #: src/panels/alerts/alerts-view.ts
 msgid "已停止"
@@ -188,9 +232,18 @@ msgid "新建提醒…"
 msgstr "新建提醒…"
 
 #: src/panels/alerts/alerts-view.ts
+msgid "日涨跌幅"
+msgstr "日涨跌幅"
+
+#: src/panels/alerts/alerts-view.ts
 #: src/panels/alerts/AlertsBody.tsx
 msgid "时刻"
 msgstr "时刻"
+
+#: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
+msgid "时间"
+msgstr "时间"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "未选品种"
@@ -201,6 +254,11 @@ msgstr "未选品种"
 msgctxt "列头"
 msgid "条件"
 msgstr "条件"
+
+#: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
+msgid "条件类型"
+msgstr "条件类型"
 
 #: src/panels/alerts/alerts-view.ts
 msgid "每分钟最多一次"
@@ -215,12 +273,24 @@ msgid "没有「{filterName}」的提醒"
 msgstr "没有「{filterName}」的提醒"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "没有符合筛选的触发记录"
+msgstr "没有符合筛选的触发记录"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
 msgstr "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "涨跌幅度"
+msgstr "涨跌幅度"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "清空记录"
 msgstr "清空记录"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "清除筛选"
+msgstr "清除筛选"
 
 #. placeholder {0}: item.symbol
 #. placeholder {0}: row.symbol
@@ -258,6 +328,10 @@ msgid "磁带"
 msgstr "磁带"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "筛选触发记录"
+msgstr "筛选触发记录"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
 msgid "编辑"
 msgstr "编辑"
@@ -265,6 +339,11 @@ msgstr "编辑"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "编辑：{code} {condition}"
 msgstr "编辑：{code} {condition}"
+
+#. placeholder {0}: formatDayMinute(Number(range.slice(6)))
+#: src/panels/alerts/alerts-view.ts
+msgid "自 {0} 起"
+msgstr "自 {0} 起"
 
 #: src/panels/alerts/alerts-view.ts
 msgid "触发一次"
@@ -279,6 +358,10 @@ msgid "触发记录 {logCount}"
 msgstr "触发记录 {logCount}"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "触发记录 {logShown} / {logCount}"
+msgstr "触发记录 {logShown} / {logCount}"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "还没有 Smart Tape 提醒"
 msgstr "还没有 Smart Tape 提醒"
 
@@ -289,6 +372,10 @@ msgstr "还没有提醒"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "还没有触发记录"
 msgstr "还没有触发记录"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "通道"
+msgstr "通道"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "量按{unit}"

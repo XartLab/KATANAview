@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AlertRule, AlertStatus, AlertTrigger, PriceAlert } from '@katanaview/alerts'
+import { conditionKind, type AlertRule, type AlertStatus, type AlertTrigger, type PriceAlert } from '@katanaview/alerts'
 import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice } from '@katana-ui/react/quant/format'
@@ -73,6 +73,65 @@ export function logCsv(log: readonly AlertTrigger[]): string {
     log.map((item) => [formatIso(item.at), item.symbol, describeRule(item, String), String(item.last)]),
   )
 }
+
+// 触发记录的筛选（#2719，TSP 对齐表 M12：触发记录可按条件筛）：按条件类型、品种、时间范围。三样都记在面板设置里（跟状态筛选一样跟着面板存）。
+// 时间范围：「最近 1 小时 / 24 小时 / 7 天」在选的那一刻换成起点（since:<毫秒>，渲染时不取时间），或者选记录里出现过的某一天（day:<显示时区的日期>）。
+
+export const LOG_KINDS: readonly (readonly [string, Text])[] = [
+  ['all', msg`全部条件`],
+  ['level', msg`价位`],
+  ['channel', msg`通道`],
+  ['move', msg`涨跌幅度`],
+  ['change', msg`日涨跌幅`],
+  ['average', msg`分时均价`],
+]
+const HOUR = 3_600_000
+/** 相对的时间范围：选的那一刻往前多久。 */
+export const LOG_RECENT: readonly (readonly [string, number, Text])[] = [
+  ['1h', HOUR, msg`最近 1 小时`],
+  ['24h', 24 * HOUR, msg`最近 24 小时`],
+  ['7d', 7 * 24 * HOUR, msg`最近 7 天`],
+]
+export type LogFilter = { kind: string; symbol: string; range: string }
+
+/** 时间范围的设置值认不认：all、since:<毫秒>、day:<YYYY-MM-DD>。 */
+export const isLogRange = (value: string) =>
+  value === 'all' || /^since:\d{1,15}$/.test(value) || /^day:\d{4}-\d{2}-\d{2}$/.test(value)
+
+/** 选了「最近 …」：换成那一刻往前的起点；其余原样。now 由调用方在事件里取。 */
+export function logRangeValue(choice: string, now: number): string {
+  const recent = LOG_RECENT.find(([id]) => id === choice)
+  return recent ? `since:${now - recent[1]}` : choice
+}
+
+/** 记录里出现过的品种与日子（显示时区），新的在前、不重复：下拉的选项。 */
+export function logChoices(log: readonly AlertTrigger[]): { symbols: string[]; days: string[] } {
+  return {
+    symbols: [...new Set(log.map((item) => item.symbol))],
+    days: [...new Set(log.map((item) => formatDate(item.at)))],
+  }
+}
+
+/** 按条件类型、品种、时间范围筛触发记录，先后不变。 */
+export function filterLog(log: readonly AlertTrigger[], filter: LogFilter): AlertTrigger[] {
+  const since = filter.range.startsWith('since:') ? Number(filter.range.slice(6)) : null
+  const day = filter.range.startsWith('day:') ? filter.range.slice(4) : null
+  return log.filter(
+    (item) =>
+      (filter.kind === 'all' || conditionKind(item.condition) === filter.kind) &&
+      (filter.symbol === 'all' || item.symbol === filter.symbol) &&
+      (since === null || item.at >= since) &&
+      (day === null || formatDate(item.at) === day),
+  )
+}
+
+/** 时间范围下拉上当前值的写法：since 写「自 10-08 11:00 起」，day 写日期。 */
+export const logRangeLabel = (range: string) =>
+  range.startsWith('since:')
+    ? t`自 ${formatDayMinute(Number(range.slice(6)))} 起`
+    : range.startsWith('day:')
+      ? range.slice(4)
+      : t`全部时间`
 
 /** 导出触发记录的文件名：katana-alert-log-20261022.csv（显示时区里的日期）。 */
 export const logFileName = (now: number) => `katana-alert-log-${formatDate(now).replaceAll('-', '')}.csv`

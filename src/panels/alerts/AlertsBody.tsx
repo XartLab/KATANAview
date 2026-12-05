@@ -11,18 +11,26 @@ import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
+import { Select } from '../../ui/Select'
 import { Toggle } from '../../ui/Toggle'
+import { textOf, textOptions } from '../../i18n/text'
 import { statusName } from '../kit/alerts'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { ActionResult, PanelContext } from '../kit/types'
 import {
+  LOG_KINDS,
+  LOG_RECENT,
   STATUS_LED,
   conditionText,
   expiryText,
+  filterLog,
   formatLevel,
+  logChoices,
   logCsv,
+  logRangeLabel,
+  logRangeValue,
   logFileName,
   newAlert,
   repeatText,
@@ -34,7 +42,8 @@ import {
 import { useDisplayZone } from '../../time/use-display-zone'
 
 // 告警面板主体（照 TradingView 的告警管理，#40）：三页。告警（一行一条：状态、品种、条件、触发方式、到期、创建、最近触发，
-// 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能导出 CSV、能清空）。
+// 行尾停止 / 恢复、编辑、删除）；磁带提醒（各智能磁带的提醒，每条一个开关，#36）；触发记录（时刻、品种、条件、成交价，能导出 CSV、能清空；
+// 能按条件类型、品种、时间范围筛，#2719，筛了以后计数写「筛出 / 全部」，导出的是筛出的那些）。
 // 点一行在联动的图上打开那个品种，双击编辑。价格告警的改动走 PanelHost.alertAction，磁带提醒的开关走 PanelHost.panelAction
 // （跟在磁带里开关是同一个入口）；判定只在页面开着时做，最下面一行说明。
 
@@ -64,7 +73,15 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   const total = book.alerts.length
   const shownCount = shown.length
   const tapeCount = tapeRows.length
+  const logFilter = {
+    kind: String(ctx.settings.logKind ?? 'all'),
+    symbol: String(ctx.settings.logSymbol ?? 'all'),
+    range: String(ctx.settings.logRange ?? 'all'),
+  }
+  const filtered = logFilter.kind !== 'all' || logFilter.symbol !== 'all' || logFilter.range !== 'all'
+  const log = filtered ? filterLog(book.log, logFilter) : book.log
   const logCount = book.log.length
+  const logShown = log.length
 
   const message = said && said.book === book && said.workspaces === workspaces && said.page === page ? said : null
   const run = (subject: string, result: ActionResult) => {
@@ -82,43 +99,109 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   }
 
   let content
+  let filters = null
   if (page === 'log') {
+    const choices = logChoices(book.log)
+    const setLog = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
+    const symbolOptions: [string, string][] = [
+      ['all', t`全部品种`],
+      ...[...new Set([...choices.symbols, ...(logFilter.symbol === 'all' ? [] : [logFilter.symbol])])].map(
+        (symbol): [string, string] => [symbol, symbolCode(symbol)],
+      ),
+    ]
+    const rangeOptions: [string, string][] = [
+      ['all', t`全部时间`],
+      ...LOG_RECENT.map(([id, , label]): [string, string] => [id, textOf(label)]),
+      ...(logFilter.range.startsWith('since:')
+        ? [[logFilter.range, logRangeLabel(logFilter.range)] as [string, string]]
+        : []),
+      ...[
+        ...new Set([
+          ...choices.days.map((day) => `day:${day}`),
+          ...(logFilter.range.startsWith('day:') ? [logFilter.range] : []),
+        ]),
+      ].map((day): [string, string] => [day, logRangeLabel(day)]),
+    ]
+    filters = book.log.length > 0 && (
+      <div className="kc-alerts-filters" role="group" aria-label={t`筛选触发记录`}>
+        <Select
+          label={t`条件类型`}
+          value={logFilter.kind}
+          options={textOptions(LOG_KINDS)}
+          width={120}
+          onValue={(value) => setLog('logKind', value)}
+        />
+        <Select
+          label={t`品种`}
+          value={logFilter.symbol}
+          options={symbolOptions}
+          width={120}
+          onValue={(value) => setLog('logSymbol', value)}
+        />
+        <Select
+          label={t`时间`}
+          value={logFilter.range}
+          options={rangeOptions}
+          width={160}
+          // 「最近 …」在选的这一刻换成起点（事件里取时间）。
+          onValue={(value) => setLog('logRange', logRangeValue(value, Date.now()))}
+        />
+        {filtered && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setLog('logKind', 'all')
+              setLog('logSymbol', 'all')
+              setLog('logRange', 'all')
+            }}
+          >
+            {t`清除筛选`}
+          </Button>
+        )}
+      </div>
+    )
     content =
       book.log.length === 0 ? (
         <PanelState title={t`还没有触发记录`}>
           <p>{t`提醒触发时记在这里，留最近 200 条。`}</p>
         </PanelState>
+      ) : log.length === 0 ? (
+        <PanelState title={t`没有符合筛选的触发记录`}>
+          <p>{t`共 ${logCount} 条，换个条件类型、品种或时间范围看看。`}</p>
+        </PanelState>
       ) : (
-        <div className="kc-alerts-table is-log" role="table" aria-label={t`触发记录`}>
-          <div role="row" className="kc-alerts-head">
-            <span role="columnheader">{t`时刻`}</span>
-            <span role="columnheader">{t`品种`}</span>
-            <span role="columnheader">{t({ message: '条件', context: '列头' })}</span>
-            <span role="columnheader" className="kc-alerts-end">
-              {t`成交价`}
-            </span>
-          </div>
-          {book.log.map((item) => (
-            <div
-              role="row"
-              key={item.id}
-              className="kc-alerts-row"
-              onClick={() => open(item.symbol)}
-              title={t({ message: `点一下在联动的图上打开 ${item.symbol}`, context: 'tooltip' })}
-            >
-              <span role="cell" className="kc-alerts-time">
-                {timeText(item.at)}
-              </span>
-              <span role="cell" className="kc-alerts-symbol">
-                <OpenButton symbol={item.symbol} onOpen={open} />
-              </span>
-              <span role="cell">{conditionText(item, precision(item.symbol))}</span>
-              <span role="cell" className="kc-alerts-end kc-alerts-num">
-                {formatLevel(item.last, precision(item.symbol))}
+        <>
+          <div className="kc-alerts-table is-log" role="table" aria-label={t`触发记录`}>
+            <div role="row" className="kc-alerts-head">
+              <span role="columnheader">{t`时刻`}</span>
+              <span role="columnheader">{t`品种`}</span>
+              <span role="columnheader">{t({ message: '条件', context: '列头' })}</span>
+              <span role="columnheader" className="kc-alerts-end">
+                {t`成交价`}
               </span>
             </div>
-          ))}
-        </div>
+            {log.map((item) => (
+              <div
+                role="row"
+                key={item.id}
+                className="kc-alerts-row"
+                onClick={() => open(item.symbol)}
+                title={t({ message: `点一下在联动的图上打开 ${item.symbol}`, context: 'tooltip' })}
+              >
+                <span role="cell" className="kc-alerts-time">
+                  {timeText(item.at)}
+                </span>
+                <span role="cell" className="kc-alerts-symbol">
+                  <OpenButton symbol={item.symbol} onOpen={open} />
+                </span>
+                <span role="cell">{conditionText(item, precision(item.symbol))}</span>
+                <span role="cell" className="kc-alerts-end kc-alerts-num">
+                  {formatLevel(item.last, precision(item.symbol))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
       )
   } else if (page === 'tape') {
     content =
@@ -302,15 +385,19 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           options={[
             ['alerts', filter === 'all' ? t`提醒 ${total}` : t`提醒 ${shownCount} / ${total}`],
             ['tape', t`Smart Tape 提醒 ${tapeCount}`],
-            ['log', t`触发记录 ${logCount}`],
+            ['log', filtered ? t`触发记录 ${logShown} / ${logCount}` : t`触发记录 ${logCount}`],
           ]}
           onValue={(next) => setPage(next as Page)}
         />
         {page === 'log' && book.log.length > 0 && (
           <span className="kc-alerts-bar-end">
-            <Button size="sm" onClick={() => downloadText(logCsv(book.log), logFileName(Date.now()))}>
+            <Button
+              size="sm"
+              disabled={log.length === 0}
+              onClick={() => downloadText(logCsv(log), logFileName(Date.now()))}
+            >
               <Download aria-hidden="true" />
-              {t`导出 CSV`}
+              {filtered ? t`导出筛出的 ${logShown} 条` : t`导出 CSV`}
             </Button>
             <Button size="sm" onClick={() => host.alertAction({ type: 'clearLog' })}>
               {t`清空记录`}
@@ -318,6 +405,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           </span>
         )}
       </div>
+      {filters}
       <div className="kc-alerts-body">{content}</div>
       <p className={`kc-alerts-message${message?.bad ? ' is-bad' : ''}`} role="status">
         {message?.text ?? ''}

@@ -4028,6 +4028,15 @@ button.kc-object-name:hover {
   display: flex;
   gap: 6px;
 }
+/* 触发记录的筛选（#2719）：条件类型、品种、时间三个下拉一行，窄了折行。 */
+.kc-alerts-filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--inset-x) 8px;
+}
 .kc-alerts-body {
   position: relative;
   flex: 1;
