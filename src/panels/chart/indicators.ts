@@ -163,6 +163,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   ),
   def('spread-volumes', () => i18n._({ id: 'study.spread-volumes.title', message: '价差成交量' }), 'bidask', 'overlay'),
   def('volume', () => i18n._({ id: 'study.volume.title', message: '成交量' }), 'bidask', 'pane', 'ATAS · OpenMarket'),
+  def('volume-ratio', () => i18n._({ id: 'study.volume-ratio.title', message: '量比' }), 'bidask', 'pane'),
   def(
     'volume-bar-range-ratio',
     () => i18n._({ id: 'study.volume-bar-range-ratio.title', message: '量程比' }),
@@ -421,6 +422,13 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('kd-fast', () => i18n._({ id: 'study.kd-fast.title', message: '快速随机指标' }), 'technical', 'pane'),
   def('kd-slow', () => i18n._({ id: 'study.kd-slow.title', message: '慢速随机指标' }), 'technical', 'pane'),
   def('kdj', () => i18n._({ id: 'study.kdj.title', message: 'KDJ' }), 'technical', 'pane'),
+  def('amplitude', () => i18n._({ id: 'study.amplitude.title', message: '振幅' }), 'technical', 'pane'),
+  def(
+    'average-cross',
+    () => i18n._({ id: 'study.average-cross.title', message: '分时均价穿越' }),
+    'technical',
+    'overlay',
+  ),
   def(
     'double-stochastic',
     () => i18n._({ id: 'study.double-stochastic.title', message: '双随机' }),

@@ -32,6 +32,11 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.ama.input.length': () => i18n._({ id: 'study.ama.input.length', message: '周期' }),
   'study.ama.input.slow': () => i18n._({ id: 'study.ama.input.slow', message: '慢常数' }),
   'study.ama.input.source': () => i18n._({ id: 'study.ama.input.source', message: '来源' }),
+  'study.amplitude.input.ma': () => i18n._({ id: 'study.amplitude.input.ma', message: '均线长度（0 = 不画）' }),
+  'study.amplitude.plot.amplitude': (values) =>
+    i18n._({ id: 'study.amplitude.plot.amplitude', message: '振幅 %', values }),
+  'study.amplitude.plot.ma': (values) => i18n._({ id: 'study.amplitude.plot.ma', message: '均线', values }),
+  'study.amplitude.short': () => i18n._({ id: 'study.amplitude.short', message: '振幅' }),
   'study.ask-bid-volume-difference.short': () =>
     i18n._({ id: 'study.ask-bid-volume-difference.short', message: '量差柱' }),
   'study.atr.plot.smoothingLower': (values) =>
@@ -85,6 +90,11 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.auto-key-levels.input.pivotLength': () =>
     i18n._({ id: 'study.auto-key-levels.input.pivotLength', message: '枢轴左右各几根' }),
   'study.auto-key-levels.short': () => i18n._({ id: 'study.auto-key-levels.short', message: '关键价位' }),
+  'study.average-cross.input.line': () => i18n._({ id: 'study.average-cross.input.line', message: '画均价线' }),
+  'study.average-cross.input.source': () => i18n._({ id: 'study.average-cross.input.source', message: '来源' }),
+  'study.average-cross.plot.average': (values) =>
+    i18n._({ id: 'study.average-cross.plot.average', message: '均价', values }),
+  'study.average-cross.short': () => i18n._({ id: 'study.average-cross.short', message: '均价穿越' }),
   'study.bars-pattern.input.color': () =>
     i18n._({ id: 'study.bars-pattern.input.color', message: '涂色（不开任何条件时每根都涂）' }),
   'study.bars-pattern.input.direction': () => i18n._({ id: 'study.bars-pattern.input.direction', message: '方向' }),
@@ -1162,6 +1172,9 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.volume-profile-visible.plot.developingVal', message: '动态价值区下沿' }),
   'study.volume-profile-visible.short': () =>
     i18n._({ id: 'study.volume-profile-visible.short', message: '可见范围分布' }),
+  'study.volume-ratio.input.length': () => i18n._({ id: 'study.volume-ratio.input.length', message: '天数' }),
+  'study.volume-ratio.plot.ratio': (values) => i18n._({ id: 'study.volume-ratio.plot.ratio', message: '量比', values }),
+  'study.volume-ratio.short': () => i18n._({ id: 'study.volume-ratio.short', message: '量比' }),
   'study.volume-spike.input.histogram': () =>
     i18n._({ id: 'study.volume-spike.input.histogram', message: '副图画 z 柱' }),
   'study.volume-spike.input.length': () => i18n._({ id: 'study.volume-spike.input.length', message: '回看根数' }),
@@ -1174,7 +1187,9 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.volume-spike.input.threshold', message: '阈值（z）' }),
   'study.volume-spike.short': () => i18n._({ id: 'study.volume-spike.short', message: '量异动' }),
   'study.volume.input.ma': () => i18n._({ id: 'study.volume.input.ma', message: '均线长度（0 = 不画）' }),
+  'study.volume.input.ma2': () => i18n._({ id: 'study.volume.input.ma2', message: '第二条均线长度（0 = 不画）' }),
   'study.volume.plot.ma': (values) => i18n._({ id: 'study.volume.plot.ma', message: '均量', values }),
+  'study.volume.plot.ma2': (values) => i18n._({ id: 'study.volume.plot.ma2', message: '均量 2', values }),
   'study.volume.plot.volume': (values) => i18n._({ id: 'study.volume.plot.volume', message: '量', values }),
   'study.vsa-better-volume.input.blue': () => i18n._({ id: 'study.vsa-better-volume.input.blue', message: '普通' }),
   'study.vsa-better-volume.input.green': () =>

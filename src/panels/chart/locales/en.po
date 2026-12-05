@@ -3018,6 +3018,11 @@ msgstr "A fractal is a bar whose high (or low) is the highest (lowest) of the ba
 msgid "分时（昨收为基准）"
 msgstr "Intraday (previous close as base)"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.average-cross.title"
+msgstr "Intraday Average Cross"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "分类"
 msgstr "Categories"
@@ -4602,9 +4607,24 @@ msgid "在轮廓左边画一道竖线，标出开头几块的高低；0 不画"
 msgstr "Draws a vertical line on the left of the profile marking the high and low of the first blocks; 0 draws nothing"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.average-cross.plot.average"
+msgstr "Average"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.average-cross.short"
+msgstr "Avg Cross"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.balance-of-power.title"
 msgstr "Balance of Power"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.plot.ma"
+msgstr "MA"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4691,6 +4711,11 @@ msgstr "Moving Average Channel"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.input.ma"
+msgstr "MA length (0 = off)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.volume.input.ma"
 msgstr "MA length (0 = off)"
 
@@ -4698,6 +4723,11 @@ msgstr "MA length (0 = off)"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume.plot.ma"
 msgstr "Volume MA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.plot.ma2"
+msgstr "Volume MA 2"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
@@ -4890,6 +4920,11 @@ msgstr "Size"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "Grand supercycle"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.input.length"
+msgstr "Days"
 
 #: src/panels/chart/spec.tsx
 msgid "失衡"
@@ -6607,6 +6642,21 @@ msgstr "By row count"
 msgid "study.volume-profile-visible.input.layout.option.rows"
 msgstr "By row count"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.short"
+msgstr "Amp"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.amplitude.title"
+msgstr "Amplitude"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.plot.amplitude"
+msgstr "Amplitude %"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "换个周期试试。"
 msgstr "Try another timeframe."
@@ -7684,6 +7734,11 @@ msgstr "Source"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ama.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.average-cross.input.source"
 msgstr "Source"
 
 #. js-lingui-explicit-id
@@ -9059,6 +9114,11 @@ msgstr "Placement"
 msgid "study.volume-profile-visible.input.placement"
 msgstr "Placement"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.average-cross.input.line"
+msgstr "Show average line"
+
 #: src/panels/chart/spec.tsx
 msgid "画布"
 msgstr "Canvas"
@@ -9590,6 +9650,11 @@ msgstr "Vertical position of point {0}"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.block-ma.plot.mid1"
 msgstr "First line"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.input.ma2"
+msgstr "Second MA length (0 = off)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -11577,6 +11642,21 @@ msgstr "Ask/Bid bars"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-spike.short"
 msgstr "Vol Spike"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.plot.ratio"
+msgstr "Volume ratio"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.short"
+msgstr "VR"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-ratio.title"
+msgstr "Volume Ratio"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Amplitude, Volume Ratio and Intraday Average Cross indicators, and a second volume moving average.** Amplitude shows each bar's high-to-low range as a percentage of the previous close, with an optional moving average. Volume Ratio compares volume with the average of the previous days (5 by default); on intraday charts it compares the volume so far today with the same time of day on earlier days. Both skip suspended bars. Intraday Average Cross draws today's volume-weighted average and an arrow wherever the close crosses above or below it. The Volume indicator gains a second moving average, off by default, for the common 5- and 10-period pair."
+time: 2026-12-06T06:00:00Z

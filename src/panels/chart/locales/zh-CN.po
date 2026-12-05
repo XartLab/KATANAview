@@ -3018,6 +3018,11 @@ msgstr "分形是指某根 K 线的最高价（或最低价）比它两侧的 K 
 msgid "分时（昨收为基准）"
 msgstr "分时（昨收为基准）"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.average-cross.title"
+msgstr "分时均价穿越"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "分类"
 msgstr "分类"
@@ -4602,9 +4607,24 @@ msgid "在轮廓左边画一道竖线，标出开头几块的高低；0 不画"
 msgstr "在轮廓左边画一道竖线，标出开头几块的高低；0 不画"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.average-cross.plot.average"
+msgstr "均价"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.average-cross.short"
+msgstr "均价穿越"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.balance-of-power.title"
 msgstr "均势指标 BOP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.plot.ma"
+msgstr "均线"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4691,6 +4711,11 @@ msgstr "均线通道"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.input.ma"
+msgstr "均线长度（0 = 不画）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.volume.input.ma"
 msgstr "均线长度（0 = 不画）"
 
@@ -4698,6 +4723,11 @@ msgstr "均线长度（0 = 不画）"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume.plot.ma"
 msgstr "均量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.plot.ma2"
+msgstr "均量 2"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
@@ -4890,6 +4920,11 @@ msgstr "大小"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "大超级周期"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.input.length"
+msgstr "天数"
 
 #: src/panels/chart/spec.tsx
 msgid "失衡"
@@ -6607,6 +6642,21 @@ msgstr "按行数"
 msgid "study.volume-profile-visible.input.layout.option.rows"
 msgstr "按行数"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.short"
+msgstr "振幅"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.amplitude.title"
+msgstr "振幅"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.plot.amplitude"
+msgstr "振幅 %"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "换个周期试试。"
 msgstr "换个周期试试。"
@@ -7684,6 +7734,11 @@ msgstr "来源"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ama.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.average-cross.input.source"
 msgstr "来源"
 
 #. js-lingui-explicit-id
@@ -9059,6 +9114,11 @@ msgstr "画在"
 msgid "study.volume-profile-visible.input.placement"
 msgstr "画在"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.average-cross.input.line"
+msgstr "画均价线"
+
 #: src/panels/chart/spec.tsx
 msgid "画布"
 msgstr "画布"
@@ -9590,6 +9650,11 @@ msgstr "第 {0} 点的垂直位置"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.block-ma.plot.mid1"
 msgstr "第一条线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.input.ma2"
+msgstr "第二条均线长度（0 = 不画）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -11577,6 +11642,21 @@ msgstr "量差柱"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-spike.short"
 msgstr "量异动"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.plot.ratio"
+msgstr "量比"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-ratio.short"
+msgstr "量比"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-ratio.title"
+msgstr "量比"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
