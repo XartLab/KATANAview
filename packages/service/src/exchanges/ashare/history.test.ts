@@ -23,6 +23,7 @@ import {
   buildMatrix,
   isNewHigh,
   limitStates,
+  listedFor,
   limitStatsAt,
   newHighCount,
   newHighTable,
@@ -172,6 +173,93 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
     expect(top).toMatchObject({ rps50: 100, prevRps50: 0, rps120: null, rps250: null, st: false, endDate: ds[51] })
     // 日历只有 52 天：近 150 日位置算不了，是 null，不拿 52 天顶。
     expect(top.pricePosition).toBeNull()
+  })
+
+  it('池回溯（#2674）：逐日几条线红，一天一个字；没存档的日子、三条线都没数的日子写「-」，不当 0', () => {
+    const ds = Array.from({ length: 60 }, (_, i) =>
+      new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
+    )
+    const up = (from: number) => ds.map((_, i) => (i >= from ? [11, 10] : [10, 10]) as [number, number])
+    const flat = ds.map(() => [10, 10] as [number, number])
+    // 000001 从第 57 天起天天涨（50 日涨幅最强，RPS 50 = 100）；000004 第 55 天才头一次有行情（新上市）。
+    const files = filesOf(ds, {
+      '000001.XSHE': up(57),
+      '000002.XSHE': flat,
+      '000003.XSHE': flat,
+      '000004.XSHE': ds.map((_, i) => (i >= 55 ? [10, 10] : null)),
+    })
+    // 第 52 天整天没存档。
+    const matrix = buildMatrix(
+      ds,
+      files.filter((_, i) => i !== 52),
+    )
+    const table = rpsTable(matrix, 59, 0, 'classic')
+    const strong = table.rows.find((r) => r.symbol === '000001.XSHE')!
+    const history = String(strong.redHistory)
+    expect(history).toHaveLength(31)
+    // 下标 29..48 凑不齐 50 天，三条线都没数：「-」；第 52 天没存档：「-」；57 起 RPS 50 = 100 ≥ 87，一条线红（120、250 没数，不算红）。
+    expect(history.slice(0, 20)).toBe('-'.repeat(20))
+    // 第 49 天起 50 日窗口凑齐了，可第 52 天缺档，50 日窗口跨过它的日子（52..59，再往后的窗口都含第 52 天）也没数。
+    expect(history.slice(20)).toBe('000--------')
+    const late = table.rows.find((r) => r.symbol === '000004.XSHE')!
+    expect(late).toMatchObject({ listed365: 'no', firstDate: ds[55] })
+    // 存档头一天就在、存档只有 60 天：上市满没满 365 天确认不了。
+    expect(strong).toMatchObject({ listed365: 'unknown', firstDate: ds[0] })
+    // 阈值套换了，同一天的字跟着换：精选的 RPS 50 线是 90，100 照样红。
+    expect(String(rpsTable(matrix, 59, 0, 'refined').rows.find((r) => r.symbol === '000001.XSHE')!.redHistory)).toBe(
+      history,
+    )
+  })
+
+  it('池回溯里每天的红线数：过线的那天写 1，没过的写 0', () => {
+    const ds = Array.from({ length: 52 }, (_, i) =>
+      new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
+    )
+    const flat = ds.map(() => [10, 10] as [number, number])
+    const matrix = buildMatrix(
+      ds,
+      filesOf(ds, {
+        '000001.XSHE': ds.map((_, i) => (i === 51 ? [11, 10] : [10, 10]) as [number, number]),
+        '000002.XSHE': flat,
+        '000003.XSHE': flat,
+        '000004.XSHE': ds.map((_, i) => (i === 51 ? [9, 10] : [10, 10]) as [number, number]),
+      }),
+    )
+    const rows = rpsTable(matrix, 51, 0, 'classic').rows
+    const last = (ref: string) => String(rows.find((r) => r.symbol === ref)!.redHistory).at(-1)
+    // RPS 50：000001 是 100（红），并列的两只 33.33、000004 是 0（不红）；前两天（第 49、50 天）全并列 0，第 48 天凑不齐 50 天。
+    expect(last('000001.XSHE')).toBe('1')
+    expect(last('000002.XSHE')).toBe('0')
+    expect(String(rows.find((r) => r.symbol === '000001.XSHE')!.redHistory).slice(-4)).toBe('-001')
+  })
+
+  it('上市满 365 日：存档头一天之后才出现的按那天算；存档头一天就在的，存档够一年才判得了', () => {
+    const ds = ['2025-01-02', '2025-06-03', '2026-01-05', '2026-01-06']
+    const matrix = buildMatrix(
+      ds,
+      filesOf(ds, {
+        '000001.XSHE': [
+          [10, 10],
+          [10, 10],
+          [10, 10],
+          [10, 10],
+        ],
+        '000002.XSHE': [null, [10, 10], [10, 10], [10, 10]],
+        '000003.XSHE': [null, null, null, [10, 10]],
+      }),
+    )
+    const of = (ref: string, end: number) =>
+      listedFor(
+        matrix,
+        matrix.series.find((s) => s.ref === ref)!,
+        end,
+      )
+    expect(of('000001.XSHE', 3)).toEqual({ listed365: 'yes', firstDate: '2025-01-02' })
+    // 2025-06-03 到 2026-01-06 不满 365 天，而且是存档头一天之后才出现的：确定不满。
+    expect(of('000002.XSHE', 3)).toEqual({ listed365: 'no', firstDate: '2025-06-03' })
+    expect(of('000003.XSHE', 3)).toEqual({ listed365: 'no', firstDate: '2026-01-06' })
+    // 终点是 2025-06-03：存档头一天（2025-01-02）离它不满一年，头一天就在的 000001 判不了。
+    expect(of('000001.XSHE', 1)).toEqual({ listed365: 'unknown', firstDate: '2025-01-02' })
   })
 
   it('百日新高：价格按昨收连乘调到同一口径，拆股那天不算新低、也不会让旧高虚高；100 天缺一天就不判', () => {

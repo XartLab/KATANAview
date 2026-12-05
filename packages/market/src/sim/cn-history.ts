@@ -4,14 +4,14 @@ import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
 import { simBoardRows } from './cn-boards'
 import { previousTradingDay } from '../rules'
-import { CN_HISTORY_DATASETS } from '../wire/cn/history'
+import { CN_HISTORY_DATASETS, CN_RPS_POOL_DAYS, CN_RPS_PRESETS, type CnRpsPreset } from '../wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
 // 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
 // 只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。和真实源同样的编号与字段（market wire/cn/history.ts）：
 // 数全是由（交易日、品种种子）算出来的固定值，同一天取两次逐项相等；名字用英文（这个文件不进翻译）。
-// 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年）；情绪走势里中间有一天什么都没存（各列 null、missing 写原因），横轴不少那一天。
+// 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年），池回溯里有一天整天缺档，另有两只最坏形状的票（RPS_EXTRA）；情绪走势里中间有一天什么都没存（各列 null、missing 写原因），横轴不少那一天。
 
 const PROVIDER = 'sim'
 const DAY = 86_400_000
@@ -64,25 +64,90 @@ function windowStart(date: string, days: number): string {
 /**
  * RPS：写死的表，按品种次序取（界面测试要有的票过线、有的不过、有的昨天不过今天过）；第二只票 rps250 是 null（上市不满一年）。
  * 阈值 87 下：第 1、3、5、6 只有至少一条线过；第 1 只三线都过；第 4 只是昨天只有两线、今天三线（新入池，need=3）。
+ * listed 是上市满 365 日的三种判法（yes、no、unknown 都有，界面测筛选）。
  */
 const RPS_TABLE = [
-  { now: [95, 92, 90], before: [95, 92, 90] },
-  { now: [60, 80, null], before: [60, 80, null] },
-  { now: [88, 40, 50], before: [70, 40, 50] },
-  { now: [91, 89, 88], before: [91, 89, 80] },
-  { now: [30, 70, 20], before: [30, 70, 20] },
-  { now: [75, 91, 92], before: [75, 91, 92] },
+  { now: [95, 92, 90], before: [95, 92, 90], listed: 'yes' },
+  { now: [60, 80, null], before: [60, 80, null], listed: 'no' },
+  { now: [88, 40, 50], before: [70, 40, 50], listed: 'yes' },
+  { now: [91, 89, 88], before: [91, 89, 80], listed: 'unknown' },
+  { now: [30, 70, 20], before: [30, 70, 20], listed: 'yes' },
+  { now: [75, 91, 92], before: [75, 91, 92], listed: 'yes' },
 ] as const
 
-function rps(date: string): DatasetRow[] {
-  return stocks().map((instrument, index) => {
+/**
+ * 只在 RPS 表里的两只（不在模拟品种目录里，悬停卡取不到 K 线、走空态）：最坏的数据形状，给界面压测（break-ui）。
+ * 一只是带 *ST 的超长简称、三线都很强（排除 ST 时看不到）；一只是次新股：池回溯里大半是「-」（存档里还没有它），RPS 120 / 250 没有数。
+ */
+const RPS_EXTRA = [
+  {
+    symbol: '600999.XSHG',
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
+    name: '*ST模拟超长简称退市整理股份',
+    board: 'main',
+    st: true,
+    now: [99.5, 98.2, 97.7],
+    before: [99.1, 97.9, 96],
+    listed: 'yes',
+    from: 0,
+  },
+  {
+    symbol: '301999.XSHE',
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
+    name: '模拟次新',
+    board: 'chinext',
+    st: false,
+    now: [96.4, null, null],
+    before: [93, null, null],
+    listed: 'no',
+    from: CN_RPS_POOL_DAYS - 5,
+  },
+] as const
+
+/** 存档里缺的那一天（池回溯里倒数第 8 个字，所有票都是「-」）：给界面画虚格用。 */
+const RPS_GAP = CN_RPS_POOL_DAYS - 7
+
+type Triple = readonly (number | null)[]
+const redOf = (triple: Triple, limits: readonly number[]) =>
+  triple.reduce<number>((count, value, line) => count + (value !== null && value >= limits[line]! ? 1 : 0), 0)
+
+/**
+ * 池回溯：最后两天用表里的 now / before 算（跟 RPS 那几列对得上），更早的由（品种种子、那天）算一个固定的 RPS 三元组；
+ * from 之前（次新股还没上市）与 RPS_GAP 那天是「-」。
+ */
+function simRedHistory(
+  seed: number,
+  date: string,
+  row: { now: Triple; before: Triple },
+  preset: CnRpsPreset,
+  from = 0,
+) {
+  const limits = CN_RPS_PRESETS[preset]
+  const today = dayIndex(date)
+  let out = ''
+  for (let offset = 0; offset <= CN_RPS_POOL_DAYS; offset++) {
+    if (offset < from || offset === RPS_GAP) out += '-'
+    else if (offset === CN_RPS_POOL_DAYS) out += String(redOf(row.now, limits))
+    else if (offset === CN_RPS_POOL_DAYS - 1) out += String(redOf(row.before, limits))
+    else {
+      const n = seed * 13 + (today - (CN_RPS_POOL_DAYS - offset)) * 7
+      const wave = (k: number) => 60 + ((n * (k + 3) + k * 11) % 40)
+      out += String(redOf([wave(0), wave(1), row.now[2] === null ? null : wave(2)], limits))
+    }
+  }
+  return out
+}
+
+function rps(date: string, preset: CnRpsPreset): DatasetRow[] {
+  const listed = stocks().map((instrument, index) => {
     const row = RPS_TABLE[index % RPS_TABLE.length]!
     const seed = instrument.sim.seed
+    const name = instrument.name ?? instrument.code
     return {
       symbol: instrument.ref,
-      name: instrument.name ?? instrument.code,
+      name,
       board: instrument.board ?? null,
-      st: false,
+      st: /ST/.test(name),
       last: round(10 + (seed % 90)),
       rps50: row.now[0],
       rps120: row.now[1],
@@ -92,8 +157,30 @@ function rps(date: string): DatasetRow[] {
       prevRps250: row.before[2],
       pricePosition: round(60 + (seed % 40)),
       endDate: date,
+      redHistory: simRedHistory(seed, date, row, preset),
+      listed365: row.listed,
+      firstDate: row.listed === 'no' ? windowStart(date, 120) : windowStart(date, 260),
     }
   })
+  const extra = RPS_EXTRA.map((row, index) => ({
+    symbol: row.symbol,
+    name: row.name,
+    board: row.board,
+    st: row.st,
+    last: round(1.23 + index * 40.5),
+    rps50: row.now[0],
+    rps120: row.now[1],
+    rps250: row.now[2],
+    prevRps50: row.before[0],
+    prevRps120: row.before[1],
+    prevRps250: row.before[2],
+    pricePosition: round(88 + index * 9),
+    endDate: date,
+    redHistory: simRedHistory(97 + index, date, row, preset, row.from),
+    listed365: row.listed,
+    firstDate: windowStart(date, row.from === 0 ? 260 : CN_RPS_POOL_DAYS + 1 - row.from),
+  }))
+  return [...listed, ...extra]
 }
 
 function newHigh(date: string): DatasetRow[] {
@@ -188,7 +275,13 @@ export async function querySimCnHistory(
   const parsed = definition.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const now = clock.now()
-  const input = parsed.data as { date?: string; days?: string | number; board?: string; type?: 'industry' | 'concept' }
+  const input = parsed.data as {
+    date?: string
+    days?: string | number
+    board?: string
+    type?: 'industry' | 'concept'
+    preset?: CnRpsPreset
+  }
   let rows: DatasetRow[]
   let asOf = now
   switch (dataset) {
@@ -207,7 +300,7 @@ export async function querySimCnHistory(
         dataset === 'cn.periodRank'
           ? periodRank(date, Number(input.days), now)
           : dataset === 'cn.rps'
-            ? rps(date)
+            ? rps(date, input.preset ?? 'refined')
             : newHigh(date)
     }
   }
