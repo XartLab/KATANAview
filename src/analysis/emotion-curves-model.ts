@@ -155,6 +155,18 @@ export const KIND_COLUMN: Record<MemberKind, CurveKey> = {
 }
 
 /**
+ * 那天这一格能不能点开：看清单是不是空的，不看格子里的数（#2708 Codex P2）。大面、大肉的清单只数就是那一格；
+ * 压力高度的清单是「大面或收跌停」的票，压力高度为 0 时它可能不空（昨日 0 板的票跌停），所以按大面家数与跌停家数判。
+ * 跌停家数近 30 天读涨停四池、更早由日线推算，跟明细的口径可能差几只；判成能点而点开是空的，件里写「这一天没有这类票」。
+ */
+export function canExpand(day: Day, kind: MemberKind): boolean {
+  const { bigLoss, bigGain, limitDown, pressureHeight } = day.values
+  if (kind === 'bigLoss') return (bigLoss ?? 0) > 0
+  if (kind === 'bigGain') return (bigGain ?? 0) > 0
+  return pressureHeight !== null && ((pressureHeight ?? 0) > 0 || (bigLoss ?? 0) > 0 || (limitDown ?? 0) > 0)
+}
+
+/**
  * 明细里某一类的票：大面按高点回撤、大肉按低点反弹从大到小；压力高度是大面或收在跌停价的，按昨日连板从高到低（最高那只就是压力高度）。
  * 并列的按代码。明细表的日期不是要看的那天（还在取、或取回来的是别的日子）是空。
  */

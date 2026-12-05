@@ -8,6 +8,7 @@ import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { niceTicks } from '../board-rotation-model'
 import {
+  canExpand,
   CURVES,
   KIND_COLUMN,
   MAX_INDEXES,
@@ -506,8 +507,8 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
                         const value = day.values[key]
                         const kind = clickable[key]
                         const text = fmtUnit(unitOf(key), value)
-                        // 压力高度是 0 时没有票可看（没有大面也没有跌停）；大面、大肉是 0 也不给点。
-                        const canOpen = kind !== undefined && value !== null && value > 0
+                        // 按清单空不空判（canExpand）：压力高度是 0 时，大面或跌停的清单可能不空。
+                        const canOpen = kind !== undefined && canExpand(day, kind)
                         return (
                           <td key={key} data-key={key}>
                             {canOpen ? (

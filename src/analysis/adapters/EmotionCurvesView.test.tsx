@@ -80,6 +80,17 @@ describe('情绪走势件（#2703）', () => {
     expect(render()).toContain('缺什么')
   })
 
+  it('压力高度为 0 但那天有跌停或大面（清单不空）时也能点开（#2708 Codex P2）', () => {
+    const html = render({
+      days: daysOf(
+        [{ date: '2026-11-20', maxStreak: 2, pressureHeight: 0, bigLoss: 0, bigGain: 0, limitDown: 3, missing: null }],
+        null,
+      ),
+    })
+    expect(html).toContain('2026-11-20 压力高度 0：看是哪几只票')
+    expect(html).not.toContain('2026-11-20 大面 0')
+  })
+
   it('点开的那天就地列出票（按回撤从大到小），明细还不是那天时写「正在取」', () => {
     const members = {
       pending: false,

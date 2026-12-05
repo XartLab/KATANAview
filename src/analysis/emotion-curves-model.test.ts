@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  canExpand,
   candlesOn,
   DEFAULT_CURVES,
   daysOf,
@@ -75,6 +76,17 @@ describe('情绪走势件的模型（#2703）', () => {
     const [low, high] = rangeOf([0, 0], true)!
     expect(low).toBe(0)
     expect(high).toBeGreaterThan(0)
+  })
+
+  it('能不能点开看清单空不空：压力高度 0 但有跌停或大面时能点，都没有不能点，没数不能点', () => {
+    const [day] = daysOf([{ date: '2026-11-20', pressureHeight: 0, bigLoss: 0, bigGain: 2, limitDown: 1 }], null)
+    expect(canExpand(day!, 'pressure')).toBe(true)
+    expect(canExpand(day!, 'bigLoss')).toBe(false)
+    expect(canExpand(day!, 'bigGain')).toBe(true)
+    const [none] = daysOf([{ date: '2026-11-20', pressureHeight: 0, bigLoss: 0, limitDown: 0 }], null)
+    expect(canExpand(none!, 'pressure')).toBe(false)
+    const [gap] = daysOf([{ date: '2026-11-20', pressureHeight: null, bigLoss: null, limitDown: 4 }], null)
+    expect(canExpand(gap!, 'pressure')).toBe(false)
   })
 
   it('点开的票：大面按回撤从大到小；压力高度是大面或收跌停的，按昨日连板从高到低；不是那天的明细不给', () => {
