@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ROTATION_WINDOW_MIN } from '@katanaview/market/cn-board-intraday'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import type { Problem } from '../../i18n/problem'
 import { IconButton } from '../../ui/IconButton'
 import { ReasonText } from '../../ui/ReasonText'
@@ -109,6 +117,10 @@ export function BoardRotationView(props: BoardRotationProps) {
   const [pinned, setPinned] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [rankSort, setRankSort] = useState<RankSort>('activity')
+  /** 正在按住拖动游标（跟「已钉住」分开：钉住后松开的悬停不挪游标，拖动才挪）。 */
+  const dragging = useRef(false)
+  // 裁剪路径的 id 每个实例一份：一个工作区开两格时，固定的 id 会让后一格用前一格的裁剪（#2677 Codex P2）。useId 的冒号在 url(#…) 里不安全，去掉。
+  const clipId = `kc-br-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const { metric, side } = props
 
   const lines = useMemo(() => bySide(props.lines, side), [props.lines, side])
@@ -223,13 +235,18 @@ export function BoardRotationView(props: BoardRotationProps) {
     return { placed, hidden, more, value: new Map(candidates.map((item) => [item.key, item.value])) }
   })()
 
+  /** 指针所在的交易分钟（夹在当天第一份与最后一份之间）。 */
+  const minuteAt = (px: number) =>
+    Math.round(Math.max(0, Math.min(lastM, ((px - plot.left) / (plot.right - plot.left)) * 240)))
   const onMove = (event: ReactPointerEvent<SVGSVGElement>) => {
     if (playing) return
     const box = event.currentTarget.getBoundingClientRect()
     const px = event.clientX - box.left
     const py = event.clientY - box.top
     const m = Math.max(0, Math.min(lastM, ((px - plot.left) / (plot.right - plot.left)) * 240))
-    if (!pinned) setCursor(px >= plot.left && px <= plot.right ? Math.round(m) : null)
+    // 拖动中游标跟着指针走（钉住的位置随之移动）；只是钉住、没在拖时，悬停不挪游标；都没有时游标就是悬停的那一分钟（#2677 Codex P2）。
+    if (dragging.current) setCursor(minuteAt(px))
+    else if (!pinned) setCursor(px >= plot.left && px <= plot.right ? Math.round(m) : null)
     // 悬停哪条线：游标那一分钟纵向最近、8px 以内的那条。
     let best: { code: string; d: number } | null = null
     for (const line of lines) {
@@ -344,7 +361,11 @@ export function BoardRotationView(props: BoardRotationProps) {
       height={chart.height}
       role="img"
       aria-label={flowWord ? t`板块盘中净流入曲线，${lines.length} 条` : t`板块盘中涨跌幅曲线，${lines.length} 条`}
-      onPointerMove={onMove}
+      onPointerMove={(event) => {
+        // 重放中按下就停（onPointerDown），之后的拖动照常走 onMove。
+        if (playing && dragging.current) setPlaying(false)
+        onMove(event)
+      }}
       onPointerLeave={() => {
         setHoverCode(null)
         if (!pinned) setCursor(null)
@@ -352,10 +373,19 @@ export function BoardRotationView(props: BoardRotationProps) {
       onPointerDown={(event) => {
         if (playing) setPlaying(false)
         setPinned(true)
-        onMove(event)
+        // 按住拖：捕获指针，拖出图外也一直跟；松开留在最后的位置（钉住）。重放停下后同样能拖。
+        dragging.current = true
+        event.currentTarget.setPointerCapture?.(event.pointerId)
         const box = event.currentTarget.getBoundingClientRect()
-        const px = event.clientX - box.left
-        setCursor(Math.round(Math.max(0, Math.min(lastM, ((px - plot.left) / (plot.right - plot.left)) * 240))))
+        setCursor(minuteAt(event.clientX - box.left))
+      }}
+      onPointerUp={(event) => {
+        dragging.current = false
+        if (event.currentTarget.hasPointerCapture?.(event.pointerId))
+          event.currentTarget.releasePointerCapture(event.pointerId)
+      }}
+      onPointerCancel={() => {
+        dragging.current = false
       }}
       onDoubleClick={() => {
         setPinned(false)
@@ -363,7 +393,7 @@ export function BoardRotationView(props: BoardRotationProps) {
       }}
     >
       <defs>
-        <clipPath id="kc-br-clip">
+        <clipPath id={clipId}>
           <rect
             x={plot.left}
             y={0}
@@ -391,11 +421,11 @@ export function BoardRotationView(props: BoardRotationProps) {
       {indexPoints.length > 1 && (
         <polyline
           className="kc-br-index"
-          clipPath="url(#kc-br-clip)"
+          clipPath={`url(#${clipId})`}
           points={indexPoints.map((point) => `${x(point.m)},${yIndex(point.change)}`).join(' ')}
         />
       )}
-      <g clipPath="url(#kc-br-clip)">
+      <g clipPath={`url(#${clipId})`}>
         {lines.map((line) =>
           segmentsOf(line.points, metric).map((segment, i) => (
             <polyline
@@ -626,7 +656,7 @@ export function BoardRotationView(props: BoardRotationProps) {
               {props.linesReason ? <ReasonText reason={props.linesReason} /> : t`这一天没有板块盘中快照`}
             </p>
           ) : (
-            chart.width > 0 && svg
+            svg
           )}
           {!empty && tooltip}
         </div>

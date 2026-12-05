@@ -504,6 +504,31 @@ test('ashare-tools-board-rotation', async ({ page }) => {
     (a, b) => a - b,
   )
   for (let i = 1; i < ys.length; i += 1) expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(12.9)
+  // 按住拖动游标：按下钉在那一分钟，拖着走游标跟着走，松开留在最后的位置；松开后只是悬停不再挪它（#2677 Codex P2）。
+  const clock = page.locator('.kc-br-clock')
+  const box = (await chart.boundingBox())!
+  await page.mouse.move(box.x + 120, box.y + box.height / 2)
+  await page.mouse.down()
+  const pressed = (await clock.innerText()).trim()
+  await page.mouse.move(box.x + 260, box.y + box.height / 2, { steps: 5 })
+  await expect(clock).not.toHaveText(pressed)
+  const dragged = (await clock.innerText()).trim()
+  await page.mouse.up()
+  await page.mouse.move(box.x + 180, box.y + box.height / 3)
+  await expect(clock).toHaveText(dragged)
+  // 重放停下后同样能拖。
+  await page.getByRole('button', { name: '重放当天走势' }).click()
+  await page.mouse.move(box.x + 140, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 300, box.y + box.height / 2, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByRole('button', { name: '重放当天走势' })).toBeVisible()
+  const afterReplay = (await clock.innerText()).trim()
+  await page.mouse.move(box.x + 100, box.y + box.height / 3)
+  await expect(clock).toHaveText(afterReplay)
+  await chart.dblclick({ position: { x: 100, y: 40 } })
+  await page.mouse.move(box.x + 5, box.y + box.height + 40)
+  await expect(clock).toHaveText('10-22 截至 13:45')
   // 只看流入：线只剩流入那一组。
   await page.getByRole('button', { name: '流入', exact: true }).click()
   await expect(chart).toHaveAttribute('aria-label', '板块盘中净流入曲线，10 条')
