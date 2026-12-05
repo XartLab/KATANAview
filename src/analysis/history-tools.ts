@@ -8,7 +8,7 @@ import type { AnalysisDefinition } from './definition'
 // query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以百分比列一律按小数写；RPS 没有单位，仍是 0 到 100。
 
 /** 看板里各表显示几行：待定（测量票 #1969），同 ashare-tools.ts 的 BOARD_ROWS 按一屏放得下的行数估；定了以后跟着改。 */
-const ROWS = { rank: 100, rps: 100, newHigh: 100, members: 120, history: 200 } as const
+const ROWS = { rank: 100, newHigh: 100, members: 120, history: 200 } as const
 
 const DATE = { date: { '@path': '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
@@ -89,28 +89,42 @@ export const cnPeriodRank = (): AnalysisDefinition => ({
   ],
 })
 
-/** 三套阈值（复盘吧 /t/rps 的选项，2026-11-20 读）：50 / 120 / 250 日各一条线，按顺序对应（待核对）。 */
-const THRESHOLDS: Record<string, [number, number, number]> = {
-  refined: [90, 93, 95],
-  modern: [90, 90, 90],
-  classic: [87, 87, 87],
-}
-const line = (window: 50 | 120 | 250, prefix: '' | 'prev') => {
-  const field = prefix === '' ? `rps${window}` : `prevRps${window}`
-  const at = window === 50 ? 0 : window === 120 ? 1 : 2
-  const limit = `(preset === 'refined' ? ${THRESHOLDS.refined[at]} : preset === 'modern' ? ${THRESHOLDS.modern[at]} : ${THRESHOLDS.classic[at]})`
-  return `(isValid(datum.${field}) && datum.${field} >= ${limit} ? 1 : 0)`
-}
-const lines = (prefix: '' | 'prev') =>
-  [50, 120, 250].map((window) => line(window as 50 | 120 | 250, prefix)).join(' + ')
-
-/** RPS 强度排行：三线红、双线红、一线红；今日新入池、出池；价格位置、排除 ST 与北交所。 */
+/**
+ * RPS 强度排行（#2167，加深 #2674）：三线红、双线红、一线红；今日新入池、出池；池回溯（近 10 / 20 / 30 个交易日每天在不在池）；
+ * 价格位置、排除 ST 与北交所、上市满 365 日；停住一行看日 K 与分时；切到「情绪」看逐日的红线家数。算与画都在 RpsBoard 件里（rps-model.ts）。
+ * 三套阈值的数在市场包（CN_RPS_PRESETS，出处与「待核对」写在那里），这里的选项名照写。
+ */
 export const cnRps = (): AnalysisDefinition => ({
   title: t`RPS 强度`,
-  dataModel: { params: { preset: 'refined', need: '3', show: 'pool', position: '0', scope: 'filtered' } },
+  dataModel: {
+    params: {
+      preset: 'refined',
+      need: '3',
+      show: 'pool',
+      position: '0',
+      scope: 'filtered',
+      listed: 'any',
+      days: '30',
+      view: 'stocks',
+    },
+  },
   components: [
-    { id: 'root', component: 'Column', children: ['controls', 'table', 'note'] },
-    { id: 'controls', component: 'Row', children: ['preset', 'need', 'show', 'position', 'scope'] },
+    { id: 'root', component: 'Column', children: ['controls', 'board', 'note'] },
+    {
+      id: 'controls',
+      component: 'Row',
+      children: ['view', 'preset', 'need', 'show', 'days', 'position', 'scope', 'listed'],
+    },
+    {
+      id: 'view',
+      component: 'Select',
+      label: t`视图`,
+      value: { '@path': '/params/view' },
+      options: [
+        { value: 'stocks', label: t`个股` },
+        { value: 'mood', label: t`情绪` },
+      ],
+    },
     {
       id: 'preset',
       component: 'Select',
@@ -145,6 +159,17 @@ export const cnRps = (): AnalysisDefinition => ({
       ],
     },
     {
+      id: 'days',
+      component: 'Select',
+      label: t`池回溯`,
+      value: { '@path': '/params/days' },
+      options: [
+        { value: '10', label: t`近 10 日` },
+        { value: '20', label: t`近 20 日` },
+        { value: '30', label: t`近 30 日` },
+      ],
+    },
+    {
       id: 'position',
       component: 'Select',
       label: t`价格位置`,
@@ -165,55 +190,31 @@ export const cnRps = (): AnalysisDefinition => ({
       ],
     },
     {
-      id: 'table',
-      component: 'Table',
-      rows: transform(
-        query('cn.rps', DATE),
-        [
-          { calculate: lines(''), as: 'redNow' },
-          { calculate: lines('prev'), as: 'redPrev' },
-          {
-            calculate: 'isValid(datum.prevRps50) && isValid(datum.prevRps120) && isValid(datum.prevRps250) ? 1 : 0',
-            as: 'prevKnown',
-          },
-          { calculate: 'datum.redNow >= toNumber(need) ? 1 : 0', as: 'inPool' },
-          { calculate: 'datum.prevKnown === 1 && datum.redPrev >= toNumber(need) ? 1 : 0', as: 'wasIn' },
-          {
-            filter:
-              "(show === 'pool' ? datum.inPool === 1 : show === 'new' ? datum.inPool === 1 && datum.prevKnown === 1 && datum.wasIn === 0 : datum.wasIn === 1 && datum.inPool === 0)",
-          },
-          { filter: "(scope === 'all' || (!datum.st && datum.board !== 'bse'))" },
-          {
-            filter:
-              '(toNumber(position) === 0 || (isValid(datum.pricePosition) && datum.pricePosition >= toNumber(position) / 100))',
-          },
-          {
-            calculate:
-              '(isValid(datum.rps50) ? datum.rps50 : 0) + (isValid(datum.rps120) ? datum.rps120 : 0) + (isValid(datum.rps250) ? datum.rps250 : 0)',
-            as: 'score',
-          },
-        ],
-        { '@path': '/params' },
-      ),
-      link: 'symbol',
-      sortBy: 'score',
-      descending: true,
-      limit: ROWS.rps,
-      empty: t`没有满足条件的票（日线存档不够 50、120、250 个交易日时，对应的 RPS 是空的，不会入池）`,
-      columns: [
-        { key: 'name', label: t`名称`, item: 'symbol' },
-        boardBadge(),
-        { key: 'rps50', label: t`RPS 50`, format: 'number', digits: 1, signed: false },
-        { key: 'rps120', label: t`RPS 120`, format: 'number', digits: 1, signed: false },
-        { key: 'rps250', label: t`RPS 250`, format: 'number', digits: 1, signed: false },
-        { key: 'redNow', label: t`红线数`, format: 'number', digits: 0, signed: false },
-        { key: 'pricePosition', label: t`价格位置`, format: 'percent', signed: false },
-        { key: 'last', label: t`最新`, format: 'price', signed: false },
+      id: 'listed',
+      component: 'Select',
+      label: t`上市满 365 日`,
+      value: { '@path': '/params/listed' },
+      options: [
+        { value: 'any', label: t`不筛` },
+        { value: 'yes', label: t`满一年` },
+        { value: 'no', label: t`不满一年` },
+        { value: 'unknown', label: t`不可判定` },
       ],
+    },
+    {
+      id: 'board',
+      component: 'RpsBoard',
+      rows: query('cn.rps', { ...DATE, preset: { '@path': '/params/preset' } }),
+      ...Object.fromEntries(
+        ['need', 'show', 'days', 'position', 'scope', 'listed', 'view'].map((name) => [
+          name,
+          { '@path': `/params/${name}` },
+        ]),
+      ),
     },
     note(
       'note',
-      t`RPS = 这只票 N 日涨幅在全市场里的百分位（比它涨得少的票占的比例，0 到 100），N 取 50、120、250 个交易日；三套阈值按 50 / 120 / 250 顺序对应（待核对）。「红线」是达到阈值的线数。新入池 / 出池是和前一个交易日比（复盘吧写的池回溯 30 个交易日的口径待定，这里没做）。价格位置 = 收盘 ÷ 近 150 个交易日最高价，复权口径同区间涨跌。上市满 365 日的筛选没有上市日期的来源，这一版没做；ST 按今天的简称认。日线存档不够天数时对应的 RPS 是空的，写「—」。`,
+      t`RPS = 这只票 N 日涨幅在全市场里的百分位（比它涨得少的票占的比例，0 到 100），N 取 50、120、250 个交易日；三套阈值按 50 / 120 / 250 顺序对应（待核对）。「红线」是达到阈值的线数，在池 = 红线数 ≥ 档位（双线红的池含三线红的票，情绪表的家数也这样数）。池回溯：每天按当时的 RPS 判在不在池，实格在池、淡格不在、虚格是那天判不了（存档缺、没行情），不当成不在池；连续在池数到判不了的那天停下，写「5+」。新入池 / 出池和前一个交易日比，前一天判不了的不算。价格位置 = 收盘 ÷ 近 150 个交易日最高价。上市满 365 日：上市日取日线存档里头一次有行情那天，长期停牌后复牌的票会被认晚；存档头一天就在、而存档还不满一年时判「不可判定」，单列，不默认放进或剔除。ST 按今天的简称认。停住一行（或用方向键）看近 60 根日 K 与当日分时。复制是当前视图筛完的全部行，导出 CSV 是全量。`,
     ),
   ],
 })

@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/chart'
+import { candleShapes } from '@katana-ui/react/cn'
+import { useLingui } from '@lingui/react/macro'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { DataSource } from '../../connections/source-types'
+import { MiniIntraday } from '../../ui/MiniIntraday'
+import { CARD_DAILY_BARS, CARD_MINUTE_BARS, cardCandles, intradayShape } from '../rps-card'
+
+// RPS 强度的悬停卡（#2674）：一行停住后出近 60 根日 K 与当日分时。K 线经这只票现在的数据源取（同图表），一张卡取一次、不订阅：
+// 卡是瞄一眼用的，停留几秒，不做实时跳动。取不到（没有数据源、源里没有这只票、请求失败）写中性的一句，不画样本线（决策记录 0009）。
+// 卡放在行的下面，下面放不下放上面：不挡住正在看的这一行。日 K 的蜡烛画法与配色同 KatanaUI 的 MiniKCardGrid（k-mink-candle，跟涨跌配色走）；
+// 迷你分时用应用的 MiniIntraday。两件合成的「个股速览卡」应搬去 KatanaUI（PR 正文列着）。
+
+const K_W = 280
+const K_H = 72
+const M_W = 280
+const M_H = 56
+/** 卡宽（像素）：同上面两张图的宽加内距，对得上 analysis.css 的 .kc-an-rps-card。 */
+const CARD_WIDTH = 304
+/** 卡大约多高：两张图、两行字与内距；只用来判下面放不放得下。 */
+const CARD_HEIGHT = 230
+
+type Loaded =
+  | { state: 'loading' }
+  | { state: 'none'; why: 'source' | 'error' }
+  | { state: 'ready'; daily: readonly Bar[]; minutes: readonly Bar[] }
+
+/** 同一张表里来回停：取过的票不再取（按数据源与代码记，换了数据源重取）。只记最近几十只，免得一直涨。 */
+const cache = new Map<string, Promise<{ daily: readonly Bar[]; minutes: readonly Bar[] }>>()
+const CACHE_SIZE = 40
+
+function loadBars(source: DataSource, symbol: string) {
+  const key = `${source.id} ${symbol}`
+  const hit = cache.get(key)
+  if (hit) return hit
+  const feed = source.feed()
+  // 取回来的进缓存给下一次停用，离开这一行也不撤：signal 是一个不会撤的。
+  const signal = new AbortController().signal
+  const promise = Promise.all([
+    feed.getBars({ symbol, interval: 'D', limit: CARD_DAILY_BARS + 1, signal }),
+    feed.getBars({ symbol, interval: 'M1', limit: CARD_MINUTE_BARS, signal }),
+  ]).then(([daily, minutes]) => ({ daily, minutes }))
+  // 失败的不记：下次停上来再取。
+  promise.catch(() => cache.delete(key))
+  cache.set(key, promise)
+  if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!)
+  return promise
+}
+
+function useCardBars(source: DataSource | null, symbol: string): Loaded {
+  const [loaded, setLoaded] = useState<{ key: string; value: Loaded }>({ key: '', value: { state: 'loading' } })
+  const key = `${source?.id ?? ''} ${symbol}`
+  useEffect(() => {
+    if (!source) return
+    let live = true
+    loadBars(source, symbol).then(
+      (bars) => live && setLoaded({ key, value: { state: 'ready', ...bars } }),
+      () => live && setLoaded({ key, value: { state: 'none', why: 'error' } }),
+    )
+    return () => {
+      live = false
+    }
+  }, [source, symbol, key])
+  if (!source) return { state: 'none', why: 'source' }
+  return loaded.key === key ? loaded.value : { state: 'loading' }
+}
+
+export type CardAnchor = { left: number; top: number; bottom: number }
+
+/** 卡的位置：行的下面留 4px；下面放不下、上面放得下时放到行的上面。左边对齐行内的指针处，夹在窗口里。 */
+export function cardPlace(anchor: CardAnchor, viewport: { width: number; height: number }) {
+  const below = anchor.bottom + 4
+  const top =
+    below + CARD_HEIGHT > viewport.height && anchor.top - 4 - CARD_HEIGHT >= 0 ? anchor.top - 4 - CARD_HEIGHT : below
+  return { left: Math.max(8, Math.min(anchor.left, viewport.width - CARD_WIDTH - 8)), top }
+}
+
+export function RpsHoverCard({
+  source,
+  symbol,
+  name,
+  anchor,
+}: {
+  source: DataSource | null
+  symbol: string
+  name: string
+  anchor: CardAnchor
+}) {
+  const { t } = useLingui()
+  const bars = useCardBars(source, symbol)
+  const place = cardPlace(anchor, { width: window.innerWidth, height: window.innerHeight })
+  const candles = bars.state === 'ready' ? cardCandles(bars.daily) : []
+  const geometry = candleShapes(candles, K_W, K_H)
+  const intraday = bars.state === 'ready' ? intradayShape(bars.minutes, bars.daily, M_W, M_H) : null
+  const status =
+    bars.state === 'loading'
+      ? t`正在取 K 线…`
+      : bars.state === 'none'
+        ? bars.why === 'source'
+          ? t`没有连接提供这只票的 K 线`
+          : t`这只票的 K 线没取到`
+        : null
+  const change = intraday?.change ?? null
+  return createPortal(
+    <div className="kc-an-rps-card" role="tooltip" style={{ left: place.left, top: place.top }}>
+      <div className="kc-an-rps-card-head">
+        <b className="kc-an-rps-card-name">{name}</b>
+        <span className="kc-an-rps-card-code">{symbol}</span>
+        {intraday?.last != null && (
+          <span className={`kc-an-rps-card-last is-${intraday.tone}`}>
+            {intraday.last.toFixed(2)}
+            {change !== null && ` ${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%`}
+          </span>
+        )}
+      </div>
+      {status !== null ? (
+        <p className="kc-an-rps-card-empty">{status}</p>
+      ) : (
+        <>
+          <span className="kc-an-rps-card-label">{t`日 K（近 ${candles.length} 根）`}</span>
+          {geometry === null ? (
+            <p className="kc-an-rps-card-empty">{t`没有日 K`}</p>
+          ) : (
+            <svg
+              className="kc-an-rps-card-k"
+              viewBox={`0 0 ${K_W} ${K_H}`}
+              preserveAspectRatio="none"
+              role="img"
+              aria-label={t`${name} 近 ${candles.length} 根日 K`}
+            >
+              {geometry.shapes.map((shape, index) => (
+                <g key={index} className="k-mink-candle" data-tone={shape.tone}>
+                  <line x1={shape.wickX} x2={shape.wickX} y1={shape.wickTop} y2={shape.wickBottom} />
+                  <rect x={shape.bodyX} y={shape.bodyTop} width={shape.bodyWidth} height={shape.bodyHeight} />
+                </g>
+              ))}
+            </svg>
+          )}
+          <span className="kc-an-rps-card-label">{intraday?.date ? t`分时 ${intraday.date}` : t`分时`}</span>
+          {intraday && intraday.line !== '' ? (
+            <div className="kc-an-rps-card-m">
+              <MiniIntraday
+                line={intraday.line}
+                baseline={intraday.baseline}
+                tone={intraday.tone}
+                width={M_W}
+                height={M_H}
+                label={t`${name} 分时`}
+              />
+            </div>
+          ) : (
+            <p className="kc-an-rps-card-empty">{t`没有分时`}</p>
+          )}
+        </>
+      )}
+    </div>,
+    document.body,
+  )
+}

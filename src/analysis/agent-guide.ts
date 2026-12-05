@@ -121,6 +121,12 @@ const PLOT_EXAMPLE = {
 
 let cached: string | null = null
 
+/**
+ * 只给内置工具用、不写进说明的组件（#2674）：RpsBoard 是「RPS 强度」整格的件，只认 cn.rps 一张表，Agent 要看 RPS 用 Table 配 query 就够；
+ * 写进说明每个新对话都要多带它的属性（说明的预算见 agent-guide.test.ts）。定义里照样能用（checkDefinition 认它）。
+ */
+const BUILT_IN_ONLY: ReadonlySet<string> = new Set(['RpsBoard'])
+
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */
 export function analysisGuide(): string {
   if (cached) return cached
@@ -128,9 +134,9 @@ export function analysisGuide(): string {
     components: Record<string, Schema>
     functions: Record<string, Schema>
   }
-  const components = Object.entries(schema.components).map(
-    ([name, item]) => `- ${name}：${props(item, ['id', 'component'])}`,
-  )
+  const components = Object.entries(schema.components)
+    .filter(([name]) => !BUILT_IN_ONLY.has(name))
+    .map(([name, item]) => `- ${name}：${props(item, ['id', 'component'])}`)
   const functions = Object.entries(schema.functions).map(
     // 函数的 schema 是整条调用的样子（A2UI 0.14 起）：{ "@call", args }，参数在 args 里。
     ([name, item]) => `- ${name}(${props(item.properties?.args ?? item)})：${ours(item.description)}`,

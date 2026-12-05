@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/chart'
+
+// RPS 强度悬停卡（#2674，复盘吧 Z96「悬停行出分时与日 K 卡」）的纯函数：当日分时折线的几何、昨收基准、日 K 的蜡烛。
+// A 股的时段是写死的：9:30–11:30、13:00–15:00，共 240 分钟（沪深交易所的连续竞价时段），横轴固定一天，线只画到最后一根。
+// 时刻按北京时间（UTC+8，中国不用夏令时）换算，不经显示时区：卡里看的是交易所的那一天。
+
+/** 卡里的日 K 根数。依据：用户在 #2674 的派活里定的「近 60 日日 K」。 */
+export const CARD_DAILY_BARS = 60
+/** 取 1 分钟 K 线时多取多少根：一天 240 根加集合竞价与边界（同多股分时的 SLACK 60，起步值，待定，测量票 #2242）。 */
+export const CARD_MINUTE_BARS = 240 + 60
+
+const SESSION_MINUTES = 240
+const MORNING_OPEN = 9 * 60 + 30
+const MORNING_CLOSE = 11 * 60 + 30
+const AFTERNOON_OPEN = 13 * 60
+const BEIJING_OFFSET_MIN = 8 * 60
+
+/** 北京时间的日期（YYYY-MM-DD）。 */
+export const beijingDate = (time: number): string =>
+  new Date(time + BEIJING_OFFSET_MIN * 60_000).toISOString().slice(0, 10)
+
+/** 这一根落在 240 分钟横轴的第几分钟（0..240）；不在交易时段里（集合竞价 9:15–9:25 等）是 null。 */
+export function sessionMinute(time: number): number | null {
+  const minute = (Math.floor(time / 60_000) + BEIJING_OFFSET_MIN) % 1440
+  if (minute >= MORNING_OPEN && minute <= MORNING_CLOSE) return minute - MORNING_OPEN
+  if (minute >= AFTERNOON_OPEN && minute <= AFTERNOON_OPEN + 120) return 120 + (minute - AFTERNOON_OPEN)
+  return null
+}
+
+export type IntradayShape = {
+  /** SVG polyline 的 points；没有分时是空串。 */
+  line: string
+  baseline: number
+  tone: 'up' | 'down' | 'flat'
+  /** 分时是哪一天（北京时间）；没有分时是 null。 */
+  date: string | null
+  last: number | null
+  /** 相对昨收的涨跌幅（百分数）；没有昨收是 null。 */
+  change: number | null
+}
+
+/**
+ * 当日分时：取 1 分钟 K 线里最后一根所在的那一天（北京时间），按收盘画折线；基准是那天之前最后一根日 K 的收盘（昨收）。
+ * 纵轴围绕基准对称（照多股分时的画法），上下各留一点；没有昨收时用那天第一根的开盘当基准，不算涨跌幅。
+ */
+export function intradayShape(
+  minutes: readonly Bar[],
+  daily: readonly Bar[],
+  width: number,
+  height: number,
+): IntradayShape {
+  const last = minutes.at(-1)
+  if (!last) return { line: '', baseline: height / 2, tone: 'flat', date: null, last: null, change: null }
+  const date = beijingDate(last.time)
+  const today = minutes.filter((bar) => beijingDate(bar.time) === date && sessionMinute(bar.time) !== null)
+  const before = daily.filter((bar) => beijingDate(bar.time) < date).at(-1)
+  const prevClose = before && Number.isFinite(before.close) && before.close > 0 ? before.close : null
+  const base = prevClose ?? today[0]?.open ?? last.close
+  const span = Math.max(...today.map((bar) => Math.abs(bar.close - base)), base * 0.002) * 1.1
+  const y = (price: number) => height / 2 - ((price - base) / span) * (height / 2)
+  const line = today
+    .map(
+      (bar) => `${(((sessionMinute(bar.time) ?? 0) / SESSION_MINUTES) * width).toFixed(1)},${y(bar.close).toFixed(1)}`,
+    )
+    .join(' ')
+  const close = today.at(-1)?.close ?? null
+  const change = prevClose !== null && close !== null ? (close / prevClose - 1) * 100 : null
+  return {
+    line,
+    baseline: height / 2,
+    tone: change === null || change === 0 ? 'flat' : change > 0 ? 'up' : 'down',
+    date: today.length > 0 ? date : null,
+    last: close,
+    change,
+  }
+}
+
+/** 日 K → 卡里的蜡烛（最近 CARD_DAILY_BARS 根，带北京日期给读屏）。 */
+export const cardCandles = (daily: readonly Bar[]) =>
+  daily.slice(-CARD_DAILY_BARS).map((bar) => ({
+    open: bar.open,
+    high: bar.high,
+    low: bar.low,
+    close: bar.close,
+    time: beijingDate(bar.time),
+  }))
