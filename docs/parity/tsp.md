@@ -237,7 +237,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| K01 | 个股分析页 | 以行情和关键价位为主体的单标的决策页：日 K、价位、AI 报告 | 部分 | 图表面板就是单品种看盘（日 K、成交量、指标、缩放平移），A 股公开数据已接；F10 或自选里点一行打开「品种详情」（A 股的五档与封单、关键统计，财务写未接数据源，#2168、#2289）；没有把价位线与 AI 报告放在同一页的决策页 | — | `docs/features.md:165-172`；`操作说明书.md:570-582`；`screenshots/个股分析.png` |
+| K01 | 个股分析页 | 以行情和关键价位为主体的单标的决策页：日 K、价位、AI 报告 | 部分 | 图表面板就是单品种看盘（日 K、成交量、指标、缩放平移），A 股公开数据已接；F10 或自选里点一行打开「品种详情」（A 股的五档与封单、关键统计，财务写未接数据源，#2168、#2289）；技术状态有内置工具「技术评级」（26 项指标的机械读数与每项贡献，跟图表同一联动组，#2665）；没有把价位线与 AI 报告放在同一页的决策页 | [#2665] | `docs/features.md:165-172`；`操作说明书.md:570-582`；`screenshots/个股分析.png` |
 | K02 | 专用日 K 图表 | 主图加成交量加滑块，默认近 6 个月 | 有 | 图表有日 K、成交量、缩放平移；A 股公开数据给沪深京日 K，底栏 ADJ 切前复权或后复权 | — | `docs/features.md:169`；`components/stock-analysis/AnalysisKChart.tsx` |
 | K03 | 压力支撑（成交密集区） | 价量驱动的压力、支撑价位线 | 部分 | 图表有可见范围成交量分布（`volume-profile-visible`）；没有由它算出压力、支撑线；指标库另有「自动关键价位」（`auto-key-levels`）与按时段滚动的 POC、价值区（动态价位）；都不是 TSP 那种由成交密集区直接算出的压力支撑线 | [#158] | `components/stock-analysis/AnalysisKChart.tsx:48` |
 | K04 | 枢轴点 | 日度枢轴点位线 | 有 | 指标「标准枢轴点」（`pivots`，六种算法：Traditional、Fibonacci、Woodie、Classic、DM、Camarilla） | — | `components/stock-analysis/AnalysisKChart.tsx:49` |
@@ -411,6 +411,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 ---
 
 [#155]: https://github.com/XartLab/KATANAview/issues/155
+[#2665]: https://github.com/XartLab/KATANAview/issues/2665
 [#156]: https://github.com/XartLab/KATANAview/issues/156
 [#158]: https://github.com/XartLab/KATANAview/issues/158
 [#160]: https://github.com/XartLab/KATANAview/issues/160
