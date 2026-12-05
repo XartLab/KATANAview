@@ -23,6 +23,7 @@ import {
 } from './premarket-tools'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
+import { cnKeyNews } from './key-news-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -2266,6 +2267,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`板块盘中累计净流入或涨跌幅曲线（流入、流出各前 10）叠指数，切换走势与盘中板块榜，可重放当天；点线或一行联动板块`,
     cnBoardRotation,
+  ),
+  tool(
+    'cn-key-news',
+    () => t`重点资讯`,
+    () =>
+      t`快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动`,
+    cnKeyNews,
   ),
 ]
 

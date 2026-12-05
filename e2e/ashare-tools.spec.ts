@@ -573,3 +573,65 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   await expect(page.locator('.kc-br-empty')).toContainText('2026-10-18 不是交易日')
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
 })
+
+// 重点资讯（#2712，复盘吧 Z33）：车道拨到 2026-10-22（周四）15:30，模拟快讯全天 14 条（两对重复各合成一条）加 8 条模拟公告，共 20 件事；
+// 自选里放模拟深主板（004998）：它的三条公告、一条快讯与那条超长快讯都算「涉及自选」。重点 9 件：首屏是最新的 6 件，其余 3 件在「更多」里加粗。
+test('ashare-tools-key-news', async ({ page }) => {
+  await open(page, 'cn-key-news', {
+    width: 1000,
+    height: 720,
+    time: Date.parse('2026-10-22T15:30:00+08:00'),
+    displayZone: 'Asia/Shanghai',
+    watchlists: [{ id: 'w-default', name: '自选', items: [{ type: 'symbol', ref: '004998.XSHE' }], sort: null }],
+  })
+  const pane = page.locator('#pane')
+  const cards = pane.locator('.kc-kn-card')
+  const rows = pane.locator('.kc-kn-row')
+  const count = pane.locator('.kc-kn-count')
+  await expect(count).toHaveText('重点 9 · 共 20 条', { timeout: 30_000 })
+  await expect(cards).toHaveCount(6)
+  await expect(rows).toHaveCount(14)
+  // 首屏新的在前：15:00 的异常波动公告（涉及自选）打头，卡上写时间、来源、原因。
+  await expect(cards.first().locator('.kc-kn-title')).toContainText('异常波动')
+  await expect(cards.first().locator('.kc-kn-time')).toHaveText('15:00')
+  await expect(cards.first().locator('.kc-kn-source')).toHaveText('模拟公告')
+  await expect(cards.first().locator('.kc-kn-tag')).toHaveText(['自选'])
+  // 降准那条：来源标红加政策关键字，两个标签。
+  await expect(cards.filter({ hasText: '存款准备金率' }).locator('.kc-kn-tag')).toHaveText(['来源重点', '政策'])
+  // 重复的合成一条：证监会那条重发、机器人板块换写法再报，各写「合并 2 条」。
+  await expect(pane.locator('.kc-kn-merged')).toHaveText(['合并 2 条', '合并 2 条'])
+  await expect(rows.filter({ hasText: '证监会' })).toHaveCount(1)
+
+  // 只看自选相关：只剩涉及模拟深主板的 5 件，都是重点，全进首屏。
+  await pane.getByRole('checkbox', { name: '只看自选相关' }).click()
+  await expect(count).toHaveText('5 / 20 条')
+  await expect(cards).toHaveCount(5)
+  await expect(rows).toHaveCount(0)
+  await pane.getByRole('checkbox', { name: '只看自选相关' }).click()
+
+  // 来源只选公告：8 件，其中 3 件重点。
+  await pane.getByRole('combobox', { name: '来源' }).click()
+  await page.getByRole('option', { name: '模拟公告' }).click()
+  await page.keyboard.press('Escape')
+  await expect(count).toHaveText('8 / 20 条')
+  await expect(cards).toHaveCount(3)
+  await expect(rows).toHaveCount(5)
+  for (const source of await pane.locator('.kc-kn-source').allTextContents()) expect(source).toBe('模拟公告')
+
+  // 加上关键字：公告里没有「证监会」，筛空了给「清除筛选」，点了回到全部。
+  await pane.getByRole('searchbox', { name: '搜索资讯' }).fill('证监会')
+  await expect(pane.getByText('没有符合筛选的资讯')).toBeVisible()
+  await pane.getByRole('button', { name: '清除筛选' }).click()
+  await expect(count).toHaveText('重点 9 · 共 20 条')
+  await pane.getByRole('searchbox', { name: '搜索资讯' }).fill('证监会')
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first().locator('.kc-kn-tag')).toHaveText(['监管'])
+  await pane.getByRole('searchbox', { name: '搜索资讯' }).fill('')
+
+  // 点卡上的品种：面板发出换品种（联动组跟着换）。
+  await cards.first().getByRole('button', { name: '联动 模拟深主板' }).click()
+  await expect
+    .poll(() => page.evaluate(() => window.panelHarness.actions.filter((action) => action.type === 'symbol')))
+    .toEqual([{ type: 'symbol', symbol: '004998.XSHE' }])
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})

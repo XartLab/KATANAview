@@ -26,11 +26,16 @@ import { useViewSource } from './view-source'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../i18n/problem'
 import { watchlistName } from '../kit/watchlist-name'
+import { readPositions } from '../ledger-tables/ledger-view'
+import { useLedgerRead } from '../ledger-tables/use-ledger'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
 // 工具要的数据没有时停在空态，不画样本数据（决策记录 0005）：要品种或自选列表的看有没有行情连接，
 // 取数据集的（query）看有没有连接提供那个数据集（#442），缺哪个写哪个。
+
+/** 不要持仓的工具不读台账（useLedgerRead 要模块级的稳定引用）。 */
+const NO_POSITIONS = (): readonly { instrument: string; qty: string }[] => []
 
 const AnalysisSurface = lazy(() =>
   import('../../analysis/AnalysisSurface').then((module) => ({ default: module.AnalysisSurface })),
@@ -92,6 +97,14 @@ export function AnalysisBody({
   )
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
+  // /mine（#2712 重点资讯）：自选列表与持仓的品种。跟 /watchlist 分开：绑它的工具在自选为空、没连行情时照样画（只是没有「涉及自选」的判定）。
+  // 持仓是台账里数量不为 0 的仓位的品种；只有绑了 /mine 的工具才读台账。
+  const positions = useLedgerRead(keys.has('mine') ? readPositions : NO_POSITIONS)
+  const holdings = useMemo(
+    () => [...new Set(positions.filter((row) => Number(row.qty) !== 0).map((row) => row.instrument))],
+    [positions],
+  )
+  const mineSymbols = useMemo(() => ({ watchlist: symbols, holdings }), [symbols, holdings])
 
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
@@ -143,6 +156,7 @@ export function AnalysisBody({
     () => ({
       symbol: ctx.instance.symbol,
       watchlist: symbols,
+      mine: mineSymbols,
       interval: String(ctx.settings.interval),
       count: Number(ctx.settings.count),
       sector: String(ctx.settings.sector),
@@ -152,6 +166,7 @@ export function AnalysisBody({
     [
       ctx.instance.symbol,
       symbols,
+      mineSymbols,
       ctx.settings.interval,
       ctx.settings.count,
       ctx.settings.sector,

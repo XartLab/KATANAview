@@ -1,0 +1,305 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 重点资讯件（KeyNewsView.tsx，#2712）。颜色只用 token；涨跌色用 --pnl-up / --pnl-down（跟红涨绿跌设置走），重点原因的标签不用红绿，免得跟涨跌混。
+   行情类的面不加装饰动效：筛选、展开都是即时的（AGENTS.md 界面技能表的取舍）。
+   布局按件自己的宽度（容器查询）：≥ 720px 卡片三列，≥ 460px 两列，更窄一列、「更多」的行折成两行。
+   依据（推导）：一张卡想要至少约 220px 宽（正文 13px 一行放得下约 16 个字，标题两行能读完一句），两列 2 × 220 + 间距 ≈ 460，三列 3 × 230 + 间距 ≈ 720。 */
+
+.kc-kn {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kc-kn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.kc-kn-search {
+  flex: 1 1 140px;
+  min-width: 120px;
+  max-width: 260px;
+}
+.kc-kn-count {
+  margin-left: auto;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-kn-partial,
+.kc-kn-empty {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-kn-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+}
+.kc-kn-empty p {
+  margin: 0;
+}
+
+/* ---- 首屏卡片 ---- */
+.kc-kn-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container (min-width: 460px) {
+  .kc-kn-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 720px) {
+  .kc-kn-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.kc-kn-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--line-100);
+  border-left: 2px solid var(--signal-amber);
+  border-radius: var(--radius-sm);
+  background: var(--bg-300);
+}
+.kc-kn-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-kn-time {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-kn-title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kc-kn-summary {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kc-kn-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-1);
+  min-width: 0;
+}
+
+/* ---- 来源徽标、原因标签、合并说明 ---- */
+.kc-kn-sources,
+.kc-kn-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-kn-source,
+.kc-kn-tag {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font: var(--text-micro) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-kn-source {
+  border: var(--hairline) solid var(--line-200);
+  color: var(--ink-300);
+}
+.kc-kn-tag {
+  border: var(--hairline) solid currentColor;
+  color: var(--ink-200);
+}
+.kc-kn-tag.is-flagged {
+  background: color-mix(in srgb, var(--signal-amber) 16%, transparent);
+  color: var(--signal-amber);
+}
+.kc-kn-tag.is-regulation {
+  background: color-mix(in srgb, var(--signal-orange) 14%, transparent);
+  color: var(--signal-orange);
+}
+.kc-kn-tag.is-policy {
+  background: color-mix(in srgb, var(--signal-blue) 14%, transparent);
+  color: var(--signal-blue);
+}
+.kc-kn-tag.is-watchlist,
+.kc-kn-tag.is-holding {
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-kn-merged {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  white-space: nowrap;
+}
+
+/* ---- 涉及品种 ---- */
+.kc-kn-symbols {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-kn-symbol {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  border: var(--hairline) solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: var(--bg-200);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-kn-symbol:hover {
+  border-color: var(--ink-300);
+  background: var(--bg-400);
+}
+.kc-kn-symbol:focus-visible {
+  outline: var(--focus-ring);
+}
+.kc-kn-symbol-name {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-kn-symbol-change {
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-kn-symbol-change.is-up {
+  color: var(--pnl-up);
+}
+.kc-kn-symbol-change.is-down {
+  color: var(--pnl-down);
+}
+.kc-kn-symbol-change.is-flat {
+  color: var(--ink-300);
+}
+.kc-kn-symbol-more {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+}
+
+/* ---- 更多 ---- */
+.kc-kn-more-head {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+}
+.kc-kn-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-kn-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  border-bottom: var(--hairline) solid var(--line-100);
+}
+.kc-kn-row-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-kn-row-main:disabled {
+  color: var(--ink-100);
+  cursor: default;
+}
+.kc-kn-row-main:focus-visible {
+  outline: var(--focus-ring);
+}
+.kc-kn-row:hover {
+  background: var(--bg-300);
+}
+.kc-kn-row.is-key .kc-kn-row-title {
+  font-weight: 600;
+}
+.kc-kn-row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-kn-row-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-kn-row-summary {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--space-2);
+  padding-left: calc(5ch + var(--space-2));
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-kn-row.is-open .kc-kn-row-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* 窄格：标题一行，标签、品种、来源折到下一行（左边让出时间那一列）。 */
+@container (max-width: 459px) {
+  .kc-kn-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kc-kn-row-meta {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding: 0 0 var(--space-1) calc(5ch + var(--space-2));
+  }
+  .kc-kn-row-summary {
+    padding-left: calc(5ch + var(--space-2));
+  }
+}
