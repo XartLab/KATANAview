@@ -103,3 +103,58 @@ describe('盘中异动聚合（服务端的输入）', () => {
     expect(none.source.incomplete).toContain('还是空的')
   })
 })
+
+describe('盘中异动的简称取当日的（#2689 审查）', () => {
+  it('盘后包还是昨天的「C」新股名、腾讯快照已是去掉前缀的当日简称：按当日简称判，涨停照判', async () => {
+    const { createDatasets } = await import('./datasets.ts')
+    const quote = {
+      last: 26.4,
+      prevClose: 24,
+      changePercent: 10,
+      quoteVolume: 1e8,
+      limitUp: 26.4,
+      limitDown: 21.6,
+      stamp: '20261204110000',
+      name: '沪新股',
+      open: 24,
+      high: 26.4,
+      low: 24,
+      volume: 1e6,
+      turnoverRate: 5,
+      volumeRatio: 1,
+      marketCap: null,
+      floatMarketCap: null,
+    }
+    const datasets = createDatasets({
+      // 只用到 quotes：其余方法这条测试不碰。
+      tencent: { quotes: async () => new Map([['sh603999', quote]]) } as unknown as Parameters<
+        typeof createDatasets
+      >[0]['tencent'],
+      latestPackage: async () => ({
+        date: '2026-12-03',
+        rows: [
+          {
+            venue: 'XSHG',
+            code: '603999',
+            name: 'C沪新股',
+            prevClose: 22,
+            open: 22,
+            high: 24,
+            low: 22,
+            close: 24,
+            volume: 1,
+            amount: 1,
+          },
+        ],
+      }),
+      now: () => NOW,
+    })
+    const table = await createIntradaySignals({
+      snapshot: datasets.snapshot,
+      matrix: async () => {
+        throw new Error('不用日线')
+      },
+    }).query()
+    expect(table.rows).toEqual([expect.objectContaining({ symbol: '603999.XSHG', name: '沪新股', signals: 'limitUp' })])
+  })
+})

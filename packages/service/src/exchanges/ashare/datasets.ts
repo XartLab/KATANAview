@@ -113,7 +113,9 @@ export function createDatasets(options: DatasetsOptions) {
       if (quote) stamps.push(stampTime(quote.stamp))
       return {
         symbol: refOf(symbol),
-        name,
+        // 简称取腾讯快照里当日的（#2689 审查）：代码表来自盘后包，17:30 前是上一个交易日的，新股去掉 N / C 前缀、戴帽摘帽的当天还是旧名，
+        // 盘中异动按简称认新股与 ST，用旧名会漏判涨跌停。快照漏掉的品种照旧用盘后包里的。
+        name: quote?.name.trim() || name,
         board,
         last: quote?.last ?? null,
         changePercent: quote?.changePercent ?? null,
