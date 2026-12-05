@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EquityCurve } from '@katana-ui/react/quant'
-import { formatMoneyAmount } from '@katanaview/ledger'
+import { formatMoneyAmount, pnlCurrency } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
 import { textOptions } from '../../i18n/text'
 import { formatDateTime, formatHourMinute } from '../../time/format'
@@ -37,6 +37,9 @@ export function NavBenchmark({ ctx, source, nav }: { ctx: PanelContext; source: 
   const stale =
     series?.points.filter((point) => point.settled && point.stale.length > 0).map((point) => point.day) ?? []
   const missing = series?.points.some((point) => point.missing.length > 0) ?? false
+  const foreign = series?.points.some((point) => point.foreign.length > 0)
+    ? { pnl: pnlCurrency(source.spec), account: source.currency }
+    : null
   const unit = source.currency
   const emptyText = (closes: DayClosesState): string => {
     if (closes.state === 'ready') return t`还没有收盘定版的交易日：回放走过第一个收盘，这里出第一个点。`
@@ -141,6 +144,7 @@ export function NavBenchmark({ ctx, source, nav }: { ctx: PanelContext; source: 
         asOfText={formatHourMinute(asOf, zone)}
         stale={stale}
         missing={missing}
+        foreign={foreign}
         bench={benchSymbol === null || benchSymbol === source.instrument ? null : bench}
         fromFirst={series?.benchmarkBase?.fromFirst ?? false}
         noCash={source.cash === null}

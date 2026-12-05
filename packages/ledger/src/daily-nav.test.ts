@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { buildDailyNav, type DayClose, type NavInput } from './daily-nav.ts'
 import { dec, ZERO, type Dec } from './num.ts'
-import { pairFills, unrealizedPnl, type FillIn, type SpecIn } from './pairing.ts'
+import { pairFills, pnlCurrency, unrealizedPnl, type FillIn, type SpecIn } from './pairing.ts'
 import { fifoRounds, roundStats } from './rounds.ts'
 import type { Fee } from './types.ts'
 import vectors from './daily-nav.vectors.json' with { type: 'json' }
@@ -252,6 +252,48 @@ describe('每日定版净值：边界', () => {
     expect(series.summary.maxDrawdown.toFixed()).toBe('-4')
   })
 
+  it('盈亏币种跟账户币种不同（币本位合约盈亏是 BTC、账户是 USD）：净值是 null、列进 foreign，不当成 0 画成平线', () => {
+    const inverse: SpecIn = {
+      kind: 'inverse',
+      base: 'BTC',
+      quote: 'USD',
+      tickSize: '0.5',
+      contractSize: '100',
+      allowShort: true,
+    }
+    const series = buildDailyNav(
+      base({
+        currency: 'USD',
+        instruments: [
+          {
+            instrument: 'X',
+            spec: inverse,
+            fills: [buy('b', at(1) - 1000, '1', '50000')],
+            closes: [{ day: day(1), settleAt: at(1), close: '55000' }],
+          },
+        ],
+      }),
+    )
+    expect(series.points[0]).toMatchObject({ nav: null, foreign: ['X'] })
+    // 账户币种是 BTC 时照常算：盈利 100 × (1/50000 − 1/55000) BTC
+    const inBtc = buildDailyNav(
+      base({
+        currency: 'BTC',
+        initialCash: '1',
+        instruments: [
+          {
+            instrument: 'X',
+            spec: inverse,
+            fills: [buy('b', at(1) - 1000, '1', '50000')],
+            closes: [{ day: day(1), settleAt: at(1), close: '55000' }],
+          },
+        ],
+      }),
+    )
+    expect(inBtc.points[0].nav!.minus('1').toFixed(12)).toBe('0.000181818182')
+    expect(inBtc.points[0].marketValue).toBeNull()
+  })
+
   it('别的币种的手续费单列，不算进净值', () => {
     const series = buildDailyNav(
       base({
@@ -294,8 +336,21 @@ const PERP: SpecIn = {
   allowShort: true,
 }
 const SPOT: SpecIn = { kind: 'spot', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', allowShort: false }
+/** 币本位（inverse）永续：面值 100 USD 一张，盈亏与手续费都是基础币。 */
+const INVERSE: SpecIn = {
+  kind: 'inverse',
+  base: 'BTC',
+  quote: 'USD',
+  tickSize: '0.5',
+  contractSize: '100',
+  allowShort: true,
+}
 
 /** 随机成交：同日多笔、部分平仓、反手（合约）、非零手续费（现货买入有时用基础币扣）。现货不卖超（那是缺开仓数据，另测）。 */
+/** 手续费金额：计价币几块钱；币本位合约按基础币，量级跟盈亏（数量 × 面值 ÷ 价格）相当。 */
+const feeAmount = (roll: number, spec: SpecIn): string =>
+  spec.kind === 'inverse' ? (roll * 0.02).toFixed(8) : (roll * 2).toFixed(4)
+
 function generate(seed: number, spec: SpecIn): Case {
   const next = random(seed)
   const days = 2 + Math.floor(next() * 6)
@@ -317,9 +372,9 @@ function generate(seed: number, spec: SpecIn): Case {
       }
       const fees: Fee[] = []
       const feeRoll = next()
-      if (feeRoll < 0.6) fees.push({ kind: 'commission', amount: (next() * 2).toFixed(4), currency: spec.quote })
+      if (feeRoll < 0.6) fees.push({ kind: 'commission', amount: feeAmount(next(), spec), currency: pnlCurrency(spec) })
       if (side === 'sell' && feeRoll < 0.3)
-        fees.push({ kind: 'tax', amount: (next() * 0.5).toFixed(4), currency: spec.quote })
+        fees.push({ kind: 'tax', amount: feeAmount(next() / 4, spec), currency: pnlCurrency(spec) })
       if (spec.kind === 'spot' && side === 'buy' && feeRoll > 0.85)
         fees.push({ kind: 'commission', amount: '0.001', currency: spec.base })
       seq++
@@ -345,7 +400,7 @@ function generate(seed: number, spec: SpecIn): Case {
 
 const navOf = (c: Case, initial = '100000') =>
   buildDailyNav({
-    currency: 'USDT',
+    currency: pnlCurrency(c.spec),
     initialCash: initial,
     start: Date.UTC(2026, 2, 1),
     asOf: Date.UTC(2026, 2, 28),
@@ -371,10 +426,12 @@ describe('每日定版净值与 FIFO 回合：性质', () => {
   const cases = [
     ...Array.from({ length: 150 }, (_, i) => generate(i + 1, PERP)),
     ...Array.from({ length: 150 }, (_, i) => generate(i + 1001, SPOT)),
+    ...Array.from({ length: 150 }, (_, i) => generate(i + 2001, INVERSE)),
   ]
+  const linear = cases.filter((c) => c.spec.kind !== 'inverse')
 
-  it('净值 = 初始资金 − Σ(买入额) + Σ(卖出额) − 手续费 + 持仓数量 × 收盘（现金流水对拍）', () => {
-    for (const c of cases) {
+  it('净值 = 初始资金 − Σ(买入额) + Σ(卖出额) − 手续费 + 持仓数量 × 收盘（现金流水对拍，线性品种）', () => {
+    for (const c of linear) {
       const series = navOf(c)
       for (const point of series.points) {
         const cutoff = point.time
@@ -439,13 +496,14 @@ describe('每日定版净值与 FIFO 回合：性质', () => {
       const close = [...c.closes].reverse().find((item) => item.settleAt <= last.time)
       const floating = close ? unrealizedPnl(paired.position, c.spec, close.close) : null
       const gross = sum(fifoRounds(all, c.spec, 'X', String).rounds.map((round) => round.gross))
-      const lhs = gross.minus(feesIn(all, 'USDT', c.spec)).plus(floating ? dec(floating.amount) : ZERO)
+      const lhs = gross.minus(feesIn(all, pnlCurrency(c.spec), c.spec)).plus(floating ? dec(floating.amount) : ZERO)
       expect(lhs.toFixed()).toBe(last.nav.minus('100000').toFixed())
     }
   })
 
-  it('净值跟记账方法无关：FIFO 与均价法的已实现 + 浮动相等', () => {
-    for (const c of cases) {
+  // 币本位不在这条里：pairing 的均价法按价格算术平均，而币本位的盈亏随 1 / 价格走，两种方法本来就不等（台账原有口径，不是这里的事）
+  it('净值跟记账方法无关：FIFO 与均价法的已实现 + 浮动相等（线性品种）', () => {
+    for (const c of linear) {
       const close = c.closes.at(-1)!.close
       const total = (method: 'fifo' | 'average') => {
         const paired = pairFills(c.fills, c.spec, method)
@@ -455,6 +513,41 @@ describe('每日定版净值与 FIFO 回合：性质', () => {
       }
       expect(total('average').minus(total('fifo')).abs().lt('1e-12')).toBe(true)
     }
+  })
+
+  it('回合收益率的分子分母同一量纲：成本按盈亏币种（币本位 = 数量 × 面值 ÷ 开仓价 + 开仓费），收益率 × 成本 = 净盈亏', () => {
+    for (const c of cases) {
+      for (const round of fifoRounds(c.fills, c.spec, 'X', String).rounds) {
+        const size = dec(c.spec.contractSize)
+        const value =
+          c.spec.kind === 'inverse'
+            ? round.qty.times(size).div(round.openPrice)
+            : round.openPrice.times(round.qty).times(size)
+        expect(round.cost.toFixed()).toBe(value.plus(round.openFee).toFixed())
+        expect(round.currency).toBe(pnlCurrency(c.spec))
+        if (round.netRatio !== null) expect(round.netRatio * round.cost.toNumber()).toBeCloseTo(round.net.toNumber(), 9)
+      }
+    }
+  })
+
+  it('币本位例子：面值 100 USD 一张，50,000 → 55,000、无费用，收益率约 9.09%（盈利 0.000181818… BTC ÷ 入场 0.002 BTC）', () => {
+    const fills: FillIn[] = [
+      { id: 'b', kind: 'fill', side: 'buy', qty: '1', price: '50000', time: 1, seq: 1, fees: [] },
+      { id: 's', kind: 'fill', side: 'sell', qty: '1', price: '55000', time: 2, seq: 2, fees: [] },
+    ]
+    const [round] = fifoRounds(fills, INVERSE, 'X', String).rounds
+    expect(round.cost.toFixed()).toBe('0.002')
+    expect(round.gross.toFixed(12)).toBe('0.000181818182')
+    expect(round.netRatio!).toBeCloseTo(1 / 11, 12)
+    // 以基础币计的开仓费进成本：0.00001 BTC
+    const withFee = fifoRounds(
+      [{ ...fills[0], fees: [{ kind: 'commission', amount: '0.00001', currency: 'BTC' }] }, fills[1]],
+      INVERSE,
+      'X',
+      String,
+    ).rounds[0]
+    expect(withFee.cost.toFixed()).toBe('0.00201')
+    expect(withFee.openFee.toFixed()).toBe('0.00001')
   })
 
   it('最大回撤 ≤ 0，等于各定版点回撤的最小值，估算点不算', () => {

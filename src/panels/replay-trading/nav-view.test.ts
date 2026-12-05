@@ -86,7 +86,7 @@ describe('回合按委托合批', () => {
       trade('c1', 'sell', '1.5', '120', 4, 'o2'),
       trade('c2', 'sell', '1.5', '121', 5, 'o2'),
     ]
-    const batches = orderBatches(trades)
+    const batches = orderBatches(trades, 'spot')
     expect(batches.map((fill) => [fill.id, fill.qty, fill.price, fill.fees.length])).toEqual([
       ['a1', '3', '102', 2],
       ['b1', '1', '110', 1],
@@ -98,18 +98,60 @@ describe('回合按委托合批', () => {
     ])
     // 没合批时是两段平仓各吃一段
     expect(
-      fifoRounds(orderBatches(trades.map((item) => ({ ...item, orderId: null }))), SPOT, 'X', String).rounds,
+      fifoRounds(
+        orderBatches(
+          trades.map((item) => ({ ...item, orderId: null })),
+          'spot',
+        ),
+        SPOT,
+        'X',
+        String,
+      ).rounds,
     ).toHaveLength(3)
+  })
+})
+
+describe('回合按委托合批：币本位用调和均价', () => {
+  const INVERSE = {
+    kind: 'inverse' as const,
+    base: 'BTC',
+    quote: 'USD',
+    tickSize: '0.5',
+    contractSize: '100',
+    allowShort: true,
+  }
+  it('合批前后的毛盈亏相等（币本位的盈亏随 1 / 价格走，算术均价会算错）', () => {
+    const trades = [
+      trade('a1', 'buy', '1', '50000', 1, 'o1'),
+      trade('a2', 'buy', '3', '40000', 2, 'o1'),
+      trade('c1', 'sell', '4', '60000', 3, 'o2'),
+    ].map((item) => ({ ...item, fees: [] }) as Trade)
+    const gross = (fills: ReturnType<typeof orderBatches>) =>
+      fifoRounds(fills, INVERSE, 'X', String).rounds.reduce((sum, round) => sum.plus(round.gross), dec('0'))
+    const merged = gross(orderBatches(trades, 'inverse'))
+    const exact = gross(
+      orderBatches(
+        trades.map((item) => ({ ...item, orderId: null }) as Trade),
+        'inverse',
+      ),
+    )
+    expect(merged.minus(exact).abs().lt('1e-15')).toBe(true)
+    // 算术均价（当成线性合批）对不上
+    const wrong = gross(orderBatches(trades, 'linear'))
+    expect(wrong.minus(exact).abs().gt('1e-6')).toBe(true)
   })
 })
 
 describe('回合表的行', () => {
   const { rounds } = fifoRounds(
-    orderBatches([
-      trade('a', 'buy', '2', '100', 1, null),
-      trade('b', 'sell', '1', '90', DAY, null),
-      trade('c', 'sell', '1', '130', 2 * DAY, null),
-    ]),
+    orderBatches(
+      [
+        trade('a', 'buy', '2', '100', 1, null),
+        trade('b', 'sell', '1', '90', DAY, null),
+        trade('c', 'sell', '1', '130', 2 * DAY, null),
+      ],
+      'spot',
+    ),
     SPOT,
     'X',
     (time) => new Date(time).toISOString().slice(0, 10),

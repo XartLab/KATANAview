@@ -1175,6 +1175,12 @@ msgstr "这一笔平掉 {0}"
 msgid "这个品种的数据源没连接，取不到日收盘，净值没法定版。"
 msgstr "这个品种的数据源没连接，取不到日收盘，净值没法定版。"
 
+#. placeholder {0}: foreign.pnl
+#. placeholder {1}: foreign.account
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
+msgstr "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
+
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "这次回放交易已经结束，挂单已撤。"
 msgstr "这次回放交易已经结束，挂单已撤。"

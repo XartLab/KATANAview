@@ -198,21 +198,25 @@ export function navCurve(
 }
 
 /**
- * 回合按委托算批次：一张委托被撮合拆成几笔成交时（模拟撮合按盘口一档一档吃，3 张能拆成几十笔），合成一批，价格是成交量加权均价，
+ * 回合按委托算批次：一张委托被撮合拆成几笔成交时（模拟撮合按盘口一档一档吃，3 张能拆成几十笔），合成一批，价格是成交量加权均价（币本位是调和均价），
  * 手续费相加，时刻取第一笔。否则一次平仓会吃出几十个只差在小数位的回合，读不出东西。TSP 的台账一张委托只有一笔成交，口径相同。
  * 只合并连在一起的、同一张委托、同方向的成交；没有委托号的（补录、导入）各自成批。净值不用它，用逐笔成交（精确）。
  */
-export function orderBatches(trades: readonly Trade[]): FillIn[] {
+export function orderBatches(trades: readonly Trade[], kind: SpecIn['kind']): FillIn[] {
+  // 币本位（inverse）合约的盈亏随 1 / 价格走：合批的价格要用调和均价（数量 ÷ Σ 数量 ÷ 价格），合出来的那一批盈亏才跟逐笔相加相等；
+  // 其余用成交量加权均价（#2716 评审 P2 的同类量纲问题）
+  const inverse = kind === 'inverse'
+  const weightOf = (qty: string, price: string) => (inverse ? dec(qty).div(price) : dec(qty).times(price))
   const out: FillIn[] = []
   let last: { orderId: string; side: string; qty: Dec; cost: Dec; fill: FillIn } | null = null
   for (const trade of trades) {
     if (last && trade.orderId !== null && trade.orderId === last.orderId && trade.side === last.side) {
       last.qty = last.qty.plus(trade.qty)
-      last.cost = last.cost.plus(dec(trade.qty).times(trade.price))
+      last.cost = last.cost.plus(weightOf(trade.qty, trade.price))
       last.fill = {
         ...last.fill,
         qty: last.qty.toFixed(),
-        price: last.cost.div(last.qty).toFixed(),
+        price: (inverse ? last.qty.div(last.cost) : last.cost.div(last.qty)).toFixed(),
         fees: [...last.fill.fees, ...trade.fees],
       }
       out[out.length - 1] = last.fill
@@ -236,7 +240,7 @@ export function orderBatches(trades: readonly Trade[]): FillIn[] {
             orderId: trade.orderId,
             side: trade.side,
             qty: dec(trade.qty),
-            cost: dec(trade.qty).times(trade.price),
+            cost: weightOf(trade.qty, trade.price),
             fill,
           }
   }

@@ -67,6 +67,11 @@ export type NavPoint = {
   stale: string[]
   /** 有持仓却没有任何价格的品种。 */
   missing: string[]
+  /**
+   * 盈亏币种跟账户币种不同、又不折算的品种（例：币本位合约盈亏是 BTC，账户是 USD）：它的盈亏算不进净值，
+   * 这一天净值是 null，不把它当 0 算成一条平线（#2716 评审 P2 的同类量纲问题）。
+   */
+  foreign: string[]
   /** 基准当日收盘；不对比或当日缺是 null。 */
   benchmark: Dec | null
   /** 累计收益率 = 净值 ÷ 初始资金 − 1。 */
@@ -141,11 +146,13 @@ function valueAt(
   let marketValue: Dec | null = ZERO
   const stale: string[] = []
   const missing: string[] = []
+  const foreign: string[] = []
   for (const item of input.instruments) {
     const fills = item.fills.filter((fill) => fill.time <= cutoff)
     if (fills.length === 0) continue
     const paired = pairFills(fills, item.spec, 'fifo')
     const currency = pnlCurrency(item.spec)
+    if (currency !== input.currency) foreign.push(item.instrument)
     for (const money of paired.realizedPnl)
       if (money.currency === input.currency) realized = realized.plus(money.amount)
     for (const money of paired.fees) {
@@ -168,7 +175,7 @@ function valueAt(
     else marketValue = null
   }
   const base = input.initialCash === null ? ZERO : dec(input.initialCash)
-  const ok = missing.length === 0
+  const ok = missing.length === 0 && foreign.length === 0
   return {
     nav: ok ? base.plus(realized).minus(fees).plus(unrealized) : null,
     marketValue: ok ? marketValue : null,
@@ -177,6 +184,7 @@ function valueAt(
     unrealized: ok ? unrealized : null,
     stale,
     missing,
+    foreign,
     drawdown: null,
     drawdownRatio: null,
   }

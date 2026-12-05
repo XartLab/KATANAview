@@ -46,7 +46,7 @@ export type Round = {
   otherFees: Money[]
   /** 净盈亏 = 毛盈亏 − 开仓费 − 平仓费。 */
   net: Dec
-  /** 入场成本 = 开仓价 × 数量 × 合约乘数 + 开仓费（同 TSP 的 cost_part）。 */
+  /** 入场成本（盈亏币种）= 开仓价 × 数量 × 合约乘数 + 开仓费（同 TSP 的 cost_part）；币本位合约是 数量 × 面值 ÷ 开仓价 + 开仓费。 */
   cost: Dec
   /** 净盈亏 ÷ 入场成本；成本为 0 时 null。 */
   netRatio: number | null
@@ -106,7 +106,11 @@ export function fifoRounds(
     const allFee = sumIn(match.fees, currency)
     const openFee = sumIn(match.openFees, currency)
     const closeFee = allFee.minus(openFee)
-    const cost = openPrice.times(qty).times(size).plus(openFee)
+    // 入场成本用盈亏的币种算，跟毛盈亏、手续费同一量纲：币本位（inverse）合约的盈亏是基础币，入场价值 = 数量 × 面值 ÷ 开仓价
+    // （面值 100 USD 的一张在 50,000 开仓值 0.002 BTC）；其余是计价币，开仓价 × 数量 × 乘数（#2716 评审 P2）
+    const cost = (spec.kind === 'inverse' ? qty.times(size).div(openPrice) : openPrice.times(qty).times(size)).plus(
+      openFee,
+    )
     const net = gross.minus(allFee)
     const total = lotQty.get(match.openId) ?? qty
     const consumed = (used.get(match.openId) ?? ZERO).plus(qty)

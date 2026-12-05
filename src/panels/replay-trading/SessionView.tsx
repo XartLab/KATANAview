@@ -97,7 +97,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       lastTime: meta.lastTime,
     }
     const dayOf = (time: number) => tradingDayOf(time, meta.instrument)
-    return { source, rounds: roundsModel(orderBatches(trades), source.spec, meta.instrument, dayOf) }
+    return { source, rounds: roundsModel(orderBatches(trades, source.spec.kind), source.spec, meta.instrument, dayOf) }
     // 台账变了（version）才重新读
     // oxlint-disable-next-line react/exhaustive-deps
   }, [host.ledger, account, version])

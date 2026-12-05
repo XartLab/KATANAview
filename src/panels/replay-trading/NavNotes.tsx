@@ -3,7 +3,7 @@ import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import type { DayClosesState } from './use-day-closes'
 
-// 净值对基准下面的几行说明：未定版的估算点、停牌按最近收盘、没价不估、基准取不到的原因、没设初始资金（#2710）。
+// 净值对基准下面的几行说明：未定版的估算点、停牌按最近收盘、没价不估、盈亏币种跟账户不同不画、基准取不到的原因、没设初始资金（#2710）。
 // 都是「图上为什么这样画」，不另起弹窗；一条一行。
 
 export function NavNotes({
@@ -11,6 +11,7 @@ export function NavNotes({
   asOfText,
   stale,
   missing,
+  foreign,
   bench,
   fromFirst,
   noCash,
@@ -19,6 +20,8 @@ export function NavNotes({
   asOfText: string
   stale: string[]
   missing: boolean
+  /** 盈亏币种跟账户币种不同（币本位合约）：两个币种名；不是这种情况是 null。 */
+  foreign: { pnl: string; account: string } | null
   bench: DayClosesState | null
   fromFirst: boolean
   noCash: boolean
@@ -31,6 +34,10 @@ export function NavNotes({
       t`${plural(stale.length, { other: '# 个交易日' })}没有收盘价（停牌：${stale.join(', ')}），按最近收盘价计`,
     )
   if (missing) notes.push(t`有持仓却还没有任何收盘价的日子，净值不估、曲线断开`)
+  if (foreign)
+    notes.push(
+      t`这个品种的盈亏按 ${foreign.pnl} 计，跟账户币种 ${foreign.account} 不同、没有汇率换算，净值不画（不当成 0）`,
+    )
   if (bench && bench.state === 'pending' && bench.reason !== 'loading')
     notes.push(
       bench.reason === 'offline'

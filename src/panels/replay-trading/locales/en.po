@@ -1175,6 +1175,12 @@ msgstr "This fill closed {0}"
 msgid "这个品种的数据源没连接，取不到日收盘，净值没法定版。"
 msgstr "This symbol's data source is not connected, so daily closes are unavailable and NAV cannot be settled."
 
+#. placeholder {0}: foreign.pnl
+#. placeholder {1}: foreign.account
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
+msgstr "This symbol's P&L is in {0}, unlike the account currency {1}, and there is no FX conversion, so NAV is not drawn (not treated as 0)"
+
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "这次回放交易已经结束，挂单已撤。"
 msgstr "This replay trade has ended; working orders were cancelled."
