@@ -206,9 +206,21 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
     const last = pick.days[pick.days.length - 1]
     const perDay = Math.max(1, Math.round(dayMinutes(rules) / ((chart.options().intervalMs ?? 60_000) / 60_000)))
     chart.applyOptions({ timeScale: { minBarSpacing: fitSpacing(chart, wanted * perDay) } })
-    chart.setVisibleLogicalRange(windowRange(pick.days, all.length, perDay))
+    const range = windowRange(pick.days, all.length, perDay)
+    chart.setVisibleLogicalRange(range)
     pinned.current = true
     applied.current = viewKey(chart)
+    // 第一批柱一到就摆时图可能还没量好宽度，引擎随后按默认柱距把范围改掉（1 日、不用补历史时稳定复现）：
+    // 两帧之后不是摆的样子就再摆一次（一帧之内用户来不及拖）。
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const now = chart.visibleLogicalRange()
+        if (!now || (Math.abs(now.from - range.from) < 0.5 && Math.abs(now.to - range.to) < 0.5)) return
+        chart.setVisibleLogicalRange(range)
+        pinned.current = true
+        applied.current = viewKey(chart)
+      }),
+    )
     // 看的不是最新的一天：图例不悬停时读这几天的最后一根。
     const newestDay = days[days.length - 1]
     setLegendRest(chart, last.date === newestDay.date ? null : last.last)
@@ -261,7 +273,18 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
   useEffect(() => {
     if (!api || !on) return
     let count = api.mainSeries().bars().length
+    let firstTime = api.mainSeries().bars()[0]?.time ?? null
     return api.subscribeVisibleRange((event) => {
+      const first = api.mainSeries().bars()[0]?.time ?? null
+      // 最早一根往后挪了：数据整个换过（重连、品种目录到了以后换连接），视图也被引擎复位了，补过的历史没了：从头挑，不管柱数变没变。
+      const reset = first !== null && firstTime !== null && first > firstTime
+      firstTime = first
+      if (reset) {
+        count = event.count
+        settled.current = false
+        void retrying(() => apply(api, true))
+        return
+      }
       if (event.count !== count) {
         count = event.count
         // 还没挑好（第一批柱到了、换了连接）：挑日子，要的话补历史。来了新柱（盘中每分钟一根）：还摆在挑好的那几天上就重摆一次，
