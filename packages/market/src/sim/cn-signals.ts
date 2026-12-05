@@ -42,7 +42,19 @@ function inSession(time: number): boolean {
 const LOOKBACK_MINUTES = 12 * 24 * 60
 
 /** 模拟服务存下的快照：从最近一个交易分钟往回、在保留时长里的每个交易分钟一份，从早到晚。 */
+/**
+ * 同一分钟里取几次给同一份（只看到分钟，同一分钟结果本来就一样）：几个面板、几条测试车道同时刷新时不重算。
+ * 依据：实测 2026-12-05，现算一次约 50–180ms（11 份快照 × 6 只的当日合并 K 线），并行跑浏览器测试时服务里会同时来好几次。
+ */
+let lastRing: { minute: number; ring: MarketSample[] } | null = null
+
 export function simSpeedRing(now: number): MarketSample[] {
+  const minute = Math.floor(now / MINUTE)
+  if (lastRing?.minute !== minute) lastRing = { minute, ring: buildRing(now) }
+  return lastRing.ring
+}
+
+function buildRing(now: number): MarketSample[] {
   let at = Math.floor(now / MINUTE) * MINUTE
   for (let step = 0; step < LOOKBACK_MINUTES && !inSession(at); step++) at -= MINUTE
   if (!inSession(at)) return []
@@ -53,11 +65,22 @@ export function simSpeedRing(now: number): MarketSample[] {
 }
 
 /** 前 59 个交易日的模拟收盘（从早到晚，不含今天）。 */
+const closesCache = new Map<string, number[]>()
 function closesOf(symbol: string, now: number): number[] | null {
   const instrument = SIM_INSTRUMENTS.find((item) => item.ref === symbol)
   const day = instrument && simSessionDay(instrument, now)
   if (!instrument || !day) return null
-  return simBars(instrument, 'D', { end: day.dayStart - 1, limit: CN_HIGH_LOW_DAYS - 1, now }).map((bar) => bar.close)
+  // 前 59 天的日线只跟（品种，交易日）有关：记下来，同一天不重算。最多留 6 只 × 几天，超过就清空。
+  const key = `${symbol}|${day.dayStart}`
+  let closes = closesCache.get(key)
+  if (!closes) {
+    if (closesCache.size > 64) closesCache.clear()
+    closes = simBars(instrument, 'D', { end: day.dayStart - 1, limit: CN_HIGH_LOW_DAYS - 1, now }).map(
+      (bar) => bar.close,
+    )
+    closesCache.set(key, closes)
+  }
+  return closes
 }
 
 export async function querySimCnSignals(
