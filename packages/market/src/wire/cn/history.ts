@@ -84,6 +84,8 @@ export const cnRpsParams = z
  * listed365 是上市满不满 CN_RPS_LISTED_DAYS 个自然日：yes、no，或 unknown（确认不了）；firstDate 是这只票在日线存档里头一次有行情的那天。
  * 上市日只能从存档认：头一次出现在存档头一天之后的，那天当上市日（长期停牌后复牌的票也会这样认，认早不认晚的偏差写在界面上）；
  * 存档头一天就在的，只知道上市不晚于那天，那天离 date 不满 365 天时是 unknown。
+ * date 那天没行情（停牌等）、但池回溯里往日有数的票也在表里：last、rpsN、pricePosition 是 null，redHistory 最后一个字是「-」
+ * （情绪统计要数它往日的家数，不然有幸存者偏差）；今天的个股列表应当按「今天判不了」把它排除。
  */
 export const CN_RPS: DatasetDefinition<typeof cnRpsParams> = {
   id: 'cn.rps',

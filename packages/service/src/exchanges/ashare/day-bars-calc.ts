@@ -288,15 +288,19 @@ export function rpsTable(matrix: Matrix, end: number, now: number, preset: CnRps
   })
   const limits = CN_RPS_PRESETS[preset]
   const rows = matrix.series.flatMap((series, index): DatasetRow[] => {
-    if (!valid(series.close[end])) return []
+    const redHistory = redHistoryOf(matrix, index, from, days, limits)
+    // 终点那天没行情（停牌、退市前）的票：今天的列都是空的，但池回溯里往日有数的照样给出来（#2678 评审）——
+    // 情绪表按往日逐天数家数，丢掉它们会漏算、而且同一天的家数随选的终点变（幸存者偏差）。今天的个股列表由界面按「今天判不了」排除。
+    if (!valid(series.close[end]) && !/[0-3]/.test(redHistory)) return []
     const pick = (map: Map<string, number> | undefined) => map?.get(series.ref) ?? null
+    const traded = valid(series.close[end])
     return [
       {
         symbol: series.ref,
         name: series.name,
         board: boardOfRef(series.ref),
         st: /^\*?ST/.test(series.name),
-        last: series.close[end],
+        last: traded ? series.close[end] : null,
         rps50: pick(today[50]),
         rps120: pick(today[120]),
         rps250: pick(today[250]),
@@ -305,7 +309,7 @@ export function rpsTable(matrix: Matrix, end: number, now: number, preset: CnRps
         prevRps250: pick(before?.[250]),
         pricePosition: round(pricePosition(series, end), 2),
         endDate: matrix.calendar[end],
-        redHistory: redHistoryOf(matrix, index, from, days, limits),
+        redHistory,
         ...listedFor(matrix, series, end),
       },
     ]

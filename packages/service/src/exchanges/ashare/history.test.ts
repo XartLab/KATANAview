@@ -233,6 +233,29 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
     expect(String(rows.find((r) => r.symbol === '000001.XSHE')!.redHistory).slice(-4)).toBe('-001')
   })
 
+  it('终点那天没行情的票留着往日的池回溯（#2678 评审，金样例）：昨天 RPS 50 = 100、今天停牌，昨天照样算一线红', () => {
+    const ds = Array.from({ length: 52 }, (_, i) =>
+      new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
+    )
+    const flat = ds.map(() => [10, 10] as [number, number])
+    const matrix = buildMatrix(
+      ds,
+      filesOf(ds, {
+        // 第 50 天大涨（50 日涨幅最强，RPS 50 = 100），第 51 天（终点）停牌没行情。
+        '000001.XSHE': ds.map((_, i) => (i === 51 ? null : i === 50 ? [11, 10] : [10, 10])),
+        '000002.XSHE': flat,
+        '000003.XSHE': flat,
+      }),
+    )
+    const rows = rpsTable(matrix, 51, 0, 'classic').rows
+    const halted = rows.find((r) => r.symbol === '000001.XSHE')
+    expect(halted).toMatchObject({ last: null, rps50: null, pricePosition: null, prevRps50: 100 })
+    // 昨天一条线红，今天判不了。
+    expect(String(halted!.redHistory).slice(-2)).toBe('1-')
+    // 往日一个字都没有的票（从没交易过）才不进表；三只都在。
+    expect(rows).toHaveLength(3)
+  })
+
   it('上市满 365 日：存档头一天之后才出现的按那天算；存档头一天就在的，存档够一年才判得了', () => {
     const ds = ['2025-01-02', '2025-06-03', '2026-01-05', '2026-01-06']
     const matrix = buildMatrix(
