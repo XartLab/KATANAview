@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { DataSource } from '../../connections/source-types'
 import { MiniIntraday } from '../../ui/MiniIntraday'
-import { CARD_DAILY_BARS, CARD_MINUTE_BARS, cardCandles, intradayShape } from '../rps-card'
+import { barsUpTo, CARD_DAILY_BARS, CARD_MINUTE_BARS, cardCandles, dayEnd, intradayShape } from '../rps-card'
 
 // RPS 强度的悬停卡（#2674）：一行停住后出近 60 根日 K 与当日分时。K 线经这只票现在的数据源取（同图表），一张卡取一次、不订阅：
 // 卡是瞄一眼用的，停留几秒，不做实时跳动。取不到（没有数据源、源里没有这只票、请求失败）写中性的一句，不画样本线（决策记录 0009）。
@@ -27,20 +27,25 @@ type Loaded =
   | { state: 'none'; why: 'source' | 'error' }
   | { state: 'ready'; daily: readonly Bar[]; minutes: readonly Bar[] }
 
-/** 同一张表里来回停：取过的票不再取（按数据源与代码记，换了数据源重取）。只记最近几十只，免得一直涨。 */
+/** 同一张表里来回停：取过的票不再取（按数据源、代码与终点日记，换了数据源或交易日重取）。只记最近几十只，免得一直涨。 */
 const cache = new Map<string, Promise<{ daily: readonly Bar[]; minutes: readonly Bar[] }>>()
 const CACHE_SIZE = 40
 
-function loadBars(source: DataSource, symbol: string) {
-  const key = `${source.id} ${symbol}`
+/**
+ * 取卡里的日 K 与 1 分钟线。date 是表的终点日（cn.rps 的 endDate）：请求带 end = 那天北京时间的最后一刻，复盘往日时不取那天之后的行情
+ * （#2678 评审，PIT）；date 为 null 是取最新。
+ */
+export function loadCardBars(source: DataSource, symbol: string, date: string | null) {
+  const key = `${source.id} ${symbol} ${date ?? ''}`
   const hit = cache.get(key)
   if (hit) return hit
   const feed = source.feed()
   // 取回来的进缓存给下一次停用，离开这一行也不撤：signal 是一个不会撤的。
   const signal = new AbortController().signal
+  const end = date === null ? {} : { end: dayEnd(date) }
   const promise = Promise.all([
-    feed.getBars({ symbol, interval: 'D', limit: CARD_DAILY_BARS + 1, signal }),
-    feed.getBars({ symbol, interval: 'M1', limit: CARD_MINUTE_BARS, signal }),
+    feed.getBars({ symbol, interval: 'D', limit: CARD_DAILY_BARS + 1, signal, ...end }),
+    feed.getBars({ symbol, interval: 'M1', limit: CARD_MINUTE_BARS, signal, ...end }),
   ]).then(([daily, minutes]) => ({ daily, minutes }))
   // 失败的不记：下次停上来再取。
   promise.catch(() => cache.delete(key))
@@ -49,20 +54,20 @@ function loadBars(source: DataSource, symbol: string) {
   return promise
 }
 
-function useCardBars(source: DataSource | null, symbol: string): Loaded {
+function useCardBars(source: DataSource | null, symbol: string, date: string | null): Loaded {
   const [loaded, setLoaded] = useState<{ key: string; value: Loaded }>({ key: '', value: { state: 'loading' } })
-  const key = `${source?.id ?? ''} ${symbol}`
+  const key = `${source?.id ?? ''} ${symbol} ${date ?? ''}`
   useEffect(() => {
     if (!source) return
     let live = true
-    loadBars(source, symbol).then(
+    loadCardBars(source, symbol, date).then(
       (bars) => live && setLoaded({ key, value: { state: 'ready', ...bars } }),
       () => live && setLoaded({ key, value: { state: 'none', why: 'error' } }),
     )
     return () => {
       live = false
     }
-  }, [source, symbol, key])
+  }, [source, symbol, date, key])
   if (!source) return { state: 'none', why: 'source' }
   return loaded.key === key ? loaded.value : { state: 'loading' }
 }
@@ -95,19 +100,25 @@ export function RpsHoverCard({
   source,
   symbol,
   name,
+  date,
   anchor,
 }: {
   source: DataSource | null
   symbol: string
   name: string
+  /** 表的终点日（复盘往日时是选的那天）：卡里只画那天及以前的日 K、那天的分时。 */
+  date: string | null
   anchor: CardAnchor
 }) {
   const { t } = useLingui()
-  const bars = useCardBars(source, symbol)
+  const bars = useCardBars(source, symbol, date)
   const place = cardPlace(anchor, { width: window.innerWidth, height: window.innerHeight })
-  const candles = bars.state === 'ready' ? cardCandles(bars.daily) : []
+  const candles = bars.state === 'ready' ? cardCandles(barsUpTo(bars.daily, date)) : []
   const geometry = candleShapes(candles, K_W, K_H)
-  const intraday = bars.state === 'ready' ? intradayShape(bars.minutes, bars.daily, M_W, M_H) : null
+  const intraday =
+    bars.state === 'ready'
+      ? intradayShape(barsUpTo(bars.minutes, date), barsUpTo(bars.daily, date), M_W, M_H, date)
+      : null
   const status =
     bars.state === 'loading'
       ? t`正在取 K 线…`
@@ -165,7 +176,7 @@ export function RpsHoverCard({
               />
             </div>
           ) : (
-            <p className="kc-an-rps-card-empty">{t`没有分时`}</p>
+            <p className="kc-an-rps-card-empty">{date ? t`${date} 的分时取不到` : t`没有分时`}</p>
           )}
         </>
       )}

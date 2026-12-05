@@ -638,6 +638,10 @@ msgstr "{count} alerts"
 msgid "{count} 笔成交"
 msgstr "{count} fills"
 
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "{date} 的分时取不到"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.retrying"

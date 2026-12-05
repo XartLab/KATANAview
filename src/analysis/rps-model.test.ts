@@ -11,8 +11,8 @@ import {
   sheetTsv,
   type RpsParams,
 } from './rps-model'
-import { cardPlace } from './adapters/RpsHoverCard'
-import { intradayShape, sessionMinute } from './rps-card'
+import { cardPlace, loadCardBars } from './adapters/RpsHoverCard'
+import { barsUpTo, beijingDate, dayEnd, intradayShape, sessionMinute } from './rps-card'
 
 // RPS 强度的界面模型（#2674）：池回溯、连续在池、情绪表、复制与导出。行是 cn.rps 的样子，redHistory 写短一点（5 天）好读。
 
@@ -132,6 +132,20 @@ describe('RPS 情绪数据表', () => {
     expect(rpsMoodRows(rows, base)[0]).toMatchObject({ enter: 0, exit: 0, pool: 2 })
   })
 
+  it('今天停牌的票不进今天的个股列表，但往日照样数进情绪表（#2678 评审：不漏算、家数不随终点变）', () => {
+    const rows = [
+      row('HALT', '01-', { last: null, rps50: null, rps120: null, rps250: null }),
+      row('B', '000'),
+      row('C', '000'),
+    ]
+    expect(rpsStockRows(rows, { ...base, need: 1 }).map((r) => r.symbol)).toEqual([])
+    expect(rpsStockRows(rows, { ...base, need: 1, show: 'out' })).toEqual([])
+    const [today, yesterday] = rpsMoodRows(rows, { ...base, need: 1 })
+    // 昨天：HALT 一线红（0→1 新入池）；今天它判不了，不算出池。
+    expect(yesterday).toMatchObject({ red1: 1, enter: 1, known: 3 })
+    expect(today).toMatchObject({ red1: 0, exit: 0, known: 2 })
+  })
+
   it('近 N 日只出 N 行；不够两天排不出', () => {
     expect(rpsMoodRows([row('A', '0123')], { ...base, days: 10 })).toHaveLength(3)
     expect(rpsMoodRows([row('A', '0123')], { ...base, days: 2 } as RpsParams)).toHaveLength(2)
@@ -177,6 +191,31 @@ describe('悬停卡', () => {
     expect(cardPlace({ ...row, tile: { left: 0, right: 1600 } }, viewport)).toEqual({ left: 100, top: 324 })
     const up = cardPlace({ left: 100, top: 700, bottom: 724, tile: { left: 0, right: 1600 } }, viewport)
     expect(up.top + 230).toBeLessThanOrEqual(700)
+  })
+
+  it('复盘往日：卡的 K 线请求带那天收盘后的 end，交易日进缓存键；数据源没截也只画那天及以前', async () => {
+    const requests: { interval: string; end?: number }[] = []
+    const bar = (time: number) => ({ time, open: 10, high: 10, low: 10, close: 10, volume: 1 })
+    const source = {
+      id: 'probe',
+      feed: () => ({
+        getBars: async (request: { interval: string; end?: number }) => {
+          requests.push({ interval: request.interval, end: request.end })
+          // 故意不照 end 截：连之后的日子一起给。
+          return [Date.parse('2026-11-20T00:00:00+08:00'), Date.parse('2026-11-23T00:00:00+08:00')].map(bar)
+        },
+      }),
+    } as unknown as Parameters<typeof loadCardBars>[0]
+    const { daily } = await loadCardBars(source, '600000.XSHG', '2026-11-20')
+    expect(requests.map((r) => r.end)).toEqual([dayEnd('2026-11-20'), dayEnd('2026-11-20')])
+    expect(dayEnd('2026-11-20')).toBe(Date.parse('2026-11-20T23:59:59.999+08:00'))
+    expect(barsUpTo(daily, '2026-11-20').map((b) => beijingDate(b.time))).toEqual(['2026-11-20'])
+    // 换一个交易日：缓存键不同，重新取。
+    await loadCardBars(source, '600000.XSHG', '2026-11-23')
+    expect(requests).toHaveLength(4)
+    // 那天没有 1 分钟线：分时是空的，不拿别的日子顶。
+    const minutes = [bar(Date.parse('2026-11-23T10:00:00+08:00'))]
+    expect(intradayShape(minutes, daily, 240, 40, '2026-11-20')).toMatchObject({ line: '', date: null })
   })
 
   it('分时横轴是 240 分钟：午休不占位置，集合竞价不画；基准是那天之前最后一根日 K 的收盘', () => {

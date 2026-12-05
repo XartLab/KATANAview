@@ -372,6 +372,7 @@ export function RpsBoardView({
               source={source(String(hovered.symbol))}
               symbol={String(hovered.symbol)}
               name={String(hovered.name)}
+              date={typeof hovered.endDate === 'string' ? hovered.endDate : null}
               anchor={hover.anchor}
             />
           )}

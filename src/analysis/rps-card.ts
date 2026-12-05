@@ -28,6 +28,15 @@ export function sessionMinute(time: number): number | null {
   return null
 }
 
+/**
+ * 一个交易日（北京时间）的最后一毫秒：悬停卡取 K 线时的 end（#2678 评审：复盘往日时不取那天之后的行情）。
+ */
+export const dayEnd = (date: string): number => Date.parse(`${date}T23:59:59.999+08:00`)
+
+/** 只留那天及以前的 K 线（数据源没照 end 截时的兜底）；date 为 null 是不限。 */
+export const barsUpTo = <T extends { time: number }>(bars: readonly T[], date: string | null): T[] =>
+  date === null ? [...bars] : bars.filter((bar) => beijingDate(bar.time) <= date)
+
 export type IntradayShape = {
   /** SVG polyline 的 points；没有分时是空串。 */
   line: string
@@ -41,7 +50,8 @@ export type IntradayShape = {
 }
 
 /**
- * 当日分时：取 1 分钟 K 线里最后一根所在的那一天（北京时间），按收盘画折线；基准是那天之前最后一根日 K 的收盘（昨收）。
+ * 某一天的分时：day 给了就画那一天（复盘往日，表的终点日），没给取 1 分钟 K 线里最后一根所在的那一天（北京时间）；按收盘画折线，
+ * 基准是那天之前最后一根日 K 的收盘（昨收）。那天一根分时都没有（数据源只留近几天的 1 分钟线）是空的，不拿别的日子顶。
  * 纵轴围绕基准对称（照多股分时的画法），上下各留一点；没有昨收时用那天第一根的开盘当基准，不算涨跌幅。
  */
 export function intradayShape(
@@ -49,14 +59,17 @@ export function intradayShape(
   daily: readonly Bar[],
   width: number,
   height: number,
+  day: string | null = null,
 ): IntradayShape {
+  const empty: IntradayShape = { line: '', baseline: height / 2, tone: 'flat', date: null, last: null, change: null }
   const last = minutes.at(-1)
-  if (!last) return { line: '', baseline: height / 2, tone: 'flat', date: null, last: null, change: null }
-  const date = beijingDate(last.time)
+  if (!last && day === null) return empty
+  const date = day ?? beijingDate(last!.time)
   const today = minutes.filter((bar) => beijingDate(bar.time) === date && sessionMinute(bar.time) !== null)
+  if (today.length === 0) return empty
   const before = daily.filter((bar) => beijingDate(bar.time) < date).at(-1)
   const prevClose = before && Number.isFinite(before.close) && before.close > 0 ? before.close : null
-  const base = prevClose ?? today[0]?.open ?? last.close
+  const base = prevClose ?? today[0]!.open
   const span = Math.max(...today.map((bar) => Math.abs(bar.close - base)), base * 0.002) * 1.1
   const y = (price: number) => height / 2 - ((price - base) / span) * (height / 2)
   const line = today
@@ -70,7 +83,7 @@ export function intradayShape(
     line,
     baseline: height / 2,
     tone: change === null || change === 0 ? 'flat' : change > 0 ? 'up' : 'down',
-    date: today.length > 0 ? date : null,
+    date,
     last: close,
     change,
   }
