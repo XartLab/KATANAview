@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connection'
+import { pricePrecision } from '@katanaview/market/rules'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import type { PriceAlert } from '@katanaview/alerts'
@@ -57,7 +58,10 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     text: string
     bad: boolean
   } | null>(null)
-  const precision = (ref: string) => directory?.byRef.get(ref)?.precision ?? null
+  const precision = (ref: string) => {
+    const instrument = directory?.byRef.get(ref)
+    return instrument ? pricePrecision(instrument) : null
+  }
   const filter = String(ctx.settings.status ?? 'all')
   const shown = visibleAlerts(book.alerts, filter)
   const tapeRows = tapeAlertRows(workspaces)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../connections/connection'
+import { pricePrecision } from '@katanaview/market/rules'
 import {
   MAX_ALERT_NOTE,
   conditionKind,
@@ -84,7 +85,7 @@ export function AlertDialog({
       ? (live.get(symbol)?.last ?? (replay ? null : directory?.quotes.get(symbol)?.last) ?? null)
       : null
   const instrument = symbol ? (directory?.byRef.get(symbol) ?? null) : null
-  const precision = instrument?.precision ?? null
+  const precision = instrument ? pricePrecision(instrument) : null
 
   if (!shown || !draft || !symbol) return null
   const editing = editingId !== null

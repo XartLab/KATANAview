@@ -12,6 +12,7 @@ import { exampleReportName } from './ExampleScripts'
 import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
 import type { PriceGrid } from './shared'
+import { tickSizeOf } from '@katanaview/market/rules'
 import { setStrategyMarkers, strategyLayers, strategyMarkers, tickText } from './strategy-overlay'
 
 // 图上的脚本策略（M3，#1993；决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy 的脚本图层，拿图上同一段 K 线交给本机服务跑
@@ -44,7 +45,7 @@ export function StrategyOverlay({
   const chartId = ctx.instance.id
   const layers = ctx.instance.config.layers
   const wanted = useMemo(() => strategyLayers(layers), [layers])
-  const tick = tickText(grid?.tickSize ?? 0)
+  const tick = tickText(grid ? tickSizeOf(grid) : 0)
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
 

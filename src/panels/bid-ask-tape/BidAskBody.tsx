@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
+import { pricePrecision } from '@katanaview/market/rules'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { hotkeyText } from '../../hotkeys/match'
@@ -64,7 +65,7 @@ export function BidAskBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={source.id}
       symbol={symbol}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       symbols={{ base: instrument.base, quote: instrument.quote }}
     />
   )

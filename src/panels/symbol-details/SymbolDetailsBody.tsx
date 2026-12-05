@@ -6,6 +6,7 @@ import { useSelector } from '@tanstack/react-store'
 import { StickyNote } from 'lucide-react'
 import { parseSymbolRef, productName } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument, type Quote24h } from '@katanaview/market/instruments'
+import { pricePrecision, tickSizeOf } from '@katanaview/market/rules'
 import { openSourceIds } from '../../connections/connection'
 import { useLiveQuotes } from '../../connections/data-sources'
 import { translateText } from '../../i18n/translate-message'
@@ -27,7 +28,7 @@ import { useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { useMarketStatus } from '../kit/use-market-status'
-import { formatChange, formatPrice, limitOf, tickOf } from '../kit/watchlist-model'
+import { formatChange, formatPrice, limitOf } from '../kit/watchlist-model'
 import { missingReason } from '../kit/missing-reason'
 import { useCnColumns, useCnLimitUpInfo, type CnLimitUpInfo } from '../kit/use-cn-columns'
 import type { CnFields } from '../kit/watchlist-model'
@@ -112,7 +113,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         </div>
       )}
       <VolumeSection daily={daily} />
-      <RangeSection daily={daily} last={quote?.last} precision={instrument.precision} />
+      <RangeSection daily={daily} last={quote?.last} precision={pricePrecision(instrument)} />
       {stock && <LimitUpSection info={limitUp} />}
       {ashare && (
         <DepthSection
@@ -204,11 +205,12 @@ function Head({
 function Price({ instrument, quote }: { instrument: Instrument; quote: Quote24h | null }) {
   const change = quote ? priceChange(quote.last, quote.changePercent) : null
   const direction = tone(quote?.changePercent)
-  const digits = { minimumFractionDigits: instrument.precision, maximumFractionDigits: instrument.precision }
+  const places = pricePrecision(instrument)
+  const digits = { minimumFractionDigits: places, maximumFractionDigits: places }
   return (
     <div className="kc-sd-quote">
       <span className="kc-sd-price" data-testid="sd-price">
-        {formatPrice(quote?.last, instrument.precision)}
+        {formatPrice(quote?.last, places)}
       </span>
       <span className="kc-sd-currency">{instrument.quote}</span>
       <span className={`kc-sd-change ${direction}`} data-testid="sd-change">
@@ -461,8 +463,10 @@ function DepthSection({
       </section>
     )
   const { book } = depth
-  const seal = quote ? sealOf(quote.last, limit, book, tickOf(instrument, source.now())) : ({ state: 'none' } as const)
-  const precision = instrument.precision
+  const seal = quote
+    ? sealOf(quote.last, limit, book, tickSizeOf(instrument, source.now()))
+    : ({ state: 'none' } as const)
+  const precision = pricePrecision(instrument)
   const asks = [...book.asks].reverse()
   return (
     <section className="kc-sd-section" aria-label={t`五档与封单`} data-testid="sd-depth" data-state="ready">

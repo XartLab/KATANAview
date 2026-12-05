@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { pricePrecision } from '@katanaview/market/rules'
 import {
   Dialog,
   DialogContent,
@@ -709,7 +710,7 @@ function AssetList({
               </span>
               {lead.quote && (
                 <span className="kc-ss-asset-price">
-                  <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
+                  <b>{priceText(lead.quote.last, pricePrecision(lead.instrument))}</b>
                   <ChangeText value={lead.quote.changePercent} />
                 </span>
               )}
@@ -762,7 +763,7 @@ function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolea
       </span>
       {row.quote && (
         <span className="kc-ss-asset-price">
-          <b>{priceText(row.quote.last, row.instrument.precision)}</b>
+          <b>{priceText(row.quote.last, pricePrecision(row.instrument))}</b>
           <ChangeText value={row.quote.changePercent} />
         </span>
       )}
