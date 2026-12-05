@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, test } from 'vite-plus/test'
-import type { DepthUpdate } from '@katanaview/chart/datafeed'
+import type { DepthUpdate, OrderEvent } from '@katanaview/chart/datafeed'
 import { OrderEventBook, orderDerivedFeed, type OrderBookTexts } from '../order-events'
 import { tradingDayClockOf } from '../rules'
 import { createSimFeed, type SimClock } from './sim-feed'
@@ -229,6 +229,53 @@ describe('orderDerivedFeed：从交易日开盘重建（#2638）', () => {
     await flush()
     expect(book.updates).toBe(0)
     expect(statuses.at(-1)).toEqual([false, expect.stringContaining('交易日')])
+  })
+
+  test('初始化的历史没取到：报不可用、不排队；连接恢复后整日重取，盘口跟直接重放一样', async () => {
+    let now = at
+    const clock: SimClock = { now: () => now, every: () => () => {} }
+    const sim = createSimFeed(clock)
+    let failures = 1
+    let push: (events: OrderEvent[]) => void = () => {}
+    let status: (live: boolean, message?: string) => void = () => {}
+    const flaky = {
+      getOrderEvents: (request: Parameters<NonNullable<typeof sim.getOrderEvents>>[0]) =>
+        failures-- > 0 ? Promise.reject(new Error('本机服务已断开')) : sim.getOrderEvents!(request),
+      subscribeOrderEvents: (
+        _request: { symbol: string },
+        onEvents: (events: OrderEvent[]) => void,
+        onStatus?: (live: boolean, message?: string) => void,
+      ) => {
+        push = onEvents
+        status = onStatus ?? (() => {})
+        return () => {}
+      },
+    }
+    const feed = orderDerivedFeed(flaky, clock.now, tradingDay, TEXTS)
+    const { book, apply } = sideBook()
+    const statuses: [boolean, string | undefined][] = []
+    feed.subscribeDepth({ symbol }, apply, (live, message) => statuses.push([live, message]))
+    status(true)
+    await flush()
+    expect(statuses.at(-1)).toEqual([false, expect.stringContaining('本机服务已断开')])
+    // 失败期间到的实时委托不进盘口（重取时会包含它们）
+    const later = (from: number, to: number) =>
+      simOrderEvents(ashare, { start: from, end: to, limit: Infinity, now: to })
+    push(later(now + 1, now + 5_000))
+    now += 5_000
+    await flush()
+    expect(book.updates).toBe(0)
+    // 连接断了又通：整日重取
+    status(false, '本机服务已断开')
+    status(true)
+    await flush()
+    push(later(now + 1, now + 5_000))
+    now += 5_000
+    const truth = truthAt(now)
+    expect(book.bids.size).toBeGreaterThan(0)
+    expect(Object.fromEntries(book.bids)).toEqual(Object.fromEntries(truth.bids))
+    expect(Object.fromEntries(book.asks)).toEqual(Object.fromEntries(truth.asks))
+    expect(statuses.at(-1)).toEqual([true, undefined])
   })
 })
 

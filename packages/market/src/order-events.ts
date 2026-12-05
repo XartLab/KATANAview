@@ -168,10 +168,12 @@ function replay(book: Replay, events: readonly OrderEvent[], openOf: (time: numb
 }
 
 type BookHandlers = {
-  /** 重建完：整本在 book.current 里；history 是开盘到现在的重放结果，queued 是重建期间到的实时事件。 */
-  built(book: Replay, history: OrderBookStep, queued: OrderBookStep): void
+  /** 重建完：整本在 book.current 里；history 是开盘到现在的重放结果，queued 是重建期间到的实时事件。rebuild 为真是重连后的重建。 */
+  built(book: Replay, history: OrderBookStep, queued: OrderBookStep, rebuild: boolean): void
   /** 重建好之后的实时一批。 */
   step(step: OrderBookStep): void
+  /** 重连后开始重建：旧盘口作废。 */
+  cleared(): void
   status?: FeedStatusListener
 }
 
@@ -179,7 +181,8 @@ type BookHandlers = {
  * 一条从交易日开盘重建、再跟着实时推进的盘口（#2637、#2638）。逐笔委托是有状态的增量，少一段就错到收盘，所以：
  * - 起点按交易日：从 tradingDayOpen（最近一个已开盘交易日的开盘）重放到现在，休市时就是上一个完整交易日，不固定回看几小时。
  * - 先订再拉：重建期间到的实时事件排着，历史回来按 seq 接上。
- * - 历史没取到：清空排队、报不可用。
+ * - 历史没取到：清空排队、报不可用；连接恢复（状态由断变通）时整日重取。失败期间到的事件丢掉，重取时会包含它们。
+ * - 这次订阅还没收到过事件就断线重连（线路没有续传点，补不了断线那段）：作废旧盘口，整日重取重建。
  * 只有重建好、上游也连着时报 live；其余时候报 live=false 并说原因，不把残缺的盘口显示成已连接。
  */
 function bookStream(
@@ -194,6 +197,8 @@ function bookStream(
   let reason: string | undefined = texts.loading
   let backlog: OrderEvent[] = []
   let upstream: { live: boolean; message?: string } | null = null
+  let received = false
+  let built = false
   let loading: AbortController | null = null
   const openOf = day ? dayOpener(day) : null
   let book: Replay = { current: new OrderEventBook(), day: null }
@@ -211,6 +216,7 @@ function bookStream(
       report()
       return
     }
+    if (built) handlers.cleared()
     phase = 'loading'
     reason = why
     report()
@@ -227,7 +233,9 @@ function bookStream(
         backlog = []
         phase = 'ready'
         reason = undefined
-        handlers.built(book, past, queued)
+        const rebuild = built
+        built = true
+        handlers.built(book, past, queued, rebuild)
         report()
       },
       (error: unknown) => {
@@ -243,12 +251,15 @@ function bookStream(
   const stop = feed.subscribeOrderEvents(
     { symbol },
     (events) => {
+      received = true
       if (phase === 'loading') backlog.push(...events)
       else if (phase === 'ready' && openOf) handlers.step(replay(book, events, openOf))
     },
     (live, message) => {
+      const recovered = live && upstream !== null && !upstream.live
       upstream = { live, message }
-      report()
+      if (recovered && (phase === 'failed' || !received)) build(texts.loading)
+      else report()
     },
   )
   build(texts.loading)
@@ -300,11 +311,12 @@ export function orderDerivedFeed(
       return bookStream(feed, symbol, now, day, texts, {
         built: (book) => onDepth(book.current.snapshot() ?? { time: now(), snapshot: true, bids: [], asks: [] }),
         step: (step) => step.depth && onDepth(step.depth),
+        cleared: () => onDepth({ time: now(), snapshot: true, bids: [], asks: [] }),
         status: onStatus,
       })
     },
     subscribeTrades({ symbol }, onTrades, onStatus) {
-      // 成交前后的买一卖一要盘口：跟盘口一样从开盘起重建，只往外推成交。
+      // 成交前后的买一卖一要盘口：跟盘口一样从开盘起重建，只往外推成交。重建后把断线那段成交补上（消费方按 id 去重）。
       let sent = -Infinity
       const push = (trades: readonly Trade[]) => {
         const fresh = trades.filter((trade) => trade.time >= sent)
@@ -313,8 +325,10 @@ export function orderDerivedFeed(
         onTrades(fresh)
       }
       return bookStream(feed, symbol, now, day, texts, {
-        built: (_book, _history, queued) => push(queued.trades),
+        built: (_book, history, queued, rebuild) =>
+          push(rebuild ? [...history.trades, ...queued.trades] : queued.trades),
         step: (step) => push(step.trades),
+        cleared: () => {},
         status: onStatus,
       })
     },
