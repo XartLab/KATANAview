@@ -133,6 +133,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
     span: viewport.span,
     pxPerLevel: viewport.pxPerLevel,
     history: 'loading',
+    notice: null,
     gpuError: null,
     legend: null,
     summary: null,
@@ -153,6 +154,8 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
             subscribeOrderEvents: subscribeOrderEvents.bind(env.feed),
           },
           env.now,
+          view.tradingDay,
+          view.orderTexts,
         )
       : env.feed
   const stopDepth = feed.subscribeDepth!(
@@ -161,7 +164,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
       book.apply(update)
       if (book.time !== null) report({ ready: true })
     },
-    (connected) => report({ live: connected }),
+    (connected, message) => report({ live: connected, notice: connected ? null : (message ?? null) }),
   )
   // 先订再拉：历史回来之前到的实时成交按 id 去重并进来，不重不漏。
   const stopTrades =

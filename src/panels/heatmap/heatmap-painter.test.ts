@@ -91,6 +91,8 @@ const VIEW: HeatmapView = {
   bubbleFill: 'pie',
   mode: '2d',
   source: 'book',
+  tradingDay: null,
+  orderTexts: { loading: '重建中', failed: '失败：{error}', noDay: '没有交易日' },
   legend: false,
   names: { last: '最新', bid: '买一', ask: '卖一' },
   colors,
@@ -192,7 +194,11 @@ describe('热力图的画家（Worker 里那一半）', () => {
       report: (status) => statuses.push(status as HeatmapStatus),
       gpu: { draw: () => true, error: () => null },
     }
-    createHeatmapPainter(env, { ...VIEW, source: 'orders' }, { width: 600, height: 400, ratio: 1 })
+    createHeatmapPainter(
+      env,
+      { ...VIEW, source: 'orders', tradingDay: { timeZone: 'UTC', open: '00:00' } },
+      { width: 600, height: 400, ratio: 1 },
+    )
     await vi.advanceTimersByTimeAsync(0)
     expect(depthCalls.count).toBe(0)
     const add = (seq: number, side: 'buy' | 'sell', price: number): OrderEvent => ({

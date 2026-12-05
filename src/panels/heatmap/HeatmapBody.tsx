@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market/catalog'
+import { tradingDayClockOf, type TradingDayClock } from '@katanaview/market/rules'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
@@ -42,6 +43,7 @@ const INITIAL: HeatmapStatus = {
   span: 0,
   pxPerLevel: 0,
   history: 'loading',
+  notice: null,
   gpuError: null,
   legend: null,
   summary: null,
@@ -71,6 +73,8 @@ function readColors(element: Element): HeatmapColors {
 export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
   useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
+  // 交易日起点按打开时的规则取一次就够（同设置里取涨跌幅的做法）。
+  const [openedAt] = useState(() => Date.now())
   if (resolved.state !== 'ready')
     return (
       <SymbolState
@@ -109,6 +113,7 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
       unit={amountUnitOf(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
+      tradingDay={tradingDayClockOf(instrument, openedAt)}
     />
   )
 }
@@ -121,6 +126,7 @@ function HeatmapPlot({
   unit,
   tick,
   price,
+  tradingDay,
 }: {
   ctx: PanelContext
   source: string
@@ -130,6 +136,8 @@ function HeatmapPlot({
   unit: string | null
   tick: number
   price: number | null
+  /** 品种的交易日起点（逐笔委托模式从当天开盘重建盘口）；交易所没有规则是 null。 */
+  tradingDay: TradingDayClock | null
 }) {
   useLingui()
   const { settings, instance } = ctx
@@ -163,6 +171,12 @@ function HeatmapPlot({
     bubbleFill: settings.bubbleFill === 'dominant' ? 'dominant' : 'pie',
     mode: settings.mode === '3d' ? '3d' : '2d',
     source: settings.source === 'orders' ? 'orders' : 'book',
+    tradingDay,
+    orderTexts: {
+      loading: t`正在从交易日开盘重建逐笔委托盘口`,
+      failed: t`逐笔委托历史没取到：${'{error}'}。连接恢复后重取`,
+      noDay: t`不知道这个品种的交易日从几点开始，没法从开盘重建盘口`,
+    },
     legend: settings.legend === true,
     names: { last: t`最新`, bid: t`买一`, ask: t`卖一` },
     colors: readColors(element),
@@ -237,6 +251,11 @@ function HeatmapPlot({
         {status.gpuError !== null ? (
           <PanelState tag={t`不支持`} title={t`这个浏览器画不了热力图`}>
             <p>{t`热力图要 WebGL2：${gpuError}`}</p>
+          </PanelState>
+        ) : settings.source === 'orders' && !status.live && status.notice !== null ? (
+          // 逐笔委托是有状态的增量：重建中、有缺口、历史没取到时盘口不完整，盖住不给看（#2638）。
+          <PanelState tag={t`未就绪`} title={t`逐笔委托盘口不可用`}>
+            <p>{status.notice}</p>
           </PanelState>
         ) : (
           !status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />

@@ -33,6 +33,10 @@ msgstr "下截断 %（Cut-off Lower）"
 msgid "不支持"
 msgstr "不支持"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
+msgstr "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
+
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "主动买"
 msgstr "主动买"
@@ -382,6 +386,10 @@ msgstr "显示热力（Heatmap）"
 msgid "未命名"
 msgstr "未命名"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "未就绪"
+msgstr "未就绪"
+
 #: src/panels/heatmap/spec.tsx
 msgid "模板"
 msgstr "模板"
@@ -395,6 +403,10 @@ msgstr "模板：{name}"
 msgctxt "tooltip"
 msgid "横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」"
 msgstr "横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "正在从交易日开盘重建逐笔委托盘口"
+msgstr "正在从交易日开盘重建逐笔委托盘口"
 
 #: src/panels/heatmap/heatmap-summary.ts
 #: src/panels/heatmap/HeatmapBody.tsx
@@ -505,9 +517,18 @@ msgctxt "tooltip"
 msgid "逐笔委托：从每一笔加单、撤单、成交重建挂单与成交（A 股 L2 委托级），看委托地图；数据源没有逐笔委托时不可用"
 msgstr "逐笔委托：从每一笔加单、撤单、成交重建挂单与成交（A 股 L2 委托级），看委托地图；数据源没有逐笔委托时不可用"
 
+#. placeholder {0}: '{error}'
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托历史没取到：{0}。连接恢复后重取"
+msgstr "逐笔委托历史没取到：{0}。连接恢复后重取"
+
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。"
 msgstr "逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托盘口不可用"
+msgstr "逐笔委托盘口不可用"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "隐藏图例"

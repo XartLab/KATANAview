@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, test } from 'vite-plus/test'
 import type { DepthUpdate } from '@katanaview/chart/datafeed'
-import { OrderEventBook, orderDerivedFeed } from '../order-events'
+import { OrderEventBook, orderDerivedFeed, type OrderBookTexts } from '../order-events'
+import { tradingDayClockOf } from '../rules'
 import { createSimFeed, type SimClock } from './sim-feed'
 import { orderPhases, dayReference } from './ashare'
 import { simOrderEvents } from './orders'
@@ -12,6 +13,12 @@ const crypto = SIM_INSTRUMENTS.find((instrument) => !/\.(XSHG|XSHE|BJSE)$/.test(
 const DAY = Date.parse('2026-11-20T00:00:00Z')
 const [auction, locked, morning] = orderPhases(ashare, DAY)
 const closeOfDay = orderPhases(ashare, DAY).at(-1)!.to
+const tradingDay = tradingDayClockOf(ashare, DAY)
+const TEXTS: OrderBookTexts = {
+  loading: '正在从交易日开盘重建逐笔委托盘口',
+  failed: '逐笔委托历史没取到：{error}。连接恢复后重取',
+  noDay: '不知道这个品种的交易日从几点开始，没法从开盘重建盘口',
+}
 
 describe('simOrderEvents', () => {
   test('确定性：分段取与一次取完全一样（seq 也一样）', () => {
@@ -103,7 +110,7 @@ describe('orderDerivedFeed（逐笔委托 → 盘口与成交）', () => {
   test('订阅盘口：先给从当天第一条委托重建的整本，再给增量；跟直接重放一样', async () => {
     const { clock, advance } = clockAt(at)
     const sim = createSimFeed(clock)
-    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now)
+    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now, tradingDay, TEXTS)
     const book = { bids: new Map<number, number>(), asks: new Map<number, number>() }
     const apply = (update: DepthUpdate) => {
       if (update.snapshot) {
@@ -134,7 +141,7 @@ describe('orderDerivedFeed（逐笔委托 → 盘口与成交）', () => {
   test('盘口历史按步长采样，合并档位后买盘从高到低、卖盘从低到高', async () => {
     const { clock } = clockAt(at)
     const sim = createSimFeed(clock)
-    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now)
+    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now, tradingDay, TEXTS)
     const books = await feed.getDepthHistory({
       symbol,
       start: morning.from,
@@ -155,7 +162,7 @@ describe('orderDerivedFeed（逐笔委托 → 盘口与成交）', () => {
   test('成交来自委托事件，带成交前后的买一卖一', async () => {
     const { clock } = clockAt(at)
     const sim = createSimFeed(clock)
-    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now)
+    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now, tradingDay, TEXTS)
     const trades = await feed.getTrades({
       symbol,
       start: morning.from,
@@ -165,6 +172,63 @@ describe('orderDerivedFeed（逐笔委托 → 盘口与成交）', () => {
     })
     expect(trades.length).toBeGreaterThan(10)
     expect(trades.filter((trade) => trade.before && trade.after).length).toBeGreaterThan(trades.length / 2)
+  })
+})
+
+describe('orderDerivedFeed：从交易日开盘重建（#2638）', () => {
+  const symbol = ashare.ref
+  const at = morning.from + 1_200_000
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+  const sideBook = () => {
+    const book = { bids: new Map<number, number>(), asks: new Map<number, number>(), updates: 0 }
+    const apply = (update: DepthUpdate) => {
+      book.updates += 1
+      if (update.snapshot) {
+        book.bids.clear()
+        book.asks.clear()
+      }
+      for (const [side, levels] of [
+        [book.bids, update.bids],
+        [book.asks, update.asks],
+      ] as const)
+        for (const level of levels) {
+          if (level.amount > 0) side.set(level.price, level.amount)
+          else side.delete(level.price)
+        }
+    }
+    return { book, apply }
+  }
+  const truthAt = (now: number) => {
+    const book = new OrderEventBook()
+    book.apply(simOrderEvents(ashare, { start: auction.from, end: now, limit: Infinity, now }))
+    return book
+  }
+
+  test('休市时（次日凌晨 04:00）打开：从上一个交易日 09:15 起整日重放，早盘挂单不丢', async () => {
+    const now = Date.parse('2026-11-21T04:00:00+08:00')
+    const clock: SimClock = { now: () => now, every: () => () => {} }
+    const sim = createSimFeed(clock)
+    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now, tradingDay, TEXTS)
+    const { book, apply } = sideBook()
+    const stop = feed.subscribeDepth({ symbol }, apply)
+    await flush()
+    const truth = truthAt(now)
+    expect(book.bids.size).toBeGreaterThan(0)
+    expect(Object.fromEntries(book.bids)).toEqual(Object.fromEntries(truth.bids))
+    expect(Object.fromEntries(book.asks)).toEqual(Object.fromEntries(truth.asks))
+    stop()
+  })
+
+  test('不知道交易日从几点开始：不重建，报不可用并说原因', async () => {
+    const clock: SimClock = { now: () => at, every: () => () => {} }
+    const sim = createSimFeed(clock)
+    const feed = orderDerivedFeed(sim as Required<typeof sim>, clock.now, null, TEXTS)
+    const { book, apply } = sideBook()
+    const statuses: [boolean, string | undefined][] = []
+    feed.subscribeDepth({ symbol }, apply, (live, message) => statuses.push([live, message]))
+    await flush()
+    expect(book.updates).toBe(0)
+    expect(statuses.at(-1)).toEqual([false, expect.stringContaining('交易日')])
   })
 })
 

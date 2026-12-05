@@ -4,10 +4,12 @@ import type {
   DepthLevel,
   DepthSnapshot,
   DepthUpdate,
+  FeedStatusListener,
   OrderEvent,
   Quote,
   Trade,
 } from '@katanaview/chart/datafeed'
+import { tradingDayOpen, type TradingDayClock } from './rules'
 
 // 从逐笔委托重建盘口（KATANAview #2637）：按委托号记每笔的剩余量，按价位汇总。加单加量，撤单、成交减量，归零即删。
 // 输出数据源接口现成的形状：盘口增量（DepthUpdate，绝对量，0 删价位）与成交（Trade，带成交前后的买一卖一），
@@ -110,29 +112,44 @@ export class OrderEventBook {
   }
 }
 
-/** 相邻两条事件隔这么久就当换了交易日：A 股委托不跨日，前一天的挂单不能留在今天的盘口里。依据: 推导（沪深两个交易日之间至少隔 15:00→次日 9:15 约 18 小时）。 */
-const NEW_DAY_GAP_MS = 6 * 3_600_000
-/** 重建盘口要从当天第一条委托起：往前取这么久，够盖住一整个交易日（9:15–15:00）。依据: 推导（一个交易日不到 6 小时，取 18 小时留余量又不跨进前一日的盘中）。 */
-const BOOK_LOOKBACK_MS = 18 * 3_600_000
-
 type OrderFeed = Required<Pick<Datafeed, 'getOrderEvents' | 'subscribeOrderEvents'>>
 export type OrderDerivedFeed = Required<
   Pick<Datafeed, 'subscribeDepth' | 'subscribeTrades' | 'getTrades' | 'getDepthHistory'>
 >
 
-/** 按事件推进一本盘口，跨日就换一本新的。 */
-function replay(book: { current: OrderEventBook; last: number | null }, events: readonly OrderEvent[]): OrderBookStep {
+/** 盘口重建不了、正在重建时给用户看的话（调用方翻译好交进来：画图 Worker 里没有翻译）。failed 里的 {error} 换成出错原因。 */
+export type OrderBookTexts = { loading: string; failed: string; noDay: string }
+
+/** 事件落在哪个交易日（开盘时刻）。事件按时间来，同一分钟的问一次就够。 */
+function dayOpener(day: TradingDayClock): (time: number) => number {
+  let minute = NaN
+  let open = NaN
+  return (time) => {
+    const at = Math.floor(time / 60_000)
+    if (at !== minute) {
+      minute = at
+      open = tradingDayOpen(day, time)
+    }
+    return open
+  }
+}
+
+type Replay = { current: OrderEventBook; day: number | null }
+
+/** 按事件推进一本盘口，进了下一个交易日就换一本新的：A 股委托不跨日，前一天的挂单不能留在今天的盘口里。 */
+function replay(book: Replay, events: readonly OrderEvent[], openOf: (time: number) => number): OrderBookStep {
   const depth: OrderBookStep[] = []
   let start = 0
-  for (let i = 0; i <= events.length; i += 1) {
+  for (let i = 0; i < events.length; i += 1) {
     const event = events[i]
-    if (event && book.last !== null && event.time - book.last > NEW_DAY_GAP_MS) {
+    const day = openOf(event.time)
+    if (book.day !== null && day !== book.day) {
       depth.push(book.current.apply(events.slice(start, i)))
       book.current = new OrderEventBook()
       depth.push({ depth: { time: event.time, snapshot: true, bids: [], asks: [] }, trades: [] })
       start = i
     }
-    if (event) book.last = event.time
+    book.day = day
   }
   depth.push(book.current.apply(events.slice(start)))
   const trades = depth.flatMap((step) => step.trades)
@@ -147,6 +164,97 @@ function replay(book: { current: OrderEventBook; last: number | null }, events: 
   return {
     depth: { time: tail.at(-1)!.time, snapshot: lastSnapshot >= 0, bids: merge('bids'), asks: merge('asks') },
     trades,
+  }
+}
+
+type BookHandlers = {
+  /** 重建完：整本在 book.current 里；history 是开盘到现在的重放结果，queued 是重建期间到的实时事件。 */
+  built(book: Replay, history: OrderBookStep, queued: OrderBookStep): void
+  /** 重建好之后的实时一批。 */
+  step(step: OrderBookStep): void
+  status?: FeedStatusListener
+}
+
+/**
+ * 一条从交易日开盘重建、再跟着实时推进的盘口（#2637、#2638）。逐笔委托是有状态的增量，少一段就错到收盘，所以：
+ * - 起点按交易日：从 tradingDayOpen（最近一个已开盘交易日的开盘）重放到现在，休市时就是上一个完整交易日，不固定回看几小时。
+ * - 先订再拉：重建期间到的实时事件排着，历史回来按 seq 接上。
+ * - 历史没取到：清空排队、报不可用。
+ * 只有重建好、上游也连着时报 live；其余时候报 live=false 并说原因，不把残缺的盘口显示成已连接。
+ */
+function bookStream(
+  feed: OrderFeed,
+  symbol: string,
+  now: () => number,
+  day: TradingDayClock | null,
+  texts: OrderBookTexts,
+  handlers: BookHandlers,
+): () => void {
+  let phase: 'loading' | 'ready' | 'failed' = 'loading'
+  let reason: string | undefined = texts.loading
+  let backlog: OrderEvent[] = []
+  let upstream: { live: boolean; message?: string } | null = null
+  let loading: AbortController | null = null
+  const openOf = day ? dayOpener(day) : null
+  let book: Replay = { current: new OrderEventBook(), day: null }
+
+  const report = () => {
+    const live = phase === 'ready' && upstream?.live === true
+    handlers.status?.(live, phase === 'ready' ? upstream?.message : reason)
+  }
+  const build = (why: string) => {
+    loading?.abort()
+    backlog = []
+    if (!openOf) {
+      phase = 'failed'
+      reason = texts.noDay
+      report()
+      return
+    }
+    phase = 'loading'
+    reason = why
+    report()
+    const controller = new AbortController()
+    loading = controller
+    const at = now()
+    const open = openOf(at)
+    feed.getOrderEvents({ symbol, start: open, end: at, limit: Infinity, signal: controller.signal }).then(
+      (history) => {
+        if (controller.signal.aborted) return
+        book = { current: new OrderEventBook(), day: open }
+        const past = replay(book, history, openOf)
+        const queued = replay(book, backlog, openOf)
+        backlog = []
+        phase = 'ready'
+        reason = undefined
+        handlers.built(book, past, queued)
+        report()
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return
+        backlog = []
+        phase = 'failed'
+        reason = texts.failed.replace('{error}', error instanceof Error ? error.message : String(error))
+        report()
+      },
+    )
+  }
+
+  const stop = feed.subscribeOrderEvents(
+    { symbol },
+    (events) => {
+      if (phase === 'loading') backlog.push(...events)
+      else if (phase === 'ready' && openOf) handlers.step(replay(book, events, openOf))
+    },
+    (live, message) => {
+      upstream = { live, message }
+      report()
+    },
+  )
+  build(texts.loading)
+  return () => {
+    loading?.abort()
+    stop()
   }
 }
 
@@ -170,100 +278,72 @@ function snapshotOf(book: OrderEventBook, time: number, group: number | undefine
 }
 
 /**
- * 只有逐笔委托的数据源，换成热力图、盘口梯认的盘口与成交（#2637，「一份数据多处用」）：盘口从当天第一条委托起重建，
- * 先订再拉、按 seq 去重；成交来自委托事件里的成交，带成交前后的买一卖一。now 是这个数据源的时钟（回放时不是墙钟）。
+ * 只有逐笔委托的数据源，换成热力图、盘口梯认的盘口与成交（#2637，「一份数据多处用」）：盘口从交易日开盘起重建（见 bookStream），
+ * 成交来自委托事件里的成交，带成交前后的买一卖一。now 是这个数据源的时钟（回放时不是墙钟）；day 是品种的交易日起点，
+ * 不知道（null）就不重建，报不可用。
  */
-export function orderDerivedFeed(feed: OrderFeed, now: () => number): OrderDerivedFeed {
+export function orderDerivedFeed(
+  feed: OrderFeed,
+  now: () => number,
+  day: TradingDayClock | null,
+  texts: OrderBookTexts,
+): OrderDerivedFeed {
+  const opener = () => {
+    if (!day) throw new Error(texts.noDay)
+    return dayOpener(day)
+  }
   const load = (symbol: string, start: number, end: number, signal: AbortSignal) =>
     feed.getOrderEvents({ symbol, start, end, limit: Infinity, signal })
 
   return {
     subscribeDepth({ symbol }, onDepth, onStatus) {
-      const state = { current: new OrderEventBook(), last: null as number | null }
-      let backlog: OrderEvent[] | null = []
-      const abort = new AbortController()
-      const stop = feed.subscribeOrderEvents(
-        { symbol },
-        (events) => {
-          if (backlog) backlog.push(...events)
-          else {
-            const step = replay(state, events)
-            if (step.depth) onDepth(step.depth)
-          }
-        },
-        onStatus,
-      )
-      const at = now()
-      load(symbol, at - BOOK_LOOKBACK_MS, at, abort.signal).then(
-        (history) => {
-          if (abort.signal.aborted) return
-          replay(state, [...history, ...(backlog ?? [])])
-          backlog = null
-          onDepth(state.current.snapshot() ?? { time: at, snapshot: true, bids: [], asks: [] })
-        },
-        (error: unknown) => {
-          if (!abort.signal.aborted) onStatus?.(false, error instanceof Error ? error.message : String(error))
-        },
-      )
-      return () => {
-        abort.abort()
-        stop()
-      }
+      return bookStream(feed, symbol, now, day, texts, {
+        built: (book) => onDepth(book.current.snapshot() ?? { time: now(), snapshot: true, bids: [], asks: [] }),
+        step: (step) => step.depth && onDepth(step.depth),
+        status: onStatus,
+      })
     },
     subscribeTrades({ symbol }, onTrades, onStatus) {
-      // 成交前后的买一卖一要盘口：跟盘口一样从当天起重建，只往外推成交。
-      const state = { current: new OrderEventBook(), last: null as number | null }
-      let backlog: OrderEvent[] | null = []
-      const abort = new AbortController()
-      const stop = feed.subscribeOrderEvents(
-        { symbol },
-        (events) => {
-          if (backlog) backlog.push(...events)
-          else {
-            const { trades } = replay(state, events)
-            if (trades.length) onTrades(trades)
-          }
-        },
-        onStatus,
-      )
-      const at = now()
-      load(symbol, at - BOOK_LOOKBACK_MS, at, abort.signal).then(
-        (history) => {
-          if (abort.signal.aborted) return
-          replay(state, history)
-          const queued = backlog ?? []
-          backlog = null
-          const { trades } = replay(state, queued)
-          if (trades.length) onTrades(trades)
-        },
-        () => {},
-      )
-      return () => {
-        abort.abort()
-        stop()
+      // 成交前后的买一卖一要盘口：跟盘口一样从开盘起重建，只往外推成交。
+      let sent = -Infinity
+      const push = (trades: readonly Trade[]) => {
+        const fresh = trades.filter((trade) => trade.time >= sent)
+        if (fresh.length === 0) return
+        sent = fresh.at(-1)!.time
+        onTrades(fresh)
       }
+      return bookStream(feed, symbol, now, day, texts, {
+        built: (_book, _history, queued) => push(queued.trades),
+        step: (step) => push(step.trades),
+        status: onStatus,
+      })
     },
     async getTrades({ symbol, start, end, limit, signal }) {
+      const openOf = opener()
       const upper = Math.min(end ?? now(), now())
-      const from = start ?? upper - BOOK_LOOKBACK_MS
-      const events = await load(symbol, from - BOOK_LOOKBACK_MS, upper, signal)
-      const trades = replay({ current: new OrderEventBook(), last: null }, events).trades.filter(
+      const from = start ?? openOf(upper)
+      const events = await load(symbol, openOf(from), upper, signal)
+      const trades = replay({ current: new OrderEventBook(), day: null }, events, openOf).trades.filter(
         (trade) => trade.time >= from && trade.time <= upper,
       )
       return trades.length > limit ? trades.slice(trades.length - limit) : trades
     },
     async getDepthHistory({ symbol, start, end, step, group, depth = 50, signal }) {
       if (!(step > 0)) throw new Error(`采样间隔要大于 0：${step}`)
+      const openOf = opener()
       const upper = Math.min(end, now())
-      const events = await load(symbol, start - BOOK_LOOKBACK_MS, upper, signal)
-      const state = { current: new OrderEventBook(), last: null as number | null }
+      const events = await load(symbol, openOf(start), upper, signal)
+      const state: Replay = { current: new OrderEventBook(), day: openOf(start) }
       const out: DepthSnapshot[] = []
       let next = 0
       for (let time = start; time <= upper; time += step) {
         let to = next
         while (to < events.length && events[to].time <= time) to += 1
-        replay(state, events.slice(next, to))
+        replay(state, events.slice(next, to), openOf)
         next = to
+        // 采样点进了下一个交易日、新一天还没有事件：盘口是空的，不是前一天收盘的。
+        if (openOf(time) !== state.day) state.current = new OrderEventBook()
+        state.day = openOf(time)
         out.push(snapshotOf(state.current, time, group, depth))
       }
       return out
