@@ -68,6 +68,7 @@ export function createCnEventsComponents(env: AnalysisEnv): ReactComponentImplem
             focus={focus}
             focusDay={focus === null ? null : focusDay(anchor, focus)}
             reason={data.reason}
+            stale={data.stale}
             incomplete={typeof source?.incomplete === 'string' ? source.incomplete : null}
             onView={write?.('view')}
             onKinds={write?.('kinds')}

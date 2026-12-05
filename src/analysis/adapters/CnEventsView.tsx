@@ -5,6 +5,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
+import { StaleNote } from '../../ui/StaleNote'
 import { Segmented } from '../../ui/Segmented'
 import {
   categoryCounts,
@@ -16,7 +17,7 @@ import {
   type DayCell,
   type DayGroup,
 } from '../cn-events-model'
-import { cnAmountText } from '../format'
+import { cnAmountText, type Stale } from '../format'
 import { ReadoutCard } from './ReadoutCard'
 import '../../styles/cn-events.css'
 
@@ -34,6 +35,8 @@ export type CnEventsViewProps = {
   focus: 'today' | 'next' | null
   focusDay: string | null
   reason: string | Problem | null
+  /** 刷新失败、留着上一次的表（决策记录 0037）：停在什么时候、为什么，写在最上面。 */
+  stale: Stale | null
   /** 某一类没取到（数据集的 source.incomplete）：写在药丸下面，不让人以为那一类没有事件。 */
   incomplete: string | null
   onView?: (view: 'week' | 'list') => void
@@ -71,6 +74,8 @@ export function CnEventsView(props: CnEventsViewProps) {
         <ReasonText reason={props.reason} />
       </p>
     )
+  // 停更说明放在不完整提示前面：照「停在 14:32 · 原因」的统一写法（ui/StaleNote），不让人把没刷新成的日程当最新安排。
+  const staleNote = props.stale ? <StaleNote at={props.stale.at} reason={props.stale.reason} /> : null
   const notice = props.incomplete ? (
     <p className="kc-ev-notice" role="status">
       {t`有几类没取到，下面不全：${props.incomplete}`}
@@ -80,6 +85,7 @@ export function CnEventsView(props: CnEventsViewProps) {
     const groups = dayGroups(picked, anchor, props.watchlist, props.focusDay)
     return (
       <div className="kc-ev is-focus">
+        {staleNote}
         {pills}
         {notice}
         <EventList
@@ -92,6 +98,7 @@ export function CnEventsView(props: CnEventsViewProps) {
   }
   return (
     <div className="kc-ev">
+      {staleNote}
       <div className="kc-ev-stats">
         <ReadoutCard label={t`明日 ${short(readouts.nextDay)} 事件`} value={{ text: t`${readouts.next} 件` }} />
         <ReadoutCard

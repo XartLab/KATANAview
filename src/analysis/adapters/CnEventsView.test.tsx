@@ -14,7 +14,7 @@ beforeAll(() => activateLocale('zh-CN'))
 const css = readFileSync(new URL('../../styles/cn-events.css', import.meta.url), 'utf8')
 
 // 锚定 2026-12-08（周二）的模拟事件：明天 12-09 有新股申购与股权登记 2 件，没有解禁与停复牌。
-const render = async (kinds: string[]) => {
+const render = async (kinds: string[], stale: { at: number; reason: string } | null = null) => {
   const rows = eventsOf(
     (await querySimCnEvents({ now: () => Date.parse('2026-12-08T20:00:00+08:00') }, 'cn.events', {})).rows,
   )
@@ -29,6 +29,7 @@ const render = async (kinds: string[]) => {
         focus={null}
         focusDay={null}
         reason={null}
+        stale={stale as never}
         incomplete={null}
         onLink={() => {}}
       />
@@ -58,5 +59,14 @@ describe('A 股事件日历件', () => {
     )
     expect(colors).toEqual(CN_EVENT_CATEGORIES.map((category, index) => [index + 1, category]))
     expect(css).toMatch(/\.kc-ev-pills \.k-chip::before \{[^}]*background: var\(--ev-pill\)/)
+  })
+
+  it('刷新失败留着旧表时，最上面写「停在 几点 · 原因」，旧日程照画', async () => {
+    const html = await render([], { at: Date.parse('2026-12-08T14:32:00+08:00'), reason: '东方财富数据中心连不上' })
+    expect(html).toMatch(
+      /class="kc-stale-note"[^>]*><span class="kc-stale-note-text">停在 \d{2}:\d{2} · 东方财富数据中心连不上</,
+    )
+    expect(html).toContain('模拟新股')
+    expect(await render([])).not.toContain('kc-stale-note')
   })
 })
