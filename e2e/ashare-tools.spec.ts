@@ -574,3 +574,93 @@ test('ashare-tools-close-compare', async ({ page }) => {
     await expect(limitUp.locator('.kc-an-compare-delta')).toHaveClass(delta > 0 ? /is-better/ : /is-worse/)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
+
+// 板块盘中轮动（#2675，TSP L16、复盘吧 Z103）：车道拨到 2026-10-22（周四）13:45，模拟源给到这一分钟的板块快照。
+// 断言用户看得见的：20 条线与右端名字、切换后线变了、点榜单一行把板块写进联动组后它的线变成点名色并在榜单里标出来、缺快照的板块曲线断开、休市日写原因。
+test('ashare-tools-board-rotation', async ({ page }) => {
+  await open(page, 'cn-board-rotation', { width: 1100, height: 620, time: Date.parse('2026-10-22T13:45:00+08:00') })
+  const chart = page.locator('.kc-br-svg')
+  await expect(chart).toHaveAttribute('aria-label', '板块盘中净流入曲线，20 条')
+  await expect(page.locator('.kc-br-clock')).toHaveText('10-22 截至 13:45')
+  // 分钟数据画直线段（#2677 评审）：线是 polyline、一分钟一个点，不是带样条指令的 path。09:30–13:45 共 167 份快照
+  // （上午 09:30–11:30 是 121 点、下午 13:00–13:45 是 46 点），没断开的板块一条线正好 167 个点，没有插出来的点。
+  await expect(page.locator('.kc-br-svg path')).toHaveCount(0)
+  const counts = await page
+    .locator('.kc-br-line')
+    .evaluateAll((nodes) => nodes.map((node) => (node.getAttribute('points') ?? '').trim().split(/\s+/).length))
+  expect(Math.max(...counts)).toBe(121 + 46)
+  // 午休不占宽度：11:30 与 13:00 落在同一个横坐标，正好在 09:30 与 15:00 的正中。
+  const ticks = await page
+    .locator('.kc-br-xtick line')
+    .evaluateAll((nodes) => nodes.map((node) => Number(node.getAttribute('x1'))))
+  expect(Math.abs(ticks[2]! - (ticks[0]! + ticks[4]!) / 2)).toBeLessThan(0.5)
+  // 右端名字只给每组前 5，其余合成「+N 条」。
+  await expect(page.locator('.kc-br-label')).toHaveCount(10)
+  await expect(page.locator('.kc-br-more').filter({ hasText: /^\+5 条$/ })).toHaveCount(2)
+  // 右端名字带读数（亿 / 万），彼此不重叠：相邻两个的纵坐标至少隔一行。
+  const labels = page.locator('.kc-br-label text')
+  await expect(labels.first()).toContainText(/[+−-][\d,.]+(亿|万)/)
+  const ys = (await labels.evaluateAll((nodes) => nodes.map((node) => Number(node.getAttribute('y'))))).sort(
+    (a, b) => a - b,
+  )
+  for (let i = 1; i < ys.length; i += 1) expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(12.9)
+  // 按住拖动游标：按下钉在那一分钟，拖着走游标跟着走，松开留在最后的位置；松开后只是悬停不再挪它（#2677 Codex P2）。
+  const clock = page.locator('.kc-br-clock')
+  const box = (await chart.boundingBox())!
+  await page.mouse.move(box.x + 120, box.y + box.height / 2)
+  await page.mouse.down()
+  const pressed = (await clock.innerText()).trim()
+  await page.mouse.move(box.x + 260, box.y + box.height / 2, { steps: 5 })
+  await expect(clock).not.toHaveText(pressed)
+  const dragged = (await clock.innerText()).trim()
+  await page.mouse.up()
+  await page.mouse.move(box.x + 180, box.y + box.height / 3)
+  await expect(clock).toHaveText(dragged)
+  // 重放停下后同样能拖。
+  await page.getByRole('button', { name: '重放当天走势' }).click()
+  await page.mouse.move(box.x + 140, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 300, box.y + box.height / 2, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByRole('button', { name: '重放当天走势' })).toBeVisible()
+  const afterReplay = (await clock.innerText()).trim()
+  await page.mouse.move(box.x + 100, box.y + box.height / 3)
+  await expect(clock).toHaveText(afterReplay)
+  await chart.dblclick({ position: { x: 100, y: 40 } })
+  await page.mouse.move(box.x + 5, box.y + box.height + 40)
+  await expect(clock).toHaveText('10-22 截至 13:45')
+  // 只看流入：线只剩流入那一组。
+  await page.getByRole('button', { name: '流入', exact: true }).click()
+  await expect(chart).toHaveAttribute('aria-label', '板块盘中净流入曲线，10 条')
+  await page.getByRole('button', { name: '全部', exact: true }).click()
+  // 点榜单里一个不在线里的板块：写进联动组，它作为点名的线画出来（琥珀色），榜单那一行标出来。
+  const offRow = page
+    .locator('.kc-br-rank tbody tr')
+    .filter({ has: page.locator('i.is-off') })
+    .first()
+  const name = (await offRow.locator('.kc-br-rank-name').innerText()).trim()
+  await offRow.click()
+  await expect(chart).toHaveAttribute('aria-label', '板块盘中净流入曲线，21 条')
+  await expect(page.locator('.kc-br-rank tr.is-picked .kc-br-rank-name')).toHaveText(name)
+  await expect(page.locator('.kc-br-line.is-hot').first()).toHaveCSS('stroke-width', '2.25px')
+  // 概念里放了最坏情况：超长名字截短加省略号，10:40–11:05 缺快照的「鸿蒙」曲线断成两段。
+  await page.getByRole('button', { name: '概念', exact: true }).click()
+  await expect(labels.filter({ hasText: '超长名称模拟' }).first()).toContainText('…')
+  await expect(page.locator('.kc-br-line[data-name="鸿蒙"]')).toHaveCount(2)
+  // 涨跌幅曲线：纵轴是百分数。
+  await page.getByRole('button', { name: '涨跌幅', exact: true }).click()
+  await expect(chart).toHaveAttribute('aria-label', /板块盘中涨跌幅曲线/)
+  await expect(page.locator('.kc-br-grid text').first()).toHaveText(/%$/)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
+  await open(page, 'cn-board-rotation', {
+    width: 900,
+    height: 460,
+    time: Date.parse('2026-10-22T13:45:00+08:00'),
+    settings: { tool: 'cn-board-rotation', tradeDate: '2026-10-18' },
+  })
+  await expect(page.locator('.kc-br-empty')).toContainText('2026-10-18 不是交易日')
+  await expect(page.locator('.kc-br-line')).toHaveCount(0)
+})

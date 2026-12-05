@@ -54,6 +54,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   // 每日数据汇总与今昨对比（#2681）：只认 cn.dailyDigest 的列，同样不进候选。
   DailyDigest: ['table'],
   CloseCompare: ['table'],
+  // 板块盘中轮动（#2675）：三张表（曲线、切换走势、榜单）一起画，同上不进「换个画法」的候选；主表 lines 是长表的 series。
+  BoardRotation: ['series'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

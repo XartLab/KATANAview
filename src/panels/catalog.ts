@@ -903,6 +903,16 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-rotation.title', message: '板块盘中轮动' }),
+        'cn-board-rotation',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-rotation.reference',
+            message:
+              'KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、切换走势与盘中板块榜，可重放（照复盘吧盘中资金动向与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）',
+          }),
+      ),
     ],
   ),
   group(
