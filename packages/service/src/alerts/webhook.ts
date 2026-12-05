@@ -43,7 +43,16 @@ const CONDITION_LABELS: Record<string, string> = {
   down: '下跌',
   upPct: '上涨百分比',
   downPct: '下跌百分比',
+  chgGreater: '日涨跌幅高于',
+  chgLess: '日涨跌幅低于',
+  chgAbove: '日涨跌幅上穿',
+  chgBelow: '日涨跌幅下穿',
+  avgAbove: '价上穿分时均价',
+  avgBelow: '价下穿分时均价',
 }
+/** 日涨跌幅类的阈值是百分数，分时均价类没有阈值（#2719）。 */
+const CHANGE = new Set(['chgGreater', 'chgLess', 'chgAbove', 'chgBelow'])
+const AVERAGE = new Set(['avgAbove', 'avgBelow'])
 
 const DISCORD_MAX = 2000
 const TELEGRAM_MAX = 4096
@@ -51,8 +60,14 @@ const TELEGRAM_MAX = 4096
 /** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
 export function noticeText(notice: AlertNotice): string {
   const label = CONDITION_LABELS[notice.condition] ?? notice.condition
-  const level = notice.upper === null ? `${notice.price}` : `${notice.price} 到 ${notice.upper}`
-  return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`
+  const level = AVERAGE.has(notice.condition)
+    ? ''
+    : CHANGE.has(notice.condition)
+      ? ` ${notice.price}%`
+      : notice.upper === null
+        ? ` ${notice.price}`
+        : ` ${notice.price} 到 ${notice.upper}`
+  return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label}${level}），${new Date(notice.at).toISOString()}`
 }
 
 /** 预设的请求体（通用的一句话加附带的字段）。Telegram 没有 chatId 时抛错（保存目的地时就该被 checkDestination 拦下）。 */

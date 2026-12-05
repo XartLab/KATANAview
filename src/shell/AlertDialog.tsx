@@ -2,6 +2,7 @@
 import { openSourceIds } from '../connections/connection'
 import {
   MAX_ALERT_NOTE,
+  MIN_CHANGE_PCT,
   conditionKind,
   isPercent,
   type AlertCondition,
@@ -15,7 +16,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useState, type KeyboardEvent } from 'react'
 import { useDirectory, useLiveQuotes, useReplay } from '../connections/data-sources'
 import { liveSourceFor } from '../connections/sources'
-import { CONDITIONS, REPEATS, WINDOWS } from '../panels/kit/alerts'
+import { CONDITIONS, REPEATS, WINDOWS, formatChangePct } from '../panels/kit/alerts'
 import { textOf, textOptions } from '../i18n/text'
 import { formatDayMinute } from '../time/format'
 import { Button } from '../ui/Button'
@@ -28,6 +29,7 @@ import { VenueLogo } from '../ui/VenueLogo'
 import type { ConsoleController } from '../workspace/store'
 import {
   EXPIRIES,
+  changeFrom,
   chooseCondition,
   draftRule,
   effectiveDraft,
@@ -41,7 +43,7 @@ import { useDisplayZone } from '../time/use-display-zone'
 
 // 建 / 改价格告警（#40）。照 OpenMarket（图上右键任意价位：高于 / 低于、一次或重复、可设到期）与 TradingView 的建告警窗：
 // 品种、条件、价格、触发、到期、备注。条件照 TradingView 的价格与技术告警（#535）：选了通道类多一个上沿，
-// 选了上涨下跌是幅度与窗口。从图上右键、Alt+A、自选的行菜单、告警面板打开；改的时候带上告警的 id。
+// 选了上涨下跌是幅度与窗口；日涨跌幅类（#2719）是相对交易所昨收的涨跌幅阈值，分时均价类不用填数。从图上右键、Alt+A、自选的行菜单、告警面板打开；改的时候带上告警的 id。
 // 价格、条件没给定也没改过时跟着现价走（alert-form.ts）。改动走 controller.alertAction。
 
 export function AlertDialog({
@@ -83,6 +85,12 @@ export function AlertDialog({
     symbol && connected
       ? (live.get(symbol)?.last ?? (replay ? null : directory?.quotes.get(symbol)?.last) ?? null)
       : null
+  // 交易所口径的昨收（Quote24h.prevClose，数据源给才有）：日涨跌幅类拿它算现在的涨跌幅。
+  const prevClose =
+    symbol && connected
+      ? (live.get(symbol)?.prevClose ?? (replay ? null : directory?.quotes.get(symbol)?.prevClose) ?? null)
+      : null
+  const changeNow = changeFrom(last, prevClose)
   const instrument = symbol ? (directory?.byRef.get(symbol) ?? null) : null
   const precision = instrument?.precision ?? null
 
@@ -118,14 +126,17 @@ export function AlertDialog({
     if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) save()
   }
   // 价格填 0（或更小）只有红框读屏读不到：红框之外给一句话，输入框同时带 aria-invalid（NumberInput 的 invalid）。
-  const priceProblem = price > 0 ? null : t`价格要大于 0`
+  const priceProblem = kind !== 'level' || price > 0 ? null : t`价格要大于 0`
   const side = last === null ? null : price > last ? t`在现价上面` : price < last ? t`在现价下面` : t`等于现价`
   const event =
     condition === 'cross' ||
     condition === 'above' ||
     condition === 'below' ||
     condition === 'enter' ||
-    condition === 'exit'
+    condition === 'exit' ||
+    condition === 'chgAbove' ||
+    condition === 'chgBelow' ||
+    kind === 'average'
   const repeatHint =
     draft.repeat === 'once'
       ? t({ message: '触发一次就停', context: 'tooltip' })
@@ -183,7 +194,7 @@ export function AlertDialog({
             value={condition}
             options={textOptions(CONDITIONS)}
             width={200}
-            onValue={(value) => setDraft(chooseCondition(draft, value as AlertCondition, price, precision))}
+            onValue={(value) => setDraft(chooseCondition(draft, value as AlertCondition, price, precision, changeNow))}
           />
         </div>
         {kind === 'level' && (
@@ -264,6 +275,43 @@ export function AlertDialog({
                 width={104}
                 onValue={(value) => setDraft({ ...draft, window: Number(value) })}
               />
+            </span>
+          </div>
+        )}
+        {kind === 'change' && (
+          <div className="kc-alert-row">
+            <span className="kc-alert-label">
+              {t`涨跌幅`}
+              <small>
+                {changeNow === null
+                  ? t({ message: '相对交易所昨收；数据源没给昨收时判断不了', context: 'tooltip' })
+                  : t({ message: `相对交易所昨收，现在 ${formatChangePct(Number(changeNow.toFixed(2)))}` })}
+              </small>
+            </span>
+            <span className="kc-alert-move">
+              <NumberInput
+                label={t`涨跌幅（%）`}
+                value={draft.change ?? 0}
+                min={MIN_CHANGE_PCT + 0.01}
+                step={0.1}
+                width={96}
+                invalid={!((draft.change ?? 0) > MIN_CHANGE_PCT)}
+                onValue={(next) => setDraft({ ...draft, change: next })}
+              />
+              <span className="k-help">%</span>
+            </span>
+          </div>
+        )}
+        {kind === 'average' && (
+          <div className="kc-alert-row">
+            <span className="kc-alert-label">
+              {t`均价`}
+              <small>
+                {t({
+                  message: '当日分时均价：成交额 ÷ 成交量，按逐笔累计；数据源只推行情快照、没有逐笔时判断不了',
+                  context: 'tooltip',
+                })}
+              </small>
             </span>
           </div>
         )}

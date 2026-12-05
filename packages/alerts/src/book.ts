@@ -9,6 +9,7 @@ import {
   MAX_ALERT_NOTE,
   MAX_ALERTS,
   MAX_REF,
+  MIN_CHANGE_PCT,
   conditionKind,
   isPercent,
   isPrice,
@@ -39,6 +40,11 @@ import type {
 function checkRule(rule: Partial<AlertRule>): Message | null {
   if (!oneOf(ALERT_CONDITIONS, rule.condition))
     return /*i18n*/ { id: 'alerts.rule.unknownCondition', message: '条件不认识' }
+  if (conditionKind(rule.condition) === 'average') return null
+  if (conditionKind(rule.condition) === 'change')
+    return typeof rule.price === 'number' && Number.isFinite(rule.price) && rule.price > MIN_CHANGE_PCT
+      ? null
+      : /*i18n*/ { id: 'alerts.rule.badChange', message: '涨跌幅要是大于 -100 的数' }
   if (!isPrice(rule.price))
     return conditionKind(rule.condition) === 'move'
       ? /*i18n*/ { id: 'alerts.rule.moveBelowZero', message: '幅度要大于 0' }
@@ -58,12 +64,19 @@ function checkRule(rule: Partial<AlertRule>): Message | null {
         ? /*i18n*/ { id: 'alerts.rule.percentTooBig', message: '百分比要小于 100' }
         : null
     case 'level':
+    case 'change':
+    case 'average':
       return null
   }
 }
 
 const readRule = (entry: Partial<AlertRule>): AlertRule | null => {
-  const rule = { ...entry, upper: entry.upper ?? null, window: entry.window ?? null } as AlertRule
+  const rule = {
+    ...entry,
+    price: entry.price ?? 0,
+    upper: entry.upper ?? null,
+    window: entry.window ?? null,
+  } as AlertRule
   return checkRule(rule) === null ? ruleOf(rule) : null
 }
 
@@ -164,7 +177,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         return same(fail(/*i18n*/ { id: 'alerts.action.symbolRequired', message: '要有品种' }))
       const rule = {
         condition: action.condition,
-        price: action.price,
+        price: action.price ?? 0,
         upper: action.upper ?? null,
         window: action.window ?? null,
       }

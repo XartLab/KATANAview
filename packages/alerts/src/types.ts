@@ -5,6 +5,9 @@
  * 价位类：cross 穿越（哪个方向都算）、above 上穿、below 下穿（这三个是一下子的事）；greater 高于、less 低于（是一种状态）。
  * 通道类（price 是下沿、upper 是上沿）：enter 进入、exit 离开（一下子的事）；inside 在通道内、outside 在通道外（状态）。
  * 移动类（price 是幅度、window 是窗口）：up / down 在窗口内从最低涨了 / 从最高跌了这么多，upPct / downPct 按百分比（状态）。
+ * 日涨跌幅类（#2719，price 是相对交易所昨收的涨跌幅百分数，可以是负数）：chgGreater / chgLess 高于 / 低于（状态），
+ * chgAbove / chgBelow 上穿 / 下穿（一下子的事）。昨收由判定那一侧放进 Watch.prevClose，没有昨收不判。
+ * 分时均价类（#2719，price 不用，存 0）：avgAbove / avgBelow 价上穿 / 下穿当日分时均价（一下子的事），均价由逐笔的成交量算。
  */
 export type AlertCondition =
   | 'cross'
@@ -20,7 +23,13 @@ export type AlertCondition =
   | 'down'
   | 'upPct'
   | 'downPct'
-export type ConditionKind = 'level' | 'channel' | 'move'
+  | 'chgGreater'
+  | 'chgLess'
+  | 'chgAbove'
+  | 'chgBelow'
+  | 'avgAbove'
+  | 'avgBelow'
+export type ConditionKind = 'level' | 'channel' | 'move' | 'change' | 'average'
 /**
  * once：触发一次就停（已触发）；every：每次发生（状态类是每次由不成立变成成立）触发一次，一直生效；
  * minute：照 TradingView 的 Once per minute，发生或成立期间最多每分钟一次。
@@ -93,5 +102,5 @@ export type AlertResult = { ok: true; message?: Message; id?: string } | { ok: f
 
 export type AlertOutcome = { book: AlertBook; result: AlertResult }
 
-/** 一个价：成交（逐笔）或行情推送的那一刻。 */
-export type Tick = { time: number; price: number }
+/** 一个价：成交（逐笔）或行情推送的那一刻。size 是这笔的成交量（只有逐笔有），分时均价靠它算。 */
+export type Tick = { time: number; price: number; size?: number }

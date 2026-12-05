@@ -386,6 +386,14 @@ msgstr "Remove from chart"
 msgid "代码、拼音首字母或名称…"
 msgstr "Code, pinyin initials or name…"
 
+#: src/panels/kit/alerts.ts
+msgid "价上穿分时均价"
+msgstr "Crossing above intraday average"
+
+#: src/panels/kit/alerts.ts
+msgid "价下穿分时均价"
+msgstr "Crossing below intraday average"
+
 #. placeholder {0}: label(step)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
@@ -1437,6 +1445,22 @@ msgstr "Unknown instrument"
 #: src/panels/kit/SettingsContent.tsx
 msgid "无设置"
 msgstr "No settings"
+
+#: src/panels/kit/alerts.ts
+msgid "日涨跌幅上穿"
+msgstr "Daily change crossing up"
+
+#: src/panels/kit/alerts.ts
+msgid "日涨跌幅下穿"
+msgstr "Daily change crossing down"
+
+#: src/panels/kit/alerts.ts
+msgid "日涨跌幅低于"
+msgstr "Daily change less than"
+
+#: src/panels/kit/alerts.ts
+msgid "日涨跌幅高于"
+msgstr "Daily change greater than"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceWaterfall.tsx

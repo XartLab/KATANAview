@@ -14,6 +14,7 @@ import type { ShellDialog } from '../panels/kit/types'
 // 建 / 改告警窗（AlertDialog）的表单逻辑：草稿怎么填、条件怎么自动选、到期怎么换成时刻、价格的步进。
 // 价格、条件用户没动过时跟着现价走：打开窗口时现价可能还没到、或者是目录里拉来的旧价，实时价到了要跟上。
 // 通道类、移动类（#535）：换过去的那一刻按当时的现价填好上下沿或幅度，之后不再跟。
+// 日涨跌幅类（#2719）：换过去的那一刻按现在的涨跌幅（相对交易所昨收，取一位小数）填好阈值，不知道昨收时填 0；分时均价类不用填数。
 
 export type AlertTarget = Extract<ShellDialog, { type: 'alert' }>
 
@@ -30,7 +31,7 @@ const EXPIRY_MS: Record<string, number> = { '1h': HOUR, '1d': 24 * HOUR, '1w': 7
 
 /**
  * priceSet / conditionSet：是给定的或用户改过的；没有的话跟着现价走。expiry 'keep' 是改的时候不动原来的到期时间。
- * price 是价位或通道下沿；upper 是通道上沿，amount 是上涨下跌的幅度，没换到那一类之前是 null。
+ * price 是价位或通道下沿；upper 是通道上沿，amount 是上涨下跌的幅度，change 是日涨跌幅的阈值（百分数），没换到那一类之前是 null。
  */
 export type AlertDraft = {
   condition: AlertCondition
@@ -39,6 +40,7 @@ export type AlertDraft = {
   priceSet: boolean
   upper: number | null
   amount: number | null
+  change: number | null
   window: number
   repeat: AlertRepeat
   expiry: string
@@ -51,14 +53,16 @@ export const autoCondition = (price: number, last: number | null): AlertConditio
 
 export function initialDraft(target: AlertTarget, editing: PriceAlert | null): AlertDraft {
   if (editing) {
-    const move = conditionKind(editing.condition) === 'move'
+    const kind = conditionKind(editing.condition)
+    const levelLike = kind === 'level' || kind === 'channel'
     return {
       condition: editing.condition,
       conditionSet: true,
-      price: target.price ?? (move ? 0 : editing.price),
-      priceSet: !move || target.price !== undefined,
+      price: target.price ?? (levelLike ? editing.price : 0),
+      priceSet: levelLike || target.price !== undefined,
       upper: editing.upper,
-      amount: move ? editing.price : null,
+      amount: kind === 'move' ? editing.price : null,
+      change: kind === 'change' ? editing.price : null,
       window: editing.window ?? DEFAULT_WINDOW,
       repeat: editing.repeat,
       expiry: editing.expiresAt === null ? 'never' : 'keep',
@@ -72,12 +76,17 @@ export function initialDraft(target: AlertTarget, editing: PriceAlert | null): A
     priceSet: target.price !== undefined,
     upper: null,
     amount: null,
+    change: null,
     window: DEFAULT_WINDOW,
     repeat: 'once',
     expiry: 'never',
     note: '',
   }
 }
+
+/** 相对交易所昨收的涨跌幅（百分数）；不知道现价或昨收是 null。 */
+export const changeFrom = (last: number | null, prevClose: number | null | undefined) =>
+  last !== null && prevClose != null && prevClose > 0 ? ((last - prevClose) / prevClose) * 100 : null
 
 /** 按品种的价格精度取整（不知道精度时不动）。 */
 export const roundPrice = (value: number, precision: number | null) =>
@@ -111,15 +120,19 @@ export function priceStep(tick: number | null, price: number): number {
 /**
  * 换条件。换到通道类时（还没有上沿）按现在的价上下各 1% 填好下沿上沿；换到移动类时（还没有幅度、或百分比与否变了）
  * 百分比填 1，价差填现价的 1%（按精度取整，不知道现价时是 1）。price 是现在显示的价（跟着现价走的那个）。
+ * 换到日涨跌幅类时（还没有阈值）填现在的涨跌幅 changeNow（取一位小数），不知道时填 0。
  */
 export function chooseCondition(
   draft: AlertDraft,
   condition: AlertCondition,
   price: number,
   precision: number | null,
+  changeNow: number | null = null,
 ): AlertDraft {
   const next = { ...draft, condition, conditionSet: true }
   const kind = conditionKind(condition)
+  if (kind === 'change' && draft.change === null)
+    return { ...next, change: changeNow === null ? 0 : Math.round(changeNow * 10) / 10 }
   if (kind === 'channel' && draft.upper === null && price > 0)
     return {
       ...next,
@@ -136,7 +149,7 @@ export function chooseCondition(
   return next
 }
 
-/** 要存的条件：价位类用跟着现价的那个价与条件，通道类用下沿上沿，移动类用幅度与窗口。 */
+/** 要存的条件：价位类用跟着现价的那个价与条件，通道类用下沿上沿，移动类用幅度与窗口，日涨跌幅类用阈值，分时均价类不用数（存 0）。 */
 export function draftRule(draft: AlertDraft, last: number | null, precision: number | null): AlertRule {
   const { price, condition } = effectiveDraft(draft, last, precision)
   switch (conditionKind(condition)) {
@@ -146,5 +159,9 @@ export function draftRule(draft: AlertDraft, last: number | null, precision: num
       return { condition, price: draft.amount ?? 0, upper: null, window: draft.window }
     case 'level':
       return { condition, price, upper: null, window: null }
+    case 'change':
+      return { condition, price: draft.change ?? 0, upper: null, window: null }
+    case 'average':
+      return { condition, price: 0, upper: null, window: null }
   }
 }

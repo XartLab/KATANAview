@@ -23,6 +23,12 @@ export const CONDITIONS: readonly (readonly [AlertCondition, Text])[] = [
   ['down', msg`下跌`],
   ['upPct', msg`上涨 %`],
   ['downPct', msg`下跌 %`],
+  ['chgGreater', msg`日涨跌幅高于`],
+  ['chgLess', msg`日涨跌幅低于`],
+  ['chgAbove', msg`日涨跌幅上穿`],
+  ['chgBelow', msg`日涨跌幅下穿`],
+  ['avgAbove', msg`价上穿分时均价`],
+  ['avgBelow', msg`价下穿分时均价`],
 ]
 
 export const REPEATS: readonly (readonly [AlertRepeat, Text])[] = [
@@ -53,7 +59,13 @@ export const windowName = (window: number) => {
   return found ? textOf(found[1]) : t`${plural(window / MINUTE, { one: '# 分钟', other: '# 分钟' })}`
 }
 
-/** 「上穿 96,500」「进入通道 95,000–96,000」「上涨 2% / 1 小时」：价格怎么写由调用方给（知不知道品种精度）。 */
+/** 涨跌幅的写法：正数带「+」，「+3%」「-2.5%」「0%」。 */
+export const formatChangePct = (value: number) => `${value > 0 ? '+' : ''}${value}%`
+
+/**
+ * 「上穿 96,500」「进入通道 95,000–96,000」「上涨 2% / 1 小时」「日涨跌幅上穿 +3%」「价上穿分时均价」：
+ * 价格怎么写由调用方给（知不知道品种精度）。
+ */
 export function describeRule(rule: AlertRule, format: (value: number) => string): string {
   const name = conditionName(rule.condition)
   switch (conditionKind(rule.condition)) {
@@ -65,5 +77,9 @@ export function describeRule(rule: AlertRule, format: (value: number) => string)
     }
     case 'level':
       return `${name} ${format(rule.price)}`
+    case 'change':
+      return `${name} ${formatChangePct(rule.price)}`
+    case 'average':
+      return name
   }
 }

@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import type { PriceLine, PriceLineInput } from '@katanaview/chart'
 import { conditionKind, type AlertCondition, type PriceAlert } from '@katanaview/alerts'
 
-// 图上的告警线（#40，照 TradingView）：这个品种的告警各一条虚线，通道类上沿下沿各一条（#535），上涨下跌没有线（不是一个价位）；
+// 图上的告警线（#40，照 TradingView）：这个品种的告警各一条虚线，通道类上沿下沿各一条（#535），上涨下跌、日涨跌幅、分时均价没有线（不是一个固定价位，#2719）；
 // 价格轴上写「告警 ↑」这类，生效的能上下拖着改价，松手时交给 onMoved 存（走 alertAction 的 edit）。
 // 设置里关了「只画生效的」时不生效的也画，用淡的颜色、不能拖（照 TradingView 的 Only active alerts 关掉时）。
 // 这里只管跟告警对上：多的摘掉、少的加上、价格、标题、颜色变了的改。
@@ -42,7 +42,7 @@ export function syncAlertLines(
   const want = new Map<string, { alert: PriceAlert; edge: AlertEdge; price: number }>()
   for (const alert of alerts) {
     const kind = conditionKind(alert.condition)
-    if (kind === 'move') continue
+    if (kind !== 'level' && kind !== 'channel') continue
     want.set(alert.id, { alert, edge: 'price', price: alert.price })
     if (kind === 'channel') want.set(alertLineKey(alert.id, 'upper'), { alert, edge: 'upper', price: alert.upper! })
   }

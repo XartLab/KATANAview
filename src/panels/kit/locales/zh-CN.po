@@ -386,6 +386,14 @@ msgstr "从图上移除"
 msgid "代码、拼音首字母或名称…"
 msgstr "代码、拼音首字母或名称…"
 
+#: src/panels/kit/alerts.ts
+msgid "价上穿分时均价"
+msgstr "价上穿分时均价"
+
+#: src/panels/kit/alerts.ts
+msgid "价下穿分时均价"
+msgstr "价下穿分时均价"
+
 #. placeholder {0}: label(step)
 #: src/panels/kit/GroupingTool.tsx
 msgctxt "tooltip"
@@ -1437,6 +1445,22 @@ msgstr "无此品种"
 #: src/panels/kit/SettingsContent.tsx
 msgid "无设置"
 msgstr "无设置"
+
+#: src/panels/kit/alerts.ts
+msgid "日涨跌幅上穿"
+msgstr "日涨跌幅上穿"
+
+#: src/panels/kit/alerts.ts
+msgid "日涨跌幅下穿"
+msgstr "日涨跌幅下穿"
+
+#: src/panels/kit/alerts.ts
+msgid "日涨跌幅低于"
+msgstr "日涨跌幅低于"
+
+#: src/panels/kit/alerts.ts
+msgid "日涨跌幅高于"
+msgstr "日涨跌幅高于"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceWaterfall.tsx

@@ -213,21 +213,34 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       const latencyId = `source:${found.info.id}`
       try {
         const feed = found.source.feed
-        subscription.stop = feed?.subscribeTrades
-          ? feed.subscribeTrades({ symbol }, (trades) => {
-              // 行情到达延迟：本机时钟减成交时间（含两边时钟的差，只当量级看）。
-              const last = trades.at(-1)
-              if (last) monitor.latency(latencyId, Math.max(0, clock.now() - last.time))
-              take(
-                symbol,
-                subscription,
-                trades.map((trade) => ({ time: trade.time, price: trade.price })),
-              )
-            })
-          : (found.source.subscribeQuotes?.([symbol], (quotes) => {
+        // 逐笔带上成交量（分时均价类告警，#2719）；交易所昨收从行情推送里记进 watch（日涨跌幅类告警），有逐笔的品种另订一份行情只为昨收。
+        const notePrevClose = (quote: { prevClose?: number } | undefined) => {
+          if (quote?.prevClose !== undefined) subscription.watch.prevClose = quote.prevClose
+        }
+        if (feed?.subscribeTrades) {
+          const stopTrades = feed.subscribeTrades({ symbol }, (trades) => {
+            // 行情到达延迟：本机时钟减成交时间（含两边时钟的差，只当量级看）。
+            const last = trades.at(-1)
+            if (last) monitor.latency(latencyId, Math.max(0, clock.now() - last.time))
+            take(
+              symbol,
+              subscription,
+              trades.map((trade) => ({ time: trade.time, price: trade.price, size: trade.amount })),
+            )
+          })
+          const stopQuotes =
+            found.source.subscribeQuotes?.([symbol], (quotes) => notePrevClose(quotes.get(symbol))) ?? (() => {})
+          subscription.stop = () => {
+            stopTrades()
+            stopQuotes()
+          }
+        } else
+          subscription.stop =
+            found.source.subscribeQuotes?.([symbol], (quotes) => {
               const quote = quotes.get(symbol)
+              notePrevClose(quote)
               if (quote) take(symbol, subscription, [{ time: clock.now(), price: quote.last }])
-            }) ?? (() => {}))
+            }) ?? (() => {})
       } catch (error) {
         // 数据源认不得这个品种：不盯它，别的告警照常判断。
         log(`price alert: cannot watch ${symbol}`, error)

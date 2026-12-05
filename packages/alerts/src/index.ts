@@ -12,6 +12,7 @@ export {
   MAX_ALERT_LOG,
   MAX_ALERT_NOTE,
   MAX_ALERTS,
+  MIN_CHANGE_PCT,
   conditionKind,
   isPercent,
 } from './rules.ts'

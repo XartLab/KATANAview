@@ -169,4 +169,43 @@ describe('提醒的判定', () => {
     expect(controller.store.state.prefs.alerts.alerts[0].status).toBe('triggered')
     stop()
   })
+
+  it('分时均价类按逐笔的成交量算均价：第一次由下到上穿过均价的那一笔触发（#2719）', async () => {
+    const trades = await nextTrades()
+    // 参照：当天 Σ价 × 量 ÷ Σ量，价 ≥ 均价算上方，第一次由下方变上方的那一笔（20 秒都在同一个 UTC 日里）。
+    let pv = 0
+    let volume = 0
+    let side: boolean | null = null
+    let first: (typeof trades)[number] | undefined
+    for (const trade of trades) {
+      pv += trade.price * trade.amount
+      volume += trade.amount
+      const above = trade.price >= pv / volume
+      if (side === false && above && !first) first = trade
+      side = above
+    }
+    expect(first).toBeDefined()
+    const controller = withServiceConnections(createConsoleController(memory()))
+    controller.setConnection('service:sim', true)
+    const stop = startAlertMonitor(controller)
+    controller.alertAction({ type: 'create', symbol: SIM1, condition: 'avgAbove', price: 0 })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(controller.store.state.prefs.alerts.alerts[0]).toMatchObject({
+      status: 'triggered',
+      triggeredAt: first!.time,
+    })
+    stop()
+  })
+
+  it('日涨跌幅类拿行情里交易所口径的昨收算：A 股高于 -50% 马上触发，高于 +50% 不触发（#2719）', async () => {
+    const ASHARE = '605990.XSHG'
+    const controller = withServiceConnections(createConsoleController(memory()))
+    controller.setConnection('service:sim', true)
+    const stop = startAlertMonitor(controller)
+    controller.alertAction({ type: 'create', symbol: ASHARE, condition: 'chgGreater', price: -50 })
+    controller.alertAction({ type: 'create', symbol: ASHARE, condition: 'chgGreater', price: 50 })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(controller.store.state.prefs.alerts.alerts.map((alert) => alert.status)).toEqual(['triggered', 'active'])
+    stop()
+  })
 })

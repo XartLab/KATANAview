@@ -7865,6 +7865,10 @@ msgstr "场所里没有这张订单"
 msgid "execution.ended.venueLostOrder"
 msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
 
+#: src/shell/AlertDialog.tsx
+msgid "均价"
+msgstr "均价"
+
 #: src/analysis/tools.ts
 msgid "均值"
 msgstr "均值"
@@ -9690,6 +9694,11 @@ msgstr "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 #: src/analysis/ashare-tools.ts
 msgid "当日"
 msgstr "当日"
+
+#: src/shell/AlertDialog.tsx
+msgctxt "tooltip"
+msgid "当日分时均价：成交额 ÷ 成交量，按逐笔累计；数据源只推行情快照、没有逐笔时判断不了"
+msgstr "当日分时均价：成交额 ÷ 成交量，按逐笔累计；数据源只推行情快照、没有逐笔时判断不了"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -13664,12 +13673,22 @@ msgstr "涨跌家数"
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/dataset-names.ts
+#: src/shell/AlertDialog.tsx
 msgid "涨跌幅"
 msgstr "涨跌幅"
+
+#: src/shell/AlertDialog.tsx
+msgid "涨跌幅（%）"
+msgstr "涨跌幅（%）"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
 msgstr "涨跌幅分布（家数）"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.badChange"
+msgstr "涨跌幅要是大于 -100 的数"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -14280,6 +14299,16 @@ msgstr "直连"
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "相同百分比坐标轴"
+
+#. placeholder {0}: formatChangePct(Number(changeNow.toFixed(2)))
+#: src/shell/AlertDialog.tsx
+msgid "相对交易所昨收，现在 {0}"
+msgstr "相对交易所昨收，现在 {0}"
+
+#: src/shell/AlertDialog.tsx
+msgctxt "tooltip"
+msgid "相对交易所昨收；数据源没给昨收时判断不了"
+msgstr "相对交易所昨收；数据源没给昨收时判断不了"
 
 #: src/analysis/ashare-tools.ts
 msgid "看哪一类"

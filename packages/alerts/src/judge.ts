@@ -28,15 +28,74 @@ function pushTrail(trail: Trail, tick: Tick) {
   }
 }
 
-/** 判定一个品种时一路带着的：上一个价、窗口内的最值、各告警上一次看时成立不成立（状态类「每次」要看由不成立变成立）。 */
-export type Watch = { last: number | null; trail: Trail; held: Map<string, boolean> }
-export const createWatch = (): Watch => ({ last: null, trail: createTrail(), held: new Map() })
+/**
+ * 分时均价（#2719）：每个 UTC 日清零的 Σ(成交价 × 成交量) ÷ Σ成交量，只有带量的逐笔才算得出（行情推送没有每笔的量，算不出就不判）。
+ * A 股一个交易日在同一个 UTC 日内，跟图表包分时均价线的切法一样。side 是上一笔在均价上方（≥）还是下方，当天第一笔之前为 null。
+ */
+type Average = { day: number; pv: number; volume: number; side: boolean | null }
+const DAY = 86_400_000
+
+/**
+ * 判定一个品种时一路带着的：上一个价、窗口内的最值、各告警上一次看时成立不成立（状态类「每次」要看由不成立变成立）。
+ * prevClose 是交易所口径的昨收（#2719，日涨跌幅类用），由判定那一侧从行情里放进来；没有就是 null，日涨跌幅类不判。
+ */
+export type Watch = {
+  last: number | null
+  trail: Trail
+  held: Map<string, boolean>
+  prevClose: number | null
+  average: Average
+}
+export const createWatch = (): Watch => ({
+  last: null,
+  trail: createTrail(),
+  held: new Map(),
+  prevClose: null,
+  average: { day: Number.NaN, pv: 0, volume: 0, side: null },
+})
+
+/** 把这一笔算进分时均价，返回价相对均价的穿越：'up' 由下方到上方，'down' 由上方到下方，其余 null。当天第一笔、没有量的不算穿越。 */
+function stepAverage(average: Average, tick: Tick): 'up' | 'down' | null {
+  const day = Math.floor(tick.time / DAY)
+  if (day !== average.day) Object.assign(average, { day, pv: 0, volume: 0, side: null })
+  if (!(tick.size !== undefined && tick.size > 0)) return null
+  average.pv += tick.price * tick.size
+  average.volume += tick.size
+  const above = tick.price >= average.pv / average.volume
+  const before = average.side
+  average.side = above
+  if (before === null || before === above) return null
+  return above ? 'up' : 'down'
+}
+
+const changePct = (price: number, prevClose: number) => ((price - prevClose) / prevClose) * 100
 
 const inside = (rule: AlertRule, price: number) => price >= rule.price && price <= rule.upper!
 
-/** 一下子的事：从 before 到 after 有没有发生。 */
-function happened(rule: AlertRule, before: number, after: number): boolean {
+/** 一下子的事：从 before 到 after 有没有发生。flip 是这一笔相对分时均价的穿越，prevClose 是昨收。 */
+function happened(
+  rule: AlertRule,
+  before: number,
+  after: number,
+  flip: 'up' | 'down' | null,
+  prevClose: number | null,
+): boolean {
   switch (rule.condition) {
+    case 'chgAbove':
+    case 'chgBelow':
+      return (
+        prevClose !== null &&
+        crossed(
+          rule.condition === 'chgAbove' ? 'above' : 'below',
+          rule.price,
+          changePct(before, prevClose),
+          changePct(after, prevClose),
+        )
+      )
+    case 'avgAbove':
+      return flip === 'up'
+    case 'avgBelow':
+      return flip === 'down'
     case 'cross':
       return crossed('above', rule.price, before, after) || crossed('below', rule.price, before, after)
     case 'above':
@@ -52,8 +111,12 @@ function happened(rule: AlertRule, before: number, after: number): boolean {
 }
 
 /** 状态：在 price 这一刻成不成立。移动类比的是窗口内的最低（涨）或最高（跌），含这一笔。 */
-function holds(rule: AlertRule, price: number, trail: Trail): boolean {
+function holds(rule: AlertRule, price: number, trail: Trail, prevClose: number | null): boolean {
   switch (rule.condition) {
+    case 'chgGreater':
+      return prevClose !== null && changePct(price, prevClose) > rule.price
+    case 'chgLess':
+      return prevClose !== null && changePct(price, prevClose) < rule.price
     case 'greater':
       return price > rule.price
     case 'less':
@@ -95,8 +158,10 @@ export function findTriggers(
   // 成立与否按「告警 + 生效时刻」记：改过、恢复过的重新算，生效那一刻已经成立的照样触发。
   const key = (alert: PriceAlert) => `${alert.id}@${alert.armedAt}`
   for (const held of watch.held.keys()) if (!mine.some((alert) => key(alert) === held)) watch.held.delete(held)
+  const prevClose = watch.prevClose !== null && watch.prevClose > 0 ? watch.prevClose : null
   for (const tick of ticks) {
     pushTrail(watch.trail, tick)
+    const flip = stepAverage(watch.average, tick)
     for (const alert of mine) {
       if (tick.time < alert.armedAt || out.some((hit) => hit.id === alert.id)) continue
       if (alert.expiresAt !== null && tick.time >= alert.expiresAt) continue
@@ -104,9 +169,12 @@ export function findTriggers(
         alert.triggeredAt === null || alert.triggeredAt < alert.armedAt || tick.time - alert.triggeredAt >= MINUTE
       let fire: boolean
       if (EVENTS.has(alert.condition)) {
-        fire = watch.last !== null && happened(alert, watch.last, tick.price) && (alert.repeat !== 'minute' || cooled)
+        fire =
+          watch.last !== null &&
+          happened(alert, watch.last, tick.price, flip, prevClose) &&
+          (alert.repeat !== 'minute' || cooled)
       } else {
-        const now = holds(alert, tick.price, watch.trail)
+        const now = holds(alert, tick.price, watch.trail, prevClose)
         const before = watch.held.get(key(alert)) ?? false
         watch.held.set(key(alert), now)
         fire = now && (alert.repeat === 'every' ? !before : alert.repeat === 'minute' ? cooled : true)

@@ -7865,6 +7865,10 @@ msgstr "The venue does not have this order"
 msgid "execution.ended.venueLostOrder"
 msgstr "The venue does not have this order (left over from the previous page); cancel it"
 
+#: src/shell/AlertDialog.tsx
+msgid "均价"
+msgstr "Avg price"
+
 #: src/analysis/tools.ts
 msgid "均值"
 msgstr "Mean"
@@ -9690,6 +9694,11 @@ msgstr "Today's dragon-tiger board ranked by net buy amount. Click a stock to se
 #: src/analysis/ashare-tools.ts
 msgid "当日"
 msgstr "Day 0"
+
+#: src/shell/AlertDialog.tsx
+msgctxt "tooltip"
+msgid "当日分时均价：成交额 ÷ 成交量，按逐笔累计；数据源只推行情快照、没有逐笔时判断不了"
+msgstr "Today's intraday average price: turnover ÷ volume, accumulated trade by trade. Can't be checked when the source only sends quote snapshots without trades"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -13664,12 +13673,22 @@ msgstr "Market breadth"
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/dataset-names.ts
+#: src/shell/AlertDialog.tsx
 msgid "涨跌幅"
 msgstr "Change"
+
+#: src/shell/AlertDialog.tsx
+msgid "涨跌幅（%）"
+msgstr "Change (%)"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
 msgstr "Change distribution (stocks)"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.badChange"
+msgstr "The change must be a number greater than -100"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -14280,6 +14299,16 @@ msgstr "Direct"
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "Same percent axis"
+
+#. placeholder {0}: formatChangePct(Number(changeNow.toFixed(2)))
+#: src/shell/AlertDialog.tsx
+msgid "相对交易所昨收，现在 {0}"
+msgstr "From the exchange's previous close, now {0}"
+
+#: src/shell/AlertDialog.tsx
+msgctxt "tooltip"
+msgid "相对交易所昨收；数据源没给昨收时判断不了"
+msgstr "From the exchange's previous close; can't be checked when the source gives no previous close"
 
 #: src/analysis/ashare-tools.ts
 msgid "看哪一类"

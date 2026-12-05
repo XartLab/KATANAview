@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { PriceAlert } from '@katanaview/alerts'
 import {
   autoCondition,
+  changeFrom,
   chooseCondition,
   draftRule,
   effectiveDraft,
@@ -64,6 +65,7 @@ describe('建提醒窗的表单', () => {
       priceSet: true,
       upper: null,
       amount: null,
+      change: null,
       window: 3_600_000,
       repeat: 'every',
       expiry: 'keep',
@@ -110,5 +112,28 @@ describe('建提醒窗的表单', () => {
   it('改上涨下跌的提醒：幅度是提醒的价，价位不跟着它', () => {
     const draft = initialDraft({ type: 'alert', id: 'a' }, { ...alert, condition: 'down', price: 3, window: 60_000 })
     expect(draft).toMatchObject({ amount: 3, price: 0, priceSet: false, window: 60_000 })
+  })
+
+  it('换到日涨跌幅：按现在的涨跌幅（一位小数）填阈值，不知道昨收填 0；分时均价类存 0（#2719）', () => {
+    const draft = initialDraft({ type: 'alert', symbol: 'X.SIM' }, null)
+    // 现价 10.37、昨收 10：涨跌幅 (10.37 − 10) ÷ 10 × 100 = 3.7%
+    expect(changeFrom(10.37, 10)).toBeCloseTo(3.7, 10)
+    expect(changeFrom(10.37, undefined)).toBeNull()
+    const change = chooseCondition(draft, 'chgAbove', 10.37, 2, changeFrom(10.37, 10))
+    expect(draftRule(change, 10.37, 2)).toEqual({ condition: 'chgAbove', price: 3.7, upper: null, window: null })
+    expect(chooseCondition(draft, 'chgLess', 10.37, 2, null).change).toBe(0)
+    // 已经有阈值了就不再填。
+    expect(chooseCondition({ ...change, change: -2 }, 'chgBelow', 10.37, 2, 3.7).change).toBe(-2)
+    expect(draftRule(chooseCondition(draft, 'avgAbove', 10.37, 2), 10.37, 2)).toEqual({
+      condition: 'avgAbove',
+      price: 0,
+      upper: null,
+      window: null,
+    })
+  })
+
+  it('改日涨跌幅的提醒：阈值是提醒的价，价位不跟着它', () => {
+    const draft = initialDraft({ type: 'alert', id: 'a' }, { ...alert, condition: 'chgBelow', price: -3 })
+    expect(draft).toMatchObject({ change: -3, price: 0, priceSet: false })
   })
 })
