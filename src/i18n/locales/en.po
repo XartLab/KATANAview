@@ -204,6 +204,12 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 
+#. placeholder {0}: countText(shown.length)
+#. placeholder {1}: countText(data.rows.length)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} / {1} 只"
+msgstr "{0} / {1} stocks"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -214,6 +220,11 @@ msgstr "{0} no longer provides the tool {1}"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
+
+#. placeholder {0}: countText(rows.length)
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "{0} 只 · 点表头排序"
+msgstr "{0} stocks · click a header to sort"
 
 #. placeholder {0}: slot('name')
 #. placeholder {1}: slot('tier')
@@ -246,6 +257,11 @@ msgstr "{0} is the id of a built-in source and cannot be used"
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} not connected"
+
+#. placeholder {0}: Math.min(feedRows.length, FEED_LIMIT)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} 条"
+msgstr "{0} events"
 
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
@@ -2094,6 +2110,12 @@ msgstr "4 rows"
 msgid "5 分钟"
 msgstr "5 minutes"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "5 分钟涨速"
+msgstr "5-minute change"
+
 #: src/shell/layout-preset-names.ts
 msgid "5 列"
 msgstr "5 columns"
@@ -2140,6 +2162,14 @@ msgstr "60-day low"
 
 #: src/analysis/ashare-tools.ts
 msgid "60 日新高"
+msgstr "60-day high"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "60日新低"
+msgstr "60-day low"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "60日新高"
 msgstr "60-day high"
 
 #: src/shell/layout-preset-names.ts
@@ -3966,7 +3996,7 @@ msgstr "Context"
 msgid "上个月"
 msgstr "Previous month"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "上交所"
 msgstr "Shanghai"
 
@@ -4640,7 +4670,7 @@ msgid "service.trading.store.unreadable"
 msgstr "The trading store cannot be read: {detail}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/connections/connection-view.ts
 #: src/shell/SymbolSearch.tsx
 #: src/time/zone.ts
@@ -4860,10 +4890,6 @@ msgstr "Still loading"
 msgid "仍在加载 · {source}"
 msgstr "Still loading · {source}"
 
-#: src/analysis/ashare-tools.ts
-msgid "从低到高"
-msgstr "Low to high"
-
 #. placeholder {0}: row.instrument.ref
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -4890,10 +4916,6 @@ msgstr "New from template"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "New from template…"
-
-#: src/analysis/ashare-tools.ts
-msgid "从高到低"
-msgstr "High to low"
 
 #: src/shell/AccountSummary.tsx
 msgid "仓位"
@@ -5246,6 +5268,14 @@ msgstr "The vault is unavailable (no master key), so the key cannot be saved."
 msgid "service.qmt.vaultUnavailable"
 msgstr "The vault is unavailable; nothing was saved"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "信号"
+msgstr "Signals"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "信号聚合"
+msgstr "Signals"
+
 #: src/logging/log.ts
 msgid "信息"
 msgstr "Info"
@@ -5409,8 +5439,16 @@ msgid "全屏"
 msgstr "Full screen"
 
 #: src/analysis/ashare-tools.ts
-msgid "全市场快照按选的列排，只列前 50 行；排序列没有数的票不列。行业、地域这一版快照里没有。"
-msgstr "The whole-market snapshot sorted by the chosen column, top 50 rows only; stocks with no value in the sort column are left out. This snapshot has no industry or region."
+msgid "全市场快照约一分钟一张（腾讯公开行情，不是官方 API），全部列出。行业、地域这个源不给，暂时没有。"
+msgstr "A whole-market snapshot about once a minute (Tencent public quotes, not an official API), every stock listed. Industry and region are not provided by this source yet."
+
+#: src/analysis/ashare-tools.ts
+msgid "全市场按 5 分钟涨幅从高到低：此刻价比 5 分钟前的快照价，表头写样本时长，点一行联动"
+msgstr "The whole market by five-minute gain, highest first: the price now against the snapshot five minutes ago; the header shows the sample length; click a row to link it"
+
+#: src/analysis/ashare-tools.ts
+msgid "全市场按 5 分钟跌幅从大到小：此刻价比 5 分钟前的快照价，表头写样本时长，点一行联动"
+msgstr "The whole market by five-minute drop, largest first: the price now against the snapshot five minutes ago; the header shows the sample length; click a row to link it"
 
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
@@ -5437,8 +5475,8 @@ msgid "全市场日线现在有了，但只存最近 260 个交易日（约一�
 msgstr "All-market daily bars now exist, but only the latest 260 trading days (about a year) are kept, so there is nothing to archive by year; how far back “historical” goes and where the themes for archiving by theme come from are not decided yet (TBD)."
 
 #: src/analysis/ashare-tools.ts
-msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
-msgstr "One table of whole-market quotes: sort by change, turnover, turnover rate, volume ratio or market cap, optionally one exchange; click a row to link"
+msgid "全市场行情全表：五千多只全部列出，点表头按任一列排，可只看一个交易所；点一行联动"
+msgstr "Every A-share stock in one table: sort by any column header, narrow to one exchange; click a row to link it"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "全球"
@@ -5477,7 +5515,6 @@ msgstr "Select all"
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
-#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/shell/AgentRow.tsx
 #: src/shell/TranslationsSettingsPage.tsx
@@ -5745,6 +5782,10 @@ msgstr "When a new one arrives, the oldest hides first; the trigger log keeps ev
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "Run the KATANA program once more. It opens a new sign-in link (also printed in the terminal); open the app again with that link."
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "最低"
+msgstr "Low"
+
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
 msgstr "Last seal"
@@ -5839,7 +5880,10 @@ msgstr "Top themes"
 msgid "panel.analysis-tool.cn-theme-pool.title"
 msgstr "Top themes"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -5869,10 +5913,6 @@ msgstr "Recent"
 msgid "最近 {n} 次"
 msgstr "Last {n}"
 
-#: src/analysis/ashare-tools.ts
-msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
-msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block trades), newest first, filterable by kind"
-
 #. placeholder {0}: formatDateTime(row.lastUsedAt)
 #: src/shell/McpTokens.tsx
 msgid "最近使用 {0}"
@@ -5890,6 +5930,10 @@ msgstr "Last close"
 msgctxt "headline"
 msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "Latest bar {ret}, higher than {pctile}% of the last {n} bars"
+
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "最高"
+msgstr "High"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -6483,8 +6527,8 @@ msgstr "BJ"
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
 msgstr "BSE"
@@ -6941,10 +6985,6 @@ msgid "只列公告标题里写着异常波动、问询函、关注函、监管�
 msgstr "Only announcements whose title mentions an unusual price move, an inquiry letter, an attention letter, regulatory action, a trading halt, a resumption, or a shareholder increase or reduction are listed, each under one type; the rest are in Announcements and shareholding changes. The types come from common wording in titles, not from the upstream classification, so some will be missed or misfiled. With no trading day chosen, it covers announcements since the last close (15:00), picking from the latest 90 only. Data comes from the public CNINFO web interface."
 
 #: src/analysis/ashare-tools.ts
-msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Only the latest 200 entries, refetched about every 30 seconds. The upstream only has the latest session, no earlier days. Securities outside the instrument directory, such as B-shares, are not listed. The number on the right is the change at that moment. Data comes from Eastmoney public web endpoints, not an official API."
-
-#: src/analysis/ashare-tools.ts
 msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "Only the 200 best-performing sectors. A sector change is the change of the Eastmoney sector index; the upstream gives only the name of the leader, not its code, so clicking a row switches the link group's sector, not the symbol. Today only. Data comes from Eastmoney public web endpoints, not an official API."
 
@@ -7262,8 +7302,11 @@ msgstr "Rank ↕ {rankWindow}′"
 msgid "名次升降"
 msgstr "Rank change"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -7369,6 +7412,11 @@ msgstr "Interval"
 #: src/analysis/tools.ts
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
+
+#. placeholder {0}: countText(data.rows.length)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "命中 {0} 只"
+msgstr "{0} stocks hit"
 
 #: src/analysis/tools.ts
 msgid "命中天数"
@@ -8104,7 +8152,7 @@ msgstr "Multi-intraday"
 msgid "多股同屏"
 msgstr "Side by side"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "大单"
 msgstr "Block trades"
 
@@ -9748,6 +9796,10 @@ msgstr "snapshot"
 msgid "service.binance.book.snapshotOld"
 msgstr "Snapshot {snapshot} is older than the first buffered event U={first}"
 
+#: src/analysis/ashare-tools.ts
+msgid "快照约一分钟一张，逐只判：涨跌停价按板块与 ST 规则、新股前几日不设；新高新低比今天以前 59 个交易日的复权收盘；放量是量比 ≥ 2；停牌不判。口径照 tick-stock-panel。时间流是东方财富盘口异动，只有最近一个交易日。都不是官方 API。"
+msgstr "Judged on a whole-market snapshot about once a minute: limit prices follow board and ST rules, none for new listings in their first days; highs and lows compare with the adjusted closes of the previous 59 trading days; a volume surge is a volume ratio of 2 or more; suspended stocks are skipped. Rules follow tick-stock-panel. The event stream is Eastmoney order-book moves for the latest trading day only. Neither is an official API."
+
 #: src/shell/MainMenu.tsx
 msgid "快速上手"
 msgstr "Quick start"
@@ -9770,6 +9822,7 @@ msgstr "How to create an API key on OKX"
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "Gross notional exposure"
 
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "总市值"
@@ -9910,7 +9963,7 @@ msgstr "Trade ID"
 msgid "ledger.trade.accountMissing"
 msgstr "The account of the trade does not exist"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "成交量"
 msgstr "Volume"
 
@@ -9919,6 +9972,9 @@ msgstr "Volume"
 msgid "panel.volumeStats.title"
 msgstr "Volume Stats"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
@@ -10223,9 +10279,13 @@ msgstr "Cannot split a new pane"
 msgid "拆分与合并"
 msgstr "Split and merge"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "拉升与新高"
 msgstr "Spikes and new highs"
+
+#: src/analysis/ashare-tools.ts
+msgid "拉升异动"
+msgstr "Rocket moves"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "拒绝"
@@ -10337,6 +10397,10 @@ msgstr "Chosen automatically from which side of the last price the level is on"
 msgid "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
 msgstr "Drag a panel title or tab onto another pane: drop it in the middle to stack it as a tab, or on an edge to split off a new pane. Esc cancels."
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "按信号筛"
+msgstr "Filter by signal"
+
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "按偏移排"
 msgstr "By offset"
@@ -10414,6 +10478,9 @@ msgstr "Use another id"
 msgid "换品种为 {symbol}"
 msgstr "Change instrument to {symbol}"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "换手"
@@ -10444,7 +10511,6 @@ msgstr "Authorization token"
 msgid "排名"
 msgstr ""
 
-#: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "排序"
 msgstr "Sort"
@@ -10881,6 +10947,10 @@ msgstr "Relaxation applied"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cooling"
 msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanwhile, and you confirm once more when the time is up for it to take effect"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "放量"
+msgstr "Volume surge"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
@@ -11323,6 +11393,10 @@ msgstr "Time \"{textValue}\" occurs twice in {zone} (DST ends); use a fixed offs
 #: src/ledger/csv.ts
 msgid "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
 msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed offset (e.g. +08:00)"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "时间流"
+msgstr "Event stream"
 
 #: src/analysis/view-switch.ts
 msgid "时间线"
@@ -12169,6 +12243,11 @@ msgstr "A tag needs a name (1 to 64 characters)"
 msgid "service.okx.depthChecksum"
 msgstr "checksum mismatch"
 
+#. placeholder {0}: board.pending
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "样本 {0} 分钟：本机服务攒满 5 分钟的快照才有涨速（它开着、有面板在看时约一分钟存一份）"
+msgstr "{0}-minute sample: speed appears once the local service has five minutes of snapshots (it keeps one about every minute while it runs and a panel is watching)"
+
 #: src/analysis/tools.ts
 msgid "样本天数"
 msgstr "Days counted"
@@ -12464,10 +12543,6 @@ msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
 msgid "模板要有 name 和 layout"
 msgstr "A template needs a name and a layout"
 
-#: src/analysis/ashare-tools.ts
-msgid "次序"
-msgstr "Order"
-
 #: src/analysis/history-tools.ts
 msgid "次日封板率"
 msgstr "Next-day seal rate"
@@ -12667,12 +12742,20 @@ msgid "正式"
 msgstr "Release"
 
 #: src/analysis/ashare-tools.ts
+msgid "此刻全市场的涨停、炸板、翘板、跌停、60 日新高新低、放量，一只票一行按优先级排，芯片多选筛；可切到盘口异动时间流"
+msgstr "Limit-up, broken limit-up, limit-down rebound, limit-down, 60-day highs and lows and volume surges across the market right now, one row per stock by signal priority, filter with chips; switch to the order-book event stream"
+
+#: src/analysis/ashare-tools.ts
 msgid "此刻没有开板后回封的"
 msgstr "Nothing has resealed after opening yet"
 
 #: src/analysis/ashare-tools.ts
 msgid "此刻没有炸板"
 msgstr "No broken limit-ups right now"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "此刻没有票命中七种信号（盘前与停牌的票不判）"
+msgstr "No stock hits any of the seven signals right now (nothing is judged before the open or while suspended)"
 
 #: src/router.tsx
 msgid "此链接指向的工作区不在本机存档中。"
@@ -13415,7 +13498,7 @@ msgstr "CSI 300"
 msgid "沪深 300（IF）"
 msgstr "CSI 300 (IF)"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "沪深京"
 msgstr "All"
 
@@ -13469,6 +13552,7 @@ msgstr "Outflow"
 msgid "panel.liquidityStats.title"
 msgstr "Liquidity Stats"
 
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
@@ -13522,6 +13606,7 @@ msgstr "Stocks"
 msgid "涨 · 平 · 跌"
 msgstr "Up · Flat · Down"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -13632,9 +13717,9 @@ msgstr "Change"
 msgid "涨跌与成交额"
 msgstr "Change and turnover"
 
-#: src/analysis/ashare-tools.ts
-msgid "涨跌停（封板、开板）"
-msgstr "Limit moves (seals, opens)"
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "涨跌停"
+msgstr "Limit up/down"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布"
@@ -13659,7 +13744,10 @@ msgid "涨跌家数"
 msgstr "Market breadth"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -13686,6 +13774,21 @@ msgstr "Fast risers"
 msgid "涨速"
 msgstr "Fast risers"
 
+#. placeholder {0}: span.min
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "涨速 · {0} 分钟"
+msgstr "Speed · {0} min"
+
+#. placeholder {0}: span.min
+#. placeholder {1}: span.max
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "涨速 · {0}–{1} 分钟"
+msgstr "Speed · {0}–{1} min"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨速 = 此刻价 ÷ 不晚于 5 分钟前的最近一次快照价 − 1。快照由本机服务约一分钟存一份，表头写实际比的是几分钟前；不满 5 分钟的不算，写样本分钟。"
+msgstr "Speed = price now ÷ the latest snapshot price at least five minutes ago − 1. The local service keeps a snapshot about every minute; the header shows how far back the comparison goes. Under five minutes nothing is computed and the sample length is shown."
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.segment.sz"
@@ -13701,7 +13804,7 @@ msgstr "SZSE"
 msgid "market.venue.szse.name"
 msgstr "Shenzhen Stock Exchange"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "深交所"
 msgstr "Shenzhen"
 
@@ -13802,6 +13905,10 @@ msgstr "Clear"
 msgid "清除：{0}"
 msgstr "Clear: {0}"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "清除筛选"
+msgstr "Clear filters"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.hkex.mark"
@@ -13847,6 +13954,7 @@ msgstr "Waterfall"
 msgid "火箭发射"
 msgstr "Rocket launch"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -14209,6 +14317,7 @@ msgid "盘中"
 msgstr "Intraday"
 
 #: src/analysis/ashare-tools.ts
+#: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
 msgstr "Market changes"
@@ -14249,6 +14358,7 @@ msgid "盘前盘中盘后"
 msgstr "Pre, intraday and post-market"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "盘口异动"
 msgstr "Market changes"
 
@@ -14281,7 +14391,7 @@ msgstr "Direct"
 msgid "相同百分比坐标轴"
 msgstr "Same percent axis"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "看哪一类"
 msgstr "Kind"
 
@@ -14301,6 +14411,10 @@ msgstr "Board"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "看板模板"
 msgstr "Board templates"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "看法"
+msgstr "View"
 
 #: src/analysis/ashare-tools.ts
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -15097,6 +15211,10 @@ msgstr ""
 msgid "美股主题"
 msgstr "US-stock themes"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "翘板"
+msgstr "Rebound"
+
 #: src/shell/settings-pages.ts
 msgid "翻译"
 msgstr "Translation"
@@ -15126,7 +15244,10 @@ msgid "翻译界面"
 msgstr "Translate interface"
 
 #. placeholder {0}: String(row.name)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 msgid "联动到 {0}"
 msgstr ""
 
@@ -16329,6 +16450,7 @@ msgstr "Footprint content: Volume"
 msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "Footprint display: Delta profile"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -16449,9 +16571,13 @@ msgstr "Skip to main content"
 msgid "跳到已开的{0}"
 msgstr "Go to open {0}"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "跳水与新低"
 msgstr "Dives and new lows"
+
+#: src/analysis/ashare-tools.ts
+msgid "跳水异动"
+msgstr "Dive moves"
 
 #: src/shell/WorkspaceTourCard.tsx
 msgid "跳过"
@@ -16792,6 +16918,10 @@ msgstr ""
 msgid "service.okx.noDemo"
 msgstr "No demo-trading connection yet"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "还没有涨速（本机服务还没存下快照）"
+msgstr "No speed yet (the local service has not kept any snapshots)"
+
 #: src/shell/ConnectionList.tsx
 msgid "还没有连接"
 msgstr "No connections yet"
@@ -17068,7 +17198,7 @@ msgstr "This window is not showing a workspace"
 msgid "service.custom.noLive"
 msgstr ""
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "这个范围里没有票"
 msgstr "No stocks in this range"
 
@@ -17712,6 +17842,10 @@ msgstr "Pick a date"
 msgid "选日期区间"
 msgstr "Pick a date range"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "选的信号此刻没有票命中"
+msgstr "No stock hits the selected signals right now"
+
 #. js-lingui-explicit-id
 #: packages/service/src/chat/route.ts
 msgid "service.chat.noCredential"
@@ -17966,6 +18100,8 @@ msgstr "Failed to backfill trades after reconnecting: {reason} (a few trades may
 msgid "panel.group.quant.title"
 msgstr "Quant"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "量比"
 msgstr "Volume ratio"

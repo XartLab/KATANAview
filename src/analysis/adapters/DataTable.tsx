@@ -52,7 +52,10 @@ const toneOf = (value: unknown, other: unknown): 'up' | 'down' | undefined => {
  * 标了 pin 的列排在其余列前面（#2477）：这张表就是为它开的列（龙虎榜的席位、情绪历史的「缺什么」）写在最后也不先收。
  */
 export function columnPriorities(columns: readonly TableColumn[]): { priority: number; core: boolean }[] {
-  const main = columns.findIndex((column, i) => i > 0 && column.format !== undefined && column.format !== 'text')
+  // 标了 lead 的列顶替第一个数值列当主列（#2689：盘中异动的「信号」列，窄格里留名称与信号）。
+  const lead = columns.findIndex((column, i) => i > 0 && column.lead)
+  const main =
+    lead > 0 ? lead : columns.findIndex((column, i) => i > 0 && column.format !== undefined && column.format !== 'text')
   const mainAt = main >= 0 ? main : columns.length > 1 ? 1 : -1
   const rest = columns.map((column, i) => ({ column, i })).filter(({ i }) => i !== 0 && i !== mainAt)
   const order = [...rest.filter(({ column }) => column.pin), ...rest.filter(({ column }) => !column.pin)]
@@ -357,6 +360,9 @@ export function DataTable({
   cn = false,
   containerWidth,
   stretch = true,
+  sort,
+  onSortChange,
+  fill = false,
 }: {
   columns: readonly TableColumn[]
   sections: readonly TableSection[]
@@ -380,6 +386,16 @@ export function DataTable({
   containerWidth?: number
   /** 放得下时把多出来的宽按比例分给各列（默认）；false 时各列按内容宽、靠左排，余下的留白（列少的表不被拉满整宽）。 */
   stretch?: boolean
+  /**
+   * 表头点着排（#2689 行情明细、盘中异动）：给了 onSortChange，行不再当作排好的（不 presorted），由 DataGrid 按列排；sort 是当前的列与方向。
+   * 只给内置工具用：目录的 Table 照旧按 sortBy 排好再给。
+   */
+  sort?: { id: string; desc: boolean } | null
+  onSortChange?: (sort: { id: string; desc: boolean } | null) => void
+  /**
+   * 撑满父级、自己滚动（#2689）：一节的表不按行数撑高，DataGrid 只画看得见的行（虚拟滚动），五千多行也不卡。父级要是有高度的 flex 列。
+   */
+  fill?: boolean
 }) {
   const { t, i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale)
@@ -438,7 +454,7 @@ export function DataTable({
   const empty0 = sections.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>
-      <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
+      <div ref={wrap} className={`kc-an-table-wrap${fill ? ' is-fill' : ''} ${className ?? ''}`}>
         {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
         {(visible.length === 0 || empty0) && (
           <>
@@ -475,11 +491,12 @@ export function DataTable({
                   rows={rows}
                   rowId={(item) => `${section.key}:${item.index}`}
                   label={t`表格`}
-                  presorted
+                  presorted={onSortChange === undefined}
+                  {...(onSortChange ? { sort: sort ?? null, onSortChange, sortRemovable: false } : {})}
                   stretch={stretch}
-                  fit
+                  fit={!fill}
                   density={density}
-                  maxHeight={Math.max(120, rows.length * TABLE_ROW_PX[density] + 40)}
+                  {...(fill ? {} : { maxHeight: Math.max(120, rows.length * TABLE_ROW_PX[density] + 40) })}
                   hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
                   collapseColumns={collapseColumns}
                   containerWidth={containerWidth}

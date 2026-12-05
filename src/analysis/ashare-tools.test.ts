@@ -53,6 +53,8 @@ describe('A 股的内置工具', () => {
       'cn-broken-drop',
       'cn-speed-up',
       'cn-speed-down',
+      'cn-rocket-changes',
+      'cn-dive-changes',
       'cn-sector-map',
       'cn-concept-map',
       'cn-big-orders',
@@ -347,23 +349,25 @@ describe('A 股的内置工具', () => {
     expect(component('root').summary).toEqual([])
   })
 
-  it('盘中异动：类型写成名字不是编号；下拉选「涨跌停」只剩封板、开板四类', async () => {
-    const { surface, context, component } = open('cn-market-changes')
-    const all = await table(context, component('feed').rows, (got) => got.length > 0)
-    for (const row of all) {
+  it('盘中异动：信号聚合按优先级排、信号是认得的编号；时间流的类型写成名字、带四组的 kind', async () => {
+    const { context, component } = open('cn-market-changes')
+    expect(component('root').component).toBe('IntradaySignals')
+    const signals = await table(context, component('root').rows, (got) => got.length > 0)
+    const order = ['limitUp', 'broken', 'recovery', 'limitDown', 'newHigh', 'newLow', 'volumeSurge']
+    let last = -1
+    for (const row of signals) {
+      const ids = String(row.signals).split(',')
+      for (const id of ids) expect(order).toContain(id)
+      expect(order.indexOf(ids[0]!)).toBe(row.priority)
+      expect(row.priority as number).toBeGreaterThanOrEqual(last)
+      last = row.priority as number
+    }
+    const feed = await table(context, component('root').feed, (got) => got.length > 0)
+    for (const row of feed) {
       expect(String(row.typeName)).toMatch(CJK)
       expect(['limit', 'up', 'down', 'volume']).toContain(row.kind)
     }
-    expect(new Set(all.map((row) => row.kind)).size).toBeGreaterThan(1)
-    surface.dataModel.set('/params/kind', 'limit')
-    const limits = await table(
-      context,
-      component('feed').rows,
-      (got) => got.length > 0 && got.every((row) => row.kind === 'limit'),
-    )
-    expect(limits.length).toBeLessThan(all.length)
-    for (const row of limits)
-      expect(['limit_up_seal', 'limit_up_open', 'limit_down_seal', 'limit_down_open']).toContain(row.type)
+    expect(new Set(feed.map((row) => row.kind)).size).toBeGreaterThan(1)
   })
 
   it('隔夜外盘：每项一行，报价时刻是数；没有时刻的格子是空，不是 0', async () => {
@@ -459,27 +463,14 @@ describe('A 股的内置工具', () => {
     },
   )
 
-  it(
-    '行情明细：默认按涨跌幅从高到低；换成交额、换从低到高、只看一个交易所，表跟着变',
-    { timeout: 20_000 },
-    async () => {
-      const { surface, context, component } = open('cn-quotes')
-      const sorted = (rows: readonly Row[]) => [...rows].sort((a, b) => Number(b.rankValue) - Number(a.rankValue))
-      const all = await table(context, component('table').rows, (got) => got.length > 0)
-      expect(all.every((row) => row.rankValue === row.changePercent)).toBe(true)
-      const top = sorted(all)[0]!
-      expect(top.changePercent).toBe(Math.max(...all.map((row) => Number(row.changePercent))))
-      surface.dataModel.set('/params/sort', 'amount')
-      const byAmount = await table(context, component('table').rows, (got) => got[0]?.rankValue === got[0]?.amount)
-      expect(byAmount.every((row) => row.rankValue === row.amount)).toBe(true)
-      surface.dataModel.set('/params/order', 'asc')
-      const ascending = await table(context, component('table').rows, (got) => Number(got[0]?.rankValue) < 0)
-      expect(sorted(ascending)[0]!.amount).toBe(Math.min(...ascending.map((row) => Number(row.amount))))
-      surface.dataModel.set('/params/venue', 'XSHG')
-      const shanghai = await table(context, component('table').rows, (got) => got.length > 0 && got.length < all.length)
-      expect(shanghai.every((row) => String(row.symbol).endsWith('.XSHG'))).toBe(true)
-    },
-  )
+  it('行情明细：全市场快照全部给件（不截前 50），带最高最低；排序与交易所记在参数里', async () => {
+    const { surface, context, component } = open('cn-quotes')
+    expect(component('root').component).toBe('QuotesGrid')
+    const all = await table(context, component('root').rows, (got) => got.length > 0)
+    expect(all.length).toBe(6)
+    for (const row of all) expect(row).toMatchObject({ high: expect.any(Number), low: expect.any(Number) })
+    expect(surface.dataModel.get('/params')).toEqual({ sort: 'changePercent', order: 'desc', venue: 'all' })
+  })
 
   it(
     '今日重要提醒：只列归得进四类的公告；选了类别表只剩这一类，药丸上的条数和读数是从同一张表另算的',

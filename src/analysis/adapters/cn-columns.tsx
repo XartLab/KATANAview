@@ -152,6 +152,41 @@ export function cnItemColumn<R extends Item>(
       },
     }
   }
+  if (column.item === 'signals') {
+    // 盘中异动的信号（#2689，TSP A03）：值是按优先级逗号连起来的编号（limitUp,newHigh,volumeSurge），一种一个小徽标并排，
+    // 名字由列的 map 给、颜色由 tones 给（涨停、新高涨色，跌停、新低跌色，炸板琥珀，翘板与放量中性）。排序按最高信号的优先级（编号在 map 里的次序）。
+    const ids = (item: R) =>
+      plainText(read(item))
+        .split(',')
+        .map((id) => id.trim())
+        .filter((id) => id !== '')
+    const order = Object.keys(column.map ?? {})
+    return {
+      id: column.key,
+      type: 'custom',
+      text: (item) =>
+        ids(item)
+          .map((id) => column.map?.[id] ?? id)
+          .join(' '),
+      sort: (item) => {
+        const first = ids(item)[0]
+        return first === undefined ? undefined : order.indexOf(first)
+      },
+      cell: (item) => {
+        const all = ids(item)
+        if (all.length === 0) return '—'
+        return (
+          <span className="kc-an-signals">
+            {all.map((id) => (
+              <span key={id} className={`kc-an-badge is-${column.tones?.[id] ?? 'neutral'}`}>
+                {column.map?.[id] ?? id}
+              </span>
+            ))}
+          </span>
+        )
+      },
+    }
+  }
   if (column.item === 'dayStrip') {
     // 逐日的一排小格（#2674，RPS 强度的池回溯；复盘吧 Z96「池回溯 30 个交易日」）：值是一串字，一天一个，从早到晚——
     // 1 实格（在池，涨色，跟涨跌配色走）、0 淡格（不在）、- 虚线框（那天判不了：存档缺、没行情），不画成「不在」。

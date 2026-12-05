@@ -846,54 +846,28 @@ function kindExpression(): string {
   return `${within('limit')} : ${within('volume')} : ${within('up')} : 'down'`
 }
 
-// 六、盘中异动：最近一个交易日的盘口异动，新的在上面，新来的一条短暂高亮；下拉按四组筛。
+// 六、盘中异动（#2689，对齐表 TSP A03）：默认是信号聚合（cn.intradaySignals，一只票一行、信号徽标并排、芯片多选筛），
+// 顶上切到时间流（原来的盘口异动 cn.changes，新的在上，按四组筛）。件是 IntradaySignals（intraday-catalog.tsx），参数各绑一个路径。
 function changes(): AnalysisDefinition {
   return {
     title: t`盘中异动`,
-    dataModel: { params: { kind: 'all' } },
+    dataModel: { params: { view: 'signals', picks: '', kind: 'all' } },
     components: [
-      { id: 'root', component: 'Column', children: ['kind', 'feed', 'note'] },
       {
-        id: 'kind',
-        component: 'Select',
-        label: t`看哪一类`,
-        value: { '@path': '/params/kind' },
-        options: [
-          { value: 'all', label: t`全部` },
-          { value: 'limit', label: t`涨跌停（封板、开板）` },
-          { value: 'up', label: t`拉升与新高` },
-          { value: 'down', label: t`跳水与新低` },
-          { value: 'volume', label: t`大单` },
-        ],
-      },
-      {
-        id: 'feed',
-        component: 'Feed',
-        rows: {
+        id: 'root',
+        component: 'IntradaySignals',
+        rows: query('cn.intradaySignals'),
+        feed: {
           '@call': 'transform',
           args: {
             input: query('cn.changes'),
-            params: { '@path': '/params' },
-            steps: [
-              { calculate: kindExpression(), as: 'kind' },
-              { filter: "kind === 'all' || datum.kind === kind" },
-              ...typeNameSteps(),
-            ],
+            steps: [{ calculate: kindExpression(), as: 'kind' }, ...typeNameSteps()],
           },
         },
-        timeField: 'time',
-        nameField: 'name',
-        typeField: 'typeName',
-        valueField: 'changePercent',
-        format: 'percent',
-        link: 'symbol',
-        limit: 200,
-      },
-      {
-        id: 'note',
-        component: 'Text',
-        variant: 'note',
-        text: t`只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。`,
+        view: { '@path': '/params/view' },
+        picks: { '@path': '/params/picks' },
+        kind: { '@path': '/params/kind' },
+        note: t`快照约一分钟一张，逐只判：涨跌停价按板块与 ST 规则、新股前几日不设；新高新低比今天以前 59 个交易日的复权收盘；放量是量比 ≥ 2；停牌不判。口径照 tick-stock-panel。时间流是东方财富盘口异动，只有最近一个交易日。都不是官方 API。`,
       },
     ],
   }
@@ -950,94 +924,22 @@ const cnByAmount = (): AnalysisDefinition => board(t`成交额榜`, 'amount', tr
 const cnByTurnover = (): AnalysisDefinition => board(t`换手榜`, 'turnoverRate', true)
 
 /**
- * 行情明细（#2483，对齐表 Z37）：全市场快照一张表，排序列与交易所可选。列照 TradingView 股票筛选器的「概览」列组
- * （名称、价格、涨跌%、成交量、相对成交量、总市值，2026-11-30 读板块成分表），加 A 股常看的成交额、换手、流通市值。
- * 排序放在下拉里（表头不能点着排，行是按 sortBy 排好的）；行数同四个榜单（BOARD_ROWS.rank）。
+ * 行情明细（#2483，#2689 改全表，对齐表 Z37）：全市场快照全部列出，点表头排序、可只看一个交易所，件是 QuotesGrid（intraday-catalog.tsx）。
+ * 排序与交易所记在参数里（换格子、重开还在）。
  */
-const QUOTE_SORTS = ['changePercent', 'amount', 'turnoverRate', 'volumeRatio', 'marketCap', 'floatMarketCap'] as const
 function cnQuotes(): AnalysisDefinition {
-  // 排序值：按下拉选的那一列取数，跌幅榜取反；没有数的行排最后。
-  const pick = QUOTE_SORTS.map((column) => `sort === '${column}' ? datum.${column}`).join(' : ')
   return {
     title: t`行情明细`,
     dataModel: { params: { sort: 'changePercent', order: 'desc', venue: 'all' } },
     components: [
-      { id: 'root', component: 'Column', children: ['controls', 'table', 'note'] },
-      { id: 'controls', component: 'Row', children: ['sort', 'order', 'venue'] },
       {
-        id: 'sort',
-        component: 'Select',
-        label: t`排序`,
-        value: { '@path': '/params/sort' },
-        options: [
-          { value: 'changePercent', label: t`涨跌幅` },
-          { value: 'amount', label: t`成交额` },
-          { value: 'turnoverRate', label: t`换手` },
-          { value: 'volumeRatio', label: t`量比` },
-          { value: 'marketCap', label: t`总市值` },
-          { value: 'floatMarketCap', label: t`流通市值` },
-        ],
-      },
-      {
-        id: 'order',
-        component: 'Select',
-        label: t`次序`,
-        value: { '@path': '/params/order' },
-        options: [
-          { value: 'desc', label: t`从高到低` },
-          { value: 'asc', label: t`从低到高` },
-        ],
-      },
-      {
-        id: 'venue',
-        component: 'Select',
-        label: t`交易所`,
-        value: { '@path': '/params/venue' },
-        options: [
-          { value: 'all', label: t`沪深京` },
-          { value: 'XSHG', label: t`上交所` },
-          { value: 'XSHE', label: t`深交所` },
-          { value: 'BJSE', label: t`北交所` },
-        ],
-      },
-      {
-        id: 'table',
-        component: 'Table',
-        link: 'symbol',
-        rows: {
-          '@call': 'transform',
-          args: {
-            input: snapshot,
-            steps: [
-              { filter: "venue === 'all' || indexof(datum.symbol, '.' + venue) > 0" },
-              { calculate: `${pick} : null`, as: 'picked' },
-              { filter: 'isValid(datum.picked)' },
-              { calculate: "order === 'asc' ? -datum.picked : datum.picked", as: 'rankValue' },
-            ],
-            params: { '@path': '/params' },
-          },
-        },
-        sortBy: 'rankValue',
-        descending: true,
-        limit: BOARD_ROWS.rank,
-        empty: t`这个范围里没有票`,
-        columns: [
-          { key: 'name', label: t`名称`, item: 'symbol' },
-          { key: 'last', label: t`最新`, format: 'price' },
-          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
-          { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
-          { key: 'volume', label: t`成交量`, format: 'compact', signed: false },
-          { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
-          { key: 'volumeRatio', label: t`量比`, format: 'number', signed: false },
-          { key: 'marketCap', label: t`总市值`, format: 'cnAmount', signed: false },
-          { key: 'floatMarketCap', label: t`流通市值`, format: 'cnAmount', signed: false },
-        ],
-      },
-      {
-        id: 'note',
-        component: 'Text',
-        variant: 'note',
-        text: t`全市场快照按选的列排，只列前 50 行；排序列没有数的票不列。行业、地域这一版快照里没有。`,
+        id: 'root',
+        component: 'QuotesGrid',
+        rows: snapshot,
+        venue: { '@path': '/params/venue' },
+        sort: { '@path': '/params/sort' },
+        order: { '@path': '/params/order' },
+        note: t`全市场快照约一分钟一张（腾讯公开行情，不是官方 API），全部列出。行业、地域这个源不给，暂时没有。`,
       },
     ],
   }
@@ -1207,11 +1109,21 @@ const changesFeed = (title: string, types?: string[]): AnalysisDefinition => ({
 })
 
 /**
- * 短时异动（复盘吧看盘工作台「短时异动」的涨速 / 跌速，84x.cn/t/live-desk，2026-11-12 读）。它按 5 分钟涨跌幅排；我们没有逐只的分钟快照，
- * 先用东方财富盘口异动里口径最接近的两类：涨速 = 火箭发射 + 快速反弹，跌速 = 加速下跌 + 高台跳水。
+ * 涨速 / 跌速（复盘吧看盘工作台「短时异动」，84x.cn/t/live-desk，2026-11-12 读；#2689 改成真实差分）：cn.speed 的 5 分钟涨跌幅，件是 SpeedBoard。
+ * 原来借东方财富盘口异动的两组（火箭发射 + 快速反弹、加速下跌 + 高台跳水）挪成「拉升异动」「跳水异动」两个工具，名字跟真涨速分开。
  */
-const cnSpeedUp = (): AnalysisDefinition => changesFeed(t`涨速`, ['rocket_launch', 'quick_rebound'])
-const cnSpeedDown = (): AnalysisDefinition => changesFeed(t`跌速`, ['accelerate_down', 'high_dive'])
+const speedNote = () =>
+  t`涨速 = 此刻价 ÷ 不晚于 5 分钟前的最近一次快照价 − 1。快照由本机服务约一分钟存一份，表头写实际比的是几分钟前；不满 5 分钟的不算，写样本分钟。`
+const cnSpeedUp = (): AnalysisDefinition => ({
+  title: t`涨速`,
+  components: [{ id: 'root', component: 'SpeedBoard', rows: query('cn.speed'), direction: 'up', note: speedNote() }],
+})
+const cnSpeedDown = (): AnalysisDefinition => ({
+  title: t`跌速`,
+  components: [{ id: 'root', component: 'SpeedBoard', rows: query('cn.speed'), direction: 'down', note: speedNote() }],
+})
+const cnRocketChanges = (): AnalysisDefinition => changesFeed(t`拉升异动`, ['rocket_launch', 'quick_rebound'])
+const cnDiveChanges = (): AnalysisDefinition => changesFeed(t`跳水异动`, ['accelerate_down', 'high_dive'])
 
 // ---- 盘中工作台（#1801）：照复盘吧看盘工作台补齐的几格。模块与字段照它（84x.cn/t/live-desk，2026-11-12 读），画法用已有组件。----
 
@@ -1984,9 +1896,8 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-quotes',
     () => t`行情明细`,
-    () => t`全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动`,
+    () => t`全市场行情全表：五千多只全部列出，点表头按任一列排，可只看一个交易所；点一行联动`,
     cnQuotes,
-    { intent: 'ranking' },
   ),
   tool(
     'cn-limit-pools',
@@ -2004,7 +1915,8 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-market-changes',
     () => t`盘中异动`,
-    () => t`最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛`,
+    () =>
+      t`此刻全市场的涨停、炸板、翘板、跌停、60 日新高新低、放量，一只票一行按优先级排，芯片多选筛；可切到盘口异动时间流`,
     changes,
   ),
   tool(
@@ -2144,14 +2056,26 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-speed-up',
     () => t`涨速`,
-    () => t`盘口异动里的火箭发射与快速反弹，新的在上面`,
+    () => t`全市场按 5 分钟涨幅从高到低：此刻价比 5 分钟前的快照价，表头写样本时长，点一行联动`,
     cnSpeedUp,
   ),
   tool(
     'cn-speed-down',
     () => t`跌速`,
-    () => t`盘口异动里的加速下跌与高台跳水，新的在上面`,
+    () => t`全市场按 5 分钟跌幅从大到小：此刻价比 5 分钟前的快照价，表头写样本时长，点一行联动`,
     cnSpeedDown,
+  ),
+  tool(
+    'cn-rocket-changes',
+    () => t`拉升异动`,
+    () => t`盘口异动里的火箭发射与快速反弹，新的在上面`,
+    cnRocketChanges,
+  ),
+  tool(
+    'cn-dive-changes',
+    () => t`跳水异动`,
+    () => t`盘口异动里的加速下跌与高台跳水，新的在上面`,
+    cnDiveChanges,
   ),
   tool(
     'cn-sector-map',
