@@ -10,7 +10,14 @@
 // （深沪交易所的集合竞价规则，09:15–09:20 可申报可撤单，09:20–09:25 可申报不可撤单），所以 lateAmount 记的是撤不掉的那一段。
 // 未做：未匹配量（存档的快照是 cn.snapshot 的列，上游没有买一卖一量；要五档盘口，没验证竞价时段的盘口字段）、竞价评分（规则待定，#1823）。
 
-import { AUCTION_FIRST, AUCTION_LAST, auctionRows, type AuctionReturns } from '@katanaview/market/cn-auction'
+import {
+  AUCTION_FIRST,
+  AUCTION_LAST,
+  auctionRows,
+  type AuctionLimit,
+  type AuctionReturns,
+} from '@katanaview/market/cn-auction'
+import type { Instrument } from '@katanaview/market/instruments'
 import { CN_AUCTION } from '@katanaview/market/wire/cn/premarket'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Archive } from './archive.ts'
@@ -45,18 +52,62 @@ export function checkAuctionSnapshot(date: string, table: DatasetTable): void {
     )
 }
 
-/** 叠在竞价榜上的几样（index.ts 接上游与存档）；每样取不到抛错或给 null，那几列就是 null。 */
+/**
+ * 并进竞价榜的一样数据：值，加它拿得到的时刻（availableAt，同 DatasetTable 的口径）。整表的 availableAt 取快照与并进来的各样里最晚的那个：
+ * 并了盘中现价、次日收盘的表，不能还写成 09:25 就拿得到（#2668 评审，PIT 口径）。
+ */
+export type AuctionExtra<T> = { value: T; availableAt: number }
+
+/** 叠在竞价榜上的几样（index.ts 接上游与存档）；每样取不到抛错或给 null，那几列就是 null，也不算进整表的 availableAt。 */
 export type AuctionExtras = {
   /** 那天的昨日连板数（昨日涨停池的 prevStreak）。 */
-  prevStreaks?: (date: string) => Promise<ReadonlyMap<string, number> | null>
+  prevStreaks?: (date: string) => Promise<AuctionExtra<ReadonlyMap<string, number>> | null>
   /** 那天能用的题材：上一个交易日的涨停原因。 */
-  themes?: (date: string) => Promise<ReadonlyMap<string, string> | null>
-  /** 这只票那天的涨跌幅与最小价位。 */
-  limitOf?: (symbol: string, name: string, date: string) => { percent: number; tick: number } | null
+  themes?: (date: string) => Promise<AuctionExtra<ReadonlyMap<string, string>> | null>
+  /** 那天每只票的涨跌停口径（幅度、最小价位、昨收）；新股不设涨跌幅、确认不了是不是新股的给 null。 */
+  limits?: (date: string) => Promise<AuctionExtra<(symbol: string, name: string) => AuctionLimit | null> | null>
   /** 那天的收益对照（往日读日线存档，当天读现价）。 */
   returns?: (
     date: string,
-  ) => Promise<((symbol: string, auctionPrice: number | null, row: DatasetRow) => AuctionReturns) | null>
+  ) => Promise<AuctionExtra<(symbol: string, auctionPrice: number | null, row: DatasetRow) => AuctionReturns> | null>
+}
+
+/** 日线存档里的一只票（day-bars-calc 的 Series 里用到的几样）。 */
+type ListedSeries = { ref: string; name: string; close: Float64Array; prev: Float64Array }
+
+/**
+ * 由全市场日线存档定每只票那天的涨跌停口径（#2668 评审：新股上市头几天不设涨跌幅，没有上市日就会按普通幅度判，上市第二天涨 100% 被标涨停）。
+ * - 上市日：这只票在存档里头一次有收盘的那天；存档头一天就在的，只知道「不晚于存档头一天」，按存档头一天算——
+ *   规则表算出来那天还在不设涨跌幅的窗口里，就说明确认不了，给 null；窗口早过了，就是老股。
+ * - 存档里没有这只票（刚上市还没进存档、或存档没回补）：确认不了，给 null，不按普通幅度判。
+ * - 昨收：那天存了档就用那天的昨收（交易所给的除权参考价），否则不给，由竞价价反推（有歧义判不了）。
+ * instrumentOf 由调用方给（代码 → 品种，含板块与 ST），rulesOf 是规则表（rulesFor）。
+ */
+export function matrixLimits(
+  matrix: { calendar: readonly string[]; stored: readonly boolean[]; series: readonly ListedSeries[] },
+  date: string,
+  instrumentOf: (ref: string, name: string) => Instrument | null,
+  rulesOf: (instrument: Instrument, date: string) => { priceLimitPercent: number | null } | null,
+): (symbol: string, name: string) => AuctionLimit | null {
+  const firstStored = matrix.stored.indexOf(true)
+  const at = matrix.calendar.indexOf(date)
+  const byRef = new Map(matrix.series.map((series) => [series.ref, series]))
+  return (symbol, name) => {
+    const series = byRef.get(symbol)
+    const instrument = instrumentOf(symbol, name)
+    if (!series || !instrument || firstStored < 0) return null
+    const first = series.close.findIndex((value) => Number.isFinite(value) && value > 0)
+    if (first < 0) return null
+    const listedOn = matrix.calendar[Math.max(first, firstStored)]
+    const rules = rulesOf({ ...instrument, listedOn }, date)
+    if (!rules || rules.priceLimitPercent === null) return null
+    const prev = at >= 0 && matrix.stored[at] ? series.prev[at] : Number.NaN
+    return {
+      percent: rules.priceLimitPercent,
+      tick: instrument.tickSize,
+      ...(Number.isFinite(prev) && prev > 0 ? { prevClose: prev } : {}),
+    }
+  }
 }
 
 const settle = async <T>(load: (() => Promise<T | null>) | undefined): Promise<T | null> => {
@@ -84,23 +135,29 @@ export function createAuction(options: { archive: Archive; now?: () => number } 
           'source_unsupported',
           `本机服务没有存 ${date} 的竞价快照（上游只在 09:15–09:25 给竞价的数，那段时间服务没开着或取数失败的日子补不回来）`,
         )
-      const [prevStreaks, themes, returns] = await Promise.all([
+      const [prevStreaks, themes, limits, returns] = await Promise.all([
         settle(options.prevStreaks && (() => options.prevStreaks!(date))),
         settle(options.themes && (() => options.themes!(date))),
+        settle(options.limits && (() => options.limits!(date))),
         settle(options.returns && (() => options.returns!(date))),
       ])
       const rows = auctionRows({
         snapshots: stored.map(({ minute, table }) => ({ minute, rows: table.rows })),
-        prevStreaks,
-        themes,
-        limitOf: (symbol, name) => options.limitOf?.(symbol, name, date) ?? null,
+        prevStreaks: prevStreaks?.value ?? null,
+        themes: themes?.value ?? null,
+        limitOf: (symbol, name) => limits?.value(symbol, name) ?? null,
         returnsOf: (symbol, price, row) =>
-          returns?.(symbol, price, row) ?? { fromOpen: null, dayChange: null, nextChange: null },
+          returns?.value(symbol, price, row) ?? { fromOpen: null, dayChange: null, nextChange: null },
       })
+      // 整表拿得到的时刻：快照与并进来的各样里最晚的（取不到的那几样没并进来，不算）。
+      const availableAt = Math.max(
+        final.table.availableAt,
+        ...[prevStreaks, themes, limits, returns].flatMap((extra) => (extra ? [extra.availableAt] : [])),
+      )
       return {
         dataset: CN_AUCTION.id,
         asOf: final.table.asOf,
-        availableAt: final.table.availableAt,
+        availableAt,
         source: { provider: 'tencent', fallback: false },
         rows,
       }

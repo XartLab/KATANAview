@@ -84,7 +84,7 @@ import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from '.
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
-import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { auctionSpec, checkAuctionSnapshot, createAuction, matrixLimits } from './auction.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
 import {
@@ -488,36 +488,56 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     archive,
     now: options.now,
     // 层级：那天的昨日涨停池（经存档），不在池里的是 0 板。
-    prevStreaks: async (date) =>
-      new Map(
-        (await pools.query('cn.prevLimitUp', date)).rows.map((row) => [
-          String(row.symbol),
-          typeof row.prevStreak === 'number' ? row.prevStreak : 1,
-        ]),
-      ),
-    // 题材：上一个交易日的涨停原因（同花顺，cn.themes 的同一来源，经存档）；只有昨日涨停的票有。
-    themes: async (date) =>
-      new Map(
-        (await reasons.query(previousTradingDay(date, 'cn'))).rows.flatMap((row): [string, string][] =>
-          typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
+    prevStreaks: async (date) => {
+      const table = await pools.query('cn.prevLimitUp', date)
+      return {
+        value: new Map(
+          table.rows.map((row) => [String(row.symbol), typeof row.prevStreak === 'number' ? row.prevStreak : 1]),
         ),
-      ),
-    limitOf: (symbol, name, date) => {
-      const parsed = parseRef(symbol)
-      const instrument = parsed ? toInstrument(parsed, name) : null
-      const rules = instrument ? rulesFor(instrument, closeOf(date)) : null
-      return instrument && rules && rules.priceLimitPercent !== null
-        ? { percent: rules.priceLimitPercent, tick: instrument.tickSize }
-        : null
+        availableAt: table.availableAt,
+      }
+    },
+    // 题材：上一个交易日的涨停原因（同花顺，cn.themes 的同一来源，经存档）；只有昨日涨停的票有。
+    themes: async (date) => {
+      const table = await reasons.query(previousTradingDay(date, 'cn'))
+      return {
+        value: new Map(
+          table.rows.flatMap((row): [string, string][] =>
+            typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
+          ),
+        ),
+        availableAt: table.availableAt,
+      }
+    },
+    // 涨跌停口径：规则表加全市场日线存档里的上市日与昨收（auction.ts 的 matrixLimits）；存档是本机的，拿得到的时刻记成取数时刻（同 periodRankTable）。
+    limits: async (date) => {
+      const matrix = await matrixOf()
+      return {
+        value: matrixLimits(
+          matrix,
+          date,
+          (ref, name) => {
+            const parsed = parseRef(ref)
+            return parsed ? toInstrument(parsed, name) : null
+          },
+          (instrument, day) => rulesFor(instrument, closeOf(day)),
+        ),
+        availableAt: (options.now ?? Date.now)(),
+      }
     },
     // 收益对照：那天还没定（15:05 之前）读此刻的全市场快照（现价）；定了读全市场日线存档的那天与下一个交易日。
+    // 拿得到的时刻：现价是那份快照的 availableAt；日线存档是本机的，记成取数时刻。
     returns: async (date) => {
       if ((options.now ?? Date.now)() < settledAt(date)) {
-        const live = new Map((await datasets.query('cn.snapshot', {})).rows.map((row) => [String(row.symbol), row]))
-        return (symbol, auctionPrice) => {
-          const row = live.get(symbol)
-          const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
-          return liveReturns(num(row?.last), num(row?.changePercent), auctionPrice)
+        const table = await datasets.query('cn.snapshot', {})
+        const live = new Map(table.rows.map((row) => [String(row.symbol), row]))
+        const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+        return {
+          value: (symbol: string, auctionPrice: number | null) => {
+            const row = live.get(symbol)
+            return liveReturns(num(row?.last), num(row?.changePercent), auctionPrice)
+          },
+          availableAt: table.availableAt,
         }
       }
       const matrix = await matrixOf()
@@ -530,9 +550,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         close: series.close[index]!,
         prev: series.prev[index]!,
       })
-      return (symbol) => {
-        const series = byRef.get(symbol)
-        return series ? pastReturns(day(series, at), next === null ? null : day(series, next)) : pastReturns(null, null)
+      return {
+        value: (symbol: string) => {
+          const series = byRef.get(symbol)
+          return series
+            ? pastReturns(day(series, at), next === null ? null : day(series, next))
+            : pastReturns(null, null)
+        },
+        availableAt: (options.now ?? Date.now)(),
       }
     },
   })

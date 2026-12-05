@@ -10,7 +10,9 @@ import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { fakeFutureBase, startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { createArchive } from './archive.ts'
-import { checkAuctionSnapshot, createAuction } from './auction.ts'
+import { checkAuctionSnapshot, createAuction, matrixLimits } from './auction.ts'
+import { parseRef, toInstrument } from './symbols.ts'
+import { rulesFor } from '@katanaview/market/rules'
 import { startDailyArchive } from './daily.ts'
 import { easternOffset, parseFuturesKline, parseSinaFields, sinaDomesticFuture } from './global-quotes.ts'
 import { parseAnnouncements } from './cninfo.ts'
@@ -358,19 +360,82 @@ describe('集合竞价 cn.auction', () => {
     const table = await createAuction({
       archive,
       now: () => now,
-      prevStreaks: async (date) => (asked.push(date), new Map([['600519.XSHG', 2]])),
+      prevStreaks: async (date) => (
+        asked.push(date),
+        { value: new Map([['600519.XSHG', 2]]), availableAt: beijing(`${day}T09:26:00`) }
+      ),
       themes: async () => {
         throw new Error('同花顺取不到')
       },
-      limitOf: () => ({ percent: 10, tick: 0.01 }),
-      returns: async () => (symbol) =>
-        symbol === '600519.XSHG'
-          ? { fromOpen: 1.5, dayChange: 4, nextChange: -2 }
-          : { fromOpen: null, dayChange: null, nextChange: null },
+      limits: async () => ({ value: () => ({ percent: 10, tick: 0.01 }), availableAt: beijing(`${day}T09:00:00`) }),
+      returns: async () => ({
+        value: (symbol) =>
+          symbol === '600519.XSHG'
+            ? { fromOpen: 1.5, dayChange: 4, nextChange: -2 }
+            : { fromOpen: null, dayChange: null, nextChange: null },
+        availableAt: beijing('2026-10-23T15:30:00'),
+      }),
     }).query(day)
     expect(asked).toEqual([day])
     expect(table.rows[0]).toMatchObject({ prevStreak: 2, themes: null, limit: 'none', fromOpen: 1.5, nextChange: -2 })
     expect(table.rows[1]).toMatchObject({ prevStreak: 0, themes: null, dayChange: null })
+    // 整表拿得到的时刻是并进来的各样里最晚的（次日收盘之后），不是 09:25 那份快照的。
+    expect(table.availableAt).toBe(beijing('2026-10-23T15:30:00'))
+  })
+
+  it('没并进任何一样时，拿得到的时刻还是那份快照的', async () => {
+    const archive = createArchive({})
+    await archive.write(day, 'cn.auction.0925', snapshot('25', 8e7))
+    const table = await createAuction({ archive, now: () => beijing(`${day}T16:00:00`) }).query(day)
+    expect(table.availableAt).toBe(beijing(`${day}T09:25:30`) + 5000)
+  })
+
+  it('涨跌停口径由日线存档定：新股头几天、存档里没有的、存档太短确认不了的给 null；那天的昨收照给', () => {
+    const calendar = ['2026-10-16', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']
+    const series = (ref: string, closes: number[]) => ({
+      ref,
+      name: ref,
+      close: Float64Array.from(closes),
+      prev: Float64Array.from(closes.map((close) => close * 0.9)),
+    })
+    const matrix = {
+      calendar,
+      stored: calendar.map(() => true),
+      series: [
+        series('600519.XSHG', [10, 10, 10, 10, 10]),
+        // 10-21 才上市：10-22 是上市第二天，主板头 5 天不设涨跌幅。
+        series('605999.XSHG', [Number.NaN, Number.NaN, Number.NaN, 10, 20]),
+      ],
+    }
+    const instrumentOf = (ref: string, name: string) => {
+      const parsed = parseRef(ref)
+      return parsed ? toInstrument(parsed, name) : null
+    }
+    const rulesOf = (instrument: Parameters<typeof rulesFor>[0], date: string) =>
+      rulesFor(instrument, beijing(`${date}T15:00:00`))
+    const limits = matrixLimits(matrix, day, instrumentOf, rulesOf)
+    expect(limits('605999.XSHG', '新股')).toBeNull()
+    expect(limits('000001.XSHE', '平安银行')).toBeNull()
+    // 存档只有 5 天、600519 头一天就在：确认不了它是不是 5 天内上市的新股，判不了。
+    expect(limits('600519.XSHG', '贵州茅台')).toBeNull()
+    // 存档更长时是老股：给幅度、价位与那天的昨收。
+    const long = ['2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04', '2026-09-07', '2026-09-08', ...calendar]
+    const old = matrixLimits(
+      {
+        calendar: long,
+        stored: long.map(() => true),
+        series: [
+          series(
+            '600519.XSHG',
+            long.map(() => 10),
+          ),
+        ],
+      },
+      day,
+      instrumentOf,
+      rulesOf,
+    )
+    expect(old('600519.XSHG', '贵州茅台')).toEqual({ percent: 10, tick: 0.01, prevClose: 9 })
   })
 
   it('经连接器取：存档在数据目录里的快照，cn.auction 读得出来', async () => {
