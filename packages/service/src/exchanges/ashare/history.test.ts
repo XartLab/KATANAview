@@ -742,3 +742,78 @@ describe('情绪走势 cn.sentimentHistory', () => {
     await expect(source.query!('cn.sentimentHistory', { date: '11-17' }, signal)).rejects.toThrow(/参数不对/)
   })
 })
+
+describe('近一年牛股 cn.bullHistory（#2724）', () => {
+  async function connectWith(files: DayFile[], reasons: Record<string, Record<string, string>> = {}) {
+    folder = await mkdtemp(join(tmpdir(), 'bull-'))
+    const store = createDayBarsStore({ dataDir: folder })
+    for (const file of files) await store.write(file)
+    const archive = createArchive({ dataDir: folder, now: () => NOW })
+    for (const [date, rows] of Object.entries(reasons))
+      await archive.write(date, 'cn.limitUpReasons', {
+        dataset: 'cn.limitUpReasons',
+        asOf: NOW,
+        availableAt: NOW,
+        source: { provider: 'ths', fallback: false },
+        rows: Object.entries(rows).map(([symbol, text]) => ({ symbol, reasons: text })),
+      })
+    fake = await startFakeAshare({ now: () => NOW })
+    return ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder }).open(clock)
+  }
+  const latest = wantedDays(latestPackageDay(NOW))
+  const dates = latest.slice(0, 12).reverse()
+  /** 600001 第 3 到 5 天三个涨停（10%），之后回落；600002 每天 +1%。 */
+  const limitRun = (prev: number) => limitPrices({ priceLimitPercent: 10 }, prev, 0.01)!.up
+  const series = (): ([number, number] | null)[] => {
+    const out: [number, number][] = []
+    let close = 10
+    for (let i = 0; i < dates.length; i++) {
+      const prev = close
+      close = i >= 2 && i <= 4 ? limitRun(prev) : Math.round(prev * (i > 4 ? 0.97 : 1) * 100) / 100
+      out.push([close, prev])
+    }
+    return out
+  }
+  const steady = dates.map((_, i): [number, number] => [10 * 1.01 ** (i + 1), 10 * 1.01 ** i])
+
+  it('出前几名：区间涨幅、起止、逐日路径与涨停、见顶回撤、上涨原因、存档天数；结果按存档与参数缓存', async () => {
+    const source = await connectWith(filesOf(dates, { '600001.XSHG': series(), '600002.XSHG': steady }), {
+      [dates[3]]: { '600001.XSHG': '算力+液冷' },
+    })
+    const table = await source.query!('cn.bullHistory', { window: '10' }, signal)
+    expect(table).toMatchObject({ dataset: 'cn.bullHistory', source: { provider: 'tdx' } })
+    const [first, second] = table.rows
+    expect(first).toMatchObject({
+      rank: 1,
+      symbol: '600001.XSHG',
+      limitUpDays: 3,
+      maxStreak: 3,
+      reasonState: 'found',
+      reason: '算力+液冷',
+      archiveFrom: dates[0],
+      archiveDays: 12,
+      archiveWanted: 260,
+    })
+    expect(String(first.path).split(',')).toHaveLength(10)
+    expect(String(first.limitDays)).toMatch(/111/)
+    expect(Number(first.drawdownPercent)).toBeLessThan(0)
+    expect(second).toMatchObject({ rank: 2, symbol: '600002.XSHG', reasonState: 'none', limitUpDays: 0 })
+    // 同样的参数再取一次是同一份（缓存），换窗口是另一份。
+    expect(await source.query!('cn.bullHistory', { window: '10' }, signal)).toBe(table)
+    await expect(source.query!('cn.bullHistory', { window: '60' }, signal)).rejects.toMatchObject({
+      reason: { code: 'not_ready' },
+      message: expect.stringMatching(/还差 48 天/),
+    })
+  })
+
+  it('回放（PIT）：只用 ≤ date 的日线，见顶与回撤也截在那天；没存档的日子写原因', async () => {
+    const source = await connectWith(filesOf(dates, { '600001.XSHG': series(), '600002.XSHG': steady }))
+    const table = await source.query!('cn.bullHistory', { window: '10', date: dates[9] }, signal)
+    expect(table.rows.every((row) => String(row.endDate) <= dates[9] && String(row.lastDate) <= dates[9])).toBe(true)
+    expect(table.rows[0]).toMatchObject({ archiveDays: 10, lastDate: dates[9], reasonState: 'early' })
+    await expect(source.query!('cn.bullHistory', { window: '10', date: '2026-01-05' }, signal)).rejects.toThrow(
+      /没有全市场日线存档/,
+    )
+    await expect(source.query!('cn.bullHistory', { window: '7' }, signal)).rejects.toThrow(/参数不对/)
+  })
+})

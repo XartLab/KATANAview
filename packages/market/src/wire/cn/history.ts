@@ -202,10 +202,74 @@ export const CN_SENTIMENT_HISTORY: DatasetDefinition<typeof cnSentimentHistoryPa
   ],
 }
 
+/**
+ * 近一年牛股的窗口（交易日数）。依据：复盘吧 Z63「历史上 10、20、60 日最大涨幅」的三档（docs/parity/fupanba.md 第 91 行，#2724 口径 1）。
+ * 参数写成字符串，跟界面分段的值一致。
+ */
+export const CN_BULL_WINDOWS = ['10', '20', '60'] as const
+export type CnBullWindow = (typeof CN_BULL_WINDOWS)[number]
+/** 每档给前多少只：界面条数，不是判定阈值（#2724 口径 6）。 */
+export const CN_BULL_TOP = 50
+
+export const cnBullHistoryParams = z
+  .object({
+    window: z.enum(CN_BULL_WINDOWS),
+    date: cnTradeDateParams.shape.date,
+    /** 北交所：默认 exclude（排除），include 才算进来（#2724 口径 5）。 */
+    bse: z.enum(['exclude', 'include']).optional(),
+  })
+  .strict()
+
+/**
+ * 近一年牛股（#2724，复盘吧 Z63 / Z102）：全市场日线存档里每只票取涨幅最大的一个 N 日窗口，按涨幅从高到低前 CN_BULL_TOP 只，rank 从 1 起。
+ * - 区间涨幅 = 窗口里每天（收盘 ÷ 交易所昨收）的连乘 − 1（同 cn.periodRank，除权日不算大跌，不含现金分红）；窗口里缺一天日线（存档没有、这只票那天没行情）不算这个窗口。
+ *   ST 按那一天的简称认（PIT），含 ST 日子的窗口不算；新股上市头几个交易日（规则表 noLimitListingDays）不设涨跌幅，含这几天的窗口不算；北交所默认排除。
+ *   涨幅相同（到 0.0001%）的，起点早的在前，再按代码。
+ * - path 是窗口里逐日的累计涨幅（%，逗号分隔，N 个数，第 1 个是第一天收盘相对启动价）；limitDays 是逐日一个字（1 涨停、0 不是），涨停按规则表（板块、那天的简称、上市初期）与取整算。
+ * - 见顶日 peakDate 是从窗口第一天到 date 这段里（按昨收连乘调到同一口径）收盘最高的那天，peakPercent 是那天相对启动价的累计涨幅；
+ *   drawdownPercent 是最近一个有行情的交易日的收盘相对见顶的回撤（≤ 0）。这段里有一天整天没存档就接不上：三项是 null，gapDate 写哪一天。
+ * - reason 是窗口里各涨停日的涨停原因（本机存的同花顺涨停原因）出现最多的那条，一样多取先出现的；reasonState：found 找到、none 窗口里没有涨停、
+ *   early 涨停日都早于涨停原因存档、missing 存档里那几天没有这只票。不编。
+ * - archiveFrom / archiveDays：存档到 date 为止的第一天与天数；archiveWanted 是存档要攒的天数（回补完的样子），差多少界面照写。
+ * 回放（date 早于存档最新一天）只用 ≤ date 的日线，见顶与回撤也截在 date。
+ */
+export const CN_BULL_HISTORY: DatasetDefinition<typeof cnBullHistoryParams> = {
+  id: 'cn.bullHistory',
+  name: 'Biggest gainers of the past year',
+  shape: 'table',
+  params: cnBullHistoryParams,
+  fields: [
+    field('rank', 'Rank', 'number', 'value'),
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('board', 'Board', 'text', 'category'),
+    field('changePercent', 'Window change', 'number', 'percent', PERCENT),
+    field('startDate', 'Window start', 'text', 'category'),
+    field('endDate', 'Window end', 'text', 'category'),
+    field('launchPrice', 'Launch price (previous close of the first day)', 'number', 'value', CNY),
+    field('limitUpDays', 'Limit-up days in window', 'number', 'value'),
+    field('maxStreak', 'Longest limit-up streak in window', 'number', 'value'),
+    field('path', 'Cumulative change per day (%)', 'text', 'category'),
+    field('limitDays', 'Limit-up per day', 'text', 'category'),
+    field('peakDate', 'Peak date', 'text', 'category'),
+    field('peakPercent', 'Change at peak', 'number', 'percent', PERCENT),
+    field('drawdownPercent', 'Drawdown from peak', 'number', 'percent', PERCENT),
+    field('lastClose', 'Latest close', 'number', 'value', CNY),
+    field('lastDate', 'Latest close date', 'text', 'category'),
+    field('gapDate', 'Archive gap after start', 'text', 'category'),
+    field('reason', 'Limit-up reason', 'text', 'category'),
+    field('reasonState', 'Reason state', 'text', 'category'),
+    field('archiveFrom', 'Archive starts', 'text', 'category'),
+    field('archiveDays', 'Archived trading days', 'number', 'value'),
+    field('archiveWanted', 'Trading days the archive keeps', 'number', 'value'),
+  ],
+}
+
 export const CN_HISTORY_DATASETS: readonly DatasetDefinition[] = [
   CN_PERIOD_RANK,
   CN_RPS,
   CN_NEW_HIGH,
   CN_BOARD_MEMBERS,
   CN_SENTIMENT_HISTORY,
+  CN_BULL_HISTORY,
 ]

@@ -45,6 +45,7 @@ import {
 } from '@katanaview/market/wire/cn/premarket'
 import {
   CN_BOARD_MEMBERS,
+  CN_BULL_HISTORY,
   CN_NEW_HIGH,
   CN_PERIOD_RANK,
   CN_RPS,
@@ -78,6 +79,7 @@ import {
   type Matrix,
 } from './day-bars-calc.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import { bullHistorySpec, createBullHistory } from './bull-history.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
@@ -233,6 +235,7 @@ export function ashareInfo(): SourceInfo {
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
+        bullHistorySpec(),
       ),
   }
 }
@@ -508,6 +511,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       }
     },
   })
+  // 近一年牛股（#2724）：同一份日线存档与日历；上涨原因读每日存档里的涨停原因。
+  const bullHistory = createBullHistory({
+    load: () => dayBars.load(),
+    calendar: () => wantedDays(latestPackageDay((options.now ?? Date.now)())).reverse(),
+    archive,
+    now: options.now,
+  })
   const members = createBoardMembers(sinaProvider, {
     url: endpoints.sinaMembers,
     now: options.now,
@@ -655,6 +665,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           },
         )
       return newHighTable(matrix, end, (options.now ?? Date.now)())
+    }
+    if (dataset === CN_BULL_HISTORY.id) {
+      const parsed = CN_BULL_HISTORY.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return bullHistory.query(parsed.data)
     }
     if (dataset === CN_BOARD_MEMBERS.id) {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)

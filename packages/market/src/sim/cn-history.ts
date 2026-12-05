@@ -3,12 +3,13 @@ import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
 import { simBoardRows } from './cn-boards'
+import { simBullRows } from './cn-bull'
 import { previousTradingDay } from '../rules'
 import { CN_HISTORY_DATASETS, CN_RPS_POOL_DAYS, CN_RPS_PRESETS, type CnRpsPreset } from '../wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
-// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
+// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势；近一年牛股（#2724）的存档与算法在 cn-bull.ts。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
 // 只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。和真实源同样的编号与字段（market wire/cn/history.ts）：
 // 数全是由（交易日、品种种子）算出来的固定值，同一天取两次逐项相等；名字用英文（这个文件不进翻译）。
 // 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年），池回溯里有一天整天缺档，另有两只最坏形状的票（RPS_EXTRA）；情绪走势里中间有一天什么都没存（各列 null、missing 写原因），横轴不少那一天。
@@ -281,6 +282,8 @@ export async function querySimCnHistory(
     board?: string
     type?: 'industry' | 'concept'
     preset?: CnRpsPreset
+    window?: string
+    bse?: 'exclude' | 'include'
   }
   let rows: DatasetRow[]
   let asOf = now
@@ -288,6 +291,22 @@ export async function querySimCnHistory(
     case 'cn.boardMembers':
       rows = input.board ? boardMembers(input.board, now) : []
       break
+    case 'cn.bullHistory': {
+      // 近一年牛股（#2724，cn-bull.ts）：存档到最近一个交易日，回放日只截不挪存档。
+      const latest = simTradeDate(now, undefined)
+      const end = simTradeDate(now, input.date)
+      const window = Number(input.window)
+      const result = simBullRows(latest, end, window, input.bse === 'include')
+      if (result.archiveDays < window)
+        throw new WireError(
+          'source_error',
+          `模拟日线存档到 ${end} 只有 ${result.archiveDays} 个交易日，${window} 日窗口还差 ${window - result.archiveDays} 天`,
+          { code: 'not_ready', text: '日线存档不够' },
+        )
+      rows = result.rows
+      asOf = Math.min(now, Date.parse(`${end}T07:00:00Z`))
+      break
+    }
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, input.date)
       rows = sentimentHistory(end, typeof input.days === 'number' ? input.days : 30)
