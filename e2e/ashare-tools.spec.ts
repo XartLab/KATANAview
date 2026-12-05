@@ -189,10 +189,14 @@ test('ashare-tools-dragon-tiger', async ({ page }) => {
   const name = (await rows.first().locator('[data-col]:first-child').textContent())!.trim()
   expect(name.length).toBeGreaterThan(0)
   await rows.first().click()
-  // 榜上每一行后面有一排席位（#2463）：机构、北向按类别写，营业部写简称，后面是带正负号的净额。
+  // 榜上每一行后面有一排席位（#2463）：机构、北向按类别写，营业部写简称（#2663 起小块只写名字，净额在悬停与弹层里）。
   await expect(rows.first().locator('.kc-an-seats .kc-an-badge').first()).toBeVisible()
   await expect(board.locator('.kc-an-seats').first()).toContainText('机构')
-  const sides = seats.locator('.kc-an-badge')
+  // 席位按上榜原因分组（#2663）：组头写原因与那份榜买入前五、卖出前五的合计。
+  await expect(seats.locator('.kc-an-group-title').first()).toContainText('买入前五')
+  await expect(seats.locator('.kc-an-group-title').first()).toContainText('卖出前五')
+  // 「方向」一列只有买入榜、卖出榜；「类别」一列（机构、北向、营业部）用的是同一种标签，按列定位分开读。
+  const sides = dataRows(seats).locator('[data-col="side"] .kc-an-badge')
   await expect(sides.first()).toBeVisible()
   const shown = new Set(await sides.allTextContents())
   expect(shown).toEqual(new Set(['买入榜', '卖出榜']))
