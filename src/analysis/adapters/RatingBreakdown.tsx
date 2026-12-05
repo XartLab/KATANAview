@@ -31,7 +31,7 @@ const contributionText = (value: number) =>
 export const scoreText = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(2)}`
 
 function sorted(items: readonly RatingItem[]): RatingItem[] {
-  return items.toSorted((a, b) => (b.contribution ?? -Infinity) - (a.contribution ?? -Infinity))
+  return [...items].sort((a, b) => (b.contribution ?? -Infinity) - (a.contribution ?? -Infinity))
 }
 
 export function RatingBreakdown({ items, open, onOpenChange }: Props) {

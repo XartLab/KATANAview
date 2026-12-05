@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { RULES, ratingRow, ratingZone, technicalRating } from './technical-rating'
 
 // 金样例：判定规则逐条对 TradingView 帮助中心「Technical Ratings」的写法（2026-12-05 读）；整条链用直线涨跌的 K 线手算。
