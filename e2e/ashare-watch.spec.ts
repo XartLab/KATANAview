@@ -45,8 +45,8 @@ test('多股分时：12 只自选一屏全在，点一格图表跟着切', async
   test.setTimeout(120_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  // 模拟行情只有 10 个品种；后两只是目录里认不出的代码（自选里本来就可能有）：格子照样占位、只写代码，不画线、不编数。
-  const known = SIM_INSTRUMENTS.map((item) => item.ref)
+  // 取模拟行情的前 10 个品种；后两只是目录里认不出的代码（自选里本来就可能有）：格子照样占位、只写代码，不画线、不编数。
+  const known = SIM_INSTRUMENTS.slice(0, 10).map((item) => item.ref)
   const refs = [...known, '600000.XSHG', '000001.XSHE']
   const watchlists = [{ id: 'w-12', name: '十二只', items: refs.map((ref) => ({ type: 'symbol', ref })), sort: null }]
   await page.setViewportSize({ width: 1500, height: 800 })

@@ -11,7 +11,7 @@ import { serviceSources } from '../../connections/service-sources'
 export type FactorDate = { state: 'loading' } | { state: 'unknown' } | { state: 'ready'; time: number | null }
 
 /** 数据集的行 → 因子（行是线上来的表，字段按 cn.adjustFactors 的定义）。 */
-export const factorsOfRows = (rows: readonly Record<string, unknown>[]): AdjustFactor[] =>
+const factorsOfRows = (rows: readonly Record<string, unknown>[]): AdjustFactor[] =>
   rows
     .map((row) => ({ time: Number(row.date), factor: Number(row.factor) }))
     .filter((item) => Number.isFinite(item.time) && item.factor > 0)
