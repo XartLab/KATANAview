@@ -5,7 +5,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { intlLocale } from '../../i18n/intl-locale'
 import { shortDay, weekdayNames } from './intraday-days'
-import { isIntradayMode, useIntradayView } from './use-intraday-window'
+import { isIntradayMode, useIntradayView } from './intraday-view'
 
 // 分时要看的那天取不到时（比数据源最早的还早、那天没有柱；K16，#2671）：中性的限制态，不是出错，不用红色。
 // 写清哪天、为什么，给「回到今天」，以及：比最早的还早时「看最早的那天」，那天没有柱时「后一个交易日」。

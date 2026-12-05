@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import type { DaySummary } from './intraday-days'
-import { intradayCaption, isIntradayMode, type IntradayView } from './use-intraday-window'
+import { intradayCaption, isIntradayMode, type IntradayView } from './intraday-view'
 
 beforeAll(() => activateLocale('zh-CN'))
 

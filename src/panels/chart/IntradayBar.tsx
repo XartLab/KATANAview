@@ -5,7 +5,7 @@ import { intlLocale } from '../../i18n/intl-locale'
 import { Segmented } from '../../ui/Segmented'
 import type { PanelContext } from '../kit/types'
 import { INTRADAY_DAY_CHOICES, intradayDaysOf, shortDay, weekdayNames } from './intraday-days'
-import { useIntradayView } from './use-intraday-window'
+import { useIntradayView } from './intraday-view'
 
 // 分时模式下图下方那一条（K16，#2671）：区间快捷键（1D 5D…）在分时里没有意义，换成分时自己的三样：
 // 看几天（1 / 3 / 5 / 10 / 20 日，TSP 的多日分时同样放在分时图头上）、往前 / 往后一个交易日、回到今天（看的不是最近一个交易日时才有）。

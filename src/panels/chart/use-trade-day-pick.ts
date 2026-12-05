@@ -6,7 +6,7 @@ import { useReplayMode } from '../kit/replay-mode'
 import { drawingLayers } from './chart-drawings'
 import type { ChartFeatureEnv } from './feature-env'
 import { tradeDateOf } from './intraday-days'
-import { isIntradayMode } from './use-intraday-window'
+import { isIntradayMode } from './intraday-view'
 
 // 日线图上选交易日（K16，#2671；复盘吧 Z97「点 K 线换那一天的分时」）：在联动组里的日线图上单击一根 K 线，
 // 写这张图的交易日（tradeDate，带同步通道），同组的分时图转到那一天（use-intraday-window.ts）；选中的那根画一道底色。
