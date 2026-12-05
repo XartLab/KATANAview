@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**China A-share event calendar dataset.** The new `cn.calendar` dataset lists IPO subscriptions and listings, lock-up expiries, scheduled report dates, dividend record and ex-dividend dates, shareholder meetings and suspensions, each with its event date and announcement date, and the package now exports helpers to group events by trading day, find the next session, match a watchlist, compute an unlock's share of float, and filter to what was already announced on a past day."
+time: 2026-12-06T05:01:00Z

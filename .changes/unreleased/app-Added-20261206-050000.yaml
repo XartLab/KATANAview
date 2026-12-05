@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share event calendar.** A new built-in tool, A-share calendar, lists the coming two weeks of China A-share events by trading day: IPO subscriptions and listings, lock-up expiries (shares, value and share of float), scheduled report dates, dividend record and ex-dividend dates, shareholder meetings, and suspensions and resumptions. Switch between a list and a Monday-to-Friday week view, filter by category with counts on each chip, or show only your watchlist; events for stocks on your watchlist come first each day and say why, and click any event to link its symbol. Holidays are skipped, so the next session after a long break is labelled correctly. The after-hours page of the review board adds Evening announcements and next session, which puts announcements since the close beside the next trading day's events. When you replay an earlier day, only events already announced by then are shown."
+time: 2026-12-06T05:00:00Z
