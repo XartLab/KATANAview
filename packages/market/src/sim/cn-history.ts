@@ -2,13 +2,15 @@
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
-import { simBoardRows } from './cn-boards'
+import { SIM_SINA_BOARDS, simBoardRows, simSinaBoardRows } from './cn-boards'
+import { simPoolRows } from './cn-pool-rows'
+import { boardMatchRow, matchBoard, pickBoardLeader, type BoardRef } from '../cn-board-match'
 import { previousTradingDay } from '../rules'
 import { CN_HISTORY_DATASETS, CN_RPS_POOL_DAYS, CN_RPS_PRESETS, type CnRpsPreset } from '../wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
-// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
+// 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分与两家板块对应、情绪走势。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
 // 只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。和真实源同样的编号与字段（market wire/cn/history.ts）：
 // 数全是由（交易日、品种种子）算出来的固定值，同一天取两次逐项相等；名字用英文（这个文件不进翻译）。
 // 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年），池回溯里有一天整天缺档，另有两只最坏形状的票（RPS_EXTRA）；情绪走势里中间有一天什么都没存（各列 null、missing 写原因），横轴不少那一天。
@@ -198,34 +200,81 @@ function newHigh(date: string): DatasetRow[] {
     .sort((a, b) => b.changePercent - a.changePercent)
 }
 
-/** 板块成分：认模拟板块排行里的板块（代码或名字，行业与概念都认），模拟股票按板块代码末位分——奇数的放前半、偶数的放后半（排名每天转，按代码分才稳）；涨停标记是涨幅 ≥ 9.9 的那只。 */
+/** 模拟新浪板块（两类一起，行业在前），东方财富板块（两类一起）。 */
+const sinaBoards = (date: string): BoardRef[] =>
+  (['industry', 'concept'] as const).flatMap((type) =>
+    simSinaBoardRows(type, date).map((row) => ({ code: String(row.code), name: String(row.name), type })),
+  )
+const emBoards = (date: string): BoardRef[] =>
+  (['industry', 'concept'] as const).flatMap((type) =>
+    simBoardRows(type, date).map((row) => ({ code: String(row.code), name: String(row.name), type })),
+  )
+
+/**
+ * 模拟成分（#2692）：六个模拟新浪板块排成一圈，第 i 个取第 i、i+1、i+2 只模拟股票（共六只），相邻两个板块重合 2/4、隔一个重合 1/5、对面不重合。
+ * 东方财富一侧：有对应新浪板块的成分跟它一样；「模拟概念 B」只有一只票（跟谁都重合不到一半，所以对不上）。
+ */
+function sinaMembers(code: string): string[] {
+  const all = stocks().map((instrument) => instrument.ref)
+  const order = [...SIM_SINA_BOARDS.industry, ...SIM_SINA_BOARDS.concept]
+  const at = order.findIndex((board) => board.code === code)
+  return at === -1 ? [] : [0, 1, 2].map((step) => all[(at + step) % all.length])
+}
+function emMembers(code: string): string[] {
+  const twin = [...SIM_SINA_BOARDS.industry, ...SIM_SINA_BOARDS.concept].find((board) => board.em === code)
+  return twin ? sinaMembers(twin.code) : [stocks()[0].ref]
+}
+
+/** 板块在模拟两家里落到哪个新浪板块：新浪的代码或名字直接用；东方财富的名字或代码按 cn-board-match.ts 对；两家都不认识是 undefined。 */
+function resolveSim(
+  board: string,
+  date: string,
+): { row: Record<string, string | number | null>; to: string | null } | undefined {
+  const sina = sinaBoards(date)
+  const direct = sina.find((item) => item.code === board) ?? sina.find((item) => item.name === board)
+  if (direct) return { row: boardMatchRow('sina', { from: direct, direct: true }), to: direct.code }
+  const from = emBoards(date).find((item) => item.code === board || item.name === board)
+  if (!from) return undefined
+  const sets = new Map<string, ReadonlySet<string>>([
+    [`eastmoney:${from.code}`, new Set(emMembers(from.code))],
+    ...sina.map((item): [string, ReadonlySet<string>] => [`sina:${item.code}`, new Set(sinaMembers(item.code))]),
+  ])
+  const match = matchBoard(from, sina, (item) => sets.get(`${item === from ? 'eastmoney' : 'sina'}:${item.code}`))
+  return { row: boardMatchRow('eastmoney', match), to: match.to?.code ?? null }
+}
+
+/**
+ * 板块成分：认模拟新浪板块（代码或名字）与模拟东方财富板块（对到新浪那一个；新浪没有对应的回空表）。涨停与连板读模拟涨停池（同真实源），
+ * 池里的票涨跌幅取池里的，别的票涨幅压在 9 以内，免得看着像涨停却没标。龙头按 cn-board-match.ts 的 pickBoardLeader 挑。
+ */
 function boardMembers(board: string, now: number): DatasetRow[] {
   const date = simTradeDate(now, undefined)
-  const known = [...simBoardRows('industry', date), ...simBoardRows('concept', date)]
-  const hit = known.find((item) => item.code === board || item.name === board)
+  const hit = resolveSim(board, date)
   // 不认识的板块是请求不对，同真实源（board-members.ts）。
   if (!hit) throw new WireError('invalid_request', `模拟行情没有板块 ${board}`)
-  const all = stocks()
-  const half = Math.ceil(all.length / 2)
-  const first = Number(String(hit.code).slice(-1)) % 2 === 1
-  return (first ? all.slice(0, half) : all.slice(half))
+  if (!hit.to) return []
+  const pool = new Map(simPoolRows('cn.limitUp', date).map((row) => [String(row.symbol), row]))
+  const rows = sinaMembers(hit.to)
+    .map((ref) => stocks().find((instrument) => instrument.ref === ref)!)
     .map((instrument) => {
       const quote = simQuote(instrument, now)
-      const change = round(((instrument.sim.seed * 7) % 2100) / 100 - 5)
+      const sealed = pool.get(instrument.ref)
       return {
         symbol: instrument.ref,
         name: instrument.name ?? instrument.code,
         last: quote?.last ?? null,
-        changePercent: change,
+        changePercent: sealed ? (sealed.changePercent as number) : round(((instrument.sim.seed * 7) % 1400) / 100 - 5),
         amount: (instrument.sim.seed % 50) * 1e8 + 1e9,
         turnoverRate: round(1 + (instrument.sim.seed % 97) / 10),
         marketCap: Math.round((quote?.last ?? 10) * 2e9),
         floatMarketCap: Math.round((quote?.last ?? 10) * 1e9),
-        limitUp: change >= 9.9,
+        limitUp: Boolean(sealed),
+        streak: sealed ? (sealed.streak as number) : null,
       }
     })
     .sort((a, b) => b.changePercent - a.changePercent)
-    .map((row, index) => ({ ...row, rank: index + 1 }))
+  const leader = pickBoardLeader(rows)
+  return rows.map((row, index) => ({ ...row, rank: index + 1, leader: row.symbol === leader }))
 }
 
 /** 情绪走势：最近 days 个交易日（含终点），从早到晚；倒数第二天（days ≥ 3 时）什么都没存。 */
@@ -288,6 +337,12 @@ export async function querySimCnHistory(
     case 'cn.boardMembers':
       rows = input.board ? boardMembers(input.board, now) : []
       break
+    case 'cn.boardMatch': {
+      const hit = input.board ? resolveSim(input.board, simTradeDate(now, undefined)) : null
+      if (hit === undefined) throw new WireError('invalid_request', `模拟行情没有板块 ${input.board}`)
+      rows = hit ? [hit.row] : []
+      break
+    }
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, input.date)
       rows = sentimentHistory(end, typeof input.days === 'number' ? input.days : 30)

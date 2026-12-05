@@ -80,6 +80,38 @@ export function simBoardRows(type: CnBoardType, date: string): DatasetRow[] {
 }
 
 /**
+ * 模拟新浪板块（cn.fundFlow、cn.boardMembers 用，#2692）：故意跟上面的模拟东方财富板块不完全同名，几种对法各有一个——
+ * 「机器人」原样相同；「半导体行业」「模拟行业C」「模拟概念A」归一后相同（去后缀、去空格）；「模拟题材丙」名字对不上、成分跟「模拟概念 C」一样，
+ * 靠成分重合对上；「模拟题材丁」只有新浪有；东方财富的「模拟概念 B」新浪没有对应板块。em 是对应的模拟东方财富板块代码（只给模拟成分用，真实源没有这一列）。
+ */
+/* oxlint-disable katana-i18n/no-cjk-literal -- 板块名是行情数据（模拟源写中文名），不是界面文案 */
+export const SIM_SINA_BOARDS: Record<CnBoardType, readonly { code: string; name: string; em: string | null }[]> = {
+  industry: [
+    { code: 'new_sim_jqr', name: '机器人', em: 'BK9101' },
+    { code: 'new_sim_bdt', name: '半导体行业', em: 'BK9102' },
+    { code: 'new_sim_mnc', name: '模拟行业C', em: 'BK9103' },
+  ],
+  concept: [
+    { code: 'gn_sim_mna', name: '模拟概念A', em: 'BK9001' },
+    { code: 'gn_sim_tcb', name: '模拟题材丙', em: 'BK9003' },
+    { code: 'gn_sim_tcd', name: '模拟题材丁', em: null },
+  ],
+}
+/* oxlint-enable katana-i18n/no-cjk-literal */
+
+/** 某一天的模拟新浪板块行情：有对应东方财富板块的，涨跌幅与领涨股跟它一样；只有新浪有的，取同类第一个板块的涨跌幅减 0.3。 */
+export function simSinaBoardRows(type: CnBoardType, date: string): DatasetRow[] {
+  const em = simBoardRows(type, date)
+  return SIM_SINA_BOARDS[type].map((board) => {
+    const twin = em.find((row) => row.code === board.em)
+    const changePercent = twin
+      ? (twin.changePercent as number)
+      : Math.round(((em[0].changePercent as number) - 0.3) * 100) / 100
+    return { ...(twin ?? em[0]), code: board.code, name: board.name, changePercent }
+  })
+}
+
+/**
  * 涨跌分布的固定形状：除了涨停、跌停两档（取池子的只数）和两侧「0–3%」两档（补到上涨 1950、下跌 2650），其余各档是写死的家数，
  * 左右不对称，看得出是哪一侧。平盘 160。合计 4760 = 1950 + 160 + 2650。
  */

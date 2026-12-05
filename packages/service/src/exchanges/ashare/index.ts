@@ -44,6 +44,7 @@ import {
   CN_OVERSEAS,
 } from '@katanaview/market/wire/cn/premarket'
 import {
+  CN_BOARD_MATCH,
   CN_BOARD_MEMBERS,
   CN_NEW_HIGH,
   CN_PERIOD_RANK,
@@ -62,7 +63,13 @@ import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createRoutingStore, type AshareProvider, type AshareProviderSet, type RoutingStore } from './routing.ts'
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
-import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
+import {
+  boardMembersSpec,
+  createBoardMembers,
+  createEmBoardMembers,
+  EASTMONEY_BOARD_MEMBERS_PATH,
+  SINA_MEMBERS_URL,
+} from './board-members.ts'
 import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
 import {
   buildMatrix,
@@ -231,7 +238,7 @@ export function ashareInfo(): SourceInfo {
         announcementsSpec(),
         auctionSpec(),
         dayBarsSpecs(),
-        boardMembersSpec(),
+        ...boardMembersSpec(),
         sentimentHistorySpec(),
       ),
   }
@@ -519,8 +526,26 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           ),
         )
       ).flat(),
-    limitUpSymbols: async () =>
-      new Set((await pools.query('cn.limitUp', undefined)).rows.map((row) => String(row.symbol))),
+    // 东方财富的板块（#2692）：「热门板块」写进联动组的是它的名字。成分走 datacenter 那个请求口（跟龙虎榜同一个域名）。
+    emBoards: async () =>
+      (
+        await Promise.all(
+          (['industry', 'concept'] as const).map(async (type) =>
+            (await boards.boards(type)).rows.map((row) => ({ code: String(row.code), name: String(row.name), type })),
+          ),
+        )
+      ).flat(),
+    emMembers: createEmBoardMembers(
+      eastmoneyData,
+      new URL(EASTMONEY_BOARD_MEMBERS_PATH, endpoints.eastmoneyDatacenter).toString(),
+    ),
+    limitUp: async () =>
+      new Map(
+        (await pools.query('cn.limitUp', undefined)).rows.map((row) => [
+          String(row.symbol),
+          typeof row.streak === 'number' ? row.streak : null,
+        ]),
+      ),
   })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
@@ -660,6 +685,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => members.members(parsed.data.board))
+    }
+    if (dataset === CN_BOARD_MATCH.id) {
+      const parsed = CN_BOARD_MATCH.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => members.match(parsed.data.board))
     }
     if (dataset === CN_SENTIMENT_HISTORY.id) {
       const parsed = CN_SENTIMENT_HISTORY.params.safeParse(params)

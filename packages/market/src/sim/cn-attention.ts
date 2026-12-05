@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
-import { simBoardRows } from './cn-boards'
+import { simSinaBoardRows } from './cn-boards'
 import { simPoolRows } from './cn-pool-rows'
 import { simTradeDate } from './cn-pools'
 import { isTradingDay, previousTradingDay } from '../rules'
@@ -35,9 +35,9 @@ export const isSimCnAttention = (dataset: string): boolean =>
 
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits
 
-/** 板块资金流向：一个板块一行，净流入从多到少。净流入 = 涨跌幅（%）× 20 亿，流入流出各在 500 亿上下分，占比 = 涨跌幅 × 0.8（%）。 */
+/** 板块资金流向：模拟新浪板块（simSinaBoardRows）一个一行，净流入从多到少。净流入 = 涨跌幅（%）× 20 亿，流入流出各在 500 亿上下分，占比 = 涨跌幅 × 0.8（%）。 */
 function fundFlow(type: CnBoardType, date: string): DatasetRow[] {
-  const rows = simBoardRows(type, date).map((board) => {
+  const rows = simSinaBoardRows(type, date).map((board) => {
     const changePercent = board.changePercent as number
     const net = Math.round(changePercent * 2e9)
     const leader = SIM_INSTRUMENTS.find((item) => item.name === board.leader)

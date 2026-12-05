@@ -41,4 +41,37 @@ describe('模拟盘面补齐（#2167）', () => {
     expect(await codeOf(querySimCnHistory(clock, 'cn.boardMembers', { board: 'nope' }))).toBe('invalid_request')
     expect((await querySimCnHistory(clock, 'cn.boardMembers', { board: '' })).rows).toEqual([])
   })
+
+  it('两家板块对应（#2692）：模拟东方财富的六个板块，原样、归一、成分重合、对不上各有；对上的成分跟新浪那个一样，对不上的回空成分表', async () => {
+    const match = async (board: string) => (await querySimCnHistory(clock, 'cn.boardMatch', { board })).rows[0]
+    expect(await match('机器人')).toMatchObject({ fromProvider: 'sina', method: 'direct', toCode: 'new_sim_jqr' })
+    expect(await match('BK9102')).toMatchObject({
+      fromProvider: 'eastmoney',
+      method: 'normalized',
+      toName: '半导体行业',
+    })
+    expect(await match('模拟概念 A')).toMatchObject({ method: 'normalized', toName: '模拟概念A', confidence: 95 })
+    expect(await match('模拟概念 C')).toMatchObject({
+      method: 'overlap',
+      toName: '模拟题材丙',
+      confidence: 100,
+      overlap: 100,
+    })
+    expect(await match('模拟概念 B')).toMatchObject({ method: 'none', toCode: null, confidence: 0 })
+    expect((await querySimCnHistory(clock, 'cn.boardMatch', { board: '' })).rows).toEqual([])
+    expect(await codeOf(querySimCnHistory(clock, 'cn.boardMatch', { board: 'nope' }))).toBe('invalid_request')
+    const members = async (board: string) => (await querySimCnHistory(clock, 'cn.boardMembers', { board })).rows
+    expect(await members('模拟概念 C')).toEqual(await members('模拟题材丙'))
+    expect(await members('模拟概念 B')).toEqual([])
+  })
+
+  it('板块成分带连板数与龙头：涨停池里的票有连板数，一个板块一个龙头，是连板最高的那只', async () => {
+    for (const board of ['机器人', '半导体行业', '模拟行业C', '模拟概念A', '模拟题材丙', '模拟题材丁']) {
+      const rows = (await querySimCnHistory(clock, 'cn.boardMembers', { board })).rows
+      expect(rows.filter((row) => row.leader)).toHaveLength(1)
+      for (const row of rows) expect(row.streak === null).toBe(row.limitUp === false)
+      const top = Math.max(...rows.map((row) => (row.streak as number | null) ?? 0))
+      expect((rows.find((row) => row.leader)!.streak as number | null) ?? 0).toBe(top)
+    }
+  })
 })

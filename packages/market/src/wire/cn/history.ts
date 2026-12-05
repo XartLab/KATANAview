@@ -159,6 +159,44 @@ export const CN_BOARD_MEMBERS: DatasetDefinition<typeof cnBoardMembersParams> = 
     field('marketCap', 'Market cap', 'number', 'value', CNY),
     field('floatMarketCap', 'Float market cap', 'number', 'value', CNY),
     field('limitUp', 'Limit-up today', 'boolean', 'category'),
+    /** 连板数：今天在涨停池里的票才有（首板是 1），不在池里或涨停池取不到是 null。 */
+    field('streak', 'Consecutive limit-ups', 'number', 'value'),
+    /** 板块龙头（#2692）：一个板块只标一只，挑法见 cn-board-match.ts 的 pickBoardLeader。 */
+    field('leader', 'Sector leader', 'boolean', 'category'),
+  ],
+}
+
+export const cnBoardMatchParams = z.object({ board: z.string().max(60) }).strict()
+
+/**
+ * 东方财富与新浪的板块对上没有（#2692）：board 是联动组里的板块（东方财富或新浪的名字、新浪的代码），回一行说明它落到新浪哪个板块、怎么对上的、多可信。
+ * method：direct 给的就是新浪板块；exact 名字相同；normalized 归一后相同；synonym 同义词表；overlap 成分重合（Jaccard）；none 新浪没有对应板块。
+ * 规则与门槛在 cn-board-match.ts。board 是空串回空表；两家都不认识的板块是请求不对（invalid_request）。
+ */
+export const CN_BOARD_MATCH_METHODS = ['direct', 'exact', 'normalized', 'synonym', 'overlap', 'none'] as const
+export type CnBoardMatchMethod = (typeof CN_BOARD_MATCH_METHODS)[number]
+
+export const CN_BOARD_MATCH: DatasetDefinition<typeof cnBoardMatchParams> = {
+  id: 'cn.boardMatch',
+  name: 'Sector match',
+  shape: 'table',
+  params: cnBoardMatchParams,
+  fields: [
+    /** 给的板块是哪一家的：eastmoney 或 sina。 */
+    field('fromProvider', 'From provider', 'text', 'category'),
+    field('fromCode', 'From code', 'text', 'key'),
+    field('fromName', 'From name', 'text', 'label'),
+    /** concept 或 industry；上游没说是 null。 */
+    field('fromType', 'From type', 'text', 'category'),
+    /** 对上的新浪板块；none 时三列都是 null。 */
+    field('toCode', 'Sina code', 'text', 'category'),
+    field('toName', 'Sina name', 'text', 'label'),
+    field('toType', 'Sina type', 'text', 'category'),
+    field('method', 'Method', 'text', 'category'),
+    /** 0–100：名字对上 100 / 95 / 90，成分重合就是重合度；none 是 0。 */
+    field('confidence', 'Confidence', 'number', 'percent', PERCENT),
+    /** 成分重合度（Jaccard，0–100）：两边成分都取过才有，否则 null。 */
+    field('overlap', 'Member overlap', 'number', 'percent', PERCENT),
   ],
 }
 
@@ -207,5 +245,6 @@ export const CN_HISTORY_DATASETS: readonly DatasetDefinition[] = [
   CN_RPS,
   CN_NEW_HIGH,
   CN_BOARD_MEMBERS,
+  CN_BOARD_MATCH,
   CN_SENTIMENT_HISTORY,
 ]

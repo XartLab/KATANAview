@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { CN_HOT_STOCKS, CN_NEWS } from '../wire/cn/attention'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from '../wire/cn/flows'
 import { WireError } from '../wire/protocol'
-import { querySimCnBoards } from './cn-boards'
+import { querySimCnBoards, SIM_SINA_BOARDS } from './cn-boards'
 import { isSimCnAttention, querySimCnAttention, simCnAttentionSpecs } from './cn-attention'
 import { querySimCnPool } from './cn-pools'
 
@@ -43,10 +43,12 @@ describe('模拟资金流向、人气榜与财经快讯（#2204）', () => {
         expect((row.inflow as number) - (row.outflow as number)).toBe(row.netInflow)
         expect(row.leaderSymbol).toMatch(/\.(XSHG|XSHE)$/)
       }
+      // 资金流向是模拟新浪板块（#2692，跟东方财富的名字故意不全一样）：有对应东方财富板块的，涨跌幅跟它一样。
       const boards = (await querySimCnBoards(clock, 'cn.boards', { type })).rows
-      expect(new Map(flow.rows.map((row) => [row.name, row.changePercent]))).toEqual(
-        new Map(boards.map((row) => [row.name, row.changePercent])),
-      )
+      for (const sina of SIM_SINA_BOARDS[type as 'industry' | 'concept'].filter((board) => board.em)) {
+        const twin = boards.find((row) => row.code === sina.em)
+        expect(flow.rows.find((row) => row.code === sina.code)?.changePercent).toBe(twin?.changePercent)
+      }
     }
     expect(await reasonOf(querySimCnAttention(clock, 'cn.fundFlow', {}))).toBe('invalid_request')
     expect(await reasonOf(querySimCnAttention(clock, 'cn.fundFlow', { type: 'industry', date: '2026-10-21' }))).toBe(

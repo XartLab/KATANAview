@@ -550,10 +550,40 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
     // 板块名对不上是请求不对（invalid_request），不是上游的格式变了（format_changed）。
     await expect(source.query!('cn.boardMembers', { board: '机器人' }, signal)).rejects.toMatchObject({
       code: 'invalid_request',
-      message: expect.stringMatching(/新浪的板块里没有叫/),
+      message: expect.stringMatching(/新浪与东方财富的板块里都没有叫/),
     })
     await expect(source.query!('cn.boardMembers', { board: 'new_nonexist' }, signal)).rejects.toThrow(/没有板块/)
+    // 连板数与龙头（#2692）：一只板块只标一个龙头；不在涨停池里的票没有连板数。
+    expect(table.rows.filter((r) => r.leader === true)).toHaveLength(1)
+    for (const row of table.rows) if (row.limitUp !== true) expect(row.streak).toBeNull()
   })
+
+  it(
+    '两家板块对齐 cn.boardMatch（#2692）：新浪的代码、名字直接用；东方财富的板块名对不上、成分又取不到时写 none 并回空成分表，不拿别的板块顶',
+    { timeout: 60_000 },
+    async () => {
+      fake = await startFakeAshare({ now: () => NOW })
+      const source = ashareAdapter({ endpoints: fake.endpoints, now: () => NOW }).open(clock)
+      expect((await source.query!('cn.boardMatch', { board: 'new_fake1' }, signal)).rows).toEqual([
+        expect.objectContaining({ fromProvider: 'sina', toCode: 'new_fake1', method: 'direct', confidence: 100 }),
+      ])
+      expect((await source.query!('cn.boardMatch', { board: '' }, signal)).rows).toEqual([])
+      const em = await source.query!('cn.boardMatch', { board: 'Fake board BK0001' }, signal)
+      expect(em.rows).toEqual([
+        expect.objectContaining({
+          fromProvider: 'eastmoney',
+          fromCode: 'BK0001',
+          toCode: null,
+          method: 'none',
+          confidence: 0,
+        }),
+      ])
+      expect((await source.query!('cn.boardMembers', { board: 'Fake board BK0001' }, signal)).rows).toEqual([])
+      await expect(source.query!('cn.boardMatch', { board: 'nope' }, signal)).rejects.toMatchObject({
+        code: 'invalid_request',
+      })
+    },
+  )
 })
 
 describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {

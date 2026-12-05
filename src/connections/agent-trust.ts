@@ -61,6 +61,7 @@ export const DATASET_TRUST = {
   'cn.rps': { trust: 'platform', name: msg`RPS 相对强度` },
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
+  'cn.boardMatch': { trust: 'platform', name: msg`板块对应` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
