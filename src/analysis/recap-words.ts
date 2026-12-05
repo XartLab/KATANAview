@@ -3,7 +3,8 @@ import { t } from '@lingui/core/macro'
 import type { RecapDay, RecapSession, RecapSessionId, RecapShape } from '@katanaview/market/cn-recap-sessions'
 
 // 复盘四段（#2704）的句子：由市场包给的结构化结论拼，走翻译；同一份结论永远拼出同一句话，不依赖 Agent。
-// 写法例：「成交占全天 28%，比昨天同段放量 25%，创业板领跌，涨停 3 家、炸板 6 家」。
+// 写法例：「成交占全天 28%（每分钟 0.93%），比昨天同段放量 25%，创业板领跌，涨停 3 家、炸板 6 家」。
+// 「成交最密」按每分钟占比比（段长 30 / 90 / 90 / 30 分钟不一样），卡上同时写占比与每分钟占比，总结写明「按每分钟算」，同屏一个口径（#2704 评审）。
 // 同一个数一屏只出现一次（docs/agents/invariants.md「版式」）：段内各指数的涨跌在卡上的读数里，句子只说谁领涨领跌、不再写数；
 // 全天的涨跌在看板报头（市场状态），一句话总结只说形态与强弱，不写数。成交占比与比昨天、涨停炸板只在句子里写。
 
@@ -58,7 +59,16 @@ export function sessionSentence(session: RecapSession, complete: boolean): strin
   const parts: string[] = []
   if (session.share !== null) {
     const value = share(session.share)
-    parts.push(complete ? t`成交占全天 ${value}` : t`成交占至今 ${value}`)
+    const rate = session.shareRate === null ? null : `${(session.shareRate * 100).toFixed(2)}%`
+    parts.push(
+      rate === null
+        ? complete
+          ? t`成交占全天 ${value}`
+          : t`成交占至今 ${value}`
+        : complete
+          ? t`成交占全天 ${value}（每分钟 ${rate}）`
+          : t`成交占至今 ${value}（每分钟 ${rate}）`,
+    )
   } else if (session.state === 'done' || session.state === 'partial') parts.push(t`成交额取不到`)
   if (session.volume !== null && session.vsPrev !== null) {
     const value = share(Math.abs(session.vsPrev))
@@ -108,7 +118,7 @@ export function daySentence(day: RecapDay): string | null {
   }
   if (day.busiest) {
     const busiest = sessionPhrase(day.busiest)
-    parts.push(t`成交最密在${busiest}`)
+    parts.push(t`按每分钟算成交最密在${busiest}`)
   }
   if (day.brokenPeak) {
     const peak = sessionPhrase(day.brokenPeak)

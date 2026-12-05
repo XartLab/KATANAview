@@ -1412,6 +1412,17 @@
   font: var(--text-title) var(--font-sans);
   text-wrap: pretty;
 }
+.kc-recap-strip {
+  position: relative;
+}
+.kc-recap-strip-label {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  pointer-events: none;
+}
 .kc-recap-strip svg {
   display: block;
   width: 100%;

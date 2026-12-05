@@ -10027,16 +10027,20 @@ msgid "panel.tradesLiquidations.title"
 msgstr "成交与强平"
 
 #: src/analysis/recap-words.ts
-msgid "成交最密在{busiest}"
-msgstr "成交最密在{busiest}"
-
-#: src/analysis/recap-words.ts
 msgid "成交占全天 {value}"
 msgstr "成交占全天 {value}"
 
 #: src/analysis/recap-words.ts
+msgid "成交占全天 {value}（每分钟 {rate}）"
+msgstr "成交占全天 {value}（每分钟 {rate}）"
+
+#: src/analysis/recap-words.ts
 msgid "成交占至今 {value}"
 msgstr "成交占至今 {value}"
+
+#: src/analysis/recap-words.ts
+msgid "成交占至今 {value}（每分钟 {rate}）"
+msgstr "成交占至今 {value}（每分钟 {rate}）"
 
 #: src/ledger/csv.ts
 msgid "成交号"
@@ -10503,6 +10507,10 @@ msgstr "按名称搜索"
 #: src/connections/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
+
+#: src/analysis/recap-words.ts
+msgid "按每分钟算成交最密在{busiest}"
+msgstr "按每分钟算成交最密在{busiest}"
 
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"

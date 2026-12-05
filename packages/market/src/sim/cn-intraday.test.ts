@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { CN_INTRADAY } from '../wire/cn/intraday'
 import { WireError } from '../wire/protocol'
+import { recapSessions } from '../cn-recap-sessions'
 import { querySimCnIntraday, simCnIntradaySpecs } from './cn-intraday'
 import { querySimCnSnapshot } from './cn-snapshot'
 
@@ -96,5 +97,25 @@ describe('模拟分时（#2204）', () => {
     )
     expect(error).toBeInstanceOf(WireError)
     expect((error as WireError).reason?.code).toBe('source_unsupported')
+  })
+
+  it('昨天同一时刻的累计额不是今天的等比缩放（#2704 评审）：四段比昨天同段的放量缩量各不相同', async () => {
+    const table = await querySimCnIntraday(clock, 'cn.intraday', {})
+    const series = (symbol: string) => ({
+      symbol,
+      prevClose: 100,
+      points: table.rows
+        .filter((row) => row.symbol === symbol)
+        .map((row) => ({
+          minute: Math.floor((((row.time as number) + 8 * 3_600_000) % 86_400_000) / 60_000),
+          price: row.price as number,
+          cumAmount: row.cumAmount as number,
+          prevCumAmount: row.prevCumAmount as number,
+        })),
+    })
+    const day = recapSessions({ indices: [], turnover: [series('000001.XSHG'), series('399106.XSHE')], events: null })
+    const ratios = day.sessions.map((session) => session.vsPrev)
+    expect(ratios.every((ratio) => typeof ratio === 'number')).toBe(true)
+    expect(new Set(ratios).size).toBe(4)
   })
 })

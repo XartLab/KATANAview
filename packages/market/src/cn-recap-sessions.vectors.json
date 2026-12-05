@@ -7,25 +7,90 @@
           "symbol": "A",
           "prevClose": 100,
           "points": [
-            { "minute": 570, "price": 101, "cumAmount": 10, "prevCumAmount": 8 },
-            { "minute": 585, "price": 103, "cumAmount": 25, "prevCumAmount": 20 },
-            { "minute": 600, "price": 102, "cumAmount": 40, "prevCumAmount": 32 },
-            { "minute": 690, "price": 101, "cumAmount": 70, "prevCumAmount": 64 },
-            { "minute": 780, "price": 100.5, "cumAmount": 75, "prevCumAmount": 70 },
-            { "minute": 870, "price": 99, "cumAmount": 90, "prevCumAmount": 90 },
-            { "minute": 900, "price": 99.5, "cumAmount": 100, "prevCumAmount": 110 }
+            {
+              "minute": 570,
+              "price": 101,
+              "cumAmount": 10,
+              "prevCumAmount": 8
+            },
+            {
+              "minute": 585,
+              "price": 103,
+              "cumAmount": 25,
+              "prevCumAmount": 20
+            },
+            {
+              "minute": 600,
+              "price": 102,
+              "cumAmount": 40,
+              "prevCumAmount": 32
+            },
+            {
+              "minute": 690,
+              "price": 101,
+              "cumAmount": 70,
+              "prevCumAmount": 64
+            },
+            {
+              "minute": 780,
+              "price": 100.5,
+              "cumAmount": 75,
+              "prevCumAmount": 70
+            },
+            {
+              "minute": 870,
+              "price": 99,
+              "cumAmount": 90,
+              "prevCumAmount": 90
+            },
+            {
+              "minute": 900,
+              "price": 99.5,
+              "cumAmount": 100,
+              "prevCumAmount": 110
+            }
           ]
         },
         {
           "symbol": "B",
           "prevClose": 200,
           "points": [
-            { "minute": 570, "price": 198, "cumAmount": null, "prevCumAmount": null },
-            { "minute": 600, "price": 196, "cumAmount": null, "prevCumAmount": null },
-            { "minute": 690, "price": 196, "cumAmount": null, "prevCumAmount": null },
-            { "minute": 780, "price": 197, "cumAmount": null, "prevCumAmount": null },
-            { "minute": 870, "price": 198, "cumAmount": null, "prevCumAmount": null },
-            { "minute": 900, "price": 200.5, "cumAmount": null, "prevCumAmount": null }
+            {
+              "minute": 570,
+              "price": 198,
+              "cumAmount": null,
+              "prevCumAmount": null
+            },
+            {
+              "minute": 600,
+              "price": 196,
+              "cumAmount": null,
+              "prevCumAmount": null
+            },
+            {
+              "minute": 690,
+              "price": 196,
+              "cumAmount": null,
+              "prevCumAmount": null
+            },
+            {
+              "minute": 780,
+              "price": 197,
+              "cumAmount": null,
+              "prevCumAmount": null
+            },
+            {
+              "minute": 870,
+              "price": 198,
+              "cumAmount": null,
+              "prevCumAmount": null
+            },
+            {
+              "minute": 900,
+              "price": 200.5,
+              "cumAmount": null,
+              "prevCumAmount": null
+            }
           ]
         }
       ],
@@ -34,44 +99,198 @@
           "symbol": "A",
           "prevClose": 100,
           "points": [
-            { "minute": 570, "price": 101, "cumAmount": 10, "prevCumAmount": 8 },
-            { "minute": 585, "price": 103, "cumAmount": 25, "prevCumAmount": 20 },
-            { "minute": 600, "price": 102, "cumAmount": 40, "prevCumAmount": 32 },
-            { "minute": 690, "price": 101, "cumAmount": 70, "prevCumAmount": 64 },
-            { "minute": 780, "price": 100.5, "cumAmount": 75, "prevCumAmount": 70 },
-            { "minute": 870, "price": 99, "cumAmount": 90, "prevCumAmount": 90 },
-            { "minute": 900, "price": 99.5, "cumAmount": 100, "prevCumAmount": 110 }
+            {
+              "minute": 570,
+              "price": 101,
+              "cumAmount": 10,
+              "prevCumAmount": 8
+            },
+            {
+              "minute": 585,
+              "price": 103,
+              "cumAmount": 25,
+              "prevCumAmount": 20
+            },
+            {
+              "minute": 600,
+              "price": 102,
+              "cumAmount": 40,
+              "prevCumAmount": 32
+            },
+            {
+              "minute": 690,
+              "price": 101,
+              "cumAmount": 70,
+              "prevCumAmount": 64
+            },
+            {
+              "minute": 780,
+              "price": 100.5,
+              "cumAmount": 75,
+              "prevCumAmount": 70
+            },
+            {
+              "minute": 870,
+              "price": 99,
+              "cumAmount": 90,
+              "prevCumAmount": 90
+            },
+            {
+              "minute": 900,
+              "price": 99.5,
+              "cumAmount": 100,
+              "prevCumAmount": 110
+            }
           ]
         },
         {
           "symbol": "S",
           "prevClose": 50,
           "points": [
-            { "minute": 570, "price": 50, "cumAmount": 20, "prevCumAmount": 16 },
-            { "minute": 585, "price": 50, "cumAmount": 50, "prevCumAmount": 40 },
-            { "minute": 600, "price": 50, "cumAmount": 80, "prevCumAmount": 64 },
-            { "minute": 690, "price": 50, "cumAmount": 140, "prevCumAmount": 128 },
-            { "minute": 780, "price": 50, "cumAmount": 150, "prevCumAmount": 140 },
-            { "minute": 870, "price": 50, "cumAmount": 180, "prevCumAmount": 180 },
-            { "minute": 900, "price": 50, "cumAmount": 200, "prevCumAmount": 220 }
+            {
+              "minute": 570,
+              "price": 50,
+              "cumAmount": 20,
+              "prevCumAmount": 16
+            },
+            {
+              "minute": 585,
+              "price": 50,
+              "cumAmount": 50,
+              "prevCumAmount": 40
+            },
+            {
+              "minute": 600,
+              "price": 50,
+              "cumAmount": 80,
+              "prevCumAmount": 64
+            },
+            {
+              "minute": 690,
+              "price": 50,
+              "cumAmount": 140,
+              "prevCumAmount": 128
+            },
+            {
+              "minute": 780,
+              "price": 50,
+              "cumAmount": 150,
+              "prevCumAmount": 140
+            },
+            {
+              "minute": 870,
+              "price": 50,
+              "cumAmount": 180,
+              "prevCumAmount": 180
+            },
+            {
+              "minute": 900,
+              "price": 50,
+              "cumAmount": 200,
+              "prevCumAmount": 220
+            }
           ]
         }
       ],
       "events": [
-        { "second": 33600, "kind": "seal", "symbol": "X", "name": "X", "changePercent": 10 },
-        { "second": 35100, "kind": "open", "symbol": "X", "name": "X", "changePercent": 8 },
-        { "second": 35400, "kind": "seal", "symbol": "X", "name": "X", "changePercent": 10 },
-        { "second": 34260, "kind": "rocket", "symbol": "R1", "name": "R1", "changePercent": 5 },
-        { "second": 34800, "kind": "rocket", "symbol": "R1", "name": "R1", "changePercent": 7 },
-        { "second": 34500, "kind": "rocket", "symbol": "R2", "name": "R2", "changePercent": 6 },
-        { "second": 34560, "kind": "rocket", "symbol": "R3", "name": "R3", "changePercent": 6 },
-        { "second": 34620, "kind": "rocket", "symbol": "R4", "name": "R4", "changePercent": 3 },
-        { "second": 36000, "kind": "open", "symbol": "Y", "name": "Y", "changePercent": 9 },
-        { "second": 43200, "kind": "seal", "symbol": "Z", "name": "Z", "changePercent": 10 },
-        { "second": 52199, "kind": "open", "symbol": "W", "name": "W", "changePercent": 9 },
-        { "second": 52200, "kind": "open", "symbol": "V", "name": "V", "changePercent": 9 },
-        { "second": 53400, "kind": "open", "symbol": "U", "name": "U", "changePercent": 9 },
-        { "second": 54001, "kind": "seal", "symbol": "Q", "name": "Q", "changePercent": 10 }
+        {
+          "second": 33600,
+          "kind": "seal",
+          "symbol": "X",
+          "name": "X",
+          "changePercent": 10
+        },
+        {
+          "second": 35100,
+          "kind": "open",
+          "symbol": "X",
+          "name": "X",
+          "changePercent": 8
+        },
+        {
+          "second": 35400,
+          "kind": "seal",
+          "symbol": "X",
+          "name": "X",
+          "changePercent": 10
+        },
+        {
+          "second": 34260,
+          "kind": "rocket",
+          "symbol": "R1",
+          "name": "R1",
+          "changePercent": 5
+        },
+        {
+          "second": 34800,
+          "kind": "rocket",
+          "symbol": "R1",
+          "name": "R1",
+          "changePercent": 7
+        },
+        {
+          "second": 34500,
+          "kind": "rocket",
+          "symbol": "R2",
+          "name": "R2",
+          "changePercent": 6
+        },
+        {
+          "second": 34560,
+          "kind": "rocket",
+          "symbol": "R3",
+          "name": "R3",
+          "changePercent": 6
+        },
+        {
+          "second": 34620,
+          "kind": "rocket",
+          "symbol": "R4",
+          "name": "R4",
+          "changePercent": 3
+        },
+        {
+          "second": 36000,
+          "kind": "open",
+          "symbol": "Y",
+          "name": "Y",
+          "changePercent": 9
+        },
+        {
+          "second": 43200,
+          "kind": "seal",
+          "symbol": "Z",
+          "name": "Z",
+          "changePercent": 10
+        },
+        {
+          "second": 52199,
+          "kind": "open",
+          "symbol": "W",
+          "name": "W",
+          "changePercent": 9
+        },
+        {
+          "second": 52200,
+          "kind": "open",
+          "symbol": "V",
+          "name": "V",
+          "changePercent": 9
+        },
+        {
+          "second": 53400,
+          "kind": "open",
+          "symbol": "U",
+          "name": "U",
+          "changePercent": 9
+        },
+        {
+          "second": 54001,
+          "kind": "seal",
+          "symbol": "Q",
+          "name": "Q",
+          "changePercent": 10
+        }
       ]
     },
     "expected": {
@@ -80,36 +299,77 @@
           "id": "open",
           "state": "done",
           "indices": [
-            { "symbol": "A", "change": 2, "amplitude": 3 },
-            { "symbol": "B", "change": -2, "amplitude": 2 }
+            {
+              "symbol": "A",
+              "change": 2,
+              "amplitude": 3
+            },
+            {
+              "symbol": "B",
+              "change": -2,
+              "amplitude": 2
+            }
           ],
           "trend": "up",
-          "leader": { "symbol": "A", "change": 2, "role": "up" },
+          "leader": {
+            "symbol": "A",
+            "change": 2,
+            "role": "up"
+          },
           "split": true,
           "amount": 120,
           "share": 0.4,
+          "shareRate": 0.013333,
           "vsPrev": 0.25,
           "volume": "heavier",
           "limitUps": 1,
           "broken": 1,
           "movers": [
-            { "symbol": "R1", "name": "R1", "changePercent": 7, "second": 34800 },
-            { "symbol": "R2", "name": "R2", "changePercent": 6, "second": 34500 },
-            { "symbol": "R3", "name": "R3", "changePercent": 6, "second": 34560 }
+            {
+              "symbol": "R1",
+              "name": "R1",
+              "changePercent": 7,
+              "second": 34800
+            },
+            {
+              "symbol": "R2",
+              "name": "R2",
+              "changePercent": 6,
+              "second": 34500
+            },
+            {
+              "symbol": "R3",
+              "name": "R3",
+              "changePercent": 6,
+              "second": 34560
+            }
           ]
         },
         {
           "id": "morning",
           "state": "done",
           "indices": [
-            { "symbol": "A", "change": -0.98, "amplitude": 0.98 },
-            { "symbol": "B", "change": 0, "amplitude": 0 }
+            {
+              "symbol": "A",
+              "change": -0.98,
+              "amplitude": 0.98
+            },
+            {
+              "symbol": "B",
+              "change": 0,
+              "amplitude": 0
+            }
           ],
           "trend": "down",
-          "leader": { "symbol": "A", "change": -0.98, "role": "down" },
+          "leader": {
+            "symbol": "A",
+            "change": -0.98,
+            "role": "down"
+          },
           "split": false,
           "amount": 90,
           "share": 0.3,
+          "shareRate": 0.003333,
           "vsPrev": -0.0625,
           "volume": "similar",
           "limitUps": 1,
@@ -120,14 +380,27 @@
           "id": "afternoon",
           "state": "done",
           "indices": [
-            { "symbol": "A", "change": -1.98, "amplitude": 1.98 },
-            { "symbol": "B", "change": 1.02, "amplitude": 1.02 }
+            {
+              "symbol": "A",
+              "change": -1.98,
+              "amplitude": 1.98
+            },
+            {
+              "symbol": "B",
+              "change": 1.02,
+              "amplitude": 1.02
+            }
           ],
           "trend": "down",
-          "leader": { "symbol": "A", "change": -1.98, "role": "down" },
+          "leader": {
+            "symbol": "A",
+            "change": -1.98,
+            "role": "down"
+          },
           "split": true,
           "amount": 60,
           "share": 0.2,
+          "shareRate": 0.002222,
           "vsPrev": -0.2308,
           "volume": "lighter",
           "limitUps": 0,
@@ -138,14 +411,27 @@
           "id": "close",
           "state": "done",
           "indices": [
-            { "symbol": "A", "change": 0.51, "amplitude": 0.51 },
-            { "symbol": "B", "change": 1.26, "amplitude": 1.26 }
+            {
+              "symbol": "A",
+              "change": 0.51,
+              "amplitude": 0.51
+            },
+            {
+              "symbol": "B",
+              "change": 1.26,
+              "amplitude": 1.26
+            }
           ],
           "trend": "up",
-          "leader": { "symbol": "B", "change": 1.26, "role": "up" },
+          "leader": {
+            "symbol": "B",
+            "change": 1.26,
+            "role": "up"
+          },
           "split": false,
           "amount": 30,
           "share": 0.1,
+          "shareRate": 0.003333,
           "vsPrev": -0.5,
           "volume": "lighter",
           "limitUps": 0,
@@ -156,11 +442,25 @@
       "through": "close",
       "shape": "fade",
       "day": [
-        { "symbol": "A", "change": -0.5, "amplitude": 4 },
-        { "symbol": "B", "change": 0.25, "amplitude": 2.25 }
+        {
+          "symbol": "A",
+          "change": -0.5,
+          "amplitude": 4
+        },
+        {
+          "symbol": "B",
+          "change": 0.25,
+          "amplitude": 2.25
+        }
       ],
-      "strongest": { "symbol": "B", "change": 0.25 },
-      "weakest": { "symbol": "A", "change": -0.5 },
+      "strongest": {
+        "symbol": "B",
+        "change": 0.25
+      },
+      "weakest": {
+        "symbol": "A",
+        "change": -0.5
+      },
       "busiest": "open",
       "brokenPeak": "close"
     }
@@ -173,9 +473,24 @@
           "symbol": "A",
           "prevClose": 10,
           "points": [
-            { "minute": 570, "price": 10.1, "cumAmount": 5, "prevCumAmount": 4 },
-            { "minute": 600, "price": 10, "cumAmount": 8, "prevCumAmount": 10 },
-            { "minute": 650, "price": 10.05, "cumAmount": 9, "prevCumAmount": 11 }
+            {
+              "minute": 570,
+              "price": 10.1,
+              "cumAmount": 5,
+              "prevCumAmount": 4
+            },
+            {
+              "minute": 600,
+              "price": 10,
+              "cumAmount": 8,
+              "prevCumAmount": 10
+            },
+            {
+              "minute": 650,
+              "price": 10.05,
+              "cumAmount": 9,
+              "prevCumAmount": 11
+            }
           ]
         }
       ],
@@ -184,17 +499,42 @@
           "symbol": "A",
           "prevClose": 10,
           "points": [
-            { "minute": 570, "price": 10.1, "cumAmount": 5, "prevCumAmount": 4 },
-            { "minute": 600, "price": 10, "cumAmount": 8, "prevCumAmount": 10 },
-            { "minute": 650, "price": 10.05, "cumAmount": 9, "prevCumAmount": 11 }
+            {
+              "minute": 570,
+              "price": 10.1,
+              "cumAmount": 5,
+              "prevCumAmount": 4
+            },
+            {
+              "minute": 600,
+              "price": 10,
+              "cumAmount": 8,
+              "prevCumAmount": 10
+            },
+            {
+              "minute": 650,
+              "price": 10.05,
+              "cumAmount": 9,
+              "prevCumAmount": 11
+            }
           ]
         },
         {
           "symbol": "S",
           "prevClose": 5,
           "points": [
-            { "minute": 570, "price": 5, "cumAmount": 5, "prevCumAmount": 6 },
-            { "minute": 600, "price": 5, "cumAmount": 12, "prevCumAmount": 10 }
+            {
+              "minute": 570,
+              "price": 5,
+              "cumAmount": 5,
+              "prevCumAmount": 6
+            },
+            {
+              "minute": 600,
+              "price": 5,
+              "cumAmount": 12,
+              "prevCumAmount": 10
+            }
           ]
         }
       ],
@@ -205,12 +545,19 @@
         {
           "id": "open",
           "state": "done",
-          "indices": [{ "symbol": "A", "change": 0, "amplitude": 1 }],
+          "indices": [
+            {
+              "symbol": "A",
+              "change": 0,
+              "amplitude": 1
+            }
+          ],
           "trend": "flat",
           "leader": null,
           "split": false,
           "amount": 20,
           "share": 1,
+          "shareRate": 0.033333,
           "vsPrev": 0,
           "volume": "similar",
           "limitUps": null,
@@ -220,12 +567,23 @@
         {
           "id": "morning",
           "state": "partial",
-          "indices": [{ "symbol": "A", "change": 0.5, "amplitude": 0.5 }],
+          "indices": [
+            {
+              "symbol": "A",
+              "change": 0.5,
+              "amplitude": 0.5
+            }
+          ],
           "trend": "up",
-          "leader": { "symbol": "A", "change": 0.5, "role": "up" },
+          "leader": {
+            "symbol": "A",
+            "change": 0.5,
+            "role": "up"
+          },
           "split": false,
           "amount": null,
           "share": null,
+          "shareRate": null,
           "vsPrev": null,
           "volume": null,
           "limitUps": null,
@@ -235,12 +593,19 @@
         {
           "id": "afternoon",
           "state": "pending",
-          "indices": [{ "symbol": "A", "change": null, "amplitude": null }],
+          "indices": [
+            {
+              "symbol": "A",
+              "change": null,
+              "amplitude": null
+            }
+          ],
           "trend": null,
           "leader": null,
           "split": false,
           "amount": null,
           "share": null,
+          "shareRate": null,
           "vsPrev": null,
           "volume": null,
           "limitUps": null,
@@ -250,12 +615,19 @@
         {
           "id": "close",
           "state": "pending",
-          "indices": [{ "symbol": "A", "change": null, "amplitude": null }],
+          "indices": [
+            {
+              "symbol": "A",
+              "change": null,
+              "amplitude": null
+            }
+          ],
           "trend": null,
           "leader": null,
           "split": false,
           "amount": null,
           "share": null,
+          "shareRate": null,
           "vsPrev": null,
           "volume": null,
           "limitUps": null,
@@ -265,7 +637,13 @@
       ],
       "through": "morning",
       "shape": null,
-      "day": [{ "symbol": "A", "change": 0.5, "amplitude": 1 }],
+      "day": [
+        {
+          "symbol": "A",
+          "change": 0.5,
+          "amplitude": 1
+        }
+      ],
       "strongest": null,
       "weakest": null,
       "busiest": "open",

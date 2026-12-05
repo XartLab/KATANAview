@@ -84,6 +84,11 @@ export type RecapSession = {
   /** 段成交额（元）与占到最后一点为止的成交的比例（小数，四位）；算不了是 null。 */
   amount: number | null
   share: number | null
+  /**
+   * 每分钟的占比（share ÷ 这段的分钟数，小数，六位）：段长不一样（30 / 90 / 90 / 30 分钟），比哪段成交密要按它，
+   * 「成交最密」（RecapDay.busiest）就是它最大的一段；算不了是 null。
+   */
+  shareRate: number | null
   /** 段成交比昨天同段（小数，四位，0.12 是多 12%）与放量 / 缩量 / 持平；昨天没有是 null。 */
   vsPrev: number | null
   volume: RecapVolume | null
@@ -110,7 +115,7 @@ export type RecapDay = {
   /** 最强、最弱的指数（按全天涨跌）；几个指数不到两个有数是 null。 */
   strongest: { symbol: string; change: number } | null
   weakest: { symbol: string; change: number } | null
-  /** 成交最密的一段：每分钟成交额最大的（段长不一样，按分钟比，不按总额）；算不了是 null。 */
+  /** 成交最密的一段：每分钟成交额最大的（段长不一样，按分钟比，不按总额；同 RecapSession.shareRate）；算不了是 null。 */
   busiest: RecapSessionId | null
   /** 炸板最多的一段（只数 > 0 才有）；并列取早的。 */
   brokenPeak: RecapSessionId | null
@@ -135,6 +140,9 @@ export function sessionOfSecond(second: number): RecapSessionId | null {
   if (second <= 900 * 60) return 'close'
   return null
 }
+
+/** 每段的分钟数（30 / 90 / 90 / 30）。 */
+const SESSION_SPAN = new Map(RECAP_SESSIONS.map((session) => [session.id, session.to - session.from]))
 
 const SESSION_INDEX = new Map(RECAP_SESSIONS.map((session, index) => [session.id, index]))
 
@@ -258,6 +266,7 @@ export function recapSessions(input: RecapInput): RecapDay {
         moving.some((item) => item.change <= -RECAP_FLAT_PERCENT),
       amount,
       share,
+      shareRate: share === null ? null : round(share / SESSION_SPAN.get(id)!, 6),
       vsPrev,
       volume:
         vsPrev === null

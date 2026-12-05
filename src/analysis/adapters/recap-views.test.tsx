@@ -27,6 +27,8 @@ describe('复盘四段的最坏情形（#2704）', () => {
     expect(html).toContain('缺分时')
     expect(html).toContain('这一段没有分时（上游缺了），不解读。')
     expect(html).not.toContain('涨停 0')
+    // 全天带写着画的是哪个指数（#2704 评审）。
+    expect(html).toContain('kc-recap-strip-label">上证<')
   })
 
   it('一点分时都没有：写原因，不画假的线', () => {

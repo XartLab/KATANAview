@@ -14,7 +14,8 @@ import { WireError } from '../wire/protocol'
 // 数全是时间的纯函数，同一时刻取两次逐项相等；日子照涨停池（今天是交易日且过了 09:25 是今天，否则是上一个交易日）；
 // 在盘中只给到「现在」那一分钟，收盘后给全天。
 // 跟别的模拟数据对得上：指数的收盘涨跌幅就是 cn.indices 那一天的涨跌幅（simCnIndexRows；今天开盘前问的是上一个交易日，cn.indices 那时给的还是今天的算法值，两边对不上，盘后才对得上），上证加深证综指的累计成交额收盘时是 1.1 万亿，
-// 同涨跌分布里的两市成交额（cn-boards.ts）。昨天同一时刻的累计成交额 = 今天的乘一个按日变的比例（0.85 到 1.03），看得出放量还是缩量。
+// 同涨跌分布里的两市成交额（cn-boards.ts）。昨天同一时刻的累计成交额：全天总额是今天的乘一个按日变的比例（0.85 到 1.03），日内按另一条曲线累计（progress^1.4，今天是 ^1.1），
+// 所以各时段比昨天同段的放量缩量不一样（#2704 评审：原来是今天的等比缩放，四段放量一模一样，真实源不会这样）。
 
 const DAY = 86_400_000
 const MINUTE = 60_000
@@ -109,7 +110,7 @@ function rowsOf(series: Series, date: string, now: number): DatasetRow[] {
       price: round(series.base * (1 + change / 100), 2),
       changePercent: round(change, 4),
       cumAmount: cum,
-      prevCumAmount: cum === null ? null : Math.round(cum * ratio),
+      prevCumAmount: series.amount === null ? null : Math.round(series.amount * ratio * progress ** 1.4),
     })
   })
   return rows
