@@ -21,7 +21,7 @@
    - `compute(bars, inputs, env)`：`env.tick` 是图表的最小价位，`env.visible` 是看得见的序号范围（只给 `range: 'visible'` 的）；
      `env.colors` 是图表的涨跌色（涨跌着色一律用它，红涨绿跌才对），`env.intervalMs` / `env.dayBars` 是周期，`env.market` 是品种规则，`env.now` 是图表的「现在」。
      返回 `StudyOutput`：`plots`（线 / 阶梯 / 柱 / 圆点 / 蜡烛，值与 K 线一一对齐，不够一个周期的位置填 `null`）、
-     `bands`（两条线之间填色）、`levels`（水平参考线）、`levelBands`（水平区间）、`table`（画成表格）、`marks`（画在主图上的标注）、`hud`（贴在主图角上的读数卡，按根给，宿主用 DOM 画）。
+     `bands`（两条线之间填色）、`levels`（水平参考线，`fit: false` 的不撑副图的价格轴）、`levelBands`（水平区间）、`table`（画成表格）、`marks`（画在主图上的标注）、`hud`（贴在主图角上的读数卡，按根给，宿主用 DOM 画）。
 4. **颜色**用 `study-kit.ts` 里的系列色板（`ORANGE`、`BLUE`……）。
 5. **宿主**：KatanaConsole 的指标目录在 `src/panels/chart/indicators.ts`，给它加上中文名与分类才会出现在指标对话框里。
 6. 更新 [接口参考](../user/api-reference.md#指标) 的指标清单，在 KatanaConsole 根目录用 `pnpm changelog:new` 记一条 CHANGELOG 片段（项目选 `chart`）。
