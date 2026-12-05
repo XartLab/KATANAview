@@ -1,0 +1,109 @@
+[
+  {
+    "name": "按竞价金额取前 4：竞价涨幅缺的不列、第 5 只截掉；停牌（收盘缺）照列不算均值",
+    "input": {
+      "auction": [
+        { "symbol": "P", "name": "P", "changePercent": 5, "amount": 300 },
+        { "symbol": "Q", "name": "Q", "changePercent": 3, "amount": 200 },
+        { "symbol": "R", "name": "R", "changePercent": -2, "amount": 250 },
+        { "symbol": "S", "name": "S", "changePercent": 4, "amount": 100 },
+        { "symbol": "T", "name": "T", "changePercent": null, "amount": 999 },
+        { "symbol": "U", "name": "U", "changePercent": 1, "amount": 50 }
+      ],
+      "close": [
+        ["P", 10],
+        ["Q", 1],
+        ["R", -1],
+        ["U", 2]
+      ],
+      "limitUp": ["P"],
+      "limit": 4
+    },
+    "rows": [
+      {
+        "symbol": "P",
+        "name": "P",
+        "auction": 5,
+        "amount": 300,
+        "close": 10,
+        "gap": 5,
+        "fromOpen": 4.76,
+        "limitUp": true
+      },
+      {
+        "symbol": "R",
+        "name": "R",
+        "auction": -2,
+        "amount": 250,
+        "close": -1,
+        "gap": 1,
+        "fromOpen": 1.02,
+        "limitUp": false
+      },
+      {
+        "symbol": "Q",
+        "name": "Q",
+        "auction": 3,
+        "amount": 200,
+        "close": 1,
+        "gap": -2,
+        "fromOpen": -1.94,
+        "limitUp": false
+      },
+      {
+        "symbol": "S",
+        "name": "S",
+        "auction": 4,
+        "amount": 100,
+        "close": null,
+        "gap": null,
+        "fromOpen": null,
+        "limitUp": false
+      }
+    ],
+    "summary": {
+      "count": 4,
+      "highOpen": 3,
+      "missing": 1,
+      "avgClose": 5.5,
+      "avgFromOpen": 1.41,
+      "stronger": 1,
+      "limitUps": 1
+    }
+  },
+  {
+    "name": "涨停池取不到：涨停一列与汇总的涨停数是 null，不写否与 0",
+    "input": {
+      "auction": [{ "symbol": "P", "name": "P", "changePercent": 2, "amount": 1 }],
+      "close": [["P", 3]],
+      "limitUp": null,
+      "limit": 60
+    },
+    "rows": [
+      { "symbol": "P", "name": "P", "auction": 2, "amount": 1, "close": 3, "gap": 1, "fromOpen": 0.98, "limitUp": null }
+    ],
+    "summary": {
+      "count": 1,
+      "highOpen": 1,
+      "missing": 0,
+      "avgClose": 3,
+      "avgFromOpen": 0.98,
+      "stronger": 1,
+      "limitUps": null
+    }
+  },
+  {
+    "name": "竞价榜是空的：没有行，均值是 null",
+    "input": { "auction": [], "close": [], "limitUp": [], "limit": 60 },
+    "rows": [],
+    "summary": {
+      "count": 0,
+      "highOpen": 0,
+      "missing": 0,
+      "avgClose": null,
+      "avgFromOpen": null,
+      "stronger": 0,
+      "limitUps": 0
+    }
+  }
+]
