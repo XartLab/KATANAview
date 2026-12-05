@@ -92,7 +92,7 @@ const VIEW: HeatmapView = {
   mode: '2d',
   source: 'book',
   tradingDay: null,
-  orderTexts: { loading: '重建中', failed: '失败：{error}', noDay: '没有交易日' },
+  orderTexts: { loading: '重建中', gap: '缺口', failed: '失败：{error}', noDay: '没有交易日' },
   legend: false,
   names: { last: '最新', bid: '买一', ask: '卖一' },
   colors,

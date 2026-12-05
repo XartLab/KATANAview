@@ -176,11 +176,16 @@ export type Datafeed = {
   ): () => void
   /** 逐笔委托历史：按 seq 升序，时间在 [start, end] 里最近的最多 limit 条。数据源没有委托级数据就不提供。 */
   getOrderEvents?(request: TradesRequest): Promise<OrderEvent[]>
-  /** 实时逐笔委托：按批推，批内按 seq 升序，不重不漏（规则同 subscribeTrades）。返回取消订阅函数。 */
+  /**
+   * 实时逐笔委托：按批推，批内按 seq 升序，不重不漏（规则同 subscribeTrades）。返回取消订阅函数。
+   * onResetNeeded：数据源补不全断线期间的委托（断得太久、超过续传上限）时叫一声。委托是有状态的增量，少一段盘口就错到收盘，
+   * 消费方要作废手上的盘口、从交易日开盘整日重拉重建（同 subscribeBars 的 onResetCacheNeeded，#2638）。
+   */
   subscribeOrderEvents?(
     request: { symbol: string },
     onEvents: (events: OrderEvent[]) => void,
     onStatus?: FeedStatusListener,
+    onResetNeeded?: () => void,
   ): () => void
   /**
    * 实时盘口：先推一次整本，之后推增量。序号与断档由数据源负责：断了就重新取整本再推一次 snapshot。

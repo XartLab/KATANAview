@@ -530,6 +530,10 @@ msgstr "逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置�
 msgid "逐笔委托盘口不可用"
 msgstr "逐笔委托盘口不可用"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
+msgstr "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
+
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "隐藏图例"
 msgstr "隐藏图例"

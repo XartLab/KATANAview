@@ -16,6 +16,7 @@ const closeOfDay = orderPhases(ashare, DAY).at(-1)!.to
 const tradingDay = tradingDayClockOf(ashare, DAY)
 const TEXTS: OrderBookTexts = {
   loading: '正在从交易日开盘重建逐笔委托盘口',
+  gap: '逐笔委托续传有缺口，正在从交易日开盘重建盘口',
   failed: '逐笔委托历史没取到：{error}。连接恢复后重取',
   noDay: '不知道这个品种的交易日从几点开始，没法从开盘重建盘口',
 }

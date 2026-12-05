@@ -10846,11 +10846,6 @@ msgstr "Disconnected for too long; liquidations in between were not backfilled"
 msgid "market.serve.tradesGap"
 msgstr "Disconnected for too long; trades in between were not backfilled"
 
-#. js-lingui-explicit-id
-#: packages/market/src/wire/serve.ts
-msgid "market.serve.ordersGap"
-msgstr "Disconnected too long; the order events in between were not recovered"
-
 #: src/shell/SymbolSearch.tsx
 msgid "新价格坐标轴"
 msgstr "New price scale"

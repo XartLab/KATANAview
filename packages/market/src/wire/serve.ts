@@ -4,6 +4,7 @@ import { tradeColumnChunks } from './trade-columns.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
   BARS_SINCE_MAX,
+  ORDERS_SINCE_MAX,
   CHUNK_BYTES,
   OPS,
   PROTOCOL_VERSION,
@@ -203,6 +204,8 @@ function resumable<T extends Stamped>(
   subscribe: (on: (items: T[]) => void) => () => void,
   load: (since: Stamped) => Promise<T[]>,
   since: Stamped | undefined,
+  /** 补回来的这段不全（调用方已叫前端重来）时返回真：不发残缺的这段，只发排着的实时。 */
+  truncated?: (history: readonly T[]) => boolean,
 ): () => void {
   const emit = (items: readonly T[]) => {
     if (items.length > 0) ctx.data(items)
@@ -217,6 +220,12 @@ function resumable<T extends Stamped>(
     load(since).then(
       (history) => {
         if (closed) return
+        if (truncated?.(history)) {
+          const queued = backlog ?? []
+          backlog = null
+          emit(queued)
+          return
+        }
         // 找得到那一笔就从它后面起；找不到（数据源不记 id）就从下一毫秒起。
         const at = history.findIndex((item) => item.time === since.time && item.id === since.id)
         const fresh = at >= 0 ? history.slice(at + 1) : history.filter((item) => item.time > since.time)
@@ -402,19 +411,16 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
     const feed = feedOf(ctx.source)
     const subscribe = method(feed.subscribeOrderEvents, 'subscribeOrderEvents')
     const getOrderEvents = method(feed.getOrderEvents, 'getOrderEvents')
-    if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS)
-      ctx.status(true, /*i18n*/ { id: 'market.serve.ordersGap', message: '断线太久，中间的逐笔委托没补上' })
+    // 逐笔委托是有状态的增量（#2638）：不能像成交那样跳过补不上的一段。断得比续传窗口久就不补，叫前端整日重建（reset 帧），从现在起只推实时。
+    const resume = since && since.time >= ctx.clock.now() - STREAM_SINCE_MS ? since : undefined
+    if (since && !resume) ctx.reset()
     return resumable<OrderEvent>(
       ctx,
       (on) => subscribe.call(feed, { symbol }, on, (live, message) => ctx.status(live, message)),
-      (stamp) =>
-        getOrderEvents.call(feed, {
-          symbol,
-          start: Math.max(stamp.time, ctx.clock.now() - STREAM_SINCE_MS),
-          limit: 100_000,
-          signal: ctx.signal,
-        }),
-      since,
+      (stamp) => getOrderEvents.call(feed, { symbol, start: stamp.time, limit: ORDERS_SINCE_MAX, signal: ctx.signal }),
+      resume,
+      // 取满上限：since 之后还有更早的没取到，同样叫前端重建。
+      (history) => (history.length >= ORDERS_SINCE_MAX ? (ctx.reset(), true) : false),
     )
   },
   'depth.subscribe': (ctx, { symbol }) => {

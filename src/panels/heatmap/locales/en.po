@@ -530,6 +530,10 @@ msgstr "Market-by-order mode needs order-level data (China A-share Level 2). Swi
 msgid "逐笔委托盘口不可用"
 msgstr "Market-by-order book unavailable"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
+msgstr "Order events have a gap after reconnecting; rebuilding the book from the trading-day open"
+
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "隐藏图例"
 msgstr "Hide legend"

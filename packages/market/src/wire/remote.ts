@@ -278,7 +278,7 @@ function remoteFeed(
         { ...base, symbol, start, end, limit: wireLimit(limit) },
         signal,
       )) as OrderEvent[]
-    feed.subscribeOrderEvents = ({ symbol }, onEvents, onStatus) => {
+    feed.subscribeOrderEvents = ({ symbol }, onEvents, onStatus, onResetNeeded) => {
       let since: Stamp | undefined
       return subscribe<'orders.subscribe', OrderEvent>(
         link,
@@ -291,6 +291,7 @@ function remoteFeed(
             onEvents(events)
           },
           onStatus,
+          onReset: onResetNeeded,
           since: () => since,
           adopt: (given) => void (since ??= given),
         },

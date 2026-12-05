@@ -118,7 +118,7 @@ export type OrderDerivedFeed = Required<
 >
 
 /** 盘口重建不了、正在重建时给用户看的话（调用方翻译好交进来：画图 Worker 里没有翻译）。failed 里的 {error} 换成出错原因。 */
-export type OrderBookTexts = { loading: string; failed: string; noDay: string }
+export type OrderBookTexts = { loading: string; gap: string; failed: string; noDay: string }
 
 /** 事件落在哪个交易日（开盘时刻）。事件按时间来，同一分钟的问一次就够。 */
 function dayOpener(day: TradingDayClock): (time: number) => number {
@@ -168,11 +168,11 @@ function replay(book: Replay, events: readonly OrderEvent[], openOf: (time: numb
 }
 
 type BookHandlers = {
-  /** 重建完：整本在 book.current 里；history 是开盘到现在的重放结果，queued 是重建期间到的实时事件。rebuild 为真是重连后的重建。 */
+  /** 重建完：整本在 book.current 里；history 是开盘到现在的重放结果，queued 是重建期间到的实时事件。rebuild 为真是缺口后的重建。 */
   built(book: Replay, history: OrderBookStep, queued: OrderBookStep, rebuild: boolean): void
   /** 重建好之后的实时一批。 */
   step(step: OrderBookStep): void
-  /** 重连后开始重建：旧盘口作废。 */
+  /** 缺口后开始重建：旧盘口作废。 */
   cleared(): void
   status?: FeedStatusListener
 }
@@ -182,7 +182,7 @@ type BookHandlers = {
  * - 起点按交易日：从 tradingDayOpen（最近一个已开盘交易日的开盘）重放到现在，休市时就是上一个完整交易日，不固定回看几小时。
  * - 先订再拉：重建期间到的实时事件排着，历史回来按 seq 接上。
  * - 历史没取到：清空排队、报不可用；连接恢复（状态由断变通）时整日重取。失败期间到的事件丢掉，重取时会包含它们。
- * - 这次订阅还没收到过事件就断线重连（线路没有续传点，补不了断线那段）：作废旧盘口，整日重取重建。
+ * - 续传有缺口（数据源叫重来，或这次订阅还没收到过事件就断线重连，线路没有续传点）：作废旧盘口，整日重取重建。
  * 只有重建好、上游也连着时报 live；其余时候报 live=false 并说原因，不把残缺的盘口显示成已连接。
  */
 function bookStream(
@@ -261,6 +261,7 @@ function bookStream(
       if (recovered && (phase === 'failed' || !received)) build(texts.loading)
       else report()
     },
+    () => build(texts.gap),
   )
   build(texts.loading)
   return () => {
@@ -316,7 +317,7 @@ export function orderDerivedFeed(
       })
     },
     subscribeTrades({ symbol }, onTrades, onStatus) {
-      // 成交前后的买一卖一要盘口：跟盘口一样从开盘起重建，只往外推成交。重建后把断线那段成交补上（消费方按 id 去重）。
+      // 成交前后的买一卖一要盘口：跟盘口一样从开盘起重建，只往外推成交。缺口重建后把缺的那段成交补上（消费方按 id 去重）。
       let sent = -Infinity
       const push = (trades: readonly Trade[]) => {
         const fresh = trades.filter((trade) => trade.time >= sent)
