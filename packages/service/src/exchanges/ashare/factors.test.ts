@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createFactors } from './factors.ts'
 import { UpstreamError } from '../http.ts'
 import { parseFactors, type Factor, type Sina } from './sina.ts'
+import { parseFundEvents, type EastmoneyFund } from './eastmoney-fund.ts'
+import type { Bar } from '@katanaview/market/datafeed'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 
@@ -76,7 +78,7 @@ describe('复权因子数据集', () => {
     expect(asked).toHaveLength(2)
   })
 
-  it('取不到写原因、不留缓存（下次重新问）；ETF 明说不支持、不问上游；品种写法不对是参数错', async () => {
+  it('取不到写原因、不留缓存（下次重新问）；没接基金来源时 ETF 明说不支持、不问上游；品种写法不对是参数错', async () => {
     let fail = true
     const { set, asked } = setup(utc('2026-10-22T01:00:00'), async () => {
       if (fail) throw new UpstreamError('新浪财经：上游拒绝（403）')
@@ -96,5 +98,99 @@ describe('复权因子数据集', () => {
     expect(asked).toHaveLength(2)
     await expect(set.query({ symbol: '600519' })).rejects.toMatchObject({ code: 'invalid_request' })
     await expect(set.query({})).rejects.toMatchObject({ code: 'invalid_request' })
+  })
+})
+
+// 2026-12-05 读的 fundf10.eastmoney.com/fhsp_510500.html 两张表（只留表，表头与周围的页面删掉）。
+const PAGE_510500 =
+  "<table class='w782 comm cfxq'><thead><tr><th class='first'>年份</th><th>权益登记日</th><th>除息日</th><th>每10份分红</th>" +
+  "<th class='last'>分红发放日</th></tr></thead><tbody><tr><td>2026年</td><td>2026-07-14</td><td>2026-07-15</td>" +
+  '<td>每10份派现金1.4900元</td><td>2026-07-20</td></tr> <tr><td>2024年</td><td>2024-05-16</td><td>2024-05-17</td>' +
+  '<td>每10份派现金0.8700元</td><td>2024-05-22</td></tr> </tbody></table>' +
+  "<table class='w782 comm fhxq'><thead><tr><th class='first'>年份</th><th>拆分折算日</th><th>拆分类型</th>" +
+  "<th class='last'>拆分折算比例</th></tr></thead><tbody><tr><td>2022年</td><td>2022-08-26</td><td>份额分拆</td>" +
+  '<td>1:1.1454</td></tr> <tr><td>2015年</td><td>2015-04-14</td><td>份额折算</td><td>1:0.2803</td></tr> </tbody></table>'
+const EMPTY =
+  "<table class='w782 comm cfxq'><tbody><tr><td align='center' colspan='5'>暂无分红信息!</td></tr></tbody></table>" +
+  "<table class='w782 comm fhxq'><tbody><tr><td align='center' colspan='5'>暂无拆分信息!</td></tr></tbody></table>"
+
+describe('东方财富基金分红送配的解析', () => {
+  it('两张表换成按日期从早到晚的事件：每 10 份派现换成每份，拆分比例照「1:k」', () => {
+    expect(parseFundEvents(PAGE_510500)).toEqual([
+      { exDate: '2015-04-14', split: 0.2803 },
+      { exDate: '2022-08-26', split: 1.1454 },
+      { exDate: '2024-05-17', cash: 0.087 },
+      { exDate: '2026-07-15', cash: 0.149 },
+    ])
+    expect(parseFundEvents(EMPTY)).toEqual([])
+  })
+
+  it('少一张表、有行认不出：格式变了，不静默丢一次分红', () => {
+    for (const html of [
+      '<html>blocked</html>',
+      EMPTY.replace('fhxq', 'other'),
+      PAGE_510500.replace('每10份派现金1.4900元', '每10份送1份'),
+      PAGE_510500.replace('1:1.1454', '1:0'),
+    ])
+      expect(() => parseFundEvents(html), html).toThrow(UpstreamError)
+  })
+})
+
+describe('基金的复权因子（#2693）', () => {
+  const day = (date: string) => Date.parse(`${date}T00:00:00Z`)
+  const bar = (date: string, close: number): Bar => ({
+    time: day(date),
+    open: close,
+    high: close,
+    low: close,
+    close,
+    volume: 1,
+  })
+  // 腾讯 510500 不复权日线（2026-12-05 读）。
+  const BARS = [
+    bar('2015-04-10', 2.243),
+    bar('2015-04-15', 7.818),
+    bar('2022-08-26', 7.22),
+    bar('2022-08-29', 6.3),
+    bar('2024-05-16', 5.6),
+    bar('2026-07-14', 8.413),
+    bar('2026-07-15', 8.151),
+  ]
+
+  function setup(now: string) {
+    const asked: string[] = []
+    const fund: EastmoneyFund = {
+      events: async (code) => {
+        asked.push(code)
+        return parseFundEvents(PAGE_510500)
+      },
+    }
+    const sina: Sina = { factors: async () => [] }
+    const dailyBars = async (_: string, start: number, end: number) =>
+      BARS.filter((item) => item.time >= start && item.time <= end)
+    return { set: createFactors({ sina, fund, dailyBars, now: () => utc(now) }), asked }
+  }
+
+  it('派现按前收合成比例、拆分从折算日的下一天起生效，按日期连乘；来源写东方财富', async () => {
+    const { set, asked } = setup('2026-12-05T02:00:00')
+    const table = await set.query({ symbol: '510500.XSHG' })
+    expect(asked).toEqual(['510500'])
+    expect(table.source.provider).toBe('eastmoney')
+    const rows = table.rows as { date: number; factor: number }[]
+    expect(rows.map((row) => new Date(row.date).toISOString().slice(0, 10))).toEqual([
+      '2015-04-15',
+      '2022-08-27',
+      '2024-05-17',
+      '2026-07-15',
+    ])
+    const split = 0.2803 * 1.1454
+    expect(rows[1].factor).toBeCloseTo(split, 12)
+    expect(rows[2].factor).toBeCloseTo(split * (5.6 / (5.6 - 0.087)), 12)
+    expect(rows[3].factor).toBeCloseTo(rows[2].factor * (8.413 / (8.413 - 0.149)), 12)
+  })
+
+  it('PIT：还没到除息日的那次不算（前收还不知道）', async () => {
+    const { set } = setup('2026-07-14T02:00:00')
+    expect((await set.query({ symbol: '510500.XSHG' })).rows).toHaveLength(3)
   })
 })
