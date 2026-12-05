@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { now as clockNow } from '../../connections/clock'
+import { datasetName } from '../../connections/dataset-names'
 import { ageLabel } from '../../connections/feed-health'
-import { freshnessLabel, freshnessNow, type Freshness, type FreshSource } from '../../connections/freshness'
+import {
+  freshnessByDataset,
+  freshnessLabel,
+  freshnessNow,
+  type Freshness,
+  type FreshSource,
+} from '../../connections/freshness'
 import { renderProblem } from '../../i18n/problem'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -32,7 +39,7 @@ export function FreshnessIndicator({ sources, onReload }: { sources: readonly Fr
   const { state, source } = worst
   const period = source.periodMs === null ? t`只取一次（不定时刷新）` : t`每 ${Math.round(source.periodMs / 1000)} 秒`
   const details: FreshnessDetail[] = [
-    { label: t`数据`, value: source.name },
+    { label: t`数据`, value: source.dataset ? datasetName(i18n, source.dataset, source.name) : source.name },
     { label: t`来源`, value: source.source ?? t`未知` },
     { label: t`刷新周期`, value: period },
     {
@@ -47,7 +54,8 @@ export function FreshnessIndicator({ sources, onReload }: { sources: readonly Fr
           : `${formatDateTime(source.lastErrorAt, zone)} · ${renderProblem(source.lastError, i18n)}`,
     },
   ]
-  if (sources.length > 1) details.push({ label: t`共几路`, value: t`${sources.length} 个数据集，徽标写最不新鲜的一个` })
+  const datasets = freshnessByDataset(sources, now).length
+  if (datasets > 1) details.push({ label: t`数据集`, value: t`这一格共 ${datasets} 个，徽标写最不新鲜的一个` })
   return (
     <FreshnessBadge
       tone={TONE[state]}

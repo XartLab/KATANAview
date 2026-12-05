@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   cnTrading,
   DELAYED_PERIODS,
+  freshnessByDataset,
   freshnessOf,
   STALLED_PERIODS,
   worstFreshness,
@@ -69,5 +70,31 @@ describe('cnTrading', () => {
     expect(cnTrading(Date.parse('2026-09-30T12:00:00+08:00'))).toBe(false)
     expect(cnTrading(Date.parse('2026-09-30T20:00:00+08:00'))).toBe(false)
     expect(cnTrading(Date.parse('2026-10-03T10:00:00+08:00'))).toBe(false)
+  })
+})
+
+describe('freshnessByDataset', () => {
+  it('同一个数据集与来源的几个查询合成一组，写最不新鲜的那个；按第一次出现的顺序', () => {
+    const base = {
+      source: '模拟行情',
+      periodMs: PERIOD,
+      lastErrorAt: null,
+      lastError: null,
+      since: 0,
+      session: 'always' as const,
+    }
+    const now = 1_000_000
+    const groups = freshnessByDataset(
+      [
+        { ...base, name: '情绪', dataset: 'cn.sentiment', lastSuccessAt: now },
+        { ...base, name: '梯队', dataset: 'cn.ladder', lastSuccessAt: now },
+        { ...base, name: '情绪', dataset: 'cn.sentiment', lastSuccessAt: now - 3 * PERIOD },
+      ],
+      now,
+    )
+    expect(groups.map((group) => [group.source.dataset, group.state, group.queries])).toEqual([
+      ['cn.sentiment', 'delayed', 2],
+      ['cn.ladder', 'live', 1],
+    ])
   })
 })

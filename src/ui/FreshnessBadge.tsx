@@ -35,11 +35,8 @@ export function FreshnessBadge({
 }) {
   const { t } = useLingui()
   const text = reading ?? status
-  const label = onReload
-    ? t`${status}：${reading ?? status}，点一下重新取数`
-    : reading
-      ? t`${status}：${reading}`
-      : status
+  const said = reading ? t`${status}：${reading}` : status
+  const label = onReload ? t`${said}，点一下重新取数` : said
   return (
     <TooltipProvider delayDuration={DELAY_MS} skipDelayDuration={0}>
       <TipRoot disableHoverableContent>

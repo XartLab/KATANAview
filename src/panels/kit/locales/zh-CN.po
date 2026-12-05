@@ -66,11 +66,6 @@ msgstr "{0} · 数据源里没有这个品种"
 msgid "{0} · 没有行情"
 msgstr "{0} · 没有行情"
 
-#. placeholder {0}: sources.length
-#: src/panels/kit/FreshnessIndicator.tsx
-msgid "{0} 个数据集，徽标写最不新鲜的一个"
-msgstr "{0} 个数据集，徽标写最不新鲜的一个"
-
 #. placeholder {0}: source.name
 #: src/panels/kit/screens.ts
 msgid "{0} 副本"
@@ -500,10 +495,6 @@ msgstr "全部显示"
 #: src/panels/kit/SymbolState.tsx
 msgid "全部连接…"
 msgstr "全部连接…"
-
-#: src/panels/kit/FreshnessIndicator.tsx
-msgid "共几路"
-msgstr "共几路"
 
 #: src/panels/kit/one-tap.ts
 msgctxt "tooltip"
@@ -1376,6 +1367,10 @@ msgstr "数据源没连上。"
 msgid "数据源连上"
 msgstr "数据源连上"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "数据集"
+msgstr "数据集"
+
 #: src/panels/kit/table-appearance.ts
 msgid "数量小数位"
 msgstr "数量小数位"
@@ -2086,6 +2081,10 @@ msgstr "还没有模板"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "还没有模板。填个名字，把当前设置存成第一个。"
 msgstr "还没有模板。填个名字，把当前设置存成第一个。"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "这一格共 {datasets} 个，徽标写最不新鲜的一个"
+msgstr "这一格共 {datasets} 个，徽标写最不新鲜的一个"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"

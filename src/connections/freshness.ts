@@ -100,6 +100,8 @@ export function cnTrading(now: number): boolean {
  */
 export type FreshSource = {
   readonly name: string
+  /** 数据集编号（有的话，界面按它取当前语言的数据集名，没有就写 name）。 */
+  readonly dataset?: string | null
   readonly source: string | null
   readonly periodMs: number | null
   readonly lastSuccessAt: number | null
@@ -123,4 +125,22 @@ export function freshnessNow(
     })),
   )
   return worst && { state: worst.state, source: worst.input.origin }
+}
+
+/**
+ * 按数据集（没有编号的按名字）与来源分组，每组取最不新鲜的那一路：一格里几个组件取同一个数据集（同参或不同参）时，
+ * 原数视图一个数据集写一行，徽标说「共几个数据集」也按组数，不按查询数。顺序按第一次出现。
+ */
+export function freshnessByDataset(
+  sources: readonly FreshSource[],
+  now: number,
+): { state: Freshness; source: FreshSource; queries: number }[] {
+  const groups = new Map<string, FreshSource[]>()
+  for (const source of sources) {
+    const key = `${source.dataset ?? source.name}\u0000${source.source ?? ''}`
+    const group = groups.get(key)
+    if (group) group.push(source)
+    else groups.set(key, [source])
+  }
+  return [...groups.values()].map((group) => ({ ...freshnessNow(group, now)!, queries: group.length }))
 }

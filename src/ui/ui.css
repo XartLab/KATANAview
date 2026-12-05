@@ -478,8 +478,11 @@
 .kc-fresh[data-tone='danger'] {
   color: var(--k-status-danger-foreground);
 }
-.kc-fresh-card {
+/* 提示框底座是一行横排（inline-flex、居中）：悬停卡要竖着排三块（状态、几行名值、提示），两个类压过底座的那一个。 */
+.k-tip.kc-fresh-card {
   display: grid;
+  align-items: start;
+  justify-items: start;
   gap: 4px;
   max-width: 320px;
 }

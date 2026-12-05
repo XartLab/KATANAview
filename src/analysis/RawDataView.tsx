@@ -7,7 +7,8 @@ import { formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../time/zone'
 import { now as clockNow } from '../connections/clock'
-import { freshnessLabel, freshnessNow } from '../connections/freshness'
+import { datasetName } from '../connections/dataset-names'
+import { freshnessByDataset, freshnessLabel } from '../connections/freshness'
 import { renderProblem } from '../i18n/problem'
 import { useNow } from '../ui/use-now'
 import type { AnalysisDefinition } from './definition'
@@ -132,7 +133,7 @@ function EntryBlock({ entry, display }: { entry: RawEntry; display: DisplayZone 
   )
 }
 
-/** 「取数状况」一节：每个查询一行。 */
+/** 「取数状况」一节：每个数据集一行（同一个数据集的几个查询合成一行，写最不新鲜的那个）。 */
 function FreshnessRows({ queries, zone }: { queries: readonly FetchFreshness[]; zone: DisplayZone }) {
   const { t, i18n } = useLingui()
   const now = useNow(1000, clockNow)
@@ -141,18 +142,17 @@ function FreshnessRows({ queries, zone }: { queries: readonly FetchFreshness[]; 
       <h3 className="kc-an-raw-title">{t`取数状况`}</h3>
       <Grid
         head={[t`数据`, t`新鲜度`, t`刷新周期`, t`最近成功`, t`最近错误`]}
-        rows={queries.map((query) => {
-          const state = freshnessNow([query], now)?.state ?? 'waiting'
-          return [
-            query.source ? `${query.name} · ${query.source}` : query.name,
-            freshnessLabel(state),
-            query.periodMs === null ? t`只取一次` : t`每 ${Math.round(query.periodMs / 1000)} 秒`,
-            query.lastSuccessAt === null ? '—' : formatDateTime(query.lastSuccessAt, zone),
-            query.lastErrorAt === null || query.lastError === null
-              ? '—'
-              : `${formatDateTime(query.lastErrorAt, zone)} · ${renderProblem(query.lastError, i18n)}`,
-          ]
-        })}
+        rows={freshnessByDataset(queries, now).map(({ state, source }) => [
+          [source.dataset ? datasetName(i18n, source.dataset, source.name) : source.name, source.source]
+            .filter(Boolean)
+            .join(' · '),
+          freshnessLabel(state),
+          source.periodMs === null ? t`只取一次` : t`每 ${Math.round(source.periodMs / 1000)} 秒`,
+          source.lastSuccessAt === null ? '—' : formatDateTime(source.lastSuccessAt, zone),
+          source.lastErrorAt === null || source.lastError === null
+            ? '—'
+            : `${formatDateTime(source.lastErrorAt, zone)} · ${renderProblem(source.lastError, i18n)}`,
+        ])}
       />
     </section>
   )

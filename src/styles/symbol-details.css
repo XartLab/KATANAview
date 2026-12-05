@@ -312,32 +312,35 @@
   font: var(--text-caption) var(--font-sans);
 }
 
-/* 上一只 / 下一只（#2720）：品种头上面一条细行，‹ 列表名 第 n / N 只 ›，跟详情的小字同一个字号，数字等宽、走动时不跳宽。 */
+/* 上一只 / 下一只（#2720）：品种头上面一条细行，左边列表名（暗字，放不下省略），右边「‹ 第 n / N 只 ›」一组；
+   能点的箭头用次一级的墨色，到头禁用的更暗，看得出哪边走不动。数字等宽，走动时不跳宽。 */
 .kc-sd-nav {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   margin: -4px 0 -2px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-sd-nav-text {
-  display: flex;
-  flex: 1;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  white-space: nowrap;
-}
 .kc-sd-nav-list {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-sd-nav-count {
   flex: none;
   color: var(--ink-100);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-sd-nav .k-icon-btn:not(:disabled) {
+  color: var(--ink-200);
+}
+.kc-sd-nav .k-icon-btn:disabled {
+  opacity: 0.35;
 }
 .kc-sd:focus {
   outline: 0;

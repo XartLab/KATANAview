@@ -69,6 +69,7 @@ describe('FreshnessIndicator', () => {
     const html = render([source({ lastSuccessAt: null })])
     expect(html).toContain('<span class="kc-fresh-text">等待数据</span>')
     expect(html).toContain('aria-disabled="true"')
+    expect(html).toContain('aria-label="等待数据"')
   })
 
   it('没有数据：不画', () => {

@@ -1257,6 +1257,10 @@ msgstr "{running, plural, one {# running} other {# running}}, {0, plural, one {#
 msgid "{running, plural, other {# 个在运行}}，没有异常"
 msgstr "{running, plural, one {# running} other {# running}}, none abnormal"
 
+#: src/ui/FreshnessBadge.tsx
+msgid "{said}，点一下重新取数"
+msgstr "{said}, click to fetch again"
+
 #: src/connections/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds}s ago"
@@ -1274,11 +1278,6 @@ msgstr "{source} does not provide {capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "The {source} account has no venue yet"
-
-#. placeholder {0}: reading ?? status
-#: src/ui/FreshnessBadge.tsx
-msgid "{status}：{0}，点一下重新取数"
-msgstr "{status}: {0}, click to fetch again"
 
 #: src/ui/FreshnessBadge.tsx
 msgid "{status}：{reading}"
@@ -12722,7 +12721,7 @@ msgstr "No broken limit-ups right now"
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "This link points to a workspace that is not in this device's saved data."
 
-#. placeholder {0}: Math.round(query.periodMs / 1000)
+#. placeholder {0}: Math.round(source.periodMs / 1000)
 #: src/analysis/RawDataView.tsx
 msgid "每 {0} 秒"
 msgstr "Every {0} s"
