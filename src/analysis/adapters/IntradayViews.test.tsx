@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
+import { displayZone, setDisplayZone } from '../../time/current'
 import type { TableData } from '../table-rows'
 import { IntradaySignalsView } from './IntradaySignalsView'
 import { QuotesGridView } from './QuotesGridView'
@@ -91,8 +92,40 @@ describe('盘中异动三件的画法', () => {
     expect(html).toContain('封涨停板')
     expect(html).not.toContain('火箭发射')
     expect(html).toContain('1 条')
-    // 时间流的钟点按北京时间写（transform 的表没有数据集名，不能落到浏览器时区）。
-    expect(html).toContain('08:00:00')
+  })
+
+  it('时间流的钟点按北京时间写：显示时区选「本地」、机器在 UTC 时也一样（transform 出来的表没有数据集名，不能落到机器时区）', () => {
+    const before = displayZone()
+    setDisplayZone('local')
+    try {
+      // 北京时间 2026-10-15 09:31:02 = UTC 01:31:02；单测进程的 TZ 是 UTC。
+      const feed = data([
+        {
+          time: Date.parse('2026-10-15T01:31:02Z'),
+          name: '甲',
+          typeName: '火箭发射',
+          kind: 'up',
+          changePercent: 0.065,
+          symbol: 'a',
+        },
+      ])
+      feed.exchangeZone = null
+      const html = render(
+        <IntradaySignalsView
+          data={data([])}
+          feed={feed}
+          view="feed"
+          picks={[]}
+          kind="all"
+          incomplete={null}
+          onLink={() => {}}
+        />,
+      )
+      expect(html).toContain('09:31:02')
+      expect(html).not.toContain('01:31:02')
+    } finally {
+      setDisplayZone(before)
+    }
   })
 
   it('涨速：表头写样本时长；样本不够时写攒了几分钟', () => {
