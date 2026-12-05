@@ -327,7 +327,10 @@ export function MainlineView({
         </p>
       )}
       {estimatedDays.length > 0 && (
-        <p className="kc-ml-missing" title={estimatedDays.map((day) => t`${day.date}：${day.note ?? '—'}`).join('\n')}>
+        <p
+          className="kc-ml-missing kc-ml-estimated-days"
+          title={estimatedDays.map((day) => t`${day.date}：${day.note ?? '—'}`).join('\n')}
+        >
           {t`${estimatedDays.length} 天没取到涨停池（${estimatedDays.map((day) => short(day.date)).join('、')}），那天的板数按涨停原因里的「N天M板」估算，格子角上加点`}
         </p>
       )}

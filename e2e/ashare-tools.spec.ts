@@ -585,7 +585,10 @@ test('ashare-tools-mainline', async ({ page }) => {
   await expect(firstStrip).toHaveCount(10)
   await page.getByRole('button', { name: '30 日', exact: true }).click()
   await expect(firstStrip).toHaveCount(30)
-  await expect(page.locator('.kc-ml-missing')).toContainText('天没有数据')
+  await expect(page.locator('.kc-ml-missing').first()).toContainText('天没有数据')
+  // 板数是估的日子（模拟源 09-18：涨停池没取到）单列一行，格子角上带点。
+  await expect(page.locator('.kc-ml-estimated-days')).toContainText('没取到涨停池（09-18）')
+  await expect(grid.locator('.kc-ml-cell.is-estimated').first()).toBeVisible()
   await expect(grid.locator('.kc-ml-cell.is-missing').first()).toBeVisible()
   // 点「连榜」表头按它排：第一行的连榜数不小于第二行。
   await grid.getByRole('columnheader', { name: /连榜/ }).click()
