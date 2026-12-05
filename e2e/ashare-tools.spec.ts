@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { querySimCnHistory } from '../packages/market/src/sim/index.ts'
+import { querySimCnDigest, querySimCnHistory, querySimCnPool } from '../packages/market/src/sim/index.ts'
 import { openPanel } from './support'
 
 // A 股的内置工具（#448）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -481,5 +481,96 @@ test('ashare-tools-board-members', async ({ page }) => {
   expect((await dataRows(members).locator('.kc-an-symbol-name').allTextContents()).map((text) => text.trim())).toEqual(
     second.map((row) => String(row.name)),
   )
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 每日数据汇总与今昨对比（#2681，复盘吧 Z104 / Z41）：数取模拟的 cn.dailyDigest（packages/market/src/sim/cn-digest.ts），期望值用同一个夹具函数算。
+// 不从夹具来的断言：行数写死 20 / 60、最新一行在上、复盘往日时最上面一行就是那天、导出的 .blk 每行是 7 位码。
+test('ashare-tools-daily-digest', async ({ page }) => {
+  await open(page, 'cn-daily-digest', {
+    width: 1280,
+    height: 900,
+    group: 'A',
+    peer: { settings: { tool: 'cn-dragon-tiger-seats' } },
+  })
+  const rows = dataRows(page.locator('#pane'))
+  await expect(rows).toHaveCount(20)
+  const expected = (await querySimCnDigest(sim, { days: 20 })).rows
+  const latest = expected.at(-1)!
+  // 最新的在上；日期格是「月-日」加周几。
+  await expect(rows.first().locator('[data-col="date"]')).toContainText(String(latest.date).slice(5))
+  await expect(rows.first().locator('[data-col="limitUp"]')).toHaveText(String(latest.limitUp))
+  // 列头点了排序：按涨停排，这一列的数从上到下单调（缺档那天的「—」排在最后）。
+  await page.getByRole('columnheader', { name: '涨停', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const values = (await rows.locator('[data-col="limitUp"]').allTextContents()).filter((text) => text !== '—')
+      const numbers = values.map(Number)
+      const up = numbers.every((n, i) => i === 0 || n >= numbers[i - 1]!)
+      const down = numbers.every((n, i) => i === 0 || n <= numbers[i - 1]!)
+      return numbers.length > 1 && (up || down)
+    })
+    .toBe(true)
+
+  // 点最新一天的第一个题材标签：表下展开那天这个题材的涨停个股，点一只，同一联动组的另一个面板换成它。
+  const theme = String(latest.theme1)
+  const dateRow = rows.filter({ has: page.locator('[data-col="date"]', { hasText: String(latest.date).slice(5) }) })
+  const tag = dateRow.locator('.kc-an-digest-tag', { hasText: theme })
+  await tag.click()
+  await expect(tag).toHaveAttribute('aria-pressed', 'true')
+  const drawer = page.locator('.kc-an-digest-drawer')
+  await expect(drawer).toContainText(theme)
+  const reasons = (await querySimCnPool(sim, 'cn.limitUpReasons', { date: latest.date })).rows
+  const member = reasons.find((row) => String(row.reasons).split('+').includes(theme))!
+  const memberButton = drawer.locator('.kc-an-digest-member', { hasText: String(member.name) })
+  await expect(memberButton).toBeVisible()
+  // 导出通达信板块：每行 7 位（市场位 + 代码），Windows 换行。
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    drawer.getByRole('button', { name: '导出通达信板块' }).click(),
+  ])
+  const text = await (await file.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString('utf8'))
+  expect(text).toMatch(/^(\d{7}\r\n)+$/)
+  expect(text).toContain(String(member.symbol).slice(0, 6))
+  // 点之前同组的「龙虎榜席位」没有品种、是空态；点了换成这只票的席位。
+  await expect(page.locator('#pane2 .kc-an-grid')).toHaveCount(0)
+  await memberButton.click()
+  await expect(page.locator('#pane2 .kc-an-badge').first()).toBeVisible()
+
+  // 换成近 60 日：60 行。
+  await choose(page, '区间', '近 60 日')
+  await expect(rows).toHaveCount(60)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-daily-digest-replay', async ({ page }) => {
+  // 复盘往日（PIT）：选 09-28（09-25 是中秋休市），最上面一行就是 09-28，没有它之后的日子。
+  await open(page, 'cn-daily-digest', {
+    width: 1280,
+    height: 900,
+    settings: { tool: 'cn-daily-digest', tradeDate: '2026-09-28' },
+  })
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(20)
+  await expect(rows.first().locator('[data-col="date"]')).toContainText('09-28')
+  await expect(rows.filter({ has: page.locator('[data-col="date"]', { hasText: /09-(29|30)/ }) })).toHaveCount(0)
+})
+
+test('ashare-tools-close-compare', async ({ page }) => {
+  await open(page, 'cn-close-compare', { width: 520, height: 620 })
+  const [before, today] = (await querySimCnDigest(sim, { days: 2 })).rows
+  const head = page.locator('.kc-an-compare-head')
+  await expect(head).toContainText(`${String(today!.date).slice(5)}`)
+  await expect(head).toContainText(`${String(before!.date).slice(5)}`)
+  await expect(head).toContainText(/变好 \d+ 项/)
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(12)
+  // 涨停一行的差值是今天减昨天，带箭头；颜色是好坏（变多是变好）。
+  const limitUp = rows.filter({ has: page.getByText('涨停', { exact: true }) })
+  const delta = Number(today!.limitUp) - Number(before!.limitUp)
+  const shown = delta > 0 ? `▲+${delta}` : delta < 0 ? `▼−${-delta}` : '±0'
+  await expect(limitUp.locator('.kc-an-compare-delta')).toHaveText(new RegExp(shown.replace('+', '\\+')))
+  if (delta !== 0)
+    await expect(limitUp.locator('.kc-an-compare-delta')).toHaveClass(delta > 0 ? /is-better/ : /is-worse/)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
