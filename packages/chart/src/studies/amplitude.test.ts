@@ -68,6 +68,18 @@ describe('amplitude 副图', () => {
     expect(pane.price.priceRange().high).toBeLessThan(20)
   })
 
+  it('读数与副图价格轴的刻度带「%」（StudyDef.unit），跟图例上的涨跌百分比一个写法；导出数据是原值', () => {
+    const model = new ChartModel({ market: market(10) })
+    model.setData(bars)
+    model.setStudies([{ id: 'amp', type: 'amplitude' }])
+    const last = bars.length - 1
+    const value = amplitude(bars)[last]!
+    expect(model.studyReadout(null)[0].values[0].text).toBe(`${value.toFixed(2)}%`)
+    const pane = model.panes.find((item) => item.id === 'amp')!
+    expect(model.paneFormat(pane)(4)).toBe('4.00%')
+    expect(model.studyData()[0].plots[0].values[last]).toBe(value)
+  })
+
   it('柱的颜色跟着图表的涨跌色走（红涨绿跌时涨是红）', () => {
     const red = '#f2607c'
     const green = '#5fae8c'

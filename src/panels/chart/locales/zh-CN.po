@@ -6629,6 +6629,11 @@ msgstr "按行数"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.amplitude.plot.amplitude"
+msgstr "振幅"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.amplitude.short"
 msgstr "振幅"
 
@@ -6636,11 +6641,6 @@ msgstr "振幅"
 #: src/panels/chart/indicators.ts
 msgid "study.amplitude.title"
 msgstr "振幅"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.amplitude.plot.amplitude"
-msgstr "振幅 %"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "换个周期试试。"

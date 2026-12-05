@@ -148,7 +148,7 @@ ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CV
 每过一分钟也重算一次（量比的盘中折算）。`computeStudy` 单独调时它们可以不给。指标要在某一根的读数旁写一句说明时给 `notes`（按根，
 `{ key, text, values }`），`studyReadout` 的 `note` 是换成当前语言（`study.<id>.text.<key>`）后的字；定义里的 `notes` 列出会给的键与英文默认。
 
-**振幅**（`amplitude`，A 股，口径同 tick-stock-panel）：每根（最高 − 最低）÷ 上一根收盘 × 100%，柱按收 ≥ 开用涨跌色；`market.priceLimitPercent`
+**振幅**（`amplitude`，A 股，口径同 tick-stock-panel）：每根（最高 − 最低）÷ 上一根收盘 × 100%（读数与轴带「%」，`StudyDef.unit`），柱按收 ≥ 开用涨跌色；`market.priceLimitPercent`
 有值时在 2 × 涨跌幅处画一条虚线（跌停到涨停）。**量比**（`volume-ratio`）：这一根的量 ÷ 前 `length`（默认 5）根的均量，只在日 K 上算
 （别的周期不出图、读数写说明）；最后一根是今天且在盘中时按 `market.tradingSessions` 的已交易分钟折算到全天，读数在值后写已过几分钟。
 **成交量**（`volume`）有两条均线（`ma` 默认 20、`ma2` 默认关）。

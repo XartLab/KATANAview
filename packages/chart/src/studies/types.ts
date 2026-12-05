@@ -327,6 +327,8 @@ export type StudyDef = {
   overlay: boolean
   /** 数值小数位；null = 跟价格精度。 */
   precision: number | null
+  /** 副图读数与价格轴刻度的数字后面接的单位（振幅的 '%'）；叠加在主图的不接（跟价格同一个轴），导出数据是原值不接。 */
+  unit?: string
   /**
    * trades：要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、最后一笔的时间），宿主据此改从逐笔建柱。
    * 柱上既没有价位明细也没有主动买入量时，画线的指标不出图，读数里报 missing。

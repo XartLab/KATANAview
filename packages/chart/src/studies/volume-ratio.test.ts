@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, StudyMarket } from '../model/types'
+import { ChartModel } from '../model/chart-model'
 import golden from './fixtures/tsp-volume-price.json'
 import { computeStudy } from './registry'
 import { sessionMinutes, tradingMinutesElapsed, volumeRatio, VOLUME_RATIO } from './volume-ratio'
@@ -75,6 +76,16 @@ describe('盘中折算', () => {
 
   it('没有规则（加密货币等）不折算', () => {
     expect(volumeRatio(bars, { now: at('10:07:00') }).projected).toBeNull()
+  })
+})
+
+describe('量比的读数', () => {
+  it('量比是倍数，读数与轴不接单位', () => {
+    const model = new ChartModel({ intervalMs: 86_400_000 })
+    const bars = barsOf(golden.cases[0].bars)
+    model.setData(bars)
+    model.setStudies([{ id: 'vr', type: 'volume-ratio' }])
+    expect(model.studyReadout(null)[0].values[0].text).toMatch(/^\d+\.\d{2}$/)
   })
 })
 

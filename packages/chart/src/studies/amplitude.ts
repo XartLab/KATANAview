@@ -33,6 +33,8 @@ export const AMPLITUDE: StudyDef = {
   short: 'Amp',
   overlay: false,
   precision: 2,
+  // 值是百分数：读数与轴写「2.02%」，跟图例上的「涨跌 −2.62%」一个写法，不会被看成 2.02 元。
+  unit: '%',
   inputs: [{ key: 'limitLine', label: 'Limit-to-limit line', type: 'bool', default: true, legend: false }],
   compute: (bars, inputs, env) => {
     const { up, down } = upDown(env)
@@ -52,7 +54,7 @@ export const AMPLITUDE: StudyDef = {
       plots: [
         {
           key: 'amplitude',
-          title: 'Amplitude %',
+          title: 'Amplitude',
           kind: 'histogram',
           values,
           color: up,

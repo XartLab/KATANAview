@@ -592,7 +592,7 @@ export class ChartModel {
     return state.def.precision ?? this.precision
   }
 
-  /** 这格价格轴的数字格式：主图按价格精度，副图按指标精度、大数缩写。 */
+  /** 这格价格轴的数字格式：主图按价格精度，副图按指标精度、大数缩写，指标给了单位（StudyDef.unit）就接在后面。 */
   paneFormat(pane: PaneState): (value: number) => string {
     const study = pane.study
     if (pane.series) {
@@ -602,9 +602,9 @@ export class ChartModel {
       )
       return (value) => value.toFixed(digits)
     }
-    return study
-      ? (value) => formatValue(value, this.studyPrecision(study))
-      : (value) => this.price.format(value, this.precision)
+    if (!study) return (value) => this.price.format(value, this.precision)
+    const unit = study.def.unit ?? ''
+    return (value) => formatValue(value, this.studyPrecision(study)) + unit
   }
 
   /**
@@ -736,9 +736,10 @@ export class ChartModel {
       const output = state.output!
       const digits = this.studyPrecision(state)
       // 叠加在主图的跟价格一样显示全数；副图的大数缩写。
+      const unit = state.def.unit ?? ''
       const format = state.def.overlay
         ? (value: number) => value.toFixed(digits)
-        : (value: number) => formatValue(value, digits)
+        : (value: number) => formatValue(value, digits) + unit
       return {
         id: state.spec.id,
         pane: this.studyOwnsPane(state) ? state.spec.id : 'main',

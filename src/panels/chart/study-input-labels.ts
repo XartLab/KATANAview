@@ -35,7 +35,7 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.amplitude.input.limitLine': () =>
     i18n._({ id: 'study.amplitude.input.limitLine', message: '跌停到涨停参考线' }),
   'study.amplitude.plot.amplitude': (values) =>
-    i18n._({ id: 'study.amplitude.plot.amplitude', message: '振幅 %', values }),
+    i18n._({ id: 'study.amplitude.plot.amplitude', message: '振幅', values }),
   'study.amplitude.short': () => i18n._({ id: 'study.amplitude.short', message: '振幅' }),
   'study.ask-bid-volume-difference.short': () =>
     i18n._({ id: 'study.ask-bid-volume-difference.short', message: '量差柱' }),
