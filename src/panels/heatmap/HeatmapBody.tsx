@@ -255,9 +255,11 @@ function HeatmapPlot({
           </PanelState>
         ) : settings.source === 'orders' && !status.live && status.notice !== null ? (
           // 逐笔委托是有状态的增量：重建中、有缺口、历史没取到时盘口不完整，盖住不给看（#2638）。
-          <PanelState tag={t`未就绪`} title={t`逐笔委托盘口不可用`}>
-            <p>{status.notice}</p>
-          </PanelState>
+          <div className="kc-heatmap-unavailable">
+            <PanelState tag={t`未就绪`} title={t`逐笔委托盘口不可用`}>
+              <p>{status.notice}</p>
+            </PanelState>
+          </div>
         ) : (
           !status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />
         )}
