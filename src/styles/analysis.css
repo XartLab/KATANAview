@@ -1299,7 +1299,7 @@
   height: 24px;
   border-top: 0;
   color: var(--ink-300);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   font-weight: 400;
 }
 .kc-an-rating-table tbody th {
@@ -1341,11 +1341,11 @@
 .kc-an-rating-verdict {
   display: inline-block;
   min-width: 44px;
-  padding: 1px 6px;
+  padding: 0 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-200);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   line-height: 16px;
   text-align: center;
 }
@@ -1366,7 +1366,7 @@
   font-variant-numeric: tabular-nums;
 }
 .kc-an-rating .k-trating-dial.is-primary .k-trating-name {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 /* 三个盘一排要约 600px（两个小盘各 ~180px 才放得下「偏空 中性 偏多」三格不折行，2026-12-05 在 820×640 的浏览器里看到 460px 宽时折成竖排）；
    KatanaUI 在 440px 才把总评换到独占一行，这里提前到 600px。应搬到 KatanaUI（PR 里列着）。 */
