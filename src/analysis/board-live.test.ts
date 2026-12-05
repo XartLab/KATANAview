@@ -15,9 +15,9 @@ describe('待接清单空了以后', () => {
     const board = await import('./board')
     const byId = (id: string) => board.BUILT_IN_BOARDS.find((item) => item.id === id)!
     expect(byId('cn-fear-greed-desk').board.tiles.map((item) => [item.tools[0], item.x, item.w])).toEqual([
-      ['cn-fear-greed', 0, 14],
-      ['cn-market-breadth', 14, 26],
-      ['cn-sentiment-history', 0, 40],
+      ['cn-fear-greed', 0, 22],
+      ['cn-market-breadth', 22, 18],
+      ['cn-sentiment-history', 22, 18],
     ])
     expect(byId('cn-screen').board.tiles[1].tools).toEqual(['cn-bull-history', 'cn-new-high'])
     const pre = board.pageView(byId('cn-review').board, 'pre')!
