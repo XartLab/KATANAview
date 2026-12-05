@@ -148,7 +148,7 @@ function hotStocks(list: CnHotList, date: string): DatasetRow[] {
   return rows.map((row, index) => ({ rank: index + 1, ...row }))
 }
 
-/** 一天的快讯：北京时间几点几分、标题、正文、是不是重点、关联的模拟 A 股代码。按时刻从早到晚；取的时候只留已经到了时刻的。 */
+/** 一天的快讯：北京时间几点几分、标题、正文、是不是重点、关联的模拟 A 股代码。取的时候只留已经到了时刻的，按时刻新的在前排好。 */
 const NEWS: readonly {
   at: [number, number]
   title: string
@@ -180,6 +180,28 @@ const NEWS: readonly {
     important: true,
     codes: ['605990', '689990'],
   },
+  // 重点资讯（#2712）的夹具：同一事件重发（只差标点）、换个说法再报一次、只靠关键字判重点的、涉及模拟深主板（e2e 加进自选）的。
+  {
+    at: [10, 20],
+    title: '模拟快讯：证监会就上市公司监管新规公开征求意见',
+    summary: '模拟数据，不是真实的快讯正文。',
+    important: false,
+    codes: [],
+  },
+  {
+    at: [10, 22],
+    title: '模拟快讯：证监会就上市公司监管新规公开征求意见！',
+    summary: '模拟数据，同一条消息重发了一次。',
+    important: false,
+    codes: [],
+  },
+  {
+    at: [10, 31],
+    title: '模拟快讯：机器人板块走强 多只个股涨超5%',
+    summary: '模拟数据，同一事件换了写法再报一次。',
+    important: false,
+    codes: ['605990', '309790'],
+  },
   {
     at: [11, 10],
     title: '模拟快讯：半导体板块回落，板块内个股多数下跌',
@@ -193,6 +215,30 @@ const NEWS: readonly {
     summary: '模拟数据，不是真实的快讯正文。',
     important: false,
     codes: ['004997'],
+  },
+  {
+    at: [11, 20],
+    title: '模拟快讯：模拟深主板公告拟回购股份',
+    summary: '模拟数据，不是真实的快讯正文。',
+    important: false,
+    codes: ['004998'],
+  },
+  // 最坏情况：超长标题、一条关联五只票。
+  {
+    at: [13, 10],
+    title:
+      '模拟快讯：多部门联合发布关于进一步推动资本市场高质量发展、加强上市公司分红回购与信息披露监管、完善退市制度并保护中小投资者合法权益的若干意见，涉及主板、创业板、科创板与风险警示板的多项配套细则同步落地',
+    summary:
+      '模拟数据，不是真实的快讯正文。这一条故意写得很长，用来检查卡片与列表在超长标题、超长正文下会不会撑破格子：正文也要截断，不能把下面的条目挤出去。',
+    important: true,
+    codes: ['605990', '004998', '309790', '689990', '004997'],
+  },
+  {
+    at: [14, 40],
+    title: '模拟快讯：人民银行宣布下调存款准备金率 0.25 个百分点',
+    summary: '模拟数据，不是真实的快讯正文。',
+    important: true,
+    codes: [],
   },
   { at: [15, 5], title: '模拟快讯：两市成交额收报 1.1 万亿元', summary: '', important: false, codes: [] },
   /* oxlint-enable katana-i18n/no-cjk-literal */
@@ -223,7 +269,7 @@ function news(now: number): DatasetRow[] {
       symbols: symbols.map((instrument) => instrument.ref).join(','),
     })
   })
-  return rows
+  return rows.sort((a, b) => (b.time as number) - (a.time as number))
 }
 
 /** 往日的资金流向、人气榜只有本机存过档的，模拟没有；还没到的日子是 not_ready。 */
