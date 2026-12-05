@@ -35,14 +35,6 @@ msgstr "- When the message mentions \"confirm\", it stops first and asks you to 
 msgid "- 这段字是一段一段写出来的；"
 msgstr "- This text is written out in pieces;"
 
-#: src/analysis/adapters/BullBoardView.tsx
-msgid "—（存档里没记到）"
-msgstr "— (not in the archive)"
-
-#: src/analysis/adapters/BullBoardView.tsx
-msgid "—（早于存档）"
-msgstr "— (before the archive)"
-
 #: src/analysis/tools.ts
 #: src/workspace/proposals.ts
 msgid "，"
@@ -4098,6 +4090,11 @@ msgstr "Up share"
 #: src/analysis/adapters/BullBoardView.tsx
 msgid "上涨原因"
 msgstr "Reason"
+
+#. placeholder {0}: meta.reasonFrom
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "上涨原因取自 {0} 起的涨停原因存档"
+msgstr "Reasons come from the limit-up reason archive since {0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "上涨家数"
@@ -13664,6 +13661,10 @@ msgstr ""
 msgid "涨停原因"
 msgstr "Limit-up reasons"
 
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "涨停原因存档里没记到这只票"
+msgstr "This stock is not in the limit-up reason archive"
+
 #: src/analysis/board.ts
 msgid "涨停复盘"
 msgstr "Limit-up review"
@@ -13686,6 +13687,11 @@ msgstr "Limit-ups laid out on a timeline by the minute of the seal, with a stock
 #: src/analysis/ashare-tools.ts
 msgid "涨停按题材归并成卡，下面是池子明细（封板、炸板、跌停、昨天涨停没接上的）；点题材只看这个题材，带分时、封成比与涨停原因"
 msgstr "Limit-ups grouped into theme cards, with a pool detail table below (sealed, broken, limit-down, yesterday's limit-ups that did not follow through); pick a theme to see only it, with intraday line, seal / turnover and limit-up reason"
+
+#. placeholder {0}: meta.reasonFrom
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "涨停日早于涨停原因存档（{0} 起）"
+msgstr "Limit-up days are before the limit-up reason archive (from {0})"
 
 #: src/analysis/view-switch.ts
 msgid "涨停时间线"
@@ -16947,6 +16953,10 @@ msgstr ""
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.noDemo"
 msgstr "No demo-trading connection yet"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "还没有涨停原因存档"
+msgstr "No limit-up reason archive yet"
 
 #: src/shell/ConnectionList.tsx
 msgid "还没有连接"

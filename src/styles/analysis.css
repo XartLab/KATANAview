@@ -1483,7 +1483,8 @@
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
-.kc-an-bull-dropped {
+.kc-an-bull-dropped,
+.kc-an-bull-reason-from {
   color: var(--k-content-tertiary-foreground);
 }
 .kc-an-bull-reason {

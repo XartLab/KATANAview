@@ -35,14 +35,6 @@ msgstr "- 话里提到「确认」时，它会先停下来要你回答一张权�
 msgid "- 这段字是一段一段写出来的；"
 msgstr "- 这段字是一段一段写出来的；"
 
-#: src/analysis/adapters/BullBoardView.tsx
-msgid "—（存档里没记到）"
-msgstr "—（存档里没记到）"
-
-#: src/analysis/adapters/BullBoardView.tsx
-msgid "—（早于存档）"
-msgstr "—（早于存档）"
-
 #: src/analysis/tools.ts
 #: src/workspace/proposals.ts
 msgid "，"
@@ -4098,6 +4090,11 @@ msgstr "上涨占比"
 #: src/analysis/adapters/BullBoardView.tsx
 msgid "上涨原因"
 msgstr "上涨原因"
+
+#. placeholder {0}: meta.reasonFrom
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "上涨原因取自 {0} 起的涨停原因存档"
+msgstr "上涨原因取自 {0} 起的涨停原因存档"
 
 #: src/analysis/ashare-tools.ts
 msgid "上涨家数"
@@ -13664,6 +13661,10 @@ msgstr "涨停价"
 msgid "涨停原因"
 msgstr "涨停原因"
 
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "涨停原因存档里没记到这只票"
+msgstr "涨停原因存档里没记到这只票"
+
 #: src/analysis/board.ts
 msgid "涨停复盘"
 msgstr "涨停复盘"
@@ -13686,6 +13687,11 @@ msgstr "涨停按封板的分钟排成一条时间线，每个时刻下挂个股
 #: src/analysis/ashare-tools.ts
 msgid "涨停按题材归并成卡，下面是池子明细（封板、炸板、跌停、昨天涨停没接上的）；点题材只看这个题材，带分时、封成比与涨停原因"
 msgstr "涨停按题材归并成卡，下面是池子明细（封板、炸板、跌停、昨天涨停没接上的）；点题材只看这个题材，带分时、封成比与涨停原因"
+
+#. placeholder {0}: meta.reasonFrom
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "涨停日早于涨停原因存档（{0} 起）"
+msgstr "涨停日早于涨停原因存档（{0} 起）"
 
 #: src/analysis/view-switch.ts
 msgid "涨停时间线"
@@ -16947,6 +16953,10 @@ msgstr "还没有模拟盘账户。"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.noDemo"
 msgstr "还没有模拟盘连接"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "还没有涨停原因存档"
+msgstr "还没有涨停原因存档"
 
 #: src/shell/ConnectionList.tsx
 msgid "还没有连接"

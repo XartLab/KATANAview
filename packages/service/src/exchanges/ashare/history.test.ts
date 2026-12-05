@@ -790,6 +790,7 @@ describe('近一年牛股 cn.bullHistory（#2724）', () => {
       maxStreak: 3,
       reasonState: 'found',
       reason: '算力+液冷',
+      reasonFrom: dates[3],
       archiveFrom: dates[0],
       archiveDays: 12,
       archiveWanted: 260,
@@ -810,7 +811,7 @@ describe('近一年牛股 cn.bullHistory（#2724）', () => {
     const source = await connectWith(filesOf(dates, { '600001.XSHG': series(), '600002.XSHG': steady }))
     const table = await source.query!('cn.bullHistory', { window: '10', date: dates[9] }, signal)
     expect(table.rows.every((row) => String(row.endDate) <= dates[9] && String(row.lastDate) <= dates[9])).toBe(true)
-    expect(table.rows[0]).toMatchObject({ archiveDays: 10, lastDate: dates[9], reasonState: 'early' })
+    expect(table.rows[0]).toMatchObject({ archiveDays: 10, lastDate: dates[9], reasonState: 'early', reasonFrom: null })
     await expect(source.query!('cn.bullHistory', { window: '10', date: '2026-01-05' }, signal)).rejects.toThrow(
       /没有全市场日线存档/,
     )

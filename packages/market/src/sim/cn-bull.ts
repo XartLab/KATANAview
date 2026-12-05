@@ -210,6 +210,8 @@ export function simBullRows(
     rows: result.rows.map(({ path, ...row }) => ({
       ...row,
       path: path.join(','),
+      reasonFrom:
+        reasons.from !== null && result.endDate !== null && reasons.from <= result.endDate ? reasons.from : null,
       archiveFrom: result.archiveFrom,
       archiveDays: result.archiveDays,
       archiveWanted: ARCHIVE_DAYS,

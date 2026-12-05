@@ -71,14 +71,17 @@ export function BullBoardView({
   const left = backfillLeft(meta)
   const percent = (value: number | null) => formatValue(value, 'percent', PERCENT).text
 
-  const reasonText = (row: TableRow) => {
+  // 没有原因的格子只画淡色「—」，为什么写在悬停里：早于存档几乎每行都是，写出字来整列重复成噪声（#2727 评审）；
+  // 原因存档从哪天起写在汇总行一次。
+  const reasonWhy = (row: TableRow): string | undefined => {
     const state = plainText(row.reasonState)
-    if (state === 'found') return plainText(row.reason)
-    if (state === 'early') return t`—（早于存档）`
-    if (state === 'missing') return t`—（存档里没记到）`
+    if (state === 'early')
+      return meta.reasonFrom ? t`涨停日早于涨停原因存档（${meta.reasonFrom} 起）` : t`还没有涨停原因存档`
+    if (state === 'missing') return t`涨停原因存档里没记到这只票`
     if (state === 'none') return t`窗口里没有涨停`
-    return '—'
+    return undefined
   }
+  const reasonText = (row: TableRow) => (plainText(row.reasonState) === 'found' ? plainText(row.reason) : '—')
   const labels: Record<BullColumnKey, string> = {
     rank: '#',
     name: t`名称`,
@@ -168,7 +171,8 @@ export function BullBoardView({
         render: (row) => (
           <span
             className={`kc-an-bull-reason${plainText(row.reasonState) === 'found' ? '' : ' is-muted'}`}
-            title={plainText(row.reasonText)}
+            title={reasonWhy(row) ?? plainText(row.reasonText)}
+            aria-label={reasonWhy(row)}
           >
             {plainText(row.reasonText)}
           </span>
@@ -226,6 +230,9 @@ export function BullBoardView({
             {month === 'all'
               ? t`${params.window} 日最大涨幅前 ${rows.length} 只 · 按起涨月份归档`
               : t`${month} 起涨的 ${shown.length} 只（共 ${rows.length} 只）`}
+            <span className="kc-an-bull-reason-from">
+              {meta.reasonFrom ? t`上涨原因取自 ${meta.reasonFrom} 起的涨停原因存档` : t`还没有涨停原因存档`}
+            </span>
             {dropped.length > 0 && (
               <span className="kc-an-bull-dropped">
                 {t`格子窄，收起了：${dropped.map((key) => labels[key]).join('、')}`}

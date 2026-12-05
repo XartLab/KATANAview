@@ -70,6 +70,8 @@ export function bullRows(rows: readonly TableRow[]): BullRow[] {
 
 export type BullMeta = {
   archiveFrom: string | null
+  /** 涨停原因存档从哪天起；没有是 null。 */
+  reasonFrom: string | null
   archiveDays: number | null
   archiveWanted: number | null
   /** 最晚的窗口终点（表里没有终点列时取最晚的 lastDate）：月份条画到这个月。 */
@@ -86,6 +88,7 @@ export function bullMeta(rows: readonly TableRow[]): BullMeta {
     .at(-1)
   return {
     archiveFrom: first ? plainText(first.archiveFrom) || null : null,
+    reasonFrom: first ? plainText(first.reasonFrom) || null : null,
     archiveDays: first ? num(first.archiveDays) : null,
     archiveWanted: first ? num(first.archiveWanted) : null,
     endDate: latest ?? null,

@@ -230,6 +230,7 @@ export const cnBullHistoryParams = z
  *   drawdownPercent 是最近一个有行情的交易日的收盘相对见顶的回撤（≤ 0）。这段里有一天整天没存档就接不上：三项是 null，gapDate 写哪一天。
  * - reason 是窗口里各涨停日的涨停原因（本机存的同花顺涨停原因）出现最多的那条，一样多取先出现的；reasonState：found 找到、none 窗口里没有涨停、
  *   early 涨停日都早于涨停原因存档、missing 存档里那几天没有这只票。不编。
+ * - reasonFrom：涨停原因存档从哪天起（不晚于 date；那天以前一天都没有是 null）。
  * - archiveFrom / archiveDays：存档到 date 为止的第一天与天数；archiveWanted 是存档要攒的天数（回补完的样子），差多少界面照写。
  * 回放（date 早于存档最新一天）只用 ≤ date 的日线，见顶与回撤也截在 date。
  */
@@ -259,6 +260,7 @@ export const CN_BULL_HISTORY: DatasetDefinition<typeof cnBullHistoryParams> = {
     field('gapDate', 'Archive gap after start', 'text', 'category'),
     field('reason', 'Limit-up reason', 'text', 'category'),
     field('reasonState', 'Reason state', 'text', 'category'),
+    field('reasonFrom', 'Limit-up reason archive starts', 'text', 'category'),
     field('archiveFrom', 'Archive starts', 'text', 'category'),
     field('archiveDays', 'Archived trading days', 'number', 'value'),
     field('archiveWanted', 'Trading days the archive keeps', 'number', 'value'),

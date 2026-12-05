@@ -8,7 +8,13 @@ import { BullBoardView } from './BullBoardView'
 
 beforeAll(() => activateLocale('zh-CN'))
 
-const base = { archiveFrom: '2026-09-01', archiveDays: 40, archiveWanted: 260, lastDate: '2026-10-22' }
+const base = {
+  reasonFrom: '2026-10-08',
+  archiveFrom: '2026-09-01',
+  archiveDays: 40,
+  archiveWanted: 260,
+  lastDate: '2026-10-22',
+}
 const data = (rows: Record<string, unknown>[], reason: string | null = null): TableData => ({
   rows,
   fields: null,
@@ -69,12 +75,20 @@ describe('近一年牛股的一格（#2724）', () => {
     expect(html.match(/class="kc-an-bull-month( is-empty)?"/g)).toHaveLength(2)
     expect(html).toContain('+1234.6%')
     expect(html.match(/kc-an-bull-path-limit/g)).toHaveLength(2)
-    expect(html).toContain('—（早于存档）')
+    expect(html).not.toContain('早于存档）')
+    expect(html).toContain('title="涨停日早于涨停原因存档（2026-10-08 起）"')
+    expect(html).toContain('上涨原因取自 2026-10-08 起的涨停原因存档')
     expect(html).toContain('算力+液冷服务器')
     expect(html).toContain('2026-10-20 整天没存档，见顶接不上')
     expect(html).toContain('还差 220 天攒满')
     expect(html).toContain('存档只回到 2026-09')
     expect(html).toContain('26-09-07 → 09-18')
+  })
+
+  it('没有涨停原因存档：汇总行写「还没有涨停原因存档」，格子是淡色「—」', () => {
+    const html = render(data(rows.map((row) => ({ ...row, reasonFrom: null }))))
+    expect(html).toContain('还没有涨停原因存档')
+    expect(html).toContain('kc-an-bull-reason is-muted')
   })
 
   it('按月筛：只剩那个月起涨的，写「共 N 只」；表是空的带原因时只写原因', () => {

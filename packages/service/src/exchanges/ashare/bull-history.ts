@@ -128,6 +128,7 @@ export function createBullHistory(options: BullHistoryOptions) {
           ...row,
           path: path.join(','),
           ...cnBullReason(row.symbol, limitDates, { from, days }),
+          reasonFrom: from !== null && ranked.endDate !== null && from <= ranked.endDate ? from : null,
           archiveFrom: ranked.archiveFrom,
           archiveDays: ranked.archiveDays,
           archiveWanted: KEEP_DAYS,
