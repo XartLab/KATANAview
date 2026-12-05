@@ -18,7 +18,7 @@ import { tableData } from './table-rows'
 
 const VALUE = DynamicValueSchema
 
-export const BoardRotationApi = {
+const BoardRotationApi = {
   name: 'BoardRotation',
   schema: z
     .object({

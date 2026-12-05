@@ -23,7 +23,7 @@
   flex: 1;
 }
 .kc-br-play {
-  font-size: 10px;
+  font-size: var(--text-micro-size);
   line-height: 1;
 }
 .kc-br-clock {
@@ -169,7 +169,7 @@
 }
 .kc-br-tip ol {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
