@@ -116,9 +116,10 @@ export function intradayDaysLayer(): IntradayDaysLayer {
         const change = mode === 'full' ? item.change : null
         const changeWidth = change ? measure(change) : 0
         const width = change ? dateWidth + LABEL_GAP + changeWidth : dateWidth
-        const x = Math.round((item.left + item.right) / 2 - width / 2)
-        // 只画整个落在图里的：拖到一半的那天不画半截字。
-        if (x - 4 < 0 || x + width + 4 > scope.width) return
+        // 那天正中落在图外（拖到一半）不画；落在图里的贴边时往里挪，不画半截字（最新那天贴着价格轴也写得全）。
+        const center = (item.left + item.right) / 2
+        if (center < 0 || center > scope.width) return
+        const x = Math.round(Math.min(Math.max(center - width / 2, 4), scope.width - width - 4))
         ctx.fillStyle = colors.background
         ctx.globalAlpha = 0.82
         ctx.beginPath()
