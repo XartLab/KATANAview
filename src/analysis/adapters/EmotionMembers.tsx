@@ -77,13 +77,19 @@ export function EmotionMembers({
           <tbody>
             {rows.map((row) => {
               const symbol = String(row.symbol)
+              const name = typeof row.name === 'string' && row.name ? row.name : symbol
               const change = typeof row.changePercent === 'number' ? row.changePercent : null
               const at = row.limitDownClose === true ? t`跌停` : row.limitUpClose === true ? t`涨停` : ''
               return (
                 <tr key={symbol}>
                   <th scope="row">
-                    <button type="button" className="kc-ec-name" onClick={() => onLink?.(symbol)} title={symbol}>
-                      <span>{typeof row.name === 'string' && row.name ? row.name : symbol}</span>
+                    <button
+                      type="button"
+                      className="kc-ec-name"
+                      onClick={() => onLink?.(symbol)}
+                      title={`${name} ${symbol}`}
+                    >
+                      <span>{name}</span>
                       <small>{symbol.split('.')[0]}</small>
                     </button>
                   </th>

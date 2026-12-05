@@ -301,6 +301,7 @@
   flex-direction: column;
   gap: var(--space-1);
   /* 展开的那格跟整表一样宽（表横滚时会很宽）：按外层可见的宽收住，钉在左边，窄格里自己横滚。 */
+  box-sizing: border-box;
   max-width: min(100cqw, 720px);
   overflow-x: auto;
   padding: var(--space-2) var(--space-2) 0;

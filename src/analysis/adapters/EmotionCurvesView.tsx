@@ -44,6 +44,8 @@ const DOTS_MAX_DAYS = 90
  * 依据: 推导——一格至少 14px 阶梯才读得出「每天一格」；30 天在 520px 的窄格里约 15px，仍是阶梯。
  */
 const STEP_MIN_SLOT = 14
+/** 贴着栏顶的刻度不写（会跟栏名挤在一行）：离栏顶不到这么多 px 的丢掉。依据: 推导——栏名的字 11px，基线在栏顶上方 4px，刻度字半高约 6px。 */
+const TICK_CLEAR = 8
 
 const COLOR: Partial<Record<CurveKey, string>> = {
   maxStreak: 'var(--pnl-up)',
@@ -180,7 +182,11 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
     // 板数、家数只画整数刻度（半板、半家没有意义）。
     const ticks = range
       ? niceTicks(range, 3).filter(
-          (tick) => tick >= range[0] && tick <= range[1] && (pane.unit === 'ratio' || Number.isInteger(tick)),
+          (tick) =>
+            tick >= range[0] &&
+            tick <= range[1] &&
+            y(tick) >= top + TICK_CLEAR &&
+            (pane.unit === 'ratio' || Number.isInteger(tick)),
         )
       : []
     return (
@@ -252,7 +258,9 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
       false,
     )
     const y = (value: number) => (range ? top + height - ((value - range[0]) / (range[1] - range[0])) * height : top)
-    const ticks = range ? niceTicks(range, 2).filter((tick) => tick >= range[0] && tick <= range[1]) : []
+    const ticks = range
+      ? niceTicks(range, 2).filter((tick) => tick >= range[0] && tick <= range[1] && y(tick) >= top + TICK_CLEAR)
+      : []
     const body = Math.max(1, Math.min(9, slot * 0.64))
     const first = known[0]
     const last = known.at(-1)
