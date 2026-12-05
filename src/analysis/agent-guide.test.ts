@@ -50,6 +50,7 @@ describe('给 Agent 看的分析工具说明', () => {
     // 14400 → 14500（#2463）：表格多了 seats 列类型、FilterPills 多了 counts，各一句说明。
     // 14500 → 14550（#2470）：绑定键加了 @（@path、@call），说明与例子里共 29 处各多一个字，14493 → 14522。
     // 14550 → 14720（#2665）：新平台函数 technicalRating（技术评级）的说明与参数，说明已压到一句，14547 → 14709。
-    expect(guide.length).toBeLessThan(14720)
+    // 14720 → 14800（#2665）：Rating 多了 itemsField（每项明细）一句，14709 → 14754。
+    expect(guide.length).toBeLessThan(14800)
   })
 })

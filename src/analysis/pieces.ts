@@ -12,6 +12,7 @@ import type {
 import type { AttributionItem, TimelineEvent, EventKind } from '@katana-ui/react/blocks'
 import { formatValue, plainText } from './format'
 import type { TableRow } from './table-rows'
+import type { RatingItem, RuleKind } from './technical-rating'
 
 // 新增件（Ladder、Timeline、Attribution、Calendar、Rating，#2192）的取数：表格的行 → KatanaUI 件要的形状。
 // 全是纯函数：字段名由定义给，值不在或不是数的一律跳过那一项（不补 0、不画假数据，决策记录 0005）。
@@ -181,6 +182,66 @@ export function ratingGroups(row: TableRow | undefined, groups: readonly RatingG
     const buy = finite(row[group.buyField])
     if (value === undefined || sell === undefined || neutral === undefined || buy === undefined) return []
     return [{ key: String(index), label: group.label, value, counts: { sell, neutral, buy } }]
+  })
+}
+
+const RATING_GROUPS = new Set(['ma', 'osc'])
+const RULE_KINDS: ReadonlySet<string> = new Set<RuleKind>([
+  'ma',
+  'ichimoku',
+  'rsi',
+  'stoch',
+  'cci',
+  'adx',
+  'ao',
+  'momentum',
+  'macd',
+  'stochRsi',
+  'williamsR',
+  'bbp',
+  'uo',
+])
+const nullable = (value: unknown): number | null | undefined => (value === null ? null : finite(value))
+
+/**
+ * 评级的每项明细（#2665）：第一行里 itemsField 那一列，平台函数 technicalRating 给的 items。
+ * 形状对不上的项跳过；判定只认 −1、0、1 与 null（数据不够）。
+ */
+export function ratingItems(row: TableRow | undefined, itemsField: string | undefined): RatingItem[] {
+  const list = row && itemsField ? row[itemsField] : undefined
+  if (!Array.isArray(list)) return []
+  return list.flatMap((entry: unknown): RatingItem[] => {
+    if (typeof entry !== 'object' || entry === null) return []
+    const one = entry as Record<string, unknown>
+    const verdict = one.verdict === null ? null : finite(one.verdict)
+    const value = nullable(one.value)
+    const contribution = nullable(one.contribution)
+    const need = finite(one.need)
+    if (
+      typeof one.key !== 'string' ||
+      typeof one.name !== 'string' ||
+      typeof one.group !== 'string' ||
+      !RATING_GROUPS.has(one.group) ||
+      typeof one.rule !== 'string' ||
+      !RULE_KINDS.has(one.rule) ||
+      (verdict !== null && verdict !== -1 && verdict !== 0 && verdict !== 1) ||
+      value === undefined ||
+      contribution === undefined ||
+      need === undefined
+    )
+      return []
+    return [
+      {
+        key: one.key,
+        name: one.name,
+        group: one.group as RatingItem['group'],
+        rule: one.rule as RuleKind,
+        value,
+        verdict: verdict as RatingItem['verdict'],
+        contribution,
+        need,
+      },
+    ]
   })
 }
 
