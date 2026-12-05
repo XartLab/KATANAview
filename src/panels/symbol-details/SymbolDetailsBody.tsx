@@ -60,16 +60,36 @@ const tone = (value: number | null | undefined) =>
 export function SymbolDetailsBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
-  if (resolved.state !== 'ready')
-    return (
-      <SymbolState
-        ctx={ctx}
-        resolved={resolved}
-        idle={t`选择一个品种看它的行情摘要`}
-        offline={t`品种详情不显示任何数字`}
-      />
-    )
-  return <Details ctx={ctx} resolved={resolved} />
+  // 上一只 / 下一只（#2720）：在同一联动组的来源列表（自选）里按它此刻显示的顺序切；换品种走面板动作，同组的面板跟着换。
+  // 放在就绪判断外面：切到没连接、已下架的品种（空态）时导航与 [ ] 还在，能接着往下切或退回去（#2722 审查）。
+  const position = useSequencePosition(ctx.instance.group, ctx.instance.symbol)
+  const go = (next: string | null) => {
+    if (next !== null) ctx.dispatch({ type: 'symbol', symbol: next })
+  }
+  // [ 与 ] 只在焦点在这一格里时接（tabIndex=-1 让点到详情里也能拿到焦点）；在输入框里、带修饰键时不接。
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!position || event.altKey || event.ctrlKey || event.metaKey) return
+    if ((event.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')) return
+    if (event.key === '[' || event.key === ']') {
+      event.preventDefault()
+      go(event.key === '[' ? position.previous : position.next)
+    }
+  }
+  return (
+    <div className="kc-sd-frame" tabIndex={-1} onKeyDown={onKeyDown}>
+      {position && <SequenceNav position={position} onGo={go} />}
+      {resolved.state !== 'ready' ? (
+        <SymbolState
+          ctx={ctx}
+          resolved={resolved}
+          idle={t`选择一个品种看它的行情摘要`}
+          offline={t`品种详情不显示任何数字`}
+        />
+      ) : (
+        <Details ctx={ctx} resolved={resolved} />
+      )}
+    </div>
+  )
 }
 
 function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<ResolvedSymbol, { state: 'ready' }> }) {
@@ -90,24 +110,8 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const cn = useCnColumns({ snapshot: stock, limitUp: false })
   const limitUp = useCnLimitUpInfo(symbol, stock)
 
-  // 上一只 / 下一只（#2720）：在同一联动组的来源列表（自选）里按它此刻显示的顺序切；换品种走面板动作，同组的面板跟着换。
-  const position = useSequencePosition(ctx.instance.group, symbol)
-  const go = (next: string | null) => {
-    if (next !== null) ctx.dispatch({ type: 'symbol', symbol: next })
-  }
-  // [ 与 ] 只在焦点在这一格里时接（tabIndex=-1 让点到详情里也能拿到焦点）；在输入框里、带修饰键时不接。
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!position || event.altKey || event.ctrlKey || event.metaKey) return
-    if ((event.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')) return
-    if (event.key === '[' || event.key === ']') {
-      event.preventDefault()
-      go(event.key === '[' ? position.previous : position.next)
-    }
-  }
-
   return (
-    <div className="kc-sd" data-symbol={symbol} tabIndex={-1} onKeyDown={onKeyDown}>
-      {position && <SequenceNav position={position} onGo={go} />}
+    <div className="kc-sd" data-symbol={symbol}>
       <Head ctx={ctx} instrument={instrument} symbol={symbol} note={note} />
       <Price instrument={instrument} quote={quote} />
       {(status !== null || delay !== null) && (
