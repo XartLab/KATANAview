@@ -157,6 +157,7 @@ import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
 import { IntradayLimit } from './IntradayLimit'
+import { stepPickedDay } from './use-trade-day-pick'
 import { intradayCaption, isIntradayMode, useIntradayView } from './use-intraday-window'
 import { useSmallChart } from './use-small-chart'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
@@ -1233,10 +1234,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return needsLive(() => chart()?.scrollPage(-1))
       case 'chart.readout.forward10':
         return needsLive(() => chart()?.scrollPage(1))
+      // 日线图上选了交易日（K16）：←/→ 挪选中的那天，同组的分时跟着换。
       case 'chart.scrollLeft':
-        return needsLive(() => chart()?.scrollBars(-1))
+        return needsLive(() => stepPickedDay(ctx, chart(), -1) || chart()?.scrollBars(-1))
       case 'chart.scrollRight':
-        return needsLive(() => chart()?.scrollBars(1))
+        return needsLive(() => stepPickedDay(ctx, chart(), 1) || chart()?.scrollBars(1))
       case 'chart.scrollLeftFar':
         return needsLive(() => chart()?.scrollBars(-10))
       case 'chart.scrollRightFar':
