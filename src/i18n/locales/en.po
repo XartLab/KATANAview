@@ -638,6 +638,10 @@ msgstr "{count} alerts"
 msgid "{count} 笔成交"
 msgstr "{count} fills"
 
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "{date} 的分时取不到"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.retrying"
@@ -922,6 +926,10 @@ msgctxt "newdata"
 msgid "{name} 公开行情"
 msgstr "{name} public market data"
 
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "{name} 分时"
+msgstr ""
+
 #: src/connections/connection.ts
 msgctxt "newdata"
 msgid "{name} 实盘"
@@ -935,6 +943,11 @@ msgstr "{name} Paper"
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} must be a list of at most {max} items, each an object"
+
+#. placeholder {0}: candles.length
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "{name} 近 {0} 根日 K"
+msgstr ""
 
 #. placeholder {0}: values.length
 #. placeholder {1}: formatValue(first, 'price').text
@@ -1902,7 +1915,7 @@ msgstr "← Back to list"
 msgid "+{hidden} 列"
 msgstr "+{hidden} cols"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
 msgstr "≥ 85%"
 
@@ -3513,18 +3526,18 @@ msgid "ledger.intent.requestBadType"
 msgstr "Invalid request.type"
 
 #: src/analysis/history-tools.ts
-msgid "RPS = 这只票 N 日涨幅在全市场里的百分位（比它涨得少的票占的比例，0 到 100），N 取 50、120、250 个交易日；三套阈值按 50 / 120 / 250 顺序对应（待核对）。「红线」是达到阈值的线数。新入池 / 出池是和前一个交易日比（复盘吧写的池回溯 30 个交易日的口径待定，这里没做）。价格位置 = 收盘 ÷ 近 150 个交易日最高价，复权口径同区间涨跌。上市满 365 日的筛选没有上市日期的来源，这一版没做；ST 按今天的简称认。日线存档不够天数时对应的 RPS 是空的，写「—」。"
-msgstr "RPS = the percentile of this stock’s N-day return among all stocks (the share of stocks that rose less, 0 to 100), with N = 50, 120 and 250 trading days; the three threshold sets map to 50 / 120 / 250 in that order (to be verified). A “red line” is a window at or above the threshold. New entrants and exits compare with the previous trading day (the reference site’s 30-day pool lookback is undecided and not implemented here). Price position = close ÷ highest price of the last 150 trading days, on the same adjustment basis as the period change. The “listed for 365 days” filter has no listing-date source and is not in this version; ST is judged by today’s short name. When the archive has too few days the matching RPS is empty and shows “—”."
+msgid "RPS = 这只票 N 日涨幅在全市场里的百分位（比它涨得少的票占的比例，0 到 100），N 取 50、120、250 个交易日；三套阈值按 50 / 120 / 250 顺序对应（待核对）。「红线」是达到阈值的线数，在池 = 红线数 ≥ 档位（双线红的池含三线红的票，情绪表的家数也这样数）。池回溯：每天按当时的 RPS 判在不在池，实格在池、淡格不在、虚格是那天判不了（存档缺、没行情），不当成不在池；连续在池数到判不了的那天停下，写「5+」。新入池 / 出池和前一个交易日比，前一天判不了的不算。价格位置 = 收盘 ÷ 近 150 个交易日最高价。上市满 365 日：上市日取日线存档里头一次有行情那天，长期停牌后复牌的票会被认晚；存档头一天就在、而存档还不满一年时判「不可判定」，单列，不默认放进或剔除。ST 按今天的简称认。停住一行（或用方向键）看近 60 根日 K 与当日分时。复制是当前视图筛完的全部行，导出 CSV 是全量。"
+msgstr ""
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "RPS 120"
 msgstr "RPS 120"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "RPS 250"
 msgstr "RPS 250"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "RPS 50"
 msgstr "RPS 50"
 
@@ -3587,6 +3600,10 @@ msgstr "source must be the script source code"
 #: packages/market/src/rules.ts
 msgid "market.badge.st.label"
 msgstr "ST"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "ST"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3844,6 +3861,14 @@ msgstr "Stays until you click × or Close all"
 msgid "一线红"
 msgstr "One line red"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "一线红+"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "一线红及以上"
+msgstr ""
+
 #: src/connections/dataset-names.ts
 msgid "一进二晋级率"
 msgstr "1→2 promotion rate"
@@ -3856,6 +3881,7 @@ msgstr "1→2 promotion rate (%)"
 msgid "三板以上晋级率"
 msgstr ""
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "三线红"
 msgstr "Three lines red"
@@ -3931,6 +3957,11 @@ msgstr "Company announcements"
 #: src/analysis/ashare-tools.ts
 msgid "上市公司公告，新的在上面，可只看增减持；没选交易日是最近一次收盘以来的"
 msgstr "Listed-company announcements, newest first, optionally only shareholder increases and reductions; without a trading day it shows those since the last close"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/history-tools.ts
+msgid "上市满 365 日"
+msgstr ""
 
 #: src/workspace/WorkspaceCanvas.tsx
 msgid "上方窗格占 {percent}%"
@@ -4117,12 +4148,21 @@ msgstr "No grouping"
 msgid "不变（{0} 到期）"
 msgstr "Keep (expires {0})"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/history-tools.ts
+msgid "不可判定"
+msgstr ""
+
 #: src/connections/connection-state.ts
 msgid "不可用"
 msgstr "Unavailable"
 
 #: src/shell/CapabilityTable.tsx
 msgid "不合格"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "不在池"
 msgstr ""
 
 #: src/shell/ConnectionForm.tsx
@@ -4179,6 +4219,11 @@ msgstr "Not valid JSON: {0}"
 msgid "service.binance.notBinance"
 msgstr "Not a Binance instrument: {ref}"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/history-tools.ts
+msgid "不满一年"
+msgstr ""
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "Inactive alerts are drawn too, faded and not draggable"
@@ -4191,6 +4236,7 @@ msgstr "No proxy"
 msgid "不画"
 msgstr "Don't draw"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "不筛"
 msgstr "No filter"
@@ -4330,6 +4376,10 @@ msgstr "Total turnover"
 msgid "两市累计成交额：今天对昨天"
 msgstr "Cumulative turnover of both markets: today vs yesterday"
 
+#: src/analysis/history-tools.ts
+msgid "个股"
+msgstr ""
+
 #: src/connections/dataset-names.ts
 msgid "个股人气排行"
 msgstr "Hot stocks"
@@ -4409,6 +4459,7 @@ msgstr "The master key has the wrong length (32 bytes required)"
 msgid "主机"
 msgstr "Host"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "Main board"
@@ -4726,7 +4777,7 @@ msgstr "Year to date"
 msgid "今日"
 msgstr "Today"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "今日出池"
 msgstr "Left the pool today"
 
@@ -4742,7 +4793,11 @@ msgstr "Realized net P&L today (after fees) plus the floating P&L of positions o
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "Opening orders filled today, plus opening orders still resting"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "今日新入"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "今日新入池"
 msgstr "New in the pool today"
 
@@ -4896,6 +4951,10 @@ msgstr "Invalid proxy settings: check the type, host and port"
 msgid "service.network.writeFailed"
 msgstr "The proxy settings could not be saved on this machine"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "代码"
+msgstr "Symbol"
+
 #: src/shell/SymbolSearch.tsx
 msgid "代码、拼音首字母或名称，如 600519、gzmt"
 msgstr "Code, pinyin initials or name, e.g. 600519, gzmt"
@@ -4954,9 +5013,13 @@ msgstr "Price {price} is below today's limit-down price {limit}; the exchange wo
 msgid "execution.ashare.limitUp"
 msgstr "Price {price} is above today's limit-up price {limit}; the exchange would reject it"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "价格位置"
 msgstr "Price position"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "价格位置（%）"
+msgstr ""
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -5740,6 +5803,7 @@ msgstr "Top themes"
 msgid "panel.analysis-tool.cn-theme-pool.title"
 msgstr "Top themes"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -5844,6 +5908,10 @@ msgstr "Net"
 msgid "减少透明度"
 msgstr "Reduce transparency"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "出池"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.error"
@@ -5872,10 +5940,16 @@ msgstr "Histogram"
 msgid "panel.analysis-tool.cn-intraday.title"
 msgstr "Intraday"
 
+#: src/analysis/adapters/RpsHoverCard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "分时"
 msgstr "Intraday"
+
+#. placeholder {0}: intraday.date
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "分时 {0}"
+msgstr ""
 
 #: src/connections/dataset-names.ts
 msgid "分时数据"
@@ -6074,6 +6148,7 @@ msgstr "Just now"
 msgid "market.badge.chinext.label"
 msgstr "C"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "创业板"
@@ -6226,6 +6301,10 @@ msgstr "Day -3"
 msgid "前 4 日"
 msgstr "Day -4"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "前一个交易日在池"
+msgstr ""
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
 msgstr "Previous"
@@ -6354,6 +6433,7 @@ msgstr "BJ"
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
@@ -6624,6 +6704,14 @@ msgstr "Hedge-mode accounts have no reverse: close one side first, then open the
 msgid "双线红"
 msgstr "Two lines red"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "双线红+"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "双线红及以上"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.reverse.name"
@@ -6767,6 +6855,11 @@ msgstr ""
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.busy"
 msgstr "Another service process is holding this data directory, so this process does not enable the trading module"
+
+#. placeholder {0}: shown.length - visible.length
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "另有 {0} 只没显示；复制与导出含全部"
+msgstr ""
 
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
@@ -7100,6 +7193,7 @@ msgid "名次升降"
 msgstr "Rank change"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -7601,9 +7695,17 @@ msgstr "Open in new window"
 msgid "在新窗口打开：{0}"
 msgstr "Open in new window: {0}"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "在池"
 msgstr "In the pool"
+
+#. placeholder {0}: params.need
+#. placeholder {1}: poolRange.max
+#. placeholder {2}: poolRange.min
+#. placeholder {3}: poolRange.last
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "在池家数（{0} 条线红及以上）：最高 {1} · 最低 {2} · 最近一天 {3}"
+msgstr ""
 
 #: src/shell/ExternalMenuItem.tsx
 msgctxt "tooltip"
@@ -7762,6 +7864,10 @@ msgstr ""
 #: src/analysis/cite-source.ts
 msgid "备用来源，口径差：{difference}"
 msgstr "Fallback source. Difference in definition: {difference}"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "复制"
+msgstr "Copy"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8012,6 +8118,10 @@ msgstr "Save as template"
 msgid "存为模板…"
 msgstr "Save as template…"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "存档里头一天"
+msgstr ""
+
 #: src/analysis/history-tools.ts
 msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
 msgstr "No archived day is close to this one: widen the tolerance or pick another reading"
@@ -8222,6 +8332,7 @@ msgid "导出 .po"
 msgstr "Export .po"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "导出 CSV"
 msgstr "Export CSV"
 
@@ -8587,6 +8698,10 @@ msgstr "Already open in another window"
 msgid "已复制"
 msgstr "Copied"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "已复制 {lines} 行"
+msgstr ""
+
 #: src/analysis/tools.ts
 msgid "已复制为「{name}」"
 msgstr "Copied as \"{name}\""
@@ -8624,6 +8739,11 @@ msgstr "Imported: {0, plural, one {# entry} other {# entries}} added, {1, plural
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "已导出 {0}"
 msgstr "Exported {0}"
+
+#. placeholder {0}: sheet.lines.length
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "已导出 {0} 行"
+msgstr ""
 
 #: src/shell/DerivativesWatchNotice.tsx
 msgid "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
@@ -9624,6 +9744,7 @@ msgid "悬停提示和说明文字照界面语言显示；关了这一类显示�
 msgstr "Tooltips and descriptions follow the interface language. When off, this group shows the Chinese original; everything else follows the current language"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "情绪"
 msgstr "Sentiment"
 
@@ -10850,6 +10971,10 @@ msgstr "Disconnected for too long; trades in between were not backfilled"
 msgid "新价格坐标轴"
 msgstr "New price scale"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "新入池"
+msgstr ""
+
 #: src/shell/MainMenu.tsx
 msgid "新功能"
 msgstr "What's new"
@@ -11018,6 +11143,11 @@ msgstr "No issues"
 msgid "market.frame.unit.D"
 msgstr "days"
 
+#. placeholder {0}: candles.length
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "日 K（近 {0} 根）"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.daily"
@@ -11043,6 +11173,7 @@ msgstr "Logs"
 msgid "日志"
 msgstr "Log"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "日期"
 msgstr "Date"
@@ -11168,7 +11299,7 @@ msgstr ""
 msgid "昨日连板数"
 msgstr ""
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "显示"
 msgstr "Show"
 
@@ -11269,6 +11400,10 @@ msgstr "Big sell order"
 #: src/connections/service-link-view.ts
 msgid "有数据源用到本机服务时才连"
 msgstr "Connects when a data source needs the local service"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "有数的票"
+msgstr ""
 
 #: src/analysis/premarket-tools.ts
 msgid "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
@@ -11781,6 +11916,7 @@ msgstr ""
 msgid "板"
 msgstr "boards"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/agent-trust.ts
@@ -12256,6 +12392,10 @@ msgstr "take profit {takeProfit}"
 msgid "execution.invalid.takeProfitSide"
 msgstr "The take-profit price must be {direction} the entry price {reference}"
 
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "正在取 K 线…"
+msgstr ""
+
 #: src/shell/SymbolSearch.tsx
 msgid "正在取品种目录"
 msgstr "Loading instrument list"
@@ -12496,6 +12636,14 @@ msgstr "Level {n} color"
 msgid "market.product.perp"
 msgstr "Perpetual"
 
+#: src/analysis/history-tools.ts
+msgid "池回溯"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "池回溯不够两天，排不出逐日的表"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "池子"
 msgstr "Pool"
@@ -12530,6 +12678,10 @@ msgstr "Copy failed. Click the text above to select it, then copy by hand"
 
 #: src/shell/McpTokens.tsx
 msgid "没复制上，点一下上面的文字全选后手动复制。"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "没复制上：浏览器不让写剪贴板"
 msgstr ""
 
 #: src/shell/TranslationsSettingsPage.tsx
@@ -12573,6 +12725,10 @@ msgstr ""
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.missing"
 msgstr "Nothing saved"
+
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "没有分时"
+msgstr ""
 
 #: src/shell/ConnectionList.tsx
 msgid "没有删掉"
@@ -12729,6 +12885,10 @@ msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that
 msgid "没有数据"
 msgstr "No data"
 
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "没有日 K"
+msgstr ""
+
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "No local service"
@@ -12755,9 +12915,9 @@ msgstr "No root component (the one with id root)"
 msgid "没有涨停股"
 msgstr "No limit-up stocks"
 
-#: src/analysis/history-tools.ts
-msgid "没有满足条件的票（日线存档不够 50、120、250 个交易日时，对应的 RPS 是空的，不会入池）"
-msgstr "No stocks match (while the daily-bar archive has fewer than 50, 120 or 250 trading days, the matching RPS is empty and the stock cannot enter the pool)"
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "没有满足条件的票（换档位、范围或上市满一年的筛选试试；日线存档不够天数时那几条线是空的，不会入池）"
+msgstr ""
 
 #: src/ledger/csv.ts
 msgid "没有版本行"
@@ -13024,6 +13184,10 @@ msgstr ""
 #: src/analysis/functions.ts
 msgid "没有连接提供数据集 {dataset}"
 msgstr "No connection provides dataset {dataset}"
+
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "没有连接提供这只票的 K 线"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/chat/config.ts
@@ -13491,6 +13655,11 @@ msgstr "Source fallback"
 #: src/shell/AboutDialog.tsx
 msgid "源码"
 msgstr "Source"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/history-tools.ts
+msgid "满一年"
+msgstr ""
 
 #: src/analysis/view-switch.ts
 msgid "瀑布图"
@@ -14049,6 +14218,10 @@ msgstr "Tape panel"
 msgid "market.query.legend.view"
 msgstr "View"
 
+#: src/analysis/history-tools.ts
+msgid "视图"
+msgstr "View"
+
 #: src/analysis/tools.ts
 msgid "离入场价"
 msgstr "From entry"
@@ -14062,6 +14235,7 @@ msgstr "S"
 msgid "科创 50"
 msgstr "STAR 50"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "STAR Market"
@@ -14378,7 +14552,7 @@ msgstr "Red up, green down"
 msgid "红线"
 msgstr "Red lines"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "红线数"
 msgstr "Red lines"
 
@@ -14621,6 +14795,7 @@ msgstr "No {name} connection"
 msgid "缺 token：打开设置，填好 token 再保存。"
 msgstr "Token missing: open Settings, enter the token and save."
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "缺什么"
 msgstr "What is missing"
@@ -14646,6 +14821,10 @@ msgstr "The instrument is missing"
 #: src/i18n/translation-rows.ts
 msgid "缺少 {0}"
 msgstr "missing {0}"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "缺数"
+msgstr ""
 
 #: src/analysis/definition.ts
 msgid "缺标题（title）"
@@ -14745,6 +14924,11 @@ msgstr "Translation entries: up and down keys pick one"
 #: src/shell/settings-pages.ts
 msgid "翻译界面"
 msgstr "Translate interface"
+
+#. placeholder {0}: String(row.name)
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "联动到 {0}"
+msgstr ""
 
 #: src/analysis/adapters/DataTable.tsx
 #: src/analysis/adapters/LadderBoard.tsx
@@ -16224,9 +16408,43 @@ msgstr "Runners"
 msgid "运行器命令："
 msgstr "Runner commands: "
 
+#. placeholder {0}: mood.length
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "近 {0} 个交易日的 RPS 情绪 · 「+」是及以上"
+msgstr ""
+
+#. placeholder {0}: mood.length
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "近 {0} 个交易日的在池家数，缺数的日子断开"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "近 {days} 日在池"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "近 {days} 日在池（天）"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "近 {days} 日池回溯（■ 在池 □ 不在 · 缺数）"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "近 {stripDays} 日池回溯"
+msgstr ""
+
+#: src/analysis/history-tools.ts
+msgid "近 10 日"
+msgstr ""
+
 #: src/analysis/history-tools.ts
 msgid "近 180 个交易日"
 msgstr "Last 180 trading days"
+
+#: src/analysis/history-tools.ts
+msgid "近 20 日"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -16241,6 +16459,10 @@ msgstr "Last 30 trading days"
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.30d"
 msgstr "Last 30 days"
+
+#: src/analysis/history-tools.ts
+msgid "近 30 日"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -16396,6 +16618,10 @@ msgstr "No events on this day"
 #: src/analysis/history-tools.ts
 msgid "这一天没有创百日新高的票"
 msgstr "No stocks made a 100-day high that day"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "这一天没有存档"
+msgstr ""
 
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有持仓排名"
@@ -16745,6 +16971,10 @@ msgstr ""
 
 #: src/analysis/brief/book.ts
 msgid "这份草稿已经处理过了"
+msgstr ""
+
+#: src/analysis/adapters/RpsHoverCard.tsx
+msgid "这只票的 K 线没取到"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts
@@ -17151,6 +17381,14 @@ msgstr "Board ladder"
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "Limit-up ladder, hot themes, limit-up pool and resealed stocks, and a limit-up time stream with reasons"
 
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "连续在池"
+msgstr ""
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "连续在池（天）"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "连跌停"
 msgstr "Consecutive limit-downs"
@@ -17325,6 +17563,10 @@ msgstr "Isolated"
 #: src/workspace/proposals.ts
 msgid "逐仓"
 msgstr "Isolated"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "逐日红线数（31 天，从早到晚，- 是缺数）"
+msgstr ""
 
 #. placeholder {0}: tested.latencyMs
 #: src/shell/NetworkSettingsPage.tsx

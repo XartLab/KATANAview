@@ -1213,3 +1213,185 @@
   > * {
   flex: 1 1 auto;
 }
+
+/* ---- RPS 强度（#2674）：池回溯小格、汇总条、悬停卡、情绪趋势线 ---- */
+
+/* 逐日小格（dayStrip 列）：格 4px、间隔 2px（间距刻度里最小的一档；cn-columns.tsx 的 DAY_STRIP_STEP 跟着它，30 天 180px）。实格在池（涨色，跟涨跌配色走），
+   淡格不在池，虚线框是那天判不了（存档缺、没行情），跟「不在池」分得开。最后一格（当天）高一点，一眼找到今天。 */
+.kc-an-daystrip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+  vertical-align: middle;
+}
+.kc-an-daystrip-day {
+  flex: none;
+  width: 4px;
+  height: 10px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--k-content-tertiary-foreground) 30%, transparent);
+}
+.kc-an-daystrip-day.is-in {
+  background: var(--pnl-up);
+}
+.kc-an-daystrip-day.is-missing {
+  background: transparent;
+  outline: 1px dashed var(--k-content-secondary-foreground);
+  outline-offset: -1px;
+}
+.kc-an-daystrip-day:last-child {
+  height: 12px;
+}
+
+.kc-an-rps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-rps-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.kc-an-rps-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-rps-sum {
+  min-width: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rps-sum b {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.kc-an-rps-notice {
+  margin-left: auto;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-rps-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-an-rps-more {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+.kc-an-rps-trend-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-an-rps-trend-caption {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rps-trend {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+.kc-an-rps-trend polyline {
+  fill: none;
+  stroke: var(--k-content-secondary-foreground);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.kc-an-rps-trend .is-gap {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 悬停卡：宽 304px（RpsHoverCard.tsx 的 CARD_WIDTH），浮层的边与影用 overlay 的 token；出场只淡入加 4px 上移，
+   时长与曲线用 motion token 的 hover 档（120ms、ease-out 型）：扫表时一直在出，取最短的一档（Emil Kowalski：越常用越短）。 */
+.kc-an-rps-card {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 304px;
+  padding: var(--space-3);
+  border: 1px solid var(--k-overlay-border);
+  border-radius: var(--radius-overlay);
+  background: var(--k-container-secondary-background);
+  box-shadow: var(--k-overlay-shadow);
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+  pointer-events: none;
+  animation: kc-an-rps-card-in var(--dur-hover) var(--ease-hover);
+}
+@keyframes kc-an-rps-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.kc-an-rps-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-rps-card-name {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-title) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-rps-card-code {
+  flex: none;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-an-rps-card-last {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rps-card-last.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-rps-card-last.is-down {
+  color: var(--pnl-down);
+}
+.kc-an-rps-card-label {
+  margin-top: var(--space-1);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-rps-card-k {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+.kc-an-rps-card-m {
+  height: 56px;
+}
+.kc-an-rps-card-m svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kc-an-rps-card-empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
