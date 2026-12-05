@@ -211,6 +211,11 @@ msgstr "{0} · {1, plural, other {# 格}}"
 msgid "{0} · {1}（{2}）"
 msgstr "{0} · {1}（{2}）"
 
+#. placeholder {0}: categoryLabel[category]
+#: src/analysis/adapters/AshareCalendarView.tsx
+msgid "{0} · 取数失败"
+msgstr "{0} · 取数失败"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -444,6 +449,17 @@ msgstr "{0}构建"
 #: src/shell/App.tsx
 msgid "{0}标签菜单"
 msgstr "{0}标签菜单"
+
+#. placeholder {0}: categoryLabel[missing[0]!]
+#: src/analysis/adapters/AshareCalendarView.tsx
+msgid "{0}没取到"
+msgstr "{0}没取到"
+
+#. placeholder {0}: categoryLabel[missing[0]!]
+#. placeholder {1}: missing.length
+#: src/analysis/adapters/AshareCalendarView.tsx
+msgid "{0}等 {1} 类没取到"
+msgstr "{0}等 {1} 类没取到"
 
 #. placeholder {0}: page.title
 #: src/shell/quick-search-model.ts
@@ -886,6 +902,19 @@ msgstr "{minutes} 分钟前"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "{minutes} 分钟后"
 msgstr "{minutes} 分钟后"
+
+#: src/analysis/adapters/AshareCalendarView.tsx
+msgid "{missingText}，下面没有这几类；别的类别照常列出"
+msgstr "{missingText}，下面没有这几类；别的类别照常列出"
+
+#. placeholder {0}: dayText(next)
+#: src/analysis/adapters/AshareCalendarView.tsx
+msgid "{missingText}；已取到的类别次日 {0} 没有事件"
+msgstr "{missingText}；已取到的类别次日 {0} 没有事件"
+
+#: src/analysis/adapters/AshareCalendarView.tsx
+msgid "{missingText}；已取到的类别这段时间没有事件"
+msgstr "{missingText}；已取到的类别这段时间没有事件"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "{n} 个国家"

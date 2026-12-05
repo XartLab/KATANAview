@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   calendarEvent,
+  calendarMissing,
+  calendarMissingNote,
   calendarRow,
   categoryCounts,
   groupByTradingDay,
@@ -108,5 +110,16 @@ describe('A 股事件日历（金样例）', () => {
       })!
     expect(priorityOf(at(LARGE_UNLOCK_PERCENT), new Set())).toBe('large')
     expect(priorityOf(at(LARGE_UNLOCK_PERCENT - 0.01), new Set())).toBeNull()
+  })
+
+  it('没取到的类别写进 incomplete 再读回来；别的句子与认不出的类别不算', () => {
+    const note = [
+      calendarMissingNote(['unlock'], 'lock-up expiries unavailable: timeout; retry'),
+      '3 rows with unreadable dates skipped',
+      calendarMissingNote(['ipoSubscribe', 'ipoListing'], 'IPOs unavailable: 502'),
+    ].join('; ')
+    expect(calendarMissing(note)).toEqual(['unlock', 'ipoSubscribe', 'ipoListing'])
+    expect(calendarMissing('missing categories [bogus]: x')).toEqual([])
+    expect(calendarMissing(undefined)).toEqual([])
   })
 })

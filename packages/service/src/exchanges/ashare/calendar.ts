@@ -23,10 +23,12 @@
 
 import {
   calendarEvent,
+  calendarMissingNote,
   calendarRow,
   parseCalendarRows,
   calendarWindow,
   visibleAt,
+  type CalendarCategory,
   type CalendarEvent,
   type CalendarInput,
 } from '@katanaview/market/cn-calendar'
@@ -105,6 +107,8 @@ const inWindow = (date: string | null, from: string, to: string): date is string
 type Category = {
   /** 拼进 incomplete 的类别名（英文，给开发者看）。 */
   name: string
+  /** 这类取不到时界面上哪几颗药丸标取数失败（calendarMissingNote）。 */
+  ids: readonly CalendarCategory[]
   queries: (from: string, to: string) => { report: string; filter: string; sort: string }[]
   map: (from: string, to: string) => Mapper
 }
@@ -114,6 +118,7 @@ const range = (column: string, from: string, to: string) => `(${column}>='${from
 const CATEGORIES: readonly Category[] = [
   {
     name: 'IPOs',
+    ids: ['ipoSubscribe', 'ipoListing'],
     queries: (from, to) => [
       { report: 'RPTA_APP_IPOAPPLY', filter: range('APPLY_DATE', from, to), sort: 'APPLY_DATE' },
       { report: 'RPTA_APP_IPOAPPLY', filter: range('LISTING_DATE', from, to), sort: 'LISTING_DATE' },
@@ -148,6 +153,7 @@ const CATEGORIES: readonly Category[] = [
   },
   {
     name: 'lock-up expiries',
+    ids: ['unlock'],
     queries: (from, to) => [{ report: 'RPT_LIFT_STAGE', filter: range('FREE_DATE', from, to), sort: 'FREE_DATE' }],
     map: () => (item) => {
       const shares = scaled(item.CURRENT_FREE_SHARES, 10_000)
@@ -165,6 +171,7 @@ const CATEGORIES: readonly Category[] = [
   },
   {
     name: 'report dates',
+    ids: ['earnings'],
     queries: (from, to) => [
       { report: 'RPT_PUBLIC_BS_APPOIN', filter: range('APPOINT_PUBLISH_DATE', from, to), sort: 'APPOINT_PUBLISH_DATE' },
     ],
@@ -177,6 +184,7 @@ const CATEGORIES: readonly Category[] = [
   },
   {
     name: 'dividends',
+    ids: ['dividend'],
     queries: (from, to) => [
       { report: 'RPT_SHAREBONUS_DET', filter: range('EQUITY_RECORD_DATE', from, to), sort: 'EQUITY_RECORD_DATE' },
       { report: 'RPT_SHAREBONUS_DET', filter: range('EX_DIVIDEND_DATE', from, to), sort: 'EX_DIVIDEND_DATE' },
@@ -194,6 +202,7 @@ const CATEGORIES: readonly Category[] = [
   },
   {
     name: 'shareholder meetings',
+    ids: ['meeting'],
     queries: (from, to) => [
       { report: 'RPT_GENERALMEETING_DETAIL', filter: range('START_ADJUST_DATE', from, to), sort: 'START_ADJUST_DATE' },
     ],
@@ -209,6 +218,7 @@ const CATEGORIES: readonly Category[] = [
   },
   {
     name: 'suspensions',
+    ids: ['suspension'],
     queries: (from) => [
       {
         report: 'RPT_CUSTOM_SUSPEND_DATA_INTERFACE',
@@ -263,7 +273,7 @@ export function createCalendar(provider: Provider, options: CalendarOptions = {}
   async function load(from: string, days: number): Promise<{ events: CalendarEvent[]; notes: string[]; at: number }> {
     const { to } = calendarWindow(from, days)
     const events = new Map<string, CalendarEvent>()
-    const lost: { name: string; error: unknown }[] = []
+    const lost: { name: string; ids: readonly CalendarCategory[]; error: unknown }[] = []
     const outside: string[] = []
     let skipped = 0
     for (const category of CATEGORIES) {
@@ -286,13 +296,13 @@ export function createCalendar(provider: Provider, options: CalendarOptions = {}
           }
         }
       } catch (error) {
-        lost.push({ name: category.name, error })
+        lost.push({ name: category.name, ids: category.ids, error })
       }
     }
     if (lost.length === CATEGORIES.length) throw lost[0]!.error
     const notes = [
-      ...lost.map(
-        ({ name, error }) => `${name} unavailable: ${error instanceof Error ? error.message : String(error)}`,
+      ...lost.map(({ name, ids, error }) =>
+        calendarMissingNote(ids, `${name} unavailable: ${error instanceof Error ? error.message : String(error)}`),
       ),
       ...(skipped > 0 ? [`${skipped} rows with unreadable dates skipped`] : []),
       ...[outsideNote([...new Set(outside)])].filter((note): note is string => note !== null),

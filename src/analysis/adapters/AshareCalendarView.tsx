@@ -39,6 +39,8 @@ type Props = {
   events: readonly CalendarEvent[]
   reason?: string | Problem | null
   stale?: Stale | null
+  /** 没取到的类别（服务写在表来源的 incomplete 里）：药丸标「取数失败」、不写条数，空态写哪几类没取到；已取到的照出。 */
+  missing?: readonly CalendarCategory[]
   /** 站在哪天看（YYYY-MM-DD）：所选交易日，没选是取数那天。 */
   asOf: string
   /** 往日回放（所选交易日早于今天）：只出那天已经公告过的，件上写明。 */
@@ -71,6 +73,7 @@ export function AshareCalendarView(props: Props) {
   }, [scoped, props.kinds, onlyWatched, watched])
   const groups = useMemo(() => groupByTradingDay(picked, watched), [picked, watched])
   const view: CalendarView = mode === 'next' ? 'list' : props.view
+  const missing = props.missing ?? []
 
   const categoryLabel: Record<CalendarCategory, string> = {
     unlock: t`限售解禁`,
@@ -81,6 +84,12 @@ export function AshareCalendarView(props: Props) {
     meeting: t`股东大会`,
     suspension: t`停复牌`,
   }
+  const missingText =
+    missing.length === 0
+      ? null
+      : missing.length === 1
+        ? t`${categoryLabel[missing[0]!]}没取到`
+        : t`${categoryLabel[missing[0]!]}等 ${missing.length} 类没取到`
   const weekday = [t`周日`, t`周一`, t`周二`, t`周三`, t`周四`, t`周五`, t`周六`]
   const dayText = (day: string) => `${day.slice(5)} ${weekday[new Date(`${day}T00:00:00Z`).getUTCDay()]}`
   // 回放时「站的那天」叫「当天」，不叫「今天」。
@@ -119,12 +128,14 @@ export function AshareCalendarView(props: Props) {
         label={t`类别`}
         // 次日模式只摆有事件的类别（一天里多半只有两三类，零条的药丸一排排开只占地方）；选中的照样留着，能点掉。
         items={CALENDAR_CATEGORIES.filter(
-          (category) => mode === 'full' || counts[category] > 0 || props.kinds.includes(category),
-        ).map((category) => ({
-          value: category,
-          label: categoryLabel[category],
-          count: counts[category],
-        }))}
+          (category) =>
+            mode === 'full' || counts[category] > 0 || props.kinds.includes(category) || missing.includes(category),
+        ).map((category) =>
+          // 没取到的类别不写条数（不是 0 件），名字后面写「取数失败」。
+          missing.includes(category)
+            ? { value: category, label: t`${categoryLabel[category]} · 取数失败` }
+            : { value: category, label: categoryLabel[category], count: counts[category] },
+        )}
         value={props.kinds}
         onValueChange={(value) => props.onKinds?.(value)}
         labels={{ clear: t`全部` }}
@@ -138,6 +149,12 @@ export function AshareCalendarView(props: Props) {
     </div>
   )
 
+  const missingNote = missingText ? (
+    <p className="kc-acal-missing" role="status">
+      {t`${missingText}，下面没有这几类；别的类别照常列出`}
+    </p>
+  ) : null
+
   const problem =
     props.reason && events.length === 0 ? (
       <p className="kc-acal-empty" role="status">
@@ -150,6 +167,7 @@ export function AshareCalendarView(props: Props) {
       {props.stale ? <StaleNote at={props.stale.at} reason={props.stale.reason} /> : null}
       {header}
       {filters}
+      {missingNote}
       {problem ??
         (view === 'week' ? (
           <WeekView
@@ -175,9 +193,13 @@ export function AshareCalendarView(props: Props) {
             single={mode === 'next'}
             empty={
               scoped.length === 0
-                ? mode === 'next'
-                  ? t`次日 ${dayText(next)} 没有事件`
-                  : t`这段时间没有事件`
+                ? missingText
+                  ? mode === 'next'
+                    ? t`${missingText}；已取到的类别次日 ${dayText(next)} 没有事件`
+                    : t`${missingText}；已取到的类别这段时间没有事件`
+                  : mode === 'next'
+                    ? t`次日 ${dayText(next)} 没有事件`
+                    : t`这段时间没有事件`
                 : onlyWatched
                   ? t`自选里的品种在这段时间没有事件`
                   : t`选中的类别没有事件`

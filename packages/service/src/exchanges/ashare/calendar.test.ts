@@ -3,6 +3,7 @@
 // 一类取不到别的照出并写进 incomplete、六类都取不到才失败、往日回放按公告日做 PIT。响应形状照 2026-12-06 实测的列名，数据是自己写的，不连外网。
 import { describe, expect, it } from 'vite-plus/test'
 import { createProvider, UpstreamError } from '../http.ts'
+import { calendarMissing } from '@katanaview/market/cn-calendar'
 import { createCalendar } from './calendar.ts'
 
 /** 2026-12-04（周五）北京时间 20:00。 */
@@ -158,6 +159,11 @@ describe('A 股事件日历（东方财富数据中心）', () => {
     expect(partial.rows.some((row) => row.kind === 'unlock')).toBe(false)
     expect(partial.rows.some((row) => row.kind === 'meeting')).toBe(true)
     expect(partial.source.incomplete).toMatch(/lock-up expiries unavailable/)
+    // 界面读得出是哪一类没取到（药丸标取数失败，不画成 0 件）。
+    expect(calendarMissing(partial.source.incomplete)).toEqual(['unlock'])
+    expect(
+      calendarMissing((await make(['RPTA_APP_IPOAPPLY']).calendar.query(undefined, 14)).source.incomplete),
+    ).toEqual(['ipoSubscribe', 'ipoListing'])
     const all = Object.keys(ROWS)
     await expect(make(all).calendar.query(undefined, 14)).rejects.toBeInstanceOf(UpstreamError)
   })
@@ -178,6 +184,7 @@ describe('A 股事件日历（东方财富数据中心）', () => {
     const live = await make([], Date.parse('2026-12-07T12:00:00Z')).calendar.query('2026-12-07', 14)
     expect(live.rows.map((row) => row.id)).toContain('unlock:300249.XSHE:2026-12-11')
   })
+
   it('跨午夜：午夜前取的实时表进了缓存，午夜后回放同一天照样按公告日过滤（#2718 Codex P2）', async () => {
     let at = Date.parse('2026-12-07T15:55:00Z') // 北京时间 12-07 23:55
     const { urls, calendar } = make([], () => at)

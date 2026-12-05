@@ -2,7 +2,7 @@
 import { createComponentImplementation, type ReactComponentImplementation } from '@a2ui/react/v0_9'
 import type { ComponentApi } from '@a2ui/web_core/catalog'
 import { DynamicStringListSchema, DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
-import { parseCalendarRows } from '@katanaview/market/cn-calendar'
+import { calendarMissing, parseCalendarRows } from '@katanaview/market/cn-calendar'
 import { useMemo } from 'react'
 import { z } from 'zod'
 import { AshareCalendarView, type CalendarView } from './adapters/AshareCalendarView'
@@ -46,7 +46,11 @@ export function createCalendarComponents(env: AnalysisEnv): ReactComponentImplem
       const data = useMemo(() => tableData(props.rows), [props.rows])
       const events = useMemo(() => parseCalendarRows(data.rows), [data.rows])
       // 「今天」用取数那一刻（服务的钟，回放与模拟行情下跟着服务走），不在渲染里取时间。
-      const fetched = (props.rows as { availableAt?: unknown } | null | undefined)?.availableAt
+      const table = props.rows as { availableAt?: unknown; source?: { incomplete?: unknown } } | null | undefined
+      const fetched = table?.availableAt
+      // 六类里有几类没取到（表来源的 incomplete，#2718 Codex P2）：药丸标取数失败、空态写哪几类没取到，别把「取不到」画成「没有事件」。
+      const incomplete = table?.source?.incomplete
+      const missing = useMemo(() => calendarMissing(incomplete), [incomplete])
       const today = typeof fetched === 'number' ? new Date(fetched + BEIJING).toISOString().slice(0, 10) : ''
       const picked = plainText(props.date)
       const asOf = picked || today
@@ -67,6 +71,7 @@ export function createCalendarComponents(env: AnalysisEnv): ReactComponentImplem
               events={events}
               reason={data.reason}
               stale={data.stale}
+              missing={missing}
               asOf={asOf}
               replay={picked !== '' && today !== '' && picked < today}
               watched={watched}

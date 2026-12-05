@@ -81,4 +81,26 @@ describe('A 股日历件', () => {
     expect(calendarShown(4707, 0)).toBe(DAY_ROWS.first)
     expect(calendarShown(4707, 2)).toBe(DAY_ROWS.first + 2 * DAY_ROWS.more)
   })
+
+  it('有几类没取到：药丸写「取数失败」不写 0，空态写哪几类没取到，已取到的照出（#2718 Codex P2）', async () => {
+    const html = await render({ missing: ['unlock'] })
+    expect(html).toContain('限售解禁 · 取数失败')
+    expect(html).toContain('限售解禁没取到，下面没有这几类；别的类别照常列出')
+    expect(html).toContain('模拟深主板')
+    const none = await render({ events: [], mode: 'next', missing: ['unlock', 'meeting'] })
+    expect(none).toContain('限售解禁等 2 类没取到；已取到的类别次日 10-08 周四 没有事件')
+    expect(none).toContain('股东大会 · 取数失败')
+  })
+
+  it('后来刷新失败：留着上一次的事件，顶上写停在几点与原因', async () => {
+    const html = await render({
+      stale: {
+        at: Date.parse('2026-09-30T12:30:00Z'),
+        reason: { id: 'test.calendar.stale', message: 'Eastmoney datacenter timed out' },
+      },
+    })
+    expect(html).toContain('Eastmoney datacenter timed out')
+    expect(html).toContain('kc-stale-note')
+    expect(html).toContain('模拟沪主板')
+  })
 })

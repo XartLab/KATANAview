@@ -60,6 +60,24 @@ export type CalendarEvent = {
   price: number | null
 }
 
+/**
+ * 一类取不到时写进表来源 incomplete 的一句（#2718 Codex P2）：开头是认得出的「missing categories [unlock,earnings]」，界面据此在药丸上标取数失败、
+ * 空态写哪几类没取到，不把「取不到」画成「没有事件」。后面接给人看的原因。incomplete 是自由文字，几句之间用「; 」连，所以这里不用分号。
+ */
+export function calendarMissingNote(categories: readonly CalendarCategory[], detail: string): string {
+  return `missing categories [${categories.join(',')}]: ${detail.replaceAll(';', ',')}`
+}
+
+/** 从表来源的 incomplete 里读出没取到的类别（calendarMissingNote 写的那几句）；没有、认不出的是空数组。 */
+export function calendarMissing(incomplete: unknown): CalendarCategory[] {
+  if (typeof incomplete !== 'string') return []
+  const found = new Set<CalendarCategory>()
+  for (const match of incomplete.matchAll(/missing categories \[([A-Za-z,]+)\]/g))
+    for (const id of match[1]!.split(','))
+      if ((CALENDAR_CATEGORIES as readonly string[]).includes(id)) found.add(id as CalendarCategory)
+  return CALENDAR_CATEGORIES.filter((category) => found.has(category))
+}
+
 /** 连接器交给 calendarEvent 的一件事：id、类别、占比由它算。 */
 export type CalendarInput = Omit<CalendarEvent, 'id' | 'category' | 'floatRatio'>
 
