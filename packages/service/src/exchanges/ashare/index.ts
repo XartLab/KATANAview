@@ -580,7 +580,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_INTRADAY.id) {
       const parsed = CN_INTRADAY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => intraday.query(parsed.data.symbol))
+      return withReason(() => intraday.query(parsed.data.symbol, parsed.data.date))
     }
     if (dataset === CN_OVERSEAS.id || dataset === CN_GLOBAL_INDICES.id || dataset === CN_FUTURES.id) {
       const definition = [CN_OVERSEAS, CN_GLOBAL_INDICES, CN_FUTURES].find((item) => item.id === dataset)!

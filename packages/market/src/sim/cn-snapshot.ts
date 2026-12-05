@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS, simQuote } from './sim-market'
+import { simPoolRows } from './cn-pool-rows'
 import { CN_INDICES, CN_SNAPSHOT } from '../wire/cn/market'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
@@ -73,17 +74,30 @@ export async function querySimCnSnapshot(
   }
   const parsed = CN_SNAPSHOT.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-  const { venue } = parsed.data as { venue?: string }
+  const { venue, date } = parsed.data as { venue?: string; date?: string }
+  // 写了日子（#2704，竞价对照取那天的收盘）：取那天收盘（北京 15:00）时的模拟行情，不拿此刻的顶；还没收盘就到此刻为止。
+  const at = date === undefined ? now : Math.min(now, Date.parse(`${date}T07:00:00Z`))
+  // 写了日子时跟那天的模拟涨停、跌停池对得上（竞价对照的「收盘涨停」读涨停池）：池里的票收盘价与涨跌幅取池子的，
+  // 不然同一天一只票在池里是涨停、快照里却是跌（模拟行情的两套算法各算各的）。
+  const pinned = new Map(
+    date === undefined
+      ? []
+      : [...simPoolRows('cn.limitUp', date), ...simPoolRows('cn.limitDown', date)].map((row) => [
+          String(row.symbol),
+          row,
+        ]),
+  )
   const rows: DatasetRow[] = SIM_INSTRUMENTS.flatMap((instrument) => {
     if (instrument.quote !== 'CNY' || !instrument.board || (venue && instrument.venue !== venue)) return []
-    const quote = simQuote(instrument, now)
+    const quote = simQuote(instrument, at)
     return [
       {
         symbol: instrument.ref,
         name: instrument.name ?? instrument.code,
         board: instrument.board,
-        last: quote?.last ?? null,
-        changePercent: quote?.changePercent ?? null,
+        last: (pinned.get(instrument.ref)?.price as number | undefined) ?? quote?.last ?? null,
+        changePercent:
+          (pinned.get(instrument.ref)?.changePercent as number | undefined) ?? quote?.changePercent ?? null,
         amount: quote?.quoteVolume ?? null,
         volume: quote ? Math.round(quote.quoteVolume / quote.last) : null,
         turnoverRate: Math.round((1 + (instrument.sim.seed % 97) / 10) * 100) / 100,
@@ -93,5 +107,5 @@ export async function querySimCnSnapshot(
       },
     ]
   })
-  return { dataset: CN_SNAPSHOT.id, asOf: now, availableAt: now, source: { provider: PROVIDER, fallback: false }, rows }
+  return { dataset: CN_SNAPSHOT.id, asOf: at, availableAt: at, source: { provider: PROVIDER, fallback: false }, rows }
 }

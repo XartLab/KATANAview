@@ -3,6 +3,7 @@ import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
 import { SIM_INDICES, simCnIndexRows } from './cn-snapshot'
 import { simTradeDate } from './cn-pools'
+import { previousTradingDay } from '../rules'
 import { CN_INTRADAY } from '../wire/cn/intraday'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
@@ -36,6 +37,9 @@ const SZ_COMPOSITE = { symbol: '399106.XSHE', name: 'SZSE Composite', base: 2300
 const DEFAULT_SYMBOLS = ['000001.XSHG', '399001.XSHE', '399006.XSHE', '000688.XSHG', SZ_COMPOSITE.symbol]
 
 type Series = { symbol: string; name: string; base: number; changePercent: number; amount: number | null }
+
+/** 按日取分时时给最近几个交易日：同腾讯分时接口（服务 ashare/tencent.ts 的 parseDays，一次 5 天；#2704，同 #2661）。 */
+export const SIM_INTRADAY_DAYS = 5
 
 const dayIndex = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY)
 
@@ -121,8 +125,17 @@ export async function querySimCnIntraday(
   const parsed = CN_INTRADAY.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const now = clock.now()
-  const date = simTradeDate(now, undefined)
-  const requested = (parsed.data as { symbol?: string }).symbol
+  const latest = simTradeDate(now, undefined)
+  const { symbol: requested, date: wanted } = parsed.data as { symbol?: string; date?: string }
+  const date = wanted === undefined ? latest : simTradeDate(now, wanted)
+  const window = [latest]
+  while (window.length < SIM_INTRADAY_DAYS) window.push(previousTradingDay(window.at(-1)!, 'cn'))
+  if (!window.includes(date)) {
+    // 不在里面是预期的限制（source_unsupported，看板画中性空态），同真实源。
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因的原文，同别的 WireError 的文字直接给人看，不进界面的翻译
+    const text = `模拟分时只给最近 ${SIM_INTRADAY_DAYS} 个交易日（${window.at(-1)} 到 ${window[0]}），${date} 不在里面`
+    throw new WireError('source_error', text, { code: 'source_unsupported', text })
+  }
   const symbols = requested === undefined ? DEFAULT_SYMBOLS : [requested]
   const rows = symbols.flatMap((symbol) => {
     const series = seriesOf(symbol, date)

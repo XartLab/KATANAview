@@ -106,3 +106,36 @@ describe('看板的五个指数（#1804 审查）', () => {
     await expect(intraday({ '000688.XSHG': stale }).query(undefined)).rejects.toThrow('000688.XSHG（2026-11-11）')
   })
 })
+
+describe('按日取（#2704，复盘只用那一天的数）', () => {
+  const day = (date: string, price: number, cum: number) => ({
+    date,
+    prevClose: 100,
+    points: [{ clock: '09:30', price, cumAmount: cum }],
+  })
+  const tencent = {
+    days: async (symbol) => ({
+      name: symbol.code,
+      days: [day('2026-11-13', 103, 30), day('2026-11-12', 102, 20), day('2026-11-11', 101, 10)],
+    }),
+  } as Pick<Tencent, 'days'> as Tencent
+  const intraday = createIntraday({ tencent, now: () => Date.parse('2026-11-13T08:00:00Z') })
+
+  it('要 11-12：只回 11-12 的点，昨天是 11-11（不拿最近一天 11-13 的）', async () => {
+    const table = await intraday.query('000001.XSHG', '2026-11-12')
+    expect(table.rows).toEqual([
+      expect.objectContaining({
+        time: Date.parse('2026-11-12T01:30:00Z'),
+        price: 102,
+        cumAmount: 20,
+        prevCumAmount: 10,
+      }),
+    ])
+  })
+
+  it('不在上游给的几天里：失败、写清给了哪几天，不拿别的日子顶', async () => {
+    await expect(intraday.query('000001.XSHG', '2026-11-05')).rejects.toThrow(
+      '腾讯分时只给最近 3 个交易日（2026-11-11 到 2026-11-13），2026-11-05 不在里面',
+    )
+  })
+})

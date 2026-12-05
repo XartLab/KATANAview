@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { CN_INDICES, CN_SNAPSHOT } from '../wire/cn/market'
 import { WireError } from '../wire/protocol'
+import { simPoolRows } from './cn-pool-rows'
 import { querySimCnSnapshot, simCnIndexRows, simCnSnapshotSpecs } from './cn-snapshot'
 
 /** 2026-10-22（周四）北京时间 20:00。 */
@@ -39,5 +40,20 @@ describe('模拟全市场快照（#464）', () => {
     expect(next.map((row) => row.changePercent)).not.toEqual(table.rows.map((row) => row.changePercent))
     for (const row of [...table.rows, ...next]) expect(Math.abs(Number(row.changePercent))).toBeLessThanOrEqual(2)
     await expect(querySimCnSnapshot(clock, { venue: 'XSHG' }, CN_INDICES.id)).rejects.toBeInstanceOf(WireError)
+  })
+
+  it('写了日子（#2704）：取那天收盘时的行情，不拿此刻的顶；那天涨停、跌停池里的票跟池子对得上', async () => {
+    const past = await querySimCnSnapshot(clock, { date: '2026-10-21' })
+    const then = await querySimCnSnapshot({ now: () => Date.parse('2026-10-21T07:00:00Z') }, {})
+    expect(past.asOf).toBe(Date.parse('2026-10-21T07:00:00Z'))
+    const pools = [...simPoolRows('cn.limitUp', '2026-10-21'), ...simPoolRows('cn.limitDown', '2026-10-21')]
+    const pinned = new Map(pools.map((row) => [row.symbol, row]))
+    expect(pinned.size).toBeGreaterThan(0)
+    for (const row of past.rows) {
+      const pool = pinned.get(row.symbol)
+      const plain = then.rows.find((item) => item.symbol === row.symbol)!
+      if (pool) expect(row).toMatchObject({ last: pool.price, changePercent: pool.changePercent })
+      else expect(row).toEqual(plain)
+    }
   })
 })

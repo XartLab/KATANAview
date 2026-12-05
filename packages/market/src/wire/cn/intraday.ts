@@ -14,13 +14,18 @@ const field = (
   unit?: string,
 ): DatasetField => ({ name, label, type, role, ...(unit ? { unit } : {}) })
 
-/** 品种：600519.XSHG 这种写法；不写是看板用的几个指数（上证、深证成指、创业板指、科创 50，再加算两市成交用的深证综指）。 */
+const CN_REF = /^\d{6}\.(XSHG|XSHE|BJSE)$/
+const YMD = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * 品种：600519.XSHG 这种写法；不写是看板用的几个指数（上证、深证成指、创业板指、科创 50，再加算两市成交用的深证综指）。
+ * date（#2704，YYYY-MM-DD；写法同 #2661）：要哪一个交易日的分时；不写是最近一个有分时的交易日。上游只给最近几个交易日的（腾讯 5 个），
+ * 不在里面就失败并写原因，不拿别的日子顶（复盘只用那一天的数）。
+ */
 export const cnIntradayParams = z
   .object({
-    symbol: z
-      .string()
-      .regex(/^\d{6}\.(XSHG|XSHE|BJSE)$/)
-      .optional(),
+    symbol: z.string().regex(CN_REF).optional(),
+    date: z.string().regex(YMD).optional(),
   })
   .strict()
 export type CnIntradayParams = z.infer<typeof cnIntradayParams>

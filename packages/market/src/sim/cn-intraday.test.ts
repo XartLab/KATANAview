@@ -82,4 +82,19 @@ describe('模拟分时（#2204）', () => {
     expect(await reasonOf(querySimCnIntraday(clock, 'cn.intraday', { symbol: '600519.XSHG' }))).toBe('not_found')
     expect(await reasonOf(querySimCnIntraday(clock, 'cn.intraday', { symbol: 'x' }))).toBe('invalid_request')
   })
+
+  it('按日取（#2704）：要哪天给哪天的全天，不拿今天的顶；最近 5 个交易日之外报 source_unsupported', async () => {
+    const mid = { now: () => utc('2026-10-22T02:10:30') }
+    const past = await querySimCnIntraday(mid, 'cn.intraday', { symbol: '000001.XSHG', date: '2026-10-21' })
+    expect(past.rows).toHaveLength(242)
+    expect(past.rows[0]).toMatchObject({ time: utc('2026-10-21T01:30:00') })
+    expect(
+      past.rows.every((row) => new Date((row.time as number) + 8 * 3_600_000).toISOString().startsWith('2026-10-21')),
+    ).toBe(true)
+    const error = await querySimCnIntraday(mid, 'cn.intraday', { date: '2026-10-12' }).catch(
+      (caught: unknown) => caught,
+    )
+    expect(error).toBeInstanceOf(WireError)
+    expect((error as WireError).reason?.code).toBe('source_unsupported')
+  })
 })
