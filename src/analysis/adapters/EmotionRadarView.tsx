@@ -23,6 +23,8 @@ type Dimension = (typeof EMOTION_DIMENSIONS)[number]
 
 /** 权重框：0 到 10、步长 0.1。依据：TSP merge_config 只要求权重 ≥ 0；上限 10 防手滑（出厂都是 1，10 倍已让一维占 2/3），待定；步长同 TSP 子项权重的精度。 */
 const WEIGHT = { min: 0, max: 10, step: 0.1 }
+/** 权重框宽 56：最长「9.9」三个字加步进钮放得下；六个一行（6 × (56 + 12) = 408）放进宽格子右栏（约 430）不折行。依据：推导。 */
+const WEIGHT_WIDTH = 56
 /** 档位线：0 到 100 的整数。依据：总分是 0–100 的整数（emotion-score.ts 取整），TSP _normalize_thresholds 同样夹到 0..100。 */
 const LINE = { min: 0, max: 100, step: 1 }
 
@@ -136,7 +138,7 @@ export function EmotionRadarView({
                   <span>{names[key]}</span>
                   <NumberInput
                     size="sm"
-                    width={64}
+                    width={WEIGHT_WIDTH}
                     label={t`${names[key]}权重`}
                     value={weightOf(key)}
                     min={WEIGHT.min}
