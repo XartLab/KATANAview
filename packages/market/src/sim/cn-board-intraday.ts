@@ -138,21 +138,25 @@ function reading(type: CnBoardType, index: number, day: number, m: number): Boar
   const wiggle = Math.sin(m / (6 + unit(index, day, 5) * 9) + index) * 0.18
   // 密集区：序号 20–24 的几个板块共用一条走势，只差一点点（20 条线挤在一起的最坏情况）。
   const crowd = type === 'concept' && index >= 20 && index <= 24
-  const changePercent = crowd ? 0.6 * s + (index - 22) * 0.03 + Math.sin(m / 9) * 0.05 : drift * s + pulse + wiggle
+  // 每分钟一点抖动（确定性的伪随机）：真实的分钟数据是一格一格跳的，不是光滑的弧；只有光滑的模拟数据会让人以为图做了样条插值（#2677 评审）。
+  const jitter = (unit(index, day, 1000 + m) - 0.5) * 0.14
+  const changePercent =
+    (crowd ? 0.6 * s + (index - 22) * 0.03 + Math.sin(m / 9) * 0.05 : drift * s + pulse + wiggle) + jitter
   const scale = 4e8 + unit(index, day, 6) * 3e9
   // 最坏情况要落进默认看得到的那 20 条线里：超长名字与缺快照的板块资金一路流入，密集区几个板块的净流入几乎一样（差 1%）。
   const forced = type === 'concept' && (index === LONG_NAME || index === GAP.index)
   const netInflow = crowd
     ? 2.2e9 * Math.min(1, s * 2) * (1 + (index - 22) * 0.01)
     : forced
-      ? 3.6e9 * s ** 0.8 * (index === GAP.index ? 1.15 : 1)
+      ? 3.6e9 * s ** 0.8 * (index === GAP.index ? 1.15 : 1.4)
       : scale * (changePercent / 2 + Math.sin(m / 23 + index) * 0.25) * Math.min(1, s * 3 + 0.1)
   const turnover = (5e9 + unit(index, day, 7) * 6e10) * Math.max(s, 1 / 240) ** 0.85
+  const flowJitter = (unit(index, day, 3000 + m) - 0.5) * 1.2e8
   return {
     code: codeOf(type, index),
     name,
     changePercent: Math.round(changePercent * 1e4) / 1e4,
-    netInflow: Math.round(netInflow),
+    netInflow: Math.round(netInflow + flowJitter),
     turnover: Math.round(turnover),
   }
 }
