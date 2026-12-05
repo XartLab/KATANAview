@@ -390,44 +390,53 @@ test('ashare-tools-period-rank', async ({ page }) => {
 })
 
 test('ashare-tools-rps', async ({ page }) => {
-  await open(page, 'cn-rps', { height: 560, width: 980 })
-  const all = await simRows('cn.rps')
+  await open(page, 'cn-rps', { height: 640, width: 1100 })
   const rows = dataRows(page)
-  // 经典 87 的一线红：RPS 50、120、250 任一条达到 87 的票（上市不满一年的那只 RPS 250 是空的，不会因为它入池）。
+  // 经典 87 的一线红、范围全部：在池 = 当天红线数（redHistory 最后一个字）≥ 1。夹具按阈值套给的串，取一次同样的参数。
   await choose(page, '阈值', '经典 87/87/87')
   await choose(page, '红线', '一线红')
   await choose(page, '范围', '全部')
-  const red = (row: (typeof all)[number], need: number) =>
-    [row.rps50, row.rps120, row.rps250].filter((value) => typeof value === 'number' && value >= 87).length >= need
+  const all = await simRows('cn.rps', { preset: 'classic' })
+  const reds = (row: (typeof all)[number]) => String(row.redHistory)
+  const today = (row: (typeof all)[number]) => Number(reds(row).at(-1))
   // 不从夹具来的：一线红里有票（夹具空了也会红）。
   await expect(rows.first()).toBeVisible()
-  await expect(rows).toHaveCount(all.filter((row) => red(row, 1)).length)
-  // 三线红更严：入池的只数不多于一线红，且每一行三个 RPS 都在 87 以上。
-  await choose(page, '红线', '三线红')
-  await expect(rows).toHaveCount(all.filter((row) => red(row, 3)).length)
-  // browser-practice-allow brittle-locator: 要读的是 RPS 50 / 120 / 250 这三列，列次序就是表头次序
-  for (const text of await rows.locator('[data-col]:nth-child(n+3):nth-child(-n+5)').allTextContents())
-    expect(Number(text)).toBeGreaterThanOrEqual(87)
-  // RPS 250 是空的那一只：在「全部」一线红里那一格写「—」，不是 0。
-  await choose(page, '红线', '一线红')
-  const noYear = all.find((row) => row.rps250 === null)!
-  if (red(noYear, 1))
-    await expect(
-      rows
-        .filter({ hasText: String(noYear.name) })
-        .locator('[data-col]')
-        .nth(4),
-    ).toHaveText('—')
-  // 今日新入池：和前一个交易日比，前一天没达到、今天达到的。
+  await expect(rows).toHaveCount(all.filter((row) => today(row) >= 1).length)
+  // 汇总条写在池只数，跟表的行数对得上。
+  await expect(page.locator('.kc-an-rps-sum')).toContainText(`在池 ${all.filter((row) => today(row) >= 1).length}`)
+  // 池回溯：每行一排 30 个小格；夹具里整天缺档的那一天画成虚格，不画成「不在池」。
+  const strip = rows.first().locator('.kc-an-daystrip-day')
+  await expect(strip).toHaveCount(30)
+  await expect(rows.first().locator('.kc-an-daystrip-day.is-missing').first()).toBeVisible()
+  // 换成近 10 日：一排 10 格。
+  await choose(page, '池回溯', '近 10 日')
+  await expect(rows.first().locator('.kc-an-daystrip-day')).toHaveCount(10)
+  // 上市满 365 日：「不可判定」单列，只留夹具里判不了的那几只。
+  await choose(page, '上市满 365 日', '不可判定')
+  await expect(rows).toHaveCount(all.filter((row) => today(row) >= 1 && row.listed365 === 'unknown').length)
+  await choose(page, '上市满 365 日', '不筛')
+  // 今日新入池：前一天判得了且红线数不到 1、今天到了。
   await choose(page, '显示', '今日新入池')
   const enters = all.filter((row) => {
-    const now = [row.rps50, row.rps120, row.rps250].filter((value) => typeof value === 'number' && value >= 87).length
-    const before = [row.prevRps50, row.prevRps120, row.prevRps250].filter(
-      (value) => typeof value === 'number' && value >= 87,
-    )
-    return now >= 1 && row.prevRps250 !== null && before.length < 1
+    const before = reds(row).at(-2)
+    return today(row) >= 1 && before !== undefined && before !== '-' && Number(before) < 1
   })
   await expect(rows).toHaveCount(enters.length)
+  await choose(page, '显示', '在池')
+  // 停在一行出悬停卡（日 K 与分时，取不到写中性的一句），离开就收。
+  await rows.first().hover()
+  const card = page.locator('.kc-an-rps-card')
+  await expect(card).toBeVisible()
+  await expect(card).toContainText(/日 K|K 线没取到|没有连接/)
+  await page.mouse.move(2, 2)
+  await expect(card).toHaveCount(0)
+  // 情绪视图：一天一行，行数跟着池回溯（上面换成了近 10 日）；整天缺档的那一天（夹具里是 7 个交易日前）各列写「—」并写原因，不写 0。
+  await choose(page, '视图', '情绪')
+  await expect(rows).toHaveCount(10)
+  // 「显示」「价格位置」只管个股视图：情绪视图里不出。
+  await expect(page.getByRole('combobox', { name: '显示' })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: '价格位置' })).toHaveCount(0)
+  await expect(rows.filter({ hasText: '这一天没有存档' })).toHaveCount(1)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
