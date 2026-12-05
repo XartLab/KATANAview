@@ -794,9 +794,9 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`恐贪读数与走势、涨跌结构与情绪走势`,
     // 恐贪指数整格竖排读数、走势与成分拆解（#2679），占左边一整列；右边上下是涨跌结构与情绪走势。
     () => [
-      tile('fear', [0, 0, 22, 24], ['cn-fear-greed'], 'lead'),
-      tile('breadth', [22, 0, 18, 12], ['cn-market-breadth']),
-      tile('history', [22, 12, 18, 12], ['cn-sentiment-history', 'cn-similar-days']),
+      tile('fear', [0, 0, 20, 24], ['cn-fear-greed'], 'lead'),
+      tile('breadth', [20, 0, 20, 12], ['cn-market-breadth']),
+      tile('history', [20, 12, 20, 12], ['cn-sentiment-history', 'cn-similar-days']),
     ],
   ),
   // ---- 盘后复盘：盘后工作台、盘后总结明细表、复盘总览、A 股每日复盘、涨停与连板的几页、龙虎榜两页、情绪数据、区间与汇总、全球指数、多股同屏 ----

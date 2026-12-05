@@ -628,9 +628,9 @@ describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
     ])
     const fear = BUILT_IN_BOARDS.find((item) => item.id === 'cn-fear-greed-desk')!.board
     expect(fear.tiles.map((item) => [item.tools[0], item.x, item.y, item.w, item.h])).toEqual([
-      ['cn-fear-greed', 0, 0, 22, 24],
-      ['cn-market-breadth', 22, 0, 18, 12],
-      ['cn-sentiment-history', 22, 12, 18, 12],
+      ['cn-fear-greed', 0, 0, 20, 24],
+      ['cn-market-breadth', 20, 0, 20, 12],
+      ['cn-sentiment-history', 20, 12, 20, 12],
     ])
   })
 

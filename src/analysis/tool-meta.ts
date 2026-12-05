@@ -33,7 +33,7 @@ const meta = (category: ToolCategory, size?: Meta['size']): Meta => ({ category,
  * - 题材卡 20 × 10：一行两张卡（「题材涨停」里整宽 40 列时一行放三四张）；涨停时间线 20 × 9：站点两三排；
  * - 涨停梯队 16 × 11：「盘前盘中盘后」盘中页头条带里它那一格；
  * - 市场宽度 20 × 11：指数表、全景条、情绪温度叠在一起，「盘前盘中盘后」盘后页里 10 × 11 放不下（2026-11-26 在浏览器里看到全景条的读数收成「+3」），取两倍宽；
- * - 恐贪指数 22 × 24：「情绪恐贪」左列那一格，读数、走势与成分拆解竖排（#2679）；
+ * - 恐贪指数 20 × 24：「情绪恐贪」左列那一格，读数、走势与成分拆解竖排；右列留 20 列给市场宽度（它的全景条 18 列时分布柱被裁，2026-12-05 截图看到）（#2679）；
  * - 表格类的榜单、池子、指数、快讯 10 × 11：盘前页、盘后页里这几类表格那一格的大小。
  */
 const META: Readonly<Record<string, Meta>> = {
@@ -46,7 +46,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-intraday': meta('market'),
   'cn-sentiment-history': meta('market'),
   'cn-similar-days': meta('market', { w: 20, h: 12 }),
-  'cn-fear-greed': meta('market', { w: 22, h: 24 }),
+  'cn-fear-greed': meta('market', { w: 20, h: 24 }),
   'cn-limit-ladder': meta('limit', { w: 16, h: 11 }),
   'cn-ladder-groups': meta('limit', { w: 16, h: 11 }),
   'cn-limit-pools': meta('limit', { w: 10, h: 11 }),
