@@ -31,7 +31,7 @@
 | Z03 | 涨跌结构 | 11 档涨跌幅分布柱加上涨占比一句 | 有 | 「市场宽度」的十一档分布柱与上涨下跌占比条（`cn.breadth`，只有当天）。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z04 | 资金流向 | 行业主力净流入前 6 与后 6 | 有 | 内置工具「资金流向」（`cn-fund-flow`：行业与概念板块净流入排行，新浪 `cn.fundFlow`，只有当天，板块名与 `cn.boards` 对不上）。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z05 | 人气榜 | 1 小时热度前 100：几天几板、题材、涨幅 | 有 | 内置工具「人气榜」「飙升榜」（`cn-popularity`、`cn-soaring`：同花顺 `cn.hotStocks`，带几天几板标签与概念，点一行联动）。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
-| Z06 | 题材热点 | 热度排行：连榜天数、涨停数、涨幅 | 部分 | 内置工具「题材热点」（`cn-themes`，原生 ThemeCards 件：涨停按题材归并成卡，带涨停只数、最高板、龙头，悬停看成员小卡）与「热门板块」（`cn-hot-boards`）；连榜天数没有，要逐日存档往回算（上游只留约 30 天）；题材名是同花顺原文，没归一 | [#2167] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
+| Z06 | 题材热点 | 热度排行：连榜天数、涨停数、涨幅 | 部分 | 内置工具「题材热点」（`cn-themes`，原生 ThemeCards 件：涨停按题材归并成卡，带涨停只数、最高板、龙头，悬停看成员小卡）与「热门板块」（`cn-hot-boards`）；连榜天数与涨停数在「主线排行」（`cn-mainline`，#2688）：每天存的涨停原因按题材算，截至所选交易日连续在榜几天，缺日断开；题材的涨幅没有；题材名是同花顺原文，没归一 | [#2688] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z07 | 连板梯队 | 2 板起按板位分组 | 有 | 内置工具「涨停梯队」（`cn-limit-ladder`，`cn.ladder`）：按连板数分组、组头写晋级 k/n、没接上的放组尾，带封板率与晋级率。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z08 | 炸板与回封 | 全部、开板中、已回封 | 有 | 「涨停池」（四池一个下拉）、「回封」（`cn-resealed`）。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z09 | 短时异动 | 涨速、跌速（5 分钟） | 部分 | 「涨速」「跌速」（`cn-speed-up`、`cn-speed-down`）取的是盘口异动里的火箭发射、快速反弹、加速下跌、高台跳水，不是 5 分钟涨跌幅差分；要差分得存快照 | [#2167] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
@@ -115,6 +115,7 @@
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
+[#2688]: https://github.com/XartLab/KATANAview/issues/2688
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
 

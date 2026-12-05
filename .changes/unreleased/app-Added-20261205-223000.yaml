@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Mainline ranking for China A-shares.** A new built-in tool, Mainline ranking, scores every theme each day from its limit-up ladder (how many limit-ups, the highest tier, how many tiers are filled and how many stocks are on two or more boards) and ranks the themes over the last 5, 10, 20 or 30 trading days by days at the top, with the daily average score, the current streak, the highest tier and today's limit-ups. Each row has a heat strip of its daily score so you can see when the leading theme changes; click a row, or a day in the strip, to see that day's limit-up stocks and jump to one. Themes are each stock's limit-up reason on that day, stored on this machine; days before installation or never stored are marked and left out rather than filled in. When you replay an earlier trading day, only data up to that day is used."
+time: 2026-12-05T22:30:00Z
