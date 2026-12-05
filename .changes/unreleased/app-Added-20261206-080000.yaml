@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Biggest gainers of the past year for China A-shares.** The A-share screening board's former placeholder now lists, for 10-, 20- or 60-day windows, the stocks with the biggest gain over the last year of stored daily bars, filed by the month the run started. Each row shows the window's start and end, limit-up days and the longest streak, a small path of the day-by-day cumulative gain with limit-up days dotted, the peak and how far the latest close is below it, and the most frequent limit-up reason. Click a month to filter, click a row to link the symbol, or click the dates to move the group to the start day; replaying a past day uses only the bars up to that day."
+time: 2026-12-06T08:00:00Z
