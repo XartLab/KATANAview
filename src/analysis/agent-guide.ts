@@ -153,9 +153,10 @@ export function analysisGuide(): string {
     '- 面板会写这几项数据：/symbol 联动组的品种，/watchlist 选中的自选列表的品种，/interval 周期（如 H1），/count 根数，' +
       '/sector 联动组的板块、/tradeDate 交易日（空串是没选；query 的 date 绑它）。',
     '- 比例一律是小数（0.025 是 2.5%）。一次只交一个代码块，代码块外用一两句话说明它看什么。',
-    '- 画图用 Plot：spec 是 Vega-Lite 的子集，data 只写 { "name": "…" }，名字在 Plot 的 data 里映射到函数的输出（closes 的一列数会转成 { i, value } 行）；不许写死数据、image、href、config。',
+    // Plot 与 transform 的写法在它们自己的说明里（组件、函数两节），规则里只留说明里没有的几句（#2167 板块盘中轮动加件时压的字数）。
+    '- 画图用 Plot（closes 的一列数会转成 { i, value } 行）；不许写死数据、image、href、config。',
     '- 先写一句结论 Headline（放最上面），图要有参照物、直接标注。涨跌色：算一列 up/down 文字，color 的 scale 写 { domain: ["up","down"], range: "tone" }；悬停看一行用 tooltip。',
-    '- 要算新的列、筛选、分组、分箱，用 transform 函数：steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot；表达式写 datum.列名，只许数学、字符串、日期函数和 if。',
+    '- 要算新的列、筛选、分组、分箱，用 transform 函数。',
     '- 要让用户调参数，用 NumberInput、Select：value 绑 { "@path": "/params/名字" }，默认值写在 dataModel.params 里；函数参数写这个路径，transform 与 Plot 的 params 写 { "@path": "/params" }。',
     '- 要来源角标：Readout、Headline 写 "cite": true（值用 field 从 query 取的表里取数），点开看数据集、数据时点，可打开原表。',
     '- 正文引数据或外部消息，句末写脚注 [^dataset:数据集id]（须是已连接服务提供的，如 cn.limitUp）或 [^external:来源标题]（只写标题，不写网址）；写错的不画。',
