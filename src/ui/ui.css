@@ -445,7 +445,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   height: 20px;
   padding: 0 6px;
   border: 0;
@@ -495,7 +495,7 @@
 .kc-fresh-card dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 10px;
+  gap: 2px 12px;
   margin: 0;
 }
 .kc-fresh-card dl > div {
