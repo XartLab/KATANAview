@@ -4454,6 +4454,7 @@ msgstr "The master key has the wrong length (32 bytes required)"
 msgid "主机"
 msgstr "Host"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "Main board"
@@ -6144,6 +6145,7 @@ msgstr "Just now"
 msgid "market.badge.chinext.label"
 msgstr "C"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "创业板"
@@ -6428,6 +6430,7 @@ msgstr "BJ"
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
@@ -14230,6 +14233,7 @@ msgstr "S"
 msgid "科创 50"
 msgstr "STAR 50"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "STAR Market"
@@ -16425,7 +16429,7 @@ msgid "近 {days} 日池回溯"
 msgstr ""
 
 #: src/analysis/adapters/RpsBoardView.tsx
-msgid "近 {days} 日池回溯（1 在池 0 不在 - 缺数）"
+msgid "近 {days} 日池回溯（■ 在池 □ 不在 · 缺数）"
 msgstr ""
 
 #: src/analysis/history-tools.ts
@@ -17559,7 +17563,7 @@ msgid "逐仓"
 msgstr "Isolated"
 
 #: src/analysis/adapters/RpsBoardView.tsx
-msgid "逐日红线数（31 天，从早到晚）"
+msgid "逐日红线数（31 天，从早到晚，- 是缺数）"
 msgstr ""
 
 #. placeholder {0}: tested.latencyMs

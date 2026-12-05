@@ -4454,6 +4454,7 @@ msgstr "主密钥的长度不对（要 32 字节）"
 msgid "主机"
 msgstr "主机"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "主板"
@@ -6144,6 +6145,7 @@ msgstr "刚才"
 msgid "market.badge.chinext.label"
 msgstr "创"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "创业板"
@@ -6428,6 +6430,7 @@ msgstr "北"
 msgid "market.venue.bse.mark"
 msgstr "北"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
@@ -14230,6 +14233,7 @@ msgstr "科"
 msgid "科创 50"
 msgstr "科创 50"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "科创板"
@@ -16425,8 +16429,8 @@ msgid "近 {days} 日池回溯"
 msgstr "近 {days} 日池回溯"
 
 #: src/analysis/adapters/RpsBoardView.tsx
-msgid "近 {days} 日池回溯（1 在池 0 不在 - 缺数）"
-msgstr "近 {days} 日池回溯（1 在池 0 不在 - 缺数）"
+msgid "近 {days} 日池回溯（■ 在池 □ 不在 · 缺数）"
+msgstr "近 {days} 日池回溯（■ 在池 □ 不在 · 缺数）"
 
 #: src/analysis/history-tools.ts
 msgid "近 10 日"
@@ -17559,8 +17563,8 @@ msgid "逐仓"
 msgstr "逐仓"
 
 #: src/analysis/adapters/RpsBoardView.tsx
-msgid "逐日红线数（31 天，从早到晚）"
-msgstr "逐日红线数（31 天，从早到晚）"
+msgid "逐日红线数（31 天，从早到晚，- 是缺数）"
+msgstr "逐日红线数（31 天，从早到晚，- 是缺数）"
 
 #. placeholder {0}: tested.latencyMs
 #: src/shell/NetworkSettingsPage.tsx

@@ -77,7 +77,8 @@ export function RpsBoardView({
   actions?: SymbolRowActions
 }) {
   const { t } = useLingui()
-  const [notice, setNotice] = useState('')
+  // 复制、导出后的一句回执；记着是哪个视图的，换了视图就不再显示（不拿个股的回执挂在情绪表上）。
+  const [notice, setNotice] = useState<{ view: RpsParams['view']; text: string } | null>(null)
   const [hover, setHover] = useState<Hover | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** 正在等出卡的那一行（等的时候在同一行里挪指针不重新计时）。 */
@@ -103,6 +104,9 @@ export function RpsBoardView({
   const endDate = data.rows.map((row) => row.endDate).find((date) => typeof date === 'string') ?? ''
   const days = params.days
   const listedMap = { yes: t`满一年`, no: t`不满一年`, unknown: t`不可判定` }
+  const boardMap: Record<string, string> = { main: t`主板`, chinext: t`创业板`, star: t`科创板`, bse: t`北交所` }
+  const stripText = (strip: string) =>
+    Array.from(strip, (mark) => (mark === '1' ? '■' : mark === '0' ? '□' : '·')).join('')
   const stripMap = { '1': t`在池`, '0': t`不在池`, '-': t`缺数` }
 
   const stockColumns: TableColumn[] = [
@@ -140,14 +144,15 @@ export function RpsBoardView({
   const stockSheet: RpsSheetColumn<RpsStockRow>[] = [
     { label: t`代码`, value: (row) => row.symbol },
     { label: t`名称`, value: (row) => row.name },
-    { label: t`板块`, value: (row) => row.board },
+    { label: t`板块`, value: (row) => boardMap[String(row.board)] ?? row.board },
     { label: t`RPS 50`, value: (row) => row.rps50 },
     { label: t`RPS 120`, value: (row) => row.rps120 },
     { label: t`RPS 250`, value: (row) => row.rps250 },
     { label: t`红线数`, value: (row) => row.red },
     { label: t`连续在池（天）`, value: (row) => `${row.streak}${row.streakMark}` },
     { label: t`近 ${days} 日在池（天）`, value: (row) => row.daysIn },
-    { label: t`近 ${days} 日池回溯（1 在池 0 不在 - 缺数）`, value: (row) => row.strip },
+    // 池回溯写成 ■ □ ·，不写 1 0 -：一串 0 和 1 被表格软件当成数，前面的 0 会丢。
+    { label: t`近 ${days} 日池回溯（■ 在池 □ 不在 · 缺数）`, value: (row) => stripText(row.strip) },
     { label: t`价格位置（%）`, value: (row) => pct(row.pricePosition) },
     { label: t`最新`, value: (row) => row.last },
     { label: t`上市满 365 日`, value: (row) => listedMap[row.listed] },
@@ -157,7 +162,10 @@ export function RpsBoardView({
     ...stockSheet,
     { label: t`在池`, value: (row) => row.inPool },
     { label: t`前一个交易日在池`, value: (row) => row.wasIn },
-    { label: t`逐日红线数（31 天，从早到晚）`, value: (row) => row.redHistory },
+    {
+      label: t`逐日红线数（31 天，从早到晚，- 是缺数）`,
+      value: (row) => Array.from(typeof row.redHistory === 'string' ? row.redHistory : '').join(' '),
+    },
     { label: t`存档里头一天`, value: (row) => row.firstDate },
     { label: t`日期`, value: (row) => row.endDate },
   ]
@@ -174,7 +182,8 @@ export function RpsBoardView({
   const copy = async () => {
     const text = params.view === 'mood' ? sheetTsv(rpsSheet(moodSheet, mood)) : sheetTsv(rpsSheet(stockSheet, shown))
     const lines = params.view === 'mood' ? mood.length : shown.length
-    setNotice((await writeClipboard(text)) ? t`已复制 ${lines} 行` : t`没复制上：浏览器不让写剪贴板`)
+    const view = params.view
+    setNotice({ view, text: (await writeClipboard(text)) ? t`已复制 ${lines} 行` : t`没复制上：浏览器不让写剪贴板` })
   }
   const save = () => {
     const sheet =
@@ -182,7 +191,7 @@ export function RpsBoardView({
         ? rpsSheet(moodSheet, rpsMoodRows(data.rows, { ...params, days: Number.MAX_SAFE_INTEGER }))
         : rpsSheet(exportSheet, all)
     download(sheetCsv(sheet), `RPS-${params.view === 'mood' ? 'mood' : 'stocks'}-${String(endDate)}.csv`)
-    setNotice(t`已导出 ${sheet.lines.length} 行`)
+    setNotice({ view: params.view, text: t`已导出 ${sheet.lines.length} 行` })
   }
 
   // 悬停卡：指针停在一行 250ms（卡已开着时立刻换），或键盘光标（表格的 aria-activedescendant）移到一行。
@@ -235,7 +244,7 @@ export function RpsBoardView({
           )}
         </span>
         <span className="kc-an-rps-notice" role="status">
-          {notice}
+          {notice?.view === params.view ? notice.text : ''}
         </span>
         <Button size="sm" onClick={() => void copy()} disabled={params.view === 'mood' ? !mood.length : !shown.length}>
           {t`复制`}
