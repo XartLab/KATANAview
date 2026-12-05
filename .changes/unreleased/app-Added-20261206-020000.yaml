@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Sentiment curves: big drops, big rebounds, pressure tier and highest tier.** The A-share \"Sentiment history\" tool now draws the highest limit-up streak against the pressure tier (the highest previous streak among stocks that collapsed or closed limit-down), and the number of big intraday drops against big rebounds (moves from the high or low to the close of at least the board's daily price limit), each unit in its own pane. You can add the older curves such as limit-ups or seal rate, overlay daily candles of up to three major indices on the same date axis, and switch between 30, 90, 180 days and the full archive. The daily table has the four new columns; click a big-drop, big-rebound or pressure-tier count to see exactly which stocks were counted that day and link to any of them. Replaying a past day only uses data up to that day, and days without an archive break the lines and say why."
+time: 2026-12-06T02:00:00Z
