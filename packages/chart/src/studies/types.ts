@@ -59,6 +59,11 @@ export type Plot = {
   width?: number
   /** 往右（正）或往左（负）平移几根，一目均衡表的云要画到未来。 */
   offset?: number
+  /**
+   * 线从这些根起另起一段，不跟前一根连（序号同 values）：按周期清零的线（VWAP 每天重算）在周期之间是断开的，
+   * 连起来会在日界画一道竖着的假走势（照 TradingView 内置 VWAP 换锚点时断线，2026-12-05 在多日分时里看到的问题，K16）。
+   */
+  breaks?: readonly number[]
 }
 
 export type Band = { upper: string; lower: string; color: string }
