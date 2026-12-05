@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Daily Digest and Today vs Yesterday for A-shares.** Daily Digest lists the last 20, 60 or 120 trading days, one row per day: rising, flat and falling stocks, limit-ups and limit-downs, broken-board rate, highest tier, money effect (how yesterday's limit-ups did today), turnover and its change, 100-day highs and lows, the three main indices, the sentiment temperature and the day's top three themes. Click a column header to sort. Click a theme to see that day's limit-up stocks in it, jump to one, copy their codes or export them as a TDX custom block (.blk). Copy and Export CSV include every row and column. Today vs Yesterday puts today next to the previous trading day with the difference for each item, colored by whether it got better or worse. Both follow the board's trading date, so reviewing a past day never shows later data. Days the local service never stored show a dash instead of a number."
+time: 2026-12-05T11:30:00Z
