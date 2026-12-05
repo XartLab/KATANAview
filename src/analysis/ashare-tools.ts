@@ -734,23 +734,13 @@ const sentimentComponent = (id: string) => ({
 
 // 五、市场宽度：主要指数、涨跌家数、涨跌幅分布、成交额，加照 TSP 口径的情绪分（六个维度与总分）。全是当天的。
 function breadth(): AnalysisDefinition {
-  const sentiment = {
-    '@call': 'transform',
-    args: { input: sentimentOf(), steps: [{ calculate: levelText(), as: 'levelText' }] },
-  }
-  const dimension = (id: string, label: string, column: string) => ({
-    id,
-    component: 'Gauge',
-    label,
-    value: field(sentiment, column),
-    max: 100,
-    format: 'number',
-    digits: 0,
-  })
+  const sentiment = sentimentOf()
   return {
     title: t`市场宽度`,
+    // 情绪雷达的口径（#2670）：空是 TSP 出厂口径，改了存成 JSON 文字（emotion-score.ts 的 parseTuning）。
+    dataModel: { params: { emotion: '' } },
     components: [
-      { id: 'root', component: 'Column', children: ['indices', 'pulse', 'emotion', 'dimensions', 'note'] },
+      { id: 'root', component: 'Column', children: ['indices', 'pulse', 'emotion', 'note'] },
       {
         id: 'indices',
         component: 'Table',
@@ -765,23 +755,25 @@ function breadth(): AnalysisDefinition {
       },
       // 涨平跌家数、涨停跌停与十一档涨跌分布合成一个市场全景条（#2194）：同屏不重复，涨停炸板跌停的比例条与读数并进它。
       pulseComponent('pulse'),
-      sentimentComponent('emotion'),
+      // 情绪：六个维度画成雷达，中心总分与档位，权重与档位线可在格子里调（#2670，TSP 对齐表 D06 / E02）。
       {
-        id: 'dimensions',
-        component: 'Row',
-        children: ['dIndex', 'dProfit', 'dMoney', 'dSpeculation', 'dResilience', 'dMainline'],
+        id: 'emotion',
+        component: 'EmotionRadar',
+        dimensions: {
+          index: field(sentiment, 'indexScore'),
+          profit: field(sentiment, 'profitScore'),
+          money: field(sentiment, 'moneyScore'),
+          speculation: field(sentiment, 'speculationScore'),
+          resilience: field(sentiment, 'resilienceScore'),
+          mainline: field(sentiment, 'mainlineScore'),
+        },
+        value: { '@path': '/params/emotion' },
       },
-      dimension('dIndex', t`指数`, 'indexScore'),
-      dimension('dProfit', t`赚钱`, 'profitScore'),
-      dimension('dMoney', t`资金`, 'moneyScore'),
-      dimension('dSpeculation', t`投机`, 'speculationScore'),
-      dimension('dResilience', t`抗跌`, 'resilienceScore'),
-      dimension('dMainline', t`主线`, 'mainlineScore'),
       {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。`,
+        text: t`只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与出厂权重、档位是 tick-stock-panel 的口径，不是我们的结论；「调口径」改的只在这一格。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }

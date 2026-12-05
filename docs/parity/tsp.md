@@ -51,7 +51,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | D03 | 指数行情 | 大盘指数点位和涨跌 | 有 | 内置工具「市场宽度」的指数表：九个主要指数的点位、涨跌幅、成交额，点一行联动（`cn.indices`，`src/analysis/ashare-tools.ts`，#448）。真实数据源未验证（#2149 的 PR 正文：上游在沙箱连不上，浏览器测试只用模拟数据） | [#448] | `components/dashboard/registry.tsx:164-171` |
 | D04 | 大盘指标 | 涨 / 平 / 跌家数、强弱势家数、涨停 / 跌停与封板率、最高连板、成交额、换手与量比 | 部分 | 内置工具「市场宽度」有上涨 / 平盘 / 下跌家数、涨停跌停家数、两市成交额（`cn.breadth`），「涨停梯队」有封板率与最高连板（`cn.sentiment`）；没有强弱势家数、全市场平均换手与量比 | [#2167] | `components/dashboard/registry.tsx:92-102, 172-175` |
 | D05 | 涨跌分布 / 广度 | 涨跌幅分布柱、上涨下跌占比条、平均与中位涨跌 | 部分 | 内置工具「市场宽度」有十一档涨跌幅分布柱与上涨下跌占比条（`cn.breadth`）；没有平均与中位涨跌的读数；只有当天 | [#2167] | `components/dashboard/registry.tsx:176-191` |
-| D06 | 情绪雷达 | 把几项市场指标画成雷达，给出情绪分和标签 | 部分 | 内置工具「市场宽度」有情绪总分、档位和六个维度的读数条（`cn.sentiment`，算法照 TSP `emotion_score.py`，口径差写在 `packages/market/src/cn-pools-derived.ts`）；没有雷达图，权重与区间不能在界面上改；只有当天 | [#171] | `components/dashboard/registry.tsx:192-195`；`pages/Dashboard.tsx:266-271` |
+| D06 | 情绪雷达 | 把几项市场指标画成雷达，给出情绪分和标签 | 有 | 内置工具「市场宽度」的情绪部分是雷达（KatanaUI 的 RadarChart，[#2670]）：六个维度（`cn.sentiment`，算法照 TSP `emotion_score.py`，口径差写在 `packages/market/src/cn-pools-derived.ts`）各一根轴、轴名下直接写分，中心写总分与档位（档名同报头：强势 / 偏强 / 震荡 / 偏弱 / 弱势）；悬停或方向键读一维（分与权重）；某一维缺数时轴线虚线、多边形断开、不给总分（不拿 50 充数）；窄格（< 240px）降级成条形。维度权重与四条档位线可在格子里调（见 E02）。往日不叠：往日只存了涨停四池，另外五维要当天的全市场快照，没有存档，雷达下写明原因；真实数据源未验证 | [#2670] | `components/dashboard/registry.tsx:192-195`；`pages/Dashboard.tsx:266-271`；`components/dashboard/widgets.tsx` 的 `EmotionRadar`（2026-12-05 读） |
 | D07 | 趋势强度 / 实用监控 | 站上 MA5 / MA20 / MA60 的占比、60 日新高新低与高低比、炸板、跌停、高换手数、放量占比 | 部分 | 内置工具「情绪走势」逐日有炸板、跌停、百日新高家数（`cn.sentimentHistory`），「百日新高」列出当天收盘创 100 个交易日新高的票（`cn.newHigh`）；两者都由本机存的全市场日线算（通达信盘后包，最近 260 个交易日，#2181）。TSP 的站上 MA5 / MA20 / MA60 占比、60 日新高新低与高低比、高换手数、放量占比没有对应读数（日线存档够算，没做） | [#2167] | `components/dashboard/registry.tsx:106-136, 196-199` |
 | D08 | 概念热度 / 行业热度 | 概念、行业板块热度榜，点开看成分股和龙头 | 部分 | 内置工具「热门板块」：概念或行业板块按涨跌幅排，带涨跌家数、领涨股、换手、总市值，点一行联动板块（`cn.boards`，东方财富）；点开看成分股走另一套：「新浪板块」点一行把板块写进联动组，同组的「板块成分」换成它的票并标最新涨停（`cn.boardMembers`，#2181），龙头对应「领涨股」。两家的板块名对不上，「热门板块」里的板块点不出成分 | [#2167] | `components/dashboard/registry.tsx:200-217` |
 | D09 | 涨幅榜 / 跌幅榜 | 全市场涨跌幅前 N，点行看个股 | 有 | 内置工具「涨幅榜」「跌幅榜」（`cn-gainers`、`cn-losers`：`cn.snapshot` 全市场按涨跌幅排前 N 只，点一行联动，`src/analysis/ashare-tools.ts`，#2149）；自选「热门榜」窗另有只读榜单（#1058）。真实数据源未验证（#2149 的 PR 正文：东方财富、同花顺、新浪在沙箱连不上，浏览器测试只用测试车道的模拟数据） | — | `components/dashboard/registry.tsx:218-233` |
@@ -69,7 +69,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | E01 | 环境状态与综合分 | 每日算一个综合分，分成强势 / 偏强 / 震荡 / 偏弱 / 弱势 5 档 | 部分 | `cn.sentiment` 给当天的情绪总分与五档（强势、偏强、震荡、偏弱、弱势），内置工具「市场宽度」显示；算法照 TSP 搬（`emotion-score.ts`、`cnMarketMetrics`）。只有当天：往日只有「投机」一维。日序列存档（#2181）从装机那天起存涨跌分布、板块行情、板块资金流向与全市场快照，攒够以后可以回算往日的分，回算没做 | [#2167] | `pages/Regime.tsx:1035-1058`；`screenshots/市场环境分析.png` |
-| E02 | 四维拆解 | 赚钱、投机、抗跌、趋势四个子分的条形读数 | 部分 | 同 E01：六个维度（指数、赚钱、资金、投机、抗跌、主线）各一个 0 到 100 的读数条；维度权重与阈值是 TSP 出厂口径，做成可换的参数（`EmotionConfig`），界面上不能改 | [#2167] | `pages/Regime.tsx:1054-1068` |
+| E02 | 四维拆解 | 赚钱、投机、抗跌、趋势四个子分的条形读数 | 有 | 六个维度（指数、赚钱、资金、投机、抗跌、主线）各一个 0 到 100 的读数：雷达的轴名下写分，窄格是条形（[#2670]）。「调口径」可改六个维度的权重（0–10）与四条档位线，存为该格的参数、实时重算，改过的格子标「自定义口径」，一键「恢复 TSP 出厂口径」；合并与档位线重排照 TSP `merge_config` / `_normalize_thresholds`（`packages/market/src/emotion-score.ts`）。子项的区间与子项权重还不能在界面上改：服务只送六个维度分、不送原始指标，要改数据集契约，另开票 | [#2670] | `pages/Regime.tsx:1054-1068`；`backend/app/services/emotion_score.py`（2026-12-05 读） |
 | E03 | 状态时间轴 | 按日的状态色带 | 等后端 | 同 E01；序列图已能画状态带（`Series` 的 `regimes`，#2297），日历格件也已有（KatanaUI Calendar，#2193），缺的是每天的综合分与档位：往日只有「投机」一维，要等日序列存档攒起来再回算 | [#2167] | `pages/Regime.tsx:876-898` |
 | E04 | 环境综合分趋势图 | 综合分折线、4 个子分可切换、涨停数柱、状态背景色带 | 等后端 | 同 E01、E03；「情绪走势」工具按日画柱，曲线可切涨停、跌停、炸板、封板率、连板高度、上涨比例、百日新高（`cn.sentimentHistory`），有柱；没有综合分与四个子分的折线，也没有状态背景色带（缺每天的综合分） | [#2167] | `pages/Regime.tsx:489-560` |
 | E05 | 状态分布与日历热力图 | 近 N 天各档占比；按日历格子着色 | 等后端 | 同 E03；分布条（`Histogram`）与日历格件已有，缺每天的档位，近 N 天各档占比与日历着色都画不出 | [#2167] | `pages/Regime.tsx:1122-1130` |
@@ -436,6 +436,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
+[#2670]: https://github.com/XartLab/KATANAview/issues/2670
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170

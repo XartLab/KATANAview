@@ -204,6 +204,12 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 
+#. placeholder {0}: axis.label
+#. placeholder {1}: axis.value
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0} {1} 分 · 权重 {weight}"
+msgstr "{0} {1} · weight {weight}"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -334,6 +340,12 @@ msgstr "{0}: {1}"
 msgid "{0}：{1}，打开设置"
 msgstr "{0}: {1}. Open settings"
 
+#. placeholder {0}: axis.label
+#. placeholder {1}: why ? `（${why}）` : ''
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0}：缺数{1}"
+msgstr "{0}: no data{1}"
+
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
 #: src/shell/Gate.tsx
@@ -393,6 +405,11 @@ msgstr "{0} (not set up yet)"
 msgid "{0}填得不对。"
 msgstr "{0} is not valid."
 
+#. placeholder {0}: names[key]
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0}权重"
+msgstr "{0} weight"
+
 #. placeholder {0}: i18n._(APP_BUILD)
 #: src/shell/AboutDialog.tsx
 #: src/shell/MenuVersionInfo.tsx
@@ -403,6 +420,11 @@ msgstr "{0} build"
 #: src/shell/App.tsx
 msgid "{0}标签菜单"
 msgstr "{0} tab menu"
+
+#. placeholder {0}: levels[key]
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0}档位线"
+msgstr "{0} line"
 
 #. placeholder {0}: page.title
 #: src/shell/quick-search-model.ts
@@ -3720,6 +3742,10 @@ msgstr "Review {id} in tripReviews points to a playbook that does not exist"
 msgid "ledger.backup.reviewNoTag"
 msgstr "Review {id} in tripReviews points to a tag that does not exist"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "TSP 出厂口径"
+msgstr "TSP factory basis"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badType"
@@ -4413,6 +4439,7 @@ msgstr "Host"
 msgid "主板"
 msgstr "Main board"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "主线"
 msgstr "Mainline"
@@ -5174,10 +5201,12 @@ msgstr "Rename this panel; leave it empty to restore the default name."
 msgid "债券"
 msgstr "Bonds"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "偏弱"
 msgstr "Weak"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "偏强"
 msgstr "Firm"
@@ -5597,6 +5626,11 @@ msgstr "Close panel"
 #: src/shell/settings-pages.ts
 msgid "关闭面板前确认"
 msgstr "Confirm before closing panels"
+
+#. placeholder {0}: levels.frozen
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "其下为{0}"
+msgstr "Below is {0}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
@@ -6810,8 +6844,8 @@ msgid "只有已接受的稿能改"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts
-msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
-msgstr "Today only. Advancers, unchanged and decliners are the constituent counts of the Shanghai, Shenzhen and Beijing composite indices, a different basis from the distribution total; each is given as is. The sentiment score needs a snapshot of more than five thousand stocks: in the first two or three minutes after connecting only Speculation is available and the total is empty, then it fills in by itself. The ranges and levels of the six dimensions are tick-stock-panel factory defaults, not our conclusion. Indices and the distribution come from Tencent and Eastmoney public web endpoints, not an official API."
+msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与出厂权重、档位是 tick-stock-panel 的口径，不是我们的结论；「调口径」改的只在这一格。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgstr "Today only. Advancers, unchanged and decliners are the constituent counts of the Shanghai, Shenzhen and Beijing composite indices, a different basis from the distribution total; each is given as is. The sentiment score needs a snapshot of more than five thousand stocks: in the first two or three minutes after connecting only Speculation is available and the total is empty, then it fills in by itself. The ranges, factory weights and levels of the six dimensions are tick-stock-panel defaults, not our conclusion; changes made with Adjust basis apply to this tile only. Indices and the distribution come from Tencent and Eastmoney public web endpoints, not an official API."
 
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
@@ -9358,6 +9392,7 @@ msgstr ""
 msgid "引的是整张表（{0} 行）"
 msgstr ""
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "弱势"
 msgstr "Very weak"
@@ -9375,6 +9410,7 @@ msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "Which corner of the window notices appear in: bottom right, bottom left, top right, top left"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "强势"
 msgstr "Strong"
@@ -9561,6 +9597,10 @@ msgstr "Fast risers and fallers"
 msgid "怎么在 OKX 建 API"
 msgstr "How to create an API key on OKX"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "总分按自定义权重算"
+msgstr "Total uses custom weights"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
@@ -9584,6 +9624,10 @@ msgstr "Fear & greed"
 #: src/analysis/ashare-tools.ts
 msgid "恐贪指数"
 msgstr "Fear and greed index"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "恢复 TSP 出厂口径"
+msgstr "Restore TSP factory basis"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9613,6 +9657,10 @@ msgstr "Reset layout…"
 msgid "悉尼"
 msgstr "Sydney"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "悬停或用方向键看一维"
+msgstr "Hover or use the arrow keys to read a dimension"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。"
@@ -9634,6 +9682,10 @@ msgstr ""
 #: src/connections/alice-sim.ts
 msgid "情绪与接力"
 msgstr ""
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "情绪六维"
+msgstr "Six sentiment dimensions"
 
 #: src/connections/dataset-names.ts
 msgid "情绪分"
@@ -9674,6 +9726,10 @@ msgstr "Sentiment history: one bar per trading day; days without an archive have
 #: src/analysis/board.ts
 msgid "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
 msgstr "Sentiment trend on top; today's sentiment, advance-decline structure and yesterday's limit-ups today below"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "情绪雷达"
+msgstr "Sentiment radar"
 
 #: src/shell/workspace-tour.ts
 msgid "想再看一遍：菜单 › 帮助 › 工作区教程。"
@@ -9981,6 +10037,7 @@ msgctxt "tooltip"
 msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
 msgstr "Send this text to your Agent. It must be able to run scripts in a browser, such as Claude Code, Codex or Cursor."
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "投机"
 msgstr "Speculation"
@@ -9989,6 +10046,7 @@ msgstr "Speculation"
 msgid "投机分"
 msgstr ""
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "抗跌"
 msgstr "Resilience"
@@ -10069,6 +10127,7 @@ msgstr "Short"
 msgid "指定"
 msgstr "Custom"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/agent-trust.ts
@@ -10554,6 +10613,10 @@ msgstr "Collapse"
 #: src/shell/AgentRow.tsx
 msgid "收起 {0} 的权限"
 msgstr "Collapse {0}'s permissions"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "收起口径"
+msgstr "Hide basis"
 
 #: src/panels/CatalogItems.tsx
 msgid "收起未实装（{count}）"
@@ -11689,6 +11752,10 @@ msgstr "Institution"
 msgid "机构净买"
 msgstr "Institution net"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "权重为 0 的维度不算进总分；档位线填乱了按大小重排（同 TSP）。"
+msgstr "Dimensions with weight 0 are left out of the total; level lines entered out of order are re-sorted by size (as in TSP)."
+
 #: src/shell/PackDetail.tsx
 msgid "权限"
 msgstr "Permissions"
@@ -11923,6 +11990,10 @@ msgstr ""
 #: src/shell/McpTokens.tsx
 msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
 msgstr ""
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "档位线（总分 ≥）"
+msgstr "Level lines (total ≥)"
 
 #: src/shell/ConnectionForm.tsx
 msgid "桥启动时打印的授权 Token"
@@ -12523,6 +12594,10 @@ msgstr "That did not work"
 #: src/shell/PacksSettingsPage.tsx
 msgid "没卸载成：连不上本机服务"
 msgstr "Not uninstalled: cannot reach the local service"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "没叠昨日：往日只存了涨停四池（投机一维），另外五维要当天的全市场快照，没有存档。"
+msgstr "No overlay for yesterday: past days only keep the four limit-up pools (the Speculation dimension); the other five need that day's full-market snapshot, which is not archived."
 
 #: src/shell/AgentInvite.tsx
 msgid "没复制上，点一下上面的文字全选后手动复制"
@@ -14559,6 +14634,10 @@ msgstr "Add a note to trade {id}"
 msgid "统计天数"
 msgstr ""
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "维度权重"
+msgstr "Dimension weights"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
 msgstr "Green up, red down"
@@ -14620,6 +14699,16 @@ msgstr "No {name} connection"
 #: src/connections/connection-state.ts
 msgid "缺 token：打开设置，填好 token 再保存。"
 msgstr "Token missing: open Settings, enter the token and save."
+
+#. placeholder {0}: missing.join('、')
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "缺{0}，不给总分（不拿 50 充数）"
+msgstr "Missing {0}, so no total (50 is not used as a stand-in)"
+
+#. placeholder {0}: missing.length
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "缺{0}维"
+msgstr "{0} missing"
 
 #: src/analysis/history-tools.ts
 msgid "缺什么"
@@ -14890,6 +14979,10 @@ msgstr "Custom API…"
 #: src/shell/NetworkSettingsPage.tsx
 msgid "自定义代理 {via}"
 msgstr "Custom proxy {via}"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "自定义口径"
+msgstr "Custom basis"
 
 #: src/panels/panel-menu.tsx
 msgid "自定义工具条…"
@@ -15276,6 +15369,7 @@ msgstr "Choose demo or live"
 msgid "service.alpaca.badEnv"
 msgstr ""
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "规则评分 · 未历史校准"
 msgstr "Rule-based score · not calibrated on history"
@@ -15654,6 +15748,10 @@ msgstr "Read app state"
 msgid "读过外部内容：{names}"
 msgstr "Read external content: {names}"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "调口径"
+msgstr "Adjust basis"
+
 #: src/workspace/WorkspaceCanvas.tsx
 msgid "调整上下分割线"
 msgstr "Resize top/bottom divider"
@@ -15859,6 +15957,7 @@ msgstr "Asset class"
 msgid "资讯与稿件"
 msgstr "News and briefs"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "资金"
 msgstr "Money"
@@ -15882,6 +15981,7 @@ msgstr "Fund Flow"
 msgid "panel.analysis-tool.cn-fund-flow.title"
 msgstr "Fund Flow"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "赚钱"
 msgstr "Profit"
@@ -17620,6 +17720,7 @@ msgstr "Call-auction detail board: auction price, change, turnover and turnover 
 msgid "service.alpaca.note"
 msgstr ""
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "震荡"
 msgstr "Range-bound"

@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 情绪雷达（#2670）：中心总分按格子里存的口径从六个维度分重算；改过口径标「自定义口径」；缺数不给总分。
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vite-plus/test'
+import { i18n } from '../../i18n/i18n'
+import { EmotionRadarView } from './EmotionRadarView'
+
+const render = (node: ReactNode) => renderToStaticMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
+const values = { index: 20, profit: 40, money: 60, speculation: 90, resilience: 30, mainline: 50 }
+const score = (html: string) => /data-slot="emotion-score">([^<]*)</.exec(html)?.[1]
+const level = (html: string) => /data-slot="emotion-level">([^<]*)</.exec(html)?.[1]
+
+describe('EmotionRadarView', () => {
+  it('出厂口径：等权平均 48，落在震荡（45 到 55）', () => {
+    const html = render(<EmotionRadarView values={values} tuning="" onTuning={() => {}} />)
+    expect(score(html)).toBe('48')
+    expect(level(html)).toBe('震荡')
+    expect(html).toContain('TSP 出厂口径')
+    expect(html).not.toContain('data-slot="emotion-custom"')
+    expect(html).toContain('aria-expanded="false"')
+    expect(html.match(/class="k-radar-label-value"[^>]*>([^<]*)</g)).toHaveLength(6)
+  })
+
+  it('自定义权重：只看投机时总分是 90、档位强势，标「自定义口径」并写明按自定义权重算', () => {
+    const tuning = JSON.stringify({ weights: { index: 0, profit: 0, money: 0, resilience: 0, mainline: 0 } })
+    const html = render(<EmotionRadarView values={values} tuning={tuning} onTuning={() => {}} />)
+    expect(score(html)).toBe('90')
+    expect(level(html)).toBe('强势')
+    expect(html).toContain('data-slot="emotion-custom"')
+    expect(html).toContain('总分按自定义权重算')
+  })
+
+  it('自定义档位线：同样 48 分，偏强线降到 40 就是「偏强」', () => {
+    const tuning = JSON.stringify({ thresholds: { warm: 40, neutral: 35 } })
+    expect(level(render(<EmotionRadarView values={values} tuning={tuning} />))).toBe('偏强')
+  })
+
+  it('有维度缺数不给总分，写缺哪一维；没绑参数不出「调口径」', () => {
+    const html = render(<EmotionRadarView values={{ ...values, money: null }} tuning="" />)
+    expect(score(html)).toBe('—')
+    expect(level(html)).toBe('缺1维')
+    expect(html).toContain('缺资金')
+    expect(html).not.toContain('aria-expanded')
+  })
+})
