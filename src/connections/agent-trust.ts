@@ -70,6 +70,8 @@ export const DATASET_TRUST = {
   'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  // 主线排行（#2688）：本机服务存的涨停原因与涨停池算出来的。
+  'cn.mainline': { trust: 'platform', name: msg`主线排行` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>
