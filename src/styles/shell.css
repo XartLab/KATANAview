@@ -2137,8 +2137,8 @@ html.is-pane-dragging * {
 }
 .kc-tlib-search .k-in {
   width: 100%;
-  padding-right: 28px;
-  padding-left: 28px;
+  padding-right: 32px;
+  padding-left: 32px;
 }
 /* 浏览器自带的清除叉（白色粗叉）不跟主题：藏起来，换成我们自己的清除钮。 */
 .kc-tlib-search .k-in::-webkit-search-cancel-button {
@@ -2227,7 +2227,7 @@ html.is-pane-dragging * {
 /* 精选一排：窄卡，1080 宽里正好 6 张一排（每张约 165）。 */
 .kc-tlib-grid.is-featured {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 @media (max-width: 720px) {
   .kc-tlib-grid.is-featured {
@@ -2248,7 +2248,7 @@ html.is-pane-dragging * {
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 64px 16px;
+  padding: 32px 16px;
   color: var(--k-content-secondary-foreground);
   font: var(--text-body) var(--font-sans);
   text-align: center;
@@ -2337,7 +2337,7 @@ html.is-pane-dragging * {
 .kc-tlib-row-main {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   height: 32px;
   padding: 0;
@@ -2372,14 +2372,14 @@ html.is-pane-dragging * {
 }
 .kc-tlib-keys {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   color: var(--k-content-tertiary-foreground);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-tlib-keys > span {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 /* 窄屏不列快捷键提示（触屏用不上，挤在底栏里会把字竖着折开）。 */
 @media (max-width: 720px) {
