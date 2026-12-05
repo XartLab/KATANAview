@@ -189,7 +189,8 @@ export function NavBenchmark({ ctx, source, last }: { ctx: PanelContext; source:
                     kind: 'point',
                     key: 'provisional',
                     value: curve.provisional.nav,
-                    label: t`未定版 ${curve.provisional.text}`,
+                    // 估算点常跟最后一个定版点挨着，右端的数会跟末点的数叠在一起（KatanaUI 的阈值标签不避让末点标签）：只写「未定版」，数写在图下
+                    label: t`未定版`,
                     tone: 'warn',
                   },
                 ]

@@ -810,10 +810,9 @@ msgstr "期望：每笔平仓的平均净盈亏（费后）"
 msgid "未回放"
 msgstr "未回放"
 
-#. placeholder {0}: curve.provisional.text
 #: src/panels/replay-trading/NavBenchmark.tsx
-msgid "未定版 {0}"
-msgstr "未定版 {0}"
+msgid "未定版"
+msgstr "未定版"
 
 #. placeholder {0}: provisional.text
 #: src/panels/replay-trading/NavNotes.tsx

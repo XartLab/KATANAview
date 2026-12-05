@@ -810,10 +810,9 @@ msgstr "Expectancy: average net P&L per closed trade (after fees)"
 msgid "未回放"
 msgstr "Not replaying"
 
-#. placeholder {0}: curve.provisional.text
 #: src/panels/replay-trading/NavBenchmark.tsx
-msgid "未定版 {0}"
-msgstr "Unsettled {0}"
+msgid "未定版"
+msgstr "Unsettled"
 
 #. placeholder {0}: provisional.text
 #: src/panels/replay-trading/NavNotes.tsx
