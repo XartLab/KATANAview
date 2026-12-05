@@ -1,0 +1,214 @@
+{
+  "note": "Hand-written golden sample for cn-calendar.ts (#2711). 2026-09-25..27 and 10-01..07 are closed in the cn calendar; 09-26 is a Saturday.",
+  "asOf": "2026-09-24",
+  "watched": ["605990.XSHG"],
+  "rows": [
+    {
+      "kind": "unlock",
+      "eventDate": "2026-09-28",
+      "noticeDate": null,
+      "symbol": "600001.XSHG",
+      "name": "Big unlock",
+      "detail": "IPO lock-up",
+      "shares": 3000000,
+      "amount": 45000000,
+      "floatShares": 10000000,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "unlock",
+      "eventDate": "2026-09-24",
+      "noticeDate": null,
+      "symbol": "605990.XSHG",
+      "name": "Watched",
+      "detail": "Placement",
+      "shares": 1000000,
+      "amount": 12000000,
+      "floatShares": 20000000,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "dividendRecord",
+      "eventDate": "2026-09-28",
+      "noticeDate": "2026-09-21",
+      "symbol": "004998.XSHE",
+      "name": "Payer",
+      "detail": "10 for 1.5",
+      "shares": null,
+      "amount": null,
+      "floatShares": null,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "exDividend",
+      "eventDate": "2026-09-29",
+      "noticeDate": "2026-09-21",
+      "symbol": "004998.XSHE",
+      "name": "Payer",
+      "detail": "10 for 1.5",
+      "shares": null,
+      "amount": null,
+      "floatShares": null,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "meeting",
+      "eventDate": "2026-09-26",
+      "noticeDate": "2026-09-10",
+      "symbol": "605990.XSHG",
+      "name": "Watched",
+      "detail": "EGM",
+      "shares": null,
+      "amount": null,
+      "floatShares": null,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "earnings",
+      "eventDate": "2026-09-30",
+      "noticeDate": "2026-09-25",
+      "symbol": "689990.XSHG",
+      "name": "Reporter",
+      "detail": "Q3",
+      "shares": null,
+      "amount": null,
+      "floatShares": null,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "ipoSubscribe",
+      "eventDate": "2026-09-28",
+      "noticeDate": null,
+      "symbol": "301001.XSHE",
+      "name": "Newco",
+      "detail": "301001 @ 18.5",
+      "shares": 25000000,
+      "amount": 462500000,
+      "floatShares": null,
+      "floatRatio": null,
+      "price": 18.5
+    },
+    {
+      "kind": "suspend",
+      "eventDate": "2026-09-24",
+      "noticeDate": null,
+      "symbol": "004997.XSHE",
+      "name": "Halted",
+      "detail": "Major event",
+      "shares": null,
+      "amount": null,
+      "floatShares": null,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "resume",
+      "eventDate": "2026-10-08",
+      "noticeDate": null,
+      "symbol": "004997.XSHE",
+      "name": "Halted",
+      "detail": "Major event",
+      "shares": null,
+      "amount": null,
+      "floatShares": null,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "unlock",
+      "eventDate": "2026/09/28",
+      "noticeDate": null,
+      "symbol": "600002.XSHG",
+      "name": "Bad date",
+      "detail": null,
+      "shares": 1,
+      "amount": 1,
+      "floatShares": 1,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "dividendRecord",
+      "eventDate": "2026-09-28",
+      "noticeDate": "2026-09-21",
+      "symbol": "004998.XSHE",
+      "name": "Payer again",
+      "detail": "duplicate",
+      "shares": null,
+      "amount": null,
+      "floatShares": null,
+      "floatRatio": null,
+      "price": null
+    },
+    {
+      "kind": "meeting",
+      "eventDate": "2026-09-29",
+      "noticeDate": "2026-09-30",
+      "symbol": "309790.XSHE",
+      "name": "Notice after event",
+      "detail": "AGM",
+      "shares": null,
+      "amount": null,
+      "floatShares": null,
+      "floatRatio": null,
+      "price": null
+    }
+  ],
+  "live": {
+    "count": 10,
+    "groups": [
+      { "day": "2026-09-24", "ids": ["unlock:605990.XSHG:2026-09-24", "suspend:004997.XSHE:2026-09-24"] },
+      {
+        "day": "2026-09-28",
+        "ids": [
+          "meeting:605990.XSHG:2026-09-26",
+          "unlock:600001.XSHG:2026-09-28",
+          "ipoSubscribe:301001.XSHE:2026-09-28",
+          "dividendRecord:004998.XSHE:2026-09-28"
+        ]
+      },
+      { "day": "2026-09-29", "ids": ["exDividend:004998.XSHE:2026-09-29", "meeting:309790.XSHE:2026-09-29"] },
+      { "day": "2026-09-30", "ids": ["earnings:689990.XSHG:2026-09-30"] },
+      { "day": "2026-10-08", "ids": ["resume:004997.XSHE:2026-10-08"] }
+    ],
+    "priorities": {
+      "unlock:605990.XSHG:2026-09-24": "watched",
+      "meeting:605990.XSHG:2026-09-26": "watched",
+      "unlock:600001.XSHG:2026-09-28": "large"
+    },
+    "ratios": { "unlock:600001.XSHG:2026-09-28": 30, "unlock:605990.XSHG:2026-09-24": 5 }
+  },
+  "replay": {
+    "visible": [
+      "unlock:605990.XSHG:2026-09-24",
+      "dividendRecord:004998.XSHE:2026-09-28",
+      "exDividend:004998.XSHE:2026-09-29",
+      "meeting:605990.XSHG:2026-09-26",
+      "suspend:004997.XSHE:2026-09-24"
+    ],
+    "groups": [
+      { "day": "2026-09-24", "ids": ["unlock:605990.XSHG:2026-09-24", "suspend:004997.XSHE:2026-09-24"] },
+      { "day": "2026-09-28", "ids": ["meeting:605990.XSHG:2026-09-26", "dividendRecord:004998.XSHE:2026-09-28"] },
+      { "day": "2026-09-29", "ids": ["exDividend:004998.XSHE:2026-09-29"] }
+    ],
+    "counts": {
+      "unlock": 1,
+      "ipoSubscribe": 0,
+      "ipoListing": 0,
+      "earnings": 0,
+      "dividend": 2,
+      "meeting": 1,
+      "suspension": 1
+    },
+    "watched": ["unlock:605990.XSHG:2026-09-24", "meeting:605990.XSHG:2026-09-26"]
+  },
+  "nextDay": "2026-09-28",
+  "week": ["2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25"],
+  "weeks": { "from": "2026-09-24", "to": "2026-10-08", "mondays": ["2026-09-21", "2026-09-28", "2026-10-05"] }
+}
