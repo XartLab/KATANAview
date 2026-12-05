@@ -14,9 +14,9 @@ import type { LayoutSpec, PanelSpec } from './workspace-spec'
 // 比复盘吧多的：搜索覆盖模板里的工具名（不只标题）；缩略图按模板真实的分格画；不编热度（它的「热门推荐」我们叫「精选」，取推荐序，不显示人数）。
 
 /** 库里一份模板的缩略图格子：单位正方形里的比例（同 split-tree 的 CellRect），label 是格子里放的面板或工具的短名。 */
-export type ThumbCell = CellRect & { label: string }
+type ThumbCell = CellRect & { label: string }
 
-export type LibraryGroup = TemplateGroup | 'mine'
+type LibraryGroup = TemplateGroup | 'mine'
 
 export type LibraryEntry = {
   id: string
@@ -128,6 +128,7 @@ export function libraryEntries(market: MarketScope, mine: readonly MyWorkspaceTe
     const panes = new Map(workspace.layout.panes.map((pane) => [pane.id, pane]))
     const ids = splitLeaves(workspace.layout.tree)
     const rects = splitCells(workspace.layout.tree)
+    const tools = unique(workspace.layout.panes.flatMap((pane) => pane.widgets.flatMap(widgetTools)))
     const cells = rects.flatMap((rect, index): ThumbCell[] => {
       const widgets = panes.get(ids[index])?.widgets ?? []
       const board = widgets.length === 1 ? widgetBoard(widgets[0]) : null
@@ -137,13 +138,13 @@ export function libraryEntries(market: MarketScope, mine: readonly MyWorkspaceTe
       {
         id: template.id,
         name: template.name,
-        description: t`${ids.length} 格，存自工作区`,
+        description: t`${ids.length} 格：${tools.slice(0, 4).join('、')}${tools.length > 4 ? '…' : ''}`,
         group: 'mine',
         groupName: groupShortName('mine'),
         groupTitle: groupShortName('mine'),
         market: workspace.market === 'all' ? null : workspace.market,
         cells,
-        tools: unique(workspace.layout.panes.flatMap((pane) => pane.widgets.flatMap(widgetTools))),
+        tools,
         mine: true,
       },
     ]
@@ -235,16 +236,16 @@ export function queryLibrary(
     case 'recommend':
       return flip(kept)
     case 'name':
-      return flip(kept.toSorted((a, b) => collator.compare(a.name, b.name)))
+      return flip([...kept].sort((a, b) => collator.compare(a.name, b.name)))
     case 'tools':
       // 默认工具多的在前；同数照推荐序（toSorted 是稳定排序）。
-      return flip(kept.toSorted((a, b) => b.tools.length - a.tools.length))
+      return flip([...kept].sort((a, b) => b.tools.length - a.tools.length))
     case 'random':
       return shuffled(kept, query.seed)
     case 'recent': {
       const used = kept.filter((entry) => memory.recents[entry.id] !== undefined)
       const unused = kept.filter((entry) => memory.recents[entry.id] === undefined)
-      return [...flip(used.toSorted((a, b) => memory.recents[b.id] - memory.recents[a.id])), ...unused]
+      return [...flip([...used].sort((a, b) => memory.recents[b.id] - memory.recents[a.id])), ...unused]
     }
   }
 }
@@ -274,7 +275,7 @@ export function decodeTemplateRecents(value: unknown): Record<string, number> {
     (entry): entry is [string, number] =>
       isTemplateId(entry[0]) && typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] > 0,
   )
-  return Object.fromEntries(kept.toSorted((a, b) => b[1] - a[1]).slice(0, MAX_TEMPLATE_MEMORY))
+  return Object.fromEntries([...kept].sort((a, b) => b[1] - a[1]).slice(0, MAX_TEMPLATE_MEMORY))
 }
 
 /** 收藏 / 取消收藏一份模板（新收藏的排最前）。 */
@@ -297,4 +298,16 @@ export function forgetTemplate(
 ): { favorites: string[]; recents: Record<string, number> } {
   const { [id]: _dropped, ...recents } = memory.recents
   return { favorites: memory.favorites.filter((item) => item !== id), recents }
+}
+
+/**
+ * 搜索词落在模板里哪些工具上（名字与说明没命中的词才算）：卡片上写「含 …」，让人看出为什么搜到它。
+ * 名字与说明已经把每个词都命中了就是空的。
+ */
+export function matchedTools(entry: LibraryEntry, text: string): string[] {
+  const terms = text.toLowerCase().split(/\s+/).filter(Boolean)
+  const own = `${entry.name}\n${entry.description}`.toLowerCase()
+  const rest = terms.filter((term) => !own.includes(term))
+  if (rest.length === 0) return []
+  return entry.tools.filter((tool) => rest.some((term) => tool.toLowerCase().includes(term)))
 }

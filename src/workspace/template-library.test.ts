@@ -8,6 +8,7 @@ import {
   forgetTemplate,
   libraryEntries,
   matchesText,
+  matchedTools,
   MAX_TEMPLATE_MEMORY,
   queryLibrary,
   recordTemplateUse,
@@ -93,7 +94,7 @@ describe('模板库（#2723）', () => {
 
     const byName = queryLibrary(cn, query({ sort: 'name' }), NONE).map((entry) => entry.name)
     const collator = new Intl.Collator('zh-Hans-CN-u-co-pinyin', { numeric: true, sensitivity: 'base' })
-    expect(byName).toEqual(byName.toSorted((a, b) => collator.compare(a, b)))
+    expect(byName).toEqual([...byName].sort((a, b) => collator.compare(a, b)))
     expect(byName).not.toEqual(cn.map((entry) => entry.name))
 
     const recents = { 'crypto-kline': 300, monitor: 100, 'cn-watch': 200 }
@@ -107,13 +108,13 @@ describe('模板库（#2723）', () => {
     const first = ids(queryLibrary(cn, query({ sort: 'random', seed: 7 }), NONE))
     expect(ids(queryLibrary(cn, query({ sort: 'random', seed: 7 }), NONE))).toEqual(first)
     expect(ids(queryLibrary(cn, query({ sort: 'random', seed: 8 }), NONE))).not.toEqual(first)
-    expect(first.toSorted()).toEqual(ids(cn).toSorted())
+    expect([...first].sort()).toEqual([...ids(cn)].sort())
     expect(first).not.toEqual(ids(cn))
   })
 
   it('工具数排序：多的在前', () => {
     const counts = queryLibrary(cn, query({ sort: 'tools' }), NONE).map((entry) => entry.tools.length)
-    expect(counts).toEqual(counts.toSorted((a, b) => b - a))
+    expect(counts).toEqual([...counts].sort((a, b) => b - a))
   })
 
   it('精选取推荐序前几个，去掉已收藏的，不编热度', () => {
@@ -150,5 +151,14 @@ describe('收藏与最近用过的存档', () => {
       favorites: ['a'],
       recents: { a: 1 },
     })
+  })
+})
+
+describe('命中提示', () => {
+  it('名字与说明没命中的词，列出它落在哪些工具上', () => {
+    const hit = queryLibrary(cn, query({ text: '龙虎榜' }), NONE).find((entry) => !entry.name.includes('龙虎榜'))!
+    expect(matchedTools(hit, '龙虎榜').every((tool) => tool.includes('龙虎榜'))).toBe(true)
+    expect(matchedTools(hit, '龙虎榜').length).toBeGreaterThan(0)
+    expect(matchedTools(hit, hit.name)).toEqual([])
   })
 })

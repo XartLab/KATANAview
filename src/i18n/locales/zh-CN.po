@@ -204,11 +204,27 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
 
+#. placeholder {0}: shown.length
+#. placeholder {1}: entries.length
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "{0} / {1} 份"
+msgstr "{0} / {1} 份"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} 不再提供工具 {1}"
+
+#. placeholder {0}: entry.tools.length
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "{0} 个工具"
+msgstr "{0} 个工具"
+
+#. placeholder {0}: entries.length
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "{0} 份"
+msgstr "{0} 份"
 
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -246,6 +262,13 @@ msgstr "{0} 是内置数据源的 id，不能用"
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} 未连接"
+
+#. placeholder {0}: ids.length
+#. placeholder {1}: tools.slice(0, 4).join('、')
+#. placeholder {2}: tools.length > 4 ? '…' : ''
+#: src/workspace/template-library.ts
+msgid "{0} 格：{1}{2}"
+msgstr "{0} 格：{1}{2}"
 
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
@@ -4383,6 +4406,10 @@ msgstr "不过期"
 msgid "不适用"
 msgstr "不适用"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "不限市场"
+msgstr "不限市场"
+
 #: src/workspace/templates.ts
 msgid "专业（盘口在右）"
 msgstr "专业（盘口在右）"
@@ -4650,6 +4677,11 @@ msgstr "交易所"
 #. js-lingui-explicit-id
 #: packages/market/src/query.ts
 msgid "market.query.legend.venue"
+msgstr "交易所"
+
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "交易所"
 msgstr "交易所"
 
 #. placeholder {0}: cityOf(exchange)
@@ -5480,6 +5512,7 @@ msgstr "全选"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/shell/AgentRow.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "全部"
 msgstr "全部"
@@ -5543,6 +5576,10 @@ msgstr "全部是重复的，没有新增"
 msgid "全部未连接"
 msgstr "全部未连接"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "全部模板"
+msgstr "全部模板"
+
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
 msgstr "全部清除"
@@ -5591,6 +5628,11 @@ msgstr "公式 — 用 ÷ − + × 组合品种"
 #: src/shell/ShellDialogs.tsx
 msgid "公式品种"
 msgstr "公式品种"
+
+#. placeholder {0}: entries.length
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "共 {0} 份"
+msgstr "共 {0} 份"
 
 #: src/analysis/adapters/RatingDial.tsx
 msgid "共 {n} 项"
@@ -5644,6 +5686,7 @@ msgstr "关联证券"
 #: src/shell/AboutDialog.tsx
 #: src/shell/App.tsx
 #: src/shell/SymbolSearch.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 #: src/workspace/PaneFrame.tsx
 msgid "关闭"
@@ -5891,6 +5934,10 @@ msgctxt "headline"
 msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "最近用过"
+msgstr "最近用过"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -6027,6 +6074,7 @@ msgid "分红"
 msgstr "分红"
 
 #: src/analysis/adapters/MarketHeat.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "分组"
 msgstr "分组"
 
@@ -6184,6 +6232,10 @@ msgstr "切换走势"
 msgid "切过去"
 msgstr "切过去"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "列表"
+msgstr "列表"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "刚才"
 msgstr "刚才"
@@ -6288,8 +6340,10 @@ msgctxt "tooltip"
 msgid "删除模板"
 msgstr "删除模板"
 
+#. placeholder {0}: entry.name
 #. placeholder {0}: template.name
 #: src/shell/AddMenu.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "删除模板：{0}"
 msgstr "删除模板：{0}"
 
@@ -6632,6 +6686,10 @@ msgstr "占位符和源文对不上：{0}"
 msgid "占比"
 msgstr "占比"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "卡片"
+msgstr "卡片"
+
 #: src/shell/PackDetail.tsx
 msgid "卸载"
 msgstr "卸载"
@@ -6856,8 +6914,10 @@ msgctxt "tooltip"
 msgid "取消收藏"
 msgstr "取消收藏"
 
+#. placeholder {0}: entry.name
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "取消收藏：{0}"
 msgstr "取消收藏：{0}"
 
@@ -7221,6 +7281,7 @@ msgstr "名义价值（USDT）"
 
 #: src/shell/CustomVenues.tsx
 #: src/shell/MyStuff.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "名字"
 msgstr "名字"
 
@@ -7268,6 +7329,7 @@ msgstr "名次升降"
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/shell/BuiltinCredentials.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "名称"
 msgstr "名称"
@@ -7342,6 +7404,11 @@ msgstr "向左滚动 10 根"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.readout.back10.name"
 msgstr "向左翻一屏（读数模式里是向左 10 根）"
+
+#. placeholder {0}: tools.join('、')
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "含 {0}"
+msgstr "含 {0}"
 
 #: src/shell/ConnectionForm.tsx
 msgid "启动时自动连接"
@@ -8605,6 +8672,11 @@ msgstr "工作区范围"
 msgid "panel.group.tools.title"
 msgstr "工具"
 
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "工具"
+msgstr "工具"
+
 #: src/analysis/tools.ts
 msgid "工具不存在"
 msgstr "工具不存在"
@@ -8616,6 +8688,10 @@ msgstr "工具不存在：{tool}；在工具条上换一份"
 #: src/analysis/tools.ts
 msgid "工具定义不合规"
 msgstr "工具定义不合规"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "工具数"
+msgstr "工具数"
 
 #: src/shell/layout-preset-names.ts
 msgid "左 1 右 2"
@@ -8947,6 +9023,10 @@ msgstr "已提交，等人确认后才会生效"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.undone"
 msgstr "已撤销"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "已收藏"
+msgstr "已收藏"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
@@ -9957,6 +10037,7 @@ msgid "我的工具"
 msgstr "我的工具"
 
 #: src/shell/AddMenu.tsx
+#: src/workspace/template-library.ts
 msgid "我的模板"
 msgstr "我的模板"
 
@@ -10324,6 +10405,10 @@ msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 msgid "按事件"
 msgstr "按事件"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "按产品分组挑的，不是热度"
+msgstr "按产品分组挑的，不是热度"
+
 #: src/analysis/history-tools.ts
 msgid "按什么找"
 msgstr "按什么找"
@@ -10354,6 +10439,10 @@ msgstr "按名称搜索"
 #: src/connections/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "按标签筛选"
+msgstr "按标签筛选"
 
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -10393,6 +10482,10 @@ msgstr "挤不下的线没标名字，悬停线或看十字线读数"
 #: src/connections/dataset-names.ts
 msgid "振幅"
 msgstr "振幅"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "换一批"
+msgstr "换一批"
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者关掉「只看收藏」看全部。"
@@ -10446,6 +10539,7 @@ msgstr "排名"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "排序"
 msgstr "排序"
 
@@ -10472,6 +10566,10 @@ msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 #: src/connections/alice-sim.ts
 msgid "接着查。"
 msgstr "接着查。"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "推荐"
+msgstr "推荐"
 
 #: src/connections/agent-permissions.ts
 msgid "提交订单"
@@ -10565,13 +10663,25 @@ msgstr "提问场景只有这一轮，开新对话再试别的。"
 msgid "搜 id、源文、译文"
 msgstr "搜 id、源文、译文"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "搜模板名、说明或里面的工具，如「龙虎榜」"
+msgstr "搜模板名、说明或里面的工具，如「龙虎榜」"
+
 #: src/shell/QuickSearch.tsx
 msgid "搜画图工具、指标、命令、设置…"
 msgstr "搜画图工具、指标、命令、设置…"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "搜索"
+msgstr "搜索"
+
 #: src/shell/SymbolSearch.tsx
 msgid "搜索，或输入比值，如 SPY/GLD"
 msgstr "搜索，或输入比值，如 SPY/GLD"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "搜索、筛选、收藏模板，选一份照它新建工作区"
+msgstr "搜索、筛选、收藏模板，选一份照它新建工作区"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
@@ -10609,6 +10719,10 @@ msgstr "搜索时区"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "搜索条目"
 msgstr "搜索条目"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "搜索模板"
+msgstr "搜索模板"
 
 #: src/shell/QuickSearch.tsx
 msgid "搜索结果"
@@ -10735,13 +10849,19 @@ msgstr "收盘后由 Agent 用当天的数据写：一句话总结、情绪与�
 msgid "execution.risk.tightenApplied"
 msgstr "收紧的限额已生效"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "收藏"
+msgstr "收藏"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
 msgid "收藏"
 msgstr "收藏"
 
+#. placeholder {0}: entry.name
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "收藏：{0}"
 msgstr "收藏：{0}"
 
@@ -11112,6 +11232,7 @@ msgid "新工具的编号不合法"
 msgstr "新工具的编号不合法"
 
 #: src/shell/AddMenu.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "新建"
 msgstr "新建"
 
@@ -11206,6 +11327,10 @@ msgstr "新面板"
 #: src/ledger/csv.ts
 msgid "方向"
 msgstr "方向"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "方向键"
+msgstr "方向键"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -12441,6 +12566,7 @@ msgid "service.sim.noAccount"
 msgstr "模拟行情没有账户"
 
 #: src/panels/panel-menu.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "模板"
 msgstr "模板"
 
@@ -12455,6 +12581,10 @@ msgstr "模板 {op} {name}"
 #: src/shell/SaveTemplateDialog.tsx
 msgid "模板名字"
 msgstr "模板名字"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "模板库"
+msgstr "模板库"
 
 #: src/workspace/templates.ts
 msgid "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
@@ -12889,6 +13019,11 @@ msgstr "没有分时"
 #: src/shell/ConnectionList.tsx
 msgid "没有删掉"
 msgstr "没有删掉"
+
+#. placeholder {0}: text.trim()
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "没有匹配「{0}」的模板"
+msgstr "没有匹配「{0}」的模板"
 
 #: src/shell/SymbolSearch.tsx
 msgid "没有匹配的交易所"
@@ -13494,6 +13629,10 @@ msgstr "测试没通过：{0}"
 msgid "测试没通过：{reason}"
 msgstr "测试没通过：{reason}"
 
+#: src/shell/AddMenu.tsx
+msgid "浏览全部模板…"
+msgstr "浏览全部模板…"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
@@ -13786,6 +13925,7 @@ msgstr "清空挂单增减"
 
 #: src/shell/QuickSearch.tsx
 #: src/shell/SymbolSearch.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "清空搜索"
 msgstr "清空搜索"
 
@@ -13801,6 +13941,10 @@ msgstr "清除"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "清除：{0}"
 msgstr "清除：{0}"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "清除筛选"
+msgstr "清除筛选"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -14208,6 +14352,11 @@ msgstr "盖在当前主题上的一套颜色，来自已装的扩展；选「无
 msgid "盘中"
 msgstr "盘中"
 
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "盘中"
+msgstr "盘中"
+
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
@@ -14229,6 +14378,11 @@ msgstr "盘中资金动向"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
+msgid "盘前"
+msgstr "盘前"
+
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
 msgid "盘前"
 msgstr "盘前"
 
@@ -14269,6 +14423,11 @@ msgstr "盘口异动里的火箭发射与快速反弹，新的在上面"
 msgid "盘后"
 msgstr "盘后"
 
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "盘后"
+msgstr "盘后"
+
 #: src/analysis/brief/book.ts
 msgid "目标交易日要在 {writtenOn} 之后"
 msgstr "目标交易日要在 {writtenOn} 之后"
@@ -14301,6 +14460,10 @@ msgstr "看板"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "看板模板"
 msgstr "看板模板"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "看法"
+msgstr "看法"
 
 #: src/analysis/ashare-tools.ts
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -14461,6 +14624,10 @@ msgstr "移到右边"
 #: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "移到左边"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "移动"
+msgstr "移动"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "税收"
@@ -14712,6 +14879,10 @@ msgstr "粘贴数据源的配置：id、name、venue、auth，datasets 下每个
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.pasteDrawing.name"
 msgstr "粘贴绘图"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "精选"
+msgstr "精选"
 
 #: src/analysis/history-tools.ts
 msgid "精选 90/93/95"
@@ -16783,6 +16954,10 @@ msgstr "还没有扩展带配色；在「设置 › 扩展」里装带配色的�
 msgid "还没有收藏的品种"
 msgstr "还没有收藏的品种"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "还没有收藏的模板：点卡片名字右边的星收藏"
+msgstr "还没有收藏的模板：点卡片名字右边的星收藏"
+
 #: src/shell/PaperAccountsPane.tsx
 msgid "还没有模拟盘账户。"
 msgstr "还没有模拟盘账户。"
@@ -17158,6 +17333,10 @@ msgstr "这个面板没有绘图工具"
 #: src/analysis/brief/book.ts
 msgid "这些条件已经处理过了"
 msgstr "这些条件已经处理过了"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "这些标签下没有模板"
+msgstr "这些标签下没有模板"
 
 #: src/analysis/tools.ts
 msgid "这份「我的工具」已经删了；在工具条上换一份"
@@ -17762,6 +17941,11 @@ msgstr "选第 7 个选项"
 msgid "hotkey.request.choose.8.name"
 msgstr "选第 8 个选项"
 
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "选股"
+msgstr "选股"
+
 #: src/analysis/tool-meta.ts
 msgid "选股与回顾"
 msgstr "选股与回顾"
@@ -17795,6 +17979,11 @@ msgstr "通了，延迟 {0} 毫秒"
 #: src/analysis/board.ts
 #: src/analysis/tool-groups.ts
 #: src/shell/settings-pages.ts
+msgid "通用"
+msgstr "通用"
+
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
 msgid "通用"
 msgstr "通用"
 
@@ -18060,6 +18249,10 @@ msgstr "隐藏工具 {id}"
 msgid "随应用发的内置扩展，卸不掉。"
 msgstr "随应用发的内置扩展，卸不掉。"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "随机"
+msgstr "随机"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/agent-trust.ts
@@ -18177,6 +18370,11 @@ msgid "领跌"
 msgstr "领跌"
 
 #: src/analysis/ashare-tools.ts
+msgid "题材"
+msgstr "题材"
+
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
 msgid "题材"
 msgstr "题材"
 

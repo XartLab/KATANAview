@@ -5,6 +5,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -105,6 +106,7 @@ export function AddMenu({
   onPin,
   onCreate,
   onTemplate,
+  onBrowseTemplates,
   market,
   myTemplates,
   onRemoveTemplate,
@@ -122,6 +124,8 @@ export function AddMenu({
   onCreate: () => void
   /** 从模板新建一个工作区（templates.ts）。 */
   onTemplate: (templateId: string) => void
+  /** 打开模板库（#2723）：搜索、筛选、收藏全部模板。 */
+  onBrowseTemplates: () => void
   /** 当前工作区的市场：对口的模板组排在前面（#2279）。 */
   market: MarketScope
   /** 我的模板（个人偏好里存的），排在最前面。 */
@@ -165,6 +169,9 @@ export function AddMenu({
           <DropdownMenuSubContent aria-label={t`从模板新建`}>
             {/* 模板按复盘吧的页面分组（盘前、盘中、盘后……，#1801）：分组用标题行隔开、平铺在这一层里（菜单最多两层，#1832）。
                 最前面是我的模板，其后跟工作区市场对口的组排前（#2279）；每项左边是布局缩略图。 */}
+            {/* 模板库（#2723）：几十份模板按名字翻不好找，这一项打开能搜、能筛、能收藏的库；下面原来的分组清单照留，熟手直接点。 */}
+            <DropdownMenuItem onSelect={onBrowseTemplates}>{t`浏览全部模板…`}</DropdownMenuItem>
+            <DropdownMenuSeparator />
             <MyTemplateItems templates={myTemplates} onPick={onTemplate} onRemove={onRemoveTemplate} />
             {templateGroupsFor(market).map((group) => {
               const templates = WORKSPACE_TEMPLATES.filter((template) => template.group === group.id)
