@@ -60,7 +60,7 @@ export const AVERAGE_CROSS: StudyDef = {
   overlay: true,
   precision: null,
   inputs: [src('hlc3'), { key: 'line', label: 'Show average line', type: 'bool', default: true, legend: false }],
-  compute: (bars, inputs) => {
+  compute: (bars, inputs, env) => {
     // 日 K 及更长的周期一天只有一根，均价就是那一根自己，没有分时可言：不画线也不画箭头。
     const intraday = bars.some(
       (bar, index) => index > 0 && Math.floor(bars[index - 1].time / DAY) === Math.floor(bar.time / DAY),
@@ -71,7 +71,8 @@ export const AVERAGE_CROSS: StudyDef = {
       index: cross.index,
       position: cross.up ? 'below' : 'above',
       shape: cross.up ? 'arrow-up' : 'arrow-down',
-      color: cross.up ? UP : DOWN,
+      // 涨跌色跟图表走（A 股红涨绿跌时上穿是红箭头）。
+      color: cross.up ? (env.colors?.up ?? UP) : (env.colors?.down ?? DOWN),
       id: `cross-${cross.index}`,
       value: bars[cross.index].close,
     }))

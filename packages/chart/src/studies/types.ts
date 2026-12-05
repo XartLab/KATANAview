@@ -333,7 +333,15 @@ export type StudyDef = {
  * 指标算的时候知道的图表环境：最小价位（图表的 footprint.tickSize，没给按价格精度；0 是不知道，按相邻的价位算）；
  * visible 是看得见的第一根、最后一根的序号（只给 range 是 visible 的指标，别的是 null）。
  */
-export type StudyEnv = { tick: number; visible: { from: number; to: number } | null }
+/**
+ * 指标计算时宿主给的环境：tick 最小价位；visible 看得见的序号范围（只给 range: 'visible' 的）；
+ * colors 图表现在的涨跌色（#2719，跟着 A 股红涨绿跌的设置走），表示涨跌的标记用它，没给时用 study-kit 的 UP / DOWN。
+ */
+export type StudyEnv = {
+  tick: number
+  visible: { from: number; to: number } | null
+  colors?: { up: string; down: string }
+}
 
 export const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
 

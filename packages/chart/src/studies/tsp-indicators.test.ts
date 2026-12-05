@@ -110,6 +110,25 @@ describe('分时价穿越均价对金样例', () => {
     })
     expect(computeStudy(studyDef('average-cross')!, bars, { line: false }).plots).toEqual([])
   })
+  it('箭头颜色跟图表的涨跌色走（A 股红涨绿跌）', () => {
+    const output = computeStudy(
+      studyDef('average-cross')!,
+      bars,
+      {},
+      {
+        tick: 0.01,
+        visible: null,
+        colors: { up: '#ff0000', down: '#00ff00' },
+      },
+    )
+    const shapes = output.marks!.shapes!
+    expect(new Set(shapes.filter((shape) => shape.shape === 'arrow-up').map((shape) => shape.color))).toEqual(
+      new Set(['#ff0000']),
+    )
+    expect(new Set(shapes.filter((shape) => shape.shape === 'arrow-down').map((shape) => shape.color))).toEqual(
+      new Set(['#00ff00']),
+    )
+  })
   it('日 K 一天一根，没有分时均价：不画线也不画箭头', () => {
     const daily = computeStudy(studyDef('average-cross')!, toBars(vectors.cases[0].bars), {})
     expect(daily.plots).toEqual([])

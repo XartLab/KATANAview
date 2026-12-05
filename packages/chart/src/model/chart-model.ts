@@ -23,7 +23,7 @@ import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPa
 // 照 lightweight-charts 的窗格：伸缩系数分高度、每格自己的价格轴）、时间轴。只有数据与计算，不碰 DOM、画布与动画。
 
 /** tick：算 output 时用的最小价位，变了就重算。 */
-/** tick、view：算的时候的最小价位与可见范围（按可见范围算的指标才有，别的是空串），变了就重算。 */
+/** tick、view、updown：算的时候的最小价位、可见范围（按可见范围算的指标才有，别的是空串）与涨跌色，变了就重算。 */
 export type StudyState = {
   spec: StudySpec
   def: StudyDef
@@ -31,6 +31,7 @@ export type StudyState = {
   output: StudyOutput | null
   tick: number
   view: string
+  updown: string
 }
 
 /** 指标的输出在副图上有没有东西画：线、带、水平线、水平带、背景、表格（标记、HUD 卡都画在主图上，不算）。 */
@@ -383,6 +384,7 @@ export class ChartModel {
           output: kept && kept.key === key ? kept.output : null,
           tick: kept?.tick ?? 0,
           view: kept?.view ?? '',
+          updown: kept?.updown ?? '',
         },
       ]
     })
@@ -457,18 +459,21 @@ export class ChartModel {
     return this.options.footprint.tickSize ?? 10 ** -this.precision
   }
 
-  /** 指标没算过、最小价位变了，或按可见范围算的指标可见范围变了（平移、缩放），就重算。 */
+  /** 指标没算过、最小价位变了、涨跌色换了（#2719：A 股红涨绿跌），或按可见范围算的指标可见范围变了（平移、缩放），就重算。 */
   ensureStudies() {
     const tick = this.tick()
+    const colors = { up: this.options.colors.up, down: this.options.colors.down }
+    const updown = `${colors.up}|${colors.down}`
     const { from, to } = this.time.visibleRange()
     const range = to >= from ? { from, to: Math.min(to, this.raw.length - 1) } : null
     for (const state of this.studies) {
       const visible = state.def.range === 'visible' ? range : null
       const view = visible ? `${visible.from}:${visible.to}` : ''
-      if (state.output !== null && state.tick === tick && state.view === view) continue
-      state.output = computeStudy(state.def, this.raw, state.spec.inputs, { tick, visible })
+      if (state.output !== null && state.tick === tick && state.view === view && state.updown === updown) continue
+      state.output = computeStudy(state.def, this.raw, state.spec.inputs, { tick, visible, colors })
       state.tick = tick
       state.view = view
+      state.updown = updown
     }
     // 算完占副图的指标跟现在有窗格的对不上了（#1123：关掉了副图输出、又打开）：窗格跟着重建、重排高度。
     // 跟现有的窗格比，不跟算之前比：每来一笔输出都清空重算，算之前一律按占着算，比那个会每笔都重建一遍。
