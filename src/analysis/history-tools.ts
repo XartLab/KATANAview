@@ -195,6 +195,34 @@ export const cnRps = (): AnalysisDefinition => ({
   ],
 })
 
+/**
+ * 近一年牛股（#2724，复盘吧 Z63 / Z102）：每只票在日线存档里涨幅最大的 10 / 20 / 60 日窗口，前 50 只，按起涨月份归档。
+ * 算在服务（市场包 cn-bull-history.ts），画在 BullBoard 件里（bull-model.ts）；交易日绑 /tradeDate：回放到哪天就只用那天以前的日线。
+ */
+export const cnBullHistory = (): AnalysisDefinition => ({
+  title: t`近一年牛股`,
+  dataModel: { params: { window: '20', month: 'all', bse: 'exclude' } },
+  components: [
+    { id: 'root', component: 'Column', children: ['board', 'note'] },
+    {
+      id: 'board',
+      component: 'BullBoard',
+      rows: query('cn.bullHistory', {
+        ...DATE,
+        window: { '@path': '/params/window' },
+        bse: { '@path': '/params/bse' },
+      }),
+      window: { '@path': '/params/window' },
+      month: { '@path': '/params/month' },
+      bse: { '@path': '/params/bse' },
+    },
+    note(
+      'note',
+      t`口径（复盘吧没公开公式，这里自定）：区间涨幅 = 窗口里每天（收盘 ÷ 交易所昨收）的连乘，除权日不算大跌、不含现金分红；窗口里缺一天日线就不算这个窗口，不跳过、不插值。每只票只取涨幅最大的一个窗口，一样大取起点早的。ST 按那一天的简称认，含 ST 日子的窗口不算；新股上市头 5 个交易日不设涨跌幅，含这几天的窗口不算；北交所默认排除。涨停按交易所规则（板块、ST、上市初期）与取整判。见顶日是起涨以来（按昨收连乘调到同一口径）收盘最高的那天，距顶回撤是最近收盘离它多远；中间有一天整天没存档就接不上，写「—」。上涨原因取窗口里各涨停日的涨停原因出现最多的那条，早于涨停原因存档的写「早于存档」。存档只有最近约一年，所以按起涨月份归档；回放到哪天只用那天以前的日线。点一行联动品种，点起止日把同组翻到起涨那天（这张表也跟着回放）。数据来自通达信官网的公开文件与同花顺的公开网页，不是官方 API。`,
+    ),
+  ],
+})
+
 /** 百日新高：当天收盘价不低于前 99 个交易日最高收盘价的票。 */
 export const cnNewHigh = (): AnalysisDefinition => ({
   title: t`百日新高`,

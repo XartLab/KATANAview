@@ -440,6 +440,52 @@ test('ashare-tools-rps', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
+// 近一年牛股（#2724）：数取模拟源（packages/market/src/sim/cn-bull.ts，合成存档经真的纯函数算），期望值用同一份夹具函数算。
+// 断言用户看得见的：默认 20 日前 50 只、按涨幅从高到低；切 10 日名单换掉再切回 20 日；点月份只剩那个月起涨的、汇总写「共 50 只」；
+// 点一行把联动的品种换成那只票。不从夹具来的：行数写死 50（夹具空了这里红）。
+test('ashare-tools-bull-history', async ({ page }) => {
+  await open(page, 'cn-bull-history', {
+    width: 1200,
+    height: 900,
+    group: 'A',
+    peer: { kind: 'chart', symbol: null },
+  })
+  const tile = page.locator('.kc-an-bull')
+  const rows = dataRows(tile)
+  const names = async () => (await rows.locator('.kc-an-symbol-name').allTextContents()).map((text) => text.trim())
+  const twenty = await simRows('cn.bullHistory', { window: '20' })
+  await expect(rows).toHaveCount(50)
+  expect(await names()).toEqual(twenty.map((row) => String(row.name)))
+  // 路径：每行一条线，涨停日有点（模拟源的第一名窗口里天天涨停）。
+  await expect(rows.first().locator('.kc-an-bull-path polyline')).toHaveCount(1)
+  await expect(rows.first().locator('.kc-an-bull-path-limit')).toHaveCount(Number(twenty[0]!.limitUpDays))
+  // 切 10 日：名单换成 10 日那一份；再切回 20 日。
+  const ten = await simRows('cn.bullHistory', { window: '10' })
+  await tile.getByRole('button', { name: '10 日', exact: true }).click()
+  await expect.poll(names).toEqual(ten.map((row) => String(row.name)))
+  await tile.getByRole('button', { name: '20 日', exact: true }).click()
+  await expect.poll(names).toEqual(twenty.map((row) => String(row.name)))
+  // 点一行：联动的品种换成这只票（取模拟品种目录里有的那几只之一，目录外的合成票联动后没有 K 线）。
+  const picked = twenty.find((row) => /^模拟(沪主板|深主板|创业板|科创板)$/.test(String(row.name)))!
+  // 点名称那一格（行中间是可点的起止日：点它翻交易日，不联动品种）。
+  await rows
+    .filter({ hasText: String(picked.name) })
+    .first()
+    .locator('.kc-an-symbol-name')
+    .click()
+  // 同组的图跟着换成这只票（图例写它的代码）。
+  await expect(page.locator('#pane2')).toContainText(String(picked.symbol).split('.')[0]!)
+  // 点月份：起涨入榜最多的那个月。
+  const counts = new Map<string, number>()
+  for (const row of twenty)
+    counts.set(String(row.startDate).slice(0, 7), (counts.get(String(row.startDate).slice(0, 7)) ?? 0) + 1)
+  const [month, count] = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]!
+  await tile.getByRole('button', { name: new RegExp(`^${month}：起涨入榜 ${count} 只`) }).click()
+  await expect(rows).toHaveCount(count)
+  await expect(tile.locator('.kc-an-bull-sum')).toContainText(`${month} 起涨的 ${count} 只（共 50 只）`)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
 test('ashare-tools-new-high', async ({ page }) => {
   await open(page, 'cn-new-high')
   const expected = await simRows('cn.newHigh')

@@ -93,6 +93,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-futures': meta('global'),
   'cn-futures-oi': meta('global'),
   'cn-rps': meta('screen'),
+  'cn-bull-history': meta('screen'),
   'cn-new-high': meta('screen'),
 }
 

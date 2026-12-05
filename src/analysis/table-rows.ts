@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ReactNode } from 'react'
 import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
 import { type DatasetField } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'
@@ -60,6 +61,11 @@ export type TableColumn = {
    * 字用语义色调（涨、跌、弱），fill 为真时整格铺底色。不收色值。只用在数列上。
    */
   rules?: readonly ColumnRule[]
+  /**
+   * 自己画的格（#2724，近一年牛股的路径迷你图、可点的起止日）：width 是这一列的宽（像素，不含内距），text 是复制与读屏用的字，render 画格子。
+   * 只给内置工具的件用（函数进不了定义），目录的 schema 不收。
+   */
+  draw?: { width: number; text: (row: TableRow) => string; render: (row: TableRow) => ReactNode }
 }
 export const RULE_TONES = ['up', 'down', 'muted'] as const
 export type RuleTone = (typeof RULE_TONES)[number]

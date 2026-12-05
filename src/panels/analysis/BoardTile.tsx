@@ -8,6 +8,7 @@ import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } f
 import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
+import { SELF_STATUS_VIEWS } from '../../analysis/shapes'
 import { viewCandidates } from '../../analysis/view-switch'
 import { datasetName } from '../../connections/dataset-names'
 import { knownDataset } from '../../connections/sources'
@@ -84,7 +85,9 @@ export function BoardTile({
   const [fetch, setFetch] = useState<{ summary: FetchSummary | null; retry?: () => void }>({ summary: null })
   const onFetch = useCallback((summary: FetchSummary | null, retry: () => void) => setFetch({ summary, retry }), [])
   const status = useTileStatus(fetch.summary)
-  const empty = !pending && !brief && !raw && status !== 'none' && status !== 'data'
+  // 自己画取数状况、切换控件在件里的整格件（近一年牛股）不盖这一层：盖住了就切不回能出数的那一档（shapes.ts 的 SELF_STATUS_VIEWS）。
+  const selfStatus = active.definition?.components.some((item) => SELF_STATUS_VIEWS.has(item.component)) ?? false
+  const empty = !pending && !brief && !raw && !selfStatus && status !== 'none' && status !== 'data'
   const reason =
     status === 'fetching'
       ? t`取数中`

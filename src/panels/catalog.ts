@@ -854,6 +854,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-bull-history.title', message: '近一年牛股' }),
+        'cn-bull-history',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-bull-history.reference',
+            message:
+              'KATANA 内置分析工具 · 近一年 10、20、60 日涨幅最大的票，按起涨月份归档，带窗口路径、见顶与距顶回撤（照复盘吧历史牛股，数据由本机存的全市场日线算）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-new-high.title', message: '百日新高' }),
         'cn-new-high',
         () =>

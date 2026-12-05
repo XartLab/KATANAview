@@ -108,7 +108,10 @@ export function createBullHistory(options: BullHistoryOptions) {
         throw new WireError(
           'source_error',
           `日线存档到 ${end} 只有 ${ranked.archiveDays} 个交易日，${N} 日窗口还差 ${N - ranked.archiveDays} 天（后台在回补，最多攒 ${KEEP_DAYS} 天）`,
-          { code: 'not_ready', text: '日线存档不够' },
+          {
+            code: 'not_ready',
+            text: `日线存档只有 ${ranked.archiveDays} 天，${N} 日窗口还差 ${N - ranked.archiveDays} 天`,
+          },
         )
       const from = await fromOf(archive)
       const dates = [...new Set(ranked.rows.flatMap((row) => row.limitDates))].filter(

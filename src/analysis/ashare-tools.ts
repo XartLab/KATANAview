@@ -5,6 +5,7 @@ import type { AnalysisDefinition, Intent } from './definition'
 import { CN_PENDING, pendingDefinition } from './cn-pending'
 import {
   cnBoardMembers,
+  cnBullHistory,
   cnNewHigh,
   cnPeriodRank,
   cnRps,
@@ -2241,6 +2242,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`RPS 强度`,
     () => t`50、120、250 日相对强度，三线红、双线红、一线红，今日新入池与出池，价格位置`,
     cnRps,
+  ),
+  tool(
+    'cn-bull-history',
+    () => t`近一年牛股`,
+    () =>
+      t`近一年里 10、20、60 日涨幅最大的票，按起涨月份归档：窗口路径、涨停与连板、见顶与距顶回撤、上涨原因；由本机存的全市场日线算`,
+    cnBullHistory,
   ),
   tool(
     'cn-new-high',

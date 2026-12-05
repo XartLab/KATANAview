@@ -96,6 +96,14 @@ function gridColumns(
         </button>
       )
     }
+    const draw = column.draw
+    if (draw)
+      return {
+        id: column.key,
+        type: 'custom',
+        text: (item) => draw.text(item.row),
+        cell: (item) => draw.render(item.row),
+      }
     const market = cnItemColumn<Item>(column, labels, linked)
     if (market) return market
     if (column.item === 'symbol')
@@ -304,6 +312,7 @@ export function columnWidths(
       return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
     if (column.item === 'badge' || column.item === 'streak' || column.item === 'limitStatus' || column.item === 'board')
       return Math.ceil(Math.max(head, cells + 14) + pad)
+    if (column.draw) return Math.ceil(Math.max(head, column.draw.width) + pad)
     // 行里的迷你线：固定 72px（kc-an-spark 的宽），不按复制用的那串数量。
     if (column.item === 'spark') return Math.ceil(Math.max(head, 72) + pad)
     // 逐日小格（#2674）：按天数乘每格的宽，不按复制用的那串字量，也不受文字列的上限管。

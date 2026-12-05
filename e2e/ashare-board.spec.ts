@@ -372,7 +372,7 @@ test('分析面板换画法：涨幅榜换成条形榜，刷新后保持，换�
 
 // 还没接数据源的块不占主位（#2271 第 1 条）：「选股分析」里的「历史牛股」没接数据源，格子里只剩接上的；底下一行「还没接上」，点开写缺什么；
 // 整份都没接上的「基金与 ETF」不在「从模板新建」里。
-test('从模板新建「选股分析」：主位只有接上的格，没接上的收在底下一行，点开写缺什么；「基金与 ETF」不在模板里', async ({
+test('从模板新建「选股分析」：主位都是接上的格，「近一年牛股」在页签里出表，底下没有「还没接上」；「基金与 ETF」不在模板里', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -381,19 +381,13 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await openBoard(page, '选股分析')
 
   await expect(tile(page, 'RPS 强度')).toBeVisible()
-  await expect(tile(page, '百日新高')).toBeVisible()
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
   await expect(board(page).locator('.kc-board-tile.is-pending')).toHaveCount(0)
   await expect(board(page).getByText('未接数据源')).toHaveCount(0)
-  await expect(board(page).getByRole('tab', { name: '历史牛股' })).toHaveCount(0)
-
-  const waiting = board(page).getByRole('group', { name: '还没接上的组件' })
-  await expect(waiting).toContainText('还没接上')
-  await waiting.getByRole('button', { name: '历史牛股' }).click()
-  const detail = page.getByRole('dialog', { name: '「历史牛股」还没接上' })
-  await expect(detail).toContainText('260 个交易日')
-  await expect(detail).toContainText('还没有能给的连接')
-  await page.keyboard.press('Escape')
+  await expect(board(page).getByRole('group', { name: '还没接上的组件' })).toHaveCount(0)
+  // 近一年牛股（#2724）接上了：跟百日新高叠在一格的页签里，点开出表（模拟源每档前 50 只）。
+  await board(page).getByRole('tab', { name: '近一年牛股' }).click()
+  await expect(tile(page, '近一年牛股').locator('.kc-an-grid [data-row]')).toHaveCount(50)
 
   // 「情绪恐贪」里的恐贪指数接上了（#2483）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
   await page.getByRole('button', { name: '新建', exact: true }).click()

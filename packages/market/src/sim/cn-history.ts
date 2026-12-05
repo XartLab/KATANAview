@@ -301,7 +301,10 @@ export async function querySimCnHistory(
         throw new WireError(
           'source_error',
           `模拟日线存档到 ${end} 只有 ${result.archiveDays} 个交易日，${window} 日窗口还差 ${window - result.archiveDays} 天`,
-          { code: 'not_ready', text: '日线存档不够' },
+          {
+            code: 'not_ready',
+            text: `日线存档只有 ${result.archiveDays} 天，${window} 日窗口还差 ${window - result.archiveDays} 天`,
+          },
         )
       rows = result.rows
       asOf = Math.min(now, Date.parse(`${end}T07:00:00Z`))

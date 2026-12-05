@@ -35,6 +35,14 @@ msgstr "- When the message mentions \"confirm\", it stops first and asks you to 
 msgid "- 这段字是一段一段写出来的；"
 msgstr "- This text is written out in pieces;"
 
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "—（存档里没记到）"
+msgstr "— (not in the archive)"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "—（早于存档）"
+msgstr "— (before the archive)"
+
 #: src/analysis/tools.ts
 #: src/workspace/proposals.ts
 msgid "，"
@@ -227,6 +235,17 @@ msgstr ""
 msgid "{0} 换血 {1}%"
 msgstr "{0} turnover of leaders {1}%"
 
+#. placeholder {0}: plainText(row.gapDate)
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "{0} 整天没存档，见顶接不上"
+msgstr "No archive for {0}, so the peak cannot be chained"
+
+#. placeholder {0}: params.window
+#. placeholder {1}: rows.length
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "{0} 日最大涨幅前 {1} 只 · 按起涨月份归档"
+msgstr "Top {1} biggest {0}-day gains · filed by start month"
+
 #. placeholder {0}: slot('name')
 #: src/connections/alice-sim.ts
 msgid "{0} 明天也涨停"
@@ -284,6 +303,12 @@ msgstr "{0} color"
 msgid "{0} 秒后收起"
 msgstr "Closes after {0} seconds"
 
+#. placeholder {0}: item.name
+#. placeholder {1}: item.limits.filter(Boolean).length
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "{0} 窗口里逐日的累计涨幅，{1} 个涨停日标点"
+msgstr "{0}: cumulative change per day in the window, {1} limit-up days dotted"
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "{0} 能碰的工作区"
@@ -339,6 +364,19 @@ msgstr "{0}: {1}"
 #: src/shell/LocalServiceStatus.tsx
 msgid "{0}：{1}，打开设置"
 msgstr "{0}: {1}. Open settings"
+
+#. placeholder {0}: item.month
+#: src/analysis/adapters/BullMonths.tsx
+msgid "{0}：没有起涨入榜的票"
+msgstr "{0}: no listed stock started then"
+
+#. placeholder {0}: item.month
+#. placeholder {1}: item.count
+#. placeholder {2}: item.best.name
+#. placeholder {3}: format(item.best.changePercent)
+#: src/analysis/adapters/BullMonths.tsx
+msgid "{0}：起涨入榜 {1} 只，最强 {2} {3}"
+msgstr "{0}: {1} listed stocks started, strongest {2} {3}"
 
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
@@ -861,6 +899,12 @@ msgstr "{minutes}m ago"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "{minutes} 分钟后"
 msgstr "in {minutes} min"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: rows.length
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "{month} 起涨的 {0} 只（共 {1} 只）"
+msgstr "{0} started in {month} (of {1})"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "{n} 个国家"
@@ -1971,6 +2015,7 @@ msgstr "1 year"
 msgid "1 进 2 晋级率"
 msgstr "1→2 promotion rate"
 
+#: src/analysis/adapters/BullBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "10 日"
 msgstr "10 days"
@@ -2015,6 +2060,7 @@ msgstr "2×2"
 msgid "2×2 四张图表，同在联动组 A，各自切周期"
 msgstr "Four charts in a 2×2 grid, all in link group A, each with its own timeframe"
 
+#: src/analysis/adapters/BullBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "20 日"
 msgstr "20 days"
@@ -2122,6 +2168,7 @@ msgstr "6 columns"
 msgid "6 行"
 msgstr "6 rows"
 
+#: src/analysis/adapters/BullBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "60 日"
 msgstr "60 days"
@@ -3073,6 +3120,11 @@ msgstr "KATANA built-in analysis tool · net inflow ranking of industry and conc
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sector-map.reference"
 msgstr "KATANA built-in tool · Word cloud of industry boards (after the 84x.cn market cloud)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-bull-history.reference"
+msgstr "Built-in KATANA analysis tool · the past year's biggest 10-, 20- and 60-day gainers, filed by start month, with the window path, peak and drawdown from peak (modelled on the reference site’s historical bull stocks; computed from the local all-market daily bars)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4042,6 +4094,10 @@ msgstr "Advancers · Unchanged · Decliners"
 #: src/analysis/tools.ts
 msgid "上涨占比"
 msgstr "Up share"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "上涨原因"
+msgstr "Reason"
 
 #: src/analysis/ashare-tools.ts
 msgid "上涨家数"
@@ -5432,10 +5488,6 @@ msgstr "The bottom {0} stocks across the market by change, lowest first. Click a
 msgid "全市场按涨跌幅从高到低的前 {0} 只，点一行联动"
 msgstr "The top {0} stocks across the market by change, highest first. Click a row to link"
 
-#: src/analysis/cn-pending.ts
-msgid "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
-msgstr "All-market daily bars now exist, but only the latest 260 trading days (about a year) are kept, so there is nothing to archive by year; how far back “historical” goes and where the themes for archiving by theme come from are not decided yet (TBD)."
-
 #: src/analysis/ashare-tools.ts
 msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
 msgstr "One table of whole-market quotes: sort by change, turnover, turnover rate, volume ratio or market cap, optionally one exchange; click a row to link"
@@ -5475,6 +5527,7 @@ msgid "全选"
 msgstr "Select all"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/BullMonths.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
@@ -5830,6 +5883,10 @@ msgstr "Max drawdown"
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "Max trades"
 
+#: src/analysis/adapters/BullMonths.tsx
+msgid "最强"
+msgstr "Strongest"
+
 #: src/analysis/ashare-tools.ts
 msgid "最强题材"
 msgstr "Top themes"
@@ -5890,6 +5947,10 @@ msgstr "Last close"
 msgctxt "headline"
 msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "Latest bar {ret}, higher than {pctile}% of the last {n} bars"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "最长连板"
+msgstr "Longest streak"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -6483,6 +6544,7 @@ msgstr "BJ"
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
+#: src/analysis/adapters/BullBoardView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -6539,6 +6601,10 @@ msgstr "Turnover in window"
 #: src/connections/dataset-names.ts
 msgid "区间涨停次数"
 msgstr ""
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "区间涨幅"
+msgstr "Window change"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -6657,10 +6723,6 @@ msgstr "History"
 #: src/shell/CapabilityTable.tsx
 msgid "历史检查"
 msgstr ""
-
-#: src/analysis/cn-pending.ts
-msgid "历史牛股"
-msgstr "Historical big winners"
 
 #: src/connections/connection-view.ts
 msgid "原因"
@@ -6892,6 +6954,10 @@ msgstr "Overlay index"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "Passphrase"
+
+#: src/analysis/history-tools.ts
+msgid "口径（复盘吧没公开公式，这里自定）：区间涨幅 = 窗口里每天（收盘 ÷ 交易所昨收）的连乘，除权日不算大跌、不含现金分红；窗口里缺一天日线就不算这个窗口，不跳过、不插值。每只票只取涨幅最大的一个窗口，一样大取起点早的。ST 按那一天的简称认，含 ST 日子的窗口不算；新股上市头 5 个交易日不设涨跌幅，含这几天的窗口不算；北交所默认排除。涨停按交易所规则（板块、ST、上市初期）与取整判。见顶日是起涨以来（按昨收连乘调到同一口径）收盘最高的那天，距顶回撤是最近收盘离它多远；中间有一天整天没存档就接不上，写「—」。上涨原因取窗口里各涨停日的涨停原因出现最多的那条，早于涨停原因存档的写「早于存档」。存档只有最近约一年，所以按起涨月份归档；回放到哪天只用那天以前的日线。点一行联动品种，点起止日把同组翻到起涨那天（这张表也跟着回放）。数据来自通达信官网的公开文件与同花顺的公开网页，不是官方 API。"
+msgstr "Method (Fupanba does not publish one, so it is ours): window change = the product of (close ÷ exchange previous close) over each day of the window, so ex-rights days are not counted as drops and cash dividends are excluded; a window missing any day of bars is skipped, not bridged or interpolated. Each stock keeps only its biggest window, the earliest one on ties. ST is judged by that day's short name and windows with ST days are skipped; new listings have no price limit for their first 5 trading days and windows containing them are skipped; the Beijing Stock Exchange is excluded by default. Limit-ups follow the exchange rules (board, ST, newly listed) and rounding. The peak date is the highest close since the start (chained by previous close to one basis) and the drawdown is how far the latest close is below it; a day with no archive in between breaks the chain and shows “—”. The reason is the limit-up reason that appears most often on the window's limit-up days; days before the reason archive show “before the archive”. The archive covers only about the last year, so stocks are filed by start month; replaying to a day uses only the bars up to that day. Click a row to link the symbol; click the start–end dates to move the group to the start day (this table replays too). Data comes from Tongdaxin’s public files and Tonghuashun’s public pages, not an official API."
 
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
@@ -7262,6 +7328,7 @@ msgstr "Rank ↕ {rankWindow}′"
 msgid "名次升降"
 msgstr "Rank change"
 
+#: src/analysis/adapters/BullBoardView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
@@ -8188,6 +8255,13 @@ msgstr "Save as template"
 msgid "存为模板…"
 msgstr "Save as template…"
 
+#. placeholder {0}: meta.archiveFrom.slice(0, 7)
+#. placeholder {1}: meta.archiveFrom
+#. placeholder {2}: meta.archiveDays ?? '—'
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "存档只回到 {0}（{1} 起 {2} 个交易日）"
+msgstr "Archive only goes back to {0} ({2} trading days from {1})"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "存档里头一天"
 msgstr ""
@@ -8195,6 +8269,11 @@ msgstr ""
 #: src/analysis/history-tools.ts
 msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
 msgstr "No archived day is close to this one: widen the tolerance or pick another reading"
+
+#. placeholder {0}: params.window
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "存档里还没有完整的 {0} 日窗口（缺日的窗口不算）"
+msgstr "No complete {0}-day window in the archive yet (windows with missing days do not count)"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "它永远不能下单、读账户、读密钥。"
@@ -10165,6 +10244,14 @@ msgstr "Technical rating"
 msgid "把{where}挪到另一格的 {zone}"
 msgstr "Move {where} to another cell: {zone}"
 
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "把同组翻到起涨日 {start}"
+msgstr "Move the group to the start day {start}"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "把同组翻到起涨日 {start}（这张表也回放到那天）"
+msgstr "Move the group to the start day {start} (this table replays to that day too)"
+
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
 msgstr "Show a time range of {symbol} on the chart"
@@ -10373,6 +10460,10 @@ msgstr "Lists every interface text by language, shows which layer is in use, and
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
 
+#: src/analysis/adapters/BullMonths.tsx
+msgid "按起涨月份筛"
+msgstr "Filter by start month"
+
 #: src/shell/ImportPreview.tsx
 msgid "按这个标识预览"
 msgstr "Preview with this id"
@@ -10448,6 +10539,10 @@ msgstr ""
 #: src/analysis/premarket-tools.ts
 msgid "排序"
 msgstr "Sort"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "排除"
+msgstr "Exclude"
 
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
@@ -12193,6 +12288,11 @@ msgstr "Panels in this pane"
 msgid "格子是那天带这个题材的涨停只数，列从旧到新，最右一天是所选交易日；某天没取到数据的格子写「—」，合计只算取到的天。"
 msgstr "Each cell is the number of limit-ups carrying the theme that day. Columns run oldest to newest; the rightmost is the selected trade day. A day without data shows \"—\", and the total counts only the days that loaded."
 
+#. placeholder {0}: dropped.map((key) => labels[key]).join('、')
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "格子窄，收起了：{0}"
+msgstr "Narrow tile, hidden: {0}"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.paneTabs"
@@ -13132,6 +13232,10 @@ msgstr "No rating"
 msgid "没有走势数据"
 msgstr "No trend data"
 
+#: src/analysis/adapters/BullMonths.tsx
+msgid "没有起涨入榜的票"
+msgstr "No listed stock started then"
+
 #: src/workspace/store.ts
 msgid "没有这个 Agent"
 msgstr "No such Agent"
@@ -13522,6 +13626,7 @@ msgstr "Stocks"
 msgid "涨 · 平 · 跌"
 msgstr "Up · Flat · Down"
 
+#: src/analysis/adapters/BullBoardView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -14512,6 +14617,7 @@ msgstr "Empty area"
 msgid "突破前一日最高价"
 msgstr "Breaks the previous day's high"
 
+#: src/analysis/adapters/BullBoardView.tsx
 #: src/shell/AlertDialog.tsx
 msgid "窗口"
 msgstr "Window"
@@ -14530,6 +14636,14 @@ msgstr "Down this much from the window high"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.badWindow"
 msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "窗口路径"
+msgstr "Window path"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "窗口里没有涨停"
+msgstr "No limit-up in window"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -14664,6 +14778,10 @@ msgstr "Screener"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.1"
 msgstr "Simple trading mode"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "算上"
+msgstr "Include"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
@@ -15126,6 +15244,7 @@ msgid "翻译界面"
 msgstr "Translate interface"
 
 #. placeholder {0}: String(row.name)
+#: src/analysis/adapters/BullBoardView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "联动到 {0}"
 msgstr ""
@@ -15660,6 +15779,10 @@ msgstr "Choose demo or live"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badEnv"
 msgstr ""
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "见顶日"
+msgstr "Peak"
 
 #: src/analysis/ashare-tools.ts
 msgid "规则评分 · 未历史校准"
@@ -16286,9 +16409,18 @@ msgstr "Trend, {points} points"
 msgid "execution.invalid.badStartCash"
 msgstr "Starting cash must be a decimal string greater than 0"
 
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "起止"
+msgstr "Start–end"
+
 #: src/workspace/store.ts
 msgid "起止时间要是数，起不晚于止"
 msgstr "Start and end times must be numbers, start not after end"
+
+#. placeholder {0}: shown.count
+#: src/analysis/adapters/BullMonths.tsx
+msgid "起涨入榜 {0} 只"
+msgstr "{0} listed stocks started"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -16373,6 +16505,10 @@ msgstr "Fast fallers"
 #: src/panels/catalog.ts
 msgid "panel.tickerTape.title"
 msgstr "Ticker Tape"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "距顶回撤"
+msgstr "From peak"
 
 #: src/panels/panel-menu.tsx
 msgid "跟上边的格子合并"
@@ -16684,6 +16820,22 @@ msgstr "30-min"
 msgid "ledger.filter.1y"
 msgstr "Last year"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-bull-history.title"
+msgstr "Biggest gainers of the past year"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "近一年牛股"
+msgstr "Biggest gainers of the past year"
+
+#: src/analysis/ashare-tools.ts
+msgid "近一年里 10、20、60 日涨幅最大的票，按起涨月份归档：窗口路径、涨停与连板、见顶与距顶回撤、上涨原因；由本机存的全市场日线算"
+msgstr "The past year's biggest 10-, 20- and 60-day gainers, filed by start month: window path, limit-ups and streaks, peak and drawdown, and the reason; computed from the full-market daily bars stored on this machine"
+
 #: src/shell/AccountSummary.tsx
 msgid "近期成交"
 msgstr "Recent fills"
@@ -16705,6 +16857,10 @@ msgstr "Restore the maximized pane in workspace \"{workspace}\""
 #: src/shell/quick-search-model.ts
 msgid "还原当前格子"
 msgstr "Restore current pane"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "还差 {left} 天攒满"
+msgstr "{left} days short of a full archive"
 
 #. placeholder {0}: found.length - MAX_LEGACY_LISTED
 #: src/analysis/definition.ts
@@ -17024,6 +17180,10 @@ msgstr "This data source is unavailable right now: {0}"
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
 msgid "service.tdxLocal.notVipdoc"
 msgstr "This folder has no lday folder under sh, sz or bj, so it does not look like the TDX vipdoc folder. Run \"End-of-day data download\" in TDX first"
+
+#: src/analysis/adapters/BullBoardView.tsx
+msgid "这个月没有起涨入榜的票"
+msgstr "No listed stock started this month"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"

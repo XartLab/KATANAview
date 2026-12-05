@@ -62,6 +62,8 @@ export const DATASET_TRUST = {
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  // 近一年牛股（#2724）：数由日线存档算，但「上涨原因」一列是同花顺涨停原因的原文，同 cn.limitUpReasons、cn.themes 算外部文字。
+  'cn.bullHistory': { trust: 'external', name: msg`近一年牛股` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

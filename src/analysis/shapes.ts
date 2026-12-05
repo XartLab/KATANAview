@@ -53,7 +53,15 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   RpsBoard: ['table'],
   // 板块盘中轮动（#2675）：三张表（曲线、切换走势、榜单）一起画，同上不进「换个画法」的候选；主表 lines 是长表的 series。
   BoardRotation: ['series'],
+  // 近一年牛股的整格（#2724）：只认 cn.bullHistory 的列（path、limitDays），同样不进「换个画法」的候选。
+  BullBoard: ['table'],
 }
+
+/**
+ * 自己画「取数中 / 报错 / 没数」并把切换控件留在原地的整格件（#2724）：看板格不再盖「未接到数据」那一层。
+ * 不然件里的切换（近一年牛股的 10 / 20 / 60 日）选到一档存档不够时整格被盖住，用户切不回来。
+ */
+export const SELF_STATUS_VIEWS: ReadonlySet<string> = new Set(['BullBoard'])
 
 /** 能画这种形状的组件，目录里的顺序。 */
 export function viewsFor(shape: DatasetShape): string[] {

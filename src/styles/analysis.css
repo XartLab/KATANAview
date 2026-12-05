@@ -1316,6 +1316,219 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* 近一年牛股（#2724）：头一行是窗口分段、北交所开关与存档说明；月份条一月一根等宽柱（柱高 = 只数，选中用最亮的墨色、别的中性墨色，0 只只画底线；不用强调色：橙红在红涨绿跌下会被读成「涨」）；
+   主表里路径是一条折线加涨停点，颜色跟全局涨跌色。高频扫看的面，不加装饰动效。 */
+.kc-an-bull {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-bull-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+.kc-an-bull-archive {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+  margin-left: auto;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-bull-archive .is-warn {
+  color: var(--k-status-warn-foreground);
+  font-style: normal;
+}
+.kc-an-bull-months {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-bull-month-all {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--k-separable-secondary-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-an-bull-month-all b {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-bull-month-all[aria-pressed='true'] {
+  border-color: var(--k-content-secondary-foreground);
+  color: var(--k-content-primary-foreground);
+}
+.kc-an-bull-month-bars {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-an-bull-month {
+  display: grid;
+  grid-template-rows: 12px 36px 14px 11px;
+  justify-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kc-an-bull-month:disabled {
+  cursor: default;
+}
+.kc-an-bull-month:not(:disabled):hover,
+.kc-an-bull-month:focus-visible {
+  background: var(--k-selectable-background-hover);
+}
+.kc-an-bull-month-count {
+  grid-row: 1;
+  align-self: end;
+  color: var(--k-content-secondary-foreground);
+  line-height: 12px;
+}
+.kc-an-bull-month-track {
+  display: flex;
+  grid-row: 2;
+  align-items: flex-end;
+  width: min(100%, 22px);
+  height: 100%;
+  border-bottom: 1px solid color-mix(in srgb, var(--k-content-tertiary-foreground) 45%, transparent);
+}
+.kc-an-bull-month-bar {
+  width: 100%;
+  min-height: 0;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--k-content-secondary-foreground) 55%, transparent);
+}
+.kc-an-bull-month[aria-pressed='true'] .kc-an-bull-month-bar {
+  background: var(--k-content-primary-foreground);
+}
+.kc-an-bull-month[aria-pressed='true'] .kc-an-bull-month-label,
+.kc-an-bull-month[aria-pressed='true'] .kc-an-bull-month-count {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.kc-an-bull-month-label {
+  grid-row: 3;
+  align-self: end;
+  overflow: hidden;
+  max-width: 100%;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.kc-an-bull-month-year {
+  grid-row: 4;
+  color: var(--k-content-tertiary-foreground);
+  font-size: var(--text-micro-size);
+  line-height: 11px;
+}
+.kc-an-bull-month-card {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 240px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--k-overlay-border);
+  border-radius: var(--radius-overlay);
+  background: var(--k-container-secondary-background);
+  box-shadow: var(--k-overlay-shadow);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.kc-an-bull-month-card b {
+  color: var(--k-content-primary-foreground);
+}
+.kc-an-bull-month-card em {
+  color: var(--pnl-up);
+  font-style: normal;
+  font-weight: 600;
+}
+.kc-an-bull-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-bull-dropped {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-an-bull-reason {
+  display: block;
+  overflow: hidden;
+  max-width: 146px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-bull-reason.is-muted {
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-an-bull-span,
+.kc-an-bull-date {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-an-bull-path {
+  display: block;
+  overflow: visible;
+}
+.kc-an-bull-path polyline {
+  fill: none;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.kc-an-bull-path.is-up polyline {
+  stroke: var(--pnl-up);
+}
+.kc-an-bull-path.is-down polyline {
+  stroke: var(--pnl-down);
+}
+.kc-an-bull-path-zero {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 2 2;
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.kc-an-bull-path-limit {
+  fill: var(--pnl-up);
+  stroke: var(--k-container-secondary-background);
+  stroke-width: 0.75;
+}
+
 /* 悬停卡：宽 304px（RpsHoverCard.tsx 的 CARD_WIDTH），浮层的边与影用 overlay 的 token；出场只淡入加 4px 上移，
    时长与曲线用 motion token 的 hover 档（120ms、ease-out 型）：扫表时一直在出，取最短的一档（Emil Kowalski：越常用越短）。 */
 .kc-an-rps-card {

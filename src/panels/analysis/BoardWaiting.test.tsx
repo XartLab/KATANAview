@@ -16,17 +16,17 @@ const render = (tools: string[]) =>
 
 describe('看板底下的「还没接上」', () => {
   it('每个没接上的块一个可点的名字，前面一个标签；点开的缺口写在弹层里（cn-pending.ts）', () => {
-    const html = render(['cn-us-themes', 'cn-bull-history'])
+    const html = render(['cn-us-themes', 'cn-etf'])
     expect(html).toContain('还没接上')
     expect(html).toContain('data-waiting="cn-us-themes"')
     expect(html).toContain('美股主题')
-    expect(html).toContain('data-waiting="cn-bull-history"')
-    expect(html).toContain('历史牛股')
+    expect(html).toContain('data-waiting="cn-etf"')
+    expect(html).toContain('ETF')
     expect(html).toContain('<button')
   })
 
   it('没有没接上的块就什么都不画；不认的编号不画', () => {
     expect(render([])).toBe('')
-    expect(render(['cn-rps'])).toBe('')
+    expect(render(['cn-rps', 'cn-bull-history'])).toBe('')
   })
 })
