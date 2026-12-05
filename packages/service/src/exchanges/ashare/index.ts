@@ -57,10 +57,11 @@ import { type ServedSource } from '@katanaview/market/wire/source'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
 import { type BarsRequest } from '@katanaview/market/datafeed'
-import { limitPrices, rulesFor } from '@katanaview/market/rules'
+import { limitPrices, previousTradingDay, rulesFor } from '@katanaview/market/rules'
+import { liveReturns, pastReturns } from '@katanaview/market/cn-auction'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createRoutingStore, type AshareProvider, type AshareProviderSet, type RoutingStore } from './routing.ts'
-import { createArchive } from './archive.ts'
+import { createArchive, settledAt } from './archive.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
 import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
@@ -396,7 +397,6 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     url: endpoints.cninfo,
     now: options.now,
   })
-  const auction = createAuction({ archive, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayBars = createDayBars({
     store: createDayBarsStore({ dataDir: options.dataDir, log: options.log }),
@@ -484,6 +484,58 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       )
     return { matrix, end }
   }
+  const auction = createAuction({
+    archive,
+    now: options.now,
+    // 层级：那天的昨日涨停池（经存档），不在池里的是 0 板。
+    prevStreaks: async (date) =>
+      new Map(
+        (await pools.query('cn.prevLimitUp', date)).rows.map((row) => [
+          String(row.symbol),
+          typeof row.prevStreak === 'number' ? row.prevStreak : 1,
+        ]),
+      ),
+    // 题材：上一个交易日的涨停原因（同花顺，cn.themes 的同一来源，经存档）；只有昨日涨停的票有。
+    themes: async (date) =>
+      new Map(
+        (await reasons.query(previousTradingDay(date, 'cn'))).rows.flatMap((row): [string, string][] =>
+          typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
+        ),
+      ),
+    limitOf: (symbol, name, date) => {
+      const parsed = parseRef(symbol)
+      const instrument = parsed ? toInstrument(parsed, name) : null
+      const rules = instrument ? rulesFor(instrument, closeOf(date)) : null
+      return instrument && rules && rules.priceLimitPercent !== null
+        ? { percent: rules.priceLimitPercent, tick: instrument.tickSize }
+        : null
+    },
+    // 收益对照：那天还没定（15:05 之前）读此刻的全市场快照（现价）；定了读全市场日线存档的那天与下一个交易日。
+    returns: async (date) => {
+      if ((options.now ?? Date.now)() < settledAt(date)) {
+        const live = new Map((await datasets.query('cn.snapshot', {})).rows.map((row) => [String(row.symbol), row]))
+        return (symbol, auctionPrice) => {
+          const row = live.get(symbol)
+          const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+          return liveReturns(num(row?.last), num(row?.changePercent), auctionPrice)
+        }
+      }
+      const matrix = await matrixOf()
+      const at = matrix.calendar.indexOf(date)
+      if (at < 0 || !matrix.stored[at]) return null
+      const next = at + 1 < matrix.calendar.length && matrix.stored[at + 1] ? at + 1 : null
+      const byRef = new Map(matrix.series.map((series) => [series.ref, series]))
+      const day = (series: (typeof matrix.series)[number], index: number) => ({
+        open: series.open[index]!,
+        close: series.close[index]!,
+        prev: series.prev[index]!,
+      })
+      return (symbol) => {
+        const series = byRef.get(symbol)
+        return series ? pastReturns(day(series, at), next === null ? null : day(series, next)) : pastReturns(null, null)
+      }
+    },
+  })
   const sentimentHistory = createSentimentHistory({
     archive,
     series: options.daySeries,

@@ -15,7 +15,8 @@ import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { settledAt, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
 import { runInBackground } from '../../priority.ts'
-import { AUCTION_FIRST, AUCTION_LAST, AUCTION_SNAPSHOT_PREFIX, auctionKey } from './auction.ts'
+import { AUCTION_FIRST, AUCTION_LAST } from '@katanaview/market/cn-auction'
+import { AUCTION_SNAPSHOT_PREFIX, auctionKey } from './auction.ts'
 
 const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000

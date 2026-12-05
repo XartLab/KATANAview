@@ -327,6 +327,14 @@ describe('集合竞价 cn.auction', () => {
       amount: 8e7,
       volume: 100,
       lateAmount: 5e7,
+      // 没接上题材、昨日涨停池、规则与日线：这几列是 null，不写 0、不写 none。
+      themes: null,
+      prevStreak: null,
+      limit: null,
+      trail: JSON.stringify([null, null, null, 2.5, null, 2.5, null, null, null, null, 2.5]),
+      fromOpen: null,
+      dayChange: null,
+      nextChange: null,
     })
     // 另一只两份里金额一样：没有新增（0），不是 null。
     expect(table.rows[1].lateAmount).toBe(0)
@@ -340,6 +348,29 @@ describe('集合竞价 cn.auction', () => {
       reason: { code: 'not_ready' },
     })
     await expect(auction.query('2026-10-18')).rejects.toMatchObject({ reason: { code: 'non_trading_day' } })
+  })
+
+  it('叠题材、昨日连板、竞价涨停与收益；哪一样取不到只空那几列，不拖累整张表', async () => {
+    const archive = createArchive({})
+    await archive.write(day, 'cn.auction.0925', snapshot('25', 8e7))
+    const now = beijing(`${day}T16:00:00`)
+    const asked: string[] = []
+    const table = await createAuction({
+      archive,
+      now: () => now,
+      prevStreaks: async (date) => (asked.push(date), new Map([['600519.XSHG', 2]])),
+      themes: async () => {
+        throw new Error('同花顺取不到')
+      },
+      limitOf: () => ({ percent: 10, tick: 0.01 }),
+      returns: async () => (symbol) =>
+        symbol === '600519.XSHG'
+          ? { fromOpen: 1.5, dayChange: 4, nextChange: -2 }
+          : { fromOpen: null, dayChange: null, nextChange: null },
+    }).query(day)
+    expect(asked).toEqual([day])
+    expect(table.rows[0]).toMatchObject({ prevStreak: 2, themes: null, limit: 'none', fromOpen: 1.5, nextChange: -2 })
+    expect(table.rows[1]).toMatchObject({ prevStreak: 0, themes: null, dayChange: null })
   })
 
   it('经连接器取：存档在数据目录里的快照，cn.auction 读得出来', async () => {
