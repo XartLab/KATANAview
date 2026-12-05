@@ -211,10 +211,10 @@ export function FearGreedBoardView({
                         : delta === null
                           ? ''
                           : delta > 0
-                            ? t`今 +${delta}`
+                            ? t`今天高 ${delta}`
                             : delta < 0
-                              ? t`今 ${delta}`
-                              : t`持平`}
+                              ? t`今天低 ${-delta}`
+                              : t`今天持平`}
                   </dd>
                 </div>
               )

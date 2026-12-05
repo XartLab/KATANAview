@@ -1431,7 +1431,8 @@
 .kc-an-fg-score[data-band='2'],
 .kc-an-fg-band-name[data-band='2'],
 .kc-an-fg-compare b[data-band='2'],
-.kc-an-fg-tip-head b[data-band='2'] {
+.kc-an-fg-tip-head b[data-band='2'],
+.kc-an-fg-today[data-band='2'] {
   --fg: var(--fg-text-2);
 }
 .kc-an-fg [data-band='3'] {
@@ -1620,10 +1621,15 @@
 }
 .kc-an-fg-band {
   fill: var(--fg);
-  opacity: 0.08;
+  opacity: 0.12;
 }
 .kc-an-fg-grid line {
   stroke: var(--k-container-track-background);
+}
+/* 极度恐慌 / 极度贪婪的边界（20、80）比中间两条重一档，一眼认得出进没进极端档。 */
+.kc-an-fg-grid.is-edge line {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-opacity: 0.6;
 }
 .kc-an-fg-grid text,
 .kc-an-fg-x {
@@ -1641,13 +1647,42 @@
 }
 .kc-an-fg-line {
   fill: none;
-  stroke: var(--k-content-primary-foreground);
+  stroke: var(--k-content-secondary-foreground);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
 .kc-an-fg-line.is-thin {
-  stroke: var(--k-content-secondary-foreground);
+  stroke: var(--k-content-tertiary-foreground);
   stroke-dasharray: 3 3;
+}
+/* 线平时用二级墨色（读数才是主角），十字线悬停时提亮一档。 */
+.kc-an-fg-trend svg[data-hover='true'] .kc-an-fg-line {
+  stroke: var(--k-content-primary-foreground);
+}
+.kc-an-fg-trend svg[data-hover='true'] .kc-an-fg-line.is-thin {
+  stroke: var(--k-content-secondary-foreground);
+}
+.kc-an-fg-gap rect {
+  fill: var(--k-content-tertiary-foreground);
+  fill-opacity: 0.12;
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 2 3;
+  stroke-opacity: 0.7;
+}
+.kc-an-fg-gap text {
+  fill: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-ring {
+  fill: none;
+  stroke: var(--fg, var(--k-content-primary-foreground));
+  stroke-width: 1.5;
+  stroke-opacity: 0.6;
+}
+.kc-an-fg-today text {
+  fill: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
 }
 .kc-an-fg-dot,
 .kc-an-fg-cross circle {

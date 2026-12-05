@@ -107,6 +107,22 @@ export function FearGreedTrend({
   // 走势开头一长段没有读数（存档还没攒到）时，在空白处写从哪天起有读数，不让人以为是图没画出来。
   const firstAt = series.findIndex((day) => day.score !== null)
   const leadGap = firstAt > count * 0.15 ? firstAt : 0
+  // 中间缺读数的几段（不插值、线照样断开）：画淡虚线框、底部写「缺 n 日」，让人看出是缺数不是图坏了（#2683 评审）。
+  const gaps: { from: number; to: number }[] = []
+  for (let at = Math.max(firstAt, 0) + 1; firstAt >= 0 && at < count; at++) {
+    if (series[at]!.score !== null) continue
+    const from = at
+    while (at + 1 < count && series[at + 1]!.score === null) at++
+    gaps.push({ from, to: at })
+  }
+  const step = count > 1 ? plotW / (count - 1) : plotW
+  // 「缺 n 日」写在框的正下方；靠近两边时贴着框外侧写，不被图边裁掉（字约 40px 宽）。
+  const gapLabel = (left: number, right: number) => {
+    const middle = (left + right) / 2
+    if (middle > plotW - 24) return { x: left - 4, textAnchor: 'end' as const }
+    if (middle < 24) return { x: right + 4, textAnchor: 'start' as const }
+    return { x: middle, textAnchor: 'middle' as const }
+  }
   const hovered = hover === null ? undefined : series[hover]
   const last = series.at(-1)
   const ticks = count > 0 ? [0, Math.floor((count - 1) / 2), count - 1] : []
@@ -117,6 +133,7 @@ export function FearGreedTrend({
         <svg
           width={width}
           height={height}
+          data-hover={hover === null ? undefined : 'true'}
           role="img"
           tabIndex={0}
           aria-label={t`恐贪读数逐日走势，${count} 个交易日；方向键移动，回车翻到那一天`}
@@ -138,7 +155,7 @@ export function FearGreedTrend({
             />
           ))}
           {FEAR_GREED_BANDS.map((edge) => (
-            <g key={edge} className="kc-an-fg-grid">
+            <g key={edge} className={edge === 20 || edge === 80 ? 'kc-an-fg-grid is-edge' : 'kc-an-fg-grid'}>
               <line x1={0} x2={plotW} y1={y(edge)} y2={y(edge)} />
               <text x={plotW + 4} y={y(edge) + 4}>
                 {edge}
@@ -151,6 +168,19 @@ export function FearGreedTrend({
             </text>
           )}
           <line className="kc-an-fg-mid" x1={0} x2={plotW} y1={y(50)} y2={y(50)} />
+          {gaps.map(({ from, to }) => {
+            const left = Math.max(0, x(from) - step / 2)
+            const right = Math.min(plotW, x(to) + step / 2)
+            const days = to - from + 1
+            return (
+              <g key={from} className="kc-an-fg-gap">
+                <rect x={left} y={PAD_TOP} width={Math.max(4, right - left)} height={height - PAD_TOP - PAD_BOTTOM} />
+                <text {...gapLabel(left, right)} y={height - PAD_BOTTOM - 4}>
+                  {t`缺 ${days} 日`}
+                </text>
+              </g>
+            )
+          })}
           {segments(series, x, y).map((segment) => (
             <polyline
               key={segment.points}
@@ -170,7 +200,14 @@ export function FearGreedTrend({
             </text>
           ))}
           {last?.score !== null && last !== undefined && (
-            <circle className="kc-an-fg-dot" data-band={last.band} cx={x(count - 1)} cy={y(last.score)} r={3.5} />
+            // 今天这一点：外面一圈描边加读数，前一天缺数时它不会像一个画坏的孤点。
+            <g className="kc-an-fg-today" data-band={last.band}>
+              <circle className="kc-an-fg-ring" cx={x(count - 1)} cy={y(last.score)} r={6.5} />
+              <circle className="kc-an-fg-dot" cx={x(count - 1)} cy={y(last.score)} r={3.5} />
+              <text x={x(count - 1) - 10} y={y(last.score) + 4} textAnchor="end">
+                {Math.round(last.score)}
+              </text>
+            </g>
           )}
           {hovered && hover !== null && (
             <g className="kc-an-fg-cross">

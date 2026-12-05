@@ -4767,14 +4767,6 @@ msgstr "Popularity board, fast-risers board and limit-up themes side by side"
 msgid "execution.risk.notifyOnly"
 msgstr "Notify only"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "今 {delta}"
-msgstr "Now {delta}"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "今 +{delta}"
-msgstr "Now +{delta}"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.today"
@@ -4794,9 +4786,18 @@ msgstr "Not today"
 msgid "今天不再问，明天起照常问"
 msgstr "Not asking today; asks again from tomorrow"
 
+#. placeholder {0}: -delta
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "今天低 {0}"
+msgstr "{0} lower today"
+
 #: src/analysis/ashare-tools.ts
 msgid "今天封住的票按首次封板时刻分到半小时一档，看资金在哪个时段上板"
 msgstr "Today's sealed stocks grouped by first seal time into half-hour slots, to see when money hits the limit"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "今天持平"
+msgstr "No change today"
 
 #: src/analysis/board.ts
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
@@ -4813,6 +4814,10 @@ msgstr "Within ±20% of the day's value"
 #: src/analysis/history-tools.ts
 msgid "今天的值 ±30%"
 msgstr "Within ±30% of the day's value"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "今天高 {delta}"
+msgstr "{delta} higher today"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "今年以来"
@@ -10285,10 +10290,6 @@ msgstr "Position mode"
 msgid "持卖"
 msgstr "Short"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "持平"
-msgstr "Unchanged"
-
 #: src/shell/AgentRow.tsx
 msgid "指定"
 msgstr "Custom"
@@ -14940,6 +14941,10 @@ msgstr "Edit translation"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.zoomOut.name"
 msgstr "Zoom out"
+
+#: src/analysis/adapters/FearGreedTrend.tsx
+msgid "缺 {days} 日"
+msgstr "{days}-day gap"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
