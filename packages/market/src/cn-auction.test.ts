@@ -48,9 +48,19 @@ describe('竞价涨停 auctionLimitState', () => {
     expect(auctionLimitState(2.34, 9.86, main)).toBe('up')
     expect(auctionLimitState(2.33, 9.39, main)).toBe('none')
   })
-  it('高价股反推的昨收差一个价位时，挑能还原出涨幅的那个', () => {
-    // 昨收 1234.57：涨停 1358.03，涨幅 10.00%（1358.03/1234.57−1=0.0999...）。
-    expect(auctionLimitState(1358.03, 10.0, main)).toBe('up')
+  it('高价股：两位小数的涨幅还原出好几个昨收、判得不一样就判不了；有昨收照判', () => {
+    // 1358.03 / 1234.57 与 / 1234.58 都是 +10.00%：前者涨停价正是 1358.03，后者是 1358.04。
+    expect(auctionLimitState(1358.03, 10.0, main)).toBeNull()
+    expect(auctionLimitState(1358.03, 10.0, { ...main, prevClose: 1234.57 })).toBe('up')
+    // 几个候选都判一样的照给结论：昨收 10.00 的 11.00 只还原得出一个昨收。
+    expect(auctionLimitState(11, 10, main)).toBe('up')
+  })
+  it('反推的昨收有歧义时判不了（#2668 评审：昨收 300 与 299.99 下竞价 329.99 都是 +10.00%）；给了昨收就按它判', () => {
+    expect(auctionLimitState(329.99, 10, main)).toBeNull()
+    expect(auctionLimitState(329.99, 10, { ...main, prevClose: 300 })).toBe('none')
+    expect(auctionLimitState(329.99, 10, { ...main, prevClose: 299.99 })).toBe('up')
+    // 有昨收时涨幅缺也判得了。
+    expect(auctionLimitState(330, null, { ...main, prevClose: 300 })).toBe('up')
   })
   it('ST 是 5%、创业板 20%；缺价、缺涨幅、不设涨跌幅判不了是 null', () => {
     expect(auctionLimitState(3.37, 4.98, { percent: 5, tick: 0.01 })).toBe('up')

@@ -361,9 +361,11 @@ function auction(date: string, now: number, settled: boolean): DatasetRow[] {
           SIM_AUCTION_THEMES[index % SIM_AUCTION_THEMES.length]!,
         ]),
     ),
+    // 模拟源知道昨收，照真实源「有昨收就用」的口径给上。
     limitOf: (symbol) => {
       const stock = bySymbol.get(symbol)
-      return stock ? limitOf(stock) : null
+      const limit = stock ? limitOf(stock) : null
+      return limit && stock ? { ...limit, prevClose: stock.prev } : null
     },
     returnsOf: (symbol, auctionPrice) => {
       const stock = bySymbol.get(symbol)!

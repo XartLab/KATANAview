@@ -6,7 +6,7 @@
 //   09:20 之后的申报不能撤（深沪交易所集合竞价规则：09:15–09:20 可申报可撤单，09:20–09:25 可申报不可撤单）。
 // - trail 是 09:15 到 09:25 每分钟一格的竞价涨幅（11 格，JSON 文字）；那一分钟没存快照、或快照里没有这只票的，那一格是 null，不插值。
 // - limit：竞价价到没到涨跌停价。涨跌停价用规则表的幅度与最小价位（rules.ts 的 limitPrices，同下单与图上画的是一套），
-//   前收盘价由竞价价与竞价涨幅反推（快照里没有昨收）；涨幅是两位小数，反推差一个价位时试相邻的价位，挑能还原出这个涨幅的那个。
+//   昨收有就用（日线存档里那天的昨收）；没有就由竞价价与两位小数的竞价涨幅反推，能还原出这个涨幅的几个候选判得不一样时判不了（null）。
 // - 收益对照照 TSP（shy3130/tick-stock-panel，MIT，backend/app/services/auction_benchmark.py 的 enrich，commit 51f0929，2026-12-05 读，只照口径）：
 //   fromOpen 开盘买到收盘（close ÷ open − 1，开盘价就是 09:25 竞价撮合的价）、dayChange 全天（close ÷ 昨收 − 1）、nextChange 次日。
 //   次日跟 TSP 不同：TSP 用「次日收盘 ÷ 当日收盘」，除权除息日会把分红算成跌；这里用「次日收盘 ÷ 次日的昨收」，昨收是交易所给的除权参考价。
@@ -35,8 +35,8 @@ export type AuctionInput = {
   prevStreaks: ReadonlyMap<string, number> | null
   /** 题材（上一个交易日的涨停原因，「+」连）；没有的票不在表里。 */
   themes: ReadonlyMap<string, string> | null
-  /** 这只票当天的涨跌幅（百分数）与最小价位；不设涨跌幅（新股前几天）或认不出是 null。 */
-  limitOf: (symbol: string, name: string) => { percent: number; tick: number } | null
+  /** 这只票当天的涨跌幅（百分数）、最小价位与昨收（有就给）；不设涨跌幅（新股前几天）、认不出、确认不了是不是新股都是 null。 */
+  limitOf: (symbol: string, name: string) => AuctionLimit | null
   /** 收益对照；给了竞价价（当天现价的 fromOpen 要用）。 */
   returnsOf: (symbol: string, auctionPrice: number | null, row: DatasetRow) => AuctionReturns
 }
@@ -51,30 +51,43 @@ const round = (value: number, digits: number) => Math.round(value * 10 ** digits
 /** 两个价格在半个价位以内算相等（浮点）。 */
 const same = (a: number, b: number, tick: number) => Math.abs(a - b) < tick / 2
 
+/** 这只票这一天的涨跌停口径：规则表的幅度与最小价位；prevClose 是交易所的昨收（除权参考价），有就用它，不再反推。 */
+export type AuctionLimit = { percent: number; tick: number; prevClose?: number | null }
+
 /**
- * 竞价价到没到涨跌停：'up' 涨停、'down' 跌停、'none' 都没到；价或涨幅缺、不设涨跌幅是 null（判不了，不写 none）。
+ * 竞价价到没到涨跌停：'up' 涨停、'down' 跌停、'none' 都没到；判不了是 null（价或涨幅缺、不设涨跌幅，或反推的昨收有歧义）。
  * changePercent 是百分数（9.98 表示 9.98%），percent 是规则表的幅度（10、20、30、5）。
+ * 给了昨收就只按它判。没给就由竞价价与两位小数的涨幅反推：能还原出这个涨幅的昨收可能不止一个
+ * （#2668 评审：昨收 300 与 299.99、竞价 329.99 都是 +10.00%，一个算涨停、一个不算），几个候选判得不一样就是 null，不给确定的结论。
  */
 export function auctionLimitState(
   price: number | null,
   changePercent: number | null,
-  limit: { percent: number; tick: number } | null,
+  limit: AuctionLimit | null,
 ): 'up' | 'down' | 'none' | null {
-  if (price === null || changePercent === null || !limit || !(price > 0) || !(limit.tick > 0)) return null
+  if (price === null || !limit || !(price > 0) || !(limit.tick > 0)) return null
   const { percent, tick } = limit
-  const derived = Math.round(price / (1 + changePercent / 100) / tick)
-  // 反推的昨收差一两个价位时（涨幅只有两位小数），试相邻的，取能还原出这个涨幅的；都还原不出就取反推的那个。
-  const candidates = [0, -1, 1, -2, 2]
-    .map((offset) => (derived + offset) * tick)
-    .filter((prev) => prev > 0 && Math.abs(round((price / prev - 1) * 100, 2) - changePercent) <= 0.005 + 1e-9)
-  const prevs = candidates.length > 0 ? candidates : [derived * tick]
+  const known = typeof limit.prevClose === 'number' && limit.prevClose > 0 ? limit.prevClose : null
+  if (known === null && changePercent === null) return null
+  const prevs =
+    known !== null
+      ? [known]
+      : [0, -1, 1, -2, 2]
+          .map((offset) => (Math.round(price / (1 + changePercent! / 100) / tick) + offset) * tick)
+          .filter((prev) => prev > 0 && Math.abs(round((price / prev - 1) * 100, 2) - changePercent!) <= 0.005 + 1e-9)
+  const states = new Set<'up' | 'down' | 'none'>()
   for (const prev of prevs) {
     const prices = limitPrices({ priceLimitPercent: percent }, prev, tick)
-    if (!prices) continue
-    if (same(price, prices.up, tick) || price > prices.up) return 'up'
-    if (same(price, prices.down, tick) || price < prices.down) return 'down'
+    if (!prices) return null
+    states.add(
+      same(price, prices.up, tick) || price > prices.up
+        ? 'up'
+        : same(price, prices.down, tick) || price < prices.down
+          ? 'down'
+          : 'none',
+    )
   }
-  return 'none'
+  return states.size === 1 ? [...states][0]! : null
 }
 
 /**
