@@ -78,7 +78,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const live = useLiveQuotes([symbol], connections)
   const quote = live.get(symbol) ?? resolved.quote
-  const daily = useDailyBars(feed, source.now, source.id, symbol)
+  const daily = useDailyBars(feed, source.now, source.id, symbol, source.adjust === true ? 'forward' : 'none')
   // 回放里的数据源走的是历史，不算市场状态（图例同样）。
   const status = useMarketStatus(instrument, source.replay ? null : source.now)
   const delay = quoteDelayText(instrument.delaySeconds)
