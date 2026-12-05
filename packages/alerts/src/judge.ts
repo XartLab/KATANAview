@@ -34,6 +34,9 @@ function pushTrail(trail: Trail, tick: Tick) {
  * 操作说明书.md 第 719–740 行与 docs/features.md 第 116–121 行，读自 51f0929）：一分钟的最后一笔（收盘）≥ 那一刻的均价算上方，
  * 跟上一分钟比换了边就是穿越；逐笔判会在均价附近来回抖，几秒一次。一分钟走完要等下一分钟的第一笔来了才知道。
  * minute、close 是正在走的那一分钟与它到现在的最后一笔；side 是上一个走完的分钟在哪边，当天第一个走完的分钟之前为 null。
+ * complete：当天的成交是不是从第一笔起都算进来了。订阅只推订阅之后的逐笔，盘中才开始盯时只有「开始盯以来的均价」，
+ * 拿它判会误报漏报（#2725 评审），所以不完整时不判：判定那一侧用数据源的逐笔历史补齐当天（rebuildAverage）才算完整；
+ * 补不了的，盯着跨过一个 UTC 日界以后，新的一天从第一笔起就是完整的。
  */
 type Average = {
   day: number
@@ -42,6 +45,7 @@ type Average = {
   minute: number
   close: Tick | null
   side: boolean | null
+  complete: boolean
 }
 /** 一次穿越：方向与走完的那一分钟的收盘（时刻与价）。 */
 type Flip = { up: boolean; at: number; price: number }
@@ -63,22 +67,55 @@ export const createWatch = (): Watch => ({
   trail: createTrail(),
   held: new Map(),
   prevClose: null,
-  average: { day: Number.NaN, pv: 0, volume: 0, minute: Number.NaN, close: null, side: null },
+  average: emptyAverage(),
 })
 
-/** 把这一笔算进分时均价；这一笔开了新的一分钟时，看刚走完的那一分钟有没有穿过均价。没有量的笔不算。 */
+function emptyAverage(): Average {
+  return { day: Number.NaN, pv: 0, volume: 0, minute: Number.NaN, close: null, side: null, complete: false }
+}
+
+/** 当日均价现在能不能判（当天的成交从第一笔起都算进来了）。 */
+export const averageComplete = (watch: Watch) => watch.average.complete
+
+/**
+ * 用当天的逐笔历史补齐分时均价（#2725 评审）：day 是当天（UTC 日的序号，Math.floor(时刻 ÷ 一天)），history 是这一天开盘以来、
+ * 开始补的那一刻之前的逐笔（升序），recent 是补的期间订阅推来的、那一刻以后的逐笔（升序）。complete 由调用方担保：
+ * history 确实是当天从第一笔起的全部（数据源没截断）才传 true，否则传 false，均价照样算但不判。
+ * 重放这些逐笔只用来定均价与上一分钟在哪边，不触发告警。
+ */
+export function rebuildAverage(
+  watch: Watch,
+  day: number,
+  history: readonly Tick[],
+  recent: readonly Tick[],
+  complete: boolean,
+): void {
+  const average = emptyAverage()
+  average.day = day
+  average.complete = complete
+  for (const tick of [...history, ...recent]) if (Math.floor(tick.time / DAY) === day) stepAverage(average, tick)
+  watch.average = average
+}
+
+/**
+ * 把这一笔算进分时均价；这一笔开了新的一分钟时，看刚走完的那一分钟有没有穿过均价（当天不完整时不报）。没有量的笔不算。
+ * 跨过 UTC 日界：之前在盯着（day 有值），新的一天从第一笔起都看到了，算完整。
+ */
 function stepAverage(average: Average, tick: Tick): Flip | null {
   if (!(tick.size !== undefined && tick.size > 0)) return null
   const minute = Math.floor(tick.time / MINUTE)
   let flip: Flip | null = null
   if (average.close !== null && minute !== average.minute) {
     const above = average.close.price >= average.pv / average.volume
-    if (average.side !== null && average.side !== above)
+    if (average.complete && average.side !== null && average.side !== above)
       flip = { up: above, at: average.close.time, price: average.close.price }
     average.side = above
   }
   const day = Math.floor(tick.time / DAY)
-  if (day !== average.day) Object.assign(average, { day, pv: 0, volume: 0, side: null })
+  if (day !== average.day) {
+    const watching = !Number.isNaN(average.day)
+    Object.assign(average, { day, pv: 0, volume: 0, side: null, complete: average.complete || watching })
+  }
   average.pv += tick.price * tick.size
   average.volume += tick.size
   average.minute = minute
@@ -181,10 +218,11 @@ export function findTriggers(
     pushTrail(watch.trail, tick)
     const flip = stepAverage(watch.average, tick)
     for (const alert of mine) {
-      if (tick.time < alert.armedAt || out.some((hit) => hit.id === alert.id)) continue
-      if (alert.expiresAt !== null && tick.time >= alert.expiresAt) continue
-      const cooled =
-        alert.triggeredAt === null || alert.triggeredAt < alert.armedAt || tick.time - alert.triggeredAt >= MINUTE
+      // 生效与到期按事件发生的时刻比：分时均价类的穿越发生在走完的那一分钟的收盘（flip.at），不是带出它的下一笔（#2725 评审）。
+      const at = flip && conditionKind(alert.condition) === 'average' ? flip.at : tick.time
+      if (at < alert.armedAt || out.some((hit) => hit.id === alert.id)) continue
+      if (alert.expiresAt !== null && at >= alert.expiresAt) continue
+      const cooled = alert.triggeredAt === null || alert.triggeredAt < alert.armedAt || at - alert.triggeredAt >= MINUTE
       let fire: boolean
       if (EVENTS.has(alert.condition)) {
         fire =

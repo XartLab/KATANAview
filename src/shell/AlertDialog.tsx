@@ -16,7 +16,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useState, type KeyboardEvent } from 'react'
 import { useDirectory, useLiveQuotes, useReplay } from '../connections/data-sources'
 import { liveSourceFor } from '../connections/sources'
-import { CONDITIONS, REPEATS, WINDOWS, formatChangePct } from '../panels/kit/alerts'
+import { CONDITIONS, REPEATS, WINDOWS, averageReadinessText, formatChangePct } from '../panels/kit/alerts'
+import { useAverageReadiness } from '../connections/average-readiness'
 import { textOf, textOptions } from '../i18n/text'
 import { formatDayMinute } from '../time/format'
 import { Button } from '../ui/Button'
@@ -80,6 +81,8 @@ export function AlertDialog({
   // 告警按实时行情判断：现价也只拿实时的；回放开着时品种目录里的行情是回放的，不拿它垫。
   const replay = useReplay()
   const live = useLiveQuotes(target && symbol ? [symbol] : [], connections, true)
+  // 分时均价类：这个品种已经在判定时，当天的均价补没补齐（#2725 评审）。
+  const readiness = averageReadinessText(useAverageReadiness(symbol))
   const connected = symbol !== null && liveSourceFor(symbol, connections) !== null
   const last =
     symbol && connected
@@ -308,10 +311,11 @@ export function AlertDialog({
               {t`均价`}
               <small>
                 {t({
-                  message: '当日逐笔成交额 ÷ 成交量，按走完的每分钟判；没有逐笔的数据源判断不了',
+                  message: '当日逐笔成交额 ÷ 成交量，按走完的每分钟判；补不齐当天的逐笔时不判断',
                   context: 'tooltip',
                 })}
               </small>
+              {readiness && <small className="is-bad">{readiness}</small>}
             </span>
           </div>
         )}

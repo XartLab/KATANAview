@@ -8,9 +8,11 @@
 
 import {
   applyAlertAction,
+  conditionKind,
   createWatch,
   dueAlerts,
   findTriggers,
+  rebuildAverage,
   recordAlerts,
   type AlertAction,
   type AlertBook,
@@ -81,7 +83,23 @@ const priceKey = (id: string) => `alert.price:${id}`
 
 const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
 
-type Subscription = { source: string; stop: () => void; watch: Watch }
+/**
+ * seed：分时均价要的当天历史补没补（#2725 评审，同前端 src/workspace/alert-monitor.ts）；recent 是补的期间推来的、开始补那一刻以后的逐笔。
+ */
+type Subscription = {
+  source: string
+  served: ServedSource
+  stop: () => void
+  watch: Watch
+  trades: boolean
+  seed: 'none' | 'pending' | 'done'
+  seedFrom: number
+  recent: Tick[] | null
+  abort: AbortController | null
+}
+const DAY = 86_400_000
+/** 补当天逐笔最多拉多少笔，拉满当被截断、当天不判。依据：同前端的 SEED_TRADES_LIMIT（沿用市场统计面板的逐笔上限），拉满即不判，取保守一边。 */
+const SEED_TRADES_LIMIT = 200_000
 
 export function createMonitorService(options: MonitorServiceOptions): MonitorService {
   const { scope, inbox } = options
@@ -198,6 +216,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     for (const [symbol, subscription] of watches) {
       if (!symbols.has(symbol)) {
         subscription.stop()
+        subscription.abort?.abort()
         watches.delete(symbol)
       }
     }
@@ -206,9 +225,20 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       const existing = watches.get(symbol)
       if (existing && existing.source === found?.info.id) continue
       existing?.stop()
+      existing?.abort?.abort()
       watches.delete(symbol)
       if (!found) continue
-      const subscription: Subscription = { source: found.info.id, stop: () => {}, watch: createWatch() }
+      const subscription: Subscription = {
+        source: found.info.id,
+        served: found.source,
+        stop: () => {},
+        watch: createWatch(),
+        trades: false,
+        seed: 'none',
+        seedFrom: 0,
+        recent: null,
+        abort: null,
+      }
       watches.set(symbol, subscription)
       const latencyId = `source:${found.info.id}`
       try {
@@ -218,15 +248,15 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
           if (quote?.prevClose !== undefined) subscription.watch.prevClose = quote.prevClose
         }
         if (feed?.subscribeTrades) {
+          subscription.trades = true
           const stopTrades = feed.subscribeTrades({ symbol }, (trades) => {
             // 行情到达延迟：本机时钟减成交时间（含两边时钟的差，只当量级看）。
             const last = trades.at(-1)
             if (last) monitor.latency(latencyId, Math.max(0, clock.now() - last.time))
-            take(
-              symbol,
-              subscription,
-              trades.map((trade) => ({ time: trade.time, price: trade.price, size: trade.amount })),
-            )
+            const ticks = trades.map((trade) => ({ time: trade.time, price: trade.price, size: trade.amount }))
+            if (subscription.recent)
+              subscription.recent.push(...ticks.filter((tick) => tick.time >= subscription.seedFrom))
+            take(symbol, subscription, ticks)
           })
           const stopQuotes =
             found.source.subscribeQuotes?.([symbol], (quotes) => notePrevClose(quotes.get(symbol))) ?? (() => {})
@@ -246,6 +276,60 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         log(`price alert: cannot watch ${symbol}`, error)
       }
     }
+    const prices = store.prices().alerts
+    for (const [symbol, subscription] of watches)
+      if (
+        prices.some(
+          (alert) =>
+            alert.status === 'active' && alert.symbol === symbol && conditionKind(alert.condition) === 'average',
+        )
+      )
+        seedAverage(symbol, subscription)
+  }
+
+  /**
+   * 分时均价类告警先用数据源的逐笔历史补齐今天开盘以来的成交（#2725 评审）；没有逐笔历史、拉满或拉失败，当天不判（watch 记着不完整），
+   * 跨过日界以后从新的一天起判。做法同前端的 src/workspace/alert-monitor.ts。
+   */
+  const seedAverage = (symbol: string, subscription: Subscription) => {
+    if (!subscription.trades || subscription.seed !== 'none') return
+    const feed = subscription.served.feed
+    if (!feed?.getTrades) {
+      subscription.seed = 'done'
+      return
+    }
+    const now = clock.now()
+    const day = Math.floor(now / DAY)
+    subscription.seed = 'pending'
+    subscription.seedFrom = now
+    subscription.recent = []
+    subscription.abort = new AbortController()
+    const finish = (history: readonly Tick[], complete: boolean) => {
+      if (watches.get(symbol) !== subscription) return
+      rebuildAverage(subscription.watch, day, history, subscription.recent ?? [], complete)
+      subscription.seed = 'done'
+      subscription.recent = null
+      subscription.abort = null
+    }
+    feed
+      .getTrades({
+        symbol,
+        start: day * DAY,
+        end: now - 1,
+        limit: SEED_TRADES_LIMIT,
+        signal: subscription.abort.signal,
+      })
+      .then(
+        (trades) =>
+          finish(
+            trades.map((trade) => ({ time: trade.time, price: trade.price, size: trade.amount })),
+            trades.length < SEED_TRADES_LIMIT,
+          ),
+        (error: unknown) => {
+          log(`price alert: cannot load today's trades for ${symbol}`, error)
+          finish([], false)
+        },
+      )
   }
 
   // 数据源清单变了（连上了、断了、配好了）：之前没盯上的补订，数据源换了的重订。

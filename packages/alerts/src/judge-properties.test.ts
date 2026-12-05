@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import fc from 'fast-check'
 import { describe, expect, it } from 'vite-plus/test'
-import { applyAlertAction, createWatch, findTriggers, type AlertBook, type PriceAlert, type Tick } from './index.ts'
+import {
+  applyAlertAction,
+  averageComplete,
+  createWatch,
+  findTriggers,
+  rebuildAverage,
+  type AlertBook,
+  type PriceAlert,
+  type Tick,
+} from './index.ts'
 
 // 日涨跌幅（相对昨收）与分时价穿越均价两类告警（#2719）的不变量，用 fast-check 随机生成逐笔检查。
 // 参照模型在测试里按定义逐笔重算（不调实现）：涨跌幅 = (价 − 昨收) ÷ 昨收 × 100；分时均价 = 当天 Σ价 × 量 ÷ Σ量，
@@ -43,9 +52,20 @@ const ticksArb = fc
     })
   })
 
-/** 逐笔喂（每笔一批，免得同一批只记第一次），返回触发的那几笔的序号。 */
-function fireIndexes(rule: PriceAlert, ticks: readonly Tick[], prevClose: number | null = null): number[] {
+/** 当天从第一笔起都看得到的 watch：用空的当日历史补齐（这串逐笔就是当天开盘以来的全部）。 */
+function readyWatch(ticks: readonly Tick[]) {
   const watch = createWatch()
+  rebuildAverage(watch, Math.floor(ticks[0].time / DAY), [], [], true)
+  return watch
+}
+
+/** 逐笔喂（每笔一批，免得同一批只记第一次），返回触发的那几笔的序号。 */
+function fireIndexes(
+  rule: PriceAlert,
+  ticks: readonly Tick[],
+  prevClose: number | null = null,
+  watch = readyWatch(ticks),
+): number[] {
   watch.prevClose = prevClose
   const hits: number[] = []
   ticks.forEach((tick, index) => {
@@ -104,7 +124,7 @@ describe('分时价穿越均价告警的不变量', () => {
         for (let k = 1; k < up.length; k++)
           if (day(up[k] - 1) === day(up[k - 1] - 1)) expect(down.some((d) => d > up[k - 1] && d < up[k])).toBe(true)
         // 触发记录的时刻与价是那一分钟最后一笔的。
-        const watch = createWatch()
+        const watch = readyWatch(ticks)
         const hits = ticks.flatMap((tick) => findTriggers([alert({ condition: 'avgAbove' })], 'X.SIM', watch, [tick]))
         const { up: ref, closes } = referenceFlips(ticks)
         const all = [...referenceFlips(ticks).up, ...referenceFlips(ticks).down].sort((a, b) => a - b)
@@ -122,7 +142,7 @@ describe('分时价穿越均价告警的不变量', () => {
     fc.assert(
       fc.property(ticksArb, (ticks) => {
         let book: AlertBook = { alerts: [alert({ condition: 'avgAbove', repeat: 'once' })], log: [] }
-        const watch = createWatch()
+        const watch = readyWatch(ticks)
         let count = 0
         for (const tick of ticks) {
           const fired = findTriggers(book.alerts, 'X.SIM', watch, [tick])
@@ -139,6 +159,70 @@ describe('分时价穿越均价告警的不变量', () => {
       fc.property(ticksArb, (ticks) => {
         const quotes = ticks.map(({ time, price }) => ({ time, price }))
         expect(fireIndexes(alert({ condition: 'avgAbove' }), quotes)).toEqual([])
+      }),
+    )
+  })
+})
+
+describe('当日均价不完整时不判（#2725 评审）', () => {
+  it('盘中才开始盯、没补当天历史：当天一次也不报；跨过日界以后，新的一天照常报', () => {
+    fc.assert(
+      fc.property(ticksArb, (ticks) => {
+        const first = Math.floor(ticks[0].time / DAY)
+        const watch = createWatch()
+        expect(averageComplete(watch)).toBe(false)
+        const got = fireIndexes(alert({ condition: 'avgAbove' }), ticks, null, watch)
+        // 只有走完的那一分钟落在第二天的才报（第一天最后一分钟在第二天第一笔时才走完，它仍属第一天，不报）。
+        const want = referenceFlips(ticks).up.filter((index) => Math.floor(ticks[index - 1].time / DAY) !== first)
+        expect(got).toEqual(want)
+      }),
+    )
+  })
+
+  it('用当天开盘以来的逐笔补齐后再接着盯，跟从开盘一直盯着报的一样', () => {
+    fc.assert(
+      fc.property(ticksArb, fc.integer({ min: 1, max: 199 }), (ticks, cut) => {
+        const first = Math.floor(ticks[0].time / DAY)
+        const sameDay = ticks.findIndex((tick) => Math.floor(tick.time / DAY) !== first)
+        const k = Math.min(cut, sameDay === -1 ? ticks.length - 1 : sameDay, ticks.length - 1)
+        if (k < 1) return
+        const rule = alert({ condition: 'avgAbove' })
+        const all = fireIndexes(rule, ticks).filter((index) => index >= k)
+        const watch = createWatch()
+        rebuildAverage(watch, first, ticks.slice(0, k), [], true)
+        watch.last = ticks[k - 1].price
+        const rest = fireIndexes(rule, ticks.slice(k), null, watch).map((index) => index + k)
+        expect(rest).toEqual(all)
+      }),
+    )
+  })
+
+  it('补的历史被数据源截断（complete 传 false）：当天不报', () => {
+    fc.assert(
+      fc.property(ticksArb, (ticks) => {
+        const first = Math.floor(ticks[0].time / DAY)
+        const watch = createWatch()
+        rebuildAverage(watch, first, [], [], false)
+        const got = fireIndexes(alert({ condition: 'avgBelow' }), ticks, null, watch)
+        expect(got.every((index) => Math.floor(ticks[index - 1].time / DAY) !== first)).toBe(true)
+      }),
+    )
+  })
+})
+
+describe('分时均价告警按穿越发生的时刻判生效（#2725 评审）', () => {
+  it('生效之前那一分钟的穿越不报；报出的时刻都不早于生效时刻', () => {
+    fc.assert(
+      fc.property(ticksArb, fc.integer({ min: 0, max: 4000 }), (ticks, offset) => {
+        const armedAt = START + offset * 1000
+        const rule = alert({ condition: 'avgAbove', armedAt, createdAt: armedAt })
+        const watch = readyWatch(ticks)
+        const hits = ticks.flatMap((tick) => findTriggers([rule], 'X.SIM', watch, [tick]))
+        const { up, down, closes } = referenceFlips(ticks)
+        const order = [...up, ...down].sort((a, b) => a - b)
+        const want = up.map((index) => closes[order.indexOf(index)].time).filter((time) => time >= armedAt)
+        expect(hits.map((hit) => hit.at)).toEqual(want)
+        expect(hits.every((hit) => hit.at >= armedAt)).toBe(true)
       }),
     )
   })

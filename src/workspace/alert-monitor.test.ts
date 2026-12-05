@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createSimFeed } from '@katanaview/market/sim'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { averageReadiness } from '../connections/average-readiness'
 import { startAlertMonitor } from './alert-monitor'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
@@ -170,18 +171,26 @@ describe('提醒的判定', () => {
     stop()
   })
 
-  it('分时均价类按逐笔的成交量算均价、按走完的一分钟判：第一次由下到上的那一分钟触发，记它的收盘（#2719）', async () => {
-    const trades = await tradesAhead(10 * 60_000)
-    // 参照：当天 Σ价 × 量 ÷ Σ量；一分钟最后一笔 ≥ 那一刻的均价算上方，第一次由下方变上方的那一分钟（10 分钟都在同一个 UTC 日里）。
+  it('分时均价类先补今天开盘以来的逐笔再判：按全天的均价、走完的一分钟，第一次穿过的那一分钟触发（#2719、#2725）', async () => {
+    const dayStart = Math.floor(NOW / 86_400_000) * 86_400_000
+    // 开盘后半小时才开始盯（均价还在变、穿越多）。今天 0 点（UTC）到开始盯后一小时的全部逐笔：均价从 0 点起算，不是从开始盯起算。
+    const START = dayStart + 30 * 60_000
+    vi.setSystemTime(START)
+    const trades = await tradesAhead(START + 60 * 60_000 - dayStart, dayStart - 1)
     let pv = 0
     let volume = 0
     let side: boolean | null = null
     let first: (typeof trades)[number] | undefined
+    let up = true
     trades.forEach((trade, index) => {
       const previous = trades[index - 1]
       if (previous && Math.floor(previous.time / 60_000) !== Math.floor(trade.time / 60_000)) {
         const above = previous.price >= pv / volume
-        if (side === false && above && !first) first = previous
+        // 开始盯（START）以后第一次换边的那一分钟：方向随行情，告警建成那个方向的。
+        if (side !== null && side !== above && !first && previous.time >= START) {
+          first = previous
+          up = above
+        }
         side = above
       }
       pv += trade.price * trade.amount
@@ -191,14 +200,21 @@ describe('提醒的判定', () => {
     const controller = withServiceConnections(createConsoleController(memory()))
     controller.setConnection('service:sim', true)
     const stop = startAlertMonitor(controller)
-    controller.alertAction({ type: 'create', symbol: SIM1, condition: 'avgAbove', price: 0 })
-    await vi.advanceTimersByTimeAsync(10 * 60_000)
-    expect(controller.store.state.prefs.alerts.alerts[0]).toMatchObject({
-      status: 'triggered',
-      triggeredAt: first!.time,
+    controller.alertAction({
+      type: 'create',
+      symbol: SIM1,
+      condition: up ? 'avgAbove' : 'avgBelow',
+      price: 0,
+      repeat: 'every',
     })
-    expect(controller.store.state.prefs.alerts.log[0]).toMatchObject({ at: first!.time, last: first!.price })
+    expect(averageReadiness.get(SIM1)).not.toBe('ready')
+    // 拨到那一分钟走完、下一分钟的第一笔来了之后。
+    await vi.advanceTimersByTimeAsync(first!.time - START + 2 * 60_000)
+    expect(averageReadiness.get(SIM1)).toBe('ready')
+    // 「每次」一直生效：触发记录里最早那条是开始盯以后第一次穿过的那一分钟。
+    expect(controller.store.state.prefs.alerts.log.at(-1)).toMatchObject({ at: first!.time, last: first!.price })
     stop()
+    expect(averageReadiness.get(SIM1)).toBeNull()
   })
 
   it('日涨跌幅类拿行情里交易所口径的昨收算：A 股高于 -50% 马上触发，高于 +50% 不触发（#2719）', async () => {

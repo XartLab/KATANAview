@@ -17,4 +17,13 @@ export {
   isPercent,
 } from './rules.ts'
 export { applyAlertAction, decodeAlerts, dueAlerts, recordAlerts } from './book.ts'
-export { createTrail, createWatch, crossed, findTriggers, type Trail, type Watch } from './judge.ts'
+export {
+  averageComplete,
+  createTrail,
+  createWatch,
+  crossed,
+  findTriggers,
+  rebuildAverage,
+  type Trail,
+  type Watch,
+} from './judge.ts'

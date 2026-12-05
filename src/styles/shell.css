@@ -1414,6 +1414,10 @@ html.is-pane-dragging * {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+/* 分时均价类现在不判的原因（#2725 评审）。 */
+.kc-alert-label small.is-bad {
+  color: var(--signal-amber);
+}
 /* 「设置 › 扩展」页（#2058，#2087 审阅 2）：列表行照设置行（标题靠左、徽标靠右、行间一条细线），确认区与错误用现成的色阶。颜色都是 token。 */
 .kc-packs {
   gap: 0;

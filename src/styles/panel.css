@@ -4124,6 +4124,10 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+/* 分时均价类告警现在不判的原因（#2725 评审）：警示色，跟触发方式那一行区开。 */
+.kc-alerts-condition .kc-alerts-notice {
+  color: var(--signal-amber);
+}
 .kc-alerts-open {
   align-self: flex-start;
   padding: 0;

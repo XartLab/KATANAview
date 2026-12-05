@@ -26,7 +26,8 @@ const info: SourceInfo = {
   capabilities: { bars: { ok: true }, quotes: { ok: true }, trades: { ok: true } },
 }
 
-function rig() {
+/** history：给了就当数据源有逐笔历史（getTrades 返回这些），分时均价类告警拿它补当天（#2725 评审）。 */
+function rig(history?: { time: number; price: number; amount: number }[]) {
   let now = 1_000_000
   const ticks: (() => void)[] = []
   const clock = {
@@ -37,7 +38,7 @@ function rig() {
     },
   }
   // 服务包不引图表包：测试只关心成交的价与时间，按这个形状造。
-  type Trade = { time: number; price: number; size: number; side: string }
+  type Trade = { time: number; price: number; size: number; amount: number; side: string }
   let trades: ((batch: Trade[]) => void) | null = null
   const source = {
     feed: {
@@ -47,6 +48,16 @@ function rig() {
           trades = null
         }
       },
+      ...(history
+        ? {
+            getTrades: (request: { start?: number; end?: number }) =>
+              Promise.resolve(
+                history.filter(
+                  (trade) => trade.time >= (request.start ?? 0) && trade.time <= (request.end ?? Infinity),
+                ),
+              ),
+          }
+        : {}),
     },
   } as unknown as ServedSource
   let engineListener: ((view: EngineView) => void) | null = null
@@ -67,7 +78,7 @@ function rig() {
       now += ms
       for (const tick of ticks) tick()
     },
-    trade: (price: number) => trades?.([{ time: now, price, size: 1, side: 'buy' }]),
+    trade: (price: number, amount = 1) => trades?.([{ time: now, price, size: amount, amount, side: 'buy' }]),
     engine: (frame: Record<string, unknown> = {}) =>
       engineListener?.({
         link: 'connected',
@@ -102,8 +113,8 @@ async function receiver(status = 200) {
   return { received, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }
 }
 
-async function build(vault = createMemoryVault()) {
-  const fixture = rig()
+async function build(vault = createMemoryVault(), history?: { time: number; price: number; amount: number }[]) {
+  const fixture = rig(history)
   const inbox = createInboxStore()
   const service = createMonitorService({
     scope: fixture.scope,
@@ -151,6 +162,52 @@ describe('服务端判定告警', () => {
     })
     expect(String(hook.received[0]?.body.text)).toContain(SYMBOL)
     expect(String(hook.received[0]?.body.text)).toContain('上穿')
+  })
+
+  // 分时均价类（#2725 评审）：开盘在 100 成交了一大笔，开始盯之前已经跌到 12；开始盯以后价从 10 落到 9。
+  // 只看开始盯以来的会把 10 当均价、报一次下穿；全天的均价一直在 100 附近，价一直在它下面，不该报。
+  const OPENING = [
+    { time: 0, price: 100, amount: 1_000_000 },
+    { time: 5 * 60_000, price: 12, amount: 1 },
+  ]
+  const avgEvents = (service: MonitorService) =>
+    service.view().events.filter((event) => event.code === 'alert.price').length
+  async function dropFromTenToNine(history?: typeof OPENING) {
+    const built = await build(createMemoryVault(), history)
+    built.service.act({ type: 'create', symbol: SYMBOL, condition: 'avgBelow', price: 0, repeat: 'every' })
+    built.advance(1000)
+    await flush(built.service)
+    built.trade(10)
+    built.advance(60_000)
+    built.trade(9)
+    built.advance(60_000)
+    built.trade(9)
+    await flush(built.service)
+    return built
+  }
+
+  it('分时均价：用逐笔历史补齐当天后按全天均价判，开始盯以后的下跌不算下穿', async () => {
+    const { service } = await dropFromTenToNine(OPENING)
+    expect(avgEvents(service)).toBe(0)
+  })
+
+  it('分时均价：数据源没有逐笔历史，当天的均价不完整，不判', async () => {
+    const { service } = await dropFromTenToNine()
+    expect(avgEvents(service)).toBe(0)
+  })
+
+  it('分时均价：补齐当天以后真的由下到上穿过全天均价，照常报', async () => {
+    const { service, trade, advance } = await build(createMemoryVault(), OPENING)
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'avgAbove', price: 0, repeat: 'every' })
+    advance(1000)
+    await flush(service)
+    trade(90)
+    advance(60_000)
+    trade(130, 3_000_000)
+    advance(60_000)
+    trade(130)
+    await flush(service)
+    expect(avgEvents(service)).toBe(1)
   })
 
   it('推送后 15 分钟没人确认：告警进「已升级」并再推一次；确认后不再升级', async () => {

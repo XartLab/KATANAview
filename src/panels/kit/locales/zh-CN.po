@@ -378,6 +378,10 @@ msgstr "交易所的原话"
 msgid "交易日"
 msgstr "交易日"
 
+#: src/panels/kit/alerts.ts
+msgid "今天开盘以来的逐笔补不全，今天不判断，下一个交易日起判断"
+msgstr "今天开盘以来的逐笔补不全，今天不判断，下一个交易日起判断"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "从图上移除"
 msgstr "从图上移除"
@@ -1346,6 +1350,10 @@ msgstr "数据源"
 msgid "数据源断开"
 msgstr "数据源断开"
 
+#: src/panels/kit/alerts.ts
+msgid "数据源没有逐笔，算不了当日均价，不判断"
+msgstr "数据源没有逐笔，算不了当日均价，不判断"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/flow-host.ts
 msgid "flow.sourceOffline"
@@ -1614,6 +1622,10 @@ msgstr "正在取品种信息"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "正在取品种目录"
 msgstr "正在取品种目录"
+
+#: src/panels/kit/alerts.ts
+msgid "正在补今天开盘以来的逐笔，补齐前不判断"
+msgstr "正在补今天开盘以来的逐笔，补齐前不判断"
 
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"

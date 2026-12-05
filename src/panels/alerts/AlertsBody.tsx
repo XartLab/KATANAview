@@ -2,7 +2,7 @@
 import { openSourceIds } from '../../connections/connection'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import type { PriceAlert } from '@katanaview/alerts'
+import { conditionKind, type PriceAlert } from '@katanaview/alerts'
 import { useSelector } from '@tanstack/react-store'
 import { Download, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
@@ -14,7 +14,8 @@ import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { Toggle } from '../../ui/Toggle'
 import { textOf, textOptions } from '../../i18n/text'
-import { statusName } from '../kit/alerts'
+import { averageReadinessText, statusName } from '../kit/alerts'
+import { useAverageReadiness } from '../../connections/average-readiness'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -320,6 +321,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               <span role="cell" className="kc-alerts-condition">
                 <span className="kc-alerts-num">{conditionText(alert, precision(alert.symbol))}</span>
                 <small>{repeatText(alert)}</small>
+                {active && conditionKind(alert.condition) === 'average' && <AverageNotice symbol={alert.symbol} />}
               </span>
               <span role="cell" className="kc-alerts-time">
                 {expiryText(alert)}
@@ -418,6 +420,12 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       </p>
     </div>
   )
+}
+
+/** 分时均价类告警现在为什么不判（#2725 评审）：当天的逐笔补齐以前写原因，能判时不写。 */
+function AverageNotice({ symbol }: { symbol: string }) {
+  const text = averageReadinessText(useAverageReadiness(symbol))
+  return text ? <small className="kc-alerts-notice">{text}</small> : null
 }
 
 /** 品种：点了在联动的图上打开（键盘也能点）；名字只写代码，完整的品种代码在提示里。 */

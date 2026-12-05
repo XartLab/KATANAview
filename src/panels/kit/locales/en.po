@@ -378,6 +378,10 @@ msgstr "Exchange's original message"
 msgid "交易日"
 msgstr "Trade date"
 
+#: src/panels/kit/alerts.ts
+msgid "今天开盘以来的逐笔补不全，今天不判断，下一个交易日起判断"
+msgstr "Today's trades since the open can't be loaded in full; not checked today, checking resumes next trading day"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "从图上移除"
 msgstr "Remove from chart"
@@ -1346,6 +1350,10 @@ msgstr "Data source"
 msgid "数据源断开"
 msgstr "Data source disconnected"
 
+#: src/panels/kit/alerts.ts
+msgid "数据源没有逐笔，算不了当日均价，不判断"
+msgstr "The source has no trades, so today's average can't be worked out; not checked"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/flow-host.ts
 msgid "flow.sourceOffline"
@@ -1614,6 +1622,10 @@ msgstr "Loading instrument details"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "正在取品种目录"
 msgstr "Loading instrument list"
+
+#: src/panels/kit/alerts.ts
+msgid "正在补今天开盘以来的逐笔，补齐前不判断"
+msgstr "Loading today's trades since the open; not checked until complete"
 
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"

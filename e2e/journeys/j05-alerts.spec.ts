@@ -150,42 +150,53 @@ test('J05 提醒', async ({ page, lane }) => {
     await expect.poll(() => picture(page)).not.toBe(moved)
   })
 
-  await test.step('5. 价上穿分时均价的提醒触发后，触发记录能按条件类型筛。', async () => {
-    const box = (await plot.boundingBox())!
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.5, { button: 'right' })
-    await page.getByRole('menuitem', { name: /^在 .* 添加提醒…/ }).click()
-    const dialog = page.getByRole('dialog', { name: '新建提醒' })
-    await dialog.getByRole('combobox', { name: '条件' }).click()
-    await page.getByRole('option', { name: '价上穿分时均价' }).click()
-    // 分时均价类不用填价：价格框没了，换成一句口径说明。
-    await expect(dialog).toContainText('当日逐笔成交额')
-    await expect(dialog.getByRole('spinbutton', { name: '价格' })).toHaveCount(0)
-    await dialog.getByRole('button', { name: '创建提醒' }).click()
-    await expect(dialog).toHaveCount(0)
-    const mine = rows.filter({ hasText: '价上穿分时均价' })
-    await expect(mine).toContainText(['生效'])
-    const toast = page.locator('.kc-toasts').filter({ hasText: '价上穿分时均价' })
-    // 每次往前拨 5 分钟，直到价从均价下方穿到上方。
+  await test.step('5. 价上穿 / 下穿分时均价的提醒触发后，触发记录能按条件类型筛。', async () => {
+    // 上穿、下穿各建一条：均价从开盘算起（开始盯时先补当天的逐笔），哪个方向先穿随行情。
+    for (const condition of ['价上穿分时均价', '价下穿分时均价']) {
+      const box = (await plot.boundingBox())!
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.5, { button: 'right' })
+      await page.getByRole('menuitem', { name: /^在 .* 添加提醒…/ }).click()
+      const dialog = page.getByRole('dialog', { name: '新建提醒' })
+      await dialog.getByRole('combobox', { name: '条件' }).click()
+      await page.getByRole('option', { name: condition }).click()
+      // 分时均价类不用填价：价格框没了，换成一句口径说明。
+      await expect(dialog).toContainText('当日逐笔成交额')
+      await expect(dialog.getByRole('spinbutton', { name: '价格' })).toHaveCount(0)
+      await dialog.getByRole('button', { name: '创建提醒' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(rows.filter({ hasText: condition })).toContainText(['生效'])
+    }
+    const average = rows.filter({ hasText: /价[上下]穿分时均价/ })
+    // 当天的逐笔补齐了：不写「不判断」的原因。
+    await expect(average).toHaveCount(2)
+    await expect(average.filter({ hasText: '不判断' })).toHaveCount(0)
+    const toast = page.locator('.kc-toasts').filter({ hasText: /价[上下]穿分时均价/ })
+    // 每次往前拨 5 分钟，直到价穿过均价。
     for (let step = 1; step <= 96; step++) {
       clock += 5 * 60_000
       await setTime(page, lane, clock)
       if (
-        await toast.waitFor({ timeout: 300 }).then(
-          () => true,
-          () => false,
-        )
+        await toast
+          .first()
+          .waitFor({ timeout: 300 })
+          .then(
+            () => true,
+            () => false,
+          )
       )
         break
     }
-    await expect(toast).toContainText('SIM1USDT.P 价上穿分时均价')
-    await expect(mine).toContainText(['已触发'])
+    await expect(toast.first()).toContainText(/SIM1USDT\.P 价[上下]穿分时均价/)
+    await expect(average.filter({ hasText: '已触发' }).first()).toBeVisible()
+    // 切到触发记录页之前数（切过去提醒表就不在了）：一次性的两条里触发了几条。
+    const fired = await average.filter({ hasText: '已触发' }).count()
     await center.getByRole('button', { name: /^触发记录/ }).click()
     const log = center.getByRole('table', { name: '触发记录' })
-    await expect(log.getByRole('row', { name: /SIM1USDT\.P/ })).toHaveCount(2)
+    await expect(log.getByRole('row', { name: /SIM1USDT\.P/ })).toHaveCount(1 + fired)
     await center.getByRole('combobox', { name: '条件类型' }).click()
     await page.getByRole('option', { name: '分时均价', exact: true }).click()
-    await expect(log.getByRole('row', { name: /SIM1USDT\.P/ })).toHaveCount(1)
-    await expect(log).toContainText('价上穿分时均价')
-    await expect(center.getByRole('button', { name: '触发记录 1 / 2' })).toBeVisible()
+    await expect(log.getByRole('row', { name: /SIM1USDT\.P/ })).toHaveCount(fired)
+    await expect(log).toContainText(/价[上下]穿分时均价/)
+    await expect(center.getByRole('button', { name: `触发记录 ${fired} / ${1 + fired}` })).toBeVisible()
   })
 })

@@ -3,6 +3,7 @@ import type { AlertCondition, AlertRepeat, AlertRule, AlertStatus } from '@katan
 import { conditionKind, isPercent } from '@katanaview/alerts'
 import { msg, plural, t } from '@lingui/core/macro'
 import { textOf, type Text } from '../../i18n/text'
+import type { AverageReadiness } from '../../connections/average-readiness'
 
 // 价格告警（#40）界面上的中文名：条件、频率、窗口、状态，与条件的写法（describeRule）。
 // 告警本身（格式、编解码、增删改、判定）在 @katanaview/alerts（决策记录 0041）；这几张表的顺序与包里的 id 列表一致。
@@ -81,5 +82,21 @@ export function describeRule(rule: AlertRule, format: (value: number) => string)
       return `${name} ${formatChangePct(rule.price)}`
     case 'average':
       return name
+  }
+}
+
+/**
+ * 分时均价类告警现在为什么不判（#2725 评审）：判定那一侧补当天成交的状态（connections/average-readiness.ts）。能判、没在判定的是 null。
+ */
+export function averageReadinessText(state: AverageReadiness | null): string | null {
+  switch (state) {
+    case 'loading':
+      return t`正在补今天开盘以来的逐笔，补齐前不判断`
+    case 'partial':
+      return t`今天开盘以来的逐笔补不全，今天不判断，下一个交易日起判断`
+    case 'no-trades':
+      return t`数据源没有逐笔，算不了当日均价，不判断`
+    default:
+      return null
   }
 }
