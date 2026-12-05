@@ -90,6 +90,14 @@
 .kc-br-label.is-dim {
   opacity: 0.22;
 }
+.kc-br-line.is-soft,
+.kc-br-label.is-soft {
+  opacity: 0.6;
+}
+.kc-br-rot-axis {
+  fill: var(--ink-400);
+  font: var(--text-micro) var(--font-num);
+}
 .kc-br-cursor {
   stroke: var(--chart-crosshair);
   stroke-width: 1;
@@ -324,7 +332,7 @@
   min-height: 360px;
 }
 .kc-br:not(.is-wide) {
-  grid-template-rows: auto minmax(200px, 1fr) minmax(0, 40%);
+  grid-template-rows: auto minmax(200px, 1fr) minmax(0, 34%);
 }
 .kc-br:not(.is-wide) .kc-br-rot-note {
   display: none;

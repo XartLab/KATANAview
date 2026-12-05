@@ -173,10 +173,21 @@ export function BoardRotationView(props: BoardRotationProps) {
   const indexPeak = Math.max(1e-6, ...indexPoints.map((point) => Math.abs(point.change)))
   const indexScale = (Math.min(y(0) - plot.top, plot.bottom - y(0)) * 0.9) / indexPeak
   const yIndex = (value: number) => (metric === 'change' ? y(value) : y(0) - value * indexScale)
+  const picked = props.lines.find((line) => line.pinned) ?? null
   const at = cursor ?? lastM
+  // 悬停时其余的线淡到看得出却不抢眼；联动选中的板块只加粗它、其余稍淡，不让整张图一直暗着。
+  const focusClass = (code: string) =>
+    hoverCode !== null
+      ? code === hoverCode
+        ? ' is-hot'
+        : ' is-dim'
+      : picked === null
+        ? ''
+        : code === picked.code
+          ? ' is-hot'
+          : ' is-soft'
   // 拖动或重放（钉住游标）时只画到游标那一分钟，像当时看到的那样；只是悬停不裁，后面的走势照常看得见。
   const clipAt = pinned && cursor !== null ? cursor : null
-  const picked = props.lines.find((line) => line.pinned) ?? null
   const highlight = hoverCode ?? picked?.code ?? null
 
   // 右端标签：每条线在游标那一分钟（没有游标是最后一点）的读数；放不下的按离 0 远近丢、合成「+N」。
@@ -306,7 +317,8 @@ export function BoardRotationView(props: BoardRotationProps) {
     </div>
   )
 
-  const ticks = niceTicks(domain, Math.max(3, Math.floor((plot.bottom - plot.top) / 56)))
+  const narrowPlot = plot.right - plot.left < 400
+  const ticks = niceTicks(domain, Math.max(4, Math.floor((plot.bottom - plot.top) / 56)))
   const svg = (
     <svg
       className="kc-br-svg"
@@ -371,7 +383,7 @@ export function BoardRotationView(props: BoardRotationProps) {
             <polyline
               key={`${line.code}-${i}`}
               data-name={line.name}
-              className={`kc-br-line${highlight === null ? '' : highlight === line.code ? ' is-hot' : ' is-dim'}`}
+              className={`kc-br-line${focusClass(line.code)}`}
               style={{ stroke: colorOf(line) }}
               points={segment.map((point: LinePoint) => `${x(point.m)},${y(valueOf(point, metric)!)}`).join(' ')}
               onPointerEnter={() => setHoverCode(line.code)}
@@ -390,7 +402,7 @@ export function BoardRotationView(props: BoardRotationProps) {
         return (
           <g
             key={label.key}
-            className={`kc-br-label${highlight === null ? '' : highlight === label.key ? ' is-hot' : ' is-dim'}`}
+            className={`kc-br-label${focusClass(label.key)}`}
             onPointerEnter={() => setHoverCode(label.key)}
             onPointerLeave={() => setHoverCode(null)}
             onClick={() => props.onPick?.(line.name)}
@@ -409,19 +421,21 @@ export function BoardRotationView(props: BoardRotationProps) {
           </g>
         )
       })}
-      <text className="kc-br-index-name" x={plot.left + 4} y={plot.top + 10}>
-        {indexPoints.length > 1
-          ? flowWord
-            ? t`${props.indexName ?? ''}（虚线，按自身涨跌幅缩放）`
-            : t`${props.indexName ?? ''}（虚线）`
-          : ''}
-        {hiddenCount > 0 ? (
-          <tspan className="kc-br-more" dx={indexPoints.length > 1 ? 10 : 0}>
-            <title>{t`挤不下的线没标名字，悬停线或看十字线读数`}</title>
-            {t`另 ${hiddenCount} 条没标名`}
-          </tspan>
-        ) : null}
-      </text>
+      {indexPoints.length > 1 ? (
+        <text className="kc-br-index-name" x={plot.left + 4} y={plot.top + 10}>
+          {narrowPlot
+            ? t`${props.indexName ?? ''}（虚线）`
+            : flowWord
+              ? t`${props.indexName ?? ''}（虚线，按自身涨跌幅缩放）`
+              : t`${props.indexName ?? ''}（虚线）`}
+        </text>
+      ) : null}
+      {hiddenCount > 0 ? (
+        <text className="kc-br-more" x={plot.left + 4} y={plot.top + 24}>
+          <title>{t`挤不下的线没标名字，悬停线或看十字线读数`}</title>
+          {t`另 ${hiddenCount} 条没标名`}
+        </text>
+      ) : null}
     </svg>
   )
 
@@ -619,6 +633,12 @@ function RotationSpark({ points, cursor }: { points: readonly RotationPoint[]; c
       {w > 0 && (
         <svg width={w} height={h} aria-hidden="true">
           <line className="kc-br-grid-line" x1={0} x2={w} y1={y(0.5)} y2={y(0.5)} />
+          <text className="kc-br-rot-axis" x={w} y={9} textAnchor="end">
+            100%
+          </text>
+          <text className="kc-br-rot-axis" x={w} y={h - 3} textAnchor="end">
+            0
+          </text>
           {short.length > 1 && <polyline className="kc-br-rot-short" points={path(short)} />}
           {full.length > 1 && <polyline className="kc-br-rot-full" points={path(full)} />}
           {cursor !== null && <line className="kc-br-cursor" x1={x(cursor)} x2={x(cursor)} y1={0} y2={h} />}
