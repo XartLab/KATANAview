@@ -49,7 +49,7 @@ const REASON_TURNOVER = 'Daily turnover rate above 20%'
 
 type SimSeat = { name: string; code: string; times: number | null; rise: number | null }
 /**
- * 模拟的营业部：七个中文名（有一个特别长、有一个是「分公司」）、一个特别长的英文名（压窄格子用）。
+ * 模拟的营业部：七个中文名（有一个特别长、有一个是「分公司」）、一个特别长的英文名（压窄格子用），外加一家跟「北京分公司」简称重名的。
  * times、rise 是近三月买入上榜次数与上榜后 3 天上涨概率；最后一个两项都没有（真实源也会缺），界面写「—」。
  */
 const BRANCHES: readonly SimSeat[] = [
@@ -115,6 +115,30 @@ const BRANCHES: readonly SimSeat[] = [
     times: null,
     rise: null,
   },
+  // 跟上面「北京分公司」同一个简称的另一家券商（#2663 Codex P2）：简称重名时药丸要分得开、各取各的代码。
+  {
+    name: cp(
+      0x6a21,
+      0x62df,
+      0x4e8c,
+      0x8bc1,
+      0x5238,
+      0x6709,
+      0x9650,
+      0x8d23,
+      0x4efb,
+      0x516c,
+      0x53f8,
+      0x5317,
+      0x4eac,
+      0x5206,
+      0x516c,
+      0x53f8,
+    ),
+    code: '90009',
+    times: 3,
+    rise: 33.33,
+  },
 ]
 const INSTITUTION: SimSeat = { name: INSTITUTION_SEAT, code: '0', times: 1731, rise: 38.53 }
 
@@ -127,7 +151,8 @@ type SimListing = {
   buy: readonly (readonly [SimSeat | 'north', number])[]
   sell: readonly (readonly [SimSeat | 'north', number])[]
 }
-const [B1, B2, B3, B4, B5, B6, B7, B8] = BRANCHES as [
+const [B1, B2, B3, B4, B5, B6, B7, B8, B9] = BRANCHES as [
+  SimSeat,
   SimSeat,
   SimSeat,
   SimSeat,
@@ -259,7 +284,7 @@ const LISTINGS: readonly SimListing[] = [
       [B1, 4e6],
       [B2, 2e6],
       [B3, 1e6],
-      [B4, 5e5],
+      [B9, 5e5],
     ],
   },
 ]

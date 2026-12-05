@@ -307,6 +307,31 @@ describe('A 股的内置工具', () => {
     ])
   }, 20_000)
 
+  it('龙虎榜席位透视（#2663 Codex P2）：两家券商简称重名时药丸分得开，选一个只取那一家的代码', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    const pills = await table(context, component('seat').rows, (got) => got.length > 0)
+    // 模拟源里「模拟证券…北京分公司」（90007）与「模拟二证券…北京分公司」（90009）简称都是「北京分公司」。
+    const twins = pills.filter((row) => row.seatShort === '北京分公司')
+    expect(twins.map((row) => row.seatCode).sort()).toEqual(['90007', '90009'])
+    expect(new Set(twins.map((row) => row.pick)).size).toBe(2)
+    for (const row of twins) expect(row.pick).toMatch(/^北京分公司（.{4}）$/)
+    const other = twins.find((row) => row.seatCode === '90009')!
+    surface.dataModel.set('/seat', [other.pick])
+    const today = await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90009')
+    expect(today.every((row) => row.seatCode === '90009')).toBe(true)
+    expect(await resolve<number>(context, component('times').value, (got) => got === 3)).toBe(3)
+    const history = await table(
+      context,
+      component('history').rows,
+      (got) => got.length > 0 && got[0]!.seatCode === '90009',
+    )
+    expect(history.every((row) => row.seatCode === '90009')).toBe(true)
+    // 不重名的照旧只写简称。
+    expect(pills.find((row) => row.seatCode === '90001')!.pick).toBe(
+      pills.find((row) => row.seatCode === '90001')!.seatShort,
+    )
+  }, 30_000)
+
   it('龙虎榜 Top5（#2663）：机构按票、营业部按席位各取前五；排序换的是取哪五个；营业部一行带它碰过的票', async () => {
     const { surface, context, component } = open('cn-dragon-tiger-top')
     // transform 的结果不按名次排（窗口只编号），表格按 place 排：这里也按它排了再看。

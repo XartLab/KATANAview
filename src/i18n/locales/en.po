@@ -112,6 +112,10 @@ msgstr "… (too long, the rest is not shown)"
 msgid "…还有 {0, plural, other {# 条}}"
 msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
 
+#: src/analysis/ashare-tools.ts
+msgid "（"
+msgstr " ("
+
 #: src/workspace/proposals.ts
 msgid "（{joined}）"
 msgstr " ({joined})"
@@ -132,6 +136,10 @@ msgstr "(not in the source catalog)"
 #: src/connections/alice-sim.ts
 msgid "（自己写的）{0}"
 msgstr "(self-written) {0}"
+
+#: src/analysis/ashare-tools.ts
+msgid "）"
+msgstr ")"
 
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
