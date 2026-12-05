@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import { describe, expect, it } from 'vitest'
-import { RULES, ratingZone, technicalRating } from './technical-rating'
+import { RULES, ratingRow, ratingZone, technicalRating } from './technical-rating'
 
 // 金样例：判定规则逐条对 TradingView 帮助中心「Technical Ratings」的写法（2026-12-05 读）；整条链用直线涨跌的 K 线手算。
 
@@ -140,5 +140,25 @@ describe('整条链', () => {
     const none = technicalRating([])
     expect(none.all).toMatchObject({ score: null, used: 0, total: 26 })
     expect(none.ma.score).toBeNull()
+  })
+})
+
+describe('给分析组件的一行', () => {
+  it('三组的分数与个数平铺成列，明细在 items', () => {
+    const result = technicalRating(line(300, 1))
+    const row = ratingRow(result)
+    expect(row).toMatchObject({
+      score: result.all.score,
+      buy: result.all.buy,
+      used: 25,
+      total: 26,
+      maScore: result.ma.score,
+      maBuy: 13,
+      maNeutral: 2,
+      maSell: 0,
+      oscTotal: 11,
+      bars: 300,
+    })
+    expect(row.items).toHaveLength(26)
   })
 })

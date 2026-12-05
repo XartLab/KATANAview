@@ -415,3 +415,28 @@ export function technicalRating(bars: readonly Bar[]): TechnicalRatingResult {
     bars: count,
   }
 }
+
+/** 给分析组件的一行（平台函数 technicalRating 的返回）：三组的分数与个数平铺成列，每一项的明细放在 items 列。 */
+export type RatingRow = {
+  /** score、sell、neutral、buy、used、total，以及加 ma / osc 前缀的同名列（maScore、oscBuy…）。 */
+  [column: string]: number | null | RatingItem[]
+  bars: number
+  items: RatingItem[]
+}
+
+const columns = (prefix: '' | 'ma' | 'osc', group: GroupScore) => {
+  const name = (key: string) => (prefix ? `${prefix}${key[0]!.toUpperCase()}${key.slice(1)}` : key)
+  return Object.fromEntries(
+    (['score', 'sell', 'neutral', 'buy', 'used', 'total'] as const).map((key) => [name(key), group[key]]),
+  )
+}
+
+export function ratingRow(result: TechnicalRatingResult): RatingRow {
+  return {
+    ...columns('', result.all),
+    ...columns('ma', result.ma),
+    ...columns('osc', result.osc),
+    bars: result.bars,
+    items: result.items,
+  }
+}
