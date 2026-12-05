@@ -5,6 +5,8 @@ import { cnLabelsFor } from './cn-labels'
 import { cnItemColumn, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
 import { parseSpark } from '@katanaview/market/cn-pools-derived'
+import { filledSteps, parseSteps } from '../step-series'
+import { StepsCell } from './StepsCell'
 import type { CnLabels } from '@katana-ui/react/cn'
 import {
   DataGrid,
@@ -133,6 +135,31 @@ function gridColumns(
           return values.length > 1 ? <Sparkline values={values} label={column.label} className="kc-an-spark" /> : '—'
         },
       }
+    if (column.item === 'steps')
+      // 台阶线（#2666，竞价走势）：一个值占一格、缺的格断开不插值，以 0 为基准分涨跌色（step-series.ts）；点它弹出大图（StepsCell）。
+      // 格名来自 map（下标 → 名字，如 0 → 09:15），大图的标题取这一行 nameKey、codeKey 的字段（默认 name、symbol）。复制与导出写那串数，缺的写「—」。
+      return {
+        id: column.key,
+        type: 'custom',
+        text: (item) =>
+          parseSteps(read(item))
+            .map((value) => (value === null ? '—' : String(value)))
+            .join(' '),
+        cell: (item) => {
+          const steps = parseSteps(read(item))
+          if (filledSteps(steps) < 1) return '—'
+          const code = plainText(item.row[column.codeKey ?? 'symbol'])
+          return (
+            <StepsCell
+              steps={steps}
+              label={column.label}
+              name={plainText(item.row[column.nameKey ?? 'name']) || code}
+              code={code ? (code.split('.')[0] ?? code) : null}
+              slots={steps.map((_, at) => column.map?.[String(at)] ?? String(at + 1))}
+            />
+          )
+        },
+      }
     if (column.item === 'badge')
       return {
         id: column.key,
@@ -141,6 +168,8 @@ function gridColumns(
         cell: (item) => {
           const text = plainText(read(item))
           const tone = column.tones?.[text] ?? 'neutral'
+          // 空串是「这一行本来就没有」（如竞价榜里昨日没涨停的票没有层级，#2666），留白，同文字列；null 才是取不到，写「—」。
+          if (read(item) === '') return ''
           return text
             ? linked(<span className={`kc-an-badge is-${tone}`}>{column.map?.[text] ?? text}</span>, text)
             : '—'
@@ -302,7 +331,7 @@ export function columnWidths(
     if (column.item === 'badge' || column.item === 'streak' || column.item === 'limitStatus' || column.item === 'board')
       return Math.ceil(Math.max(head, cells + 14) + pad)
     // 行里的迷你线：固定 72px（kc-an-spark 的宽），不按复制用的那串数量。
-    if (column.item === 'spark') return Math.ceil(Math.max(head, 72) + pad)
+    if (column.item === 'spark' || column.item === 'steps') return Math.ceil(Math.max(head, 72) + pad)
     // 品种圆标加名称：名称的宽加圆标 18px 与 6px 间隔，受文字列的上限管。
     if (column.item === 'symbol') return Math.min(TEXT_CAP, Math.ceil(Math.max(head, cells + 24) + pad))
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
