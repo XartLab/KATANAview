@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Key news for A-shares.** A new built-in tool merges the 7×24 news feed and company announcements into single events (repeated or reworded reports of the same thing show once, with how many reports and sources), marks the key ones — flagged by the source, mentioning regulators or policy makers, or touching your watchlist or holdings — and shows the latest six as cards with time, source, reason tags and the symbols involved with today's change. Everything else is listed below under More. Filter by source, key only, watchlist only or keyword, and click a symbol to link it."
+time: 2026-12-06T12:00:00Z
