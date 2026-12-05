@@ -9,7 +9,6 @@ import type { TableRow } from './table-rows'
 
 /** 最近几个交易日：20、60、120。依据：推导——约一个月、一个季度、半年的交易日数（A 股一年约 242 个交易日，÷ 12、÷ 4、÷ 2 取整到 20 的倍数）。 */
 export const DIGEST_WINDOWS = ['20', '60', '120'] as const
-export type DigestWindow = (typeof DIGEST_WINDOWS)[number]
 
 export type DigestTheme = { name: string; count: number | null }
 
