@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { cnDailyDigestRows, type CnDigestExtras } from './cn-daily-digest'
 import { CN_DAILY_DIGEST } from './wire/cn/digest'
 
@@ -42,7 +42,7 @@ describe('cnDailyDigestRows', () => {
     const rows = cnDailyDigestRows(history, extras, '2026-12-02', 1)
     expect(rows).toHaveLength(1)
     const [row] = rows
-    expect(Object.keys(row!).toSorted()).toEqual(CN_DAILY_DIGEST.fields.map((f) => f.name).toSorted())
+    expect(Object.keys(row!).sort()).toEqual(CN_DAILY_DIGEST.fields.map((f) => f.name).sort())
     expect(row!.brokenRate).toBe(20)
     expect(row!.amountChange).toBe(25)
     expect(row!.theme1).toBe('AI')

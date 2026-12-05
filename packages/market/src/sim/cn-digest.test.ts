@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { querySimCnDigest, simCnDigestSpecs } from './cn-digest'
 import { CN_DAILY_DIGEST } from '../wire/cn/digest'
 
@@ -12,8 +12,8 @@ describe('模拟每日数据汇总', () => {
     const table = await querySimCnDigest(clock, {})
     expect(table.rows).toHaveLength(20)
     expect(table.rows.at(-1)!.date).toBe('2026-12-04')
-    const names = CN_DAILY_DIGEST.fields.map((field) => field.name).toSorted()
-    for (const row of table.rows) expect(Object.keys(row).toSorted()).toEqual(names)
+    const names = CN_DAILY_DIGEST.fields.map((field) => field.name).sort()
+    for (const row of table.rows) expect(Object.keys(row).sort()).toEqual(names)
   })
 
   it('PIT：选往日时最后一行就是那天，没有那天之后的日子；同一天取两次逐项相等', async () => {
