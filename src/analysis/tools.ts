@@ -963,6 +963,13 @@ export function myToolName(tool: MyTool, i18nInstance: I18n = i18n): string {
 
 export const isMyToolId = (value: unknown): value is string => typeof value === 'string' && MY_TOOL_ID.test(value)
 
+/**
+ * 定义的 dataModel 给了默认值的宿主数据（symbol、watchlist）：缺了用默认值，不拦整格（#2666：竞价榜的自选置顶与大图，
+ * 没选品种、自选是空的照样出榜）。没给默认值的照旧：要品种才取得到数的工具，没选品种就提示先选。
+ */
+export const optionalKeys = (definition: AnalysisDefinition | null): ReadonlySet<string> =>
+  new Set(Object.keys(definition?.dataModel ?? {}).filter((key) => HOST_KEYS.includes(key)))
+
 /** 数据模型里可以改的参数：字符串或数字，不含宿主写的几项。 */
 export const toolParams = (definition: AnalysisDefinition): [key: string, value: string | number][] =>
   Object.entries(definition.dataModel ?? {}).filter(

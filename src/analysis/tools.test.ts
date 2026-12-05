@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { renderProblem } from '../i18n/problem'
 import { INTENT_VIEWS } from './shapes'
-import { activeTool, applyMyToolAction, BUILT_IN_TOOLS, decodeMyTools, myToolName, type MyTool } from './tools'
+import {
+  activeTool,
+  applyMyToolAction,
+  BUILT_IN_TOOLS,
+  decodeMyTools,
+  myToolName,
+  optionalKeys,
+  type MyTool,
+} from './tools'
 
 const custom = {
   title: '我的读数',
@@ -41,6 +49,21 @@ describe('面板现在用哪份工具', () => {
     const tool = activeTool('returns-volatility', '{"title":"x","components":[]}')
     expect(tool.definition).toBeNull()
     expect(tool.problems.map((problem) => renderProblem(problem, i18n))).toEqual(['没有组件（components）'])
+  })
+})
+
+describe('可选的宿主数据（optionalKeys，#2666）', () => {
+  it('竞价榜给了自选的默认值：自选是空的不拦整格；只认宿主写的几项，不收 params', () => {
+    const auction = activeTool('cn-auction', '')
+    expect(auction.keys.has('watchlist')).toBe(true)
+    expect([...optionalKeys(auction.definition)]).toEqual(['watchlist'])
+  })
+
+  it('没给默认值的照旧要：内置工具里只有强弱象限（品种）与竞价榜（自选）给了', () => {
+    const optional = BUILT_IN_TOOLS.filter((tool) => optionalKeys(activeTool(tool.id, '').definition).size > 0).map(
+      (tool) => tool.id,
+    )
+    expect(optional.sort()).toEqual(['cn-auction', 'watchlist-scatter'].sort())
   })
 })
 
