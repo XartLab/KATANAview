@@ -95,10 +95,10 @@ describe('席位弹层的买入前五、卖出前五（#2663）', () => {
     expect(sides.sell.map((item) => item.seat)).toEqual(['S', 'A'])
   })
 
-  it('旧存档一个名次都没有：两边都给全部，由 SeatTable 按金额取前五', () => {
+  it('没有名次的席位哪边都不进：只认新契约，不把全部席位同时当买入榜与卖出榜（旧存档由服务端重取）', () => {
     const sides = seatSides(chips)
-    expect(sides.buy).toHaveLength(chips.length)
-    expect(sides.sell).toHaveLength(chips.length)
+    expect(sides.buy).toEqual([])
+    expect(sides.sell).toEqual([])
   })
 
   it('营业部写简称、标战绩；机构与北向写上游席位名、标类别；没有战绩的营业部不标', () => {

@@ -20,12 +20,10 @@ export function seatOf(
 }
 
 /**
- * 买入前五、卖出前五：有名次的按名次取（全日席位记了两边的名次，又买又卖的席位两边都有）；
- * 旧存档里一个名次都没有：两边都给全部席位，由 SeatTable 按那一边的金额取前五。
+ * 买入前五、卖出前五：按名次取（全日席位记了两边的名次，又买又卖的席位两边都有）。没有名次的席位哪边都不进：
+ * 只认新契约（AGENTS.md「不保留兼容层」）；#2663 之前没有名次的旧存档由服务端 day() 重取覆盖，展示层不解释旧结构。
  */
 export function seatSides(chips: readonly SeatChip[]): { buy: SeatChip[]; sell: SeatChip[] } {
-  const ranked = chips.some((chip) => chip.buyRank !== null || chip.sellRank !== null)
-  if (!ranked) return { buy: [...chips], sell: [...chips] }
   const side = (rank: 'buyRank' | 'sellRank') =>
     chips.filter((chip) => chip[rank] !== null).sort((a, b) => (a[rank] ?? 0) - (b[rank] ?? 0))
   return { buy: side('buyRank'), sell: side('sellRank') }
