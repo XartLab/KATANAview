@@ -124,8 +124,8 @@ msgstr "{0} 的大小要 {MIN_SIZE}–{1} 的整数"
 msgid "{0} 的线"
 msgstr "{0} 的线"
 
-#. placeholder {0}: shortDay(first.date, names, year)
-#. placeholder {1}: shortDay(last.date, names, year)
+#. placeholder {0}: shortDay(first.date, [], year)
+#. placeholder {1}: shortDay(last.date, [], year)
 #: src/panels/chart/IntradayBar.tsx
 msgid "{0} 至 {1}"
 msgstr "{0} 至 {1}"

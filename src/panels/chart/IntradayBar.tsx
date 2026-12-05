@@ -21,11 +21,12 @@ export function IntradayBar({ ctx }: { ctx: PanelContext }) {
   const year = view?.dates[view.dates.length - 1]?.slice(0, 4)
   const first = days[0]
   const last = days[days.length - 1]
+  // 一天写「12-04 周五」；几天写「12-02 至 12-04」（不带星期：窄格里放得下，星期在图上每天的标签里有）。
   const span =
     first && last
       ? first.date === last.date
         ? shortDay(last.date, names, year)
-        : t`${shortDay(first.date, names, year)} 至 ${shortDay(last.date, names, year)}`
+        : t`${shortDay(first.date, [], year)} 至 ${shortDay(last.date, [], year)}`
       : view?.target
         ? shortDay(view.target, names, year)
         : null

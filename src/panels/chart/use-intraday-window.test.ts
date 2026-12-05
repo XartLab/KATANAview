@@ -23,6 +23,7 @@ const view = (patch: Partial<IntradayView>): IntradayView => ({
   dates: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'],
   latest: true,
   barsBase: null,
+  precision: null,
   base: null,
   short: null,
   limit: null,
@@ -60,10 +61,11 @@ describe('图头读数', () => {
         wanted: 5,
         days: [summary('2026-12-02', 10), summary('2026-12-03', 11), summary('2026-12-04', 9.9)],
         base: { price: 10, official: false },
+        precision: 2,
         short: '只取到 3 日：数据源最早只到 12-01 周二',
       }),
     )
-    expect(caption).toEqual(['基准：首日昨收 10（12-01 收盘）', '只取到 3 日：数据源最早只到 12-01 周二'])
+    expect(caption).toEqual(['基准：首日昨收 10.00（12-01 收盘）', '只取到 3 日：数据源最早只到 12-01 周二'])
   })
 
   it('首日之前没有柱：说没有昨收', () => {

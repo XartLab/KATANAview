@@ -50,6 +50,8 @@ export type IntradayView = {
   latest: boolean
   /** 首日昨收按 K 线推的值（首日前一个交易日最后一根的收盘）；图上没有更早的柱是 null。 */
   barsBase: number | null
+  /** 价格的小数位（品种的最小价位），图头写基准用。 */
+  precision: number | null
   /** 实际用的基准（use-prev-close-base.ts 填）：price 与它是哪来的；没有基准是 null。 */
   base: { price: number; official: boolean } | null
   /** 只取到几日时的说明。 */
@@ -109,6 +111,11 @@ const DEFAULT_MIN_SPACING = 0.5
 /** 补历史时连接被换掉后自己重挑的次数上限：连接一般只换一次（品种目录到了），3 次留余量，防止一直换时无休止地重挑（依据：推导）。 */
 const MAX_RETRIES = 3
 
+/** 最小价位的小数位（0.01 → 2）。 */
+const decimalsOf = (tick: number) => {
+  const text = String(tick)
+  return text.includes('e-') ? Number(text.split('e-')[1]) : (text.split('.')[1]?.length ?? 0)
+}
 const percent = (value: number) => `${value > 0 ? '+' : ''}${(value * 100).toFixed(2)}%`
 
 function viewKey(chart: ChartApi): string {
@@ -221,6 +228,7 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
       dates,
       latest: last.date === days[days.length - 1].date,
       barsBase: summaries[0].prevClose,
+      precision: instrument ? decimalsOf(instrument.tickSize) : null,
       base: null,
       short: shown < wanted ? t`只取到 ${shown} 日：${why}` : null,
       limit: null,
@@ -287,6 +295,7 @@ const emptyView = (wanted: IntradayDays, target: string | null): IntradayView =>
   dates: [],
   latest: true,
   barsBase: null,
+  precision: null,
   base: null,
   short: null,
   limit: null,
@@ -306,7 +315,7 @@ export function intradayCaption(view: IntradayView): string[] {
   else if (view.loading) out.push(t`正在补前几日的分钟线…`)
   const first = view.days[0]
   if (first && view.base) {
-    const price = String(view.base.price)
+    const price = view.precision === null ? String(view.base.price) : view.base.price.toFixed(view.precision)
     const before = view.dates[view.dates.indexOf(first.date) - 1]
     const from = before ? before.slice(5) : null
     if (view.days.length > 1) out.push(from ? t`基准：首日昨收 ${price}（${from} 收盘）` : t`基准：首日昨收 ${price}`)

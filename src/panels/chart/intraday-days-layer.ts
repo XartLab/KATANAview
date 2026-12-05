@@ -6,7 +6,7 @@ import { shortDay, type DaySummary, type IndexSpan } from './intraday-days'
 // - 日分隔：每天第一根左边半格一条实线（比时段分隔线显眼：多日分时里它是主要的结构线），每格都画；
 // - 午休接缝：同一天里 11:30 → 13:00 那一处一条很淡的点线（横轴按序号排，午休已经压掉了，只提示这里少了一段）；
 // - 集合竞价底色：数据源出了集合竞价的柱才有（模拟 A 股只出收盘集合竞价那三分钟），每格都画一层很淡的底；
-// - 日标签：主图顶上每天正中写「12-03 周三 +1.25%」，涨跌幅是那天最后一根对那天昨收，颜色照涨跌色；放不下时只写日期（再短成月-日），再放不下不写。
+// - 日标签：主图顶上每天正中写「12-03 周三 +1.25%」，涨跌幅是那天最后一根对那天昨收，颜色照涨跌色；窄了整排统一退成只写日期、月-日，再窄隔几天写一个。
 // 颜色都取图表选项里已经按主题解析好的（text、textMuted、up、down），不另读 CSS。
 
 export type IntradayDaysState = {
@@ -25,6 +25,9 @@ const EMPTY: IntradayDaysState = { days: [], breaks: [], auctions: [], weekdays:
 const LABEL_TOP = 6
 /** 标签那一行的高（CSS 像素），给底块用：11px 的字（图表选项 font）加上下行距。 */
 const LABEL_HEIGHT = 13
+/** 日期与涨跌幅之间的空（CSS 像素）；量整排宽度时用同宽的两个空格近似。 */
+const LABEL_GAP = 6
+const LABEL_GAP_TEXT = '  '
 /** 标签两边至少留的空（CSS 像素），挤不下就收短。 */
 const LABEL_PAD = 6
 
@@ -83,23 +86,39 @@ export function intradayDaysLayer(): IntradayDaysLayer {
       ctx.save()
       ctx.font = font
       ctx.textBaseline = 'top'
-      for (const day of state.days) {
-        const left = Math.max(scope.x(day.first - 0.5), 0)
-        const right = Math.min(scope.x(day.last + 0.5), scope.width)
-        const room = right - left - 2 * LABEL_PAD
-        if (room <= 0) continue
-        // 放不下「12-03 周三」时退成「12-03」，再放不下不写（20 日分时一天只有十几像素宽）。
+      // 各天一样宽（一天的柱数一样），按最窄的那天挑一种写法，整排统一：放得下「12-03 周三 +1.25%」就全写，
+      // 再窄依次退成「12-03 周三」「12-03」，还放不下就隔几天写一个（从最后一天往前数，最新那天总有标签）。
+      const items = state.days.map((day) => {
+        const left = scope.x(day.first - 0.5)
+        const right = scope.x(day.last + 0.5)
         const long = shortDay(day.date, state.weekdays)
-        const date = ctx.measureText(long).width <= room ? long : day.date.slice(5)
         const change = day.change === null ? null : state.percent(day.change)
-        const dateWidth = ctx.measureText(date).width
-        const gap = 6
-        const changeWidth = change ? ctx.measureText(change).width : 0
-        const full = change !== null && dateWidth + gap + changeWidth <= room
-        if (!full && dateWidth > room) continue
-        const width = full ? dateWidth + gap + changeWidth : dateWidth
-        const x = Math.round((left + right) / 2 - width / 2)
-        const top = labelTop(scope)
+        return { day, left, right, long, short: day.date.slice(5), change }
+      })
+      const span = Math.min(...items.map((item) => item.right - item.left)) - 2 * LABEL_PAD
+      const measure = (text: string) => ctx.measureText(text).width
+      const widest = (text: (item: (typeof items)[number]) => string) =>
+        Math.max(...items.map((item) => measure(text(item))))
+      const mode =
+        widest((item) => (item.change ? `${item.long}${LABEL_GAP_TEXT}${item.change}` : item.long)) <= span
+          ? 'full'
+          : widest((item) => item.long) <= span
+            ? 'long'
+            : 'short'
+      const shortest = widest((item) => item.short)
+      const stride =
+        mode === 'short' && shortest > span ? Math.ceil((shortest + 2 * LABEL_PAD) / (span + 2 * LABEL_PAD)) : 1
+      const top = labelTop(scope)
+      items.forEach((item, index) => {
+        if ((items.length - 1 - index) % stride !== 0) return
+        const date = mode === 'short' ? item.short : item.long
+        const dateWidth = measure(date)
+        const change = mode === 'full' ? item.change : null
+        const changeWidth = change ? measure(change) : 0
+        const width = change ? dateWidth + LABEL_GAP + changeWidth : dateWidth
+        const x = Math.round((item.left + item.right) / 2 - width / 2)
+        // 只画整个落在图里的：拖到一半的那天不画半截字。
+        if (x - 4 < 0 || x + width + 4 > scope.width) return
         ctx.fillStyle = colors.background
         ctx.globalAlpha = 0.82
         ctx.beginPath()
@@ -108,11 +127,11 @@ export function intradayDaysLayer(): IntradayDaysLayer {
         ctx.fillStyle = colors.text
         ctx.globalAlpha = 0.9
         ctx.fillText(date, x * dpr, top * dpr)
-        if (full && change !== null && day.change !== null) {
-          ctx.fillStyle = day.change > 0 ? colors.up : day.change < 0 ? colors.down : colors.textMuted
-          ctx.fillText(change, (x + dateWidth + gap) * dpr, top * dpr)
+        if (change && item.day.change !== null) {
+          ctx.fillStyle = item.day.change > 0 ? colors.up : item.day.change < 0 ? colors.down : colors.textMuted
+          ctx.fillText(change, (x + dateWidth + LABEL_GAP) * dpr, top * dpr)
         }
-      }
+      })
       ctx.restore()
     },
   })
