@@ -707,6 +707,24 @@ describe('情绪曲线：大面、大肉、压力高度由日线逐日回算（#
     expect(at(changed)).toEqual(at(cut))
   })
 
+  it('PIT（#2708 Codex P2）：ST 按那天的简称判——06-02 还是普通股，06-03 才改名 ST，06-02 的大面照 10% 算、不被后来的戴帽改写', () => {
+    const days = ['2026-06-01', '2026-06-02', '2026-06-03']
+    const june: DayFile[] = [
+      { date: days[0], rows: [flat('600009.XSHG', 10)] },
+      // 06-02：回撤 6%（10.6 → 10.0）。普通股 10% 的板不算大面；ST 在 2026-07-06 之前是 5%，按 ST 算就成了大面。
+      { date: days[1], rows: [bar('600009.XSHG', [10, 10.6, 10, 10, 10], '普通股')] },
+      { date: days[2], rows: [bar('600009.XSHG', [10, 10, 10, 10, 10], 'ST普通')] },
+    ]
+    const matrix = buildMatrix(days, june)
+    const states = limitStates(matrix, limitsOf, noLimitDays)
+    expect(emotionAt(matrix, states, 1, noLimitDays)).toMatchObject({ bigLoss: 0 })
+    // 文件给的次序打乱也一样（变动表按日期接）。
+    const shuffled = buildMatrix(days, [june[2]!, june[0]!, june[1]!])
+    expect(emotionAt(shuffled, limitStates(shuffled, limitsOf, noLimitDays), 1, noLimitDays)).toMatchObject({
+      bigLoss: 0,
+    })
+  })
+
   it('那天没存档是 null；前一天没存档时昨日连板不知道，压力高度是 null 而不是 0', () => {
     const gap = buildMatrix(dates, [files[0]!, files[2]!, files[3]!])
     const states = limitStates(gap, limitsOf, noLimitDays)

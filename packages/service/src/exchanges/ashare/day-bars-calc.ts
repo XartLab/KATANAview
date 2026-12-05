@@ -31,7 +31,10 @@ export const NEW_HIGH_DAYS = 100
 
 export type Series = {
   ref: string
+  /** 存档里最晚那天的简称（显示用）。按交易日判 ST 等标记要用 nameAt：后来戴帽、改名不能改写往日（#2708 Codex P2，PIT）。 */
   name: string
+  /** 简称的变动：从 at 那天（下标）起叫 name，按 at 从早到晚；第一项是这只票在存档里头一次出现那天。 */
+  names: { at: number; name: string }[]
   open: Float64Array
   high: Float64Array
   low: Float64Array
@@ -54,7 +57,9 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
   const byRef = new Map<string, Series>()
   const stored = calendar.map(() => false)
   const size = calendar.length
-  for (const file of files) {
+  // 按日期从早到晚读：简称的变动表要按时间接得上（调用方给的次序不作数）。
+  const ordered = [...files].sort((a, b) => a.date.localeCompare(b.date))
+  for (const file of ordered) {
     const at = index.get(file.date)
     if (at === undefined) continue
     stored[at] = true
@@ -65,6 +70,7 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
         series = {
           ref,
           name,
+          names: [],
           open: blank(),
           high: blank(),
           low: blank(),
@@ -74,8 +80,9 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
         }
         byRef.set(ref, series)
       }
-      // 同一天的简称以最晚那天为准（改名、戴帽）：文件按日期从早到晚读进来，后写的盖前面的。
+      // 显示用的简称以最晚那天为准（改名、戴帽）；每天的简称记在变动表里，按交易日判标记时用那天的。
       series.name = name
+      if (series.names.at(-1)?.name !== name) series.names.push({ at, name })
       series.open[at] = open
       series.high[at] = high
       series.low[at] = low
@@ -88,6 +95,16 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
 }
 
 const valid = (value: number) => Number.isFinite(value) && value > 0
+
+/** 这只票在 at 那天（下标）的简称：变动表里不晚于那天的最后一项；比头一次出现还早时用头一个。 */
+export function nameAt(series: Series, at: number): string {
+  let name = series.names[0]?.name ?? series.name
+  for (const item of series.names) {
+    if (item.at > at) break
+    name = item.name
+  }
+  return name
+}
 
 /** 终点 end（下标）往回 days 个交易日的涨幅（%）；窗口越过日历开头、或有一天没数，是 null。 */
 export function periodChange(series: Series, end: number, days: number): number | null {
@@ -503,9 +520,10 @@ export function emotionAt(
     const board = boardOfRef(series.ref)
     return {
       symbol: series.ref,
-      name: series.name,
+      name: nameAt(series, end),
       board: board === 'main' || board === 'chinext' || board === 'star' || board === 'bse' ? board : null,
-      st: /^\*?ST/.test(series.name),
+      // 那天的简称判 ST（PIT）：后来戴帽的票，往日照普通股的涨跌幅算，不改写过去的大面。
+      st: /^\*?ST/.test(nameAt(series, end)),
       newListing: end < noLimitUntil(matrix, series, noLimitDays),
       prevClose: cell(series.prev),
       high: cell(series.high),
