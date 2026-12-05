@@ -85,6 +85,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'ThemeCards',
   'LimitTimeline',
   'Sentiment',
+  'EmotionRadar',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -311,6 +312,7 @@ const CN_NESTED_CALLS: Readonly<Record<string, readonly (readonly string[])[]>> 
 const CN_VALUE_MAPS: Readonly<Record<string, readonly string[]>> = {
   MarketPulse: ['counts', 'readings'],
   Sentiment: ['today', 'yesterday'],
+  EmotionRadar: ['dimensions'],
 }
 
 function checkCnPieces(item: AnalysisComponent): Problem[] {

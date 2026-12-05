@@ -1213,3 +1213,143 @@
   > * {
   flex: 1 1 auto;
 }
+
+/* 情绪雷达（#2670）：头一行写口径（出厂 / 自定义）与「调口径」，下面是 KatanaUI 的 RadarChart，展开的口径面板在雷达下面。
+   数变了直接重画，不加过渡（高频刷新的面）。 */
+.kc-emo {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-emo-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* 宽格子（≥ 760px）开着口径面板时：面板放到雷达右边，不把雷达往上顶出视口。依据：推导，雷达最宽 400 加两侧留白约 440，面板六个权重框一行约 6 × 76 = 456，加间距约 760。 */
+@container (min-width: 760px) {
+  .kc-emo-main[data-open='true'] {
+    display: grid;
+    grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+}
+.kc-emo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-emo-basis {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-emo-sep {
+  color: var(--k-content-tertiary-foreground);
+}
+/* 改过口径的格子：一枚提醒色的小标，跟出厂口径一眼分开。 */
+.kc-emo-custom {
+  padding: 0 6px;
+  border: 1px solid var(--k-status-warn-border);
+  border-radius: 2px;
+  background: var(--k-status-warn-background);
+  color: var(--k-status-warn-foreground);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 16px;
+}
+.kc-emo-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.kc-emo-score {
+  color: var(--k-content-primary-foreground);
+  font: var(--text-display) var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-emo-level {
+  margin-top: 2px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 档位词随涨跌色调（A 股红涨绿跌跟 data-updown 走）：强势、偏强是涨色，偏弱、弱势是跌色，震荡中性。 */
+.kc-emo-center:is([data-level='strong'], [data-level='warm']) .kc-emo-level {
+  color: var(--k-tone-up-foreground);
+}
+.kc-emo-center:is([data-level='cold'], [data-level='frozen']) .kc-emo-level {
+  color: var(--k-tone-down-foreground);
+}
+.kc-emo-tune {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--k-separable-secondary-border);
+  border-radius: 4px;
+  background: var(--k-container-secondary-background);
+}
+.kc-emo-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.kc-emo-group > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+}
+.kc-emo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--k-content-body-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-emo-below {
+  align-self: center;
+  padding-top: 16px;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-emo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kc-emo-hint {
+  flex: 1 1 200px;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 窄格（雷达降级成条形，容器查询跟 RadarChart 的 240px 同一条线）：总分与档位横排，省一行。 */
+@container (max-width: 239px) {
+  .kc-emo-center {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+}

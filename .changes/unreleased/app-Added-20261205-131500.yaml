@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Sentiment radar with adjustable weights in Market breadth.** The six A-share sentiment dimensions are now drawn as a radar with the total score and level in the centre; hover a dimension or use the arrow keys to read it. Adjust basis lets you change each dimension's weight and the four level lines for that tile, and the score is recomputed at once; a changed tile is marked Custom basis, and Restore TSP factory basis puts it back. When a dimension has no data the radar leaves a gap and shows no total instead of filling in 50; narrow tiles show the dimensions as bars."
+time: 2026-12-05T13:15:00Z

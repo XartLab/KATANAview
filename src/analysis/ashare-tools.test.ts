@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { factoryTuning, tunedScore } from '@katanaview/market/emotion-score'
 import { activateLocale } from '../i18n/i18n'
 import { ashareTools } from './ashare-tools'
 import { checkDefinition } from './definition'
@@ -285,21 +286,26 @@ describe('A 股的内置工具', () => {
     expect(names(industries)).not.toBe(names(concepts))
   })
 
-  it('市场宽度：九只指数；全景条的家数、读数与分布取得到；情绪总分与六个维度都是 0 到 100 的数', async () => {
+  it('市场宽度：九只指数；全景条的家数、读数与分布取得到；情绪雷达的六个维度与重算的总分都是 0 到 100 的数', async () => {
     const { context, component } = open('cn-market-breadth')
     expect(await table(context, component('indices').rows, (got) => got.length > 0)).toHaveLength(9)
     const pulse = component('pulse')
     const distribution = await table(context, (pulse.distribution as { rows: unknown }).rows, (got) => got.length > 0)
     expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), flat: expect.any(Number) })
-    for (const id of ['dIndex', 'dProfit', 'dMoney', 'dSpeculation', 'dResilience', 'dMainline']) {
-      const score = await resolve<number>(context, component(id).value, (got) => typeof got === 'number')
-      expect(score, id).toBeGreaterThanOrEqual(0)
-      expect(score, id).toBeLessThanOrEqual(100)
+    // 情绪雷达（#2670）：六个维度分都取得到；出厂口径从六维重算的总分在 0–100；口径绑在这一格的 /params/emotion 上。
+    const radar = component('emotion')
+    expect(radar.component).toBe('EmotionRadar')
+    expect(radar.value).toEqual({ '@path': '/params/emotion' })
+    const values: Record<string, number> = {}
+    for (const [key, call] of Object.entries(radar.dimensions as Record<string, unknown>)) {
+      values[key] = await resolve<number>(context, call, (got) => typeof got === 'number')
+      expect(values[key], key).toBeGreaterThanOrEqual(0)
+      expect(values[key], key).toBeLessThanOrEqual(100)
     }
-    const emotion = await resolve<number>(context, component('emotion').score, (got) => typeof got === 'number')
-    expect(emotion).toBeGreaterThanOrEqual(0)
-    expect(emotion).toBeLessThanOrEqual(100)
-    expect(component('emotion').basis).toBe('规则评分 · 未历史校准')
+    expect(Object.keys(values)).toEqual(['index', 'profit', 'money', 'speculation', 'resilience', 'mainline'])
+    const { score } = tunedScore(values, factoryTuning())
+    expect(score).toBeGreaterThanOrEqual(0)
+    expect(score).toBeLessThanOrEqual(100)
   })
 
   it('市场全景：五个家数与有来源的读数都是数；没来源的读数写在 unavailable 里带原因，不是 0', async () => {

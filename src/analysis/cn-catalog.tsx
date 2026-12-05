@@ -16,6 +16,7 @@ import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
 import type { HoverInfo } from './adapters/HoverLayer'
+import { EMOTION_DIMENSIONS, EmotionRadarView } from './adapters/EmotionRadarView'
 import { PulseView } from './adapters/PulseView'
 import { SentimentView } from './adapters/SentimentView'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
@@ -61,7 +62,7 @@ const MarketPulseApi = {
   name: 'MarketPulse',
   schema: z
     .object({
-      counts: VALUE.describe('五个大数（家数）：{ rising, falling, limitUp, limitDown, flat }，每项用 field 取'),
+      counts: VALUE.describe('家数 { rising, falling, limitUp, limitDown, flat }，各用 field 取'),
       readings: VALUE.optional().describe(
         '小字读数：键可选 nonStLimitUp、broken、highestBoard、limitUpAmount、sealEstimate、yesterdayLimitUp、yesterdayLimitDown、yesterdayBroken、turnover、turnoverForecast、mainNetInflow；金额是元',
       ),
@@ -77,7 +78,7 @@ const MarketPulseApi = {
         .record(z.string(), z.string())
         .optional()
         .describe('没来源的读数：键同 readings，值是原因，写「—」'),
-      basis: DynamicStringSchema.optional().describe('昨日读数后的说明（如基准日）'),
+      basis: DynamicStringSchema.optional().describe('昨日读数的说明'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -87,21 +88,21 @@ const ThemeCardsApi = {
   name: 'ThemeCards',
   schema: z
     .object({
-      rows: VALUE.describe('题材表（如 cn.themes）：一行一个题材，已排好'),
+      rows: VALUE.describe('题材表（如 cn.themes），已排好'),
       themeField: z.string().describe('题材名的字段'),
       countField: z.string().optional().describe('涨停家数的字段；不给数成员'),
-      highestField: z.string().optional().describe('最高连板的字段；不给取成员里最高的'),
+      highestField: z.string().optional().describe('最高连板字段，缺省取成员最高'),
       members: z
         .object({
           rows: VALUE.describe('涨停原因表（如 cn.limitUpReasons）：一只票一行'),
           codeField: z.string().describe('代码的字段，点成员联动'),
           nameField: z.string().describe('名称的字段'),
-          timeField: z.string().describe('首次封板时刻的字段（毫秒时间戳）'),
+          timeField: z.string().describe('首封时刻字段（毫秒）'),
           streakField: z.string().optional().describe('连板的字段：数，或「首板」「3天2板」这类文字'),
           reasonsField: z.string().describe('涨停原因的字段，题材用「+」连；成员按它归题材，龙头的原因当催化'),
         })
         .strict(),
-      hover: HOVER.optional().describe('悬停成员行出小卡的字段'),
+      hover: HOVER.optional().describe('小卡字段'),
       stocks: z
         .object({
           rows: VALUE.describe('个股表（如 cn.ladder）'),
@@ -111,10 +112,8 @@ const ThemeCardsApi = {
         })
         .strict()
         .optional()
-        .describe('给了卡上多成交额条与成员分时'),
-      value: DynamicStringListSchema.optional().describe(
-        '点卡把题材写进这个路径（{ "@path": "/theme" }），别的组件按它筛',
-      ),
+        .describe('卡上多成交额条与分时'),
+      value: DynamicStringListSchema.optional().describe('点卡写题材进此路径，别的组件按它筛'),
       limit: z.number().int().min(1).max(50).optional().describe('最多几张卡，默认 12'),
     })
     .strict(),
@@ -125,12 +124,12 @@ const LimitTimelineApi = {
   name: 'LimitTimeline',
   schema: z
     .object({
-      rows: VALUE.describe('涨停的票（如 cn.limitUpReasons）：一只票一行'),
+      rows: VALUE.describe('涨停票（如 cn.limitUpReasons）'),
       codeField: z.string().describe('代码的字段，点小卡联动'),
       nameField: z.string().describe('名称的字段'),
-      timeField: z.string().describe('首次封板时刻的字段（毫秒时间戳）'),
+      timeField: z.string().describe('首封时刻字段（毫秒）'),
       streakField: z.string().optional().describe('连板的字段：数，或「首板」「3天2板」这类文字'),
-      themesField: z.string().optional().describe('题材的字段，用「+」连；小卡写第一个，筛选用全部'),
+      themesField: z.string().optional().describe('题材字段，「+」连'),
       amounts: z
         .object({
           rows: VALUE.describe('带成交额的表（如 cn.limitUp）'),
@@ -139,8 +138,8 @@ const LimitTimelineApi = {
         })
         .strict()
         .optional()
-        .describe('小卡上的成交额按代码从这张表补'),
-      hover: HOVER.optional().describe('悬停个股小卡出小卡的字段'),
+        .describe('按代码补小卡成交额'),
+      hover: HOVER.optional().describe('小卡字段'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -150,10 +149,21 @@ const SentimentApi = {
   name: 'Sentiment',
   schema: z
     .object({
-      score: VALUE.describe('评分 0 到 100，用 field 取'),
-      basis: DynamicStringSchema.optional().describe('评分口径的一句话（怎么算、有没有历史校准）'),
+      score: VALUE.describe('0–100，用 field 取'),
+      basis: DynamicStringSchema.optional().describe('口径一句（怎么算、校准否）'),
       today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
-      yesterday: VALUE.optional().describe('昨日四项，同 today；两个都不给不画对比'),
+      yesterday: VALUE.optional().describe('昨日四项，同 today'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/** 情绪雷达（#2670）：六维情绪分画成雷达，中心总分与档位；value 绑 /params 下一个文字参数存自定义权重与档位线。 */
+const EmotionRadarApi = {
+  name: 'EmotionRadar',
+  schema: z
+    .object({
+      dimensions: VALUE.describe('{ index, profit, money, speculation, resilience, mainline }，用 field'),
+      value: DynamicStringSchema.optional().describe('口径，绑 /params'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -366,6 +376,22 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           today={stats(props.today)}
           yesterday={stats(props.yesterday)}
+        />
+      )
+    }),
+    createComponentImplementation(EmotionRadarApi, ({ props }) => {
+      const { i18n } = useLingui()
+      const reason = (problem: unknown) => renderProblem(problem as Parameters<typeof renderProblem>[0], i18n)
+      const record = asRecord(isStaleValue(props.dimensions) ? props.dimensions.value : props.dimensions)
+      const read = EMOTION_DIMENSIONS.map((key) => [key, valueOf(record[key], reason)] as const)
+      // 绑到 /params 的路径时渲染器给 setValue（同 ThemeCards）；没绑就只看不调。
+      const set: unknown = (props as { setValue?: unknown }).setValue
+      return (
+        <EmotionRadarView
+          values={Object.fromEntries(read.map(([key, item]) => [key, item.value]))}
+          reasons={Object.fromEntries(read.map(([key, item]) => [key, item.reason]))}
+          tuning={typeof props.value === 'string' ? props.value : ''}
+          onTuning={typeof set === 'function' ? (text) => (set as (value: string) => void)(text) : undefined}
         />
       )
     }),
