@@ -27,7 +27,7 @@
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | Z01 | 市场全景 | 上证、创业板、科创 50、中证 2000、恒生科技、纳指期货；涨跌家数、涨停跌停、涨跌中位、涨 >5% 与跌 >5% 家数 | 部分 | 内置工具「市场全景」（`cn-market-pulse`，原生 MarketPulse 件：涨平跌家数、涨停炸板跌停、封板率、最高板、成交额，金额写万 / 亿，缺的读数写「—」加原因）与「市场状态」（`cn-market-strip`，报头条，没换）、「A 指数」（`cn-indices`，九个主要指数）、「市场宽度」（`cn-market-breadth`，现为指数、全景、情绪温度与六个维度）。缺：恒生科技与纳指期货（外盘数据没接）；涨跌中位与 ±5% 家数 `cn.snapshot` 能算，工具里没显示（待核对） | [#2166] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
-| Z02 | 市场情绪 | 0–100 温度加五档、今昨对比（涨停、跌停、封率、开板）、连续高度、昨涨停今表现、炸板率 | 部分 | `cn.sentiment`：情绪总分、五档与六个维度（算法照 TSP，`packages/market/src/cn-pools-derived.ts`），「市场宽度」里的原生 SentimentGauge 件显示，标「规则评分 · 未历史校准」；件自带的档名（冰点…高潮）与报头条的档名（强势…弱势）对同一分数不是同一套，待统一；昨日涨停今日表现在「涨停池」里；没有今昨并排对比，没有日序列。复盘吧自己写「规则评分 · 未历史校准」 | [#2167] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
+| Z02 | 市场情绪 | 0–100 温度加五档、今昨对比（涨停、跌停、封率、开板）、连续高度、昨涨停今表现、炸板率 | 部分 | `cn.sentiment`：情绪总分、五档与六个维度（算法照 TSP，`packages/market/src/cn-pools-derived.ts`）。「市场宽度」里是情绪雷达（[#2670]）：中心总分与档位，档名同报头（强势…弱势），权重与档位线可在格子里调，标「规则评分 · 未历史校准」；恐贪指数等别的工具仍用原生 SentimentGauge 件，件自带的档名（冰点…高潮）跟报头不是同一套，待统一；昨日涨停今日表现在「涨停池」里；没有今昨并排对比，没有日序列（往日只存了涨停四池，五个维度要当天的全市场快照，没有存档）。复盘吧自己写「规则评分 · 未历史校准」 | [#2167] | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z03 | 涨跌结构 | 11 档涨跌幅分布柱加上涨占比一句 | 有 | 「市场宽度」的十一档分布柱与上涨下跌占比条（`cn.breadth`，只有当天）。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z04 | 资金流向 | 行业主力净流入前 6 与后 6 | 有 | 内置工具「资金流向」（`cn-fund-flow`：行业与概念板块净流入排行，新浪 `cn.fundFlow`，只有当天，板块名与 `cn.boards` 对不上）。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z05 | 人气榜 | 1 小时热度前 100：几天几板、题材、涨幅 | 有 | 内置工具「人气榜」「飙升榜」（`cn-popularity`、`cn-soaring`：同花顺 `cn.hotStocks`，带几天几板标签与概念，点一行联动）。真实数据源未验证（见文首） | — | #1801「盘中（live-desk，14 格）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
@@ -114,6 +114,7 @@
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
+[#2670]: https://github.com/XartLab/KATANAview/issues/2670
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
 
