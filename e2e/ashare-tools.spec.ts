@@ -310,59 +310,50 @@ const sim = { now: () => EVENING }
 const simRows = async (dataset: string, params: Record<string, unknown> = {}) =>
   (await querySimCnHistory(sim, dataset, params)).rows
 
-/**
- * 情绪走势图里画了几根柱：图是 vega 画在 canvas 上的，柱用 --seq-300 的点阵填（实心行是这个颜色的纯色像素，plot-dots.ts），
- * 一列里有这种颜色的像素就是柱身，连着的列算一根。轴、网格与底色是别的颜色。
- */
-const plotBars = (page: Page) =>
-  page.locator('.kc-an-plot canvas').evaluate((canvas: HTMLCanvasElement) => {
-    const probe = document.createElement('canvas').getContext('2d')!
-    probe.fillStyle = getComputedStyle(canvas).getPropertyValue('--seq-300').trim()
-    probe.fillRect(0, 0, 1, 1)
-    const [r, g, b] = probe.getImageData(0, 0, 1, 1).data
-    const { width, height } = canvas
-    const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
-    let bars = 0
-    let inside = false
-    for (let x = 0; x < width; x++) {
-      let hit = false
-      for (let y = 0; y < height && !hit; y++) {
-        const at = (y * width + x) * 4
-        hit = Math.abs(data[at] - r) <= 2 && Math.abs(data[at + 1] - g) <= 2 && Math.abs(data[at + 2] - b) <= 2
-      }
-      if (hit && !inside) bars++
-      inside = hit
-    }
-    return bars
-  })
+/** 情绪走势（#2703，EmotionCurves 件）里一条曲线的折线段数：缺档那天断开，所以有缺口的曲线是两段以上。 */
+const curveRuns = (page: Page, curve: string) => page.locator(`.kc-ec-line[data-curve="${curve}"] polyline`).count()
 
 test('ashare-tools-sentiment-history', async ({ page }) => {
-  // 十列都要读到：格子开宽，不让窄格收列。
+  // 十几列都要读到：格子开宽，不让窄格收列。
   await open(page, 'cn-sentiment-history', { width: 1200, height: 900 })
-  const rows = dataRows(page)
-  // 不从夹具来的两条：默认近 30 个交易日，30 行；模拟源只有倒数第二天没存档（cn-history.ts 文件头），图上画 29 根柱、那一天空着。
-  // 存档一天都没写时柱是 0 根，这里红（验收的「存档不写，走势图空态红」）。
+  const table = page.locator('.kc-ec-table')
+  const rows = table.locator('tbody > tr:not(.kc-ec-detail-row)')
+  // 不从夹具来的几条：默认近 30 个交易日，30 行；默认画四条曲线（最新高度、压力高度、大面、大肉），分两栏（板数、家数）；
+  // 模拟源只有倒数第二天没存档，每条曲线在那天断开，画成两段。存档一天都没写时没有行、没有线，这里红。
   await expect(rows).toHaveCount(30)
-  await expect.poll(() => plotBars(page)).toBe(29)
+  await expect(page.locator('.kc-ec-pane')).toHaveCount(2)
+  for (const curve of ['maxStreak', 'pressureHeight', 'bigLoss', 'bigGain'])
+    await expect.poll(() => curveRuns(page, curve)).toBe(2)
   const expected = await simRows('cn.sentimentHistory', { days: 30 })
   await expect(rows).toHaveCount(expected.length)
   // 新的在上面：日期从晚到早。
-  const dates = await rows.locator('[data-col]:first-child').allTextContents()
-  expect(dates).toEqual(expected.map((row) => String(row.date)).reverse())
-  // 缺存档的那一天：行在（横轴不少一天），各列是「—」不是 0，原因写在最后一格。是新的往下第二行。
-  const gap = expected.find((row) => row.limitUp === null)!
-  const gapRow = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: String(gap.date) }) })
-  await expect(gapRow).toHaveCount(1)
-  await expect(rows.nth(1).locator('[data-col]').first()).toHaveText(String(gap.date))
-  await expect(gapRow.locator('[data-col]').nth(1)).toHaveText('—')
-  await expect(gapRow.locator('[data-col]').nth(8)).toHaveText('—')
-  await expect(gapRow.locator('[data-col]').last()).toContainText('No archive')
-  // 有存档的那天，涨停家数就是夹具里的数。
+  expect(await rows.locator('th').allTextContents()).toEqual(expected.map((row) => String(row.date)).reverse())
+  // 缺存档的那一天：行在（横轴不少一天），四项是「—」不是 0，原因写在最后一格。是新的往下第二行。
+  const gap = expected.find((row) => row.bigLoss === null)!
+  const gapRow = rows.nth(1)
+  await expect(gapRow.locator('th')).toHaveText(String(gap.date))
+  for (const key of ['maxStreak', 'pressureHeight', 'bigLoss', 'bigGain'])
+    await expect(gapRow.locator(`td[data-key="${key}"]`)).toHaveText('—')
+  await expect(gapRow.locator('td.is-missing')).toContainText('No archive')
+  // 最近一天：四项就是夹具里的数（最新高度是 maxStreak）。
   const full = expected.at(-1)!
-  const fullRow = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: String(full.date) }) })
-  await expect(fullRow.locator('[data-col]').nth(1)).toHaveText(String(full.limitUp))
-  // 换成近 90 个交易日：行数跟着换。
-  await choose(page, '区间', '近 90 个交易日')
+  const fullRow = rows.first()
+  await expect(fullRow.locator('td[data-key="maxStreak"]')).toHaveText(String(full.maxStreak))
+  await expect(fullRow.locator('td[data-key="pressureHeight"]')).toHaveText(String(full.pressureHeight))
+  await expect(fullRow.locator('td[data-key="bigLoss"]')).toHaveText(String(full.bigLoss))
+  await expect(fullRow.locator('td[data-key="bigGain"]')).toHaveText(String(full.bigGain))
+  // 点开最近一天的大面：就地展开那天是哪几只票，只数等于表里的数；点名字联动品种。
+  expect(Number(full.bigLoss)).toBeGreaterThan(0)
+  await fullRow.getByRole('button', { name: new RegExp(`${String(full.date)} 大面`) }).click()
+  const detail = page.locator('.kc-ec-detail')
+  await expect(detail).toContainText('大面')
+  const stocks = (await simRows('cn.emotionStocks', { date: full.date })).filter((row) => row.bigLoss === true)
+  await expect(detail.locator('tbody tr')).toHaveCount(stocks.length)
+  await expect(detail.locator('tbody tr').first()).toContainText(String(stocks[0]!.name).slice(0, 4))
+  await detail.getByRole('button', { name: '收起' }).click()
+  await expect(detail).toHaveCount(0)
+  // 换成 90 日：行数跟着换。
+  await page.getByRole('group', { name: '区间' }).getByRole('button', { name: '90 日' }).click()
   await expect(rows).toHaveCount(90)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })

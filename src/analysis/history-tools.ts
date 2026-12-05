@@ -295,21 +295,6 @@ export const cnBoardMembers = (): AnalysisDefinition => ({
   ],
 })
 
-/** 情绪走势曲线：值都换成「显示的数」（比率 × 100，单位写在选项上）。 */
-const METRICS: readonly { value: string; label: () => string; expr: string }[] = [
-  { value: 'limitUp', label: () => t`涨停家数`, expr: 'datum.limitUp' },
-  { value: 'limitDown', label: () => t`跌停家数`, expr: 'datum.limitDown' },
-  { value: 'broken', label: () => t`炸板家数`, expr: 'datum.broken' },
-  { value: 'sealRate', label: () => t`封板率（%）`, expr: 'datum.sealRate * 100' },
-  { value: 'maxStreak', label: () => t`市场高度（最高连板）`, expr: 'datum.maxStreak' },
-  { value: 'tier2Plus', label: () => t`连板家数`, expr: 'datum.tier2Plus' },
-  { value: 'promote1to2', label: () => t`一进二晋级率（%）`, expr: 'datum.promote1to2 * 100' },
-  { value: 'prevLimitUpRedRate', label: () => t`昨日涨停翻红率（%）`, expr: 'datum.prevLimitUpRedRate * 100' },
-  { value: 'risingShare', label: () => t`上涨比例（%）`, expr: 'datum.risingShare * 100' },
-  { value: 'newHigh100', label: () => t`百日新高家数`, expr: 'datum.newHigh100' },
-]
-
-/** 情绪走势：一个交易日一根柱，选曲线与区间；缺存档的日子没有柱，下面的表里那一行写「—」与原因。 */
 /**
  * 历史上类似的日子（#2491）：读数的「然后呢」。拿今天（联动的交易日）的一个指标，到按日存档里找这个指标跟今天接近的交易日，
  * 列出它们各自的下一个交易日怎么样（涨停、炸板、封板率、昨日涨停的溢价），上面是这些「次日」的均值。
@@ -467,87 +452,27 @@ export const cnSimilarDays = (): AnalysisDefinition => {
   }
 }
 
+/**
+ * 情绪走势（#2167、#2703，复盘吧 Z49 / Z99「情绪数据」）：一个 EmotionCurves 件——按单位分栏的曲线（默认最新高度对压力高度、大面对大肉）、
+ * 最多 3 个指数的日 K 对照、30 / 90 / 180 日与全部的区间、逐日明细（大面、大肉、压力高度能点开看是哪几只票），加一句口径。
+ * 交易日绑联动组的 /tradeDate：复盘往日时从那天往回数（服务端与件各截一道，不画之后的日子）。
+ */
 export const cnSentimentHistory = (): AnalysisDefinition => ({
   title: t`情绪走势`,
-  dataModel: { params: { metric: 'limitUp', window: '30' } },
+  dataModel: { params: { window: '30', curves: 'maxStreak,pressureHeight,bigLoss,bigGain', indexes: '' } },
   components: [
-    { id: 'root', component: 'Column', children: ['controls', 'plot', 'table', 'note'] },
-    { id: 'controls', component: 'Row', children: ['metric', 'window'] },
+    { id: 'root', component: 'Column', children: ['curves', 'note'] },
     {
-      id: 'metric',
-      component: 'Select',
-      label: t`曲线`,
-      value: { '@path': '/params/metric' },
-      options: METRICS.map((metric) => ({ value: metric.value, label: metric.label() })),
-    },
-    {
-      id: 'window',
-      component: 'Select',
-      label: t`区间`,
-      value: { '@path': '/params/window' },
-      options: [
-        { value: '30', label: t`近 30 个交易日` },
-        { value: '90', label: t`近 90 个交易日` },
-        { value: '180', label: t`近 180 个交易日` },
-        { value: '400', label: t`全部（图 400 个交易日，表最近 200 个）` },
-      ],
-    },
-    {
-      id: 'plot',
-      component: 'Plot',
-      label: t`情绪走势：每个交易日一根柱，缺存档的日子没有柱`,
-      spec: {
-        data: { name: 'rows' },
-        height: 200,
-        mark: { type: 'bar' },
-        encoding: {
-          x: {
-            field: 'date',
-            type: 'ordinal',
-            axis: { title: null, labelOverlap: true, labelExpr: 'slice(datum.label, 5)' },
-          },
-          y: { field: 'value', type: 'quantitative', axis: { title: null, tickCount: 4 } },
-        },
-      },
-      data: {
-        rows: transform(
-          query('cn.sentimentHistory', { days: { '@path': '/params/window' } }),
-          [
-            {
-              calculate: `${METRICS.slice(1)
-                .map((metric) => `metric === '${metric.value}' ? ${metric.expr} : `)
-                .join('')}${METRICS[0].expr}`,
-              as: 'value',
-            },
-          ],
-          { '@path': '/params' },
-        ),
-      },
-    },
-    {
-      id: 'table',
-      component: 'Table',
-      rows: query('cn.sentimentHistory', { days: { '@path': '/params/window' } }),
-      sortBy: 'date',
-      descending: true,
-      limit: ROWS.history,
-      empty: t`还没有存下来的交易日`,
-      columns: [
-        { key: 'date', label: t`日期`, format: 'text' },
-        { key: 'limitUp', label: t`涨停`, format: 'number', digits: 0, signed: false },
-        { key: 'limitDown', label: t`跌停`, format: 'number', digits: 0, signed: false },
-        { key: 'broken', label: t`炸板`, format: 'number', digits: 0, signed: false },
-        { key: 'sealRate', label: t`封板率`, format: 'percent', signed: false },
-        { key: 'maxStreak', label: t`最高板`, format: 'number', digits: 0, signed: false },
-        { key: 'tier2Plus', label: t`连板`, format: 'number', digits: 0, signed: false },
-        { key: 'risingShare', label: t`上涨比例`, format: 'percent', signed: false },
-        { key: 'newHigh100', label: t`百日新高`, format: 'number', digits: 0, signed: false },
-        { key: 'missing', label: t`缺什么`, format: 'text', pin: true },
-      ],
+      id: 'curves',
+      component: 'EmotionCurves',
+      rows: query('cn.sentimentHistory', { ...DATE, days: { '@path': '/params/window' } }),
+      members: query('cn.emotionStocks', { date: { '@path': '/params/day' } }),
+      params: { '@path': '/params' },
+      tradeDate: { '@path': '/tradeDate' },
     },
     note(
       'note',
-      t`每个交易日一行，是本机服务自己存的：涨停、跌停、炸板、连板高度、晋级率读每日存档的涨停四池（上游只留约 30 天）；没有四池存档的日子由全市场日线按涨跌停规则推算，能回到日线存档的头（最近 260 个交易日），「缺什么」那一格写明是推算的；上涨比例读每天存的涨跌分布（从开始存的那天攒起）；百日新高由日线存档算（要 100 个交易日）。缺哪一块写「—」与原因，那一天的柱不画，不拿别的日子顶、不插值。情绪总分、周期阶段（冰点、启动、主升、高潮、退潮、修复）的判定规则还没有出处，这一版没做。`,
+      t`口径（复盘吧没有公开公式，阈值待定，测量票 #2705）：大面 =（最高 − 收盘）÷ 昨收 ≥ 该板涨跌幅（主板 10%、创业板与科创板 20%、北交所 30%，ST 按规则表）；大肉 =（收盘 − 最低）÷ 昨收 ≥ 同一阈值；压力高度 = 大面或收跌停的票里昨日连板最高的，没有这样的票是 0；最新高度 = 当天涨停的最高连板（同市场高度）。新股不设涨跌幅的几天、停牌缺值的不计。四项由本机全市场日线存档逐日回算（最近 260 个交易日），只用那天及以前的数；涨停、炸板近 30 个交易日读涨停四池，更早的由日线推算。缺存档的日子断线、表里写「—」与原因，不补不插值。`,
     ),
   ],
 })
