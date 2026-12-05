@@ -1,0 +1,748 @@
+{
+  "matches": [
+    {
+      "eastmoney": "华为汽车",
+      "sina": "华为汽车",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "核污染防治",
+      "sina": "核污防治",
+      "method": "synonym",
+      "overlap": null
+    },
+    {
+      "eastmoney": "固态电池",
+      "sina": "固态电池",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "碳交易",
+      "sina": "碳交易",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "鸿蒙概念",
+      "sina": "鸿蒙概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "草甘膦",
+      "sina": "草甘膦",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "代糖概念",
+      "sina": "代糖概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "HJT电池",
+      "sina": "HJT电池",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "CRO",
+      "sina": "CRO概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "白酒",
+      "sina": "白酒概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "维生素",
+      "sina": "维生素",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "无线耳机",
+      "sina": "无线耳机",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "鸡肉概念",
+      "sina": "鸡肉",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "猪肉概念",
+      "sina": "猪肉",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "垃圾分类",
+      "sina": "垃圾分类",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "氢能源",
+      "sina": "氢能源",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "华为概念",
+      "sina": "华为概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "百度概念",
+      "sina": "百度概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "乡村振兴",
+      "sina": "乡村振兴",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "小米概念",
+      "sina": "小米概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "可燃冰",
+      "sina": "可燃冰",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "大飞机",
+      "sina": "大飞机",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "雄安新区",
+      "sina": "雄安新区",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "军民融合",
+      "sina": "军民融合",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "船舶制造",
+      "sina": "船舶制造",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "环保",
+      "sina": "环保行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "5G概念",
+      "sina": "5G概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "体育产业",
+      "sina": "体育概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "充电桩",
+      "sina": "充电桩",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "免疫治疗",
+      "sina": "免疫治疗",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "国产软件",
+      "sina": "国产软件",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "基因测序",
+      "sina": "基因测序",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "京津冀",
+      "sina": "京津冀",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "智能家居",
+      "sina": "智能家居",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "超导概念",
+      "sina": "超导概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "生态农业",
+      "sina": "生态农业",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "医疗器械概念",
+      "sina": "医疗器械",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "苹果概念",
+      "sina": "苹果概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "电商概念",
+      "sina": "电商概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "婴童概念",
+      "sina": "婴童概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "特斯拉概念",
+      "sina": "特斯拉",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "上海自贸",
+      "sina": "上海自贸",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "智能穿戴",
+      "sina": "智能穿戴",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "土地流转",
+      "sina": "土地流转",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "卫星导航",
+      "sina": "卫星导航",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "地热能",
+      "sina": "地热能",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "3D打印",
+      "sina": "3D打印",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "石墨烯",
+      "sina": "石墨烯",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "食品安全",
+      "sina": "食品安全",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "页岩气",
+      "sina": "页岩气",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "海工装备",
+      "sina": "海工装备",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "水利建设",
+      "sina": "水利建设",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "融资融券",
+      "sina": "融资融券",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "风能",
+      "sina": "风能",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "光伏概念",
+      "sina": "光伏概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "智能电网",
+      "sina": "智能电网",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "锂电池概念",
+      "sina": "锂电池",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "股权激励",
+      "sina": "股权激励",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "物联网",
+      "sina": "物联网",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "生物疫苗",
+      "sina": "生物疫苗",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "黄金概念",
+      "sina": "黄金概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "综合Ⅱ",
+      "sina": "综合行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "基金重仓",
+      "sina": "基金重仓",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "QFII重仓",
+      "sina": "QFII重仓",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "成渝特区",
+      "sina": "成渝特区",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "社保重仓",
+      "sina": "社保重仓",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "稀缺资源",
+      "sina": "稀缺资源",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "AH股",
+      "sina": "含H股",
+      "method": "synonym",
+      "overlap": null
+    },
+    {
+      "eastmoney": "AB股",
+      "sina": "含B股",
+      "method": "overlap",
+      "overlap": 0.84
+    },
+    {
+      "eastmoney": "节能环保",
+      "sina": "节能环保",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "新能源",
+      "sina": "新能源",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "旅游酒店",
+      "sina": "酒店旅游",
+      "method": "overlap",
+      "overlap": 0.51
+    },
+    {
+      "eastmoney": "钢铁",
+      "sina": "钢铁行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "有色金属",
+      "sina": "有色金属",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "酿酒概念",
+      "sina": "酿酒行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "化学纤维",
+      "sina": "化纤行业",
+      "method": "synonym",
+      "overlap": null
+    },
+    {
+      "eastmoney": "仪器仪表",
+      "sina": "仪器仪表",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "煤炭",
+      "sina": "煤炭行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "农林牧渔",
+      "sina": "农林牧渔",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "电力",
+      "sina": "电力行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "水泥",
+      "sina": "水泥行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "汽车电子",
+      "sina": "汽车电子",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "民营医院",
+      "sina": "民营医院",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "天津自贸区",
+      "sina": "天津自贸",
+      "method": "synonym",
+      "overlap": null
+    },
+    {
+      "eastmoney": "外资背景",
+      "sina": "外资背景",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "信托重仓",
+      "sina": "信托重仓",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "券商重仓",
+      "sina": "券商重仓",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "保险重仓",
+      "sina": "保险重仓",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "消费电子概念",
+      "sina": "消费电子",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "综合Ⅲ",
+      "sina": "综合行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "黄金",
+      "sina": "黄金概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "医疗研发外包",
+      "sina": "CRO概念",
+      "method": "synonym",
+      "overlap": null
+    },
+    {
+      "eastmoney": "白酒Ⅲ",
+      "sina": "白酒概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "体育Ⅲ",
+      "sina": "体育概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "摩托车",
+      "sina": "摩托车",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "高速公路",
+      "sina": "公路桥梁",
+      "method": "overlap",
+      "overlap": 0.78
+    },
+    {
+      "eastmoney": "航运",
+      "sina": "航运概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "水泥制造",
+      "sina": "水泥行业",
+      "method": "synonym",
+      "overlap": null
+    },
+    {
+      "eastmoney": "聚氨酯",
+      "sina": "聚氨酯",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "机器人",
+      "sina": "机器人概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "锂电池",
+      "sina": "锂电池",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "白酒Ⅱ",
+      "sina": "白酒概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "体育Ⅱ",
+      "sina": "体育概念",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "造纸",
+      "sina": "造纸行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "煤炭开采",
+      "sina": "煤炭行业",
+      "method": "synonym",
+      "overlap": null
+    },
+    {
+      "eastmoney": "综合",
+      "sina": "综合行业",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "交通运输",
+      "sina": "交通运输",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "国防军工",
+      "sina": "国防军工",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "房地产",
+      "sina": "房地产",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "海南自贸",
+      "sina": "海南自贸",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "华为海思",
+      "sina": "华为海思",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "锂矿概念",
+      "sina": "锂矿",
+      "method": "normalized",
+      "overlap": null
+    },
+    {
+      "eastmoney": "碳纤维",
+      "sina": "碳纤维",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "BC电池",
+      "sina": "BC电池",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "高压快充",
+      "sina": "高压快充",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "创新药",
+      "sina": "创新药",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "TOPCon电池",
+      "sina": "TOPCon",
+      "method": "synonym",
+      "overlap": null
+    },
+    {
+      "eastmoney": "钒电池",
+      "sina": "钒电池",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "钙钛矿电池",
+      "sina": "钙钛矿",
+      "method": "synonym",
+      "overlap": null
+    },
+    {
+      "eastmoney": "机器人概念",
+      "sina": "机器人概念",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "建筑节能",
+      "sina": "建筑节能",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "医疗器械",
+      "sina": "医疗器械",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "消费电子",
+      "sina": "消费电子",
+      "method": "exact",
+      "overlap": null
+    },
+    {
+      "eastmoney": "专精特新",
+      "sina": "专精特新",
+      "method": "exact",
+      "overlap": null
+    }
+  ]
+}
