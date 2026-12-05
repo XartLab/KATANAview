@@ -24,6 +24,7 @@ import { rpsParams } from './rps-model'
 import { SentimentView } from './adapters/SentimentView'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
+import { createBoardRotationComponents } from './board-rotation-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -420,5 +421,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         </TableLoading>
       )
     }),
+    // 板块盘中轮动（BoardRotation）：登记与实现在 board-rotation-catalog.tsx。
+    ...createBoardRotationComponents(env),
   ]
 }
