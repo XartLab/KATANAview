@@ -143,6 +143,15 @@ ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CV
 `compute(bars, inputs, env)` 的 `env.tick` 是图表的最小价位（`footprint.tickSize`，没给按价格精度）；按一档一档走的指标（衰竭、
 失衡比率、最大价位、成交量分布）用它，`computeStudy` 不给时是 0，按相邻的价位算。定义上 `range: 'visible'` 的指标按看得见的柱算：
 `env.visible` 是看得见的第一根、最后一根的序号，平移缩放后可见范围变了引擎就重算（别的指标不跟着重算，`env.visible` 是 null）。
+引擎还给 `env.colors`（图表的涨跌色 `colors.up` / `colors.down`，跟着宿主的红涨绿跌设置走）、`env.intervalMs` 与 `env.dayBars`（同选项）、
+`env.market`（选项 `market`）和 `env.now`（图表的「现在」，`setNow` 给了时钟就用它）；这几样变了引擎重算，定义上 `clock: 'minute'` 的指标
+每过一分钟也重算一次（量比的盘中折算）。`computeStudy` 单独调时它们可以不给。指标要在某一根的读数旁写一句说明时给 `notes`（按根，
+`{ key, text, values }`），`studyReadout` 的 `note` 是换成当前语言（`study.<id>.text.<key>`）后的字；定义里的 `notes` 列出会给的键与英文默认。
+
+**振幅**（`amplitude`，A 股，口径同 tick-stock-panel）：每根（最高 − 最低）÷ 上一根收盘 × 100%，柱按收 ≥ 开用涨跌色；`market.priceLimitPercent`
+有值时在 2 × 涨跌幅处画一条虚线（跌停到涨停）。**量比**（`volume-ratio`）：这一根的量 ÷ 前 `length`（默认 5）根的均量，只在日 K 上算
+（别的周期不出图、读数写说明）；最后一根是今天且在盘中时按 `market.tradingSessions` 的已交易分钟折算到全天，那一根柱压淡、读数写已过几分钟。
+**成交量**（`volume`）有两条均线（`ma` 默认 20、`ma2` 默认关）。
 
 **Delta**（`delta`，照 ATAS Delta.cs）：默认蜡烛，开 0、收为这根的 Delta、高低为柱内 Delta 的最高最低；还有高低柱（多两组灰柱）、
 柱状、美国线；可以取绝对值（负的也往上画、用跌色），按 K 线方向、Delta 正负、最小 |Delta| 过滤（过滤掉的记 0），

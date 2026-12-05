@@ -134,8 +134,8 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 |---|---|---|---|---|---|---|
 | I01 | 全 A 股指标预计算 | 全市场一次扫表，向量化算好各项指标，落盘成增强表 | 不做 | 不做：全 A 股指标预计算属于引擎，决策记录 2026-11-25「机构级对齐」（#2314，用户定）：策略、回测、因子这些引擎不做，引擎类的行记「不做」。图表包仍对单个品种现算指标（I02、I03）。 | — | `docs/features.md:43` |
 | I02 | 均线与趋势指标 | MA（5 到 60）、EMA、MACD、动量、布林带 | 有 | 图表有 SMA、EMA（均线类型可选）、MACD、布林带、动量（`momentum`），均线可加多条（`ma-multiple`） | — | `docs/features.md:45` |
-| I03 | 震荡与波动指标 | RSI、KDJ、ATR、年化波动率、振幅 | 部分 | 图表有 RSI、KDJ（`kdj`，含 J 线）、ATR（`atr`）、历史波动率（`hist-volatility`）；没有振幅副图 | [#158] | `docs/features.md:46` |
-| I04 | 量能指标 | 量比、成交量均线 | 部分 | 图表有成交量副图、同时段相对成交量（`relative-volume-at-time`）、成交量异动；A 股的量比（`cn.snapshot` 有此字段）没有指标，成交量均线是否有待核对 | [#158] | `docs/features.md:47` |
+| I03 | 震荡与波动指标 | RSI、KDJ、ATR、年化波动率、振幅 | 有 | 图表有 RSI、KDJ（`kdj`，含 J 线）、ATR（`atr`）、历史波动率（`hist-volatility`）、振幅副图（`amplitude`，#2709：口径同 TSP、金样例由 TSP 真跑出来；比 TSP 多一条按板别取的跌停到涨停参考线，2 × 涨跌幅，取自交易规则） | [#2709] | `docs/features.md:46` |
+| I04 | 量能指标 | 量比、成交量均线 | 有 | 图表有量比副图（`volume-ratio`，#2709：今日量 ÷ 前 5 日均量，盘中按已交易分钟折算到全天、午休不计，折算中的那一根柱压淡并在图例写「折算中 · 已过 N 分钟」；只在日 K 上算）；成交量副图有两条均线（第二条默认关，设成 5、10 即 MA5 / MA10，对过 TSP 的金样例）；另有同时段相对成交量（`relative-volume-at-time`）、成交量异动 | [#2709] | `docs/features.md:47` |
 | I05 | 涨跌停判定与连板数 | 按板块、ST、日期算涨跌停价，数连续涨停 | 部分 | 品种交易规则已有（涨跌幅按板块与 ST 分层、新股前 5 日不设、整手、T+1、时段，`packages/market/src/rules-cn.ts`，决策记录 0019）；图表有涨停价线与跌停价线（#458）；连板数由 `cn.ladder` 给；规则按日期生效的部分与 ST 沿革的覆盖待核对 | [#448] | `docs/features.md:47`；`操作说明书.md:597-603` |
 | I06 | 前复权 | 按除权因子自动前复权，指标与回测同口径 | 部分 | 图表有复权开关（不复权、前复权、后复权，#1065）；本机服务用新浪后复权因子按比例算（`cn.adjustFactors`），只有股票，ETF 没接；回测没有，见 B01 | [#161] | `docs/features.md:49` |
 | I07 | 盘后定时管道 | 每天 15:35 拉日 K、重算增强表、跑监控规则 | 部分 | 【#1642 要做】本机服务每个交易日 15:05 之后把涨停四池、涨停原因、龙虎榜存档（`ashare/archive/`），服务开着每分钟检查、启动补最近 30 天；没有重算指标，也没有盘后跑监控规则 | [#2167] | `docs/features.md:51, 290-292` |
@@ -445,3 +445,4 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2371]: https://github.com/XartLab/KATANAview/issues/2371
 [#2377]: https://github.com/XartLab/KATANAview/issues/2377
 [#2378]: https://github.com/XartLab/KATANAview/issues/2378
+[#2709]: https://github.com/XartLab/KATANAview/issues/2709

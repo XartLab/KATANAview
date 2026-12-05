@@ -15,8 +15,11 @@
    - `precision`：数值小数位，`null` 跟价格精度。
    - `needs`：要从逐笔建的柱（主动买卖、价位明细）时写 `'trades'`，宿主据此改从逐笔建柱；数据没有时不画并报缺失。要不要逐笔随参数变时写成函数 `(inputs) => 'trades' | undefined`，宿主与计算一律经 `needsTrades(def, inputs)` 判断。
    - `range`：要按看得见的柱算时写 `'visible'`（可见范围成交量分布），可见范围变了引擎重算。
+   - `clock`：结果跟着「现在」变时写 `'minute'`（量比的盘中折算），没有新数据也每分钟重算。
+   - `notes`：会在读数旁写的说明（键与英文默认），宿主据此备翻译。
    - `inputs`：参数表（整数、小数、开关、价格源、选项），设置窗照它生成。
-   - `compute(bars, inputs, env)`：`env.tick` 是图表的最小价位，`env.visible` 是看得见的序号范围（只给 `range: 'visible'` 的）。
+   - `compute(bars, inputs, env)`：`env.tick` 是图表的最小价位，`env.visible` 是看得见的序号范围（只给 `range: 'visible'` 的）；
+     `env.colors` 是图表的涨跌色（涨跌着色一律用它，红涨绿跌才对），`env.intervalMs` / `env.dayBars` 是周期，`env.market` 是品种规则，`env.now` 是图表的「现在」。
      返回 `StudyOutput`：`plots`（线 / 阶梯 / 柱 / 圆点 / 蜡烛，值与 K 线一一对齐，不够一个周期的位置填 `null`）、
      `bands`（两条线之间填色）、`levels`（水平参考线）、`levelBands`（水平区间）、`table`（画成表格）、`marks`（画在主图上的标注）、`hud`（贴在主图角上的读数卡，按根给，宿主用 DOM 画）。
 4. **颜色**用 `study-kit.ts` 里的系列色板（`ORANGE`、`BLUE`……）。
@@ -25,6 +28,6 @@
 
 ## 规矩
 
-- `compute` 是纯函数：只读 `bars`、`inputs` 与 `env`，不读时间、不读全局状态。
+- `compute` 是纯函数：只读 `bars`、`inputs` 与 `env`，不读时间（要「现在」读 `env.now`）、不读全局状态。
 - 数据不够时返回 `null` 值或空输出，不要抛错；库报错时用 `safe(...)` 包住。
 - 输出长度跟 `bars` 一样；需要往右画到未来的（如一目均衡表的云）用 `plot.offset`。
