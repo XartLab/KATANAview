@@ -88,12 +88,12 @@ describe('盘中板块榜', () => {
   it('名次变化、动量、综合分（涨幅归一与资金归一各半）', () => {
     const rows = rankRows([
       snap('09:30', [board('a', 0, 0), board('b', 1, 0), board('c', 2, 0)]),
-      snap('10:30', [board('a', 2, 300), board('b', 0, 100), board('c', 1, 200)]),
+      snap('10:30', [board('a', 2, 100), board('b', 0, 200), board('c', 1, 300)]),
     ])
     expect(rows.map((r) => [r.code, r.rank, r.rankPrev, r.rankChange, r.momentum, r.score, r.window])).toEqual([
-      ['a', 1, 3, 2, 2, 100, 60],
-      ['c', 2, 1, -1, -1, 50, 60],
-      ['b', 3, 2, -1, -1, 0, 60],
+      ['a', 1, 3, 2, 2, 50, 60],
+      ['c', 2, 1, -1, -1, 75, 60],
+      ['b', 3, 2, -1, -1, 25, 60],
     ])
   })
 
