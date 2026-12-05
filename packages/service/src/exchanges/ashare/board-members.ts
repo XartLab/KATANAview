@@ -182,11 +182,18 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
    * 新浪同名两个、两家都不认识是请求的问题（invalid_request），不是上游格式变了（#2181 独立审）。
    */
   async function resolve(input: string): Promise<{ row: DatasetRow; to: string | null }> {
-    const list = (await options.boards?.()) ?? []
+    // 新浪的板块代码直接用，不等板块清单（#2695 审查）：清单只用来给 cn.boardMatch 补上板块名，取不到就拿代码当名字，
+    // 不能因为资金流向那两张表失败就把已经给了代码的成分查询也挡住。
     if (CODE.test(input)) {
-      const known = list.find((item) => item.code === input) ?? { code: input, name: input }
+      let known: BoardRef = { code: input, name: input }
+      try {
+        known = ((await options.boards?.()) ?? []).find((item) => item.code === input) ?? known
+      } catch {
+        // 补名失败：照样直通。
+      }
       return { row: boardMatchRow('sina', { from: known, direct: true }), to: input }
     }
+    const list = (await options.boards?.()) ?? []
     const hits = list.filter((item) => item.name === input)
     if (hits.length === 1) return { row: boardMatchRow('sina', { from: hits[0], direct: true }), to: hits[0].code }
     if (hits.length > 1)
@@ -313,7 +320,8 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
   return {
     async members(input: string): Promise<DatasetTable> {
       if (input === '') return empty(CN_BOARD_MEMBERS.id)
-      const { to } = await resolve(input)
+      // 代码直通，不经 resolve（同上）：成分查询不依赖板块清单。
+      const { to } = CODE.test(input) ? { to: input } : await resolve(input)
       // 东方财富的板块新浪没有对应：空表（同组的 cn.boardMatch 写明原因），不拿别的板块顶。
       if (to === null) return empty(CN_BOARD_MEMBERS.id)
       return cache(`${CN_BOARD_MEMBERS.id}:${to}`, ttl(), () => load(to))

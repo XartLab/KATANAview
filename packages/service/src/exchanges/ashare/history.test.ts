@@ -36,7 +36,8 @@ import {
 import { limitPrices } from '@katanaview/market/rules'
 import { createSeriesStore } from './day-series.ts'
 import { ashareAdapter } from './index.ts'
-import { parseMembers } from './board-members.ts'
+import { createBoardMembers, parseMembers } from './board-members.ts'
+import type { Provider } from '../http.ts'
 import { parsePackage, type PackageRow } from './tdx-package.ts'
 
 let fake: FakeAshare | undefined
@@ -556,6 +557,24 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
     // 连板数与龙头（#2692）：一只板块只标一个龙头；不在涨停池里的票没有连板数。
     expect(table.rows.filter((r) => r.leader === true)).toHaveLength(1)
     for (const row of table.rows) if (row.limitUp !== true) expect(row.streak).toBeNull()
+  })
+
+  it('新浪板块代码直通（#2695 审查）：板块清单（资金流向两张表）取不到时，按代码照样取成分，boardMatch 拿代码当名字', async () => {
+    const page = JSON.stringify([{ symbol: 'sh603960', name: 'A', trade: '13.97', changepercent: 3, amount: 1 }])
+    const provider = {
+      request: async <T>(_url: string, parse: (body: Uint8Array) => T) => parse(new TextEncoder().encode(page)),
+    } as unknown as Provider
+    const members = createBoardMembers(provider, {
+      now: () => NOW,
+      boards: () => Promise.reject(new Error('资金流向取不到')),
+      limitUp: async () => null,
+    })
+    expect((await members.members('new_fake1')).rows.map((row) => row.symbol)).toEqual(['603960.XSHG'])
+    expect((await members.match('new_fake1')).rows).toEqual([
+      expect.objectContaining({ method: 'direct', toCode: 'new_fake1', toName: 'new_fake1' }),
+    ])
+    // 名字仍要清单：取不到就是取不到，不猜。
+    await expect(members.members('Fake industry new_fake1')).rejects.toThrow('资金流向取不到')
   })
 
   it(
