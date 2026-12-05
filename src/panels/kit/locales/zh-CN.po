@@ -66,6 +66,11 @@ msgstr "{0} · 数据源里没有这个品种"
 msgid "{0} · 没有行情"
 msgstr "{0} · 没有行情"
 
+#. placeholder {0}: sources.length
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "{0} 个数据集，徽标写最不新鲜的一个"
+msgstr "{0} 个数据集，徽标写最不新鲜的一个"
+
 #. placeholder {0}: source.name
 #: src/panels/kit/screens.ts
 msgid "{0} 副本"
@@ -496,6 +501,10 @@ msgstr "全部显示"
 msgid "全部连接…"
 msgstr "全部连接…"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "共几路"
+msgstr "共几路"
+
 #: src/panels/kit/one-tap.ts
 msgctxt "tooltip"
 msgid "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
@@ -533,6 +542,14 @@ msgstr "最近"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "最近品种"
 msgstr "最近品种"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近成功"
+msgstr "最近成功"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近错误"
+msgstr "最近错误"
 
 #: src/panels/kit/common-tools.tsx
 #: src/panels/kit/FreezeTool.tsx
@@ -621,6 +638,10 @@ msgstr "删除：{name}"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除「{name}」？不可撤销。"
 msgstr "删除「{name}」？不可撤销。"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "刷新周期"
+msgstr "刷新周期"
 
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
@@ -716,6 +737,10 @@ msgstr "取消新建默认：{name}"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "另存为新模板…"
 msgstr "另存为新模板…"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "只取一次（不定时刷新）"
+msgstr "只取一次（不定时刷新）"
 
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -1330,6 +1355,10 @@ msgstr "改名：{name}"
 msgid "数值不对"
 msgstr "数值不对"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "数据"
+msgstr "数据"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
 msgstr "数据源"
@@ -1419,6 +1448,7 @@ msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "旗标列表的名字跟着颜色，不能改"
 
 #: src/panels/kit/ask-text.ts
+#: src/panels/kit/FreshnessIndicator.tsx
 msgid "无"
 msgstr "无"
 
@@ -1489,6 +1519,10 @@ msgstr "未实装"
 msgid "未激活"
 msgstr "未激活"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "未知"
+msgstr "未知"
+
 #: src/panels/kit/common-tools.tsx
 msgid "未选择"
 msgstr "未选择"
@@ -1519,6 +1553,7 @@ msgctxt "order"
 msgid "条件"
 msgstr "条件"
 
+#: src/panels/kit/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "来源"
@@ -1594,6 +1629,11 @@ msgstr "正在取品种目录"
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "步骤"
+
+#. placeholder {0}: Math.round(source.periodMs / 1000)
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "每 {0} 秒"
+msgstr "每 {0} 秒"
 
 #: src/panels/kit/alerts.ts
 msgid "每分钟"
@@ -2034,6 +2074,10 @@ msgstr "输出"
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "运行时间线"
 msgstr "运行时间线"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "还没取到"
+msgstr "还没取到"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "还没有模板"

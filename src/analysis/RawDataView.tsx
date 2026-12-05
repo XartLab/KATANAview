@@ -6,7 +6,12 @@ import { useSyncExternalStore } from 'react'
 import { formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../time/zone'
+import { now as clockNow } from '../connections/clock'
+import { freshnessLabel, freshnessNow } from '../connections/freshness'
+import { renderProblem } from '../i18n/problem'
+import { useNow } from '../ui/use-now'
 import type { AnalysisDefinition } from './definition'
+import type { FetchFreshness } from './fetching'
 import { isUnavailable } from './format'
 import { callBindings, describeValue } from './raw-bindings'
 import type { RawEntry, RawLog } from './raw-log'
@@ -17,6 +22,8 @@ import { ReasonText } from '../ui/ReasonText'
 //   下面是数据集原样返回的表，列头带单位；别的取数函数照原样列出上游给的数。
 // - 取不到写原因，不画一张空表了事；还没到写「还没取到」。
 // - 最后一节「读数从哪来」：定义里每个绑了平台函数的属性，写成表达式（raw-bindings.ts）。
+// - 最前面一节「取数状况」（#2720）：每个查询的新鲜度（实时、延迟、停更、收盘数据）、刷新周期、最近成功与最近错误，跟格头徽标读同一份
+//   （取数登记表的 queries，按 connections/freshness.ts 算），每秒只重画这一节。
 
 type Translate = ReturnType<typeof useLingui>['t']
 
@@ -125,7 +132,42 @@ function EntryBlock({ entry, display }: { entry: RawEntry; display: DisplayZone 
   )
 }
 
-export function RawDataView({ log, definition }: { log: RawLog; definition: AnalysisDefinition }) {
+/** 「取数状况」一节：每个查询一行。 */
+function FreshnessRows({ queries, zone }: { queries: readonly FetchFreshness[]; zone: DisplayZone }) {
+  const { t, i18n } = useLingui()
+  const now = useNow(1000, clockNow)
+  return (
+    <section className="kc-an-raw-entry" aria-label={t`取数状况`}>
+      <h3 className="kc-an-raw-title">{t`取数状况`}</h3>
+      <Grid
+        head={[t`数据`, t`新鲜度`, t`刷新周期`, t`最近成功`, t`最近错误`]}
+        rows={queries.map((query) => {
+          const state = freshnessNow([query], now)?.state ?? 'waiting'
+          return [
+            query.source ? `${query.name} · ${query.source}` : query.name,
+            freshnessLabel(state),
+            query.periodMs === null ? t`只取一次` : t`每 ${Math.round(query.periodMs / 1000)} 秒`,
+            query.lastSuccessAt === null ? '—' : formatDateTime(query.lastSuccessAt, zone),
+            query.lastErrorAt === null || query.lastError === null
+              ? '—'
+              : `${formatDateTime(query.lastErrorAt, zone)} · ${renderProblem(query.lastError, i18n)}`,
+          ]
+        })}
+      />
+    </section>
+  )
+}
+
+export function RawDataView({
+  log,
+  definition,
+  queries = [],
+}: {
+  log: RawLog
+  definition: AnalysisDefinition
+  /** 取数登记表的新鲜度读数（fetching.ts）；没有取数的是空。 */
+  queries?: readonly FetchFreshness[]
+}) {
   const { t } = useLingui()
   // 显示时区变了跟着重画（决策记录 0023）：下面每一块的时刻都按它写。
   const display = useDisplayZone()
@@ -134,6 +176,7 @@ export function RawDataView({ log, definition }: { log: RawLog; definition: Anal
   return (
     <div className="kc-an-raw">
       {entries.length === 0 && <p className="kc-an-raw-note">{t`这份工具没有取数`}</p>}
+      {queries.length > 0 && <FreshnessRows queries={queries} zone={display} />}
       {entries.map((entry) => (
         <EntryBlock key={entry.id} entry={entry} display={display} />
       ))}

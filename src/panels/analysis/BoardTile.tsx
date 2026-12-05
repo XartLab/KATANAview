@@ -13,6 +13,7 @@ import { datasetName } from '../../connections/dataset-names'
 import { knownDataset } from '../../connections/sources'
 import { renderProblem } from '../../i18n/problem'
 import { Tooltip } from '../../ui/Tooltip'
+import { FreshnessIndicator } from '../kit/FreshnessIndicator'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { BRIEF_TOOLS } from '../../analysis/brief/doc'
@@ -154,6 +155,10 @@ export function BoardTile({
               <Info aria-hidden="true" />
             </button>
           </Tooltip>
+        ) : null}
+        {/* 新鲜度徽标（#2720）：一直在，不随格头控件藏起来；点一下跟「重试」同一条路（整块重建、重新取）。 */}
+        {!brief && !pending && fetch.summary && fetch.summary.queries.length > 0 ? (
+          <FreshnessIndicator sources={fetch.summary.queries} onReload={fetch.retry} />
         ) : null}
         <span className="kc-board-ctls">
           {edit ? (

@@ -66,6 +66,11 @@ msgstr "{0} · not in the data source"
 msgid "{0} · 没有行情"
 msgstr "{0} · no market data"
 
+#. placeholder {0}: sources.length
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "{0} 个数据集，徽标写最不新鲜的一个"
+msgstr "{0} datasets; the badge shows the least fresh one"
+
 #. placeholder {0}: source.name
 #: src/panels/kit/screens.ts
 msgid "{0} 副本"
@@ -496,6 +501,10 @@ msgstr "Show all"
 msgid "全部连接…"
 msgstr "Connect all…"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "共几路"
+msgstr "Sources"
+
 #: src/panels/kit/one-tap.ts
 msgctxt "tooltip"
 msgid "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
@@ -533,6 +542,14 @@ msgstr "Recent"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "最近品种"
 msgstr ""
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近成功"
+msgstr "Last success"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近错误"
+msgstr "Last error"
 
 #: src/panels/kit/common-tools.tsx
 #: src/panels/kit/FreezeTool.tsx
@@ -621,6 +638,10 @@ msgstr "Delete: {name}"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除「{name}」？不可撤销。"
 msgstr "Delete \"{name}\"? This can't be undone."
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "刷新周期"
+msgstr "Refresh period"
 
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
@@ -716,6 +737,10 @@ msgstr "Remove as default for new panels: {name}"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "另存为新模板…"
 msgstr "Save as new template…"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "只取一次（不定时刷新）"
+msgstr "Fetched once (no scheduled refresh)"
 
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -1330,6 +1355,10 @@ msgstr "Rename: {name}"
 msgid "数值不对"
 msgstr "Invalid value"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "数据"
+msgstr "Data"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
 msgstr "Data source"
@@ -1419,6 +1448,7 @@ msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "Flag list names follow the color and can't be changed"
 
 #: src/panels/kit/ask-text.ts
+#: src/panels/kit/FreshnessIndicator.tsx
 msgid "无"
 msgstr "None"
 
@@ -1489,6 +1519,10 @@ msgstr "Not built"
 msgid "未激活"
 msgstr "Inactive"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "未知"
+msgstr "Unknown"
+
 #: src/panels/kit/common-tools.tsx
 msgid "未选择"
 msgstr "None selected"
@@ -1519,6 +1553,7 @@ msgctxt "order"
 msgid "条件"
 msgstr "Conditional"
 
+#: src/panels/kit/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "Source"
@@ -1594,6 +1629,11 @@ msgstr "Loading instrument list"
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "Step"
+
+#. placeholder {0}: Math.round(source.periodMs / 1000)
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "每 {0} 秒"
+msgstr "Every {0} s"
 
 #: src/panels/kit/alerts.ts
 msgid "每分钟"
@@ -2034,6 +2074,10 @@ msgstr "Output"
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "运行时间线"
 msgstr "Run timeline"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "还没取到"
+msgstr "Not fetched yet"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "还没有模板"

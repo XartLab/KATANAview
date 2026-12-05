@@ -504,6 +504,10 @@ msgstr "Dataset {missing} is set to come from \"{name}\", which is not connected
 msgid "新浪"
 msgstr "Sina"
 
+#: src/panels/analysis/spec.tsx
+msgid "新鲜度"
+msgstr "Freshness"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "无法核对"
 msgstr ""

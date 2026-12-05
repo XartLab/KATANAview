@@ -3,8 +3,15 @@ import { isBoardPanel } from '../../analysis/board'
 import type { PanelContext } from '../kit/types'
 import { AnalysisBody } from './AnalysisBody'
 import { BoardBody } from './BoardBody'
+import { setPanelFetch } from './panel-fetch'
 
 // 分析面板的正文：设置里有看板布局（board）、又没有给定义，就是看板（一张网格，每格一份工具）；否则是单独一份工具。
+// 单独一份时取数状况报给工具条上的新鲜度徽标（panel-fetch.ts，#2720）；看板的每格自己在格头画。
 export function AnalysisPanelBody({ ctx }: { ctx: PanelContext }) {
-  return isBoardPanel(ctx.settings) ? <BoardBody ctx={ctx} /> : <AnalysisBody ctx={ctx} />
+  const id = ctx.instance.id
+  return isBoardPanel(ctx.settings) ? (
+    <BoardBody ctx={ctx} />
+  ) : (
+    <AnalysisBody ctx={ctx} onFetch={(summary, retry) => setPanelFetch(id, { summary, retry })} />
+  )
 }

@@ -504,6 +504,10 @@ msgstr "数据集 {missing} 选定由「{name}」提供，它现在没连上或�
 msgid "新浪"
 msgstr "新浪"
 
+#: src/panels/analysis/spec.tsx
+msgid "新鲜度"
+msgstr "新鲜度"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "无法核对"
 msgstr "无法核对"
