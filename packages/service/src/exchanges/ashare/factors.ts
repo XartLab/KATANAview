@@ -6,7 +6,7 @@
 // 新浪限频很严（sina.ts），所以每只一天只问一次：缓存到北京时间换日，同时来的请求共用一次，失败的不留（基金同样）。
 // 指数没有除权，直接回空表。取不到的原因照这个连接器别处的写法用中文。
 
-import { fundFactors } from '@katanaview/market/adjust'
+import { fundFactors, type FundEvent } from '@katanaview/market/adjust'
 import type { Bar } from '@katanaview/market/datafeed'
 import { CN_ADJUST_FACTORS } from '@katanaview/market/wire/cn/market'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
@@ -31,14 +31,18 @@ export type FactorsOptions = {
   sina: Sina
   /** 基金的分红与拆分折算记录；不给就是基金不支持（报原因，不回一列 1 冒充「没有除权」）。 */
   fund?: EastmoneyFund
-  /** 不复权日线（合成基金因子要除息日前一天的收盘价）：[start, end] 之间的。 */
-  dailyBars?: (ref: string, start: number, end: number) => Promise<readonly Bar[]>
+  /**
+   * 不复权日线里开盘时间 ≤ end 的最后一根（合成基金因子要生效日前一个交易日的收盘价）；没有就是空数组。
+   * 要往前一直找到为止（停牌几个月也要找到停牌前那根），不是只看一段窗口（#2698 审查）。
+   */
+  dailyBars?: (ref: string, end: number) => Promise<readonly Bar[]>
   now?: () => number
 }
 
-/** 基金派现取前收时往前看多少天的日线：除息日前一个交易日最远隔着春节、国庆长假再加几天停牌，60 天够（2015 年后最长的连续休市是 9 天，rules-cn 的日历）。 */
-const PREV_CLOSE_WINDOW_DAYS = 60
 const DAY = 86_400_000
+
+/** 一次基金事件的生效时刻：派现是除息日，拆分折算是折算日的下一天（市场包 fundFactors 的约定，两边要一致）。 */
+const effectiveTime = (event: FundEvent) => dayTime(event.exDate) + (event.split !== undefined ? DAY : 0)
 
 type Entry = { day: string; table: Promise<DatasetTable> }
 
@@ -46,14 +50,20 @@ export function createFactors(options: FactorsOptions) {
   const now = options.now ?? Date.now
   const cache = new Map<string, Entry>()
 
-  /** 基金：只取今天以前（含）生效的事件（PIT：还没除息的那次前收还不知道），每次派现取它之前一段不复权日线找前收。 */
+  /**
+   * 基金：PIT，只取生效时刻在今天以前（含）的事件——按实际生效时刻比，不按原始日期：折算日当天折算还没生效，
+   * 算进去会让前复权的基准提前变成新因子，当天的旧价被缩放（#2698 审查）。
+   * 每次事件的前收是生效前最后一根不复权日线，往前一直找（停牌几个月也要找到停牌前那根，不能因为隔得远就跳过这次）。
+   * 一根都找不到，说明这次事件早于这个源的第一根日线（510300 2012-05-11 折算、05-28 才上市，2026-12-06 实测）：
+   * 它只乘在更早的柱上，这个源里没有那些柱；前复权是 cum ÷ total，同乘一个数不变，所以跳过不影响任何一根的复权价。
+   */
   async function loadFund(ref: string, code: string) {
-    const today = beijingDate(now())
-    const events = (await options.fund!.events(code)).filter((event) => event.exDate <= today)
+    const today = dayTime(beijingDate(now()))
+    const events = (await options.fund!.events(code)).filter((event) => effectiveTime(event) <= today)
     const bars = new Map<number, Bar>()
     for (const event of events) {
-      const end = dayTime(event.exDate) + (event.split !== undefined ? DAY : 0) - 1
-      for (const bar of await options.dailyBars!(ref, end - PREV_CLOSE_WINDOW_DAYS * DAY, end)) bars.set(bar.time, bar)
+      const [prev] = (await options.dailyBars!(ref, effectiveTime(event) - 1)).slice(-1)
+      if (prev) bars.set(prev.time, prev)
     }
     try {
       return fundFactors(

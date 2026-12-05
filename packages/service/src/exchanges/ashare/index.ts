@@ -369,9 +369,9 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     sina: createSina(sinaProvider, endpoints.sinaFactor),
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     fund: createEastmoneyFund(eastmoneyOf('东方财富基金资料'), endpoints.eastmoneyFund),
-    // 基金派现要前收：取不复权日线（走下面的块缓存，翻过的段不再问上游）。plain 在下面建好，这里调用时它已经在了。
-    dailyBars: (ref, start, end) =>
-      plain.getBars({ symbol: ref, interval: 'D', start, end, limit: 1000, signal: new AbortController().signal }),
+    // 基金事件要前收：生效前最后一根不复权日线，不给起点，取数会一段段往前找到为止（走下面的块缓存）。plain 在下面建好，这里调用时它已经在了。
+    dailyBars: (ref, end) =>
+      plain.getBars({ symbol: ref, interval: 'D', end, limit: 1, signal: new AbortController().signal }),
     now: options.now,
   })
   const flows = createSinaFlow(sinaProvider, { url: endpoints.sinaMoneyflow, now: options.now })

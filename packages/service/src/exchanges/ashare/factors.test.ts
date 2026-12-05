@@ -6,6 +6,7 @@ import { UpstreamError } from '../http.ts'
 import { parseFactors, type Factor, type Sina } from './sina.ts'
 import { parseFundEvents, type EastmoneyFund } from './eastmoney-fund.ts'
 import type { Bar } from '@katanaview/market/datafeed'
+import { adjustBars } from '@katanaview/market/adjust'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 
@@ -157,7 +158,7 @@ describe('基金的复权因子（#2693）', () => {
     bar('2026-07-15', 8.151),
   ]
 
-  function setup(now: string) {
+  function setup(now: string, bars: readonly Bar[] = BARS) {
     const asked: string[] = []
     const fund: EastmoneyFund = {
       events: async (code) => {
@@ -166,8 +167,8 @@ describe('基金的复权因子（#2693）', () => {
       },
     }
     const sina: Sina = { factors: async () => [] }
-    const dailyBars = async (_: string, start: number, end: number) =>
-      BARS.filter((item) => item.time >= start && item.time <= end)
+    // 跟真实的取数一样：开盘时间 ≤ end 的最后一根，往前不设限。
+    const dailyBars = async (_: string, end: number) => bars.filter((item) => item.time <= end).slice(-1)
     return { set: createFactors({ sina, fund, dailyBars, now: () => utc(now) }), asked }
   }
 
@@ -192,5 +193,48 @@ describe('基金的复权因子（#2693）', () => {
   it('PIT：还没到除息日的那次不算（前收还不知道）', async () => {
     const { set } = setup('2026-07-14T02:00:00')
     expect((await set.query({ symbol: '510500.XSHG' })).rows).toHaveLength(3)
+  })
+
+  it('PIT：折算日当天折算还没生效，不进因子表；当天的不复权价前复权后不变（#2698 审查 P1）', async () => {
+    // 北京时间 2022-08-26 10:00：折算日就是今天，新价 08-29 才有。原先按原始日期比会把 08-27 生效的因子算进来，7.22 被缩成约 6.30。
+    const { set } = setup('2022-08-26T02:00:00')
+    const rows = (await set.query({ symbol: '510500.XSHG' })).rows as { date: number; factor: number }[]
+    expect(rows.map((row) => new Date(row.date).toISOString().slice(0, 10))).toEqual(['2015-04-15'])
+    const factors = rows.map((row) => ({ time: row.date, factor: row.factor }))
+    const [today] = adjustBars([bar('2022-08-26', 7.22)], factors, 'forward')
+    expect(today.close).toBe(7.22)
+    // 第二天（08-27 起）生效了才进来。
+    const { set: later } = setup('2022-08-29T02:00:00')
+    expect((await later.query({ symbol: '510500.XSHG' })).rows).toHaveLength(2)
+  })
+
+  it('停牌几个月：前收取停牌前最后一根，不因为隔得远就跳过这次分红（#2698 审查 P2）', async () => {
+    // 2024-05-17 分红前最后一根是 01-05（隔了 130 多天）；原先只看前 60 天，窗口空了就静默跳过这次分红。
+    const bars = [...BARS.filter((item) => item.time !== day('2024-05-16')), bar('2024-01-05', 5.9)].sort(
+      (a, b) => a.time - b.time,
+    )
+    const { set } = setup('2026-12-05T02:00:00', bars)
+    const rows = (await set.query({ symbol: '510500.XSHG' })).rows as { date: number; factor: number }[]
+    expect(rows).toHaveLength(4)
+    expect(rows[2].factor / rows[1].factor).toBeCloseTo(5.9 / (5.9 - 0.087), 12)
+  })
+
+  it('事件早于这个源的第一根日线：跳过，前复权的价跟带上它时一样（510300 上市前折算的情形）', async () => {
+    // 日线从 2022-08-29 才有：2015、2022 两次折算都在第一根之前，取不到前收，跳过；剩下的两次照算。
+    const { set } = setup(
+      '2026-12-05T02:00:00',
+      BARS.filter((item) => item.time >= day('2022-08-29')),
+    )
+    const rows = (await set.query({ symbol: '510500.XSHG' })).rows as { date: number; factor: number }[]
+    expect(rows.map((row) => new Date(row.date).toISOString().slice(0, 10))).toEqual(['2024-05-17', '2026-07-15'])
+    const { set: full } = setup('2026-12-05T02:00:00')
+    const all = (await full.query({ symbol: '510500.XSHG' })).rows as { date: number; factor: number }[]
+    const forward = (table: { date: number; factor: number }[]) =>
+      adjustBars(
+        [bar('2022-08-29', 6.3)],
+        table.map((row) => ({ time: row.date, factor: row.factor })),
+        'forward',
+      )[0].close
+    expect(forward(rows)).toBeCloseTo(forward(all), 12)
   })
 })
