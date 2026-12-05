@@ -288,13 +288,24 @@ test('ashare-tools-auction', async ({ page }) => {
   const seats = page.locator('#pane2')
   const rows = dataRows(board)
   await expect(rows.first()).toBeVisible()
-  // 读数是算出来的：竞价总额是非零的数，高开家数加低开家数不超过明细行数。
+  // 读数是算出来的：竞价总额、09:20 后新增是非零的数。
   const readouts = board.locator('[data-slot="metric-value"]')
   await expect(readouts.first()).toHaveText(/^\d/)
-  const [up, down] = (await readouts.allTextContents()).slice(1).map(Number)
-  expect(up + down).toBeLessThanOrEqual(await rows.count())
-  // 有的行没有「09:20 后新增」：是「—」，不是 0。
-  await expect(board.locator('[data-col]').filter({ hasText: /^—$/ }).first()).toBeVisible()
+  await expect(readouts.nth(1)).toHaveText(/^\d/)
+  // 统计条就是筛选（#2666）：点「竞价涨停」只剩竞价涨停的行，药丸上的家数就是筛完的行数；再点一下回到全部。
+  const total = await rows.count()
+  const limit = board.getByRole('button', { name: /^竞价涨停/ })
+  const shown = Number((await limit.innerText()).replace(/\D/g, ''))
+  await limit.click()
+  await expect(rows).toHaveCount(shown)
+  await expect(board.locator('[data-slot="limit-status"]').first()).toBeVisible()
+  await limit.click()
+  await expect(rows).toHaveCount(total)
+  // 竞价走势：点一行的小台阶线弹出大图，缺的分钟写在标题上。
+  await rows.first().locator('.kc-an-steps-trigger').click()
+  await expect(page.locator('.kc-an-steps-pop .kc-an-trail-chart')).toBeVisible()
+  await expect(page.locator('.kc-an-steps-pop .kc-an-trail-gap')).toHaveText(/缺 \d+ 分钟/)
+  await page.keyboard.press('Escape')
   await expect(seats.locator('.kc-an-grid')).toHaveCount(0)
   await rows.filter({ hasText: '模拟沪主板' }).click()
   await expect(seats.locator('.kc-an-badge').first()).toBeVisible()

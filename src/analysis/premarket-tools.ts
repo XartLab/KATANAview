@@ -399,10 +399,10 @@ export const cnAuction = (): AnalysisDefinition => {
       aggregate: [
         { op: 'count', as: 'count' },
         { op: 'sum', field: 'amount', as: 'amount' },
+        { op: 'sum', field: 'lateAmount', as: 'late' },
       ],
     },
   ])
-  const side = (filter: string) => transform(derived, [{ filter }, { aggregate: [{ op: 'count', as: 'count' }] }])
   const pills = (id: string, label: string, options: { value: string; label: string }[], multiple = true) => ({
     id,
     component: 'FilterPills',
@@ -418,7 +418,8 @@ export const cnAuction = (): AnalysisDefinition => {
     dataModel: { watchlist: [], params: { tiers: [], tape: [], boards: [], pin: ['on'] } },
     components: [
       { id: 'root', component: 'Column', children: ['stats', 'tiers', 'tape', 'boards', 'table', 'note'] },
-      { id: 'stats', component: 'Row', children: ['amount', 'up', 'down', 'pin'] },
+      // 高开、低开家数就是盘面药丸上红盘、绿盘的家数（点了能筛），读数里不再重复一份。
+      { id: 'stats', component: 'Row', children: ['amount', 'late', 'pin'] },
       {
         id: 'amount',
         component: 'Readout',
@@ -429,21 +430,11 @@ export const cnAuction = (): AnalysisDefinition => {
         size: 'lg',
       },
       {
-        id: 'up',
+        id: 'late',
         component: 'Readout',
-        label: t`高开家数`,
-        value: field(side('datum.changePercent > 0'), 'count'),
-        format: 'number',
-        digits: 0,
-        signed: false,
-      },
-      {
-        id: 'down',
-        component: 'Readout',
-        label: t`低开家数`,
-        value: field(side('datum.changePercent < 0'), 'count'),
-        format: 'number',
-        digits: 0,
+        label: t`09:20 后新增`,
+        value: field(total, 'late'),
+        format: 'cnAmount',
         signed: false,
       },
       pills('pin', t`自选置顶`, [{ value: 'on', label: t`自选置顶` }], false),
@@ -482,26 +473,28 @@ export const cnAuction = (): AnalysisDefinition => {
         descending: true,
         limit: ROWS.auction,
         empty: t`这一天没有竞价数据，或筛完一只不剩`,
+        // 列序按窄格收列的先后排（pin 的先留）：名称、层级、走势、竞价涨幅、竞价金额是这张表的主干，其余放不下时收进「+N 列」。
         columns: [
-          { key: 'watch', label: '★', format: 'text' },
+          { key: 'watch', label: '★', item: 'badge', tones: { '★': 'warn' } },
           { key: 'name', label: t`名称`, item: 'symbol', pin: true },
-          { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
           {
             key: 'tierTag',
             label: t`层级`,
             item: 'badge',
             map: { p1: t`一进二`, p2: t`二进三`, p3: t`三进四`, p4: t`四进五+` },
             tones: { p1: 'warn', p2: 'warn', p3: 'warn', p4: 'warn' },
+            pin: true,
           },
-          { key: 'limitTag', label: t`竞价`, item: 'limitStatus' },
           { key: 'trail', label: t`竞价走势`, item: 'steps', map: AUCTION_SLOTS, pin: true },
           { key: 'changePercent', label: t`竞价涨幅`, format: 'percent', item: 'centerBar', pin: true },
-          { key: 'price', label: t`竞价价`, format: 'price', signed: false },
-          { key: 'amount', label: t`竞价金额`, format: 'cnAmount', signed: false },
-          { key: 'lateAmount', label: t`09:20 后新增`, format: 'cnAmount', signed: false },
-          { key: 'fromOpen', label: t`开盘买→收盘`, format: 'percent' },
+          { key: 'amount', label: t`竞价金额`, format: 'cnAmount', signed: false, pin: true },
+          { key: 'limitTag', label: t`竞价`, item: 'limitStatus' },
           { key: 'dayChange', label: t`当日`, format: 'percent' },
           { key: 'nextChange', label: t`次日`, format: 'percent' },
+          { key: 'fromOpen', label: t`开盘买→收盘`, format: 'percent' },
+          { key: 'lateAmount', label: t`09:20 后新增`, format: 'cnAmount', signed: false },
+          { key: 'price', label: t`竞价价`, format: 'price', signed: false },
+          { key: 'symbol', label: t`板块`, item: 'board', nameKey: 'name' },
           { key: 'themes', label: t`题材`, format: 'text' },
         ],
       },

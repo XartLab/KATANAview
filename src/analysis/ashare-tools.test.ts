@@ -526,16 +526,22 @@ describe('A 股的内置工具', () => {
     },
   )
 
-  it('竞价：明细榜有行；高开、低开家数与总额是从明细算出来的数', async () => {
+  it('竞价：明细榜有行；总额、09:20 后新增与药丸上的家数是从明细算出来的数', async () => {
     const { context, component } = open('cn-auction')
     const rows = await table(context, component('table').rows, (got) => got.length > 0)
     const amount = await resolve<number>(context, component('amount').value, (got) => typeof got === 'number')
     expect(amount).toBe(rows.reduce((sum, row) => sum + Number(row.amount), 0))
-    const up = await resolve<number>(context, component('up').value, (got) => typeof got === 'number')
-    expect(up).toBe(rows.filter((row) => Number(row.changePercent) > 0).length)
-    const down = await resolve<number>(context, component('down').value, (got) => typeof got === 'number')
-    expect(down).toBe(rows.filter((row) => Number(row.changePercent) < 0).length)
+    const late = await resolve<number>(context, component('late').value, (got) => typeof got === 'number')
+    expect(late).toBe(rows.reduce((sum, row) => sum + (typeof row.lateAmount === 'number' ? row.lateAmount : 0), 0))
     expect(rows.some((row) => row.lateAmount === null)).toBe(true)
+    // 药丸上的家数（统计条）：红盘、绿盘就是高开、低开家数；昨日涨停是 1 板及以上。
+    const counts = await table(context, component('tape').counts, (got) => got.length > 0)
+    expect(counts[0]!.red).toBe(rows.filter((row) => Number(row.changePercent) > 0).length)
+    expect(counts[0]!.green).toBe(rows.filter((row) => Number(row.changePercent) < 0).length)
+    expect(counts[0]!.prev).toBe(rows.filter((row) => Number(row.prevStreak) >= 1).length)
+    // 模拟行情有竞价涨停、有带题材与走势的行。
+    expect(rows.some((row) => row.limit === 'up')).toBe(true)
+    expect(rows.some((row) => typeof row.themes === 'string' && typeof row.trail === 'string')).toBe(true)
   })
 
   it('板块资金与个股资金：下拉换行业、换净流出，表跟着换成另一批；净流出一侧都是负数', async () => {
