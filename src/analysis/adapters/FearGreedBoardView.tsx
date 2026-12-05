@@ -17,6 +17,7 @@ import {
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { ReasonText } from '../../ui/ReasonText'
+import { StaleNote } from '../../ui/StaleNote'
 import type { TableData } from '../table-rows'
 import { FearGreedTrend } from './FearGreedTrend'
 
@@ -144,6 +145,8 @@ export function FearGreedBoardView({
 
   return (
     <div className="kc-an-fg">
+      {/* 定时刷新失败时 query 留着上一次的表并带 stale（决策记录 0037）：照表格与仪表的做法，顶上写「停在 14:32 · 原因」，不让读数看着像还在更新。 */}
+      {data.stale && <StaleNote className="is-inline" at={data.stale.at} reason={data.stale.reason} />}
       <div className="kc-an-fg-body">
         <div className="kc-an-fg-top">
           <section className="kc-an-fg-reading" aria-label={t`恐贪读数`}>
