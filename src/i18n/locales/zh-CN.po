@@ -40,6 +40,11 @@ msgstr "- 这段字是一段一段写出来的；"
 msgid "，"
 msgstr "，"
 
+#: src/analysis/recap-words.ts
+msgctxt "句内分隔"
+msgid "，"
+msgstr "，"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.conflictsNotWritten"
@@ -103,6 +108,11 @@ msgstr "…（太长，后面没列出）"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "…还有 {0, plural, other {# 条}}"
 msgstr "…还有 {0, plural, other {# 条}}"
+
+#: src/analysis/recap-words.ts
+msgctxt "句末"
+msgid "。"
+msgstr "。"
 
 #: src/workspace/proposals.ts
 msgid "（{joined}）"
@@ -214,6 +224,17 @@ msgstr "{0} 不再提供工具 {1}"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
+
+#. placeholder {0}: summary.highOpen
+#. placeholder {0}: summary.limitUps
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "{0} 只"
+msgstr "{0} 只"
+
+#. placeholder {0}: summary.missing
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "{0} 只高开股没有收盘数（停牌或快照里没有），不算进平均。"
+msgstr "{0} 只高开股没有收盘数（停牌或快照里没有），不算进平均。"
 
 #. placeholder {0}: slot('name')
 #. placeholder {1}: slot('tier')
@@ -403,6 +424,11 @@ msgstr "{0}（虚线）"
 #: src/connections/service-sources.ts
 msgid "{0}（还没配置）"
 msgstr "{0}（还没配置）"
+
+#. placeholder {0}: indexName(main.symbol)
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "{0}全天分时，分四段"
+msgstr "{0}全天分时，分四段"
 
 #. placeholder {0}: fieldName(result.field)
 #: src/shell/BuiltinCredentials.tsx
@@ -997,6 +1023,10 @@ msgstr "{name}：涨跌幅 {0}%"
 msgid "{name}（{news}）"
 msgstr "{name}（{news}）"
 
+#: src/analysis/recap-words.ts
+msgid "{name}{shape}"
+msgstr "{name}{shape}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
@@ -1032,6 +1062,14 @@ msgstr "{name}要是不小于 1 的整数"
 #: src/execution/risk.ts
 msgid "execution.risk.notDecimal"
 msgstr "{name}要是十进制数"
+
+#: src/analysis/recap-words.ts
+msgid "{name}领涨"
+msgstr "{name}领涨"
+
+#: src/analysis/recap-words.ts
+msgid "{name}领跌"
+msgstr "{name}领跌"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/custom/sources.ts
@@ -1274,6 +1312,10 @@ msgstr "{source} 不提供{capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "{source} 账户还没有接场所"
+
+#: src/analysis/recap-words.ts
+msgid "{strong}最强、{weak}最弱"
+msgstr "{strong}最强、{weak}最弱"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -2916,6 +2958,11 @@ msgstr "KATANA 内置分析工具 · 开板后回封的涨停（照复盘吧看�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-recap-sessions.reference"
+msgstr "KATANA 内置分析工具 · 开盘、上午、午后、尾盘四段的盘面解读与一句话总结（照复盘吧复盘总结的四个时段，数据来自腾讯分时与盘口异动，句子由规则拼）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger-traders.reference"
 msgstr "KATANA 内置分析工具 · 当天上榜的每个席位碰了几只票、买卖与净额（结构照复盘吧龙虎榜的游资视图）"
 
@@ -3023,6 +3070,11 @@ msgstr "KATANA 内置分析工具 · 盘中拉升的异动（照复盘吧看盘�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-speed-down.reference"
 msgstr "KATANA 内置分析工具 · 盘中跳水的异动（照复盘吧看盘工作台的短时异动）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-close.reference"
+msgstr "KATANA 内置分析工具 · 竞价榜逐只对照收盘涨幅与高开股平均收益（照 tick-stock-panel 复盘里的盘前风向标对照，数据来自本机服务的竞价快照与收盘快照）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3975,6 +4027,10 @@ msgstr "上交所"
 msgid "market.venue.sse.name"
 msgstr "上交所"
 
+#: src/analysis/recap-words.ts
+msgid "上午"
+msgstr "上午"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "上市公司公告"
@@ -4060,6 +4116,7 @@ msgid "上游没取到"
 msgstr "上游没取到"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/recap-words.ts
 msgid "上证"
 msgstr "上证"
 
@@ -4382,6 +4439,10 @@ msgstr "不过期"
 #: src/connections/connection-state.ts
 msgid "不适用"
 msgstr "不适用"
+
+#: src/analysis/recap-words.ts
+msgid "与昨天同段持平"
+msgstr "与昨天同段持平"
 
 #: src/workspace/templates.ts
 msgid "专业（盘口在右）"
@@ -5907,6 +5968,10 @@ msgstr "最高连板"
 msgid "最高连板高于今天的 {0} 板"
 msgstr "最高连板高于今天的 {0} 板"
 
+#: src/analysis/recap-words.ts
+msgid "冲高回落"
+msgstr "冲高回落"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
@@ -6196,6 +6261,7 @@ msgstr "创"
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/recap-words.ts
 msgid "创业板"
 msgstr "创业板"
 
@@ -6562,10 +6628,18 @@ msgstr "区间涨跌 = 最近 N 个交易日每天（收盘 ÷ 昨收）的连�
 msgid "区间涨跌（%）"
 msgstr "区间涨跌（%）"
 
+#: src/analysis/recap-words.ts
+msgid "区间震荡"
+msgstr "区间震荡"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.cross-line.name"
 msgstr "十字线"
+
+#: src/analysis/recap-words.ts
+msgid "午后"
+msgstr "午后"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -6592,6 +6666,14 @@ msgstr "单图"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.2"
 msgstr "单币种保证金模式"
+
+#: src/analysis/recap-words.ts
+msgid "单边上行"
+msgstr "单边上行"
+
+#: src/analysis/recap-words.ts
+msgid "单边下行"
+msgstr "单边下行"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "卖"
@@ -7262,6 +7344,7 @@ msgstr "名次↕ {rankWindow}′"
 msgid "名次升降"
 msgstr "名次升降"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
@@ -7469,6 +7552,10 @@ msgstr "四个池子的列不全一样：炸板池没有连板和封单额，跌
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
 msgstr "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
+
+#: src/analysis/recap-tools.ts
+msgid "四段：开盘 09:30–10:00、上午 10:00–11:30、午后 13:00–14:30、尾盘 14:30–15:00。段内涨跌对段起点（开盘段对昨收）；成交是沪市综指加深证综指；比昨天是同一段对上一个交易日同一段。涨停、炸板、涨速取盘口异动的时刻，异动只有最近一个交易日的，往日写「—」。平盘线 ±0.1%、持平线 ±10% 是待定的起始值。解读是规则拼的句子，不是 Agent 写的。"
+msgstr "四段：开盘 09:30–10:00、上午 10:00–11:30、午后 13:00–14:30、尾盘 14:30–15:00。段内涨跌对段起点（开盘段对昨收）；成交是沪市综指加深证综指；比昨天是同一段对上一个交易日同一段。涨停、炸板、涨速取盘口异动的时刻，异动只有最近一个交易日的，往日写「—」。平盘线 ±0.1%、持平线 ±10% 是待定的起始值。解读是规则拼的句子，不是 Agent 写的。"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -7987,6 +8074,16 @@ msgstr "复权因子没取到：{reason}"
 #: src/analysis/premarket-tools.ts
 msgid "复牌"
 msgstr "复牌"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/recap-tools.ts
+msgid "复盘四时段"
+msgstr "复盘四时段"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-recap-sessions.title"
+msgstr "复盘四时段"
 
 #: src/analysis/tools.ts
 msgid "复盘总结"
@@ -8517,6 +8614,14 @@ msgstr "小时线：一天的开盘用第一根的开盘价，股票可能是盘
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "就业"
 msgstr "就业"
+
+#: src/analysis/recap-words.ts
+msgid "尾盘"
+msgstr "尾盘"
+
+#: src/analysis/recap-words.ts
+msgid "尾盘半小时"
+msgstr "尾盘半小时"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -9400,6 +9505,10 @@ msgstr "平仓"
 msgid "平台函数出错"
 msgstr "平台函数出错"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "平均收盘涨幅"
+msgstr "平均收盘涨幅"
+
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
 msgstr "平盘"
@@ -9477,6 +9586,22 @@ msgstr "开板次数"
 #: src/shell/PaperAccountsPane.tsx
 msgid "开模拟盘账户"
 msgstr "开模拟盘账户"
+
+#: src/analysis/recap-words.ts
+msgid "开盘"
+msgstr "开盘"
+
+#: src/analysis/ashare-tools.ts
+msgid "开盘、上午、午后、尾盘四段的指数涨跌、成交占比、涨停炸板与一句解读，加一句话总结"
+msgstr "开盘、上午、午后、尾盘四段的指数涨跌、成交占比、涨停炸板与一句解读，加一句话总结"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "开盘到收盘"
+msgstr "开盘到收盘"
+
+#: src/analysis/recap-words.ts
+msgid "开盘半小时"
+msgstr "开盘半小时"
 
 #. placeholder {0}: slot('name')
 #: src/connections/alice-sim.ts
@@ -9901,6 +10026,18 @@ msgstr "成交、委托、资金流水先进待确认批次；开账户、加品
 msgid "panel.tradesLiquidations.title"
 msgstr "成交与强平"
 
+#: src/analysis/recap-words.ts
+msgid "成交最密在{busiest}"
+msgstr "成交最密在{busiest}"
+
+#: src/analysis/recap-words.ts
+msgid "成交占全天 {value}"
+msgstr "成交占全天 {value}"
+
+#: src/analysis/recap-words.ts
+msgid "成交占至今 {value}"
+msgstr "成交占至今 {value}"
+
 #: src/ledger/csv.ts
 msgid "成交号"
 msgstr "成交号"
@@ -9924,6 +10061,10 @@ msgstr "成交量统计"
 #: src/connections/dataset-names.ts
 msgid "成交额"
 msgstr "成交额"
+
+#: src/analysis/recap-words.ts
+msgid "成交额取不到"
+msgstr "成交额取不到"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交额榜"
@@ -10294,6 +10435,14 @@ msgstr "指数"
 msgid "market.segment.index"
 msgstr "指数"
 
+#: src/analysis/recap-words.ts
+msgid "指数分化"
+msgstr "指数分化"
+
+#: src/analysis/recap-words.ts
+msgid "指数窄幅横盘"
+msgstr "指数窄幅横盘"
+
 #: src/analysis/adapters/RatingDial.tsx
 msgid "指标"
 msgstr "指标"
@@ -10452,6 +10601,10 @@ msgstr "排序"
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
 msgstr "排除 ST 与北交所"
+
+#: src/analysis/recap-words.ts
+msgid "探底回升"
+msgstr "探底回升"
 
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -10717,6 +10870,10 @@ msgstr "收益分布：当前在哪"
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "收益分布：当前在哪"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "收盘 − 竞价"
+msgstr "收盘 − 竞价"
+
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "收盘价"
@@ -10729,6 +10886,18 @@ msgstr "收盘后写下明天要验证的条件，第二天收盘后对着真实
 #: src/analysis/tools.ts
 msgid "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
 msgstr "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "收盘强于竞价"
+msgstr "收盘强于竞价"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "收盘涨停"
+msgstr "收盘涨停"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "收盘涨幅"
+msgstr "收盘涨幅"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -11601,6 +11770,10 @@ msgstr "期货涨幅"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.title"
 msgstr "期货涨幅"
+
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "未到"
+msgstr "未到"
 
 #: src/panels/CatalogItems.tsx
 #: src/shell/ShellDialogs.tsx
@@ -12759,6 +12932,14 @@ msgstr "比例条"
 msgid "比值"
 msgstr "比值"
 
+#: src/analysis/recap-words.ts
+msgid "比昨天同段放量 {value}"
+msgstr "比昨天同段放量 {value}"
+
+#: src/analysis/recap-words.ts
+msgid "比昨天同段缩量 {value}"
+msgstr "比昨天同段缩量 {value}"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃"
@@ -13522,6 +13703,7 @@ msgstr "涉及股票"
 msgid "涨 · 平 · 跌"
 msgstr "涨 · 平 · 跌"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -13540,6 +13722,14 @@ msgstr "涨停 · 炸板 · 跌停"
 #: src/connections/alice-sim.ts
 msgid "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最高 {4} 板。"
 msgstr "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最高 {4} 板。"
+
+#: src/analysis/recap-words.ts
+msgid "涨停 {ups} 家"
+msgstr "涨停 {ups} 家"
+
+#: src/analysis/recap-words.ts
+msgid "涨停 {ups} 家、炸板 {broken} 家"
+msgstr "涨停 {ups} 家、炸板 {broken} 家"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
@@ -13681,6 +13871,7 @@ msgstr "涨跌颜色"
 msgid "panel.analysis-tool.cn-speed-up.title"
 msgstr "涨速"
 
+#: src/analysis/adapters/SessionRecapView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "涨速"
@@ -13711,6 +13902,7 @@ msgid "panel.depthChart.title"
 msgstr "深度曲线"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/recap-words.ts
 msgid "深成"
 msgstr "深成"
 
@@ -13853,6 +14045,10 @@ msgstr "火箭发射"
 msgid "炸板"
 msgstr "炸板"
 
+#: src/analysis/recap-words.ts
+msgid "炸板 {broken} 家"
+msgstr "炸板 {broken} 家"
+
 #: src/analysis/ashare-tools.ts
 msgid "炸板回落"
 msgstr "炸板回落"
@@ -13861,6 +14057,10 @@ msgstr "炸板回落"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-broken-drop.title"
 msgstr "炸板回落"
+
+#: src/analysis/recap-words.ts
+msgid "炸板多在{peak}"
+msgstr "炸板多在{peak}"
 
 #: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
@@ -14208,6 +14408,10 @@ msgstr "盖在当前主题上的一套颜色，来自已装的扩展；选「无
 msgid "盘中"
 msgstr "盘中"
 
+#: src/analysis/recap-words.ts
+msgid "盘中，走到{through}"
+msgstr "盘中，走到{through}"
+
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
@@ -14542,6 +14746,16 @@ msgid "panel.analysis-tool.cn-auction.title"
 msgstr "竞价"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/recap-tools.ts
+msgid "竞价 vs 收盘"
+msgstr "竞价 vs 收盘"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-close.title"
+msgstr "竞价 vs 收盘"
+
+#: src/analysis/ashare-tools.ts
 msgid "竞价上涨"
 msgstr "竞价上涨"
 
@@ -14557,6 +14771,15 @@ msgstr "竞价价"
 msgid "竞价总额"
 msgstr "竞价总额"
 
+#: src/analysis/recap-tools.ts
+msgid "竞价榜按竞价金额取前 60 只，逐只对上那天的收盘涨幅；差值是收盘减竞价（百分点），开盘到收盘按竞价价就是开盘价算。收盘涨停是收盘时在涨停池里。上面的汇总只算竞价高开的票，停牌的不算进平均。口径照 tick-stock-panel 的盘前风向标对照。"
+msgstr "竞价榜按竞价金额取前 60 只，逐只对上那天的收盘涨幅；差值是收盘减竞价（百分点），开盘到收盘按竞价价就是开盘价算。收盘涨停是收盘时在涨停池里。上面的汇总只算竞价高开的票，停牌的不算进平均。口径照 tick-stock-panel 的盘前风向标对照。"
+
+#: src/analysis/ashare-tools.ts
+msgid "竞价榜逐只对上收盘涨幅：差值、开盘到收盘、收盘涨停，加高开股的平均收益；表头可排序，点一行联动"
+msgstr "竞价榜逐只对上收盘涨幅：差值、开盘到收盘、收盘涨停，加高开股的平均收益；表头可排序，点一行联动"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "竞价涨幅"
 msgstr "竞价涨幅"
@@ -14569,9 +14792,14 @@ msgstr "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务
 msgid "竞价量"
 msgstr "竞价量"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "竞价金额"
 msgstr "竞价金额"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "竞价高开股的收盘表现"
+msgstr "竞价高开股的收盘表现"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "端口"
@@ -15000,6 +15228,10 @@ msgstr "缺 token：打开设置，填好 token 再保存。"
 msgid "缺什么"
 msgstr "缺什么"
 
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "缺分时"
+msgstr "缺分时"
+
 #: src/ledger/csv.ts
 msgid "缺列：{list}"
 msgstr "缺列：{list}"
@@ -15126,6 +15358,7 @@ msgid "翻译界面"
 msgstr "翻译界面"
 
 #. placeholder {0}: String(row.name)
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "联动到 {0}"
 msgstr "联动到 {0}"
@@ -16720,6 +16953,10 @@ msgstr "还有 {0} 条"
 msgid "还有数据源在用它：{usedBy}"
 msgstr "还有数据源在用它：{usedBy}"
 
+#: src/analysis/recap-words.ts
+msgid "还没到这一段。"
+msgstr "还没到这一段。"
+
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
 msgstr "还没取到"
@@ -16846,9 +17083,14 @@ msgstr "这一天没有板块盘中快照"
 msgid "这一天没有涨停"
 msgstr "这一天没有涨停"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "这一天没有竞价数据"
+
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "这一天还没有分时，四段等开盘后再看。"
+msgstr "这一天还没有分时，四段等开盘后再看。"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -16882,6 +17124,14 @@ msgstr "这一格放不下了"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
 msgstr "这一段回放已经有回放账户了"
+
+#: src/analysis/recap-words.ts
+msgid "这一段没有分时（上游缺了），不解读。"
+msgstr "这一段没有分时（上游缺了），不解读。"
+
+#: src/analysis/recap-words.ts
+msgid "这一段没有可解读的数。"
+msgstr "这一段没有可解读的数。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -17400,6 +17650,10 @@ msgstr "这段时间没有公告"
 msgid "这段时间没有重要提醒"
 msgstr "这段时间没有重要提醒"
 
+#: src/analysis/recap-words.ts
+msgid "这段还在走"
+msgstr "这段还在走"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"
 msgstr "这种语言里没有这条文案（{selected}）。"
@@ -17421,6 +17675,10 @@ msgstr "这笔成交"
 #: src/shell/Gate.tsx
 msgid "进入工作台"
 msgstr "进入工作台"
+
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "进行中"
+msgstr "进行中"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -18321,6 +18579,10 @@ msgstr "高于"
 #: src/analysis/ashare-tools.ts
 msgid "高台跳水"
 msgstr "高台跳水"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "高开"
+msgstr "高开"
 
 #: src/analysis/ashare-tools.ts
 msgid "高开 5 日线"

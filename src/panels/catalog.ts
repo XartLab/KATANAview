@@ -814,6 +814,26 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-recap-sessions.title', message: '复盘四时段' }),
+        'cn-recap-sessions',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-recap-sessions.reference',
+            message:
+              'KATANA 内置分析工具 · 开盘、上午、午后、尾盘四段的盘面解读与一句话总结（照复盘吧复盘总结的四个时段，数据来自腾讯分时与盘口异动，句子由规则拼）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-auction-close.title', message: '竞价 vs 收盘' }),
+        'cn-auction-close',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-auction-close.reference',
+            message:
+              'KATANA 内置分析工具 · 竞价榜逐只对照收盘涨幅与高开股平均收益（照 tick-stock-panel 复盘里的盘前风向标对照，数据来自本机服务的竞价快照与收盘快照）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-sentiment-history.title', message: '情绪走势' }),
         'cn-sentiment-history',
         () =>

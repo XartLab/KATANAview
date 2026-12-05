@@ -40,6 +40,11 @@ msgstr "- This text is written out in pieces;"
 msgid "，"
 msgstr ", "
 
+#: src/analysis/recap-words.ts
+msgctxt "句内分隔"
+msgid "，"
+msgstr ", "
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.conflictsNotWritten"
@@ -103,6 +108,11 @@ msgstr "… (too long, the rest is not shown)"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "…还有 {0, plural, other {# 条}}"
 msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
+
+#: src/analysis/recap-words.ts
+msgctxt "句末"
+msgid "。"
+msgstr "."
 
 #: src/workspace/proposals.ts
 msgid "（{joined}）"
@@ -214,6 +224,17 @@ msgstr "{0} no longer provides the tool {1}"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
+
+#. placeholder {0}: summary.highOpen
+#. placeholder {0}: summary.limitUps
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "{0} 只"
+msgstr "{0}"
+
+#. placeholder {0}: summary.missing
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "{0} 只高开股没有收盘数（停牌或快照里没有），不算进平均。"
+msgstr "{0} higher-open stocks have no closing data (suspended or missing from the snapshot) and are left out of the averages."
 
 #. placeholder {0}: slot('name')
 #. placeholder {1}: slot('tier')
@@ -403,6 +424,11 @@ msgstr "{0} (dashed)"
 #: src/connections/service-sources.ts
 msgid "{0}（还没配置）"
 msgstr "{0} (not set up yet)"
+
+#. placeholder {0}: indexName(main.symbol)
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "{0}全天分时，分四段"
+msgstr "{0} intraday line for the whole day, in four sessions"
 
 #. placeholder {0}: fieldName(result.field)
 #: src/shell/BuiltinCredentials.tsx
@@ -997,6 +1023,10 @@ msgstr "{name}: price limit {0}%"
 msgid "{name}（{news}）"
 msgstr "{name} ({news})"
 
+#: src/analysis/recap-words.ts
+msgid "{name}{shape}"
+msgstr "{name}: {shape}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
@@ -1032,6 +1062,14 @@ msgstr "{name} must be an integer not less than 1"
 #: src/execution/risk.ts
 msgid "execution.risk.notDecimal"
 msgstr "{name} must be a decimal number"
+
+#: src/analysis/recap-words.ts
+msgid "{name}领涨"
+msgstr "{name} led higher"
+
+#: src/analysis/recap-words.ts
+msgid "{name}领跌"
+msgstr "{name} led lower"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/custom/sources.ts
@@ -1274,6 +1312,10 @@ msgstr "{source} does not provide {capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "The {source} account has no venue yet"
+
+#: src/analysis/recap-words.ts
+msgid "{strong}最强、{weak}最弱"
+msgstr "{strong} strongest, {weak} weakest"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -2916,6 +2958,11 @@ msgstr "KATANA built-in tool · limit-ups that opened and resealed (after the 84
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-recap-sessions.reference"
+msgstr "KATANA built-in analysis tool · Reading of the open, morning, afternoon and closing sessions with a one-line summary (after the four-session recap on fupanba; data from Tencent intraday minutes and market moves; sentences are written by rules)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger-traders.reference"
 msgstr "KATANA built-in analysis tool · Every seat on the day's dragon-tiger board: how many stocks it touched, its buys, sells and net (structure modelled on the trader view of Fupanba's dragon-tiger page)"
 
@@ -3023,6 +3070,11 @@ msgstr "KATANA built-in tool · intraday surges from the market changes (short-t
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-speed-down.reference"
 msgstr "KATANA built-in tool · intraday dives from the market changes (short-term moves on the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-close.reference"
+msgstr "KATANA built-in analysis tool · The auction board stock by stock against the close, with the average return of higher opens (after tick-stock-panel's pre-market auction comparison in its recap; data from the local service's auction and closing snapshots)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3975,6 +4027,10 @@ msgstr "Shanghai"
 msgid "market.venue.sse.name"
 msgstr "Shanghai Stock Exchange"
 
+#: src/analysis/recap-words.ts
+msgid "上午"
+msgstr "Morning"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "上市公司公告"
@@ -4060,6 +4116,7 @@ msgid "上游没取到"
 msgstr "The upstream returned nothing usable"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/recap-words.ts
 msgid "上证"
 msgstr "SSE"
 
@@ -4382,6 +4439,10 @@ msgstr "Never expires"
 #: src/connections/connection-state.ts
 msgid "不适用"
 msgstr "N/A"
+
+#: src/analysis/recap-words.ts
+msgid "与昨天同段持平"
+msgstr "level with the same session yesterday"
 
 #: src/workspace/templates.ts
 msgid "专业（盘口在右）"
@@ -5907,6 +5968,10 @@ msgstr "Longest streak"
 msgid "最高连板高于今天的 {0} 板"
 msgstr ""
 
+#: src/analysis/recap-words.ts
+msgid "冲高回落"
+msgstr "rose then faded"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
@@ -6196,6 +6261,7 @@ msgstr "C"
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/recap-words.ts
 msgid "创业板"
 msgstr "ChiNext"
 
@@ -6562,10 +6628,18 @@ msgstr "Period change = the product over the latest N trading days of (close ÷ 
 msgid "区间涨跌（%）"
 msgstr "Range change (%)"
 
+#: src/analysis/recap-words.ts
+msgid "区间震荡"
+msgstr "traded in a range"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.cross-line.name"
 msgstr "Cross line"
+
+#: src/analysis/recap-words.ts
+msgid "午后"
+msgstr "Afternoon"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -6592,6 +6666,14 @@ msgstr "Single chart"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.2"
 msgstr "Single-currency margin mode"
+
+#: src/analysis/recap-words.ts
+msgid "单边上行"
+msgstr "rose all day"
+
+#: src/analysis/recap-words.ts
+msgid "单边下行"
+msgstr "fell all day"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "卖"
@@ -7262,6 +7344,7 @@ msgstr "Rank ↕ {rankWindow}′"
 msgid "名次升降"
 msgstr "Rank change"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
@@ -7469,6 +7552,10 @@ msgstr "The four pools do not share all columns: the broken pool has no consecut
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
 msgstr "Four time streams side by side: fast risers, fast fallers, large-order anomalies and all market changes"
+
+#: src/analysis/recap-tools.ts
+msgid "四段：开盘 09:30–10:00、上午 10:00–11:30、午后 13:00–14:30、尾盘 14:30–15:00。段内涨跌对段起点（开盘段对昨收）；成交是沪市综指加深证综指；比昨天是同一段对上一个交易日同一段。涨停、炸板、涨速取盘口异动的时刻，异动只有最近一个交易日的，往日写「—」。平盘线 ±0.1%、持平线 ±10% 是待定的起始值。解读是规则拼的句子，不是 Agent 写的。"
+msgstr "Four sessions: open 09:30–10:00, morning 10:00–11:30, afternoon 13:00–14:30, close 14:30–15:00. Moves are against the start of the session (the open against the previous close); turnover is the Shanghai Composite plus the Shenzhen Composite; \"vs yesterday\" compares the same session on the previous trading day. Limit-ups, broken limit-ups and fast risers come from market-move timestamps, which only cover the latest trading day, so earlier days show \"—\". The flat line (±0.1%) and the level band (±10%) are provisional starting values. The readings are rule-written sentences, not written by an agent."
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -7987,6 +8074,16 @@ msgstr "Failed to fetch adjustment factors: {reason}"
 #: src/analysis/premarket-tools.ts
 msgid "复牌"
 msgstr "Resumption"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/recap-tools.ts
+msgid "复盘四时段"
+msgstr "Recap by session"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-recap-sessions.title"
+msgstr "Recap by session"
 
 #: src/analysis/tools.ts
 msgid "复盘总结"
@@ -8517,6 +8614,14 @@ msgstr "Hourly bars: a day's open is its first bar's open, which for a stock may
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "就业"
 msgstr "Labor"
+
+#: src/analysis/recap-words.ts
+msgid "尾盘"
+msgstr "Close"
+
+#: src/analysis/recap-words.ts
+msgid "尾盘半小时"
+msgstr "the last half hour"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -9400,6 +9505,10 @@ msgstr "Close position"
 msgid "平台函数出错"
 msgstr "Platform function failed"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "平均收盘涨幅"
+msgstr "Avg close change"
+
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
 msgstr "Unchanged"
@@ -9477,6 +9586,22 @@ msgstr ""
 #: src/shell/PaperAccountsPane.tsx
 msgid "开模拟盘账户"
 msgstr ""
+
+#: src/analysis/recap-words.ts
+msgid "开盘"
+msgstr "Market open"
+
+#: src/analysis/ashare-tools.ts
+msgid "开盘、上午、午后、尾盘四段的指数涨跌、成交占比、涨停炸板与一句解读，加一句话总结"
+msgstr "Index moves, turnover share, limit-ups and a one-line reading for the open, morning, afternoon and close, plus a one-line summary of the day"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "开盘到收盘"
+msgstr "Open to close"
+
+#: src/analysis/recap-words.ts
+msgid "开盘半小时"
+msgstr "the first half hour"
 
 #. placeholder {0}: slot('name')
 #: src/connections/alice-sim.ts
@@ -9901,6 +10026,18 @@ msgstr "Fills, orders and cash flows go into a pending-confirmation batch first;
 msgid "panel.tradesLiquidations.title"
 msgstr "Trades & Liquidations"
 
+#: src/analysis/recap-words.ts
+msgid "成交最密在{busiest}"
+msgstr "trading was busiest in {busiest}"
+
+#: src/analysis/recap-words.ts
+msgid "成交占全天 {value}"
+msgstr "{value} of the day's turnover"
+
+#: src/analysis/recap-words.ts
+msgid "成交占至今 {value}"
+msgstr "{value} of turnover so far"
+
 #: src/ledger/csv.ts
 msgid "成交号"
 msgstr "Trade ID"
@@ -9924,6 +10061,10 @@ msgstr "Volume Stats"
 #: src/connections/dataset-names.ts
 msgid "成交额"
 msgstr "Turnover"
+
+#: src/analysis/recap-words.ts
+msgid "成交额取不到"
+msgstr "turnover unavailable"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交额榜"
@@ -10294,6 +10435,14 @@ msgstr "Indices"
 msgid "market.segment.index"
 msgstr "Indices"
 
+#: src/analysis/recap-words.ts
+msgid "指数分化"
+msgstr "indices diverged"
+
+#: src/analysis/recap-words.ts
+msgid "指数窄幅横盘"
+msgstr "indices flat"
+
 #: src/analysis/adapters/RatingDial.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -10452,6 +10601,10 @@ msgstr "Sort"
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
 msgstr "Exclude ST and BSE"
+
+#: src/analysis/recap-words.ts
+msgid "探底回升"
+msgstr "dipped then recovered"
 
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -10717,6 +10870,10 @@ msgstr "Return distribution: where the latest bar sits"
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "Return distribution: where the latest bar sits"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "收盘 − 竞价"
+msgstr "Close − auction"
+
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "收盘价"
@@ -10729,6 +10886,18 @@ msgstr ""
 #: src/analysis/tools.ts
 msgid "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
 msgstr ""
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "收盘强于竞价"
+msgstr "Closed above auction"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "收盘涨停"
+msgstr "Closed limit-up"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "收盘涨幅"
+msgstr "Close change"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -11601,6 +11770,10 @@ msgstr "Futures gains"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.title"
 msgstr "Futures change"
+
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "未到"
+msgstr "Not yet"
 
 #: src/panels/CatalogItems.tsx
 #: src/shell/ShellDialogs.tsx
@@ -12759,6 +12932,14 @@ msgstr "Segment bar"
 msgid "比值"
 msgstr "Ratio"
 
+#: src/analysis/recap-words.ts
+msgid "比昨天同段放量 {value}"
+msgstr "{value} heavier than the same session yesterday"
+
+#: src/analysis/recap-words.ts
+msgid "比昨天同段缩量 {value}"
+msgstr "{value} lighter than the same session yesterday"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃"
@@ -13522,6 +13703,7 @@ msgstr "Stocks"
 msgid "涨 · 平 · 跌"
 msgstr "Up · Flat · Down"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -13540,6 +13722,14 @@ msgstr "Limit-up · Broken · Limit-down"
 #: src/connections/alice-sim.ts
 msgid "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最高 {4} 板。"
 msgstr ""
+
+#: src/analysis/recap-words.ts
+msgid "涨停 {ups} 家"
+msgstr "{ups} limit-ups"
+
+#: src/analysis/recap-words.ts
+msgid "涨停 {ups} 家、炸板 {broken} 家"
+msgstr "{ups} limit-ups, {broken} broke"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
@@ -13681,6 +13871,7 @@ msgstr "Up/down colors"
 msgid "panel.analysis-tool.cn-speed-up.title"
 msgstr "Fast risers"
 
+#: src/analysis/adapters/SessionRecapView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "涨速"
@@ -13711,6 +13902,7 @@ msgid "panel.depthChart.title"
 msgstr "Depth Chart"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/recap-words.ts
 msgid "深成"
 msgstr "SZSE"
 
@@ -13853,6 +14045,10 @@ msgstr "Rocket launch"
 msgid "炸板"
 msgstr "Broken"
 
+#: src/analysis/recap-words.ts
+msgid "炸板 {broken} 家"
+msgstr "{broken} limit-ups broke"
+
 #: src/analysis/ashare-tools.ts
 msgid "炸板回落"
 msgstr "Broken and falling"
@@ -13861,6 +14057,10 @@ msgstr "Broken and falling"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-broken-drop.title"
 msgstr "Broken and falling"
+
+#: src/analysis/recap-words.ts
+msgid "炸板多在{peak}"
+msgstr "most broken limit-ups came in {peak}"
 
 #: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
@@ -14208,6 +14408,10 @@ msgstr "A set of colors laid over the current theme, from an installed extension
 msgid "盘中"
 msgstr "Intraday"
 
+#: src/analysis/recap-words.ts
+msgid "盘中，走到{through}"
+msgstr "Intraday, through the {through} session"
+
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
@@ -14542,6 +14746,16 @@ msgid "panel.analysis-tool.cn-auction.title"
 msgstr "Call auction"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/recap-tools.ts
+msgid "竞价 vs 收盘"
+msgstr "Auction vs close"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-close.title"
+msgstr "Auction vs close"
+
+#: src/analysis/ashare-tools.ts
 msgid "竞价上涨"
 msgstr "Auction up"
 
@@ -14557,6 +14771,15 @@ msgstr "Auction price"
 msgid "竞价总额"
 msgstr "Total auction turnover"
 
+#: src/analysis/recap-tools.ts
+msgid "竞价榜按竞价金额取前 60 只，逐只对上那天的收盘涨幅；差值是收盘减竞价（百分点），开盘到收盘按竞价价就是开盘价算。收盘涨停是收盘时在涨停池里。上面的汇总只算竞价高开的票，停牌的不算进平均。口径照 tick-stock-panel 的盘前风向标对照。"
+msgstr "The top 60 auction stocks by auction turnover, each against that day's closing change; the gap is close minus auction (percentage points), and open-to-close treats the auction price as the opening price. Closed limit-up means it was in the limit-up pool at the close. The summary above only counts stocks that opened higher; suspended stocks are left out of the averages. Method after tick-stock-panel's pre-market auction comparison."
+
+#: src/analysis/ashare-tools.ts
+msgid "竞价榜逐只对上收盘涨幅：差值、开盘到收盘、收盘涨停，加高开股的平均收益；表头可排序，点一行联动"
+msgstr "The auction board stock by stock against the close: gap, open-to-close and closed limit-up, plus the average return of higher opens; sort by column header, click a row to link"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "竞价涨幅"
 msgstr "Auction change"
@@ -14569,9 +14792,14 @@ msgstr "Public interfaces give auction figures only between 09:15 and 09:25, so 
 msgid "竞价量"
 msgstr "Auction volume"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "竞价金额"
 msgstr "Auction turnover"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "竞价高开股的收盘表现"
+msgstr "How the higher opens closed"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "端口"
@@ -15000,6 +15228,10 @@ msgstr "Token missing: open Settings, enter the token and save."
 msgid "缺什么"
 msgstr "What is missing"
 
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "缺分时"
+msgstr "No minutes"
+
 #: src/ledger/csv.ts
 msgid "缺列：{list}"
 msgstr "Missing columns: {list}"
@@ -15126,9 +15358,10 @@ msgid "翻译界面"
 msgstr "Translate interface"
 
 #. placeholder {0}: String(row.name)
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "联动到 {0}"
-msgstr ""
+msgstr "Link to {0}"
 
 #: src/analysis/adapters/DataTable.tsx
 #: src/analysis/adapters/LadderBoard.tsx
@@ -16720,6 +16953,10 @@ msgstr "{0} more"
 msgid "还有数据源在用它：{usedBy}"
 msgstr "Still used by data sources: {usedBy}"
 
+#: src/analysis/recap-words.ts
+msgid "还没到这一段。"
+msgstr "Not reached yet."
+
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
 msgstr "Not fetched yet"
@@ -16846,9 +17083,14 @@ msgstr "No intraday sector snapshots for this day"
 msgid "这一天没有涨停"
 msgstr "No limit-ups on this day"
 
+#: src/analysis/adapters/AuctionCloseView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "No auction data for this day"
+
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "这一天还没有分时，四段等开盘后再看。"
+msgstr "No intraday minutes for this day yet; the sessions fill in after the open."
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -16882,6 +17124,14 @@ msgstr "This pane is full"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
 msgstr "This replay segment already has a replay account"
+
+#: src/analysis/recap-words.ts
+msgid "这一段没有分时（上游缺了），不解读。"
+msgstr "No minutes for this session (missing upstream), so no reading."
+
+#: src/analysis/recap-words.ts
+msgid "这一段没有可解读的数。"
+msgstr "Nothing to read in this session."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -17400,6 +17650,10 @@ msgstr "No announcements in this period"
 msgid "这段时间没有重要提醒"
 msgstr "No key alerts in this period"
 
+#: src/analysis/recap-words.ts
+msgid "这段还在走"
+msgstr "still in progress"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"
 msgstr "This language has no such entry ({selected})."
@@ -17421,6 +17675,10 @@ msgstr "This trade"
 #: src/shell/Gate.tsx
 msgid "进入工作台"
 msgstr "Enter workspace"
+
+#: src/analysis/adapters/SessionRecapView.tsx
+msgid "进行中"
+msgstr "Open"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -18321,6 +18579,10 @@ msgstr "Above"
 #: src/analysis/ashare-tools.ts
 msgid "高台跳水"
 msgstr "High dive"
+
+#: src/analysis/adapters/AuctionCloseView.tsx
+msgid "高开"
+msgstr "Higher opens"
 
 #: src/analysis/ashare-tools.ts
 msgid "高开 5 日线"

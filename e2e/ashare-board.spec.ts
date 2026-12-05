@@ -268,6 +268,75 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
   expect(errors).toEqual([])
 })
 
+// 复盘四时段与竞价 vs 收盘（#2704）：盘后页的「复盘总结」上半是规则算的四段（一句话总结、全天分时带、四张卡），点一段高亮那段；
+// 下半 Agent 的稿标「建议」。「市场宽度」那格的第二个页签是竞价 vs 收盘：汇总、表头点着排。换到分时给不到的往日照实写原因，不拿别的日子顶。
+test('盘后：复盘总结出四段与一句话总结，点一段高亮；竞价 vs 收盘有数、表头可排序；往日分时给不到写原因', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openBoard(page, '盘前盘中盘后')
+  await board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘后' }).click()
+  const recap = tile(page, '复盘总结')
+  await expect(recap.locator('[data-recap-summary]')).toContainText(/最强|成交最密/)
+  const cards = recap.locator('.kc-recap-card')
+  await expect(cards).toHaveCount(4)
+  // 收盘后看的那一天四段都走完了：每张卡三个指数的涨跌都是数，都有一句解读。
+  await expect(cards.locator('.kc-recap-card-head')).toHaveText([/^开盘/, /^上午/, /^午后/, /^尾盘/])
+  for (const card of await cards.all()) {
+    await expect(card.locator('.kc-recap-nums dd')).toHaveCount(3)
+    await expect(card.locator('.kc-recap-nums dd').first()).toHaveText(/^[+−]?\d+\.\d{2}%$/)
+    await expect(card.locator('.kc-recap-read')).toContainText('成交占全天')
+  }
+  const afternoon = recap.getByRole('button', { name: /^午后/ })
+  await afternoon.click()
+  await expect(afternoon).toHaveAttribute('aria-pressed', 'true')
+  await expect(recap.locator('.kc-recap-band.is-on')).toHaveCount(1)
+  await expect(cards.nth(2)).toHaveClass(/is-on/)
+  await afternoon.click()
+  await expect(recap.locator('.kc-recap-band.is-on')).toHaveCount(0)
+  await expect(recap.getByText('建议', { exact: true })).toBeVisible()
+
+  const breadth = tile(page, '市场宽度')
+  await breadth.getByRole('tab', { name: '竞价 vs 收盘' }).click()
+  const compare = tile(page, '竞价 vs 收盘')
+  await expect(compare.getByLabel('竞价高开股的收盘表现')).toContainText('高开')
+  const rows = compare.getByRole('row').filter({ has: page.getByRole('gridcell') })
+  await expect(rows.first()).toBeVisible()
+  const column = async (index: number) =>
+    (
+      await rows.evaluateAll(
+        (list, at) => list.map((row) => row.querySelectorAll('[role=gridcell]')[at]?.textContent ?? ''),
+        index,
+      )
+    ).map((text) => Number(text.replace('−', '-').replace(/[+%]/g, '')))
+  // 默认按差值从大到小。
+  const gaps = await column(3)
+  expect(gaps).toEqual([...gaps].sort((a, b) => b - a))
+  // 点「竞价涨幅」表头：按竞价涨幅从小到大，再点从大到小。
+  await compare.getByRole('button', { name: '竞价涨幅' }).click()
+  await expect
+    .poll(async () => {
+      const values = await column(1)
+      return values.join() === [...values].sort((a, b) => a - b).join()
+    })
+    .toBe(true)
+  await compare.getByRole('button', { name: '竞价涨幅' }).click()
+  await expect
+    .poll(async () => {
+      const values = await column(1)
+      return values.join() === [...values].sort((a, b) => b - a).join()
+    })
+    .toBe(true)
+
+  // 往日：分时只给最近 5 个交易日，9 月 1 日不在里面，四段写原因，不拿 9 月 30 日的线顶。
+  await fillDateTime(page.locator('.kc-pane'), '交易日的日期', '2026-09-01')
+  await expect(recap).toContainText('只给最近 5 个交易日')
+  await expect(recap.locator('.kc-recap-card')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 // 同一份数据换画法（issue #2225，决策记录 0058「落地」第 2 步）：「盘前盘中盘后」盘中页里炸板的涨停池从表格换成条形榜，再换回默认，选了刷新后还在；
 // 快讯从消息流换成时间线。走用户的路：指到格头点「画法」，从下拉里选。
 test('看板换画法：涨停池表格换成条形榜再换回，刷新后保持；快讯换成时间线', async ({ page }) => {

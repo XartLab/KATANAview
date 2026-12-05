@@ -657,7 +657,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
         tiles: [
           MASTHEAD('after-masthead'),
           tile('after-recap', [0, 2, 10, 11], ['cn-recap'], 'lead'),
-          tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth']),
+          tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth', 'cn-auction-close']),
           tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'lead'),
           tile('after-ladder', [30, 2, 10, 11], ['cn-ladder-groups']),
           tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),

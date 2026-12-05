@@ -17,7 +17,7 @@ import {
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -144,6 +144,8 @@ function gridColumns(
         cell: (item) => {
           const text = plainText(read(item))
           const tone = column.tones?.[text] ?? 'neutral'
+          // 空串是「这一行本来就没有」（如竞价对照里收盘没涨停的票，#2704；同 #2666 的写法），留白，同文字列；null 才是取不到，写「—」。
+          if (read(item) === '') return ''
           return text
             ? linked(<span className={`kc-an-badge is-${tone}`}>{column.map?.[text] ?? text}</span>, text)
             : '—'
@@ -357,6 +359,7 @@ export function DataTable({
   cn = false,
   containerWidth,
   stretch = true,
+  sortable,
 }: {
   columns: readonly TableColumn[]
   sections: readonly TableSection[]
@@ -380,6 +383,11 @@ export function DataTable({
   containerWidth?: number
   /** 放得下时把多出来的宽按比例分给各列（默认）；false 时各列按内容宽、靠左排，余下的留白（列少的表不被拉满整宽）。 */
   stretch?: boolean
+  /**
+   * 表头点着排（#2704，竞价对照）：给了就是起始的排序（列 key 与方向），表头成了按钮、DataGrid 自己排，点到第三下回到起始方向；
+   * 不给是照旧（行已按 sortBy 排好，表头不能点）。只对单节的表有意义，分组的表不给。
+   */
+  sortable?: { id: string; desc: boolean }
 }) {
   const { t, i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale)
@@ -389,6 +397,7 @@ export function DataTable({
   const gridHost: DataGridHost = { texts: useGridCountTexts() }
   const all = sections.flatMap((section) => section.rows)
   const wrap = useRef<HTMLDivElement>(null)
+  const [sort, setSort] = useState(sortable ?? null)
   // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
   const first = columns[0]?.key
   useRowEnter(
@@ -475,7 +484,7 @@ export function DataTable({
                   rows={rows}
                   rowId={(item) => `${section.key}:${item.index}`}
                   label={t`表格`}
-                  presorted
+                  {...(sortable ? { sort, onSortChange: setSort, sortRemovable: false } : { presorted: true })}
                   stretch={stretch}
                   fit
                   density={density}

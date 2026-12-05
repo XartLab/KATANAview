@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { BriefModule } from '../../analysis/brief/doc'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { briefToolName } from '../../analysis/tools'
@@ -18,10 +18,13 @@ import type { PanelContext } from '../kit/types'
 import { BriefBody } from './BriefBody'
 import { briefDate, briefRequest } from './brief-request'
 import { NextDayBody } from './NextDayBody'
+import { AnalysisBody } from './AnalysisBody'
 
 // A 股看板的稿件格（规格 #1802）：早报、复盘总结、明日验证。不走 A2UI：稿的状态（草稿、已接受、等 Agent 写）与接受、改、退回要交互，
 // 画法用分析组件已有的件与样式（结论句的分段、来源角标、读数字体、状态灯），不另加样式（已定：先用现有的看板组件）。
 // 没连 A 股数据源时照实说，不写稿、不判；没连 Agent 时照样显示已经接受过的稿。
+// 复盘总结（#2704）：上半是规则算的四个时段与一句话总结（内置工具「复盘四时段」，同一天的数，不依赖 Agent）；
+// 下半是 Agent 的稿，标「建议」：它是在规则结论之上的加注，接受了才生效。
 
 /** 每分钟重读一次时间：默认看哪一天、复盘能不能写、明日验证到没到判的时点，都是按分钟定的（15:05、09:15）。 */
 const MINUTE = 60_000
@@ -41,6 +44,23 @@ export function BriefTile({ ctx, module }: { ctx: PanelContext; module: BriefMod
   }, [])
   const chosen = ctx.settings.tradeDate ? String(ctx.settings.tradeDate) : null
   const date = briefDate(module, chosen, time)
+  // 四个时段那一块：同一格的面板上下文，换成内置工具「复盘四时段」，交易日固定成这格看的那一天（不是「最近一天」）。
+  const sessions = useMemo<PanelContext>(
+    () => ({
+      ...ctx,
+      settings: {
+        ...ctx.settings,
+        tool: 'cn-recap-sessions',
+        definition: '',
+        params: '',
+        show: '',
+        views: '',
+        tradeDate: date,
+      },
+      dispatch: (action) => (action.type === 'set' && action.key === 'params' ? { ok: true } : ctx.dispatch(action)),
+    }),
+    [ctx, date],
+  )
   const provided = (dataset: string) => datasetProvider(dataset, connections, choices) !== null
   if (!provided('cn.sentiment'))
     return (
@@ -74,15 +94,28 @@ ${note}`
       {module === 'nextDay' ? (
         <NextDayBody date={date} time={time} ready={ready} onAsk={ask} onConnect={connectAgent} openTable={openTable} />
       ) : (
-        <BriefBody
-          module={module}
-          date={date}
-          time={time}
-          ready={ready}
-          onAsk={ask}
-          onConnect={connectAgent}
-          openTable={openTable}
-        />
+        <>
+          {module === 'recap' && (
+            <section className="kc-an-brief-rules" aria-label={t`四个时段`}>
+              <AnalysisBody ctx={sessions} compact />
+            </section>
+          )}
+          {module === 'recap' && (
+            <h3 className="kc-an-brief-advice">
+              <span className="kc-an-brief-advice-tag">{t`建议`}</span>
+              {t`Agent 加注 · 接受了才生效`}
+            </h3>
+          )}
+          <BriefBody
+            module={module}
+            date={date}
+            time={time}
+            ready={ready}
+            onAsk={ask}
+            onConnect={connectAgent}
+            openTable={openTable}
+          />
+        </>
       )}
     </div>
   )

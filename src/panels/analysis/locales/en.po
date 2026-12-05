@@ -115,6 +115,10 @@ msgstr "Agent"
 msgid "Agent {0} / {1} · 手写 {2} / {3}"
 msgstr ""
 
+#: src/panels/analysis/BriefTile.tsx
+msgid "Agent 加注 · 接受了才生效"
+msgstr "Agent notes · take effect only once accepted"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgstr ""
@@ -314,6 +318,10 @@ msgstr ""
 msgid "哪个连接给：还没有能给的连接"
 msgstr ""
 
+#: src/panels/analysis/BriefTile.tsx
+msgid "四个时段"
+msgstr "Four sessions"
+
 #: src/panels/analysis/spec.tsx
 msgid "回到视图"
 msgstr "Back to view"
@@ -392,6 +400,10 @@ msgstr "Accepted"
 #: src/panels/analysis/BriefBody.tsx
 msgid "已接受 · {0} · 第 {1} 版 · {2}"
 msgstr ""
+
+#: src/panels/analysis/BriefTile.tsx
+msgid "建议"
+msgstr "Suggestion"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"

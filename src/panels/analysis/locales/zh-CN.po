@@ -115,6 +115,10 @@ msgstr "Agent"
 msgid "Agent {0} / {1} · 手写 {2} / {3}"
 msgstr "Agent {0} / {1} · 手写 {2} / {3}"
 
+#: src/panels/analysis/BriefTile.tsx
+msgid "Agent 加注 · 接受了才生效"
+msgstr "Agent 加注 · 接受了才生效"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgstr "上一份稿退回了，理由：{text}。请照这个改了重写。"
@@ -314,6 +318,10 @@ msgstr "命中"
 msgid "哪个连接给：还没有能给的连接"
 msgstr "哪个连接给：还没有能给的连接"
 
+#: src/panels/analysis/BriefTile.tsx
+msgid "四个时段"
+msgstr "四个时段"
+
 #: src/panels/analysis/spec.tsx
 msgid "回到视图"
 msgstr "回到视图"
@@ -392,6 +400,10 @@ msgstr "已接受"
 #: src/panels/analysis/BriefBody.tsx
 msgid "已接受 · {0} · 第 {1} 版 · {2}"
 msgstr "已接受 · {0} · 第 {1} 版 · {2}"
+
+#: src/panels/analysis/BriefTile.tsx
+msgid "建议"
+msgstr "建议"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"

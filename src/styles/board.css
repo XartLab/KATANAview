@@ -870,3 +870,23 @@
 .kc-board .k-grid-scroll::-webkit-scrollbar-thumb:horizontal {
   background: color-mix(in srgb, var(--ink-100) 24%, transparent);
 }
+/* 复盘总结格（#2704）：上半四个时段的口径说明收起（同别的格，单放「复盘四时段」时在信息按钮里）；下半 Agent 的稿标「建议」。 */
+.kc-board-tile .kc-an-brief .kc-an-brief-rules .kc-an-text.is-note {
+  display: none;
+}
+.kc-an-brief-advice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-2);
+  box-shadow: inset 0 1px 0 var(--line-100);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-brief-advice-tag {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--signal-amber) 16%, transparent);
+  color: var(--signal-amber);
+}
