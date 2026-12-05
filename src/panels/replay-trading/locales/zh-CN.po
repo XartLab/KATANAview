@@ -366,6 +366,11 @@ msgstr "删除记录"
 msgid "删除这次记录"
 msgstr "删除这次记录"
 
+#. placeholder {0}: qty(row.round, row.round.lotLeft)
+#: src/panels/replay-trading/round-columns.ts
+msgid "剩 {0}"
+msgstr "剩 {0}"
+
 #. placeholder {0}: qty(round, round.lotQty)
 #: src/panels/replay-trading/round-columns.ts
 msgid "原 {0} · 这回拿走 {taken} · 剩 {left}"

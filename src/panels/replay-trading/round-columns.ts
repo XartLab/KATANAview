@@ -21,7 +21,8 @@ import type { RoundRow } from './nav-view'
 
 export const roundColumnSpecs: ColumnSpec[] = [
   // 先放读回合最要紧的几列（平仓、数量、净盈亏、收益率、持有），窄面板里不用横着滚就看得到；价格、费用、批次在后
-  { id: 'rdClose', label: msg`平仓`, width: 132, fixed: true },
+  // 展开的两行在这一列写「└ 开仓批次 11-28 14:50」，160px 放得下（2026-12-06 在浏览器里量的，132px 时截掉分钟）
+  { id: 'rdClose', label: msg`平仓`, width: 160, fixed: true },
   { id: 'rdQty', label: msg`方向 / 数量`, width: 92, align: 'right' },
   { id: 'rdNet', label: msg`净盈亏`, width: 104, align: 'right' },
   { id: 'rdRatio', label: msg`收益率`, width: 72, align: 'right' },
@@ -72,8 +73,8 @@ export function roundColumns(zone: DisplayZone, places: RoundPlaces): DataColumn
       text: (row) => {
         const side = row.round.direction === 'long' ? t`多` : t`空`
         if (row.kind === 'round') return `${side} ${qty(row.round)}`
-        // 开仓批次那一行写这一批原有多少；平仓那一行写这一回合平掉多少
-        return row.kind === 'open' ? qty(row.round, row.round.lotQty) : qty(row.round)
+        // 开仓批次那一行写「拿走 / 这一批原有」；平仓那一行写这一回合平掉多少
+        return row.kind === 'open' ? `${qty(row.round)} / ${qty(row.round, row.round.lotQty)}` : qty(row.round)
       },
       tone: (row) => (row.kind === 'round' ? (row.round.direction === 'long' ? 'up' : 'down') : 'muted'),
     },
@@ -105,7 +106,13 @@ export function roundColumns(zone: DisplayZone, places: RoundPlaces): DataColumn
     {
       id: 'rdNet',
       kind: 'number',
-      text: (row) => (row.kind === 'round' ? money(row.round, row.round.net) : ''),
+      // 开仓批次那一行在这里写批次还剩多少：窄面板里批次消耗列在最右，不横着滚也看得到
+      text: (row) =>
+        row.kind === 'round'
+          ? money(row.round, row.round.net)
+          : row.kind === 'open'
+            ? t`剩 ${qty(row.round, row.round.lotLeft)}`
+            : '',
       tone: (row) => (row.kind === 'round' ? toneOf(row.round.net) : undefined),
       title: (row) =>
         row.kind === 'round'
