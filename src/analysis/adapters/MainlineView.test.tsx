@@ -45,7 +45,11 @@ describe('主线排行件', () => {
 
   it('板数是估的日子（涨停池没取到）：单列一行写明哪几天，格子带标记，读数写「板数按涨停原因估算」（#2690 Codex P2）', () => {
     const estimated = cnMainlineRows([
-      { date: '2026-11-02', stocks: stocks('老主线', [1, 2, 3]), note: '没有这一天的涨停池，板数按涨停原因里的「N天M板」估' },
+      {
+        date: '2026-11-02',
+        stocks: stocks('老主线', [1, 2, 3]),
+        note: '没有这一天的涨停池，板数按涨停原因里的「N天M板」估',
+      },
       { date: '2026-11-04', stocks: stocks('老主线', [1, 2, 4]) },
     ]) as TableRow[]
     const html = renderToStaticMarkup(
