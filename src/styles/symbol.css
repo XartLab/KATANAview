@@ -1690,6 +1690,28 @@
   margin-left: auto;
   letter-spacing: 0.02em;
 }
+/* 复权标注（#2693）：开着时 ADJ 左边写方式与最近一次因子日期，跟 ADJ 一起靠右；数字用等宽。
+   一排放不下（九个区间加转到加 ADJ 约 407px，标注约 150px，见上面的量法）时藏起来，内容仍在 ADJ 的提示里。 */
+.kc-range-adj-note {
+  flex: none;
+  margin-left: auto;
+  padding: 0 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-range-adj-note + .kc-range-adj {
+  margin-left: 0;
+}
+@container (max-width: 600px) {
+  .kc-range-adj-note {
+    display: none;
+  }
+  .kc-range-adj-note + .kc-range-adj {
+    margin-left: auto;
+  }
+}
 .kc-range-btn[aria-pressed='true'],
 .kc-range-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--signal-orange);
