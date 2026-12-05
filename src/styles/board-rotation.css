@@ -1,0 +1,345 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 板块盘中轮动件（BoardRotationView.tsx）。颜色只用 token；线色由组件按组与名次算（board-rotation-model.ts 的 lineColor）。
+   行情类的面不加装饰动效：高亮与变淡是即时的，不过渡（AGENTS.md 界面技能表的取舍）。 */
+
+.kc-br {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.kc-br.is-wide {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.kc-br-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-br-spacer {
+  flex: 1;
+}
+.kc-br-play {
+  font-size: 10px;
+  line-height: 1;
+}
+.kc-br-clock {
+  min-width: 7ch;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-br-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.kc-br-chart {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+}
+.kc-br-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  user-select: none;
+  cursor: crosshair;
+}
+.kc-br-svg text {
+  fill: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-br-grid line,
+.kc-br-xtick line,
+.kc-br-grid-line {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.kc-br-zero line {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+.kc-br-index {
+  fill: none;
+  stroke: var(--chart-bench);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  opacity: 0.8;
+}
+.kc-br-svg .kc-br-index-name {
+  fill: var(--chart-bench);
+}
+.kc-br-line {
+  fill: none;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kc-br-line.is-hot {
+  stroke-width: 2.25;
+}
+.kc-br-line.is-dim,
+.kc-br-label.is-dim {
+  opacity: 0.22;
+}
+.kc-br-cursor {
+  stroke: var(--chart-crosshair);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+.kc-br-label {
+  cursor: pointer;
+}
+.kc-br-label polyline {
+  fill: none;
+  stroke-width: 0.75;
+  opacity: 0.6;
+}
+.kc-br-svg .kc-br-label text {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-br-label.is-hot text {
+  font-weight: 600;
+}
+.kc-br-svg .kc-br-label-value {
+  font-family: var(--font-num);
+  opacity: 0.85;
+}
+.kc-br-svg .kc-br-more {
+  fill: var(--ink-400);
+}
+.kc-br-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+  text-align: center;
+}
+.kc-br-incomplete {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-br-tip {
+  position: absolute;
+  top: var(--space-2);
+  z-index: 2;
+  max-width: 240px;
+  padding: var(--space-2);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: var(--k-surface-overlay-background);
+  box-shadow: var(--shadow-tooltip);
+  pointer-events: none;
+}
+.kc-br-tip.is-left {
+  transform: translateX(-100%);
+}
+.kc-br-tip-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+}
+.kc-br-tip-hint {
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-br-tip ol {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-br-tip li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-br-tip li.is-hot {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-br-tip li i,
+.kc-br-rank-name i {
+  display: inline-block;
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+}
+.kc-br-tip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-br-tip-rank {
+  color: var(--ink-400);
+  font-family: var(--font-num);
+}
+.kc-br-tip-value {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-br-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+.kc-br-rot-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-br-rot-read {
+  color: var(--ink-100);
+  font-family: var(--font-num);
+  text-align: right;
+}
+.kc-br-rot-chart {
+  height: 44px;
+}
+.kc-br-rot-full,
+.kc-br-rot-short {
+  fill: none;
+  stroke: var(--k-chart-accent-foreground);
+  stroke-width: 1.25;
+}
+.kc-br-rot-short {
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+.kc-br-rot-note {
+  margin: 0;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-br-rank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-height: 0;
+}
+.kc-br-rank-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-br-rank table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-br-rank th {
+  position: sticky;
+  top: 0;
+  padding: 2px var(--space-1);
+  background: var(--k-container-primary-background);
+  color: var(--ink-300);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-br-rank th:first-child {
+  width: 42%;
+  text-align: left;
+}
+.kc-br-rank td {
+  padding: 2px var(--space-1);
+  color: var(--ink-200);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-br-rank tr {
+  cursor: pointer;
+}
+.kc-br-rank tbody tr:hover,
+.kc-br-rank tr.is-hot {
+  background: var(--k-selectable-background-hover);
+}
+.kc-br-rank tr.is-picked {
+  background: var(--k-selectable-background-selected);
+}
+.kc-br-rank td.kc-br-rank-name {
+  overflow: hidden;
+  font-family: var(--font-sans);
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.kc-br-rank-name i {
+  margin-right: var(--space-1);
+  vertical-align: middle;
+}
+.kc-br-rank-name i.is-off {
+  outline: 1px solid var(--line-200);
+}
+.kc-br-rank td.is-up {
+  color: var(--pnl-up);
+}
+.kc-br-rank td.is-down {
+  color: var(--pnl-down);
+}
+
+/* 宿主那几层（根 Column 与 slot；中间的 .kc-an-view 是 display: contents）跟着格子的高走：件要铺满一格，不按内容长高
+   （同 analysis.css 的 .kc-an-heat）。格子矮于 min-height 时 .kc-an 自己滚动。 */
+.kc-an-stack.is-column:has(.kc-br) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-br) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-br {
+  flex: 1 1 0;
+  min-height: 360px;
+}
+.kc-br:not(.is-wide) {
+  grid-template-rows: auto minmax(200px, 1fr) minmax(0, 40%);
+}
+.kc-br:not(.is-wide) .kc-br-rot-note {
+  display: none;
+}
+.kc-br-rot-short-tag {
+  margin: 0;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-br-tip-index {
+  margin-left: var(--space-2);
+  color: var(--chart-bench);
+}
+.kc-br-rank-note {
+  margin: 0;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+}
