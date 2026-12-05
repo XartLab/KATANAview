@@ -110,4 +110,9 @@ describe('分时价穿越均价对金样例', () => {
     })
     expect(computeStudy(studyDef('average-cross')!, bars, { line: false }).plots).toEqual([])
   })
+  it('日 K 一天一根，没有分时均价：不画线也不画箭头', () => {
+    const daily = computeStudy(studyDef('average-cross')!, toBars(vectors.cases[0].bars), {})
+    expect(daily.plots).toEqual([])
+    expect(daily.marks?.shapes ?? []).toEqual([])
+  })
 })
