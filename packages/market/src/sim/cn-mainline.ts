@@ -92,7 +92,10 @@ export function simMainlineStocks(date: string): MainlineStock[] | null {
 }
 
 /** 取模拟主线；参数不对抛 invalid_request。 */
-export function querySimCnMainline(clock: Pick<SimClock, 'now'>, params: Record<string, unknown>): DatasetTable {
+export async function querySimCnMainline(
+  clock: Pick<SimClock, 'now'>,
+  params: Record<string, unknown>,
+): Promise<DatasetTable> {
   const parsed = CN_MAINLINE.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const now = clock.now()

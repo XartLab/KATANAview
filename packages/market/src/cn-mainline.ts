@@ -248,7 +248,7 @@ export function mainlineRanking(
   end?: string,
 ): { days: MainlineDayStatus[]; rows: MainlineRankRow[] } {
   const usable = rows.filter((row) => typeof row.date === 'string' && (end === undefined || row.date <= end))
-  const dates = [...new Set(usable.map((row) => row.date as string))].toSorted()
+  const dates = [...new Set(usable.map((row) => row.date as string))].sort()
   const days: MainlineDayStatus[] = dates.map((date) => {
     const day = usable.filter((row) => row.date === date)
     const covered = day.some((row) => row.covered !== false)

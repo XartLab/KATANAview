@@ -12,17 +12,17 @@ describe('模拟主线', () => {
     expect(isSimCnMainline('cn.mainline')).toBe(true)
   })
 
-  it('同一时刻取两次逐项相等；窗口是 days 个交易日，最后一天是所选那天，不看它之后', () => {
-    const a = querySimCnMainline(clock, { days: '20', date: '2026-11-20' })
-    expect(querySimCnMainline(clock, { days: '20', date: '2026-11-20' })).toEqual(a)
+  it('同一时刻取两次逐项相等；窗口是 days 个交易日，最后一天是所选那天，不看它之后', async () => {
+    const a = await querySimCnMainline(clock, { days: '20', date: '2026-11-20' })
+    expect(await querySimCnMainline(clock, { days: '20', date: '2026-11-20' })).toEqual(a)
     const dates = [...new Set(a.rows.map((row) => row.date))]
     expect(dates).toHaveLength(20)
     expect(dates.at(-1)).toBe('2026-11-20')
     expect(a.rows.every((row) => String(row.date) <= '2026-11-20')).toBe(true)
   })
 
-  it('有缺日、有超长题材、成员里没有 ST', () => {
-    const table = querySimCnMainline(clock, { days: '30' })
+  it('有缺日、有超长题材、成员里没有 ST', async () => {
+    const table = await querySimCnMainline(clock, { days: '30' })
     const { days, rows } = mainlineRanking(table.rows)
     expect(days.some((day) => !day.covered && day.missing)).toBe(true)
     expect(rows.some((row) => row.theme.length > 15)).toBe(true)
@@ -37,7 +37,7 @@ describe('模拟主线', () => {
     expect(stocks.flat().some((stock) => stock?.name.includes('ST'))).toBe(true)
   })
 
-  it('参数不对抛错', () => {
-    expect(() => querySimCnMainline(clock, { days: '99' })).toThrow()
+  it('参数不对抛错', async () => {
+    await expect(querySimCnMainline(clock, { days: '99' })).rejects.toThrow()
   })
 })
