@@ -106,6 +106,8 @@ function fitSpacing(chart: ChartApi, bars: number): number {
 }
 /** 引擎默认的柱距下限，单日或退出分时时换回去（同 @katanaview/chart 的 DEFAULT_OPTIONS.timeScale.minBarSpacing）。 */
 const DEFAULT_MIN_SPACING = 0.5
+/** 补历史时连接被换掉后自己重挑的次数上限：连接一般只换一次（品种目录到了），3 次留余量，防止一直换时无休止地重挑（依据：推导）。 */
+const MAX_RETRIES = 3
 
 const percent = (value: number) => `${value > 0 ? '+' : ''}${(value * 100).toFixed(2)}%`
 
@@ -129,6 +131,9 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
   /** 可见范围是不是还摆在挑好的那几天上（用户拖过、缩放过就不是了，来新柱时不再拨回去）。 */
   const pinned = useRef(false)
   const applied = useRef('')
+  /** 这一次挑日子做完了没有（没做完时来了柱就再挑，带补历史）。 */
+  const settled = useRef(false)
+  const retries = useRef(0)
 
   const apply = useEffectEvent(async (chart: ChartApi, load: boolean) => {
     const run = load ? ++epoch.current : epoch.current
@@ -144,7 +149,15 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
     if (days[0].date > extra && load) {
       publish(id, { ...(views.get(id) ?? emptyView(wanted, target)), target, loading: true, limit: null })
       const loaded = await loadChartHistory(id, Date.parse(`${extra}T00:00:00Z`))
-      if (loaded.gone || run !== epoch.current) return
+      if (run !== epoch.current) return
+      // 补的时候数据连接换掉了（品种目录到了、重连）：新连接的柱可能已经到了、不会再来「柱数变了」，自己再挑一次（每次挑日子最多重来 3 次）。
+      if (loaded.gone) {
+        if (retries.current < MAX_RETRIES) {
+          retries.current += 1
+          queueMicrotask(() => void apply(chart, true))
+        }
+        return
+      }
       days = tradingDays(chart.mainSeries().bars(), zone)
       if (loaded.error !== null) reason = t`补历史没成（${loaded.error}）`
       else if (loaded.reach === 'capped') reason = t`补到十万根的上限就停了`
@@ -164,6 +177,7 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
       prev: stepDate(date, -1, newest, rules?.calendar, rules !== null) ?? undefined,
       next: date >= newest ? undefined : stepDate(date, 1, newest, rules?.calendar, rules !== null),
     })
+    settled.current = true
     if (pick.kind !== 'ok') {
       layer.current?.set(null)
       setLegendRest(chart, null)
@@ -233,6 +247,8 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
   // 进分时、换天数、换交易日、换品种：重新挑日子（要的话往前补历史）。数据还没到时等第一批柱（下面那个 effect）。
   useEffect(() => {
     if (!api || !on) return
+    settled.current = false
+    retries.current = 0
     void apply(api, true)
   }, [api, on, wanted, target, symbol, instrument])
 
@@ -241,10 +257,11 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
     let count = api.mainSeries().bars().length
     return api.subscribeVisibleRange((event) => {
       if (event.count !== count) {
-        const first = count === 0
         count = event.count
-        // 第一批柱到了：挑日子。来了新柱（盘中每分钟一根）：还摆在挑好的那几天上就重摆一次，横轴不跟着新柱往左滑。
-        if (first || pinned.current) void apply(api, first)
+        // 还没挑好（第一批柱到了、换了连接）：挑日子，要的话补历史。来了新柱（盘中每分钟一根）：还摆在挑好的那几天上就重摆一次，
+        // 横轴不跟着新柱往左滑。
+        if (!settled.current) void apply(api, true)
+        else if (pinned.current) void apply(api, false)
         return
       }
       // 柱数没变、范围变了：是用户拖动或缩放，之后来新柱不再拨回去。
