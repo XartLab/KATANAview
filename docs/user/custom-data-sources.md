@@ -94,7 +94,7 @@ datasets:
 | `cn.fundFlow` | 板块资金流向 | `type`（`industry` / `concept`） |
 | `cn.stockFlow` | 个股资金流向 | `side`（`inflow` / `outflow`，不写是 `inflow`） |
 | `cn.hotStocks` | 人气榜、飙升榜 | `list`（`popularity` / `soaring`） |
-| `cn.intraday` | 分时 | `symbol`（`600519.XSHG`，不写是看板用的五个指数） |
+| `cn.intraday` | 分时 | `symbol`（`600519.XSHG`，不写是看板用的五个指数）、`date`（`YYYY-MM-DD`，不写是最近一个有分时的交易日；给不了那一天要失败并写原因，不拿别的日子顶） |
 | `cn.news` | 财经快讯 | 无 |
 
 每个数据集有哪些标准字段，在「试取一次」的结果表头里能看到，也可以先随便写一个字段，看校验报的问题。品种、时间这两类字段必须映射。
