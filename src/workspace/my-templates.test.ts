@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { serviceSources } from '../connections/service-sources'
+import { simWire } from '../connections/test-service'
 import { activateLocale } from '../i18n/i18n'
 import {
   decodeWorkspaceState,
@@ -14,15 +16,6 @@ import { withServiceConnections } from './test-connections'
 import { applyMyTemplateAction, decodeMyTemplates, myTemplateWorkspace } from './templates'
 
 // 我的模板（#2279）：把当前工作区存成模板，再从「从模板新建」里建出一个格子、面板、设置、联动组都一样的工作区。
-vi.mock('../connections/service-sources', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../connections/service-sources')>()
-  const { simWire } = await import('../connections/test-service')
-  const wire = simWire()
-  const sources = actual.createServiceSources({ link: wire.link })
-  sources.set([wire.info])
-  return { ...actual, serviceSources: sources }
-})
-
 const memory = (): StoragePort => {
   const data = new Map<string, string>()
   return {
@@ -33,7 +26,14 @@ const memory = (): StoragePort => {
   }
 }
 
-beforeAll(() => activateLocale('zh-CN'))
+// 品种与数据源走本机服务：把模拟行情的数据源说明交给全局的数据源清单，跑完清掉。
+// 不用 vi.mock 换掉 service-sources：shared 项目不隔离（isolate: false），换过的模块会留在 worker 的模块缓存里，
+// 先 import 了 connections/sources.ts 的模块从此读的是 mock 那一份，同一 worker 后面的文件 serviceSources.set 了也读不到（#2667 CI 红）。
+beforeAll(async () => {
+  serviceSources.set([simWire().info])
+  await activateLocale('zh-CN')
+})
+afterAll(() => serviceSources.set([]))
 
 /** 工作区里比得上的那部分：分割树、每格的面板（种类、名字、品种、联动组、设置）、同步开关与市场；面板 id 不比（新建的换新 id）。 */
 const shape = (workspace: ConsoleWorkspace) => ({
