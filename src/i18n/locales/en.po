@@ -11917,6 +11917,10 @@ msgstr "The tag group is {list}"
 msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
 
+#: src/analysis/premarket-tools.ts
+msgid "标记"
+msgstr "Flag"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthChecksum"

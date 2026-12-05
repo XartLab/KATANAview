@@ -19,7 +19,7 @@ import {
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -306,6 +306,22 @@ const NUM_CH: Readonly<Record<TableDensity, number>> = { compact: 6, default: 7 
 /** 文字列的上限：长文别把别的列挤出去（格子放不下它时靠省略号）。 */
 const TEXT_CAP = 260
 
+/** 把多出来的宽度给末尾文字列时留的余量（像素）：量出来的宽与格子实际占的宽差几像素（滚动条、取整），不留会在放得下的边上来回收列。 */
+const FILL_SLACK = 24
+
+/**
+ * 宽表的多余宽度（#2666 主会话评审：竞价榜在 1600 宽时列与列之间空出大块）：DataGrid 的 stretch 按列宽比例摊多出来的地方，
+ * 数字列跟着变宽，数离表头、条离数都远了。末尾一列是文字列（题材、公告标题这类长文）时，多出来的宽度都给它，其余列按内容宽；
+ * 末尾不是文字列、或量不了容器宽时照旧按比例摊。
+ */
+export function fillLast(columns: readonly TableColumn[], widths: number[], box: number | null | undefined): number[] {
+  const last = columns.length - 1
+  const tail = columns[last]
+  if (!box || !tail || tail.item || (tail.format && tail.format !== 'text')) return widths
+  const spare = box - widths.reduce((sum, width) => sum + width, 0) - FILL_SLACK
+  return spare > 0 ? widths.map((width, at) => (at === last ? width + spare : width)) : widths
+}
+
 /**
  * 列宽按内容算：表头与本列所有格子里最长的字量出来，加内距；文字列至少放得下 4 个汉字，别的列不设下限（数不会比自己的字窄）。
  * 条形列加条与间距（看板里条 40px 加 6px 间距，单放时 56px 加 8px），徽标加徽标的内距。
@@ -405,6 +421,15 @@ export function DataTable({
   const gridHost: DataGridHost = { texts: useGridCountTexts() }
   const all = sections.flatMap((section) => section.rows)
   const wrap = useRef<HTMLDivElement>(null)
+  // 表的可用宽度（只用来把多出来的宽度给末尾的文字列，见 fillLast）；量不了（单测、服务端渲染）时是 null，照旧按比例摊。
+  const [boxWidth, setBoxWidth] = useState<number | null>(null)
+  useEffect(() => {
+    const element = wrap.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => setBoxWidth(entry ? Math.floor(entry.contentRect.width) : null))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
   // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
   const first = columns[0]?.key
   useRowEnter(
@@ -428,11 +453,15 @@ export function DataTable({
     return gridColumns(columns, scales, pick, zone, cn, labels)
   }, [key, scalesKey, pick, zone, cn, labels])
   /* oxlint-enable react-hooks/exhaustive-deps */
-  const widths = columnWidths(
+  const widths = fillLast(
     columns,
-    grid,
-    all.map((row, index): Item => ({ index, row, muted: false })),
-    density,
+    columnWidths(
+      columns,
+      grid,
+      all.map((row, index): Item => ({ index, row, muted: false })),
+      density,
+    ),
+    containerWidth ?? boxWidth,
   )
   const layout: GridColumnLayout[] = columns.map((column, i) => ({
     id: column.key,

@@ -488,7 +488,7 @@ export const cnAuction = (): AnalysisDefinition => {
           { key: 'trail', label: t`竞价走势`, item: 'steps', map: AUCTION_SLOTS, pin: true },
           { key: 'changePercent', label: t`竞价涨幅`, format: 'percent', item: 'centerBar', pin: true },
           { key: 'amount', label: t`竞价金额`, format: 'cnAmount', signed: false, pin: true },
-          { key: 'limitTag', label: t`竞价`, item: 'limitStatus' },
+          { key: 'limitTag', label: t`标记`, item: 'limitStatus' },
           { key: 'dayChange', label: t`当日`, format: 'percent' },
           { key: 'nextChange', label: t`次日`, format: 'percent' },
           { key: 'fromOpen', label: t`开盘买→收盘`, format: 'percent' },
