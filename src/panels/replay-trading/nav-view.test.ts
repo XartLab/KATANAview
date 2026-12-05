@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { dec, fifoRounds, type Trade } from '@katanaview/ledger'
+import {
+  benchmarkSymbol,
+  dayCloses,
+  navCurve,
+  navSeries,
+  orderBatches,
+  roundRows,
+  settleKey,
+  tradingDayOf,
+} from './nav-view'
+
+const DAY = 86_400_000
+const SPOT = {
+  kind: 'spot' as const,
+  base: 'BTC',
+  quote: 'USDT',
+  tickSize: '0.1',
+  contractSize: '1',
+  allowShort: false,
+}
+
+const trade = (id: string, side: 'buy' | 'sell', qty: string, price: string, time: number, orderId: string | null) =>
+  ({
+    id,
+    kind: 'fill',
+    side,
+    qty,
+    price,
+    time,
+    seq: time,
+    orderId,
+    fees: [{ kind: 'commission', amount: '0.1', currency: 'USDT' }],
+  }) as unknown as Trade
+
+describe('日 K → 交易日收盘', () => {
+  it('A 股按上海时区写交易日，收盘在 15:00（沪深规则的最后一段）', () => {
+    // 2026-01-05 00:00 上海 = 2026-01-04 16:00 UTC
+    const bar = { time: Date.UTC(2026, 0, 4, 16), open: 1, high: 1, low: 1, close: 10.5, volume: 1 }
+    expect(dayCloses([bar], '600000.XSHG')).toEqual([
+      { day: '2026-01-05', settleAt: Date.UTC(2026, 0, 5, 7), close: '10.5' },
+    ])
+    expect(tradingDayOf(Date.UTC(2026, 0, 4, 17), '600000.XSHG')).toBe('2026-01-05')
+  })
+
+  it('没有交易规则的（加密货币）按 UTC 日，这根日 K 结束才收盘；收盘价不正的丢掉', () => {
+    const t = Date.UTC(2026, 10, 24)
+    expect(
+      dayCloses(
+        [
+          { time: t, open: 1, high: 1, low: 1, close: 97000.5, volume: 1 },
+          { time: t + DAY, open: 1, high: 1, low: 1, close: 0, volume: 1 },
+        ],
+        'SIM1USDT-PERP.SIM',
+      ),
+    ).toEqual([{ day: '2026-11-24', settleAt: t + DAY, close: '97000.5' }])
+  })
+
+  it('收盘边界的记号只在跨过收盘时变', () => {
+    const before = Date.UTC(2026, 0, 5, 6, 59)
+    const after = Date.UTC(2026, 0, 5, 7)
+    expect(settleKey(before, '600000.XSHG')).not.toBe(settleKey(after, '600000.XSHG'))
+    expect(settleKey(after, '600000.XSHG')).toBe(settleKey(Date.UTC(2026, 0, 5, 15), '600000.XSHG'))
+    expect(settleKey(Date.UTC(2026, 0, 5, 1), 'X.SIM')).toBe(settleKey(Date.UTC(2026, 0, 5, 23), 'X.SIM'))
+  })
+})
+
+describe('基准的选法', () => {
+  it('自动：A 股对沪深 300，别的对本品种持有；不对比是 null', () => {
+    expect(benchmarkSymbol('auto', '600000.XSHG')).toBe('000300.XSHG')
+    expect(benchmarkSymbol('auto', 'SIM1USDT-PERP.SIM')).toBe('SIM1USDT-PERP.SIM')
+    expect(benchmarkSymbol('000905.XSHG', 'SIM1USDT-PERP.SIM')).toBe('000905.XSHG')
+    expect(benchmarkSymbol('none', '600000.XSHG')).toBeNull()
+  })
+})
+
+describe('回合按委托合批', () => {
+  it('同一张委托连着的几笔成交合成一批（均价、费用相加），平仓吃出一个回合而不是几十个', () => {
+    const trades = [
+      trade('a1', 'buy', '1', '100', 1, 'o1'),
+      trade('a2', 'buy', '2', '103', 2, 'o1'),
+      trade('b1', 'buy', '1', '110', 3, null),
+      trade('c1', 'sell', '1.5', '120', 4, 'o2'),
+      trade('c2', 'sell', '1.5', '121', 5, 'o2'),
+    ]
+    const batches = orderBatches(trades)
+    expect(batches.map((fill) => [fill.id, fill.qty, fill.price, fill.fees.length])).toEqual([
+      ['a1', '3', '102', 2],
+      ['b1', '1', '110', 1],
+      ['c1', '3', '120.5', 2],
+    ])
+    const { rounds } = fifoRounds(batches, SPOT, 'X', String)
+    expect(rounds.map((round) => [round.openId, round.qty.toFixed(), round.lotLeft.toFixed()])).toEqual([
+      ['a1', '3', '0'],
+    ])
+    // 没合批时是两段平仓各吃一段
+    expect(
+      fifoRounds(orderBatches(trades.map((item) => ({ ...item, orderId: null }))), SPOT, 'X', String).rounds,
+    ).toHaveLength(3)
+  })
+})
+
+describe('回合表的行', () => {
+  const { rounds } = fifoRounds(
+    orderBatches([
+      trade('a', 'buy', '2', '100', 1, null),
+      trade('b', 'sell', '1', '90', DAY, null),
+      trade('c', 'sell', '1', '130', 2 * DAY, null),
+    ]),
+    SPOT,
+    'X',
+    (time) => new Date(time).toISOString().slice(0, 10),
+  )
+
+  it('只排回合这一层，展开的批次与平仓两行跟在自己下面', () => {
+    const rows = roundRows(rounds, { id: 'rdNet', desc: true }, new Set([rounds[0].id]))
+    expect(rows.map((row) => [row.kind, row.round.closeId])).toEqual([
+      ['round', 'c'],
+      ['round', 'b'],
+      ['open', 'b'],
+      ['close', 'b'],
+    ])
+    expect(roundRows(rounds, { id: 'rdNet', desc: false }, new Set()).map((row) => row.round.closeId)).toEqual([
+      'b',
+      'c',
+    ])
+  })
+})
+
+describe('净值曲线', () => {
+  it('起点是初始资金，基准按初始资金折算到同一根轴；当日未收盘的估算点单列，不进实线', () => {
+    const t = Date.UTC(2026, 10, 24)
+    const closes = [
+      { day: '2026-11-23', settleAt: t, close: '100' },
+      { day: '2026-11-24', settleAt: t + DAY, close: '110' },
+    ]
+    const series = navSeries({
+      instrument: 'X.SIM',
+      spec: SPOT,
+      fills: [{ id: 'b', kind: 'fill', side: 'buy', qty: '10', price: '100', time: t + 1000, seq: 1, fees: [] }],
+      currency: 'USDT',
+      cash: '1000',
+      start: t + 500,
+      asOf: t + DAY + 3_600_000,
+      closes,
+      benchmark: closes,
+      last: '120',
+    })
+    const curve = navCurve(series, {
+      cash: '1000',
+      start: t + 500,
+      currency: 'USDT',
+      when: String,
+      startTitle: 'start',
+    })
+    expect(curve.points.map((point) => point.equity)).toEqual([1000, 1100])
+    expect(curve.benchmark).toEqual([1000, 1100])
+    expect(curve.provisional).toMatchObject({ time: t + DAY + 3_600_000, nav: 1200 })
+    expect(dec(series.summary.excess!.toString()).toFixed()).toBe('0')
+  })
+})

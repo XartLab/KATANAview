@@ -6,6 +6,8 @@ import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { ReplayTradingBody } from './ReplayTradingBody'
 import { PAGES } from './replay-trading-view'
+import { BENCHMARKS, ROUND_SORT } from './nav-view'
+import { roundColumnSpecs } from './round-columns'
 
 // 回放交易：目录「量化」组的「回放交易」（照 TradingView 的 Replay Trading 面板，#253）。
 // 开账户的几项（初始资金、佣金、滑点）存成面板设置，下次打开还是这几个数；开始回放交易时才读它们。
@@ -15,6 +17,8 @@ import { PAGES } from './replay-trading-view'
 const fields: FieldSpec[] = [
   { key: 'page', label: msg`页`, tab: 'view', type: 'enum', default: 'overview', options: PAGES },
   { key: 'sortTrades', label: msg`交易列表排序`, tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
+  { key: 'sortRounds', label: msg`回合排序`, tab: 'view', type: 'text', default: ROUND_SORT, maxLength: 40 },
+  { key: 'benchmark', label: msg`净值的基准`, tab: 'view', type: 'enum', default: 'auto', options: BENCHMARKS },
   {
     key: 'cash',
     label: msg`初始资金`,
@@ -109,7 +113,7 @@ export const replayTradingSpec: PanelSpec = {
     ['stats', msg`统计`],
   ],
   fields,
-  columns: journalColumnSpecs,
+  columns: [...journalColumnSpecs, ...roundColumnSpecs],
   tools: [],
   Body: ReplayTradingBody,
   dialogs: { ...LEDGER_DIALOGS, close: CloseDialog },

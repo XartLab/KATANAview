@@ -6,15 +6,28 @@ import { EquityCurve } from '../kit/EquityCurve'
 import { equityCurve, overviewCards, type OpenPosition } from './replay-trading-view'
 import { useReplayZone } from './replay-zone'
 import { ReportCards } from './ReportCards'
+import { NavBenchmark, type NavSource } from './NavBenchmark'
+import type { RoundsModel } from './nav-view'
+import { RoundsTable } from './RoundsTable'
+import type { PanelContext } from '../kit/types'
 
 // 概览：一行六格读数（组件卡 PerformanceReport）加权益曲线与镜像回撤（组件卡 EquityCurve）。
 // 曲线只含已平盈亏（跟交易日志同口径，台账没有行情）；浮动盈亏写在权益那格的小字里，读 Gateway 的持仓。
+// 下面两块（#2710）：每日定版净值对基准（按日收盘，含浮动）与 FIFO 回合表。
 
 export function OverviewPage({
+  ctx,
+  nav,
+  last,
   report,
   floating,
   open,
 }: {
+  ctx: PanelContext
+  /** 净值与回合的输入；台账里没有这个品种的规格时是 null（不画这两块）。 */
+  nav: { source: NavSource; rounds: RoundsModel } | null
+  /** 回放到的最新价（净值的未定版估算点用）。 */
+  last: string | null
   report: ReplayReport
   floating: Dec | null
   open: OpenPosition | null
@@ -58,6 +71,8 @@ export function OverviewPage({
           </>
         )}
       </section>
+      {nav && <NavBenchmark ctx={ctx} source={nav.source} last={last} />}
+      {nav && <RoundsTable ctx={ctx} model={nav.rounds} instrument={nav.source.instrument} />}
     </>
   )
 }

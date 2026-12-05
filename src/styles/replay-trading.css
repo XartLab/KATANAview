@@ -617,3 +617,67 @@
   font-size: var(--text-data-size);
   opacity: 0.7;
 }
+
+/* 概览的「净值对基准」与「回合」（#2710）：读数一行（标签小字在上、数字在下，数字等宽），说明几行小字。块之间靠留白，不加框外的框。 */
+.kc-rt-nav-label {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rt-nav-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.kc-rt-nav-facts > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-rt-nav-facts dt {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rt-nav-facts dd {
+  margin: 0;
+  color: var(--ink-100);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 涨跌色跟全局设置（--pnl-up / --pnl-down，决策 0019）；上面的 dd 默认色比 .is-up 具体，这里再压回来 */
+.kc-rt-nav-facts dd.is-up {
+  color: var(--pnl-up);
+}
+.kc-rt-nav-facts dd.is-down {
+  color: var(--pnl-down);
+}
+/* 回合的汇总放在标题同一行，右对齐 */
+.kc-rt-nav-facts.is-inline {
+  flex-wrap: nowrap;
+  gap: var(--space-4);
+  margin-left: auto;
+  overflow: hidden;
+}
+.kc-rt-nav-facts.is-inline > div {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kc-rt-nav-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  list-style: none;
+}
+.kc-rt-rounds-table {
+  display: flex;
+  min-height: 0;
+}
+.kc-rt-rounds-table .kc-dt-row.is-detail {
+  color: var(--ink-300);
+}
