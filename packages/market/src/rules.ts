@@ -152,7 +152,7 @@ export const tickSizeOf = (instrument: PricedInstrument, at: number = Date.now()
 /**
  * 价格显示几位小数，全应用只从这里取（#2693，TSP W20）：有交易规则的场所（A 股）按规则里的最小变动价位推（ETF 0.001 → 3 位、股票 0.01 → 2 位），
  * 数据源目录写的 precision 不算数（自定义源、通达信目录给 ETF 写 2 位也照 3 位显示）；没有规则的场所（加密等）用目录的 precision：
- * 那边精度与最小价位本来就不一一对应（币安有的合约精度 2、最小价位 0.1）。新出口忘了接，src/precision-outlets.test.ts 会红。
+ * 那边精度与最小价位本来就不一一对应（币安有的合约精度 2、最小价位 0.1）。新出口忘了接，src/panels/price-precision.test.ts 会红。
  */
 export function pricePrecision(instrument: PricedInstrument, at: number = Date.now()): number {
   const rules = rulesFor(instrument, at)

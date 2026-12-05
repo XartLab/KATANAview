@@ -4,13 +4,16 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import type { Instrument } from '@katanaview/market/instruments'
 import { pricePrecision } from '@katanaview/market/rules'
+import { formatLevel } from './alerts/alerts-view'
 import { axisPrecision, priceStep } from './chart/shared'
+import { alertPrecision } from './kit/alerts'
 import { formatPrice, limitOf, watchRow } from './kit/watchlist-model'
 import { cellView } from './multi-minute/multi-minute-model'
 
 // 价格精度只有一个来源（#2693，TSP W20）：市场包 rules.ts 的 pricePrecision，A 股按交易规则的最小变动价位推（ETF 0.001 → 3 位、股票 0.01 → 2 位）。
 // 两道闸：
-// 1. 出口逐个过一只 ETF、一只股票：自选（含涨跌停价）、分时、日 K 与价格轴（图表选项的 precision、价位步长）。数据源目录故意写反
+// 1. 出口逐个过一只 ETF、一只股票：自选（含涨跌停价）、分时、日 K 与价格轴（图表选项的 precision、价位步长）、点位提醒。
+//    个股详情的现价与五档在浏览器测试里看（e2e/ashare-watch.spec.ts 的「ETF 三位、股票两位」）。数据源目录故意写反
 //    （ETF 写 2 位、股票写 3 位，自定义源与通达信目录真会这样给），出口照规则显示才算接上了。
 // 2. 扫 src 里直接读品种 precision 的写法（instrument.precision、byRef.get(…).precision 这类）：新加的出口不走 pricePrecision 就红。
 
@@ -66,6 +69,11 @@ describe.each([
     const view = cellView(instrument.ref, instrument, quote(last, prevClose) as never, null)
     expect(decimalsOf(view.price)).toBe(places)
     expect(decimalsOf(view.change!)).toBe(places)
+  })
+
+  it('点位提醒：告警面板与新建告警对话框的价格', () => {
+    expect(alertPrecision(instrument, AT)).toBe(places)
+    expect(decimalsOf(formatLevel(last, alertPrecision(instrument, AT)))).toBe(places)
   })
 
   it('日 K 与价格轴：图表选项的小数位、价位步长', () => {
