@@ -89,3 +89,95 @@ test('多股分时：12 只自选一屏全在，点一格图表跟着切', async
   await page.screenshot({ path: testInfo.outputPath('multi-minute-12.png') })
   expect(errors).toEqual([])
 })
+
+// ETF 前复权与价格精度（#2693，TSP I06 / W20）：模拟 ETF 589990（最小价位 0.001，2026-08-17 一拆二并派 0.02）与模拟沪主板 605990。
+// 自选与个股详情里 ETF 三位小数、股票两位；ETF 日 K 点 ADJ 切到前复权，拆分之前的柱按比例变了（拆分前收盘约是拆分后的两倍，
+// 前复权后接得上），底栏写「前复权 · 因子 2026-08-17」。
+const ETF = '589990.XSHG'
+const STOCK = '605990.XSHG'
+const decimalsOf = (text: string) => text.replace(/[^\d.]/g, '').split('.')[1]?.length ?? 0
+
+test('ETF 三位、股票两位；ETF 日 K 切前复权带方式与因子日期', async ({ page }, testInfo) => {
+  test.setTimeout(90_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  // 图要宽过 600px，复权标注才在底栏上（窄了只留在 ADJ 的提示里，见 symbol.css）。
+  await page.setViewportSize({ width: 1600, height: 800 })
+  const watchlists = [
+    { id: 'w-etf', name: 'ETF与股票', items: [ETF, STOCK].map((ref) => ({ type: 'symbol', ref })), sort: null },
+  ]
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    width: 760,
+    height: 700,
+    watchlists,
+    settings: { list: 'w-etf' },
+    peer: { kind: 'chart', symbol: ETF, settings: { timeframe: 'D' } },
+  })
+  const watch = page.locator('#pane')
+  for (const [code, places] of [
+    ['589990', 3],
+    ['605990', 2],
+  ] as const) {
+    const price = watch.getByRole('row').filter({ hasText: code }).getByRole('gridcell').nth(1)
+    await expect(price).toHaveText(/\d+\.\d+/, { timeout: 30_000 })
+    expect(decimalsOf(await price.innerText()), `${code} 自选现价`).toBe(places)
+  }
+
+  const chart = page.locator('#pane2')
+  await page.waitForFunction(
+    () => (window.panelHarness.chart('harness2')?.mainSeries().bars().length ?? 0) > 0,
+    undefined,
+    {
+      timeout: 30_000,
+    },
+  )
+  const splitDay = Date.parse('2026-08-17T00:00:00Z')
+  /** 拆分前最后一根的收盘 ÷ 拆分那根的开盘：不复权约 2，前复权约 1。 */
+  const gap = () =>
+    page.evaluate((split) => {
+      const bars = window.panelHarness.chart('harness2')!.mainSeries().bars()
+      const at = bars.findIndex((bar) => bar.time >= split)
+      return at > 0 ? bars[at - 1].close / bars[at].open : null
+    }, splitDay)
+  expect(await gap()).toBeGreaterThan(1.8)
+  await expect(chart.getByTestId('chart-adjust-note')).toHaveCount(0)
+  await chart.getByRole('button', { name: '复权' }).click()
+  const note = chart.getByTestId('chart-adjust-note')
+  await expect(note).toBeVisible()
+  await expect(note).toHaveText('前复权 · 因子 2026-08-17')
+  await expect.poll(gap, { timeout: 15_000 }).toBeLessThan(1.1)
+  await page.screenshot({ path: testInfo.outputPath('etf-forward-adjust.png') })
+  expect(errors).toEqual([])
+})
+
+test('个股详情：ETF 现价与五档三位，股票两位（两个面板不联动，各看各的）', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1000, height: 900 })
+  await openPanel(page, {
+    kind: 'symbolDetails',
+    symbol: ETF,
+    width: 460,
+    height: 860,
+    peer: { kind: 'symbolDetails', symbol: STOCK, group: null },
+  })
+  for (const [pane, places] of [
+    ['#pane', 3],
+    ['#pane2', 2],
+  ] as const) {
+    const price = page.locator(pane).getByTestId('sd-price')
+    await expect(price).toHaveText(/\d+\.\d+/, { timeout: 30_000 })
+    expect(decimalsOf(await price.innerText()), `${pane} 现价`).toBe(places)
+    // 五档的价位跟现价同一精度。
+    const depth = page.locator(pane).locator('[data-testid="sd-depth"][data-state="ready"]')
+    const level = depth.locator('.kc-sd-book-price').first()
+    await expect(level).toHaveText(/\d+\.\d+/, { timeout: 30_000 })
+    expect(decimalsOf(await level.innerText()), `${pane} 五档`).toBe(places)
+    await expect(page.locator(pane).getByTestId('sd-volume')).toBeVisible({ timeout: 30_000 })
+  }
+  // ETF 3 个月绩效跨过 08-17 的一拆二：按前复权的日 K 算，不是不复权的「约 −45%」假跌（模拟 ETF 的年化波动 30%，三个月的涨跌远小于 30%）。
+  const quarter = page.locator('#pane [data-period="3M"] .kc-sd-cell-value')
+  await expect(quarter).toHaveText(/^[+-−]?\d+\.\d+%$/, { timeout: 30_000 })
+  expect(Math.abs(Number((await quarter.innerText()).replace('−', '-').replace('%', '')))).toBeLessThan(30)
+  await page.screenshot({ path: testInfo.outputPath('details-etf-stock.png') })
+})
