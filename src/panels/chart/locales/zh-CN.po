@@ -224,11 +224,11 @@ msgstr "{count, plural, other {这一段的柱多得面板放不下，只显示�
 msgid "{days}日"
 msgstr "{days}日"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "{goalText} 没有分钟线"
 msgstr "{goalText} 没有分钟线"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "{goalText} 的分钟线取不到"
 msgstr "{goalText} 的分钟线取不到"
 
@@ -2370,7 +2370,7 @@ msgstr "偏离倍数（Deviation）"
 msgid "study.auto-fib-retracement.input.deviation"
 msgstr "偏离倍数（Deviation）"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "停牌，或数据源缺这一天"
 msgstr "停牌，或数据源缺这一天"
 
@@ -3722,7 +3722,7 @@ msgstr "叠加第二足迹"
 msgid "另一张图正在回放"
 msgstr "另一张图正在回放"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "只取到 {shown} 日：{why}"
 msgstr "只取到 {shown} 日：{why}"
 
@@ -4807,19 +4807,19 @@ msgstr "垂直线"
 msgid "基准"
 msgstr "基准"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "基准：昨收 {price}"
 msgstr "基准：昨收 {price}"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "基准：昨收 {price}（{from} 收盘）"
 msgstr "基准：昨收 {price}（{from} 收盘）"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "基准：首日昨收 {price}"
 msgstr "基准：首日昨收 {price}"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "基准：首日昨收 {price}（{from} 收盘）"
 msgstr "基准：首日昨收 {price}（{from} 收盘）"
 
@@ -6960,14 +6960,12 @@ msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K
 msgid "数据源"
 msgstr "数据源"
 
+#. placeholder {0}: shortDay(days[0].date, weekdays, year)
 #. placeholder {0}: showTime(first, view.zone, view.frame)
 #: src/panels/chart/go-to.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "数据源最早只到 {0}"
 msgstr "数据源最早只到 {0}"
-
-#: src/panels/chart/use-intraday-window.ts
-msgid "数据源最早只到 {earliest}"
-msgstr "数据源最早只到 {earliest}"
 
 #: src/panels/chart/readout.ts
 msgid "数据源没有主动买卖"
@@ -8434,11 +8432,11 @@ msgid "正在用逐笔补更早的柱…"
 msgstr "正在用逐笔补更早的柱…"
 
 #. placeholder {0}: view.target
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "正在补 {0} 前后的分钟线…"
 msgstr "正在补 {0} 前后的分钟线…"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "正在补前几日的分钟线…"
 msgstr "正在补前几日的分钟线…"
 
@@ -10695,7 +10693,7 @@ msgstr "行数 / 每行几个最小价位"
 msgid "study.cluster-statistics.input.rowOrder"
 msgstr "行的先后"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "补到十万根的上限就停了"
 msgstr "补到十万根的上限就停了"
 
@@ -10705,7 +10703,7 @@ msgstr "补到十万根的上限就停了，更早的没补"
 
 #. placeholder {0}: loaded.error
 #: src/panels/chart/go-to.ts
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "补历史没成（{0}）"
 msgstr "补历史没成（{0}）"
 
@@ -11402,7 +11400,7 @@ msgstr "这张图的柱从逐笔建，没有复权"
 msgid "这张图的柱是逐笔建的，只有 {0} 起的；调大「加载天数」能看更早的"
 msgstr "这张图的柱是逐笔建的，只有 {0} 起的；调大「加载天数」能看更早的"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "这张图的柱是逐笔建的，补不了更早的"
 msgstr "这张图的柱是逐笔建的，补不了更早的"
 
@@ -12231,7 +12229,7 @@ msgstr "风险金额"
 msgid "食物与饮料"
 msgstr "食物与饮料"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "首日之前没有柱，没有昨收：纵轴按可见范围"
 msgstr "首日之前没有柱，没有昨收：纵轴按可见范围"
 

@@ -224,11 +224,11 @@ msgstr "{count, plural, one {This range has too many bars for the panel; only th
 msgid "{days}日"
 msgstr "{days}D"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "{goalText} 没有分钟线"
 msgstr "No 1-minute bars for {goalText}"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "{goalText} 的分钟线取不到"
 msgstr "1-minute bars for {goalText} are not available"
 
@@ -2370,7 +2370,7 @@ msgstr "Deviation"
 msgid "study.auto-fib-retracement.input.deviation"
 msgstr "Deviation"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "停牌，或数据源缺这一天"
 msgstr "Trading was halted, or the data source is missing this day"
 
@@ -3722,7 +3722,7 @@ msgstr "Overlay second footprint"
 msgid "另一张图正在回放"
 msgstr "Another chart is in replay"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "只取到 {shown} 日：{why}"
 msgstr "Only {shown} days available: {why}"
 
@@ -4807,19 +4807,19 @@ msgstr "Vertical line"
 msgid "基准"
 msgstr "Base"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "基准：昨收 {price}"
 msgstr "Base: previous close {price}"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "基准：昨收 {price}（{from} 收盘）"
 msgstr "Base: previous close {price} ({from} close)"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "基准：首日昨收 {price}"
 msgstr "Base: first day's previous close {price}"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "基准：首日昨收 {price}（{from} 收盘）"
 msgstr "Base: first day's previous close {price} ({from} close)"
 
@@ -6960,14 +6960,12 @@ msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only ha
 msgid "数据源"
 msgstr "Data source"
 
+#. placeholder {0}: shortDay(days[0].date, weekdays, year)
 #. placeholder {0}: showTime(first, view.zone, view.frame)
 #: src/panels/chart/go-to.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "数据源最早只到 {0}"
 msgstr "The data source only goes back to {0}"
-
-#: src/panels/chart/use-intraday-window.ts
-msgid "数据源最早只到 {earliest}"
-msgstr "the data source only goes back to {earliest}"
 
 #: src/panels/chart/readout.ts
 msgid "数据源没有主动买卖"
@@ -8434,11 +8432,11 @@ msgid "正在用逐笔补更早的柱…"
 msgstr "Backfilling earlier bars from trades…"
 
 #. placeholder {0}: view.target
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "正在补 {0} 前后的分钟线…"
 msgstr "Loading 1-minute bars around {0}…"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "正在补前几日的分钟线…"
 msgstr "Loading earlier days of 1-minute bars…"
 
@@ -10695,7 +10693,7 @@ msgstr "Rows / ticks per row"
 msgid "study.cluster-statistics.input.rowOrder"
 msgstr "Row order"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "补到十万根的上限就停了"
 msgstr "stopped at the 100,000-bar limit"
 
@@ -10705,7 +10703,7 @@ msgstr "Backfill stopped at the 100,000-bar limit; earlier bars were not loaded"
 
 #. placeholder {0}: loaded.error
 #: src/panels/chart/go-to.ts
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "补历史没成（{0}）"
 msgstr "Backfill failed ({0})"
 
@@ -11402,7 +11400,7 @@ msgstr "This chart builds bars from trades, so adjustment doesn't apply"
 msgid "这张图的柱是逐笔建的，只有 {0} 起的；调大「加载天数」能看更早的"
 msgstr "Bars on this chart are built from ticks and only go back to {0}; raise Days to load to see earlier ones"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "这张图的柱是逐笔建的，补不了更早的"
 msgstr "this chart builds its bars from trades and cannot load earlier ones"
 
@@ -12231,7 +12229,7 @@ msgstr "Risk amount"
 msgid "食物与饮料"
 msgstr "Food & drink"
 
-#: src/panels/chart/use-intraday-window.ts
+#: src/panels/chart/intraday-view.ts
 msgid "首日之前没有柱，没有昨收：纵轴按可见范围"
 msgstr "No bars before the first day, so no previous close: the price axis fits the visible range"
 
