@@ -3,6 +3,7 @@
 // n1/n2 同一事件（相似度 0.76、数字 {11,15.5} 含于 {11,131.9,15.5}），合成一条两家来源；n3/n4 字面很像（0.82）但跌破的价位不同，不合；
 // n5 与后面编号相同的 n5 只算一次，与 n14 归一后完全相同（去空白与「！」），合成一条，n14 带来标红与自选品种；
 // n6 是欧洲央行，不算政策；n7 央行、n11 国务院、n12 财政部是政策；n8 涉及自选、n9 涉及持仓、n10 来源标红。
+// n17/n18 只差小数点、n19/n20 只差负号：数值不同甚至盈亏相反，不合（#2717 评审）。
 // n15/n16 标题一字不差，但涉及的品种不重合（两家公司的同名公告），不合。
 // 重点按时间倒序取前 6（n5 n7 n8 n9 n10 n11），n12 是第 7 条重点，跟普通的一起进「更多」。
 import { describe, expect, it } from 'vite-plus/test'
@@ -44,9 +45,18 @@ describe('重点资讯：归并、分层、Top6', () => {
     expect(more.map((event) => event.id)).toEqual(vectors.more)
   })
 
+  // #2717 评审：只差小数点、正负号或单位的标题，归一后不能相同，完全相同也要过数字这一关。
+  it.each(vectors.pairs)('同一事件？$a / $b → $same', ({ a, b, same }) => {
+    expect(sameEvent(a, b)).toBe(same)
+  })
+
   it('相似度与数字条件', () => {
     expect(normalizeTitle(' 证监会：发布 新规！')).toBe('证监会发布新规')
-    expect(titleNumbers('比特币跌破4.6万美元，日内跌7.89%')).toEqual(['4.6', '7.89'])
+    expect(titleNumbers('比特币跌破4.6万美元，日内跌7.89%')).toEqual(['4.6万', '7.89%'])
+    expect(titleNumbers('1-2月营收+5%，净利润-1.2 亿')).toEqual(['1', '2', '5%', '-1.2亿'])
+    expect(titleNumbers('美军F-16与LPR3.45%，成交1,000手')).toEqual(['16', '3.45%', '1000'])
+    expect(normalizeTitle('沪指涨幅扩大至1.5%')).toBe('沪指涨幅扩大至1.5%')
+    expect(normalizeTitle('净利润 −1.2 亿元。')).toBe('净利润-1.2亿元')
     expect(titleSimilarity('比特币跌破42000美元', '比特币跌破43000美元')).toBeCloseTo(18 / 22, 6)
     expect(sameEvent('比特币跌破42000美元', '比特币跌破43000美元')).toBe(false)
     expect(sameEvent('美国货币基金单周净流入1242亿 创六年半新高', '美国货币基金净流入创六年半新高')).toBe(true)

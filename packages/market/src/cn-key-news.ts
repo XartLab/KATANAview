@@ -64,6 +64,7 @@ export const KEY_NEWS_TOP = 6
  * 依据：实测 2026-12-06，东方财富 7×24 快讯 getFastNewsList?pageSize=200（12-05 05:09 – 12-06 02:52，200 条）两两算：
  * ≥0.7 一对、0.6–0.7 三对；四对里两对是同一事件（0.76「11月中国大宗商品价格指数…」、0.69「美国货币基金…净流入…新高」），
  * 另两对是比特币跌破不同价位（0.64、0.60，数字条件挡掉）；0.5–0.6 的一对是同一事故的两次进展，不该合。
+ * 归一改成留下小数点、正负号与百分号后（#2717 评审）同一批重算：同一事件的两对仍是 0.76、0.69，比特币两对变成 0.60、0.57，照旧被数字条件挡掉。
  * 只量了非交易日的一批，待定：交易日盘中多批的复核在 #2713。
  */
 export const SAME_EVENT_SIMILARITY = 0.6
@@ -101,17 +102,47 @@ export const KEYWORDS: readonly { word: string; kind: 'regulation' | 'policy'; p
 
 const REASON_ORDER: readonly KeyReason[] = ['flagged', 'regulation', 'policy', 'watchlist', 'holding']
 
-/** 标题归一：全角半角统一（NFKC）、小写、去掉空白与标点符号。 */
-export function normalizeTitle(title: string): string {
-  return title
+/** 全角半角统一（NFKC）、减号（−）写成 -、数字里的千分位逗号去掉、小写。 */
+const fold = (text: string): string =>
+  text
     .normalize('NFKC')
+    .replace(/\u2212/g, '-')
+    .replace(/(?<=\d),(?=\d)/g, '')
     .toLowerCase()
-    .replace(/[\s\p{P}\p{S}]/gu, '')
+
+const isDigit = (char: string | undefined): boolean => char !== undefined && char >= '0' && char <= '9'
+
+/**
+ * 标题归一：全角半角统一、小写，去掉空白与标点符号，但留下数字的意思（#2717 评审）：两个数字之间的小数点、数字前面的负号（正号去掉：「+5%」与「5%」一样）、百分号与千分号。
+ * 不留的话「1.5%」与「15%」、「-1.2 亿」与「1.2 亿」归一后一样，会被当成同一件事合掉。
+ */
+export function normalizeTitle(title: string): string {
+  const text = fold(title).replace(/\s+/g, '')
+  let out = ''
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]
+    const prev = text[index - 1]
+    const next = text[index + 1]
+    const keep =
+      !/[\p{P}\p{S}]/u.test(char) ||
+      (char === '.' && isDigit(prev) && isDigit(next)) ||
+      (char === '-' && isDigit(next) && !isDigit(prev) && !/[a-z]/.test(prev ?? '')) ||
+      char === '%' ||
+      char === '‰'
+    if (keep) out += char
+  }
+  return out
 }
 
-/** 标题里的数字（NFKC 后的阿拉伯数字，带小数），去重。 */
+/**
+ * 标题里的数字，连同正负号与单位（%、‰、万、亿、万亿），去重：「-1.2 亿」是 -1.2亿，「+5%」与「5%」一样；
+ * 数字后面紧跟的减号是区间（「1-2月」）、字母后面的是连字符（「F-16」），都不当负号。
+ */
 export function titleNumbers(title: string): string[] {
-  return [...new Set(title.normalize('NFKC').match(/\d+(?:\.\d+)?/g) ?? [])]
+  const text = fold(title).replace(/\s+/g, '')
+  const found =
+    text.replace(/\+(?=\d)/g, '').match(/(?:(?<![\d.a-z])-|(?<![\d.]))\d+(?:\.\d+)?(?:%|‰|万亿|亿|万)?/g) ?? []
+  return [...new Set(found)]
 }
 
 const bigrams = (text: string): Map<string, number> => {
@@ -140,13 +171,16 @@ const nested = (a: readonly string[], b: readonly string[]): boolean => {
   return small.every((item) => large.includes(item))
 }
 
-/** 两条标题是不是同一事件：归一后完全相同（空标题不算），或相似度到 SAME_EVENT_SIMILARITY 且数字一边包含另一边。 */
+/**
+ * 两条标题是不是同一事件：数字（连同正负号与单位）一边包含另一边，并且归一后完全相同（空标题不算）或相似度到 SAME_EVENT_SIMILARITY。
+ * 完全相同也要过数字这一关（#2717 评审）：数字对不上的不合，哪怕字面差不多。
+ */
 export function sameEvent(a: string, b: string): boolean {
   const left = normalizeTitle(a)
   const right = normalizeTitle(b)
   if (!left || !right) return false
-  if (left === right) return true
-  return titleSimilarity(a, b) >= SAME_EVENT_SIMILARITY && nested(titleNumbers(a), titleNumbers(b))
+  if (!nested(titleNumbers(a), titleNumbers(b))) return false
+  return left === right || titleSimilarity(a, b) >= SAME_EVENT_SIMILARITY
 }
 
 /** 两边都写了涉及的品种、又一只都不重合：说的是不同公司的事（公告标题是套话，「关于召开股东大会的通知」各家都一样），不合。 */
@@ -224,8 +258,6 @@ export type KeyNewsFilter = {
   mineOnly?: boolean
   text?: string
 }
-
-const fold = (text: string): string => text.normalize('NFKC').toLowerCase()
 
 /** 按筛选条件留下的事，顺序不变。nameOf 给品种的名字（搜索也按名字找）；不给只按代码找。 */
 export function filterNews(

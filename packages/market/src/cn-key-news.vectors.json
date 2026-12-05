@@ -1,5 +1,5 @@
 {
-  "note": "手算的金样例（#2712）。快讯 a、公告 b 两路；自选 605990.XSHG，持仓 000001.XSHE。每条的期望理由见 cn-key-news.test.ts 的注释。 n15/n16 标题相同但是两家公司（品种不重合），不合。",
+  "note": "手算的金样例（#2712）。快讯 a、公告 b 两路；自选 605990.XSHG，持仓 000001.XSHE。每条的期望理由见 cn-key-news.test.ts 的注释。 n15/n16 标题相同但是两家公司（品种不重合），不合。 n17/n18 只差小数点（1.5% 与 15%）、n19/n20 只差负号（亏 1.2 亿与赚 1.2 亿），归一后不能相同，数字也对不上，不合（#2717 评审）。",
   "mine": {
     "watchlist": ["605990.XSHG"],
     "holdings": ["000001.XSHE"]
@@ -148,6 +148,42 @@
       "flagged": false,
       "symbols": ["600001.XSHG"],
       "source": "b"
+    },
+    {
+      "id": "n17",
+      "time": 9,
+      "title": "沪指涨幅扩大至1.5%",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n18",
+      "time": 8,
+      "title": "沪指涨幅扩大至15%",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n19",
+      "time": 7,
+      "title": "某公司前三季度净利润-1.2亿元",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n20",
+      "time": 6,
+      "title": "某公司前三季度净利润1.2亿元",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
     }
   ],
   "events": [
@@ -254,8 +290,77 @@
       "reasons": [],
       "keywords": [],
       "firstTime": 10
+    },
+    {
+      "id": "n17",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 9
+    },
+    {
+      "id": "n18",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 8
+    },
+    {
+      "id": "n19",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 7
+    },
+    {
+      "id": "n20",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 6
     }
   ],
   "top": ["n5", "n7", "n8", "n9", "n10", "n11"],
-  "more": ["n1", "n3", "n4", "n6", "n12", "n15", "n16"]
+  "more": ["n1", "n3", "n4", "n6", "n12", "n15", "n16", "n17", "n18", "n19", "n20"],
+  "pairs": [
+    {
+      "a": "沪指涨幅扩大至1.5%",
+      "b": "沪指涨幅扩大至15%",
+      "same": false
+    },
+    {
+      "a": "某公司前三季度净利润-1.2亿元",
+      "b": "某公司前三季度净利润1.2亿元",
+      "same": false
+    },
+    {
+      "a": "某公司前三季度净利润−1.2 亿元",
+      "b": "某公司前三季度净利润-1.2亿元",
+      "same": true
+    },
+    {
+      "a": "涨幅+5%",
+      "b": "涨幅5%",
+      "same": true
+    },
+    {
+      "a": "成交额1.2万亿",
+      "b": "成交额1.2亿",
+      "same": false
+    },
+    {
+      "a": "美军F-16战机坠毁",
+      "b": "美军F16战机坠毁",
+      "same": true
+    },
+    {
+      "a": "证监会发布新规",
+      "b": "证监会发布新规！",
+      "same": true
+    }
+  ]
 }
