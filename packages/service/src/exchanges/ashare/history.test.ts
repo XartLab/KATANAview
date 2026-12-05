@@ -21,6 +21,7 @@ import {
 import {
   adjustment,
   buildMatrix,
+  emotionAt,
   isNewHigh,
   limitStates,
   listedFor,
@@ -636,6 +637,86 @@ describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
   })
 })
 
+describe('情绪曲线：大面、大肉、压力高度由日线逐日回算（#2703）', () => {
+  const dates = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19']
+  /** 一行：[开, 高, 低, 收, 昨收]。 */
+  const bar = (ref: string, [open, high, low, close, prev]: number[], name = ref): DayRow => [
+    ref,
+    name,
+    open!,
+    high!,
+    low!,
+    close!,
+    prev!,
+    1e6,
+    1e8,
+  ]
+  const flat = (ref: string, price: number) => bar(ref, [price, price, price, price, price])
+  const files: DayFile[] = [
+    { date: dates[0], rows: [flat('600001.XSHG', 10), flat('300001.XSHE', 20), flat('600002.XSHG', 10)] },
+    {
+      date: dates[1],
+      rows: [
+        bar('600001.XSHG', [10, 11, 10, 11, 10]), // 涨停，1 板
+        flat('300001.XSHE', 20),
+        flat('600002.XSHG', 10),
+        bar('600004.XSHG', [10, 14.4, 10, 14.4, 10]), // 存档开始之后才出现的新股
+      ],
+    },
+    {
+      date: dates[2],
+      rows: [
+        bar('600001.XSHG', [11, 12.1, 10.9, 10.9, 11]), // 昨天 1 板，摸涨停收 −0.9%：回撤 10% 恰在阈值上，大面
+        bar('300001.XSHE', [20, 20.5, 16, 20.2, 20]), // 创业板：从跌停 16 拉到 20.2，反弹 21%，大肉
+        bar('600002.XSHG', [10, 9.5, 9, 9, 10], '*ST二号'), // 收跌停（ST 也是 10%），回撤只有 5%：不是大面但进压力高度，昨日 0 板
+        bar('600004.XSHG', [14.4, 20, 10, 10, 14.4]), // 新股头 5 天不设涨跌幅：回撤再大也不算
+      ],
+    },
+    // 11-19 是「将来」：回放 11-18 时不该被看到。
+    { date: dates[3], rows: [bar('600001.XSHG', [10.9, 11.99, 9.81, 9.81, 10.9])] },
+  ]
+  const limitsOf = (series: { ref: string }, _date: string, prev: number) =>
+    limitPrices({ priceLimitPercent: series.ref.startsWith('300') ? 20 : 10 }, prev, 0.01)
+  const noLimitDays = () => 5
+
+  it('金样例：恰在阈值上的大面、创业板 20% 的大肉、收跌停也进压力高度、新股不计', () => {
+    const matrix = buildMatrix(dates, files)
+    const states = limitStates(matrix, limitsOf, noLimitDays)
+    const d18 = emotionAt(matrix, states, 2, noLimitDays)!
+    expect(d18).toMatchObject({ bigLoss: 1, bigGain: 1, pressureHeight: 1, latestHeight: 0 })
+    expect(d18.members.map((member) => [member.symbol, member.bigLoss, member.bigGain, member.limitDownClose])).toEqual(
+      [
+        ['300001.XSHE', false, true, false],
+        ['600001.XSHG', true, false, false],
+        ['600002.XSHG', false, false, true],
+      ],
+    )
+    expect(d18.members.find((member) => member.symbol === '600001.XSHG')?.prevStreak).toBe(1)
+  })
+
+  it('PIT：只看那天与之前——把之后的日子改掉、删掉，那天的结果一样', () => {
+    const full = buildMatrix(dates, files)
+    const cut = buildMatrix(dates, files.slice(0, 3))
+    const changed = buildMatrix(dates, [
+      ...files.slice(0, 3),
+      { date: dates[3], rows: [bar('600001.XSHG', [10.9, 11.99, 11.99, 11.99, 10.9]), flat('300001.XSHE', 1)] },
+    ])
+    const at = (matrix: ReturnType<typeof buildMatrix>) =>
+      emotionAt(matrix, limitStates(matrix, limitsOf, noLimitDays), 2, noLimitDays)
+    expect(at(full)).toEqual(at(cut))
+    expect(at(changed)).toEqual(at(cut))
+  })
+
+  it('那天没存档是 null；前一天没存档时昨日连板不知道，压力高度是 null 而不是 0', () => {
+    const gap = buildMatrix(dates, [files[0]!, files[2]!, files[3]!])
+    const states = limitStates(gap, limitsOf, noLimitDays)
+    expect(emotionAt(gap, states, 1, noLimitDays)).toBeNull()
+    const d18 = emotionAt(gap, states, 2, noLimitDays)!
+    expect(d18.bigLoss).toBe(1)
+    expect(d18.pressureHeight).toBeNull()
+  })
+})
+
 describe('情绪走势 cn.sentimentHistory', () => {
   it('每个已收盘的交易日一行：有存档的算，缺哪块那几列是 null 并写缺什么，行不少；今天 15:05 之前不算', async () => {
     folder = await mkdtemp(join(tmpdir(), 'hist-'))
@@ -719,9 +800,34 @@ describe('情绪走势 cn.sentimentHistory', () => {
     expect(d18).toMatchObject({ limitUp: 0, limitDown: 0, broken: 0 })
     expect(d19).toMatchObject({ limitUp: 1, limitDown: 1, broken: 0, maxStreak: 1, sealRate: 100 })
     expect(String(d19.missing)).toContain('由日线推算')
+    // 情绪曲线（#2703）：11-19 一只从昨收直拉涨停（收盘 − 最低 = 10%，大肉）、一只收跌停（昨天 0 板）；没有大面。11-18 是存档头一天、前一天不知道，但那天没有大面也没有跌停：压力高度是 0（没有要知道昨日连板的票）。
+    expect(d19).toMatchObject({ bigLoss: 0, bigGain: 1, pressureHeight: 0 })
+    expect(d18).toMatchObject({ bigLoss: 0, pressureHeight: 0 })
     // 11-20 日线也没有：照旧是 null，写缺什么。
     expect(d20.limitUp).toBeNull()
+    expect(d20.bigLoss).toBeNull()
     expect(String(d20.missing)).toContain('没有涨停四池的存档')
+    expect(String(d20.missing)).toContain('大面、大肉、压力高度算不了')
+    // 明细 cn.emotionStocks：同一份算出来的，那天计入的票一只一行。
+    const stocks = await source.query!('cn.emotionStocks', { date: '2026-11-19' }, signal)
+    expect(stocks.rows.map((r) => [r.symbol, r.limitDownClose, r.limitUpClose, r.date])).toEqual([
+      ['600001.XSHG', false, true, '2026-11-19'], // 涨停，也是大肉
+      ['600002.XSHG', true, false, '2026-11-19'],
+    ])
+    await expect(source.query!('cn.emotionStocks', { date: '2026-11-17' }, signal)).rejects.toThrow(
+      /没有全市场日线存档/,
+    )
+  })
+
+  it('情绪曲线明细不越过最近一个已收盘的交易日（PIT）：盘中问今天、问将来的日子写「还没收盘」', async () => {
+    const early = beijing('2026-11-20T10:00:00')
+    fake = await startFakeAshare({ now: () => early })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => early }).open({
+      now: () => early,
+      every: () => () => {},
+    })
+    await expect(source.query!('cn.emotionStocks', { date: '2026-11-20' }, signal)).rejects.toThrow(/还没收盘/)
+    await expect(source.query!('cn.emotionStocks', { date: '2026-11-23' }, signal)).rejects.toThrow(/还没收盘/)
   })
 
   it('一个都没存时今天 15:05 之前不含今天', async () => {

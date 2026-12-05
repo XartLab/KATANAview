@@ -8,7 +8,9 @@
 // - 百日新高：终点那天收盘 ≥ 前 99 个交易日调整后收盘的最大值，100 天都有数才判。位置：终点收盘 ÷ 近 150 个交易日调整后最高价的最大值，150 天都有数才算。
 
 import { boardOf } from '@katanaview/market/rules'
+import { cnEmotionDay, type CnEmotionBar, type CnEmotionDay } from '@katanaview/market/cn-emotion-curves'
 import {
+  CN_EMOTION_STOCKS,
   CN_NEW_HIGH,
   CN_PERIOD_RANK,
   CN_RPS,
@@ -32,6 +34,7 @@ export type Series = {
   name: string
   open: Float64Array
   high: Float64Array
+  low: Float64Array
   close: Float64Array
   prev: Float64Array
   amount: Float64Array
@@ -55,17 +58,27 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
     const at = index.get(file.date)
     if (at === undefined) continue
     stored[at] = true
-    for (const [ref, name, open, high, , close, prev, , amount] of file.rows) {
+    for (const [ref, name, open, high, low, close, prev, , amount] of file.rows) {
       let series = byRef.get(ref)
       if (!series) {
         const blank = () => new Float64Array(size).fill(Number.NaN)
-        series = { ref, name, open: blank(), high: blank(), close: blank(), prev: blank(), amount: blank() }
+        series = {
+          ref,
+          name,
+          open: blank(),
+          high: blank(),
+          low: blank(),
+          close: blank(),
+          prev: blank(),
+          amount: blank(),
+        }
         byRef.set(ref, series)
       }
       // 同一天的简称以最晚那天为准（改名、戴帽）：文件按日期从早到晚读进来，后写的盖前面的。
       series.name = name
       series.open[at] = open
       series.high[at] = high
+      series.low[at] = low
       series.close[at] = close
       series.prev[at] = prev
       series.amount[at] = amount
@@ -387,13 +400,21 @@ const STATE = { none: 0, up: 1, broken: 2, down: 3 } as const
  * 每只票每一天收在哪（0 都不是或判不了、1 涨停、2 炸板、3 跌停），一次算好：情绪走势一次要几百天，逐天重判太慢。
  * noLimitDays 是上市头几天不设涨跌幅的天数。
  */
-export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (series: Series) => number): Uint8Array[] {
+/**
+ * 这只票到哪一天（下标，不含）为止不设涨跌幅：存档的头一天之后才出现的票是新上市的，头 noLimitDays 个交易日不设；
+ * 存档头一天就在的当成老股（0）。涨停推算与情绪曲线（#2703）共用这一个判法。
+ */
+export function noLimitUntil(matrix: Matrix, series: Series, noLimitDays: (series: Series) => number): number {
   const firstStored = matrix.stored.indexOf(true)
+  const first = series.close.findIndex((value) => valid(value))
+  return first > firstStored ? first + noLimitDays(series) : 0
+}
+
+export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (series: Series) => number): Uint8Array[] {
   return matrix.series.map((series) => {
     const states = new Uint8Array(matrix.calendar.length)
     const first = series.close.findIndex((value) => valid(value))
-    // 存档的头一天之后才出现的票是新上市的：头几个交易日不设涨跌幅。存档头一天就在的当成老股。
-    const skipUntil = first > firstStored ? first + noLimitDays(series) : 0
+    const skipUntil = noLimitUntil(matrix, series, noLimitDays)
     for (let at = Math.max(0, first); at < states.length; at++) {
       const close = series.close[at]
       const prev = series.prev[at]
@@ -411,14 +432,16 @@ export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (se
 
 const ratio = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : null)
 
+/** 到 at 这一天为止连续收涨停的天数；中间缺一天存档就断。 */
+function streakAt(row: Uint8Array, at: number): number {
+  let streak = 0
+  for (let i = at; i >= 0 && row[i] === STATE.up; i--) streak++
+  return streak
+}
+
 /** 一个交易日的涨停统计（cn.sentimentHistory 里涨停那几列）；这一天没存档是 null。states 是 limitStates 的结果。 */
 export function limitStatsAt(matrix: Matrix, states: readonly Uint8Array[], end: number): LimitStats | null {
   if (!matrix.stored[end]) return null
-  const streakAt = (row: Uint8Array, at: number) => {
-    let streak = 0
-    for (let i = at; i >= 0 && row[i] === STATE.up; i--) streak++
-    return streak
-  }
   let limitUp = 0
   let limitDown = 0
   let broken = 0
@@ -462,6 +485,47 @@ export function limitStatsAt(matrix: Matrix, states: readonly Uint8Array[], end:
   }
 }
 
+/**
+ * 情绪曲线的一天（#2703）：end 那天的全市场日线加昨日连板数喂市场包的 cnEmotionDay（口径与阈值写在那里）。PIT：只读 end 那天与之前的格子——
+ * 昨日连板由 end − 1 往回数（states 是按每一天自己的日线判的，不看后面的日子）；前一天没有存档时昨日连板不知道（null），不当 0。
+ * end 那天没存档是 null。
+ */
+export function emotionAt(
+  matrix: Matrix,
+  states: readonly Uint8Array[],
+  end: number,
+  noLimitDays: (series: Series) => number,
+): CnEmotionDay | null {
+  if (!matrix.stored[end]) return null
+  const knownYesterday = end > 0 && matrix.stored[end - 1]
+  const cell = (values: Float64Array) => (valid(values[end]) ? values[end] : null)
+  const bars = matrix.series.map((series, index): CnEmotionBar => {
+    const board = boardOfRef(series.ref)
+    return {
+      symbol: series.ref,
+      name: series.name,
+      board: board === 'main' || board === 'chinext' || board === 'star' || board === 'bse' ? board : null,
+      st: /^\*?ST/.test(series.name),
+      newListing: end < noLimitUntil(matrix, series, noLimitDays),
+      prevClose: cell(series.prev),
+      high: cell(series.high),
+      low: cell(series.low),
+      close: cell(series.close),
+      prevStreak: knownYesterday ? streakAt(states[index]!, end - 1) : null,
+    }
+  })
+  return cnEmotionDay(bars, { date: matrix.calendar[end]! })
+}
+
+/** 情绪曲线明细表 cn.emotionStocks（#2703）：end 那天计入的票，一只一行。 */
+export function emotionStocksTable(day: CnEmotionDay, matrix: Matrix, end: number, now: number): DatasetTable {
+  const date = matrix.calendar[end]!
+  return tableOf(
+    { matrix, end, now, dataset: CN_EMOTION_STOCKS.id },
+    day.members.map((member): DatasetRow => ({ ...member, date })),
+  )
+}
+
 const ORIGIN = {
   provider: 'tdx',
   official: false,
@@ -469,7 +533,7 @@ const ORIGIN = {
 }
 
 export const dayBarsSpecs = (): DatasetSpec[] =>
-  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH].map((definition) =>
+  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH, CN_EMOTION_STOCKS].map((definition) =>
     describeDataset(definition, { refresh: { kind: 'once' }, origin: ORIGIN }),
   )
 
