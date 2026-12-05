@@ -51,6 +51,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   LimitTimeline: ['table'],
   // RPS 强度的整格（#2674）：只认 cn.rps 的列（redHistory、listed365），同样不进「换个画法」的候选。
   RpsBoard: ['table'],
+  // 恐贪指数的整格（#2679）：只认 cn.sentimentHistory 的列，同样不进「换个画法」的候选。
+  FearGreedBoard: ['series'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

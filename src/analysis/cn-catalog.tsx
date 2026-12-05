@@ -19,6 +19,7 @@ import { BADGE_TONES, tableData, type TableRow } from './table-rows'
 import type { HoverInfo } from './adapters/HoverLayer'
 import { TableLoading } from './views/TableLoading'
 import { PulseView } from './adapters/PulseView'
+import { FearGreedBoardView } from './adapters/FearGreedBoardView'
 import { RpsBoardView } from './adapters/RpsBoardView'
 import { rpsParams } from './rps-model'
 import { SentimentView } from './adapters/SentimentView'
@@ -177,6 +178,20 @@ const RpsBoardApi = {
       scope: RPS_PARAM,
       listed: RPS_PARAM,
       view: RPS_PARAM,
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/**
+ * 恐贪指数的整格（#2679）：读数、对照、逐日走势与成分拆解都在件里现算（市场包 cn-fear-greed.ts），定义只给情绪走势的表与交易日。
+ * 点走势上的一天经 link 改交易日。只给内置工具用，不写进 Agent 的说明（agent-guide.ts 的 BUILT_IN_ONLY）。
+ */
+const FearGreedBoardApi = {
+  name: 'FearGreedBoard',
+  schema: z
+    .object({
+      rows: VALUE.describe('cn.sentimentHistory 的表（days 取 400）'),
+      date: DynamicStringSchema.optional().describe('交易日，绑 /tradeDate；空是最近一个交易日'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -417,6 +432,15 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
             onShow={setter(props, 'setShow')}
             onPosition={setter(props, 'setPosition')}
           />
+        </TableLoading>
+      )
+    }),
+    createComponentImplementation(FearGreedBoardApi, ({ props }) => {
+      const data = useMemo(() => tableData(props.rows), [props.rows])
+      const date = typeof props.date === 'string' && props.date !== '' ? props.date : null
+      return (
+        <TableLoading pending={props.rows === undefined} fetching={env.fetching} onRetry={env.retry}>
+          <FearGreedBoardView data={data} asOf={date} onPick={(day) => env.link('tradeDate', day)} />
         </TableLoading>
       )
     }),

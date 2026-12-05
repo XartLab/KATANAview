@@ -210,6 +210,11 @@ msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} no longer provides the tool {1}"
 
+#. placeholder {0}: series[leadGap]!.date.slice(5)
+#: src/analysis/adapters/FearGreedTrend.tsx
+msgid "{0} 以前没有读数"
+msgstr "No reading before {0}"
+
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
@@ -240,6 +245,11 @@ msgstr "{0} is the id of a built-in source and cannot be used"
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} not connected"
+
+#. placeholder {0}: day.date.slice(5)
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "{0} 没有读数"
+msgstr "No reading on {0}"
 
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
@@ -308,6 +318,11 @@ msgstr ""
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "{0} 项"
 msgstr "{0} items"
+
+#. placeholder {0}: today.included
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权合成"
+msgstr "{0} components, each ranked against its last {FEAR_GREED_WINDOW} trading days, equally weighted"
 
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
@@ -3804,6 +3819,10 @@ msgstr ""
 msgid "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "One row per stock: when a stock has several listing reasons on the same day, the one listed first on the daily board is used (and only its seats, so the same seat is not counted twice). The row of seats is ordered by absolute net and shows at most four, with \"+N\" for the rest (hover to see which; all seats are in \"Dragon-tiger seats\"); net buys use the up colour and net sells the down colour. Upstream does not name the institution behind an institutional seat, northbound means the Shanghai and Shenzhen connect seats, and the rest show the branch's short name (there is no table of trader nicknames). Sealed and streak come from the day's limit-up pool and the theme from the limit-up reasons; a dash means they could not be fetched. \"Joint buying\" means at least two branch seats were net buyers, which is our own definition. Seats are fetched one stock at a time, so the first time a day is opened is slow; afterwards it is stored on this machine. The day's board is available after 18:00 Beijing time. Data comes from Eastmoney's public web endpoints, not an official API."
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "一周前"
+msgstr "A week ago"
+
 #: src/analysis/ashare-tools.ts
 msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
 msgstr "Top 100 stocks by one-hour heat, with streak tag, concepts and change; click a row to link"
@@ -3829,6 +3848,10 @@ msgstr "A board has one lead band: lead tiles must share the same row and height
 #: src/analysis/ashare-tools.ts
 msgid "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
 msgstr "Today's market in one row of large figures: three main indices, advancers and decliners, limit-up, broken and limit-down counts, seal rate, longest streak, turnover, sentiment"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "一月前"
+msgstr "A month ago"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
@@ -3876,6 +3899,10 @@ msgstr "1→2 promotion rate"
 #: src/analysis/history-tools.ts
 msgid "一进二晋级率（%）"
 msgstr "1→2 promotion rate (%)"
+
+#: src/analysis/ashare-tools.ts
+msgid "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
+msgstr "Fear & greed reading from seven sentiment components ranked against their past year, with bands, past comparisons, daily trend and component breakdown"
 
 #: src/connections/dataset-names.ts
 msgid "三板以上晋级率"
@@ -4021,6 +4048,11 @@ msgstr "Up share"
 msgid "上涨家数"
 msgstr "Advancers"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "上涨家数占全市场的比例"
+msgstr "Share of stocks that rose"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "上涨比例"
 msgstr "Rising share"
@@ -4372,6 +4404,10 @@ msgstr "Tokyo"
 msgid "两市成交额"
 msgstr "Total turnover"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "两市成交额 ÷ 近 20 个交易日均额"
+msgstr "Market turnover ÷ its 20-day average"
+
 #: src/analysis/ashare-tools.ts
 msgid "两市累计成交额：今天对昨天"
 msgstr "Cumulative turnover of both markets: today vs yesterday"
@@ -4410,6 +4446,7 @@ msgstr "China"
 msgid "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 msgstr "Main indices of China, Asia, the Americas and EMEA, with change and quote time"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "中性"
 msgstr "Neutral"
@@ -4729,6 +4766,14 @@ msgstr "Popularity board, fast-risers board and limit-up themes side by side"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.notifyOnly"
 msgstr "Notify only"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "今 {delta}"
+msgstr "Now {delta}"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "今 +{delta}"
+msgstr "Now +{delta}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -5927,6 +5972,10 @@ msgstr "Faulted"
 msgid "出错：{0}"
 msgstr "Error: {0}"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "分位 50 是近一年的中位；贡献 = (分位 − 50) ÷ 进合成的项数，各项相加再加 50 就是读数。没数或样本不足的成分不进合成，不当 0 也不当中性。"
+msgstr "Percentile 50 is the median of the past year; contribution = (percentile − 50) ÷ components used, and the contributions plus 50 make the reading. Components with no data or too short a history are left out, not counted as 0 or neutral."
+
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "Distribution"
@@ -6621,6 +6670,10 @@ msgstr "Reason"
 msgid "service.binance.unknownCause"
 msgstr "unknown reason"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "原始值"
+msgstr "Raw value"
+
 #: src/shell/SavedViewOption.tsx
 msgid "去连接"
 msgstr "Connect"
@@ -7096,6 +7149,10 @@ msgstr "Bottom right"
 #: src/shell/quick-search-model.ts
 msgid "右边"
 msgstr "Right"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "各项都在中位附近"
+msgstr "All components near their median"
 
 #: src/analysis/ashare-tools.ts
 msgid "合力"
@@ -7737,6 +7794,10 @@ msgstr ""
 msgid "在联动组里换到 {value}"
 msgstr "Switch linked group to {value}"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "在近一年的分位"
+msgstr "Percentile in past year"
+
 #: src/shell/AccountSummary.tsx
 msgid "在途委托"
 msgstr "Open orders"
@@ -8271,6 +8332,10 @@ msgstr "The key is saved. The account channel is currently on another demo conne
 msgid "service.vault.fileUnreadable"
 msgstr "The key file cannot be read"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "对照"
+msgstr "Comparison"
+
 #: src/shell/AgentsPane.tsx
 #: src/shell/ChatAgents.tsx
 msgid "对话面板的 Agent"
@@ -8396,6 +8461,7 @@ msgstr "Seal time distribution"
 msgid "封板时点分布：半小时一档，柱高是这一档首次封板的家数"
 msgstr "Seal time distribution: half-hour slots, bar height is the number of stocks first sealed in that slot"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
@@ -9576,6 +9642,10 @@ msgstr "Focused panel"
 msgid "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
 msgstr "Every seat on the day's board: how many stocks it touched, its buys, sells and net; filter to branches, institutions or northbound"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "当天最高连板数"
+msgstr "Highest consecutive limit-up streak that day"
+
 #: src/analysis/history-tools.ts
 msgid "当天封板率"
 msgstr "Seal rate that day"
@@ -9587,6 +9657,10 @@ msgstr "Stocks whose close today is a 100-trading-day high, computed from the lo
 #: src/analysis/pine/session-stats.ts
 msgid "当天收阳"
 msgstr "Day closes up"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "当天没有数"
+msgstr "No data that day"
 
 #: src/analysis/history-tools.ts
 msgid "当天涨停"
@@ -9696,6 +9770,10 @@ msgstr "Market cap"
 msgid "总权益（美元）"
 msgstr "Total equity (USD)"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "恐慌"
+msgstr "Fear"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-fear-greed.title"
@@ -9704,6 +9782,18 @@ msgstr "Fear & greed"
 #: src/analysis/ashare-tools.ts
 msgid "恐贪指数"
 msgstr "Fear and greed index"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "恐贪读数"
+msgstr "Fear & greed reading"
+
+#: src/analysis/board.ts
+msgid "恐贪读数与走势、涨跌结构与情绪走势"
+msgstr ""
+
+#: src/analysis/adapters/FearGreedTrend.tsx
+msgid "恐贪读数逐日走势，{count} 个交易日；方向键移动，回车翻到那一天"
+msgstr "Daily fear & greed reading, {count} trading days; arrow keys move, Enter jumps to that day"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9748,10 +9838,6 @@ msgstr "Tooltips and descriptions follow the interface language. When off, this 
 msgid "情绪"
 msgstr "Sentiment"
 
-#: src/analysis/board.ts
-msgid "情绪、涨跌结构与情绪走势"
-msgstr ""
-
 #: src/connections/alice-sim.ts
 msgid "情绪与接力"
 msgstr ""
@@ -9759,10 +9845,6 @@ msgstr ""
 #: src/connections/dataset-names.ts
 msgid "情绪分"
 msgstr ""
-
-#: src/analysis/ashare-tools.ts
-msgid "情绪总分当恐贪读数（0 恐慌、100 贪婪），带档位与指数、赚钱、资金、投机、抗跌、主线六个维度"
-msgstr "The sentiment score read as fear and greed (0 fear, 100 greed), with its level and six dimensions: index, profit, money, speculation, resilience, mainline"
 
 #: src/analysis/board.ts
 msgid "情绪恐贪"
@@ -9795,6 +9877,10 @@ msgstr "Sentiment history: one bar per trading day; days without an archive have
 #: src/analysis/board.ts
 msgid "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
 msgstr "Sentiment trend on top; today's sentiment, advance-decline structure and yesterday's limit-ups today below"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "情绪走势的存档里还没有这一天及以前的数据，算不了恐贪读数。"
+msgstr "The sentiment archive has no data up to this day, so there is no fear & greed reading."
 
 #: src/shell/workspace-tour.ts
 msgid "想再看一遍：菜单 › 帮助 › 工作区教程。"
@@ -9850,6 +9936,14 @@ msgstr "Top by turnover value"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.title"
 msgstr "Top by turnover value"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "成分"
+msgstr "Component"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "成分拆解"
+msgstr "Component breakdown"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -10149,6 +10243,11 @@ msgctxt "permission"
 msgid "拒绝"
 msgstr "Deny"
 
+#. placeholder {0}: toFear.join('、')
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "拖向恐慌：{0}"
+msgstr "Pulling toward fear: {0}"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noMarkPrice"
@@ -10185,6 +10284,10 @@ msgstr "Position mode"
 #: src/analysis/premarket-tools.ts
 msgid "持卖"
 msgstr "Short"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "持平"
+msgstr "Unchanged"
 
 #: src/shell/AgentRow.tsx
 msgid "指定"
@@ -10380,6 +10483,11 @@ msgstr ""
 #: src/connections/alice-sim.ts
 msgid "接着查。"
 msgstr "Continuing the check."
+
+#. placeholder {0}: toGreed.join('、')
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "推向贪婪：{0}"
+msgstr "Pushing toward greed: {0}"
 
 #: src/connections/agent-permissions.ts
 msgid "提交订单"
@@ -10629,6 +10737,10 @@ msgstr "Return distribution: where the latest bar sits"
 #: src/connections/alice-sim.ts
 msgid "收盘价"
 msgstr "Close"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "收盘创 100 日新高的家数（数据里没有新低）"
+msgstr "Stocks closing at a 100-day high (the data has no new lows)"
 
 #: src/analysis/tools.ts
 msgid "收盘后写下明天要验证的条件，第二天收盘后对着真实数据逐条判对错；开盘后才接受的不计战绩"
@@ -11259,6 +11371,14 @@ msgstr "Yesterday"
 msgid "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 msgstr ""
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "昨天涨停的票今天的平均涨幅"
+msgstr "Average change today of yesterday's limit-up stocks"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "昨日"
+msgstr "Yesterday"
+
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
@@ -11290,6 +11410,10 @@ msgstr ""
 #: src/analysis/history-tools.ts
 msgid "昨日涨停翻红率（%）"
 msgstr "Previous limit-ups up share (%)"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "昨日涨停表现"
+msgstr "Yesterday's limit-ups today"
 
 #: src/connections/alice-sim.ts
 msgid "昨日盘面"
@@ -11911,6 +12035,14 @@ msgstr "source is one of {list}"
 msgid "来自"
 msgstr ""
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "极度恐慌"
+msgstr "Extreme fear"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "极度贪婪"
+msgstr "Extreme greed"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "板"
@@ -12018,10 +12150,20 @@ msgstr "The tag group is {list}"
 msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
 
+#. placeholder {0}: day.sample
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "校准样本不足（{0} 日）"
+msgstr "Short calibration history ({0} days)"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthChecksum"
 msgstr "checksum mismatch"
+
+#. placeholder {0}: part.sample
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
+msgstr "History too short ({0} days, needs {FEAR_GREED_MIN_SAMPLE})"
 
 #: src/analysis/tools.ts
 msgid "样本天数"
@@ -12972,6 +13114,10 @@ msgstr "No records"
 msgid "没有评级"
 msgstr "No rating"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "没有读数"
+msgstr "No reading"
+
 #: src/analysis/adapters/KpiTile.tsx
 msgid "没有走势数据"
 msgstr "No trend data"
@@ -13385,6 +13531,10 @@ msgstr "Limit-ups and boards"
 msgid "涨停价"
 msgstr ""
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "涨停减跌停"
+msgstr "Limit-ups minus limit-downs"
+
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -13401,10 +13551,18 @@ msgstr "Limit-up review"
 msgid "涨停家数"
 msgstr "Limit-ups"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "涨停家数减跌停家数"
+msgstr "Limit-up count minus limit-down count"
+
 #. placeholder {0}: slot('n')
 #: src/connections/alice-sim.ts
 msgid "涨停家数多于今天的 {0} 家"
 msgstr ""
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "涨停封住的比例，炸板越多越低"
+msgstr "Share of limit-ups that held; lower when more break"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停按封板的分钟排成一条时间线，每个时刻下挂个股小卡：几天几板、题材、成交额，悬停看涨停原因"
@@ -13983,6 +14141,7 @@ msgstr "Whiteboard actions go through the panelAction entry"
 msgid "alerts.rule.percentTooBig"
 msgstr "Percentage must be less than 100"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/agent-trust.ts
@@ -15799,10 +15958,6 @@ msgstr "Reading"
 msgid "读数从哪来"
 msgstr "Where the readings come from"
 
-#: src/analysis/ashare-tools.ts
-msgid "读数是情绪总分：0 最恐慌、100 最贪婪，由六个维度按规则打分合成，口径照 tick-stock-panel 的出厂设置，没有按历史校准，不是我们的结论。要全市场快照，刚连上的头两三分钟总分是空的。逐日的涨停、跌停、炸板走势看「情绪走势」。"
-msgstr "The reading is the sentiment score: 0 is most fearful, 100 most greedy, combined from six rule-scored dimensions using the default settings of tick-stock-panel. It is not calibrated on history and is not our conclusion. It needs the whole-market snapshot, so the score is empty for the first two or three minutes after connecting. For the daily limit-up, limit-down and broken-board trend see Sentiment trend."
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.readout.last.name"
@@ -15857,6 +16012,10 @@ msgstr "Warning"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "警报"
 msgstr "Alert"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "贡献"
+msgstr "Contribution"
 
 #: src/analysis/view-switch.ts
 msgid "贡献条"
@@ -16021,6 +16180,10 @@ msgstr "The account still has records; to delete them together, pass withRecords
 msgid "货币"
 msgstr "Currency"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "贪婪"
+msgstr "Greed"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "贸易"
 msgstr "Trade"
@@ -16078,6 +16241,14 @@ msgstr "Trend"
 #: src/analysis/adapters/KpiTile.tsx
 msgid "走势，{points} 个点"
 msgstr "Trend, {points} points"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "走势不够长"
+msgstr "Trend too short"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "走势里没有这一天"
+msgstr "This day is not in the trend"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -16408,6 +16579,11 @@ msgstr "Runners"
 msgid "运行器命令："
 msgstr "Runner commands: "
 
+#. placeholder {0}: series.length
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "近 {0} 个交易日 · 虚线是校准样本不足的日子 · 点一天翻到那天"
+msgstr "Last {0} trading days · dashed where calibration history is short · click a day to open it"
+
 #. placeholder {0}: mood.length
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "近 {0} 个交易日的 RPS 情绪 · 「+」是及以上"
@@ -16634,6 +16810,10 @@ msgstr "No limit-ups on this day"
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "No auction data for this day"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "这一天没有读数，各成分照实列出"
+msgstr "No reading this day; components listed as they are"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -17173,6 +17353,10 @@ msgstr "The operation did not complete and the order state is unknown. Check bef
 msgid "service.trading.writeFailed"
 msgstr "The operation did not complete. Please retry"
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"
+msgstr "Every day in this range has fewer than {FEAR_GREED_MIN_PARTS} usable components, so there is no trend."
+
 #: src/analysis/premarket-tools.ts
 msgid "这段时间没有公告"
 msgstr "No announcements in this period"
@@ -17202,6 +17386,16 @@ msgstr "This trade"
 #: src/shell/Gate.tsx
 msgid "进入工作台"
 msgstr "Enter workspace"
+
+#. placeholder {0}: today.included
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个）"
+msgstr "Only {0} usable components (needs {FEAR_GREED_MIN_PARTS})"
+
+#. placeholder {0}: today.included
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个），这一天不出读数。"
+msgstr "Only {0} usable components (needs {FEAR_GREED_MIN_PARTS}), so no reading this day."
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -17380,6 +17574,10 @@ msgstr "Board ladder"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "Limit-up ladder, hot themes, limit-up pool and resealed stocks, and a limit-up time stream with reasons"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "连板高度"
+msgstr "Streak height"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "连续在池"
@@ -17568,6 +17766,10 @@ msgstr "Isolated"
 msgid "逐日红线数（31 天，从早到晚，- 是缺数）"
 msgstr ""
 
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "逐日走势"
+msgstr "Daily trend"
+
 #. placeholder {0}: tested.latencyMs
 #: src/shell/NetworkSettingsPage.tsx
 msgid "通了，延迟 {0} 毫秒"
@@ -17746,6 +17948,10 @@ msgstr "Quant"
 #: src/analysis/ashare-tools.ts
 msgid "量比"
 msgstr "Volume ratio"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "量能"
+msgstr "Volume"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
