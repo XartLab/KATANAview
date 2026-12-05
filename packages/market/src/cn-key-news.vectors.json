@@ -1,6 +1,9 @@
 {
-  "note": "手算的金样例（#2712）。快讯 a、公告 b 两路；自选 605990.XSHG，持仓 000001.XSHE。每条的期望理由见 cn-key-news.test.ts 的注释。",
-  "mine": { "watchlist": ["605990.XSHG"], "holdings": ["000001.XSHE"] },
+  "note": "手算的金样例（#2712）。快讯 a、公告 b 两路；自选 605990.XSHG，持仓 000001.XSHE。每条的期望理由见 cn-key-news.test.ts 的注释。 n15/n16 标题相同但是两家公司（品种不重合），不合。",
+  "mine": {
+    "watchlist": ["605990.XSHG"],
+    "holdings": ["000001.XSHE"]
+  },
   "items": [
     {
       "id": "n1",
@@ -83,7 +86,15 @@
       "symbols": ["000001.XSHE"],
       "source": "b"
     },
-    { "id": "n10", "time": 100, "title": "重要消息", "summary": "", "flagged": true, "symbols": [], "source": "a" },
+    {
+      "id": "n10",
+      "time": 100,
+      "title": "重要消息",
+      "summary": "",
+      "flagged": true,
+      "symbols": [],
+      "source": "a"
+    },
     {
       "id": "n11",
       "time": 50,
@@ -119,12 +130,51 @@
       "flagged": true,
       "symbols": ["605990.XSHG"],
       "source": "b"
+    },
+    {
+      "id": "n15",
+      "time": 15,
+      "title": "关于召开股东大会的通知",
+      "summary": "甲公司",
+      "flagged": false,
+      "symbols": ["600000.XSHG"],
+      "source": "b"
+    },
+    {
+      "id": "n16",
+      "time": 10,
+      "title": "关于召开股东大会的通知",
+      "summary": "乙公司",
+      "flagged": false,
+      "symbols": ["600001.XSHG"],
+      "source": "b"
     }
   ],
   "events": [
-    { "id": "n1", "count": 2, "sources": ["a", "b"], "reasons": [], "keywords": [], "firstTime": 900 },
-    { "id": "n3", "count": 1, "sources": ["a"], "reasons": [], "keywords": [], "firstTime": 800 },
-    { "id": "n4", "count": 1, "sources": ["a"], "reasons": [], "keywords": [], "firstTime": 700 },
+    {
+      "id": "n1",
+      "count": 2,
+      "sources": ["a", "b"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 900
+    },
+    {
+      "id": "n3",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 800
+    },
+    {
+      "id": "n4",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 700
+    },
     {
       "id": "n5",
       "count": 2,
@@ -133,14 +183,79 @@
       "keywords": ["证监会"],
       "firstTime": 20
     },
-    { "id": "n6", "count": 1, "sources": ["a"], "reasons": [], "keywords": [], "firstTime": 500 },
-    { "id": "n7", "count": 1, "sources": ["a"], "reasons": ["policy"], "keywords": ["央行"], "firstTime": 400 },
-    { "id": "n8", "count": 1, "sources": ["a"], "reasons": ["watchlist"], "keywords": [], "firstTime": 300 },
-    { "id": "n9", "count": 1, "sources": ["b"], "reasons": ["holding"], "keywords": [], "firstTime": 200 },
-    { "id": "n10", "count": 1, "sources": ["a"], "reasons": ["flagged"], "keywords": [], "firstTime": 100 },
-    { "id": "n11", "count": 1, "sources": ["a"], "reasons": ["policy"], "keywords": ["国务院"], "firstTime": 50 },
-    { "id": "n12", "count": 1, "sources": ["a"], "reasons": ["policy"], "keywords": ["财政部"], "firstTime": 40 }
+    {
+      "id": "n6",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 500
+    },
+    {
+      "id": "n7",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": ["policy"],
+      "keywords": ["央行"],
+      "firstTime": 400
+    },
+    {
+      "id": "n8",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": ["watchlist"],
+      "keywords": [],
+      "firstTime": 300
+    },
+    {
+      "id": "n9",
+      "count": 1,
+      "sources": ["b"],
+      "reasons": ["holding"],
+      "keywords": [],
+      "firstTime": 200
+    },
+    {
+      "id": "n10",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": ["flagged"],
+      "keywords": [],
+      "firstTime": 100
+    },
+    {
+      "id": "n11",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": ["policy"],
+      "keywords": ["国务院"],
+      "firstTime": 50
+    },
+    {
+      "id": "n12",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": ["policy"],
+      "keywords": ["财政部"],
+      "firstTime": 40
+    },
+    {
+      "id": "n15",
+      "count": 1,
+      "sources": ["b"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 15
+    },
+    {
+      "id": "n16",
+      "count": 1,
+      "sources": ["b"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 10
+    }
   ],
   "top": ["n5", "n7", "n8", "n9", "n10", "n11"],
-  "more": ["n1", "n3", "n4", "n6", "n12"]
+  "more": ["n1", "n3", "n4", "n6", "n12", "n15", "n16"]
 }

@@ -149,12 +149,16 @@ export function sameEvent(a: string, b: string): boolean {
   return titleSimilarity(a, b) >= SAME_EVENT_SIMILARITY && nested(titleNumbers(a), titleNumbers(b))
 }
 
+/** 两边都写了涉及的品种、又一只都不重合：说的是不同公司的事（公告标题是套话，「关于召开股东大会的通知」各家都一样），不合。 */
+const sameSubject = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === 0 || b.length === 0 || a.some((symbol) => b.includes(symbol))
+
 /** 新的在前；同一时刻按编号，保证同一批数每次排得一样。 */
 const newestFirst = (a: NewsItem, b: NewsItem): number => b.time - a.time || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
 /**
  * 归并：从新到旧逐条看，跟已有的某件事的标题（那件事最新一条的标题）是同一事件就合进去，否则开一件新的。
- * 只比每件事的代表标题、不比合进去的每一条：免得「A 像 B、B 像 C」一路串起来把不相干的合到一起。同一编号的重复条目只算一次。
+ * 两边涉及的品种都写了却不重合的不合（sameSubject）。只比每件事的代表标题、不比合进去的每一条：免得「A 像 B、B 像 C」一路串起来把不相干的合到一起。同一编号的重复条目只算一次。
  */
 export function mergeNews(items: readonly NewsItem[]): NewsEvent[] {
   const events: NewsEvent[] = []
@@ -163,7 +167,9 @@ export function mergeNews(items: readonly NewsItem[]): NewsEvent[] {
     const uid = `${item.source}\u0000${item.id}`
     if (seen.has(uid)) continue
     seen.add(uid)
-    const event = events.find((candidate) => sameEvent(candidate.title, item.title))
+    const event = events.find(
+      (candidate) => sameSubject(candidate.symbols, item.symbols) && sameEvent(candidate.title, item.title),
+    )
     if (event) {
       event.count += 1
       event.ids.push(item.id)

@@ -3,6 +3,7 @@
 // n1/n2 同一事件（相似度 0.76、数字 {11,15.5} 含于 {11,131.9,15.5}），合成一条两家来源；n3/n4 字面很像（0.82）但跌破的价位不同，不合；
 // n5 与后面编号相同的 n5 只算一次，与 n14 归一后完全相同（去空白与「！」），合成一条，n14 带来标红与自选品种；
 // n6 是欧洲央行，不算政策；n7 央行、n11 国务院、n12 财政部是政策；n8 涉及自选、n9 涉及持仓、n10 来源标红。
+// n15/n16 标题一字不差，但涉及的品种不重合（两家公司的同名公告），不合。
 // 重点按时间倒序取前 6（n5 n7 n8 n9 n10 n11），n12 是第 7 条重点，跟普通的一起进「更多」。
 import { describe, expect, it } from 'vite-plus/test'
 import {
@@ -60,7 +61,7 @@ describe('重点资讯：归并、分层、Top6', () => {
   it('筛选：来源、只看重点、只看自选相关、关键字（标题、正文、代码、名字）', () => {
     const ids = (filter: Parameters<typeof filterNews>[1], nameOf?: (symbol: string) => string | undefined) =>
       filterNews(events, filter, nameOf).map((event) => event.id)
-    expect(ids({ sources: ['b'] })).toEqual(['n1', 'n5', 'n9'])
+    expect(ids({ sources: ['b'] })).toEqual(['n1', 'n5', 'n9', 'n15', 'n16'])
     expect(ids({ sources: [] })).toHaveLength(events.length)
     expect(ids({ keyOnly: true })).toEqual(['n5', 'n7', 'n8', 'n9', 'n10', 'n11', 'n12'])
     expect(ids({ mineOnly: true })).toEqual(['n5', 'n8', 'n9'])
