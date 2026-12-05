@@ -22,6 +22,7 @@ export const CELL_ITEMS = [
   'seats',
   'spark',
   'symbol',
+  'dayStrip',
 ] as const
 export type CellItem = (typeof CELL_ITEMS)[number]
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const

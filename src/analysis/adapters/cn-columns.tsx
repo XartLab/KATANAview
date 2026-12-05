@@ -42,7 +42,7 @@ export const seatChipText = (chip: SeatChip, map?: Readonly<Record<string, strin
 const isLimitStatus = (value: string): value is LimitStatusKey =>
   (LIMIT_STATUS_ORDER as readonly string[]).includes(value)
 
-/** A 股三种列的 DataGrid 列；不是这三种返回 null（由 DataTable 照原样画）。linked 是联动按钮的包装（点这一格写联动通道）。 */
+/** A 股的几种列（连板、涨停状态、板块标、席位、逐日小格）的 DataGrid 列；不是这几种返回 null（由 DataTable 照原样画）。linked 是联动按钮的包装（点这一格写联动通道）。 */
 export function cnItemColumn<R extends Item>(
   column: TableColumn,
   labels: CnLabels,
@@ -152,5 +152,40 @@ export function cnItemColumn<R extends Item>(
       },
     }
   }
+  if (column.item === 'dayStrip') {
+    // 逐日的一排小格（#2674，RPS 强度的池回溯；复盘吧 Z96「池回溯 30 个交易日」）：值是一串字，一天一个，从早到晚——
+    // 1 实格（在池，涨色，跟涨跌配色走）、0 淡格（不在）、- 虚线框（那天判不了：存档缺、没行情），不画成「不在」。
+    // 三种的名字由列的 map 给（{ "1": "在池", "0": "不在池", "-": "缺数" }），读屏念每种几天；复制与导出写那串字本身。
+    const marks = (item: R) =>
+      Array.from(plainText(read(item))).filter((mark) => mark === '1' || mark === '0' || mark === '-')
+    return {
+      id: column.key,
+      type: 'custom',
+      text: (item) => marks(item).join(''),
+      sort: (item) => marks(item).filter((mark) => mark === '1').length,
+      cell: (item) => {
+        const all = marks(item)
+        if (all.length === 0) return '—'
+        const count = (mark: string) => all.filter((value) => value === mark).length
+        const said = (['1', '0', '-'] as const)
+          .filter((mark) => count(mark) > 0)
+          .map((mark) => `${column.map?.[mark] ?? mark} ${count(mark)}`)
+          .join(' · ')
+        return (
+          <span className="kc-an-daystrip" role="img" aria-label={said} title={said}>
+            {all.map((mark, at) => (
+              <span
+                key={at}
+                className={`kc-an-daystrip-day ${mark === '1' ? 'is-in' : mark === '0' ? 'is-out' : 'is-missing'}`}
+              />
+            ))}
+          </span>
+        )
+      },
+    }
+  }
   return null
 }
+
+/** dayStrip 列每天占多宽（像素）：格 4 加间隔 1，对得上 analysis.css 的 .kc-an-daystrip。30 天 150px，窄格里由列优先级收。 */
+export const DAY_STRIP_STEP = 5

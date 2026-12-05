@@ -2,7 +2,7 @@
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
 import { cnLabelsFor } from './cn-labels'
-import { cnItemColumn, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
+import { cnItemColumn, DAY_STRIP_STEP, seatChipText, seatMoreText, SEATS_SHOWN } from './cn-columns'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
 import { parseSpark } from '@katanaview/market/cn-pools-derived'
 import type { CnLabels } from '@katana-ui/react/cn'
@@ -303,6 +303,12 @@ export function columnWidths(
       return Math.ceil(Math.max(head, cells + 14) + pad)
     // 行里的迷你线：固定 72px（kc-an-spark 的宽），不按复制用的那串数量。
     if (column.item === 'spark') return Math.ceil(Math.max(head, 72) + pad)
+    // 逐日小格（#2674）：按天数乘每格的宽，不按复制用的那串字量，也不受文字列的上限管。
+    if (column.item === 'dayStrip') {
+      let days = 0
+      for (const item of items) days = Math.max(days, text ? text(item).length : 0)
+      return Math.ceil(Math.max(head, days * DAY_STRIP_STEP) + pad)
+    }
     // 品种圆标加名称：名称的宽加圆标 18px 与 6px 间隔，受文字列的上限管。
     if (column.item === 'symbol') return Math.min(TEXT_CAP, Math.ceil(Math.max(head, cells + 24) + pad))
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
