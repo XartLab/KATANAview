@@ -48,6 +48,8 @@ const STOCK_LIST: readonly SimStock[] = Array.from({ length: STOCKS }, (_, k) =>
 function shapeOf(stock: number, n: number, prevUp: boolean): Shape {
   const h = hash(stock, n)
   if (stock === 1) return 'halted'
+  // 最坏形状的那只（*ST 超长简称）隔天天地一次，点开大面就看得到它（break-ui：超长中文简称带 *ST）。
+  if (stock === 0 && n % 2 === 0) return 'skyToGround'
   if (prevUp) return h < 500 ? 'limitUp' : h < 750 ? 'skyToGround' : 'calm'
   if (h < 60) return 'limitUp'
   if (h < 100) return 'skyToGround'
