@@ -110,7 +110,7 @@ export function SessionRecapView({
         {summary ?? t`这一天还没有分时，四段等开盘后再看。`}
       </p>
       <div className="kc-recap-strip">
-        {/* 带上画的是哪个指数（#2704 评审）：主指数的简称，左上角一个小标签。 */}
+        {/* 带上画的是哪个指数（#2704 评审）：主指数的简称，带上方一行小字。 */}
         <span className="kc-recap-strip-label">{indexName(main.symbol)}</span>
         <svg
           viewBox={`0 0 ${W} ${H}`}

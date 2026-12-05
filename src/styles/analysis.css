@@ -1412,16 +1412,12 @@
   font: var(--text-title) var(--font-sans);
   text-wrap: pretty;
 }
-.kc-recap-strip {
-  position: relative;
-}
+/* 带上画的是哪个指数：带上方一行小字（盖在带上会压住开盘那一段的线，2026-12-06 截图看到）。 */
 .kc-recap-strip-label {
-  position: absolute;
-  top: 2px;
-  left: 4px;
+  display: block;
+  margin-bottom: 2px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  pointer-events: none;
 }
 .kc-recap-strip svg {
   display: block;
