@@ -1275,6 +1275,15 @@ msgstr "{source} 不提供{capability}"
 msgid "execution.venue.sourceNoVenue"
 msgstr "{source} 账户还没有接场所"
 
+#. placeholder {0}: reading ?? status
+#: src/ui/FreshnessBadge.tsx
+msgid "{status}：{0}，点一下重新取数"
+msgstr "{status}：{0}，点一下重新取数"
+
+#: src/ui/FreshnessBadge.tsx
+msgid "{status}：{reading}"
+msgstr "{status}：{reading}"
+
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
 msgstr "{target} 不是交易日"
@@ -5289,6 +5298,10 @@ msgstr "做过的脚本、图表模板与工作区：打开、改名、删除；
 msgid "停在 {time} · {reason}"
 msgstr "停在 {time} · {reason}"
 
+#: src/connections/freshness.ts
+msgid "停更"
+msgstr "停更"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
@@ -5882,6 +5895,10 @@ msgstr "最近使用 {0}"
 msgid "最近处理的"
 msgstr "最近处理的"
 
+#: src/analysis/RawDataView.tsx
+msgid "最近成功"
+msgstr "最近成功"
+
 #: src/analysis/tools.ts
 msgid "最近收盘"
 msgstr "最近收盘"
@@ -5890,6 +5907,10 @@ msgstr "最近收盘"
 msgctxt "headline"
 msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
+
+#: src/analysis/RawDataView.tsx
+msgid "最近错误"
+msgstr "最近错误"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -6326,6 +6347,10 @@ msgstr "到期"
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.expiryPast"
 msgstr "到期时间要在现在之后"
+
+#: src/analysis/RawDataView.tsx
+msgid "刷新周期"
+msgstr "刷新周期"
 
 #: src/analysis/katana-catalog.tsx
 msgid "刻度线"
@@ -6815,6 +6840,10 @@ msgstr "取数失败，下次再判：{reason}"
 msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
+#: src/analysis/RawDataView.tsx
+msgid "取数状况"
+msgstr "取数状况"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/shell/AlertDialog.tsx
 #: src/shell/BuiltinCredentials.tsx
@@ -6947,6 +6976,10 @@ msgstr "只列最新的 200 条，约 30 秒重取一次。上游只有最近一
 #: src/analysis/ashare-tools.ts
 msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
+
+#: src/analysis/RawDataView.tsx
+msgid "只取一次"
+msgstr "只取一次"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
@@ -8265,6 +8298,7 @@ msgstr "定时任务出错：{detail}"
 msgid "execution.engine.stateBlocked"
 msgstr "实例{state}，只放行减仓单，这张单会加仓"
 
+#: src/connections/freshness.ts
 #: src/shell/CapabilityTable.tsx
 msgid "实时"
 msgstr "实时"
@@ -9422,6 +9456,7 @@ msgstr "序号断档"
 msgid "应用"
 msgstr "应用"
 
+#: src/connections/freshness.ts
 #: src/shell/Gate.tsx
 msgid "延迟"
 msgstr "延迟"
@@ -10730,6 +10765,10 @@ msgstr "收盘后写下明天要验证的条件，第二天收盘后对着真实
 msgid "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
 msgstr "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
 
+#: src/connections/freshness.ts
+msgid "收盘数据"
+msgstr "收盘数据"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.tightenApplied"
@@ -10890,6 +10929,7 @@ msgstr "政府"
 msgid "数值"
 msgstr "数值"
 
+#: src/analysis/RawDataView.tsx
 #: src/connections/connection.ts
 #: src/shell/CapabilityTable.tsx
 msgid "数据"
@@ -11201,6 +11241,10 @@ msgstr "新闻"
 #: src/shell/SymbolSearch.tsx
 msgid "新面板"
 msgstr "新面板"
+
+#: src/analysis/RawDataView.tsx
+msgid "新鲜度"
+msgstr "新鲜度"
 
 #: src/analysis/ashare-tools.ts
 #: src/ledger/csv.ts
@@ -12678,6 +12722,11 @@ msgstr "此刻没有炸板"
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "此链接指向的工作区不在本机存档中。"
 
+#. placeholder {0}: Math.round(query.periodMs / 1000)
+#: src/analysis/RawDataView.tsx
+msgid "每 {0} 秒"
+msgstr "每 {0} 秒"
+
 #. placeholder {0}: item.poll
 #: src/shell/ImportPreview.tsx
 msgid "每 {0} 秒轮询"
@@ -13893,6 +13942,10 @@ msgstr "点一下就连"
 msgid "点一下水面，喂鱼"
 msgstr "点一下水面，喂鱼"
 
+#: src/ui/FreshnessBadge.tsx
+msgid "点一下重新取数"
+msgstr "点一下重新取数"
+
 #: src/analysis/ashare-tools.ts
 msgid "点位"
 msgstr "点位"
@@ -14622,6 +14675,10 @@ msgstr "等于现价"
 #: src/connections/engine.ts
 msgid "等引擎"
 msgstr "等引擎"
+
+#: src/connections/freshness.ts
+msgid "等待数据"
+msgstr "等待数据"
 
 #: src/connections/engine.ts
 msgid "策略报了 {errors} 个错误"

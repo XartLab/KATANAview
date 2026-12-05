@@ -1275,6 +1275,15 @@ msgstr "{source} does not provide {capability}"
 msgid "execution.venue.sourceNoVenue"
 msgstr "The {source} account has no venue yet"
 
+#. placeholder {0}: reading ?? status
+#: src/ui/FreshnessBadge.tsx
+msgid "{status}：{0}，点一下重新取数"
+msgstr "{status}: {0}, click to fetch again"
+
+#: src/ui/FreshnessBadge.tsx
+msgid "{status}：{reading}"
+msgstr "{status}: {reading}"
+
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
 msgstr ""
@@ -5289,6 +5298,10 @@ msgstr "Scripts, chart templates and workspaces you have made: open, rename or d
 msgid "停在 {time} · {reason}"
 msgstr "Stopped at {time} · {reason}"
 
+#: src/connections/freshness.ts
+msgid "停更"
+msgstr "Stalled"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
@@ -5882,6 +5895,10 @@ msgstr ""
 msgid "最近处理的"
 msgstr "Recently handled"
 
+#: src/analysis/RawDataView.tsx
+msgid "最近成功"
+msgstr "Last success"
+
 #: src/analysis/tools.ts
 msgid "最近收盘"
 msgstr "Last close"
@@ -5890,6 +5907,10 @@ msgstr "Last close"
 msgctxt "headline"
 msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "Latest bar {ret}, higher than {pctile}% of the last {n} bars"
+
+#: src/analysis/RawDataView.tsx
+msgid "最近错误"
+msgstr "Last error"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
@@ -6326,6 +6347,10 @@ msgstr "Expiry"
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.expiryPast"
 msgstr "Expiration time must be in the future"
+
+#: src/analysis/RawDataView.tsx
+msgid "刷新周期"
+msgstr "Refresh period"
 
 #: src/analysis/katana-catalog.tsx
 msgid "刻度线"
@@ -6815,6 +6840,10 @@ msgstr ""
 msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
 
+#: src/analysis/RawDataView.tsx
+msgid "取数状况"
+msgstr "Fetch status"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/shell/AlertDialog.tsx
 #: src/shell/BuiltinCredentials.tsx
@@ -6947,6 +6976,10 @@ msgstr "Only the latest 200 entries, refetched about every 30 seconds. The upstr
 #: src/analysis/ashare-tools.ts
 msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "Only the 200 best-performing sectors. A sector change is the change of the Eastmoney sector index; the upstream gives only the name of the leader, not its code, so clicking a row switches the link group's sector, not the symbol. Today only. Data comes from Eastmoney public web endpoints, not an official API."
+
+#: src/analysis/RawDataView.tsx
+msgid "只取一次"
+msgstr "Fetched once"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
@@ -8265,6 +8298,7 @@ msgstr "Scheduled task failed: {detail}"
 msgid "execution.engine.stateBlocked"
 msgstr "The instance is {state}; only reduce-only orders are allowed and this order would add exposure"
 
+#: src/connections/freshness.ts
 #: src/shell/CapabilityTable.tsx
 msgid "实时"
 msgstr ""
@@ -9422,6 +9456,7 @@ msgstr "sequence gap"
 msgid "应用"
 msgstr "App"
 
+#: src/connections/freshness.ts
 #: src/shell/Gate.tsx
 msgid "延迟"
 msgstr "Latency"
@@ -10730,6 +10765,10 @@ msgstr ""
 msgid "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
 msgstr ""
 
+#: src/connections/freshness.ts
+msgid "收盘数据"
+msgstr "Closing data"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.tightenApplied"
@@ -10890,6 +10929,7 @@ msgstr "Government"
 msgid "数值"
 msgstr "Value"
 
+#: src/analysis/RawDataView.tsx
 #: src/connections/connection.ts
 #: src/shell/CapabilityTable.tsx
 msgid "数据"
@@ -11201,6 +11241,10 @@ msgstr "News"
 #: src/shell/SymbolSearch.tsx
 msgid "新面板"
 msgstr "New panel"
+
+#: src/analysis/RawDataView.tsx
+msgid "新鲜度"
+msgstr "Freshness"
 
 #: src/analysis/ashare-tools.ts
 #: src/ledger/csv.ts
@@ -12678,6 +12722,11 @@ msgstr "No broken limit-ups right now"
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "This link points to a workspace that is not in this device's saved data."
 
+#. placeholder {0}: Math.round(query.periodMs / 1000)
+#: src/analysis/RawDataView.tsx
+msgid "每 {0} 秒"
+msgstr "Every {0} s"
+
 #. placeholder {0}: item.poll
 #: src/shell/ImportPreview.tsx
 msgid "每 {0} 秒轮询"
@@ -13893,6 +13942,10 @@ msgstr "One click to connect"
 msgid "点一下水面，喂鱼"
 msgstr "Click the water to feed the koi"
 
+#: src/ui/FreshnessBadge.tsx
+msgid "点一下重新取数"
+msgstr "Click to fetch again"
+
 #: src/analysis/ashare-tools.ts
 msgid "点位"
 msgstr "Level"
@@ -14622,6 +14675,10 @@ msgstr "Equal to last price"
 #: src/connections/engine.ts
 msgid "等引擎"
 msgstr "Waiting for engine"
+
+#: src/connections/freshness.ts
+msgid "等待数据"
+msgstr "Waiting for data"
 
 #: src/connections/engine.ts
 msgid "策略报了 {errors} 个错误"
