@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DataGrid, type GridColumn, type GridColumnLayout, type SortSpec } from '@katana-ui/react/blocks'
+import {
+  DataGrid,
+  DataGridHostProvider,
+  type GridColumn,
+  type GridColumnLayout,
+  type SortSpec,
+} from '@katana-ui/react/blocks'
 import {
   MAINLINE_WINDOWS,
   mainlineRanking,
@@ -10,6 +16,7 @@ import {
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Problem } from '../../i18n/problem'
+import { useGridCountTexts } from '../../ui/grid-texts'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { StaleNote } from '../../ui/StaleNote'
@@ -22,9 +29,17 @@ import '../../styles/mainline.css'
 // 排行只拿所选交易日及以前的行（mainlineRanking 的 end，往日回放的第二道 PIT；服务端是第一道）。
 // 手写热力条：DataGrid 的 heat 只给一格一个底色，画不了一格里一排日子（应搬到 KatanaUI，见 PR 正文）。
 
-/** 格子比这窄时热力条只画近 10 日（选的天数不变，排行照旧按选的算）。依据：推导——题材 160、主线分 56、连榜 48、30 日 × 10px 热力条 300，加内距约 600。 */
-const WIDE_STRIP_PX = 600
-const NARROW_STRIP_DAYS = 10
+/**
+ * 格子比这窄时只留题材、主线分、连榜与热力条（其余四列收起）。依据：推导——七列数加题材约 480px，再给热力条至少 10 天 × 8px 与内距，取 600。
+ */
+const NARROW_PX = 600
+/** 列宽（px）：数列按表头字宽加内距量的（「榜首天数」「今日涨停」四个字最宽），推导；题材窄格里收到约 6 个汉字。 */
+const WIDTHS = { theme: 150, themeNarrow: 96, score: 56, streak: 52, top1: 64, avg: 56, boards: 52, today: 64 } as const
+/** 热力条一格的步长（格宽加 2px 间隔）：最小 8、最大 16。依据：推导——8px 时 30 天 240px 还能分清格子；宽格里 16px 起再宽一格像色块不像条（2026-12-05 截图看的）。 */
+const STEP_MIN = 8
+const STEP_MAX = 16
+/** 格内左右内距加滚动条余量（px），推导：DataGrid compact 档格内左右各 6px，两列边界加一点余量。 */
+const GRID_PAD = 28
 
 type Row = MainlineRankRow & { id: string }
 
@@ -50,6 +65,7 @@ export function MainlineView({
   onLink: (symbol: string) => void
 }) {
   const { t } = useLingui()
+  const gridTexts = useGridCountTexts()
   const root = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState<number | null>(null)
   useEffect(() => {
@@ -70,10 +86,18 @@ export function MainlineView({
   )
   const status = ranking.days
   const list: Row[] = useMemo(() => ranking.rows.map((row) => ({ ...row, id: row.theme })), [ranking])
-  const narrow = width !== null && width < WIDE_STRIP_PX
-  const shownFrom = narrow ? Math.max(0, status.length - NARROW_STRIP_DAYS) : 0
+  // 热力条占剩下的宽：放得下全部天数就按宽摊开（每格最多 STEP_MAX），放不下只画最近能放下的那几天（表头写近几日，排行照旧按选的天数算）。
+  const available = width ?? 900
+  const narrow = available < NARROW_PX
+  const fixedWidth = narrow
+    ? WIDTHS.themeNarrow + WIDTHS.score + WIDTHS.streak
+    : WIDTHS.theme + WIDTHS.score + WIDTHS.streak + WIDTHS.top1 + WIDTHS.avg + WIDTHS.boards + WIDTHS.today
+  const room = Math.max(0, available - fixedWidth - GRID_PAD)
+  const fit = Math.max(1, Math.floor(room / STEP_MIN))
+  const shownFrom = Math.max(0, status.length - fit)
   const shownDays = status.slice(shownFrom)
-  const step = shownDays.length <= 10 ? 14 : shownDays.length <= 20 ? 11 : 9
+  const step = Math.max(STEP_MIN, Math.min(STEP_MAX, Math.floor(room / Math.max(1, shownDays.length))))
+  const [hover, setHover] = useState<{ theme: string; text: string } | null>(null)
   const lastDay = status.at(-1)
   const missingDays = status.filter((day) => !day.covered)
   const leader = list[0]
@@ -94,24 +118,34 @@ export function MainlineView({
   }
 
   const strip = (row: Row) => (
-    <span className="kc-ml-strip" style={{ '--kc-ml-step': `${step}px` } as CSSProperties}>
+    <span
+      className="kc-ml-strip"
+      style={{ '--kc-ml-step': `${step}px` } as CSSProperties}
+      onPointerLeave={() => setHover(null)}
+      onBlur={() => setHover(null)}
+    >
       {shownDays.map((day, k) => {
         const i = shownFrom + k
         const score = row.scores[i]
         const rank = row.ranks[i]
         const on = rank !== null && rank !== undefined
         const level = on && typeof score === 'number' ? Math.max(0.12, score / 100) : 0
+        const label = cellTitle(row, day, i)
+        const enter = () => setHover({ theme: row.theme, text: label })
+        const className = `kc-ml-cell${!day.covered ? ' is-missing' : on ? '' : ' is-off'}${rank === 1 ? ' is-top' : ''}${
+          expanded.has(row.id) && dayOf(row) === day.date ? ' is-picked' : ''
+        }`
+        // 不在榜、没数据的格子不是按钮：点它等于点这一行（展开到默认那天），悬停照样出读数。
+        if (!on) return <span key={day.date} className={className} aria-hidden="true" onPointerEnter={enter} />
         return (
           <button
             key={day.date}
             type="button"
-            className={`kc-ml-cell${!day.covered ? ' is-missing' : on ? '' : ' is-off'}${rank === 1 ? ' is-top' : ''}${
-              expanded.has(row.id) && dayOf(row) === day.date ? ' is-picked' : ''
-            }`}
+            className={className}
             style={{ '--kc-ml-level': `${Math.round(level * 100)}%` } as CSSProperties}
-            title={cellTitle(row, day, i)}
-            aria-label={cellTitle(row, day, i)}
-            disabled={!on}
+            aria-label={label}
+            onPointerEnter={enter}
+            onFocus={enter}
             onClick={(event) => {
               event.stopPropagation()
               setPicked((current) => ({ ...current, [row.id]: day.date }))
@@ -196,21 +230,23 @@ export function MainlineView({
     },
   ]
   const span = shownDays.length > 0 ? `${short(shownDays[0]!.date)} → ${short(shownDays.at(-1)!.date)}` : ''
+  // 列序：题材、主线分、连榜、四列数，热力条放最后占剩下的宽；窄格收起四列数（连榜留着：看主线是不是还在延续）。
+  const wideOnly = !narrow
   const layout: GridColumnLayout[] = [
-    { id: 'theme', label: t`题材`, width: 150, visible: true, fixed: true },
-    { id: 'score', label: t`主线分`, width: 60, visible: true, align: 'end' },
+    { id: 'theme', label: t`题材`, width: narrow ? WIDTHS.themeNarrow : WIDTHS.theme, visible: true, fixed: true },
+    { id: 'score', label: t`主线分`, width: WIDTHS.score, visible: true, align: 'end' },
+    { id: 'streak', label: t`连榜`, width: WIDTHS.streak, visible: true, align: 'end' },
+    { id: 'top1', label: t`榜首天数`, width: WIDTHS.top1, visible: wideOnly, align: 'end' },
+    { id: 'avg', label: t`日均分`, width: WIDTHS.avg, visible: wideOnly, align: 'end' },
+    { id: 'boards', label: t`最高板`, width: WIDTHS.boards, visible: wideOnly, align: 'end' },
+    { id: 'today', label: t`今日涨停`, width: WIDTHS.today, visible: wideOnly, align: 'end' },
     {
       id: 'strip',
       label: t`近 ${shownDays.length} 日`,
-      width: Math.max(90, shownDays.length * step + 16),
+      width: shownDays.length * step + 16,
       visible: true,
       sub: span,
     },
-    { id: 'streak', label: t`连榜`, width: 48, visible: true, align: 'end' },
-    { id: 'top1', label: t`榜首天数`, width: 64, visible: true, align: 'end' },
-    { id: 'avg', label: t`日均分`, width: 56, visible: true, align: 'end' },
-    { id: 'boards', label: t`最高板`, width: 52, visible: true, align: 'end' },
-    { id: 'today', label: t`今日涨停`, width: 64, visible: true, align: 'end' },
   ]
 
   const detail = (row: Row) => {
@@ -267,11 +303,19 @@ export function MainlineView({
           {leader && leader.top1Days > 0 && (
             <>
               {' · '}
-              {t`主线`} <b>{leader.theme}</b> {t`（榜首 ${leader.top1Days} 天）`}
+              {t`主线`} <b>{leader.theme}</b>
+              {t`（榜首 ${leader.top1Days} 天）`}
             </>
           )}
         </span>
         {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
+        <span className="kc-ml-hover" aria-live="polite">
+          {hover ? (
+            <>
+              <b>{hover.theme}</b> {hover.text}
+            </>
+          ) : null}
+        </span>
       </div>
       {missingDays.length > 0 && (
         <p className="kc-ml-missing" title={missingDays.map((day) => t`${day.date}：${day.missing ?? '—'}`).join('\n')}>
@@ -283,39 +327,44 @@ export function MainlineView({
           {status.length === 0 ? '—' : t`这 ${status.length} 个交易日没有题材够得上门槛（当天至少 3 家涨停）`}
         </p>
       ) : (
-        <DataGrid<Row>
-          columns={columns}
-          layout={layout}
-          rows={list}
-          rowId={(row) => row.id}
-          label={t`主线排行`}
-          sort={sort}
-          onSortChange={setSort}
-          density="compact"
-          stretch
-          fit
-          selectable={false}
-          onOpen={(row) =>
-            setExpanded((current) => {
-              const next = new Set(current)
-              if (next.has(row.id)) next.delete(row.id)
-              else next.add(row.id)
-              return next
-            })
-          }
-          renderSubRow={detail}
-          expanded={expanded}
-          onExpandedChange={(id, open) =>
-            setExpanded((current) => {
-              const next = new Set(current)
-              if (open) next.add(id)
-              else next.delete(id)
-              return next
-            })
-          }
-          rowProps={(row) => ({ 'data-theme': row.theme, 'aria-label': t`展开 ${row.theme} 的涨停个股` })}
-          classNames={{ root: 'kc-ml-grid', subrow: 'kc-ml-subrow' }}
-        />
+        <DataGridHostProvider value={{ texts: gridTexts }}>
+          <DataGrid<Row>
+            columns={columns}
+            layout={layout}
+            rows={list}
+            rowId={(row) => row.id}
+            label={t`主线排行`}
+            sort={sort}
+            onSortChange={(next) =>
+              // 数列第一下按从大到小（看谁连榜最久、分最高），题材名第一下按字序。
+              setSort(next && next.id !== sort?.id && next.id !== 'theme' ? { id: next.id, desc: true } : next)
+            }
+            density="compact"
+            stretch={false}
+            fit
+            collapseColumns={false}
+            onOpen={(row) =>
+              setExpanded((current) => {
+                const next = new Set(current)
+                if (next.has(row.id)) next.delete(row.id)
+                else next.add(row.id)
+                return next
+              })
+            }
+            renderSubRow={detail}
+            expanded={expanded}
+            onExpandedChange={(id, open) =>
+              setExpanded((current) => {
+                const next = new Set(current)
+                if (open) next.add(id)
+                else next.delete(id)
+                return next
+              })
+            }
+            rowProps={(row) => ({ 'data-theme': row.theme, 'aria-label': t`展开 ${row.theme} 的涨停个股` })}
+            classNames={{ root: 'kc-ml-grid', subrow: 'kc-ml-subrow' }}
+          />
+        </DataGridHostProvider>
       )}
     </div>
   )

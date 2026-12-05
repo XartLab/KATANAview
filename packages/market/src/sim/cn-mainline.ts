@@ -14,7 +14,7 @@ import { WireError } from '../wire/protocol'
 // 所以这里另造每天几十只涨停（题材、连板数、成交额都是日期的纯函数），再走同一份算法（cn-mainline.ts）。跟模拟涨停池不是同一批票（照实写在这里）。
 // 主线会换：前半段「机器人」领涨，过一段「低空经济」接上，其余题材轮流冒头，热力条上看得出换手。
 // 故意放进去的最坏情况（break-ui）：一个超长名字的题材、*ST 与 ST 的票（要被剔掉）、每 11 个交易日缺一天（装机前没有存档的样子）、
-// 每 7 个交易日一天几百只涨停（截到前 30 名）。
+// 每周一几百只涨停（截到前 30 名；day % 7 === 4 落在周一）。
 
 const DAY = 86_400_000
 const PROVIDER = 'sim'
@@ -66,7 +66,7 @@ function heat(theme: number, day: number): number {
 export function simMainlineStocks(date: string): MainlineStock[] | null {
   const day = dayNumber(date)
   if (day % 11 === 3) return null
-  const flood = day % 7 === 2
+  const flood = day % 7 === 4
   const stocks: MainlineStock[] = []
   let n = 0
   THEMES.forEach((_, theme) => {

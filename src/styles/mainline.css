@@ -59,6 +59,7 @@
   vertical-align: middle;
 }
 .kc-ml-cell {
+  display: inline-block;
   width: calc(var(--kc-ml-step) - 2px);
   height: 14px;
   padding: 0;
@@ -151,4 +152,22 @@
   color: var(--pnl-up);
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+}
+
+/* 悬停热力条某一格时的读数：贴在工具条右端，即时换，不过渡。 */
+.kc-ml-hover {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ml-hover b {
+  color: var(--ink-100);
+  font-family: var(--font-sans);
+  font-weight: 600;
 }
