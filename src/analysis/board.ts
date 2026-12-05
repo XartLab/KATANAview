@@ -627,7 +627,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           tile('pre-indices', [20, 2, 10, 11], ['cn-indices']),
           tile('pre-prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
           tile('pre-news', [0, 13, 10, 11], ['cn-news']),
-          tile('pre-notices', [10, 13, 10, 11], ['cn-announcements', 'cn-reminders']),
+          tile('pre-notices', [10, 13, 10, 11], ['cn-announcements', 'cn-reminders', 'cn-calendar']),
           tile('pre-auction', [20, 13, 10, 11], ['cn-auction']),
           tile('pre-themes', [30, 13, 10, 11], ['cn-themes']),
         ],
@@ -663,7 +663,8 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),
           tile('after-loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
           tile('after-lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
-          tile('after-next', [30, 13, 10, 11], ['cn-next-day', 'cn-futures-oi', 'cn-announcements']),
+          // 晚间公告与次日事件（#2711，复盘吧 Z44）放第一页签：盘后先看明天有什么。
+          tile('after-next', [30, 13, 10, 11], ['cn-evening-next', 'cn-next-day', 'cn-futures-oi', 'cn-announcements']),
         ],
       },
     ],

@@ -84,6 +84,10 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-news': meta('news', { w: 10, h: 11 }),
   'cn-announcements': meta('news', { w: 10, h: 11 }),
   'cn-reminders': meta('news', { w: 12, h: 11 }),
+  // 16 × 12：列表一行放得下类别、名称、说明与右边的数，周视图五列每列约 100px（AshareCalendarView 的周视图），推导，没有实测。
+  'cn-calendar': meta('news', { w: 16, h: 12 }),
+  // 20 × 11：公告表与次日事件并排，各约 300px（calendar-tool.ts 的 Grid min），推导。
+  'cn-evening-next': meta('news', { w: 20, h: 11 }),
   'cn-morning-brief': meta('news'),
   'cn-recap': meta('news'),
   'cn-next-day': meta('news'),

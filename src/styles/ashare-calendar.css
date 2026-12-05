@@ -1,0 +1,448 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* A 股日历件（AshareCalendarView.tsx，#2711）。颜色只用 token；类别色取 --series-2/4/5/6 与墨色，避开涨跌色（--pnl-up / --pnl-down）
+   与强调色（--accent 是橙，--series-1 也是橙，留给自选）：
+   红涨绿跌与绿涨红跌互换时类别色不变，也不会被读成涨跌。自选用强调色（--accent）、大比例解禁用提醒色（--k-status-warn-*）。
+   块与块之间靠细线和留白分开，不加框；数字等宽右对齐（docs/agents/invariants.md）。行情类的面不加装饰动效：悬停是即时的，不过渡。
+   宽窄靠容器查询：件自己量自己的宽，放进看板一格或整个面板都对。 */
+
+.kc-acal {
+  container: kc-acal / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-acal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.kc-acal-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-1);
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-acal-sum b {
+  color: var(--ink-100);
+  font-family: var(--font-num);
+  font-weight: 600;
+}
+.kc-acal-replay {
+  margin-left: var(--space-2);
+  color: var(--k-status-warn-foreground);
+}
+.kc-acal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.kc-acal-empty {
+  margin: 0;
+  padding: var(--space-3) 0;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* ---- 类别色：行首的类别字、周视图的点 ---- */
+.kc-acal-kind,
+.kc-acal-dot {
+  --kc-acal-hue: var(--ink-300);
+}
+.kc-acal .is-unlock {
+  --kc-acal-hue: var(--series-4);
+}
+.kc-acal .is-ipoSubscribe {
+  --kc-acal-hue: var(--series-6);
+}
+.kc-acal .is-ipoListing {
+  --kc-acal-hue: color-mix(in srgb, var(--series-6) 55%, var(--ink-400));
+}
+.kc-acal .is-earnings {
+  --kc-acal-hue: var(--series-2);
+}
+.kc-acal .is-dividend {
+  --kc-acal-hue: var(--series-5);
+}
+.kc-acal .is-meeting {
+  --kc-acal-hue: var(--ink-200);
+}
+.kc-acal .is-suspension {
+  --kc-acal-hue: var(--ink-400);
+}
+
+/* ---- 列表 ---- */
+.kc-acal-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kc-acal-day {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-acal-day-head,
+.kc-acal-col-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-acal-day-date {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-acal-day-count {
+  margin-left: auto;
+  color: var(--ink-400);
+  font-weight: 400;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-acal-tag {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--k-container-secondary-background);
+  color: var(--ink-200);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 400;
+}
+.kc-acal-tag.is-next {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--ink-100);
+}
+.kc-acal-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-acal-row {
+  min-width: 0;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-acal-hit {
+  display: grid;
+  grid-template-columns: 3.6em minmax(7em, 13em) minmax(0, 1fr) 7.5em 4.5em;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-1) var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-acal-hit:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-acal-hit:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+/* 自选：左边一道强调色、底子淡淡一层；大比例解禁只在旗标上提醒，不铺底（免得一天几十条时整片发黄）。 */
+.kc-acal-row.is-watched .kc-acal-hit {
+  box-shadow: inset 2px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.kc-acal-row.is-watched .kc-acal-hit:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.kc-acal-kind {
+  overflow: hidden;
+  padding-left: var(--space-1);
+  border-left: 3px solid var(--kc-acal-hue);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-acal-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-acal-name-text {
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-acal-code {
+  flex: none;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-acal-detail {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-acal-detail-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-acal-flag {
+  flex: none;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font: var(--text-micro) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-acal-flag.is-watched {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--ink-100);
+}
+.kc-acal-moved {
+  flex: none;
+  color: var(--ink-400);
+  white-space: nowrap;
+}
+.kc-acal-metric-main,
+.kc-acal-metric-sub {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-acal-metric-main {
+  color: var(--ink-100);
+}
+.kc-acal-metric-main.is-large {
+  color: var(--k-status-warn-foreground);
+}
+.kc-acal-metric-sub {
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-num);
+}
+.kc-acal-breakdown {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-acal-breakdown.is-col {
+  margin: 0;
+  padding: 2px var(--space-1) var(--space-1);
+}
+
+.kc-acal-more {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-decoration: underline;
+  text-decoration-color: var(--line-200);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.kc-acal-more:hover {
+  color: var(--ink-100);
+}
+.kc-acal-more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 窄格：一件两行——上面类别、名称和数，下面说明（旗标跟着说明走）。 */
+@container kc-acal (max-width: 520px) {
+  .kc-acal-hit {
+    grid-template-columns: 3.2em minmax(0, 1fr) auto;
+    grid-template-areas: 'kind name main' 'kind detail sub';
+    row-gap: 0;
+  }
+  .kc-acal-kind {
+    grid-area: kind;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+  }
+  .kc-acal-name {
+    grid-area: name;
+  }
+  .kc-acal-detail {
+    grid-area: detail;
+  }
+  .kc-acal-metric-main {
+    grid-area: main;
+  }
+  .kc-acal-metric-sub {
+    grid-area: sub;
+  }
+}
+
+/* ---- 周视图 ---- */
+.kc-acal-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-acal-week-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.kc-acal-week-range {
+  min-width: 11ch;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.kc-acal-week-grid {
+  display: grid;
+  grid-template-columns: var(--kc-acal-cols, repeat(5, minmax(0, 1fr)));
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-acal-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-acal-col.is-closed .kc-acal-col-head {
+  flex-direction: column;
+  gap: 0;
+  color: var(--ink-400);
+}
+.kc-acal-col.is-closed .kc-acal-day-count {
+  margin-left: 0;
+}
+.kc-acal-col-head .kc-acal-day-date {
+  white-space: nowrap;
+}
+.kc-acal-col.is-marked .kc-acal-col-head {
+  border-bottom-color: var(--accent);
+}
+.kc-acal-col-empty {
+  margin: 0;
+  padding: var(--space-1) 0;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-num);
+}
+.kc-acal-chips {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-acal-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  padding: 2px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-acal-chip:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-acal-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.kc-acal-chip.is-watched {
+  box-shadow: inset 2px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--ink-100);
+}
+.kc-acal-chip-value.is-large,
+.kc-acal-chip.is-large .kc-acal-chip-value {
+  color: var(--k-status-warn-foreground);
+}
+.kc-acal-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kc-acal-hue);
+}
+.kc-acal-chip-kind {
+  flex: none;
+  color: var(--ink-400);
+}
+.kc-acal-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-acal-chip-value {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-300);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 周视图窄格：五天竖着排，一天一段，事件在段里换行铺开。 */
+@container kc-acal (max-width: 560px) {
+  .kc-acal-week-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .kc-acal-chips {
+    flex-flow: row wrap;
+    gap: 0 var(--space-2);
+  }
+  .kc-acal-chips > li {
+    max-width: 100%;
+  }
+  .kc-acal-chip {
+    width: auto;
+  }
+  .kc-acal-col.is-closed .kc-acal-chips,
+  .kc-acal-col.is-closed .kc-acal-col-empty {
+    display: none;
+  }
+  .kc-acal-col.is-closed .kc-acal-col-head {
+    flex-direction: row;
+    gap: var(--space-2);
+  }
+  .kc-acal-col.is-closed .kc-acal-day-count {
+    margin-left: auto;
+  }
+}

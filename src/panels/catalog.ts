@@ -893,6 +893,26 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、切换走势与盘中板块榜，可重放（照复盘吧盘中资金动向与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-calendar.title', message: 'A 股日历' }),
+        'cn-calendar',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-calendar.reference',
+            message:
+              'KATANA 内置分析工具 · 新股、解禁、预约披露、分红送转、股东大会、停复牌按交易日排，列表与周视图，自选置顶（照复盘吧财经日历的 A 股部分，数据来自东方财富数据中心）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-evening-next.title', message: '晚间公告与次日事件' }),
+        'cn-evening-next',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-evening-next.reference',
+            message:
+              'KATANA 内置分析工具 · 收盘以来的公告与下一个交易日的事件并排（照复盘吧盘后的晚间公告与次日事件，公告来自巨潮资讯、事件来自东方财富数据中心）',
+          }),
+      ),
     ],
   ),
   group(

@@ -573,3 +573,99 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   await expect(page.locator('.kc-br-empty')).toContainText('2026-10-18 不是交易日')
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
 })
+
+// A 股日历（#2711）：模拟源按「站在哪天看」排事件（packages/market/src/sim/cn-calendar.ts）。2026-09-30（周三）晚上看，10-01..07 国庆休市，次日是 10-08。
+// 断言的都是用户看得见的：按交易日分组、次日标出来、自选的解禁置顶并写占流通比、药丸带条数且筛得动、一天超过 40 件写「另有 N 件」、周视图休市、点一行联动品种；
+// 往日回放只列那天已公告的（按公告日）。
+const CAL_WATCH = [{ id: 'w-cal', name: '自选', items: [{ type: 'symbol', ref: '605990.XSHG' }], sort: null }]
+const linkedTo = (page: Page, symbol: string) =>
+  page.waitForFunction(
+    (want) =>
+      (window as { panelHarness?: { actions: { type: string; symbol?: string }[] } }).panelHarness?.actions.some(
+        (action) => action.type === 'symbol' && action.symbol === want,
+      ),
+    symbol,
+  )
+
+test('ashare-tools-calendar', async ({ page }) => {
+  await open(page, 'cn-calendar', {
+    width: 900,
+    height: 700,
+    watchlists: CAL_WATCH,
+    settings: { tool: 'cn-calendar', list: 'w-cal' },
+  })
+  const cal = page.locator('.kc-acal')
+  await expect(cal.locator('.kc-acal-sum')).toContainText('次日 10-08 周四')
+  const days = cal.locator('.kc-acal-day')
+  await expect(days.first().locator('.kc-acal-day-head')).toContainText('09-30 周三')
+  await expect(days.first().locator('.kc-acal-day-head')).toContainText('今天')
+  // 次日那组：自选的模拟沪主板解禁排第一，标「自选」，右边写占流通 18%；周六的股东大会归到这天、写着原来的日子（休市）。
+  const next = days.filter({ has: page.locator('.kc-acal-tag', { hasText: '次日' }) })
+  const top = next.locator('.kc-acal-row').first()
+  await expect(top).toHaveClass(/is-watched/)
+  await expect(top.locator('.kc-acal-flag')).toHaveText('自选')
+  await expect(top.locator('.kc-acal-name-text')).toHaveText('模拟沪主板')
+  await expect(top.locator('.kc-acal-metric-main')).toHaveText('占流通 18%')
+  // 大比例解禁（占流通 ≥ 10%）的占比换提醒色、悬停写原因，不另加字。
+  await expect(next.locator('.kc-acal-metric-main.is-large').nth(1)).toHaveAttribute('title', /大比例解禁/)
+  // 一天 43 件，先列 40 件，写出还有几件，点了全出来（排在解禁后面的股东大会这时才出来，写着原来的日子）。
+  await expect(next.locator('.kc-acal-row')).toHaveCount(40)
+  await next.getByRole('button', { name: /另有 3 件/ }).click()
+  await expect(next.locator('.kc-acal-row')).toHaveCount(43)
+  await expect(next.locator('.kc-acal-moved')).toContainText('10-03 周六（休市）')
+  // 药丸带条数：解禁 40；只点「分红送转」只剩登记与除权。
+  const kinds = page.getByRole('group', { name: '类别' })
+  await expect(kinds.getByRole('button', { name: /限售解禁/ })).toContainText('40')
+  await kinds.getByRole('button', { name: /分红送转/ }).click()
+  await expect(cal.locator('.kc-acal-kind')).toHaveText(['登记', '除权', '除权'])
+  await kinds.getByRole('button', { name: /分红送转/ }).click()
+  // 只看自选：每一行都是自选的。
+  await page.getByRole('button', { name: /只看自选/ }).click()
+  const rows = cal.locator('.kc-acal-row')
+  await expect(rows).toHaveCount(2)
+  for (const row of await rows.all()) await expect(row).toHaveClass(/is-watched/)
+  await page.getByRole('button', { name: /只看自选/ }).click()
+  // 周视图：默认翻到次日那一周，10-05..07 休市，10-08 标次日；点一件联动品种。
+  await page.getByRole('group', { name: '视图' }).getByRole('button', { name: '周', exact: true }).click()
+  const cols = cal.locator('.kc-acal-col')
+  await expect(cols).toHaveCount(5)
+  await expect(cal.locator('.kc-acal-week-range')).toHaveText('10-05 – 10-09')
+  await expect(cols.nth(0).locator('.kc-acal-col-head')).toContainText('休市')
+  await expect(cols.nth(3).locator('.kc-acal-col-head')).toContainText('次日')
+  await expect(cols.nth(3).getByRole('button', { name: /另有 \d+ 件/ })).toBeVisible()
+  await cols.nth(3).locator('.kc-acal-chip').first().click()
+  await linkedTo(page, '605990.XSHG')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-calendar-replay', async ({ page }) => {
+  // 往日回放 09-21：没有公告日的解禁、新股只出当天的（都在之后，整类是 0），明天才公告的预约披露不出。
+  await open(page, 'cn-calendar', {
+    width: 900,
+    height: 640,
+    settings: { tool: 'cn-calendar', tradeDate: '2026-09-21' },
+  })
+  const cal = page.locator('.kc-acal')
+  await expect(cal.locator('.kc-acal-replay')).toBeVisible()
+  const kinds = page.getByRole('group', { name: '类别' })
+  await expect(kinds.getByRole('button', { name: /限售解禁/ })).toContainText('0')
+  await expect(kinds.getByRole('button', { name: /财报披露/ })).toContainText('2')
+  await expect(cal.locator('.kc-acal-row').first()).toBeVisible()
+})
+
+test('ashare-tools-evening-next', async ({ page }) => {
+  // 盘后的「晚间公告与次日事件」：左边公告表、右边次日（10-08）那一天的事件，自选置顶。
+  await open(page, 'cn-evening-next', {
+    width: 900,
+    height: 640,
+    watchlists: CAL_WATCH,
+    settings: { tool: 'cn-evening-next', list: 'w-cal' },
+  })
+  await expect(dataRows(page).first()).toBeVisible()
+  const cal = page.locator('.kc-acal')
+  await expect(cal.locator('.kc-acal-sum')).toContainText('10-08 周四')
+  await expect(cal.locator('.kc-acal-day')).toHaveCount(1)
+  await expect(cal.locator('.kc-acal-row').first()).toHaveClass(/is-watched/)
+  await expect(page.getByRole('group', { name: '视图' })).toHaveCount(0)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})

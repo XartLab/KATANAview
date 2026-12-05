@@ -143,6 +143,8 @@ export function AnalysisBody({
     () => ({
       symbol: ctx.instance.symbol,
       watchlist: symbols,
+      // 同一份自选，给只拿它来置顶、标出的工具（A 股日历，#2711）：绑 /watched 不算「要自选」，列表空着也照常画（绑 /watchlist 的工具空列表时整块写「还没有品种」）。
+      watched: symbols,
       interval: String(ctx.settings.interval),
       count: Number(ctx.settings.count),
       sector: String(ctx.settings.sector),
