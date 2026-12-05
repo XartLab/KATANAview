@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Alerts on the daily change and on the intraday average, and a filterable trigger log.** New alert conditions fire when a symbol's change from the exchange's previous close is greater than, less than, crosses up through or crosses down through a percentage you set (negative values work too); the source must supply the previous close. Two more fire when the price crosses above or below today's intraday average price, worked out from the traded volume of each trade, so they need a source with trades. The trigger log can now be filtered by condition type, symbol and time range (last hour, last 24 hours, last 7 days or a single day), the tab shows how many of the triggers match, and CSV export follows the filter."
+time: 2026-12-06T06:00:00Z
