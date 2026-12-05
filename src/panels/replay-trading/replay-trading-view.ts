@@ -333,7 +333,8 @@ export function overviewCards(
           unit,
         )
   const byTrip = nav !== null
-  const noTripText = byTrip ? t`还没有回到空仓的一笔` : t`还没有平仓`
+  // 读数格窄（6 格一行时约 100px），小字要短，写不下的放进提示
+  const noTripText = byTrip ? t`未回到空仓` : t`还没有平仓`
   const dd = nav?.drawdown ?? null
   const floatingText = floating === null ? formatMoneyAmount('0', unit) : formatSignedMoney(floating, unit)
   const drawdownTone: Tone = all.maxDrawdown.isZero() ? '' : 'is-down'
@@ -352,7 +353,9 @@ export function overviewCards(
           }),
       value: net.text,
       tone: toneOf(net.tone),
-      note: `${byTrip ? `${t`按笔`} · ` : ''}${report.returnRatio === null ? t`未设初始资金` : signedPercent(report.returnRatio)} · ${unit}`,
+      note: byTrip
+        ? `${t`按笔`} · ${report.returnRatio === null ? t`未设初始资金` : signedPercent(report.returnRatio)}`
+        : `${report.returnRatio === null ? t`未设初始资金` : signedPercent(report.returnRatio)} · ${unit}`,
     },
     {
       id: 'equity',
@@ -389,16 +392,21 @@ export function overviewCards(
             message: `最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例`,
             context: 'tooltip',
           }),
+      // 按定版净值时读数写比例（短，跟净值图回撤副区同一种写法），金额在小字；没设初始资金没有比例时写金额
       value: dd
-        ? dd.maxDrawdown.isZero()
-          ? formatMoneyAmount('0', unit)
-          : formatSignedMoney(dd.maxDrawdown, unit)
+        ? dd.maxDrawdownRatio !== null
+          ? signedPercent(dd.maxDrawdownRatio)
+          : dd.maxDrawdown.isZero()
+            ? formatMoneyAmount('0', unit)
+            : formatSignedMoney(dd.maxDrawdown, unit)
         : all.maxDrawdown.isZero()
           ? formatMoneyAmount('0', unit)
           : formatSignedMoney(all.maxDrawdown.negated(), unit),
       tone: dd ? (dd.maxDrawdown.isZero() ? 'neutral' : 'down') : toneOf(drawdownTone),
       note: dd
-        ? `${dd.maxDrawdownRatio === null ? '' : `${signedPercent(dd.maxDrawdownRatio)} · `}${t`定版净值`}`
+        ? dd.maxDrawdownRatio === null
+          ? t`定版净值`
+          : `${t`定版净值`}\n${dd.maxDrawdown.isZero() ? formatMoneyAmount('0', unit) : formatSignedMoney(dd.maxDrawdown, unit)}`
         : `${report.drawdownRatio === null ? '' : `${formatPercent(report.drawdownRatio, 2)} · `}${unit}`,
     },
     {
@@ -428,7 +436,7 @@ export function overviewCards(
       tag: 'TRADES',
       hint: byTrip
         ? t({
-            message: `已平仓笔数，按笔（空仓到空仓）：回到空仓算一笔，还没平的仓位不计；小字第二行是 FIFO 回合数（一次平仓吃掉一个开仓批次的一段算一个回合）与未平仓`,
+            message: `已平仓笔数，按笔（空仓到空仓）：回到空仓算一笔，还没平的仓位不计；小字另起一行写未平仓与 FIFO 回合数（一次平仓吃掉一个开仓批次的一段算一个回合）`,
             context: 'tooltip',
           })
         : t({
@@ -447,13 +455,14 @@ export function overviewCards(
 }
 
 /** 读数窗小字的第二行（ReportCards 的样式按换行显示）：回合数（概览页才有）与未平仓仓位「未平仓：多 1」。 */
-const openNote = (note: string, open: OpenPosition | null, rounds: number | null = null): string => {
-  const second = [
-    rounds === null ? null : t`回合 ${rounds}`,
+const openNote = (note: string, open: OpenPosition | null, rounds: number | null = null): string =>
+  [
+    note,
     open ? (open.long ? t`未平仓：多 ${open.qty}` : t`未平仓：空 ${open.qty}`) : null,
-  ].filter((part) => part !== null)
-  return second.length > 0 ? `${note}\n${second.join(' · ')}` : note
-}
+    rounds === null ? null : t`回合 ${rounds}`,
+  ]
+    .filter((part) => part !== null)
+    .join('\n')
 
 /** 持仓时长的 LCD 写法：读数窗里不放汉字（typography.md），写 3.2d、5.4h、1m40s、45s（组件卡 TradeStats 写 3.2d）。 */
 export function formatHoldShort(ms: number): string {

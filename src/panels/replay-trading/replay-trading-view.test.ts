@@ -288,9 +288,9 @@ describe('概览', () => {
       ).map((card) => [card.id, card]),
     )
     expect(cards.equity.value).toBe('10,500.00')
-    expect(cards.drawdown).toMatchObject({ value: formatSignedMoney(dec('-1200'), 'USDT'), tone: 'down' })
-    expect(cards.drawdown.note).toBe('-12.00% · 定版净值')
-    expect(cards.trades.note).toBe('已平仓 多 1 / 空 1\n回合 3 · 未平仓：多 1')
+    expect(cards.drawdown).toMatchObject({ value: '-12.00%', tone: 'down' })
+    expect(cards.drawdown.note).toBe(`定版净值\n${formatSignedMoney(dec('-1200'), 'USDT')}`)
+    expect(cards.trades.note).toBe('已平仓 多 1 / 空 1\n未平仓：多 1\n回合 3')
     expect(cards.net.note.startsWith('按笔 · ')).toBe(true)
     const none = {
       ...report,
@@ -299,7 +299,7 @@ describe('概览', () => {
     const empty = Object.fromEntries(
       overviewCards(none, null, true, null, { rounds: 2, drawdown: null, equity: null }).map((card) => [card.id, card]),
     )
-    expect(empty['win-rate'].note).toBe('还没有回到空仓的一笔')
+    expect(empty['win-rate'].note).toBe('未回到空仓')
     // 还没有定版日：最大回撤退回按已平盈亏算
     expect(empty.drawdown.note).not.toContain('定版净值')
   })

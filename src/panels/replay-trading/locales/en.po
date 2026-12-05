@@ -564,8 +564,8 @@ msgstr "Total P&L of closed trades, after commission in the same currency"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "已平仓笔数，按笔（空仓到空仓）：回到空仓算一笔，还没平的仓位不计；小字第二行是 FIFO 回合数（一次平仓吃掉一个开仓批次的一段算一个回合）与未平仓"
-msgstr "Closed trades, counted flat to flat: returning to flat is one trade, open positions are not counted; the second line of small text is the FIFO round-trip count (each close that consumes part of one opening lot) and the open position"
+msgid "已平仓笔数，按笔（空仓到空仓）：回到空仓算一笔，还没平的仓位不计；小字另起一行写未平仓与 FIFO 回合数（一次平仓吃掉一个开仓批次的一段算一个回合）"
+msgstr "Closed trades, counted flat to flat: returning to flat is one trade, open positions are not counted; extra lines of small text show the open position and the FIFO round-trip count (each close that consumes part of one opening lot)"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -837,6 +837,10 @@ msgstr "On days with a position but no close yet, NAV is not estimated and the l
 msgctxt "tooltip"
 msgid "期望：每笔平仓的平均净盈亏（费后）"
 msgstr "Expectancy: average net P&L per closed trade (after fees)"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "未回到空仓"
+msgstr "Not flat yet"
 
 #: src/panels/replay-trading/ReplayTradingBody.tsx
 msgid "未回放"
@@ -1141,10 +1145,6 @@ msgstr "ticks"
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "还有没平的仓位："
 msgstr "Open positions remain: "
-
-#: src/panels/replay-trading/replay-trading-view.ts
-msgid "还没有回到空仓的一笔"
-msgstr "No trade back to flat yet"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "还没有平仓"
