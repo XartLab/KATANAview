@@ -334,8 +334,8 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | P06 | 订单管理与撤单 | 全状态订单列表，撤单 | 有 | 订单面板列出订单，图上 ✕ 与右键可撤单；回放账户与模拟盘账户都行（#1970） | — | `custom/paper/extension.tsx` |
 | P07 | 成交台账与导出 | 只追加的成交台账，可导出 CSV | 部分 | 交易台账是成交的唯一来源（决策记录 0014），可整库导出 JSON；回放交易的绩效和交易列表能导出 CSV；没有按账户导出全部成交 | [#1108] | `custom/paper/extension.tsx`；`docs/paper-trading-plan.md:19-30` |
 | P08 | 持仓与可卖数量 | 由成交推导持仓、均价、可卖数量（受 T+1 影响） | 部分 | 仓位表有持仓与浮动盈亏；T+1 在下单时校验（P05）；表里没有单列「可卖数量」（待核对） | [#1108] | `docs/paper-trading-plan.md:28, 60` |
-| P09 | 净值曲线 | 每个交易日定版的净值，对基准 | 部分 | 回放交易概览页有权益曲线；没有每日定版净值和基准 | [#1108] | `custom/paper/extension.tsx` |
-| P10 | 回合统计 | FIFO 配对的开平回合：已实现盈亏、胜率、盈亏比、回撤、回合数 | 部分 | 交易日志有一笔笔交易（从空仓到空仓）和开平仓配对，统计页有胜率、盈亏比、回撤、持仓时长；配对口径是否同 FIFO 回合待核对 | [#1108] | `custom/paper/extension.tsx`；`docs/paper-trading-plan.md:113-118` |
+| P09 | 净值曲线 | 每个交易日定版的净值，对基准 | 部分 | 回放交易概览页的「净值对基准」（[#2710]）：每个交易日收盘定版一个点（现金 + 持仓 × 当日收盘，停牌按最近收盘并标出），对基准（A 股默认沪深 300，可换中证 500、上证指数、本品种持有、不对比）算累计超额与最大回撤；当日未收盘的点画虚线、写「未定版」，不进回撤。算法在 `packages/ledger/src/daily-nav.ts`，金样例由 TSP `paper.py` 的原函数跑出。缺：模拟盘账户（#1970）还没有报告页，这块只在回放交易里有 | [#1108] | `backend/app/strategy/paper.py`（`settle_day`、`daily_nav`、`_index_close`）；`custom/paper/Page.tsx` |
+| P10 | 回合统计 | FIFO 配对的开平回合：已实现盈亏、胜率、盈亏比、回撤、回合数 | 部分 | 回放交易概览页的「回合」表（[#2710]）：FIFO 回合（部分平仓拆批，净盈亏含分到的佣金与印花税），汇总回合数、胜率、平均盈亏比、平均持有天数，回撤看净值那块；点一行看开仓批次的消耗。核对过：台账的开平仓配对（`pairing.ts`）本来就是 FIFO、按数量拆批，回合直接用它（`rounds.ts`），金样例对上 TSP `round_trips` / `stats`；跟 TSP 不同处是平局不算亏、同一张委托拆出的多笔成交合成一批。交易日志的「一笔」（空仓到空仓）是另一种切法，照旧。缺：模拟盘账户（#1970）还没有报告页 | [#1108] | `backend/app/strategy/paper.py`（`replay_positions`、`round_trips`、`stats`）；`docs/paper-trading-plan.md:113-118` |
 | P11 | 除权与分红处理 | 日终检测除权，按因子调整数量与成本，现金分红入账，记冲正成交 | 等后端 | 要除权因子数据；台账还没有公司行为记录 | [#1108] | `docs/paper-trading-plan.md:49` |
 | P12 | 盘中实时估算 | 盘中用实时价估算总资产与收益，标「估」，收盘后定版 | 部分 | 模拟盘账户在实时行情下撮合、浮盈用最新价算（#1970）；服务重启后挂单不保留（启动时撤掉），没有每日定版净值与盘中估算对照 | [#1108] | `custom/paper/extension.tsx` |
 | P13 | 策略买卖点跟单与回测参数对齐 | 模拟盘经扩展接策略的买卖点跟单，下单参数（费率、滑点、整手）与回测对齐；有策略执行面板 | 不做 | 不做：策略买卖点跟单要策略引擎，引擎不做（决策记录 2026-11-25「机构级对齐」）；另外，A 股是盯盘分析终端、不做交易（decisions.md 2026-11-21「A 股检索」的来由）。 | — | `docs/features.md:143`；`frontend/src/custom/paper/StrategyExecutionPanel.tsx`；`backend/app/custom/paper_execution/service.py` |
@@ -445,3 +445,4 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2371]: https://github.com/XartLab/KATANAview/issues/2371
 [#2377]: https://github.com/XartLab/KATANAview/issues/2377
 [#2378]: https://github.com/XartLab/KATANAview/issues/2378
+[#2710]: https://github.com/XartLab/KATANAview/issues/2710
