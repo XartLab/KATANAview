@@ -165,9 +165,14 @@ describe('悬停卡', () => {
     // 格子在左半边：贴右侧，卡顶对着行（上移 8）。
     expect(cardPlace({ ...row, tile: { left: 0, right: 560 } }, viewport)).toEqual({ left: 568, top: 292 })
     // 格子在右边：贴左侧。
-    expect(cardPlace({ ...row, tile: { left: 1100, right: 1600 } }, viewport)).toEqual({ left: 1100 - 8 - 304, top: 292 })
+    expect(cardPlace({ ...row, tile: { left: 1100, right: 1600 } }, viewport)).toEqual({
+      left: 1100 - 8 - 304,
+      top: 292,
+    })
     // 行靠窗口底：卡往上收进窗口。
-    expect(cardPlace({ left: 100, top: 880, bottom: 900, tile: { left: 0, right: 560 } }, viewport).top).toBe(900 - 230 - 8)
+    expect(cardPlace({ left: 100, top: 880, bottom: 900, tile: { left: 0, right: 560 } }, viewport).top).toBe(
+      900 - 230 - 8,
+    )
     // 格子占满窗口宽：回到行的下面；下面放不下放上面。
     expect(cardPlace({ ...row, tile: { left: 0, right: 1600 } }, viewport)).toEqual({ left: 100, top: 324 })
     const up = cardPlace({ left: 100, top: 700, bottom: 724, tile: { left: 0, right: 1600 } }, viewport)
