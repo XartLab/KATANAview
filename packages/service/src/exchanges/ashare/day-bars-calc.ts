@@ -8,7 +8,15 @@
 // - 百日新高：终点那天收盘 ≥ 前 99 个交易日调整后收盘的最大值，100 天都有数才判。位置：终点收盘 ÷ 近 150 个交易日调整后最高价的最大值，150 天都有数才算。
 
 import { boardOf } from '@katanaview/market/rules'
-import { CN_NEW_HIGH, CN_PERIOD_RANK, CN_RPS } from '@katanaview/market/wire/cn/history'
+import {
+  CN_NEW_HIGH,
+  CN_PERIOD_RANK,
+  CN_RPS,
+  CN_RPS_LISTED_DAYS,
+  CN_RPS_POOL_DAYS,
+  CN_RPS_PRESETS,
+  type CnRpsPreset,
+} from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { DayFile } from './day-bars.ts'
 import { closeOf } from './pools.ts'
@@ -194,19 +202,105 @@ export function periodRankTable(matrix: Matrix, end: number, days: number, now: 
   return tableOf({ matrix, end, now, dataset: 'cn.periodRank' }, rows)
 }
 
-export function rpsTable(matrix: Matrix, end: number, now: number): DatasetTable {
+/**
+ * 某一天三条线的 RPS，按 matrix.series 的次序摆成数组（没有数是 NaN）。池回溯一次要 31 天，每天一次全市场排序（5500 只票实测约 0.7 秒），
+ * 所以按存档矩阵记下来：换阈值套、再开一次工具不重算；矩阵换了（存档多了一天）就是新的一份。一天三个 Float64Array，31 天约 4 MB。
+ */
+const rpsDayCache = new WeakMap<Matrix, Map<number, Float64Array[]>>()
+function rpsDay(matrix: Matrix, at: number): Float64Array[] {
+  let cache = rpsDayCache.get(matrix)
+  if (!cache) {
+    cache = new Map()
+    rpsDayCache.set(matrix, cache)
+  }
+  let day = cache.get(at)
+  if (!day) {
+    const maps = rpsAt(matrix, at)
+    day = RPS_WINDOWS.map((window) =>
+      Float64Array.from(matrix.series, (series) => maps[window].get(series.ref) ?? Number.NaN),
+    )
+    cache.set(at, day)
+  }
+  return day
+}
+
+/**
+ * 池回溯（#2674）：第 index 只票最近 CN_RPS_POOL_DAYS + 1 个交易日每天几条线红，一天一个字（0–3），判不了写「-」：
+ * 那天没存档、这只票那天没有行情、或三条线都没有数。
+ */
+function redHistoryOf(
+  matrix: Matrix,
+  index: number,
+  from: number,
+  days: readonly (Float64Array[] | null)[],
+  limits: readonly [number, number, number],
+): string {
+  const series = matrix.series[index]
+  let out = ''
+  for (const [offset, day] of days.entries()) {
+    const at = from + offset
+    if (day === null || !valid(series.close[at])) {
+      out += '-'
+      continue
+    }
+    let known = 0
+    let red = 0
+    for (let line = 0; line < RPS_WINDOWS.length; line++) {
+      const value = day[line][index]
+      if (Number.isNaN(value)) continue
+      known++
+      if (value >= limits[line]) red++
+    }
+    out += known === 0 ? '-' : String(red)
+  }
+  return out
+}
+
+const DAY_MS = 86_400_000
+const dayNumber = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY_MS)
+
+/**
+ * 上市满不满 365 个自然日（#2674，判法同 #2668 竞价的上市日：存档里头一次有行情那天）：
+ * 头一次出现在存档头一天之后的，那天当上市日；存档头一天就在的，只知道不晚于那天——那天离终点已满 365 天是 yes，不满是 unknown。
+ */
+export function listedFor(
+  matrix: Matrix,
+  series: Series,
+  end: number,
+): { listed365: 'yes' | 'no' | 'unknown'; firstDate: string | null } {
+  const first = series.close.findIndex((value) => valid(value))
+  const archiveStart = matrix.stored.indexOf(true)
+  if (first < 0 || archiveStart < 0 || first > end) return { listed365: 'unknown', firstDate: null }
+  const firstDate = matrix.calendar[first]
+  const age = dayNumber(matrix.calendar[end]) - dayNumber(firstDate)
+  if (age >= CN_RPS_LISTED_DAYS) return { listed365: 'yes', firstDate }
+  return { listed365: first > archiveStart ? 'no' : 'unknown', firstDate }
+}
+
+export function rpsTable(matrix: Matrix, end: number, now: number, preset: CnRpsPreset = 'refined'): DatasetTable {
   const today = rpsAt(matrix, end)
   const before = end > 0 ? rpsAt(matrix, end - 1) : null
-  const rows = matrix.series.flatMap((series): DatasetRow[] => {
-    if (!valid(series.close[end])) return []
+  // 池回溯要从 end − 30 到 end 每天的 RPS；没存档的那天（或在日历开头之前）是 null。
+  const from = end - CN_RPS_POOL_DAYS
+  const days = Array.from({ length: CN_RPS_POOL_DAYS + 1 }, (_, offset) => {
+    const at = from + offset
+    return at >= 0 && matrix.stored[at] ? rpsDay(matrix, at) : null
+  })
+  const limits = CN_RPS_PRESETS[preset]
+  const rows = matrix.series.flatMap((series, index): DatasetRow[] => {
+    const redHistory = redHistoryOf(matrix, index, from, days, limits)
+    // 终点那天没行情（停牌、退市前）的票：今天的列都是空的，但池回溯里往日有数的照样给出来（#2678 评审）——
+    // 情绪表按往日逐天数家数，丢掉它们会漏算、而且同一天的家数随选的终点变（幸存者偏差）。今天的个股列表由界面按「今天判不了」排除。
+    if (!valid(series.close[end]) && !/[0-3]/.test(redHistory)) return []
     const pick = (map: Map<string, number> | undefined) => map?.get(series.ref) ?? null
+    const traded = valid(series.close[end])
     return [
       {
         symbol: series.ref,
         name: series.name,
         board: boardOfRef(series.ref),
         st: /^\*?ST/.test(series.name),
-        last: series.close[end],
+        last: traded ? series.close[end] : null,
         rps50: pick(today[50]),
         rps120: pick(today[120]),
         rps250: pick(today[250]),
@@ -215,6 +309,8 @@ export function rpsTable(matrix: Matrix, end: number, now: number): DatasetTable
         prevRps250: pick(before?.[250]),
         pricePosition: round(pricePosition(series, end), 2),
         endDate: matrix.calendar[end],
+        redHistory,
+        ...listedFor(matrix, series, end),
       },
     ]
   })

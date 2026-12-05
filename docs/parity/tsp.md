@@ -276,11 +276,11 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| L12 | 概念涨幅与 RPS 轮动 | 概念板块涨幅，RPS 轮动矩阵对话框 | 部分 | 内置工具「题材轮动」（`cn-theme-rotation`，题材 × 最近 5 个交易日的涨停只数）与「板块排行」；没有 RPS 轮动（全市场日线存档已有，`cn-board-members` 也已做，但板块 × RPS 的矩阵没做，口径没定） | [#2167] | `custom/concept-analysis/extension.tsx`；`components/RpsRotationDialog.tsx`；`操作说明书.md:634-643` |
+| L12 | 概念涨幅与 RPS 轮动 | 概念板块涨幅，RPS 轮动矩阵对话框 | 部分 | 内置工具「题材轮动」（`cn-theme-rotation`，题材 × 最近 5 个交易日的涨停只数）与「板块排行」；没有 RPS 轮动（全市场日线存档已有，`cn-board-members` 也已做，个股的 RPS 池回溯也有了（「RPS 强度」，#2674），但板块 × RPS 的矩阵没做，口径没定） | [#2167] | `custom/concept-analysis/extension.tsx`；`components/RpsRotationDialog.tsx`；`操作说明书.md:634-643` |
 | L13 | 领涨主线与领跌方向 | 两张榜单 | 部分 | 内置工具「热门板块」按涨跌幅从高到低列前 200 个板块，领涨在上、领跌滚到底；没有单独的领跌榜 | [#2167] | `custom/concept-analysis/extension.tsx` |
 | L14 | 概念矩阵 | 按强度、涨幅、龙头、成交、跌幅切换的矩阵 | 部分 | 内置工具「题材轮动」是题材 × 5 个交易日的矩阵（`cn.themeMatrix`，格子是当天涨停只数）；TSP 的概念矩阵按涨幅或 RPS 着色，没有 | [#2167] | `custom/concept-analysis/extension.tsx` |
 | L15 | 龙头候选与评分拆解 | 6 因子龙头分（强势、承接、容量），主龙头加辅龙 | 没有 | 建议不做：龙头分是 TSP 自己的综合评分，派生指标不内置（#350） | [#171] | `custom/concept-analysis/extension.tsx` |
-| L16 | 板块盘中轮动 | 概念 / 行业盘中走势线或热图；榜单可按活跃度、综合分、现涨幅、切入、资金流；叠加指数线 | 等后端 | 分析工具「板块轮动」；要分钟聚合和板块成分；对应通用盘面面板「板块表现」「市场热图」 | [#2167] | `components/SectorRotationCard.tsx:1-23` |
+| L16 | 板块盘中轮动 | 概念 / 行业盘中走势线或热图；榜单可按活跃度、综合分、现涨幅、切入、资金流；叠加指数线 | 有 | 内置工具「板块盘中轮动」（`cn-board-rotation`，#2675）：本机服务盘中每分钟存一份新浪板块资金流向，算出板块 × 分钟的累计净流入或涨跌幅曲线（流入、流出各前 10，可切全部 / 流入 / 流出）叠指数虚线、切换走势（前 10 与 1 小时前的重合，口径照 TSP）、盘中板块榜（活跃度、综合分、现涨幅、切入、资金五种排序），右端名字防重叠、悬停高亮、十字线排序、12 秒重放；缺的分钟照实断开。看板模板「盘中资金动向」。没有热图画法；真实数据源未验证（只在模拟源下跑过），取数间隔与保留天数待定（#2676） | [#2675] | `components/SectorRotationCard.tsx:1-23`；`backend/app/services/sector_rotation.py:1-28` |
 | L17 | 概念数据获取 | 没有概念数据时给获取入口，首次获取同花顺概念 | 部分 | 板块与成分都能取到：概念与行业板块行情（`cn.boards`，东方财富）、新浪板块与成分（`cn.boardMembers`，#2181），不用「首次获取」；来源是东方财富与新浪，不是同花顺概念；涨停原因的题材来自同花顺（`cn.limitUpReasons`，北交所没有） | [#2167] | `custom/concept-analysis/extension.tsx`；`操作说明书.md:630-633` |
 | L18 | 行业层级与行业矩阵 | 切换行业层级，最强行业、涨跌行业数、领涨领跌、矩阵、成分股、龙头评分 | 部分 | 内置工具「热门板块」的下拉能切概念与行业（`cn.boards` 的 `type`）；没有行业层级切换、矩阵、成分股与龙头评分 | [#2167] | `custom/industry-analysis/extension.tsx`；`操作说明书.md:644-657` |
 
@@ -436,6 +436,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
+[#2675]: https://github.com/XartLab/KATANAview/issues/2675
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170

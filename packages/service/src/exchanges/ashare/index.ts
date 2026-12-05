@@ -628,7 +628,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_RPS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { matrix, end } = await matrixAt(parsed.data.date)
-      const table = rpsTable(matrix, end, (options.now ?? Date.now)())
+      const table = rpsTable(matrix, end, (options.now ?? Date.now)(), parsed.data.preset)
       // 最短的窗口都凑不齐，整张表每一格都是空：写原因，同区间涨跌，不回一张全是「—」的表（#2181 独立审）。
       if (table.rows.every((row) => row.rps50 === null && row.rps120 === null && row.rps250 === null))
         throw new WireError(

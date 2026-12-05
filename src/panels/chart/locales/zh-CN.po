@@ -3022,6 +3022,10 @@ msgstr "分时（昨收为基准）"
 msgid "分类"
 msgstr "分类"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "分组"
+msgstr "分组"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 #: src/panels/chart/interval-input.ts
 msgid "分钟"
@@ -3045,6 +3049,10 @@ msgstr "列表里已经有 {0}"
 #: src/panels/chart/timeframes.ts
 msgid "列表里已经有 {label}"
 msgstr "列表里已经有 {label}"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "创建分组"
+msgstr "创建分组"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -3085,6 +3093,10 @@ msgstr "删除全部指标"
 #: src/panels/chart/ChartBody.tsx
 msgid "删除全部绘图"
 msgstr "删除全部绘图"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "删除全部绘图和指标"
+msgstr "删除全部绘图和指标"
 
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除列"
@@ -3368,8 +3380,8 @@ msgstr "十字线"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）"
-msgstr "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）"
+msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）"
+msgstr "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）"
 
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
@@ -3551,6 +3563,11 @@ msgstr "反手按钮"
 
 #: src/panels/chart/price-scale.ts
 #: src/panels/chart/spec.tsx
+msgid "反转"
+msgstr "反转"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgctxt "仓位"
 msgid "反转"
 msgstr "反转"
 
@@ -8159,6 +8176,15 @@ msgstr "模板名字"
 msgid "横着放"
 msgstr "横着放"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.eraser.title"
+msgstr "橡皮擦"
+
+#: src/panels/chart/shared.ts
+msgid "橡皮擦"
+msgstr "橡皮擦"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次千年"
 msgstr "次千年"
@@ -9391,6 +9417,10 @@ msgstr "秒"
 msgctxt "周期节"
 msgid "秒"
 msgstr "秒"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "移出分组"
+msgstr "移出分组"
 
 #: src/panels/chart/price-scale.ts
 msgid "移到右边"
