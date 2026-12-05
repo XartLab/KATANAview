@@ -68,6 +68,18 @@ describe('情绪走势件（#2703）', () => {
     expect(html).toContain('上证指数')
   })
 
+  it('取不到日 K 的指数不占栏，收成图下一行说明（原因保留）；没有缺的日子时不出「缺什么」列', () => {
+    const html = render({
+      days: daysOf([rows[0]!, rows[2]!], null),
+      indexes: [{ symbol: '399006.XSHE', name: '创业板指', reason: '没有连接提供 399006.XSHE 的日 K' }],
+    })
+    expect(count(html, /class="kc-ec-pane"/g)).toBe(2)
+    expect(html).toContain('创业板指：')
+    expect(html).toContain('没有连接提供 399006.XSHE 的日 K')
+    expect(html).not.toContain('缺什么')
+    expect(render()).toContain('缺什么')
+  })
+
   it('点开的那天就地列出票（按回撤从大到小），明细还不是那天时写「正在取」', () => {
     const members = {
       pending: false,

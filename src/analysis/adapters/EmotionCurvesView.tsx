@@ -147,7 +147,10 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
     layout.push({ kind: 'curve', top: cursorY, height: PANE_H.curve, at })
     cursorY += PANE_H.curve + GAP
   })
-  props.indexes.forEach((_, at) => {
+  // 取到日 K 的指数才占一栏；还在取、取不到、这段时间没有日 K 的收成图下一行说明（#2708 评审：空栏浪费半屏）。
+  const drawn = props.indexes.filter((series) => series.candles?.some((candle) => candle !== null) === true)
+  const waiting = props.indexes.filter((series) => !drawn.includes(series))
+  drawn.forEach((_, at) => {
     layout.push({ kind: 'index', top: cursorY, height: PANE_H.index, at })
     cursorY += PANE_H.index + GAP
   })
@@ -265,13 +268,6 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
     const first = known[0]
     const last = known.at(-1)
     const change = first && last ? last.close / first.close - 1 : null
-    const status = series.reason
-      ? t`取不到日 K，原因写在图下`
-      : series.candles === undefined
-        ? t`正在取日 K…`
-        : known.length === 0
-          ? t`这段时间没有日 K`
-          : null
     return (
       <g key={series.symbol} className="kc-ec-pane" data-index={series.symbol}>
         <text className="kc-ec-pane-name" x={PAD.left} y={top - 4}>
@@ -295,11 +291,6 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
             </text>
           </g>
         ))}
-        {status !== null && (
-          <text className="kc-ec-none" x={PAD.left + plotW / 2} y={top + height / 2}>
-            {status}
-          </text>
-        )}
         {range !== null &&
           candles.map((candle, at) => {
             if (candle === null) return null
@@ -324,6 +315,8 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
   const indexOptions = props.indexOptions
   const pickedIndexes = props.indexes.map((series) => series.symbol)
   const rowsNewestFirst = [...days].reverse()
+  // 「缺什么」只在这段里有缺的日子时才出这一列，不然是一整列空白（#2708 评审）。
+  const anyMissing = days.some((day) => day.missing !== null)
   const columns: CurveKey[] = [
     'maxStreak',
     'pressureHeight',
@@ -416,7 +409,7 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
             {layout.map((item) =>
               item.kind === 'curve'
                 ? curvePane(panes[item.at]!, item.top, item.height)
-                : indexPane(props.indexes[item.at]!, item.top, item.height),
+                : indexPane(drawn[item.at]!, item.top, item.height),
             )}
             {dateTicks.map((tick) => (
               <text
@@ -447,7 +440,7 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
                   <b>{fmtUnit(unitOf(key), hoverDay.values[key])}</b>
                 </span>
               ))}
-              {props.indexes.map((series) => {
+              {drawn.map((series) => {
                 const candle = series.candles?.[hover] ?? null
                 const before =
                   [...(series.candles?.slice(0, hover) ?? [])].reverse().find((item) => item !== null) ?? null
@@ -465,16 +458,20 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
               {hoverDay.missing && <em>{hoverDay.missing}</em>}
             </div>
           )}
-          {props.indexes.some((series) => series.reason) && (
+          {waiting.length > 0 && (
             <p className="kc-ec-note">
-              {props.indexes
-                .filter((series) => series.reason)
-                .map((series) => (
-                  <span key={series.symbol}>
-                    {t`${series.name}：`}
-                    <ReasonText reason={series.reason!} />
-                  </span>
-                ))}
+              {waiting.map((series) => (
+                <span key={series.symbol} data-index={series.symbol}>
+                  {t`${series.name}：`}
+                  {series.reason ? (
+                    <ReasonText reason={series.reason} />
+                  ) : series.candles === undefined ? (
+                    t`正在取日 K…`
+                  ) : (
+                    t`这段时间没有日 K`
+                  )}
+                </span>
+              ))}
             </p>
           )}
         </div>
@@ -491,7 +488,11 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
                     {names[key]}
                   </th>
                 ))}
-                <th scope="col" className="is-missing">{t`缺什么`}</th>
+                {anyMissing && (
+                  <th scope="col" className="is-missing">
+                    {t`缺什么`}
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -525,13 +526,15 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
                           </td>
                         )
                       })}
-                      <td className="is-missing" title={day.missing ?? undefined}>
-                        {day.missing ?? ''}
-                      </td>
+                      {anyMissing && (
+                        <td className="is-missing" title={day.missing ?? undefined}>
+                          {day.missing ?? ''}
+                        </td>
+                      )}
                     </tr>
                     {open && (
                       <tr className="kc-ec-detail-row">
-                        <td colSpan={columns.length + 2}>
+                        <td colSpan={columns.length + (anyMissing ? 2 : 1)}>
                           <EmotionMembers
                             date={day.date}
                             kind={open}

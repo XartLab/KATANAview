@@ -6,7 +6,7 @@ import { limitPrices, previousTradingDay, type Board } from '../rules'
 // 喂给真实源用的同一个纯函数 cnEmotionDay 算大面、大肉、压力高度，所以模拟源与真实源口径一样。只给开发与测试（决策记录 0009）。
 // 每只票每天按（种子、那天）落到一种形状：天地（摸涨停收大跌，大面）、地天（摸跌停收大涨，大肉）、收涨停、收跌停、平常波动；
 // 昨日连板由往前 LOOKBACK 天的形状数出来（不是另编的），昨天收涨停的票今天更容易接着涨停或天地，连板与压力高度才看得出来。
-// 最坏形状：一只带 *ST 的超长简称、一只今天停牌（缺值，不计入）。
+// 最坏形状：一只带 *ST 的超长简称、一只今天停牌（缺值，不计入）。名字照别的模拟 A 股用中文「模拟…」。
 
 const DAY = 86_400_000
 const STOCKS = 60
@@ -41,7 +41,8 @@ const STOCK_LIST: readonly SimStock[] = Array.from({ length: STOCKS }, (_, k) =>
     k === 0
       ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（最坏形状：带 *ST 的超长简称），不是界面文案
         '*ST模拟超长简称退市整理股份'
-      : `${st ? 'ST ' : ''}Sim emotion ${String(k).padStart(2, '0')}`
+      : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照其他模拟 A 股的「模拟沪主板」写法），不是界面文案
+        `${st ? 'ST' : ''}模拟情绪${String(k).padStart(2, '0')}`
   return { symbol: `${code}.${venue}`, name, board, st: st || k === 0, base: 4 + ((k * 37) % 90) }
 })
 

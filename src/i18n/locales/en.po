@@ -6864,10 +6864,6 @@ msgstr "Could not load daily bars for {symbol}: {text}"
 msgid "取不到："
 msgstr "Unavailable: "
 
-#: src/analysis/adapters/EmotionCurvesView.tsx
-msgid "取不到日 K，原因写在图下"
-msgstr "No daily bars; the reason is below the chart"
-
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/CustomSourceEditor.tsx

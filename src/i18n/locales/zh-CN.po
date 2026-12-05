@@ -6864,10 +6864,6 @@ msgstr "取不到 {symbol} 的日 K：{text}"
 msgid "取不到："
 msgstr "取不到："
 
-#: src/analysis/adapters/EmotionCurvesView.tsx
-msgid "取不到日 K，原因写在图下"
-msgstr "取不到日 K，原因写在图下"
-
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/CustomSourceEditor.tsx

@@ -334,8 +334,9 @@
   text-align: right;
   white-space: nowrap;
 }
+/* 展开的个股表头跟逐日表头同一档墨色（#2708 评审：原来 --ink-400 几乎看不见）。 */
 .kc-ec-members thead th {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-ec-members th[scope='row'],
