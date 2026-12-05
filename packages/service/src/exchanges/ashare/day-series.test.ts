@@ -34,7 +34,7 @@ function manualClock(start: number) {
 function fakeUpstream(clock: ServiceClock) {
   const calls: string[] = []
   let serial = 0
-  const state = { fail: false, asOfOverride: null as number | null }
+  const state = { fail: false, asOfOverride: null as number | null, noScore: false }
   const source: ServedSource = {
     query: async (dataset, params) => {
       calls.push(`${dataset}:${JSON.stringify(params)}`)
@@ -45,7 +45,15 @@ function fakeUpstream(clock: ServiceClock) {
         asOf: state.asOfOverride ?? at(`${new Date(clock.now() + 8 * 3_600_000).toISOString().slice(0, 10)}T15:00:00`),
         availableAt: clock.now(),
         source: { provider: 'fake', fallback: false },
-        rows: [{ serial, symbol: '600519.XSHG', note: `${dataset}-${serial}`, limitUp: 3.1 }],
+        rows: [
+          {
+            serial,
+            symbol: '600519.XSHG',
+            note: `${dataset}-${serial}`,
+            limitUp: 3.1,
+            emotionScore: state.noScore ? null : 55,
+          },
+        ],
       }
       return table
     },
@@ -123,6 +131,20 @@ describe('日序列存档', () => {
     await run.tick()
     expect((await run.store.failures()).filter((item) => item.date === THU)).toEqual([])
     expect(await run.store.get(THU, 'cn.breadth')).not.toBeNull()
+  })
+
+  it('情绪总分还没算出来（服务刚起、全市场行情还在取）不算存上：按失败记，30 分钟后总分有了再存（#2685 评审）', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.noScore = true
+    await run.tick()
+    expect(await run.store.get(THU, 'cn.sentiment')).toBeNull()
+    expect(await run.store.get(THU, 'cn.breadth')).not.toBeNull()
+    const failure = (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.sentiment')
+    expect(failure?.reason).toMatch(/情绪总分/)
+    run.state.noScore = false
+    run.set(at(`${THU}T15:40:00`))
+    await run.tick()
+    expect((await run.store.get(THU, 'cn.sentiment'))?.table.rows[0]!.emotionScore).toBe(55)
   })
 
   it('按日期取回的记录与当时上游给的逐字段相同；没存过的日期是「没有存档」，不是空表', async () => {

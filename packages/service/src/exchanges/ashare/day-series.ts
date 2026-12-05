@@ -41,6 +41,8 @@ export type SeriesSpec = {
   key: string
   dataset: string
   params(date: string): Record<string, unknown>
+  /** 这张表算不算取全了：不全时写原因，按失败记、过 30 分钟再取，不存（不给就是取到就算）。 */
+  incomplete?(table: DatasetTable): string | null
 }
 
 export const SERIES: readonly SeriesSpec[] = [
@@ -52,7 +54,17 @@ export const SERIES: readonly SeriesSpec[] = [
   { key: 'cn.snapshot', dataset: CN_SNAPSHOT.id, params: () => ({}) },
   // 每日数据汇总（#2681）的三大指数与温度：上游只给当天，收盘后存一份。只给汇总按日读（daily-digest.ts），不经 seriesKeyOf 改 cn.indices、cn.sentiment 自己的读法。
   { key: 'cn.indices', dataset: CN_INDICES.id, params: () => ({}) },
-  { key: 'cn.sentiment', dataset: CN_SENTIMENT.id, params: (date) => ({ date }) },
+  {
+    key: 'cn.sentiment',
+    dataset: CN_SENTIMENT.id,
+    params: (date) => ({ date }),
+    // 服务刚起来时情绪分要的全市场行情还在后台取，表里只有投机一维、总分是空的：这时存下就再也补不上了（存过的那天不再取），按失败记、过会儿再取（#2685 评审）。
+    incomplete: (table) =>
+      typeof table.rows[0]?.emotionScore === 'number'
+        ? null
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因写进日志与 failures.json，不进界面的翻译（同文件里别的原因）
+          '情绪总分还没算出来（全市场行情还在取）',
+  },
 ]
 
 /** 一次取数（数据集加参数）对应存档里的哪一张；不是这几张返回 null。 */
@@ -230,6 +242,8 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
         const table = await runInBackground(() => query(spec.dataset, spec.params(date), signal))
         if (!describesDay(table, date))
           throw new Error(`上游给的 ${spec.key} 描述的是 ${beijingDate(table.asOf)}，不是 ${date}`)
+        const why = spec.incomplete?.(table)
+        if (why) throw new Error(`${date} 的 ${spec.key} 不全：${why}`)
         await store.put(date, spec.key, { fetchedAt: clock.now(), table })
         await store.clearFailure(date, spec.key)
         log?.(`A 股日序列存档：存下了 ${date} 的 ${spec.key}`)
