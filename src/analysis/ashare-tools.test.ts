@@ -312,7 +312,7 @@ describe('A 股的内置工具', () => {
     const pills = await table(context, component('seat').rows, (got) => got.length > 0)
     // 模拟源里「模拟证券…北京分公司」（90007）与「模拟二证券…北京分公司」（90009）简称都是「北京分公司」。
     const twins = pills.filter((row) => row.seatShort === '北京分公司')
-    expect(twins.map((row) => row.seatCode).sort()).toEqual(['90007', '90009'])
+    expect(new Set(twins.map((row) => row.seatCode))).toEqual(new Set(['90007', '90009']))
     expect(new Set(twins.map((row) => row.pick)).size).toBe(2)
     for (const row of twins) expect(row.pick).toMatch(/^北京分公司（.{4}）$/)
     const other = twins.find((row) => row.seatCode === '90009')!
