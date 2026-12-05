@@ -1,0 +1,154 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 主线排行件（MainlineView.tsx，#2688）。颜色只用 token：热力条的深浅是涨色（--pnl-up，跟「红涨绿跌 / 绿涨红跌」设置互换）按主线分混进底色；
+   行情类的面不加装饰动效：选中、悬停是即时的，不过渡（AGENTS.md 界面技能表的取舍）。 */
+
+.kc-ml {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-ml-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.kc-ml-sum {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ml-sum b {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-ml-missing {
+  margin: 0;
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ml-theme {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ml-num {
+  display: block;
+  color: var(--ink-200);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-ml-num.is-score {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+
+/* 热力条：一格一天，旧到新。在榜按主线分深浅，不在榜是淡底，缺数据画斜线；当天第一名描一圈涨色边。 */
+.kc-ml-strip {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  vertical-align: middle;
+}
+.kc-ml-cell {
+  width: calc(var(--kc-ml-step) - 2px);
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--pnl-up) var(--kc-ml-level), var(--k-container-secondary-background));
+  cursor: pointer;
+}
+.kc-ml-cell.is-off {
+  background: var(--k-container-secondary-background);
+  cursor: default;
+}
+.kc-ml-cell.is-missing {
+  background: repeating-linear-gradient(135deg, var(--line-200) 0 1px, transparent 1px 4px);
+  cursor: default;
+}
+.kc-ml-cell.is-top {
+  box-shadow: inset 0 0 0 1px var(--ink-100);
+}
+.kc-ml-cell.is-picked {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.kc-ml-cell:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* 展开的子行：那天这个题材的涨停个股，龙头在前。 */
+.kc-ml-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+.kc-ml-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ml-detail-head b {
+  color: var(--ink-100);
+  font-family: var(--font-num);
+  font-weight: 600;
+}
+.kc-ml-detail-empty {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-400);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ml-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-ml-member {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  max-width: 180px;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line-200);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-ml-member:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-ml-member.is-leader {
+  border-color: color-mix(in srgb, var(--pnl-up) 60%, transparent);
+  color: var(--ink-100);
+}
+.kc-ml-member-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ml-member-streak {
+  flex: none;
+  color: var(--pnl-up);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}

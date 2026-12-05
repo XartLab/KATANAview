@@ -893,6 +893,16 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、切换走势与盘中板块榜，可重放（照复盘吧盘中资金动向与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-mainline.title', message: '主线排行' }),
+        'cn-mainline',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-mainline.reference',
+            message:
+              'KATANA 内置分析工具 · 近 N 个交易日按题材的涨停梯队算主线分，榜首天数、日均分、连榜与热力条（照 TSP 主线排行与复盘吧题材热点，题材是本机存的同花顺涨停原因）',
+          }),
+      ),
     ],
   ),
   group(

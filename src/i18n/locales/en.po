@@ -112,6 +112,11 @@ msgstr " ({joined})"
 msgid "（无）"
 msgstr "(none)"
 
+#. placeholder {0}: leader.top1Days
+#: src/analysis/adapters/MainlineView.tsx
+msgid "（榜首 {0} 天）"
+msgstr "(top for {0} days)"
+
 #: src/shell/TranslationEditor.tsx
 msgid "（源文里没有这条）"
 msgstr "(not in the source catalog)"
@@ -214,6 +219,17 @@ msgstr "{0} no longer provides the tool {1}"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
+
+#. placeholder {0}: row.theme
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0} 在 {date} 的涨停个股"
+msgstr "{0} limit-ups on {date}"
+
+#. placeholder {0}: missingDays.length
+#. placeholder {1}: missingDays.map((day) => short(day.date)).join('、')
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0} 天没有数据（{1}），格子画斜线、不算进日均分；连榜遇到缺日断开"
+msgstr "{0} days without data ({1}): hatched cells, left out of the daily average; a missing day breaks the streak"
 
 #. placeholder {0}: slot('name')
 #. placeholder {1}: slot('tier')
@@ -326,9 +342,12 @@ msgid "{0}，稍后自动重连"
 msgstr "{0}, reconnecting shortly"
 
 #. placeholder {0}: channelName(id)
+#. placeholder {0}: day.date
 #. placeholder {0}: grant.name
 #. placeholder {1}: channels[id].text
+#. placeholder {1}: day.missing ?? '—'
 #. placeholder {1}: info.name
+#: src/analysis/adapters/MainlineView.tsx
 #: src/shell/AgentRow.tsx
 #: src/shell/ConnectionRow.tsx
 msgid "{0}：{1}"
@@ -339,6 +358,28 @@ msgstr "{0}: {1}"
 #: src/shell/LocalServiceStatus.tsx
 msgid "{0}：{1}，打开设置"
 msgstr "{0}: {1}. Open settings"
+
+#. placeholder {0}: day.date
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0}：不在榜"
+msgstr "{0}: not ranked"
+
+#. placeholder {0}: day.date
+#. placeholder {1}: fixed1(row.scores[i] ?? null)
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0}：主线分 {1}，第 {rank} 名"
+msgstr "{0}: mainline score {1}, rank {rank}"
+
+#. placeholder {0}: day.date
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0}：没有数据"
+msgstr "{0}: no data"
+
+#. placeholder {0}: day.date
+#. placeholder {1}: day.missing
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0}：没有数据（{1}）"
+msgstr "{0}: no data ({1})"
 
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
@@ -408,6 +449,11 @@ msgstr "{0} (not set up yet)"
 #: src/shell/BuiltinCredentials.tsx
 msgid "{0}填得不对。"
 msgstr "{0} is not valid."
+
+#. placeholder {0}: member.streak
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0}板"
+msgstr "{0} boards"
 
 #. placeholder {0}: i18n._(APP_BUILD)
 #: src/shell/AboutDialog.tsx
@@ -1340,6 +1386,10 @@ msgstr "{unread, plural, one {# unread} other {# unread}}"
 #: packages/execution/src/gateway.ts
 msgid "execution.lock.unreadableAsLocked"
 msgstr "{unreadable}; treated as locked: reduce-only, and this action would increase exposure"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{value} 日"
+msgstr "{value} d"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -3076,6 +3126,11 @@ msgstr "KATANA built-in tool · Word cloud of industry boards (after the 84x.cn 
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-mainline.reference"
+msgstr "KATANA built-in analysis tool · mainline score per theme from the limit-up ladder over the last N trading days, with days at the top, daily average, streak and a heat strip (after the TSP mainline ranking and the Fupanba theme heat; themes are the Tonghuashun limit-up reasons stored on this machine)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-breadth-day.reference"
 msgstr "KATANA built-in analysis tool · pick a trading day to see the locally archived advancers, decliners and change distribution"
 
@@ -4491,9 +4546,27 @@ msgstr "Host"
 msgid "主板"
 msgstr "Main board"
 
+#: src/analysis/adapters/MainlineView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "主线"
 msgstr "Mainline"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "主线分"
+msgstr "Score"
+
+#: src/analysis/adapters/MainlineView.tsx
+#: src/analysis/ashare-tools.ts
+#: src/analysis/mainline-tool.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "主线排行"
+msgstr "Mainline ranking"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-mainline.title"
+msgstr "Mainline ranking"
 
 #: src/shell/MainMenu.tsx
 msgid "主菜单"
@@ -4827,6 +4900,10 @@ msgstr ""
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "今日新入池"
 msgstr "New in the pool today"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "今日涨停"
+msgstr "Limit-ups today"
 
 #: src/analysis/premarket-tools.ts
 msgid "今日涨幅"
@@ -5892,6 +5969,7 @@ msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "Latest bar {ret}, higher than {pctile}% of the last {n} bars"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/MainlineView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "最高板"
@@ -8523,6 +8601,11 @@ msgstr "Labor"
 msgid "展开 {0} 的权限"
 msgstr "Expand {0}'s permissions"
 
+#. placeholder {0}: row.theme
+#: src/analysis/adapters/MainlineView.tsx
+msgid "展开 {0} 的涨停个股"
+msgstr "Show the limit-ups of {0}"
+
 #: src/ui/DefinitionDiff.tsx
 msgid "展开 {count} 行"
 msgstr "Expand {count} lines"
@@ -9974,7 +10057,9 @@ msgid "截至"
 msgstr "As of"
 
 #. placeholder {0}: clockOfMinute(lastM)
+#. placeholder {0}: lastDay.date
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/adapters/MainlineView.tsx
 msgid "截至 {0}"
 msgstr "As of {0}"
 
@@ -11256,6 +11341,10 @@ msgstr "Daily loss limit"
 msgid "日历"
 msgstr "Calendar"
 
+#: src/analysis/adapters/MainlineView.tsx
+msgid "日均分"
+msgstr "Avg score"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.logs.title"
@@ -12300,6 +12389,10 @@ msgstr "Sort ranking"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "榜单是 {0} 的读数；看某一分钟的排序用十字线"
 msgstr "Ranking as of {0}; use the crosshair for any minute"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "榜首天数"
+msgstr "Days at top"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -13532,6 +13625,14 @@ msgstr "Limit up"
 msgid "涨停 · 炸板 · 跌停"
 msgstr "Limit-up · Broken · Limit-down"
 
+#. placeholder {0}: String(source.limitUpCount)
+#. placeholder {1}: String(source.maxBoards)
+#. placeholder {2}: String(source.rungs)
+#. placeholder {3}: String(source.tier2Plus)
+#: src/analysis/adapters/MainlineView.tsx
+msgid "涨停 {0} 家 · 最高 {1} 板 · 梯队 {2} 档 · 二板以上 {3} 家"
+msgstr "{0} limit-ups · highest {1} boards · {2} rungs · {3} with two or more boards"
+
 #. placeholder {0}: slot('up')
 #. placeholder {1}: slot('down')
 #. placeholder {2}: slot('broken')
@@ -14512,6 +14613,7 @@ msgstr "Empty area"
 msgid "突破前一日最高价"
 msgstr "Breaks the previous day's high"
 
+#: src/analysis/adapters/MainlineView.tsx
 #: src/shell/AlertDialog.tsx
 msgid "窗口"
 msgstr "Window"
@@ -14581,6 +14683,12 @@ msgstr "Port"
 #: src/analysis/definition.ts
 msgid "第 {0} 个组件缺 id"
 msgstr "Component {0} is missing an id"
+
+#. placeholder {0}: String(source.rank)
+#. placeholder {1}: fixed1(typeof source.score === 'number' ? source.score : null)
+#: src/analysis/adapters/MainlineView.tsx
+msgid "第 {0} 名 · 主线分 {1}"
+msgstr "Rank {0} · score {1}"
 
 #. placeholder {0}: item.range.start.line
 #. placeholder {1}: item.message
@@ -15126,6 +15234,8 @@ msgid "翻译界面"
 msgstr "Translate interface"
 
 #. placeholder {0}: String(row.name)
+#. placeholder {0}: member.name
+#: src/analysis/adapters/MainlineView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "联动到 {0}"
 msgstr ""
@@ -16620,6 +16730,11 @@ msgstr ""
 msgid "近 {0} 个交易日的在池家数，缺数的日子断开"
 msgstr ""
 
+#. placeholder {0}: shownDays.length
+#: src/analysis/adapters/MainlineView.tsx
+msgid "近 {0} 日"
+msgstr "Last {0} days"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "近 {days} 日在池"
 msgstr ""
@@ -16674,6 +16789,10 @@ msgstr "Last 7 days"
 #: src/analysis/history-tools.ts
 msgid "近 90 个交易日"
 msgstr "Last 90 trading days"
+
+#: src/analysis/ashare-tools.ts
+msgid "近 N 个交易日按题材的涨停梯队算主线分：榜首天数、日均分、连榜、最高板，加题材 × 交易日热力条；点一行看那天的涨停个股"
+msgstr "Mainline score per theme from the limit-up ladder over the last N trading days: days at the top, daily average, streak and highest tier, plus a theme × day heat strip; click a row for that day’s limit-ups"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "近30分"
@@ -16808,6 +16927,11 @@ msgstr ""
 #: src/connections/connection-view.ts
 msgid "还没配置"
 msgstr "Not set up yet"
+
+#. placeholder {0}: status.length
+#: src/analysis/adapters/MainlineView.tsx
+msgid "这 {0} 个交易日没有题材够得上门槛（当天至少 3 家涨停）"
+msgstr "No theme reached the threshold in these {0} trading days (at least 3 limit-ups on the day)"
 
 #: src/analysis/ashare-tools.ts
 msgid "这 5 个交易日都没有涨停题材"
@@ -17154,6 +17278,10 @@ msgstr "Agent {agent} made or last changed this panel at {when}, and nobody has 
 #: src/workspace/store.ts
 msgid "这个面板没有绘图工具"
 msgstr "This panel has no drawing tools"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "这个题材在窗口里没有在榜的日子"
+msgstr "This theme was not ranked on any day in the window"
 
 #: src/analysis/brief/book.ts
 msgid "这些条件已经处理过了"
@@ -17599,6 +17727,10 @@ msgstr "Board ladder"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "Limit-up ladder, hot themes, limit-up pool and resealed stocks, and a limit-up time stream with reasons"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "连榜"
+msgstr "Streak"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "连续在池"
@@ -18176,6 +18308,7 @@ msgstr "Leader change"
 msgid "领跌"
 msgstr "Laggards"
 
+#: src/analysis/adapters/MainlineView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "题材"
 msgstr "Theme"
@@ -18203,6 +18336,10 @@ msgstr "Theme moves"
 #: src/analysis/board.ts
 msgid "题材星图"
 msgstr "Theme star map"
+
+#: src/analysis/mainline-tool.ts
+msgid "题材是每只票当天的涨停原因（同花顺原文按「+」拆），用当天的归属，不回看、没有归属漂移；板数是东方财富的连板数。主线分照 tick-stock-panel：当天涨停家数、最高板、梯队档位数、二板以上家数各自排名后按 35/25/25/15 加权，当天不足 3 家的题材不参与，ST 不算。上游涨停原因只留约 30 天，本机收盘后存一份；装机前与没存下的日子写「—」，不补。"
+msgstr "Themes are each stock’s limit-up reason on that day (the Tonghuashun text split on “+”), so membership is that day’s, never looked back from today, with no drift; boards are the Eastmoney consecutive limit-ups. The score follows tick-stock-panel: the day’s limit-up count, highest tier, ladder rungs and stocks with two or more boards are each ranked and weighted 35/25/25/15; themes with fewer than 3 limit-ups that day are left out and ST stocks do not count. The upstream keeps limit-up reasons for about 30 days and this machine stores a copy after the close; days before installation or never stored show “—” and are not filled in."
 
 #: src/analysis/board.ts
 msgid "题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因"
@@ -18303,6 +18440,10 @@ msgstr "Soaring"
 #: src/analysis/ashare-tools.ts
 msgid "首封"
 msgstr "First seal"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "首板"
+msgstr "1st board"
 
 #: src/time/zone.ts
 msgid "香港"
