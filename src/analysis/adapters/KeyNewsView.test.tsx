@@ -5,6 +5,8 @@ import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
+import { twoWays } from '../key-news-catalog'
+import { tableData } from '../table-rows'
 import { KeyNewsView } from './KeyNewsView'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -81,5 +83,30 @@ describe('重点资讯件', () => {
     expect(render({ top: [], more: [], total: 0, keyTotal: 0, reason: '没有连接提供财经快讯' })).toContain(
       '没有连接提供财经快讯',
     )
+  })
+
+  // #2717 评审：两路定时重取失败时表还是上一次的、附 stale；界面分别写快讯、公告停在几点、为什么，行照旧列着。
+  it('两路各自的停更：取表的 stale 一路传到界面，分开写停在几点与原因', () => {
+    const table = (dataset: string, at: string, message: string) =>
+      tableData({
+        dataset,
+        rows: [{ id: '1', time: at0, title: 't' }],
+        stale: { at: Date.parse(`2026-12-04T${at}:00+08:00`), reason: { id: message, message } },
+      })
+    const at0 = Date.parse('2026-12-04T09:00:00+08:00')
+    const { stale, partial } = twoWays(
+      table('cn.news', '14:32', '东方财富快讯超时'),
+      table('cn.announcements', '13:05', '巨潮返回 503'),
+    )
+    expect(partial).toBeNull()
+    const html = render({ stale })
+    // StaleNote 按全局显示时区写（测试里是 UTC）：北京 14:32 是 06:32。
+    expect(html).toContain('停在 06:32 · 快讯：东方财富快讯超时')
+    expect(html).toContain('停在 05:05 · 公告：巨潮返回 503')
+    // 停住的那一路行照旧列着。
+    expect(html.match(/class="kc-kn-card"/g)).toHaveLength(2)
+    // 没停的不写。
+    const fresh = twoWays(tableData({ dataset: 'cn.news', rows: [] }), null)
+    expect(render({ stale: fresh.stale })).not.toContain('停在')
   })
 })

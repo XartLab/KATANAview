@@ -11,7 +11,7 @@ import { datasetZone } from '../time/zone'
 import { KeyNewsView, type KeyNewsFilters, type NewsSource, type SymbolFact } from './adapters/KeyNewsView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
-import { tableData, type TableRow } from './table-rows'
+import { tableData, type TableData, type TableRow } from './table-rows'
 import { TableLoading } from './views/TableLoading'
 
 // 重点资讯件（KeyNews，#2712，复盘吧 Z33）的目录登记：news 是 cn.news（快讯），announcements 是 cn.announcements（公告，可不给）；
@@ -86,6 +86,20 @@ function announcementItems(rows: readonly TableRow[], source: string): NewsItem[
       },
     ]
   })
+}
+
+/**
+ * 两路的状况：一路没取到、另一路有数时写一行原因（partial），不挡着有的那一路；
+ * 两路各自的停更（定时重取失败、表还是上一次的，#2717 评审）分开交给界面，照 StaleNote 写停在几点、为什么。
+ */
+export function twoWays(news: TableData, announcements: TableData | null) {
+  const partial =
+    announcements?.reason && news.rows.length > 0
+      ? { missing: 'announcements' as const, reason: announcements.reason }
+      : news.reason && (announcements?.rows.length ?? 0) > 0
+        ? { missing: 'news' as const, reason: news.reason }
+        : null
+  return { partial, stale: { news: news.stale, announcements: announcements?.stale ?? null } }
 }
 
 /** 品种的名字（目录）与今日涨跌（实时行情，%）：按各自的数据源取；连接变了（env 换了）重取。 */
@@ -234,13 +248,7 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
       }
       const visible = filterNews(events, { ...filters, text }, (symbol) => facts.get(symbol)?.name)
       const { top, more } = splitTop(visible)
-      // 一路没取到、另一路有数：写一行原因，不挡着有的那一路。
-      const partial =
-        announcements?.reason && news.rows.length > 0
-          ? { missing: 'announcements' as const, reason: announcements.reason }
-          : news.reason && (announcements?.rows.length ?? 0) > 0
-            ? { missing: 'news' as const, reason: news.reason }
-            : null
+      const { partial, stale } = twoWays(news, announcements)
       return (
         <TableLoading pending={props.news === undefined} fetching={env.fetching} onRetry={env.retry}>
           <KeyNewsView
@@ -257,6 +265,7 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
             zone={zone}
             reason={news.reason}
             partial={partial}
+            stale={stale}
             onSymbol={(symbol) => env.link('symbol', symbol)}
           />
         </TableLoading>

@@ -2,13 +2,15 @@
 import type { KeyReason, NewsEvent } from '@katanaview/market/cn-key-news'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import type { Problem } from '../../i18n/problem'
+import { renderProblem, type Problem } from '../../i18n/problem'
 import { formatHourMinute } from '../../time/format'
 import type { DisplayZone } from '../../time/zone-core'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { MultiSelect } from '../../ui/MultiSelect'
 import { ReasonText } from '../../ui/ReasonText'
+import { StaleNote } from '../../ui/StaleNote'
+import type { Stale } from '../format'
 import { TextInput } from '../../ui/TextInput'
 import '../../styles/key-news.css'
 
@@ -36,6 +38,7 @@ export function KeyNewsView({
   zone,
   reason,
   partial,
+  stale,
   onSymbol,
 }: {
   top: readonly NewsEvent[]
@@ -54,9 +57,14 @@ export function KeyNewsView({
   reason?: string | Problem | null
   /** 一路没取到（另一路还在）：哪一路、为什么，写在工具条下面，不挡着已有的。 */
   partial?: { missing: 'news' | 'announcements'; reason: string | Problem } | null
+  /**
+   * 两路各自的停更（定时重取失败、表还是上一次的，#2717 评审）：快讯、公告分开写停在几点、为什么，照 StaleNote 的写法（#2707）。
+   * 停住的那一路行照旧列着，不清掉。
+   */
+  stale?: { news?: Stale | null; announcements?: Stale | null }
   onSymbol: (symbol: string) => void
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const sourceName = (id: string) => sources.find((source) => source.id === id)?.label ?? id
   const reasonLabel: Record<KeyReason, string> = {
@@ -197,6 +205,20 @@ export function KeyNewsView({
           {filtered ? t`${shown} / ${total} 条` : t`重点 ${keyTotal} · 共 ${total} 条`}
         </span>
       </div>
+      {stale?.news && (
+        <StaleNote
+          className="is-inline kc-kn-stale"
+          at={stale.news.at}
+          reason={t`快讯：${renderProblem(stale.news.reason, i18n)}`}
+        />
+      )}
+      {stale?.announcements && (
+        <StaleNote
+          className="is-inline kc-kn-stale"
+          at={stale.announcements.at}
+          reason={t`公告：${renderProblem(stale.announcements.reason, i18n)}`}
+        />
+      )}
       {partial && (
         <p className="kc-kn-partial">
           {partial.missing === 'announcements' ? t`公告没取到，只列了快讯：` : t`快讯没取到，只列了公告：`}

@@ -5579,6 +5579,11 @@ msgstr "Company"
 msgid "公告"
 msgstr "Announcement"
 
+#. placeholder {0}: renderProblem(stale.announcements.reason, i18n)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "公告：{0}"
+msgstr "Announcements: {0}"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "公告与增减持"
@@ -9801,6 +9806,11 @@ msgstr "Snapshot {snapshot} is older than the first buffered event U={first}"
 #: src/analysis/key-news-catalog.tsx
 msgid "快讯"
 msgstr "News"
+
+#. placeholder {0}: renderProblem(stale.news.reason, i18n)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "快讯：{0}"
+msgstr "News: {0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动"
