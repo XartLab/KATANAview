@@ -110,11 +110,8 @@ export const cnRps = (): AnalysisDefinition => ({
   },
   components: [
     { id: 'root', component: 'Column', children: ['controls', 'board', 'note'] },
-    {
-      id: 'controls',
-      component: 'Row',
-      children: ['view', 'preset', 'need', 'show', 'days', 'position', 'scope', 'listed'],
-    },
+    // 「显示」「价格位置」只管个股视图，放在 RpsBoard 件里，情绪视图里不出（#2678 评审）。
+    { id: 'controls', component: 'Row', children: ['view', 'preset', 'need', 'days', 'scope', 'listed'] },
     {
       id: 'view',
       component: 'Select',
@@ -148,17 +145,6 @@ export const cnRps = (): AnalysisDefinition => ({
       ],
     },
     {
-      id: 'show',
-      component: 'Select',
-      label: t`显示`,
-      value: { '@path': '/params/show' },
-      options: [
-        { value: 'pool', label: t`在池` },
-        { value: 'new', label: t`今日新入池` },
-        { value: 'out', label: t`今日出池` },
-      ],
-    },
-    {
       id: 'days',
       component: 'Select',
       label: t`池回溯`,
@@ -167,16 +153,6 @@ export const cnRps = (): AnalysisDefinition => ({
         { value: '10', label: t`近 10 日` },
         { value: '20', label: t`近 20 日` },
         { value: '30', label: t`近 30 日` },
-      ],
-    },
-    {
-      id: 'position',
-      component: 'Select',
-      label: t`价格位置`,
-      value: { '@path': '/params/position' },
-      options: [
-        { value: '0', label: t`不筛` },
-        { value: '85', label: t`≥ 85%` },
       ],
     },
     {

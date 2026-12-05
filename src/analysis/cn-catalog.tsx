@@ -181,6 +181,12 @@ const RpsBoardApi = {
     .strict(),
 } satisfies ComponentApi
 
+/** 绑到数据模型路径的属性，渲染器给一个 set<名字>（A2UI 的 generic-binder）；没有就是 undefined。 */
+const setter = (props: object, name: string): ((value: string) => void) | undefined => {
+  const set: unknown = (props as Record<string, unknown>)[name]
+  return typeof set === 'function' ? (value: string) => (set as (value: string) => void)(value) : undefined
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -408,6 +414,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
             source={env.source}
             onLink={(symbol) => env.link('symbol', symbol)}
             actions={env.rowActions}
+            onShow={setter(props, 'setShow')}
+            onPosition={setter(props, 'setPosition')}
           />
         </TableLoading>
       )

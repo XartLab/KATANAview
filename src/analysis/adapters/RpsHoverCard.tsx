@@ -10,7 +10,7 @@ import { CARD_DAILY_BARS, CARD_MINUTE_BARS, cardCandles, intradayShape } from '.
 
 // RPS 强度的悬停卡（#2674）：一行停住后出近 60 根日 K 与当日分时。K 线经这只票现在的数据源取（同图表），一张卡取一次、不订阅：
 // 卡是瞄一眼用的，停留几秒，不做实时跳动。取不到（没有数据源、源里没有这只票、请求失败）写中性的一句，不画样本线（决策记录 0009）。
-// 卡放在行的下面，下面放不下放上面：不挡住正在看的这一行。日 K 的蜡烛画法与配色同 KatanaUI 的 MiniKCardGrid（k-mink-candle，跟涨跌配色走）；
+// 卡贴在格子外侧（右边，放不下放左边），两侧都放不下才放到行的下面：不压着表格。日 K 的蜡烛画法与配色同 KatanaUI 的 MiniKCardGrid（k-mink-candle，跟涨跌配色走）；
 // 迷你分时用应用的 MiniIntraday。两件合成的「个股速览卡」应搬去 KatanaUI（PR 正文列着）。
 
 const K_W = 280
@@ -67,14 +67,28 @@ function useCardBars(source: DataSource | null, symbol: string): Loaded {
   return loaded.key === key ? loaded.value : { state: 'loading' }
 }
 
-export type CardAnchor = { left: number; top: number; bottom: number }
+export type CardAnchor = {
+  left: number
+  top: number
+  bottom: number
+  /** 整格的位置：有就先把卡贴在格子外侧，不压表格内容。 */
+  tile?: { left: number; right: number }
+}
 
-/** 卡的位置：行的下面留 4px；下面放不下、上面放得下时放到行的上面。左边对齐行内的指针处，夹在窗口里。 */
+/**
+ * 卡的位置（#2678 评审：不盖住下面几行）：先贴在格子右侧，右边放不下贴左侧，纵向对着这一行、夹在窗口里；两侧都放不下（格子几乎占满窗口宽）
+ * 才回到行的下面（下面放不下放上面），都不挡住这一行。
+ */
 export function cardPlace(anchor: CardAnchor, viewport: { width: number; height: number }) {
+  const top = Math.max(8, Math.min(anchor.top - 8, viewport.height - CARD_HEIGHT - 8))
+  if (anchor.tile) {
+    if (anchor.tile.right + 8 + CARD_WIDTH <= viewport.width - 8) return { left: anchor.tile.right + 8, top }
+    if (anchor.tile.left - 8 - CARD_WIDTH >= 8) return { left: anchor.tile.left - 8 - CARD_WIDTH, top }
+  }
   const below = anchor.bottom + 4
-  const top =
+  const under =
     below + CARD_HEIGHT > viewport.height && anchor.top - 4 - CARD_HEIGHT >= 0 ? anchor.top - 4 - CARD_HEIGHT : below
-  return { left: Math.max(8, Math.min(anchor.left, viewport.width - CARD_WIDTH - 8)), top }
+  return { left: Math.max(8, Math.min(anchor.left, viewport.width - CARD_WIDTH - 8)), top: under }
 }
 
 export function RpsHoverCard({

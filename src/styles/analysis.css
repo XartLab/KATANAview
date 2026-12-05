@@ -1250,6 +1250,11 @@
   gap: var(--space-2);
   min-width: 0;
 }
+.kc-an-rps-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
 .kc-an-rps-bar {
   display: flex;
   flex-wrap: wrap;

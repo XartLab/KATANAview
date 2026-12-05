@@ -1911,7 +1911,7 @@ msgstr "← 返回列表"
 msgid "+{hidden} 列"
 msgstr "+{hidden} 列"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
 msgstr "≥ 85%"
 
@@ -4232,6 +4232,7 @@ msgstr "不用代理"
 msgid "不画"
 msgstr "不画"
 
+#: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "不筛"
 msgstr "不筛"
@@ -4773,7 +4774,6 @@ msgid "今日"
 msgstr "今日"
 
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/history-tools.ts
 msgid "今日出池"
 msgstr "今日出池"
 
@@ -4793,7 +4793,7 @@ msgstr "今日开仓成交的委托数，加上还挂着的开仓单"
 msgid "今日新入"
 msgstr "今日新入"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "今日新入池"
 msgstr "今日新入池"
 
@@ -5010,7 +5010,6 @@ msgid "execution.ashare.limitUp"
 msgstr "价格 {price} 高于今天的涨停价 {limit}，会被交易所拒"
 
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/history-tools.ts
 msgid "价格位置"
 msgstr "价格位置"
 
@@ -7693,7 +7692,6 @@ msgid "在新窗口打开：{0}"
 msgstr "在新窗口打开：{0}"
 
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/history-tools.ts
 msgid "在池"
 msgstr "在池"
 
@@ -11297,7 +11295,7 @@ msgstr "昨日盘面"
 msgid "昨日连板数"
 msgstr "昨日连板数"
 
-#: src/analysis/history-tools.ts
+#: src/analysis/adapters/RpsBoardView.tsx
 msgid "显示"
 msgstr "显示"
 
@@ -16408,8 +16406,8 @@ msgstr "运行器命令："
 
 #. placeholder {0}: mood.length
 #: src/analysis/adapters/RpsBoardView.tsx
-msgid "近 {0} 个交易日的 RPS 情绪 · 「+」是及以上 · 显示与价格位置只管个股视图"
-msgstr "近 {0} 个交易日的 RPS 情绪 · 「+」是及以上 · 显示与价格位置只管个股视图"
+msgid "近 {0} 个交易日的 RPS 情绪 · 「+」是及以上"
+msgstr "近 {0} 个交易日的 RPS 情绪 · 「+」是及以上"
 
 #. placeholder {0}: mood.length
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -16425,12 +16423,12 @@ msgid "近 {days} 日在池（天）"
 msgstr "近 {days} 日在池（天）"
 
 #: src/analysis/adapters/RpsBoardView.tsx
-msgid "近 {days} 日池回溯"
-msgstr "近 {days} 日池回溯"
-
-#: src/analysis/adapters/RpsBoardView.tsx
 msgid "近 {days} 日池回溯（■ 在池 □ 不在 · 缺数）"
 msgstr "近 {days} 日池回溯（■ 在池 □ 不在 · 缺数）"
+
+#: src/analysis/adapters/RpsBoardView.tsx
+msgid "近 {stripDays} 日池回溯"
+msgstr "近 {stripDays} 日池回溯"
 
 #: src/analysis/history-tools.ts
 msgid "近 10 日"

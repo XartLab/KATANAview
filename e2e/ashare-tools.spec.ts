@@ -433,6 +433,9 @@ test('ashare-tools-rps', async ({ page }) => {
   // 情绪视图：一天一行，行数跟着池回溯（上面换成了近 10 日）；整天缺档的那一天（夹具里是 7 个交易日前）各列写「—」并写原因，不写 0。
   await choose(page, '视图', '情绪')
   await expect(rows).toHaveCount(10)
+  // 「显示」「价格位置」只管个股视图：情绪视图里不出。
+  await expect(page.getByRole('combobox', { name: '显示' })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: '价格位置' })).toHaveCount(0)
   await expect(rows.filter({ hasText: '这一天没有存档' })).toHaveCount(1)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })

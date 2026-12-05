@@ -159,13 +159,19 @@ describe('复制与导出', () => {
 })
 
 describe('悬停卡', () => {
-  it('放在行的下面；下面放不下才放上面，都不挡住这一行', () => {
-    const viewport = { width: 1200, height: 800 }
-    expect(cardPlace({ left: 100, top: 200, bottom: 224 }, viewport)).toEqual({ left: 100, top: 228 })
-    const up = cardPlace({ left: 100, top: 700, bottom: 724 }, viewport)
+  it('先贴在格子右侧、右边放不下贴左侧，纵向对着这一行；两侧都放不下才放到行的下面，都不压着表格', () => {
+    const viewport = { width: 1600, height: 900 }
+    const row = { left: 100, top: 300, bottom: 320 }
+    // 格子在左半边：贴右侧，卡顶对着行（上移 8）。
+    expect(cardPlace({ ...row, tile: { left: 0, right: 560 } }, viewport)).toEqual({ left: 568, top: 292 })
+    // 格子在右边：贴左侧。
+    expect(cardPlace({ ...row, tile: { left: 1100, right: 1600 } }, viewport)).toEqual({ left: 1100 - 8 - 304, top: 292 })
+    // 行靠窗口底：卡往上收进窗口。
+    expect(cardPlace({ left: 100, top: 880, bottom: 900, tile: { left: 0, right: 560 } }, viewport).top).toBe(900 - 230 - 8)
+    // 格子占满窗口宽：回到行的下面；下面放不下放上面。
+    expect(cardPlace({ ...row, tile: { left: 0, right: 1600 } }, viewport)).toEqual({ left: 100, top: 324 })
+    const up = cardPlace({ left: 100, top: 700, bottom: 724, tile: { left: 0, right: 1600 } }, viewport)
     expect(up.top + 230).toBeLessThanOrEqual(700)
-    // 右边放不下：往左收进窗口。
-    expect(cardPlace({ left: 1100, top: 200, bottom: 224 }, viewport).left).toBe(1200 - 304 - 8)
   })
 
   it('分时横轴是 240 分钟：午休不占位置，集合竞价不画；基准是那天之前最后一根日 K 的收盘', () => {

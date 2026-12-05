@@ -18,6 +18,7 @@ import {
   type RpsSheetColumn,
   type RpsStockRow,
 } from '../rps-model'
+import { SelectView } from '../views/SelectView'
 import { DataTable } from './DataTable'
 import { RpsHoverCard, type CardAnchor } from './RpsHoverCard'
 import { RpsTrend } from './RpsTrend'
@@ -33,6 +34,16 @@ const SHOWN_ROWS = 100
  * 不超过派活定的 300ms 上限；Emil Kowalski 的 tooltip 原则（先等一下防误触，卡已经开着时移到别的行立刻换、不再等）。
  */
 const HOVER_DELAY_MS = 250
+/**
+ * 名称列最宽多少像素：评审定「约 9–10 个汉字宽」（#2678）；数据字号下一个汉字约 13px，10 个 130 加圆标 24 与内距，取 160。超出省略号，悬停看全名。
+ */
+const NAME_MAX_PX = 160
+/**
+ * 格子比这窄时池回溯小格只画近 10 日（选的天数不变，近 N 日在池、复制、导出照旧按选的算）。依据：推导——名称 160、RPS 三列约 165、红线数约 50、
+ * 30 日小格 180、连续在池约 60、加内距约 700，再留一点余量取 760；看板原尺寸的 RPS 格约 560 宽（2026-12-05 截图量），落在这一档。
+ */
+const WIDE_STRIP_PX = 760
+const NARROW_STRIP_DAYS = 10
 
 type Hover = { index: number; anchor: CardAnchor }
 
@@ -68,9 +79,14 @@ export function RpsBoardView({
   source,
   onLink,
   actions,
+  onShow,
+  onPosition,
 }: {
   data: TableData
   params: RpsParams
+  /** 个股视图自己的两个筛选（显示、价格位置）写回参数：情绪视图不按它们筛，所以放在件里、只在个股视图出。 */
+  onShow?: (value: string) => void
+  onPosition?: (value: string) => void
   /** 这只票现在由哪个数据源供数（悬停卡取 K 线）。 */
   source: (symbol: string) => DataSource | null
   onLink: (symbol: string) => void
@@ -88,6 +104,16 @@ export function RpsBoardView({
     timer.current = null
   }
   useEffect(() => clear, [])
+  // 格子的宽：窄格里池回溯小格只画近 10 日，悬停卡放不放得到格子侧边也看它。
+  const root = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState<number | null>(null)
+  useEffect(() => {
+    const element = root.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   const all = useMemo(() => rpsAllRows(data.rows, params), [data.rows, params])
   const shown = useMemo(() => rpsStockRows(data.rows, params), [data.rows, params])
@@ -100,7 +126,10 @@ export function RpsBoardView({
     }),
     [data.rows, params],
   )
-  const visible = shown.slice(0, SHOWN_ROWS)
+  const stripDays = width !== null && width < WIDE_STRIP_PX ? Math.min(params.days, NARROW_STRIP_DAYS) : params.days
+  const visible: RpsStockRow[] = shown
+    .slice(0, SHOWN_ROWS)
+    .map((row) => ({ ...row, stripShown: row.strip.slice(-stripDays) }))
   const endDate = data.rows.map((row) => row.endDate).find((date) => typeof date === 'string') ?? ''
   const days = params.days
   const listedMap = { yes: t`满一年`, no: t`不满一年`, unknown: t`不可判定` }
@@ -109,15 +138,16 @@ export function RpsBoardView({
     Array.from(strip, (mark) => (mark === '1' ? '■' : mark === '0' ? '□' : '·')).join('')
   const stripMap = { '1': t`在池`, '0': t`不在池`, '-': t`缺数` }
 
+  // 列序就是窄格收列的优先级（DataTable 的 columnPriorities：名称、第一个数列，再按声明顺序）：RPS 是这一格的主角，先于池回溯与连续在池（#2678 评审）。
   const stockColumns: TableColumn[] = [
-    { key: 'name', label: t`名称`, item: 'symbol' },
-    { key: 'strip', label: t`近 ${days} 日池回溯`, item: 'dayStrip', map: stripMap, pin: true },
-    { key: 'streak', label: t`连续在池`, format: 'number', digits: 0, signed: false, unitKey: 'streakMark' },
+    { key: 'name', label: t`名称`, item: 'symbol', maxWidth: NAME_MAX_PX },
     { key: 'rps50', label: t`RPS 50`, format: 'number', digits: 1, signed: false },
     { key: 'rps120', label: t`RPS 120`, format: 'number', digits: 1, signed: false },
     { key: 'rps250', label: t`RPS 250`, format: 'number', digits: 1, signed: false },
-    { key: 'daysIn', label: t`近 ${days} 日在池`, format: 'number', digits: 0, signed: false },
     { key: 'red', label: t`红线数`, format: 'number', digits: 0, signed: false },
+    { key: 'stripShown', label: t`近 ${stripDays} 日池回溯`, item: 'dayStrip', map: stripMap },
+    { key: 'streak', label: t`连续在池`, format: 'number', digits: 0, signed: false, unitKey: 'streakMark' },
+    { key: 'daysIn', label: t`近 ${days} 日在池`, format: 'number', digits: 0, signed: false },
     { key: 'pricePosition', label: t`价格位置`, format: 'percent', digits: 1, signed: false },
     { key: 'last', label: t`最新`, format: 'number', digits: 2, signed: false },
     // 板块标（A 股件）：20cm、30cm、北交所、ST 各画一个标，主板不画；ST 按名称认。
@@ -199,7 +229,12 @@ export function RpsBoardView({
     const box = hit.element.getBoundingClientRect()
     const next = {
       index: hit.index,
-      anchor: { left: x === null ? box.left + 24 : x + 12, top: box.top, bottom: box.bottom },
+      anchor: {
+        left: x === null ? box.left + 24 : x + 12,
+        top: box.top,
+        bottom: box.bottom,
+        ...(root.current ? { tile: root.current.getBoundingClientRect() } : {}),
+      },
     }
     clear()
     if (now) setHover(next)
@@ -232,11 +267,39 @@ export function RpsBoardView({
       </p>
     )
   return (
-    <div className="kc-an-rps">
+    <div className="kc-an-rps" ref={root}>
+      {params.view === 'stocks' && (onShow || onPosition) && (
+        // 只管个股视图的两个筛选：放在件里，情绪视图里不出（情绪表不按它们筛，#2678 评审）。
+        <div className="kc-an-rps-filters">
+          {onShow && (
+            <SelectView
+              label={t`显示`}
+              value={params.show}
+              options={[
+                ['pool', t`在池`],
+                ['new', t`今日新入池`],
+                ['out', t`今日出池`],
+              ]}
+              onValue={onShow}
+            />
+          )}
+          {onPosition && (
+            <SelectView
+              label={t`价格位置`}
+              value={String(params.position)}
+              options={[
+                ['0', t`不筛`],
+                ['85', t`≥ 85%`],
+              ]}
+              onValue={onPosition}
+            />
+          )}
+        </div>
+      )}
       <div className="kc-an-rps-bar">
         <span className="kc-an-rps-sum">
           {params.view === 'mood' ? (
-            t`近 ${mood.length} 个交易日的 RPS 情绪 · 「+」是及以上 · 显示与价格位置只管个股视图`
+            t`近 ${mood.length} 个交易日的 RPS 情绪 · 「+」是及以上`
           ) : (
             <>
               {t`在池`} <b>{counts.pool}</b> · {t`今日新入`} <b>{counts.enter}</b> · {t`今日出池`} <b>{counts.exit}</b>
@@ -268,6 +331,7 @@ export function RpsBoardView({
           </div>
           <DataTable
             columns={moodColumns}
+            stretch={false}
             sections={[{ key: 'all', rows: moodRows as unknown as TableRow[] }]}
             stale={data.stale}
             exchangeZone={data.exchangeZone}
