@@ -332,6 +332,7 @@ describe('数据集', () => {
       'cn.futures',
       'cn.futuresOI',
       'cn.announcements',
+      'cn.calendar',
       'cn.auction',
       'cn.periodRank',
       'cn.rps',

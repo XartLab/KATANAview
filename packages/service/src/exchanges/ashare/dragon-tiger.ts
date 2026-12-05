@@ -100,20 +100,25 @@ const dcDate = (value: unknown): string => {
 /** 一页的结果：行和总页数；code=9201 是空页。 */
 export type DatacenterPage = { rows: Record<string, unknown>[]; pages: number }
 
-/** 一页 datacenter-web 响应 → 行。code=9201 是空；别的非 0 码、没有 result 都抛 UpstreamError。 */
-export function parseDatacenter(report: string, payload: unknown): DatacenterPage {
+/**
+ * 一页 datacenter-web 响应 → 行。code=9201 是空；别的非 0 码、没有 result 都抛 UpstreamError。
+ * what 是拼进失败原因的那张表叫什么（龙虎榜、事件日历都走这个报表接口，#2711）。
+ */
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 拼进失败原因的上游名，不进界面的翻译
+export function parseDatacenter(report: string, payload: unknown, what = '东方财富龙虎榜'): DatacenterPage {
   const body = payload as { code?: unknown; message?: unknown; result?: unknown } | null
-  if (!body || typeof body !== 'object') throw changed(report)
+  const broken = () => new UpstreamError(`${what} ${report} 的格式不对，接口可能变了`, 'format_changed')
+  if (!body || typeof body !== 'object') throw broken()
   const code = num(body.code)
   if (code === NO_DATA) return { rows: [], pages: 0 }
-  if (code === null) throw changed(report)
+  if (code === null) throw broken()
   if (code !== 0)
     throw new UpstreamError(
-      `东方财富龙虎榜 ${report} 回了错误码 ${code}：${JSON.stringify(typeof body.message === 'string' ? body.message : '')}`,
+      `${what} ${report} 回了错误码 ${code}：${JSON.stringify(typeof body.message === 'string' ? body.message : '')}`,
     )
   const result = body.result as { pages?: unknown; data?: unknown } | null | undefined
-  if (!result || typeof result !== 'object' || !Array.isArray(result.data)) throw changed(report)
-  if (result.data.some((item) => !item || typeof item !== 'object')) throw changed(report)
+  if (!result || typeof result !== 'object' || !Array.isArray(result.data)) throw broken()
+  if (result.data.some((item) => !item || typeof item !== 'object')) throw broken()
   return { rows: result.data as Record<string, unknown>[], pages: num(result.pages) ?? 1 }
 }
 

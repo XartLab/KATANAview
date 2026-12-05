@@ -57,6 +57,7 @@ import {
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
 import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from '@katanaview/market/sim'
+import { isSimCnCalendar, querySimCnCalendar, simCnCalendarSpecs } from '@katanaview/market/sim'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -114,6 +115,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
       ...simCnBoardIntradaySpecs(),
+      ...simCnCalendarSpecs(),
     ],
   }
 }
@@ -160,6 +162,8 @@ export function simAdapter({
         }
         // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
         if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
+        // A 股事件日历（cn-calendar.ts）：模拟源按「站在哪天看」排事件，走同一份归一与 PIT。
+        if (isSimCnCalendar(dataset)) return querySimCnCalendar(clock, params)
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params)
           : isSimCnChanges(dataset)

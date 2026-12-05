@@ -86,6 +86,8 @@ import { startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
+import { calendarSpec, createCalendar } from './calendar.ts'
+import { CN_CALENDAR } from '@katanaview/market/wire/cn/calendar'
 import {
   createGlobalQuotes,
   globalQuotesSpecs,
@@ -229,6 +231,7 @@ export function ashareInfo(): SourceInfo {
         globalQuotesSpecs(),
         futuresOISpec(),
         announcementsSpec(),
+        calendarSpec(),
         auctionSpec(),
         dayBarsSpecs(),
         boardMembersSpec(),
@@ -396,6 +399,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     url: endpoints.cninfo,
     now: options.now,
   })
+  // A 股事件日历（calendar.ts，#2711）：新股、解禁、预约披露、分红、股东大会、停复牌，走东方财富数据中心那个请求口。
+  const calendar = createCalendar(eastmoneyData, { url: endpoints.eastmoneyDatacenter, now: options.now })
   const auction = createAuction({ archive, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayBars = createDayBars({
@@ -602,6 +607,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_ANNOUNCEMENTS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => cninfo.query(parsed.data.kind, parsed.data.date))
+    }
+    if (dataset === CN_CALENDAR.id) {
+      const parsed = CN_CALENDAR.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => calendar.query(parsed.data.date, parsed.data.days))
     }
     if (dataset === CN_AUCTION.id) {
       const parsed = CN_AUCTION.params.safeParse(params)
