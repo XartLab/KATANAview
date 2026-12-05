@@ -243,6 +243,11 @@ msgstr "{0} 封在第 {1} 板。"
 msgid "{0} 换血 {1}%"
 msgstr "{0} 换血 {1}%"
 
+#. placeholder {0}: status.length
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0} 日最高板"
+msgstr "{0} 日最高板"
+
 #. placeholder {0}: slot('name')
 #: src/connections/alice-sim.ts
 msgid "{0} 明天也涨停"
@@ -5969,7 +5974,6 @@ msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 
 #: src/analysis/adapters/LadderBoard.tsx
-#: src/analysis/adapters/MainlineView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "最高板"
@@ -13630,8 +13634,8 @@ msgstr "涨停 · 炸板 · 跌停"
 #. placeholder {2}: String(source.rungs)
 #. placeholder {3}: String(source.tier2Plus)
 #: src/analysis/adapters/MainlineView.tsx
-msgid "涨停 {0} 家 · 最高 {1} 板 · 梯队 {2} 档 · 二板以上 {3} 家"
-msgstr "涨停 {0} 家 · 最高 {1} 板 · 梯队 {2} 档 · 二板以上 {3} 家"
+msgid "涨停 {0} 家 · 当日最高 {1} 板 · 梯队 {2} 档 · 二板以上 {3} 家"
+msgstr "涨停 {0} 家 · 当日最高 {1} 板 · 梯队 {2} 档 · 二板以上 {3} 家"
 
 #. placeholder {0}: slot('up')
 #. placeholder {1}: slot('down')

@@ -33,8 +33,8 @@ import '../../styles/mainline.css'
  * 格子比这窄时只留题材、主线分、连榜与热力条（其余四列收起）。依据：推导——七列数加题材约 480px，再给热力条至少 10 天 × 8px 与内距，取 600。
  */
 const NARROW_PX = 600
-/** 列宽（px）：数列按表头字宽加内距量的（「榜首天数」「今日涨停」四个字最宽），推导；题材窄格里收到约 6 个汉字。 */
-const WIDTHS = { theme: 150, themeNarrow: 96, score: 56, streak: 52, top1: 64, avg: 56, boards: 52, today: 64 } as const
+/** 列宽（px）：数列按表头字宽加内距量的（「30 日最高板」最宽，其次「榜首天数」「今日涨停」），推导；题材窄格里收到约 6 个汉字。 */
+const WIDTHS = { theme: 150, themeNarrow: 96, score: 56, streak: 52, top1: 64, avg: 56, boards: 76, today: 64 } as const
 /** 热力条一格的步长（格宽加 2px 间隔）：最小 8、最大 16。依据：推导——8px 时 30 天 240px 还能分清格子；宽格里 16px 起再宽一格像色块不像条（2026-12-05 截图看的）。 */
 const STEP_MIN = 8
 const STEP_MAX = 16
@@ -238,7 +238,8 @@ export function MainlineView({
     { id: 'streak', label: t`连榜`, width: WIDTHS.streak, visible: true, align: 'end' },
     { id: 'top1', label: t`榜首天数`, width: WIDTHS.top1, visible: wideOnly, align: 'end' },
     { id: 'avg', label: t`日均分`, width: WIDTHS.avg, visible: wideOnly, align: 'end' },
-    { id: 'boards', label: t`最高板`, width: WIDTHS.boards, visible: wideOnly, align: 'end' },
+    // 窗口里的最高板，跟展开行「当日最高」不是一个口径，列头写明几日（#2690 评审）。
+    { id: 'boards', label: t`${status.length} 日最高板`, width: WIDTHS.boards, visible: wideOnly, align: 'end' },
     { id: 'today', label: t`今日涨停`, width: WIDTHS.today, visible: wideOnly, align: 'end' },
     {
       id: 'strip',
@@ -259,7 +260,7 @@ export function MainlineView({
         <p className="kc-ml-detail-head">
           <b>{date}</b>
           <span>{t`第 ${String(source.rank)} 名 · 主线分 ${fixed1(typeof source.score === 'number' ? source.score : null)}`}</span>
-          <span>{t`涨停 ${String(source.limitUpCount)} 家 · 最高 ${String(source.maxBoards)} 板 · 梯队 ${String(source.rungs)} 档 · 二板以上 ${String(source.tier2Plus)} 家`}</span>
+          <span>{t`涨停 ${String(source.limitUpCount)} 家 · 当日最高 ${String(source.maxBoards)} 板 · 梯队 ${String(source.rungs)} 档 · 二板以上 ${String(source.tier2Plus)} 家`}</span>
         </p>
         <ul className="kc-ml-members" aria-label={t`${row.theme} 在 ${date} 的涨停个股`}>
           {members.map((member, i) => (
