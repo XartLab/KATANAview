@@ -59,6 +59,11 @@ export type Plot = {
   width?: number
   /** 往右（正）或往左（负）平移几根，一目均衡表的云要画到未来。 */
   offset?: number
+  /**
+   * 线从这些根起另起一段，不跟前一根连（序号同 values）：按周期清零的线（VWAP 每天重算）在周期之间是断开的，
+   * 连起来会在日界画一道竖着的假走势（照 TradingView 内置 VWAP 换锚点时断线，2026-12-05 在多日分时里看到的问题，K16）。
+   */
+  breaks?: readonly number[]
 }
 
 export type Band = { upper: string; lower: string; color: string }
@@ -315,6 +320,8 @@ export type StudyDef = {
   overlay: boolean
   /** 数值小数位；null = 跟价格精度。 */
   precision: number | null
+  /** 读数的单位（#2719）：'%' 时图例与副图价格轴的数字后面写「%」（值本身已经是百分数）；导出的数据仍是原值。 */
+  unit?: '%'
   /**
    * trades：要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、最后一笔的时间），宿主据此改从逐笔建柱。
    * 柱上既没有价位明细也没有主动买入量时，画线的指标不出图，读数里报 missing。

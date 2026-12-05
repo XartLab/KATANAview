@@ -15,6 +15,14 @@ const DAY = 86_400_000
 
 export type AverageCross = { index: number; up: boolean }
 
+/** 每个 UTC 日的第一根的序号（第 0 根不算）：按日清零的线在这些根另起一段，日界不画竖着的连线。 */
+export function dayStarts(bars: readonly Bar[]): number[] {
+  const starts: number[] = []
+  for (let index = 1; index < bars.length; index++)
+    if (Math.floor(bars[index - 1].time / DAY) !== Math.floor(bars[index].time / DAY)) starts.push(index)
+  return starts
+}
+
 /** 每个 UTC 日清零的成交量加权均价（price 是每根取的价，默认典型价）；当天还没有量的为 null。 */
 export function intradayAverage(bars: readonly Bar[], price: readonly number[]): Series {
   const values: Series = []
@@ -76,7 +84,9 @@ export const AVERAGE_CROSS: StudyDef = {
       id: `cross-${cross.index}`,
       value: bars[cross.index].close,
     }))
-    return out(inputs.line === false ? [] : [line('average', 'Average', average, VIOLET, { width: 2 })], {
+    // 每天从头算：日界断线，下一天的第一根另起一段（跟 vwap-twap 按周期断线一样）。
+    const breaks = dayStarts(bars)
+    return out(inputs.line === false ? [] : [line('average', 'Average', average, VIOLET, { width: 2, breaks })], {
       marks: { shapes },
     })
   },

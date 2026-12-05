@@ -318,6 +318,16 @@ describe('指标逐根的原值（导出数据）', () => {
     expect(model.studyReadout(null)[0].values[0].text).toMatch(/K$/)
   })
 
+  it('单位是 % 的指标（振幅，#2719）：图例读数与副图价格轴的数字带「%」，导出的仍是原值', () => {
+    const model = modelWith([{ id: 'amp', type: 'amplitude' }])
+    const text = model.studyReadout(null)[0].values[0].text
+    const raw = model.studyData()[0].plots[0].values.at(-1)!
+    expect(text).toBe(`${raw.toFixed(2)}%`)
+    const pane = model.panes.find((item) => item.study?.spec.id === 'amp')!
+    expect(model.paneFormat(pane)(1.5)).toBe('1.50%')
+    expect(typeof raw).toBe('number')
+  })
+
   it('宿主给了线名的文字：图例读数与导出数据用它，没给的回到包里的英文默认', () => {
     const model = new ChartModel({
       localization: {

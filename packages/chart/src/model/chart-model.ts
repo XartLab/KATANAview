@@ -591,7 +591,7 @@ export class ChartModel {
       return (value) => value.toFixed(digits)
     }
     return study
-      ? (value) => formatValue(value, this.studyPrecision(study))
+      ? (value) => formatValue(value, this.studyPrecision(study)) + (study.def.unit ?? '')
       : (value) => this.price.format(value, this.precision)
   }
 
@@ -723,9 +723,10 @@ export class ChartModel {
       const output = state.output!
       const digits = this.studyPrecision(state)
       // 叠加在主图的跟价格一样显示全数；副图的大数缩写。
+      const unit = state.def.unit ?? ''
       const format = state.def.overlay
-        ? (value: number) => value.toFixed(digits)
-        : (value: number) => formatValue(value, digits)
+        ? (value: number) => value.toFixed(digits) + unit
+        : (value: number) => formatValue(value, digits) + unit
       return {
         id: state.spec.id,
         pane: this.studyOwnsPane(state) ? state.spec.id : 'main',

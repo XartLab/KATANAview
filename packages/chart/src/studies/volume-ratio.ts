@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '../model/types'
 import { halted } from './amplitude'
+import { dayStarts } from './average-cross'
 import { CYAN, int, line, MUTED, n, out } from './study-kit'
 import type { Series, StudyDef } from './types'
 
@@ -96,8 +97,20 @@ export const VOLUME_RATIO: StudyDef = {
   precision: 2,
   inputs: [int('length', 'Days', 5, 1, 60)],
   compute: (bars, inputs) =>
-    out([line('ratio', 'Volume ratio', volumeRatio(bars, n(inputs, 'length')), CYAN)], {
-      // 量比 1 是跟前几日一样；参考线照同花顺量比图的 1 倍线。
-      levels: [{ value: 1, color: MUTED, dashed: true }],
-    }),
+    // 分钟 K 每天的累计量从头算：日界断线（日 K 一天一根，没有要断的）。
+    out(
+      [
+        line(
+          'ratio',
+          'Volume ratio',
+          volumeRatio(bars, n(inputs, 'length')),
+          CYAN,
+          intraday(bars) ? { breaks: dayStarts(bars) } : {},
+        ),
+      ],
+      {
+        // 量比 1 是跟前几日一样；参考线照同花顺量比图的 1 倍线。
+        levels: [{ value: 1, color: MUTED, dashed: true }],
+      },
+    ),
 }

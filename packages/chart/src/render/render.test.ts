@@ -9,6 +9,7 @@ import { lastPriceColor, panesOf, tickCandidates, type Frame, type PaneView, typ
 import { drawAddedSeries } from './added-series'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
+import { drawStudy } from './study-plots'
 import { primitiveScope } from './primitive-layer'
 import { tickHidden } from './axes'
 import { PILL, placeLabels, studyLabelName } from './price-labels'
@@ -1571,5 +1572,26 @@ describe('图表设置（一）：背景淡入、着色方式、美国线', () =
       })
       expect(tweaked, type).toEqual(plain)
     }
+  })
+})
+
+describe('按周期清零的线断开（#2719）', () => {
+  const output = (breaks?: number[]): StudyOutput => ({
+    plots: [{ key: 'avg', title: 'Average', kind: 'line', values: [100, 101, 96], color: '#9a6fe0', breaks }],
+    bands: [],
+    levels: [],
+    levelBands: [],
+  })
+  const strokes = (breaks?: number[]) => {
+    const { ctx, calls } = recorder()
+    drawStudy(ctx, frame(), output(breaks))
+    return calls.filter((call) => call.op === 'moveTo' || call.op === 'lineTo').map((call) => call.op)
+  }
+
+  it('第 2 根是下一天的第一根：它另起一段（moveTo），跟前一根之间不画连线', () => {
+    expect(strokes([2])).toEqual(['moveTo', 'lineTo', 'moveTo'])
+  })
+  it('没给 breaks 照旧连成一条', () => {
+    expect(strokes()).toEqual(['moveTo', 'lineTo', 'lineTo'])
   })
 })

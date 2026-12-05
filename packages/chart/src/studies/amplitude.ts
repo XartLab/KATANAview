@@ -36,6 +36,8 @@ export const AMPLITUDE: StudyDef = {
   short: 'Amp',
   overlay: false,
   precision: 2,
+  // 值是百分数：图例与价格轴写「1.22%」，不写成像倍数的「1.22」。
+  unit: '%',
   // 均线默认关：图例上不写这个参数，免得默认状态写一个「0」。
   inputs: [{ ...int('ma', 'MA length (0 = off)', 0, 0, 500), legend: false }],
   compute: (bars, inputs) => {

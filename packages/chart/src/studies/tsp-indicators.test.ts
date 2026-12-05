@@ -110,6 +110,17 @@ describe('分时价穿越均价对金样例', () => {
     })
     expect(computeStudy(studyDef('average-cross')!, bars, { line: false }).plots).toEqual([])
   })
+  it('均价线在日界断开：每天第一根是新段，日 K 量比不断、分钟 K 量比也在日界断开', () => {
+    const plot = computeStudy(studyDef('average-cross')!, bars, {}).plots[0]
+    const starts = bars.flatMap((bar, index) =>
+      index > 0 && Math.floor(bars[index - 1].time / 86_400_000) !== Math.floor(bar.time / 86_400_000) ? [index] : [],
+    )
+    // 1 小时 K 共 8 天，日界 7 个：第 24、48……168 根
+    expect(starts).toEqual([24, 48, 72, 96, 120, 144, 168])
+    expect(plot.breaks).toEqual(starts)
+    expect(computeStudy(studyDef('volume-ratio')!, bars, {}).plots[0].breaks).toEqual(starts)
+    expect(computeStudy(studyDef('volume-ratio')!, toBars(vectors.cases[0].bars), {}).plots[0].breaks).toBeUndefined()
+  })
   it('箭头颜色跟图表的涨跌色走（A 股红涨绿跌）', () => {
     const output = computeStudy(
       studyDef('average-cross')!,
