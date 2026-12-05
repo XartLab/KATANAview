@@ -2896,6 +2896,16 @@ msgstr "KATANA 内置分析工具 · 今天封住的票按首封时刻半小时�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-up.reference"
+msgstr "KATANA 内置分析工具 · 全市场 5 分钟涨幅排行（照复盘吧看盘工作台的短时异动）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-down.reference"
+msgstr "KATANA 内置分析工具 · 全市场 5 分钟跌幅排行（照复盘吧看盘工作台的短时异动）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.reference"
 msgstr "KATANA 内置分析工具 · 全市场成交额前 50（照 tick-stock-panel 的看板）"
 
@@ -2912,7 +2922,7 @@ msgstr "KATANA 内置分析工具 · 全市场涨幅前 50（照 tick-stock-pane
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-quotes.reference"
-msgstr "KATANA 内置分析工具 · 全市场行情一张表，排序列与交易所可选（列照 TradingView 筛选器的概览）"
+msgstr "KATANA 内置分析工具 · 全市场行情全表，点表头排序、可只看一个交易所（列照 TradingView 筛选器的概览）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2933,11 +2943,6 @@ msgstr "KATANA 内置分析工具 · 四个指数的分时与两市成交今昨�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.reference"
 msgstr "KATANA 内置分析工具 · 国内期货主连按今日、3 日、7 日涨幅排（照复盘吧全球与期货，数据来自新浪行情）"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-market-changes.reference"
-msgstr "KATANA 内置分析工具 · 封板、开板、拉升、跳水、大单的时间流（功能参照 tick-stock-panel 异动监控）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3011,6 +3016,11 @@ msgstr "KATANA 内置分析工具 · 每个交易日的涨停、跌停、炸板�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-changes.reference"
+msgstr "KATANA 内置分析工具 · 涨停、炸板、翘板、跌停、新高新低、放量的信号聚合，可切到盘口异动时间流（口径照 tick-stock-panel 异动监控）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.reference"
 msgstr "KATANA 内置分析工具 · 涨停、炸板、跌停、昨日涨停四个池子"
 
@@ -3046,13 +3056,13 @@ msgstr "KATANA 内置分析工具 · 盘中大单异动的时间流（照复盘�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-up.reference"
-msgstr "KATANA 内置分析工具 · 盘中拉升的异动（照复盘吧看盘工作台的短时异动）"
+msgid "panel.analysis-tool.cn-dive-changes.reference"
+msgstr "KATANA 内置分析工具 · 盘口异动里的加速下跌与高台跳水"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-down.reference"
-msgstr "KATANA 内置分析工具 · 盘中跳水的异动（照复盘吧看盘工作台的短时异动）"
+msgid "panel.analysis-tool.cn-rocket-changes.reference"
+msgstr "KATANA 内置分析工具 · 盘口异动里的火箭发射与快速反弹"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10283,6 +10293,11 @@ msgstr "拆分与合并"
 msgid "拉升与新高"
 msgstr "拉升与新高"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-rocket-changes.title"
+msgstr "拉升异动"
+
 #: src/analysis/ashare-tools.ts
 msgid "拉升异动"
 msgstr "拉升异动"
@@ -16574,6 +16589,11 @@ msgstr "跳到已开的{0}"
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "跳水与新低"
 msgstr "跳水与新低"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dive-changes.title"
+msgstr "跳水异动"
 
 #: src/analysis/ashare-tools.ts
 msgid "跳水异动"

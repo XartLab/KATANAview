@@ -199,7 +199,7 @@ test('ashare-tools-speed-quotes', async ({ page }) => {
   const speed = page.locator('#pane')
   // 表头写样本时长；涨速从高到低。
   await expect(speed.getByRole('columnheader', { name: /^涨速 · \d+(–\d+)? 分钟/ })).toBeVisible()
-  const values = await dataRows(speed).locator('[data-col]:nth-child(2)').allTextContents()
+  const values = await dataRows(speed).locator('[data-col="speed"]').allTextContents()
   expect(values.length).toBeGreaterThan(0)
   const numbers = values.map((text) => Number(text.replace('−', '-').replace(/[+%]/g, '')))
   expect(numbers).toEqual([...numbers].sort((a, b) => b - a))
@@ -209,7 +209,7 @@ test('ashare-tools-speed-quotes', async ({ page }) => {
   await expect(rows).toHaveCount(6)
   await expect(quotes.locator('.kc-an-intraday-sum')).toHaveText('6 只 · 点表头排序')
   const amounts = async () =>
-    (await rows.locator('[data-col]:nth-child(4)').allTextContents()).map(
+    (await rows.locator('[data-col="amount"]').allTextContents()).map(
       (text) => parseFloat(text.replaceAll(',', '')) * (text.includes('亿') ? 1e8 : text.includes('万') ? 1e4 : 1),
     )
   await quotes.getByRole('button', { name: '成交额', exact: true }).click()
@@ -435,7 +435,7 @@ test('ashare-tools-period-rank', async ({ page }) => {
   expect(await names()).toEqual(await rankOf('5', 'up'))
   // 区间涨幅从高到低：第一行最高、最后一行最低。
   // browser-practice-allow brittle-locator: 列次序就是表头次序（名称、最新、区间涨幅），按列读整列的值
-  const changes = await dataRows(page).locator('[data-col]:nth-child(4)').allTextContents()
+  const changes = await dataRows(page).locator('[data-col="amount"]').allTextContents()
   const numeric = changes.map((text) => Number(text.replace('−', '-').replace('%', '')))
   expect(numeric).toEqual([...numeric].sort((a, b) => b - a))
   // 换成 20 日、跌幅榜：次序按夹具重排，不是原来那一份。

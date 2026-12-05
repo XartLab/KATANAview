@@ -2896,6 +2896,16 @@ msgstr "KATANA built-in analysis tool · Today's sealed stocks by first seal tim
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-up.reference"
+msgstr "KATANA built-in tool · whole-market five-minute gainers (short-term moves on the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-down.reference"
+msgstr "KATANA built-in tool · whole-market five-minute decliners (short-term moves on the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.reference"
 msgstr "KATANA built-in tool · top 50 by turnover value across the market (after the tick-stock-panel dashboard)"
 
@@ -2912,7 +2922,7 @@ msgstr "KATANA built-in tool · top 50 gainers across the market (after the tick
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-quotes.reference"
-msgstr "KATANA built-in analysis tool · one whole-market quote table with selectable sort column and exchange (columns follow the TradingView screener overview)"
+msgstr "KATANA built-in analysis tool · every stock in one quote table, sort by any header, narrow to one exchange (columns follow the TradingView screener overview)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2933,11 +2943,6 @@ msgstr "KATANA built-in analysis tool · four index intraday lines and today vs 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.reference"
 msgstr "KATANA built-in analysis tool · Domestic futures main contracts ranked by 1-day, 3-day and 7-day change (after Fupanba's global and futures view; data from Sina quotes)"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-market-changes.reference"
-msgstr "KATANA built-in analysis tool · a feed of seals, breaks, spikes, dives and block trades (features after tick-stock-panel Abnormal moves)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3011,6 +3016,11 @@ msgstr "Built-in KATANA analysis tool · limit-ups, limit-downs, broken limit-up
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-changes.reference"
+msgstr "KATANA built-in analysis tool · limit-up, broken, rebound, limit-down, new high/low and volume-surge signals per stock, with the order-book event stream one click away (rules after tick-stock-panel Abnormal moves)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.reference"
 msgstr "KATANA built-in analysis tool · the limit-up, broken, limit-down and previous limit-up pools"
 
@@ -3046,13 +3056,13 @@ msgstr "KATANA built-in tool · Time stream of intraday large-order anomalies (a
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-up.reference"
-msgstr "KATANA built-in tool · intraday surges from the market changes (short-term moves on the 84x.cn live desk)"
+msgid "panel.analysis-tool.cn-dive-changes.reference"
+msgstr "KATANA built-in tool · accelerating drops and high dives from the order-book events"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-down.reference"
-msgstr "KATANA built-in tool · intraday dives from the market changes (short-term moves on the 84x.cn live desk)"
+msgid "panel.analysis-tool.cn-rocket-changes.reference"
+msgstr "KATANA built-in tool · rocket launches and quick rebounds from the order-book events"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10283,6 +10293,11 @@ msgstr "Split and merge"
 msgid "拉升与新高"
 msgstr "Spikes and new highs"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-rocket-changes.title"
+msgstr "Rocket moves"
+
 #: src/analysis/ashare-tools.ts
 msgid "拉升异动"
 msgstr "Rocket moves"
@@ -16574,6 +16589,11 @@ msgstr "Go to open {0}"
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "跳水与新低"
 msgstr "Dives and new lows"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dive-changes.title"
+msgstr "Dive moves"
 
 #: src/analysis/ashare-tools.ts
 msgid "跳水异动"

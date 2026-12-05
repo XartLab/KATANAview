@@ -487,7 +487,8 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-quotes.reference',
-            message: 'KATANA 内置分析工具 · 全市场行情一张表，排序列与交易所可选（列照 TradingView 筛选器的概览）',
+            message:
+              'KATANA 内置分析工具 · 全市场行情全表，点表头排序、可只看一个交易所（列照 TradingView 筛选器的概览）',
           }),
       ),
       cnTool(
@@ -514,7 +515,8 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-changes.reference',
-            message: 'KATANA 内置分析工具 · 封板、开板、拉升、跳水、大单的时间流（功能参照 tick-stock-panel 异动监控）',
+            message:
+              'KATANA 内置分析工具 · 涨停、炸板、翘板、跌停、新高新低、放量的信号聚合，可切到盘口异动时间流（口径照 tick-stock-panel 异动监控）',
           }),
       ),
       cnTool(
@@ -705,7 +707,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-speed-up.reference',
-            message: 'KATANA 内置分析工具 · 盘中拉升的异动（照复盘吧看盘工作台的短时异动）',
+            message: 'KATANA 内置分析工具 · 全市场 5 分钟涨幅排行（照复盘吧看盘工作台的短时异动）',
           }),
       ),
       cnTool(
@@ -714,7 +716,25 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-speed-down.reference',
-            message: 'KATANA 内置分析工具 · 盘中跳水的异动（照复盘吧看盘工作台的短时异动）',
+            message: 'KATANA 内置分析工具 · 全市场 5 分钟跌幅排行（照复盘吧看盘工作台的短时异动）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-rocket-changes.title', message: '拉升异动' }),
+        'cn-rocket-changes',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-rocket-changes.reference',
+            message: 'KATANA 内置分析工具 · 盘口异动里的火箭发射与快速反弹',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-dive-changes.title', message: '跳水异动' }),
+        'cn-dive-changes',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-dive-changes.reference',
+            message: 'KATANA 内置分析工具 · 盘口异动里的加速下跌与高台跳水',
           }),
       ),
       cnTool(
