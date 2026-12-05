@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Hot sectors open their constituents.** Clicking a sector in Hot sectors (Eastmoney) now switches Sector members in the same group to the matching Sina sector. A line above the table says where it came from and how it matched (same name, same name after dropping suffixes such as \"concept\", a synonym, or constituent overlap with a percentage); when Sina has no matching sector it says so instead of showing another sector. Sector members also marks the sector leader, today's limit-ups and consecutive limit-up streaks, and flags ST and Beijing Stock Exchange names."
+time: 2026-12-05T23:59:00Z

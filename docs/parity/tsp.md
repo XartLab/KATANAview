@@ -53,7 +53,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | D05 | 涨跌分布 / 广度 | 涨跌幅分布柱、上涨下跌占比条、平均与中位涨跌 | 部分 | 内置工具「市场宽度」有十一档涨跌幅分布柱与上涨下跌占比条（`cn.breadth`）；没有平均与中位涨跌的读数；只有当天 | [#2167] | `components/dashboard/registry.tsx:176-191` |
 | D06 | 情绪雷达 | 把几项市场指标画成雷达，给出情绪分和标签 | 部分 | 内置工具「市场宽度」有情绪总分、档位和六个维度的读数条（`cn.sentiment`，算法照 TSP `emotion_score.py`，口径差写在 `packages/market/src/cn-pools-derived.ts`）；没有雷达图，权重与区间不能在界面上改；只有当天 | [#171] | `components/dashboard/registry.tsx:192-195`；`pages/Dashboard.tsx:266-271` |
 | D07 | 趋势强度 / 实用监控 | 站上 MA5 / MA20 / MA60 的占比、60 日新高新低与高低比、炸板、跌停、高换手数、放量占比 | 部分 | 内置工具「情绪走势」逐日有炸板、跌停、百日新高家数（`cn.sentimentHistory`），「百日新高」列出当天收盘创 100 个交易日新高的票（`cn.newHigh`）；两者都由本机存的全市场日线算（通达信盘后包，最近 260 个交易日，#2181）。TSP 的站上 MA5 / MA20 / MA60 占比、60 日新高新低与高低比、高换手数、放量占比没有对应读数（日线存档够算，没做） | [#2167] | `components/dashboard/registry.tsx:106-136, 196-199` |
-| D08 | 概念热度 / 行业热度 | 概念、行业板块热度榜，点开看成分股和龙头 | 部分 | 内置工具「热门板块」：概念或行业板块按涨跌幅排，带涨跌家数、领涨股、换手、总市值，点一行联动板块（`cn.boards`，东方财富）；点开看成分股走另一套：「新浪板块」点一行把板块写进联动组，同组的「板块成分」换成它的票并标最新涨停（`cn.boardMembers`，#2181），龙头对应「领涨股」。两家的板块名对不上，「热门板块」里的板块点不出成分 | [#2167] | `components/dashboard/registry.tsx:200-217` |
+| D08 | 概念热度 / 行业热度 | 概念、行业板块热度榜，点开看成分股和龙头 | 部分 | 内置工具「热门板块」：概念或行业板块按涨跌幅排，带涨跌家数、领涨股、换手、总市值（`cn.boards`，东方财富）；点一行，同组的「板块成分」把它对到新浪的板块（`cn.boardMatch`：名字原样、归一、同义词，再按成分重合兜底，#2692），列成分并标龙头、当日涨停与连板（`cn.boardMembers`），表头上面写「东方财富 · X ↔ 新浪 · Y（怎么对上的）」；对不上写「新浪没有对应板块」，不猜。2026-12-05 两家真实快照里东方财富 1063 个板块只有 124 个对得上（新浪只有 229 个板块），其余点开是空态；没有 TSP 的加权热度分（权重没有出处） | [#2167]、[#2692] | `components/dashboard/registry.tsx:200-217`；`custom/concept-analysis/Page.tsx` |
 | D09 | 涨幅榜 / 跌幅榜 | 全市场涨跌幅前 N，点行看个股 | 有 | 内置工具「涨幅榜」「跌幅榜」（`cn-gainers`、`cn-losers`：`cn.snapshot` 全市场按涨跌幅排前 N 只，点一行联动，`src/analysis/ashare-tools.ts`，#2149）；自选「热门榜」窗另有只读榜单（#1058）。真实数据源未验证（#2149 的 PR 正文：东方财富、同花顺、新浪在沙箱连不上，浏览器测试只用测试车道的模拟数据） | — | `components/dashboard/registry.tsx:218-233` |
 | D10 | 成交额榜 / 活跃换手 | 成交额、换手前 N | 有 | 内置工具「成交额榜」「换手榜」（`cn-amount`、`cn-turnover`：`cn.snapshot` 全市场按成交额、换手率排前 N 只，点一行联动，#2149）。真实数据源未验证（#2149 的 PR 正文：东方财富、同花顺、新浪在沙箱连不上，浏览器测试只用测试车道的模拟数据） | — | `components/dashboard/registry.tsx:234-249` |
 | D11 | 涨停梯队（看板小卡） | 涨停数与连板分层的小图 | 有 | 内置工具「涨停梯队」可以摆在工作区任一格：涨停 · 炸板 · 跌停比例条加按连板数分组的列表（`cn.ladder`、`cn.sentiment`）。真实数据源未验证（#2149 的 PR 正文：上游在沙箱连不上，浏览器测试只用模拟数据） | [#448] | `components/dashboard/registry.tsx:250-258` |
@@ -281,7 +281,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | L14 | 概念矩阵 | 按强度、涨幅、龙头、成交、跌幅切换的矩阵 | 部分 | 内置工具「题材轮动」是题材 × 5 个交易日的矩阵（`cn.themeMatrix`，格子是当天涨停只数）；TSP 的概念矩阵按涨幅或 RPS 着色，没有 | [#2167] | `custom/concept-analysis/extension.tsx` |
 | L15 | 龙头候选与评分拆解 | 6 因子龙头分（强势、承接、容量），主龙头加辅龙 | 没有 | 建议不做：龙头分是 TSP 自己的综合评分，派生指标不内置（#350） | [#171] | `custom/concept-analysis/extension.tsx` |
 | L16 | 板块盘中轮动 | 概念 / 行业盘中走势线或热图；榜单可按活跃度、综合分、现涨幅、切入、资金流；叠加指数线 | 有 | 内置工具「板块盘中轮动」（`cn-board-rotation`，#2675）：本机服务盘中每分钟存一份新浪板块资金流向，算出板块 × 分钟的累计净流入或涨跌幅曲线（流入、流出各前 10，可切全部 / 流入 / 流出）叠指数虚线、切换走势（前 10 与 1 小时前的重合，口径照 TSP）、盘中板块榜（活跃度、综合分、现涨幅、切入、资金五种排序），右端名字防重叠、悬停高亮、十字线排序、12 秒重放；缺的分钟照实断开。看板模板「盘中资金动向」。没有热图画法；真实数据源未验证（只在模拟源下跑过），取数间隔与保留天数待定（#2676） | [#2675] | `components/SectorRotationCard.tsx:1-23`；`backend/app/services/sector_rotation.py:1-28` |
-| L17 | 概念数据获取 | 没有概念数据时给获取入口，首次获取同花顺概念 | 部分 | 板块与成分都能取到：概念与行业板块行情（`cn.boards`，东方财富）、新浪板块与成分（`cn.boardMembers`，#2181），不用「首次获取」；来源是东方财富与新浪，不是同花顺概念；涨停原因的题材来自同花顺（`cn.limitUpReasons`，北交所没有） | [#2167] | `custom/concept-analysis/extension.tsx`；`操作说明书.md:630-633` |
+| L17 | 概念数据获取 | 没有概念数据时给获取入口，首次获取同花顺概念 | 部分 | 板块与成分都能取到，不用「首次获取」：概念与行业板块行情（`cn.boards`，东方财富）、新浪板块与成分（`cn.boardMembers`），两家板块名对齐成映射（`cn.boardMatch`，带方式与置信度，原数视图看得到，#2692）；来源是东方财富与新浪，不是同花顺概念；涨停原因的题材来自同花顺（`cn.limitUpReasons`，北交所没有） | [#2167]、[#2692] | `custom/concept-analysis/extension.tsx`；`操作说明书.md:630-633`；`backend/app/services/rps_rotation.py`（`_load_concept_map_df`） |
 | L18 | 行业层级与行业矩阵 | 切换行业层级，最强行业、涨跌行业数、领涨领跌、矩阵、成分股、龙头评分 | 部分 | 内置工具「热门板块」的下拉能切概念与行业（`cn.boards` 的 `type`）；没有行业层级切换、矩阵、成分股与龙头评分 | [#2167] | `custom/industry-analysis/extension.tsx`；`操作说明书.md:644-657` |
 
 ## 12. 财务分析
@@ -436,6 +436,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
+[#2692]: https://github.com/XartLab/KATANAview/issues/2692
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169

@@ -259,41 +259,79 @@ export const cnSinaBoards = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。`,
+      t`新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的。点一行把板块写进联动组，同组的「板块成分」列出它的票；「热门板块」（东方财富）点的板块也会对到这里的板块。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。`,
     ),
   ],
 })
 
-/** 板块成分：联动组当前板块（新浪）里的票与最新涨停标记。 */
-export const cnBoardMembers = (): AnalysisDefinition => ({
-  title: t`板块成分`,
-  components: [
-    { id: 'root', component: 'Column', children: ['table', 'note'] },
-    {
-      id: 'table',
-      component: 'Table',
-      rows: query('cn.boardMembers', { board: { '@path': '/sector' } }),
-      link: 'symbol',
-      sortBy: 'changePercent',
-      descending: true,
-      limit: ROWS.members,
-      empty: t`先在「新浪板块」里点一个板块`,
-      columns: [
-        { key: 'name', label: t`名称`, item: 'symbol' },
-        { key: 'last', label: t`最新`, format: 'price', signed: false },
-        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
-        { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
-        { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
-        { key: 'floatMarketCap', label: t`流通市值`, format: 'cnAmount', signed: false },
-        { key: 'limitUp', label: t`涨停`, item: 'badge', map: { true: t`涨停`, false: '' } },
-      ],
-    },
-    note(
-      'note',
-      t`看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。`,
-    ),
-  ],
-})
+/**
+ * 板块成分：联动组当前板块落到的新浪板块里的票，标龙头、涨停与连板（#2692）。联动组里可以是新浪的板块（「新浪板块」点的），
+ * 也可以是东方财富的（「热门板块」点的）：服务按 cn.boardMatch 对到新浪那个，表头上面一行写来源与怎么对上的，对不上写「新浪没有对应板块」，不猜。
+ */
+export const cnBoardMembers = (): AnalysisDefinition => {
+  const sector = { '@path': '/sector' }
+  const lit = (text: string) => JSON.stringify(text)
+  const how = `datum.method === 'overlap' ? ${lit(t`按成分重合`)} + ' ' + round(datum.overlap * 100) + '%' : datum.method === 'exact' ? ${lit(t`名字相同`)} : datum.method === 'normalized' ? ${lit(t`名字归一后相同`)} : ${lit(t`同义词`)}`
+  const line = `datum.method === 'direct' ? ${lit(t`新浪`)} + ' · ' + datum.toName : datum.method === 'none' ? ${lit(t`东方财富`)} + ' · ' + datum.fromName + ${lit(t`：新浪没有对应板块`)} : ${lit(t`东方财富`)} + ' · ' + datum.fromName + ' ↔ ' + ${lit(t`新浪`)} + ' · ' + datum.toName + ${lit(t`（`)} + (${how}) + ${lit(t`）`)}`
+  return {
+    title: t`板块成分`,
+    components: [
+      { id: 'root', component: 'Column', children: ['match', 'table', 'note'] },
+      {
+        id: 'match',
+        component: 'Text',
+        variant: 'note',
+        text: field(transform(query('cn.boardMatch', { board: sector }), [{ calculate: line, as: 'line' }]), 'line'),
+      },
+      {
+        id: 'table',
+        component: 'Table',
+        rows: query('cn.boardMembers', { board: sector }),
+        link: 'symbol',
+        sortBy: 'changePercent',
+        descending: true,
+        limit: ROWS.members,
+        // 选了板块还是空的只有一种情形：东方财富的板块新浪没有对应（新浪的板块取不到成分会写原因，不是空表）。
+        empty: field(
+          transform(
+            [0],
+            [
+              {
+                calculate: `sector ? ${lit(t`新浪没有对应板块：名字对不上，成分也重合不到一半，不拿别的板块顶`)} : ${lit(t`先在「热门板块」或「新浪板块」里点一个板块`)}`,
+                as: 'text',
+              },
+            ],
+            { sector },
+          ),
+          'text',
+        ),
+        columns: [
+          { key: 'name', label: t`名称`, item: 'symbol', pin: true },
+          {
+            key: 'leader',
+            label: t`龙头`,
+            item: 'badge',
+            map: { true: t`龙头`, false: '' },
+            tones: { true: 'warn' },
+            pin: true,
+          },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar', pin: true },
+          { key: 'streak', label: t`连板`, item: 'streak' },
+          { key: 'limitUp', label: t`涨停`, item: 'badge', map: { true: t`涨停`, false: '' }, tones: { true: 'up' } },
+          { key: 'symbol', label: t`上市板`, item: 'board', nameKey: 'name' },
+          { key: 'last', label: t`最新`, format: 'price', signed: false },
+          { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
+          { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+          { key: 'floatMarketCap', label: t`流通市值`, format: 'cnAmount', signed: false },
+        ],
+      },
+      note(
+        'note',
+        t`东方财富的板块按名字（原样、去掉「概念」「板块」这类后缀与括号、同义词）对到新浪的，名字对不上再比成分股，重合过半且明显领先才算；对上的方式写在表头上面。龙头是连板最高的那只，同高看封没封住、涨幅、成交额。「涨停」「连板」读东方财富涨停池，取不到时是「—」。大板块翻页取，每页隔 5 秒（新浪限频）。数据来自新浪财经与东方财富的公开网页接口，不是官方 API。`,
+      ),
+    ],
+  }
+}
 
 /** 情绪走势曲线：值都换成「显示的数」（比率 × 100，单位写在选项上）。 */
 const METRICS: readonly { value: string; label: () => string; expr: string }[] = [

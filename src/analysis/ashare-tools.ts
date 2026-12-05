@@ -611,7 +611,7 @@ function boards(): AnalysisDefinition {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。`,
+        text: t`只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种；同组的「板块成分」会把它对到新浪的板块并列出成分，对不上会写明。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }
@@ -1997,7 +1997,7 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-hot-boards',
     () => t`热门板块`,
-    () => t`概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块`,
+    () => t`概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手；点一行，同组板块成分换成新浪对应板块`,
     boards,
     { intent: 'ranking' },
   ),
@@ -2257,7 +2257,7 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-board-members',
     () => t`板块成分`,
-    () => t`联动组当前（新浪）板块里的票与最新涨停标记`,
+    () => t`联动组板块里的票，东方财富板块对到新浪的；标龙头、涨停与连板，对不上写明`,
     cnBoardMembers,
   ),
   tool(

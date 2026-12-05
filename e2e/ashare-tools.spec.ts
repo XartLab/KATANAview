@@ -465,7 +465,7 @@ test('ashare-tools-board-members', async ({ page }) => {
   const boards = page.locator('#pane')
   const members = page.locator('#pane2')
   await expect(dataRows(boards).first()).toBeVisible()
-  await expect(members.getByText('先在「新浪板块」里点一个板块')).toBeVisible()
+  await expect(members.getByText('先在「热门板块」或「新浪板块」里点一个板块')).toBeVisible()
   const first = await simRows('cn.boardMembers', { board: '机器人' })
   await dataRows(boards).filter({ hasText: '机器人' }).click()
   // 不从夹具来的：点了板块，成分表有票（夹具空了也会红）。
@@ -481,6 +481,47 @@ test('ashare-tools-board-members', async ({ page }) => {
   expect((await dataRows(members).locator('.kc-an-symbol-name').allTextContents()).map((text) => text.trim())).toEqual(
     second.map((row) => String(row.name)),
   )
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 两家板块对齐（#2692，TSP D08、L17，复盘吧 Z22）：「热门板块」（东方财富）点一行，同组的「板块成分」换成对到的新浪板块的票，
+// 表头上面写来源与怎么对上的；新浪没有对应的写空态，不拿别的板块顶。模拟源里「模拟概念 A」归一后对上「模拟概念A」，「模拟概念 C」靠成分重合对上「模拟题材丙」，
+// 「模拟概念 B」新浪没有（packages/market/src/sim/cn-boards.ts 的 SIM_SINA_BOARDS）。期望的票用同一份夹具函数算，不手抄。
+test('ashare-tools-board-align', async ({ page }) => {
+  await open(page, 'cn-hot-boards', {
+    width: 760,
+    height: 420,
+    group: 'A',
+    peer: { settings: { tool: 'cn-board-members' } },
+    sync: { sector: true },
+  })
+  const boards = page.locator('#pane')
+  const members = page.locator('#pane2')
+  const names = async () =>
+    (await dataRows(members).locator('.kc-an-symbol-name').allTextContents()).map((text) => text.trim())
+  await expect(dataRows(boards).first()).toBeVisible()
+  await expect(members.getByText('先在「热门板块」或「新浪板块」里点一个板块')).toBeVisible()
+
+  await dataRows(boards).filter({ hasText: '模拟概念 C' }).click()
+  await expect(members.getByText('东方财富 · 模拟概念 C ↔ 新浪 · 模拟题材丙（按成分重合 100%）')).toBeVisible()
+  const overlap = await simRows('cn.boardMembers', { board: '模拟题材丙' })
+  await expect(dataRows(members)).toHaveCount(overlap.length)
+  expect(await names()).toEqual(overlap.map((row) => String(row.name)))
+  // 龙头只标一只，是夹具里标了 leader 的那只；涨停的那只写着涨停与连板。
+  const leader = overlap.find((row) => row.leader === true)!
+  await expect(dataRows(members).filter({ hasText: '龙头' })).toHaveCount(1)
+  await expect(dataRows(members).filter({ hasText: '龙头' })).toContainText(String(leader.name))
+
+  await dataRows(boards).filter({ hasText: '模拟概念 A' }).click()
+  await expect(members.getByText('东方财富 · 模拟概念 A ↔ 新浪 · 模拟概念A（名字归一后相同）')).toBeVisible()
+  const normalized = await simRows('cn.boardMembers', { board: '模拟概念A' })
+  await expect(dataRows(members)).toHaveCount(normalized.length)
+  expect(await names()).toEqual(normalized.map((row) => String(row.name)))
+
+  await dataRows(boards).filter({ hasText: '模拟概念 B' }).click()
+  await expect(members.getByText('东方财富 · 模拟概念 B：新浪没有对应板块')).toBeVisible()
+  await expect(members.getByText('新浪没有对应板块：名字对不上，成分也重合不到一半，不拿别的板块顶')).toBeVisible()
+  await expect(dataRows(members)).toHaveCount(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 

@@ -47,7 +47,7 @@
 | Z19 | 盘中动态明细表 | 指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池 | 有 | 并入「盘前盘中盘后」的「盘中」页签（原 `cn-session` 不再单列）：指数在报头，涨停池与炸板池是涨停池的两个预选 | — | `src/analysis/board.ts`（页面「盘中动态明细表」） |
 | Z20 | 快速涨跌 | 四条时间流并排：涨速、跌速、大单异动、全部盘口异动 | 有 | 看板模板「快速涨跌」（`cn-fast`），工具「大单异动」「盘中异动」（22 类盘口异动，`cn.changes`，只有最近一个交易日）。真实数据源未验证（见文首） | — | `src/analysis/board.ts`（页面「快速涨幅」） |
 | Z21 | 大盘云图 | 行业板块按市值铺满一屏、按涨跌着色 | 有 | 看板模板「大盘云图」（`cn-market-map`），工具「行业云图」「概念云图」 | — | `src/analysis/board.ts`（页面「大盘云图」） |
-| Z22 | 题材星图 | 今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停 | 部分 | 看板模板「题材星图」（`cn-theme-map`）；板块成分用新浪的一套（`cn-sina-boards` 点一行、`cn-board-members` 列成分，看板上是「新浪板块」页签）；东方财富的板块名对不上新浪的，两套不混用 | [#2167] | `src/analysis/board.ts`；`cn-pending.ts` |
+| Z22 | 题材星图 | 今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停 | 部分 | 看板模板「题材星图」（`cn-theme-map`）；板块成分用新浪的一套（`cn-sina-boards` 点一行、`cn-board-members` 列成分并标龙头、涨停与连板）；东方财富的板块（「热门板块」）点一行也能对到新浪的板块（`cn.boardMatch`，#2692），对不上写「新浪没有对应板块」；东方财富多数板块新浪没有，那些点开没有成分 | [#2167]、[#2692] | `src/analysis/board.ts`；`cn-pending.ts` |
 | Z23 | 情绪恐贪 | 恐贪指数、情绪走势 | 部分 | 看板模板「情绪恐贪」：内置工具「恐贪指数」（`cn-fear-greed`，#2483）用已有的情绪总分（`cn.sentiment`，口径照 tick-stock-panel）当读数，带档位与六个维度；「情绪走势」（`cn-sentiment-history`）是逐日的。没做：按历史校准、恐贪读数自己的逐日走势 | [#2167] | `src/analysis/cn-pending.ts`（`cn-fear-greed`、`cn-sentiment-history`） |
 | Z24 | 看盘工作台首屏 | 上面市场全景一条，中间题材卡，下面涨停时间线与连板梯队两个页签 | 有 | 看板模板「题材涨停」（`cn-theme-limit`）：市场全景（`cn-market-pulse`）、题材热点（`cn-themes`，题材卡）、最新涨停（涨停时间线）与连板梯队同一格两个页签，用原生件，金额写万 / 亿。默认首屏模板仍是「A 股盘面」，换不换交给用户定。真实数据源未验证（见文首） | — | 2026-11-20 读 84x.cn/t/live-desk 的页面（只读模块与摆法）；#2194 |
 
@@ -114,6 +114,7 @@
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
+[#2692]: https://github.com/XartLab/KATANAview/issues/2692
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169

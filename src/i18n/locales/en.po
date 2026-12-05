@@ -95,6 +95,10 @@ msgstr "; also {0, plural, one {# entry} other {# entries}} unchanged and {1, pl
 msgid "；运行器命令："
 msgstr "; runner commands: "
 
+#: src/analysis/history-tools.ts
+msgid "：新浪没有对应板块"
+msgstr ": no matching Sina sector"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "…（太长，后面没列出）"
 msgstr "… (too long, the rest is not shown)"
@@ -103,6 +107,10 @@ msgstr "… (too long, the rest is not shown)"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "…还有 {0, plural, other {# 条}}"
 msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
+
+#: src/analysis/history-tools.ts
+msgid "（"
+msgstr " ("
 
 #: src/workspace/proposals.ts
 msgid "（{joined}）"
@@ -120,6 +128,10 @@ msgstr "(not in the source catalog)"
 #: src/connections/alice-sim.ts
 msgid "（自己写的）{0}"
 msgstr "(self-written) {0}"
+
+#: src/analysis/history-tools.ts
+msgid "）"
+msgstr ")"
 
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
@@ -3984,6 +3996,10 @@ msgstr "Company announcements"
 msgid "上市公司公告，新的在上面，可只看增减持；没选交易日是最近一次收盘以来的"
 msgstr "Listed-company announcements, newest first, optionally only shareholder increases and reductions; without a trading day it shows those since the last close"
 
+#: src/analysis/history-tools.ts
+msgid "上市板"
+msgstr "Listing board"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "上市满 365 日"
@@ -4394,6 +4410,14 @@ msgstr "Pro (order book left)"
 #: src/time/zone.ts
 msgid "东京"
 msgstr "Tokyo"
+
+#: src/analysis/history-tools.ts
+msgid "东方财富"
+msgstr "Eastmoney"
+
+#: src/analysis/history-tools.ts
+msgid "东方财富的板块按名字（原样、去掉「概念」「板块」这类后缀与括号、同义词）对到新浪的，名字对不上再比成分股，重合过半且明显领先才算；对上的方式写在表头上面。龙头是连板最高的那只，同高看封没封住、涨幅、成交额。「涨停」「连板」读东方财富涨停池，取不到时是「—」。大板块翻页取，每页隔 5 秒（新浪限频）。数据来自新浪财经与东方财富的公开网页接口，不是官方 API。"
+msgstr "An Eastmoney sector is matched to Sina by name (as is, then without suffixes such as “concept” or “sector” and brackets, then by synonyms); if no name matches, constituents are compared and a match needs over half overlap and a clear lead. How it matched is shown above the table. The leader is the stock with the most consecutive limit-ups, ties broken by whether it sealed, change and turnover value. “Limit-up” and “Streak” come from the Eastmoney limit-up pool and show “—” when it cannot be fetched. Large sectors are fetched page by page, 5 seconds apart (Sina rate limit). Data comes from public web endpoints of Sina Finance and Eastmoney, not an official API."
 
 #: src/analysis/ashare-tools.ts
 msgid "两市成交额"
@@ -5315,8 +5339,8 @@ msgid "允许"
 msgstr "Allow"
 
 #: src/analysis/history-tools.ts
-msgid "先在「新浪板块」里点一个板块"
-msgstr "Click a sector in “Sina sectors” first"
+msgid "先在「热门板块」或「新浪板块」里点一个板块"
+msgstr "Click a sector in “Hot sectors” or “Sina sectors” first"
 
 #: src/connections/engine.ts
 msgid "先在本机启动引擎，本机服务会自己连上它"
@@ -6945,8 +6969,8 @@ msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一�
 msgstr "Only the latest 200 entries, refetched about every 30 seconds. The upstream only has the latest session, no earlier days. Securities outside the instrument directory, such as B-shares, are not listed. The number on the right is the change at that moment. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/ashare-tools.ts
-msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Only the 200 best-performing sectors. A sector change is the change of the Eastmoney sector index; the upstream gives only the name of the leader, not its code, so clicking a row switches the link group's sector, not the symbol. Today only. Data comes from Eastmoney public web endpoints, not an official API."
+msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种；同组的「板块成分」会把它对到新浪的板块并列出成分，对不上会写明。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "Only the 200 best-performing sectors. A sector change is the change of the Eastmoney sector index; the upstream gives only the name of the leader, not its code, so clicking a row switches the link group's sector, not the symbol; “Sector members” in the same group matches it to a Sina sector and lists its stocks, or says there is no match. Today only. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
@@ -7192,6 +7216,10 @@ msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the f
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
 msgstr "Panels in the same group switch symbols together; whether interval, sector, trading day, crosshair and time follow too is switched one by one under Sync within group in the same menu."
 
+#: src/analysis/history-tools.ts
+msgid "同义词"
+msgstr "synonym"
+
 #: src/shell/PacksSettingsPage.tsx
 msgid "同意并安装"
 msgstr "Approve and install"
@@ -7232,6 +7260,14 @@ msgstr "The name is 1 to 64 characters"
 #: src/shell/McpTokens.tsx
 msgid "名字只能用小写字母、数字和 -，最多 64 个字符。"
 msgstr ""
+
+#: src/analysis/history-tools.ts
+msgid "名字归一后相同"
+msgstr "same name after normalizing"
+
+#: src/analysis/history-tools.ts
+msgid "名字相同"
+msgstr "same name"
 
 #: src/workspace/templates.ts
 msgid "名字要是 1 到 {MAX_MY_TEMPLATE_NAME} 个字"
@@ -10355,6 +10391,10 @@ msgstr ""
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "Market data replayed at the replay time (via the local service), not live"
 
+#: src/analysis/history-tools.ts
+msgid "按成分重合"
+msgstr "by constituent overlap"
+
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"
 msgid "按现在的音量"
@@ -11162,6 +11202,10 @@ msgstr "New tab"
 msgid "新格子拆出来了，面板没加进去"
 msgstr "The new pane was created, but the panel was not added"
 
+#: src/analysis/history-tools.ts
+msgid "新浪"
+msgstr "Sina"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "新浪板块"
@@ -11173,8 +11217,12 @@ msgid "panel.analysis-tool.cn-sina-boards.title"
 msgstr "Sina sectors"
 
 #: src/analysis/history-tools.ts
-msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "One self-consistent Sina set: the sector list, changes, fund flow and constituent quotes all come from Sina, and its sector names do not match Eastmoney’s (so it is not mixed with “Hot sectors”). Click a row to write the sector into the link group; “Sector members” in the same group lists its stocks. Today’s quotes only. Data comes from public web endpoints of Sina Finance, not an official API."
+msgid "新浪没有对应板块：名字对不上，成分也重合不到一半，不拿别的板块顶"
+msgstr "No matching Sina sector: the names differ and constituents overlap by less than half, so no other sector is substituted"
+
+#: src/analysis/history-tools.ts
+msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的。点一行把板块写进联动组，同组的「板块成分」列出它的票；「热门板块」（东方财富）点的板块也会对到这里的板块。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgstr "One self-consistent Sina set: the sector list, changes, fund flow and constituent quotes all come from Sina. Click a row to write the sector into the link group; “Sector members” in the same group lists its stocks. Sectors clicked in “Hot sectors” (Eastmoney) are matched to these sectors too. Today’s quotes only. Data comes from public web endpoints of Sina Finance, not an official API."
 
 #: src/analysis/ashare-tools.ts
 msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
@@ -12040,6 +12088,11 @@ msgstr "Main-force net fund inflow by sector and stock"
 msgid "板块切换走势"
 msgstr "Sector rotation"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "板块对应"
+msgstr "Sector match"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-members.title"
@@ -12277,8 +12330,8 @@ msgid "panel.analysis-tool.cn-concept-map.title"
 msgstr "Concept word cloud"
 
 #: src/analysis/ashare-tools.ts
-msgid "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块"
-msgstr "Concept or industry sectors ranked by change: advancers and decliners, leader and turnover rate; click a row to link the sector"
+msgid "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手；点一行，同组板块成分换成新浪对应板块"
+msgstr "Concept or industry sectors ranked by change: advancers and decliners, leader and turnover rate; click a row and Sector members in the group switches to the matching Sina sector"
 
 #: src/analysis/ashare-tools.ts
 msgid "概念板块按市值铺开、按涨跌着色"
@@ -14306,10 +14359,6 @@ msgstr "Board templates"
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "Shows the link group's current symbol: click a row in Dragon-tiger board, or pick a symbol on the toolbar. Each listing reason on the day has its own set of seats. The upstream does not name the institutions behind institutional seats. Data comes from Eastmoney public web endpoints, not an official API."
 
-#: src/analysis/history-tools.ts
-msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "Shows the link group’s current sector, whose name or code must be a Sina sector (when an Eastmoney name does not match, the reason is shown and no other sector is substituted). “Limit-up” marks whether the stock is in today’s Eastmoney limit-up pool; when the pool cannot be fetched the column shows “—”. Large sectors are fetched page by page, about 100 stocks per page with 5 seconds between pages (Sina rate limit), so the first open of a large sector takes a while. Data comes from public web endpoints of Sina Finance, not an official API."
-
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看表"
@@ -15164,13 +15213,13 @@ msgstr "How often the linked symbol's gap fills, previous-day high and low break
 msgid "联动组"
 msgstr "Link group"
 
-#: src/analysis/ashare-tools.ts
-msgid "联动组当前（新浪）板块里的票与最新涨停标记"
-msgstr "Stocks in the link group’s current (Sina) sector with latest limit-up marks"
-
 #: src/agent/ops.ts
 msgid "联动组改为 {group}"
 msgstr "Link group set to {group}"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动组板块里的票，东方财富板块对到新浪的；标龙头、涨停与连板，对不上写明"
+msgstr "Stocks in the link group’s sector, Eastmoney sectors matched to Sina; marks the leader, limit-ups and streaks, and says when there is no match"
 
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的交易日换到 {value}"
@@ -18340,6 +18389,7 @@ msgid "默认的工作区名、连接名等新建时起的名字，按界面语�
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "龙头"
 msgstr "Leader"
 

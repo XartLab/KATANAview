@@ -95,6 +95,10 @@ msgstr "；另有 {0, plural, other {# 条}}没变化、{1, plural, other {# 条
 msgid "；运行器命令："
 msgstr "；运行器命令："
 
+#: src/analysis/history-tools.ts
+msgid "：新浪没有对应板块"
+msgstr "：新浪没有对应板块"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "…（太长，后面没列出）"
 msgstr "…（太长，后面没列出）"
@@ -103,6 +107,10 @@ msgstr "…（太长，后面没列出）"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "…还有 {0, plural, other {# 条}}"
 msgstr "…还有 {0, plural, other {# 条}}"
+
+#: src/analysis/history-tools.ts
+msgid "（"
+msgstr "（"
 
 #: src/workspace/proposals.ts
 msgid "（{joined}）"
@@ -120,6 +128,10 @@ msgstr "（源文里没有这条）"
 #: src/connections/alice-sim.ts
 msgid "（自己写的）{0}"
 msgstr "（自己写的）{0}"
+
+#: src/analysis/history-tools.ts
+msgid "）"
+msgstr "）"
 
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
@@ -3984,6 +3996,10 @@ msgstr "上市公司公告"
 msgid "上市公司公告，新的在上面，可只看增减持；没选交易日是最近一次收盘以来的"
 msgstr "上市公司公告，新的在上面，可只看增减持；没选交易日是最近一次收盘以来的"
 
+#: src/analysis/history-tools.ts
+msgid "上市板"
+msgstr "上市板"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "上市满 365 日"
@@ -4394,6 +4410,14 @@ msgstr "专业（盘口在左）"
 #: src/time/zone.ts
 msgid "东京"
 msgstr "东京"
+
+#: src/analysis/history-tools.ts
+msgid "东方财富"
+msgstr "东方财富"
+
+#: src/analysis/history-tools.ts
+msgid "东方财富的板块按名字（原样、去掉「概念」「板块」这类后缀与括号、同义词）对到新浪的，名字对不上再比成分股，重合过半且明显领先才算；对上的方式写在表头上面。龙头是连板最高的那只，同高看封没封住、涨幅、成交额。「涨停」「连板」读东方财富涨停池，取不到时是「—」。大板块翻页取，每页隔 5 秒（新浪限频）。数据来自新浪财经与东方财富的公开网页接口，不是官方 API。"
+msgstr "东方财富的板块按名字（原样、去掉「概念」「板块」这类后缀与括号、同义词）对到新浪的，名字对不上再比成分股，重合过半且明显领先才算；对上的方式写在表头上面。龙头是连板最高的那只，同高看封没封住、涨幅、成交额。「涨停」「连板」读东方财富涨停池，取不到时是「—」。大板块翻页取，每页隔 5 秒（新浪限频）。数据来自新浪财经与东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/ashare-tools.ts
 msgid "两市成交额"
@@ -5315,8 +5339,8 @@ msgid "允许"
 msgstr "允许"
 
 #: src/analysis/history-tools.ts
-msgid "先在「新浪板块」里点一个板块"
-msgstr "先在「新浪板块」里点一个板块"
+msgid "先在「热门板块」或「新浪板块」里点一个板块"
+msgstr "先在「热门板块」或「新浪板块」里点一个板块"
 
 #: src/connections/engine.ts
 msgid "先在本机启动引擎，本机服务会自己连上它"
@@ -6945,8 +6969,8 @@ msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一�
 msgstr "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/ashare-tools.ts
-msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
+msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种；同组的「板块成分」会把它对到新浪的板块并列出成分，对不上会写明。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种；同组的「板块成分」会把它对到新浪的板块并列出成分，对不上会写明。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
@@ -7192,6 +7216,10 @@ msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
 msgstr "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
 
+#: src/analysis/history-tools.ts
+msgid "同义词"
+msgstr "同义词"
+
 #: src/shell/PacksSettingsPage.tsx
 msgid "同意并安装"
 msgstr "同意并安装"
@@ -7232,6 +7260,14 @@ msgstr "名字 1 到 64 个字"
 #: src/shell/McpTokens.tsx
 msgid "名字只能用小写字母、数字和 -，最多 64 个字符。"
 msgstr "名字只能用小写字母、数字和 -，最多 64 个字符。"
+
+#: src/analysis/history-tools.ts
+msgid "名字归一后相同"
+msgstr "名字归一后相同"
+
+#: src/analysis/history-tools.ts
+msgid "名字相同"
+msgstr "名字相同"
 
 #: src/workspace/templates.ts
 msgid "名字要是 1 到 {MAX_MY_TEMPLATE_NAME} 个字"
@@ -10355,6 +10391,10 @@ msgstr "按名称搜索"
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
 
+#: src/analysis/history-tools.ts
+msgid "按成分重合"
+msgstr "按成分重合"
+
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"
 msgid "按现在的音量"
@@ -11162,6 +11202,10 @@ msgstr "新标签"
 msgid "新格子拆出来了，面板没加进去"
 msgstr "新格子拆出来了，面板没加进去"
 
+#: src/analysis/history-tools.ts
+msgid "新浪"
+msgstr "新浪"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "新浪板块"
@@ -11173,8 +11217,12 @@ msgid "panel.analysis-tool.cn-sina-boards.title"
 msgstr "新浪板块"
 
 #: src/analysis/history-tools.ts
-msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与东方财富的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgid "新浪没有对应板块：名字对不上，成分也重合不到一半，不拿别的板块顶"
+msgstr "新浪没有对应板块：名字对不上，成分也重合不到一半，不拿别的板块顶"
+
+#: src/analysis/history-tools.ts
+msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的。点一行把板块写进联动组，同组的「板块成分」列出它的票；「热门板块」（东方财富）点的板块也会对到这里的板块。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
+msgstr "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的。点一行把板块写进联动组，同组的「板块成分」列出它的票；「热门板块」（东方财富）点的板块也会对到这里的板块。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
 
 #: src/analysis/ashare-tools.ts
 msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
@@ -12040,6 +12088,11 @@ msgstr "板块与个股的主力资金净流入"
 msgid "板块切换走势"
 msgstr "板块切换走势"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "板块对应"
+msgstr "板块对应"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-members.title"
@@ -12277,8 +12330,8 @@ msgid "panel.analysis-tool.cn-concept-map.title"
 msgstr "概念云图"
 
 #: src/analysis/ashare-tools.ts
-msgid "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块"
-msgstr "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块"
+msgid "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手；点一行，同组板块成分换成新浪对应板块"
+msgstr "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手；点一行，同组板块成分换成新浪对应板块"
 
 #: src/analysis/ashare-tools.ts
 msgid "概念板块按市值铺开、按涨跌着色"
@@ -14306,10 +14359,6 @@ msgstr "看板模板"
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
 
-#: src/analysis/history-tools.ts
-msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "看的是联动组当前的板块，名字或代码要是新浪的板块（东方财富的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
-
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看表"
@@ -15164,13 +15213,13 @@ msgstr "联动品种的缺口回补、前日高低突破、当天收阳等，在
 msgid "联动组"
 msgstr "联动组"
 
-#: src/analysis/ashare-tools.ts
-msgid "联动组当前（新浪）板块里的票与最新涨停标记"
-msgstr "联动组当前（新浪）板块里的票与最新涨停标记"
-
 #: src/agent/ops.ts
 msgid "联动组改为 {group}"
 msgstr "联动组改为 {group}"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动组板块里的票，东方财富板块对到新浪的；标龙头、涨停与连板，对不上写明"
+msgstr "联动组板块里的票，东方财富板块对到新浪的；标龙头、涨停与连板，对不上写明"
 
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的交易日换到 {value}"
@@ -18340,6 +18389,7 @@ msgid "默认的工作区名、连接名等新建时起的名字，按界面语�
 msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/history-tools.ts
 msgid "龙头"
 msgstr "龙头"
 
