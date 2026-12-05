@@ -3,7 +3,8 @@ import type { RecapDay, RecapPoint, RecapSeries, RecapSessionId } from '@katanav
 import { RECAP_SESSIONS } from '@katanaview/market/cn-recap-sessions'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { formatValue } from '../format'
+import { StaleNote } from '../../ui/StaleNote'
+import { formatValue, type Stale } from '../format'
 import { daySentence, indexName, SESSION_CLOCK, sessionName, sessionSentence } from '../recap-words'
 
 // 复盘的四个时段（#2704）：顶上一句话总结，下面一条全天分时带（主指数，四段分区，点一段高亮），再下面四张小卡，
@@ -80,11 +81,14 @@ export function SessionRecapView({
   day,
   main,
   onLink,
+  stale,
 }: {
   day: RecapDay
   /** 主指数的分时（画全天带与每段的迷你线）。 */
   main: RecapSeries
   onLink: (symbol: string) => void
+  /** 分时或异动的定时重取失败了：画的还是最后一次的数，顶上写「停在 14:32 · 原因」（决策记录 0037）。 */
+  stale?: Stale | null
 }) {
   const { t } = useLingui()
   const [picked, setPicked] = useState<RecapSessionId | null>(null)
@@ -106,6 +110,7 @@ export function SessionRecapView({
           : 'flat'
   return (
     <div className="kc-recap">
+      {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
       <p className="kc-recap-lede" data-recap-summary="">
         {summary ?? t`这一天还没有分时，四段等开盘后再看。`}
       </p>

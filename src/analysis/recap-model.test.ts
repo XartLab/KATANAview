@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { auctionCloseInput, eventsOf, recapInput, seriesOf } from './recap-model'
+import { auctionCloseInput, auctionCloseReady, earliestStale, eventsOf, recapInput, seriesOf } from './recap-model'
 
 // 复盘四段（#2704）取数到纯函数输入：只用那一天的数（PIT），query 的小数换回百分数。
 const at = (text: string) => Date.parse(`${text}+08:00`)
@@ -90,5 +90,26 @@ describe('复盘四段的输入（#2704）', () => {
     expect(input.auction).toEqual([{ symbol: 'A', name: 'A', changePercent: 5, amount: 3 }])
     expect(input.close.get('A')).toBe(-2)
     expect(input.limitUp).toBeNull()
+  })
+})
+
+describe('停更与收盘定稿（#2707 评审）', () => {
+  const problem = { id: 'x', message: '取不到' }
+  it('几张表里取停得最早的那张；都没停是 null', () => {
+    const fresh = { rows: [] }
+    const late = { rows: [], stale: { at: 2_000, reason: problem } }
+    const early = { rows: [], stale: { at: 1_000, reason: problem } }
+    expect(earliestStale(fresh, undefined, null)).toBeNull()
+    expect(earliestStale(fresh, late, early)).toEqual(early.stale)
+  })
+
+  it('竞价对照：当天 09:15 到 15:05 之间不对照（快照还是盘中的）；之前、之后与往日照常', () => {
+    expect(auctionCloseReady(null, at('2026-12-04T10:30:00'))).toBe(false)
+    expect(auctionCloseReady('2026-12-04', at('2026-12-04T15:04:00'))).toBe(false)
+    expect(auctionCloseReady(null, at('2026-12-04T15:05:00'))).toBe(true)
+    expect(auctionCloseReady(null, at('2026-12-04T09:00:00'))).toBe(true)
+    expect(auctionCloseReady('2026-12-03', at('2026-12-04T10:30:00'))).toBe(true)
+    // 周六：不是交易日，取到的是上一个交易日收盘后的数。
+    expect(auctionCloseReady(null, at('2026-12-05T10:30:00'))).toBe(true)
   })
 })

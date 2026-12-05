@@ -11,7 +11,8 @@ import { renderProblem } from '../i18n/problem'
 import { AuctionCloseView } from './adapters/AuctionCloseView'
 import { SessionRecapView } from './adapters/SessionRecapView'
 import type { AnalysisEnv } from './functions'
-import { auctionCloseInput, recapInput, RECAP_INDICES } from './recap-model'
+import { now } from '../connections/clock'
+import { auctionCloseInput, auctionCloseReady, earliestStale, recapInput, RECAP_INDICES } from './recap-model'
 import { tableData } from './table-rows'
 import { TableLoading } from './views/TableLoading'
 
@@ -29,7 +30,13 @@ const SessionRecapApi = {
 const AuctionCloseApi = {
   name: 'AuctionClose',
   schema: z
-    .object({ auction: VALUE, close: VALUE, limitUp: VALUE.optional(), limit: z.number().int().min(1).max(500) })
+    .object({
+      auction: VALUE,
+      close: VALUE,
+      limitUp: VALUE.optional(),
+      date: VALUE.optional(),
+      limit: z.number().int().min(1).max(500),
+    })
     .strict(),
 } satisfies ComponentApi
 
@@ -75,6 +82,7 @@ export function createRecapComponents(env: AnalysisEnv): ReactComponentImplement
             <SessionRecapView
               day={day}
               main={input.indices.find((series) => series.symbol === RECAP_INDICES[0])!}
+              stale={earliestStale(props.intraday, props.changes)}
               onLink={(symbol) => env.link('symbol', symbol)}
             />
           )}
@@ -82,7 +90,7 @@ export function createRecapComponents(env: AnalysisEnv): ReactComponentImplement
       )
     }),
     createComponentImplementation(AuctionCloseApi, ({ props }) => {
-      const { i18n } = useLingui()
+      const { t, i18n } = useLingui()
       const auction = tableData(props.auction)
       const close = tableData(props.close)
       const limitUp = props.limitUp === undefined ? null : tableData(props.limitUp)
@@ -93,6 +101,9 @@ export function createRecapComponents(env: AnalysisEnv): ReactComponentImplement
           ),
         [auction.rows, close.rows, limitUp, props.limit],
       )
+      const chosen = typeof props.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(props.date) ? props.date : null
+      // 收盘定稿前的当天：快照与涨停池是盘中的，不当「收盘」写（recap-model.ts 的 auctionCloseReady）。随取数重画时重判。
+      const ready = auctionCloseReady(chosen, now())
       const problem = auction.reason ?? close.reason
       return (
         <TableLoading
@@ -101,9 +112,16 @@ export function createRecapComponents(env: AnalysisEnv): ReactComponentImplement
           onRetry={env.retry}
         >
           <AuctionCloseView
-            rows={problem ? [] : rows}
-            summary={auctionCloseSummary(problem ? [] : rows)}
-            reason={problem ? reasonText(problem, i18n) : null}
+            rows={problem || !ready ? [] : rows}
+            summary={auctionCloseSummary(problem || !ready ? [] : rows)}
+            reason={
+              problem
+                ? reasonText(problem, i18n)
+                : ready
+                  ? null
+                  : t`收盘定稿（15:05）前不对照：现在的涨幅、涨停池还会变。要看已收盘的，在工具条上选上一个交易日。`
+            }
+            stale={ready ? earliestStale(props.auction, props.close, props.limitUp) : null}
             onLink={(symbol) => env.link('symbol', symbol)}
             actions={env.rowActions}
           />

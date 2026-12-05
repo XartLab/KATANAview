@@ -2,7 +2,8 @@
 import type { AuctionCloseRow, AuctionCloseSummary } from '@katanaview/market/cn-auction-close'
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
-import { formatValue } from '../format'
+import { StaleNote } from '../../ui/StaleNote'
+import { formatValue, type Stale } from '../format'
 import type { SymbolRowActions } from '../functions'
 import type { TableColumn, TableRow } from '../table-rows'
 import { DataTable } from './DataTable'
@@ -21,6 +22,7 @@ export function AuctionCloseView({
   reason,
   onLink,
   actions,
+  stale,
 }: {
   rows: readonly AuctionCloseRow[]
   summary: AuctionCloseSummary
@@ -28,6 +30,8 @@ export function AuctionCloseView({
   reason?: string | null
   onLink: (symbol: string) => void
   actions?: SymbolRowActions
+  /** 竞价榜、快照或涨停池的定时重取失败了：表与汇总照最后一次的数画，最上面写「停在 14:32 · 原因」（决策记录 0037）。 */
+  stale?: Stale | null
 }) {
   const { t } = useLingui()
   const columns: TableColumn[] = [
@@ -68,6 +72,8 @@ export function AuctionCloseView({
   const known = summary.highOpen - summary.missing
   return (
     <div className="kc-auction-close">
+      {/* 停更写在最上面一次（汇总与表都是旧数），不交给表格再写一遍。 */}
+      {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
       <dl className="kc-auction-close-stats" aria-label={t`竞价高开股的收盘表现`}>
         {stat(t`高开`, t`${summary.highOpen} 只`)}
         {stat(t`平均收盘涨幅`, close.text, close.tone)}

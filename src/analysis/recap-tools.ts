@@ -47,13 +47,14 @@ export const cnAuctionClose = (): AnalysisDefinition => ({
       auction: query('cn.auction', { date: DATE }),
       close: query('cn.snapshot', { date: DATE }),
       limitUp: query('cn.limitUp', { date: DATE }),
+      date: DATE,
       limit: AUCTION_ROWS,
     },
     {
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`竞价榜按竞价金额取前 60 只，逐只对上那天的收盘涨幅；差值是收盘减竞价（百分点），开盘到收盘按竞价价就是开盘价算。收盘涨停是收盘时在涨停池里。上面的汇总只算竞价高开的票，停牌的不算进平均。口径照 tick-stock-panel 的盘前风向标对照。`,
+      text: t`竞价榜按竞价金额取前 60 只，逐只对上那天的收盘涨幅；差值是收盘减竞价（百分点），开盘到收盘按竞价价就是开盘价算。收盘涨停是收盘时在涨停池里。看当天时要等收盘定稿（15:05）以后才对照，之前的涨幅还会变。上面的汇总只算竞价高开的票，停牌的不算进平均。口径照 tick-stock-panel 的盘前风向标对照。`,
     },
   ],
 })

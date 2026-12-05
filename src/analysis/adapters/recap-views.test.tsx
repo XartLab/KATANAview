@@ -31,6 +31,15 @@ describe('复盘四段的最坏情形（#2704）', () => {
     expect(html).toContain('kc-recap-strip-label">上证<')
   })
 
+  it('分时停住了：四段照旧画最后一次的数，最上面写「停在 … · 原因」（#2707 评审）', () => {
+    const main = { symbol: '000001.XSHG', prevClose: 10, points: [point(570, 10), point(600, 10.1)] }
+    const day = recapSessions({ indices: [main], turnover: [main], events: null })
+    const stale = { at: Date.parse('2026-12-04T14:32:00+08:00'), reason: { id: 'x', message: '上游超时' } }
+    const html = render(<SessionRecapView day={day} main={main} onLink={() => {}} stale={stale} />)
+    expect(html).toContain('上游超时')
+    expect(html.match(/data-session=/g)).toHaveLength(4)
+  })
+
   it('一点分时都没有：写原因，不画假的线', () => {
     const main = { symbol: '000001.XSHG', prevClose: null, points: [] }
     const html = render(
@@ -96,5 +105,21 @@ describe('竞价 vs 收盘的最坏情形（#2704）', () => {
     const html = render(<AuctionCloseView rows={rows} summary={auctionCloseSummary(rows)} onLink={() => {}} />)
     expect(html).toContain('涨停</span>')
     expect(html).not.toContain('>—<')
+  })
+
+  it('输入表停住了（定时重取失败、query 保留旧行）：照旧画旧数，最上面写「停在 … · 原因」（#2707 评审）', () => {
+    const rows = auctionCloseRows({
+      auction: [{ symbol: '600002.XSHG', name: '甲', changePercent: 2, amount: 2e8 }],
+      close: new Map([['600002.XSHG', 3]]),
+      limitUp: null,
+      limit: 60,
+    })
+    const stale = { at: Date.parse('2026-12-04T14:32:00+08:00'), reason: { id: 'x', message: '上游超时' } }
+    const html = render(
+      <AuctionCloseView rows={rows} summary={auctionCloseSummary(rows)} onLink={() => {}} stale={stale} />,
+    )
+    expect(html).toContain('上游超时')
+    expect(html).toContain('kc-stale-note')
+    expect(html.indexOf('kc-stale-note')).toBeLessThan(html.indexOf('kc-auction-close-stats'))
   })
 })

@@ -10895,6 +10895,10 @@ msgstr ""
 msgid "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
 msgstr ""
 
+#: src/analysis/recap-catalog.tsx
+msgid "收盘定稿（15:05）前不对照：现在的涨幅、涨停池还会变。要看已收盘的，在工具条上选上一个交易日。"
+msgstr "No comparison before the close is settled (15:05): today's changes and limit-up pool can still move. To see a closed day, pick the previous trading day in the toolbar."
+
 #: src/analysis/adapters/AuctionCloseView.tsx
 msgid "收盘强于竞价"
 msgstr "Closed above auction"
@@ -14780,8 +14784,8 @@ msgid "竞价总额"
 msgstr "Total auction turnover"
 
 #: src/analysis/recap-tools.ts
-msgid "竞价榜按竞价金额取前 60 只，逐只对上那天的收盘涨幅；差值是收盘减竞价（百分点），开盘到收盘按竞价价就是开盘价算。收盘涨停是收盘时在涨停池里。上面的汇总只算竞价高开的票，停牌的不算进平均。口径照 tick-stock-panel 的盘前风向标对照。"
-msgstr "The top 60 auction stocks by auction turnover, each against that day's closing change; the gap is close minus auction (percentage points), and open-to-close treats the auction price as the opening price. Closed limit-up means it was in the limit-up pool at the close. The summary above only counts stocks that opened higher; suspended stocks are left out of the averages. Method after tick-stock-panel's pre-market auction comparison."
+msgid "竞价榜按竞价金额取前 60 只，逐只对上那天的收盘涨幅；差值是收盘减竞价（百分点），开盘到收盘按竞价价就是开盘价算。收盘涨停是收盘时在涨停池里。看当天时要等收盘定稿（15:05）以后才对照，之前的涨幅还会变。上面的汇总只算竞价高开的票，停牌的不算进平均。口径照 tick-stock-panel 的盘前风向标对照。"
+msgstr "The top 60 auction stocks by auction turnover, each against that day's closing change; the gap is close minus auction (percentage points), and open-to-close treats the auction price as the opening price. Closed limit-up means it was in the limit-up pool at the close. For today, the comparison waits until the close is settled (15:05), since changes can still move before then. The summary above only counts stocks that opened higher; suspended stocks are left out of the averages. Method after tick-stock-panel's pre-market auction comparison."
 
 #: src/analysis/ashare-tools.ts
 msgid "竞价榜逐只对上收盘涨幅：差值、开盘到收盘、收盘涨停，加高开股的平均收益；表头可排序，点一行联动"

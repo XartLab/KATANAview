@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AuctionCloseInput } from '@katanaview/market/cn-auction-close'
 import type { RecapEvent, RecapInput, RecapSeries } from '@katanaview/market/cn-recap-sessions'
+import { isTradingDay } from '@katanaview/market/rules'
+import { beijingDate, openAuctionAt, settledAt } from './brief/judge'
+import { staleOf, type Stale } from './format'
 import type { TableRow } from './table-rows'
 
 // 复盘四段与竞价对照（#2704）的取数到纯函数输入（纯函数在市场包 cn-recap-sessions.ts、cn-auction-close.ts）。
@@ -108,4 +111,26 @@ export function auctionCloseInput(
     limitUp: limitUp ? new Set(limitUp.map((row) => String(row.symbol))) : null,
     limit,
   }
+}
+
+/**
+ * 几张输入表里停住得最早的那张的停更说明（#2707 评审：定时重取失败时 query 保留旧行并带 stale，四段与竞价对照照旧画旧数，
+ * 但要写「停在 14:32 · 原因」，不让人把停住的数当成当前盘面）。都没停是 null。
+ */
+export function earliestStale(...tables: readonly unknown[]): Stale | null {
+  return tables
+    .map((table) => staleOf(table))
+    .reduce<Stale | null>((first, stale) => (stale && (!first || stale.at < first.at) ? stale : first), null)
+}
+
+/**
+ * 竞价对照能不能对：看的是当天（没选交易日，或选的就是今天）、今天是交易日、已过 09:15 集合竞价开始、还没到收盘定稿（15:05）时，
+ * 快照与涨停池还是盘中的（服务对当天与不写日子的请求直接问上游），不能当「收盘」写——这时返回 false（#2707 评审）。
+ * 09:15 之前不写日子取到的是上一个交易日的竞价与收盘，对得上；往日的是存档，对得上。定稿时刻同稿件格（brief/judge.ts 的 settledAt）。
+ */
+export function auctionCloseReady(chosen: string | null, time: number): boolean {
+  const today = beijingDate(time)
+  const target = chosen ?? today
+  if (target !== today || !isTradingDay(today, 'cn')) return true
+  return time < openAuctionAt(today) || time >= settledAt(today)
 }
