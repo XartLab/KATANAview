@@ -380,11 +380,6 @@ msgctxt "tooltip"
 msgid "发起回放的那张图的品种"
 msgstr "Instrument of the chart that started the replay"
 
-#. placeholder {0}: model.unmatched
-#: src/panels/replay-trading/RoundsTable.tsx
-msgid "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
-msgstr "{0} more closing segments have no opening data (closed more than held) and are not counted"
-
 #: src/panels/replay-trading/SetupForm.tsx
 msgctxt "tooltip"
 msgid "和上一项相加"
@@ -402,6 +397,15 @@ msgstr "The instrument's quote currency; no FX conversion"
 #: src/panels/replay-trading/RoundsTable.tsx
 msgid "回合"
 msgstr "Round trips"
+
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔"
+msgstr "Round trips are cut by FIFO lots; the trade count above counts flat to flat"
+
+#. placeholder {0}: model.unmatched
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔。另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
+msgstr "Round trips are cut by FIFO lots; the trade count above counts flat to flat. {0} more closing segments have no opening data (closed more than held) and are not counted"
 
 #: src/panels/replay-trading/spec.tsx
 msgid "回合排序"

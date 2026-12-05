@@ -78,11 +78,8 @@ export function RoundsTable({ ctx, model, instrument }: { ctx: PanelContext; mod
       {stats.rounds === 0 ? (
         <p className="kc-jr-empty-note">{t`还没有平仓：开仓以后平掉一部分或全部，就有回合。`}</p>
       ) : (
-        // 表高跟着行数走（最多约 12 行再滚），不留一大片空白；24px 是表格行高，34px 是表头加边
-        <div
-          className="kc-rt-rounds-table"
-          style={{ height: Math.min(12, rows.length) * 24 + 34 + (model.unmatched > 0 ? 28 : 0) }}
-        >
+        // 表高跟着行数走（最多 12 行再滚），不留一大片空白；24px 是表格行高、34px 是表头加边、28px 是表下一行说明（2026-12-06 在 1600 宽的窗口里量的）
+        <div className="kc-rt-rounds-table" style={{ height: Math.min(12, rows.length) * 24 + 34 + 28 }}>
           <DataTable
             ctx={ctx}
             columns={columns}
@@ -98,7 +95,10 @@ export function RoundsTable({ ctx, model, instrument }: { ctx: PanelContext; mod
             onOpen={(row) => toggle(row.round.id)}
             rowClass={(row) => (row.kind === 'round' ? undefined : 'is-detail')}
             foot={
-              model.unmatched > 0 ? t`另有 ${model.unmatched} 段平仓缺开仓数据（平的比持仓多），不算回合` : undefined
+              // 回合与上面「笔数」是两种切法，写明，免得 3 个回合、0 笔被读成对不上
+              model.unmatched > 0
+                ? t`回合按先进先出批次切；上面的笔数按空仓到空仓算一笔。另有 ${model.unmatched} 段平仓缺开仓数据（平的比持仓多），不算回合`
+                : t`回合按先进先出批次切；上面的笔数按空仓到空仓算一笔`
             }
           />
         </div>

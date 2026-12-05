@@ -380,11 +380,6 @@ msgctxt "tooltip"
 msgid "发起回放的那张图的品种"
 msgstr "发起回放的那张图的品种"
 
-#. placeholder {0}: model.unmatched
-#: src/panels/replay-trading/RoundsTable.tsx
-msgid "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
-msgstr "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
-
 #: src/panels/replay-trading/SetupForm.tsx
 msgctxt "tooltip"
 msgid "和上一项相加"
@@ -402,6 +397,15 @@ msgstr "品种的计价币；没有汇率换算"
 #: src/panels/replay-trading/RoundsTable.tsx
 msgid "回合"
 msgstr "回合"
+
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔"
+msgstr "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔"
+
+#. placeholder {0}: model.unmatched
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔。另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
+msgstr "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔。另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
 
 #: src/panels/replay-trading/spec.tsx
 msgid "回合排序"
