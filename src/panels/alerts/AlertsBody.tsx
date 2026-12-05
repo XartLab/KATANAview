@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connection'
-import { pricePrecision } from '@katanaview/market/rules'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import type { PriceAlert } from '@katanaview/alerts'
@@ -13,7 +12,7 @@ import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
 import { Segmented } from '../../ui/Segmented'
 import { Toggle } from '../../ui/Toggle'
-import { statusName } from '../kit/alerts'
+import { alertPrecision, statusName } from '../kit/alerts'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -58,10 +57,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     text: string
     bad: boolean
   } | null>(null)
-  const precision = (ref: string) => {
-    const instrument = directory?.byRef.get(ref)
-    return instrument ? pricePrecision(instrument) : null
-  }
+  const precision = (ref: string) => alertPrecision(directory?.byRef.get(ref))
   const filter = String(ctx.settings.status ?? 'all')
   const shown = visibleAlerts(book.alerts, filter)
   const tapeRows = tapeAlertRows(workspaces)
