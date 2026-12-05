@@ -101,6 +101,7 @@ export function MainlineView({
   const [hover, setHover] = useState<{ theme: string; text: string } | null>(null)
   const lastDay = status.at(-1)
   const missingDays = status.filter((day) => !day.covered)
+  const estimatedDays = status.filter((day) => day.covered && day.note)
   const leader = list[0]
 
   const dayOf = (row: Row): string | null => shownDay(picked[row.id], row.ranks, status)
@@ -108,9 +109,12 @@ export function MainlineView({
   const cellTitle = (row: Row, day: MainlineDayStatus, i: number) => {
     if (!day.covered) return day.missing ? t`${day.date}：没有数据（${day.missing}）` : t`${day.date}：没有数据`
     const rank = row.ranks[i]
-    return rank === null || rank === undefined
-      ? t`${day.date}：不在榜`
-      : t`${day.date}：主线分 ${fixed1(row.scores[i] ?? null)}，第 ${rank} 名`
+    const text =
+      rank === null || rank === undefined
+        ? t`${day.date}：不在榜`
+        : t`${day.date}：主线分 ${fixed1(row.scores[i] ?? null)}，第 ${rank} 名`
+    // 那天没有涨停池、板数按涨停原因估的：读数里写明（#2690 Codex P2）。
+    return day.note ? t`${text}（板数按涨停原因估算）` : text
   }
 
   const strip = (row: Row) => (
@@ -129,8 +133,8 @@ export function MainlineView({
         const label = cellTitle(row, day, i)
         const enter = () => setHover({ theme: row.theme, text: label })
         const className = `kc-ml-cell${!day.covered ? ' is-missing' : on ? '' : ' is-off'}${rank === 1 ? ' is-top' : ''}${
-          expanded.has(row.id) && dayOf(row) === day.date ? ' is-picked' : ''
-        }`
+          day.note ? ' is-estimated' : ''
+        }${expanded.has(row.id) && dayOf(row) === day.date ? ' is-picked' : ''}`
         // 不在榜、没数据的格子不是按钮：点它等于点这一行（展开到默认那天），悬停照样出读数。
         if (!on) return <span key={day.date} className={className} aria-hidden="true" onPointerEnter={enter} />
         return (
@@ -255,6 +259,9 @@ export function MainlineView({
       <div className="kc-ml-detail">
         <p className="kc-ml-detail-head">
           <b>{date}</b>
+          {status.find((day) => day.date === date)?.note && (
+            <span className="kc-ml-estimated">{t`板数按涨停原因估算`}</span>
+          )}
           <span>{t`第 ${String(source.rank)} 名 · 主线分 ${fixed1(typeof source.score === 'number' ? source.score : null)}`}</span>
           <span>{t`涨停 ${String(source.limitUpCount)} 家 · 当日最高 ${String(source.maxBoards)} 板 · 梯队 ${String(source.rungs)} 档 · 二板以上 ${String(source.tier2Plus)} 家`}</span>
         </p>
@@ -317,6 +324,11 @@ export function MainlineView({
       {missingDays.length > 0 && (
         <p className="kc-ml-missing" title={missingDays.map((day) => t`${day.date}：${day.missing ?? '—'}`).join('\n')}>
           {t`${missingDays.length} 天没有数据（${missingDays.map((day) => short(day.date)).join('、')}），格子画斜线、不算进日均分；连榜遇到缺日断开`}
+        </p>
+      )}
+      {estimatedDays.length > 0 && (
+        <p className="kc-ml-missing" title={estimatedDays.map((day) => t`${day.date}：${day.note ?? '—'}`).join('\n')}>
+          {t`${estimatedDays.length} 天没取到涨停池（${estimatedDays.map((day) => short(day.date)).join('、')}），那天的板数按涨停原因里的「N天M板」估算，格子角上加点`}
         </p>
       )}
       {list.length === 0 ? (

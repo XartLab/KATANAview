@@ -171,3 +171,21 @@
   font-family: var(--font-sans);
   font-weight: 600;
 }
+
+/* 板数是估的日子（那天没取到涨停池）：格子右上角一个琥珀色小点；展开行里写明。 */
+.kc-ml-cell {
+  position: relative;
+}
+.kc-ml-cell.is-estimated::after {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--signal-amber);
+  content: '';
+}
+.kc-ml-estimated {
+  color: var(--signal-amber);
+}

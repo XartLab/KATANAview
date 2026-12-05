@@ -134,6 +134,18 @@ describe('主线排行（窗口汇总）', () => {
     expect(a.streakDays).toBe(1)
   })
 
+  it('有数据但板数是估的日子：covered 为真，说明进 note、不进 missing', () => {
+    const estimated = cnMainlineRows([
+      { date: '2026-11-02', stocks: days[0]!.stocks, note: '没有这一天的涨停池，板数按涨停原因里的「N天M板」估' },
+      { date: '2026-11-03', stocks: null, missing: '装机前没有存档' },
+    ])
+    const { days: status } = mainlineRanking(estimated)
+    expect(status).toEqual([
+      { date: '2026-11-02', covered: true, missing: null, note: '没有这一天的涨停池，板数按涨停原因里的「N天M板」估' },
+      { date: '2026-11-03', covered: false, missing: '装机前没有存档', note: null },
+    ])
+  })
+
   it('往日回放只用那天及以前的行（PIT）', () => {
     const { days: status, rows: ranking } = mainlineRanking(rows, '2026-11-04')
     expect(status.map((day) => day.date)).toEqual(['2026-11-02', '2026-11-03', '2026-11-04'])

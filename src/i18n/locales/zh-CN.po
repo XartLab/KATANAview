@@ -225,6 +225,12 @@ msgstr "{0} 分钟前"
 msgid "{0} 在 {date} 的涨停个股"
 msgstr "{0} 在 {date} 的涨停个股"
 
+#. placeholder {0}: estimatedDays.length
+#. placeholder {1}: estimatedDays.map((day) => short(day.date)).join('、')
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0} 天没取到涨停池（{1}），那天的板数按涨停原因里的「N天M板」估算，格子角上加点"
+msgstr "{0} 天没取到涨停池（{1}），那天的板数按涨停原因里的「N天M板」估算，格子角上加点"
+
 #. placeholder {0}: missingDays.length
 #. placeholder {1}: missingDays.map((day) => short(day.date)).join('、')
 #: src/analysis/adapters/MainlineView.tsx
@@ -351,7 +357,7 @@ msgstr "{0}，稍后自动重连"
 #. placeholder {0}: grant.name
 #. placeholder {1}: channels[id].text
 #. placeholder {1}: day.missing ?? '—'
-#. placeholder {1}: info.name
+#. placeholder {1}: day.note ?? '—'
 #: src/analysis/adapters/MainlineView.tsx
 #: src/shell/AgentRow.tsx
 #: src/shell/ConnectionRow.tsx
@@ -1339,6 +1345,10 @@ msgstr "{text}。这张单会加仓，只能平仓或减仓"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.amendIncreases"
 msgstr "{text}。这张订单会加仓，只能撤掉"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{text}（板数按涨停原因估算）"
+msgstr "{text}（板数按涨停原因估算）"
 
 #: src/shell/alert-notify.ts
 msgid "{time} 成交 {last}"
@@ -12210,6 +12220,10 @@ msgstr "板块资金流向"
 msgid "板型"
 msgstr "板型"
 
+#: src/analysis/adapters/MainlineView.tsx
+msgid "板数按涨停原因估算"
+msgstr "板数按涨停原因估算"
+
 #: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
 msgstr "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
@@ -18342,8 +18356,8 @@ msgid "题材星图"
 msgstr "题材星图"
 
 #: src/analysis/mainline-tool.ts
-msgid "题材是每只票当天的涨停原因（同花顺原文按「+」拆），用当天的归属，不回看、没有归属漂移；板数是东方财富的连板数。主线分照 tick-stock-panel：当天涨停家数、最高板、梯队档位数、二板以上家数各自排名后按 35/25/25/15 加权，当天不足 3 家的题材不参与，ST 不算。上游涨停原因只留约 30 天，本机收盘后存一份；装机前与没存下的日子写「—」，不补。"
-msgstr "题材是每只票当天的涨停原因（同花顺原文按「+」拆），用当天的归属，不回看、没有归属漂移；板数是东方财富的连板数。主线分照 tick-stock-panel：当天涨停家数、最高板、梯队档位数、二板以上家数各自排名后按 35/25/25/15 加权，当天不足 3 家的题材不参与，ST 不算。上游涨停原因只留约 30 天，本机收盘后存一份；装机前与没存下的日子写「—」，不补。"
+msgid "题材是每只票当天的涨停原因（同花顺原文按「+」拆），用当天的归属，不回看、没有归属漂移；板数是东方财富的连板数，哪天没取到涨停池就按涨停原因里的「N天M板」估、件里标出那几天。主线分照 tick-stock-panel：当天涨停家数、最高板、梯队档位数、二板以上家数各自排名后按 35/25/25/15 加权，当天不足 3 家的题材不参与，ST 不算。上游涨停原因只留约 30 天，本机收盘后存一份；装机前与没存下的日子写「—」，不补。"
+msgstr "题材是每只票当天的涨停原因（同花顺原文按「+」拆），用当天的归属，不回看、没有归属漂移；板数是东方财富的连板数，哪天没取到涨停池就按涨停原因里的「N天M板」估、件里标出那几天。主线分照 tick-stock-panel：当天涨停家数、最高板、梯队档位数、二板以上家数各自排名后按 35/25/25/15 加权，当天不足 3 家的题材不参与，ST 不算。上游涨停原因只留约 30 天，本机收盘后存一份；装机前与没存下的日子写「—」，不补。"
 
 #: src/analysis/board.ts
 msgid "题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因"

@@ -13,7 +13,7 @@ import { WireError } from '../wire/protocol'
 // 真实源由本机服务读每天存的涨停原因与涨停池再算（service 的 mainline.ts）；模拟的涨停四池每天只有两只票，够不上「一个题材至少 3 家」，
 // 所以这里另造每天几十只涨停（题材、连板数、成交额都是日期的纯函数），再走同一份算法（cn-mainline.ts）。跟模拟涨停池不是同一批票（照实写在这里）。
 // 主线会换：前半段「机器人」领涨，过一段「低空经济」接上，其余题材轮流冒头，热力条上看得出换手。
-// 故意放进去的最坏情况（break-ui）：一个超长名字的题材、*ST 与 ST 的票（要被剔掉）、每 11 个交易日缺一天（装机前没有存档的样子）、
+// 故意放进去的最坏情况（break-ui）：一个超长名字的题材、*ST 与 ST 的票（要被剔掉）、每 11 个自然日缺一天（装机前没有存档的样子）、每 13 个自然日一天板数是估的、
 // 每周一几百只涨停（截到前 30 名；day % 7 === 4 落在周一）。
 
 const DAY = 86_400_000
@@ -50,6 +50,7 @@ const THEMES = [
 const riskPrefix = (n: number) => (n % 25 === 7 ? '*ST' : n % 25 === 19 ? 'ST' : '')
 const MISSING_REASON = '模拟：这一天没有存档（装机前的样子）'
 const LEADER_NAME = '模拟沪主板'
+const ESTIMATED_NOTE = '模拟：这一天没有涨停池，板数按涨停原因里的「N天M板」估'
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
 const dayNumber = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY)
@@ -104,7 +105,9 @@ export async function querySimCnMainline(
   while (dates.length < (parsed.data.days ?? 10)) dates.unshift(previousTradingDay(dates[0]!, 'cn'))
   const days: MainlineDayInput[] = dates.map((date) => {
     const stocks = simMainlineStocks(date)
-    return stocks ? { date, stocks } : { date, stocks: null, missing: MISSING_REASON }
+    if (!stocks) return { date, stocks: null, missing: MISSING_REASON }
+    // 每 13 个自然日一天「涨停池没取到、板数按涨停原因估」的样子（服务端那条路，界面要标出来）。
+    return dayNumber(date) % 13 === 5 ? { date, stocks, note: ESTIMATED_NOTE } : { date, stocks }
   })
   const asOf = Math.min(now, at(end, 15, 0))
   return {

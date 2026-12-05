@@ -43,6 +43,22 @@ describe('主线排行件', () => {
     expect(html).toContain('截至 2026-11-03')
   })
 
+  it('板数是估的日子（涨停池没取到）：单列一行写明哪几天，格子带标记，读数写「板数按涨停原因估算」（#2690 Codex P2）', () => {
+    const estimated = cnMainlineRows([
+      { date: '2026-11-02', stocks: stocks('老主线', [1, 2, 3]), note: '没有这一天的涨停池，板数按涨停原因里的「N天M板」估' },
+      { date: '2026-11-04', stocks: stocks('老主线', [1, 2, 4]) },
+    ]) as TableRow[]
+    const html = renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <MainlineView rows={estimated} end="" days={5} onLink={() => {}} />
+      </I18nProvider>,
+    )
+    expect(html).toContain('1 天没取到涨停池（11-02）')
+    expect(html.match(/is-estimated/g)).toHaveLength(1)
+    expect(html).toContain('2026-11-02：主线分 0.0，第 1 名（板数按涨停原因估算）')
+    expect(html).not.toContain('天没有数据')
+  })
+
   it('没有题材够门槛时写原因，不画空表', () => {
     const empty = cnMainlineRows([{ date: '2026-11-02', stocks: stocks('小', [1, 1]) }]) as TableRow[]
     const html = renderToStaticMarkup(

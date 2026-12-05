@@ -212,7 +212,11 @@ export function parseMainlineMembers(cell: DatasetCell | undefined): MainlineMem
 }
 
 /** 窗口里的一天：有没有数据、没有的原因。 */
-export type MainlineDayStatus = { date: string; covered: boolean; missing: string | null }
+/**
+ * 窗口里的一天：covered 是有没有数据；missing 是没数据的原因（有数据的日子是 null）；
+ * note 是有数据、但数要另说明的地方（如那天没有涨停池、板数按涨停原因的「N天M板」估），没有是 null。
+ */
+export type MainlineDayStatus = { date: string; covered: boolean; missing: string | null; note: string | null }
 
 export type MainlineRankRow = {
   theme: string
@@ -253,7 +257,8 @@ export function mainlineRanking(
     const day = usable.filter((row) => row.date === date)
     const covered = day.some((row) => row.covered !== false)
     const reason = day.find((row) => typeof row.missing === 'string')?.missing
-    return { date, covered, missing: typeof reason === 'string' ? reason : null }
+    const text = typeof reason === 'string' ? reason : null
+    return { date, covered, missing: covered ? null : text, note: covered ? text : null }
   })
   const index = new Map(dates.map((date, i) => [date, i]))
   const themes = new Map<
