@@ -8,13 +8,6 @@
 // - 层级与板块组内多选取并集，三组之间取交集；盘面单选（选两样多半是互斥的）。
 // - 自选置顶：开着时自选列表里的票 watch 是「★」（表里的星标列），其余是空串，order 加一个比任何竞价金额都大的数，按 order 从大到小就是自选在上、其余按金额。
 
-/** 层级：值与显示的字（字由定义按界面语言给）。 */
-export const AUCTION_TIERS = ['prev', 'first', 'p1', 'p2', 'p3', 'p4'] as const
-/** 盘面。 */
-export const AUCTION_TAPES = ['limit', 'red', 'green', 'gt3', 'gt5'] as const
-/** 板块：cn.auction 的 board 列的值。 */
-export const AUCTION_BOARDS = ['main', 'chinext', 'star', 'bse'] as const
-
 /** 置顶时加到 order 上的数：比任何一只票的竞价金额（元）都大（全市场单只竞价金额在百亿以内，1e15 是一千万亿）。 */
 const PIN = 1e15
 
