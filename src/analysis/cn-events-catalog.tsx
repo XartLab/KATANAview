@@ -6,7 +6,7 @@ import { focusDay } from '@katanaview/market/cn-events'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import { CnEventsView } from './adapters/CnEventsView'
-import { eventsOf } from './cn-events-model'
+import { anchorOf, eventsOf } from './cn-events-model'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { tableData } from './table-rows'
@@ -18,8 +18,6 @@ import { TableLoading } from './views/TableLoading'
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这个件只给内置工具用（agent-guide.ts 的 BUILT_IN_ONLY）。
 
 const VALUE = DynamicValueSchema
-const TRADE_DATE = /^\d{4}-\d{2}-\d{2}$/
-const BEIJING = 8 * 3_600_000
 
 const CnEventsApi = {
   name: 'CnEvents',
@@ -39,10 +37,9 @@ const strings = (value: unknown): string[] =>
 export function createCnEventsComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
     createComponentImplementation(CnEventsApi, ({ props }) => {
-      // 没选交易日时锚定今天（北京时间）：打开时取一次，不在渲染里取时间。
+      // 没选交易日时跟着表的 asOf 定锚（anchorOf）；表没到时用打开的时刻，不在渲染里取时间。
       const [opened] = useState(() => Date.now())
-      const picked = plainText(props.date)
-      const anchor = TRADE_DATE.test(picked) ? picked : new Date(opened + BEIJING).toISOString().slice(0, 10)
+      const anchor = anchorOf(plainText(props.date), props.rows, opened)
       const params: Record<string, unknown> =
         typeof props.params === 'object' && props.params !== null && !Array.isArray(props.params)
           ? (props.params as Record<string, unknown>)

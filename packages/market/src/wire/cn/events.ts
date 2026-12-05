@@ -38,7 +38,7 @@ export type CnEventKind = keyof typeof CN_EVENT_KINDS
  * value 与 unit：解禁是解禁市值（元）、新股是发行价（元，未定价是 null）、分红是每 10 股派现（元）；业绩与停复牌没有数（null）。
  * shares 是解禁股数（股）；ratio 是解禁股占解禁前流通股的比例（小数，0.05 是 5%）；tier 是按 ratio 分的档（small / medium / large，缺值是 null）；
  * bonus 是每 10 股送转的股数；period 是业绩的报告期（YYYY-MM-DD）；detail 是上游的原文（解禁类型、分配方案、停牌原因），按外部内容对待；
- * source 是上游的报表名。表的 availableAt 是读取时刻；某一类没取到时 source.incomplete 写哪一类、为什么，其余几类照样给。
+ * source 是上游的报表名。表的 asOf 是定锚的那一刻（没写 date 时锚定日就是它的北京日期，界面照它定今天 / 明天与两周窗口），availableAt 是读取时刻；某一类没取到时 source.incomplete 写哪一类、为什么，其余几类照样给。
  */
 export const CN_EVENTS: DatasetDefinition<typeof cnTradeDateParams> = {
   id: 'cn.events',

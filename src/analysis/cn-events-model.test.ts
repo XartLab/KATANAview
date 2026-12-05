@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { querySimCnEvents } from '@katanaview/market/sim'
 import { describe, expect, it } from 'vite-plus/test'
-import { categoryCounts, dayGroups, eventsOf, pickKinds, readoutsOf, weekGrid } from './cn-events-model'
+import { anchorOf, categoryCounts, dayGroups, eventsOf, pickKinds, readoutsOf, weekGrid } from './cn-events-model'
 
 // 锚定 2026-12-08（周二）的模拟事件（market sim/cn-events.ts）：本周 12-07..12-11，下周 12-14..12-18。
 const ANCHOR = '2026-12-08'
@@ -62,5 +62,18 @@ describe('A 股事件日历的摆法', () => {
     const events = await rowsAt()
     expect(pickKinds(events, [])).toHaveLength(events.length)
     expect(categoryCounts(events).unlock).toBe(events.filter((event) => event.category === 'unlock').length)
+  })
+
+  it('锚定日：没选交易日时跟着表的 asOf（北京日期）走，面板开着跨过零点、刷新回来就是新的一天；选了交易日用选的；表没到用打开的时刻', () => {
+    const opened = Date.parse('2026-12-08T23:50:00+08:00')
+    const refreshed = { rows: [], asOf: Date.parse('2026-12-09T00:20:00+08:00') }
+    expect(anchorOf('', refreshed, opened)).toBe('2026-12-09')
+    // 周日跨到周一：两周窗口换成新的一周。
+    expect(
+      anchorOf('', { asOf: Date.parse('2026-12-14T00:05:00+08:00') }, Date.parse('2026-12-13T23:00:00+08:00')),
+    ).toBe('2026-12-14')
+    expect(anchorOf('2026-12-01', refreshed, opened)).toBe('2026-12-01')
+    expect(anchorOf('', undefined, opened)).toBe('2026-12-08')
+    expect(anchorOf('', { unavailable: 'x' }, opened)).toBe('2026-12-08')
   })
 })

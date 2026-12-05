@@ -231,7 +231,9 @@ export function createEvents(provider: Provider, options: { url?: string; now?: 
 
   return {
     query(requested: string | undefined): Promise<DatasetTable> {
-      const anchor = requested ?? beijingDate(now())
+      // 定锚的那一刻也是表的 asOf：没写日子时界面按 asOf 的北京日期定锚（cn-events-model.ts 的 anchorOf），两边同一天。
+      const at = now()
+      const anchor = requested ?? beijingDate(at)
       const window = eventWindow(anchor)
       const from = window.fetchFrom
       const to = window.to
@@ -292,7 +294,7 @@ export function createEvents(provider: Provider, options: { url?: string; now?: 
         const fetchedAt = now()
         return {
           dataset: CN_EVENTS.id,
-          asOf: fetchedAt,
+          asOf: at,
           availableAt: fetchedAt,
           source: {
             provider: 'eastmoney',

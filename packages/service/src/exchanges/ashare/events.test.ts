@@ -110,6 +110,8 @@ describe('cn.events 的解析', () => {
     expect(by('suspend:688496.XSHG:2026-09-11')).toBeUndefined()
     expect(table.rows.some((row) => String(row.symbol).startsWith('900948'))).toBe(false)
     expect(table.source.incomplete).toBeUndefined()
+    // asOf 是定锚的那一刻：界面没选交易日时按它的北京日期定锚，跟服务取的两周是同一天。
+    expect(table.asOf).toBe(NOW)
   })
 
   it('停复牌逐日问到下一个交易日：周一、周二、周三三天', async () => {

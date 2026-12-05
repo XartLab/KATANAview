@@ -6,6 +6,20 @@ import type { TableRow } from './table-rows'
 // A 股事件日历件（CnEvents）的纯计算：表的行 → 事件、按药丸筛、三个读数、周视图的格、列表视图的按日分组（自选的票置顶）。
 // 交易日、顺延、分组、分档的口径在市场包 cn-events.ts（金样例在那边），这里只做摆法。画法在 adapters/CnEventsView.tsx。
 
+const TRADE_DATE = /^\d{4}-\d{2}-\d{2}$/
+const BEIJING = 8 * 3_600_000
+
+/**
+ * 锚定日：联动组选了交易日就是它；没选时跟着表走：取到的表的 asOf 是服务定锚的那一刻（wire/cn/events.ts），按它的北京日期定，
+ * 面板开着跨过零点、刷新回来的是新一天的两周，今天 / 明天与周窗口跟着换；表还没到（或取不到）才用 fallback（面板打开的时刻）。
+ */
+export function anchorOf(picked: string, table: unknown, fallback: number): string {
+  if (TRADE_DATE.test(picked)) return picked
+  const asOf = typeof table === 'object' && table !== null ? (table as { asOf?: unknown }).asOf : undefined
+  const at = typeof asOf === 'number' && Number.isFinite(asOf) ? asOf : fallback
+  return new Date(at + BEIJING).toISOString().slice(0, 10)
+}
+
 export type CnEvent = {
   id: string
   symbol: string
