@@ -109,7 +109,7 @@ function crossedAt(touch: DayTouch, phases: readonly PhaseSpan[], side: 'buy' | 
     const at = touch.from + found * SECOND
     const phase = phaseAt(phases, at)
     if (phase?.phase === 'continuous') return at
-    if (phase && phase.phase !== 'continuous') {
+    if (phase) {
       const end = auctionEnd(phases, at)
       const last = Math.min(touch.bid.length - 1, Math.floor((end - 1 - touch.from) / SECOND))
       if (reaches(last)) return end - 1
