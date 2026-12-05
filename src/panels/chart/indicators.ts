@@ -27,7 +27,8 @@ export type IndicatorDef = {
   readonly aliases: readonly string[]
   category: IndicatorCategory
   placement: Placement
-  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'ATAS · TradingView' | 'TradingView' | 'Pine'
+  /** TSP：tick-stock-panel（A 股本地工作台，MIT）的口径（#2719）。 */
+  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'ATAS · TradingView' | 'TradingView' | 'Pine' | 'TSP'
   /** 一句话说明与较长的说明（现读当前界面语言）：只有自带的 Pine 指标写了，列表里显示、悬停看全文。 */
   readonly summary?: string
   readonly description?: string
@@ -163,7 +164,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   ),
   def('spread-volumes', () => i18n._({ id: 'study.spread-volumes.title', message: '价差成交量' }), 'bidask', 'overlay'),
   def('volume', () => i18n._({ id: 'study.volume.title', message: '成交量' }), 'bidask', 'pane', 'ATAS · OpenMarket'),
-  def('volume-ratio', () => i18n._({ id: 'study.volume-ratio.title', message: '量比' }), 'bidask', 'pane'),
+  def('volume-ratio', () => i18n._({ id: 'study.volume-ratio.title', message: '量比' }), 'bidask', 'pane', 'TSP'),
   def(
     'volume-bar-range-ratio',
     () => i18n._({ id: 'study.volume-bar-range-ratio.title', message: '量程比' }),
@@ -422,12 +423,13 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('kd-fast', () => i18n._({ id: 'study.kd-fast.title', message: '快速随机指标' }), 'technical', 'pane'),
   def('kd-slow', () => i18n._({ id: 'study.kd-slow.title', message: '慢速随机指标' }), 'technical', 'pane'),
   def('kdj', () => i18n._({ id: 'study.kdj.title', message: 'KDJ' }), 'technical', 'pane'),
-  def('amplitude', () => i18n._({ id: 'study.amplitude.title', message: '振幅' }), 'technical', 'pane'),
+  def('amplitude', () => i18n._({ id: 'study.amplitude.title', message: '振幅' }), 'technical', 'pane', 'TSP'),
   def(
     'average-cross',
     () => i18n._({ id: 'study.average-cross.title', message: '分时均价穿越' }),
     'technical',
     'overlay',
+    'TSP',
   ),
   def(
     'double-stochastic',

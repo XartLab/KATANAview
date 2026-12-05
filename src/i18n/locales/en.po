@@ -9697,8 +9697,8 @@ msgstr "Day 0"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
-msgid "当日分时均价：成交额 ÷ 成交量，按逐笔累计；数据源只推行情快照、没有逐笔时判断不了"
-msgstr "Today's intraday average price: turnover ÷ volume, accumulated trade by trade. Can't be checked when the source only sends quote snapshots without trades"
+msgid "当日逐笔的成交额 ÷ 成交量；没有逐笔的数据源判断不了"
+msgstr "Today's turnover ÷ volume, trade by trade; can't be checked on sources without trades"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
