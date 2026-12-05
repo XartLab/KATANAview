@@ -62,7 +62,8 @@ export type Plot = {
 }
 
 export type Band = { upper: string; lower: string; color: string }
-export type Level = { value: number; color: string; dashed?: boolean }
+/** fit 为 false 的线不参与副图价格轴的自动缩放：只在数据本身够到那里时才看得见（振幅的跌停到涨停线，不把日常的柱压扁）。 */
+export type Level = { value: number; color: string; dashed?: boolean; fit?: boolean }
 /** 两条水平线之间的底色（RSI 的 30–70 区间）。 */
 export type LevelBand = { from: number; to: number; color: string }
 

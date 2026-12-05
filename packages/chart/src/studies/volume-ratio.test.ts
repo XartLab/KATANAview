@@ -57,13 +57,12 @@ describe('盘中折算', () => {
     expect(tradingMinutesElapsed(at('15:20:00'), CN)).toBe(240)
   })
 
-  it('盘中那一根柱压淡、图例写「折算中 · 已过 37 分钟」；收盘后、别的日子都不折算', () => {
+  it('盘中那一根图例写「折算中 · 已过 37 分钟」；收盘后、别的日子都不折算', () => {
     const env = (now: number) => ({ tick: 0, visible: null, intervalMs: 86_400_000, market: CN, now })
     const morning = computeStudy(VOLUME_RATIO, bars, {}, env(at('10:07:40')))
     const last = bars.length - 1
     expect(morning.notes![last]).toEqual({ key: 'projected', text: 'Projected · 37 min elapsed', values: { n: 37 } })
     expect(morning.notes!.slice(0, last).every((note) => note === null)).toBe(true)
-    expect(morning.plots[0].colors![last]).toMatch(/,0\.275\)$/)
     const closed = computeStudy(VOLUME_RATIO, bars, {}, env(at('15:20:00')))
     expect(closed.notes!.every((note) => note === null)).toBe(true)
     expect(closed.plots[0].values[last]).toBeCloseTo(

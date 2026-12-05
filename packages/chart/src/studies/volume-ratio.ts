@@ -17,7 +17,7 @@ import { emptyOutput, type Series, type StudyDef, type StudyNote } from './types
 //   开盘前 0、午休停在上午累计、收盘后是全天，秒按分钟的小数算）。全天分钟不写死 240，按宿主给的交易时段加起来
 //   （沪深：9:30–11:30 120 分钟 + 13:00–14:57 117 分钟 + 14:57–15:00 收盘集合竞价 3 分钟 = 240，时段来自市场包 rules-cn.ts）。
 //   已交易分钟是 0（开盘前、只有集合竞价的量）或满了（收盘后）都不折算，同 TSP（0 < elapsed < 240 才折算）。
-//   折算中的那一根柱压淡一半，图例写「折算中 · 已过 N 分钟」（N 取整），不把盘中的估算当成定数。
+//   折算中的那一根，图例在值后面写「折算中 · 已过 N 分钟」（N 取整），不把盘中的估算当成定数。
 
 const DAY = 86_400_000
 
@@ -102,9 +102,8 @@ export function volumeRatio(
   return { values, projected: { index: last, elapsed } }
 }
 
-/** 折算中那一根柱的透明度：比别的柱（0.55，照成交量副图）淡一半，看得出「这一根还没定」。 */
+/** 柱的透明度：照成交量副图（volume.ts）。折算中的那一根不另压淡：图例的值用这一根的颜色，压淡了深底上读不出（2026-12-06 截图看过），标识交给图例的说明。 */
 const BAR_ALPHA = 0.55
-const PROJECTED_ALPHA = BAR_ALPHA / 2
 
 export const VOLUME_RATIO: StudyDef = {
   id: 'volume-ratio',
@@ -145,9 +144,7 @@ export const VOLUME_RATIO: StudyDef = {
           kind: 'histogram',
           values,
           color: up,
-          colors: bars.map((bar, index) =>
-            fade(bar.close >= bar.open ? up : down, projected?.index === index ? PROJECTED_ALPHA : BAR_ALPHA),
-          ),
+          colors: bars.map((bar) => fade(bar.close >= bar.open ? up : down, BAR_ALPHA)),
         },
       ],
       // 1 倍线：等于前几天的平均量（量比的定义里 1 就是分界，放量 / 缩量）。

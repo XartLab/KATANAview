@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '../model/types'
 import { amplitude, AMPLITUDE } from './amplitude'
 import golden from './fixtures/tsp-volume-price.json'
+import { ChartModel } from '../model/chart-model'
 import { computeStudy } from './registry'
 
 // 金样例：fixtures/tsp-volume-price.json 由 tick-stock-panel@51f0929 的 compute_indicators 真跑出来（主板、停牌缺日、
@@ -38,18 +39,33 @@ describe('amplitude 副图', () => {
     tradingSessions: [],
   })
 
-  it('按板别在 2 × 涨跌幅处画一条虚线：主板 20、创业板 40、北交所 60；没有涨跌幅不画', () => {
+  it('按板别在 1 × 与 2 × 涨跌幅处画虚线：主板 10/20、创业板 20/40、北交所 30/60；没有涨跌幅不画', () => {
     const at = (limit: number | null) =>
       computeStudy(AMPLITUDE, bars, {}, { tick: 0, visible: null, market: market(limit) }).levels.map(
         (level) => level.value,
       )
-    expect(at(10)).toEqual([20])
-    expect(at(20)).toEqual([40])
-    expect(at(30)).toEqual([60])
+    expect(at(10)).toEqual([10, 20])
+    expect(at(20)).toEqual([20, 40])
+    expect(at(30)).toEqual([30, 60])
     expect(at(null)).toEqual([])
     expect(
       computeStudy(AMPLITUDE, bars, { limitLine: false }, { tick: 0, visible: null, market: market(10) }).levels,
     ).toEqual([])
+  })
+
+  it('参考线不撑价格轴：日常振幅几个点时副图的轴不到 20%', () => {
+    // 主板样例 40 根，每根 10 像素正好放下；它的最大振幅约 13%（不到一个板 10% 的两倍，超过一个板），轴顶跟着柱、不到 20。
+    const model = new ChartModel({ market: market(10), timeScale: { barSpacing: 10, rightOffset: 0 } })
+    model.time.setWidth(400)
+    model.layoutPanes(400)
+    model.setData(bars)
+    model.setStudies([{ id: 'amp', type: 'amplitude' }])
+    model.ensureStudies()
+    model.fit(model.display, 'snap', 400, () => {})
+    const pane = model.panes.find((item) => item.id === 'amp')!
+    const top = Math.max(...amplitude(bars).filter((value): value is number => value !== null))
+    expect(top).toBeLessThan(20)
+    expect(pane.price.priceRange().high).toBeLessThan(20)
   })
 
   it('柱的颜色跟着图表的涨跌色走（红涨绿跌时涨是红）', () => {

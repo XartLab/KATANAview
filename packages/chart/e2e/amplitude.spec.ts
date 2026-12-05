@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { open } from './support'
 
 // 振幅副图（#2709）：录下的 BTCUSDT 1 分钟行情（e2e/fixtures/btcusdt-1m.ts）。按画布像素断言：
-// 1. 品种有涨跌幅时在 2 × 涨跌幅处画一条虚线（这里给 0.05%，线在 0.1%，落在 1 分钟 K 的振幅范围里），关掉参数线就没了；
+// 1. 品种有涨跌幅时在 1 ×、2 × 涨跌幅处画虚线（这里给 0.05%，量 2 × 那条 0.1%：1 分钟 K 的振幅够得到，线不撑轴也看得见），关掉参数线就没了；
 // 2. 柱的颜色跟着图表的涨跌色：涨色给纯红、跌色给纯绿（红涨绿跌），收 ≥ 开那根的柱是红的。
 
 type Probe = { lineOn: number; lineOff: number; upRed: boolean; red: number; green: number }

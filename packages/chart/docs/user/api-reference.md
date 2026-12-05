@@ -150,7 +150,7 @@ ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CV
 
 **振幅**（`amplitude`，A 股，口径同 tick-stock-panel）：每根（最高 − 最低）÷ 上一根收盘 × 100%，柱按收 ≥ 开用涨跌色；`market.priceLimitPercent`
 有值时在 2 × 涨跌幅处画一条虚线（跌停到涨停）。**量比**（`volume-ratio`）：这一根的量 ÷ 前 `length`（默认 5）根的均量，只在日 K 上算
-（别的周期不出图、读数写说明）；最后一根是今天且在盘中时按 `market.tradingSessions` 的已交易分钟折算到全天，那一根柱压淡、读数写已过几分钟。
+（别的周期不出图、读数写说明）；最后一根是今天且在盘中时按 `market.tradingSessions` 的已交易分钟折算到全天，读数在值后写已过几分钟。
 **成交量**（`volume`）有两条均线（`ma` 默认 20、`ma2` 默认关）。
 
 **Delta**（`delta`，照 ATAS Delta.cs）：默认蜡烛，开 0、收为这根的 Delta、高低为柱内 Delta 的最高最低；还有高低柱（多两组灰柱）、

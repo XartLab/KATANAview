@@ -1058,7 +1058,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     subscribeMiddleClick: (listener) => subscribe(middleClickListeners, listener),
     setNow(source) {
       nowSource = source
-      model.now = source ?? Date.now
+      model.now = source ?? (() => Date.now())
       invalidate()
     },
     screenshot() {

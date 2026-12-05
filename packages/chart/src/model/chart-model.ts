@@ -119,7 +119,7 @@ export class ChartModel {
   /** 叠加轴：按 priceScaleId，有序列用才有（主价格轴那一边的 id 不在里面，它就是主价格轴）。 */
   readonly overlays = new Map<string, PriceScale>()
   /** 图表的「现在」（毫秒 epoch）：指标的 StudyEnv.now 用它；视图的 setNow 换成宿主给的时钟（回放时刻）。 */
-  now: () => number = Date.now
+  now: () => number = () => Date.now()
   private paneHeight = 0
   /** 锁定价格与 K 线比例时被锁的比例（见 PriceScale.ratio）；没锁、锁了还没量到时是 null，下一次 fit 量。 */
   private lockedRatio: number | null = null
@@ -669,6 +669,7 @@ export class ChartModel {
       if (pane.study.spec.visible !== false) {
         studyExtent(pane.study.output, from, future, own)
         for (const level of pane.study.output.levels) {
+          if (level.fit === false) continue
           own.low = Math.min(own.low, level.value)
           own.high = Math.max(own.high, level.value)
         }
