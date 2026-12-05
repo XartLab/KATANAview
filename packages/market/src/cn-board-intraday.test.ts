@@ -134,15 +134,9 @@ describe('板块盘中曲线', () => {
     ])
   })
 
-  it('板块不够两组：对半分不重复', () => {
+  it('流入（领涨）组只收为正的、流出（领跌）组只收为负的，一边不够就少画，不拿另一边凑', () => {
     const rows = lineRows(day, { by: 'change', limit: 10 })
-    expect([...new Set(rows.map((r) => `${r.group}:${r.code}`))]).toEqual([
-      'top:c',
-      'top:b',
-      'top:a',
-      'bottom:e',
-      'bottom:d',
-    ])
+    expect([...new Set(rows.map((r) => `${r.group}:${r.code}`))]).toEqual(['top:c', 'top:b', 'top:a', 'bottom:e'])
   })
 
   it('按每个板块最后一次出现时的读数选：最后一分钟缺了 e 也照样进领跌组；pin 点名的板块按名字另画一条', () => {

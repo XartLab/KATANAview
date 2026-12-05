@@ -238,8 +238,8 @@ export function rankRows(snapshots: readonly BoardSnapshot[]): DatasetRow[] {
 export type LineOptions = { by: CnBoardIntradayBy; limit: number; pin?: string }
 
 /**
- * 板块盘中曲线（数据集 cn.boardIntraday 的行）：按每个板块最后一次出现时的读数选板块（by 的那个量最大的 limit 个是 top 组、最小的 limit 个是 bottom 组；
- * 板块不足 2 × limit 时两组对半分、不重复），pin 点名的板块不在两组里就另画一条（pinned）。每个选中的板块一分钟一行，缺的分钟没有行。
+ * 板块盘中曲线（数据集 cn.boardIntraday 的行）：按每个板块最后一次出现时的读数选板块（by 的那个量为正的里最大的 limit 个是 top 组、
+ * 为负的里最小的 limit 个是 bottom 组；一边不足 limit 个就少画），pin 点名的板块不在两组里就另画一条（pinned）。每个选中的板块一分钟一行，缺的分钟没有行。
  */
 export function lineRows(snapshots: readonly BoardSnapshot[], options: LineOptions): DatasetRow[] {
   if (snapshots.length === 0) return []
@@ -251,12 +251,14 @@ export function lineRows(snapshots: readonly BoardSnapshot[], options: LineOptio
     [...latest.values()].filter((row) => finite(metric(row))),
     metric,
   )
-  const half = Math.min(options.limit, Math.ceil(order.length / 2))
-  const top = order.slice(0, half)
-  const bottom = order
-    .slice(half)
+  // 流入组只收净流入（涨跌幅）为正的、流出组只收为负的：复盘吧的「流出前 10」不会混进流入的板块；
+  // 某一边不足 limit 个就少画几条，不拿另一边的凑（2026-12-05 走查时看到 10-23 收盘有三个净流入为正的板块落进了流出组）。
+  const valueOf = (code: string) => metric(latest.get(code)!) as number
+  const top = order.filter((code) => valueOf(code) > 0).slice(0, options.limit)
+  const bottom = [...order]
     .reverse()
-    .slice(0, Math.min(options.limit, order.length - half))
+    .filter((code) => valueOf(code) < 0)
+    .slice(0, options.limit)
   const groups = new Map<string, CnBoardIntradayGroup>()
   for (const code of top) groups.set(code, 'top')
   for (const code of bottom) groups.set(code, 'bottom')
