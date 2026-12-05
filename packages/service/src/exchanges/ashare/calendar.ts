@@ -24,6 +24,7 @@
 import {
   calendarEvent,
   calendarRow,
+  parseCalendarRows,
   calendarWindow,
   visibleAt,
   type CalendarEvent,
@@ -305,11 +306,11 @@ export function createCalendar(provider: Provider, options: CalendarOptions = {}
      * date 早于今天是往日回放：上游给的是现在的表（含后来才公告的），这里按公告日滤掉那天还不知道的（visibleAt）。
      */
     async query(requested: string | undefined, days = CN_CALENDAR_DEFAULT_DAYS): Promise<DatasetTable> {
-      const today = beijingDate(now())
-      const from = requested ?? today
-      return cache(`${from}|${days}`, TTL, async () => {
+      const from = requested ?? beijingDate(now())
+      // 缓存的是窗口里的全部事件（不做 PIT）；PIT 按这一次的「今天」做（#2718 Codex P2：PIT 放在缓存回调里时，午夜前取的实时表
+      // 午夜后回放同一天会原样命中，没有公告日的未来事件漏进回放）。
+      const all = await cache(`${from}|${days}`, TTL, async () => {
         const { events, notes, at } = await load(from, days)
-        const shown = from < today ? visibleAt(events, from) : events
         return {
           dataset: CN_CALENDAR.id,
           asOf: at,
@@ -319,9 +320,11 @@ export function createCalendar(provider: Provider, options: CalendarOptions = {}
             fallback: false,
             ...(notes.length > 0 ? { incomplete: notes.join('; ') } : {}),
           },
-          rows: shown.map(calendarRow),
+          rows: events.map(calendarRow),
         }
       })
+      if (from >= beijingDate(now())) return all
+      return { ...all, rows: visibleAt(parseCalendarRows(all.rows), from).map(calendarRow) }
     },
   }
 }

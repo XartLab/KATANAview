@@ -88,7 +88,7 @@ const ROWS: Record<string, unknown[]> = {
   ],
 }
 
-function make(failing: readonly string[] = [], now = NOW) {
+function make(failing: readonly string[] = [], now: number | (() => number) = NOW) {
   const urls: URL[] = []
   const fetch = (async (input: string | URL) => {
     const url = new URL(String(input))
@@ -98,7 +98,13 @@ function make(failing: readonly string[] = [], now = NOW) {
     return json(ok(ROWS[report] ?? []))
   }) as typeof globalThis.fetch
   const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {}, failLimit: 100 })
-  return { urls, calendar: createCalendar(provider, { url: 'https://dc.test/get', now: () => now }) }
+  return {
+    urls,
+    calendar: createCalendar(provider, {
+      url: 'https://dc.test/get',
+      now: typeof now === 'function' ? now : () => now,
+    }),
+  }
 }
 
 describe('A 股事件日历（东方财富数据中心）', () => {
@@ -171,5 +177,19 @@ describe('A 股事件日历（东方财富数据中心）', () => {
     // 同一个窗口实时（今天就是 12-07）看：都出。
     const live = await make([], Date.parse('2026-12-07T12:00:00Z')).calendar.query('2026-12-07', 14)
     expect(live.rows.map((row) => row.id)).toContain('unlock:300249.XSHE:2026-12-11')
+  })
+  it('跨午夜：午夜前取的实时表进了缓存，午夜后回放同一天照样按公告日过滤（#2718 Codex P2）', async () => {
+    let at = Date.parse('2026-12-07T15:55:00Z') // 北京时间 12-07 23:55
+    const { urls, calendar } = make([], () => at)
+    const live = await calendar.query(undefined, 14)
+    expect(live.rows.map((row) => row.id)).toContain('unlock:300249.XSHE:2026-12-11')
+    const requests = urls.length
+    at = Date.parse('2026-12-07T16:03:00Z') // 北京时间 12-08 00:03，缓存还在有效期里
+    const replay = await calendar.query('2026-12-07', 14)
+    expect(urls.length).toBe(requests)
+    const ids = replay.rows.map((row) => row.id)
+    expect(ids).not.toContain('unlock:300249.XSHE:2026-12-11')
+    expect(ids).not.toContain('ipoSubscribe:301639.XSHE:2026-12-10')
+    expect(ids).toContain('dividendRecord:000887.XSHE:2026-12-07')
   })
 })
