@@ -897,6 +897,11 @@ msgstr "{name} · Equity {equity}"
 msgid "{name} · 净值 {equity} · 当日 {day}"
 msgstr "{name} · Equity {equity} · Today {day}"
 
+#. placeholder {0}: last === null ? '—' : percentText(last)
+#: src/analysis/adapters/StepTrailView.tsx
+msgid "{name} {caption}，最后 {0}"
+msgstr "{name} {caption}, last {0}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/evaluate.ts
 msgid "execution.risk.maxTradesBlock"
@@ -931,6 +936,10 @@ msgstr "{name} Live"
 msgctxt "newdata"
 msgid "{name} 模拟盘"
 msgstr "{name} Paper"
+
+#: src/analysis/adapters/StepsCell.tsx
+msgid "{name} 的{label}，点开看大图"
+msgstr "{label} of {name}; click for a larger chart"
 
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
@@ -3844,6 +3853,10 @@ msgstr "Stays until you click × or Close all"
 msgid "一线红"
 msgstr "One line red"
 
+#: src/analysis/premarket-tools.ts
+msgid "一进二"
+msgstr "1→2"
+
 #: src/connections/dataset-names.ts
 msgid "一进二晋级率"
 msgstr "1→2 promotion rate"
@@ -3859,6 +3872,10 @@ msgstr ""
 #: src/analysis/history-tools.ts
 msgid "三线红"
 msgstr "Three lines red"
+
+#: src/analysis/premarket-tools.ts
+msgid "三进四"
+msgstr "3→4"
 
 #: src/shell/layout-preset-names.ts
 msgid "上 1 下 2"
@@ -4410,6 +4427,7 @@ msgid "主机"
 msgstr "Host"
 
 #: src/analysis/history-tools.ts
+#: src/analysis/premarket-tools.ts
 msgid "主板"
 msgstr "Main board"
 
@@ -4472,6 +4490,10 @@ msgstr "Event calendar"
 #: src/connections/dataset-names.ts
 msgid "二板以上家数"
 msgstr ""
+
+#: src/analysis/premarket-tools.ts
+msgid "二进三"
+msgstr "2→3"
 
 #: src/connections/dataset-names.ts
 msgid "二进三晋级率"
@@ -5043,10 +5065,6 @@ msgstr "Below"
 #: src/analysis/ashare-tools.ts
 msgid "低开 5 日线"
 msgstr "Open below 5-day MA"
-
-#: src/analysis/premarket-tools.ts
-msgid "低开家数"
-msgstr "Opened lower"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "住房"
@@ -6076,6 +6094,7 @@ msgstr "C"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/premarket-tools.ts
 msgid "创业板"
 msgstr "ChiNext"
 
@@ -6356,6 +6375,7 @@ msgstr "BSE"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/premarket-tools.ts
 msgid "北交所"
 msgstr "BSE"
 
@@ -7305,6 +7325,10 @@ msgstr "The four pools do not share all columns: the broken pool has no consecut
 #: src/analysis/board.ts
 msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
 msgstr "Four time streams side by side: fast risers, fast fallers, large-order anomalies and all market changes"
+
+#: src/analysis/premarket-tools.ts
+msgid "四进五+"
+msgstr "4→5+"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -8324,6 +8348,10 @@ msgstr "Hourly bars: a day's open is its first bar's open, which for a stock may
 msgid "就业"
 msgstr "Labor"
 
+#: src/analysis/premarket-tools.ts
+msgid "层级"
+msgstr "Tier"
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "展开 {0} 的权限"
@@ -9275,6 +9303,10 @@ msgstr ""
 msgid "开模拟盘账户"
 msgstr ""
 
+#: src/analysis/premarket-tools.ts
+msgid "开盘买→收盘"
+msgstr "Open→close"
+
 #. placeholder {0}: slot('name')
 #: src/connections/alice-sim.ts
 msgid "开盘看 {0} 能不能晋级。"
@@ -9485,6 +9517,7 @@ msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 msgstr "Today's dragon-tiger board ranked by net buy amount. Click a stock to see its buy and sell seats."
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/premarket-tools.ts
 msgid "当日"
 msgstr "Day 0"
 
@@ -11129,6 +11162,7 @@ msgid "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/premarket-tools.ts
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
 msgstr "Previous limit-ups"
@@ -11783,6 +11817,7 @@ msgstr "boards"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/premarket-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "板块"
@@ -11881,6 +11916,10 @@ msgstr "The tag group is {list}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
+
+#: src/analysis/premarket-tools.ts
+msgid "标记"
+msgstr "Flag"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -12175,6 +12214,10 @@ msgstr "A template needs a name and a layout"
 #: src/analysis/ashare-tools.ts
 msgid "次序"
 msgstr "Order"
+
+#: src/analysis/premarket-tools.ts
+msgid "次日"
+msgstr "Next day"
 
 #: src/analysis/history-tools.ts
 msgid "次日封板率"
@@ -13274,6 +13317,14 @@ msgstr "Limit-up pool"
 msgid "panel.analysis-tool.cn-limit-pools.title"
 msgstr "Limit-up pools"
 
+#: src/analysis/premarket-tools.ts
+msgid "涨幅 >3%"
+msgstr "Up >3%"
+
+#: src/analysis/premarket-tools.ts
+msgid "涨幅 >5%"
+msgstr "Up >5%"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "涨幅榜"
@@ -13909,6 +13960,10 @@ msgstr "Rocket launches and quick rebounds from the market changes, newest on to
 msgid "盘后"
 msgstr "Post-market"
 
+#: src/analysis/premarket-tools.ts
+msgid "盘面"
+msgstr "Tape"
+
 #: src/analysis/brief/book.ts
 msgid "目标交易日要在 {writtenOn} 之后"
 msgstr ""
@@ -14063,6 +14118,7 @@ msgid "科创 50"
 msgstr "STAR 50"
 
 #: src/analysis/history-tools.ts
+#: src/analysis/premarket-tools.ts
 msgid "科创板"
 msgstr "STAR Market"
 
@@ -14192,16 +14248,20 @@ msgid "竞价总额"
 msgstr "Total auction turnover"
 
 #: src/analysis/premarket-tools.ts
+msgid "竞价涨停"
+msgstr "Auction limit-up"
+
+#: src/analysis/premarket-tools.ts
 msgid "竞价涨幅"
 msgstr "Auction change"
 
 #: src/analysis/premarket-tools.ts
-msgid "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。"
-msgstr "Public interfaces give auction figures only between 09:15 and 09:25, so these come from the full-market snapshots this service saves every minute in that window, using the last one. Days the service was not running have no data; the reason is shown and nothing is filled in. \"Added after 09:20\" is how much more the last snapshot shows than the 09:20 one (orders cannot be cancelled after 09:20). Unmatched volume and auction scoring are not in this version."
+msgid "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。走势里断开的是那一分钟没存到快照，不插值。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。层级按昨日涨停池的连板数（首板是昨日没涨停的）；竞价涨停按规则表的涨停价判。题材是上一个交易日的涨停原因（同花顺），只有昨日涨停的票有。「开盘买→收盘」「当日」「次日」是事后对照、不是预测，取自本机的全市场日线存档：今天的是现价、次日写「—」，存档里没有那天的也写「—」。未匹配量上游没有；竞价评分这一版不做。"
+msgstr "Auction numbers are only published between 09:15 and 09:25, so these come from the market-wide snapshots the local service saves every minute in that window; the last one is used. Days the service was not running have no data and say why; nothing is filled in. A break in the trend means no snapshot was saved that minute; it is not interpolated. “Added after 09:20” is how much the last snapshot adds over the 09:20 one (orders cannot be cancelled after 09:20). The tier is yesterday's limit-up streak (first board means no limit-up yesterday); auction limit-up compares the auction price with the limit-up price from the rule table. Themes are the previous trading day's limit-up reasons (THS); only stocks that hit limit-up yesterday have them. “Open→close”, “Day” and “Next day” are after-the-fact comparisons, not predictions, read from the local daily archive: today shows the live price and the next day is “—”, as are days missing from the archive. The upstream has no unmatched volume; auction scoring is not in this version."
 
 #: src/analysis/premarket-tools.ts
-msgid "竞价量"
-msgstr "Auction volume"
+msgid "竞价走势"
+msgstr "Auction trend"
 
 #: src/analysis/premarket-tools.ts
 msgid "竞价金额"
@@ -14373,6 +14433,10 @@ msgstr "The system keychain failed, so keys cannot be saved (see the desktop she
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "红涨绿跌"
 msgstr "Red up, green down"
+
+#: src/analysis/premarket-tools.ts
+msgid "红盘"
+msgstr "Up"
 
 #: src/analysis/history-tools.ts
 msgid "红线"
@@ -14573,6 +14637,10 @@ msgctxt "tooltip"
 msgid "绿涨红跌（默认）或红涨绿跌（A 股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。"
 msgstr "Green up, red down (default), or red up, green down (the convention of A-share apps). All panels and charts change together; active buys in the tape and depth follow the up color; error red stays the same."
 
+#: src/analysis/premarket-tools.ts
+msgid "绿盘"
+msgstr "Down"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/book-sync.ts
 msgid "service.binance.book.bufferMismatch"
@@ -14612,6 +14680,10 @@ msgstr "Zoom out"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.missingKind"
 msgstr "{kind} is missing"
+
+#: src/analysis/adapters/StepTrailView.tsx
+msgid "缺 {missing} 分钟"
+msgstr "{missing} min missing"
 
 #: src/shell/SavedViewOption.tsx
 msgid "缺 {name} 连接"
@@ -14962,6 +15034,10 @@ msgstr "Watchlist volatility and drawdown"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.title"
 msgstr "Watchlist volatility & drawdown"
+
+#: src/analysis/premarket-tools.ts
+msgid "自选置顶"
+msgstr "Pin watchlist"
 
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
@@ -16406,8 +16482,8 @@ msgid "这一天没有涨停"
 msgstr "No limit-ups on this day"
 
 #: src/analysis/premarket-tools.ts
-msgid "这一天没有竞价数据"
-msgstr "No auction data for this day"
+msgid "这一天没有竞价数据，或筛完一只不剩"
+msgstr "No auction data for this day, or nothing left after filtering"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -16746,6 +16822,10 @@ msgstr ""
 #: src/analysis/brief/book.ts
 msgid "这份草稿已经处理过了"
 msgstr ""
+
+#: src/analysis/adapters/StepTrailView.tsx
+msgid "这只票没有竞价快照"
+msgstr "No auction snapshots for this stock"
 
 #: src/analysis/ashare-tools.ts
 msgid "这只票这一天没有上榜"
@@ -17355,6 +17435,10 @@ msgstr ""
 msgid "那一行没有字段 {column}"
 msgstr ""
 
+#: src/analysis/adapters/StepTrailView.tsx
+msgid "那几分钟本机服务没存到快照，线断开、不插值"
+msgstr "The local service saved no snapshot in those minutes; the line breaks there and is not filled in"
+
 #: src/analysis/brief/book.ts
 msgid "那天不是交易日"
 msgstr ""
@@ -17612,8 +17696,8 @@ msgid "集合竞价"
 msgstr "Auction"
 
 #: src/analysis/ashare-tools.ts
-msgid "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
-msgstr "Call-auction detail board: auction price, change, turnover and turnover added after 09:20, plus counts of higher and lower opens; click a row to link"
+msgid "集合竞价明细榜：竞价涨幅、金额与 09:15–09:25 走势，题材、昨日连板，往日带当日与次日收益；按层级、盘面、板块筛，自选置顶；点一行联动并看走势大图"
+msgstr "Opening auction board: auction change, turnover and the 09:15–09:25 trend, themes and yesterday's streak, with the day's and next day's returns on past days; filter by tier, tape and board, pin your watchlist; click a row to link it and open the trend chart"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/index.ts
@@ -17707,6 +17791,7 @@ msgid "领涨股涨跌幅"
 msgstr "Leader change"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/premarket-tools.ts
 msgid "题材"
 msgstr "Theme"
 
@@ -17834,6 +17919,10 @@ msgstr "Soaring"
 msgid "首封"
 msgstr "First seal"
 
+#: src/analysis/premarket-tools.ts
+msgid "首板"
+msgstr "First board"
+
 #: src/time/zone.ts
 msgid "香港"
 msgstr "Hong Kong"
@@ -17855,10 +17944,6 @@ msgstr "High dive"
 #: src/analysis/ashare-tools.ts
 msgid "高开 5 日线"
 msgstr "Open above 5-day MA"
-
-#: src/analysis/premarket-tools.ts
-msgid "高开家数"
-msgstr "Opened higher"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "高级：数据来源优先级"

@@ -9,6 +9,8 @@ import { isUnavailable, staleOf, type Stale, type ValueFormat } from './format'
 export type TableRow = Record<string, unknown>
 /**
  * 单元格怎么画（#443）：读数（默认）、徽标（颜色按值查 tones）、进度条（0 到 max）、居中条（以 0 为中线的正负条）。
+ * steps 台阶线（#2666）：数或 null 的数组的 JSON 文字，一个值占一格、缺的格断开（竞价 09:15–09:25 的逐分钟走势）；点开看大图，
+ * 格名写在 map 里（下标 → 名字），大图标题取 nameKey、codeKey 的字段。
  * A 股的三种（#2194，KatanaUI 的 A 股件包）：streak 连板（数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown…）、board 板块标（值是代码，画 20cm、30cm、北交所、ST）。
  */
 export const CELL_ITEMS = [
@@ -21,6 +23,7 @@ export const CELL_ITEMS = [
   'board',
   'seats',
   'spark',
+  'steps',
   'symbol',
 ] as const
 export type CellItem = (typeof CELL_ITEMS)[number]
@@ -38,7 +41,7 @@ export type TableColumn = {
   tones?: Readonly<Record<string, BadgeTone>>
   /** 进度条的满格；不给是 1。 */
   max?: number
-  /** 文字列的取值 → 显示的字（如 high → 高）；对不上的原样写。 */
+  /** 文字列的取值 → 显示的字（如 high → 高）；对不上的原样写。steps 列：格的下标 → 格名（如 0 → 09:15）。 */
   map?: Readonly<Record<string, string>>
   /** 数后面接这一行的哪个字段当单位（如 unit：4.3 接 % 写成 4.3%、194 接 K 写成 194K）。 */
   unitKey?: string

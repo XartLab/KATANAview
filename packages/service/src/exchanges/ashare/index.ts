@@ -57,10 +57,11 @@ import { type ServedSource } from '@katanaview/market/wire/source'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
 import { type BarsRequest } from '@katanaview/market/datafeed'
-import { limitPrices, rulesFor } from '@katanaview/market/rules'
+import { limitPrices, previousTradingDay, rulesFor } from '@katanaview/market/rules'
+import { liveReturns, pastReturns } from '@katanaview/market/cn-auction'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createRoutingStore, type AshareProvider, type AshareProviderSet, type RoutingStore } from './routing.ts'
-import { createArchive } from './archive.ts'
+import { createArchive, settledAt } from './archive.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
 import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
@@ -83,7 +84,7 @@ import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from '.
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
-import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { auctionSpec, checkAuctionSnapshot, createAuction, matrixLimits } from './auction.ts'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
 import {
@@ -396,7 +397,6 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     url: endpoints.cninfo,
     now: options.now,
   })
-  const auction = createAuction({ archive, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayBars = createDayBars({
     store: createDayBarsStore({ dataDir: options.dataDir, log: options.log }),
@@ -484,6 +484,83 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       )
     return { matrix, end }
   }
+  const auction = createAuction({
+    archive,
+    now: options.now,
+    // 层级：那天的昨日涨停池（经存档），不在池里的是 0 板。
+    prevStreaks: async (date) => {
+      const table = await pools.query('cn.prevLimitUp', date)
+      return {
+        value: new Map(
+          table.rows.map((row) => [String(row.symbol), typeof row.prevStreak === 'number' ? row.prevStreak : 1]),
+        ),
+        availableAt: table.availableAt,
+      }
+    },
+    // 题材：上一个交易日的涨停原因（同花顺，cn.themes 的同一来源，经存档）；只有昨日涨停的票有。
+    themes: async (date) => {
+      const table = await reasons.query(previousTradingDay(date, 'cn'))
+      return {
+        value: new Map(
+          table.rows.flatMap((row): [string, string][] =>
+            typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
+          ),
+        ),
+        availableAt: table.availableAt,
+      }
+    },
+    // 涨跌停口径：规则表加全市场日线存档里的上市日与昨收（auction.ts 的 matrixLimits）；存档是本机的，拿得到的时刻记成取数时刻（同 periodRankTable）。
+    limits: async (date) => {
+      const matrix = await matrixOf()
+      return {
+        value: matrixLimits(
+          matrix,
+          date,
+          (ref, name) => {
+            const parsed = parseRef(ref)
+            return parsed ? toInstrument(parsed, name) : null
+          },
+          (instrument, day) => rulesFor(instrument, closeOf(day)),
+        ),
+        availableAt: (options.now ?? Date.now)(),
+      }
+    },
+    // 收益对照：那天还没定（15:05 之前）读此刻的全市场快照（现价）；定了读全市场日线存档的那天与下一个交易日。
+    // 拿得到的时刻：现价是那份快照的 availableAt；日线存档是本机的，记成取数时刻。
+    returns: async (date) => {
+      if ((options.now ?? Date.now)() < settledAt(date)) {
+        const table = await datasets.query('cn.snapshot', {})
+        const live = new Map(table.rows.map((row) => [String(row.symbol), row]))
+        const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+        return {
+          value: (symbol: string, auctionPrice: number | null) => {
+            const row = live.get(symbol)
+            return liveReturns(num(row?.last), num(row?.changePercent), auctionPrice)
+          },
+          availableAt: table.availableAt,
+        }
+      }
+      const matrix = await matrixOf()
+      const at = matrix.calendar.indexOf(date)
+      if (at < 0 || !matrix.stored[at]) return null
+      const next = at + 1 < matrix.calendar.length && matrix.stored[at + 1] ? at + 1 : null
+      const byRef = new Map(matrix.series.map((series) => [series.ref, series]))
+      const day = (series: (typeof matrix.series)[number], index: number) => ({
+        open: series.open[index]!,
+        close: series.close[index]!,
+        prev: series.prev[index]!,
+      })
+      return {
+        value: (symbol: string) => {
+          const series = byRef.get(symbol)
+          return series
+            ? pastReturns(day(series, at), next === null ? null : day(series, next))
+            : pastReturns(null, null)
+        },
+        availableAt: (options.now ?? Date.now)(),
+      }
+    },
+  })
   const sentimentHistory = createSentimentHistory({
     archive,
     series: options.daySeries,

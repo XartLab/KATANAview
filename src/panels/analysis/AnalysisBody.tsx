@@ -10,7 +10,7 @@ import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { marketWords } from '../../analysis/market-words'
 import { usePackTools } from '../../analysis/pack-tools'
-import { activeTool } from '../../analysis/tools'
+import { activeTool, optionalKeys } from '../../analysis/tools'
 import { applyView, parseSaved, parseViews } from '../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
@@ -225,7 +225,8 @@ export function AnalysisBody({
       </PanelState>
     )
   }
-  if (keys.has('symbol') && ctx.instance.symbol === null) {
+  const optional = optionalKeys(tool.definition)
+  if (keys.has('symbol') && !optional.has('symbol') && ctx.instance.symbol === null) {
     return (
       <PanelState
         title={t`选择一个品种看「${tool.name}」`}
@@ -235,7 +236,7 @@ export function AnalysisBody({
       </PanelState>
     )
   }
-  if (keys.has('watchlist') && symbols.length === 0) {
+  if (keys.has('watchlist') && !optional.has('watchlist') && symbols.length === 0) {
     return (
       <PanelState title={t`自选列表「${watchlistName(list)}」里还没有品种`}>
         <p>{t`在自选面板里往这个列表加品种，这里就按它们现算。`}</p>

@@ -146,7 +146,7 @@ export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> =
 /**
  * 集合竞价明细（只有本机服务在 09:15–09:25 存过快照的日子有）：最后一份竞价快照里每只票的竞价价、竞价涨幅、竞价金额；
  * lateAmount 是 09:20 之后新增的竞价金额（09:20 之后不能撤单，这一段是真成交的方向，本版的「抢筹」口径，评分规则另议 #1823）。
- * asOf 是最后一份快照的行情时刻。没存过的日子回原因，不补、不插值。
+ * asOf 是最后一份快照的行情时刻。没存过的日子回原因，不补、不插值。题材、昨日连板、竞价涨停、逐分钟走势与收益对照几列见字段旁的注释。
  */
 export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {
   id: 'cn.auction',
@@ -162,6 +162,17 @@ export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {
     field('amount', 'Auction turnover', 'number', 'value', 'CNY'),
     field('volume', 'Auction volume', 'number', 'value', 'shares'),
     field('lateAmount', 'Turnover added after 09:20', 'number', 'value', 'CNY'),
+    // 以下几列是 #2666 追加的，口径与算法在市场包 cn-auction.ts（真实源与模拟源跑同一份）。
+    // themes：上一个交易日的涨停原因（「+」连），只有昨日涨停的票有；prevStreak：昨日连板数，不在昨日涨停池是 0，池子取不到是 null；
+    // limit：竞价价到没到涨跌停价（up、down、none），判不了是 null；trail：09:15–09:25 每分钟一格的竞价涨幅（数组的 JSON 文字，缺的分钟是 null）；
+    // fromOpen 开盘买到收盘、dayChange 当日涨幅、nextChange 次日涨幅，取自全市场日线存档，当天还没收盘时前两个是现价的、次日是 null。
+    field('themes', 'Themes', 'text', 'category'),
+    field('prevStreak', 'Limit-ups in a row before today', 'number', 'value'),
+    field('limit', 'Auction at price limit', 'text', 'category'),
+    field('trail', 'Auction change by minute', 'text', 'category'),
+    field('fromOpen', 'Open to close', 'number', 'percent', PERCENT),
+    field('dayChange', 'Day change', 'number', 'percent', PERCENT),
+    field('nextChange', 'Next day change', 'number', 'percent', PERCENT),
   ],
 }
 

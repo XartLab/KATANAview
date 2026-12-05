@@ -3,7 +3,7 @@ import { msg, t } from '@lingui/core/macro'
 import { boardTools, isBoardPanel, MAX_BOARD_CHARS, parseBoard } from '../../analysis/board'
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
 import { isPackToolKey } from '../../analysis/pack-tools'
-import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
+import { activeTool, BUILT_IN_TOOLS, isMyToolId, optionalKeys } from '../../analysis/tools'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { PanelContext, PanelSpec } from '../kit/types'
 import { AnalysisPanelBody } from './AnalysisPanelBody'
@@ -31,6 +31,9 @@ const binds = (key: string) => (ctx: PanelContext) => {
   if (board) return boardTools(board).some((tool) => activeTool(tool, '').keys.has(key))
   return activeTool(ctx.settings.tool, ctx.settings.definition).keys.has(key)
 }
+/** 没选品种时要不要标「没品种」：工具用到了品种、且定义没给品种的默认值（optionalKeys）。 */
+const needsSymbol = (tool: ReturnType<typeof activeTool>) =>
+  tool.keys.has('symbol') && !optionalKeys(tool.definition).has('symbol')
 /** 这个面板是不是看板（设置里有布局）：看板的工具条上没有「工具」「自选列表」「原数」「品种」，换成「添加组件」「编辑布局」。 */
 const isBoard = (ctx: PanelContext) => isBoardPanel(ctx.settings)
 const notBoard = (ctx: PanelContext) => !isBoard(ctx)
@@ -189,7 +192,7 @@ export const analysisSpec: PanelSpec = {
   dialogs: { myTool: MyToolDialog },
   status: (instance) =>
     !isBoardPanel(instance.config.settings) &&
-    activeTool(instance.config.settings.tool, instance.config.settings.definition).keys.has('symbol') &&
+    needsSymbol(activeTool(instance.config.settings.tool, instance.config.settings.definition)) &&
     instance.symbol === null
       ? 'no-symbol'
       : 'disconnected',

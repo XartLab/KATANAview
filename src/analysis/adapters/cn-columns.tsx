@@ -86,6 +86,8 @@ export function cnItemColumn<R extends Item>(
         const value = plainText(read(item))
         if (isLimitStatus(value)) return linked(<LimitStatus status={value} labels={labels.limitStatus} />, value)
         // 不是涨停状态的（梯队里昨天的票今天没接上：没涨停）写成淡字，不画胶囊。
+        // 空串是「这一行本来就没有」（如竞价榜里没到涨跌停的票，#2666），留白；null、没有这一列才是取不到，写「—」。
+        if (read(item) === '') return ''
         return written(item) ? <span className="kc-an-cell-muted">{written(item)}</span> : '—'
       },
     }
