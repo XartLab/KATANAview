@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { querySimCnEvents } from '@katanaview/market/sim'
+import { describe, expect, it } from 'vite-plus/test'
+import { categoryCounts, dayGroups, eventsOf, pickKinds, readoutsOf, weekGrid } from './cn-events-model'
+
+// 锚定 2026-12-08（周二）的模拟事件（market sim/cn-events.ts）：本周 12-07..12-11，下周 12-14..12-18。
+const ANCHOR = '2026-12-08'
+const rowsAt = async () =>
+  eventsOf((await querySimCnEvents({ now: () => Date.parse('2026-12-08T10:00:00+08:00') }, 'cn.events', {})).rows)
+
+describe('A 股事件日历的摆法', () => {
+  it('三个读数：明日事件数跟药丸筛；本周解禁市值是本周交易日的解禁之和；本周新股是本周有申购日的只数', async () => {
+    const events = await rowsAt()
+    const all = readoutsOf(events, events, ANCHOR)
+    expect(all.nextDay).toBe('2026-12-09')
+    expect(all.next).toBe(events.filter((event) => event.tradeDate === '2026-12-09').length)
+    const weekUnlock = events
+      .filter((event) => event.category === 'unlock' && event.tradeDate <= '2026-12-11')
+      .reduce((sum, event) => sum + (event.value ?? 0), 0)
+    expect(all.weekUnlock).toBe(weekUnlock)
+    expect(all.weekIpo).toBe(1)
+    const onlyUnlock = readoutsOf(events, pickKinds(events, ['unlock']), ANCHOR)
+    expect(onlyUnlock.next).toBe(0)
+    expect(onlyUnlock.weekUnlock).toBe(weekUnlock)
+  })
+
+  it('周视图两周各五格，按类别计数；下周三 30 条解禁', async () => {
+    const events = await rowsAt()
+    const grid = weekGrid(events, ANCHOR)
+    expect(grid.thisWeek.map((cell) => cell.date)).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+    ])
+    expect(grid.thisWeek[1]).toMatchObject({ group: 'today', counts: { unlock: 2, earnings: 1 } })
+    expect(grid.nextWeek[2].counts.unlock).toBe(30)
+    expect(grid.nextWeek[2].unlockValue).toBeGreaterThan(0)
+  })
+
+  it('列表按日分组，自选的票在组里置顶并标出，其余次序不动；只看一天时只留那一天', async () => {
+    const events = await rowsAt()
+    // 不置顶时科创板那只（解禁市值大）在前，创业板那只在后。
+    expect(dayGroups(events, ANCHOR, [], '2026-12-08')[0].events.map((event) => event.symbol)).toEqual([
+      '689990.XSHG',
+      '309790.XSHE',
+      '689990.XSHG',
+    ])
+    const groups = dayGroups(events, ANCHOR, ['309790.XSHE'], '2026-12-08')
+    expect(groups).toHaveLength(1)
+    const day = groups[0].events
+    expect(day.map((event) => [event.symbol, event.kind, event.watched])).toEqual([
+      ['309790.XSHE', 'unlock', true],
+      ['689990.XSHG', 'unlock', false],
+      ['689990.XSHG', 'earnings', false],
+    ])
+    expect(dayGroups(events, ANCHOR, []).map((group) => group.date)).toEqual(
+      [...new Set(events.map((event) => event.tradeDate))].sort(),
+    )
+  })
+
+  it('药丸上的数不跟药丸筛；不选是全部', async () => {
+    const events = await rowsAt()
+    expect(pickKinds(events, [])).toHaveLength(events.length)
+    expect(categoryCounts(events).unlock).toBe(events.filter((event) => event.category === 'unlock').length)
+  })
+})

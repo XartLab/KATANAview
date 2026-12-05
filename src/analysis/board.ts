@@ -433,6 +433,11 @@ const POOL = (pool: 'cn.limitUp' | 'cn.broken' | 'cn.limitDown' | 'cn.prevLimitU
   'cn-limit-pools': JSON.stringify({ pool }),
 })
 
+/** A 股事件日历在看板一格里只看一天（#2699）：盘前看今天，盘后看次日（下一个交易日），列表视图。 */
+const EVENTS = (focus: 'today' | 'next'): BoardTile['params'] => ({
+  'cn-events': JSON.stringify({ view: 'list', kinds: [], focus }),
+})
+
 // A 股的内置看板（#782 起头，#1801 照复盘吧补齐）：复盘吧「更多」里的 46 个页面与看盘工作台的三个模板（84x.cn，2026-11-12 读），
 // 按它的分组（盘前准备、盘中盯盘、盘后复盘、题材研究、选股分析、实用工具）归成下面这些看板，一份看板一屏（40 列 × 24 行）。
 // 搬的是模块与信息结构（每格放什么、怎么分组），不是它的代码、样式与研究文字。同一类的几页合成一份（如盘后总结明细表、A 股每日复盘、
@@ -627,7 +632,13 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           tile('pre-indices', [20, 2, 10, 11], ['cn-indices']),
           tile('pre-prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
           tile('pre-news', [0, 13, 10, 11], ['cn-news']),
-          tile('pre-notices', [10, 13, 10, 11], ['cn-announcements', 'cn-reminders']),
+          tile(
+            'pre-notices',
+            [10, 13, 10, 11],
+            ['cn-announcements', 'cn-reminders', 'cn-events'],
+            undefined,
+            EVENTS('today'),
+          ),
           tile('pre-auction', [20, 13, 10, 11], ['cn-auction']),
           tile('pre-themes', [30, 13, 10, 11], ['cn-themes']),
         ],
@@ -653,7 +664,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       {
         id: 'after',
         name: () => t`盘后`,
-        // 盘后：收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件。
+        // 盘后：收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件（次日事件是 A 股事件日历只看下一个交易日，#2699）。
         tiles: [
           MASTHEAD('after-masthead'),
           tile('after-recap', [0, 2, 10, 11], ['cn-recap'], 'lead'),
@@ -663,7 +674,13 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),
           tile('after-loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
           tile('after-lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
-          tile('after-next', [30, 13, 10, 11], ['cn-next-day', 'cn-futures-oi', 'cn-announcements']),
+          tile(
+            'after-next',
+            [30, 13, 10, 11],
+            ['cn-next-day', 'cn-events', 'cn-futures-oi', 'cn-announcements'],
+            undefined,
+            EVENTS('next'),
+          ),
         ],
       },
     ],

@@ -804,6 +804,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-events.title', message: 'A 股事件日历' }),
+        'cn-events',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-events.reference',
+            message:
+              'KATANA 内置分析工具 · 限售解禁、新股、分红送转、业绩预约、停复牌，按交易日排的两周（照复盘吧次日事件与财经日历 A 股部分，数据来自东方财富数据中心）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-auction.title', message: '竞价' }),
         'cn-auction',
         () =>
