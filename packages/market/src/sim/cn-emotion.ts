@@ -109,5 +109,20 @@ export function simEmotionBars(date: string): CnEmotionBar[] {
   })
 }
 
-/** 某个交易日的模拟情绪曲线：同真实源，由 simEmotionBars 喂 cnEmotionDay。 */
-export const simEmotionDay = (date: string): CnEmotionDay => cnEmotionDay(simEmotionBars(date), { date })
+/**
+ * 一天的结果只跟日期有关（数是日期与种子的纯函数），记下来：情绪走势一次取 400 天，几个工具同屏各取一次，不每次重算（#2708 CI 超时的根因之一）。
+ * 上限 1024 天；依据: 推导——情绪走势一次最多 400 天，留两倍多余量，满了整个清空。
+ */
+const dayCache = new Map<string, CnEmotionDay>()
+const DAY_CACHE_MAX = 1024
+
+/** 某个交易日的模拟情绪曲线：同真实源，由 simEmotionBars 喂 cnEmotionDay。调用方别改返回的对象（记着的是同一份）。 */
+export function simEmotionDay(date: string): CnEmotionDay {
+  let day = dayCache.get(date)
+  if (!day) {
+    day = cnEmotionDay(simEmotionBars(date), { date })
+    if (dayCache.size >= DAY_CACHE_MAX) dayCache.clear()
+    dayCache.set(date, day)
+  }
+  return day
+}

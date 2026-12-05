@@ -87,11 +87,25 @@ export type CnEmotionDay = {
 
 const VENUE: Record<Board, string> = { main: 'XSHG', chinext: 'XSHE', star: 'XSHG', bse: 'BJSE' }
 
+/**
+ * 问过的（板块、标记、日期）→ 涨跌幅：规则表是写死的数据，同样的输入结果不变，记下来。情绪走势一次回算几百天、每天几千只票，
+ * 不记的话每只票每天都过一遍规则层（模拟源 400 天约 0.3 秒，#2708 CI 上把一条渲染测试拖过了 5 秒）。
+ * 上限：4 块板 × 是否 ST × 日期；依据: 推导——日线存档 260 个交易日、情绪走势最多 400 天，8 × 400 = 3200，取 4096，满了整个清空重记。
+ */
+const percentCache = new Map<string, number | null>()
+const PERCENT_CACHE_MAX = 4096
+
 /** 这块板、带不带 ST，在这一天的涨跌幅限制（%）；规则表里没有是 null。 */
 export function cnLimitPercent(board: Board, st: boolean, date: string): number | null {
+  const key = `${board}|${st}|${date}`
+  const hit = percentCache.get(key)
+  if (hit !== undefined || percentCache.has(key)) return hit ?? null
   // 只拿板块与标记问规则表：涨跌幅只跟这几样与日期有关（rules-cn.ts 的 RULE_LAYERS）。正午取当地日期。
   const instrument = { venue: VENUE[board], board, flags: st ? ['st'] : [], kind: 'stock' } as unknown as Instrument
-  return rulesFor(instrument, Date.parse(`${date}T04:00:00Z`))?.priceLimitPercent ?? null
+  const percent = rulesFor(instrument, Date.parse(`${date}T04:00:00Z`))?.priceLimitPercent ?? null
+  if (percentCache.size >= PERCENT_CACHE_MAX) percentCache.clear()
+  percentCache.set(key, percent)
+  return percent
 }
 
 const valid = (value: number | null): value is number => value !== null && Number.isFinite(value) && value > 0
