@@ -115,10 +115,15 @@ const keyFieldOf = (spec: DatasetSpec): string | null => spec.fields.find((field
 const sameCell = (a: unknown, b: unknown) => (a ?? null) === (b ?? null)
 
 /**
- * 写稿时冻结的引用对着现在重取的表：引一行的比那一行的每一列（冻结的那一份里有的列），整张表的比行数。
- * 只比数和字，不比时刻本身：快照每取一次 asOf 都会变，数没变就算一样。纯函数。
+ * 写稿时冻结的引用对着现在重取的表：引一行的比那一行里稿用到的列（columns：句子槽位引的那几列；没给就比冻结的那一份里的每一列），
+ * 整张表的比行数。只比稿里写出来的数和字：没写出来的列（公告的披露时刻、快照里没引的成交额）变了不算，取表的 asOf 本身也不算。纯函数。
  */
-export function citeDrift(cite: FrozenCite, table: DatasetTable, spec: DatasetSpec): CiteDrift {
+export function citeDrift(
+  cite: FrozenCite,
+  table: DatasetTable,
+  spec: DatasetSpec,
+  columns?: readonly string[],
+): CiteDrift {
   if (cite.key === null) {
     return table.rows.length === cite.count
       ? { state: 'same', asOf: table.asOf }
@@ -127,8 +132,21 @@ export function citeDrift(cite: FrozenCite, table: DatasetTable, spec: DatasetSp
   const keyField = keyFieldOf(spec)
   const row = keyField === null ? undefined : table.rows.find((item) => String(item[keyField]) === cite.key)
   if (!row) return { state: 'gone', asOf: table.asOf }
-  const columns = Object.keys(cite.row ?? {}).filter((column) => !sameCell(cite.row?.[column], row[column]))
-  return columns.length === 0 ? { state: 'same', asOf: table.asOf } : { state: 'changed', asOf: table.asOf, columns }
+  const compared = columns && columns.length > 0 ? columns : Object.keys(cite.row ?? {})
+  const moved = compared.filter((column) => !sameCell(cite.row?.[column], row[column]))
+  return moved.length === 0
+    ? { state: 'same', asOf: table.asOf }
+    : { state: 'changed', asOf: table.asOf, columns: moved }
+}
+
+/** 一份稿里每处引用被槽位引了哪几列（只作依据、没进槽位的引用没有列，比的时候比整行）。 */
+export function citedColumns(entry: Pick<BriefEntry, 'sections'>): Record<string, string[]> {
+  const columns: Record<string, Set<string>> = {}
+  for (const section of entry.sections)
+    for (const sentence of section.sentences)
+      for (const slot of Object.values(sentence.slots))
+        if ('column' in slot) (columns[slot.cite] ??= new Set()).add(slot.column)
+  return Object.fromEntries(Object.entries(columns).map(([name, set]) => [name, [...set]]))
 }
 
 /** 一份稿整体：有一处变了或没了就是「数据已更新」；全都取不到是 unknown（不说没变）。 */

@@ -8,7 +8,7 @@ import { log } from '../../logging/log'
 import type { Problem } from '../../i18n/problem'
 import { parseBrief, placeholdersOf, type BriefDoc, type BriefModule, type Compare } from './doc'
 import { JUDGEABLE, judgeCheck, settledAt, type CheckResult } from './judge'
-import { archiveKey, citeDrift, type CiteDrift } from './library'
+import { archiveKey, citedColumns, citeDrift, type CiteDrift } from './library'
 import { normalizeFocus, stockGaps, stockName, type StockPart } from './stock'
 import {
   pickCites,
@@ -582,6 +582,7 @@ export function createBriefBook({
       const entry = entryOf(id)
       if (!entry) return {}
       const tables = new Map<string, Promise<DatasetTable>>()
+      const used = citedColumns(entry)
       const pairs = await Promise.all(
         Object.entries(entry.cites).map(async ([name, cite]): Promise<[string, CiteDrift]> => {
           const provider = lookup(cite.dataset)
@@ -593,7 +594,7 @@ export function createBriefBook({
             tables.set(id, pending)
           }
           try {
-            return [name, citeDrift(cite, await pending, provider.spec)]
+            return [name, citeDrift(cite, await pending, provider.spec, used[name])]
           } catch {
             return [name, { state: 'unknown' }]
           }

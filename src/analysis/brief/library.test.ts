@@ -3,7 +3,16 @@ import { querySimCnSnapshot, simCnSnapshotSpecs } from '@katanaview/market/sim'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
 import { createBriefBook, memoryBriefPort, type BriefEntry } from './book'
-import { archiveKey, citeDrift, EMPTY_FILTER, entryDrift, existingFor, filterLibrary, historyOf } from './library'
+import {
+  archiveKey,
+  citedColumns,
+  citeDrift,
+  EMPTY_FILTER,
+  entryDrift,
+  existingFor,
+  filterLibrary,
+  historyOf,
+} from './library'
 import type { FrozenCite } from './resolve'
 
 // 报告库（#2770）：归档键与同日查重、一只票的历史、跨品种筛和搜、「数据已更新」的判定、删除可撤销。
@@ -141,6 +150,29 @@ describe('数据已更新（#2770）', () => {
       state: 'gone',
       asOf: 2,
     })
+  })
+
+  it('只比稿里槽位引的列：没写出来的列变了不算', () => {
+    const fresh = table([{ symbol: '605990.XSHG', name: '模拟主板', last: 10.5 }])
+    expect(citeDrift(cite(), fresh, spec, ['name']).state).toBe('same')
+    expect(citeDrift(cite(), fresh, spec, ['last'])).toMatchObject({ state: 'changed', columns: ['last'] })
+    expect(
+      citedColumns({
+        sections: [
+          {
+            title: 't',
+            sentences: [
+              {
+                id: 'a',
+                text: '{p}{n}',
+                slots: { p: { cite: 'q', column: 'last' }, n: { cite: 'w', count: true } },
+                cites: ['x'],
+              },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ q: ['last'] })
   })
 
   it('整张表的引用比行数', () => {
