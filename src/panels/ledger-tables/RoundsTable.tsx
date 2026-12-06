@@ -52,7 +52,13 @@ export function RoundsTable({
     () => roundColumns(zone, placesOf, model.excursions, nameOf),
     [zone, placesOf, model.excursions, nameOf],
   )
-  const specs = useMemo(() => roundColumnSpecs.filter((spec) => multi || spec.id !== 'rdSym'), [multi])
+  // 多品种的账户：「品种」排在平仓后面（窄格里按宽度收列时不先收它）；单品种不放这一列
+  const specs = useMemo(() => {
+    if (!multi) return roundColumnSpecs.filter((spec) => spec.id !== 'rdSym')
+    const sym = roundColumnSpecs.find((spec) => spec.id === 'rdSym')!
+    const rest = roundColumnSpecs.filter((spec) => spec.id !== 'rdSym')
+    return [rest[0], sym, ...rest.slice(1)]
+  }, [multi])
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const sortText = parseSort(ctx.settings.sortRounds, COLUMN_IDS) ? String(ctx.settings.sortRounds) : ROUND_SORT
   const rows = useMemo(

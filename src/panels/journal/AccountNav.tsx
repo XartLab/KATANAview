@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
+import { symbolCode as nameOf } from '../kit/symbol-identity'
 import type { PanelContext } from '../kit/types'
 import { NavBenchmark } from '../ledger-tables/NavBenchmark'
 import {
@@ -177,12 +178,14 @@ export function AccountNav({
         selected={selected}
         full
         foreign={foreign}
+        nameOf={multi ? nameOf : undefined}
       />
       <RoundsTable
         ctx={ctx}
         model={rounds}
         zone={zone}
         multi={multi}
+        nameOf={nameOf}
         selected={selected?.id ?? null}
         onSelect={setSelected}
         footnote={t`回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同`}

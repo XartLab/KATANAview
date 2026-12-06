@@ -67,6 +67,10 @@ export function benchmarkSymbol(choice: BenchmarkChoice, instrument: string): st
   return choice
 }
 
+/** 带正负号的百分数，负号用「−」（U+2212，同金额列 formatSignedMoney 的写法），零不带号；没有写「—」。 */
+export const signedPercent = (ratio: number | null, digits = 2): string =>
+  ratio === null ? '—' : `${ratio > 0 ? '+' : ratio < 0 ? '−' : ''}${(Math.abs(ratio) * 100).toFixed(digits)}%`
+
 /** 年化按一年几个交易日折算：A 股 242、别的（加密 24 小时）365（ledger 的 NAV_YEAR_DAYS，依据写在那里）。 */
 export const yearDaysOf = (instrument: string): number =>
   isAshare(instrument) ? NAV_YEAR_DAYS.ashare : NAV_YEAR_DAYS.crypto

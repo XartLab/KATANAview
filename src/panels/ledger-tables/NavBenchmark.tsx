@@ -9,8 +9,7 @@ import type { DisplayZone } from '../../time/zone'
 import { Select } from '../../ui/Select'
 import '../../styles/nav-rounds.css'
 import type { PanelContext } from '../kit/types'
-import { formatPercent } from './journal-view'
-import { BENCHMARKS, dayTicks, navCurve, navEvents, type BenchmarkChoice, type NavState } from './nav-view'
+import { BENCHMARKS, dayTicks, navCurve, navEvents, signedPercent, type NavState } from './nav-view'
 import { NavNotes } from './NavNotes'
 
 // 「净值对基准」（#2710、#2728，TSP P09）：每个交易日收盘定版一个净值点（实线），对一个基准（A 股默认沪深 300、加密默认 BTC，可换）；
@@ -29,6 +28,7 @@ export function NavBenchmark({
   selected,
   full,
   foreign,
+  nameOf,
 }: {
   ctx: PanelContext
   nav: NavState
@@ -44,6 +44,8 @@ export function NavBenchmark({
   full: boolean
   /** 盈亏币种跟账户币种不同的品种（币本位合约）：盈亏币种；没有是 null。 */
   foreign: string | null
+  /** 多品种的账户：标注轨上的持仓区间前面写品种名。 */
+  nameOf?: (instrument: string) => string
 }) {
   const { t } = useLingui()
   const { asOf, choice, benchSymbol, closes, bench, series } = nav
@@ -51,7 +53,7 @@ export function NavBenchmark({
   const curve = series ? navCurve(series, { cash, start, currency, when, startTitle: t`起点 · ${when(start)}` }) : null
   const summary = series?.summary
   const lastSettled = series?.points.filter((point) => point.settled).at(-1) ?? null
-  const benchName = benchSymbol === null ? null : benchSymbol === nav.self ? t`本品种持有` : labelOf(choice)
+  const benchName = benchSymbol === null ? null : benchSymbol === nav.self ? t`本品种持有` : labelOf(benchSymbol)
   const stale =
     series?.points.filter((point) => point.settled && point.stale.length > 0).map((point) => point.day) ?? []
   const missing = series?.points.some((point) => point.missing.length > 0) ?? false
@@ -65,8 +67,8 @@ export function NavBenchmark({
           start,
           selected,
           holdText: (round) =>
-            t`持仓 ${formatMonthDayMinute(round.openTime, zone)} → ${formatMonthDayMinute(round.closeTime, zone)} · ${formatSignedMoney(round.net, round.currency)}`,
-          drawdownText: t`最大回撤 ${formatPercent(summary?.maxDrawdownRatio ?? null, 2)}（${rangeText ?? ''}）`,
+            t`${nameOf ? `${nameOf(round.instrument)} ` : ''}持仓 ${formatMonthDayMinute(round.openTime, zone)} → ${formatMonthDayMinute(round.closeTime, zone)} · ${formatSignedMoney(round.net, round.currency)}`,
+          drawdownText: t`最大回撤 ${signedPercent(summary?.maxDrawdownRatio ?? null)}（${rangeText ?? ''}）`,
           recoverText: t`回到峰值`,
           correctionText: (point) =>
             t`${point.day} 冲正 ${plural(point.corrections.length, { other: '# 次' })}：定版 ${money(point.settledNav)} → 现在 ${money(point.nav)}`,
@@ -229,11 +231,11 @@ const fact = (label: string, ratio: number | null, hint?: string) => (
   </div>
 )
 
-const labelOf = (choice: BenchmarkChoice): string => {
-  const found = BENCHMARKS.find(([id]) => id === choice)
-  return found ? textOptions([found])[0][1] : choice
+/** 基准的名字按实际取的代码写（选「自动」时写它落到的沪深 300 / BTC，不写「自动」）；不在表里的写代码。 */
+const labelOf = (symbol: string): string => {
+  const found = BENCHMARKS.find(([id]) => id === symbol)
+  return found ? textOptions([found])[0][1] : symbol
 }
 
-const signed = (ratio: number | null): string =>
-  ratio === null ? '—' : `${ratio > 0 ? '+' : ''}${formatPercent(ratio, 2)}`
+const signed = (ratio: number | null): string => signedPercent(ratio)
 const toneOf = (ratio: number | null): string => (ratio === null || ratio === 0 ? '' : ratio > 0 ? 'is-up' : 'is-down')

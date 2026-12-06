@@ -12,8 +12,7 @@ import { formatDateTime, formatMonthDayMinute } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
 import type { DataColumn, Tone } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
-import { formatPercent } from './journal-view'
-import type { RoundRow, RoundsModel } from './nav-view'
+import { signedPercent, type RoundRow, type RoundsModel } from './nav-view'
 
 // 回合表的列（#2710，TSP P10 的回合明细）：一行一个 FIFO 回合（一次平仓吃掉一个开仓批次的一段），点开多两行：
 // 开仓批次（这一批原有多少、这一回合拿走多少、之后还剩多少、分到的开仓费）与平仓成交（成交价、分到的平仓费）。
@@ -135,10 +134,7 @@ export function roundColumns(
     {
       id: 'rdRatio',
       kind: 'number',
-      text: (row) =>
-        row.kind === 'round' && row.round.netRatio !== null
-          ? `${row.round.netRatio > 0 ? '+' : ''}${formatPercent(row.round.netRatio, 2)}`
-          : '',
+      text: (row) => (row.kind === 'round' && row.round.netRatio !== null ? signedPercent(row.round.netRatio) : ''),
       tone: (row) =>
         row.kind === 'round' && row.round.netRatio ? (row.round.netRatio > 0 ? 'up' : 'down') : undefined,
       title: () => t({ message: '净盈亏 ÷ 入场成本（开仓价 × 数量 + 开仓费）', context: 'tooltip' }),
@@ -165,7 +161,7 @@ export function roundColumns(
         const hit = row.kind === 'round' ? excursions.get(row.round.id) : undefined
         return hit
           ? t({
-              message: `持仓期间最不利的价 ${price(row.round, hit.price)}（${when(hit.time)}），按开仓价与这一回合的数量算；占入场成本 ${formatPercent(hit.maeRatio, 2)}。${hit.approximate ? '按日 K 的高低价估，分不出日内先后，偏宽' : ''}`,
+              message: `持仓期间最不利的价 ${price(row.round, hit.price)}（${when(hit.time)}），按开仓价与这一回合的数量算；占入场成本 ${signedPercent(hit.maeRatio)}。${hit.approximate ? '按日 K 的高低价估，分不出日内先后，偏宽' : ''}`,
               context: 'tooltip',
             })
           : t({ message: '持仓期间的行情还没取到或取不到：不估', context: 'tooltip' })
