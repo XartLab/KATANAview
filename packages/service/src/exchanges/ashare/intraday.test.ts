@@ -139,6 +139,40 @@ describe('腾讯分时 → 两市预测成交 cn.turnoverProjection（#2739）',
     expect(table.rows[0]).toMatchObject({ clock: '09:30', status: 'too_early', projected: null })
   })
 
+  it('沪市已有今天、深市还停在昨天：报还没就绪（not_ready），不悄悄退回昨天（#2741 Codex P2）', () => {
+    const lagging = parseDays(
+      payload('sz399106', [
+        { date: '20261113', prec: '1', data: [] },
+        day('20261112', 1e12),
+        day('20261111', 1.2e12),
+        day('20261110', 0.9e12),
+        day('20261109', 1e12),
+      ]),
+      { venue: 'XSHE', code: '399106' },
+    )
+    const run = () => turnoverProjectionTable([fetched[0]!, lagging], undefined, Date.parse('2026-11-13T03:00:00Z'))
+    expect(run).toThrow(/两市还没对齐/)
+    try {
+      run()
+    } catch (error) {
+      expect((error as { reason?: { code?: string } }).reason?.code).toBe('not_ready')
+    }
+    // 反过来深市先到、沪市还停在昨天，也一样不退回。
+    const shLagging = parseDays(
+      payload('sh000001', [
+        { date: '20261113', prec: '1', data: [] },
+        day('20261112', 1e12),
+        day('20261111', 1.2e12),
+        day('20261110', 0.9e12),
+        day('20261109', 1e12),
+      ]),
+      { venue: 'XSHG', code: '000001' },
+    )
+    expect(() => turnoverProjectionTable([shLagging, fetched[1]!], undefined, Date.now())).toThrow(/两市还没对齐/)
+    // 点名那一天也一样：只有一个市场有分时不估。
+    expect(() => turnoverProjectionTable([fetched[0]!, lagging], '2026-11-13', Date.now())).toThrow(/两市还没对齐/)
+  })
+
   it('选往日只用更早的几天；不足 3 天不估；不在这 5 天里就失败', () => {
     const rows = turnoverProjectionTable(fetched, '2026-11-11', Date.now()).rows
     expect(rows.at(-1)).toMatchObject({ clock: '15:00', status: 'few_days', profileDays: 2, projected: null })

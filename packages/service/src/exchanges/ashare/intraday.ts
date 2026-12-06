@@ -12,6 +12,7 @@ import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable }
 import { UpstreamError } from '../http.ts'
 import { marketHours } from './periods.ts'
 import { parseRef, refOf, type AshareSymbol } from './symbols.ts'
+import { PoolUnavailableError } from './pools.ts'
 import { createTableCache } from './table-cache.ts'
 import type { Tencent, TencentDays } from './tencent.ts'
 
@@ -90,18 +91,29 @@ export function turnoverProjectionTable(
   const byDate = (days: TencentDays) => new Map(days.days.map((day) => [day.date, cumOf(day)]))
   const shDays = byDate(sh!)
   const szDays = byDate(sz!)
+  // 两市各自最近一个有点的交易日要是同一天（照 createIntraday.load 的核对）：沪市已经有今天、深市还停在昨天时，
+  // 取两边都有的日子会悄悄退回昨天还报 ok（#2741 Codex P2），所以不一致就报还没就绪，不回退。
+  const latestOf = (days: ReadonlyMap<string, CumPoint[]>) =>
+    [...days].filter(([, points]) => points.length > 0).map(([day]) => day).sort().at(-1)
+  const shLatest = latestOf(shDays)
+  const szLatest = latestOf(szDays)
+  if (date === undefined && shLatest !== szLatest)
+    throw new PoolUnavailableError(
+      'not_ready',
+      `腾讯分时沪市最新是 ${shLatest ?? '无'}、深市是 ${szLatest ?? '无'}，两市还没对齐，不拿更早的一天顶`,
+    )
+  const wanted = date ?? shLatest
+  const shToday = wanted === undefined ? undefined : shDays.get(wanted)
+  const szToday = wanted === undefined ? undefined : szDays.get(wanted)
+  if (!wanted || !shToday?.length || !szToday?.length) {
+    if (wanted && (shToday?.length || szToday?.length))
+      throw new PoolUnavailableError('not_ready', `腾讯分时 ${wanted} 只有一个市场有分时，两市还没对齐`)
+    throw new UpstreamError(`腾讯分时只给最近 5 个交易日，没有 ${wanted ?? '任何一天'} 的两市分时`)
+  }
   const days = [...shDays.keys()]
     .filter((day) => szDays.has(day))
     .map((day) => ({ date: day, points: sumByClock(shDays.get(day)!, szDays.get(day)!) }))
-  const latest = days
-    .filter((day) => day.points.length > 0)
-    .map((day) => day.date)
-    .sort()
-    .at(-1)
-  const wanted = date ?? latest
-  const today = days.find((day) => day.date === wanted)
-  if (!wanted || !today || today.points.length === 0)
-    throw new UpstreamError(`腾讯分时只给最近 5 个交易日，没有 ${wanted ?? '任何一天'} 的两市分时`)
+  const today = days.find((day) => day.date === wanted)!
   const rows = turnoverProjectionRows(today, days)
   const last = rows.at(-1)?.time
   const asOf = Math.min(typeof last === 'number' ? last : now, now)
