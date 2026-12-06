@@ -5,16 +5,22 @@
 //   腾讯每批至少隔 150 毫秒，五千多只要二十来秒，所以整张表缓存：盘中 60 秒、盘后 10 分钟内再要就给缓存的；同时来的请求共用一次。
 //   有一批取不到整张就失败，写原因，不拼残缺的表冒充全市场；批里回了、但漏掉的品种（腾讯对不认识的代码不给条目）照样占一行，行情各列是空（null），
 //   不悄悄少行。
-// - cn.indices 主要指数：一批问完；漏掉的同样占一行、各列空着。
+// - cn.indices 主要指数：一批问完；漏掉的同样占一行、各列空着。写了交易日（date）是那天的日 K（#2755，明日验证判指数用）：
+//   每只指数取到那天为止的两根日 K（同一套 K 线取数，腾讯、北交所与备源东方财富），收盘点位 = 那天收盘，涨跌幅 = 收 ÷ 前一根收 − 1
+//   （市场包 cn-next-day.ts 的 indexDayRow）；腾讯日 K 没有成交额（tencent.ts），成交额空着、判成交额的条件写「无法核对」。
+//   那天还没有日 K 的指数占一行、各列空着，不拿前一天顶。
 // 时间：asOf 是这张表里最新的行情时间（腾讯的第 30 位，北京时间），availableAt 是取到的时刻。
 // 名字、列名的英文源文见 wire/cn/market.ts（决策记录 0034）；取不到的原因照这个连接器别处的写法用中文。
 
+import { indexDayRow, type DayClose } from '@katanaview/market/cn-next-day'
+import { isTradingDay } from '@katanaview/market/rules'
 import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import type { PackageDay } from './directory.ts'
 import { UpstreamError } from '../http.ts'
-import { marketHours } from './periods.ts'
+import { beijingDate, marketHours } from './periods.ts'
+import { PoolUnavailableError } from './pools.ts'
 import { refOf, toInstrument, tencentSymbol, type AshareSymbol } from './symbols.ts'
 import { QUOTE_BATCH, type Tencent, type TencentQuote } from './tencent.ts'
 
@@ -64,6 +70,8 @@ export type DatasetsOptions = {
   tencent: Tencent
   /** 最近一个盘后包（代码表）。 */
   latestPackage: () => Promise<PackageDay>
+  /** 一只指数到 date 为止的最近两根日 K（不复权）；不给就不认交易日参数。 */
+  indexBars?: (symbol: string, date: string) => Promise<DayClose[]>
   now?: () => number
 }
 
@@ -153,6 +161,29 @@ export function createDatasets(options: DatasetsOptions) {
     return table(CN_INDICES.id, rows, stamps)
   }
 
+  /** 指数某个交易日的日 K 读数，一只一行（次序同 INDICES）。 */
+  async function indexDay(date: string): Promise<DatasetTable> {
+    const load = options.indexBars
+    if (!load) throw new PoolUnavailableError('source_unsupported', '这个连接不给指数往日的日 K')
+    const today = beijingDate(now())
+    if (date > today) throw new PoolUnavailableError('not_ready', `${date} 的日 K 还没出`)
+    if (!isTradingDay(date, 'cn')) throw new PoolUnavailableError('non_trading_day', `${date} 不是交易日`)
+    const rows = []
+    // 一只一只取：K 线走腾讯的串行请求口（http.ts），并发也是排队。
+    for (const symbol of INDICES) {
+      const day = indexDayRow(await load(refOf(symbol), date), date)
+      rows.push({
+        symbol: refOf(symbol),
+        name: null,
+        last: day?.last ?? null,
+        changePercent: day?.changePercent ?? null,
+        amount: day?.amount ?? null,
+      })
+    }
+    const asOf = Math.min(now(), Date.parse(`${date}T15:00:00+08:00`))
+    return { dataset: CN_INDICES.id, asOf, availableAt: now(), source: { provider: 'tencent', fallback: false }, rows }
+  }
+
   /** 上游的错误换成带原因的 WireError（取不到不回空表）。 */
   const reasoned = async (load: () => Promise<DatasetTable>): Promise<DatasetTable> => {
     try {
@@ -176,8 +207,11 @@ export function createDatasets(options: DatasetsOptions) {
         return venue ? { ...full, rows: full.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) } : full
       }
       if (dataset === CN_INDICES.id) {
-        if (!CN_INDICES.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
-        return reasoned(indices)
+        const parsed = CN_INDICES.params.safeParse(params)
+        if (!parsed.success)
+          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+        const { date } = parsed.data
+        return reasoned(date === undefined ? indices : () => indexDay(date))
       }
       throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
     },

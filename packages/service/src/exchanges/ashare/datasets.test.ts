@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { WireError } from '@katanaview/market/wire/protocol'
+import { describe, expect, it } from 'vite-plus/test'
+import { createDatasets } from './datasets.ts'
+import type { Tencent } from './tencent.ts'
+
+// 指数写了交易日是那天的日 K（#2755）：收盘点位、对前一根的涨跌幅；腾讯日 K 没有成交额，空着；没到、休市、没有日 K 的说清楚。
+
+const now = Date.parse('2026-11-14T04:00:00Z')
+const unusedTencent = {} as Tencent
+const latestPackage = () => Promise.reject(new Error('不该取盘后包'))
+
+describe('cn.indices 按交易日取日 K', () => {
+  it('那天的收盘与涨跌幅；那天没有日 K 的指数占一行、各列空着', async () => {
+    const asked: string[] = []
+    const datasets = createDatasets({
+      tencent: unusedTencent,
+      latestPackage,
+      now: () => now,
+      indexBars: (symbol, date) => {
+        asked.push(`${symbol}@${date}`)
+        return Promise.resolve(
+          symbol === '000001.XSHG'
+            ? [
+                { date: '2026-11-12', close: 3600, amount: null },
+                { date: '2026-11-13', close: 3629.52, amount: null },
+              ]
+            : symbol === '399006.XSHE'
+              ? [{ date: '2026-11-12', close: 2700, amount: null }]
+              : [],
+        )
+      },
+    })
+    const table = await datasets.query('cn.indices', { date: '2026-11-13' })
+    expect(asked).toHaveLength(9)
+    expect(asked[0]).toBe('000001.XSHG@2026-11-13')
+    expect(table.rows[0]).toEqual({
+      symbol: '000001.XSHG',
+      name: null,
+      last: 3629.52,
+      changePercent: 0.82,
+      amount: null,
+    })
+    expect(table.rows[2]).toEqual({ symbol: '399006.XSHE', name: null, last: null, changePercent: null, amount: null })
+    expect(table.asOf).toBe(Date.parse('2026-11-13T15:00:00+08:00'))
+  })
+
+  it('没到的日子、休市日说原因，不回空表', async () => {
+    const datasets = createDatasets({
+      tencent: unusedTencent,
+      latestPackage,
+      now: () => now,
+      indexBars: () => Promise.resolve([]),
+    })
+    const reasonOf = (date: string) =>
+      datasets.query('cn.indices', { date }).then(
+        () => null,
+        (error: unknown) => (error instanceof WireError ? error.reason?.code : 'other'),
+      )
+    expect(await reasonOf('2026-11-16')).toBe('not_ready')
+    expect(await reasonOf('2026-11-08')).toBe('non_trading_day')
+  })
+})
