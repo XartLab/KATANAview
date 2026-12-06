@@ -221,6 +221,8 @@ export function CheckForm({ date, onDone }: { date: string; onDone: () => void }
       ? boards.boards.map((item) => ({
           id: item.id,
           text: item.name,
+          // 同名的板块概念、行业各有一个时，收起后也分得清选的是哪一个。
+          selectedText: t`${item.name}（${typeName(item.type)}）`,
           description: `${typeName(item.type)} · ${item.code}`,
           keywords: [item.code],
           group: typeName(item.type),

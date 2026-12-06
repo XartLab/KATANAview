@@ -17,8 +17,10 @@ import {
 
 export type SearchOption = {
   id: string
-  /** 行上与触发器上写的字。 */
+  /** 行上写的字（也是触发器上的字，除非给了 selectedText）。 */
   text: string
+  /** 选中后触发器上写的字（行在分组里看得出的信息，收起后要补上，例：板块名加类型）。 */
+  selectedText?: string
   /** 行的第二行小字（例：板块代码与类型）。 */
   description?: string
   /** 也能按这些字搜（例：代码）。 */
@@ -54,7 +56,7 @@ export function SearchSelect({
   return (
     <Combobox open={open} onOpenChange={setOpen}>
       <ComboboxTrigger className="k-sel" aria-label={label} style={width ? { width } : undefined}>
-        <span className="kc-search-select-text">{chosen?.text ?? placeholder}</span>
+        <span className="kc-search-select-text">{chosen ? (chosen.selectedText ?? chosen.text) : placeholder}</span>
       </ComboboxTrigger>
       <ComboboxContent className="k-sel-pop" label={label}>
         <ComboboxInput placeholder={searchPlaceholder} />
