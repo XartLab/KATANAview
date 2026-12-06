@@ -59,6 +59,7 @@ export function ReportLibrary({
           options={types}
           onValue={(value) => patch({ modules: value === ALL ? [] : [value as (typeof LIBRARY_MODULES)[number]] })}
         />
+        <span className="kc-rp-label">{t`交易日`}</span>
         <TextInput
           size="sm"
           type="date"
@@ -66,6 +67,7 @@ export function ReportLibrary({
           value={filter.from ?? ''}
           onChange={(event) => patch({ from: event.target.value || null })}
         />
+        <span className="kc-rp-label">{t({ message: '至', context: '日期范围' })}</span>
         <TextInput
           size="sm"
           type="date"

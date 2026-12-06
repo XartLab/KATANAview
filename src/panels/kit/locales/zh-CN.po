@@ -106,7 +106,7 @@ msgstr "{0} 副本"
 msgid "{0} 句没显示"
 msgstr "{0} 句没显示"
 
-#. placeholder {0}: formatMonthDayMinute(entry.receivedAt, zone)
+#. placeholder {0}: receivedText(entry, zone)
 #: src/panels/kit/report/ReportList.tsx
 msgid "{0} 收稿"
 msgstr "{0} 收稿"
@@ -437,6 +437,7 @@ msgid "交易所的原话"
 msgstr "交易所的原话"
 
 #: src/panels/kit/common-tools.tsx
+#: src/panels/kit/report/ReportLibrary.tsx
 msgid "交易日"
 msgstr "交易日"
 
@@ -2170,6 +2171,11 @@ msgstr "自选"
 msgctxt "tooltip"
 msgid "自选列表：{0}"
 msgstr "自选列表：{0}"
+
+#: src/panels/kit/report/ReportLibrary.tsx
+msgctxt "日期范围"
+msgid "至"
+msgstr "至"
 
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"

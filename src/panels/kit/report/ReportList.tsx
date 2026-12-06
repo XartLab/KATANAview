@@ -4,7 +4,8 @@ import { ChevronRight } from 'lucide-react'
 import type { BriefEntry } from '../../../analysis/brief/book'
 import type { OpenTable } from '../../../analysis/functions'
 import { briefToolName } from '../../../analysis/tools'
-import { formatMonthDayMinute } from '../../../time/format'
+import { formatDate, formatMonthDayMinute } from '../../../time/format'
+import type { DisplayZone } from '../../../time/zone-core'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { reportSubject, stateName } from './report-text'
 import { ReportView } from './ReportView'
@@ -46,7 +47,7 @@ export function ReportList({
             >
               <ChevronRight className="kc-rp-chevron" aria-hidden="true" />
               <span className="kc-rp-row-date">{entry.tradeDate}</span>
-              <span className="kc-rp-row-at">{t`${formatMonthDayMinute(entry.receivedAt, zone)} 收稿`}</span>
+              <span className="kc-rp-row-at">{t`${receivedText(entry, zone)} 收稿`}</span>
               {subject && <span className="kc-rp-row-subject">{reportSubject(entry)}</span>}
               {subject && <span className="kc-rp-tag">{briefToolName(entry.module)}</span>}
               <span className={`kc-rp-tag is-${entry.state}`}>{stateName(entry.state)}</span>
@@ -65,4 +66,10 @@ export function ReportList({
       })}
     </ul>
   )
+}
+
+/** 收稿时刻：跟交易日是同一天只写时分（行首已经写了日子），别的写月日时分。 */
+const receivedText = (entry: BriefEntry, zone: DisplayZone): string => {
+  const full = formatMonthDayMinute(entry.receivedAt, zone)
+  return formatDate(entry.receivedAt, zone) === entry.tradeDate ? full.slice(6) : full
 }

@@ -269,3 +269,7 @@
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+.kc-rp-filters .kc-rp-label {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}

@@ -106,7 +106,7 @@ msgstr "{0} copy"
 msgid "{0} 句没显示"
 msgstr "{0} sentences not shown"
 
-#. placeholder {0}: formatMonthDayMinute(entry.receivedAt, zone)
+#. placeholder {0}: receivedText(entry, zone)
 #: src/panels/kit/report/ReportList.tsx
 msgid "{0} 收稿"
 msgstr ""
@@ -437,6 +437,7 @@ msgid "交易所的原话"
 msgstr "Exchange's original message"
 
 #: src/panels/kit/common-tools.tsx
+#: src/panels/kit/report/ReportLibrary.tsx
 msgid "交易日"
 msgstr "Trade date"
 
@@ -2170,6 +2171,11 @@ msgstr "Watchlist"
 msgctxt "tooltip"
 msgid "自选列表：{0}"
 msgstr "Watchlist: {0}"
+
+#: src/panels/kit/report/ReportLibrary.tsx
+msgctxt "日期范围"
+msgid "至"
+msgstr ""
 
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
