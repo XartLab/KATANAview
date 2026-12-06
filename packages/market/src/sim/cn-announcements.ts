@@ -67,6 +67,7 @@ const TRAPS: readonly [string, string][] = [
   ['309790.XSHE', '【模拟】关于发行股份购买资产停牌前一个交易日前十大股东持股情况的公告'],
 ]
 
+const PEAK_HOLDINGS = '【模拟】关于持股 5%以上股东减持股份计划的预披露公告'
 const FILLER = [
   '【模拟】关于召开临时股东大会的通知',
   '【模拟】关于回购股份进展的公告',
@@ -118,8 +119,12 @@ function dayRows(date: string): Row[] {
   for (const [symbol, title, clock] of DAILY) add(symbol, title, at(date, clock))
   TRAPS.forEach(([symbol, title], i) => add(symbol, title, at(date, `${String(16 + i).padStart(2, '0')}:15`)))
   const trading = isTradingDay(date, 'cn')
-  const dateOnly = (trading ? FILL.dateOnly : FILL.holiday) + (isPeak(date) ? FILL.peak : 0)
+  const dateOnly = trading ? FILL.dateOnly : FILL.holiday
   for (let i = 0; i < dateOnly; i++) add(CODES[i % CODES.length], FILLER[i % FILLER.length], at(date, null))
+  // 高峰日（模拟定期报告截止日）：另加一大块只写日子的，每 5 条里一条是减持预披露，提醒就上了几百条（界面「另有 N 条」与上千行的情况）。
+  if (isPeak(date))
+    for (let i = 0; i < FILL.peak; i++)
+      add(CODES[i % CODES.length], i % 5 === 0 ? PEAK_HOLDINGS : FILLER[i % FILLER.length], at(date, null))
   // 带时刻的散在 15:00–23:59（收盘后披露的多），一分钟里可能有几条。
   if (trading)
     for (let i = 0; i < FILL.timed; i++)
