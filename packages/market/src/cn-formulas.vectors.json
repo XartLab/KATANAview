@@ -14128,6 +14128,818 @@
     ]
   },
   {
+    "name": "中间一根坏数据",
+    "bars": [
+      ["2025-09-01", 10.09, 11.0, 9.97, 11.0, 10.0, 26114633.0, 11.0, 9.0],
+      ["2025-09-02", 11.0, 11.48, 10.94, 11.34, 11.0, 8889497.0, 12.1, 9.9],
+      ["2025-09-03", 11.29, 11.85, 11.19, 11.69, 11.34, 5166004.0, 12.47, 10.21],
+      ["2025-09-04", 11.67, 11.75, 11.4, 11.56, 11.69, 5891668.0, 12.86, 10.52],
+      ["2025-09-05", 11.53, 12.72, 11.37, 12.72, 11.56, 13393187.0, 12.72, 10.4],
+      ["2025-09-08", 12.64, 12.67, 12.5, 12.55, 12.72, 5072837.0, 13.99, 11.45],
+      ["2025-09-09", 12.66, 12.67, 12.56, 12.67, 12.55, 4417074.0, 13.81, 11.3],
+      ["2025-09-10", 12.77, 12.86, 12.59, 12.81, 12.67, 19715169.0, 13.94, 11.4],
+      ["2025-09-11", 12.79, 12.95, 12.66, 12.68, 12.81, 4027903.0, 14.09, 11.53],
+      ["2025-09-12", 12.68, 12.85, 12.64, 12.75, 12.68, 7205647.0, 13.95, 11.41],
+      ["2025-09-15", 12.69, 13.14, 12.64, 13.06, 12.75, 6073272.0, 14.03, 11.48],
+      ["2025-09-16", 13.12, 13.38, 13.02, 13.27, 13.06, 6531201.0, 14.37, 11.75],
+      ["2025-09-17", 13.24, 13.32, 13.07, 13.29, 13.27, 22266438.0, 14.6, 11.94],
+      ["2025-09-18", 13.25, 13.41, 12.93, 12.99, 13.29, 6330661.0, 14.62, 11.96],
+      ["2025-09-19", 12.96, 13.14, 12.77, 12.92, 12.99, 7321732.0, 14.29, 11.69],
+      ["2025-09-22", 12.97, 14.21, 12.88, 14.21, 12.92, 26141597.0, 14.21, 11.63],
+      ["2025-09-23", 14.23, 14.39, 13.99, 14.16, 14.21, 6089287.0, 15.63, 12.79],
+      ["2025-09-24", 14.3, 14.33, 13.98, 13.99, 14.16, 6477399.0, 15.58, 12.74],
+      ["2025-09-25", 14.05, 14.14, 13.68, 13.86, 13.99, 7924318.0, 15.39, 12.59],
+      ["2025-09-26", 13.81, 13.83, 13.66, 13.73, 13.86, 11470439.0, 15.25, 12.47],
+      ["2025-09-29", 13.84, 13.98, 13.58, 13.65, 13.73, 8843439.0, 15.1, 12.36],
+      ["2025-09-30", 13.67, 13.81, 13.62, 13.77, 13.65, 8663298.0, 15.02, 12.29],
+      ["2025-10-01", 13.85, 14.2, 13.85, 14.15, 13.77, 3923431.0, 15.15, 12.39],
+      ["2025-10-02", 14.2, 14.38, 13.78, 13.91, 14.15, 21468229.0, 15.57, 12.74],
+      ["2025-10-03", 13.78, 13.93, 13.58, 13.67, 13.91, 8420362.0, 15.3, 12.52],
+      ["2025-10-06", 13.56, 14.1, 13.43, 13.92, 13.67, 8372244.0, 15.04, 12.3],
+      ["2025-10-07", 13.85, 14.43, 13.79, 14.33, 13.92, 3540330.0, 15.31, 12.53],
+      ["2025-10-08", 14.36, 14.57, 13.93, 14.03, 14.33, 5848102.0, 15.76, 12.9],
+      ["2025-10-09", 13.94, 14.5, 13.79, 14.4, 14.03, 5957077.0, 15.43, 12.63],
+      ["2025-10-10", 14.51, 14.9, 14.33, 14.78, 14.4, 3558703.0, 15.84, 12.96],
+      ["2025-10-13", 14.76, 15.38, 14.66, 15.19, 14.78, 6600527.0, 16.26, 13.3],
+      ["2025-10-14", 15.31, 16.71, 15.16, 16.71, 15.19, 14239578.0, 16.71, 13.67],
+      ["2025-10-15", 16.56, 16.85, 16.56, 16.81, 16.71, 7331696.0, 18.38, 15.04],
+      ["2025-10-16", 16.8, 16.99, 16.5, 16.69, 16.81, 5678850.0, 18.49, 15.13],
+      ["2025-10-17", 16.58, 16.68, 16.45, 16.47, 16.69, 21995652.0, 18.36, 15.02],
+      ["2025-10-20", 16.43, 16.55, 16.06, 16.26, 16.47, 8078579.0, 18.12, 14.82],
+      ["2025-10-21", 16.24, 17.89, 16.22, 17.89, 16.26, 18873716.0, 17.89, 14.63],
+      ["2025-10-22", 18.05, 18.32, 17.31, 17.46, 17.89, 8139618.0, 19.68, 16.1],
+      ["2025-10-23", 17.4, 17.77, 17.34, 17.54, 17.46, 8833608.0, 19.21, 15.71],
+      ["2025-10-24", 17.45, 17.55, 16.96, 17.15, 17.54, 4779878.0, 19.29, 15.79],
+      ["2025-10-27", 17.3, 17.87, 17.13, 17.64, 17.15, 5166157.0, 18.86, 15.43],
+      ["2025-10-28", 17.5, 17.51, 17.28, 17.46, 17.64, 3472065.0, 19.4, 15.88],
+      ["2025-10-29", 17.57, 17.77, 17.39, 17.57, 17.46, 8783088.0, 19.21, 15.71],
+      ["2025-10-30", 17.6, 17.72, 17.35, 17.49, 17.57, 16109297.0, 19.33, 15.81],
+      ["2025-10-31", 17.59, 17.82, 17.01, 17.06, 17.49, 5331335.0, 19.24, 15.74],
+      ["2025-11-03", 17.07, 17.39, 16.95, 17.18, 17.06, 16107402.0, 18.77, 15.35],
+      ["2025-11-04", 17.22, 17.76, 17.21, 17.5, 17.18, 8131345.0, 18.9, 15.46],
+      ["2025-11-05", 17.38, 17.43, 16.94, 17.04, 17.5, 7513400.0, 19.25, 15.75],
+      ["2025-11-06", 17.14, 17.2, 16.48, 16.66, 17.04, 8258857.0, 18.74, 15.34],
+      ["2025-11-07", 16.68, 17.04, 16.55, 17.03, 16.66, 7854007.0, 18.33, 14.99],
+      ["2025-11-10", 16.99, 17.23, 16.76, 16.79, 17.03, 5354838.0, 18.73, 15.33],
+      ["2025-11-11", 16.68, 16.71, 16.41, 16.49, 16.79, 3505945.0, 18.47, 15.11],
+      ["2025-11-12", 16.35, 16.53, 15.95, 16.02, 16.49, 7313320.0, 18.14, 14.84],
+      ["2025-11-13", 16.15, 16.37, 15.76, 15.88, 16.02, 5383597.0, 17.62, 14.42],
+      ["2025-11-14", 15.88, 16.06, 15.83, 16.02, 15.88, 3902215.0, 17.47, 14.29],
+      ["2025-11-17", 16.1, 16.42, 15.95, 16.25, 16.02, 5425871.0, 17.62, 14.42],
+      ["2025-11-18", 16.15, 16.44, 15.97, 16.31, 16.25, 8311969.0, 17.88, 14.63],
+      ["2025-11-19", 16.25, 16.53, 16.13, 16.46, 16.31, 12918788.0, 17.94, 14.68],
+      ["2025-11-20", 16.45, 16.45, 16.16, 16.3, 16.46, 5789273.0, 18.11, 14.81],
+      ["2025-11-21", 16.26, 16.83, 16.17, 16.7, 16.3, 6877173.0, 17.93, 14.67],
+      ["2025-11-24", 16.85, 17.04, 16.41, 16.52, 16.7, 5363444.0, 18.37, 15.03],
+      ["2025-11-25", 16.66, 16.7, 16.08, 16.08, 16.52, 7792486.0, 18.17, 14.87],
+      ["2025-11-26", 16.12, 16.34, 15.58, 15.63, 16.08, 4148095.0, 17.69, 14.47],
+      ["2025-11-27", 15.55, 15.71, 15.23, 15.27, 15.63, 8589166.0, 17.19, 14.07],
+      ["2025-11-28", 15.17, 15.2, 14.74, 14.86, 15.27, 3644414.0, 16.8, 13.74],
+      ["2025-12-01", 14.91, 15.17, 14.69, 15.16, 14.86, 5079983.0, 16.35, 13.37],
+      ["2025-12-02", 15.28, 15.4, 14.9, 14.92, 15.16, 5179398.0, 16.68, 13.64],
+      ["2025-12-03", 14.84, 14.93, 14.36, 14.51, 14.92, 22183396.0, 16.41, 13.43],
+      ["2025-12-04", 14.62, 14.74, 14.34, 14.41, 14.51, 7158880.0, 15.96, 13.06],
+      ["2025-12-05", 14.27, 14.41, 14.27, 14.38, 14.41, 4157196.0, 15.85, 12.97],
+      ["2025-12-08", 14.31, 14.57, 14.3, 14.48, 14.38, 17759346.0, 15.82, 12.94],
+      ["2025-12-09", 14.49, 14.76, 14.3, 14.65, 14.48, 5443991.0, 15.93, 13.03],
+      ["2025-12-10", 14.74, 16.12, 14.66, 16.12, 14.65, 11569296.0, 16.12, 13.19],
+      ["2025-12-11", 16.2, 16.36, 16.15, 16.3, 16.12, 6387568.0, 17.73, 14.51],
+      ["2025-12-12", 16.29, 16.53, 15.9, 15.94, 16.3, 5892635.0, 17.93, 14.67],
+      ["2025-12-15", 15.94, 16.13, 15.44, 15.49, 15.94, 4632422.0, 17.53, 14.35],
+      ["2025-12-16", 15.46, 15.84, 15.27, 15.73, 15.49, 4481232.0, 17.04, 13.94],
+      ["2025-12-17", 15.82, 16.25, 15.63, 16.16, 15.73, 5648805.0, 17.3, 14.16],
+      ["2025-12-18", 16.25, 16.34, 15.8, 16.0, 16.16, 8636119.0, 17.78, 14.54],
+      ["2025-12-19", 15.98, 17.6, 15.78, 17.6, 16.0, 21620984.0, 17.6, 14.4],
+      ["2025-12-22", 17.53, 17.81, 17.49, 17.71, 17.6, 6617021.0, 19.36, 15.84],
+      ["2025-12-23", 17.88, 18.01, 17.87, 18.0, 17.71, 10264427.0, 19.48, 15.94],
+      ["2025-12-24", 18.15, 18.21, 17.55, 17.75, 18.0, 8584755.0, 19.8, 16.2],
+      ["2025-12-25", 17.81, 18.04, 17.25, 17.26, 17.75, 3527552.0, 19.53, 15.98],
+      ["2025-12-26", 17.16, 17.82, 16.95, 17.56, 17.26, 13072276.0, 18.99, 15.53],
+      ["2025-12-29", 17.69, 19.32, 17.58, 19.32, 17.56, 16545492.0, 19.32, 15.8],
+      ["2025-12-30", 19.42, 19.75, 19.37, 19.74, 19.32, 7173658.0, 21.25, 17.39],
+      ["2025-12-31", 19.84, 19.95, 19.62, 19.72, 19.74, 6529260.0, 21.71, 17.77],
+      ["2026-01-01", 19.91, 20.08, 19.49, 19.72, 19.72, 8680255.0, 21.69, 17.75],
+      ["2026-01-02", 19.86, 20.07, 19.71, 19.98, 19.72, 9925981.0, 21.69, 17.75],
+      ["2026-01-05", 20.08, 20.64, 19.81, 20.48, 19.98, 6013540.0, 21.98, 17.98],
+      ["2026-01-06", 20.59, 21.02, 20.55, 20.78, 20.48, 5645881.0, 22.53, 18.43],
+      ["2026-01-07", 20.78, 20.95, 20.48, 20.85, 20.78, 3676385.0, 22.86, 18.7],
+      ["2026-01-08", 21.03, 21.44, 20.9, 21.19, 20.85, 4344544.0, 22.94, 18.77],
+      ["2026-01-09", 21.35, 21.63, 21.26, 21.5, 21.19, 6165319.0, 23.31, 19.07],
+      ["2026-01-12", 21.38, 21.38, 21.0, 21.21, 21.5, 8494168.0, 23.65, 19.35],
+      ["2026-01-13", 21.12, 21.38, 21.0, 21.18, 21.21, 5962473.0, 23.33, 19.09],
+      ["2026-01-14", 21.33, 21.6, 20.95, 21.2, 21.18, 4826868.0, 23.3, 19.06],
+      ["2026-01-15", 21.13, 23.32, 20.83, 23.32, 21.2, 24774950.0, 23.32, 19.08],
+      ["2026-01-16", 23.47, 23.73, 22.6, 22.93, 23.32, 5438531.0, 25.65, 20.99],
+      ["2026-01-19", 0.0, 23.03, 22.17, 22.38, 22.93, 7546321.0, 25.22, 20.64],
+      ["2026-01-20", 22.28, 23.1, 22.23, 22.8, 22.38, 22159149.0, 24.62, 20.14],
+      ["2026-01-21", 22.58, 23.08, 22.26, 22.75, 22.8, 8423581.0, 25.08, 20.52],
+      ["2026-01-22", 22.6, 23.33, 22.41, 23.12, 22.75, 10241577.0, 25.03, 20.48],
+      ["2026-01-23", 23.27, 23.72, 23.0, 23.46, 23.12, 5264349.0, 25.43, 20.81],
+      ["2026-01-26", 23.63, 25.81, 23.42, 25.81, 23.46, 16103920.0, 25.81, 21.11],
+      ["2026-01-27", 25.99, 26.33, 25.47, 25.53, 25.81, 22523411.0, 28.39, 23.23],
+      ["2026-01-28", 25.39, 26.56, 25.35, 26.22, 25.53, 5604049.0, 28.08, 22.98],
+      ["2026-01-29", 26.27, 26.3, 25.24, 25.51, 26.22, 8974572.0, 28.84, 23.6],
+      ["2026-01-30", 25.5, 28.06, 25.38, 28.06, 25.51, 12810165.0, 28.06, 22.96],
+      ["2026-02-02", 27.91, 28.14, 27.62, 27.67, 28.06, 7997285.0, 30.87, 25.25],
+      ["2026-02-03", 27.42, 28.74, 27.14, 28.32, 27.67, 4769711.0, 30.44, 24.9],
+      ["2026-02-04", 28.44, 29.25, 28.43, 29.08, 28.32, 8115829.0, 31.15, 25.49],
+      ["2026-02-05", 29.29, 29.41, 28.21, 28.58, 29.08, 6989905.0, 31.99, 26.17],
+      ["2026-02-06", 28.61, 29.61, 28.57, 29.24, 28.58, 5847205.0, 31.44, 25.72],
+      ["2026-02-09", 29.53, 29.87, 29.32, 29.72, 29.24, 7329197.0, 32.16, 26.32],
+      ["2026-02-10", 29.63, 29.9, 29.28, 29.61, 29.72, 16605172.0, 32.69, 26.75],
+      ["2026-02-11", 29.63, 29.86, 29.06, 29.26, 29.61, 7372881.0, 32.57, 26.65],
+      ["2026-02-12", 29.0, 30.1, 28.59, 29.79, 29.26, 7804359.0, 32.19, 26.33],
+      ["2026-02-13", 29.95, 30.71, 29.6, 30.6, 29.79, 8100606.0, 32.77, 26.81]
+    ],
+    "options": { "dates": ["2026-01-14", "2026-01-16", "2026-01-19", "2026-01-20", "2026-02-13"] },
+    "expected": [
+      {
+        "date": "2026-01-14",
+        "results": [
+          {
+            "id": "ma20-slope",
+            "hit": false,
+            "conditions": [
+              { "id": "slope", "left": 7.3628, "op": ">=", "right": 1.0, "pass": true, "param": "slopeMin" },
+              { "id": "slopeCap", "left": 7.3628, "op": "<=", "right": 6.0, "pass": false, "param": "slopeMax" },
+              { "id": "above", "left": 21.2, "op": ">=", "right": 19.4375, "pass": true },
+              { "id": "band", "left": 9.0675, "op": "<=", "right": 5.0, "pass": false, "param": "bandMax" }
+            ]
+          },
+          {
+            "id": "macd-golden",
+            "hit": false,
+            "conditions": [
+              { "id": "cross", "left": 1.3084, "op": ">", "right": 1.2033, "pass": true },
+              { "id": "crossPrev", "left": 1.3353, "op": "<=", "right": 1.177, "pass": false },
+              { "id": "volume", "left": 0.8426, "op": ">=", "right": 1.5, "pass": false, "param": "volumeRatioMin" }
+            ]
+          },
+          {
+            "id": "kdj-golden",
+            "hit": false,
+            "conditions": [
+              { "id": "cross", "left": 83.2444, "op": ">", "right": 87.9185, "pass": false },
+              { "id": "crossPrev", "left": 86.0645, "op": "<=", "right": 90.2556, "pass": true },
+              { "id": "low", "left": 87.9185, "op": "<=", "right": 30.0, "pass": false, "param": "dMax" }
+            ]
+          },
+          {
+            "id": "boll-squeeze",
+            "hit": false,
+            "conditions": [
+              { "id": "width", "left": 34.503, "op": "<=", "right": 10.0, "pass": false, "param": "widthMax" },
+              { "id": "shrink", "left": 0.8481, "op": "<=", "right": 0.8, "pass": false, "param": "shrinkMax" },
+              { "id": "mid", "left": 21.2, "op": ">=", "right": 19.4375, "pass": true }
+            ]
+          },
+          {
+            "id": "rsi-rebound",
+            "hit": false,
+            "conditions": [
+              { "id": "rsi", "left": 76.0056, "op": "<", "right": 30.0, "pass": false, "param": "rsiMax" },
+              { "id": "change", "left": 0.0944, "op": ">", "right": 1.0, "pass": false, "param": "changeMin" },
+              { "id": "ma5", "left": 21.2, "op": ">", "right": 21.256, "pass": false }
+            ]
+          },
+          {
+            "id": "obv-high",
+            "hit": false,
+            "conditions": [
+              { "id": "obv", "left": 123067167.0, "op": ">=", "right": 132696940.0, "pass": false },
+              { "id": "up", "left": 0.0944, "op": ">", "right": 0.0, "pass": true }
+            ]
+          },
+          {
+            "id": "breakout-60d",
+            "hit": false,
+            "conditions": [
+              { "id": "high", "left": 21.2, "op": ">", "right": 21.5, "pass": false },
+              { "id": "change", "left": 0.0944, "op": ">=", "right": 2.0, "pass": false, "param": "changeMin" },
+              { "id": "volume", "left": 0.8426, "op": ">=", "right": 1.3, "pass": false, "param": "volumeRatioMin" }
+            ]
+          },
+          {
+            "id": "turtle-20",
+            "hit": false,
+            "conditions": [{ "id": "high", "left": 21.2, "op": ">", "right": 21.63, "pass": false }]
+          },
+          {
+            "id": "volume-surge",
+            "hit": false,
+            "conditions": [
+              { "id": "cross", "left": 21.2, "op": ">", "right": 19.4375, "pass": true },
+              { "id": "crossPrev", "left": 21.18, "op": "<=", "right": 19.1855, "pass": false },
+              { "id": "volume", "left": 0.8426, "op": ">=", "right": 2.0, "pass": false, "param": "volumeRatioMin" },
+              { "id": "bullish", "left": 21.2, "op": ">", "right": 21.33, "pass": false }
+            ]
+          },
+          {
+            "id": "limit-pullback",
+            "hit": false,
+            "conditions": [
+              { "id": "recent", "left": null, "op": "<=", "right": 10.0, "pass": false, "param": "lookback" },
+              { "id": "gap", "left": null, "op": ">=", "right": 3.0, "pass": false, "param": "gapMin" },
+              { "id": "hold", "left": null, "op": ">=", "right": null, "pass": false },
+              { "id": "bullish", "left": 21.2, "op": ">", "right": 21.33, "pass": false }
+            ]
+          },
+          {
+            "id": "shrink-pullback",
+            "hit": false,
+            "conditions": [
+              { "id": "nearLow", "left": 21.2, "op": ">", "right": 19.0487, "pass": true, "param": "nearPct" },
+              { "id": "nearHigh", "left": 21.2, "op": "<", "right": 19.8263, "pass": false, "param": "nearPct" },
+              { "id": "volume", "left": 0.8426, "op": "<", "right": 0.8, "pass": false, "param": "volumeRatioMax" },
+              { "id": "ma60", "left": 21.2, "op": ">", "right": 17.265, "pass": true },
+              { "id": "momentum", "left": 31.1881, "op": ">", "right": 0.0, "pass": true }
+            ]
+          },
+          {
+            "id": "first-negative",
+            "hit": false,
+            "conditions": [
+              { "id": "limit", "left": 21.21, "op": ">=", "right": 23.65, "pass": false },
+              { "id": "negative", "left": 21.18, "op": "<", "right": 21.12, "pass": false },
+              { "id": "engulf", "left": 21.2, "op": ">", "right": 21.12, "pass": true },
+              { "id": "bullish", "left": 21.2, "op": ">", "right": 21.33, "pass": false }
+            ]
+          },
+          {
+            "id": "low-first-board",
+            "hit": false,
+            "conditions": [
+              { "id": "limit", "left": 21.2, "op": ">=", "right": 23.3, "pass": false },
+              { "id": "first", "left": 21.18, "op": "<", "right": 23.33, "pass": true },
+              { "id": "low", "left": 47.2879, "op": "<=", "right": 20.0, "pass": false, "param": "lowMax" }
+            ]
+          },
+          {
+            "id": "broken-recovery",
+            "hit": false,
+            "conditions": [
+              { "id": "limit", "left": 21.2, "op": ">=", "right": 23.3, "pass": false },
+              { "id": "volume", "left": 0.8426, "op": ">=", "right": 1.5, "pass": false, "param": "volumeRatioMin" },
+              { "id": "change", "left": 0.0944, "op": ">", "right": 3.0, "pass": false, "param": "changeMin" },
+              { "id": "broken", "left": null, "op": ">=", "right": 1.0, "pass": false },
+              { "id": "brokenCap", "left": null, "op": "<=", "right": 2.0, "pass": false, "param": "brokenMax" },
+              { "id": "streak", "left": null, "op": ">=", "right": 2.0, "pass": false, "param": "streakMin" }
+            ]
+          },
+          {
+            "id": "oversold-bounce",
+            "hit": false,
+            "conditions": [
+              { "id": "rsi", "left": 76.0056, "op": "<", "right": 30.0, "pass": false, "param": "rsiMax" },
+              { "id": "bullish", "left": 21.2, "op": ">", "right": 21.33, "pass": false },
+              { "id": "volume", "left": 0.8426, "op": ">=", "right": 1.2, "pass": false, "param": "volumeRatioMin" }
+            ]
+          },
+          {
+            "id": "limit-gene",
+            "hit": true,
+            "conditions": [
+              { "id": "count", "left": 3.0, "op": ">=", "right": 3.0, "pass": true, "param": "countMin" },
+              { "id": "change", "left": 0.0944, "op": "<", "right": 7.0, "pass": true, "param": "changeMax" },
+              { "id": "volume", "left": 0.8426, "op": "<=", "right": 1.2, "pass": true, "param": "volumeRatioMax" }
+            ]
+          },
+          {
+            "id": "box-ready",
+            "hit": false,
+            "conditions": [
+              { "id": "range", "left": 10.0943, "op": "<=", "right": 8.0, "pass": false, "param": "rangeMax" },
+              { "id": "near", "left": 21.2, "op": ">=", "right": 21.1974, "pass": true, "param": "nearPct" },
+              { "id": "inside", "left": 21.2, "op": "<=", "right": 21.63, "pass": true }
+            ]
+          },
+          {
+            "id": "range-bottom",
+            "hit": false,
+            "conditions": [
+              { "id": "range", "left": 28.3019, "op": "<=", "right": 15.0, "pass": false, "param": "rangeMax" },
+              { "id": "near", "left": 21.2, "op": "<=", "right": 15.9426, "pass": false, "param": "nearPct" },
+              { "id": "hold", "left": 21.2, "op": ">=", "right": 15.63, "pass": true }
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2026-01-16",
+        "results": [
+          {
+            "id": "ma20-slope",
+            "hit": false,
+            "conditions": [
+              { "id": "slope", "left": 7.7468, "op": ">=", "right": 1.0, "pass": true, "param": "slopeMin" },
+              { "id": "slopeCap", "left": 7.7468, "op": "<=", "right": 6.0, "pass": false, "param": "slopeMax" },
+              { "id": "above", "left": 22.93, "op": ">=", "right": 20.07, "pass": true },
+              { "id": "band", "left": 14.2501, "op": "<=", "right": 5.0, "pass": false, "param": "bandMax" }
+            ]
+          },
+          {
+            "id": "macd-golden",
+            "hit": false,
+            "conditions": [
+              { "id": "cross", "left": 1.4982, "op": ">", "right": 1.3004, "pass": true },
+              { "id": "crossPrev", "left": 1.4415, "op": "<=", "right": 1.2509, "pass": false },
+              { "id": "volume", "left": 0.5414, "op": ">=", "right": 1.5, "pass": false, "param": "volumeRatioMin" }
+            ]
+          },
+          {
+            "id": "kdj-golden",
+            "hit": false,
+            "conditions": [
+              { "id": "cross", "left": 84.3479, "op": ">", "right": 86.9308, "pass": false },
+              { "id": "crossPrev", "left": 88.8296, "op": "<=", "right": 88.2222, "pass": false },
+              { "id": "low", "left": 86.9308, "op": "<=", "right": 30.0, "pass": false, "param": "dMax" }
+            ]
+          },
+          {
+            "id": "boll-squeeze",
+            "hit": false,
+            "conditions": [
+              { "id": "width", "left": 34.6677, "op": "<=", "right": 10.0, "pass": false, "param": "widthMax" },
+              { "id": "shrink", "left": 0.8572, "op": "<=", "right": 0.8, "pass": false, "param": "shrinkMax" },
+              { "id": "mid", "left": 22.93, "op": ">=", "right": 20.07, "pass": true }
+            ]
+          },
+          {
+            "id": "rsi-rebound",
+            "hit": false,
+            "conditions": [
+              { "id": "rsi", "left": 78.8499, "op": "<", "right": 30.0, "pass": false, "param": "rsiMax" },
+              { "id": "change", "left": -1.6724, "op": ">", "right": 1.0, "pass": false, "param": "changeMin" },
+              { "id": "ma5", "left": 22.93, "op": ">", "right": 21.968, "pass": true }
+            ]
+          },
+          {
+            "id": "obv-high",
+            "hit": false,
+            "conditions": [
+              { "id": "obv", "left": 142403586.0, "op": ">=", "right": 147842117.0, "pass": false },
+              { "id": "up", "left": -1.6724, "op": ">", "right": 0.0, "pass": false }
+            ]
+          },
+          {
+            "id": "breakout-60d",
+            "hit": false,
+            "conditions": [
+              { "id": "high", "left": 22.93, "op": ">", "right": 23.32, "pass": false },
+              { "id": "change", "left": -1.6724, "op": ">=", "right": 2.0, "pass": false, "param": "changeMin" },
+              { "id": "volume", "left": 0.5414, "op": ">=", "right": 1.3, "pass": false, "param": "volumeRatioMin" }
+            ]
+          },
+          {
+            "id": "turtle-20",
+            "hit": false,
+            "conditions": [{ "id": "high", "left": 22.93, "op": ">", "right": 23.32, "pass": false }]
+          },
+          {
+            "id": "volume-surge",
+            "hit": false,
+            "conditions": [
+              { "id": "cross", "left": 22.93, "op": ">", "right": 20.07, "pass": true },
+              { "id": "crossPrev", "left": 23.32, "op": "<=", "right": 19.8035, "pass": false },
+              { "id": "volume", "left": 0.5414, "op": ">=", "right": 2.0, "pass": false, "param": "volumeRatioMin" },
+              { "id": "bullish", "left": 22.93, "op": ">", "right": 23.47, "pass": false }
+            ]
+          },
+          {
+            "id": "limit-pullback",
+            "hit": false,
+            "conditions": [
+              { "id": "recent", "left": 1.0, "op": "<=", "right": 10.0, "pass": true, "param": "lookback" },
+              { "id": "gap", "left": 1.0, "op": ">=", "right": 3.0, "pass": false, "param": "gapMin" },
+              { "id": "hold", "left": 22.93, "op": ">=", "right": 21.13, "pass": true },
+              { "id": "bullish", "left": 22.93, "op": ">", "right": 23.47, "pass": false }
+            ]
+          },
+          {
+            "id": "shrink-pullback",
+            "hit": false,
+            "conditions": [
+              { "id": "nearLow", "left": 22.93, "op": ">", "right": 19.6686, "pass": true, "param": "nearPct" },
+              { "id": "nearHigh", "left": 22.93, "op": "<", "right": 20.4714, "pass": false, "param": "nearPct" },
+              { "id": "volume", "left": 0.5414, "op": "<", "right": 0.8, "pass": true, "param": "volumeRatioMax" },
+              { "id": "ma60", "left": 22.93, "op": ">", "right": 17.4577, "pass": true },
+              { "id": "momentum", "left": 30.2841, "op": ">", "right": 0.0, "pass": true }
+            ]
+          },
+          {
+            "id": "first-negative",
+            "hit": false,
+            "conditions": [
+              { "id": "limit", "left": 21.2, "op": ">=", "right": 23.3, "pass": false },
+              { "id": "negative", "left": 23.32, "op": "<", "right": 21.13, "pass": false },
+              { "id": "engulf", "left": 22.93, "op": ">", "right": 21.13, "pass": true },
+              { "id": "bullish", "left": 22.93, "op": ">", "right": 23.47, "pass": false }
+            ]
+          },
+          {
+            "id": "low-first-board",
+            "hit": false,
+            "conditions": [
+              { "id": "limit", "left": 22.93, "op": ">=", "right": 25.65, "pass": false },
+              { "id": "first", "left": 23.32, "op": "<", "right": 23.32, "pass": false },
+              { "id": "low", "left": 62.1697, "op": "<=", "right": 20.0, "pass": false, "param": "lowMax" }
+            ]
+          },
+          {
+            "id": "broken-recovery",
+            "hit": false,
+            "conditions": [
+              { "id": "limit", "left": 22.93, "op": ">=", "right": 25.65, "pass": false },
+              { "id": "volume", "left": 0.5414, "op": ">=", "right": 1.5, "pass": false, "param": "volumeRatioMin" },
+              { "id": "change", "left": -1.6724, "op": ">", "right": 3.0, "pass": false, "param": "changeMin" },
+              { "id": "broken", "left": 0.0, "op": ">=", "right": 1.0, "pass": false },
+              { "id": "brokenCap", "left": 0.0, "op": "<=", "right": 2.0, "pass": true, "param": "brokenMax" },
+              { "id": "streak", "left": 1.0, "op": ">=", "right": 2.0, "pass": false, "param": "streakMin" }
+            ]
+          },
+          {
+            "id": "oversold-bounce",
+            "hit": false,
+            "conditions": [
+              { "id": "rsi", "left": 78.8499, "op": "<", "right": 30.0, "pass": false, "param": "rsiMax" },
+              { "id": "bullish", "left": 22.93, "op": ">", "right": 23.47, "pass": false },
+              { "id": "volume", "left": 0.5414, "op": ">=", "right": 1.2, "pass": false, "param": "volumeRatioMin" }
+            ]
+          },
+          {
+            "id": "limit-gene",
+            "hit": true,
+            "conditions": [
+              { "id": "count", "left": 4.0, "op": ">=", "right": 3.0, "pass": true, "param": "countMin" },
+              { "id": "change", "left": -1.6724, "op": "<", "right": 7.0, "pass": true, "param": "changeMax" },
+              { "id": "volume", "left": 0.5414, "op": "<=", "right": 1.2, "pass": true, "param": "volumeRatioMax" }
+            ]
+          },
+          {
+            "id": "box-ready",
+            "hit": false,
+            "conditions": [
+              { "id": "range", "left": 15.7436, "op": "<=", "right": 8.0, "pass": false, "param": "rangeMax" },
+              { "id": "near", "left": 22.93, "op": ">=", "right": 22.8536, "pass": true, "param": "nearPct" },
+              { "id": "inside", "left": 22.93, "op": "<=", "right": 23.32, "pass": true }
+            ]
+          },
+          {
+            "id": "range-bottom",
+            "hit": false,
+            "conditions": [
+              { "id": "range", "left": 32.8827, "op": "<=", "right": 15.0, "pass": false, "param": "rangeMax" },
+              { "id": "near", "left": 22.93, "op": "<=", "right": 16.0956, "pass": false, "param": "nearPct" },
+              { "id": "hold", "left": 22.93, "op": ">=", "right": 15.78, "pass": true }
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2026-01-20",
+        "results": [
+          {
+            "id": "ma20-slope",
+            "hit": null,
+            "conditions": [
+              { "id": "slope", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "slopeCap", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "above", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "band", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "macd-golden",
+            "hit": null,
+            "conditions": [
+              { "id": "cross", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "crossPrev", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "kdj-golden",
+            "hit": null,
+            "conditions": [
+              { "id": "cross", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "crossPrev", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "low", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "boll-squeeze",
+            "hit": null,
+            "conditions": [
+              { "id": "width", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "shrink", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "mid", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "rsi-rebound",
+            "hit": null,
+            "conditions": [
+              { "id": "rsi", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "change", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "ma5", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "obv-high",
+            "hit": null,
+            "conditions": [
+              { "id": "obv", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "up", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "breakout-60d",
+            "hit": null,
+            "conditions": [
+              { "id": "high", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "change", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "turtle-20",
+            "hit": null,
+            "conditions": [{ "id": "high", "left": null, "op": ">=", "right": null, "pass": null }]
+          },
+          {
+            "id": "volume-surge",
+            "hit": null,
+            "conditions": [
+              { "id": "cross", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "crossPrev", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "bullish", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "limit-pullback",
+            "hit": null,
+            "conditions": [
+              { "id": "recent", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "gap", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "hold", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "bullish", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "shrink-pullback",
+            "hit": null,
+            "conditions": [
+              { "id": "nearLow", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "nearHigh", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "ma60", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "momentum", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "first-negative",
+            "hit": null,
+            "conditions": [
+              { "id": "limit", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "negative", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "engulf", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "bullish", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "low-first-board",
+            "hit": null,
+            "conditions": [
+              { "id": "limit", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "first", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "low", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "broken-recovery",
+            "hit": null,
+            "conditions": [
+              { "id": "limit", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "change", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "broken", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "brokenCap", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "streak", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "oversold-bounce",
+            "hit": null,
+            "conditions": [
+              { "id": "rsi", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "bullish", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "limit-gene",
+            "hit": null,
+            "conditions": [
+              { "id": "count", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "change", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "box-ready",
+            "hit": null,
+            "conditions": [
+              { "id": "range", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "near", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "inside", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "range-bottom",
+            "hit": null,
+            "conditions": [
+              { "id": "range", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "near", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "hold", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2026-02-13",
+        "results": [
+          {
+            "id": "ma20-slope",
+            "hit": null,
+            "conditions": [
+              { "id": "slope", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "slopeCap", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "above", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "band", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "macd-golden",
+            "hit": null,
+            "conditions": [
+              { "id": "cross", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "crossPrev", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "kdj-golden",
+            "hit": null,
+            "conditions": [
+              { "id": "cross", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "crossPrev", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "low", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "boll-squeeze",
+            "hit": null,
+            "conditions": [
+              { "id": "width", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "shrink", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "mid", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "rsi-rebound",
+            "hit": null,
+            "conditions": [
+              { "id": "rsi", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "change", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "ma5", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "obv-high",
+            "hit": null,
+            "conditions": [
+              { "id": "obv", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "up", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "breakout-60d",
+            "hit": null,
+            "conditions": [
+              { "id": "high", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "change", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "turtle-20",
+            "hit": null,
+            "conditions": [{ "id": "high", "left": null, "op": ">=", "right": null, "pass": null }]
+          },
+          {
+            "id": "volume-surge",
+            "hit": null,
+            "conditions": [
+              { "id": "cross", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "crossPrev", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "bullish", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "limit-pullback",
+            "hit": true,
+            "conditions": [
+              { "id": "recent", "left": 10.0, "op": "<=", "right": 10.0, "pass": true, "param": "lookback" },
+              { "id": "gap", "left": 10.0, "op": ">=", "right": 3.0, "pass": true, "param": "gapMin" },
+              { "id": "hold", "left": 27.67, "op": ">=", "right": 25.5, "pass": true },
+              { "id": "bullish", "left": 30.6, "op": ">", "right": 29.95, "pass": true }
+            ]
+          },
+          {
+            "id": "shrink-pullback",
+            "hit": null,
+            "conditions": [
+              { "id": "nearLow", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "nearHigh", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "ma60", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "momentum", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "first-negative",
+            "hit": false,
+            "conditions": [
+              { "id": "limit", "left": 29.26, "op": ">=", "right": 32.57, "pass": false },
+              { "id": "negative", "left": 29.79, "op": "<", "right": 29.0, "pass": false },
+              { "id": "engulf", "left": 30.6, "op": ">", "right": 29.0, "pass": true },
+              { "id": "bullish", "left": 30.6, "op": ">", "right": 29.95, "pass": true }
+            ]
+          },
+          {
+            "id": "low-first-board",
+            "hit": null,
+            "conditions": [
+              { "id": "limit", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "first", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "low", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "broken-recovery",
+            "hit": null,
+            "conditions": [
+              { "id": "limit", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "change", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "broken", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "brokenCap", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "streak", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "oversold-bounce",
+            "hit": null,
+            "conditions": [
+              { "id": "rsi", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "bullish", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "limit-gene",
+            "hit": null,
+            "conditions": [
+              { "id": "count", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "change", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "volume", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "box-ready",
+            "hit": null,
+            "conditions": [
+              { "id": "range", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "near", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "inside", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          },
+          {
+            "id": "range-bottom",
+            "hit": null,
+            "conditions": [
+              { "id": "range", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "near", "left": null, "op": ">=", "right": null, "pass": null },
+              { "id": "hold", "left": null, "op": ">=", "right": null, "pass": null }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "name": "只有 10 根日线",
     "bars": [
       ["2025-09-01", 10.04, 10.12, 9.82, 9.84, 10.0, 3009667.0, 11.0, 9.0],

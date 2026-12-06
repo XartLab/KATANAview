@@ -151,13 +151,8 @@ def valid(bar):
             and math.isfinite(bar['volume']) and bar['volume'] >= 0 and bar['limitUp'] is not None)
 
 
-def series_of(bars):
-    start = 0
-    for at in range(len(bars) - 1, -1, -1):
-        if not valid(bars[at]):
-            start = at + 1
-            break
-    used = bars[start:]
+def series_of(used):
+    # used 是一段全都能算的日线（第一根的系数是 1）。
     s = {k: [] for k in ('open', 'high', 'low', 'close', 'volume', 'raw', 'up', 'factor', 'change')}
     for at, bar in enumerate(used):
         factor = 1 if at == 0 else s['factor'][at - 1] * (used[at - 1]['close'] / bar['prevClose'])
@@ -171,7 +166,7 @@ def series_of(bars):
         s['up'].append(bar['limitUp'])
         s['change'].append((bar['close'] / bar['prevClose'] - 1) * 100)
     s['n'] = len(used)
-    return s, [bar['date'] for bar in used]
+    return s
 
 
 def indicators(s):
@@ -459,18 +454,25 @@ def evaluate(fid, defaults, warmup, fn, s, x, i, settings):
 
 
 def scan(bars, end=None, settings=None, dates=None):
+    # 每个要看的日子用它所在的段：它以前（含它）最后一根不能算的日线之后、到它为止（#2738：批量与单独回放逐位相同）。
     kept = bars if end is None else [b for b in bars if b['date'] <= end]
-    s, ds = series_of(kept)
-    if s['n'] == 0:
+    if not kept:
         return []
-    x = indicators(s)
-    wanted = dates if dates is not None else [ds[-1]]
-    index = {d: at for at, d in enumerate(ds)}
+    starts, start = [], 0
+    for at, bar in enumerate(kept):
+        if not valid(bar):
+            start = at + 1
+        starts.append(start)
+    index = {b['date']: at for at, b in enumerate(kept)}
+    wanted = dates if dates is not None else [kept[-1]['date']]
     out = []
     for d in wanted:
-        if d not in index:
+        at = index.get(d)
+        if at is None or not valid(kept[at]):
             continue
-        i = index[d]
+        s = series_of(kept[starts[at]:at + 1])
+        x = indicators(s)
+        i = at - starts[at]
         out.append({'date': d, 'results': [evaluate(fid, dft, w, fn, s, x, i, settings) for fid, dft, w, fn in FORMULAS]})
     return out
 
@@ -528,6 +530,10 @@ def main():
     add('改过的阈值', bars, {'settings': {'macd-golden': {'volumeRatioMin': 0.5}, 'box-ready': {'rangeMax': 20, 'nearPct': 5},
                                          'limit-gene': {'countMin': 2}, 'range-bottom': {'rangeMax': 99}, 'turtle-20': {'x': 1}},
                           'dates': last(bars, 5)})
+    # 中间夹一根坏数据（第 100 天开盘是 0）：它之前的日子照常算，它本身没有结果，它之后从第 101 天重新起算（#2738）。
+    bars = make_bars(4646, 120, limit_rate=0.06)
+    bars[100] = dict(bars[100], open=0.0)
+    add('中间一根坏数据', bars, {'dates': [bars[at]['date'] for at in (97, 99, 100, 101, 119)]})
     # 日线不够：只有 10 根，大多数公式判不了。
     bars = make_bars(1212, 10)
     add('只有 10 根日线', bars, {})

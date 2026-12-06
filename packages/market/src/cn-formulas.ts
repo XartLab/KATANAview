@@ -662,15 +662,8 @@ const validBar = (bar: CnFormulaBar) =>
   bar.limitUp !== null &&
   Number.isFinite(bar.limitUp)
 
-/** 排好的日 K → 列式（后复权）。从最后一根不能算的（不设涨跌幅、数不对）之后起。 */
-function seriesOf(bars: readonly CnFormulaBar[]): { series: Series; dates: string[] } {
-  let start = 0
-  for (let at = bars.length - 1; at >= 0; at--)
-    if (!validBar(bars[at])) {
-      start = at + 1
-      break
-    }
-  const used = bars.slice(start)
+/** 一段全都能算的日 K → 列式（后复权，第一根的系数是 1）。 */
+function seriesOf(used: readonly CnFormulaBar[]): Series {
   const n = used.length
   const column = () => new Float64Array(n)
   const s: Series = {
@@ -698,14 +691,16 @@ function seriesOf(bars: readonly CnFormulaBar[]): { series: Series; dates: strin
     s.limitUp[at] = bar.limitUp!
     s.change[at] = (bar.close / bar.prevClose - 1) * 100
   }
-  return { series: s, dates: used.map((bar) => bar.date) }
+  return s
 }
 
 export type CnFormulaDay = { date: string; results: CnFormulaResult[] }
 
 /**
  * 一只票的公式结果。bars 按日从早到晚；end（回放日）给了只用 ≤ end 的日线（PIT，调用方截过也再截一次）。
- * dates 是要哪几天的结果（不给是最后一根那天）；这只票那天没有日线的跳过。formulas 不给是全部 18 条。
+ * dates 是要哪几天的结果（不给是最后一根那天）；这只票那天没有日线、或那天本身不能算（不设涨跌幅、数不对）的跳过。formulas 不给是全部 18 条。
+ * 每个要看的日子各用「它所在的那一段」：从它以前（含它）最后一根不能算的日线之后起、到它为止。所以一批日子一起算，跟每天单独回放（end 设成那天）逐位相同，
+ * 后面才出现的坏数据不会改掉前面日子的结果（#2738 评审：原来按整批里最后一根坏数据截断，把它之前的日子都删了）。同一段里的几天共用一次指标递推。
  */
 export function cnFormulaScan(
   bars: readonly CnFormulaBar[],
@@ -713,23 +708,39 @@ export function cnFormulaScan(
 ): CnFormulaDay[] {
   const end = options.end
   const kept = end === undefined ? bars : bars.filter((bar) => bar.date <= end)
-  const { series, dates } = seriesOf(kept)
-  if (series.n === 0) return []
-  const x = indicators(series)
+  if (kept.length === 0) return []
   const formulas = options.formulas
     ? CN_FORMULAS.filter((formula) => options.formulas!.includes(formula.id))
     : CN_FORMULAS
   const params = new Map(formulas.map((formula) => [formula.id, cnFormulaParams(formula, options.settings)]))
-  const wanted = options.dates ?? [dates[series.n - 1]]
-  const index = new Map(dates.map((date, at) => [date, at]))
-  return wanted.flatMap((date): CnFormulaDay[] => {
-    const i = index.get(date)
-    if (i === undefined) return []
-    return [
-      {
-        date,
-        results: formulas.map((formula) => evaluateAt(formula, { s: series, x, i, p: params.get(formula.id)! })),
-      },
-    ]
+  // 每根日线所在段的起点：往前最后一根不能算的之后。
+  const starts = new Int32Array(kept.length)
+  let start = 0
+  for (const [at, bar] of kept.entries()) {
+    if (!validBar(bar)) start = at + 1
+    starts[at] = start
+  }
+  const index = new Map(kept.map((bar, at) => [bar.date, at]))
+  const wanted = options.dates ?? [kept[kept.length - 1].date]
+  const picks = wanted.flatMap((date) => {
+    const at = index.get(date)
+    return at === undefined || !validBar(kept[at]) ? [] : [{ date, at }]
+  })
+  // 段起点 → 这一段要算到哪根（段里要看的最晚那天）；一段一次递推。
+  const stops = new Map<number, number>()
+  for (const { at } of picks) stops.set(starts[at], Math.max(stops.get(starts[at]) ?? -1, at))
+  const segments = new Map(
+    [...stops].map(([from, stop]) => {
+      const series = seriesOf(kept.slice(from, stop + 1))
+      return [from, { series, x: indicators(series) }] as const
+    }),
+  )
+  return picks.map(({ date, at }) => {
+    const { series, x } = segments.get(starts[at])!
+    const i = at - starts[at]
+    return {
+      date,
+      results: formulas.map((formula) => evaluateAt(formula, { s: series, x, i, p: params.get(formula.id)! })),
+    }
   })
 }
