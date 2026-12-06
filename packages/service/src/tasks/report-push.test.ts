@@ -14,6 +14,7 @@ import { createPageCallsService } from '../page-calls/queue.ts'
 import { createService, type Service } from '../server.ts'
 import { goodHeaders, send } from '../test-support.ts'
 import { DISCLAIMER } from './report-message.ts'
+import { explainFailure } from './report-push.ts'
 import { createTasksService, TASKS_VERSION } from './route.ts'
 import type { Run } from './runs.ts'
 
@@ -128,7 +129,11 @@ describe('完成后推送', () => {
     expect(env.inbox.of('main').read().entries[0]).toMatchObject({ origin: { kind: 'headless', runId: run.id } })
     const byName = Object.fromEntries(run.pushes.map((item) => [item.name, item]))
     expect(byName['飞书群']).toMatchObject({ via: 'auto', status: 'sent', at: expect.any(Number) })
-    expect(byName['坏掉的']).toMatchObject({ via: 'auto', status: 'failed', reason: 'HTTP 503' })
+    expect(byName['坏掉的']).toMatchObject({
+      via: 'auto',
+      status: 'failed',
+      reason: '对方服务出错（HTTP 503），重试 2 次仍失败，多半是对方的问题，稍后再推',
+    })
     // 飞书收到的是卡片：标题带任务名与 A 股交易日，注脚有来源与合规行
     expect(env.received).toHaveLength(1)
     const card = env.received[0]!.body
@@ -216,5 +221,19 @@ describe('完成后推送', () => {
     )
     const env = await boot({ dataDir })
     expect((await env.call('GET', '/tasks')).body.tasks).toEqual([])
+  })
+})
+
+describe('失败原因写成能判断下一步的话', () => {
+  it('5xx 写重试了几次，4xx 说查地址，超时与连不上分开说，飞书 code 指到机器人设置', () => {
+    expect(explainFailure('HTTP 502', 3)).toBe('对方服务出错（HTTP 502），重试 2 次仍失败，多半是对方的问题，稍后再推')
+    expect(explainFailure('HTTP 404', 1)).toBe('地址不对或没有权限（HTTP 404），检查这个渠道的 Webhook 地址')
+    expect(explainFailure('HTTP 400', 1)).toBe('对方拒收（HTTP 400），检查这个渠道的 Webhook 地址与设置')
+    expect(explainFailure('请求失败（TimeoutError）', 3)).toBe('5 秒内没有回应，重试 2 次仍失败，检查网络或对方服务')
+    expect(explainFailure('请求失败（TypeError）', 3)).toBe('连不上对方（TypeError），重试 2 次仍失败，检查网络与地址')
+    expect(explainFailure('飞书返回 code 19024', 1)).toBe(
+      '飞书拒收（code 19024），检查机器人的关键词、IP 白名单或签名设置',
+    )
+    expect(explainFailure('HTTP 429（被限流）', 3)).toBe('对方限流（HTTP 429），重试 2 次仍失败，过一会再推')
   })
 })

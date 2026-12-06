@@ -72,6 +72,29 @@ export type ReportPusher = {
 const withoutName = (reason: string, name: string) =>
   reason.startsWith(`${name}：`) ? reason.slice(name.length + 1) : reason
 
+/**
+ * 发送失败的原因写成人能判断下一步的话（主会话评审 #2776）：webhook.ts 给的是技术原因（HTTP 状态、飞书 code、网络错误名）与试了几次。
+ * 4xx 不重试（地址或权限不对，再试也一样），5xx、超时、网络错误重试过（webhook.ts：超时 5 秒、重试 2 次）。
+ */
+export function explainFailure(raw: string, attempts = 1): string {
+  const retried = attempts > 1 ? `，重试 ${attempts - 1} 次仍失败` : ''
+  const http = /^HTTP (\d{3})/.exec(raw)
+  if (http) {
+    const code = Number(http[1])
+    if (code === 429) return `对方限流（HTTP 429）${retried}，过一会再推`
+    if (code >= 500) return `对方服务出错（HTTP ${code}）${retried}，多半是对方的问题，稍后再推`
+    if (code === 404 || code === 401 || code === 403)
+      return `地址不对或没有权限（HTTP ${code}），检查这个渠道的 Webhook 地址`
+    return `对方拒收（HTTP ${code}），检查这个渠道的 Webhook 地址与设置`
+  }
+  if (raw.includes('TimeoutError')) return `5 秒内没有回应${retried}，检查网络或对方服务`
+  if (raw.startsWith('请求失败'))
+    return `连不上对方（${raw.slice(4).replace(/[（）]/g, '')}）${retried}，检查网络与地址`
+  const feishu = /^飞书返回 code (\S+)/.exec(raw)
+  if (feishu) return `飞书拒收（code ${feishu[1]}）${retried}，检查机器人的关键词、IP 白名单或签名设置`
+  return raw
+}
+
 export function createReportPusher(channels: () => ReportChannels | null): ReportPusher {
   return {
     available: () => channels() !== null,
@@ -121,7 +144,14 @@ export function createReportPusher(channels: () => ReportChannels | null): Repor
           name: outcome.name,
           status: outcome.status,
           // 发送失败的原因带着渠道名前缀（webhook.ts 的写法，告警日志里要它）；这里渠道名另有一栏，去掉免得一行里写两遍。
-          ...(outcome.reason ? { reason: withoutName(outcome.reason, outcome.name) } : {}),
+          ...(outcome.reason
+            ? {
+                reason:
+                  outcome.status === 'failed'
+                    ? explainFailure(withoutName(outcome.reason, outcome.name), outcome.attempts)
+                    : outcome.reason,
+              }
+            : {}),
           ...(cut && outcome.status === 'sent' ? { truncated: cut } : {}),
         }
       })

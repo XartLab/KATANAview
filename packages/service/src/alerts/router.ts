@@ -93,6 +93,8 @@ export type DirectOutcome = {
   name: string
   status: 'sent' | 'failed' | 'silenced' | 'missing' | 'disabled'
   reason?: string
+  /** 失败时一共试了几次（webhook.ts 的 SendResult.attempts）。 */
+  attempts?: number
   at: number
 }
 
@@ -246,7 +248,7 @@ export function createRouter(options: RouterOptions): Router {
         if (!result.ok) options.failed(destination.name, result.reason)
         return result.ok
           ? { ...base, status: 'sent', at: options.now() }
-          : { ...base, status: 'failed', reason: result.reason, at: options.now() }
+          : { ...base, status: 'failed', reason: result.reason, attempts: result.attempts, at: options.now() }
       })
       const run = Promise.all(work)
       const done = run.then(() => {})

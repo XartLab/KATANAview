@@ -29,6 +29,11 @@ export function PushPreviewList({ items }: { items: readonly PushPreview[] }) {
               <strong>{item.name}</strong>
               <span className="kc-task-channel-meta">{presetName(item.preset)}</span>
             </span>
+            {item.preset === 'discord' && (
+              <span className="kc-task-hint" role="note">
+                {t`下面是发出去的原文。Discord 认 Markdown：## 开头的行显示成标题，**…** 显示成粗体。`}
+              </span>
+            )}
             {item.truncated && (
               <span className="kc-task-reason" role="note">
                 {truncationText(item.truncated)}

@@ -145,6 +145,10 @@ msgstr "Blocked before ordering: an over-limit order never gets through the gate
 msgid "下穿"
 msgstr "Crosses below"
 
+#: src/panels/run-center/PushPreviewList.tsx
+msgid "下面是发出去的原文。Discord 认 Markdown：## 开头的行显示成标题，**…** 显示成粗体。"
+msgstr "This is the exact text sent. Discord reads Markdown: lines starting with ## show as headings and **…** shows as bold."
+
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "Not one of the allowed options"
@@ -1101,6 +1105,10 @@ msgstr "Limits tightened"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起"
 msgstr "Less"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "收起这次运行的详情"
+msgstr "Collapse this run's details"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "改"

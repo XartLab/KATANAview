@@ -109,7 +109,8 @@ export function RunPushes({
                   {preset && <span className="kc-task-channel-meta">{presetName(preset)}</span>}
                 </span>
                 <span className="kc-task-meta">
-                  {pushStatusName(item.status)} · {pushViaName(item.via)} · {formatDateTime(item.at)}
+                  <span className="kc-task-status">{pushStatusName(item.status)}</span> · {pushViaName(item.via)} ·{' '}
+                  {formatDateTime(item.at)}
                 </span>
                 {item.reason && (
                   <span className="kc-task-reason" role="note">

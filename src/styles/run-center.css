@@ -494,7 +494,7 @@
   gap: 2px 8px;
 }
 .kc-task-tested [data-status='failed'] > span:first-of-type,
-.kc-task-pushes [data-status='failed'] .kc-task-reason {
+.kc-task-pushes [data-status='failed'] .kc-task-status {
   color: var(--k-status-danger-foreground);
 }
 .kc-task-previews {

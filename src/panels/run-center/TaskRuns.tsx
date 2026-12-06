@@ -152,7 +152,7 @@ export function TaskRuns() {
       {live && (
         <header className="kc-task-detail-head">
           <strong>{t`这次运行：${live.taskName} · ${formatDateTime(live.startedAt)}`}</strong>
-          <Button size="sm" onClick={() => setOpen(null)}>
+          <Button size="sm" variant="link" onClick={() => setOpen(null)} aria-label={t`收起这次运行的详情`}>
             {t`收起`}
           </Button>
         </header>

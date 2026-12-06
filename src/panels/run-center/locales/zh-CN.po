@@ -145,6 +145,10 @@ msgstr "下单前拦：超额的单进不了网关"
 msgid "下穿"
 msgstr "下穿"
 
+#: src/panels/run-center/PushPreviewList.tsx
+msgid "下面是发出去的原文。Discord 认 Markdown：## 开头的行显示成标题，**…** 显示成粗体。"
+msgstr "下面是发出去的原文。Discord 认 Markdown：## 开头的行显示成标题，**…** 显示成粗体。"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "不在可选项里"
@@ -1101,6 +1105,10 @@ msgstr "收紧限额"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起"
 msgstr "收起"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "收起这次运行的详情"
+msgstr "收起这次运行的详情"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "改"
