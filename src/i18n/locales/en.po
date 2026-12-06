@@ -3086,7 +3086,7 @@ msgstr "KATANA built-in tool · intraday dives from the market changes (short-te
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction-score.reference"
-msgstr ""
+msgstr "KATANA built-in analysis tool · Scores the opening auction with editable rules into four tiers, with chasing-risk and volume-gap badges (rule-based, not calibrated against history; after Fupanba's auction signals and TSP's chasing-risk mark, scoring rules are our own)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -14943,7 +14943,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction-score.title"
-msgstr ""
+msgstr "Auction score"
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 msgid "竞价评分规则"
