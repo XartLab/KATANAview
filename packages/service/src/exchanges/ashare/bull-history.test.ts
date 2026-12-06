@@ -44,23 +44,26 @@ const files: DayFile[] = dates.map((date, at) => ({
   rows: [row('600001.XSHG', CLOSES[at], CLOSES[Math.max(0, at - 1)]), row('600002.XSHG', 10, 10)],
 }))
 
+/** 往临时数据目录的涨停原因存档里写 600001 在 dates[1]、dates[2] 的原因。 */
+async function writeReasons(dir: string) {
+  const archive = createArchive({ dataDir: dir, now: () => NOW })
+  const reasons = (date: string, text: string) =>
+    archive.write(date, 'cn.limitUpReasons', {
+      dataset: 'cn.limitUpReasons',
+      asOf: NOW,
+      availableAt: NOW,
+      source: { provider: 'ths', fallback: false },
+      rows: [{ symbol: '600001.XSHG', name: 'A', reasons: text }],
+    })
+  await reasons(dates[1], 'AI+算力')
+  await reasons(dates[2], '算力')
+}
+
 async function connect(withReasons: boolean): Promise<ServedSource> {
   folder = await mkdtemp(join(tmpdir(), 'bull-'))
   const store = createDayBarsStore({ dataDir: folder })
   for (const file of files) await store.write(file)
-  if (withReasons) {
-    const archive = createArchive({ dataDir: folder, now: () => NOW })
-    const reasons = (date: string, text: string) =>
-      archive.write(date, 'cn.limitUpReasons', {
-        dataset: 'cn.limitUpReasons',
-        asOf: NOW,
-        availableAt: NOW,
-        source: { provider: 'ths', fallback: false },
-        rows: [{ symbol: '600001.XSHG', name: 'A', reasons: text }],
-      })
-    await reasons(dates[1], 'AI+算力')
-    await reasons(dates[2], '算力')
-  }
+  if (withReasons) await writeReasons(folder)
   fake = await startFakeAshare({ now: () => NOW })
   return ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder }).open(clock)
 }
@@ -95,6 +98,13 @@ describe('历史牛股 cn.bullHistory', () => {
     const table = await source.query!('cn.bullHistory', { days: '10' }, signal)
     expect(table.rows.map((r) => r.theme)).toEqual([null, null])
     expect((fake?.requests ?? []).some((path) => path.includes('limit'))).toBe(false)
+  })
+
+  it('涨停原因后补进存档：段照用缓存，题材下一次查就有（#2735 评审）', async () => {
+    const source = await connect(false)
+    expect((await source.query!('cn.bullHistory', { days: '10' }, signal)).rows[0]?.theme).toBeNull()
+    await writeReasons(folder!)
+    expect((await source.query!('cn.bullHistory', { days: '10' }, signal)).rows[0]?.theme).toBe('算力')
   })
 
   it('PIT：回放到往日只用那天及以前，那天还在创新高的段标进行中；没存档的日子写原因', async () => {
