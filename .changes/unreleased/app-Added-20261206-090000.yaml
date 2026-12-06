@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Historical top gainers for A-shares.** A new built-in tool lists the biggest 10-, 20- and 60-trading-day runs found in the local daily archive (forward-adjusted, up to three non-overlapping runs per stock, top 200 overall), with the start and peak dates, gain, limit-ups in the run, longest streak and the theme that drove it. Filter by the peak's year, month or theme; click a row and the linked chart jumps to that run and shades it from start to peak. Replaying an earlier day only uses data up to that day, and runs still making new highs are marked as ongoing."
+time: 2026-12-06T09:00:00Z
