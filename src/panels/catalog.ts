@@ -854,6 +854,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-formula-screen.title', message: '选股公式' }),
+        'cn-formula-screen',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-formula-screen.reference',
+            message:
+              'KATANA 内置分析工具 · 18 条选股公式的卡片、策略池与合并结果，看每只票为什么命中（照复盘吧公式库与 tick-stock-panel 策略卡片，数据由本机存的全市场日线算）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-new-high.title', message: '百日新高' }),
         'cn-new-high',
         () =>

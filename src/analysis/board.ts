@@ -886,9 +886,10 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     'cn-screen',
     'screen',
     () => t`选股分析`,
-    () => t`RPS 强度、百日新高，与今天的涨幅榜与成交额榜`,
+    () => t`选股公式、RPS 强度、百日新高，与今天的涨幅榜与成交额榜`,
     () => [
-      tile('rps', [0, 0, 20, 24], ['cn-rps'], 'lead'),
+      // 选股公式（#2733）跟 RPS 强度同一格的两个页签：都是「今天哪些票入选」的整格件，要一屏的高。
+      tile('rps', [0, 0, 20, 24], ['cn-rps', 'cn-formula-screen'], 'lead'),
       tile('bull', [20, 0, 20, 12], ['cn-bull-history', 'cn-new-high']),
       tile('movers', [20, 12, 20, 12], ['cn-quotes', 'cn-gainers', 'cn-amount']),
     ],

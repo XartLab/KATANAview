@@ -1,0 +1,421 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「选股公式」一格（FormulaScreenView.tsx，#2733）。颜色只用 token；涨跌色走 --pnl-up / --pnl-down（跟设置里的红涨绿跌 / 绿涨红跌）。
+   命中数与它的增减不是涨跌：中性色。这是盘后数据的表，不加装饰动效（AGENTS.md 界面技能表的取舍）。 */
+
+/* 宿主那几层（含取数中的外壳 .k-loading-content）跟着格子的高走（同 board-rotation.css）：卡片按内容高，合并表撑满余下的高、自己滚动。格子矮于 min-height 时 .kc-an 自己滚动。 */
+.kc-an-stack.is-column:has(.kc-fs) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-an-slot:has(.kc-fs) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.k-loading-content:has(> .kc-fs) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-fs {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 420px;
+}
+
+.kc-fs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-fs-all {
+  height: 22px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-200);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-fs-all[aria-pressed='true'] {
+  border-color: var(--k-content-secondary-foreground);
+  color: var(--k-content-primary-foreground);
+}
+.kc-fs-sum {
+  min-width: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-fs-sum b {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.kc-fs-date {
+  margin-left: auto;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 卡片：三组，组名一行小字，卡片自动排列（每张至少 132px 宽）。卡片多了这一块自己滚动，不把合并表挤没。 */
+.kc-fs-cards {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 0;
+  overflow-y: auto;
+}
+.kc-fs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-1);
+}
+.kc-fs-card {
+  position: relative;
+  min-width: 0;
+}
+.kc-fs-card-main {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'name name name'
+    'count delta spark';
+  align-items: center;
+  gap: 2px 6px;
+  width: 100%;
+  height: 42px;
+  padding: 3px var(--space-2) 4px;
+  border: 1px solid var(--line-100);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--k-content-tertiary-foreground) 6%, transparent);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-fs-card-main:hover {
+  border-color: var(--line-200);
+}
+.kc-fs-card[data-focused] .kc-fs-card-main {
+  border-color: var(--k-content-primary-foreground);
+  box-shadow: inset 0 0 0 1px var(--k-content-primary-foreground);
+}
+.kc-fs-card-name {
+  grid-area: name;
+  /* 右端让出两颗图标按钮（悬停才出）的位置不必：按钮出来时盖在这一行的右端，名字长的省略号。 */
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-fs-card-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-fs-card-group {
+  flex: none;
+  margin-left: auto;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-micro-size) / 1 var(--font-sans);
+}
+.kc-fs-card:is(:hover, :focus-within) .kc-fs-card-group {
+  visibility: hidden;
+}
+.kc-fs-card-tuned {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--signal-amber);
+}
+.kc-fs-card-count {
+  grid-area: count;
+  color: var(--k-content-primary-foreground);
+  font: 600 15px / 1 var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-fs-card-delta {
+  grid-area: delta;
+  min-width: 3ch;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-micro-size) / 1 var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-fs-card-spark {
+  grid-area: spark;
+  display: block;
+  justify-self: end;
+  width: 100%;
+  max-width: 64px;
+  height: 14px;
+}
+.kc-fs-card-spark > * {
+  width: 100%;
+  height: 100%;
+}
+/* 两颗图标按钮在卡片右上，平时收着；悬停或键盘落到卡片上时出来，名字那一行右端让给它们（名字省略号）。 */
+.kc-fs-card-tools {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  display: flex;
+  gap: 1px;
+  visibility: hidden;
+}
+.kc-fs-card:is(:hover, :focus-within) .kc-fs-card-tools {
+  visibility: visible;
+}
+.kc-fs-card:is(:hover, :focus-within) .kc-fs-card-label {
+  margin-right: 30px;
+}
+.kc-fs-card-watched {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  color: var(--signal-amber);
+}
+.kc-fs-card-tools .k-icon-btn {
+  width: 20px;
+  height: 20px;
+  color: var(--k-content-tertiary-foreground);
+}
+.kc-fs-card-tools .k-icon-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.kc-fs-card[data-watched] .kc-fs-watch {
+  color: var(--signal-amber);
+}
+.kc-fs-empty {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 合并表：撑满余下的高；DataGrid 自己滚动。 */
+.kc-fs-table {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 160px;
+}
+.kc-fs-table .kc-an-grid {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.kc-fs-expand {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--k-content-tertiary-foreground);
+  cursor: pointer;
+}
+.kc-fs-expand:hover {
+  color: var(--k-content-primary-foreground);
+}
+.kc-fs-expand svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-fs-expand[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.kc-fs-name {
+  gap: 4px;
+}
+.kc-fs-name .kc-an-symbol-name {
+  max-width: 9em;
+}
+.kc-fs-chips {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.kc-fs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  flex: none;
+  height: 16px;
+  padding: 0 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--k-content-tertiary-foreground) 16%, transparent);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-fs-chip.is-more {
+  color: var(--k-content-tertiary-foreground);
+  font-family: var(--font-num);
+}
+.kc-fs-chip.is-fresh {
+  color: var(--k-content-primary-foreground);
+}
+.kc-fs-chip.is-watched {
+  box-shadow: inset 0 0 0 1px var(--signal-amber);
+}
+.kc-fs-fresh {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--k-content-tertiary-foreground) 24%, transparent);
+  color: var(--k-content-primary-foreground);
+  font: 600 10px / 14px var(--font-sans);
+}
+.kc-fs-fresh.is-watched {
+  background: var(--signal-amber);
+  color: var(--bg-000);
+}
+
+/* 为什么命中：一条公式一节，条件一行：名字、实际值、比较符、阈值、过没过。 */
+.kc-fs-why {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-2) 30px;
+}
+.kc-fs-why-formula {
+  min-width: 0;
+}
+.kc-fs-why-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 2px;
+  color: var(--k-content-primary-foreground);
+  font: 500 var(--text-caption-size) / 1.4 var(--font-sans);
+}
+.kc-fs-why-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-fs-why-table th {
+  padding: 1px var(--space-2) 1px 0;
+  color: var(--k-content-secondary-foreground);
+  font-weight: 400;
+  text-align: left;
+}
+.kc-fs-why-num {
+  padding: 1px 4px;
+  color: var(--k-content-primary-foreground);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-fs-why-op {
+  color: var(--k-content-tertiary-foreground);
+  text-align: center;
+}
+.kc-fs-why-mark {
+  width: 16px;
+  text-align: center;
+}
+.kc-fs-why-mark svg {
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+}
+tr[data-pass='true'] .kc-fs-why-mark {
+  color: var(--k-content-primary-foreground);
+}
+tr[data-pass='false'] .kc-fs-why-mark {
+  color: var(--signal-amber);
+}
+.kc-fs-why-empty {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 策略池对话框与口径设置。 */
+.kc-fs-pool {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.kc-fs-pool-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kc-fs-pool-group legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-fs-pool-empty {
+  margin: 0;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-fs-settings {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-fs-settings-basis {
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+}
+.kc-fs-settings-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-fs-settings-conditions {
+  margin: 0;
+  padding-left: 1.4em;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-fs-settings-params {
+  display: grid;
+  gap: var(--space-2);
+}
+.kc-fs-settings-param {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.kc-fs-settings-param small {
+  margin-left: var(--space-2);
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-fs-settings-none {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+}

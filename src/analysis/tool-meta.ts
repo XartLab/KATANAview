@@ -94,6 +94,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-futures-oi': meta('global'),
   'cn-rps': meta('screen'),
   'cn-new-high': meta('screen'),
+  // 20 × 24：卡片三组加合并表要一屏的高；单独加进别的看板时也取半屏宽、整屏高（同 RPS 强度在「选股分析」里的那一格）。
+  'cn-formula-screen': meta('screen', { w: 20, h: 24 }),
 }
 
 /** 一个工具在组件库里属于哪一类；没登记（不是 A 股的）是 undefined。 */
