@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid " · 盯着的新命中 <0>{watchedFresh}</0>"
+msgstr " · 盯着的新命中 <0>{watchedFresh}</0>"
+
 #: src/shell/AgentRow.tsx
 msgid " · 自定义权限"
 msgstr " · 自定义权限"
@@ -1902,11 +1906,6 @@ msgstr "{why}，{seconds} 秒后重连"
 msgid "{zone}（{0}）"
 msgstr "{zone}（{0}）"
 
-#. placeholder {0}: nameOf(active)
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "「{0}」命中"
-msgstr "「{0}」命中"
-
 #. placeholder {0}: issued.name
 #: src/shell/McpTokens.tsx
 msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
@@ -1916,6 +1915,11 @@ msgstr "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "「{0}」的口径与阈值"
 msgstr "「{0}」的口径与阈值"
+
+#. placeholder {0}: rows.length
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "「{focusName}」命中 <0>{0}</0> 只"
+msgstr "「{focusName}」命中 <0>{0}</0> 只"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
@@ -4548,10 +4552,6 @@ msgstr "两市成交额"
 #: src/analysis/ashare-tools.ts
 msgid "两市累计成交额：今天对昨天"
 msgstr "两市累计成交额：今天对昨天"
-
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "两条以上同时命中"
-msgstr "两条以上同时命中"
 
 #: src/analysis/history-tools.ts
 msgid "个股"
@@ -7190,7 +7190,6 @@ msgstr "另有 {0} 只没显示；复制与导出含全部"
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "另有 {hidden, plural, other {# 行}}"
 
-#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "只"
 msgstr "只"
@@ -7635,9 +7634,10 @@ msgstr "周期"
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 
+#. placeholder {0}: all.length
 #: src/analysis/adapters/FormulaScreenView.tsx
-msgid "命中"
-msgstr "命中"
+msgid "命中 <0>{0}</0> 只 · 两条以上同时命中 <1>{resonanceCount}</1>"
+msgstr "命中 <0>{0}</0> 只 · 两条以上同时命中 <1>{resonanceCount}</1>"
 
 #. placeholder {0}: nameOf(active)
 #: src/analysis/adapters/FormulaScreenView.tsx
@@ -14771,10 +14771,6 @@ msgstr "目标交易日要在 {writtenOn} 之后"
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "盯着「{0}」：新命中在表里标出"
 msgstr "盯着「{0}」：新命中在表里标出"
-
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "盯着的新命中"
-msgstr "盯着的新命中"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "直连"

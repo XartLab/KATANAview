@@ -3,7 +3,7 @@ import { CN_FORMULAS } from '@katanaview/market/cn-formulas'
 import { SymbolMark, symbolMenu } from '@katana-ui/react'
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { BoardMark } from '@katana-ui/react/cn'
-import { useLingui } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '../../ui/Button'
@@ -87,6 +87,8 @@ export function FormulaScreenView({
   const endDate =
     all[0]?.endDate || counts.rows.map((row) => row.endDate).find((date) => typeof date === 'string') || ''
   const watchedFresh = all.filter((row) => row.watchedFresh.length > 0).length
+  const resonanceCount = resonance(all)
+  const focusName = active ? formulaTexts(active).name : ''
 
   const toggleExpand = (symbol: string) => {
     const next = new Set(expanded)
@@ -125,6 +127,7 @@ export function FormulaScreenView({
       {
         id: 'name',
         type: 'custom',
+        priority: 1,
         rowHeader: true,
         text: (row) => row.name,
         csv: (row) => `${row.name} ${row.code}`,
@@ -147,6 +150,7 @@ export function FormulaScreenView({
       {
         id: 'hits',
         type: 'custom',
+        priority: 2,
         text: chipsText,
         sort: (row) => row.hits.length,
         cell: (row) => {
@@ -190,12 +194,15 @@ export function FormulaScreenView({
       {
         id: 'count',
         type: 'number',
+        // 窄格先收「条数」（标签与「+N」已经看得出几条），留涨跌幅。
+        priority: 4,
         value: (row) => row.hits.length,
         format: { digits: 0 },
       },
       {
         id: 'change',
         type: 'custom',
+        priority: 3,
         text: (row) => formatValue(row.change, 'percent', { signed: true }).text,
         sort: (row) => row.change ?? undefined,
         tone: (row) => (row.change === null || row.change === 0 ? undefined : row.change > 0 ? 'up' : 'down'),
@@ -204,6 +211,7 @@ export function FormulaScreenView({
       {
         id: 'last',
         type: 'number',
+        priority: 5,
         value: (row) => row.last,
         format: { digits: 2 },
       },
@@ -239,17 +247,19 @@ export function FormulaScreenView({
         </Button>
         <span className="kc-fs-sum" role="status">
           {active ? (
-            <>
-              {t`「${nameOf(active)}」命中`} <b>{rows.length}</b> {t`只`}
-            </>
+            <Trans>
+              「{focusName}」命中 <b>{rows.length}</b> 只
+            </Trans>
           ) : (
             <>
-              {t`命中`} <b>{all.length}</b> {t`只`} · {t`两条以上同时命中`} <b>{resonance(all)}</b>
+              <Trans>
+                命中 <b>{all.length}</b> 只 · 两条以上同时命中 <b>{resonanceCount}</b>
+              </Trans>
               {watch.length > 0 && (
-                <>
+                <Trans>
                   {' '}
-                  · {t`盯着的新命中`} <b>{watchedFresh}</b>
-                </>
+                  · 盯着的新命中 <b>{watchedFresh}</b>
+                </Trans>
               )}
             </>
           )}
@@ -273,50 +283,7 @@ export function FormulaScreenView({
         </div>
       </div>
       <div className="kc-fs-table">
-        <DataGridHostProvider value={{ texts: gridTexts }}>
-          <DataGrid<FormulaHitRow>
-            columns={columns}
-            layout={layout}
-            rows={rows}
-            rowId={(row) => row.symbol}
-            label={active ? t`命中「${nameOf(active)}」的票` : t`选股公式合并结果`}
-            presorted
-            stretch
-            density={density}
-            collapseColumns
-            onOpen={(row) => onLink(row.symbol)}
-            rowProps={(row) => ({
-              'aria-label': t`联动到 ${row.name}`,
-              ...(row.watchedFresh.length > 0 ? { className: 'is-watched-fresh' } : {}),
-            })}
-            renderSubRow={(row) => <FormulaWhy row={row} watched={watch} />}
-            expanded={expanded}
-            onExpandedChange={(id, open) => {
-              if (open !== expanded.has(id)) toggleExpand(id)
-            }}
-            exportName={`formulas-${String(endDate)}`}
-            onExport={onExport}
-            rowActions={(row) =>
-              symbolMenu({
-                openChart: { label: t`联动到这一行`, onSelect: () => onLink(row.symbol) },
-                ...(actions?.addToWatchlist
-                  ? {
-                      addToWatchlist: {
-                        label: t`加入自选「${actions.addToWatchlist.list}」`,
-                        onSelect: () => actions.addToWatchlist!.run(row.symbol),
-                      },
-                    }
-                  : {}),
-                copyCode: {
-                  label: t`复制代码`,
-                  onSelect: () => void navigator.clipboard?.writeText(row.symbol),
-                },
-              })
-            }
-            classNames={{ root: 'kc-an-grid' }}
-          />
-        </DataGridHostProvider>
-        {rows.length === 0 && (
+        {rows.length === 0 ? (
           <p className="kc-an-table-reason">
             {hits.reason ? (
               <ReasonText reason={hits.reason} />
@@ -326,6 +293,50 @@ export function FormulaScreenView({
               t`今天策略池里的公式都没有命中`
             )}
           </p>
+        ) : (
+          <DataGridHostProvider value={{ texts: gridTexts }}>
+            <DataGrid<FormulaHitRow>
+              columns={columns}
+              layout={layout}
+              rows={rows}
+              rowId={(row) => row.symbol}
+              label={active ? t`命中「${nameOf(active)}」的票` : t`选股公式合并结果`}
+              presorted
+              stretch
+              density={density}
+              collapseColumns
+              onOpen={(row) => onLink(row.symbol)}
+              rowProps={(row) => ({
+                'aria-label': t`联动到 ${row.name}`,
+                ...(row.watchedFresh.length > 0 ? { className: 'is-watched-fresh' } : {}),
+              })}
+              renderSubRow={(row) => <FormulaWhy row={row} watched={watch} />}
+              expanded={expanded}
+              onExpandedChange={(id, open) => {
+                if (open !== expanded.has(id)) toggleExpand(id)
+              }}
+              exportName={`formulas-${String(endDate)}`}
+              onExport={onExport}
+              rowActions={(row) =>
+                symbolMenu({
+                  openChart: { label: t`联动到这一行`, onSelect: () => onLink(row.symbol) },
+                  ...(actions?.addToWatchlist
+                    ? {
+                        addToWatchlist: {
+                          label: t`加入自选「${actions.addToWatchlist.list}」`,
+                          onSelect: () => actions.addToWatchlist!.run(row.symbol),
+                        },
+                      }
+                    : {}),
+                  copyCode: {
+                    label: t`复制代码`,
+                    onSelect: () => void navigator.clipboard?.writeText(row.symbol),
+                  },
+                })
+              }
+              classNames={{ root: 'kc-an-grid' }}
+            />
+          </DataGridHostProvider>
         )}
       </div>
       <FormulaPoolDialog

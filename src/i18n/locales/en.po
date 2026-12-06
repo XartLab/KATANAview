@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid " · 盯着的新命中 <0>{watchedFresh}</0>"
+msgstr " · new matches of watched formulas <0>{watchedFresh}</0>"
+
 #: src/shell/AgentRow.tsx
 msgid " · 自定义权限"
 msgstr " · custom permissions"
@@ -1902,11 +1906,6 @@ msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds
 msgid "{zone}（{0}）"
 msgstr "{zone} ({0})"
 
-#. placeholder {0}: nameOf(active)
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "「{0}」命中"
-msgstr "Matched “{0}”:"
-
 #. placeholder {0}: issued.name
 #: src/shell/McpTokens.tsx
 msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
@@ -1916,6 +1915,11 @@ msgstr ""
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "「{0}」的口径与阈值"
 msgstr "Definition and thresholds of “{0}”"
+
+#. placeholder {0}: rows.length
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "「{focusName}」命中 <0>{0}</0> 只"
+msgstr "<0>{0}</0> matched “{focusName}”"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
@@ -4548,10 +4552,6 @@ msgstr "Total turnover"
 #: src/analysis/ashare-tools.ts
 msgid "两市累计成交额：今天对昨天"
 msgstr "Cumulative turnover of both markets: today vs yesterday"
-
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "两条以上同时命中"
-msgstr "matching two or more"
 
 #: src/analysis/history-tools.ts
 msgid "个股"
@@ -7190,7 +7190,6 @@ msgstr ""
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
 
-#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "只"
 msgstr "stocks"
@@ -7635,9 +7634,10 @@ msgstr "Interval"
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
 
+#. placeholder {0}: all.length
 #: src/analysis/adapters/FormulaScreenView.tsx
-msgid "命中"
-msgstr "Matched"
+msgid "命中 <0>{0}</0> 只 · 两条以上同时命中 <1>{resonanceCount}</1>"
+msgstr "<0>{0}</0> matched · <1>{resonanceCount}</1> matching two or more"
 
 #. placeholder {0}: nameOf(active)
 #: src/analysis/adapters/FormulaScreenView.tsx
@@ -14771,10 +14771,6 @@ msgstr ""
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "盯着「{0}」：新命中在表里标出"
 msgstr "Watch “{0}”: new matches are marked in the table"
-
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "盯着的新命中"
-msgstr "new matches of watched formulas"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "直连"

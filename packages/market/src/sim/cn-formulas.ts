@@ -144,7 +144,9 @@ function sampleColumns(sample: Sample, index: number, calendar: readonly string[
     const roll = random()
     // 每 7 只里有一只隔一阵子连跌两周（每 40 个交易日里有 12 天偏跌），给超卖类公式（RSI 超卖回升、超跌反弹）造场景。
     const slump = index % 7 === 3 && (at + sample.seed) % 40 < 12 ? -0.03 : 0
-    const drift = (random() - 0.49) * 0.06 + slump
+    // 最坏形状的头三只（*ST 超长名、ST、一个字的简称）稳步上行：趋势类公式天天有它们，「全部」范围里一眼看得到长名字怎么摆。
+    const climb = index < 3 ? 0.012 : 0
+    const drift = (random() - 0.49) * 0.06 + slump + climb
     const openMove = (random() - 0.5) * 0.02
     const wickUp = random() * 0.015
     const wickDown = random() * 0.015
