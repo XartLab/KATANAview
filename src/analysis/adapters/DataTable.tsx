@@ -331,7 +331,7 @@ export function columnWidths(
     const widest = Math.max(head, cells)
     const isText = !column.format || column.format === 'text'
     const wide = Math.ceil(widest + pad)
-    return isText ? Math.min(TEXT_CAP, Math.max(wide, Math.ceil(em * 4 + pad))) : wide
+    return isText ? Math.min(column.maxWidth ?? TEXT_CAP, Math.max(wide, Math.ceil(em * 4 + pad))) : wide
   })
 }
 
