@@ -7,10 +7,16 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/alice-session/DataBasis.tsx
 #: src/panels/alice-session/ToolCard.tsx
 msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
+
+#: src/panels/alice-session/DataBasis.tsx
+msgctxt "分组的分隔符"
+msgid "；"
+msgstr "; "
 
 #. placeholder {0}: progress.n
 #. placeholder {1}: progress.total
@@ -18,11 +24,29 @@ msgstr ", "
 msgid "· 第 {0} 题，共 {1} 题"
 msgstr "· Question {0} of {1}"
 
+#: src/panels/alice-session/DataBasis.tsx
+msgid "（{provider}，{when}）"
+msgstr " ({provider}, {when})"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "（{when}）"
+msgstr " ({when})"
+
 #. placeholder {0}: rows.shown
 #. placeholder {1}: rows.total
 #: src/panels/alice-session/ToolStep.tsx
 msgid "{0} / {1} 行"
 msgstr "{0} of {1} rows"
+
+#. placeholder {0}: lookup.skipped
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} 张没扫"
+msgstr "{0} not scanned"
+
+#. placeholder {0}: lookup.tables
+#: src/panels/alice-session/ToolStep.tsx
+msgid "{0} 张表有"
+msgstr "in {0} tables"
 
 #. placeholder {0}: rows.shown
 #: src/panels/alice-session/ToolStep.tsx
@@ -271,6 +295,10 @@ msgstr "Press {0}–{1} to choose, {2} to answer"
 msgid "接着问 {name}"
 msgstr "Ask {name} more"
 
+#: src/panels/alice-session/DataBasis.tsx
+msgid "收起"
+msgstr "Less"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "Add to workspace"
@@ -282,6 +310,14 @@ msgstr ""
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "数据"
 msgstr "Data"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "数据口径"
+msgstr "Data basis"
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "数据时刻读不出"
+msgstr "data time unreadable"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
 #: src/panels/alice-session/spec.tsx
@@ -331,6 +367,10 @@ msgstr "Opening session…"
 msgid "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
 msgstr "For example: \"Which watchlist symbols moved the most in the past day?\" What it says is only a suggestion; it cannot place orders."
 
+#: src/panels/alice-session/DataBasis.tsx
+msgid "没取到，无数据时刻"
+msgstr "not read, no data time"
+
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "没有连 Agent"
 msgstr "No Agent connected"
@@ -342,6 +382,10 @@ msgstr ""
 #: src/panels/alice-session/BriefCard.tsx
 msgid "稿认不出，放不进看板"
 msgstr ""
+
+#: src/panels/alice-session/DataBasis.tsx
+msgid "等 {more} 个"
+msgstr "and {more} more"
 
 #: src/panels/alice-session/ToolStep.tsx
 msgid "结果"
