@@ -178,23 +178,110 @@ export function sealChange(
   return { track: nextTrack, event: null }
 }
 
-// ---- 当天的小走势 ----
+// ---- 一只票当天的记录与数据集的一行 ----
 
 const MINUTE = 60_000
+/** 一行里最多带几件事（最近的）；总数另写在 eventCount，不悄悄截断。一天里来回开板几十次的票也放得下最近的。 */
+export const SEAL_EVENTS_KEPT = 30
 
 /**
- * 封单额的分钟走势：每分钟留最后一次有结论的读数（封死是封单额，没封死或离开板价是 0；pending 跳过），
- * 按分钟从早到晚。points 要按时间排好。
+ * 一只票当天的封板记录：最后一次结论与时刻、比较用的状态、认出的事（按时间）、封单额的分钟走势
+ * （每分钟留最后一次有结论的读数：封死是封单额，没封死或离开板价是 0，pending 跳过）。
  */
-export function sealTrail(points: readonly SealPoint[]): { minute: number; amount: number }[] {
-  const out: { minute: number; amount: number }[] = []
-  for (const point of points) {
-    if (point.status === 'pending') continue
-    const minute = Math.floor(point.time / MINUTE) * MINUTE
-    const amount = point.status === 'real' ? (point.amount ?? 0) : 0
-    const tail = out.at(-1)
-    if (tail && tail.minute === minute) tail.amount = amount
-    else out.push({ minute, amount })
+export type SealHistory = {
+  verdict: SealVerdict | null
+  at: number | null
+  track: SealTrack
+  events: SealEvent[]
+  eventCount: number
+  trail: { minute: number; amount: number }[]
+}
+
+export const emptySealHistory = (): SealHistory => ({
+  verdict: null,
+  at: null,
+  track: SEAL_TRACK_START,
+  events: [],
+  eventCount: 0,
+  trail: [],
+})
+
+/** 收一次快照的结论：返回新的记录（不改传进来的）。time 是快照时刻，要从早到晚给。 */
+export function recordSeal(
+  history: SealHistory,
+  time: number,
+  verdict: SealVerdict,
+  dropRatio = DROP_RATIO,
+): SealHistory {
+  const point: SealPoint = {
+    time,
+    status: verdict.status,
+    side: verdict.status === 'none' ? null : verdict.side,
+    amount: verdict.status === 'real' || verdict.status === 'fake' ? verdict.amount : null,
   }
-  return out
+  const step = sealChange(history.track, point, dropRatio)
+  const events = step.event ? [...history.events, step.event].slice(-SEAL_EVENTS_KEPT) : history.events
+  let trail = history.trail
+  if (verdict.status !== 'pending') {
+    const minute = Math.floor(time / MINUTE) * MINUTE
+    const amount = verdict.status === 'real' ? verdict.amount : 0
+    trail =
+      trail.at(-1)?.minute === minute ? [...trail.slice(0, -1), { minute, amount }] : [...trail, { minute, amount }]
+  }
+  return {
+    verdict,
+    at: time,
+    track: step.track,
+    events,
+    eventCount: history.eventCount + (step.event ? 1 : 0),
+    trail,
+  }
+}
+
+const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null)
+const number = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+
+/**
+ * cn.seals 的一行（列见 wire/cn/seals.ts）：池子那一行（涨停池或跌停池）的名字、连板、首封、行业、上游的封单额，加这只票的封板记录。
+ * pending 是整张表的取不到原因（没有五档能力、历史日期）：有它就不看记录。记录里还没有结论的是 pending（还没取到）。
+ */
+export function sealRow(
+  pool: Readonly<Record<string, unknown>>,
+  side: SealSide,
+  history: SealHistory | null,
+  pending: SealPendingReason | null,
+): Record<string, string | number | boolean | null> {
+  const verdict: SealVerdict = pending
+    ? { status: 'pending', side, reason: pending }
+    : (history?.verdict ?? { status: 'pending', side, reason: 'not_fetched' })
+  const live = pending ? null : history
+  const last = live?.events.at(-1) ?? null
+  const counts = (kind: SealEventKind) => live?.events.filter((event) => event.kind === kind).length ?? 0
+  return {
+    symbol: text(pool.symbol),
+    name: text(pool.name) ?? text(pool.symbol),
+    side,
+    streak: number(pool.streak),
+    firstSealedAt: number(pool.firstSealedAt),
+    industry: text(pool.industry),
+    poolSealAmount: number(pool.sealAmount),
+    status: verdict.status,
+    reason: verdict.status === 'pending' ? verdict.reason : null,
+    limitPrice: verdict.status === 'real' || verdict.status === 'fake' ? verdict.price : null,
+    qty: verdict.status === 'real' || verdict.status === 'fake' ? verdict.qty : null,
+    amount: verdict.status === 'real' || verdict.status === 'fake' ? verdict.amount : null,
+    against: verdict.status === 'fake' ? verdict.against : verdict.status === 'real' ? 0 : null,
+    depthAt: live?.at ?? null,
+    lastEvent: last?.kind ?? null,
+    lastEventAt: last?.time ?? null,
+    opens: counts('open'),
+    drops: counts('drop'),
+    eventCount: live?.eventCount ?? 0,
+    // 事与走势是 JSON 文字（数据集的格只能是标量）：事是 [时刻, 种类, 封单额, 上一次的封单额]，走势是 [分钟时刻, 封单额]。
+    events: live
+      ? JSON.stringify(live.events.map((event) => [event.time, event.kind, event.amount, event.before]))
+      : null,
+    trail:
+      live && live.trail.length > 0 ? JSON.stringify(live.trail.map((point) => [point.minute, point.amount])) : null,
+  }
 }

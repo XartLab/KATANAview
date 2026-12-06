@@ -11,6 +11,7 @@ import { createConnectionList, type ConnectionListAdmin } from './connection-lis
 import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
 import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/board-intraday.ts'
+import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
@@ -196,11 +197,15 @@ export function createProductionSources({
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
-      // 板块盘中轮动的分钟快照（board-intraday.ts）包在最外面：它只读 cn.fundFlow，不碰日序列存档。
-      withBoardIntraday(withDaySeries(ashare, { store: daySeries, log }), {
-        store: createBoardIntradayStore({ dataDir, log }),
-        log,
-      }),
+      // 板块盘中轮动的分钟快照（board-intraday.ts）包在外面：它只读 cn.fundFlow，不碰日序列存档。
+      // 封板盘口（seal-book.ts）在最外面：只读涨跌停池与目录，五档跟着 ashare 的 depth5 路由。
+      withSealBook(
+        withBoardIntraday(withDaySeries(ashare, { store: daySeries, log }), {
+          store: createBoardIntradayStore({ dataDir, log }),
+          log,
+        }),
+        { depth: ashare.sealDepth, log },
+      ),
       nasdaqAdapter(),
       alpacaAdapter({
         credentials: alpaca.credentials,

@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 封板盘口（#2768）对金样例：cn-seal.vectors.json 由 scripts/vectors/cn_seal.py 写出，判定那一组同一份输入也跑过 TSP 的 DepthService（记在 tsp 里），
 // 我们的结论（expected）逐条写了依据；比较那一组照口径手算。这里只认 expected。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import {
   SEAL_TRACK_START,
   sealChange,
   sealLimits,
-  sealTrail,
+  emptySealHistory,
+  recordSeal,
+  sealRow,
   sealVerdict,
   type SealBook,
   type SealEvent,
   type SealInput,
   type SealPendingReason,
   type SealPoint,
+  type SealVerdict,
   type SealSide,
 } from './cn-seal'
 import type { Instrument } from './instruments'
@@ -102,20 +105,78 @@ describe('涨跌停价来自规则表', () => {
   })
 })
 
-describe('封单额的分钟走势', () => {
-  it('每分钟留最后一次，没封死是 0，取不到的跳过', () => {
-    const minute = 60_000
-    const base = 1_765_000_020_000 - (1_765_000_020_000 % minute)
-    const points: SealPoint[] = [
-      { time: base, status: 'real', side: 'up', amount: 100 },
-      { time: base + 30_000, status: 'real', side: 'up', amount: 90 },
-      { time: base + minute, status: 'pending', side: 'up', amount: null },
-      { time: base + 2 * minute, status: 'fake', side: 'up', amount: 0 },
-      { time: base + 2 * minute + 10_000, status: 'real', side: 'up', amount: 40 },
-    ]
-    expect(sealTrail(points)).toEqual([
+describe('一只票当天的记录与数据集的一行', () => {
+  const minute = 60_000
+  const base = Date.parse('2026-12-07T02:00:00Z')
+  const real = (amount: number): SealVerdict => ({
+    status: 'real',
+    side: 'up',
+    price: 10,
+    against: 0,
+    qty: amount / 10,
+    amount,
+  })
+  const fake: SealVerdict = { status: 'fake', side: 'up', price: 10, against: 500, qty: 0, amount: 0 }
+  const pending: SealVerdict = { status: 'pending', side: 'up', reason: 'not_fetched' }
+
+  it('走势每分钟留最后一次，没封死记 0，取不到的跳过；事带时刻', () => {
+    let history = emptySealHistory()
+    for (const [time, verdict] of [
+      [base, real(100)],
+      [base + 30_000, real(90)],
+      [base + minute, pending],
+      [base + 2 * minute, fake],
+      [base + 2 * minute + 10_000, real(40)],
+    ] as const)
+      history = recordSeal(history, time, verdict)
+    expect(history.trail).toEqual([
       { minute: base, amount: 90 },
       { minute: base + 2 * minute, amount: 40 },
     ])
+    expect(history.events.map((event) => [event.time - base, event.kind])).toEqual([
+      [0, 'seal'],
+      [2 * minute, 'open'],
+      [2 * minute + 10_000, 'reseal'],
+    ])
+    const row = sealRow({ symbol: '600001.XSHG', name: 'A', streak: 2, sealAmount: 3e8 }, 'up', history, null)
+    expect(row).toMatchObject({
+      symbol: '600001.XSHG',
+      status: 'real',
+      reason: null,
+      amount: 40,
+      qty: 4,
+      limitPrice: 10,
+      lastEvent: 'reseal',
+      lastEventAt: base + 2 * minute + 10_000,
+      opens: 1,
+      drops: 0,
+      eventCount: 3,
+      poolSealAmount: 3e8,
+    })
+    expect(JSON.parse(String(row.trail))).toEqual([
+      [base, 90],
+      [base + 2 * minute, 40],
+    ])
+  })
+
+  it('整张表的原因盖过记录；没有记录是「还没取到」', () => {
+    const history = recordSeal(emptySealHistory(), base, real(100))
+    expect(sealRow({ symbol: 'x' }, 'down', history, 'historical')).toMatchObject({
+      status: 'pending',
+      reason: 'historical',
+      side: 'down',
+      events: null,
+      trail: null,
+      eventCount: 0,
+    })
+    expect(sealRow({ symbol: 'x' }, 'up', null, null)).toMatchObject({ status: 'pending', reason: 'not_fetched' })
+  })
+
+  it('事最多带最近 30 件，总数照实写', () => {
+    let history = emptySealHistory()
+    for (let index = 0; index < 40; index++)
+      history = recordSeal(history, base + index * 10_000, index % 2 ? fake : real(100))
+    expect(history.events).toHaveLength(30)
+    expect(history.eventCount).toBe(40)
   })
 })
