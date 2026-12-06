@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Today''s Key Alerts can be searched, sorted and grouped, and say how complete they are.** Search by stock code, name or announcement title; switch between newest-first and oldest-first; group the list by type with a count per group. Severe unusual moves and unusual moves are now separate types next to regulatory notices, trading halts, resumptions and shareholder trades. The panel shows when the announcements were last read (not when they were published) and, if the source has not been read all the way back yet, says how far it got and that earlier items can''t be confirmed. Announcements are now read back to the start of the period instead of stopping at the latest 90, and Announcements and shareholding changes shows the total count above its table.'
+time: 2026-12-06T16:18:43.161472528+08:00
