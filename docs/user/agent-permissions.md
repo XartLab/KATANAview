@@ -55,7 +55,7 @@
 
 | 权限 | 调用 |
 |---|---|
-| 读界面状态 | `describe`、`catalog`、`schema`、`widget`、`watchlists`、`symbolFavorites`、`alerts`、`displayZone`、`replyLanguage`、`i18n.lookup`、`packs.list`、`packs.get`、`datasets.list`、`datasets.read`（自带助手与 MCP 里是 `datasets_list`、`datasets_read`） |
+| 读界面状态 | `describe`、`catalog`、`schema`、`widget`、`watchlists`、`symbolFavorites`、`alerts`、`displayZone`、`replyLanguage`、`i18n.lookup`、`packs.list`、`packs.get`、`datasets.list`、`datasets.read`、`datasets.lookup`、`datasets.health`（自带助手与 MCP 里是 `datasets_list`、`datasets_read`、`datasets_lookup`、`datasets_health`） |
 | 读交易数据 | `ledger.status`、`ledger.export`、`ledger.read`、`risk.status`、`execution.status`、`execution.orders`、`execution.positions` |
 | 改面板与工作区 | `addPanel`、`exec` |
 | 改自选与提醒 | `watchlist`、`symbolFavorite`、`alert` |
