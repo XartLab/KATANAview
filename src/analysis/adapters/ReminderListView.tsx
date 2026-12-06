@@ -27,13 +27,14 @@ import '../../styles/reminders.css'
  */
 export const REMINDER_ROWS = 90
 /**
- * 宽窄格的分界 560px：时间列约 96px、公司列封顶 NAME_PX、公告至少要 300px 左右才读得出一句，加内距约 560px（按 DataTable 的列宽量法估，
- * 2026-12-06 在 380、900px 两种宽度下截图核对）。公司列封顶 140px（7 个汉字，A 股简称最多 4 个字，基金、B 股的长简称省略、悬停看全名）；
- * 公告列封顶 720px，宽格里多出来的地方按比例摊开时大半给公告。
+ * 宽窄格的分界 720px 与两列的封顶：DataGrid 在各列按内容量出的宽之和超过容器时，从优先级低的列收起（KatanaUI#122），所以封顶要让四列之和
+ * 在分界以上放得下：时间约 110px、公司封顶 140px（7 个汉字；A 股简称最多 4 个字，基金、B 股的长简称省略、悬停看全名）、类别徽标约 90px、
+ * 公告封顶 360px，加内距约 720px。宽格里多出来的地方按各列宽的比例摊开，一半给公告；窄格里只留公司与公告。
+ * 2026-12-06 在 380、640、900px 三种宽度下截图核对（#2745 的 PR 截图）。
  */
-const WIDE_PX = 560
+const WIDE_PX = 720
 const NAME_PX = 140
-const TITLE_PX = 720
+const TITLE_PX = 360
 
 export function ReminderListView({
   rows,
