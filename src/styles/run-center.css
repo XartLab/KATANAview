@@ -408,6 +408,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* 跟别的对话框正文同样的内边距（panel.css 的 .kc-tf-form 等）；预览展开后表单会很长，正文自己滚，页脚的保存始终看得到。 */
+  max-height: 70vh;
+  padding: 12px 16px 6px;
+  overflow-y: auto;
 }
 .kc-task-field {
   display: flex;
@@ -469,13 +473,19 @@
 .kc-task-tested {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   color: var(--k-content-secondary-foreground);
   list-style: none;
 }
-.kc-task-tested [data-status='failed'],
+.kc-task-tested li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.kc-task-tested [data-status='failed'] > span:first-of-type,
 .kc-task-pushes [data-status='failed'] .kc-task-reason {
   color: var(--k-status-danger-foreground);
 }
@@ -525,6 +535,8 @@
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--k-container-secondary-background);
+}
+.kc-task-raw.is-json {
   font-family: var(--font-mono);
 }
 .kc-task-card-note {

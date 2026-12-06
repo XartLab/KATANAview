@@ -287,7 +287,7 @@ export function TaskForm({
         <fieldset className="kc-task-caps kc-task-push" {...input('push')}>
           <legend>{t`完成后推送`}</legend>
           <Segmented
-            label={t`完成后推送`}
+            label={t`推送方式`}
             value={draft.pushMode}
             options={[
               ['off', t`关`],
@@ -347,7 +347,8 @@ export function TaskForm({
                 <ul className="kc-task-tested" aria-label={t`测试发送结果`}>
                   {tested.map((item) => (
                     <li key={item.destination} data-status={item.status}>
-                      <strong>{item.name}</strong> {pushStatusName(item.status)}
+                      <strong>{item.name}</strong>
+                      <span>{pushStatusName(item.status)}</span>
                       {item.reason && <span className="kc-task-channel-meta">{item.reason}</span>}
                     </li>
                   ))}

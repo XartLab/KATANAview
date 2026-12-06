@@ -6,6 +6,11 @@ import { presetName, previewShape, truncationText } from './task-runs-model'
 // 「预览消息」（#2774）：按选中的渠道显示服务排好的消息，跟真发出去的是同一个函数排的（服务的 tasks/report-message.ts），不发。
 // 飞书画成卡片的样子（标题、正文、注脚），Discord / Telegram 是一段纯文本，通用 JSON 原样给出。
 
+/** 飞书卡片的 lark_md 里只有 **粗体** 常用：预览里画成粗体，不把星号原样摆出来；别的 Markdown 照原文。 */
+function boldParts(text: string) {
+  return text.split('**').map((part, index) => (index % 2 === 1 ? <strong key={index}>{part}</strong> : part))
+}
+
 export function PushPreviewList({ items }: { items: readonly PushPreview[] }) {
   const { t } = useLingui()
   if (items.length === 0)
@@ -32,7 +37,7 @@ export function PushPreviewList({ items }: { items: readonly PushPreview[] }) {
             {shape.kind === 'card' ? (
               <div className="kc-task-card">
                 <strong className="kc-task-card-title">{shape.title}</strong>
-                <pre className="kc-task-card-body">{shape.body}</pre>
+                <p className="kc-task-card-body">{boldParts(shape.body)}</p>
                 {shape.notes.map((note) => (
                   <span key={note} className="kc-task-card-note">
                     {note}
@@ -40,7 +45,9 @@ export function PushPreviewList({ items }: { items: readonly PushPreview[] }) {
                 ))}
               </div>
             ) : (
-              <pre className="kc-task-card-body kc-task-raw">{shape.kind === 'text' ? shape.text : shape.json}</pre>
+              <pre className={`kc-task-card-body kc-task-raw${shape.kind === 'json' ? ' is-json' : ''}`}>
+                {shape.kind === 'text' ? shape.text : shape.json}
+              </pre>
             )}
           </li>
         )

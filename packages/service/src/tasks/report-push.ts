@@ -68,6 +68,9 @@ export type ReportPusher = {
   push(run: Run, taskName: string, targets: readonly string[], via: PushRecord['via']): Promise<PushRecord[] | null>
 }
 
+const withoutName = (reason: string, name: string) =>
+  reason.startsWith(`${name}：`) ? reason.slice(name.length + 1) : reason
+
 export function createReportPusher(channels: () => ReportChannels | null): ReportPusher {
   return {
     available: () => channels() !== null,
@@ -116,7 +119,8 @@ export function createReportPusher(channels: () => ReportChannels | null): Repor
           destination: outcome.destination,
           name: outcome.name,
           status: outcome.status,
-          ...(outcome.reason ? { reason: outcome.reason } : {}),
+          // 发送失败的原因带着渠道名前缀（webhook.ts 的写法，告警日志里要它）；这里渠道名另有一栏，去掉免得一行里写两遍。
+          ...(outcome.reason ? { reason: withoutName(outcome.reason, outcome.name) } : {}),
           ...(cut && outcome.status === 'sent' ? { truncated: cut } : {}),
         }
       })

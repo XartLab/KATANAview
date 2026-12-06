@@ -128,7 +128,7 @@ describe('完成后推送', () => {
     expect(env.inbox.of('main').read().entries[0]).toMatchObject({ origin: { kind: 'headless', runId: run.id } })
     const byName = Object.fromEntries(run.pushes.map((item) => [item.name, item]))
     expect(byName['飞书群']).toMatchObject({ via: 'auto', status: 'sent', at: expect.any(Number) })
-    expect(byName['坏掉的']).toMatchObject({ via: 'auto', status: 'failed', reason: '坏掉的：HTTP 503' })
+    expect(byName['坏掉的']).toMatchObject({ via: 'auto', status: 'failed', reason: 'HTTP 503' })
     // 飞书收到的是卡片：标题带任务名与 A 股交易日，注脚有来源与合规行
     expect(env.received).toHaveLength(1)
     const card = env.received[0]!.body
