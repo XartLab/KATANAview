@@ -1419,6 +1419,8 @@
 }
 .kc-check-line,
 .kc-check-meta {
+  /* 句子里的阈值和第二行的实际数、差多少同一种字（正文字体），数字等宽（#2757 审：原来实际数用读数字体，同一行混了两种字）。 */
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1440,8 +1442,6 @@
 }
 .kc-check-number {
   color: var(--ink-100);
-  font-family: var(--font-lcd);
-  font-variant-numeric: tabular-nums;
 }
 .kc-check-number.is-up {
   color: var(--pnl-up);

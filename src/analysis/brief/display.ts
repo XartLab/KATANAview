@@ -42,6 +42,11 @@ export function sentenceSegments(
         ? thresholdPercent
         : 'column' in slot && (cites[slot.cite]?.percent.includes(slot.column) ?? false)
     const value = typeof raw === 'number' && format === 'percent' && percentField ? raw / 100 : raw
+    // 金额阈值（#2755）：写成「2,000亿」，不写「2,000.00亿」，跟实际数、差多少同一个写法（cnAmountShort）。
+    if ('threshold' in slot && format === 'cnAmount' && typeof value === 'number') {
+      parts.push({ value: cnAmountShort(value), format: 'text' })
+      continue
+    }
     parts.push({
       value: isProblem(value) ? unavailable(value) : value,
       format: format ?? (typeof value === 'number' ? 'number' : 'text'),
@@ -99,10 +104,16 @@ const COUNT_COLUMNS = new Set(['rising', 'falling', 'unchanged', 'flat', 'limitU
 /** 点位类的列（指数收盘、板块指数）：差多少写「点」。 */
 const POINT_COLUMNS = new Set(['last', 'price'])
 
+/**
+ * 明日验证里的金额（#2755）：照 cnAmountText 的万 / 亿，整数亿不带「.00」（3,000亿），有小数照旧两位（1,234.56亿）。
+ * 只用在条件的阈值、实际数与差多少；别处的金额照旧。
+ */
+export const cnAmountShort = (value: number): string => cnAmountText(value).replace(/\.00(?=\D*$)/, '')
+
 /** 实际数怎么写（#2755）：% 列写百分比（两位，负数带减号）、金额写万 / 亿、整数照整数、别的两位。 */
 export function checkValueText(value: number, check: Pick<StoredCheck, 'percent' | 'unit'>): string {
   if (check.percent) return formatValue(value / 100, 'percent', { digits: 2, signed: false }).text
-  if (check.unit === 'CNY') return cnAmountText(value)
+  if (check.unit === 'CNY') return cnAmountShort(value)
   return formatValue(value, 'number', { digits: Number.isInteger(value) ? 0 : 2, signed: false }).text
 }
 
@@ -121,7 +132,7 @@ export function diffText(diff: number, check: ValueCheck): Problem {
   const amount = check.percent
     ? formatValue(size, 'number', { digits: 2, signed: false }).text
     : check.unit === 'CNY'
-      ? cnAmountText(size)
+      ? cnAmountShort(size)
       : formatValue(size, 'number', { digits: Number.isInteger(size) ? 0 : 2, signed: false }).text
   if (check.percent) return diff > 0 ? msg`比阈值高 ${amount} 个百分点` : msg`比阈值低 ${amount} 个百分点`
   if (COUNT_COLUMNS.has(column)) return diff > 0 ? msg`比阈值多 ${amount} 家` : msg`比阈值少 ${amount} 家`
