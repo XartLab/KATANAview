@@ -35,7 +35,10 @@ export const MAX_SYMBOL_DAYS = 300
 export const MAX_SYMBOLS = 50
 /** 这个区间下一次最多回放几只（近 20 个交易日是 15 只，近 5 个交易日是 50 只）。 */
 export const maxSymbols = (days: number) => Math.max(1, Math.min(MAX_SYMBOLS, Math.floor(MAX_SYMBOL_DAYS / days)))
-/** 同时取几只：本机服务一条连接上的并发请求数，跟 RPS 悬停卡等别的取数共用，取小（待定，没实测）。 */
+/**
+ * 同时取几只：这几路请求跟同一条本机服务连接上的别的取数（图表、RPS 悬停卡）共用，公开上游还会限流，所以取小。
+ * 待定（测量票 #2766）：起步值，没有实测；按总耗时、对同连接图表取数的拖累、上游限流三样定。
+ */
 const PARALLEL = 4
 /** 一个交易日最多几根 1 分钟线：连续竞价 237 根加收盘集合竞价 3 根（240），有的源另给开盘竞价一根。 */
 const BARS_PER_DAY = 241

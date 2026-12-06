@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   DEFAULT_REPLAY,
   createListScope,
+  inParallel,
+  PARALLEL_FETCHES,
   loadMinuteBars,
   prevCloseFromBars,
   replayOne,
@@ -166,5 +168,33 @@ describe('参数与分布', () => {
     store.set({ name: '自选', symbols: [...symbols, '004998.XSHE'] })
     expect(calls).toBe(1)
     expect(store.get().symbols).toHaveLength(2)
+  })
+})
+
+describe('并发取数（测量票 #2766）', () => {
+  it('同时在跑的不超过 PARALLEL_FETCHES 路，每只都取到；中止后不再起新的', async () => {
+    let running = 0
+    let peak = 0
+    const done: number[] = []
+    const items = Array.from({ length: 10 }, (_, i) => i)
+    await inParallel(
+      items,
+      PARALLEL_FETCHES,
+      async (item) => {
+        running++
+        peak = Math.max(peak, running)
+        await new Promise((resolve) => setTimeout(resolve, 1))
+        done.push(item)
+        running--
+      },
+      new AbortController().signal,
+    )
+    expect(peak).toBe(PARALLEL_FETCHES)
+    expect(done.sort((a, b) => a - b)).toEqual(items)
+    const abort = new AbortController()
+    abort.abort()
+    const started: number[] = []
+    await inParallel(items, PARALLEL_FETCHES, async (item) => void started.push(item), abort.signal)
+    expect(started).toEqual([])
   })
 })
