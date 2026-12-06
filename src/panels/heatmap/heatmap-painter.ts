@@ -393,7 +393,7 @@ export function createHeatmapPainter(env: PainterEnv, initial: unknown, initialS
         sell: view.colors.sell,
         camera: view3d,
         paths: deep ? quotePaths(steps, window, view.colors) : [],
-        now: deep && status.ready ? { time, color: view.colors.now } : null,
+        now: deep && status.ready ? { time, color: view.colors.plot.now } : null,
         clock: time,
       })
       // 当前盘口的墙还在升降（3D），下一帧接着画。

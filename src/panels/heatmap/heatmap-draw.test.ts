@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { TIME_AXIS_HEIGHT } from './heatmap-view'
+import { TIME_AXIS_HEIGHT, plotColors } from './heatmap-view'
 import { formatTime } from '../../time/format'
 import {
   drawOverlay,
@@ -92,6 +92,14 @@ const colors: HeatmapColors = {
   now: '#ffcc00',
   crosshair: '#cccccc',
   labelText: '#000001',
+  plot: {
+    text: '#eeeeee',
+    muted: '#888888',
+    grid: '#222222',
+    now: '#ffcc00',
+    crosshair: '#cccccc',
+    background: '#101010',
+  },
 }
 
 // 400 × 200 的画面：时间 [0, 10000]，档 [100, 110)（每档 20 像素），一档 0.5 元。
@@ -552,5 +560,72 @@ describe('热力图：最新成交价线、量柱模式、CVD', () => {
     expect(formatCvd(12)).toBe('+12')
     expect(formatCvd(-1_500)).toBe('-1.5K')
     expect(formatCvd(0)).toBe('0')
+  })
+})
+
+describe('浅色主题：热力区是深色岛，岛里的线与字和外面的坐标轴分开配色（#2734）', () => {
+  // Paper 的 token（@katana-ui/tokens 的 tokens.json，paper 列）：正文 ink-100 #17160f、次要 ink-300 #6a655a、十字线 ink-200 #3f3b33、
+  // 线 line-100 #d3cfc5、地面 bg-100 #e8e5dd；深色岛 lcd-fg #ede6d6 压在 lcd-bg #1e1d19 上。热力区的底是色板最冷那档（默认「柔和」#18272e）。
+  const outer = {
+    text: '#17160f',
+    muted: '#6a655a',
+    grid: '#d3cfc5',
+    now: '#6a655a',
+    crosshair: '#3f3b33',
+    background: '#e8e5dd',
+  }
+  const island = plotColors(outer, { fg: '#ede6d6', bg: '#1e1d19' })
+  const paper: HeatmapColors = { ...colors, ...outer, axis: '#e8e5dd', light: true, plot: island }
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    return (hi! + 0.05) / (lo! + 0.05)
+  }
+
+  it('深色主题：岛里岛外同一套颜色', () => {
+    expect(plotColors(outer, null)).toEqual(outer)
+  })
+
+  it('浅色主题：岛里的字、最新价线、十字线、「现在」线在深色热力底上看得清（字 ≥ 4.5:1，线 ≥ 3:1）；外面的正文色在那里看不清', () => {
+    expect(contrast(island.text, '#18272e')).toBeGreaterThanOrEqual(4.5)
+    for (const line of [island.crosshair, island.now, island.muted])
+      expect(contrast(line, '#18272e'), line).toBeGreaterThanOrEqual(3)
+    expect(contrast(outer.text, '#18272e')).toBeLessThan(1.5)
+    // GPU 层（three.js）不认 rgba / color-mix：岛里的颜色都是不透明的 #rrggbb。
+    for (const value of Object.values(island)) expect(value).toMatch(/^#[0-9a-f]{6}$/)
+  })
+
+  it('最新价线、十字线、「现在」线、CVD 用岛里的颜色；价格轴上的标签与读数仍用外面的颜色', () => {
+    const { g, strokes, rects, texts } = recorder()
+    drawOverlay(g, {
+      ...base,
+      colors: paper,
+      lastPrice: 52.2,
+      now: 5_000,
+      crosshair: { x: 200, y: 110 },
+      cvd: {
+        base: 0,
+        points: [
+          { time: 2_000, value: 5 },
+          { time: 6_000, value: -3 },
+        ],
+      },
+    })
+    expect(strokes.some((stroke) => stroke.dashed && stroke.color === island.text)).toBe(true)
+    expect(strokes.some((stroke) => stroke.dashed && stroke.color === island.crosshair)).toBe(true)
+    expect(strokes.some((stroke) => !stroke.dashed && stroke.color === island.text)).toBe(true)
+    expect(rects.some((rect) => rect.fill === island.now && rect.x < 400 && rect.h === 200)).toBe(true)
+    // 岛里不出现外面的深色正文色、十字线色画的线。
+    expect(strokes.some((stroke) => stroke.color === outer.text || stroke.color === outer.crosshair)).toBe(false)
+    // 价格轴（x ≥ 400）上最新价标签的底是外面的正文色，十字线读数的底是外面的十字线色。
+    expect(rects.some((rect) => rect.fill === outer.text && rect.x >= 400)).toBe(true)
+    expect(rects.some((rect) => rect.fill === outer.crosshair && rect.x >= 400)).toBe(true)
+    expect(texts.some((text) => text.text.startsWith('CVD') && text.fill === island.muted)).toBe(true)
   })
 })

@@ -279,8 +279,8 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
 
   g.lineJoin = 'round'
   g.lineWidth = TICK_HALO
-  g.strokeStyle = colors.background
-  g.fillStyle = colors.text
+  g.strokeStyle = colors.plot.background
+  g.fillStyle = colors.plot.text
   for (const label of [...prices.ticks, ...times.ticks]) {
     g.textAlign = label.align
     g.textBaseline = label.baseline
@@ -384,12 +384,21 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
   g.rect(0, 0, plotWidth, plotHeight)
   g.clip()
   if (input.volume?.length)
-    drawVolume(g, input.volume, input.volumeMode, input.volumeByDelta, plotHeight, colors, snap, hair)
+    drawVolume(
+      g,
+      input.volume,
+      input.volumeMode,
+      input.volumeByDelta,
+      plotHeight,
+      { ...colors, muted: colors.plot.muted },
+      snap,
+      hair,
+    )
   if (input.cvd) drawCvd(g, input.cvd, input, xOf, snap, hair)
   if (input.lastPrice !== null) {
     // 最新成交价线：横贯热力区的虚线，价格轴上有同价的标签（下面）。
     const y = snap(yOf(input.lastPrice / input.levelPrice)) + hair / 2
-    g.strokeStyle = colors.text
+    g.strokeStyle = colors.plot.text
     g.globalAlpha = 0.6
     g.lineWidth = hair
     g.setLineDash([2, 3])
@@ -401,7 +410,7 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
     g.globalAlpha = 1
   }
   if (input.now !== null) {
-    g.fillStyle = colors.now
+    g.fillStyle = colors.plot.now
     g.fillRect(snap(xOf(input.now)), 0, hair, plotHeight)
   }
   if (input.depth?.length) drawDepth(g, input.depth, plotWidth, yOf, colors, snap)
@@ -580,11 +589,11 @@ function drawCvd(
   const yOf = (value: number) =>
     high === low ? (top + bottom) / 2 : bottom - ((value - low) / (high - low)) * (height - 8) - 4
   g.globalAlpha = 0.5
-  g.fillStyle = colors.background
+  g.fillStyle = colors.plot.background
   g.fillRect(0, snap(top), plotWidth, snap(bottom) - snap(top))
   g.globalAlpha = 1
   if (low < 0 && high > 0) {
-    g.strokeStyle = colors.grid
+    g.strokeStyle = colors.plot.grid
     g.lineWidth = hair
     g.setLineDash([3, 3])
     g.beginPath()
@@ -593,7 +602,7 @@ function drawCvd(
     g.stroke()
     g.setLineDash([])
   }
-  g.strokeStyle = colors.text
+  g.strokeStyle = colors.plot.text
   g.lineWidth = hair * 1.5
   g.lineJoin = 'round'
   g.beginPath()
@@ -607,7 +616,7 @@ function drawCvd(
   // 最后一桶之后保持原值，画到「现在」（或窗口右边）。
   g.lineTo(Math.min(plotWidth, Math.max(0, xOf(Math.min(window.right, input.now ?? window.right)))), yOf(at))
   g.stroke()
-  g.fillStyle = colors.muted
+  g.fillStyle = colors.plot.muted
   g.textAlign = 'left'
   g.fillText(`CVD ${formatCvd(at)}`, AXIS_PAD, top + 8)
 }
@@ -630,7 +639,7 @@ function drawCrosshair(
   // 细虚线：线宽一个物理像素，线心在像素中间。
   const vx = snap(x) + hair / 2
   const hy = snap(y) + hair / 2
-  g.strokeStyle = colors.crosshair
+  g.strokeStyle = colors.plot.crosshair
   g.lineWidth = hair
   g.setLineDash([4, 4])
   g.beginPath()
