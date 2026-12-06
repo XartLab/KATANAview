@@ -33,6 +33,11 @@ msgstr ", "
 msgid "；"
 msgstr "; "
 
+#: src/panels/kit/report/ReportView.tsx
+msgctxt "原因之间的分隔符"
+msgid "；"
+msgstr ""
+
 #: src/panels/kit/summary-text.ts
 msgid "。"
 msgstr ". "
@@ -56,6 +61,19 @@ msgstr "{0, plural, one {# market} other {# markets}}"
 msgid "{0, plural, other {选了 # 行}}"
 msgstr "{0, plural, other {# rows selected}}"
 
+#. placeholder {0}: stateName(entry.state)
+#. placeholder {1}: entry.agent
+#. placeholder {2}: formatMonthDayMinute(entry.receivedAt, zone)
+#: src/panels/kit/report/report-text.ts
+msgid "{0} · {1} · 收稿 {2}"
+msgstr ""
+
+#. placeholder {0}: reportSubject(entry)
+#. placeholder {1}: entry.tradeDate
+#: src/panels/kit/report/report-text.ts
+msgid "{0} · 个股分析 · {1}"
+msgstr ""
+
 #. placeholder {0}: resolved.symbol
 #: src/panels/kit/SymbolState.tsx
 msgid "{0} · 数据源里没有这个品种"
@@ -65,6 +83,12 @@ msgstr "{0} · not in the data source"
 #: src/panels/kit/SymbolState.tsx
 msgid "{0} · 没有行情"
 msgstr "{0} · no market data"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: all.length
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "{0} / {1} 份"
+msgstr ""
 
 #. placeholder {0}: source.name
 #: src/panels/kit/screens.ts
@@ -77,11 +101,27 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} copy"
 
+#. placeholder {0}: entry.hidden.length
+#: src/panels/kit/report/ReportView.tsx
+msgid "{0} 句没显示"
+msgstr "{0} sentences not shown"
+
+#. placeholder {0}: formatMonthDayMinute(entry.receivedAt, zone)
+#: src/panels/kit/report/ReportList.tsx
+msgid "{0} 收稿"
+msgstr ""
+
 #. placeholder {0}: column.label
 #: src/panels/kit/DataTable.tsx
 msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
 msgstr "{0}: click to sort, click again to reverse"
+
+#. placeholder {0}: entry.symbolName
+#. placeholder {1}: entry.symbol ?? ''
+#: src/panels/kit/report/report-text.ts
+msgid "{0}（{1}）"
+msgstr "{0} ({1})"
 
 #. placeholder {0}: textOf(spec.label)
 #: src/panels/kit/SettingsContent.tsx
@@ -109,6 +149,10 @@ msgstr "{base} imported"
 #: src/panels/kit/trade-series.ts
 msgid "flow.olderFailed"
 msgstr "Bars from {day} days ago couldn't be built: {reason}"
+
+#: src/panels/kit/report/report-text.ts
+msgid "{from} 至 {to}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -203,6 +247,10 @@ msgstr "{name}, {state}, no timing"
 msgid "{name}：品种目录没取到（{reason}）"
 msgstr "{name}: instrument list unavailable ({reason})"
 
+#: src/panels/kit/report/report-text.ts
+msgid "{name}（{dataset}）"
+msgstr ""
+
 #: src/panels/kit/SettingsDock.tsx
 msgid "{panelName}设置"
 msgstr "{panelName} settings"
@@ -225,6 +273,12 @@ msgstr "{title} · templates"
 #: src/panels/kit/ask-text.ts
 msgid "{value}（单位无）"
 msgstr "{value} (unit: none)"
+
+#. placeholder {0}: item.text
+#. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(sep)
+#: src/panels/kit/report/ReportView.tsx
+msgid "「{0}」：{1}"
+msgstr ""
 
 #. placeholder {0}: watchlistName(to)
 #: src/panels/kit/watchlists.ts
@@ -263,6 +317,10 @@ msgstr "5 minutes"
 #: src/panels/kit/CnSegmentNav.tsx
 msgid "A 股分类"
 msgstr "A-share categories"
+
+#: src/panels/kit/report/report-text.ts
+msgid "AI 生成，仅供参考，不构成投资建议；只写状态、关键价位、风险与条件情景，不是买卖指令。"
+msgstr ""
 
 #: src/panels/kit/tape-alerts.ts
 msgid "Ask（主动买）"
@@ -321,6 +379,10 @@ msgstr "Down"
 msgid "下跌 %"
 msgstr "Down by %"
 
+#: src/panels/kit/report/ReportView.tsx
+msgid "下载 .md"
+msgstr "Download .md"
+
 #: src/panels/kit/common-tools.tsx
 msgid "不联动"
 msgstr "Unlinked"
@@ -377,6 +439,10 @@ msgstr "Exchange's original message"
 #: src/panels/kit/common-tools.tsx
 msgid "交易日"
 msgstr "Trade date"
+
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "从哪天"
+msgstr ""
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "从图上移除"
@@ -485,6 +551,7 @@ msgid "先选中或新建一个模板"
 msgstr "Select or create a template first"
 
 #: src/panels/kit/CnSegmentNav.tsx
+#: src/panels/kit/report/ReportLibrary.tsx
 msgid "全部"
 msgstr "All"
 
@@ -495,6 +562,25 @@ msgstr "Show all"
 #: src/panels/kit/SymbolState.tsx
 msgid "全部连接…"
 msgstr "Connect all…"
+
+#. placeholder {0}: all.length
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "共 {0} 份"
+msgstr ""
+
+#. placeholder {0}: entry.focus
+#: src/panels/kit/report/ReportList.tsx
+msgid "关注：{0}"
+msgstr ""
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "关注方向"
+msgstr ""
+
+#. placeholder {0}: entry.focus
+#: src/panels/kit/report/report-text.ts
+msgid "关注方向：{0}"
+msgstr ""
 
 #: src/panels/kit/one-tap.ts
 msgctxt "tooltip"
@@ -508,6 +594,10 @@ msgstr "Close settings"
 #: src/panels/kit/CnSegmentNav.tsx
 msgid "其他市场"
 msgstr "Other markets"
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "再核对"
+msgstr ""
 
 #: src/panels/kit/watchlists.ts
 msgid "最后一个列表不能删"
@@ -605,6 +695,7 @@ msgstr "List is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instruments
 msgid "创业板"
 msgstr "ChiNext"
 
+#: src/panels/kit/report/ReportView.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除"
 msgstr "Delete"
@@ -621,6 +712,10 @@ msgstr "Delete: {name}"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除「{name}」？不可撤销。"
 msgstr "Delete \"{name}\"? This can't be undone."
+
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "到哪天"
+msgstr ""
 
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
@@ -780,6 +875,7 @@ msgid "周期"
 msgstr "Interval"
 
 #: src/panels/kit/common-tools.tsx
+#: src/panels/kit/report/ReportLibrary.tsx
 msgid "品种"
 msgstr "Instrument"
 
@@ -795,6 +891,10 @@ msgstr "Instrument: {symbol}"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "品种：{symbol}（{badgeNames}）"
 msgstr "Instrument: {symbol} ({badgeNames})"
+
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "品种：编号或简称"
+msgstr ""
 
 #: src/panels/kit/watchlists.ts
 msgid "品种不在列表里"
@@ -847,6 +947,10 @@ msgctxt "button"
 msgid "在其他市场里找"
 msgstr "Search other markets"
 
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "在品种详情的「分析」里让 Agent 写个股分析稿，或把复盘总结、早报放进看板，稿都会归档在这里。"
+msgstr ""
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
 msgstr "Show on chart"
@@ -875,6 +979,10 @@ msgstr "Enter a limit price"
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "复制"
 msgstr "Copy"
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "复制 Markdown"
+msgstr "Copy Markdown"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "复制{label}"
@@ -1028,6 +1136,11 @@ msgstr "Frozen: trades keep being recorded; click again to catch up to the lates
 msgid "已删除 {name}"
 msgstr "Deleted {name}"
 
+#. placeholder {0}: reportTitle(last)
+#: src/panels/kit/report/RemovedNote.tsx
+msgid "已删除「{0}」"
+msgstr "Deleted \"{0}\""
+
 #: src/panels/kit/targets.ts
 msgid "已删除目标组合"
 msgstr "Target portfolio deleted"
@@ -1051,6 +1164,7 @@ msgstr "Removed {0} from favorites"
 msgid "已取消默认模板"
 msgstr "Default template cleared"
 
+#: src/panels/kit/report/ReportView.tsx
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "已复制"
 msgstr "Copied"
@@ -1089,6 +1203,10 @@ msgstr "Restored factory settings"
 msgid "已截断，共 {0} 字；复制得到全文。"
 msgstr "Truncated, {0} characters in all; copy to get the full text."
 
+#: src/panels/kit/report/report-text.ts
+msgid "已接受"
+msgstr "Accepted"
+
 #. placeholder {0}: action.base
 #: src/panels/kit/symbol-favorites.ts
 msgid "已收藏 {0}"
@@ -1111,6 +1229,12 @@ msgstr "Created \"{0}\""
 msgid "已清空收藏"
 msgstr "Favorites cleared"
 
+#. placeholder {0}: entry.version ?? 1
+#. placeholder {1}: entry.agent
+#: src/panels/kit/report/ReportView.tsx
+msgid "已生效 · 第 {0} 版 · {1}"
+msgstr ""
+
 #: src/panels/kit/watchlists.ts
 msgid "已经在列表里"
 msgstr "Already in the list"
@@ -1118,6 +1242,15 @@ msgstr "Already in the list"
 #: src/panels/kit/screens.ts
 msgid "已经有叫「{name}」的筛选方案"
 msgstr "A screen named \"{name}\" already exists"
+
+#. placeholder {0}: entry.agent
+#: src/panels/kit/report/ReportView.tsx
+msgid "已被同一天的新稿替下 · {0}"
+msgstr ""
+
+#: src/panels/kit/report/report-text.ts
+msgid "已被替换"
+msgstr ""
 
 #: src/panels/kit/alerts.ts
 msgid "已触发"
@@ -1131,6 +1264,15 @@ msgstr "Expired"
 msgctxt "tooltip"
 msgid "已连接的数据源断开或出错时"
 msgstr "When a connected data source disconnects or fails"
+
+#: src/panels/kit/report/report-text.ts
+msgid "已退回"
+msgstr ""
+
+#. placeholder {0}: entry.agent
+#: src/panels/kit/report/ReportView.tsx
+msgid "已退回 · {0}"
+msgstr ""
 
 #: src/panels/kit/SettingsDock.tsx
 msgid "已隐藏"
@@ -1246,6 +1388,14 @@ msgstr "Turnover ({quote})"
 msgid "把当前设置存成新模板…"
 msgstr "Save current settings as a new template…"
 
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "报告库"
+msgstr ""
+
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "报告库还是空的"
+msgstr ""
+
 #: src/panels/kit/sound-events.ts
 msgctxt "提示音事件"
 msgid "拒单"
@@ -1275,6 +1425,14 @@ msgstr "Estimated from bars"
 msgid "按提醒自己的音高"
 msgstr "The reminder's own pitch"
 
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "按类型筛选"
+msgstr ""
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "按这份的关注方向重写"
+msgstr ""
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "换成 {item}"
 msgstr ""
@@ -1282,6 +1440,10 @@ msgstr ""
 #: src/panels/kit/watchlists.ts
 msgid "排序的列不合法"
 msgstr "Invalid sort column"
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "接受"
+msgstr "Accept"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "提示音"
@@ -1291,10 +1453,22 @@ msgstr "Alert sound"
 msgid "提醒"
 msgstr "Alert"
 
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "搜句子、关注方向"
+msgstr ""
+
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "搜报告"
+msgstr ""
+
 #: src/panels/kit/sound-events.ts
 msgctxt "提示音事件"
 msgid "撤单"
 msgstr "Order cancelled"
+
+#: src/panels/kit/report/RemovedNote.tsx
+msgid "撤销"
+msgstr "Undo"
 
 #: src/panels/kit/SettingsFooter.tsx
 msgid "撤销本次修改"
@@ -1330,6 +1504,36 @@ msgstr "Rename: {name}"
 msgid "数值不对"
 msgstr "Invalid value"
 
+#: src/panels/kit/report/ReportView.tsx
+msgid "数已更新"
+msgstr ""
+
+#: src/panels/kit/report/report-text.ts
+msgid "数据口径：句中的数由 KATANA 按引用从数据集取值、冻结在写稿时，不是模型写的；点句末的角标看数据集、参数、数据时刻与来源。行情快照是此刻的不复权价，公告与快讯是第三方原文。"
+msgstr ""
+
+#. placeholder {0}: formatMonthDayMinute(current.at, zone)
+#: src/panels/kit/report/ReportView.tsx
+msgid "数据已更新（{0} 核对）：标「数已更新」的句子，现在的数跟写稿时不一样"
+msgstr ""
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "数据时刻"
+msgstr ""
+
+#: src/panels/kit/report/report-text.ts
+msgid "数据时刻：{time}"
+msgstr ""
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "数据核对"
+msgstr ""
+
+#. placeholder {0}: formatMonthDayMinute(current.at, zone)
+#: src/panels/kit/report/ReportView.tsx
+msgid "数据没变（{0} 核对）"
+msgstr ""
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
 msgstr "Data source"
@@ -1346,6 +1550,10 @@ msgstr "The data source is not connected."
 #: src/panels/kit/sound-events.ts
 msgid "数据源连上"
 msgstr "Data source connected"
+
+#: src/panels/kit/report/report-text.ts
+msgid "数据集 {dataset}"
+msgstr ""
 
 #: src/panels/kit/table-appearance.ts
 msgid "数量小数位"
@@ -1489,6 +1697,11 @@ msgstr "Not built"
 msgid "未激活"
 msgstr "Inactive"
 
+#. placeholder {0}: entry.agent
+#: src/panels/kit/report/ReportView.tsx
+msgid "未生效，接受了才算数 · {0}"
+msgstr ""
+
 #: src/panels/kit/common-tools.tsx
 msgid "未选择"
 msgstr "None selected"
@@ -1542,6 +1755,10 @@ msgstr "View all {0, plural, one {# contract} other {# contracts}}"
 msgid "flow.tooDenseBars"
 msgstr "Bars too dense: over {max} per day. Make the bars larger."
 
+#: src/panels/kit/report/ReportView.tsx
+msgid "核对不了：有的数据集现在取不到（没连上或取数失败）"
+msgstr ""
+
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "模型"
@@ -1591,6 +1808,10 @@ msgstr "Loading instrument details"
 msgid "正在取品种目录"
 msgstr "Loading instrument list"
 
+#: src/panels/kit/report/ReportView.tsx
+msgid "正在跟现在的数据核对…"
+msgstr ""
+
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "Step"
@@ -1611,6 +1832,10 @@ msgstr "Compared instruments"
 msgctxt "tooltip"
 msgid "永续合约（.P）"
 msgstr "Perpetual contract (.P)"
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "没复制上：浏览器不让写剪贴板，用「下载 .md」"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -1635,6 +1860,10 @@ msgstr "No layer {id}"
 msgid "config.noTool"
 msgstr "No tool {id}"
 
+#: src/panels/kit/report/ReportView.tsx
+msgid "没有引用"
+msgstr "No citation"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noRef"
@@ -1648,6 +1877,10 @@ msgstr "No template {0}"
 #: src/panels/kit/templates.ts
 msgid "没有模板 {name}"
 msgstr "No template {name}"
+
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "没有符合条件的稿"
+msgstr ""
 
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "没有结果：这一轮结束时它还没回来。"
@@ -1707,6 +1940,10 @@ msgctxt "tooltip"
 msgid "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgstr "Clear {what}; settings unchanged (or press {0} while the table has focus)"
 
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "清除筛选"
+msgstr "Clear filters"
+
 #: src/panels/kit/watchlists.ts
 msgid "源列表和目标列表是同一个"
 msgstr "Source and target lists are the same"
@@ -1744,6 +1981,10 @@ msgstr "Since start"
 msgid "看什么"
 msgstr "Metric"
 
+#: src/panels/kit/report/RemovedNote.tsx
+msgid "知道了"
+msgstr "Got it"
+
 #: src/panels/kit/sound-events.ts
 msgid "确认"
 msgstr "Confirm"
@@ -1773,6 +2014,15 @@ msgstr "STAR Market"
 msgid "移除"
 msgstr "Remove"
 
+#. placeholder {0}: entry.tradeDate
+#: src/panels/kit/report/ReportView.tsx
+msgid "稿 · {0}"
+msgstr "Brief · {0}"
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "稿的状态"
+msgstr ""
+
 #: src/panels/kit/alerts.ts
 msgid "穿越"
 msgstr "Crosses"
@@ -1792,6 +2042,10 @@ msgstr "A note can be at most {MAX_NOTE_LENGTH} characters"
 #: src/panels/kit/symbol-notes.ts
 msgid "笔记满了（最多 {MAX_NOTES} 个品种），先删几条"
 msgstr "Notes are full (at most {MAX_NOTES} instruments); delete some first"
+
+#: src/panels/kit/report/ReportLibrary.tsx
+msgid "筛选报告"
+msgstr ""
 
 #: src/panels/kit/screens.ts
 msgid "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
@@ -1929,6 +2183,10 @@ msgstr "At least {ROW_GAP}px taller than the font size"
 #: src/panels/kit/targets.ts
 msgid "至少要选一个账户"
 msgstr "Select at least one account"
+
+#: src/panels/kit/report/report-text.ts
+msgid "草稿"
+msgstr ""
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -2103,6 +2361,15 @@ msgctxt "tooltip"
 msgid "这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。"
 msgstr "Templates for this kind of panel: click a row to apply; each row can be set as default, renamed, exported or deleted; at the bottom, import or restore factory settings."
 
+#. placeholder {0}: view.datasets.map(datasetLabel(names)).join('、')
+#: src/panels/kit/report/report-text.ts
+msgid "这节没有数据：缺 {0}，现在没有连接提供"
+msgstr ""
+
+#: src/panels/kit/report/report-text.ts
+msgid "这节没有能显示的句子：Agent 没写，或写的句子引不上数据（见下面「没显示」）"
+msgstr ""
+
 #: src/panels/kit/alerts.ts
 msgid "进入通道"
 msgstr "Enter channel"
@@ -2139,10 +2406,18 @@ msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "When the connected local service disconnects"
 
+#: src/panels/kit/report/ReportView.tsx
+msgid "退回"
+msgstr ""
+
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "选择品种"
 msgstr "Select instrument"
+
+#: src/panels/kit/report/ReportView.tsx
+msgid "重写"
+msgstr ""
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "重置"

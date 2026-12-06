@@ -1,0 +1,270 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 报告（#2770）：个股分析稿与报告库（kit/report/）、品种详情的「分析」、看板稿件格的「特别关注的方向」。
+   块与块之间靠细线和留白分开，不加框（decisions.md 2026-11-11）；颜色只走 token；文字一律可换行（长 *ST 简称、长的关注方向不撑破窄格）。 */
+
+.kc-rp-section {
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-rp-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-rp-ask .k-in {
+  flex: 1 1 12em;
+  min-width: 0;
+}
+.kc-rp-confirm,
+.kc-rp-waiting,
+.kc-rp-removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-confirm p {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--signal-amber);
+}
+.kc-rp-hint,
+.kc-rp-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-rp-subhead {
+  margin: 4px 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+
+/* 列表：一行一份稿，点开就地展开。 */
+.kc-rp-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-rp-list > li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-rp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-rp-row:hover {
+  color: var(--ink-100);
+}
+.kc-rp-row:focus-visible {
+  outline: 1px solid var(--signal-blue);
+  outline-offset: -1px;
+}
+.kc-rp-chevron {
+  flex: none;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  color: var(--ink-300);
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+}
+.kc-rp-row[aria-expanded='true'] .kc-rp-chevron {
+  transform: rotate(90deg);
+}
+.kc-rp-row-date {
+  color: var(--ink-100);
+  font: var(--text-num-sm) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rp-row-at {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rp-row-subject {
+  min-width: 0;
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
+}
+.kc-rp-row-focus {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding-left: 20px;
+  color: var(--ink-300);
+  overflow-wrap: anywhere;
+}
+.kc-rp-tag {
+  padding: 0 4px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  color: var(--ink-300);
+  font: var(--text-tag) var(--font-sans);
+  letter-spacing: var(--text-tag-tracking);
+  white-space: nowrap;
+}
+.kc-rp-tag.is-draft,
+.kc-rp-tag.is-warn {
+  border-color: var(--signal-amber);
+  color: var(--signal-amber);
+}
+.kc-rp-tag.is-accepted {
+  border-color: var(--signal-green);
+  color: var(--signal-green);
+}
+
+/* 一份稿的全文。 */
+.kc-rp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0 10px 20px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-rp-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.kc-rp-meta {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.kc-rp-actions.is-bottom {
+  display: flex;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-rp-focus,
+.kc-rp-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-rp-focus > span:last-child {
+  flex: 1 1 12em;
+  min-width: 0;
+  color: var(--ink-100);
+}
+.kc-rp-label {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-rp-drift {
+  flex: 1 1 14em;
+  min-width: 0;
+  color: var(--ink-300);
+}
+.kc-rp-drift[data-drift='changed'] {
+  color: var(--signal-amber);
+}
+.kc-rp-part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-rp-part h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-rp-sentence {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.kc-rp-sentence .kc-rp-tag {
+  margin-left: 4px;
+}
+.kc-rp-gap {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-gap[data-gap='missing'] {
+  color: var(--signal-amber);
+}
+.kc-rp-hidden summary {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-rp-hidden ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rp-footer p {
+  margin: 0;
+}
+
+/* 收件箱里的报告库：顶上一条筛选，下面列表撑满、自己滚。 */
+.kc-rp-library {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 6px var(--inset-x) 0;
+  overflow-y: auto;
+}
+.kc-rp-filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.kc-rp-filters .k-in {
+  width: auto;
+  min-width: 0;
+  max-width: 14em;
+}
+.kc-rp-count {
+  margin-left: auto;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}

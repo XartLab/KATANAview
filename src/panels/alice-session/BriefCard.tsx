@@ -51,7 +51,13 @@ export function BriefCard({ source, index }: { source: string; index: number }) 
       setProblems(received.ok ? [] : received.problems)
     })
   }
-  const where = parsed.ok ? briefToolName(parsed.doc.module) : null
+  // 个股分析稿（#2770）进报告库，在品种详情的「分析」里接受或退回；别的进看板那一格。
+  const stock = parsed.ok && parsed.doc.module === 'stock'
+  const where = parsed.ok
+    ? stock
+      ? `${briefToolName(parsed.doc.module)} · ${parsed.doc.symbol ?? ''}`
+      : briefToolName(parsed.doc.module)
+    : null
   return (
     <section
       className={`kc-chat-tool${parsed.ok ? '' : ' is-invalid'}`}
@@ -67,7 +73,7 @@ export function BriefCard({ source, index }: { source: string; index: number }) 
       </header>
       <h3 id={titleId} className="kc-chat-request-title">
         {!parsed.ok
-          ? t`稿认不出，放不进看板`
+          ? t`稿认不出，放不进看板，也放不进报告库`
           : placed
             ? t`已放进「${where}」· ${parsed.doc.tradeDate}（${STATES[placed.state]}）`
             : t`「${where}」· ${parsed.doc.tradeDate}`}
@@ -75,8 +81,12 @@ export function BriefCard({ source, index }: { source: string; index: number }) 
       {parsed.ok && (
         <p className="kc-chat-request-text">
           {placed
-            ? t`显示 ${placed.shown} 句，${placed.hidden} 句没显示。草稿不生效，到看板那一格里接受、改或退回。`
-            : t`点「放进看板」才作为草稿落进那一格；不点就只留在对话里。`}
+            ? stock
+              ? t`显示 ${placed.shown} 句，${placed.hidden} 句没显示。草稿不生效，到品种详情的「分析」里接受或退回。`
+              : t`显示 ${placed.shown} 句，${placed.hidden} 句没显示。草稿不生效，到看板那一格里接受、改或退回。`
+            : stock
+              ? t`点「放进报告库」才作为草稿归档（品种详情的「分析」、收件箱的「报告库」里都看得到）；不点就只留在对话里。`
+              : t`点「放进看板」才作为草稿落进那一格；不点就只留在对话里。`}
         </p>
       )}
       {problems.length > 0 && (
@@ -90,7 +100,7 @@ export function BriefCard({ source, index }: { source: string; index: number }) 
       {parsed.ok && !placed && (
         <div className="kc-chat-request-actions">
           <Button variant="primary" size="sm" disabled={!done || !agent || placing} onClick={place}>
-            {t`放进看板`}
+            {stock ? t`放进报告库` : t`放进看板`}
           </Button>
         </div>
       )}

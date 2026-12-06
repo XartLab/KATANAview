@@ -363,6 +363,16 @@ msgstr "{0}。点「重新检查」重新连接。"
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
 
+#. placeholder {0}: titles[part]
+#: src/analysis/brief/stock.ts
+msgid "{0}（{part}）：现在没有可引的数据集（缺 {missing}），这一节不用写，KATANA 会写明缺什么。"
+msgstr "{0}（{part}）：现在没有可引的数据集（缺 {missing}），这一节不用写，KATANA 会写明缺什么。"
+
+#. placeholder {0}: titles[part]
+#: src/analysis/brief/stock.ts
+msgid "{0}（{part}）可以引："
+msgstr "{0}（{part}）可以引："
+
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
@@ -1037,6 +1047,10 @@ msgstr "{name}要是十进制数"
 #: packages/service/src/exchanges/custom/sources.ts
 msgid "service.custom.polling"
 msgstr "{note}实时靠轮询，每 {seconds} 秒取一次"
+
+#: src/analysis/brief/stock.ts
+msgid "{part} 这一节写了两次"
+msgstr "{part} 这一节写了两次"
 
 #. placeholder {0}: sub(problem)
 #: src/analysis/transform-steps.ts
@@ -4411,6 +4425,18 @@ msgstr "个股"
 msgid "个股人气排行"
 msgstr "个股人气排行"
 
+#: src/analysis/tools.ts
+msgid "个股分析"
+msgstr "个股分析"
+
+#: src/analysis/brief/stock.ts
+msgid "个股分析稿不带明日验证的条件"
+msgstr "个股分析稿不带明日验证的条件"
+
+#: src/analysis/brief/stock.ts
+msgid "个股分析稿要写 symbol（哪只票）"
+msgstr "个股分析稿要写 symbol（哪只票）"
+
 #: src/workspace/templates.ts
 msgid "个股盯盘"
 msgstr "个股盯盘"
@@ -5873,6 +5899,11 @@ msgstr "最近 {n} 次"
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 msgstr "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
 
+#. placeholder {0}: slot('title')
+#: src/connections/alice-sim.ts
+msgid "最近一则公告：{0}；属于股东减持类，留意后续披露的进度。"
+msgstr "最近一则公告：{0}；属于股东减持类，留意后续披露的进度。"
+
 #. placeholder {0}: formatDateTime(row.lastUsedAt)
 #: src/shell/McpTokens.tsx
 msgid "最近使用 {0}"
@@ -6220,6 +6251,11 @@ msgstr "创建提醒"
 #: src/shell/PaperAccountsPane.tsx
 msgid "初始资金"
 msgstr "初始资金"
+
+#. placeholder {0}: entry.tradeDate
+#: src/analysis/brief/book.ts
+msgid "删了一份稿（{0}）"
+msgstr "删了一份稿（{0}）"
 
 #: src/agent/ops.ts
 msgid "删图层 {id}"
@@ -6936,6 +6972,10 @@ msgstr "只"
 msgid "execution.engine.state.entriesStopped"
 msgstr "只停开仓"
 
+#: src/analysis/brief/stock.ts
+msgid "只写状态、关键价位、风险与条件情景（「如果……则……」），不写买入、卖出、持有、加减仓这类指令，也不给目标价。"
+msgstr "只写状态、关键价位、风险与条件情景（「如果……则……」），不写买入、卖出、持有、加减仓这类指令，也不给目标价。"
+
 #: src/analysis/premarket-tools.ts
 msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
 msgstr "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
@@ -6959,6 +6999,10 @@ msgstr "只数"
 #: src/analysis/ashare-tools.ts
 msgid "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
 msgstr "只数今天封住的票，按首次封板的时刻；09:30 以前封的算进 09:30。"
+
+#: src/analysis/brief/stock.ts
+msgid "只有个股分析稿（module 写 stock）才写 symbol 与 part"
+msgstr "只有个股分析稿（module 写 stock）才写 symbol 与 part"
 
 #: src/analysis/brief/book.ts
 msgid "只有已接受的稿能改"
@@ -7739,6 +7783,10 @@ msgstr "在其他市场里找"
 msgid "在其他窗口"
 msgstr "在其他窗口"
 
+#: src/analysis/tools.ts
+msgid "在品种详情里由 Agent 写：技术面、基本面、财务、消息面四节；每句带来源，人接受才生效"
+msgstr "在品种详情里由 Agent 写：技术面、基本面、财务、消息面四节；每句带来源，人接受才生效"
+
 #: src/agent/ops.ts
 msgid "在工作区「{workspace}」加一个 {kind}"
 msgstr "在工作区「{workspace}」加一个 {kind}"
@@ -7869,10 +7917,18 @@ msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
 msgid "均值"
 msgstr "均值"
 
+#: src/connections/alice-sim.ts
+msgid "基本面"
+msgstr "基本面"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.fundamentals.title"
 msgstr "基本面"
+
+#: src/analysis/brief/stock.ts
+msgid "基本面（估值、行业、题材）"
+msgstr "基本面（估值、行业、题材）"
 
 #: src/analysis/board.ts
 msgid "基金与 ETF"
@@ -9546,6 +9602,10 @@ msgstr "引用 {0} 是整张表，槽位要引一行"
 msgid "引用 {0} 没有取到"
 msgstr "引用 {0} 没有取到"
 
+#: src/analysis/brief/stock.ts
+msgid "引用 {name} 引的是 {found}，不是这只票"
+msgstr "引用 {name} 引的是 {found}，不是这只票"
+
 #: src/analysis/brief/resolve.ts
 msgid "引用 {name} 没有定义"
 msgstr "引用 {name} 没有定义"
@@ -9597,6 +9657,14 @@ msgstr "强平记录"
 #: src/shell/DerivativesWatchNotice.tsx
 msgid "强平记录不全"
 msgstr "强平记录不全"
+
+#. placeholder {0}: slot('a')
+#. placeholder {1}: slot('b')
+#. placeholder {2}: slot('c')
+#. placeholder {3}: slot('pos')
+#: src/connections/alice-sim.ts
+msgid "强度三条线（短、中、长）是 {0}、{1}、{2}；收盘价在近半年高点里的位置 {3}。"
+msgstr "强度三条线（短、中、长）是 {0}、{1}、{2}；收盘价在近半年高点里的位置 {3}。"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -9775,6 +9843,12 @@ msgstr "总名义敞口"
 msgid "总市值"
 msgstr "总市值"
 
+#. placeholder {0}: slot('cap')
+#. placeholder {1}: slot('float')
+#: src/connections/alice-sim.ts
+msgid "总市值 {0}，流通市值 {1}；估值（市盈率）这一版没有数据集。"
+msgstr "总市值 {0}，流通市值 {1}；估值（市盈率）这一版没有数据集。"
+
 #: src/shell/AccountSummary.tsx
 msgid "总权益（美元）"
 msgstr "总权益（美元）"
@@ -9825,6 +9899,12 @@ msgstr "悬停提示和说明文字。关了显示中文原文，界面和新建
 msgctxt "tooltip"
 msgid "悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 msgstr "悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言"
+
+#. placeholder {0}: slot('turn')
+#. placeholder {1}: slot('last')
+#: src/connections/alice-sim.ts
+msgid "情景：换手若继续高于 {0}，波动会放大；量比回落到常态以下时，先看能否守住现价 {1} 一线。"
+msgstr "情景：换手若继续高于 {0}，波动会放大；量比回落到常态以下时，先看能否守住现价 {1} 一线。"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -10160,6 +10240,11 @@ msgstr "找本机服务时出错"
 #: src/analysis/adapters/RatingDial.tsx
 msgid "技术评级"
 msgstr "技术评级"
+
+#: src/analysis/brief/stock.ts
+#: src/connections/alice-sim.ts
+msgid "技术面"
+msgstr "技术面"
 
 #: src/agent/ops.ts
 msgid "把{where}挪到另一格的 {zone}"
@@ -13506,6 +13591,14 @@ msgstr "海外"
 msgid "消息流"
 msgstr "消息流"
 
+#: src/connections/alice-sim.ts
+msgid "消息面"
+msgstr "消息面"
+
+#: src/analysis/brief/stock.ts
+msgid "消息面（公告与资讯）"
+msgstr "消息面（公告与资讯）"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "消费"
 msgstr "消费"
@@ -13558,6 +13651,11 @@ msgstr "涨停价"
 #: src/connections/dataset-names.ts
 msgid "涨停原因"
 msgstr "涨停原因"
+
+#. placeholder {0}: slot('why')
+#: src/connections/alice-sim.ts
+msgid "涨停原因（题材）：{0}。"
+msgstr "涨停原因（题材）：{0}。"
 
 #: src/analysis/board.ts
 msgid "涨停复盘"
@@ -13967,6 +14065,10 @@ msgstr "版权"
 msgid "物价"
 msgstr "物价"
 
+#: src/analysis/brief/stock.ts
+msgid "特别关注的方向：{focus}"
+msgstr "特别关注的方向：{focus}"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/katana-catalog.tsx
@@ -14014,6 +14116,14 @@ msgstr "现价"
 #: src/shell/AlertDialog.tsx
 msgid "现价 {0}"
 msgstr "现价 {0}"
+
+#. placeholder {0}: slot('last')
+#. placeholder {1}: slot('chg')
+#. placeholder {2}: slot('turn')
+#. placeholder {3}: slot('vr')
+#: src/connections/alice-sim.ts
+msgid "现价 {0}，涨跌 {1}，换手 {2}，量比 {3}。"
+msgstr "现价 {0}，涨跌 {1}，换手 {2}，量比 {3}。"
 
 #: src/shell/AlertDialog.tsx
 msgid "现价还没到"
@@ -14081,6 +14191,10 @@ msgstr "理由不超过 {MAX_COMMENT} 字"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "用 12 秒重放当天走势"
 msgstr "用 12 秒重放当天走势"
+
+#: src/analysis/brief/stock.ts
+msgid "用 katana-brief 代码块交稿（module 写 stock，symbol 写 {symbol}），格式见 llms.txt 的「Write briefs」一节：分技术面、基本面、财务、消息面四节，每节的 part 分别写 technical、fundamental、financial、news；句式里不写数字，数都用槽位引数据集里这只票的那一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
+msgstr "用 katana-brief 代码块交稿（module 写 stock，symbol 写 {symbol}），格式见 llms.txt 的「Write briefs」一节：分技术面、基本面、财务、消息面四节，每节的 part 分别写 technical、fundamental、financial、news；句式里不写数字，数都用槽位引数据集里这只票的那一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
@@ -14592,6 +14706,10 @@ msgstr "第 {0} 行：{1}"
 #: src/analysis/board.ts
 msgid "第 {0} 页"
 msgstr "第 {0} 页"
+
+#: src/analysis/brief/stock.ts
+msgid "第 {at} 节没写 part（technical、fundamental、financial、news 之一）"
+msgstr "第 {at} 节没写 part（technical、fundamental、financial、news 之一）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -15920,6 +16038,10 @@ msgstr "说明"
 msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
+#: src/analysis/brief/stock.ts
+msgid "请写 {name}（{symbol}）{tradeDate} 的个股分析稿，放进 KATANA 的报告库。"
+msgstr "请写 {name}（{symbol}）{tradeDate} 的个股分析稿，放进 KATANA 的报告库。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
 msgid "service.tdxLocal.pathInvalid"
@@ -16063,6 +16185,10 @@ msgstr "警报"
 msgid "贡献条"
 msgstr "贡献条"
 
+#: src/analysis/brief/stock.ts
+msgid "财务"
+msgstr "财务"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "财报"
 msgstr "财报"
@@ -16071,6 +16197,11 @@ msgstr "财报"
 #: src/connections/dataset-names.ts
 msgid "财经快讯"
 msgstr "财经快讯"
+
+#. placeholder {0}: slot('n')
+#: src/connections/alice-sim.ts
+msgid "财经快讯里最近 {0} 条没有逐条核对是否关联这只票，消息面先按没有新增看待。"
+msgstr "财经快讯里最近 {0} 条没有逐条核对是否关联这只票，消息面先按没有新增看待。"
 
 #: src/connections/connection-list.ts
 #: src/shell/handover-model.ts
@@ -17184,6 +17315,14 @@ msgstr "这份文件没有成交号，去重靠「品种、时间、方向、价
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 msgstr "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 
+#: src/analysis/brief/book.ts
+msgid "这份稿已经不在了"
+msgstr "这份稿已经不在了"
+
+#: src/analysis/brief/book.ts
+msgid "这份稿撤销不了了"
+msgstr "这份稿撤销不了了"
+
 #: src/connections/alice-sim.ts
 msgid "这份稿是模拟 Agent 按脚本写的，数都由 KATANA 填。"
 msgstr "这份稿是模拟 Agent 按脚本写的，数都由 KATANA 填。"
@@ -17333,6 +17472,10 @@ msgstr "这是**模拟 Agent** 按脚本交的一个涨跌排行工具：数取�
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本写的一段带来源脚注的话：涨跌排行取自模拟数据集[^dataset:sim.movers]，[^dataset:cn.notReal]写错了数据集 id（不会画角标），另有一条外部消息[^external:某财经早报]。"
 msgstr "这是**模拟 Agent** 按脚本写的一段带来源脚注的话：涨跌排行取自模拟数据集[^dataset:sim.movers]，[^dataset:cn.notReal]写错了数据集 id（不会画角标），另有一条外部消息[^external:某财经早报]。"
+
+#: src/connections/alice-sim.ts
+msgid "这是**模拟 Agent** 按脚本写的个股分析稿：句子里没有数，数由 KATANA 按引用填；财务一节模拟源没有数据，不写。"
+msgstr "这是**模拟 Agent** 按脚本写的个股分析稿：句子里没有数，数由 KATANA 按引用填；财务一节模拟源没有数据，不写。"
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「收件箱」面板里看。"

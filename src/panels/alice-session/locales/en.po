@@ -276,6 +276,10 @@ msgid "放到工作区"
 msgstr "Add to workspace"
 
 #: src/panels/alice-session/BriefCard.tsx
+msgid "放进报告库"
+msgstr ""
+
+#: src/panels/alice-session/BriefCard.tsx
 msgid "放进看板"
 msgstr ""
 
@@ -296,6 +300,12 @@ msgstr "New chat: start a fresh session in this panel (the old one stays in Open
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "无时间"
 msgstr "No timing"
+
+#. placeholder {0}: placed.shown
+#. placeholder {1}: placed.hidden
+#: src/panels/alice-session/BriefCard.tsx
+msgid "显示 {0} 句，{1} 句没显示。草稿不生效，到品种详情的「分析」里接受或退回。"
+msgstr ""
 
 #. placeholder {0}: placed.shown
 #. placeholder {1}: placed.hidden
@@ -336,11 +346,15 @@ msgid "没有连 Agent"
 msgstr "No Agent connected"
 
 #: src/panels/alice-session/BriefCard.tsx
+msgid "点「放进报告库」才作为草稿归档（品种详情的「分析」、收件箱的「报告库」里都看得到）；不点就只留在对话里。"
+msgstr ""
+
+#: src/panels/alice-session/BriefCard.tsx
 msgid "点「放进看板」才作为草稿落进那一格；不点就只留在对话里。"
 msgstr ""
 
 #: src/panels/alice-session/BriefCard.tsx
-msgid "稿认不出，放不进看板"
+msgid "稿认不出，放不进看板，也放不进报告库"
 msgstr ""
 
 #: src/panels/alice-session/ToolStep.tsx

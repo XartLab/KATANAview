@@ -365,8 +365,118 @@ function nextDayDoc(date: string) {
   }
 }
 
+// 个股分析稿（#2770）：请求里的机器行是「katana-brief module=stock tradeDate=… symbol=…」，关注方向另起一行「focus="…"」
+// （src/analysis/brief/stock.ts 的 stockRequest）。四节里财务不写（模拟源没有 cn.financials，平台会写缺什么）；
+// 带日期的数据集用上一个交易日的定稿数；公告只有 605990 有固定的一条（模拟源的 sim-ann-1），别的票消息面只数快讯条数。
+const STOCK_REQUEST = /katana-brief module=stock tradeDate=(\d{4}-\d{2}-\d{2}) symbol=(\d{6}\.(?:XSHG|XSHE|BJSE))/
+const FOCUS_LINE = /^focus=(".*")$/m
+
+function stockDoc(date: string, symbol: string, focus: string | null) {
+  const data = previousTradingDay(date, 'cn')
+  const news =
+    symbol === MAIN
+      ? {
+          cite: { dataset: 'cn.announcements', params: {}, key: 'sim-ann-1' },
+          sentence: {
+            text: t`最近一则公告：${slot('title')}；属于股东减持类，留意后续披露的进度。`,
+            slots: { title: { cite: 'a', column: 'title', format: 'text' } },
+          },
+        }
+      : {
+          cite: { dataset: 'cn.news', params: {} },
+          sentence: {
+            text: t`财经快讯里最近 ${slot('n')} 条没有逐条核对是否关联这只票，消息面先按没有新增看待。`,
+            slots: { n: { cite: 'a', count: true } },
+          },
+        }
+  return {
+    module: 'stock',
+    tradeDate: date,
+    symbol,
+    ...(focus ? { focus } : {}),
+    cites: {
+      q: { dataset: 'cn.snapshot', params: {}, key: symbol },
+      r: { dataset: 'cn.rps', params: { date: data }, key: symbol },
+      z: { dataset: 'cn.limitUpReasons', params: { date: data }, key: symbol },
+      a: news.cite,
+    },
+    sections: [
+      {
+        title: t`技术面`,
+        part: 'technical',
+        sentences: [
+          {
+            text: t`现价 ${slot('last')}，涨跌 ${slot('chg')}，换手 ${slot('turn')}，量比 ${slot('vr')}。`,
+            slots: {
+              last: { cite: 'q', column: 'last', format: 'price' },
+              chg: { cite: 'q', column: 'changePercent', format: 'percent', tone: 'auto' },
+              turn: { cite: 'q', column: 'turnoverRate', format: 'percent', signed: false },
+              vr: { cite: 'q', column: 'volumeRatio', digits: 2 },
+            },
+          },
+          {
+            text: t`强度三条线（短、中、长）是 ${slot('a')}、${slot('b')}、${slot('c')}；收盘价在近半年高点里的位置 ${slot('pos')}。`,
+            slots: {
+              a: { cite: 'r', column: 'rps50', digits: 1 },
+              b: { cite: 'r', column: 'rps120', digits: 1 },
+              c: { cite: 'r', column: 'rps250', digits: 1 },
+              pos: { cite: 'r', column: 'pricePosition', format: 'percent', signed: false },
+            },
+          },
+          {
+            text: t`情景：换手若继续高于 ${slot('turn')}，波动会放大；量比回落到常态以下时，先看能否守住现价 ${slot('last')} 一线。`,
+            slots: {
+              turn: { cite: 'q', column: 'turnoverRate', format: 'percent', signed: false },
+              last: { cite: 'q', column: 'last', format: 'price' },
+            },
+          },
+          unsourced(),
+        ],
+      },
+      {
+        title: t`基本面`,
+        part: 'fundamental',
+        sentences: [
+          {
+            text: t`总市值 ${slot('cap')}，流通市值 ${slot('float')}；估值（市盈率）这一版没有数据集。`,
+            slots: {
+              cap: { cite: 'q', column: 'marketCap', format: 'compact' },
+              float: { cite: 'q', column: 'floatMarketCap', format: 'compact' },
+            },
+          },
+          {
+            text: t`涨停原因（题材）：${slot('why')}。`,
+            slots: { why: { cite: 'z', column: 'reasons', format: 'text' } },
+          },
+        ],
+      },
+      { title: t`消息面`, part: 'news', sentences: [news.sentence] },
+    ],
+  }
+}
+
+function stockReply(said: string): string[] | null {
+  const match = STOCK_REQUEST.exec(said)
+  if (!match) return null
+  const [, date, symbol] = match
+  const quoted = FOCUS_LINE.exec(said)?.[1]
+  let focus: string | null = null
+  try {
+    focus = quoted ? (JSON.parse(quoted) as string) : null
+  } catch {
+    focus = null
+  }
+  return [
+    t`这是**模拟 Agent** 按脚本写的个股分析稿：句子里没有数，数由 KATANA 按引用填；财务一节模拟源没有数据，不写。`,
+    '',
+    ...fence(stockDoc(date, symbol, focus)),
+  ]
+}
+
 /** 写稿请求的回复；不是写稿请求是 null。复盘请求带了 nextDay 就再交一份明日验证。 */
 function briefReply(said: string): string[] | null {
+  const stock = stockReply(said)
+  if (stock) return stock
   const match = BRIEF_REQUEST.exec(said)
   if (!match) return null
   const [, module, date, next] = match

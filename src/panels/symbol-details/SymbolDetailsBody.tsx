@@ -35,6 +35,7 @@ import type { DataSource } from '../../connections/source-types'
 import { ASHARE_VENUES, isAshareStock, sealOf, type Book } from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
+import { StockReportSection } from './StockReportSection'
 import {
   PERIODS,
   performanceOf,
@@ -152,6 +153,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         </section>
       )}
       <PerformanceSection daily={daily} last={quote?.last ?? null} />
+      {stock && <StockReportSection ctx={ctx} symbol={symbol} name={instrument.name ?? instrument.base} />}
     </div>
   )
 }

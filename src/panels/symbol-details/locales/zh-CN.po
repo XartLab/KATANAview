@@ -15,6 +15,12 @@ msgstr "{board}但没封死：{board}价上还有 {qty} 挂单没清"
 msgid "{board}封死"
 msgstr "{board}封死"
 
+#. placeholder {0}: formatMonthDayMinute(asked.receivedAt, zone)
+#. placeholder {1}: stateName(asked.state)
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "{tradeDate} 已有一份（{0} 收稿，{1}）。"
+msgstr "{tradeDate} 已有一份（{0} 收稿，{1}）。"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1 个月"
@@ -47,6 +53,10 @@ msgstr "6 个月"
 msgid "A 股快照里没有这只品种"
 msgstr "A 股快照里没有这只品种"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "个股分析稿的数都从 A 股数据集里取：连上 A 股数据源再让 Agent 写"
+msgstr "个股分析稿的数都从 A 股数据集里取：连上 A 股数据源再让 Agent 写"
+
 #. placeholder {0}: index + 1
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "买{0}"
@@ -59,6 +69,10 @@ msgstr "五档与封单"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "五档盘口"
 msgstr "五档盘口"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "今天已有一份"
+msgstr "今天已有一份"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "今天没有涨停"
@@ -76,9 +90,17 @@ msgstr "价格区间"
 msgid "关键统计"
 msgstr "关键统计"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "再写一份"
+msgstr "再写一份"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "写笔记"
 msgstr "写笔记"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "分析"
+msgstr "分析"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "切换封单量与封单额"
@@ -88,6 +110,15 @@ msgstr "切换封单量与封单额"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "卖{0}"
 msgstr "卖{0}"
+
+#. placeholder {0}: history.length
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "历史稿 · {0} 份"
+msgstr "历史稿 · {0} 份"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "取消"
+msgstr "取消"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种详情不显示任何数字"
@@ -141,6 +172,10 @@ msgstr "未实装"
 msgid "未接数据源"
 msgstr "未接数据源"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "未连接"
+msgstr "未连接"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取 A 股快照…"
 msgstr "正在取 A 股快照…"
@@ -177,6 +212,14 @@ msgstr "涨停"
 msgid "涨停与题材"
 msgstr "涨停与题材"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "特别关注的方向"
+msgstr "特别关注的方向"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "特别关注的方向（选填，一行）"
+msgstr "特别关注的方向（选填，一行）"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "现价在{board}价上，盘口里没看到封单：不下结论"
 msgstr "现价在{board}价上，盘口里没看到封单：不下结论"
@@ -193,13 +236,34 @@ msgstr "盘口没在实时推送，下面的数是最后一次收到的"
 msgid "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
 msgstr "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "看那份"
+msgstr "看那份"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "稿分技术面、基本面、财务、消息面四节，每句带来源、数由平台取；只写状态与条件，不给买卖指令，要你接受才生效。"
+msgstr "稿分技术面、基本面、财务、消息面四节，每句带来源、数由平台取；只写状态与条件，不给买卖指令，要你接受才生效。"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "笔记"
 msgstr "笔记"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "等 Agent"
+msgstr "等 Agent"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "绩效"
 msgstr "绩效"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "让 Agent 写"
+msgstr "让 Agent 写"
+
+#. placeholder {0}: formatMonthDayMinute(waitingAt, zone)
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "请求放进了对话输入框 · {0}；在对话里发出，等稿回来点「放进报告库」"
+msgstr "请求放进了对话输入框 · {0}；在对话里发出，等稿回来点「放进报告库」"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
@@ -220,6 +284,22 @@ msgstr "还没有新闻数据源"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
 msgstr "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "这只票的分析稿"
+msgstr "这只票的分析稿"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "这只票还没有分析稿"
+msgstr "这只票还没有分析稿"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "连接 Agent"
+msgstr "连接 Agent"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "连接…"
+msgstr "连接…"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "选择一个品种看它的行情摘要"

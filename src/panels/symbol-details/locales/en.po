@@ -15,6 +15,12 @@ msgstr "{board} but not sealed: {qty} of orders still open at the {board} price"
 msgid "{board}封死"
 msgstr "{board} sealed"
 
+#. placeholder {0}: formatMonthDayMinute(asked.receivedAt, zone)
+#. placeholder {1}: stateName(asked.state)
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "{tradeDate} 已有一份（{0} 收稿，{1}）。"
+msgstr ""
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1M"
@@ -47,6 +53,10 @@ msgstr "6M"
 msgid "A 股快照里没有这只品种"
 msgstr "Not in the A-share snapshot"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "个股分析稿的数都从 A 股数据集里取：连上 A 股数据源再让 Agent 写"
+msgstr ""
+
 #. placeholder {0}: index + 1
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "买{0}"
@@ -59,6 +69,10 @@ msgstr "Depth and seal"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "五档盘口"
 msgstr "Five-level order book"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "今天已有一份"
+msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "今天没有涨停"
@@ -76,9 +90,17 @@ msgstr "Price range"
 msgid "关键统计"
 msgstr "Key stats"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "再写一份"
+msgstr ""
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "写笔记"
 msgstr "Write a note"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "分析"
+msgstr "Analysis"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "切换封单量与封单额"
@@ -88,6 +110,15 @@ msgstr "Switch between sealed volume and sealed value"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "卖{0}"
 msgstr "Ask {0}"
+
+#. placeholder {0}: history.length
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "历史稿 · {0} 份"
+msgstr ""
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "取消"
+msgstr "Cancel"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种详情不显示任何数字"
@@ -141,6 +172,10 @@ msgstr "Not built"
 msgid "未接数据源"
 msgstr "No data source yet"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "未连接"
+msgstr "Not connected"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取 A 股快照…"
 msgstr "Loading the A-share snapshot…"
@@ -177,6 +212,14 @@ msgstr "Limit up"
 msgid "涨停与题材"
 msgstr "Limit-up and themes"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "特别关注的方向"
+msgstr ""
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "特别关注的方向（选填，一行）"
+msgstr ""
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "现价在{board}价上，盘口里没看到封单：不下结论"
 msgstr "Last price is at the {board} price but the book shows no seal: no conclusion"
@@ -193,13 +236,34 @@ msgstr "The order book is not live; the numbers are the last received"
 msgid "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
 msgstr "The order book is not live: this comes from the last book received before it disconnected and may have changed since"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "看那份"
+msgstr ""
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "稿分技术面、基本面、财务、消息面四节，每句带来源、数由平台取；只写状态与条件，不给买卖指令，要你接受才生效。"
+msgstr ""
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "笔记"
 msgstr "Note"
 
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "等 Agent"
+msgstr ""
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "绩效"
 msgstr "Performance"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "让 Agent 写"
+msgstr ""
+
+#. placeholder {0}: formatMonthDayMinute(waitingAt, zone)
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "请求放进了对话输入框 · {0}；在对话里发出，等稿回来点「放进报告库」"
+msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
@@ -220,6 +284,22 @@ msgstr "No news source yet"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
 msgstr "This data source has no five-level order book: in Connections › A-share data sources, point \"Five-level depth\" at a source that has one"
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "这只票的分析稿"
+msgstr ""
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "这只票还没有分析稿"
+msgstr ""
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "连接 Agent"
+msgstr ""
+
+#: src/panels/symbol-details/StockReportSection.tsx
+msgid "连接…"
+msgstr "Connections…"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "选择一个品种看它的行情摘要"

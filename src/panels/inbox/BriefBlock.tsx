@@ -130,10 +130,14 @@ export function BriefBlock({ code, origin, agent }: { code: string; origin: stri
       )}
       <div className="kc-inbox-doc-actions">
         {placed ? (
-          <span role="status">{t`已放进看板（${STATES[placed]}）：到那一格里接受、改或退回`}</span>
+          <span role="status">
+            {doc.module === 'stock'
+              ? t`已放进报告库（${STATES[placed]}）：到品种详情的「分析」里接受或退回`
+              : t`已放进看板（${STATES[placed]}）：到那一格里接受、改或退回`}
+          </span>
         ) : (
           <Button size="sm" variant="primary" disabled={placing} onClick={place}>
-            {t`放进看板`}
+            {doc.module === 'stock' ? t`放进报告库` : t`放进看板`}
           </Button>
         )}
         <Button size="sm" onClick={() => void copyText(markdown)}>
