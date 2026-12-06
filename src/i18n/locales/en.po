@@ -216,7 +216,7 @@ msgstr "{0} no longer provides the tool {1}"
 #: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/adapters/FormulaWhy.tsx
 msgid "{0} 为什么命中"
-msgstr ""
+msgstr "Why {0} matched"
 
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -351,7 +351,7 @@ msgstr "{0}: {1}. Open settings"
 #. placeholder {0}: nameOf(id)
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "{0}：前一个交易日没命中，今天新命中"
-msgstr ""
+msgstr "{0}: not matched on the previous trading day, newly matched today"
 
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
@@ -381,7 +381,7 @@ msgstr "{0} ({1})"
 #. placeholder {2}: card.hits ?? '—'
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "{0}（{1}）：今天命中 {2} 只，比上一交易日 {delta}；点了只看这一条"
-msgstr ""
+msgstr "{0} ({1}): {2} stocks matched today, {delta} versus the previous trading day; click to show only this formula"
 
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
@@ -397,7 +397,7 @@ msgstr "{0} (fallback: {1})"
 #. placeholder {0}: nameOf(id)
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "{0}（新）"
-msgstr ""
+msgstr "{0} (new)"
 
 #. placeholder {0}: translateText(info.name)
 #: src/connections/service-sources.ts
@@ -1289,7 +1289,7 @@ msgstr "{seconds}s ago"
 #. placeholder {0}: CN_FORMULAS.length
 #: src/analysis/adapters/FormulaPoolDialog.tsx
 msgid "{shown} / {0} 条"
-msgstr ""
+msgstr "{shown} / {0}"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
@@ -1905,7 +1905,7 @@ msgstr "{zone} ({0})"
 #. placeholder {0}: nameOf(active)
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "「{0}」命中"
-msgstr ""
+msgstr "Matched “{0}”:"
 
 #. placeholder {0}: issued.name
 #: src/shell/McpTokens.tsx
@@ -1915,7 +1915,7 @@ msgstr ""
 #. placeholder {0}: texts.name
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "「{0}」的口径与阈值"
-msgstr ""
+msgstr "Definition and thresholds of “{0}”"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
@@ -2013,7 +2013,7 @@ msgstr "1→2 promotion rate"
 
 #: src/analysis/formula-texts.ts
 msgid "10 个交易日内涨停过，之后至少回调两根、收盘没跌破涨停那天的开盘价，今天收阳。"
-msgstr ""
+msgstr "Hit the limit up within 10 trading days, pulled back for at least two bars without closing below that day's open, and closes up today."
 
 #: src/analysis/history-tools.ts
 msgid "10 日"
@@ -2025,7 +2025,7 @@ msgstr "15 minutes"
 
 #: src/analysis/ashare-tools.ts
 msgid "18 条选股公式（趋势、波段、区间）的今日命中与近 20 日走势，合并成一票一行、看为什么命中；可回放、可改阈值，点一行联动品种"
-msgstr ""
+msgstr "Today's matches and 20-day history of 18 screening formulas (trend, swing, range), merged into one row per stock with why each matched; replayable, thresholds adjustable, click a row to link the symbol"
 
 #: src/analysis/tools.ts
 msgid "1R 目标价"
@@ -2069,15 +2069,15 @@ msgstr "20 days"
 
 #: src/analysis/formula-texts.ts
 msgid "20 日均线一周（5 个交易日）涨了 1%–6%，收盘站在均线上方、离均线不超过 5%：稳步上行，不追加速段。"
-msgstr ""
+msgstr "The 20-day MA rose 1%–6% over a week (5 trading days) and the close is above it by at most 5%: a steady climb, not a blow-off."
 
 #: src/analysis/formula-texts.ts
 msgid "20 日布林带宽 ≤ 10%，且比 10 个交易日前缩到八成以下，收盘在中轨上方：带子在收、价格偏强。"
-msgstr ""
+msgstr "The 20-day Bollinger bandwidth is at most 10% and below 80% of its value 10 trading days ago, with the close above the middle band: the bands are squeezing and price leans strong."
 
 #: src/analysis/formula-texts.ts
 msgid "20 日涨幅（%）高于"
-msgstr ""
+msgstr "20-day change (%) above"
 
 #: src/connections/alice-sim.ts
 msgid "24 小时成交额"
@@ -2204,7 +2204,7 @@ msgstr "60-day high"
 
 #: src/analysis/formula-texts.ts
 msgid "60 日新高放量突破"
-msgstr ""
+msgstr "60-day high on volume"
 
 #: src/shell/layout-preset-names.ts
 msgid "7 列"
@@ -2675,7 +2675,7 @@ msgstr "bind to a page control; use an input control component"
 
 #: src/analysis/formula-texts.ts
 msgid "BOLL 收口"
-msgstr ""
+msgstr "Bollinger squeeze"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2713,11 +2713,11 @@ msgstr "Ctrl+Enter"
 
 #: src/analysis/formula-texts.ts
 msgid "D 不高于"
-msgstr ""
+msgstr "D at most"
 
 #: src/analysis/formula-texts.ts
 msgid "D 的上限"
-msgstr ""
+msgstr "Upper limit of D"
 
 #: src/analysis/plot-spec.ts
 msgid "data 只许写 name"
@@ -2729,7 +2729,7 @@ msgstr "dataModel must be an object"
 
 #: src/analysis/formula-texts.ts
 msgid "DIF 当天上穿 DEA（昨天还在下方），量比 ≥ 1.5。口径照 tick-stock-panel 的「MACD 金叉放量」。"
-msgstr ""
+msgstr "DIF crosses above DEA today (it was below yesterday) with a volume ratio of at least 1.5. Same definition as tick-stock-panel's MACD golden cross on volume."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2822,7 +2822,7 @@ msgstr "intents has an invalid intent: {id}"
 
 #: src/analysis/formula-texts.ts
 msgid "K 当天上穿 D（9-3-3），且 D 在 30 以下的低位。"
-msgstr ""
+msgstr "K crosses above D today (9-3-3) while D is low, below 30."
 
 #: src/workspace/templates.ts
 msgid "K 线交易"
@@ -2881,7 +2881,7 @@ msgstr "KATANA Console version, copyright and source address."
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-formula-screen.reference"
-msgstr ""
+msgstr "KATANA built-in analysis tool · Cards, a pool and merged results for 18 stock screening formulas, with why each stock matched (after Fupanba's formula library and tick-stock-panel's strategy cards; data computed from the whole-market daily archive saved by the local service)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3269,7 +3269,7 @@ msgstr "KATANAview RebalanceDesk card (target portfolio vs. current portfolio)"
 
 #: src/analysis/formula-texts.ts
 msgid "KDJ 低位金叉"
-msgstr ""
+msgstr "KDJ low golden cross"
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "key 只存进本机服务的保险箱：存了以后页面读不回来，列表里只看得到末四位。"
@@ -3292,19 +3292,19 @@ msgstr "Cannot read the key-value store: {detail}"
 
 #: src/analysis/formula-texts.ts
 msgid "MA20 五日斜率（%）不低于"
-msgstr ""
+msgstr "MA20 5-day slope (%) at least"
 
 #: src/analysis/formula-texts.ts
 msgid "MA20 五日斜率（%）不高于"
-msgstr ""
+msgstr "MA20 5-day slope (%) at most"
 
 #: src/analysis/formula-texts.ts
 msgid "MA20 斜率带"
-msgstr ""
+msgstr "MA20 slope band"
 
 #: src/analysis/formula-texts.ts
 msgid "MACD 金叉"
-msgstr ""
+msgstr "MACD golden cross"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3341,11 +3341,11 @@ msgstr "name must be 1 to {MAX_NAME} characters"
 
 #: src/analysis/formula-texts.ts
 msgid "OBV ≥ 前 59 日最高"
-msgstr ""
+msgstr "OBV ≥ highest of the previous 59 days"
 
 #: src/analysis/formula-texts.ts
 msgid "OBV 新高"
-msgstr ""
+msgstr "OBV new high"
 
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
@@ -3701,23 +3701,23 @@ msgstr "Relative strength (RPS)"
 
 #: src/analysis/formula-texts.ts
 msgid "RSI 上限"
-msgstr ""
+msgstr "RSI upper limit"
 
 #: src/analysis/formula-texts.ts
 msgid "RSI 超卖回升"
-msgstr ""
+msgstr "RSI oversold rebound"
 
 #: src/analysis/formula-texts.ts
 msgid "RSI14 < 30 的超卖区里，当天涨超 1% 并站上 5 日线。口径照 tick-stock-panel 的「超跌反转」。"
-msgstr ""
+msgstr "In oversold territory (RSI14 < 30), up more than 1% today and closing above the 5-day MA. Same definition as tick-stock-panel's oversold reversal."
 
 #: src/analysis/formula-texts.ts
 msgid "RSI14 < 30 的超卖区里收阳放量（量比 ≥ 1.2）。口径照 tick-stock-panel 的「超跌反弹」。"
-msgstr ""
+msgstr "In oversold territory (RSI14 < 30), closes up on volume (volume ratio ≥ 1.2). Same definition as tick-stock-panel's oversold bounce."
 
 #: src/analysis/formula-texts.ts
 msgid "RSI14 低于"
-msgstr ""
+msgstr "RSI14 below"
 
 #: src/connections/exchange-errors.ts
 msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
@@ -4000,7 +4000,7 @@ msgstr "How long each toast stays on screen"
 
 #: src/analysis/adapters/FormulaPoolDialog.tsx
 msgid "一条都没勾：页面上不会有卡片和结果"
-msgstr ""
+msgstr "Nothing selected: no cards or results will show"
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "一样大"
@@ -4298,7 +4298,7 @@ msgstr "Below"
 #. placeholder {0}: texts.name
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "不再盯着「{0}」"
-msgstr ""
+msgstr "Stop watching “{0}”"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问"
@@ -4395,7 +4395,7 @@ msgstr ""
 
 #: src/analysis/adapters/FormulaWhy.tsx
 msgid "不满足"
-msgstr ""
+msgstr "Not met"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
@@ -4551,7 +4551,7 @@ msgstr "Cumulative turnover of both markets: today vs yesterday"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "两条以上同时命中"
-msgstr ""
+msgstr "matching two or more"
 
 #: src/analysis/history-tools.ts
 msgid "个股"
@@ -4920,11 +4920,11 @@ msgstr "Today"
 
 #: src/analysis/formula-texts.ts
 msgid "今天 DIF > DEA"
-msgstr ""
+msgstr "DIF > DEA today"
 
 #: src/analysis/formula-texts.ts
 msgid "今天 K > D"
-msgstr ""
+msgstr "K > D today"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "今天不再问"
@@ -4940,24 +4940,24 @@ msgstr "Today's sealed stocks grouped by first seal time into half-hour slots, t
 
 #: src/analysis/formula-texts.ts
 msgid "今天收盘 > MA20"
-msgstr ""
+msgstr "Close > MA20 today"
 
 #: src/analysis/formula-texts.ts
 msgid "今天收盘 > 昨天开盘"
-msgstr ""
+msgstr "Close today > open yesterday"
 
 #. placeholder {0}: nameOf(active)
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "今天没有票命中「{0}」（日线不够根数的票判不了，不算在内）"
-msgstr ""
+msgstr "No stock matched “{0}” today (stocks without enough daily bars cannot be judged and are not counted)"
 
 #: src/analysis/formula-texts.ts
 msgid "今天涨停、昨天没涨停，涨停前的收盘离前 60 日最低收盘不超过 20%。"
-msgstr ""
+msgstr "Limit up today but not yesterday, and the prior close is at most 20% above the lowest close of the previous 60 days."
 
 #: src/analysis/formula-texts.ts
 msgid "今天涨停：收盘 ≥ 涨停价"
-msgstr ""
+msgstr "Limit up today: close ≥ limit-up price"
 
 #: src/analysis/board.ts
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
@@ -4977,7 +4977,7 @@ msgstr "Within ±30% of the day's value"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "今天策略池里的公式都没有命中"
-msgstr ""
+msgstr "None of the formulas in the pool matched today"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "今年以来"
@@ -5315,7 +5315,7 @@ msgstr "Below"
 
 #: src/analysis/formula-texts.ts
 msgid "低位首板"
-msgstr ""
+msgstr "First limit-up from a low"
 
 #: src/analysis/ashare-tools.ts
 msgid "低开 5 日线"
@@ -5449,7 +5449,7 @@ msgstr "Rename this panel; leave it empty to restore the default name."
 
 #: src/analysis/adapters/FormulaSettingsDialog.tsx
 msgid "倍"
-msgstr ""
+msgstr "x"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "债券"
@@ -5566,7 +5566,7 @@ msgstr "Entry price"
 
 #: src/analysis/adapters/FormulaPoolDialog.tsx
 msgid "全不选"
-msgstr ""
+msgstr "Select none"
 
 #: src/workspace/proposals.ts
 msgid "全仓"
@@ -5788,7 +5788,7 @@ msgstr "Formula: combine instruments with ÷ − + ×"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "公式卡片"
-msgstr ""
+msgstr "Formula cards"
 
 #: src/shell/ShellDialogs.tsx
 msgid "公式品种"
@@ -5949,11 +5949,11 @@ msgstr "Run the KATANA program once more. It opens a new sign-in link (also prin
 
 #: src/analysis/formula-texts.ts
 msgid "最低涨幅"
-msgstr ""
+msgstr "Minimum change"
 
 #: src/analysis/formula-texts.ts
 msgid "最低量比"
-msgstr ""
+msgstr "Minimum volume ratio"
 
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
@@ -6005,7 +6005,7 @@ msgstr "Max toasts at once"
 
 #: src/analysis/formula-texts.ts
 msgid "最多断几天"
-msgstr ""
+msgstr "Most days broken"
 
 #: src/analysis/ashare-tools.ts
 msgid "最多题材"
@@ -6046,11 +6046,11 @@ msgstr "Max trades"
 
 #: src/analysis/formula-texts.ts
 msgid "最大量比"
-msgstr ""
+msgstr "Maximum volume ratio"
 
 #: src/analysis/formula-texts.ts
 msgid "最少涨停次数"
-msgstr ""
+msgstr "Fewest limit-ups"
 
 #: src/analysis/ashare-tools.ts
 msgid "最强题材"
@@ -6564,7 +6564,7 @@ msgstr "Share of today's top 10 not in the top 10 an hour earlier; higher means 
 
 #: src/analysis/formula-texts.ts
 msgid "前 10 日窄幅横盘（最高 − 最低不超过收盘的 8%），收盘贴近箱顶（2% 以内）但还没突破。箱体口径照 tick-stock-panel 的「平台整理突破」。"
-msgstr ""
+msgstr "A tight range over the previous 10 days (high − low at most 8% of the close), closing within 2% below the top of the box without breaking out. Box definition after tick-stock-panel's platform breakout."
 
 #: src/analysis/ashare-tools.ts
 msgid "前 2 日"
@@ -6572,7 +6572,7 @@ msgstr "Day -2"
 
 #: src/analysis/formula-texts.ts
 msgid "前 20 日在不太宽的区间里（最高 − 最低不超过收盘的 15%），收盘回到下沿上方 2% 以内、没跌破。"
-msgstr ""
+msgstr "Trading in a moderate range over the previous 20 days (high − low at most 15% of the close), closing within 2% above the bottom without breaking it."
 
 #: src/analysis/ashare-tools.ts
 msgid "前 3 日"
@@ -6592,11 +6592,11 @@ msgstr "Previous"
 
 #: src/analysis/formula-texts.ts
 msgid "前天涨停、昨天收阴（涨停后第一根阴线），今天收阳且收盘高过昨天的开盘。"
-msgstr ""
+msgstr "Limit up two days ago, closed down yesterday (the first down bar after the limit-up), closes up today above yesterday's open."
 
 #: src/analysis/formula-texts.ts
 msgid "前天涨停：收盘 ≥ 涨停价"
-msgstr ""
+msgstr "Limit up two days ago: close ≥ limit-up price"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6711,7 +6711,7 @@ msgstr "Deal size"
 
 #: src/analysis/adapters/FormulaPoolDialog.tsx
 msgid "勾选哪些选股公式出现在页面上；没勾的不出卡片，也不算进合并表"
-msgstr ""
+msgstr "Choose which screening formulas appear; unchecked ones get no card and are left out of the merged results"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -6772,7 +6772,7 @@ msgstr "Interval high"
 
 #: src/analysis/formula-texts.ts
 msgid "区间下沿"
-msgstr ""
+msgstr "Range bottom"
 
 #: src/analysis/tools.ts
 msgid "区间下限"
@@ -6814,11 +6814,11 @@ msgstr "Range change (%)"
 
 #: src/analysis/formula-texts.ts
 msgid "区间高度 ÷ 收盘（%）不超过"
-msgstr ""
+msgstr "Range height ÷ close (%) at most"
 
 #: src/analysis/formula-texts.ts
 msgid "区间高度上限"
-msgstr ""
+msgstr "Largest range height"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -7154,7 +7154,7 @@ msgstr "Passphrase"
 
 #: src/analysis/adapters/FormulaSettingsDialog.tsx
 msgid "口径与阈值"
-msgstr ""
+msgstr "Definition and thresholds"
 
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
@@ -7637,12 +7637,12 @@ msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "命中"
-msgstr ""
+msgstr "Matched"
 
 #. placeholder {0}: nameOf(active)
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "命中「{0}」的票"
-msgstr ""
+msgstr "Stocks matching “{0}”"
 
 #: src/analysis/tools.ts
 msgid "命中天数"
@@ -7654,7 +7654,7 @@ msgstr "Hit rate"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "命中的公式"
-msgstr ""
+msgstr "Formulas matched"
 
 #: src/shell/QuickSearch.tsx
 msgid "命令"
@@ -7851,7 +7851,7 @@ msgstr "The ledger cannot be read after rollback: {detail}"
 
 #: src/analysis/formula-texts.ts
 msgid "回看天数"
-msgstr ""
+msgstr "Days to look back"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9622,15 +9622,15 @@ msgstr "Layout and adding panels"
 
 #: src/analysis/formula-texts.ts
 msgid "带宽 ÷ 10 日前带宽 不超过"
-msgstr ""
+msgstr "Bandwidth ÷ bandwidth 10 days ago at most"
 
 #: src/analysis/formula-texts.ts
 msgid "带宽（上轨 − 下轨）÷ 中轨（%）不超过"
-msgstr ""
+msgstr "Bandwidth (upper − lower) ÷ middle (%) at most"
 
 #: src/analysis/formula-texts.ts
 msgid "带宽上限"
-msgstr ""
+msgstr "Largest bandwidth"
 
 #: src/analysis/ashare-tools.ts
 msgid "席位"
@@ -9982,15 +9982,15 @@ msgstr "The day's limit-ups grouped into theme cards, most limit-ups first; each
 
 #: src/analysis/formula-texts.ts
 msgid "当天涨幅（%）不低于"
-msgstr ""
+msgstr "Change today (%) at least"
 
 #: src/analysis/formula-texts.ts
 msgid "当天涨幅（%）低于"
-msgstr ""
+msgstr "Change today (%) below"
 
 #: src/analysis/formula-texts.ts
 msgid "当天涨幅（%）高于"
-msgstr ""
+msgstr "Change today (%) above"
 
 #: src/analysis/history-tools.ts
 msgid "当天炸板"
@@ -10295,7 +10295,7 @@ msgstr "As of {0}"
 #. placeholder {0}: String(endDate)
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "截至 {0} 收盘"
-msgstr ""
+msgstr "As of the {0} close"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -11039,51 +11039,51 @@ msgstr "Return distribution: where the latest bar sits"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 < MA20 ×（1 + 偏离）"
-msgstr ""
+msgstr "Close < MA20 × (1 + deviation)"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 > MA20 ×（1 − 偏离）"
-msgstr ""
+msgstr "Close > MA20 × (1 − deviation)"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 > MA5"
-msgstr ""
+msgstr "Close > MA5"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 > MA60"
-msgstr ""
+msgstr "Close > MA60"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 > 前 20 日最高价"
-msgstr ""
+msgstr "Close > highest high of the previous 20 days"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 > 前 60 日最高收盘"
-msgstr ""
+msgstr "Close > highest close of the previous 60 days"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 ≤ 下沿 ×（1 + 贴近）"
-msgstr ""
+msgstr "Close ≤ bottom × (1 + nearness)"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 ≤ 箱顶（还没突破）"
-msgstr ""
+msgstr "Close ≤ top of the box (not broken out yet)"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 ≥ MA20"
-msgstr ""
+msgstr "Close ≥ MA20"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 ≥ 下沿（没跌破）"
-msgstr ""
+msgstr "Close ≥ bottom (not broken)"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 ≥ 中轨"
-msgstr ""
+msgstr "Close ≥ middle band"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘 ≥ 箱顶 ×（1 − 贴近）"
-msgstr ""
+msgstr "Close ≥ top of the box × (1 − nearness)"
 
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
@@ -11100,27 +11100,27 @@ msgstr ""
 
 #: src/analysis/formula-texts.ts
 msgid "收盘回到 20 日线 ±2% 以内，量比 < 0.8，收盘在 60 日线上方、20 日涨幅为正。口径照 tick-stock-panel 的「缩量回踩」。"
-msgstr ""
+msgstr "The close is back within ±2% of the 20-day MA, volume ratio < 0.8, above the 60-day MA, with a positive 20-day change. Same definition as tick-stock-panel's low-volume pullback."
 
 #: src/analysis/formula-texts.ts
 msgid "收盘当天上穿 20 日线，量比 ≥ 2，收阳。口径照 tick-stock-panel 的「量价齐升」。"
-msgstr ""
+msgstr "The close crosses above the 20-day MA today, volume ratio ≥ 2, closing up. Same definition as tick-stock-panel's price and volume surge."
 
 #: src/analysis/formula-texts.ts
 msgid "收盘离 MA20（%）不超过"
-msgstr ""
+msgstr "Close above MA20 (%) at most"
 
 #: src/analysis/formula-texts.ts
 msgid "收盘突破前 20 个交易日的最高价（海龟交易法则系统一的入市规则，用收盘判）。"
-msgstr ""
+msgstr "The close breaks above the highest price of the previous 20 trading days (the Turtle System 1 entry rule, judged on the close)."
 
 #: src/analysis/formula-texts.ts
 msgid "收盘突破前 60 日最高收盘，当天涨 ≥ 2%、量比 ≥ 1.3。口径照 tick-stock-panel 的「放量创 60 日新高」。"
-msgstr ""
+msgstr "The close breaks above the highest close of the previous 60 days, up at least 2% today with a volume ratio of at least 1.3. Same definition as tick-stock-panel's 60-day high on volume."
 
 #: src/analysis/formula-texts.ts
 msgid "收窄比例上限"
-msgstr ""
+msgstr "Largest squeeze ratio"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -11166,7 +11166,7 @@ msgstr "Hide not built ({count})"
 
 #: src/analysis/formula-texts.ts
 msgid "收阳：收盘 > 开盘"
-msgstr ""
+msgstr "Closes up: close > open"
 
 #: src/shell/AgentRow.tsx
 msgid "改为全部工作区"
@@ -11431,11 +11431,11 @@ msgstr "Fib retracement"
 
 #: src/analysis/formula-texts.ts
 msgid "斜率上限"
-msgstr ""
+msgstr "Largest slope"
 
 #: src/analysis/formula-texts.ts
 msgid "斜率下限"
-msgstr ""
+msgstr "Smallest slope"
 
 #: src/connections/connection-view.ts
 #: src/connections/feed-health.ts
@@ -11455,19 +11455,19 @@ msgstr "Disconnected, reconnecting"
 
 #: src/analysis/formula-texts.ts
 msgid "断板前连板数不少于"
-msgstr ""
+msgstr "Limit-up streak before the break at least"
 
 #: src/analysis/formula-texts.ts
 msgid "断板反包"
-msgstr ""
+msgstr "Broken-board recovery"
 
 #: src/analysis/formula-texts.ts
 msgid "断板天数不少于"
-msgstr ""
+msgstr "Days broken at least"
 
 #: src/analysis/formula-texts.ts
 msgid "断板天数不超过"
-msgstr ""
+msgstr "Days broken at most"
 
 #. js-lingui-explicit-id
 #: packages/market/src/wire/serve.ts
@@ -11482,7 +11482,7 @@ msgstr "Disconnected for too long; trades in between were not backfilled"
 #: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/adapters/FormulaWhy.tsx
 msgid "新"
-msgstr ""
+msgstr "New"
 
 #: src/shell/SymbolSearch.tsx
 msgid "新价格坐标轴"
@@ -11771,23 +11771,23 @@ msgstr "Yesterday"
 
 #: src/analysis/formula-texts.ts
 msgid "昨天 DIF ≤ DEA"
-msgstr ""
+msgstr "DIF ≤ DEA yesterday"
 
 #: src/analysis/formula-texts.ts
 msgid "昨天 K ≤ D"
-msgstr ""
+msgstr "K ≤ D yesterday"
 
 #: src/analysis/formula-texts.ts
 msgid "昨天收盘 ≤ MA20"
-msgstr ""
+msgstr "Close ≤ MA20 yesterday"
 
 #: src/analysis/formula-texts.ts
 msgid "昨天收阴：收盘 < 开盘"
-msgstr ""
+msgstr "Closed down yesterday: close < open"
 
 #: src/analysis/formula-texts.ts
 msgid "昨天没涨停：收盘 < 涨停价"
-msgstr ""
+msgstr "Not limit up yesterday: close < limit-up price"
 
 #. placeholder {0}: slot('up')
 #. placeholder {1}: slot('streak')
@@ -11798,7 +11798,7 @@ msgstr ""
 
 #: src/analysis/formula-texts.ts
 msgid "昨收离 60 日最低收盘（%）不超过"
-msgstr ""
+msgstr "Previous close above the 60-day lowest close (%) at most"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
@@ -11979,7 +11979,7 @@ msgstr ""
 
 #: src/analysis/adapters/FormulaWhy.tsx
 msgid "服务没给这条公式的条件读数"
-msgstr ""
+msgstr "The service gave no condition readings for this formula"
 
 #. placeholder {0}: state.version
 #: src/connections/service-link-view.ts
@@ -12447,7 +12447,7 @@ msgstr "Bar ranking"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "条数"
-msgstr ""
+msgstr "Count"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/RawDataView.tsx
@@ -12923,7 +12923,7 @@ msgstr "A template needs a name and a layout"
 
 #: src/analysis/adapters/FormulaSettingsDialog.tsx
 msgid "次"
-msgstr ""
+msgstr "times"
 
 #: src/analysis/ashare-tools.ts
 msgid "次序"
@@ -13214,7 +13214,7 @@ msgstr "EPS estimate"
 
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "比上一个交易日"
-msgstr ""
+msgstr "Versus the previous trading day"
 
 #: src/analysis/view-switch.ts
 msgid "比例条"
@@ -13915,7 +13915,7 @@ msgstr "Volatility"
 
 #: src/analysis/formula-texts.ts
 msgid "波段"
-msgstr ""
+msgstr "Swing"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "活跃"
@@ -13973,7 +13973,7 @@ msgstr "Overseas"
 
 #: src/analysis/formula-texts.ts
 msgid "海龟 20 日突破"
-msgstr ""
+msgstr "Turtle 20-day breakout"
 
 #: src/analysis/view-switch.ts
 msgid "消息流"
@@ -14034,15 +14034,15 @@ msgstr "Limit-up reasons"
 
 #: src/analysis/formula-texts.ts
 msgid "涨停后最低收盘 ≥ 涨停日开盘"
-msgstr ""
+msgstr "Lowest close since the limit-up ≥ open on that day"
 
 #: src/analysis/formula-texts.ts
 msgid "涨停回马枪"
-msgstr ""
+msgstr "Limit-up pullback"
 
 #: src/analysis/formula-texts.ts
 msgid "涨停基因"
-msgstr ""
+msgstr "Limit-up gene"
 
 #: src/analysis/board.ts
 msgid "涨停复盘"
@@ -14097,7 +14097,7 @@ msgstr "Change"
 
 #: src/analysis/formula-texts.ts
 msgid "涨幅上限"
-msgstr ""
+msgstr "Largest change"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -14331,7 +14331,7 @@ msgstr ""
 
 #: src/analysis/adapters/FormulaWhy.tsx
 msgid "满足"
-msgstr ""
+msgstr "Met"
 
 #: src/analysis/view-switch.ts
 msgid "瀑布图"
@@ -14770,11 +14770,11 @@ msgstr ""
 #. placeholder {0}: texts.name
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "盯着「{0}」：新命中在表里标出"
-msgstr ""
+msgstr "Watch “{0}”: new matches are marked in the table"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "盯着的新命中"
-msgstr ""
+msgstr "new matches of watched formulas"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "直连"
@@ -14922,11 +14922,11 @@ msgstr "View"
 
 #: src/analysis/formula-texts.ts
 msgid "离 MA20 的偏离"
-msgstr ""
+msgstr "Deviation from MA20"
 
 #: src/analysis/formula-texts.ts
 msgid "离低点上限"
-msgstr ""
+msgstr "Most above the low"
 
 #: src/analysis/tools.ts
 msgid "离入场价"
@@ -14934,7 +14934,7 @@ msgstr "From entry"
 
 #: src/analysis/formula-texts.ts
 msgid "离均线上限"
-msgstr ""
+msgstr "Most above the MA"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -15132,7 +15132,7 @@ msgstr "Row {row}"
 
 #: src/analysis/formula-tool.ts
 msgid "第一批 18 条公式（复盘吧「公式库」52 条里的 18 条），由本机服务对全市场日线存档逐只算：价格按交易所昨收后复权，每天只用那天以前的日线（选往日的交易日就是回放），新股上市头几天不算，日线不够根数的票判不了、不算没命中。有 tick-stock-panel 同名策略的照它的条件与默认阈值，其余的口径是我们定的，点卡片右上的滑块看口径、改阈值（只在本机）。「新」是前一个交易日没命中、今天命中；盯着的公式新命中排在同条数的前面。只是选股条件，不是买卖建议。"
-msgstr ""
+msgstr "The first 18 formulas (18 of the 52 in Fupanba's formula library), computed stock by stock by the local service from the whole-market daily archive: prices are back-adjusted by the exchange previous close, each day uses only the bars up to that day (pick an earlier trading day to replay), the first days after a listing are skipped, and stocks without enough bars cannot be judged and do not count as misses. Formulas that tick-stock-panel also has use its conditions and default thresholds; the rest are our own definitions. Use the slider at the top right of a card to read the definition and change thresholds (on this computer only). “New” means not matched on the previous trading day but matched today; new matches of watched formulas sort first among the same count. These are screening conditions, not trading advice."
 
 #: src/ui/Cite.tsx
 msgid "等 {rest} 个"
@@ -15152,16 +15152,16 @@ msgstr "The strategy reported {errors} errors"
 
 #: src/analysis/adapters/FormulaPoolDialog.tsx
 msgid "策略池"
-msgstr ""
+msgstr "Formula pool"
 
 #. placeholder {0}: CN_FORMULAS.length
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "策略池 {shownTotal}/{0}"
-msgstr ""
+msgstr "Pool {shownTotal}/{0}"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "策略池里一条公式都没勾：点「策略池」挑几条"
-msgstr ""
+msgstr "No formula is in the pool: open the pool to pick some"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -15216,15 +15216,15 @@ msgstr "Manage connections (market data and trading accounts) and the agents con
 
 #: src/analysis/formula-texts.ts
 msgid "箱体突破预备"
-msgstr ""
+msgstr "Box breakout setup"
 
 #: src/analysis/formula-texts.ts
 msgid "箱体高度 ÷ 收盘（%）不超过"
-msgstr ""
+msgstr "Box height ÷ close (%) at most"
 
 #: src/analysis/formula-texts.ts
 msgid "箱体高度上限"
-msgstr ""
+msgstr "Largest box height"
 
 #: src/analysis/history-tools.ts
 msgid "类似的日子"
@@ -15532,7 +15532,7 @@ msgstr "Zoom out"
 
 #: src/analysis/formula-texts.ts
 msgid "缩量回踩"
-msgstr ""
+msgstr "Low-volume pullback"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
@@ -15762,7 +15762,7 @@ msgstr "Can view the app and trading data, but change nothing"
 
 #: src/analysis/formula-texts.ts
 msgid "能量潮（收涨加量、收跌减量的累计）创 60 日新高，当天收涨：量在价先。"
-msgstr ""
+msgstr "On-balance volume (adding volume on up days, subtracting on down days) makes a 60-day high and the stock closes up: volume leads price."
 
 #: src/shell/my-stuff.ts
 msgid "脚本"
@@ -15922,7 +15922,7 @@ msgstr "At least one tab must stay open"
 
 #: src/analysis/formula-texts.ts
 msgid "至少几连板"
-msgstr ""
+msgstr "Fewest limit-ups in a row"
 
 #: src/shell/my-stuff.ts
 msgid "至少要留一个工作区"
@@ -15930,7 +15930,7 @@ msgstr "At least one workspace must remain"
 
 #: src/analysis/formula-texts.ts
 msgid "至少隔几天"
-msgstr ""
+msgstr "Fewest days since"
 
 #: src/time/zone.ts
 msgid "芝加哥"
@@ -16188,7 +16188,7 @@ msgstr "{count} of the panels being closed have changed settings, indicators or 
 
 #: src/analysis/adapters/FormulaSettingsDialog.tsx
 msgid "要同时满足的条件"
-msgstr ""
+msgstr "Conditions that must all hold"
 
 #: src/connections/custom-sources.ts
 msgid "要在 instruments 里列出这个源提供的品种"
@@ -16796,11 +16796,11 @@ msgstr "Currency"
 
 #: src/analysis/formula-texts.ts
 msgid "贴近下沿"
-msgstr ""
+msgstr "Nearness to the bottom"
 
 #: src/analysis/formula-texts.ts
 msgid "贴近箱顶"
-msgstr ""
+msgstr "Nearness to the top"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "贸易"
@@ -16877,7 +16877,7 @@ msgstr "Timed out: the proxy did not reach OKX in time"
 
 #: src/analysis/formula-texts.ts
 msgid "超跌反弹"
-msgstr ""
+msgstr "Oversold bounce"
 
 #: src/workspace/store.ts
 msgid "超过 {minutes} 分钟没人处理，已自动撤回"
@@ -16895,7 +16895,7 @@ msgstr "Exceeds the instance single-order notional limit {limit}: this order has
 
 #: src/analysis/formula-texts.ts
 msgid "趋势"
-msgstr ""
+msgstr "Trend"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -16964,11 +16964,11 @@ msgstr "Ticker Tape"
 
 #: src/analysis/formula-texts.ts
 msgid "距最近一次涨停（交易日）不少于"
-msgstr ""
+msgstr "Trading days since the last limit-up at least"
 
 #: src/analysis/formula-texts.ts
 msgid "距最近一次涨停（交易日）不超过"
-msgstr ""
+msgstr "Trading days since the last limit-up at most"
 
 #: src/panels/panel-menu.tsx
 msgid "跟上边的格子合并"
@@ -17209,7 +17209,7 @@ msgstr "Runner commands: "
 #. placeholder {0}: card.history.length
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "近 {0} 个交易日每天的命中只数，到 {last}；没存档的日子空着"
-msgstr ""
+msgstr "Stocks matched each day over the last {0} trading days, to {last}; days without an archive are left blank"
 
 #. placeholder {0}: mood.length
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -17269,11 +17269,11 @@ msgstr ""
 
 #: src/analysis/formula-texts.ts
 msgid "近 60 个交易日涨停 ≥ 3 次的活跃股，今天没大涨（< 7%）、缩量休整（量比 ≤ 1.2）。口径照 tick-stock-panel 的「涨停基因活跃股」。"
-msgstr ""
+msgstr "Active stocks with at least 3 limit-ups in the last 60 trading days, not up much today (< 7%) and resting on low volume (volume ratio ≤ 1.2). Same definition as tick-stock-panel's active limit-up gene."
 
 #: src/analysis/formula-texts.ts
 msgid "近 60 日涨停次数不少于"
-msgstr ""
+msgstr "Limit-ups in 60 days at least"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -17969,7 +17969,7 @@ msgstr "These are historical frequencies within these bars, not predictions. The
 
 #: src/analysis/adapters/FormulaSettingsDialog.tsx
 msgid "这条公式没有可调的阈值。"
-msgstr ""
+msgstr "This formula has no adjustable thresholds."
 
 #: src/shell/AlertDialog.tsx
 msgid "这条提醒已经删了"
@@ -17987,7 +17987,7 @@ msgstr "This record belongs to the trading gateway in the local service; the int
 
 #: src/analysis/adapters/FormulaSettingsDialog.tsx
 msgid "这条选股公式的口径与可调的阈值；改了只影响本机"
-msgstr ""
+msgstr "Definition and adjustable thresholds of this screening formula; changes apply on this computer only"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -18188,7 +18188,7 @@ msgstr "Streak"
 
 #: src/analysis/formula-texts.ts
 msgid "连板 ≥ 2 后断板 1–2 天，今天放量（量比 ≥ 1.5）再封涨停、涨幅 > 3%。前三条照 tick-stock-panel 的「断板反包」，断板天数与连板数是我们补的。"
-msgstr ""
+msgstr "After a streak of 2 or more limit-ups and a break of 1–2 days, the stock hits the limit up again today on volume (volume ratio ≥ 1.5), up more than 3%. The first three conditions follow tick-stock-panel's broken-board recovery; days broken and streak length are our additions."
 
 #: src/connections/dataset-names.ts
 msgid "连板天梯"
@@ -18390,30 +18390,30 @@ msgstr "Screening and history"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-formula-screen.title"
-msgstr ""
+msgstr "Screening formulas"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/formula-tool.ts
 msgid "选股公式"
-msgstr ""
+msgstr "Screening formulas"
 
 #: src/analysis/board.ts
 msgid "选股公式、RPS 强度、百日新高，与今天的涨幅榜与成交额榜"
-msgstr ""
+msgstr "Screening formulas, RPS strength, 100-day highs, and today's gainers and turnover leaders"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "选股公式合并结果"
-msgstr ""
+msgstr "Merged screening results"
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "选股公式命中"
-msgstr ""
+msgstr "Screening formula hits"
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "选股公式命中数"
-msgstr ""
+msgstr "Screening formula hit counts"
 
 #: src/analysis/board.ts
 msgid "选股分析"
@@ -18612,7 +18612,7 @@ msgstr "Failed to backfill trades after reconnecting: {reason} (a few trades may
 
 #: src/analysis/formula-texts.ts
 msgid "量价齐升"
-msgstr ""
+msgstr "Price and volume surge"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -18625,15 +18625,15 @@ msgstr "Volume ratio"
 
 #: src/analysis/formula-texts.ts
 msgid "量比（今天 ÷ 前 5 日均量）"
-msgstr ""
+msgstr "Volume ratio (today ÷ previous 5-day average)"
 
 #: src/analysis/formula-texts.ts
 msgid "量比上限"
-msgstr ""
+msgstr "Largest volume ratio"
 
 #: src/analysis/formula-texts.ts
 msgid "量比低于"
-msgstr ""
+msgstr "Volume ratio below"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -18686,7 +18686,7 @@ msgstr ""
 
 #: src/analysis/adapters/FormulaCard.tsx
 msgid "阈值改过（只在本机）"
-msgstr ""
+msgstr "Thresholds changed (on this computer only)"
 
 #: src/analysis/brief/book.ts
 msgid "阈值要是一个数"
@@ -18975,7 +18975,7 @@ msgstr "First seal"
 
 #: src/analysis/formula-texts.ts
 msgid "首阴反包"
-msgstr ""
+msgstr "First down bar engulfed"
 
 #: src/time/zone.ts
 msgid "香港"
@@ -19010,11 +19010,11 @@ msgstr "Advanced: data source priority"
 #. placeholder {0}: item.default
 #: src/analysis/adapters/FormulaSettingsDialog.tsx
 msgid "默认 {0}"
-msgstr ""
+msgstr "default {0}"
 
 #: src/analysis/adapters/FormulaSettingsDialog.tsx
 msgid "默认口径"
-msgstr ""
+msgstr "Default definition"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
