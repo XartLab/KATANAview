@@ -47,10 +47,13 @@ body,
   min-width: 320px;
   margin: 0;
 }
+:root {
+  /* 浏览器自带的滚动条、表单控件按深色画；浅色主题 Paper 在 graphite.css 里改成 light。写在根上不写在 body 上，主题的覆盖才盖得住。 */
+  color-scheme: dark;
+}
 body {
   background: var(--bg-100);
   color: var(--ink-100);
-  color-scheme: dark;
 }
 button,
 input,

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Graphite 主题的样式层（#370）：颜色、圆角、玻璃的值都在 @katana-ui/tokens 的 tokens.json（生成的 tokens.css 里 :root[data-theme='graphite'] 一块），
+/* Graphite 与 Paper 主题共用的样式层（#370、#2734）：颜色、圆角、玻璃的值都在 @katana-ui/tokens 的 tokens.json（生成的 tokens.css 里 :root:is([data-theme='graphite'], [data-theme='paper']) 一块），
    这里只写 Graphite 下「哪些元素用哪个 token」。Console 的样式一行没动；去掉这个文件，Graphite 也只是换了颜色。
    设计规则见 docs/design/themes.md。参照（2026-10-17 读取，只参考行为与外观，不抄代码）：
    - Apple「Adopting Liquid Glass」https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass ：
@@ -12,15 +12,20 @@
 :root[data-theme='graphite'] {
   color-scheme: dark;
 }
+/* Paper（浅色，#2734）沿用 Graphite 的整套样式层：玻璃、圆角、Apple 排版都一样，只换颜色（值在 tokens.css 的 :root[data-theme='paper']）。
+   用户在 Graphite 与 Paper 之间切换，像系统的深色 / 浅色模式，版式不跳。浏览器自带的滚动条、表单控件跟着变浅。 */
+:root[data-theme='paper'] {
+  color-scheme: light;
+}
 /* 层次：地面（窗口背景、面板之间的缝）取 bg-000，面板的内容层（图、表、盘口）是 bg-100，面板头与顶栏是 bg-300 之上的玻璃，浮层 bg-400。
    相邻层亮度对比都 ≥ 1.12（Console 现在约 1.04，「层次不清」就在这里）。 */
-:root[data-theme='graphite'] body,
-:root[data-theme='graphite'] .kc-app {
+:root:is([data-theme='graphite'], [data-theme='paper']) body,
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-app {
   background: var(--bg-000);
 }
 
 /* ── 玻璃 · 浮在内容上的层（菜单、下拉、对话框、搜索窗、告警弹出、.k-glass）：半透明底 + 模糊 + 1px 外边 + 顶部内高光 + 影子 ── */
-:root[data-theme='graphite'] :is(.k-pop, .k-sel-pop, .k-dlg, .kc-ss, .kc-toast, .k-glass) {
+:root:is([data-theme='graphite'], [data-theme='paper']) :is(.k-pop, .k-sel-pop, .k-dlg, .kc-ss, .kc-toast, .k-glass) {
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -31,41 +36,42 @@
 }
 
 /* ── 玻璃 · 条（顶栏、面板头）：贴着内容的功能层，只要底、模糊和顶部高光，不要大影子 ── */
-:root[data-theme='graphite'] :is(.kc-topbar, .kc-panel-header) {
+:root:is([data-theme='graphite'], [data-theme='paper']) :is(.kc-topbar, .kc-panel-header) {
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
-:root[data-theme='graphite'] .kc-panel-header {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-panel-header {
   border-bottom-color: var(--glass-edge);
 }
 
 /* ── 圆角：只有浮层与控件用小圆角（值在 tokens.json：浮层 8 · 控件 6 · 内层 4）；面板、窗格、标签页条、工具条回到方角（0），跟 Console 一样。
    用户 2026-10-17：不要处处圆角，取 Apple 的排版。ui.css / shell.css 里已经用 token 的（按钮、图标钮、数字框、下拉触发、分段、菜单、
    告警弹出、下拉选项）不用重写，这里只管 Console 里写死了别的数的那些。 ── */
-:root[data-theme='graphite'] :is(.k-dlg, .kc-ss, .k-sel-pop, .k-pop) {
+:root:is([data-theme='graphite'], [data-theme='paper']) :is(.k-dlg, .kc-ss, .k-sel-pop, .k-pop) {
   border-radius: var(--radius-overlay);
 }
-:root[data-theme='graphite'] .k-tip {
+:root:is([data-theme='graphite'], [data-theme='paper']) .k-tip {
   border-radius: var(--radius-inner);
 }
-:root[data-theme='graphite']
+:root:is([data-theme='graphite'], [data-theme='paper'])
   :is(.k-in, .kc-menu-trigger, .kc-tab-add, .kc-sound-toggle, .kc-pinned-tool, .k-tool, textarea) {
   border-radius: var(--radius-control);
 }
-:root[data-theme='graphite'] :is(.k-pop-item, .k-seg-pill, .k-seg.sm button, .k-btn.sm, .kc-settings-nav button) {
+:root:is([data-theme='graphite'], [data-theme='paper'])
+  :is(.k-pop-item, .k-seg-pill, .k-seg.sm button, .k-btn.sm, .kc-settings-nav button) {
   border-radius: var(--radius-inner);
 }
 
 /* 竖排页签栏（#1832）：整行的底色块，不要圆角 */
-:root[data-theme='graphite'] :is(.k-rail-item, .kc-app-settings .kc-settings-nav button) {
+:root:is([data-theme='graphite'], [data-theme='paper']) :is(.k-rail-item, .kc-app-settings .kc-settings-nav button) {
   border-radius: 0;
 }
 
 /* ── 工具条的「组」：同一组的钮共用一块底（Apple：同组共用背景，不混图标与文字）。
    main 上工具条还没有按用途分的组（#358 在做），这里先把共用的类定下来：#358 合并后给每组加 .kc-tool-cluster 即可。 ── */
-:root[data-theme='graphite'] .kc-tool-cluster {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-tool-cluster {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -73,95 +79,95 @@
   border-radius: var(--radius-control);
   background: var(--group-bg);
 }
-:root[data-theme='graphite'] .kc-tool-cluster > .k-tool {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-tool-cluster > .k-tool {
   border-radius: var(--radius-inner);
 }
 
 /* ── 排版（Apple）：只改样式，不改组件结构。盘口、成交带、表格这类密集数据区不放松（交易终端要密度），只动设置、表单、菜单、对话框、自选列表。
    字号用的是两套主题共用的字号表（@katana-ui/tokens 的 tokens.json 的 type.scale，#372）：这里不再写数字字号，只决定哪些元素取哪一档；
    靠字重与灰度分层，不靠边框；分组标题用标题式写法（不全大写）；标签左齐、数值右齐。 ── */
-:root[data-theme='graphite'] {
+:root:is([data-theme='graphite'], [data-theme='paper']) {
   /* 细分隔线的颜色；--hairline 本身在 tokens.css 里是完整的 border 简写（base / panel / shell 里当 border 用），
      这里只换它的颜色，不能把它改成纯颜色，否则 Graphite 下那些边框全没了 */
   --g-hairline-color: color-mix(in srgb, var(--line-100) 70%, transparent);
   --hairline: 1px solid var(--g-hairline-color);
 }
 /* 分组标题：标题式（说明档、半粗），不全大写，不拉字距 */
-:root[data-theme='graphite'] :is(.k-label, .k-pop-group, .kc-settings-owner, .kc-list-head) {
+:root:is([data-theme='graphite'], [data-theme='paper']) :is(.k-label, .k-pop-group, .kc-settings-owner, .kc-list-head) {
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
 }
 /* 菜单：行高 32、左右 12；分组标题上留白；分隔线内缩一档，不通到边 */
-:root[data-theme='graphite'] .k-pop {
+:root:is([data-theme='graphite'], [data-theme='paper']) .k-pop {
   padding: var(--space-2);
 }
-:root[data-theme='graphite'] .k-pop-item {
+:root:is([data-theme='graphite'], [data-theme='paper']) .k-pop-item {
   height: 32px;
   padding: 0 var(--space-3);
 }
-:root[data-theme='graphite'] .k-pop-group {
+:root:is([data-theme='graphite'], [data-theme='paper']) .k-pop-group {
   padding: var(--space-3) var(--space-3) var(--space-1);
 }
-:root[data-theme='graphite'] .k-pop-sep {
+:root:is([data-theme='graphite'], [data-theme='paper']) .k-pop-sep {
   margin: var(--space-2) var(--space-3);
   background: var(--g-hairline-color);
 }
 /* 对话框：头与脚留白放松，细分隔线（标题取字号表的 title 档，两套主题一样） */
-:root[data-theme='graphite'] .k-dlg-head {
+:root:is([data-theme='graphite'], [data-theme='paper']) .k-dlg-head {
   flex-basis: 56px;
   height: 56px;
   padding: 0 var(--space-4) 0 var(--space-6);
   border-bottom-color: var(--g-hairline-color);
 }
-:root[data-theme='graphite'] .k-dlg-foot {
+:root:is([data-theme='graphite'], [data-theme='paper']) .k-dlg-foot {
   padding: var(--space-4) var(--space-6);
   border-top-color: var(--g-hairline-color);
 }
 /* 设置行：行高 52，标签 13 / 说明 11.5 另起一行、灰；行与行之间一条细线；分组之间留白 24 */
-:root[data-theme='graphite'] .kc-settings-section-head {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-settings-section-head {
   padding: var(--space-6) 0 var(--space-2);
 }
-:root[data-theme='graphite'] .kc-field {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-field {
   min-height: 52px;
   padding: 0;
 }
-:root[data-theme='graphite'] .kc-field + .kc-field {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-field + .kc-field {
   border-top: 1px solid var(--g-hairline-color);
 }
-:root[data-theme='graphite'] .kc-field-label small {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-field-label small {
   display: block;
   margin: var(--space-1) 0 0;
 }
-:root[data-theme='graphite'] .kc-settings-nav {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-settings-nav {
   border-right-color: var(--g-hairline-color);
 }
 /* 「设置 › 外观」页的行：标题 / 说明 / 控件靠右 */
-:root[data-theme='graphite'] .kc-appearance-row {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-appearance-row {
   padding: var(--space-5) 0;
 }
-:root[data-theme='graphite'] .kc-appearance-row + .kc-appearance-row {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-appearance-row + .kc-appearance-row {
   border-top-color: var(--g-hairline-color);
 }
-:root[data-theme='graphite'] .kc-appearance-title {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-appearance-title {
   font-weight: 600;
 }
 /* 自选列表：行高 44、两端留 --inset-x（Graphite 12，对齐线在字号与间距规范里），行间细线；列头 30、标题式；名称左齐、数值右齐（列头与数值同侧） */
-:root[data-theme='graphite'] .kc-wl-grid {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-wl-grid {
   --wl-row: 44px;
 }
-:root[data-theme='graphite'] .kc-wl-grid.is-compact {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-wl-grid.is-compact {
   --wl-row: 26px;
 }
-:root[data-theme='graphite'] .kc-wl-grid:not(.is-compact) .kc-wl-row {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-wl-grid:not(.is-compact) .kc-wl-row {
   border-bottom: 1px solid var(--g-hairline-color);
 }
-:root[data-theme='graphite'] .kc-wl-head {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-wl-head {
   height: 30px;
   border-bottom-color: var(--g-hairline-color);
 }
-:root[data-theme='graphite'] .kc-wl-col button,
-:root[data-theme='graphite'] .kc-wl-col > span {
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-wl-col button,
+:root:is([data-theme='graphite'], [data-theme='paper']) .kc-wl-col > span {
   font-weight: 600;
 }
