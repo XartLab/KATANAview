@@ -103,8 +103,8 @@ msgstr "{0} 副本"
 
 #. placeholder {0}: entry.hidden.length
 #: src/panels/kit/report/ReportView.tsx
-msgid "{0} 句没显示"
-msgstr "{0} 句没显示"
+msgid "{0} 句没显示：平台只放引得上数据、句式里没手写数字的句子，这几句没过，点开看各自的原因"
+msgstr "{0} 句没显示：平台只放引得上数据、句式里没手写数字的句子，这几句没过，点开看各自的原因"
 
 #. placeholder {0}: receivedText(entry, zone)
 #: src/panels/kit/report/ReportList.tsx

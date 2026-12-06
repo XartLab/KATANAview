@@ -195,6 +195,8 @@ test('个股分析稿：写稿、四节带来源、数据已更新、同日先�
   await expect(library.getByRole('listitem')).toHaveCount(1)
   await filters.getByRole('button', { name: '复盘总结', exact: true }).click()
   await expect(page.getByText('没有符合条件的稿')).toBeVisible()
+  // 筛不出来时只有空态里一个「清除筛选」。
+  await expect(page.getByRole('button', { name: '清除筛选' })).toHaveCount(1)
   await page.getByRole('button', { name: '清除筛选' }).first().click()
   await expect(library.getByRole('listitem')).toHaveCount(1)
   expect(errors).toEqual([])

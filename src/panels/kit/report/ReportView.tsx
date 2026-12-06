@@ -154,7 +154,9 @@ export function ReportView({
       {body}
       {entry.hidden.length > 0 && (
         <details className="kc-rp-hidden">
-          <summary>{t`${entry.hidden.length} 句没显示`}</summary>
+          <summary>
+            {t`${entry.hidden.length} 句没显示：平台只放引得上数据、句式里没手写数字的句子，这几句没过，点开看各自的原因`}
+          </summary>
           <ul>
             {entry.hidden.map((item, index) => (
               <li key={index}>

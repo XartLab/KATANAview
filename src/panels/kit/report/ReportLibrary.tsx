@@ -90,7 +90,8 @@ export function ReportLibrary({
           value={filter.query}
           onChange={(event) => patch({ query: event.target.value })}
         />
-        {filtered && (
+        {/* 筛不出来时空态里有「清除筛选」，这里不再放第二个。 */}
+        {filtered && shown.length > 0 && (
           <Button size="sm" onClick={() => setFilter(EMPTY_FILTER)}>
             {t`清除筛选`}
           </Button>
