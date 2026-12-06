@@ -19,6 +19,12 @@ export type SealLevel = { price: number; qty: number }
 /** 两侧各最多五档：买盘价从高到低，卖盘价从低到高。 */
 export type SealBook = { bids: readonly SealLevel[]; asks: readonly SealLevel[] }
 
+/**
+ * 一只票一次五档快照（数据源给的原料）：快照时刻、现价、前收盘价（交易所口径，涨跌停的基准）、是否停牌、两侧五档（股）。
+ * 服务端的批量取（腾讯行情快照）与模拟源都交这个形状。
+ */
+export type SealQuote = SealBook & { time: number; last: number; prevClose: number; halted: boolean }
+
 export type SealSide = 'up' | 'down'
 export const SEAL_STATUSES = ['real', 'fake', 'pending', 'none'] as const
 export type SealStatus = (typeof SEAL_STATUSES)[number]

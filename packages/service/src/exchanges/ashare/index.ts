@@ -112,6 +112,7 @@ import {
 import { createIntraday, intradaySpec } from './intraday.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createQuotes } from './quotes.ts'
+import { createDepth } from './depth.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
 import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
@@ -352,6 +353,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   const bars = createBars({ tencent, eastmoney, now: options.now })
   const quotes = createQuotes({ tencent, now: options.now, log: options.log })
+  // 五档（#2768）：腾讯行情快照里的五档，单只轮询与涨跌停池的批量取共用（depth.ts）。
+  const depth = createDepth({ tencent, now: options.now, log: options.log })
   const datasets = createDatasets({ tencent, latestPackage: packages.latest, now: options.now })
   const intraday = createIntraday({ tencent, now: options.now })
   // 新浪限频很严：串行、至少隔 5 秒（sina.ts）；复权因子与资金流向共用这一个口。
@@ -536,9 +539,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const provider: AshareProvider = {
     id: ASHARE_SOURCE_ID,
     name: info.name,
-    provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors'],
+    provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors', 'depth5'],
     open: () => ({
-      feed: plain,
+      feed: { ...plain, subscribeDepth: depth.subscribe },
+      depthBatch: depth.batch,
       directory: async () => directoryOf((await packages.latest()).rows),
       subscribeQuotes: quotes.subscribe,
       factors: async (symbol) =>
