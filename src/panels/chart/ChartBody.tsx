@@ -137,6 +137,7 @@ import {
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
 import { clearFocusedRange } from './focused-range'
+import { useShowRange } from './use-show-range'
 import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
 import {
@@ -1042,6 +1043,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 「改周期」小框：敲数字或逗号时打开。 */
   const typing = useIntervalInput(ctx)
   usePublishObjects(ctx)
+  // 「摆到这一段」（showRange）的收件端挂在面板这一层，不挂在 LiveChart 上：图还没选品种时 LiveChart 不在，换品种与 showRange 同一下发出，
+  // 消息先到、图后挂上，挂在 LiveChart 上就丢了（#2735 评审）。收到后 go-to.ts 存着，等换了品种的新连接 ready 再摆。
+  useShowRange(ctx)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)

@@ -577,12 +577,12 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
 // 历史牛股（#2729，复盘吧 Z63）：模拟日线走市场包同一份算法（packages/market/src/sim/cn-bull-history.ts），期望值用同一份夹具函数算。
 // 不从夹具来的：行数非空、60 日里有涨幅过 50% 的段、点一行以后旁边同组的图换了品种且看得到那一段（按图的可见时间范围读）。
 test('ashare-tools-bull-history', async ({ page }) => {
-  // 旁边同组的图先开着模拟沪主板（日线）：点别的票的一行，图换品种、摆到那一段。
+  // 旁边同组的图一开始没有品种（#2735 评审：图的画面在换品种之后才挂上，「摆到这一段」不能丢）。
   await open(page, 'cn-bull-history', {
     width: 1000,
     height: 560,
     group: 'A',
-    peer: { kind: 'chart', symbol: '605990.XSHG', settings: { timeframe: 'D' } },
+    peer: { kind: 'chart', symbol: null, settings: { timeframe: 'D' } },
   })
   const board = page.locator('#pane')
   const rows = dataRows(board)
@@ -603,32 +603,36 @@ test('ashare-tools-bull-history', async ({ page }) => {
   await board.getByRole('combobox', { name: '题材' }).click()
   await page.getByRole('option', { name: /^模拟题材 A · / }).click()
   const picked = sixty.filter((row) => String(row.peakDate).startsWith('2026') && row.theme === '模拟题材 A')
-  expect(picked.length).toBeGreaterThan(0)
+  expect(picked.length).toBeGreaterThan(1)
   await expect(rows).toHaveCount(picked.length)
   await expect(board.locator('.kc-an-bull-sum')).toContainText(`前 ${sixty.length} 段里筛出 ${picked.length} 段`)
-  // 点一行别的票：同组的图换到这只票，可见范围盖住起点到见顶，回执写框的是哪一段。
-  const at = picked.findIndex((row) => row.symbol !== '605990.XSHG')
-  const target = picked[at]!
-  await rows.nth(at).click()
   const chart = page.locator('#pane2')
-  await expect(chart.getByRole('group', { name: `${String(target.symbol).split('.')[0]} 图表` })).toBeVisible()
-  await expect(board.locator('.kc-an-bull-notice')).toContainText(
-    `${String(target.startDate)} 起到 ${String(target.peakDate)} 见顶`,
-  )
-  const from = Date.parse(`${String(target.startDate)}T00:00:00+08:00`)
-  const peak = Date.parse(`${String(target.peakDate)}T00:00:00+08:00`)
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          ([start, end]) => {
-            const range = window.panelHarness.chart('harness2')?.visibleTimeRange()
-            return !!range && range.from <= start && range.to >= end
-          },
-          [from, peak],
-        ),
-      { timeout: 15_000 },
+  /** 点第 at 行：同组的图换到这只票，可见范围盖住起点到见顶，回执写框的是哪一段。 */
+  const showsRow = async (at: number) => {
+    const target = picked[at]!
+    await rows.nth(at).click()
+    await expect(chart.getByRole('group', { name: `${String(target.symbol).split('.')[0]} 图表` })).toBeVisible()
+    await expect(board.locator('.kc-an-bull-notice')).toContainText(
+      `${String(target.startDate)} 起到 ${String(target.peakDate)} 见顶`,
     )
-    .toBe(true)
+    const from = Date.parse(`${String(target.startDate)}T00:00:00+08:00`)
+    const peak = Date.parse(`${String(target.peakDate)}T00:00:00+08:00`)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            ([start, end]) => {
+              const range = window.panelHarness.chart('harness2')?.visibleTimeRange()
+              return !!range && range.from <= start && range.to >= end
+            },
+            [from, peak],
+          ),
+        { timeout: 15_000 },
+      )
+      .toBe(true)
+  }
+  // 头一下：图还没有品种；第二下：图已挂着，换到另一只票。
+  await showsRow(0)
+  await showsRow(picked.findIndex((row) => row.symbol !== picked[0]!.symbol))
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
