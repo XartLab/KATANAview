@@ -12,7 +12,7 @@
 :root[data-theme='graphite'] {
   color-scheme: dark;
 }
-/* Paper（浅色，#2734）沿用 Graphite 的整套样式层：玻璃、圆角、Apple 排版都一样，只换颜色（值在 tokens.css 的 :root[data-theme='paper']）。
+/* Paper（浅色，#2734）沿用 Graphite 的样式层（圆角、Apple 排版），只换颜色；玻璃不沿用，Paper 是平的（见文件末尾「Paper 是平的」）（值在 tokens.css 的 :root[data-theme='paper']）。
    用户在 Graphite 与 Paper 之间切换，像系统的深色 / 浅色模式，版式不跳。浏览器自带的滚动条、表单控件跟着变浅。 */
 :root[data-theme='paper'] {
   color-scheme: light;
@@ -25,7 +25,7 @@
 }
 
 /* ── 玻璃 · 浮在内容上的层（菜单、下拉、对话框、搜索窗、告警弹出、.k-glass）：半透明底 + 模糊 + 1px 外边 + 顶部内高光 + 影子 ── */
-:root:is([data-theme='graphite'], [data-theme='paper']) :is(.k-pop, .k-sel-pop, .k-dlg, .kc-ss, .kc-toast, .k-glass) {
+:root[data-theme='graphite'] :is(.k-pop, .k-sel-pop, .k-dlg, .kc-ss, .kc-toast, .k-glass) {
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -36,13 +36,13 @@
 }
 
 /* ── 玻璃 · 条（顶栏、面板头）：贴着内容的功能层，只要底、模糊和顶部高光，不要大影子 ── */
-:root:is([data-theme='graphite'], [data-theme='paper']) :is(.kc-topbar, .kc-panel-header) {
+:root[data-theme='graphite'] :is(.kc-topbar, .kc-panel-header) {
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
-:root:is([data-theme='graphite'], [data-theme='paper']) .kc-panel-header {
+:root[data-theme='graphite'] .kc-panel-header {
   border-bottom-color: var(--glass-edge);
 }
 
@@ -199,4 +199,41 @@
    Paper 下这一段用 ink-300（中性灰，图形对比度 4.6:1），段名照旧写明是炸板。GaugeBar 没有琥珀色调（KatanaUI #109），已列清单。 */
 :root[data-theme='paper'] .k-gauge-seg[data-tone='accent'] {
   background: var(--ink-300);
+}
+
+/* ── Paper 是平的（#2734，按用户贴的「易用不丑」检查单：页面默认平，不叠阴影、不发光、不加毛玻璃，阴影只给真正浮起来的弹窗，不卡片套卡片）。
+   玻璃是 2026-10-17 给 Graphite 定的方向（decisions.md「第二个主题 Graphite」），Paper 沿用玻璃是本 PR 自己的选择、没有记过决定，这里收回：
+   - 顶栏、面板头：实色，不模糊、不加顶部内高光；面板头与内容之间一条细线。
+   - 菜单、下拉、对话框、搜索窗、提示条：实色 bg-400 加细边，只保留投影（它们真的浮在内容上）。
+   - 面板本身的 --plate（内高光 + 内阴影）、输入框与代码块的 --recess 内凹阴影、小圆点的 --glow-orange 发光：都去掉。
+   - 看板格子里的题材卡、涨停时刻轴：格子里再套一层带底色和描边的卡（卡片套卡片），去掉底色与描边，靠间距分组（同 2026-12-02 #2552
+     「面板里的卡片不描边」）。
+   LCD 窗（图上的「已布防」角标、权益曲线的提示窗）的内凹是 LCD 件的签名做法，不动。 ── */
+:root[data-theme='paper'] .kc-topbar {
+  background: var(--bg-300);
+}
+:root[data-theme='paper'] .kc-panel-header {
+  background: var(--kc-surface);
+  border-bottom-color: var(--line-100);
+}
+:root[data-theme='paper'] :is(.k-pop, .k-sel-pop, .kc-ss, .kc-toast, .k-glass) {
+  background: var(--bg-400);
+  border-color: var(--line-100);
+  box-shadow: var(--shadow-overlay);
+}
+:root[data-theme='paper'] .k-dlg {
+  background: var(--bg-400);
+  border-color: var(--line-100);
+  box-shadow: var(--shadow-dialog);
+}
+:root[data-theme='paper'] :is(.kc-panel, textarea, .kc-trace-block pre, .kc-ot-est) {
+  box-shadow: none;
+}
+:root[data-theme='paper'] .kc-rail-tool.is-sticky::after,
+:root[data-theme='paper'] .kc-trace-now::before {
+  box-shadow: none;
+}
+:root[data-theme='paper'] .kc-board :is(.k-theme-card, .k-cntl) {
+  border-color: transparent;
+  background: none;
 }
