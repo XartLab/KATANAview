@@ -309,6 +309,10 @@ msgstr ""
 msgid "判什么"
 msgstr "Check what"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "判哪天"
+msgstr "Check on"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "加页签到「{into}」"
 msgstr "Add a tab to \"{into}\""

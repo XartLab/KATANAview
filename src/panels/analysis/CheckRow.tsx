@@ -85,7 +85,6 @@ export function CheckRow({
           : null
   const diff = result?.diff !== undefined && typeof result.actual === 'number' ? diffText(result.diff, check) : null
   const note = result?.reason ?? (result === null ? pending : undefined)
-  const hasMeta = actual !== null || diff !== null || result?.cite || late || note
   return (
     <div className={`kc-check${late ? ' is-late' : ''}`} data-check={entry.id} data-verdict={verdict}>
       <VerdictMark verdict={verdict} label={label} />
@@ -96,20 +95,21 @@ export function CheckRow({
           {target}
           {basis}
         </div>
-        {hasMeta && (
-          <div className="kc-check-meta">
-            {actual !== null && (
-              <span className="kc-check-actual">
-                {t`实际`}{' '}
-                <span className={`kc-check-number${actual.tone ? ` is-${actual.tone}` : ''}`}>{actual.text}</span>
-              </span>
-            )}
-            {diff !== null && <span className="kc-an-text is-note">{renderProblem(diff, i18n)}</span>}
-            {result?.cite && <CiteView sources={[citedSource(i18n, result.cite)]} openTable={openTable} />}
-            {late && <span className="kc-an-text is-note">{t`事后 · 不计`}</span>}
-            {note && <span className="kc-an-text is-note kc-check-note">{renderProblem(note, i18n)}</span>}
-          </div>
-        )}
+        <div className="kc-check-meta">
+          <span className={`kc-verdict-word is-${verdict}`} aria-hidden="true">
+            {label}
+          </span>
+          {actual !== null && (
+            <span className="kc-check-actual">
+              {t`实际`}{' '}
+              <span className={`kc-check-number${actual.tone ? ` is-${actual.tone}` : ''}`}>{actual.text}</span>
+            </span>
+          )}
+          {diff !== null && <span className="kc-an-text is-note">{renderProblem(diff, i18n)}</span>}
+          {result?.cite && <CiteView sources={[citedSource(i18n, result.cite)]} openTable={openTable} />}
+          {late && <span className="kc-an-text is-note">{t`事后 · 不计`}</span>}
+          {note && <span className="kc-an-text is-note kc-check-note">{renderProblem(note, i18n)}</span>}
+        </div>
       </div>
     </div>
   )

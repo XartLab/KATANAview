@@ -308,7 +308,10 @@ export function CheckForm({ date, onDone }: { date: string; onDone: () => void }
           unit={percent ? '%' : amount ? t`亿` : unitWord}
           onValue={setValue}
         />
-        <DateTimeInput size="sm" label={t`目标交易日`} date={target} onDate={setTarget} />
+        <span className="kc-check-form-caption">
+          <span className="kc-an-text is-note">{t`判哪天`}</span>
+          <DateTimeInput size="sm" label={t`目标交易日`} date={target} onDate={setTarget} />
+        </span>
       </div>
       <p className="kc-check-form-preview" aria-live="polite">
         {ready ? (

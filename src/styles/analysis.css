@@ -1396,16 +1396,17 @@
   font: var(--text-caption) var(--font-sans);
 }
 
-/* 明日验证的一条（#2755）：左边一列判定标记，右边两行——第一行那句话与来源，第二行实际数、差多少、那天那一行的角标、原因。
-   标记列定宽，几条上下对齐；第二行字小一档。块之间靠留白分开，不加框（decisions.md 2026-11-11）。 */
+/* 明日验证的一条（#2755）：左边一列判定图形，右边两行——第一行那句话与来源，第二行判定的字、实际数、差多少、那天那一行的角标、原因。
+   图形列定宽，几条上下对齐；字放第二行开头，窄格里不多占一列。第二行字小一档。块之间靠留白分开，不加框（decisions.md 2026-11-11）。 */
 .kc-check {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr);
   column-gap: var(--space-2);
   align-items: start;
   min-width: 0;
+  padding-block: 2px;
 }
-/* 事后的那条降一级：字退成辅助色（不用整行 opacity，理由同上面组尾淡的那一段：对比度会掉到 4.5:1 以下）；判定标记照旧。 */
+/* 事后的那条降一级：字退成辅助色（不用整行 opacity，理由同上面组尾淡的那一段：对比度会掉到 4.5:1 以下）；判定的图形与字照旧。 */
 .kc-check.is-late .kc-check-sentence,
 .kc-check.is-late .kc-check-number {
   color: var(--ink-300);
@@ -1452,46 +1453,45 @@
   flex-basis: 100%;
 }
 
-/* 判定标记：图形 + 字。对是信息蓝、错是正文色、无法核对是琥珀、待核是次要色；不用红绿（红绿在 A 股是涨跌）。 */
+/* 判定：图形 + 字。对是信息蓝、错是正文色、无法核对是琥珀、待核是次要色；不用红绿（红绿在 A 股是涨跌）。 */
 .kc-verdict {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-weight: 600;
-  line-height: 18px;
-  white-space: nowrap;
-}
-.kc-verdict-icon {
   display: inline-grid;
-  flex: none;
   place-items: center;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
   border: 1px solid currentcolor;
   border-radius: 50%;
   font-size: var(--text-tag-size);
   font-weight: 700;
   line-height: 1;
 }
-.kc-verdict.is-hit {
+.kc-verdict-word {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-verdict.is-hit,
+.kc-verdict-word.is-hit {
   color: var(--signal-blue);
 }
-.kc-verdict.is-miss {
+.kc-verdict.is-hit {
+  background: color-mix(in srgb, var(--signal-blue) 18%, transparent);
+}
+.kc-verdict.is-miss,
+.kc-verdict-word.is-miss {
   color: var(--ink-100);
 }
-.kc-verdict.is-void {
+.kc-verdict.is-void,
+.kc-verdict-word.is-void {
   color: var(--signal-amber);
 }
-.kc-verdict.is-pending {
+.kc-verdict.is-pending,
+.kc-verdict-word.is-pending {
   color: var(--ink-300);
   font-weight: 400;
 }
-.kc-verdict.is-pending .kc-verdict-icon {
+.kc-verdict.is-pending {
   border-style: dashed;
-}
-.kc-verdict.is-hit .kc-verdict-icon {
-  background: color-mix(in srgb, var(--signal-blue) 18%, transparent);
 }
 
 /* 手写一条明日验证的表单（#2755）：一行一组（判什么 / 判哪个与字段 / 比较、阈值、判哪天 / 将写下 / 按钮），窄格里各组自己折行。 */
@@ -1502,12 +1502,20 @@
   min-width: 0;
   padding-block: var(--space-1) var(--space-2);
 }
+.kc-check-form > .k-seg {
+  align-self: flex-start;
+}
 .kc-check-form-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
   min-width: 0;
+}
+.kc-check-form-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 .kc-check-form-preview {
   margin: 0;
