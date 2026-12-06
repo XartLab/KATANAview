@@ -47,6 +47,7 @@ describe('给模型的话（#2378）', () => {
     const prompt = seen.flat().join(' ')
     expect(prompt).toContain('Never tell the person to buy, sell')
     expect(prompt).toContain('Only describe the state of things')
+    expect(prompt).toContain('the key price levels, the risks and conditional scenarios')
     expect(prompt).toContain('dataset id')
     expect(prompt).toContain('data time')
     expect(prompt).toContain('datasets_read')
