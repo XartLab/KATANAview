@@ -273,7 +273,8 @@
 }
 .kc-as-row.is-head .kc-as-c-score {
   justify-content: flex-end;
-  padding-right: 62px;
+  /* 表头「分」对齐分数：让出分数条（56px）与它前面的间距（8px）。 */
+  padding-right: calc(var(--space-8) * 2);
 }
 .kc-as[data-narrow] .kc-as-row.is-head .kc-as-c-score {
   padding-right: 0;
@@ -296,7 +297,7 @@
 .kc-as-c-score {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .kc-as-score {
@@ -347,7 +348,7 @@
 .kc-as-c-flags {
   display: flex;
   flex-wrap: nowrap;
-  gap: 3px;
+  gap: var(--space-1);
   min-width: 0;
   overflow: hidden;
 }
@@ -426,7 +427,7 @@
 
 /* ---- 展开的分项 ---- */
 .kc-as-why {
-  padding: var(--space-2) var(--space-3) var(--space-3) 22px;
+  padding: var(--space-2) var(--space-3) var(--space-3) var(--space-6);
   border-bottom: 1px solid var(--hairline);
   background: var(--k-surface-sunken-background, var(--bg-000));
   animation: kc-as-why-in var(--dur-enter) var(--ease-gentle);
@@ -554,7 +555,7 @@
   margin: 0;
 }
 .kc-as-basis {
-  padding: 0 5px;
+  padding: 0 var(--space-1);
   border: 1px dashed var(--line-200);
   border-radius: var(--radius-sm);
   color: var(--ink-200);
