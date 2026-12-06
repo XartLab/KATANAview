@@ -331,7 +331,8 @@ export function columnWidths(
     const widest = Math.max(head, cells)
     const isText = !column.format || column.format === 'text'
     const wide = Math.ceil(widest + pad)
-    return isText ? Math.min(TEXT_CAP, Math.max(wide, Math.ceil(em * 4 + pad))) : wide
+    // 文字列的上限：列声明了 maxWidth 照它（TableColumn.maxWidth 的约定，#2745 前只有 symbol 列照了），没写是统一的 TEXT_CAP。
+    return isText ? Math.min(column.maxWidth ?? TEXT_CAP, Math.max(wide, Math.ceil(em * 4 + pad))) : wide
   })
 }
 
