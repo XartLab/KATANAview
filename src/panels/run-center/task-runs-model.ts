@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../../i18n/translate-message'
-import type { Run, Task, TaskCaps, TaskInput, TaskTrigger } from '../../connections/tasks'
+import type { PushPreview, PushRecord, Run, Task, TaskCaps, TaskInput, TaskTrigger } from '../../connections/tasks'
 
 // 运行中心里「无人值守任务」那一块不碰 React 的事：触发方式与结束原因的说法、表单的校验。
 // 上限三项必填、没有默认值（用户 2026-11-14 在 #1915 第五刀定：数字由用户填，不替他猜）：空着就不让建。
@@ -88,6 +88,9 @@ export type TaskDraft = {
   maxSteps: string
   maxTokens: string
   maxDurationSec: string
+  /** 完成后推送（#2774）：关 / 自动推；关掉时选过的渠道留着。 */
+  pushMode: 'off' | 'auto'
+  pushChannels: string[]
 }
 
 export const EMPTY_DRAFT: TaskDraft = {
@@ -103,6 +106,8 @@ export const EMPTY_DRAFT: TaskDraft = {
   maxSteps: '',
   maxTokens: '',
   maxDurationSec: '',
+  pushMode: 'off',
+  pushChannels: [],
 }
 
 export function draftOf(task: Task): TaskDraft {
@@ -119,12 +124,14 @@ export function draftOf(task: Task): TaskDraft {
     maxSteps: String(task.caps.maxSteps),
     maxTokens: String(task.caps.maxTokens),
     maxDurationSec: String(task.caps.maxDurationSec),
+    pushMode: task.push.mode,
+    pushChannels: task.push.channels,
   }
 }
 
 const whole = (text: string): number | null => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : null)
 
-export type DraftField = 'name' | 'prompt' | 'cron' | 'maxSteps' | 'maxTokens' | 'maxDurationSec'
+export type DraftField = 'name' | 'prompt' | 'cron' | 'maxSteps' | 'maxTokens' | 'maxDurationSec' | 'push'
 
 /** 表单 → 请求体；缺哪项回哪项（界面标红）。tools 由调用方按「可以写」选哪一批工具声明交进来。 */
 export function draftInput(
@@ -140,6 +147,7 @@ export function draftInput(
   if (!maxTokens) return { ok: false, field: 'maxTokens' }
   const maxDurationSec = whole(draft.maxDurationSec)
   if (!maxDurationSec) return { ok: false, field: 'maxDurationSec' }
+  if (draft.pushMode === 'auto' && draft.pushChannels.length === 0) return { ok: false, field: 'push' }
   const caps: TaskCaps = { maxSteps, maxTokens, maxDurationSec }
   const timezone = draft.timezone.trim()
   const trigger: TaskTrigger =
@@ -162,7 +170,108 @@ export function draftInput(
       trigger,
       missed: draft.missed,
       caps,
+      push: { mode: draft.pushMode, channels: draft.pushChannels },
       enabled: true,
     },
   }
+}
+
+// ---- 报告推送（#2774） ----
+
+export function presetName(preset: string): string {
+  switch (preset) {
+    case 'feishu':
+      return t`飞书`
+    case 'json':
+      return t`通用 JSON`
+    case 'discord':
+      return 'Discord'
+    case 'telegram':
+      return 'Telegram'
+    default:
+      return preset
+  }
+}
+
+export function pushStatusName(status: PushRecord['status']): string {
+  switch (status) {
+    case 'sent':
+      return t`已发出`
+    case 'failed':
+      return t`失败`
+    case 'silenced':
+      return t`静默中，没发`
+    case 'missing':
+      return t`渠道已删除`
+    case 'disabled':
+      return t`渠道已停用`
+  }
+}
+
+export function pushViaName(via: PushRecord['via']): string {
+  switch (via) {
+    case 'auto':
+      return t`自动`
+    case 'manual':
+      return t`手动`
+    case 'test':
+      return t`测试`
+  }
+}
+
+/** 运行列表里的一句推送摘要：发出几个、失败几个、没发几个；没推过是 null。 */
+export function pushSummary(pushes: readonly PushRecord[]): string | null {
+  if (pushes.length === 0) return null
+  const sent = pushes.filter((item) => item.status === 'sent').length
+  const failed = pushes.filter((item) => item.status === 'failed').length
+  const held = pushes.length - sent - failed
+  const parts = [
+    sent > 0 ? t`发出 ${sent}` : null,
+    failed > 0 ? t`失败 ${failed}` : null,
+    held > 0 ? t`没发 ${held}` : null,
+  ].filter((part): part is string => part !== null)
+  return t`推送：${parts.join(' · ')}`
+}
+
+export function truncationText(cut: NonNullable<PushRecord['truncated']>): string {
+  return t`超过渠道上限（${cut.limit}）：正文共 ${cut.total} 字，只放了前 ${cut.kept} 字，末尾写明「全文见 KATANAview」`
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** 预览怎么画：飞书卡片拆成标题、正文、注脚；Discord / Telegram 是一段纯文本；其余（通用 JSON、新预设）给 JSON 原样。 */
+export type PreviewShape =
+  | { kind: 'card'; title: string; body: string; notes: string[] }
+  | { kind: 'text'; text: string }
+  | { kind: 'json'; json: string }
+
+export function previewShape(item: PushPreview): PreviewShape {
+  const body = item.body
+  if (isRecord(body) && isRecord(body.card)) {
+    const card = body.card
+    const header = isRecord(card.header) && isRecord(card.header.title) ? card.header.title.content : ''
+    const elements = Array.isArray(card.elements) ? card.elements.filter(isRecord) : []
+    const main = elements.find((element) => element.tag === 'div')
+    const note = elements.find((element) => element.tag === 'note')
+    return {
+      kind: 'card',
+      title: typeof header === 'string' ? header : '',
+      body: main && isRecord(main.text) && typeof main.text.content === 'string' ? main.text.content : '',
+      notes:
+        note && Array.isArray(note.elements)
+          ? note.elements.flatMap((part) => (isRecord(part) && typeof part.content === 'string' ? [part.content] : []))
+          : [],
+    }
+  }
+  if (item.preset === 'discord' && isRecord(body) && typeof body.content === 'string')
+    return { kind: 'text', text: body.content }
+  if (item.preset === 'telegram' && isRecord(body) && typeof body.text === 'string')
+    return { kind: 'text', text: body.text }
+  return { kind: 'json', json: JSON.stringify(body, null, 2) }
+}
+
+/** 这个任务最近一份有报告的运行（预览、测试发送拿它）；没有是 null。runs 新的在前。 */
+export function lastReportRun(runs: readonly Run[], taskId: string): Run | null {
+  return runs.find((run) => run.taskId === taskId && run.hasReport) ?? null
 }
