@@ -50,14 +50,14 @@ export function barsWithin(bars: readonly Bar[], from: number, to: number): { fi
   return last >= first ? { first, last } : null
 }
 
-/** 铺底的透明度与竖线的透明度：底色要淡到不盖住 K 线（画在 K 线下面），竖线要看得出边。依据：待定（起始值，按截图挑的，没实测）。 */
-const FILL_ALPHA = 0.12
-const EDGE_ALPHA = 0.55
-
 export type RangeBand = ChartPrimitive & { set(range: { from: number; to: number } | null): void }
 
-/** 框出一段的可画层：画在 K 线下面（bottom），从头一根的左边到末一根的右边。color 每次画的时候读（跟主题走）。 */
-export function rangeBand(color: () => string): RangeBand {
+/**
+ * 框出一段的可画层：画在 K 线下面（bottom），从头一根的左边到末一根的右边。colors 每次画的时候读（跟主题走）：
+ * 底色是「选中」的语义底色，竖线是琥珀信号色，都不自己定透明度。依据：token `--k-selectable-background-selected`（各主题已带透明度，
+ * 浅色主题是黑色叠加、深色是白色叠加，叠在 K 线下面不盖字）与 `--signal-amber`（同「板块盘中轮动」点名的板块）。
+ */
+export function rangeBand(colors: () => { fill: string; edge: string }): RangeBand {
   let host: PrimitiveHost | null = null
   let range: { from: number; to: number } | null = null
   return {
@@ -81,11 +81,11 @@ export function rangeBand(color: () => string): RangeBand {
       const right = Math.round(column(within.last) + half)
       const tall = Math.ceil(height * dpr)
       const edge = Math.max(1, Math.round(dpr))
+      const { fill, edge: line } = colors()
       ctx.save()
-      ctx.fillStyle = color()
-      ctx.globalAlpha = FILL_ALPHA
+      ctx.fillStyle = fill
       ctx.fillRect(left, 0, Math.max(edge, right - left), tall)
-      ctx.globalAlpha = EDGE_ALPHA
+      ctx.fillStyle = line
       ctx.fillRect(left, 0, edge, tall)
       ctx.fillRect(right - edge, 0, edge, tall)
       ctx.restore()

@@ -14,25 +14,26 @@ describe('图上框出的一段（#2729）', () => {
     expect(barsWithin(bars, 51, 60)).toBeNull()
   })
 
-  it('从头一根的左边铺到末一根的右边，两边各一条竖线；没设就不画', () => {
-    const rects: number[][] = []
+  it('从头一根的左边铺到末一根的右边（选中底色），两边各一条竖线（琥珀）；没设就不画', () => {
+    const rects: (number | string)[][] = []
     const ctx = {
       save() {},
       restore() {},
-      fillRect: (x: number, y: number, w: number, h: number) => rects.push([x, y, w, h]),
+      fillRect(x: number, y: number, w: number, h: number) {
+        rects.push([x, y, w, h, this.fillStyle])
+      },
       fillStyle: '',
-      globalAlpha: 1,
     } as unknown as CanvasRenderingContext2D
     const scope = { ctx, dpr: 1, bars, height: 100, barSpacing: 10, column: (index: number) => index * 10 + 5 }
-    const band = rangeBand(() => '#d6a548')
+    const band = rangeBand(() => ({ fill: 'rgba(255, 255, 255, 0.09)', edge: '#d6a548' }))
     band.draw!(scope as unknown as PrimitiveScope)
     expect(rects).toEqual([])
     band.set({ from: 15, to: 45 })
     band.draw!(scope as unknown as PrimitiveScope)
     expect(rects).toEqual([
-      [10, 0, 30, 100],
-      [10, 0, 1, 100],
-      [39, 0, 1, 100],
+      [10, 0, 30, 100, 'rgba(255, 255, 255, 0.09)'],
+      [10, 0, 1, 100, '#d6a548'],
+      [39, 0, 1, 100, '#d6a548'],
     ])
   })
 

@@ -11,7 +11,10 @@ export function useRangeBand({ api, ctx, symbol }: ChartFeatureEnv) {
   const band = useRef<RangeBand | null>(null)
   useEffect(() => {
     if (!api) return
-    const primitive = rangeBand(() => token('--signal-amber', '#d6a548'))
+    const primitive = rangeBand(() => ({
+      fill: token('--k-selectable-background-selected', 'rgba(255, 255, 255, 0.09)'),
+      edge: token('--signal-amber', '#d6a548'),
+    }))
     band.current = primitive
     const detach = api.attachPrimitive(primitive)
     return () => {
