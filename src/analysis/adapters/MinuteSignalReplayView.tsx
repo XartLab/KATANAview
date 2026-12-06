@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import {
   BUILTIN_SIGNALS,
+  beijingClock,
   signalSide,
   type BuiltinSignal,
   type MinuteSignal,
@@ -167,7 +168,9 @@ export function MinuteSignalReplayView({
     let bars = 0
     for (const item of current?.bars.values() ?? []) {
       for (const day of item.days) days.add(day)
-      bars += item.bars.length
+      // 只数区间里的柱（多取的前一天只为昨收，不算进「共多少根」）
+      const inRange = new Set(item.days)
+      bars += item.bars.filter((bar) => inRange.has(beijingClock(bar.time).day)).length
     }
     return { days: [...days].sort(), bars }
   }, [current])
@@ -198,14 +201,18 @@ export function MinuteSignalReplayView({
     ...(single ? [] : [{ key: 'name', label: t`名称`, item: 'symbol', nameKey: 'name', maxWidth: 140 } as TableColumn]),
     { key: 'time', label: t`时刻`, format: 'datetime' },
     { key: 'price', label: t`价`, format: 'number', digits: priceDigits, signed: false },
-    // 收在涨跌停价上的触发标出来（封板时价不动、均价靠过来，穿越类信号在板上来回触发）。
-    {
-      key: 'limit',
-      label: t`板`,
-      item: 'badge',
-      map: { up: t`涨停`, down: t`跌停` },
-      tones: { up: 'up', down: 'down' },
-    },
+    // 收在涨跌停价上的触发标出来（封板时价不动、均价靠过来，穿越类信号在板上来回触发）；一次都没有就不占一列。
+    ...(rows.some((row) => row.limit !== '')
+      ? [
+          {
+            key: 'limit',
+            label: t`板`,
+            item: 'badge',
+            map: { up: t`涨停`, down: t`跌停` },
+            tones: { up: 'up', down: 'down' },
+          } as TableColumn,
+        ]
+      : []),
     { key: 'change', label: t`涨跌幅`, format: 'percent', digits: 2 },
     { key: 'vwapGap', label: t`离均价`, format: 'percent', digits: 2 },
     { key: 'volRatio', label: volumeLabel, format: 'number', digits: 2, signed: false },
@@ -336,8 +343,10 @@ export function MinuteSignalReplayView({
                         </>
                       )}
                       {' · '}
-                      <span title={`${covered.days[0]} – ${covered.days.at(-1)}`}>
-                        {t`${covered.days.length} 个交易日（${monthDay(covered.days[0])} 至 ${monthDay(covered.days.at(-1)!)}）`}
+                      <span className="kc-msr-range" title={`${covered.days[0]} – ${covered.days.at(-1)}`}>
+                        {covered.days.length === 1
+                          ? t`1 个交易日（${monthDay(covered.days[0])}）`
+                          : t`${covered.days.length} 个交易日（${monthDay(covered.days[0])} 至 ${monthDay(covered.days.at(-1)!)}）`}
                       </span>
                     </>
                   )}

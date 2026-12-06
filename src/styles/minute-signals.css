@@ -59,6 +59,9 @@
   color: var(--k-content-primary-foreground);
   font-weight: 600;
 }
+.kc-msr-range {
+  white-space: nowrap;
+}
 .kc-msr-name {
   margin-right: var(--space-2);
 }

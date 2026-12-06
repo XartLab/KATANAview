@@ -1989,6 +1989,11 @@ msgstr "0 个合约"
 msgid "09:20 后新增"
 msgstr "09:20 后新增"
 
+#. placeholder {0}: monthDay(covered.days[0])
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "1 个交易日（{0}）"
+msgstr "1 个交易日（{0}）"
+
 #: src/analysis/adapters/MinuteSignalReplayView.tsx
 msgid "1 分钟"
 msgstr "1 分钟"
