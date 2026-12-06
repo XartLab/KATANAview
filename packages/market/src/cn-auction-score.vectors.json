@@ -619,6 +619,46 @@
       }
     },
     {
+      "note": "除权除息日：昨收 10、参考价 5，竞价 5.50 涨 10% 是涨停（不拿 D−1 收盘算）",
+      "date": "2026-12-07",
+      "row": {
+        "symbol": "600020.XSHG",
+        "name": "除权股",
+        "price": 5.5,
+        "changePercent": 0.1,
+        "amount": 30000000.0,
+        "lateAmount": 10000000.0
+      },
+      "base": {
+        "prevClose": 10.0,
+        "avgAmount5": 100000000.0,
+        "prevStreak": 0
+      },
+      "rules": null,
+      "expect": {
+        "symbol": "600020.XSHG",
+        "limitPercent": 0.1,
+        "gapRel": 1.0,
+        "amountRatio": 72.0,
+        "lateShare": 0.3333333333333333,
+        "prevStreak": 0,
+        "norms": {
+          "gap": 1,
+          "ratio": 1,
+          "late": 0.3333333333333333,
+          "relay": 0.0
+        },
+        "score": 58.33,
+        "coverage": 1.0,
+        "tier": "firm",
+        "limitUp": true,
+        "flags": {
+          "chase": true,
+          "surge": true
+        }
+      }
+    },
+    {
       "note": "基准给了上市日、上市第 3 个交易日（简称没前缀）：不设涨跌幅",
       "date": "2026-12-07",
       "row": {

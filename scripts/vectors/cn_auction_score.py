@@ -165,10 +165,21 @@ def score_row(row, base, rules, date):
         tier = "watch"
     else:
         tier = "weak"
-    prev = base.get("prevClose") if base else None
-    if prev is None or prev <= 0:
-        prev = round(row["price"] / (1 + change) * 100) / 100 if change is not None else None
-    limit_up = percent is not None and prev is not None and row["price"] >= limit_up_price(prev, percent) - 0.005
+    # 涨停按当天的前收盘（除权日是参考价）：由竞价价与涨幅反推，取到分后左右各试两个价位，算回去的涨幅跟上游对得上的才算；
+    # 涨幅缺时才用基准里的 D−1 收盘。不设涨跌幅没有涨停。
+    limit_up = False
+    if percent is not None:
+        price = row["price"]
+        if change is not None and change > -1:
+            ticks = round(price / (1 + change) / 0.01)
+            for step in range(-2, 3):
+                prev = round((ticks + step) * 0.01 * 100) / 100
+                if prev > 0 and abs(price / prev - 1 - change) <= 0.00005 + 1e-9 and price >= limit_up_price(prev, percent) - 0.005:
+                    limit_up = True
+                    break
+        else:
+            prev = base.get("prevClose") if base else None
+            limit_up = prev is not None and prev > 0 and price >= limit_up_price(prev, percent) - 0.005
     ctx = {
         "changePercent": change,
         "gapRel": gap_rel,
@@ -235,6 +246,9 @@ SCORE_CASES = [
     ("没有基准的老股：额比与接力缺，按在的两项归一，覆盖恰好 0.5 仍分档",
      "2026-12-07", {"symbol": "300019.XSHE", "name": "老股无基准", "price": 24.0, "changePercent": 0.2, "amount": 8.0e7, "lateAmount": 4.0e7},
      None, None),
+    ("除权除息日：昨收 10、参考价 5，竞价 5.50 涨 10% 是涨停（不拿 D−1 收盘算）",
+     "2026-12-07", {"symbol": "600020.XSHG", "name": "除权股", "price": 5.5, "changePercent": 0.1, "amount": 3.0e7, "lateAmount": 1.0e7},
+     base(10.0, 1.0e8, 0), None),
     ("基准给了上市日、上市第 3 个交易日（简称没前缀）：不设涨跌幅",
      "2026-12-07", {"symbol": "301021.XSHE", "name": "次新三日", "price": 36.0, "changePercent": 0.2, "amount": 5.0e7, "lateAmount": 2.0e7},
      {"prevClose": 30.0, "avgAmount5": None, "prevStreak": 0, "listedOn": "2026-12-03"}, None),

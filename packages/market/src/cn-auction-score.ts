@@ -324,23 +324,35 @@ export function tierOf(score: number | null, coverage: number, rules: AuctionRul
   return 'weak'
 }
 
-/** 竞价价到没到涨停价：涨停价按规则表的涨跌幅（percent，百分数）与前收盘取整；没有前收盘时由竞价价与涨幅反推（取到分）。 */
+/** 竞价涨幅是上游写到小数点后两位的百分数：反推的昨收算回去的涨幅跟它差在半个末位以内才算对得上。 */
+const CHANGE_HALF_STEP = 0.00005 + 1e-9
+
+/**
+ * 竞价价到没到涨停价。涨停价要按当天交易所的前收盘算（除权除息日是除权参考价，深 5.2.3；rules.ts limitPrices 的契约），不能拿基准里
+ * D−1 的实际收盘：除权那天两者不一样（昨收 10、参考价 5，竞价 5.50 就是涨停）。竞价涨幅是上游按当天的前收盘算的，所以由竞价价与涨幅反推前收盘：
+ * 取到分后左右各试两个价位，留下算回去的涨幅跟上游对得上的，任何一个对上的前收盘下竞价价到了涨停价就算涨停（照 #2668 的反推法）。
+ * 只有涨幅缺的时候才退回基准里的 D−1 收盘。percent 是百分数；不设涨跌幅（null）没有涨停。
+ */
 function reachesLimitUp(
   price: number,
   change: number | null,
-  prevClose: number | null,
+  fallbackPrev: number | null,
   percent: number | null,
 ): boolean {
   if (percent === null) return false
-  const prev =
-    prevClose !== null && prevClose > 0
-      ? prevClose
-      : change !== null && change > -1
-        ? Math.round((price / (1 + change)) * 100) / 100
-        : null
-  if (prev === null) return false
-  const limits = limitPrices({ priceLimitPercent: percent }, prev, STOCK_TICK)
-  return limits !== null && price >= limits.up - HALF_TICK
+  const hits = (prev: number) => {
+    const limits = limitPrices({ priceLimitPercent: percent }, prev, STOCK_TICK)
+    return limits !== null && price >= limits.up - HALF_TICK
+  }
+  if (change !== null && change > -1) {
+    const ticks = Math.round(price / (1 + change) / STOCK_TICK)
+    for (let step = -2; step <= 2; step++) {
+      const prev = Math.round((ticks + step) * STOCK_TICK * 100) / 100
+      if (prev > 0 && Math.abs(price / prev - 1 - change) <= CHANGE_HALF_STEP && hits(prev)) return true
+    }
+    return false
+  }
+  return fallbackPrev !== null && fallbackPrev > 0 && hits(fallbackPrev)
 }
 
 /** 一只票四项的原始量、归一值与缺数原因（权重之前）。 */

@@ -103,6 +103,26 @@ describe('竞价评分（#2762 的口径）', () => {
     expect(scoreAuctionRow(row('CNC股份'), base(null), DEFAULT_AUCTION_RULES, '2026-12-07').limitPercent).toBe(0.2)
   })
 
+  it('除权除息日按当天的参考价判涨停，不拿基准里 D−1 的收盘（Codex 审查 #2765）', () => {
+    const row: AuctionInput = {
+      symbol: '600020.XSHG',
+      name: '除权股',
+      price: 5.5,
+      changePercent: 0.1,
+      amount: 3e7,
+      lateAmount: 1e7,
+    }
+    const base: AuctionBase = { prevClose: 10, avgAmount5: 1e8, prevStreak: 0 }
+    expect(scoreAuctionRow(row, base, DEFAULT_AUCTION_RULES, '2026-12-07').limitUp).toBe(true)
+    // 反推的参考价要跟上游涨幅对得上：5.49（差一分）不是涨停；涨幅缺时才退回 D−1 收盘。
+    expect(
+      scoreAuctionRow({ ...row, price: 5.49, changePercent: 0.098 }, base, DEFAULT_AUCTION_RULES, '2026-12-07').limitUp,
+    ).toBe(false)
+    expect(
+      scoreAuctionRow({ ...row, price: 11, changePercent: null }, base, DEFAULT_AUCTION_RULES, '2026-12-07').limitUp,
+    ).toBe(true)
+  })
+
   it('没有竞价成交的放进 idle，不悄悄丢；其余按分从高到低', () => {
     const rows: AuctionInput[] = [
       { symbol: '600100.XSHG', name: '停牌股', price: null, changePercent: null, amount: 0, lateAmount: null },
