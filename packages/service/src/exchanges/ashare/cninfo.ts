@@ -115,7 +115,9 @@ export function createCninfo(
   const url = options.url ?? CNINFO_QUERY_URL
   const firstWait = options.firstWaitMs ?? FIRST_WAIT_MS
   /** 每个时间段（范围 + 披露日区间）：上一次翻完的一份（latest）与正在翻的一份（running）。 */
-  const scans = new Map<string, { latest: Scan | null; running: Scan | null }>()
+  // failed：上一次重翻出错、手里只有旧的一份时记下原因，直到下一次翻成功。期间照原因报错，不悄悄给旧表（#2754 Codex 意见）：
+  // 前端 query 出错时自己留着上一次的数并写「停更」（src/analysis/functions.ts），旧表是空的也不会被说成「这段时间没有提醒」。
+  const scans = new Map<string, { latest: Scan | null; running: Scan | null; failed: unknown }>()
 
   const page = (pageNum: number, range: string, category: string): Promise<Page> =>
     provider.request(url, (body) => parseAnnouncements(decodeJson(body)), {
@@ -208,7 +210,7 @@ export function createCninfo(
       // 「收盘以来」换了一段（过了 15:00、换了天），旧的那段不会再有人问，丢掉；写了日子的留着（往回翻日子还会用）。
       if (window.sinceClose)
         for (const old of scans.keys()) if (old.startsWith(`${kind}/since/`) && old !== key) scans.delete(old)
-      const state = scans.get(key) ?? { latest: null, running: null }
+      const state = scans.get(key) ?? { latest: null, running: null, failed: null }
       scans.set(key, state)
       if (state.running === null && (state.latest === null || now() - state.latest.readAt >= RESCAN_MS))
         state.running = start(kind, window)
@@ -222,12 +224,17 @@ export function createCninfo(
         state.running = null
         // 一页都没取到就出错：没有可给的，照上游的原因报（下一次再从头翻）。
         if (running.error !== null && running.progress.pages === 0) {
-          if (state.latest) return table(kind, state.latest)
+          if (state.latest) state.failed = running.error
           throw running.error
         }
-        // 翻到一半出错：有完整的旧结果就还给旧的，没有就给翻到的那部分（写明没取全）。
-        if (running.error === null || state.latest === null) state.latest = running
+        // 翻到一半出错：有旧结果就记下失败并报错（同上）；没有旧的就给翻到的那部分（写明没取全）。
+        if (running.error !== null && state.latest !== null) state.failed = running.error
+        else {
+          state.latest = running
+          state.failed = null
+        }
       }
+      if (state.failed !== null) throw state.failed
       return table(kind, state.latest ?? running!)
     },
   }

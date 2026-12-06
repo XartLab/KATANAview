@@ -125,4 +125,29 @@ describe('巨潮公告的翻页', () => {
     const table = await cninfo.query('all', undefined)
     expect((table as { coverage?: { complete: boolean } }).coverage?.complete).toBe(true)
   })
+
+  it('有过完整的一份、之后重翻出错：照原因报错（前端留旧数写停更），不悄悄给旧表；翻成功后恢复', async () => {
+    let at = NOW
+    let fail = false
+    const { provider } = stub(() => {
+      if (fail) throw new Error('upstream down')
+      return { rows: [{ id: 1, time: FROM - 1 }], hasMore: false }
+    })
+    const cninfo = createCninfo(provider, { now: () => at })
+    await cninfo.query('all', undefined)
+    fail = true
+    at = NOW + 6 * 60_000
+    await cninfo.query('all', undefined)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await expect(cninfo.query('all', undefined)).rejects.toThrow('upstream down')
+    await expect(cninfo.query('all', undefined)).rejects.toThrow('upstream down')
+    fail = false
+    at = NOW + 12 * 60_000
+    // 上面最后一次又起了一轮（还是失败的）：这一次收掉它；下一次起一轮成功的，翻完之前照旧报上一次的原因；翻完才恢复。
+    await expect(cninfo.query('all', undefined)).rejects.toThrow('upstream down')
+    await expect(cninfo.query('all', undefined)).rejects.toThrow('upstream down')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const back = await cninfo.query('all', undefined)
+    expect(back.availableAt).toBe(at)
+  })
 })
