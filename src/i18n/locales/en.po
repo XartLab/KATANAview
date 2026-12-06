@@ -905,6 +905,10 @@ msgstr "{n, plural, one {# day} other {# days}}"
 msgid "market.frame.label.MN"
 msgstr "{n, plural, one {# month} other {# months}}"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "{n} 条新消息"
+msgstr "{n} new"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
@@ -1940,10 +1944,6 @@ msgstr "+{0} more"
 #: src/ui/grid-texts.ts
 msgid "+{hidden} 列"
 msgstr "+{hidden} cols"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "+{rest}"
-msgstr "+{rest}"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
@@ -4397,6 +4397,10 @@ msgstr "Never expires"
 msgid "不适用"
 msgstr "N/A"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "不限自选"
+msgstr "Any"
+
 #: src/workspace/templates.ts
 msgid "专业（盘口在右）"
 msgstr "Pro (order book right)"
@@ -5494,6 +5498,7 @@ msgstr "Select all"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -5996,6 +6001,10 @@ msgstr "Faulted"
 msgid "出错：{0}"
 msgstr "Error: {0}"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "分层"
+msgstr "Tier"
+
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "Distribution"
@@ -6215,6 +6224,10 @@ msgstr "Rotation"
 #: src/shell/MyStuff.tsx
 msgid "切过去"
 msgstr "Switch to it"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "列表"
+msgstr "List"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "刚才"
@@ -6664,6 +6677,10 @@ msgstr "Placeholders don't match the source: {0}"
 msgid "占比"
 msgstr "Share"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "卡片"
+msgstr "Cards"
+
 #: src/shell/PackDetail.tsx
 msgid "卸载"
 msgstr "Uninstall"
@@ -6925,6 +6942,10 @@ msgstr "Overlay index"
 msgid "service.credentials.passphraseLabel"
 msgstr "Passphrase"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "口径"
+msgstr "How it works"
+
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 msgstr "The definition is our own (the reference site does not say whether it uses close or high; to be verified): today’s close is at or above the highest close of the previous 99 trading days, with prices chained through the exchange previous close onto one basis so splits and ex-rights do not inflate old highs. Stocks missing a daily bar within the 100 days are not judged; if the archive has fewer than 100 days the whole table says why. Data comes from public files on the Tongdaxin website, not an official API."
@@ -6958,6 +6979,11 @@ msgstr ""
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
+
+#. placeholder {0}: names.join(t`、`)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "另见：{0}"
+msgstr "Also from {0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "只"
@@ -7021,14 +7047,6 @@ msgstr "Favorites only"
 msgctxt "tooltip"
 msgid "只看收藏"
 msgstr "Show favorites only"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "只看自选相关"
-msgstr "Watchlist only"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "只看重点"
-msgstr "Key only"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "只看重要"
@@ -7203,16 +7221,9 @@ msgstr "Right"
 msgid "合力"
 msgstr "Joint buying"
 
-#. placeholder {0}: event.count
 #: src/analysis/adapters/KeyNewsView.tsx
-msgid "合并 {0} 条"
-msgstr "{0} merged"
-
-#. placeholder {0}: event.count
-#. placeholder {1}: event.sources.length
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "合并 {0} 条 · {1} 家来源"
-msgstr "{0} merged · {1} sources"
+msgid "合并 {n} 条"
+msgstr "{n} merged"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
@@ -10522,6 +10533,10 @@ msgstr ""
 msgid "排序"
 msgstr "Sort"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "排法"
+msgstr "Layout"
+
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
 msgstr "Exclude ST and BSE"
@@ -10694,10 +10709,6 @@ msgstr "Search results"
 #: src/shell/AppSettingsDialog.tsx
 msgid "搜索设置"
 msgstr "Search settings"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "搜索资讯"
-msgstr "Search news"
 
 #: src/panels/CatalogItems.tsx
 msgid "搜索面板"
@@ -11528,6 +11539,10 @@ msgstr "Promotion rate = the share of yesterday's n-board stocks that sealed n +
 msgid "execution.engine.state.paused"
 msgstr "paused"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "暂停"
+msgstr "Pause"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/history-tools.ts
 msgid "曲线"
@@ -11536,11 +11551,6 @@ msgstr "Series"
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "更多"
 msgstr "More"
-
-#. placeholder {0}: more.length
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "更多 · {0}"
-msgstr "More · {0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -12099,11 +12109,6 @@ msgstr "Source"
 msgid "来源 {0}"
 msgstr ""
 
-#. placeholder {0}: event.sources.map(sourceName).join(t`、`)
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "来源：{0}"
-msgstr "Sources: {0}"
-
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
 msgstr "Source: {label}"
@@ -12267,11 +12272,6 @@ msgstr "The tag group is {list}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
-
-#. placeholder {0}: event.keywords.join(t`、`)
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "标题含：{0}"
-msgstr "Title mentions: {0}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -14782,10 +14782,6 @@ msgstr "Filter exchanges"
 msgid "panel.screener.title"
 msgstr "Screener"
 
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "筛选资讯"
-msgstr "Filter news"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.1"
@@ -15051,6 +15047,10 @@ msgstr "Add a note to trade {id}"
 msgid "统计天数"
 msgstr ""
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "继续"
+msgstr "Continue"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "综合"
 msgstr "Score"
@@ -15250,10 +15250,6 @@ msgstr "Translation entries: up and down keys pick one"
 #: src/shell/settings-pages.ts
 msgid "翻译界面"
 msgstr "Translate interface"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "联动 {name}"
-msgstr "Link {name}"
 
 #. placeholder {0}: String(row.name)
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -15480,6 +15476,10 @@ msgstr "Watchlist volatility and drawdown"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.title"
 msgstr "Watchlist volatility & drawdown"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "自选相关"
+msgstr "Watchlist"
 
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
@@ -16374,10 +16374,9 @@ msgstr "Assets"
 msgid "market.query.legend.class"
 msgstr "Asset class"
 
-#. placeholder {0}: more.length
 #: src/analysis/adapters/KeyNewsView.tsx
-msgid "资讯 · {0}"
-msgstr "News · {0}"
+msgid "资讯"
+msgstr "News"
 
 #: src/analysis/tool-meta.ts
 msgid "资讯与稿件"
@@ -18049,10 +18048,11 @@ msgstr "Key"
 msgid "重点 {keyTotal} · 共 {total} 条"
 msgstr "{keyTotal} key · {total} total"
 
-#: src/analysis/key-news-tool.ts
+#: src/analysis/adapters/KeyNewsView.tsx
 msgid "重点按规则判，不用模型：来源标红的、标题含监管或政策关键字的（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓的。同一事件多条合成一条：标题去掉标点后相同，或字面相似且数字一致。首屏是最新的 6 条重点。标题与正文是上游原文。"
 msgstr "Key items are picked by rules, not a model: flagged by the source, a regulatory or policy keyword in the title (CSRC, exchanges, the central bank, the State Council, RRR or rate cuts, …), or touching your watchlist or holdings. Several reports of one event merge into one: the same title without punctuation, or near-identical wording with the same numbers. The first screen shows the latest six key items. Titles and text are the upstream originals."
 
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/key-news-tool.ts
 msgid "重点资讯"
@@ -18463,12 +18463,6 @@ msgstr "Soaring"
 #: src/analysis/ashare-tools.ts
 msgid "飙升榜"
 msgstr "Soaring"
-
-#. placeholder {0}: formatHourMinute(event.firstTime, zone)
-#. placeholder {1}: event.sources.map(sourceName).join(t`、`)
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "首发 {0}，来源：{1}"
-msgstr "First at {0}, sources: {1}"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts

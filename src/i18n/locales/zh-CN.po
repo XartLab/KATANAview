@@ -905,6 +905,10 @@ msgstr "{n} 日"
 msgid "market.frame.label.MN"
 msgstr "{n} 月"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "{n} 条新消息"
+msgstr "{n} 条新消息"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
@@ -1940,10 +1944,6 @@ msgstr "+{0} 条"
 #: src/ui/grid-texts.ts
 msgid "+{hidden} 列"
 msgstr "+{hidden} 列"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "+{rest}"
-msgstr "+{rest}"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
@@ -4397,6 +4397,10 @@ msgstr "不过期"
 msgid "不适用"
 msgstr "不适用"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "不限自选"
+msgstr "不限自选"
+
 #: src/workspace/templates.ts
 msgid "专业（盘口在右）"
 msgstr "专业（盘口在右）"
@@ -5494,6 +5498,7 @@ msgstr "全选"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -5996,6 +6001,10 @@ msgstr "出错"
 msgid "出错：{0}"
 msgstr "出错：{0}"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "分层"
+msgstr "分层"
+
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "分布"
@@ -6215,6 +6224,10 @@ msgstr "切换走势"
 #: src/shell/MyStuff.tsx
 msgid "切过去"
 msgstr "切过去"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "列表"
+msgstr "列表"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "刚才"
@@ -6664,6 +6677,10 @@ msgstr "占位符和源文对不上：{0}"
 msgid "占比"
 msgstr "占比"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "卡片"
+msgstr "卡片"
+
 #: src/shell/PackDetail.tsx
 msgid "卸载"
 msgstr "卸载"
@@ -6925,6 +6942,10 @@ msgstr "叠加指数"
 msgid "service.credentials.passphraseLabel"
 msgstr "口令（Passphrase）"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "口径"
+msgstr "口径"
+
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 msgstr "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
@@ -6958,6 +6979,11 @@ msgstr "另有 {0} 只没显示；复制与导出含全部"
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "另有 {hidden, plural, other {# 行}}"
+
+#. placeholder {0}: names.join(t`、`)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "另见：{0}"
+msgstr "另见：{0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "只"
@@ -7021,14 +7047,6 @@ msgstr "只看收藏"
 msgctxt "tooltip"
 msgid "只看收藏"
 msgstr "只看收藏"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "只看自选相关"
-msgstr "只看自选相关"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "只看重点"
-msgstr "只看重点"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "只看重要"
@@ -7203,16 +7221,9 @@ msgstr "右边"
 msgid "合力"
 msgstr "合力"
 
-#. placeholder {0}: event.count
 #: src/analysis/adapters/KeyNewsView.tsx
-msgid "合并 {0} 条"
-msgstr "合并 {0} 条"
-
-#. placeholder {0}: event.count
-#. placeholder {1}: event.sources.length
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "合并 {0} 条 · {1} 家来源"
-msgstr "合并 {0} 条 · {1} 家来源"
+msgid "合并 {n} 条"
+msgstr "合并 {n} 条"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
@@ -10522,6 +10533,10 @@ msgstr "排名"
 msgid "排序"
 msgstr "排序"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "排法"
+msgstr "排法"
+
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
 msgstr "排除 ST 与北交所"
@@ -10694,10 +10709,6 @@ msgstr "搜索结果"
 #: src/shell/AppSettingsDialog.tsx
 msgid "搜索设置"
 msgstr "搜索设置"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "搜索资讯"
-msgstr "搜索资讯"
 
 #: src/panels/CatalogItems.tsx
 msgid "搜索面板"
@@ -11528,6 +11539,10 @@ msgstr "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组�
 msgid "execution.engine.state.paused"
 msgstr "暂停"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "暂停"
+msgstr "暂停"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/history-tools.ts
 msgid "曲线"
@@ -11536,11 +11551,6 @@ msgstr "曲线"
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "更多"
 msgstr "更多"
-
-#. placeholder {0}: more.length
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "更多 · {0}"
-msgstr "更多 · {0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -12099,11 +12109,6 @@ msgstr "来源"
 msgid "来源 {0}"
 msgstr "来源 {0}"
 
-#. placeholder {0}: event.sources.map(sourceName).join(t`、`)
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "来源：{0}"
-msgstr "来源：{0}"
-
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
 msgstr "来源：{label}"
@@ -12267,11 +12272,6 @@ msgstr "标签的组是 {list}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.tag.needsName"
 msgstr "标签要有名字（1 到 64 个字）"
-
-#. placeholder {0}: event.keywords.join(t`、`)
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "标题含：{0}"
-msgstr "标题含：{0}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -14782,10 +14782,6 @@ msgstr "筛选交易所"
 msgid "panel.screener.title"
 msgstr "筛选器"
 
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "筛选资讯"
-msgstr "筛选资讯"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.1"
@@ -15051,6 +15047,10 @@ msgstr "给成交 {id} 写备注"
 msgid "统计天数"
 msgstr "统计天数"
 
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "继续"
+msgstr "继续"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "综合"
 msgstr "综合"
@@ -15250,10 +15250,6 @@ msgstr "翻译条目：上下键挑一条"
 #: src/shell/settings-pages.ts
 msgid "翻译界面"
 msgstr "翻译界面"
-
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "联动 {name}"
-msgstr "联动 {name}"
 
 #. placeholder {0}: String(row.name)
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -15480,6 +15476,10 @@ msgstr "自选的波动与回撤"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.title"
 msgstr "自选的波动与回撤"
+
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "自选相关"
+msgstr "自选相关"
 
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
@@ -16374,10 +16374,9 @@ msgstr "资产"
 msgid "market.query.legend.class"
 msgstr "资产类别"
 
-#. placeholder {0}: more.length
 #: src/analysis/adapters/KeyNewsView.tsx
-msgid "资讯 · {0}"
-msgstr "资讯 · {0}"
+msgid "资讯"
+msgstr "资讯"
 
 #: src/analysis/tool-meta.ts
 msgid "资讯与稿件"
@@ -18049,10 +18048,11 @@ msgstr "重点"
 msgid "重点 {keyTotal} · 共 {total} 条"
 msgstr "重点 {keyTotal} · 共 {total} 条"
 
-#: src/analysis/key-news-tool.ts
+#: src/analysis/adapters/KeyNewsView.tsx
 msgid "重点按规则判，不用模型：来源标红的、标题含监管或政策关键字的（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓的。同一事件多条合成一条：标题去掉标点后相同，或字面相似且数字一致。首屏是最新的 6 条重点。标题与正文是上游原文。"
 msgstr "重点按规则判，不用模型：来源标红的、标题含监管或政策关键字的（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓的。同一事件多条合成一条：标题去掉标点后相同，或字面相似且数字一致。首屏是最新的 6 条重点。标题与正文是上游原文。"
 
+#: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/key-news-tool.ts
 msgid "重点资讯"
@@ -18463,12 +18463,6 @@ msgstr "飙升榜"
 #: src/analysis/ashare-tools.ts
 msgid "飙升榜"
 msgstr "飙升榜"
-
-#. placeholder {0}: formatHourMinute(event.firstTime, zone)
-#. placeholder {1}: event.sources.map(sourceName).join(t`、`)
-#: src/analysis/adapters/KeyNewsView.tsx
-msgid "首发 {0}，来源：{1}"
-msgstr "首发 {0}，来源：{1}"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts

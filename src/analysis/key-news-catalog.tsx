@@ -17,7 +17,7 @@ import { TableLoading } from './views/TableLoading'
 // 重点资讯件（KeyNews，#2712，复盘吧 Z33）的目录登记：news 是 cn.news（快讯），announcements 是 cn.announcements（公告，可不给）；
 // mine 绑面板的 /mine（自选列表与持仓的品种，AnalysisBody 给），params 绑 /params（sources 来源、keyOnly、mineOnly），筛选改了整个写回去（渲染器给 setParams）。
 // 关键字搜索只在件里（不存进设置：每敲一个字存一次档不值）。点品种写进联动组。
-// 品种的名字与今日涨跌从它的数据源取（目录与实时行情），取不到写代码、不写涨跌。
+// 品种的名字从它的数据源的品种目录取（公告带的公司名先顶上），取不到只写代码。
 // 属性不写说明，也不进给 Agent 的说明（agent-guide.ts 的 BUILT_IN_ONLY）：只给内置工具用。
 
 const VALUE = DynamicValueSchema
@@ -102,15 +102,16 @@ export function twoWays(news: TableData, announcements: TableData | null) {
   return { partial, stale: { news: news.stale, announcements: announcements?.stale ?? null } }
 }
 
-/** 品种的名字（目录）与今日涨跌（实时行情，%）：按各自的数据源取；连接变了（env 换了）重取。 */
-function useSymbolFacts(env: AnalysisEnv, symbols: readonly string[]): ReadonlyMap<string, SymbolFact> {
+/**
+ * 品种的名字：按各自数据源的品种目录取；连接变了（env 换了）重取。今日涨跌不取：NewsFeed 的品种胶囊只写代码与徽标，
+ * 带涨跌要 KatanaUI 补（PR #2717「应在 KatanaUI 补的」）。
+ */
+function useSymbolNames(env: AnalysisEnv, symbols: readonly string[]): ReadonlyMap<string, string> {
   const key = [...new Set(symbols)].sort().join(',')
   const [names, setNames] = useState<ReadonlyMap<string, string>>(() => new Map())
-  const [changes, setChanges] = useState<ReadonlyMap<string, number>>(() => new Map())
   useEffect(() => {
-    const refs = key ? key.split(',') : []
     const bySource = new Map<string, { source: NonNullable<ReturnType<AnalysisEnv['source']>>; refs: string[] }>()
-    for (const ref of refs) {
+    for (const ref of key ? key.split(',') : []) {
       const source = env.source(ref)
       if (!source) continue
       const entry = bySource.get(source.id) ?? { source, refs: [] }
@@ -118,13 +119,12 @@ function useSymbolFacts(env: AnalysisEnv, symbols: readonly string[]): ReadonlyM
       bySource.set(source.id, entry)
     }
     let live = true
-    const stops: (() => void)[] = []
-    for (const { source, refs: list } of bySource.values()) {
+    for (const { source, refs } of bySource.values())
       source
         .directory()
         .then(({ instruments }) => {
           if (!live) return
-          const wanted = new Set(list)
+          const wanted = new Set(refs)
           const found = instruments.filter((item) => wanted.has(item.ref) && item.name)
           if (found.length === 0) return
           setNames((current) => {
@@ -135,29 +135,11 @@ function useSymbolFacts(env: AnalysisEnv, symbols: readonly string[]): ReadonlyM
         })
         // 目录取不到（服务没给目录）就只写代码。
         .catch(() => undefined)
-      stops.push(
-        source.subscribeQuotes(list, (quotes) => {
-          if (!live) return
-          setChanges((current) => {
-            const next = new Map(current)
-            for (const [ref, quote] of quotes)
-              if (Number.isFinite(quote.changePercent)) next.set(ref, quote.changePercent)
-            return next
-          })
-        }),
-      )
-    }
     return () => {
       live = false
-      for (const stop of stops) stop()
     }
   }, [env, key])
-  return useMemo(() => {
-    const facts = new Map<string, SymbolFact>()
-    for (const ref of key ? key.split(',') : [])
-      facts.set(ref, { name: names.get(ref), change: changes.has(ref) ? changes.get(ref)! : null })
-    return facts
-  }, [key, names, changes])
+  return names
 }
 
 export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImplementation[] {
@@ -169,6 +151,11 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
       const news = tableData(props.news)
       const announcements = props.announcements === undefined ? null : tableData(props.announcements)
       const zone = datasetZone(display, news.exchangeZone)
+      // 「现在」用取表的时刻（不在渲染里取时间）：快讯表的 availableAt，没有用 asOf，再没有用最新一条的时刻。
+      const now =
+        num((props.news as { availableAt?: unknown } | null)?.availableAt) ??
+        num((props.news as { asOf?: unknown } | null)?.asOf) ??
+        Math.max(0, ...news.rows.map((row) => num(row.time) ?? 0))
       const providerName = (provider: string): string =>
         provider === 'eastmoney'
           ? t`东方财富`
@@ -223,12 +210,11 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
         return map
       }, [announcements?.rows])
       const shownSymbols = useMemo(() => [...new Set(events.flatMap((event) => event.symbols))], [events])
-      const looked = useSymbolFacts(env, shownSymbols)
+      const looked = useSymbolNames(env, shownSymbols)
       const facts = useMemo(() => {
         const merged = new Map<string, SymbolFact>()
         for (const symbol of shownSymbols) {
-          const fact = looked.get(symbol)
-          merged.set(symbol, { name: fact?.name ?? announcedNames.get(symbol), change: fact?.change ?? null })
+          merged.set(symbol, { name: looked.get(symbol) ?? announcedNames.get(symbol) })
         }
         return merged
       }, [shownSymbols, looked, announcedNames])
@@ -263,6 +249,7 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
             onText={setText}
             facts={facts}
             zone={zone}
+            now={now}
             reason={news.reason}
             partial={partial}
             stale={stale}

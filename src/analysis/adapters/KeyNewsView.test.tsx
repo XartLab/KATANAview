@@ -51,11 +51,12 @@ const render = (extra: Partial<Parameters<typeof KeyNewsView>[0]> = {}) =>
         onText={() => undefined}
         facts={
           new Map([
-            ['605990.XSHG', { name: '模拟沪主板', change: 10 }],
-            ['004998.XSHE', { name: '模拟深主板', change: -1.5 }],
+            ['605990.XSHG', { name: '模拟沪主板' }],
+            ['004998.XSHE', { name: '模拟深主板' }],
           ])
         }
         zone="Asia/Shanghai"
+        now={at('15:30')}
         onSymbol={() => undefined}
         {...extra}
       />
@@ -63,18 +64,23 @@ const render = (extra: Partial<Parameters<typeof KeyNewsView>[0]> = {}) =>
   )
 
 describe('重点资讯件', () => {
-  it('首屏卡片：时间、来源、原因、品种涨跌；合并的写几条几家', () => {
+  // 画法是 KatanaUI 的 NewsFeed（#2717 迁移）：这里断言我们喂给它的东西画出来了，不测件自己的样子。
+  it('NewsFeed 里：重点在前、更多在后，钟点、来源、原因标签、合并条数与另见来源、品种代码', () => {
     const html = render()
-    expect(html.match(/class="kc-kn-card"/g)).toHaveLength(2)
-    expect(html).toContain('<time class="kc-kn-time">10:00</time>')
-    expect(html).toContain('>模拟沪主板</span><span class="kc-kn-symbol-change is-up">+10.00%</span>')
-    expect(html).toContain('<span class="kc-kn-symbol-change is-down">-1.50%</span>')
-    expect(html).toContain('class="kc-kn-tag is-regulation" title="标题含：证监会">监管</span>')
-    expect(html).toContain('class="kc-kn-tag is-watchlist">自选</span>')
-    expect(html).toContain('合并 2 条 · 2 家来源')
+    expect(html.match(/class="k-news-item"/g)).toHaveLength(3)
+    expect(html).toContain('data-layout="card"')
+    // 分组小标题与条数。
+    expect(html).toMatch(/k-news-group-label[^>]*>重点<\/span><span class="k-news-group-count">2</)
+    expect(html).toMatch(/k-news-group-label[^>]*>更多<\/span><span class="k-news-group-count">1</)
+    // 时间写当天钟点；重点有件的重点标记。
+    expect(html).toContain('>10:00</time>')
+    expect(html.match(/data-important=""/g)).toHaveLength(2)
+    expect(html).toContain('<span class="k-news-tag" data-tone="warn">监管</span>')
+    expect(html).toContain('<span class="k-news-tag" data-tone="neutral">自选</span>')
+    expect(html).toContain('合并 2 条')
+    expect(html).toContain('<span>605990</span>')
     expect(html).toContain('重点 2 · 共 3 条')
-    // 普通的那条进「更多」。
-    expect(html).toContain('更多 · 1')
+    // 普通的那条在「更多」里、没有重点标记。
     expect(html).toContain('两市成交额收报 1.1 万亿元')
   })
 
@@ -104,7 +110,7 @@ describe('重点资讯件', () => {
     expect(html).toContain('停在 06:32 · 快讯：东方财富快讯超时')
     expect(html).toContain('停在 05:05 · 公告：巨潮返回 503')
     // 停住的那一路行照旧列着。
-    expect(html.match(/class="kc-kn-card"/g)).toHaveLength(2)
+    expect(html.match(/class="k-news-item"/g)).toHaveLength(3)
     // 没停的不写。
     const fresh = twoWays(tableData({ dataset: 'cn.news', rows: [] }), null)
     expect(render({ stale: fresh.stale })).not.toContain('停在')
