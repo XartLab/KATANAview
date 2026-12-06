@@ -1,40 +1,73 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ChipGroup } from '@katana-ui/react'
+import { Alert, AlertDescription, ChipGroup, Cluster, Stack } from '@katana-ui/react'
+import { MoveFeed } from '@katana-ui/react/cn'
 import { CN_SIGNALS, type CnSignal } from '@katanaview/market/cn-intraday-signals'
-import { CN_TIME_ZONE } from '@katanaview/market/wire/cn/datasets'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import type { SymbolRowActions } from '../functions'
-import { countText, filterSignalRows, signalCounts } from '../intraday-model'
+import { countText, filterSignalRows, moveFeedOf, signalCounts } from '../intraday-model'
 import type { BadgeTone, TableColumn, TableData, TableRow } from '../table-rows'
-import { FeedView } from '../views/FeedView'
 import { TextView } from '../views/TextView'
+import { cnLabelsFor } from './cn-labels'
 import { DataTable } from './DataTable'
 
 // 盘中异动（#2689，对齐表 TSP A03）：两种看法，顶上切。
 // - 信号聚合（默认）：一只票一行，命中的信号用小徽标并排，按优先级排（涨停 > 炸板 > 翘板 > 跌停 > 新高 > 新低 > 放量，同级 |涨跌幅| 大的在前）；
 //   上面一排信号芯片带全市场的命中数，可多选（命中其中任何一种就列），点一行联动。比 TSP 好的地方：盘中随快照刷新、点得动、表头能排。
-// - 时间流：原来的盘口异动（cn.changes），新的在上，按四组筛。
-// 表撑满格子、只画看得见的行（DataTable 的 fill），放量一类盘中常有几百只也不卡。
+// - 时间流：原来的盘口异动（cn.changes），画法是 KatanaUI 的 MoveFeed（类型胶囊按涨 / 跌 / 量 / 板着色、类型多选筛带条数、新来的行淡入、点行联动）。
+// 视觉与交互全来自组件库（用户 2026-12-06：分析视图用 KatanaUI 搭）：芯片是 ChipGroup、时间流是 MoveFeed、表是 DataGrid、信号徽标是 A 股件包的胶囊，这里不写样式；
+// 只有「撑满一格」这一句排布写在行内（Stack 不带 flex 伸缩）。表只画看得见的行（DataTable 的 fill），放量一类盘中常有几百只也不卡。
 
-/** 时间流最多列几条：200，同原来的盘中异动（上游一个交易日几千条，新的在上，超过的写在说明里）。 */
+/** 撑满一格的排布：.kc-an 是有高度的 flex 列，件跟着伸缩、能缩到比内容矮（里面的表与时间流自己滚）。 */
+export const FILL: CSSProperties = { flex: '1 1 auto', minHeight: 0, minWidth: 0 }
+
+/** 时间流最多列几条：200，同原来的盘中异动（上游一个交易日几千条，新的在上，超过的写在说明里），也是 MoveFeed 的默认。 */
 const FEED_LIMIT = 200
+/** 时间流的列表至少多高：120px。依据：推导，MoveFeed 一行 24px（cn-move.css），格子再矮也露得出五行。 */
+const FEED_MIN_PX = 120
 
-export type FeedKind = 'all' | 'limit' | 'up' | 'down' | 'volume'
+/**
+ * MoveFeed 外框（内距 space-3 两边、边线两条、芯片与列表的间距 space-2）占的高：12 × 2 + 1 × 2 + 8 = 34px。
+ * 依据：推导，KatanaUI v0.6.0 theme/cn-move.css 的 .k-move（padding: var(--space-3)、border: var(--hairline)、gap: var(--space-2)）。
+ */
+const FEED_CHROME_PX = 34
+
+/**
+ * 时间流列表该多高（像素）：MoveFeed 的列表高要给数，跟着格子高走——格子里放得下的高减去顶上那排类型芯片与外框。
+ * 格子或芯片那排的高变了都重算（芯片换行时多减）；切到时间流时才量（active）。量不了（服务端渲染、单测）是 undefined，用件的默认。
+ */
+function useFeedHeight<T extends HTMLElement>(active: boolean): [RefObject<T | null>, number | undefined] {
+  const ref = useRef<T>(null)
+  const [height, setHeight] = useState<number | undefined>(undefined)
+  useEffect(() => {
+    const element = ref.current
+    if (!active || !element || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      const head = element.querySelector('.k-move-head')?.getBoundingClientRect().height ?? 20
+      setHeight(Math.max(FEED_MIN_PX, Math.round(element.clientHeight - head - FEED_CHROME_PX)))
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    const head = element.querySelector('.k-move-head')
+    if (head) observer.observe(head)
+    return () => observer.disconnect()
+  }, [active])
+  return [ref, height]
+}
 
 export function IntradaySignalsView({
   data,
   feed,
   view,
   picks,
-  kind,
+  types,
   incomplete,
   footnote,
   onView,
   onPicks,
-  onKind,
+  onTypes,
   onLink,
   actions,
 }: {
@@ -43,14 +76,15 @@ export function IntradaySignalsView({
   feed: TableData | null
   view: 'signals' | 'feed'
   picks: readonly CnSignal[]
-  kind: FeedKind
+  /** 时间流里选中的异动类型（上游编号）；空是全部。 */
+  types: readonly string[]
   /** 这张表不全时写为什么（日线存档没好时新高新低没判）。 */
   incomplete: string | null
   /** 格子底下的说明与出处。 */
   footnote?: string
   onView?: (view: string) => void
   onPicks?: (picks: string) => void
-  onKind?: (kind: string) => void
+  onTypes?: (types: string) => void
   onLink: (symbol: string) => void
   actions?: SymbolRowActions
 }) {
@@ -86,11 +120,13 @@ export function IntradaySignalsView({
     { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
     { key: 'amount', label: t`成交额`, format: 'cnAmount', signed: false },
   ]
-  const feedRows = (feed?.rows ?? []).filter((row) => kind === 'all' || row.kind === kind)
+  const moves = useMemo(() => moveFeedOf(feed?.rows ?? []), [feed?.rows])
+  const { i18n } = useLingui()
+  const [box, listHeight] = useFeedHeight<HTMLDivElement>(view === 'feed')
 
   return (
-    <div className="kc-an-fill kc-an-intraday">
-      <div className="kc-an-intraday-bar">
+    <Stack gap="space-2" style={FILL}>
+      <Cluster gap="space-2" justify="between" align="center">
         {onView && (
           <Segmented
             size="sm"
@@ -103,18 +139,17 @@ export function IntradaySignalsView({
             onValue={onView}
           />
         )}
-        <span className="kc-an-intraday-sum" role="status">
-          {view === 'signals'
-            ? picks.length > 0
+        {view === 'signals' && (
+          <span className="kc-an-text is-note" role="status" data-slot="intraday-summary">
+            {picks.length > 0
               ? t`${countText(shown.length)} / ${countText(data.rows.length)} 只`
-              : t`命中 ${countText(data.rows.length)} 只`
-            : t`${Math.min(feedRows.length, FEED_LIMIT)} 条`}
-        </span>
-      </div>
+              : t`命中 ${countText(data.rows.length)} 只`}
+          </span>
+        )}
+      </Cluster>
       {view === 'signals' ? (
         <>
           <ChipGroup
-            className="kc-an-intraday-chips"
             label={t`按信号筛`}
             // 此刻没有票命中的信号芯片淡掉、点不了（选着的照样能取消）：扫一眼就知道哪几类有票。
             items={CN_SIGNALS.map((signal) => ({
@@ -127,7 +162,11 @@ export function IntradaySignalsView({
             onValueChange={(value) => onPicks?.(value.join(','))}
             labels={{ clear: t`清除筛选` }}
           />
-          {incomplete && <p className="kc-an-intraday-note">{incomplete}</p>}
+          {incomplete && (
+            <Alert tone="warn" role="note">
+              <AlertDescription>{incomplete}</AlertDescription>
+            </Alert>
+          )}
           <DataTable
             fill
             columns={columns}
@@ -146,42 +185,27 @@ export function IntradaySignalsView({
           />
         </>
       ) : (
-        <>
-          {onKind && (
-            <ChipGroup
-              className="kc-an-intraday-chips"
-              label={t`看哪一类`}
-              selection="single"
-              items={[
-                { value: 'limit', label: t`涨跌停` },
-                { value: 'up', label: t`拉升与新高` },
-                { value: 'down', label: t`跳水与新低` },
-                { value: 'volume', label: t`大单` },
-              ]}
-              value={kind === 'all' ? [] : [kind]}
-              onValueChange={(value) => onKind(value[0] ?? 'all')}
-            />
-          )}
+        // 量高要一个能挂 ref 的盒子（Stack 不收 ref）：只带撑满的排布，MoveFeed 的高按它算。
+        <div ref={box} style={FILL}>
           {feed && feed.reason && feed.rows.length === 0 ? (
             <p className="kc-an-table-reason is-unavailable">
               <ReasonText reason={feed.reason} />
             </p>
           ) : (
-            <div className="kc-an-intraday-feed">
-              <FeedView
-                rows={feedRows.slice(0, FEED_LIMIT)}
-                fields={{ time: 'time', name: 'name', type: 'typeName', value: 'changePercent' }}
-                format="percent"
-                // 时间流是 transform 算出来的表（没有数据集名，exchangeZone 是空的）：钟点照 cn.changes 按北京时间写。
-                exchangeZone={feed?.exchangeZone ?? CN_TIME_ZONE}
-                onRow={(row) => onLink(String(row.symbol))}
-                rowLabel={(row) => t`联动到 ${String(row.name)}`}
-              />
-            </div>
+            <MoveFeed
+              items={moves.items}
+              types={moves.types}
+              selectedTypes={types}
+              onSelectedTypesChange={(next) => onTypes?.(next.join(','))}
+              onSelect={(item) => item.symbol && onLink(item.symbol)}
+              limit={FEED_LIMIT}
+              height={listHeight}
+              labels={cnLabelsFor(i18n.locale).moveFeed}
+            />
           )}
-        </>
+        </div>
       )}
       {footnote && <TextView text={footnote} variant="note" />}
-    </div>
+    </Stack>
   )
 }

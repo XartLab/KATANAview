@@ -258,11 +258,6 @@ msgstr "{0} 是内置数据源的 id，不能用"
 msgid "{0} 未连接"
 msgstr "{0} 未连接"
 
-#. placeholder {0}: Math.min(feedRows.length, FEED_LIMIT)
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "{0} 条"
-msgstr "{0} 条"
-
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
 #: src/shell/ConnectionList.tsx
@@ -8162,10 +8157,6 @@ msgstr "多股分时"
 msgid "多股同屏"
 msgstr "多股同屏"
 
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "大单"
-msgstr "大单"
-
 #: src/analysis/ashare-tools.ts
 msgid "大单异动"
 msgstr "大单异动"
@@ -10288,10 +10279,6 @@ msgstr "拆不出新格子"
 #: src/panels/panel-menu.tsx
 msgid "拆分与合并"
 msgstr "拆分与合并"
-
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "拉升与新高"
-msgstr "拉升与新高"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -13732,10 +13719,6 @@ msgstr "涨跌"
 msgid "涨跌与成交额"
 msgstr "涨跌与成交额"
 
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "涨跌停"
-msgstr "涨跌停"
-
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布"
 msgstr "涨跌分布"
@@ -14405,10 +14388,6 @@ msgstr "直连"
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "相同百分比坐标轴"
-
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "看哪一类"
-msgstr "看哪一类"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"
@@ -16585,10 +16564,6 @@ msgstr "跳到主内容"
 #: src/panels/CatalogItems.tsx
 msgid "跳到已开的{0}"
 msgstr "跳到已开的{0}"
-
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "跳水与新低"
-msgstr "跳水与新低"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

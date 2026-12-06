@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Stack } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import type { SymbolRowActions } from '../functions'
@@ -6,6 +7,7 @@ import { speedBoard } from '../intraday-model'
 import type { TableColumn, TableData, TableRow } from '../table-rows'
 import { TextView } from '../views/TextView'
 import { DataTable } from './DataTable'
+import { FILL } from './IntradaySignalsView'
 
 // 5 分钟涨速 / 跌速（#2689，对齐表复盘吧 Z09）：cn.speed 按涨速排，涨速榜从高到低、跌速榜从低到高。
 // 涨速是真实的差分（此刻价 ÷ 不晚于 5 分钟前最近一次快照价 − 1），表头写比的是几分钟前（两份快照实际相隔的分钟，快照约一分钟一份，所以常是 5–6 分钟）；
@@ -48,7 +50,7 @@ export function SpeedBoardView({
       ? t`样本 ${board.pending} 分钟：本机服务攒满 5 分钟的快照才有涨速（它开着、有面板在看时约一分钟存一份）`
       : t`还没有涨速（本机服务还没存下快照）`
   return (
-    <div className="kc-an-fill">
+    <Stack gap="space-2" style={FILL}>
       <DataTable
         fill
         columns={columns}
@@ -66,6 +68,6 @@ export function SpeedBoardView({
         actions={actions}
       />
       {footnote && <TextView text={footnote} variant="note" />}
-    </div>
+    </Stack>
   )
 }

@@ -4,7 +4,7 @@ import type { ComponentApi } from '@a2ui/web_core/catalog'
 import { DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useMemo } from 'react'
 import { z } from 'zod'
-import { IntradaySignalsView, type FeedKind } from './adapters/IntradaySignalsView'
+import { IntradaySignalsView } from './adapters/IntradaySignalsView'
 import { QuotesGridView } from './adapters/QuotesGridView'
 import { SpeedBoardView } from './adapters/SpeedBoardView'
 import { plainText } from './format'
@@ -28,7 +28,7 @@ const IntradaySignalsApi = {
       feed: VALUE.optional(),
       view: PARAM,
       picks: PARAM,
-      kind: PARAM,
+      types: PARAM,
       note: z.string().optional(),
     })
     .strict(),
@@ -56,15 +56,12 @@ const incompleteOf = (value: unknown): string | null => {
   return typeof source?.incomplete === 'string' && source.incomplete ? source.incomplete : null
 }
 
-const FEED_KINDS: readonly FeedKind[] = ['all', 'limit', 'up', 'down', 'volume']
-
 export function createIntradayComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   const link = (symbol: string) => env.link('symbol', symbol)
   return [
     createComponentImplementation(IntradaySignalsApi, ({ props }) => {
       const data = useMemo(() => tableData(props.rows), [props.rows])
       const feed = useMemo(() => (props.feed === undefined ? null : tableData(props.feed)), [props.feed])
-      const kind = plainText(props.kind) as FeedKind
       return (
         <TableLoading pending={props.rows === undefined} fetching={env.fetching} onRetry={env.retry} fill>
           <IntradaySignalsView
@@ -72,12 +69,14 @@ export function createIntradayComponents(env: AnalysisEnv): ReactComponentImplem
             feed={feed}
             view={plainText(props.view) === 'feed' ? 'feed' : 'signals'}
             picks={parsePicks(props.picks)}
-            kind={FEED_KINDS.includes(kind) ? kind : 'all'}
+            types={plainText(props.types)
+              .split(',')
+              .filter((type) => type !== '')}
             incomplete={incompleteOf(props.rows)}
             footnote={props.note}
             onView={setter(props, 'setView')}
             onPicks={setter(props, 'setPicks')}
-            onKind={setter(props, 'setKind')}
+            onTypes={setter(props, 'setTypes')}
             onLink={link}
             actions={env.rowActions}
           />

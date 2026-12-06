@@ -153,21 +153,36 @@ export function cnItemColumn<R extends Item>(
     }
   }
   if (column.item === 'signals') {
-    // 盘中异动的信号（#2689，TSP A03）：值是按优先级逗号连起来的编号（limitUp,newHigh,volumeSurge），一种一个小徽标并排，
-    // 名字由列的 map 给、颜色由 tones 给（涨停、新高涨色，跌停、新低跌色，炸板琥珀，翘板与放量中性）。排序按最高信号的优先级（编号在 map 里的次序）。
+    // 盘中异动的信号（#2689，TSP A03）：值是按优先级逗号连起来的编号（limitUp,newHigh,volumeSurge），一种一个胶囊并排。
+    // 胶囊是 KatanaUI A 股件包的（用户 2026-12-06：分析视图用组件库搭）：涨停、炸板、跌停直接用 LimitStatus（封板一族涨色、炸板警示、跌停跌色）；
+    // 另外四种件包里没有现成的件，用同一套胶囊皮（.k-cn-chip，按 data-tone 着色：翘板、新高涨色，新低跌色，放量中性），这里不写样式。
+    // 名字由列的 map 给、色调由 tones 给。排序按最高信号的优先级（编号在 map 里的次序）。
     const ids = (item: R) =>
       plainText(read(item))
         .split(',')
         .map((id) => id.trim())
         .filter((id) => id !== '')
     const order = Object.keys(column.map ?? {})
+    const nameOf = (id: string) => column.map?.[id] ?? id
+    const limitKey: Readonly<Record<string, LimitStatusKey>> = {
+      limitUp: 'sealed',
+      broken: 'broken',
+      limitDown: 'limitDown',
+    }
+    // 涨停、跌停写信号的名字（「涨停」不写件默认的「封板」：这一列说的是此刻的价，不是封没封住）。
+    const limitLabels = {
+      ...labels.limitStatus,
+      status: {
+        ...labels.limitStatus.status,
+        sealed: nameOf('limitUp'),
+        broken: nameOf('broken'),
+        limitDown: nameOf('limitDown'),
+      },
+    }
     return {
       id: column.key,
       type: 'custom',
-      text: (item) =>
-        ids(item)
-          .map((id) => column.map?.[id] ?? id)
-          .join(' '),
+      text: (item) => ids(item).map(nameOf).join(' '),
       sort: (item) => {
         const first = ids(item)[0]
         return first === undefined ? undefined : order.indexOf(first)
@@ -176,12 +191,18 @@ export function cnItemColumn<R extends Item>(
         const all = ids(item)
         if (all.length === 0) return '—'
         return (
-          <span className="kc-an-signals">
-            {all.map((id) => (
-              <span key={id} className={`kc-an-badge is-${column.tones?.[id] ?? 'neutral'}`}>
-                {column.map?.[id] ?? id}
-              </span>
-            ))}
+          // 并排不换行（行高固定）：用席位列那一排的排布（.kc-an-seats）。
+          <span className="kc-an-seats">
+            {all.map((id) => {
+              const status = limitKey[id]
+              if (status) return <LimitStatus key={id} status={status} labels={limitLabels} />
+              const tone = column.tones?.[id]
+              return (
+                <span key={id} className="k-cn-chip k-cn-limit" data-tone={tone === 'neutral' ? undefined : tone}>
+                  {nameOf(id)}
+                </span>
+              )
+            })}
           </span>
         )
       },

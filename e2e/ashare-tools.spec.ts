@@ -174,23 +174,27 @@ test('ashare-tools-intraday', async ({ page }) => {
   const hit = chips.filter({ hasNot: page.locator('.k-chip-count', { hasText: /^0$/ }) }).first()
   const label = (await hit.locator('.k-chip-count').evaluate((node) => node.previousSibling?.textContent ?? ''))!.trim()
   await hit.click()
-  await expect(board.locator('.kc-an-intraday-sum')).toHaveText(new RegExp(`^\\d+ / ${all} 只$`))
+  await expect(board.locator('[data-slot="intraday-summary"]')).toHaveText(new RegExp(`^\\d+ / ${all} 只$`))
   for (const text of await rows.locator('.kc-an-signals').allTextContents()) expect(text).toContain(label)
   // 点一行联动：旁边同组的图表换成这只票。
   const code = (await rows.first().getAttribute('aria-label'))!.replace('联动到 ', '')
   expect(code.length).toBeGreaterThan(0)
   await rows.first().click()
   await expect(page.locator('#pane2').getByRole('group', { name: /^\d{6} 图表$/ })).toBeVisible()
-  // 切到时间流：类型写名字；只看涨跌停只剩封板、开板四类。
+  // 切到时间流（KatanaUI 的 MoveFeed）：类型写名字；点「封涨停板」芯片只剩这一类，再点「火箭发射」两类都在。
   await board.getByRole('button', { name: '时间流', exact: true }).click()
-  const types = board.locator('.kc-an-feed-type')
+  const feed = board.locator('[data-slot="move-feed"]')
+  const types = feed.locator('[data-slot="move-type"]')
   await expect(types.first()).toBeVisible()
   const kinds = await types.allTextContents()
   for (const type of kinds) expect(type).toMatch(/^[一-鿿0-9 ]+$/)
-  await board.getByRole('group', { name: '看哪一类' }).getByRole('button', { name: '涨跌停' }).click()
+  const filter = feed.getByRole('group', { name: '按异动类型筛选' })
+  const pick = filter.getByRole('button', { name: /^封涨停板/ })
+  await expect(pick).toBeVisible()
+  await pick.click()
   await expect.poll(async () => (await types.count()) > 0 && (await types.count()) < kinds.length).toBe(true)
-  for (const type of await types.allTextContents())
-    expect(['封涨停板', '打开涨停板', '封跌停板', '打开跌停板']).toContain(type)
+  for (const type of await types.allTextContents()) expect(type).toBe('封涨停板')
+  await expect(pick).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -207,7 +211,7 @@ test('ashare-tools-speed-quotes', async ({ page }) => {
   const quotes = page.locator('#pane2')
   const rows = dataRows(quotes)
   await expect(rows).toHaveCount(6)
-  await expect(quotes.locator('.kc-an-intraday-sum')).toHaveText('6 只 · 点表头排序')
+  await expect(quotes.locator('[data-slot="intraday-summary"]')).toHaveText('6 只 · 点表头排序')
   const amounts = async () =>
     (await rows.locator('[data-col="amount"]').allTextContents()).map(
       (text) => parseFloat(text.replaceAll(',', '')) * (text.includes('亿') ? 1e8 : text.includes('万') ? 1e4 : 1),

@@ -258,11 +258,6 @@ msgstr "{0} is the id of a built-in source and cannot be used"
 msgid "{0} 未连接"
 msgstr "{0} not connected"
 
-#. placeholder {0}: Math.min(feedRows.length, FEED_LIMIT)
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "{0} 条"
-msgstr "{0} events"
-
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
 #: src/shell/ConnectionList.tsx
@@ -8162,10 +8157,6 @@ msgstr "Multi-intraday"
 msgid "多股同屏"
 msgstr "Side by side"
 
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "大单"
-msgstr "Block trades"
-
 #: src/analysis/ashare-tools.ts
 msgid "大单异动"
 msgstr "Large orders"
@@ -10288,10 +10279,6 @@ msgstr "Cannot split a new pane"
 #: src/panels/panel-menu.tsx
 msgid "拆分与合并"
 msgstr "Split and merge"
-
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "拉升与新高"
-msgstr "Spikes and new highs"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -13732,10 +13719,6 @@ msgstr "Change"
 msgid "涨跌与成交额"
 msgstr "Change and turnover"
 
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "涨跌停"
-msgstr "Limit up/down"
-
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布"
 msgstr "Change distribution"
@@ -14405,10 +14388,6 @@ msgstr "Direct"
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "Same percent axis"
-
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "看哪一类"
-msgstr "Kind"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"
@@ -16585,10 +16564,6 @@ msgstr "Skip to main content"
 #: src/panels/CatalogItems.tsx
 msgid "跳到已开的{0}"
 msgstr "Go to open {0}"
-
-#: src/analysis/adapters/IntradaySignalsView.tsx
-msgid "跳水与新低"
-msgstr "Dives and new lows"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

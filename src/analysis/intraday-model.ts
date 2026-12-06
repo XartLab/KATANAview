@@ -77,3 +77,54 @@ export function quoteSort(sort: unknown, order: unknown): { id: string; desc: bo
 
 /** 只数写千分位（5,200），同表里成交量、市值的写法。 */
 export const countText = (count: number): string => count.toLocaleString('en-US')
+
+/** 盘口异动的四组 → KatanaUI MoveFeed 的色调：涨跌停是「板」（警示色），拉升与新高涨、跳水与新低跌，大单是「量」（中性强调）。 */
+const MOVE_TONES = { limit: 'board', up: 'up', down: 'down', volume: 'volume' } as const
+
+/** 毫秒时刻 → 北京时间「HH:MM:SS」（A 股的钟；北京 1991 年以后没有夏令时，固定 UTC+8）。 */
+export const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(11, 19)
+
+/**
+ * 时间流的行（cn.changes 加 kind、typeName 两列，涨跌幅已是小数）→ MoveFeed 的条目与类型表。
+ * 时刻按北京时间写，不跟显示时区走（MoveFeed 只认钟点字）；涨跌幅换回百分数（MoveFeed 的 percent 写法认 3.2 = 3.2%）。
+ * 类型表按出现的类型给：key 是上游的编号，字是 typeName，色调按四组。
+ */
+export function moveFeedOf(rows: readonly TableRow[]): {
+  items: {
+    id: string
+    time: string
+    name: string
+    code?: string
+    symbol?: string
+    type: string
+    value: number | null
+  }[]
+  types: { key: string; label: string; tone: (typeof MOVE_TONES)[keyof typeof MOVE_TONES] }[]
+} {
+  const items = rows.flatMap((row, index) => {
+    if (typeof row.time !== 'number' || !Number.isFinite(row.time) || typeof row.type !== 'string') return []
+    const symbol = typeof row.symbol === 'string' ? row.symbol : undefined
+    return [
+      {
+        id: `${row.time}|${symbol ?? index}|${row.type}`,
+        time: beijingClock(row.time),
+        name: typeof row.name === 'string' ? row.name : (symbol ?? ''),
+        ...(symbol ? { code: symbol.slice(0, 6), symbol } : {}),
+        type: row.type,
+        value:
+          typeof row.changePercent === 'number' && Number.isFinite(row.changePercent) ? row.changePercent * 100 : null,
+      },
+    ]
+  })
+  const types = new Map<string, { key: string; label: string; tone: (typeof MOVE_TONES)[keyof typeof MOVE_TONES] }>()
+  for (const row of rows) {
+    if (typeof row.type !== 'string' || types.has(row.type)) continue
+    const kind = row.kind as keyof typeof MOVE_TONES
+    types.set(row.type, {
+      key: row.type,
+      label: typeof row.typeName === 'string' ? row.typeName : row.type,
+      tone: MOVE_TONES[kind] ?? 'volume',
+    })
+  }
+  return { items, types: [...types.values()] }
+}

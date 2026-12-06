@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Cluster, Stack } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { Segmented } from '../../ui/Segmented'
@@ -7,6 +8,7 @@ import { countText, quoteSort } from '../intraday-model'
 import type { TableColumn, TableData, TableRow } from '../table-rows'
 import { TextView } from '../views/TextView'
 import { DataTable } from './DataTable'
+import { FILL } from './IntradaySignalsView'
 
 // 行情明细（#2483 起，#2689 改成全表，对齐表复盘吧 Z37）：全市场快照一只票一行，全部列出（五千多行，DataTable 的 fill 只画看得见的行），
 // 点表头排序（再点换方向，换一列先从高到低），排序与交易所记在工具参数里（换格子、重开还在）。列照 TradingView 股票筛选器「概览」列组
@@ -60,8 +62,8 @@ export function QuotesGridView({
     { key: 'floatMarketCap', label: t`流通市值`, format: 'cnAmount', signed: false },
   ]
   return (
-    <div className="kc-an-fill kc-an-quotes">
-      <div className="kc-an-intraday-bar">
+    <Stack gap="space-2" style={FILL}>
+      <Cluster gap="space-2" justify="between" align="center">
         {onVenue && (
           <Segmented
             size="sm"
@@ -76,10 +78,10 @@ export function QuotesGridView({
             onValue={onVenue}
           />
         )}
-        <span className="kc-an-intraday-sum" role="status">
+        <span className="kc-an-text is-note" role="status" data-slot="intraday-summary">
           {t`${countText(rows.length)} 只 · 点表头排序`}
         </span>
-      </div>
+      </Cluster>
       <DataTable
         fill
         columns={columns}
@@ -102,6 +104,6 @@ export function QuotesGridView({
         actions={actions}
       />
       {footnote && <TextView text={footnote} variant="note" />}
-    </div>
+    </Stack>
   )
 }

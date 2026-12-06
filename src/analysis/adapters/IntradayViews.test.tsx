@@ -54,7 +54,7 @@ describe('盘中异动三件的画法', () => {
         feed={null}
         view="signals"
         picks={['volumeSurge']}
-        kind="all"
+        types={[]}
         incomplete="日线存档没好"
         onView={() => {}}
         onLink={() => {}}
@@ -67,15 +67,32 @@ describe('盘中异动三件的画法', () => {
     // 筛完只剩 *ST 那只：徽标三枚，跌停与新低是跌色。
     expect(html).toContain('*ST超长中文简称测试股份有限公司')
     expect(html).not.toContain('创业板甲')
-    expect(html).toContain('kc-an-badge is-down">跌停')
-    expect(html).toContain('kc-an-badge is-down">60日新低')
-    expect(html).toContain('kc-an-badge is-neutral">放量')
+    // 胶囊是 KatanaUI A 股件包的：跌停走 LimitStatus（跌色），新低、放量用同一套胶囊皮（跌色、中性）。
+    expect(html).toMatch(/data-slot="limit-status" data-status="limitDown" data-tone="down"[^>]*>跌停</)
+    expect(html).toContain('class="k-cn-chip k-cn-limit" data-tone="down">60日新低')
+    expect(html).toContain('class="k-cn-chip k-cn-limit">放量')
   })
 
-  it('时间流：类型写名字，按四组筛', () => {
+  it('时间流是 KatanaUI 的 MoveFeed：类型写名字、按选的类型筛、胶囊按四组着色', () => {
     const feed = data([
-      { time: 1, name: '甲', typeName: '封涨停板', kind: 'limit', changePercent: 10, symbol: 'a' },
-      { time: 2, name: '乙', typeName: '火箭发射', kind: 'up', changePercent: 3, symbol: 'b' },
+      {
+        time: 1,
+        name: '甲',
+        type: 'limit_up_seal',
+        typeName: '封涨停板',
+        kind: 'limit',
+        changePercent: 0.1,
+        symbol: '600001.XSHG',
+      },
+      {
+        time: 2,
+        name: '乙',
+        type: 'rocket_launch',
+        typeName: '火箭发射',
+        kind: 'up',
+        changePercent: 0.03,
+        symbol: '600002.XSHG',
+      },
     ])
     const html = render(
       <IntradaySignalsView
@@ -83,15 +100,17 @@ describe('盘中异动三件的画法', () => {
         feed={feed}
         view="feed"
         picks={[]}
-        kind="limit"
+        types={['limit_up_seal']}
         incomplete={null}
-        onKind={() => {}}
+        onTypes={() => {}}
         onLink={() => {}}
       />,
     )
-    expect(html).toContain('封涨停板')
-    expect(html).not.toContain('火箭发射')
-    expect(html).toContain('1 条')
+    expect(html).toContain('data-slot="move-feed"')
+    expect(html).toMatch(/data-slot="move-type" data-tone="board">封涨停板</)
+    // 芯片照样列出火箭发射（带条数），列表里只剩选的那一类。
+    expect(html).not.toMatch(/data-slot="move-type"[^>]*>火箭发射</)
+    expect(html).toContain('+10.00%')
   })
 
   it('时间流的钟点按北京时间写：显示时区选「本地」、机器在 UTC 时也一样（transform 出来的表没有数据集名，不能落到机器时区）', () => {
@@ -104,6 +123,7 @@ describe('盘中异动三件的画法', () => {
           time: Date.parse('2026-10-15T01:31:02Z'),
           name: '甲',
           typeName: '火箭发射',
+          type: 'rocket_launch',
           kind: 'up',
           changePercent: 0.065,
           symbol: 'a',
@@ -116,7 +136,7 @@ describe('盘中异动三件的画法', () => {
           feed={feed}
           view="feed"
           picks={[]}
-          kind="all"
+          types={[]}
           incomplete={null}
           onLink={() => {}}
         />,

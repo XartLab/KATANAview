@@ -847,11 +847,11 @@ function kindExpression(): string {
 }
 
 // 六、盘中异动（#2689，对齐表 TSP A03）：默认是信号聚合（cn.intradaySignals，一只票一行、信号徽标并排、芯片多选筛），
-// 顶上切到时间流（原来的盘口异动 cn.changes，新的在上，按四组筛）。件是 IntradaySignals（intraday-catalog.tsx），参数各绑一个路径。
+// 顶上切到时间流（原来的盘口异动 cn.changes，画法是 KatanaUI 的 MoveFeed，按异动类型多选筛）。件是 IntradaySignals（intraday-catalog.tsx），参数各绑一个路径。
 function changes(): AnalysisDefinition {
   return {
     title: t`盘中异动`,
-    dataModel: { params: { view: 'signals', picks: '', kind: 'all' } },
+    dataModel: { params: { view: 'signals', picks: '', types: '' } },
     components: [
       {
         id: 'root',
@@ -866,7 +866,7 @@ function changes(): AnalysisDefinition {
         },
         view: { '@path': '/params/view' },
         picks: { '@path': '/params/picks' },
-        kind: { '@path': '/params/kind' },
+        types: { '@path': '/params/types' },
         note: t`快照约一分钟一张，逐只判：涨跌停价按板块与 ST 规则、新股前几日不设；新高新低比今天以前 59 个交易日的复权收盘；放量是量比 ≥ 2；停牌不判。口径照 tick-stock-panel。时间流是东方财富盘口异动，只有最近一个交易日。都不是官方 API。`,
       },
     ],
