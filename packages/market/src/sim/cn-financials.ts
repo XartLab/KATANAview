@@ -153,7 +153,8 @@ const utc = (date: string) => Date.parse(`${date}T00:00:00Z`)
 
 /** 一家公司某年某季（1–4）的单季营收与净利。 */
 function quarterFlows(company: Company, year: number, quarter: number) {
-  const annual = company.revenue * (1 + company.growth) ** (year - 2026)
+  // 各年的增速有一点确定性的起伏（±6 个百分点），同比不至于每期一样。
+  const annual = company.revenue * (1 + company.growth) ** (year - 2026) * (1 + (((year * 5) % 7) - 3) / 50)
   // 每季一点确定性的起伏（±3%），不让四个季度的比例一模一样。
   const wiggle = 1 + (((year * 7 + quarter * 13) % 7) - 3) / 100
   const revenue = annual * SEASON[quarter - 1] * wiggle
