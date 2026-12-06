@@ -275,3 +275,12 @@ export function previewShape(item: PushPreview): PreviewShape {
 export function lastReportRun(runs: readonly Run[], taskId: string): Run | null {
   return runs.find((run) => run.taskId === taskId && run.hasReport) ?? null
 }
+
+/**
+ * 打开的运行详情：运行的字段（状态、结束原因、有没有报告、推送结果……）一律取列表里轮询到的那一份，只有每一步与每轮 token（列表的摘要不带）取单条读取。
+ * 详情只存一份「每一步」，别的不另存：运行中打开、跑完以后才有报告，详情跟着变（#2776 评审，Codex P2）。列表里已经没有这次（被挤出 MAX_RUNS）就用单条读取的那一份。
+ */
+export function liveRun(runs: readonly Run[], detail: Run): Run {
+  const listed = runs.find((run) => run.id === detail.id)
+  return listed ? { ...listed, steps: detail.steps, turns: detail.turns } : detail
+}

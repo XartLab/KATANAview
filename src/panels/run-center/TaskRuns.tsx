@@ -9,7 +9,7 @@ import { Led, type LedState } from '../../ui/Led'
 import { RunLog } from './RunLog'
 import { RunPushes } from './RunPushes'
 import { TaskForm } from './TaskForm'
-import { lastReportRun, pushSummary, statusName, stopText, triggerName, viaName } from './task-runs-model'
+import { lastReportRun, liveRun, pushSummary, statusName, stopText, triggerName, viaName } from './task-runs-model'
 import { useTasks } from './use-tasks'
 
 // 无人值守任务（#1915 第五刀）：任务的定义、每次运行的状态与记录，能停、能重跑。
@@ -41,8 +41,8 @@ export function TaskRuns() {
     )
 
   const { tasks: list, runs, channels, pushAvailable } = tasks.view
-  // 打开的那次运行：每一步来自单条读取，推送结果跟着列表刷新（自动推在运行结束后才有结果）。
-  const live = open ? { ...open, pushes: runs.find((run) => run.id === open.id)?.pushes ?? open.pushes } : null
+  // 打开的那次运行从列表那一份派生（状态、有没有报告、推送结果都跟着刷新），只有每一步来自单条读取（#2776 评审）。
+  const live = open ? liveRun(runs, open) : null
   const channelName = (id: string) => channels.find((channel) => channel.id === id)?.name ?? id
   const show = async (run: Run) => setOpen((await tasks.detail(run.id)) ?? run)
   const remove = async (task: Task) => {
@@ -163,10 +163,7 @@ export function TaskRuns() {
           run={live}
           channels={channels}
           pushAvailable={pushAvailable}
-          onPushed={(next) => {
-            setOpen((was) => (was && was.id === next.id ? { ...was, pushes: next.pushes } : was))
-            tasks.refresh()
-          }}
+          onPushed={() => tasks.refresh()}
         />
       )}
       {live && <RunLog run={live} />}

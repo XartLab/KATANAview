@@ -6,6 +6,7 @@ import {
   EMPTY_DRAFT,
   draftInput,
   lastReportRun,
+  liveRun,
   previewShape,
   pushSummary,
   stopText,
@@ -111,5 +112,36 @@ describe('完成后推送（#2774）', () => {
     ] as Run[]
     expect(lastReportRun(runs, 't1')?.id).toBe('r2')
     expect(lastReportRun(runs, 't2')).toBeNull()
+  })
+})
+
+describe('打开的运行详情跟着列表刷新（#2776 评审）', () => {
+  it('运行中打开、跑完后列表有了报告与推送结果：详情跟着变，每一步留着单条读取的那一份', () => {
+    const step = { callId: 'c1', tool: 'probe', args: {}, turn: 0, startedAt: 0, ms: 5, isError: false }
+    const detail = {
+      id: 'r1',
+      status: 'running',
+      hasReport: false,
+      pushes: [],
+      steps: [step],
+      turns: [{ tokens: 9 }],
+    } as unknown as Run
+    const pushed = { at: 1, via: 'auto', destination: 'd1', name: '飞书群', status: 'sent' } as const
+    const listed = {
+      id: 'r1',
+      status: 'done',
+      hasReport: true,
+      pushes: [pushed],
+      steps: [],
+      turns: [],
+    } as unknown as Run
+    const live = liveRun([listed], detail)
+    expect(live).toMatchObject({ status: 'done', hasReport: true, pushes: [pushed] })
+    expect(live.steps).toEqual([step])
+    expect(live.turns).toEqual([{ tokens: 9 }])
+  })
+  it('列表里已经没有这次：用单条读取的那一份', () => {
+    const detail = { id: 'r9', status: 'done', hasReport: true, pushes: [], steps: [], turns: [] } as unknown as Run
+    expect(liveRun([], detail)).toBe(detail)
   })
 })
