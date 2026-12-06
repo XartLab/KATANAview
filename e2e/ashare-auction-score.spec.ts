@@ -30,11 +30,11 @@ async function expected() {
   return scoreAuction(rows, bases, DEFAULT_AUCTION_RULES, '2026-09-30')
 }
 
-async function open(page: Page, time = EVENING, settings: Record<string, unknown> = {}) {
+async function open(page: Page, time = EVENING, settings: Record<string, unknown> = {}, width = 980) {
   await openPanel(page, {
     kind: 'analysis',
     symbol: null,
-    width: 980,
+    width,
     height: 760,
     time,
     toolbar: true,
@@ -156,9 +156,16 @@ test('ashare-auction-score', async ({ page }) => {
 })
 
 test('ashare-auction-score-states', async ({ page }) => {
-  // 09:25 之前打开：给的是上一个交易日的竞价，写「竞价未结束」与那一天。
-  await open(page, MORNING)
+  // 09:25 之前、看板里的窄格（400 宽）打开：给的是上一个交易日的竞价，写「竞价未结束」与那一天；
+  // 窄格里徽记开关、复制、导出收进「更多」菜单，关掉追高风险行上的「追高」就没了。
+  await open(page, MORNING, {}, 400)
   await expect(page.locator('.kc-as-banner')).toHaveText(/竞价未结束.*2026-09-29/, { timeout: 60_000 })
+  const chase = page.locator('.kc-as-row .kc-as-chip[data-flag="chase"]')
+  await expect(chase.first()).toBeVisible()
+  await page.getByRole('button', { name: /^更多/ }).click()
+  await expect(page.getByRole('menuitem', { name: '导出 CSV' })).toBeVisible()
+  await page.getByRole('menuitemcheckbox', { name: '追高风险' }).click()
+  await expect(chase).toHaveCount(0)
   // 没存竞价快照的往日：写原因，不画 0、不留空。
   await open(page, EVENING, { tradeDate: '2026-09-24' })
   await expect(page.locator('.kc-as-empty.is-unavailable')).toContainText('竞价快照', { timeout: 60_000 })
