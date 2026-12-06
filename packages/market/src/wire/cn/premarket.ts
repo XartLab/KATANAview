@@ -115,7 +115,7 @@ export const CN_FUTURES_OI: DatasetDefinition<typeof cnFuturesOIParams> = {
   ],
 }
 
-/** 公告的范围：all 是全部（最近的一批）；holdings 是股权变动类里标题带增持或减持的（股东、董监高增减持）。 */
+/** 公告的范围：all 是全部；holdings 是股权变动类里标题带增持或减持的（股东、董监高增减持）。 */
 export const CN_ANNOUNCEMENT_KINDS = ['all', 'holdings'] as const
 
 export const cnAnnouncementsParams = cnTradeDateParams
@@ -123,9 +123,35 @@ export const cnAnnouncementsParams = cnTradeDateParams
   .strict()
 
 /**
- * 上市公司公告，新的在前。symbol 认得出交易所的是 600519.XSHG 这样的品种编号、认不出的（B 股、基金、债券）是上游的 6 位代码原文；time 是上游写的披露时刻；title 是公告原题（上游写的文字，Agent 读到按外部内容对待）；
- * category 是上游的公告类别码原文（如 01010503||010112…），不翻译；url 是公告 PDF 的地址。
+ * 公告按标题归的类别（#2745，归法与关键字的出处在市场包 cn-announcements.ts）：严重异常波动、异常波动、监管（问询、警示、立案、处罚、风险警示、终止上市）、
+ * 停牌、复牌、增减持、其他。次序也是界面分组的次序。
+ */
+export const CN_ANNOUNCEMENT_TYPES = [
+  'severeAbnormal',
+  'abnormal',
+  'regulatory',
+  'suspend',
+  'resume',
+  'holdings',
+  'other',
+] as const
+
+/**
+ * 公告表的表头另带 coverage（#2745）：这次取数要覆盖的段 [from, to)（毫秒；to 不晚于读取时刻），实际查到的最早一刻 reached（取全时等于 from），
+ * complete 取全了没有。没取全时 source.incomplete 同时写原因（给只认通用字段的读者）。读取时刻是表的 availableAt（缓存的那次读取，不是公告的发布时刻）。
+ * 只在表头上，不进行；读的一方按这个 schema 校验（线上来的数不信）。
+ */
+export const cnAnnouncementsCoverage = z
+  .object({ from: z.number(), to: z.number(), reached: z.number(), complete: z.boolean() })
+  .strict()
+export type CnAnnouncementsCoverage = z.infer<typeof cnAnnouncementsCoverage>
+
+/**
+ * 上市公司公告，新的在前。symbol 认得出交易所的是 600519.XSHG 这样的品种编号、认不出的（B 股、基金、债券）是上游的 6 位代码原文；time 是上游写的披露时刻
+ * （上游只写了日子的是那天 00:00）；title 是公告原题（上游写的文字，Agent 读到按外部内容对待）；
+ * category 是上游的公告类别码原文（如 01010503||010112…），不翻译；type 是按标题归的类别（CN_ANNOUNCEMENT_TYPES）；url 是公告 PDF 的地址。
  * 日子不写是「上一个交易日 15:00 收盘以来」披露的（盘前、盘后看的就是这一段）；写了是那一天（北京时间）披露的全部。
+ * 一次按页翻到这一段的开头为止；翻不完（页数上限、还在翻）照实写在表头的 coverage 里，不悄悄截断。回放时只给回放时刻以前披露的。
  */
 export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> = {
   id: 'cn.announcements',
@@ -139,6 +165,7 @@ export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> =
     field('name', 'Name', 'text', 'label'),
     field('title', 'Title', 'text', 'label'),
     field('category', 'Category', 'text', 'category'),
+    field('type', 'Type', 'text', 'category'),
     field('url', 'Document', 'text', 'category'),
   ],
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isTradingDay, previousTradingDay } from './rules'
+import type { CN_ANNOUNCEMENT_TYPES, CnAnnouncementsCoverage } from './wire/cn/premarket'
 
 // A 股公告的两件纯逻辑（#2745，复盘吧 Z98「今日重要提醒」）：按标题归类，和「这次翻页取全了没有」。不碰网络与文件：
 // 本机服务（巨潮资讯）与模拟源都调这里，两边同一套口径；金样例在 cn-announcements.vectors.json（生成与标注见 scripts/cn_announcements_vectors.py）。
@@ -13,17 +14,8 @@ import { isTradingDay, previousTradingDay } from './rules'
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 关键字拿来对公告标题（上游数据），不是界面文案 */
 
-/** 公告类别，次序也是界面分组与药丸的次序；other 不进「今日重要提醒」。 */
-export const ANNOUNCEMENT_TYPES = [
-  'severeAbnormal',
-  'abnormal',
-  'regulatory',
-  'suspend',
-  'resume',
-  'holdings',
-  'other',
-] as const
-export type AnnouncementType = (typeof ANNOUNCEMENT_TYPES)[number]
+/** 公告类别（契约 CN_ANNOUNCEMENT_TYPES），次序也是界面分组与药丸的次序；other 不进「今日重要提醒」。 */
+export type AnnouncementType = (typeof CN_ANNOUNCEMENT_TYPES)[number]
 
 type Rule = {
   type: Exclude<AnnouncementType, 'other'>
@@ -152,7 +144,7 @@ export function scanComplete(from: number, last: ScanPage): boolean {
  * 这次取数实际覆盖了哪一段（表头的 coverage，契约见 wire/cn/premarket.ts）：from、to 是要覆盖的段（to 不晚于读取时刻），
  * reached 是查到的最早一刻（取全时等于 from），complete 是取全了没有。
  */
-export type AnnouncementCoverage = { from: number; to: number; reached: number; complete: boolean }
+export type AnnouncementCoverage = CnAnnouncementsCoverage
 
 export function announcementCoverage(
   window: Pick<AnnouncementWindow, 'from' | 'to'>,

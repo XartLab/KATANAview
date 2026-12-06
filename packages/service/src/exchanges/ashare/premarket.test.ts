@@ -214,6 +214,14 @@ describe('公告 cn.announcements', () => {
     const times = all.rows.map((row) => row.time as number)
     expect(times).toEqual([...times].sort((a, b) => b - a))
     expect(all.asOf).toBe(EVENING - 20 * 60_000)
+    // 按标题归的类别（假上游第 0 条标题带「增持」，第 1 条什么都没带）；表头写这次覆盖的段，取全了（#2745）。
+    expect(all.rows.slice(0, 2).map((row) => row.type)).toEqual(['holdings', 'other'])
+    expect((all as { coverage?: unknown }).coverage).toEqual({
+      from: beijing('2026-10-22T15:00:00'),
+      to: EVENING,
+      reached: beijing('2026-10-22T15:00:00'),
+      complete: true,
+    })
     const holdings = await source.query!('cn.announcements', { kind: 'holdings' }, signal)
     expect(holdings.rows).toHaveLength(6)
     for (const row of holdings.rows) expect(String(row.title)).toMatch(/增持|减持/)
