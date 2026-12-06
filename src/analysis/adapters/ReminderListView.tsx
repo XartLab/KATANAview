@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { useEffect, useRef, useState } from 'react'
 import type { CnAnnouncementsCoverage } from '@katanaview/market/wire/cn/premarket'
 import type { Problem } from '../../i18n/problem'
 import { formatDate, formatMonthDayMinute, formatTime } from '../../time/format'
@@ -25,6 +26,14 @@ import '../../styles/reminders.css'
  * 多出来的写「另有 N 条」，不悄悄少。
  */
 export const REMINDER_ROWS = 90
+/**
+ * 宽窄格的分界 560px：时间列约 96px、公司列封顶 NAME_PX、公告至少要 300px 左右才读得出一句，加内距约 560px（按 DataTable 的列宽量法估，
+ * 2026-12-06 在 380、900px 两种宽度下截图核对）。公司列封顶 140px（7 个汉字，A 股简称最多 4 个字，基金、B 股的长简称省略、悬停看全名）；
+ * 公告列封顶 720px，宽格里多出来的地方按比例摊开时大半给公告。
+ */
+const WIDE_PX = 560
+const NAME_PX = 140
+const TITLE_PX = 720
 
 export function ReminderListView({
   rows,
@@ -63,24 +72,40 @@ export function ReminderListView({
   const display = useDisplayZone()
   const zone = datasetZone(display, exchangeZone)
   const { sections, matched, hidden } = reminderSections(rows, params, REMINDER_ROWS)
+  const root = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState<number | null>(null)
+  useEffect(() => {
+    const element = root.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  const clockOf = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) ? formatMonthDayMinute(value, zone) : '—'
   const query = params.q.trim()
-  const columns: TableColumn[] = [
-    { key: 'time', label: t`时间`, format: 'datetime' },
-    { key: 'name', label: t`公司`, format: 'text', maxWidth: 160 },
-    {
-      key: 'type',
-      label: t`类别`,
-      item: 'badge',
-      map: labels,
-      // 只给最要紧的两类上琥珀色；不用涨跌色（涨跌色有方向的意思，且跟着红涨绿跌设置变）。
-      tones: { severeAbnormal: 'warn', regulatory: 'warn' },
-    },
-    // 窄格收列时标题留着（它就是这张表要看的）；类别分组时组头写着，先收类别列。
-    { key: 'title', label: t`公告`, format: 'text', pin: true },
-  ]
+  // 列：宽格是 时间 · 公司 · 类别 · 公告；窄格（WIDE_PX 以下）换成 公司 · 公告 · 时间 · 类别，DataTable 收列时先留前两列（columnPriorities：
+  // 第一列与「主数列」不收，时刻列算数列），所以窄格里时间写成文字列，不然留下的是时间与公司、看不到公告。分组时组头写着类别，不再每行写一遍。
+  const narrow = width !== null && width < WIDE_PX
+  const time: TableColumn = narrow
+    ? { key: 'clock', label: t`时间`, format: 'text' }
+    : { key: 'time', label: t`时间`, format: 'datetime' }
+  const name: TableColumn = { key: 'name', label: t`公司`, format: 'text', maxWidth: NAME_PX }
+  const title: TableColumn = { key: 'title', label: t`公告`, format: 'text', pin: true, maxWidth: TITLE_PX }
+  const type: TableColumn = {
+    key: 'type',
+    label: t`类别`,
+    item: 'badge',
+    map: labels,
+    // 只给最要紧的两类上琥珀色；不用涨跌色（涨跌色有方向的意思，且跟着红涨绿跌设置变）。
+    tones: { severeAbnormal: 'warn', regulatory: 'warn' },
+  }
+  const columns = (narrow ? [name, title, time, type] : [time, name, type, title]).filter(
+    (column) => !(params.grouped && column === type),
+  )
   const tableSections: TableSection[] = sections.map((section) => ({
     key: section.type ?? 'all',
-    rows: section.rows,
+    rows: narrow ? section.rows.map((row) => ({ ...row, clock: clockOf(row.time) })) : section.rows,
     title:
       section.type === null ? undefined : (
         <h4 className="kc-an-table-group kc-rm-group">
@@ -99,7 +124,7 @@ export function ReminderListView({
         ? t`查到的部分里没有重要提醒`
         : t`这段时间没有重要提醒`
   return (
-    <div className="kc-rm">
+    <div ref={root} className="kc-rm">
       <div className="kc-rm-bar">
         <TextInput
           type="search"
