@@ -83,8 +83,7 @@ export function SealBookView(props: SealBookProps) {
         return openName
       case 'reseal':
         return t`回封`
-      case 'seal':
-        return t`首封`
+      // 首封不算变化：「最近」只亮骤减、开板、回封，首封时刻在悬停里（#2771 评审）。
       default:
         return null
     }
