@@ -13,7 +13,7 @@ import { LimitDeskView } from './adapters/LimitDeskView'
 import { TurnoverForecastView } from './adapters/TurnoverForecastView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
-import type { ProjectionRow } from './limit-desk-model'
+import { forecastPropsOf, staleOfTables } from './limit-desk-model'
 import { tableData, type TableRow } from './table-rows'
 
 // 题材涨停首屏的两个件（#2739，复盘吧 Z90）的目录登记：LimitDesk（题材卡 + 涨停瀑布图）与 TurnoverForecast（两市预测成交 + 昨日涨停今日表现）。
@@ -79,6 +79,7 @@ export function createLimitDeskComponents(env: AnalysisEnv): ReactComponentImple
           stocks={stocks}
           asOf={asOfOf(props.limitUp)}
           reason={limitUp.reason}
+          stale={staleOfTables([limitUp, broken, reasons, prev])}
           sort={asSort(props.sort)}
           onSort={setter(props, 'setSort')}
           query={plainText(props.query)}
@@ -88,35 +89,9 @@ export function createLimitDeskComponents(env: AnalysisEnv): ReactComponentImple
         />
       )
     }),
-    createComponentImplementation(TurnoverForecastApi, ({ props }) => {
-      const data = tableData(props.rows)
-      const sentiment = props.sentiment === undefined ? null : tableData(props.sentiment)
-      const first = sentiment?.rows[0]
-      const rows: ProjectionRow[] = data.rows.flatMap((row) => {
-        const time = num(row.time)
-        return time === null
-          ? []
-          : [
-              {
-                time,
-                clock: plainText(row.clock),
-                cumAmount: num(row.cumAmount),
-                ratio: num(row.ratio),
-                projected: num(row.projected),
-                profileDays: num(row.profileDays),
-                status: plainText(row.status),
-                prevTotal: num(row.prevTotal),
-              },
-            ]
-      })
-      return (
-        <TurnoverForecastView
-          rows={rows}
-          reason={data.reason}
-          prevChange={num(first?.prevLimitUpChange)}
-          prevRedRate={num(first?.prevLimitUpRedRate)}
-        />
-      )
-    }),
+    // 预测成交件的属性（含停更状态）由 forecastPropsOf 一处算，单测直接测它（limit-desk-model.test.ts）。
+    createComponentImplementation(TurnoverForecastApi, ({ props }) => (
+      <TurnoverForecastView {...forecastPropsOf(props.rows, props.sentiment)} />
+    )),
   ]
 }

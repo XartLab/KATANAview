@@ -5,7 +5,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useCallback, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
-import { cnAmountText, formatValue } from '../format'
+import { StaleNote } from '../../ui/StaleNote'
+import { cnAmountText, formatValue, type Stale } from '../format'
 import { rowAt, type ProjectionRow } from '../limit-desk-model'
 import '../../styles/limit-desk.css'
 
@@ -18,6 +19,8 @@ const H = 40
 export type TurnoverForecastProps = {
   rows: readonly ProjectionRow[]
   reason?: string | Problem | null
+  /** 刷新失败、留着上一次的行（决策记录 0037）：大数照最后一次的写，上面写「停在 14:32 · 原因」，不当成此刻的读数。 */
+  stale?: Stale | null
   /** 昨日涨停今日平均涨跌幅与红盘率（小数）；取不到是 null。 */
   prevChange: number | null
   prevRedRate: number | null
@@ -80,7 +83,8 @@ export function TurnoverForecastView(props: TurnoverForecastProps) {
   }
 
   return (
-    <div className="kc-tf" data-slot="turnover-forecast">
+    <div className="kc-tf" data-slot="turnover-forecast" data-stale={props.stale ? '' : undefined}>
+      {props.stale && <StaleNote className="is-inline" at={props.stale.at} reason={props.stale.reason} />}
       <div className="kc-tf-main">
         <b className="kc-tf-value" data-slot="turnover-forecast-value" title={why ?? undefined}>
           {row?.projected != null ? cnAmountText(row.projected) : '—'}

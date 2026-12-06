@@ -17,9 +17,10 @@ import { useCallback, useMemo, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
+import { StaleNote } from '../../ui/StaleNote'
 import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'
-import { cnAmountText } from '../format'
+import { cnAmountText, type Stale } from '../format'
 import { axisTicks, DENSITY, densityOf, headWidth, themeColor, type Density } from '../limit-desk-model'
 import '../../styles/limit-desk.css'
 
@@ -33,6 +34,8 @@ export type LimitDeskProps = {
   /** 数据时点：盘中与回放时条画到这里；收盘后条画到 15:00。 */
   asOf: number | null
   reason?: string | Problem | null
+  /** 刷新失败、留着上一次的行（决策记录 0037）：顶上写「停在 14:32 · 原因」。 */
+  stale?: Stale | null
   sort: ThemeSort
   onSort?: (sort: ThemeSort) => void
   query: string
@@ -133,6 +136,7 @@ export function LimitDeskView(props: LimitDeskProps) {
           {filtering ? t`筛出 ${shown.length} / ${props.stocks.length}` : t`涨停 ${sealed} · 炸板 ${broken}`}
         </span>
       </div>
+      {props.stale && <StaleNote className="is-inline" at={props.stale.at} reason={props.stale.reason} />}
 
       {cards.length === 0 ? (
         <p className="kc-ld-none">{t`没有对得上「${props.query.trim()}」的涨停`}</p>

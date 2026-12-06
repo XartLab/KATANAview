@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { axisTicks, densityOf, rowAt, themeColor, type ProjectionRow } from './limit-desk-model'
+import {
+  axisTicks,
+  densityOf,
+  forecastPropsOf,
+  rowAt,
+  staleOfTables,
+  themeColor,
+  type ProjectionRow,
+} from './limit-desk-model'
 
 const DAY = Date.parse('2026-09-30T09:25:00+08:00')
 
@@ -40,5 +48,27 @@ describe('题材涨停件的画法计算', () => {
     expect(rowAt(rows, 2.5)?.time).toBe(2)
     expect(rowAt(rows, 0)?.time).toBe(1)
     expect(rowAt([], 1)).toBeNull()
+  })
+})
+
+describe('停更状态不丢（#2741 Codex P2）', () => {
+  const stale = { at: Date.parse('2026-09-30T14:32:00+08:00'), reason: { id: 'x', message: '上游超时' } }
+  const table = (extra: Record<string, unknown> = {}) => ({
+    dataset: 'cn.turnoverProjection',
+    rows: [{ time: 1, clock: '09:31', projected: 1e12, status: 'ok' }],
+    ...extra,
+  })
+  it('预测表停住：件的属性带着 stale，行照旧给', () => {
+    const props = forecastPropsOf(table({ stale }), undefined)
+    expect(props.stale).toEqual(stale)
+    expect(props.rows).toHaveLength(1)
+  })
+  it('情绪表停住也算；都没停是 null', () => {
+    expect(forecastPropsOf(table(), { rows: [], stale }).stale).toEqual(stale)
+    expect(forecastPropsOf(table(), { rows: [] }).stale).toBeNull()
+  })
+  it('题材涨停的四张表里任一张停住就是停住', () => {
+    expect(staleOfTables([{ stale: null }, null, { stale }, { stale: null }])).toEqual(stale)
+    expect(staleOfTables([{ stale: null }, null])).toBeNull()
   })
 })

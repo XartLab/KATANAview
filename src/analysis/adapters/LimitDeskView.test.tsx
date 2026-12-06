@@ -79,6 +79,12 @@ describe('题材涨停件', () => {
     expect(broken).not.toContain('kc-ld-seg is-sealed')
   })
 
+  it('停住时顶上写「停在 14:32 · 原因」，卡与瀑布照旧画', () => {
+    const html = render({ stale: { at: at(14, 32), reason: { id: 'x', message: '上游超时' } } })
+    expect(html).toMatch(/kc-stale-note[^>]*>.*停在 \d{2}:\d{2} · 上游超时/)
+    expect(html.match(/data-slot="limit-fall-row"/g)).toHaveLength(100)
+  })
+
   it('没有涨停写空态', () => {
     expect(render({ stocks: [] })).toContain('此刻还没有涨停')
   })
@@ -101,6 +107,22 @@ describe('预测成交件', () => {
         <TurnoverForecastView rows={rows} prevChange={-0.012} prevRedRate={0.4} />
       </I18nProvider>,
     )
+  it('停住时写「停在 … · 原因」，大数照最后一次的写', () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <TurnoverForecastView
+          rows={[row('ok', 1.1e12)]}
+          stale={{ at: at(14, 32), reason: { id: 'x', message: '上游超时' } }}
+          prevChange={null}
+          prevRedRate={null}
+        />
+      </I18nProvider>,
+    )
+    expect(html).toContain('data-stale=""')
+    expect(html).toMatch(/停在 \d{2}:\d{2} · 上游超时/)
+    expect(html).toContain('1.10万亿')
+  })
+
   it('开盘太早写「—」与原因，不外推', () => {
     const html = render([row('too_early', null)])
     expect(html).toMatch(/data-slot="turnover-forecast-value"[^>]*>—</)

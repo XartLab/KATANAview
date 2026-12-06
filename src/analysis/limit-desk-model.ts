@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { charsOf, deskAxisPosition } from '@katanaview/market/cn-limit-desk'
+import type { Problem } from '../i18n/problem'
+import { plainText, type Stale } from './format'
+import { tableData } from './table-rows'
 
 // 题材涨停件（LimitDeskView、TurnoverForecastView）的画法计算：密度档、横轴刻度、同题材同色、预测成交按游标取行。纯函数，口径在市场包 cn-limit-desk.ts。
 
@@ -99,4 +102,53 @@ export function rowAt(rows: readonly ProjectionRow[], cursor: number | null): Pr
   let found = rows[0]!
   for (const row of rows) if (row.time <= cursor) found = row
   return found
+}
+
+/** 几张表里第一张停住的（刷新失败、query 留着上一次的行并带 stale，决策记录 0037）；都没停是 null。题材涨停件四张表合起来画，任一张停住都要写出来。 */
+export const staleOfTables = (tables: readonly ({ stale: Stale | null } | null)[]): Stale | null =>
+  tables.find((table) => table?.stale)?.stale ?? null
+
+const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+
+/**
+ * 预测成交件的属性：cn.turnoverProjection 的行、取不到的原因、停更状态（预测表或情绪表任一停住），昨日涨停今日表现取 cn.sentiment 第一行。
+ * 停更不能丢（#2741 Codex P2）：丢了件会把旧数当此刻的读数。
+ */
+export function forecastPropsOf(
+  rowsValue: unknown,
+  sentimentValue: unknown,
+): {
+  rows: ProjectionRow[]
+  reason: string | Problem | null
+  stale: Stale | null
+  prevChange: number | null
+  prevRedRate: number | null
+} {
+  const data = tableData(rowsValue)
+  const sentiment = sentimentValue === undefined ? null : tableData(sentimentValue)
+  const first = sentiment?.rows[0]
+  const rows = data.rows.flatMap((row): ProjectionRow[] => {
+    const time = num(row.time)
+    return time === null
+      ? []
+      : [
+          {
+            time,
+            clock: plainText(row.clock),
+            cumAmount: num(row.cumAmount),
+            ratio: num(row.ratio),
+            projected: num(row.projected),
+            profileDays: num(row.profileDays),
+            status: plainText(row.status),
+            prevTotal: num(row.prevTotal),
+          },
+        ]
+  })
+  return {
+    rows,
+    reason: data.reason,
+    stale: staleOfTables([data, sentiment]),
+    prevChange: num(first?.prevLimitUpChange),
+    prevRedRate: num(first?.prevLimitUpRedRate),
+  }
 }
