@@ -30,6 +30,7 @@ import { DROP_ZONES, isDropZone } from '../workspace/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
 import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent-trust'
+import { datasetHealth, lookupSymbol } from './dataset-lookup'
 import { listDatasets, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 
@@ -367,6 +368,10 @@ const DATASETS_LIST_HINT =
   'Takes no arguments. Lists the datasets KATANA can read (A-share limit-up pools, ladder, sentiment, boards, dragon-tiger list and so on): id, name, fields with units, params as JSON Schema, origin and trust. Call it before datasets_read when you do not know the exact dataset id or its params.'
 const DATASETS_READ_HINT =
   'Arguments: [datasetId, params?]. Reads one dataset table, for example args ["cn.ladder", {"date":"2026-11-26"}]; params follow the schema from datasets_list. The result carries the dataset id, name, source (provider, fallback), origin, asOf and availableAt (UTC milliseconds, zone gives the display time zone) and the rows (rowCount of totalRows; when truncated it says how many rows are left out). Always name the dataset id, the source and the data time when you answer from it. Never make up a number that is not in the rows. If ok is false, say the data could not be read and why.'
+const DATASETS_LOOKUP_HINT =
+  'Arguments: [symbol]. Looks one A-share symbol up in every dataset that has a code column, for example args ["600519"]; 600519, sh600519, 600519.SH and 600519.XSHG all work. Returns, per dataset where the symbol appears, its rows (today\'s limit-up board, dragon-tiger seats, unusual moves, ladder tier and so on) with the dataset id, source and asOf; at most 30 rows per dataset, truncated says how many were left out. skipped lists the datasets not scanned and why (external content, needs params, no connection, read failed); never claim the symbol is absent from a skipped dataset. Cite each dataset id, source and data time you use.'
+const DATASETS_HEALTH_HINT =
+  'Takes no arguments. For every dataset: data time (asOf), how many A-share trading days it is behind (weekends and exchange holidays do not count; null for non-A-share datasets), row count, source and refresh, or why it could not be read. Problems come first. Use it when data looks stale or missing, and say which day the data is from.'
 
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
@@ -548,6 +553,18 @@ export const OPS = {
       ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
       DATASETS_READ_HINT,
     ),
+    /**
+     * 按品种查遍带代码列的数据集（#2773，TSP H02）：返回这只票在每张表里的行，每张表带数据集编号、来源、数据时刻；没扫的表列出原因。
+     * 外部内容（新闻、公告）不扫，所以 trust 恒为平台的；要读它们走 datasets.read（读过会让之后的改动先问）。
+     */
+    lookup: read(
+      'state',
+      PLATFORM,
+      ({ controller }, symbol: string) => lookupSymbol(controller, symbol),
+      DATASETS_LOOKUP_HINT,
+    ),
+    /** 每个数据集的健康（#2773，TSP H07）：数据时刻、落后几个 A 股交易日、行数、来源，取不到的原因。 */
+    health: read('state', PLATFORM, ({ controller }) => datasetHealth(controller), DATASETS_HEALTH_HINT),
   },
 
   /** 这个 Agent 自己的操作记录（含被拒的、进待确认的）；日志面板里看得到所有 Agent 的。 */
