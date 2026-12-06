@@ -3975,6 +3975,10 @@ msgstr "Shanghai"
 msgid "market.venue.sse.name"
 msgstr "Shanghai Stock Exchange"
 
+#: src/analysis/web-page.ts
+msgid "上交所 · 公司公告"
+msgstr ""
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "上市公司公告"
@@ -4241,6 +4245,10 @@ msgstr "Not valid JSON"
 msgid "不是合法的 JSON：{0}"
 msgstr "Not valid JSON: {0}"
 
+#: src/analysis/web-page.ts
+msgid "不是完整的网址：要以 https:// 开头"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/trades.ts
 msgid "service.binance.notBinance"
@@ -4307,6 +4315,10 @@ msgstr "hard-coded data (data.values) is not allowed: data only comes from platf
 #: src/analysis/plot-spec.ts
 msgid "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
 msgstr "datasets cannot be written in the spec: data only comes from platform functions; use the Plot data property to map data.name to a function"
+
+#: src/analysis/web-page.ts
+msgid "不能嵌本应用自己的页面：同源的页面在格子里不受隔离"
+msgstr ""
 
 #: src/analysis/plot-spec.ts
 msgid "不能用 data.graticule 生成数据"
@@ -4394,6 +4406,14 @@ msgstr "Pro (order book left)"
 #: src/time/zone.ts
 msgid "东京"
 msgstr "Tokyo"
+
+#: src/analysis/web-page.ts
+msgid "东方财富 · 个股公告"
+msgstr ""
+
+#: src/analysis/web-page.ts
+msgid "东方财富 · 个股行情"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "两市成交额"
@@ -6952,6 +6972,14 @@ msgstr "Only the 200 best-performing sectors. A sector change is the change of t
 msgid "只导我改过的"
 msgstr "Only my edits"
 
+#: src/analysis/web-page.ts
+msgid "只收 https 网址，不收 {scheme} 开头的"
+msgstr ""
+
+#: src/analysis/web-page.ts
+msgid "只收 https：http 是明文传输，对方的页面可能被中途改掉"
+msgstr ""
+
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "只数"
 msgstr "Count"
@@ -8668,6 +8696,10 @@ msgstr "Order book and trades on the left, chart in the middle, order ticket on 
 #: src/workspace/templates.ts
 msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
 msgstr "Watchlist on the left, chart in the middle, order book and trades on the right, positions, orders and accounts below"
+
+#: src/analysis/web-page.ts
+msgid "巨潮资讯 · 个股公告"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -11895,6 +11927,10 @@ msgstr "The local service has no config for this data source: delete this row an
 msgid "本机服务重启过，界面手里的凭据已失效"
 msgstr "The local service restarted; the page's credentials have expired"
 
+#: src/analysis/web-page.ts
+msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
+msgstr ""
+
 #: src/shell/ChatAgents.tsx
 msgctxt "tooltip"
 msgid "本机的 OpenAlice，在对话面板里跟你聊天"
@@ -13705,6 +13741,10 @@ msgstr "Shenzhen Stock Exchange"
 msgid "深交所"
 msgstr "Shenzhen"
 
+#: src/analysis/web-page.ts
+msgid "深交所 · 公司公告"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.depthChart.title"
@@ -15041,6 +15081,15 @@ msgstr "The account is missing"
 msgid "execution.risk.missingAccountOrKind"
 msgstr "The account or limit type is missing"
 
+#. placeholder {0}: raw.length
+#: src/analysis/web-page.ts
+msgid "网址太长：{0} 个字，最多 {MAX_WEB_URL} 个"
+msgstr ""
+
+#: src/analysis/web-page.ts
+msgid "网址里不能带用户名或密码：嵌进来的页面会看到它们"
+msgstr ""
+
 #: src/shell/settings-pages.ts
 msgid "网络"
 msgstr "Network"
@@ -15134,6 +15183,10 @@ msgstr ""
 #: src/analysis/adapters/LadderBoard.tsx
 msgid "联动到这一行"
 msgstr "Link to this row"
+
+#: src/analysis/web-page.ts
+msgid "联动品种 {code} 不是沪深北的 A 股，网址里的交易所前缀换不了"
+msgstr ""
 
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
@@ -15777,6 +15830,10 @@ msgstr "Cannot recognize the file format (supported: KATANA ledger, Binance USDT
 #: src/shell/ConnectionForm.tsx
 msgid "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
 msgstr "Could not read this text: it needs both apikey and secretkey. Paste the whole text exactly as OKX shows it, or fill the fields in below."
+
+#: src/analysis/web-page.ts
+msgid "认不得的占位 {bad}：能用的是 {known}"
+msgstr ""
 
 #: src/shell/McpTokens.tsx
 msgctxt "tooltip"
@@ -16734,6 +16791,10 @@ msgstr "Today's limit prices for {ref} have not arrived yet and are being fetche
 msgid "service.okx.notConfigured"
 msgstr "No OKX demo-trading key entered yet"
 
+#: src/analysis/web-page.ts
+msgid "还没填网址"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/paper.ts
 msgid "service.paper.quoteLoading"
@@ -17063,6 +17124,10 @@ msgstr "This browser is not registered yet: open the link printed in the termina
 msgid "这个窗口没有在显示工作区"
 msgstr "This window is not showing a workspace"
 
+#: src/analysis/web-page.ts
+msgid "这个网址要联动品种的代码：在同一联动组里选一个品种"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/custom/bridge.ts
 msgid "service.custom.noLive"
@@ -17154,6 +17219,10 @@ msgstr "Agent {agent} made or last changed this panel at {when}, and nobody has 
 #: src/workspace/store.ts
 msgid "这个面板没有绘图工具"
 msgstr "This panel has no drawing tools"
+
+#: src/analysis/web-page.ts
+msgid "这个预设只认 {allowed} 的代码，联动品种 {code} 不是"
+msgstr ""
 
 #: src/analysis/brief/book.ts
 msgid "这些条件已经处理过了"

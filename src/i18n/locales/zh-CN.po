@@ -3975,6 +3975,10 @@ msgstr "上交所"
 msgid "market.venue.sse.name"
 msgstr "上交所"
 
+#: src/analysis/web-page.ts
+msgid "上交所 · 公司公告"
+msgstr "上交所 · 公司公告"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "上市公司公告"
@@ -4241,6 +4245,10 @@ msgstr "不是合法的 JSON"
 msgid "不是合法的 JSON：{0}"
 msgstr "不是合法的 JSON：{0}"
 
+#: src/analysis/web-page.ts
+msgid "不是完整的网址：要以 https:// 开头"
+msgstr "不是完整的网址：要以 https:// 开头"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/trades.ts
 msgid "service.binance.notBinance"
@@ -4307,6 +4315,10 @@ msgstr "不能写死数据（data.values）：数据只从平台函数进，写 
 #: src/analysis/plot-spec.ts
 msgid "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
 msgstr "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
+
+#: src/analysis/web-page.ts
+msgid "不能嵌本应用自己的页面：同源的页面在格子里不受隔离"
+msgstr "不能嵌本应用自己的页面：同源的页面在格子里不受隔离"
 
 #: src/analysis/plot-spec.ts
 msgid "不能用 data.graticule 生成数据"
@@ -4394,6 +4406,14 @@ msgstr "专业（盘口在左）"
 #: src/time/zone.ts
 msgid "东京"
 msgstr "东京"
+
+#: src/analysis/web-page.ts
+msgid "东方财富 · 个股公告"
+msgstr "东方财富 · 个股公告"
+
+#: src/analysis/web-page.ts
+msgid "东方财富 · 个股行情"
+msgstr "东方财富 · 个股行情"
 
 #: src/analysis/ashare-tools.ts
 msgid "两市成交额"
@@ -6952,6 +6972,14 @@ msgstr "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板�
 msgid "只导我改过的"
 msgstr "只导我改过的"
 
+#: src/analysis/web-page.ts
+msgid "只收 https 网址，不收 {scheme} 开头的"
+msgstr "只收 https 网址，不收 {scheme} 开头的"
+
+#: src/analysis/web-page.ts
+msgid "只收 https：http 是明文传输，对方的页面可能被中途改掉"
+msgstr "只收 https：http 是明文传输，对方的页面可能被中途改掉"
+
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "只数"
 msgstr "只数"
@@ -8668,6 +8696,10 @@ msgstr "左边盘口与成交，中间图表，右边下单面板，底栏仓位
 #: src/workspace/templates.ts
 msgid "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
 msgstr "左边自选，中间图表，右边盘口与成交，底栏仓位、订单、账户"
+
+#: src/analysis/web-page.ts
+msgid "巨潮资讯 · 个股公告"
+msgstr "巨潮资讯 · 个股公告"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -11895,6 +11927,10 @@ msgstr "本机服务里没有这个数据源的配置：删掉这一行，重新
 msgid "本机服务重启过，界面手里的凭据已失效"
 msgstr "本机服务重启过，界面手里的凭据已失效"
 
+#: src/analysis/web-page.ts
+msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
+msgstr "本机的 http 页面只在开发时能嵌，正式版只收 https"
+
 #: src/shell/ChatAgents.tsx
 msgctxt "tooltip"
 msgid "本机的 OpenAlice，在对话面板里跟你聊天"
@@ -13705,6 +13741,10 @@ msgstr "深交所"
 msgid "深交所"
 msgstr "深交所"
 
+#: src/analysis/web-page.ts
+msgid "深交所 · 公司公告"
+msgstr "深交所 · 公司公告"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.depthChart.title"
@@ -15041,6 +15081,15 @@ msgstr "缺账户"
 msgid "execution.risk.missingAccountOrKind"
 msgstr "缺账户或限额类型"
 
+#. placeholder {0}: raw.length
+#: src/analysis/web-page.ts
+msgid "网址太长：{0} 个字，最多 {MAX_WEB_URL} 个"
+msgstr "网址太长：{0} 个字，最多 {MAX_WEB_URL} 个"
+
+#: src/analysis/web-page.ts
+msgid "网址里不能带用户名或密码：嵌进来的页面会看到它们"
+msgstr "网址里不能带用户名或密码：嵌进来的页面会看到它们"
+
 #: src/shell/settings-pages.ts
 msgid "网络"
 msgstr "网络"
@@ -15134,6 +15183,10 @@ msgstr "联动到 {0}"
 #: src/analysis/adapters/LadderBoard.tsx
 msgid "联动到这一行"
 msgstr "联动到这一行"
+
+#: src/analysis/web-page.ts
+msgid "联动品种 {code} 不是沪深北的 A 股，网址里的交易所前缀换不了"
+msgstr "联动品种 {code} 不是沪深北的 A 股，网址里的交易所前缀换不了"
 
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
@@ -15777,6 +15830,10 @@ msgstr "认不出这份文件的格式（支持：KATANA 台账、币安 U 本�
 #: src/shell/ConnectionForm.tsx
 msgid "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
 msgstr "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
+
+#: src/analysis/web-page.ts
+msgid "认不得的占位 {bad}：能用的是 {known}"
+msgstr "认不得的占位 {bad}：能用的是 {known}"
 
 #: src/shell/McpTokens.tsx
 msgctxt "tooltip"
@@ -16734,6 +16791,10 @@ msgstr "还没取到 {ref} 今天的涨跌停价，已经去取了：稍等一�
 msgid "service.okx.notConfigured"
 msgstr "还没填 OKX 模拟盘密钥"
 
+#: src/analysis/web-page.ts
+msgid "还没填网址"
+msgstr "还没填网址"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/paper.ts
 msgid "service.paper.quoteLoading"
@@ -17063,6 +17124,10 @@ msgstr "这个浏览器还没登记：用本机服务启动时打开的链接（
 msgid "这个窗口没有在显示工作区"
 msgstr "这个窗口没有在显示工作区"
 
+#: src/analysis/web-page.ts
+msgid "这个网址要联动品种的代码：在同一联动组里选一个品种"
+msgstr "这个网址要联动品种的代码：在同一联动组里选一个品种"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/custom/bridge.ts
 msgid "service.custom.noLive"
@@ -17154,6 +17219,10 @@ msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没�
 #: src/workspace/store.ts
 msgid "这个面板没有绘图工具"
 msgstr "这个面板没有绘图工具"
+
+#: src/analysis/web-page.ts
+msgid "这个预设只认 {allowed} 的代码，联动品种 {code} 不是"
+msgstr "这个预设只认 {allowed} 的代码，联动品种 {code} 不是"
 
 #: src/analysis/brief/book.ts
 msgid "这些条件已经处理过了"
