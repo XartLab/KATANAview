@@ -4,6 +4,7 @@ import { CN_BOARDS } from '@katanaview/market/wire/cn/boards'
 import { CN_ADJUST_FACTORS } from '@katanaview/market/wire/cn/market'
 import { CN_NEWS } from '@katanaview/market/wire/cn/attention'
 import { CN_DRAGON_TIGER_SEATS } from '@katanaview/market/wire/cn/dragon-tiger'
+import { CN_CHANGES } from '@katanaview/market/wire/cn/changes'
 import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_LIMIT_UP } from '@katanaview/market/wire/cn/pools'
 import { CN_SENTIMENT } from '@katanaview/market/wire/cn/derived'
@@ -15,6 +16,7 @@ import { serviceSources } from '../connections/service-sources'
 import { WORKSPACE_STORAGE_KEY, emptyWorkspaceState, serializeWorkspaceState } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { LOOKUP_ROWS_PER_TABLE, datasetHealth, lookupSymbol } from './dataset-lookup'
+import { MAX_RESULT_CHARS } from './result-limit'
 
 // 按品种查遍数据集与数据集的健康（#2773，TSP H02 / H07）。
 // 「功能不在就会失败」：把 cellHas 里的 cnRefOf 换成原样相等，表里写法不同的（北交所、类别列）两条红；把 capRows 换成全收，截断那条红；
@@ -192,6 +194,49 @@ describe('datasets.lookup：按品种查遍数据集', () => {
     })
     expect(intraday?.rows.at(-1)).toMatchObject({ price: 240 })
     expect(intraday?.truncated?.note).toContain(`${241 - LOOKUP_ROWS_PER_TABLE} rows are left out`)
+  })
+
+  // #2775 评审（Codex P2）：东方财富的盘口异动是时间倒序（packages/service/src/exchanges/ashare/changes.test.ts 的真接口样例），
+  // 取尾部会丢掉最新的异动。「功能不在就会失败」：capRows 改回 slice(-cap)，这条红。
+  it('事件表按时间角色的字段取最近的行，不按数组次序：上游时间倒序时保留最新的', async () => {
+    const close = Date.parse('2026-11-27T15:00:00+08:00')
+    // 45 条异动，第 0 条最新（15:00），往后每条早一分钟。
+    const rows = Array.from({ length: 45 }, (_, index) => ({
+      symbol: '600519.XSHG',
+      type: 'rocket',
+      time: close - index * 60_000,
+    }))
+    provide({ 'cn.changes': rows }, [CN_CHANGES])
+    const result = await lookupSymbol(await controller(), '600519')
+    const table = result.ok ? result.tables[0] : undefined
+    expect(table).toMatchObject({ rowCount: 30, totalRows: 45, truncated: { omittedRows: 15 } })
+    const times = table!.rows.map((row) => row.time as number)
+    expect(Math.max(...times)).toBe(close)
+    expect(Math.min(...times)).toBe(close - 29 * 60_000)
+    // 挑出来的行保持上游原来的次序
+    expect(times).toEqual([...times].sort((a, b) => b - a))
+  })
+
+  // #2775 评审（Codex P2）：每表行数减到 0 时 slice(-0) 等于全部。「功能不在就会失败」：改回 cap 为 0 时 slice(-cap)（去掉 cap <= 0 那一支、尾部写成 slice(-cap)），这条红。
+  it('一行都放不下预算时每表交 0 行，截断写明，整个结果仍是预算内的完整 JSON', async () => {
+    const huge = 'x'.repeat(MAX_RESULT_CHARS)
+    // 分时的行没有时刻（走取尾部那一支，原来就是 slice(-cap)）；事件表按时刻挑的那一支另外也要交 0 行。
+    const minutes = [0, 1].map((index) => ({ symbol: '600519.XSHG', clock: String(index), note: huge }))
+    provide({ 'cn.intraday': minutes }, [CN_INTRADAY])
+    const result = await lookupSymbol(await controller(), '600519')
+    expect(result.ok && result.tables[0]).toMatchObject({
+      rowCount: 0,
+      totalRows: 2,
+      rows: [],
+      truncated: { omittedRows: 2 },
+    })
+    const text = JSON.stringify(result)
+    expect(text.length).toBeLessThanOrEqual(MAX_RESULT_CHARS)
+    expect(JSON.parse(text)).toMatchObject({ ok: true })
+    const events = [0, 1].map((index) => ({ symbol: '600519.XSHG', type: 'rocket', time: index, note: huge }))
+    provide({ 'cn.changes': events }, [CN_CHANGES])
+    const timed = await lookupSymbol(await controller(), '600519')
+    expect(timed.ok && timed.tables[0]).toMatchObject({ rowCount: 0, rows: [] })
   })
 
   it('表格超过上限交前面的行，说明里写截了几行', async () => {

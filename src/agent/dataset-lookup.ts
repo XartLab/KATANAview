@@ -114,13 +114,36 @@ function noProviderDetail(controller: ConsoleController, id: string): string {
     .join('；')
 }
 
-/** 一张表交回 cap 行：表格交前几行；序列（分时这种按时刻排的）交最近几行。截了写明。 */
-function capRows(rows: DatasetRow[], shape: AgentDataset['shape'], cap: number) {
+/**
+ * 一张表交回 cap 行，截了写明：表格交前几行；序列与事件交最近几行。「最近」按时间角色的字段挑，不按数组次序猜
+ * （上游的次序不一：分时是时间正序，东方财富的盘口异动是时间倒序，#2775 评审）；挑出来的行保持原来的次序。
+ * 没有时间角色字段（以键当 x 的序列）或这一列全是空的，退回取尾部；没有时刻的行当最旧。cap 为 0 时交 0 行（不能写 slice(-0)，那是全部）。
+ */
+function capRows(rows: DatasetRow[], dataset: Pick<AgentDataset, 'shape' | 'fields'>, cap: number) {
   if (rows.length <= cap) return { rows, truncated: undefined }
   const omitted = rows.length - cap
-  const latest = shape === 'series' || shape === 'event'
+  const latest = dataset.shape === 'series' || dataset.shape === 'event'
+  let kept: DatasetRow[]
+  if (cap <= 0) kept = []
+  else if (!latest) kept = rows.slice(0, cap)
+  else {
+    const time = dataset.fields.find((field) => field.role === 'time')?.name
+    if (time === undefined || !rows.some((row) => typeof row[time] === 'number')) kept = rows.slice(rows.length - cap)
+    else {
+      const at = (row: DatasetRow) => (typeof row[time] === 'number' ? (row[time] as number) : -Infinity)
+      // 按时刻从新到旧排序号，取前 cap 个；同一时刻的按原来的次序。
+      const chosen = new Set(
+        rows
+          .map((row, index) => ({ index, at: at(row) }))
+          .sort((x, y) => y.at - x.at || x.index - y.index)
+          .slice(0, cap)
+          .map((item) => item.index),
+      )
+      kept = rows.filter((_, index) => chosen.has(index))
+    }
+  }
   return {
-    rows: latest ? rows.slice(-cap) : rows.slice(0, cap),
+    rows: kept,
     truncated: {
       omittedRows: omitted,
       // 给模型看的字，英文（同 datasets.ts 的截断说明）。
@@ -186,7 +209,7 @@ export async function lookupSymbol(controller: ConsoleController, symbol: string
     symbol: ref,
     input: symbol,
     tables: found.map(({ dataset, table, rows }) => {
-      const kept = capRows(rows, dataset.shape, cap)
+      const kept = capRows(rows, dataset, cap)
       return {
         dataset: table.dataset,
         name: dataset.name,
