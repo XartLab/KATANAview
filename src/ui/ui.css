@@ -233,7 +233,6 @@
   font: var(--text-micro) var(--font-sans);
   line-height: 1.4;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .k-help {
   color: var(--ink-300);
