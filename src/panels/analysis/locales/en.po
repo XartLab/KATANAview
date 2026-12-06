@@ -182,6 +182,10 @@ msgstr "Less than"
 msgid "保存"
 msgstr "Save"
 
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "先联动：给这个面板和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
+msgstr "Link first: put this panel and a chart in the same link group (the dot at the panel's top left) to see it on the chart."
+
 #: src/panels/analysis/SectorTool.tsx
 msgid "全部"
 msgstr "All"

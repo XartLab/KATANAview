@@ -91,6 +91,10 @@ msgstr "；"
 msgid "；另有 {0, plural, other {# 条}}没变化、{1, plural, other {# 条}}空译文或待核对，不导入"
 msgstr "；另有 {0, plural, other {# 条}}没变化、{1, plural, other {# 条}}空译文或待核对，不导入"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "；条件由不成立变成立的那一根才算一次，一直成立不重复算；只用走完的 1 分钟 K。"
+msgstr "；条件由不成立变成立的那一根才算一次，一直成立不重复算；只用走完的 1 分钟 K。"
+
 #: src/shell/PackDetail.tsx
 msgid "；运行器命令："
 msgstr "；运行器命令："
@@ -210,10 +214,29 @@ msgstr "{0} · {1, plural, other {# 格}}"
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} 不再提供工具 {1}"
 
+#. placeholder {0}: covered.days.length
+#. placeholder {1}: monthDay(covered.days[0])
+#. placeholder {2}: monthDay(covered.days.at(-1)!)
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "{0} 个交易日（{1} 至 {2}）"
+msgstr "{0} 个交易日（{1} 至 {2}）"
+
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
+
+#. placeholder {0}: params.window
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "{0} 分钟放量比"
+msgstr "{0} 分钟放量比"
+
+#. placeholder {0}: short.length
+#. placeholder {1}: short .map((ref) => names.get(ref) ?? ref) .slice(0, 5) .join( '、', )
+#. placeholder {2}: short.length > 5 ? '…' : ''
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "{0} 只不满 {days} 个交易日（{1}{2}）：数据源只给了这么多（公开数据源的 1 分钟线只有最近约 320 根，约一天半；本地通达信与模拟行情更长）"
+msgstr "{0} 只不满 {days} 个交易日（{1}{2}）：数据源只给了这么多（公开数据源的 1 分钟线只有最近约 320 根，约一天半；本地通达信与模拟行情更长）"
 
 #. placeholder {0}: slot('name')
 #. placeholder {1}: slot('tier')
@@ -340,6 +363,11 @@ msgstr "{0}：{1}"
 msgid "{0}：{1}，打开设置"
 msgstr "{0}：{1}，打开设置"
 
+#. placeholder {0}: names.get(ref) ?? ref
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "{0}：{reason}"
+msgstr "{0}：{reason}"
+
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
 #: src/shell/Gate.tsx
@@ -362,6 +390,11 @@ msgstr "{0}。点「重新检查」重新连接。"
 #: src/shell/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
+
+#. placeholder {0}: horizonLabel(key)
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "{0}（%）"
+msgstr "{0}（%）"
 
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
@@ -853,6 +886,10 @@ msgstr "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先
 #: src/shell/handover-model.ts
 msgid "{minutes, plural, other {离开 # 分钟}}"
 msgstr "{minutes, plural, other {离开 # 分钟}}"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "{minutes} 分钟"
+msgstr "{minutes} 分钟"
 
 #: src/connections/feed-health.ts
 msgid "{minutes} 分钟前"
@@ -1936,6 +1973,10 @@ msgstr "+{0} 条"
 msgid "+{hidden} 列"
 msgstr "+{hidden} 列"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "≥ {value} 倍"
+msgstr "≥ {value} 倍"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
 msgstr "≥ 85%"
@@ -1947,6 +1988,10 @@ msgstr "0 个合约"
 #: src/analysis/premarket-tools.ts
 msgid "09:20 后新增"
 msgstr "09:20 后新增"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "1 分钟"
+msgstr "1 分钟"
 
 #: src/shell/alert-form.ts
 msgid "1 周"
@@ -2033,6 +2078,10 @@ msgstr "24 小时涨跌"
 msgid "2R 目标价"
 msgstr "2R 目标价"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "3 分钟"
+msgstr "3 分钟"
+
 #: src/shell/layout-preset-names.ts
 msgid "3 列"
 msgstr "3 列"
@@ -2090,6 +2139,7 @@ msgstr "4 小时"
 msgid "4 行"
 msgstr "4 行"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/tools.ts
 msgid "5 分钟"
 msgstr "5 分钟"
@@ -3830,6 +3880,10 @@ msgstr "一句话"
 msgid "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "一天里什么时候触发（每格 {BIN_MINUTES} 分钟）"
+msgstr "一天里什么时候触发（每格 {BIN_MINUTES} 分钟）"
+
 #: src/analysis/ashare-tools.ts
 msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
 msgstr "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
@@ -3868,6 +3922,10 @@ msgstr "一条提示显示几秒"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "一样大"
 msgstr "一样大"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "一根分钟 K 都没取到，原因见下面。"
+msgstr "一根分钟 K 都没取到，原因见下面。"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -3952,6 +4010,14 @@ msgstr "上一个工作区"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "上一周"
 msgstr "上一周"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "上一根收盘不低于分时均价、这一根低于"
+msgstr "上一根收盘不低于分时均价、这一根低于"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "上一根收盘不高于分时均价、这一根高于"
+msgstr "上一根收盘不高于分时均价、这一根高于"
 
 #: src/shell/WorkspaceTourCard.tsx
 msgid "上一步"
@@ -4039,6 +4105,7 @@ msgstr "上涨"
 msgid "上涨 · 平盘 · 下跌"
 msgstr "上涨 · 平盘 · 下跌"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/tools.ts
 msgid "上涨占比"
 msgstr "上涨占比"
@@ -4165,6 +4232,10 @@ msgstr "不再询问"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问的期限"
 msgstr "不再询问的期限"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "不冷却"
+msgstr "不冷却"
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "不分组"
@@ -4429,6 +4500,10 @@ msgstr "个股资金"
 msgid "个股资金流向"
 msgstr "个股资金流向"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "中位数"
+msgstr "中位数"
+
 #: src/analysis/premarket-tools.ts
 msgid "中国"
 msgstr "中国"
@@ -4512,6 +4587,11 @@ msgstr "主连是新浪的连续合约（品种代码加 0）。今日涨幅对�
 msgid "主题"
 msgstr "主题"
 
+#. placeholder {0}: Number(key.slice(1))
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "之后 {0} 分钟"
+msgstr "之后 {0} 分钟"
+
 #: src/shell/AgentRow.tsx
 msgctxt "tooltip"
 msgid "之后新建的工作区不在范围里，要在这里勾上"
@@ -4546,6 +4626,10 @@ msgstr "买入额"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "事件日历"
 msgstr "事件日历"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "事后统计，不是预测。之后 N 分钟按根数往后数（午休不算时间），当天不够 N 根的不计入；还没收盘的那天「到收盘」空着；上涨占比的分母是有值的次数。"
+msgstr "事后统计，不是预测。之后 N 分钟按根数往后数（午休不算时间），当天不够 N 根的不计入；还没收盘的那天「到收盘」空着；上涨占比的分母是有值的次数。"
 
 #: src/connections/dataset-names.ts
 msgid "二板以上家数"
@@ -4685,6 +4769,10 @@ msgstr "交易所算的已实现盈亏（只对照，不采用）"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.venueByAdapter"
 msgstr "交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "交易日"
+msgstr "交易日"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4978,6 +5066,7 @@ msgstr "代理设置不对：检查类型、主机和端口"
 msgid "service.network.writeFailed"
 msgstr "代理设置没能写到本机"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "代码"
 msgstr "代码"
@@ -4997,6 +5086,18 @@ msgstr "令牌已经发满了，先作废不用的。"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "以后都不问"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "价"
+msgstr "价"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "价上穿分时均价"
+msgstr "价上穿分时均价"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "价下穿分时均价"
+msgstr "价下穿分时均价"
 
 #: src/analysis/tools.ts
 msgid "价位"
@@ -5246,6 +5347,10 @@ msgstr "保险箱现在用不了（没拿到主密钥），存不了 key。"
 msgid "service.qmt.vaultUnavailable"
 msgstr "保险箱用不了，没有保存"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "信号"
+msgstr "信号"
+
 #: src/logging/log.ts
 msgid "信息"
 msgstr "信息"
@@ -5259,6 +5364,10 @@ msgstr "修改整个应用的设置，改动即时生效；左栏选页，左栏
 msgctxt "tooltip"
 msgid "修改此面板的名称，留空恢复默认名称。"
 msgstr "修改此面板的名称，留空恢复默认名称。"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "倍数"
+msgstr "倍数"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "债券"
@@ -5865,9 +5974,20 @@ msgstr "最新涨停"
 msgid "最近"
 msgstr "最近"
 
+#. placeholder {0}: params.window
+#. placeholder {1}: params.window
+#. placeholder {2}: params.multiple
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "最近 {0} 分钟的量是再往前 {1} 分钟的 {2} 倍及以上（同一时段里比）"
+msgstr "最近 {0} 分钟的量是再往前 {1} 分钟的 {2} 倍及以上（同一时段里比）"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "最近 {n} 次"
 msgstr "最近 {n} 次"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "最近一个交易日"
+msgstr "最近一个交易日"
 
 #: src/analysis/ashare-tools.ts
 msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
@@ -5911,6 +6031,10 @@ msgstr "最高连板高于今天的 {0} 板"
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
 msgstr "决策队列"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "冷却"
+msgstr "冷却"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -6318,6 +6442,10 @@ msgstr "判断"
 msgid "到"
 msgstr "到"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "到收盘"
+msgstr "到收盘"
+
 #: src/shell/AlertDialog.tsx
 msgid "到期"
 msgstr "到期"
@@ -6515,6 +6643,7 @@ msgstr "北证 50"
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/history-tools.ts
 msgid "区间"
@@ -6811,6 +6940,7 @@ msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgid "取数失败，下次再判：{reason}"
 msgstr "取数失败，下次再判：{reason}"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/functions.ts
 msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
@@ -6923,10 +7053,16 @@ msgstr "另一个服务进程占着这个数据目录，这个进程不启用交
 msgid "另有 {0} 只没显示；复制与导出含全部"
 msgstr "另有 {0} 只没显示；复制与导出含全部"
 
+#. placeholder {0}: rows.length - SHOWN_ROWS
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "另有 {0} 次没显示；导出 CSV 含全部"
+msgstr "另有 {0} 次没显示；导出 CSV 含全部"
+
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "另有 {hidden, plural, other {# 行}}"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "只"
 msgstr "只"
@@ -7263,6 +7399,7 @@ msgid "名次升降"
 msgstr "名次升降"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -7617,6 +7754,10 @@ msgctxt "tooltip"
 msgid "图上提醒线的颜色，默认跟主题的琥珀色"
 msgstr "图上提醒线的颜色，默认跟主题的琥珀色"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "图上标出"
+msgstr "图上标出"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.type.hollow.name"
@@ -7739,6 +7880,12 @@ msgstr "在其他市场里找"
 msgid "在其他窗口"
 msgstr "在其他窗口"
 
+#. placeholder {0}: String(row.name)
+#. placeholder {1}: clock(Number(row.time))
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "在图上看 {0} {1} 这一次"
+msgstr "在图上看 {0} {1} 这一次"
+
 #: src/agent/ops.ts
 msgid "在工作区「{workspace}」加一个 {kind}"
 msgstr "在工作区「{workspace}」加一个 {kind}"
@@ -7802,6 +7949,10 @@ msgstr "在终端里运行："
 #: src/shell/McpTokens.tsx
 msgid "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它的 MCP 登记方式填地址和 Authorization 头）："
 msgstr "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它的 MCP 登记方式填地址和 Authorization 头）："
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "在联动的图上标出"
+msgstr "在联动的图上标出"
 
 #: src/analysis/katana-catalog.tsx
 msgid "在联动组里换到 {value}"
@@ -8415,6 +8566,7 @@ msgid "导出 .po"
 msgstr "导出 .po"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "导出 CSV"
 msgstr "导出 CSV"
@@ -8822,6 +8974,11 @@ msgstr "已导入：新增 {0, plural, other {# 条}}，覆盖 {1, plural, other
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "已导出 {0}"
 msgstr "已导出 {0}"
+
+#. placeholder {0}: rows.length
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "已导出 {0} 次触发"
+msgstr "已导出 {0} 次触发"
 
 #. placeholder {0}: sheet.lines.length
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -9399,6 +9556,10 @@ msgstr "平仓"
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "平台函数出错"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "平均"
+msgstr "平均"
 
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
@@ -10695,6 +10856,14 @@ msgstr "收到 Agent {agent} 的稿（{0}）：显示 {shown} 句，{1} 句没�
 msgid "收到，你的回答："
 msgstr "收到，你的回答："
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "收在日内新低"
+msgstr "收在日内新低"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "收在日内新高"
+msgstr "收在日内新高"
+
 #: src/analysis/tools.ts
 msgid "收益与波动"
 msgstr "收益与波动"
@@ -10729,6 +10898,22 @@ msgstr "收盘后写下明天要验证的条件，第二天收盘后对着真实
 #: src/analysis/tools.ts
 msgid "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
 msgstr "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "收盘由不低于变成低于开盘 30 分钟（09:30–09:59）的最低价"
+msgstr "收盘由不低于变成低于开盘 30 分钟（09:30–09:59）的最低价"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "收盘由不高于变成高于开盘 30 分钟（09:30–09:59）的最高价"
+msgstr "收盘由不高于变成高于开盘 30 分钟（09:30–09:59）的最高价"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "收盘等于当日到这一根为止的最低价"
+msgstr "收盘等于当日到这一根为止的最低价"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "收盘等于当日到这一根为止的最高价"
+msgstr "收盘等于当日到这一根为止的最高价"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -10881,6 +11066,14 @@ msgstr "放宽已生效"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cooling"
 msgstr "放宽要冷却 24 小时：期间旧限额继续管用，到点后再确认一次才生效"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "放量"
+msgstr "放量"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "放量窗口"
+msgstr "放量窗口"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
@@ -11285,9 +11478,14 @@ msgstr "日线"
 msgid "早报"
 msgstr "早报"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "时刻"
 msgstr "时刻"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "时刻（北京，柱的开盘）"
+msgstr "时刻（北京，柱的开盘）"
 
 #: src/shell/settings-pages.ts
 #: src/shell/TimeZoneSettingsPage.tsx
@@ -11485,6 +11683,15 @@ msgstr "月"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 msgstr "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
+
+#. placeholder {0}: stats.n
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "有值的 {0} 次里之后上涨的占比"
+msgstr "有值的 {0} 次里之后上涨的占比"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "有值的次数"
+msgstr "有值的次数"
 
 #: src/analysis/ashare-tools.ts
 msgid "有大买盘"
@@ -12018,6 +12225,7 @@ msgid "来自"
 msgstr "来自"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "板"
 msgstr "板"
@@ -12464,6 +12672,10 @@ msgstr "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
 msgid "模板要有 name 和 layout"
 msgstr "模板要有 name 和 layout"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "次"
+msgstr "次"
+
 #: src/analysis/ashare-tools.ts
 msgid "次序"
 msgstr "次序"
@@ -12548,6 +12760,12 @@ msgstr "止盈 {takeProfit}"
 msgid "execution.invalid.takeProfitSide"
 msgstr "止盈价要{direction}入场价 {reference}"
 
+#. placeholder {0}: current?.done ?? 0
+#. placeholder {1}: targets.length
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "正在取 1 分钟 K（{0} / {1} 只）…"
+msgstr "正在取 1 分钟 K（{0} / {1} 只）…"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "正在取 K 线…"
 msgstr "正在取 K 线…"
@@ -12563,6 +12781,10 @@ msgstr "正在取扩展清单…"
 #: src/analysis/tools.ts
 msgid "正在取扩展登记的工具…"
 msgstr "正在取扩展登记的工具…"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "正在取数"
+msgstr "正在取数"
 
 #: src/shell/gate-model.ts
 msgid "正在找本机服务"
@@ -12917,6 +13139,10 @@ msgstr "没有匹配的面板"
 #: src/shell/QuickSearch.tsx
 msgid "没有匹配的项"
 msgstr "没有匹配的项"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "没有取到分钟 K"
+msgstr "没有取到分钟 K"
 
 #: src/workspace/store.ts
 msgid "没有可撤销的"
@@ -13345,6 +13571,10 @@ msgstr "没有连接提供数据集 {dataset}"
 msgid "没有连接提供这只票的 K 线"
 msgstr "没有连接提供这只票的 K 线"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "没有连接提供这只票的行情"
+msgstr "没有连接提供这只票的行情"
+
 #. js-lingui-explicit-id
 #: packages/service/src/chat/config.ts
 msgid "service.chat.notConfigured"
@@ -13523,6 +13753,7 @@ msgid "涨 · 平 · 跌"
 msgstr "涨 · 平 · 跌"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "涨停"
@@ -13632,6 +13863,10 @@ msgstr "涨跌"
 msgid "涨跌与成交额"
 msgstr "涨跌与成交额"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "涨跌停"
+msgstr "涨跌停"
+
 #: src/analysis/ashare-tools.ts
 msgid "涨跌停（封板、开板）"
 msgstr "涨跌停（封板、开板）"
@@ -13660,12 +13895,17 @@ msgstr "涨跌家数"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/connections/dataset-names.ts
 msgid "涨跌幅"
 msgstr "涨跌幅"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "涨跌幅（%）"
+msgstr "涨跌幅（%）"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
@@ -14086,6 +14326,10 @@ msgstr "用 12 秒重放当天走势"
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 msgstr "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 
+#: src/analysis/ashare-tools.ts
+msgid "用历史 1 分钟 K 重放盘中信号（穿越分时均价、翻红翻绿、开盘 30 分钟突破、日内新高新低、放量）：每次触发的价与之后的涨跌，汇总平均与上涨占比；点一行图表跳到那一刻"
+msgstr "用历史 1 分钟 K 重放盘中信号（穿越分时均价、翻红翻绿、开盘 30 分钟突破、日内新高新低、放量）：每次触发的价与之后的涨跌，汇总平均与上涨占比；点一行图表跳到那一刻"
+
 #: src/shell/PaperAccountsPane.tsx
 msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
 msgstr "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
@@ -14209,6 +14453,11 @@ msgid "盘中"
 msgstr "盘中"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/minute-signal-tool.ts
+msgid "盘中信号回放"
+msgstr "盘中信号回放"
+
+#: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
 msgstr "盘中异动"
@@ -14280,6 +14529,14 @@ msgstr "直连"
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "相同百分比坐标轴"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "相对昨收的涨跌幅由不低于 0 变成低于 0"
+msgstr "相对昨收的涨跌幅由不低于 0 变成低于 0"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "相对昨收的涨跌幅由不高于 0 变成高于 0"
+msgstr "相对昨收的涨跌幅由不高于 0 变成高于 0"
 
 #: src/analysis/ashare-tools.ts
 msgid "看哪一类"
@@ -14417,6 +14674,14 @@ msgstr "视图"
 msgid "离入场价"
 msgstr "离入场价"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "离均价"
+msgstr "离均价"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "离均价（%）"
+msgstr "离均价（%）"
+
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.star.label"
@@ -14507,6 +14772,10 @@ msgstr "空白"
 #: src/workspace/WorkspaceCanvas.tsx
 msgid "空白区域"
 msgstr "空白区域"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "突破 30 分钟高点"
+msgstr "突破 30 分钟高点"
 
 #: src/analysis/pine/session-stats.ts
 msgid "突破前一日最高价"
@@ -15097,6 +15366,14 @@ msgstr "美股与 ETF（NASDAQ、NYSE、Arca、American、BZX）"
 msgid "美股主题"
 msgstr "美股主题"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "翻红（上穿昨收）"
+msgstr "翻红（上穿昨收）"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "翻绿（下穿昨收）"
+msgstr "翻绿（下穿昨收）"
+
 #: src/shell/settings-pages.ts
 msgid "翻译"
 msgstr "翻译"
@@ -15134,6 +15411,10 @@ msgstr "联动到 {0}"
 #: src/analysis/adapters/LadderBoard.tsx
 msgid "联动到这一行"
 msgstr "联动到这一行"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "联动品种"
+msgstr "联动品种"
 
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
@@ -15179,6 +15460,10 @@ msgstr "联动组的交易日换到 {value}"
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的板块换到 {value}"
 msgstr "联动组的板块换到 {value}"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "联动组还没有品种：在自选或图表里选一只 A 股"
+msgstr "联动组还没有品种：在自选或图表里选一只 A 股"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "股息率"
@@ -15302,9 +15587,18 @@ msgstr "自选"
 msgid "panel.watchlist.title"
 msgstr "自选"
 
+#. placeholder {0}: watchlist?.name ?? ''
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "自选「{0}」"
+msgstr "自选「{0}」"
+
 #: src/workspace/templates.ts
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 msgstr "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "自选列表"
+msgstr "自选列表"
 
 #: src/connections/agent-permissions.ts
 msgid "自选列表、品种收藏、价格提醒"
@@ -15313,6 +15607,10 @@ msgstr "自选列表、品种收藏、价格提醒"
 #: src/agent/ops.ts
 msgid "自选列表：{type}"
 msgstr "自选列表：{type}"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "自选列表是空的"
+msgstr "自选列表是空的"
 
 #: src/analysis/tools.ts
 msgid "自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。"
@@ -15374,6 +15672,7 @@ msgstr "芝加哥"
 msgid "market.view.cme"
 msgstr "芝商所 CME"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "范围"
@@ -15383,6 +15682,10 @@ msgstr "范围"
 msgctxt "scope"
 msgid "范围"
 msgstr "范围"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "范围里没有 A 股品种（盘中信号只认沪深北的股票）"
+msgstr "范围里没有 A 股品种（盘中信号只认沪深北的股票）"
 
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"
@@ -15669,6 +15972,7 @@ msgstr "规则评分 · 未历史校准"
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
 
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/shell/AlertDialog.tsx
 msgid "触发"
 msgstr "触发"
@@ -15681,6 +15985,10 @@ msgstr "触发 {stopPrice}"
 msgctxt "tooltip"
 msgid "触发一次就停"
 msgstr "触发一次就停"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "触发之后的表现（事后统计）"
+msgstr "触发之后的表现（事后统计）"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -16330,6 +16638,7 @@ msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "足迹显示：Delta 分布"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "跌停"
@@ -16355,6 +16664,10 @@ msgstr "跌幅榜"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-losers.title"
 msgstr "跌幅榜"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "跌破 30 分钟低点"
+msgstr "跌破 30 分钟低点"
 
 #: src/analysis/pine/session-stats.ts
 msgid "跌破前一日最低价"
@@ -16456,6 +16769,11 @@ msgstr "跳水与新低"
 #: src/shell/WorkspaceTourCard.tsx
 msgid "跳过"
 msgstr "跳过"
+
+#. placeholder {0}: skipped.other
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "跳过 {0} 个不是 A 股的品种"
+msgstr "跳过 {0} 个不是 A 股的品种"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -16619,6 +16937,15 @@ msgstr "近 {0} 个交易日的 RPS 情绪 · 「+」是及以上"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "近 {0} 个交易日的在池家数，缺数的日子断开"
 msgstr "近 {0} 个交易日的在池家数，缺数的日子断开"
+
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "近 {days} 个交易日"
+msgstr "近 {days} 个交易日"
+
+#. placeholder {0}: skipped.over
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "近 {days} 个交易日一次最多回放 {limit} 只，另有 {0} 只没回放（区间短一些能多回放）"
+msgstr "近 {days} 个交易日一次最多回放 {limit} 只，另有 {0} 只没回放（区间短一些能多回放）"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "近 {days} 日在池"
@@ -17399,6 +17726,11 @@ msgstr "这段时间没有公告"
 #: src/analysis/premarket-tools.ts
 msgid "这段时间没有重要提醒"
 msgstr "这段时间没有重要提醒"
+
+#. placeholder {0}: covered.bars
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "这段时间里「{label}」一次也没触发（共 {0} 根 1 分钟 K）。放宽条件（倍数、冷却）或拉长区间试试。"
+msgstr "这段时间里「{label}」一次也没触发（共 {0} 根 1 分钟 K）。放宽条件（倍数、冷却）或拉长区间试试。"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"
