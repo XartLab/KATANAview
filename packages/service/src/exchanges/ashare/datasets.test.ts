@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { WireError } from '@katanaview/market/wire/protocol'
 import { describe, expect, it } from 'vite-plus/test'
-import { createDatasets } from './datasets.ts'
+import { createDatasets, indexDaySource } from './datasets.ts'
 import type { Tencent } from './tencent.ts'
 
 // 指数写了交易日是那天的日 K（#2755）：收盘点位、对前一根的涨跌幅；腾讯日 K 没有成交额，空着；没到、休市、没有日 K 的说清楚。
@@ -19,7 +19,7 @@ describe('cn.indices 按交易日取日 K', () => {
       now: () => now,
       indexBars: (symbol, date) => {
         asked.push(`${symbol}@${date}`)
-        return Promise.resolve(
+        const bars =
           symbol === '000001.XSHG'
             ? [
                 { date: '2026-11-12', close: 3600, amount: null },
@@ -27,8 +27,10 @@ describe('cn.indices 按交易日取日 K', () => {
               ]
             : symbol === '399006.XSHE'
               ? [{ date: '2026-11-12', close: 2700, amount: null }]
-              : [],
-        )
+              : []
+        // 北证 50 照真实源只有东方财富；创业板指假装腾讯没取到、转用东方财富。
+        const provider = symbol.endsWith('.BJSE') || symbol === '399006.XSHE' ? 'eastmoney' : 'tencent'
+        return Promise.resolve({ bars, provider, fallback: symbol === '399006.XSHE' })
       },
     })
     const table = await datasets.query('cn.indices', { date: '2026-11-13' })
@@ -43,6 +45,22 @@ describe('cn.indices 按交易日取日 K', () => {
     })
     expect(table.rows[2]).toEqual({ symbol: '399006.XSHE', name: null, last: null, changePercent: null, amount: null })
     expect(table.asOf).toBe(Date.parse('2026-11-13T15:00:00+08:00'))
+    // 来源照实写（#2757 审）：不是全由腾讯给的，写两家、标备用来源，口径差写出哪几只是东方财富给的。
+    expect(table.source.provider).toBe('tencent+eastmoney')
+    expect(table.source.fallback).toBe(true)
+    const difference = table.source.fallback ? table.source.difference : ''
+    expect(difference).toContain('399006.XSHE（eastmoney，腾讯没取到转用）')
+    expect(difference).toContain('899050.BJSE（eastmoney）')
+    expect(difference).not.toContain('000001.XSHG')
+  })
+
+  it('九只都由腾讯首选给：来源是腾讯、不是备用', () => {
+    expect(
+      indexDaySource([
+        { symbol: '000001.XSHG', provider: 'tencent', fallback: false },
+        { symbol: '399001.XSHE', provider: 'tencent', fallback: false },
+      ]),
+    ).toEqual({ provider: 'tencent', fallback: false })
   })
 
   it('没到的日子、休市日说原因，不回空表', async () => {
@@ -50,7 +68,7 @@ describe('cn.indices 按交易日取日 K', () => {
       tencent: unusedTencent,
       latestPackage,
       now: () => now,
-      indexBars: () => Promise.resolve([]),
+      indexBars: () => Promise.resolve({ bars: [], provider: 'tencent', fallback: false }),
     })
     const reasonOf = (date: string) =>
       datasets.query('cn.indices', { date }).then(

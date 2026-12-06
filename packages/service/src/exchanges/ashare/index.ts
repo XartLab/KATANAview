@@ -356,16 +356,24 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     tencent,
     latestPackage: packages.latest,
     // 指数那天的日 K（明日验证，#2755）：同一套不复权日 K，到那天为止取两根（前一根给涨跌幅）。
-    indexBars: async (symbol, date) =>
-      (
-        await bars.getBars({
-          symbol,
-          interval: 'D',
-          end: Date.parse(`${date}T00:00:00Z`),
-          limit: 2,
-          signal: new AbortController().signal,
-        })
-      ).map((bar) => ({ date: new Date(bar.time).toISOString().slice(0, 10), close: bar.close, amount: null })),
+    indexBars: async (symbol, date) => {
+      const loaded = await bars.getBarsFrom({
+        symbol,
+        interval: 'D',
+        end: Date.parse(`${date}T00:00:00Z`),
+        limit: 2,
+        signal: new AbortController().signal,
+      })
+      return {
+        provider: loaded.provider,
+        fallback: loaded.fallback,
+        bars: loaded.bars.map((bar) => ({
+          date: new Date(bar.time).toISOString().slice(0, 10),
+          close: bar.close,
+          amount: null,
+        })),
+      }
+    },
     now: options.now,
   })
   const intraday = createIntraday({ tencent, now: options.now })

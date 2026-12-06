@@ -8,6 +8,7 @@
 // - cn.indices 主要指数：一批问完；漏掉的同样占一行、各列空着。写了交易日（date）是那天的日 K（#2755，明日验证判指数用）：
 //   每只指数取到那天为止的两根日 K（同一套 K 线取数，腾讯、北交所与备源东方财富），收盘点位 = 那天收盘，涨跌幅 = 收 ÷ 前一根收 − 1
 //   （市场包 cn-next-day.ts 的 indexDayRow）；腾讯日 K 没有成交额（tencent.ts），成交额空着、判成交额的条件写「无法核对」。
+//   哪只是哪家给的如实写进表的来源（indexDaySource）：北证 50 只有东方财富，沪深指数腾讯失败转东方财富。
 //   那天还没有日 K 的指数占一行、各列空着，不拿前一天顶。
 // 时间：asOf 是这张表里最新的行情时间（腾讯的第 30 位，北京时间），availableAt 是取到的时刻。
 // 名字、列名的英文源文见 wire/cn/market.ts（决策记录 0034）；取不到的原因照这个连接器别处的写法用中文。
@@ -66,12 +67,36 @@ export function stampTime(stamp: string): number {
   return Date.UTC(y, m - 1, d, hh, mm, ss) - BEIJING
 }
 
+/** 一只指数的日 K 与来源：provider 是给柱的那家，fallback 是首选（腾讯）没取到、转用了备源。 */
+export type IndexBars = { bars: DayClose[]; provider: string; fallback: boolean }
+
+/**
+ * 指数日 K 表的来源（#2757 审）：九只各自是哪家给的，如实写进表里，稿件冻结引用时照它写来源。
+ * 全是腾讯首选给的是腾讯；有一只不是（北证 50 只有东方财富、沪深指数腾讯失败转东方财富），来源写几家（tencent+eastmoney），
+ * 标备用来源，口径差写哪几只是东方财富给的。东方财富与腾讯的日 K 都是不复权收盘，收盘点位一样；差在成交额（腾讯不给，这里两家都不填）。
+ */
+export function indexDaySource(
+  parts: readonly { symbol: string; provider: string; fallback: boolean }[],
+): DatasetTable['source'] {
+  const providers = [...new Set(parts.map((part) => part.provider))]
+  const others = parts.filter((part) => part.provider !== 'tencent' || part.fallback)
+  if (others.length === 0) return { provider: 'tencent', fallback: false }
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 口径差的原文直接给人看（角标弹层），同下一句，不进界面的翻译
+  const list = others.map((part) => `${part.symbol}（${part.provider}${part.fallback ? '，腾讯没取到转用' : ''}）`)
+  return {
+    provider: providers.join('+'),
+    fallback: true,
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 口径差的原文跟取不到的原因一样直接给人看（角标弹层），不进界面的翻译
+    difference: `这几只的日 K 不是腾讯给的：${list.join('、')}；收盘同为交易所不复权收盘`,
+  }
+}
+
 export type DatasetsOptions = {
   tencent: Tencent
   /** 最近一个盘后包（代码表）。 */
   latestPackage: () => Promise<PackageDay>
-  /** 一只指数到 date 为止的最近两根日 K（不复权）；不给就不认交易日参数。 */
-  indexBars?: (symbol: string, date: string) => Promise<DayClose[]>
+  /** 一只指数到 date 为止的最近两根日 K（不复权）与它是哪家给的；不给就不认交易日参数。 */
+  indexBars?: (symbol: string, date: string) => Promise<IndexBars>
   now?: () => number
 }
 
@@ -169,11 +194,15 @@ export function createDatasets(options: DatasetsOptions) {
     if (date > today) throw new PoolUnavailableError('not_ready', `${date} 的日 K 还没出`)
     if (!isTradingDay(date, 'cn')) throw new PoolUnavailableError('non_trading_day', `${date} 不是交易日`)
     const rows = []
+    const parts: { symbol: string; provider: string; fallback: boolean }[] = []
     // 一只一只取：K 线走腾讯的串行请求口（http.ts），并发也是排队。
     for (const symbol of INDICES) {
-      const day = indexDayRow(await load(refOf(symbol), date), date)
+      const ref = refOf(symbol)
+      const loaded = await load(ref, date)
+      parts.push({ symbol: ref, provider: loaded.provider, fallback: loaded.fallback })
+      const day = indexDayRow(loaded.bars, date)
       rows.push({
-        symbol: refOf(symbol),
+        symbol: ref,
         name: null,
         last: day?.last ?? null,
         changePercent: day?.changePercent ?? null,
@@ -181,7 +210,7 @@ export function createDatasets(options: DatasetsOptions) {
       })
     }
     const asOf = Math.min(now(), Date.parse(`${date}T15:00:00+08:00`))
-    return { dataset: CN_INDICES.id, asOf, availableAt: now(), source: { provider: 'tencent', fallback: false }, rows }
+    return { dataset: CN_INDICES.id, asOf, availableAt: now(), source: indexDaySource(parts), rows }
   }
 
   /** 上游的错误换成带原因的 WireError（取不到不回空表）。 */
