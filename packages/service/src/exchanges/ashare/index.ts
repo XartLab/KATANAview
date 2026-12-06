@@ -528,10 +528,17 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           close: series.close,
           prev: series.prev,
           volume: series.volume,
+          amount: series.amount,
           limitsOf: (at) => (at < skipUntil ? null : limitsOf(series, matrix.calendar[at], series.prev[at])),
         }
       })
-      found = cnFormulaScreen({ calendar: matrix.calendar, stored: matrix.stored, stocks }, { end, scope, settings })
+      const started = performance.now()
+      const computed = cnFormulaScreen(
+        { calendar: matrix.calendar, stored: matrix.stored, stocks },
+        { end, scope, settings },
+      )
+      const elapsedMs = Math.round(performance.now() - started)
+      found = { ...computed, counts: computed.counts.map((row) => ({ ...row, elapsedMs })) }
       // 依据：配置——一份结果约一两 MB，8 份够换阈值、切范围、回放几天来回看。
       if (tables.size >= 8) tables.delete(tables.keys().next().value!)
       tables.set(key, found)

@@ -22,6 +22,8 @@ export type CnFormulaStock = {
   close: ArrayLike<number>
   prev: ArrayLike<number>
   volume: ArrayLike<number>
+  /** 成交额（元）；没给的写 null。 */
+  amount?: ArrayLike<number>
   /** 这只票在日历第 at 天的涨跌停价；那天不设涨跌幅（新股上市初期）或认不出规则是 null。调用方按规则表算。 */
   limitsOf: (at: number) => { up: number; down: number } | null
 }
@@ -54,6 +56,77 @@ export function parseCnFormulaSettings(text: string | undefined): CnFormulaSetti
 
 const valid = (value: number) => Number.isFinite(value) && value > 0
 const round2 = (value: number) => Math.round(value * 100) / 100
+
+/** 命中表每行带几根日 K（迷你 K 线用）。依据：配置——卡片画 60 根（约三个月，同复盘吧卡片的「近 90 根」量级而行数据小三成），表格取最后 30 根；MA20 从第 20 根起画。 */
+export const CN_FORMULA_BARS = 60
+/** 命中表里的量比：今天的量 ÷ 前 5 日均量，同 cn-formulas.ts 的口径（这里用不复权的量，5 天里有除权时会偏）。 */
+const VOLUME_RATIO_DAYS = 5
+/** 命中表里的近期涨幅：最近 5 个交易日（收盘 ÷ 昨收连乘），同区间涨跌的口径。依据：配置——一周。 */
+const RECENT_DAYS = 5
+
+/**
+ * 终点往回最多 CN_FORMULA_BARS 根有行情的日 K，按终点那天的价位前复权（系数从终点往回乘 昨收 ÷ 前一根收盘，同 day-bars-calc.ts 的 adjustment），
+ * 停牌的日子跳过，碰到没存档的日子停下。写成「开,高,低,收,量（手）」用分号连起来，从早到晚；from 是第一根的日期。
+ */
+function recentBars(stock: CnFormulaStock, calendar: readonly string[], stored: readonly boolean[], end: number) {
+  const picked: number[] = []
+  for (let at = end; at >= 0 && picked.length < CN_FORMULA_BARS; at--) {
+    if (!stored[at]) break
+    if (valid(stock.close[at])) picked.push(at)
+  }
+  picked.reverse()
+  const factors = new Array<number>(picked.length).fill(1)
+  for (let k = picked.length - 2; k >= 0; k--)
+    factors[k] = factors[k + 1] * (stock.prev[picked[k + 1]] / stock.close[picked[k]])
+  const text = picked
+    .map((at, k) => {
+      const f = factors[k]
+      const price = (value: number) => (Math.round(value * f * 100) / 100).toString()
+      return [
+        price(stock.open[at]),
+        price(stock.high[at]),
+        price(stock.low[at]),
+        price(stock.close[at]),
+        Math.round(stock.volume[at] / 100),
+      ].join(',')
+    })
+    .join(';')
+  return { bars: text, barsFrom: picked.length > 0 ? calendar[picked[0]] : null }
+}
+
+/** 量比、近 5 日涨幅、连板（终点往回连续涨停的天数，缺一天存档就断）、成交额。 */
+function quickStats(stock: CnFormulaStock, stored: readonly boolean[], end: number) {
+  let base = 0
+  let seen = 0
+  for (let at = end - 1; at >= 0 && seen < VOLUME_RATIO_DAYS; at--) {
+    if (!stored[at]) break
+    if (!valid(stock.close[at])) continue
+    base += stock.volume[at]
+    seen++
+  }
+  const volumeRatio =
+    seen === VOLUME_RATIO_DAYS && base > 0 ? round2(stock.volume[end] / (base / VOLUME_RATIO_DAYS)) : null
+  let product = 1
+  let days = 0
+  for (let at = end; at >= 0 && days < RECENT_DAYS; at--) {
+    if (!stored[at] || !valid(stock.close[at]) || !valid(stock.prev[at])) break
+    product *= stock.close[at] / stock.prev[at]
+    days++
+  }
+  let streak = 0
+  for (let at = end; at >= 0 && stored[at] && valid(stock.close[at]); at--) {
+    const limits = stock.limitsOf(at)
+    if (!limits || stock.close[at] < limits.up - 0.005) break
+    streak++
+  }
+  const amount = stock.amount?.[end]
+  return {
+    volumeRatio,
+    change5: days === RECENT_DAYS ? round2((product - 1) * 100) : null,
+    streak,
+    amount: amount !== undefined && Number.isFinite(amount) ? amount : null,
+  }
+}
 
 /** 第 at 天所在的段从哪天起：往回找最近一个没存档的日子，下一天。 */
 function segmentStart(stored: readonly boolean[], at: number): number {
@@ -106,8 +179,10 @@ export function cnFormulaScreen(
   const hits: { row: DatasetRow; count: number; ref: string }[] = []
   const index = new Map(calendar.map((date, at) => [date, at]))
 
+  let scanned = 0
   for (const stock of archive.stocks) {
     if (scope === 'filtered' && (flagsOf(stock.name).length > 0 || stock.board === 'bse')) continue
+    if (valid(stock.close[end])) scanned++
     // 日历下标 → 那天每条公式的结果。
     const byDay = new Map<number, ReturnType<typeof cnFormulaScan>[number]['results']>()
     for (const [start, wanted] of groups) {
@@ -164,6 +239,8 @@ export function cnFormulaScreen(
           ),
         ),
         endDate: calendar[end],
+        ...quickStats(stock, stored, end),
+        ...recentBars(stock, calendar, stored, end),
       },
     })
   }
@@ -183,6 +260,8 @@ export function cnFormulaScreen(
         history: history.map((value) => (value === null ? '' : String(value))).join(','),
         historyDates: dates,
         endDate: calendar[end],
+        // 范围筛过、终点那天有行情的票数（「扫了几只」）；算用了多久由调用方量（这里是纯函数，不读时钟）。
+        scanned,
       }
     }),
   }

@@ -228,11 +228,19 @@ function screen(date: string, now: number, scope: 'filtered' | 'all', settingsTe
         instrumentColumns(instrument, calendar, now),
       ),
       ...samples().map((sample, index) => sampleColumns(sample, index, calendar)),
-    ].map(({ limits, ...columns }) => ({ ...columns, limitsOf: (at: number) => limits[at] ?? null }))
-    tables = cnFormulaScreen(
+    ].map(({ limits, ...columns }) => ({
+      ...columns,
+      // 模拟源没有成交额：收盘 × 量 估一个（只给卡片上的「成交额」有数可看）。
+      amount: Float64Array.from(columns.close, (close, at) => close * columns.volume[at]),
+      limitsOf: (at: number) => limits[at] ?? null,
+    }))
+    const started = performance.now()
+    const computed = cnFormulaScreen(
       { calendar, stored: calendar.map(() => true), stocks },
       { end: calendar.length - 1, scope, settings },
     )
+    const elapsedMs = Math.round(performance.now() - started)
+    tables = { ...computed, counts: computed.counts.map((row) => ({ ...row, elapsedMs })) }
     if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!)
     cache.set(key, tables)
   }

@@ -123,6 +123,40 @@ describe('选股公式对全市场', () => {
     expect(symbols('all')).toBeGreaterThan(symbols('filtered'))
   })
 
+  it('命中表每行带最近 60 根日 K（前复权到当天）、量比、近 5 日涨幅、连板：最后一根的收盘就是当天的收盘', () => {
+    const end = calendar.length - 1
+    const tables = cnFormulaScreen(archive(), { end })
+    for (const row of tables.hits) {
+      const bars = String(row.bars).split(';')
+      expect(bars.length).toBeLessThanOrEqual(60)
+      expect(Number(bars.at(-1)!.split(',')[3])).toBeCloseTo(Number(row.last), 2)
+      expect(row.barsFrom).toBe(calendar[end - bars.length + 1])
+      expect(typeof row.streak).toBe('number')
+    }
+    // 除权（昨收 ≠ 前一天收盘）之前的价按当天口径缩放：前一根的收盘 × 系数 = 今天的昨收，K 线接得上、不断崖。
+    const rows = source[0].bars.map((row) => [...row] as Row)
+    const at = rows.length - 3
+    rows[at][5] = Math.round((rows[at - 1][4] / 2) * 100) / 100
+    for (let k = at; k < rows.length; k++) for (const col of [1, 2, 3, 4]) rows[k][col] = rows[k][col] / 2
+    rows[at + 1][5] = rows[at][4]
+    rows[at + 2][5] = rows[at + 1][4]
+    const ex: CnFormulaArchive = {
+      calendar,
+      stored: calendar.map(() => true),
+      stocks: [stockOf(rows, '600009.XSHG', 'EX', 'main')],
+    }
+    const recent = cnFormulaScreen(ex, { end, scope: 'all', settings: { 'turtle-20': {} } })
+    const row = recent.hits[0]
+    if (row) {
+      const closes = String(row.bars)
+        .split(';')
+        .map((bar) => Number(bar.split(',')[3]))
+      const jump = closes[closes.length - 3] / closes[closes.length - 4]
+      expect(jump).toBeGreaterThan(0.85)
+    }
+    expect(recent.counts[0].scanned).toBe(1)
+  })
+
   it('本机阈值的 JSON：空是 {}，形状不对是 null', () => {
     expect(parseCnFormulaSettings('')).toEqual({})
     expect(parseCnFormulaSettings('{"macd-golden":{"volumeRatioMin":1}}')).toEqual({
