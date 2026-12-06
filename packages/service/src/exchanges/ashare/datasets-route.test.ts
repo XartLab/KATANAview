@@ -23,6 +23,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.stockFlow', {}],
   ['cn.hotStocks', { list: 'popularity' }],
   ['cn.intraday', {}],
+  // 两市预测成交（#2739）：同 cn.intraday 的腾讯分时。
+  ['cn.turnoverProjection', {}],
   ['cn.news', {}],
   ['cn.limitUp', {}],
   ['cn.broken', {}],
@@ -74,9 +76,9 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（30 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(30)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(30)
+  it('基线名单与能力声明里的数据集一致（31 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(31)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(31)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)

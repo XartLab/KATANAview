@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { UpstreamError } from '../http.ts'
-import { createIntraday, intradayRows } from './intraday.ts'
+import { createIntraday, intradayRows, turnoverProjectionTable } from './intraday.ts'
 import { refOf } from './symbols.ts'
 import { parseDays, type Tencent, type TencentDays } from './tencent.ts'
 
@@ -104,5 +104,44 @@ describe('看板的五个指数（#1804 审查）', () => {
   it('有一个最近一天是别的日子：整张失败、写出是哪一个和哪天，不把两天的线拼在一起', async () => {
     const stale = [{ date: '2026-11-11', prevClose: 100, points: [{ clock: '09:30', price: 100, cumAmount: 1 }] }]
     await expect(intraday({ '000688.XSHG': stale }).query(undefined)).rejects.toThrow('000688.XSHG（2026-11-11）')
+  })
+})
+
+describe('腾讯分时 → 两市预测成交 cn.turnoverProjection（#2739）', () => {
+  // 一天 242 点、累计成交额 = 全天 × 进度^power；两只指数各一半。
+  const CLOCKS = [
+    ...Array.from({ length: 121 }, (_, i) => 9 * 60 + 30 + i),
+    ...Array.from({ length: 121 }, (_, i) => 13 * 60 + i),
+  ].map((m) => `${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 60).padStart(2, '0')}`)
+  const day = (date: string, total: number, upTo = 241) => ({
+    date,
+    prec: '1',
+    data: CLOCKS.slice(0, upTo + 1).map((clock, i) => `${clock} 1 1 ${(total / 2) * (i / 241) ** 0.9}`),
+  })
+  const fetch = (code: string, venue: 'XSHG' | 'XSHE') =>
+    parseDays(
+      payload(code, [
+        day('20261113', 1.1e12, 60),
+        day('20261112', 1e12),
+        day('20261111', 1.2e12),
+        day('20261110', 0.9e12),
+        day('20261109', 1e12),
+      ]),
+      { venue, code: code.slice(2) },
+    )
+  const fetched = [fetch('sh000001', 'XSHG'), fetch('sz399106', 'XSHE')]
+
+  it('最近一天当今天、更早四天当节奏，同一形状下预测就是全天；两市是两只相加', () => {
+    const table = turnoverProjectionTable(fetched, undefined, Date.parse('2026-11-13T03:00:00Z'))
+    const last = table.rows.at(-1)!
+    expect(last).toMatchObject({ clock: '10:30', status: 'ok', profileDays: 4, prevTotal: 1e12 })
+    expect((last.projected as number) / 1.1e12).toBeCloseTo(1, 9)
+    expect(table.rows[0]).toMatchObject({ clock: '09:30', status: 'too_early', projected: null })
+  })
+
+  it('选往日只用更早的几天；不足 3 天不估；不在这 5 天里就失败', () => {
+    const rows = turnoverProjectionTable(fetched, '2026-11-11', Date.now()).rows
+    expect(rows.at(-1)).toMatchObject({ clock: '15:00', status: 'few_days', profileDays: 2, projected: null })
+    expect(() => turnoverProjectionTable(fetched, '2026-10-01', Date.now())).toThrow(UpstreamError)
   })
 })

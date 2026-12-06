@@ -6,6 +6,8 @@
 // 表按参数缓存（盘中 60 秒、盘后 10 分钟，同全市场快照），几个格子共用一次；腾讯的请求口串行、至少隔 150 毫秒。
 
 import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
+import { CN_TURNOVER_PROJECTION } from '@katanaview/market/wire/cn/turnover'
+import { sumByClock, turnoverProjectionRows, type CumPoint } from '@katanaview/market/cn-limit-desk'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { UpstreamError } from '../http.ts'
 import { marketHours } from './periods.ts'
@@ -56,6 +58,62 @@ export const intradaySpec = (): DatasetSpec =>
     },
   })
 
+export const turnoverProjectionSpec = (): DatasetSpec =>
+  describeDataset(CN_TURNOVER_PROJECTION, {
+    refresh: { kind: 'interval', seconds: 60 },
+    origin: {
+      provider: 'tencent',
+      official: false,
+      note: 'Two-market turnover (SSE Composite + SZSE Composite) divided by the median completion share of the previous trading days in the same minute; Tencent intraday gives the last 5 trading days (public web data, not an official API)',
+    },
+  })
+
+/** 两市 = 上证综指 + 深证综指（同 INTRADAY_DEFAULT 的头尾两只，口径见文件头）。 */
+const TWO_MARKETS: readonly AshareSymbol[] = [
+  { venue: 'XSHG', code: '000001' },
+  { venue: 'XSHE', code: '399106' },
+]
+
+const cumOf = (day: TencentDays['days'][number]): CumPoint[] =>
+  day.points.flatMap((point) => (point.cumAmount === null ? [] : [{ clock: point.clock, cum: point.cumAmount }]))
+
+/**
+ * 两市预测成交（#2739）：腾讯分时一次给最近 5 个交易日，两只指数按日子、按分钟相加，所选那天（不写是最近一个有点的交易日）当「今天」，
+ * 更早的几天当节奏（cn-limit-desk.ts 的 turnoverProjectionRows：只用严格早于今天、已收盘的）。所选那天不在这 5 天里就失败，写原因，不拿别的日子顶。
+ */
+export function turnoverProjectionTable(
+  fetched: readonly TencentDays[],
+  date: string | undefined,
+  now: number,
+): DatasetTable {
+  const [sh, sz] = fetched
+  const byDate = (days: TencentDays) => new Map(days.days.map((day) => [day.date, cumOf(day)]))
+  const shDays = byDate(sh!)
+  const szDays = byDate(sz!)
+  const days = [...shDays.keys()]
+    .filter((day) => szDays.has(day))
+    .map((day) => ({ date: day, points: sumByClock(shDays.get(day)!, szDays.get(day)!) }))
+  const latest = days
+    .filter((day) => day.points.length > 0)
+    .map((day) => day.date)
+    .sort()
+    .at(-1)
+  const wanted = date ?? latest
+  const today = days.find((day) => day.date === wanted)
+  if (!wanted || !today || today.points.length === 0)
+    throw new UpstreamError(`腾讯分时只给最近 5 个交易日，没有 ${wanted ?? '任何一天'} 的两市分时`)
+  const rows = turnoverProjectionRows(today, days)
+  const last = rows.at(-1)?.time
+  const asOf = Math.min(typeof last === 'number' ? last : now, now)
+  return {
+    dataset: CN_TURNOVER_PROJECTION.id,
+    asOf,
+    availableAt: now,
+    source: { provider: 'tencent', fallback: false },
+    rows,
+  }
+}
+
 export function createIntraday(options: { tencent: Tencent; now?: () => number }) {
   const now = options.now ?? Date.now
   const cache = createTableCache(now)
@@ -86,6 +144,16 @@ export function createIntraday(options: { tencent: Tencent; now?: () => number }
 
   return {
     /** 一个品种（ref）的分时；不写是看板用的那几个指数。参数已由调用方核对过。 */
+    /** 两市预测成交；date 不写是最近一个有分时的交易日。 */
+    projection(date: string | undefined): Promise<DatasetTable> {
+      return cache(`projection:${date ?? ''}`, marketHours(now()) ? LIVE_TTL : IDLE_TTL, async () =>
+        turnoverProjectionTable(
+          await Promise.all(TWO_MARKETS.map((symbol) => options.tencent.days(symbol))),
+          date,
+          now(),
+        ),
+      )
+    },
     query(ref: string | undefined): Promise<DatasetTable> {
       const symbol = ref === undefined ? null : parseRef(ref)
       const symbols = symbol ? [symbol] : INTRADAY_DEFAULT

@@ -15,3 +15,4 @@ export { isSimCnSnapshot, querySimCnSnapshot, simCnSnapshotSpecs } from './cn-sn
 export { createSimDataSource, simInstrumentId } from './standard'
 export { isSimCnHistory, querySimCnHistory, simCnHistorySpecs } from './cn-history'
 export { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from './cn-board-intraday'
+export { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './cn-turnover'

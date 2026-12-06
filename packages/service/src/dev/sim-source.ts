@@ -57,6 +57,7 @@ import {
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
 import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from '@katanaview/market/sim'
+import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from '@katanaview/market/sim'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -114,6 +115,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
       ...simCnBoardIntradaySpecs(),
+      ...simCnTurnoverSpecs(),
     ],
   }
 }
@@ -160,6 +162,8 @@ export function simAdapter({
         }
         // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
         if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
+        // 两市预测成交（cn-turnover.ts）：模拟分时同一份累计成交额，走市场包同一份算法。
+        if (isSimCnTurnover(dataset)) return querySimCnTurnover(clock, dataset, params)
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params)
           : isSimCnChanges(dataset)

@@ -28,6 +28,9 @@ import {
   simCnPoolSpecs,
   simCnPremarketSpecs,
   simCnSnapshotSpecs,
+  isSimCnTurnover,
+  querySimCnTurnover,
+  simCnTurnoverSpecs,
 } from '@katanaview/market/sim'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
@@ -53,6 +56,7 @@ const SPECS = [
   ...simCnAttentionSpecs(),
   ...simCnIntradaySpecs(),
   ...simCnHistorySpecs(),
+  ...simCnTurnoverSpecs(),
 ]
 
 const querySim = (dataset: string, params: Record<string, unknown>) =>
@@ -74,7 +78,9 @@ const querySim = (dataset: string, params: Record<string, unknown>) =>
                   ? querySimCnIntraday(clock, dataset, params)
                   : isSimCnHistory(dataset)
                     ? querySimCnHistory(clock, dataset, params)
-                    : Promise.reject(new Error(`no dataset ${dataset}`))
+                    : isSimCnTurnover(dataset)
+                      ? querySimCnTurnover(clock, dataset, params)
+                      : Promise.reject(new Error(`no dataset ${dataset}`))
 
 export const env: AnalysisEnv = {
   source: () => null,
