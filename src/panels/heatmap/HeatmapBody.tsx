@@ -65,6 +65,7 @@ function readColors(element: Element): HeatmapColors {
     now: css(style, '--ink-300'),
     crosshair: css(style, '--ink-200'),
     labelText: css(style, '--bg-000'),
+    light: style.colorScheme === 'light',
   }
 }
 

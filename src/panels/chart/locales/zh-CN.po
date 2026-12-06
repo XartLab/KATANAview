@@ -2067,8 +2067,8 @@ msgstr "价格轴、时间轴的底色（照 ATAS 的 Visual settings → Axis �
 
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
-msgid "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白"
-msgstr "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白"
+msgid "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的主题正文色"
+msgstr "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的主题正文色"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9078,16 +9078,6 @@ msgstr "画笔"
 msgid "drawing.section.brush.title"
 msgstr "画笔"
 
-#: src/panels/chart/canvas-appearance.ts
-msgctxt "tooltip"
-msgid "留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
-msgstr "留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
-
-#: src/panels/chart/canvas-appearance.ts
-msgctxt "tooltip"
-msgid "留空是白色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
-msgstr "留空是白色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
-
 #: src/panels/chart/shared.ts
 msgctxt "tooltip"
 msgid "留空用主题的买方 / 卖方色（订单流里的 Bid / Ask，不跟涨跌约定走）"
@@ -9097,6 +9087,16 @@ msgstr "留空用主题的买方 / 卖方色（订单流里的 Bid / Ask，不�
 msgctxt "tooltip"
 msgid "留空用主题的正文色"
 msgstr "留空用主题的正文色"
+
+#: src/panels/chart/canvas-appearance.ts
+msgctxt "tooltip"
+msgid "留空用主题的正文色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
+msgstr "留空用主题的正文色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
+
+#: src/panels/chart/canvas-appearance.ts
+msgctxt "tooltip"
+msgid "留空用主题的正文色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
+msgstr "留空用主题的正文色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
 
 #: src/panels/chart/shared.ts
 msgctxt "tooltip"

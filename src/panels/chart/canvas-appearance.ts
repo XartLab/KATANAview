@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Text } from '../../i18n/text'
 import { msg } from '@lingui/core/macro'
-import { DEFAULT_COLORS, type ChartColors, type ChartOptions, type LineStyle } from '@katanaview/chart'
+import { type ChartColors, type ChartOptions, type LineStyle } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 
 // 设置 › 画布：网格颜色与透明度、十字线样式与标签颜色、窗格分隔线、品种水印、坐标轴文字。
@@ -18,8 +18,8 @@ import type { FieldSpec } from '../kit/types'
 // 十字线标签的背景色与文字色照 ATAS 的 Visual settings → Crosshair 的 Background、Text（对齐表 docs/parity/atas-x.md 第 2.90 行，2026-10-09 读自
 // https://help.atas.net/en/support/solutions/articles/72000602496-visual-settings-of-the-chart ；2026-10-10 这页没能重新打开，没有再核对）。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）；颜色留空用的主题色由调用方读 CSS 变量传进来。
-// 默认值就是加这些设置之前图上画的样子（网格 4.5% 的白、十字线 40% 的正文色虚线 1px、十字线标签用主题色、分隔线 8% 的白、坐标轴线 8% 的白、字号 11px、水印关），
-// 所以默认设置下引擎拿到的选项跟以前一样（canvas-appearance.test.ts 对着以前的值断言）。
+// 默认值就是加这些设置之前图上画的样子（网格 4.5% 的正文色、十字线 40% 的正文色虚线 1px、十字线标签用主题色、分隔线与坐标轴线 8% 的正文色、字号 11px、水印关），
+// 所以默认设置下引擎拿到的选项跟以前一样（Graphite 的正文色就是白，跟以前写死的白色透明度同值；浅色主题 Paper 下变成深色的线，#2734）（canvas-appearance.test.ts 对着以前的值断言）。
 
 export const LINE_STYLES = [
   ['solid', msg`实线`],
@@ -87,7 +87,7 @@ export const canvasFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '留空是白色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到',
+      message: '留空用主题的正文色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到',
       context: 'tooltip',
     }),
   },
@@ -156,7 +156,10 @@ export const canvasFields: FieldSpec[] = [
     tab: 'canvas',
     type: 'color',
     default: '',
-    tip: msg({ message: '留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到', context: 'tooltip' }),
+    tip: msg({
+      message: '留空用主题的正文色。分隔线在主图与副图（指标）之间，图上没有副图时看不到',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'separatorOpacity',
@@ -235,13 +238,16 @@ export const canvasFields: FieldSpec[] = [
     tab: 'canvas',
     type: 'color',
     default: '',
-    tip: msg({ message: '价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白', context: 'tooltip' }),
+    tip: msg({
+      message: '价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的主题正文色',
+      context: 'tooltip',
+    }),
   },
 ]
 
 /** 主题里读出来的值（调用方读 CSS 变量，这个文件不碰 DOM）。 */
 export type CanvasTheme = {
-  /** 十字线、水印留空时的颜色：主题的正文色。 */
+  /** 十字线、水印、网格、分隔线、坐标轴线留空时的颜色：主题的正文色。 */
   ink: string
   /** 字体族：主题的无衬线字体。 */
   fontFamily: string
@@ -294,7 +300,7 @@ export function withOpacity(base: string, percent: number): string {
 }
 
 /**
- * 设置 → 引擎选项。网格的颜色留空是白色（以前就是 4.5% 的白）；十字线标签的背景与文字色留空给 null：引擎里它们跟
+ * 设置 → 引擎选项。网格、分隔线、坐标轴线的颜色留空是主题的正文色（Graphite 里是白，就是以前写死的白色透明度）；十字线标签的背景与文字色留空给 null：引擎里它们跟
  * crosshairLabel / crosshairLabelText（主题色），不在这里重读一遍主题。title 是水印要写的字（品种与周期，由面板拼）；水印没开或 title 是空的就是 null（不画）。
  * 坐标轴文字颜色留空给 null：引擎里它跟 colors.text 走（主题色），不在这里重读一遍主题。
  */
@@ -302,7 +308,7 @@ export function canvasOptions(settings: Record<string, unknown>, theme: CanvasTh
   return {
     colors: {
       grid: withOpacity(
-        colorOrNull(settings.gridColor) ?? '#ffffff',
+        colorOrNull(settings.gridColor) ?? theme.ink,
         clamped(settings.gridOpacity, DEFAULT.gridOpacity, 0, 100),
       ),
       crosshair: withOpacity(
@@ -311,11 +317,11 @@ export function canvasOptions(settings: Record<string, unknown>, theme: CanvasTh
       ),
       crosshairAxisLabel: colorOrNull(settings.crosshairLabelBackground),
       crosshairAxisLabelText: colorOrNull(settings.crosshairLabelText),
-      axisLine: colorOrNull(settings.scalesLineColor) ?? DEFAULT_COLORS.axisLine,
+      axisLine: colorOrNull(settings.scalesLineColor) ?? withOpacity(theme.ink, 8),
       axisText: colorOrNull(settings.scalesTextColor),
       axisBackground: colorOrNull(settings.axisBackground),
       paneSeparator: withOpacity(
-        colorOrNull(settings.separatorColor) ?? '#ffffff',
+        colorOrNull(settings.separatorColor) ?? theme.ink,
         clamped(settings.separatorOpacity, DEFAULT.separatorOpacity, 0, 100),
       ),
       watermark: withOpacity(

@@ -3,6 +3,8 @@ import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
 import { formatMoneyAmount } from '@katanaview/ledger'
 import { useEffect, useRef } from 'react'
 import type { CurveMode } from '../ledger-tables/journal-view'
+import { useThemeRevision } from '../../styles/appearance'
+import { chartThemeColors } from '../kit/chart-theme'
 import { readStatsPalette } from '../kit/stats-chart'
 
 // 绩效曲线（照 ATAS X Trading Journal 的 Performance 图，#232 实测：「Your trading performance over time」，右上切换 PnL）。
@@ -25,11 +27,11 @@ export function PerformanceChart({
 }) {
   const host = useRef<HTMLDivElement>(null)
   const chart = useRef<ChartApi | null>(null)
+  const revision = useThemeRevision()
 
   useEffect(() => {
     const element = host.current
     if (!element) return
-    const palette = readStatsPalette(element)
     const api = createChart(element, {
       precision: 2,
       grid: 'horizontal',
@@ -39,16 +41,7 @@ export function PerformanceChart({
       maxima: 'off',
       buttons: { navigation: 'hover', pane: 'hidden' },
       timeScale: { rightOffset: 2, minBarSpacing: 2, maxBarSpacing: 80 },
-      colors: {
-        background: palette.background,
-        up: palette.up,
-        down: palette.down,
-        upBorder: palette.up,
-        downBorder: palette.down,
-        upWick: palette.up,
-        downWick: palette.down,
-        lineSeries: palette.up,
-      },
+      colors: performanceColors(element),
     })
     chart.current = api
     return () => {
@@ -56,6 +49,12 @@ export function PerformanceChart({
       api.remove()
     }
   }, [])
+
+  // 换主题、换涨跌颜色：重读颜色发给引擎，图不重建。
+  useEffect(() => {
+    const element = host.current
+    if (revision > 0 && element) chart.current?.applyOptions({ colors: performanceColors(element) })
+  }, [revision])
 
   useEffect(() => {
     chart.current?.applyOptions({ priceFormatter: (value) => formatMoneyAmount(String(value), currency) })
@@ -70,4 +69,18 @@ export function PerformanceChart({
   }, [bars, mode])
 
   return <div ref={host} className="kc-jr-chart" role="img" aria-label={label} />
+}
+
+function performanceColors(element: Element) {
+  const palette = readStatsPalette(element)
+  return {
+    ...chartThemeColors(element),
+    up: palette.up,
+    down: palette.down,
+    upBorder: palette.up,
+    downBorder: palette.down,
+    upWick: palette.up,
+    downWick: palette.down,
+    lineSeries: palette.up,
+  }
 }

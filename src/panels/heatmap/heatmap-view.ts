@@ -29,6 +29,11 @@ export type HeatmapColors = {
   crosshair: string
   /** 价格轴上彩色标签里的字。 */
   labelText: string
+  /**
+   * 浅色主题（Paper，#2734）：热力的画面铺色板最冷的那一档当底，整块是深色的数据岛，跟 LCD 窗一样。
+   * 色板两端多是深色（palettes.ts），铺在浅色的面板底上，没挂单的空格露出浅底，一格深一格浅，看着像没画完。深色主题照旧用面板底色。
+   */
+  light?: boolean
 }
 
 /** 价格线的短名：最新成交价线、买一线、卖一线；画在价格轴标签旁。 */

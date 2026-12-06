@@ -2067,8 +2067,8 @@ msgstr "Background of the price scale and the time scale (as in ATAS Visual sett
 
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
-msgid "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白"
-msgstr "The line of the price scale and the time scale, also the color of the area chart baseline and table grid lines; empty is 8% white"
+msgid "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的主题正文色"
+msgstr "The line of the price scale and the time scale, also the color of the area chart baseline and table grid lines; empty is the theme's text color at 8%"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9078,16 +9078,6 @@ msgstr "Brush"
 msgid "drawing.section.brush.title"
 msgstr "Brush"
 
-#: src/panels/chart/canvas-appearance.ts
-msgctxt "tooltip"
-msgid "留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
-msgstr "Empty is white. The separator lies between the main chart and sub-panes (indicators) and is not visible when the chart has no sub-pane"
-
-#: src/panels/chart/canvas-appearance.ts
-msgctxt "tooltip"
-msgid "留空是白色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
-msgstr "Empty is white. Whether the grid is horizontal and vertical, horizontal only or vertical only is chosen under Grid on the Style page; not visible when None is selected"
-
 #: src/panels/chart/shared.ts
 msgctxt "tooltip"
 msgid "留空用主题的买方 / 卖方色（订单流里的 Bid / Ask，不跟涨跌约定走）"
@@ -9097,6 +9087,16 @@ msgstr "Leave empty to use the theme buyer / seller color (Bid / Ask in order fl
 msgctxt "tooltip"
 msgid "留空用主题的正文色"
 msgstr "Leave empty to use the theme text color"
+
+#: src/panels/chart/canvas-appearance.ts
+msgctxt "tooltip"
+msgid "留空用主题的正文色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
+msgstr "Empty uses the theme's text color. The separator lies between the main chart and sub-panes (indicators) and is not visible when the chart has no sub-pane"
+
+#: src/panels/chart/canvas-appearance.ts
+msgctxt "tooltip"
+msgid "留空用主题的正文色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
+msgstr "Empty uses the theme's text color. Whether the grid is horizontal and vertical, horizontal only or vertical only is chosen under Grid on the Style page; not visible when None is selected"
 
 #: src/panels/chart/shared.ts
 msgctxt "tooltip"
