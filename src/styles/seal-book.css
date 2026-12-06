@@ -16,6 +16,13 @@
   flex-direction: column;
   min-height: 0;
 }
+/* 「正在载入」那一层（TableLoading 的 .k-loading-content）也要跟着高走，不然列表撑开整格、滚的是外面那层。 */
+.kc-an-slot:has(.kc-sb) .k-loading-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
 .kc-sb {
   display: flex;
   flex: 1;
