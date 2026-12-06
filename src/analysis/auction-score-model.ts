@@ -22,7 +22,6 @@ const BEIJING = 8 * 3_600_000
 export const beijingDay = (time: number): string => new Date(time + BEIJING).toISOString().slice(0, 10)
 
 export type AuctionView = 'tiers' | 'score'
-export const AUCTION_VIEWS: readonly AuctionView[] = ['tiers', 'score']
 
 /** 另存的规则：名字与规则。最多 SAVED_MAX 条（一格里列得下、选得过来；超出时最早的那条挤掉，界面写明）。 */
 export type AuctionSavedRule = { name: string; rules: unknown }
