@@ -43,7 +43,7 @@
 | Z15 | 综合看盘（模板） | 盘中一屏：全景、情绪、涨跌结构、题材与板块、梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动 | 有 | 已并入看板模板「盘前盘中盘后」的「盘中」页签（`cn-review`，原「综合看盘」`cn-live`）；首屏另见 Z24 | — | `src/analysis/board.ts` 注释（2026-11-12 读 84x.cn 看盘工作台三个模板） |
 | Z16 | 短线盯盘（模板） | 涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速 | 有 | 看板模板「短线盯盘」（`cn-short`，17 个工具） | — | 同上 |
 | Z17 | 题材异动（模板） | 题材梯队与资金承接：题材按涨停家数排，涨停一只一行带原因 | 有 | 看板模板「题材异动」（`cn-theme-moves`） | — | 同上 |
-| Z18 | 盘中实时看盘模板（白色主题） | 「综合看盘」换浅色 | 部分 | `board.ts` 注释写「没收：我们用主题切换」；设置 › 外观有主题切换，核对结果（2026-11-20 读代码，未在浏览器里切）：应用内置只有 Graphite 与 Console 两个深色主题，浅色只来自扩展包登记的配色（`PackPalette.mode: 'light'`，#2058）；看板样式读 token，但 `src/styles/board.css` 有 3 处写死的黑色阴影（`rgba(0,0,0,…)`）不随配色变，换浅色配色会偏重。缺口：没有内置浅色主题、这 3 处阴影 | [#2165] | `src/analysis/board.ts` 注释 |
+| Z18 | 盘中实时看盘模板（白色主题） | 「综合看盘」换浅色 | 有 | 不只这一份模板换浅色：设置 › 外观加了内置浅色主题 Paper（KatanaUI tokens 的纸面暖白，版式同 Graphite），整个工作台一起变浅；样式里写死的黑白颜色改读 token，图表的网格、十字线、坐标轴线与复盘日志的小图跟着主题重读，桌面壳标题栏跟着深浅走（#2734）。e2e `appearance-paper.spec.ts` 在「A 股复盘」看板上量正文字对比度 ≥ 4.5:1。缺口：浅底上涨跌绿、强调橙、买卖蓝橙的字对比度不到 4.5:1，列给 KatanaUI tokens 改 | [#2734] | `src/styles/appearance.ts`、`e2e/appearance-paper.spec.ts` |
 | Z19 | 盘中动态明细表 | 指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池 | 有 | 并入「盘前盘中盘后」的「盘中」页签（原 `cn-session` 不再单列）：指数在报头，涨停池与炸板池是涨停池的两个预选 | — | `src/analysis/board.ts`（页面「盘中动态明细表」） |
 | Z20 | 快速涨跌 | 四条时间流并排：涨速、跌速、大单异动、全部盘口异动 | 有 | 看板模板「快速涨跌」（`cn-fast`），工具「大单异动」「盘中异动」（22 类盘口异动，`cn.changes`，只有最近一个交易日）。真实数据源未验证（见文首） | — | `src/analysis/board.ts`（页面「快速涨幅」） |
 | Z21 | 大盘云图 | 行业板块按市值铺满一屏、按涨跌着色 | 有 | 看板模板「大盘云图」（`cn-market-map`），工具「行业云图」「概念云图」 | — | `src/analysis/board.ts`（页面「大盘云图」） |
@@ -151,3 +151,4 @@
 [#2147]: https://github.com/XartLab/KATANAview/issues/2147
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170
 [#2465]: https://github.com/XartLab/KATANAview/issues/2465
+[#2734]: https://github.com/XartLab/KATANAview/issues/2734
