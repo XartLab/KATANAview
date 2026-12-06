@@ -112,7 +112,7 @@ export function asOf(reports: readonly FinancialReport[], date: string | null): 
     )
       latest.set(key, report)
   }
-  return [...latest.values()].toSorted((a, b) =>
+  return [...latest.values()].sort((a, b) =>
     a.periodEnd === b.periodEnd ? a.symbol.localeCompare(b.symbol) : a.periodEnd < b.periodEnd ? 1 : -1,
   )
 }
