@@ -20,7 +20,7 @@ import { isTradingDay, localClock, previousTradingDay } from '@katanaview/market
 export const DISCLAIMER = 'AI 生成，仅供参考，不构成投资建议'
 export const FULL_TEXT_AT = '全文见 KATANAview'
 /** 通用 JSON 信封的版本：字段改了（删、改意思）才加一。 */
-export const ENVELOPE_VERSION = 1
+const ENVELOPE_VERSION = 1
 
 export const FEISHU_MAX_BYTES = 20_000
 export const DISCORD_MAX_CHARS = 2000
@@ -80,11 +80,11 @@ export function reportSources(markdown: string): { text: string; sources: Report
   return { text, sources }
 }
 
-export function reportTitle(message: ReportMessage): string {
+function reportTitle(message: ReportMessage): string {
   return `${message.test ? '【测试】' : ''}${message.taskName}｜A 股交易日 ${message.tradingDay}`
 }
 
-export function sourcesLine(sources: readonly ReportSource[]): string {
+function sourcesLine(sources: readonly ReportSource[]): string {
   if (sources.length === 0) return '来源：报告没有标出处'
   const names = sources.map((source) => (source.kind === 'dataset' ? source.id : source.title))
   const shown = names.slice(0, MAX_SOURCES_SHOWN).join('、')
@@ -92,7 +92,7 @@ export function sourcesLine(sources: readonly ReportSource[]): string {
 }
 
 /** 截断说明：写出原文多少字、这里给了多少，全文去哪看。 */
-export const truncationNote = (total: number, kept: number) =>
+const truncationNote = (total: number, kept: number) =>
   `……（正文共 ${total} 字，这里只放了前 ${kept} 字）${FULL_TEXT_AT}`
 
 /** 取前 n 个码元，不把一个代理对切成两半。 */
