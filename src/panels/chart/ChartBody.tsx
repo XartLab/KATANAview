@@ -136,6 +136,7 @@ import {
   type LegendValues,
 } from './LiveChart'
 import { compareViews, isCompare } from './compare'
+import { clearFocusedRange } from './focused-range'
 import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
 import {
@@ -1298,6 +1299,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         }
         // 再是「在图上看」聚焦的那一笔交易（矩形与盈亏标签条）
         if (clearFocusedTrip(instance.id)) return event.preventDefault()
+        // 再是 showRange 框出的一段（focused-range.ts）
+        if (clearFocusedRange(instance.id)) return event.preventDefault()
         if (armed) run(() => setArmed(null))
         return
       }
