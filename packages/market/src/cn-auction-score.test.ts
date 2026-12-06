@@ -61,19 +61,46 @@ describe('竞价评分（#2762 的口径）', () => {
     expect(result.flags).toEqual(wanted.flags)
   })
 
+  const byNote = (prefix: string) => vectors.score.find((item) => item.note.startsWith(prefix))!
+
   it('各项贡献的分加起来就是总分；缺的项写原因', () => {
-    const row = vectors.score[10].row as AuctionInput
+    const row = byNote('没有基准的老股').row as AuctionInput
     const result = scoreAuctionRow(row, undefined, DEFAULT_AUCTION_RULES, '2026-12-07')
     expect(result.parts.map((part) => part.missing)).toEqual([null, 'noBase', null, 'noBase'])
     const sum = result.parts.reduce((total, part) => total + (part.points ?? 0), 0)
     expect(Math.round(sum * 100) / 100).toBe(result.score)
     const short = scoreAuctionRow(
-      vectors.score[12].row as AuctionInput,
-      vectors.score[12].base as AuctionBase,
+      byNote('基准里五天凑不齐').row as AuctionInput,
+      byNote('基准里五天凑不齐').base as AuctionBase,
       DEFAULT_AUCTION_RULES,
       '2026-12-07',
     )
     expect(short.parts.map((part) => part.missing)).toEqual([null, 'shortHistory', null, null])
+  })
+
+  it('新股上市初期不设涨跌幅（Codex 审查 #2765）：简称带 N / C，或基准给的上市日在 5 个交易日内；高开项缺、不标竞价涨停', () => {
+    const row = (name: string): AuctionInput => ({
+      symbol: '301009.XSHE',
+      name,
+      price: 36,
+      changePercent: 0.2,
+      amount: 5e7,
+      lateAmount: 2e7,
+    })
+    const base = (listedOn: string | null): AuctionBase => ({ prevClose: 30, avgAmount5: 2e8, prevStreak: 0, listedOn })
+    for (const [name, listedOn] of [
+      ['N新股', null],
+      ['C次新', null],
+      ['次新三日', '2026-12-03'],
+    ] as const) {
+      const result = scoreAuctionRow(row(name), base(listedOn), DEFAULT_AUCTION_RULES, '2026-12-07')
+      expect(result.limitPercent, name).toBeNull()
+      expect(result.limitUp, name).toBe(false)
+      expect(result.parts[0].missing, name).toBe('noLimit')
+    }
+    // 上市满 5 个交易日、简称已去掉前缀：20%，涨 20% 是涨停；拉丁字母开头的简称（CN 开头）不当成新股前缀。
+    expect(scoreAuctionRow(row('次新七日'), base('2026-11-27'), DEFAULT_AUCTION_RULES, '2026-12-07').limitUp).toBe(true)
+    expect(scoreAuctionRow(row('CNC股份'), base(null), DEFAULT_AUCTION_RULES, '2026-12-07').limitPercent).toBe(0.2)
   })
 
   it('没有竞价成交的放进 idle，不悄悄丢；其余按分从高到低', () => {
@@ -137,7 +164,13 @@ describe('竞价基准', () => {
 
   it('五天都有成交额才有日均；前收盘与昨日成交额取最后一天', () => {
     const days = [day(9, 1e8), day(9.5, 2e8), day(9.8, 3e8), day(10, 4e8), day(10.2, 5e8)]
-    expect(auctionBaseOf(days, 2)).toEqual({ prevClose: 10.2, prevAmount: 5e8, avgAmount5: 3e8, prevStreak: 2 })
+    expect(auctionBaseOf(days, 2)).toEqual({
+      prevClose: 10.2,
+      prevAmount: 5e8,
+      avgAmount5: 3e8,
+      prevStreak: 2,
+      listedOn: null,
+    })
     expect(
       auctionBaseOf(
         [day(1, 1e8), ...days.slice(1)].map((item, i) => (i === 2 ? day(9.8, null) : item)),
@@ -150,6 +183,7 @@ describe('竞价基准', () => {
       prevAmount: null,
       avgAmount5: null,
       prevStreak: null,
+      listedOn: null,
     })
   })
 })

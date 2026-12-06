@@ -184,6 +184,8 @@ export type AuctionBase = {
   prevAmount?: number | null
   avgAmount5: number | null
   prevStreak: number | null
+  /** 上市日（存档里第一次有行情的交易日）；存档开头之前就在的老股是 null。规则表按它判新股上市初期不设涨跌幅。 */
+  listedOn?: string | null
 }
 
 /** 一项缺数的原因。 */
@@ -245,7 +247,18 @@ const round2 = (value: number) => Math.round(value * 100) / 100
 export const auctionTime = (date: string): number => Date.parse(`${date}T01:25:00Z`)
 
 /** 由品种编号（600519.XSHG）、简称与板块搭一个规则表要的品种；认不出交易所是 null。 */
-function instrumentOf(symbol: string, name: string, board: string | null | undefined): Instrument | null {
+/**
+ * 简称带新股前缀：上市首日 N、注册制下上市后第 2 至第 5 个交易日 C（沪深交易所的新股简称规则，条号待核对）。这几天不设涨跌幅（rules-cn.ts 的
+ * noLimitListingDays），简称是当天行情里交易所给的，比存档推的上市日更直接，所以两样都认。后面要跟着汉字，免得把拉丁字母开头的简称认错。
+ */
+const NEW_LISTING = /^[NC]\p{Script=Han}/u
+
+function instrumentOf(
+  symbol: string,
+  name: string,
+  board: string | null | undefined,
+  listedOn: string | null | undefined,
+): Instrument | null {
   const [code, venue] = symbol.split('.')
   if (!code || (venue !== 'XSHG' && venue !== 'XSHE' && venue !== 'BJSE')) return null
   const known = board === 'main' || board === 'chinext' || board === 'star' || board === 'bse' ? board : null
@@ -266,6 +279,8 @@ function instrumentOf(symbol: string, name: string, board: string | null | undef
     kind: 'stock',
     ...(resolved ? { board: resolved } : {}),
     ...(flags.length > 0 ? { flags } : {}),
+    ...(listedOn ? { listedOn } : {}),
+    ...(NEW_LISTING.test(name.trim()) ? { rules: { priceLimitPercent: null } } : {}),
   }
 }
 
@@ -373,7 +388,7 @@ export function scoreAuctionRow(
   date: string,
 ): AuctionScored {
   const name = row.name ?? row.symbol
-  const instrument = instrumentOf(row.symbol, name, row.board)
+  const instrument = instrumentOf(row.symbol, name, row.board, base?.listedOn)
   const percent = instrument ? (rulesFor(instrument, auctionTime(date))?.priceLimitPercent ?? null) : null
   const limitPercent = percent === null ? null : percent / 100
   const raw = rawParts(row, base, limitPercent, rules)
@@ -442,11 +457,13 @@ export function scoreAuction(
 /**
  * 竞价基准（cn.auctionBase 的一行）：days 是 D−5…D−1 从早到晚的收盘与成交额（没数写 null），streak 是 D−1 收盘时的连续涨停数
  * （调用方按规则表的涨停价判，判不了是 null）。五天都有成交额才有日均（新股、停过牌、存档缺日是 null）；D−1 没数则前收盘与昨日成交额是 null。
+ * listedOn 是上市日（存档开头之后才出现的票，取第一天有行情的交易日；老股是 null），评分按它判新股上市初期不设涨跌幅。
  */
 export function auctionBaseOf(
   days: readonly { close: number | null; amount: number | null }[],
   streak: number | null,
-): AuctionBase & { prevAmount: number | null } {
+  listedOn: string | null = null,
+): AuctionBase & { prevAmount: number | null; listedOn: string | null } {
   const last = days.at(-1)
   const amounts = days.slice(-AUCTION_BASE_DAYS).map((day) => day.amount)
   const full = amounts.length === AUCTION_BASE_DAYS && amounts.every((value) => finite(value) && value > 0)
@@ -455,6 +472,7 @@ export function auctionBaseOf(
     prevAmount: last && finite(last.amount) && last.amount > 0 ? last.amount : null,
     avgAmount5: full ? (amounts as number[]).reduce((sum, value) => sum + value, 0) / AUCTION_BASE_DAYS : null,
     prevStreak: streak,
+    listedOn,
   }
 }
 

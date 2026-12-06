@@ -66,9 +66,25 @@ DEFAULT_RULES = {
 FACTORS = ["gap", "ratio", "late", "relay"]
 
 
-def limit_percent(symbol, name, date):
-    """只写金样例用到的档位。返回百分数。"""
+def trading_days(start, end):
+    """start 到 end（都含）的周一至周五天数；金样例用到的日子不碰节假日。"""
+    from datetime import date as day, timedelta
+    a, b = day.fromisoformat(start), day.fromisoformat(end)
+    count = 0
+    while a <= b:
+        if a.weekday() < 5:
+            count += 1
+        a += timedelta(days=1)
+    return count
+
+
+def limit_percent(symbol, name, date, listed_on=None):
+    """只写金样例用到的档位。返回百分数；不设涨跌幅是 None：简称带新股前缀（N、C 后跟汉字），或上市日起不超过 5 个交易日（北交所 1 个）。"""
     code, venue = symbol.split(".")
+    if len(name) > 1 and name[0] in "NC" and "\u4e00" <= name[1] <= "\u9fff":
+        return None
+    if listed_on and trading_days(listed_on, date) <= (1 if venue == "BJSE" else 5):
+        return None
     st = name.upper().startswith("ST") or name.upper().startswith("*ST")
     if venue == "BJSE":
         return 30
@@ -112,11 +128,11 @@ def holds(rule, row):
 
 def score_row(row, base, rules, date):
     name = row.get("name") or row["symbol"]
-    percent = limit_percent(row["symbol"], name, date)
-    limit = percent / 100
+    percent = limit_percent(row["symbol"], name, date, base.get("listedOn") if base else None)
+    limit = None if percent is None else percent / 100
     change = row.get("changePercent")
     amount = row["amount"]
-    gap_rel = None if change is None else change / limit
+    gap_rel = None if change is None or limit is None else change / limit
     avg = base.get("avgAmount5") if base else None
     avg = avg if (avg is not None and avg > 0) else None
     ratio = None if avg is None else (amount * DAY_MINUTES) / avg
@@ -152,7 +168,7 @@ def score_row(row, base, rules, date):
     prev = base.get("prevClose") if base else None
     if prev is None or prev <= 0:
         prev = round(row["price"] / (1 + change) * 100) / 100 if change is not None else None
-    limit_up = prev is not None and row["price"] >= limit_up_price(prev, percent) - 0.005
+    limit_up = percent is not None and prev is not None and row["price"] >= limit_up_price(prev, percent) - 0.005
     ctx = {
         "changePercent": change,
         "gapRel": gap_rel,
@@ -213,10 +229,19 @@ SCORE_CASES = [
     ("额比低于 1：额比项记 0",
      "2026-12-07", {"symbol": "600008.XSHG", "name": "缩量", "price": 10.1, "changePercent": 0.01, "amount": 5.0e5, "lateAmount": 1.0e5},
      base(10.0, 2.4e8, 0), None),
-    ("新股没有基准：额比与接力缺，按在的两项归一，覆盖恰好 0.5 仍分档",
+    ("上市首日（简称带 N）：不设涨跌幅，高开项缺、不标竞价涨停；没有基准，只剩抢筹一项，数据不足",
      "2026-12-07", {"symbol": "301009.XSHE", "name": "N新股", "price": 30.0, "changePercent": 0.2, "amount": 8.0e7, "lateAmount": 4.0e7},
      None, None),
-    ("新股没有基准、也没有 09:20 快照：覆盖 0.25，数据不足",
+    ("没有基准的老股：额比与接力缺，按在的两项归一，覆盖恰好 0.5 仍分档",
+     "2026-12-07", {"symbol": "300019.XSHE", "name": "老股无基准", "price": 24.0, "changePercent": 0.2, "amount": 8.0e7, "lateAmount": 4.0e7},
+     None, None),
+    ("基准给了上市日、上市第 3 个交易日（简称没前缀）：不设涨跌幅",
+     "2026-12-07", {"symbol": "301021.XSHE", "name": "次新三日", "price": 36.0, "changePercent": 0.2, "amount": 5.0e7, "lateAmount": 2.0e7},
+     {"prevClose": 30.0, "avgAmount5": None, "prevStreak": 0, "listedOn": "2026-12-03"}, None),
+    ("上市第 7 个交易日：恢复 20%，涨 20% 是涨停",
+     "2026-12-07", {"symbol": "301022.XSHE", "name": "次新七日", "price": 36.0, "changePercent": 0.2, "amount": 5.0e7, "lateAmount": 2.0e7},
+     {"prevClose": 30.0, "avgAmount5": 2.0e8, "prevStreak": 0, "listedOn": "2026-11-27"}, None),
+    ("上市第 2–5 日（简称带 C）、没有基准、也没有 09:20 快照：不设涨跌幅，一项都没有数，没有分",
      "2026-12-07", {"symbol": "301010.XSHE", "name": "C次新", "price": 30.0, "changePercent": 0.03, "amount": 8.0e6, "lateAmount": None},
      None, None),
     ("基准里五天凑不齐（停过牌）：额比缺，接力在",

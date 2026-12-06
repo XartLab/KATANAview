@@ -26,6 +26,8 @@ function files(skip: Record<string, string[]> = {}): DayFile[] {
     rows: [
       row('600001.XSHG', 10 + at, (at + 1) * 1e8),
       ...(skip['600002.XSHG']?.includes(date) ? [] : [row('600002.XSHG', 20, 2e8)]),
+      // 存档开头之后才有行情的新股：上市日取第一天有行情的交易日。
+      ...(at >= 3 ? [row('600003.XSHG', 30, 4e8)] : []),
     ],
   }))
 }
@@ -41,8 +43,33 @@ describe('竞价基准 cn.auctionBase', () => {
     expect(table.dataset).toBe(CN_AUCTION_BASE.id)
     expect(table.asOf).toBe(Date.parse('2026-09-29T15:00:00+08:00'))
     expect(table.rows).toEqual([
-      { symbol: '600001.XSHG', name: '600001.XSHG', prevClose: 14, prevAmount: 5e8, avgAmount5: 3e8, prevStreak: 2 },
-      { symbol: '600002.XSHG', name: '600002.XSHG', prevClose: 20, prevAmount: 2e8, avgAmount5: null, prevStreak: 0 },
+      {
+        symbol: '600001.XSHG',
+        name: '600001.XSHG',
+        prevClose: 14,
+        prevAmount: 5e8,
+        avgAmount5: 3e8,
+        prevStreak: 2,
+        listedOn: null,
+      },
+      {
+        symbol: '600002.XSHG',
+        name: '600002.XSHG',
+        prevClose: 20,
+        prevAmount: 2e8,
+        avgAmount5: null,
+        prevStreak: 0,
+        listedOn: null,
+      },
+      {
+        symbol: '600003.XSHG',
+        name: '600003.XSHG',
+        prevClose: 30,
+        prevAmount: 4e8,
+        avgAmount5: null,
+        prevStreak: 0,
+        listedOn: '2026-09-28',
+      },
     ])
   })
 

@@ -45,6 +45,7 @@ export function auctionBaseTable(
       'source_unsupported',
       `${prev} 没有全市场日线存档，算不了 ${date} 的竞价基准（只存最近 260 个交易日，没存到的日子补不回来）`,
     )
+  const firstStored = matrix.stored.indexOf(true)
   const rows = matrix.series.map((series, at): DatasetRow => {
     const days = []
     for (let day = Math.max(0, end - AUCTION_BASE_DAYS + 1); day <= end; day++)
@@ -55,7 +56,10 @@ export function auctionBaseTable(
       streak = 0
       for (let day = end; day >= 0 && row[day] === STATE.up; day--) streak++
     }
-    return { symbol: series.ref, name: series.name, ...auctionBaseOf(days, streak) }
+    // 存档开头之后才有行情的票是新上市的：第一天有收盘的交易日当上市日（同 day-bars-calc.ts limitStates 的判法）。
+    const first = series.close.findIndex((value) => Number.isFinite(value) && value > 0)
+    const listedOn = first > firstStored && first <= end ? matrix.calendar[first] : null
+    return { symbol: series.ref, name: series.name, ...auctionBaseOf(days, streak, listedOn) }
   })
   return {
     dataset: CN_AUCTION_BASE.id,

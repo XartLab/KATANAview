@@ -16,7 +16,7 @@ const field = (
 
 /**
  * 一只票一行：prevClose D−1 收盘；prevAmount D−1 成交额；avgAmount5 D−5…D−1 的日均成交额（五天都有数才算，缺一天是 null：
- * 新股、停过牌、存档缺日）；prevStreak D−1 收盘时的连续涨停数（0 是没涨停，判不了是 null）。D−1 没有存档时整张表回原因。
+ * 新股、停过牌、存档缺日）；prevStreak D−1 收盘时的连续涨停数（0 是没涨停，判不了是 null）；listedOn 上市日（见字段说明）。D−1 没有存档时整张表回原因。
  */
 export const CN_AUCTION_BASE: DatasetDefinition<typeof cnTradeDateParams> = {
   id: 'cn.auctionBase',
@@ -30,5 +30,7 @@ export const CN_AUCTION_BASE: DatasetDefinition<typeof cnTradeDateParams> = {
     field('prevAmount', 'Previous turnover', 'number', 'value', 'CNY'),
     field('avgAmount5', '5-day average turnover', 'number', 'value', 'CNY'),
     field('prevStreak', 'Previous consecutive limit-ups', 'number', 'value'),
+    /** 上市日 YYYY-MM-DD：存档开头之后才出现的票取第一天有行情的交易日（新股上市初期不设涨跌幅要用）；老股是 null。 */
+    field('listedOn', 'Listing date', 'text', 'category'),
   ],
 }

@@ -547,7 +547,7 @@
       }
     },
     {
-      "note": "新股没有基准：额比与接力缺，按在的两项归一，覆盖恰好 0.5 仍分档",
+      "note": "上市首日（简称带 N）：不设涨跌幅，高开项缺、不标竞价涨停；没有基准，只剩抢筹一项，数据不足",
       "date": "2026-12-07",
       "row": {
         "symbol": "301009.XSHE",
@@ -561,6 +561,42 @@
       "rules": null,
       "expect": {
         "symbol": "301009.XSHE",
+        "limitPercent": null,
+        "gapRel": null,
+        "amountRatio": null,
+        "lateShare": 0.5,
+        "prevStreak": null,
+        "norms": {
+          "gap": null,
+          "ratio": null,
+          "late": 0.5,
+          "relay": null
+        },
+        "score": 50.0,
+        "coverage": 0.25,
+        "tier": "thin",
+        "limitUp": false,
+        "flags": {
+          "chase": true,
+          "surge": false
+        }
+      }
+    },
+    {
+      "note": "没有基准的老股：额比与接力缺，按在的两项归一，覆盖恰好 0.5 仍分档",
+      "date": "2026-12-07",
+      "row": {
+        "symbol": "300019.XSHE",
+        "name": "老股无基准",
+        "price": 24.0,
+        "changePercent": 0.2,
+        "amount": 80000000.0,
+        "lateAmount": 40000000.0
+      },
+      "base": null,
+      "rules": null,
+      "expect": {
+        "symbol": "300019.XSHE",
         "limitPercent": 0.2,
         "gapRel": 1.0,
         "amountRatio": null,
@@ -583,7 +619,89 @@
       }
     },
     {
-      "note": "新股没有基准、也没有 09:20 快照：覆盖 0.25，数据不足",
+      "note": "基准给了上市日、上市第 3 个交易日（简称没前缀）：不设涨跌幅",
+      "date": "2026-12-07",
+      "row": {
+        "symbol": "301021.XSHE",
+        "name": "次新三日",
+        "price": 36.0,
+        "changePercent": 0.2,
+        "amount": 50000000.0,
+        "lateAmount": 20000000.0
+      },
+      "base": {
+        "prevClose": 30.0,
+        "avgAmount5": null,
+        "prevStreak": 0,
+        "listedOn": "2026-12-03"
+      },
+      "rules": null,
+      "expect": {
+        "symbol": "301021.XSHE",
+        "limitPercent": null,
+        "gapRel": null,
+        "amountRatio": null,
+        "lateShare": 0.4,
+        "prevStreak": 0,
+        "norms": {
+          "gap": null,
+          "ratio": null,
+          "late": 0.4,
+          "relay": 0.0
+        },
+        "score": 20.0,
+        "coverage": 0.5,
+        "tier": "weak",
+        "limitUp": false,
+        "flags": {
+          "chase": true,
+          "surge": false
+        }
+      }
+    },
+    {
+      "note": "上市第 7 个交易日：恢复 20%，涨 20% 是涨停",
+      "date": "2026-12-07",
+      "row": {
+        "symbol": "301022.XSHE",
+        "name": "次新七日",
+        "price": 36.0,
+        "changePercent": 0.2,
+        "amount": 50000000.0,
+        "lateAmount": 20000000.0
+      },
+      "base": {
+        "prevClose": 30.0,
+        "avgAmount5": 200000000.0,
+        "prevStreak": 0,
+        "listedOn": "2026-11-27"
+      },
+      "rules": null,
+      "expect": {
+        "symbol": "301022.XSHE",
+        "limitPercent": 0.2,
+        "gapRel": 1.0,
+        "amountRatio": 60.0,
+        "lateShare": 0.4,
+        "prevStreak": 0,
+        "norms": {
+          "gap": 1,
+          "ratio": 1,
+          "late": 0.4,
+          "relay": 0.0
+        },
+        "score": 60.0,
+        "coverage": 1.0,
+        "tier": "firm",
+        "limitUp": true,
+        "flags": {
+          "chase": true,
+          "surge": true
+        }
+      }
+    },
+    {
+      "note": "上市第 2–5 日（简称带 C）、没有基准、也没有 09:20 快照：不设涨跌幅，一项都没有数，没有分",
       "date": "2026-12-07",
       "row": {
         "symbol": "301010.XSHE",
@@ -597,19 +715,19 @@
       "rules": null,
       "expect": {
         "symbol": "301010.XSHE",
-        "limitPercent": 0.2,
-        "gapRel": 0.15,
+        "limitPercent": null,
+        "gapRel": null,
         "amountRatio": null,
         "lateShare": null,
         "prevStreak": null,
         "norms": {
-          "gap": 0.3,
+          "gap": null,
           "ratio": null,
           "late": null,
           "relay": null
         },
-        "score": 30.0,
-        "coverage": 0.25,
+        "score": null,
+        "coverage": 0.0,
         "tier": "thin",
         "limitUp": false,
         "flags": {
