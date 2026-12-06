@@ -165,6 +165,16 @@ msgstr "没在涨停或跌停价上"
 msgid "没有涨停原因"
 msgstr "没有涨停原因"
 
+#. placeholder {0}: known.spec.name
+#. placeholder {1}: known.source
+#: src/panels/symbol-details/use-financials.ts
+msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+msgstr "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+
+#: src/panels/symbol-details/use-financials.ts
+msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
+msgstr "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "流通市值"
 msgstr "流通市值"
@@ -204,10 +214,6 @@ msgstr "绩效"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
 msgstr "财务"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
-msgstr "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
