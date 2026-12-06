@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { AnalysisDefinition } from './definition'
+import { REMINDER_TYPES } from './reminder-model'
 
 // A 股盘前与场外的内置工具（#2166，跟踪票 #2164）：隔夜外盘、全球指数、期货涨幅、期指持仓、公告与增减持、集合竞价。
 // 数来自本机服务的标准数据集（市场包 wire/cn/premarket.ts），连上「A 股公开数据」或任何提供同名数据集的源就能用。
@@ -205,96 +206,74 @@ export const cnFuturesOI = (): AnalysisDefinition => {
 }
 
 /** 公告与增减持：最近一次收盘以来（或联动组选的那天）披露的公告，新的在上面；下拉选全部或增减持。 */
-export const cnAnnouncements = (): AnalysisDefinition => ({
-  title: t`公告与增减持`,
-  dataModel: { params: { kind: 'all' } },
-  components: [
-    { id: 'root', component: 'Column', children: ['kind', 'table', 'note'] },
-    {
-      id: 'kind',
-      component: 'Select',
-      label: t`范围`,
-      value: { '@path': '/params/kind' },
-      options: [
-        { value: 'all', label: t`全部公告` },
-        { value: 'holdings', label: t`增减持` },
-      ],
-    },
-    {
-      id: 'table',
-      component: 'Table',
-      rows: query('cn.announcements', { ...DATE, kind: { '@path': '/params/kind' } }),
-      link: 'symbol',
-      limit: ROWS.announcements,
-      empty: t`这段时间没有公告`,
-      columns: [
-        { key: 'time', label: t`时间`, format: 'datetime' },
-        { key: 'name', label: t`公司`, format: 'text' },
-        { key: 'title', label: t`公告`, format: 'text' },
-      ],
-    },
-    note(
-      'note',
-      t`没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。「全部公告」只取最新的 90 条；「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。`,
-    ),
-  ],
-})
+export const cnAnnouncements = (): AnalysisDefinition => {
+  const rows = query('cn.announcements', { ...DATE, kind: { '@path': '/params/kind' } })
+  return {
+    title: t`公告与增减持`,
+    dataModel: { params: { kind: 'all' } },
+    components: [
+      { id: 'root', component: 'Column', children: ['kind', 'count', 'table', 'note'] },
+      {
+        id: 'kind',
+        component: 'Select',
+        label: t`范围`,
+        value: { '@path': '/params/kind' },
+        options: [
+          { value: 'all', label: t`全部公告` },
+          { value: 'holdings', label: t`增减持` },
+        ],
+      },
+      // 表只列最新的 90 条：总条数写在上面，多出来的不悄悄少（#2745）。
+      {
+        id: 'count',
+        component: 'Readout',
+        label: t`公告条数`,
+        value: field(transform(rows, [{ aggregate: [{ op: 'count', as: 'n' }] }]), 'n'),
+        format: 'number',
+        digits: 0,
+      },
+      {
+        id: 'table',
+        component: 'Table',
+        rows,
+        link: 'symbol',
+        limit: ROWS.announcements,
+        empty: t`这段时间没有公告`,
+        columns: [
+          { key: 'time', label: t`时间`, format: 'datetime' },
+          { key: 'name', label: t`公司`, format: 'text' },
+          { key: 'title', label: t`公告`, format: 'text' },
+        ],
+      },
+      note(
+        'note',
+        t`没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。按页翻到这一段的开头为止（最多 3000 条），表里列最新的 90 条，上面是总条数；要按类别看、搜索，用「今日重要提醒」。「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。`,
+      ),
+    ],
+  }
+}
 
 /**
- * 「今日重要提醒」的四类，按标题关键字归（#2474）：cn.announcements 的 category 是巨潮的类别码原文（如 01010503||010112），
- * 分不出监管、停牌、复牌，所以看标题。关键字是按巨潮公告标题的常见写法定的，没有逐条核对（待核对）；
- * 一条只归一类，按这里的次序取第一个对上的：「异常波动暨停牌」归监管，「停牌进展暨复牌」归复牌。归不进任何一类的公告不进这个工具。
- * 停牌另有一份排除词：标题写「不停牌」「无需停牌」「不申请停牌」的说的是没有停牌，不归进停牌（也不归别的类，除非对上别的关键字）。
- */
-/* oxlint-disable katana-i18n/no-cjk-literal -- 关键字是拿来对公告标题（上游数据）的，不是界面文案 */
-const REMINDER_KINDS = [
-  { id: 'regulatory', words: ['异常波动', '问询函', '关注函', '监管'] },
-  { id: 'resume', words: ['复牌'] },
-  { id: 'suspend', words: ['停牌'], not: ['不停牌', '无需停牌', '不申请停牌'] },
-  { id: 'holdings', words: ['增持', '减持'] },
-] as const
-/* oxlint-enable katana-i18n/no-cjk-literal */
-
-const has = (word: string) => `indexof(datum.t, ${JSON.stringify(word)}) >= 0`
-/**
- * 归类的三步（给 transform）：标题取成 t（空的当空串）→ 每个带排除词的类先算一列「说的是没有」→ 按 REMINDER_KINDS 的次序取第一个对上的类，
- * 都对不上是 null。拆成几步是因为一条表达式最长 500 个字符（definition.ts 的 MAX_EXPRESSION_CHARS）。
- */
-export const reminderKindSteps = () => [
-  { calculate: "datum.title || ''", as: 't' },
-  ...REMINDER_KINDS.flatMap((kind) =>
-    'not' in kind ? [{ calculate: kind.not.map(has).join(' || '), as: `${kind.id}Denied` }] : [],
-  ),
-  {
-    calculate: `${REMINDER_KINDS.map((kind) => {
-      const hit = `(${kind.words.map(has).join(' || ')})`
-      return `${hit}${'not' in kind ? ` && !datum.${kind.id}Denied` : ''} ? '${kind.id}' : `
-    }).join('')}null`,
-    as: 'kind',
-  },
-]
-
-/**
- * 今日重要提醒：公告里的监管 / 异常波动、停牌、复牌、增减持（功能参照复盘吧「今日重要提醒」，2026-11-30 读，页面当时是空的、只读到结构）。
- * 药丸是多选（不选是全部），值放在 /params 下（决策记录 0039：点一行换了联动品种、面板重建时选中的还在）；
- * 三个读数与表是同一份「按药丸筛过的行」，药丸上的条数是不筛的各类条数。
+ * 今日重要提醒：公告里的严重异常波动、异常波动、监管、停牌、复牌、增减持（#2474 起，#2745 补齐；功能参照复盘吧首页「今日重要提醒」，
+ * 对齐表 Z98 记的口径：类别计数与分组、时间正序倒序、缓存读取时间、没查完时「尚不能确认范围内是否有当日事项」）。
+ * 类别是本机服务按标题归的（cn.announcements 的 type，归法与关键字出处在市场包 cn-announcements.ts），这里只筛掉 other。
+ * 药丸是多选（不选是全部），值放在 /params 下（决策记录 0039：点一行换了联动品种、面板重建时选中的还在），搜索词、次序、分组也在 /params；
+ * 三个读数是「按药丸筛过的行」，药丸上的条数是不筛的各类条数；搜索只筛下面的表（件里写「搜到 N 条」）。
  */
 export const cnReminders = (): AnalysisDefinition => {
-  const classified = transform(query('cn.announcements', { ...DATE, kind: 'all' }), [
-    ...reminderKindSteps(),
-    { filter: 'datum.kind !== null' },
-  ])
-  const picked = transform(classified, [{ filter: 'length(kinds) === 0 || indexof(kinds, datum.kind) >= 0' }], {
+  const rows = query('cn.announcements', { ...DATE, kind: 'all' })
+  const classified = transform(rows, [{ filter: "datum.type !== 'other'" }])
+  const picked = transform(classified, [{ filter: 'length(kinds) === 0 || indexof(kinds, datum.type) >= 0' }], {
     kinds: { '@path': '/params/kinds' },
   })
   const total = (op: 'count' | 'distinct', column?: string) =>
     field(transform(picked, [{ aggregate: [{ op, ...(column ? { field: column } : {}), as: 'n' }] }]), 'n')
-  const ids = REMINDER_KINDS.map(({ id }) => id)
+  const ids = REMINDER_TYPES
   return {
     title: t`今日重要提醒`,
-    dataModel: { params: { kinds: [] } },
+    dataModel: { params: { kinds: [], q: '', order: 'desc', grouped: false } },
     components: [
-      { id: 'root', component: 'Column', children: ['stats', 'kinds', 'table', 'note'] },
+      { id: 'root', component: 'Column', children: ['stats', 'kinds', 'list', 'note'] },
       { id: 'stats', component: 'Row', children: ['count', 'categories', 'symbols'] },
       {
         id: 'count',
@@ -309,7 +288,7 @@ export const cnReminders = (): AnalysisDefinition => {
         id: 'categories',
         component: 'Readout',
         label: t`涉及类别`,
-        value: total('distinct', 'kind'),
+        value: total('distinct', 'type'),
         format: 'number',
         digits: 0,
       },
@@ -328,45 +307,22 @@ export const cnReminders = (): AnalysisDefinition => {
         value: { '@path': '/params/kinds' },
         multiple: true,
         counts: transform(classified, [
-          ...ids.map((id) => ({ calculate: `datum.kind === '${id}' ? 1 : 0`, as: id })),
+          ...ids.map((id) => ({ calculate: `datum.type === '${id}' ? 1 : 0`, as: id })),
           { aggregate: ids.map((id) => ({ op: 'sum', field: id, as: id })) },
         ]),
         options: [
-          { value: 'regulatory', label: t`监管 / 异常波动` },
+          { value: 'severeAbnormal', label: t`严重异常波动` },
+          { value: 'abnormal', label: t`异常波动` },
+          { value: 'regulatory', label: t`监管` },
           { value: 'suspend', label: t`停牌` },
           { value: 'resume', label: t`复牌` },
           { value: 'holdings', label: t`增减持` },
         ],
       },
-      {
-        id: 'table',
-        component: 'Table',
-        rows: picked,
-        link: 'symbol',
-        sortBy: 'time',
-        descending: true,
-        limit: ROWS.announcements,
-        empty: t`这段时间没有重要提醒`,
-        columns: [
-          { key: 'time', label: t`时间`, format: 'datetime' },
-          { key: 'name', label: t`公司`, format: 'text' },
-          {
-            key: 'kind',
-            label: t`类别`,
-            format: 'text',
-            map: {
-              regulatory: t`监管 / 异常波动`,
-              suspend: t`停牌`,
-              resume: t`复牌`,
-              holdings: t`增减持`,
-            },
-          },
-          { key: 'title', label: t`公告`, format: 'text' },
-        ],
-      },
+      { id: 'list', component: 'ReminderList', rows, params: { '@path': '/params' }, link: 'symbol' },
       note(
         'note',
-        t`只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。`,
+        t`类别按公告标题归：严重异常波动、异常波动（同交易所的偏离值口径：3 日累计触发的是异常波动，10 日、30 日的是严重异常波动）、监管（问询函、关注函、监管函、警示函、监管措施、立案、行政处罚、公开谴责、风险警示、终止上市；再融资的审核问询函与「最近五年……监管措施」不算）、停牌、复牌、增减持，一条只归一类，其余公告在「公告与增减持」里；不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的。读取时刻是本机服务最近一次翻页的时刻，不是公告的发布时刻；没翻完时写查到哪一刻为止。数据来自巨潮资讯的公开网页接口。`,
       ),
     ],
   }

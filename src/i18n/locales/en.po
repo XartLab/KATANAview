@@ -116,6 +116,10 @@ msgstr "(none)"
 msgid "（源文里没有这条）"
 msgstr "(not in the source catalog)"
 
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "（缓存读取时间，不是公告发布时间）"
+msgstr " (when the cache was read, not when the announcements were published)"
+
 #. placeholder {0}: text ?? ''
 #: src/connections/alice-sim.ts
 msgid "（自己写的）{0}"
@@ -2892,7 +2896,7 @@ msgstr "KATANA built-in tool · top 50 losers across the market (after the tick-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-reminders.reference"
-msgstr "KATANA built-in analysis tool · exchange-notice, trading-halt, resumption and shareholder-trade announcements, filtered and counted by type (function modeled on Fupanba Today's Key Alerts; sorted by announcement title; data from CNINFO)"
+msgstr "KATANA built-in analysis tool · severe unusual moves, unusual moves, regulatory notices, trading halts, resumptions and shareholder trades from announcements, filtered and counted by type, grouped and searchable, with the read time and whether the check is complete (function modeled on Fupanba Today's Key Alerts; sorted by announcement title; data from CNINFO)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4403,6 +4407,11 @@ msgstr "Total turnover"
 msgid "两市累计成交额：今天对昨天"
 msgstr "Cumulative turnover of both markets: today vs yesterday"
 
+#: src/analysis/premarket-tools.ts
+#: src/analysis/reminder-catalog.tsx
+msgid "严重异常波动"
+msgstr "Severe unusual move"
+
 #: src/analysis/history-tools.ts
 msgid "个股"
 msgstr ""
@@ -5298,6 +5307,7 @@ msgid "停止重放"
 msgstr "Stop replay"
 
 #: src/analysis/premarket-tools.ts
+#: src/analysis/reminder-catalog.tsx
 msgid "停牌"
 msgstr "Trading halt"
 
@@ -5547,10 +5557,12 @@ msgstr "None connected"
 msgid "全部清除"
 msgstr "Clear all"
 
+#: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "公司"
 msgstr "Company"
 
+#: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/analysis/premarket-tools.ts
 msgid "公告"
@@ -5565,6 +5577,10 @@ msgstr "Announcements and shareholding changes"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-announcements.title"
 msgstr "Announcements and holdings changes"
+
+#: src/analysis/premarket-tools.ts
+msgid "公告条数"
+msgstr "Announcements"
 
 #: src/analysis/ashare-tools.ts
 msgid "公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选并计数；点一行联动"
@@ -6927,6 +6943,10 @@ msgstr ""
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
 
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "另有 {hidden} 条没列出；搜索或选类别缩小范围"
+msgstr "{hidden} more not listed; search or pick a type to narrow it down"
+
 #: src/analysis/ashare-tools.ts
 msgid "只"
 msgstr "stocks"
@@ -6935,10 +6955,6 @@ msgstr "stocks"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.entriesStopped"
 msgstr "entries stopped"
-
-#: src/analysis/premarket-tools.ts
-msgid "只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。"
-msgstr "Only announcements whose title mentions an unusual price move, an inquiry letter, an attention letter, regulatory action, a trading halt, a resumption, or a shareholder increase or reduction are listed, each under one type; the rest are in Announcements and shareholding changes. The types come from common wording in titles, not from the upstream classification, so some will be missed or misfiled. With no trading day chosen, it covers announcements since the last close (15:00), picking from the latest 90 only. Data comes from the public CNINFO web interface."
 
 #: src/analysis/ashare-tools.ts
 msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -7804,6 +7820,7 @@ msgid "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它
 msgstr ""
 
 #: src/analysis/katana-catalog.tsx
+#: src/analysis/reminder-catalog.tsx
 msgid "在联动组里换到 {value}"
 msgstr "Switch linked group to {value}"
 
@@ -7899,6 +7916,7 @@ msgid "增减"
 msgstr "Change"
 
 #: src/analysis/premarket-tools.ts
+#: src/analysis/reminder-catalog.tsx
 msgid "增减持"
 msgstr "Holdings changes"
 
@@ -7985,6 +8003,7 @@ msgid "market.adjust.factorsFailed"
 msgstr "Failed to fetch adjustment factors: {reason}"
 
 #: src/analysis/premarket-tools.ts
+#: src/analysis/reminder-catalog.tsx
 msgid "复牌"
 msgstr "Resumption"
 
@@ -9503,6 +9522,11 @@ msgstr "Stocks that opened and sealed limit up again, latest seal on top"
 msgid "异动"
 msgstr "Anomaly"
 
+#: src/analysis/premarket-tools.ts
+#: src/analysis/reminder-catalog.tsx
+msgid "异常波动"
+msgstr "Unusual move"
+
 #: src/shell/TradeLockToggle.tsx
 msgid "引擎未确认停止"
 msgstr "Engine stop not confirmed"
@@ -10360,6 +10384,10 @@ msgctxt "tooltip"
 msgid "按现在的音量"
 msgstr "At the current volume"
 
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "按类别分组"
+msgstr "Group by type"
+
 #: src/analysis/tools.ts
 msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
 msgstr "Computed live from the linked instrument, with the interval and count from settings. Volatility is the sample standard deviation of each bar's return, not annualized."
@@ -10565,6 +10593,14 @@ msgstr "The question scenario has only this turn; start a new conversation to tr
 msgid "搜 id、源文、译文"
 msgstr "Search id, source, translation"
 
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "搜代码、简称、标题"
+msgstr "Search code, name, title"
+
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "搜到 {matched} 条"
+msgstr "{matched} found"
+
 #: src/shell/QuickSearch.tsx
 msgid "搜画图工具、指标、命令、设置…"
 msgstr "Search drawing tools, indicators, commands, settings…"
@@ -10617,6 +10653,10 @@ msgstr "Search results"
 #: src/shell/AppSettingsDialog.tsx
 msgid "搜索设置"
 msgstr "Search settings"
+
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "搜索重要提醒"
+msgstr "Search key alerts"
 
 #: src/panels/CatalogItems.tsx
 msgid "搜索面板"
@@ -11180,6 +11220,10 @@ msgstr "One self-consistent Sina set: the sector list, changes, fund flow and co
 msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
 msgstr "Sina industry and concept sectors with changes and net fund inflow; click a row to link, and Sector members follows"
 
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "新的在前"
+msgstr "Newest first"
+
 #: src/shell/AddMenu.tsx
 msgid "新窗口"
 msgstr "New window"
@@ -11285,6 +11329,10 @@ msgstr "Daily"
 msgid "早报"
 msgstr "Morning brief"
 
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "早的在前"
+msgstr "Oldest first"
+
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "时刻"
 msgstr "Time"
@@ -11303,6 +11351,7 @@ msgstr "Session statistics"
 msgid "panel.analysis-tool.session-stats.title"
 msgstr "Session statistics"
 
+#: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
 msgid "时间"
@@ -11323,6 +11372,10 @@ msgstr "Time \"{textValue}\" occurs twice in {zone} (DST ends); use a fixed offs
 #: src/ledger/csv.ts
 msgid "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
 msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed offset (e.g. +08:00)"
+
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "时间次序"
+msgstr "Time order"
 
 #: src/analysis/view-switch.ts
 msgid "时间线"
@@ -11610,6 +11663,10 @@ msgstr "Not built"
 #: src/analysis/cn-pending.ts
 msgid "未接数据源"
 msgstr "No data source yet"
+
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "未查完：只查到 {reachedText}，更早的（到 {fromText}）尚不能确认范围内是否有当日事项"
+msgstr "Not fully checked: only back to {reachedText}; for the earlier part (back to {fromText}) we can't yet confirm whether there were any items that day"
 
 #: src/ui/AgentMark.tsx
 msgid "未核对"
@@ -12120,6 +12177,10 @@ msgstr "Board type"
 #: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
 msgstr "Stocks on the dragon-tiger board for a trading day: listed count, institution and northbound net, one row per stock with streak, theme and its row of seats; filter by sealed, branch net buying or selling, joint buying or institution; click a row to link"
+
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "查到的部分里没有重要提醒"
+msgstr "No key alerts in the part checked so far"
 
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。"
@@ -13033,6 +13094,10 @@ msgstr "No records specified to update"
 msgid "没有指标模板「{name}」"
 msgstr "No indicator template \"{name}\""
 
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "没有搜到「{query}」"
+msgstr "Nothing found for \"{query}\""
+
 #: src/shell/QuickSearch.tsx
 msgid "没有改成：格子或标签满了，或那一边没有格子"
 msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that side"
@@ -13394,8 +13459,8 @@ msgid "没连行情时面板是空的：在 菜单 › 连接 接上数据源，
 msgstr "Without market data, panels are empty: connect a data source in Menu › Connections; the empty chart has a connect button too."
 
 #: src/analysis/premarket-tools.ts
-msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。「全部公告」只取最新的 90 条；「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
-msgstr "Without a trading day selected this shows announcements disclosed since the last close (15:00); with a day selected, those disclosed that day. \"All announcements\" takes only the newest 90; \"Holdings changes\" takes the equity-change category and keeps titles that mention an increase or reduction. Titles are the companies' own text. Data comes from CNINFO's public web interface."
+msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。按页翻到这一段的开头为止（最多 3000 条），表里列最新的 90 条，上面是总条数；要按类别看、搜索，用「今日重要提醒」。「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
+msgstr "Without a trading day selected this shows announcements disclosed since the last close (15:00); with a day selected, those disclosed that day. Pages are read back to the start of that span (at most 3,000 announcements); the table lists the newest 90 and the count above is the total. To browse by type or search, use Today's Key Alerts. \"Holdings changes\" takes the equity-change category and keeps titles that mention an increase or reduction. Titles are the companies' own text. Data comes from CNINFO's public web interface."
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -14190,8 +14255,9 @@ msgid "监控"
 msgstr "Monitor"
 
 #: src/analysis/premarket-tools.ts
-msgid "监管 / 异常波动"
-msgstr "Regulatory / unusual move"
+#: src/analysis/reminder-catalog.tsx
+msgid "监管"
+msgstr "Regulatory"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -14683,12 +14749,17 @@ msgid "类似的日子"
 msgstr "Similar days"
 
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
 msgid "类别"
 msgstr "Kind"
+
+#: src/analysis/premarket-tools.ts
+msgid "类别按公告标题归：严重异常波动、异常波动（同交易所的偏离值口径：3 日累计触发的是异常波动，10 日、30 日的是严重异常波动）、监管（问询函、关注函、监管函、警示函、监管措施、立案、行政处罚、公开谴责、风险警示、终止上市；再融资的审核问询函与「最近五年……监管措施」不算）、停牌、复牌、增减持，一条只归一类，其余公告在「公告与增减持」里；不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的。读取时刻是本机服务最近一次翻页的时刻，不是公告的发布时刻；没翻完时写查到哪一刻为止。数据来自巨潮资讯的公开网页接口。"
+msgstr "Types come from announcement titles: severe unusual move and unusual move (same as the exchange's deviation rule: a 3-day cumulative trigger is an unusual move, 10-day and 30-day ones are severe), regulatory (inquiry, attention and regulatory letters, warning letters, supervisory measures, investigations, administrative penalties, public censure, risk warnings, delisting; review inquiries for refinancing and routine \"past five years\" disclosures are excluded), trading halt, resumption, and holdings changes, one type each; everything else is in Announcements and shareholding changes. This is not the upstream classification, so some will be missed or misfiled. With no trading day chosen, it covers announcements since the last close (15:00). The read time is when the local service last paged through the source, not when announcements were published; if paging hasn't finished, it says how far back it got. Data comes from the public CNINFO web interface."
 
 #: src/shell/MyStuff.tsx
 #: src/shell/NetworkSettingsPage.tsx
@@ -15384,6 +15455,10 @@ msgctxt "scope"
 msgid "范围"
 msgstr "Scope"
 
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "范围从 {fromText} 起"
+msgstr "Covers from {fromText}"
+
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"
 msgid "菜单"
@@ -15987,6 +16062,10 @@ msgstr "Read trading data"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "读取中…"
 msgstr "Loading…"
+
+#: src/analysis/adapters/ReminderListView.tsx
+msgid "读取于 {readText}"
+msgstr "Read at {readText}"
 
 #: src/connections/alice-sim.ts
 msgid "读取你的自选列表"
@@ -17396,7 +17475,7 @@ msgstr "The operation did not complete. Please retry"
 msgid "这段时间没有公告"
 msgstr "No announcements in this period"
 
-#: src/analysis/premarket-tools.ts
+#: src/analysis/adapters/ReminderListView.tsx
 msgid "这段时间没有重要提醒"
 msgstr "No key alerts in this period"
 

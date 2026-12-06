@@ -800,7 +800,7 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-reminders.reference',
             message:
-              'KATANA 内置分析工具 · 公告里的监管 / 异常波动、停牌、复牌、增减持，按类别筛选计数（功能参照复盘吧今日重要提醒，按公告标题归类，数据来自巨潮资讯）',
+              'KATANA 内置分析工具 · 公告里的严重异常波动、异常波动、监管、停牌、复牌、增减持，按类别筛选计数、分组、搜索，写读取时刻与有没有查完（功能参照复盘吧今日重要提醒，按公告标题归类，数据来自巨潮资讯）',
           }),
       ),
       cnTool(

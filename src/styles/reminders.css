@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「今日重要提醒」件（ReminderListView.tsx，#2745）。颜色只用 token；表格本身是通用的 DataTable（analysis.css）。
+   行情类的面不加装饰动效（AGENTS.md 界面技能表的取舍）。 */
+
+.kc-rm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* 工具条：窄格里搜索框占满一行，次序与开关换到下一行。 */
+.kc-rm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-rm-search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.kc-rm-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-rm-meta {
+  display: flex;
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rm-hint {
+  color: var(--ink-300);
+}
+/* 没查完：琥珀色的一行字，不加框（块与块之间靠细线和留白，decisions.md 2026-11-11）。 */
+.kc-rm-warn {
+  margin: 0;
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--signal-amber);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rm-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-rm-group-count {
+  color: var(--ink-300);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rm-more {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
