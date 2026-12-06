@@ -1,0 +1,198 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 盘中信号回放件（MinuteSignalReplayView.tsx，#2760）。颜色只用 token；涨跌用 --pnl-up / --pnl-down（A 股配色下 tokens.css 互换成红涨绿跌）。
+   结果表是高频看的面：不加装饰动效，换信号即时重画。窄格（380px）靠容器查询收：统计表缩字距、分布条的刻度只留头尾。 */
+
+.kc-msr {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-msr-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.kc-msr-rule {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 信号偏多偏空的小色块：跟图上箭头同色，让表上的信号与图上的标记对得上。 */
+.kc-msr-side {
+  flex: none;
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--ink-300);
+}
+.kc-msr-side.is-up {
+  background: var(--pnl-up);
+}
+.kc-msr-side.is-down {
+  background: var(--pnl-down);
+}
+
+.kc-msr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line-100);
+}
+.kc-msr-sum {
+  flex: 1 1 16em;
+  min-width: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-msr-sum b {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.kc-msr-name {
+  margin-right: var(--space-2);
+}
+.kc-msr-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kc-msr-stats {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(12rem, 1fr);
+  gap: var(--space-1) var(--space-4);
+  align-items: end;
+  min-width: 0;
+}
+@container (max-width: 560px) {
+  .kc-msr-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kc-msr-grid {
+  border-collapse: collapse;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-msr-grid th,
+.kc-msr-grid td {
+  padding: 2px var(--space-2);
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-msr-grid thead th {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-msr-grid tbody th {
+  padding-left: 0;
+  color: var(--ink-300);
+  font-weight: 400;
+  text-align: left;
+}
+.kc-msr-grid td {
+  color: var(--k-content-primary-foreground);
+}
+.kc-msr-grid td.is-up {
+  color: var(--pnl-up);
+}
+.kc-msr-grid td.is-down {
+  color: var(--pnl-down);
+}
+.kc-msr-n {
+  display: inline-block;
+  min-width: 3ch;
+  margin-left: 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: right;
+}
+@container (max-width: 420px) {
+  .kc-msr-grid th,
+  .kc-msr-grid td {
+    padding: 2px 4px;
+  }
+  .kc-msr-n {
+    display: none;
+  }
+}
+
+.kc-msr-tod {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+.kc-msr-tod figcaption {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-msr-tod-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 36px;
+  border-bottom: 1px solid var(--line-200);
+}
+.kc-msr-tod-bar {
+  flex: 1 1 0;
+  min-width: 1px;
+  background: var(--ink-200);
+}
+/* 午休：下午第一格前空出一道缝，跟分时图的午休分隔一个意思。 */
+.kc-msr-tod-bar.is-pm {
+  margin-left: 3px;
+}
+.kc-msr-tod-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 420px) {
+  .kc-msr-tod-axis span:nth-child(2),
+  .kc-msr-tod-axis span:nth-child(4) {
+    display: none;
+  }
+}
+.kc-msr-caveat {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+.kc-msr-empty,
+.kc-msr-notice,
+.kc-msr-foot {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-msr-empty {
+  padding: var(--space-3) 0;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-msr-coverage {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}

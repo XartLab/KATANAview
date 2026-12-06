@@ -11,6 +11,8 @@ import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { marketWords } from '../../analysis/market-words'
 import { usePackTools } from '../../analysis/pack-tools'
 import { activeTool } from '../../analysis/tools'
+import { setSignalFocus, setSignalMarks } from '../../analysis/minute-signal-marks'
+import { createListScope } from '../../analysis/minute-signal-replay'
 import { applyView, parseSaved, parseViews } from '../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
@@ -96,12 +98,18 @@ export function AnalysisBody({
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
   const openDialog = useRef(ctx.openDialog)
+  const instanceSymbol = useRef(ctx.instance.symbol)
   useLayoutEffect(() => {
     dispatch.current = ctx.dispatch
     openDialog.current = ctx.openDialog
+    instanceSymbol.current = ctx.instance.symbol
   })
   const listId = list.id
   const listName = watchlistName(list)
+  const group = ctx.instance.group
+  // 自选列表给自己选范围的工具（盘中信号回放）：放在一个小仓库里随列表更新，不放进 env 的依赖（列表一变整块重建、所有函数重取）。
+  const [listScope] = useState(() => createListScope({ name: listName, symbols }))
+  useLayoutEffect(() => listScope.set({ name: listName, symbols }), [listScope, listName, symbols])
   // env 只跟着连接变：变了 surface 才重建、函数重新订阅。回放换了、本机服务的数据源列表到了也要重建
   // （sourceFor 按当前回放与服务的数据源取数），用 env 的依赖与下面 AnalysisSurface 的 key 表达。
   const env = useMemo<AnalysisEnv>(
@@ -125,6 +133,25 @@ export function AnalysisBody({
         newAlert: (symbol) => openDialog.current({ type: 'alert', symbol }),
       },
       retry: () => setAttempt((value) => value + 1),
+      watchlist: listScope,
+      // 盘中信号回放（#2760）：标记按联动组登给同组的图（minute-signal-marks.ts）；「在图上看」先换联动组的品种，再把同组的图摆到那一刻前后
+      // （showRange，同日志的「在图上看」），并登记看的是哪一次。没进联动组没有对象：标记不登，「在图上看」回原因。
+      minuteSignals: {
+        mark: (next) => {
+          if (group !== null) setSignalMarks(group, next)
+        },
+        show: (symbol, time) => {
+          if (group === null)
+            return { ok: false, message: t`先联动：给这个面板和图表选同一个联动组（面板左上角的圆点），才能在图上看。` }
+          if (instanceSymbol.current !== symbol) {
+            const changed = dispatch.current({ type: 'symbol', symbol })
+            if (!changed.ok) return changed
+          }
+          setSignalFocus(group, { symbol, time })
+          const shown = dispatch.current({ type: 'showRange', symbol, from: time, to: time + 60_000 })
+          return shown.ok ? { ok: true } : shown
+        },
+      },
       // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
       openTable: (dataset, params) =>
         host.placePanel(ctx.instance.id, 'analysis', {
@@ -134,7 +161,7 @@ export function AnalysisBody({
         }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service, host, ctx.instance.id, listId, listName],
+    [connections, choices, service, host, ctx.instance.id, listId, listName, group, listScope],
   )
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })

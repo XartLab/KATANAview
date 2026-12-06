@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { BUILTIN_SIGNALS } from '@katanaview/market/cn-minute-signals'
+import { SIM_INSTRUMENTS, simBars } from '@katanaview/market/sim'
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  DEFAULT_REPLAY,
+  createListScope,
+  loadMinuteBars,
+  prevCloseFromBars,
+  replayOne,
+  replayParams,
+  signalOf,
+  sortRows,
+  summarize,
+  timeOfDay,
+} from './minute-signal-replay'
+
+// 盘中信号回放的取数与整理（#2760）：数据源用模拟行情的纯函数（固定时刻），不起服务。
+
+const sh = (date: string, clock: string) => Date.parse(`${date}T${clock}:00+08:00`)
+const MAIN_SH = SIM_INSTRUMENTS.find((item) => item.code === '605990')!
+/** 模拟行情当数据源：getBars 照请求的 [start, end] 与 limit 给，跟服务的模拟源一样。 */
+const feed = {
+  getBars: async ({ start, end, limit }: { start?: number; end?: number; limit: number }) =>
+    simBars(MAIN_SH, 'M1', { start, end, limit, now: end ?? 0 }),
+} as unknown as Parameters<typeof loadMinuteBars>[0]
+
+describe('取近 N 个交易日的 1 分钟 K', () => {
+  it('多取前一天给昨收；正在走的那一根不算；区间按实有的交易日数', async () => {
+    const now = sh('2026-10-16', '14:30') + 20_000
+    const loaded = await loadMinuteBars(feed, MAIN_SH.ref, 5, now, new AbortController().signal)
+    expect(loaded.days).toEqual(['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16'])
+    // 前一天（10-09）也在，只为昨收
+    expect(new Date(loaded.bars[0].time + 8 * 3_600_000).toISOString().slice(0, 10)).toBe('2026-10-09')
+    // 14:30 那根还没走完（只过了 20 秒），最后一根是 14:29
+    expect(loaded.bars.at(-1)!.time).toBe(sh('2026-10-16', '14:29'))
+  })
+
+  it('昨收是前一个交易日最后一根的收盘；最早那天没有', async () => {
+    const now = sh('2026-10-16', '15:30')
+    const { bars } = await loadMinuteBars(feed, MAIN_SH.ref, 2, now, new AbortController().signal)
+    const prevClose = prevCloseFromBars(bars)
+    const lastOf = (day: string) =>
+      bars.filter((bar) => bar.time < sh(day, '23:59') && bar.time > sh(day, '00:00')).at(-1)!
+    expect(prevClose('2026-10-15')).toBe(lastOf('2026-10-14').close)
+    expect(prevClose('2026-10-16')).toBe(lastOf('2026-10-15').close)
+    expect(prevClose('2026-10-14')).toBeNull()
+  })
+
+  it('回放只算区间里的触发（多取的那天不算），新的在上；汇总只算有值的', async () => {
+    const now = sh('2026-10-16', '15:30')
+    const loaded = await loadMinuteBars(feed, MAIN_SH.ref, 3, now, new AbortController().signal)
+    const rows = sortRows(replayOne(MAIN_SH.ref, '模拟沪主板', loaded, signalOf(DEFAULT_REPLAY), 1))
+    expect(rows.length).toBeGreaterThan(0)
+    expect(new Set(rows.map((row) => row.day))).toEqual(
+      new Set(loaded.days.filter((day) => rows.some((row) => row.day === day))),
+    )
+    expect(rows.every((row) => loaded.days.includes(row.day))).toBe(true)
+    expect(rows.map((row) => row.time)).toEqual(rows.map((row) => row.time).sort((a, b) => b - a))
+    const summary = summarize(rows)
+    expect(summary.count).toBe(rows.length)
+    expect(summary.horizons.close.n).toBe(rows.length)
+    expect(summary.horizons.m30.n).toBe(rows.filter((row) => row.m30 !== null).length)
+  })
+})
+
+describe('参数与分布', () => {
+  it('存下来的参数认字符串，认不出的用默认', () => {
+    expect(replayParams({ signal: 'volumeSurge', window: '3', multiple: '1.5', days: '20' }, BUILTIN_SIGNALS)).toEqual({
+      ...DEFAULT_REPLAY,
+      signal: 'volumeSurge',
+      window: 3,
+      multiple: 1.5,
+      days: 20,
+    })
+    expect(replayParams({ signal: 'rsi', window: 7, days: 61, scope: 'all' }, BUILTIN_SIGNALS)).toEqual(DEFAULT_REPLAY)
+  })
+
+  it('一天里的分布按交易分钟分格：午休不占格，09:30 在第一格、14:59 在最后一格', () => {
+    const bins = timeOfDay(
+      [
+        { time: sh('2026-10-16', '09:30') },
+        { time: sh('2026-10-16', '11:29') },
+        { time: sh('2026-10-16', '13:00') },
+        { time: sh('2026-10-16', '14:59') },
+      ],
+      5,
+    )
+    expect(bins).toHaveLength(48)
+    expect([bins[0], bins[23], bins[24], bins[47]]).toEqual([1, 1, 1, 1])
+    expect(bins.reduce((sum, count) => sum + count, 0)).toBe(4)
+  })
+
+  it('自选范围的小仓库：同一份不通知，换了才通知', () => {
+    const symbols = ['605990.XSHG']
+    const store = createListScope({ name: '自选', symbols })
+    let calls = 0
+    store.subscribe(() => calls++)
+    store.set({ name: '自选', symbols })
+    store.set({ name: '自选', symbols: [...symbols, '004998.XSHE'] })
+    expect(calls).toBe(1)
+    expect(store.get().symbols).toHaveLength(2)
+  })
+})

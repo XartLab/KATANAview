@@ -25,6 +25,8 @@ import { rowsOf, type Table } from './tables'
 import { sub, type Problem } from '../i18n/problem'
 import { checkSteps } from './transform-steps'
 import { sessionStatsRows, type SessionRow } from './pine/session-stats'
+import type { SignalMarks } from './minute-signal-marks'
+import type { ListScopeStore } from './minute-signal-replay'
 
 // 分析组件的平台函数（决策记录 0011）：组件里显示的数只从这里来。
 // - 取数的函数返回 signal，跟着行情更新；用传进来的 abortSignal 退订（参数变了、组件删了都会中止）。
@@ -60,6 +62,16 @@ export type AnalysisEnv = {
   rowActions?: SymbolRowActions
   /** 加载超过 10 秒后点「重试」：宿主换 key 整块重建，所有函数重新求值（#1234）。没给表格的加载态就不画重试。 */
   retry?: () => void
+  /** 面板选的自选列表（名字与品种，跟着列表变）：自己选范围的工具用（盘中信号回放，#2760）。没给就没有这个范围。 */
+  watchlist?: Pick<ListScopeStore, 'get' | 'subscribe'>
+  /**
+   * 盘中信号回放（#2760）跟联动组里的图表打交道：mark 把信号登给同组的图（图在 1 分钟周期时画出触发点，minute-signal-marks.ts），null 摘掉；
+   * show 把同组的图摆到某品种的某一刻并标出那一次（面板动作 showRange）。没进联动组时 show 回原因、mark 不做事。没给就没有这两项。
+   */
+  minuteSignals?: {
+    mark: (next: Omit<SignalMarks, 'focus'> | null) => void
+    show: (symbol: string, time: number) => { ok: true } | { ok: false; message: string }
+  }
 }
 
 export type SymbolRowActions = {
