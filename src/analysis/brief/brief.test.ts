@@ -254,7 +254,7 @@ describe('明日验证（#1802）', () => {
       {
         text: '指数收红',
         slots: {},
-        subject: { dataset: 'cn.indices', column: 'changePercent' },
+        subject: { dataset: 'cn.snapshot', column: 'changePercent' },
         op: '>',
         value: 0,
         basis: ['s'],
@@ -271,7 +271,7 @@ describe('明日验证（#1802）', () => {
     ])
     expect(resolved.checks).toEqual([])
     const reasons = resolved.hidden.map((item) => item.reasons.map((reason) => i18n._(reason)))
-    expect(reasons[0][0]).toMatch(/^数据集 cn\.indices 不能事后核/)
+    expect(reasons[0][0]).toMatch(/^数据集 cn\.snapshot 不能事后核/)
     expect(reasons[1]).toEqual(['条件要写比较（>=、<=、>、<、==、!=）', '条件要写阈值'])
     expect(reasons[2]).toEqual(['没有引用'])
   })

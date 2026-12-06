@@ -12065,6 +12065,10 @@ msgstr "板块排行"
 msgid "板块排行、行业与概念云图、板块热度与板块成分"
 msgstr "板块排行、行业与概念云图、板块热度与板块成分"
 
+#: src/analysis/brief/judge.ts
+msgid "板块条件要写 params.type（concept 概念 / industry 行业）"
+msgstr "板块条件要写 params.type（concept 概念 / industry 行业）"
+
 #: src/analysis/board.ts
 msgid "板块涨跌"
 msgstr "板块涨跌"
@@ -12759,6 +12763,46 @@ msgstr "比例条"
 msgid "比值"
 msgstr "比值"
 
+#: src/analysis/brief/display.ts
+msgid "比阈值低 {amount}"
+msgstr "比阈值低 {amount}"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值低 {amount} 个百分点"
+msgstr "比阈值低 {amount} 个百分点"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值低 {amount} 点"
+msgstr "比阈值低 {amount} 点"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值多 {amount} 家"
+msgstr "比阈值多 {amount} 家"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值少 {amount} 家"
+msgstr "比阈值少 {amount} 家"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值靠前 {places} 名"
+msgstr "比阈值靠前 {places} 名"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值靠后 {places} 名"
+msgstr "比阈值靠后 {places} 名"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值高 {amount}"
+msgstr "比阈值高 {amount}"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值高 {amount} 个百分点"
+msgstr "比阈值高 {amount} 个百分点"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值高 {amount} 点"
+msgstr "比阈值高 {amount} 点"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃"
@@ -13344,6 +13388,10 @@ msgstr "没有连接提供数据集 {dataset}"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有连接提供这只票的 K 线"
 msgstr "没有连接提供这只票的 K 线"
+
+#: src/analysis/brief/book.ts
+msgid "没有那天的数：{reason}"
+msgstr "没有那天的数：{reason}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/chat/config.ts
@@ -16402,6 +16450,10 @@ msgstr "跟左边的格子合并"
 msgid "跟电脑一致"
 msgstr "跟电脑一致"
 
+#: src/analysis/brief/display.ts
+msgid "跟阈值持平"
+msgstr "跟阈值持平"
+
 #: src/time/zone.ts
 msgid "跟随全局"
 msgstr "跟随全局"
@@ -17827,6 +17879,10 @@ msgstr "那天没有 {key} 这一行"
 #: src/analysis/brief/judge.ts
 msgid "那天的表不止一行，条件没写 key"
 msgstr "那天的表不止一行，条件没写 key"
+
+#: src/analysis/brief/judge.ts
+msgid "那天这一格没有数"
+msgstr "那天这一格没有数"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"

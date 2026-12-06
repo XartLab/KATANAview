@@ -12065,6 +12065,10 @@ msgstr "Sector ranking"
 msgid "板块排行、行业与概念云图、板块热度与板块成分"
 msgstr "Sector ranking, industry and concept word clouds, sector heat and sector constituents"
 
+#: src/analysis/brief/judge.ts
+msgid "板块条件要写 params.type（concept 概念 / industry 行业）"
+msgstr "Sector checks need params.type (concept / industry)"
+
 #: src/analysis/board.ts
 msgid "板块涨跌"
 msgstr "Sector moves"
@@ -12759,6 +12763,46 @@ msgstr "Segment bar"
 msgid "比值"
 msgstr "Ratio"
 
+#: src/analysis/brief/display.ts
+msgid "比阈值低 {amount}"
+msgstr "{amount} below the threshold"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值低 {amount} 个百分点"
+msgstr "{amount} pp below the threshold"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值低 {amount} 点"
+msgstr "{amount} pts below the threshold"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值多 {amount} 家"
+msgstr "{amount} more than the threshold"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值少 {amount} 家"
+msgstr "{amount} fewer than the threshold"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值靠前 {places} 名"
+msgstr "{places} places above the threshold"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值靠后 {places} 名"
+msgstr "{places} places below the threshold"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值高 {amount}"
+msgstr "{amount} above the threshold"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值高 {amount} 个百分点"
+msgstr "{amount} pp above the threshold"
+
+#: src/analysis/brief/display.ts
+msgid "比阈值高 {amount} 点"
+msgstr "{amount} pts above the threshold"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃"
@@ -13344,6 +13388,10 @@ msgstr "No connection provides dataset {dataset}"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有连接提供这只票的 K 线"
 msgstr ""
+
+#: src/analysis/brief/book.ts
+msgid "没有那天的数：{reason}"
+msgstr "No data for that day: {reason}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/chat/config.ts
@@ -16402,6 +16450,10 @@ msgstr "Merge with the pane on the left"
 msgid "跟电脑一致"
 msgstr "Same as this computer"
 
+#: src/analysis/brief/display.ts
+msgid "跟阈值持平"
+msgstr "Level with the threshold"
+
 #: src/time/zone.ts
 msgid "跟随全局"
 msgstr "Follow global"
@@ -17827,6 +17879,10 @@ msgstr ""
 #: src/analysis/brief/judge.ts
 msgid "那天的表不止一行，条件没写 key"
 msgstr ""
+
+#: src/analysis/brief/judge.ts
+msgid "那天这一格没有数"
+msgstr "No value in that cell on that day"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"
