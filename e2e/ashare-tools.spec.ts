@@ -199,7 +199,7 @@ test('ashare-tools-dragon-tiger', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
-// 盘前与场外（#2166）：隔夜外盘、全球指数、期货涨幅、期指持仓、公告、竞价。数取模拟行情里写死的数据（packages/market/src/sim/cn-premarket.ts）。
+// 盘前与场外（#2166）：隔夜外盘、全球指数、期货涨幅、期指持仓、公告、竞价。数取模拟行情里写死的数据（packages/market/src/sim/cn-premarket.ts，公告在 cn-announcements.ts）。
 // 断言的是用户看得见的：每一项自己的报价时刻（月-日 时:分）、没有的格子是「—」不是 0、下拉换了排序与范围表跟着换、点竞价的一行联动到品种。
 
 /** 表里某一行（按第一格的字找）的第 n 格文字。 */
@@ -267,12 +267,13 @@ test('ashare-tools-futures-oi', async ({ page }) => {
 test('ashare-tools-announcements', async ({ page }) => {
   await open(page, 'cn-announcements')
   const rows = dataRows(page)
-  await expect(rows).toHaveCount(8)
+  // 模拟源 09-30 15:00 到 20:00 披露了 142 条（packages/market/src/sim/cn-announcements.ts），表只列最新的 90 条。
+  await expect(rows).toHaveCount(90)
   // 新的在上面：时间列从晚到早。
   const times = await rows.locator('[data-col]:first-child').allTextContents()
   expect(times).toEqual([...times].sort().reverse())
   await choose(page, '范围', '增减持')
-  await expect(rows).toHaveCount(2)
+  await expect(rows).toHaveCount(4)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
