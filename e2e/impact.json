@@ -4,6 +4,7 @@
     "e2e/ashare-day-series.spec.ts",
     "e2e/ashare-routing.spec.ts",
     "e2e/ashare-tools.spec.ts",
+    "e2e/ashare-auction-score.spec.ts",
     "e2e/ashare-first-screen.spec.ts",
     "e2e/ashare-watch.spec.ts",
     "e2e/journeys/j01-first-open.spec.ts",
