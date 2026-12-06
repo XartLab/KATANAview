@@ -249,28 +249,48 @@ export function stepZoom(zoom: number, direction: 1 | -1): number {
 export type WebTarget =
   | { state: 'empty' }
   | { state: 'invalid'; reason: Problem; template: string }
-  | { state: 'no-symbol'; reason: Problem; template: string }
-  | { state: 'symbol'; reason: Problem; template: string }
+  /** host：按样例换好占位的网址的域名（地址条照样写来源）。 */
+  | { state: 'no-symbol'; reason: Problem; template: string; host: string }
+  | { state: 'symbol'; reason: Problem; template: string; host: string }
   | { state: 'ready'; url: string; host: string; refuses: boolean; preset: WebPreset | undefined }
 
+const templateOf = (params: WebParams): string => webPreset(params.preset)?.url ?? params.url.trim()
+
 /**
- * 输入值加联动品种 → 要嵌的网页。占位先按样例换一遍再校验，联动品种没选时也能先告诉人网址本身对不对。
+ * 不看联动品种，网址本身对不对（设置里点「打开」时查，不对就不存）：认不得的占位、按样例（600519、sh、SH）换好占位后过 checkWebUrl。
+ * 能存返回 { ok: true, host }（样例网址的域名，地址条在没选品种时也写得出来源）。
+ */
+export function checkTemplate(
+  params: WebParams,
+  env: WebEnv,
+): { ok: true; host: string } | { ok: false; reason: Problem } {
+  const template = templateOf(params)
+  if (template === '') return { ok: false, reason: msg`还没填网址` }
+  const unknown = placeholdersIn(template).filter((name) => !isPlaceholder(name))
+  if (unknown.length > 0) {
+    const bad = listOf(unknown.map((name) => `{${name}}`))
+    const known = listOf(PLACEHOLDERS.map((name) => `{${name}}`))
+    return { ok: false, reason: msg`认不得的占位 ${bad}：能用的是 ${known}` }
+  }
+  const sample = template.replace(PLACEHOLDER, (_whole, name: Placeholder) => PLACEHOLDER_EXAMPLES[name])
+  const checked = checkWebUrl(sample, env)
+  return checked.ok ? { ok: true, host: checked.host } : checked
+}
+
+/**
+ * 输入值加联动品种 → 要嵌的网页。先不看品种查网址本身（checkTemplate），联动品种没选时也能先告诉人网址对不对。
  */
 export function webTarget(params: WebParams, symbol: string | null, env: WebEnv): WebTarget {
   const preset = webPreset(params.preset)
-  const template = preset ? preset.url : params.url.trim()
+  const template = templateOf(params)
   if (template === '') return { state: 'empty' }
-  // 先按样例换占位（不看联动品种）校验网址本身：认不得的占位在 fillWebUrl 里报。
-  const sample = template.replace(PLACEHOLDER, (whole, name: string) =>
-    isPlaceholder(name) ? PLACEHOLDER_EXAMPLES[name] : whole,
-  )
-  const shape = checkWebUrl(sample, env)
+  const shape = checkTemplate(params, env)
   if (!shape.ok) return { state: 'invalid', reason: shape.reason, template }
   const filled = fillWebUrl(template, symbol, preset?.venues)
   if (!filled.ok)
     return filled.kind === 'no-symbol'
-      ? { state: 'no-symbol', reason: filled.reason, template }
-      : { state: 'symbol', reason: filled.reason, template }
+      ? { state: 'no-symbol', reason: filled.reason, template, host: shape.host }
+      : { state: 'symbol', reason: filled.reason, template, host: shape.host }
   const checked = checkWebUrl(filled.url, env)
   if (!checked.ok) return { state: 'invalid', reason: checked.reason, template }
   return { state: 'ready', url: checked.url, host: checked.host, refuses: preset?.refuses === true, preset }

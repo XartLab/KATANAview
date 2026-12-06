@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { renderProblem, type Problem } from '../i18n/problem'
 import {
+  checkTemplate,
   checkWebUrl,
   DEFAULT_ZOOM,
   EMPTY_WEB_PARAMS,
@@ -197,10 +198,21 @@ describe('webTarget：输入值加联动品种', () => {
     })
   })
 
+  it('认不得的占位：不看品种就报（设置里不让存）', () => {
+    const result = checkTemplate({ ...EMPTY_WEB_PARAMS, url: 'https://a.example/{ticker}' }, prod)
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(say(result.reason)).toBe('认不得的占位 {ticker}：能用的是 {code}、{exchange}、{EXCHANGE}')
+    expect(checkTemplate({ ...EMPTY_WEB_PARAMS, preset: 'cninfo' }, prod)).toEqual({
+      ok: true,
+      host: 'www.cninfo.com.cn',
+    })
+  })
+
   it('网址对、没选品种：no-symbol', () => {
     expect(webTarget({ ...EMPTY_WEB_PARAMS, url: 'https://a.example/{code}' }, null, prod)).toMatchObject({
       state: 'no-symbol',
       template: 'https://a.example/{code}',
+      host: 'a.example',
     })
   })
 

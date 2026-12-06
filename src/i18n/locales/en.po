@@ -8560,6 +8560,10 @@ msgstr "Expand {count} lines"
 msgid "service.trading.recoveryUnreadable"
 msgstr "Crash recovery data cannot be read: {detail}"
 
+#: src/analysis/tools.ts
+msgid "嵌一个 https 网页，只做参考：网址可带联动品种的代码，告警、纪律规则与 Agent 都不读它"
+msgstr ""
+
 #: src/logging/log.ts
 #: src/shell/App.tsx
 #: src/shell/Gate.tsx
@@ -15097,6 +15101,14 @@ msgstr "Network"
 #: src/shell/PackDetail.tsx
 msgid "网络域名："
 msgstr "Network domains: "
+
+#: src/analysis/tools.ts
+msgid "网页"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "网页格只在看板里用：编辑布局，在组件库里添加「网页」。"
+msgstr ""
 
 #: src/shell/ConnectionList.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。"

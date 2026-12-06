@@ -20,6 +20,11 @@ msgstr "；"
 msgid "（改过）"
 msgstr "（改过）"
 
+#. placeholder {0}: target.host
+#: src/panels/analysis/WebPageTile.tsx
+msgid "{0} 不让别的网站嵌它的页面"
+msgstr "{0} 不让别的网站嵌它的页面"
+
 #. placeholder {0}: draft.hidden.length
 #: src/panels/analysis/BriefBody.tsx
 msgid "{0} 句没显示"
@@ -40,6 +45,11 @@ msgstr "{0} 条草稿 · {1} · 未生效"
 #: src/panels/analysis/tile-source.ts
 msgid "{0} 秒刷新"
 msgstr "{0} 秒刷新"
+
+#. placeholder {0}: LOADING_TIMEOUT_MS / 1000
+#: src/panels/analysis/WebPageFrame.tsx
+msgid "{0} 秒还没载完：对方可能很慢，或不让别的网站嵌它（那样格子里是浏览器的错误页，这里读不到原因）。"
+msgstr "{0} 秒还没载完：对方可能很慢，或不让别的网站嵌它（那样格子里是浏览器的错误页，这里读不到原因）。"
 
 #. placeholder {0}: tool.description
 #: src/panels/analysis/AnalysisBody.tsx
@@ -256,6 +266,10 @@ msgstr "删除这份工具…"
 msgid "判 {0}"
 msgstr "判 {0}"
 
+#: src/panels/analysis/WebPageBar.tsx
+msgid "刷新"
+msgstr "刷新"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "加页签到「{into}」"
 msgstr "加页签到「{into}」"
@@ -282,6 +296,7 @@ msgstr "取数中"
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/MyToolDialog.tsx
+#: src/panels/analysis/WebPageForm.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -289,9 +304,17 @@ msgstr "取消"
 msgid "另用第二个代码块交 {next} 的明日验证（module 写 nextDay，tradeDate 写 {date}）；条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr "另用第二个代码块交 {next} 的明日验证（module 写 nextDay，tradeDate 写 {date}）；条件只能用这些按日存档的数据集：{judgeable}。"
 
+#: src/panels/analysis/WebPageBar.tsx
+msgid "只做参考"
+msgstr "只做参考"
+
 #: src/panels/analysis/brief-request.ts
 msgid "可以引的数据集与参数："
 msgstr "可以引的数据集与参数："
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "可写联动品种的占位："
+msgstr "可写联动品种的占位："
 
 #: src/panels/analysis/tile-source.ts
 msgid "同花顺"
@@ -327,6 +350,12 @@ msgstr "回到视图"
 msgid "在"
 msgstr "在"
 
+#: src/panels/analysis/WebPageBar.tsx
+#: src/panels/analysis/WebPageFrame.tsx
+#: src/panels/analysis/WebPageTile.tsx
+msgid "在浏览器打开"
+msgstr "在浏览器打开"
+
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
 msgstr "在自选面板里往这个列表加品种，这里就按它们现算。"
@@ -359,6 +388,18 @@ msgstr "实际"
 #: src/panels/analysis/CheckRow.tsx
 msgid "对"
 msgstr "对"
+
+#: src/panels/analysis/WebPageTile.tsx
+msgid "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
+msgstr "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "将打开"
+msgstr "将打开"
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "嵌一个 https 网页，只做参考：告警、纪律规则和 Agent 都不读它。"
+msgstr "嵌一个 https 网页，只做参考：告警、纪律规则和 Agent 都不读它。"
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
 #: src/panels/analysis/spec.tsx
@@ -422,6 +463,10 @@ msgstr "手写一条"
 msgid "手写一条明日验证"
 msgstr "手写一条明日验证"
 
+#: src/panels/analysis/WebPageForm.tsx
+msgid "打开"
+msgstr "打开"
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "扩展"
 msgstr "扩展"
@@ -484,9 +529,18 @@ msgstr "改名与参数…"
 msgid "改完了"
 msgstr "改完了"
 
+#: src/panels/analysis/WebPageBar.tsx
+#: src/panels/analysis/WebPageTile.tsx
+msgid "改网址"
+msgstr "改网址"
+
 #: src/panels/analysis/BriefSentence.tsx
 msgid "改这一句"
 msgstr "改这一句"
+
+#: src/panels/analysis/WebPageBar.tsx
+msgid "放大"
+msgstr "放大"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "放大「{name}」"
@@ -546,6 +600,7 @@ msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr "条件只能用这些按日存档的数据集：{judgeable}。"
 
 #: src/panels/analysis/tile-source.ts
+#: src/panels/analysis/WebPageForm.tsx
 msgid "来源"
 msgstr "来源"
 
@@ -697,6 +752,35 @@ msgstr "给「{name}」这一格加页签"
 msgid "编辑布局"
 msgstr "编辑布局"
 
+#: src/panels/analysis/WebPageBar.tsx
+msgid "缩小"
+msgstr "缩小"
+
+#: src/panels/analysis/WebPageBar.tsx
+msgid "缩放 {zoom}%，点一下还原"
+msgstr "缩放 {zoom}%，点一下还原"
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "网址"
+msgstr "网址"
+
+#. placeholder {0}: url ?? host
+#: src/panels/analysis/WebPageBar.tsx
+msgid "网址：{0}"
+msgstr "网址：{0}"
+
+#: src/panels/analysis/WebPageFrame.tsx
+msgid "网页：{host}"
+msgstr "网页：{host}"
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "网页格的网址"
+msgstr "网页格的网址"
+
+#: src/panels/analysis/WebPageTile.tsx
+msgid "联动品种对不上"
+msgstr "联动品种对不上"
+
 #: src/panels/analysis/SectorTool.tsx
 msgid "联动板块"
 msgstr "联动板块"
@@ -704,6 +788,10 @@ msgstr "联动板块"
 #: src/panels/analysis/tile-source.ts
 msgid "腾讯"
 msgstr "腾讯"
+
+#: src/panels/analysis/WebPageForm.tsx
+msgid "自己填网址"
+msgstr "自己填网址"
 
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
@@ -767,6 +855,10 @@ msgstr "请求放进了对话输入框；在对话里发出，等条件回来点
 msgid "超时：{0} 秒没有回应"
 msgstr "超时：{0} 秒没有回应"
 
+#: src/panels/analysis/WebPageFrame.tsx
+msgid "载入中"
+msgstr "载入中"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "返回为空"
 msgstr "返回为空"
@@ -774,6 +866,10 @@ msgstr "返回为空"
 #: src/panels/analysis/BoardTile.tsx
 msgid "还原「{name}」"
 msgstr "还原「{name}」"
+
+#: src/panels/analysis/WebPageBar.tsx
+msgid "还原到 100%"
+msgstr "还原到 100%"
 
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "还没接上"
@@ -791,6 +887,10 @@ msgstr "还没有：先复制一份内置工具"
 msgid "还没有明天要验证的条件。"
 msgstr "还没有明天要验证的条件。"
 
+#: src/panels/analysis/WebPageTile.tsx
+msgid "还没选品种"
+msgstr "还没选品种"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "这一格的组件"
 msgstr "这一格的组件"
@@ -799,6 +899,10 @@ msgstr "这一格的组件"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "这一格要「{0}」，没有数据源提供"
 msgstr "这一格要「{0}」，没有数据源提供"
+
+#: src/panels/analysis/WebPageTile.tsx
+msgid "这个网址嵌不了"
+msgstr "这个网址嵌不了"
 
 #. placeholder {0}: known.source
 #: src/panels/analysis/AnalysisBody.tsx
@@ -859,6 +963,7 @@ msgid "重写"
 msgstr "重写"
 
 #: src/panels/analysis/BoardTile.tsx
+#: src/panels/analysis/WebPageFrame.tsx
 msgid "重试"
 msgstr "重试"
 
@@ -877,6 +982,10 @@ msgstr "阈值：{sentence}"
 #: src/panels/analysis/tile-source.ts
 msgid "非官方 API"
 msgstr "非官方 API"
+
+#: src/panels/analysis/WebPageBar.tsx
+msgid "页面空白或报错，多半是对方不让别的网站嵌它：到浏览器里看"
+msgstr "页面空白或报错，多半是对方不让别的网站嵌它：到浏览器里看"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "高于"
