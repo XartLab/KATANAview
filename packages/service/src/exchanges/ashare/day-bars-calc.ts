@@ -17,6 +17,7 @@ import {
   CN_RPS_PRESETS,
   type CnRpsPreset,
 } from '@katanaview/market/wire/cn/history'
+import { CN_FORMULA_COUNTS, CN_FORMULA_HITS } from '@katanaview/market/wire/cn/formulas'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { DayFile } from './day-bars.ts'
 import { closeOf } from './pools.ts'
@@ -32,8 +33,11 @@ export type Series = {
   name: string
   open: Float64Array
   high: Float64Array
+  low: Float64Array
   close: Float64Array
   prev: Float64Array
+  /** 量（股）：选股公式（#2733）的量比、OBV 用。 */
+  volume: Float64Array
   amount: Float64Array
 }
 
@@ -55,19 +59,31 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
     const at = index.get(file.date)
     if (at === undefined) continue
     stored[at] = true
-    for (const [ref, name, open, high, , close, prev, , amount] of file.rows) {
+    for (const [ref, name, open, high, low, close, prev, volume, amount] of file.rows) {
       let series = byRef.get(ref)
       if (!series) {
         const blank = () => new Float64Array(size).fill(Number.NaN)
-        series = { ref, name, open: blank(), high: blank(), close: blank(), prev: blank(), amount: blank() }
+        series = {
+          ref,
+          name,
+          open: blank(),
+          high: blank(),
+          low: blank(),
+          close: blank(),
+          prev: blank(),
+          volume: blank(),
+          amount: blank(),
+        }
         byRef.set(ref, series)
       }
       // 同一天的简称以最晚那天为准（改名、戴帽）：文件按日期从早到晚读进来，后写的盖前面的。
       series.name = name
       series.open[at] = open
       series.high[at] = high
+      series.low[at] = low
       series.close[at] = close
       series.prev[at] = prev
+      series.volume[at] = volume
       series.amount[at] = amount
     }
   }
@@ -469,12 +485,12 @@ const ORIGIN = {
 }
 
 export const dayBarsSpecs = (): DatasetSpec[] =>
-  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH].map((definition) =>
+  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH, CN_FORMULA_HITS, CN_FORMULA_COUNTS].map((definition) =>
     describeDataset(definition, { refresh: { kind: 'once' }, origin: ORIGIN }),
   )
 
 /** 代码.交易所 → 板块（main、chinext、star、bse 等，同 cn.snapshot 的 board 列）。 */
-function boardOfRef(ref: string): string | null {
+export function boardOfRef(ref: string): string | null {
   const [code, venue] = ref.split('.')
   return boardOf(venue as 'XSHG' | 'XSHE' | 'BJSE', code) ?? null
 }
