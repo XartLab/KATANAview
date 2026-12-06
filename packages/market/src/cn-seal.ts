@@ -206,7 +206,10 @@ export const emptySealHistory = (): SealHistory => ({
   trail: [],
 })
 
-/** 收一次快照的结论：返回新的记录（不改传进来的）。time 是快照时刻，要从早到晚给。 */
+/**
+ * 收一次快照的结论：返回新的记录（不改传进来的）。time 是快照时刻，要从早到晚给。结论是「还没取到」（这一轮上游没给）时，
+ * 记成待定但不动 at、不改比较用的状态与走势：下一次取到时还跟最后一次有结论的比。
+ */
 export function recordSeal(
   history: SealHistory,
   time: number,
@@ -228,9 +231,11 @@ export function recordSeal(
     trail =
       trail.at(-1)?.minute === minute ? [...trail.slice(0, -1), { minute, amount }] : [...trail, { minute, amount }]
   }
+  // 「还没取到」不是一次快照：最后一次取到盘口的时刻不动（服务端拿它判重复与倒序的快照，#2771）。
+  const fetched = !(verdict.status === 'pending' && verdict.reason === 'not_fetched')
   return {
     verdict,
-    at: time,
+    at: fetched ? time : history.at,
     track: step.track,
     events,
     eventCount: history.eventCount + (step.event ? 1 : 0),

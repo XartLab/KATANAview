@@ -61,11 +61,12 @@ function fakeSource(clock: ServiceClock) {
     info: () => ({ datasets: [{ id: 'cn.limitUp' }, { id: 'cn.limitDown' }] }) as never,
     open: () => source,
   }
-  return { adapter, calls }
+  return { adapter, calls, pools }
 }
 
-const quote = (last: number, bids: [number, number][], asks: [number, number][]): SealQuote => ({
-  time: 0,
+/** time 不写（0）时由假的 batch 填成取数那一刻（同腾讯：快照时刻就是此刻）；要测延迟、重复、倒序的快照时写死。 */
+const quote = (last: number, bids: [number, number][], asks: [number, number][], time = 0): SealQuote => ({
+  time,
   last,
   prevClose: 10,
   halted: false,
@@ -75,7 +76,7 @@ const quote = (last: number, bids: [number, number][], asks: [number, number][])
 
 function setup(start: string) {
   const time = manualClock(at(start))
-  const { adapter, calls } = fakeSource(time.clock)
+  const { adapter, calls, pools } = fakeSource(time.clock)
   const book = new Map<string, SealQuote>()
   let batches = 0
   const state: { depth: 'ok' | 'off' } = { depth: 'ok' }
@@ -85,14 +86,19 @@ function setup(start: string) {
           ok: true,
           batch: async (refs) => {
             batches += 1
-            return new Map(refs.flatMap((ref) => (book.has(ref) ? [[ref, book.get(ref)!] as const] : [])))
+            return new Map(
+              refs.flatMap((ref) => {
+                const found = book.get(ref)
+                return found ? [[ref, { ...found, time: found.time || time.clock.now() }] as const] : []
+              }),
+            )
           },
         }
       : { ok: false, unsupported: true, reason: { code: 'source_unsupported', text: '选定的源不提供五档盘口' } }
   const wrapped = withSealBook(adapter, { depth })
   const source = wrapped.open(time.clock)
   const read = async (params: Record<string, unknown> = {}) => source.query!('cn.seals', params, signal)
-  return { ...time, calls, book, state, wrapped, source, read, batches: () => batches }
+  return { ...time, calls, pools, book, state, wrapped, source, read, batches: () => batches }
 }
 
 const bySymbol = (table: DatasetTable) => new Map(table.rows.map((row) => [String(row.symbol), row]))
@@ -184,5 +190,80 @@ describe('封板盘口', () => {
     expect(run.batches()).toBe(0)
     expect(table.rows.every((row) => row.reason === 'not_fetched')).toBe(true)
     expect(table.source.incomplete).toContain('every 10 s')
+  })
+
+  // #2771 Codex P1：炸板后票从涨停池挪进炸板池（或者被上游从池子里刷掉），要接着取五档、接着出行，炸板与回封才不漏。
+  it('离开涨停池的票接着跟踪：挪进炸板池记到炸板，再从池子里消失也记到回封', async () => {
+    const run = setup(`${MON}T10:00:00`)
+    run.book.set('600001.XSHG', quote(11, [[11, 1_000_000]], []))
+    await run.tick()
+    const row = run.pools['cn.limitUp']!.shift()!
+    run.pools['cn.broken'] = [{ ...row, name: '甲（炸板池）' }]
+    run.set(at(`${MON}T10:00:10`))
+    run.book.set('600001.XSHG', quote(10.95, [[10.95, 100]], [[10.96, 300]]))
+    await run.tick()
+    expect(bySymbol(await run.read()).get('600001.XSHG')).toMatchObject({
+      side: 'up',
+      name: '甲（炸板池）',
+      lastEvent: 'open',
+      opens: 1,
+    })
+    run.pools['cn.broken'] = []
+    run.set(at(`${MON}T10:00:20`))
+    run.book.set('600001.XSHG', quote(11, [[11, 500_000]], []))
+    await run.tick()
+    expect(bySymbol(await run.read()).get('600001.XSHG')).toMatchObject({ status: 'real', lastEvent: 'reseal' })
+  })
+
+  // #2771 Codex P2：这一轮上游没回的票写「还没取到」，不拿旧的真封冒充现在的；比较用的状态留着，下一次照样认出开板。
+  it('这一轮没回的票写还没取到，下一次照旧跟上一次有结论的比', async () => {
+    const run = setup(`${MON}T10:00:00`)
+    run.book.set('600001.XSHG', quote(11, [[11, 1_000_000]], []))
+    await run.tick()
+    run.book.delete('600001.XSHG')
+    run.set(at(`${MON}T10:00:10`))
+    await run.tick()
+    expect(bySymbol(await run.read()).get('600001.XSHG')).toMatchObject({
+      status: 'pending',
+      reason: 'not_fetched',
+      opens: 0,
+      depthAt: at(`${MON}T10:00:00`),
+    })
+    run.set(at(`${MON}T10:00:20`))
+    run.book.set('600001.XSHG', quote(11, [[11, 100]], [[11, 5_000]]))
+    await run.tick()
+    expect(bySymbol(await run.read()).get('600001.XSHG')).toMatchObject({ status: 'fake', lastEvent: 'open', opens: 1 })
+  })
+
+  // #2771 Codex P2：时刻用快照自己的；不是今天的快照当没取到；同一份旧快照、倒序的快照不再记一点。
+  it('时刻用快照自己的；隔天、重复、倒序的快照不记', async () => {
+    const run = setup(`${MON}T10:00:00`)
+    run.book.set('600001.XSHG', quote(11, [[11, 1_000_000]], [], at(`${MON}T09:59:57`)))
+    await run.tick()
+    const first = bySymbol(await run.read()).get('600001.XSHG')!
+    expect(first).toMatchObject({ depthAt: at(`${MON}T09:59:57`), lastEventAt: at(`${MON}T09:59:57`) })
+    // 同一份快照又来两轮：走势、事、时刻都不动。
+    for (const clock of ['10:00:10', '10:01:10']) {
+      run.set(at(`${MON}T${clock}`))
+      await run.tick()
+    }
+    expect(bySymbol(await run.read()).get('600001.XSHG')).toMatchObject({
+      depthAt: at(`${MON}T09:59:57`),
+      trail: first.trail,
+      eventCount: 1,
+    })
+    // 倒序（比上次还早）的快照：不记。
+    run.set(at(`${MON}T10:02:00`))
+    run.book.set('600001.XSHG', quote(10.9, [[10.9, 1]], [[10.91, 1]], at(`${MON}T09:58:00`)))
+    await run.tick()
+    expect(bySymbol(await run.read()).get('600001.XSHG')).toMatchObject({
+      status: 'real',
+      depthAt: at(`${MON}T09:59:57`),
+    })
+    // 上一个交易日的快照：当没取到。
+    run.set(at(`${MON}T10:03:00`))
+    run.book.set('600001.XSHG', quote(11, [[11, 1_000_000]], [], at('2026-12-04T14:59:59')))
+    await run.tick()
+    expect(bySymbol(await run.read()).get('600001.XSHG')).toMatchObject({ status: 'pending', reason: 'not_fetched' })
   })
 })
