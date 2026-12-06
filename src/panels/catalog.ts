@@ -893,6 +893,26 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、切换走势与盘中板块榜，可重放（照复盘吧盘中资金动向与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-desk.title', message: '题材涨停' }),
+        'cn-limit-desk',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-desk.reference',
+            message:
+              'KATANA 内置分析工具 · 涨停按题材归卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜索（照复盘吧看盘工作台首屏，数据来自东方财富涨停池与同花顺涨停原因）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-turnover-forecast.title', message: '预测成交' }),
+        'cn-turnover-forecast',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-turnover-forecast.reference',
+            message:
+              'KATANA 内置分析工具 · 两市成交额按近几日分时节奏估全天，附昨日涨停今日表现（照复盘吧看盘工作台顶条，数据来自腾讯分时）',
+          }),
+      ),
     ],
   ),
   group(

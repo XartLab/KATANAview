@@ -70,6 +70,8 @@ export const DATASET_TRUST = {
   'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  // 两市预测成交（#2739）：本机服务由腾讯分时算出来的，跟 cn.intraday 同一个上游。
+  'cn.turnoverProjection': { trust: 'platform', name: msg`预测成交` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>

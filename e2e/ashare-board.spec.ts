@@ -197,9 +197,10 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   expect(errors).toEqual([])
 })
 
-// 「题材涨停」首屏（#2194）：上面市场全景条，中间题材卡，下面涨停时间线与连板梯队两个页签。走用户的路：新建 › 从模板新建 › 题材涨停，
-// 看每块有数、悬停题材卡成员出涨停原因小卡、切到梯队页签。
-test('从模板新建「题材涨停」：全景条、题材卡、涨停时间线有数，悬停成员出涨停原因，梯队在第二个页签', async ({
+// 「题材涨停」首屏（#2194、#2739，复盘吧 Z90）：顶条是市场全景与预测成交，下面题材卡加涨停瀑布图（时间线与梯队在页签里）。
+// 走用户的路：新建 › 从模板新建 › 题材涨停；看预测成交写了「估算」与口径、题材卡有家数与成员板数、瀑布图每只一根条；
+// 搜一个题材后瀑布图只剩它的条；悬停一根条出封板时刻小卡；时间线与梯队还在页签里。
+test('从模板新建「题材涨停」：预测成交带口径，题材卡与瀑布图有数，搜题材后瀑布只剩它的条，悬停出封板时刻', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -207,30 +208,54 @@ test('从模板新建「题材涨停」：全景条、题材卡、涨停时间�
   page.on('pageerror', (error) => errors.push(error.message))
   await openBoard(page, '题材涨停')
   await expect(tile(page, '市场全景')).toBeVisible()
-  await expect(tile(page, '题材热点')).toBeVisible()
-  await expect(tile(page, '最新涨停')).toBeVisible()
-  // 全景条：五个大数是家数，没有来源的读数写「—」不写 0。
+  await expect(tile(page, '预测成交')).toBeVisible()
+  const desk = tile(page, '题材涨停')
+  await expect(desk).toBeVisible()
+
+  // 预测成交：收盘后是全天的预测（万亿 / 亿），旁边写「估算 · 按近 5 日分时节奏」；全景条里的「预测成交」不再是「—」。
+  const forecast = tile(page, '预测成交').locator('[data-slot="turnover-forecast"]')
+  await expect(forecast.locator('[data-slot="turnover-forecast-value"]')).toHaveText(/^[\d.]+[万亿]+$/, {
+    timeout: 30_000,
+  })
+  await expect(forecast.locator('[data-slot="turnover-forecast-basis"]')).toHaveText('估算 · 按近 5 日分时节奏')
   const pulse = tile(page, '市场全景').locator('[data-slot="market-pulse"]')
   await expect(pulse.locator('[data-slot="pulse-count"]')).toHaveCount(5, { timeout: 30_000 })
-  await expect(pulse.locator('[data-slot="pulse-reading"]').filter({ hasText: '主力净流入' })).toContainText('—')
-  // 题材卡：一个题材一张卡，成员是涨停票；悬停成员出小卡，写涨停原因与封单额（万 / 亿），移开就收。
-  const card = tile(page, '题材热点').locator('[data-slot="theme-card"]').first()
-  await expect(card).toContainText('模拟题材 A')
-  // 成员右边是连板（首板、3板），不是一排「—」；分布柱的档名不被省略号截掉（区间档上下两行写两端）。
-  await expect(card.locator('[data-slot="theme-member"]')).toContainText(['首板', '3板'])
-  await expect(tile(page, '市场全景').locator('.kc-an-bin').first()).toBeVisible()
-  const member = card.locator('[data-slot="theme-member"]').first()
-  await member.hover()
+  await expect(pulse.locator('[data-key="turnoverForecast"]')).not.toHaveAttribute('data-unavailable', 'true')
+
+  // 题材卡：模拟的两只涨停都归「模拟题材 A」（原因第一段），卡头 2 家，成员右边写几板。
+  const card = desk.locator('[data-slot="limit-theme-card"]').first()
+  await expect(card).toContainText('模拟题材 A', { timeout: 30_000 })
+  await expect(card).toContainText('2 家')
+  await expect(card.locator('.kc-ld-boards')).toHaveCount(2)
+  await expect(card.locator('[data-slot="limit-theme-catalyst"]')).toHaveAttribute('title', /模拟题材 A/)
+
+  // 瀑布图：两只涨停加一只炸板，每只一行；封住的条有宽度（不是只有元素）。
+  const rows = desk.locator('[data-slot="limit-fall-row"]')
+  await expect(rows).toHaveCount(3)
+  const sealedWidth = await rows
+    .filter({ has: page.locator('.kc-ld-seg.is-sealed') })
+    .first()
+    .locator('.kc-ld-seg.is-sealed')
+    .evaluate((el) => el.getBoundingClientRect().width)
+  expect(sealedWidth).toBeGreaterThan(20)
+
+  // 搜「模拟题材 B」：只有模拟沪主板的涨停原因里有它，瀑布只剩它一根条，计数写「筛出 1 / 3」。
+  await desk.getByRole('searchbox', { name: '搜涨停' }).fill('模拟题材 B')
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toHaveAttribute('data-code', '605990.XSHG')
+  await expect(desk.locator('[data-slot="limit-desk-count"]')).toHaveText('筛出 1 / 3')
+
+  // 悬停那根条：小卡写题材、首封与最后封板的钟点、封单额。
+  await rows.first().hover()
   const hover = page.locator('.kc-an-hovercard')
-  await expect(hover).toContainText('涨停原因')
-  await expect(hover).toContainText('模拟题材 A')
+  await expect(hover).toContainText('首封')
+  await expect(hover).toContainText(/09:30:00/)
   await expect(hover).toContainText(/封单额\s*[\d.,]+[万亿]/)
   await page.mouse.move(0, 0)
   await expect(hover).toHaveCount(0)
-  // 涨停时间线是蛇形时刻轴，按封板的分钟聚合；第二个页签是连板梯队。
-  await expect(tile(page, '最新涨停').locator('[data-slot="limit-up-timeline"]')).toBeVisible()
-  await tile(page, '最新涨停').getByRole('tab', { name: '涨停梯队' }).click()
-  // 梯队的报头「龙头」也写这只票的名字（#2463），数据先到时同名的有两处：取表里那一行（名字列）。
+
+  // 时间线与连板梯队退到同一格的页签里。
+  await desk.getByRole('tab', { name: '涨停梯队' }).click()
   await expect(tile(page, '涨停梯队').locator('.kc-an-symbol-name', { hasText: '模拟沪主板' }).first()).toBeVisible()
   expect(errors).toEqual([])
 })

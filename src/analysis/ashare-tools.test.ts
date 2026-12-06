@@ -71,6 +71,8 @@ describe('A 股的内置工具', () => {
       'cn-sina-boards',
       'cn-board-members',
       'cn-board-rotation',
+      'cn-limit-desk',
+      'cn-turnover-forecast',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
@@ -334,7 +336,14 @@ describe('A 股的内置工具', () => {
       )
       expect(got).toBeGreaterThanOrEqual(0)
     }
-    expect(Object.keys(pulse.unavailable as object).sort()).toEqual(['mainNetInflow', 'turnoverForecast'])
+    // 预测成交取 cn.turnoverProjection 最后一行（#2739）：盘后是全天的预测，是正数，不再是「没有来源」。
+    const forecast = await resolve<number>(
+      context,
+      (pulse.readings as Record<string, unknown>).turnoverForecast,
+      (value) => typeof value === 'number',
+    )
+    expect(forecast).toBeGreaterThan(0)
+    expect(Object.keys(pulse.unavailable as object).sort()).toEqual(['mainNetInflow'])
   })
 
   it('涨跌分布：只有分布柱一个部件，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {
