@@ -461,7 +461,7 @@ function DepthSection({
       </section>
     )
   const { book } = depth
-  const seal = quote ? sealOf(quote.last, limit, book, tickOf(instrument, source.now())) : ({ state: 'none' } as const)
+  const seal = quote ? sealOf(quote.last, limit, book, tickOf(instrument, source.now())) : ({ status: 'none' } as const)
   const precision = instrument.precision
   const asks = [...book.asks].reverse()
   return (

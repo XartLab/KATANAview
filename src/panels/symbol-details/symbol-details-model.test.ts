@@ -151,8 +151,8 @@ describe('五档与封单', () => {
   })
 
   it('不在板上：none；没有涨跌停价：none（不猜）', () => {
-    expect(sealOf(10.5, limit, book([[10.49, 1]], [[10.5, 1]]), 0.01)).toEqual({ state: 'none' })
-    expect(sealOf(11, undefined, book([], []), 0.01)).toEqual({ state: 'none' })
+    expect(sealOf(10.5, limit, book([[10.49, 1]], [[10.5, 1]]), 0.01)).toEqual({ status: 'none' })
+    expect(sealOf(11, undefined, book([], []), 0.01)).toEqual({ status: 'none' })
   })
 
   it('涨停价上卖盘清空、买一有量：封死，封单量是买一量，封单额 = 价 × 量', () => {
@@ -170,9 +170,10 @@ describe('五档与封单', () => {
         0.01,
       ),
     ).toEqual({
-      state: 'sealed',
+      status: 'real',
       side: 'up',
       price: 11,
+      against: 0,
       qty: 50_000,
       amount: 550_000,
     })
@@ -180,26 +181,29 @@ describe('五档与封单', () => {
 
   it('现价在涨停价、卖盘在涨停价上还有挂单：没封死，给出卖盘的量', () => {
     expect(sealOf(11, limit, book([[11, 1000]], [[11, 300]]), 0.01)).toEqual({
-      state: 'open',
+      status: 'fake',
       side: 'up',
       price: 11,
-      qty: 300,
+      against: 300,
+      qty: 1000,
+      amount: 11_000,
     })
   })
 
-  it('涨停价上看不到买单：不下结论；跌停对称', () => {
-    expect(sealOf(11, limit, book([[10.9, 10]], []), 0.01)).toEqual({ state: 'unknown', side: 'up' })
+  it('涨停价上看不到买单：没封死（板价上无量，#2768 的口径）；跌停对称', () => {
+    expect(sealOf(11, limit, book([[10.9, 10]], []), 0.01)).toMatchObject({ status: 'fake', side: 'up', qty: 0 })
     expect(sealOf(9, limit, book([], [[9, 8000]]), 0.01)).toEqual({
-      state: 'sealed',
+      status: 'real',
       side: 'down',
       price: 9,
+      against: 0,
       qty: 8000,
       amount: 72_000,
     })
     expect(sealOf(9, limit, book([[9, 200]], [[9, 8000]]), 0.01)).toMatchObject({
-      state: 'open',
+      status: 'fake',
       side: 'down',
-      qty: 200,
+      against: 200,
     })
   })
 })
