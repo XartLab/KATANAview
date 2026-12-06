@@ -103,3 +103,36 @@ export function accountBenchmark(
   if (choice === 'self') return main
   return benchmarkSymbol(choice, main ?? '')
 }
+
+/** 估算点用哪种价：回放账户用它自己回放到的那一刻的价，模拟盘用实时行情（不跟全局回放走）。 */
+export type NavLastSource = 'replay' | 'live'
+
+export type NavLast = {
+  source: NavLastSource
+  /** 品种 → 价；只给手里还有仓位的品种。 */
+  prices: ReadonlyMap<string, string>
+  /** 手里有仓位却没有价的品种：这时不画估算点（不拿别的价顶替），界面写原因。 */
+  missing: string[]
+}
+
+/**
+ * 当日估算点的价，按账户来源取（#2732 评审 P1：原来用全局的 usePrices，回放账户会拿到实时价或别的回放的价，模拟盘在全局回放期间
+ * 又会拿到回放价）。回放账户：执行客户端的 ownQuote（只有这个账户正在回放时才有；结束了、换了别的回放是 null）；
+ * 模拟盘：只订实时数据源的报价（liveOnly）。held 是手里还有仓位的品种，空仓的品种不要价。
+ */
+export function navLastPrices(
+  account: Pick<Account, 'id' | 'source'>,
+  held: readonly string[],
+  live: ReadonlyMap<string, string>,
+  ownQuote: (accountId: string, instrument: string) => string | null | undefined,
+): NavLast {
+  const source: NavLastSource = account.source === 'replay' ? 'replay' : 'live'
+  const prices = new Map<string, string>()
+  const missing: string[] = []
+  for (const instrument of held) {
+    const price = source === 'replay' ? (ownQuote(account.id, instrument) ?? null) : (live.get(instrument) ?? null)
+    if (price === null) missing.push(instrument)
+    else prices.set(instrument, price)
+  }
+  return { source, prices, missing }
+}

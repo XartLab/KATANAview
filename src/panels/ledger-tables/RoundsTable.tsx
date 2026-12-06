@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { tableCsv } from '@katana-ui/react/blocks'
 import { Download } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { textOf } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
@@ -75,7 +75,7 @@ export function RoundsTable({
   }, [box])
   // 12px 留给竖向滚动条与表格的边（2026-12-06 在浏览器里量的：超过 12 行出滚动条，约 8px）
   const fit = width === null ? { shown: specs, hidden: [] } : fitColumns(specs, width - 12)
-  const { stats } = model
+  const stats = model.counts
   const exportAll = () =>
     downloadText(
       tableCsv(
@@ -129,21 +129,32 @@ export function RoundsTable({
                 {formatPercent(stats.winRate)}
               </dd>
             </div>
-            <div>
-              <dt>{t`回合盈亏比`}</dt>
-              <dd title={t({ message: '平均盈利 ÷ 平均亏损的绝对值；没有亏损回合时没有', context: 'tooltip' })}>
-                {formatRatio(stats.payoffRatio)}
-              </dd>
-            </div>
-            <div>
-              <dt>{t`期望`}</dt>
-              <dd
-                className={stats.expectancy?.gt(0) ? 'is-up' : stats.expectancy?.lt(0) ? 'is-down' : undefined}
-                title={t({ message: '每个回合平均的净盈亏（净盈亏合计 ÷ 回合数）', context: 'tooltip' })}
-              >
-                {stats.expectancy === null ? '—' : formatSignedMoney(stats.expectancy, model.rounds[0]?.currency ?? '')}
-              </dd>
-            </div>
+            {/* 盈亏比、期望按盈亏币种各算一份（不同币种不相加）；只有一种币种时只有一份、不写币种名 */}
+            {model.byCurrency.map(({ currency, stats: money }) => {
+              const tag = model.byCurrency.length > 1 ? t`（${currency}）` : ''
+              return (
+                <Fragment key={currency}>
+                  <div>
+                    <dt>{t`回合盈亏比${tag}`}</dt>
+                    <dd title={t({ message: '平均盈利 ÷ 平均亏损的绝对值；没有亏损回合时没有', context: 'tooltip' })}>
+                      {formatRatio(money.payoffRatio)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t`期望${tag}`}</dt>
+                    <dd
+                      className={money.expectancy?.gt(0) ? 'is-up' : money.expectancy?.lt(0) ? 'is-down' : undefined}
+                      title={t({
+                        message: `这一币种每个回合平均的净盈亏（净盈亏合计 ÷ ${money.rounds} 个回合）`,
+                        context: 'tooltip',
+                      })}
+                    >
+                      {money.expectancy === null ? '—' : formatSignedMoney(money.expectancy, currency)}
+                    </dd>
+                  </div>
+                </Fragment>
+              )
+            })}
             <div>
               <dt>{t`最大连亏`}</dt>
               <dd title={t({ message: '按平仓先后，连着亏的回合最多几个（平局断开）', context: 'tooltip' })}>

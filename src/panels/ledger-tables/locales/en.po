@@ -43,6 +43,10 @@ msgstr ", "
 msgid "；"
 msgstr "; "
 
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "（{currency}）"
+msgstr ""
+
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "（估算）"
 msgstr " (estimate)"
@@ -836,8 +840,8 @@ msgid "回合"
 msgstr "Round trips"
 
 #: src/panels/ledger-tables/RoundsTable.tsx
-msgid "回合盈亏比"
-msgstr "Round payoff"
+msgid "回合盈亏比{tag}"
+msgstr ""
 
 #: src/panels/ledger-tables/RoundsTable.tsx
 msgid "回合胜率"
@@ -1652,7 +1656,7 @@ msgid "有错误，整批不能导入。改好文件再选，或换一个格式�
 msgstr "There are errors; the whole batch cannot be imported. Fix the file and choose it again, or try another format."
 
 #: src/panels/ledger-tables/RoundsTable.tsx
-msgid "期望"
+msgid "期望{tag}"
 msgstr ""
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
@@ -1750,11 +1754,6 @@ msgstr "Normal"
 msgctxt "tooltip"
 msgid "每一个数量单位对应多少标的；币安 U 本位是 1"
 msgstr "How much underlying each unit of quantity represents; for Binance USDT-margined it is 1"
-
-#: src/panels/ledger-tables/RoundsTable.tsx
-msgctxt "tooltip"
-msgid "每个回合平均的净盈亏（净盈亏合计 ÷ 回合数）"
-msgstr ""
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "每日定版净值"
@@ -2177,6 +2176,12 @@ msgstr "No accounts yet. Connect a trading account or add a trade from the Accou
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"
 msgstr "No trading account connected"
+
+#. placeholder {0}: money.rounds
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "这一币种每个回合平均的净盈亏（净盈亏合计 ÷ {0} 个回合）"
+msgstr ""
 
 #. placeholder {0}: qty(round)
 #: src/panels/ledger-tables/round-columns.ts

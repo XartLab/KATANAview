@@ -63,7 +63,7 @@ export function OverviewPage({
     open,
     nav && rounds
       ? {
-          rounds: rounds.stats.rounds,
+          rounds: rounds.counts.rounds,
           drawdown: summary && summary.settledDays > 0 ? summary : null,
           equity: latest,
         }

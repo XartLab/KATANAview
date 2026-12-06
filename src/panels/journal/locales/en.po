@@ -255,10 +255,6 @@ msgstr "Best trade"
 msgid "最差一笔"
 msgstr "Worst trade"
 
-#: src/panels/journal/AccountNav.tsx
-msgid "最新价"
-msgstr "Last"
-
 #: src/panels/journal/NavPage.tsx
 msgid "净值 = 当日权益 ÷ 初始资金，要有初始资金：在「连接」里开一个模拟盘账户，或开始一次设了初始资金的回放交易。"
 msgstr ""
@@ -442,6 +438,10 @@ msgstr "Round trip sort"
 msgid "回放交易 · 初始 {0} {1}"
 msgstr ""
 
+#: src/panels/journal/AccountNav.tsx
+msgid "回放最新价"
+msgstr ""
+
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "图标"
 msgstr "Icons"
@@ -488,6 +488,10 @@ msgstr "It may have been deleted, or its account may be archived."
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "完成"
 msgstr "Done"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "实时最新价"
+msgstr ""
 
 #: src/panels/journal/ExecutionsPage.tsx
 msgid "导入 CSV…"
@@ -597,6 +601,16 @@ msgstr "Under the current filters there are"
 msgctxt "tooltip"
 msgid "当天净盈亏大于 0 的天数 / 交易日数"
 msgstr "Days with net P&L above 0 ÷ trading days"
+
+#. placeholder {0}: last.missing.map(nameOf).join('、')
+#: src/panels/journal/AccountNav.tsx
+msgid "当日估算点不画：{0} 没有这个回放账户自己的回放价（回放已结束或正在回放别的账户）"
+msgstr ""
+
+#. placeholder {0}: last.missing.map(nameOf).join('、')
+#: src/panels/journal/AccountNav.tsx
+msgid "当日估算点不画：{0} 还没有实时价（实时数据源没连上或还没报价）"
+msgstr ""
 
 #: src/panels/journal/AdvancedStats.tsx
 msgid "恢复系数"

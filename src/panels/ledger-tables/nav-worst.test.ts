@@ -28,12 +28,7 @@ describe('净值与回合：最坏情况', () => {
     ]
     const model = roundsModel([{ instrument: 'X', spec: PERP, fills, dayOf: utcDay, bars: null }])
     expect(model.rounds).toEqual([])
-    expect([model.stats.winRate, model.stats.payoffRatio, model.stats.expectancy, model.stats.maxLossStreak]).toEqual([
-      null,
-      null,
-      null,
-      0,
-    ])
+    expect([model.counts.winRate, model.counts.maxLossStreak, model.byCurrency]).toEqual([null, 0, []])
   })
 
   it('上千个回合（一万笔成交来回）：配对与排序在预算内', () => {
@@ -110,5 +105,55 @@ describe('净值与回合：最坏情况', () => {
     expect(series.points.map((point) => point.excess === null)).toEqual([false, true, true, false])
     const curve = navCurve(series, { cash: '1000', start: T0, currency: 'USDT', when: String, startTitle: 's' })
     expect(curve.benchmark).toEqual([1000, 1000, null, null, 1100])
+  })
+})
+
+describe('回合汇总：不同盈亏币种不相加', () => {
+  it('U 本位（USDT）与币本位（BTC）的回合：金额类按币种各算一份，个数与胜率合在一起', () => {
+    const fill = (id: string, side: 'buy' | 'sell', price: string, time: number): FillIn => ({
+      id,
+      kind: 'fill',
+      side,
+      qty: '1',
+      price,
+      time,
+      seq: time,
+      fees: [],
+    })
+    const inverse = {
+      kind: 'inverse' as const,
+      base: 'BTC',
+      quote: 'USD',
+      tickSize: '0.1',
+      contractSize: '100',
+      allowShort: true,
+    }
+    const model = roundsModel([
+      // U 本位：+10 USDT
+      {
+        instrument: 'U',
+        spec: PERP,
+        fills: [fill('a', 'buy', '100', 1), fill('b', 'sell', '110', 2)],
+        dayOf: utcDay,
+        bars: null,
+      },
+      // 币本位：1 张 × 100 × (1 ÷ 50000 − 1 ÷ 40000) = −0.0005 BTC
+      {
+        instrument: 'I',
+        spec: inverse,
+        fills: [fill('c', 'buy', '50000', 3), fill('d', 'sell', '40000', 4)],
+        dayOf: utcDay,
+        bars: null,
+      },
+    ])
+    expect([model.counts.rounds, model.counts.wins, model.counts.losses, model.counts.winRate]).toEqual([2, 1, 1, 0.5])
+    expect(
+      model.byCurrency.map(({ currency, stats }) => [currency, stats.rounds, stats.expectancy?.toFixed()]),
+    ).toEqual([
+      ['BTC', 1, '-0.0005'],
+      ['USDT', 1, '10'],
+    ])
+    // 每组只有一边：盈亏比没有（不会拿 USDT 的盈利除以 BTC 的亏损）
+    expect(model.byCurrency.map(({ stats }) => stats.payoffRatio)).toEqual([null, null])
   })
 })

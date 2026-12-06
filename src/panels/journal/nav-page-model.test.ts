@@ -7,6 +7,7 @@ import {
   navAccountMeta,
   navAccounts,
   navFills,
+  navLastPrices,
   pickNavAccount,
 } from './nav-page-model'
 
@@ -86,5 +87,30 @@ describe('净值页：成交与基准', () => {
     expect(accountBenchmark('auto', 'SIM1USDT-PERP.SIM', 'crypto')).toBe('BTCUSDT.BINANCE')
     expect(accountBenchmark('self', 'SIM1USDT-PERP.SIM', 'crypto')).toBe('SIM1USDT-PERP.SIM')
     expect(accountBenchmark('none', 'X', 'crypto')).toBeNull()
+  })
+})
+
+describe('净值页：估算点的价按账户来源取（#2732 评审 P1）', () => {
+  const live = new Map([
+    ['A', '101'],
+    ['B', '202'],
+  ])
+  // 执行客户端的 ownQuote：只有正在回放的那个回放账户有价；别的回放账户是 null；不是回放账户是 undefined
+  const ownQuote = (accountId: string, instrument: string) =>
+    accountId === 'replaying' ? (instrument === 'A' ? '55' : null) : accountId.startsWith('r') ? null : undefined
+  it('回放账户用它自己回放到的价，不拿实时价', () => {
+    expect(navLastPrices({ id: 'replaying', source: 'replay' }, ['A'], live, ownQuote)).toEqual({
+      source: 'replay',
+      prices: new Map([['A', '55']]),
+      missing: [],
+    })
+  })
+  it('回放已结束或正在回放别的账户：没有价，列进 missing（不画估算点），不退到实时价', () => {
+    const last = navLastPrices({ id: 'r-old', source: 'replay' }, ['A', 'B'], live, ownQuote)
+    expect([[...last.prices], last.missing]).toEqual([[], ['A', 'B']])
+  })
+  it('模拟盘用实时价；没有实时价的有仓位品种列进 missing；空仓的品种不要价', () => {
+    const last = navLastPrices({ id: 'p', source: 'paper' }, ['A', 'C'], live, ownQuote)
+    expect([last.source, [...last.prices], last.missing]).toEqual(['live', [['A', '101']], ['C']])
   })
 })

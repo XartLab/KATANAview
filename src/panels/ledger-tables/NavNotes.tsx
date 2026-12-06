@@ -16,6 +16,7 @@ export function NavNotes({
   bench,
   fromFirst,
   noCash,
+  lastMissing,
 }: {
   provisional: { text: string } | null
   /** 估算点按什么价估（「回放最新价」「最新价」）。 */
@@ -28,9 +29,12 @@ export function NavNotes({
   bench: DayClosesStatus | null
   fromFirst: boolean
   noCash: boolean
+  /** 当日估算点为什么没画（有仓位的品种缺价）。 */
+  lastMissing: string | null
 }) {
   const { t } = useLingui()
   const notes: string[] = []
+  if (lastMissing) notes.push(lastMissing)
   if (provisional) notes.push(t`未定版：当日还没收盘，按${lastLabel}估 ${provisional.text}（${asOfText}），收盘后定版`)
   if (stale.length > 0)
     notes.push(

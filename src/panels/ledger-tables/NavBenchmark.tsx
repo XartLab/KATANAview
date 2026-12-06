@@ -29,6 +29,7 @@ export function NavBenchmark({
   full,
   foreign,
   nameOf,
+  lastMissing = null,
 }: {
   ctx: PanelContext
   nav: NavState
@@ -46,6 +47,8 @@ export function NavBenchmark({
   foreign: string | null
   /** 多品种的账户：标注轨上的持仓区间前面写品种名。 */
   nameOf?: (instrument: string) => string
+  /** 估算点为什么没画（有仓位的品种缺价）；画了或不用画是 null。 */
+  lastMissing?: string | null
 }) {
   const { t } = useLingui()
   const { asOf, choice, benchSymbol, closes, bench, series } = nav
@@ -233,6 +236,7 @@ export function NavBenchmark({
         bench={benchSymbol === null || benchSymbol === nav.self ? null : bench}
         fromFirst={series?.benchmarkBase?.fromFirst ?? false}
         noCash={cash === null}
+        lastMissing={lastMissing}
       />
     </section>
   )

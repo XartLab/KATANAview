@@ -418,9 +418,21 @@ export function fitColumns<Spec extends { id: string; width: number }>(
   return { shown, hidden: specs.slice(shown.length) }
 }
 
+/** 跨币种也能加的汇总（个数与比例，没有量纲）。 */
+export type RoundCounts = Pick<
+  RoundStats,
+  'rounds' | 'wins' | 'losses' | 'breakeven' | 'winRate' | 'maxLossStreak' | 'avgHoldDays'
+>
+
 export type RoundsModel = {
   rounds: Round[]
-  stats: RoundStats
+  /** 回合数、胜率、连亏、平均持有：全部回合一起算（不分币种）。 */
+  counts: RoundCounts
+  /**
+   * 金额类的汇总（盈亏比、期望、净盈亏）按盈亏币种分开算，不相加、不换算（#2732 评审：U 本位的 USDT 与币本位的 BTC 不能加在一起）。
+   * 按币种排；只有一种币种时只有一组。
+   */
+  byCurrency: { currency: string; stats: RoundStats }[]
   unmatched: number
   /** 回合内最大浮亏（按日 K 的高低价，偏宽）；没有行情是 null，行情还没到时整张表是空的 Map。 */
   excursions: ReadonlyMap<string, RoundExcursion | null>
@@ -451,7 +463,26 @@ export function roundsModel(inputs: readonly RoundsInput[]): RoundsModel {
       if (points) excursions.set(keyed.id, roundExcursion(round, input.spec, points))
     }
   }
-  return { rounds, stats: roundStats(rounds), unmatched, excursions }
+  const all = roundStats(rounds)
+  const currencies = [...new Set(rounds.map((round) => round.currency))].sort()
+  return {
+    rounds,
+    counts: {
+      rounds: all.rounds,
+      wins: all.wins,
+      losses: all.losses,
+      breakeven: all.breakeven,
+      winRate: all.winRate,
+      maxLossStreak: all.maxLossStreak,
+      avgHoldDays: all.avgHoldDays,
+    },
+    byCurrency: currencies.map((currency) => ({
+      currency,
+      stats: roundStats(rounds.filter((round) => round.currency === currency)),
+    })),
+    unmatched,
+    excursions,
+  }
 }
 
 /** 回合表的一行：回合本身，或展开后它下面的开仓批次与平仓成交两行。 */

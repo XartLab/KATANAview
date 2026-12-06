@@ -22,8 +22,12 @@ import {
 } from '../ledger-tables/nav-view'
 import { RoundsTable } from '../ledger-tables/RoundsTable'
 import { mergeStatus, useManyDayCloses } from '../ledger-tables/use-day-closes'
-import { usePrices } from '../ledger-tables/use-ledger'
-import { accountBenchmark, mainInstrument, navAccountMeta, navFills } from './nav-page-model'
+import { useOwnQuote } from '../ledger-tables/use-ledger'
+import { useLiveQuotes } from '../../connections/data-sources'
+import { openSourceIds } from '../../connections/connection'
+import { useSelector } from '@tanstack/react-store'
+import { canon, D, pairFills } from '@katanaview/ledger'
+import { accountBenchmark, mainInstrument, navAccountMeta, navFills, navLastPrices } from './nav-page-model'
 
 // 「净值」页里一个账户的净值与回合（#2728）：取账户做过的全部品种与基准的日 K，台账成交 → 净值（带记账时刻）与 FIFO 回合。
 
@@ -63,7 +67,15 @@ export function AccountNav({
     meta.asOf,
     `${settleKey(meta.asOf, dayRef)}|${live.length}`,
   )
-  const prices = usePrices(instruments)
+  // 估算点的价按账户来源取（navLastPrices）：模拟盘只订实时数据源（liveOnly，全局回放时也不换成回放价），回放账户用它自己的回放价
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  const quotes = useLiveQuotes(account.source === 'replay' ? [] : instruments, connections, true)
+  const liveQuotes = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const [ref, quote] of quotes) if (Number.isFinite(quote.last)) map.set(ref, canon(new D(quote.last)))
+    return map
+  }, [quotes])
+  const ownQuote = useOwnQuote()
   const specs = host.ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]
   const batches = useMemo(
     () => new Map((host.ledger.queryAll({ kind: 'batches', account: account.id }) as Batch[]).map((b) => [b.id, b])),
@@ -118,18 +130,35 @@ export function AccountNav({
     // oxlint-disable-next-line react/exhaustive-deps
   }, [ready, closes, live, batches, benchState, settledKey, meta.start, account.currency])
   const settled = useMemo(() => (input ? navSettled(input) : null), [input])
+  // 手里还有仓位的品种（只有它们要估算点的价）
+  const held = useMemo(
+    () =>
+      input?.instruments
+        .filter((item) => pairFills(item.fills, item.spec, 'fifo').position.lots.length > 0)
+        .map((item) => item.instrument) ?? [],
+    [input],
+  )
+  const last = navLastPrices(account, held, liveQuotes, ownQuote)
+  const lastKey = [...last.prices].map(([ref, price]) => `${ref}=${price}`).join(',')
   const series = useMemo(
     () =>
       input && settled
-        ? navWithLast(settled, {
-            ...input,
-            asOf: meta.asOf,
-            day: tradingDayOf(meta.asOf, dayRef),
-            instruments: input.instruments.map((item) => ({ ...item, last: prices.get(item.instrument) ?? null })),
-          })
+        ? // 有仓位的品种缺价：不画估算点（不拿最近收盘顶替），图下写原因
+          last.missing.length > 0
+          ? settled
+          : navWithLast(settled, {
+              ...input,
+              asOf: meta.asOf,
+              day: tradingDayOf(meta.asOf, dayRef),
+              instruments: input.instruments.map((item) => ({
+                ...item,
+                last: last.prices.get(item.instrument) ?? null,
+              })),
+            })
         : null,
+    // last 每次渲染是新对象，按价的内容（lastKey）认
     // oxlint-disable-next-line react/exhaustive-deps
-    [input, settled, prices, meta.asOf],
+    [input, settled, lastKey, last.missing.length, meta.asOf],
   )
   const rounds = useMemo(
     () =>
@@ -192,7 +221,14 @@ export function AccountNav({
         cash={meta.cash}
         start={meta.start}
         zone={zone}
-        lastLabel={t`最新价`}
+        lastLabel={last.source === 'replay' ? t`回放最新价` : t`实时最新价`}
+        lastMissing={
+          last.missing.length === 0
+            ? null
+            : last.source === 'replay'
+              ? t`当日估算点不画：${last.missing.map(nameOf).join('、')} 没有这个回放账户自己的回放价（回放已结束或正在回放别的账户）`
+              : t`当日估算点不画：${last.missing.map(nameOf).join('、')} 还没有实时价（实时数据源没连上或还没报价）`
+        }
         selected={selected}
         full
         foreign={foreign}
