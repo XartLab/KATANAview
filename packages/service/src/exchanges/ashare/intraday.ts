@@ -94,7 +94,11 @@ export function turnoverProjectionTable(
   // 两市各自最近一个有点的交易日要是同一天（照 createIntraday.load 的核对）：沪市已经有今天、深市还停在昨天时，
   // 取两边都有的日子会悄悄退回昨天还报 ok（#2741 Codex P2），所以不一致就报还没就绪，不回退。
   const latestOf = (days: ReadonlyMap<string, CumPoint[]>) =>
-    [...days].filter(([, points]) => points.length > 0).map(([day]) => day).sort().at(-1)
+    [...days]
+      .filter(([, points]) => points.length > 0)
+      .map(([day]) => day)
+      .sort()
+      .at(-1)
   const shLatest = latestOf(shDays)
   const szLatest = latestOf(szDays)
   if (date === undefined && shLatest !== szLatest)
