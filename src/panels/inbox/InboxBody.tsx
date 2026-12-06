@@ -17,6 +17,11 @@ import { entryTitle, jumpSession, sourceLabel } from './inbox-view'
 import { copyText, downloadMarkdown } from '../kit/export-markdown'
 import { ReportText } from './ReportText'
 import { useInbox } from './use-inbox'
+import { sourceTableDefinition } from '../../analysis/cite-wiring'
+import { datasetName } from '../../connections/dataset-names'
+import { knownDataset } from '../../connections/sources'
+import { ReportLibrary } from '../kit/report/ReportLibrary'
+import type { PanelContext } from '../kit/types'
 
 // 收件箱（#1915 第四刀，取代 #662 的「Agent 报告」）：KATANA 自己的收件箱。左边条目列表（未读点、标题、时间与来源，新的在前，可按来源筛选，往旧翻页），
 // 右边选中那条的正文（Markdown）。条目存在本机服务里，已读状态记在我们这边；点开一条标已读。
@@ -26,7 +31,40 @@ import { useInbox } from './use-inbox'
 
 const ALL = ''
 
-export function InboxBody() {
+/**
+ * 顶上切「收件箱 / 报告库」（#2770）：报告库是稿件库里的个股分析、复盘总结、早报，跨品种筛和搜（kit/report/ReportLibrary.tsx）。
+ * 报告库存在这个浏览器里（IndexedDB），本机服务没连上时照样能看。
+ */
+export function InboxBody({ ctx }: { ctx: PanelContext }) {
+  const { t, i18n } = useLingui()
+  const host = usePanelHost()
+  const [view, setView] = useState<'inbox' | 'library'>('inbox')
+  const openTable = (dataset: string, params: Readonly<Record<string, unknown>>) =>
+    host.placePanel(ctx.instance.id, 'analysis', {
+      definition: JSON.stringify(
+        sourceTableDefinition(datasetName(i18n, dataset, knownDataset(dataset)?.spec.name), dataset, params),
+      ),
+    })
+  return (
+    <div className="kc-inbox-shell">
+      <div className="kc-inbox-views">
+        <Segmented
+          size="sm"
+          label={t`收件箱或报告库`}
+          value={view}
+          options={[
+            ['inbox', t`收件箱`],
+            ['library', t`报告库`],
+          ]}
+          onValue={(value) => setView(value === 'library' ? 'library' : 'inbox')}
+        />
+      </div>
+      {view === 'library' ? <ReportLibrary openDialog={ctx.openDialog} openTable={openTable} /> : <Messages />}
+    </div>
+  )
+}
+
+function Messages() {
   const { t } = useLingui()
   const host = usePanelHost()
   const agent = useSelector(host.store, (state) => state.prefs.agent)

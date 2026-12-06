@@ -69,6 +69,11 @@ msgstr "Accepted"
 
 #. placeholder {0}: STATES[placed]
 #: src/panels/inbox/BriefBlock.tsx
+msgid "已放进报告库（{0}）：到品种详情的「分析」里接受或退回"
+msgstr ""
+
+#. placeholder {0}: STATES[placed]
+#: src/panels/inbox/BriefBlock.tsx
 msgid "已放进看板（{0}）：到那一格里接受、改或退回"
 msgstr ""
 
@@ -85,6 +90,10 @@ msgid "引用的文件"
 msgstr "Referenced files"
 
 #: src/panels/inbox/InboxBody.tsx
+msgid "报告库"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
 msgid "按来源筛选"
 msgstr ""
 
@@ -95,6 +104,14 @@ msgstr "Inbox"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "收件箱或报告库"
+msgstr ""
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "放进报告库"
 msgstr ""
 
 #: src/panels/inbox/BriefBlock.tsx

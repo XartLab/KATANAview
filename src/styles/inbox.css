@@ -132,3 +132,18 @@
 .kc-inbox-more {
   padding: var(--space-2) var(--inset-x);
 }
+
+/* 顶上的「收件箱 / 报告库」（#2770）：一条细线隔开，下面那一块撑满。 */
+.kc-inbox-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-inbox-views {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
