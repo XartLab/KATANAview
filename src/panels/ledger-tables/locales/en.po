@@ -161,6 +161,14 @@ msgstr "{0}: {1}"
 msgid "{0}：权益 {1}，可用 {2}，冻结 {3}"
 msgstr "{0}: equity {1}, available {2}, frozen {3}"
 
+#. placeholder {0}: nameOf ? `${nameOf(round.instrument)} ` : ''
+#. placeholder {1}: formatMonthDayMinute(round.openTime, zone)
+#. placeholder {2}: formatMonthDayMinute(round.closeTime, zone)
+#. placeholder {3}: formatSignedMoney(round.net, round.currency)
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "{0}持仓 {1} → {2} · {3}"
+msgstr ""
+
 #. placeholder {0}: plan.accountName
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "{0}是导入的账户，不能下单，请在它那一行单独记一笔平仓。"
@@ -530,7 +538,7 @@ msgstr ""
 msgid "最大回撤"
 msgstr "Max drawdown"
 
-#. placeholder {0}: formatPercent(summary?.maxDrawdownRatio ?? null, 2)
+#. placeholder {0}: signedPercent(summary?.maxDrawdownRatio ?? null)
 #. placeholder {1}: rangeText ?? ''
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "最大回撤 {0}（{1}）"
@@ -1372,13 +1380,6 @@ msgstr "Took {taken} / {0} · {left} left"
 msgid "持仓"
 msgstr "Open interest"
 
-#. placeholder {0}: formatMonthDayMinute(round.openTime, zone)
-#. placeholder {1}: formatMonthDayMinute(round.closeTime, zone)
-#. placeholder {2}: formatSignedMoney(round.net, round.currency)
-#: src/panels/ledger-tables/NavBenchmark.tsx
-msgid "持仓 {0} → {1} · {2}"
-msgstr ""
-
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "持仓区间、回撤区间与冲正"
 msgstr ""
@@ -1389,7 +1390,7 @@ msgstr "Holding time"
 
 #. placeholder {0}: price(row.round, hit.price)
 #. placeholder {1}: when(hit.time)
-#. placeholder {2}: formatPercent(hit.maeRatio, 2)
+#. placeholder {2}: signedPercent(hit.maeRatio)
 #. placeholder {3}: hit.approximate ? '按日 K 的高低价估，分不出日内先后，偏宽' : ''
 #: src/panels/ledger-tables/round-columns.ts
 msgctxt "tooltip"
