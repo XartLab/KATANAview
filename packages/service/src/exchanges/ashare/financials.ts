@@ -195,6 +195,7 @@ export function createFinancials(provider: Provider, options: FinancialsOptions 
     const rows = mergeReports(ref, tables)
     if (rows.length === 0) {
       // 上游四张表都说没有：不回空表冒充「没有报表」，写原因（新股还没出第一份报告，或上游没收这只票）。
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文拼进失败原因，同这个连接器别处的写法，不进界面的翻译
       const text = `东方财富没有 ${ref} 的财务报表（新股还没出报告，或上游没收这只票）`
       throw new WireError('source_error', text, { code: 'not_ready', text })
     }
