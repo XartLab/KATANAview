@@ -1,0 +1,97 @@
+[
+  {
+    "name": "重叠段：涨幅最大的一段先挑，跟它重叠的跳过，不重叠的第二段照样挑",
+    "days": 3,
+    "close": [10, 11, 12.1, 13.31, 12, 12.5, 15, 14],
+    "prev": [10, 10, 11, 12.1, 13.31, 12, 12.5, 15],
+    "limitUp": [false, true, true, true, false, false, false, false],
+    "expected": [
+      { "base": 0, "start": 1, "peak": 3, "gain": 33.1, "limitUps": 3, "maxStreak": 3, "ongoing": false },
+      { "base": 4, "start": 5, "peak": 6, "gain": 25, "limitUps": 0, "maxStreak": 0, "ongoing": false }
+    ]
+  },
+  {
+    "name": "每只最多几段：maxSegments 1 只留最大的一段",
+    "days": 3,
+    "maxSegments": 1,
+    "close": [10, 11, 12.1, 13.31, 12, 12.5, 15, 14],
+    "prev": [10, 10, 11, 12.1, 13.31, 12, 12.5, 15],
+    "limitUp": [false, true, true, true, false, false, false, false],
+    "expected": [{ "base": 0, "start": 1, "peak": 3, "gain": 33.1, "limitUps": 3, "maxStreak": 3, "ongoing": false }]
+  },
+  {
+    "name": "停牌：停牌的两天占窗口的天数，复牌那天的昨收是停牌前的收盘，连乘接得上",
+    "days": 3,
+    "close": [10, null, null, 12, 11],
+    "prev": [10, null, null, 10, 12],
+    "limitUp": [false, false, false, true, false],
+    "expected": [{ "base": 0, "start": 1, "peak": 3, "gain": 20, "limitUps": 1, "maxStreak": 1, "ongoing": false }]
+  },
+  {
+    "name": "除权：10 送 10 那天昨收是除权参考价 11，前复权后是涨 26.5%，不是不复权的跌 36.75%",
+    "days": 3,
+    "close": [20, 22, 11.5, 12.65],
+    "prev": [20, 20, 11, 11.5],
+    "limitUp": [false, false, false, false],
+    "expected": [{ "base": 0, "start": 1, "peak": 3, "gain": 26.5, "limitUps": 0, "maxStreak": 0, "ongoing": true }]
+  },
+  {
+    "name": "新股：存档头一天之后才上市，自己的前 ipoSkip 个交易日（含上市首日的翻倍）不用",
+    "days": 2,
+    "ipoSkip": 2,
+    "close": [null, null, 10, 20, 21, 22.05, 21],
+    "prev": [null, null, 10, 10, 20, 21, 22.05],
+    "limitUp": [false, false, false, false, false, false, false],
+    "expected": [{ "base": 4, "start": 5, "peak": 5, "gain": 5, "limitUps": 0, "maxStreak": 0, "ongoing": false }]
+  },
+  {
+    "name": "恰在边界：见顶在基准日后第 N 天算，第 N + 1 天不算；见顶在最后一天是进行中",
+    "days": 2,
+    "close": [10, 10.5, 13, 14],
+    "prev": [10, 10, 10.5, 13],
+    "limitUp": [false, false, false, false],
+    "expected": [
+      { "base": 1, "start": 2, "peak": 3, "gain": 33.333333333333336, "limitUps": 0, "maxStreak": 0, "ongoing": true }
+    ]
+  },
+  {
+    "name": "PIT：同一只票回放到倒数第二天，只用那天及以前，那天还在创新高的段是进行中",
+    "days": 2,
+    "end": 2,
+    "close": [10, 10.5, 13, 14],
+    "prev": [10, 10, 10.5, 13],
+    "limitUp": [false, false, false, false],
+    "expected": [{ "base": 0, "start": 1, "peak": 2, "gain": 30, "limitUps": 0, "maxStreak": 0, "ongoing": true }]
+  },
+  {
+    "name": "存档缺一天：段不跨过缺的那天（不补、不插值），两边各自成段",
+    "days": 3,
+    "stored": [true, true, false, true, true],
+    "close": [10, 11, null, 15, 16],
+    "prev": [10, 10, null, 13, 15],
+    "limitUp": [false, false, false, false, false],
+    "expected": [
+      { "base": 0, "start": 1, "peak": 1, "gain": 10, "limitUps": 0, "maxStreak": 0, "ongoing": false },
+      { "base": 3, "start": 4, "peak": 4, "gain": 6.666666666666667, "limitUps": 0, "maxStreak": 0, "ongoing": true }
+    ]
+  },
+  {
+    "name": "同高取早：窗口里两天一样高，见顶日取早的那天",
+    "days": 3,
+    "close": [10, 12, 11, 12],
+    "prev": [10, 10, 12, 11],
+    "limitUp": [false, true, false, false],
+    "expected": [
+      { "base": 0, "start": 1, "peak": 1, "gain": 20, "limitUps": 1, "maxStreak": 1, "ongoing": false },
+      { "base": 2, "start": 3, "peak": 3, "gain": 9.090909090909083, "limitUps": 0, "maxStreak": 0, "ongoing": true }
+    ]
+  },
+  {
+    "name": "涨停次数与最高连板：段内涨停 3 次，中间断了一天，最高连板 2",
+    "days": 5,
+    "close": [10, 11, 11.5, 12.65, 13.915, 14],
+    "prev": [10, 10, 11, 11.5, 12.65, 13.915],
+    "limitUp": [false, true, false, true, true, false],
+    "expected": [{ "base": 0, "start": 1, "peak": 5, "gain": 40, "limitUps": 3, "maxStreak": 2, "ongoing": true }]
+  }
+]
