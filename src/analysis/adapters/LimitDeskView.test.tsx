@@ -63,6 +63,14 @@ describe('题材涨停件', () => {
     expect(html).toContain('涨停 100 · 炸板 1')
   })
 
+  it('窄格（服务端渲染宽度 0 走最窄一档）没有名字栏，名字写在条头、连板跟在后面，长名截成「…」，全名在读屏名里', () => {
+    const html = render()
+    expect(html).not.toContain('kc-ld-row-name')
+    expect(html).toMatch(/aria-label="\*ST超长简称股份有限公司"/)
+    expect(html).toMatch(/data-slot="limit-fall-head"[^>]*>\*ST超… 1板</)
+    expect(html).toMatch(/data-slot="limit-fall-head"[^>]*>票1 2板</)
+  })
+
   it('搜不到写原因，不画空卡；炸板只留首封一点', () => {
     expect(render({ query: '找不到的字' })).toContain('没有对得上「找不到的字」的涨停')
     const broken = render({ query: '炸板股' })

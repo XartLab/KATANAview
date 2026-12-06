@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  clipText,
   deskAxisPosition,
   limitThemeCards,
   limitWaterfall,
@@ -19,7 +20,7 @@ import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'
 import { cnAmountText } from '../format'
-import { axisTicks, DENSITY, densityOf, themeColor, type Density } from '../limit-desk-model'
+import { axisTicks, DENSITY, densityOf, headWidth, themeColor, type Density } from '../limit-desk-model'
 import '../../styles/limit-desk.css'
 
 // 题材涨停件（#2739，复盘吧 Z90「题材涨停」）：上面一排题材卡（家数、最高板、首板、炸板、一句催化、成员带几板），下面涨停瀑布图
@@ -204,6 +205,7 @@ export function LimitDeskView(props: LimitDeskProps) {
                 bar={bar}
                 color={themeColor(colors.get(bar.stock.theme))}
                 density={density}
+                trackWidth={chartWidth - size.label}
                 onPick={props.onPick}
                 onEnter={enter}
                 onLeave={leave}
@@ -312,6 +314,7 @@ function WaterfallRow({
   bar,
   color,
   density,
+  trackWidth,
   onPick,
   onEnter,
   onLeave,
@@ -319,6 +322,8 @@ function WaterfallRow({
   bar: WaterfallBar
   color: string
   density: Density
+  /** 条区多宽（px）：判断条头字往哪边写。 */
+  trackWidth: number
   onPick?: (symbol: string) => void
   onEnter: (stock: DeskStock, element: HTMLElement, x?: number) => void
   onLeave: () => void
@@ -326,6 +331,11 @@ function WaterfallRow({
   const { t } = useLingui()
   const { stock } = bar
   const start = deskAxisPosition(stock.firstSealedAt!)
+  const { nameChars } = DENSITY[density]
+  const tag = bar.open ? t`炸` : t`${stock.streak}板`
+  // 窄格没有名字栏：名字写进条头（放不下截成「模拟沪…」），连板跟在后面；宽格名字在左栏，条头只写板数。
+  const head = nameChars > 0 ? `${clipText(stock.name, nameChars + 1)} ${tag}` : tag
+  const alignEnd = trackWidth > 0 ? start * trackWidth + headWidth(head) + 4 > trackWidth : start > 0.85
   return (
     <button
       type="button"
@@ -342,7 +352,7 @@ function WaterfallRow({
       onBlur={onLeave}
       aria-label={stock.name}
     >
-      {density !== 'thin' && <span className="kc-ld-row-name">{stock.name}</span>}
+      {nameChars === 0 && <span className="kc-ld-row-name">{stock.name}</span>}
       <span className="kc-ld-track">
         {bar.segments.map((segment) => {
           const from = deskAxisPosition(segment.from)
@@ -356,8 +366,14 @@ function WaterfallRow({
           )
         })}
         {bar.open && <i className="kc-ld-seg is-open" style={{ left: `${start * 100}%` }} />}
-        <span className="kc-ld-head" data-align={start > 0.85 ? 'end' : undefined} style={{ left: `${start * 100}%` }}>
-          {bar.open ? t`炸` : t`${stock.streak}板`}
+        <span
+          className="kc-ld-head"
+          data-slot="limit-fall-head"
+          data-align={alignEnd ? 'end' : undefined}
+          title={nameChars > 0 ? stock.name : undefined}
+          style={{ left: `${start * 100}%` }}
+        >
+          {head}
         </span>
       </span>
     </button>

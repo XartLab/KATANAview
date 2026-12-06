@@ -343,9 +343,6 @@
   height: var(--ld-bar);
   border-radius: 1px;
 }
-.kc-ld[data-density='thin'] .kc-ld-seg {
-  bottom: calc((var(--ld-row) - var(--ld-bar)) / 2);
-}
 .kc-ld-seg.is-sealed {
   background: var(--ld-color);
 }
@@ -378,7 +375,6 @@
   translate: calc(var(--ld-bar) / 2 + 3px) 0;
   color: var(--ink-300);
 }
-.kc-ld[data-density='thin'] .kc-ld-head,
 .kc-ld[data-density='thin'] .kc-ld-legend {
   display: none;
 }

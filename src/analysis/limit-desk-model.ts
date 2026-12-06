@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { deskAxisPosition } from '@katanaview/market/cn-limit-desk'
+import { charsOf, deskAxisPosition } from '@katanaview/market/cn-limit-desk'
 
 // 题材涨停件（LimitDeskView、TurnoverForecastView）的画法计算：密度档、横轴刻度、同题材同色、预测成交按游标取行。纯函数，口径在市场包 cn-limit-desk.ts。
 
@@ -21,19 +21,24 @@ export const themeColor = (index: number | undefined): string =>
 
 /**
  * 瀑布图的密度：看图区多宽。
- * - roomy：名字一栏 + 条头上方写「N板」，行高 22、条高 7；
- * - compact（< 520px）：名字栏变窄（超长名字截成「…」），行高 18、条高 5；
- * - thin（< 360px）：名字栏与条头字都让位（悬停看），行高 12、条高 4。
- * 依据：名字栏 6.5em ≈ 78px（--text-caption 11px 下 6 个汉字），条区至少要 280px 才看得出 245 个交易分钟里 15 分钟一格的差别（推导：280 / 245 × 15 ≈ 17px）。
+ * - roomy：左边名字一栏，条头上方写「N板」，行高 22、条高 7；
+ * - compact（< 520px）与 thin（< 360px）：不留名字栏（条区要宽），名字改写在条头上方一行小字，后跟「N板」；名字超过 nameChars + 1 个字截成「模拟沪…」，
+ *   读屏名与悬停小卡有全名。compact 行高 20、条高 5，thin 行高 18、条高 3（小字 --text-micro 约 10px 加条与间隙）。
+ * 依据：名字栏 6.5em ≈ 78px（--text-caption 11px 下 6 个汉字），条区至少要 280px 才看得出 245 个交易分钟里 15 分钟一格的差别（推导：280 / 245 × 15 ≈ 17px）；
+ * 截断字数：A 股简称多是 4 个字，带 *ST 或长名到 6–8 个，compact 留 6 个、thin 留 4 个（约 40px，330px 宽的格里条头字占不到条区的七分之一，推导）。
  */
 export type Density = 'roomy' | 'compact' | 'thin'
 export const densityOf = (width: number): Density => (width < 360 ? 'thin' : width < 520 ? 'compact' : 'roomy')
 
 export const DENSITY = {
-  roomy: { row: 22, bar: 7, label: 84 },
-  compact: { row: 18, bar: 5, label: 64 },
-  thin: { row: 12, bar: 4, label: 0 },
-} as const satisfies Record<Density, { row: number; bar: number; label: number }>
+  roomy: { row: 22, bar: 7, label: 84, nameChars: 0 },
+  compact: { row: 20, bar: 5, label: 0, nameChars: 6 },
+  thin: { row: 18, bar: 3, label: 0, nameChars: 4 },
+} as const satisfies Record<Density, { row: number; bar: number; label: number; nameChars: number }>
+
+/** 条头字估宽（px）：--text-micro 下一个汉字约 10px、数字与字母约 6px；用来判断条头字往右写会不会出界（出界就往左写）。 */
+export const headWidth = (text: string): number =>
+  charsOf(text).reduce((sum, char) => sum + (char.charCodeAt(0) <= 0xff ? 6 : 10), 0)
 
 /** 那一天北京时间 HH:MM 的毫秒（time 落在的那一天）。 */
 const clockOn = (time: number, hh: number, mm: number) => {
