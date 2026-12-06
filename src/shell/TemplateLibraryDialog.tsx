@@ -27,6 +27,7 @@ import { templateGroupsFor } from '../workspace/templates'
 // 模板库（#2723，对齐复盘吧首页模板库 Z106，84x.cn `/`，只看思路，不拷代码）：「新建 › 从模板新建 › 浏览全部模板…」打开。
 // 搜索、标签（多选取并集）、四种排序、卡片 / 列表两种看法、收藏、精选；新建仍走 controller.createWorkspaceFromTemplate（模板 → buildLayout 那条路）。
 // 键盘：打开即聚焦搜索框；↓ 进卡片，方向键在卡片间移动，Enter 照它新建，/ 回到搜索，Esc 关闭。
+// 标题前不画状态灯（ConsoleDialog 的 plain）：模板库没有状态可说，灯常灭只是个孤立的点；份数只写在底栏，不在标题栏重复。
 // 卡片之间移动、切换标签与排序都不加动效（一天几十上百次的操作，见 .claude/skills/animate 第 1 步）；只有悬停换底色走 --dur-hover。
 
 type View = 'cards' | 'list'
@@ -242,7 +243,7 @@ export function TemplateLibraryDialog({
         if (!next) onClose()
       }}
       title={t`模板库`}
-      meta={t`${entries.length} 份`}
+      plain
       description={t`搜索、筛选、收藏模板，选一份照它新建工作区`}
       width={1080}
       height={760}
@@ -250,7 +251,7 @@ export function TemplateLibraryDialog({
       footer={
         <>
           <span className="kc-tlib-status" role="status">
-            {idle ? t`共 ${entries.length} 份` : t`${shown.length} / ${entries.length} 份`}
+            {idle ? t`共 ${entries.length} 份` : t`共 ${shown.length} 份 / ${entries.length}`}
           </span>
           <span className="k-spacer" />
           <span className="kc-tlib-keys">

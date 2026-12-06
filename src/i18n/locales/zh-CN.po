@@ -204,12 +204,6 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
 
-#. placeholder {0}: shown.length
-#. placeholder {1}: entries.length
-#: src/shell/TemplateLibraryDialog.tsx
-msgid "{0} / {1} 份"
-msgstr "{0} / {1} 份"
-
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -220,11 +214,6 @@ msgstr "{0} 不再提供工具 {1}"
 #: src/shell/TemplateLibraryDialog.tsx
 msgid "{0} 个工具"
 msgstr "{0} 个工具"
-
-#. placeholder {0}: entries.length
-#: src/shell/TemplateLibraryDialog.tsx
-msgid "{0} 份"
-msgstr "{0} 份"
 
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -5633,6 +5622,12 @@ msgstr "公式品种"
 #: src/shell/TemplateLibraryDialog.tsx
 msgid "共 {0} 份"
 msgstr "共 {0} 份"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: entries.length
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "共 {0} 份 / {1}"
+msgstr "共 {0} 份 / {1}"
 
 #: src/analysis/adapters/RatingDial.tsx
 msgid "共 {n} 项"
