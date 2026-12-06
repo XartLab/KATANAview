@@ -3,11 +3,13 @@ import { msg, t } from '@lingui/core/macro'
 import { createStore, type Store } from '@tanstack/react-store'
 import { isTradingDay } from '@katanaview/market/rules'
 import { WireError } from '@katanaview/market/wire/protocol'
-import { type DatasetSpec } from '@katanaview/market/wire/dataset'
+import { type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { log } from '../../logging/log'
 import type { Problem } from '../../i18n/problem'
 import { parseBrief, placeholdersOf, type BriefDoc, type BriefModule, type Compare } from './doc'
 import { JUDGEABLE, judgeCheck, settledAt, type CheckResult } from './judge'
+import { archiveKey, citeDrift, type CiteDrift } from './library'
+import { normalizeFocus, stockGaps, stockName, type StockPart } from './stock'
 import {
   pickCites,
   resolveBrief,
@@ -49,6 +51,14 @@ export type BriefEntry = {
   sections: StoredSection[]
   hidden: HiddenSentence[]
   cites: Record<string, FrozenCite>
+  /** 个股分析稿（#2770）说的是哪只票；别的模块没有。 */
+  symbol?: string
+  /** 这只票的名字（请求时界面给的，没有就从冻结的引用里找）。 */
+  symbolName?: string
+  /** 人写的「特别关注的方向」（R03）：随稿存档、显示。 */
+  focus?: string
+  /** 个股分析稿收稿时每节缺的数据集（那一节能引的一个都没有连接提供）。 */
+  gaps?: Partial<Record<StockPart, string[]>>
 }
 
 export type CheckState = 'draft' | 'accepted' | 'rejected'
@@ -90,6 +100,8 @@ export type BriefPort = {
   load(): Promise<BriefData>
   putEntry(entry: BriefEntry): Promise<void>
   putCheck(check: CheckEntry): Promise<void>
+  /** 删一份稿（报告库里人点「删除」，#2770）。 */
+  deleteEntry(id: string): Promise<void>
 }
 
 export const memoryBriefPort = (): BriefPort => {
@@ -105,12 +117,17 @@ export const memoryBriefPort = (): BriefPort => {
       checks.set(check.id, structuredClone(check))
       return Promise.resolve()
     },
+    deleteEntry: (id) => {
+      entries.delete(id)
+      return Promise.resolve()
+    },
   }
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
-const waitKey = (module: BriefModule, date: string) => `${module}:${date}`
+const waitKey = (module: BriefModule, date: string, symbol?: string) =>
+  archiveKey({ module, tradeDate: date, symbol: symbol ?? null })
 
 export type BriefState = BriefData & {
   ready: boolean
@@ -118,6 +135,10 @@ export type BriefState = BriefData & {
   waiting: Record<string, number>
   /** 判不了、下次再试的原因：条件 id → 原因（只在内存里）。 */
   pending: Record<string, Problem>
+  /** 「让 Agent 写」时人写的关注方向与品种名：归档键 → 那一次的（只在内存里，收稿时随稿存下，#2770）。 */
+  asked: Record<string, { focus: string | null; name: string | null }>
+  /** 刚删掉、还能撤销的稿（只在内存里）。 */
+  removed: BriefEntry[]
 }
 
 export type BriefAction =
@@ -145,8 +166,13 @@ export type BriefAction =
       value: number
       text: string
     }
-  | { type: 'wait'; module: BriefModule; date: string }
-  | { type: 'unwait'; module: BriefModule; date: string }
+  | { type: 'wait'; module: BriefModule; date: string; symbol?: string }
+  | { type: 'unwait'; module: BriefModule; date: string; symbol?: string }
+  /** 记下这一次请求的关注方向（与品种名）：收稿时随稿存下。Agent 回写的 focus 只在没有记下的时候用（刷新后）。 */
+  | { type: 'ask'; module: BriefModule; date: string; symbol?: string; focus: string | null; name?: string | null }
+  /** 删一份稿（可撤销：restore 放回去）。 */
+  | { type: 'remove'; entry: string }
+  | { type: 'restore'; entry: string }
 
 export type BriefResult = { ok: true; id?: string } | { ok: false; problems: Problem[] }
 
@@ -168,6 +194,8 @@ export type BriefBook = {
   specOf(dataset: string): DatasetSpec | null
   /** 判到点了的条件（目标日 15:05 以后、接受了、还没判的）。 */
   judge(): Promise<void>
+  /** 按一份稿冻结的引用重取一次，逐处跟写稿时比（「数据已更新」，#2770）。引用名 → 比的结果。 */
+  drift(entry: string): Promise<Record<string, CiteDrift>>
 }
 
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
@@ -182,7 +210,15 @@ export function createBriefBook({
   lookup: BriefLookup
   now?: () => number
 }): BriefBook {
-  const store = createStore<BriefState>({ entries: [], checks: [], ready: false, waiting: {}, pending: {} })
+  const store = createStore<BriefState>({
+    entries: [],
+    checks: [],
+    ready: false,
+    waiting: {},
+    pending: {},
+    asked: {},
+    removed: [],
+  })
   const save = (task: Promise<void>) =>
     task.catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
@@ -217,7 +253,14 @@ export function createBriefBook({
       log.warn('agent.briefs', t`Agent ${agent} 交的稿认不出`)
       return parsed
     }
-    const { doc } = parsed
+    // 个股分析稿的节名存 part（界面按它写节名，模型写的 title 不显示）。
+    const doc =
+      parsed.doc.module === 'stock'
+        ? {
+            ...parsed.doc,
+            sections: parsed.doc.sections.map((section) => ({ ...section, title: section.part ?? section.title })),
+          }
+        : parsed.doc
     const existing = store.state.entries.find((entry) => entry.origin === origin)
     if (existing)
       return { ok: true as const, duplicate: true, module: doc.module, tradeDate: doc.tradeDate, shown: 0, hidden: 0 }
@@ -226,9 +269,10 @@ export function createBriefBook({
     if (store.state.entries.some((entry) => entry.origin === origin))
       return { ok: true as const, duplicate: true, module: doc.module, tradeDate: doc.tradeDate, shown: 0, hidden: 0 }
     const at = now()
-    // 同一模块同一天还没处理的草稿被新的这份替下（它带的还没接受的条件一起作废）。
+    const key = archiveKey(doc)
+    // 同一归档键（模块、交易日，个股再加品种）还没处理的草稿被新的这份替下（它带的还没接受的条件一起作废）。
     for (const old of store.state.entries)
-      if (old.module === doc.module && old.tradeDate === doc.tradeDate && old.state === 'draft') {
+      if (archiveKey(old) === key && old.state === 'draft') {
         putEntry({ ...old, state: 'superseded', closedAt: at })
         for (const check of store.state.checks)
           if (check.entry === old.id && check.state === 'draft')
@@ -249,6 +293,16 @@ export function createBriefBook({
       sections: resolved.sections,
       hidden: resolved.hidden,
       cites: resolved.cites,
+    }
+    // 关注方向：界面发请求时记下的优先（人写的原话）；刷新过、没记着的，用 Agent 照抄回来的。
+    const asked = store.state.asked[key]
+    const focus = asked ? asked.focus : normalizeFocus(doc.focus)
+    if (focus) entry.focus = focus
+    if (doc.module === 'stock' && doc.symbol) {
+      const name = asked?.name ?? stockName(doc.symbol, resolved.cites)
+      entry.symbol = doc.symbol
+      entry.gaps = stockGaps((dataset) => lookup(dataset) !== null)
+      if (name) entry.symbolName = name
     }
     putEntry(entry)
     const base = store.state.checks.length
@@ -272,8 +326,10 @@ export function createBriefBook({
       })
     store.setState((state) => {
       const waiting = { ...state.waiting }
-      delete waiting[waitKey(doc.module, doc.tradeDate)]
-      return { ...state, waiting }
+      const asked = { ...state.asked }
+      delete waiting[key]
+      delete asked[key]
+      return { ...state, waiting, asked }
     })
     const shown = resolved.sections.reduce((sum, section) => sum + section.sentences.length, 0) + resolved.checks.length
     log.info(
@@ -298,7 +354,7 @@ export function createBriefBook({
         if (!entry || entry.state !== 'draft') return fail(msg`这份草稿已经处理过了`)
         let versions = 0
         for (const old of store.state.entries) {
-          if (old.module !== entry.module || old.tradeDate !== entry.tradeDate || old.version === null) continue
+          if (archiveKey(old) !== archiveKey(entry) || old.version === null) continue
           versions = Math.max(versions, old.version)
           if (old.state === 'accepted') putEntry({ ...old, state: 'superseded', closedAt: at })
         }
@@ -348,7 +404,7 @@ export function createBriefBook({
         const entry = entryOf(action.entry)
         if (!entry || entry.state !== 'accepted') return fail(msg`只有已接受的稿能改`)
         for (const old of store.state.entries)
-          if (old.module === entry.module && old.tradeDate === entry.tradeDate && old.state === 'draft')
+          if (archiveKey(old) === archiveKey(entry) && old.state === 'draft')
             putEntry({ ...old, state: 'superseded', closedAt: at })
         const copy: BriefEntry = {
           ...structuredClone(entry),
@@ -393,9 +449,36 @@ export function createBriefBook({
       }
       case 'writeCheck':
         return writeCheck(action, at)
+      case 'ask': {
+        const key = waitKey(action.module, action.date, action.symbol)
+        store.setState((state) => ({
+          ...state,
+          asked: { ...state.asked, [key]: { focus: action.focus, name: action.name ?? null } },
+        }))
+        return { ok: true }
+      }
+      case 'remove': {
+        const entry = entryOf(action.entry)
+        if (!entry) return fail(msg`这份稿已经不在了`)
+        store.setState((state) => ({
+          ...state,
+          entries: state.entries.filter((item) => item.id !== entry.id),
+          removed: [...state.removed.filter((item) => item.id !== entry.id), entry],
+        }))
+        void save(port.deleteEntry(entry.id))
+        log.info('agent.briefs', t`删了一份稿（${entry.tradeDate}）`)
+        return { ok: true, id: entry.id }
+      }
+      case 'restore': {
+        const entry = store.state.removed.find((item) => item.id === action.entry)
+        if (!entry) return fail(msg`这份稿撤销不了了`)
+        store.setState((state) => ({ ...state, removed: state.removed.filter((item) => item.id !== entry.id) }))
+        putEntry(entry)
+        return { ok: true, id: entry.id }
+      }
       case 'wait':
       case 'unwait': {
-        const key = waitKey(action.module, action.date)
+        const key = waitKey(action.module, action.date, action.symbol)
         store.setState((state) => {
           const waiting = { ...state.waiting }
           if (action.type === 'wait') waiting[key] = at
@@ -495,6 +578,29 @@ export function createBriefBook({
     receive,
     act,
     specOf: (dataset) => lookup(dataset)?.spec ?? null,
+    drift: async (id) => {
+      const entry = entryOf(id)
+      if (!entry) return {}
+      const tables = new Map<string, Promise<DatasetTable>>()
+      const pairs = await Promise.all(
+        Object.entries(entry.cites).map(async ([name, cite]): Promise<[string, CiteDrift]> => {
+          const provider = lookup(cite.dataset)
+          if (!provider) return [name, { state: 'unknown' }]
+          const id = `${cite.dataset}:${JSON.stringify(cite.params)}`
+          let pending = tables.get(id)
+          if (!pending) {
+            pending = provider.query(cite.params, new AbortController().signal)
+            tables.set(id, pending)
+          }
+          try {
+            return [name, citeDrift(cite, await pending, provider.spec)]
+          } catch {
+            return [name, { state: 'unknown' }]
+          }
+        }),
+      )
+      return Object.fromEntries(pairs)
+    },
     preview: async (source) => {
       const parsed = parseBrief(source)
       if (!parsed.ok) return parsed

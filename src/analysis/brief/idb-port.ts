@@ -42,5 +42,8 @@ export function idbBriefPort(): BriefPort {
     async putCheck(check) {
       await (await db).put('checks', check)
     },
+    async deleteEntry(id) {
+      await (await db).delete('entries', id)
+    },
   }
 }

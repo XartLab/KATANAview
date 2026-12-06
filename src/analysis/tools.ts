@@ -803,6 +803,10 @@ const BRIEF_INFO: Record<BriefModule, { name: () => string; description: () => s
     name: () => t`明日验证`,
     description: () => t`收盘后写下明天要验证的条件，第二天收盘后对着真实数据逐条判对错；开盘后才接受的不计战绩`,
   },
+  stock: {
+    name: () => t`个股分析`,
+    description: () => t`在品种详情里由 Agent 写：技术面、基本面、财务、消息面四节；每句带来源，人接受才生效`,
+  },
 }
 const briefDefinition = (module: BriefModule): AnalysisDefinition => ({
   title: BRIEF_INFO[module].name(),

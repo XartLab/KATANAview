@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Problem } from '../../i18n/problem'
 import { MAX_DEFINITION_CHARS } from '../definition'
 import { HEADLINE_FORMATS, HEADLINE_TONES } from '../headline'
+import { STOCK_PARTS, stockDocProblems } from './stock'
 
 // Agent 交的稿（规格 #1802）：对话回复里的一个 ```katana-brief 代码块，内容是一份 JSON。照 ```a2ui（#182）的做法用代码块：
 // 任何 Agent 都写得出，不用改 OpenAlice 的协议。稿里只有句式、槽位与引用，没有数：数由我们按引用取、填进槽位（resolve.ts）。
@@ -12,8 +13,8 @@ import { HEADLINE_FORMATS, HEADLINE_TONES } from '../headline'
 
 export const BRIEF_FENCE = 'katana-brief'
 
-/** 三个模块：早报（盘前准备）、复盘总结与明日验证（盘后复盘）。 */
-export const BRIEF_MODULES = ['morning', 'recap', 'nextDay'] as const
+/** 四个模块：早报（盘前准备）、复盘总结与明日验证（盘后复盘）、个股分析（品种详情里写，#2770，结构见 stock.ts）。 */
+export const BRIEF_MODULES = ['morning', 'recap', 'nextDay', 'stock'] as const
 export type BriefModule = (typeof BRIEF_MODULES)[number]
 
 /** 看板里的工具编号 → 模块（编号沿用占位时的，cn-pending.ts 的旧编号）。 */
@@ -92,8 +93,23 @@ const docSchema = z
   .object({
     module: z.enum(BRIEF_MODULES),
     tradeDate: z.string().regex(DATE),
+    /** 个股分析稿说的是哪只票（600519.XSHG 这种写法）。 */
+    symbol: z
+      .string()
+      .regex(/^\d{6}\.(XSHG|XSHE|BJSE)$/)
+      .optional(),
+    /** 请求里人写的「特别关注的方向」，Agent 照抄回来（平台记着的优先，book.ts）。 */
+    focus: z.string().optional(),
     sections: z
-      .array(z.object({ title: z.string().min(1), sentences: z.array(sentenceSchema) }).strict())
+      .array(
+        z
+          .object({
+            title: z.string().min(1),
+            part: z.enum(STOCK_PARTS).optional(),
+            sentences: z.array(sentenceSchema),
+          })
+          .strict(),
+      )
 
       .default([]),
     checks: z.array(checkSchema).default([]),
@@ -132,6 +148,8 @@ export function parseBrief(source: string): DocCheck {
   const doc = parsed.data
   if (doc.module === 'nextDay' && doc.checks.length === 0) return { ok: false, problems: [msg`明日验证没有条件`] }
   if (doc.module !== 'nextDay' && doc.sections.length === 0) return { ok: false, problems: [msg`稿里没有一节`] }
+  const structure = stockDocProblems(doc)
+  if (structure.length > 0) return { ok: false, problems: structure }
   return { ok: true, doc }
 }
 

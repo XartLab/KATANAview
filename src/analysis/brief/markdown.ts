@@ -8,16 +8,23 @@ import type { FrozenCite, StoredSection } from './resolve'
 
 export type MarkdownBrief = {
   title: string
-  sections: readonly StoredSection[]
+  /** 一节没有句子时写在节名下面的一句（个股分析稿缺数据的节，#2770）。 */
+  sections: readonly (StoredSection & { note?: string })[]
   cites: Readonly<Record<string, FrozenCite>>
   hidden: number
+  /** 标题下面的几行（个股分析稿的关注方向、数据时刻）。 */
+  lead?: readonly string[]
+  /** 文末固定的几行（个股分析稿的合规提示与数据口径，界面写的，#2770 H07）。 */
+  tail?: readonly string[]
 }
 
-export function briefMarkdown({ title, sections, cites, hidden }: MarkdownBrief): string {
+export function briefMarkdown({ title, sections, cites, hidden, lead = [], tail = [] }: MarkdownBrief): string {
   const order: string[] = []
   const lines = [`# ${title}`, '']
+  for (const line of lead) lines.push(line, '')
   for (const section of sections) {
     lines.push(`## ${section.title}`, '')
+    if (section.sentences.length === 0 && section.note) lines.push(section.note, '')
     for (const sentence of section.sentences) {
       const text = sentenceSegments(sentence.text, sentence.slots, cites)
         .map((segment) => segment.text)
@@ -40,5 +47,6 @@ export function briefMarkdown({ title, sections, cites, hidden }: MarkdownBrief)
     lines.push(`[^${index + 1}]: ${cite.dataset} ${JSON.stringify(cite.params)} · ${note}`)
   })
   if (hidden > 0) lines.push('', t`${hidden} 句没显示。`)
-  return `${lines.join('\n')}\n`
+  if (tail.length > 0) lines.push('', '---', '', ...tail.flatMap((line) => [line, '']))
+  return `${lines.join('\n').trimEnd()}\n`
 }
