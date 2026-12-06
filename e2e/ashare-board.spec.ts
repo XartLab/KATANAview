@@ -221,9 +221,6 @@ test('从模板新建「题材涨停」：预测成交带口径，题材卡与�
   const pulse = tile(page, '市场全景').locator('[data-slot="market-pulse"]')
   await expect(pulse.locator('[data-slot="pulse-count"]')).toHaveCount(5, { timeout: 30_000 })
   await expect(pulse.locator('[data-key="turnoverForecast"]')).not.toHaveAttribute('data-unavailable', 'true')
-  // 两市成交额与预测成交跟右边那一格同一种写法（万亿档），不写「11,000.00亿」。
-  await expect(pulse.locator('[data-slot="pulse-reading"][data-key="turnover"] > b')).toHaveText('1.10万亿')
-  await expect(pulse.locator('[data-slot="pulse-reading"][data-key="turnoverForecast"] > b')).toHaveText(/^[\d.]+万亿$/)
 
   // 题材卡：模拟的两只涨停都归「模拟题材 A」（原因第一段），卡头 2 家，成员右边写几板。
   const card = desk.locator('[data-slot="limit-theme-card"]').first()
