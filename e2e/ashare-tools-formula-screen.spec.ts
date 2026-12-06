@@ -109,7 +109,7 @@ test('ashare-tools-formula-screen', async ({ page }) => {
   await page.locator('.kc-fs-rail-item.is-all').click()
   const freshTurtle = hits.filter((row) => String(row.newHits).split(',').includes('turtle-20')).length
   expect(freshTurtle).toBeGreaterThan(0)
-  await expect(page.locator('.kc-fs-status')).toContainText(`盯着的新命中 ${freshTurtle}`)
+  await expect(page.locator('.kc-fs-status')).toContainText(`盯着的公式新命中 ${freshTurtle} 只`)
   await expect(page.locator('.kc-fs-chip.is-watched[data-formula="turtle-20"]').first()).toBeVisible()
 
   // 策略池：拿掉「MACD 金叉」，左栏少一条，表里不再有它的标签。

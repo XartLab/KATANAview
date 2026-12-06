@@ -18,39 +18,9 @@ export type FormulaTexts = {
 /** 条件读数的写法：price 两位小数、pct 百分数、ratio 两位小数（倍）、count 整数、volume 紧凑（万 / 亿）、index 两位小数（指标值）、diff 三位小数（MACD 的 DIF、DEA，价格的差，常在零点几）。 */
 export type ConditionUnit = 'price' | 'pct' | 'ratio' | 'count' | 'volume' | 'index' | 'diff'
 
-/**
- * 口径从哪来（界面上公式名旁的小标签）：tsp 是照 tick-stock-panel 同名策略种子原样搬的，tsp-plus 是照它搬再补了条件，
- * classic 是公开的经典规则（海龟），ours 是我们定的（复盘吧没公开口径）。出处细节写在 cn-formulas.ts 的注释。
- */
-export const FORMULA_SOURCES: Readonly<Record<string, 'tsp' | 'tsp-plus' | 'classic' | 'ours'>> = {
-  'ma20-slope': 'ours',
-  'macd-golden': 'tsp',
-  'kdj-golden': 'ours',
-  'boll-squeeze': 'ours',
-  'rsi-rebound': 'tsp',
-  'obv-high': 'ours',
-  'breakout-60d': 'tsp',
-  'turtle-20': 'classic',
-  'volume-surge': 'tsp',
-  'limit-pullback': 'ours',
-  'shrink-pullback': 'tsp',
-  'first-negative': 'ours',
-  'low-first-board': 'ours',
-  'broken-recovery': 'tsp-plus',
-  'oversold-bounce': 'tsp',
-  'limit-gene': 'tsp',
-  'box-ready': 'tsp-plus',
-  'range-bottom': 'ours',
-}
-
-export const sourceName = (source: (typeof FORMULA_SOURCES)[string] | undefined): string =>
-  source === 'tsp'
-    ? t`口径照 TSP`
-    : source === 'tsp-plus'
-      ? t`照 TSP 补了条件`
-      : source === 'classic'
-        ? t`经典规则`
-        : t`我们定的口径`
+// 口径的出处（只记在这里与 PR，界面上不写参考产品的名字）：照 tick-stock-panel 同名策略种子原样搬的是 macd-golden、rsi-rebound、
+// breakout-60d、volume-surge、shrink-pullback、oversold-bounce、limit-gene；照它搬再补了条件的是 broken-recovery（断板天数与连板数）、
+// box-ready（贴近箱顶）；turtle-20 是海龟交易法则系统一；其余是我们定的（复盘吧没公开口径）。细节在 cn-formulas.ts 的注释。
 
 export const groupName = (group: CnFormulaGroup): string =>
   group === 'trend' ? t`趋势` : group === 'swing' ? t`波段` : t`区间`
@@ -116,7 +86,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'macd-golden':
       return {
         name: t`MACD 金叉`,
-        basis: t`DIF 当天上穿 DEA（昨天还在下方），量比 ≥ 1.5。口径照 tick-stock-panel 的「MACD 金叉放量」。`,
+        basis: t`DIF 当天上穿 DEA（昨天还在下方），量比 ≥ 1.5。`,
         conditions: { cross: t`今天 DIF > DEA`, crossPrev: t`昨天 DIF ≤ DEA`, volume },
         params: { volumeRatioMin: t`最低量比` },
       }
@@ -141,7 +111,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'rsi-rebound':
       return {
         name: t`RSI 超卖回升`,
-        basis: t`RSI14 < 30 的超卖区里，当天涨超 1% 并站上 5 日线。口径照 tick-stock-panel 的「超跌反转」。`,
+        basis: t`RSI14 < 30 的超卖区里，当天涨超 1% 并站上 5 日线。`,
         conditions: { rsi: t`RSI14 低于`, change: t`当天涨幅（%）高于`, ma5: t`收盘 > MA5` },
         params: { rsiMax: t`RSI 上限`, changeMin: t`最低涨幅` },
       }
@@ -154,22 +124,22 @@ export function formulaTexts(id: string): FormulaTexts {
       }
     case 'breakout-60d':
       return {
-        name: t`60 日新高放量突破`,
-        basis: t`收盘突破前 60 日最高收盘，当天涨 ≥ 2%、量比 ≥ 1.3。口径照 tick-stock-panel 的「放量创 60 日新高」。`,
+        name: t`60 日新高放量`,
+        basis: t`收盘突破前 60 日最高收盘，当天涨 ≥ 2%、量比 ≥ 1.3。`,
         conditions: { high: t`收盘 > 前 60 日最高收盘`, change: t`当天涨幅（%）不低于`, volume },
         params: { changeMin: t`最低涨幅`, volumeRatioMin: t`最低量比` },
       }
     case 'turtle-20':
       return {
         name: t`海龟 20 日突破`,
-        basis: t`收盘突破前 20 个交易日的最高价（海龟交易法则系统一的入市规则，用收盘判）。`,
+        basis: t`收盘突破前 20 个交易日的最高价，用收盘判（海龟交易法则的入市规则）。`,
         conditions: { high: t`收盘 > 前 20 日最高价` },
         params: {},
       }
     case 'volume-surge':
       return {
         name: t`量价齐升`,
-        basis: t`收盘当天上穿 20 日线，量比 ≥ 2，收阳。口径照 tick-stock-panel 的「量价齐升」。`,
+        basis: t`收盘当天上穿 20 日线，量比 ≥ 2，收阳。`,
         conditions: { cross: t`今天收盘 > MA20`, crossPrev: t`昨天收盘 ≤ MA20`, volume, bullish },
         params: { volumeRatioMin: t`最低量比` },
       }
@@ -188,7 +158,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'shrink-pullback':
       return {
         name: t`缩量回踩`,
-        basis: t`收盘回到 20 日线 ±2% 以内，量比 < 0.8，收盘在 60 日线上方、20 日涨幅为正。口径照 tick-stock-panel 的「缩量回踩」。`,
+        basis: t`收盘回到 20 日线 ±2% 以内，量比 < 0.8，收盘在 60 日线上方、20 日涨幅为正。`,
         conditions: {
           nearLow: t`收盘 > MA20 ×（1 − 偏离）`,
           nearHigh: t`收盘 < MA20 ×（1 + 偏离）`,
@@ -224,7 +194,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'broken-recovery':
       return {
         name: t`断板反包`,
-        basis: t`连板 ≥ 2 后断板 1–2 天，今天放量（量比 ≥ 1.5）再封涨停、涨幅 > 3%。前三条照 tick-stock-panel 的「断板反包」，断板天数与连板数是我们补的。`,
+        basis: t`连板 ≥ 2 后断板 1–2 天，今天放量（量比 ≥ 1.5）再封涨停、涨幅 > 3%。`,
         conditions: {
           limit: limitToday,
           volume,
@@ -243,21 +213,21 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'oversold-bounce':
       return {
         name: t`超跌反弹`,
-        basis: t`RSI14 < 30 的超卖区里收阳放量（量比 ≥ 1.2）。口径照 tick-stock-panel 的「超跌反弹」。`,
+        basis: t`RSI14 < 30 的超卖区里收阳放量（量比 ≥ 1.2）。`,
         conditions: { rsi: t`RSI14 低于`, bullish, volume },
         params: { rsiMax: t`RSI 上限`, volumeRatioMin: t`最低量比` },
       }
     case 'limit-gene':
       return {
         name: t`涨停基因`,
-        basis: t`近 60 个交易日涨停 ≥ 3 次的活跃股，今天没大涨（< 7%）、缩量休整（量比 ≤ 1.2）。口径照 tick-stock-panel 的「涨停基因活跃股」。`,
+        basis: t`近 60 个交易日涨停 ≥ 3 次的活跃股，今天没大涨（< 7%）、缩量休整（量比 ≤ 1.2）。`,
         conditions: { count: t`近 60 日涨停次数不少于`, change: t`当天涨幅（%）低于`, volume },
         params: { countMin: t`最少涨停次数`, changeMax: t`涨幅上限`, volumeRatioMax: t`量比上限` },
       }
     case 'box-ready':
       return {
         name: t`箱体突破预备`,
-        basis: t`前 10 日窄幅横盘（最高 − 最低不超过收盘的 8%），收盘贴近箱顶（2% 以内）但还没突破。箱体口径照 tick-stock-panel 的「平台整理突破」。`,
+        basis: t`前 10 日窄幅横盘（最高 − 最低不超过收盘的 8%），收盘贴近箱顶（2% 以内）但还没突破。`,
         conditions: {
           range: t`箱体高度 ÷ 收盘（%）不超过`,
           near: t`收盘 ≥ 箱顶 ×（1 − 贴近）`,

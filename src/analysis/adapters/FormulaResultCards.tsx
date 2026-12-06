@@ -70,7 +70,8 @@ export function FormulaResultCards({
                 <i className="is-ma20">MA20</i>
                 {row.bars.length > 1 && (
                   <span className="kc-fs-rcard-range">
-                    {t`高 ${Math.max(...row.bars.map((bar) => bar.high)).toFixed(2)} · 低 ${Math.min(...row.bars.map((bar) => bar.low)).toFixed(2)}`}
+                    <span>{t`高 ${Math.max(...row.bars.map((bar) => bar.high)).toFixed(2)}`}</span>
+                    <span>{t`低 ${Math.min(...row.bars.map((bar) => bar.low)).toFixed(2)}`}</span>
                   </span>
                 )}
               </span>
@@ -107,7 +108,7 @@ export function FormulaResultCards({
               </span>
             </button>
             <span className="kc-fs-rcard-foot">
-              <span>{row.barsFrom && t`${row.barsFrom} ~ ${row.endDate} · 近 ${row.bars.length} 根`}</span>
+              <span>{row.barsFrom && t`${row.barsFrom} 至 ${row.endDate}`}</span>
               <button
                 type="button"
                 className="kc-fs-rcard-why"

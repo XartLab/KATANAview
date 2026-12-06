@@ -5,9 +5,10 @@ import { ChevronRight, Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
-import { FORMULA_SOURCES, formulaTexts, groupName, PARAM_UNITS, sourceName } from '../formula-texts'
+import { formulaTexts, groupName, PARAM_UNITS } from '../formula-texts'
 
 // 选中公式的头（#2733）：照复盘吧公式选股的顶部（公式名 + 标签 + 一句话口径 + 可展开的「口径说明」，84x.cn/xg 2026-12-06 看），口径常驻眼前，不藏在对话框里。
+// 口径的出处不上界面（普通用户不需要知道参考了谁），记在 formula-texts.ts 与 cn-formulas.ts 的注释。
 // 展开后是要同时满足的条件与可调的阈值（数字框就地改，点「应用」才写回，因为每改一次服务要对全市场重算）；「盯着」也在这里。
 // 选「全部」时只写一句合并结果是什么。阈值的范围与依据在市场包 cn-formulas.ts。
 
@@ -44,9 +45,7 @@ export function FormulaHeader({
           <h3 className="kc-fs-head-name">{t`全部公式`}</h3>
           <span className="kc-fs-tag">{t`${pooled} / ${CN_FORMULAS.length} 条`}</span>
         </div>
-        <p className="kc-fs-head-basis">
-          {t`策略池里的公式命中合并成一票一行，按命中条数排：几条公式同时命中的在上。点左栏的一条只看它，看口径、改阈值。`}
-        </p>
+        <p className="kc-fs-head-basis">{t`策略池里的公式合并成一票一行，同时命中条数多的在前。`}</p>
       </header>
     )
   const formula = cnFormulaById(focus)
@@ -61,7 +60,6 @@ export function FormulaHeader({
       <div className="kc-fs-head-line">
         <h3 className="kc-fs-head-name">{texts.name}</h3>
         {formula && <span className="kc-fs-tag">{groupName(formula.group)}</span>}
-        <span className="kc-fs-tag">{sourceName(FORMULA_SOURCES[focus])}</span>
         {tuned && <span className="kc-fs-tag is-tuned">{t`阈值改过`}</span>}
         <span className="kc-fs-head-spacer" />
         {onWatch && (
@@ -75,7 +73,7 @@ export function FormulaHeader({
       <button type="button" className="kc-fs-head-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         <ChevronRight aria-hidden="true" />
         {t`条件与阈值`}
-        <span>{t`${formula?.conditions.length ?? 0} 个条件 · ${formula?.params.length ?? 0} 个阈值`}</span>
+        <span>{t`${formula?.conditions.length ?? 0} 个条件，${formula?.params.length ?? 0} 个阈值可改`}</span>
       </button>
       {open && formula && (
         <div className="kc-fs-head-detail">
@@ -121,9 +119,10 @@ export function FormulaHeader({
                   size="sm"
                   variant="primary"
                   disabled={!changed || !onApply}
+                  title={t`只改这台电脑上的阈值`}
                   onClick={() => onApply?.(formula.id, draft.values)}
                 >
-                  {t`应用（只在本机）`}
+                  {t`应用`}
                 </Button>
               </span>
             </div>

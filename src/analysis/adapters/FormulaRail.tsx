@@ -54,7 +54,7 @@ export function FormulaRail({
         aria-pressed={focus === null}
         onClick={() => onFocus('')}
       >
-        <span className="kc-fs-rail-name">{t`全部（合并结果）`}</span>
+        <span className="kc-fs-rail-name">{t`全部公式`}</span>
         <span className="kc-fs-rail-count">{total}</span>
       </button>
       <div className="kc-fs-rail-list">
@@ -76,7 +76,7 @@ export function FormulaRail({
                     data-formula={card.id}
                     aria-pressed={focus === card.id}
                     title={texts.basis}
-                    aria-label={t`${texts.name}：今天命中 ${card.hits ?? '—'} 只，比上一交易日 ${deltaText(card.delta) || '—'}`}
+                    aria-label={t`${texts.name}：命中 ${card.hits ?? '—'} 只，较上一交易日 ${deltaText(card.delta) || '—'}`}
                     onClick={() => onFocus(card.id)}
                   >
                     <span className="kc-fs-rail-name">

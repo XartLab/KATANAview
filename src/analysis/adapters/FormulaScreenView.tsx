@@ -5,12 +5,14 @@ import { SymbolMark, symbolMenu } from '@katana-ui/react'
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { BoardMark } from '@katana-ui/react/cn'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Keyboard } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '../../ui/Button'
+import { IconButton } from '../../ui/IconButton'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
+import { Tooltip } from '../../ui/Tooltip'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import { boardOf } from '../cn-pieces'
 import { formatValue } from '../format'
@@ -41,8 +43,9 @@ import { MiniKline } from './MiniKline'
 import '../../styles/formula-screen.css'
 
 // 「选股公式」一格（#2733）。布局照复盘吧公式选股（84x.cn/xg，2026-12-06 看）：左栏是可搜索、分组的公式竖列表（我们多带今日命中、增减与近 20 日走势），
-// 右边是选中公式的头（名字、分组、口径出处、一句话口径、可展开的条件与阈值）、状态胶囊（交易日 ‹ › 步进、扫了几只、命中几只、共振、用时）、
-// 工具条（排序、表格 / 卡片、导出 CSV、策略池），下面是结果。窄格（< WIDE_PX）左栏收成一个下拉。
+// 右边是选中公式的头（名字、分组、一句话口径、可展开的条件与阈值）、状态胶囊（交易日 ‹ › 步进、扫了几只、命中几只、较上一交易日；用时在扫描的悬停里）、
+// 工具条（排序、表格 / 卡片、导出 CSV、策略池、键盘帮助），下面是结果。窄格（< WIDE_PX）左栏收成一个下拉。
+// 文案照「易用不丑」检查单（2026-12-06）：界面能表达的不写字（快捷键放悬停与键盘帮助），不用「·」串内容，强调色只给选中态。
 // 表格的密度向 TradingView 筛选器看齐（一行一只、数字等宽右对齐、细行线），比 tick-stock-panel 多了行内迷你日 K（照它的表格行内日 K）。
 // 键盘照复盘吧：← → 换交易日（回放，写进联动组的交易日）、↑ ↓ 换股（同时联动品种）、Esc 收起展开的行，再按一次回到「全部」。
 // 不发系统告警（M02 等 #2382 / #2399）。表是 KatanaUI 的 DataGrid（虚拟行），全部行都在表里，导出 CSV 是全部行。
@@ -374,14 +377,15 @@ export function FormulaScreenView({
         <ReasonText reason={problem} />
       </p>
     )
+  const dayText = endDate || t`这一天`
   const empty = (
     <p className="kc-an-table-reason">
       {hits.reason ? (
         <ReasonText reason={hits.reason} />
       ) : active ? (
-        t`今天没有票命中「${nameOf(active)}」（日线不够根数的票判不了，不算在内）`
+        t`${dayText} 没有票命中「${nameOf(active)}」`
       ) : (
-        t`今天策略池里的公式都没有命中`
+        t`${dayText} 策略池里的公式都没有命中`
       )}
     </p>
   )
@@ -395,8 +399,11 @@ export function FormulaScreenView({
             value={active ?? 'all'}
             width={220}
             options={[
-              ['all', t`全部（合并结果）· ${all.length}`],
-              ...cards.map((card): readonly [string, string] => [card.id, `${nameOf(card.id)} · ${card.hits ?? '—'}`]),
+              ['all', t`全部公式（${all.length} 只）`],
+              ...cards.map((card): readonly [string, string] => [
+                card.id,
+                t`${nameOf(card.id)}（${card.hits ?? '—'} 只）`,
+              ]),
             ]}
             onValue={(value) => onFocus?.(value === 'all' ? '' : value)}
           />
@@ -416,65 +423,68 @@ export function FormulaScreenView({
         />
         <div className="kc-fs-status" role="status">
           <span className="kc-fs-pill is-date">
-            <button
-              type="button"
-              className="kc-fs-step"
-              aria-label={t`前一个交易日`}
-              disabled={!endDate || !onDate}
-              onClick={() => step(-1)}
-            >
-              <ChevronLeft aria-hidden="true" />
-            </button>
+            <Tooltip label={t`前一个交易日（←）`}>
+              <button
+                type="button"
+                className="kc-fs-step"
+                aria-label={t`前一个交易日`}
+                disabled={!endDate || !onDate}
+                onClick={() => step(-1)}
+              >
+                <ChevronLeft aria-hidden="true" />
+              </button>
+            </Tooltip>
             <span>{t`交易日`}</span>
             <b>{endDate || '—'}</b>
-            <button
-              type="button"
-              className="kc-fs-step"
-              aria-label={t`后一个交易日`}
-              disabled={!date || !onDate}
-              onClick={() => step(1)}
-            >
-              <ChevronRight aria-hidden="true" />
-            </button>
+            <Tooltip label={t`后一个交易日（→）`}>
+              <button
+                type="button"
+                className="kc-fs-step"
+                aria-label={t`后一个交易日`}
+                disabled={!date || !onDate}
+                onClick={() => step(1)}
+              >
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </Tooltip>
           </span>
-          <span className="kc-fs-pill">
-            <Trans>
-              扫描 <b>{scanned ?? '—'}</b> 只
-            </Trans>
-          </span>
+          <Tooltip label={elapsedMs === null ? t`扫描的只数` : t`这次算了 ${(elapsedMs / 1000).toFixed(2)} 秒`}>
+            <span className="kc-fs-pill">
+              <Trans>
+                扫描 <b>{scanned ?? '—'}</b> 只
+              </Trans>
+            </span>
+          </Tooltip>
           <span className="kc-fs-pill kc-fs-sum">
-            {active ? (
-              <Trans>
-                命中 <b>{rows.length}</b> 只
-              </Trans>
-            ) : (
-              <Trans>
-                命中 <b>{all.length}</b> 只 · 两条以上 <b>{resonanceCount}</b>
-              </Trans>
-            )}
+            <Trans>
+              命中 <b>{active ? rows.length : all.length}</b> 只
+            </Trans>
             {activeCard && activeCard.delta !== null && (
               <span className="kc-fs-pill-sub">
-                {t`比上一交易日 ${activeCard.delta > 0 ? `+${activeCard.delta}` : activeCard.delta < 0 ? `−${-activeCard.delta}` : '±0'}`}
+                {activeCard.delta > 0
+                  ? t`较上一交易日多 ${activeCard.delta} 只`
+                  : activeCard.delta < 0
+                    ? t`较上一交易日少 ${-activeCard.delta} 只`
+                    : t`与上一交易日持平`}
               </span>
             )}
           </span>
-          {watch.length > 0 && (
-            <span className="kc-fs-pill is-watch">
+          {!active && (
+            <span className="kc-fs-pill">
               <Trans>
-                盯着的新命中 <b>{watchedFresh}</b>
+                同时命中两条以上 <b>{resonanceCount}</b> 只
               </Trans>
             </span>
           )}
-          {elapsedMs !== null && (
-            <span className="kc-fs-pill">
+          {watch.length > 0 && (
+            <span className="kc-fs-pill is-watch">
               <Trans>
-                用时 <b>{(elapsedMs / 1000).toFixed(2)}</b> 秒
+                盯着的公式新命中 <b>{watchedFresh}</b> 只
               </Trans>
             </span>
           )}
         </div>
         <div className="kc-fs-toolbar">
-          <span className="kc-fs-hint">{t`点一行联动 · ←→ 换交易日 · ↑↓ 换股 · Esc 收起`}</span>
           <span className="kc-fs-notice">{notice}</span>
           <Select
             label={t`排序`}
@@ -505,6 +515,9 @@ export function FormulaScreenView({
           <Button size="sm" onClick={() => setPoolOpen(true)} disabled={!onHidden}>
             {t`策略池 ${cards.length}/${CN_FORMULAS.length}`}
           </Button>
+          <IconButton label={t`键盘操作`} title={t`← → 换交易日，↑ ↓ 换股并联动，Esc 收起`} className="kc-fs-keys">
+            <Keyboard aria-hidden="true" />
+          </IconButton>
         </div>
         <div className="kc-fs-results">
           {rows.length === 0 ? (
