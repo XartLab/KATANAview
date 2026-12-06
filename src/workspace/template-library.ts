@@ -110,9 +110,15 @@ function widgetBoard(widget: PanelInstance): Board | null {
   return typeof text === 'string' && text !== '' ? parseBoard(text) : null
 }
 
+/** 一个面板的名字：放了内置工具的分析面板（设置里的 tool，同 builtInToolSettings 写进去的）写工具名，别的写面板名。 */
+function widgetName(widget: PanelInstance): string {
+  const tool = widget.kind === 'analysis' ? widget.config.settings.tool : undefined
+  return typeof tool === 'string' && tool !== '' ? toolName(tool) : panelName(widget.kind)
+}
+
 const widgetTools = (widget: PanelInstance): string[] => {
   const board = widgetBoard(widget)
-  return board ? allTiles(board).flatMap((tile) => tile.tools.map(toolName)) : [panelName(widget.kind)]
+  return board ? allTiles(board).flatMap((tile) => tile.tools.map(toolName)) : [widgetName(widget)]
 }
 
 const unique = (names: readonly string[]): string[] => [...new Set(names.filter((name) => name !== ''))]
@@ -132,7 +138,7 @@ export function libraryEntries(market: MarketScope, mine: readonly MyWorkspaceTe
     const cells = rects.flatMap((rect, index): ThumbCell[] => {
       const widgets = panes.get(ids[index])?.widgets ?? []
       const board = widgets.length === 1 ? widgetBoard(widgets[0]) : null
-      return board ? boardCells(board, rect) : [{ ...rect, label: stackLabel(widgets.map((w) => panelName(w.kind))) }]
+      return board ? boardCells(board, rect) : [{ ...rect, label: stackLabel(widgets.map(widgetName)) }]
     })
     return [
       {

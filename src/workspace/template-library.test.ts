@@ -17,7 +17,12 @@ import {
   type LibraryMemory,
   type LibraryQuery,
 } from './template-library'
+import type { PanelKind } from '../panels/catalog'
+import { emptyConfig } from '../panels/kit/config'
+import type { PanelInstance, Settings } from '../panels/kit/types'
+import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_VERSION } from './model'
 import { templateGroupsFor, WORKSPACE_TEMPLATES } from './templates'
+import { buildLayout } from './workspace-spec'
 
 // 模板库（#2723）的纯模型：搜索命中工具名、标签并集、四种排序、随机的种子、精选不含已收藏。
 
@@ -160,5 +165,46 @@ describe('命中提示', () => {
     expect(matchedTools(hit, '龙虎榜').every((tool) => tool.includes('龙虎榜'))).toBe(true)
     expect(matchedTools(hit, '龙虎榜').length).toBeGreaterThan(0)
     expect(matchedTools(hit, hit.name)).toEqual([])
+  })
+})
+
+describe('我的模板里的面板与工具', () => {
+  it('独立放着内置工具的分析面板（设置里的 tool）算成那份工具：搜得到工具名、工具数不跟别的分析面板合并、格子写工具名', () => {
+    let n = 0
+    const make = (kind: PanelKind, settings?: Settings): PanelInstance => {
+      const config = emptyConfig()
+      return {
+        id: `w${n++}`,
+        kind,
+        symbol: null,
+        group: null,
+        config: { ...config, settings: { ...config.settings, ...settings } },
+      }
+    }
+    const layout = buildLayout(
+      {
+        layout: {
+          split: 'row',
+          children: [
+            { panels: [{ kind: 'analysis', tool: 'cn-dragon-tiger' }] },
+            { panels: [{ kind: 'analysis', tool: 'cn-market-breadth' }] },
+          ],
+        },
+      },
+      make,
+    )
+    const base = emptyWorkspaceState()
+    const workspace = { ...base.workspaces[0], layout }
+    const saved = serializeWorkspaceState({
+      version: WORKSPACE_VERSION,
+      activeWorkspaceId: workspace.id,
+      workspaces: [workspace],
+    })
+    const [mine] = libraryEntries('cn', [{ id: 'my-tools', name: '两张工具', workspace: saved }])
+    expect(mine.mine).toBe(true)
+    expect(mine.tools).toHaveLength(2)
+    expect(mine.tools.some((tool) => tool.includes('龙虎榜'))).toBe(true)
+    expect(mine.cells.map((cell) => cell.label).some((label) => label.includes('龙虎榜'))).toBe(true)
+    expect(queryLibrary([mine], query({ text: '龙虎榜' }), NONE)).toHaveLength(1)
   })
 })
