@@ -18,6 +18,40 @@ export type FormulaTexts = {
 /** 条件读数的写法：price 两位小数、pct 百分数、ratio 两位小数（倍）、count 整数、volume 紧凑（万 / 亿）、index 两位小数（指标值）、diff 三位小数（MACD 的 DIF、DEA，价格的差，常在零点几）。 */
 export type ConditionUnit = 'price' | 'pct' | 'ratio' | 'count' | 'volume' | 'index' | 'diff'
 
+/**
+ * 口径从哪来（界面上公式名旁的小标签）：tsp 是照 tick-stock-panel 同名策略种子原样搬的，tsp-plus 是照它搬再补了条件，
+ * classic 是公开的经典规则（海龟），ours 是我们定的（复盘吧没公开口径）。出处细节写在 cn-formulas.ts 的注释。
+ */
+export const FORMULA_SOURCES: Readonly<Record<string, 'tsp' | 'tsp-plus' | 'classic' | 'ours'>> = {
+  'ma20-slope': 'ours',
+  'macd-golden': 'tsp',
+  'kdj-golden': 'ours',
+  'boll-squeeze': 'ours',
+  'rsi-rebound': 'tsp',
+  'obv-high': 'ours',
+  'breakout-60d': 'tsp',
+  'turtle-20': 'classic',
+  'volume-surge': 'tsp',
+  'limit-pullback': 'ours',
+  'shrink-pullback': 'tsp',
+  'first-negative': 'ours',
+  'low-first-board': 'ours',
+  'broken-recovery': 'tsp-plus',
+  'oversold-bounce': 'tsp',
+  'limit-gene': 'tsp',
+  'box-ready': 'tsp-plus',
+  'range-bottom': 'ours',
+}
+
+export const sourceName = (source: (typeof FORMULA_SOURCES)[string] | undefined): string =>
+  source === 'tsp'
+    ? t`口径照 TSP`
+    : source === 'tsp-plus'
+      ? t`照 TSP 补了条件`
+      : source === 'classic'
+        ? t`经典规则`
+        : t`我们定的口径`
+
 export const groupName = (group: CnFormulaGroup): string =>
   group === 'trend' ? t`趋势` : group === 'swing' ? t`波段` : t`区间`
 

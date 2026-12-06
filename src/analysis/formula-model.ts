@@ -30,6 +30,11 @@ export type FormulaCard = {
   tuned: boolean
 }
 
+/** 这次扫描的汇总（命中数表里每行都带，取第一行）：扫了几只、算了几毫秒。 */
+export function scanInfo(rows: readonly TableRow[]): { scanned: number | null; elapsedMs: number | null } {
+  return { scanned: num(rows[0]?.scanned), elapsedMs: num(rows[0]?.elapsedMs) }
+}
+
 export type FormulaCondition = {
   id: string
   left: number | null
@@ -57,6 +62,50 @@ export type FormulaHitRow = {
   /** 每条命中公式的条件读数。 */
   detail: Readonly<Record<string, FormulaCondition[]>>
   endDate: string
+  volumeRatio: number | null
+  /** 近 5 个交易日涨幅，小数。 */
+  change5: number | null
+  streak: number
+  amount: number | null
+  /** 最近的日 K（前复权到当天的价位），从早到晚；最后一根就是 endDate。 */
+  bars: FormulaBar[]
+  barsFrom: string
+}
+
+export type FormulaBar = { open: number; high: number; low: number; close: number; volume: number }
+export type FormulaSort = 'hits' | 'change' | 'volumeRatio' | 'change5' | 'amount'
+
+/** 服务给的「开,高,低,收,量;…」→ 日 K；有一项不是正数的那根丢掉（不画成 0）。 */
+export function parseBars(value: unknown): FormulaBar[] {
+  const text = plainText(value)
+  if (!text) return []
+  return text.split(';').flatMap((item): FormulaBar[] => {
+    const [open, high, low, close, volume] = item.split(',').map(Number)
+    if (![open, high, low, close].every((n) => Number.isFinite(n) && n > 0)) return []
+    return [{ open, high, low, close, volume: Number.isFinite(volume) && volume >= 0 ? volume : 0 }]
+  })
+}
+
+/** n 日简单均线，跟输入一样长；前 n − 1 根是 null（不够天数不画）。 */
+export function movingAverage(values: readonly number[], n: number): (number | null)[] {
+  let sum = 0
+  return values.map((value, at) => {
+    sum += value
+    if (at >= n) sum -= values[at - n]
+    return at >= n - 1 ? sum / n : null
+  })
+}
+
+/** 合并表与卡片的次序：hits 是命中条数（再按盯着的新命中、代码）；其余按那一列从大到小，没有数的排最后。 */
+export function sortFormulaRows(rows: readonly FormulaHitRow[], by: FormulaSort): FormulaHitRow[] {
+  if (by === 'hits') return [...rows]
+  const value = (row: FormulaHitRow) => (by === 'change' ? row.change : row[by])
+  return [...rows].sort((a, b) => {
+    const x = value(a)
+    const y = value(b)
+    if (x === null || y === null) return x === null ? (y === null ? 0 : 1) : -1
+    return y - x
+  })
 }
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
@@ -203,6 +252,12 @@ export function formulaRows(
       watchedFresh: fresh.filter((id) => options.watch.includes(id)),
       detail: detailOf(row.detail),
       endDate: plainText(row.endDate),
+      volumeRatio: num(row.volumeRatio),
+      change5: num(row.change5),
+      streak: num(row.streak) ?? 0,
+      amount: num(row.amount),
+      bars: parseBars(row.bars),
+      barsFrom: plainText(row.barsFrom),
     })
   }
   return out.sort(

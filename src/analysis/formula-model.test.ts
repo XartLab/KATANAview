@@ -3,7 +3,17 @@
 // 本机阈值只写跟默认不一样的，越界夹回。
 import { CN_FORMULA_IDS } from '@katanaview/market/cn-formulas'
 import { describe, expect, it } from 'vite-plus/test'
-import { formulaCards, formulaList, formulaRows, formulaSettings, paramsOf, withFormulaParams } from './formula-model'
+import {
+  formulaCards,
+  formulaList,
+  formulaRows,
+  formulaSettings,
+  movingAverage,
+  paramsOf,
+  parseBars,
+  sortFormulaRows,
+  withFormulaParams,
+} from './formula-model'
 
 const counts = CN_FORMULA_IDS.map((formula, at) => ({
   formula,
@@ -83,5 +93,24 @@ describe('选股公式的界面模型', () => {
   it('公式编号的清单：去重、按公式库次序、认不出的丢掉', () => {
     expect(formulaList('turtle-20, macd-golden,turtle-20,nope')).toEqual(['macd-golden', 'turtle-20'])
     expect(formulaList(undefined)).toEqual([])
+  })
+
+  it('日 K：「开,高,低,收,量」解析，坏的那根丢掉；均线前 n − 1 根是 null；排序没有数的排最后', () => {
+    expect(parseBars('10,11,9,10.5,100;0,1,1,1,1;10.5,12,10,11.8,250')).toEqual([
+      { open: 10, high: 11, low: 9, close: 10.5, volume: 100 },
+      { open: 10.5, high: 12, low: 10, close: 11.8, volume: 250 },
+    ])
+    expect(parseBars(undefined)).toEqual([])
+    expect(movingAverage([1, 2, 3, 4], 3)).toEqual([null, null, 2, 3])
+    const rows = formulaRows(
+      [
+        { symbol: 'A', hits: 'macd-golden', volumeRatio: 1.2 },
+        { symbol: 'B', hits: 'macd-golden', volumeRatio: null },
+        { symbol: 'C', hits: 'macd-golden', volumeRatio: 3 },
+      ],
+      { hidden: [], watch: [], focus: null },
+    )
+    expect(sortFormulaRows(rows, 'volumeRatio').map((row) => row.symbol)).toEqual(['C', 'A', 'B'])
+    expect(sortFormulaRows(rows, 'hits').map((row) => row.symbol)).toEqual(['A', 'B', 'C'])
   })
 })

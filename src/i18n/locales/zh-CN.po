@@ -7,10 +7,6 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid " · 盯着的新命中 <0>{watchedFresh}</0>"
-msgstr " · 盯着的新命中 <0>{watchedFresh}</0>"
-
 #: src/shell/AgentRow.tsx
 msgid " · 自定义权限"
 msgstr " · 自定义权限"
@@ -209,11 +205,24 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
 
+#. placeholder {0}: row.barsFrom
+#. placeholder {1}: row.endDate
+#. placeholder {2}: row.bars.length
+#: src/analysis/adapters/FormulaResultCards.tsx
+msgid "{0} ~ {1} · 近 {2} 根"
+msgstr "{0} ~ {1} · 近 {2} 根"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} 不再提供工具 {1}"
+
+#. placeholder {0}: formula?.conditions.length ?? 0
+#. placeholder {1}: formula?.params.length ?? 0
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "{0} 个条件 · {1} 个阈值"
+msgstr "{0} 个条件 · {1} 个阈值"
 
 #. placeholder {0}: row.name
 #. placeholder {0}: texts.name
@@ -258,6 +267,12 @@ msgstr "{0} 是内置数据源的 id，不能用"
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} 未连接"
+
+#. placeholder {0}: row.streak
+#: src/analysis/adapters/FormulaResultCards.tsx
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "{0} 板"
+msgstr "{0} 板"
 
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
@@ -312,6 +327,19 @@ msgstr "{0} 调色板 {1} 的颜色"
 msgid "{0} 账户"
 msgstr "{0} 账户"
 
+#. placeholder {0}: row.name
+#. placeholder {1}: row.bars.length
+#. placeholder {2}: row.endDate
+#: src/analysis/adapters/FormulaResultCards.tsx
+msgid "{0} 近 {1} 根日 K，最后一根是 {2}（命中那天）"
+msgstr "{0} 近 {1} 根日 K，最后一根是 {2}（命中那天）"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: Math.min(ROW_BARS, row.bars.length)
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "{0} 近 {1} 根日 K，最后一根是命中那天"
+msgstr "{0} 近 {1} 根日 K，最后一根是命中那天"
+
 #. placeholder {0}: preview.id
 #: src/shell/ImportPreview.tsx
 msgid "{0} 还没被用"
@@ -352,6 +380,13 @@ msgstr "{0}：{1}"
 msgid "{0}：{1}，打开设置"
 msgstr "{0}：{1}，打开设置"
 
+#. placeholder {0}: texts.name
+#. placeholder {1}: card.hits ?? '—'
+#. placeholder {2}: deltaText(card.delta) || '—'
+#: src/analysis/adapters/FormulaRail.tsx
+msgid "{0}：今天命中 {1} 只，比上一交易日 {2}"
+msgstr "{0}：今天命中 {1} 只，比上一交易日 {2}"
+
 #. placeholder {0}: nameOf(id)
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "{0}：前一个交易日没命中，今天新命中"
@@ -380,13 +415,6 @@ msgstr "{0}。点「重新检查」重新连接。"
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
 
-#. placeholder {0}: texts.name
-#. placeholder {1}: groupName(card.group)
-#. placeholder {2}: card.hits ?? '—'
-#: src/analysis/adapters/FormulaCard.tsx
-msgid "{0}（{1}）：今天命中 {2} 只，比上一交易日 {delta}；点了只看这一条"
-msgstr "{0}（{1}）：今天命中 {2} 只，比上一交易日 {delta}；点了只看这一条"
-
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
@@ -397,11 +425,6 @@ msgstr "{0}（不在了）"
 #: src/analysis/RawDataView.tsx
 msgid "{0}（备源：{1}）"
 msgstr "{0}（备源：{1}）"
-
-#. placeholder {0}: nameOf(id)
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "{0}（新）"
-msgstr "{0}（新）"
 
 #. placeholder {0}: translateText(info.name)
 #: src/connections/service-sources.ts
@@ -1197,6 +1220,11 @@ msgstr "{pointer}/params：写成 { \"@path\": \"/params\" }，输入控件的�
 msgid "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
 msgstr "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
 
+#. placeholder {0}: CN_FORMULAS.length
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "{pooled} / {0} 条"
+msgstr "{pooled} / {0} 条"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/depth.ts
 msgid "service.binance.depthRealign"
@@ -1910,16 +1938,6 @@ msgstr "{zone}（{0}）"
 #: src/shell/McpTokens.tsx
 msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
 msgstr "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
-
-#. placeholder {0}: texts.name
-#: src/analysis/adapters/FormulaCard.tsx
-msgid "「{0}」的口径与阈值"
-msgstr "「{0}」的口径与阈值"
-
-#. placeholder {0}: rows.length
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "「{focusName}」命中 <0>{0}</0> 只"
-msgstr "「{focusName}」命中 <0>{0}</0> 只"
 
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
@@ -4299,11 +4317,6 @@ msgstr "下载并启动 KATANA 本机服务后，这里会自动连上。没有�
 msgid "下边"
 msgstr "下边"
 
-#. placeholder {0}: texts.name
-#: src/analysis/adapters/FormulaCard.tsx
-msgid "不再盯着「{0}」"
-msgstr "不再盯着「{0}」"
-
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问"
 msgstr "不再询问"
@@ -4611,6 +4624,10 @@ msgstr "中证 500（IC）"
 msgid "中金所股指期货会员持仓排名：每个合约多空前 20 名的持仓与增减，加逐名次明细"
 msgstr "中金所股指期货会员持仓排名：每个合约多空前 20 名的持仓与增减，加逐名次明细"
 
+#: src/analysis/adapters/FormulaResultCards.tsx
+msgid "为什么命中"
+msgstr "为什么命中"
+
 #: src/analysis/ashare-tools.ts
 msgid "主力净流入"
 msgstr "主力净流入"
@@ -4835,6 +4852,10 @@ msgstr "交易所算的已实现盈亏（只对照，不采用）"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.venueByAdapter"
 msgstr "交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "交易日"
+msgstr "交易日"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5161,6 +5182,7 @@ msgstr "代理设置不对：检查类型、主机和端口"
 msgid "service.network.writeFailed"
 msgstr "代理设置没能写到本机"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "代码"
 msgstr "代码"
@@ -5447,7 +5469,7 @@ msgctxt "tooltip"
 msgid "修改此面板的名称，留空恢复默认名称。"
 msgstr "修改此面板的名称，留空恢复默认名称。"
 
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
+#: src/analysis/adapters/FormulaHeader.tsx
 msgid "倍"
 msgstr "倍"
 
@@ -5672,7 +5694,6 @@ msgstr "全选"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
-#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/formula-tool.ts
@@ -5698,6 +5719,15 @@ msgstr "全部"
 msgid "market.view.all"
 msgstr "全部"
 
+#: src/analysis/adapters/FormulaRail.tsx
+msgid "全部（合并结果）"
+msgstr "全部（合并结果）"
+
+#. placeholder {0}: all.length
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "全部（合并结果）· {0}"
+msgstr "全部（合并结果）· {0}"
+
 #: src/analysis/history-tools.ts
 msgid "全部（图 400 个交易日，表最近 200 个）"
 msgstr "全部（图 400 个交易日，表最近 200 个）"
@@ -5705,6 +5735,10 @@ msgstr "全部（图 400 个交易日，表最近 200 个）"
 #: src/analysis/premarket-tools.ts
 msgid "全部公告"
 msgstr "全部公告"
+
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "全部公式"
+msgstr "全部公式"
 
 #. placeholder {0}: toasts.length
 #: src/shell/AlertToasts.tsx
@@ -5785,10 +5819,6 @@ msgstr "公式"
 msgctxt "tooltip"
 msgid "公式 — 用 ÷ − + × 组合品种"
 msgstr "公式 — 用 ÷ − + × 组合品种"
-
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "公式卡片"
-msgstr "公式卡片"
 
 #: src/shell/ShellDialogs.tsx
 msgid "公式品种"
@@ -5938,6 +5968,12 @@ msgstr "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}�
 #: src/panels/catalog.ts
 msgid "panel.rebalanceDesk.title"
 msgstr "再平衡台"
+
+#. placeholder {0}: Math.min(CARD_PAGE, rows.length - shown.length)
+#. placeholder {1}: rows.length - shown.length
+#: src/analysis/adapters/FormulaResultCards.tsx
+msgid "再显示 {0} 只（另有 {1} 只）"
+msgstr "再显示 {0} 只（另有 {1} 只）"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "再来新的，最旧的一条先收起；触发记录照旧留着"
@@ -6582,9 +6618,17 @@ msgstr "前 3 日"
 msgid "前 4 日"
 msgstr "前 4 日"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "前一个交易日"
+msgstr "前一个交易日"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "前一个交易日在池"
 msgstr "前一个交易日在池"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "前一个交易日没命中的"
+msgstr "前一个交易日没命中的"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
@@ -6890,6 +6934,10 @@ msgstr "占位符和源文对不上：{0}"
 msgid "占比"
 msgstr "占比"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "卡片"
+msgstr "卡片"
+
 #: src/shell/PackDetail.tsx
 msgid "卸载"
 msgstr "卸载"
@@ -7074,7 +7122,6 @@ msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
 #: src/analysis/adapters/EventCalendarView.tsx
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
 #: src/shell/AlertDialog.tsx
 #: src/shell/BuiltinCredentials.tsx
 #: src/shell/ConnectionForm.tsx
@@ -7152,13 +7199,13 @@ msgstr "叠加指数"
 msgid "service.credentials.passphraseLabel"
 msgstr "口令（Passphrase）"
 
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
-msgid "口径与阈值"
-msgstr "口径与阈值"
-
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 msgstr "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
+
+#: src/analysis/formula-texts.ts
+msgid "口径照 TSP"
+msgstr "口径照 TSP"
 
 #: src/analysis/brief/resolve.ts
 msgid "句子是空的"
@@ -7470,6 +7517,10 @@ msgctxt "tooltip"
 msgid "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
 msgstr "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "同时命中"
+msgstr "同时命中"
+
 #: src/workspace/store.ts
 msgid "同步方式只有 off、layout、global"
 msgstr "同步方式只有 off、layout、global"
@@ -7544,6 +7595,10 @@ msgstr "名称"
 #: src/workspace/store.ts
 msgid "名称最多 64 字"
 msgstr "名称最多 64 字"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "后一个交易日"
+msgstr "后一个交易日"
 
 #: src/analysis/pine/session-stats.ts
 msgid "后面的 K 线突破第一根的最高价"
@@ -7634,10 +7689,15 @@ msgstr "周期"
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 
+#. placeholder {0}: rows.length
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "命中 <0>{0}</0> 只"
+msgstr "命中 <0>{0}</0> 只"
+
 #. placeholder {0}: all.length
 #: src/analysis/adapters/FormulaScreenView.tsx
-msgid "命中 <0>{0}</0> 只 · 两条以上同时命中 <1>{resonanceCount}</1>"
-msgstr "命中 <0>{0}</0> 只 · 两条以上同时命中 <1>{resonanceCount}</1>"
+msgid "命中 <0>{0}</0> 只 · 两条以上 <1>{resonanceCount}</1>"
+msgstr "命中 <0>{0}</0> 只 · 两条以上 <1>{resonanceCount}</1>"
 
 #. placeholder {0}: nameOf(active)
 #: src/analysis/adapters/FormulaScreenView.tsx
@@ -7655,6 +7715,10 @@ msgstr "命中率"
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "命中的公式"
 msgstr "命中的公式"
+
+#: src/analysis/adapters/FormulaResultCards.tsx
+msgid "命中的票（卡片）"
+msgstr "命中的票（卡片）"
 
 #: src/shell/QuickSearch.tsx
 msgid "命令"
@@ -8434,7 +8498,7 @@ msgstr "大笔买入"
 msgid "大笔卖出"
 msgstr "大笔卖出"
 
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
+#: src/analysis/adapters/FormulaHeader.tsx
 msgid "天"
 msgstr "天"
 
@@ -8703,6 +8767,7 @@ msgid "导出 .po"
 msgstr "导出 .po"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "导出 CSV"
 msgstr "导出 CSV"
@@ -9112,6 +9177,7 @@ msgid "已导出 {0}"
 msgstr "已导出 {0}"
 
 #. placeholder {0}: sheet.lines.length
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "已导出 {0} 行"
 msgstr "已导出 {0} 行"
@@ -9718,10 +9784,13 @@ msgid "service.okx.depthGap"
 msgstr "序号断档"
 
 #: src/analysis/adapters/EventCalendarView.tsx
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
 #: src/logging/log.ts
 msgid "应用"
 msgstr "应用"
+
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "应用（只在本机）"
+msgstr "应用（只在本机）"
 
 #: src/shell/Gate.tsx
 msgid "延迟"
@@ -10106,7 +10175,7 @@ msgstr "恐贪指数"
 msgid "hotkey.dom.restoreTrades.name"
 msgstr "恢复主动买卖"
 
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
+#: src/analysis/adapters/FormulaHeader.tsx
 #: src/shell/HotkeySettingsPage.tsx
 msgid "恢复默认"
 msgstr "恢复默认"
@@ -10233,11 +10302,17 @@ msgstr "成交量"
 msgid "panel.volumeStats.title"
 msgstr "成交量统计"
 
+#: src/analysis/adapters/FormulaResultCards.tsx
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
 msgid "成交额"
 msgstr "成交额"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "成交额（元）"
+msgstr "成交额（元）"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交额榜"
@@ -10252,6 +10327,10 @@ msgstr "成交额榜"
 msgctxt "tooltip"
 msgid "成立期间每分钟一次"
 msgstr "成立期间每分钟一次"
+
+#: src/analysis/formula-texts.ts
+msgid "我们定的口径"
+msgstr "我们定的口径"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "我改过的"
@@ -10291,11 +10370,6 @@ msgstr "截至"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "截至 {0}"
 msgstr "截至 {0}"
-
-#. placeholder {0}: String(endDate)
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "截至 {0} 收盘"
-msgstr "截至 {0} 收盘"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -10462,6 +10536,11 @@ msgstr "扩展部件"
 #: src/shell/settings-pages.ts
 msgid "扩展配色"
 msgstr "扩展配色"
+
+#. placeholder {0}: scanned ?? '—'
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "扫描 <0>{0}</0> 只"
+msgstr "扫描 <0>{0}</0> 只"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10670,9 +10749,21 @@ msgctxt "tooltip"
 msgid "按名称搜索"
 msgstr "按名称搜索"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "按命中条数"
+msgstr "按命中条数"
+
 #: src/connections/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "按成交额"
+msgstr "按成交额"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "按涨跌幅"
+msgstr "按涨跌幅"
 
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -10692,6 +10783,10 @@ msgstr "按语言列出界面上的每条文案，看现在显示的是哪一层
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "按近 5 日涨幅"
+msgstr "按近 5 日涨幅"
+
 #: src/shell/ImportPreview.tsx
 msgid "按这个标识预览"
 msgstr "按这个标识预览"
@@ -10703,6 +10798,10 @@ msgstr "按连板数分组的涨停股：封单额、首封时刻、开板次数
 #: src/shell/ProviderCards.tsx
 msgid "按配置接"
 msgstr "按配置接"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "按量比"
+msgstr "按量比"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
@@ -10763,6 +10862,7 @@ msgstr "授权 Token"
 msgid "排名"
 msgstr "排名"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "排序"
@@ -10884,6 +10984,10 @@ msgstr "提问场景只有这一轮，开新对话再试别的。"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "搜 id、源文、译文"
 msgstr "搜 id、源文、译文"
+
+#: src/analysis/adapters/FormulaRail.tsx
+msgid "搜公式名 / 口径"
+msgstr "搜公式名 / 口径"
 
 #: src/shell/QuickSearch.tsx
 msgid "搜画图工具、指标、命令、设置…"
@@ -11660,6 +11764,10 @@ msgstr "无异常"
 msgid "market.frame.unit.D"
 msgstr "日"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "日 K"
+msgstr "日 K"
+
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "日 K（近 {0} 根）"
@@ -11690,6 +11798,7 @@ msgstr "日志"
 msgid "日志"
 msgstr "日志"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "日期"
@@ -12421,6 +12530,10 @@ msgstr "条件"
 msgid "alerts.rule.unknownCondition"
 msgstr "条件不认识"
 
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "条件与阈值"
+msgstr "条件与阈值"
+
 #: src/analysis/brief/resolve.ts
 msgid "条件只能二选一：比某一列，或看那一行在不在"
 msgstr "条件只能二选一：比某一列，或看那一行在不在"
@@ -12921,7 +13034,7 @@ msgstr "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
 msgid "模板要有 name 和 layout"
 msgstr "模板要有 name 和 layout"
 
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
+#: src/analysis/adapters/FormulaHeader.tsx
 msgid "次"
 msgstr "次"
 
@@ -13212,9 +13325,10 @@ msgstr "每股收益超预期"
 msgid "每股收益预期"
 msgstr "每股收益预期"
 
-#: src/analysis/adapters/FormulaCard.tsx
-msgid "比上一个交易日"
-msgstr "比上一个交易日"
+#. placeholder {0}: activeCard.delta > 0 ? `+${activeCard.delta}` : activeCard.delta < 0 ? `−${-activeCard.delta}` : '±0'
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "比上一交易日 {0}"
+msgstr "比上一交易日 {0}"
 
 #: src/analysis/view-switch.ts
 msgid "比例条"
@@ -13433,6 +13547,10 @@ msgstr "没有在试穿的改动"
 #: src/shell/PacksSettingsPage.tsx
 msgid "没有安装"
 msgstr "没有安装"
+
+#: src/analysis/adapters/FormulaRail.tsx
+msgid "没有对得上的公式"
+msgstr "没有对得上的公式"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
@@ -14157,6 +14275,10 @@ msgstr "涨跌家数"
 msgid "涨跌幅"
 msgstr "涨跌幅"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "涨跌幅（%）"
+msgstr "涨跌幅（%）"
+
 #: src/analysis/ashare-tools.ts
 msgid "涨跌幅分布（家数）"
 msgstr "涨跌幅分布（家数）"
@@ -14387,6 +14509,10 @@ msgstr "点一下就连"
 msgid "点一下水面，喂鱼"
 msgstr "点一下水面，喂鱼"
 
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "点一行联动 · ←→ 换交易日 · ↑↓ 换股 · Esc 收起"
+msgstr "点一行联动 · ←→ 换交易日 · ↑↓ 换股 · Esc 收起"
+
 #: src/analysis/ashare-tools.ts
 msgid "点位"
 msgstr "点位"
@@ -14430,6 +14556,10 @@ msgstr "热门板块"
 #: src/analysis/ashare-tools.ts
 msgid "热门板块"
 msgstr "热门板块"
+
+#: src/analysis/formula-texts.ts
+msgid "照 TSP 补了条件"
+msgstr "照 TSP 补了条件"
 
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
@@ -14595,6 +14725,11 @@ msgstr "用户名"
 #: src/shell/TranslationEditor.tsx
 msgid "用户译文"
 msgstr "用户译文"
+
+#. placeholder {0}: (elapsedMs / 1000).toFixed(2)
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "用时 <0>{0}</0> 秒"
+msgstr "用时 <0>{0}</0> 秒"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -14767,10 +14902,17 @@ msgstr "盘后"
 msgid "目标交易日要在 {writtenOn} 之后"
 msgstr "目标交易日要在 {writtenOn} 之后"
 
-#. placeholder {0}: texts.name
-#: src/analysis/adapters/FormulaCard.tsx
-msgid "盯着「{0}」：新命中在表里标出"
-msgstr "盯着「{0}」：新命中在表里标出"
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "盯着"
+msgstr "盯着"
+
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "盯着中"
+msgstr "盯着中"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "盯着的新命中 <0>{watchedFresh}</0>"
+msgstr "盯着的新命中 <0>{watchedFresh}</0>"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "直连"
@@ -14826,10 +14968,6 @@ msgstr "真实成交"
 #: src/connections/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "真正的分析要连上本机的 OpenAlice。"
-
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
-msgid "知道了"
-msgstr "知道了"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15127,8 +15265,8 @@ msgid "第 {row} 行"
 msgstr "第 {row} 行"
 
 #: src/analysis/formula-tool.ts
-msgid "第一批 18 条公式（复盘吧「公式库」52 条里的 18 条），由本机服务对全市场日线存档逐只算：价格按交易所昨收后复权，每天只用那天以前的日线（选往日的交易日就是回放），新股上市头几天不算，日线不够根数的票判不了、不算没命中。有 tick-stock-panel 同名策略的照它的条件与默认阈值，其余的口径是我们定的，点卡片右上的滑块看口径、改阈值（只在本机）。「新」是前一个交易日没命中、今天命中；盯着的公式新命中排在同条数的前面。只是选股条件，不是买卖建议。"
-msgstr "第一批 18 条公式（复盘吧「公式库」52 条里的 18 条），由本机服务对全市场日线存档逐只算：价格按交易所昨收后复权，每天只用那天以前的日线（选往日的交易日就是回放），新股上市头几天不算，日线不够根数的票判不了、不算没命中。有 tick-stock-panel 同名策略的照它的条件与默认阈值，其余的口径是我们定的，点卡片右上的滑块看口径、改阈值（只在本机）。「新」是前一个交易日没命中、今天命中；盯着的公式新命中排在同条数的前面。只是选股条件，不是买卖建议。"
+msgid "第一批 18 条公式（复盘吧「公式库」52 条里的 18 条），由本机服务对全市场日线存档逐只算：价格按交易所昨收后复权，每天只用那天以前的日线（选往日的交易日就是回放），新股上市头几天不算，日线不够根数的票判不了、不算没命中。有 tick-stock-panel 同名策略的照它的条件与默认阈值，其余的口径是我们定的，选一条公式就在上面看口径、展开改阈值（只在本机）。「新」是前一个交易日没命中、今天命中；盯着的公式新命中排在同条数的前面。只是选股条件，不是买卖建议。"
+msgstr "第一批 18 条公式（复盘吧「公式库」52 条里的 18 条），由本机服务对全市场日线存档逐只算：价格按交易所昨收后复权，每天只用那天以前的日线（选往日的交易日就是回放），新股上市头几天不算，日线不够根数的票判不了、不算没命中。有 tick-stock-panel 同名策略的照它的条件与默认阈值，其余的口径是我们定的，选一条公式就在上面看口径、展开改阈值（只在本机）。「新」是前一个交易日没命中、今天命中；盯着的公式新命中排在同条数的前面。只是选股条件，不是买卖建议。"
 
 #: src/ui/Cite.tsx
 msgid "等 {rest} 个"
@@ -15150,14 +15288,15 @@ msgstr "策略报了 {errors} 个错误"
 msgid "策略池"
 msgstr "策略池"
 
-#. placeholder {0}: CN_FORMULAS.length
+#. placeholder {0}: cards.length
+#. placeholder {1}: CN_FORMULAS.length
 #: src/analysis/adapters/FormulaScreenView.tsx
-msgid "策略池 {shownTotal}/{0}"
-msgstr "策略池 {shownTotal}/{0}"
+msgid "策略池 {0}/{1}"
+msgstr "策略池 {0}/{1}"
 
-#: src/analysis/adapters/FormulaScreenView.tsx
-msgid "策略池里一条公式都没勾：点「策略池」挑几条"
-msgstr "策略池里一条公式都没勾：点「策略池」挑几条"
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "策略池里的公式命中合并成一票一行，按命中条数排：几条公式同时命中的在上。点左栏的一条只看它，看口径、改阈值。"
+msgstr "策略池里的公式命中合并成一票一行，按命中条数排：几条公式同时命中的在上。点左栏的一条只看它，看口径、改阈值。"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -15426,6 +15565,10 @@ msgstr "终端"
 msgid "经典 87/87/87"
 msgstr "经典 87/87/87"
 
+#: src/analysis/formula-texts.ts
+msgid "经典规则"
+msgstr "经典规则"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "经济"
 msgstr "经济"
@@ -15446,6 +15589,10 @@ msgstr "结束日期"
 #: src/shell/QuickSearch.tsx
 msgid "结果"
 msgstr "结果"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "结果的画法"
+msgstr "结果的画法"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -15675,6 +15822,7 @@ msgstr "翻译界面"
 
 #. placeholder {0}: String(row.name)
 #. placeholder {0}: row.name
+#: src/analysis/adapters/FormulaResultCards.tsx
 #: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "联动到 {0}"
@@ -16131,6 +16279,7 @@ msgid "表单"
 msgstr "表单"
 
 #: src/analysis/adapters/DataTable.tsx
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/view-switch.ts
 msgid "表格"
 msgstr "表格"
@@ -16182,7 +16331,7 @@ msgstr "要不要把成交量也画上？"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
+#: src/analysis/adapters/FormulaHeader.tsx
 msgid "要同时满足的条件"
 msgstr "要同时满足的条件"
 
@@ -17203,9 +17352,9 @@ msgid "运行器命令："
 msgstr "运行器命令："
 
 #. placeholder {0}: card.history.length
-#: src/analysis/adapters/FormulaCard.tsx
-msgid "近 {0} 个交易日每天的命中只数，到 {last}；没存档的日子空着"
-msgstr "近 {0} 个交易日每天的命中只数，到 {last}；没存档的日子空着"
+#: src/analysis/adapters/FormulaRail.tsx
+msgid "近 {0} 个交易日每天的命中只数"
+msgstr "近 {0} 个交易日每天的命中只数"
 
 #. placeholder {0}: mood.length
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -17262,6 +17411,15 @@ msgstr "近 30 天"
 #: src/analysis/history-tools.ts
 msgid "近 30 日"
 msgstr "近 30 日"
+
+#: src/analysis/adapters/FormulaResultCards.tsx
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "近 5 日"
+msgstr "近 5 日"
+
+#: src/analysis/adapters/FormulaScreenView.tsx
+msgid "近 5 日涨幅（%）"
+msgstr "近 5 日涨幅（%）"
 
 #: src/analysis/formula-texts.ts
 msgid "近 60 个交易日涨停 ≥ 3 次的活跃股，今天没大涨（< 7%）、缩量休整（量比 ≤ 1.2）。口径照 tick-stock-panel 的「涨停基因活跃股」。"
@@ -17963,7 +18121,7 @@ msgstr "这是**模拟 Agent** 的回复，只在开发与测试里有，用来�
 msgid "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
 msgstr "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
 
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
+#: src/analysis/adapters/FormulaHeader.tsx
 msgid "这条公式没有可调的阈值。"
 msgstr "这条公式没有可调的阈值。"
 
@@ -17980,10 +18138,6 @@ msgstr "这条放宽已经作废，重新设一次"
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.gatewayOwned"
 msgstr "这条记录归本机服务里的交易网关所有，界面不能改"
-
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
-msgid "这条选股公式的口径与可调的阈值；改了只影响本机"
-msgstr "这条选股公式的口径与可调的阈值；改了只影响本机"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -18177,6 +18331,8 @@ msgstr "连接管理"
 msgid "连接要有名字"
 msgstr "连接要有名字"
 
+#: src/analysis/adapters/FormulaResultCards.tsx
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "连板"
@@ -18388,6 +18544,8 @@ msgstr "选股与回顾"
 msgid "panel.analysis-tool.cn-formula-screen.title"
 msgstr "选股公式"
 
+#: src/analysis/adapters/FormulaRail.tsx
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/formula-tool.ts
 msgid "选股公式"
@@ -18615,6 +18773,8 @@ msgstr "量价齐升"
 msgid "panel.group.quant.title"
 msgstr "量化"
 
+#: src/analysis/adapters/FormulaResultCards.tsx
+#: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "量比"
 msgstr "量比"
@@ -18680,9 +18840,9 @@ msgstr "阈值"
 msgid "阈值引的不是数"
 msgstr "阈值引的不是数"
 
-#: src/analysis/adapters/FormulaCard.tsx
-msgid "阈值改过（只在本机）"
-msgstr "阈值改过（只在本机）"
+#: src/analysis/adapters/FormulaHeader.tsx
+msgid "阈值改过"
+msgstr "阈值改过"
 
 #: src/analysis/brief/book.ts
 msgid "阈值要是一个数"
@@ -18982,6 +19142,12 @@ msgstr "香港"
 msgid "service.alpaca.unknown"
 msgstr "验证时出了意外"
 
+#. placeholder {0}: Math.max(...row.bars.map((bar) => bar.high)).toFixed(2)
+#. placeholder {1}: Math.min(...row.bars.map((bar) => bar.low)).toFixed(2)
+#: src/analysis/adapters/FormulaResultCards.tsx
+msgid "高 {0} · 低 {1}"
+msgstr "高 {0} · 低 {1}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.above"
@@ -19004,13 +19170,9 @@ msgid "高级：数据来源优先级"
 msgstr "高级：数据来源优先级"
 
 #. placeholder {0}: item.default
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
+#: src/analysis/adapters/FormulaHeader.tsx
 msgid "默认 {0}"
 msgstr "默认 {0}"
-
-#: src/analysis/adapters/FormulaSettingsDialog.tsx
-msgid "默认口径"
-msgstr "默认口径"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"

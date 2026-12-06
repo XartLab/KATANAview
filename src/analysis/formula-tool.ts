@@ -17,7 +17,9 @@ const query = (dataset: string) => ({
 
 export const cnFormulaScreen = (): AnalysisDefinition => ({
   title: t`选股公式`,
-  dataModel: { params: { scope: 'filtered', hidden: '', watch: '', focus: '', settings: '' } },
+  dataModel: {
+    params: { scope: 'filtered', hidden: '', watch: '', focus: '', settings: '', display: 'table', sort: 'hits' },
+  },
   components: [
     { id: 'root', component: 'Column', children: ['controls', 'screen', 'note'] },
     { id: 'controls', component: 'Row', children: ['scope'] },
@@ -37,14 +39,18 @@ export const cnFormulaScreen = (): AnalysisDefinition => ({
       hits: query('cn.formulaHits'),
       counts: query('cn.formulaCounts'),
       ...Object.fromEntries(
-        ['hidden', 'watch', 'focus', 'settings'].map((name) => [name, { '@path': `/params/${name}` }]),
+        ['hidden', 'watch', 'focus', 'settings', 'display', 'sort'].map((name) => [
+          name,
+          { '@path': `/params/${name}` },
+        ]),
       ),
+      date: DATE,
     },
     {
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`第一批 18 条公式（复盘吧「公式库」52 条里的 18 条），由本机服务对全市场日线存档逐只算：价格按交易所昨收后复权，每天只用那天以前的日线（选往日的交易日就是回放），新股上市头几天不算，日线不够根数的票判不了、不算没命中。有 tick-stock-panel 同名策略的照它的条件与默认阈值，其余的口径是我们定的，点卡片右上的滑块看口径、改阈值（只在本机）。「新」是前一个交易日没命中、今天命中；盯着的公式新命中排在同条数的前面。只是选股条件，不是买卖建议。`,
+      text: t`第一批 18 条公式（复盘吧「公式库」52 条里的 18 条），由本机服务对全市场日线存档逐只算：价格按交易所昨收后复权，每天只用那天以前的日线（选往日的交易日就是回放），新股上市头几天不算，日线不够根数的票判不了、不算没命中。有 tick-stock-panel 同名策略的照它的条件与默认阈值，其余的口径是我们定的，选一条公式就在上面看口径、展开改阈值（只在本机）。「新」是前一个交易日没命中、今天命中；盯着的公式新命中排在同条数的前面。只是选股条件，不是买卖建议。`,
     },
   ],
 })

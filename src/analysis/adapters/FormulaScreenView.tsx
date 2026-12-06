@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CN_FORMULAS } from '@katanaview/market/cn-formulas'
+import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { SymbolMark, symbolMenu } from '@katana-ui/react'
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { BoardMark } from '@katana-ui/react/cn'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ChevronRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '../../ui/Button'
 import { ReasonText } from '../../ui/ReasonText'
+import { Segmented } from '../../ui/Segmented'
+import { Select } from '../../ui/Select'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import { boardOf } from '../cn-pieces'
 import { formatValue } from '../format'
@@ -17,28 +20,59 @@ import {
   listText,
   paramsOf,
   resonance,
+  scanInfo,
+  sortFormulaRows,
   withFormulaParams,
   type FormulaHitRow,
+  type FormulaSort,
 } from '../formula-model'
 import { formulaTexts } from '../formula-texts'
 import type { SymbolRowActions } from '../functions'
+import { rpsSheet, sheetCsv, type RpsSheetColumn } from '../rps-model'
 import type { TableData } from '../table-rows'
 import { cnLabelsFor } from './cn-labels'
 import { useTableDensity } from './density'
-import { FormulaCard } from './FormulaCard'
+import { FormulaHeader } from './FormulaHeader'
 import { FormulaPoolDialog } from './FormulaPoolDialog'
-import { FormulaSettingsDialog } from './FormulaSettingsDialog'
+import { FormulaRail } from './FormulaRail'
+import { FormulaResultCards } from './FormulaResultCards'
 import { FormulaWhy } from './FormulaWhy'
+import { MiniKline } from './MiniKline'
 import '../../styles/formula-screen.css'
 
-// 「选股公式」一格（#2733，复盘吧 Z94 公式库 + tick-stock-panel S03 策略卡片与策略池、S09「全部」合并结果）：
-// 上面是策略池里每条公式一张卡片（分组、今日命中、比上一交易日、近 20 日走势、盯着、口径与阈值），按趋势 / 波段 / 区间的次序；
-// 下面是「全部」合并表：一只票一行，命中了哪几条（标签），按命中条数排（多条同时命中 = 共振在上）；点卡片筛成单条，再点或点「全部」回来；
-// 点一行联动品种；行首的箭头展开「为什么命中」（每个条件的实际值与阈值）。「盯着」的公式里前一交易日没命中、今天命中的，标签上标「新」。
-// 不发系统告警（M02 等 #2382 / #2399）。表是 KatanaUI 的 DataGrid（虚拟行，上千行也不卡），全部行都在表里，复制与导出是全量。
+// 「选股公式」一格（#2733）。布局照复盘吧公式选股（84x.cn/xg，2026-12-06 看）：左栏是可搜索、分组的公式竖列表（我们多带今日命中、增减与近 20 日走势），
+// 右边是选中公式的头（名字、分组、口径出处、一句话口径、可展开的条件与阈值）、状态胶囊（交易日 ‹ › 步进、扫了几只、命中几只、共振、用时）、
+// 工具条（排序、表格 / 卡片、导出 CSV、策略池），下面是结果。窄格（< WIDE_PX）左栏收成一个下拉。
+// 表格的密度向 TradingView 筛选器看齐（一行一只、数字等宽右对齐、细行线），比 tick-stock-panel 多了行内迷你日 K（照它的表格行内日 K）。
+// 键盘照复盘吧：← → 换交易日（回放，写进联动组的交易日）、↑ ↓ 换股（同时联动品种）、Esc 收起展开的行，再按一次回到「全部」。
+// 不发系统告警（M02 等 #2382 / #2399）。表是 KatanaUI 的 DataGrid（虚拟行），全部行都在表里，导出 CSV 是全部行。
 
-/** 一行最多放几个公式标签。依据：推导——标签约 4–7 个汉字（60–100px），命中列在半屏宽的格子里约 200px，放得下两个（最长的「60 日新高放量突破」约 100px）；取 2，多的写「+N」。 */
+/** 多宽开始画左栏。依据：推导——左栏 224 + 结果表最少要名称、日 K、标签、涨跌幅约 520，合 744。 */
+const WIDE_PX = 744
+/** 一行最多放几个公式标签。依据：推导——标签约 4–7 个汉字（60–100px），命中列约 200px，放得下两个；多的写「+N」。 */
 const CHIPS = 2
+/** 表格行内日 K 画几根。依据：配置——约一个半月，84px 宽每根约 3px，tick-stock-panel 的行内日 K 也是这个量级（screenshots/策略.png 目测约 30 根）。 */
+const ROW_BARS = 30
+
+const beijingToday = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)
+function nextTradingDay(date: string): string {
+  let at = Date.parse(`${date}T00:00:00Z`)
+  for (let step = 0; step < 20; step++) {
+    at += 86_400_000
+    const next = new Date(at).toISOString().slice(0, 10)
+    if (isTradingDay(next, 'cn')) return next
+  }
+  return date
+}
+
+function download(text: string, name: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(url)
+}
 
 export function FormulaScreenView({
   hits,
@@ -47,13 +81,18 @@ export function FormulaScreenView({
   watch,
   focus,
   settings,
+  view,
+  sort,
+  date,
   onHidden,
   onWatch,
   onFocus,
   onSettings,
+  onView,
+  onSort,
+  onDate,
   onLink,
   actions,
-  onExport,
 }: {
   hits: TableData
   counts: TableData
@@ -61,34 +100,56 @@ export function FormulaScreenView({
   watch: readonly string[]
   focus: string | null
   settings: Readonly<Record<string, Record<string, number>>>
+  view: 'table' | 'cards'
+  sort: FormulaSort
+  /** 联动组的交易日（空是最近一个交易日）。 */
+  date: string
   onHidden?: (value: string) => void
   onWatch?: (value: string) => void
   onFocus?: (value: string) => void
   onSettings?: (value: string) => void
+  onView?: (value: string) => void
+  onSort?: (value: string) => void
+  onDate?: (value: string) => void
   onLink: (symbol: string) => void
   actions?: SymbolRowActions
-  onExport?: (csv: string, fileName: string) => void
 }) {
   const { t, i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale)
   const density = useTableDensity()
   const gridTexts = useGridCountTexts()
+  const root = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState<number | null>(null)
+  useEffect(() => {
+    const element = root.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  const wide = width === null || width >= WIDE_PX
   const [poolOpen, setPoolOpen] = useState(false)
-  const [editing, setEditing] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
-  // 筛的那条被从策略池里拿掉了：当没筛（不然表是空的、又看不到是哪张卡片在筛）。
+  const [selected, setSelected] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
+  // 筛的那条被从策略池里拿掉了：当没筛（不然表是空的、又看不到是哪条在筛）。
   const active = focus && !hidden.includes(focus) ? focus : null
   const cards = useMemo(
     () => formulaCards(counts.rows, { hidden, watch, settings }),
     [counts.rows, hidden, watch, settings],
   )
   const all = useMemo(() => formulaRows(hits.rows, { hidden, watch, focus: null }), [hits.rows, hidden, watch])
-  const rows = useMemo(() => (active ? all.filter((row) => row.hits.includes(active)) : all), [all, active])
+  const rows = useMemo(
+    () => sortFormulaRows(active ? all.filter((row) => row.hits.includes(active)) : all, sort),
+    [all, active, sort],
+  )
   const endDate =
-    all[0]?.endDate || counts.rows.map((row) => row.endDate).find((date) => typeof date === 'string') || ''
+    all[0]?.endDate || counts.rows.map((row) => row.endDate).find((value) => typeof value === 'string') || ''
   const watchedFresh = all.filter((row) => row.watchedFresh.length > 0).length
   const resonanceCount = resonance(all)
-  const focusName = active ? formulaTexts(active).name : ''
+  const { scanned, elapsedMs } = scanInfo(counts.rows)
+  const activeCard = active ? cards.find((card) => card.id === active) : undefined
+  const nameOf = (id: string) => formulaTexts(id).name
 
   const toggleExpand = (symbol: string) => {
     const next = new Set(expanded)
@@ -96,11 +157,103 @@ export function FormulaScreenView({
     else next.add(symbol)
     setExpanded(next)
   }
-  const nameOf = (id: string) => formulaTexts(id).name
-  const chipsText = (row: FormulaHitRow) =>
-    row.hits.map((id) => (row.fresh.includes(id) ? t`${nameOf(id)}（新）` : nameOf(id))).join(t`、`)
+  const pick = (row: FormulaHitRow) => {
+    setSelected(row.symbol)
+    onLink(row.symbol)
+  }
+  const step = (direction: -1 | 1) => {
+    if (!endDate || !onDate) return
+    if (direction < 0) return onDate(previousTradingDay(endDate, 'cn'))
+    // 往后只在回放时能走，走不过今天（北京时间）。
+    const next = nextTradingDay(endDate)
+    if (date && next <= beijingToday()) onDate(next)
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    if (target.closest('input, textarea, select, [role="dialog"], [role="combobox"], [role="listbox"]')) return
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault()
+      event.stopPropagation()
+      step(event.key === 'ArrowLeft' ? -1 : 1)
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (rows.length === 0) return
+      event.preventDefault()
+      event.stopPropagation()
+      const at = rows.findIndex((row) => row.symbol === selected)
+      const next = rows[Math.min(rows.length - 1, Math.max(0, at < 0 ? 0 : at + (event.key === 'ArrowUp' ? -1 : 1)))]
+      pick(next)
+      root.current?.querySelector(`[data-symbol="${CSS.escape(next.symbol)}"]`)?.scrollIntoView({ block: 'nearest' })
+    } else if (event.key === 'Escape') {
+      if (expanded.size > 0) setExpanded(new Set())
+      else if (active) onFocus?.('')
+    }
+  }
 
-  /* oxlint-disable react-hooks/exhaustive-deps -- 列对象要稳定（DataGrid 的约定）：只随展开、语言、盯着的公式变 */
+  const exportCsv = () => {
+    const columns: RpsSheetColumn<FormulaHitRow>[] = [
+      { label: t`代码`, value: (row) => row.symbol },
+      { label: t`名称`, value: (row) => row.name },
+      { label: t`命中的公式`, value: (row) => row.hits.map(nameOf).join(' / ') },
+      { label: t`条数`, value: (row) => row.hits.length },
+      { label: t`前一个交易日没命中的`, value: (row) => row.fresh.map(nameOf).join(' / ') },
+      { label: t`涨跌幅（%）`, value: (row) => (row.change === null ? null : Math.round(row.change * 10_000) / 100) },
+      { label: t`最新`, value: (row) => row.last },
+      { label: t`量比`, value: (row) => row.volumeRatio },
+      {
+        label: t`近 5 日涨幅（%）`,
+        value: (row) => (row.change5 === null ? null : Math.round(row.change5 * 10_000) / 100),
+      },
+      { label: t`连板`, value: (row) => row.streak },
+      { label: t`成交额（元）`, value: (row) => row.amount },
+      { label: t`日期`, value: (row) => row.endDate },
+    ]
+    const sheet = rpsSheet(columns, rows)
+    download(sheetCsv(sheet), `formulas-${active ?? 'all'}-${String(endDate)}.csv`)
+    setNotice(t`已导出 ${sheet.lines.length} 行`)
+  }
+
+  const chipsCell = (row: FormulaHitRow) => {
+    // 盯着的新命中先放；多的写「+N」：行高不跟着命中条数长，全部在展开的「为什么命中」、卡片与导出里。
+    // 选了一条公式时那一条每行都有，不再写，只写「同时命中」的别的公式（列头跟着改）。
+    const order = row.hits
+      .filter((id) => id !== active)
+      .sort((a, b) => Number(row.watchedFresh.includes(b)) - Number(row.watchedFresh.includes(a)))
+    const shown = order.slice(0, CHIPS)
+    if (order.length === 0) return <span className="kc-fs-chips is-none">—</span>
+    return (
+      <span className="kc-fs-chips">
+        {shown.map((id) => {
+          const fresh = row.fresh.includes(id)
+          const watched = watch.includes(id)
+          return (
+            <span
+              key={id}
+              className={`kc-fs-chip${fresh ? ' is-fresh' : ''}${fresh && watched ? ' is-watched' : ''}`}
+              data-formula={id}
+              title={fresh ? t`${nameOf(id)}：前一个交易日没命中，今天新命中` : nameOf(id)}
+            >
+              {nameOf(id)}
+              {fresh && watched && <span className="kc-fs-fresh is-watched">{t`新`}</span>}
+            </span>
+          )
+        })}
+        {order.length > shown.length && (
+          <span
+            className="kc-fs-chip is-more"
+            title={order
+              .slice(CHIPS)
+              .map(nameOf)
+              .join(t`、`)}
+          >
+            +{order.length - shown.length}
+          </span>
+        )}
+      </span>
+    )
+  }
+  const tone = (value: number | null) => (value === null || value === 0 ? undefined : value > 0 ? 'up' : 'down')
+
+  /* oxlint-disable react-hooks/exhaustive-deps -- 列对象要稳定（DataGrid 的约定）：只随展开、语言、盯着的与选中的公式变 */
   const columns = useMemo(
     (): GridColumn<FormulaHitRow>[] => [
       {
@@ -131,7 +284,6 @@ export function FormulaScreenView({
         rowHeader: true,
         text: (row) => row.name,
         csv: (row) => `${row.name} ${row.code}`,
-        sort: (row) => row.symbol,
         cell: (row) => {
           const [code, venue] = row.symbol.split('.')
           return (
@@ -139,6 +291,7 @@ export function FormulaScreenView({
               <span className="kc-an-symbol-mark" aria-hidden="true">
                 <SymbolMark symbol={code || undefined} venue={venue} name={row.name} size="sm" />
               </span>
+              <span className="kc-fs-name-code">{row.code}</span>
               <span className="kc-an-symbol-name" title={`${row.name} ${row.code}`}>
                 {row.name}
               </span>
@@ -148,84 +301,70 @@ export function FormulaScreenView({
         },
       },
       {
-        id: 'hits',
+        id: 'kline',
         type: 'custom',
-        priority: 2,
-        text: chipsText,
-        sort: (row) => row.hits.length,
-        cell: (row) => {
-          // 一行只放前 CHIPS 个标签（盯着的新命中先放），多的写「+N」：行高不跟着命中条数长，全部在展开的「为什么命中」与复制里。
-          const order = [...row.hits].sort(
-            (a, b) => Number(row.watchedFresh.includes(b)) - Number(row.watchedFresh.includes(a)),
-          )
-          const shown = order.slice(0, CHIPS)
-          return (
-            <span className="kc-fs-chips">
-              {shown.map((id) => {
-                const fresh = row.fresh.includes(id)
-                const watched = watch.includes(id)
-                return (
-                  <span
-                    key={id}
-                    className={`kc-fs-chip${fresh ? ' is-fresh' : ''}${fresh && watched ? ' is-watched' : ''}`}
-                    data-formula={id}
-                    title={fresh ? t`${nameOf(id)}：前一个交易日没命中，今天新命中` : nameOf(id)}
-                  >
-                    {nameOf(id)}
-                    {fresh && watched && <span className="kc-fs-fresh is-watched">{t`新`}</span>}
-                  </span>
-                )
-              })}
-              {order.length > shown.length && (
-                <span
-                  className="kc-fs-chip is-more"
-                  title={order
-                    .slice(CHIPS)
-                    .map(nameOf)
-                    .join(t`、`)}
-                >
-                  +{order.length - shown.length}
-                </span>
-              )}
-            </span>
-          )
-        },
-      },
-      {
-        id: 'count',
-        type: 'number',
-        // 窄格先收「条数」（标签与「+N」已经看得出几条），留涨跌幅。
         priority: 4,
-        value: (row) => row.hits.length,
-        format: { digits: 0 },
+        text: () => '',
+        csv: () => '',
+        cell: (row) => (
+          <MiniKline
+            bars={row.bars.slice(-ROW_BARS)}
+            width={84}
+            height={20}
+            className="kc-fs-rowk"
+            label={t`${row.name} 近 ${Math.min(ROW_BARS, row.bars.length)} 根日 K，最后一根是命中那天`}
+          />
+        ),
       },
+      { id: 'hits', type: 'custom', priority: 2, text: (row) => row.hits.map(nameOf).join(t`、`), cell: chipsCell },
       {
         id: 'change',
         type: 'custom',
         priority: 3,
         text: (row) => formatValue(row.change, 'percent', { signed: true }).text,
-        sort: (row) => row.change ?? undefined,
-        tone: (row) => (row.change === null || row.change === 0 ? undefined : row.change > 0 ? 'up' : 'down'),
+        tone: (row) => tone(row.change),
         cell: (row) => formatValue(row.change, 'percent', { signed: true }).text,
       },
+      { id: 'last', type: 'number', priority: 7, value: (row) => row.last, format: { digits: 2 } },
+      { id: 'volumeRatio', type: 'number', priority: 5, value: (row) => row.volumeRatio, format: { digits: 2 } },
       {
-        id: 'last',
-        type: 'number',
-        priority: 5,
-        value: (row) => row.last,
-        format: { digits: 2 },
+        id: 'change5',
+        type: 'custom',
+        priority: 6,
+        text: (row) => formatValue(row.change5, 'percent', { signed: true }).text,
+        tone: (row) => tone(row.change5),
+        cell: (row) => formatValue(row.change5, 'percent', { signed: true }).text,
+      },
+      {
+        id: 'streak',
+        type: 'custom',
+        priority: 8,
+        text: (row) => (row.streak > 0 ? String(row.streak) : '—'),
+        tone: (row) => (row.streak > 0 ? 'up' : 'muted'),
+        cell: (row) => (row.streak > 0 ? t`${row.streak} 板` : '—'),
+      },
+      {
+        id: 'amount',
+        type: 'custom',
+        priority: 9,
+        text: (row) => formatValue(row.amount, 'cnAmount', { signed: false, cn: true }).text,
+        cell: (row) => formatValue(row.amount, 'cnAmount', { signed: false, cn: true }).text,
       },
     ],
-    [expanded, i18n.locale, watch],
+    [expanded, i18n.locale, watch, active],
   )
   /* oxlint-enable react-hooks/exhaustive-deps */
   const layout: GridColumnLayout[] = [
-    { id: 'expand', label: '', width: 26, visible: true, fixed: true },
-    { id: 'name', label: t`名称`, width: 124, visible: true, fixed: true },
-    { id: 'hits', label: t`命中的公式`, width: 200, visible: true },
-    { id: 'count', label: t`条数`, width: 44, visible: true, align: 'end' },
-    { id: 'change', label: t`涨跌幅`, width: 70, visible: true, align: 'end' },
+    { id: 'expand', label: '', width: 24, visible: true, fixed: true },
+    { id: 'name', label: t`名称`, width: 196, visible: true, fixed: true },
+    { id: 'kline', label: t`日 K`, width: 96, visible: true },
+    { id: 'hits', label: active ? t`同时命中` : t`命中的公式`, width: 200, visible: true },
+    { id: 'change', label: t`涨跌幅`, width: 72, visible: true, align: 'end' },
     { id: 'last', label: t`最新`, width: 64, visible: true, align: 'end' },
+    { id: 'volumeRatio', label: t`量比`, width: 52, visible: true, align: 'end' },
+    { id: 'change5', label: t`近 5 日`, width: 70, visible: true, align: 'end' },
+    { id: 'streak', label: t`连板`, width: 48, visible: true, align: 'end' },
+    { id: 'amount', label: t`成交额`, width: 76, visible: true, align: 'end' },
   ]
 
   const problem = hits.rows.length === 0 && counts.rows.length === 0 ? (hits.reason ?? counts.reason) : null
@@ -235,121 +374,196 @@ export function FormulaScreenView({
         <ReasonText reason={problem} />
       </p>
     )
-  const shownTotal = CN_FORMULAS.length - hidden.length
+  const empty = (
+    <p className="kc-an-table-reason">
+      {hits.reason ? (
+        <ReasonText reason={hits.reason} />
+      ) : active ? (
+        t`今天没有票命中「${nameOf(active)}」（日线不够根数的票判不了，不算在内）`
+      ) : (
+        t`今天策略池里的公式都没有命中`
+      )}
+    </p>
+  )
   return (
-    <div className="kc-fs">
-      <div className="kc-fs-bar">
-        <button type="button" className="kc-fs-all" aria-pressed={active === null} onClick={() => onFocus?.('')}>
-          {t`全部`}
-        </button>
-        <Button size="sm" onClick={() => setPoolOpen(true)} disabled={!onHidden}>
-          {t`策略池 ${shownTotal}/${CN_FORMULAS.length}`}
-        </Button>
-        <span className="kc-fs-sum" role="status">
-          {active ? (
-            <Trans>
-              「{focusName}」命中 <b>{rows.length}</b> 只
-            </Trans>
-          ) : (
-            <>
-              <Trans>
-                命中 <b>{all.length}</b> 只 · 两条以上同时命中 <b>{resonanceCount}</b>
-              </Trans>
-              {watch.length > 0 && (
-                <Trans>
-                  {' '}
-                  · 盯着的新命中 <b>{watchedFresh}</b>
-                </Trans>
-              )}
-            </>
-          )}
-        </span>
-        <span className="kc-fs-date">{endDate && t`截至 ${String(endDate)} 收盘`}</span>
-      </div>
-      <div className="kc-fs-cards" role="group" aria-label={t`公式卡片`}>
-        {cards.length === 0 && <p className="kc-fs-empty">{t`策略池里一条公式都没勾：点「策略池」挑几条`}</p>}
-        {/* 一张网格按公式库次序（趋势、波段、区间）排，分组写在每张卡片上：分组各起一行会多出两三行半空的卡片位，挤掉合并表的高。 */}
-        <div className="kc-fs-grid">
-          {cards.map((card) => (
-            <FormulaCard
-              key={card.id}
-              card={card}
-              focused={active === card.id}
-              onFocus={() => onFocus?.(active === card.id ? '' : card.id)}
-              onWatch={(on) => onWatch?.(listText(on ? [...watch, card.id] : watch.filter((id) => id !== card.id)))}
-              onSettings={() => setEditing(card.id)}
-            />
-          ))}
-        </div>
-      </div>
-      <div className="kc-fs-table">
-        {rows.length === 0 ? (
-          <p className="kc-an-table-reason">
-            {hits.reason ? (
-              <ReasonText reason={hits.reason} />
-            ) : active ? (
-              t`今天没有票命中「${nameOf(active)}」（日线不够根数的票判不了，不算在内）`
-            ) : (
-              t`今天策略池里的公式都没有命中`
-            )}
-          </p>
-        ) : (
-          <DataGridHostProvider value={{ texts: gridTexts }}>
-            <DataGrid<FormulaHitRow>
-              columns={columns}
-              layout={layout}
-              rows={rows}
-              rowId={(row) => row.symbol}
-              label={active ? t`命中「${nameOf(active)}」的票` : t`选股公式合并结果`}
-              presorted
-              stretch
-              density={density}
-              collapseColumns
-              onOpen={(row) => onLink(row.symbol)}
-              rowProps={(row) => ({
-                'aria-label': t`联动到 ${row.name}`,
-                ...(row.watchedFresh.length > 0 ? { className: 'is-watched-fresh' } : {}),
-              })}
-              renderSubRow={(row) => <FormulaWhy row={row} watched={watch} />}
-              expanded={expanded}
-              onExpandedChange={(id, open) => {
-                if (open !== expanded.has(id)) toggleExpand(id)
-              }}
-              exportName={`formulas-${String(endDate)}`}
-              onExport={onExport}
-              rowActions={(row) =>
-                symbolMenu({
-                  openChart: { label: t`联动到这一行`, onSelect: () => onLink(row.symbol) },
-                  ...(actions?.addToWatchlist
-                    ? {
-                        addToWatchlist: {
-                          label: t`加入自选「${actions.addToWatchlist.list}」`,
-                          onSelect: () => actions.addToWatchlist!.run(row.symbol),
-                        },
-                      }
-                    : {}),
-                  copyCode: {
-                    label: t`复制代码`,
-                    onSelect: () => void navigator.clipboard?.writeText(row.symbol),
-                  },
-                })
-              }
-              classNames={{ root: 'kc-an-grid' }}
-            />
-          </DataGridHostProvider>
+    <div className={`kc-fs${wide ? ' is-wide' : ''}`} ref={root} onKeyDownCapture={onKeyDown}>
+      {wide && <FormulaRail cards={cards} total={all.length} focus={active} onFocus={(id) => onFocus?.(id)} />}
+      <div className="kc-fs-main">
+        {!wide && (
+          <Select
+            label={t`选股公式`}
+            value={active ?? 'all'}
+            width={220}
+            options={[
+              ['all', t`全部（合并结果）· ${all.length}`],
+              ...cards.map((card): readonly [string, string] => [card.id, `${nameOf(card.id)} · ${card.hits ?? '—'}`]),
+            ]}
+            onValue={(value) => onFocus?.(value === 'all' ? '' : value)}
+          />
         )}
+        <FormulaHeader
+          focus={active}
+          pooled={cards.length}
+          values={active ? paramsOf(settings, active) : {}}
+          tuned={activeCard?.tuned ?? false}
+          watched={activeCard?.watched ?? false}
+          onApply={onSettings ? (id, values) => onSettings(withFormulaParams(settings, id, values)) : undefined}
+          onWatch={
+            onWatch && active
+              ? (on) => onWatch(listText(on ? [...watch, active] : watch.filter((id) => id !== active)))
+              : undefined
+          }
+        />
+        <div className="kc-fs-status" role="status">
+          <span className="kc-fs-pill is-date">
+            <button
+              type="button"
+              className="kc-fs-step"
+              aria-label={t`前一个交易日`}
+              disabled={!endDate || !onDate}
+              onClick={() => step(-1)}
+            >
+              <ChevronLeft aria-hidden="true" />
+            </button>
+            <span>{t`交易日`}</span>
+            <b>{endDate || '—'}</b>
+            <button
+              type="button"
+              className="kc-fs-step"
+              aria-label={t`后一个交易日`}
+              disabled={!date || !onDate}
+              onClick={() => step(1)}
+            >
+              <ChevronRight aria-hidden="true" />
+            </button>
+          </span>
+          <span className="kc-fs-pill">
+            <Trans>
+              扫描 <b>{scanned ?? '—'}</b> 只
+            </Trans>
+          </span>
+          <span className="kc-fs-pill kc-fs-sum">
+            {active ? (
+              <Trans>
+                命中 <b>{rows.length}</b> 只
+              </Trans>
+            ) : (
+              <Trans>
+                命中 <b>{all.length}</b> 只 · 两条以上 <b>{resonanceCount}</b>
+              </Trans>
+            )}
+            {activeCard && activeCard.delta !== null && (
+              <span className="kc-fs-pill-sub">
+                {t`比上一交易日 ${activeCard.delta > 0 ? `+${activeCard.delta}` : activeCard.delta < 0 ? `−${-activeCard.delta}` : '±0'}`}
+              </span>
+            )}
+          </span>
+          {watch.length > 0 && (
+            <span className="kc-fs-pill is-watch">
+              <Trans>
+                盯着的新命中 <b>{watchedFresh}</b>
+              </Trans>
+            </span>
+          )}
+          {elapsedMs !== null && (
+            <span className="kc-fs-pill">
+              <Trans>
+                用时 <b>{(elapsedMs / 1000).toFixed(2)}</b> 秒
+              </Trans>
+            </span>
+          )}
+        </div>
+        <div className="kc-fs-toolbar">
+          <span className="kc-fs-hint">{t`点一行联动 · ←→ 换交易日 · ↑↓ 换股 · Esc 收起`}</span>
+          <span className="kc-fs-notice">{notice}</span>
+          <Select
+            label={t`排序`}
+            value={sort}
+            width={140}
+            options={[
+              ['hits', t`按命中条数`],
+              ['change', t`按涨跌幅`],
+              ['volumeRatio', t`按量比`],
+              ['change5', t`按近 5 日涨幅`],
+              ['amount', t`按成交额`],
+            ]}
+            onValue={(value) => onSort?.(value)}
+          />
+          <Segmented
+            size="sm"
+            label={t`结果的画法`}
+            value={view}
+            options={[
+              ['table', t`表格`],
+              ['cards', t`卡片`],
+            ]}
+            onValue={(value) => onView?.(value)}
+          />
+          <Button size="sm" onClick={exportCsv} disabled={rows.length === 0}>
+            {t`导出 CSV`}
+          </Button>
+          <Button size="sm" onClick={() => setPoolOpen(true)} disabled={!onHidden}>
+            {t`策略池 ${cards.length}/${CN_FORMULAS.length}`}
+          </Button>
+        </div>
+        <div className="kc-fs-results">
+          {rows.length === 0 ? (
+            empty
+          ) : view === 'cards' ? (
+            <FormulaResultCards rows={rows} selected={selected} watch={watch} onPick={pick} />
+          ) : (
+            <DataGridHostProvider value={{ texts: gridTexts }}>
+              <DataGrid<FormulaHitRow>
+                columns={columns}
+                layout={layout}
+                rows={rows}
+                rowId={(row) => row.symbol}
+                label={active ? t`命中「${nameOf(active)}」的票` : t`选股公式合并结果`}
+                presorted
+                stretch
+                density={density}
+                collapseColumns
+                ruled
+                onOpen={pick}
+                isOpened={(row) => row.symbol === selected}
+                rowProps={(row) => ({
+                  'aria-label': t`联动到 ${row.name}`,
+                  'data-symbol': row.symbol,
+                  ...(row.watchedFresh.length > 0 ? { className: 'is-watched-fresh' } : {}),
+                })}
+                renderSubRow={(row) => <FormulaWhy row={row} watched={watch} />}
+                expanded={expanded}
+                onExpandedChange={(id, open) => {
+                  if (open !== expanded.has(id)) toggleExpand(id)
+                }}
+                rowActions={(row) =>
+                  symbolMenu({
+                    openChart: { label: t`联动到这一行`, onSelect: () => pick(row) },
+                    ...(actions?.addToWatchlist
+                      ? {
+                          addToWatchlist: {
+                            label: t`加入自选「${actions.addToWatchlist.list}」`,
+                            onSelect: () => actions.addToWatchlist!.run(row.symbol),
+                          },
+                        }
+                      : {}),
+                    copyCode: {
+                      label: t`复制代码`,
+                      onSelect: () => void navigator.clipboard?.writeText(row.symbol),
+                    },
+                  })
+                }
+                classNames={{ root: 'kc-an-grid' }}
+              />
+            </DataGridHostProvider>
+          )}
+        </div>
       </div>
       <FormulaPoolDialog
         open={poolOpen}
         onOpenChange={setPoolOpen}
         hidden={hidden}
         onHidden={(next) => onHidden?.(listText(next))}
-      />
-      <FormulaSettingsDialog
-        id={editing}
-        values={editing ? paramsOf(settings, editing) : {}}
-        onClose={() => setEditing(null)}
-        onApply={(id, values) => onSettings?.(withFormulaParams(settings, id, values))}
       />
     </div>
   )
