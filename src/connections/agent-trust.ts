@@ -70,6 +70,8 @@ export const DATASET_TRUST = {
   'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  // 封板盘口：本机服务取的五档按 cn-seal.ts 判的，跟涨跌停池同一批票。
+  'cn.seals': { trust: 'platform', name: msg`封板盘口` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>

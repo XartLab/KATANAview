@@ -23,6 +23,7 @@ import {
 } from './premarket-tools'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
+import { cnSealBook } from './seal-book-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -1993,6 +1994,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`涨停池`,
     () => t`涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动`,
     pools,
+  ),
+  tool(
+    'cn-seal-book',
+    () => t`封板盘口`,
+    () =>
+      t`涨停池、跌停池用五档修正：真封、假封、待定计数，封单额或量、骤减与炸板翘板的时刻、当天封单走势；点一行联动品种`,
+    cnSealBook,
   ),
   tool(
     'cn-hot-boards',

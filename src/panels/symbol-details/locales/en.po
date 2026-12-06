@@ -8,6 +8,10 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/symbol-details/SealLine.tsx
+msgid "{board}但没封死：{board}价上没有封单"
+msgstr "{board} but not sealed: no seal order at the {board} price"
+
+#: src/panels/symbol-details/SealLine.tsx
 msgid "{board}但没封死：{board}价上还有 {qty} 挂单没清"
 msgstr "{board} but not sealed: {qty} of orders still open at the {board} price"
 
@@ -178,10 +182,6 @@ msgid "涨停与题材"
 msgstr "Limit-up and themes"
 
 #: src/panels/symbol-details/SealLine.tsx
-msgid "现价在{board}价上，盘口里没看到封单：不下结论"
-msgstr "Last price is at the {board} price but the book shows no seal: no conclusion"
-
-#: src/panels/symbol-details/SealLine.tsx
 msgid "盘口断开"
 msgstr "Book disconnected"
 
@@ -192,6 +192,10 @@ msgstr "The order book is not live; the numbers are the last received"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
 msgstr "The order book is not live: this comes from the last book received before it disconnected and may have changed since"
+
+#: src/panels/symbol-details/SealLine.tsx
+msgid "盘口还没取到，不下结论"
+msgstr "Order book not fetched yet, no verdict"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "笔记"

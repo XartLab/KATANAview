@@ -108,6 +108,11 @@ msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
 msgid "（{joined}）"
 msgstr " ({joined})"
 
+#. placeholder {0}: cnAmountText(event.before)
+#: src/analysis/adapters/SealBookView.tsx
+msgid "（之前 {0}）"
+msgstr " (was {0})"
+
 #: src/agent/ops.ts
 msgid "（无）"
 msgstr "(none)"
@@ -215,6 +220,11 @@ msgstr "{0} no longer provides the tool {1}"
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
+#. placeholder {0}: row.streak
+#: src/analysis/adapters/SealBookView.tsx
+msgid "{0} 天"
+msgstr "{0} d"
+
 #. placeholder {0}: slot('name')
 #. placeholder {1}: slot('tier')
 #: src/connections/alice-sim.ts
@@ -246,6 +256,11 @@ msgstr "{0} is the id of a built-in source and cannot be used"
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} not connected"
+
+#. placeholder {0}: row.streak
+#: src/analysis/adapters/SealBookView.tsx
+msgid "{0} 板"
+msgstr "{0}B"
 
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
@@ -2996,6 +3011,11 @@ msgstr "KATANA built-in analysis tool · the limit-up ladder without the highest
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-seal-book.reference"
+msgstr "KATANA built-in analysis tool · Limit-up and limit-down pools corrected with the five-level order book: real or fake seals, seal value and size, seal drops and board openings (after tick-stock-panel's depth correction; depth from Tencent quote snapshots)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-up-feed.reference"
 msgstr "KATANA built-in tool · a time feed of limit-ups with streak and reason (after the 84x.cn live desk)"
 
@@ -4526,6 +4546,11 @@ msgstr "Buy"
 msgid "买"
 msgstr "Buy"
 
+#. placeholder {0}: shares(row.against ?? 0)
+#: src/analysis/adapters/SealBookView.tsx
+msgid "买 {0}"
+msgstr "Bid {0}"
+
 #: src/analysis/adapters/RatingDial.tsx
 #: src/workspace/proposals.ts
 msgid "买入"
@@ -4795,6 +4820,10 @@ msgstr "Within ±20% of the day's value"
 #: src/analysis/history-tools.ts
 msgid "今天的值 ±30%"
 msgstr "Within ±30% of the day's value"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "今天还没取到五档：本机服务在连续竞价时段（09:30–11:30、13:00–14:57）每 10 秒取一轮。"
+msgstr "No order book yet today: the local service polls every 10 seconds during continuous trading (09:30–11:30, 13:00–14:57)."
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "今年以来"
@@ -5264,6 +5293,10 @@ msgstr "Rename this panel; leave it empty to restore the default name."
 msgid "债券"
 msgstr "Bonds"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "假封"
+msgstr "Fake"
+
 #: src/analysis/ashare-tools.ts
 msgid "偏弱"
 msgstr "Weak"
@@ -5297,6 +5330,7 @@ msgstr "Stopped, triggered and expired alerts are not drawn"
 msgid "停止重放"
 msgstr "Stop replay"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/premarket-tools.ts
 msgid "停牌"
 msgstr "Trading halt"
@@ -5745,6 +5779,10 @@ msgstr "When a new one arrives, the oldest hides first; the trigger log keeps ev
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "Run the KATANA program once more. It opens a new sign-in link (also printed in the terminal); open the app again with that link."
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "最后一次取到盘口的时刻（北京时间）"
+msgstr "When the order book was last fetched (Beijing time)"
+
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
 msgstr "Last seal"
@@ -5859,6 +5897,7 @@ msgstr "Latest limit-ups"
 msgid "panel.analysis-tool.cn-limit-up-feed.title"
 msgstr "Latest limit-ups"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/shell/QuickSearch.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
@@ -6602,6 +6641,11 @@ msgstr "Sell"
 msgid "service.okx.external.sell"
 msgstr "Sell"
 
+#. placeholder {0}: shares(row.against ?? 0)
+#: src/analysis/adapters/SealBookView.tsx
+msgid "卖 {0}"
+msgstr "Ask {0}"
+
 #: src/analysis/adapters/RatingDial.tsx
 #: src/workspace/proposals.ts
 msgid "卖出"
@@ -6653,6 +6697,10 @@ msgstr "Similar days"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "历史值"
 msgstr "History"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "历史日期"
+msgstr "Past date"
 
 #: src/shell/CapabilityTable.tsx
 msgid "历史检查"
@@ -6926,6 +6974,11 @@ msgstr ""
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
+
+#. placeholder {0}: row.eventCount - row.events.length
+#: src/analysis/adapters/SealBookView.tsx
+msgid "另有更早的 {0} 件"
+msgstr "{0} earlier events not shown"
 
 #: src/analysis/ashare-tools.ts
 msgid "只"
@@ -7264,6 +7317,7 @@ msgstr "Rank change"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -7484,6 +7538,7 @@ msgstr "Jump to the latest bar"
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
 msgstr "A footnote in a reply carries no as-of time or parameters, so the source table opens with the dataset's default parameters."
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "回封"
 msgstr "Resealed"
@@ -8374,6 +8429,10 @@ msgstr "Object Tree"
 msgid "ledger.prov.reconcileRuns"
 msgstr "reconciliation record"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "对面在{board}价上还有挂单没清"
+msgstr "The other side still has orders at the {board} price"
+
 #: src/analysis/board.ts
 msgid "寻龙看盘"
 msgstr "Theme leaders"
@@ -8444,7 +8503,20 @@ msgstr "Navigate"
 msgid "封住"
 msgstr "Sealed"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "封单"
+msgstr "Seal"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "封单走势"
+msgstr "Seal trend"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "封单量"
+msgstr "Sealed volume"
+
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "封单额"
@@ -8492,6 +8564,18 @@ msgstr "Seal rate = limit-ups ÷ (limit-ups + broken). Promotion rate = the shar
 #: src/analysis/history-tools.ts
 msgid "封板率（%）"
 msgstr "Seal rate (%)"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/seal-book-tool.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "封板盘口"
+msgstr "Limit seal book"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-seal-book.title"
+msgstr "Limit seal book"
 
 #: src/analysis/ashare-tools.ts
 msgid "封涨停板"
@@ -9499,6 +9583,7 @@ msgstr "Open account \"{name}\" ({currency})"
 msgid "开过板又封回涨停的票，最近封住的在上面"
 msgstr "Stocks that opened and sealed limit up again, latest seal on top"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "异动"
 msgstr "Anomaly"
@@ -9690,6 +9775,10 @@ msgstr "Today's dragon-tiger board ranked by net buy amount. Click a stock to se
 #: src/analysis/ashare-tools.ts
 msgid "当日"
 msgstr "Day 0"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "待定"
+msgstr "Pending"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -10444,6 +10533,7 @@ msgstr "Authorization token"
 msgid "排名"
 msgstr ""
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 msgid "排序"
@@ -12022,6 +12112,10 @@ msgstr ""
 msgid "板"
 msgstr "boards"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "板上无单"
+msgstr "No seal at limit"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
@@ -12800,9 +12894,18 @@ msgstr ""
 msgid "池回溯不够两天，排不出逐日的表"
 msgstr ""
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "池子"
 msgstr "Pool"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "池子上游给的封单额（快照值，不分真假）"
+msgstr "Seal value from the pool's upstream (a snapshot that does not tell real from fake seals)"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "池封单"
+msgstr "Pool seal"
 
 #: src/workspace/store.ts
 msgid "没切过去：被后来的切换顶掉了"
@@ -12867,6 +12970,14 @@ msgstr "No source for main-force net inflow; not filled in"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "没有事件"
 msgstr "No events"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "没有五档"
+msgstr "No depth"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "没有五档盘口，封板状态都待定：在「连接 › A 股数据源」把「五档盘口」指到能批量取的源（内置的 A 股公开数据就能）。"
+msgstr "No five-level order book, so every seal is pending: in Connections › A-share sources, point Five-level depth at a source that can fetch in batches (the built-in A-share public data can)."
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -13523,6 +13634,7 @@ msgid "涨 · 平 · 跌"
 msgstr "Up · Flat · Down"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "涨停"
@@ -13540,6 +13652,10 @@ msgstr "Limit-up · Broken · Limit-down"
 #: src/connections/alice-sim.ts
 msgid "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最高 {4} 板。"
 msgstr ""
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "涨停 {upCount}"
+msgstr "Limit-up {upCount}"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
@@ -13605,6 +13721,10 @@ msgstr "Limit-up pool"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.title"
 msgstr "Limit-up pools"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨停池、跌停池用五档修正：真封、假封、待定计数，封单额或量、骤减与炸板翘板的时刻、当天封单走势；点一行联动品种"
+msgstr "Limit-up and limit-down pools corrected with the order book: counts of real, fake and pending seals, seal value or size, when seals dropped or the board opened, and today's seal trend; click a row to link the symbol"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "涨幅"
@@ -13848,6 +13968,7 @@ msgid "火箭发射"
 msgstr "Rocket launch"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "炸板"
@@ -13968,6 +14089,7 @@ msgid "物价"
 msgstr "Prices"
 
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/katana-catalog.tsx
 #: src/connections/connection-view.ts
@@ -14248,6 +14370,11 @@ msgstr ""
 msgid "盘前盘中盘后"
 msgstr "Pre, intraday and post-market"
 
+#. placeholder {0}: clock(props.asOf)
+#: src/analysis/adapters/SealBookView.tsx
+msgid "盘口 {0}"
+msgstr "Book {0}"
+
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
 msgstr "Market changes"
@@ -14323,6 +14450,14 @@ msgstr ""
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.realFills"
 msgstr "Real fills"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "真封"
+msgstr "Sealed"
+
+#: src/analysis/seal-book-tool.ts
+msgid "真封 = 对面在板价上清空、本方板价上有封单；对面还有挂单或板价上没有封单是假封。封单额 = 封单量 × 板价。骤减 = 相邻两次封单额降到一半以下（待定，#2769）。五档默认来自腾讯行情快照（公开网页数据，量按手换成股），本机服务盘中每 10 秒取一轮；往日的盘口没有存。"
+msgstr "Sealed = the other side is empty at the limit price and this side has a seal order there; orders left on the other side, or no seal at the limit price, is fake. Seal value = seal size × limit price. Drop = the seal value falls below half between two snapshots (provisional, #2769). Depth comes from Tencent quote snapshots by default (public web data, lots converted to shares), polled every 10 seconds during the session by the local service; past days' books are not kept."
 
 #: src/connections/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
@@ -14416,6 +14551,14 @@ msgstr "View"
 #: src/analysis/tools.ts
 msgid "离入场价"
 msgstr "From entry"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "离开{board}价"
+msgstr "Left the {board} price"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "离板"
+msgstr "Off limit"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -15097,6 +15240,10 @@ msgstr ""
 msgid "美股主题"
 msgstr "US-stock themes"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "翘板"
+msgstr "Floor opened"
+
 #: src/shell/settings-pages.ts
 msgid "翻译"
 msgstr "Translation"
@@ -15179,6 +15326,10 @@ msgstr "Linked group's trade date set to {value}"
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的板块换到 {value}"
 msgstr "Linked group's sector set to {value}"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "股"
+msgstr "Shares"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "股息率"
@@ -16330,10 +16481,15 @@ msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "Footprint display: Delta profile"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "跌停"
 msgstr "Limit down"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "跌停 {downCount}"
+msgstr "Limit-down {downCount}"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -16720,6 +16876,7 @@ msgstr "{0} more"
 msgid "还有数据源在用它：{usedBy}"
 msgstr "Still used by data sources: {usedBy}"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
 msgstr "Not fetched yet"
@@ -16842,6 +16999,7 @@ msgstr "No position rankings for this day"
 msgid "这一天没有板块盘中快照"
 msgstr "No intraday sector snapshots for this day"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "这一天没有涨停"
 msgstr "No limit-ups on this day"
@@ -16849,6 +17007,10 @@ msgstr "No limit-ups on this day"
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "No auction data for this day"
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "这一天没有跌停"
+msgstr "No limit-downs that day"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -17354,6 +17516,10 @@ msgstr "This is the simulated agent's timeline scenario: this turn called 3 tool
 msgid "这是**模拟 Agent** 的回复，只在开发与测试里有，用来把对话走一遍："
 msgstr "This is a reply from the **simulated agent**, present only in development and tests, to walk through the conversation:"
 
+#: src/analysis/adapters/SealBookView.tsx
+msgid "这是历史日期：当时的盘口没有存，封板状态都待定。封板盘口只在当天盘中由本机服务取，往日补不回来；列表里的「池封单」是上游的快照值。"
+msgstr "This is a past date: the order book was not kept, so every seal is pending. The local service only fetches it during that day's session and past days cannot be filled in; Pool seal in the list is the upstream snapshot."
+
 #: src/analysis/tools.ts
 msgid "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
 msgstr "These are historical frequencies within these bars, not predictions. The interval is a 95% Wilson interval and widens as the sample shrinks; a condition picked after looking at the data overstates what it finds. Needs hourly or daily bars; a day is a UTC calendar day. The older and newer halves are shown only with at least 10 days each."
@@ -17564,6 +17730,7 @@ msgstr "Connection manager"
 msgid "连接要有名字"
 msgstr "A connection needs a name"
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "连板"
@@ -17608,6 +17775,7 @@ msgstr ""
 msgid "连续在池（天）"
 msgstr ""
 
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "连跌停"
 msgstr "Consecutive limit-downs"
@@ -17681,6 +17849,11 @@ msgstr ""
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "Custom needs a type, a host and a port"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.noDepthBatch"
+msgstr "The chosen depth source {source} can only subscribe one symbol at a time and cannot fetch the limit pools in batches"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
@@ -18300,6 +18473,7 @@ msgid "飙升榜"
 msgstr "Soaring"
 
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "首封"
 msgstr "First seal"
@@ -18312,6 +18486,10 @@ msgstr "Hong Kong"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.unknown"
 msgstr ""
+
+#: src/analysis/adapters/SealBookView.tsx
+msgid "骤减"
+msgstr "Drop"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
