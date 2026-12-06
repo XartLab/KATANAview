@@ -7,12 +7,14 @@ import type { PanelContext } from '../kit/types'
 import {
   benchmarkSymbol,
   isBenchmark,
-  navSeries,
+  navSettled,
+  navWithLast,
   settleKey,
   tradingDayOf,
   yearDaysOf,
   type BenchmarkChoice,
   type DayBar,
+  type NavModelInput,
   type NavState,
 } from '../ledger-tables/nav-view'
 import { mergeStatus, useDayCloses, type DayClosesState } from '../ledger-tables/use-day-closes'
@@ -69,12 +71,20 @@ export function useNavSeries(ctx: PanelContext, source: NavSource | null, last: 
     benchSymbol === null ? '' : settleKey(asOf, benchSymbol),
   )
   const bench: DayClosesState = ownBench ? closes : benchState
-  const series = useMemo(
-    () =>
+  // 定版的部分只在跨过收盘或成交、日 K 变了时重算；回放每秒走一步、最新价每跳一次只补估算点（navSettled / navWithLast）
+  const settledKey = instrument === null ? '' : settleKey(asOf, instrument)
+  const input = useMemo(
+    (): NavModelInput | null =>
       source && closes.state === 'ready'
-        ? navSeries({
+        ? {
             instruments: [
-              { instrument: source.instrument, spec: source.spec, fills: source.fills, closes: closes.closes, last },
+              {
+                instrument: source.instrument,
+                spec: source.spec,
+                fills: source.fills,
+                closes: closes.closes,
+                last: null,
+              },
             ],
             currency: source.currency,
             cash: source.cash,
@@ -83,9 +93,24 @@ export function useNavSeries(ctx: PanelContext, source: NavSource | null, last: 
             benchmark: bench.state === 'ready' ? bench.closes : null,
             day: tradingDayOf(asOf, source.instrument),
             yearDays: yearDaysOf(source.instrument),
+          }
+        : null,
+    // asOf 只在跨过收盘时才要换（settledKey），其余交给估算点
+    // oxlint-disable-next-line react/exhaustive-deps
+    [closes, bench, source, settledKey],
+  )
+  const settled = useMemo(() => (input ? navSettled(input) : null), [input])
+  const series = useMemo(
+    () =>
+      input && settled && source
+        ? navWithLast(settled, {
+            ...input,
+            asOf,
+            day: tradingDayOf(asOf, source.instrument),
+            instruments: input.instruments.map((item) => ({ ...item, last })),
           })
         : null,
-    [closes, bench, source, asOf, last],
+    [input, settled, source, asOf, last],
   )
   const state: NavState = {
     asOf,

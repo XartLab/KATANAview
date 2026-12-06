@@ -8,6 +8,8 @@ import {
   navCurve,
   navEvents,
   navSeries,
+  navSettled,
+  navWithLast,
   orderBatches,
   roundRows,
   roundsModel,
@@ -336,5 +338,51 @@ describe('净值图的标注轨与回合内最大浮亏', () => {
       roundRows(base, { id: 'rdMae', desc }, new Set(), excursions).map((row) => row.round.closeId)
     expect(order(false)).toEqual(['s1', 's3', 's2'])
     expect(order(true)).toEqual(['s3', 's1', 's2'])
+  })
+})
+
+describe('净值分两步算', () => {
+  it('先算定版、再补估算点，跟一次算整条一样', () => {
+    const t = Date.UTC(2026, 10, 24)
+    const closes = [
+      { day: '2026-11-23', settleAt: t, close: '100' },
+      { day: '2026-11-24', settleAt: t + DAY, close: '90' },
+    ]
+    const input = {
+      instruments: [
+        {
+          instrument: 'X.SIM',
+          spec: SPOT,
+          fills: [
+            {
+              id: 'b',
+              kind: 'fill' as const,
+              side: 'buy' as const,
+              qty: '10',
+              price: '100',
+              time: t - 1,
+              seq: 1,
+              fees: [],
+            },
+          ],
+          closes,
+          last: '130',
+        },
+      ],
+      currency: 'USDT',
+      cash: '1000',
+      start: t - 10,
+      asOf: t + DAY + 3_600_000,
+      benchmark: closes,
+      day: '2026-11-25',
+      yearDays: 365,
+    }
+    const whole = navSeries(input)
+    const split = navWithLast(navSettled(input), input)
+    expect(split.points.map((point) => [point.day, point.settled, point.nav?.toFixed(), point.drawdownRatio])).toEqual(
+      whole.points.map((point) => [point.day, point.settled, point.nav?.toFixed(), point.drawdownRatio]),
+    )
+    expect(split.points.at(-1)).toMatchObject({ settled: false })
+    expect(split.points.at(-1)!.nav!.toFixed()).toBe('1300')
   })
 })

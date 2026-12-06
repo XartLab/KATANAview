@@ -2,6 +2,7 @@
 import { zonedWallToTime, type Bar } from '@katanaview/chart'
 import {
   buildDailyNav,
+  withProvisional,
   fifoRounds,
   NAV_YEAR_DAYS,
   roundExcursion,
@@ -11,6 +12,7 @@ import {
   type DayClose,
   type FillIn,
   type NavFill,
+  type NavInput,
   type NavSeries,
   type Round,
   type RoundExcursion,
@@ -147,21 +149,30 @@ export type NavModelInput = {
   yearDays: number
 }
 
-export function navSeries(input: NavModelInput): NavSeries {
-  return buildDailyNav({
-    currency: input.currency,
-    initialCash: input.cash,
-    start: input.start,
-    asOf: input.asOf,
-    yearDays: input.yearDays,
-    instruments: input.instruments.map(({ last: _last, ...item }) => item),
-    benchmark: input.benchmark,
-    provisional: {
-      day: input.day,
-      prices: Object.fromEntries(input.instruments.map((item) => [item.instrument, item.last])),
-    },
-  })
-}
+const navInput = (input: NavModelInput): NavInput => ({
+  currency: input.currency,
+  initialCash: input.cash,
+  start: input.start,
+  asOf: input.asOf,
+  yearDays: input.yearDays,
+  instruments: input.instruments.map(({ last: _last, ...item }) => item),
+  benchmark: input.benchmark,
+  provisional: {
+    day: input.day,
+    prices: Object.fromEntries(input.instruments.map((item) => [item.instrument, item.last])),
+  },
+})
+
+/** 整条：定版点加当日估算点。 */
+export const navSeries = (input: NavModelInput): NavSeries => buildDailyNav(navInput(input))
+
+/**
+ * 分两步算（界面用）：定版的部分只在跨过收盘或成交变了时重算（navSettled，重：每个定版日配对一次），最新价每跳一次只补估算点
+ * （navWithLast，轻：一个品种配对一次）。两步的结果跟 navSeries 一样（nav-view.test.ts 对拍）。
+ */
+export const navSettled = (input: NavModelInput): NavSeries => buildDailyNav({ ...navInput(input), provisional: null })
+export const navWithLast = (series: NavSeries, input: NavModelInput): NavSeries =>
+  withProvisional(series, navInput(input))
 
 /** 净值这一块要的状态：日收盘取到了没有（品种的、基准的）、算出来的序列。回放与模拟盘各有一个钩子产出它。 */
 export type NavState = {

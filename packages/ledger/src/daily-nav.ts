@@ -253,6 +253,57 @@ function valueAt(
 const ratio = (value: Dec, base: Dec): number | null => (base.gt(0) ? value.div(base).minus(1).toNumber() : null)
 
 export function buildDailyNav(input: NavInput): NavSeries {
+  const settled = buildSettled(input)
+  return input.provisional ? withProvisional(settled, input) : settled
+}
+
+/**
+ * 给已经算好的定版序列（provisional 不给时 buildDailyNav 的结果）补上当日的估算点。定版的部分跟最新价无关，界面在最新价每跳一次时
+ * 只重算这一点（一个品种一次配对），不重算整条（一万笔成交 × 六十个交易日约一秒，2026-12-06 本机 vp test 实测）。
+ */
+export function withProvisional(series: NavSeries, input: NavInput): NavSeries {
+  const provisional = input.provisional
+  const points = series.points.filter((point) => point.settled)
+  const lastSettled = points.at(-1)
+  if (!provisional || (lastSettled && (provisional.day === lastSettled.day || input.asOf <= lastSettled.time)))
+    return { ...series, points }
+  const valued = valueAt(
+    input,
+    input.asOf,
+    (item) => {
+      const price = provisional.prices[item.instrument]
+      if (price) return { close: price, stale: false }
+      const fallback = closeOn(item.closes, '', input.asOf)
+      return fallback ? { close: fallback.close, stale: true } : null
+    },
+    null,
+  )
+  const base = input.initialCash === null ? null : dec(input.initialCash)
+  // 峰值：初始资金与各定版点里最高的（同 buildSettled 的 track）；估算点不进最大回撤与汇总
+  let peak: Dec = base ?? ZERO
+  for (const point of points) if (point.nav && point.nav.gt(peak)) peak = point.nav
+  const nav = valued.nav
+  const top = nav && nav.gt(peak) ? nav : peak
+  const drawdown = nav ? nav.minus(top) : null
+  // 估算点：基准没有当日收盘（还没收），不写超额
+  points.push({
+    ...valued,
+    day: provisional.day,
+    time: input.asOf,
+    settled: false,
+    settledNav: nav,
+    corrections: [],
+    drawdown,
+    drawdownRatio: drawdown && base && base.gt(0) && top.gt(0) ? drawdown.div(top).toNumber() : null,
+    navReturn: nav && base ? ratio(nav, base) : null,
+    benchmark: null,
+    benchReturn: null,
+    excess: null,
+  })
+  return { ...series, points }
+}
+
+function buildSettled(input: NavInput): NavSeries {
   const sessions = calendar(input)
   const base = input.initialCash === null ? null : dec(input.initialCash)
   const otherFees = new Map<string, Dec>()
@@ -375,32 +426,6 @@ export function buildDailyNav(input: NavInput): NavSeries {
   if (sessions.length === 0 && input.asOf > input.start) {
     // 还没有定版日：手续费仍按到现在的成交汇总一次
     valueAt(input, input.asOf, () => null, otherFees)
-  }
-
-  const lastSettled = sessions.at(-1)
-  const provisional = input.provisional
-  if (provisional && (!lastSettled || (provisional.day !== lastSettled.day && input.asOf > lastSettled.settleAt))) {
-    const valued = valueAt(
-      input,
-      input.asOf,
-      (item) => {
-        const price = provisional.prices[item.instrument]
-        if (price) return { close: price, stale: false }
-        const fallback = closeOn(item.closes, '', input.asOf)
-        return fallback ? { close: fallback.close, stale: true } : null
-      },
-      null,
-    )
-    // 估算点：基准没有当日收盘（还没收），不写超额
-    const point = withBench({
-      day: provisional.day,
-      time: input.asOf,
-      settled: false,
-      settledNav: valued.nav,
-      corrections: [],
-      ...track(valued, false, provisional.day, input.asOf),
-    })
-    points.push({ ...point, benchmark: null, benchReturn: null, excess: null })
   }
 
   const settled = points.filter((point) => point.settled)

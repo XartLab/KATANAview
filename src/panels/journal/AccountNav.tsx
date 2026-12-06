@@ -10,12 +10,14 @@ import type { PanelContext } from '../kit/types'
 import { NavBenchmark } from '../ledger-tables/NavBenchmark'
 import {
   isBenchmark,
-  navSeries,
+  navSettled,
+  navWithLast,
   orderBatches,
   roundsModel,
   settleKey,
   tradingDayOf,
   type BenchmarkChoice,
+  type NavModelInput,
   type NavState,
 } from '../ledger-tables/nav-view'
 import { RoundsTable } from '../ledger-tables/RoundsTable'
@@ -85,9 +87,11 @@ export function AccountNav({
   const known = instruments.filter((instrument) => specOf(instrument) !== null)
   const ready = known.every((instrument) => closes.get(instrument)?.state === 'ready')
   const benchState = benchSymbol ? closes.get(benchSymbol) : undefined
-  const series = useMemo(() => {
+  // 定版的部分只在跨过收盘（settled 键）、成交或日 K 变了时重算；最新价每跳一次只补估算点（nav-view 的 navSettled / navWithLast）
+  const settledKey = settleKey(meta.asOf, dayRef)
+  const input = useMemo((): NavModelInput | null => {
     if (!ready) return null
-    return navSeries({
+    return {
       instruments: known.map((instrument) => {
         const state = closes.get(instrument)
         return {
@@ -99,7 +103,7 @@ export function AccountNav({
             meta.recorded,
           ),
           closes: state?.state === 'ready' ? state.closes : [],
-          last: prices.get(instrument) ?? null,
+          last: null,
         }
       }),
       currency: account.currency,
@@ -109,10 +113,24 @@ export function AccountNav({
       benchmark: benchState?.state === 'ready' ? benchState.closes : null,
       day: tradingDayOf(meta.asOf, dayRef),
       yearDays: meta.yearDays,
-    })
-    // specOf 读的是同一份 specs
+    }
+    // specOf 读的是同一份 specs；asOf 只在跨过收盘时才要换（settledKey），每分钟的变化交给下面的估算点
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [ready, closes, live, batches, prices, benchState, meta.asOf, meta.start, account.currency])
+  }, [ready, closes, live, batches, benchState, settledKey, meta.start, account.currency])
+  const settled = useMemo(() => (input ? navSettled(input) : null), [input])
+  const series = useMemo(
+    () =>
+      input && settled
+        ? navWithLast(settled, {
+            ...input,
+            asOf: meta.asOf,
+            day: tradingDayOf(meta.asOf, dayRef),
+            instruments: input.instruments.map((item) => ({ ...item, last: prices.get(item.instrument) ?? null })),
+          })
+        : null,
+    // oxlint-disable-next-line react/exhaustive-deps
+    [input, settled, prices, meta.asOf],
+  )
   const rounds = useMemo(
     () =>
       roundsModel(
