@@ -23,6 +23,11 @@ export type Archive = {
   write(date: string, key: string, table: DatasetTable): Promise<void>
   /** 定了的那天先读存档、没有再 load 并存下；没定的直接 load。 */
   through(key: string, date: string, load: () => Promise<DatasetTable>): Promise<DatasetTable>
+  /**
+   * 写成功一次加一（这次运行里，从 0 起）：由存档派生、又缓存了结果的（近一年牛股的涨停原因起点，#2727）拿它当缓存键的一部分，
+   * 后台补档写进来以后就重算，不停在补档前的样子。
+   */
+  revision(): number
 }
 
 const isTable = (value: unknown): value is DatasetTable => {
@@ -48,6 +53,7 @@ export function createArchive(options: {
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'archive') : null
   const memory = new Map<string, DatasetTable>()
   const fileOf = (date: string, key: string) => join(folder!, date, `${key}.json`)
+  let revision = 0
 
   const archive: Archive = {
     async read(date, key) {
@@ -71,12 +77,14 @@ export function createArchive(options: {
     async write(date, key, table) {
       if (!folder) {
         memory.set(`${date}/${key}`, table)
+        revision++
         return
       }
       await mkdir(join(folder, date), { recursive: true })
       const file = fileOf(date, key)
       await writeFile(`${file}.tmp`, JSON.stringify(table))
       await rename(`${file}.tmp`, file)
+      revision++
     },
     async through(key, date, load) {
       if (now() < settledAt(date)) return load()
@@ -87,6 +95,7 @@ export function createArchive(options: {
       await archive.write(date, key, table).catch((error: unknown) => log?.(`A 股存档 ${date}/${key} 写不进去`, error))
       return table
     },
+    revision: () => revision,
   }
   return archive
 }

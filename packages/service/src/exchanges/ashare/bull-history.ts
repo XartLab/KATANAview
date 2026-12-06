@@ -3,7 +3,7 @@
 // 上涨原因读本机每天存的同花顺涨停原因（archive.ts 里的 cn.limitUpReasons），不碰上游。
 // - PIT 两道：这里按 date 截（只把 ≤ date 的存档交给纯函数），纯函数自己再按 end 截一次。
 // - 缓存：存档摆好的样子按 load() 给的那份文件记一份（存档多了一天就是新的一份）；结果按（这份存档, window, date, bse）记，
-//   所以结果的键就是（存档最新日, window）加回放日与北交所开关。涨停原因只读排进前几名的那些涨停日，读到的按日期记（定了的日子不会再变）。
+//   所以结果的键就是（存档最新日, window）加回放日与北交所开关，再加涨停原因存档的写入版本（补档后重算）。涨停原因只读排进前几名的那些涨停日，读到的按日期记（定了的日子不会再变）。
 // - 涨停原因存档从哪天起：从日历头往后找第一天有存档的（一份存档找一次），早于它的涨停日写「早于存档」。
 
 import { cnBullArchive, cnBullRank, cnBullReason, type CnBullArchive } from '@katanaview/market/cn-bull-history'
@@ -40,8 +40,10 @@ type Params = { window: CnBullWindow; date?: string; bse?: 'exclude' | 'include'
 export function createBullHistory(options: BullHistoryOptions) {
   const now = options.now ?? Date.now
   const prepared = new WeakMap<DayFile[], CnBullArchive>()
-  const results = new WeakMap<CnBullArchive, Map<string, DatasetTable>>()
-  const reasonFrom = new WeakMap<CnBullArchive, Promise<string | null>>()
+  // 涨停原因起点与结果都挂在（这份日线存档, 原因存档的写入版本）上：后台补进涨停原因（daily.ts 经同一个 archive 写）以后版本变了，
+  // 两样都重算（#2727 Codex P2：原来只挂在日线存档上，补档后仍写「早于存档」，直到重启）。只记读到的原因日（没读到的不记），所以原因日的缓存不用清。
+  const results = new WeakMap<CnBullArchive, { revision: number; tables: Map<string, DatasetTable> }>()
+  const reasonFrom = new WeakMap<CnBullArchive, { revision: number; from: Promise<string | null> }>()
   const reasonDays = new Map<string, Record<string, string>>()
 
   async function reasonsOn(date: string): Promise<Record<string, string> | undefined> {
@@ -57,15 +59,14 @@ export function createBullHistory(options: BullHistoryOptions) {
     return day
   }
 
-  function fromOf(archive: CnBullArchive): Promise<string | null> {
-    let from = reasonFrom.get(archive)
-    if (!from) {
-      from = (async () => {
-        for (const date of archive.calendar) if (await reasonsOn(date)) return date
-        return null
-      })()
-      reasonFrom.set(archive, from)
-    }
+  function fromOf(archive: CnBullArchive, revision: number): Promise<string | null> {
+    const known = reasonFrom.get(archive)
+    if (known?.revision === revision) return known.from
+    const from = (async () => {
+      for (const date of archive.calendar) if (await reasonsOn(date)) return date
+      return null
+    })()
+    reasonFrom.set(archive, { revision, from })
     return from
   }
 
@@ -94,12 +95,13 @@ export function createBullHistory(options: BullHistoryOptions) {
       }
       const end = date ?? files.at(-1)!.date
       const key = `${window}/${end}/${bse ?? 'exclude'}`
+      const revision = options.archive.revision()
       let cache = results.get(archive)
-      if (!cache) {
-        cache = new Map()
+      if (cache?.revision !== revision) {
+        cache = { revision, tables: new Map() }
         results.set(archive, cache)
       }
-      const hit = cache.get(key)
+      const hit = cache.tables.get(key)
       if (hit) return hit
       const N = Number(window)
       // 只把 ≤ date 的存档交给纯函数（PIT 第一道）；纯函数按 end 再截一次。
@@ -113,7 +115,7 @@ export function createBullHistory(options: BullHistoryOptions) {
             text: `日线存档只有 ${ranked.archiveDays} 天，${N} 日窗口还差 ${N - ranked.archiveDays} 天`,
           },
         )
-      const from = await fromOf(archive)
+      const from = await fromOf(archive, revision)
       const dates = [...new Set(ranked.rows.flatMap((row) => row.limitDates))].filter(
         (day) => from !== null && day >= from,
       )
@@ -134,7 +136,7 @@ export function createBullHistory(options: BullHistoryOptions) {
           archiveWanted: KEEP_DAYS,
         })),
       }
-      cache.set(key, table)
+      cache.tables.set(key, table)
       return table
     },
   }

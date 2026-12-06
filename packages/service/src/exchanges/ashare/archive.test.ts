@@ -216,3 +216,21 @@ describe('定时存档', () => {
     expect(auctions).toBe(1)
   })
 })
+
+describe('存档的写入版本（#2727）', () => {
+  it('写成功一次加一，读不加；内存与数据目录一样', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'archive-rev-'))
+    try {
+      for (const archive of [createArchive({}), createArchive({ dataDir: dir })]) {
+        expect(archive.revision()).toBe(0)
+        await archive.read('2026-10-22', 'x')
+        expect(archive.revision()).toBe(0)
+        await archive.write('2026-10-22', 'x', table('x', '2026-10-22'))
+        await archive.write('2026-10-23', 'x', table('x', '2026-10-23'))
+        expect(archive.revision()).toBe(2)
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+})

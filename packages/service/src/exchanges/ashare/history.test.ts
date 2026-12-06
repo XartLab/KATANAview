@@ -9,6 +9,7 @@ import type { ServedSource } from '@katanaview/market/wire/source'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { createArchive } from './archive.ts'
+import { createBullHistory } from './bull-history.ts'
 import {
   createDayBars,
   createDayBarsStore,
@@ -816,5 +817,40 @@ describe('近一年牛股 cn.bullHistory（#2724）', () => {
       /没有全市场日线存档/,
     )
     await expect(source.query!('cn.bullHistory', { window: '7' }, signal)).rejects.toThrow(/参数不对/)
+  })
+})
+
+describe('近一年牛股：涨停原因存档后补（#2727 Codex P2）', () => {
+  it('先查（还没有涨停原因存档）、再补进原因存档、再查：原因起点与结果跟着更新，不停在「早于存档」', async () => {
+    const dates = wantedDays(latestPackageDay(NOW)).slice(0, 12).reverse()
+    let close = 10
+    const series = dates.map((_, i): [number, number] => {
+      const prev = close
+      close = i >= 2 && i <= 4 ? limitPrices({ priceLimitPercent: 10 }, prev, 0.01)!.up : prev
+      return [close, prev]
+    })
+    const files = filesOf(dates, { '600001.XSHG': series })
+    const archive = createArchive({ now: () => NOW })
+    const bull = createBullHistory({
+      load: async () => files,
+      calendar: () => wantedDays(latestPackageDay(NOW)).reverse(),
+      archive,
+      now: () => NOW,
+    })
+    const before = await bull.query({ window: '10' })
+    expect(before.rows[0]).toMatchObject({ reasonState: 'early', reasonFrom: null })
+    // 后台补齐（daily.ts 经同一个 archive 写）：涨停那几天的原因存档进来了。
+    for (const date of dates.slice(2, 5))
+      await archive.write(date, 'cn.limitUpReasons', {
+        dataset: 'cn.limitUpReasons',
+        asOf: NOW,
+        availableAt: NOW,
+        source: { provider: 'ths', fallback: false },
+        rows: [{ symbol: '600001.XSHG', reasons: '算力+液冷' }],
+      })
+    const after = await bull.query({ window: '10' })
+    expect(after.rows[0]).toMatchObject({ reasonState: 'found', reason: '算力+液冷', reasonFrom: dates[2] })
+    // 换参数（北交所开关）走的也是新的原因起点。
+    expect((await bull.query({ window: '10', bse: 'include' })).rows[0]).toMatchObject({ reasonState: 'found' })
   })
 })
