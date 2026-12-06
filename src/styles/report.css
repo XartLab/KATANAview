@@ -17,6 +17,7 @@
 .kc-rp-ask .k-in {
   flex: 1 1 12em;
   min-width: 0;
+  max-width: 40em;
 }
 .kc-rp-confirm,
 .kc-rp-waiting,

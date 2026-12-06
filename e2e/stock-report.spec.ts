@@ -117,7 +117,7 @@ test('个股分析稿：写稿、四节带来源、数据已更新、同日先�
   await expect(technical.locator('[data-sentence]')).toHaveCount(1)
   await expect(technical.locator('[data-sentence]')).toHaveText(/^现价 [\d.]+，涨跌 [+-]?[\d.]+%。/)
   await expect(technical.locator('.k-cite')).toBeVisible()
-  await expect(report.getByRole('region', { name: '财务' })).toContainText('这节没有数据：缺 数据集 cn.financials')
+  await expect(report.getByRole('region', { name: '财务' })).toContainText('这节没有数据：缺 cn.financials，现在没有连接提供')
   await expect(report.getByRole('region', { name: /消息面/ })).toContainText('【模拟】关于股东减持计划的公告')
   await report.getByText('1 句没显示').click()
   await expect(report).toContainText('「前高在 25 元附近。」：句式里写了数字')
@@ -155,7 +155,7 @@ test('个股分析稿：写稿、四节带来源、数据已更新、同日先�
   await expect(report.getByText('已复制')).toBeVisible()
   const markdown = await page.evaluate(() => navigator.clipboard.readText())
   expect(markdown).toContain('关注方向：能不能站上前高')
-  expect(markdown).toContain('## 财务\n\n这节没有数据：缺 数据集 cn.financials')
+  expect(markdown).toContain('## 财务\n\n这节没有数据：缺 cn.financials，现在没有连接提供')
   expect(markdown).toMatch(/\[\^1\]: cn\.snapshot \{\} · 引的是 605990\.XSHG 这一行/)
   expect(markdown.trimEnd()).toMatch(/公告与快讯是第三方原文。$/)
 

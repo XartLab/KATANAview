@@ -1551,10 +1551,6 @@ msgstr "The data source is not connected."
 msgid "数据源连上"
 msgstr "Data source connected"
 
-#: src/panels/kit/report/report-text.ts
-msgid "数据集 {dataset}"
-msgstr ""
-
 #: src/panels/kit/table-appearance.ts
 msgid "数量小数位"
 msgstr "Quantity decimals"

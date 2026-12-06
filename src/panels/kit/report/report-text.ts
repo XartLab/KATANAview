@@ -27,10 +27,10 @@ export const reportTitle = (entry: BriefEntry): string =>
     ? t`${reportSubject(entry)} · 个股分析 · ${entry.tradeDate}`
     : `${briefToolName(entry.module)} · ${entry.tradeDate}`
 
-/** 数据集写成人看的名字；没有中文名的（还没接进来的数据集）写「数据集 编号」。 */
+/** 数据集写成人看的名字加编号；没有名字的（还没接进来的数据集）只写编号。 */
 const datasetLabel = (names: (dataset: string) => string) => (dataset: string) => {
   const name = names(dataset)
-  return name === dataset ? t`数据集 ${dataset}` : t`${name}（${dataset}）`
+  return name === dataset ? dataset : t`${name}（${dataset}）`
 }
 
 /** 一节没有句子时写什么：缺数据集的写缺哪几个；有数据但没显示出来的写为什么。 */
