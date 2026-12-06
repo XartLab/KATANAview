@@ -5,7 +5,7 @@ import { DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { useLingui } from '@lingui/react/macro'
 import { z } from 'zod'
-import { FinancialsView } from './adapters/FinancialsView'
+import { FinancialsView, type FinancialsViewProps } from './adapters/FinancialsView'
 import { pitDate } from './financials-model'
 import { tableData } from './table-rows'
 
@@ -31,22 +31,29 @@ function wireRows(rows: readonly Record<string, unknown>[], fields: readonly { n
   })
 }
 
+/**
+ * query 的结果 → 件的属性：行（换回数据集单位）、取不到的原因、对齐的日子、停住的说明。
+ * 定时重取失败时 query 留着上一次的表并带 stale（决策记录 0037），这里照样给行、另把 stale 传下去，件顶上写「停在 几点 · 原因」（#2759 评审第 2 条）。
+ */
+export function financialsProps(value: unknown): Pick<FinancialsViewProps, 'rows' | 'reason' | 'date' | 'stale'> {
+  const table = tableData(value)
+  const asOf = (value as { asOf?: unknown } | null | undefined)?.asOf
+  const loaded = table.reason === null && value !== undefined && value !== null
+  return {
+    rows: loaded ? wireRows(table.rows, table.fields) : null,
+    reason: table.reason,
+    date: pitDate(typeof asOf === 'number' && Number.isFinite(asOf) ? asOf : null),
+    stale: table.stale,
+  }
+}
+
 export function createFinancialsComponents(): ReactComponentImplementation[] {
   return [
     createComponentImplementation(FinancialsApi, ({ props }) => {
       const { t } = useLingui()
       if (props.symbol !== undefined && (typeof props.symbol !== 'string' || props.symbol === ''))
         return <FinancialsView rows={null} reason={t`选一只 A 股股票看它的财务`} date={null} />
-      const table = tableData(props.table)
-      const asOf = (props.table as { asOf?: unknown } | null)?.asOf
-      const loaded = table.reason === null && props.table !== undefined && props.table !== null
-      return (
-        <FinancialsView
-          rows={loaded ? wireRows(table.rows, table.fields) : null}
-          reason={table.reason}
-          date={pitDate(typeof asOf === 'number' && Number.isFinite(asOf) ? asOf : null)}
-        />
-      )
+      return <FinancialsView {...financialsProps(props.table)} />
     }),
   ]
 }

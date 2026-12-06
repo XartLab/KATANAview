@@ -5,6 +5,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
+import { StaleNote } from '../../ui/StaleNote'
+import type { Stale } from '../format'
 import { Segmented } from '../../ui/Segmented'
 import {
   cellOf,
@@ -50,9 +52,18 @@ export type FinancialsViewProps = {
   replay?: boolean
   /** 表格限高（品种详情里整块跟着面板滚，表头要冻结就得让表自己滚）。 */
   bounded?: boolean
+  /** 定时重取失败、画的是上一次的表：顶上写停在什么时候和为什么（决策记录 0037）。 */
+  stale?: Stale | null
 }
 
-export function FinancialsView({ rows, reason, date, replay = false, bounded = false }: FinancialsViewProps) {
+export function FinancialsView({
+  rows,
+  reason,
+  date,
+  replay = false,
+  bounded = false,
+  stale = null,
+}: FinancialsViewProps) {
   const { t } = useLingui()
   const data = useMemo(() => (rows ? financialsAt(rows, date) : null), [rows, date])
   if (reason)
@@ -69,7 +80,14 @@ export function FinancialsView({ rows, reason, date, replay = false, bounded = f
         <p className="kc-fin-empty">{t`正在取财务报表…`}</p>
       </div>
     )
-  return <Loaded data={data} date={date} replay={replay} bounded={bounded} />
+  const view = <Loaded data={data} date={date} replay={replay} bounded={bounded} />
+  if (!stale) return view
+  return (
+    <div className="kc-fin-stale">
+      <StaleNote at={stale.at} reason={stale.reason} />
+      {view}
+    </div>
+  )
 }
 
 function Loaded({
