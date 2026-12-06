@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Locator, Page } from '@playwright/test'
+import { chart, expect, setTime, test } from './journeys/app'
+import { openApp } from './enter-app'
+
+// 浅色主题 Paper（#2734，复盘吧 Z18 的白色看盘模板）：从全新的浏览器起，连上模拟行情，开一份 A 股复盘看板；在「设置 › 外观」里切到 Paper，
+// 整个应用变浅（根节点 data-theme、页面底色的计算亮度），看板格子里的正文字在它真实的底色上对比度不低于 4.5:1；切回 Graphite 回到深色。
+// 量的是浏览器算出来的颜色（文字色与一路往上叠出来的底色），不读画布像素、不比截图。涨跌、信号色的字不在这里量：浅底上它们的对比度由 tokens 定，
+// 不够的列在 PR 的「应改 KatanaUI tokens」清单里（票的实现决定第 4 条）。
+
+const EVENING = Date.parse('2026-09-30T20:00:00+08:00')
+
+const board = (page: Page) => page.locator('.kc-board')
+const tile = (page: Page, name: string) => board(page).locator(`.kc-board-tile[aria-label="${name}"]`)
+
+async function pickTheme(page: Page, name: 'Paper' | 'Graphite') {
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '外观' }).click()
+  const group = dialog.getByRole('group', { name: '主题' })
+  await group.getByRole('button', { name, exact: true }).click()
+  await expect(group.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await dialog.getByRole('button', { name: '完成' }).click()
+  await expect(dialog).toHaveCount(0)
+}
+
+/** 页面底色（body 的计算背景色）的相对亮度（WCAG）。 */
+const groundLuminance = (page: Page) =>
+  page.evaluate(() => {
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    ctx.fillStyle = getComputedStyle(document.body).backgroundColor
+    ctx.fillRect(0, 0, 1, 1)
+    const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((c) => {
+      const v = c / 255
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  })
+
+const colorScheme = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+
+/**
+ * 区域里每一段正文字（叶子元素、看得见、有字）的对比度：文字色对它一路往上叠出来的底色（半透明的底按 alpha 叠在下一层上，叠到 body 的底色为止）。
+ * 颜色经画布换成 sRGB（color-mix、oklab 这些写法浏览器都认）。文字色是涨跌、信号这些带色调的（R、G、B 差得多）不算正文，跳过。
+ */
+const lowContrastText = (scope: Locator) =>
+  scope.evaluate((root) => {
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    const rgba = (css: string) => {
+      ctx.clearRect(0, 0, 1, 1)
+      ctx.fillStyle = '#000'
+      ctx.fillStyle = css
+      ctx.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+      return [r, g, b, a / 255] as const
+    }
+    const lum = ([r, g, b]: readonly number[]) => {
+      const [lr, lg, lb] = [r, g, b].map((c) => {
+        const v = c / 255
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
+    }
+    const backdrop = (el: Element) => {
+      const layers: (readonly [number, number, number, number])[] = []
+      for (let at: Element | null = el; at; at = at.parentElement) {
+        const layer = rgba(getComputedStyle(at).backgroundColor)
+        if (layer[3] > 0) layers.push(layer)
+        if (layer[3] >= 1) break
+      }
+      let [r, g, b] = [255, 255, 255]
+      for (const [lr, lg, lb, la] of layers.reverse()) {
+        r = lr * la + r * (1 - la)
+        g = lg * la + g * (1 - la)
+        b = lb * la + b * (1 - la)
+      }
+      return [r, g, b]
+    }
+    const bad: string[] = []
+    let checked = 0
+    for (const el of root.querySelectorAll('*')) {
+      const own = [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())
+      if (!own) continue
+      const box = el.getBoundingClientRect()
+      const style = getComputedStyle(el)
+      if (box.width === 0 || box.height === 0 || style.visibility === 'hidden' || Number(style.opacity) < 1) continue
+      const [r, g, b, a] = rgba(style.color)
+      if (Math.max(r, g, b) - Math.min(r, g, b) > 40) continue
+      const back = backdrop(el)
+      const fg = [r * a + back[0] * (1 - a), g * a + back[1] * (1 - a), b * a + back[2] * (1 - a)]
+      const [hi, lo] = [lum(fg), lum(back)].sort((x, y) => y - x)
+      const ratio = (hi + 0.05) / (lo + 0.05)
+      checked += 1
+      if (ratio < 4.5) bad.push(`${ratio.toFixed(2)} ${el.className} 「${el.textContent!.trim().slice(0, 20)}」`)
+    }
+    return { checked, bad }
+  })
+
+test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子的正文字对比度 ≥ 4.5:1；切回 Graphite 回到深色', async ({
+  page,
+  lane,
+}) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+
+  await setTime(page, lane, EVENING)
+  await openApp(page)
+  await page.getByRole('button', { name: '连接模拟行情' }).click()
+  await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+  const tabs = page.getByRole('navigation', { name: '工作区' })
+  await tabs.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股复盘' }).click()
+  await expect(tile(page, '市场状态').getByText('上证指数')).toBeVisible({ timeout: 30_000 })
+  await expect(tile(page, '涨幅榜').locator('[data-row]').first()).toContainText('模拟')
+
+  await pickTheme(page, 'Paper')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper')
+  await expect.poll(() => groundLuminance(page)).toBeGreaterThan(0.8)
+  // 浏览器自带的滚动条、表单控件也按浅色画。
+  await expect.poll(() => colorScheme(page)).toBe('light')
+  // 量到的正文字段数要够（看板真的画出来了），没有一段低于 4.5:1。
+  await expect.poll(async () => (await lowContrastText(board(page))).checked).toBeGreaterThan(20)
+  await expect.poll(async () => (await lowContrastText(board(page))).bad).toEqual([])
+
+  await pickTheme(page, 'Graphite')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite')
+  await expect.poll(() => groundLuminance(page)).toBeLessThan(0.05)
+  await expect.poll(() => colorScheme(page)).toBe('dark')
+
+  expect(errors).toEqual([])
+})
