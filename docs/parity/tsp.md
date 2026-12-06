@@ -112,13 +112,13 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 |---|---|---|---|---|---|---|
 | S01 | 策略页 | 全 A 股一次扫表，点策略卡片得到当日命中标的 | 部分 | 脚本扫描面板（`src/panels/script-screener/`，#2150，照 TradingView Pine Screener）：选自选列表、脚本与周期，脚本每个输出一列并可加条件，点「扫描」才算；一次最多 100 个品种、每个取 500 根（起步值待测 #2017）；没有全 A 股扫表、没有策略库与命中数 | [#2170] | `docs/features.md:21-39`；`操作说明书.md:309-312`；`screenshots/策略.png` |
 | S02 | 策略库 | 趋势 / 形态、量价 / 涨停、反转 / 波动三类共 25 个策略（新装为空，旧版升级补回） | 不做 | 不做：策略库属于引擎，决策记录 2026-11-25「机构级对齐」（#2314，用户定）：策略、回测、因子这些引擎不做，引擎类的行记「不做」。要看选股结果走图上的脚本与脚本扫描（S01）。 | — | `docs/features.md:23-29` |
-| S03 | 策略卡片与策略池 | 卡片显示名称、命中数、监控开关；策略池选哪些策略进页面 | 没有 | 【#1642 要做】外部引擎给策略清单与命中数，分析工具用读数视图显示 | [#2370] | `components/screener/StrategyCard.tsx`；`pages/Screener.tsx:986-994` |
+| S03 | 策略卡片与策略池 | 卡片显示名称、命中数、监控开关；策略池选哪些策略进页面 | 部分 | 内置工具「选股公式」（`cn-formula-screen`，#2733）：第一批 18 条公式各一张卡片（分组、今日命中、比上一交易日、近 20 日命中走势、「盯着」开关、口径与阈值），「策略池」对话框勾选哪些公式出现在页面上，点卡片把合并结果筛成单条；公式由本机服务对全市场日线存档算（`cn.formulaHits` / `cn.formulaCounts`，TSP 有同名种子的照它的条件与默认阈值），可回放、阈值可在本机改。「盯着」只在表里标新命中，不发系统告警（M02 等 #2382 / #2399）；还不能自己写策略放进池里 | [#2733] | `components/StrategyCard.tsx`；`pages/Screener.tsx:986-994` |
 | S04 | 股票 / ETF 切换 | 两类标的池独立，ETF 只开放技术类策略 | 部分 | 脚本扫描按自选列表扫，股票与 ETF 各建一张列表就分开了（自选的板块筛选有 ETF）；没有按资产类型自动分池，ETF 复权价没接（见 I06） | [#2170] | `pages/Screener.tsx:51`；`操作说明书.md:313-320` |
 | S05 | 历史日期切换 | 看某个交易日当时的命中 | 没有 | 脚本扫描没有「某个交易日」的参数，只扫现在；往日日线与分钟线的取数能力在（A 股公开数据给日线从上市起，分钟线只有最近约 320 根） | [#2170] | `操作说明书.md:321-334` |
 | S06 | 分钟策略 | 分钟周期策略与日线共用标的池，按周期路由 | 部分 | 脚本扫描能选周期，分钟周期照上游给的根数扫：A 股公开数据 1 到 60 分钟线只有最近约 320 根，接了本地通达信（`docs/user/tdx-local.md`）的 1、5 分钟线有文件里的全部历史；没有 TSP 那样分钟策略与日线共用标的池、按周期路由 | [#2170] | `docs/features.md:35`；`pages/Screener.tsx:735-744` |
 | S07 | 结果表 | 评分排序、基础指标与策略字段筛选、列配置、点股看详情 | 部分 | 分析组件的 Table 有列、固定排序、行数上限、点行联动换品种；没有点列头排序、筛选、列配置 | [#2170] | `components/screener/ScreenerTable.tsx`；`pages/Screener.tsx:560-573` |
 | S08 | 基础过滤 | 现价、涨跌幅、5 日涨幅、成交额、总市值、流通市值、量比、RSI14 的范围过滤 | 没有 | 筛选在引擎侧；视图侧可加「数值范围」过滤 | [#2170] | `components/screener/ScreenerFilter.tsx:130-138` |
-| S09 | 「全部」合并结果 | 多个策略的命中合并成一张表 | 没有 | 【#1642 要做】同 S01 | [#2170] | `操作说明书.md:335-338` |
+| S09 | 「全部」合并结果 | 多个策略的命中合并成一张表 | 有 | 「选股公式」的「全部」合并表：一票一行，命中的公式写成标签、按命中条数排（多条同时命中在上），点一行联动品种，展开看每个条件的实际值与阈值（为什么命中），盯着的公式新命中标「新」；全部行在表里，复制与导出是全量（#2733） | [#2733] | `操作说明书.md:335-338` |
 | S10 | 批量加入自选 | 结果勾选后批量加到自选 | 部分 | 脚本扫描结果行右键「加自选」（子菜单选列表），菜单收到的是选中的几行，加进去时提示「N 个品种送进了…」（`ScriptScreenerBody.tsx`）；表格能不能框选多行待核对（KatanaUI 的 DataGrid 多选没有在这次重算里验证） | [#2170] | `pages/Screener.tsx:1203`；`components/screener/ScreenerTable.tsx:323` |
 | S11 | 策略监控开关 | 策略结果有新增命中时触发提醒 | 没有 | 告警只做价格告警（2026-10-08 记录），没有策略类告警 | [#2169] | `pages/Screener.tsx:829-856` |
 | S12 | 创建策略（AI / 自定义代码） | 用 AI 或代码模板生成策略文件 | 不做 | 不做：创建策略（AI 或代码生成策略文件）属于引擎，决策记录 2026-11-25「机构级对齐」（#2314，用户定）：策略、回测、因子这些引擎不做，引擎类的行记「不做」。 | — | `pages/Screener.tsx:1009-1017`；`components/screener/StrategyBuilderDialog.tsx` |
@@ -437,6 +437,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
+[#2733]: https://github.com/XartLab/KATANAview/issues/2733
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170
