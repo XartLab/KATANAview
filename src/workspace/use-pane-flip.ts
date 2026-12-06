@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { animate, type AnimationPlaybackControls } from 'motion/react'
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { gentle } from '../styles/motion'
 import type { WorkspaceLayout } from './model'
 
@@ -74,6 +74,7 @@ export function usePaneFlip(
       running.delete(slot)
       slot.style.transform = ''
       slot.style.transformOrigin = ''
+      slot.style.opacity = ''
     }
     settled.current = measure(host, layout, null)
     for (const slot of host.querySelectorAll<HTMLElement>('[data-pane-id]')) {
@@ -92,6 +93,7 @@ export function usePaneFlip(
             running.delete(slot)
             slot.style.opacity = ''
             slot.style.transform = ''
+            settled.current = measure(host, layoutRef.current, settled.current)
           })
         }
         continue
@@ -109,9 +111,20 @@ export function usePaneFlip(
         running.delete(slot)
         slot.style.transform = ''
         slot.style.transformOrigin = ''
+        settled.current = measure(host, layoutRef.current, settled.current)
       })
     }
   }, [layout, root, workspaceId])
+  // 窗口缩放、侧栏开合不改 layout 却改了每格位置：宿主尺寸变了就重记，免得之后最大化从旧像素起跳。
+  useEffect(() => {
+    const host = root.current
+    if (!host) return
+    const observer = new ResizeObserver(() => {
+      settled.current = measure(host, layoutRef.current, settled.current)
+    })
+    observer.observe(host)
+    return () => observer.disconnect()
+  }, [root])
   return (move) => {
     const host = root.current
     if (!host) {
