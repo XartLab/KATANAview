@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 封板盘口件（SealBookView.tsx，#2768）。颜色只用 token：真封、回封跟这一侧的涨跌色（--pnl-up 涨停、--pnl-down 跌停，随「红涨绿跌」设置），
    假封、骤减、开板这类风险用琥珀（--signal-amber），待定与离板用淡字。行情类的面不加装饰动效。
-   窄格靠容器查询收列：宽不到 560px 收掉上游封单，不到 420px 再收连板与走势（走势 72px + 连板 40px 让给名称与封单，推导）。 */
+   列宽：名称吃剩下的宽，封单定 120px（「1.23亿」或「卖 1.2万股」放得下）；窄格靠容器查询收列：不到 640px 收掉上游封单，
+   不到 480px 再收连板与走势（这时 状态 46 + 封单 120 + 最近 74 = 240px，名称还有 180px 以上，推导）；900px 以上名称与封单各占三成，
+   不让名称一列独吞整屏的宽。 */
 
 /* 宿主那几层跟着格子的高走：件铺满一格，列表在件里滚（同 board-rotation.css 的 .kc-br）。 */
 .kc-an-stack.is-column:has(.kc-sb) {
@@ -140,7 +142,7 @@
   text-align: right;
 }
 .kc-sb-c-seal {
-  width: 30%;
+  width: 120px;
 }
 .kc-sb-c-trail {
   width: 80px;
@@ -189,9 +191,11 @@
   color: var(--ink-400);
   font: var(--text-caption) var(--font-num);
 }
+/* 封单那一列吃掉剩下的宽；横条最长 240px：宽格里一条拉满整屏的条读不出比例，推导。 */
 .kc-sb-seal {
   position: relative;
   display: block;
+  max-width: 240px;
   height: 18px;
 }
 .kc-sb-bar-fill {
@@ -251,12 +255,18 @@
   font-family: var(--font-num);
 }
 
-@container (max-width: 560px) {
+@container (min-width: 900px) {
+  .kc-sb-c-name,
+  .kc-sb-c-seal {
+    width: 30%;
+  }
+}
+@container (max-width: 640px) {
   .kc-sb-c-pool {
     display: none;
   }
 }
-@container (max-width: 420px) {
+@container (max-width: 480px) {
   .kc-sb-c-streak,
   .kc-sb-c-trail,
   .kc-sb-code,

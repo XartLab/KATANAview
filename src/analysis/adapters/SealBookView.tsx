@@ -158,9 +158,12 @@ export function SealBookView(props: SealBookProps) {
           }
         />
         <span className="kc-sb-spacer" />
-        <span className="kc-sb-asof" title={t`最后一次取到盘口的时刻（北京时间）`}>
-          {t`盘口 ${clock(props.asOf)}`}
-        </span>
+        {/* 整块待定时没有取到过盘口，不写「盘口 hh:mm」（那是表的时刻，不是盘口的）。 */}
+        {!block && (
+          <span className="kc-sb-asof" title={t`最后一次取到盘口的时刻（北京时间）`}>
+            {t`盘口 ${clock(props.asOf)}`}
+          </span>
+        )}
       </div>
       <p className="kc-sb-counts" data-testid="seal-counts">
         <span className={`kc-sb-count is-${side}`}>
@@ -214,7 +217,8 @@ export function SealBookView(props: SealBookProps) {
                 const value = valueOf(row)
                 const label = eventLabel(row)
                 const risky = row.lastEvent === 'drop' || row.lastEvent === 'open'
-                const points = trailPoints(row.trail, tradingMinute)
+                // 一整天都没封死过（走势全是 0）不画一条贴底的线，写「—」。
+                const points = row.trail.some(([, amount]) => amount > 0) ? trailPoints(row.trail, tradingMinute) : []
                 return (
                   <tr
                     key={row.symbol}
@@ -238,7 +242,8 @@ export function SealBookView(props: SealBookProps) {
                     </td>
                     <td className="kc-sb-c-seal">
                       {row.status === 'pending' ? (
-                        <span className="kc-sb-reason">{row.reason ? reasonShort[row.reason] : '—'}</span>
+                        // 整块原因已经在列表上面写了一句，每行不再重复（同屏不重复同一个数，不变量清单）。
+                        <span className="kc-sb-reason">{row.reason && !block ? reasonShort[row.reason] : '—'}</span>
                       ) : row.status === 'fake' && (row.against ?? 0) > 0 ? (
                         <span className="kc-sb-against" title={t`对面在${board}价上还有挂单没清`}>
                           {side === 'up' ? t`卖 ${shares(row.against ?? 0)}` : t`买 ${shares(row.against ?? 0)}`}
