@@ -2,8 +2,10 @@
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
+import { animate } from 'motion/react'
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -52,6 +54,7 @@ import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { useCloseConfirm } from './use-close-confirm'
+import { gentle } from '../styles/motion'
 import { usePaneFlip } from './use-pane-flip'
 import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
@@ -281,7 +284,27 @@ export function WorkspaceCanvas({
   useEffect(() => () => stopDrag.current?.(), [workspace.id])
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)
-  const flip = usePaneFlip(mainRef, layout)
+  const flip = usePaneFlip(mainRef, layout, workspace.id)
+  // 切工作区（gamefeel §1「舞台：镜头」）：新工作区沿切换方向（页签排在右边就从右边进）滑进来，不是交叉淡化。
+  // 旧工作区已卸载，只做进场这一半；弹簧可打断，中途再切从当前位置续。
+  const workspaceIds = useSelector(controller.store, (state) =>
+    state.workspace.workspaces.map((item) => item.id).join(),
+  )
+  const shownWorkspace = useRef({ id: workspace.id, index: workspaceIds.split(',').indexOf(workspace.id) })
+  useLayoutEffect(() => {
+    const index = workspaceIds.split(',').indexOf(workspace.id)
+    const previous = shownWorkspace.current
+    shownWorkspace.current = { id: workspace.id, index }
+    const canvas = canvasRef.current
+    if (!canvas || previous.id === workspace.id || previous.index < 0 || index < 0) return
+    const distance = Math.min(48, 16 + Math.abs(index - previous.index) * 8) * Math.sign(index - previous.index)
+    const controls = animate(canvas, { x: [distance, 0], opacity: [0.6, 1] }, gentle)
+    void controls.then(() => {
+      canvas.style.transform = ''
+      canvas.style.opacity = ''
+    })
+    return () => controls.cancel()
+  }, [workspace.id, workspaceIds])
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
     // 只剩一格看得见（最大化、窄屏）时没处可放。
     if (visiblePaneId !== null) return

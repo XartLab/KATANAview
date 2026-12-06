@@ -44,17 +44,23 @@ function measure(host: HTMLElement, layout: WorkspaceLayout, previous: Snapshot 
 export function usePaneFlip(
   root: RefObject<HTMLElement | null>,
   layout: WorkspaceLayout,
+  workspaceId: string,
 ): (move: () => boolean) => void {
   const before = useRef<Snapshot | null>(null)
   const layoutRef = useRef(layout)
   const settled = useRef<Snapshot | null>(null)
   const maximizedBefore = useRef(layout.maximizedPaneId)
+  const workspaceBefore = useRef(workspaceId)
   useLayoutEffect(() => {
     const previousLayout = layoutRef.current
     layoutRef.current = layout
     const host = root.current
-    const maximizeChanged = maximizedBefore.current !== layout.maximizedPaneId
+    // 换了工作区：旧工作区的位置不能当起点（那是另一套格子），整套重记；工作区之间的过渡在 WorkspaceCanvas 里整块做。
+    const switched = workspaceBefore.current !== workspaceId
+    workspaceBefore.current = workspaceId
+    const maximizeChanged = !switched && maximizedBefore.current !== layout.maximizedPaneId
     maximizedBefore.current = layout.maximizedPaneId
+    if (switched) before.current = null
     const snapshot = before.current ?? (maximizeChanged ? settled.current : null)
     before.current = null
     if (!host) return
@@ -105,7 +111,7 @@ export function usePaneFlip(
         slot.style.transformOrigin = ''
       })
     }
-  }, [layout, root])
+  }, [layout, root, workspaceId])
   return (move) => {
     const host = root.current
     if (!host) {
