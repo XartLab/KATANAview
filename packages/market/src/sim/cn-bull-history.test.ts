@@ -13,10 +13,13 @@ describe('模拟历史牛股（#2729）', () => {
     const gains = table.rows.map((row) => Number(row.changePercent))
     expect(gains).toEqual([...gains].sort((a, b) => b - a))
     expect(table.rows.map((row) => row.rank)).toEqual(table.rows.map((_, index) => index + 1))
-    const bySymbol = Map.groupBy(table.rows, (row) => String(row.symbol))
+    const bySymbol = new Map<string, typeof table.rows>()
+    for (const row of table.rows) bySymbol.set(String(row.symbol), [...(bySymbol.get(String(row.symbol)) ?? []), row])
     for (const rows of bySymbol.values()) {
       expect(rows.length).toBeLessThanOrEqual(3)
-      const spans = rows.map((row) => [String(row.startDate), String(row.peakDate)]).sort()
+      const spans = rows
+        .map((row) => [String(row.startDate), String(row.peakDate)])
+        .sort((a, b) => (a[0] < b[0] ? -1 : 1))
       for (let at = 1; at < spans.length; at++) expect(spans[at][0] > spans[at - 1][1]).toBe(true)
     }
   })
