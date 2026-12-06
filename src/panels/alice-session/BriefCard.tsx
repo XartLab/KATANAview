@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useAuiState } from '@assistant-ui/react'
 import { useSelector } from '@tanstack/react-store'
 import { NotebookPen } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { useContext, useId, useMemo, useState } from 'react'
 import type { EntryState } from '../../analysis/brief/book'
 import { parseBrief } from '../../analysis/brief/doc'
 import { briefToolName } from '../../analysis/tools'
@@ -12,11 +12,12 @@ import { textOf } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { AGENT_NAMES } from './agent-name'
+import { conversationContext } from './conversation'
 
 // Agent 在回复里交的稿（#1802，```katana-brief）。用户 2026-11-12 定（第 6 条）：稿不自动落进看板。
 // 卡上先认格式：认得出的写是哪一格、哪一天，给一个「放进看板」按钮，点了才交给稿件库、作为草稿落进那一格；
 // 不点就只留在对话里。认不出的列原因，不给按钮。全文在看板里看、在那里接受、改或退回。
-// 「已放进」看的是稿件库里有没有这个来源（Agent + 回复编号 + 第几个稿）的稿，不靠卡片自己记着：
+// 「已放进」看的是稿件库里有没有这个来源（Agent + 会话 + 回复编号 + 第几个稿）的稿，不靠卡片自己记着：
 // 对话面板重画、刷新后重读历史，卡片照样写「已放进」，也放不进第二份。
 
 export function BriefCard({ source, index }: { source: string; index: number }) {
@@ -26,7 +27,9 @@ export function BriefCard({ source, index }: { source: string; index: number }) 
   const messageId = useAuiState((state) => state.message.id)
   const done = useAuiState((state) => state.message.status?.type !== 'running')
   const parsed = useMemo(() => parseBrief(source), [source])
-  const origin = agent ? `${agent}:${messageId}:${index}` : null
+  // 来源带上会话：消息编号是会话里的序号，只用它会跟别的会话里同一位置的稿撞上（conversation.ts）。
+  const conversation = useContext(conversationContext)
+  const origin = agent ? `${agent}:${conversation}:${messageId}:${index}` : null
   const placed = useSelector(host.briefs.store, (state) => {
     const entry = origin ? state.entries.find((item) => item.origin === origin) : undefined
     if (!entry) return null

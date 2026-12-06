@@ -216,6 +216,32 @@ describe('OpenAlice 收件箱', () => {
 })
 
 describe('模拟 Agent', () => {
+  it('个股分析请求（#2770）：交一份认得出的个股分析稿，带关注方向的照抄；连着写两份都写得完', async () => {
+    const { schedule, flush } = manualSchedule()
+    const sim = createSimAlice(schedule)
+    // 请求的样子照 src/analysis/brief/stock.ts 的 stockRequest（连接层的测试不引分析层）：机器行一行，关注方向另起一行 focus="…"。
+    const request = (focus: string | null) =>
+      [
+        '请写个股分析稿。',
+        'katana-brief module=stock tradeDate=2026-11-12 symbol=605990.XSHG',
+        ...(focus ? [`focus=${JSON.stringify(focus)}`] : []),
+      ].join('\n')
+    for (const focus of ['能不能站上前高', null]) {
+      const session = await sim.start(request(focus))
+      flush()
+      const done = (await sim.read(session))!
+      expect(done.phase).toBe('idle')
+      const last = done.messages.at(-1)
+      const text =
+        last?.role === 'assistant' ? last.content.map((part) => ('text' in part ? part.text : '')).join('') : ''
+      const code = /```katana-brief\n([\s\S]*?)\n```/.exec(text)?.[1] ?? ''
+      const doc = JSON.parse(code) as { module: string; symbol: string; focus?: string; sections: { part: string }[] }
+      expect(doc).toMatchObject({ module: 'stock', symbol: '605990.XSHG', tradeDate: '2026-11-12' })
+      expect(doc.focus).toBe(focus ?? undefined)
+      expect(doc.sections.map((section) => section.part)).toEqual(['technical', 'fundamental', 'news'])
+    }
+  })
+
   it('一轮：用户的话、思考与工具调用、工具结果、写完的回复，最后回到 idle', async () => {
     const { schedule, flush } = manualSchedule()
     const sim = createSimAlice(schedule)
