@@ -277,6 +277,76 @@ test('ashare-tools-announcements', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
+// 今日重要提醒（#2745，复盘吧 Z98）：模拟源 2026-12-04（周五）10:00，上一个交易日 15:00 以来有 18 条提醒（六类都有，
+// 清单见 packages/market/src/sim/cn-announcements.ts）；2026-11-30（当月最后一个交易日，模拟的披露高峰）10:00 翻不完。
+// 断言用户看得见的：读取时刻与「不是发布时间」、搜索只剩对得上的行、次序换了时间列跟着反过来、分组的组头与条数、药丸筛类别、点一行旁边的图表换品种、
+// 换了品种搜索词还在（参数在 /params，决策记录 0039）、翻不完时写「尚不能确认」。
+test('ashare-tools-reminders', async ({ page }) => {
+  await open(page, 'cn-reminders', {
+    time: Date.parse('2026-12-04T10:00:00+08:00'),
+    displayZone: 'Asia/Shanghai',
+    width: 900,
+    height: 760,
+    group: 'A',
+    peer: { kind: 'chart', settings: {} },
+  })
+  const board = page.locator('#pane')
+  const rows = dataRows(board)
+  const times = () => rows.locator('[data-col]:first-child').allTextContents()
+  await expect(rows).toHaveCount(18)
+  await expect(board.getByText('读取于 12-04 10:00:00')).toBeVisible()
+  await expect(board.getByText('（缓存读取时间，不是公告发布时间）')).toBeVisible()
+  await expect(board.getByText('范围从 12-03 15:00 起')).toBeVisible()
+  await expect(board.getByText(/尚不能确认/)).toHaveCount(0)
+  // 新的在前：时间列从晚到早；换成早的在前就反过来。
+  const newest = await times()
+  expect(newest).toEqual([...newest].sort().reverse())
+  await board.getByRole('button', { name: '早的在前' }).click()
+  await expect.poll(times).toEqual([...newest].reverse())
+  // 搜索：代码、简称、标题都搜；只剩对得上的三行，写「搜到 3 条」。
+  const search = board.getByRole('searchbox', { name: '搜索重要提醒' })
+  await search.fill('004997')
+  await expect(rows).toHaveCount(3)
+  await expect(board.getByText('搜到 3 条')).toBeVisible()
+  for (const text of await rows.allTextContents()) expect(text).toContain('*ST模拟主板')
+  await search.fill('不存在的公司')
+  await expect(rows).toHaveCount(0)
+  await expect(board.getByText('没有搜到「不存在的公司」')).toBeVisible()
+  await search.fill('')
+  await expect(rows).toHaveCount(18)
+  // 按类别分组：组头按固定次序，带这一类的条数。
+  await board.getByRole('switch', { name: '按类别分组' }).click()
+  const heads = board.locator('.kc-rm-group')
+  await expect(heads).toHaveText(['严重异常波动1', '异常波动3', '监管5', '停牌1', '复牌2', '增减持6'])
+  // 药丸筛类别：只剩增减持，读数跟着变。
+  await board
+    .getByRole('group', { name: '类别' })
+    .getByRole('button', { name: /^增减持/ })
+    .click()
+  await expect(heads).toHaveText(['增减持6'])
+  await expect(rows).toHaveCount(6)
+  await expect(board.locator('[data-slot="metric-value"]').first()).toHaveText('6')
+  // 点一行：同组的图表换到这只票；搜索词、分组、药丸都还在。
+  const chart = page.locator('#pane2')
+  // 开始时联动组没有品种，图表是空的（读屏名只有「图表」）。
+  await expect(chart.getByRole('group', { name: '图表', exact: true })).toBeVisible()
+  await search.fill('模拟沪主板')
+  await expect(rows).toHaveCount(1)
+  await rows.first().click()
+  await expect(chart.getByRole('group', { name: '605990 图表' })).toBeVisible()
+  await expect(search).toHaveValue('模拟沪主板')
+  await expect(heads).toHaveText(['增减持1'])
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-reminders-incomplete', async ({ page }) => {
+  await open(page, 'cn-reminders', { time: Date.parse('2026-11-30T10:00:00+08:00'), displayZone: 'Asia/Shanghai' })
+  const status = page.locator('#pane').getByRole('status').filter({ hasText: '未查完' })
+  await expect(status).toContainText('尚不能确认范围内是否有当日事项')
+  await expect(status).toContainText('更早的（到 11-27 15:00）')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
 test('ashare-tools-auction', async ({ page }) => {
   // 竞价榜的一行点下去，同一联动组里的「龙虎榜席位」跟着换成这只票的席位。
   await open(page, 'cn-auction', {
