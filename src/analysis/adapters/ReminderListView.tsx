@@ -35,6 +35,11 @@ export const REMINDER_ROWS = 90
 const WIDE_PX = 720
 const NAME_PX = 140
 const TITLE_PX = 360
+/**
+ * 窄格里公告封顶 240px：公司与公告是窄格的头两列，放不下时只缩不收；再往右的时间列要在 640px 左右的格里放得下（140 + 240 + 110 加内距约 560px），
+ * 公告封得更宽就把时间挤到「+N 列」里（2026-12-06 在 640px 截图看到）。
+ */
+const TITLE_NARROW_PX = 240
 
 export function ReminderListView({
   rows,
@@ -92,7 +97,13 @@ export function ReminderListView({
     ? { key: 'clock', label: t`时间`, format: 'text' }
     : { key: 'time', label: t`时间`, format: 'datetime' }
   const name: TableColumn = { key: 'name', label: t`公司`, format: 'text', maxWidth: NAME_PX }
-  const title: TableColumn = { key: 'title', label: t`公告`, format: 'text', pin: true, maxWidth: TITLE_PX }
+  const title: TableColumn = {
+    key: 'title',
+    label: t`公告`,
+    format: 'text',
+    pin: true,
+    maxWidth: narrow ? TITLE_NARROW_PX : TITLE_PX,
+  }
   const type: TableColumn = {
     key: 'type',
     label: t`类别`,
