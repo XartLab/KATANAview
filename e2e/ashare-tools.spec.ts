@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { querySimCnHistory } from '../packages/market/src/sim/index.ts'
+import { querySimCnBullHistory, querySimCnHistory } from '../packages/market/src/sim/index.ts'
 import { openPanel } from './support'
 
 // A 股的内置工具（#448）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -572,4 +572,63 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   })
   await expect(page.locator('.kc-br-empty')).toContainText('2026-10-18 不是交易日')
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
+})
+
+// 历史牛股（#2729，复盘吧 Z63）：模拟日线走市场包同一份算法（packages/market/src/sim/cn-bull-history.ts），期望值用同一份夹具函数算。
+// 不从夹具来的：行数非空、60 日里有涨幅过 50% 的段、点一行以后旁边同组的图换了品种且看得到那一段（按图的可见时间范围读）。
+test('ashare-tools-bull-history', async ({ page }) => {
+  // 旁边同组的图先开着模拟沪主板（日线）：点别的票的一行，图换品种、摆到那一段。
+  await open(page, 'cn-bull-history', {
+    width: 1000,
+    height: 560,
+    group: 'A',
+    peer: { kind: 'chart', symbol: '605990.XSHG', settings: { timeframe: 'D' } },
+  })
+  const board = page.locator('#pane')
+  const rows = dataRows(board)
+  const expected = async (days: string) => (await querySimCnBullHistory(sim, 'cn.bullHistory', { days })).rows
+  const twenty = await expected('20')
+  await expect(rows.first()).toBeVisible()
+  await expect(rows).toHaveCount(twenty.length)
+  await expect(board.locator('.kc-an-bull-sum')).toContainText(`日线存档从 ${String(twenty[0]!.archiveFrom)} 起`)
+  // N 切到 60 日：表跟着重取，头一段换成 60 日的；有涨幅过 50% 的段（不从夹具来）。
+  await board.getByRole('button', { name: '60 日', exact: true }).click()
+  const sixty = await expected('60')
+  await expect(rows.first()).toContainText(String(sixty[0]!.name))
+  await expect(rows).toHaveCount(sixty.length)
+  expect(sixty.filter((row) => Number(row.changePercent) > 50).length).toBeGreaterThan(2)
+  // 见顶年份 2026、题材「模拟题材 A」：只剩夹具里这一年这个题材的段。
+  await board.getByRole('combobox', { name: '见顶年份' }).click()
+  await page.getByRole('option', { name: /^2026 年/ }).click()
+  await board.getByRole('combobox', { name: '题材' }).click()
+  await page.getByRole('option', { name: /^模拟题材 A · / }).click()
+  const picked = sixty.filter((row) => String(row.peakDate).startsWith('2026') && row.theme === '模拟题材 A')
+  expect(picked.length).toBeGreaterThan(0)
+  await expect(rows).toHaveCount(picked.length)
+  await expect(board.locator('.kc-an-bull-sum')).toContainText(`前 ${sixty.length} 段里筛出 ${picked.length} 段`)
+  // 点一行别的票：同组的图换到这只票，可见范围盖住起点到见顶，回执写框的是哪一段。
+  const at = picked.findIndex((row) => row.symbol !== '605990.XSHG')
+  const target = picked[at]!
+  await rows.nth(at).click()
+  const chart = page.locator('#pane2')
+  await expect(chart.getByRole('group', { name: `${String(target.symbol).split('.')[0]} 图表` })).toBeVisible()
+  await expect(board.locator('.kc-an-bull-notice')).toContainText(
+    `${String(target.startDate)} 起到 ${String(target.peakDate)} 见顶`,
+  )
+  const from = Date.parse(`${String(target.startDate)}T00:00:00+08:00`)
+  const peak = Date.parse(`${String(target.peakDate)}T00:00:00+08:00`)
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ([start, end]) => {
+            const range = window.panelHarness.chart('harness2')?.visibleTimeRange()
+            return !!range && range.from <= start && range.to >= end
+          },
+          [from, peak],
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(true)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
