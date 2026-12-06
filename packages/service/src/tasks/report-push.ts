@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- 失败原因的前缀是 webhook.ts 写的中文全角冒号（同那里的说明：服务端的推送正文与原因这一版只有中文） */
 // 无人值守任务的报告推到通知渠道（#2774，TSP R06）：报告先进收件箱（归档），再按任务的「完成后推送」经通知路由发出；
 // 人也可以对一份报告点「推送」、在任务表单里「预览消息」「测试发送」。结果按渠道记在这次运行上（runs.ts 的 pushes）。
 // 口径参考 TSP backend/app/jobs/daily_pipeline.py:1097-1300（_run_scheduled_review 先归档、review_push_mode 为 auto 才推；
