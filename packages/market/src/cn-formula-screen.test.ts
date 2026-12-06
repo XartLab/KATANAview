@@ -137,7 +137,8 @@ describe('选股公式对全市场', () => {
     const rows = source[0].bars.map((row) => [...row] as Row)
     const at = rows.length - 3
     rows[at][5] = Math.round((rows[at - 1][4] / 2) * 100) / 100
-    for (let k = at; k < rows.length; k++) for (const col of [1, 2, 3, 4]) rows[k][col] = rows[k][col] / 2
+    for (let k = at; k < rows.length; k++)
+      for (const col of [1, 2, 3, 4] as const) rows[k][col] = (rows[k][col] as number) / 2
     rows[at + 1][5] = rows[at][4]
     rows[at + 2][5] = rows[at + 1][4]
     const ex: CnFormulaArchive = {
