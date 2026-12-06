@@ -277,8 +277,8 @@ export const CN_FORMULAS: readonly CnFormulaDefinition[] = [
     warmup: 60,
     conditions: ['cross', 'crossPrev', 'volume'],
     evaluate: ({ s, x, i, p }) => [
-      raw('cross', x.dif[i], '>', x.dea[i], 'value'),
-      raw('crossPrev', x.dif[i - 1], '<=', x.dea[i - 1], 'value'),
+      raw('cross', x.dif[i], '>', x.dea[i], 'price'),
+      raw('crossPrev', x.dif[i - 1], '<=', x.dea[i - 1], 'price'),
       raw('volume', volumeRatio(s, i), '>=', p.volumeRatioMin, 'value', 'volumeRatioMin'),
     ],
   },

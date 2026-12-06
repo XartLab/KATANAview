@@ -11986,8 +11986,8 @@
             "id": "macd-golden",
             "hit": false,
             "conditions": [
-              { "id": "cross", "left": 0.6198, "op": ">", "right": 0.6426, "pass": false },
-              { "id": "crossPrev", "left": 0.6782, "op": "<=", "right": 0.6483, "pass": false },
+              { "id": "cross", "left": 0.4131, "op": ">", "right": 0.4282, "pass": false },
+              { "id": "crossPrev", "left": 0.452, "op": "<=", "right": 0.432, "pass": false },
               { "id": "volume", "left": 0.7168, "op": ">=", "right": 1.5, "pass": false, "param": "volumeRatioMin" }
             ]
           },
@@ -12157,8 +12157,8 @@
             "id": "macd-golden",
             "hit": false,
             "conditions": [
-              { "id": "cross", "left": 0.5777, "op": ">", "right": 0.6296, "pass": false },
-              { "id": "crossPrev", "left": 0.6198, "op": "<=", "right": 0.6426, "pass": true },
+              { "id": "cross", "left": 0.385, "op": ">", "right": 0.4196, "pass": false },
+              { "id": "crossPrev", "left": 0.4131, "op": "<=", "right": 0.4282, "pass": true },
               { "id": "volume", "left": 1.0658, "op": ">=", "right": 1.5, "pass": false, "param": "volumeRatioMin" }
             ]
           },
@@ -12328,8 +12328,8 @@
             "id": "macd-golden",
             "hit": false,
             "conditions": [
-              { "id": "cross", "left": 0.5526, "op": ">", "right": 0.6142, "pass": false },
-              { "id": "crossPrev", "left": 0.5777, "op": "<=", "right": 0.6296, "pass": true },
+              { "id": "cross", "left": 0.3682, "op": ">", "right": 0.4093, "pass": false },
+              { "id": "crossPrev", "left": 0.385, "op": "<=", "right": 0.4196, "pass": true },
               { "id": "volume", "left": 2.5082, "op": ">=", "right": 1.5, "pass": true, "param": "volumeRatioMin" }
             ]
           },

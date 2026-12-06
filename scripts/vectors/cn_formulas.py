@@ -241,8 +241,9 @@ def f_ma20_slope(s, x, i, p):
 
 def f_macd_golden(s, x, i, p):
     # TSP macd_golden.py: golden = (dif > dea) & (previous_dif <= previous_dea); entry &= vol_ratio_5d >= vol_ratio_min
-    return [C('cross', x['dif'][i], '>', x['dea'][i]),
-            C('crossPrev', x['dif'][i - 1], '<=', x['dea'][i - 1]),
+    # DIF、DEA 是价格的差，界面按当天的价位口径写（同价格类读数）。
+    return [C('cross', x['dif'][i], '>', x['dea'][i], 'price'),
+            C('crossPrev', x['dif'][i - 1], '<=', x['dea'][i - 1], 'price'),
             C('volume', vol_ratio(s, i), '>=', p['volumeRatioMin'], param='volumeRatioMin')]
 
 
