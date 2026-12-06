@@ -51,6 +51,7 @@ import {
   CN_SENTIMENT_HISTORY,
 } from '@katanaview/market/wire/cn/history'
 import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
+import { CN_BULL_HISTORY } from '@katanaview/market/wire/cn/bull-history'
 import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { type Message } from '@katanaview/market/wire/message'
 import { type ServedSource } from '@katanaview/market/wire/source'
@@ -78,6 +79,7 @@ import {
   type Matrix,
 } from './day-bars-calc.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import { bullHistorySpec, createBullHistory } from './bull-history.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
@@ -233,6 +235,7 @@ export function ashareInfo(): SourceInfo {
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
+        bullHistorySpec(),
       ),
   }
 }
@@ -484,6 +487,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       )
     return { matrix, end }
   }
+  const bullHistory = createBullHistory({ archive })
   const sentimentHistory = createSentimentHistory({
     archive,
     series: options.daySeries,
@@ -655,6 +659,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           },
         )
       return newHighTable(matrix, end, (options.now ?? Date.now)())
+    }
+    if (dataset === CN_BULL_HISTORY.id) {
+      const parsed = CN_BULL_HISTORY.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      const { matrix, end } = await matrixAt(parsed.data.date)
+      return bullHistory.table(matrix, statesOf(matrix), end, Number(parsed.data.days), (options.now ?? Date.now)())
     }
     if (dataset === CN_BOARD_MEMBERS.id) {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
