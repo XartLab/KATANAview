@@ -230,6 +230,20 @@ test('ashare-tools-speed-quotes', async ({ page }) => {
       return got.join() === [...got].sort((a, b) => a - b).join()
     })
     .toBe(true)
+  // 再点「涨跌幅」（带居中条的列）按它排：负数、小数照数值排，不按字排。
+  const changes = async () =>
+    (await rows.locator('[data-col="changePercent"]').allTextContents()).map((text) =>
+      Number(text.replace('−', '-').replace(/[+%]/g, '')),
+    )
+  await quotes.getByRole('button', { name: '涨跌幅', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const got = await changes()
+      return (
+        got.join() === [...got].sort((a, b) => b - a).join() || got.join() === [...got].sort((a, b) => a - b).join()
+      )
+    })
+    .toBe(true)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 

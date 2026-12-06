@@ -200,8 +200,8 @@ function gridColumns(
     }
     if (column.item === 'bar')
       return {
+        // 类型留 number（只换画法 cell）：DataGrid 按类型挑比较方式，custom 按文字比，表头点着排时负数、小数会排乱（#2689 实测）。
         ...base,
-        type: 'custom',
         cell: (item) => {
           const value = number(item)
           if (value === null) return shown(item).text
@@ -218,8 +218,8 @@ function gridColumns(
       }
     if (column.item === 'centerBar')
       return {
+        // 类型留 number（只换画法 cell）：DataGrid 按类型挑比较方式，custom 按文字比，表头点着排时负数、小数会排乱（#2689 实测）。
         ...base,
-        type: 'custom',
         cell: (item) => {
           const value = number(item)
           if (value === null) return shown(item).text
