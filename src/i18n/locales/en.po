@@ -3066,6 +3066,11 @@ msgstr "KATANA built-in tool · broken limit-ups that fell the most (losers on t
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-minute-signals.reference"
+msgstr "KATANA built-in analysis tool · Replay intraday signals on historical 1-minute bars, what happened after each trigger with a summary, click a row to jump the chart there (after tick-stock-panel's intraday signals and replay check)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-big-orders.reference"
 msgstr "KATANA built-in tool · Time stream of intraday large-order anomalies (after the 84x.cn market changes)"
 
@@ -14460,6 +14465,11 @@ msgstr "Intraday"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/minute-signal-tool.ts
 msgid "盘中信号回放"
+msgstr "Intraday signal replay"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-minute-signals.title"
 msgstr "Intraday signal replay"
 
 #: src/analysis/ashare-tools.ts

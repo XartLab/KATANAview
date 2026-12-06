@@ -49,7 +49,6 @@ const SHOWN_ROWS = 200
 /** 分布条一格几分钟：240 个交易分钟分成 48 格，一格约是窄格里的 6px（380px 宽减内距）。推导。 */
 const BIN_MINUTES = 5
 
-export type ReplayTarget = { symbol: string; name: string }
 type Loaded = { key: string; bars: Map<string, LoadedBars>; failed: Map<string, string>; done: number }
 
 export function MinuteSignalReplayView({

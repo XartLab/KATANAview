@@ -53,6 +53,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   RpsBoard: ['table'],
   // 板块盘中轮动（#2675）：三张表（曲线、切换走势、榜单）一起画，同上不进「换个画法」的候选；主表 lines 是长表的 series。
   BoardRotation: ['series'],
+  // 盘中信号回放（#2760）：自己经数据源取 1 分钟 K 来算，不吃数据集的表；同上不进「换个画法」的候选。
+  MinuteSignalReplay: 'value',
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

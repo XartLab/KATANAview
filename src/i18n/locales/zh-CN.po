@@ -3066,6 +3066,11 @@ msgstr "KATANA 内置分析工具 · 炸板后回落最深的（照复盘吧看�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-minute-signals.reference"
+msgstr "KATANA 内置分析工具 · 用历史 1 分钟 K 重放盘中信号，每次触发之后的表现与汇总，点一行图表跳到那一刻（照 tick-stock-panel 的盘中信号与回放验证）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-big-orders.reference"
 msgstr "KATANA 内置分析工具 · 盘中大单异动的时间流（照复盘吧行情异动）"
 
@@ -14460,6 +14465,11 @@ msgstr "盘中"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/minute-signal-tool.ts
 msgid "盘中信号回放"
+msgstr "盘中信号回放"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-minute-signals.title"
 msgstr "盘中信号回放"
 
 #: src/analysis/ashare-tools.ts

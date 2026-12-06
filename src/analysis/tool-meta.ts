@@ -94,6 +94,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-futures-oi': meta('global'),
   'cn-rps': meta('screen'),
   'cn-new-high': meta('screen'),
+  // 盘中信号回放（#2760）：20 × 14，控件两行、汇总与分布一行、表十来行放得下；没在内置看板里用过，推导（同板块盘中轮动的量级）。
+  'cn-minute-signals': meta('screen', { w: 20, h: 14 }),
 }
 
 /** 一个工具在组件库里属于哪一类；没登记（不是 A 股的）是 undefined。 */

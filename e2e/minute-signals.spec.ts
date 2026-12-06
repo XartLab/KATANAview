@@ -66,7 +66,9 @@ test('minute-signals-replay', async ({ page }) => {
   // 一天里的分布：48 格，至少一格有高度。
   const bars = tool(page).locator('.kc-msr-tod-bar')
   await expect(bars).toHaveCount(48)
-  expect(await bars.evaluateAll((list) => list.some((bar) => bar.getBoundingClientRect().height > 0))).toBe(true)
+  await expect
+    .poll(() => bars.evaluateAll((list) => list.some((bar) => bar.getBoundingClientRect().height > 0)))
+    .toBe(true)
 
   // 2. 换成「放量」：多出窗口与倍数两个下拉，触发次数跟着变（换信号只重算，不重取）。
   await choose(page, '信号', '放量')

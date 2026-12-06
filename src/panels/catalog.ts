@@ -893,6 +893,16 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、切换走势与盘中板块榜，可重放（照复盘吧盘中资金动向与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-minute-signals.title', message: '盘中信号回放' }),
+        'cn-minute-signals',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-minute-signals.reference',
+            message:
+              'KATANA 内置分析工具 · 用历史 1 分钟 K 重放盘中信号，每次触发之后的表现与汇总，点一行图表跳到那一刻（照 tick-stock-panel 的盘中信号与回放验证）',
+          }),
+      ),
     ],
   ),
   group(
