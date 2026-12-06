@@ -59,10 +59,10 @@ export function strategyMarkers(
   })
 }
 
-// 图上的成交标记有两路来源（本机服务跑的脚本策略、Worker 里跑的 Pine 策略），引擎的 setSeriesMarkers 是整份替换：
+// 图上的序列标记有三路来源（本机服务跑的脚本策略、Worker 里跑的 Pine 策略的成交，盘中信号的触发点 #2760），引擎的 setSeriesMarkers 是整份替换：
 // 各路把自己的标记交到这里，合起来一次设。
 const owned = new WeakMap<ChartApi, Map<string, SeriesMarker[]>>()
-export function setStrategyMarkers(api: ChartApi, owner: 'script' | 'pine', markers: SeriesMarker[]) {
+export function setStrategyMarkers(api: ChartApi, owner: 'script' | 'pine' | 'signal', markers: SeriesMarker[]) {
   const map = owned.get(api) ?? new Map<string, SeriesMarker[]>()
   owned.set(api, map)
   map.set(owner, markers)

@@ -57,6 +57,7 @@ import { layerDef, studyLabel } from './studies'
 import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from './style-appearance'
 import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
+import { MinuteSignalOverlay } from './MinuteSignalOverlay'
 import { PineStrategyOverlay } from './PineStrategyOverlay'
 import { StrategyOverlay } from './StrategyOverlay'
 import { TradeOverlay } from './TradeOverlay'
@@ -624,6 +625,7 @@ export function LiveChart({
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
       <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
       <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} />
+      <MinuteSignalOverlay api={api} ctx={ctx} symbol={symbol} />
       <TradePlus api={api} ctx={ctx} />
     </>
   )
