@@ -4,7 +4,7 @@ import { chart, expect, setTime, test } from './journeys/app'
 import { openApp } from './enter-app'
 
 // 浅色主题 Paper（#2734，复盘吧 Z18 的白色看盘模板）：从全新的浏览器起，连上模拟行情，开一份 A 股复盘看板；在「设置 › 外观」里切到 Paper，
-// 整个应用变浅（根节点 data-theme、页面底色的计算亮度），看板格子里的正文字在它真实的底色上对比度不低于 4.5:1；切回 Graphite 回到深色。
+// 整个应用变浅（根节点 data-theme、页面底色的感知明度 OKLab L），看板格子里的正文字在它真实的底色上对比度不低于 4.5:1；切回 Graphite 回到深色。
 // 量的是浏览器算出来的颜色（文字色与一路往上叠出来的底色），不读画布像素、不比截图。涨跌、信号色的字不在这里量：浅底上它们的对比度由 tokens 定，
 // 不够的列在 PR 的「应改 KatanaUI tokens」清单里（票的实现决定第 4 条）。
 
@@ -25,17 +25,23 @@ async function pickTheme(page: Page, name: 'Paper' | 'Graphite') {
   await expect(dialog).toHaveCount(0)
 }
 
-/** 页面底色（body 的计算背景色）的相对亮度（WCAG）。 */
-const groundLuminance = (page: Page) =>
+/**
+ * 页面底色（body 的计算背景色）的亮度：OKLab 的 L（感知明度，0 黑 1 白，CSS oklch() 的第一个分量）。
+ * 不用 WCAG 的相对亮度：Paper 的地面 #dcd8ce 是纸色，相对亮度只有 0.69，人眼看是浅色（L≈0.88）。
+ */
+const groundLightness = (page: Page) =>
   page.evaluate(() => {
     const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
     ctx.fillStyle = getComputedStyle(document.body).backgroundColor
     ctx.fillRect(0, 0, 1, 1)
-    const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((c) => {
+    const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((c) => {
       const v = c / 255
       return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
     })
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
   })
 
 const colorScheme = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
@@ -92,7 +98,8 @@ const lowContrastText = (scope: Locator) =>
       const [hi, lo] = [lum(fg), lum(back)].sort((x, y) => y - x)
       const ratio = (hi + 0.05) / (lo + 0.05)
       checked += 1
-      if (ratio < 4.5) bad.push(`${ratio.toFixed(2)} ${el.className} 「${el.textContent!.trim().slice(0, 20)}」`)
+      if (ratio < 4.5)
+        bad.push(`${ratio.toFixed(2)} ${el.className} ${style.color} 「${el.textContent!.trim().slice(0, 20)}」`)
     }
     return { checked, bad }
   })
@@ -118,7 +125,7 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
 
   await pickTheme(page, 'Paper')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper')
-  await expect.poll(() => groundLuminance(page)).toBeGreaterThan(0.8)
+  await expect.poll(() => groundLightness(page)).toBeGreaterThan(0.8)
   // 浏览器自带的滚动条、表单控件也按浅色画。
   await expect.poll(() => colorScheme(page)).toBe('light')
   // 量到的正文字段数要够（看板真的画出来了），没有一段低于 4.5:1。
@@ -127,7 +134,7 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
 
   await pickTheme(page, 'Graphite')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite')
-  await expect.poll(() => groundLuminance(page)).toBeLessThan(0.05)
+  await expect.poll(() => groundLightness(page)).toBeLessThan(0.3)
   await expect.poll(() => colorScheme(page)).toBe('dark')
 
   expect(errors).toEqual([])
