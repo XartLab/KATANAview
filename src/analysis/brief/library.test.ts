@@ -235,4 +235,30 @@ describe('删除可撤销（#2770）', () => {
     expect((await port.load()).entries).toEqual([first])
     expect(book.act({ type: 'restore', entry: first.id }).ok).toBe(false)
   })
+
+  it('撤销删除时同一归档键已有一份生效（或一份草稿）：放回来的记成被替下，不会两份同时生效', async () => {
+    const book = createBriefBook({ port: memoryBriefPort(), lookup: () => null })
+    await book.ready
+    const doc = { module: 'morning', tradeDate: '2026-11-12', sections: [{ title: 'x', sentences: [] }] }
+    const states = () => book.store.state.entries.map((item) => [item.origin, item.state]).sort()
+    // 接受 A → 删 A → 收 B 并接受 → 撤销 A。
+    await book.receive({ origin: 'a', agent: 'A', source: JSON.stringify(doc) })
+    const a = book.store.state.entries[0].id
+    book.act({ type: 'accept', entry: a })
+    book.act({ type: 'remove', entry: a })
+    await book.receive({ origin: 'b', agent: 'A', source: JSON.stringify(doc) })
+    book.act({ type: 'accept', entry: book.store.state.entries.find((item) => item.origin === 'b')!.id })
+    book.act({ type: 'restore', entry: a })
+    expect(states()).toEqual([
+      ['a', 'superseded'],
+      ['b', 'accepted'],
+    ])
+    // 草稿：删草稿 C → 收草稿 D → 撤销 C，只留 D 一份草稿。
+    await book.receive({ origin: 'c', agent: 'A', source: JSON.stringify(doc) })
+    const c = book.store.state.entries.find((item) => item.origin === 'c')!.id
+    book.act({ type: 'remove', entry: c })
+    await book.receive({ origin: 'd', agent: 'A', source: JSON.stringify(doc) })
+    book.act({ type: 'restore', entry: c })
+    expect(book.store.state.entries.filter((item) => item.state === 'draft').map((item) => item.origin)).toEqual(['d'])
+  })
 })

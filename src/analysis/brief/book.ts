@@ -473,7 +473,16 @@ export function createBriefBook({
         const entry = store.state.removed.find((item) => item.id === action.entry)
         if (!entry) return fail(msg`这份稿撤销不了了`)
         store.setState((state) => ({ ...state, removed: state.removed.filter((item) => item.id !== entry.id) }))
-        putEntry(entry)
+        // 删掉以后同一归档键下可能又收了稿、接受了新的一版：原样放回会有两份同时生效（或两份草稿）。
+        // 同一状态已经有人占着时，放回来的这份记成「被替下」，跟收稿替下旧草稿、接受替下旧版同一个规矩。
+        const taken = store.state.entries.some(
+          (other) =>
+            other.id !== entry.id &&
+            archiveKey(other) === archiveKey(entry) &&
+            (entry.state === 'draft' || entry.state === 'accepted') &&
+            other.state === entry.state,
+        )
+        putEntry(taken ? { ...entry, state: 'superseded', closedAt: at } : entry)
         return { ok: true, id: entry.id }
       }
       case 'wait':
