@@ -71,6 +71,8 @@ export function DataBasis({ entries }: { entries: readonly BasisEntry[] }) {
             </span>
           </span>
         ))}
+        {/* 跟前面隔一个空格（不用外边距）：折到行首时空格被吃掉，按钮跟悬挂缩进对齐。 */}
+        {entries.length > SHOWN && ' '}
         {entries.length > SHOWN && (
           <button type="button" className="kc-chat-basis-more" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? t`收起` : t`等 ${more} 个`}

@@ -192,7 +192,6 @@
   color: var(--k-status-warn-foreground);
 }
 .kc-chat-basis-more {
-  margin-left: var(--k-spacing-100);
   padding: 0;
   border: 0;
   background: none;
