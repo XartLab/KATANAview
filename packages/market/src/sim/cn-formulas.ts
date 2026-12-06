@@ -130,8 +130,24 @@ function blankColumns(ref: string, name: string, board: string | null, size: num
   }
 }
 
+type RulesOn = (instrument: ReturnType<typeof instrumentOf>, date: string) => ReturnType<typeof rulesFor>
+
+/**
+ * 规则表按「品种的规则身份 + 日子」记一份：rulesFor 只看交易所、板块、标记、类别、上市日与日子（rules.ts 的 matches 与新股那段），
+ * 1200 只样本股只有十来种身份。依据：实测（2026-12-06，本机）——rulesFor 一次约 5 微秒，样本股逐只逐日问是 1200 × 约 180 天 ≈ 21.6 万次、约 1 秒，
+ * 是模拟数据造一遍的大头（CI 上把 sim/cn-formulas.test.ts 的第一条测试拖过了 5 秒）。
+ */
+function rulesMemo(): RulesOn {
+  const memo = new Map<string, ReturnType<typeof rulesFor>>()
+  return (instrument, date) => {
+    const key = `${instrument.venue}|${instrument.board ?? ''}|${instrument.flags?.join(',') ?? ''}|${instrument.listedOn ?? ''}|${date}`
+    if (!memo.has(key)) memo.set(key, rulesFor(instrument, Date.parse(`${date}T07:00:00Z`)))
+    return memo.get(key)!
+  }
+}
+
 /** 一只样本股从 SIM_START 起的日线。第 13 只是次新（上市在日历中段，头几天不设涨跌幅），第 17 只停牌到最后十天。 */
-function sampleColumns(sample: Sample, index: number, calendar: readonly string[]): Columns {
+function sampleColumns(sample: Sample, index: number, calendar: readonly string[], rulesOn: RulesOn): Columns {
   const out = blankColumns(sample.ref, sample.name, boardOf(sample.venue, sample.code), calendar.length)
   const random = lcg(sample.seed)
   const listedAt = index === 12 ? Math.max(0, calendar.length - 70) : 0
@@ -155,7 +171,7 @@ function sampleColumns(sample: Sample, index: number, calendar: readonly string[
     if (at < listedAt) continue
     if (index === 16 && at < calendar.length - 10 && at > 20) continue
     const prev = close
-    const rules = rulesFor(instrument, Date.parse(`${calendar[at]}T07:00:00Z`))
+    const rules = rulesOn(instrument, calendar[at])
     const limits = rules ? limitPrices(rules, prev, 0.01) : null
     let next = limits
       ? roll < LIMIT_RATE
@@ -204,47 +220,60 @@ function instrumentColumns(instrument: SimInstrument, calendar: readonly string[
   return out
 }
 
+/** 一个回放日（当天盘中按分钟）的日线只造一份：换范围、改阈值都用同一份，不再从头造 1200 只样本股。 */
+const archives = new Map<string, { calendar: string[]; stocks: CnFormulaStock[] }>()
 const cache = new Map<string, ReturnType<typeof cnFormulaScreen>>()
-/** 缓存几份结果（换范围、改阈值、回放日各一份）。依据：配置——一份约几 MB，8 份够来回切。 */
+/** 缓存几份结果（换范围、改阈值、回放日各一份）。依据：配置——一份约几 MB，8 份够来回切；日线存档同样留 8 份。 */
 const CACHE_LIMIT = 8
+
+function remember<T>(map: Map<string, T>, key: string, value: T): T {
+  if (map.size >= CACHE_LIMIT) map.delete(map.keys().next().value!)
+  map.set(key, value)
+  return value
+}
+
+function archiveOf(date: string, now: number, dayKey: string) {
+  const known = archives.get(dayKey)
+  if (known) return known
+  const calendar = calendarTo(date)
+  if (calendar.length === 0)
+    throw new WireError('source_error', `${date} 早于模拟日线的起点`, {
+      code: 'not_ready',
+      text: `${date} 没有模拟日线`,
+    })
+  const rulesOn = rulesMemo()
+  const stocks: CnFormulaStock[] = [
+    ...SIM_INSTRUMENTS.filter((instrument) => instrument.quote === 'CNY' && instrument.board).map((instrument) =>
+      instrumentColumns(instrument, calendar, now),
+    ),
+    ...samples().map((sample, index) => sampleColumns(sample, index, calendar, rulesOn)),
+  ].map(({ limits, ...columns }) => ({
+    ...columns,
+    // 模拟源没有成交额：收盘 × 量 估一个（只给卡片上的「成交额」有数可看）。
+    amount: Float64Array.from(columns.close, (close, at) => close * columns.volume[at]),
+    limitsOf: (at: number) => limits[at] ?? null,
+  }))
+  return remember(archives, dayKey, { calendar, stocks })
+}
 
 function screen(date: string, now: number, scope: 'filtered' | 'all', settingsText: string) {
   // 当天盘中的日 K 还在走：按分钟换一份；往日的一天一份。
   const live = date === new Date(now + 8 * 3_600_000).toISOString().slice(0, 10)
-  const key = `${date}|${live ? Math.floor(now / 60_000) : ''}|${scope}|${settingsText}`
-  let tables = cache.get(key)
-  if (!tables) {
-    const settings = parseCnFormulaSettings(settingsText)
-    if (settings === null)
-      throw new WireError('invalid_request', '参数不对：settings 不是 { 公式: { 阈值名: 数 } } 的 JSON')
-    const calendar = calendarTo(date)
-    if (calendar.length === 0)
-      throw new WireError('source_error', `${date} 早于模拟日线的起点`, {
-        code: 'not_ready',
-        text: `${date} 没有模拟日线`,
-      })
-    const stocks: CnFormulaStock[] = [
-      ...SIM_INSTRUMENTS.filter((instrument) => instrument.quote === 'CNY' && instrument.board).map((instrument) =>
-        instrumentColumns(instrument, calendar, now),
-      ),
-      ...samples().map((sample, index) => sampleColumns(sample, index, calendar)),
-    ].map(({ limits, ...columns }) => ({
-      ...columns,
-      // 模拟源没有成交额：收盘 × 量 估一个（只给卡片上的「成交额」有数可看）。
-      amount: Float64Array.from(columns.close, (close, at) => close * columns.volume[at]),
-      limitsOf: (at: number) => limits[at] ?? null,
-    }))
-    const started = performance.now()
-    const computed = cnFormulaScreen(
-      { calendar, stored: calendar.map(() => true), stocks },
-      { end: calendar.length - 1, scope, settings },
-    )
-    const elapsedMs = Math.round(performance.now() - started)
-    tables = { ...computed, counts: computed.counts.map((row) => ({ ...row, elapsedMs })) }
-    if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!)
-    cache.set(key, tables)
-  }
-  return tables
+  const dayKey = `${date}|${live ? Math.floor(now / 60_000) : ''}`
+  const key = `${dayKey}|${scope}|${settingsText}`
+  const cached = cache.get(key)
+  if (cached) return cached
+  const settings = parseCnFormulaSettings(settingsText)
+  if (settings === null)
+    throw new WireError('invalid_request', '参数不对：settings 不是 { 公式: { 阈值名: 数 } } 的 JSON')
+  const { calendar, stocks } = archiveOf(date, now, dayKey)
+  const started = performance.now()
+  const computed = cnFormulaScreen(
+    { calendar, stored: calendar.map(() => true), stocks },
+    { end: calendar.length - 1, scope, settings },
+  )
+  const elapsedMs = Math.round(performance.now() - started)
+  return remember(cache, key, { ...computed, counts: computed.counts.map((row) => ({ ...row, elapsedMs })) })
 }
 
 /** 取一张模拟数据集；参数不对抛 invalid_request。 */
