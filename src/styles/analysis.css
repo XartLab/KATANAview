@@ -295,6 +295,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 声明了 maxWidth 的文字格：到上限省略，不压到下一列（DataTable 的 render，#2745）。 */
+.kc-an-cell-clip {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* 行里的迷你线（#2463）：72×18，跟一行文字同高，不撑高行。 */
 .kc-an-spark {
   display: block;

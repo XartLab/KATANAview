@@ -157,12 +157,25 @@ function gridColumns(
           const value = read(item)
           return value === undefined || value === null ? '—' : (column.map?.[plainText(value)] ?? plainText(value))
         },
-        render: column.channel
-          ? (item) => {
-              const text = plainText(read(item))
-              return linked(column.map?.[text] ?? text, text)
-            }
-          : undefined,
+        // 列声明了 maxWidth 时，表格件的文字格到了上限不截断、会压到下一列（#2745 走查：长基金简称盖住公告列），
+        // 这里自己包一层省略号，完整文字放 title。表格件补上之前先在适配层兜住，见 PR 的「应搬到 KatanaUI」。
+        render:
+          column.channel || column.maxWidth !== undefined
+            ? (item) => {
+                const value = read(item)
+                const raw = value === undefined || value === null ? '' : plainText(value)
+                const shownText = raw === '' ? '—' : (column.map?.[raw] ?? raw)
+                const body =
+                  column.maxWidth === undefined ? (
+                    shownText
+                  ) : (
+                    <span className="kc-an-cell-clip" title={shownText}>
+                      {shownText}
+                    </span>
+                  )
+                return column.channel && raw !== '' ? linked(body, raw) : body
+              }
+            : undefined,
       }
     const format = column.format
     const shown = (item: Item) => {
