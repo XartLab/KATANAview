@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import type { DayClosesState } from './use-day-closes'
+import type { DayClosesStatus } from './nav-view'
 
-// 净值对基准下面的几行说明：未定版的估算点、停牌按最近收盘、没价不估、盈亏币种跟账户不同不画、基准取不到的原因、没设初始资金（#2710）。
+// 净值对基准下面的几行说明（#2710、#2728）：未定版的估算点、停牌按最近收盘、没价不估、盈亏币种跟账户不同不画、基准取不到的原因、没设初始资金（#2710）。
 // 都是「图上为什么这样画」，不另起弹窗；一条一行。
 
 export function NavNotes({
   provisional,
+  lastLabel,
   asOfText,
   stale,
   missing,
@@ -17,18 +18,20 @@ export function NavNotes({
   noCash,
 }: {
   provisional: { text: string } | null
+  /** 估算点按什么价估（「回放最新价」「最新价」）。 */
+  lastLabel: string
   asOfText: string
   stale: string[]
   missing: boolean
   /** 盈亏币种跟账户币种不同（币本位合约）：两个币种名；不是这种情况是 null。 */
   foreign: { pnl: string; account: string } | null
-  bench: DayClosesState | null
+  bench: DayClosesStatus | null
   fromFirst: boolean
   noCash: boolean
 }) {
   const { t } = useLingui()
   const notes: string[] = []
-  if (provisional) notes.push(t`未定版：当日还没收盘，按回放最新价估 ${provisional.text}（${asOfText}），收盘后定版`)
+  if (provisional) notes.push(t`未定版：当日还没收盘，按${lastLabel}估 ${provisional.text}（${asOfText}），收盘后定版`)
   if (stale.length > 0)
     notes.push(
       t`${plural(stale.length, { other: '# 个交易日' })}没有收盘价（停牌：${stale.join(', ')}），按最近收盘价计`,
@@ -50,7 +53,7 @@ export function NavNotes({
   if (noCash) notes.push(t`没设初始资金：纵轴是累计净盈亏，没有收益率与基准`)
   if (notes.length === 0) return null
   return (
-    <ul className="kc-rt-nav-notes">
+    <ul className="kc-nav-notes">
       {notes.map((note) => (
         <li key={note}>{note}</li>
       ))}

@@ -12,8 +12,8 @@ import { formatDateTime, formatMonthDayMinute } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
 import type { DataColumn, Tone } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
-import { formatPercent } from '../ledger-tables/journal-view'
-import type { RoundRow } from './nav-view'
+import { formatPercent } from './journal-view'
+import type { RoundRow, RoundsModel } from './nav-view'
 
 // 回合表的列（#2710，TSP P10 的回合明细）：一行一个 FIFO 回合（一次平仓吃掉一个开仓批次的一段），点开多两行：
 // 开仓批次（这一批原有多少、这一回合拿走多少、之后还剩多少、分到的开仓费）与平仓成交（成交价、分到的平仓费）。
@@ -27,11 +27,14 @@ export const roundColumnSpecs: ColumnSpec[] = [
   { id: 'rdNet', label: msg`净盈亏`, width: 104, align: 'right' },
   { id: 'rdRatio', label: msg`收益率`, width: 72, align: 'right' },
   { id: 'rdDays', label: msg`持有`, width: 56, align: 'right' },
+  { id: 'rdMae', label: msg`最大浮亏`, width: 104, align: 'right' },
   { id: 'rdOpenPx', label: msg`开仓价`, width: 92, align: 'right' },
   { id: 'rdClosePx', label: msg`平仓价`, width: 92, align: 'right' },
   { id: 'rdFee', label: msg`费用`, width: 92, align: 'right' },
   { id: 'rdOpen', label: msg`开仓`, width: 132 },
   { id: 'rdLot', label: msg`批次消耗`, width: 180 },
+  // 多品种的账户（模拟盘）才放进表里（RoundsTable 的 multi）；放在最后，窄格里按宽度收列时先收它
+  { id: 'rdSym', label: msg`品种`, width: 112 },
 ]
 
 export type RoundPlaces = { price: number | null; qty: number | null }
@@ -39,10 +42,17 @@ export type RoundPlaces = { price: number | null; qty: number | null }
 const toneOf = (value: { isZero(): boolean; gt(n: number): boolean }): Tone | undefined =>
   value.isZero() ? undefined : value.gt(0) ? 'up' : 'down'
 
-export function roundColumns(zone: DisplayZone, places: RoundPlaces): DataColumn<RoundRow>[] {
+export function roundColumns(
+  zone: DisplayZone,
+  placesOf: (instrument: string) => RoundPlaces,
+  excursions: RoundsModel['excursions'],
+  nameOf: (instrument: string) => string = (instrument) => instrument,
+): DataColumn<RoundRow>[] {
   const when = (time: number) => formatDateTime(time, zone)
   const short = (time: number) => formatMonthDayMinute(time, zone)
-  const qty = (round: Round, value = round.qty) => formatQty(value.toFixed(), places.qty)
+  const qty = (round: Round, value = round.qty) => formatQty(value.toFixed(), placesOf(round.instrument).qty)
+  const price = (round: Round, value: Round['openPrice']) =>
+    formatAvgPrice(value.toFixed(), placesOf(round.instrument).price)
   const money = (round: Round, value: Round['net']) => formatSignedMoney(value, round.currency)
   // 分摊出来的费用常带十几位小数：按币种位数写（同金额列）；不到一分的照写原值，免得写成 0.00（同 replay-trading-view 的佣金合计）。
   // 原值在悬停提示里
@@ -81,12 +91,12 @@ export function roundColumns(zone: DisplayZone, places: RoundPlaces): DataColumn
     {
       id: 'rdOpenPx',
       kind: 'number',
-      text: (row) => (row.kind === 'close' ? '' : formatAvgPrice(row.round.openPrice.toFixed(), places.price)),
+      text: (row) => (row.kind === 'close' ? '' : price(row.round, row.round.openPrice)),
     },
     {
       id: 'rdClosePx',
       kind: 'number',
-      text: (row) => (row.kind === 'open' ? '' : formatAvgPrice(row.round.closePrice.toFixed(), places.price)),
+      text: (row) => (row.kind === 'open' ? '' : price(row.round, row.round.closePrice)),
     },
     {
       id: 'rdFee',
@@ -138,6 +148,33 @@ export function roundColumns(zone: DisplayZone, places: RoundPlaces): DataColumn
       kind: 'number',
       text: (row) => (row.kind === 'round' ? plural(row.round.holdDays, { other: '# 天' }) : ''),
       title: () => t({ message: '开仓日到平仓日的自然日差，同日开平是 0', context: 'tooltip' }),
+    },
+    {
+      id: 'rdMae',
+      kind: 'number',
+      // 按日 K 的高低价估（分不出日内先后，偏宽），前面写「≈」；没有行情写「—」，不拿成交价顶替
+      text: (row) => {
+        if (row.kind !== 'round') return ''
+        const hit = excursions.get(row.round.id)
+        if (!hit) return '—'
+        return `${hit.approximate ? '≈' : ''}${hit.mae.isZero() ? formatMoneyAmount('0', row.round.currency) : money(row.round, hit.mae)}`
+      },
+      sort: (row) => excursions.get(row.round.id)?.mae.toFixed(),
+      tone: (row) => (row.kind === 'round' && excursions.get(row.round.id)?.mae.lt(0) ? 'down' : undefined),
+      title: (row) => {
+        const hit = row.kind === 'round' ? excursions.get(row.round.id) : undefined
+        return hit
+          ? t({
+              message: `持仓期间最不利的价 ${price(row.round, hit.price)}（${when(hit.time)}），按开仓价与这一回合的数量算；占入场成本 ${formatPercent(hit.maeRatio, 2)}。${hit.approximate ? '按日 K 的高低价估，分不出日内先后，偏宽' : ''}`,
+              context: 'tooltip',
+            })
+          : t({ message: '持仓期间的行情还没取到或取不到：不估', context: 'tooltip' })
+      },
+    },
+    {
+      id: 'rdSym',
+      text: (row) => (row.kind === 'round' ? nameOf(row.round.instrument) : ''),
+      title: (row) => row.round.instrument,
     },
     {
       id: 'rdLot',

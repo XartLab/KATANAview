@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { FillIn, NavSeries, SpecIn } from '@katanaview/ledger'
+import type { FillIn, SpecIn } from '@katanaview/ledger'
 import { useEffect, useMemo, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
 import { replayTime } from '../../connections/replay'
 import type { PanelContext } from '../kit/types'
-import { benchmarkSymbol, isBenchmark, navSeries, settleKey, type BenchmarkChoice } from './nav-view'
-import { useDayCloses, type DayClosesState } from './use-day-closes'
+import {
+  benchmarkSymbol,
+  isBenchmark,
+  navSeries,
+  settleKey,
+  tradingDayOf,
+  yearDaysOf,
+  type BenchmarkChoice,
+  type DayBar,
+  type NavState,
+} from '../ledger-tables/nav-view'
+import { mergeStatus, useDayCloses, type DayClosesState } from '../ledger-tables/use-day-closes'
 
 // 净值对基准的数据（#2710）：回放时刻、日收盘、基准、净值序列。概览页取一次，同一份给「净值对基准」那块和顶上的读数行
 // （最大回撤按定版净值，一屏只有一个口径），不各算一份。
@@ -35,17 +45,10 @@ function useReplayNow(fallback: number): number {
   return replay ? replayTime(replay, wall) : fallback
 }
 
-export type NavState = {
-  asOf: number
-  choice: BenchmarkChoice
-  benchSymbol: string | null
-  closes: DayClosesState
-  bench: DayClosesState
-  series: NavSeries | null
-}
+export type ReplayNav = { state: NavState; bars: readonly DayBar[] | null }
 
 /** source 是 null（台账里没有这个品种的规格）时不取数，series 是 null。 */
-export function useNavSeries(ctx: PanelContext, source: NavSource | null, last: string | null): NavState {
+export function useNavSeries(ctx: PanelContext, source: NavSource | null, last: string | null): ReplayNav {
   const start = source?.start ?? 0
   const instrument = source?.instrument ?? null
   const asOf = Math.max(useReplayNow(source?.lastTime ?? 0), start)
@@ -70,14 +73,29 @@ export function useNavSeries(ctx: PanelContext, source: NavSource | null, last: 
     () =>
       source && closes.state === 'ready'
         ? navSeries({
-            ...source,
-            last,
+            instruments: [
+              { instrument: source.instrument, spec: source.spec, fills: source.fills, closes: closes.closes, last },
+            ],
+            currency: source.currency,
+            cash: source.cash,
+            start: source.start,
             asOf,
-            closes: closes.closes,
             benchmark: bench.state === 'ready' ? bench.closes : null,
+            day: tradingDayOf(asOf, source.instrument),
+            yearDays: yearDaysOf(source.instrument),
           })
         : null,
     [closes, bench, source, asOf, last],
   )
-  return { asOf, choice, benchSymbol, closes, bench, series }
+  const state: NavState = {
+    asOf,
+    choice,
+    benchSymbol,
+    self: instrument,
+    closes: mergeStatus([closes]),
+    bench: mergeStatus([bench]),
+    series,
+    yearDays: instrument === null ? 365 : yearDaysOf(instrument),
+  }
+  return { state, bars: closes.state === 'ready' ? closes.closes : null }
 }

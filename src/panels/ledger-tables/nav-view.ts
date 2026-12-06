@@ -3,13 +3,17 @@ import { zonedWallToTime, type Bar } from '@katanaview/chart'
 import {
   buildDailyNav,
   fifoRounds,
+  NAV_YEAR_DAYS,
+  roundExcursion,
   formatMoneyAmount,
   formatSignedMoney,
   roundStats,
   type DayClose,
   type FillIn,
+  type NavFill,
   type NavSeries,
   type Round,
+  type RoundExcursion,
   type RoundStats,
   type SpecIn,
   type Trade,
@@ -18,18 +22,20 @@ import {
 } from '@katanaview/ledger'
 import { isCnVenue, parseSymbolRef } from '@katanaview/market/catalog'
 import { msg } from '@lingui/core/macro'
+import { settledAt } from '../../analysis/brief/judge'
 import { formatDate } from '../../time/format'
-import type { EquityCurveInputPoint } from '@katana-ui/react/quant'
+import type { EquityCurveInputPoint, EquityCurveProps } from '@katana-ui/react/quant'
 import type { SortSpec } from '../kit/data-table-model'
 
-// 回放交易概览的「净值对基准」与「回合」（#2710，TSP P09 / P10）：日 K → 交易日收盘（DayClose），台账成交 → 净值与回合，
+// 「净值对基准」与「回合」（#2710、#2728，TSP P09 / P10）：日 K → 交易日收盘（DayClose），台账成交 → 净值与回合，
 // 都交给 @katanaview/ledger 的纯函数（daily-nav.ts、rounds.ts）算，这里只做行情换算、排序与文字。
+// 回放交易的概览与交易日志的「净值」页（模拟盘账户）共用，所以放在台账类面板共用的 ledger-tables。
 
 const DAY_MS = 86_400_000
 
 /**
- * 基准的选法（面板设置 benchmark）。auto：A 股品种对沪深 300，别的对本品种持有不动（加密货币没有公认的指数，模拟行情里也只有品种本身）；
- * self：本品种持有不动（回放起点买入、一直拿着的收益）；none：不对比；其余是 A 股指数代码。
+ * 基准的选法（面板设置 benchmark）。auto：A 股品种对沪深 300，别的对 BTC（#2728 实现决定：加密默认 BTC，币安 BTCUSDT 现货）；
+ * self：本品种持有不动（起点买入、一直拿着的收益；多品种的账户取成交最多的那个品种）；none：不对比；其余是指数或品种代码。
  * 指数代码照 A 股通道的写法（代码.交易所，src/analysis/ashare-tools.ts 的 000001.XSHG）。
  */
 export const BENCHMARKS = [
@@ -37,6 +43,7 @@ export const BENCHMARKS = [
   ['000300.XSHG', msg`沪深 300`],
   ['000905.XSHG', msg`中证 500`],
   ['000001.XSHG', msg`上证指数`],
+  ['BTCUSDT.BINANCE', msg`BTC`],
   ['self', msg`本品种持有`],
   ['none', msg`不对比`],
 ] as const
@@ -44,6 +51,7 @@ export type BenchmarkChoice = (typeof BENCHMARKS)[number][0]
 export const isBenchmark = (value: unknown): value is BenchmarkChoice => BENCHMARKS.some(([id]) => id === value)
 
 const CSI_300 = '000300.XSHG'
+const BTC = 'BTCUSDT.BINANCE'
 
 /** 这个品种在 A 股交易所吗。 */
 export const isAshare = (instrument: string): boolean => {
@@ -55,9 +63,13 @@ export const isAshare = (instrument: string): boolean => {
 export function benchmarkSymbol(choice: BenchmarkChoice, instrument: string): string | null {
   if (choice === 'none') return null
   if (choice === 'self') return instrument
-  if (choice === 'auto') return isAshare(instrument) ? CSI_300 : instrument
+  if (choice === 'auto') return isAshare(instrument) ? CSI_300 : BTC
   return choice
 }
+
+/** 年化按一年几个交易日折算：A 股 242、别的（加密 24 小时）365（ledger 的 NAV_YEAR_DAYS，依据写在那里）。 */
+export const yearDaysOf = (instrument: string): number =>
+  isAshare(instrument) ? NAV_YEAR_DAYS.ashare : NAV_YEAR_DAYS.crypto
 
 const sessionEnd = (symbol: string) => {
   const rules = parseSymbolRef(symbol).venue?.rules
@@ -65,35 +77,43 @@ const sessionEnd = (symbol: string) => {
   return rules && end ? { zone: rules.timeZone, to: end.to } : null
 }
 
+/** 一根日 K 换成的交易日收盘，带高低价与这根的起止（回合内最大浮亏用）。 */
+export type DayBar = DayClose & { open: number; end: number; high: string; low: string }
+
+/** 一天的定版时刻：A 股北京时间 15:05（同晨报复盘的 settledAt，#447「收盘 15:00，留 5 分钟给上游落定」，#2728 实现决定）。 */
+function settleOf(day: string, symbol: string, end: NonNullable<ReturnType<typeof sessionEnd>>): number {
+  if (isAshare(symbol)) return settledAt(day)
+  const [year, month, date] = day.split('-').map(Number)
+  const [hour, minute] = end.to.split(':').map(Number)
+  return zonedWallToTime({ year, month: month - 1, day: date, hour, minute }, end.zone)
+}
+
 /**
- * 日 K → 交易日收盘。有交易规则的交易所（A 股）按规则的时区写交易日，收盘时刻取最后一段连续竞价或收盘集合竞价的结束（沪深 15:00，
- * market 包 rules-cn.ts）；没有规则的（加密货币 24 小时）按 UTC 日，这根日 K 结束时（开盘 + 1 天）才算收盘。
+ * 日 K → 交易日收盘。有交易规则的交易所按规则的时区写交易日；A 股在北京时间 15:05 定版（settleOf），别的有规则的取最后一段连续竞价
+ * 或收盘集合竞价的结束（market 包的 rules）；没有规则的（加密货币 24 小时）按 UTC 日，这根日 K 结束时（开盘 + 1 天，即 UTC 零点）才算收盘。
  */
-export function dayCloses(bars: readonly Bar[], symbol: string): DayClose[] {
+export function dayCloses(bars: readonly Bar[], symbol: string): DayBar[] {
   const end = sessionEnd(symbol)
   return bars
     .filter((bar) => Number.isFinite(bar.close) && bar.close > 0)
     .map((bar) => {
-      if (!end) return { day: formatDate(bar.time, 'utc'), settleAt: bar.time + DAY_MS, close: String(bar.close) }
+      const price = { open: bar.time, end: bar.time + DAY_MS, high: String(bar.high), low: String(bar.low) }
+      if (!end)
+        return { day: formatDate(bar.time, 'utc'), settleAt: bar.time + DAY_MS, close: String(bar.close), ...price }
       const day = formatDate(bar.time, end.zone)
-      const [year, month, date] = day.split('-').map(Number)
-      const [hour, minute] = end.to.split(':').map(Number)
-      const settleAt = zonedWallToTime({ year, month: month - 1, day: date, hour, minute }, end.zone)
-      return { day, settleAt, close: String(bar.close) }
+      return { day, settleAt: settleOf(day, symbol, end), close: String(bar.close), ...price }
     })
 }
 
 /**
- * 收盘边界的记号：每跨过一次收盘（A 股 15:00、加密货币 UTC 零点）就变一次。取日 K 的钩子拿它当重取的键，
+ * 收盘边界的记号：每跨过一次收盘（A 股 15:05、加密货币 UTC 零点）就变一次。取日 K 的钩子拿它当重取的键，
  * 只在可能多出一根收完的日 K 时才取，不在每一步回放都取。
  */
 export function settleKey(time: number, symbol: string): string {
   const end = sessionEnd(symbol)
   if (!end) return formatDate(time, 'utc')
   const day = formatDate(time, end.zone)
-  const [year, month, date] = day.split('-').map(Number)
-  const [hour, minute] = end.to.split(':').map(Number)
-  return `${day}${time >= zonedWallToTime({ year, month: month - 1, day: date, hour, minute }, end.zone) ? '+' : '-'}`
+  return `${day}${time >= settleOf(day, symbol, end) ? '+' : '-'}`
 }
 
 /** 回放到的这一刻所在的交易日（估算点的日子）：跟 dayCloses 同一种写法。 */
@@ -101,18 +121,26 @@ export function tradingDayOf(time: number, symbol: string): string {
   return formatDate(time, sessionEnd(symbol)?.zone ?? 'utc')
 }
 
-export type NavModelInput = {
+export type NavModelInstrument = {
   instrument: string
   spec: SpecIn
-  fills: readonly FillIn[]
+  /** 带记账时刻的成交（模拟盘：批次时刻）；回放不带，定版值等于现值。 */
+  fills: readonly NavFill[]
+  closes: readonly DayClose[]
+  /** 最新价（估算点用）；没有是 null。 */
+  last: string | null
+}
+
+export type NavModelInput = {
+  instruments: readonly NavModelInstrument[]
   currency: string
   cash: string | null
   start: number
   asOf: number
-  closes: readonly DayClose[]
   benchmark: readonly DayClose[] | null
-  /** 回放到的最新价（估算点用）；没有是 null。 */
-  last: string | null
+  /** 估算点的交易日（asOf 所在的那天，按定版的时区写）。 */
+  day: string
+  yearDays: number
 }
 
 export function navSeries(input: NavModelInput): NavSeries {
@@ -121,11 +149,35 @@ export function navSeries(input: NavModelInput): NavSeries {
     initialCash: input.cash,
     start: input.start,
     asOf: input.asOf,
-    instruments: [{ instrument: input.instrument, spec: input.spec, fills: input.fills, closes: input.closes }],
+    yearDays: input.yearDays,
+    instruments: input.instruments.map(({ last: _last, ...item }) => item),
     benchmark: input.benchmark,
-    provisional: { day: tradingDayOf(input.asOf, input.instrument), prices: { [input.instrument]: input.last } },
+    provisional: {
+      day: input.day,
+      prices: Object.fromEntries(input.instruments.map((item) => [item.instrument, item.last])),
+    },
   })
 }
+
+/** 净值这一块要的状态：日收盘取到了没有（品种的、基准的）、算出来的序列。回放与模拟盘各有一个钩子产出它。 */
+export type NavState = {
+  asOf: number
+  choice: BenchmarkChoice
+  benchSymbol: string | null
+  /** 「本品种持有」那一个品种（基准就是它自己时，不另取日 K）。 */
+  self: string | null
+  closes: DayClosesStatus
+  bench: DayClosesStatus
+  series: NavSeries | null
+  /** 年化按一年几个交易日折算。 */
+  yearDays: number
+}
+
+/** 日收盘取的状况（不带数据）：没有品种、还在取 / 取不到（原因）、取到了。 */
+export type DayClosesStatus =
+  | { state: 'none' }
+  | { state: 'pending'; reason: 'loading' | 'offline' | 'unknown' | 'failed'; message?: string }
+  | { state: 'ready' }
 
 export type NavCurve = {
   /** 定版点（加起点）：画实线。 */
@@ -195,6 +247,73 @@ export function navCurve(
         }
       : null,
   }
+}
+
+type CurveAnnotations = NonNullable<EquityCurveProps['annotations']>
+export type NavEvent = CurveAnnotations['events'][number]
+
+/**
+ * 净值图下面的标注轨（KatanaUI EquityCurve 的 annotations，轨在回撤区与横轴之间，时段画胶囊、时刻画圆点）：
+ * - hold：回合表里点中的那个回合，从开仓到平仓一个胶囊（「点一行在图上框出持仓区间」，#2728）；
+ * - drawdown：最大回撤区间，峰到谷一个胶囊（峰是起点时从起点算），回到峰值了再接一段到回到的那天；
+ * - correction：有冲正的定版日一个圆点（定版只追加，冲正是后来补的，#2728）。
+ * 文字由调用方给（含语言）。
+ */
+export function navEvents(
+  series: NavSeries,
+  options: {
+    start: number
+    selected: Round | null
+    holdText: (round: Round) => string
+    drawdownText: string
+    recoverText: string
+    correctionText: (point: NavSeries['points'][number]) => string
+  },
+): NavEvent[] {
+  const events: NavEvent[] = []
+  const { selected } = options
+  if (selected && selected.closeTime > selected.openTime)
+    events.push({
+      key: `hold:${selected.id}`,
+      track: 'hold',
+      time: selected.openTime,
+      end: selected.closeTime,
+      label: options.holdText(selected),
+      // 跟净值线同色（series-1）：不用涨跌色，A 股红涨与国际绿涨两套配色里意思会反过来，盈亏写在文字里
+      category: 0,
+    })
+  const range = series.summary.maxDrawdownRange
+  if (range) {
+    const from = range.peak?.time ?? options.start
+    if (range.trough.time > from)
+      events.push({
+        key: 'drawdown',
+        track: 'drawdown',
+        time: from,
+        end: range.trough.time,
+        label: options.drawdownText,
+        tone: 'warn',
+      })
+    if (range.recovered && range.recovered.time > range.trough.time)
+      events.push({
+        key: 'recover',
+        track: 'drawdown',
+        time: range.trough.time,
+        end: range.recovered.time,
+        label: options.recoverText,
+        tone: 'neutral',
+      })
+  }
+  for (const point of series.points)
+    if (point.settled && point.corrections.length > 0)
+      events.push({
+        key: `correction:${point.day}`,
+        track: 'correction',
+        time: point.time,
+        label: options.correctionText(point),
+        tone: 'neutral',
+      })
+  return events
 }
 
 /**
@@ -284,16 +403,40 @@ export function fitColumns<Spec extends { id: string; width: number }>(
   return { shown, hidden: specs.slice(shown.length) }
 }
 
-export type RoundsModel = { rounds: Round[]; stats: RoundStats; unmatched: number }
+export type RoundsModel = {
+  rounds: Round[]
+  stats: RoundStats
+  unmatched: number
+  /** 回合内最大浮亏（按日 K 的高低价，偏宽）；没有行情是 null，行情还没到时整张表是空的 Map。 */
+  excursions: ReadonlyMap<string, RoundExcursion | null>
+}
 
-export function roundsModel(
-  fills: readonly FillIn[],
-  spec: SpecIn,
-  instrument: string,
-  dayOf: (time: number) => string,
-): RoundsModel {
-  const result = fifoRounds(fills, spec, instrument, dayOf)
-  return { rounds: result.rounds, stats: roundStats(result.rounds), unmatched: result.unmatched.length }
+export type RoundsInput = {
+  instrument: string
+  spec: SpecIn
+  fills: readonly FillIn[]
+  dayOf: (time: number) => string
+  /** 这个品种的日 K（算回合内最大浮亏）；还没取到是 null。 */
+  bars: readonly DayBar[] | null
+}
+
+/** 一个账户的回合：每个品种各自按 FIFO 配，合在一起汇总（同一账户币种）。 */
+export function roundsModel(inputs: readonly RoundsInput[]): RoundsModel {
+  const rounds: Round[] = []
+  const excursions = new Map<string, RoundExcursion | null>()
+  let unmatched = 0
+  for (const input of inputs) {
+    const result = fifoRounds(input.fills, input.spec, input.instrument, input.dayOf)
+    unmatched += result.unmatched.length
+    const points = input.bars?.map((bar) => ({ time: bar.open, endTime: bar.end, high: bar.high, low: bar.low }))
+    for (const round of result.rounds) {
+      // 多品种的账户里回合 id 只在品种内唯一：前面加品种
+      const keyed = inputs.length > 1 ? { ...round, id: `${input.instrument}|${round.id}` } : round
+      rounds.push(keyed)
+      if (points) excursions.set(keyed.id, roundExcursion(round, input.spec, points))
+    }
+  }
+  return { rounds, stats: roundStats(rounds), unmatched, excursions }
 }
 
 /** 回合表的一行：回合本身，或展开后它下面的开仓批次与平仓成交两行。 */
@@ -303,7 +446,7 @@ export type RoundRow =
 
 export const ROUND_SORT = 'rdClose:desc'
 
-const sortValue = (round: Round, id: string): number => {
+const sortValue = (round: Round, id: string, excursions: RoundsModel['excursions']): number => {
   switch (id) {
     case 'rdOpen':
       return round.openTime
@@ -323,16 +466,28 @@ const sortValue = (round: Round, id: string): number => {
       return round.netRatio ?? Number.NEGATIVE_INFINITY
     case 'rdDays':
       return round.holdDays
+    case 'rdMae':
+      // 没有行情的排在最后（正序与倒序都是）：用 NaN 由比较函数单独处理
+      return excursions.get(round.id)?.mae.toNumber() ?? Number.NaN
     default:
       return round.closeTime
   }
 }
 
 /** 排序只排回合这一层，展开的两行跟在自己的回合下面（同仓位簿的分组）。同值按平仓时间、id 定序，排序稳定。 */
-export function roundRows(rounds: readonly Round[], sort: SortSpec | null, open: ReadonlySet<string>): RoundRow[] {
+export function roundRows(
+  rounds: readonly Round[],
+  sort: SortSpec | null,
+  open: ReadonlySet<string>,
+  excursions: RoundsModel['excursions'] = new Map(),
+): RoundRow[] {
   const { id, desc } = sort ?? { id: 'rdClose', desc: true }
   const sorted = [...rounds].sort((a, b) => {
-    const diff = sortValue(a, id) - sortValue(b, id)
+    if (id === 'rdSym' && a.instrument !== b.instrument) return (a.instrument < b.instrument ? -1 : 1) * (desc ? -1 : 1)
+    const x = sortValue(a, id, excursions)
+    const y = sortValue(b, id, excursions)
+    if (Number.isNaN(x) !== Number.isNaN(y)) return Number.isNaN(x) ? 1 : -1
+    const diff = Number.isNaN(x) ? 0 : x - y
     if (diff !== 0) return desc ? -diff : diff
     return a.closeTime - b.closeTime || (a.id < b.id ? -1 : 1)
   })

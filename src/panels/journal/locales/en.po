@@ -255,6 +255,22 @@ msgstr "Best trade"
 msgid "最差一笔"
 msgstr "Worst trade"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "最新价"
+msgstr "Last"
+
+#: src/panels/journal/NavPage.tsx
+msgid "净值 = 当日权益 ÷ 初始资金，要有初始资金：在「连接」里开一个模拟盘账户，或开始一次设了初始资金的回放交易。"
+msgstr ""
+
+#: src/panels/journal/spec.tsx
+msgid "净值的基准"
+msgstr "NAV benchmark"
+
+#: src/panels/journal/spec.tsx
+msgid "净值页的账户"
+msgstr ""
+
 #: src/panels/journal/StatCards.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
@@ -411,6 +427,20 @@ msgstr "Instrument"
 msgctxt "星期"
 msgid "四"
 msgstr "Thu"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同"
+msgstr ""
+
+#: src/panels/journal/spec.tsx
+msgid "回合排序"
+msgstr "Round trip sort"
+
+#. placeholder {0}: meta.cash
+#. placeholder {1}: account.currency
+#: src/panels/journal/AccountNav.tsx
+msgid "回放交易 · 初始 {0} {1}"
+msgstr ""
 
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "图标"
@@ -766,6 +796,12 @@ msgstr "Fills in this trade table"
 msgid "来源"
 msgstr "Source"
 
+#. placeholder {0}: meta.cash
+#. placeholder {1}: account.currency
+#: src/panels/journal/AccountNav.tsx
+msgid "模拟盘 · 初始 {0} {1}"
+msgstr ""
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "正在取行情…"
 msgstr "Loading market data…"
@@ -802,6 +838,10 @@ msgstr "No trades match the filters"
 #: src/panels/journal/JournalBody.tsx
 msgid "没有符合过滤条件的平仓成交"
 msgstr "No closed trades match the filters"
+
+#: src/panels/journal/NavPage.tsx
+msgid "没有能算净值的账户"
+msgstr ""
 
 #: src/panels/journal/OrdersPage.tsx
 msgid "没有订单记录"
@@ -994,6 +1034,7 @@ msgstr "Orders table sort"
 msgid "说明"
 msgstr "Description"
 
+#: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
 #: src/panels/journal/TripReviewPage.tsx

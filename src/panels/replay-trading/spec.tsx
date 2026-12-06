@@ -6,8 +6,8 @@ import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { ReplayTradingBody } from './ReplayTradingBody'
 import { PAGES } from './replay-trading-view'
-import { BENCHMARKS, ROUND_SORT } from './nav-view'
-import { roundColumnSpecs } from './round-columns'
+import { BENCHMARKS, ROUND_SORT } from '../ledger-tables/nav-view'
+import { roundColumnSpecs } from '../ledger-tables/round-columns'
 
 // 回放交易：目录「量化」组的「回放交易」（照 TradingView 的 Replay Trading 面板，#253）。
 // 开账户的几项（初始资金、佣金、滑点）存成面板设置，下次打开还是这几个数；开始回放交易时才读它们。

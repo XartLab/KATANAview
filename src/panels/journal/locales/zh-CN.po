@@ -255,6 +255,22 @@ msgstr "最好一笔"
 msgid "最差一笔"
 msgstr "最差一笔"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "最新价"
+msgstr "最新价"
+
+#: src/panels/journal/NavPage.tsx
+msgid "净值 = 当日权益 ÷ 初始资金，要有初始资金：在「连接」里开一个模拟盘账户，或开始一次设了初始资金的回放交易。"
+msgstr "净值 = 当日权益 ÷ 初始资金，要有初始资金：在「连接」里开一个模拟盘账户，或开始一次设了初始资金的回放交易。"
+
+#: src/panels/journal/spec.tsx
+msgid "净值的基准"
+msgstr "净值的基准"
+
+#: src/panels/journal/spec.tsx
+msgid "净值页的账户"
+msgstr "净值页的账户"
+
 #: src/panels/journal/StatCards.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
@@ -411,6 +427,20 @@ msgstr "品种"
 msgctxt "星期"
 msgid "四"
 msgstr "四"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同"
+msgstr "回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同"
+
+#: src/panels/journal/spec.tsx
+msgid "回合排序"
+msgstr "回合排序"
+
+#. placeholder {0}: meta.cash
+#. placeholder {1}: account.currency
+#: src/panels/journal/AccountNav.tsx
+msgid "回放交易 · 初始 {0} {1}"
+msgstr "回放交易 · 初始 {0} {1}"
 
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "图标"
@@ -766,6 +796,12 @@ msgstr "本笔成交表"
 msgid "来源"
 msgstr "来源"
 
+#. placeholder {0}: meta.cash
+#. placeholder {1}: account.currency
+#: src/panels/journal/AccountNav.tsx
+msgid "模拟盘 · 初始 {0} {1}"
+msgstr "模拟盘 · 初始 {0} {1}"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "正在取行情…"
 msgstr "正在取行情…"
@@ -802,6 +838,10 @@ msgstr "没有符合过滤条件的交易"
 #: src/panels/journal/JournalBody.tsx
 msgid "没有符合过滤条件的平仓成交"
 msgstr "没有符合过滤条件的平仓成交"
+
+#: src/panels/journal/NavPage.tsx
+msgid "没有能算净值的账户"
+msgstr "没有能算净值的账户"
 
 #: src/panels/journal/OrdersPage.tsx
 msgid "没有订单记录"
@@ -994,6 +1034,7 @@ msgstr "订单表排序"
 msgid "说明"
 msgstr "说明"
 
+#: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
 #: src/panels/journal/TripReviewPage.tsx

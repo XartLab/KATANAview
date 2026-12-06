@@ -6,9 +6,11 @@ import {
   dayCloses,
   fitColumns,
   navCurve,
+  navEvents,
   navSeries,
   orderBatches,
   roundRows,
+  roundsModel,
   settleKey,
   tradingDayOf,
 } from './nav-view'
@@ -37,11 +39,19 @@ const trade = (id: string, side: 'buy' | 'sell', qty: string, price: string, tim
   }) as unknown as Trade
 
 describe('日 K → 交易日收盘', () => {
-  it('A 股按上海时区写交易日，收盘在 15:00（沪深规则的最后一段）', () => {
+  it('A 股按上海时区写交易日，北京时间 15:05 定版（收盘 15:00 留 5 分钟落定，#2728）；带高低价与这根的起止', () => {
     // 2026-01-05 00:00 上海 = 2026-01-04 16:00 UTC
-    const bar = { time: Date.UTC(2026, 0, 4, 16), open: 1, high: 1, low: 1, close: 10.5, volume: 1 }
+    const bar = { time: Date.UTC(2026, 0, 4, 16), open: 1, high: 11, low: 9.5, close: 10.5, volume: 1 }
     expect(dayCloses([bar], '600000.XSHG')).toEqual([
-      { day: '2026-01-05', settleAt: Date.UTC(2026, 0, 5, 7), close: '10.5' },
+      {
+        day: '2026-01-05',
+        settleAt: Date.UTC(2026, 0, 5, 7, 5),
+        close: '10.5',
+        open: bar.time,
+        end: bar.time + DAY,
+        high: '11',
+        low: '9.5',
+      },
     ])
     expect(tradingDayOf(Date.UTC(2026, 0, 4, 17), '600000.XSHG')).toBe('2026-01-05')
   })
@@ -56,12 +66,12 @@ describe('日 K → 交易日收盘', () => {
         ],
         'SIM1USDT-PERP.SIM',
       ),
-    ).toEqual([{ day: '2026-11-24', settleAt: t + DAY, close: '97000.5' }])
+    ).toEqual([{ day: '2026-11-24', settleAt: t + DAY, close: '97000.5', open: t, end: t + DAY, high: '1', low: '1' }])
   })
 
   it('收盘边界的记号只在跨过收盘时变', () => {
-    const before = Date.UTC(2026, 0, 5, 6, 59)
-    const after = Date.UTC(2026, 0, 5, 7)
+    const before = Date.UTC(2026, 0, 5, 7, 4)
+    const after = Date.UTC(2026, 0, 5, 7, 5)
     expect(settleKey(before, '600000.XSHG')).not.toBe(settleKey(after, '600000.XSHG'))
     expect(settleKey(after, '600000.XSHG')).toBe(settleKey(Date.UTC(2026, 0, 5, 15), '600000.XSHG'))
     expect(settleKey(Date.UTC(2026, 0, 5, 1), 'X.SIM')).toBe(settleKey(Date.UTC(2026, 0, 5, 23), 'X.SIM'))
@@ -69,9 +79,10 @@ describe('日 K → 交易日收盘', () => {
 })
 
 describe('基准的选法', () => {
-  it('自动：A 股对沪深 300，别的对本品种持有；不对比是 null', () => {
+  it('自动：A 股对沪深 300，别的对 BTC（#2728）；本品种持有是自己；不对比是 null', () => {
     expect(benchmarkSymbol('auto', '600000.XSHG')).toBe('000300.XSHG')
-    expect(benchmarkSymbol('auto', 'SIM1USDT-PERP.SIM')).toBe('SIM1USDT-PERP.SIM')
+    expect(benchmarkSymbol('auto', 'SIM1USDT-PERP.SIM')).toBe('BTCUSDT.BINANCE')
+    expect(benchmarkSymbol('self', 'SIM1USDT-PERP.SIM')).toBe('SIM1USDT-PERP.SIM')
     expect(benchmarkSymbol('000905.XSHG', 'SIM1USDT-PERP.SIM')).toBe('000905.XSHG')
     expect(benchmarkSymbol('none', '600000.XSHG')).toBeNull()
   })
@@ -180,16 +191,22 @@ describe('净值曲线', () => {
       { day: '2026-11-24', settleAt: t + DAY, close: '110' },
     ]
     const series = navSeries({
-      instrument: 'X.SIM',
-      spec: SPOT,
-      fills: [{ id: 'b', kind: 'fill', side: 'buy', qty: '10', price: '100', time: t + 1000, seq: 1, fees: [] }],
+      instruments: [
+        {
+          instrument: 'X.SIM',
+          spec: SPOT,
+          fills: [{ id: 'b', kind: 'fill', side: 'buy', qty: '10', price: '100', time: t + 1000, seq: 1, fees: [] }],
+          closes,
+          last: '120',
+        },
+      ],
       currency: 'USDT',
       cash: '1000',
       start: t + 500,
       asOf: t + DAY + 3_600_000,
-      closes,
       benchmark: closes,
-      last: '120',
+      day: tradingDayOf(t + DAY + 3_600_000, 'X.SIM'),
+      yearDays: 365,
     })
     const curve = navCurve(series, {
       cash: '1000',
@@ -217,5 +234,107 @@ describe('回合表按宽度收列', () => {
     expect(fitColumns(specs, 350).hidden.map((spec) => spec.id)).toEqual(['d'])
     expect(fitColumns(specs, 400).hidden).toEqual([])
     expect(fitColumns(specs, 120).shown.map((spec) => spec.id)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('净值图的标注轨与回合内最大浮亏', () => {
+  it('点中的回合框出持仓区间；最大回撤画峰到谷、回到峰值再接一段；冲正过的定版日一个点', () => {
+    const t = Date.UTC(2026, 10, 24)
+    const closes = [
+      { day: '2026-11-23', settleAt: t, close: '100' },
+      { day: '2026-11-24', settleAt: t + DAY, close: '80' },
+      { day: '2026-11-25', settleAt: t + 2 * DAY, close: '130' },
+    ]
+    const series = navSeries({
+      instruments: [
+        {
+          instrument: 'X.SIM',
+          spec: SPOT,
+          fills: [
+            { id: 'b', kind: 'fill', side: 'buy', qty: '10', price: '100', time: t - 1000, seq: 1, fees: [] },
+            // 11-24 收盘后才补记的 11-24 的一笔
+            {
+              id: 'late',
+              kind: 'fill',
+              side: 'sell',
+              qty: '1',
+              price: '90',
+              time: t + 1000,
+              seq: 2,
+              fees: [],
+              recordedAt: t + DAY + 60_000,
+            },
+          ],
+          closes,
+          last: null,
+        },
+      ],
+      currency: 'USDT',
+      cash: '1000',
+      start: t - 2000,
+      asOf: t + 2 * DAY + 1,
+      benchmark: null,
+      day: '2026-11-25',
+      yearDays: 365,
+    })
+    const rounds = roundsModel([
+      {
+        instrument: 'X.SIM',
+        spec: SPOT,
+        fills: [
+          { id: 'b', kind: 'fill', side: 'buy', qty: '10', price: '100', time: t - 1000, seq: 1, fees: [] },
+          { id: 's', kind: 'fill', side: 'sell', qty: '10', price: '120', time: t + 2 * DAY - 1, seq: 2, fees: [] },
+        ],
+        dayOf: (time) => new Date(time).toISOString().slice(0, 10),
+        bars: dayCloses(
+          [
+            { time: t - DAY, open: 1, high: 101, low: 99, close: 100, volume: 1 },
+            { time: t, open: 1, high: 100, low: 75, close: 80, volume: 1 },
+          ],
+          'X.SIM',
+        ),
+      },
+    ])
+    const round = rounds.rounds[0]
+    // 日 K 的低价 75：(75 − 100) × 10 = −250，按 K 线估、偏宽
+    expect(rounds.excursions.get(round.id)?.mae.toFixed()).toBe('-250')
+    expect(rounds.excursions.get(round.id)?.approximate).toBe(true)
+    const events = navEvents(series, {
+      start: t - 2000,
+      selected: round,
+      holdText: () => 'hold',
+      drawdownText: 'dd',
+      recoverText: 'back',
+      correctionText: (point) => `fix ${point.day}`,
+    })
+    expect(events.map((event) => [event.track, event.time, event.end ?? null, event.label])).toEqual([
+      ['hold', t - 1000, t + 2 * DAY - 1, 'hold'],
+      ['drawdown', t - 2000, t + DAY, 'dd'],
+      ['drawdown', t + DAY, t + 2 * DAY, 'back'],
+      ['correction', t + DAY, null, 'fix 2026-11-24'],
+    ])
+  })
+
+  it('最大浮亏排序：没有行情的排在最后（正序、倒序都是）', () => {
+    const base = fifoRounds(
+      [
+        { id: 'b', kind: 'fill', side: 'buy', qty: '3', price: '10', time: 1, seq: 1, fees: [] },
+        { id: 's1', kind: 'fill', side: 'sell', qty: '1', price: '10', time: 2, seq: 2, fees: [] },
+        { id: 's2', kind: 'fill', side: 'sell', qty: '1', price: '10', time: 3, seq: 3, fees: [] },
+        { id: 's3', kind: 'fill', side: 'sell', qty: '1', price: '10', time: 4, seq: 4, fees: [] },
+      ],
+      SPOT,
+      'X.SIM',
+      String,
+    ).rounds
+    const hit = (mae: string) => ({ mae: dec(mae), maeRatio: null, price: dec('1'), time: 0, approximate: true })
+    const excursions = new Map([
+      [base[0].id, hit('-5')],
+      [base[2].id, hit('-1')],
+    ])
+    const order = (desc: boolean) =>
+      roundRows(base, { id: 'rdMae', desc }, new Set(), excursions).map((row) => row.round.closeId)
+    expect(order(false)).toEqual(['s1', 's3', 's2'])
+    expect(order(true)).toEqual(['s3', 's1', 's2'])
   })
 })

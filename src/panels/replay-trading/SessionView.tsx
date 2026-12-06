@@ -32,7 +32,7 @@ import { EstimateBadge } from '../kit/EstimateBadge'
 import { MetricTable } from './MetricTable'
 import { useReplayZone } from './replay-zone'
 import type { NavSource } from './use-nav-series'
-import { orderBatches, roundsModel, tradingDayOf, type RoundsModel } from './nav-view'
+import { orderBatches } from '../ledger-tables/nav-view'
 import { OverviewPage } from './OverviewPage'
 import { ReportCards } from './ReportCards'
 import { TradesPage } from './TradesPage'
@@ -62,7 +62,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
     [host.ledger, account, version, annualDays, zone],
   )
   // 净值与回合的输入：这个回放账户在它的品种上的成交与品种规格（台账变了才重读）
-  const nav = useMemo((): { source: NavSource; rounds: RoundsModel } | null => {
+  const nav = useMemo((): { source: NavSource; batches: FillIn[] } | null => {
     const meta = account.replay
     if (!meta) return null
     const spec = (host.ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find(
@@ -96,8 +96,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
       start: meta.start,
       lastTime: meta.lastTime,
     }
-    const dayOf = (time: number) => tradingDayOf(time, meta.instrument)
-    return { source, rounds: roundsModel(orderBatches(trades, source.spec.kind), source.spec, meta.instrument, dayOf) }
+    return { source, batches: orderBatches(trades, source.spec.kind) }
     // 台账变了（version）才重新读
     // oxlint-disable-next-line react/exhaustive-deps
   }, [host.ledger, account, version])

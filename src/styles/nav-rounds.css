@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「净值对基准」与「回合」（#2710、#2728，回放交易概览与交易日志的「净值」页共用）：读数一行（标签小字在上、数字在下，数字等宽），说明几行小字。块之间靠留白，不加框外的框。 */
+.kc-nav-label {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-nav-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.kc-nav-facts > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-nav-facts dt {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-nav-facts dd {
+  margin: 0;
+  color: var(--ink-100);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 涨跌色跟全局设置（--pnl-up / --pnl-down，决策 0019）；上面的 dd 默认色比 .is-up 具体，这里再压回来 */
+.kc-nav-facts dd.is-up {
+  color: var(--pnl-up);
+}
+.kc-nav-facts dd.is-down {
+  color: var(--pnl-down);
+}
+/* 回合的汇总放在标题同一行，右对齐 */
+.kc-nav-facts.is-inline {
+  flex-wrap: nowrap;
+  gap: var(--space-4);
+  margin-left: auto;
+  overflow: hidden;
+}
+.kc-nav-facts.is-inline > div {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kc-nav-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  list-style: none;
+}
+.kc-rounds-table {
+  display: flex;
+  min-height: 0;
+}
+.kc-rounds-table .kc-dt-row.is-detail {
+  color: var(--ink-300);
+}
+/* 回撤副区的 0 刻度跟净值主区最下面的刻度挤在一起（#2716）：两区之间多留 16px（刻度字高约 12px） */
+.kc-nav .k-eq-dd {
+  margin-top: 16px;
+}
+/* 「未定版」的阈值标签放到线的左端：右端是末点的数，估算点又常挨着末点，放右边会被盖住（#2716；KatanaUI 的标签不避让末点标签） */
+.kc-nav .k-th-label[data-tone='warn'] {
+  right: auto;
+  left: 4px;
+}
+/* 交易日志的「净值」页（#2728）：选账户一行在上，下面净值与回合两块，整页竖着滚（同统计页） */
+.kc-jr-page.is-nav {
+  overflow: auto;
+}
+.kc-jr-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kc-jr-nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* 有冲正的定版日数：琥珀色（同交易日志「缺开仓数据」的提醒色），不是涨跌色 */
+.kc-nav-corrected {
+  color: var(--signal-amber);
+}

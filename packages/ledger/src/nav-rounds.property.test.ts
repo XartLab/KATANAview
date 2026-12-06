@@ -35,8 +35,8 @@ const rawFill = fc.record({
 function toFills(raw: readonly RawFill[], spec: SpecIn, opening: RawFill | null): FillIn[] {
   const all = opening ? [{ ...opening, side: 'buy' as const }, ...raw] : raw
   return all.map((item, index) => {
-    const qty = dec(item.qty).div(10)
-    const price = dec(item.price).div(100)
+    const qty = dec(String(item.qty)).div(10)
+    const price = dec(String(item.price)).div(100)
     const fees: Fee[] = []
     // 基础币手续费只在现货买入时有意义（pairing.ts 的 prepare），别的情况落回计价币；手续费都不到数量的十分之一
     if (item.fee === 'base' && spec.kind === 'spot' && item.side === 'buy')
@@ -241,7 +241,7 @@ function navInputOf(
   const dayCloses: DayClose[] = closes.map((close, index) => ({
     day: day(index),
     settleAt: SETTLE0 + index * DAY,
-    close: dec(close).div(100).toFixed(),
+    close: dec(String(close)).div(100).toFixed(),
   }))
   return {
     currency: 'USDT',
