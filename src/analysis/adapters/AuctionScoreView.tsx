@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@katana-ui/react'
 import { BoardMark, type BoardKind } from '@katana-ui/react/cn'
 import {
   AUCTION_TIERS,
@@ -13,9 +21,9 @@ import {
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react/macro'
 import { renderProblem, type Problem } from '../../i18n/problem'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Ellipsis } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
-import { Button } from '../../ui/Button'
+import { Button, buttonClass } from '../../ui/Button'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { Slider } from '../../ui/Slider'
@@ -214,6 +222,12 @@ export function AuctionScoreView({
   }
 
   const prev = model.date ? previousTradingDay(model.date, 'cn') : null
+  const risk = t`风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。`
+  const toggleFlag = (flag: AuctionFlag) =>
+    onRules?.({
+      ...rules,
+      flags: { ...rules.flags, [flag]: { ...rules.flags[flag], enabled: !rules.flags[flag].enabled } },
+    })
   const footer = (
     <footer className="kc-as-foot">
       <p className="kc-as-meta">
@@ -230,8 +244,8 @@ export function AuctionScoreView({
         )}
         <span className="kc-as-recipe">{t`口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权（#2762）`}</span>
       </p>
-      <p className="kc-as-risk">
-        {t`风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。`}
+      <p className="kc-as-risk" title={risk}>
+        {risk}
       </p>
     </footer>
   )
@@ -250,7 +264,9 @@ export function AuctionScoreView({
     <div className="kc-as" ref={setRoot} data-narrow={narrow || undefined}>
       {beforeAuction && (
         <p className="kc-as-banner" role="status">
-          {t`竞价未结束：今天的竞价 09:25 出结果，下面是 ${model.date ?? ''} 的竞价`}
+          {narrow
+            ? t`竞价未结束，下面是 ${model.date ?? ''} 的`
+            : t`竞价未结束：今天的竞价 09:25 出结果，下面是 ${model.date ?? ''} 的竞价`}
         </p>
       )}
       <div className="kc-as-head">
@@ -261,6 +277,8 @@ export function AuctionScoreView({
               type="button"
               className="kc-as-tier"
               data-tier={item}
+              title={tierName[item]}
+              aria-label={`${tierName[item]} ${model.counts[item]}`}
               aria-pressed={tier === item}
               onClick={() => onTier?.(tier === item ? '' : item)}
             >
@@ -274,6 +292,8 @@ export function AuctionScoreView({
               type="button"
               className="kc-as-tier is-aside"
               data-tier="thin"
+              title={tierName.thin}
+              aria-label={`${tierName.thin} ${model.counts.thin}`}
               aria-pressed={tier === 'thin'}
               onClick={() => onTier?.(tier === 'thin' ? '' : 'thin')}
             >
@@ -317,41 +337,69 @@ export function AuctionScoreView({
             ]}
             onValue={(value) => onView?.(value)}
           />
-          <div className="kc-as-flags" role="group" aria-label={t`规则徽记`}>
-            {(['chase', 'surge'] as const).map((flag) => (
-              <Tooltip key={flag} label={flagTip(flag)}>
-                <button
-                  type="button"
-                  className="kc-as-flag-toggle"
-                  data-flag={flag}
-                  aria-pressed={rules.flags[flag].enabled}
-                  onClick={() =>
-                    onRules?.({
-                      ...rules,
-                      flags: { ...rules.flags, [flag]: { ...rules.flags[flag], enabled: !rules.flags[flag].enabled } },
-                    })
-                  }
-                >
-                  {flagName[flag]}
-                </button>
-              </Tooltip>
-            ))}
-          </div>
+          {!narrow && (
+            <div className="kc-as-flags" role="group" aria-label={t`规则徽记`}>
+              {(['chase', 'surge'] as const).map((flag) => (
+                <Tooltip key={flag} label={flagTip(flag)}>
+                  <button
+                    type="button"
+                    className="kc-as-flag-toggle"
+                    data-flag={flag}
+                    aria-pressed={rules.flags[flag].enabled}
+                    onClick={() => toggleFlag(flag)}
+                  >
+                    {flagName[flag]}
+                  </button>
+                </Tooltip>
+              ))}
+            </div>
+          )}
           <Button size="sm" onClick={() => setEditing(true)} aria-label={edited ? t`规则（已改）` : t`规则`}>
             {t`规则`}
             {edited && <span className="kc-as-edited">{t`已改`}</span>}
           </Button>
-          <span className="kc-as-actions">
-            <Button size="sm" onClick={() => void copy()} disabled={filtered.length === 0}>
-              {t`复制`}
-            </Button>
-            <Button size="sm" onClick={save} disabled={filtered.length === 0}>
-              {t`导出 CSV`}
-            </Button>
+          {narrow ? (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className={buttonClass({ size: 'sm' })} aria-label={t`更多：规则徽记、复制、导出`}>
+                <Ellipsis size={14} aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="bottom" align="end" sideOffset={2} aria-label={t`更多`}>
+                {(['chase', 'surge'] as const).map((flag) => (
+                  <DropdownMenuCheckboxItem
+                    key={flag}
+                    checked={rules.flags[flag].enabled}
+                    onCheckedChange={() => toggleFlag(flag)}
+                  >
+                    {flagName[flag]}
+                  </DropdownMenuCheckboxItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled={filtered.length === 0} onSelect={() => void copy()}>
+                  {t`复制`}
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={filtered.length === 0} onSelect={save}>
+                  {t`导出 CSV`}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <span className="kc-as-actions">
+              <Button size="sm" onClick={() => void copy()} disabled={filtered.length === 0}>
+                {t`复制`}
+              </Button>
+              <Button size="sm" onClick={save} disabled={filtered.length === 0}>
+                {t`导出 CSV`}
+              </Button>
+              <span className="kc-as-notice" role="status">
+                {notice}
+              </span>
+            </span>
+          )}
+          {narrow && notice && (
             <span className="kc-as-notice" role="status">
               {notice}
             </span>
-          </span>
+          )}
         </div>
       </div>
       <div className="kc-as-list" role="table" aria-label={t`竞价评分`} aria-rowcount={filtered.length + 1}>

@@ -222,6 +222,38 @@
 .kc-as[data-narrow] .kc-as-why-how {
   white-space: normal;
 }
+/* 窄格里档位只写色块与家数（名字在悬停与读屏里，分组的标题行也写着）；工具并成一行；页脚与提示各一行，长的省略、悬停看全文。 */
+.kc-as[data-narrow] .kc-as-tier-name {
+  display: none;
+}
+.kc-as[data-narrow] .kc-as-tier {
+  padding: 0 6px;
+}
+.kc-as[data-narrow] .kc-as-tier.is-aside .kc-as-tier-name {
+  display: inline;
+}
+.kc-as[data-narrow] .kc-as-min .k-sl {
+  width: 64px;
+}
+.kc-as[data-narrow] .kc-as-min-label {
+  display: none;
+}
+.kc-as[data-narrow] .kc-as-meta,
+.kc-as[data-narrow] .kc-as-banner {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kc-as[data-narrow] .kc-as-meta > :not(.kc-as-basis) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-as[data-narrow] .kc-as-risk {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kc-as[data-narrow] .kc-as-why {
   padding-left: var(--space-2);
 }

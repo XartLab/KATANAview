@@ -11740,6 +11740,14 @@ msgstr "暂停"
 msgid "曲线"
 msgstr "曲线"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "更多"
+msgstr "更多"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "更多：规则徽记、复制、导出"
+msgstr "更多：规则徽记、复制、导出"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.updated"
@@ -14914,6 +14922,11 @@ msgstr "竞价基准"
 #: src/analysis/premarket-tools.ts
 msgid "竞价总额"
 msgstr "竞价总额"
+
+#. placeholder {0}: model.date ?? ''
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价未结束，下面是 {0} 的"
+msgstr "竞价未结束，下面是 {0} 的"
 
 #. placeholder {0}: model.date ?? ''
 #: src/analysis/adapters/AuctionScoreView.tsx
