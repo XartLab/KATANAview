@@ -94,12 +94,17 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect(page.locator('.kc-pane')).toHaveCount(2)
     await expect(page.getByText('选择一个品种开始看图')).toBeVisible()
     // 点梯队里的模拟沪主板：图表换到它（上交所 605990），日 K 是 A 股的。
-    await ladder.getByText('模拟沪主板').first().click()
+    // 点的是梯队表里那一行（不是上面「龙头」读数里的同名字：那段字点了不联动，读数先画出来时会点到它，CI 上红过一次）。
+    await ladder.getByRole('row', { name: '在联动组里换到 605990.XSHG' }).click()
     await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
     await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('2026-09-30')
     await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('周三')
     // 再点另一只（创业板的）：图表跟着再换一次，不是停在第一只上。
-    await ladder.getByText('模拟创业板').first().click()
+    await ladder
+      .getByRole('row')
+      .filter({ has: page.getByRole('gridcell', { name: '模拟创业板', exact: true }) })
+      .first()
+      .click()
     await expect(chart(page).getByRole('button', { name: /^品种：/ })).not.toContainText('605990')
     await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText(/\b3\d{5}\b/)
   })
