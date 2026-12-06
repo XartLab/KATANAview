@@ -67,7 +67,7 @@
   background: var(--bg-100);
   box-shadow:
     0 0 0 1px var(--line-200),
-    0 24px 64px rgba(0, 0, 0, 0.6);
+    0 24px 64px color-mix(in srgb, var(--bg-000) 60%, transparent);
 }
 .kc-board.is-edit .kc-board-tile {
   box-shadow:
@@ -93,7 +93,7 @@
   background: var(--bg-200);
   box-shadow:
     0 0 0 1px var(--signal-orange),
-    0 16px 40px rgba(0, 0, 0, 0.5);
+    0 16px 40px color-mix(in srgb, var(--bg-000) 50%, transparent);
 }
 .kc-board:not(.is-edit) .react-resizable-handle {
   display: none;
@@ -304,7 +304,7 @@
   background: var(--bg-100);
   box-shadow:
     -1px 0 0 var(--line-200),
-    -24px 0 48px rgba(0, 0, 0, 0.5);
+    -24px 0 48px color-mix(in srgb, var(--bg-000) 50%, transparent);
 }
 .kc-board-library-head {
   display: flex;

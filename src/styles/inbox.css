@@ -47,10 +47,10 @@
   cursor: pointer;
 }
 .kc-inbox-item:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-inbox-item[aria-current='true'] {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
 }
 .kc-inbox-item:focus-visible {
   outline: 1px solid var(--focus-ring);

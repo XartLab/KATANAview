@@ -131,7 +131,7 @@
   cursor: pointer;
 }
 .kc-trace-toggle:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 .kc-trace-toggle:focus-visible {

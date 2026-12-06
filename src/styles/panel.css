@@ -56,7 +56,7 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
@@ -148,7 +148,7 @@
   cursor: pointer;
 }
 .kc-tf-add:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-tf-add svg.lucide {
   width: 14px;
@@ -161,7 +161,7 @@
   padding: 4px 6px 6px;
   overflow-x: hidden;
   overflow-y: auto;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
   scrollbar-width: thin;
 }
 .kc-tf-section + .kc-tf-section {
@@ -213,7 +213,7 @@
 }
 .kc-tf-row:hover,
 .kc-tf-row:focus-within {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-tf-pick {
   display: flex;
@@ -261,7 +261,7 @@
 }
 .kc-tf-star:hover,
 .kc-tf-del:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 .kc-tf-star svg.lucide,
@@ -282,7 +282,7 @@
   gap: 8px;
   flex: none;
   padding: 8px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -398,7 +398,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--bg-400);
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid var(--alpha-white-5);
   animation: kc-dock-in var(--dur-snappy) var(--ease-snappy);
 }
 /* 图表区域放不下并排（见 DockLayout）：栏浮在图上，盖住右边一截，带阴影。 */
@@ -439,7 +439,7 @@
 .kc-dock-grip:hover::after,
 .kc-dock-grip:active::after,
 .kc-dock-grip:focus-visible::after {
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--alpha-white-13);
 }
 .kc-dock-grip:focus-visible {
   outline: 0;
@@ -521,7 +521,7 @@
 }
 .kc-dock-object.is-menu:hover,
 .kc-dock-object.is-menu[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-100);
 }
 .kc-dock-object.is-menu:focus-visible {
@@ -538,7 +538,7 @@
   display: flex;
   flex: 1;
   min-height: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 /* 竖排页签栏：宽 96 = 放得下「Order Flow」一行（约 64px 字宽）+ 左右各 12px 内边，余 8（#2556；原来 80 按 4 个汉字算，#1832，英文页签折成两行）。
    底 bg-300（比栏的 bg-400 暗一级），这样悬停 bg-400 与当前页 bg-000 都看得出；当前页左边 2px 橙（Preferences 卡的左栏做法）。
@@ -549,7 +549,7 @@
   flex-direction: column;
   overflow-y: auto;
   background: var(--bg-300);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid var(--alpha-white-5);
 }
 .k-rail-item,
 .kc-app-settings .kc-settings-nav button {
@@ -619,7 +619,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 .kc-dock-foot-group {
   display: flex;
@@ -761,7 +761,7 @@
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgb(from var(--alpha-white-9) r g b / 0.14);
   border-radius: 6px;
   background: transparent;
   cursor: pointer;
@@ -862,13 +862,13 @@
 }
 .kc-tm-row:hover,
 .kc-tm-row:focus-within {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-tm-row.is-current {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-tm-row.is-confirm {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-tm-row.is-danger {
   background: color-mix(in srgb, var(--signal-red) 10%, transparent);
@@ -914,7 +914,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--alpha-white-10);
 }
 .kc-tm-group {
   padding: 8px 6px 2px;
@@ -951,7 +951,7 @@
   align-items: center;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
   font-size: var(--text-data-size);
 }
 .kc-tm-foot [role='status'] {
@@ -977,7 +977,7 @@
   gap: 2px;
   flex: 0 0 40px;
   padding: 4px 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid var(--alpha-white-5);
   background: var(--bg-300);
   overflow-y: auto;
   scrollbar-width: none;
@@ -1003,7 +1003,7 @@
   border-radius: 0 8px 8px 0;
   background: var(--bg-400);
   color: var(--ink-100);
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08);
+  box-shadow: inset 1px 0 0 var(--alpha-white-7);
   cursor: pointer;
   opacity: 0;
   transform: translateX(-4px);
@@ -1022,7 +1022,7 @@
 }
 /* 指针在箭头上时按钮也亮着，箭头和按钮是一个整体 */
 .kc-rail-group:hover .kc-rail-tool:not(.is-on) {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 /* 箭头出来时小三角让位 */
@@ -1032,7 +1032,7 @@
   opacity: 0;
 }
 .kc-rail-expand:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
 }
 .kc-rail-expand svg.lucide {
   width: 11px;
@@ -1057,13 +1057,13 @@
 }
 .kc-rail-tool:hover,
 .kc-rail-tool[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-rail-tool.is-on,
 .kc-rail-tool[aria-pressed='true'] {
   color: var(--signal-orange);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 .kc-rail-tool svg.lucide {
   width: 16px;
@@ -1101,7 +1101,7 @@
   width: 20px;
   height: 1px;
   margin: 4px 0;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   flex: none;
 }
 .kc-rail-spacer {
@@ -1297,7 +1297,7 @@
 }
 .kc-legend-interval:hover,
 .kc-legend-interval[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-legend-interval:focus-visible {
@@ -1341,7 +1341,7 @@
   display: inline-grid;
 }
 .kc-legend-notebtn:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-legend-actions {
@@ -1483,11 +1483,9 @@
   max-height: 100%;
   overflow: hidden;
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--alpha-white-6);
   border-radius: var(--radius-overlay);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 18px;
@@ -1554,11 +1552,9 @@
   gap: 2px;
   padding: 4px;
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--alpha-white-6);
   border-radius: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
 }
 /* 竖放（#912）：拖手在最上面，工具自上而下 */
 .kc-favorites-strip.is-vertical {
@@ -1598,12 +1594,12 @@
   width: 17px;
   height: 17px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 4px;
   cursor: pointer;
 }
 .kc-cp-swatch:hover {
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: rgb(from var(--alpha-white-9) r g b / 0.5);
 }
 .kc-cp-swatch:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1618,13 +1614,13 @@
 .kc-cp-swatch.add {
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
   font: var(--text-body) var(--font-sans);
   line-height: 1;
 }
 .kc-cp-swatch.add:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
   color: var(--ink-100);
 }
 .kc-cp-title {
@@ -1650,14 +1646,14 @@
   width: 44px;
   height: 28px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: 6px;
   background: transparent;
   color: var(--ink-200);
   cursor: pointer;
 }
 .kc-cp-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-cp-item:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1693,7 +1689,7 @@
   flex: none;
   width: 26px;
   height: 26px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 6px;
 }
 .kc-cp-custom-area {
@@ -1710,6 +1706,7 @@
 }
 .kc-cp-sat {
   flex: 1;
+  /* 取色器的饱和度 / 明度方块：黑白是 HSV 的定义（下黑、左白），不是界面色，不随主题换。 */
   background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
 }
 .kc-cp-hue {
@@ -1721,6 +1718,7 @@
 .kc-cp-hue-pointer {
   position: absolute;
   pointer-events: none;
+  /* 取色器的指针压在任意颜色上：白圈加黑外沿在深浅两种底上都看得见，不随主题换。 */
   border: 2px solid #fff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
 }
@@ -1751,11 +1749,9 @@
   gap: 2px;
   padding: 4px;
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--alpha-white-6);
   border-radius: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   white-space: nowrap;
 }
 .kc-edit-grip {
@@ -1781,7 +1777,7 @@
   width: 1px;
   height: 16px;
   margin: 0 4px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 /* 图标加下面的当前色条 */
 .kc-edit-face {
@@ -1833,12 +1829,10 @@
   align-items: center;
   gap: var(--space-3);
   padding: 6px var(--inset-x);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--alpha-white-6);
   border-radius: 10px;
   background: var(--bg-400);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   font-size: var(--text-data-size);
 }
@@ -1846,7 +1840,7 @@
 /* 指标库：照 OpenMarket 浮层搜索（idv2）。遮罩 72%；工具小条 · 58 高搜索卡 圆角 16 · 来源胶囊 · 分类小标签 · 内容卡 圆角 16；
    行 50 高 · 圆角 8，悬停 / 键盘当前行出现「+ 添加」。KATANA 的部分：图上 LED、常用组合卡的点阵编号与数据需求灯 */
 .k-dlg-backdrop.kc-ib-backdrop {
-  background: rgba(0, 0, 0, 0.72);
+  background: color-mix(in srgb, var(--bg-000) 72%, transparent);
 }
 .kc-ib {
   /* 入场动效的起点（包的 kc-bare-in 读这几个变量，theme/motion.css） */
@@ -1868,7 +1862,7 @@
   display: flex;
   gap: 2px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 12px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
 }
@@ -1888,12 +1882,12 @@
     color 0.12s;
 }
 .kc-ib-tool:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   color: var(--ink-100);
 }
 .kc-ib-tool[aria-pressed='true'] {
   color: var(--signal-amber);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
 }
 .kc-ib-tool svg.lucide {
   width: 15px;
@@ -1907,10 +1901,10 @@
   height: 58px;
   flex: none;
   padding: 0 12px 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 16px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-dialog);
   color: var(--ink-300);
 }
 .kc-ib-search svg.lucide {
@@ -1941,7 +1935,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-300);
   cursor: pointer;
 }
@@ -1956,7 +1950,7 @@
   display: inline-flex;
   gap: 2px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
 }
@@ -1976,7 +1970,7 @@
     color 0.12s;
 }
 .kc-ib-source button[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--alpha-white-8);
   color: var(--ink-100);
 }
 .kc-ib-chips {
@@ -1988,7 +1982,7 @@
 .kc-ib-chips button {
   height: 25px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
   color: var(--ink-300);
@@ -2004,8 +1998,8 @@
   color: var(--ink-200);
 }
 .kc-ib-chips button[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--alpha-white-8);
+  border-color: rgb(from var(--alpha-white-9) r g b / 0.2);
   color: var(--ink-100);
 }
 .kc-ib-card {
@@ -2015,10 +2009,10 @@
   min-height: 0;
   flex: 1 1 auto;
   max-height: 460px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 16px;
   background: color-mix(in srgb, var(--bg-300) 94%, transparent);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-dialog);
   overflow: hidden;
 }
 .kc-ib-tabs {
@@ -2026,7 +2020,7 @@
   gap: 16px;
   flex: none;
   padding: 12px 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
 }
 .kc-ib-tabs button {
   height: 30px;
@@ -2076,7 +2070,7 @@
   outline: 0;
 }
 .kc-ib-row[aria-selected='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-ib-star {
   display: grid;
@@ -2151,9 +2145,9 @@
   width: 100%;
   height: 28px;
   padding: 0 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgb(from var(--alpha-white-9) r g b / 0.16);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
 }
@@ -2178,9 +2172,9 @@
   gap: 4px;
   height: 28px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
   line-height: 1;
@@ -2226,9 +2220,9 @@
   gap: 6px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.025);
+  background: rgb(from var(--alpha-white-9) r g b / 0.025);
 }
 .kc-ib-preset-tag {
   color: var(--ink-300);
@@ -2255,7 +2249,7 @@
 }
 .kc-ib-preset-items span {
   padding: 2px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--alpha-white-8);
   border-radius: 999px;
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
@@ -2295,9 +2289,9 @@
   gap: 6px;
   height: 28px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--alpha-white-9);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--alpha-white-2);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -2305,13 +2299,13 @@
   cursor: pointer;
 }
 .kc-ib-quick button:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 .kc-ib-status {
   margin: 0;
   padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: 999px;
   background: var(--bg-300);
   color: var(--ink-200);
@@ -3546,11 +3540,11 @@ button.kc-object-name:hover {
   scroll-margin-bottom: 27px;
 }
 .kc-wl-row:hover {
-  --wl-tint: rgba(255, 255, 255, 0.035);
+  --wl-tint: var(--alpha-white-2_5);
   background: var(--wl-tint);
 }
 .kc-wl-row.is-selected {
-  --wl-tint: rgba(255, 255, 255, 0.075);
+  --wl-tint: var(--alpha-white-6_5);
   background: var(--wl-tint);
 }
 /* 横向滚动时第一列（品种；汇总行、分组行、列头的标签）固定在左边：底色不透明，行上的悬停与选中色叠在上面。 */
@@ -3564,7 +3558,7 @@ button.kc-object-name:hover {
   background: linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)), var(--bg-100);
 }
 .kc-wl-section:hover {
-  --wl-tint: rgba(255, 255, 255, 0.035);
+  --wl-tint: var(--alpha-white-2_5);
 }
 /* 分组标题行固定在左边的那一格（组名）也要叠上分组底色（#1061）：不透明底之上先叠底色、再叠悬停色，跟这一行后面的格子一样（PR #2094 审查）。 */
 .kc-wl-section > :first-child {
@@ -3743,7 +3737,7 @@ button.kc-object-name:hover {
   margin-left: 6px;
   padding: 0 4px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-300);
   font: var(--text-micro) var(--font-mono);
   font-weight: 500;
@@ -3915,11 +3909,11 @@ button.kc-object-name:hover {
   cursor: pointer;
 }
 .kc-hot-pill:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-hot-pill[aria-pressed='true'] {
   border-color: transparent;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgb(from var(--alpha-white-9) r g b / 0.14);
   color: var(--ink-100);
   font-weight: 600;
 }
@@ -4080,7 +4074,7 @@ button.kc-object-name:hover {
 }
 .kc-alerts-row:hover,
 .kc-alerts-row:focus-within {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-alerts-row.is-opened {
   box-shadow: inset 2px 0 0 var(--signal-orange);
@@ -4243,10 +4237,10 @@ button.kc-object-name:hover {
   cursor: pointer;
 }
 .kc-logs-feed:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-logs-feed.is-on {
-  background: rgba(255, 255, 255, 0.075);
+  background: var(--alpha-white-6_5);
 }
 .kc-logs-feed-name {
   color: var(--ink-100);
@@ -4299,10 +4293,10 @@ button.kc-object-name:hover {
   user-select: text;
 }
 .kc-logs-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-logs-row.is-selected {
-  background: rgba(255, 255, 255, 0.075);
+  background: var(--alpha-white-6_5);
 }
 .kc-logs-row > span {
   min-width: 0;
@@ -4653,7 +4647,7 @@ button.kc-object-name:hover {
   padding: 0 4px;
   outline: 1px dashed var(--line-200);
   outline-offset: -1px;
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 5px);
+  background: repeating-linear-gradient(135deg, var(--alpha-white-9) 0 2px, transparent 2px 5px);
   color: var(--ink-100);
 }
 .kc-pb-meter {
@@ -4735,8 +4729,8 @@ button.kc-object-name:hover {
 }
 .kc-pb-close:hover,
 .kc-pb-close:focus-visible {
-  background: var(--fill-hover, rgb(255 255 255 / 0.1));
-  color: var(--ink-000, #fff);
+  background: var(--alpha-white-9);
+  color: var(--ink-100);
 }
 .kc-pb-close.is-off {
   color: var(--ink-400);
@@ -4831,7 +4825,7 @@ button.kc-object-name:hover {
   bottom: 0;
   outline: 1px dashed var(--ink-100);
   outline-offset: -1px;
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 4px);
+  background: repeating-linear-gradient(135deg, rgb(from var(--alpha-white-9) r g b / 0.35) 0 2px, transparent 2px 4px);
 }
 .kc-rb-hollow {
   position: absolute;
@@ -5112,7 +5106,7 @@ button.kc-object-name:hover {
   background: transparent;
 }
 .kc-toolbar .k-seg.sm .k-seg-pill {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
 }
 /* 选中项的底换成深的，字就不能再用配浅底的 --seg-on-ink；状态由底、字色（ink-100 对 ink-200）和字重三样一起给。 */
 .kc-toolbar .k-seg.sm button[data-state='on'],
@@ -5137,11 +5131,9 @@ button.kc-object-name:hover {
   width: 292px;
   max-height: min(420px, calc(100% - 16px));
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--alpha-white-6);
   border-radius: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   overflow: hidden;
 }
@@ -5149,7 +5141,7 @@ button.kc-object-name:hover {
   display: flex;
   gap: 2px;
   padding: 4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -5168,10 +5160,10 @@ button.kc-object-name:hover {
   cursor: pointer;
 }
 .kc-glyph-cat:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-glyph-cat[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--signal-orange);
 }
 .kc-glyph-list {
@@ -5203,7 +5195,7 @@ button.kc-object-name:hover {
   cursor: pointer;
 }
 .kc-glyph-cell:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 .kc-glyph-svg,
 .kc-glyph-svg svg {
@@ -5213,7 +5205,7 @@ button.kc-object-name:hover {
 }
 .kc-glyph-tabs {
   display: flex;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 .kc-glyph-tab {
   flex: 1;
@@ -5229,7 +5221,7 @@ button.kc-object-name:hover {
 }
 .kc-glyph-tab[data-state='active'] {
   color: var(--signal-orange);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 /* 框选放大（ZoomBox）：盖住主图窗格，十字光标；拖出的框是半透明的选区色，竖着占满窗格。 */
 .kc-zoom-box {
