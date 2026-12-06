@@ -176,6 +176,10 @@ export function MinuteSignalReplayView({
   const shortOf = current
     ? [...current.bars].filter(([, item]) => item.days.length < params.days).map(([ref]) => ref)
     : []
+  // 数据窗口最早那天只有后半段（缺上午）的票：那天只预热、不回放，按天归在一起写出来。
+  const partialOf = new Map<string, string[]>()
+  for (const [ref, item] of current?.bars ?? [])
+    if (item.partial) partialOf.set(item.partial, [...(partialOf.get(item.partial) ?? []), ref])
 
   // 图上的标记：开着时把当前信号交给联动组的图（图在 1 分钟周期时按自己的 K 线算出全部触发点）。
   const [marking, setMarking] = useState(true)
@@ -447,6 +451,7 @@ export function MinuteSignalReplayView({
           <Coverage
             failed={current?.failed}
             short={loading ? [] : shortOf}
+            partial={loading ? new Map() : partialOf}
             days={params.days}
             skipped={skipped}
             limit={limit}
@@ -502,6 +507,7 @@ function TimeOfDay({ bins, label }: { bins: readonly number[]; label: string }) 
 function Coverage({
   failed,
   short,
+  partial,
   days,
   skipped,
   limit,
@@ -509,6 +515,8 @@ function Coverage({
 }: {
   failed: ReadonlyMap<string, string> | undefined
   short: readonly string[]
+  /** 交易日 → 那天只有后半段数据、没回放的票。 */
+  partial: ReadonlyMap<string, readonly string[]>
   days: number
   skipped: { other: number; over: number }
   limit: number
@@ -526,6 +534,12 @@ function Coverage({
           '、',
         )}${short.length > 5 ? '…' : ''}）：数据源只给了这么多（公开数据源的 1 分钟线只有最近约 320 根，约一天半；本地通达信与模拟行情更长）`,
     )
+  for (const [day, refs] of partial) {
+    const who = refs.map((ref) => names.get(ref) ?? ref)
+    lines.push(
+      t`${day.slice(5)} 缺上午数据（数据源只给到这一天的后半段），只用来算后一天的昨收，没算进回放：${who.slice(0, 5).join('、')}${who.length > 5 ? '…' : ''}`,
+    )
+  }
   if (skipped.other > 0) lines.push(t`跳过 ${skipped.other} 个不是 A 股的品种`)
   if (skipped.over > 0)
     lines.push(t`近 ${days} 个交易日一次最多回放 ${limit} 只，另有 ${skipped.over} 只没回放（区间短一些能多回放）`)

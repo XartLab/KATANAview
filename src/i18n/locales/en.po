@@ -307,6 +307,13 @@ msgstr "{0} color"
 msgid "{0} 秒后收起"
 msgstr "Closes after {0} seconds"
 
+#. placeholder {0}: day.slice(5)
+#. placeholder {1}: who.slice(0, 5).join('、')
+#. placeholder {2}: who.length > 5 ? '…' : ''
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "{0} 缺上午数据（数据源只给到这一天的后半段），只用来算后一天的昨收，没算进回放：{1}{2}"
+msgstr "{0} is missing its morning (the source only goes back to the second half of that day), so it only seeds the next day's previous close and is not replayed: {1}{2}"
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "{0} 能碰的工作区"

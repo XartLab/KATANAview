@@ -64,6 +64,36 @@ describe('取近 N 个交易日的 1 分钟 K', () => {
   })
 })
 
+describe('数据源按根数截掉了最早那天的上午（#2764 Codex 意见）', () => {
+  // 腾讯公开分钟线最多 320 根（service 的 tencent.ts MINUTE_MAX）：10-16 收盘后取，是 10-16 全天 240 根加 10-15 下午 80 根。
+  const capped = {
+    getBars: async ({ start, end }: { start?: number; end?: number }) =>
+      simBars(MAIN_SH, 'M1', { start, end, limit: 320, now: end ?? 0 }),
+  } as unknown as Parameters<typeof loadMinuteBars>[0]
+
+  it('只有下午一段的那天只预热、不回放，并报出来', async () => {
+    const now = sh('2026-10-16', '15:30')
+    const loaded = await loadMinuteBars(capped, MAIN_SH.ref, 5, now, new AbortController().signal)
+    expect(loaded.days).toEqual(['2026-10-16'])
+    expect(loaded.partial).toBe('2026-10-15')
+    // 下午那段还在（给 10-16 算昨收），但没有一次触发落在 10-15
+    expect(loaded.bars.some((bar) => bar.time < sh('2026-10-16', '00:00'))).toBe(true)
+    for (const id of BUILTIN_SIGNALS) {
+      const rows = replayOne(MAIN_SH.ref, '模拟沪主板', loaded, signalOf({ ...DEFAULT_REPLAY, signal: id }), 1)
+      expect(
+        rows.every((row) => row.day === '2026-10-16'),
+        id,
+      ).toBe(true)
+    }
+  })
+
+  it('完整的最早一天照常回放，不报', async () => {
+    const loaded = await loadMinuteBars(feed, MAIN_SH.ref, 2, sh('2026-10-16', '15:30'), new AbortController().signal)
+    expect(loaded.days).toEqual(['2026-10-15', '2026-10-16'])
+    expect(loaded.partial).toBeUndefined()
+  })
+})
+
 describe('还没收盘的那天', () => {
   it('「到收盘」空着，不拿到现在的涨跌冒充；收了盘的日子照算', async () => {
     const now = sh('2026-10-16', '14:30')

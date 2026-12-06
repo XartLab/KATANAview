@@ -307,6 +307,13 @@ msgstr "{0} 的颜色"
 msgid "{0} 秒后收起"
 msgstr "{0} 秒后收起"
 
+#. placeholder {0}: day.slice(5)
+#. placeholder {1}: who.slice(0, 5).join('、')
+#. placeholder {2}: who.length > 5 ? '…' : ''
+#: src/analysis/adapters/MinuteSignalReplayView.tsx
+msgid "{0} 缺上午数据（数据源只给到这一天的后半段），只用来算后一天的昨收，没算进回放：{1}{2}"
+msgstr "{0} 缺上午数据（数据源只给到这一天的后半段），只用来算后一天的昨收，没算进回放：{1}{2}"
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "{0} 能碰的工作区"

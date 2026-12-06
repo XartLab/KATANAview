@@ -99,7 +99,17 @@ export function prevCloseFromBars(bars: readonly MinuteBar[]): PrevCloseOf {
 }
 
 /** 一只票取到的分钟 K：bars 含区间前多取的一天（只为昨收），days 是区间里实际有柱的交易日。 */
-export type LoadedBars = { bars: MinuteBar[]; days: string[] }
+/**
+ * 一只票取到的分钟 K：bars 含区间前多取的一天（只为昨收），days 是区间里实际回放的交易日；
+ * partial 是落在区间里、但数据源只给了后半段（缺日初）的那一天，只拿来预热、不回放（见 loadMinuteBars）。
+ */
+export type LoadedBars = { bars: MinuteBar[]; days: string[]; partial?: string }
+
+/**
+ * 数据窗口最早那天从哪一分钟起才算有日初：09:31（开盘时刻）。连续竞价第一根是 09:30 开盘，留一分钟给只从 09:31 给起的源；
+ * 竞价柱（09:25 之类）更早，照样算有日初。推导自交易时段（rules-cn.ts 的 SH_SZ_RULES）。
+ */
+const DAY_START_SLACK = 9 * 60 + 31
 
 /** 取近 days 个交易日的 1 分钟 K（多取前一天给昨收）；数据源给得少（公开源只有约 320 根）就是少，不补。 */
 export async function loadMinuteBars(
@@ -120,14 +130,25 @@ export async function loadMinuteBars(
   // 只要走完的柱：正在走的那一根（开盘时刻 + 1 分钟还没到 now）不算。
   const bars = raw.filter((bar) => bar.time + 60_000 <= now)
   const all: string[] = []
+  let firstMinute = 0
   for (const bar of bars) {
-    const { day } = beijingClock(bar.time)
+    const { day, minute } = beijingClock(bar.time)
+    if (all.length === 0) firstMinute = minute
     if (all.at(-1) !== day) all.push(day)
   }
-  const kept = all.slice(-days)
+  // 数据源按根数截（腾讯公开分钟线最多 320 根，#2764 Codex 意见）：最早那天常常只剩下午一段。拿它当一天来算，
+  // 第一根会被当成开盘，均价、日高日低、开盘 30 分钟都从那里重新累计，出完整行情里没有的信号。它只拿来预热（给后一天昨收），不回放。
+  const truncated = all.length > 0 && firstMinute > DAY_START_SLACK ? all[0] : null
+  const usable = truncated ? all.slice(1) : all
+  const kept = usable.slice(-days)
   const first = all.length > kept.length ? all[all.length - kept.length - 1] : null
   const from = first ?? kept[0]
-  return { bars: from ? bars.filter((bar) => beijingClock(bar.time).day >= from) : [], days: kept }
+  return {
+    bars: from ? bars.filter((bar) => beijingClock(bar.time).day >= from) : [],
+    days: kept,
+    // 只有它本该落在区间里（区间要的天数比完整的天多）才报：界面写「哪天因为缺上午数据没算」。
+    ...(truncated && usable.length < days ? { partial: truncated } : {}),
+  }
 }
 
 /** 一次触发在表上的一行（之后的表现按档展开成 m5、m15、m30、close 几列）。 */
