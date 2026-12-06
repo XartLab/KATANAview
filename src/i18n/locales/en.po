@@ -9602,6 +9602,10 @@ msgstr ""
 msgid "引用 {0} 没有取到"
 msgstr ""
 
+#: src/analysis/brief/resolve.ts
+msgid "引用 {name} 对不上：那一行是 {other} 的，不是 {symbol}"
+msgstr ""
+
 #: src/analysis/brief/stock.ts
 msgid "引用 {name} 引的是 {found}，不是这只票"
 msgstr ""

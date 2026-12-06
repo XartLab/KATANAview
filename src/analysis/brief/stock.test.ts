@@ -14,7 +14,7 @@ import { i18n } from '@lingui/core'
 import { createBriefBook, memoryBriefPort } from './book'
 import { parseBrief, type BriefDoc } from './doc'
 import { briefMarkdown } from './markdown'
-import type { BriefLookup } from './resolve'
+import { rowOwnerMismatch, type BriefLookup } from './resolve'
 import { normalizeFocus, stockDates, stockGaps, stockParts, stockRequest } from './stock'
 
 // 个股分析稿（#2770）：四节的结构校验、按日归档的交易日、请求里写什么、缺数据的节由平台写、关注方向随稿存下。
@@ -192,6 +192,30 @@ describe('个股分析稿进稿件库（#2770）', () => {
     expect(entry.cites.q.row?.symbol).toBe(SYMBOL)
     // 记下的只用一次。
     expect(book.store.state.asked).toEqual({})
+  })
+
+  it('引了别的票的公告（按公告编号引，结构校验看不出）：那句不显示，写明对不上', async () => {
+    const { book } = setup('2026-11-12T07:20:00Z')
+    // sim-ann-2 是 004998.XSHE 的公告（模拟源 cn-premarket.ts）。
+    const doc = stockDoc({
+      cites: { ...stockDoc().cites, a: { dataset: 'cn.announcements', params: {}, key: 'sim-ann-2' } },
+    })
+    expect(problemsOf(doc)).toEqual([])
+    const received = await book.receive({ origin: 'x', agent: 'A', source: JSON.stringify(doc) })
+    expect(received).toMatchObject({ ok: true, shown: 1, hidden: 1 })
+    const [entry] = book.store.state.entries
+    expect(entry.sections.map((section) => section.title)).toEqual(['technical'])
+    expect(entry.cites.a).toBeUndefined()
+    expect(entry.hidden[0].reasons.map((problem) => renderProblem(problem, i18n))).toEqual([
+      '引用 a 对不上：那一行是 004998.XSHE 的，不是 605990.XSHG',
+    ])
+  })
+
+  it('快讯行按 symbols 认归属：关联了这只票的才算', () => {
+    expect(rowOwnerMismatch({ id: 'n', symbols: '600519.XSHG,605990.XSHG' }, SYMBOL)).toBeNull()
+    expect(rowOwnerMismatch({ id: 'n', symbols: '600519.XSHG' }, SYMBOL)).toBe('600519.XSHG')
+    expect(rowOwnerMismatch({ id: 'n', symbols: '' }, SYMBOL)).toBe('—')
+    expect(rowOwnerMismatch({ id: 'n' }, SYMBOL)).toBeNull()
   })
 
   it('没记下（刷新过）时用 Agent 照抄回来的关注方向；品种名从冻结的快照行里找', async () => {

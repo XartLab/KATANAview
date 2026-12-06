@@ -130,6 +130,23 @@ async function freeze(cite: CiteSpec, lookup: BriefLookup, tables: Map<string, P
 
 const isFailed = (value: FrozenCite | Failed): value is Failed => 'problem' in value
 
+/**
+ * 被引的那一行属于别的票时返回那只票（写进原因），属于这只票或看不出归属时是 null。
+ * symbol 列写一只票（快照、RPS、公告）；symbols 列是逗号连起来的几只（快讯关联的票，空串是没关联任何票）。
+ */
+export function rowOwnerMismatch(row: DatasetRow | null, symbol: string): string | null {
+  if (!row) return null
+  if (typeof row.symbol === 'string' && row.symbol !== '') return row.symbol === symbol ? null : row.symbol
+  if (typeof row.symbols === 'string') {
+    const list = row.symbols
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+    return list.includes(symbol) ? null : list.join(',') || '—'
+  }
+  return null
+}
+
 /** 一个槽位现在的值；取不到是 Problem。threshold 由调用方给。 */
 export function slotValue(
   slot: Slot,
@@ -257,7 +274,16 @@ export async function resolveBrief(doc: BriefDoc, lookup: BriefLookup): Promise<
     Object.entries(doc.cites).map(async ([name, spec]) => {
       const result = await freeze(spec, lookup, tables)
       if (isFailed(result)) failed[name] = result.problem
-      else cites[name] = result
+      else {
+        // 个股分析稿（#2770）：取到的那一行要是这只票的。公告、快讯按编号引，品种在行里（symbol、symbols），
+        // 结构校验（stock.ts）只看得到键和参数，引错了别的票的公告要在这里拦，引用它的句子不显示并写原因。
+        const owner = doc.module === 'stock' ? (doc.symbol ?? null) : null
+        const other = owner === null ? null : rowOwnerMismatch(result.row, owner)
+        if (owner !== null && other !== null) {
+          const symbol: string = owner
+          failed[name] = msg`引用 ${name} 对不上：那一行是 ${other} 的，不是 ${symbol}`
+        } else cites[name] = result
+      }
     }),
   )
   const hidden: HiddenSentence[] = []
