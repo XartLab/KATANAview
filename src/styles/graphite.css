@@ -171,3 +171,18 @@
 :root:is([data-theme='graphite'], [data-theme='paper']) .kc-wl-col > span {
   font-weight: 600;
 }
+
+/* ── Paper 自己的（#2734）：浅底上 ink-300（次要字）对 bg-100 只有 4.6:1，放到比它暗的面上就不到 4.5:1。
+   tokens 的值不在应用里改（已列给 KatanaUI：ink-300 加深）；这里只换「哪个面放字」：看板的台面与报头在深色主题是最暗的 bg-000（地面），
+   Paper 下地面 #dcd8ce 上的 ink-300 只有 4.07:1，台面改用面板内容层 bg-100、报头用略亮一档的 bg-200（浅色主题里「抬起」是更亮）；
+   看板表格里弱化的行（is-muted，字是 ink-300）里的胶囊不再垫一层黑色透明底，改成细描边，弱化还在、字够得着 4.5:1。 ── */
+:root[data-theme='paper'] .kc-board {
+  background: var(--bg-100);
+}
+:root[data-theme='paper'] .kc-board-tile.is-masthead {
+  background: var(--bg-200);
+}
+:root[data-theme='paper'] .kc-an-grid .is-muted .k-cn-chip {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-100);
+}
