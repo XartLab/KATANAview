@@ -31,10 +31,20 @@ describe('数据口径一行', () => {
     const html = render([entry('cn.ladder'), entry('cn.boards', { provider: null, asOf: null, missing: 'failed' })])
     expect(html).toContain('数据口径')
     expect(html).toContain('<code>cn.ladder</code>')
-    expect(html).toContain('eastmoney')
+    // 来源写界面名（跟看板格子的来源行同一份映射，panels/kit/provider-name.ts），不写编号
+    expect(html).toContain('东方财富')
+    expect(html).not.toContain('eastmoney')
     expect(html).toMatch(/2026-11-27 \d\d:00/)
     expect(html).toContain('没取到，无数据时刻')
     expect(html).not.toContain('等 ')
+  })
+
+  it('没登记的提供方退回编号；最后一个编号与「（来源，时刻）」连成不断开的一段', () => {
+    const html = render([entry('cn.a', { provider: 'acme' }), entry('cn.b', { provider: 'acme' })])
+    expect(html).toContain('（acme，')
+    expect(html).toMatch(
+      /<span class="kc-chat-basis-tail"><code>cn\.b<\/code><span class="kc-chat-basis-meta">（acme，/,
+    )
   })
 
   it('多于 3 个折叠成「等 N 个」，按钮带 aria-expanded', () => {

@@ -334,6 +334,10 @@ msgstr "不联动：这个面板自己换品种，不带动别的面板；点开
 msgid "不认识的旗标颜色"
 msgstr "不认识的旗标颜色"
 
+#: src/panels/kit/provider-name.ts
+msgid "东方财富"
+msgstr "东方财富"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "丢弃并应用"
 msgstr "丢弃并应用"
@@ -741,6 +745,10 @@ msgstr "同一条消息里的并行调用共用一个开始时刻，协议没有
 msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "同一联动组的图表一起改（工作区同步开关里的「周期」）"
+
+#: src/panels/kit/provider-name.ts
+msgid "同花顺"
+msgstr "同花顺"
 
 #: src/panels/kit/order-ticket-qty.ts
 msgctxt "qty unit"
@@ -1414,6 +1422,10 @@ msgstr "新建默认"
 msgid "新模板名字"
 msgstr "新模板名字"
 
+#: src/panels/kit/provider-name.ts
+msgid "新浪"
+msgstr "新浪"
+
 #: src/panels/kit/watchlists.ts
 msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "旗标列表的名字跟着颜色，不能改"
@@ -1554,6 +1566,10 @@ msgstr "模型调用"
 #: src/panels/kit/targets.ts
 msgid "模式不对"
 msgstr "模式不对"
+
+#: src/panels/kit/provider-name.ts
+msgid "模拟行情"
+msgstr "模拟行情"
 
 #: src/panels/kit/SettingsFooter.tsx
 #: src/panels/kit/TemplatesDialog.tsx
@@ -1893,6 +1909,10 @@ msgstr "背景"
 #: src/panels/kit/config.ts
 msgid "config.scriptTooLong"
 msgstr "脚本太长（最多 {max} 个字）"
+
+#: src/panels/kit/provider-name.ts
+msgid "腾讯"
+msgstr "腾讯"
 
 #: src/panels/kit/GroupingTool.tsx
 #: src/panels/kit/SettingsContent.tsx

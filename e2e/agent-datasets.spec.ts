@@ -58,7 +58,9 @@ test('会话里读连板梯队：足迹写数据集编号、行数、耗时，�
   const basis = page.locator('.kc-chat-basis')
   await expect(basis).toContainText('数据口径')
   await expect(basis).toContainText('cn.ladder')
-  await expect(basis).toContainText(String((parsed.source as { provider: string }).provider))
+  // 来源写界面名（模拟源是「模拟行情」），不写编号 sim
+  await expect(basis).toContainText('模拟行情')
+  await expect(basis).not.toContainText('（sim')
   expect(errors).toEqual([])
 })
 

@@ -139,10 +139,6 @@ msgstr "不等于"
 msgid "不高于"
 msgstr "不高于"
 
-#: src/panels/analysis/tile-source.ts
-msgid "东方财富"
-msgstr "东方财富"
-
 #: src/panels/analysis/CheckRow.tsx
 msgid "事后 · 不计"
 msgstr "事后 · 不计"
@@ -292,10 +288,6 @@ msgstr "另用第二个代码块交 {next} 的明日验证（module 写 nextDay�
 #: src/panels/analysis/brief-request.ts
 msgid "可以引的数据集与参数："
 msgstr "可以引的数据集与参数："
-
-#: src/panels/analysis/tile-source.ts
-msgid "同花顺"
-msgstr "同花顺"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "名字"
@@ -500,10 +492,6 @@ msgstr "数据集"
 msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
 msgstr "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
 
-#: src/panels/analysis/tile-source.ts
-msgid "新浪"
-msgstr "新浪"
-
 #: src/panels/analysis/CheckRow.tsx
 msgid "无法核对"
 msgstr "无法核对"
@@ -561,10 +549,6 @@ msgstr "板块：在表里点一个题材换，同组的分析组件一起换"
 #: src/panels/analysis/spec.tsx
 msgid "根数"
 msgstr "根数"
-
-#: src/panels/analysis/tile-source.ts
-msgid "模拟行情"
-msgstr "模拟行情"
 
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "正在载入分析组件"
@@ -700,10 +684,6 @@ msgstr "编辑布局"
 #: src/panels/analysis/SectorTool.tsx
 msgid "联动板块"
 msgstr "联动板块"
-
-#: src/panels/analysis/tile-source.ts
-msgid "腾讯"
-msgstr "腾讯"
 
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"

@@ -334,6 +334,10 @@ msgstr "Unlinked: this panel changes symbol on its own and does not move other p
 msgid "不认识的旗标颜色"
 msgstr "Unknown flag color"
 
+#: src/panels/kit/provider-name.ts
+msgid "东方财富"
+msgstr "Eastmoney"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "丢弃并应用"
 msgstr "Discard and apply"
@@ -741,6 +745,10 @@ msgstr "Parallel calls in the same message share one start time; the protocol gi
 msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "Charts in the same link group change together (the \"Interval\" sync switch in the workspace)"
+
+#: src/panels/kit/provider-name.ts
+msgid "同花顺"
+msgstr "Tonghuashun"
 
 #: src/panels/kit/order-ticket-qty.ts
 msgctxt "qty unit"
@@ -1414,6 +1422,10 @@ msgstr "New-panel default"
 msgid "新模板名字"
 msgstr "New template name"
 
+#: src/panels/kit/provider-name.ts
+msgid "新浪"
+msgstr "Sina"
+
 #: src/panels/kit/watchlists.ts
 msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "Flag list names follow the color and can't be changed"
@@ -1554,6 +1566,10 @@ msgstr "Model call"
 #: src/panels/kit/targets.ts
 msgid "模式不对"
 msgstr "Invalid mode"
+
+#: src/panels/kit/provider-name.ts
+msgid "模拟行情"
+msgstr "Simulated feed"
 
 #: src/panels/kit/SettingsFooter.tsx
 #: src/panels/kit/TemplatesDialog.tsx
@@ -1893,6 +1909,10 @@ msgstr "Background"
 #: src/panels/kit/config.ts
 msgid "config.scriptTooLong"
 msgstr "Script too long (up to {max} characters)"
+
+#: src/panels/kit/provider-name.ts
+msgid "腾讯"
+msgstr "Tencent"
 
 #: src/panels/kit/GroupingTool.tsx
 #: src/panels/kit/SettingsContent.tsx

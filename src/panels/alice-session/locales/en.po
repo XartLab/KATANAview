@@ -25,8 +25,8 @@ msgid "· 第 {0} 题，共 {1} 题"
 msgstr "· Question {0} of {1}"
 
 #: src/panels/alice-session/DataBasis.tsx
-msgid "（{provider}，{when}）"
-msgstr " ({provider}, {when})"
+msgid "（{name}，{when}）"
+msgstr " ({name}, {when})"
 
 #: src/panels/alice-session/DataBasis.tsx
 msgid "（{when}）"

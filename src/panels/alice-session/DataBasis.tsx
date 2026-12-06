@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Fragment, useState } from 'react'
 import { formatDate, formatHourMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { providerName } from '../kit/provider-name'
 import type { BasisEntry } from './chat-items'
 
 // 回答尾注的「数据口径」一行（#2773，TSP H07）：固定合规行下面，按这一轮实际调用过的数据集工具（datasets_read、datasets_lookup）写，
@@ -28,7 +29,7 @@ function groupsOf(entries: readonly BasisEntry[]): Group[] {
 }
 
 export function DataBasis({ entries }: { entries: readonly BasisEntry[] }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const zone = useDisplayZone()
   const [open, setOpen] = useState(false)
   if (entries.length === 0) return null
@@ -42,7 +43,8 @@ export function DataBasis({ entries }: { entries: readonly BasisEntry[] }) {
         : missing === 'failed'
           ? t`没取到，无数据时刻`
           : t`数据时刻读不出`
-    return provider ? t`（${provider}，${when}）` : t`（${when}）`
+    const name = provider ? providerName(i18n, provider) : null
+    return name ? t`（${name}，${when}）` : t`（${when}）`
   }
   return (
     <p className="kc-chat-basis">
@@ -50,17 +52,22 @@ export function DataBasis({ entries }: { entries: readonly BasisEntry[] }) {
         <Trans>数据口径</Trans>
       </span>
       <span className="kc-chat-basis-list">
-        {groupsOf(visible).map((group, index) => (
+        {groupsOf(visible).map((group, index, groups) => (
           <span key={group.key} className="kc-chat-basis-group">
-            {index > 0 && t({ message: '；', context: '分组的分隔符' })}
-            {group.ids.map((id, at) => (
+            {group.ids.slice(0, -1).map((id) => (
               <Fragment key={id}>
-                {at > 0 && list}
                 <code>{id}</code>
+                {list}
               </Fragment>
             ))}
-            <span className={group.entry.asOf === null ? 'kc-chat-basis-meta is-missing' : 'kc-chat-basis-meta'}>
-              {meta(group.entry)}
+            {/* 最后一个编号、「（来源，时刻）」与组间分隔连成不断开的一段：折行只发生在编号之间，
+                括号不会落到行首（全角括号自带的左空白在行首像多缩进一格），也不会在括号前断成两半。 */}
+            <span className="kc-chat-basis-tail">
+              <code>{group.ids.at(-1)}</code>
+              <span className={group.entry.asOf === null ? 'kc-chat-basis-meta is-missing' : 'kc-chat-basis-meta'}>
+                {meta(group.entry)}
+              </span>
+              {index < groups.length - 1 && t({ message: '；', context: '分组的分隔符' })}
             </span>
           </span>
         ))}

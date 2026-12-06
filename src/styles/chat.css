@@ -185,7 +185,7 @@
   font: var(--text-caption) var(--font-mono);
   white-space: nowrap;
 }
-.kc-chat-basis-meta {
+.kc-chat-basis-tail {
   white-space: nowrap;
 }
 .kc-chat-basis-group .is-missing {
