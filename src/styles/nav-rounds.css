@@ -91,3 +91,9 @@
 .kc-nav-corrected {
   color: var(--signal-amber);
 }
+/* 读数格里数字后面的小字说明（年化样本不足）：灰、正文小字，不抢数字 */
+.kc-nav-sub {
+  margin-left: var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}

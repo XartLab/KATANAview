@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { buildDailyNav, type DayClose, type NavFill } from './daily-nav.ts'
+import { buildDailyNav, NAV_MIN_ANNUALIZE_DAYS, type DayClose, type NavFill } from './daily-nav.ts'
 import { dec } from './num.ts'
 import type { FillIn, SpecIn } from './pairing.ts'
 import { fifoRounds, roundExcursion, roundStats } from './rounds.ts'
@@ -112,7 +112,8 @@ describe('每日定版净值：手算金样例', () => {
       trough: summary.maxDrawdownRange?.trough.day,
       recovered: summary.maxDrawdownRange?.recovered?.day ?? null,
     }).toEqual(want.summary.maxDrawdownRange)
-    expect(summary.annualized!).toBeCloseTo(want.summary.annualized, 8)
+    expect(summary.annualized).toBe(want.summary.annualized)
+    expect(summary.annualizedReason).toBe(want.summary.annualizedReason)
     expect(summary.correctedDays).toBe(want.summary.correctedDays)
   })
 })
@@ -216,5 +217,55 @@ describe('回合内最大浮亏', () => {
       { time: 2000, high: '80', low: '80' },
     ])!
     expect(hit.mae.toFixed()).toBe('-0.5')
+  })
+})
+
+describe('年化的样本门槛', () => {
+  // 每天涨 1%：第 n 天净值 = 1000 × 1.01^n；满 20 个交易日才年化，年化 = 1.01^(242 × n ÷ n) − 1 = 1.01^242 − 1
+  const navOf = (days: number) => {
+    const settle = (index: number) => Date.UTC(2026, 0, 5 + index, 7, 5)
+    const closes: DayClose[] = Array.from({ length: days }, (_, index) => ({
+      day: new Date(settle(index)).toISOString().slice(0, 10),
+      settleAt: settle(index),
+      close: (100 * 1.01 ** (index + 1)).toFixed(10),
+    }))
+    return buildDailyNav({
+      currency: 'CNY',
+      initialCash: '1000',
+      start: settle(0) - 86_400_000,
+      asOf: settle(days - 1),
+      yearDays: 242,
+      instruments: [
+        {
+          instrument: 'X',
+          spec: { kind: 'spot', base: 'X', quote: 'CNY', tickSize: '0.01', contractSize: '1', allowShort: false },
+          fills: [
+            {
+              id: 'b',
+              kind: 'fill',
+              side: 'buy',
+              qty: '10',
+              price: '100',
+              time: settle(0) - 86_400_000 + 1,
+              seq: 1,
+              fees: [],
+            },
+          ],
+          closes,
+        },
+      ],
+      benchmark: null,
+    }).summary
+  }
+  it(`不到 ${NAV_MIN_ANNUALIZE_DAYS} 个交易日：年化是 null、原因 tooFewDays；累计收益照给`, () => {
+    const summary = navOf(NAV_MIN_ANNUALIZE_DAYS - 1)
+    expect(summary.annualized).toBeNull()
+    expect(summary.annualizedReason).toBe('tooFewDays')
+    expect(summary.navReturn!).toBeCloseTo(1.01 ** (NAV_MIN_ANNUALIZE_DAYS - 1) - 1, 8)
+  })
+  it(`满 ${NAV_MIN_ANNUALIZE_DAYS} 个交易日：按定版天数折算`, () => {
+    const summary = navOf(NAV_MIN_ANNUALIZE_DAYS)
+    expect(summary.annualizedReason).toBeNull()
+    expect(summary.annualized!).toBeCloseTo(1.01 ** 242 - 1, 6)
   })
 })

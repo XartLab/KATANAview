@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EquityCurve } from '@katana-ui/react/quant'
-import { formatMoneyAmount, formatSignedMoney, type Round } from '@katanaview/ledger'
+import { formatMoneyAmount, formatSignedMoney, NAV_MIN_ANNUALIZE_DAYS, type Round } from '@katanaview/ledger'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { textOptions } from '../../i18n/text'
@@ -99,14 +99,29 @@ export function NavBenchmark({
           <dl className="kc-nav-facts">
             {fact(t`累计收益`, summary.navReturn)}
             {full &&
-              fact(
-                t`年化`,
-                summary.annualized,
-                t({
-                  message: `按定版的 ${summary.settledDays} 个交易日折算到一年（${nav.yearDays} 天）；交易日少时年化会放大很多`,
-                  context: 'tooltip',
-                }),
-              )}
+              (summary.annualizedReason === 'tooFewDays' ? (
+                // 样本不足不年化（ledger 的 NAV_MIN_ANNUALIZE_DAYS，依据写在那里）：几天的收益外推一年没有意义
+                <div
+                  title={t({
+                    message: `定版满 ${NAV_MIN_ANNUALIZE_DAYS} 个交易日才折算年化；现在只有 ${summary.settledDays} 个，外推一年没有意义`,
+                    context: 'tooltip',
+                  })}
+                >
+                  <dt>{t`年化`}</dt>
+                  <dd>
+                    —<span className="kc-nav-sub">{t`样本不足 ${summary.settledDays} 个交易日`}</span>
+                  </dd>
+                </div>
+              ) : (
+                fact(
+                  t`年化`,
+                  summary.annualized,
+                  t({
+                    message: `按定版的 ${summary.settledDays} 个交易日折算到一年（${nav.yearDays} 天）`,
+                    context: 'tooltip',
+                  }),
+                )
+              ))}
             <div>
               <dt>{benchName ?? t`基准`}</dt>
               <dd className={toneOf(summary.benchReturn)}>

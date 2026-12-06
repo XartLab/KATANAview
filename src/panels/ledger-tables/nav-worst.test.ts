@@ -89,7 +89,8 @@ describe('净值与回合：最坏情况', () => {
     expect(last.nav!.toFixed()).toBe('950')
     expect(series.summary.navReturn).toBeCloseTo(-0.905, 10)
     expect(signedPercent(series.summary.maxDrawdownRatio)).toBe('−90.50%')
-    expect(series.summary.annualized).toBeCloseTo(Math.pow(0.095, 365 / 4) - 1, 10)
+    // 只定版 4 天：样本不足不年化（不把 −90% 外推成一年）
+    expect([series.summary.annualized, series.summary.annualizedReason]).toEqual([null, 'tooFewDays'])
     const curve = navCurve(series, { cash: '10000', start: T0, currency: 'USDT', when: String, startTitle: 's' })
     expect(curve.points.every((point) => point.equity !== null)).toBe(true)
   })

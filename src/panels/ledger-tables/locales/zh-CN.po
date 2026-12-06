@@ -964,6 +964,12 @@ msgstr "委托"
 msgid "定版"
 msgstr "定版"
 
+#. placeholder {0}: summary.settledDays
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgctxt "tooltip"
+msgid "定版满 {NAV_MIN_ANNUALIZE_DAYS} 个交易日才折算年化；现在只有 {0} 个，外推一年没有意义"
+msgstr "定版满 {NAV_MIN_ANNUALIZE_DAYS} 个交易日才折算年化；现在只有 {0} 个，外推一年没有意义"
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "实盘"
 msgstr "实盘"
@@ -1420,8 +1426,8 @@ msgstr "按 {0}"
 #. placeholder {1}: nav.yearDays
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgctxt "tooltip"
-msgid "按定版的 {0} 个交易日折算到一年（{1} 天）；交易日少时年化会放大很多"
-msgstr "按定版的 {0} 个交易日折算到一年（{1} 天）；交易日少时年化会放大很多"
+msgid "按定版的 {0} 个交易日折算到一年（{1} 天）"
+msgstr "按定版的 {0} 个交易日折算到一年（{1} 天）"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgctxt "tooltip"
@@ -1682,6 +1688,11 @@ msgstr "查看…"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "标记价"
 msgstr "标记价"
+
+#. placeholder {0}: summary.settledDays
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "样本不足 {0} 个交易日"
+msgstr "样本不足 {0} 个交易日"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "格式"

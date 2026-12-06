@@ -40,6 +40,14 @@ export type DayClose = {
  */
 export const NAV_YEAR_DAYS = { ashare: 242, crypto: 365 } as const
 
+/**
+ * 定版不到这么多个交易日不年化（年化写「—」并注明样本不足）：几天的收益外推一年，数字会被放大几十倍，没有意义（#2732 评审）。
+ * 依据：推导——一个月的交易日，A 股 242 ÷ 12 ≈ 20；同量级的出处是 Wealthfolio 的「区间不满 30 天不年化」
+ * （crates/portfolio-engine/src/measure.rs，commit 7e99c7e8b2dd85ffcbe351aedc69a4218b43d1a2，2026-11-16 读，见 portfolio/performance.ts），
+ * 30 个自然日约合 21 个交易日。加密全年交易，20 个交易日就是 20 天，同样取 20。
+ */
+export const NAV_MIN_ANNUALIZE_DAYS = 20
+
 /** 净值用的成交：配对的输入，加上它什么时候记进台账、什么时候被删（都可选）。 */
 export type NavFill = FillIn & {
   /** 记进台账的时刻（批次时刻）；不给当成收盘前就在。晚于某天收盘、成交时刻又在那天收盘前的，是那天的补成交。 */
@@ -141,8 +149,10 @@ export type NavSummary = {
     trough: { day: string; time: number }
     recovered: { day: string; time: number } | null
   } | null
-  /** 年化收益；没给一年天数、没有定版日、没设初始资金或净值不是正数时 null。 */
+  /** 年化收益；没给一年天数、定版不到 NAV_MIN_ANNUALIZE_DAYS 个交易日、没设初始资金或净值不是正数时 null。 */
   annualized: number | null
+  /** 年化为什么没有：tooFewDays 定版的交易日不够（界面写「样本不足 N 个交易日」）；有年化或别的原因是 null。 */
+  annualizedReason: 'tooFewDays' | null
   /** 有冲正的定版日数。 */
   correctedDays: number
 }
@@ -431,8 +441,9 @@ function buildSettled(input: NavInput): NavSeries {
   const settled = points.filter((point) => point.settled)
   const final = settled.at(-1) ?? null
   // 年化：(期末净值 ÷ 初始资金)^(一年交易日数 ÷ 定版天数) − 1；净值不是正数时没法开方，不给
+  const tooFewDays = settled.length < NAV_MIN_ANNUALIZE_DAYS
   const annualized =
-    input.yearDays && final?.nav && base && base.gt(0) && final.nav.gt(0) && settled.length > 0
+    input.yearDays && !tooFewDays && final?.nav && base && base.gt(0) && final.nav.gt(0)
       ? Math.pow(final.nav.div(base).toNumber(), input.yearDays / settled.length) - 1
       : null
   return {
@@ -449,6 +460,7 @@ function buildSettled(input: NavInput): NavSeries {
       maxDrawdownDay,
       maxDrawdownRange: range,
       annualized,
+      annualizedReason: input.yearDays && tooFewDays ? 'tooFewDays' : null,
       correctedDays: settled.filter((point) => point.corrections.length > 0).length,
     },
     otherFees: [...otherFees]
