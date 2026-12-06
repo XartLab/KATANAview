@@ -22,6 +22,16 @@ const THEME_MAX_PX = 120
 /** 年份、月份、题材下拉的宽：「全部题材」与「算力 · 12」这样的项放得下。依据：推导（6 个汉字加段数约 110px，加箭头）。 */
 const SELECT_PX = 128
 
+/**
+ * 涨幅条的满格：这一份涨幅的第 90 百分位（超过的画满，数字照写）。一段四位数的妖股涨幅会把别的条都压成一个点（2026-12-06 截图看到），
+ * 取分位数让前面大半的段之间看得出差别。依据：推导（前 10% 画满，余下按比例），待定（没有对照用户的读法）。
+ */
+const BAR_QUANTILE = 0.9
+function barScale(gains: readonly number[]): number {
+  const sorted = gains.filter((value) => value > 0).sort((a, b) => b - a)
+  return sorted[Math.floor(sorted.length * (1 - BAR_QUANTILE))] ?? sorted[0] ?? 1
+}
+
 export function BullHistoryView({
   data,
   params,
@@ -44,7 +54,7 @@ export function BullHistoryView({
   const options = useMemo(() => bullOptions(all, params), [all, params])
   const archiveFrom = data.rows.map((row) => row.archiveFrom).find((value) => typeof value === 'string')
   const ongoing = shown.filter((row) => row.ongoing).length
-  const top = Math.max(0, ...shown.map((row) => row.changePercent ?? 0))
+  const top = barScale(shown.map((row) => row.changePercent ?? 0))
 
   const set = (key: keyof BullParams) => (value: string) => {
     setNotice(null)
