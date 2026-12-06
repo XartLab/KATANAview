@@ -1018,6 +1018,10 @@ msgstr "推送：{0}"
 msgid "推送到选的 {0} 个渠道"
 msgstr "推送到选的 {0} 个渠道"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "推送方式"
+msgstr "推送方式"
+
 #: src/panels/run-center/RunPushes.tsx
 msgid "推送结果"
 msgstr "推送结果"
@@ -1093,6 +1097,10 @@ msgstr "收盘后复盘（15:30）"
 #: src/panels/run-center/run-center-model.ts
 msgid "收紧限额"
 msgstr "收紧限额"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "收起"
+msgstr "收起"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "改"
@@ -1465,6 +1473,10 @@ msgstr "浮动盈亏"
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "消息预览"
 msgstr "消息预览"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "消息预览（只排版，不发送）"
+msgstr "消息预览（只排版，不发送）"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "深度"
@@ -1897,6 +1909,12 @@ msgstr "这份报告还没推过"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 msgstr "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
+
+#. placeholder {0}: live.taskName
+#. placeholder {1}: formatDateTime(live.startedAt)
+#: src/panels/run-center/TaskRuns.tsx
+msgid "这次运行：{0} · {1}"
+msgstr "这次运行：{0} · {1}"
 
 #: src/panels/run-center/RunPushes.tsx
 msgid "这次运行没有写出报告，没有可推的"

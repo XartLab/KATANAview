@@ -100,7 +100,12 @@ export function TaskRuns() {
             const reason = stopText(run)
             const pushed = pushSummary(run.pushes)
             return (
-              <li key={run.id} className="kc-task-item" data-status={run.status}>
+              <li
+                key={run.id}
+                className="kc-task-item"
+                data-status={run.status}
+                aria-current={live?.id === run.id ? 'true' : undefined}
+              >
                 <span className="kc-task-name">
                   <Led state={LED[run.status]} label={statusName(run.status)} />
                   {run.taskName}
@@ -143,6 +148,14 @@ export function TaskRuns() {
             )
           })}
         </ul>
+      )}
+      {live && (
+        <header className="kc-task-detail-head">
+          <strong>{t`这次运行：${live.taskName} · ${formatDateTime(live.startedAt)}`}</strong>
+          <Button size="sm" onClick={() => setOpen(null)}>
+            {t`收起`}
+          </Button>
+        </header>
       )}
       {live && (
         <RunPushes

@@ -440,7 +440,7 @@
 /* 报告推送（#2774）：任务表单里的「完成后推送」、运行详情里的推送结果、消息预览。颜色只走 token。 */
 .kc-task-hint {
   margin: 0;
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
   font-size: var(--text-caption-size);
 }
 .kc-task-push {
@@ -475,7 +475,7 @@
   color: var(--k-content-primary-foreground);
 }
 .kc-task-channel-meta {
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
   font-size: var(--text-caption-size);
 }
 .kc-task-tested {
@@ -557,6 +557,24 @@
   padding-top: 0;
   border-top: 0;
 }
+.kc-task-item[aria-current='true'] {
+  margin: 0 calc(-1 * var(--inset-x));
+  padding-right: var(--inset-x);
+  padding-left: var(--inset-x);
+  background: var(--k-selectable-background-selected);
+}
+.kc-task-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-200);
+}
+.kc-task-detail-head strong {
+  color: var(--k-content-primary-foreground);
+  font-weight: 500;
+}
 .kc-task-pushes {
   display: flex;
   flex-direction: column;
@@ -570,7 +588,8 @@
   justify-content: space-between;
 }
 .kc-task-pushes-head strong {
-  color: var(--k-content-primary-foreground);
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
   font-weight: 500;
 }
 .kc-task-push-pick {
