@@ -16,15 +16,20 @@ describe('图上框出的一段（#2729）', () => {
 
   it('从头一根的左边铺到末一根的右边（选中底色），两边各一条竖线（琥珀）；没设就不画', () => {
     const rects: (number | string)[][] = []
-    const ctx = {
+    const ctx: { fillStyle: string; save(): void; restore(): void; fillRect(...box: number[]): void } = {
+      fillStyle: '',
       save() {},
       restore() {},
-      fillRect(x: number, y: number, w: number, h: number) {
-        rects.push([x, y, w, h, this.fillStyle])
-      },
-      fillStyle: '',
-    } as unknown as CanvasRenderingContext2D
-    const scope = { ctx, dpr: 1, bars, height: 100, barSpacing: 10, column: (index: number) => index * 10 + 5 }
+      fillRect: (...box: number[]) => rects.push([...box, ctx.fillStyle]),
+    }
+    const scope = {
+      ctx: ctx as unknown as CanvasRenderingContext2D,
+      dpr: 1,
+      bars,
+      height: 100,
+      barSpacing: 10,
+      column: (index: number) => index * 10 + 5,
+    }
     const band = rangeBand(() => ({ fill: 'rgba(255, 255, 255, 0.09)', edge: '#d6a548' }))
     band.draw!(scope as unknown as PrimitiveScope)
     expect(rects).toEqual([])
