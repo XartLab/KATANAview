@@ -6,6 +6,7 @@ import { isTradingDay, previousTradingDay } from '../rules'
 import { CN_PREMARKET_DATASETS } from '../wire/cn/premarket'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
+import { simAuctionExtraRows, simAuctionMissing } from './cn-auction-base'
 
 // 模拟 A 股的盘前与场外数据（#2166）：隔夜外盘、全球指数、国内期货主连、期指持仓、公告、集合竞价。只给开发与测试，是模拟，不是真实数据
 // （决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。和真实源同样的编号与字段（market wire/cn/premarket.ts）：
@@ -169,8 +170,9 @@ function announcements(now: number, kind: string): DatasetRow[] {
   )
 }
 
-function auction(): DatasetRow[] {
-  return SIM_INSTRUMENTS.filter((item) => item.venue === 'XSHG' || item.venue === 'XSHE').map((item, index) => {
+/** 模拟品种目录里的沪深几只，加竞价评分要的一批（cn-auction-base.ts，#2762）。 */
+function auction(date: string): DatasetRow[] {
+  const listed = SIM_INSTRUMENTS.filter((item) => item.venue === 'XSHG' || item.venue === 'XSHE').map((item, index) => {
     const changePercent = [4.2, -1.3, 9.9, -6.5][index % 4]
     return {
       symbol: item.ref,
@@ -183,6 +185,7 @@ function auction(): DatasetRow[] {
       lateAmount: index % 2 === 0 ? (index + 2) * 9_000_000 : null,
     }
   })
+  return [...listed, ...simAuctionExtraRows(date)]
 }
 
 /** 取一张模拟的盘前数据集；参数不对抛 invalid_request。 */
@@ -225,9 +228,10 @@ export async function querySimCnPremarket(
       rows = announcements(now, kind ?? 'all')
       break
     default: {
-      // cn.auction：09:25 之前的今天、不是交易日由 simTradeDate 报原因；只有一个整日的快照，没有「没存过」的日子。
+      // cn.auction：09:25 之前的今天、不是交易日由 simTradeDate 报原因；只有 SIM_AUCTION_MISSING_DATE 那天是「没存过」（cn-auction-base.ts）。
       const date = simTradeDate(now, requested)
-      rows = auction()
+      simAuctionMissing(date)
+      rows = auction(date)
       asOf = Math.min(now, Date.parse(`${date}T00:00:00Z`) - BEIJING + (9 * 60 + 25) * 60_000)
     }
   }

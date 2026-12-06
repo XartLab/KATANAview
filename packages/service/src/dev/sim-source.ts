@@ -57,6 +57,7 @@ import {
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
 import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from '@katanaview/market/sim'
+import { isSimCnAuctionBase, querySimCnAuctionBase, simCnAuctionBaseSpecs } from '@katanaview/market/sim'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -114,6 +115,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
       ...simCnBoardIntradaySpecs(),
+      ...simCnAuctionBaseSpecs(),
     ],
   }
 }
@@ -160,6 +162,8 @@ export function simAdapter({
         }
         // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
         if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
+        // 竞价基准（#2762，cn-auction-base.ts）：跟模拟的竞价榜对得上的一张基准。
+        if (isSimCnAuctionBase(dataset)) return querySimCnAuctionBase(clock, params)
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params)
           : isSimCnChanges(dataset)
