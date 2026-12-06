@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**Intraday signals on A-share 1-minute bars.** The market package computes the intraday features (average price, change from the previous close and from the open, 1/3/5-minute volume ratios, distance from the day and first-30-minute highs and lows) from completed 1-minute bars, fires signals on the bar where a condition turns true, and replays them with the move 5, 15 and 30 minutes later and to the close. Nine built-in signals are included, along with a stateful watcher for live bars that reports each trigger once.'
+time: 2026-12-07T01:02:39.548930193+08:00
