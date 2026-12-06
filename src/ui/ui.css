@@ -78,7 +78,7 @@
   margin-inline: 4px;
   padding: 0 8px;
   vertical-align: middle;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   border: 1px solid var(--line-200);
   border-radius: var(--radius-pill);
   color: var(--ink-200);
@@ -247,7 +247,7 @@
   max-width: 100%;
   border: 1px solid var(--line-100);
   border-radius: var(--radius-control);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   overflow: hidden;
 }
 .k-ddiff-head {
@@ -297,7 +297,7 @@
 /* 小数设备像素比下（例如 1.75，3px 的条是 5.25 个设备像素），相邻格子的边界落在半个像素上，抗锯齿会留一条缝，滚走的字从缝里漏出来；
    每个钉住的格子向右多画 1px 同色阴影把缝填上（后面的格子画在它上面，所以只填缝，不改外观）。 */
 .k-ddiff-row {
-  --ddiff-bg: var(--bg-100);
+  --ddiff-bg: var(--kc-surface);
 }
 .k-ddiff-row.del {
   --ddiff-bg: var(--div-neg-100);

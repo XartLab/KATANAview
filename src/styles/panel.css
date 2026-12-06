@@ -1147,7 +1147,7 @@
   display: flex;
   min-width: 0;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-chart-plot[data-cursor='crosshair'] {
   cursor: crosshair;
@@ -2385,7 +2385,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 /* 资金费率与下次结算倒计时（永续才有）：一行小字，费率为负用跌色。 */
 .kc-dom-funding {
@@ -2583,7 +2583,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-book-delta-head {
   display: flex;
@@ -2637,7 +2637,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-stats-head {
   display: flex;
@@ -2760,7 +2760,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-depth-head {
   display: flex;
@@ -2841,7 +2841,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-market-head {
   display: flex;
@@ -2992,7 +2992,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-heatmap-plot {
   position: relative;
@@ -3138,7 +3138,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--table-bg, var(--bg-100));
+  background: var(--table-bg, var(--kc-surface));
 }
 .kc-canvas-table-status {
   flex: none;
@@ -3249,7 +3249,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--table-bg, var(--bg-100));
+  background: var(--table-bg, var(--kc-surface));
 }
 .kc-flow-pane {
   display: flex;
@@ -3300,7 +3300,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-wl-note {
   display: flex;
@@ -3459,7 +3459,7 @@ button.kc-object-name:hover {
   z-index: 3;
   height: 26px;
   border-bottom: 1px solid var(--line-100);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-wl-head[hidden] {
   display: none;
@@ -3471,7 +3471,7 @@ button.kc-object-name:hover {
   z-index: 3;
   height: 26px;
   border-top: 1px solid var(--line-100);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   cursor: default;
 }
 .kc-wl-sum-stat {
@@ -3555,7 +3555,7 @@ button.kc-object-name:hover {
   position: sticky;
   left: 0;
   z-index: 2;
-  background: linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)), var(--bg-100);
+  background: linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)), var(--kc-surface);
 }
 .kc-wl-section:hover {
   --wl-tint: var(--alpha-white-2_5);
@@ -3564,7 +3564,7 @@ button.kc-object-name:hover {
 .kc-wl-section > :first-child {
   background:
     linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)),
-    linear-gradient(var(--wl-band), var(--wl-band)), var(--bg-100);
+    linear-gradient(var(--wl-band), var(--wl-band)), var(--kc-surface);
 }
 /* 分组标题行（#468，照 TradingView 自选的 section）：比品种行矮，组名加粗、灰一档，后面跟个数，组内平均涨跌靠右跟数值列对齐。
    底色（#1061，照 OpenMarket 的表头）：比品种行的底高一级的白色透明度层，跟品种行分开。依据：推导——品种行的底是透明的，
@@ -3707,7 +3707,7 @@ button.kc-object-name:hover {
   bottom: -3px;
   display: inline-flex;
   border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--bg-100);
+  box-shadow: 0 0 0 1.5px var(--kc-surface);
 }
 .kc-wl-name {
   display: flex;
@@ -4008,7 +4008,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-alerts-bar {
   display: flex;
@@ -4057,7 +4057,7 @@ button.kc-object-name:hover {
   z-index: 1;
   height: 26px;
   border-bottom: 1px solid var(--line-100);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-alerts-head > span {
   padding: 0 8px;
@@ -4186,7 +4186,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 /* 日志面板顶上的「行情源」摘要（#1666）：一行，每个行情源一格，放不下换行；块与块之间靠细线分开，不加框。 */
 .kc-logs-frame {
@@ -4195,7 +4195,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-logs-frame > .kc-logs,
 .kc-logs-frame > .kc-panel-state {
@@ -4381,7 +4381,7 @@ button.kc-object-name:hover {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-lt-body {
   position: relative;

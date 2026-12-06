@@ -55,8 +55,8 @@ function readColors(element: Element): HeatmapColors {
   const style = getComputedStyle(element)
   const light = style.colorScheme === 'light'
   const outer = {
-    background: css(style, '--bg-100'),
-    axis: css(style, '--bg-100'),
+    background: css(style, '--kc-surface'),
+    axis: css(style, '--kc-surface'),
     text: css(style, '--ink-100'),
     muted: css(style, '--ink-300'),
     grid: css(style, '--line-100'),

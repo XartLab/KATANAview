@@ -7,7 +7,7 @@
   flex: 0 0 var(--rail-compact-h);
   min-width: 0;
   padding: 0 var(--inset-x);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 /* 一格全屏（workspace/pane-fullscreen.ts，照 TradingView 的全屏钮）：页面是脚本请求的全屏时收起顶栏，屏幕上只剩工作区。
    F11 那种浏览器自己的全屏不匹配 :fullscreen，不受影响。 */
@@ -1737,7 +1737,7 @@ html.is-pane-dragging * {
   justify-items: center;
   align-items: start;
   padding-top: 18vh;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   color: var(--ink-100);
   overflow: hidden;
 }
@@ -1810,7 +1810,7 @@ html.is-pane-dragging * {
 .kc-gate-command {
   align-self: flex-start;
   padding: var(--space-1) var(--space-2);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   border: 1px solid var(--line-100);
   color: var(--ink-100);
   font: var(--text-data) var(--font-mono);

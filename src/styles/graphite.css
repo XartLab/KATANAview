@@ -174,15 +174,29 @@
 
 /* ── Paper 自己的（#2734）：浅底上 ink-300（次要字）对 bg-100 只有 4.6:1，放到比它暗的面上就不到 4.5:1。
    tokens 的值不在应用里改（已列给 KatanaUI：ink-300 加深）；这里只换「哪个面放字」：看板的台面与报头在深色主题是最暗的 bg-000（地面），
-   Paper 下地面 #dcd8ce 上的 ink-300 只有 4.07:1，台面改用面板内容层 bg-100、报头用略亮一档的 bg-200（浅色主题里「抬起」是更亮）；
+   Paper 下地面 #dcd8ce 上的 ink-300 只有 4.07:1，台面与报头都用面板内容层（--kc-surface，见下面「面板内容层」），报头靠大号数字与分隔线自成一条，不另垫一档灰；
    看板表格里弱化的行（is-muted，字是 ink-300）里的胶囊不再垫一层黑色透明底，改成细描边，弱化还在、字够得着 4.5:1。 ── */
 :root[data-theme='paper'] .kc-board {
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 :root[data-theme='paper'] .kc-board-tile.is-masthead {
-  background: var(--bg-200);
+  background: var(--kc-surface);
 }
 :root[data-theme='paper'] .kc-an-grid .is-muted .k-cn-chip {
   background: none;
   box-shadow: inset 0 0 0 1px var(--line-100);
+}
+
+/* ── Paper 的面板内容层（#2734 对标打磨）：TradingView 浅色、复盘吧浅色的内容面都是纯白（#ffffff，2026-12-06 实测截图），
+   tokens 的 Paper 内容层 bg-100 是 #e8e5dd（相对亮度 0.78），并排看发灰发脏。内容层改用 Paper 最亮的一档 bg-400（#fbfaf6，0.95）：
+   保留一点暖，比纯白少一点眩光（长时间看盘），又是「白」的观感。地面（格子之间的缝）仍是 bg-000 的细线，层级靠明度差加细线。
+   tokens 的值不在应用里改，换的是「内容层用哪一档」；建议 KatanaUI 把 Paper 的整条明度阶往亮处挪，见 PR 的清单。 ── */
+:root[data-theme='paper'] {
+  --kc-surface: var(--bg-400);
+  --kc-chart-label: var(--bg-000);
+}
+/* 炸板这类「警示」在比例条里落到 GaugeBar 的 accent（正文色 ink-100）：深色主题是亮的中性段，Paper 里是一段近乎纯黑，比涨跌两段还重。
+   Paper 下这一段用 ink-300（中性灰，图形对比度 4.6:1），段名照旧写明是炸板。GaugeBar 没有琥珀色调（KatanaUI #109），已列清单。 */
+:root[data-theme='paper'] .k-gauge-seg[data-tone='accent'] {
+  background: var(--ink-300);
 }

@@ -90,7 +90,7 @@ describe('设置 › 状态栏', () => {
 
   it('指标背景的底色：图表底色（画布设置的背景，留空用主题底色）压上不透明度', () => {
     expect(indicatorBackground({}, null)).toBeUndefined()
-    expect(indicatorBackground({}, 0.5)).toBe('color-mix(in srgb, var(--bg-100) 50%, transparent)')
+    expect(indicatorBackground({}, 0.5)).toBe('color-mix(in srgb, var(--kc-surface) 50%, transparent)')
     expect(indicatorBackground({ background: '#102030' }, 0.3)).toBe('color-mix(in srgb, #102030 30%, transparent)')
   })
 

@@ -92,7 +92,7 @@
   --select-highlight-color: var(--ink-200);
   --link-color: var(--ink-200);
   --island-bg-color: var(--bg-300);
-  --default-bg-color: var(--bg-100);
+  --default-bg-color: var(--kc-surface);
   --button-gray-1: var(--bg-400);
   --button-gray-2: var(--bg-300);
   --button-gray-3: var(--bg-200);

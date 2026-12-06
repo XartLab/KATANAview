@@ -479,7 +479,7 @@
   padding: var(--space-3);
   border: 1px solid var(--alpha-white-7);
   border-radius: var(--radius-overlay);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-invite-text {
   flex: 1;

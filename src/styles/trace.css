@@ -12,7 +12,7 @@
   padding: 8px;
   border: var(--hairline);
   border-radius: var(--radius-control);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-trace-summary {
   display: grid;

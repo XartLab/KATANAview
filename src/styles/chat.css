@@ -409,7 +409,7 @@
 }
 .k-btn.pri .kc-chat-request-key {
   border-color: transparent;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   color: var(--ink-100);
 }
 .kc-chat-request-foot {

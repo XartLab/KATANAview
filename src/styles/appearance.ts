@@ -91,7 +91,7 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   else delete root.dataset.transparency
   // 浏览器标签栏、PWA 外框的颜色跟着地面色走；桌面壳里系统画的标题栏跟着主题的深浅（color-scheme：主题或扩展配色定的）走（#2734）。
   const computed = getComputedStyle(root)
-  const ground = computed.getPropertyValue('--bg-100').trim()
+  const ground = computed.getPropertyValue('--kc-surface').trim()
   const meta = root.ownerDocument.querySelector('meta[name="theme-color"]')
   if (ground && meta) meta.setAttribute('content', ground)
   const scheme = computed.colorScheme === 'light' ? 'light' : 'dark'

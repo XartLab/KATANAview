@@ -11,13 +11,13 @@ export function chartThemeColors(element: Element): Partial<ChartColors> {
   const ink = css('--ink-100')
   const tint = (percent: number) => inkAlpha(ink, percent)
   return {
-    background: css('--bg-100'),
+    background: css('--kc-surface'),
     text: css('--ink-300'),
     textMuted: css('--ink-300'),
     grid: tint(5),
     axisLine: tint(8),
     crosshair: tint(40),
-    crosshairLabel: css('--bg-400'),
+    crosshairLabel: css('--kc-chart-label'),
     crosshairLabelText: ink,
     watermark: tint(10),
   }

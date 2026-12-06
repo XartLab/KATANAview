@@ -8,7 +8,7 @@
   height: 100%;
   overflow-y: auto;
   padding: 8px var(--inset-x) 12px;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
 }

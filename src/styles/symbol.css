@@ -1772,7 +1772,7 @@
   position: relative;
   z-index: 1;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg-100) 88%, transparent);
+  background: color-mix(in srgb, var(--kc-surface) 88%, transparent);
 }
 .kc-legend-kv.is-value {
   color: var(--legend-ohlc, var(--ink-100));
@@ -1837,7 +1837,7 @@
   padding: 4px 8px;
   border: 1px solid var(--alpha-white-7);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--bg-100) 90%, transparent);
+  background: color-mix(in srgb, var(--kc-surface) 90%, transparent);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 1.3;
