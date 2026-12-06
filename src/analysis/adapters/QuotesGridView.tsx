@@ -6,8 +6,8 @@ import { Segmented } from '../../ui/Segmented'
 import type { SymbolRowActions } from '../functions'
 import { countText, quoteSort } from '../intraday-model'
 import type { TableColumn, TableData, TableRow } from '../table-rows'
-import { TextView } from '../views/TextView'
 import { DataTable } from './DataTable'
+import { RuleInfo } from './RuleInfo'
 import { FILL } from './IntradaySignalsView'
 
 // 行情明细（#2483 起，#2689 改成全表，对齐表复盘吧 Z37）：全市场快照一只票一行，全部列出（五千多行，DataTable 的 fill 只画看得见的行），
@@ -38,7 +38,7 @@ export function QuotesGridView({
   onOrder?: (order: string) => void
   onLink: (symbol: string) => void
   actions?: SymbolRowActions
-  /** 格子底下的说明与出处。 */
+  /** 口径与出处：收进右上角 ⓘ 的弹层，格里不写。 */
   footnote?: string
 }) {
   const { t } = useLingui()
@@ -78,9 +78,12 @@ export function QuotesGridView({
             onValue={onVenue}
           />
         )}
-        <span className="kc-an-text is-note" role="status" data-slot="intraday-summary">
-          {t`${countText(rows.length)} 只 · 点表头排序`}
-        </span>
+        <Cluster gap="space-2" align="center">
+          <span className="kc-an-text is-note" role="status" data-slot="intraday-summary">
+            {t`${countText(rows.length)} 只 · 点表头排序`}
+          </span>
+          {footnote && <RuleInfo text={footnote} />}
+        </Cluster>
       </Cluster>
       <DataTable
         fill
@@ -103,7 +106,6 @@ export function QuotesGridView({
         symbolOf={(row) => (typeof row.symbol === 'string' ? row.symbol : undefined)}
         actions={actions}
       />
-      {footnote && <TextView text={footnote} variant="note" />}
     </Stack>
   )
 }

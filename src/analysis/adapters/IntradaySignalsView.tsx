@@ -9,9 +9,9 @@ import { Segmented } from '../../ui/Segmented'
 import type { SymbolRowActions } from '../functions'
 import { countText, filterSignalRows, moveFeedOf, signalCounts } from '../intraday-model'
 import type { BadgeTone, TableColumn, TableData, TableRow } from '../table-rows'
-import { TextView } from '../views/TextView'
 import { cnLabelsFor } from './cn-labels'
 import { DataTable } from './DataTable'
+import { RuleInfo } from './RuleInfo'
 
 // 盘中异动（#2689，对齐表 TSP A03）：两种看法，顶上切。
 // - 信号聚合（默认）：一只票一行，命中的信号用小徽标并排，按优先级排（涨停 > 炸板 > 翘板 > 跌停 > 新高 > 新低 > 放量，同级 |涨跌幅| 大的在前）；
@@ -80,7 +80,7 @@ export function IntradaySignalsView({
   types: readonly string[]
   /** 这张表不全时写为什么（日线存档没好时新高新低没判）。 */
   incomplete: string | null
-  /** 格子底下的说明与出处。 */
+  /** 口径与出处：收进右上角 ⓘ 的弹层，格里不写。 */
   footnote?: string
   onView?: (view: string) => void
   onPicks?: (picks: string) => void
@@ -139,13 +139,16 @@ export function IntradaySignalsView({
             onValue={onView}
           />
         )}
-        {view === 'signals' && (
-          <span className="kc-an-text is-note" role="status" data-slot="intraday-summary">
-            {picks.length > 0
-              ? t`${countText(shown.length)} / ${countText(data.rows.length)} 只`
-              : t`命中 ${countText(data.rows.length)} 只`}
-          </span>
-        )}
+        <Cluster gap="space-2" align="center">
+          {view === 'signals' && (
+            <span className="kc-an-text is-note" role="status" data-slot="intraday-summary">
+              {picks.length > 0
+                ? t`${countText(shown.length)} / ${countText(data.rows.length)} 只`
+                : t`命中 ${countText(data.rows.length)} 只`}
+            </span>
+          )}
+          {footnote && <RuleInfo text={footnote} />}
+        </Cluster>
       </Cluster>
       {view === 'signals' ? (
         <>
@@ -205,7 +208,6 @@ export function IntradaySignalsView({
           )}
         </div>
       )}
-      {footnote && <TextView text={footnote} variant="note" />}
     </Stack>
   )
 }

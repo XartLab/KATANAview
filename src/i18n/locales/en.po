@@ -226,6 +226,11 @@ msgstr "{0} min ago"
 msgid "{0} 只 · 点表头排序"
 msgstr "{0} stocks · click a header to sort"
 
+#. placeholder {0}: countText(board.rows.length)
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "{0} 只有涨速"
+msgstr "{0} stocks with speed"
+
 #. placeholder {0}: slot('name')
 #. placeholder {1}: slot('tier')
 #: src/connections/alice-sim.ts
@@ -6941,6 +6946,10 @@ msgstr "Overlay index"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "Passphrase"
+
+#: src/analysis/adapters/RuleInfo.tsx
+msgid "口径"
+msgstr "Methodology"
 
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"

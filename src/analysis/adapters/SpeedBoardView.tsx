@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Stack } from '@katana-ui/react'
+import { Cluster, Stack } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import type { SymbolRowActions } from '../functions'
-import { speedBoard } from '../intraday-model'
+import { countText, speedBoard } from '../intraday-model'
 import type { TableColumn, TableData, TableRow } from '../table-rows'
-import { TextView } from '../views/TextView'
 import { DataTable } from './DataTable'
+import { RuleInfo } from './RuleInfo'
 import { FILL } from './IntradaySignalsView'
 
 // 5 分钟涨速 / 跌速（#2689，对齐表复盘吧 Z09）：cn.speed 按涨速排，涨速榜从高到低、跌速榜从低到高。
@@ -24,7 +24,7 @@ export function SpeedBoardView({
   direction: 'up' | 'down'
   onLink: (symbol: string) => void
   actions?: SymbolRowActions
-  /** 格子底下的说明与出处。 */
+  /** 口径与出处：收进右上角 ⓘ 的弹层，格里不写。 */
   footnote?: string
 }) {
   const { t } = useLingui()
@@ -51,6 +51,12 @@ export function SpeedBoardView({
       : t`还没有涨速（本机服务还没存下快照）`
   return (
     <Stack gap="space-2" style={FILL}>
+      <Cluster gap="space-2" justify="between" align="center">
+        <span className="kc-an-text is-note" role="status" data-slot="intraday-summary">
+          {t`${countText(board.rows.length)} 只有涨速`}
+        </span>
+        {footnote && <RuleInfo text={footnote} />}
+      </Cluster>
       <DataTable
         fill
         columns={columns}
@@ -67,7 +73,6 @@ export function SpeedBoardView({
         symbolOf={(row) => (typeof row.symbol === 'string' ? row.symbol : undefined)}
         actions={actions}
       />
-      {footnote && <TextView text={footnote} variant="note" />}
     </Stack>
   )
 }

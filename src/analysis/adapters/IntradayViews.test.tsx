@@ -148,6 +148,38 @@ describe('盘中异动三件的画法', () => {
     }
   })
 
+  it('口径收进右上角 ⓘ（模式页「A 股分析格子」）：格里不写那段小字，按钮有读屏名', () => {
+    const rule = '快照约一分钟一张，逐只判'
+    for (const html of [
+      render(
+        <IntradaySignalsView
+          data={data(signalRows)}
+          feed={null}
+          view="signals"
+          picks={[]}
+          types={[]}
+          incomplete={null}
+          onLink={() => {}}
+          footnote={rule}
+        />,
+      ),
+      render(<SpeedBoardView data={data([])} direction="up" onLink={() => {}} footnote={rule} />),
+      render(
+        <QuotesGridView
+          data={data([])}
+          venue="all"
+          sort="changePercent"
+          order="desc"
+          onLink={() => {}}
+          footnote={rule}
+        />,
+      ),
+    ]) {
+      expect(html).toContain('aria-label="口径"')
+      expect(html).not.toContain(rule)
+    }
+  })
+
   it('涨速：表头写样本时长；样本不够时写攒了几分钟', () => {
     const html = render(
       <SpeedBoardView
