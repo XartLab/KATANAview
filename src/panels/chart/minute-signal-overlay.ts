@@ -2,6 +2,7 @@
 import type { Bar, SeriesMarker } from '@katanaview/chart'
 import { minuteFeatures, signalHits, signalSide } from '@katanaview/market/cn-minute-signals'
 import type { SignalMarks } from '../../analysis/minute-signal-marks'
+import { replayFollows, replayTime, type Replay } from '../../connections/replay'
 import { prevCloseFromBars } from '../../analysis/minute-signal-replay'
 
 // 盘中信号在图上的标记（TSP G03，#2760）：「盘中信号回放」工具登在联动组上的信号（analysis/minute-signal-marks.ts），图在 1 分钟周期时
@@ -61,3 +62,15 @@ export function signalMarkers(
   }
   return out
 }
+
+/**
+ * 这张图的「现在」：在回放（且这张图跟着这段回放）时是回放时刻，不是墙上时间——回放里正在形成的那根分钟柱用墙上时间看会被当成走完了，
+ * 提前标成信号，跟回放表（数据源的 now 就是回放时刻）对不上。照 use-replay-clock.ts 的取法。
+ */
+export function chartNow(replay: Replay | null, chartId: string, wall: number): number {
+  return replayFollows(replay, chartId) ? replayTime(replay, wall) : wall
+}
+
+/** 重算的指纹：根数、最后一根的开盘时刻、「现在」落在哪一分钟（一分钟走完时变，回放暂停时不变）。 */
+export const markPrint = (bars: readonly Bar[], now: number): string =>
+  `${bars.length}:${bars.at(-1)?.time}:${Math.floor(now / 60_000)}`

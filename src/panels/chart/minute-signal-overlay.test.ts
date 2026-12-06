@@ -2,7 +2,7 @@
 import { builtinSignal } from '@katanaview/market/cn-minute-signals'
 import { describe, expect, it } from 'vite-plus/test'
 import type { SignalMarks } from '../../analysis/minute-signal-marks'
-import { signalMarkers } from './minute-signal-overlay'
+import { chartNow, markPrint, signalMarkers } from './minute-signal-overlay'
 
 // 图上的盘中信号标记（#2760）：哪几根、画成什么、点过的那一次怎么画。
 
@@ -99,5 +99,35 @@ describe('图上的盘中信号标记', () => {
       colors,
     )
     expect(out.map((mark) => [mark.time, mark.shape, mark.color])).toEqual([[at(9, 32), 'circle', 'red']])
+  })
+})
+
+describe('回放里的「现在」（Codex 意见，#2764）', () => {
+  // 回放停在 09:33:30：09:33 那根还在形成，图上不该标；墙上时间早过了它，用墙上时间就会提前标出来。
+  const replay = {
+    session: 1,
+    scope: 'all' as const,
+    owner: 'chart-1',
+    start: at(9, 30),
+    step: 60_000,
+    speed: 1,
+    playing: false,
+    wall: Date.UTC(2026, 11, 7),
+    time: at(9, 33) + 30_000,
+    rev: 1,
+  }
+  const wall = Date.UTC(2026, 11, 7, 3)
+
+  it('跟着回放的图用回放时刻，正在形成的那根不标；不跟回放的图用墙上时间', () => {
+    expect(chartNow(replay, 'chart-1', wall)).toBe(at(9, 33) + 30_000)
+    expect(chartNow({ ...replay, scope: 'single' }, 'chart-2', wall)).toBe(wall)
+    expect(chartNow(null, 'chart-1', wall)).toBe(wall)
+    const now = chartNow(replay, 'chart-1', wall)
+    expect(signalMarkers(bars, marks(), SYMBOL, true, now, colors).map((mark) => mark.time)).toEqual([at(9, 31)])
+  })
+
+  it('指纹跟着回放时刻的分钟走：回放走过一分钟就重算', () => {
+    expect(markPrint(bars, at(9, 33) + 30_000)).not.toBe(markPrint(bars, at(9, 34)))
+    expect(markPrint(bars, at(9, 33) + 10_000)).toBe(markPrint(bars, at(9, 33) + 50_000))
   })
 })
