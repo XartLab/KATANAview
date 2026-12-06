@@ -23,6 +23,7 @@ import {
 } from './premarket-tools'
 import type { BuiltInTool } from './tools'
 import { cnBoardRotation } from './board-rotation-tool'
+import { cnAuctionScore } from './auction-score-tool'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
@@ -2217,6 +2218,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动`,
     cnAuction,
     { intent: 'ranking' },
+  ),
+  tool(
+    'cn-auction-score',
+    () => t`竞价评分`,
+    () =>
+      t`按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、追高风险与放量高开徽记、点一行看分项；可回看往日、导出 CSV`,
+    cnAuctionScore,
   ),
   tool(
     'cn-sentiment-history',

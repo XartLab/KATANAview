@@ -628,7 +628,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           tile('pre-prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
           tile('pre-news', [0, 13, 10, 11], ['cn-news']),
           tile('pre-notices', [10, 13, 10, 11], ['cn-announcements', 'cn-reminders']),
-          tile('pre-auction', [20, 13, 10, 11], ['cn-auction']),
+          tile('pre-auction', [20, 13, 10, 11], ['cn-auction', 'cn-auction-score']),
           tile('pre-themes', [30, 13, 10, 11], ['cn-themes']),
         ],
       },
