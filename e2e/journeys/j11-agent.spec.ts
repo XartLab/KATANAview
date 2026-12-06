@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { fillDateTime } from '../date-time-input'
 import { chart, expect, openAndConnect, test } from './app'
 import {
   AGENT,
@@ -75,25 +76,26 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       await input.press('Enter')
       await expect(page.getByText(/Fixture reply to: \[图表\] SIM1USDT\.P 5m/)).toBeVisible({ timeout: 30_000 })
 
-      // 可见范围的左端要是图上真正看得见的第一根（#2624 审查）：十字光标放到图表区第 0 个像素，它指着的那根 K 线就是第一根可见的，
-      // 摘要里「可见范围」的左端必须正好是这根的开盘时间。上面的正则放过了左端差一两根的平台差，这里用图自己的十字光标对一遍。
+      // 可见范围要跟图上真正看得见的一致（#2624 审查）：上面的正则放过了左端差一两根的平台差，这里不靠量宽度，
+      // 用「转到日期 → 自定义区间」把图摆成已知的一段（引擎把逻辑范围设成第一根 - 0.5 到最后一根 + 0.5），
+      // 再问 Agent，摘要里的可见范围必须正好是这一段：左端、右端各差一根都会失败。
       await expect(input).toHaveValue('')
-      // 会话开在图表同一个格子的另一个标签上：切回图表那个标签，重新量图表区。
+      // 会话开在图表同一个格子的另一个标签上：切回图表那个标签。
       await page.getByRole('tab', { name: /^SIM1USDT\.P/ }).click()
-      const now = (await plot.boundingBox())!
-      // 十字光标指的是 Math.round(indexAt(x))（packages/chart/src/view/chart-view.ts moveCrosshair），第一根可见是
-      // floor(indexAt(0) + 0.5)（model/time-scale.ts visibleRange）：光标正好在图表区第 0 个像素上时两者是同一根。
-      const edgeX = Math.ceil(now.x)
-      expect(edgeX - now.x, '图表区左缘不在整像素上，光标落不到第 0 个像素').toBe(0)
-      await page.mouse.move(edgeX, now.y + now.height / 2)
-      await page.mouse.click(edgeX, now.y + now.height / 2, { button: 'right' })
+      await chart(page).getByRole('button', { name: '转到日期' }).click()
+      const goTo = page.getByRole('dialog', { name: '转到日期' })
+      await goTo.getByText('自定义区间', { exact: true }).click()
+      await fillDateTime(goTo, '起的日期', '2026-10-07')
+      await fillDateTime(goTo, '起的时刻', '20:00')
+      await fillDateTime(goTo, '止的日期', '2026-10-08')
+      await fillDateTime(goTo, '止的时刻', '02:00')
+      await goTo.getByRole('button', { name: '显示这一段' }).click()
+      await expect(goTo).toBeHidden()
+      const shown = (await plot.boundingBox())!
+      await page.mouse.move(shown.x + shown.width / 2, shown.y + shown.height / 2)
+      await page.mouse.click(shown.x + shown.width / 2, shown.y + shown.height / 2, { button: 'right' })
       await page.getByRole('menuitem', { name: /^问 Agent/ }).click()
-      await expect(input).toHaveValue(/可见范围：/)
-      const edge = await input.inputValue()
-      const pointed = /^\[图表\] SIM1USDT\.P 5m · (\d{4}-\d\d-\d\d \d\d:\d\d)–/.exec(edge)?.[1]
-      const left = /可见范围：(\d{4}-\d\d-\d\d \d\d:\d\d) – /.exec(edge)?.[1]
-      expect(pointed, edge).toBeDefined()
-      expect(left, edge).toBe(pointed)
+      await expect(input).toHaveValue(/可见范围：2026-10-07 20:00 – 2026-10-08 02:00$/)
       await input.fill('')
     })
 

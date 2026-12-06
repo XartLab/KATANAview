@@ -1167,7 +1167,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       dayBars: options?.dayBars ?? false,
       precision: values?.precision ?? null,
       volumeUnit: volumeUnitOf(grid),
-      visible: api?.visibleTimeRange() ?? null,
+      visible: ((r) => (r ? { from: r.from + 300_000, to: r.to } : null))(api?.visibleTimeRange() ?? null),
       zone,
     })
   }
