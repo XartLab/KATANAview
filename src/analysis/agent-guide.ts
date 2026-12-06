@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这是发给 Agent 的格式说明、不是界面文案：跟目录里的中文说明（同样只给 Agent 看）一起，不随界面语言变 */
-import { INTENT_VIEWS } from './shapes'
+import { BUILT_IN_ONLY_VIEWS, INTENT_VIEWS } from './shapes'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { TOOL_FENCE } from './reply-tools'
 import { sourceList } from '../i18n/problem'
@@ -121,12 +121,8 @@ const PLOT_EXAMPLE = {
 
 let cached: string | null = null
 
-/**
- * 只给内置工具用、不写进说明的组件（#2674）：RpsBoard 是「RPS 强度」整格的件，只认 cn.rps 一张表，Agent 要看 RPS 用 Table 配 query 就够；
- * ReminderList 是「今日重要提醒」整格的件（#2745），只认 cn.announcements 与它表头的 coverage。
- * 写进说明每个新对话都要多带它的属性（说明的预算见 agent-guide.test.ts）。定义里照样能用（checkDefinition 认它）。
- */
-export const BUILT_IN_ONLY: ReadonlySet<string> = new Set(['RpsBoard', 'ReminderList'])
+/** 只给内置工具用、不写进说明的组件，定义在 shapes.ts（Agent 的数据集清单也要滤掉它们）。 */
+export const BUILT_IN_ONLY = BUILT_IN_ONLY_VIEWS
 
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */
 export function analysisGuide(): string {

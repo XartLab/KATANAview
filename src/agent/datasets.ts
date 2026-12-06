@@ -8,7 +8,7 @@ import {
   type DatasetSpec,
   type DatasetTable,
 } from '@katanaview/market/wire/dataset'
-import { viewsFor } from '../analysis/shapes'
+import { agentViewsFor } from '../analysis/shapes'
 import { datasetTrust, type Trust } from '../connections/agent-trust'
 import { serviceSources } from '../connections/service-sources'
 import { datasetProvider } from '../connections/sources'
@@ -52,7 +52,7 @@ export function listDatasets(): AgentDataset[] {
           params: spec.params,
           origin: spec.origin,
           shape: shapeOfSpec(spec),
-          views: viewsFor(shapeOfSpec(spec)),
+          views: agentViewsFor(shapeOfSpec(spec)),
         })
   return [...seen.values()]
 }

@@ -57,6 +57,14 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   ReminderList: ['event'],
 }
 
+/**
+ * 只给内置工具用、不写进 Agent 说明的组件（#2674）：RpsBoard 是「RPS 强度」整格的件，只认 cn.rps 一张表，Agent 要看 RPS 用 Table 配 query 就够；
+ * ReminderList 是「今日重要提醒」整格的件（#2745），只认 cn.announcements 与它表头的 coverage。
+ * 写进说明每个新对话都要多带它的属性（说明的预算见 agent-guide.test.ts）；Agent 的数据集清单也不列它们（agentViewsFor），
+ * 否则 cn.news 这类同形状的数据集会被说成能用 ReminderList 画。定义里照样能用（checkDefinition 认它）。
+ */
+export const BUILT_IN_ONLY_VIEWS: ReadonlySet<string> = new Set(['RpsBoard', 'ReminderList'])
+
 /** 能画这种形状的组件，目录里的顺序。 */
 export function viewsFor(shape: DatasetShape): string[] {
   return Object.entries(VIEW_SHAPES).flatMap(([name, takes]) =>
@@ -80,4 +88,9 @@ export const INTENT_VIEWS: Readonly<Record<Intent, readonly string[]>> = {
   magnitude: ['BarList', 'Readout', 'Gauge'],
   flow: ['Attribution', 'Waterfall'],
   spatial: [],
+}
+
+/** 告诉 Agent 的「能画这种形状的组件」：去掉只给内置工具用的（BUILT_IN_ONLY_VIEWS）。 */
+export function agentViewsFor(shape: DatasetShape): string[] {
+  return viewsFor(shape).filter((name) => !BUILT_IN_ONLY_VIEWS.has(name))
 }
