@@ -17,6 +17,7 @@ import { TextInput } from '../../ui/TextInput'
 import { agentReady } from '../kit/ask-agent'
 import { usePanelHost } from '../kit/host'
 import { askStockReport, providedBy } from '../kit/report/ask-stock'
+import { useFocusDraft } from '../kit/report/focus-draft'
 import { RemovedNote } from '../kit/report/RemovedNote'
 import { ReportList } from '../kit/report/ReportList'
 import { stateName } from '../kit/report/report-text'
@@ -50,7 +51,8 @@ export function StockReportSection({ ctx, symbol, name }: { ctx: PanelContext; s
     host.briefs.store,
     (state) => state.waiting[archiveKey({ module: 'stock', tradeDate, symbol })] ?? null,
   )
-  const [focus, setFocus] = useState('')
+  // 关注方向的草稿不随挂载丢：切页签（对话面板与品种详情常在同一格）再回来还在。
+  const [focus, setFocus] = useFocusDraft(`stock:${symbol}`)
   const [confirm, setConfirm] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   if (!loaded) return null

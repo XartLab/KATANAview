@@ -19,6 +19,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { BriefSentence } from './BriefSentence'
 import { normalizeFocus } from '../../analysis/brief/stock'
+import { useFocusDraft } from '../kit/report/focus-draft'
 import '../../styles/report.css'
 
 // 早报与复盘总结（规格 #1802）：这一天的稿，草稿优先（人要处理的在上面），没有草稿看已接受的那一版。
@@ -52,7 +53,7 @@ export function BriefBody({
   const waitingAt = useSelector(host.briefs.store, (state) => state.waiting[`${module}:${date}`] ?? null)
   const [mode, setMode] = useState<'view' | 'edit' | 'reject'>('view')
   const [reason, setReason] = useState('')
-  const [focus, setFocus] = useState('')
+  const [focus, setFocus] = useFocusDraft(`${module}:${date}`)
   const mine = entries.filter((entry) => entry.module === module && entry.tradeDate === date)
   const draft = mine.find((entry) => entry.state === 'draft') ?? null
   const accepted = mine.find((entry) => entry.state === 'accepted') ?? null
