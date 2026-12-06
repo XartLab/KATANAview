@@ -454,6 +454,14 @@
 .kc-task-push[aria-invalid] legend {
   color: var(--k-status-danger-foreground);
 }
+.kc-task-subhead {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
 .kc-task-channels {
   display: flex;
   flex-direction: column;

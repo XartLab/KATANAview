@@ -343,6 +343,7 @@ export function TaskForm({
                   {tryFailed}
                 </p>
               )}
+              {tested && <span className="kc-task-subhead">{t`测试发送结果`}</span>}
               {tested && (
                 <ul className="kc-task-tested" aria-label={t`测试发送结果`}>
                   {tested.map((item) => (
@@ -354,6 +355,7 @@ export function TaskForm({
                   ))}
                 </ul>
               )}
+              {preview && <span className="kc-task-subhead">{t`消息预览（只排版，不发送）`}</span>}
               {preview && <PushPreviewList items={preview} />}
             </>
           )}
