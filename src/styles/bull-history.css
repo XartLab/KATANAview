@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 历史牛股的一格（#2729，BullHistoryView）：上面一排切换、一行摘要与回执，下面段表。没有动效（高频面不加装饰动效）。 */
+.kc-an-bull {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-bull-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-bull-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.kc-an-bull-sum {
+  min-width: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-bull-notice {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-bull-notice.is-failed {
+  color: var(--signal-amber);
+}

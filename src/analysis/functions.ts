@@ -45,6 +45,11 @@ export type AnalysisEnv = {
   source: (symbol: string) => DataSource | null
   /** 联动：把联动组的一个通道（品种、板块、交易日）写成这个值。只在用户点了之后调（requiresUserActivation）。 */
   link: (channel: LinkChannel, value: string) => void
+  /**
+   * 把联动组里的图表换到这个品种、摆到 [from, to] 这一段并框出来（面板动作 showRange，#2729 历史牛股点一行）。只在用户点了之后调。
+   * 没给（测试、没有宿主）就不画这个动作；回的是动作的结果（没联动时 ok 为假、message 写怎么办）。
+   */
+  showRange?: (symbol: string, from: number, to: number) => { ok: boolean; message?: string }
   /** 现在由哪个连接提供这个数据集（#442）；没有是 null。 */
   dataset: (id: string) => DatasetProvider | null
   /** 取数的函数把上游原样给的值记下来，给工具的「原数」一栏（raw-log.ts，决策记录 0037，#660）；不给就不记。 */

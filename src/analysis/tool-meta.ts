@@ -94,6 +94,7 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-futures-oi': meta('global'),
   'cn-rps': meta('screen'),
   'cn-new-high': meta('screen'),
+  'cn-bull-history': meta('screen'),
 }
 
 /** 一个工具在组件库里属于哪一类；没登记（不是 A 股的）是 undefined。 */

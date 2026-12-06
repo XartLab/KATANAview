@@ -96,9 +96,11 @@ export function AnalysisBody({
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
   const openDialog = useRef(ctx.openDialog)
+  const instance = useRef(ctx.instance)
   useLayoutEffect(() => {
     dispatch.current = ctx.dispatch
     openDialog.current = ctx.openDialog
+    instance.current = ctx.instance
   })
   const listId = list.id
   const listName = watchlistName(list)
@@ -114,6 +116,14 @@ export function AnalysisBody({
         dispatch.current(
           channel === 'symbol' ? { type: 'symbol', symbol: value } : { type: 'set', key: channel, value },
         )
+      },
+      // 历史牛股点一行（#2729）：同「在图上看」（journal/trip-focus.ts），先换联动组的品种、再让同组的图摆到那一段；没联动时 showRange 回原因。
+      showRange: (symbol, from, to) => {
+        if (instance.current.symbol !== symbol) {
+          const changed = dispatch.current({ type: 'symbol', symbol })
+          if (!changed.ok) return changed
+        }
+        return dispatch.current({ type: 'showRange', symbol, from, to })
       },
       dataset: (id) => datasetProvider(id, connections, choices),
       // 行菜单的加自选与新建提醒（#2486）：都走宿主的唯一入口（自选的 watchlistAction、提醒对话框），不另开旁路。

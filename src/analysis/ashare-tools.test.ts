@@ -68,6 +68,7 @@ describe('A 股的内置工具', () => {
       'cn-period-rank',
       'cn-rps',
       'cn-new-high',
+      'cn-bull-history',
       'cn-sina-boards',
       'cn-board-members',
       'cn-board-rotation',
