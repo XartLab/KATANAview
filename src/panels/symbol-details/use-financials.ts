@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DatasetRow } from '@katanaview/market/wire/dataset'
+import type { DatasetRow, DatasetSpec } from '@katanaview/market/wire/dataset'
 import { beijingDate } from '@katanaview/market/cn-financials'
 import { t } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -19,6 +19,16 @@ const DATASET = 'cn.financials'
 const TICK_MS = 1000
 /** 取不到时过多久再取：同自选 A 股列的 30 秒（use-cn-columns.ts 的 RETRY_MS）。 */
 const RETRY_MS = 30_000
+
+/**
+ * 下一次什么时候再取（毫秒；null 是不再定时取，只等换日、换品种、重连）：取到了按数据集声明的刷新间隔（DatasetSpec.refresh，
+ * 东方财富与模拟源都是 3600 秒）；取不到照旧过 RETRY_MS 再取（不等一小时）。取到后也要排下一次：服务端同一只票缓存一小时，
+ * 换日那一次可能拿到的还是缓存里的旧表，不定时重取就要等到下一个换日（#2759 的 Codex 评审第 1 条）。
+ */
+export function nextFetchDelay(refresh: DatasetSpec['refresh'], failed: boolean): number | null {
+  const interval = refresh.kind === 'interval' ? refresh.seconds * 1000 : null
+  return failed ? RETRY_MS : interval
+}
 
 export type FinancialsData = {
   rows: readonly DatasetRow[] | null
@@ -62,12 +72,16 @@ export function useFinancials(symbol: string, clock: () => number): FinancialsDa
       current
         .query(DATASET, { symbol }, controller.signal)
         .then((table) => {
-          if (!controller.signal.aborted) setLoaded({ key, rows: table.rows, reason: null })
+          if (controller.signal.aborted) return
+          setLoaded({ key, rows: table.rows, reason: null })
+          const delay = nextFetchDelay(current.spec.refresh, false)
+          if (delay !== null) timer = setTimeout(load, delay)
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
           setLoaded({ key, rows: null, reason: reasonText(error) })
-          timer = setTimeout(load, RETRY_MS)
+          const delay = nextFetchDelay(current.spec.refresh, true)
+          if (delay !== null) timer = setTimeout(load, delay)
         })
     }
     load()
