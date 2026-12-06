@@ -240,7 +240,8 @@ describe('删除可撤销（#2770）', () => {
     const book = createBriefBook({ port: memoryBriefPort(), lookup: () => null })
     await book.ready
     const doc = { module: 'morning', tradeDate: '2026-11-12', sections: [{ title: 'x', sentences: [] }] }
-    const states = () => book.store.state.entries.map((item) => [item.origin, item.state]).sort()
+    const states = () =>
+      book.store.state.entries.map((item) => [item.origin, item.state]).sort((x, y) => x[0].localeCompare(y[0]))
     // 接受 A → 删 A → 收 B 并接受 → 撤销 A。
     await book.receive({ origin: 'a', agent: 'A', source: JSON.stringify(doc) })
     const a = book.store.state.entries[0].id
