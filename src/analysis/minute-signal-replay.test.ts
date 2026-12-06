@@ -64,6 +64,42 @@ describe('取近 N 个交易日的 1 分钟 K', () => {
   })
 })
 
+describe('还没收盘的那天', () => {
+  it('「到收盘」空着，不拿到现在的涨跌冒充；收了盘的日子照算', async () => {
+    const now = sh('2026-10-16', '14:30')
+    const loaded = await loadMinuteBars(feed, MAIN_SH.ref, 3, now, new AbortController().signal)
+    const rows = replayOne(MAIN_SH.ref, '模拟沪主板', loaded, signalOf({ ...DEFAULT_REPLAY, signal: 'dayHigh' }), 1)
+    const today = rows.filter((row) => row.day === '2026-10-16')
+    const before = rows.filter((row) => row.day !== '2026-10-16')
+    expect(today.length).toBeGreaterThan(0)
+    expect(today.every((row) => row.close === null)).toBe(true)
+    expect(before.every((row) => typeof row.close === 'number')).toBe(true)
+  })
+})
+
+describe('涨跌停（A 股）', () => {
+  it('收在涨停价上的触发标「涨停」：昨收按前一日最后一根、涨跌幅按交易所规则（主板 10%）', () => {
+    const bar = (time: number, close: number) => ({ time, open: close, high: close, low: close, close, volume: 100 })
+    const bars = [
+      bar(sh('2026-10-15', '14:59'), 10),
+      bar(sh('2026-10-16', '09:30'), 10.2),
+      bar(sh('2026-10-16', '09:31'), 10.1),
+      bar(sh('2026-10-16', '09:32'), 10.5),
+      bar(sh('2026-10-16', '09:33'), 10.4),
+      bar(sh('2026-10-16', '09:34'), 11),
+    ]
+    const loaded = { bars, days: ['2026-10-16'] }
+    const signal = signalOf({ ...DEFAULT_REPLAY, signal: 'dayHigh' })
+    const rows = replayOne(MAIN_SH.ref, '模拟沪主板', loaded, signal, 1, MAIN_SH)
+    expect(rows.map((row) => [row.price, row.limit])).toEqual([
+      [10.5, ''],
+      [11, 'up'],
+    ])
+    // 不知道品种（没有规则）就不标，不猜
+    expect(replayOne(MAIN_SH.ref, '模拟沪主板', loaded, signal, 1).every((row) => row.limit === '')).toBe(true)
+  })
+})
+
 describe('参数与分布', () => {
   it('存下来的参数认字符串，认不出的用默认', () => {
     expect(replayParams({ signal: 'volumeSurge', window: '3', multiple: '1.5', days: '20' }, BUILTIN_SIGNALS)).toEqual({

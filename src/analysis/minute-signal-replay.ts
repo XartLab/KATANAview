@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
+import type { Instrument } from '@katanaview/market/instruments'
+import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import {
   DEFAULT_HORIZONS,
   DEFAULT_SURGE_MULTIPLE,
@@ -24,13 +26,15 @@ import {
 export const ASHARE_SYMBOL = /^\d{6}\.(XSHG|XSHE|BJSE)$/
 
 /**
- * 区间最长几个交易日。依据：实测（#2760 PR「数字的依据」）——模拟行情源上 20 个交易日 × 1 只取数加重放约 0.4 秒；
- * 上限按「最多的品种数 × 最长的区间」一次跑完在加载提示的 10 秒线之内（#1234）定。公开数据源的 1 分钟线只有最近约 320 根（约一天半，
- * 服务的 tencent.ts MINUTE_MAX），选得再长也只有这么多，界面照实写实际覆盖了几天。
+ * 一次回放的工作量上限：品种数 × 交易日数。依据：实测（2026-12-07，本机 2 核、开发服务器加本机服务的模拟行情）——6 只 × 20 个交易日
+ * 从选好到出表 3.7 秒，约 31 毫秒一只一天；一次跑完要在加载提示的 10 秒线之内（#1234），10 秒 ÷ 31 毫秒约 320，取 300。
+ * 公开数据源的 1 分钟线只有最近约 320 根（约一天半，服务的 tencent.ts MINUTE_MAX），选得再长也只有这么多，界面照实写实际覆盖了几天。
  */
-export const MAX_DAYS = 20
-/** 一次最多回放几只（自选列表超出的只回放前这么多只，界面写出另有几只没回放）。依据同 MAX_DAYS。 */
+export const MAX_SYMBOL_DAYS = 300
+/** 不管区间多短，一次最多几只：表与图都是给人看的，再多该用全市场的工具（同 RPS 一屏的量级，待定，测量票 #1969）。 */
 export const MAX_SYMBOLS = 50
+/** 这个区间下一次最多回放几只（近 20 个交易日是 15 只，近 5 个交易日是 50 只）。 */
+export const maxSymbols = (days: number) => Math.max(1, Math.min(MAX_SYMBOLS, Math.floor(MAX_SYMBOL_DAYS / days)))
 /** 同时取几只：本机服务一条连接上的并发请求数，跟 RPS 悬停卡等别的取数共用，取小（待定，没实测）。 */
 const PARALLEL = 4
 /** 一个交易日最多几根 1 分钟线：连续竞价 237 根加收盘集合竞价 3 根（240），有的源另给开盘竞价一根。 */
@@ -137,22 +141,66 @@ export type ReplayRow = {
   change: number | null
   vwapGap: number | null
   volRatio: number | null
+  /** 触发那根收在涨停价（up）或跌停价（down）上；不在、或不知道涨跌停价（没有品种规则、没有昨收）是空串。 */
+  limit: 'up' | 'down' | ''
 } & Record<string, number | string | null>
 
-/** 一只票的回放：区间里的触发（区间前多取的那天不算）。 */
+/**
+ * 一只票的回放：区间里的触发（区间前多取的那天不算）。给了品种（数据源的品种目录）就按交易所规则算那天的涨跌停价，
+ * 标出收在涨跌停价上的触发：封板时价不动、均价慢慢靠过来，穿越类信号在板上来回触发，不标的话看着像真突破（A 股特有，TSP 没有区分）。
+ */
 export function replayOne(
   symbol: string,
   name: string,
   loaded: LoadedBars,
   signal: MinuteSignal,
   window: VolumeWindow,
+  instrument?: Instrument,
 ) {
-  const { triggers } = replaySignal(loaded.bars, signal, { prevClose: prevCloseFromBars(loaded.bars) })
+  const prevClose = prevCloseFromBars(loaded.bars)
+  const { triggers } = replaySignal(loaded.bars, signal, { prevClose })
   const days = new Set(loaded.days)
-  return triggers.filter((trigger) => days.has(trigger.day)).map((trigger) => rowOf(symbol, name, trigger, window))
+  const open = openDays(loaded.bars)
+  return triggers
+    .filter((trigger) => days.has(trigger.day))
+    .map((trigger) => {
+      const row = rowOf(symbol, name, trigger, window, limitAt(instrument, trigger, prevClose(trigger.day) ?? null))
+      // 还没收盘的那天（今天盘中、或盘中停牌没有收盘那根）：「到收盘」不是到收盘，空着，不拿到现在的涨跌冒充。
+      return open.has(trigger.day) ? { ...row, close: null } : row
+    })
 }
 
-function rowOf(symbol: string, name: string, trigger: SignalTrigger, window: VolumeWindow): ReplayRow {
+/** 收盘集合竞价的最后一根（14:59 开盘）之前就没了柱的交易日。 */
+const LAST_BAR_MINUTE = 14 * 60 + 59
+function openDays(bars: readonly MinuteBar[]): Set<string> {
+  const last = new Map<string, number>()
+  for (const bar of bars) {
+    const { day, minute } = beijingClock(bar.time)
+    last.set(day, minute)
+  }
+  return new Set([...last].filter(([, minute]) => minute < LAST_BAR_MINUTE).map(([day]) => day))
+}
+
+/** 触发那根收在涨停价还是跌停价上。昨收按前一日最后一根（除权除息日不是交易所的参考价，那天可能认不出）。 */
+function limitAt(
+  instrument: Instrument | undefined,
+  trigger: SignalTrigger,
+  prevClose: number | null,
+): ReplayRow['limit'] {
+  if (!instrument || prevClose === null) return ''
+  const rules = rulesFor(instrument, trigger.time)
+  const limits = rules ? limitPrices(rules, prevClose, rules.tickSize ?? instrument.tickSize) : null
+  if (!limits) return ''
+  return trigger.price >= limits.up ? 'up' : trigger.price <= limits.down ? 'down' : ''
+}
+
+function rowOf(
+  symbol: string,
+  name: string,
+  trigger: SignalTrigger,
+  window: VolumeWindow,
+  limit: ReplayRow['limit'],
+): ReplayRow {
   const { features } = trigger
   return {
     id: `${symbol}:${trigger.time}`,
@@ -164,6 +212,7 @@ function rowOf(symbol: string, name: string, trigger: SignalTrigger, window: Vol
     change: features.pctPrevClose,
     vwapGap: features.vwap !== null && features.vwap > 0 ? trigger.price / features.vwap - 1 : null,
     volRatio: features[window === 1 ? 'volRatio1' : window === 3 ? 'volRatio3' : 'volRatio5'],
+    limit,
     ...trigger.after,
   }
 }

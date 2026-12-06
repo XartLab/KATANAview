@@ -114,21 +114,15 @@
 .kc-msr-grid td.is-down {
   color: var(--pnl-down);
 }
-.kc-msr-n {
-  display: inline-block;
-  min-width: 3ch;
-  margin-left: 4px;
+.kc-msr-grid tr.kc-msr-n td {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 @container (max-width: 420px) {
   .kc-msr-grid th,
   .kc-msr-grid td {
     padding: 2px 4px;
-  }
-  .kc-msr-n {
-    display: none;
   }
 }
 

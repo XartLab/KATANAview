@@ -7,6 +7,7 @@ import {
   type MinuteSignal,
 } from '@katanaview/market/cn-minute-signals'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Instrument } from '@katanaview/market/instruments'
 import type { DataSource } from '../../connections/source-types'
 import { Button } from '../../ui/Button'
 import { Toggle } from '../../ui/Toggle'
@@ -16,7 +17,7 @@ import {
   ASHARE_SYMBOL,
   COOLDOWNS,
   HORIZON_KEYS,
-  MAX_SYMBOLS,
+  maxSymbols,
   PARALLEL_FETCHES,
   REPLAY_DAYS,
   SURGE_MULTIPLES,
@@ -56,7 +57,7 @@ export function MinuteSignalReplayView({
   symbol,
   watchlist,
   source,
-  names,
+  instruments,
   onShow,
   onMarks,
   actions,
@@ -68,8 +69,8 @@ export function MinuteSignalReplayView({
   /** 面板的自选列表（范围是「自选列表」时回放其中的 A 股）；宿主没给就没有这个范围。 */
   watchlist?: { name: string; symbols: readonly string[] }
   source: (symbol: string) => DataSource | null
-  /** 品种的中文简称（数据源的品种目录）；没有写代码。 */
-  names: ReadonlyMap<string, string>
+  /** 品种的目录条目（简称、板块、ST 标记；数据源的品种目录）：名字没有写代码，规则没有不标涨跌停。 */
+  instruments: ReadonlyMap<string, Instrument>
   /** 在联动组的图上看这一次触发；没进联动组回原因。 */
   onShow?: (symbol: string, time: number) => { ok: true } | { ok: false; message: string }
   /** 把信号登给联动组的图（all：画全部触发点，图在 1 分钟周期时；关着只画点过的那一次）；null 摘掉。 */
@@ -77,13 +78,17 @@ export function MinuteSignalReplayView({
   actions?: SymbolRowActions
 }) {
   const { t } = useLingui()
+  const names = useMemo(
+    () => new Map([...instruments].flatMap(([ref, item]) => (item.name ? [[ref, item.name] as const] : []))),
+    [instruments],
+  )
   const signalNames: Record<BuiltinSignal, string> = {
     avgCrossUp: t`价上穿分时均价`,
     avgCrossDown: t`价下穿分时均价`,
     turnUp: t`翻红（上穿昨收）`,
     turnDown: t`翻绿（下穿昨收）`,
-    open30Break: t`突破开盘 30 分钟高点`,
-    open30Breakdown: t`跌破开盘 30 分钟低点`,
+    open30Break: t`突破 30 分钟高点`,
+    open30Breakdown: t`跌破 30 分钟低点`,
     dayHigh: t`收在日内新高`,
     dayLow: t`收在日内新低`,
     volumeSurge: t`放量`,
@@ -93,18 +98,19 @@ export function MinuteSignalReplayView({
     avgCrossDown: t`上一根收盘不低于分时均价、这一根低于`,
     turnUp: t`相对昨收的涨跌幅由不高于 0 变成高于 0`,
     turnDown: t`相对昨收的涨跌幅由不低于 0 变成低于 0`,
-    open30Break: t`收盘第一次站上 09:30–09:59 的最高价`,
-    open30Breakdown: t`收盘第一次跌破 09:30–09:59 的最低价`,
+    open30Break: t`收盘由不高于变成高于开盘 30 分钟（09:30–09:59）的最高价`,
+    open30Breakdown: t`收盘由不低于变成低于开盘 30 分钟（09:30–09:59）的最低价`,
     dayHigh: t`收盘等于当日到这一根为止的最高价`,
     dayLow: t`收盘等于当日到这一根为止的最低价`,
     volumeSurge: t`最近 ${params.window} 分钟的量是再往前 ${params.window} 分钟的 ${params.multiple} 倍及以上（同一时段里比）`,
   }
   const set = (patch: Partial<ReplayParams>) => onParams({ ...params, ...patch })
 
-  // 范围：联动品种，或自选列表里的 A 股（最多 MAX_SYMBOLS 只）。
+  // 范围：联动品种，或自选列表里的 A 股（一次最多 maxSymbols(区间) 只）。
   const scoped = params.scope === 'watchlist' && watchlist ? [...watchlist.symbols] : symbol === null ? [] : [symbol]
   const ashare = scoped.filter((ref) => ASHARE_SYMBOL.test(ref))
-  const targets = ashare.slice(0, MAX_SYMBOLS)
+  const limit = maxSymbols(params.days)
+  const targets = ashare.slice(0, limit)
   const skipped = { other: scoped.length - ashare.length, over: ashare.length - targets.length }
   const fetchKey = `${params.days}|${targets.join(',')}`
 
@@ -150,9 +156,9 @@ export function MinuteSignalReplayView({
     if (!current) return []
     const out: ReplayRow[] = []
     for (const [ref, bars] of current.bars)
-      out.push(...replayOne(ref, names.get(ref) ?? ref, bars, signal, params.window))
+      out.push(...replayOne(ref, names.get(ref) ?? ref, bars, signal, params.window, instruments.get(ref)))
     return sortRows(out)
-  }, [current, signal, names, params.window])
+  }, [current, signal, names, instruments, params.window])
   const summary = useMemo(() => summarize(rows), [rows])
   const bins = useMemo(() => timeOfDay(rows, BIN_MINUTES), [rows])
   const loading = targets.length > 0 && (!current || current.done < targets.length)
@@ -184,12 +190,22 @@ export function MinuteSignalReplayView({
   }
 
   const single = params.scope === 'symbol'
+  // A 股股票的最小价位 0.01，基金（沪 5 字头、深 1 字头）0.001：价按最小价位写足位数，不写成 22.4 与 22.31 混着。
+  const priceDigits = targets.some((ref) => /^(5|1)/.test(ref)) ? 3 : 2
   const horizonLabel = (key: string) => (key === 'close' ? t`到收盘` : t`之后 ${Number(key.slice(1))} 分钟`)
   const volumeLabel = t`${params.window} 分钟放量比`
   const columns: TableColumn[] = [
     ...(single ? [] : [{ key: 'name', label: t`名称`, item: 'symbol', nameKey: 'name', maxWidth: 140 } as TableColumn]),
     { key: 'time', label: t`时刻`, format: 'datetime' },
-    { key: 'price', label: t`价`, format: 'price', signed: false },
+    { key: 'price', label: t`价`, format: 'number', digits: priceDigits, signed: false },
+    // 收在涨跌停价上的触发标出来（封板时价不动、均价靠过来，穿越类信号在板上来回触发）。
+    {
+      key: 'limit',
+      label: t`板`,
+      item: 'badge',
+      map: { up: t`涨停`, down: t`跌停` },
+      tones: { up: 'up', down: 'down' },
+    },
     { key: 'change', label: t`涨跌幅`, format: 'percent', digits: 2 },
     { key: 'vwapGap', label: t`离均价`, format: 'percent', digits: 2 },
     { key: 'volRatio', label: volumeLabel, format: 'number', digits: 2, signed: false },
@@ -208,6 +224,7 @@ export function MinuteSignalReplayView({
     { label: t`交易日`, value: (row) => row.day },
     { label: t`时刻（北京，柱的开盘）`, value: (row) => clock(row.time) },
     { label: t`价`, value: (row) => row.price },
+    { label: t`涨跌停`, value: (row) => (row.limit === 'up' ? t`涨停` : row.limit === 'down' ? t`跌停` : '') },
     { label: t`涨跌幅（%）`, value: (row) => pct(row.change) },
     { label: t`离均价（%）`, value: (row) => pct(row.vwapGap) },
     { label: volumeLabel, value: (row) => row.volRatio },
@@ -227,7 +244,7 @@ export function MinuteSignalReplayView({
   const signalOptions = BUILTIN_SIGNALS.map((id) => [id, signalNames[id]] as const)
   const scopeOptions: (readonly [string, string])[] = [
     ['symbol', t`联动品种`],
-    ...(watchlist ? [['watchlist', t`自选「${watchlist.name}」`] as const] : []),
+    ...(watchlist ? [['watchlist', t`自选列表`] as const] : []),
   ]
   const side = signalSide(params.signal)
   const name = symbol ? (names.get(symbol) ?? symbol) : ''
@@ -306,18 +323,24 @@ export function MinuteSignalReplayView({
                 t`正在取 1 分钟 K（${current?.done ?? 0} / ${targets.length} 只）…`
               ) : (
                 <>
-                  {single ? <b className="kc-msr-name">{name}</b> : null}
-                  {t`触发`} <b>{rows.length}</b> {t`次`}
-                  {single ? null : (
+                  <b className="kc-msr-name">{single ? name : t`自选「${watchlist?.name ?? ''}」`}</b>
+                  {covered.bars === 0 ? (
+                    t`没有取到分钟 K`
+                  ) : (
                     <>
+                      {t`触发`} <b>{rows.length}</b> {t`次`}
+                      {single ? null : (
+                        <>
+                          {' · '}
+                          <b>{new Set(rows.map((row) => row.symbol)).size}</b> / {targets.length} {t`只`}
+                        </>
+                      )}
                       {' · '}
-                      <b>{new Set(rows.map((row) => row.symbol)).size}</b> / {targets.length} {t`只`}
+                      <span title={`${covered.days[0]} – ${covered.days.at(-1)}`}>
+                        {t`${covered.days.length} 个交易日（${monthDay(covered.days[0])} 至 ${monthDay(covered.days.at(-1)!)}）`}
+                      </span>
                     </>
                   )}
-                  {' · '}
-                  {covered.days.length > 0
-                    ? t`${covered.days.length} 个交易日（${covered.days[0]} 至 ${covered.days.at(-1)}）`
-                    : t`没有取到分钟 K`}
                 </>
               )}
             </span>
@@ -367,16 +390,21 @@ export function MinuteSignalReplayView({
                           {stats.winRate === null
                             ? '—'
                             : formatValue(stats.winRate, 'percent', { digits: 0, signed: false }).text}
-                          <span className="kc-msr-n">{stats.n}</span>
                         </td>
                       )
                     })}
+                  </tr>
+                  <tr className="kc-msr-n">
+                    <th scope="row">{t`有值的次数`}</th>
+                    {HORIZON_KEYS.map((key) => (
+                      <td key={key}>{summary.horizons[key].n}</td>
+                    ))}
                   </tr>
                 </tbody>
               </table>
               <TimeOfDay bins={bins} label={t`一天里什么时候触发（每格 ${BIN_MINUTES} 分钟）`} />
               <p className="kc-msr-caveat">
-                {t`事后统计，不是预测。之后 N 分钟按根数往后数（午休不算时间），当天不够 N 根的不计入；上涨占比的分母只算有值的（小字）。`}
+                {t`事后统计，不是预测。之后 N 分钟按根数往后数（午休不算时间），当天不够 N 根的不计入；还没收盘的那天「到收盘」空着；上涨占比的分母是有值的次数。`}
               </p>
             </div>
           )}
@@ -386,23 +414,25 @@ export function MinuteSignalReplayView({
               {notice}
             </p>
           )}
-          <DataTable
-            columns={columns}
-            sections={[{ key: 'all', rows: rows.slice(0, SHOWN_ROWS) as unknown as TableRow[] }]}
-            exchangeZone="Asia/Shanghai"
-            cn
-            empty={
-              loading
-                ? t`正在取数`
-                : covered.bars === 0
-                  ? t`没有取到分钟 K（见下面的原因）`
-                  : t`这段时间里「${label}」一次也没触发（共 ${covered.bars} 根 1 分钟 K）`
-            }
-            onRow={show}
-            rowLabel={(row) => t`在图上看 ${String(row.name)} ${clock(Number(row.time))} 这一次`}
-            symbolOf={(row) => String(row.symbol)}
-            actions={actions}
-          />
+          {!loading && rows.length === 0 ? (
+            <p className="kc-msr-empty" role="status">
+              {covered.bars === 0
+                ? t`一根分钟 K 都没取到，原因见下面。`
+                : t`这段时间里「${label}」一次也没触发（共 ${covered.bars} 根 1 分钟 K）。放宽条件（倍数、冷却）或拉长区间试试。`}
+            </p>
+          ) : (
+            <DataTable
+              columns={columns}
+              sections={[{ key: 'all', rows: rows.slice(0, SHOWN_ROWS) as unknown as TableRow[] }]}
+              exchangeZone="Asia/Shanghai"
+              cn
+              empty={t`正在取数`}
+              onRow={show}
+              rowLabel={(row) => t`在图上看 ${String(row.name)} ${clock(Number(row.time))} 这一次`}
+              symbolOf={(row) => String(row.symbol)}
+              actions={actions}
+            />
+          )}
           {rows.length > SHOWN_ROWS && (
             <p className="kc-msr-foot">{t`另有 ${rows.length - SHOWN_ROWS} 次没显示；导出 CSV 含全部`}</p>
           )}
@@ -411,6 +441,7 @@ export function MinuteSignalReplayView({
             short={loading ? [] : shortOf}
             days={params.days}
             skipped={skipped}
+            limit={limit}
             names={names}
           />
         </>
@@ -419,13 +450,16 @@ export function MinuteSignalReplayView({
   )
 }
 
+const monthDay = (day: string) => day.slice(5)
 const pct = (value: unknown) => (typeof value === 'number' ? Math.round(value * 1_000_000) / 10_000 : null)
 const clock = (time: number) => new Date(time + 8 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ')
 
+/** 汇总里的一个百分数：先按显示的两位小数取整再定正负，不写「−0.00%」、不给四舍五入成 0 的数上色。 */
 function Pct({ value }: { value: number | null }) {
   if (value === null) return <td>—</td>
-  const tone = value > 0 ? 'is-up' : value < 0 ? 'is-down' : ''
-  return <td className={tone}>{formatValue(value, 'percent', { digits: 2, signed: true }).text}</td>
+  const shown = Math.round(value * 10_000) / 10_000
+  const tone = shown > 0 ? 'is-up' : shown < 0 ? 'is-down' : ''
+  return <td className={tone}>{formatValue(shown, 'percent', { digits: 2, signed: shown !== 0 }).text}</td>
 }
 
 /** 一天里的触发分布：240 个交易分钟一格 BIN_MINUTES 分钟，柱高按最多的那格；午休在中间画一条缝。 */
@@ -462,12 +496,14 @@ function Coverage({
   short,
   days,
   skipped,
+  limit,
   names,
 }: {
   failed: ReadonlyMap<string, string> | undefined
   short: readonly string[]
   days: number
   skipped: { other: number; over: number }
+  limit: number
   names: ReadonlyMap<string, string>
 }) {
   const { t } = useLingui()
@@ -483,7 +519,8 @@ function Coverage({
         )}${short.length > 5 ? '…' : ''}）：数据源只给了这么多（公开数据源的 1 分钟线只有最近约 320 根，约一天半；本地通达信与模拟行情更长）`,
     )
   if (skipped.other > 0) lines.push(t`跳过 ${skipped.other} 个不是 A 股的品种`)
-  if (skipped.over > 0) lines.push(t`一次最多回放 ${MAX_SYMBOLS} 只，另有 ${skipped.over} 只没回放`)
+  if (skipped.over > 0)
+    lines.push(t`近 ${days} 个交易日一次最多回放 ${limit} 只，另有 ${skipped.over} 只没回放（区间短一些能多回放）`)
   if (lines.length === 0) return null
   return (
     <ul className="kc-msr-coverage">
