@@ -18,6 +18,8 @@ import { copyText, downloadMarkdown } from '../kit/export-markdown'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { BriefSentence } from './BriefSentence'
+import { normalizeFocus } from '../../analysis/brief/stock'
+import '../../styles/report.css'
 
 // 早报与复盘总结（规格 #1802）：这一天的稿，草稿优先（人要处理的在上面），没有草稿看已接受的那一版。
 // 顶上一行写状态（状态灯 + 一句），旁边是这个状态能做的事：草稿「接受 / 改 / 退回」，已接受「改 / 重写」，等 Agent 时「取消」。
@@ -50,21 +52,36 @@ export function BriefBody({
   const waitingAt = useSelector(host.briefs.store, (state) => state.waiting[`${module}:${date}`] ?? null)
   const [mode, setMode] = useState<'view' | 'edit' | 'reject'>('view')
   const [reason, setReason] = useState('')
+  const [focus, setFocus] = useState('')
   const mine = entries.filter((entry) => entry.module === module && entry.tradeDate === date)
   const draft = mine.find((entry) => entry.state === 'draft') ?? null
   const accepted = mine.find((entry) => entry.state === 'accepted') ?? null
   const shown = draft ?? accepted
   // 复盘要等那天收盘定稿（北京 15:05）以后才写：之前的数还会变。
   const early = module === 'recap' && time < settledAt(date)
+  // 「特别关注的方向」（TSP R03，#2770）：一行、选填；记进稿件库随稿存下，附在请求后面一起发。
+  const ask = () => {
+    const line = normalizeFocus(focus)
+    host.briefs.act({ type: 'ask', module, date, focus: line })
+    onAsk(line ? `${t`特别关注的方向：${line}`}\nfocus=${JSON.stringify(line)}` : undefined)
+  }
   const askButton = ready ? (
-    <Button
-      size="sm"
-      variant={shown ? undefined : 'primary'}
-      disabled={early || waitingAt !== null}
-      onClick={() => onAsk()}
-    >
-      {shown ? t`重写` : t`让 Agent 写`}
-    </Button>
+    <span className="kc-rp-ask">
+      <TextInput
+        size="sm"
+        aria-label={t`特别关注的方向`}
+        placeholder={t`特别关注的方向（选填）`}
+        value={focus}
+        disabled={early || waitingAt !== null}
+        onChange={(event) => setFocus(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !early && waitingAt === null) ask()
+        }}
+      />
+      <Button size="sm" variant={shown ? undefined : 'primary'} disabled={early || waitingAt !== null} onClick={ask}>
+        {shown ? t`重写` : t`让 Agent 写`}
+      </Button>
+    </span>
   ) : (
     <Button size="sm" onClick={onConnect}>{t`连接 Agent`}</Button>
   )
@@ -167,6 +184,12 @@ export function BriefBody({
           )
         )}
       </div>
+      {shown.focus && (
+        <p className="kc-rp-focus">
+          <span className="kc-rp-label">{t`关注方向`}</span>
+          <span>{shown.focus}</span>
+        </p>
+      )}
       {mode === 'reject' && draft && (
         <div className="kc-an-stack is-row gap-tight">
           <TextInput

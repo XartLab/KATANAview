@@ -194,6 +194,10 @@ msgstr ""
 msgid "关掉页签「{name}」"
 msgstr "Close tab \"{name}\""
 
+#: src/panels/analysis/BriefBody.tsx
+msgid "关注方向"
+msgstr ""
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "关闭组件库"
 msgstr "Close component library"
@@ -614,6 +618,18 @@ msgstr "Add component"
 #: src/panels/analysis/spec.tsx
 msgid "清除板块"
 msgstr "Clear sector"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "特别关注的方向"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "特别关注的方向：{line}"
+msgstr ""
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "特别关注的方向（选填）"
+msgstr ""
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "理由（可不写）"

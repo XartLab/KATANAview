@@ -194,6 +194,10 @@ msgstr "全部接受"
 msgid "关掉页签「{name}」"
 msgstr "关掉页签「{name}」"
 
+#: src/panels/analysis/BriefBody.tsx
+msgid "关注方向"
+msgstr "关注方向"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "关闭组件库"
 msgstr "关闭组件库"
@@ -614,6 +618,18 @@ msgstr "添加组件"
 #: src/panels/analysis/spec.tsx
 msgid "清除板块"
 msgstr "清除板块"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "特别关注的方向"
+msgstr "特别关注的方向"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "特别关注的方向：{line}"
+msgstr "特别关注的方向：{line}"
+
+#: src/panels/analysis/BriefBody.tsx
+msgid "特别关注的方向（选填）"
+msgstr "特别关注的方向（选填）"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "理由（可不写）"
