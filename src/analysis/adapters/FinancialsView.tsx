@@ -123,6 +123,7 @@ function Loaded({
             key={card.id}
             id={card.id}
             label={card.label()}
+            title={card.title()}
             kind={card.kind}
             toned={card.toned}
             metric={metrics[card.id]}
@@ -157,7 +158,12 @@ function Loaded({
       {statement === null ? (
         <Compare reports={reports} basis={basis} />
       ) : (
-        <Statement lines={STATEMENTS[statement]} reports={reports} label={t`报表`} />
+        <Statement
+          lines={STATEMENTS[statement]}
+          reports={reports}
+          label={t`报表`}
+          basis={basisOn ? (basis === 'quarter' ? t`单季` : t`累计`) : t`期末`}
+        />
       )}
       <Notes data={data} />
     </div>
@@ -197,12 +203,14 @@ function metricText(metric: Metric, kind: 'ratio' | 'perShare' | 'times', signed
 function MetricCard({
   id,
   label,
+  title,
   kind,
   toned,
   metric,
 }: {
   id: string
   label: string
+  title: string
   kind: 'ratio' | 'perShare' | 'times'
   toned?: boolean
   metric: Metric
@@ -221,7 +229,7 @@ function MetricCard({
           : undefined
   return (
     <li className="kc-fin-card" data-metric={id}>
-      <span className="kc-fin-card-label" title={id === 'cashToProfit' ? t`经营活动现金流净额 ÷ 净利润` : label}>
+      <span className="kc-fin-card-label" title={title}>
         {label}
         {metric.derived && (
           <span className="kc-fin-card-note" title={derivedTitle}>
@@ -257,10 +265,13 @@ function Statement({
   lines,
   reports,
   label,
+  basis,
 }: {
   lines: readonly Line[]
   reports: readonly FinancialReport[]
   label: string
+  /** 表头角上写口径（累计 / 单季 / 期末），工具条滚开或截图时也知道看的是哪种数。 */
+  basis: string
 }) {
   const { t } = useLingui()
   return (
@@ -270,6 +281,7 @@ function Statement({
           <tr>
             <th scope="col" className="kc-fin-item">
               {t`科目`}
+              <small>{basis}</small>
             </th>
             {reports.map((report) => (
               <PeriodHead key={report.periodEnd} report={report} />

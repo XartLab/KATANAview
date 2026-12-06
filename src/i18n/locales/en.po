@@ -121,6 +121,10 @@ msgstr "(not in the source catalog)"
 msgid "（自己写的）{0}"
 msgstr "(self-written) {0}"
 
+#: src/analysis/financials-model.ts
+msgid "（营业收入 − 营业成本）÷ 营业收入"
+msgstr "(Revenue − cost of revenue) ÷ revenue"
+
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
 msgid "{0, plural, other {# 个}}"
@@ -2624,6 +2628,10 @@ msgstr "Bid/Ask Tape"
 msgid "bind 绑到页面控件，用输入控件组件"
 msgstr "bind to a page control; use an input control component"
 
+#: src/analysis/financials-model.ts
+msgid "BPS"
+msgstr "BPS"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.badBy"
@@ -2680,6 +2688,10 @@ msgstr "endedAt is UTC milliseconds or null"
 #: packages/ledger/src/actions.ts
 msgid "ledger.strategy.noEngine"
 msgstr "engine must not be empty"
+
+#: src/analysis/financials-model.ts
+msgid "EPS"
+msgstr "EPS"
 
 #: src/analysis/cn-pending.ts
 msgid "ETF"
@@ -3570,6 +3582,10 @@ msgstr "request.side is buy or sell"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.requestBadType"
 msgstr "Invalid request.type"
+
+#: src/analysis/financials-model.ts
+msgid "ROE"
+msgstr "ROE"
 
 #: src/analysis/history-tools.ts
 msgid "RPS = 这只票 N 日涨幅在全市场里的百分位（比它涨得少的票占的比例，0 到 100），N 取 50、120、250 个交易日；三套阈值按 50 / 120 / 250 顺序对应（待核对）。「红线」是达到阈值的线数，在池 = 红线数 ≥ 档位（双线红的池含三线红的票，情绪表的家数也这样数）。池回溯：每天按当时的 RPS 判在不在池，实格在池、淡格不在、虚格是那天判不了（存档缺、没行情），不当成不在池；连续在池数到判不了的那天停下，写「5+」。新入池 / 出池和前一个交易日比，前一天判不了的不算。价格位置 = 收盘 ÷ 近 150 个交易日最高价。上市满 365 日：上市日取日线存档里头一次有行情那天，长期停牌后复牌的票会被认晚；存档头一天就在、而存档还不满一年时判「不可判定」，单列，不默认放进或剔除。ST 按今天的简称认。停住一行（或用方向键）看近 60 根日 K 与当日分时。复制是当前视图筛完的全部行，导出 CSV 是全量。"
@@ -5996,8 +6012,16 @@ msgid "service.okx.positionMode.net"
 msgstr "Net"
 
 #: src/analysis/financials-model.ts
+msgid "净利同比"
+msgstr "Net income YoY"
+
+#: src/analysis/financials-model.ts
 msgid "净利润"
 msgstr "Net income"
+
+#: src/analysis/financials-model.ts
+msgid "净利润 ÷ 营业收入"
+msgstr "Net income ÷ revenue"
 
 #: src/analysis/financials-model.ts
 msgid "净利率"
@@ -6016,6 +6040,10 @@ msgstr "Cash conversion"
 #: src/analysis/financials-model.ts
 msgid "净资产收益率"
 msgstr "ROE"
+
+#: src/analysis/financials-model.ts
+msgid "净资产收益率（加权，年初累计，不年化）"
+msgstr "Weighted ROE (year to date, not annualized)"
 
 #: src/analysis/ashare-tools.ts
 msgid "净额"
@@ -9762,12 +9790,12 @@ msgid "强烈卖出"
 msgstr "Strong sell"
 
 #: src/analysis/financials-model.ts
-msgid "归母净利同比"
-msgstr "Net income (parent) YoY"
-
-#: src/analysis/financials-model.ts
 msgid "归母净利润"
 msgstr "Net income attributable to parent"
+
+#: src/analysis/financials-model.ts
+msgid "归母净利润同比（累计对累计）"
+msgstr "Net income attributable to parent YoY (YTD vs YTD)"
 
 #: src/analysis/financials-model.ts
 msgid "归母所有者权益"
@@ -11797,6 +11825,10 @@ msgstr "Index futures positions"
 msgid "期指持仓"
 msgstr "Futures open interest"
 
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "期末"
+msgstr "Period end"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.options"
@@ -12981,8 +13013,8 @@ msgid "每股分红"
 msgstr "Dividend per share"
 
 #: src/analysis/financials-model.ts
-msgid "每股收益"
-msgstr "EPS"
+msgid "每股收益（基本，年初累计）"
+msgstr "Basic EPS (year to date)"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股收益实际"
@@ -15196,7 +15228,7 @@ msgstr "Economic category"
 msgid "经营活动现金流净额"
 msgstr "Operating cash flow"
 
-#: src/analysis/adapters/FinancialsView.tsx
+#: src/analysis/financials-model.ts
 msgid "经营活动现金流净额 ÷ 净利润"
 msgstr "Operating cash flow ÷ net income"
 
@@ -15723,6 +15755,10 @@ msgstr "Operating profit"
 #: src/analysis/financials-model.ts
 msgid "营业总收入"
 msgstr "Total revenue"
+
+#: src/analysis/financials-model.ts
+msgid "营业总收入同比（累计对累计）"
+msgstr "Total revenue YoY (YTD vs YTD)"
 
 #: src/analysis/financials-model.ts
 msgid "营业成本"
@@ -16392,6 +16428,10 @@ msgstr "Warning"
 msgid "警报"
 msgstr "Alert"
 
+#: src/analysis/financials-model.ts
+msgid "负债率"
+msgstr "Debt ratio"
+
 #: src/analysis/view-switch.ts
 msgid "贡献条"
 msgstr "Contribution bars"
@@ -16603,6 +16643,10 @@ msgstr "Asset class"
 #: src/analysis/financials-model.ts
 msgid "资产负债率"
 msgstr "Debt ratio"
+
+#: src/analysis/financials-model.ts
+msgid "资产负债率：总负债 ÷ 总资产"
+msgstr "Debt ratio: total liabilities ÷ total assets"
 
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "资产负债表"

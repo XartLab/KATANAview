@@ -121,6 +121,10 @@ msgstr "（源文里没有这条）"
 msgid "（自己写的）{0}"
 msgstr "（自己写的）{0}"
 
+#: src/analysis/financials-model.ts
+msgid "（营业收入 − 营业成本）÷ 营业收入"
+msgstr "（营业收入 − 营业成本）÷ 营业收入"
+
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
 msgid "{0, plural, other {# 个}}"
@@ -2624,6 +2628,10 @@ msgstr "Bid/Ask Tape"
 msgid "bind 绑到页面控件，用输入控件组件"
 msgstr "bind 绑到页面控件，用输入控件组件"
 
+#: src/analysis/financials-model.ts
+msgid "BPS"
+msgstr "BPS"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.badBy"
@@ -2680,6 +2688,10 @@ msgstr "endedAt 是 UTC 毫秒或 null"
 #: packages/ledger/src/actions.ts
 msgid "ledger.strategy.noEngine"
 msgstr "engine 要非空"
+
+#: src/analysis/financials-model.ts
+msgid "EPS"
+msgstr "EPS"
 
 #: src/analysis/cn-pending.ts
 msgid "ETF"
@@ -3570,6 +3582,10 @@ msgstr "request.side 是 buy 或 sell"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.requestBadType"
 msgstr "request.type 不合法"
+
+#: src/analysis/financials-model.ts
+msgid "ROE"
+msgstr "ROE"
 
 #: src/analysis/history-tools.ts
 msgid "RPS = 这只票 N 日涨幅在全市场里的百分位（比它涨得少的票占的比例，0 到 100），N 取 50、120、250 个交易日；三套阈值按 50 / 120 / 250 顺序对应（待核对）。「红线」是达到阈值的线数，在池 = 红线数 ≥ 档位（双线红的池含三线红的票，情绪表的家数也这样数）。池回溯：每天按当时的 RPS 判在不在池，实格在池、淡格不在、虚格是那天判不了（存档缺、没行情），不当成不在池；连续在池数到判不了的那天停下，写「5+」。新入池 / 出池和前一个交易日比，前一天判不了的不算。价格位置 = 收盘 ÷ 近 150 个交易日最高价。上市满 365 日：上市日取日线存档里头一次有行情那天，长期停牌后复牌的票会被认晚；存档头一天就在、而存档还不满一年时判「不可判定」，单列，不默认放进或剔除。ST 按今天的简称认。停住一行（或用方向键）看近 60 根日 K 与当日分时。复制是当前视图筛完的全部行，导出 CSV 是全量。"
@@ -5996,8 +6012,16 @@ msgid "service.okx.positionMode.net"
 msgstr "净仓位"
 
 #: src/analysis/financials-model.ts
+msgid "净利同比"
+msgstr "净利同比"
+
+#: src/analysis/financials-model.ts
 msgid "净利润"
 msgstr "净利润"
+
+#: src/analysis/financials-model.ts
+msgid "净利润 ÷ 营业收入"
+msgstr "净利润 ÷ 营业收入"
 
 #: src/analysis/financials-model.ts
 msgid "净利率"
@@ -6016,6 +6040,10 @@ msgstr "净现比"
 #: src/analysis/financials-model.ts
 msgid "净资产收益率"
 msgstr "净资产收益率"
+
+#: src/analysis/financials-model.ts
+msgid "净资产收益率（加权，年初累计，不年化）"
+msgstr "净资产收益率（加权，年初累计，不年化）"
 
 #: src/analysis/ashare-tools.ts
 msgid "净额"
@@ -9762,12 +9790,12 @@ msgid "强烈卖出"
 msgstr "强烈卖出"
 
 #: src/analysis/financials-model.ts
-msgid "归母净利同比"
-msgstr "归母净利同比"
-
-#: src/analysis/financials-model.ts
 msgid "归母净利润"
 msgstr "归母净利润"
+
+#: src/analysis/financials-model.ts
+msgid "归母净利润同比（累计对累计）"
+msgstr "归母净利润同比（累计对累计）"
 
 #: src/analysis/financials-model.ts
 msgid "归母所有者权益"
@@ -11797,6 +11825,10 @@ msgstr "期指持仓"
 msgid "期指持仓"
 msgstr "期指持仓"
 
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "期末"
+msgstr "期末"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.options"
@@ -12981,8 +13013,8 @@ msgid "每股分红"
 msgstr "每股分红"
 
 #: src/analysis/financials-model.ts
-msgid "每股收益"
-msgstr "每股收益"
+msgid "每股收益（基本，年初累计）"
+msgstr "每股收益（基本，年初累计）"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股收益实际"
@@ -15196,7 +15228,7 @@ msgstr "经济类别"
 msgid "经营活动现金流净额"
 msgstr "经营活动现金流净额"
 
-#: src/analysis/adapters/FinancialsView.tsx
+#: src/analysis/financials-model.ts
 msgid "经营活动现金流净额 ÷ 净利润"
 msgstr "经营活动现金流净额 ÷ 净利润"
 
@@ -15723,6 +15755,10 @@ msgstr "营业利润"
 #: src/analysis/financials-model.ts
 msgid "营业总收入"
 msgstr "营业总收入"
+
+#: src/analysis/financials-model.ts
+msgid "营业总收入同比（累计对累计）"
+msgstr "营业总收入同比（累计对累计）"
 
 #: src/analysis/financials-model.ts
 msgid "营业成本"
@@ -16392,6 +16428,10 @@ msgstr "警告"
 msgid "警报"
 msgstr "警报"
 
+#: src/analysis/financials-model.ts
+msgid "负债率"
+msgstr "负债率"
+
 #: src/analysis/view-switch.ts
 msgid "贡献条"
 msgstr "贡献条"
@@ -16603,6 +16643,10 @@ msgstr "资产类别"
 #: src/analysis/financials-model.ts
 msgid "资产负债率"
 msgstr "资产负债率"
+
+#: src/analysis/financials-model.ts
+msgid "资产负债率：总负债 ÷ 总资产"
+msgstr "资产负债率：总负债 ÷ 总资产"
 
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "资产负债表"

@@ -180,18 +180,32 @@ export function reasonText(reason: Metric['reason'] | Cell['why']): string {
 export const METRIC_CARDS: readonly {
   id: CoreMetric
   label: () => string
+  /** 卡上写短名（窄格三列放得下），悬停看全名与口径。 */
+  title: () => string
   kind: 'ratio' | 'perShare' | 'times'
   toned?: true
 }[] = [
-  { id: 'eps', label: () => t`每股收益`, kind: 'perShare' },
-  { id: 'bps', label: () => t`每股净资产`, kind: 'perShare' },
-  { id: 'roe', label: () => t`净资产收益率`, kind: 'ratio' },
-  { id: 'grossMargin', label: () => t`毛利率`, kind: 'ratio' },
-  { id: 'netMargin', label: () => t`净利率`, kind: 'ratio' },
-  { id: 'revenueYoy', label: () => t`营收同比`, kind: 'ratio', toned: true },
-  { id: 'netIncomeParentYoy', label: () => t`归母净利同比`, kind: 'ratio', toned: true },
-  { id: 'debtRatio', label: () => t`资产负债率`, kind: 'ratio' },
-  { id: 'cashToProfit', label: () => t`净现比`, kind: 'times' },
+  { id: 'eps', label: () => t`EPS`, title: () => t`每股收益（基本，年初累计）`, kind: 'perShare' },
+  { id: 'bps', label: () => t`BPS`, title: () => t`每股净资产`, kind: 'perShare' },
+  { id: 'roe', label: () => t`ROE`, title: () => t`净资产收益率（加权，年初累计，不年化）`, kind: 'ratio' },
+  { id: 'grossMargin', label: () => t`毛利率`, title: () => t`（营业收入 − 营业成本）÷ 营业收入`, kind: 'ratio' },
+  { id: 'netMargin', label: () => t`净利率`, title: () => t`净利润 ÷ 营业收入`, kind: 'ratio' },
+  {
+    id: 'revenueYoy',
+    label: () => t`营收同比`,
+    title: () => t`营业总收入同比（累计对累计）`,
+    kind: 'ratio',
+    toned: true,
+  },
+  {
+    id: 'netIncomeParentYoy',
+    label: () => t`净利同比`,
+    title: () => t`归母净利润同比（累计对累计）`,
+    kind: 'ratio',
+    toned: true,
+  },
+  { id: 'debtRatio', label: () => t`负债率`, title: () => t`资产负债率：总负债 ÷ 总资产`, kind: 'ratio' },
+  { id: 'cashToProfit', label: () => t`净现比`, title: () => t`经营活动现金流净额 ÷ 净利润`, kind: 'times' },
 ]
 
 /** 报告期对比里的一行：报表科目，或一个核心指标（比率）。 */
