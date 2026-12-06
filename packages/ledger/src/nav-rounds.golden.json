@@ -1,0 +1,422 @@
+{
+  "source": "手算（#2728）：每一步的算法写在 note 里，数字用笔算出、python Decimal 复核过除法；不是从实现跑出来的。",
+  "rounds": [
+    {
+      "name": "部分平仓拆批、反手拆两段、费用按数量比例分（线性合约，可做空）",
+      "note": "f3 卖 2.5 吃掉 f1 的 2 与 f2 的 0.5；f4 卖 1.5 先平 f2 剩下的 0.5，余量 1 开空；f5 买 1 平空。平仓费按这一段 ÷ 这笔剩余分：f3 的 0.3 分成 0.24 + 0.06，f4 的 0.15 分成 0.05（平）+ 0.1（开空）。",
+      "spec": {
+        "kind": "linear",
+        "base": "X",
+        "quote": "USDT",
+        "tickSize": "0.1",
+        "contractSize": "1",
+        "allowShort": true
+      },
+      "fills": [
+        {
+          "id": "f1",
+          "kind": "fill",
+          "side": "buy",
+          "qty": "2",
+          "price": "100",
+          "time": 1000,
+          "seq": 1,
+          "fees": [
+            {
+              "kind": "commission",
+              "amount": "0.2",
+              "currency": "USDT"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "kind": "fill",
+          "side": "buy",
+          "qty": "1",
+          "price": "110",
+          "time": 2000,
+          "seq": 2,
+          "fees": [
+            {
+              "kind": "commission",
+              "amount": "0.1",
+              "currency": "USDT"
+            }
+          ]
+        },
+        {
+          "id": "f3",
+          "kind": "fill",
+          "side": "sell",
+          "qty": "2.5",
+          "price": "120",
+          "time": 3000,
+          "seq": 3,
+          "fees": [
+            {
+              "kind": "commission",
+              "amount": "0.3",
+              "currency": "USDT"
+            }
+          ]
+        },
+        {
+          "id": "f4",
+          "kind": "fill",
+          "side": "sell",
+          "qty": "1.5",
+          "price": "90",
+          "time": 4000,
+          "seq": 4,
+          "fees": [
+            {
+              "kind": "commission",
+              "amount": "0.15",
+              "currency": "USDT"
+            }
+          ]
+        },
+        {
+          "id": "f5",
+          "kind": "fill",
+          "side": "buy",
+          "qty": "1",
+          "price": "95",
+          "time": 5000,
+          "seq": 5,
+          "fees": [
+            {
+              "kind": "commission",
+              "amount": "0.1",
+              "currency": "USDT"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "rounds": [
+          {
+            "openId": "f1",
+            "closeId": "f3",
+            "direction": "long",
+            "qty": "2",
+            "gross": "40",
+            "openFee": "0.2",
+            "closeFee": "0.24",
+            "net": "39.56",
+            "lotQty": "2",
+            "lotLeft": "0"
+          },
+          {
+            "openId": "f2",
+            "closeId": "f3",
+            "direction": "long",
+            "qty": "0.5",
+            "gross": "5",
+            "openFee": "0.05",
+            "closeFee": "0.06",
+            "net": "4.89",
+            "lotQty": "1",
+            "lotLeft": "0.5"
+          },
+          {
+            "openId": "f2",
+            "closeId": "f4",
+            "direction": "long",
+            "qty": "0.5",
+            "gross": "-10",
+            "openFee": "0.05",
+            "closeFee": "0.05",
+            "net": "-10.1",
+            "lotQty": "1",
+            "lotLeft": "0"
+          },
+          {
+            "openId": "f4",
+            "closeId": "f5",
+            "direction": "short",
+            "qty": "1",
+            "gross": "-5",
+            "openFee": "0.1",
+            "closeFee": "0.1",
+            "net": "-5.2",
+            "lotQty": "1",
+            "lotLeft": "0"
+          }
+        ],
+        "unmatchedQty": "0",
+        "stats": {
+          "rounds": 4,
+          "wins": 2,
+          "losses": 2,
+          "breakeven": 0,
+          "winRate": 0.5,
+          "avgWin": "22.225",
+          "avgLoss": "-7.65",
+          "payoffRatio": 2.9052287581699345,
+          "expectancy": "7.2875",
+          "maxLossStreak": 2,
+          "net": "29.15",
+          "gross": "30",
+          "fees": "0.85"
+        }
+      }
+    },
+    {
+      "name": "期初持仓起步、现货买入手续费按基础币扣、卖超缺开仓数据",
+      "note": "b1 买 0.5 BTC、手续费 0.0005 BTC：到手 0.4995，手续费折成 0.0005 × 60000 = 30 USDT 记进开仓费。s1 卖 1.2 先吃期初的 1、再吃 b1 的 0.2（开仓费 30 × 0.2 ÷ 0.4995 = 12.012012…）；s2 卖 0.5 吃 b1 剩下的 0.2995（开仓费 30 − 12.012012… = 17.987987…），多出的 0.2005 没有持仓可平（现货不能做空），不算回合。",
+      "spec": {
+        "kind": "spot",
+        "base": "BTC",
+        "quote": "USDT",
+        "tickSize": "0.01",
+        "contractSize": "1",
+        "allowShort": false
+      },
+      "fills": [
+        {
+          "id": "o1",
+          "kind": "opening",
+          "side": "buy",
+          "qty": "1",
+          "price": "50000",
+          "time": 1000,
+          "seq": 1,
+          "fees": []
+        },
+        {
+          "id": "b1",
+          "kind": "fill",
+          "side": "buy",
+          "qty": "0.5",
+          "price": "60000",
+          "time": 2000,
+          "seq": 2,
+          "fees": [
+            {
+              "kind": "commission",
+              "amount": "0.0005",
+              "currency": "BTC"
+            }
+          ]
+        },
+        {
+          "id": "s1",
+          "kind": "fill",
+          "side": "sell",
+          "qty": "1.2",
+          "price": "70000",
+          "time": 3000,
+          "seq": 3,
+          "fees": [
+            {
+              "kind": "commission",
+              "amount": "84",
+              "currency": "USDT"
+            }
+          ]
+        },
+        {
+          "id": "s2",
+          "kind": "fill",
+          "side": "sell",
+          "qty": "0.5",
+          "price": "65000",
+          "time": 4000,
+          "seq": 4,
+          "fees": [
+            {
+              "kind": "commission",
+              "amount": "32.5",
+              "currency": "USDT"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "rounds": [
+          {
+            "openId": "o1",
+            "closeId": "s1",
+            "direction": "long",
+            "qty": "1",
+            "gross": "20000",
+            "openFee": "0",
+            "closeFee": "70",
+            "net": "19930",
+            "lotQty": "1",
+            "lotLeft": "0"
+          },
+          {
+            "openId": "b1",
+            "closeId": "s1",
+            "direction": "long",
+            "qty": "0.2",
+            "gross": "2000",
+            "openFee": "12.012012",
+            "closeFee": "14",
+            "net": "1973.987988",
+            "lotQty": "0.4995",
+            "lotLeft": "0.2995"
+          },
+          {
+            "openId": "b1",
+            "closeId": "s2",
+            "direction": "long",
+            "qty": "0.2995",
+            "gross": "1497.5",
+            "openFee": "17.987988",
+            "closeFee": "19.4675",
+            "net": "1460.044512",
+            "lotQty": "0.4995",
+            "lotLeft": "0"
+          }
+        ],
+        "unmatchedQty": "0.2005",
+        "stats": {
+          "rounds": 3,
+          "wins": 3,
+          "losses": 0,
+          "breakeven": 0,
+          "winRate": 1,
+          "avgWin": "7788.010833",
+          "avgLoss": null,
+          "payoffRatio": null,
+          "expectancy": "7788.010833",
+          "maxLossStreak": 0,
+          "net": "23364.0325",
+          "gross": "23497.5",
+          "fees": "133.4675"
+        }
+      }
+    }
+  ],
+  "nav": {
+    "name": "补成交冲正、回撤区间、年化（A 股 242 天）、基准缺日",
+    "note": "初始 10000。1 月 5 日买 1000 股 @10（费 5）。1 月 6 日 10:00 卖 500 @9.5（费 2），但 1 月 7 日收盘后才补记进台账：6 日、7 日两天各记一条冲正，定版值不改。现值：5 日 9995；6 日 10000 − 250 − 7 + 500 × (9 − 10) = 9243；7 日 10000 − 250 − 7 − 1000 = 8743；8 日 10000 − 250 − 7 + 500 = 10243（补记早于 8 日收盘，8 日没有冲正）。定版值：6 日 10000 − 5 − 1000 = 8995，7 日 7995。回撤：峰是起点 10000，谷 7 日 −12.57%，8 日回到峰值。年化 = 1.0243^(242 ÷ 4) − 1。基准起点 1 月 2 日 4000，6 日缺。",
+    "initialCash": "10000",
+    "yearDays": 242,
+    "start": 1767574800000,
+    "asOf": 1767859500000,
+    "days": [
+      {
+        "day": "2026-01-05",
+        "settleAt": 1767596700000
+      },
+      {
+        "day": "2026-01-06",
+        "settleAt": 1767683100000
+      },
+      {
+        "day": "2026-01-07",
+        "settleAt": 1767769500000
+      },
+      {
+        "day": "2026-01-08",
+        "settleAt": 1767855900000
+      }
+    ],
+    "closes": ["10", "9", "8", "11"],
+    "benchmark": [
+      {
+        "day": "2026-01-02",
+        "settleAt": 1767337500000,
+        "close": "4000"
+      },
+      {
+        "day": "2026-01-05",
+        "settleAt": 1767596700000,
+        "close": "4040"
+      },
+      {
+        "day": "2026-01-07",
+        "settleAt": 1767769500000,
+        "close": "3960"
+      },
+      {
+        "day": "2026-01-08",
+        "settleAt": 1767855900000,
+        "close": "4100"
+      }
+    ],
+    "fills": [
+      {
+        "id": "buy",
+        "kind": "fill",
+        "side": "buy",
+        "qty": "1000",
+        "price": "10",
+        "time": 1767578400000,
+        "seq": 1,
+        "fees": [
+          {
+            "kind": "commission",
+            "amount": "5",
+            "currency": "CNY"
+          }
+        ],
+        "recordedAt": 1767578400000
+      },
+      {
+        "id": "late",
+        "kind": "fill",
+        "side": "sell",
+        "qty": "500",
+        "price": "9.5",
+        "time": 1767664800000,
+        "seq": 2,
+        "fees": [
+          {
+            "kind": "commission",
+            "amount": "2",
+            "currency": "CNY"
+          }
+        ],
+        "recordedAt": 1767787200000
+      }
+    ],
+    "expect": {
+      "nav": ["9995", "9243", "8743", "10243"],
+      "settledNav": ["9995", "8995", "7995", "10243"],
+      "corrections": [
+        [],
+        [
+          {
+            "at": 1767787200000,
+            "reasons": ["lateFill"],
+            "fillIds": ["late"],
+            "previous": "8995",
+            "nav": "9243"
+          }
+        ],
+        [
+          {
+            "at": 1767787200000,
+            "reasons": ["lateFill"],
+            "fillIds": ["late"],
+            "previous": "7995",
+            "nav": "8743"
+          }
+        ],
+        []
+      ],
+      "benchReturn": [0.01, null, -0.01, 0.025],
+      "excess": [-0.0105, null, -0.1157, -0.0007],
+      "summary": {
+        "settledDays": 4,
+        "navReturn": 0.0243,
+        "benchReturn": 0.025,
+        "excess": -0.0007,
+        "maxDrawdownRatio": -0.1257,
+        "maxDrawdownRange": {
+          "peak": null,
+          "trough": "2026-01-07",
+          "recovered": "2026-01-08"
+        },
+        "annualized": 3.2740928192706846,
+        "correctedDays": 2
+      }
+    }
+  }
+}

@@ -18,7 +18,12 @@ import type { Money } from './types.ts'
 //   TSP 前端把两条线都按首个定版日归一（首日 = 100），首日的基准涨跌被吞掉。基准某天缺收盘就是 null（断开），不顺延（同 QuantDinger
 //   backend_api_python/app/services/backtest/metrics.py 的 _align_curves_and_returns 只取两边都有的点，brokermr810/QuantDinger@08da2f4）。
 // - 当日还没收盘的点（provisional）单列，settled: false，不进最大回撤与超额汇总；TSP 只在总览里写「估算」，曲线上不区分。
-// - 最大回撤按定版点算，峰值从初始资金起（TSP 的 max_drawdown 从第一个定版点起）。
+// - 最大回撤按定版点算，峰值从初始资金起（TSP 的 max_drawdown 从第一个定版点起）；另给回撤区间（峰、谷、回到峰值的那天）。
+// - 定版只追加、不改写（#2728）：TSP 的 _write_nav_line 同一天重跑会整行覆盖。这里每个定版点记两样：定版那一刻台账里已有的成交算出的
+//   settledNav（之后不变），和现在的 nav；收盘之后才记进台账的成交（补成交，recordedAt 晚于收盘）、收盘之后删掉的成交（removedAt），
+//   各记一条冲正（corrections，带时刻、原因、前后两个值与涉及的成交），按发生的先后追加。没有 recordedAt 的成交当成收盘前就在
+//   （回放的成交时刻是回放时间、记账时刻是墙上时间，两者不可比，回放不传）。
+// - 年化按定版的交易日数折算：(期末净值 ÷ 初始资金)^(一年交易日数 ÷ 定版天数) − 1，一年取几天由调用方按市场给（NAV_YEAR_DAYS）。
 
 export type DayClose = {
   /** 交易日（YYYY-MM-DD，调用方按交易所时区定）。 */
@@ -28,10 +33,25 @@ export type DayClose = {
   close: string
 }
 
+/**
+ * 一年按几个交易日折算年化（#2728 实现决定）。
+ * 依据：A 股 242 —— 出处：上交所公布的 2024 年休市安排算出全年 242 个交易日（2023 年同为 242），待核对 2025 年起的日历；
+ * 加密 365 —— 推导：全年无休，每个自然日都是交易日。
+ */
+export const NAV_YEAR_DAYS = { ashare: 242, crypto: 365 } as const
+
+/** 净值用的成交：配对的输入，加上它什么时候记进台账、什么时候被删（都可选）。 */
+export type NavFill = FillIn & {
+  /** 记进台账的时刻（批次时刻）；不给当成收盘前就在。晚于某天收盘、成交时刻又在那天收盘前的，是那天的补成交。 */
+  recordedAt?: number
+  /** 删掉的时刻（墓碑）；没删是 null 或不给。 */
+  removedAt?: number | null
+}
+
 export type NavInstrument = {
   instrument: string
   spec: SpecIn
-  fills: readonly FillIn[]
+  fills: readonly NavFill[]
   closes: readonly DayClose[]
 }
 
@@ -49,6 +69,22 @@ export type NavInput = {
   benchmark: readonly DayClose[] | null
   /** 当日还没收盘的估算点：品种 → 最新价（没有的退到最近收盘并标 stale）；不给就不画。 */
   provisional?: { day: string; prices: Readonly<Record<string, string | null>> } | null
+  /** 一年按几个交易日折算年化（NAV_YEAR_DAYS）；不给就不算年化。 */
+  yearDays?: number
+}
+
+/** 冲正的原因：收盘后补记的成交；收盘后删掉的成交。 */
+export type NavCorrectionReason = 'lateFill' | 'removedFill'
+
+/** 一条冲正：某天定版以后，这一刻台账的变化改了那天的净值。只追加。 */
+export type NavCorrection = {
+  /** 冲正发生的时刻（补记或删除的时刻）。 */
+  at: number
+  reasons: NavCorrectionReason[]
+  /** 这一刻补记或删掉的、成交时刻在那天收盘前的成交。 */
+  fillIds: string[]
+  previous: Dec | null
+  nav: Dec | null
 }
 
 export type NavPoint = {
@@ -56,8 +92,12 @@ export type NavPoint = {
   /** 定版点是收盘时刻；估算点是 asOf。 */
   time: number
   settled: boolean
-  /** 净值；有持仓却从没有过价格时 null。 */
+  /** 净值（含全部冲正，现在的值）；有持仓却从没有过价格时 null。 */
   nav: Dec | null
+  /** 定版那一刻的净值（只用当时台账里已有的成交），之后不变；估算点同 nav。 */
+  settledNav: Dec | null
+  /** 定版之后的冲正，按时刻先后；没有是空。 */
+  corrections: NavCorrection[]
   /** 持仓市值（有符号数量 × 价格 × 合约乘数，只算线性品种）；cash = nav − marketValue。 */
   marketValue: Dec | null
   realized: Dec
@@ -93,8 +133,18 @@ export type NavSummary = {
   /** 最大回撤（金额，≤ 0）与它对应的比例（≤ 0）：按比例取最深的那一处。初始资金没设时按金额取。 */
   maxDrawdown: Dec
   maxDrawdownRatio: number | null
-  /** 最深那一处的日子。 */
+  /** 最深那一处的日子（谷）。 */
   maxDrawdownDay: string | null
+  /** 回撤区间：峰（null 是账户起点的初始资金）、谷、回到峰值的那天（还没回到是 null）。没有回撤是 null。 */
+  maxDrawdownRange: {
+    peak: { day: string; time: number } | null
+    trough: { day: string; time: number }
+    recovered: { day: string; time: number } | null
+  } | null
+  /** 年化收益；没给一年天数、没有定版日、没设初始资金或净值不是正数时 null。 */
+  annualized: number | null
+  /** 有冲正的定版日数。 */
+  correctedDays: number
 }
 
 export type NavSeries = {
@@ -132,13 +182,23 @@ function closeOn(
   return found ? { close: found.close, stale: found.day !== day, day: found.day } : null
 }
 
-type Valued = Omit<NavPoint, 'day' | 'time' | 'settled' | 'benchmark' | 'benchReturn' | 'excess' | 'navReturn'>
+type Valued = Omit<
+  NavPoint,
+  'day' | 'time' | 'settled' | 'benchmark' | 'benchReturn' | 'excess' | 'navReturn' | 'settledNav' | 'corrections'
+>
+
+/** 在 at 这一刻，台账里有没有这笔成交（已经记进来、还没删）。 */
+const knownAt = (fill: NavFill, at: number): boolean =>
+  (fill.recordedAt === undefined || fill.recordedAt <= at) &&
+  (fill.removedAt === undefined || fill.removedAt === null || fill.removedAt > at)
 
 function valueAt(
   input: NavInput,
   cutoff: number,
   priceOf: (item: NavInstrument) => { close: string; stale: boolean } | null,
   otherFees: Map<string, Dec> | null,
+  /** 按台账在哪一刻的样子算：只看那一刻已经记进来、还没删的成交。 */
+  ledgerAt: number = input.asOf,
 ): Valued {
   let realized = ZERO
   let fees = ZERO
@@ -148,7 +208,7 @@ function valueAt(
   const missing: string[] = []
   const foreign: string[] = []
   for (const item of input.instruments) {
-    const fills = item.fills.filter((fill) => fill.time <= cutoff)
+    const fills = item.fills.filter((fill) => fill.time <= cutoff && knownAt(fill, ledgerAt))
     if (fills.length === 0) continue
     const paired = pairFills(fills, item.spec, 'fifo')
     const currency = pnlCurrency(item.spec)
@@ -225,18 +285,24 @@ export function buildDailyNav(input: NavInput): NavSeries {
   }
 
   let peak: Dec = base ?? ZERO
+  let peakAt: { day: string; time: number } | null = null
   let maxDrawdown = ZERO
   let maxDrawdownRatio: number | null = base && base.gt(0) ? 0 : null
   let maxDrawdownDay: string | null = null
+  let range: NavSummary['maxDrawdownRange'] = null
+  let rangePeak: Dec | null = null
   const points: NavPoint[] = []
-  const track = (valued: Valued, record: boolean, day: string): Valued => {
+  const track = (valued: Valued, record: boolean, day: string, time: number): Valued => {
     if (valued.nav === null) return valued
     const candidatePeak = valued.nav.gt(peak) ? valued.nav : peak
     const drawdown = valued.nav.minus(candidatePeak)
     // 没设初始资金时净值只是累计净盈亏，比例没有意义
     const drawdownRatio = base && base.gt(0) && candidatePeak.gt(0) ? drawdown.div(candidatePeak).toNumber() : null
     if (record) {
+      if (valued.nav.gt(peak)) peakAt = { day, time }
       peak = candidatePeak
+      // 最深那一处之后第一次回到它的峰值：回撤区间到这天为止
+      if (range && range.recovered === null && rangePeak && valued.nav.gte(rangePeak)) range.recovered = { day, time }
       const deeper =
         drawdownRatio !== null && maxDrawdownRatio !== null
           ? drawdownRatio < maxDrawdownRatio
@@ -245,21 +311,65 @@ export function buildDailyNav(input: NavInput): NavSeries {
         maxDrawdown = drawdown
         maxDrawdownRatio = drawdownRatio
         maxDrawdownDay = day
+        range = { peak: peakAt, trough: { day, time }, recovered: null }
+        rangePeak = peak
       }
     }
     return { ...valued, drawdown, drawdownRatio }
   }
 
+  /**
+   * 这一天定版以后台账的变化（补记、删掉成交时刻在收盘前的成交），按时刻先后，到 asOf 为止；同一刻的几笔并成一条。
+   * 回放不传 recordedAt / removedAt，这里是空的。
+   */
+  const changesAfter = (settleAt: number): { at: number; reasons: Set<NavCorrectionReason>; fillIds: string[] }[] => {
+    const byTime = new Map<number, { reasons: Set<NavCorrectionReason>; fillIds: string[] }>()
+    const add = (at: number, reason: NavCorrectionReason, id: string) => {
+      if (at <= settleAt || at > input.asOf) return
+      const entry = byTime.get(at) ?? { reasons: new Set<NavCorrectionReason>(), fillIds: [] }
+      entry.reasons.add(reason)
+      if (!entry.fillIds.includes(id)) entry.fillIds.push(id)
+      byTime.set(at, entry)
+    }
+    for (const item of input.instruments)
+      for (const fill of item.fills) {
+        if (fill.time > settleAt) continue
+        if (fill.recordedAt !== undefined) add(fill.recordedAt, 'lateFill', fill.id)
+        // 收盘后才记进来、又在之后删掉的：补的那一刻、删的那一刻各是一条（净值先变后回到原样，两条都留着，不抵消）
+        if (fill.removedAt !== undefined && fill.removedAt !== null) add(fill.removedAt, 'removedFill', fill.id)
+      }
+    return [...byTime]
+      .sort(([a], [b]) => a - b)
+      .map(([at, entry]) => ({ at, reasons: entry.reasons, fillIds: entry.fillIds }))
+  }
+  const sameNav = (a: Dec | null, b: Dec | null) => (a === null ? b === null : b !== null && a.eq(b))
+
   sessions.forEach((session, index) => {
     const last = index === sessions.length - 1
-    const valued = valueAt(
-      input,
-      session.settleAt,
-      (item) => closeOn(item.closes, session.day, session.settleAt),
-      last ? otherFees : null,
-    )
+    const priceOf = (item: NavInstrument) => closeOn(item.closes, session.day, session.settleAt)
+    const valued = valueAt(input, session.settleAt, priceOf, last ? otherFees : null)
+    // 定版那一刻的台账算一次（之后不变）；之后每一次变化追加一条冲正
+    const changes = changesAfter(session.settleAt)
+    const settledNav =
+      changes.length === 0 ? valued.nav : valueAt(input, session.settleAt, priceOf, null, session.settleAt).nav
+    const corrections: NavCorrection[] = []
+    let previous = settledNav
+    for (const change of changes) {
+      const nav = valueAt(input, session.settleAt, priceOf, null, change.at).nav
+      // 净值没变的变化（例：补记的成交在这天收盘前开、又在收盘前平，价差为零且没有费用）不算冲正
+      if (sameNav(nav, previous)) continue
+      corrections.push({ at: change.at, reasons: [...change.reasons], fillIds: change.fillIds, previous, nav })
+      previous = nav
+    }
     points.push(
-      withBench({ day: session.day, time: session.settleAt, settled: true, ...track(valued, true, session.day) }),
+      withBench({
+        day: session.day,
+        time: session.settleAt,
+        settled: true,
+        settledNav,
+        corrections,
+        ...track(valued, true, session.day, session.settleAt),
+      }),
     )
   })
   if (sessions.length === 0 && input.asOf > input.start) {
@@ -286,13 +396,20 @@ export function buildDailyNav(input: NavInput): NavSeries {
       day: provisional.day,
       time: input.asOf,
       settled: false,
-      ...track(valued, false, provisional.day),
+      settledNav: valued.nav,
+      corrections: [],
+      ...track(valued, false, provisional.day, input.asOf),
     })
     points.push({ ...point, benchmark: null, benchReturn: null, excess: null })
   }
 
   const settled = points.filter((point) => point.settled)
   const final = settled.at(-1) ?? null
+  // 年化：(期末净值 ÷ 初始资金)^(一年交易日数 ÷ 定版天数) − 1；净值不是正数时没法开方，不给
+  const annualized =
+    input.yearDays && final?.nav && base && base.gt(0) && final.nav.gt(0) && settled.length > 0
+      ? Math.pow(final.nav.div(base).toNumber(), input.yearDays / settled.length) - 1
+      : null
   return {
     points,
     benchmarkBase,
@@ -305,6 +422,9 @@ export function buildDailyNav(input: NavInput): NavSeries {
       maxDrawdown,
       maxDrawdownRatio,
       maxDrawdownDay,
+      maxDrawdownRange: range,
+      annualized,
+      correctedDays: settled.filter((point) => point.corrections.length > 0).length,
     },
     otherFees: [...otherFees]
       .filter(([, amount]) => !amount.isZero())

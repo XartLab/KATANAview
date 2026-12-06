@@ -118,6 +118,7 @@
     "changie": "1.26.0",
     "dependency-cruiser": "18.7.2",
     "fake-indexeddb": "6.2.7",
+    "fast-check": "4.11.0",
     "happo": "7.2.3",
     "knip": "6.44.1",
     "remark": "15.0.1",
