@@ -225,7 +225,8 @@ export function readWebParams(text: string): WebParams {
   const { preset, url, zoom } = raw as Record<string, unknown>
   return {
     preset: typeof preset === 'string' && webPreset(preset) ? preset : null,
-    url: typeof url === 'string' ? url.slice(0, MAX_WEB_URL) : '',
+    // 不截断：截掉一段可能正好切在占位中间，换出一个错的网址还当能打开（#2753 Codex 意见）；过长的交给 checkTemplate 拒。
+    url: typeof url === 'string' ? url : '',
     zoom: typeof zoom === 'number' && (WEB_ZOOMS as readonly number[]).includes(zoom) ? zoom : DEFAULT_ZOOM,
   }
 }
@@ -266,6 +267,9 @@ export function checkTemplate(
 ): { ok: true; host: string } | { ok: false; reason: Problem } {
   const template = templateOf(params)
   if (template === '') return { ok: false, reason: msg`还没填网址` }
+  // 模板本身也封顶（不只看换好占位的样例）：存下去的就是模板，读回来不截断。
+  if (template.length > MAX_WEB_URL)
+    return { ok: false, reason: msg`网址太长：${template.length} 个字，最多 ${MAX_WEB_URL} 个` }
   const unknown = placeholdersIn(template).filter((name) => !isPlaceholder(name))
   if (unknown.length > 0) {
     const bad = listOf(unknown.map((name) => `{${name}}`))

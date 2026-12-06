@@ -230,3 +230,14 @@ describe('webTarget：输入值加联动品种', () => {
     expect(webTarget(params, '000001.XSHE', prod)).toMatchObject({ url: 'https://quote.eastmoney.com/sz000001.html' })
   })
 })
+
+describe('过长的模板（#2753 Codex 意见）', () => {
+  it('模板超过上限、换好占位后不超：存之前就拒，读回来不截断成错网址', () => {
+    const url = `https://a.example/${'x'.repeat(MAX_WEB_URL - 30)}?s={exchange}&c={code}&e={EXCHANGE}`
+    expect(url.length).toBeGreaterThan(MAX_WEB_URL)
+    const params = readWebParams(webParamsText({ ...EMPTY_WEB_PARAMS, url }))
+    expect(params.url).toBe(url)
+    const checked = checkTemplate(params, { appOrigin: 'https://app.example', loopbackHttp: false })
+    expect(checked.ok).toBe(false)
+  })
+})
