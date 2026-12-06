@@ -243,6 +243,11 @@ msgstr "{0} 明天仍涨停"
 msgid "{0} 是内置数据源的 id，不能用"
 msgstr "{0} 是内置数据源的 id，不能用"
 
+#. placeholder {0}: clock(now)
+#: src/analysis/adapters/KeyNewsView.tsx
+msgid "{0} 更新"
+msgstr "{0} 更新"
+
 #. placeholder {0}: translateText(venue.name)
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"

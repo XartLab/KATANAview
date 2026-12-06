@@ -236,7 +236,12 @@ export function createKeyNewsComponents(env: AnalysisEnv): ReactComponentImpleme
       const { top, more } = splitTop(visible)
       const { partial, stale } = twoWays(news, announcements)
       return (
-        <TableLoading pending={props.news === undefined} fetching={env.fetching} onRetry={env.retry}>
+        // 两路都回来（含失败）再画：先到的快讯画出来、后到的公告会被 NewsFeed 当成「新到的」整批高亮一下，开格子时不该闪。
+        <TableLoading
+          pending={props.news === undefined || ('announcements' in props && props.announcements === undefined)}
+          fetching={env.fetching}
+          onRetry={env.retry}
+        >
           <KeyNewsView
             top={top}
             more={more}

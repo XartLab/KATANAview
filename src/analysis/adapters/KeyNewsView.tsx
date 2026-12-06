@@ -172,6 +172,7 @@ export function KeyNewsView({
   return (
     <div className="kc-kn">
       <div className="kc-kn-head">
+        <span className="kc-kn-asof">{t`${clock(now)} 更新`}</span>
         <span className="kc-kn-count" aria-live="polite">
           {filtered ? t`${shown} / ${total} 条` : t`重点 ${keyTotal} · 共 ${total} 条`}
         </span>
