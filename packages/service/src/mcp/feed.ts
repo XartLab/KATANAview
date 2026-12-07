@@ -8,8 +8,11 @@ import { append, emptyJournal, type EventInput, type EventKind, type Journal, ty
 /** 一个范围里同时开着的流：同 WebSocket 的 MAX_CONNECTIONS（server.ts，16）；待实测（#2779）。 */
 export const MAX_STREAMS = 16
 
-/** 票据带的：哪个范围的哪个令牌换的。事件范围不放进票据，开流时按令牌现读（换票后改了、作废了都以开流那一刻为准）。 */
-export type EventTicket = { principal: Principal; name: string }
+/**
+ * 票据带的：哪个范围的哪个令牌、哪一版换的（version 是令牌存的摘要，同名换新就变）。事件范围不放进票据，开流时按令牌现读；
+ * 版本对不上（换票后同名换新了）或令牌没了都不给开（PR #2782 审查：只绑名字时，换新前拿到的票据换新后还能开流）。
+ */
+export type EventTicket = { principal: Principal; name: string; version: string }
 
 export type Stream = { name: string; kinds: readonly EventKind[]; push(event: McpEvent): void; close(): void }
 

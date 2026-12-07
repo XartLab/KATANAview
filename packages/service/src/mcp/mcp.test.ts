@@ -238,14 +238,14 @@ describe('令牌存储', () => {
     expect(reopened.list()[0]).toMatchObject({ name: 'codex', createdAt: 1000 })
     // 事件范围（#2778）：同名换新不给就沿用；存盘里没有这一项（这一版之前发的）按三类全收读
     store.issue('codex', ['task'])
-    expect(store.issue('codex').ok && store.events('codex')).toEqual(['task'])
+    expect(store.issue('codex').ok && store.current('codex')?.events).toEqual(['task'])
     const stored = JSON.parse(readFileSync(path, 'utf8')) as { tokens: Record<string, unknown>[] }
     writeFileSync(
       path,
       JSON.stringify({ version: 1, tokens: stored.tokens.map(({ events: _events, ...rest }) => rest) }),
     )
-    expect(createTokenStore({ path }).events('codex')).toEqual(['alert', 'rule', 'task'])
-    expect(createTokenStore({ path }).events('nobody')).toBeNull()
+    expect(createTokenStore({ path }).current('codex')?.events).toEqual(['alert', 'rule', 'task'])
+    expect(createTokenStore({ path }).current('nobody')).toBeNull()
     // 文件坏了：从空开始，不抛
     writeFileSync(path, '{not json')
     expect(createTokenStore({ path }).list()).toEqual([])

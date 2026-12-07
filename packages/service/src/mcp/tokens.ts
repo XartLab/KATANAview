@@ -29,8 +29,11 @@ export type TokenStore = {
   revoke(name: string): boolean
   /** 认令牌：对上了回令牌名并记下使用时间；对不上是 null。 */
   resolve(presented: string): { name: string } | null
-  /** 这个名字的令牌还在吗，在就回它的事件范围（事件流开流时再查一次：票据换到手后令牌可能已作废）。 */
-  events(name: string): EventKind[] | null
+  /**
+   * 这个名字现在的令牌：事件范围与版本（存的摘要，同名换新就变）。事件流开流时再查一次：票据换到手后令牌可能已作废或已换新，
+   * 票据记着换票时的版本，对不上就不给开（PR #2782 审查）。
+   */
+  current(name: string): { events: EventKind[]; version: string } | null
 }
 
 const digest = (value: string) => createHash('sha256').update(value).digest()
@@ -91,9 +94,9 @@ export function createTokenStore({ path, now = Date.now }: { path?: string; now?
       return { ok: true, token, info: info(entry) }
     },
     list: () => items.map(info),
-    events: (name) => {
+    current: (name) => {
       const found = items.find((item) => item.name === name)
-      return found ? [...found.events] : null
+      return found ? { events: [...found.events], version: found.hash } : null
     },
     revoke(name) {
       const at = items.findIndex((item) => item.name === name)

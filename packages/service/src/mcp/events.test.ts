@@ -193,6 +193,29 @@ describe('MCP 事件流（#2778）', () => {
     expect((await open(spare.body.stream)).status).toBe(401)
   })
 
+  it('同名换新（含收窄事件范围）：旧令牌开着的流断开；换新前拿到的票据作废（PR #2782 审查）', async () => {
+    const { issue, ticket, open, mcp, ui } = await boot()
+    const old = await issue('claude-code')
+    const stream = await open((await ticket(old)).body.stream)
+    await stream.until(': katana')
+    const spare = await ticket(old)
+    // 换新并把事件范围收窄到只收任务：旧客户端不该再收到告警
+    expect((await ui('POST', '/mcp/tokens', { name: 'claude-code', events: ['task'] })).status).toBe(200)
+    mcp.publish(MAIN_PRINCIPAL, alert('after-reissue'))
+    await stream.ended()
+    expect(stream.text()).not.toContain('after-reissue')
+    expect((await open(spare.body.stream)).status).toBe(401)
+  })
+
+  it('同名换新但事件范围不变：换新前的票据照样作废（票据绑令牌的这一版，不只绑名字）', async () => {
+    const { issue, ticket, open } = await boot()
+    const old = await issue('claude-code')
+    const spare = await ticket(old)
+    const fresh = await issue('claude-code')
+    expect((await open(spare.body.stream)).status).toBe(401)
+    expect((await open((await ticket(fresh)).body.stream)).status).toBe(200)
+  })
+
   it('同 /mcp 的关：带 Origin、Host 不对 403；换票据要 MCP 令牌，超了限流 429', async () => {
     const { issue, ticket, open, port } = await boot({ rate: { perMinute: 60, burst: 1 } })
     const mcpToken = await issue('claude-code')

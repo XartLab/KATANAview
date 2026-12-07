@@ -63,7 +63,8 @@ function plain(response: ServerResponse, status: number, body: unknown, headers:
   response.end(JSON.stringify(body))
 }
 
-export type Agent = { name: string; principal: Principal }
+/** version：令牌这一版（存的摘要），事件流的票据绑它。 */
+export type Agent = { name: string; principal: Principal; version: string }
 
 /**
  * Agent 那头的关（/mcp 与开放面的其余接口共用）：Host 对、没有 Origin、方法对、MCP 令牌对、没超限流。
@@ -201,6 +202,9 @@ export async function routeMcpAdmin(
       const issued = scope.tokens.issue(isRecord(body) && typeof body.name === 'string' ? body.name : '', events)
       if (!issued.ok)
         return issued.reason === 'name' ? reply(400, { error: 'invalid_name' }) : reply(409, { error: 'too_many' })
+      // 同名换新（可能顺带收窄了事件范围）：旧令牌开着的事件流一并断开，旧客户端不再收到事件（PR #2782 审查）。
+      // 开着的流都是换新之前开的，这时按名字断就是断旧令牌的；新令牌要重新换票开流。
+      scope.feed.closeFor(issued.info.name)
       return reply(200, { name: issued.info.name, token: issued.token, url: `http://127.0.0.1:${port}${MCP_PATH}` })
     }
     if (pathname === '/mcp/tools') {

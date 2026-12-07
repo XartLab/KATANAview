@@ -64,7 +64,7 @@ export type McpService = {
   /** 这个令牌近一分钟的用量（界面的用量条）。 */
   usage(principal: Principal, name: string): Usage
   /** 认一个出示的令牌：对上了回令牌名与发它的范围。 */
-  resolve(presented: string): { name: string; principal: Principal } | null
+  resolve(presented: string): { name: string; principal: Principal; version: string } | null
   /** 范围没了（测试车道清理）；main 的不动。 */
   detach(principal: Principal): void
 }
@@ -111,7 +111,8 @@ export function createMcpService(options: {
     resolve(presented) {
       for (const [principal, scope] of scopes) {
         const found = scope.tokens.resolve(presented)
-        if (found) return { name: found.name, principal }
+        const current = found ? scope.tokens.current(found.name) : null
+        if (found && current) return { name: found.name, principal, version: current.version }
       }
       return null
     },

@@ -86,7 +86,7 @@ export function handleEventsTicket(
   const who = agentGate(service, request, response, port, 'POST')
   if (!who) return
   // 票据不绑来源（Agent 不带 Origin，开流也不许带），出示时同样按空来源对。
-  const issued = service.tickets.issue('', { principal: who.principal, name: who.name })
+  const issued = service.tickets.issue('', { principal: who.principal, name: who.name, version: who.version })
   // 请求体用不上；没读的体由 node 丢掉。
   request.resume()
   plain(response, 200, {
@@ -110,7 +110,9 @@ export function handleEventsStream(
   const presented = query.get('ticket') ?? ''
   const ticket = presented === '' ? null : service.tickets.redeem(presented, '')
   const scope = ticket ? service.of(ticket.principal) : null
-  const kinds = ticket && scope ? scope.tokens.events(ticket.name) : null
+  const current = ticket && scope ? scope.tokens.current(ticket.name) : null
+  // 令牌没了（作废）或换过新（版本对不上）：换新前拿到的票据作废。
+  const kinds = current && current.version === ticket?.version ? current.events : null
   if (!ticket || !scope || !kinds) return plain(response, 401, { error: 'invalid_ticket' })
   const header = request.headers['last-event-id']
   const lastEventId = (Array.isArray(header) ? header[0] : header) ?? query.get('lastEventId')
