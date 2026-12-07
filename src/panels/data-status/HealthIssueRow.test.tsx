@@ -49,6 +49,8 @@ describe('体检清单的一条', () => {
     expect(html).toContain('<td data-field="high" data-bad="true" title="原值 18.59">18.59</td>')
     expect(html).toContain('<td data-field="low" data-bad="true" title="原值 18.2">18.20</td>')
     expect(html).toContain('<td data-field="volume" title="原值 30000.4">30,000</td>')
+    // 比最小价位还细的价按原值写，不让取整藏掉
+    expect(render({ ...bad, row: { ...bad.row!, high: 18.599999999 } })).toContain('>18.599999999</td>')
     expect(html).toContain('<span class="kc-health-name" title="模拟沪主板">模拟沪主板</span>')
     expect(html).toContain('最高价小于开盘价、收盘价或最低价')
     expect(html).toContain('最低价大于开盘价、收盘价或最高价')

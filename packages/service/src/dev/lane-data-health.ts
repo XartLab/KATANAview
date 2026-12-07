@@ -88,15 +88,17 @@ export function parseHealthFixture(body: unknown): DataHealthFixture | null {
 }
 
 type Bar = RecordOf<OhlcvSchemaName>
+/** 一分钱（A 股股票的最小价位 0.01 元，1e-9 定点）：改坏的价差一跳，像真的数据源错，不是差一个纳元。 */
+const TICK = 10_000_000n
 const dateOf = (bar: Bar) => new Date(Number(bar.hd.ts_event / 1_000_000n)).toISOString().slice(0, 10)
 
 /** 日 K 改坏的样子；prevClose 给停牌（收盘留昨收）。 */
 function breakDaily(bar: Bar, defect: DailyDefect, prevClose: bigint): Bar {
   switch (defect) {
     case 'high-below':
-      return { ...bar, high: (bar.open < bar.low ? bar.open : bar.low) - 1n }
+      return { ...bar, high: (bar.open < bar.low ? bar.open : bar.low) - TICK }
     case 'low-above':
-      return { ...bar, low: (bar.open > bar.close ? bar.open : bar.close) + 1n }
+      return { ...bar, low: (bar.open > bar.close ? bar.open : bar.close) + TICK }
     case 'zero-price':
       return { ...bar, open: 0n }
     case 'halted':

@@ -12,6 +12,9 @@ import { useHealthText } from './use-health-text'
 // 停牌那一组没有勾选（停牌不是坏数据，不能重取），整行灰着。
 
 const VOLUME = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+/** 价格按品种精度写；按精度取整会改了这个数（比最小价位还细，本身就可疑）时写原值，不让取整把坏的那一位藏掉。 */
+const priceText = (value: number, precision: number) =>
+  Number(value.toFixed(precision)) === value ? value.toFixed(precision) : String(value)
 
 export function HealthIssueRow({
   issue,
@@ -128,7 +131,7 @@ export function HealthIssueRow({
                     const bad = broken.has(field)
                     return (
                       <td key={field} data-field={field} data-bad={bad || undefined} title={t`原值 ${String(value)}`}>
-                        {field === 'volume' ? VOLUME.format(value) : value.toFixed(precision)}
+                        {field === 'volume' ? VOLUME.format(value) : priceText(value, precision)}
                       </td>
                     )
                   })}
