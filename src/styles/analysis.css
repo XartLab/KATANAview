@@ -1414,7 +1414,7 @@
 .kc-upage-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 4px 12px;
   margin: 0;
   padding: 0 8px;
   color: var(--ink-300);
