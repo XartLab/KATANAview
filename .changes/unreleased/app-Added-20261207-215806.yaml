@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**MCP tokens show their usage, and agents get rate limits, an event stream and an OpenAPI contract.** Each MCP token may make 120 calls a minute with a burst of 20; past that the agent gets HTTP 429 with Retry-After. Connections > Agent > MCP tokens shows each token''s calls in the last minute as a bar, plus how many were refused. Agents can trade their token for a one-time ticket and open a Server-Sent Events stream of price alert triggers, monitor rule triggers and finished unattended tasks; reconnecting with Last-Event-ID resumes without losing events. GET /openapi.json describes this open surface as OpenAPI 3.1. Everything still listens on 127.0.0.1 only.'
+time: 2026-12-07T21:58:06.212781283+08:00
