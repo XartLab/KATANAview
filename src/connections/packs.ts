@@ -13,7 +13,8 @@ export type PackPermissions = { network: readonly string[]; runner: readonly str
 export type PackEntry = {
   id: string
   version: string | null
-  state: 'active' | 'failed'
+  /** disabled：人在设置里停用的，服务没装载它（#2783）；failed：装载失败，自动停用，error 写原因。 */
+  state: 'active' | 'failed' | 'disabled'
   /** 随应用发的内置包：卸不掉。 */
   builtin: boolean
   /** npm 包名（卸载用）；内置包没有。 */
@@ -25,6 +26,8 @@ export type PackEntry = {
   error: string | null
   /** 清单要的权限比人确认过的多：包没装载，等人重新确认（设置 › 扩展里有入口）。 */
   needsConfirmation: PackPermissions | null
+  /** 人停用它的时刻（毫秒）；没停用是 null。 */
+  disabledAt: number | null
 }
 
 export type PackItem = { id: string; pack: string; data: unknown }
@@ -60,7 +63,7 @@ function parseEntry(value: unknown): PackEntry | null {
   return {
     id: value.id,
     version: typeof value.version === 'string' ? value.version : null,
-    state: value.state === 'failed' ? 'failed' : 'active',
+    state: value.state === 'failed' ? 'failed' : value.state === 'disabled' ? 'disabled' : 'active',
     builtin: value.builtin === true,
     name: typeof value.name === 'string' ? value.name : null,
     markets: strings(value.markets),
@@ -68,6 +71,7 @@ function parseEntry(value: unknown): PackEntry | null {
     contributes: counts,
     error: typeof value.error === 'string' ? value.error : null,
     needsConfirmation: isRecord(value.needsConfirmation) ? parsePermissions(value.needsConfirmation) : null,
+    disabledAt: typeof value.disabledAt === 'number' && Number.isFinite(value.disabledAt) ? value.disabledAt : null,
   }
 }
 
@@ -174,6 +178,9 @@ export function createPacksClient(
         typeof data.installed === 'boolean' ? { installed: data.installed } : null,
       ),
     remove: (name: string) => post<true>('/packs/remove', { name }, (data) => (data.ok === true ? true : null)),
+    /** 启停（#2783）：停用的服务不装载；启用再装一次，装不上的停在装载失败。 */
+    setEnabled: (id: string, enabled: boolean) =>
+      post<true>('/packs/enabled', { id, enabled }, (data) => (data.ok === true ? true : null)),
   }
 }
 
