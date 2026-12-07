@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { datasetName } from '../connections/dataset-names'
 import type { ProbeLogEntry, ProbeReport, ProbeSource, SourceProbeClient } from '../connections/source-probe'
 import { translateText } from '../i18n/translate-message'
 import { formatDateTime, formatMonthDayMinute, formatTime, sameDay } from '../time/format'
@@ -18,7 +19,14 @@ import { formatElapsed, ProbeMatrix } from './ProbeMatrix'
 /** 日志先画几条：一次检测最多 7 行，20 条约是最近三次；更多的点开（写出另有几条，不悄悄截断）。 */
 const LOG_PREVIEW = 20
 
-export function SourceProbePane({ client }: { client: SourceProbeClient }) {
+export function SourceProbePane({
+  client,
+  source,
+}: {
+  client: SourceProbeClient
+  /** 只检测这一个源（按配置接的数据源的编辑器里）：不列源、不给选。 */
+  source?: string
+}) {
   const { t } = useLingui()
   useDisplayZone()
   const [sources, setSources] = useState<ProbeSource[] | null>(null)
@@ -29,9 +37,12 @@ export function SourceProbePane({ client }: { client: SourceProbeClient }) {
   const [allLog, setAllLog] = useState(false)
   // 「今天」以哪一刻为准：拿到检测表时记一次（不在渲染里取时间）。
   const [now, setNow] = useState(0)
-  const current = picked ?? sources?.[0]?.id ?? null
+  const current = source ?? picked ?? sources?.[0]?.id ?? null
+  // 客户端对象可能每次渲染都是新的：按 key（服务地址加接口）判断要不要重新取。
+  const key = client.key
 
   useEffect(() => {
+    if (source !== undefined) return
     let live = true
     void client.sources().then((result) => {
       if (live && result.ok) setSources(result.value)
@@ -39,7 +50,8 @@ export function SourceProbePane({ client }: { client: SourceProbeClient }) {
     return () => {
       live = false
     }
-  }, [client])
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- 只认 key，见上
+  }, [key, source])
 
   useEffect(() => {
     if (current === null) return
@@ -52,9 +64,10 @@ export function SourceProbePane({ client }: { client: SourceProbeClient }) {
     return () => {
       live = false
     }
-  }, [client, current])
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- 只认 key，见上
+  }, [key, current])
 
-  if (!sources || sources.length === 0 || current === null) return null
+  if (current === null || (source === undefined && (!sources || sources.length === 0))) return null
   const shown = report?.source === current ? report : null
 
   const run = async () => {
@@ -79,9 +92,11 @@ export function SourceProbePane({ client }: { client: SourceProbeClient }) {
         <h4>{t`检测`}</h4>
       </header>
       <p className="k-help">
-        {t`选一个数据源点「重新检测」：本机服务把它的每种数据真取一次，记下结果、耗时和错误原文。非交易时段的实时行情只验连通。`}
+        {source === undefined
+          ? t`选一个数据源点「重新检测」：本机服务把它的每种数据真取一次，记下结果、耗时和错误原文。非交易时段的实时行情只验连通。`
+          : t`点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。`}
       </p>
-      {sources.length > 1 && (
+      {sources && sources.length > 1 && source === undefined && (
         <Segmented
           label={t`检测哪个数据源`}
           value={current}
@@ -94,11 +109,16 @@ export function SourceProbePane({ client }: { client: SourceProbeClient }) {
       )}
       <div className="kc-probe-bar">
         <span className="kc-probe-meta">
-          {shown
-            ? shown.checkedAt === null
-              ? t`样本 ${shown.sample} · 还没检测过`
-              : t`样本 ${shown.sample} · 上次检测 ${formatDateTime(shown.checkedAt)}`
-            : t`读取中…`}
+          {/* 按配置接的数据源只在要品种的数据集上用样本，不写在这里，免得以为每项都拿它试。 */}
+          {!shown
+            ? t`读取中…`
+            : source !== undefined
+              ? shown.checkedAt === null
+                ? t`还没检测过`
+                : t`上次检测 ${formatDateTime(shown.checkedAt)}`
+              : shown.checkedAt === null
+                ? t`样本 ${shown.sample} · 还没检测过`
+                : t`样本 ${shown.sample} · 上次检测 ${formatDateTime(shown.checkedAt)}`}
         </span>
         <Button size="sm" onClick={() => void run()} disabled={running} aria-busy={running}>
           <RefreshCw aria-hidden="true" className={running ? 'kc-probe-spin' : undefined} />
@@ -152,12 +172,14 @@ export function SourceProbePane({ client }: { client: SourceProbeClient }) {
 }
 
 function LogRow({ entry, now }: { entry: ProbeLogEntry; now: number }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const outcome = entry.outcome === 'failed' ? t`失败` : entry.connectivityOnly ? t`只验连通` : t`通过`
   return (
     <tr data-outcome={entry.outcome}>
       <td className="is-num">{sameDay(entry.at, now) ? formatTime(entry.at) : formatMonthDayMinute(entry.at)}</td>
-      <td>{translateText(entry.label)}</td>
+      <td>
+        {typeof entry.label === 'string' ? datasetName(i18n, entry.dataset, entry.label) : translateText(entry.label)}
+      </td>
       <td className="kc-probe-outcome">{outcome}</td>
       <td className="is-num">{formatElapsed(entry.ms)}</td>
       <td className="kc-probe-error" title={entry.error}>

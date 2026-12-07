@@ -693,6 +693,7 @@ msgstr "{count} 笔成交"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
+#: packages/service/src/exchanges/custom/probe-targets.ts
 msgid "service.ashare.probe.detail.rows"
 msgstr "{count} 行"
 
@@ -4084,6 +4085,11 @@ msgstr "上榜后十日涨幅"
 #: src/shell/ProbeMatrix.tsx
 msgid "上次成功"
 msgstr "上次成功"
+
+#. placeholder {0}: formatDateTime(shown.checkedAt)
+#: src/shell/SourceProbePane.tsx
+msgid "上次检测 {0}"
+msgstr "上次检测 {0}"
 
 #: src/shell/AlertDialog.tsx
 msgid "上沿"
@@ -14126,6 +14132,10 @@ msgstr "炸板的票按此刻涨跌幅从低到高，看亏钱效应"
 msgid "点「添加」，选一个提供方就能连。"
 msgstr "点「添加」，选一个提供方就能连。"
 
+#: src/shell/SourceProbePane.tsx
+msgid "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
+msgstr "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
+
 #: src/shell/ProviderCards.tsx
 msgid "点一下就连"
 msgstr "点一下就连"
@@ -17072,6 +17082,10 @@ msgstr "还没有连接"
 msgid "service.alpaca.notConfigured"
 msgstr "还没有配置 Alpaca 的密钥：到「连接」里添加"
 
+#: src/shell/SourceProbePane.tsx
+msgid "还没检测过"
+msgstr "还没检测过"
+
 #: src/shell/McpTokens.tsx
 msgid "还没用过"
 msgstr "还没用过"
@@ -18405,10 +18419,6 @@ msgstr "需要 Alpaca 的密钥（免费账户即可，模拟盘密钥也行）�
 #: src/analysis/ashare-tools.ts
 msgid "震荡"
 msgstr "震荡"
-
-#: src/shell/ProbeMatrix.tsx
-msgid "非交易时段"
-msgstr "非交易时段"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts

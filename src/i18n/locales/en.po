@@ -693,6 +693,7 @@ msgstr "{count} fills"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
+#: packages/service/src/exchanges/custom/probe-targets.ts
 msgid "service.ashare.probe.detail.rows"
 msgstr "{count} rows"
 
@@ -4084,6 +4085,11 @@ msgstr ""
 #: src/shell/ProbeMatrix.tsx
 msgid "上次成功"
 msgstr "Last success"
+
+#. placeholder {0}: formatDateTime(shown.checkedAt)
+#: src/shell/SourceProbePane.tsx
+msgid "上次检测 {0}"
+msgstr "Last checked {0}"
 
 #: src/shell/AlertDialog.tsx
 msgid "上沿"
@@ -14126,6 +14132,10 @@ msgstr "Broken limit-ups from the weakest change up, to see where money is lost"
 msgid "点「添加」，选一个提供方就能连。"
 msgstr "Click Add and pick a provider to connect."
 
+#: src/shell/SourceProbePane.tsx
+msgid "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
+msgstr "Click Check again: the local service fetches every dataset in this connection’s configuration once (queued by the configured rpm) and records the row count, time taken and raw error."
+
 #: src/shell/ProviderCards.tsx
 msgid "点一下就连"
 msgstr "One click to connect"
@@ -14563,7 +14573,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.hint.other"
-msgstr "Read the raw error; if it keeps failing, route this data to another source above"
+msgstr "Read the raw error; if it keeps failing, check this source’s configuration and network, or route this data to another source"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -17072,6 +17082,10 @@ msgstr "No connections yet"
 msgid "service.alpaca.notConfigured"
 msgstr ""
 
+#: src/shell/SourceProbePane.tsx
+msgid "还没检测过"
+msgstr "Not checked yet"
+
 #: src/shell/McpTokens.tsx
 msgid "还没用过"
 msgstr ""
@@ -18405,10 +18419,6 @@ msgstr ""
 #: src/analysis/ashare-tools.ts
 msgid "震荡"
 msgstr "Range-bound"
-
-#: src/shell/ProbeMatrix.tsx
-msgid "非交易时段"
-msgstr "Outside trading hours"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts

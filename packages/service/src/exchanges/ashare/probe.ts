@@ -8,7 +8,7 @@
 
 import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { inSession } from '@katanaview/market/cn-board-intraday'
 import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { WireError, type Reason } from '@katanaview/market/wire/protocol'
@@ -53,11 +53,11 @@ export type ProbeResult = {
   hint?: Message
 }
 
-export type ProbeLogEntry = ProbeResult & { label: Message }
+export type ProbeLogEntry = ProbeResult & { label: Text }
 
 export type ProbeRow = {
   id: string
-  label: Message
+  label: Text
   /** 这个源声明了这项数据；没声明的不检测，reason 写为什么。 */
   supported: boolean
   reason?: Reason
@@ -86,6 +86,12 @@ export type ProbeMemory = {
   log: ProbeLogEntry[]
   checkedAt: number | null
 }
+
+/**
+ * 能检测的源：能力路由里的 AshareProvider，或只有数据集检测的源（按配置接的数据源，custom/probe-targets.ts）。
+ * datasetsOnly 的源不列六项能力，只列它自带的检测（probes）。
+ */
+export type ProbeTarget = AshareProvider & { datasetsOnly?: boolean }
 
 export const emptyMemory = (): ProbeMemory => ({ results: new Map(), lastOk: new Map(), log: [], checkedAt: null })
 
@@ -144,7 +150,7 @@ export function hintFor(error: unknown): Message {
     }
   return /*i18n*/ {
     id: 'service.ashare.probe.hint.other',
-    message: '看错误原文；一直失败就在上面把这项数据换给别的数据源',
+    message: '看错误原文；一直失败就检查这个数据源的配置与网络，或把这项数据换给别的数据源',
   }
 }
 
@@ -318,8 +324,8 @@ const errorText = (error: unknown): string => {
 }
 
 /** 检测表的行：六项能力在前（顺序同设置页），再接这个源自带的检测。 */
-export function probeRows(provider: AshareProvider, memory: ProbeMemory): ProbeRow[] {
-  const capabilityRows = ASHARE_CAPABILITIES.map((id): ProbeRow => {
+export function probeRows(provider: ProbeTarget, memory: ProbeMemory): ProbeRow[] {
+  const capabilityRows = (provider.datasetsOnly ? [] : ASHARE_CAPABILITIES).map((id): ProbeRow => {
     const label = CAPABILITY_LABELS[id]
     const supported = provider.provides.includes(id)
     const pending = supported ? (provider.unavailable?.(id) ?? null) : null
@@ -349,7 +355,7 @@ export function probeRows(provider: AshareProvider, memory: ProbeMemory): ProbeR
  * 没声明的不取；声明了没就绪的照样取一次（原因就是它抛出来的错误原文）。memory 原地更新。
  */
 export async function runProbe(
-  provider: AshareProvider,
+  provider: ProbeTarget,
   memory: ProbeMemory,
   options: { clock: ServiceClock; open: () => AshareProviderSource },
 ): Promise<void> {
@@ -357,7 +363,7 @@ export async function runProbe(
   const sample = provider.sample ?? PROBE_SAMPLE
   const trading = ashareTrading(now())
   let source: AshareProviderSource | null = null
-  const record = (id: string, label: Message, result: ProbeResult) => {
+  const record = (id: string, label: Text, result: ProbeResult) => {
     memory.results.set(id, result)
     if (result.outcome === 'ok') memory.lastOk.set(id, result.at)
     memory.log.unshift({ ...result, label })
@@ -365,7 +371,7 @@ export async function runProbe(
   }
   const attempt = async (
     id: string,
-    label: Message,
+    label: Text,
     ms: number,
     run: (signal: AbortSignal) => Promise<{ detail: Text; connectivityOnly?: true }>,
   ) => {
@@ -408,7 +414,9 @@ export async function runProbe(
     )
   }
   for (const extra of provider.probes ?? [])
-    await attempt(extra.id, extra.label, PROBE_TIMEOUT_MS, async (signal) => ({ detail: await extra.run(signal) }))
+    await attempt(extra.id, extra.label, extra.timeoutMs ?? PROBE_TIMEOUT_MS, async (signal) => ({
+      detail: await extra.run(signal),
+    }))
   memory.checkedAt = now()
 }
 
@@ -466,13 +474,15 @@ const encodeMemory = (memory: ProbeMemory): StoredMemory => ({
  * 启动时同步读一次（最多几百条日志，几十 KiB）；文件坏了当没有、记一条日志。写先写临时文件再改名（同 routing.ts）。
  */
 export function createAshareProbe(options: {
-  providers: () => readonly AshareProvider[]
+  providers: () => readonly ProbeTarget[]
   clock: ServiceClock
   dataDir?: string
+  /** 存在数据目录下的哪个文件（相对路径）；不给是 ashare/probe.json。 */
+  file?: string
   log?: (message: string, error?: unknown) => void
 }): AshareProbe {
-  const folder = options.dataDir ? join(options.dataDir, 'ashare') : null
-  const file = folder ? join(folder, 'probe.json') : null
+  const file = options.dataDir ? join(options.dataDir, options.file ?? join('ashare', 'probe.json')) : null
+  const folder = file ? dirname(file) : null
   const memories = new Map<string, ProbeMemory>()
   if (file) {
     try {
@@ -488,7 +498,7 @@ export function createAshareProbe(options: {
     }
   }
   const running = new Map<string, Promise<void>>()
-  const opened = new WeakMap<AshareProvider, AshareProviderSource>()
+  const opened = new WeakMap<ProbeTarget, AshareProviderSource>()
   let writing: Promise<void> = Promise.resolve()
   const save = () => {
     if (!file || !folder) return

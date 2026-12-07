@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ashareRoutingClient,
   type AshareRoutingClient,
@@ -48,12 +48,8 @@ export function AshareRoutingPane({
   const info = serviceSources.infos().find((item) => item.id === 'ashare')
   const [rows, setRows] = useState<RouteRow[] | null>(null)
   const endpoint = up ? source.endpoint() : null
-  const probe = useMemo(
-    () => givenProbe ?? (endpoint ? sourceProbeClient(endpoint) : null),
-    // 地址与 token 变了才换客户端（服务重启）：endpoint 每次是新对象，不按它比。
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [givenProbe, endpoint?.url, endpoint?.token],
-  )
+  // 客户端每次渲染新建也无妨：SourceProbePane 按它的 key（服务地址加接口）判断要不要重新取。
+  const probe = givenProbe ?? (endpoint ? sourceProbeClient(endpoint) : null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {

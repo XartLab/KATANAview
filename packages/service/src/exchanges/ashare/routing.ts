@@ -96,8 +96,11 @@ export type ProbeLimits = { rpm: number | null; batch: number | null }
 /** 能力路由之外的一项检测：取一次，回一句取到了什么（「12 条」）；取不到抛错，错误原文照写。 */
 export type ProbeExtra = {
   id: string
-  label: Message
+  /** 给人看的名字；按配置接的数据源给数据集定义里的英文名（原话），界面按数据集编号换成本地的名字。 */
+  label: Text
   limits?: ProbeLimits
+  /** 这一项最多等多久；不写是 probe.ts 的 PROBE_TIMEOUT_MS。 */
+  timeoutMs?: number
   run(signal: AbortSignal): Promise<Text>
 }
 

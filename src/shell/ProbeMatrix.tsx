@@ -3,6 +3,7 @@ import { StatusIcon, type StatusIconTone } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronRight } from 'lucide-react'
 import { Fragment, useState } from 'react'
+import { datasetName } from '../connections/dataset-names'
 import type { ProbeRow } from '../connections/source-probe'
 import { translateText } from '../i18n/translate-message'
 import { formatDayMinute, formatTime, sameDay } from '../time/format'
@@ -22,7 +23,7 @@ export function formatElapsed(ms: number): string {
 type Cell = { tone: StatusIconTone | null; text: string }
 
 export function ProbeMatrix({ rows, running, now }: { rows: readonly ProbeRow[]; running: boolean; now: number }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   useDisplayZone()
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const toggle = (id: string) =>
@@ -70,7 +71,8 @@ export function ProbeMatrix({ rows, running, now }: { rows: readonly ProbeRow[];
       </thead>
       <tbody>
         {rows.map((row) => {
-          const label = translateText(row.label)
+          // 按配置接的数据源给的是数据集定义里的英文名（原话）：认得的数据集换成本地的名字。
+          const label = typeof row.label === 'string' ? datasetName(i18n, row.id, row.label) : translateText(row.label)
           const cell = cellOf(row)
           const failed = !running && row.last?.outcome === 'failed'
           const expanded = failed && open.has(row.id)

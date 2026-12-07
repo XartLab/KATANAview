@@ -6,7 +6,9 @@ import type { ServiceEndpoint } from './local-service'
 // 检测在服务里跑，这里只发「检测」、读结果（前端不直连数据源）。不碰 React 与 DOM；服务的包不进前端的依赖图，回答的形状在这里自己校验（同 ashare-routing.ts），
 // 认不得的整份当读不到，不拼凑。
 
-const PROBE_PATH = '/ashare/probe'
+/** A 股数据源（能力路由里的源）的检测；按配置接的数据源的检测是 CUSTOM_PROBE_PATH，形状一样（服务的 probe-admin.ts）。 */
+export const ASHARE_PROBE_PATH = '/ashare/probe'
+export const CUSTOM_PROBE_PATH = '/custom-sources/probe'
 
 export type ProbeLimits = { rpm: number | null; batch: number | null }
 export type ProbeReason = { code: string; text: Text }
@@ -139,6 +141,8 @@ function parseSources(value: unknown): ProbeSource[] | null {
 }
 
 export type SourceProbeClient = {
+  /** 同一个服务、同一族接口的客户端 key 相同：界面按它判断要不要重新取（客户端对象每次渲染可能是新的）。 */
+  key: string
   sources(): Promise<ProbeCall<ProbeSource[]>>
   report(source: string): Promise<ProbeCall<ProbeReport>>
   /** 检测一次：服务逐项真取，跑完才回（可能要几十秒）。 */
@@ -147,6 +151,7 @@ export type SourceProbeClient = {
 
 export function sourceProbeClient(
   endpoint: ServiceEndpoint,
+  base: string = ASHARE_PROBE_PATH,
   fetchImpl: typeof fetch = (input, init) => fetch(input, init),
 ): SourceProbeClient {
   async function call<T>(method: 'GET' | 'POST', path: string, parse: (json: unknown) => T | null) {
@@ -160,14 +165,15 @@ export function sourceProbeClient(
     } catch {
       return { ok: false, error: 'network' } as const
     }
-    if (reply.status === 404 && path === PROBE_PATH) return { ok: false, error: 'unavailable', status: 404 } as const
+    if (reply.status === 404 && path === base) return { ok: false, error: 'unavailable', status: 404 } as const
     if (!reply.ok) return { ok: false, error: 'other', status: reply.status } as const
     const value = parse(await reply.json().catch(() => null))
     return value === null ? ({ ok: false, error: 'other' } as const) : ({ ok: true, value } as const)
   }
-  const at = (source: string) => `${PROBE_PATH}/${encodeURIComponent(source)}`
+  const at = (source: string) => `${base}/${encodeURIComponent(source)}`
   return {
-    sources: () => call('GET', PROBE_PATH, parseSources),
+    key: `${endpoint.url}${base}`,
+    sources: () => call('GET', base, parseSources),
     report: (source) => call('GET', at(source), parseProbeReport),
     run: (source) => call('POST', at(source), parseProbeReport),
   }
