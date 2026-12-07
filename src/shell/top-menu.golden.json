@@ -1,0 +1,77 @@
+{
+  "about": "顶栏菜单的金样例（#2784，top-menu.ts）：目录（工作区固定的面板，按固定的先后）+ 用户设置 → 设置页的行与顶栏显示的顺序。top-menu.test.ts 逐条核对；改了规则就改这里，并在 PR 里说为什么。",
+  "resolve": [
+    {
+      "name": "没设置过：照固定的先后，全显示，徽标关",
+      "pinned": ["chart", "inbox", "alerts"],
+      "prefs": null,
+      "rows": [
+        { "kind": "chart", "hidden": false, "badge": "off" },
+        { "kind": "inbox", "hidden": false, "badge": "off" },
+        { "kind": "alerts", "hidden": false, "badge": "off" }
+      ],
+      "visible": ["chart", "inbox", "alerts"]
+    },
+    {
+      "name": "排过的在前，没排过的接在后面；隐藏的在行里、不在顶栏",
+      "pinned": ["chart", "inbox", "alerts", "dom"],
+      "prefs": { "order": ["alerts", "chart"], "hidden": ["chart"], "badges": { "alerts": "on" } },
+      "rows": [
+        { "kind": "alerts", "hidden": false, "badge": "on" },
+        { "kind": "chart", "hidden": true, "badge": "off" },
+        { "kind": "inbox", "hidden": false, "badge": "off" },
+        { "kind": "dom", "hidden": false, "badge": "off" }
+      ],
+      "visible": ["alerts", "inbox", "dom"]
+    },
+    {
+      "name": "设置里有、这个工作区没固定的项不出现；静音的徽标照记",
+      "pinned": ["inbox"],
+      "prefs": { "order": ["runCenter", "inbox"], "hidden": ["runCenter"], "badges": { "inbox": "muted", "runCenter": "on" } },
+      "rows": [{ "kind": "inbox", "hidden": false, "badge": "muted" }],
+      "visible": ["inbox"]
+    },
+    {
+      "name": "全部隐藏：行都在，顶栏一项也没有",
+      "pinned": ["chart", "dom"],
+      "prefs": { "order": [], "hidden": ["dom", "chart"], "badges": {} },
+      "rows": [
+        { "kind": "chart", "hidden": true, "badge": "off" },
+        { "kind": "dom", "hidden": true, "badge": "off" }
+      ],
+      "visible": []
+    },
+    {
+      "name": "存档坏了（形状不对、怪名字、徽标值不认识）：能认的留下，别的丢掉",
+      "pinned": ["chart", "inbox"],
+      "prefs": { "order": ["inbox", 3, "../x", "inbox"], "hidden": "chart", "badges": { "inbox": "loud", "chart": "on" } },
+      "rows": [
+        { "kind": "inbox", "hidden": false, "badge": "off" },
+        { "kind": "chart", "hidden": false, "badge": "on" }
+      ],
+      "visible": ["inbox", "chart"]
+    }
+  ],
+  "reorder": [
+    {
+      "name": "拖到最前：order 换成新的顺序",
+      "prefs": { "order": [], "hidden": [], "badges": {} },
+      "next": ["alerts", "chart", "inbox"],
+      "order": ["alerts", "chart", "inbox"]
+    },
+    {
+      "name": "排过、现在没固定的项（x）留在原来的位置，重新固定时回到原来的邻居旁边",
+      "prefs": { "order": ["a", "x", "b"], "hidden": [], "badges": {} },
+      "next": ["b", "a", "c"],
+      "order": ["b", "x", "a", "c"]
+    }
+  ],
+  "badge": [
+    { "count": null, "text": null },
+    { "count": 0, "text": null },
+    { "count": 1, "text": "1" },
+    { "count": 99, "text": "99" },
+    { "count": 100, "text": "99+" },
+    { "count": 12345, "text": "99+" }
+  ]
+}
