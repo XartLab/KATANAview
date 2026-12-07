@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { ChevronRight } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { datasetName } from '../connections/dataset-names'
-import type { ProbeRow } from '../connections/source-probe'
+import type { ProbeResult, ProbeRow } from '../connections/source-probe'
 import { translateText } from '../i18n/translate-message'
 import { formatDayMinute, formatTime, sameDay } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
@@ -15,8 +15,13 @@ import { useDisplayZone } from '../time/use-display-zone'
 // 只画给它的行，不取数；通用的形状（行、状态、展开原文），以后搬到 KatanaUI。
 
 /** 毫秒写成人看的耗时：一秒以内写毫秒，再长写到十分之一秒。 */
-export function formatElapsed(ms: number): string {
+function formatElapsed(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`
+}
+
+// 失败且不到 1 ms：多半是没发出请求（配置缺项），写「0 ms」像是测过了，写「—」（第 23 轮主会话评审）。
+export function elapsedOf(result: Pick<ProbeResult, 'outcome' | 'ms'>): string {
+  return result.outcome === 'failed' && result.ms < 1 ? '—' : formatElapsed(result.ms)
 }
 
 /** tone 为 null 的不画状态图标（没检测过、不提供）：一列全是「i」只是噪音。 */
@@ -123,7 +128,7 @@ export function ProbeMatrix({ rows, running, now }: { rows: readonly ProbeRow[];
                     </span>
                   )}
                 </td>
-                <td className="is-num">{row.last && !running ? formatElapsed(row.last.ms) : '—'}</td>
+                <td className="is-num">{row.last && !running ? elapsedOf(row.last) : '—'}</td>
                 <td className="is-num">{row.lastOkAt === null ? '—' : when(row.lastOkAt)}</td>
                 <td className="is-num">{limitsOf(row)}</td>
               </tr>

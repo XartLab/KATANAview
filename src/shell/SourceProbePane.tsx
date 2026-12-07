@@ -9,7 +9,7 @@ import { formatDateTime, formatMonthDayMinute, formatTime, sameDay } from '../ti
 import { useDisplayZone } from '../time/use-display-zone'
 import { Button } from '../ui/Button'
 import { Segmented } from '../ui/Segmented'
-import { formatElapsed, ProbeMatrix } from './ProbeMatrix'
+import { elapsedOf, ProbeMatrix } from './ProbeMatrix'
 
 // 「连接 › A 股数据源」里的「检测」（#2784，TSP T05）：选一个数据源，点「重新检测」，本机服务逐数据集真取一次（probe.ts），
 // 回来画成矩阵（ProbeMatrix）加最近的检测日志。检测在服务里跑，这里只发请求、画结果（前端不直连数据源）。
@@ -181,7 +181,7 @@ function LogRow({ entry, now }: { entry: ProbeLogEntry; now: number }) {
         {typeof entry.label === 'string' ? datasetName(i18n, entry.dataset, entry.label) : translateText(entry.label)}
       </td>
       <td className="kc-probe-outcome">{outcome}</td>
-      <td className="is-num">{formatElapsed(entry.ms)}</td>
+      <td className="is-num">{elapsedOf(entry)}</td>
       <td className="kc-probe-error" title={entry.error}>
         {entry.error ?? '—'}
       </td>
