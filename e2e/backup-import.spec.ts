@@ -44,6 +44,9 @@ const state = (page: Page) =>
   })
 
 test('备份 → 清空本机 → 导入同一个包：东西都回来；再导一次逐条选「两个都留」；整批撤回', async ({ page }) => {
+  // 一条走完备份、清空、两次导入、撤回，中间三次开页面：默认 30 秒在 CI 的分片上不够（2026-12-07 run 47838989441 重跑，
+  // 光开设置页等 agentsHarness 就用满 30 秒）。照 data-status、ashare-watch 等同样经车道开页面的长流程给 120 秒。
+  test.setTimeout(120_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(() => {
