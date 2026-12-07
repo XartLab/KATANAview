@@ -2130,7 +2130,7 @@ html.is-pane-dragging * {
 .kc-bk-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 4px 16px;
 }
 .kc-bk-head h4 {

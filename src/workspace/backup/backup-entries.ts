@@ -13,6 +13,7 @@ import {
 import type { HealthRule } from '../../connections/monitor'
 import { parseTask, type TaskInput } from '../../connections/tasks'
 import { describeRule } from '../../panels/kit/alerts'
+import { triggerName } from '../../panels/run-center/task-runs-model'
 import { decodeWatchlists, type Watchlist } from '../../panels/kit/watchlists'
 import { workspaceName } from '../../panels/kit/workspace-name'
 import { decodeWorkspaceState, WORKSPACE_VERSION, type ConsoleWorkspace } from '../model'
@@ -217,8 +218,13 @@ export const taskInput = (task: TaskInput): TaskInput => ({
 })
 
 export function taskEntry(task: TaskInput): Omit<ExistingEntry, 'ref'> {
-  const trigger = task.trigger.kind === 'cron' ? task.trigger.cron : task.trigger.kind
-  return { key: task.name.trim(), label: task.name, detail: trigger, fingerprint: stableJson(taskInput(task)) }
+  // 触发方式的说法跟运行中心的任务表同一份（task-runs-model.ts）。
+  return {
+    key: task.name.trim(),
+    label: task.name,
+    detail: triggerName(task.trigger),
+    fingerprint: stableJson(taskInput(task)),
+  }
 }
 
 function taskRow(item: unknown): IncomingRow {
