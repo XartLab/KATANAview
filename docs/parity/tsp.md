@@ -332,8 +332,8 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | P04 | 下单与订单类型 | 即时市价单、次日开盘单、当日收盘单；买入按 100 股取整 | 部分 | 下单面板有市价、限价、止损、止损限价，可带止盈止损，回放账户与模拟盘账户都能用（#1970）；A 股模拟盘校验最小 100 股；没有次日开盘单、当日收盘单 | [#1108] | `custom/paper/extension.tsx`；`lib/api.ts:4870`；`docs/paper-trading-plan.md:52-60` |
 | P05 | T+1 与涨跌停撮合 | 当日买入次日才能卖；触及涨跌停的单转次日开盘重试，最多顺延 3 日 | 有 | 模拟盘账户的网关校验 A 股规则：T+1 当天不能卖、最小 100 股、涨跌停、涨停买单排队不成交（`packages/execution`，#1970；手工试法在 `docs/user/paper-trading.md`）；真实数据源未验证（模拟盘用服务的实时逐笔） | — | `custom/paper/extension.tsx`；`docs/paper-trading-plan.md:60` |
 | P06 | 订单管理与撤单 | 全状态订单列表，撤单 | 有 | 订单面板列出订单，图上 ✕ 与右键可撤单；回放账户与模拟盘账户都行（#1970） | — | `custom/paper/extension.tsx` |
-| P07 | 成交台账与导出 | 只追加的成交台账，可导出 CSV | 部分 | 交易台账是成交的唯一来源（决策记录 0014），可整库导出 JSON；回放交易的绩效和交易列表能导出 CSV；没有按账户导出全部成交 | [#1108] | `custom/paper/extension.tsx`；`docs/paper-trading-plan.md:19-30` |
-| P08 | 持仓与可卖数量 | 由成交推导持仓、均价、可卖数量（受 T+1 影响） | 部分 | 仓位表有持仓与浮动盈亏；T+1 在下单时校验（P05）；表里没有单列「可卖数量」（待核对） | [#1108] | `docs/paper-trading-plan.md:28, 60` |
+| P07 | 成交台账与导出 | 只追加的成交台账，可导出 CSV | 有 | 交易台账是成交的唯一来源（决策记录 0014），可整库导出 JSON；交易表「导出 CSV」按账户导出台账里的全部成交（不是表里显示的那些），选区间（北京时间，默认全部），导出前写行数与区间；带 BOM、列与交易表一致、数值不带千分位、文件名带账户名与区间（[#2788]，`src/panels/trades/trades-csv.ts`）；回放交易的绩效和交易列表也能导出 CSV | [#2788] | `custom/paper/extension.tsx`；`docs/paper-trading-plan.md:19-30`；`custom/paper/Page.tsx:2199-2220`（ef7a9c9） |
+| P08 | 持仓与可卖数量 | 由成交推导持仓、均价、可卖数量（受 T+1 影响） | 有 | 仓位表「仓位 / 可卖」格由成交推导：按买入交易日记批次、卖出 FIFO，T+1 品种今天买的锁住，T+0 品种照规则表，交易日按 A 股日历；挂着的卖单占可卖；可卖少于仓位时标「T+1」「挂单」并写清各占多少。模拟盘下单校验与仓位表读同一个函数（`packages/ledger/src/sellable.ts`，金样例用 TSP 的 `paper.py` 跑出，[#2788]）；格子仍是一列（列序不变），没有拆成单列 | [#2788] | `docs/paper-trading-plan.md:28, 60`；`backend/app/strategy/paper.py:549-640`（ef7a9c9） |
 | P09 | 净值曲线 | 每个交易日定版的净值，对基准 | 部分 | 回放交易概览页有权益曲线；没有每日定版净值和基准 | [#1108] | `custom/paper/extension.tsx` |
 | P10 | 回合统计 | FIFO 配对的开平回合：已实现盈亏、胜率、盈亏比、回撤、回合数 | 部分 | 交易日志有一笔笔交易（从空仓到空仓）和开平仓配对，统计页有胜率、盈亏比、回撤、持仓时长；配对口径是否同 FIFO 回合待核对 | [#1108] | `custom/paper/extension.tsx`；`docs/paper-trading-plan.md:113-118` |
 | P11 | 除权与分红处理 | 日终检测除权，按因子调整数量与成本，现金分红入账，记冲正成交 | 等后端 | 要除权因子数据；台账还没有公司行为记录 | [#1108] | `docs/paper-trading-plan.md:49` |
@@ -445,3 +445,4 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2371]: https://github.com/XartLab/KATANAview/issues/2371
 [#2377]: https://github.com/XartLab/KATANAview/issues/2377
 [#2378]: https://github.com/XartLab/KATANAview/issues/2378
+[#2788]: https://github.com/XartLab/KATANAview/issues/2788
