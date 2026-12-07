@@ -46,7 +46,7 @@ export function ExportCsvDialog({ open, onClose }: PanelDialogProps) {
         context: 'tooltip',
       })}
       width={480}
-      className="kc-lt-dialog"
+      className="kc-lt-dialog kc-lt-export"
     >
       {open && <ExportCsvForm onClose={onClose} />}
     </ConsoleDialog>
@@ -103,7 +103,7 @@ function ExportCsvForm({ onClose }: { onClose: () => void }) {
         <FormRow label={t`账户`} hint={t`每个账户导出一个文件`}>
           <Select label={t`账户`} width={260} value={accountId} options={options} onValue={setPicked} />
         </FormRow>
-        <FormRow label={t`区间`} hint={t`北京时间，含两头；留空是不限`}>
+        <FormRow label={t`区间`} hint={t`北京时间；留空不限`}>
           <DateTimeInput
             label={t`起始`}
             size="sm"
@@ -144,7 +144,7 @@ function ExportCsvForm({ onClose }: { onClose: () => void }) {
         <p className="kc-lt-hint">
           {t({
             message:
-              '列与交易表一致：账户、品种、方向、数量、价格、时间、手续费（币种单列）、备注。数值不带千分位，时间是北京时间。要能导回台账的完整格式，用「台账 › 整库导出」。',
+              '区间含起止两天。列与交易表一致：账户、品种、方向、数量、价格、时间、手续费（币种单列）、备注。数值不带千分位，时间是北京时间。要能导回台账的完整格式，用「台账 › 整库导出」。',
             context: 'tooltip',
           })}
         </p>

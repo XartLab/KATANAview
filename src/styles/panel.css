@@ -5025,7 +5025,21 @@ button.kc-object-name:hover {
 .kc-lt-dash {
   color: var(--ink-300);
 }
+/* 超长账户名（*ST 开头的券商对账单账户之类）：下拉的触发件不撑出对话框，名字截成省略号（下拉的选项里是全名） */
+.kc-lt-export .k-sel {
+  min-width: 0;
+  max-width: 100%;
+}
+.kc-lt-export .k-sel [data-slot='select-value'] {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
 .kc-lt-preview {
+  /* 不论一行（没有成交、起止颠倒）还是两行（行数区间 + 文件名），都占两行字的高：对话框居中，高度一变整个框会跳 */
+  box-sizing: content-box;
+  min-height: calc(2lh + 2px);
   margin: 8px 0 4px;
   padding: 8px 0;
   border-top: var(--hairline);

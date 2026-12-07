@@ -100,12 +100,13 @@ export function tradesCsv(trades: readonly Trade[], accountName: string, labels:
   return csvText(rows)
 }
 
-/** 文件名里只留字母、数字（含中文）、空格与 . _ -，别的（/ \ : * ? " < > | 与控制字符）换成 _，免得各家系统存不下。 */
+/** 文件名里只留字母、数字（含中文）、空格与 . _ -，别的（/ \ : * ? " < > | 与控制字符）换成 _（连着的并成一个、头尾的去掉），免得各家系统存不下。 */
 export const safeFileName = (name: string): string =>
   name
     .replace(/[^\p{L}\p{N} ._-]/gu, '_')
-    .replace(/\s+/g, ' ')
-    .trim()
+    .replace(/_+/g, '_')
+    .replace(/_?\s+_?/g, ' ')
+    .replace(/^[\s_]+|[\s_]+$/g, '')
 
 /** 文件名：账户名 + 成交台账 + 区间（shownRange：不限的那头是这批成交里最早 / 最晚那天）。 */
 export const csvFileName = (accountName: string, title: string, range: CsvRange): string =>

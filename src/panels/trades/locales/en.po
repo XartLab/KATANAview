@@ -28,17 +28,17 @@ msgid "先联动"
 msgstr "Link first"
 
 #: src/panels/trades/ExportCsvDialog.tsx
-msgctxt "tooltip"
-msgid "列与交易表一致：账户、品种、方向、数量、价格、时间、手续费（币种单列）、备注。数值不带千分位，时间是北京时间。要能导回台账的完整格式，用「台账 › 整库导出」。"
-msgstr "Same columns as the Executions table: account, instrument, side, quantity, price, time, fee (currency in its own column), note. Numbers have no thousands separators; times are Beijing time. For the full format that can be imported back, use Ledger › Export everything."
-
-#: src/panels/trades/ExportCsvDialog.tsx
-msgid "北京时间，含两头；留空是不限"
-msgstr "Beijing time, both ends included; leave empty for no limit"
+msgid "北京时间；留空不限"
+msgstr "Beijing time; empty means no limit"
 
 #: src/panels/trades/ExportCsvDialog.tsx
 msgid "区间"
 msgstr "Range"
+
+#: src/panels/trades/ExportCsvDialog.tsx
+msgctxt "tooltip"
+msgid "区间含起止两天。列与交易表一致：账户、品种、方向、数量、价格、时间、手续费（币种单列）、备注。数值不带千分位，时间是北京时间。要能导回台账的完整格式，用「台账 › 整库导出」。"
+msgstr "The range includes both the start and end days. Same columns as the Executions table: account, instrument, side, quantity, price, time, fee (currency in its own column), note. Numbers have no thousands separators; times are Beijing time. For the full format that can be imported back, use Ledger › Export whole ledger."
 
 #: src/panels/trades/ExportCsvDialog.tsx
 msgid "取消"

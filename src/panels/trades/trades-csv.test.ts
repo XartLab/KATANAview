@@ -118,8 +118,10 @@ describe('成交台账 CSV（#2788）', () => {
 describe('文件名', () => {
   it('带账户名与区间；只留字母数字（含中文）、空格与 . _ -', () => {
     expect(csvFileName('*ST 模拟/主账户: A股', '成交台账', { from: '2026-10-01', to: '2026-12-08' })).toBe(
-      '_ST 模拟_主账户_ A股 成交台账 2026-10-01_2026-12-08.csv',
+      'ST 模拟_主账户 A股 成交台账 2026-10-01_2026-12-08.csv',
     )
-    expect(safeFileName('a<b>c|d?e"f\\g\u0007')).toBe('a_b_c_d_e_f_g_')
+    expect(safeFileName('a<b>c|d?e"f\\g\u0007')).toBe('a_b_c_d_e_f_g')
+    expect(safeFileName('*ST·账户（全年）')).toBe('ST_账户_全年')
+    expect(safeFileName('账户（全年） 成交台账')).toBe('账户_全年 成交台账')
   })
 })
