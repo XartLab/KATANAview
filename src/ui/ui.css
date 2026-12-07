@@ -438,3 +438,39 @@
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
 }
+
+/* UsageMeter 用量条（#2778）：点阵纹理条，画法同风险看板的使用度条（risk-board.css 的 .kc-rb-meter）。底是一排淡点，填充用同样的点罩住；
+   填充是强调色，到 80% 变琥珀（同设计卡 LossLimits），80% 处一条 1px 的琥珀预警线；有被拒的（超限）右端一截警示斜纹。宽度跟父级。 */
+.k-usage-meter {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 8px;
+  background: repeating-linear-gradient(90deg, var(--line-100) 0 2px, transparent 2px 4px);
+}
+.k-usage-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
+  transition: width var(--dur-gentle) var(--ease-gentle);
+}
+.k-usage-meter.is-near .k-usage-fill,
+.k-usage-meter.is-over .k-usage-fill {
+  background: var(--signal-amber);
+}
+.k-usage-near {
+  position: absolute;
+  inset: 0 auto 0 80%;
+  width: 1px;
+  background: var(--signal-amber);
+  opacity: 0.6;
+}
+.k-usage-meter.is-over::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 10px;
+  background: var(--hazard);
+}

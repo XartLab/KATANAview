@@ -204,6 +204,13 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
 
+#. placeholder {0}: row.usage.used
+#. placeholder {1}: windowMax(row.usage)
+#. placeholder {2}: row.usage.denied
+#: src/shell/McpTokens.tsx
+msgid "{0} / {1} 次，被拒 {2} 次"
+msgstr "{0} / {1} 次，被拒 {2} 次"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -299,6 +306,11 @@ msgstr "{0} 调色板 {1} 的颜色"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 账户"
 msgstr "{0} 账户"
+
+#. placeholder {0}: row.name
+#: src/shell/McpTokens.tsx
+msgid "{0} 近一分钟用量"
+msgstr "{0} 近一分钟用量"
 
 #. placeholder {0}: preview.id
 #: src/shell/ImportPreview.tsx
@@ -14107,6 +14119,13 @@ msgstr "用户译文"
 msgid "service.alpaca.iexNote"
 msgstr "用的是 IEX 行情：只覆盖美国股票成交量的一小部分（约 2.5%），成交量与 K 线会比全市场的小；要全市场行情需订阅 SIP"
 
+#. placeholder {0}: windowMax(limit)
+#. placeholder {1}: limit.perMinute
+#. placeholder {2}: limit.burst
+#: src/shell/McpTokens.tsx
+msgid "用量是近一分钟的调用次数，满格 {0} 次：每个令牌每分钟补 {1} 次，最多攒 {2} 次一口气用掉。用完了 Agent 会收到「请求太多」，过几秒再试。"
+msgstr "用量是近一分钟的调用次数，满格 {0} 次：每个令牌每分钟补 {1} 次，最多攒 {2} 次一口气用掉。用完了 Agent 会收到「请求太多」，过几秒再试。"
+
 #: src/connections/alice-sim.ts
 msgid "画上"
 msgstr "画上"
@@ -15593,6 +15612,11 @@ msgstr "表格面板"
 #: src/analysis/expression.ts
 msgid "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
 msgstr "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
+
+#. placeholder {0}: row.usage.denied
+#: src/shell/McpTokens.tsx
+msgid "被拒 {0}"
+msgstr "被拒 {0}"
 
 #: src/connections/connection-view.ts
 msgid "被本机服务拒绝"

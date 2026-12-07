@@ -119,3 +119,55 @@ test('发令牌：只显示一次明文、地址与登记命令；Agent 带它�
   await expect(agents.getByText('claude-code')).toBeVisible()
   void agent
 })
+
+// 限流（#2778，TSP O03）：每个令牌一只令牌桶（每分钟 120、突发 20）。Agent 连发 25 次，前 20 次放行、后 5 次 429；
+// 令牌行的用量条与被拒次数跟着变（开着时每 5 秒重读，不用回到窗口），条变成警示色、右端多一截斜纹。满格是任意 60 秒里最多放行的 120 + 20 = 140 次。
+test('连发请求到 429：令牌行的用量条与被拒次数跟着变', async ({ page }) => {
+  service = await startService()
+  const lane = await service.lane(NOW)
+  const dialog = await openAgentPage(page, lane)
+  const section = dialog.getByRole('region', { name: 'MCP 令牌' })
+  await section.getByRole('textbox', { name: 'Agent 的名字' }).fill('claude-code')
+  await section.getByRole('button', { name: '发令牌' }).click()
+  const token = (await section.getByTestId('mcp-token').innerText()).trim()
+  const row = section.getByRole('listitem').filter({ hasText: 'claude-code' })
+  const meter = row.getByRole('meter', { name: 'claude-code 近一分钟用量' })
+  await expect(meter).toHaveAttribute('aria-valuetext', '0 / 140 次，被拒 0 次')
+  await expect(row.getByTestId('mcp-usage')).toContainText('0/140')
+  await expect(section.getByText(/满格 140 次：每个令牌每分钟补 120 次，最多攒 20 次/)).toBeVisible()
+  const calm = await meter.locator('.k-usage-fill').evaluate((el) => getComputedStyle(el).backgroundColor)
+
+  // Agent 那头：不带 Origin，Bearer 是 MCP 令牌，一口气发 25 次。
+  const statuses: number[] = []
+  let retryAfter: string | null = null
+  for (let at = 0; at < 25; at += 1) {
+    const reply = await fetch(`${lane.endpoint.url}/mcp`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: at, method: 'tools/list' }),
+    })
+    statuses.push(reply.status)
+    if (reply.status === 429) retryAfter = reply.headers.get('retry-after')
+    await reply.arrayBuffer()
+  }
+  expect(statuses.filter((status) => status === 200)).toHaveLength(20)
+  expect(statuses.filter((status) => status === 429)).toHaveLength(5)
+  expect(retryAfter).toBe('1')
+
+  // 用户看到的：数字、被拒次数（警示色）、条的长度与颜色。
+  await expect(meter).toHaveAttribute('aria-valuetext', '20 / 140 次，被拒 5 次', { timeout: 15_000 })
+  await expect(row.getByTestId('mcp-usage')).toContainText('20/140')
+  const denied = row.getByText('被拒 5')
+  await expect(denied).toBeVisible()
+  const amber = await denied.evaluate((el) => getComputedStyle(el).color)
+  await expect(meter).toHaveClass(/is-over/)
+  const fill = meter.locator('.k-usage-fill')
+  expect(await fill.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(amber)
+  expect(amber).not.toBe(calm)
+  const [fillBox, meterBox] = [await fill.boundingBox(), await meter.boundingBox()]
+  expect(fillBox!.width / meterBox!.width).toBeCloseTo(20 / 140, 1)
+})

@@ -5,7 +5,9 @@ import type { ServiceEndpoint } from './local-service'
 // MCP 令牌（#451，决策记录 0060）：Claude Code、Codex 等命令行 Agent 经本机服务的 MCP 用 KATANA 的工具，每个 Agent 一个名字、一个令牌。
 // 令牌由服务发（只存摘要），明文只在发放那一次的回答里。接口形状见 packages/service/src/mcp/route.ts 的文件头（服务的包不进前端依赖图，响应的形状在这里自己校验）。
 
-export type McpToken = { name: string; createdAt: number; lastUsedAt: number | null }
+/** 近一分钟的用量（#2778）：放行与被拒（429）的次数、每分钟上限与突发；服务不是这一版时没有，是 null。 */
+export type McpUsage = { used: number; denied: number; perMinute: number; burst: number }
+export type McpToken = { name: string; createdAt: number; lastUsedAt: number | null; usage: McpUsage | null }
 export type IssuedToken = { name: string; token: string; url: string }
 
 export type IssueResult =
@@ -20,6 +22,22 @@ type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/**
+ * 用量条的满格：任意 60 秒里最多能放行几次。令牌桶开头最多攒着 burst 次，60 秒里再补 perMinute 次，所以是两者之和
+ * （packages/service/src/mcp/rate-limit.ts；照默认是 20 + 120 = 140）。拿 perMinute 当满格，连发时会出现「121/120」这种超过满格的数。
+ */
+export const windowMax = (usage: McpUsage): number => usage.perMinute + usage.burst
+
+const count = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0
+
+function parseUsage(value: unknown): McpUsage | null {
+  if (!isRecord(value)) return null
+  const { used, denied, perMinute, burst } = value
+  return count(used) && count(denied) && count(perMinute) && perMinute > 0 && count(burst)
+    ? { used, denied, perMinute, burst }
+    : null
+}
+
 export function parseTokens(value: unknown): McpToken[] | null {
   if (!isRecord(value) || !Array.isArray(value.tokens)) return null
   return value.tokens.flatMap((item) =>
@@ -29,6 +47,7 @@ export function parseTokens(value: unknown): McpToken[] | null {
             name: item.name,
             createdAt: item.createdAt,
             lastUsedAt: typeof item.lastUsedAt === 'number' ? item.lastUsedAt : null,
+            usage: parseUsage(item.usage),
           },
         ]
       : [],

@@ -8,6 +8,7 @@ import {
   TOKEN_NAME,
   type IssuedToken,
   type McpToken,
+  windowMax,
 } from '../connections/mcp-tokens'
 import { ConfirmButton } from '../panels/ledger-tables/ConfirmButton'
 import { formatDateTime } from '../time/format'
@@ -15,10 +16,18 @@ import { useDisplayZone } from '../time/use-display-zone'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
+import { UsageMeter, usageTone } from '../ui/UsageMeter'
 
 // 「MCP 令牌」（#451，决策记录 0060）：Claude Code、Codex 等命令行 Agent 经本机服务的 MCP 用 KATANA 的工具。每个 Agent 一个名字、一个令牌；
 // 令牌明文只在发放后显示这一次（服务只存摘要，之后谁也读不回来），同时给出地址与可复制的登记命令。连上后它在上面「已连上的 Agent」里出现（身份 cli:<名字>），权限在那里设。
 // 作废是二次确认；作废后它再调就是 401，已登记的权限不动（删登记要在上面的 Agent 行里点）。
+// 每行有近一分钟的用量条与被拒次数（#2778）：服务按令牌限流（每分钟上限、突发），超了 Agent 收到 429。
+
+/**
+ * 开着时多久重读一次列表（用量是 Agent 在窗外用出来的）：用量按秒记、看的是近 60 秒，5 秒重读一次，条比实际最多慢 5 秒（推导：窗口的十二分之一，
+ * 连发到 429 的过程看得出来），每次一个本机请求；只在页面看得见时读。
+ */
+const USAGE_POLL_MS = 5000
 
 type Copied = 'idle' | 'token' | 'command' | 'failed'
 
@@ -36,10 +45,14 @@ export function McpTokens({ open }: { open: boolean }) {
     let live = true
     const load = () => void mcpTokensClient.list().then((rows) => live && setTokens(rows))
     load()
-    // 「最近使用」是 Agent 在窗外用出来的：回到这个窗口时重读一次，不另开定时轮询。
+    // 「最近使用」与用量是 Agent 在窗外用出来的：回到这个窗口时重读一次，开着时每 USAGE_POLL_MS 重读（页面看不见时不读）。
     window.addEventListener('focus', load)
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load()
+    }, USAGE_POLL_MS)
     return () => {
       live = false
+      clearInterval(timer)
       window.removeEventListener('focus', load)
     }
   }, [open])
@@ -50,6 +63,8 @@ export function McpTokens({ open }: { open: boolean }) {
   }, [copied])
 
   const valid = TOKEN_NAME.test(name)
+  // 上限是服务的配置，每行一样；取第一行有的。
+  const limit = tokens?.find((row) => row.usage !== null)?.usage ?? null
   const replacing = tokens?.some((row) => row.name === name) === true
   const issue = async () => {
     if (!valid) return
@@ -168,26 +183,52 @@ export function McpTokens({ open }: { open: boolean }) {
           {tokens.length === 0 ? (
             <p className="k-help">{t`还没有发过令牌。`}</p>
           ) : (
-            <ul className="kc-mcp-rows">
-              {tokens.map((row) => (
-                <li key={row.name} className="kc-mcp-row">
-                  <span className="kc-cred-name">
-                    <b>{row.name}</b>
-                    <small>
-                      {t`发放于 ${formatDateTime(row.createdAt)}`} ·{' '}
-                      {row.lastUsedAt === null ? t`还没用过` : t`最近使用 ${formatDateTime(row.lastUsedAt)}`}
-                    </small>
-                  </span>
-                  <ConfirmButton
-                    label={t`作废 ${row.name}`}
-                    confirmLabel={t`确认作废 ${row.name}？`}
-                    onConfirm={() => void revoke(row.name)}
-                  >
-                    {t`作废`}
-                  </ConfirmButton>
-                </li>
-              ))}
-            </ul>
+            <>
+              {limit && (
+                <p className="k-help kc-mcp-limit">
+                  {t`用量是近一分钟的调用次数，满格 ${windowMax(limit)} 次：每个令牌每分钟补 ${limit.perMinute} 次，最多攒 ${limit.burst} 次一口气用掉。用完了 Agent 会收到「请求太多」，过几秒再试。`}
+                </p>
+              )}
+              <ul className="kc-mcp-rows">
+                {tokens.map((row) => (
+                  <li key={row.name} className="kc-mcp-row">
+                    <span className="kc-cred-name">
+                      <b title={row.name}>{row.name}</b>
+                      <small>
+                        {t`发放于 ${formatDateTime(row.createdAt)}`} ·{' '}
+                        {row.lastUsedAt === null ? t`还没用过` : t`最近使用 ${formatDateTime(row.lastUsedAt)}`}
+                      </small>
+                    </span>
+                    {row.usage && (
+                      <span className="kc-mcp-usage" data-testid="mcp-usage">
+                        <UsageMeter
+                          value={row.usage.used}
+                          max={windowMax(row.usage)}
+                          label={t`${row.name} 近一分钟用量`}
+                          valueText={t`${row.usage.used} / ${windowMax(row.usage)} 次，被拒 ${row.usage.denied} 次`}
+                          tone={usageTone(row.usage.used, windowMax(row.usage), row.usage.denied > 0)}
+                        />
+                        <span className="kc-mcp-usage-nums">
+                          <span className="kc-mcp-used">
+                            <b>{row.usage.used}</b>/{windowMax(row.usage)}
+                          </span>
+                          <span className={row.usage.denied > 0 ? 'kc-mcp-denied is-on' : 'kc-mcp-denied'}>
+                            {t`被拒 ${row.usage.denied}`}
+                          </span>
+                        </span>
+                      </span>
+                    )}
+                    <ConfirmButton
+                      label={t`作废 ${row.name}`}
+                      confirmLabel={t`确认作废 ${row.name}？`}
+                      onConfirm={() => void revoke(row.name)}
+                    >
+                      {t`作废`}
+                    </ConfirmButton>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </>
       )}

@@ -204,6 +204,13 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 
+#. placeholder {0}: row.usage.used
+#. placeholder {1}: windowMax(row.usage)
+#. placeholder {2}: row.usage.denied
+#: src/shell/McpTokens.tsx
+msgid "{0} / {1} 次，被拒 {2} 次"
+msgstr "{0} / {1} calls, {2} refused"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: parsed.id
 #: src/analysis/pack-tools.ts
@@ -299,6 +306,11 @@ msgstr "{0} palette color {1}"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 账户"
 msgstr "{0} account"
+
+#. placeholder {0}: row.name
+#: src/shell/McpTokens.tsx
+msgid "{0} 近一分钟用量"
+msgstr "{0} usage in the last minute"
 
 #. placeholder {0}: preview.id
 #: src/shell/ImportPreview.tsx
@@ -14107,6 +14119,13 @@ msgstr "Your translation"
 msgid "service.alpaca.iexNote"
 msgstr ""
 
+#. placeholder {0}: windowMax(limit)
+#. placeholder {1}: limit.perMinute
+#. placeholder {2}: limit.burst
+#: src/shell/McpTokens.tsx
+msgid "用量是近一分钟的调用次数，满格 {0} 次：每个令牌每分钟补 {1} 次，最多攒 {2} 次一口气用掉。用完了 Agent 会收到「请求太多」，过几秒再试。"
+msgstr "Usage counts calls in the last minute; a full bar is {0}. Each token gets {1} calls a minute and can save up {2} to use at once. Once they are used up the agent gets \"Too many requests\" and should retry in a few seconds."
+
 #: src/connections/alice-sim.ts
 msgid "画上"
 msgstr "Draw it"
@@ -15593,6 +15612,11 @@ msgstr "Table panel"
 #: src/analysis/expression.ts
 msgid "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
 msgstr "Expression function {name} is not on the allow list (only math, string, date, format and if are allowed)"
+
+#. placeholder {0}: row.usage.denied
+#: src/shell/McpTokens.tsx
+msgid "被拒 {0}"
+msgstr "Refused {0}"
 
 #: src/connections/connection-view.ts
 msgid "被本机服务拒绝"
