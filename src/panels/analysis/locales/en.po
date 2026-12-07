@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/analysis/PageBody.tsx
+msgctxt "separator"
+msgid "；"
+msgstr "; "
+
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefSentence.tsx
 #: src/panels/analysis/CheckForm.tsx
@@ -75,12 +80,22 @@ msgstr ""
 msgid "{table}里 {row} 的{label}{word} {slot}"
 msgstr ""
 
+#. placeholder {0}: off.reason
+#: src/panels/analysis/PageBody.tsx
+msgid "{when} 装载失败，自动停用：{0}"
+msgstr ""
+
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgid "「{0}」：{1}"
 msgstr ""
+
+#. placeholder {0}: page.definition.name
+#: src/panels/analysis/PageBody.tsx
+msgid "「{0}」已停用"
+msgstr "“{0}” is switched off"
 
 #. placeholder {0}: item.name
 #: src/panels/analysis/BoardWaiting.tsx
@@ -178,9 +193,17 @@ msgstr "Pick analysis tools from the component library, one per tile, or stack s
 msgid "低于"
 msgstr "Less than"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "你在 {when} 停用了它。停用的页面不取数，也不在目录里。"
+msgstr ""
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "保存"
 msgstr "Save"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "停用的页面不取数，也不在目录里。"
+msgstr ""
 
 #: src/panels/analysis/SectorTool.tsx
 msgid "全部"
@@ -301,6 +324,10 @@ msgstr "Tonghuashun"
 msgid "名字"
 msgstr "Name"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "启用"
+msgstr "Switch on"
+
 #: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/analysis/spec.tsx
 msgid "周期"
@@ -325,6 +352,10 @@ msgstr "Back to view"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "在"
+msgstr ""
+
+#: src/panels/analysis/PageBody.tsx
+msgid "在工具条上换一份工具，或在设置 › 自建页面里重新建一张。"
 msgstr ""
 
 #: src/panels/analysis/AnalysisBody.tsx
@@ -377,6 +408,10 @@ msgstr "Tool parameters"
 #: src/panels/analysis/spec.tsx
 msgid "工具定义"
 msgstr "Tool definition"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "已停用"
+msgstr "Off"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "已在看板里"
@@ -570,6 +605,10 @@ msgstr "Simulated feed"
 msgid "正在载入分析组件"
 msgstr "Loading analysis panel"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "正在载入自建页面"
+msgstr "Loading custom page"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "Comparison"
@@ -705,6 +744,11 @@ msgstr "Sector"
 msgid "腾讯"
 msgstr "Tencent"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+#: src/panels/analysis/PageBody.tsx
+msgid "自建页面"
+msgstr "Custom pages"
+
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
 msgstr "Watchlist"
@@ -804,6 +848,10 @@ msgstr "This cell needs \"{0}\", which no data source provides"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
 msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the Connections window."
+
+#: src/panels/analysis/PageBody.tsx
+msgid "这张自建页面已经删了"
+msgstr "This custom page has been deleted"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx

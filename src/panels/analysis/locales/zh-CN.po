@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/analysis/PageBody.tsx
+msgctxt "separator"
+msgid "；"
+msgstr "；"
+
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefSentence.tsx
 #: src/panels/analysis/CheckForm.tsx
@@ -75,12 +80,22 @@ msgstr "{table}的{label}{word} {slot}"
 msgid "{table}里 {row} 的{label}{word} {slot}"
 msgstr "{table}里 {row} 的{label}{word} {slot}"
 
+#. placeholder {0}: off.reason
+#: src/panels/analysis/PageBody.tsx
+msgid "{when} 装载失败，自动停用：{0}"
+msgstr "{when} 装载失败，自动停用：{0}"
+
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
+
+#. placeholder {0}: page.definition.name
+#: src/panels/analysis/PageBody.tsx
+msgid "「{0}」已停用"
+msgstr "「{0}」已停用"
 
 #. placeholder {0}: item.name
 #: src/panels/analysis/BoardWaiting.tsx
@@ -178,9 +193,17 @@ msgstr "从组件库里挑分析工具放进来，一格一个，也可以几个
 msgid "低于"
 msgstr "低于"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "你在 {when} 停用了它。停用的页面不取数，也不在目录里。"
+msgstr "你在 {when} 停用了它。停用的页面不取数，也不在目录里。"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "保存"
 msgstr "保存"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "停用的页面不取数，也不在目录里。"
+msgstr "停用的页面不取数，也不在目录里。"
 
 #: src/panels/analysis/SectorTool.tsx
 msgid "全部"
@@ -301,6 +324,10 @@ msgstr "同花顺"
 msgid "名字"
 msgstr "名字"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "启用"
+msgstr "启用"
+
 #: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/analysis/spec.tsx
 msgid "周期"
@@ -326,6 +353,10 @@ msgstr "回到视图"
 #: src/panels/analysis/CheckRow.tsx
 msgid "在"
 msgstr "在"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "在工具条上换一份工具，或在设置 › 自建页面里重新建一张。"
+msgstr "在工具条上换一份工具，或在设置 › 自建页面里重新建一张。"
 
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
@@ -377,6 +408,10 @@ msgstr "工具参数"
 #: src/panels/analysis/spec.tsx
 msgid "工具定义"
 msgstr "工具定义"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "已停用"
+msgstr "已停用"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "已在看板里"
@@ -570,6 +605,10 @@ msgstr "模拟行情"
 msgid "正在载入分析组件"
 msgstr "正在载入分析组件"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "正在载入自建页面"
+msgstr "正在载入自建页面"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "比较"
@@ -705,6 +744,11 @@ msgstr "联动板块"
 msgid "腾讯"
 msgstr "腾讯"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+#: src/panels/analysis/PageBody.tsx
+msgid "自建页面"
+msgstr "自建页面"
+
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
 msgstr "自选列表"
@@ -804,6 +848,10 @@ msgstr "这一格要「{0}」，没有数据源提供"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
 msgstr "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "这张自建页面已经删了"
+msgstr "这张自建页面已经删了"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx

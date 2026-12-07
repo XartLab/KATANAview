@@ -81,6 +81,7 @@ msgid "；"
 msgstr "; "
 
 #: src/analysis/tools.ts
+#: src/shell/PagesSettingsPage.tsx
 msgctxt "separator"
 msgid "；"
 msgstr "; "
@@ -210,6 +211,11 @@ msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} no longer provides the tool {1}"
 
+#. placeholder {0}: field.name
+#: src/analysis/user-page.ts
+msgid "{0} 不能这样比较"
+msgstr ""
+
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
@@ -283,6 +289,12 @@ msgstr "{0} color"
 #: src/shell/AlertSettingsPage.tsx
 msgid "{0} 秒后收起"
 msgstr "Closes after {0} seconds"
+
+#. placeholder {0}: result.total
+#. placeholder {1}: pageFieldName( i18n, state.spec.fields.find((field) => field.name === definition.dimension), definition.dimension ?? '', )
+#: src/analysis/UserPageView.tsx
+msgid "{0} 组 · 按「{1}」分组"
+msgstr ""
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -373,6 +385,11 @@ msgstr "{0} (gone)"
 #: src/analysis/RawDataView.tsx
 msgid "{0}（备源：{1}）"
 msgstr "{0} (fallback: {1})"
+
+#. placeholder {0}: item.name
+#: src/shell/PageEditor.tsx
+msgid "{0}（未连接）"
+msgstr ""
 
 #. placeholder {0}: translateText(info.name)
 #: src/connections/service-sources.ts
@@ -909,6 +926,12 @@ msgstr "{n, plural, one {# month} other {# months}}"
 msgid "market.frame.label.S"
 msgstr "{n, plural, one {# second} other {# seconds}}"
 
+#. placeholder {0}: state.source
+#. placeholder {1}: formatHourMinute(state.table.asOf, zone)
+#: src/analysis/UserPageView.tsx
+msgid "{name} · {0} · {1}"
+msgstr ""
+
 #: src/shell/handover-model.ts
 msgid "{name} · 净值 {equity}"
 msgstr "{name} · Equity {equity}"
@@ -997,6 +1020,10 @@ msgstr "{name}: price limit {0}%"
 msgid "{name}（{news}）"
 msgstr "{name} ({news})"
 
+#: src/analysis/user-page-columns.ts
+msgid "{name}（{shown}）"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
@@ -1036,6 +1063,11 @@ msgstr "{name} must be a decimal number"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/custom/sources.ts
 msgid "service.custom.polling"
+msgstr ""
+
+#: src/analysis/user-page-columns.ts
+msgctxt "聚合列名"
+msgid "{op}{name}"
 msgstr ""
 
 #. placeholder {0}: sub(problem)
@@ -1350,6 +1382,11 @@ msgstr "{value} trades"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.finished"
 msgstr "{what}; {removed, plural, one {# record} other {# records}} removed"
+
+#. placeholder {0}: off.reason
+#: src/shell/PagesSettingsPage.tsx
+msgid "{when} 装载失败，自动停用：{0}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
@@ -2667,6 +2704,7 @@ msgid "ledger.strategy.noEngine"
 msgstr "engine must not be empty"
 
 #: src/analysis/cn-pending.ts
+#: src/analysis/user-page-columns.ts
 msgid "ETF"
 msgstr "ETF"
 
@@ -3768,6 +3806,10 @@ msgstr "Review {id} in tripReviews points to a tag that does not exist"
 msgid "execution.invalid.badType"
 msgstr "Invalid type"
 
+#: src/shell/PageTemplateCards.tsx
+msgid "URL 嵌入页"
+msgstr "URL embed"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
@@ -4170,6 +4212,10 @@ msgstr "How long not to ask"
 msgid "不分组"
 msgstr "No grouping"
 
+#: src/shell/PagesSettingsPage.tsx
+msgid "不删了"
+msgstr "Keep it"
+
 #. placeholder {0}: formatDayMinute(keep)
 #: src/shell/AlertDialog.tsx
 msgid "不变（{0} 到期）"
@@ -4195,6 +4241,16 @@ msgstr ""
 #: src/shell/ConnectionForm.tsx
 msgid "不填就不更换"
 msgstr "Leave blank to keep the current one"
+
+#: src/analysis/user-page-columns.ts
+msgctxt "筛选"
+msgid "不大于"
+msgstr ""
+
+#: src/analysis/user-page-columns.ts
+msgctxt "筛选"
+msgid "不小于"
+msgstr ""
 
 #: src/shell/SymbolSearch.tsx
 msgid "不按当前品种"
@@ -4226,6 +4282,10 @@ msgstr ""
 msgid "ledger.backup.notJson"
 msgstr "Not a JSON file"
 
+#: src/analysis/user-page.ts
+msgid "不是 JSON 文件"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.notBackup"
@@ -4246,6 +4306,10 @@ msgstr "Not valid JSON: {0}"
 msgid "service.binance.notBinance"
 msgstr "Not a Binance instrument: {ref}"
 
+#: src/analysis/user-page.ts
+msgid "不是自建页面的导出文件"
+msgstr ""
+
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "不满一年"
@@ -4263,10 +4327,19 @@ msgstr "No proxy"
 msgid "不画"
 msgstr "Don't draw"
 
+#: src/analysis/user-page-columns.ts
+msgctxt "筛选"
+msgid "不等于"
+msgstr ""
+
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "不筛"
 msgstr "No filter"
+
+#: src/shell/PageFiltersField.tsx
+msgid "不筛：数据集的每一行都算。"
+msgstr ""
 
 #: src/analysis/plot-spec.ts
 msgid "不能写 background：背景由主题给"
@@ -4488,6 +4561,7 @@ msgstr "Host"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
+#: src/analysis/user-page-columns.ts
 msgid "主板"
 msgstr "Main board"
 
@@ -4879,6 +4953,14 @@ msgstr "Remove selected from list"
 msgid "从哪种语言复制"
 msgstr "Copy from"
 
+#: src/shell/PageEditor.tsx
+msgid "从大到小"
+msgstr "Descending"
+
+#: src/shell/PageEditor.tsx
+msgid "从小到大"
+msgstr "Low to high"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "从文件导入"
 msgstr "Import from file"
@@ -4979,6 +5061,7 @@ msgid "service.network.writeFailed"
 msgstr "The proxy settings could not be saved on this machine"
 
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/user-page-columns.ts
 msgid "代码"
 msgstr "Symbol"
 
@@ -5155,6 +5238,15 @@ msgstr ""
 msgid "你不在的时候"
 msgstr "While you were away"
 
+#. placeholder {0}: formatMonthDayMinute(pack.disabledAt)
+#: src/shell/PackDetail.tsx
+msgid "你在 {0} 停用了它：服务不装载它，它登记的工具、看板模板、数据集、配色都不在目录里。在列表里打开开关就再装上。"
+msgstr ""
+
+#: src/shell/PagesSettingsPage.tsx
+msgid "你在 {when} 停用"
+msgstr ""
+
 #: src/connections/alice-sim.ts
 msgid "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 msgstr "You declined this read; the simulated agent no longer reads the watchlist."
@@ -5172,6 +5264,10 @@ msgstr "Use"
 msgid "例：D:/new_tdx/vipdoc"
 msgstr "e.g. D:/new_tdx/vipdoc"
 
+#: src/shell/PageEditor.tsx
+msgid "例如：板块热度"
+msgstr ""
+
 #: src/shell/BuiltinCredentials.tsx
 msgid "供应商"
 msgstr "Provider"
@@ -5181,6 +5277,7 @@ msgstr "Provider"
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/NetworkSettingsPage.tsx
+#: src/shell/PageEditor.tsx
 #: src/shell/TranslationEditor.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "保存"
@@ -5202,6 +5299,10 @@ msgstr "Save failed: local storage is unavailable"
 #: src/shell/TranslationEditor.tsx
 msgid "保存并下一条"
 msgstr "Save and next"
+
+#: src/shell/PageEditor.tsx
+msgid "保存并启用"
+msgstr "Save and switch on"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -5313,6 +5414,11 @@ msgstr "Health"
 #: src/connections/alice-sim.ts
 msgid "允许"
 msgstr "Allow"
+
+#: src/analysis/user-page-columns.ts
+msgctxt "单位"
+msgid "元"
+msgstr ""
 
 #: src/analysis/history-tools.ts
 msgid "先在「新浪板块」里点一个板块"
@@ -5480,6 +5586,7 @@ msgstr "Select all"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/shell/AgentRow.tsx
+#: src/shell/PageEditor.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "全部"
 msgstr "All"
@@ -5591,6 +5698,11 @@ msgstr "Formula: combine instruments with ÷ − + ×"
 #: src/shell/ShellDialogs.tsx
 msgid "公式品种"
 msgstr "Formula instrument"
+
+#. placeholder {0}: result.total
+#: src/analysis/UserPageView.tsx
+msgid "共 {0} 行"
+msgstr ""
 
 #: src/analysis/adapters/RatingDial.tsx
 msgid "共 {n} 项"
@@ -5797,6 +5909,11 @@ msgstr "Max toasts at once"
 msgid "最多题材"
 msgstr "Top theme"
 
+#: src/analysis/user-page-columns.ts
+msgctxt "聚合"
+msgid "最大"
+msgstr ""
+
 #: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "Maximize"
@@ -5830,6 +5947,11 @@ msgstr "Max drawdown"
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "Max trades"
 
+#: src/analysis/user-page-columns.ts
+msgctxt "聚合"
+msgid "最小"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "最强题材"
 msgstr "Top themes"
@@ -5847,6 +5969,7 @@ msgid "最新"
 msgstr "Latest"
 
 #: src/analysis/tools.ts
+#: src/analysis/user-page-columns.ts
 msgid "最新价"
 msgstr "Last"
 
@@ -6034,6 +6157,19 @@ msgstr "Group"
 msgid "分组列表"
 msgstr "Grouped list"
 
+#: src/shell/PageEditor.tsx
+msgid "分组字段"
+msgstr "Group by"
+
+#: src/analysis/user-page.ts
+msgid "分组要写字段名"
+msgstr ""
+
+#. placeholder {0}: field.name
+#: src/analysis/user-page.ts
+msgid "分组要选文字的类别或名称字段（{0} 不是）"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.M"
@@ -6184,6 +6320,22 @@ msgstr "Rotation"
 msgid "切过去"
 msgstr "Switch to it"
 
+#: src/analysis/user-page.ts
+msgid "列最多 {MAX_PAGE_ITEMS} 个"
+msgstr ""
+
+#: src/shell/PageEditor.tsx
+msgid "列哪些（按点的次序）"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "列要写字段名"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "列要是一串字段名"
+msgstr ""
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "刚才"
 msgstr "Just now"
@@ -6196,6 +6348,7 @@ msgstr "C"
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/user-page-columns.ts
 msgid "创业板"
 msgstr "ChiNext"
 
@@ -6239,6 +6392,14 @@ msgctxt "tooltip"
 msgid "删掉它的登记：再连上来就是新的，只能读界面状态"
 msgstr "Remove its record: if it connects again it starts fresh, read-only"
 
+#: src/shell/PageFiltersField.tsx
+msgid "删掉第 {position} 条筛选"
+msgstr ""
+
+#: src/shell/PageEditor.tsx
+msgid "删掉第 {position} 项指标"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.deleteUiOnly"
@@ -6274,6 +6435,10 @@ msgstr "Delete {name}"
 #: src/shell/MyStuff.tsx
 msgid "删除：{0}"
 msgstr "Delete: {0}"
+
+#: src/shell/PagesSettingsPage.tsx
+msgid "删除…"
+msgstr "Delete…"
 
 #: src/shell/ConnectionRow.tsx
 msgid "删除「{name}」？保存的密钥也会一起删掉。"
@@ -6369,6 +6534,14 @@ msgstr "Playbooks can only be created, edited and deleted in the interface"
 msgid "ledger.playbook.needsName"
 msgstr "A playbook needs a name (1 to 64 characters)"
 
+#: src/shell/PageFiltersField.tsx
+msgid "加一条筛选"
+msgstr "Add filter"
+
+#: src/shell/PageEditor.tsx
+msgid "加一项指标"
+msgstr "Add measure"
+
 #: src/shell/SymbolSearch.tsx
 msgid "加入 / 去掉"
 msgstr "Add / remove"
@@ -6456,6 +6629,7 @@ msgid "动作"
 msgstr "Action"
 
 #: src/analysis/tools.ts
+#: src/analysis/user-page.ts
 msgid "动作不合法"
 msgstr "Invalid action"
 
@@ -6467,6 +6641,11 @@ msgstr "Invalid action"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "募资额"
 msgstr "Deal size"
+
+#: src/analysis/user-page-columns.ts
+msgctxt "筛选"
+msgid "包含"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -6486,6 +6665,7 @@ msgstr "BSE"
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/user-page-columns.ts
 msgid "北交所"
 msgstr "BSE"
 
@@ -6631,6 +6811,10 @@ msgstr "Placeholders don't match the source: {0}"
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "占比"
 msgstr "Share"
+
+#: src/shell/PageTemplateCards.tsx
+msgid "即将提供：嵌入网页要跟网页格用同一套安全限制，网页格做好后开放。"
+msgstr "Coming soon: embedding web pages will use the same safety limits as the web page widget and opens when that is ready."
 
 #: src/shell/PackDetail.tsx
 msgid "卸载"
@@ -6801,6 +6985,10 @@ msgstr ""
 msgid "取不到："
 msgstr "Unavailable: "
 
+#: src/analysis/UserPageView.tsx
+msgid "取不到「{name}」"
+msgstr ""
+
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/CustomSourceEditor.tsx
@@ -6812,6 +7000,7 @@ msgid "取数失败，下次再判：{reason}"
 msgstr ""
 
 #: src/analysis/functions.ts
+#: src/analysis/use-dataset-table.ts
 msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
 
@@ -6823,6 +7012,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
 #: src/shell/PackDetail.tsx
+#: src/shell/PageEditor.tsx
 #: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
 #: src/shell/ResetLayoutDialog.tsx
@@ -6927,6 +7117,11 @@ msgstr ""
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
 
+#. placeholder {0}: result.rows.length
+#: src/analysis/UserPageView.tsx
+msgid "另有 {hidden} 行没列出（只看前 {0} 行）"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "只"
 msgstr "stocks"
@@ -6972,6 +7167,10 @@ msgstr "Today only. Advancers, unchanged and decliners are the constituent count
 msgid "只有研究白板能收白板动作"
 msgstr "Only a research whiteboard accepts whiteboard actions"
 
+#: src/analysis/user-page.ts
+msgid "只有维度热度榜有指标"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "只画涨跌幅分布柱：十一档家数，从跌停到涨停；没有指数表、家数条、成交额与情绪分"
 msgstr "Change distribution bars only: eleven buckets of stock counts from limit-down to limit-up; no index table, advancer/decliner bar, turnover or sentiment score"
@@ -6980,6 +7179,14 @@ msgstr "Change distribution bars only: eleven buckets of stock counts from limit
 #: src/shell/settings-pages.ts
 msgid "只画生效的提醒"
 msgstr "Show only active alerts"
+
+#: src/shell/PageEditor.tsx
+msgid "只看前几行"
+msgstr "Top rows only"
+
+#: src/analysis/user-page.ts
+msgid "只看前几行要是 1 到 {MAX_PAGE_LIMIT} 的整数"
+msgstr ""
 
 #: src/shell/SymbolSearch.tsx
 msgid "只看收藏"
@@ -7221,6 +7428,7 @@ msgstr "Notional value (USDT)"
 
 #: src/shell/CustomVenues.tsx
 #: src/shell/MyStuff.tsx
+#: src/shell/PageEditor.tsx
 msgid "名字"
 msgstr "Name"
 
@@ -7231,6 +7439,10 @@ msgstr "The name is 1 to 64 characters"
 
 #: src/shell/McpTokens.tsx
 msgid "名字只能用小写字母、数字和 -，最多 64 个字符。"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "名字要 1 到 {MAX_PAGE_NAME} 个字"
 msgstr ""
 
 #: src/workspace/templates.ts
@@ -7247,6 +7459,7 @@ msgstr "Name must be 1 to 64 characters"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/user-page-columns.ts
 msgid "名次"
 msgstr "Rank"
 
@@ -7262,11 +7475,16 @@ msgstr "Rank ↕ {rankWindow}′"
 msgid "名次升降"
 msgstr "Rank change"
 
+#: src/shell/PageEditor.tsx
+msgid "名次后面列哪些"
+msgstr ""
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/analysis/user-page-columns.ts
 #: src/shell/BuiltinCredentials.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "名称"
@@ -7343,9 +7561,23 @@ msgstr "Scroll left 10 bars"
 msgid "hotkey.chart.readout.back10.name"
 msgstr "Page left (10 bars left in readout mode)"
 
+#: src/shell/PageFiltersField.tsx
+msgid "否"
+msgstr ""
+
 #: src/shell/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "Connect automatically on startup"
+
+#. placeholder {0}: entry.id
+#: src/shell/PacksSettingsPage.tsx
+msgid "启用 {0}"
+msgstr "Switch on {0}"
+
+#. placeholder {0}: definition.name
+#: src/shell/PagesSettingsPage.tsx
+msgid "启用「{0}」"
+msgstr "Switch on “{0}”"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
@@ -8104,6 +8336,11 @@ msgstr "Multi-intraday"
 msgid "多股同屏"
 msgstr "Side by side"
 
+#: src/analysis/user-page-columns.ts
+msgctxt "筛选"
+msgid "大于"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "大单"
 msgstr "Block trades"
@@ -8387,6 +8624,7 @@ msgstr "Import"
 msgid "导入 .po"
 msgstr "Import .po"
 
+#: src/shell/PagesSettingsPage.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "导入…"
 msgstr "Import…"
@@ -8410,6 +8648,10 @@ msgstr "Import preview"
 msgid "导入预览：{0}"
 msgstr "Import preview: {0}"
 
+#: src/shell/PagesSettingsPage.tsx
+msgid "导出"
+msgstr "Export"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导出 .po"
 msgstr "Export .po"
@@ -8427,6 +8669,11 @@ msgstr "Export CSV"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "导出…"
 msgstr "Export…"
+
+#. placeholder {0}: String(value.version)
+#: src/analysis/user-page.ts
+msgid "导出文件的版本不认得（{0}）"
+msgstr ""
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导出范围"
@@ -8504,6 +8751,11 @@ msgstr "Limit-down sealed"
 #: src/workspace/PaneFrame.tsx
 msgid "将图表、订单簿、时间和销售或任何其他面板添加到此区域。"
 msgstr "Add a chart, order book, time and sales, or any other panel to this area."
+
+#: src/analysis/user-page-columns.ts
+msgctxt "筛选"
+msgid "小于"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -8683,6 +8935,10 @@ msgstr "The kind of a difference is one of {list}"
 msgid "已下单"
 msgstr "Order placed"
 
+#: src/shell/PagesSettingsPage.tsx
+msgid "已保存"
+msgstr "Saved"
+
 #: src/shell/NetworkSettingsPage.tsx
 msgid "已保存，不显示；留空不改，两项都清空再保存是删除"
 msgstr "Saved and not shown; leave empty to keep it, clear both fields and save to delete it"
@@ -8722,13 +8978,24 @@ msgstr "stopped"
 msgid "已停止"
 msgstr "Stopped"
 
+#: src/shell/PacksSettingsPage.tsx
+#: src/shell/PagesSettingsPage.tsx
+msgid "已停用"
+msgstr "Off"
+
+#: src/shell/PackDetail.tsx
+msgid "已停用：服务不装载它，它登记的工具、看板模板、数据集、配色都不在目录里。在列表里打开开关就再装上。"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.written"
 msgstr "Review written"
 
+#. placeholder {0}: definition.name
 #. placeholder {0}: found.name
 #: src/analysis/tools.ts
+#: src/shell/PagesSettingsPage.tsx
 msgid "已删「{0}」"
 msgstr "Deleted \"{0}\""
 
@@ -8817,6 +9084,11 @@ msgstr "Imported {total, plural, one {# record} other {# records}}"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "已导入：新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，跳过 {2, plural, other {# 条}}有问题的。"
 msgstr "Imported: {0, plural, one {# entry} other {# entries}} added, {1, plural, one {# entry} other {# entries}} overwritten, {2, plural, one {# entry} other {# entries}} skipped for problems."
+
+#. placeholder {0}: file.name
+#: src/shell/PagesSettingsPage.tsx
+msgid "已导入「{0}」"
+msgstr ""
 
 #. placeholder {0}: nameOf(selected)
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -9044,6 +9316,10 @@ msgstr "A tag named \"{name}\" already exists"
 #: src/workspace/templates.ts
 msgid "已经有叫「{name}」的模板"
 msgstr "A template named “{name}” already exists"
+
+#: src/analysis/user-page.ts
+msgid "已经有叫「{name}」的页面"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -9399,6 +9675,11 @@ msgstr "Close position"
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "Platform function failed"
+
+#: src/analysis/user-page-columns.ts
+msgctxt "聚合"
+msgid "平均"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
@@ -9911,6 +10192,7 @@ msgid "ledger.trade.accountMissing"
 msgstr "The account of the trade does not exist"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/user-page-columns.ts
 msgid "成交量"
 msgstr "Volume"
 
@@ -9969,6 +10251,10 @@ msgstr "My scripts is full (at most {MAX_SAVED_SCRIPTS}); delete some first"
 msgid "hotkey.category.screenshot"
 msgstr "Screenshot"
 
+#: src/shell/PageEditor.tsx
+msgid "截掉的行数写在表下面，不悄悄少；最多 {MAX_PAGE_LIMIT}。"
+msgstr ""
+
 #: src/analysis/history-tools.ts
 msgid "截至"
 msgstr "As of"
@@ -9992,6 +10278,11 @@ msgstr "Move selected up one row"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.watchlist.moveDown.name"
 msgstr "Move selected down one row"
+
+#: src/analysis/user-page-columns.ts
+msgctxt "单位"
+msgid "手"
+msgstr ""
 
 #: src/analysis/brief/book.ts
 msgid "手写了一条明日验证（判 {target}）"
@@ -10165,6 +10456,15 @@ msgstr "Technical rating"
 msgid "把{where}挪到另一格的 {zone}"
 msgstr "Move {where} to another cell: {zone}"
 
+#: src/shell/PagesSettingsPage.tsx
+msgid "把一个数据集的字段拼成一张分析页，不写代码。启用的页在「+ 新面板 › 自建页面」和分析组件的工具菜单里；停用的不进目录、不取数。"
+msgstr ""
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "把一个数据集的字段拼成分析页（维度热度榜、指标排名榜、明细表），编辑时右边即时预览真实数据；能启停、导出、导入，启用的进「+ 新面板」目录"
+msgstr ""
+
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
 msgstr "Show a time range of {symbol} on the chart"
@@ -10295,6 +10595,7 @@ msgid "market.segment.index"
 msgstr "Indices"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/PageEditor.tsx
 msgid "指标"
 msgstr "Indicators"
 
@@ -10306,14 +10607,49 @@ msgstr "Indicator · Pane"
 msgid "指标 · 叠主图"
 msgstr "Indicator · Overlay"
 
+#: src/analysis/user-page.ts
+msgid "指标最多 {MAX_PAGE_ITEMS} 个"
+msgstr ""
+
+#: src/shell/PageEditor.tsx
+#: src/shell/PagesSettingsPage.tsx
+#: src/shell/PageTemplateCards.tsx
+msgid "指标排名榜"
+msgstr "Ranking"
+
+#: src/analysis/user-page.ts
+msgid "指标排名榜要选一个排名字段"
+msgstr ""
+
 #: src/shell/packs-model.ts
 msgid "指标脚本"
 msgstr "Indicator scripts"
+
+#: src/analysis/user-page.ts
+msgid "指标要写字段名"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "指标要是一串「字段 + 算法」"
+msgstr ""
+
+#. placeholder {0}: field.name
+#: src/analysis/user-page.ts
+msgid "指标要选数值字段（{0} 不是）"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.estimatedFills"
 msgstr "Estimated from candles"
+
+#: src/shell/PageTemplateCards.tsx
+msgid "按一个数值排名（涨跌幅、成交额），前面标名次，点一行联动品种。"
+msgstr "Rank by a number (change, turnover) with ranks in front; click a row to link the stock."
+
+#: src/shell/PageTemplateCards.tsx
+msgid "按一个类别分组（板块、题材），数每组几只，再算平均、最大、最小。"
+msgstr "Group by a category (board, theme), count each group, then average, max or min a few numbers."
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
@@ -10351,6 +10687,10 @@ msgctxt "tooltip"
 msgid "按名称搜索"
 msgstr ""
 
+#: src/shell/PageEditor.tsx
+msgid "按哪一列排"
+msgstr ""
+
 #: src/connections/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "Market data replayed at the replay time (via the local service), not live"
@@ -10384,6 +10724,10 @@ msgstr "Limit-up stocks grouped by consecutive boards: seal value, first-seal ti
 #: src/shell/ProviderCards.tsx
 msgid "按配置接"
 msgstr "From a config"
+
+#: src/shell/PageTemplateCards.tsx
+msgid "挑几列照原样列出，能筛、能排。"
+msgstr "Pick a few columns and list them as they are; filter and sort as you like."
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
@@ -10444,10 +10788,40 @@ msgstr "Authorization token"
 msgid "排名"
 msgstr ""
 
+#: src/shell/PageEditor.tsx
+msgid "排名字段"
+msgstr "Rank by"
+
+#: src/shell/PageEditor.tsx
+msgid "排名方向"
+msgstr "Rank order"
+
+#: src/analysis/user-page.ts
+msgid "排名要写字段名"
+msgstr ""
+
+#. placeholder {0}: field.name
+#: src/analysis/user-page.ts
+msgid "排名要选数值字段（{0} 不是）"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/shell/PageEditor.tsx
 msgid "排序"
 msgstr "Sort"
+
+#: src/shell/PageEditor.tsx
+msgid "排序方向"
+msgstr "Sort order"
+
+#: src/analysis/user-page.ts
+msgid "排序的列不在这张页里"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "排序要写字段与方向"
+msgstr ""
 
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
@@ -10887,6 +11261,7 @@ msgid "政府"
 msgstr "Government"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/shell/PageColumnsField.tsx
 msgid "数值"
 msgstr "Value"
 
@@ -10945,6 +11320,7 @@ msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arguments first"
 
 #: src/shell/packs-model.ts
+#: src/shell/PageEditor.tsx
 msgid "数据集"
 msgstr "Datasets"
 
@@ -10974,6 +11350,14 @@ msgstr ""
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
 msgstr "The dataset returned 0 rows"
+
+#: src/analysis/UserPageView.tsx
+msgid "数据集这一次是空的"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "数据集里没有字段 {name}"
+msgstr ""
 
 #: src/ledger/csv.ts
 msgid "数量"
@@ -11012,6 +11396,10 @@ msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key and 
 msgid "文件不是 {name} 编码，换一种编码试试"
 msgstr "The file is not {name} encoded; try another encoding"
 
+#: src/analysis/user-page.ts
+msgid "文件太大了，不像一张页面的导出（最多 {MAX_IMPORT_CHARS} 个字符）"
+msgstr ""
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "文件无法读取，或已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
 msgstr "The file can't be read, or the limit of {MAX_WORKSPACES, plural, one {# workspace} other {# workspaces}} has been reached. The original workspace is unchanged."
@@ -11023,6 +11411,10 @@ msgstr "The file is empty"
 #: src/ledger/csv.ts
 msgid "文件里没有最小价位，跳数暂时算不出；在台账里补上品种规格后才有"
 msgstr "The file has no tick size, so ticks cannot be computed yet; add the instrument spec in the ledger first"
+
+#: src/shell/PageColumnsField.tsx
+msgid "文字"
+msgstr "Text"
 
 #: src/i18n/catalogs.ts
 msgid "文案 id"
@@ -11141,9 +11533,17 @@ msgctxt "tooltip"
 msgid "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
 msgstr "Default names of new workspaces, connections and so on. Names you have not changed follow the interface language; names you wrote stay as written. When off, they show Chinese."
 
+#: src/shell/PageEditor.tsx
+msgid "新建自建页面"
+msgstr ""
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "新建语言"
 msgstr "New language"
+
+#: src/shell/PagesSettingsPage.tsx
+msgid "新建页面…"
+msgstr "New page…"
 
 #: src/shell/QuickSearch.tsx
 msgid "新开面板"
@@ -11201,6 +11601,10 @@ msgstr "News"
 #: src/shell/SymbolSearch.tsx
 msgid "新面板"
 msgstr "New panel"
+
+#: src/analysis/user-page.ts
+msgid "新页面的编号不合法"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 #: src/ledger/csv.ts
@@ -11305,6 +11709,7 @@ msgstr "Session statistics"
 
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
+#: src/shell/PageColumnsField.tsx
 msgid "时间"
 msgstr "Time"
 
@@ -11339,6 +11744,12 @@ msgstr ""
 #: src/analysis/ashare-tools.ts
 msgid "明细是今天封住的票，加上昨天涨停今天没接上的（炸板、跌停、没涨停）。点题材卡脚或题材药丸只看这个题材，再点一下药丸回到全部。封成比 = 封单额 ÷ 成交额。"
 msgstr "The table lists stocks sealed today plus yesterday's limit-ups that did not follow through (broken, limit-down, no limit-up). Click a theme card footer or a theme pill to see only that theme; click the pill again for all. Seal / turnover = seal order value ÷ turnover value."
+
+#: src/shell/PageEditor.tsx
+#: src/shell/PagesSettingsPage.tsx
+#: src/shell/PageTemplateCards.tsx
+msgid "明细表"
+msgstr "Table"
 
 #: src/analysis/ashare-tools.ts
 msgid "昨天"
@@ -11389,6 +11800,14 @@ msgstr ""
 
 #: src/connections/dataset-names.ts
 msgid "昨日连板数"
+msgstr ""
+
+#: src/shell/PageFiltersField.tsx
+msgid "是"
+msgstr ""
+
+#: src/shell/PageColumnsField.tsx
+msgid "是否"
 msgstr ""
 
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -11485,6 +11904,11 @@ msgstr "months"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 msgstr "{tooLong, plural, one {# translation} other {# translations}} longer than {MAX_OVERRIDE_LENGTH, plural, one {# character} other {# characters}}; not saved."
+
+#: src/analysis/user-page-columns.ts
+msgctxt "筛选"
+msgid "有值"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "有大买盘"
@@ -11873,6 +12297,15 @@ msgstr "The local service sent an unexpected answer"
 msgid "本机服务的回答看不懂"
 msgstr "The local service's reply could not be understood"
 
+#. placeholder {0}: definition.dataset
+#: src/analysis/UserPageView.tsx
+msgid "本机服务的连接里没有数据集 {0}。"
+msgstr "None of the local service connections provides the dataset {0}."
+
+#: src/shell/PageEditor.tsx
+msgid "本机服务还没报数据集：连上本机服务后这里列出能选的数据集。"
+msgstr ""
+
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY"
 msgstr "The network proxy the local service uses to reach exchanges (OKX, Binance), shared by market data and accounts. Follow system reads the system proxy settings (desktop app) or the HTTPS_PROXY environment variable"
@@ -11933,6 +12366,10 @@ msgstr "Institution net"
 #: src/shell/PackDetail.tsx
 msgid "权限"
 msgstr "Permissions"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "权限变了，待确认"
+msgstr "Permissions changed, needs confirming"
 
 #: src/shell/PackDetail.tsx
 msgid "权限变了，待确认：这个扩展现在要的权限比你确认过的多，没有装载。新的网络域名："
@@ -12026,6 +12463,7 @@ msgstr "boards"
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/user-page-columns.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "板块"
@@ -12441,6 +12879,8 @@ msgid "service.sim.noAccount"
 msgstr "The simulated market has no account"
 
 #: src/panels/panel-menu.tsx
+#: src/shell/PageEditor.tsx
+#: src/shell/PageTemplateCards.tsx
 msgid "模板"
 msgstr "Templates"
 
@@ -12459,6 +12899,10 @@ msgstr "Template name"
 #: src/workspace/templates.ts
 msgid "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
 msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
+
+#: src/analysis/user-page.ts
+msgid "模板要是维度热度榜、指标排名榜或明细表"
+msgstr ""
 
 #: src/workspace/pack-boards.ts
 msgid "模板要有 name 和 layout"
@@ -12552,6 +12996,10 @@ msgstr "The take-profit price must be {direction} the entry price {reference}"
 msgid "正在取 K 线…"
 msgstr ""
 
+#: src/analysis/UserPageView.tsx
+msgid "正在取「{name}」…"
+msgstr ""
+
 #: src/shell/SymbolSearch.tsx
 msgid "正在取品种目录"
 msgstr "Loading instrument list"
@@ -12619,6 +13067,10 @@ msgstr "Loading"
 #: src/analysis/views/TableLoading.tsx
 msgid "正在载入表格"
 msgstr "Loading table"
+
+#: src/shell/PageEditor.tsx
+msgid "正在载入预览…"
+msgstr ""
 
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
@@ -12735,6 +13187,10 @@ msgstr "Fires every time, at most once a minute"
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 msgstr "Up to {MAX_OVERRIDES_PER_LOCALE, plural, one {# entry} other {# entries}} can be changed per built-in language; {rejected, plural, one {# entry} other {# entries}} weren't saved. For more, use \"New language\"; a whole saved set has no such limit."
 
+#: src/shell/PageEditor.tsx
+msgid "每组都有行数；再加几项数值的平均、最大或最小。不给求和：能不能相加看不出来。"
+msgstr ""
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股分红"
 msgstr "Dividend per share"
@@ -12751,6 +13207,11 @@ msgstr "EPS surprise"
 msgid "每股收益预期"
 msgstr "EPS estimate"
 
+#: src/analysis/user-page-columns.ts
+msgctxt "单位"
+msgid "比例"
+msgstr ""
+
 #: src/analysis/view-switch.ts
 msgid "比例条"
 msgstr "Segment bar"
@@ -12758,6 +13219,10 @@ msgstr "Segment bar"
 #: src/shell/SymbolSearch.tsx
 msgid "比值"
 msgstr "Ratio"
+
+#: src/analysis/user-page.ts
+msgid "比较方式不认得"
+msgstr ""
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -12844,6 +13309,12 @@ msgstr ""
 msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
 msgstr "Not saved: the browser storage could not be written (full or disabled). The change has not taken effect; you can try again."
 
+#. placeholder {0}: file.name
+#. placeholder {1}: result.issues.map((issue) => renderProblem(issue.problem, i18n)).join(t({ message: '；', context: 'separator' }))
+#: src/shell/PagesSettingsPage.tsx
+msgid "没导入「{0}」：{1}"
+msgstr ""
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
 msgstr "Not created: the browser storage could not be written (full or disabled). You can try again."
@@ -12859,6 +13330,10 @@ msgstr "Failed to follow"
 #: src/shell/AshareRoutingPane.tsx
 msgid "没改成"
 msgstr "Could not change it"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没改成：连不上本机服务"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "没有主力净流入的来源，不补"
@@ -13250,6 +13725,10 @@ msgstr "No such order"
 msgid "ledger.order.notFound"
 msgstr "No such order: {id}"
 
+#: src/analysis/user-page.ts
+msgid "没有这张页面"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.notFound"
@@ -13324,6 +13803,10 @@ msgstr "No connected source"
 #: src/analysis/functions.ts
 msgid "没有连接提供 {symbol} 的行情"
 msgstr "No feed for {symbol}"
+
+#: src/analysis/UserPageView.tsx
+msgid "没有连接提供「{name}」"
+msgstr "No connection provides \"{name}\""
 
 #. placeholder {0}: cite.dataset
 #. placeholder {0}: subject.dataset
@@ -13937,6 +14420,10 @@ msgstr "Hot sectors"
 msgid "热门板块"
 msgstr "Hot sectors"
 
+#: src/shell/PageEditor.tsx
+msgid "照数据集原来的次序"
+msgstr ""
+
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
 #: src/shell/Gate.tsx
@@ -14324,6 +14811,10 @@ msgstr ""
 msgid "ledger.filter.realFills"
 msgstr "Real fills"
 
+#: src/shell/PageEditor.tsx
+msgid "真实数据，随左边的改动即时变。"
+msgstr "Real data; updates as you edit on the left."
+
 #: src/connections/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "Real analysis needs a connection to the local OpenAlice."
@@ -14358,6 +14849,10 @@ msgstr "Research whiteboard"
 #: src/workspace/PaneFrame.tsx
 msgid "确定 ⏎"
 msgstr "OK ⏎"
+
+#: src/shell/PagesSettingsPage.tsx
+msgid "确定删除"
+msgstr "Delete"
 
 #: src/shell/PackDetail.tsx
 msgid "确定卸载"
@@ -14429,6 +14924,7 @@ msgstr "STAR 50"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
+#: src/analysis/user-page-columns.ts
 msgid "科创板"
 msgstr "STAR Market"
 
@@ -14603,9 +15099,29 @@ msgstr "Record {n}"
 msgid "ledger.where.tradeNo"
 msgstr "Trade {n}"
 
+#: src/shell/PageFiltersField.tsx
+msgid "第 {position} 条筛选的值"
+msgstr ""
+
+#: src/shell/PageFiltersField.tsx
+msgid "第 {position} 条筛选的字段"
+msgstr ""
+
+#: src/shell/PageFiltersField.tsx
+msgid "第 {position} 条筛选的比较"
+msgstr ""
+
 #: src/shell/WorkspaceTourCard.tsx
 msgid "第 {position} 步，共 {count} 步"
 msgstr "Step {position} of {count}"
+
+#: src/shell/PageEditor.tsx
+msgid "第 {position} 项指标的字段"
+msgstr ""
+
+#: src/shell/PageEditor.tsx
+msgid "第 {position} 项指标的算法"
+msgstr ""
 
 #: src/ledger/csv.ts
 msgid "第 {row} 行"
@@ -14614,6 +15130,11 @@ msgstr "Row {row}"
 #: src/ui/Cite.tsx
 msgid "等 {rest} 个"
 msgstr "and {rest} more"
+
+#: src/analysis/user-page-columns.ts
+msgctxt "筛选"
+msgid "等于"
+msgstr ""
 
 #: src/shell/AlertDialog.tsx
 msgid "等于现价"
@@ -14646,7 +15167,12 @@ msgstr "Strategy ID and version belong to strategy intents only (a manual order 
 msgid "策略运行"
 msgstr "Strategy runs"
 
+#: src/analysis/UserPageView.tsx
+msgid "筛完没有剩下的行"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
+#: src/shell/PageFiltersField.tsx
 #: src/shell/SymbolSearch.tsx
 msgid "筛选"
 msgstr "Filters"
@@ -14655,15 +15181,31 @@ msgstr "Filters"
 msgid "筛选交易所"
 msgstr "Filter exchanges"
 
+#: src/analysis/user-page.ts
+msgid "筛选最多 {MAX_PAGE_ITEMS} 条"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.screener.title"
 msgstr "Screener"
 
+#: src/analysis/user-page.ts
+msgid "筛选要写字段名"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "筛选要是一串条件"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.1"
 msgstr "Simple trading mode"
+
+#: src/analysis/user-page.ts
+msgid "算法要是平均、最大或最小"
+msgstr ""
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
@@ -14925,6 +15467,16 @@ msgstr "Add a note to trade {id}"
 msgid "统计天数"
 msgstr ""
 
+#: src/shell/PageEditor.tsx
+#: src/shell/PagesSettingsPage.tsx
+#: src/shell/PageTemplateCards.tsx
+msgid "维度热度榜"
+msgstr "Category heat list"
+
+#: src/analysis/user-page.ts
+msgid "维度热度榜要选一个分组字段"
+msgstr ""
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "综合"
 msgstr "Score"
@@ -14953,6 +15505,7 @@ msgid "service.binance.book.bufferMismatch"
 msgstr "Buffered event U={first} u={last} does not connect to snapshot {snapshot}"
 
 #: src/shell/BuiltinCredentials.tsx
+#: src/shell/PagesSettingsPage.tsx
 msgid "编辑"
 msgstr "Edit"
 
@@ -14972,6 +15525,10 @@ msgstr "Edit model credential"
 #: src/shell/InspectContextMenu.tsx
 msgid "编辑翻译…"
 msgstr "Edit translation…"
+
+#: src/shell/PageEditor.tsx
+msgid "编辑自建页面"
+msgstr ""
 
 #: src/shell/TranslationEditor.tsx
 msgid "编辑译文"
@@ -14999,6 +15556,11 @@ msgstr "Token missing: open Settings, enter the token and save."
 #: src/analysis/history-tools.ts
 msgid "缺什么"
 msgstr "What is missing"
+
+#: src/analysis/user-page-columns.ts
+msgctxt "筛选"
+msgid "缺值（停牌等）"
+msgstr ""
 
 #: src/ledger/csv.ts
 msgid "缺列：{list}"
@@ -15056,6 +15618,11 @@ msgstr "The web version cannot store API keys: keys are handed to the local serv
 #: src/shell/ConnectionForm.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。"
 msgstr "The web version cannot store API keys: keys are handed to the local service, which stores them encrypted. Open KATANA in the desktop app."
+
+#: src/analysis/user-page-columns.ts
+msgctxt "单位"
+msgid "美元"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -15135,6 +15702,11 @@ msgstr ""
 msgid "联动到这一行"
 msgstr "Link to this row"
 
+#. placeholder {0}: String(title)
+#: src/analysis/UserPageView.tsx
+msgid "联动品种：{0}"
+msgstr ""
+
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
 msgstr "Per-bar returns come from the closes of the linked instrument's recent bars, counted in 30 bins. The percentile is the share of other returns below the latest closed bar's return. The bar still forming is excluded. The count is set in panel settings; pick the interval above."
@@ -15179,6 +15751,11 @@ msgstr "Linked group's trade date set to {value}"
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的板块换到 {value}"
 msgstr "Linked group's sector set to {value}"
+
+#: src/analysis/user-page-columns.ts
+msgctxt "单位"
+msgid "股"
+msgstr ""
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "股息率"
@@ -15292,6 +15869,21 @@ msgstr "Built-in assistant model credentials"
 msgid "自带助手里没有这个会话了"
 msgstr ""
 
+#: src/analysis/tools.ts
+#: src/shell/PagesSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "自建页面"
+msgstr "Custom pages"
+
+#. js-lingui-explicit-id
+#: src/panels/pack-catalog.ts
+msgid "panel.group.user-pages.title"
+msgstr "Custom pages"
+
+#: src/analysis/user-page.ts
+msgid "自建页面满了（最多 {MAX_USER_PAGES} 张），先删几张"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.watchlist"
@@ -15364,6 +15956,10 @@ msgstr "At least one tab must stay open"
 #: src/shell/my-stuff.ts
 msgid "至少要留一个工作区"
 msgstr "At least one workspace must remain"
+
+#: src/analysis/user-page.ts
+msgid "至少选一列"
+msgstr ""
 
 #: src/time/zone.ts
 msgid "芝加哥"
@@ -15542,6 +16138,11 @@ msgstr ""
 msgid "行操作"
 msgstr "Row actions"
 
+#: src/analysis/user-page-columns.ts
+#: src/shell/PageEditor.tsx
+msgid "行数"
+msgstr "Number of rows"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "行菜单"
 msgstr "Row menu"
@@ -15599,8 +16200,17 @@ msgid "被本机服务拒绝"
 msgstr "Rejected by the local service"
 
 #: src/shell/PacksSettingsPage.tsx
-msgid "装载失败"
-msgstr "Failed to load"
+msgid "装载失败，已停用"
+msgstr "Failed to load, switched off"
+
+#. placeholder {0}: pack.error
+#: src/shell/PackDetail.tsx
+msgid "装载失败，已自动停用：{0}"
+msgstr ""
+
+#: src/analysis/UserPageView.tsx
+msgid "装载失败：这张页跟「{name}」的字段对不上"
+msgstr ""
 
 #: src/shell/PackDetail.tsx
 msgid "装进数据目录的扩展。"
@@ -15620,6 +16230,18 @@ msgstr "{count} of the panels being closed have changed settings, indicators or 
 
 #: src/connections/custom-sources.ts
 msgid "要在 instruments 里列出这个源提供的品种"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "要填一个数"
+msgstr "Enter a number"
+
+#: src/analysis/user-page.ts
+msgid "要填文字"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "要填比较的值"
 msgstr ""
 
 #: src/analysis/pine/session-stats.ts
@@ -15650,6 +16272,14 @@ msgstr "Runner commands it will start: "
 #: src/shell/PacksSettingsPage.tsx
 msgid "要连的网络域名："
 msgstr "Network domains it will connect to: "
+
+#: src/analysis/user-page.ts
+msgid "要选一个数据集"
+msgstr ""
+
+#: src/analysis/user-page.ts
+msgid "要选是或否"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -15811,6 +16441,11 @@ msgstr "Settings"
 #: src/shell/quick-search-model.ts
 msgid "设置 › {0}"
 msgstr "Settings › {0}"
+
+#. js-lingui-explicit-id
+#: src/panels/pack-catalog.ts
+msgid "panel.user-page.source"
+msgstr "An analysis page you built in Settings › Custom pages"
 
 #. placeholder {0}: connectionName(editing)
 #: src/shell/ConnectionForm.tsx
@@ -16792,6 +17427,10 @@ msgstr ""
 msgid "service.okx.noDemo"
 msgstr "No demo-trading connection yet"
 
+#: src/shell/PagesSettingsPage.tsx
+msgid "还没有自建页面：点「新建页面…」挑一个模板开始。"
+msgstr ""
+
 #: src/shell/ConnectionList.tsx
 msgid "还没有连接"
 msgstr "No connections yet"
@@ -16817,6 +17456,10 @@ msgstr "No limit-up themes in these 5 trading days"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "这一分钟对照的是 {0} 分钟前（开盘不满 1 小时，拿当天最早一份比）"
 msgstr "This minute is compared with {0} min ago (under an hour since the open, so with the day's first snapshot)"
+
+#: src/analysis/user-page.ts
+msgid "这一列重复了"
+msgstr ""
 
 #: src/analysis/brief/book.ts
 msgid "这一句已经不在了"
@@ -16901,6 +17544,10 @@ msgstr "The rest of this group is unlabeled; hover a line or read the crosshair"
 #: src/connections/builtin-chat.ts
 msgid "这一轮被你停下了。"
 msgstr "You stopped this turn."
+
+#: src/analysis/user-page.ts
+msgid "这一项指标重复了"
+msgstr ""
 
 #: src/connections/local-service.ts
 msgid "这不是 KATANA 本机服务"
@@ -17019,6 +17666,10 @@ msgstr "This data source has no {interval} interval and cannot build it from the
 #: src/connections/ashare-routing.ts
 msgid "这个数据源现在不能用：{0}"
 msgstr "This data source is unavailable right now: {0}"
+
+#: src/shell/PageEditor.tsx
+msgid "这个数据集没有能分组的文字类别字段，换一个数据集或换模板。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
@@ -17229,6 +17880,14 @@ msgstr "This order has no QMT order number yet (just sent with no reply, or the 
 msgid "execution.pending.expired"
 msgstr "This pending order has expired and can no longer be accepted"
 
+#: src/analysis/tools.ts
+msgid "这张自建页面已经删了"
+msgstr "This custom page has been deleted"
+
+#: src/analysis/tools.ts
+msgid "这张自建页面已经删了；在工具条上换一份"
+msgstr ""
+
 #: src/analysis/brief/display.ts
 msgid "这张表里的文字是第三方写的（外部内容），没有核对过"
 msgstr ""
@@ -17267,6 +17926,16 @@ msgstr "This order has no trigger price"
 #: packages/execution/src/replay-venue.ts
 msgid "execution.venue.noLimitPrice"
 msgstr "This order has no limit price"
+
+#. placeholder {0}: definition.dataset
+#. placeholder {1}: state.known.source
+#: src/analysis/UserPageView.tsx
+msgid "这张页取的数据集 {0} 由「{1}」提供，在连接窗里打开它。"
+msgstr ""
+
+#: src/analysis/UserPageView.tsx
+msgid "这张页跟「{name}」的字段对不上："
+msgstr ""
 
 #: src/connections/exchange-errors.ts
 msgid "这把 API 被 OKX 冻结了：到 OKX 的 API 管理页查看，或重建一把。"
@@ -17524,6 +18193,10 @@ msgstr "Connect {name}"
 msgid "service.admin.badConnectionId"
 msgstr "The connection id must start with a lowercase letter and contain only lowercase letters, digits and hyphens, at most 43 characters"
 
+#: src/analysis/UserPageView.tsx
+msgid "连接…"
+msgstr "Connections…"
+
 #: src/connections/feed-health.ts
 msgid "连接中"
 msgstr "Connecting"
@@ -17662,6 +18335,18 @@ msgstr "Pick a trading day to see advancers and decliners, the change distributi
 msgid "选一个提供方"
 msgstr "Pick a provider"
 
+#: src/shell/PageEditor.tsx
+msgid "选一个数值字段"
+msgstr ""
+
+#: src/shell/PageEditor.tsx
+msgid "选一个数据集"
+msgstr "Choose a dataset"
+
+#: src/shell/PageEditor.tsx
+msgid "选一个类别字段"
+msgstr ""
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
@@ -17681,6 +18366,10 @@ msgstr ""
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "Custom needs a type, a host and a port"
+
+#: src/shell/PageEditor.tsx
+msgid "选好数据集就能预览。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
@@ -17967,6 +18656,7 @@ msgid "panel.group.quant.title"
 msgstr "Quant"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/user-page-columns.ts
 msgid "量比"
 msgstr "Volume ratio"
 
@@ -18132,6 +18822,14 @@ msgstr "Panel menu"
 msgid "音量"
 msgstr "Volume"
 
+#: src/shell/PageEditor.tsx
+msgid "页面名字"
+msgstr "Page name"
+
+#: src/analysis/user-page.ts
+msgid "页面定义要是一个对象"
+msgstr ""
+
 #: src/shell/workspace-tour.ts
 msgid "顶栏的「布局」把图表一键排成 1–9 张图。"
 msgstr "Layout in the top bar arranges charts into 1–9 at once."
@@ -18144,6 +18842,10 @@ msgstr "Item"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "预期"
 msgstr "Forecast"
+
+#: src/shell/PageEditor.tsx
+msgid "预览"
+msgstr "Preview"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/tools.ts
