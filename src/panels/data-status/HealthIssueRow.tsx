@@ -5,13 +5,13 @@ import type { HealthIssue } from '../../connections/data-health'
 import { formatDateTime } from '../../time/format'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
-import { KIND_TONE, canRefetch, outcomeOf, type BatchState } from './data-health-model'
+import { FIELDS, KIND_TONE, badFields, canRefetch, outcomeOf, type BatchState, type Field } from './data-health-model'
 import { useHealthText } from './use-health-text'
 
 // 体检清单里的一条（#2787）：勾选、品种、日子、哪一种数据、一句话摘要、重取的结果、「在图上看」；点开是仓库里存的原始那一行与判据原文。
 // 停牌那一组没有勾选（停牌不是坏数据，不能重取），整行灰着。
 
-const fmt = (value: number) => String(value)
+const VOLUME = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
 export function HealthIssueRow({
   issue,
@@ -22,6 +22,9 @@ export function HealthIssueRow({
   batch,
   onShow,
   canSelect,
+  name,
+  showName,
+  precision,
 }: {
   issue: HealthIssue
   checked: boolean
@@ -32,12 +35,26 @@ export function HealthIssueRow({
   onShow: () => void
   /** 仓库能写、没有在批量重取：不能时勾选框灰着。 */
   canSelect: boolean
+  /** 品种简称（目录里查得到才有）；showName 时这一列总占位，没有简称的行留空，后面的日期一列对齐。 */
+  name: string | null
+  showName: boolean
+  /** 价格写几位小数（品种目录的精度）。 */
+  precision: number
 }) {
   const { t } = useLingui()
   const text = useHealthText()
   const detailId = useId()
   const schema = issue.schema === 'ohlcv-1d' ? t`日 K` : t`分钟`
   const outcome = batch?.state === 'done' ? outcomeOf(batch.reply) : null
+  const broken = badFields(issue)
+  const row = issue.row
+  const label: Record<Field, string> = {
+    open: t`开盘价`,
+    high: t`最高价`,
+    low: t`最低价`,
+    close: t`收盘价`,
+    volume: t`成交量`,
+  }
   return (
     <li
       className="kc-health-issue"
@@ -67,6 +84,11 @@ export function HealthIssueRow({
           <span className="kc-health-instrument" title={issue.instrument}>
             {issue.instrument}
           </span>
+          {showName && (
+            <span className="kc-health-name" title={name ?? undefined}>
+              {name ?? ''}
+            </span>
+          )}
           <span className="kc-health-date">{issue.date}</span>
           <span className="kc-health-schema">{schema}</span>
           <span className="kc-health-summary">{text.summary(issue)}</span>
@@ -82,25 +104,34 @@ export function HealthIssueRow({
       </div>
       {expanded && (
         <div className="kc-health-detail" id={detailId}>
-          {issue.row && (
+          {row && (
             <table className="kc-health-row">
+              <colgroup>
+                {FIELDS.map((field) => (
+                  <col key={field} />
+                ))}
+              </colgroup>
               <caption>{t`仓库里存的这一行`}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{t`开盘价`}</th>
-                  <th scope="col">{t`最高价`}</th>
-                  <th scope="col">{t`最低价`}</th>
-                  <th scope="col">{t`收盘价`}</th>
-                  <th scope="col">{t`成交量`}</th>
+                  {FIELDS.map((field) => (
+                    <th key={field} scope="col" data-bad={broken.has(field) || undefined}>
+                      {label[field]}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>{fmt(issue.row.open)}</td>
-                  <td>{fmt(issue.row.high)}</td>
-                  <td>{fmt(issue.row.low)}</td>
-                  <td>{fmt(issue.row.close)}</td>
-                  <td>{fmt(issue.row.volume)}</td>
+                  {FIELDS.map((field) => {
+                    const value = row[field]
+                    const bad = broken.has(field)
+                    return (
+                      <td key={field} data-field={field} data-bad={bad || undefined} title={t`原值 ${String(value)}`}>
+                        {field === 'volume' ? VOLUME.format(value) : value.toFixed(precision)}
+                      </td>
+                    )
+                  })}
                 </tr>
               </tbody>
             </table>

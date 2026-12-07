@@ -239,6 +239,11 @@ msgstr "Another process holds the warehouse write lock; this view is read-only a
 msgid "刷新"
 msgstr "Refresh"
 
+#. placeholder {0}: String(value)
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "原值 {0}"
+msgstr "Stored value {0}"
+
 #: src/panels/data-status/use-outcome-text.ts
 msgid "原因没记"
 msgstr "no reason recorded"

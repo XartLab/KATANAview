@@ -200,6 +200,15 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* 简称：一列定宽，超长的（*ST 加退市整理期的长简称）截断、title 里是全名。宽度约 7 个汉字，A 股简称多为 4 个字，显示取舍，待定（#2388）。 */
+.kc-health-name {
+  flex: none;
+  width: 7em;
+  overflow: hidden;
+  color: var(--k-content-secondary-foreground);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .kc-health-date {
   flex: none;
   color: var(--k-content-primary-foreground);
@@ -242,10 +251,25 @@
   gap: 8px;
   padding: 4px var(--inset-x) 12px calc(var(--inset-x) + 32px);
 }
+/* 原始行：五列同宽的固定网格（坏行、停牌、盘中快照的表一样宽，列对得上）；成交量带千分位最长约 13 字，取 14ch。 */
 .kc-health-row {
-  width: max-content;
+  width: calc(5 * 14ch);
   border-collapse: collapse;
+  table-layout: fixed;
   font-variant-numeric: tabular-nums;
+}
+.kc-health-row col {
+  width: 14ch;
+}
+.kc-health-row td[data-bad],
+.kc-health-row th[data-bad] {
+  color: var(--kc-health-tone);
+  font-weight: 600;
+}
+.kc-health-row td[data-bad] {
+  text-decoration: underline;
+  text-decoration-color: var(--kc-health-tone);
+  text-underline-offset: 3px;
 }
 .kc-health-row caption {
   padding-bottom: 4px;

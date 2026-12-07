@@ -239,6 +239,11 @@ msgstr "别的进程持有仓库的写入锁，这里只能看，不能重新取
 msgid "刷新"
 msgstr "刷新"
 
+#. placeholder {0}: String(value)
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "原值 {0}"
+msgstr "原值 {0}"
+
 #: src/panels/data-status/use-outcome-text.ts
 msgid "原因没记"
 msgstr "原因没记"

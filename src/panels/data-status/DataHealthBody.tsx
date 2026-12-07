@@ -34,6 +34,7 @@ import { HealthIssueRow } from './HealthIssueRow'
 import { showDayOnChart } from './show-on-chart'
 import { useDataHealth } from './use-data-health'
 import { useHealthText } from './use-health-text'
+import { useInstrumentInfo } from './use-instrument-info'
 
 // 「数据 › 体检」（#2787，TSP X14 画像卡片、X15 数据健康检查、X16 数据修补里的「批量重取」）：本机服务对本地仓库里 A 股的日 K 与分钟 K
 // 跑判据（packages/market 的 data-health.ts，口径照 TSP），这里画画像、按类分组的问题清单、勾选后逐条重取。
@@ -66,6 +67,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
   const [notice, setNotice] = useState<string | null>(null)
   const stop = useRef(false)
   const idBase = useId()
+  const info = useInstrumentInfo()
 
   // 品种下拉：仓库里有的 A 股序列（读「数据集」页那一份）
   useEffect(() => {
@@ -95,6 +97,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     setSelected((prev) => keepSelected(prev, issues))
   }
 
+  const showName = issues.some((issue) => info(issue.instrument).name !== null)
   const statusOf = new Map<string, BatchState>(batch?.map((item) => [item.issue.id, item.status]) ?? [])
 
   const runBatch = async () => {
@@ -276,6 +279,11 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                         data-outcome={item.status.state === 'done' ? outcomeOf(item.status.reply) : item.status.state}
                       >
                         <span className="kc-health-instrument">{item.issue.instrument}</span>
+                        {showName && (
+                          <span className="kc-health-name" title={info(item.issue.instrument).name ?? undefined}>
+                            {info(item.issue.instrument).name ?? ''}
+                          </span>
+                        )}
                         <span className="kc-health-date">{item.issue.date}</span>
                         <span className="kc-data-muted">{text.kindName(item.issue.kind)}</span>
                         <span className="kc-health-log-result">
@@ -365,6 +373,9 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                         batch={statusOf.get(issue.id)}
                         onShow={() => show(issue)}
                         canSelect={!readOnly && !batchRunning}
+                        name={info(issue.instrument).name}
+                        showName={showName}
+                        precision={info(issue.instrument).precision}
                       />
                     ))}
                   </ul>

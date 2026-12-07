@@ -64,3 +64,23 @@ export function dayRange(date: string): { from: number; to: number } {
   const start = Date.parse(`${date}T00:00:00Z`)
   return { from: start + 90 * 60_000, to: Math.min(start + 7 * 3_600_000, start + DAY_MS - 1) }
 }
+
+/** 原始行的五格。 */
+export type Field = 'open' | 'high' | 'low' | 'close' | 'volume'
+export const FIELDS: readonly Field[] = ['open', 'high', 'low', 'close', 'volume']
+
+/** 命中的判据落在哪几格：一眼看出是哪个数坏了。零价负价标出所有不大于 0 的价。 */
+export function badFields(issue: Pick<HealthIssue, 'hits' | 'row'>): Set<Field> {
+  const out = new Set<Field>()
+  const row = issue.row
+  for (const { check } of issue.hits ?? []) {
+    if (check === 'high-below' || check === 'high-invalid') out.add('high')
+    else if (check === 'low-above' || check === 'low-invalid') out.add('low')
+    else if (check === 'open-invalid') out.add('open')
+    else if (check === 'close-invalid') out.add('close')
+    else if (check === 'volume-invalid') out.add('volume')
+    else if (check === 'non-positive-price' && row)
+      for (const field of ['open', 'high', 'low', 'close'] as const) if (!(row[field] > 0)) out.add(field)
+  }
+  return out
+}

@@ -2,7 +2,16 @@
 // 「数据 › 体检」的纯逻辑（#2787）：停牌不能勾、勾选随体检结果收窄、批量重取的进度怎么数、「在图上看」摆哪一段。
 import { describe, expect, it } from 'vite-plus/test'
 import type { HealthIssue } from '../../connections/data-health'
-import { KIND_ORDER, KIND_TONE, canRefetch, dayRange, keepSelected, outcomeOf, tallyOf } from './data-health-model'
+import {
+  KIND_ORDER,
+  KIND_TONE,
+  badFields,
+  canRefetch,
+  dayRange,
+  keepSelected,
+  outcomeOf,
+  tallyOf,
+} from './data-health-model'
 
 const issue = (kind: HealthIssue['kind'], date: string): HealthIssue => ({
   id: `${kind}|ohlcv-1d|605990.XSHG|${date}`,
@@ -45,5 +54,16 @@ describe('体检的纯逻辑', () => {
 
   it('在图上看：那一天的 A 股交易时段（北京 09:30–15:00 = UTC 01:30–07:00）', () => {
     expect(dayRange('2026-10-09')).toEqual({ from: Date.UTC(2026, 9, 9, 1, 30), to: Date.UTC(2026, 9, 9, 7) })
+  })
+
+  it('判据落在哪几格：高<开标最高价，零价标所有不大于 0 的价，缺量标成交量', () => {
+    const row = { open: 0, high: 10, low: 0, close: 9, volume: 5 }
+    expect([...badFields({ row, hits: [{ check: 'high-below', undetermined: false }] })]).toEqual(['high'])
+    expect([...badFields({ row, hits: [{ check: 'non-positive-price', undetermined: false }] })]).toEqual([
+      'open',
+      'low',
+    ])
+    expect([...badFields({ row, hits: [{ check: 'volume-invalid', undetermined: false }] })]).toEqual(['volume'])
+    expect([...badFields({ row, hits: [{ check: 'non-trading-day', undetermined: false }] })]).toEqual([])
   })
 })

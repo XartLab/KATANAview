@@ -66,6 +66,11 @@ test('造坏日 K 与分钟缺口 → 体检列出、停牌单列；勾两条批
   await first.getByRole('button', { expanded: false }).click()
   await expect(first).toContainText('最高价小于开盘价、收盘价或最低价')
   await expect(first.getByRole('table')).toBeVisible()
+  // 坏的那一格标出来（造数的高 < 开同时让低 > 高，最高价、最低价两格都标，开盘价不标）；价格按品种精度两位；简称取自模拟行情的品种目录
+  await expect(first.locator('td[data-field="high"]')).toHaveAttribute('data-bad', 'true')
+  await expect(first.locator('td[data-field="open"]')).not.toHaveAttribute('data-bad', 'true')
+  await expect(first.locator('td[data-field="open"]')).toHaveText(/^\d+\.\d{2}$/)
+  await expect(first.locator('.kc-health-name')).toHaveText('模拟沪主板')
 
   // 勾两条：09-16 的坏行与 09-29 的分钟缺口，批量重取
   await first.getByRole('checkbox').click()

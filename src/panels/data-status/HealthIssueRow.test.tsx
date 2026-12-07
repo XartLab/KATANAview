@@ -19,6 +19,9 @@ const render = (issue: HealthIssue, extra: Partial<Parameters<typeof HealthIssue
         batch={undefined}
         onShow={() => {}}
         canSelect
+        name="模拟沪主板"
+        showName
+        precision={2}
         {...extra}
       />
     </I18nProvider>,
@@ -35,13 +38,18 @@ const bad: HealthIssue = {
     { check: 'high-below', undetermined: false },
     { check: 'low-above', undetermined: true },
   ],
-  row: { open: 18.6, high: 18.59, low: 18.2, close: 18.4, volume: 30000 },
+  row: { open: 18.6, high: 18.59, low: 18.2, close: 18.4, volume: 30000.4 },
 }
 
 describe('体检清单的一条', () => {
   it('点开：原始行五个数照存的写，判据原文逐条列，无法判定的注明', () => {
     const html = render(bad)
-    for (const value of ['18.6', '18.59', '18.2', '18.4', '30000']) expect(html).toContain(`<td>${value}</td>`)
+    // 价格按品种精度 2 位、成交量整数带千分位；原值在 title 里；判据命中的那一格（最高价、最低价）标出来
+    expect(html).toContain('<td data-field="open" title="原值 18.6">18.60</td>')
+    expect(html).toContain('<td data-field="high" data-bad="true" title="原值 18.59">18.59</td>')
+    expect(html).toContain('<td data-field="low" data-bad="true" title="原值 18.2">18.20</td>')
+    expect(html).toContain('<td data-field="volume" title="原值 30000.4">30,000</td>')
+    expect(html).toContain('<span class="kc-health-name" title="模拟沪主板">模拟沪主板</span>')
     expect(html).toContain('最高价小于开盘价、收盘价或最低价')
     expect(html).toContain('最低价大于开盘价、收盘价或最高价')
     expect(html).toContain('（有缺值，无法判定，按坏行算）')
