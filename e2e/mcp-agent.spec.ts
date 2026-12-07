@@ -168,6 +168,8 @@ test('连发请求到 429：令牌行的用量条与被拒次数跟着变', asyn
   const fill = meter.locator('.k-usage-fill')
   expect(await fill.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(amber)
   expect(amber).not.toBe(calm)
-  const [fillBox, meterBox] = [await fill.boundingBox(), await meter.boundingBox()]
-  expect(fillBox!.width / meterBox!.width).toBeCloseTo(20 / 140, 1)
+  // 条的长度有过渡（--dur-gentle）：等它走完再量。
+  await expect
+    .poll(async () => (await fill.boundingBox())!.width / (await meter.boundingBox())!.width)
+    .toBeCloseTo(20 / 140, 1)
 })
