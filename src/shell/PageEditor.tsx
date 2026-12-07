@@ -124,7 +124,15 @@ export function PageEditor({
 
   const fieldOptions = (list: readonly DatasetField[]) =>
     list.map((field) => [field.name, pageFieldName(i18n, field, field.name)] as const)
-  const datasetOptions = datasets.map((item) => [item.id, item.usable ? item.name : t`${item.name}（未连接）`] as const)
+  const datasetOptions = datasets.map((item) => {
+    const name = item.name
+    const text = item.needsParams ? t`${name}（要填参数，还不支持）` : item.usable ? name : t`${name}（未连接）`
+    return [item.id, text] as const
+  })
+  // 要参数的数据集（板块类型、板块名…）灰着：取它必须给参数，自建页面还没有填参数的地方；已经选了的（导入的）不灰，预览里写取不到的原因。
+  const paramOnly = new Set(
+    datasets.filter((item) => item.needsParams && item.id !== draft.dataset).map((item) => item.id),
+  )
   const sortOptions: (readonly [string, string])[] =
     draft.template === 'dimension'
       ? [
@@ -193,6 +201,7 @@ export function PageEditor({
               value={chosen ? draft.dataset : null}
               placeholder={t`选一个数据集`}
               options={datasetOptions}
+              disabledOptions={paramOnly}
               onValue={(dataset) => restart(draft.template, dataset)}
             />
           )}

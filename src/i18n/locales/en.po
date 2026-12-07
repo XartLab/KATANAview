@@ -386,11 +386,6 @@ msgstr "{0} (gone)"
 msgid "{0}（备源：{1}）"
 msgstr "{0} (fallback: {1})"
 
-#. placeholder {0}: item.name
-#: src/shell/PageEditor.tsx
-msgid "{0}（未连接）"
-msgstr ""
-
 #. placeholder {0}: translateText(info.name)
 #: src/connections/service-sources.ts
 msgid "{0}（本机服务）"
@@ -1022,6 +1017,14 @@ msgstr "{name} ({news})"
 
 #: src/analysis/user-page-columns.ts
 msgid "{name}（{shown}）"
+msgstr ""
+
+#: src/shell/PageEditor.tsx
+msgid "{name}（未连接）"
+msgstr ""
+
+#: src/shell/PageEditor.tsx
+msgid "{name}（要填参数，还不支持）"
 msgstr ""
 
 #. js-lingui-explicit-id
