@@ -8,7 +8,14 @@ import { datasetName } from '../connections/dataset-names'
 import { useServiceSources } from '../connections/data-sources'
 import { knownDataset } from '../connections/sources'
 import { renderProblem } from '../i18n/problem'
-import { exportPage, startingPage, type UserPage } from '../analysis/user-page'
+import {
+  checkPageFields,
+  exportPage,
+  parsePageFile,
+  startingPage,
+  type PageIssue,
+  type UserPage,
+} from '../analysis/user-page'
 import type { PageDefinition, PageTemplate } from '../analysis/user-page-rows'
 import { downloadText } from '../panels/kit/download'
 import { formatMonthDayMinute } from '../time/format'
@@ -64,14 +71,19 @@ export function PagesSettingsPage({ controller, show }: SettingsPageProps) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    const result = controller.userPageAction({ type: 'import', text: await file.text() })
+    const text = await file.text()
+    const join = (issues: readonly PageIssue[]) =>
+      issues.map((issue) => renderProblem(issue.problem, i18n)).join(t({ message: '；', context: 'separator' }))
+    // 导入前先对着现在的数据集查字段（服务报过这个数据集时）：对不上的不收，免得导进来一打开就装载失败。
+    const parsed = parsePageFile(text)
+    const known = parsed.ok ? knownDataset(parsed.definition.dataset) : null
+    const fieldIssues = parsed.ok && known ? checkPageFields(parsed.definition, known.spec.fields) : []
+    if (fieldIssues.length > 0) return setNotice({ text: t`没导入「${file.name}」：${join(fieldIssues)}`, bad: true })
+    const result = controller.userPageAction({ type: 'import', text })
     setNotice(
       result.ok
         ? { text: t`已导入「${file.name}」`, bad: false }
-        : {
-            text: t`没导入「${file.name}」：${result.issues.map((issue) => renderProblem(issue.problem, i18n)).join(t({ message: '；', context: 'separator' }))}`,
-            bad: true,
-          },
+        : { text: t`没导入「${file.name}」：${join(result.issues)}`, bad: true },
     )
   }
   const offText = (page: UserPage): string => {

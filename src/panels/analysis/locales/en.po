@@ -362,6 +362,10 @@ msgstr ""
 msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
 msgstr "Add instruments to this list in the Watchlist panel and they are computed here."
 
+#: src/panels/analysis/PageBody.tsx
+msgid "在设置里改…"
+msgstr ""
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
 msgstr "Copy Markdown"

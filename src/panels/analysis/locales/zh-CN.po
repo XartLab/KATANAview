@@ -362,6 +362,10 @@ msgstr "在工具条上换一份工具，或在设置 › 自建页面里重新�
 msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
 msgstr "在自选面板里往这个列表加品种，这里就按它们现算。"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "在设置里改…"
+msgstr "在设置里改…"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
 msgstr "复制 Markdown"

@@ -29,7 +29,7 @@ describe('自建分析页的列声明', () => {
         format: 'text',
         map: { main: '主板', chinext: '创业板', star: '科创板', bse: '北交所', etf: 'ETF' },
       },
-      { key: 'amount', label: '成交额', format: 'auto' },
+      { key: 'amount', label: '成交额', format: 'auto', digits: 2 },
       { key: 'changePercent', label: '涨跌幅', format: 'percent', signed: true },
     ])
   })

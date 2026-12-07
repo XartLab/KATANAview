@@ -290,12 +290,6 @@ msgstr "{0} 的颜色"
 msgid "{0} 秒后收起"
 msgstr "{0} 秒后收起"
 
-#. placeholder {0}: result.total
-#. placeholder {1}: pageFieldName( i18n, state.spec.fields.find((field) => field.name === definition.dimension), definition.dimension ?? '', )
-#: src/analysis/UserPageView.tsx
-msgid "{0} 组 · 按「{1}」分组"
-msgstr "{0} 组 · 按「{1}」分组"
-
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "{0} 能碰的工作区"
@@ -1347,6 +1341,10 @@ msgstr "{title}的声音"
 #: src/connections/connection-summary.ts
 msgid "{total, plural, other {# 个连接}}"
 msgstr "{total, plural, other {# 个连接}}"
+
+#: src/analysis/UserPageView.tsx
+msgid "{total} 组 · 按「{groupBy}」分组"
+msgstr "{total} 组 · 按「{groupBy}」分组"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5702,14 +5700,13 @@ msgstr "公式 — 用 ÷ − + × 组合品种"
 msgid "公式品种"
 msgstr "公式品种"
 
-#. placeholder {0}: result.total
-#: src/analysis/UserPageView.tsx
-msgid "共 {0} 行"
-msgstr "共 {0} 行"
-
 #: src/analysis/adapters/RatingDial.tsx
 msgid "共 {n} 项"
 msgstr "共 {n} 项"
+
+#: src/analysis/UserPageView.tsx
+msgid "共 {total} 行"
+msgstr "共 {total} 行"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -6499,6 +6496,14 @@ msgstr "到期时间要在现在之后"
 msgid "刻度线"
 msgstr "刻度线"
 
+#: src/analysis/UserPageView.tsx
+msgid "前 {shownRows} 组 · 另有 {hidden} 组没列出 · 按「{groupBy}」分组"
+msgstr "前 {shownRows} 组 · 另有 {hidden} 组没列出 · 按「{groupBy}」分组"
+
+#: src/analysis/UserPageView.tsx
+msgid "前 {shownRows} 行 · 另有 {hidden} 行没列出"
+msgstr "前 {shownRows} 行 · 另有 {hidden} 行没列出"
+
 #: src/analysis/ashare-tools.ts
 msgid "前 1 日"
 msgstr "前 1 日"
@@ -7119,11 +7124,6 @@ msgstr "另有 {0} 只没显示；复制与导出含全部"
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "另有 {hidden, plural, other {# 行}}"
-
-#. placeholder {0}: result.rows.length
-#: src/analysis/UserPageView.tsx
-msgid "另有 {hidden} 行没列出（只看前 {0} 行）"
-msgstr "另有 {hidden} 行没列出（只看前 {0} 行）"
 
 #: src/analysis/ashare-tools.ts
 msgid "只"
@@ -13313,7 +13313,8 @@ msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用�
 msgstr "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
 
 #. placeholder {0}: file.name
-#. placeholder {1}: result.issues.map((issue) => renderProblem(issue.problem, i18n)).join(t({ message: '；', context: 'separator' }))
+#. placeholder {1}: join(fieldIssues)
+#. placeholder {1}: join(result.issues)
 #: src/shell/PagesSettingsPage.tsx
 msgid "没导入「{0}」：{1}"
 msgstr "没导入「{0}」：{1}"

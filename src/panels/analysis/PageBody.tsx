@@ -69,9 +69,16 @@ export function PageBody({ ctx }: { ctx: PanelContext }) {
         tag={t`已停用`}
         title={t`「${page.definition.name}」已停用`}
         actions={
-          <Button variant="primary" onClick={() => enable(page.id)}>
-            {t`启用`}
-          </Button>
+          off?.by === 'load' ? (
+            // 装载失败的直接启用只会再失败一次：去设置里改定义，保存就重新启用。
+            <Button variant="primary" onClick={() => ctx.openDialog({ type: 'settings', page: 'pages' })}>
+              {t`在设置里改…`}
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={() => enable(page.id)}>
+              {t`启用`}
+            </Button>
+          )
         }
       >
         <p>

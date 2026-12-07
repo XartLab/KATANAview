@@ -81,7 +81,6 @@ export function PageFiltersField({
             {opNeedsValue(filter.op) && field?.type !== 'boolean' && (
               <span className="kc-upage-filter-value">
                 <TextInput
-                  size="sm"
                   aria-label={t`第 ${position} 条筛选的值`}
                   aria-invalid={errors.length > 0 || undefined}
                   inputMode={field?.type === 'number' ? 'decimal' : undefined}

@@ -85,13 +85,15 @@ function withUnit(i18n: I18n, name: string, field: DatasetField | undefined): st
 }
 
 /** 一个数值字段按什么写：百分比（% 已换成小数）、涨跌类带正负号上色，别的按大小。 */
-function numberFormat(field: DatasetField): Pick<TableColumn, 'format' | 'signed'> {
+function numberFormat(field: DatasetField, aggregated = false): Pick<TableColumn, 'format' | 'signed' | 'digits'> {
   if (field.unit === '%' || field.unit === 'ratio' || field.role === 'percent')
     return { format: 'percent', signed: /change/i.test(field.name) }
-  return { format: 'auto', ...(/change/i.test(field.name) ? { signed: true } : {}) }
+  // 货币与算出来的平均：一列统一两位小数（价格照大小给位数会出现 7.1 与 12.86 同列）；一百万以上仍写万 / 亿（auto 的紧凑写法不看位数）。
+  const digits = aggregated || field.unit === 'CNY' || field.unit === 'USD' ? { digits: 2 } : {}
+  return { format: 'auto', ...digits, ...(/change/i.test(field.name) ? { signed: true } : {}) }
 }
 
-function fieldFormat(field: DatasetField | undefined): Pick<TableColumn, 'format' | 'signed'> {
+function fieldFormat(field: DatasetField | undefined): Pick<TableColumn, 'format' | 'signed' | 'digits'> {
   if (!field || field.type === 'text' || field.type === 'boolean') return { format: 'text' }
   if (field.type === 'time') return { format: 'time' }
   return numberFormat(field)
@@ -126,7 +128,7 @@ export function pageColumns(
           }),
           field,
         ),
-        ...(field ? numberFormat(field) : { format: 'auto' }),
+        ...(field ? numberFormat(field, column.op === 'avg') : { format: 'auto' }),
       }
     const map = valueMap(i18n, column.field)
     return {

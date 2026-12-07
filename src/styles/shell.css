@@ -1765,7 +1765,7 @@ html.is-pane-dragging * {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  width: 96px;
+  width: 112px;
 }
 .kc-upage-unit {
   flex: none;

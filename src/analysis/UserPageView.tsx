@@ -118,6 +118,19 @@ export function UserPageView({
   const labelField = state.spec.fields.find((field) => field.role === 'label')?.name
   const hidden = result.total - result.rows.length
   const cn = isCnDataset(definition.dataset)
+  const shownRows = result.rows.length
+  const total = result.total
+  const dimension = state.spec.fields.find((field) => field.name === definition.dimension)
+  const groupBy = pageFieldName(i18n, dimension, definition.dimension ?? '')
+  // 表下一行：截了前几行就写「前 N 行 · 另有 M 行没列出」（不悄悄截断，也不再另写总数）；没截写共几行（几组）。
+  const count =
+    hidden > 0
+      ? definition.template === 'dimension'
+        ? t`前 ${shownRows} 组 · 另有 ${hidden} 组没列出 · 按「${groupBy}」分组`
+        : t`前 ${shownRows} 行 · 另有 ${hidden} 行没列出`
+      : definition.template === 'dimension'
+        ? t`${total} 组 · 按「${groupBy}」分组`
+        : t`共 ${total} 行`
   return (
     <div className="kc-upage">
       <DataTable
@@ -154,18 +167,7 @@ export function UserPageView({
         actions={actions}
       />
       <p className="kc-upage-foot">
-        {hidden > 0 && (
-          <span className="kc-upage-more">{t`另有 ${hidden} 行没列出（只看前 ${result.rows.length} 行）`}</span>
-        )}
-        <span>
-          {definition.template === 'dimension'
-            ? t`${result.total} 组 · 按「${pageFieldName(
-                i18n,
-                state.spec.fields.find((field) => field.name === definition.dimension),
-                definition.dimension ?? '',
-              )}」分组`
-            : t`共 ${result.total} 行`}
-        </span>
+        <span className={hidden > 0 ? 'kc-upage-more' : undefined}>{count}</span>
         <span>{t`${name} · ${state.source} · ${formatHourMinute(state.table.asOf, zone)}`}</span>
       </p>
     </div>
