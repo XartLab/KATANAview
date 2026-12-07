@@ -5,6 +5,7 @@ import { installAgentBridge, type ConnectedAgent } from '../../src/agent/bridge'
 import { localService } from '../../src/connections/local-service'
 import { startServiceFeeds } from '../../src/connections/service-feeds'
 import { serviceSources } from '../../src/connections/service-sources'
+import { tasksClient } from '../../src/connections/tasks'
 import { i18n } from '../../src/i18n/i18n'
 import { createBrowserLedger } from '../../src/ledger/browser'
 import { PanelHostContext } from '../../src/panels/kit/host'
@@ -35,6 +36,7 @@ import '@katana-ui/react/ui.css'
 // 不加就是没有服务；window.agentsHarness.serviceSources 能直接塞数据源清单（多张卡、搜索用）。
 // 加 ?alert=<品种> 打开该品种的建告警窗（#472：价格填 0 的读屏提示）。
 // 加 ?appearance 打开设置窗口的「外观」页（#370 的主题与减少透明度、#382 的界面语言），外观跟应用一样经 followAppearance 套到根节点。
+// 加 ?settings=<页 id> 打开设置窗口的那一页（#2777 的「备份与导入」）；window.agentsHarness.tasks 是页面用的任务客户端，测试经它放、删车道里的任务。
 const memory = new Map<string, string>()
 const { ledger } = createBrowserLedger()
 const controller = createConsoleController(
@@ -45,7 +47,7 @@ installAgentBridge(controller)
 followAppearance(controller)
 // 界面语言跟应用一样经 followLanguage 切（#382）；浏览器语言由 Playwright 固定成 zh-CN。
 await followLanguage(controller).ready
-Object.assign(window, { agentsHarness: { controller, serviceSources } })
+Object.assign(window, { agentsHarness: { controller, serviceSources, tasks: tasksClient } })
 if (new URLSearchParams(location.search).has('service')) {
   startServiceFeeds(localService)
   // 跟应用一样：连接列表在本机服务里，界面读它、经它改（#1688）。
@@ -58,6 +60,7 @@ const connectionsPage = (new URLSearchParams(location.search).get('page') ?? und
 const addParam = new URLSearchParams(location.search).get('add')
 const appearance = new URLSearchParams(location.search).has('appearance')
 const alertSymbol = new URLSearchParams(location.search).get('alert')
+const settingsPage = new URLSearchParams(location.search).get('settings')
 createRoot(document.getElementById('root')!).render(
   <I18nProvider i18n={i18n}>
     <PanelHostContext value={controller}>
@@ -85,6 +88,14 @@ createRoot(document.getElementById('root')!).render(
           onOpen={() => {}}
         />
       )}
+      {settingsPage && (
+        <ShellDialogs
+          dialog={{ type: 'settings', page: settingsPage }}
+          controller={controller}
+          onClose={() => {}}
+          onOpen={() => {}}
+        />
+      )}
       {appearance && (
         <ShellDialogs
           dialog={{ type: 'settings', page: 'appearance' }}
@@ -103,6 +114,7 @@ declare global {
     agentsHarness: {
       controller: typeof controller
       serviceSources: typeof serviceSources
+      tasks: typeof tasksClient
       bot?: ConnectedAgent
       widgetId?: string
     }
