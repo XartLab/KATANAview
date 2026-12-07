@@ -10839,6 +10839,10 @@ msgctxt "tooltip"
 msgid "收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音"
 msgstr "Inbox, Alerts and Run Center can show a number in the top bar (unread, today's monitor events), capped at 99+, and can be muted"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。"
+msgstr "Inbox counts unread messages, Alerts counts unread alerts, Run Center counts today’s monitor events; the number stops at 99+ and is not shown at 0 or when it cannot be read. Muted badges keep the number in a quiet colour."
+
 #. placeholder {0}: doc.tradeDate
 #. placeholder {1}: resolved.hidden.length
 #: src/analysis/brief/book.ts
@@ -11044,6 +11048,7 @@ msgstr "Government"
 msgid "数值"
 msgstr "Value"
 
+#: src/shell/MenuSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "数字徽标"
 msgstr "Count badges"
@@ -18469,8 +18474,8 @@ msgid "音量"
 msgstr "Volume"
 
 #: src/shell/MenuSettingsPage.tsx
-msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏，有计数的面板可以开数字徽标。改了就生效，所有工作区共用。"
-msgstr "Panels pinned to the top bar: drag the handle on the left to reorder (keyboard: Space to pick up, arrow keys to move, Space to drop), use the eye button to show or hide, and turn on a count badge for panels that have something to count. Changes apply at once to every workspace."
+msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
+msgstr "Panels pinned to the top bar: drag the handle on the left to reorder (keyboard: Space to pick up, arrow keys to move, Space to drop), and use the eye button to show or hide. Changes apply at once to every workspace."
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"

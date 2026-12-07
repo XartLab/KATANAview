@@ -27,7 +27,11 @@
     {
       "name": "设置里有、这个工作区没固定的项不出现；静音的徽标照记",
       "pinned": ["inbox"],
-      "prefs": { "order": ["runCenter", "inbox"], "hidden": ["runCenter"], "badges": { "inbox": "muted", "runCenter": "on" } },
+      "prefs": {
+        "order": ["runCenter", "inbox"],
+        "hidden": ["runCenter"],
+        "badges": { "inbox": "muted", "runCenter": "on" }
+      },
       "rows": [{ "kind": "inbox", "hidden": false, "badge": "muted" }],
       "visible": ["inbox"]
     },
@@ -44,7 +48,11 @@
     {
       "name": "存档坏了（形状不对、怪名字、徽标值不认识）：能认的留下，别的丢掉",
       "pinned": ["chart", "inbox"],
-      "prefs": { "order": ["inbox", 3, "../x", "inbox"], "hidden": "chart", "badges": { "inbox": "loud", "chart": "on" } },
+      "prefs": {
+        "order": ["inbox", 3, "../x", "inbox"],
+        "hidden": "chart",
+        "badges": { "inbox": "loud", "chart": "on" }
+      },
       "rows": [
         { "kind": "inbox", "hidden": false, "badge": "off" },
         { "kind": "chart", "hidden": false, "badge": "on" }

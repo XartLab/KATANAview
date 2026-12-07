@@ -10839,6 +10839,10 @@ msgctxt "tooltip"
 msgid "收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音"
 msgstr "收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。"
+msgstr "收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。"
+
 #. placeholder {0}: doc.tradeDate
 #. placeholder {1}: resolved.hidden.length
 #: src/analysis/brief/book.ts
@@ -11044,6 +11048,7 @@ msgstr "政府"
 msgid "数值"
 msgstr "数值"
 
+#: src/shell/MenuSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "数字徽标"
 msgstr "数字徽标"
@@ -18469,8 +18474,8 @@ msgid "音量"
 msgstr "音量"
 
 #: src/shell/MenuSettingsPage.tsx
-msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏，有计数的面板可以开数字徽标。改了就生效，所有工作区共用。"
-msgstr "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏，有计数的面板可以开数字徽标。改了就生效，所有工作区共用。"
+msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
+msgstr "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
