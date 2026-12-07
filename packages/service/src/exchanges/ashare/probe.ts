@@ -132,6 +132,11 @@ export function hintFor(error: unknown): Message {
       id: 'service.ashare.probe.hint.blocked',
       message: '上游拒绝了这台电脑的请求：换个网络或在「设置 › 网络」里配代理',
     }
+  if (/\b5\d\d\b/.test(text))
+    return /*i18n*/ {
+      id: 'service.ashare.probe.hint.upstream',
+      message: '上游自己出错了（5xx）：多半是暂时的，过几分钟再检测',
+    }
   if (code === 'source_unsupported' || (error instanceof WireError && error.code === 'unsupported'))
     return /*i18n*/ {
       id: 'service.ashare.probe.hint.unsupported',

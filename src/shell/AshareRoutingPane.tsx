@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ashareRoutingClient,
   type AshareRoutingClient,
@@ -10,9 +10,11 @@ import {
 import { useServiceSources } from '../connections/data-sources'
 import { localService, type LocalServiceMonitor } from '../connections/local-service'
 import { serviceSources } from '../connections/service-sources'
+import { sourceProbeClient, type SourceProbeClient } from '../connections/source-probe'
 import { translateText } from '../i18n/translate-message'
 import { Select } from '../ui/Select'
 import { useLocalService } from './LocalServiceStatus'
+import { SourceProbePane } from './SourceProbePane'
 
 // 「连接 › A 股数据源」（#1614，父规格 #1613）：A 股的每一种数据（品种目录、日K、复权因子、实时行情、分钟K、五档盘口）单独选用哪个数据源，
 // 一行一个能力：能力名、下拉选源、状态（现在用谁，不能用时写原因）。照 TSP 设置页的能力路由卡片（shy3130/tick-stock-panel，MIT，2026-11-06 读其
@@ -29,10 +31,13 @@ const clientFor = (given: AshareRoutingClient | undefined, source: LocalServiceM
 export function AshareRoutingPane({
   monitor,
   client: given,
+  probe: givenProbe,
 }: {
   monitor?: LocalServiceMonitor
   /** 测试里换成自己的；不给就按本机服务的地址建。 */
   client?: AshareRoutingClient
+  /** 「检测」（#2784）的客户端；测试里换成自己的，不给就按本机服务的地址建。 */
+  probe?: SourceProbeClient
 }) {
   const { t } = useLingui()
   const source = monitor ?? localService
@@ -42,6 +47,13 @@ export function AshareRoutingPane({
   // ashare 的能力声明变了（路由改了、provider 就绪了、配置接的源加减了）就重新取一遍：服务会推新的 SourceInfo。
   const info = serviceSources.infos().find((item) => item.id === 'ashare')
   const [rows, setRows] = useState<RouteRow[] | null>(null)
+  const endpoint = up ? source.endpoint() : null
+  const probe = useMemo(
+    () => givenProbe ?? (endpoint ? sourceProbeClient(endpoint) : null),
+    // 地址与 token 变了才换客户端（服务重启）：endpoint 每次是新对象，不按它比。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [givenProbe, endpoint?.url, endpoint?.token],
+  )
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -131,6 +143,7 @@ export function AshareRoutingPane({
           )
         })}
       </div>
+      {probe && <SourceProbePane client={probe} />}
     </section>
   )
 }
