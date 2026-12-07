@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { Tag } from '@katana-ui/react'
 import { Archive, KeyRound } from 'lucide-react'
+import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
 import { log } from '../logging/log'
 import { formatFileStamp } from '../time/format'
@@ -38,7 +39,17 @@ export function BackupSection({ context }: { context: Context }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
 
-  // 每类现在有几条：服务连上、断开时重读（任务、规则、数据源、密钥在服务里）。
+  // 每类现在有几条：本机的存档变了（别处加了工作区、自选、告警）、服务连上或断开、窗口回到前台时重读
+  // （任务、规则、数据源、密钥在服务里，别的窗口改了它们这里收不到通知，回到前台再读一遍）。
+  const workspaces = useSelector(context.controller.store, (state) => state.workspace.workspaces)
+  const watchlists = useSelector(context.controller.store, (state) => state.prefs.watchlists)
+  const alerts = useSelector(context.controller.store, (state) => state.prefs.alerts)
+  const [focusCount, setFocusCount] = useState(0)
+  useEffect(() => {
+    const refresh = () => setFocusCount((count) => count + 1)
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [])
   useEffect(() => {
     let live = true
     for (const id of CATEGORY_IDS)
@@ -54,7 +65,7 @@ export function BackupSection({ context }: { context: Context }) {
     return () => {
       live = false
     }
-  }, [context, service.status])
+  }, [context, service.status, workspaces, watchlists, alerts, focusCount])
 
   // 读得到、而且有东西的类才能勾：一条都没有的类进包也只是个空文件。
   const usable = (id: CategoryId) => {
