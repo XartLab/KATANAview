@@ -8,6 +8,7 @@ import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
 import { PacksSettingsPage } from './PacksSettingsPage'
+import { PagesSettingsPage } from './PagesSettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { TranslationsSettingsPage } from './TranslationsSettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
@@ -280,6 +281,24 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: PacksSettingsPage,
+  },
+  {
+    id: 'pages',
+    title: msg`自建页面`,
+    items: [
+      {
+        id: 'pages',
+        title: msg`自建页面`,
+        description: msg({
+          message:
+            '把一个数据集的字段拼成分析页（维度热度榜、指标排名榜、明细表），编辑时右边即时预览真实数据；能启停、导出、导入，启用的进「+ 新面板」目录',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: PagesSettingsPage,
+    // 编辑器左边是表单、右边是预览，要宽窗。
+    wide: true,
   },
 ]
 

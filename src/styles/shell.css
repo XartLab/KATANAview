@@ -1526,6 +1526,279 @@ html.is-pane-dragging * {
   gap: 8px;
   padding-top: 8px;
 }
+/* 「设置 › 自建页面」（#2783）：清单照扩展页的行（开关、名字、徽标、数据集、停用原因、行尾按钮，行间细线）；
+   编辑器左表单右预览，预览跟表单之间一条细线、不加框（不变量清单「版式」）。颜色都是 token。 */
+.kc-upage-page {
+  gap: 8px;
+}
+.kc-upage-toolbar {
+  display: flex;
+  gap: 8px;
+}
+.kc-upage-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.kc-upage-toolbar label:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-upage-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-upage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md, 8px);
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    border-color var(--dur-hover) var(--ease-hover);
+}
+.kc-upage-card b {
+  color: var(--ink-100);
+  font: 600 var(--text-body) var(--font-sans);
+}
+.kc-upage-card:hover:not(:disabled) {
+  border-color: var(--line-200, var(--line-100));
+  background: var(--bg-400);
+}
+.kc-upage-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.kc-upage-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-upage-list > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+}
+.kc-upage-list > li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-upage-row-main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.kc-upage-row-name {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ink-100);
+  font: 500 var(--text-body) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-upage-list > li.is-off .kc-upage-row-name {
+  color: var(--ink-300);
+}
+.kc-upage-row-meta {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-row-off {
+  flex-basis: 100%;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-row-off.is-bad {
+  color: var(--signal-red);
+}
+.kc-upage-row-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.kc-upage-editor {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 0;
+  min-height: 100%;
+}
+.kc-upage-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 20px 16px 0;
+  border-right: 1px solid var(--line-100);
+}
+.kc-upage-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kc-upage-field > legend,
+.kc-upage-label {
+  padding: 0;
+  color: var(--ink-200);
+  font: 500 var(--text-caption) var(--font-sans);
+}
+.kc-upage-field > legend {
+  margin-bottom: 6px;
+}
+.kc-upage-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.kc-upage-hint {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+}
+.kc-upage-error {
+  margin: 0;
+  color: var(--signal-red);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+}
+.kc-upage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-upage-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--line-100);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    border-color var(--dur-hover) var(--ease-hover);
+}
+.kc-upage-chip:hover {
+  background: var(--bg-400);
+}
+.kc-upage-chip[aria-pressed='true'] {
+  border-color: var(--accent-edge);
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-upage-chip:active {
+  transform: scale(0.97);
+}
+.kc-upage-chip-order {
+  color: var(--accent);
+  font: 600 var(--text-caption) var(--font-mono);
+}
+.kc-upage-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-upage-chip-type {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-upage-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+.kc-upage-filter > .kc-upage-error {
+  grid-column: 1 / -1;
+}
+.kc-upage-filter-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 96px;
+}
+.kc-upage-unit {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-upage-field > .k-btn.sm {
+  align-self: flex-start;
+}
+.kc-upage-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-upage-preview {
+  /* 表单比窗口高：往下滚时预览停在顶上，改哪一项都看得见结果。 */
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0 16px 20px;
+}
+.kc-upage-preview > header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.kc-upage-preview h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: 600 var(--text-body) var(--font-sans);
+}
+/* 自建页面的空态与原因（面板与设置里的预览共用，放在一直加载的这份里）。 */
+.kc-upage-state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 12px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-upage-state p,
+.kc-upage-state ul {
+  margin: 0;
+}
+.kc-upage-state ul {
+  padding-left: 16px;
+}
 /* 「设置 › 外观」页的行：照设置行（OpenMarket i-overlay-settings-row）——标题一行、灰色说明一行、控件靠右，行与行之间留白、画一条细线。 */
 .kc-appearance-row {
   display: flex;

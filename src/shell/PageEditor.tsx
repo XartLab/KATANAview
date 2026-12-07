@@ -1,0 +1,412 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import type { DatasetField } from '@katanaview/market/wire/dataset'
+import { openSourceIds } from '../connections/connection'
+import { useServiceSources } from '../connections/data-sources'
+import {
+  checkPageFields,
+  checkPageShape,
+  dimensionFields,
+  MAX_PAGE_ITEMS,
+  MAX_PAGE_LIMIT,
+  MAX_PAGE_NAME,
+  metricFields,
+  startingPage,
+  type PageIssue,
+} from '../analysis/user-page'
+import { aggregateName, pageFieldName } from '../analysis/user-page-columns'
+import {
+  COUNT_KEY,
+  metricKey,
+  PAGE_AGGREGATES,
+  type PageAggregate,
+  type PageDefinition,
+  type PageTemplate,
+} from '../analysis/user-page-rows'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
+import { Segmented } from '../ui/Segmented'
+import { Select } from '../ui/Select'
+import { TextInput } from '../ui/TextInput'
+import type { ConsoleController } from '../workspace/store'
+import { datasetChoices, issuesAt } from './page-editor-model'
+import { PageColumnsField } from './PageColumnsField'
+import { PageFiltersField } from './PageFiltersField'
+
+// 设置 › 自建页面的编辑器（#2783，TSP U03）：左边按数据集声明的字段拼页面，右边即时预览真实数据（TSP 要保存后才看得到）。
+// 字段按类型与单位给候选：分组只给文字的类别与名称、排名与指标只给数值；校验问题逐项写在出错的那一项下面。
+// 保存走 controller.userPageAction（唯一修改入口），失败的问题同样按 path 落到表单上。
+
+// 预览的表格按需加载（同分析组件面板），设置窗口打开时不先拉它。
+const UserPageView = lazy(() => import('../analysis/UserPageView').then((module) => ({ default: module.UserPageView })))
+
+export function PageEditor({
+  controller,
+  id,
+  initial,
+  onDone,
+}: {
+  controller: ConsoleController
+  /** 改哪一张；新建是 null。 */
+  id: string | null
+  initial: PageDefinition
+  onDone: (saved: string | null) => void
+}) {
+  const { t, i18n } = useLingui()
+  const connections = useSelector(controller.store, (state) => openSourceIds(state.prefs.connections))
+  const choices = useSelector(controller.store, (state) => state.prefs.datasetSources)
+  const service = useServiceSources()
+  const datasets = useMemo(
+    () => datasetChoices(i18n, connections),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在函数里读，只用来在服务的数据集清单变了时重算
+    [i18n, connections, service],
+  )
+  const [draft, setDraft] = useState<PageDefinition>(initial)
+  // 点过保存才把所有问题摊开；之前只写跟所选字段有关的（名字空着这类不在一打开就标红）。
+  const [tried, setTried] = useState(false)
+  const [saveIssues, setSaveIssues] = useState<readonly PageIssue[]>([])
+  // 第几次点保存没过：每次都把第一处问题滚进视野（表单比窗口高，名字空着时问题在最上面）。
+  const [attempt, setAttempt] = useState(0)
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (attempt === 0) return
+    const first = form.current?.querySelector<HTMLElement>('[aria-invalid="true"], .kc-upage-error')
+    first?.scrollIntoView({ block: 'center' })
+    if (first?.matches('input')) first.focus()
+  }, [attempt])
+  const chosen = datasets.find((item) => item.id === draft.dataset)
+  const fields: readonly DatasetField[] = chosen?.spec.fields ?? []
+  const shape = checkPageShape(draft)
+  const fieldIssues = shape.ok && chosen ? checkPageFields(shape.definition, fields) : []
+  const issues = tried ? [...(shape.ok ? [] : shape.issues), ...fieldIssues, ...saveIssues] : fieldIssues
+  const at = (path: string) => issuesAt(i18n, issues, path)
+
+  // 预览不等名字：名字空着照样画；还没填完的筛选先不算（填完就生效），别的形状问题写在预览里。
+  const previewing = useMemo(() => {
+    const named = { ...draft, name: draft.name.trim() || 'preview' }
+    const first = checkPageShape(named)
+    if (first.ok) return first
+    const broken = new Set(first.issues.flatMap((issue) => /^filters\.(\d+)\./.exec(issue.path)?.[1] ?? []).map(Number))
+    return checkPageShape({ ...named, filters: named.filters.filter((_, index) => !broken.has(index)) })
+  }, [draft])
+
+  const update = (patch: Partial<PageDefinition>) => {
+    setSaveIssues([])
+    setDraft((current) => ({ ...current, ...patch }))
+  }
+  const restart = (template: PageTemplate, dataset: string) => {
+    const spec = datasets.find((item) => item.id === dataset)?.spec
+    const next = startingPage(template, dataset, spec?.fields ?? [])
+    setSaveIssues([])
+    setDraft((current) => ({
+      ...next,
+      name: current.name,
+      ...(current.dataset === dataset ? { filters: current.filters } : {}),
+    }))
+  }
+
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    setTried(true)
+    if (!shape.ok || fieldIssues.length > 0) return setAttempt((count) => count + 1)
+    const result =
+      id === null
+        ? controller.userPageAction({ type: 'create', definition: draft })
+        : controller.userPageAction({ type: 'update', id, definition: draft })
+    if (!result.ok) {
+      setSaveIssues(result.issues)
+      return setAttempt((count) => count + 1)
+    }
+    onDone(result.id ?? id)
+  }
+
+  const fieldOptions = (list: readonly DatasetField[]) =>
+    list.map((field) => [field.name, pageFieldName(i18n, field, field.name)] as const)
+  const datasetOptions = datasets.map((item) => [item.id, item.usable ? item.name : t`${item.name}（未连接）`] as const)
+  const sortOptions: (readonly [string, string])[] =
+    draft.template === 'dimension'
+      ? [
+          [COUNT_KEY, t`行数`],
+          ...(draft.metrics ?? []).map(
+            (metric) =>
+              [
+                metricKey(metric),
+                `${aggregateName(i18n, metric.op)}${pageFieldName(
+                  i18n,
+                  fields.find((field) => field.name === metric.field),
+                  metric.field,
+                )}`,
+              ] as const,
+          ),
+        ]
+      : fieldOptions(fields)
+  const errors = (path: string) =>
+    at(path).map((text) => (
+      <p key={text} className="kc-upage-error" role="alert">
+        {text}
+      </p>
+    ))
+
+  return (
+    <form
+      ref={form}
+      className="kc-upage-editor"
+      noValidate
+      onSubmit={save}
+      aria-label={id === null ? t`新建自建页面` : t`编辑自建页面`}
+    >
+      <div className="kc-upage-form">
+        <label className="kc-upage-field">
+          <span className="kc-upage-label">{t`名字`}</span>
+          <TextInput
+            aria-label={t`页面名字`}
+            maxLength={MAX_PAGE_NAME}
+            value={draft.name}
+            placeholder={t`例如：板块热度`}
+            aria-invalid={at('name').length > 0 || undefined}
+            onChange={(event) => update({ name: event.target.value })}
+          />
+          {errors('name')}
+        </label>
+        <div className="kc-upage-field">
+          <span className="kc-upage-label">{t`模板`}</span>
+          <Segmented
+            label={t`模板`}
+            value={draft.template}
+            options={[
+              ['dimension', t`维度热度榜`],
+              ['ranking', t`指标排名榜`],
+              ['table', t`明细表`],
+            ]}
+            onValue={(template) => restart(template as PageTemplate, draft.dataset)}
+          />
+        </div>
+        <div className="kc-upage-field">
+          <span className="kc-upage-label">{t`数据集`}</span>
+          {datasets.length === 0 ? (
+            <p className="kc-upage-hint">{t`本机服务还没报数据集：连上本机服务后这里列出能选的数据集。`}</p>
+          ) : (
+            <Select
+              label={t`数据集`}
+              value={chosen ? draft.dataset : null}
+              placeholder={t`选一个数据集`}
+              options={datasetOptions}
+              onValue={(dataset) => restart(draft.template, dataset)}
+            />
+          )}
+          {errors('dataset')}
+        </div>
+
+        {chosen && draft.template === 'dimension' && (
+          <>
+            <div className="kc-upage-field">
+              <span className="kc-upage-label">{t`分组字段`}</span>
+              {dimensionFields(fields).length === 0 ? (
+                <p className="kc-upage-hint">{t`这个数据集没有能分组的文字类别字段，换一个数据集或换模板。`}</p>
+              ) : (
+                <Select
+                  label={t`分组字段`}
+                  value={draft.dimension ?? null}
+                  placeholder={t`选一个类别字段`}
+                  options={fieldOptions(dimensionFields(fields))}
+                  onValue={(dimension) => update({ dimension })}
+                />
+              )}
+              {errors('dimension')}
+            </div>
+            <fieldset className="kc-upage-field">
+              <legend>{t`指标`}</legend>
+              <p className="kc-upage-hint">{t`每组都有行数；再加几项数值的平均、最大或最小。不给求和：能不能相加看不出来。`}</p>
+              {(draft.metrics ?? []).map((metric, index) => {
+                const position = index + 1
+                return (
+                  <div className="kc-upage-filter" key={metricKey(metric)}>
+                    <Select
+                      label={t`第 ${position} 项指标的算法`}
+                      value={metric.op}
+                      options={PAGE_AGGREGATES.map((op) => [op, aggregateName(i18n, op)] as const)}
+                      onValue={(op) =>
+                        update({
+                          metrics: (draft.metrics ?? []).map((item, at2) =>
+                            at2 === index ? { ...item, op: op as PageAggregate } : item,
+                          ),
+                        })
+                      }
+                    />
+                    <Select
+                      label={t`第 ${position} 项指标的字段`}
+                      value={metric.field}
+                      options={fieldOptions(metricFields(fields))}
+                      onValue={(field) =>
+                        update({
+                          metrics: (draft.metrics ?? []).map((item, at2) =>
+                            at2 === index ? { ...item, field } : item,
+                          ),
+                        })
+                      }
+                    />
+                    <IconButton
+                      label={t`删掉第 ${position} 项指标`}
+                      onClick={() => update({ metrics: (draft.metrics ?? []).filter((_, at2) => at2 !== index) })}
+                    >
+                      ×
+                    </IconButton>
+                    {errors(`metrics.${index}`)}
+                  </div>
+                )
+              })}
+              <Button
+                size="sm"
+                disabled={metricFields(fields).length === 0 || (draft.metrics ?? []).length >= MAX_PAGE_ITEMS}
+                onClick={() => {
+                  const used = new Set((draft.metrics ?? []).map(metricKey))
+                  const next = metricFields(fields)
+                    .flatMap((field) => PAGE_AGGREGATES.map((op) => ({ field: field.name, op })))
+                    .find((metric) => !used.has(metricKey(metric)))
+                  if (next) update({ metrics: [...(draft.metrics ?? []), next] })
+                }}
+              >
+                {t`加一项指标`}
+              </Button>
+              {errors('metrics')}
+            </fieldset>
+          </>
+        )}
+
+        {chosen && draft.template === 'ranking' && (
+          <div className="kc-upage-field">
+            <span className="kc-upage-label">{t`排名字段`}</span>
+            <div className="kc-upage-inline">
+              <Select
+                label={t`排名字段`}
+                value={draft.rankBy ?? null}
+                placeholder={t`选一个数值字段`}
+                options={fieldOptions(metricFields(fields))}
+                onValue={(rankBy) =>
+                  update({ rankBy, sort: { field: rankBy, descending: draft.sort?.descending ?? true } })
+                }
+              />
+              <Segmented
+                label={t`排名方向`}
+                value={draft.sort?.descending === false ? 'asc' : 'desc'}
+                options={[
+                  ['desc', t`从大到小`],
+                  ['asc', t`从小到大`],
+                ]}
+                onValue={(order) =>
+                  draft.rankBy && update({ sort: { field: draft.rankBy, descending: order === 'desc' } })
+                }
+              />
+            </div>
+            {errors('rankBy')}
+          </div>
+        )}
+
+        {chosen && draft.template !== 'dimension' && (
+          <PageColumnsField
+            fields={fields}
+            value={draft.columns}
+            onValue={(columns) => update({ columns })}
+            label={draft.template === 'ranking' ? t`名次后面列哪些` : t`列哪些（按点的次序）`}
+            errors={at('columns')}
+          />
+        )}
+
+        {chosen && (
+          <PageFiltersField
+            fields={fields}
+            value={draft.filters}
+            onValue={(filters) => update({ filters })}
+            errorsAt={(index) => at(`filters.${index}`)}
+          />
+        )}
+
+        {chosen && draft.template !== 'ranking' && (
+          <div className="kc-upage-field">
+            <span className="kc-upage-label">{t`排序`}</span>
+            <div className="kc-upage-inline">
+              <Select
+                label={t`按哪一列排`}
+                value={draft.sort?.field ?? (draft.template === 'dimension' ? COUNT_KEY : null)}
+                placeholder={t`照数据集原来的次序`}
+                options={sortOptions}
+                onValue={(field) => update({ sort: { field, descending: draft.sort?.descending ?? true } })}
+              />
+              <Segmented
+                label={t`排序方向`}
+                value={draft.sort?.descending === false ? 'asc' : 'desc'}
+                options={[
+                  ['desc', t`从大到小`],
+                  ['asc', t`从小到大`],
+                ]}
+                onValue={(order) =>
+                  update({
+                    sort: {
+                      field:
+                        draft.sort?.field ?? (draft.template === 'dimension' ? COUNT_KEY : (fields[0]?.name ?? '')),
+                      descending: order === 'desc',
+                    },
+                  })
+                }
+              />
+            </div>
+            {errors('sort')}
+          </div>
+        )}
+
+        {chosen && (
+          <label className="kc-upage-field">
+            <span className="kc-upage-label">{t`只看前几行`}</span>
+            <TextInput
+              size="sm"
+              inputMode="numeric"
+              aria-label={t`只看前几行`}
+              placeholder={t`全部`}
+              value={draft.limit === undefined ? '' : String(draft.limit)}
+              onChange={(event) => {
+                const text = event.target.value.trim()
+                const number = Number(text)
+                const { limit: _drop, ...rest } = draft
+                setSaveIssues([])
+                setDraft(text === '' ? rest : { ...rest, limit: Number.isFinite(number) ? number : Number.NaN })
+              }}
+            />
+            <span className="kc-upage-hint">{t`截掉的行数写在表下面，不悄悄少；最多 ${MAX_PAGE_LIMIT}。`}</span>
+            {errors('limit')}
+          </label>
+        )}
+
+        {errors('')}
+        <div className="kc-upage-actions">
+          <Button onClick={() => onDone(null)}>{t`取消`}</Button>
+          <Button type="submit" variant="primary">
+            {id === null ? t`保存并启用` : t`保存`}
+          </Button>
+        </div>
+      </div>
+
+      <section className="kc-upage-preview" aria-label={t`预览`}>
+        <header>
+          <h4>{t`预览`}</h4>
+          <span className="kc-upage-hint">{t`真实数据，随左边的改动即时变。`}</span>
+        </header>
+        {!chosen ? (
+          <p className="kc-upage-hint">{t`选好数据集就能预览。`}</p>
+        ) : previewing.ok ? (
+          <Suspense fallback={<p className="kc-upage-hint">{t`正在载入预览…`}</p>}>
+            <UserPageView definition={previewing.definition} connections={connections} choices={choices} preview />
+          </Suspense>
+        ) : (
+          <ul className="kc-upage-state">
+            {previewing.issues.map((issue) => {
+              const text = issuesAt(i18n, [issue], issue.path)[0] ?? ''
+              return <li key={`${issue.path}:${text}`}>{text}</li>
+            })}
+          </ul>
+        )}
+      </section>
+    </form>
+  )
+}
