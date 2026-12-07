@@ -1239,19 +1239,19 @@
 .kc-probe-log thead th.is-num {
   font-family: var(--font-sans);
 }
-/* 列宽：数据集与能力吃剩下的，数字列定宽。 */
 
+/* 列宽：数据集与能力吃剩下的，数字列定宽。数据集名在英文界面里长（Adjustment factors、Level-5 order book），给到 26%。 */
 .kc-probe-matrix th:nth-child(1) {
-  width: 22%;
+  width: 26%;
 }
 .kc-probe-matrix th:nth-child(3) {
-  width: 13%;
+  width: 12%;
 }
 .kc-probe-matrix th:nth-child(4) {
-  width: 18%;
+  width: 15%;
 }
 .kc-probe-matrix th:nth-child(5) {
-  width: 21%;
+  width: 20%;
 }
 .kc-probe-cell {
   display: inline-flex;

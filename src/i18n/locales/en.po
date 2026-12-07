@@ -1305,7 +1305,7 @@ msgstr "{refs} has no last price yet, so the margin this order needs cannot be c
 #. placeholder {0}: row.limits.batch
 #: src/shell/ProbeMatrix.tsx
 msgid "{rpm} · {0} 只"
-msgstr "{rpm} · {0} per call"
+msgstr "{rpm} · {0}/call"
 
 #. placeholder {0}: abnormal.length
 #: src/shell/handover-model.ts
@@ -15375,7 +15375,7 @@ msgstr "Translate interface"
 #: src/shell/ProbeMatrix.tsx
 #: src/shell/SourceProbePane.tsx
 msgid "耗时"
-msgstr "Time"
+msgstr "Took"
 
 #. placeholder {0}: String(row.name)
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -18100,7 +18100,7 @@ msgstr "General"
 #: src/shell/ProbeMatrix.tsx
 #: src/shell/SourceProbePane.tsx
 msgid "通过"
-msgstr ""
+msgstr "Passed"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
