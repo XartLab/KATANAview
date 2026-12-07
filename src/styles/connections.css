@@ -1173,7 +1173,7 @@
 .kc-mcp-usage {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-hair);
   min-width: 0;
 }
 .kc-mcp-usage-nums {
