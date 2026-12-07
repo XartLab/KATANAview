@@ -14578,7 +14578,7 @@ msgstr "看那一行在不在，要写 key"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.hint.other"
-msgstr "看错误原文；一直失败就在上面把这项数据换给别的数据源"
+msgstr "看错误原文；一直失败就检查这个数据源的配置与网络，或把这项数据换给别的数据源"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
