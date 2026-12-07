@@ -65,8 +65,9 @@ function SortableRow<T extends string>({ item, name, children }: { item: T; name
       dragControls={controls}
       aria-roledescription={t`可排序项`}
       aria-label={t`${name}：空格拿起，方向键移动，再按空格放下`}
-      // 拿起时（拖动或键盘空格）浮起一点：放大 1%、描一圈聚焦色加浮层阴影，深色主题里阴影看不清，靠那一圈认出是哪一行在动。
-      whileDrag={{ scale: 1.01, boxShadow: '0 0 0 2px var(--k-focused-outline), var(--shadow-overlay-sm)' }}
+      // 拿起时（拖动或键盘空格）放大 1%，看得出在动；键盘拿起时那一行本来就有焦点环（top-menu.css）。
+      // 不在这里动 box-shadow：motion 会把它写成行内样式，盖掉聚焦时的样式。
+      whileDrag={{ scale: 1.01 }}
     >
       <span
         className="kc-sortable-handle"

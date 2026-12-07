@@ -1215,7 +1215,7 @@
 .kc-probe-log td {
   overflow: hidden;
   padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--k-separable-subtle-border);
+  border-bottom: 1px solid var(--k-separable-subtle-borderColor);
   color: var(--k-content-primary-foreground);
   font-weight: 400;
   text-align: left;
@@ -1271,7 +1271,7 @@
 button.kc-probe-cell {
   height: 22px;
   padding: 0 var(--space-1);
-  border: 1px solid var(--k-status-danger-border);
+  border: 1px solid var(--k-status-danger-borderColor);
   border-radius: var(--radius-sm);
   background: var(--k-status-danger-background);
   color: var(--k-status-danger-foreground);
@@ -1279,7 +1279,7 @@ button.kc-probe-cell {
   transition: background-color var(--dur-hover) var(--ease-hover);
 }
 button.kc-probe-cell:focus-visible {
-  outline: 2px solid var(--k-focused-outline);
+  outline: 2px solid var(--k-focused-outlineColor);
   outline-offset: 1px;
 }
 .kc-probe-chevron {
@@ -1366,6 +1366,6 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
 }
 @media (hover: hover) and (pointer: fine) {
   button.kc-probe-cell:hover {
-    background: var(--k-status-danger-border);
+    background: var(--k-status-danger-borderColor);
   }
 }

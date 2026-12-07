@@ -53,14 +53,14 @@
   min-height: 40px;
   padding: 0 var(--space-3);
   overflow: hidden;
-  border: 1px solid var(--k-separable-subtle-border);
+  border: 1px solid var(--k-separable-subtle-borderColor);
   border-radius: var(--radius-md);
   background: var(--k-surface-sunken-background);
 }
 .kc-menu-preview-bar .kc-pinned-tools {
   margin-left: 0;
   padding-left: var(--space-2);
-  border-left: 1px solid var(--k-separable-subtle-border);
+  border-left: 1px solid var(--k-separable-subtle-borderColor);
 }
 .kc-menu-preview-empty {
   color: var(--k-content-tertiary-foreground);
@@ -69,7 +69,7 @@
 .kc-menu-empty {
   margin: 0;
   padding: var(--space-4) var(--space-3);
-  border: 1px dashed var(--k-separable-subtle-border);
+  border: 1px dashed var(--k-separable-subtle-borderColor);
   border-radius: var(--radius-md);
   color: var(--k-content-secondary-foreground);
   font: var(--text-data) var(--font-sans);
@@ -96,7 +96,8 @@
   outline: none;
 }
 .kc-sortable-row:focus {
-  box-shadow: 0 0 0 1px var(--k-focused-outline);
+  outline: 2px solid var(--k-focused-outlineColor);
+  outline-offset: -1px;
 }
 .kc-sortable-handle {
   display: grid;
@@ -165,7 +166,7 @@
   color: var(--k-content-tertiary-foreground);
 }
 .kc-menu-eye:focus-visible {
-  outline: 2px solid var(--k-focused-outline);
+  outline: 2px solid var(--k-focused-outlineColor);
   outline-offset: -2px;
 }
 .kc-menu-eye svg {
