@@ -438,3 +438,149 @@
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
 }
+
+/* StatStrip（一排统计格，#2787 数据体检的画像）：格与格之间一道细线，不加框（不变量清单「版式」）；数是标题档、等宽数字。
+   tone 只给数上色，走状态语义色；muted 是灰（零、停牌）。应搬到 KatanaUI，这一轮先放这里。 */
+.k-stat-strip {
+  container-type: inline-size;
+  padding: 12px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.k-stat-list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.k-stat {
+  flex: 1 1 96px;
+  min-width: 0;
+  padding: 0 12px;
+  border-left: 1px solid var(--line-100);
+}
+.k-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.k-stat[data-wide] {
+  flex: 2 1 184px;
+}
+/* 放不下一行时排成格子：宽格独占第一行，其余每行三格（再窄两格）；每行第一格不画左边的细线，不出现「行首一道线」。
+   断点是一行六格（宽格 184 + 五格各 96 + 间距）放不下的宽度，推导自上面的 flex-basis。 */
+@container (max-width: 720px) {
+  .k-stat-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .k-stat[data-wide] {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .k-stat[data-wide] ~ .k-stat:nth-child(3n + 2) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+@container (max-width: 360px) {
+  .k-stat-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .k-stat[data-wide] ~ .k-stat:nth-child(3n + 2) {
+    padding-left: 12px;
+    border-left: 1px solid var(--line-100);
+  }
+  .k-stat[data-wide] ~ .k-stat:nth-child(2n) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+.k-stat-button {
+  display: block;
+  width: 100%;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .k-stat-button:hover {
+    background: var(--k-actionable-subtle-background-hover);
+  }
+}
+.k-stat-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 0;
+}
+.k-stat-label,
+.k-stat-hint {
+  display: block;
+  overflow: hidden;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.k-stat-hint {
+  color: var(--k-content-tertiary-foreground);
+}
+.k-stat-value {
+  display: block;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.k-stat-value[data-tone='danger'] {
+  color: var(--k-status-danger-foreground);
+}
+.k-stat-value[data-tone='warn'] {
+  color: var(--k-status-warn-foreground);
+}
+.k-stat-value[data-tone='info'] {
+  color: var(--k-status-info-foreground);
+}
+.k-stat-value[data-tone='muted'] {
+  color: var(--k-content-tertiary-foreground);
+}
+
+/* BatchProgress（带进度的批量操作条，#2787 的批量重取）：标题、第几条 / 共几条、细进度条、按钮一行，小结一行。应搬到 KatanaUI。 */
+.k-batch {
+  display: grid;
+  gap: 4px;
+}
+.k-batch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.k-batch-title {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.k-batch-count {
+  color: var(--k-content-secondary-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.k-batch-bar {
+  flex: 1 1 120px;
+  min-width: 80px;
+}
+.k-batch-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+.k-batch-summary {
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+}

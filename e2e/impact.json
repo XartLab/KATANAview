@@ -19,6 +19,7 @@
     "e2e/journeys/j11-agent.spec.ts",
     "e2e/journeys/j12-multi-window.spec.ts",
     "e2e/connect-from-empty.spec.ts",
+    "e2e/data-health.spec.ts",
     "e2e/data-status.spec.ts",
     "e2e/feed-health.spec.ts",
     "e2e/import-preview.spec.ts",

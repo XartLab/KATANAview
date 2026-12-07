@@ -7,6 +7,37 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: health.skipped
+#: src/panels/data-status/DataHealthBody.tsx
+msgid " · 另有 {0} 个别的序列不在体检范围"
+msgstr " · 另有 {0} 个别的序列不在体检范围"
+
+#. placeholder {0}: issue.minute.first
+#. placeholder {1}: issue.minute.last ?? '—'
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "（最早 {0}，最晚 {1}）"
+msgstr "（最早 {0}，最晚 {1}）"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "（有缺值，无法判定，按坏行算）"
+msgstr "（有缺值，无法判定，按坏行算）"
+
+#. placeholder {0}: text.kindName(kind)
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "{0} {value}，跳到这一组"
+msgstr "{0} {value}，跳到这一组"
+
+#. placeholder {0}: health.series
+#. placeholder {1}: formatTime(health.at)
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "{0} 个 A 股序列 · 体检于 {1}"
+msgstr "{0} 个 A 股序列 · 体检于 {1}"
+
+#. placeholder {0}: profile.tradingDays
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "{0} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、盘中快照残留与分钟缺口。"
+msgstr "{0} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、盘中快照残留与分钟缺口。"
+
 #. placeholder {0}: totals.datasets
 #. placeholder {1}: totals.gaps
 #. placeholder {2}: totals.failed
@@ -29,6 +60,15 @@ msgstr "{0} 段来源回了空，缺口还在，下次再试"
 msgid "{0} 段确认没有数据（交易日历上没有交易），已记为覆盖"
 msgstr "{0} 段确认没有数据（交易日历上没有交易），已记为覆盖"
 
+#. placeholder {0}: check(first.check)
+#: src/panels/data-status/use-health-text.ts
+msgid "{0}，另有 {more} 条判据"
+msgstr "{0}，另有 {more} 条判据"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "{actual} / {expected} 根，缺 {missing} 根"
+msgstr "{actual} / {expected} 根，缺 {missing} 根"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "「—」的原因"
 msgstr "「—」的原因"
@@ -48,13 +88,111 @@ msgstr "HTTP 历史，实时每 {0} 秒轮询"
 msgid "上次取数 {0}：{1}"
 msgstr "上次取数 {0}：{1}"
 
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "不算坏数据"
+msgstr "不算坏数据"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "为什么算停牌"
+msgstr "为什么算停牌"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "交易日数"
+msgstr "交易日数"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "仓库只读：别的进程持有写入锁"
 msgstr "仓库只读：别的进程持有写入锁"
 
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "仓库只读：别的进程持有写入锁，只能看不能重取"
+msgstr "仓库只读：别的进程持有写入锁，只能看不能重取"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "仓库只读（别的进程持有写入锁），取不了"
+msgstr "仓库只读（别的进程持有写入锁），取不了"
+
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "仓库每个分区只留最近一次取数，所以这里是各分区最近一次的记录。"
 msgstr "仓库每个分区只留最近一次取数，所以这里是各分区最近一次的记录。"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "仓库里存的这一行"
+msgstr "仓库里存的这一行"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "仓库里还没有 A 股的日 K 或分钟 K"
+msgstr "仓库里还没有 A 股的日 K 或分钟 K"
+
+#: src/panels/data-status/spec.tsx
+msgid "体检"
+msgstr "体检"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "体检全过"
+msgstr "体检全过"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "体检哪个品种"
+msgstr "体检哪个品种"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "体检画像"
+msgstr "体检画像"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "体检读的是本机服务里的本地仓库：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+msgstr "体检读的是本机服务里的本地仓库：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "停下"
+msgstr "停下"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "停下了，没取"
+msgstr "停下了，没取"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "停牌"
+msgstr "停牌"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "停牌不算坏数据，单列在这里，不能重取"
+msgstr "停牌不算坏数据，单列在这里，不能重取"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "停牌零价：成交量 0，开高低都是 0"
+msgstr "停牌零价：成交量 0，开高低都是 0"
+
+#: src/panels/data-status/show-on-chart.ts
+msgid "先联动：给「数据」和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
+msgstr "先联动：给「数据」和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
+
+#. placeholder {0}: text.kindName(group.kind)
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "全选「{0}」"
+msgstr "全选「{0}」"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "全部 A 股序列"
+msgstr "全部 A 股序列"
+
+#. placeholder {0}: Math.min(PAGE_ROWS, group.issues.length - visible.length)
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "再显示 {0} 条"
+msgstr "再显示 {0} 条"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "最低价"
+msgstr "最低价"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "最低价大于开盘价、收盘价或最高价"
+msgstr "最低价大于开盘价、收盘价或最高价"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "最低价缺失或非有限"
+msgstr "最低价缺失或非有限"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "最近一次取数"
@@ -63,6 +201,35 @@ msgstr "最近一次取数"
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "最近取数记录"
 msgstr "最近取数记录"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "最高价"
+msgstr "最高价"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "最高价小于开盘价、收盘价或最低价"
+msgstr "最高价小于开盘价、收盘价或最低价"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "最高价缺失或非有限"
+msgstr "最高价缺失或非有限"
+
+#. placeholder {0}: formatDateTime(issue.fetchedAt)
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
+msgstr "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "分钟"
+msgstr "分钟"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "分钟整日零成交，同日日 K 也没有成交"
+msgstr "分钟整日零成交，同日日 K 也没有成交"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "分钟缺口"
+msgstr "分钟缺口"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "别的进程持有仓库的写入锁，这里只能看，不能重新取"
@@ -76,14 +243,25 @@ msgstr "刷新"
 msgid "原因没记"
 msgstr "原因没记"
 
+#: src/panels/data-status/use-health-text.ts
+msgid "原来的来源现在没连上，取不了"
+msgstr "原来的来源现在没连上，取不了"
+
 #. placeholder {0}: result.failed
+#. placeholder {0}: value.reason
 #: src/panels/data-status/DataStatusBody.tsx
+#: src/panels/data-status/use-health-text.ts
 msgid "取不到：{0}"
 msgstr "取不到：{0}"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "取数失败"
 msgstr "取数失败"
+
+#. placeholder {0}: profile.haltedDays
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "另有 {0} 处停牌（一个品种一天算一处），单列在下面，不算问题。"
+msgstr "另有 {0} 处停牌（一个品种一天算一处），单列在下面，不算问题。"
 
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "另有 {hidden} 条没有列出。"
@@ -93,25 +271,128 @@ msgstr "另有 {hidden} 条没有列出。"
 msgid "各数据源的限频器还没有对外的排队计数"
 msgstr "各数据源的限频器还没有对外的排队计数"
 
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "命中的判据"
+msgstr "命中的判据"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "在图上看"
+msgstr "在图上看"
+
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "在已存的最后一段之后"
 msgstr "在已存的最后一段之后"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "坏行"
+msgstr "坏行"
 
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "夹在已存的两段中间"
 msgstr "夹在已存的两段中间"
 
+#. placeholder {0}: tally.fixed
+#. placeholder {1}: tally.still
+#. placeholder {2}: tally.missed
+#. placeholder {3}: tally.refused
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "好了 {0} · 源给的还是这样 {1} · 没取到 {2} · 没取 {3}"
+msgstr "好了 {0} · 源给的还是这样 {1} · 没取到 {2} · 没取 {3}"
+
+#. placeholder {0}: value.rows
+#: src/panels/data-status/use-health-text.ts
+msgid "好了：重取 {0} 行，体检不再报"
+msgstr "好了：重取 {0} 行，体检不再报"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "已经不报了（别处重取过或数据已变），没去取"
+msgstr "已经不报了（别处重取过或数据已变），没去取"
+
+#. placeholder {0}: selected.size
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "已选 {0} 条"
+msgstr "已选 {0} 条"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "开盘价"
+msgstr "开盘价"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "开盘价缺失或非有限"
+msgstr "开盘价缺失或非有限"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "成交量"
+msgstr "成交量"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "成交量缺失、非有限或为负"
+msgstr "成交量缺失、非有限或为负"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "成交额非有限或为负"
+msgstr "成交额非有限或为负"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。"
+msgstr "打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "打开连接"
 msgstr "打开连接"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "批量重取"
+msgstr "批量重取"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "批量重取完了"
+msgstr "批量重取完了"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "批量重取的进度"
+msgstr "批量重取的进度"
 
 #: src/panels/data-status/use-outcome-text.ts
 msgid "拿到 {rows} 行"
 msgstr "拿到 {rows} 行"
 
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "按 A 股交易日历"
+msgstr "按 A 股交易日历"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
 msgstr "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
+
+#: src/panels/data-status/DataHealthBody.tsx
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "排队"
+msgstr "排队"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "收盘价"
+msgstr "收盘价"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "收盘价缺失或非有限"
+msgstr "收盘价缺失或非有限"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "收盘前写入，可能是盘中的价格与半天的量"
+msgstr "收盘前写入，可能是盘中的价格与半天的量"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "收盘前写入的零成交行（停牌残留）"
+msgstr "收盘前写入的零成交行（停牌残留）"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "收盘定版（北京时间 15:30）之前就写进仓库的日 K"
+msgstr "收盘定版（北京时间 15:30）之前就写进仓库的日 K"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "收起"
+msgstr "收起"
 
 #: src/panels/data-status/spec.tsx
 msgid "数据"
@@ -122,8 +403,41 @@ msgid "数据状态存在本机服务里：用桌面版，或用 pnpm dev:all �
 msgstr "数据状态存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
 
 #: src/panels/data-status/DataStatusBody.tsx
+#: src/panels/data-status/spec.tsx
 msgid "数据集"
 msgstr "数据集"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "日 K"
+msgstr "日 K"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "日 K 的数不合判据：零价负价、高低价颠倒、缺值、不是交易日"
+msgstr "日 K 的数不合判据：零价负价、高低价颠倒、缺值、不是交易日"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "日 K，交易所当地日"
+msgstr "日 K，交易所当地日"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "日期与所属的那一天不符"
+msgstr "日期与所属的那一天不符"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "日期缺失或非法"
+msgstr "日期缺失或非法"
+
+#. placeholder {0}: visible.length
+#. placeholder {1}: group.total
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "显示了 {0} 条，共 {1} 条。"
+msgstr "显示了 {0} 条，共 {1} 条。"
+
+#. placeholder {0}: issue.minute.actual
+#. placeholder {1}: issue.minute.expected
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "有 {0} 根，不到应有 {1} 根的 90%"
+msgstr "有 {0} 根，不到应有 {1} 根的 90%"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "有缺口"
@@ -142,11 +456,38 @@ msgstr "本机服务没有本地仓库（没给数据目录）"
 msgid "本机服务没有本地仓库（没给数据目录），所以没有可看的数据；按配置接的数据源也还没有。"
 msgstr "本机服务没有本地仓库（没给数据目录），所以没有可看的数据；按配置接的数据源也还没有。"
 
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "本机服务没有本地仓库（没给数据目录），没有可体检的数据。"
+msgstr "本机服务没有本地仓库（没给数据目录），没有可体检的数据。"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "来源"
 msgstr "来源"
 
+#. placeholder {0}: issue.source
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "来源：{0}"
+msgstr "来源：{0}"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "来源：没记"
+msgstr "来源：没记"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "某个交易日的分钟线不到应有根数的 90%（今天按已开盘的分钟算）"
+msgstr "某个交易日的分钟线不到应有根数的 90%（今天按已开盘的分钟算）"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "正在体检"
+msgstr "正在体检"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "正在体检…"
+msgstr "正在体检…"
+
+#: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/DatasetDetail.tsx
+#: src/panels/data-status/HealthIssueRow.tsx
 msgid "正在取…"
 msgstr "正在取…"
 
@@ -160,8 +501,13 @@ msgstr "正常"
 
 #. placeholder {0}: reply.error
 #: src/panels/data-status/DataStatusBody.tsx
+#: src/panels/data-status/use-health-text.ts
 msgid "没取成（{0}）"
 msgstr "没取成（{0}）"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "没有 A 股序列"
+msgstr "没有 A 股序列"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "没有取到新的数据"
@@ -179,6 +525,10 @@ msgstr "没有取数记录（没试过，或记录丢了）"
 msgid "没有已闭合的覆盖"
 msgstr "没有已闭合的覆盖"
 
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "没有本地仓库"
+msgstr "没有本地仓库"
+
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "没有缺口"
 msgstr "没有缺口"
@@ -188,6 +538,7 @@ msgstr "没有缺口"
 msgid "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
 msgstr "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
 
+#: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "没有连上本机服务"
 msgstr "没有连上本机服务"
@@ -201,8 +552,27 @@ msgid "没进仓库的行：{declaredWhy}"
 msgstr "没进仓库的行：{declaredWhy}"
 
 #: src/panels/data-status/DataStatusBody.tsx
+#: src/panels/data-status/use-health-text.ts
 msgid "没连上本机服务"
 msgstr "没连上本机服务"
+
+#. placeholder {0}: group.issues.length
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "清单最多列 {0} 条，另有 {hidden} 条没有列出：重取一些再体检，会列出后面的。"
+msgstr "清单最多列 {0} 条，另有 {hidden} 条没有列出：重取一些再体检，会列出后面的。"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "清除选择"
+msgstr "清除选择"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "源回了空，没有改动"
+msgstr "源回了空，没有改动"
+
+#. placeholder {0}: value.rows
+#: src/panels/data-status/use-health-text.ts
+msgid "源给的还是这样（重取 {0} 行）"
+msgstr "源给的还是这样（重取 {0} 行）"
 
 #: src/panels/data-status/use-outcome-text.ts
 msgid "源返回空（日历上该有数据，没记覆盖）"
@@ -215,6 +585,10 @@ msgstr "状态"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "状态：{name}"
 msgstr "状态：{name}"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "盘中快照残留"
+msgstr "盘中快照残留"
 
 #: src/panels/data-status/use-outcome-text.ts
 msgid "确认无数据（交易日历上这段没有交易）"
@@ -236,6 +610,10 @@ msgstr "缺口"
 msgid "缺的交易日按月分布"
 msgstr "缺的交易日按月分布"
 
+#: src/panels/data-status/use-health-text.ts
+msgid "股票代码缺失"
+msgstr "股票代码缺失"
+
 #. placeholder {0}: result.filled.segments
 #. placeholder {1}: result.filled.rows
 #: src/panels/data-status/DataStatusBody.tsx
@@ -250,11 +628,17 @@ msgstr "表格数据集"
 msgid "覆盖（UTC 日）"
 msgstr "覆盖（UTC 日）"
 
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "覆盖区间"
+msgstr "覆盖区间"
+
 #: src/panels/data-status/use-outcome-text.ts
 msgid "请求失败：{reason}"
 msgstr "请求失败：{reason}"
 
 #. placeholder {0}: formatDateTime(data.updatedAt)
+#. placeholder {0}: formatTime(health.at)
+#: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "读不到本机服务。停在 {0}"
 msgstr "读不到本机服务。停在 {0}"
@@ -263,9 +647,25 @@ msgstr "读不到本机服务。停在 {0}"
 msgid "还没有接数据源"
 msgstr "还没有接数据源"
 
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "还没有日 K"
+msgstr "还没有日 K"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "这一天不是 A 股交易日（按交易所休市日历）"
+msgstr "这一天不是 A 股交易日（按交易所休市日历）"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "这一天正在重取"
+msgstr "这一天正在重取"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这一段已经没有缺口了"
 msgstr "这一段已经没有缺口了"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "这个品种没有可体检的数据"
+msgstr "这个品种没有可体检的数据"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这个序列原来的来源现在没连上，取不了"
@@ -278,6 +678,28 @@ msgstr "这个序列正在重新取，等它取完"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "这个序列没有取数记录"
 msgstr "这个序列没有取数记录"
+
+#. placeholder {0}: issue.instrument
+#. placeholder {1}: issue.date
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "选中 {0} {1}"
+msgstr "选中 {0} {1}"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "逐条按原来的来源把那一天整天再取一遍；取到的是什么就存什么，不手改值"
+msgstr "逐条按原来的来源把那一天整天再取一遍；取到的是什么就存什么，不手改值"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "逐项结果"
+msgstr "逐项结果"
+
+#: src/panels/data-status/HealthIssueRow.tsx
+msgid "重取会按这个来源把这一天整天再取一遍，不手改值"
+msgstr "重取会按这个来源把这一天整天再取一遍，不手改值"
+
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "重新体检"
+msgstr "重新体检"
 
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "重新取"
@@ -299,3 +721,15 @@ msgstr "限速排队"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "限速排队：{queueWhy}"
 msgstr "限速排队：{queueWhy}"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "零量平价：成交量 0，开高低收相等（数据源停牌日给昨收）"
+msgstr "零量平价：成交量 0，开高低收相等（数据源停牌日给昨收）"
+
+#: src/panels/data-status/use-health-text.ts
+msgid "非停牌日开高低收存在零价或负价"
+msgstr "非停牌日开高低收存在零价或负价"
+
+#: src/panels/data-status/spec.tsx
+msgid "页"
+msgstr "页"
