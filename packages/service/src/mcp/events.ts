@@ -22,7 +22,8 @@ import type { McpService } from './service.ts'
 
 /** 监控事件流里的两类：alert.price（价格告警触发，编号是触发记录 id）、alert.health（监控规则触发，编号是事件 id）；别的不出。 */
 export function fromMonitorEvent(event: MonitorEvent): EventInput | null {
-  const summary = `${event.subject} ${event.detail}`
+  // 价格告警的 detail 本来就以品种开头（alerts/webhook.ts 的 noticeText）：已经写了对象的不再重复一遍。
+  const summary = event.detail.includes(event.subject) ? event.detail : `${event.subject} ${event.detail}`
   if (event.code === 'alert.price') return { kind: 'alert', ref: event.ref ?? event.id, summary, at: event.at }
   if (event.code === 'alert.health') return { kind: 'rule', ref: event.id, summary, at: event.at }
   return null

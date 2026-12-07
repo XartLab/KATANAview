@@ -216,6 +216,14 @@ describe('MCP 事件流（#2778）', () => {
     relayMonitorEvents(mcp, log)
     log.append({ tier: 'action', code: 'alert.price', subject: '600519.SH', detail: '上穿 1500', ref: 'trig-1' })
     log.append({ tier: 'notice', code: 'link.down', subject: 'okx', detail: '断线' })
+    // 价格告警的正文已经以品种开头（noticeText）：摘要里不重复
+    log.append({
+      tier: 'action',
+      code: 'alert.price',
+      subject: 'BTC.OKX',
+      detail: 'BTC.OKX 价格告警触发',
+      ref: 'trig-2',
+    })
     log.append({ tier: 'notice', code: 'alert.health', subject: 'OKX', detail: '延迟 p95 900 >= 800' })
     const run = {
       id: 'run-1',
@@ -228,7 +236,8 @@ describe('MCP 事件流（#2778）', () => {
     relayRun(mcp)('lane-1', run as Run)
     expect(mcp.of(MAIN_PRINCIPAL).feed.journal().events).toEqual([
       { id: 'e1-1', kind: 'alert', ref: 'trig-1', summary: '600519.SH 上穿 1500', at: 5 },
-      { id: 'e1-2', kind: 'rule', ref: 'evt-1', summary: 'OKX 延迟 p95 900 >= 800', at: 5 },
+      { id: 'e1-2', kind: 'alert', ref: 'trig-2', summary: 'BTC.OKX 价格告警触发', at: 5 },
+      { id: 'e1-3', kind: 'rule', ref: 'evt-1', summary: 'OKX 延迟 p95 900 >= 800', at: 5 },
     ])
     expect(mcp.of('lane-1').feed.journal().events).toEqual([
       { id: 'e1-1', kind: 'task', ref: 'run-1', summary: '盘前简报: failed (maxSteps)', at: 9 },
