@@ -4624,6 +4624,11 @@ button.kc-object-name:hover {
 .kc-pb-tag.is-warn {
   color: var(--signal-amber);
 }
+/* 可卖被卡住的原因（T+1、挂单，#2788）：中性提示，不用涨跌的红绿，比「估算」深一档；在数前面，右对齐的数字照样对齐 */
+.kc-pb-tag.is-hold {
+  margin: 0 4px 0 0;
+  color: var(--ink-200);
+}
 .kc-pb-tag.is-sim {
   color: var(--signal-blue);
 }
