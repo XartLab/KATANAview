@@ -1245,13 +1245,13 @@
   width: 26%;
 }
 .kc-probe-matrix th:nth-child(3) {
-  width: 12%;
+  width: 11%;
 }
 .kc-probe-matrix th:nth-child(4) {
-  width: 15%;
+  width: 16%;
 }
 .kc-probe-matrix th:nth-child(5) {
-  width: 20%;
+  width: 23%;
 }
 .kc-probe-cell {
   display: inline-flex;
