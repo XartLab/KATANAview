@@ -5016,6 +5016,38 @@ button.kc-object-name:hover {
 .kc-lt-summary {
   color: var(--ink-100);
 }
+/* 交易表「导出 CSV」的预览（#2788）：导出前写清行数、区间、文件名。块之间靠细线分开，不加框（不变量：版式） */
+.kc-lt-dash {
+  color: var(--ink-300);
+}
+.kc-lt-preview {
+  margin: 8px 0 4px;
+  padding: 8px 0;
+  border-top: var(--hairline);
+  border-bottom: var(--hairline);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-lt-preview p {
+  margin: 0;
+}
+.kc-lt-preview p + p {
+  margin-top: 2px;
+}
+.kc-lt-preview strong {
+  color: var(--ink-100);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-lt-preview .is-warn {
+  color: var(--signal-amber);
+}
+.kc-lt-preview-file {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kc-lt-message {
   min-height: 16px;
   margin: 4px 0 0;
