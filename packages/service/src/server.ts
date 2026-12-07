@@ -35,10 +35,9 @@ import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
 import { routeResearch } from './research/route.ts'
 import { createScriptRunner, type ScriptRunner } from './research/script-runner.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
-import { handleMcp, MCP_PATH, routeMcpAdmin } from './mcp/route.ts'
+import { routeMcpAdmin } from './mcp/route.ts'
 import type { McpService } from './mcp/service.ts'
-import { handleEventsStream, handleEventsTicket } from './mcp/events.ts'
-import { EVENTS_PATH, EVENTS_TICKET_PATH } from './mcp/timing.ts'
+import { OPEN_PATHS, routeOpenSurface } from './mcp/open.ts'
 import { routePageCalls } from './page-calls/route.ts'
 import type { PageCallsService } from './page-calls/queue.ts'
 import { routePacks, type PacksAdmin } from './packs/route.ts'
@@ -200,10 +199,9 @@ export function createService(options: ServiceOptions): Service {
     // 部件子域（w-<随机>.localhost）：不过主接口的 token、Origin 关，也到不了主接口的任何路由；只出部件页与入口脚本。
     if (options.widgets?.claims(request, port)) return options.widgets.serve(request, response)
     // /mcp 先于下面所有的关：它的 Origin 规则与别的接口相反（不许有），自己过 Host、Origin、MCP 令牌三关，不看运行 token。
-    if (options.mcp && pathname === MCP_PATH) return handleMcp(options.mcp, request, response, port, options.version)
-    // 事件流（#2778）同 /mcp 的关：换票据要 MCP 令牌，开流凭一次性票据；都不看运行 token。
-    if (options.mcp && pathname === EVENTS_TICKET_PATH) return handleEventsTicket(options.mcp, request, response, port)
-    if (options.mcp && pathname === EVENTS_PATH) return handleEventsStream(options.mcp, request, response, port)
+    // 开放面的其余几条（#2778：事件流、/openapi.json）同 /mcp：换票据、取契约要 MCP 令牌，开流凭一次性票据。分派照 mcp/openapi.ts 的表。
+    if (options.mcp && OPEN_PATHS.has(pathname))
+      return routeOpenSurface(options.mcp, request, response, pathname, port, options.version)
     if (options.site?.claims(request, pathname)) return options.site.route(request, response, port)
     // 同源的 GET 浏览器不带 Origin（只有跨源请求和 POST 等才带）：网页版里界面与服务同源，凭 Sec-Fetch-Site 认出来，按本来源算；
     // 不是浏览器发的请求（没有 Sec-Fetch-Site）照旧算没有 Origin、被拒。

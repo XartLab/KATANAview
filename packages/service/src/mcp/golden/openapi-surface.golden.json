@@ -1,0 +1,66 @@
+{
+  "about": "开放面过滤的金样例（#2778）：一张混着开放面与管理接口的路由表，生成的文档只留 surface 为 open 的路径与方法；同一路径上的不同方法合在一个 path 下。",
+  "routes": [
+    {
+      "method": "post",
+      "path": "/mcp",
+      "surface": "open",
+      "operationId": "mcp",
+      "summary": "s",
+      "auth": "mcpToken",
+      "replies": {}
+    },
+    {
+      "method": "get",
+      "path": "/mcp/tokens",
+      "surface": "ui",
+      "operationId": "listTokens",
+      "summary": "s",
+      "auth": "runToken",
+      "replies": {}
+    },
+    {
+      "method": "post",
+      "path": "/mcp/tokens",
+      "surface": "ui",
+      "operationId": "issueToken",
+      "summary": "s",
+      "auth": "runToken",
+      "replies": {}
+    },
+    {
+      "method": "get",
+      "path": "/things",
+      "surface": "open",
+      "operationId": "listThings",
+      "summary": "s",
+      "auth": "mcpToken",
+      "replies": {}
+    },
+    {
+      "method": "post",
+      "path": "/things",
+      "surface": "open",
+      "operationId": "addThing",
+      "summary": "s",
+      "auth": "mcpToken",
+      "replies": {}
+    },
+    {
+      "method": "delete",
+      "path": "/things/{id}",
+      "surface": "ui",
+      "operationId": "dropThing",
+      "summary": "s",
+      "auth": "runToken",
+      "replies": {}
+    }
+  ],
+  "expectPaths": { "/mcp": ["post"], "/things": ["get", "post"] },
+  "expectOpenSurface": {
+    "/mcp": ["post"],
+    "/mcp/events/ticket": ["post"],
+    "/mcp/events": ["get"],
+    "/openapi.json": ["get"]
+  }
+}

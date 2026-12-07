@@ -626,6 +626,8 @@ Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 
 - **续传**：每条的 `id:` 是 `<启动编号>-<序号>`；Agent 断开后换一张新票据，带 `Last-Event-ID` 请求头（或查询串 `lastEventId`）开流，从那一号之后补推，再接实时，不重不漏。缓冲留最近 500 条（同监控事件流的容量）：带回的号已被挤掉、或是别的启动的号（服务重启过），先发一条 `event: gap`（`data: {"reason": "evicted" | "restarted"}`，不带 id）再补缓冲里有的。
 - **按令牌过滤**：每个令牌有事件范围（`POST /mcp/tokens {name, events}`，`'alert' | 'rule' | 'task'` 的子集；不给是三类全收，同 0018 给新 Agent 默认开着的「读界面状态」；同名换新沿用旧的）。开流时按令牌现读，作废了的令牌换来的票据开不了；作废令牌时它开着的流一并断开。一个范围最多同时 16 条流（同 WebSocket 的连接上限）。
 
+**机器可读契约**（#2778，`mcp/openapi.ts`、`mcp/open.ts`，对齐 TSP O05）：`GET /openapi.json`（同 `/mcp` 的三关与限流）回 OpenAPI 3.1，只含开放面：`POST /mcp`、`POST /mcp/events/ticket`、`GET /mcp/events`、`GET /openapi.json` 本身；给界面用的 `/mcp/tokens`、`/mcp/tools` 不在里面。接口与契约是同一张表 `MCP_ROUTES`（每条标可见面 `open` / `ui`，照 QuantDinger 按可见面过滤的思路）：`server.ts` 按表里 `open` 的几条分派，文档由它生成；`tools/call` 的参数取这个令牌所在范围里页面交来的工具表（同 `tools/list`，`components.schemas` 里每个工具一个 `tool.<名字>`），没交过就退成任意对象。`mcp/openapi.test.ts` 守着：开放面过滤的金样例、契约快照 `mcp/golden/openapi.snapshot.json`（改了接口不更新快照就红：确认是有意的，`-u` 更新并一起提交；快照不进格式化）、用 `@seriousme/openapi-schema-validator` 验合法、表里每条在真服务上都分派得到。
+
 地址：网页版端口固定 7731，登记一次一直能用；桌面版的端口每次启动随机，登记的地址下次启动就失效（固定地址与一键登记归 #797）。界面在「连接 → Agent」的「MCP 令牌」（`src/shell/McpTokens.tsx`，调用在 `src/connections/mcp-tokens.ts`）：发完只显示一次明文令牌、地址和可复制的 `claude mcp add --transport http --scope user katana <地址> --header "Authorization: Bearer <令牌>"`。
 
 ## 监管
