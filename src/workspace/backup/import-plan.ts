@@ -107,8 +107,17 @@ export function previewTotals(categories: readonly CategoryPreview[]) {
   )
 }
 
-/** 冲突行的选择；没选的按「保留现有」（不动本机，最安全）。 */
-export const choiceOf = (choices: Readonly<Record<string, Choice>>, rowId: string): Choice => choices[rowId] ?? 'keep'
+/**
+ * 冲突行的选择；没选的按「保留现有」（不动本机，最安全）。例外：本机那一条是空的（新装时自带的空「自选」），
+ * 默认「换成导入的」——在一台新电脑上恢复备份，保留一张空列表没有意义，丢掉的也只是空的；人照样能改回保留。
+ */
+export function choiceOf(choices: Readonly<Record<string, Choice>>, row: PreviewRow): Choice {
+  const chosen = choices[row.id]
+  if (chosen) return chosen
+  return row.state.status === 'conflict' && row.state.existing.empty && !row.state.existing.replaceBlocked
+    ? 'replace'
+    : 'keep'
+}
 
 /** 「两个都留」时导入的那份换个名字：数据源的标识是 id（a-z0-9 与 - _），加「-2」；其余是名字，加「 (2)」。 */
 export function uniqueName(base: string, taken: ReadonlySet<string>, style: 'paren' | 'dash'): string {
@@ -141,7 +150,7 @@ export function planSteps(categories: readonly CategoryPreview[], choices: Reado
     for (const row of category.rows) {
       if (row.state.status === 'new') steps.push({ op: 'create', row, rename: null })
       if (row.state.status !== 'conflict') continue
-      const chosen = choiceOf(choices, row.id)
+      const chosen = choiceOf(choices, row)
       const choice = chosen === 'replace' && row.state.existing.replaceBlocked ? 'keep' : chosen
       if (choice === 'replace') steps.push({ op: 'replace', row, ref: row.state.existing.ref })
       if (choice === 'both') {

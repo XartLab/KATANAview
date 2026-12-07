@@ -38,6 +38,8 @@ export type ExistingEntry = {
   ref: string
   /** 这一条不能「换成导入的」时写为什么（台账：只有导入来的账户收得了导入的成交）。 */
   replaceBlocked?: string
+  /** 本机这一条是空的（没有品种的自选列表）：冲突默认换成导入的（import-plan.ts 的 choiceOf）。 */
+  empty?: boolean
 }
 
 /** 密钥类的一条：只有名字与去哪重填，值永远是占位（backup-format.ts 的 SECRET_PLACEHOLDER）。 */
@@ -120,6 +122,7 @@ export function watchlistEntry(list: Watchlist): Omit<ExistingEntry, 'ref'> {
     label: list.name,
     detail: t`${count} 个品种`,
     fingerprint: watchlistFingerprint(list),
+    ...(count === 0 ? { empty: true } : {}),
   }
 }
 

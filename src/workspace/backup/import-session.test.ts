@@ -146,7 +146,8 @@ describe('备份与导入中心', () => {
       ledger: { added: 1, conflicts: 0, skipped: 0 },
     })
 
-    const { batch } = await commitImport(target, shown.preview, { 'watchlists:0': 'replace' }, 1000)
+    // 本机那张默认的「自选」是空的：不用选，默认就换成导入的
+    const { batch } = await commitImport(target, shown.preview, {}, 1000)
     expect(batch.failed).toEqual([])
     expect(names(target)).toEqual(['工作区 1', '复盘台'])
     expect(

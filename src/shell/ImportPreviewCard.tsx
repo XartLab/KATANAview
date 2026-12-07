@@ -91,8 +91,8 @@ export function ImportPreviewCard({
       {preview.categories.map((category) => {
         const rows = category.problem ? [] : conflictRows(category.rows)
         if (rows.length === 0) return null
-        const all = rows.every((row) => choiceOf(choices, row.id) === choiceOf(choices, rows[0].id))
-          ? choiceOf(choices, rows[0].id)
+        const all = rows.every((row) => choiceOf(choices, row) === choiceOf(choices, rows[0]))
+          ? choiceOf(choices, rows[0])
           : null
         return (
           <section key={category.id} className="kc-bk-conflicts" aria-label={t`${categoryName(category.id)}的冲突`}>
@@ -125,7 +125,7 @@ export function ImportPreviewCard({
                     detail={row.detail}
                     existingLabel={row.state.existing.label}
                     existingDetail={row.state.existing.detail}
-                    choice={choiceOf(choices, row.id)}
+                    choice={choiceOf(choices, row)}
                     onChoice={(choice) => choose(row.id, choice)}
                     replaceBlocked={row.state.existing.replaceBlocked}
                     replaceText={category.id === 'ledger' ? t`追加到现有` : undefined}

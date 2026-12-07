@@ -158,6 +158,18 @@ describe('写入计划', () => {
     expect(planSteps([category], { 'ledger:0': 'replace' })).toEqual([])
   })
 
+  it('本机那一条是空的（新装自带的空自选）：冲突默认换成导入的；人选了保留就保留', () => {
+    const categories = preview()
+    const row = categories[0].rows[0]
+    if (row.state.status !== 'conflict') throw new Error('应该是冲突')
+    const emptied: CategoryPreview = {
+      ...categories[0],
+      rows: [{ ...row, state: { ...row.state, existing: { ...row.state.existing, empty: true } } }],
+    }
+    expect(planSteps([emptied], {})).toMatchObject([{ op: 'replace', ref: 'w-local' }])
+    expect(planSteps([emptied], { 'watchlists:0': 'keep' })).toEqual([])
+  })
+
   it('另起的名字不撞本机的，也不撞同一批里另起的', () => {
     expect(uniqueName('核心', new Set(['核心', '核心 (2)']), 'paren')).toBe('核心 (3)')
     expect(uniqueName('my-quotes', new Set(['my-quotes']), 'dash')).toBe('my-quotes-2')
