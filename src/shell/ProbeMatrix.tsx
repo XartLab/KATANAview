@@ -81,7 +81,7 @@ export function ProbeMatrix({ rows, running, now }: { rows: readonly ProbeRow[];
             : running
               ? ''
               : row.last?.connectivityOnly
-                ? t`非交易时段`
+                ? ''
                 : row.reason && !row.last
                   ? translateText(row.reason.text)
                   : detail
@@ -106,7 +106,11 @@ export function ProbeMatrix({ rows, running, now }: { rows: readonly ProbeRow[];
                       <ChevronRight aria-hidden="true" className="kc-probe-chevron" />
                     </button>
                   ) : (
-                    <span className="kc-probe-cell" data-tone={cell.tone ?? 'none'}>
+                    <span
+                      className="kc-probe-cell"
+                      data-tone={cell.tone ?? 'none'}
+                      title={row.last?.connectivityOnly ? detail : undefined}
+                    >
                       {cell.tone && <StatusIcon tone={cell.tone} label="" />}
                       <span>{cell.text}</span>
                       {note !== '' && (

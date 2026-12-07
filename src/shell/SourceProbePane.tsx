@@ -119,7 +119,9 @@ export function SourceProbePane({ client }: { client: SourceProbeClient }) {
               <table aria-label={t`检测日志`}>
                 <thead>
                   <tr>
-                    <th scope="col">{t`时间`}</th>
+                    <th scope="col" className="is-num">
+                      {t`时间`}
+                    </th>
                     <th scope="col">{t`数据集`}</th>
                     <th scope="col">{t`结果`}</th>
                     <th scope="col" className="is-num">

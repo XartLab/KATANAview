@@ -1222,6 +1222,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.kc-probe-matrix tbody > tr:not(.kc-probe-detail) > * {
+  height: 30px;
+}
 .kc-probe-matrix thead th,
 .kc-probe-log thead th {
   color: var(--k-content-secondary-foreground);
@@ -1267,7 +1270,6 @@
 }
 button.kc-probe-cell {
   height: 22px;
-  margin: -2px 0;
   padding: 0 var(--space-1);
   border: 1px solid var(--k-status-danger-border);
   border-radius: var(--radius-sm);
