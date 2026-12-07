@@ -619,6 +619,8 @@ Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 
 | Origin | **必须没有**：命令行 Agent 不带 Origin，浏览器里的网页发 POST 一定带 | 403，不带 CORS 头（连预检也是） |
 | 令牌 | `Authorization: Bearer <MCP 令牌>`；运行 token、测试车道 token 都不认 | 401 |
 
+**限流**（#2778，`mcp/rate-limit.ts`，对齐 TSP O03）：过了上面三关再过限流，每个令牌一只令牌桶，起步每分钟 120 次、突发 20（照 TSP 默认的每 Token 每分钟 120 次；突发是起步值；都待实测，#2779），用环境变量 `KATANA_MCP_RATE_PER_MINUTE`、`KATANA_MCP_RATE_BURST` 改（不合规矩用默认）。超了回 429、`Retry-After`（补够下一次要等的秒数，向上取整）和 JSON-RPC 错误体 `{jsonrpc: '2.0', id: null, error: {code: -32029, message, data: {retryAfter}}}`（-32029 在 JSON-RPC 留给实现的 -32000～-32099 段里；超限的请求不读体，所以 `id` 是 null）。没过三关的请求（错令牌、带 Origin）不扣桶。桶只在内存里，服务重启从满桶起；作废令牌一并清掉它的桶。`GET /mcp/tokens` 的每行带 `usage: {used, denied, perMinute, burst}`（近一分钟放行与被拒的次数），「MCP 令牌」每行画成用量条。
+
 地址：网页版端口固定 7731，登记一次一直能用；桌面版的端口每次启动随机，登记的地址下次启动就失效（固定地址与一键登记归 #797）。界面在「连接 → Agent」的「MCP 令牌」（`src/shell/McpTokens.tsx`，调用在 `src/connections/mcp-tokens.ts`）：发完只显示一次明文令牌、地址和可复制的 `claude mcp add --transport http --scope user katana <地址> --header "Authorization: Bearer <令牌>"`。
 
 ## 监管

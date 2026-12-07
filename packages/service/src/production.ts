@@ -41,7 +41,7 @@ import { backfillInbox } from './inbox/backfill.ts'
 import { createMainDataStatus, type DataStatusService } from './data-status/route.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
-import { createMcpService, type McpService } from './mcp/service.ts'
+import { createMcpService, mcpRateFromEnv, type McpService } from './mcp/service.ts'
 import { createPageCallsService, type PageCallsService } from './page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
@@ -238,7 +238,12 @@ export function createProductionSources({
   const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
   const pageCalls = createPageCallsService()
   tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
-  const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
+  // 限流可配（同 TSP 的 OPEN_API_RATE_LIMIT_PER_MIN）：KATANA_MCP_RATE_PER_MINUTE、KATANA_MCP_RATE_BURST，不合规矩用默认（rate-limit.ts）。
+  const mcp = createMcpService({
+    ...(dataDir ? { dataDir } : {}),
+    pageCalls,
+    tuning: { rate: mcpRateFromEnv(process.env) },
+  })
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
   const monitor: MonitorService | null = mainScope
     ? createMonitorService({

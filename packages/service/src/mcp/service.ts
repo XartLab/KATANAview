@@ -6,6 +6,7 @@
 import { join } from 'node:path'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { PageCallsService } from '../page-calls/queue.ts'
+import { DEFAULT_RATE, parseRate, take, usage, type Bucket, type RateConfig, type Usage } from './rate-limit.ts'
 import { createTokenStore, type TokenStore } from './tokens.ts'
 import { createToolsStore, type ToolsStore } from './tools.ts'
 
@@ -15,16 +16,32 @@ export const WINDOW_MS = 3000
  * 减 10 秒余量，让 Agent 先收到我们的原因而不是它自己的超时（0060 第 1 节，2026-11-24 读 SDK 1.32.2）。 */
 export const REPLY_MS = 50_000
 
-export type McpScope = { tokens: TokenStore; tools: ToolsStore }
+export type McpScope = {
+  tokens: TokenStore
+  tools: ToolsStore
+  /** 每个令牌（按名字）一只令牌桶（rate-limit.ts）；只在内存里，服务重启从满桶起（同 TSP：重启清零无害）。 */
+  buckets: Map<string, Bucket>
+}
 
-/** 可调项（测试里压小）。 */
-export type McpTuning = { windowMs?: number; replyMs?: number; now?: () => number }
+/** 可调项（测试里压小）。rate 是限流（默认照 TSP 的每分钟 120、突发 20，见 rate-limit.ts）。 */
+export type McpTuning = { windowMs?: number; replyMs?: number; now?: () => number; rate?: RateConfig }
+
+/** 从环境变量读限流配置：KATANA_MCP_RATE_PER_MINUTE、KATANA_MCP_RATE_BURST（照 TSP 用环境变量 OPEN_API_RATE_LIMIT_PER_MIN 配）。 */
+export const mcpRateFromEnv = (env: Record<string, string | undefined>): RateConfig =>
+  parseRate({ perMinute: env.KATANA_MCP_RATE_PER_MINUTE, burst: env.KATANA_MCP_RATE_BURST })
+
+export type Admission = { allowed: true } | { allowed: false; retryAfterSec: number }
 
 export type McpService = {
   readonly pageCalls: PageCallsService
   readonly windowMs: number
   readonly replyMs: number
+  readonly rate: RateConfig
   of(principal: Principal): McpScope
+  /** 这个令牌来了一次调用：放不放行（令牌桶扣一次）。 */
+  admit(principal: Principal, name: string): Admission
+  /** 这个令牌近一分钟的用量（界面的用量条）。 */
+  usage(principal: Principal, name: string): Usage
   /** 认一个出示的令牌：对上了回令牌名与发它的范围。 */
   resolve(presented: string): { name: string; principal: Principal } | null
   /** 范围没了（测试车道清理）；main 的不动。 */
@@ -36,24 +53,34 @@ export function createMcpService(options: {
   pageCalls: PageCallsService
   tuning?: McpTuning
 }): McpService {
-  const { now = Date.now } = options.tuning ?? {}
+  const { now = Date.now, rate = DEFAULT_RATE } = options.tuning ?? {}
   const scopes = new Map<Principal, McpScope>()
   const open = (principal: Principal): McpScope => {
     const dir = principal === MAIN_PRINCIPAL ? options.dataDir : undefined
     const scope: McpScope = {
       tokens: createTokenStore({ ...(dir ? { path: join(dir, 'mcp-tokens.json') } : {}), now }),
       tools: createToolsStore(dir ? { path: join(dir, 'mcp-tools.json') } : {}),
+      buckets: new Map(),
     }
     scopes.set(principal, scope)
     return scope
   }
   // main 的令牌要在第一个请求之前就读进来：/mcp 是靠令牌认出范围的。
   open(MAIN_PRINCIPAL)
+  const scopeOf = (principal: Principal) => scopes.get(principal) ?? open(principal)
   return {
     pageCalls: options.pageCalls,
     windowMs: options.tuning?.windowMs ?? WINDOW_MS,
     replyMs: options.tuning?.replyMs ?? REPLY_MS,
-    of: (principal) => scopes.get(principal) ?? open(principal),
+    rate,
+    of: scopeOf,
+    admit(principal, name) {
+      const { buckets } = scopeOf(principal)
+      const result = take(buckets.get(name) ?? null, now(), rate)
+      buckets.set(name, result.bucket)
+      return result.allowed ? { allowed: true } : { allowed: false, retryAfterSec: result.retryAfterSec }
+    },
+    usage: (principal, name) => usage(scopeOf(principal).buckets.get(name) ?? null, now(), rate),
     resolve(presented) {
       for (const [principal, scope] of scopes) {
         const found = scope.tokens.resolve(presented)

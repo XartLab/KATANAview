@@ -12,7 +12,7 @@ import { simAdapter } from '../dev/sim-source.ts'
 import { createService, type Service } from '../server.ts'
 import { createScope, systemClock } from '../sources.ts'
 import { goodHeaders, send } from '../test-support.ts'
-import { MAX_WAITING_CALLS, NO_TOOLS_YET, NO_WINDOW, QUEUE_FULL } from './route.ts'
+import { MAX_WAITING_CALLS, NO_TOOLS_YET, NO_WINDOW, QUEUE_FULL, RATE_LIMITED_CODE } from './route.ts'
 import { createMcpService, type McpTuning } from './service.ts'
 import { createTokenStore, MAX_TOKENS } from './tokens.ts'
 
@@ -240,6 +240,59 @@ describe('令牌存储', () => {
   })
 })
 
+describe('限流（#2778）', () => {
+  it('每个令牌一只桶：突发用完回 429、Retry-After 与 JSON-RPC 错误体；别的令牌不受影响；列表带近一分钟用量与被拒次数', async () => {
+    let now = Date.parse('2026-12-07T01:00:00Z')
+    const { raw, issue, ui } = await boot({ tuning: { now: () => now, rate: { perMinute: 60, burst: 2 } } })
+    const first = { authorization: `Bearer ${await issue('claude-code')}` }
+    const second = { authorization: `Bearer ${await issue('codex')}` }
+    const body = { jsonrpc: '2.0', id: 7, method: 'tools/list' }
+    expect((await raw('POST', first, body)).status).toBe(200)
+    expect((await raw('POST', first, body)).status).toBe(200)
+    const limited = await raw('POST', first, body)
+    expect(limited.status).toBe(429)
+    // 每分钟 60 次 = 每秒补一次，桶空了等 1 秒
+    expect(limited.headers['retry-after']).toBe('1')
+    expect(limited.headers['content-type']).toContain('application/json')
+    expect(JSON.parse(limited.body)).toEqual({
+      jsonrpc: '2.0',
+      id: null,
+      error: {
+        code: RATE_LIMITED_CODE,
+        message: expect.stringContaining('retry after 1 seconds'),
+        data: { retryAfter: 1 },
+      },
+    })
+    // 别的令牌是自己的桶
+    expect((await raw('POST', second, body)).status).toBe(200)
+    // 补够一次就放行
+    now += 1000
+    expect((await raw('POST', first, body)).status).toBe(200)
+    const rows = (await ui('GET', '/mcp/tokens')).body.tokens as { name: string; usage: unknown }[]
+    expect(Object.fromEntries(rows.map((row) => [row.name, row.usage]))).toEqual({
+      'claude-code': { used: 3, denied: 1, perMinute: 60, burst: 2 },
+      codex: { used: 1, denied: 0, perMinute: 60, burst: 2 },
+    })
+    // 一分钟后用量归零
+    now += 61_000
+    expect((await ui('GET', '/mcp/tokens')).body.tokens[0].usage).toMatchObject({ used: 0, denied: 0 })
+  })
+
+  it('错令牌、没过 Host / Origin 关的请求不扣任何桶；作废令牌清掉它的桶', async () => {
+    const { raw, issue, ui, port } = await boot({ tuning: { rate: { perMinute: 60, burst: 1 } } })
+    const auth = { authorization: `Bearer ${await issue('claude-code')}` }
+    const body = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
+    expect((await raw('POST', { ...auth, origin: ORIGIN }, body)).status).toBe(403)
+    expect((await raw('POST', { ...auth, host: `evil.example:${port}` }, body)).status).toBe(403)
+    expect((await raw('POST', { authorization: 'Bearer nope' }, body)).status).toBe(401)
+    expect((await raw('POST', auth, body)).status).toBe(200)
+    expect((await raw('POST', auth, body)).status).toBe(429)
+    expect((await ui('DELETE', '/mcp/tokens/claude-code')).status).toBe(200)
+    const fresh = { authorization: `Bearer ${await issue('claude-code')}` }
+    expect((await raw('POST', fresh, body)).status).toBe(200)
+  })
+})
+
 describe('令牌与工具说明的接口', () => {
   it('发放 → 列表（没有明文）→ 作废；只给 ui，要运行 token 与 Origin', async () => {
     const { ui, port } = await boot()
@@ -249,7 +302,14 @@ describe('令牌与工具说明的接口', () => {
     expect(made.body).toMatchObject({ name: 'claude-code', url: `http://127.0.0.1:${port}/mcp` })
     expect(typeof made.body.token).toBe('string')
     const listed = await ui('GET', '/mcp/tokens')
-    expect(listed.body.tokens).toEqual([{ name: 'claude-code', createdAt: expect.any(Number), lastUsedAt: null }])
+    expect(listed.body.tokens).toEqual([
+      {
+        name: 'claude-code',
+        createdAt: expect.any(Number),
+        lastUsedAt: null,
+        usage: { used: 0, denied: 0, perMinute: 120, burst: 20 },
+      },
+    ])
     expect(JSON.stringify(listed.body)).not.toContain(made.body.token)
     expect((await ui('POST', '/mcp/tokens', { name: 'Bad Name' })).body).toEqual({ error: 'invalid_name' })
     expect((await ui('DELETE', '/mcp/tokens/nope')).status).toBe(404)
