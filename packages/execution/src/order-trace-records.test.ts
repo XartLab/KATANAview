@@ -7,6 +7,7 @@ import {
   type Trade,
   createLedger,
   createMemoryPort,
+  sellableOfTrades,
 } from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
 import { createGateway } from './gateway.ts'
@@ -42,10 +43,14 @@ async function setup(decorateVenue?: (venue: Venue) => Venue) {
   let phase: 'continuous' | 'closed' = 'continuous'
   const rules: PaperRules = {
     market: (instrument) => (instrument === STOCK ? 'ashare' : instrument === COIN ? 'crypto' : null),
-    ashare: ({ held, buys, reserved, now: at }) => {
-      const today = buys
-        .filter((buy) => Math.floor(buy.time / DAY) === Math.floor(at / DAY))
-        .reduce((sum, buy) => sum + buy.qty, 0)
+    ashare: ({ held, fills, pendingSells, now: at }) => {
+      // 可卖走台账包的同一个函数（#2788）；交易日在测试里按 UTC 自然日
+      const day = (time: number) => new Date(Math.floor(time / DAY) * DAY).toISOString().slice(0, 10)
+      const { sellable } = sellableOfTrades(fills, pendingSells, {
+        settlement: 'T+1',
+        today: day(at),
+        tradeDateOf: day,
+      })
       return {
         ok: true,
         context: {
@@ -55,7 +60,7 @@ async function setup(decorateVenue?: (venue: Venue) => Venue) {
           settlement: 'T+1',
           limits: { up: '11', down: '9' },
           held: String(held),
-          sellable: String(Math.max(0, held - today - reserved)),
+          sellable,
         },
       }
     },

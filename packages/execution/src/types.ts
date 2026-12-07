@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Account, AccountSource, Order, OrderState, OrderType, Side } from '@katanaview/ledger'
+import type { Account, AccountSource, Order, OrderState, OrderType, SellableTrade, Side } from '@katanaview/ledger'
 
 // Execution Gateway 与场所（venue）的公共类型（决策记录 0016）。
 
@@ -234,7 +234,8 @@ export type PaperFeed = {
 
 /**
  * 模拟盘的 A 股规则与品种归属（规则表在市场包，执行包不引它，所以由服务交进来）。
- * ashare：A 股账户下单前要的情形（held、buys 由场所按台账算好交进来）；拿不到（行情还没到）返回原因。
+ * ashare：A 股账户下单前要的情形（held、fills、pendingSells 由场所按台账与挂单交进来，可卖由服务用台账包的 sellableOfTrades 算，
+ * 跟仓位表读同一个函数，#2788）；拿不到（行情还没到）返回原因。
  * sealed：这个价上品种是不是封在涨停（买单只排队）或跌停（卖单只排队）；不是 A 股、没有涨跌停是 null。
  * market：这个品种属于哪个市场，认不得是 null（账户只能交易自己市场的品种）。
  */
@@ -244,8 +245,10 @@ export type PaperRules = {
     instrument: string
     now: number
     held: number
-    buys: readonly { qty: number; time: number }[]
-    reserved: number
+    /** 这个账户在这个品种上的全部成交，按先后排好（批次按买入交易日记、卖出按 FIFO 消耗）。 */
+    fills: readonly SellableTrade[]
+    /** 还挂着的卖单的未成交数量。 */
+    pendingSells: readonly string[]
   }) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
   sealed: (instrument: string, price: number, now: number) => 'up' | 'down' | null
 }
@@ -257,8 +260,8 @@ export type VenueLookup = {
   order: (orderId: string) => Order | undefined
   /** 这个账户在这个品种上的净持仓数量（十进制字符串，空仓 "0"）。 */
   net: (accountId: string, instrument: string) => string
-  /** 这个账户的买入成交（模拟盘算 T+1 可卖用）。 */
-  buys: (accountId: string, instrument: string) => { qty: number; time: number }[]
+  /** 这个账户在这个品种上的成交，按先后排好（模拟盘算 T+1 可卖用，#2788）。 */
+  fills: (accountId: string, instrument: string) => SellableTrade[]
   account: (accountId: string) => Account | undefined
   /** 这个账户里还没结束的委托（场所对账、重连后核实用）。 */
   liveOrders: (accountId: string) => Order[]
