@@ -66,8 +66,8 @@ export function PageBody({ ctx }: { ctx: PanelContext }) {
     const when = off ? formatMonthDayMinute(off.at) : ''
     return (
       <PanelState
-        tag={t`已停用`}
-        title={t`「${page.definition.name}」已停用`}
+        tag={off?.by === 'load' ? t`装载失败，已停用` : t`已停用`}
+        title={page.definition.name}
         actions={
           off?.by === 'load' ? (
             // 装载失败的直接启用只会再失败一次：去设置里改定义，保存就重新启用。

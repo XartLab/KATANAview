@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { DatasetField } from '@katanaview/market/wire/dataset'
 import { i18n } from '../i18n/i18n'
-import { pageColumns } from './user-page-columns'
+import { fitDigits, pageColumns } from './user-page-columns'
 import { pageTable, type PageDefinition } from './user-page-rows'
 import vectors from './user-page-rows.vectors.json'
 
@@ -55,5 +55,29 @@ describe('自建分析页的列声明', () => {
     const volume: DatasetField = { name: 'volume', label: 'Volume', type: 'number', unit: 'shares', role: 'value' }
     const columns = pageColumns(i18n, [{ key: 'volume', kind: 'field', field: 'volume' }], [volume])
     expect(columns[0]?.label).toBe('成交量（股）')
+  })
+
+  it('布尔字段写是 / 否', () => {
+    const st: DatasetField = { name: 'st', label: 'ST', type: 'boolean', role: 'category' }
+    expect(pageColumns(i18n, [{ key: 'st', kind: 'field', field: 'st' }], [st])[0]?.map).toEqual({
+      true: '是',
+      false: '否',
+    })
+  })
+
+  it('没定小数位的数列按实际的数统一位数，最多 4 位；定了的、一百万以上的不动', () => {
+    const columns = fitDigits(
+      [
+        { key: 'rps', label: 'RPS', format: 'auto' },
+        { key: 'price', label: '价', format: 'auto', digits: 2 },
+        { key: 'big', label: '额', format: 'auto' },
+      ],
+      [
+        { rps: 95, price: 7.1, big: 12_345_678.9 },
+        { rps: 99.5, price: 12.86, big: null },
+        { rps: 1 / 3, price: null, big: 3 },
+      ],
+    )
+    expect(columns.map((column) => column.digits)).toEqual([4, 2, 0])
   })
 })

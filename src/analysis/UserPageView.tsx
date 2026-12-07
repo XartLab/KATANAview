@@ -13,7 +13,7 @@ import { DataTable } from './adapters/DataTable'
 import type { SymbolRowActions } from './functions'
 import { useDatasetTable } from './use-dataset-table'
 import { checkPageFields, symbolField, type PageIssue } from './user-page'
-import { pageColumns, pageFieldName } from './user-page-columns'
+import { fitDigits, pageColumns, pageFieldName } from './user-page-columns'
 import { pageTable, type PageDefinition } from './user-page-rows'
 import '../styles/analysis.css'
 
@@ -61,7 +61,7 @@ export function UserPageView({
     [definition, spec, state, issues],
   )
   const columns = useMemo(
-    () => (result && spec ? pageColumns(i18n, result.columns, spec.fields) : []),
+    () => (result && spec ? fitDigits(pageColumns(i18n, result.columns, spec.fields), result.rows) : []),
     [result, spec, i18n],
   )
 

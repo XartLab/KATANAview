@@ -38,10 +38,17 @@ const BOARD_VALUES: Readonly<Record<string, MessageDescriptor>> = {
   bse: msg`北交所`,
   etf: msg`ETF`,
 }
-const valueMap = (i18n: I18n, field: string): Record<string, string> | undefined =>
-  field === 'board'
+const valueMap = (i18n: I18n, field: DatasetField | undefined, name: string): Record<string, string> | undefined => {
+  // 布尔字段写「是 / 否」，不写 true / false。
+  if (field?.type === 'boolean')
+    return {
+      true: i18n._(msg({ message: '是', context: '布尔值' })),
+      false: i18n._(msg({ message: '否', context: '布尔值' })),
+    }
+  return name === 'board'
     ? Object.fromEntries(Object.entries(BOARD_VALUES).map(([key, text]) => [key, i18n._(text)]))
     : undefined
+}
 
 const AGGREGATE_NAMES: Readonly<Record<PageAggregate, MessageDescriptor>> = {
   avg: msg({ message: '平均', context: '聚合' }),
@@ -113,7 +120,7 @@ export function pageColumns(
     const field = byName.get(column.field)
     const name = pageFieldName(i18n, field, column.field)
     if (column.kind === 'group') {
-      const map = valueMap(i18n, column.field)
+      const map = valueMap(i18n, field, column.field)
       return { key: column.key, label: name, format: 'text', ...(map ? { map } : {}) }
     }
     if (column.kind === 'metric')
@@ -130,12 +137,40 @@ export function pageColumns(
         ),
         ...(field ? numberFormat(field, column.op === 'avg') : { format: 'auto' }),
       }
-    const map = valueMap(i18n, column.field)
+    const map = valueMap(i18n, field, column.field)
     return {
       key: column.key,
       label: withUnit(i18n, name, field),
       ...fieldFormat(field),
       ...(map ? { map } : {}),
     }
+  })
+}
+
+/** 一个数最多几位小数（看它的十进制写法，最多 4 位）。 */
+const fractionDigits = (value: number): number => {
+  const text = String(Math.abs(value))
+  if (text.includes('e')) return 4
+  const dot = text.indexOf('.')
+  return dot < 0 ? 0 : Math.min(4, text.length - dot - 1)
+}
+
+/**
+ * 没定小数位的数列（无单位的读数，如 RPS、量比）按这一列实际的数统一位数：95 与 99.5 同列时都写一位（95.0、99.5），小数点对齐；
+ * 一百万以上的走万 / 亿或紧凑写法，不受影响。纯函数。
+ */
+export function fitDigits(
+  columns: readonly TableColumn[],
+  rows: readonly Readonly<Record<string, unknown>>[],
+): TableColumn[] {
+  return columns.map((column) => {
+    if (column.format !== 'auto' || column.digits !== undefined) return column
+    let digits = 0
+    for (const row of rows) {
+      const value = row[column.key]
+      if (typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 1e6)
+        digits = Math.max(digits, fractionDigits(value))
+    }
+    return { ...column, digits }
   })
 }

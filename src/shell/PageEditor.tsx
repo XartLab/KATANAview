@@ -371,6 +371,7 @@ export function PageEditor({
             <TextInput
               size="sm"
               inputMode="numeric"
+              className="kc-upage-limit"
               aria-label={t`只看前几行`}
               placeholder={t`全部`}
               value={draft.limit === undefined ? '' : String(draft.limit)}

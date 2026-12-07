@@ -1761,6 +1761,17 @@ html.is-pane-dragging * {
 .kc-upage-filter > .kc-upage-error {
   grid-column: 1 / -1;
 }
+.kc-upage-filter .k-sel {
+  width: 100%;
+  min-width: 0;
+}
+.kc-upage-limit {
+  width: 120px;
+}
+.kc-upage-page .kc-packs-error {
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-upage-filter-value {
   display: inline-flex;
   align-items: center;

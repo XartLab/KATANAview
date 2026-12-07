@@ -7568,6 +7568,11 @@ msgstr "向左翻一屏（读数模式里是向左 10 根）"
 msgid "否"
 msgstr "否"
 
+#: src/analysis/user-page-columns.ts
+msgctxt "布尔值"
+msgid "否"
+msgstr "否"
+
 #: src/shell/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "启动时自动连接"
@@ -11806,6 +11811,11 @@ msgid "昨日连板数"
 msgstr "昨日连板数"
 
 #: src/shell/PageFiltersField.tsx
+msgid "是"
+msgstr "是"
+
+#: src/analysis/user-page-columns.ts
+msgctxt "布尔值"
 msgid "是"
 msgstr "是"
 

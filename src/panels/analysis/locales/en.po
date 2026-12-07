@@ -92,11 +92,6 @@ msgstr ""
 msgid "「{0}」：{1}"
 msgstr ""
 
-#. placeholder {0}: page.definition.name
-#: src/panels/analysis/PageBody.tsx
-msgid "「{0}」已停用"
-msgstr "“{0}” is switched off"
-
 #. placeholder {0}: item.name
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "「{0}」还没接上"
@@ -783,6 +778,10 @@ msgstr "Rows"
 #: src/panels/analysis/CheckForm.tsx
 msgid "行（键）；那天只有一行时不填"
 msgstr ""
+
+#: src/panels/analysis/PageBody.tsx
+msgid "装载失败，已停用"
+msgstr "Failed to load, switched off"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx

@@ -92,11 +92,6 @@ msgstr "{when} 装载失败，自动停用：{0}"
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
 
-#. placeholder {0}: page.definition.name
-#: src/panels/analysis/PageBody.tsx
-msgid "「{0}」已停用"
-msgstr "「{0}」已停用"
-
 #. placeholder {0}: item.name
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "「{0}」还没接上"
@@ -783,6 +778,10 @@ msgstr "行"
 #: src/panels/analysis/CheckForm.tsx
 msgid "行（键）；那天只有一行时不填"
 msgstr "行（键）；那天只有一行时不填"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "装载失败，已停用"
+msgstr "装载失败，已停用"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx

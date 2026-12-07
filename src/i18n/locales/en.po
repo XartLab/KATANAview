@@ -7568,6 +7568,11 @@ msgstr "Page left (10 bars left in readout mode)"
 msgid "否"
 msgstr ""
 
+#: src/analysis/user-page-columns.ts
+msgctxt "布尔值"
+msgid "否"
+msgstr ""
+
 #: src/shell/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "Connect automatically on startup"
@@ -11806,6 +11811,11 @@ msgid "昨日连板数"
 msgstr ""
 
 #: src/shell/PageFiltersField.tsx
+msgid "是"
+msgstr ""
+
+#: src/analysis/user-page-columns.ts
+msgctxt "布尔值"
 msgid "是"
 msgstr ""
 
