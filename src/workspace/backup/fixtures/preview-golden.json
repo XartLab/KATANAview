@@ -1,0 +1,62 @@
+[
+  {
+    "id": "watchlists",
+    "problem": null,
+    "counts": {
+      "added": 0,
+      "conflicts": 1,
+      "skipped": 0
+    },
+    "rows": [
+      {
+        "id": "watchlists:0",
+        "label": "核心持仓",
+        "detail": "2 个品种",
+        "status": "conflict",
+        "existing": "w-local"
+      }
+    ]
+  },
+  {
+    "id": "alerts",
+    "problem": null,
+    "counts": {
+      "added": 1,
+      "conflicts": 0,
+      "skipped": 1
+    },
+    "rows": [
+      {
+        "id": "alerts:0",
+        "label": "600519.XSHG",
+        "detail": "上穿 1800",
+        "status": "new"
+      },
+      {
+        "id": "alerts:1",
+        "label": "BTCUSDT-PERP.BINANCE",
+        "detail": "下穿 90000",
+        "status": "same",
+        "existing": "a-local"
+      }
+    ]
+  },
+  {
+    "id": "secrets",
+    "problem": null,
+    "counts": {
+      "added": 0,
+      "conflicts": 0,
+      "skipped": 1
+    },
+    "rows": [
+      {
+        "id": "secrets:0",
+        "label": "我的行情",
+        "detail": "数据源的 token：在「连接 › 数据源」里重填",
+        "status": "skip",
+        "reason": "refill"
+      }
+    ]
+  }
+]

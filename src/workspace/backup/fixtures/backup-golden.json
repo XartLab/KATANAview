@@ -1,0 +1,189 @@
+{
+  "createdAt": 1796632200000,
+  "input": [
+    {
+      "id": "watchlists",
+      "items": [
+        {
+          "id": "w-core",
+          "name": "核心持仓",
+          "items": [
+            {
+              "type": "symbol",
+              "ref": "600519.XSHG"
+            },
+            {
+              "type": "symbol",
+              "ref": "300750.XSHE"
+            }
+          ],
+          "sort": null
+        }
+      ]
+    },
+    {
+      "id": "alerts",
+      "items": [
+        {
+          "id": "a-1",
+          "symbol": "600519.XSHG",
+          "condition": "above",
+          "price": 1800,
+          "upper": null,
+          "window": null,
+          "repeat": "once",
+          "expiresAt": null,
+          "note": "突破前高",
+          "status": "active",
+          "createdAt": 1796545800000,
+          "armedAt": 1796545800000,
+          "triggeredAt": null
+        },
+        {
+          "id": "a-2",
+          "symbol": "BTCUSDT-PERP.BINANCE",
+          "condition": "below",
+          "price": 90000,
+          "upper": null,
+          "window": null,
+          "repeat": "every",
+          "expiresAt": null,
+          "note": "",
+          "status": "active",
+          "createdAt": 1796628600000,
+          "armedAt": 1796628600000,
+          "triggeredAt": null
+        }
+      ]
+    },
+    {
+      "id": "secrets",
+      "items": [
+        {
+          "kind": "sourceToken",
+          "ref": "my-quotes",
+          "name": "我的行情",
+          "value": "<needs-refill>"
+        }
+      ]
+    }
+  ],
+  "manifest": {
+    "format": "katana-backup",
+    "version": 1,
+    "createdAt": "2026-12-07T08:30:00.000Z",
+    "categories": [
+      {
+        "id": "watchlists",
+        "file": "watchlists.json",
+        "count": 1,
+        "sha256": "fef26c4779310d92be57eeca221e7c8ae9818c134e98133662d50f105c7cd112"
+      },
+      {
+        "id": "alerts",
+        "file": "alerts.json",
+        "count": 2,
+        "sha256": "4920033e47d23ed2ebf060a8cdb4217ced8b929e2c361e1b997c2405a02a2fc6"
+      },
+      {
+        "id": "secrets",
+        "file": "secrets.json",
+        "count": 1,
+        "sha256": "970338786981f49ea5f2a51961505e247b9117f931653c1ea480dd0db173f10f"
+      }
+    ]
+  },
+  "files": {
+    "watchlists.json": {
+      "category": "watchlists",
+      "items": [
+        {
+          "id": "w-core",
+          "name": "核心持仓",
+          "items": [
+            {
+              "type": "symbol",
+              "ref": "600519.XSHG"
+            },
+            {
+              "type": "symbol",
+              "ref": "300750.XSHE"
+            }
+          ],
+          "sort": null
+        }
+      ]
+    },
+    "alerts.json": {
+      "category": "alerts",
+      "items": [
+        {
+          "id": "a-1",
+          "symbol": "600519.XSHG",
+          "condition": "above",
+          "price": 1800,
+          "upper": null,
+          "window": null,
+          "repeat": "once",
+          "expiresAt": null,
+          "note": "突破前高",
+          "status": "active",
+          "createdAt": 1796545800000,
+          "armedAt": 1796545800000,
+          "triggeredAt": null
+        },
+        {
+          "id": "a-2",
+          "symbol": "BTCUSDT-PERP.BINANCE",
+          "condition": "below",
+          "price": 90000,
+          "upper": null,
+          "window": null,
+          "repeat": "every",
+          "expiresAt": null,
+          "note": "",
+          "status": "active",
+          "createdAt": 1796628600000,
+          "armedAt": 1796628600000,
+          "triggeredAt": null
+        }
+      ]
+    },
+    "secrets.json": {
+      "category": "secrets",
+      "items": [
+        {
+          "kind": "sourceToken",
+          "ref": "my-quotes",
+          "name": "我的行情",
+          "value": "<needs-refill>"
+        }
+      ]
+    },
+    "manifest.json": {
+      "format": "katana-backup",
+      "version": 1,
+      "createdAt": "2026-12-07T08:30:00.000Z",
+      "categories": [
+        {
+          "id": "watchlists",
+          "file": "watchlists.json",
+          "count": 1,
+          "sha256": "fef26c4779310d92be57eeca221e7c8ae9818c134e98133662d50f105c7cd112"
+        },
+        {
+          "id": "alerts",
+          "file": "alerts.json",
+          "count": 2,
+          "sha256": "4920033e47d23ed2ebf060a8cdb4217ced8b929e2c361e1b997c2405a02a2fc6"
+        },
+        {
+          "id": "secrets",
+          "file": "secrets.json",
+          "count": 1,
+          "sha256": "970338786981f49ea5f2a51961505e247b9117f931653c1ea480dd0db173f10f"
+        }
+      ]
+    }
+  }
+}
