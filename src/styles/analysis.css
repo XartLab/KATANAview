@@ -1423,3 +1423,6 @@
 .kc-upage-more {
   color: var(--ink-200);
 }
+.kc-upage .kc-an-table-reason {
+  padding: 6px 8px;
+}

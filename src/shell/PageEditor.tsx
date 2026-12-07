@@ -345,7 +345,10 @@ export function PageEditor({
               />
               <Segmented
                 label={t`排序方向`}
-                value={draft.sort?.descending === false ? 'asc' : 'desc'}
+                value={
+                  // 明细表没选排序列时照原次序，方向两个都不亮；热度榜默认按行数从多到少。
+                  !draft.sort && draft.template === 'table' ? null : draft.sort?.descending === false ? 'asc' : 'desc'
+                }
                 options={[
                   ['desc', t`从大到小`],
                   ['asc', t`从小到大`],

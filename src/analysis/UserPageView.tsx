@@ -167,7 +167,8 @@ export function UserPageView({
         actions={actions}
       />
       <p className="kc-upage-foot">
-        <span className={hidden > 0 ? 'kc-upage-more' : undefined}>{count}</span>
+        {/* 一行都没有时表里已写「筛完没有剩下的行」，不再写「共 0 行」。 */}
+        {total > 0 && <span className={hidden > 0 ? 'kc-upage-more' : undefined}>{count}</span>}
         <span>{t`${name} · ${state.source} · ${formatHourMinute(state.table.asOf, zone)}`}</span>
       </p>
     </div>
