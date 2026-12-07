@@ -137,16 +137,16 @@ describe('自建分析页的清单', () => {
   it('停用写原因与时刻，启用清掉；装载失败自动停用，改好定义后重新启用', () => {
     const newId = ids()
     const { list } = applyUserPageAction([], { type: 'create', definition: ranking }, newId)
-    const off = applyUserPageAction(list, { type: 'enable', id: 'pg-id0001', enabled: false, at: 5 }, newId).list
+    const off = applyUserPageAction(list, { type: 'enable', id: 'pg-id0001', enabled: false }, newId, 5).list
     expect(off[0]).toMatchObject({ enabled: false, off: { by: 'user', at: 5 } })
-    const on = applyUserPageAction(off, { type: 'enable', id: 'pg-id0001', enabled: true, at: 6 }, newId).list
+    const on = applyUserPageAction(off, { type: 'enable', id: 'pg-id0001', enabled: true }, newId, 6).list
     expect(on[0]).toEqual({ id: 'pg-id0001', enabled: true, definition: ranking })
-    const failed = applyUserPageAction(on, { type: 'fail', id: 'pg-id0001', reason: '没有字段 x', at: 7 }, newId).list
+    const failed = applyUserPageAction(on, { type: 'fail', id: 'pg-id0001', reason: '没有字段 x' }, newId, 7).list
     expect(failed[0]).toMatchObject({ enabled: false, off: { by: 'load', reason: '没有字段 x' } })
     const fixed = applyUserPageAction(failed, { type: 'update', id: 'pg-id0001', definition: ranking }, newId).list
     expect(fixed[0]!.enabled).toBe(true)
     // 人手动停的，改定义不会顺手启用
-    const userOff = applyUserPageAction(fixed, { type: 'enable', id: 'pg-id0001', enabled: false, at: 8 }, newId).list
+    const userOff = applyUserPageAction(fixed, { type: 'enable', id: 'pg-id0001', enabled: false }, newId, 8).list
     expect(
       applyUserPageAction(userOff, { type: 'update', id: 'pg-id0001', definition: ranking }, newId).list[0]!.enabled,
     ).toBe(false)

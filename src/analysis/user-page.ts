@@ -273,9 +273,9 @@ export type UserPageAction =
   | { type: 'update'; id: string; definition: unknown }
   | { type: 'delete'; id: string }
   /** 启停：停用的不进目录、不取数，停用原因写「你在 at 停用」。 */
-  | { type: 'enable'; id: string; enabled: boolean; at: number }
+  | { type: 'enable'; id: string; enabled: boolean }
   /** 装载失败自动停用：页面打开时发现数据集的字段对不上了，带原因。 */
-  | { type: 'fail'; id: string; reason: string; at: number }
+  | { type: 'fail'; id: string; reason: string }
   /** 导入一份导出的文件（JSON 文字），成功的结果 id 是新页。 */
   | { type: 'import'; text: string }
 
@@ -288,17 +288,18 @@ const fail = (list: readonly UserPage[], issues: PageIssue[]) => ({
 const nameTaken = (list: readonly UserPage[], name: string, except?: string) =>
   list.some((page) => page.id !== except && page.definition.name.toLowerCase() === name.toLowerCase())
 
-/** 唯一修改入口：吃当前清单和动作，吐新清单（失败时原样返回同一个数组）和结果。 */
+/** 唯一修改入口：吃当前清单和动作，吐新清单（失败时原样返回同一个数组）和结果。now 是停用时记的时刻（由调用方给，这里不取时间）。 */
 export function applyUserPageAction(
   list: readonly UserPage[],
   action: UserPageAction,
   newId: () => string,
+  now = 0,
 ): { list: UserPage[]; result: UserPageResult } {
   if (!isRecord(action)) return fail(list, [{ path: '', problem: msg`动作不合法` }])
   if (action.type === 'import') {
     const parsed = parsePageFile(action.text)
     if (!parsed.ok) return fail(list, parsed.issues)
-    return applyUserPageAction(list, { type: 'create', definition: parsed.definition }, newId)
+    return applyUserPageAction(list, { type: 'create', definition: parsed.definition }, newId, now)
   }
   if (action.type === 'create') {
     const check = checkPageShape(action.definition)
@@ -331,14 +332,14 @@ export function applyUserPageAction(
     if (found.enabled === action.enabled) return { list: list as UserPage[], result: { ok: true, id: found.id } }
     const next: UserPage = action.enabled
       ? { id: found.id, enabled: true, definition: found.definition }
-      : { ...found, enabled: false, off: { by: 'user', at: action.at } }
+      : { ...found, enabled: false, off: { by: 'user', at: now } }
     return { list: replace(next), result: { ok: true, id: found.id } }
   }
   if (action.type === 'fail') {
     if (!found.enabled) return { list: list as UserPage[], result: { ok: true, id: found.id } }
     const reason = action.reason.slice(0, 500)
     return {
-      list: replace({ ...found, enabled: false, off: { by: 'load', at: action.at, reason } }),
+      list: replace({ ...found, enabled: false, off: { by: 'load', at: now, reason } }),
       result: { ok: true, id: found.id },
     }
   }

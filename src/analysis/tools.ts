@@ -12,6 +12,7 @@ import {
   type AnalysisDefinition,
 } from './definition'
 import { isPackToolKey, missingToolProblem, packToolByKey, parsePackToolKey } from './pack-tools'
+import { pageIdOf, type UserPage } from './user-page'
 import { ashareTools, ashareWaitingTools } from './ashare-tools'
 import { BRIEF_TOOLS, type BriefModule } from './brief/doc'
 
@@ -1146,7 +1147,12 @@ const FEED_CALLS = ['quote', 'closes', 'stats']
 const usesFeed = (definition: AnalysisDefinition) =>
   [...boundCalls(definition)].some((call) => FEED_CALLS.includes(call))
 
-export function activeTool(tool: unknown, definition: unknown, mine: readonly MyTool[] = []): ActiveTool {
+export function activeTool(
+  tool: unknown,
+  definition: unknown,
+  mine: readonly MyTool[] = [],
+  pages: readonly UserPage[] = [],
+): ActiveTool {
   if (typeof definition === 'string' && definition) {
     const check = parseDefinition(definition)
     if (!check.ok)
@@ -1224,6 +1230,22 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
       keys: boundKeys(found.definition),
       feed: usesFeed(found.definition),
       datasets: boundDatasets(found.definition),
+    }
+  }
+  const pageId = typeof definition === 'string' && definition ? null : pageIdOf(tool)
+  if (pageId) {
+    // 自建分析页（#2783）：不是 A2UI 的定义，面板另走 PageBody 画（panels/analysis/PageBody.tsx）；这里只给工具条写名字。
+    const page = pages.find((item) => item.id === pageId)
+    return {
+      custom: false,
+      mine: false,
+      name: page?.definition.name ?? t`这张自建页面已经删了`,
+      description: t`自建页面`,
+      definition: null,
+      problems: page ? [] : [msg`这张自建页面已经删了；在工具条上换一份`],
+      keys: new Set(),
+      feed: false,
+      datasets: new Set(page ? [page.definition.dataset] : []),
     }
   }
   // 存档里写了一个不在内置表里的工具名（例：经济日历搬进扩展包前存的 economic-calendar）：不悄悄落到第一份，照实说（不保留兼容层）。

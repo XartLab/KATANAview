@@ -212,6 +212,7 @@ import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type 
 import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './layout-history'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
 import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
+import { applyUserPageAction, decodeUserPages, type UserPageAction, type UserPageResult } from '../analysis/user-page'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
@@ -295,6 +296,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     indicatorTemplates: [],
     scripts: [],
     myTools: [],
+    userPages: [],
     drawingTools: EMPTY_DRAWING_TOOLS,
     symbolNotes: {},
     screens: [],
@@ -338,6 +340,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
       scripts: decodeSavedScripts(value.scripts),
       myTools: decodeMyTools(value.myTools),
+      userPages: decodeUserPages(value.userPages),
       drawingTools: decodeDrawingTools(value.drawingTools),
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
       screens: decodeScreens(value.screens),
@@ -1765,6 +1768,18 @@ export function createConsoleController(
       if (!outcome.result.ok) return fail(outcome.result.message)
       if (outcome.list !== prefs.myTools) commitPrefs({ ...prefs, myTools: outcome.list })
       return outcome.result.id ? { ok: true, id: outcome.result.id, message: outcome.result.message } : ok()
+    },
+    /** 自建分析页（#2783）的唯一修改入口：设置 › 自建页面与分析面板（装载失败自动停用）都走它。 */
+    userPageAction: (action: UserPageAction): UserPageResult => {
+      const prefs = freshPrefs()
+      const outcome = applyUserPageAction(
+        prefs.userPages,
+        action,
+        () => crypto.randomUUID().replace(/-/g, '').slice(0, 10),
+        Date.now(),
+      )
+      if (outcome.list !== prefs.userPages) commitPrefs({ ...prefs, userPages: outcome.list })
+      return outcome.result
     },
     screenAction: (action: ScreenAction): ActionResult => {
       const prefs = freshPrefs()

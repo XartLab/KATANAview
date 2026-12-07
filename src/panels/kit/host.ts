@@ -31,6 +31,7 @@ import type { Watchlist, WatchlistAction } from './watchlists'
 import type { Screen, ScreenAction } from './screens'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
+import type { UserPage, UserPageAction, UserPageResult } from '../../analysis/user-page'
 import type { LedgerOutcome } from '../../ledger/outcome'
 import type { BriefBook } from '../../analysis/brief/book'
 
@@ -110,6 +111,8 @@ export type Prefs = {
   scripts: SavedScript[]
   /** 我的工具（#445）：从内置分析工具复制出来、改了参数的那些；分析组件的工具条上选。 */
   myTools: MyTool[]
+  /** 自建分析页（#2783）：在设置 › 自建页面里拼的页，启用的进「+ 新面板」目录与分析组件的工具菜单。 */
+  userPages: UserPage[]
   /** 品种的私人笔记（#703）：品种 id（代码.场所）→ 纯文本；改动走 setSymbolNote。 */
   symbolNotes: SymbolNotes
   /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
@@ -151,6 +154,8 @@ export type PanelHost = {
   scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
   /** 我的工具的唯一修改入口：复制、改名、改参数、删；复制的结果 id 是新工具。 */
   myToolAction: (action: MyToolAction) => ActionResult
+  /** 自建分析页的唯一修改入口：建、改、删、启停、装载失败自动停用、导入；失败的结果逐项指到定义里的字段。 */
+  userPageAction: (action: UserPageAction) => UserPageResult
   /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
   screenAction: (action: ScreenAction) => ActionResult
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */

@@ -1395,3 +1395,31 @@
   color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }
+
+/* 自建分析页（#2783）的正文：表格占满，下面一行灰字写组数或行数、截掉了几行、数据集与来源与时刻；取不到时照实写原因。 */
+.kc-upage-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0 4px;
+}
+.kc-upage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-upage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0 8px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-more {
+  color: var(--ink-200);
+}

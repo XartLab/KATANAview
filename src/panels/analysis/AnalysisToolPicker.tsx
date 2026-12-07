@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { packTools } from '../../analysis/pack-tools'
 import type { ToolMarket } from '../../analysis/tool-groups'
 import { activeTool, BUILT_IN_TOOLS, builtInToolSettings, myToolName, type MyTool } from '../../analysis/tools'
+import { pageKey, type UserPage } from '../../analysis/user-page'
 import { usePanelHost, type PanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import { searchMarket } from '../kit/search-market'
@@ -16,8 +17,9 @@ import { ToolMenu, type ToolRow } from './ToolMenu'
 export function AnalysisToolPicker({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const mine = useSelector(host.store, (state) => state.prefs.myTools)
+  const pages = useSelector(host.store, (state) => state.prefs.userPages)
   const { i18n } = useLingui()
-  const tool = activeTool(ctx.settings.tool, ctx.settings.definition, mine)
+  const tool = activeTool(ctx.settings.tool, ctx.settings.definition, mine, pages)
   return (
     <DropdownTool
       className="kc-tool-text"
@@ -34,7 +36,7 @@ export function AnalysisToolPicker({ ctx }: { ctx: PanelContext }) {
         </>
       }
       entries={[]}
-      content={toolMenu(ctx, mine, host)}
+      content={toolMenu(ctx, mine, host, pages)}
     />
   )
 }
@@ -61,8 +63,13 @@ type ToolParts = {
  * 工具菜单的各部分：内置工具（分段）、Agent 的那份、扩展、「我的」，和对当前工具的操作（复制为我的工具；当前是我的工具时再加改名与参数、删除）。
  * mine / host 没给（⋮ 菜单拿不到个人偏好，同自选列表）时只有内置与扩展。
  */
-const toolParts = (ctx: PanelContext, mine?: readonly MyTool[], host?: PanelHost): ToolParts => {
-  const tool = activeTool(ctx.settings.tool, ctx.settings.definition, mine)
+const toolParts = (
+  ctx: PanelContext,
+  mine?: readonly MyTool[],
+  host?: PanelHost,
+  pages: readonly UserPage[] = [],
+): ToolParts => {
+  const tool = activeTool(ctx.settings.tool, ctx.settings.definition, mine, pages)
   const before: MenuEntry[] = tool.custom
     ? [{ type: 'item', label: tool.name, checked: true, onSelect: () => {} }, { type: 'separator' }]
     : []
@@ -84,6 +91,20 @@ const toolParts = (ctx: PanelContext, mine?: readonly MyTool[], host?: PanelHost
     }))
   const extensionEntries: MenuEntry[] =
     extensions.length > 0 ? [{ type: 'submenu', label: t`扩展`, entries: extensions }] : []
+  // 自建分析页（#2783）：只列启用的；停用的不进菜单（设置 › 自建页面里能看到并重新启用）。
+  const enabledPages = pages.filter((page) => page.enabled)
+  if (enabledPages.length > 0)
+    extensionEntries.push({
+      type: 'submenu',
+      label: t`自建页面`,
+      checked: enabledPages.some((page) => ctx.settings.tool === pageKey(page.id)),
+      entries: enabledPages.map((page): MenuEntry => ({
+        type: 'item',
+        label: page.definition.name,
+        checked: ctx.settings.tool === pageKey(page.id) && !tool.custom,
+        onSelect: () => choose(ctx, pageKey(page.id)),
+      })),
+    })
   if (!mine || !host) return { rows, before, after: extensionEntries }
   const current = tool.custom || !tool.definition ? null : String(ctx.settings.tool)
   const own = mine.find((item) => item.id === ctx.settings.tool)
@@ -150,6 +171,9 @@ const toolMarket = (ctx: PanelContext): ToolMarket =>
  * 带搜索、按「通用 / A 股 / 海外」分段的工具菜单（#2271 第 3 条）。
  * 要放进 role="presentation" 的弹层容器（DropdownTool 与子菜单的 content 都会设），role=menu 在 ToolMenu 里。
  */
-export const toolMenu = (ctx: PanelContext, mine?: readonly MyTool[], host?: PanelHost): ReactNode => (
-  <ToolMenu {...toolParts(ctx, mine, host)} market={toolMarket(ctx)} label={t`工具`} />
-)
+export const toolMenu = (
+  ctx: PanelContext,
+  mine?: readonly MyTool[],
+  host?: PanelHost,
+  pages?: readonly UserPage[],
+): ReactNode => <ToolMenu {...toolParts(ctx, mine, host, pages)} market={toolMarket(ctx)} label={t`工具`} />
