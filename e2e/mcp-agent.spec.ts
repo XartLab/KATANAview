@@ -166,7 +166,7 @@ test('连发请求到 429：令牌行的用量条与被拒次数跟着变', asyn
   const amber = await denied.evaluate((el) => getComputedStyle(el).color)
   await expect(meter).toHaveClass(/is-over/)
   const fill = meter.locator('.k-usage-fill')
-  expect(await fill.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(amber)
+  await expect.poll(() => fill.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(amber)
   expect(amber).not.toBe(calm)
   // 条的长度有过渡（--dur-gentle）：等它走完再量。
   await expect
