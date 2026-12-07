@@ -134,6 +134,22 @@ describe('自选列表', () => {
     expect(apply(start, { type: 'move', from: 'a', to: 'a', symbols: ['X.SIM'] }).result.ok).toBe(false)
   })
 
+  it('整张放进来（备份与导入，#2777）：同 id 换掉、没有就加在最后；读不出的不收；撞了旗色的去掉旗；满了不加', () => {
+    const lists = [list('a', ['X']), { ...list('red', ['Y']), flag: 'red' as const }]
+    const replaced = applyWatchlistAction(lists, { type: 'put', list: list('a', ['Z'], '换过') }, newId)
+    expect(replaced.result).toEqual({ ok: true, id: 'a' })
+    expect(replaced.lists.map((item) => [item.id, item.name, watchlistSymbols(item)])).toEqual([
+      ['a', '换过', ['Z']],
+      ['red', 'red', ['Y']],
+    ])
+    const added = applyWatchlistAction(lists, { type: 'put', list: { ...list('b', ['Q']), flag: 'red' } }, newId)
+    expect(added.lists[2]).toEqual(list('b', ['Q']))
+    const broken = applyWatchlistAction(lists, { type: 'put', list: { ...list('c', []), name: '' } }, newId)
+    expect(broken.result.ok).toBe(false)
+    const full = Array.from({ length: MAX_WATCHLISTS }, (_, index) => list(`l${index}`, []))
+    expect(applyWatchlistAction(full, { type: 'put', list: list('new', []) }, newId).result.ok).toBe(false)
+  })
+
   it('排序按列表各自记住；没变时原样返回', () => {
     const start = [list('a', []), list('b', [])]
     const sorted = apply(start, { type: 'sort', list: 'a', sort: { column: 'change', descending: true } })
