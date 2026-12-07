@@ -392,8 +392,8 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | Y04 | Docker 与自托管部署 | 镜像、compose、反向代理、公网访问 | 不做 | 不做：桌面单机应用，产品文档写明不做服务器部署（docs/product/README.md「不做服务器部署」）；Docker、compose、反向代理、公网访问都不做。 | — | `README.md:355-426`；`操作说明书.md:126-154`；`docs/product/README.md` |
 | Y05 | 访问密码与首次引导 | 首次进入设密码、配置向导 | 不做 | 不做：桌面单机应用没有服务器登录，不做访问密码；首次引导另有工作区教程（#2290）。产品文档写明不做服务器部署（docs/product/README.md）。 | — | `操作说明书.md:167-184`；`pages/Auth.tsx`；`pages/Onboarding.tsx` |
 | Y06 | 低内存运行 | 低配机器的内存模式、分批 | 不做 | 不做：低内存模式是 TSP 全市场计算的负担，我们不做全市场计算；桌面单机、不做服务器部署（docs/product/README.md）。 | — | `README.md:488-524` |
-| Y07 | 备份与迁移 | 备份 `data/` 目录，迁移，升级后检查 | 部分 | 工作区能导入导出，台账能整库导出，自定义数据源配置能导出 `.yaml`；没有一键整体备份与迁移；TSP 的配置备份现在按类别勾选，密钥与访问凭证默认不勾 | [#160] | `操作说明书.md:1104-1162`；`frontend/src/pages/settings/Backup.tsx`；`操作说明书.md` 21.8 |
-| Y08 | 统一导入中心 | 一个入口收策略 `.py`、信号与因子 `.json`、资源 ZIP、配置备份（按类别恢复，密钥默认不选）、数据源包、页面产物与后端扩展包；先识别预览再确认写入，批次可回滚 | 没有 | 没有统一入口；工作区、台账（`import.commit`）、自定义数据源配置各有各的导入 | [#160] | `docs/extension-packages.md:1-18`；`frontend/src/pages/settings/ImportCenter.tsx` |
+| Y07 | 备份与迁移 | 备份 `data/` 目录，迁移，升级后检查 | 有 | 设置 › 备份与导入：按类别（工作区、自选、告警、监控规则、任务、数据源、台账）生成一个 ZIP，清单记每类条数与 SHA-256；密钥与令牌默认不勾，勾了也只写名字与「需重填」占位，值不进包。迁移就是在另一台电脑导入同一个包。不做「升级后检查」：备份格式版本对不上整包不收并说明（不写迁移） | [#160] [#2777] | `操作说明书.md:1104-1162`；`frontend/src/pages/settings/Backup.tsx`；`操作说明书.md` 21.8 |
+| Y08 | 统一导入中心 | 一个入口收策略 `.py`、信号与因子 `.json`、资源 ZIP、配置备份（按类别恢复，密钥默认不选）、数据源包、页面产物与后端扩展包；先识别预览再确认写入，批次可回滚 | 部分 | 设置 › 备份与导入一个入口收我们导出过的文件（备份包 ZIP、工作区 JSON、数据源 `.yaml`、台账 JSON）：先识别、预览每类新增 / 同名冲突 / 跳过（哈希坏的那一类标出来），冲突逐条选保留、换掉或都留，确认才写；每次导入一批，能整批撤回（台账走 `import.commit` 只追加，撤回只标删除）。扩展包仍在设置 › 扩展里装；没有策略 `.py`、信号因子与页面产物这几种（我们没有对应的东西） | [#160] [#2777] | `docs/extension-packages.md:1-18`；`frontend/src/pages/settings/ImportCenter.tsx` |
 
 ## 20. 设置
 
@@ -445,3 +445,4 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2371]: https://github.com/XartLab/KATANAview/issues/2371
 [#2377]: https://github.com/XartLab/KATANAview/issues/2377
 [#2378]: https://github.com/XartLab/KATANAview/issues/2378
+[#2777]: https://github.com/XartLab/KATANAview/issues/2777

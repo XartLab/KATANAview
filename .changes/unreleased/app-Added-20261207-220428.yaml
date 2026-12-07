@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Back up and restore your setup from Settings › Backup & import.** Pick categories (workspaces, watchlists, price alerts, health rules, unattended tasks, config-based data sources, trade ledger) and download one ZIP whose manifest records each category''s item count and SHA-256. Keys and tokens are off by default; even when ticked, only their names go in, with a "re-enter" placeholder instead of the value. Drop any file KATANAview exported (a backup ZIP, a workspace JSON, a data source .yaml, a ledger JSON) into the same page to see a preview first: new, same-name conflicts and skipped items per category, with a damaged or edited category flagged by name. Decide each conflict on its own (keep yours, replace with the imported one, or keep both); nothing is written until you confirm. Every import is recorded and can be undone as a whole batch; trades are never erased, only marked removed.'
+time: 2026-12-07T22:04:28.38830427+08:00
