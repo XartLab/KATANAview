@@ -11,6 +11,10 @@ msgstr ""
 msgid " 名义"
 msgstr " notional"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "；"
+msgstr "; "
+
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "（期初）"
 msgstr " (opening)"
@@ -77,6 +81,10 @@ msgstr "{0}: manual / imported accounts only record fills that already happened 
 msgid "{0}（{1}）"
 msgstr "{0} ({1})"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "{head}：{detail}"
+msgstr "{head}: {detail}"
+
 #. placeholder {0}: row.main
 #: src/panels/positions/CloseButton.tsx
 msgid "{label}：{0}"
@@ -106,6 +114,14 @@ msgstr "Trading"
 #: src/panels/positions/PositionsBody.tsx
 msgid "交易设置…"
 msgstr "Trading settings…"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "今日买入 T+1 锁定 {locked}"
+msgstr "bought today, locked by T+1: {locked}"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "仓位 {held}，可卖 {free}"
+msgstr "Position {held}, available to sell {free}"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "仓位 / 可卖"
@@ -312,6 +328,15 @@ msgstr "Collapse all"
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "持仓中的分笔（含已部分平掉的）"
 msgstr "Open round trips (including partly closed ones)"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "仓位格：挂单占用可卖"
+msgid "挂单"
+msgstr "ORD"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "挂单占用 {reserved}"
+msgstr "held by working sell orders: {reserved}"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "排序"

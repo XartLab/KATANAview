@@ -3,7 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { textOf } from '../../i18n/text'
 import type { BookRow } from '../ledger-tables/position-book'
-import { exitPriceText, pnlPercentText, positionColumnSpecs, sizeText, sizeTone } from './positions-columns'
+import {
+  exitPriceText,
+  pnlPercentText,
+  positionColumnSpecs,
+  sellableNote,
+  sizeText,
+  sizeTone,
+} from './positions-columns'
 
 // 仓位簿的列名与文字切到英文（#1533）。
 
@@ -31,6 +38,17 @@ describe('仓位簿的列（中文）', () => {
     expect(sizeTone(leaf('-3'))).toBe('down')
     expect(sizeTone(leaf('0'))).toBeUndefined()
     expect(sizeTone(group(2))).toBeUndefined()
+  })
+
+  it('可卖少于持仓时写清原因（#2788）：今日买入 T+1 锁定、挂单占用分开写数', () => {
+    const row = (avail: string, t1Locked: string, reserved: string) =>
+      ({ qty: '800', avail, t1Locked, reserved, holdings: 1, qtyPlaces: 0 }) as unknown as BookRow
+    expect(sizeText(row('500', '300', '200'))).toBe('多 800 / 300')
+    expect(sellableNote(row('500', '300', '200'))).toBe('仓位 800，可卖 300：今日买入 T+1 锁定 300；挂单占用 200')
+    expect(sizeText(row('0', '800', '0'))).toBe('多 800 / 0')
+    expect(sellableNote(row('0', '800', '0'))).toBe('仓位 800，可卖 0：今日买入 T+1 锁定 800')
+    expect(sellableNote(row('800', '0', '800'))).toBe('仓位 800，可卖 0：挂单占用 800')
+    expect(sellableNote(row('800', '0', '0'))).toBeUndefined()
   })
 
   it('浮盈 % 格：带号两位小数，空头价涨为负；算不出写「—」，只有在途的行留空；默认收起', () => {

@@ -24,6 +24,7 @@ import {
   SIM_TAG_HINT,
   SIM_TAG_NAME,
   openPnlPercent,
+  sellableNow,
   sortValue,
   type BookRow,
 } from '../ledger-tables/position-book'
@@ -35,7 +36,7 @@ import {
 
 export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'instrument', label: msg`代码 · 名称`, width: 230, fixed: true },
-  { id: 'size', label: msg`仓位 / 可卖`, width: 120, align: 'right' },
+  { id: 'size', label: msg`仓位 / 可卖`, width: 150, align: 'right' },
   { id: 'inflight', label: msg`在途`, width: 80, align: 'right' },
   { id: 'avgPrice', label: msg`均价`, width: 150, align: 'right' },
   { id: 'last', label: msg`现价`, width: 110, align: 'right' },
@@ -80,6 +81,12 @@ const sideOf = (qty: string): 'long' | 'short' | null => {
   return value.isZero() ? null : value.gt(0) ? 'long' : 'short'
 }
 
+/** 可卖比持仓少（T+1 锁住、挂单占用）：格里写两个数。可卖由台账包 sellableBreakdown 算，下单校验读同一个函数（#2788）。 */
+const sellableShort = (row: BookRow): string | null => {
+  const sellable = sellableNow(row)
+  return row.qty === null || sellable === null || dec(sellable).eq(dec(row.qty).abs()) ? null : sellable
+}
+
 /**
  * 持仓 / 可卖：方向加数量，「多 3」「空 3」（ATAS Positions 的 Size 写 LONG 3，2026-10-17 实测 #349；TradingView 另有 Side 列，我们并进一格）。
  * 两数相等只写一个，可卖不同时「多 3 / 2」；非品种的分组行写持仓数。
@@ -88,13 +95,32 @@ export function sizeText(row: BookRow): string {
   if (row.qty === null) return t`${plural(row.holdings, { other: '# 仓位' })}`
   const side = sideOf(row.qty)
   const held = formatQty(dec(row.qty).abs().toFixed(), row.qtyPlaces)
-  const size =
-    row.avail === null || row.avail === row.qty
-      ? held
-      : `${held} / ${formatQty(dec(row.avail).abs().toFixed(), row.qtyPlaces)}`
+  const sellable = sellableShort(row)
+  const size = sellable === null ? held : `${held} / ${formatQty(sellable, row.qtyPlaces)}`
   if (side === null) return size
   const name = side === 'long' ? t`多` : t`空`
   return `${name} ${size}`
+}
+
+const positive = (value: string | null): value is string => value !== null && dec(value).gt(0)
+
+/** 可卖少于持仓的原因（#2788）：今天买入被 T+1 锁住的、挂着的卖单占用的，分开写数；TSP 只写「可卖不足」。 */
+export function sellableNote(row: BookRow): string | undefined {
+  const sellable = sellableShort(row)
+  if (sellable === null) return undefined
+  const places = row.qtyPlaces
+  const locked = formatQty(row.t1Locked ?? '0', places)
+  const reserved = formatQty(row.reserved ?? '0', places)
+  const parts = [
+    positive(row.t1Locked) ? t`今日买入 T+1 锁定 ${locked}` : null,
+    positive(row.reserved) ? t`挂单占用 ${reserved}` : null,
+  ].filter((part) => part !== null)
+  const held = formatQty(dec(row.qty!).abs().toFixed(), places)
+  const free = formatQty(sellable, places)
+  const head = t`仓位 ${held}，可卖 ${free}`
+  if (parts.length === 0) return head
+  const detail = parts.join(t`；`)
+  return t`${head}：${detail}`
 }
 
 /** 仓位格的字色：多头涨色、空头跌色（只上文字，不上行底色）；分组行加不出方向时不上色。 */
@@ -221,7 +247,19 @@ export const positionColumns: DataColumn<BookRow>[] = [
     text: sizeText,
     sort: (row) => sortValue(row, 'size'),
     tone: sizeTone,
-    title: (row) => (row.qty !== null && row.avail !== null && row.avail !== row.qty ? t`仓位 / 可卖` : undefined),
+    title: sellableNote,
+    render: (row) => {
+      const note = sellableShort(row) === null ? null : row
+      return (
+        <>
+          {sizeText(row)}
+          {note && positive(note.t1Locked) && <span className="kc-pb-tag">T+1</span>}
+          {note && positive(note.reserved) && (
+            <span className="kc-pb-tag">{t({ message: '挂单', context: '仓位格：挂单占用可卖' })}</span>
+          )}
+        </>
+      )
+    },
   },
   {
     id: 'inflight',
