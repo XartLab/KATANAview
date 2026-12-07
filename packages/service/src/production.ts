@@ -12,6 +12,7 @@ import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './creden
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
 import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/board-intraday.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
+import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
@@ -305,6 +306,10 @@ export function createProductionSources({
     },
     packs: mainOnlyPacks(packAdmin),
     closePacks: () => packAdmin.close(),
-    ashareRouting: firstAdmin(createAshareRoutingAdmin(ashare.routing), createTdxLocalAdmin(tdxLocal, tdxSettings)),
+    ashareRouting: firstAdmin(
+      createAshareRoutingAdmin(ashare.routing),
+      createTdxLocalAdmin(tdxLocal, tdxSettings),
+      createAshareProbeAdmin(ashare.probe),
+    ),
   }
 }

@@ -12,7 +12,9 @@ import { textOf, type Message, type Text } from '@katanaview/market/wire/message
 import { WireError, type Capability, type Reason, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/source'
 import type { SourceAdapter } from '../../sources.ts'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { NATIVE_INTERVALS } from './periods.ts'
+import { createAshareProbe, type AshareProbe } from './probe.ts'
 import {
   capabilityOfInterval,
   CAPABILITY_LABELS,
@@ -42,7 +44,8 @@ export type SelectResult =
   | { ok: false; error: 'unknown_source' | 'not_declared' }
   | { ok: false; error: 'not_ready'; reason: Reason }
 
-export type AshareRouter = SourceAdapter & { routing: AshareRouting }
+/** probe：设置页的「重新检测」（#2784，probe.ts），对能力路由里的每个源逐数据集真取一次。 */
+export type AshareRouter = SourceAdapter & { routing: AshareRouting; probe: AshareProbe }
 
 export type RouterOptions = {
   /** 不带路由的能力声明（ashareInfo()）：数据集、目录与行情之外的缺项原样用它。 */
@@ -54,6 +57,19 @@ export type RouterOptions = {
   /** 内置之外的 provider（开发入口的模拟行情、本地通达信目录、按配置接的行情源）。 */
   providers?: AshareProviderSet
   store: RoutingStore
+  /** 检测用的时钟（取数方法在它上面开）；不给是墙钟。 */
+  clock?: ServiceClock
+  /** 检测记录存在这里的 ashare/probe.json；不给只在内存里。 */
+  dataDir?: string
+  log?: (message: string, error?: unknown) => void
+}
+
+const wallClock: ServiceClock = {
+  now: () => Date.now(),
+  every(ms, tick) {
+    const timer = setInterval(tick, ms)
+    return () => clearInterval(timer)
+  },
 }
 
 /** 一条路由的原因拼成能力声明的错误：原因码与说明原样给前端。 */
@@ -146,9 +162,17 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     },
   }
 
+  const probe = createAshareProbe({
+    providers,
+    clock: options.clock ?? wallClock,
+    ...(options.dataDir ? { dataDir: options.dataDir } : {}),
+    ...(options.log ? { log: options.log } : {}),
+  })
+
   return {
     info,
     routing,
+    probe,
     watch(listener) {
       const watchAll = () => providers().flatMap((provider) => provider.watch?.(listener) ?? [])
       let stops = watchAll()

@@ -82,7 +82,27 @@ export type AshareProvider = {
   watch?(listener: () => void): () => void
   /** 在这个时钟上造取数方法；同一个（provider，时钟）组合层只调一次。 */
   open(clock: ServiceClock): AshareProviderSource
+  /** 「重新检测」（#2784，probe.ts）拿哪只品种试取；不写是 PROBE_SAMPLE。 */
+  sample?: string
+  /** 每项能力的请求口限频（每分钟最多几次）与一次最多几只；不知道的不写，界面写「—」。 */
+  limits?: Readonly<Partial<Record<AshareCapabilityId, ProbeLimits>>>
+  /** 能力之外这个源还能检测的数据集（内置的龙虎榜）：设置页的检测矩阵里多几行。 */
+  probes?: readonly ProbeExtra[]
 }
+
+/** 请求口的限频：rpm 是每分钟最多几次（由请求口的最小间隔推出），batch 是一次请求最多几只；null 是没有这一项或不知道。 */
+export type ProbeLimits = { rpm: number | null; batch: number | null }
+
+/** 能力路由之外的一项检测：取一次，回一句取到了什么（「12 条」）；取不到抛错，错误原文照写。 */
+export type ProbeExtra = {
+  id: string
+  label: Message
+  limits?: ProbeLimits
+  run(signal: AbortSignal): Promise<Text>
+}
+
+/** 请求口的最小间隔换成每分钟最多几次（向下取整：间隔 150 毫秒是 400 次，带抖动的按最小间隔算上限）。 */
+export const rpmOfGap = (gapMs: number): number => Math.floor(60_000 / gapMs)
 
 /** 一组会变的 provider（按配置接的行情源，#1615：清单随时会加会减）：变了就通知。 */
 export type AshareProviderSet = {

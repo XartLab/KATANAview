@@ -15,6 +15,7 @@ import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
 import { createBoardIntradayStore, withBoardIntraday } from '../exchanges/ashare/board-intraday.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { createAshareProbeAdmin } from '../exchanges/ashare/probe-admin.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
@@ -475,6 +476,7 @@ async function main() {
           ashareRouting: firstAdmin(
             createAshareRoutingAdmin(ashare.routing),
             createTdxLocalAdmin(tdxLocal, tdxSettings),
+            createAshareProbeAdmin(ashare.probe),
           ),
         }
       : {}),
