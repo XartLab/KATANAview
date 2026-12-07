@@ -367,8 +367,8 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | U01 | 页面插件上传 | 单文件 ES 模块，设置里上传即挂载为完整页面（路由、侧栏入口、菜单自动注册），不用重新构建；TSP 新版入口改在「设置 › 页面管理 › 页面插件」，并支持直接导入 `.tsx` 源码（后端用 esbuild 编译） | 部分 | 扩展包（`docs/user/extensions.md`，#2057 起 M1–M5）：从本地目录或 `github:owner/repo#ref` 安装，装之前列出权限、同意才登记；带代码的部件跑在跨源沙箱里（#2126，widget-sdk），并写明「部件能读到的数据浏览器无法完全阻止它传出去」；这是我们自己的包格式，不是 TSP 的页面插件格式 | — | `docs/features.md:195-197`；`docs/page-sdk.md:1-40`；`pages/settings/PagePacks.tsx`；`docs/features.md:185-197` |
-| U02 | 试载校验与启停 | 上传时校验清单与路由冲突，坏包停用并写原因，随时启停删除 | 部分 | 安装有权限确认、装载失败标记、升级后权限变多要重新确认、卸载有二次确认；没有单独的启停开关（待核对） | — | `docs/features.md`；`docs/page-sdk.md:101-109` |
-| U03 | 声明式分析页面 | 设置里把扩展数据字段（数据集、展示字段、筛选项、页面名）组合成页面并加入菜单；TSP 新版有四种模板（维度热度榜、指标排名榜、明细表、URL 嵌入页：只填菜单名与网址，以安全 iframe 嵌入） | 部分 | 分析组件面板有内置工具与「我的工具」（`MyToolDialog.tsx`，改名、改参数、删除），扩展包可登记分析工具与看板模板（#2127）；没有「选数据集字段拼页面」的表单；数据包按字段自动出默认表在 #2371 里 | [#2371] | `操作说明书.md:975-980, 1079-1084`；`pages/settings/ExtPages.tsx`；`docs/features.md:185-195`；`frontend/src/components/ExtUrlEmbed.tsx` |
+| U02 | 试载校验与启停 | 上传时校验清单与路由冲突，坏包停用并写原因，随时启停删除 | 有 | 扩展包（设置 › 扩展）每个一个开关：停用的服务不装载、登记项不进目录，记在数据目录里、重启也不装，详情写何时停用；装载失败的自动停用并写原因，打开开关再试；安装有权限确认、卸载有二次确认。自建页面（设置 › 自建页面）也各有开关，停用的不进目录、不取数，字段对不上自动停用并写原因（#2783） | — | `docs/features.md`；`docs/page-sdk.md:101-109`；`backend/app/services/ext_pages.py` |
+| U03 | 声明式分析页面 | 设置里把扩展数据字段（数据集、展示字段、筛选项、页面名）组合成页面并加入菜单；TSP 新版有四种模板（维度热度榜、指标排名榜、明细表、URL 嵌入页：只填菜单名与网址，以安全 iframe 嵌入） | 部分 | 设置 › 自建页面（#2783）：三种模板（维度热度榜、指标排名榜、明细表）按数据集声明的字段拼页，编辑时右边即时预览真实数据，候选按字段类型与单位给，校验逐项指到字段，能导出导入；启用的进「+ 新面板」目录与工具菜单，A 股表按涨跌配色上色、金额万 / 亿、停牌写「—」、点行联动品种。URL 嵌入页没做，等网页格（#2753）；数据包按字段自动出默认表在 #2371 | [#2753]、[#2371] | `操作说明书.md:975-980, 1079-1084`；`pages/settings/ExtPages.tsx`；`docs/features.md:185-195`；`frontend/src/components/ExtUrlEmbed.tsx` |
 
 ## 18. 开放接口与 MCP
 
@@ -437,6 +437,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
+[#2753]: https://github.com/XartLab/KATANAview/issues/2753
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170
