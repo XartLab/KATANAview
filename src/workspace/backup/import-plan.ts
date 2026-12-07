@@ -8,7 +8,6 @@ import type { CategoryId, CategoryRead } from './backup-format'
 // TSP 的冲突是整类一个开关（allow_overwrite，config_backup.py 的 apply_archive），我们逐条定；预览只读，不写任何东西。
 
 export type Choice = 'keep' | 'replace' | 'both'
-export const CHOICES: readonly Choice[] = ['keep', 'replace', 'both']
 
 export type RowState =
   | { status: 'new' }
