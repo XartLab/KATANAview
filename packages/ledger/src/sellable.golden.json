@@ -1,0 +1,496 @@
+{
+  "_source": "tick-stock-panel（MIT）提交 ef7a9c9 backend/app/strategy/paper.py 的 replay_positions / _available_of / sell_capacity，摘出纯逻辑用 Python 3 跑出（脚本不进仓库，#2788）",
+  "_rules": "lots 按买入交易日记账、卖出按 FIFO 消耗；T+1 可卖 = 买入日早于今天的批次之和（TSP 没有 T+0，T+0 品种取它的重建口径：全部批次）；挂着的卖单占可卖，sellable = max(0, available - 挂卖合计)；tradeDate 为空是期初持仓",
+  "cases": [
+    {
+      "name": "今日买入今日不能卖",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "300",
+          "tradeDate": "2026-10-21"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "300",
+          "available": "0",
+          "t1Locked": "300",
+          "reserved": "0",
+          "sellable": "0"
+        }
+      }
+    },
+    {
+      "name": "昨日买入今日能卖",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "500",
+          "tradeDate": "2026-10-20"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "500",
+          "available": "500",
+          "t1Locked": "0",
+          "reserved": "0",
+          "sellable": "500"
+        }
+      }
+    },
+    {
+      "name": "昨日持有加今日买入",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "500",
+          "tradeDate": "2026-10-20"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "300",
+          "tradeDate": "2026-10-21"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "800",
+          "available": "500",
+          "t1Locked": "300",
+          "reserved": "0",
+          "sellable": "500"
+        }
+      }
+    },
+    {
+      "name": "周五买入周一能卖",
+      "today": "2026-10-26",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "400",
+          "tradeDate": "2026-10-23"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "400",
+          "available": "400",
+          "t1Locked": "0",
+          "reserved": "0",
+          "sellable": "400"
+        }
+      }
+    },
+    {
+      "name": "周五买入当天不能卖",
+      "today": "2026-10-23",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "400",
+          "tradeDate": "2026-10-23"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "400",
+          "available": "0",
+          "t1Locked": "400",
+          "reserved": "0",
+          "sellable": "0"
+        }
+      }
+    },
+    {
+      "name": "国庆长假前买入节后能卖",
+      "today": "2026-10-08",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "200",
+          "tradeDate": "2026-09-30"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "200",
+          "available": "200",
+          "t1Locked": "0",
+          "reserved": "0",
+          "sellable": "200"
+        }
+      }
+    },
+    {
+      "name": "部分成交的卖单：成交的扣持仓，剩余的占可卖",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "500",
+          "tradeDate": "2026-10-20"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "sell",
+          "qty": "100",
+          "tradeDate": "2026-10-21"
+        }
+      ],
+      "pendingSells": [
+        {
+          "instrument": "600519.XSHG",
+          "qty": "200"
+        }
+      ],
+      "expect": {
+        "600519.XSHG": {
+          "held": "400",
+          "available": "400",
+          "t1Locked": "0",
+          "reserved": "200",
+          "sellable": "200"
+        }
+      }
+    },
+    {
+      "name": "挂卖占满可卖",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "500",
+          "tradeDate": "2026-10-20"
+        }
+      ],
+      "pendingSells": [
+        {
+          "instrument": "600519.XSHG",
+          "qty": "300"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "qty": "200"
+        }
+      ],
+      "expect": {
+        "600519.XSHG": {
+          "held": "500",
+          "available": "500",
+          "t1Locked": "0",
+          "reserved": "500",
+          "sellable": "0"
+        }
+      }
+    },
+    {
+      "name": "今日买入且挂卖：T+1 与挂单各占一部分",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "500",
+          "tradeDate": "2026-10-20"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "300",
+          "tradeDate": "2026-10-21"
+        }
+      ],
+      "pendingSells": [
+        {
+          "instrument": "600519.XSHG",
+          "qty": "200"
+        }
+      ],
+      "expect": {
+        "600519.XSHG": {
+          "held": "800",
+          "available": "500",
+          "t1Locked": "300",
+          "reserved": "200",
+          "sellable": "300"
+        }
+      }
+    },
+    {
+      "name": "多批 FIFO：卖出先消耗最早的批次",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "200",
+          "tradeDate": "2026-10-16"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "300",
+          "tradeDate": "2026-10-19"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "400",
+          "tradeDate": "2026-10-21"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "sell",
+          "qty": "350",
+          "tradeDate": "2026-10-21"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "550",
+          "available": "150",
+          "t1Locked": "400",
+          "reserved": "0",
+          "sellable": "150"
+        }
+      }
+    },
+    {
+      "name": "多批 FIFO：老批次卖光后再吃今日批次",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "100",
+          "tradeDate": "2026-10-20"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "300",
+          "tradeDate": "2026-10-21"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "sell",
+          "qty": "250",
+          "tradeDate": "2026-10-21"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "150",
+          "available": "0",
+          "t1Locked": "150",
+          "reserved": "0",
+          "sellable": "0"
+        }
+      }
+    },
+    {
+      "name": "全部卖出后零持仓",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "500",
+          "tradeDate": "2026-10-19"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "sell",
+          "qty": "500",
+          "tradeDate": "2026-10-20"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "0",
+          "available": "0",
+          "t1Locked": "0",
+          "reserved": "0",
+          "sellable": "0"
+        }
+      }
+    },
+    {
+      "name": "期初持仓（无买入日）可卖",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "1000",
+          "tradeDate": ""
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "100",
+          "tradeDate": "2026-10-21"
+        }
+      ],
+      "pendingSells": [],
+      "expect": {
+        "600519.XSHG": {
+          "held": "1100",
+          "available": "1000",
+          "t1Locked": "100",
+          "reserved": "0",
+          "sellable": "1000"
+        }
+      }
+    },
+    {
+      "name": "T+0 品种今日买入今日能卖",
+      "today": "2026-10-21",
+      "settlement": {
+        "511010.XSHG": "T+0"
+      },
+      "fills": [
+        {
+          "instrument": "511010.XSHG",
+          "side": "buy",
+          "qty": "300",
+          "tradeDate": "2026-10-21"
+        },
+        {
+          "instrument": "511010.XSHG",
+          "side": "sell",
+          "qty": "100",
+          "tradeDate": "2026-10-21"
+        }
+      ],
+      "pendingSells": [
+        {
+          "instrument": "511010.XSHG",
+          "qty": "50"
+        }
+      ],
+      "expect": {
+        "511010.XSHG": {
+          "held": "200",
+          "available": "200",
+          "t1Locked": "0",
+          "reserved": "50",
+          "sellable": "150"
+        }
+      }
+    },
+    {
+      "name": "同一输入里 T+1 股票与 T+0 基金各算各的",
+      "today": "2026-10-21",
+      "settlement": {
+        "600519.XSHG": "T+1",
+        "511010.XSHG": "T+0"
+      },
+      "fills": [
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "300",
+          "tradeDate": "2026-10-21"
+        },
+        {
+          "instrument": "511010.XSHG",
+          "side": "buy",
+          "qty": "300",
+          "tradeDate": "2026-10-21"
+        },
+        {
+          "instrument": "600519.XSHG",
+          "side": "buy",
+          "qty": "100",
+          "tradeDate": "2026-10-20"
+        }
+      ],
+      "pendingSells": [
+        {
+          "instrument": "600519.XSHG",
+          "qty": "100"
+        }
+      ],
+      "expect": {
+        "511010.XSHG": {
+          "held": "300",
+          "available": "300",
+          "t1Locked": "0",
+          "reserved": "0",
+          "sellable": "300"
+        },
+        "600519.XSHG": {
+          "held": "400",
+          "available": "100",
+          "t1Locked": "300",
+          "reserved": "100",
+          "sellable": "0"
+        }
+      }
+    }
+  ]
+}

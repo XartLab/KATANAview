@@ -12,6 +12,8 @@ import {
   rulesFor,
   sellableQty,
   sessionOf,
+  settlementBasis,
+  tradingDayOn,
 } from './rules'
 
 // 金样例的出处见 rules-cn.ts 各表旁的条号（深交所《交易规则（2026年修订）》为主，#454 调研笔记 2026-10-21 读）。
@@ -208,5 +210,34 @@ describe('可卖数量（#461）', () => {
   it('交易所没有规则时是 null', () => {
     const btc = stock({ symbol: 'BTCUSDT', venue: 'BINANCE', category: 'crypto' })
     expect(sellableQty(btc, DAY, 1, buys)).toBeNull()
+  })
+})
+
+describe('可卖的交收口径（#2788）', () => {
+  it('股票 T+1；当前交易日按交易所当地日期', () => {
+    const basis = settlementBasis(MAOTAI, DAY)!
+    expect(basis.settlement).toBe('T+1')
+    expect(basis.today).toBe('2026-10-21')
+  })
+
+  it('按交易所当地日期认成交日：UTC 前一天 17:00 是东八区当天 01:00', () => {
+    expect(settlementBasis(MAOTAI, DAY)!.tradeDateOf(Date.parse('2026-10-20T17:00:00Z'))).toBe('2026-10-21')
+  })
+
+  it('周末与节假日按交易日历算到下一个交易日：周六是周一，国庆长假是节后第一天', () => {
+    expect(tradingDayOn('2026-10-24', 'cn')).toBe('2026-10-26')
+    expect(tradingDayOn('2026-10-01', 'cn')).toBe('2026-10-08')
+    expect(tradingDayOn('2026-10-23', 'cn')).toBe('2026-10-23')
+    expect(settlementBasis(MAOTAI, at('2026-10-24', '10:00'))!.today).toBe('2026-10-26')
+  })
+
+  it('T+0 的债券 ETF 照规则表的品种覆盖，不硬编码', () => {
+    const bondEtf = stock({ symbol: '511010', venue: 'XSHG', kind: 'fund', rules: { settlement: 'T+0' } })
+    expect(settlementBasis(bondEtf, DAY)!.settlement).toBe('T+0')
+  })
+
+  it('交易所没有规则时是 null', () => {
+    const btc = stock({ symbol: 'BTCUSDT', venue: 'BINANCE', category: 'crypto' })
+    expect(settlementBasis(btc, DAY)).toBeNull()
   })
 })
