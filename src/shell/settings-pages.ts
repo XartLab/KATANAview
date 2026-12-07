@@ -4,6 +4,7 @@ import { msg } from '@lingui/core/macro'
 import { sourceText } from '../i18n/names'
 import { AlertSettingsPage } from './AlertSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
+import { BackupSettingsPage } from './BackupSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
@@ -16,7 +17,7 @@ import type { SettingsPage } from './settings-types'
 import type { SearchItem, SettingsSearchable } from './settings-search'
 
 // 设置窗口的页表（#397、#398）：一行一页，加页只加一行（再给页组件按 id 画各项）。窗口左栏按这里的顺序列，菜单「设置 ›」的入口也按它列。
-// 现在有「通用」「声音」「告警」「外观」「时区」「回放」「网络」「快捷键」；没有内容的页不放入口（#155）。
+// 现在有「通用」「声音」「告警」「外观」「时区」「回放」「备份与导入」「网络」「快捷键」；没有内容的页不放入口（#155）。
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'general',
@@ -233,6 +234,37 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: ReplaySettingsPage,
+  },
+  {
+    id: 'backup',
+    title: msg`备份与导入`,
+    items: [
+      {
+        id: 'backup',
+        title: msg`备份`,
+        description: msg({
+          message:
+            '按类别生成一个 ZIP：工作区、自选、告警、监控规则、任务、数据源、台账；密钥与令牌默认不勾，勾了也只写名字与「需重填」',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'import',
+        title: msg`导入`,
+        description: msg({
+          message:
+            '收导出过的备份包、工作区、数据源 .yaml、台账；先出预览（新增、同名冲突、跳过），冲突逐条定，确认后才写',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'history',
+        title: msg`导入记录`,
+        description: msg({ message: '每次导入记一批，能整批撤回，只撤那一批写进去的', context: 'tooltip' }),
+      },
+    ],
+    Page: BackupSettingsPage,
+    wide: true,
   },
   {
     id: 'network',

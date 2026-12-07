@@ -601,6 +601,10 @@ msgstr "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 msgid "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 msgstr "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 
+#: src/panels/kit/watchlists.ts
+msgid "列表的内容读不出"
+msgstr "列表的内容读不出"
+
 #: src/panels/kit/cn-columns.ts
 msgid "创业板"
 msgstr "创业板"

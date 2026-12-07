@@ -82,7 +82,11 @@ export async function commitImport(
 }
 
 /** 整批撤回：倒着撤这一批写进去的；撤不成的记下原因，批次照样标成撤过（不重复撤）。 */
-export async function revertBatch(context: Context, batchId: string, now: number): Promise<ImportBatch | null> {
+export async function revertBatch(
+  context: Context,
+  batchId: string,
+  now: number = Date.now(),
+): Promise<ImportBatch | null> {
   const batches = loadBatches(context.storage)
   const batch = batches.find((item) => item.id === batchId)
   if (!batch || batch.revertedAt !== null) return null
