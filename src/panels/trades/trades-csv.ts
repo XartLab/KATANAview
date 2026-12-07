@@ -92,7 +92,8 @@ export function tradesCsv(trades: readonly Trade[], accountName: string, labels:
         trade.price,
         formatDateTime(trade.time, CSV_ZONE),
         fees,
-        feeCurrency,
+        // 币种是导入文件里的自由文本（parseFees 只限长度），同样防公式
+        guardFormula(feeCurrency),
         guardFormula(trade.note),
       ]
     }),

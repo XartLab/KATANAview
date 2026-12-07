@@ -100,6 +100,15 @@ describe('成交台账 CSV（#2788）', () => {
     expect(csv.split('\r\n')[1].endsWith(',0.1;2,BNB;USDT,')).toBe(true)
   })
 
+  it('手续费币种是导入来的自由文本，以 = 开头的也补单引号', () => {
+    const csv = tradesCsv(
+      [trade({ fees: [{ kind: 'commission', amount: '1', currency: '=1+1' }] as Trade['fees'] })],
+      'a',
+      labels,
+    )
+    expect(csv.split('\r\n')[1].endsWith(",1,'=1+1,")).toBe(true)
+  })
+
   it('区间按北京时间的日期筛、含两头；不限的那头写成交里最早 / 最晚那天', () => {
     const list = [
       trade({ id: '1', time: at('2026-10-20T14:59:00') }),
