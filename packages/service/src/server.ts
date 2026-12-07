@@ -37,6 +37,8 @@ import { createScriptRunner, type ScriptRunner } from './research/script-runner.
 import { routeTasks, type TasksService } from './tasks/route.ts'
 import { handleMcp, MCP_PATH, routeMcpAdmin } from './mcp/route.ts'
 import type { McpService } from './mcp/service.ts'
+import { handleEventsStream, handleEventsTicket } from './mcp/events.ts'
+import { EVENTS_PATH, EVENTS_TICKET_PATH } from './mcp/timing.ts'
 import { routePageCalls } from './page-calls/route.ts'
 import type { PageCallsService } from './page-calls/queue.ts'
 import { routePacks, type PacksAdmin } from './packs/route.ts'
@@ -199,6 +201,9 @@ export function createService(options: ServiceOptions): Service {
     if (options.widgets?.claims(request, port)) return options.widgets.serve(request, response)
     // /mcp 先于下面所有的关：它的 Origin 规则与别的接口相反（不许有），自己过 Host、Origin、MCP 令牌三关，不看运行 token。
     if (options.mcp && pathname === MCP_PATH) return handleMcp(options.mcp, request, response, port, options.version)
+    // 事件流（#2778）同 /mcp 的关：换票据要 MCP 令牌，开流凭一次性票据；都不看运行 token。
+    if (options.mcp && pathname === EVENTS_TICKET_PATH) return handleEventsTicket(options.mcp, request, response, port)
+    if (options.mcp && pathname === EVENTS_PATH) return handleEventsStream(options.mcp, request, response, port)
     if (options.site?.claims(request, pathname)) return options.site.route(request, response, port)
     // 同源的 GET 浏览器不带 Origin（只有跨源请求和 POST 等才带）：网页版里界面与服务同源，凭 Sec-Fetch-Site 认出来，按本来源算；
     // 不是浏览器发的请求（没有 Sec-Fetch-Site）照旧算没有 Origin、被拒。

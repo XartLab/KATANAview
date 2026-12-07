@@ -88,6 +88,8 @@ export type RunsOptions = {
   newId?: () => string
   /** 记录落盘的文件；不给只在内存里。 */
   path?: string
+  /** 一次运行结束了（跑完、被停、失败）：MCP 的事件流听它（#2778）。服务关停时被打断的不算。 */
+  onFinish?: (run: Run) => void
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -105,7 +107,15 @@ export function tokensOf(usage: unknown): number {
   return Array.isArray(usage) ? usage.reduce((sum: number, item) => sum + one(item), 0) : one(usage)
 }
 
-export function createRuns({ clock, chat: chatService, inbox, calls, newId = randomUUID, path }: RunsOptions) {
+export function createRuns({
+  clock,
+  chat: chatService,
+  inbox,
+  calls,
+  newId = randomUUID,
+  path,
+  onFinish,
+}: RunsOptions) {
   const runs: Run[] = []
   const live = new Map<string, Live>()
   if (path && existsSync(path)) {
@@ -142,6 +152,7 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     if (state?.timer) clearTimeout(state.timer)
     live.delete(run.id)
     save()
+    onFinish?.(run)
   }
 
   /** 停下：先记原因再掐流（流被掐断后循环收尾时看原因）；等着页面的工具调用一并放掉。 */

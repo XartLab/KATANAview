@@ -2,9 +2,10 @@
 // 本机服务的 MCP（#451，决策记录 0060）：
 //   POST /mcp                  Streamable HTTP（官方 SDK，无会话，直接回 JSON）；GET、DELETE 回 405。三关见下；过了三关再过限流（每个令牌一只令牌桶，rate-limit.ts），
 //                              超了回 429 加 Retry-After（秒）与 JSON-RPC 错误体 {jsonrpc, id: null, error: {code: -32029, message, data: {retryAfter}}}
-//   POST   /mcp/tokens         {name} → {name, token, url}：发令牌，明文只在这一次回答里；同名再发就是换新；名字不合 400 {error: 'invalid_name'}，满了 409 {error: 'too_many'}
-//   GET    /mcp/tokens         {tokens: [{name, createdAt, lastUsedAt, usage: {used, denied, perMinute, burst}}]}：usage 是近一分钟放行与被拒（429）的次数
-//   DELETE /mcp/tokens/<名字>   → {ok: true}；没有这个令牌 404
+//   POST   /mcp/tokens         {name, events?} → {name, token, url}：发令牌，明文只在这一次回答里；同名再发就是换新；名字不合 400 {error: 'invalid_name'}，满了 409 {error: 'too_many'}；
+//                              events 是事件流的事件范围（'alert' | 'rule' | 'task' 的子集，不给沿用旧的、新令牌三类全收），有认不得的 400 {error: 'invalid_events'}
+//   GET    /mcp/tokens         {tokens: [{name, createdAt, lastUsedAt, events, usage: {used, denied, perMinute, burst}}]}：usage 是近一分钟放行与被拒（429）的次数
+//   DELETE /mcp/tokens/<名字>   → {ok: true}；没有这个令牌 404；它开着的事件流一并断开
 //   PUT    /mcp/tools          {tools: [{name, description, inputSchema}]} → {ok: true}：页面交当前的工具说明；形状不对 400
 // /mcp/tokens 与 /mcp/tools 是界面用的，只给 ui 角色，走 server.ts 里原有的三关（Host、Origin、运行 token）。
 // /mcp 的三关与它们相反（决策记录 0060 第 4 节）：Host 同样要对（挡 DNS 重绑定）；Origin 必须没有（命令行 Agent 不带 Origin，浏览器里的网页发 POST 一定带，一律 403，且不带 CORS 头）；
@@ -20,6 +21,7 @@ import type { Role } from '@katanaview/market/wire/trading'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import { CITE_DATASETS, STATE_NOT_ORDERS } from '../chat/guardrails.ts'
+import { parseKinds } from './journal.ts'
 import type { McpService } from './service.ts'
 import { parseTools } from './tools.ts'
 
@@ -193,7 +195,10 @@ export async function routeMcpAdmin(
         })
       if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
       const body = await readJson(request, MAX_TOKEN_REQUEST)
-      const issued = scope.tokens.issue(isRecord(body) && typeof body.name === 'string' ? body.name : '')
+      // 事件范围（#2778）：不给沿用旧的（新令牌是三类全收）；给了但有认不得的类 400。
+      const events = isRecord(body) && body.events !== undefined ? parseKinds(body.events) : undefined
+      if (events === null) return reply(400, { error: 'invalid_events' })
+      const issued = scope.tokens.issue(isRecord(body) && typeof body.name === 'string' ? body.name : '', events)
       if (!issued.ok)
         return issued.reason === 'name' ? reply(400, { error: 'invalid_name' }) : reply(409, { error: 'too_many' })
       return reply(200, { name: issued.info.name, token: issued.token, url: `http://127.0.0.1:${port}${MCP_PATH}` })
@@ -212,6 +217,8 @@ export async function routeMcpAdmin(
     const name = decodeURIComponent(match[1]!)
     if (!scope.tokens.revoke(name)) return reply(404, { error: 'not_found' })
     scope.buckets.delete(name)
+    // 它开着的事件流一并断开（#2778）。
+    scope.feed.closeFor(name)
     // 作废是怀疑令牌泄露时的应急动作：这个 Agent 已排队、已开始的调用一起放掉，不再执行、不再交回（PR #2301 审查）。
     service.pageCalls.of(principal).cancelIdentity({ kind: 'cli', name })
     return reply(200, { ok: true })

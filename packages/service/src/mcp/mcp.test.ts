@@ -230,10 +230,22 @@ describe('令牌存储', () => {
     expect(text).toMatch(/"hash": "[0-9a-f]{64}"/)
     at = 5000
     expect(store.resolve(token)).toEqual({ name: 'codex' })
-    expect(store.list()).toEqual([{ name: 'codex', createdAt: 1000, lastUsedAt: 5000 }])
+    expect(store.list()).toEqual([
+      { name: 'codex', createdAt: 1000, lastUsedAt: 5000, events: ['alert', 'rule', 'task'] },
+    ])
     const reopened = createTokenStore({ path })
     expect(reopened.resolve(token)).toEqual({ name: 'codex' })
     expect(reopened.list()[0]).toMatchObject({ name: 'codex', createdAt: 1000 })
+    // 事件范围（#2778）：同名换新不给就沿用；存盘里没有这一项（这一版之前发的）按三类全收读
+    store.issue('codex', ['task'])
+    expect(store.issue('codex').ok && store.events('codex')).toEqual(['task'])
+    const stored = JSON.parse(readFileSync(path, 'utf8')) as { tokens: Record<string, unknown>[] }
+    writeFileSync(
+      path,
+      JSON.stringify({ version: 1, tokens: stored.tokens.map(({ events: _events, ...rest }) => rest) }),
+    )
+    expect(createTokenStore({ path }).events('codex')).toEqual(['alert', 'rule', 'task'])
+    expect(createTokenStore({ path }).events('nobody')).toBeNull()
     // 文件坏了：从空开始，不抛
     writeFileSync(path, '{not json')
     expect(createTokenStore({ path }).list()).toEqual([])
@@ -307,6 +319,7 @@ describe('令牌与工具说明的接口', () => {
         name: 'claude-code',
         createdAt: expect.any(Number),
         lastUsedAt: null,
+        events: ['alert', 'rule', 'task'],
         usage: { used: 0, denied: 0, perMinute: 120, burst: 20 },
       },
     ])

@@ -62,6 +62,8 @@ export function createTasksService(options: {
   inbox: InboxService
   /** 运行里的工具调用停在这里等页面执行（与 MCP 共用）。 */
   calls: PageCallsService
+  /** 这个范围的一次运行结束了（MCP 的事件流听它，#2778）。 */
+  onRunFinished?: (principal: Principal, run: Run) => void
 }): TasksService {
   const scopes = new Map<Principal, Scope>()
   const clocks = new Map<Principal, ServiceClock>()
@@ -85,6 +87,7 @@ export function createTasksService(options: {
       inbox: options.inbox.of(principal),
       calls: options.calls.of(principal),
       ...(dir ? { path: join(dir, 'runs.json') } : {}),
+      ...(options.onRunFinished ? { onFinish: (run: Run) => options.onRunFinished?.(principal, run) } : {}),
     })
     const save = () => {
       if (!tasksPath) return

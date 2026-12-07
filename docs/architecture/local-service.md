@@ -602,7 +602,7 @@ datasets:
 
 ## 本机服务的 MCP（#451，决策记录 [0060](adr/0060-mcp-endpoint-relays-to-the-page.md)）
 
-Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 `POST http://127.0.0.1:<端口>/mcp`（Streamable HTTP，官方 SDK 的低层 `Server`，无会话、每个请求一对新的 Server 与传输，直接回 JSON，不开 SSE；`GET`、`DELETE` 回 405）。代码在 `packages/service/src/mcp/`。
+Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 `POST http://127.0.0.1:<端口>/mcp`（Streamable HTTP，官方 SDK 的低层 `Server`，无会话、每个请求一对新的 Server 与传输，直接回 JSON，`/mcp` 上不开 SSE；`GET`、`DELETE` 回 405；对外推事件走下面单独的「事件流」）。代码在 `packages/service/src/mcp/`。
 
 **服务只转发，不执行、不判权限。** `tools/call` 放进**页面待执行队列**（`page-calls/queue.ts`，无人值守任务共用）：开着的页面每秒（`HOST_POLL_MS`）`GET /page-calls` 取走，用调用带的身份（MCP 来的是 `cli:<令牌名>`，不是无人值守）经 0018 的 guard 执行，执行前先 `POST /page-calls/<callId>/begin`（调用还在且没开始回 200，已超时、已取消、已开始回 404，页面跳过不执行），再 `POST /page-calls/<callId>/result` 交回，服务原样回给 Agent。三个接口只给 ui 角色；每个调用只交给取走它的那一个窗口。超时只对没 begin 的调用生效，begin 之后等页面交回或调用方断开（response close 时取消）。
 页面最近一次来过（取、begin、交回都算）在 3 秒（`WINDOW_MS`，三次轮询）之内，或有一个调用在 50 秒之内开始执行还没交回，才算窗口开着：没开就立刻回 isError「KATANA has no open window…」，不排队；开着但 50 秒（`REPLY_MS`，SDK 客户端默认 60 秒减 10 秒余量）没开始执行，回 isError「KATANA's window did not answer within 50 seconds」。窗口一个都没开时 MCP 什么都做不了（读也不行），这是「状态在页面里」的代价。
@@ -620,6 +620,11 @@ Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 
 | 令牌 | `Authorization: Bearer <MCP 令牌>`；运行 token、测试车道 token 都不认 | 401 |
 
 **限流**（#2778，`mcp/rate-limit.ts`，对齐 TSP O03）：过了上面三关再过限流，每个令牌一只令牌桶，起步每分钟 120 次、突发 20（照 TSP 默认的每 Token 每分钟 120 次；突发是起步值；都待实测，#2779），用环境变量 `KATANA_MCP_RATE_PER_MINUTE`、`KATANA_MCP_RATE_BURST` 改（不合规矩用默认）。超了回 429、`Retry-After`（补够下一次要等的秒数，向上取整）和 JSON-RPC 错误体 `{jsonrpc: '2.0', id: null, error: {code: -32029, message, data: {retryAfter}}}`（-32029 在 JSON-RPC 留给实现的 -32000～-32099 段里；超限的请求不读体，所以 `id` 是 null）。没过三关的请求（错令牌、带 Origin）不扣桶。桶只在内存里，服务重启从满桶起；作废令牌一并清掉它的桶。`GET /mcp/tokens` 的每行带 `usage: {used, denied, perMinute, burst}`（近一分钟放行与被拒的次数），「MCP 令牌」每行画成用量条。
+
+**事件流**（#2778，`mcp/events.ts`、`mcp/journal.ts`，对齐 TSP O04）：Agent 先用 MCP 令牌 `POST /mcp/events/ticket`（同 `/mcp` 的三关与限流）换一张一次性、60 秒有效的票据（`{ticket, expiresIn, stream}`；60 秒照 TSP `event_tickets.py` 的 `TTL_S`），再 `GET /mcp/events?ticket=<票据>` 开标准 SSE（`text/event-stream`；Host 要对、不许带 Origin；EventSource 带不了 Authorization 头，所以凭查询串里的票据，票据出示一次就作废，同 WebSocket 那一份 `TicketStore`）。每 15 秒一行注释心跳 `: ping`（照 TSP `api/events.py` 的 `_HEARTBEAT_S`）。都待实测（#2779）。
+- **事件**先推三类：告警触发（`alert`，来自监控事件流的 `alert.price`，编号是触发记录 id）、监控规则触发（`rule`，`alert.health`，编号是事件 id）、无人值守任务完成（`task`，运行结束，跑完、被停、失败都算，编号是运行 id）。只带编号与一句摘要（最长 200 字符），细节让 Agent 按编号用工具查。不另起事件总线：前两类订阅监控的 `EventLog`，任务听 `tasks/runs.ts` 的 `onFinish`，接线在 `production.ts`、`dev/run.ts`。
+- **续传**：每条的 `id:` 是 `<启动编号>-<序号>`；Agent 断开后换一张新票据，带 `Last-Event-ID` 请求头（或查询串 `lastEventId`）开流，从那一号之后补推，再接实时，不重不漏。缓冲留最近 500 条（同监控事件流的容量）：带回的号已被挤掉、或是别的启动的号（服务重启过），先发一条 `event: gap`（`data: {"reason": "evicted" | "restarted"}`，不带 id）再补缓冲里有的。
+- **按令牌过滤**：每个令牌有事件范围（`POST /mcp/tokens {name, events}`，`'alert' | 'rule' | 'task'` 的子集；不给是三类全收，同 0018 给新 Agent 默认开着的「读界面状态」；同名换新沿用旧的）。开流时按令牌现读，作废了的令牌换来的票据开不了；作废令牌时它开着的流一并断开。一个范围最多同时 16 条流（同 WebSocket 的连接上限）。
 
 地址：网页版端口固定 7731，登记一次一直能用；桌面版的端口每次启动随机，登记的地址下次启动就失效（固定地址与一键登记归 #797）。界面在「连接 → Agent」的「MCP 令牌」（`src/shell/McpTokens.tsx`，调用在 `src/connections/mcp-tokens.ts`）：发完只显示一次明文令牌、地址和可复制的 `claude mcp add --transport http --scope user katana <地址> --header "Authorization: Bearer <令牌>"`。
 

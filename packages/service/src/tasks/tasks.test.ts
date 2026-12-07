@@ -252,6 +252,27 @@ describe('一次运行', () => {
     expect(run.inboxId).toBe(entry!.id)
   })
 
+  it('运行结束告诉 onFinish 一次（MCP 事件流听它，#2778）：跑完、人点停都算，结束时状态已是终态', async () => {
+    const finished: { id: string; status: string }[] = []
+    const calls = createPageCallQueue()
+    const runs = createRuns({
+      clock: { now: () => THURSDAY },
+      chat: chatService(),
+      inbox: createInboxStore({ now: () => THURSDAY }),
+      calls,
+      onFinish: (run) => finished.push({ id: run.id, status: run.status }),
+    })
+    const done = runs.start(task({ prompt: 'tool:state_probe reply:好' }), 'manual')!
+    await settled(calls, done)
+    const stopped = runs.start(task({ id: 'other', prompt: 'tool:state_probe' }), 'manual')!
+    runs.stop(stopped.id)
+    runs.stop(stopped.id)
+    expect(finished).toEqual([
+      { id: done.id, status: 'done' },
+      { id: stopped.id, status: 'stopped' },
+    ])
+  })
+
   it('步数超限：停下记原因，不出报告，超出的那次工具调用没有执行', async () => {
     const { inbox, runs, calls } = setup()
     const run = runs.start(task({ prompt: 'tool:state_probe times:5', caps: { ...caps, maxSteps: 2 } }), 'manual')!

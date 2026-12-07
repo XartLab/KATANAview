@@ -36,6 +36,7 @@ import { createMainDataStatus } from '../data-status/route.ts'
 import { createInboxService } from '../inbox/route.ts'
 import { createTasksService, type TasksService } from '../tasks/route.ts'
 import { createMcpService, mcpRateFromEnv } from '../mcp/service.ts'
+import { relayMonitorEvents, relayRun } from '../mcp/events.ts'
 import { createPageCallsService } from '../page-calls/queue.ts'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { createNetwork, type Network } from '../network/network.ts'
@@ -389,7 +390,13 @@ async function main() {
     pageCalls,
     tuning: { rate: mcpRateFromEnv(process.env) },
   })
-  const tasksService = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
+  const tasksService = createTasksService({
+    ...(dataDir ? { dataDir } : {}),
+    chat,
+    inbox,
+    calls: pageCalls,
+    onRunFinished: relayRun(mcpService),
+  })
   tasks = tasksService
   // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
   const packRegistry = createDefaultPackRegistry()
@@ -428,6 +435,8 @@ async function main() {
         log: (message, error) => console.error(`[monitor] ${message}`, error ?? ''),
       })
     : null
+  // MCP 的事件流（#2778）：告警触发、监控规则触发从监控的事件流转过去（跟服务同寿）。
+  if (monitorService) relayMonitorEvents(mcpService, monitorService.monitor.events)
   // 扩展包（#2058）：开发 / 测试入口也装载内置包；给了 KATANA_DATA_DIR 才能装卸，开监听让改了包文件不重启就生效。
   const packAdmin = createPackAdmin({
     ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
