@@ -34,6 +34,7 @@ import {
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
 import { CN_HOT_STOCKS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
 import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
+import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import {
   CN_ANNOUNCEMENTS,
@@ -80,6 +81,7 @@ import {
   type Matrix,
 } from './day-bars-calc.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
+import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financials.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
@@ -147,6 +149,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   cffex: CFFEX_URL,
   cninfo: CNINFO_QUERY_URL,
   sinaMembers: SINA_MEMBERS_URL,
+  eastmoneyF10: EASTMONEY_F10_URL,
 }
 
 export type AshareOptions = {
@@ -235,6 +238,7 @@ export function ashareInfo(): SourceInfo {
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
+        financialsSpec(),
       ),
   }
 }
@@ -281,6 +285,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const eastmoneyData = eastmoneyOf('东方财富数据中心')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
   const eastmoneyNews = eastmoneyOf('东方财富快讯')
+  // 财务报表在另一个域名（datacenter.eastmoney.com/securities），单开一个口，坏了不连累龙虎榜。
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  const eastmoneyF10 = eastmoneyOf('东方财富 F10')
+  const financials = createFinancials(eastmoneyF10, { url: endpoints.eastmoneyF10, now: options.now })
   const eastmoney = createEastmoney(eastmoneyQuote, endpoints.eastmoneyKline)
   const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
   // 情绪分的全市场行情（market-input.ts）：后台取，用到的几张表在下面建好之后才会被调到。
@@ -673,6 +681,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return sentimentHistory.query(parsed.data.days, parsed.data.date)
     }
+    if (dataset === CN_FINANCIALS.id) return withReason(() => financials.query(params))
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
       return withReason(() => news.query())

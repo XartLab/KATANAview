@@ -297,6 +297,16 @@ msgstr "Not at a limit-up or limit-down price"
 msgid "没有涨停原因"
 msgstr "No limit-up reason"
 
+#. placeholder {0}: known.spec.name
+#. placeholder {1}: known.source
+#: src/panels/symbol-details/use-financials.ts
+msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+msgstr "No connection provides \"{0}\" ({1} has it, but it is not connected or ready)"
+
+#: src/panels/symbol-details/use-financials.ts
+msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
+msgstr "No connection provides financial statements (dataset cn.financials): connect A-share public data, or add your own source in the same shape"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "流通市值"
 msgstr "Float market cap"
@@ -356,10 +366,6 @@ msgstr "Gaps"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
 msgstr "Financials"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
-msgstr "The financial statements dataset (period comparison, aligned by announcement date) has no data source yet: the source is still to be measured and must carry announcement dates"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
