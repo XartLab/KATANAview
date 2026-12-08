@@ -125,12 +125,14 @@ ls:
     .ts: kebab-case
     .*.ts: kebab-case
 
-# 被 git 忽略的路径（node_modules、构建与测试产物、本机 worktree、工厂目录、Rust 的 target、__pycache__）不写在这里：
-# scripts/ls-lint.mjs 向 git 要了传进来。这里只写仓库里跟踪着、但名字不归我们定的。
-# 不许以 `**` 开头：ls-lint 会为展开它把整个仓库连 node_modules 走一遍，一条约 45 s（scripts/ls-lint.test.ts 守着）。
+# 被 git 忽略的路径（node_modules、构建与测试产物、工厂目录、Rust 的 target、__pycache__）不写在这里：
+# scripts/ls-lint.mjs 向 git 要了传进来。这里只写 git 不当作忽略、但不归这条检查管的路径。
+# 不许写两个星号的通配：ls-lint 会为展开它把覆盖的整棵树连 node_modules 走一遍，全仓一条约 45 s（scripts/ls-lint.test.ts 守着）。
 ignore:
   - .git
   - design
+  # 本机 Agent 的 git worktree：是嵌套仓库，git 只当它是未跟踪目录、不算忽略（.gitignore 里没有它），里面是整份仓库副本
+  - .claude/worktrees
   # Excalidraw 字体：库按这些目录名与文件名取（public/excalidraw/fonts，原样复制自 @excalidraw/excalidraw 的 dist/prod/fonts）
   - public/excalidraw
   # 搬来的 Rust 源码（degenview 的 Pine 引擎，#2151）：目录与文件名照上游（Rust 用下划线），不改名；Cargo 的清单文件名由工具定
