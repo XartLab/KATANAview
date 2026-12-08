@@ -41,11 +41,6 @@ msgstr ""
 msgid "{0} 秒刷新"
 msgstr "refreshes every {0} s"
 
-#. placeholder {0}: tool.description
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "{0}。"
-msgstr "{0}."
-
 #: src/panels/analysis/NextDayBody.tsx
 msgid "{date} 收盘定稿（15:05）后判。"
 msgstr ""
@@ -218,14 +213,6 @@ msgstr ""
 msgid "分析"
 msgstr "Analysis"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "分析组件"
-msgstr "analysis panel"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "分析组件的数都由行情现算，没连接时不显示任何数字。"
-msgstr "Analysis panel numbers are computed live from quotes; with no connection no numbers are shown."
-
 #: src/panels/analysis/CheckForm.tsx
 msgid "列"
 msgstr "Columns"
@@ -326,10 +313,6 @@ msgstr "Back to view"
 #: src/panels/analysis/CheckRow.tsx
 msgid "在"
 msgstr ""
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
-msgstr "Add instruments to this list in the Watchlist panel and they are computed here."
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
@@ -496,10 +479,6 @@ msgstr "Maximize \"{name}\""
 msgid "数据集"
 msgstr "Datasets"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
-msgstr "Dataset {missing} is set to come from \"{name}\", which is not connected now or no longer provides this dataset. Connect it in the Connections window, or set it back to Auto under \"Dataset sources\"."
-
 #: src/panels/analysis/tile-source.ts
 msgid "新浪"
 msgstr "Sina"
@@ -524,10 +503,6 @@ msgstr "Show"
 msgid "未接到数据"
 msgstr "No data"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "未连接"
-msgstr "Not connected"
-
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BriefTile.tsx
 msgid "未连接 A 股数据源"
@@ -536,10 +511,6 @@ msgstr "A-share data source not connected"
 #: src/panels/analysis/BoardBody.tsx
 msgid "未连接数据源"
 msgstr "Data source not connected"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "本机服务的连接里没有这个数据集。"
-msgstr "No local service connection provides this dataset."
 
 #: src/panels/analysis/brief-request.ts
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
@@ -566,10 +537,6 @@ msgstr "Bar count"
 msgid "模拟行情"
 msgstr "Simulated feed"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "正在载入分析组件"
-msgstr "Loading analysis panel"
-
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "Comparison"
@@ -585,19 +552,6 @@ msgstr "No matching tools"
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "没有匹配的组件"
 msgstr "No matching components"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "没有行情"
-msgstr "No quotes"
-
-#. placeholder {0}: datasetName(i18n, missing, known.spec.name)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "没有连接提供「{0}」"
-msgstr "No connection provides \"{0}\""
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "没有连接提供数据集 {missing}"
-msgstr "No connection provides dataset {missing}"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "没有连接提供能事后核的 A 股数据集，写不了条件。"
@@ -713,11 +667,6 @@ msgstr "Watchlist"
 msgid "自选列表：放宽面板后在工具条上选"
 msgstr "Watchlist: widen the panel to pick one on the toolbar"
 
-#. placeholder {0}: watchlistName(list)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "自选列表「{0}」里还没有品种"
-msgstr "Watchlist \"{0}\" has no instruments yet"
-
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgid "草稿"
@@ -795,16 +744,6 @@ msgstr ""
 msgid "这一格的组件"
 msgstr "Components in this tile"
 
-#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "这一格要「{0}」，没有数据源提供"
-msgstr "This cell needs \"{0}\", which no data source provides"
-
-#. placeholder {0}: known.source
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
-msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the Connections window."
-
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgid "连接 Agent"
@@ -814,7 +753,6 @@ msgstr ""
 msgid "连接 Agent 后让它写；稿里每句都带来源，要你接受才生效。"
 msgstr ""
 
-#: src/panels/analysis/AnalysisBody.tsx
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BriefTile.tsx
 msgid "连接…"

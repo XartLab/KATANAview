@@ -52,6 +52,74 @@ const MAX_ANGLE = 4 * Math.PI // 库里角度在 0..2π，留一圈余地；待�
 const MAX_OPACITY = 100
 const MAX_SCALE = 100
 
+// —— 白板节点（#2402）：Excalidraw 的 embeddable 元素，link 是保留域名下的地址（.invalid 永远解析不到，画布只认这个前缀、不出 iframe），
+// 内容在 customData.katana。卡片节点放一份分析定义，打开时按白板的联动组现算；结论节点放一句结论、依据（kref:）、出处与谁定的。
+export const NODE_ORIGIN = 'https://katana.invalid'
+/** 结论的依据最多几条：一句结论引十几个出处已经读不过来，20 是挡写错的上限（待定，#2002）。 */
+export const MAX_NODE_SOURCES = 20
+/** 卡片节点的定义最多多少字：同分析组件的 MAX_DEFINITION_CHARS（analysis/definition.ts，64000）。这里不引 analysis，写同一个数。 */
+const MAX_NODE_DEFINITION = 64_000
+
+export type CardNode = { kind: 'card'; definition: string; title?: string }
+export type ConclusionNode = {
+  kind: 'conclusion'
+  text: string
+  /** 依据：kref: 地址（0043），点了打开原处。 */
+  sources: string[]
+  /** 出自哪段对话：Agent 的授权键与会话。 */
+  from?: { agent: string; session?: string }
+  /** 谁定的（人接受时写「人」，Agent 提的写它的授权键）与时刻（ISO）。 */
+  by: string
+  at: string
+}
+export type BoardNode = CardNode | ConclusionNode
+
+const shortString = (value: unknown, max: number) =>
+  typeof value === 'string' && value.length >= 1 && value.length <= max
+
+function isNodeContent(value: unknown): value is BoardNode {
+  if (!isRecord(value)) return false
+  if (value.kind === 'card')
+    return (
+      shortString(value.definition, MAX_NODE_DEFINITION) &&
+      (value.title === undefined || shortString(value.title, 200)) &&
+      Object.keys(value).every((key) => ['kind', 'definition', 'title'].includes(key))
+    )
+  if (value.kind === 'conclusion')
+    return (
+      shortString(value.text, MAX_TEXT_CHARS) &&
+      Array.isArray(value.sources) &&
+      value.sources.length <= MAX_NODE_SOURCES &&
+      value.sources.every((source) => shortString(source, 500) && (source as string).startsWith('kref:')) &&
+      (value.from === undefined ||
+        (isRecord(value.from) &&
+          shortString(value.from.agent, 200) &&
+          (value.from.session === undefined || shortString(value.from.session, 200)))) &&
+      shortString(value.by, 200) &&
+      shortString(value.at, 40) &&
+      Object.keys(value).every((key) => ['kind', 'text', 'sources', 'from', 'by', 'at'].includes(key))
+    )
+  return false
+}
+
+/** 节点的地址：只按 kind 分（不带元素 id：建议态与接受时元素会换 id）。 */
+export const nodeLink = (kind: BoardNode['kind']) => `${NODE_ORIGIN}/${kind}`
+/** 画布用：这个链接是不是白板节点（只认本域名、两种 kind）。 */
+export const isNodeLink = (link: unknown) =>
+  typeof link === 'string' && /^https:\/\/katana\.invalid\/(card|conclusion)$/.test(link)
+
+/**
+ * 元素上的节点内容；不是节点（不是 embeddable、内容外形不对、链接不是这个 kind 的地址）给 null。
+ * 链接可以缺（Agent 交的骨架不用写，clean 时补上）；写了就必须对得上。
+ */
+export function nodeOf(element: BoardElement): BoardNode | null {
+  if (element.type !== 'embeddable') return null
+  const katana = isRecord(element.customData) ? element.customData.katana : undefined
+  if (!isNodeContent(katana)) return null
+  const link = element.link
+  return link === undefined || link === null || link === nodeLink(katana.kind) ? katana : null
+}
+
 // 正式元素的类型：不收图片（文件表不存档）、内嵌网页（外部内容）。建议只收下面 PROPOSAL_TYPES 这几种。
 const BOARD_TYPES = new Set([
   'rectangle',
@@ -63,8 +131,10 @@ const BOARD_TYPES = new Set([
   'text',
   'frame',
   'magicframe',
+  // 只收白板节点（下面的 isNode）：别的内嵌网页仍不收。
+  'embeddable',
 ])
-const PROPOSAL_TYPES = new Set(['rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'text'])
+const PROPOSAL_TYPES = new Set(['rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'text', 'embeddable'])
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -103,6 +173,7 @@ const isNested = (value: unknown) =>
 
 const isElement = (value: unknown, types: ReadonlySet<string>): value is BoardElement =>
   isRecord(value) &&
+  (value.type !== 'embeddable' || nodeOf(value as BoardElement) !== null) &&
   typeof value.id === 'string' &&
   value.id.length >= 1 &&
   value.id.length <= 120 &&
@@ -164,7 +235,18 @@ export function isBoard(value: unknown): value is Board {
 /** 去掉元素上不该进来的东西：外链（Agent 的文字是外部内容，不让它在画布上放可点的链接）与自带的 customData。 */
 function clean(element: BoardElement): BoardElement {
   const { link: _link, customData: _customData, ...rest } = element
-  return rest as BoardElement
+  // 白板节点（#2402）：链接与 customData.katana 是节点本身，校验过的留下；customData 里别的键照样丢掉。
+  const node = nodeOf(element)
+  return node
+    ? ({ ...rest, link: nodeLink(node.kind), customData: { katana: node } } as BoardElement)
+    : (rest as BoardElement)
+}
+
+function stampConclusion(element: BoardElement, context: { by: string; at: string }): BoardElement {
+  const katana = isRecord(element?.customData) ? element.customData.katana : undefined
+  return element?.type === 'embeddable' && isRecord(katana) && katana.kind === 'conclusion'
+    ? { ...element, customData: { katana: { ...katana, by: context.by, at: context.at } } }
+    : element
 }
 
 export type BoardResult = { ok: true; board: Board; id?: string } | { ok: false; message: string }
@@ -196,7 +278,8 @@ export function applyWhiteboard(
       if (current.proposals.length >= MAX_PROPOSALS)
         return fail(`待处理的建议已有 ${MAX_PROPOSALS} 条，先接受或拒绝一些`)
       const { mermaid, remove } = action
-      const elements = action.elements?.map(clean)
+      // 结论节点的「谁、什么时候」由这里写，不信 Agent 自己填的。
+      const elements = action.elements?.map((element) => clean(stampConclusion(element, context)))
       if (mermaid === undefined && elements === undefined && remove === undefined)
         return fail('建议要带 mermaid、elements、remove 之一')
       const known = new Set(current.elements.map((element) => element.id))
@@ -211,7 +294,9 @@ export function applyWhiteboard(
         ...(remove === undefined ? {} : { remove }),
       }
       if (!isProposal(proposal))
-        return fail('建议的外形不对：元素只收 rectangle、diamond、ellipse、arrow、line、text，mermaid 不超过 8000 字')
+        return fail(
+          '建议的外形不对：元素只收 rectangle、diamond、ellipse、arrow、line、text 与白板节点（embeddable），mermaid 不超过 8000 字',
+        )
       const next = { ...current, proposals: [...current.proposals, proposal] }
       return bytes(next) > MAX_BOARD_BYTES
         ? fail('白板太大，存不下这条建议')
@@ -246,6 +331,14 @@ const round = (value: unknown) => (typeof value === 'number' && Number.isFinite(
  * 给模型看的精简内容：元素类型、文字、位置、连线关系；画在形状里的文字并进那个形状。建议单独列出，写明是谁提的、还没接受。
  * 模型读到的是画布上人写的字（外部内容，网关按 trust 记）。
  */
+function nodeSummary(element: BoardElement) {
+  const node = nodeOf(element)
+  if (!node) return {}
+  return node.kind === 'conclusion'
+    ? { node: 'conclusion' as const, text: node.text, sources: node.sources, decidedBy: node.by, decidedAt: node.at }
+    : { node: 'card' as const, ...(node.title ? { text: node.title } : {}) }
+}
+
 export function summarizeBoard(board: Board | undefined) {
   const current = board ?? EMPTY_BOARD
   const labels = new Map<string, string>()
@@ -268,6 +361,8 @@ export function summarizeBoard(board: Board | undefined) {
         height: round(element.height),
         ...(typeof start === 'string' ? { from: start } : {}),
         ...(typeof end === 'string' ? { to: end } : {}),
+        // 白板节点：结论给原文与依据，卡片给标题（定义太长，不给模型看全文）。
+        ...nodeSummary(element),
       }
     })
   const proposals = current.proposals.map((proposal) => ({
@@ -281,4 +376,59 @@ export function summarizeBoard(board: Board | undefined) {
     ...(proposal.remove === undefined ? {} : { remove: proposal.remove }),
   }))
   return { elements, proposals }
+}
+
+/** 节点的默认大小（场景单位）：卡片放得下一张小表或一张图，结论放得下三四行字。视觉取值，待定（#2002）。 */
+export const NODE_SIZE = { card: { width: 480, height: 320 }, conclusion: { width: 360, height: 160 } } as const
+/** 新节点放在现有内容右边，隔这么远。 */
+const NODE_GAP = 40
+
+/** 新节点的落点：现有正式元素外框的右边、顶边对齐；空白板落在原点。 */
+export function nextSlot(board: Board | undefined): { x: number; y: number } {
+  let maxX: number | null = null
+  let minY: number | null = null
+  for (const element of (board ?? EMPTY_BOARD).elements) {
+    const { x, y, width } = element as { x?: unknown; y?: unknown; width?: unknown }
+    if (typeof x !== 'number' || typeof y !== 'number') continue
+    const right = x + (typeof width === 'number' ? width : 0)
+    maxX = maxX === null ? right : Math.max(maxX, right)
+    minY = minY === null ? y : Math.min(minY, y)
+  }
+  return maxX === null ? { x: 0, y: 0 } : { x: maxX + NODE_GAP, y: minY ?? 0 }
+}
+
+/**
+ * 一个白板节点的完整元素（Excalidraw 的 embeddable 外形；字段照库的 newEmbeddableElement 默认值，2026-11-27 读 0.18.1 的 dist）。
+ * id 由调用方给（纯函数不取随机数）；at 是左上角。
+ */
+export function nodeElement(node: BoardNode, id: string, at: { x: number; y: number }): BoardElement {
+  const size = NODE_SIZE[node.kind]
+  return {
+    id,
+    type: 'embeddable',
+    x: at.x,
+    y: at.y,
+    width: size.width,
+    height: size.height,
+    angle: 0,
+    strokeColor: '#6e6e6e',
+    backgroundColor: 'transparent',
+    fillStyle: 'solid',
+    strokeWidth: 1,
+    strokeStyle: 'solid',
+    roughness: 0,
+    opacity: 100,
+    groupIds: [],
+    frameId: null,
+    roundness: null,
+    seed: 1,
+    version: 1,
+    versionNonce: 1,
+    isDeleted: false,
+    boundElements: null,
+    updated: 1,
+    locked: false,
+    link: nodeLink(node.kind),
+    customData: { katana: node },
+  }
 }
