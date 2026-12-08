@@ -194,7 +194,8 @@ export function createLanes({
   function remove(lane: Lane) {
     tasks?.detach(lane.id)
     lane.watch?.close()
-    void laneData.remove(lane.id)
+    // 删车道的仓库失败（目录删不干净之类）只记一笔，不能变成未处理的拒绝把整个测试服务带倒（#2653 浏览器测试撞过）
+    laneData.remove(lane.id).catch((error: unknown) => console.error(`[lanes] 删车道 ${lane.id} 的仓库失败`, error))
     pageCalls?.detach(lane.id)
     mcp?.detach(lane.id)
     lanes.delete(lane.id)
