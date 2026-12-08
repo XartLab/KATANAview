@@ -4,8 +4,8 @@ import type { MenuEntry, PanelContext, ToolSpec } from './types'
 // 工具条放不下时的算法（纯函数，PanelToolbar 量完宽度后调用）：收哪些进 ⋮、哪里画分隔线、⋮ 里怎么排。
 // 收的顺序按 ToolSpec.fold（常用程度），不再是「从尾巴往前收」；没写 fold 的面板，所有工具同档，行为跟以前一样（右组尾、右组头、左组尾……）。
 
-/** 一道分隔线占的宽（1 像素线 + 两侧留白，panel.css 的 .kc-tool-slot[data-sep]::before）。 */
-export const SEP_WIDTH = 11
+/** 组间留白的宽（panel.css 的 .kc-toolbar .k-tool-slot[data-sep]::before；2026-12-02 起不画竖线，只留白）。 */
+export const SEP_WIDTH = 8
 
 const DEFAULT_FOLD = 5
 const rank = (tool: ToolSpec) => tool.fold ?? DEFAULT_FOLD

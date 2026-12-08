@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**A-share tables show a round mark in front of each stock name.** Limit-up ladder, strongest themes, limit-up pool, dragon-tiger board, rankings and today's reminders now draw a symbol mark before the name: the company logo when a logo source is configured, otherwise a monogram from the first character of the name. Copy and export still write the plain name."
+time: 2026-11-30T12:00:00Z

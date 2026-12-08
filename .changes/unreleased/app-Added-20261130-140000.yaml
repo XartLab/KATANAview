@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Today's Key Alerts tool for A-shares.** A new built-in analysis tool picks the announcements that matter before the open out of the day's disclosures: regulatory and unusual-move notices, trading halts, resumptions, and shareholder buying and selling. It shows how many alerts, how many types and how many securities are involved, lets you filter by type with a count on each, and clicking a row links the symbol. It is also a tab in the pre-market page of the Pre-market, Intraday, After-market board. Types are guessed from announcement titles, so a few may be missed or misfiled."
+time: 2026-11-30T14:00:00Z

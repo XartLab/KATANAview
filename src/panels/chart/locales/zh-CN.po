@@ -2384,6 +2384,10 @@ msgstr "入场价"
 msgid "全局同步"
 msgstr "全局同步"
 
+#: src/panels/chart/spec.tsx
+msgid "全屏"
+msgstr "全屏"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "全部"
 msgstr "全部"
@@ -2811,14 +2815,8 @@ msgid "最新"
 msgstr "最新"
 
 #: src/panels/chart/price-scale.ts
-#: src/panels/chart/spec.tsx
 msgid "最新价"
 msgstr "最新价"
-
-#: src/panels/chart/ChartPrice.tsx
-msgctxt "tooltip"
-msgid "最新价（图上最后一根的收盘）与 24 小时涨跌"
-msgstr "最新价（图上最后一根的收盘）与 24 小时涨跌"
 
 #: src/panels/chart/style-appearance.ts
 msgid "最新价数字"
@@ -3024,6 +3022,10 @@ msgstr "分时（昨收为基准）"
 msgid "分类"
 msgstr "分类"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "分组"
+msgstr "分组"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 #: src/panels/chart/interval-input.ts
 msgid "分钟"
@@ -3047,6 +3049,10 @@ msgstr "列表里已经有 {0}"
 #: src/panels/chart/timeframes.ts
 msgid "列表里已经有 {label}"
 msgstr "列表里已经有 {label}"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "创建分组"
+msgstr "创建分组"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -3087,6 +3093,10 @@ msgstr "删除全部指标"
 #: src/panels/chart/ChartBody.tsx
 msgid "删除全部绘图"
 msgstr "删除全部绘图"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "删除全部绘图和指标"
+msgstr "删除全部绘图和指标"
 
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除列"
@@ -3370,8 +3380,8 @@ msgstr "十字线"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）"
-msgstr "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）"
+msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）"
+msgstr "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）"
 
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
@@ -3553,6 +3563,11 @@ msgstr "反手按钮"
 
 #: src/panels/chart/price-scale.ts
 #: src/panels/chart/spec.tsx
+msgid "反转"
+msgstr "反转"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgctxt "仓位"
 msgid "反转"
 msgstr "反转"
 
@@ -5214,6 +5229,11 @@ msgstr "左"
 msgid "drawing.marker-price-left.title"
 msgstr "左侧价格签"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。"
+msgstr "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。"
+
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "左标签"
@@ -6603,6 +6623,10 @@ msgstr "换周期时图表靠左"
 msgid "描述"
 msgstr "描述"
 
+#: src/panels/chart/spec.tsx
+msgid "提醒"
+msgstr "提醒"
+
 #. placeholder {0}: MARKS[alert.condition] ?? ''
 #: src/panels/chart/alert-lines.ts
 msgid "提醒 {0}"
@@ -7067,6 +7091,21 @@ msgstr "新价线图表柱不支持回放"
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
 msgstr "新名字"
+
+#: src/panels/chart/spec.tsx
+msgid "新建提醒"
+msgstr "新建提醒"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "新建提醒"
+msgstr "新建提醒"
+
+#. placeholder {0}: noData()
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "新建提醒（{0}）"
+msgstr "新建提醒（{0}）"
 
 #: src/panels/chart/compare.ts
 msgid "新面板"
@@ -8136,6 +8175,15 @@ msgstr "模板名字"
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "横着放"
 msgstr "横着放"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.eraser.title"
+msgstr "橡皮擦"
+
+#: src/panels/chart/shared.ts
+msgid "橡皮擦"
+msgstr "橡皮擦"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次千年"
@@ -9369,6 +9417,10 @@ msgstr "秒"
 msgctxt "周期节"
 msgid "秒"
 msgstr "秒"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "移出分组"
+msgstr "移出分组"
 
 #: src/panels/chart/price-scale.ts
 msgid "移到右边"
@@ -11128,6 +11180,10 @@ msgctxt "tooltip"
 msgid "输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。"
 msgstr "输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。"
 
+#: src/panels/chart/spec.tsx
+msgid "边栏"
+msgstr "边栏"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -11305,6 +11361,10 @@ msgstr "追踪这根上的第 {0} 笔单…"
 msgid "追踪这笔单…"
 msgstr "追踪这笔单…"
 
+#: src/panels/chart/spec.tsx
+msgid "退出全屏"
+msgstr "退出全屏"
+
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx
 msgid "退出回放"
@@ -11425,6 +11485,14 @@ msgstr "遍历 SMI 震荡器 SMIO"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gaps.input.partial"
 msgstr "部分回补"
+
+#: src/panels/chart/spec.tsx
+msgid "都收起"
+msgstr "都收起"
+
+#: src/panels/chart/spec.tsx
+msgid "都显示"
+msgstr "都显示"
 
 #: src/panels/chart/spec.tsx
 msgid "配色"

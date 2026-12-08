@@ -50,12 +50,42 @@ export const CN_PERIOD_RANK: DatasetDefinition<typeof cnPeriodRankParams> = {
   ],
 }
 
-export const cnRpsParams = cnTradeDateParams
+/**
+ * RPS 的三套阈值：50 / 120 / 250 三条线各一个（出处：复盘吧 /t/rps 的选项「精选 90/93/95、现代 90/90/90、经典 87/87/87」，2026-11-20 读；
+ * 三个数按 50 / 120 / 250 的顺序对应是我们的读法，复盘吧没写，待核对）。一条线「红」= 这条线的 RPS ≥ 它的阈值。
+ */
+export const CN_RPS_PRESETS = {
+  refined: [90, 93, 95],
+  modern: [90, 90, 90],
+  classic: [87, 87, 87],
+} as const satisfies Record<string, readonly [number, number, number]>
+export type CnRpsPreset = keyof typeof CN_RPS_PRESETS
+/**
+ * 池回溯看多少个交易日（含当天）。依据：复盘吧 Z96「池回溯 30 个交易日」（docs/parity/fupanba.md，2026-11-20 读）。
+ * redHistory 多给一天（共 31 天），最早那一天的新入池 / 出池才有前一天可比。
+ */
+export const CN_RPS_POOL_DAYS = 30
+/** 上市满多少个自然日才算「上市满一年」。依据：复盘吧 Z96 的筛选「上市满 365 日」（同上）。 */
+export const CN_RPS_LISTED_DAYS = 365
+
+export const cnRpsParams = z
+  .object({
+    date: cnTradeDateParams.shape.date,
+    preset: z.enum(Object.keys(CN_RPS_PRESETS) as [CnRpsPreset, ...CnRpsPreset[]]).optional(),
+  })
+  .strict()
 /**
  * RPS 相对强度：一只股票一行。rpsN 是这只票 N 日涨幅在全市场里的百分位（0–100，比它涨得少的票占的比例；口径照常见写法，
  * 复盘吧的算法没公开，待核对），N 取 50、120、250 个交易日；prevRpsN 是前一个交易日同样算的，用来看新入池与出池。
  * 存档里不够 N 个交易日的票，那一列是 null（不排名）；最短的窗口都凑不齐（整张表全是 null）时回 not_ready，不回空表。pricePosition 是收盘价在近 150 个交易日最高价里的位置（%），
  * 价格按交易所昨收连乘调到同一口径；st 按今天的简称带 ST。
+ * redHistory 是池回溯（#2674）：最近 CN_RPS_POOL_DAYS + 1 个交易日（从早到晚，最后一个是 date 那天）每天一个字，按参数 preset（不写是 refined）的阈值，
+ * 写那天有几条线红（0–3，没有数的线不算红）；那天判不了写「-」：那天没存档、这只票那天没有行情、或三条线都没有数。不拿别的日子顶、不插值。
+ * listed365 是上市满不满 CN_RPS_LISTED_DAYS 个自然日：yes、no，或 unknown（确认不了）；firstDate 是这只票在日线存档里头一次有行情的那天。
+ * 上市日只能从存档认：头一次出现在存档头一天之后的，那天当上市日（长期停牌后复牌的票也会这样认，认早不认晚的偏差写在界面上）；
+ * 存档头一天就在的，只知道上市不晚于那天，那天离 date 不满 365 天时是 unknown。
+ * date 那天没行情（停牌等）、但池回溯里往日有数的票也在表里：last、rpsN、pricePosition 是 null，redHistory 最后一个字是「-」
+ * （情绪统计要数它往日的家数，不然有幸存者偏差）；今天的个股列表应当按「今天判不了」把它排除。
  */
 export const CN_RPS: DatasetDefinition<typeof cnRpsParams> = {
   id: 'cn.rps',
@@ -76,6 +106,9 @@ export const CN_RPS: DatasetDefinition<typeof cnRpsParams> = {
     field('prevRps250', 'Previous RPS 250', 'number', 'value'),
     field('pricePosition', 'Price position (150 days)', 'number', 'percent', PERCENT),
     field('endDate', 'Date', 'text', 'category'),
+    field('redHistory', 'Red lines per day (pool lookback)', 'text', 'category'),
+    field('listed365', 'Listed 365 days', 'text', 'category'),
+    field('firstDate', 'First day in archive', 'text', 'category'),
   ],
 }
 
@@ -130,11 +163,14 @@ export const CN_BOARD_MEMBERS: DatasetDefinition<typeof cnBoardMembersParams> = 
 }
 
 /** days 收字符串也收数（界面下拉写进参数的是字符串）。 */
-export const cnSentimentHistoryParams = z.object({ days: z.coerce.number().int().min(1).max(400).optional() }).strict()
+/** date 是最后一天（不写是最近一个已收盘的交易日）：复盘往日时，「前一个交易日」要从那天往回数，不是从今天。 */
+export const cnSentimentHistoryParams = z
+  .object({ days: z.coerce.number().int().min(1).max(400).optional(), date: cnTradeDateParams.shape.date })
+  .strict()
 
 /**
  * 情绪走势：一个交易日一行，从早到晚，最近 days 个交易日（不写是 30）。涨停、跌停、炸板、封板率、连板高度、晋级率来自本机存的涨停四池
- * （上游只留约 30 天，更早的没有）；上涨、下跌家数与成交额来自本机每天存的涨跌分布，只有存过的日子有；newHigh100 来自全市场日线存档。
+ * （上游只留约 30 天）；没有四池存档的日子由全市场日线按涨跌停规则推算（收盘 ≥ 涨停价是涨停、最高摸到而没封住是炸板），能回到日线存档的头，missing 里写明是推算的；上涨、下跌家数与成交额来自本机每天存的涨跌分布，只有存过的日子有；newHigh100 来自全市场日线存档。
  * 哪一天缺哪一块，那几列是 null，missing 里写缺什么、为什么，行照样在（横轴不少一天，也不拿别的日子顶）。
  */
 export const CN_SENTIMENT_HISTORY: DatasetDefinition<typeof cnSentimentHistoryParams> = {

@@ -19,7 +19,6 @@ import { openSourceIds } from '../../connections/connection'
 import {
   ChevronLeft,
   ChevronRight,
-  Eraser,
   Eye,
   Info,
   Link,
@@ -29,6 +28,7 @@ import {
   Settings2,
   Star,
   StickyNote,
+  Trash2,
   X,
 } from 'lucide-react'
 import {
@@ -153,9 +153,10 @@ import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { ZoomBox } from './ZoomBox'
-import { contextEntries } from './context-menu'
+import { contextEntries, indicatorLayers, removeDrawingsAndIndicators } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
+import { useSmallChart } from './use-small-chart'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
@@ -484,7 +485,7 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
       />
       <RailMenu
         label={t`清除`}
-        icon={<Eraser />}
+        icon={<Trash2 />}
         entries={[
           {
             type: 'item',
@@ -499,6 +500,13 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
             hint: String(layers),
             disabled: layers === 0,
             onSelect: () => ctx.dispatch({ type: 'clearLayers' }),
+          },
+          // 做法见 removeDrawingsAndIndicators：只删指标，比较的品种留着；能不能点也按指标数算。
+          {
+            type: 'item',
+            label: t`删除全部绘图和指标`,
+            disabled: (removable === 0 || settings.lockDrawings === true) && indicatorLayers(ctx).length === 0,
+            onSelect: () => removeDrawingsAndIndicators(ctx),
           },
         ]}
       />
@@ -1350,9 +1358,15 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     [armed, armedTool],
   )
   const toolDone = useCallback(() => setArmed(null), [])
+  const chromeRef = useSmallChart(ctx.instance.id, settings.chrome !== 'full' && settings.chrome !== 'bare')
   return (
     <>
-      <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
+      <div
+        ref={chromeRef}
+        className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`}
+        data-chrome={settings.chrome === 'full' || settings.chrome === 'bare' ? settings.chrome : 'auto'}
+        onKeyDown={onKeyDown}
+      >
         {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={arm} />}
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
           <ContextMenu>

@@ -2384,6 +2384,10 @@ msgstr "Entry price"
 msgid "全局同步"
 msgstr "Global sync"
 
+#: src/panels/chart/spec.tsx
+msgid "全屏"
+msgstr "Full screen"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "全部"
 msgstr "All"
@@ -2811,14 +2815,8 @@ msgid "最新"
 msgstr "Latest"
 
 #: src/panels/chart/price-scale.ts
-#: src/panels/chart/spec.tsx
 msgid "最新价"
 msgstr "Last"
-
-#: src/panels/chart/ChartPrice.tsx
-msgctxt "tooltip"
-msgid "最新价（图上最后一根的收盘）与 24 小时涨跌"
-msgstr "Last price (close of the last bar on the chart) and 24-hour change"
 
 #: src/panels/chart/style-appearance.ts
 msgid "最新价数字"
@@ -3024,6 +3022,10 @@ msgstr "Intraday (previous close as base)"
 msgid "分类"
 msgstr "Categories"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "分组"
+msgstr "Group"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 #: src/panels/chart/interval-input.ts
 msgid "分钟"
@@ -3047,6 +3049,10 @@ msgstr "{0} is already in the list"
 #: src/panels/chart/timeframes.ts
 msgid "列表里已经有 {label}"
 msgstr "{label} is already in the list"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "创建分组"
+msgstr "Create group"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -3087,6 +3093,10 @@ msgstr "Delete all indicators"
 #: src/panels/chart/ChartBody.tsx
 msgid "删除全部绘图"
 msgstr "Delete all drawings"
+
+#: src/panels/chart/ChartBody.tsx
+msgid "删除全部绘图和指标"
+msgstr "Remove drawings & indicators"
 
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除列"
@@ -3370,8 +3380,8 @@ msgstr "Cross"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）"
-msgstr "Cross: draws a crosshair; Dot: the pointer is a dot; Arrow: the system arrow. Dot and Arrow draw no crosshair (the legend still follows the bar under the pointer)"
+msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）"
+msgstr "Cross: draws a crosshair; Dot: the pointer is a dot; Arrow: the system arrow; Eraser: click a drawing to delete it. Dot, Arrow and Eraser draw no crosshair (the legend still follows the bar under the pointer)"
 
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
@@ -3555,6 +3565,11 @@ msgstr "Reverse button"
 #: src/panels/chart/spec.tsx
 msgid "反转"
 msgstr "Invert"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgctxt "仓位"
+msgid "反转"
+msgstr "Reverse"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -5214,6 +5229,11 @@ msgstr "Left"
 msgid "drawing.marker-price-left.title"
 msgstr "Left price label"
 
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。"
+msgstr "Room taken by the drawing rail on the left and the range bar at the bottom. Auto: hidden when this chart pane is small so only the chart remains, and in an even smaller pane the title-bar tools move into the » menu; Hide all: never drawn. When hidden, drawing tools are reached from Drawings in the title bar."
+
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "左标签"
@@ -6603,6 +6623,10 @@ msgstr "Keep left edge when changing interval"
 msgid "描述"
 msgstr "Description"
 
+#: src/panels/chart/spec.tsx
+msgid "提醒"
+msgstr "Alert"
+
 #. placeholder {0}: MARKS[alert.condition] ?? ''
 #: src/panels/chart/alert-lines.ts
 msgid "提醒 {0}"
@@ -7067,6 +7091,21 @@ msgstr "Line Break bars do not support replay"
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
 msgstr "New name"
+
+#: src/panels/chart/spec.tsx
+msgid "新建提醒"
+msgstr "New alert"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "新建提醒"
+msgstr "New alert"
+
+#. placeholder {0}: noData()
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "新建提醒（{0}）"
+msgstr "New alert ({0})"
 
 #: src/panels/chart/compare.ts
 msgid "新面板"
@@ -8136,6 +8175,15 @@ msgstr "Template name"
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "横着放"
 msgstr "Lay out horizontally"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.eraser.title"
+msgstr "Eraser"
+
+#: src/panels/chart/shared.ts
+msgid "橡皮擦"
+msgstr "Eraser"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次千年"
@@ -9369,6 +9417,10 @@ msgstr "Seconds"
 msgctxt "周期节"
 msgid "秒"
 msgstr "Seconds"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "移出分组"
+msgstr "Remove from group"
 
 #: src/panels/chart/price-scale.ts
 msgid "移到右边"
@@ -11128,6 +11180,10 @@ msgctxt "tooltip"
 msgid "输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。"
 msgstr "Type an interval and press Enter to switch: a number is minutes, optionally with a unit: s seconds, m minutes, h hours, d days, w weeks, M months; Esc cancels."
 
+#: src/panels/chart/spec.tsx
+msgid "边栏"
+msgstr "Side bars"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -11305,6 +11361,10 @@ msgstr "Trace order #{0} on this bar…"
 msgid "追踪这笔单…"
 msgstr "Trace this order…"
 
+#: src/panels/chart/spec.tsx
+msgid "退出全屏"
+msgstr "Exit fullscreen"
+
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx
 msgid "退出回放"
@@ -11425,6 +11485,14 @@ msgstr "SMI Ergodic Oscillator"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gaps.input.partial"
 msgstr "Partial fill"
+
+#: src/panels/chart/spec.tsx
+msgid "都收起"
+msgstr "Hide all"
+
+#: src/panels/chart/spec.tsx
+msgid "都显示"
+msgstr "Show all"
 
 #: src/panels/chart/spec.tsx
 msgid "配色"

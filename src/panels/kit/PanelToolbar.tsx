@@ -11,13 +11,15 @@ import { MenuEntries } from './MenuEntries'
 import { usePanelMenu } from './panel-menu-context'
 import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
 import { SEP_WIDTH, fitTools, overflowEntries, separatorIds } from './toolbar-fit'
+import { useToolbarCompact } from './toolbar-compact'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 // 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……）。
-// 宽度不够时按常用程度把工具收进「»」（ToolSpec.fold，不写的面板同档，从尾巴往前收）；一条工具条只有一个「»」，放在右组最前面（⋮ 的左边），
+// 宽度不够时按常用程度把工具收进「»」（ToolSpec.fold，不写的面板同档，从尾巴往前收）；一条工具条只有一个「»」，紧跟在左组最后一个看得见的工具后面
+// （2026-12-02 用户定，照 TradingView 顶栏：「»」跟着被截断的那一行，不隔着一段空白贴在右边），
 // 菜单里左右两组收起来的工具按工具条的顺序排。「»」只在真有东西收起时才出现，跟面板自己的「⋮」菜单（设置、自定义工具条，永远在最右）分开：
 // 两个都写成 ⋮ 会让人分不清，左右各一个「»」又让人以为是两个入口（#352 评审）。
-// 工具按用途分组（ToolSpec.cluster），组间一道分隔线。隐藏 / 排序来自面板配置，可在设置的「工具条」页改，在工具条上右键也能打开。
+// 工具按用途分组（ToolSpec.cluster），组间只留白、不画竖线（同日定）。隐藏 / 排序来自面板配置，可在设置的「工具条」页改，在工具条上右键也能打开。
 
 const FALLBACK_WIDTH = 28
 
@@ -30,6 +32,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     .map((entry) => entry.tool)
   const left = visible.filter((tool) => tool.side === 'left')
   const right = visible.filter((tool) => tool.side === 'right')
+  const compact = useToolbarCompact(ctx.instance.id)
   const ref = useRef<HTMLDivElement>(null)
   const widths = useRef(new Map<string, number>())
   // 收起来的工具 id（逗号连起来，好比较）。
@@ -65,7 +68,8 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
         const base = widths.current.get(tool.id) ?? FALLBACK_WIDTH
         return base === 0 ? 0 : base + (starts.has(tool.id) ? SEP_WIDTH : 0)
       }
-      const next = fitTools(all, width, element.clientWidth)
+      // 面板说这一格很小（toolbar-compact.ts）：当作一点宽度都没有，工具全收进「»」。
+      const next = fitTools(all, width, compact ? 0 : element.clientWidth)
       const key = [...next].sort().join(',')
       setFoldedKey((current) => (current === key ? current : key))
     }
@@ -94,7 +98,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
             {tool.render(ctx)}
           </ToolSlot>
         ))}
-        {side === 'right' && overflow.length > 0 && (
+        {side === 'left' && overflow.length > 0 && (
           <MoreMenu label={t`更多工具`} entries={overflow} className="kc-tool-overflow">
             <ChevronsRight aria-hidden="true" />
           </MoreMenu>

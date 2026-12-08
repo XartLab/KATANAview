@@ -15,9 +15,14 @@ const reasonOf = (promise: Promise<unknown>) =>
   )
 
 describe('模拟龙虎榜（#628）', () => {
-  it('能力声明两个数据集，编号与真实源一样', () => {
-    expect(simCnDragonTigerSpecs().map((spec) => spec.id)).toEqual(['cn.dragonTiger', 'cn.dragonTigerSeats'])
-    expect(CN_DRAGON_TIGER_DATASETS).toEqual([CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS])
+  it('能力声明四个数据集，编号与真实源一样', () => {
+    expect(simCnDragonTigerSpecs().map((spec) => spec.id)).toEqual([
+      'cn.dragonTiger',
+      'cn.dragonTigerSeats',
+      'cn.dragonTigerDay',
+      'cn.dragonTigerStocks',
+    ])
+    expect(CN_DRAGON_TIGER_DATASETS.slice(0, 2)).toEqual([CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS])
   })
 
   it('列和标准定义一一对上；同一天取两次逐项相等；品种是模拟 A 股', async () => {
@@ -56,5 +61,21 @@ describe('模拟龙虎榜（#628）', () => {
     expect(await reasonOf(querySimCnDragonTiger(clock, 'cn.dragonTiger', { date: '2026-10-27' }))).toBe('not_ready')
     expect(await reasonOf(querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', {}))).toBe('invalid_request')
     expect(await reasonOf(querySimCnDragonTiger(clock, 'cn.nothing', {}))).toBe('not_found')
+  })
+
+  it('全日席位与上榜个股（#2463）：两只上榜票各一行个股；两条上榜原因的那只只算一条；席位里有机构、北向与营业部', async () => {
+    const day = await querySimCnDragonTiger(clock, 'cn.dragonTigerDay', {})
+    expect(new Set(day.rows.map((row) => row.kind))).toEqual(new Set(['institution', 'northbound', 'branch']))
+    const stocks = await querySimCnDragonTiger(clock, 'cn.dragonTigerStocks', {})
+    expect(stocks.rows.map((row) => row.symbol)).toEqual(['605990.XSHG', '689990.XSHG'])
+    // 第一只在模拟涨停池里，第二只不在。
+    expect(stocks.rows.map((row) => [row.sealed, row.streak])).toEqual([
+      [true, 2],
+      [false, null],
+    ])
+    expect(stocks.rows.every((row) => typeof row.seats === 'string' && row.seats.includes('"kind"'))).toBe(true)
+    expect(Object.keys(stocks.rows[0]!)).toEqual(
+      CN_DRAGON_TIGER_DATASETS.find((item) => item.id === 'cn.dragonTigerStocks')!.fields.map((field) => field.name),
+    )
   })
 })

@@ -424,6 +424,14 @@
 .kc-mini-intraday {
   height: 100%;
 }
+/* 折线本身：KatanaUI 的 .k-spark 只给它自己的 .k-spark-line 上线色，这里的 polyline 没那个类，不写就按 SVG 默认画成黑色填充的面（#2674 在 RPS 悬停卡里看到）。 */
+.kc-mini-intraday polyline {
+  fill: none;
+  stroke: var(--k-spark-color);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
 .kc-mini-intraday-base {
   stroke: var(--ink-400);
   stroke-width: 1;

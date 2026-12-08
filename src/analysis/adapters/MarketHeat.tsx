@@ -27,6 +27,7 @@ export function MarketHeat({
   limit = 0.03,
   reason,
   onRow,
+  cn = false,
 }: {
   rows: readonly TableRow[]
   nameField: string
@@ -36,6 +37,8 @@ export function MarketHeat({
   limit?: number
   reason?: string | Problem | null
   onRow?: (row: TableRow) => void
+  /** A 股的数据集（cn.*）：大小的数值（市值、成交额）写成万 / 亿。 */
+  cn?: boolean
 }) {
   const { t } = useLingui()
   const [group, setGroup] = useState(groups[0]?.field ?? '')
@@ -86,7 +89,7 @@ export function MarketHeat({
           ...sizes.map((item) => ({
             key: item.field,
             label: item.label,
-            format: (value: number) => formatValue(value, 'compact').text,
+            format: (value: number) => formatValue(value, 'compact', { cn }).text,
           })),
           { key: '', label: t`一样大`, equal: true },
         ]}
