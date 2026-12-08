@@ -111,7 +111,11 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
     await expect(legend('RSI 14')).toHaveCount(1)
     await expect.poll(() => objectTree(page), { timeout: 15_000 }).toContain('趋势线')
     expect(await objectTree(page)).toContain('斐波那契回撤')
-    await clickChartTool(page, /^图表模板/)
-    await expect(page.getByRole('menuitem', { name: /J03 模板/ })).toBeVisible()
+    // 图表格收窄后工具条会把「图表模板」收进「更多工具」，走用户实际看到的一条路。
+    await page.setViewportSize({ width: 900, height: 900 })
+    await chart(page).getByRole('button', { name: '更多工具' }).click()
+    const more = page.getByRole('menu', { name: '更多工具' })
+    await more.getByRole('menuitem', { name: /^图表模板/ }).hover()
+    await expect(page.getByRole('menuitemcheckbox', { name: /J03 模板/ })).toBeChecked()
   })
 })
