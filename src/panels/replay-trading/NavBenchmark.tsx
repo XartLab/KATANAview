@@ -19,6 +19,8 @@ import type { NavSource, NavState } from './use-nav-series'
 
 export function NavBenchmark({ ctx, source, nav }: { ctx: PanelContext; source: NavSource; nav: NavState }) {
   const { t } = useLingui()
+  // 净值对比的那个「基准」。同一个中文在图表里是别的意思（以昨收为基准的 Base），目录按（语境、源文）合并，不带语境会撞成两个译文（scripts/check-i18n-catalogs）。
+  const benchmarkLabel = t({ message: '基准', context: '净值对比的基准' })
   const zone = useReplayZone(source.instrument)
   const { asOf, choice, benchSymbol, closes, bench, series } = nav
   const when = (time: number) => formatDateTime(time, zone)
@@ -66,7 +68,7 @@ export function NavBenchmark({ ctx, source, nav }: { ctx: PanelContext; source: 
               <dd className={toneOf(summary.navReturn)}>{signed(summary.navReturn)}</dd>
             </div>
             <div>
-              <dt>{benchName ?? t`基准`}</dt>
+              <dt>{benchName ?? benchmarkLabel}</dt>
               <dd className={toneOf(summary.benchReturn)}>
                 {benchName === null ? t`不对比` : signed(summary.benchReturn)}
               </dd>
@@ -91,9 +93,9 @@ export function NavBenchmark({ ctx, source, nav }: { ctx: PanelContext; source: 
           <h4>{t`净值对基准`}</h4>
         )}
         <span className="kc-jr-spacer" />
-        <span className="kc-rt-nav-label">{t`基准`}</span>
+        <span className="kc-rt-nav-label">{benchmarkLabel}</span>
         <Select
-          label={t`基准`}
+          label={benchmarkLabel}
           value={choice}
           options={textOptions(BENCHMARKS)}
           onValue={(value) => ctx.dispatch({ type: 'set', key: 'benchmark', value })}

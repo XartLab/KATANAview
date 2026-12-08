@@ -451,6 +451,7 @@ msgid "在图表上按回放按钮，点一根 K 线作为起点；回到这里�
 msgstr "在图表上按回放按钮，点一根 K 线作为起点；回到这里设好初始资金和佣金，就可以边回放边下单。成交都记进交易日志（来源：回放），可以复盘。"
 
 #: src/panels/replay-trading/NavBenchmark.tsx
+msgctxt "净值对比的基准"
 msgid "基准"
 msgstr "基准"
 

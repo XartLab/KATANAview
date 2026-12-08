@@ -451,6 +451,7 @@ msgid "在图表上按回放按钮，点一根 K 线作为起点；回到这里�
 msgstr "Press the replay button on the chart and pick a bar as the start. Come back here to set initial capital and commission, then trade while replaying. Executions are recorded in the Journal (source: replay) for review."
 
 #: src/panels/replay-trading/NavBenchmark.tsx
+msgctxt "净值对比的基准"
 msgid "基准"
 msgstr "Benchmark"
 
