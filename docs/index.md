@@ -61,5 +61,5 @@ flowchart TB
 - 「我要弄懂一笔单从哪进、谁管风控、账户和券商 / 交易所怎么接、和 ATAS 比借了什么」→ [交易账户与网关](architecture/trading/README.md)，先看[总览](architecture/trading/overview.md)的那张图
 - 「我要弄懂各层能做什么」→ [总览](architecture/overview.md)，再看 [边界与不变量](architecture/boundaries.md)
 - 「我要改图表」→ [图表文档](../packages/chart/docs/index.md)
-- 「我要知道接下来做什么」→ [产品设计的路线](product/README.md#路线)，功能缺口看 [对齐表](parity/README.md)；旧的工程清单是 [路线](roadmap.md)
+- 「我要知道接下来做什么」→ [产品盘点的先做什么](product/README.md#6-先做什么)，功能缺口看 [对齐表](parity/README.md)；旧的工程清单是 [路线](roadmap.md)
 - 「我要提交代码」→ [环境](contributing/setup.md)，再看 [工作流程](contributing/workflow.md)
