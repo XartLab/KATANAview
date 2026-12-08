@@ -222,6 +222,24 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 它输出的是 `StudyOutput.table`（`{ rows, scale, align, headers, order? }`，每行 `{ key, title, values, weights, tones, max, format }`），
 画法见 [渲染](../architecture/rendering.md#表格副图照-atas-cluster-statistics)。
 
+## 关键价位
+
+给品种详情的价位块、价位提醒这类宿主用的纯函数，不依赖图；同一份算法也是指标 `key-levels`（关键价位组）画线的来源。算法改写自 TSP 的 `levels.py`（MIT），出处与不同之处见 `src/studies/key-levels.ts` 文件头。
+
+| 接口 | 说明 |
+|---|---|
+| `computeKeyLevels(bars, options?)` | 返回 `KeyLevels`：11 组价位，键是 `KEY_LEVEL_GROUPS` 里的组名（`sr` 成交密集区、`pivot` 枢轴点、`extreme` 前高前低、`boll` 布林带、`keltner_s` / `keltner_m` / `keltner_l` 三档 Keltner、`atr_stop` ATR 波动通道、`gap` 缺口、`fib` 斐波那契、`round` 整数关口），值是 `KeyLevel[]`，没有的组是空数组；空的 `bars` 每组都空。 |
+| `nearbyLevels(levels, price, perSide?, precision?)` | 现价两侧最近的价位：所有价位按离 `price` 从近到远排，取整到 `precision` 位后价相同的只留最近排到的一条（同距离留传进来时靠前的）；高于 `price` 的取 `perSide` 条（默认 3）、低于的取 `perSide` 条，分别放进 `{ above, below }`，每条多带 `distance`（`(价位 / 现价 − 1) × 100`，高于现价为正）。等于现价的不算哪一侧；`price` 不是正数两侧都空。`levels` 可以是应用自己加了组的 `KeyLevel` 子类型（只要有 `value`）。 |
+| `KEY_LEVEL_GROUPS` | 11 个组名，次序同 TSP。 |
+
+约定：
+
+- **`bars` 必须是日 K，按时间升序**：窗口（成交密集区至少 20 根、前高前低 60 / 250 根、缺口回看 120 根、斐波那契 120 根）都按根数算，别的周期的价位没有意义；根数不够的组少给或不给。基准是最后一根（收盘、枢轴点的高低收）。
+- **`options.turnover`**：每根日 K 的换手率，**百分数**（`1.23` 表示 1.23%，不是 0.0123），跟 `bars` 一一对应；缺的、不是数的按 0。不给时成交密集区不衰减，纯累加。
+- **`options.precision`**：价位取几位小数，默认 2；ETF 这类最小价位 0.001 的传 3。取整是银行家舍入（平局取偶数，同 Python 的 `round`），负数按绝对值取整后再带回符号。
+- **`KeyLevel`**：`{ group, id, label, value, side, strength, rank? }`。`id` 是稳定的种类码（界面按它取各语言的名字），`label` 是英文名；`side` 相对最后一根收盘，高于收盘 0.1% 是 `resistance`、低于 0.1% 是 `support`、之间是 `neutral`；`strength` 是 `strong` / `medium` / `weak`；`rank` 只有枢轴点有（0 = P，1 = R1 / S1，2 = R2 / S2，3 = R3 / S3）。
+- 涨跌停价不在这里：它要品种的涨跌幅规则与昨收，图表包不知道，由应用自己加（`nearbyLevels` 接受应用加的组）。
+
 ## 可画层与价格线
 
 | 接口 | 说明 |

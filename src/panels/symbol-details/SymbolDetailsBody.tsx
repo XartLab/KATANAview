@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { StickyNote } from 'lucide-react'
+import { Bell, StickyNote } from 'lucide-react'
 import { parseSymbolRef, productName } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import { openSourceIds } from '../../connections/connection'
@@ -32,7 +32,15 @@ import { missingReason } from '../kit/missing-reason'
 import { useCnColumns, useCnLimitUpInfo, type CnLimitUpInfo } from '../kit/use-cn-columns'
 import type { CnFields } from '../kit/watchlist-model'
 import type { DataSource } from '../../connections/source-types'
-import { ASHARE_VENUES, isAshareStock, sealOf, type Book } from './symbol-details-model'
+import { levelGroupName, levelName } from './key-level-names'
+import {
+  ASHARE_VENUES,
+  isAshareStock,
+  keyLevelsAround,
+  sealOf,
+  type Book,
+  type NearbyDetailLevel,
+} from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
 import {
@@ -113,6 +121,14 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
       )}
       <VolumeSection daily={daily} />
       <RangeSection daily={daily} last={quote?.last} precision={instrument.precision} />
+      <KeyLevelsSection
+        ctx={ctx}
+        daily={daily}
+        symbol={symbol}
+        last={quote?.last}
+        limit={ashare ? limitOf(instrument, quote, source.now()) : undefined}
+        precision={instrument.precision}
+      />
       {stock && <LimitUpSection info={limitUp} />}
       {ashare && (
         <DepthSection
@@ -274,6 +290,79 @@ function RangeSection({ daily, last, precision }: { daily: DailyBars; last: numb
         <p className="kc-sd-empty" data-state={daily.state}>
           {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
         </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * 关键价位（#2572，TSP 的关键价位组）：现价两侧最近的各 3 条支撑与阻力，每条写价、离现价的百分比、名字与来源组；
+ * A 股另有今天的涨停价、跌停价一组。点一条用它的价建告警（打开现有的告警窗，价已填好）。
+ * 算法是图表包的 computeKeyLevels（照 TSP 的 levels.py）；没有日 K 写原因，不画假价位。
+ */
+function KeyLevelsSection({
+  ctx,
+  daily,
+  symbol,
+  last,
+  limit,
+  precision,
+}: {
+  ctx: PanelContext
+  daily: DailyBars
+  symbol: string
+  last: number | undefined
+  limit: { up: number; down: number } | undefined
+  precision: number
+}) {
+  const { t } = useLingui()
+  const around = daily.state === 'ready' ? keyLevelsAround(daily.bars, last, limit, precision) : null
+  const heading = <h4>{t`关键价位`}</h4>
+  if (!around)
+    return (
+      <section className="kc-sd-section" aria-label={t`关键价位`} data-testid="sd-levels" data-state={daily.state}>
+        {heading}
+        <p className="kc-sd-empty">{daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}</p>
+      </section>
+    )
+  const row = (level: NearbyDetailLevel) => {
+    const price = formatPrice(level.value, Math.max(2, precision))
+    const group = levelGroupName(level.group)
+    const name = levelName(level)
+    return (
+      <li key={`${level.group}-${level.id}-${level.value}`}>
+        <button
+          type="button"
+          className={`kc-sd-level ${level.distance > 0 ? 'is-up' : 'is-down'}`}
+          data-group={level.group}
+          data-side={level.distance > 0 ? 'above' : 'below'}
+          aria-label={t`${name} ${price}（${group}）：建提醒`}
+          title={t`在 ${price} 建价格提醒`}
+          onClick={() => ctx.openDialog({ type: 'alert', symbol, price: level.value })}
+        >
+          <span className="kc-sd-level-price">{price}</span>
+          <span className="kc-sd-level-distance">{formatChange(level.distance)}</span>
+          <span className="kc-sd-level-name">{name}</span>
+          <span className="kc-sd-level-group">{group}</span>
+          <Bell aria-hidden size={12} />
+        </button>
+      </li>
+    )
+  }
+  const current = formatPrice(around.price, Math.max(2, precision))
+  return (
+    <section className="kc-sd-section" aria-label={t`关键价位`} data-testid="sd-levels" data-state="ready">
+      {heading}
+      {around.above.length + around.below.length === 0 ? (
+        <p className="kc-sd-empty">{t`现价附近没有价位`}</p>
+      ) : (
+        <ul className="kc-sd-levels">
+          {[...around.above].reverse().map(row)}
+          <li className="kc-sd-level-now" aria-label={t`现价 ${current}`}>
+            {current}
+          </li>
+          {around.below.map(row)}
+        </ul>
       )}
     </section>
   )
