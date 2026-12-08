@@ -28,6 +28,7 @@ import type { DisplayZone } from '../../time/zone'
 /** 页的名字是消息描述符（静态表，显示处用 textOptions / i18n._ 翻）。 */
 export const PAGES = [
   ['stats', msg`统计`],
+  ['nav', msg`净值`],
   ['trips', msg`交易`],
   ['journal', msg`日志`],
   ['playbooks', msg`剧本`],

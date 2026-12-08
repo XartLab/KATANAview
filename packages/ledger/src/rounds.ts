@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec, ZERO, type Dec } from './num.ts'
 import { pairFills, pnlCurrency, type FillIn, type Leg, type Lot, type Match, type SpecIn } from './pairing.ts'
+import type { PricePoint } from './excursion.ts'
 import type { Money } from './types.ts'
 
 // FIFO 开平回合（#2710，对齐 TSP P10）：一次平仓吃掉一个开仓批次的一段，算一个回合。
@@ -16,9 +17,13 @@ import type { Money } from './types.ts'
 // - 净盈亏等于 0 的回合算平局，不进亏损（TSP 的 stats 把 pnl ≤ 0 算亏，平局会拉低平均亏损）；同 journal-stats 的胜负口径。
 // - 金额用十进制不舍入（TSP 每个回合 round 到分）；金样例对拍时按分比。
 // - 平的比持仓多、缺开仓数据的那段不算回合，单列 unmatched（TSP 防御性地丢掉，不留痕）。
-// - 空头、反手也成回合（TSP 只有 A 股多头）。
+// - 空头、反手也成回合（TSP 只有 A 股多头）。反手的那笔成交拆两段：平掉旧批次的那段成回合，余量开一个新批次（pairing.ts 的规则）。
+// - 现货买入、手续费按基础币扣的（币安现货默认），到手数量减掉手续费、手续费按成交价折成计价币算进开仓费（pairing.ts 的 prepare）。
+// - 汇总多给期望（每回合平均净盈亏）与最大连续亏损回合数（按平仓时刻排，平局断开，同 journal-stats 的连亏），#2728。
+// - 回合内最大浮亏（roundExcursion）：行情由调用方给，逐笔是准的，K 线的高低价分不出先后、偏宽（同 excursion.ts）。
 
 const DAY_MS = 86_400_000
+const ONE = dec('1')
 
 export type Round = {
   /** 平仓成交 id + 开仓批次 id：一次平仓吃一个批次只有一段，所以唯一。 */
@@ -161,6 +166,10 @@ export type RoundStats = {
   payoffRatio: number | null
   /** 平均持有天数（自然日）。 */
   avgHoldDays: number | null
+  /** 期望 = 每回合平均净盈亏（Σ 净 ÷ 回合数）；没有回合是 null。 */
+  expectancy: Dec | null
+  /** 最大连续亏损回合数：按平仓时刻排，净盈亏 < 0 的连着几个；平局断开。 */
+  maxLossStreak: number
   net: Dec
   gross: Dec
   fees: Dec
@@ -190,6 +199,13 @@ export function roundStats(rounds: readonly Round[]): RoundStats {
     }
   }
   const count = rounds.length
+  let streak = 0
+  let maxLossStreak = 0
+  const ordered = [...rounds].sort((a, b) => a.closeTime - b.closeTime || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  for (const round of ordered) {
+    streak = round.net.lt(0) ? streak + 1 : 0
+    if (streak > maxLossStreak) maxLossStreak = streak
+  }
   const avgWin = wins ? winSum.div(wins) : null
   const avgLoss = losses ? lossSum.div(losses) : null
   return {
@@ -202,8 +218,73 @@ export function roundStats(rounds: readonly Round[]): RoundStats {
     avgLoss,
     payoffRatio: avgWin && avgLoss ? avgWin.div(avgLoss.abs()).toNumber() : null,
     avgHoldDays: count ? days / count : null,
+    expectancy: count ? net.div(count) : null,
+    maxLossStreak,
     net,
     gross,
     fees,
+  }
+}
+
+export type RoundExcursion = {
+  /** 回合内最大浮亏（≤ 0，盈亏币种，毛的、不含费用）；按开仓价、这一回合的数量算。 */
+  mae: Dec
+  /** 最大浮亏占入场成本（同 Round.cost 的分母，不含费用）的比例（≤ 0）。 */
+  maeRatio: number | null
+  /** 出现在哪个价、哪一刻（K 线是开盘时刻）。 */
+  price: Dec
+  time: number
+  /** 用到了 K 线（高低价分不出先后，偏宽）。 */
+  approximate: boolean
+}
+
+/**
+ * 回合内最大浮亏：持仓期间 [开仓, 平仓] 里每个价位按这一回合的数量与开仓价算浮动盈亏，取最低的那个（不到 0 取 0：开仓那一刻是 0）。
+ * 线性品种 价差 × 数量 × 乘数，币本位 数量 × 面值 × (1 ÷ 开仓价 − 1 ÷ 价)（同 pairing.ts 的盈亏）。行情点跟持仓期间不重叠时是 null，
+ * 不拿成交价顶替（只看成交的极值会显得「没逆行过」，同 excursion.ts）。
+ */
+export function roundExcursion(
+  round: Pick<Round, 'direction' | 'qty' | 'openPrice' | 'closePrice' | 'openTime' | 'closeTime'>,
+  spec: Pick<SpecIn, 'kind' | 'contractSize'>,
+  prices: readonly PricePoint[],
+): RoundExcursion | null {
+  const size = dec(spec.contractSize)
+  const sign = round.direction === 'long' ? 1 : -1
+  const pnlAt = (price: Dec): Dec =>
+    spec.kind === 'inverse'
+      ? round.qty
+          .times(size)
+          .times(ONE.div(round.openPrice).minus(ONE.div(price)))
+          .times(sign)
+      : price.minus(round.openPrice).times(round.qty).times(size).times(sign)
+  let worst: { value: Dec; price: Dec; time: number } = { value: ZERO, price: round.openPrice, time: round.openTime }
+  let covered = false
+  let approximate = false
+  for (const point of prices) {
+    const bar = point.endTime !== undefined
+    const overlaps = bar
+      ? point.time <= round.closeTime && (point.endTime as number) > round.openTime
+      : point.time >= round.openTime && point.time <= round.closeTime
+    if (!overlaps) continue
+    // 多头怕跌（看低价），空头怕涨（看高价）
+    const price = dec(sign > 0 ? point.low : point.high)
+    if (!price.gt(0)) continue
+    covered = true
+    if (bar) approximate = true
+    const value = pnlAt(price)
+    if (value.lt(worst.value)) worst = { value, price, time: point.time }
+  }
+  if (!covered) return null
+  // 平仓价本身也是持仓期间的真实价位
+  const atClose = pnlAt(round.closePrice)
+  if (atClose.lt(worst.value)) worst = { value: atClose, price: round.closePrice, time: round.closeTime }
+  const cost =
+    spec.kind === 'inverse' ? round.qty.times(size).div(round.openPrice) : round.openPrice.times(round.qty).times(size)
+  return {
+    mae: worst.value,
+    maeRatio: cost.gt(0) ? worst.value.div(cost).toNumber() : null,
+    price: worst.price,
+    time: worst.time,
+    approximate,
   }
 }
