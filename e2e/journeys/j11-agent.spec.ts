@@ -67,8 +67,9 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       await expect(input).toHaveValue(
         /^\[图表\] SIM1USDT\.P 5m · .*\n开 [\d.]+ 高 [\d.]+ 低 [\d.]+ 收 [\d.]+ 量 [\d.]+/,
       )
-      // 可见范围的左端跟图表区的宽度走：升 KatanaUI 0.5.0（#2470）后图表区宽了一根 5 分钟 K 线，左端从 18:25 变成 18:20（CI 上两次重试都是 18:20）。
-      await expect(input).toHaveValue(/可见范围：2026-10-07 18:20 – 2026-10-08 03:00/)
+      // 可见范围的右端是 03:00，不随宽度变；左端跟图表区的宽度走：宽一根 5 分钟 K 线左端就早 5 分钟
+      // （升 KatanaUI 0.5.0 后从 18:25 变成 18:20，#2551 去掉工作区四周的边距后又变成 18:15）。这里不钉死是哪一根，只认「前一晚 18 点多起、到 03:00 止」。
+      await expect(input).toHaveValue(/可见范围：2026-10-07 18:[0-5][05] – 2026-10-08 03:00/)
       // 发出去：这段话进了对话，Agent 回了话。
       await input.press('Enter')
       await expect(page.getByText(/Fixture reply to: \[图表\] SIM1USDT\.P 5m/)).toBeVisible({ timeout: 30_000 })
