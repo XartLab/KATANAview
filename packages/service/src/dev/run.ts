@@ -231,6 +231,9 @@ async function main() {
   const outside = process.env.KATANA_OKX_FAKE_URL && process.env.KATANA_OKX_FAKE_WS
   let fakeUrls: { url: string; wsUrl: string } | null = null
   let connections: ConnectionAdmin | undefined
+  // QMT 与 Alpaca 的管理器先各自存着，最后和 OKX 的一次合成：composeConnectionAdmin 的三个位置按 provider 分流，分两次合会把前一次合出来的当成 OKX，QMT 的 PUT 就 404（#2013 后 e2e 红）。
+  let qmtConnections: ConnectionAdmin | undefined
+  let alpacaConnections: ConnectionAdmin | undefined
   let okxAccount: OkxAccountManager | null = null
   let okxVenue: VenueFactory | undefined
   let qmtNow: (() => number) | undefined
@@ -292,8 +295,7 @@ async function main() {
       const bridgeToken = process.env.KATANA_QMT_FAKE_TOKEN ?? fakeQmt!.token
       console.log(`假 QMT 桥：${url}，token ${bridgeToken}（只在开发入口打印）`)
     }
-    const qmtAdmin = createQmtConnectionAdmin(qmt, () => vault.status())
-    connections = composeConnectionAdmin(connections, qmtAdmin)
+    qmtConnections = createQmtConnectionAdmin(qmt, () => vault.status())
     qmtNow = now
   }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
@@ -326,7 +328,10 @@ async function main() {
   const alpaca = alpacaFromEnv(process.env, createMemoryVault(), () => history.reconnected(ALPACA_SOURCE_ID))
   if (alpaca) {
     adapters.push(alpaca.adapter)
-    connections = composeConnectionAdmin(connections, undefined, alpaca.admin)
+    alpacaConnections = alpaca.admin
+  }
+  if (qmtConnections || alpacaConnections) {
+    connections = composeConnectionAdmin(connections, qmtConnections, alpacaConnections)
   }
   // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
   const tokens = createSourceTokens(createMemoryVault())
