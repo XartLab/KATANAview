@@ -438,3 +438,89 @@
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
 }
+
+/* TextMark（原文上的带理由标注，#2793）：原文不变，只加一条下划虚线，颜色用语义色 warning（琥珀；不用涨跌红绿，A 股的红绿留给价格）。
+   线 1px、离字底 0.22em，Graphite 深色与浅色主题里都看得清又不抢正文；悬停与当前定位到的那处（聚焦）铺一层同色的淡底。
+   定位那一下的高亮：淡底从深到无，时长与曲线用 motion token（--dur-flash、--ease-hover），不循环、不弹。 */
+.k-mark {
+  color: inherit;
+  background: none;
+  border-radius: 2px;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-color: var(--k-status-warn-foreground);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  scroll-margin-block: 48px;
+  cursor: help;
+}
+.k-mark:hover,
+.k-mark:focus {
+  background: var(--k-status-warn-background);
+  outline: none;
+}
+.k-mark[data-located] {
+  animation: k-mark-located var(--dur-flash) var(--ease-hover);
+}
+@keyframes k-mark-located {
+  from {
+    background: var(--k-status-warn-borderColor);
+  }
+}
+
+/* MarkCounter（标注的计数定位条，#2793）：一行说明字，前面一个琥珀色的查找图标；点它依次定位。行尾是到了第几处与那处的理由。 */
+.k-mark-counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.k-mark-counter-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.k-mark-counter > svg,
+.k-mark-counter-button svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--k-status-warn-foreground);
+}
+.k-mark-counter-button:hover > span:first-of-type,
+.k-mark-counter-button:focus-visible > span:first-of-type {
+  text-decoration: underline;
+  text-decoration-color: var(--k-status-warn-foreground);
+  text-underline-offset: 0.22em;
+}
+.k-mark-counter-button:focus-visible {
+  outline: 1px solid var(--k-status-warn-borderColor);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.k-mark-counter-at {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.k-mark-counter-reason {
+  /* 理由另起一行，跟上面的字对齐（图标 14px + 间距 6px）：理由长短不一，同一行时换不换行看宽度，对不齐。 */
+  flex-basis: 100%;
+  min-width: 0;
+  padding-inline-start: 20px;
+  color: var(--ink-300);
+  overflow-wrap: anywhere;
+}

@@ -343,6 +343,10 @@ msgstr "点「放进看板」才作为草稿落进那一格；不点就只留在
 msgid "稿认不出，放不进看板"
 msgstr "稿认不出，放不进看板"
 
+#: src/panels/alice-session/BriefCard.tsx
+msgid "稿里有 {advice} 处像买卖指令的措辞，放进看板后逐句标出"
+msgstr "稿里有 {advice} 处像买卖指令的措辞，放进看板后逐句标出"
+
 #: src/panels/alice-session/ToolStep.tsx
 msgid "结果"
 msgstr "结果"
@@ -390,6 +394,10 @@ msgstr "这个会话在 {name} 里找不到了"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
+
+#: src/panels/alice-session/TurnAdviceNote.tsx
+msgid "这条回答里有 {count} 处像买卖指令的措辞"
+msgstr "这条回答里有 {count} 处像买卖指令的措辞"
 
 #: src/panels/alice-session/ToolStep.tsx
 #: src/panels/alice-session/TurnTrace.tsx

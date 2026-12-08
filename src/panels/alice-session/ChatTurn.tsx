@@ -14,6 +14,7 @@ import { BriefCard } from './BriefCard'
 import { ScriptCard } from './ScriptCard'
 import { ToolCard } from './ToolCard'
 import { ToolStep } from './ToolStep'
+import { TurnAdviceNote } from './TurnAdviceNote'
 import { TurnTrace } from './TurnTrace'
 
 // Agent 的一轮（#181）：思考、工具调用收成可以点开的一行，话按 Markdown 画（不画图片、不渲染 HTML）。
@@ -35,6 +36,7 @@ export function ChatTurn() {
       />
       {streaming && <span className="kc-chat-caret" aria-hidden="true" />}
       {trace && <TurnTrace trace={trace} />}
+      {answered && !streaming && !trace?.running && <TurnAdviceNote />}
       {/* 固定的合规提示（TSP H07）：回答写完才出，是界面写的，不靠模型自己写；Agent 的话只作带来源的建议（产品底线）。 */}
       {answered && !streaming && !trace?.running && (
         <p className="kc-chat-disclaimer">{t`AI 生成，仅供参考，不构成投资建议`}</p>

@@ -624,6 +624,10 @@ msgstr "{base}: the spec has no data.name, so the chart has no data to draw"
 msgid "service.ashare.note.route"
 msgstr "{capability} ← {source}"
 
+#: src/analysis/trade-advice.ts
+msgid "{category}：{why}"
+msgstr "{category}: {why}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -1904,6 +1908,26 @@ msgstr "\"{raw}\" is not a USDT-margined perpetual symbol (Binance, quoted in US
 #: src/shell/ResetLayoutDialog.tsx
 msgid "「{shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。"
 msgstr "The panes and panels of \"{shown}\" go back to how they were when it was created. The current panels, with their settings, indicators and drawings, are replaced. You can take this back with Undo layout."
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」前面有「{cue}」，是在劝人这样操作"
+msgstr "“{term}” follows “{cue}”, which tells the reader to act"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」后面跟着「{cue}」，是在劝人这样操作"
+msgstr "“{term}” is followed by “{cue}”, which tells the reader to act"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」在句首单独成句，是祈使"
+msgstr "“{term}” stands alone at the start of a sentence, as a command"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」是在承诺收益，行情没有稳赚的事"
+msgstr "“{term}” promises a return; no trade is a sure win"
+
+#: src/analysis/trade-advice.ts
+msgid "「{term}」本身就是在给价位或仓位"
+msgstr "“{term}” itself gives a price level or position size"
 
 #: src/shell/workspace-tour.ts
 msgid "「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。"
@@ -5308,6 +5332,18 @@ msgstr "Stop using"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "健康"
 msgstr "Health"
+
+#: src/analysis/trade-advice.ts
+msgid "像价位或仓位指令"
+msgstr "Reads like a price or position instruction"
+
+#: src/analysis/trade-advice.ts
+msgid "像操作指令"
+msgstr "Reads like a trade instruction"
+
+#: src/analysis/trade-advice.ts
+msgid "像收益承诺"
+msgstr "Reads like a promised return"
 
 #: src/connections/agent-permissions.ts
 #: src/connections/alice-sim.ts
@@ -13885,6 +13921,10 @@ msgstr "Broken limit-ups from the weakest change up, to see where money is lost"
 msgid "点「添加」，选一个提供方就能连。"
 msgstr "Click Add and pick a provider to connect."
 
+#: src/ui/MarkCounter.tsx
+msgid "点一下到下一处，按住 Shift 点到上一处"
+msgstr "Click for the next one, Shift-click for the previous one"
+
 #: src/shell/ProviderCards.tsx
 msgid "点一下就连"
 msgstr "One click to connect"
@@ -14602,6 +14642,10 @@ msgstr "Record {n}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.tradeNo"
 msgstr "Trade {n}"
+
+#: src/ui/MarkCounter.tsx
+msgid "第 {nth} / {count} 处"
+msgstr "{nth} of {count}"
 
 #: src/shell/WorkspaceTourCard.tsx
 msgid "第 {position} 步，共 {count} 步"
