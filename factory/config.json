@@ -70,12 +70,12 @@
   "ft": {
     "test": "pnpm test:quick",
     "e2e": "CI= E2E_PORT={port} TZ=UTC pnpm exec playwright test {spec} --workers=1",
-    "shot": "",
+    "shot": "npx agent-browser --session {session} open {url} && npx agent-browser --session {session} set viewport 1440 900 1 && npx agent-browser --session {session} press Enter && npx agent-browser --session {session} wait 1500 && npx agent-browser --session {session} screenshot {out}; s=$?; npx agent-browser --session {session} errors > {console}; npx agent-browser --session {session} a11y > {a11y}; npx agent-browser --session {session} close; exit $s",
     "setup": "pnpm install --frozen-lockfile --prefer-offline",
     "mutate_test": "./node_modules/.bin/vp test run {tests}"
   },
   "dev_server": {
-    "cmd": "",
+    "cmd": "pnpm dev --port {port} --strictPort",
     "ready_url": "",
     "timeout": 60
   },
