@@ -121,10 +121,6 @@ msgstr "（源文里没有这条）"
 msgid "（自己写的）{0}"
 msgstr "（自己写的）{0}"
 
-#: src/analysis/financials-model.ts
-msgid "（营业收入 − 营业成本）÷ 营业收入"
-msgstr "（营业收入 − 营业成本）÷ 营业收入"
-
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
 msgid "{0, plural, other {# 个}}"
@@ -214,11 +210,6 @@ msgstr "{0} · {1, plural, other {# 格}}"
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} 不再提供工具 {1}"
 
-#. placeholder {0}: report.announceDate.slice(5)
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "{0} 公告"
-msgstr "{0} 公告"
-
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
@@ -250,12 +241,6 @@ msgstr "{0} 明天仍涨停"
 #: src/shell/ImportPreview.tsx
 msgid "{0} 是内置数据源的 id，不能用"
 msgstr "{0} 是内置数据源的 id，不能用"
-
-#. placeholder {0}: item.periodEnd
-#. placeholder {1}: item.announceDate
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "{0} 期的更正公告 {1} 发布，次日起换成更正版"
-msgstr "{0} 期的更正公告 {1} 发布，次日起换成更正版"
 
 #. placeholder {0}: translateText(venue.name)
 #: src/shell/SymbolSearch.tsx
@@ -298,6 +283,13 @@ msgstr "{0} 的颜色"
 #: src/shell/AlertSettingsPage.tsx
 msgid "{0} 秒后收起"
 msgstr "{0} 秒后收起"
+
+#. placeholder {0}: nameOf(moved)
+#. placeholder {1}: next.indexOf(moved) + 1
+#. placeholder {2}: next.length
+#: src/shell/SortableList.tsx
+msgid "{0} 移到第 {1} 位，共 {2} 项"
+msgstr "{0} 移到第 {1} 位，共 {2} 项"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -418,6 +410,11 @@ msgstr "{0}（虚线）"
 #: src/connections/service-sources.ts
 msgid "{0}（还没配置）"
 msgstr "{0}（还没配置）"
+
+#. placeholder {0}: row.limits.rpm
+#: src/shell/ProbeMatrix.tsx
+msgid "{0}/分"
+msgstr "{0}/分"
 
 #. placeholder {0}: fieldName(result.field)
 #: src/shell/BuiltinCredentials.tsx
@@ -657,9 +654,34 @@ msgstr "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
 msgid "{count} 件"
 msgstr "{count} 件"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.directory"
+msgstr "{count} 只品种"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.quotes"
+msgstr "{count} 只的快照"
+
 #: src/shell/LayoutMenu.tsx
 msgid "{count} 张图"
 msgstr "{count} 张图"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.factors"
+msgstr "{count} 条因子"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.bars"
+msgstr "{count} 根 {interval}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.depth"
+msgstr "{count} 档"
 
 #: src/workspace/tab-attention.ts
 msgid "{count} 次告警"
@@ -668,6 +690,12 @@ msgstr "{count} 次告警"
 #: src/workspace/tab-attention.ts
 msgid "{count} 笔成交"
 msgstr "{count} 笔成交"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+#: packages/service/src/exchanges/custom/probe-targets.ts
+msgid "service.ashare.probe.detail.rows"
+msgstr "{count} 行"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{date} 的分时取不到"
@@ -682,10 +710,6 @@ msgstr "{detail}，正在重试"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.network"
 msgstr "{detail}，没有保存；检查网络后再试"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "{diffText} 个百分点"
-msgstr "{diffText} 个百分点"
 
 #: src/analysis/plot-spec.ts
 msgid "{extra}"
@@ -975,6 +999,10 @@ msgctxt "newdata"
 msgid "{name} 模拟盘"
 msgstr "{name} 模拟盘"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "{name} 的数字徽标"
+msgstr "{name} 的数字徽标"
+
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
@@ -983,6 +1011,10 @@ msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{name} 近 {0} 根日 K"
 msgstr "{name} 近 {0} 根日 K"
+
+#: src/shell/PinnedTools.tsx
+msgid "{name}，{count} 条"
+msgstr "{name}，{count} 条"
 
 #. placeholder {0}: values.length
 #. placeholder {1}: formatValue(first, 'price').text
@@ -1011,6 +1043,10 @@ msgstr "{name}：没有数据"
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
 msgstr "{name}：涨跌幅 {0}%"
+
+#: src/shell/SortableList.tsx
+msgid "{name}：空格拿起，方向键移动，再按空格放下"
+msgstr "{name}：空格拿起，方向键移动，再按空格放下"
 
 #: src/workspace/PaneFrame.tsx
 msgid "{name}（{news}）"
@@ -1267,6 +1303,11 @@ msgstr "{refs} 还没有最新价，算不出改杠杆后要押多少保证金"
 msgid "execution.margin.noLastPrice"
 msgstr "{refs} 还没有最新价，算不出这张单要押多少保证金：等回放走出一笔成交，或者给限价"
 
+#. placeholder {0}: row.limits.batch
+#: src/shell/ProbeMatrix.tsx
+msgid "{rpm} · {0} 只"
+msgstr "{rpm} · {0} 只"
+
 #. placeholder {0}: abnormal.length
 #: src/shell/handover-model.ts
 msgid "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异常停止}}"
@@ -1283,6 +1324,11 @@ msgstr "{seconds} 秒前"
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.notDeclared"
+msgstr "{source} 不提供{capability}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/routing.ts
@@ -2628,10 +2674,6 @@ msgstr "Bid/Ask Tape"
 msgid "bind 绑到页面控件，用输入控件组件"
 msgstr "bind 绑到页面控件，用输入控件组件"
 
-#: src/analysis/financials-model.ts
-msgid "BPS"
-msgstr "BPS"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.badBy"
@@ -2688,10 +2730,6 @@ msgstr "endedAt 是 UTC 毫秒或 null"
 #: packages/ledger/src/actions.ts
 msgid "ledger.strategy.noEngine"
 msgstr "engine 要非空"
-
-#: src/analysis/financials-model.ts
-msgid "EPS"
-msgstr "EPS"
 
 #: src/analysis/cn-pending.ts
 msgid "ETF"
@@ -2990,11 +3028,6 @@ msgstr "KATANA 内置分析工具 · 板块按涨跌幅排，带领涨股（照�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-rotation.reference"
 msgstr "KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、切换走势与盘中板块榜，可重放（照复盘吧盘中资金动向与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-financials.reference"
-msgstr "KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（照 TSP 财务分析，数据来自东方财富 F10 或自接的同形数据）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3583,10 +3616,6 @@ msgstr "request.side 是 buy 或 sell"
 msgid "ledger.intent.requestBadType"
 msgstr "request.type 不合法"
 
-#: src/analysis/financials-model.ts
-msgid "ROE"
-msgstr "ROE"
-
 #: src/analysis/history-tools.ts
 msgid "RPS = 这只票 N 日涨幅在全市场里的百分位（比它涨得少的票占的比例，0 到 100），N 取 50、120、250 个交易日；三套阈值按 50 / 120 / 250 顺序对应（待核对）。「红线」是达到阈值的线数，在池 = 红线数 ≥ 档位（双线红的池含三线红的票，情绪表的家数也这样数）。池回溯：每天按当时的 RPS 判在不在池，实格在池、淡格不在、虚格是那天判不了（存档缺、没行情），不当成不在池；连续在池数到判不了的那天停下，写「5+」。新入池 / 出池和前一个交易日比，前一天判不了的不算。价格位置 = 收盘 ÷ 近 150 个交易日最高价。上市满 365 日：上市日取日线存档里头一次有行情那天，长期停牌后复牌的票会被认晚；存档头一天就在、而存档还不满一年时判「不可判定」，单列，不默认放进或剔除。ST 按今天的简称认。停住一行（或用方向键）看近 60 根日 K 与当日分时。复制是当前视图筛完的全部行，导出 CSV 是全量。"
 msgstr "RPS = 这只票 N 日涨幅在全市场里的百分位（比它涨得少的票占的比例，0 到 100），N 取 50、120、250 个交易日；三套阈值按 50 / 120 / 250 顺序对应（待核对）。「红线」是达到阈值的线数，在池 = 红线数 ≥ 档位（双线红的池含三线红的票，情绪表的家数也这样数）。池回溯：每天按当时的 RPS 判在不在池，实格在池、淡格不在、虚格是那天判不了（存档缺、没行情），不当成不在池；连续在池数到判不了的那天停下，写「5+」。新入池 / 出池和前一个交易日比，前一天判不了的不算。价格位置 = 收盘 ÷ 近 150 个交易日最高价。上市满 365 日：上市日取日线存档里头一次有行情那天，长期停牌后复牌的票会被认晚；存档头一天就在、而存档还不满一年时判「不可判定」，单列，不默认放进或剔除。ST 按今天的简称认。停住一行（或用方向键）看近 60 根日 K 与当日分时。复制是当前视图筛完的全部行，导出 CSV 是全量。"
@@ -3866,10 +3895,6 @@ msgstr "一句话"
 msgid "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
 
-#: src/analysis/financials-model.ts
-msgid "一季报"
-msgstr "一季报"
-
 #: src/analysis/ashare-tools.ts
 msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
 msgstr "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
@@ -3942,10 +3967,6 @@ msgstr "一进二晋级率"
 #: src/analysis/history-tools.ts
 msgid "一进二晋级率（%）"
 msgstr "一进二晋级率（%）"
-
-#: src/analysis/financials-model.ts
-msgid "三季报"
-msgstr "三季报"
 
 #: src/connections/dataset-names.ts
 msgid "三板以上晋级率"
@@ -4061,6 +4082,15 @@ msgstr "上榜后五日涨幅"
 msgid "上榜后十日涨幅"
 msgstr "上榜后十日涨幅"
 
+#: src/shell/ProbeMatrix.tsx
+msgid "上次成功"
+msgstr "上次成功"
+
+#. placeholder {0}: formatDateTime(shown.checkedAt)
+#: src/shell/SourceProbePane.tsx
+msgid "上次检测 {0}"
+msgstr "上次检测 {0}"
+
 #: src/shell/AlertDialog.tsx
 msgid "上沿"
 msgstr "上沿"
@@ -4099,25 +4129,24 @@ msgstr "上涨比例"
 msgid "上涨比例（%）"
 msgstr "上涨比例（%）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.blocked"
+msgstr "上游拒绝了这台电脑的请求：换个网络或在「设置 › 网络」里配代理"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "上游没取到"
 
-#: src/analysis/financials-model.ts
-msgid "上游没给"
-msgstr "上游没给"
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.timeout"
+msgstr "上游没有及时回应：稍后再检测；总是超时就看「设置 › 网络」的代理"
 
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "上游没给，按 归母净利润 ÷ 总股本 推算"
-msgstr "上游没给，按 归母净利润 ÷ 总股本 推算"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "上游没给，按 归母净利润 ÷ 期末归母所有者权益 推算（摊薄，不年化）"
-msgstr "上游没给，按 归母净利润 ÷ 期末归母所有者权益 推算（摊薄，不年化）"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "上游没给，按 归母所有者权益 ÷ 总股本 推算"
-msgstr "上游没给，按 归母所有者权益 ÷ 总股本 推算"
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.upstream"
+msgstr "上游自己出错了（5xx）：多半是暂时的，过几分钟再检测"
 
 #: src/analysis/ashare-tools.ts
 msgid "上证"
@@ -4256,9 +4285,17 @@ msgstr "不在池"
 msgid "不填就不更换"
 msgstr "不填就不更换"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "不带徽标"
+msgstr "不带徽标"
+
 #: src/shell/SymbolSearch.tsx
 msgid "不按当前品种"
 msgstr "不按当前品种"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "不提供"
+msgstr "不提供"
 
 #: src/i18n/translation-rows.ts
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
@@ -4500,10 +4537,6 @@ msgstr "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时
 #: src/analysis/adapters/RatingDial.tsx
 msgid "中性"
 msgstr "中性"
-
-#: src/analysis/financials-model.ts
-msgid "中报"
-msgstr "中报"
 
 #: src/analysis/ashare-tools.ts
 msgid "中证 1000"
@@ -4860,6 +4893,10 @@ msgstr "今天的值 ±20%"
 msgid "今天的值 ±30%"
 msgstr "今天的值 ±30%"
 
+#: src/shell/menu-badges.ts
+msgid "今天的监控事件"
+msgstr "今天的监控事件"
+
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "今年以来"
 msgstr "今年以来"
@@ -4954,6 +4991,11 @@ msgstr "从模板新建"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "从模板新建…"
+
+#: src/shell/MenuSettingsPage.tsx
+msgctxt "tooltip"
+msgid "从顶栏隐藏（仍固定着）"
+msgstr "从顶栏隐藏（仍固定着）"
 
 #: src/analysis/ashare-tools.ts
 msgid "从高到低"
@@ -5324,10 +5366,6 @@ msgctxt "tooltip"
 msgid "修改此面板的名称，留空恢复默认名称。"
 msgstr "修改此面板的名称，留空恢复默认名称。"
 
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "倍"
-msgstr "倍"
-
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "债券"
 msgstr "债券"
@@ -5381,10 +5419,6 @@ msgstr "健康"
 #: src/connections/alice-sim.ts
 msgid "允许"
 msgstr "允许"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "元"
-msgstr "元"
 
 #: src/analysis/history-tools.ts
 msgid "先在「新浪板块」里点一个板块"
@@ -5619,6 +5653,10 @@ msgstr "全部未连接"
 msgid "全部清除"
 msgstr "全部清除"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "全部隐藏了"
+msgstr "全部隐藏了"
+
 #: src/analysis/premarket-tools.ts
 msgid "公司"
 msgstr "公司"
@@ -5627,11 +5665,6 @@ msgstr "公司"
 #: src/analysis/premarket-tools.ts
 msgid "公告"
 msgstr "公告"
-
-#. placeholder {0}: latest.announceDate
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "公告 {0}"
-msgstr "公告 {0}"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -5870,10 +5903,6 @@ msgstr "最多同时 {max} 条生效的提醒，先停掉或删掉几条"
 msgid "最多同时显示"
 msgstr "最多同时显示"
 
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "最多对比八期"
-msgstr "最多对比八期"
-
 #: src/analysis/ashare-tools.ts
 msgid "最多题材"
 msgstr "最多题材"
@@ -6011,39 +6040,11 @@ msgstr "净买入占成交"
 msgid "service.okx.positionMode.net"
 msgstr "净仓位"
 
-#: src/analysis/financials-model.ts
-msgid "净利同比"
-msgstr "净利同比"
-
-#: src/analysis/financials-model.ts
-msgid "净利润"
-msgstr "净利润"
-
-#: src/analysis/financials-model.ts
-msgid "净利润 ÷ 营业收入"
-msgstr "净利润 ÷ 营业收入"
-
-#: src/analysis/financials-model.ts
-msgid "净利率"
-msgstr "净利率"
-
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "净流入"
 msgstr "净流入"
-
-#: src/analysis/financials-model.ts
-msgid "净现比"
-msgstr "净现比"
-
-#: src/analysis/financials-model.ts
-msgid "净资产收益率"
-msgstr "净资产收益率"
-
-#: src/analysis/financials-model.ts
-msgid "净资产收益率（加权，年初累计，不年化）"
-msgstr "净资产收益率（加权，年初累计，不年化）"
 
 #: src/analysis/ashare-tools.ts
 msgid "净额"
@@ -6423,14 +6424,6 @@ msgstr "删除选中的绘图"
 msgid "判断"
 msgstr "判断"
 
-#: src/analysis/financials-model.ts
-msgid "利润总额"
-msgstr "利润总额"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "利润表"
-msgstr "利润表"
-
 #: src/analysis/tools.ts
 msgid "到"
 msgstr "到"
@@ -6705,10 +6698,6 @@ msgstr "协调世界时"
 msgid "单图"
 msgstr "单图"
 
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "单季"
-msgstr "单季"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.2"
@@ -6954,7 +6943,7 @@ msgstr "取数失败，服务没有说原因"
 msgid "取消"
 msgstr "取消"
 
-#: src/shell/App.tsx
+#: src/shell/PinnedTools.tsx
 msgid "取消固定"
 msgstr "取消固定"
 
@@ -6991,10 +6980,6 @@ msgstr "取消改名"
 msgid "hotkey.chart.cancelTool.name"
 msgstr "取消绘图工具、选中、读数模式或聚焦的交易"
 
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "变化率"
-msgstr "变化率"
-
 #. placeholder {0}: sub(reasonText(error))
 #: src/analysis/functions.ts
 msgid "变换失败：{0}"
@@ -7017,10 +7002,6 @@ msgstr "叠加指数"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "口令（Passphrase）"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "口径"
-msgstr "口径"
 
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
@@ -7051,18 +7032,6 @@ msgstr "另一个服务进程占着这个数据目录，这个进程不启用交
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "另有 {0} 只没显示；复制与导出含全部"
 msgstr "另有 {0} 只没显示；复制与导出含全部"
-
-#. placeholder {0}: periods.length
-#. placeholder {1}: periods[0].periodEnd
-#. placeholder {2}: periods[0].announceDate
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "另有 {0} 期已在表里、还没到生效日（公告当天不算）：最早 {1} 期，{2} 公告"
-msgstr "另有 {0} 期已在表里、还没到生效日（公告当天不算）：最早 {1} 期，{2} 公告"
-
-#. placeholder {0}: data.dropped
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "另有 {0} 行认不出报告期（不是季末或缺公告日），没有画"
-msgstr "另有 {0} 行认不出报告期（不是季末或缺公告日），没有画"
 
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
@@ -7122,6 +7091,10 @@ msgstr "只画涨跌幅分布柱：十一档家数，从跌停到涨停；没有
 msgid "只画生效的提醒"
 msgstr "只画生效的提醒"
 
+#: src/shell/SourceProbePane.tsx
+msgid "只看最近 {LOG_PREVIEW} 条"
+msgstr "只看最近 {LOG_PREVIEW} 条"
+
 #: src/shell/SymbolSearch.tsx
 msgid "只看收藏"
 msgstr "只看收藏"
@@ -7180,6 +7153,11 @@ msgstr "只许减仓"
 msgid "只读"
 msgstr "只读"
 
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
+msgid "只验连通"
+msgstr "只验连通"
+
 #: src/connections/connection-state.ts
 msgid "可以下单"
 msgstr "可以下单"
@@ -7192,6 +7170,10 @@ msgstr "可开 {size}，名义 {notional}，占权益 {leverage}"
 #: src/ui/Cite.tsx
 msgid "可得时点"
 msgstr "可得时点"
+
+#: src/shell/SortableList.tsx
+msgid "可排序项"
+msgstr "可排序项"
 
 #: src/logging/log.ts
 msgid "台账"
@@ -7351,10 +7333,6 @@ msgstr "同时最多几条提示（1–10），再来新的最旧的一条先收
 #: src/workspace/store.ts
 msgid "同步方式只有 off、layout、global"
 msgstr "同步方式只有 off、layout、global"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "同比"
-msgstr "同比"
 
 #: src/analysis/ashare-tools.ts
 msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
@@ -7647,7 +7625,6 @@ msgstr "回撤到线，已暂停"
 msgid "ledger.source.replay"
 msgstr "回放"
 
-#: src/analysis/adapters/FinancialsView.tsx
 #: src/connections/service-sources.ts
 #: src/shell/settings-pages.ts
 msgid "回放"
@@ -7737,7 +7714,7 @@ msgstr "固定到工具栏"
 msgid "固定到工具栏：{0}"
 msgstr "固定到工具栏：{0}"
 
-#: src/shell/App.tsx
+#: src/shell/PinnedTools.tsx
 msgid "固定的面板"
 msgstr "固定的面板"
 
@@ -7962,6 +7939,11 @@ msgstr "在途委托"
 msgid "service.trading.inflightUnreadable"
 msgstr "在途记录读不出来：{detail}"
 
+#: src/shell/MenuSettingsPage.tsx
+msgctxt "tooltip"
+msgid "在顶栏显示"
+msgstr "在顶栏显示"
+
 #: src/analysis/premarket-tools.ts
 msgid "地区"
 msgstr "地区"
@@ -8014,18 +7996,6 @@ msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
 #: src/analysis/tools.ts
 msgid "均值"
 msgstr "均值"
-
-#: src/analysis/financials-model.ts
-msgid "基数为负，不算"
-msgstr "基数为负，不算"
-
-#: src/analysis/financials-model.ts
-msgid "基数为零，不算"
-msgstr "基数为零，不算"
-
-#: src/analysis/financials-model.ts
-msgid "基本每股收益"
-msgstr "基本每股收益"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8313,6 +8283,11 @@ msgstr "大笔卖出"
 msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 msgstr "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
+msgid "失败"
+msgstr "失败"
+
 #: src/shell/MyStuff.tsx
 msgid "套到当前的图上"
 msgstr "套到当前的图上"
@@ -8353,10 +8328,6 @@ msgstr "存档里头一天"
 #: src/analysis/history-tools.ts
 msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
 msgstr "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
-
-#: src/analysis/financials-model.ts
-msgid "存货"
-msgstr "存货"
 
 #: src/shell/PacksSettingsPage.tsx
 msgid "它永远不能下单、读账户、读密钥。"
@@ -8841,10 +8812,6 @@ msgstr "差异的 {key} 要是字符串或 null"
 msgid "ledger.reconcile.badDiffKind"
 msgstr "差异的 kind 是 {list}"
 
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "差额"
-msgstr "差额"
-
 #: src/workspace/store.ts
 msgid "已下单"
 msgstr "已下单"
@@ -9308,6 +9275,10 @@ msgstr "已连接本机服务"
 msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 msgstr "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "已隐藏"
+msgstr "已隐藏"
+
 #: src/connections/connection.ts
 msgid "币安"
 msgstr "币安"
@@ -9570,10 +9541,6 @@ msgstr "平台函数出错"
 msgid "平盘"
 msgstr "平盘"
 
-#: src/analysis/financials-model.ts
-msgid "年报"
-msgstr "年报"
-
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
 msgstr "序"
@@ -9586,10 +9553,6 @@ msgstr "序列图"
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthGap"
 msgstr "序号断档"
-
-#: src/analysis/financials-model.ts
-msgid "应收账款"
-msgstr "应收账款"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/logging/log.ts
@@ -9607,6 +9570,10 @@ msgstr "建 API 时自己设的口令（OKX 不显示）"
 #: src/shell/ConnectionForm.tsx
 msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
 msgstr "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "建议"
+msgstr "建议"
 
 #: src/workspace/store.ts
 msgid "建这个工作区的那份「我的模板」已经删掉了"
@@ -9789,18 +9756,6 @@ msgstr "强烈买入"
 msgid "强烈卖出"
 msgstr "强烈卖出"
 
-#: src/analysis/financials-model.ts
-msgid "归母净利润"
-msgstr "归母净利润"
-
-#: src/analysis/financials-model.ts
-msgid "归母净利润同比（累计对累计）"
-msgstr "归母净利润同比（累计对累计）"
-
-#: src/analysis/financials-model.ts
-msgid "归母所有者权益"
-msgstr "归母所有者权益"
-
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "当前：{current}"
@@ -9910,6 +9865,14 @@ msgstr "待确认的订单最多 {MAX_PENDING} 张，先处理掉一些"
 msgid "service.trading.pendingWrite"
 msgstr "待确认队列写不进去：{detail}"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "徽标：{what}"
+msgstr "徽标：{what}"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "徽标：静音"
+msgstr "徽标：静音"
+
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "快捷区间"
 msgstr "快捷区间"
@@ -9964,18 +9927,6 @@ msgstr "总市值"
 #: src/shell/AccountSummary.tsx
 msgid "总权益（美元）"
 msgstr "总权益（美元）"
-
-#: src/analysis/financials-model.ts
-msgid "总股本"
-msgstr "总股本"
-
-#: src/analysis/financials-model.ts
-msgid "总负债"
-msgstr "总负债"
-
-#: src/analysis/financials-model.ts
-msgid "总资产"
-msgstr "总资产"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10176,24 +10127,6 @@ msgstr "截至"
 msgid "截至 {0}"
 msgstr "截至 {0}"
 
-#. placeholder {0}: date ?? ''
-#. placeholder {1}: first.announceDate
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "截至 {0} 还没有已公布的报告：最早一份 {1} 公告，次日起才看得到"
-msgstr "截至 {0} 还没有已公布的报告：最早一份 {1} 公告，次日起才看得到"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "截至 {date}"
-msgstr "截至 {date}"
-
-#: src/analysis/financials-model.ts
-msgid "所得税"
-msgstr "所得税"
-
-#: src/analysis/financials-model.ts
-msgid "所有者权益合计"
-msgstr "所有者权益合计"
-
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "所有面板和图表显示时间用的时区，默认跟电脑一致；图表可以在自己的设置里单独选"
@@ -10308,10 +10241,6 @@ msgstr "打开跌停板"
 msgid "打开连接"
 msgstr "打开连接"
 
-#: src/analysis/financials-model.ts
-msgid "扣非归母净利润"
-msgstr "扣非归母净利润"
-
 #: src/shell/settings-pages.ts
 msgid "扩展"
 msgstr "扩展"
@@ -10418,10 +10347,6 @@ msgstr "投机"
 msgid "投机分"
 msgstr "投机分"
 
-#: src/analysis/financials-model.ts
-msgid "投资活动现金流净额"
-msgstr "投资活动现金流净额"
-
 #: src/analysis/ashare-tools.ts
 msgid "抗跌"
 msgstr "抗跌"
@@ -10430,23 +10355,10 @@ msgstr "抗跌"
 msgid "报价时刻"
 msgstr "报价时刻"
 
-#. placeholder {0}: latest.periodEnd
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "报告期 {0}"
-msgstr "报告期 {0}"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "报告期对比"
-msgstr "报告期对比"
-
 #. placeholder {0}: tile.y
 #: src/analysis/board.ts
 msgid "报头只能在第 0 行，这一格在第 {0} 行"
 msgstr "报头只能在第 0 行，这一格在第 {0} 行"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "报表"
-msgstr "报表"
 
 #: src/shell/handover-model.ts
 msgid "报错停了"
@@ -10577,18 +10489,6 @@ msgstr "按住面板标题或页签拖到别的格子：落在中间并成页签
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "按偏移排"
 msgstr "按偏移排"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "按公告日对齐"
-msgstr "按公告日对齐"
-
-#: src/analysis/financials-tool.ts
-msgid "按公告日对齐：交易日只看得到前一天及以前公告的报告，回放时看不到当时还没公布的数。利润表、现金流量表上游是年初累计，单季 = 本期累计 − 同年上一期；同比跟去年同期同口径比，去年同期 ≤ 0 不算。口径照 tick-stock-panel。"
-msgstr "按公告日对齐：交易日只看得到前一天及以前公告的报告，回放时看不到当时还没公布的数。利润表、现金流量表上游是年初累计，单季 = 本期累计 − 同年上一期；同比跟去年同期同口径比，去年同期 ≤ 0 不算。口径照 tick-stock-panel。"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。"
-msgstr "按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -10721,10 +10621,6 @@ msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 #: src/connections/alice-sim.ts
 msgid "接着查。"
 msgstr "接着查。"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "推算"
-msgstr "推算"
 
 #: src/connections/agent-permissions.ts
 msgid "提交订单"
@@ -10938,6 +10834,15 @@ msgstr "收件箱"
 msgid "panel.inbox.title"
 msgstr "收件箱"
 
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音"
+msgstr "收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。"
+msgstr "收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。"
+
 #. placeholder {0}: doc.tradeDate
 #. placeholder {1}: resolved.hidden.length
 #: src/analysis/brief/book.ts
@@ -11143,6 +11048,11 @@ msgstr "政府"
 msgid "数值"
 msgstr "数值"
 
+#: src/shell/MenuSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "数字徽标"
+msgstr "数字徽标"
+
 #: src/connections/connection.ts
 #: src/shell/CapabilityTable.tsx
 msgid "数据"
@@ -11185,6 +11095,10 @@ msgstr "数据源"
 msgid "数据源断开"
 msgstr "数据源断开"
 
+#: src/shell/SourceProbePane.tsx
+msgid "数据源检测"
+msgstr "数据源检测"
+
 #: src/shell/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"
 msgstr "数据源没连，连上之后才判断"
@@ -11198,6 +11112,8 @@ msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 msgstr "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 
 #: src/shell/packs-model.ts
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
 msgid "数据集"
 msgstr "数据集"
 
@@ -11558,6 +11474,7 @@ msgstr "时段统计"
 
 #: src/analysis/premarket-tools.ts
 #: src/ledger/csv.ts
+#: src/shell/SourceProbePane.tsx
 msgid "时间"
 msgstr "时间"
 
@@ -11658,6 +11575,16 @@ msgstr "显示 / 隐藏买一卖一"
 msgid "hotkey.heatmap.toggleHeatmap.name"
 msgstr "显示 / 隐藏热力"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "显示{name}"
+msgstr "显示{name}"
+
+#. placeholder {0}: log.length
+#. placeholder {1}: log.length - LOG_PREVIEW
+#: src/shell/SourceProbePane.tsx
+msgid "显示全部 {0} 条（另有 {1} 条）"
+msgstr "显示全部 {0} 条（另有 {1} 条）"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "显示哪些板块"
 msgstr "显示哪些板块"
@@ -11715,10 +11642,6 @@ msgstr "更新 {size} 条{label}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.update.needsIdAndPatch"
 msgstr "更新要有 id 与 patch"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "更正"
-msgstr "更正"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgctxt "确认按钮"
@@ -11825,10 +11748,6 @@ msgstr "期指持仓"
 msgid "期指持仓"
 msgstr "期指持仓"
 
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "期末"
-msgstr "期末"
-
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.options"
@@ -11876,6 +11795,10 @@ msgstr "未接数据源"
 msgid "未核对"
 msgstr "未核对"
 
+#: src/shell/ProbeMatrix.tsx
+msgid "未检测"
+msgstr "未检测"
+
 #: src/shell/ChatAgents.tsx
 #: src/workspace/proposals.ts
 msgid "未知"
@@ -11889,6 +11812,14 @@ msgstr "未知层级 {level}"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "未译"
 msgstr "未译"
+
+#: src/shell/menu-badges.ts
+msgid "未读消息"
+msgstr "未读消息"
+
+#: src/shell/menu-badges.ts
+msgid "未读的提醒"
+msgstr "未读的提醒"
 
 #: src/connections/connection-state.ts
 #: src/connections/connection-view.ts
@@ -12430,13 +12361,20 @@ msgstr "标签要有名字（1 到 64 个字）"
 msgid "service.okx.depthChecksum"
 msgstr "校验和不符"
 
+#. placeholder {0}: shown.sample
+#. placeholder {1}: formatDateTime(shown.checkedAt)
+#: src/shell/SourceProbePane.tsx
+msgid "样本 {0} · 上次检测 {1}"
+msgstr "样本 {0} · 上次检测 {1}"
+
+#. placeholder {0}: shown.sample
+#: src/shell/SourceProbePane.tsx
+msgid "样本 {0} · 还没检测过"
+msgstr "样本 {0} · 还没检测过"
+
 #: src/analysis/tools.ts
 msgid "样本天数"
 msgstr "样本天数"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "核心指标"
-msgstr "核心指标"
 
 #: src/analysis/tools.ts
 msgid "根数"
@@ -12525,6 +12463,43 @@ msgstr "检查模式"
 #: packages/service/src/exchanges/tdx-local/index.ts
 msgid "service.tdxLocal.checkFailed"
 msgstr "检查这个文件夹时出错了，详情在服务日志里"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测"
+msgstr "检测"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "检测中"
+msgstr "检测中"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测中…"
+msgstr "检测中…"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "检测于"
+msgstr "检测于"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测哪个数据源"
+msgstr "检测哪个数据源"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测日志"
+msgstr "检测日志"
+
+#. placeholder {0}: log.length
+#: src/shell/SourceProbePane.tsx
+msgid "检测日志：最近 {0} 条"
+msgstr "检测日志：最近 {0} 条"
+
+#: src/shell/SourceProbePane.tsx
+msgid "检测日志：还没有"
+msgstr "检测日志：还没有"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "检测结果"
+msgstr "检测结果"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/ashare-tools.ts
@@ -12829,10 +12804,6 @@ msgstr "正在取扩展清单…"
 msgid "正在取扩展登记的工具…"
 msgstr "正在取扩展登记的工具…"
 
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "正在取财务报表…"
-msgstr "正在取财务报表…"
-
 #: src/shell/gate-model.ts
 msgid "正在找本机服务"
 msgstr "正在找本机服务"
@@ -13004,17 +12975,9 @@ msgstr "每次都触发，最多每分钟一次"
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 
-#: src/analysis/financials-model.ts
-msgid "每股净资产"
-msgstr "每股净资产"
-
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股分红"
 msgstr "每股分红"
-
-#: src/analysis/financials-model.ts
-msgid "每股收益（基本，年初累计）"
-msgstr "每股收益（基本，年初累计）"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股收益实际"
@@ -13035,14 +12998,6 @@ msgstr "比例条"
 #: src/shell/SymbolSearch.tsx
 msgid "比值"
 msgstr "比值"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "比率看差额（百分点），不算变化率"
-msgstr "比率看差额（百分点），不算变化率"
-
-#: src/analysis/financials-model.ts
-msgid "毛利率"
-msgstr "毛利率"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -13211,6 +13166,10 @@ msgstr "没有可撤销的"
 msgid "没有可撤销的布局改动"
 msgstr "没有可撤销的布局改动"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "没有可数的"
+msgstr "没有可数的"
+
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.noVault"
@@ -13235,6 +13194,10 @@ msgstr "没有回应"
 #: src/connections/engine.ts
 msgid "没有回音"
 msgstr "没有回音"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "没有固定的面板"
+msgstr "没有固定的面板"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -13643,6 +13606,11 @@ msgstr "没有面板动作 {unknownType}"
 msgid "没有预估成交额的来源，不用今天的累计外推"
 msgstr "没有预估成交额的来源，不用今天的累计外推"
 
+#. placeholder {0}: result.status ?? '?'
+#: src/shell/SourceProbePane.tsx
+msgid "没检测成（服务回了 {0}）"
+msgstr "没检测成（服务回了 {0}）"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "没涨停"
@@ -13754,23 +13722,11 @@ msgstr "流出"
 msgid "panel.liquidityStats.title"
 msgstr "流动性统计"
 
-#: src/analysis/financials-model.ts
-msgid "流动负债"
-msgstr "流动负债"
-
-#: src/analysis/financials-model.ts
-msgid "流动资产"
-msgstr "流动资产"
-
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
 msgid "流通市值"
 msgstr "流通市值"
-
-#: src/analysis/financials-model.ts
-msgid "流通股本"
-msgstr "流通股本"
 
 #: src/shell/ConnectionRow.tsx
 #: src/shell/NetworkSettingsPage.tsx
@@ -14021,11 +13977,10 @@ msgstr "深证成指"
 msgid "添加"
 msgstr "添加"
 
-#. placeholder {0}: panelName(kind)
-#: src/shell/App.tsx
+#: src/shell/PinnedTools.tsx
 msgctxt "tooltip"
-msgid "添加{0}"
-msgstr "添加{0}"
+msgid "添加{name}"
+msgstr "添加{name}"
 
 #: src/shell/QuickSearch.tsx
 msgid "添加指标"
@@ -14181,6 +14136,10 @@ msgstr "炸板的票按此刻涨跌幅从低到高，看亏钱效应"
 #: src/shell/ConnectionList.tsx
 msgid "点「添加」，选一个提供方就能连。"
 msgstr "点「添加」，选一个提供方就能连。"
+
+#: src/shell/SourceProbePane.tsx
+msgid "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
+msgstr "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
 
 #: src/shell/ProviderCards.tsx
 msgid "点一下就连"
@@ -14370,14 +14329,6 @@ msgstr "现货与 U 本位永续"
 msgid "service.okx.trade.stopBuyTooSmall"
 msgstr "现货止损买单要按金额下（数量 × 触发价）：{amount} {quote} 低于 OKX 的最小下单额 {least} {quote}"
 
-#: src/analysis/financials-model.ts
-msgid "现金净增加额"
-msgstr "现金净增加额"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "现金流量表"
-msgstr "现金流量表"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.noteTooLong"
@@ -14469,10 +14420,6 @@ msgstr "白板动作走 panelAction 的入口"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
 msgstr "百分比要小于 100"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "百分点"
-msgstr "百分点"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -14629,6 +14576,11 @@ msgid "看那一行在不在，要写 key"
 msgstr "看那一行在不在，要写 key"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.other"
+msgstr "看错误原文；一直失败就检查这个数据源的配置与网络，或把这项数据换给别的数据源"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.realFills"
 msgstr "真实成交"
@@ -14653,10 +14605,6 @@ msgstr "短线机会与热点跟踪：涨跌分布、情绪、资金、云图、
 #: src/analysis/board.ts
 msgid "短线盯盘"
 msgstr "短线盯盘"
-
-#: src/analysis/financials-model.ts
-msgid "研发费用"
-msgstr "研发费用"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -14749,10 +14697,6 @@ msgstr "科创板"
 #: packages/market/src/rules.ts
 msgid "market.badge.star.name"
 msgstr "科创板"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "科目"
-msgstr "科目"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -14977,10 +14921,6 @@ msgstr "筛选交易所"
 msgid "panel.screener.title"
 msgstr "筛选器"
 
-#: src/analysis/financials-model.ts
-msgid "筹资活动现金流净额"
-msgstr "筹资活动现金流净额"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.1"
@@ -14990,10 +14930,6 @@ msgstr "简单交易模式"
 msgctxt "tooltip"
 msgid "管理本机工作区，导入或导出当前选择的工作区。"
 msgstr "管理本机工作区，导入或导出当前选择的工作区。"
-
-#: src/analysis/financials-model.ts
-msgid "管理费用"
-msgstr "管理费用"
 
 #: src/shell/LocalServiceStatus.tsx
 msgid "管理连接…"
@@ -15076,10 +15012,6 @@ msgstr "红线数"
 #: src/time/zone.ts
 msgid "纽约"
 msgstr "纽约"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "累计"
-msgstr "累计"
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "线协议"
@@ -15224,19 +15156,12 @@ msgstr "经济"
 msgid "经济类别"
 msgstr "经济类别"
 
-#: src/analysis/financials-model.ts
-msgid "经营活动现金流净额"
-msgstr "经营活动现金流净额"
-
-#: src/analysis/financials-model.ts
-msgid "经营活动现金流净额 ÷ 净利润"
-msgstr "经营活动现金流净额 ÷ 净利润"
-
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "结束日期"
 msgstr "结束日期"
 
 #: src/shell/QuickSearch.tsx
+#: src/shell/SourceProbePane.tsx
 msgid "结果"
 msgstr "结果"
 
@@ -15331,10 +15256,6 @@ msgstr "缺 {name} 连接"
 #: src/connections/connection-state.ts
 msgid "缺 token：打开设置，填好 token 再保存。"
 msgstr "缺 token：打开设置，填好 token 再保存。"
-
-#: src/analysis/financials-model.ts
-msgid "缺上一期，单季算不出"
-msgstr "缺上一期，单季算不出"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/history-tools.ts
@@ -15466,6 +15387,11 @@ msgstr "翻译条目：上下键挑一条"
 msgid "翻译界面"
 msgstr "翻译界面"
 
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
+msgid "耗时"
+msgstr "耗时"
+
 #. placeholder {0}: String(row.name)
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "联动到 {0}"
@@ -15495,10 +15421,6 @@ msgstr "联动品种每根收益的分布：涨跌分色，标出 0、最近收�
 #: src/analysis/tools.ts
 msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 msgstr "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
-
-#: src/analysis/ashare-tools.ts
-msgid "联动品种的核心指标、三表（累计 / 单季、同比）与报告期对比，按公告日对齐"
-msgstr "联动品种的核心指标、三表（累计 / 单季、同比）与报告期对比，按公告日对齐"
 
 #: src/analysis/tools.ts
 msgid "联动品种的缺口回补、前日高低突破、当天收阳等，在这段 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间"
@@ -15537,6 +15459,10 @@ msgstr "股数"
 #: packages/market/src/catalog.ts
 msgid "market.category.stocks"
 msgstr "股票"
+
+#: src/shell/ProbeMatrix.tsx
+msgid "能力"
+msgstr "能力"
 
 #: src/shell/CapabilityTable.tsx
 msgid "能力与一致性检查"
@@ -15706,10 +15632,6 @@ msgctxt "tooltip"
 msgid "至少保留一个标签"
 msgstr "至少保留一个标签"
 
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "至少对比两期"
-msgstr "至少对比两期"
-
 #: src/shell/my-stuff.ts
 msgid "至少要留一个工作区"
 msgstr "至少要留一个工作区"
@@ -15733,6 +15655,10 @@ msgctxt "scope"
 msgid "范围"
 msgstr "范围"
 
+#: src/shell/settings-pages.ts
+msgid "菜单"
+msgstr "菜单"
+
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"
 msgid "菜单"
@@ -15747,22 +15673,6 @@ msgstr "菜单、按钮、标签。关了显示中文原文，提示和新建的
 msgctxt "tooltip"
 msgid "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 msgstr "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
-
-#: src/analysis/financials-model.ts
-msgid "营业利润"
-msgstr "营业利润"
-
-#: src/analysis/financials-model.ts
-msgid "营业总收入"
-msgstr "营业总收入"
-
-#: src/analysis/financials-model.ts
-msgid "营业总收入同比（累计对累计）"
-msgstr "营业总收入同比（累计对累计）"
-
-#: src/analysis/financials-model.ts
-msgid "营业成本"
-msgstr "营业成本"
 
 #: src/analysis/ashare-tools.ts
 msgid "营业部"
@@ -15779,10 +15689,6 @@ msgstr "营业部净卖"
 #: src/analysis/ashare-tools.ts
 msgid "营业部席位"
 msgstr "营业部席位"
-
-#: src/analysis/financials-model.ts
-msgid "营收同比"
-msgstr "营收同比"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "营收实际"
@@ -15962,6 +15868,11 @@ msgstr "表格面板"
 #: src/analysis/expression.ts
 msgid "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
 msgstr "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.rate"
+msgstr "被上游限频了：过一两分钟再检测，别连着点"
 
 #: src/connections/connection-view.ts
 msgid "被本机服务拒绝"
@@ -16325,6 +16236,11 @@ msgstr "请求体太大"
 msgid "service.admin.needJson"
 msgstr "请求体要是 application/json"
 
+#: src/shell/ProbeMatrix.tsx
+msgctxt "tooltip"
+msgid "请求口限频（每分钟最多几次）与一次最多几只；本机的源没有限频"
+msgstr "请求口限频（每分钟最多几次）与一次最多几只；本机的源没有限频"
+
 #: src/connections/connection-view.ts
 msgid "请确认本机服务在运行，再点「重新检查」。"
 msgstr "请确认本机服务在运行，再点「重新检查」。"
@@ -16353,6 +16269,7 @@ msgstr "读不到本机服务的模型凭据（服务没连上，或不是这一
 msgid "读交易数据"
 msgstr "读交易数据"
 
+#: src/shell/SourceProbePane.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "读取中…"
 msgstr "读取中…"
@@ -16428,32 +16345,9 @@ msgstr "警告"
 msgid "警报"
 msgstr "警报"
 
-#: src/analysis/financials-model.ts
-msgid "负债率"
-msgstr "负债率"
-
 #: src/analysis/view-switch.ts
 msgid "贡献条"
 msgstr "贡献条"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-financials.title"
-msgstr "财务分析"
-
-#: src/analysis/ashare-tools.ts
-#: src/analysis/financials-tool.ts
-msgid "财务分析"
-msgstr "财务分析"
-
-#: src/connections/agent-trust.ts
-#: src/connections/dataset-names.ts
-msgid "财务报表"
-msgstr "财务报表"
-
-#: src/analysis/financials-model.ts
-msgid "财务费用"
-msgstr "财务费用"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "财报"
@@ -16614,14 +16508,6 @@ msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: t
 msgid "货币"
 msgstr "货币"
 
-#: src/analysis/financials-model.ts
-msgid "货币资金"
-msgstr "货币资金"
-
-#: src/analysis/financials-model.ts
-msgid "购建长期资产支付的现金"
-msgstr "购建长期资产支付的现金"
-
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "贸易"
 msgstr "贸易"
@@ -16639,22 +16525,6 @@ msgstr "资产"
 #: packages/market/src/query.ts
 msgid "market.query.legend.class"
 msgstr "资产类别"
-
-#: src/analysis/financials-model.ts
-msgid "资产负债率"
-msgstr "资产负债率"
-
-#: src/analysis/financials-model.ts
-msgid "资产负债率：总负债 ÷ 总资产"
-msgstr "资产负债率：总负债 ÷ 总资产"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "资产负债表"
-msgstr "资产负债表"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "资产负债表是期末时点数，不分累计与单季"
-msgstr "资产负债表是期末时点数，不分累计与单季"
 
 #: src/analysis/tool-meta.ts
 msgid "资讯与稿件"
@@ -16895,11 +16765,6 @@ msgstr "轻提醒 · {0}"
 #: src/shell/ImportPreview.tsx
 msgid "载入到配置框"
 msgstr "载入到配置框"
-
-#. placeholder {0}: periodName(oldest)
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "较 {0}"
-msgstr "较 {0}"
 
 #: src/analysis/tools.ts
 msgid "较早一半"
@@ -17222,6 +17087,10 @@ msgstr "还没有连接"
 msgid "service.alpaca.notConfigured"
 msgstr "还没有配置 Alpaca 的密钥：到「连接」里添加"
 
+#: src/shell/SourceProbePane.tsx
+msgid "还没检测过"
+msgstr "还没检测过"
+
 #: src/shell/McpTokens.tsx
 msgid "还没用过"
 msgstr "还没用过"
@@ -17286,14 +17155,6 @@ msgstr "这一天这个池子是空的"
 #: src/analysis/ashare-tools.ts
 msgid "这一天这个题材没有涨停，也没有昨天涨停的票"
 msgstr "这一天这个题材没有涨停，也没有昨天涨停的票"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "这一期有更正公告，看到的是 {announced} 的更正版"
-msgstr "这一期有更正公告，看到的是 {announced} 的更正版"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "这一期有更正公告，看到的是更正版"
-msgstr "这一期有更正公告，看到的是更正版"
 
 #: src/analysis/brief/resolve.ts
 msgid "这一条没有阈值"
@@ -17418,6 +17279,10 @@ msgstr "这个工作区是空白新建的或来自旧存档，不知道它的默
 msgid "这个工作区的模板已经没有了"
 msgstr "这个工作区的模板已经没有了"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "这个工作区还没有固定到顶栏的面板。在顶栏「新建」里打开面板目录，点面板右边的图钉固定，最多 6 个。"
+msgstr "这个工作区还没有固定到顶栏的面板。在顶栏「新建」里打开面板目录，点面板右边的图钉固定，最多 6 个。"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -17448,6 +17313,16 @@ msgstr "这个数据源没有 {interval} 周期，也合不出来；它有的周
 #: src/connections/ashare-routing.ts
 msgid "这个数据源现在不能用：{0}"
 msgstr "这个数据源现在不能用：{0}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.unsupported"
+msgstr "这个数据源给不了样本品种的这项数据：在上面把这项数据换给别的数据源"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.hint.config"
+msgstr "这个数据源还没配好：照错误原文补上配置（路径、token、桥地址）再检测"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
@@ -17580,6 +17455,11 @@ msgstr "这个面板改过设置、加了指标或画了图，替换以后这些
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 
+#: src/shell/MenuSettingsPage.tsx
+msgctxt "tooltip"
+msgid "这个面板没有可数的东西"
+msgstr "这个面板没有可数的东西"
+
 #: src/workspace/store.ts
 msgid "这个面板没有绘图工具"
 msgstr "这个面板没有绘图工具"
@@ -17624,10 +17504,6 @@ msgstr "这份草稿已经处理过了"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "这只票的 K 线没取到"
 msgstr "这只票的 K 线没取到"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "这只票还没有财务报告"
-msgstr "这只票还没有财务报告"
 
 #: src/analysis/ashare-tools.ts
 msgid "这只票这一天没有上榜"
@@ -17917,6 +17793,10 @@ msgstr "连不上本机服务，保存的路径删不掉，所以连接先留着
 msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
 msgstr "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
 
+#: src/shell/SourceProbePane.tsx
+msgid "连不上本机服务，没有检测"
+msgstr "连不上本机服务，没有检测"
+
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 msgstr "连不上本机服务，测不了：请用桌面版打开 KATANA。"
@@ -18095,13 +17975,9 @@ msgstr "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分
 msgid "选一个提供方"
 msgstr "选一个提供方"
 
-#: src/analysis/financials-catalog.tsx
-msgid "选一只 A 股股票看它的财务"
-msgstr "选一只 A 股股票看它的财务"
-
-#: src/analysis/adapters/FinancialsView.tsx
-msgid "选两到八期对比"
-msgstr "选两到八期对比"
+#: src/shell/SourceProbePane.tsx
+msgid "选一个数据源点「重新检测」：本机服务把它的每种数据真取一次，记下结果、耗时和错误原文。非交易时段的实时行情只验连通。"
+msgstr "选一个数据源点「重新检测」：本机服务把它的每种数据真取一次，记下结果、耗时和错误原文。非交易时段的实时行情只验连通。"
 
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -18240,6 +18116,8 @@ msgid "通用"
 msgstr "通用"
 
 #: src/shell/CapabilityTable.tsx
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
 msgid "通过"
 msgstr "通过"
 
@@ -18339,6 +18217,10 @@ msgstr "重新加载"
 msgid "重新检查"
 msgstr "重新检查"
 
+#: src/shell/SourceProbePane.tsx
+msgid "重新检测"
+msgstr "重新检测"
+
 #: src/shell/PaperAccountsPane.tsx
 msgid "重置"
 msgstr "重置"
@@ -18411,10 +18293,6 @@ msgstr "量化"
 msgid "量比"
 msgstr "量比"
 
-#: src/analysis/financials-model.ts
-msgid "销售费用"
-msgstr "销售费用"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.mode.lock"
@@ -18423,6 +18301,11 @@ msgstr "锁定"
 #: src/logging/log.ts
 msgid "错误"
 msgstr "错误"
+
+#: src/shell/ProbeMatrix.tsx
+#: src/shell/SourceProbePane.tsx
+msgid "错误原文"
+msgstr "错误原文"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -18477,6 +18360,10 @@ msgstr "限价 {price}"
 msgid "execution.ashare.needPrice"
 msgstr "限价单要写价格"
 
+#: src/shell/ProbeMatrix.tsx
+msgid "限频 · 批量"
+msgstr "限频 · 批量"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 #: src/execution/risk.ts
@@ -18491,6 +18378,10 @@ msgstr "限额已生效"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "隐藏 {range} 的格子"
 msgstr "隐藏 {range} 的格子"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "隐藏{name}"
+msgstr "隐藏{name}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -18533,6 +18424,11 @@ msgstr "需要 Alpaca 的密钥（免费账户即可，模拟盘密钥也行）�
 #: src/analysis/ashare-tools.ts
 msgid "震荡"
 msgstr "震荡"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/probe.ts
+msgid "service.ashare.probe.detail.offHours"
+msgstr "非交易时段，只验连通"
 
 #: src/ui/Cite.tsx
 msgid "非官方"
@@ -18577,9 +18473,23 @@ msgstr "面板菜单"
 msgid "音量"
 msgstr "音量"
 
+#: src/shell/MenuSettingsPage.tsx
+msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
+msgstr "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "顶栏上固定的面板：拖动或用键盘排序、显示或隐藏，上方实时预览顶栏；所有工作区共用"
+msgstr "顶栏上固定的面板：拖动或用键盘排序、显示或隐藏，上方实时预览顶栏；所有工作区共用"
+
 #: src/shell/workspace-tour.ts
 msgid "顶栏的「布局」把图表一键排成 1–9 张图。"
 msgstr "顶栏的「布局」把图表一键排成 1–9 张图。"
+
+#: src/shell/MenuSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "顶栏菜单项"
+msgstr "顶栏菜单项"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/AccountSummary.tsx
@@ -18589,6 +18499,10 @@ msgstr "项目"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "预期"
 msgstr "预期"
+
+#: src/shell/MenuSettingsPage.tsx
+msgid "预览：顶栏"
+msgstr "预览：顶栏"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/tools.ts
@@ -18800,6 +18714,11 @@ msgstr "龙虎榜"
 msgid "panel.analysis-tool.cn-dragon-tiger.title"
 msgstr "龙虎榜"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.probe.dragonTiger"
+msgstr "龙虎榜"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "龙虎榜上榜个股"
@@ -18853,6 +18772,456 @@ msgstr "龙虎榜成交占比"
 #: src/connections/dataset-names.ts
 msgid "龙虎榜成交额"
 msgstr "龙虎榜成交额"
+
+#: src/analysis/financials-model.ts
+msgid "（营业收入 − 营业成本）÷ 营业收入"
+msgstr "（营业收入 − 营业成本）÷ 营业收入"
+
+#. placeholder {0}: report.announceDate.slice(5)
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "{0} 公告"
+msgstr "{0} 公告"
+
+#. placeholder {0}: item.periodEnd
+#. placeholder {1}: item.announceDate
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "{0} 期的更正公告 {1} 发布，次日起换成更正版"
+msgstr "{0} 期的更正公告 {1} 发布，次日起换成更正版"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "{diffText} 个百分点"
+msgstr "{diffText} 个百分点"
+
+#: src/analysis/financials-model.ts
+msgid "BPS"
+msgstr "BPS"
+
+#: src/analysis/financials-model.ts
+msgid "EPS"
+msgstr "EPS"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-financials.reference"
+msgstr "KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（照 TSP 财务分析，数据来自东方财富 F10 或自接的同形数据）"
+
+#: src/analysis/financials-model.ts
+msgid "ROE"
+msgstr "ROE"
+
+#: src/analysis/financials-model.ts
+msgid "一季报"
+msgstr "一季报"
+
+#: src/analysis/financials-model.ts
+msgid "三季报"
+msgstr "三季报"
+
+#: src/analysis/financials-model.ts
+msgid "上游没给"
+msgstr "上游没给"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "上游没给，按 归母净利润 ÷ 总股本 推算"
+msgstr "上游没给，按 归母净利润 ÷ 总股本 推算"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "上游没给，按 归母净利润 ÷ 期末归母所有者权益 推算（摊薄，不年化）"
+msgstr "上游没给，按 归母净利润 ÷ 期末归母所有者权益 推算（摊薄，不年化）"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "上游没给，按 归母所有者权益 ÷ 总股本 推算"
+msgstr "上游没给，按 归母所有者权益 ÷ 总股本 推算"
+
+#: src/analysis/financials-model.ts
+msgid "中报"
+msgstr "中报"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "倍"
+msgstr "倍"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "元"
+msgstr "元"
+
+#. placeholder {0}: latest.announceDate
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "公告 {0}"
+msgstr "公告 {0}"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "最多对比八期"
+msgstr "最多对比八期"
+
+#: src/analysis/financials-model.ts
+msgid "净利同比"
+msgstr "净利同比"
+
+#: src/analysis/financials-model.ts
+msgid "净利润"
+msgstr "净利润"
+
+#: src/analysis/financials-model.ts
+msgid "净利润 ÷ 营业收入"
+msgstr "净利润 ÷ 营业收入"
+
+#: src/analysis/financials-model.ts
+msgid "净利率"
+msgstr "净利率"
+
+#: src/analysis/financials-model.ts
+msgid "净现比"
+msgstr "净现比"
+
+#: src/analysis/financials-model.ts
+msgid "净资产收益率"
+msgstr "净资产收益率"
+
+#: src/analysis/financials-model.ts
+msgid "净资产收益率（加权，年初累计，不年化）"
+msgstr "净资产收益率（加权，年初累计，不年化）"
+
+#: src/analysis/financials-model.ts
+msgid "利润总额"
+msgstr "利润总额"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "利润表"
+msgstr "利润表"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "单季"
+msgstr "单季"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "变化率"
+msgstr "变化率"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "口径"
+msgstr "口径"
+
+#. placeholder {0}: periods.length
+#. placeholder {1}: periods[0].periodEnd
+#. placeholder {2}: periods[0].announceDate
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "另有 {0} 期已在表里、还没到生效日（公告当天不算）：最早 {1} 期，{2} 公告"
+msgstr "另有 {0} 期已在表里、还没到生效日（公告当天不算）：最早 {1} 期，{2} 公告"
+
+#. placeholder {0}: data.dropped
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "另有 {0} 行认不出报告期（不是季末或缺公告日），没有画"
+msgstr "另有 {0} 行认不出报告期（不是季末或缺公告日），没有画"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "同比"
+msgstr "同比"
+
+#: src/analysis/financials-model.ts
+msgid "基数为负，不算"
+msgstr "基数为负，不算"
+
+#: src/analysis/financials-model.ts
+msgid "基数为零，不算"
+msgstr "基数为零，不算"
+
+#: src/analysis/financials-model.ts
+msgid "基本每股收益"
+msgstr "基本每股收益"
+
+#: src/analysis/financials-model.ts
+msgid "存货"
+msgstr "存货"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "差额"
+msgstr "差额"
+
+#: src/analysis/financials-model.ts
+msgid "年报"
+msgstr "年报"
+
+#: src/analysis/financials-model.ts
+msgid "应收账款"
+msgstr "应收账款"
+
+#: src/analysis/financials-model.ts
+msgid "归母净利润"
+msgstr "归母净利润"
+
+#: src/analysis/financials-model.ts
+msgid "归母净利润同比（累计对累计）"
+msgstr "归母净利润同比（累计对累计）"
+
+#: src/analysis/financials-model.ts
+msgid "归母所有者权益"
+msgstr "归母所有者权益"
+
+#: src/analysis/financials-model.ts
+msgid "总股本"
+msgstr "总股本"
+
+#: src/analysis/financials-model.ts
+msgid "总负债"
+msgstr "总负债"
+
+#: src/analysis/financials-model.ts
+msgid "总资产"
+msgstr "总资产"
+
+#. placeholder {0}: date ?? ''
+#. placeholder {1}: first.announceDate
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "截至 {0} 还没有已公布的报告：最早一份 {1} 公告，次日起才看得到"
+msgstr "截至 {0} 还没有已公布的报告：最早一份 {1} 公告，次日起才看得到"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "截至 {date}"
+msgstr "截至 {date}"
+
+#: src/analysis/financials-model.ts
+msgid "所得税"
+msgstr "所得税"
+
+#: src/analysis/financials-model.ts
+msgid "所有者权益合计"
+msgstr "所有者权益合计"
+
+#: src/analysis/financials-model.ts
+msgid "扣非归母净利润"
+msgstr "扣非归母净利润"
+
+#: src/analysis/financials-model.ts
+msgid "投资活动现金流净额"
+msgstr "投资活动现金流净额"
+
+#. placeholder {0}: latest.periodEnd
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "报告期 {0}"
+msgstr "报告期 {0}"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "报告期对比"
+msgstr "报告期对比"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "报表"
+msgstr "报表"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "按公告日对齐"
+msgstr "按公告日对齐"
+
+#: src/analysis/financials-tool.ts
+msgid "按公告日对齐：交易日只看得到前一天及以前公告的报告，回放时看不到当时还没公布的数。利润表、现金流量表上游是年初累计，单季 = 本期累计 − 同年上一期；同比跟去年同期同口径比，去年同期 ≤ 0 不算。口径照 tick-stock-panel。"
+msgstr "按公告日对齐：交易日只看得到前一天及以前公告的报告，回放时看不到当时还没公布的数。利润表、现金流量表上游是年初累计，单季 = 本期累计 − 同年上一期；同比跟去年同期同口径比，去年同期 ≤ 0 不算。口径照 tick-stock-panel。"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。"
+msgstr "按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "推算"
+msgstr "推算"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "更正"
+msgstr "更正"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "期末"
+msgstr "期末"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "核心指标"
+msgstr "核心指标"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "正在取财务报表…"
+msgstr "正在取财务报表…"
+
+#: src/analysis/financials-model.ts
+msgid "每股净资产"
+msgstr "每股净资产"
+
+#: src/analysis/financials-model.ts
+msgid "每股收益（基本，年初累计）"
+msgstr "每股收益（基本，年初累计）"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "比率看差额（百分点），不算变化率"
+msgstr "比率看差额（百分点），不算变化率"
+
+#: src/analysis/financials-model.ts
+msgid "毛利率"
+msgstr "毛利率"
+
+#: src/analysis/financials-model.ts
+msgid "流动负债"
+msgstr "流动负债"
+
+#: src/analysis/financials-model.ts
+msgid "流动资产"
+msgstr "流动资产"
+
+#: src/analysis/financials-model.ts
+msgid "流通股本"
+msgstr "流通股本"
+
+#. placeholder {0}: panelName(kind)
+#: src/shell/App.tsx
+msgctxt "tooltip"
+msgid "添加{0}"
+msgstr "添加{0}"
+
+#: src/analysis/financials-model.ts
+msgid "现金净增加额"
+msgstr "现金净增加额"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "现金流量表"
+msgstr "现金流量表"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "百分点"
+msgstr "百分点"
+
+#: src/analysis/financials-model.ts
+msgid "研发费用"
+msgstr "研发费用"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "科目"
+msgstr "科目"
+
+#: src/analysis/financials-model.ts
+msgid "筹资活动现金流净额"
+msgstr "筹资活动现金流净额"
+
+#: src/analysis/financials-model.ts
+msgid "管理费用"
+msgstr "管理费用"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "累计"
+msgstr "累计"
+
+#: src/analysis/financials-model.ts
+msgid "经营活动现金流净额"
+msgstr "经营活动现金流净额"
+
+#: src/analysis/financials-model.ts
+msgid "经营活动现金流净额 ÷ 净利润"
+msgstr "经营活动现金流净额 ÷ 净利润"
+
+#: src/analysis/financials-model.ts
+msgid "缺上一期，单季算不出"
+msgstr "缺上一期，单季算不出"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动品种的核心指标、三表（累计 / 单季、同比）与报告期对比，按公告日对齐"
+msgstr "联动品种的核心指标、三表（累计 / 单季、同比）与报告期对比，按公告日对齐"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "至少对比两期"
+msgstr "至少对比两期"
+
+#: src/analysis/financials-model.ts
+msgid "营业利润"
+msgstr "营业利润"
+
+#: src/analysis/financials-model.ts
+msgid "营业总收入"
+msgstr "营业总收入"
+
+#: src/analysis/financials-model.ts
+msgid "营业总收入同比（累计对累计）"
+msgstr "营业总收入同比（累计对累计）"
+
+#: src/analysis/financials-model.ts
+msgid "营业成本"
+msgstr "营业成本"
+
+#: src/analysis/financials-model.ts
+msgid "营收同比"
+msgstr "营收同比"
+
+#: src/analysis/financials-model.ts
+msgid "负债率"
+msgstr "负债率"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-financials.title"
+msgstr "财务分析"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/financials-tool.ts
+msgid "财务分析"
+msgstr "财务分析"
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "财务报表"
+msgstr "财务报表"
+
+#: src/analysis/financials-model.ts
+msgid "财务费用"
+msgstr "财务费用"
+
+#: src/analysis/financials-model.ts
+msgid "货币资金"
+msgstr "货币资金"
+
+#: src/analysis/financials-model.ts
+msgid "购建长期资产支付的现金"
+msgstr "购建长期资产支付的现金"
+
+#: src/analysis/financials-model.ts
+msgid "资产负债率"
+msgstr "资产负债率"
+
+#: src/analysis/financials-model.ts
+msgid "资产负债率：总负债 ÷ 总资产"
+msgstr "资产负债率：总负债 ÷ 总资产"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "资产负债表"
+msgstr "资产负债表"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "资产负债表是期末时点数，不分累计与单季"
+msgstr "资产负债表是期末时点数，不分累计与单季"
+
+#. placeholder {0}: periodName(oldest)
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "较 {0}"
+msgstr "较 {0}"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "这一期有更正公告，看到的是 {announced} 的更正版"
+msgstr "这一期有更正公告，看到的是 {announced} 的更正版"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "这一期有更正公告，看到的是更正版"
+msgstr "这一期有更正公告，看到的是更正版"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "这只票还没有财务报告"
+msgstr "这只票还没有财务报告"
+
+#: src/analysis/financials-catalog.tsx
+msgid "选一只 A 股股票看它的财务"
+msgstr "选一只 A 股股票看它的财务"
+
+#: src/analysis/adapters/FinancialsView.tsx
+msgid "选两到八期对比"
+msgstr "选两到八期对比"
+
+#: src/analysis/financials-model.ts
+msgid "销售费用"
+msgstr "销售费用"
 
 #. placeholder {0}: entry.tools.length
 #: src/shell/TemplateLibraryDialog.tsx
