@@ -41,6 +41,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'knip.json': '死代码检查配置',
   'renovate.json': '依赖自动更新（Renovate）配置',
   'lingui.config.ts': '国际化提取配置',
+  'x18n.config.yml': 'x18n 文案体检配置（不在门禁里，#2070）',
   'happo.config.ts': 'Happo 视觉回归配置（试用，#1905；凭据只从环境读）',
   'playwright.config.ts': 'Playwright 端到端配置',
   'vite.config.ts': 'Vite / Vite+ 构建、格式与代码检查配置',

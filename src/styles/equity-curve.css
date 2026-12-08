@@ -55,6 +55,19 @@
   stroke-width: 2;
   stroke-linejoin: round;
 }
+.k-eq-ref {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.k-eq-ref-1 {
+  stroke: var(--series-2);
+  background: var(--series-2);
+}
+.k-eq-ref-2 {
+  stroke: var(--series-3);
+  background: var(--series-3);
+}
 .k-eq-cross {
   stroke: var(--chart-crosshair);
   stroke-width: 1;

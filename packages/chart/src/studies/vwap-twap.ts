@@ -38,8 +38,10 @@ function anchoredVwap(bars: readonly Bar[], price: readonly number[], period: (t
   let volume = 0
   const vwap: Series = []
   const deviation: Series = []
+  const starts: number[] = []
   bars.forEach((bar, index) => {
     if (period(bar.time) !== current) {
+      if (index > 0) starts.push(index)
       current = period(bar.time)
       pv = 0
       pv2 = 0
@@ -52,7 +54,7 @@ function anchoredVwap(bars: readonly Bar[], price: readonly number[], period: (t
     vwap.push(mean)
     deviation.push(mean === null ? null : Math.sqrt(Math.max(0, pv2 / volume - mean * mean)))
   })
-  return { vwap, deviation }
+  return { vwap, deviation, starts }
 }
 
 export const VWAP_TWAP: StudyDef = {
@@ -69,8 +71,9 @@ export const VWAP_TWAP: StudyDef = {
   ],
   compute: (bars, inputs) => {
     const price = source(bars, inputs.source as Source)
-    const { vwap, deviation } = anchoredVwap(bars, price, periodOf(inputs.anchor))
-    const plots = [line('vwap', 'VWAP', vwap, VIOLET, { width: 2 })]
+    const { vwap, deviation, starts } = anchoredVwap(bars, price, periodOf(inputs.anchor))
+    // 每个周期从头算，线在周期之间断开（多日分时里每天一条自己的均价线）。
+    const plots = [line('vwap', 'VWAP', vwap, VIOLET, { width: 2, breaks: starts })]
     const bands: StudyOutput['bands'] = []
     for (const [index, key] of ['band1', 'band2'].entries()) {
       const mult = n(inputs, key)
@@ -79,8 +82,8 @@ export const VWAP_TWAP: StudyDef = {
         vwap.map((value, bar) => (value === null ? null : value + sign * mult * deviation[bar]!))
       const tag = index + 1
       plots.push(
-        line(`upper${tag}`, `Upper band ${tag}`, offset(1), VWAP_BAND),
-        line(`lower${tag}`, `Lower band ${tag}`, offset(-1), VWAP_BAND),
+        line(`upper${tag}`, `Upper band ${tag}`, offset(1), VWAP_BAND, { breaks: starts }),
+        line(`lower${tag}`, `Lower band ${tag}`, offset(-1), VWAP_BAND, { breaks: starts }),
       )
       bands.push({ upper: `upper${tag}`, lower: `lower${tag}`, color: 'rgba(154,111,224,0.06)' })
     }

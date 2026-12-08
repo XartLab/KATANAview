@@ -41,11 +41,6 @@ msgstr "{0} 条草稿 · {1} · 未生效"
 msgid "{0} 秒刷新"
 msgstr "{0} 秒刷新"
 
-#. placeholder {0}: tool.description
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "{0}。"
-msgstr "{0}。"
-
 #: src/panels/analysis/NextDayBody.tsx
 msgid "{date} 收盘定稿（15:05）后判。"
 msgstr "{date} 收盘定稿（15:05）后判。"
@@ -218,14 +213,6 @@ msgstr "写下即生效，跟 Agent 的条件一样在目标交易日收盘定�
 msgid "分析"
 msgstr "分析"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "分析组件"
-msgstr "分析组件"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "分析组件的数都由行情现算，没连接时不显示任何数字。"
-msgstr "分析组件的数都由行情现算，没连接时不显示任何数字。"
-
 #: src/panels/analysis/CheckForm.tsx
 msgid "列"
 msgstr "列"
@@ -326,10 +313,6 @@ msgstr "回到视图"
 #: src/panels/analysis/CheckRow.tsx
 msgid "在"
 msgstr "在"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
-msgstr "在自选面板里往这个列表加品种，这里就按它们现算。"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "复制 Markdown"
@@ -496,10 +479,6 @@ msgstr "放大「{name}」"
 msgid "数据集"
 msgstr "数据集"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
-msgstr "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
-
 #: src/panels/analysis/tile-source.ts
 msgid "新浪"
 msgstr "新浪"
@@ -524,10 +503,6 @@ msgstr "显示"
 msgid "未接到数据"
 msgstr "未接到数据"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "未连接"
-msgstr "未连接"
-
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BriefTile.tsx
 msgid "未连接 A 股数据源"
@@ -536,10 +511,6 @@ msgstr "未连接 A 股数据源"
 #: src/panels/analysis/BoardBody.tsx
 msgid "未连接数据源"
 msgstr "未连接数据源"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "本机服务的连接里没有这个数据集。"
-msgstr "本机服务的连接里没有这个数据集。"
 
 #: src/panels/analysis/brief-request.ts
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
@@ -566,10 +537,6 @@ msgstr "根数"
 msgid "模拟行情"
 msgstr "模拟行情"
 
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "正在载入分析组件"
-msgstr "正在载入分析组件"
-
 #: src/panels/analysis/CheckForm.tsx
 msgid "比较"
 msgstr "比较"
@@ -585,19 +552,6 @@ msgstr "没有匹配的工具"
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "没有匹配的组件"
 msgstr "没有匹配的组件"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "没有行情"
-msgstr "没有行情"
-
-#. placeholder {0}: datasetName(i18n, missing, known.spec.name)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "没有连接提供「{0}」"
-msgstr "没有连接提供「{0}」"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "没有连接提供数据集 {missing}"
-msgstr "没有连接提供数据集 {missing}"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "没有连接提供能事后核的 A 股数据集，写不了条件。"
@@ -713,11 +667,6 @@ msgstr "自选列表"
 msgid "自选列表：放宽面板后在工具条上选"
 msgstr "自选列表：放宽面板后在工具条上选"
 
-#. placeholder {0}: watchlistName(list)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "自选列表「{0}」里还没有品种"
-msgstr "自选列表「{0}」里还没有品种"
-
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgid "草稿"
@@ -795,16 +744,6 @@ msgstr "还没有明天要验证的条件。"
 msgid "这一格的组件"
 msgstr "这一格的组件"
 
-#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "这一格要「{0}」，没有数据源提供"
-msgstr "这一格要「{0}」，没有数据源提供"
-
-#. placeholder {0}: known.source
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
-msgstr "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
-
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgid "连接 Agent"
@@ -814,7 +753,6 @@ msgstr "连接 Agent"
 msgid "连接 Agent 后让它写；稿里每句都带来源，要你接受才生效。"
 msgstr "连接 Agent 后让它写；稿里每句都带来源，要你接受才生效。"
 
-#: src/panels/analysis/AnalysisBody.tsx
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BriefTile.tsx
 msgid "连接…"
@@ -835,20 +773,6 @@ msgstr "退回所选"
 #: src/panels/analysis/BriefBody.tsx
 msgid "退回的理由"
 msgstr "退回的理由"
-
-#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "选定的来源取不到「{0}」"
-msgstr "选定的来源取不到「{0}」"
-
-#. placeholder {0}: tool.name
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "选择一个品种看「{0}」"
-msgstr "选择一个品种看「{0}」"
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "选择品种"
-msgstr "选择品种"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "通用"
