@@ -162,16 +162,16 @@ test('header-32: 格子的标题栏 32 高，内容区紧接在它下面（跟�
     .poll(async () => {
       const frame = await boxOf(pane)
       const body = await boxOf(pane.locator('.kc-pane-content, .kc-pane-empty').first())
-      // 外框的 1px 边 + 32 的标题栏 + 标题栏下的 1px 线
+      // 工作台里的格子没有外框（#2551，2026-12-02 用户定）：格子顶边到内容区 = 32 的标题栏（它下面那条线算在 32 里，border-box）。
       return Math.round(body.y - frame.y)
     })
-    .toBeGreaterThanOrEqual(33)
-  // 上界：外框 1px 边 + 32 的标题栏 + 标题栏下 1px 线 = 34；下界 33 是标题栏的边线算在 32 里（border-box）。标题栏回到 40 时两个界都破。
+    .toBeGreaterThanOrEqual(32)
+  // 上界：32 的标题栏 + 标题栏下 1px 线 = 33（线不算在 32 里的写法也过）。标题栏回到 40 时两个界都破。
   await expect
     .poll(async () =>
       Math.round((await boxOf(pane.locator('.kc-pane-content, .kc-pane-empty').first())).y - (await boxOf(pane)).y),
     )
-    .toBeLessThanOrEqual(34)
+    .toBeLessThanOrEqual(33)
 })
 
 test('merge-to-tabs: 面板菜单里让自选那格跟下边的品种详情合并：少一格，两个面板并成标签、自选在前并选中', async ({
