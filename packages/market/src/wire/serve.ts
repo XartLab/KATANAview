@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Adjust, Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
+import type { Adjust, Bar, Liquidation, OrderEvent, Trade } from '@katanaview/chart/datafeed'
 import { tradeColumnChunks } from './trade-columns.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
   BARS_SINCE_MAX,
+  ORDERS_SINCE_MAX,
   CHUNK_BYTES,
   OPS,
   PROTOCOL_VERSION,
@@ -159,6 +160,7 @@ const WHEN_CONGESTED: Partial<
   'quotes.subscribe': (entry) => (entry as [string, unknown])[0],
   'trades.subscribe': 'end',
   'liquidations.subscribe': 'end',
+  'orders.subscribe': 'end',
   'depth.subscribe': 'end',
   // 交易的流：台账记录一条不能丢，堵着就结束，客户端带 since 重订；状态只留最新的，事件按 seq 各留各的；风控读数按账户、账户行情按品种留最新的。
   'ledger.watch': 'end',
@@ -202,6 +204,8 @@ function resumable<T extends Stamped>(
   subscribe: (on: (items: T[]) => void) => () => void,
   load: (since: Stamped) => Promise<T[]>,
   since: Stamped | undefined,
+  /** 补回来的这段不全（调用方已叫前端重来）时返回真：不发残缺的这段，只发排着的实时。 */
+  truncated?: (history: readonly T[]) => boolean,
 ): () => void {
   const emit = (items: readonly T[]) => {
     if (items.length > 0) ctx.data(items)
@@ -216,6 +220,12 @@ function resumable<T extends Stamped>(
     load(since).then(
       (history) => {
         if (closed) return
+        if (truncated?.(history)) {
+          const queued = backlog ?? []
+          backlog = null
+          emit(queued)
+          return
+        }
         // 找得到那一笔就从它后面起；找不到（数据源不记 id）就从下一毫秒起。
         const at = history.findIndex((item) => item.time === since.time && item.id === since.id)
         const fresh = at >= 0 ? history.slice(at + 1) : history.filter((item) => item.time > since.time)
@@ -301,6 +311,12 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
     const feed = feedOf(source)
     return {
       array: await method(feed.getLiquidations, 'getLiquidations').call(feed, { symbol, start, end, limit, signal }),
+    }
+  },
+  'orders.get': async ({ source, signal }, { symbol, start, end, limit }) => {
+    const feed = feedOf(source)
+    return {
+      array: await method(feed.getOrderEvents, 'getOrderEvents').call(feed, { symbol, start, end, limit, signal }),
     }
   },
   'depth.history': async ({ source, signal }, params) => {
@@ -389,6 +405,22 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
           signal: ctx.signal,
         }),
       since,
+    )
+  },
+  'orders.subscribe': (ctx, { symbol, since }) => {
+    const feed = feedOf(ctx.source)
+    const subscribe = method(feed.subscribeOrderEvents, 'subscribeOrderEvents')
+    const getOrderEvents = method(feed.getOrderEvents, 'getOrderEvents')
+    // 逐笔委托是有状态的增量（#2638）：不能像成交那样跳过补不上的一段。断得比续传窗口久就不补，叫前端整日重建（reset 帧），从现在起只推实时。
+    const resume = since && since.time >= ctx.clock.now() - STREAM_SINCE_MS ? since : undefined
+    if (since && !resume) ctx.reset()
+    return resumable<OrderEvent>(
+      ctx,
+      (on) => subscribe.call(feed, { symbol }, on, (live, message) => ctx.status(live, message)),
+      (stamp) => getOrderEvents.call(feed, { symbol, start: stamp.time, limit: ORDERS_SINCE_MAX, signal: ctx.signal }),
+      resume,
+      // 取满上限：since 之后还有更早的没取到，同样叫前端重建。
+      (history) => (history.length >= ORDERS_SINCE_MAX ? (ctx.reset(), true) : false),
     )
   },
   'depth.subscribe': (ctx, { symbol }) => {
@@ -528,7 +560,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     let resumeAt: Since | undefined = trading || engine ? undefined : (params as { since?: Since }).since
     let startedAt = 0
     const resumePoint = (): Since | undefined =>
-      opName === 'trades.subscribe' || opName === 'liquidations.subscribe'
+      opName === 'trades.subscribe' || opName === 'liquidations.subscribe' || opName === 'orders.subscribe'
         ? (resumeAt ?? { time: startedAt, id: '' })
         : undefined
     const release = () => {

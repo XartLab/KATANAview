@@ -33,6 +33,10 @@ msgstr "Lower cut-off %"
 msgid "不支持"
 msgstr "Not supported"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
+msgstr "This symbol's trading-day start is unknown, so the book cannot be rebuilt from the open"
+
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "主动买"
 msgstr "Aggressive buy"
@@ -363,6 +367,10 @@ msgid "收起图例"
 msgstr "Collapse legend"
 
 #: src/panels/heatmap/spec.tsx
+msgid "数据来源"
+msgstr "Data source"
+
+#: src/panels/heatmap/spec.tsx
 msgid "显示图例"
 msgstr "Show legend"
 
@@ -378,6 +386,10 @@ msgstr "Show heatmap"
 msgid "未命名"
 msgstr "Untitled"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "未就绪"
+msgstr "Not ready"
+
 #: src/panels/heatmap/spec.tsx
 msgid "模板"
 msgstr "Templates"
@@ -391,6 +403,10 @@ msgstr "Template: {name}"
 msgctxt "tooltip"
 msgid "横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」"
 msgstr "A dashed line across the heat area; the price axis has a label at the same price, prefixed with \"Latest\""
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "正在从交易日开盘重建逐笔委托盘口"
+msgstr "Rebuilding the market-by-order book from the trading-day open"
 
 #: src/panels/heatmap/heatmap-summary.ts
 #: src/panels/heatmap/HeatmapBody.tsx
@@ -436,6 +452,10 @@ msgid "画布左下角的图例：说明背景色、右侧深度条、成交气�
 msgstr "The legend at the bottom left of the canvas: says what the background colors, the depth bars on the right and the trade bubbles are; the color bar and numbers follow the settings. Click the legend title to collapse it"
 
 #: src/panels/heatmap/spec.tsx
+msgid "盘口"
+msgstr "Order book"
+
+#: src/panels/heatmap/spec.tsx
 msgid "视图"
 msgstr "View"
 
@@ -473,6 +493,10 @@ msgid "这个数据源不提供订单簿"
 msgstr "This data source does not provide an order book"
 
 #: src/panels/heatmap/HeatmapBody.tsx
+msgid "这个数据源不提供逐笔委托"
+msgstr "This source has no market-by-order data"
+
+#: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个浏览器画不了热力图"
 msgstr "This browser cannot draw the heatmap"
 
@@ -483,6 +507,32 @@ msgstr "This shows how heavily orders rest in the book, not trades"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "选择一个品种看它的订单簿热力"
 msgstr "Pick an instrument to see its order book heat"
+
+#: src/panels/heatmap/spec.tsx
+msgid "逐笔委托"
+msgstr "Market by order"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "逐笔委托：从每一笔加单、撤单、成交重建挂单与成交（A 股 L2 委托级），看委托地图；数据源没有逐笔委托时不可用"
+msgstr "Market by order: rebuilds resting orders and trades from every add, cancel and fill (China A-share Level 2 order data) to show the order map. Unavailable when the source has no order-level data."
+
+#. placeholder {0}: '{error}'
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托历史没取到：{0}。连接恢复后重取"
+msgstr "Could not load order events: {0}. Will reload when the connection is back"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。"
+msgstr "Market-by-order mode needs order-level data (China A-share Level 2). Switch the data source back to \"Order book\" in settings."
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托盘口不可用"
+msgstr "Market-by-order book unavailable"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
+msgstr "Order events have a gap after reconnecting; rebuilding the book from the trading-day open"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "隐藏图例"

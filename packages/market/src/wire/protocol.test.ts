@@ -114,6 +114,8 @@ describe('op 表', () => {
     'trades.subscribe': { source: 'sim', symbol: SIM1 },
     'liquidations.get': { source: 'sim', symbol: SIM1, limit: 1 },
     'liquidations.subscribe': { source: 'sim', symbol: SIM1 },
+    'orders.get': { source: 'sim', symbol: SIM1, limit: 1 },
+    'orders.subscribe': { source: 'sim', symbol: SIM1 },
     'depth.subscribe': { source: 'sim', symbol: SIM1 },
     'depth.history': { source: 'sim', symbol: SIM1, start: 0, end: 0, step: 1000 },
     'volumeAtPrice.get': { source: 'sim', symbol: SIM1, start: 0, end: 0 },
