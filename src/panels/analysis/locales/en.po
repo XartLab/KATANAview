@@ -774,20 +774,6 @@ msgstr ""
 msgid "退回的理由"
 msgstr ""
 
-#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "选定的来源取不到「{0}」"
-msgstr "The selected source cannot provide \"{0}\""
-
-#. placeholder {0}: tool.name
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "选择一个品种看「{0}」"
-msgstr "Select an instrument to see \"{0}\""
-
-#: src/panels/analysis/AnalysisBody.tsx
-msgid "选择品种"
-msgstr "Select instrument"
-
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "通用"
 msgstr "General"
