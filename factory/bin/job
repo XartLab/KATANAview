@@ -1323,7 +1323,23 @@ def record_spec(job, path):
                                                      "holdout/manifest.json: the spec-writer writes the holdout first")
         job["holdout"] = None
     job["allowed_tests"] = allowed_tests(path)
+    job["scope"] = scope_paths(path)
+    require(job["scope"] is not None or not CONFIG.get("scope_lock"),
+            "config.json scope_lock is true and spec.md has no `## 改动范围` section: list the paths this job may change")
     job["satisfaction"] = stability(path)
+
+
+def scope_paths(path):
+    """`## 改动范围` as fnmatch patterns (the only paths this job may change), or None without the section."""
+    text = section(path, "改动范围")
+    if text is None:
+        return None
+    out = []
+    for item in section_items(text):
+        m = re.match(r"`([^`]+)`", item) or re.match(r"([^\s：:，,（(]+)", item)
+        if m:
+            out.append(m.group(1).strip())
+    return out
 
 
 def allowed_tests(path):
