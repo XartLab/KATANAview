@@ -72,6 +72,24 @@ pnpm test:journeys                                   # 只跑 journeys/，跑完
 
 CI 怎么分片、怎么汇总报告见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。冒烟集一片就跑得完，分片数待基础设施的主人改（#2135 的 PR 里有建议）。
 
+## 视觉回归（pixelgate 试点，只报告）
+
+2026-11-17 的试用例外（[decisions.md](../decisions.md)）：应用外壳的 5 张 DOM 截图（工作区首屏、主菜单、连接窗、设置窗、账户空态），用 pixelgate 比对，不含行情，不拦合并。
+画布上画的东西仍然只用像素断言，不进这里。
+
+- **文件**：`e2e/visual/shell.visual.ts`（后缀是 `.visual.ts`，默认的 testMatch 与 CI 的 4 个分片不跑它）；`playwright.config.ts` 的 `E2E_GROUP=visual` 起整个应用与本机服务，只有一个项目 `visual`。
+- **跑**：`pnpm test:visual`（参数原样交给 `playwright test`，例如 `--grep 主菜单`）。本地第一次跑会把本机平台的基线写进 `e2e/visual/pixelgate/baseline/visual-win32/`（或 `-darwin`），报告在 `e2e/visual/pixelgate/report/index.html`；这些与 `current/`、`diff/` 都被 git 忽略。CI 环境变量下 pixelgate 不写基线。
+- **基线只提交 Linux 的**：`baseline/visual-linux/`，来自 `.github/workflows/visual.yml` 的容器（跟浏览器测试同一个 Playwright 镜像，字体光栅化一致）。你本机的截图跟它对不上，不要拿本机的当基线。
+- **接受一次变化**（或第一次生成基线）：等 Visual 工作流跑完，从那次运行下载产物，再批准：
+
+  ```sh
+  d=$(mktemp -d) && gh run download <run-id> -R XartLab/KATANAview -n pixelgate-visual -D "$d"
+  pnpm visual:approve --from "$d"
+  ```
+
+  它把产物里 `changed` 与 `added` 的截图拷进 `baseline/visual-linux/`；逐张看过 `report/index.html` 再提交基线。
+- **加一张截图**：在 `shell.visual.ts` 里照已有的写，`pixelgate.screenshot('<唯一的名字>')`；会随时间或版本变的文字用 `mask` 盖住。新加的在 CI 上第一次报 `added`，照上面批准。
+
 ## 改了界面：自己点一遍，贴截图
 
 **规矩（用户 2026-11-17 定）。** 改了界面的 PR，作者（人或 AI）要亲手在真实浏览器里把自己改的功能点一遍，把点过之后的截图贴进 PR。
