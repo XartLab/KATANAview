@@ -406,7 +406,7 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await expect(detail).toContainText('还没有能给的连接')
   await page.keyboard.press('Escape')
 
-  // 「情绪恐贪」里的恐贪指数接上了（#2483）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
+  // 「情绪恐贪」里的恐贪指数接上了（#2483，#2679 改成按历史校准）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   const menu = page.getByRole('menu', { name: '从模板新建' })
@@ -415,8 +415,8 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await menu.getByRole('menuitem', { name: '情绪恐贪' }).click()
   await expect(tile(page, '市场宽度')).toBeVisible()
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
-  await expect(tile(page, '恐贪指数')).toContainText(/规则评分 · 未历史校准/)
-  await expect(tile(page, '恐贪指数')).toContainText(/\d{1,3}/)
+  await expect(tile(page, '恐贪指数')).toContainText(/分位等权合成/)
+  await expect(tile(page, '恐贪指数').locator('.kc-an-fg-score')).toHaveText(/^\d{1,3}$/)
   await expect(board(page).getByRole('group', { name: '还没接上的组件' })).toHaveCount(0)
   expect(errors).toEqual([])
 })

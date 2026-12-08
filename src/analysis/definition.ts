@@ -86,6 +86,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'LimitTimeline',
   'Sentiment',
   'RpsBoard',
+  'FearGreedBoard',
   'BoardRotation',
 ]
 
