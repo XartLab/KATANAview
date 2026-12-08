@@ -97,6 +97,34 @@ export function previousTradingDay(date: string, calendar?: string): string {
   return new Date(at).toISOString().slice(0, 10)
 }
 
+/** 交易所当地 date 那天 clock（'HH:MM'）这一刻的毫秒时间戳。偏移从同一刻的当地钟点反推（同 sim/ashare 的 barSpans）。 */
+function zonedTime(date: string, clock: string, timeZone: string): number {
+  const guess = Date.parse(`${date}T${clock}:00Z`)
+  const local = localClock(guess, timeZone)
+  return guess - (Date.parse(`${local.date}T${local.clock}:00Z`) - guess)
+}
+
+/** 交易日从哪一刻算起：当地时区、休市日历、第一段（沪深是 09:15 开盘集合竞价）的开始钟点。Worker 里没有品种，传这个就够。 */
+export type TradingDayClock = { timeZone: string; calendar?: string; open: string }
+
+/** 这个品种的交易日起点；交易所没有规则（7×24 的加密货币等）是 null。 */
+export function tradingDayClockOf(instrument: Instrument, time: number): TradingDayClock | null {
+  const rules = rulesFor(instrument, time)
+  const first = rules?.sessions[0]
+  if (!rules || !first) return null
+  return { timeZone: rules.timeZone, calendar: rules.calendar, open: first.from }
+}
+
+/**
+ * time 那一刻（含）之前最近一个已经开盘的交易日的开盘时刻：当天开过盘就是当天的，盘前、周末、休市日是上一个交易日的。
+ * 逐笔委托这类有状态的增量从它起重放才完整（#2638）。
+ */
+export function tradingDayOpen(day: TradingDayClock, time: number): number {
+  const { date, clock } = localClock(time, day.timeZone)
+  const opened = isTradingDay(date, day.calendar) && clock >= day.open
+  return zonedTime(opened ? date : previousTradingDay(date, day.calendar), day.open, day.timeZone)
+}
+
 /** 从 from 到 to（都含）一共几个交易日。 */
 function tradingDaysBetween(from: string, to: string, calendar?: string): number {
   let count = 0

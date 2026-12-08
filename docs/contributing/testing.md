@@ -49,6 +49,7 @@
 | `gate.spec.ts` | 开屏页交班（#2353）：没事打开就进上次的工作区；有待确认与收件箱未读时列交班清单，点一条进工作台并跳到对应面板；服务连不上才显示连接诊断 |
 | `connect-from-empty.spec.ts` | 下单前的那一段：账户空态 → 连接窗口 → 填密钥 → 连上交易账户（对着本机的假 OKX） |
 | `settings-window.spec.ts` | 设置窗口打得开、换页、关掉、记得上次那一页 |
+| `template-library.spec.ts` | 模板库（#2723）：新建 › 从模板新建 › 浏览全部模板…，搜模板里的工具名、收藏后刷新还在「已收藏」、键盘 Enter 照它新建 |
 
 **加不加新的。** 冒烟集不随功能长：新功能默认不加浏览器测试。只有新出现一条「走不通就等于产品不能用」的流程，才加一条或并进已有的流程，并在上表登记它守什么；总数保持在 10 条左右，超了先删再加。
 不写的：单个控件的状态、设置项逐个点、像素与颜色、键盘走查、无障碍扫描。这些要么是单测的事，要么是 pixelgate 的事。
@@ -64,7 +65,7 @@ pnpm test:journeys                                   # 只跑 journeys/，跑完
 - 冒烟集走完整界面：`playwright.config.ts` 起本机服务（`packages/service/src/standalone.ts`，测试车道，时间固定）和整个应用的打包产物预览（先 `scripts/e2e-build.mjs app` 打包，源码哈希没变就跳过，`E2E_REBUILD=1` 强制重打；#1678）。
   `E2E_DEV=1` 改连开发服务器，本地改一点跑一条时不必先打包。端口默认 5330 起连用三个，同一台机器上几个工作副本同时跑各设一个 `E2E_PORT`。
 - 行情只走本机服务的测试车道（`e2e/lanes.ts`、`e2e/journeys/app.ts` 的 `lane` 夹具）：每条用例一条车道，自己的 token 与时钟，不往存储里预先塞工作区，不连外网。
-- 只跑 1 倍缩放（`E2E_DPR` 可以另给）。CI 上 8 个 worker、失败重试 1 次（重试后过的在报告里标 flaky）。
+- 只跑 1 倍缩放（`E2E_DPR` 可以另给）。CI 上 4 个 worker（`E2E_WORKERS` 可覆盖，起始值，#2366）、失败重试 1 次（重试后过的在报告里标 flaky）。
 - `scripts/e2e.mjs` 仍按图表包、面板组、整个应用组三组分派（`scripts/e2e-route.mjs`、`e2e/app-specs.ts`），没有用例的组不跑。现在面板组没有用例，跑的是图表包和整个应用组。
 - 面板测试台（`e2e/harness/`，`panel.html` 挂单个面板）留着没删：它不再有浏览器测试，但出截图时可以用它单独打开一个面板。要不要删另议。
 - **不用固定等待（#1858）。** 不写 `page.waitForTimeout`（`pnpm lint:browser-practice` 查）：等状态用可重试断言（`expect(locator)`、`expect.poll`）、`waitForFunction`、`waitForResponse`。

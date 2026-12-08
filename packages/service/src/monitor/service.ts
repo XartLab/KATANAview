@@ -3,6 +3,7 @@
 // 监控与告警服务（#1991 M1）：把监控（monitor.ts）、告警存档（alerts/store.ts）、通知路由（alerts/router.ts）和服务端的判定装在一起，
 // 页面关着照常跑（决策记录 0041：判定在服务里）。判定两种：
 // - 价格告警：盯着生效告警的品种，按逐笔判断（没有逐笔就按 24 小时行情的推送），判定的纯核心是 @katanaview/alerts（前端原来用的那一份）；
+// - 按周期判定的告警（带 interval 的，#1991「告警对齐 TradingView」）：按告警周期订 K 线，左边可以是指标输出、右边可以是另一条输出或画线，见 bar-alerts.ts；
 // - 监控规则：目标组件的读数（窗口内错误数、延迟 p95）到了阈值，按规则的级别出事件；读数掉回去就解除。
 // 触发都是事件（带级别），由路由决定进通知中心、推不推手机。只有主范围有这一套（测试车道没有：车道各有手动时钟，用不着）。
 
@@ -14,6 +15,7 @@ import {
   recordAlerts,
   type AlertAction,
   type AlertBook,
+  type AlertHit,
   type AlertResult,
   type AlertTrigger,
   type Tick,
@@ -25,10 +27,12 @@ import { servesBars } from '@katanaview/market/wire/protocol'
 import type { InboxStore } from '../inbox/store.ts'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { SourceScope } from '../sources.ts'
-import { createRouter, type Delivery, type Router } from '../alerts/router.ts'
+import { createRouter, type Delivery, type DirectMessage, type DirectOutcome, type Router } from '../alerts/router.ts'
 import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
 import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
 import type { Silence } from '../alerts/router.ts'
+import { createScriptRunner } from '../alerts/script-runner.ts'
+import { createBarAlerts } from './bar-alerts.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
 export type MonitorServiceOptions = {
@@ -71,9 +75,16 @@ export type MonitorService = {
   destinations: Pick<AlertStore, 'addDestination' | 'removeDestination' | 'setEnabled'>
   /** 给一个渠道发一条测试消息；找不到渠道是 null。 */
   test(id: string): Promise<SendResult | null>
+  /** 任务报告推送（#2774）走的通知渠道：列出可选的渠道（不含地址），点名发送经路由（静默、隔离、重试、投递记录）。 */
+  reports: ReportChannels
   /** 等路由里在飞的发送完（测试用）。 */
   settled(): Promise<void>
   close(): void
+}
+
+export type ReportChannels = {
+  list(): DestinationView[]
+  push(message: DirectMessage): Promise<DirectOutcome[]>
 }
 
 /** 价格告警事件的键：没人确认就按路由的规矩升级；删掉这条告警或清空日志算处理掉。 */
@@ -158,41 +169,74 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     return source ? { info, source } : null
   }
 
+  /** 逐笔判定的只看没有周期的那些；带周期的归 bar-alerts.ts。 */
+  const tickAlerts = () => store.prices().alerts.filter((alert) => alert.interval === undefined)
+
   const take = (symbol: string, subscription: Subscription, ticks: readonly Tick[]) => {
     if (ticks.length === 0) return
-    const fired = findTriggers(store.prices().alerts, symbol, subscription.watch, ticks)
+    const fired = findTriggers(tickAlerts(), symbol, subscription.watch, ticks)
     if (fired.length === 0) return
+    record(fired)
+  }
+
+  const record = (fired: readonly AlertHit[]) => {
     const seen = new Set(store.prices().log.map((item) => item.id))
     store.setPrices(recordAlerts(store.prices(), fired, [], newId))
     const fresh = store.prices().log.filter((item) => !seen.has(item.id))
     for (const item of fresh) announce(item)
   }
 
-  const announce = (trigger: AlertTrigger) =>
+  const announce = (trigger: AlertTrigger) => {
+    const alert = store.prices().alerts.find((item) => item.id === trigger.alert)
+    const notice = noticeText({
+      id: trigger.id,
+      alert: trigger.alert,
+      symbol: trigger.symbol,
+      condition: trigger.condition,
+      price: trigger.price,
+      upper: trigger.upper,
+      last: trigger.last,
+      at: trigger.at,
+    })
     events.append({
       tier: 'action',
       code: 'alert.price',
       subject: trigger.symbol,
       key: priceKey(trigger.alert),
       ref: trigger.id,
-      detail: noticeText({
-        id: trigger.id,
-        alert: trigger.alert,
-        symbol: trigger.symbol,
-        condition: trigger.condition,
-        price: trigger.price,
-        upper: trigger.upper,
-        last: trigger.last,
-        at: trigger.at,
-      }),
+      // 用户写了消息就推它（占位符已替换），照 TradingView；没写就用告警名或默认的一句。
+      detail: trigger.message ?? (trigger.name ? `${trigger.name}：${notice}` : notice),
+      ...(alert?.to ? { to: alert.to } : {}),
       at: trigger.at,
     })
+  }
+
+  const runner = createScriptRunner()
+  const bars = createBarAlerts({
+    alerts: () => store.prices().alerts,
+    sourceFor: (symbol) => {
+      const found = sourceFor(symbol)
+      return found ? { id: found.info.id, source: found.source } : null
+    },
+    runner,
+    now: clock.now,
+    fire: (hits) => record(hits),
+    scriptFailed: (alert, error) =>
+      events.append({
+        tier: 'notice',
+        code: 'alert.script',
+        subject: alert.symbol,
+        detail: `${alert.name ?? alert.id}: ${error}`,
+        key: `alert.script:${alert.id}`,
+      }),
+    log,
+  })
 
   const syncWatches = () => {
+    bars.sync()
     const symbols = new Set(
-      store
-        .prices()
-        .alerts.filter((alert) => alert.status === 'active')
+      tickAlerts()
+        .filter((alert) => alert.status === 'active')
         .map((alert) => alert.symbol),
     )
     for (const [symbol, subscription] of watches) {
@@ -322,11 +366,14 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         options.sendOptions,
       )
     },
+    reports: { list: () => store.destinations(), push: (message) => router.push(message) },
     settled: () => router.settled(),
     close() {
       for (const stop of stops.splice(0)) stop()
       for (const subscription of watches.values()) subscription.stop()
       watches.clear()
+      bars.close()
+      runner.close()
       router.close()
       monitor.close()
     },

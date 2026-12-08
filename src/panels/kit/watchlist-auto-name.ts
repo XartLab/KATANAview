@@ -10,6 +10,9 @@ export type ListAutoName =
   | { kind: 'copy'; of: ListAutoName | string }
   /** 旗标列表的名字：跟颜色走（color 是 FLAG_COLORS 里的一种）。 */
   | { kind: 'flag'; color: string }
+  /** 自选面板的两个虚拟视图「全部」「未分组」（W12）：现算出来的、不进存档，所以读存档不认它们。 */
+  | { kind: 'all' }
+  | { kind: 'ungrouped' }
 
 /** 嵌套最多几层：再深就不存标记，名字按文字写死（避免存档里无限嵌套）。 */
 export const MAX_DEPTH = 4

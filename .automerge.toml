@@ -1,0 +1,40 @@
+# 放到仓库根目录, 文件名 .automerge.toml, 合进默认分支后机器人下一轮就改用它 (不用改机器人代码)。
+# 这份是KATANAview的配置: 与 xartlab/automerge-agent examples/KATANAview.automerge.toml 相同, 外加 [trust] (#2696)。
+# 全部键的写法与理由见 automerge/pipeline.py 的 rules_from_toml 和 automerge/steps.py 的 parse_steps。
+
+[setup]
+run = ["pnpm install --frozen-lockfile"]
+timeout_minutes = 60
+
+[[step]]
+name = "test"
+run = "pnpm test"
+timeout_minutes = 60
+
+[[step]]
+name = "typecheck"
+run = "pnpm typecheck"
+timeout_minutes = 60
+
+[[step]]
+name = "build"
+run = "pnpm build"
+timeout_minutes = 60
+
+# 入队靠 queue 标签: 审过的人贴标签放行。走批: main 上是带 Signed-off-by 的合并提交, 原提交与作者行原样保留。
+# 节数 4 沿用 k-atana 的现用值, 没有另测, 上线后按「每批门禁次数」调 (docs/design.md「待定的数字」)。
+[[queue]]
+label = "queue"
+review = "label"
+batch_size = 4
+signoff = true
+
+[tickets]
+notes = [
+  "每个提交都要 Signed-off-by (DCO): 用 git commit -s; 漏了就 git rebase --signoff 后推自己的分支",
+]
+
+# 谁写的标记算数 (automerge trust.py): 机器人 token 的账号总是可信, 这里列其余账号。
+# 只读默认分支上的这份, PR 改不了。
+[trust]
+logins = ["Eridanus117"]

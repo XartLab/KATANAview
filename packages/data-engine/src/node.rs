@@ -94,7 +94,19 @@ fn job<T: Send + 'static, J: napi::bindgen_prelude::ToNapiValue + napi::bindgen_
 
 #[napi]
 pub struct NativeLake {
-    inner: Arc<LocalLake>,
+    /// 关掉以后是 `None`。
+    inner: Holder,
+}
+
+type Holder = Arc<std::sync::Mutex<Option<Arc<LocalLake>>>>;
+
+/// 取出开着的湖；已经关了就报错（湖的状态，不是调用方给错了东西）。
+fn held(holder: &Holder) -> crate::Result<Arc<LocalLake>> {
+    holder
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone()
+        .ok_or_else(|| EngineError::Lake("湖已经关了".into()))
 }
 
 #[napi]
@@ -103,14 +115,24 @@ impl NativeLake {
     #[napi(factory)]
     pub fn open(dir: String) -> napi::Result<NativeLake> {
         Ok(NativeLake {
-            inner: Arc::new(LocalLake::open(dir)?),
+            inner: Arc::new(std::sync::Mutex::new(Some(Arc::new(LocalLake::open(dir)?)))),
         })
+    }
+
+    /// 关掉湖、放开它的独占锁。正在跑的读写照样跑完（它们各自拿着湖），之后再调读写会报错。
+    /// 进程退出时锁自己会放；要在进程里再开同一个湖、或要删它的目录（Windows 上开着删不掉）时才用得着。
+    #[napi]
+    pub fn close(&self) {
+        self.inner
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
     }
 
     #[napi]
     pub fn days(&self, table: String) -> AsyncTask<Job<Vec<String>, Vec<String>>> {
-        let lake = self.inner.clone();
-        job(move || lake.days(&table), |days| days)
+        let holder = self.inner.clone();
+        job(move || held(&holder)?.days(&table), |days| days)
     }
 
     #[napi]
@@ -122,10 +144,11 @@ impl NativeLake {
     ) -> napi::Result<AsyncTask<Job<(usize, bool), NativeAppendResult>>> {
         // JS 的值只能在 JS 线程上读：这里先抄成帧，写文件与提交放到线程池。
         let frame = frame_of(&table, columns)?;
-        let lake = self.inner.clone();
+        let holder = self.inner.clone();
         Ok(job(
             move || {
-                lake.append(&table, &day, frame)
+                held(&holder)?
+                    .append(&table, &day, frame)
                     .map(|outcome| (outcome.rows, outcome.replaced))
             },
             |(rows, replaced)| NativeAppendResult {
@@ -141,10 +164,10 @@ impl NativeLake {
         table: String,
         options: NativeScanOptions,
     ) -> AsyncTask<Job<Vec<PlainColumnBox>, Vec<NativeColumn>>> {
-        let lake = self.inner.clone();
+        let holder = self.inner.clone();
         let (wanted, request) = scan_request(options);
         job(
-            move || plain_columns(&sorted_scan(&lake, &table, &wanted, &request)?),
+            move || plain_columns(&sorted_scan(&*held(&holder)?, &table, &wanted, &request)?),
             |columns| columns.into_iter().map(|column| column.0.into()).collect(),
         )
     }
@@ -153,11 +176,11 @@ impl NativeLake {
     /// 读的那一头用任何 Arrow 的实现解（apache-arrow、DuckDB、Polars），也可以原样转发出去。
     #[napi]
     pub fn scan_arrow(&self, table: String, options: NativeScanOptions) -> AsyncTask<Job<Vec<u8>, Buffer>> {
-        let lake = self.inner.clone();
+        let holder = self.inner.clone();
         let (wanted, request) = scan_request(options);
         job(
             move || {
-                let mut frame = sorted_scan(&lake, &table, &wanted, &request)?;
+                let mut frame = sorted_scan(&*held(&holder)?, &table, &wanted, &request)?;
                 let mut bytes = Vec::new();
                 // 用老一档的 Arrow 类型（LargeUtf8，不用 Utf8View）：JS 那边的 Arrow 实现不一定认新的视图类型。
                 IpcStreamWriter::new(&mut bytes)

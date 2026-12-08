@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Heatmap can show the order map from market-by-order data.** A new *Data source* setting switches the heatmap between the order book and *Market by order*. In market-by-order mode the heatmap rebuilds resting orders and trades from every individual add, cancel and fill, so the heat, best prices, trade bubbles and history all come from order-level data (China A-share Level 2). Sources without order-level data say so instead of showing an empty chart. The simulated market now produces market-by-order data for its A-share instruments, including the opening call auction."
+time: 2026-12-04T04:00:00Z

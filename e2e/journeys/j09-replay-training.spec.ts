@@ -50,6 +50,24 @@ test('J09 回放与训练', async ({ page, lane }) => {
     await addPanel(page, '量化', '回放交易')
     await replayDesk().getByRole('button', { name: '开始回放交易' }).click()
     await expect(replayDesk()).toContainText('初始资金')
+    const account = await page.evaluate(() => (window.agent!.ledger.read({ kind: 'accounts' }) as { id: string }[])[0]!.id)
+    const request = { account, instrument: 'SIM1USDT-PERP.SIM', side: 'buy', type: 'market', qty: '0.01' } as const
+    const lock = page.getByRole('button', { name: '交易锁' })
+    await lock.click()
+    await expect(lock).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      await page.evaluate(
+        async (r) => (await window.agent!.execution.submit(r)) as { ok: boolean; code?: string },
+        request,
+      ),
+    ).toMatchObject({ ok: false, code: 'locked' })
+    expect(await page.evaluate((r) => window.panelHarness.execution.place(r), request)).toMatchObject({
+      ok: false,
+      code: 'locked',
+    })
+    expect(await page.evaluate((id) => window.agent!.execution.orders({ account: id }), account)).toEqual([])
+    await lock.click()
+    await expect(lock).toHaveAttribute('aria-pressed', 'false')
     await ticket().getByLabel('数量', { exact: true }).fill('0.01')
     await ticket()
       .getByRole('button', { name: /^买入 SIM1/ })
@@ -59,6 +77,16 @@ test('J09 回放与训练', async ({ page, lane }) => {
       .getByRole('button', { name: '买入', exact: true })
       .click()
     await expect(ticket()).toContainText('已提交：买 0.01')
+    await page.getByRole('tab', { name: /^订单/ }).click()
+    const orders = page.getByRole('region', { name: /^订单/ }).getByRole('grid')
+    const rows = orders.getByRole('row').filter({ has: page.getByRole('gridcell') })
+    await expect(rows).toHaveCount(2)
+    const states = await Promise.all(
+      (await rows.all()).map(async (row) => (await row.getByRole('gridcell').allInnerTexts())[0].trim()),
+    )
+    expect(states.sort()).toEqual(['已拒绝', '挂单'])
+    expect(await page.evaluate((id) => window.agent!.execution.orders({ account: id }), account)).toHaveLength(1)
+    await page.getByRole('tab', { name: /^回放交易/ }).click()
     // 回放往前走一点，市价单成交，回放交易面板头上出现持仓。
     await replayBar(page)
       .getByRole('button', { name: /^播放/ })
@@ -69,6 +97,11 @@ test('J09 回放与训练', async ({ page, lane }) => {
     const trades = replayDesk().locator('[data-card="trades"]')
     await expect(trades).toContainText('已平仓 多 0 / 空 0')
     await expect(trades).toContainText('未平仓：多 0.01')
+    // 净值对基准（#2710）：日收盘取到了（回放还没走过收盘，没有定版点），持仓按回放最新价估了一个未定版的点；回合表还没有平仓
+    const nav = replayDesk().getByRole('region', { name: '净值对基准' })
+    await expect(nav).toContainText('还没有收盘定版的交易日')
+    await expect(nav).toContainText('未定版：当日还没收盘')
+    await expect(replayDesk().getByRole('region', { name: '回合' })).toContainText('还没有平仓')
   })
 
   await test.step('3. 同时开着的实时图不受影响，账户里没有这笔', async () => {

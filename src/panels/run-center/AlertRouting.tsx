@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { monitorClient, type Destination, type MonitorView } from '../../connections/monitor'
-import type { AlertCondition, AlertStatus } from '@katanaview/alerts'
+import type { AlertRule, AlertStatus } from '@katanaview/alerts'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import {
@@ -18,6 +18,7 @@ import { describeRule } from '../kit/alerts'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
+import { CreateAlertDialog } from './CreateAlertDialog'
 
 // 告警路由（#1991 M1）：渠道（Webhook：飞书、Discord、Telegram、通用 JSON）、监控规则、价格提醒、静默、最近的投递。
 // 判定与推送都在本机服务里，页面只管配置与看结果。渠道的地址是秘密：填进去以后只存进服务的保险箱，这里只显示主机名；
@@ -159,18 +160,16 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
   )
 }
 
-type PriceAlert = {
+type PriceAlert = AlertRule & {
   id: string
   symbol: string
-  condition: AlertCondition
-  price: number
-  upper: number | null
-  window: number | null
+  name?: string
+  interval?: string
   status: AlertStatus
   triggeredAt: number | null
   createdAt: number
 }
-type PriceLog = PriceAlert & { alert: string; at: number; last: number }
+type PriceLog = PriceAlert & { alert: string; at: number; last: number; message?: string }
 
 const dayKey = (at: number) => formatDate(at)
 
@@ -185,11 +184,9 @@ function MutedIcon() {
 }
 
 function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const [tab, setTab] = useState('alerts')
-  const [symbol, setSymbol] = useState('')
-  const [condition, setCondition] = useState('above')
-  const [price, setPrice] = useState('')
+  const [creating, setCreating] = useState(false)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<AlertSort>('time')
   const words: Record<AlertState, string> = {
@@ -200,16 +197,11 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
     expired: t`已过期`,
     escalated: t`已升级（已升级通知）`,
   }
-  const conditions: readonly (readonly [string, string])[] = [
-    ['above', t`上穿`],
-    ['below', t`下穿`],
-    ['greater', t`高于`],
-    ['less', t`低于`],
-  ]
   const alerts = view.alerts.prices.alerts as PriceAlert[]
   const log = view.alerts.prices.log as PriceLog[]
   const format = (value: number) => String(value)
-  const name = (rule: PriceAlert) => `${rule.symbol} ${describeRule(rule, format)}`
+  // 用户起了名字（按周期判定的告警可以带）就用名字；日志里是触发时替换好占位符的名字。
+  const name = (rule: PriceAlert) => rule.name ?? `${rule.symbol} ${describeRule(rule, format)}`
   const mutedNow = (alert: PriceAlert) =>
     view.alerts.silences.some(
       (silence) =>
@@ -362,40 +354,25 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
           ))}
         </div>
       )}
-      <form
-        className="kc-mon-form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void run(
-            monitorClient.act({
-              type: 'create',
-              symbol: symbol.trim(),
-              condition,
-              price: Number(price),
-              repeat: 'once',
-            }),
-            t`价格提醒已设`,
-          )
+      <Button size="sm" variant="primary" onClick={() => setCreating(true)}>
+        {t`建告警…`}
+      </Button>
+      <CreateAlertDialog
+        open={creating}
+        onOpenChange={setCreating}
+        destinations={view.alerts.destinations}
+        onCreate={async (action) => {
+          const reply = await monitorClient.act(action)
+          if (!reply.ok) return reply.error
+          const result = reply.value as {
+            ok: boolean
+            message?: { id: string; message: string; values?: Record<string, string | number> }
+          }
+          if (!result.ok) return result.message ? i18n._(result.message) : t`没有建成`
+          await run(Promise.resolve({ ok: true }), t`告警已建`)
+          return null
         }}
-      >
-        <TextInput
-          aria-label={t`提醒品种`}
-          placeholder="BTCUSDT.OKX"
-          value={symbol}
-          onChange={(event) => setSymbol(event.target.value)}
-        />
-        <Select label={t`提醒条件`} value={condition} options={conditions} onValue={setCondition} />
-        <TextInput
-          aria-label={t`提醒价格`}
-          inputMode="decimal"
-          placeholder={t`价格`}
-          value={price}
-          onChange={(event) => setPrice(event.target.value)}
-        />
-        <Button type="submit" size="sm">
-          {t`设提醒`}
-        </Button>
-      </form>
+      />
     </div>
   )
 }
@@ -531,6 +508,7 @@ function Deliveries({ view }: { view: MonitorView }) {
             <li key={`${item.at}|${item.destination}|${index}`} data-ok={item.ok}>
               <time>{formatDateTime(item.at)}</time>
               <strong>{item.destination}</strong>
+              {item.code === 'task.report' && <span>{t`任务报告`}</span>}
               <span>{item.ok ? t`已发送` : t`失败`}</span>
               {item.reason && <span className="kc-mon-bad">{item.reason}</span>}
               {item.count > 1 && <span>{t`合并了 ${item.count} 条`}</span>}
