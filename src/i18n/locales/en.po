@@ -10240,7 +10240,7 @@ msgstr "Deny"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noMarkPrice"
-msgstr "No mark price available, so the risk cannot be calculated"
+msgstr "No mark price available for {ref}, so the risk cannot be calculated: subscription started, try again shortly"
 
 #: src/analysis/ashare-tools.ts
 msgid "拿当天的封板率、涨停家数等一个指标，找存档里接近的交易日，看它们的下一个交易日怎么走；点日期翻到那一天"
