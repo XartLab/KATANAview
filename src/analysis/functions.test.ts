@@ -247,6 +247,7 @@ describe('query：按数据集取表（#442）', () => {
         id === spec.id
           ? {
               source: 'service:sim',
+              clock: 'live',
               spec: { ...spec, refresh },
               query: (_dataset, params, signal) => {
                 calls.push({ params, signal })
@@ -311,6 +312,7 @@ describe('query：按数据集取表（#442）', () => {
         id === spec.id
           ? {
               source: 'service:sim',
+              clock: 'live',
               name: '本机服务',
               spec,
               query: () => new Promise<DatasetTable>((resolve) => (finish = resolve)),
@@ -331,7 +333,7 @@ describe('query：按数据集取表（#442）', () => {
       source: () => null,
       link: () => {},
       fetching,
-      dataset: () => ({ source: 'service:sim', spec, query: () => Promise.reject(new Error('超时')) }),
+      dataset: () => ({ source: 'service:sim', clock: 'live', spec, query: () => Promise.reject(new Error('超时')) }),
     }
     run(byName(createFunctions(env), 'query'), { dataset: spec.id })
     await settle()
@@ -346,6 +348,7 @@ describe('query：按数据集取表（#442）', () => {
       fetching,
       dataset: () => ({
         source: 'service:sim',
+        clock: 'live',
         spec,
         query: async (_id, params) => {
           const table = await querySimDataset(clock, spec.id, { count: 2 })

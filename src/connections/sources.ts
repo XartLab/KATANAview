@@ -107,6 +107,11 @@ export type DatasetProvider = {
   name?: string
   spec: DatasetSpec
   query: NonNullable<RemoteSource['query']>
+  /**
+   * 这份表按哪个时刻取（产品盘点「时间光标」）：live 是没在回放、取实时的；replay 是全部图表的回放开着，按回放时刻取；
+   * liveDuringReplay 是回放开着但这个来源不能回放，query 取到的仍是实时的表，界面要照实说，不拿它当回放时刻的数。
+   */
+  clock: 'live' | 'replay' | 'liveDuringReplay'
 }
 
 /** 每个数据集选定的来源（#450 第 5 步，存在偏好里）：数据集 id → 数据源 id（service:<id>）；没选的是「自动」。 */
@@ -150,7 +155,15 @@ export function datasetProvider(
   const found = datasetCandidates(dataset, connections).find((item) => (chosen ? item.source === chosen : item.usable))
   if (!found?.usable) return null
   const query = serviceSources.query(found.source)
-  return query ? { source: found.source, name: found.name, spec: found.spec, query } : null
+  if (!query) return null
+  const provider = { source: found.source, name: found.name, spec: found.spec }
+  // 全部图表的回放开着：整个工作区共用回放时刻，表也按回放时刻取（服务用这一段回放的时钟出表）。单图回放只管那张图，表照旧取实时的。
+  const replay = currentReplay()
+  if (!replayFollows(replay)) return { ...provider, query, clock: 'live' }
+  const replayed = serviceSources.replayQuery(found.source, replay.session)
+  return replayed
+    ? { ...provider, query: replayed, clock: 'replay' }
+    : { ...provider, query, clock: 'liveDuringReplay' }
 }
 
 /** 服务报过的这个数据集的说明（不管连没连上）：空态里写缺的是哪个数据集、哪个连接提供它。 */

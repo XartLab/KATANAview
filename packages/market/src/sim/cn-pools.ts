@@ -52,9 +52,9 @@ export function simTradeDate(now: number, requested: string | undefined): string
 }
 
 /** 梯队的题材（#2463）：模拟涨停原因表里每只票的第一条原因。 */
-function simThemes(date: string): Map<string, string> {
+function simThemes(date: string, now: number): Map<string, string> {
   return new Map(
-    simPoolRows('cn.limitUpReasons', date).flatMap((row): [string, string][] =>
+    simPoolRows('cn.limitUpReasons', date, now).flatMap((row): [string, string][] =>
       typeof row.reasons === 'string' && row.reasons
         ? [[String(row.symbol), row.reasons.split(/[+,]/)[0]!.trim()]]
         : [],
@@ -63,9 +63,9 @@ function simThemes(date: string): Map<string, string> {
 }
 
 /** 梯队的涨停原因全文：模拟涨停原因表的 reasons 原样。 */
-function simReasons(date: string): Map<string, string> {
+function simReasons(date: string, now: number): Map<string, string> {
   return new Map(
-    simPoolRows('cn.limitUpReasons', date).flatMap((row): [string, string][] =>
+    simPoolRows('cn.limitUpReasons', date, now).flatMap((row): [string, string][] =>
       typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
     ),
   )
@@ -110,10 +110,10 @@ export async function querySimCnPool(
   const date = simTradeDate(now, (parsed.data as { date?: string }).date)
   const asOf = Math.min(now, at(date, 15, 0))
   const pools = {
-    limitUp: simPoolRows('cn.limitUp', date),
-    broken: simPoolRows('cn.broken', date),
-    limitDown: simPoolRows('cn.limitDown', date),
-    prevLimitUp: simPoolRows('cn.prevLimitUp', date),
+    limitUp: simPoolRows('cn.limitUp', date, now),
+    broken: simPoolRows('cn.broken', date, now),
+    limitDown: simPoolRows('cn.limitDown', date, now),
+    prevLimitUp: simPoolRows('cn.prevLimitUp', date, now),
   }
   const today = new Date(now + BEIJING).toISOString().slice(0, 10)
   const market: CnMarket | undefined =
@@ -127,13 +127,13 @@ export async function querySimCnPool(
       : undefined
   const table =
     dataset === 'cn.ladder'
-      ? cnLadderRows(pools, { themes: simThemes(date), reasons: simReasons(date), sparks: simSparks(pools) })
+      ? cnLadderRows(pools, { themes: simThemes(date, now), reasons: simReasons(date, now), sparks: simSparks(pools) })
       : dataset === 'cn.sentiment'
         ? [cnSentimentRow(date, pools, { market })]
         : dataset === 'cn.themes'
-          ? cnThemeRows(simPoolRows('cn.limitUpReasons', date))
+          ? cnThemeRows(simPoolRows('cn.limitUpReasons', date, now))
           : dataset === 'cn.themeMatrix'
-            ? cnThemeMatrixRows(themeMatrixDays(date).map((day) => simPoolRows('cn.limitUpReasons', day)))
-            : simPoolRows(dataset, date)
+            ? cnThemeMatrixRows(themeMatrixDays(date).map((day) => simPoolRows('cn.limitUpReasons', day, now)))
+            : simPoolRows(dataset, date, now)
   return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows: table }
 }

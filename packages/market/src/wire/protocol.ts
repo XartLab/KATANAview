@@ -104,6 +104,11 @@ const capabilitySchema = z.object({
   intervals: intervalsSchema.optional(),
   /** 只在 bars 上：true 是能按比例口径给前、后复权的柱（bars.get / bars.subscribe 收 adjust）；不写就是不支持，前端不出复权开关。 */
   adjust: z.boolean().optional(),
+  /**
+   * 只在 query 上：true 是回放里也按回放时刻出表（query.get 带 replay 编号时用这一段回放的时钟取）；不写就是回放里没有数据集。
+   * 行情能回放不等于表能回放：币安、OKX 的回放只放 K 线与逐笔，回放对象上没有 query，表只有实时的（PR #2642 评审）。
+   */
+  replay: z.boolean().optional(),
 })
 export type Capability = z.infer<typeof capabilitySchema>
 
@@ -162,6 +167,10 @@ export const hasCapability = (info: SourceInfo, id: CapabilityId): boolean => in
 /** 这个数据源能不能给复权的 K 线（bars 能力在、并且声明了 adjust）。 */
 export const servesAdjusted = (info: SourceInfo): boolean =>
   info.capabilities.bars?.ok === true && info.capabilities.bars.adjust === true
+
+/** 这个数据源回放里能不能按回放时刻出表：有回放能力，并且 query 能力上声明了 replay。 */
+export const replaysDatasets = (info: SourceInfo): boolean =>
+  hasCapability(info, 'replay') && info.capabilities.query?.ok === true && info.capabilities.query.replay === true
 
 export const servesBars = (info: SourceInfo): boolean => {
   const bars = info.capabilities.bars

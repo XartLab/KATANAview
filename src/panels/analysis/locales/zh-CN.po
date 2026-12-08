@@ -95,6 +95,10 @@ msgstr "「{name}」的区域降成了次级"
 msgid "「{name}」的原数"
 msgstr "「{name}」的原数"
 
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "「{name}」的来源不能回放"
+msgstr "「{name}」的来源不能回放"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的说明"
 msgstr "「{name}」的说明"
@@ -322,6 +326,14 @@ msgstr "回到视图"
 msgctxt "tooltip"
 msgid "回到视图"
 msgstr "回到视图"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "回放中"
+msgstr "回放中"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "回放中：「{name}」的来源不能回放"
+msgstr "回放中：「{name}」的来源不能回放"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "在"
@@ -804,6 +816,10 @@ msgstr "这一格要「{0}」，没有数据源提供"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
 msgstr "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。"
+msgstr "这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
