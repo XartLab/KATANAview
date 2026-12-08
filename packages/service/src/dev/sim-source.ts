@@ -215,6 +215,8 @@ export function simAshareProvider(adapter: SourceAdapter = simAdapter()): Ashare
   return {
     id: SIM_SOURCE_ID,
     name: info.name,
+    // 「重新检测」（#2784）拿模拟的沪主板 605990 试（贵州茅台不在模拟市场里）；模拟行情在本机算，没有请求口限频。
+    sample: '605990.XSHG',
     provides: [
       'directory',
       'bars.daily',
