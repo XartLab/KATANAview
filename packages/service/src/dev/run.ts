@@ -389,7 +389,14 @@ async function main() {
   })
   const pageCalls = createPageCallsService()
   const mcpService = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
-  const tasksService = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox, calls: pageCalls })
+  const tasksService = createTasksService({
+    ...(dataDir ? { dataDir } : {}),
+    chat,
+    inbox,
+    calls: pageCalls,
+    // 报告推送走监控的通知渠道（#2774）：监控服务在下面才造，用到时才取；只有主范围有。
+    channels: (principal) => (principal === MAIN_PRINCIPAL ? (monitorService?.reports ?? null) : null),
+  })
   tasks = tasksService
   // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
   const packRegistry = createDefaultPackRegistry()

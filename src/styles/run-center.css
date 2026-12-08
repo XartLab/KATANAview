@@ -408,6 +408,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* 跟别的对话框正文同样的内边距（panel.css 的 .kc-tf-form 等）；预览展开后表单会很长，正文自己滚，页脚的保存始终看得到。 */
+  max-height: 70vh;
+  padding: 12px 16px 6px;
+  overflow-y: auto;
 }
 .kc-task-field {
   display: flex;
@@ -431,6 +435,167 @@
 .kc-task-error {
   margin: 0;
   color: var(--ink-100);
+}
+
+/* 报告推送（#2774）：任务表单里的「完成后推送」、运行详情里的推送结果、消息预览。颜色只走 token。 */
+.kc-task-hint {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-task-push {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-task-push legend {
+  margin-bottom: 4px;
+}
+.kc-task-push[aria-invalid] legend {
+  color: var(--k-status-danger-foreground);
+}
+.kc-task-subhead {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-task-channels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-task-channel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  color: var(--k-content-primary-foreground);
+}
+.kc-task-channel-meta {
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-task-tested {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--k-content-secondary-foreground);
+  list-style: none;
+}
+.kc-task-tested li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.kc-task-tested [data-status='failed'] > span:first-of-type,
+.kc-task-pushes [data-status='failed'] .kc-task-status {
+  color: var(--k-status-danger-foreground);
+}
+.kc-task-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-task-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-task-preview-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--k-content-primary-foreground);
+}
+.kc-task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--k-container-secondary-background);
+}
+.kc-task-card-title {
+  color: var(--k-content-primary-foreground);
+  font-weight: 500;
+}
+.kc-task-card-body {
+  max-height: 220px;
+  margin: 0;
+  overflow: auto;
+  color: var(--k-content-secondary-foreground);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.kc-task-raw {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--k-container-secondary-background);
+}
+.kc-task-raw.is-json {
+  font-family: var(--font-mono);
+}
+.kc-task-card-note {
+  padding-top: 6px;
+  border-top: 1px solid var(--line-100);
+  color: var(--k-content-tertiary-foreground);
+  font-size: var(--text-caption-size);
+}
+.kc-task-card-note + .kc-task-card-note {
+  padding-top: 0;
+  border-top: 0;
+}
+.kc-task-item[aria-current='true'] {
+  margin: 0 calc(-1 * var(--inset-x));
+  padding-right: var(--inset-x);
+  padding-left: var(--inset-x);
+  background: var(--k-selectable-background-selected);
+}
+.kc-task-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-200);
+}
+.kc-task-detail-head strong {
+  color: var(--k-content-primary-foreground);
+  font-weight: 500;
+}
+.kc-task-pushes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-task-pushes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kc-task-pushes-head strong {
+  color: var(--k-content-secondary-foreground);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+}
+.kc-task-push-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /* 监控与告警（#1991 M1）：状态条（一块一个连接）、实例表、事件流、告警配置。颜色只走 token。 */
