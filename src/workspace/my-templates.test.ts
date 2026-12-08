@@ -268,3 +268,31 @@ describe('我的模板（#2279）', () => {
     })
   })
 })
+
+describe('模板库的收藏与最近用过（#2723）', () => {
+  it('收藏、用模板建工作区记下时间，存进个人偏好，重开还在；删掉我的模板一起忘掉；新标签的默认首屏不算用过', () => {
+    const storage = memory()
+    storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+    const controller = withServiceConnections(createConsoleController(storage))
+    controller.toggleTemplateFavorite('crypto-kline')
+    expect(controller.createWorkspaceFromTemplate('ws-kline', 'crypto-kline')).toBe('ws-kline')
+    controller.setMarket('ws-kline', 'cn')
+    controller.activateWorkspace('ws-kline')
+    // A 股的新标签按默认首屏（A 股复盘）建：不进最近用过。
+    controller.createWorkspace('ws-new')
+    const saved = controller.saveWorkspaceTemplate('ws-kline', '我的 K 线')
+    const mine = saved.ok ? saved.id! : ''
+    controller.toggleTemplateFavorite(mine)
+    controller.createWorkspaceFromTemplate('ws-mine', mine)
+
+    const reopened = withServiceConnections(createConsoleController(storage))
+    const prefs = reopened.store.state.prefs
+    expect(prefs.templateFavorites).toEqual([mine, 'crypto-kline'])
+    expect(Object.keys(prefs.templateRecents ?? {}).sort()).toEqual(['crypto-kline', mine].sort())
+    expect(JSON.parse(storage.getItem(PREFS_STORAGE_KEY)!).templateFavorites).toEqual([mine, 'crypto-kline'])
+
+    reopened.removeWorkspaceTemplate(mine)
+    expect(reopened.store.state.prefs.templateFavorites).toEqual(['crypto-kline'])
+    expect(Object.keys(reopened.store.state.prefs.templateRecents ?? {})).toEqual(['crypto-kline'])
+  })
+})

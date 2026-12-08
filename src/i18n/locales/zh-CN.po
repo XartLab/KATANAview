@@ -210,10 +210,10 @@ msgstr "{0} · {1, plural, other {# 格}}"
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} 不再提供工具 {1}"
 
-#. placeholder {0}: series[leadGap]!.date.slice(5)
-#: src/analysis/adapters/FearGreedTrend.tsx
-msgid "{0} 以前没有读数"
-msgstr "{0} 以前没有读数"
+#. placeholder {0}: entry.tools.length
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "{0} 个工具"
+msgstr "{0} 个工具"
 
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -252,10 +252,12 @@ msgstr "{0} 是内置数据源的 id，不能用"
 msgid "{0} 未连接"
 msgstr "{0} 未连接"
 
-#. placeholder {0}: day.date.slice(5)
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "{0} 没有读数"
-msgstr "{0} 没有读数"
+#. placeholder {0}: ids.length
+#. placeholder {1}: tools.slice(0, 4).join('、')
+#. placeholder {2}: tools.length > 4 ? '…' : ''
+#: src/workspace/template-library.ts
+msgid "{0} 格：{1}{2}"
+msgstr "{0} 格：{1}{2}"
 
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows
@@ -324,11 +326,6 @@ msgstr "{0} 里没有 {key} 这一行"
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "{0} 项"
 msgstr "{0} 项"
-
-#. placeholder {0}: today.included
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权合成"
-msgstr "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权合成"
 
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
@@ -3845,10 +3842,6 @@ msgstr "一句话"
 msgid "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个，多的写「+N」（悬停看是哪几个，全部席位在「龙虎榜席位」里）；净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称（没有游资外号的对应表）。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。席位要一只一只取，第一次打开某一天会慢，取完存在本机。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "一周前"
-msgstr "一周前"
-
 #: src/analysis/ashare-tools.ts
 msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
 msgstr "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
@@ -3874,10 +3867,6 @@ msgstr "一张看板只有一个头条带：头条格要和别的头条格同一
 #: src/analysis/ashare-tools.ts
 msgid "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
 msgstr "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "一月前"
-msgstr "一月前"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
@@ -3925,10 +3914,6 @@ msgstr "一进二晋级率"
 #: src/analysis/history-tools.ts
 msgid "一进二晋级率（%）"
 msgstr "一进二晋级率（%）"
-
-#: src/analysis/ashare-tools.ts
-msgid "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
-msgstr "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
 
 #: src/connections/dataset-names.ts
 msgid "三板以上晋级率"
@@ -4074,11 +4059,6 @@ msgstr "上涨占比"
 msgid "上涨家数"
 msgstr "上涨家数"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "上涨家数占全市场的比例"
-msgstr "上涨家数占全市场的比例"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/history-tools.ts
 msgid "上涨比例"
 msgstr "上涨比例"
@@ -4415,6 +4395,10 @@ msgstr "不过期"
 msgid "不适用"
 msgstr "不适用"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "不限市场"
+msgstr "不限市场"
+
 #: src/workspace/templates.ts
 msgid "专业（盘口在右）"
 msgstr "专业（盘口在右）"
@@ -4430,10 +4414,6 @@ msgstr "东京"
 #: src/analysis/ashare-tools.ts
 msgid "两市成交额"
 msgstr "两市成交额"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "两市成交额 ÷ 近 20 个交易日均额"
-msgstr "两市成交额 ÷ 近 20 个交易日均额"
 
 #: src/analysis/ashare-tools.ts
 msgid "两市累计成交额：今天对昨天"
@@ -4473,7 +4453,6 @@ msgstr "中国"
 msgid "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 msgstr "中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "中性"
 msgstr "中性"
@@ -4689,6 +4668,11 @@ msgstr "交易所"
 msgid "market.query.legend.venue"
 msgstr "交易所"
 
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "交易所"
+msgstr "交易所"
+
 #. placeholder {0}: cityOf(exchange)
 #: src/time/zone-list.ts
 msgid "交易所 · {0}"
@@ -4813,18 +4797,9 @@ msgstr "今天不再问"
 msgid "今天不再问，明天起照常问"
 msgstr "今天不再问，明天起照常问"
 
-#. placeholder {0}: -delta
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "今天低 {0}"
-msgstr "今天低 {0}"
-
 #: src/analysis/ashare-tools.ts
 msgid "今天封住的票按首次封板时刻分到半小时一档，看资金在哪个时段上板"
 msgstr "今天封住的票按首次封板时刻分到半小时一档，看资金在哪个时段上板"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "今天持平"
-msgstr "今天持平"
 
 #: src/analysis/board.ts
 msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
@@ -4841,10 +4816,6 @@ msgstr "今天的值 ±20%"
 #: src/analysis/history-tools.ts
 msgid "今天的值 ±30%"
 msgstr "今天的值 ±30%"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "今天高 {delta}"
-msgstr "今天高 {delta}"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "今年以来"
@@ -5530,6 +5501,7 @@ msgstr "全选"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/shell/AgentRow.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "全部"
 msgstr "全部"
@@ -5593,6 +5565,10 @@ msgstr "全部是重复的，没有新增"
 msgid "全部未连接"
 msgstr "全部未连接"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "全部模板"
+msgstr "全部模板"
+
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
 msgstr "全部清除"
@@ -5641,6 +5617,17 @@ msgstr "公式 — 用 ÷ − + × 组合品种"
 #: src/shell/ShellDialogs.tsx
 msgid "公式品种"
 msgstr "公式品种"
+
+#. placeholder {0}: entries.length
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "共 {0} 份"
+msgstr "共 {0} 份"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: entries.length
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "共 {0} 份 / {1}"
+msgstr "共 {0} 份 / {1}"
 
 #: src/analysis/adapters/RatingDial.tsx
 msgid "共 {n} 项"
@@ -5694,6 +5681,7 @@ msgstr "关联证券"
 #: src/shell/AboutDialog.tsx
 #: src/shell/App.tsx
 #: src/shell/SymbolSearch.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 #: src/workspace/PaneFrame.tsx
 msgid "关闭"
@@ -5941,6 +5929,10 @@ msgctxt "headline"
 msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "最近用过"
+msgstr "最近用过"
+
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
@@ -6014,10 +6006,6 @@ msgstr "出错"
 msgid "出错：{0}"
 msgstr "出错：{0}"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "分位 50 是近一年的中位；贡献 = (分位 − 50) ÷ 进合成的项数，各项相加再加 50 就是读数。没数或样本不足的成分不进合成，不当 0 也不当中性。"
-msgstr "分位 50 是近一年的中位；贡献 = (分位 − 50) ÷ 进合成的项数，各项相加再加 50 就是读数。没数或样本不足的成分不进合成，不当 0 也不当中性。"
-
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "分布"
@@ -6081,6 +6069,7 @@ msgid "分红"
 msgstr "分红"
 
 #: src/analysis/adapters/MarketHeat.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "分组"
 msgstr "分组"
 
@@ -6238,6 +6227,10 @@ msgstr "切换走势"
 msgid "切过去"
 msgstr "切过去"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "列表"
+msgstr "列表"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "刚才"
 msgstr "刚才"
@@ -6342,8 +6335,10 @@ msgctxt "tooltip"
 msgid "删除模板"
 msgstr "删除模板"
 
+#. placeholder {0}: entry.name
 #. placeholder {0}: template.name
 #: src/shell/AddMenu.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "删除模板：{0}"
 msgstr "删除模板：{0}"
 
@@ -6686,6 +6681,10 @@ msgstr "占位符和源文对不上：{0}"
 msgid "占比"
 msgstr "占比"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "卡片"
+msgstr "卡片"
+
 #: src/shell/PackDetail.tsx
 msgid "卸载"
 msgstr "卸载"
@@ -6724,10 +6723,6 @@ msgstr "原因"
 #: packages/service/src/exchanges/binance/trades.ts
 msgid "service.binance.unknownCause"
 msgstr "原因不明"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "原始值"
-msgstr "原始值"
 
 #: src/shell/SavedViewOption.tsx
 msgid "去连接"
@@ -6914,8 +6909,10 @@ msgctxt "tooltip"
 msgid "取消收藏"
 msgstr "取消收藏"
 
+#. placeholder {0}: entry.name
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "取消收藏：{0}"
 msgstr "取消收藏：{0}"
 
@@ -7217,10 +7214,6 @@ msgstr "右下"
 msgid "右边"
 msgstr "右边"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "各项都在中位附近"
-msgstr "各项都在中位附近"
-
 #: src/analysis/ashare-tools.ts
 msgid "合力"
 msgstr "合力"
@@ -7283,6 +7276,7 @@ msgstr "名义价值（USDT）"
 
 #: src/shell/CustomVenues.tsx
 #: src/shell/MyStuff.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "名字"
 msgstr "名字"
 
@@ -7330,6 +7324,7 @@ msgstr "名次升降"
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/shell/BuiltinCredentials.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "名称"
 msgstr "名称"
@@ -7404,6 +7399,11 @@ msgstr "向左滚动 10 根"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.readout.back10.name"
 msgstr "向左翻一屏（读数模式里是向左 10 根）"
+
+#. placeholder {0}: tools.join('、')
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "含 {0}"
+msgstr "含 {0}"
 
 #: src/shell/ConnectionForm.tsx
 msgid "启动时自动连接"
@@ -7868,10 +7868,6 @@ msgstr "在终端里运行这条命令登记到 Claude Code（别的 Agent 照�
 #: src/analysis/katana-catalog.tsx
 msgid "在联动组里换到 {value}"
 msgstr "在联动组里换到 {value}"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "在近一年的分位"
-msgstr "在近一年的分位"
 
 #: src/shell/AccountSummary.tsx
 msgid "在途委托"
@@ -8407,10 +8403,6 @@ msgstr "密钥已存好，账户通道现在接着另一个模拟盘连接（一
 msgid "service.vault.fileUnreadable"
 msgstr "密钥文件读不出来"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "对照"
-msgstr "对照"
-
 #. placeholder {0}: rotationAt.window
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "对照 {0} 分钟前（开盘不满 1 小时，拿当天最早一份比）"
@@ -8549,7 +8541,6 @@ msgstr "封板时点分布"
 msgid "封板时点分布：半小时一档，柱高是这一档首次封板的家数"
 msgstr "封板时点分布：半小时一档，柱高是这一档首次封板的家数"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/dataset-names.ts
@@ -8676,6 +8667,11 @@ msgstr "工作区范围"
 msgid "panel.group.tools.title"
 msgstr "工具"
 
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "工具"
+msgstr "工具"
+
 #: src/analysis/tools.ts
 msgid "工具不存在"
 msgstr "工具不存在"
@@ -8687,6 +8683,10 @@ msgstr "工具不存在：{tool}；在工具条上换一份"
 #: src/analysis/tools.ts
 msgid "工具定义不合规"
 msgstr "工具定义不合规"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "工具数"
+msgstr "工具数"
 
 #: src/shell/layout-preset-names.ts
 msgid "左 1 右 2"
@@ -9018,6 +9018,10 @@ msgstr "已提交，等人确认后才会生效"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.undone"
 msgstr "已撤销"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "已收藏"
+msgstr "已收藏"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
@@ -9730,10 +9734,6 @@ msgstr "当前聚焦的面板"
 msgid "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
 msgstr "当天上榜的每个席位碰了几只票、买卖与净额，可只看营业部、机构或北向"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "当天最高连板数"
-msgstr "当天最高连板数"
-
 #: src/analysis/history-tools.ts
 msgid "当天封板率"
 msgstr "当天封板率"
@@ -9745,10 +9745,6 @@ msgstr "当天收盘创 100 个交易日新高的票，由本机存的全市场�
 #: src/analysis/pine/session-stats.ts
 msgid "当天收阳"
 msgstr "当天收阳"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "当天没有数"
-msgstr "当天没有数"
 
 #: src/analysis/history-tools.ts
 msgid "当天涨停"
@@ -9858,10 +9854,6 @@ msgstr "总市值"
 msgid "总权益（美元）"
 msgstr "总权益（美元）"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "恐慌"
-msgstr "恐慌"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-fear-greed.title"
@@ -9870,18 +9862,6 @@ msgstr "恐贪指数"
 #: src/analysis/ashare-tools.ts
 msgid "恐贪指数"
 msgstr "恐贪指数"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "恐贪读数"
-msgstr "恐贪读数"
-
-#: src/analysis/board.ts
-msgid "恐贪读数与走势、涨跌结构与情绪走势"
-msgstr "恐贪读数与走势、涨跌结构与情绪走势"
-
-#: src/analysis/adapters/FearGreedTrend.tsx
-msgid "恐贪读数逐日走势，{count} 个交易日；方向键移动，回车翻到那一天"
-msgstr "恐贪读数逐日走势，{count} 个交易日；方向键移动，回车翻到那一天"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9926,6 +9906,10 @@ msgstr "悬停提示和说明文字照界面语言显示；关了这一类显示
 msgid "情绪"
 msgstr "情绪"
 
+#: src/analysis/board.ts
+msgid "情绪、涨跌结构与情绪走势"
+msgstr "情绪、涨跌结构与情绪走势"
+
 #: src/connections/alice-sim.ts
 msgid "情绪与接力"
 msgstr "情绪与接力"
@@ -9933,6 +9917,10 @@ msgstr "情绪与接力"
 #: src/connections/dataset-names.ts
 msgid "情绪分"
 msgstr "情绪分"
+
+#: src/analysis/ashare-tools.ts
+msgid "情绪总分当恐贪读数（0 恐慌、100 贪婪），带档位与指数、赚钱、资金、投机、抗跌、主线六个维度"
+msgstr "情绪总分当恐贪读数（0 恐慌、100 贪婪），带档位与指数、赚钱、资金、投机、抗跌、主线六个维度"
 
 #: src/analysis/board.ts
 msgid "情绪恐贪"
@@ -9965,10 +9953,6 @@ msgstr "情绪走势：每个交易日一根柱，缺存档的日子没有柱"
 #: src/analysis/board.ts
 msgid "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
 msgstr "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "情绪走势的存档里还没有这一天及以前的数据，算不了恐贪读数。"
-msgstr "情绪走势的存档里还没有这一天及以前的数据，算不了恐贪读数。"
 
 #: src/shell/workspace-tour.ts
 msgid "想再看一遍：菜单 › 帮助 › 工作区教程。"
@@ -10025,14 +10009,6 @@ msgstr "成交额榜"
 msgid "panel.analysis-tool.cn-amount.title"
 msgstr "成交额榜"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "成分"
-msgstr "成分"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "成分拆解"
-msgstr "成分拆解"
-
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
 msgid "成立期间每分钟一次"
@@ -10056,6 +10032,7 @@ msgid "我的工具"
 msgstr "我的工具"
 
 #: src/shell/AddMenu.tsx
+#: src/workspace/template-library.ts
 msgid "我的模板"
 msgstr "我的模板"
 
@@ -10336,11 +10313,6 @@ msgctxt "permission"
 msgid "拒绝"
 msgstr "拒绝"
 
-#. placeholder {0}: toFear.join('、')
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "拖向恐慌：{0}"
-msgstr "拖向恐慌：{0}"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noMarkPrice"
@@ -10428,6 +10400,10 @@ msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 msgid "按事件"
 msgstr "按事件"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "按产品分组挑的，不是热度"
+msgstr "按产品分组挑的，不是热度"
+
 #: src/analysis/history-tools.ts
 msgid "按什么找"
 msgstr "按什么找"
@@ -10458,6 +10434,10 @@ msgstr "按名称搜索"
 #: src/connections/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "按标签筛选"
+msgstr "按标签筛选"
 
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -10497,6 +10477,10 @@ msgstr "挤不下的线没标名字，悬停线或看十字线读数"
 #: src/connections/dataset-names.ts
 msgid "振幅"
 msgstr "振幅"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "换一批"
+msgstr "换一批"
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者关掉「只看收藏」看全部。"
@@ -10550,6 +10534,7 @@ msgstr "排名"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "排序"
 msgstr "排序"
 
@@ -10577,10 +10562,9 @@ msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 msgid "接着查。"
 msgstr "接着查。"
 
-#. placeholder {0}: toGreed.join('、')
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "推向贪婪：{0}"
-msgstr "推向贪婪：{0}"
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "推荐"
+msgstr "推荐"
 
 #: src/connections/agent-permissions.ts
 msgid "提交订单"
@@ -10674,13 +10658,25 @@ msgstr "提问场景只有这一轮，开新对话再试别的。"
 msgid "搜 id、源文、译文"
 msgstr "搜 id、源文、译文"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "搜模板名、说明或里面的工具，如「龙虎榜」"
+msgstr "搜模板名、说明或里面的工具，如「龙虎榜」"
+
 #: src/shell/QuickSearch.tsx
 msgid "搜画图工具、指标、命令、设置…"
 msgstr "搜画图工具、指标、命令、设置…"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "搜索"
+msgstr "搜索"
+
 #: src/shell/SymbolSearch.tsx
 msgid "搜索，或输入比值，如 SPY/GLD"
 msgstr "搜索，或输入比值，如 SPY/GLD"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "搜索、筛选、收藏模板，选一份照它新建工作区"
+msgstr "搜索、筛选、收藏模板，选一份照它新建工作区"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
@@ -10718,6 +10714,10 @@ msgstr "搜索时区"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "搜索条目"
 msgstr "搜索条目"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "搜索模板"
+msgstr "搜索模板"
 
 #: src/shell/QuickSearch.tsx
 msgid "搜索结果"
@@ -10831,10 +10831,6 @@ msgstr "收益分布：当前在哪"
 msgid "收盘价"
 msgstr "收盘价"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "收盘创 100 日新高的家数（数据里没有新低）"
-msgstr "收盘创 100 日新高的家数（数据里没有新低）"
-
 #: src/analysis/tools.ts
 msgid "收盘后写下明天要验证的条件，第二天收盘后对着真实数据逐条判对错；开盘后才接受的不计战绩"
 msgstr "收盘后写下明天要验证的条件，第二天收盘后对着真实数据逐条判对错；开盘后才接受的不计战绩"
@@ -10848,13 +10844,19 @@ msgstr "收盘后由 Agent 用当天的数据写：一句话总结、情绪与�
 msgid "execution.risk.tightenApplied"
 msgstr "收紧的限额已生效"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "收藏"
+msgstr "收藏"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
 msgid "收藏"
 msgstr "收藏"
 
+#. placeholder {0}: entry.name
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "收藏：{0}"
 msgstr "收藏：{0}"
 
@@ -11225,6 +11227,7 @@ msgid "新工具的编号不合法"
 msgstr "新工具的编号不合法"
 
 #: src/shell/AddMenu.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "新建"
 msgstr "新建"
 
@@ -11319,6 +11322,10 @@ msgstr "新面板"
 #: src/ledger/csv.ts
 msgid "方向"
 msgstr "方向"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "方向键"
+msgstr "方向键"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -11464,14 +11471,6 @@ msgstr "昨天"
 msgid "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 msgstr "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "昨天涨停的票今天的平均涨幅"
-msgstr "昨天涨停的票今天的平均涨幅"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "昨日"
-msgstr "昨日"
-
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
@@ -11503,10 +11502,6 @@ msgstr "昨日涨停翻红率"
 #: src/analysis/history-tools.ts
 msgid "昨日涨停翻红率（%）"
 msgstr "昨日涨停翻红率（%）"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "昨日涨停表现"
-msgstr "昨日涨停表现"
 
 #: src/connections/alice-sim.ts
 msgid "昨日盘面"
@@ -12142,14 +12137,6 @@ msgstr "来源是 {list}"
 msgid "来自"
 msgstr "来自"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "极度恐慌"
-msgstr "极度恐慌"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "极度贪婪"
-msgstr "极度贪婪"
-
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/ashare-tools.ts
 msgid "板"
@@ -12297,20 +12284,10 @@ msgstr "标签的组是 {list}"
 msgid "ledger.tag.needsName"
 msgstr "标签要有名字（1 到 64 个字）"
 
-#. placeholder {0}: day.sample
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "校准样本不足（{0} 日）"
-msgstr "校准样本不足（{0} 日）"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthChecksum"
 msgstr "校验和不符"
-
-#. placeholder {0}: part.sample
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
-msgstr "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
 
 #: src/analysis/tools.ts
 msgid "样本天数"
@@ -12584,6 +12561,7 @@ msgid "service.sim.noAccount"
 msgstr "模拟行情没有账户"
 
 #: src/panels/panel-menu.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "模板"
 msgstr "模板"
 
@@ -12598,6 +12576,10 @@ msgstr "模板 {op} {name}"
 #: src/shell/SaveTemplateDialog.tsx
 msgid "模板名字"
 msgstr "模板名字"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "模板库"
+msgstr "模板库"
 
 #: src/workspace/templates.ts
 msgid "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
@@ -13033,6 +13015,11 @@ msgstr "没有分时"
 msgid "没有删掉"
 msgstr "没有删掉"
 
+#. placeholder {0}: text.trim()
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "没有匹配「{0}」的模板"
+msgstr "没有匹配「{0}」的模板"
+
 #: src/shell/SymbolSearch.tsx
 msgid "没有匹配的交易所"
 msgstr "没有匹配的交易所"
@@ -13270,10 +13257,6 @@ msgstr "没有记录"
 #: src/analysis/adapters/RatingDial.tsx
 msgid "没有评级"
 msgstr "没有评级"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "没有读数"
-msgstr "没有读数"
 
 #: src/analysis/adapters/KpiTile.tsx
 msgid "没有走势数据"
@@ -13641,6 +13624,10 @@ msgstr "测试没通过：{0}"
 msgid "测试没通过：{reason}"
 msgstr "测试没通过：{reason}"
 
+#: src/shell/AddMenu.tsx
+msgid "浏览全部模板…"
+msgstr "浏览全部模板…"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
@@ -13700,10 +13687,6 @@ msgstr "涨停与连板"
 msgid "涨停价"
 msgstr "涨停价"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "涨停减跌停"
-msgstr "涨停减跌停"
-
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -13720,18 +13703,10 @@ msgstr "涨停复盘"
 msgid "涨停家数"
 msgstr "涨停家数"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "涨停家数减跌停家数"
-msgstr "涨停家数减跌停家数"
-
 #. placeholder {0}: slot('n')
 #: src/connections/alice-sim.ts
 msgid "涨停家数多于今天的 {0} 家"
 msgstr "涨停家数多于今天的 {0} 家"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "涨停封住的比例，炸板越多越低"
-msgstr "涨停封住的比例，炸板越多越低"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停按封板的分钟排成一条时间线，每个时刻下挂个股小卡：几天几板、题材、成交额，悬停看涨停原因"
@@ -13945,6 +13920,7 @@ msgstr "清空挂单增减"
 
 #: src/shell/QuickSearch.tsx
 #: src/shell/SymbolSearch.tsx
+#: src/shell/TemplateLibraryDialog.tsx
 msgid "清空搜索"
 msgstr "清空搜索"
 
@@ -13960,6 +13936,10 @@ msgstr "清除"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "清除：{0}"
 msgstr "清除：{0}"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "清除筛选"
+msgstr "清除筛选"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -14324,7 +14304,6 @@ msgstr "白板动作走 panelAction 的入口"
 msgid "alerts.rule.percentTooBig"
 msgstr "百分比要小于 100"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/agent-trust.ts
@@ -14368,6 +14347,11 @@ msgstr "盖在当前主题上的一套颜色，来自已装的扩展；选「无
 msgid "盘中"
 msgstr "盘中"
 
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "盘中"
+msgstr "盘中"
+
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
@@ -14389,6 +14373,11 @@ msgstr "盘中资金动向"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
+msgid "盘前"
+msgstr "盘前"
+
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
 msgid "盘前"
 msgstr "盘前"
 
@@ -14429,6 +14418,11 @@ msgstr "盘口异动里的火箭发射与快速反弹，新的在上面"
 msgid "盘后"
 msgstr "盘后"
 
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "盘后"
+msgstr "盘后"
+
 #: src/analysis/brief/book.ts
 msgid "目标交易日要在 {writtenOn} 之后"
 msgstr "目标交易日要在 {writtenOn} 之后"
@@ -14461,6 +14455,10 @@ msgstr "看板"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "看板模板"
 msgstr "看板模板"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "看法"
+msgstr "看法"
 
 #: src/analysis/ashare-tools.ts
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -14621,6 +14619,10 @@ msgstr "移到右边"
 #: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "移到左边"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "移动"
+msgstr "移动"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "税收"
@@ -14872,6 +14874,10 @@ msgstr "粘贴数据源的配置：id、name、venue、auth，datasets 下每个
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.pasteDrawing.name"
 msgstr "粘贴绘图"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "精选"
+msgstr "精选"
 
 #: src/analysis/history-tools.ts
 msgid "精选 90/93/95"
@@ -15141,10 +15147,6 @@ msgstr "编辑译文"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.zoomOut.name"
 msgstr "缩小"
-
-#: src/analysis/adapters/FearGreedTrend.tsx
-msgid "缺 {days} 日"
-msgstr "缺 {days} 日"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
@@ -16164,6 +16166,10 @@ msgstr "读数"
 msgid "读数从哪来"
 msgstr "读数从哪来"
 
+#: src/analysis/ashare-tools.ts
+msgid "读数是情绪总分：0 最恐慌、100 最贪婪，由六个维度按规则打分合成，口径照 tick-stock-panel 的出厂设置，没有按历史校准，不是我们的结论。要全市场快照，刚连上的头两三分钟总分是空的。逐日的涨停、跌停、炸板走势看「情绪走势」。"
+msgstr "读数是情绪总分：0 最恐慌、100 最贪婪，由六个维度按规则打分合成，口径照 tick-stock-panel 的出厂设置，没有按历史校准，不是我们的结论。要全市场快照，刚连上的头两三分钟总分是空的。逐日的涨停、跌停、炸板走势看「情绪走势」。"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.readout.last.name"
@@ -16218,10 +16224,6 @@ msgstr "警告"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "警报"
 msgstr "警报"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "贡献"
-msgstr "贡献"
 
 #: src/analysis/view-switch.ts
 msgid "贡献条"
@@ -16386,10 +16388,6 @@ msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: t
 msgid "货币"
 msgstr "货币"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "贪婪"
-msgstr "贪婪"
-
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "贸易"
 msgstr "贸易"
@@ -16448,14 +16446,6 @@ msgstr "走势"
 #: src/analysis/adapters/KpiTile.tsx
 msgid "走势，{points} 个点"
 msgstr "走势，{points} 个点"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "走势不够长"
-msgstr "走势不够长"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "走势里没有这一天"
-msgstr "走势里没有这一天"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -16786,11 +16776,6 @@ msgstr "运行器"
 msgid "运行器命令："
 msgstr "运行器命令："
 
-#. placeholder {0}: series.length
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "近 {0} 个交易日 · 虚线是校准样本不足的日子 · 点一天翻到那天"
-msgstr "近 {0} 个交易日 · 虚线是校准样本不足的日子 · 点一天翻到那天"
-
 #. placeholder {0}: mood.length
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "近 {0} 个交易日的 RPS 情绪 · 「+」是及以上"
@@ -16964,6 +16949,10 @@ msgstr "还没有扩展带配色；在「设置 › 扩展」里装带配色的�
 msgid "还没有收藏的品种"
 msgstr "还没有收藏的品种"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "还没有收藏的模板：点卡片名字右边的星收藏"
+msgstr "还没有收藏的模板：点卡片名字右边的星收藏"
+
 #: src/shell/PaperAccountsPane.tsx
 msgid "还没有模拟盘账户。"
 msgstr "还没有模拟盘账户。"
@@ -17030,10 +17019,6 @@ msgstr "这一天没有涨停"
 #: src/analysis/premarket-tools.ts
 msgid "这一天没有竞价数据"
 msgstr "这一天没有竞价数据"
-
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "这一天没有读数，各成分照实列出"
-msgstr "这一天没有读数，各成分照实列出"
 
 #: src/analysis/ashare-tools.ts
 msgid "这一天这一档没有票上榜"
@@ -17344,6 +17329,10 @@ msgstr "这个面板没有绘图工具"
 msgid "这些条件已经处理过了"
 msgstr "这些条件已经处理过了"
 
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "这些标签下没有模板"
+msgstr "这些标签下没有模板"
+
 #: src/analysis/tools.ts
 msgid "这份「我的工具」已经删了；在工具条上换一份"
 msgstr "这份「我的工具」已经删了；在工具条上换一份"
@@ -17577,10 +17566,6 @@ msgstr "这次操作没有完成，订单状态未知，先核实再重试"
 msgid "service.trading.writeFailed"
 msgstr "这次操作没有完成，请重试"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"
-msgstr "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"
-
 #: src/analysis/premarket-tools.ts
 msgid "这段时间没有公告"
 msgstr "这段时间没有公告"
@@ -17610,16 +17595,6 @@ msgstr "这笔成交"
 #: src/shell/Gate.tsx
 msgid "进入工作台"
 msgstr "进入工作台"
-
-#. placeholder {0}: today.included
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个）"
-msgstr "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个）"
-
-#. placeholder {0}: today.included
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个），这一天不出读数。"
-msgstr "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个），这一天不出读数。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -17799,10 +17774,6 @@ msgstr "连板梯队"
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "连板高度"
-msgstr "连板高度"
-
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "连续在池"
 msgstr "连续在池"
@@ -17965,6 +17936,11 @@ msgstr "选第 7 个选项"
 msgid "hotkey.request.choose.8.name"
 msgstr "选第 8 个选项"
 
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
+msgid "选股"
+msgstr "选股"
+
 #: src/analysis/tool-meta.ts
 msgid "选股与回顾"
 msgstr "选股与回顾"
@@ -17990,10 +17966,6 @@ msgstr "逐仓"
 msgid "逐日红线数（31 天，从早到晚，- 是缺数）"
 msgstr "逐日红线数（31 天，从早到晚，- 是缺数）"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "逐日走势"
-msgstr "逐日走势"
-
 #. placeholder {0}: tested.latencyMs
 #: src/shell/NetworkSettingsPage.tsx
 msgid "通了，延迟 {0} 毫秒"
@@ -18002,6 +17974,11 @@ msgstr "通了，延迟 {0} 毫秒"
 #: src/analysis/board.ts
 #: src/analysis/tool-groups.ts
 #: src/shell/settings-pages.ts
+msgid "通用"
+msgstr "通用"
+
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
 msgid "通用"
 msgstr "通用"
 
@@ -18177,10 +18154,6 @@ msgstr "量化"
 msgid "量比"
 msgstr "量比"
 
-#: src/analysis/adapters/FearGreedBoardView.tsx
-msgid "量能"
-msgstr "量能"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.mode.lock"
@@ -18270,6 +18243,10 @@ msgstr "隐藏工具 {id}"
 #: src/shell/PackDetail.tsx
 msgid "随应用发的内置扩展，卸不掉。"
 msgstr "随应用发的内置扩展，卸不掉。"
+
+#: src/shell/TemplateLibraryDialog.tsx
+msgid "随机"
+msgstr "随机"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -18388,6 +18365,11 @@ msgid "领跌"
 msgstr "领跌"
 
 #: src/analysis/ashare-tools.ts
+msgid "题材"
+msgstr "题材"
+
+#: src/workspace/template-library.ts
+msgctxt "模板分组短名"
 msgid "题材"
 msgstr "题材"
 
@@ -18620,6 +18602,225 @@ msgstr "龙虎榜成交占比"
 msgid "龙虎榜成交额"
 msgstr "龙虎榜成交额"
 
+#. placeholder {0}: series[leadGap]!.date.slice(5)
+#: src/analysis/adapters/FearGreedTrend.tsx
+msgid "{0} 以前没有读数"
+msgstr "{0} 以前没有读数"
+
+#. placeholder {0}: day.date.slice(5)
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "{0} 没有读数"
+msgstr "{0} 没有读数"
+
+#. placeholder {0}: today.included
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权合成"
+msgstr "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权合成"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "一周前"
+msgstr "一周前"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "一月前"
+msgstr "一月前"
+
+#: src/analysis/ashare-tools.ts
+msgid "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
+msgstr "七项情绪成分各按近一年分位合成的恐贪读数，带档位、往日对照、逐日走势与成分拆解"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "上涨家数占全市场的比例"
+msgstr "上涨家数占全市场的比例"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "两市成交额 ÷ 近 20 个交易日均额"
+msgstr "两市成交额 ÷ 近 20 个交易日均额"
+
+#. placeholder {0}: -delta
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "今天低 {0}"
+msgstr "今天低 {0}"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "今天持平"
+msgstr "今天持平"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "今天高 {delta}"
+msgstr "今天高 {delta}"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "分位 50 是近一年的中位；贡献 = (分位 − 50) ÷ 进合成的项数，各项相加再加 50 就是读数。没数或样本不足的成分不进合成，不当 0 也不当中性。"
+msgstr "分位 50 是近一年的中位；贡献 = (分位 − 50) ÷ 进合成的项数，各项相加再加 50 就是读数。没数或样本不足的成分不进合成，不当 0 也不当中性。"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "原始值"
+msgstr "原始值"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "各项都在中位附近"
+msgstr "各项都在中位附近"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "在近一年的分位"
+msgstr "在近一年的分位"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "对照"
+msgstr "对照"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "当天最高连板数"
+msgstr "当天最高连板数"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "当天没有数"
+msgstr "当天没有数"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "恐慌"
+msgstr "恐慌"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "恐贪读数"
+msgstr "恐贪读数"
+
+#: src/analysis/board.ts
+msgid "恐贪读数与走势、涨跌结构与情绪走势"
+msgstr "恐贪读数与走势、涨跌结构与情绪走势"
+
+#: src/analysis/adapters/FearGreedTrend.tsx
+msgid "恐贪读数逐日走势，{count} 个交易日；方向键移动，回车翻到那一天"
+msgstr "恐贪读数逐日走势，{count} 个交易日；方向键移动，回车翻到那一天"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "情绪走势的存档里还没有这一天及以前的数据，算不了恐贪读数。"
+msgstr "情绪走势的存档里还没有这一天及以前的数据，算不了恐贪读数。"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "成分"
+msgstr "成分"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "成分拆解"
+msgstr "成分拆解"
+
+#. placeholder {0}: toFear.join('、')
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "拖向恐慌：{0}"
+msgstr "拖向恐慌：{0}"
+
+#. placeholder {0}: toGreed.join('、')
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "推向贪婪：{0}"
+msgstr "推向贪婪：{0}"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "收盘创 100 日新高的家数（数据里没有新低）"
+msgstr "收盘创 100 日新高的家数（数据里没有新低）"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "昨天涨停的票今天的平均涨幅"
+msgstr "昨天涨停的票今天的平均涨幅"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "昨日"
+msgstr "昨日"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "昨日涨停表现"
+msgstr "昨日涨停表现"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "极度恐慌"
+msgstr "极度恐慌"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "极度贪婪"
+msgstr "极度贪婪"
+
+#. placeholder {0}: day.sample
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "校准样本不足（{0} 日）"
+msgstr "校准样本不足（{0} 日）"
+
+#. placeholder {0}: part.sample
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
+msgstr "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "没有读数"
+msgstr "没有读数"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "涨停减跌停"
+msgstr "涨停减跌停"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "涨停家数减跌停家数"
+msgstr "涨停家数减跌停家数"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "涨停封住的比例，炸板越多越低"
+msgstr "涨停封住的比例，炸板越多越低"
+
+#: src/analysis/adapters/FearGreedTrend.tsx
+msgid "缺 {days} 日"
+msgstr "缺 {days} 日"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "贡献"
+msgstr "贡献"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "贪婪"
+msgstr "贪婪"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "走势不够长"
+msgstr "走势不够长"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "走势里没有这一天"
+msgstr "走势里没有这一天"
+
+#. placeholder {0}: series.length
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "近 {0} 个交易日 · 虚线是校准样本不足的日子 · 点一天翻到那天"
+msgstr "近 {0} 个交易日 · 虚线是校准样本不足的日子 · 点一天翻到那天"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "这一天没有读数，各成分照实列出"
+msgstr "这一天没有读数，各成分照实列出"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"
+msgstr "这段时间每天进合成的成分都不到 {FEAR_GREED_MIN_PARTS} 个，画不出走势。"
+
+#. placeholder {0}: today.included
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个）"
+msgstr "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个）"
+
+#. placeholder {0}: today.included
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个），这一天不出读数。"
+msgstr "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个），这一天不出读数。"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "连板高度"
+msgstr "连板高度"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "逐日走势"
+msgstr "逐日走势"
+
+#: src/analysis/adapters/FearGreedBoardView.tsx
+msgid "量能"
+msgstr "量能"
+
 #: src/analysis/definition.ts
 msgid "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
 msgstr "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
@@ -18714,10 +18915,6 @@ msgstr "开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日
 #: src/analysis/ashare-tools.ts
 msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
 msgstr "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
-
-#: src/analysis/board.ts
-msgid "情绪、涨跌结构与情绪走势"
-msgstr "情绪、涨跌结构与情绪走势"
 
 #: src/analysis/ashare-tools.ts
 msgid "情绪分（0 到 100）"
@@ -18877,11 +19074,3 @@ msgstr "通知渠道不认识"
 #: packages/alerts/src/bars.ts
 msgid "alerts.bar.channelNeedsTwo"
 msgstr "通道类条件要选平行通道或矩形"
-
-#: src/analysis/ashare-tools.ts
-msgid "情绪总分当恐贪读数（0 恐慌、100 贪婪），带档位与指数、赚钱、资金、投机、抗跌、主线六个维度"
-msgstr "情绪总分当恐贪读数（0 恐慌、100 贪婪），带档位与指数、赚钱、资金、投机、抗跌、主线六个维度"
-
-#: src/analysis/ashare-tools.ts
-msgid "读数是情绪总分：0 最恐慌、100 最贪婪，由六个维度按规则打分合成，口径照 tick-stock-panel 的出厂设置，没有按历史校准，不是我们的结论。要全市场快照，刚连上的头两三分钟总分是空的。逐日的涨停、跌停、炸板走势看「情绪走势」。"
-msgstr "读数是情绪总分：0 最恐慌、100 最贪婪，由六个维度按规则打分合成，口径照 tick-stock-panel 的出厂设置，没有按历史校准，不是我们的结论。要全市场快照，刚连上的头两三分钟总分是空的。逐日的涨停、跌停、炸板走势看「情绪走势」。"
