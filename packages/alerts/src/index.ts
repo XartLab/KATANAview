@@ -5,6 +5,11 @@
 export type * from './types.ts'
 export {
   ALERT_CONDITIONS,
+  ALERT_HISTORY_BARS,
+  ALERT_INTERVALS,
+  BAR_REPEATS,
+  MAX_ALERT_BARS,
+  MAX_ALERT_REQUEST,
   ALERT_REPEATS,
   ALERT_STATUSES,
   ALERT_WINDOWS,
@@ -17,3 +22,15 @@ export {
 } from './rules.ts'
 export { applyAlertAction, decodeAlerts, dueAlerts, recordAlerts } from './book.ts'
 export { createTrail, createWatch, crossed, findTriggers, type Trail, type Watch } from './judge.ts'
+export {
+  alertHoldsAt,
+  createBarState,
+  decideBar,
+  drawingAt,
+  ruleHoldsAt,
+  seriesOf,
+  type BarRow,
+  type BarState,
+  type Columns,
+} from './bars.ts'
+export { fillPlaceholders, type PlaceholderContext } from './message.ts'

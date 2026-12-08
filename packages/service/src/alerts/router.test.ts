@@ -85,6 +85,47 @@ describe('通知路由', () => {
     expect(forA[0]?.text).toContain('同类事件 5 次')
   })
 
+  it('告警只勾了几个渠道：只推那几个；勾的渠道不同的不合并成一条', async () => {
+    const { router, advance, sent, event } = rig()
+    router.handle(event({ to: ['b'], detail: 'only b' }))
+    router.handle(event({ detail: 'everyone' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    expect(sent.filter((item) => item.text.includes('only b')).map((item) => item.destination)).toEqual(['feishu-b'])
+    expect(sent.filter((item) => item.text.includes('everyone')).map((item) => item.destination)).toEqual([
+      'feishu-a',
+      'feishu-b',
+    ])
+  })
+
+  it('不同告警推往同一批渠道也不合并：各推各的，各带自己的消息；同一条告警窗口内连着触发仍合并', async () => {
+    const { router, advance, sent, event } = rig()
+    router.handle(event({ key: 'alert.price:a1', detail: 'message one' }))
+    router.handle(event({ key: 'alert.price:a2', detail: 'message two' }))
+    router.handle(event({ key: 'alert.price:a1', detail: 'message one again' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    const toA = sent.filter((item) => item.destination === 'feishu-a')
+    expect(toA).toHaveLength(2)
+    expect(toA.find((item) => item.text.includes('message two'))?.data.count).toBe(1)
+    const one = toA.find((item) => item.text.includes('message one again'))
+    expect(one?.data.count).toBe(2)
+    expect(toA.some((item) => item.text.includes('message two') && item.text.includes('message one'))).toBe(false)
+  })
+
+  it('to 是空数组（一个渠道都不推）：不推送、不进升级，通知中心写明', async () => {
+    const { router, advance, sent, inbox, event } = rig()
+    router.handle(event({ to: [], key: 'alert.price:a1' }))
+    advance(GROUP_WAIT_MS)
+    router.tick()
+    advance(ESCALATE_AFTER_MS + 1)
+    router.tick()
+    await router.settled()
+    expect(sent).toEqual([])
+    expect(router.escalatedKeys()).toEqual([])
+    expect(inbox[0]?.body).toContain('没有勾推送渠道')
+  })
+
   it('不同类的各发各的', async () => {
     const { router, advance, sent, event } = rig()
     router.handle(event())

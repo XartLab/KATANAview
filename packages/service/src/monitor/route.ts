@@ -11,12 +11,15 @@
 // 错误回答是 {error} 加状态码：400 invalid（含渠道地址不合规的原因）、404 not_found、409/507 too_many、503 vault_unavailable。过的关同别的接口：Host、Origin、Bearer token（access.ts）。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { MAX_ALERT_REQUEST } from '@katanaview/alerts'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import type { MonitorService } from './service.ts'
 
 export const MONITOR_PATH = '/monitor'
 const MAX_BODY = 8 * 1024
+/** 告警的请求可以带编好的指标脚本（多条件里可能有好几份）：上限由告警包从脚本与条件的上限推出来（MAX_ALERT_REQUEST）。 */
+const MAX_ALERT_BODY = MAX_ALERT_REQUEST
 
 export type MonitorAdmin = { of(principal: Principal): MonitorService | null }
 
@@ -64,7 +67,7 @@ export async function routeMonitor(
     const [kind, id, action] = parts
     if (kind === 'alerts' && parts.length === 1) {
       if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
-      const body = await readJson(request, MAX_BODY)
+      const body = await readJson(request, MAX_ALERT_BODY)
       if (!isRecord(body) || !isRecord(body.action) || typeof body.action.type !== 'string')
         return reply(400, { error: 'invalid' })
       // applyAlertAction 直接解构动作：缺字段会抛，在这里按动作类型挡成 400。

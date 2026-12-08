@@ -30,6 +30,41 @@ export const ALERT_CONDITIONS: readonly AlertCondition[] = [
   'downPct',
 ]
 export const ALERT_REPEATS: readonly AlertRepeat[] = ['once', 'every', 'minute']
+/** 按周期判定的告警的四种触发（TradingView 的 Only once、每次、Once per bar close、Once per minute）。 */
+export const BAR_REPEATS: readonly AlertRepeat[] = ['once', 'every', 'close', 'minute']
+/**
+ * 告警周期（#1991）：取 OKX 原生 K 线周期里常用的几档（服务 exchanges/okx/mapping.ts 的 NATIVE_BARS，周期名同图表包）。
+ * 服务按这个周期订 K 线，跟哪张图开着什么周期无关。
+ */
+export const ALERT_INTERVALS: readonly string[] = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D']
+/**
+ * 服务为一个（品种, 周期）留多少根：OKX 近期 K 线一页 300 根（exchanges/okx/adapter.ts），取一页就够、不用翻页；
+ * 移动类的 n 最多 MAX_ALERT_BARS，余下的给指标脚本预热。两个数都是起步值，够不够待测（#2018）。
+ */
+export const ALERT_HISTORY_BARS = 300
+export const MAX_ALERT_BARS = 200
+/** 多条件最多几条（含主条件）：起步值，待定（#2018）。 */
+export const MAX_ALERT_RULES = 5
+/** 自选告警最多盯多少个品种：起步值，待定（#2018）。 */
+export const MAX_WATCHLIST_SYMBOLS = 100
+/** 脚本模块（base64）的上限：脚本最多 64 页内存是运行时的事，这里只挡住离谱的大小；起步值，待定（#2018）。 */
+export const MAX_SCRIPT_WASM = 192 * 1024
+/**
+ * 告警名、消息的长度上限（模板与替换占位符以后的都按这个截）：消息要放得进推送，Discord 的 content 最多 2000 个字符
+ * （服务 alerts/webhook.ts 的出处），前面还有标题与品种，留一半给模板；名字是列表里的一行。都是起步值，待定（#2018）。
+ */
+export const MAX_ALERT_NAME = 100
+export const MAX_ALERT_MESSAGE = 1000
+/** 脚本的参数与输出最多几个：同页面指标声明的 MAX_INPUTS、MAX_OUTPUTS（src/analysis/script/definition.ts，各 16）；名字同「我的脚本」的 MAX_SCRIPT_NAME（60）。 */
+export const MAX_SCRIPT_SLOTS = 16
+export const MAX_SCRIPT_LABEL = 60
+/** 一条告警最多勾几个渠道：同服务里渠道的总数上限（alerts/store.ts 的 MAX_DESTINATIONS，10）。 */
+export const MAX_ALERT_DESTINATIONS = 10
+/**
+ * 一次建、改告警的请求最多多大：每条条件左右各一份脚本，最多 MAX_ALERT_RULES 条，再加 64 KiB 给其余字段（其余字段的上限加起来远小于它）。
+ * 服务的 /monitor/alerts 按它收（monitor/route.ts）。
+ */
+export const MAX_ALERT_REQUEST = MAX_ALERT_RULES * 2 * MAX_SCRIPT_WASM + 64 * 1024
 /** 移动类的窗口（毫秒）：1 分钟到 1 天。 */
 export const ALERT_WINDOWS: readonly number[] = [
   MINUTE,

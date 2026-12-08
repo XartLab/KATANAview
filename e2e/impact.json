@@ -25,6 +25,7 @@
     "e2e/import-preview.spec.ts",
     "e2e/gate.spec.ts",
     "e2e/mcp-agent.spec.ts",
+    "e2e/monitor-tv-alerts.spec.ts",
     "e2e/pane-tab-reorder.spec.ts",
     "e2e/research-strategy.spec.ts",
     "e2e/review-flow.spec.ts",

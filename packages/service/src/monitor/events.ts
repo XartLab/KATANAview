@@ -26,6 +26,8 @@ export type MonitorEvent = {
   key?: string
   /** 事件来源里的编号（价格告警是触发记录的 id），投递记录用它对回触发。 */
   ref?: string
+  /** 只推到这几个渠道（渠道 id；告警自己勾的，#1991）；不写是所有开着的渠道。 */
+  to?: string[]
   /** 状况解除的时刻（恢复了、同步上了）；null 是还在。record 级没有这一项。 */
   resolvedAt: number | null
 }
