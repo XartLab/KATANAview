@@ -158,6 +158,7 @@
       "security": "opus"
     }
   },
+  "scope_lock": true,
   "protected_paths": [
     "factory/checks.sh",
     "factory/config.json",
