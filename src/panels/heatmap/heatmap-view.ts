@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 热力图主线程与画图 Worker 两边共用的东西：画家的名字、命令、画法参数与回报的形状。不引画法与 three.js，主线程的包才轻。
+import type { OrderBookTexts } from '@katanaview/market/order-events'
+import type { TradingDayClock } from '@katanaview/market/rules'
 
 export const HEATMAP_PAINTER = 'heatmap'
 /** 命令：回到实时（工具条按钮）。 */
@@ -64,6 +66,12 @@ export type HeatmapView = {
   bubbleFill: 'pie' | 'dominant'
   /** 视图模式：2D（时间 × 价格）或 3D（挂单量立成地形）。 */
   mode: '2d' | '3d'
+  /** 数据来源：盘口（数据源的盘口与成交），或逐笔委托（从委托事件重建，#2637）。 */
+  source: 'book' | 'orders'
+  /** 逐笔委托模式从哪一刻重建（品种的交易日起点，Worker 里没有品种）；不知道是 null，盘口报不可用（#2638）。 */
+  tradingDay: TradingDayClock | null
+  /** 逐笔委托盘口重建中、不可用时的说明（主线程翻译好交过来）。 */
+  orderTexts: OrderBookTexts
   /** 显示图例：开着时画家才算图例要的读数并回报（status.legend）。 */
   legend: boolean
   /** 价格线标签上的短名（主线程翻译好交过来，Worker 里没有翻译）。 */
@@ -124,6 +132,8 @@ export type HeatmapStatus = {
   pxPerLevel: number
   /** 打开时补的 15 分钟盘口历史。 */
   history: 'loading' | 'ready' | 'none' | 'error'
+  /** 实时没连上时数据源说的原因（逐笔委托模式：缺口重建中、历史没取到等，#2638）；连着是 null。 */
+  notice: string | null
   /** GPU 画不了时的原因。 */
   gpuError: string | null
   /** 图例的读数（view.legend 关着时是 null；变化经限频，见 HEATMAP_LEGEND_MS）。 */

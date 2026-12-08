@@ -34,6 +34,23 @@ const fields: FieldSpec[] = [
     options: MODES,
     tip: msg({ message: '2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙', context: 'tooltip' }),
   },
+  {
+    // A 股逐笔委托（#2637）：委托地图并进热力图，用户 2026-12-04 定。逐笔委托模式从委托事件重建盘口与成交。
+    key: 'source',
+    label: msg`数据来源`,
+    tab: 'heat',
+    type: 'enum',
+    default: 'book',
+    options: [
+      ['book', msg`盘口`],
+      ['orders', msg`逐笔委托`],
+    ],
+    tip: msg({
+      message:
+        '逐笔委托：从每一笔加单、撤单、成交重建挂单与成交（A 股 L2 委托级），看委托地图；数据源没有逐笔委托时不可用',
+      context: 'tooltip',
+    }),
+  },
   { key: 'heatmap', label: msg`显示热力（Heatmap）`, tab: 'heat', type: 'bool', default: true },
   {
     key: 'legend',

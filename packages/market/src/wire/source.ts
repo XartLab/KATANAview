@@ -6,6 +6,7 @@ import type {
   DepthUpdate,
   FeedStatusListener,
   Liquidation,
+  OrderEvent,
   Trade,
 } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments.ts'
@@ -22,7 +23,7 @@ export type ServedStatusListener = (live: boolean, message?: Text) => void
 /** 服务里的 Datafeed：形状同图表包的 Datafeed，只是订阅的状态回调带消息描述符。 */
 export type ServedFeed = Pick<
   Datafeed,
-  'getBars' | 'getTrades' | 'getLiquidations' | 'getDepthHistory' | 'getVolumeAtPrice'
+  'getBars' | 'getTrades' | 'getLiquidations' | 'getOrderEvents' | 'getDepthHistory' | 'getVolumeAtPrice'
 > & {
   subscribeBars(
     request: BarsSubscription,
@@ -38,6 +39,11 @@ export type ServedFeed = Pick<
   subscribeLiquidations?(
     request: { symbol: string },
     onLiquidations: (liquidations: Liquidation[]) => void,
+    onStatus?: ServedStatusListener,
+  ): () => void
+  subscribeOrderEvents?(
+    request: { symbol: string },
+    onEvents: (events: OrderEvent[]) => void,
     onStatus?: ServedStatusListener,
   ): () => void
   subscribeDepth?(
