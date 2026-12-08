@@ -17,6 +17,33 @@ const plot = (page: Page) =>
     return hash
   })
 
+/**
+ * 图上某个颜色的水平线（页面坐标，每条一个点：画布中间、线的 y）：数画布上「这个颜色占了一行里至少两成宽」的行，挨着的几行算一条（线宽不止一像素）。
+ * 虚线、点线也占得到两成（点线最稀：一格点加三格缝，约 25%）。颜色按 ±8 认，抗锯齿的边不算。
+ */
+const linesOfColor = (page: Page, rgb: [number, number, number]) =>
+  chart(page).evaluate((panel, [r, g, b]) => {
+    const found: { x: number; y: number }[] = []
+    for (const el of panel.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')) {
+      const data = el.getContext('2d')?.getImageData(0, 0, el.width, el.height).data
+      if (!data) continue
+      const box = el.getBoundingClientRect()
+      let previous = false
+      for (let y = 0; y < el.height; y++) {
+        let hits = 0
+        for (let x = 0; x < el.width; x++) {
+          const at = (y * el.width + x) * 4
+          if (Math.abs(data[at] - r) <= 8 && Math.abs(data[at + 1] - g) <= 8 && Math.abs(data[at + 2] - b) <= 8) hits++
+        }
+        const row = hits >= el.width * 0.2
+        if (row && !previous)
+          found.push({ x: box.left + box.width / 2, y: box.top + ((y + 0.5) * box.height) / el.height })
+        previous = row
+      }
+    }
+    return found
+  }, rgb)
+
 /** 在绘图区里点一下（相对绘图区左上角）。 */
 async function plotClick(page: Page, x: number, y: number) {
   const box = (await chart(page).locator('.kc-live-chart').boundingBox())!
@@ -117,5 +144,59 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
     const more = page.getByRole('menu', { name: '更多工具' })
     await more.getByRole('menuitem', { name: /^图表模板/ }).hover()
     await expect(page.getByRole('menuitemcheckbox', { name: /J03 模板/ })).toBeChecked()
+  })
+
+  await test.step('6. 加「关键价位组」指标：默认只画三组，开一组斐波那契，图上多几条线，关掉又没了。', async () => {
+    // 颜色是指标里每组的色（key-level-studies.ts）：前高前低 #b5841a、斐波那契 #e0a82e。
+    const EXTREME: [number, number, number] = [0xb5, 0x84, 0x1a]
+    const FIB: [number, number, number] = [0xe0, 0xa8, 0x2e]
+    await addIndicator(page, '关键价位组')
+    await expect(legend('价位组')).toHaveCount(1)
+    await expect.poll(async () => (await linesOfColor(page, EXTREME)).length).toBeGreaterThan(0)
+    expect(await linesOfColor(page, FIB)).toHaveLength(0)
+    await chart(page).locator('.k-tool[aria-label="设置"]').click()
+    await page.locator('.kc-dock-object.is-menu').click()
+    await page
+      .getByRole('menu', { name: /^设置对象/ })
+      .getByRole('menuitemcheckbox', { name: /价位组/ })
+      .click()
+    const fib = page.locator('.kc-dock').getByRole('switch', { name: '斐波那契' })
+    await fib.click()
+    await expect(fib).toBeChecked()
+    // 斐波那契有 5 条回撤位（0.236 到 0.786），在近 120 根的高低之间；视口只装得下最近一段，落在视口价格范围外的不画，所以是 1 到 5 条。
+    await expect.poll(async () => (await linesOfColor(page, FIB)).length).toBeGreaterThan(0)
+    expect((await linesOfColor(page, FIB)).length).toBeLessThanOrEqual(5)
+    await fib.click()
+    await expect(fib).not.toBeChecked()
+    await expect.poll(async () => (await linesOfColor(page, FIB)).length).toBe(0)
+    await page.keyboard.press('Escape')
+  })
+
+  await test.step('7. 右键一条价位线：菜单里有「对这个条件挂告警…」，建出来的提醒就在线的价上；线外右键没有这一项。', async () => {
+    const EXTREME: [number, number, number] = [0xb5, 0x84, 0x1a]
+    // 先右键一处没有线的地方（画布上方靠边，离所有线都远）：只有通用的「添加提醒」，没有按线挂的那一项。
+    const box = (await chart(page).locator('.kc-live-chart').boundingBox())!
+    const free = (await linesOfColor(page, EXTREME)).map((item) => item.y)
+    let blank = box.y + box.height * 0.5
+    while (free.some((y) => Math.abs(y - blank) < 12)) blank += 15
+    // 横向取靠右、价轴的左边：价位线有的从极值那一根才起笔，最左边没有线；前面画的趋势线和斐波那契回撤在中间，别点到它们。
+    const left = box.x + box.width - 110
+    await page.mouse.click(left, blank, { button: 'right' })
+    await expect(page.getByRole('menuitem', { name: /^在 .* 添加提醒…/ })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: '对这个条件挂告警…' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    // 线的位置重新量：右键一下以后图表可能重新定过价轴范围，开头量的 y 会过期。
+    const [line] = await linesOfColor(page, EXTREME)
+    await page.mouse.click(left, line.y, { button: 'right' })
+    await page.getByRole('menuitem', { name: '对这个条件挂告警…' }).click()
+    const dialog = page.getByRole('dialog', { name: '新建提醒' })
+    await expect(dialog).toContainText(/现价 \d/)
+    // 价是线的价（取到分的整数），不是鼠标点的那一格：点在线上偏一两个像素，价轴一个像素约几十元，落点价不会正好是整分的线价。
+    const price = Number(await dialog.getByRole('spinbutton', { name: '价格' }).inputValue())
+    expect(Math.round(price * 100) / 100).toBe(price)
+    await dialog
+      .getByRole('button', { name: /^(创建提醒|取消)$/ })
+      .first()
+      .click()
   })
 })

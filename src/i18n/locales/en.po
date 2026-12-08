@@ -12830,7 +12830,7 @@ msgstr "One limit-up per line, newest on top: first seal time, streak and change
 
 #: src/connections/dataset-names.ts
 msgid "涨停价"
-msgstr ""
+msgstr "Limit-up price"
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts

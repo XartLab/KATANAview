@@ -110,6 +110,12 @@ export type MarkLine = {
   text?: string
   textSide?: 'left' | 'right'
   dash?: 'dashed' | 'dotted'
+  /**
+   * 悬停与右键的挂点（同 MarkShape.id）：给了 id（指标内唯一）的线能被指针命中，光标变手指，右键「对这个条件挂告警」用它的价（price）。
+   * 线的命中区是线上下各几像素、从起点到终点的一条带；tooltip 是悬停时出的一句话。
+   */
+  id?: string
+  tooltip?: string
 }
 /**
  * 价位格子（照 ATAS PriceSelectionValue 的 PriceSelectionColor）：第 index 根足迹在 price 那一档的格子涂 color，涂在格子底色之上、
