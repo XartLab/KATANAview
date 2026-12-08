@@ -11,6 +11,17 @@ msgstr ""
 msgid "；浮动盈亏没有算进上面的数。"
 msgstr "；浮动盈亏没有算进上面的数。"
 
+#. placeholder {0}: stale.length
+#. placeholder {1}: stale.join(', ')
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "{0, plural, other {# 个交易日}}没有收盘价（停牌：{1}），按最近收盘价计"
+msgstr "{0, plural, other {# 个交易日}}没有收盘价（停牌：{1}），按最近收盘价计"
+
+#. placeholder {0}: row.round.holdDays
+#: src/panels/replay-trading/round-columns.ts
+msgid "{0, plural, other {# 天}}"
+msgstr "{0, plural, other {# 天}}"
+
 #. placeholder {0}: instrumentCode(meta.instrument)
 #. placeholder {1}: formatDateTimeOrDash(meta.lastTime, zoneFor(meta.instrument))
 #: src/panels/replay-trading/PausedList.tsx
@@ -25,6 +36,17 @@ msgstr "{0} · 记到 {1} · "
 msgid "{0} · 起点 {1} · 回放到 {2} · {3, plural, other {# 笔平仓}}"
 msgstr "{0} · 起点 {1} · 回放到 {2} · {3, plural, other {# 笔平仓}}"
 
+#. placeholder {0}: stats.avgHoldDays.toFixed(1)
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "{0} 天"
+msgstr "{0} 天"
+
+#. placeholder {0}: summary.settledDays
+#. placeholder {1}: lastSettled.day
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "{0} 天 · 至 {1}"
+msgstr "{0} 天 · 至 {1}"
+
 #. placeholder {0}: all.wins
 #. placeholder {1}: all.losses
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -38,6 +60,14 @@ msgstr "{0} 盈 / {1} 亏"
 msgid "{0} 盈 / {1} 亏 / {2} 平"
 msgstr "{0} 盈 / {1} 亏 / {2} 平"
 
+#. placeholder {0}: stats.wins
+#. placeholder {1}: stats.losses
+#. placeholder {2}: stats.breakeven
+#: src/panels/replay-trading/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "{0} 盈 / {1} 亏 / {2} 平"
+msgstr "{0} 盈 / {1} 亏 / {2} 平"
+
 #. placeholder {0}: translateMessage(name)
 #. placeholder {1}: report.currency
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -47,6 +77,16 @@ msgstr "{0}（{1}）"
 #: src/panels/replay-trading/PausedList.tsx
 msgid "{trades, plural, other {# 笔成交}}"
 msgstr "{trades, plural, other {# 笔成交}}"
+
+#. placeholder {0}: short(row.round.closeTime)
+#: src/panels/replay-trading/round-columns.ts
+msgid "└ 平仓成交 {0}"
+msgstr "└ 平仓成交 {0}"
+
+#. placeholder {0}: short(row.round.openTime)
+#: src/panels/replay-trading/round-columns.ts
+msgid "└ 开仓批次 {0}"
+msgstr "└ 开仓批次 {0}"
 
 #: src/panels/replay-trading/SetupForm.tsx
 msgctxt "tooltip"
@@ -63,9 +103,22 @@ msgctxt "tooltip"
 msgid "一次平仓对一次开仓算一笔"
 msgstr "一次平仓对一次开仓算一笔"
 
+#: src/panels/replay-trading/nav-view.ts
+msgid "上证指数"
+msgstr "上证指数"
+
+#: src/panels/replay-trading/nav-view.ts
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "不对比"
+msgstr "不对比"
+
 #: src/panels/replay-trading/SetupForm.tsx
 msgid "不认得品种 {instrument}，不能回放交易"
 msgstr "不认得品种 {instrument}，不能回放交易"
+
+#: src/panels/replay-trading/nav-view.ts
+msgid "中证 500"
+msgstr "中证 500"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -143,6 +196,15 @@ msgstr "先在图表上开始回放，再继续"
 msgid "先设好账户，再在图表上播放。设置只在开始时生效，开了以后账户就固定了。"
 msgstr "先设好账户，再在图表上播放。设置只在开始时生效，开了以后账户就固定了。"
 
+#: src/panels/replay-trading/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "先进先出配对：一次平仓吃掉一个开仓批次的一段算一个回合，部分平仓拆成几段；净盈亏含分到的佣金与印花税。点一行看它的批次消耗"
+msgstr "先进先出配对：一次平仓吃掉一个开仓批次的一段算一个回合，部分平仓拆成几段；净盈亏含分到的佣金与印花税。点一行看它的批次消耗"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "全屏"
+msgstr "全屏"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "全部"
 msgstr "全部"
@@ -160,6 +222,13 @@ msgstr "关（默认）：价格穿过限价才成交，只碰到不成交，宁
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "关闭"
 msgstr "关闭"
+
+#. placeholder {0}: lastSettled.day
+#. placeholder {1}: when(lastSettled.time)
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgctxt "tooltip"
+msgid "最后一个定版点：{0} 收盘（{1}）"
+msgstr "最后一个定版点：{0} 收盘（{1}）"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "最大单笔亏损"
@@ -194,6 +263,11 @@ msgid "最大回撤：已平盈亏的累计曲线上，从高点到之后低点�
 msgstr "最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
 
 #: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "最大回撤：每日定版净值（含浮动）从高点到之后低点的最大跌幅，跟下面净值对基准同一份；小字是比例，峰值从初始资金算起"
+msgstr "最大回撤：每日定版净值（含浮动）从高点到之后低点的最大跌幅，跟下面净值对基准同一份；小字是比例，峰值从初始资金算起"
+
+#: src/panels/replay-trading/replay-trading-view.ts
 msgid "最大回撤占初始资金"
 msgstr "最大回撤占初始资金"
 
@@ -214,10 +288,28 @@ msgstr "最长连亏 {0, plural, other {# 笔}}"
 msgid "最长连赢"
 msgstr "最长连赢"
 
-#: src/panels/replay-trading/OverviewPage.tsx
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "净值"
+msgstr "净值"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "净值对基准"
+msgstr "净值对基准"
+
+#: src/panels/replay-trading/spec.tsx
+msgid "净值的基准"
+msgstr "净值的基准"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
 #: src/panels/replay-trading/replay-trading-view.ts
+#: src/panels/replay-trading/round-columns.ts
 msgid "净盈亏"
 msgstr "净盈亏"
+
+#: src/panels/replay-trading/round-columns.ts
+msgctxt "tooltip"
+msgid "净盈亏 ÷ 入场成本（开仓价 × 数量 + 开仓费）"
+msgstr "净盈亏 ÷ 入场成本（开仓价 × 数量 + 开仓费）"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -264,11 +356,6 @@ msgstr "初始 {0} {unit}"
 msgid "初始资金"
 msgstr "初始资金"
 
-#: src/panels/replay-trading/OverviewPage.tsx
-msgctxt "tooltip"
-msgid "初始资金 + 已平净盈亏（{currency}），每平一笔一个点，横轴是回放时间"
-msgstr "初始资金 + 已平净盈亏（{currency}），每平一笔一个点，横轴是回放时间"
-
 #: src/panels/replay-trading/PausedList.tsx
 msgid "删除记录"
 msgstr "删除记录"
@@ -276,6 +363,16 @@ msgstr "删除记录"
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "删除这次记录"
 msgstr "删除这次记录"
+
+#. placeholder {0}: qty(row.round, row.round.lotLeft)
+#: src/panels/replay-trading/round-columns.ts
+msgid "剩 {0}"
+msgstr "剩 {0}"
+
+#. placeholder {0}: qty(round, round.lotQty)
+#: src/panels/replay-trading/round-columns.ts
+msgid "原 {0} · 这回拿走 {taken} · 剩 {left}"
+msgstr "原 {0} · 这回拿走 {taken} · 剩 {left}"
 
 #: src/panels/replay-trading/SessionView.tsx
 msgid "反手"
@@ -285,6 +382,11 @@ msgstr "反手"
 msgctxt "tooltip"
 msgid "发起回放的那张图的品种"
 msgstr "发起回放的那张图的品种"
+
+#. placeholder {0}: model.unmatched
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
+msgstr "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
 
 #: src/panels/replay-trading/SetupForm.tsx
 msgctxt "tooltip"
@@ -300,6 +402,34 @@ msgctxt "tooltip"
 msgid "品种的计价币；没有汇率换算"
 msgstr "品种的计价币；没有汇率换算"
 
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "回合"
+msgstr "回合"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "回合 {rounds}"
+msgstr "回合 {rounds}"
+
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔"
+msgstr "回合按先进先出批次切；上面的笔数按空仓到空仓算一笔"
+
+#: src/panels/replay-trading/spec.tsx
+msgid "回合排序"
+msgstr "回合排序"
+
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "回合盈亏比"
+msgstr "回合盈亏比"
+
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "回合胜率"
+msgstr "回合胜率"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "回撤"
+msgstr "回撤"
+
 #: src/panels/replay-trading/spec.tsx
 msgid "回放交易"
 msgstr "回放交易"
@@ -308,6 +438,10 @@ msgstr "回放交易"
 msgid "回放交易结果"
 msgstr "回放交易结果"
 
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "图表操作"
+msgstr "图表操作"
+
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "在交易日志里打开"
 msgstr "在交易日志里打开"
@@ -315,6 +449,18 @@ msgstr "在交易日志里打开"
 #: src/panels/replay-trading/ReplayTradingBody.tsx
 msgid "在图表上按回放按钮，点一根 K 线作为起点；回到这里设好初始资金和佣金，就可以边回放边下单。成交都记进交易日志（来源：回放），可以复盘。"
 msgstr "在图表上按回放按钮，点一根 K 线作为起点；回到这里设好初始资金和佣金，就可以边回放边下单。成交都记进交易日志（来源：回放），可以复盘。"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "基准"
+msgstr "基准"
+
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "基准没取到，不画基准"
+msgstr "基准没取到，不画基准"
+
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "基准的数据源没连接，不画基准"
+msgstr "基准的数据源没连接，不画基准"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
@@ -330,6 +476,7 @@ msgid "夏普的年化天数"
 msgstr "夏普的年化天数"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
+#: src/panels/replay-trading/round-columns.ts
 #: src/panels/replay-trading/SessionView.tsx
 msgid "多"
 msgstr "多"
@@ -356,9 +503,39 @@ msgstr "多头"
 msgid "天"
 msgstr "天"
 
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "定版"
+msgstr "定版"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "定版净值"
+msgstr "定版净值"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgctxt "tooltip"
+msgid "实线是收盘定版的净值（{unit}），横轴是回放时间；虚线是还没收盘的当日按回放最新价估的，未定版"
+msgstr "实线是收盘定版的净值（{unit}），横轴是回放时间；虚线是还没收盘的当日按回放最新价估的，未定版"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "对数"
+msgstr "对数"
+
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "导出"
+msgstr "导出"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
+
 #: src/panels/replay-trading/TradesPage.tsx
 msgid "导出交易列表"
 msgstr "导出交易列表"
+
+#: src/panels/replay-trading/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "导出全部回合为 CSV（全部列，不管表里收起了几列）"
+msgstr "导出全部回合为 CSV（全部列，不管表里收起了几列）"
 
 #: src/panels/replay-trading/SessionView.tsx
 msgid "导出绩效"
@@ -387,18 +564,23 @@ msgstr "已平仓的盈亏合计，已扣同币种手续费"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
+msgid "已平仓笔数，按笔（空仓到空仓）：回到空仓算一笔，还没平的仓位不计；小字另起一行写未平仓与 FIFO 回合数（一次平仓吃掉一个开仓批次的一段算一个回合）"
+msgstr "已平仓笔数，按笔（空仓到空仓）：回到空仓算一笔，还没平的仓位不计；小字另起一行写未平仓与 FIFO 回合数（一次平仓吃掉一个开仓批次的一段算一个回合）"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
 msgid "已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行"
 msgstr "已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓位不计，在小字里另写一行"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
+msgid "已平净盈亏，按笔（空仓到空仓）：回到空仓的那几笔的盈亏合计，已扣同币种手续费；还没回到空仓的那一笔里已平掉的部分不算，在下面的回合表里；小字是占初始资金的比例"
+msgstr "已平净盈亏，按笔（空仓到空仓）：回到空仓的那几笔的盈亏合计，已扣同币种手续费；还没回到空仓的那一笔里已平掉的部分不算，在下面的回合表里；小字是占初始资金的比例"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
 msgid "已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例"
 msgstr "已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例"
-
-#: src/panels/replay-trading/OverviewPage.tsx
-msgctxt "tooltip"
-msgid "已平净盈亏（{currency}），每平一笔一个点，横轴是回放时间"
-msgstr "已平净盈亏（{currency}），每平一笔一个点，横轴是回放时间"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -424,9 +606,14 @@ msgctxt "tooltip"
 msgid "市价平掉这个品种的仓位"
 msgstr "市价平掉这个品种的仓位"
 
+#: src/panels/replay-trading/round-columns.ts
 #: src/panels/replay-trading/SessionView.tsx
 msgid "平仓"
 msgstr "平仓"
+
+#: src/panels/replay-trading/round-columns.ts
+msgid "平仓价"
+msgstr "平仓价"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -450,6 +637,10 @@ msgctxt "tooltip"
 msgid "平均持仓时长：平仓时间 − 开仓时间的平均"
 msgstr "平均持仓时长：平仓时间 − 开仓时间的平均"
 
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "平均持有"
+msgstr "平均持有"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "平均盈亏比"
 msgstr "平均盈亏比"
@@ -468,6 +659,11 @@ msgctxt "tooltip"
 msgid "平均盈利 ÷ 平均亏损的绝对值"
 msgstr "平均盈利 ÷ 平均亏损的绝对值"
 
+#: src/panels/replay-trading/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "平均盈利 ÷ 平均亏损的绝对值；没有亏损回合时没有"
+msgstr "平均盈利 ÷ 平均亏损的绝对值；没有亏损回合时没有"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "平局笔数"
 msgstr "平局笔数"
@@ -477,9 +673,35 @@ msgctxt "tooltip"
 msgid "平掉现有仓位并反向开同样数量"
 msgstr "平掉现有仓位并反向开同样数量"
 
+#: src/panels/replay-trading/round-columns.ts
+msgid "开仓"
+msgstr "开仓"
+
 #: src/panels/replay-trading/TradesPage.tsx
 msgid "开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。"
 msgstr "开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。"
+
+#: src/panels/replay-trading/round-columns.ts
+msgid "开仓价"
+msgstr "开仓价"
+
+#. placeholder {0}: formatAmount(row.round.openFee.toFixed())
+#. placeholder {1}: formatAmount(row.round.closeFee.toFixed())
+#: src/panels/replay-trading/round-columns.ts
+msgctxt "tooltip"
+msgid "开仓分到 {0}、平仓分到 {1}（佣金、印花税等按数量比例分）"
+msgstr "开仓分到 {0}、平仓分到 {1}（佣金、印花税等按数量比例分）"
+
+#. placeholder {0}: row.round.openId
+#: src/panels/replay-trading/round-columns.ts
+msgctxt "tooltip"
+msgid "开仓批次 {0}"
+msgstr "开仓批次 {0}"
+
+#: src/panels/replay-trading/round-columns.ts
+msgctxt "tooltip"
+msgid "开仓日到平仓日的自然日差，同日开平是 0"
+msgstr "开仓日到平仓日的自然日差，同日开平是 0"
 
 #: src/panels/replay-trading/SetupForm.tsx
 msgid "开始回放交易"
@@ -506,6 +728,19 @@ msgstr "总笔数"
 msgid "恢复系数"
 msgstr "恢复系数"
 
+#: src/panels/replay-trading/round-columns.ts
+msgid "批次消耗"
+msgstr "批次消耗"
+
+#. placeholder {0}: qty(round, round.lotQty)
+#: src/panels/replay-trading/round-columns.ts
+msgid "拿走 {taken} / {0} · 剩 {left}"
+msgstr "拿走 {taken} / {0} · 剩 {left}"
+
+#: src/panels/replay-trading/round-columns.ts
+msgid "持有"
+msgstr "持有"
+
 #: src/panels/replay-trading/SessionView.tsx
 msgid "挂单"
 msgstr "挂单"
@@ -528,6 +763,10 @@ msgctxt "tooltip"
 msgid "按平仓时间排，连续盈利的最多笔数"
 msgstr "按平仓时间排，连续盈利的最多笔数"
 
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "按笔"
+msgstr "按笔"
+
 #: src/panels/replay-trading/PausedList.tsx
 msgctxt "tooltip"
 msgid "接着这次回放交易做：账户和挂单接回来"
@@ -543,8 +782,21 @@ msgid "撤销挂单"
 msgstr "撤销挂单"
 
 #: src/panels/replay-trading/replay-trading-view.ts
+#: src/panels/replay-trading/round-columns.ts
 msgid "收益率"
 msgstr "收益率"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "数据源里没有这个品种，取不到日收盘。"
+msgstr "数据源里没有这个品种，取不到日收盘。"
+
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "数据源里没有这个基准，不画基准"
+msgstr "数据源里没有这个基准，不画基准"
+
+#: src/panels/replay-trading/round-columns.ts
+msgid "方向 / 数量"
+msgstr "方向 / 数量"
 
 #: src/panels/replay-trading/SessionView.tsx
 msgid "无"
@@ -554,10 +806,19 @@ msgstr "无"
 msgid "无亏损单"
 msgstr "无亏损单"
 
+#. placeholder {0}: closes.message ?? ''
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "日收盘没取到：{0}"
+msgstr "日收盘没取到：{0}"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
 msgid "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）"
 msgstr "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "时刻"
+msgstr "时刻"
 
 #: src/panels/replay-trading/PausedList.tsx
 msgid "暂停着的回放交易"
@@ -568,14 +829,31 @@ msgstr "暂停着的回放交易"
 msgid "暂停着的回放交易（{0}）"
 msgstr "暂停着的回放交易（{0}）"
 
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
+msgstr "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
 msgid "期望：每笔平仓的平均净盈亏（费后）"
 msgstr "期望：每笔平仓的平均净盈亏（费后）"
 
+#: src/panels/replay-trading/replay-trading-view.ts
+msgid "未回到空仓"
+msgstr "未回到空仓"
+
 #: src/panels/replay-trading/ReplayTradingBody.tsx
 msgid "未回放"
 msgstr "未回放"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "未定版"
+msgstr "未定版"
+
+#. placeholder {0}: provisional.text
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "未定版：当日还没收盘，按回放最新价估 {0}（{asOfText}），收盘后定版"
+msgstr "未定版：当日还没收盘，按回放最新价估 {0}（{asOfText}），收盘后定版"
 
 #. placeholder {0}: open.qty
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -595,9 +873,15 @@ msgstr "未设"
 msgid "未设初始资金"
 msgstr "未设初始资金"
 
-#: src/panels/replay-trading/OverviewPage.tsx
-msgid "权益"
-msgstr "权益"
+#: src/panels/replay-trading/nav-view.ts
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "本品种持有"
+msgstr "本品种持有"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "权益：最新的净值点（初始资金 + 全部已实现盈亏 − 手续费 + 持仓按回放最新价的浮动盈亏），跟下面净值对基准同一份"
+msgstr "权益：最新的净值点（初始资金 + 全部已实现盈亏 − 手续费 + 持仓按回放最新价的浮动盈亏），跟下面净值对基准同一份"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -609,14 +893,6 @@ msgctxt "tooltip"
 msgid "权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0"
 msgstr "权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0"
 
-#: src/panels/replay-trading/OverviewPage.tsx
-msgid "权益曲线"
-msgstr "权益曲线"
-
-#: src/panels/replay-trading/OverviewPage.tsx
-msgid "权益曲线与回撤"
-msgstr "权益曲线与回撤"
-
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "概览"
 msgstr "概览"
@@ -625,9 +901,21 @@ msgstr "概览"
 msgid "概览读数"
 msgstr "概览读数"
 
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "正在取日收盘…"
+msgstr "正在取日收盘…"
+
 #: src/panels/replay-trading/SetupForm.tsx
 msgid "每单位佣金"
 msgstr "每单位佣金"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "每日定版净值"
+msgstr "每日定版净值"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "每日定版净值与基准"
+msgstr "每日定版净值与基准"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "每笔 · {unit}"
@@ -643,6 +931,13 @@ msgctxt "tooltip"
 msgid "每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣"
 msgstr "每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣"
 
+#. placeholder {0}: money(row.round, row.round.gross)
+#. placeholder {1}: formatAmount(row.round.openFee.plus(row.round.closeFee).toFixed())
+#: src/panels/replay-trading/round-columns.ts
+msgctxt "tooltip"
+msgid "毛盈亏 {0} − 费用 {1}"
+msgstr "毛盈亏 {0} − 费用 {1}"
+
 #: src/panels/replay-trading/PausedList.tsx
 #: src/panels/replay-trading/SessionView.tsx
 msgid "没做成"
@@ -652,9 +947,21 @@ msgstr "没做成"
 msgid "没有可交易的品种：发起回放的那张图要有品种"
 msgstr "没有可交易的品种：发起回放的那张图要有品种"
 
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "没有品种。"
+msgstr "没有品种。"
+
 #: src/panels/replay-trading/ReplayTradingBody.tsx
 msgid "没有在回放"
 msgstr "没有在回放"
+
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "没设初始资金：纵轴是累计净盈亏，没有收益率与基准"
+msgstr "没设初始资金：纵轴是累计净盈亏，没有收益率与基准"
+
+#: src/panels/replay-trading/nav-view.ts
+msgid "沪深 300"
+msgstr "沪深 300"
 
 #: src/panels/replay-trading/SessionView.tsx
 msgid "浮动"
@@ -717,6 +1024,7 @@ msgid "确认结束？"
 msgstr "确认结束？"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
+#: src/panels/replay-trading/round-columns.ts
 #: src/panels/replay-trading/SessionView.tsx
 msgid "空"
 msgstr "空"
@@ -725,9 +1033,35 @@ msgstr "空"
 msgid "空头"
 msgstr "空头"
 
-#: src/panels/replay-trading/replay-trading-view.ts
-msgid "第 {index} 笔 · {when}"
-msgstr "第 {index} 笔 · {when}"
+#. placeholder {0}: fit.hidden.length
+#. placeholder {1}: fit.hidden.map((spec) => textOf(spec.label)).join(' / ')
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "窄了收起 {0} 列：{1}"
+msgstr "窄了收起 {0} 列：{1}"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "窗口"
+msgstr "窗口"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "窗口终点"
+msgstr "窗口终点"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "窗口起点"
+msgstr "窗口起点"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "纵轴"
+msgstr "纵轴"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "累计收益"
+msgstr "累计收益"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "线性"
+msgstr "线性"
 
 #: src/panels/replay-trading/PausedList.tsx
 msgid "结束"
@@ -756,6 +1090,11 @@ msgstr "胜率"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
+msgid "胜率，按笔（空仓到空仓）：盈利笔数 ÷ 总笔数；按回合的胜率在回合表头"
+msgstr "胜率，按笔（空仓到空仓）：盈利笔数 ÷ 总笔数；按回合的胜率在回合表头"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
 msgid "胜率：盈利笔数 ÷ 总笔数"
 msgstr "胜率：盈利笔数 ÷ 总笔数"
 
@@ -764,18 +1103,39 @@ msgctxt "tooltip"
 msgid "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
 msgstr "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
 
+#: src/panels/replay-trading/nav-view.ts
+msgid "自动"
+msgstr "自动"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "表格视图"
+msgstr "表格视图"
+
 #: src/panels/replay-trading/spec.tsx
 msgid "账户（下次开始回放交易时生效）"
 msgstr "账户（下次开始回放交易时生效）"
 
-#: src/panels/replay-trading/replay-trading-view.ts
-msgid "起点 · {when}"
-msgstr "起点 · {when}"
+#: src/panels/replay-trading/round-columns.ts
+msgid "费用"
+msgstr "费用"
+
+#. placeholder {0}: when(source.start)
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "起点 · {0}"
+msgstr "起点 · {0}"
 
 #. placeholder {0}: formatDateTimeOrDash(meta.start, zone)
 #: src/panels/replay-trading/SessionView.tsx
 msgid "起点 {0} · 初始资金"
 msgstr "起点 {0} · 初始资金"
+
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "起点之前没有基准收盘，基准从第一个定版日算起"
+msgstr "起点之前没有基准收盘，基准从第一个定版日算起"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "超额"
+msgstr "超额"
 
 #: src/panels/replay-trading/SetupForm.tsx
 #: src/panels/replay-trading/spec.tsx
@@ -790,17 +1150,36 @@ msgstr "还有没平的仓位："
 msgid "还没有平仓"
 msgstr "还没有平仓"
 
+#: src/panels/replay-trading/RoundsTable.tsx
+msgid "还没有平仓：开仓以后平掉一部分或全部，就有回合。"
+msgstr "还没有平仓：开仓以后平掉一部分或全部，就有回合。"
+
 #: src/panels/replay-trading/TradesPage.tsx
 msgid "还没有平仓的成交"
 msgstr "还没有平仓的成交"
 
-#: src/panels/replay-trading/OverviewPage.tsx
-msgid "还没有平仓的成交：曲线从第一笔平仓开始画。"
-msgstr "还没有平仓的成交：曲线从第一笔平仓开始画。"
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "还没有收盘定版的交易日：回放走过第一个收盘，这里出第一个点。"
+msgstr "还没有收盘定版的交易日：回放走过第一个收盘，这里出第一个点。"
 
 #: src/panels/replay-trading/SetupForm.tsx
 msgid "这一段回放没有逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
 msgstr "这一段回放没有逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
+
+#. placeholder {0}: qty(round)
+#: src/panels/replay-trading/round-columns.ts
+msgid "这一笔平掉 {0}"
+msgstr "这一笔平掉 {0}"
+
+#: src/panels/replay-trading/NavBenchmark.tsx
+msgid "这个品种的数据源没连接，取不到日收盘，净值没法定版。"
+msgstr "这个品种的数据源没连接，取不到日收盘，净值没法定版。"
+
+#. placeholder {0}: foreign.pnl
+#. placeholder {1}: foreign.account
+#: src/panels/replay-trading/NavNotes.tsx
+msgid "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
+msgstr "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "这次回放交易已经结束，挂单已撤。"

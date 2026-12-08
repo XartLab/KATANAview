@@ -97,6 +97,11 @@ test('J09 回放与训练', async ({ page, lane }) => {
     const trades = replayDesk().locator('[data-card="trades"]')
     await expect(trades).toContainText('已平仓 多 0 / 空 0')
     await expect(trades).toContainText('未平仓：多 0.01')
+    // 净值对基准（#2710）：日收盘取到了（回放还没走过收盘，没有定版点），持仓按回放最新价估了一个未定版的点；回合表还没有平仓
+    const nav = replayDesk().getByRole('region', { name: '净值对基准' })
+    await expect(nav).toContainText('还没有收盘定版的交易日')
+    await expect(nav).toContainText('未定版：当日还没收盘')
+    await expect(replayDesk().getByRole('region', { name: '回合' })).toContainText('还没有平仓')
   })
 
   await test.step('3. 同时开着的实时图不受影响，账户里没有这笔', async () => {
