@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { CompileResult } from '@katanaview/script/engine'
-import type { FromScript, ToScript } from './analysis/script/protocol'
+import type { CompileOnly, FromScript, ToScript } from './analysis/script/protocol'
 import { reportWorkerErrors } from './logging/worker-errors'
 
 // 指标脚本 Worker 的入口（决策记录 0036）：编译（按源码缓存）、跑一遍、交回每个槽一列。
@@ -10,7 +10,7 @@ import { reportWorkerErrors } from './logging/worker-errors'
 
 type Scope = {
   postMessage(message: FromScript, transfer?: Transferable[]): void
-  onmessage: ((event: MessageEvent<ToScript>) => void) | null
+  onmessage: ((event: MessageEvent<ToScript | CompileOnly>) => void) | null
 }
 const scope = self as unknown as Scope
 reportWorkerErrors('script')
@@ -28,6 +28,10 @@ scope.onmessage = async ({ data }) => {
   const module = await result
   if (!module.ok) {
     scope.postMessage({ type: 'error', id: data.id, error: module.error })
+    return
+  }
+  if (data.type === 'compile') {
+    scope.postMessage({ type: 'compiled', id: data.id, wasm: module.binary })
     return
   }
   scope.postMessage({ type: 'started', id: data.id })

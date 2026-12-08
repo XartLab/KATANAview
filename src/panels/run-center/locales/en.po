@@ -129,9 +129,17 @@ msgstr ""
 msgid "Webhook 地址（保存后不再显示）"
 msgstr ""
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "上穿"
-msgstr "Crosses above"
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "一个品种"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "一个都不勾就推给全部开着的渠道"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "上沿"
+msgstr "Upper"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
@@ -141,9 +149,13 @@ msgstr ""
 msgid "下单前拦：超额的单进不了网关"
 msgstr "Blocked before ordering: an over-limit order never gets through the gateway"
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "下穿"
-msgstr "Crosses below"
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "下沿"
+msgstr "Lower"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "不写就用条件当名字"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
@@ -158,6 +170,10 @@ msgstr "Must not exceed {0}"
 #: src/panels/run-center/run-center-model.ts
 msgid "不能小于 {0}"
 msgstr "Must not be below {0}"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "不过期"
+msgstr "Never expires"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "买"
@@ -209,7 +225,7 @@ msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line 
 msgid "代码：<0>{0}</0>"
 msgstr "Symbol: <0>{0}</0>"
 
-#: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/CreateAlertDialog.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "Price"
@@ -226,8 +242,8 @@ msgstr "Price alert"
 msgid "价格提醒（服务端判定）"
 msgstr ""
 
-#: src/panels/run-center/AlertRouting.tsx
-msgid "价格提醒已设"
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "任一满足"
 msgstr ""
 
 #: src/panels/run-center/TaskRuns.tsx
@@ -249,10 +265,6 @@ msgstr ""
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务运行"
 msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "低于"
-msgstr "Less than"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
@@ -287,6 +299,10 @@ msgstr ""
 msgid "保证金"
 msgstr "Margin"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "值"
+msgstr "Value"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/TaskRuns.tsx
@@ -317,6 +333,10 @@ msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "全部恢复"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "全部满足"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -428,8 +448,28 @@ msgstr "Delete {0}"
 msgid "删除已停止"
 msgstr ""
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "到指定时刻"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "到期"
+msgstr "Expiry"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "到期时刻"
+msgstr ""
+
+#: src/panels/run-center/alert-draft.ts
+msgid "到期时刻要在现在之后"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "加「错误率超限」规则"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "加一个条件"
 msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
@@ -447,6 +487,10 @@ msgstr "Max notional per order"
 #: src/panels/run-center/run-center-model.ts
 msgid "卖"
 msgstr "Sell"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "占位符："
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "占用"
@@ -468,6 +512,10 @@ msgstr "Reason (optional)"
 msgid "去建一个"
 msgstr "create one"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "去掉这个条件"
+msgstr ""
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunLog.tsx
 msgid "参数"
@@ -487,6 +535,7 @@ msgid "发测试消息"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/CreateAlertDialog.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -494,6 +543,10 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "另一条序列"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "另有 {beyond} 条更早的没有列出"
@@ -544,6 +597,10 @@ msgstr "Contract"
 msgid "同步"
 msgstr ""
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "名字与消息"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/TaskForm.tsx
 msgid "名称"
@@ -557,10 +614,39 @@ msgstr ""
 msgid "告警与通知渠道"
 msgstr "Alerts and notification channels"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "告警名"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "告警周期"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "告警品种"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "告警对象"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "告警已建"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "告警设置"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "周期与触发"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
 msgstr "Command line"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "品种"
@@ -576,6 +662,10 @@ msgstr "Drawdown line"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "回补完成后"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "在几根内"
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
@@ -775,6 +865,10 @@ msgstr "Currency"
 msgid "帧格式"
 msgstr "Frame format"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "幅度"
+msgstr "Move"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "干预记录"
 msgstr "Interventions"
@@ -787,12 +881,28 @@ msgstr "Flat"
 msgid "平仓"
 msgstr "Close"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "平行通道"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "延迟"
 msgstr "Latency"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "延迟 p95"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "建告警"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "建告警…"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "建立"
 msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
@@ -953,6 +1063,10 @@ msgstr ""
 msgid "按状态"
 msgstr ""
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "推送的正文，可用占位符"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "提示词"
 msgstr ""
@@ -962,15 +1076,7 @@ msgid "提醒"
 msgstr "Alert"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "提醒价格"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
 msgid "提醒列表"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "提醒品种"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -979,10 +1085,6 @@ msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒排序"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "提醒条件"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -1076,9 +1178,17 @@ msgstr "Loosening has a 24-hour cooldown: the old budget stays in force, you con
 msgid "放宽额度"
 msgstr "Loosen budget"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "数值"
+msgstr "Value"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
 msgstr "Qty"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "整张自选"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "断了"
@@ -1205,9 +1315,34 @@ msgstr "Local service not connected"
 msgid "本机服务没配外部引擎"
 msgstr "Local service has no external engine configured"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "条件"
+msgstr "Filter"
+
+#. placeholder {0}: index + 1
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "条件 {0}"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "条件、周期、触发、到期、名字与消息、通知渠道；由本机服务判定，页面关了也触发"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "条件左边"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "条件怎么合"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "Source"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "根数"
+msgstr "Bar count"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "模型"
@@ -1271,6 +1406,14 @@ msgstr "Normal"
 msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
 msgstr "Every number, change and count must come from a dataset, with [^dataset:id] at the end of the sentence; write nothing the data does not support; give no buy or sell advice and place no orders."
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "比的对象"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "水平线"
+msgstr "Horizontal line"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有"
 msgstr "None"
@@ -1294,6 +1437,10 @@ msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有回答"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "没有建成"
 msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1345,6 +1492,10 @@ msgstr ""
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "消息"
+msgstr "Message"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "深度"
 msgstr ""
@@ -1395,6 +1546,10 @@ msgstr "Role"
 msgid "申请放宽限额"
 msgstr "Loosen limits requested"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "画线"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "留着的仓位"
 msgstr ""
@@ -1418,6 +1573,10 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
 msgstr "Pre-market brief (08:30)"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "矩形"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
@@ -1492,9 +1651,30 @@ msgstr "Results"
 msgid "耗时"
 msgstr ""
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "脚本不合规"
+msgstr ""
+
+#. placeholder {0}: result.error
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "脚本编译不过：{0}"
+msgstr ""
+
+#: src/panels/run-center/alert-draft.ts
+msgid "脚本还没编译好"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "自选列表"
+msgstr "Watchlist"
+
+#: src/panels/run-center/alert-draft.ts
+msgid "至少要有一个条件"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "行情"
@@ -1508,13 +1688,22 @@ msgstr "Rejected orders"
 msgid "要勾选或不勾"
 msgstr "Must be on or off"
 
+#: src/panels/run-center/alert-draft.ts
 #: src/panels/run-center/run-center-model.ts
 msgid "要填一个数"
 msgstr "Enter a number"
 
+#: src/panels/run-center/alert-draft.ts
+msgid "要填品种"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "要填大于 0 的数"
 msgstr "Enter a number greater than 0"
+
+#: src/panels/run-center/alert-draft.ts
+msgid "要填根数"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "要处理"
@@ -1548,6 +1737,10 @@ msgstr ""
 msgid "解除停止"
 msgstr "Resumed"
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "触发"
+msgstr "Trigger"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "触发价"
 msgstr "Trigger"
@@ -1572,10 +1765,6 @@ msgstr ""
 #. placeholder {0}: run.taskName
 #: src/panels/run-center/TaskRuns.tsx
 msgid "记录 {0}"
-msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "设提醒"
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
@@ -1618,9 +1807,21 @@ msgstr ""
 msgid "超过步数上限（{0} 步），已停下"
 msgstr ""
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "趋势线"
+msgstr "Trend line"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "跳过"
 msgstr "Skip"
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "输出名"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "运算"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/TaskRuns.tsx
@@ -1697,6 +1898,10 @@ msgstr ""
 msgid "还没有渠道：只有要人处理的事会推送，没有渠道就只进通知中心"
 msgstr ""
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "还没有渠道：触发只进通知中心"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "还没有规则"
 msgstr ""
@@ -1713,6 +1918,10 @@ msgstr ""
 msgid "这一项还没填对"
 msgstr ""
 
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "这个品种的图上没有能挂告警的画线"
+msgstr ""
+
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "这个实例对应的策略库条目没有参数说明，改不了参数。"
 msgstr "This instance's catalog entry has no parameter schema, so its parameters cannot be edited."
@@ -1723,6 +1932,10 @@ msgstr "This strategy has no such parameter"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
+msgstr ""
+
+#: src/panels/run-center/alert-draft.ts
+msgid "这张自选里没有品种"
 msgstr ""
 
 #: src/panels/run-center/RunLog.tsx
@@ -1761,7 +1974,25 @@ msgstr ""
 msgid "退役"
 msgstr "Retired"
 
+#: src/panels/run-center/alert-draft.ts
+msgid "选一个到期时刻"
+msgstr ""
+
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "选一张自选"
+msgstr ""
+
+#: src/panels/run-center/alert-draft.ts
+msgid "选一张自选列表"
+msgstr ""
+
+#: src/panels/run-center/alert-draft.ts
+#: src/panels/run-center/CreateAlertDialog.tsx
+msgid "选一条画线"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/CreateAlertDialog.tsx
 msgid "通知渠道"
 msgstr ""
 
@@ -1780,6 +2011,10 @@ msgstr "Notification channels: not set"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "通知渠道发送失败"
+msgstr ""
+
+#: src/panels/run-center/alert-draft.ts
+msgid "通道要填上沿"
 msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1855,7 +2090,3 @@ msgstr "Risk paused: drawdown {0} hit the line {1}; drawdown now {2}."
 #: src/panels/run-center/AlertRouting.tsx
 msgid "飞书"
 msgstr ""
-
-#: src/panels/run-center/AlertRouting.tsx
-msgid "高于"
-msgstr "Greater than"
