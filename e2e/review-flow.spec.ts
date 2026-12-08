@@ -68,7 +68,7 @@ const caps = { maxSteps: 10, maxTokens: 10_000, maxDurationSec: 60 }
 
 /** 经页面（跟界面同一个来源与凭据）往服务建任务，等同在运行中心里填表保存。 */
 async function createTask(page: Page, task: Record<string, unknown>) {
-  const body = JSON.stringify({ missed: 'skip', caps, ...task })
+  const body = JSON.stringify({ missed: 'skip', caps, push: { mode: 'off', channels: [] }, ...task })
   const status = await page.evaluate(async (payload) => {
     const endpoint = await (
       window as unknown as { katanaDiscover: () => Promise<{ url: string; token: string }> }
