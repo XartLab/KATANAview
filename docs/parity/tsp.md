@@ -252,7 +252,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | K13 | 点位提醒 | 在关键价位上建价格提醒，到价上穿下穿后提示 | 有 | 价位提醒三条路：图上右键一条价位线 →「对这个条件挂告警…」，价取线的价；品种详情「关键价位」块里点一行；图上任一价都能建（价格轴「+」菜单、右键）。都走同一个建提醒窗，建出来进告警列表（#2572）；到价上穿下穿后提示沿用既有告警 | [#2169] | `components/stock-analysis/PriceAlertDialog.tsx`；`操作说明书.md:579-582` |
 | K14 | AI 四维分析 | 技术、基本面、财务、消息面流式生成，客观分析视角，不给买卖建议 | 没有 | Agent：分析由 Agent 在会话里做并写出处（现在能用 `datasets.read` 读 A 股数据集，结果带数据集编号、来源、数据时刻，#2378），只作带来源的建议；产品不内置固定四维报告 | [#2378] | `docs/features.md:171`；`操作说明书.md:583-588`；`screenshots/个股分析报告.png` |
 | K15 | 分析报告历史 | 同一交易日已有报告时提示；查看、复制、删除、重新分析 | 没有 | 同 K14；没有报告库 | [#446] | `操作说明书.md:589-592`；`components/stock-analysis/StockAnalysisBubble.tsx` |
-| K16 | 分时图 | 当日与近几日分时，周期可选 | 部分 | 图表图型下拉有「分时（昨收为基准）」：基线图、1 天的 1 分钟线、VWAP 均价线，午休处时间轴直接接 13:00；另有「多股分时」面板（`src/panels/multi-minute/`，#2236）：一屏并排一个自选列表的分时，每格写现价与涨跌幅、虚线是昨收。A 股公开数据只有最近约一天半的 1 分钟线，没有近几日分时（接了本地通达信的 1 分钟线文件有更长历史，没在这次重算里验证），集合竞价没有 | [#161] | `components/StockIntradayChart.tsx`；`components/StockMultiDayIntradayChart.tsx` |
+| K16 | 分时图 | 当日与近几日分时，周期可选 | 部分 | 图表图型下拉的「分时（昨收为基准）」：基线图、1 分钟线、每天一条自己的均价线（VWAP，日界断开，不带标准差带），午休与隔夜压缩不留空；底栏换成分时自己的一条：1 / 3 / 5 / 10 / 20 日（TSP 是 1 / 5 / 10 / 20）、‹ › 往前往后一个交易日、回到今天；多日按交易所日历往前补历史，日与日之间一条分隔线，每天顶上写日期与当日涨跌幅，纵轴以首日昨收为基准并在图头写明口径；当天没走完时横轴照整天留空；集合竞价段数据源出了才画（单独底色，模拟 A 股只出收盘集合竞价三分钟）；取不全时图头写「只取到 X 日」与原因（#2671）。同一联动组里在日线图上点一根 K 线（或选中后 ←/→）分时转到那一天，取不到给中性的限制态与「回到今天」。另有「多股分时」面板（`src/panels/multi-minute/`，#2236）。缺的：TSP 把分钟线落进本地库并自动补齐，我们只靠数据源的窗口，A 股公开数据只有最近约一天半的 1 分钟线，近几日分时要接本地通达信这类有更长分钟线的源才取得全（这一项没在真实源上验证，只在模拟行情下点过） | [#2671] | `components/StockIntradayChart.tsx`；`components/StockMultiDayIntradayChart.tsx`；`components/StockPanel.tsx`（点日 K 选日） |
 
 ## 11. 连板梯队与概念 / 行业分析
 
@@ -415,6 +415,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#158]: https://github.com/XartLab/KATANAview/issues/158
 [#160]: https://github.com/XartLab/KATANAview/issues/160
 [#161]: https://github.com/XartLab/KATANAview/issues/161
+[#2671]: https://github.com/XartLab/KATANAview/issues/2671
 [#162]: https://github.com/XartLab/KATANAview/issues/162
 [#167]: https://github.com/XartLab/KATANAview/issues/167
 [#169]: https://github.com/XartLab/KATANAview/issues/169
