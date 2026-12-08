@@ -231,7 +231,7 @@ test('从模板新建「题材涨停」：全景条、题材卡、涨停时间�
   await expect(tile(page, '最新涨停').locator('[data-slot="limit-up-timeline"]')).toBeVisible()
   await tile(page, '最新涨停').getByRole('tab', { name: '涨停梯队' }).click()
   // 梯队的报头「龙头」也写这只票的名字（#2463），数据先到时同名的有两处：取表里那一行（名字列）。
-  await expect(tile(page, '涨停梯队').locator('.kc-an-symbol-name', { hasText: '模拟沪主板' }).first()).toBeVisible()
+  await expect(tile(page, '涨停梯队').locator('.kc-an-symbol-name', { hasText: '模拟沪主板' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
