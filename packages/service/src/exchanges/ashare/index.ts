@@ -406,7 +406,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const auction = createAuction({ archive, now: options.now })
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayBars = createDayBars({
-    store: createDayBarsStore({ dataDir: options.dataDir, log: options.log }),
+    store: createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log }),
     fetchDay: createDayPackageFetcher(tdxProvider, endpoints.tdxPackage),
     now: options.now,
     log: options.log,

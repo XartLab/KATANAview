@@ -533,6 +533,9 @@ importers:
       '@katanaview/attention':
         specifier: workspace:*
         version: link:../attention
+      '@katanaview/data-engine':
+        specifier: workspace:*
+        version: link:../data-engine
       '@katanaview/execution':
         specifier: workspace:*
         version: link:../execution
