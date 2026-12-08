@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { additive, type DatasetDefinition, type DatasetField } from '../dataset.ts'
 import { cnTradeDateParams } from './pools.ts'
 
 // 由涨停四池算出来的两个标准数据集（#631，跟踪票 #626）：连板梯队与市场情绪。算法是市场包的纯函数（cn-ladder.ts、cn-sentiment.ts），
@@ -30,7 +30,7 @@ export const CN_LADDER: DatasetDefinition = {
     field('status', 'Status', 'text', 'category'),
     field('changePercent', 'Change', 'number', 'percent', '%'),
     field('firstSealedAt', 'First sealed', 'time', 'time'),
-    field('sealAmount', 'Seal order value', 'number', 'value', 'CNY'),
+    additive(field('sealAmount', 'Seal order value', 'number', 'value', 'CNY')),
     field('breaks', 'Times opened', 'number', 'value'),
     field('industry', 'Industry', 'text', 'category'),
     field('tierCount', 'Sealed in tier', 'number', 'value'),
