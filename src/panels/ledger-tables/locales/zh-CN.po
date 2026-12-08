@@ -910,6 +910,7 @@ msgid "均价法：开仓价是仓位均价，开仓时间是这一轮第一次�
 msgstr "均价法：开仓价是仓位均价，开仓时间是这一轮第一次开仓的时间。"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
+msgctxt "净值对比的基准"
 msgid "基准"
 msgstr "基准"
 
