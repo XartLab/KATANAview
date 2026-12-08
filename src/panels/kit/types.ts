@@ -314,6 +314,8 @@ export type MenuEntry =
       onSelect: () => void
       disabled?: boolean
       checked?: boolean
+      /** 选了菜单不关（多选的勾选项：板块筛选、搜索窗里勾进几个列表）。 */
+      keep?: boolean
       hint?: string
       keys?: string
       favorite?: MenuFavorite
