@@ -56,6 +56,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-broken-drop': meta('limit'),
   'cn-themes': meta('theme', { w: 20, h: 10 }),
   'cn-theme-rotation': meta('theme'),
+  // 16 × 12：排行七列加 10 日热力条放得下（MainlineView 的 WIDE_STRIP_PX 约 600px），推导，没有实测。
+  'cn-mainline': meta('theme', { w: 16, h: 12 }),
   'cn-hot-boards': meta('theme'),
   'cn-board-rank': meta('theme'),
   'cn-sector-map': meta('theme'),

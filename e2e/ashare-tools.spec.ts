@@ -573,3 +573,45 @@ test('ashare-tools-board-rotation-closed-day', async ({ page }) => {
   await expect(page.locator('.kc-br-empty')).toContainText('2026-10-18 不是交易日')
   await expect(page.locator('.kc-br-line')).toHaveCount(0)
 })
+
+// 主线排行（#2688）：排行表有行、热力条跟窗口天数走、点表头排序、点一行展开那天的涨停个股；往日回放只到所选那天。
+test('ashare-tools-mainline', async ({ page }) => {
+  await open(page, 'cn-mainline', { width: 900, height: 640 })
+  const grid = page.locator('.kc-ml-grid')
+  await expect(grid.locator('[data-row]').first()).toBeVisible()
+  await expect(page.locator('.kc-ml-sum')).toContainText('截至 2026-09-30')
+  // 默认近 10 日：每行十格；切到 30 日变三十格。
+  const firstStrip = grid.locator('[data-row]').first().locator('.kc-ml-cell')
+  await expect(firstStrip).toHaveCount(10)
+  await page.getByRole('button', { name: '30 日', exact: true }).click()
+  await expect(firstStrip).toHaveCount(30)
+  await expect(page.locator('.kc-ml-missing').first()).toContainText('天没有数据')
+  // 板数是估的日子（模拟源 09-18：涨停池没取到）单列一行，格子角上带点。
+  await expect(page.locator('.kc-ml-estimated-days')).toContainText('没取到涨停池（09-18）')
+  await expect(grid.locator('.kc-ml-cell.is-estimated').first()).toBeVisible()
+  await expect(grid.locator('.kc-ml-cell.is-missing').first()).toBeVisible()
+  // 点「连榜」表头按它排：第一行的连榜数不小于第二行。
+  await grid.getByRole('columnheader', { name: /连榜/ }).click()
+  await page.waitForFunction(() => {
+    const head = [...document.querySelectorAll('.kc-ml-grid [role="columnheader"]')].find((el) =>
+      el.textContent?.includes('连榜'),
+    )
+    return head?.getAttribute('aria-sort') && head.getAttribute('aria-sort') !== 'none'
+  })
+  // 点第一行：展开那天这个题材的涨停个股，龙头在前，写着几板。
+  await grid.locator('[data-row]').first().click()
+  const members = page.locator('.kc-ml-members')
+  await expect(members.first()).toBeVisible()
+  await expect(members.first().locator('.kc-ml-member').first()).toContainText(/板/)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-mainline-replay', async ({ page }) => {
+  await open(page, 'cn-mainline', {
+    width: 900,
+    height: 640,
+    settings: { tool: 'cn-mainline', tradeDate: '2026-09-24' },
+  })
+  await expect(page.locator('.kc-ml-sum')).toContainText('截至 2026-09-24')
+  await expect(page.locator('.kc-ml-grid [data-row]').first()).toBeVisible()
+})

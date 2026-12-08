@@ -1,0 +1,3628 @@
+{
+  "source": "tick-stock-panel backend/app/services/market_mainline.py@51f0929 (MIT)",
+  "days": [
+    {
+      "date": "2026-11-02",
+      "stocks": [
+        {
+          "symbol": "000001.XSHE",
+          "name": "甲一",
+          "streak": 1,
+          "amount": 100000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000002.XSHE",
+          "name": "甲二",
+          "streak": 1,
+          "amount": 200000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000003.XSHE",
+          "name": "甲三",
+          "streak": 2,
+          "amount": 300000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000004.XSHE",
+          "name": "甲四",
+          "streak": 3,
+          "amount": 400000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000005.XSHE",
+          "name": "甲五",
+          "streak": 5,
+          "amount": 500000000.0,
+          "themes": ["A", "B"]
+        },
+        {
+          "symbol": "000006.XSHE",
+          "name": "乙一",
+          "streak": 1,
+          "amount": 110000000.0,
+          "themes": ["B"]
+        },
+        {
+          "symbol": "000007.XSHE",
+          "name": "乙二",
+          "streak": 2,
+          "amount": 120000000.0,
+          "themes": ["B"]
+        },
+        {
+          "symbol": "000008.XSHE",
+          "name": "丙一",
+          "streak": 1,
+          "amount": 10000000.0,
+          "themes": ["C"]
+        },
+        {
+          "symbol": "000009.XSHE",
+          "name": "丙二",
+          "streak": 1,
+          "amount": 20000000.0,
+          "themes": ["C"]
+        },
+        {
+          "symbol": "000010.XSHE",
+          "name": "丁一",
+          "streak": 2,
+          "amount": 30000000.0,
+          "themes": ["D"]
+        },
+        {
+          "symbol": "000011.XSHE",
+          "name": "丁二",
+          "streak": 1,
+          "amount": 40000000.0,
+          "themes": ["D"]
+        },
+        {
+          "symbol": "000012.XSHE",
+          "name": "丁三",
+          "streak": 1,
+          "amount": 50000000.0,
+          "themes": ["D"]
+        },
+        {
+          "symbol": "000013.XSHE",
+          "name": "*ST丁四",
+          "streak": 4,
+          "amount": 60000000.0,
+          "themes": ["D"]
+        },
+        {
+          "symbol": "000014.XSHE",
+          "name": "戊一",
+          "streak": 1,
+          "amount": 70000000.0,
+          "themes": ["E"]
+        },
+        {
+          "symbol": "000015.XSHE",
+          "name": "ST戊二",
+          "streak": 1,
+          "amount": 80000000.0,
+          "themes": ["E"]
+        },
+        {
+          "symbol": "000016.XSHE",
+          "name": "戊三",
+          "streak": 1,
+          "amount": 90000000.0,
+          "themes": ["E"]
+        },
+        {
+          "symbol": "600001.XSHG",
+          "name": "己一",
+          "streak": 5,
+          "amount": 900000000.0,
+          "themes": ["F"]
+        },
+        {
+          "symbol": "600002.XSHG",
+          "name": "己二",
+          "streak": 2,
+          "amount": 800000000.0,
+          "themes": ["F"]
+        },
+        {
+          "symbol": "600003.XSHG",
+          "name": "己三",
+          "streak": 1,
+          "amount": 700000000.0,
+          "themes": ["F", "B"]
+        },
+        {
+          "symbol": "600004.XSHG",
+          "name": "庚一",
+          "streak": 1,
+          "amount": 600000000.0,
+          "themes": []
+        }
+      ],
+      "expected": [
+        {
+          "theme": "A",
+          "limitUpCount": 5,
+          "tier2Plus": 3,
+          "maxBoards": 5,
+          "boardsSum": 12,
+          "rungs": 3,
+          "leaderSymbol": "000005.XSHE",
+          "score": 91.66666666666666,
+          "rank": 1
+        },
+        {
+          "theme": "B",
+          "limitUpCount": 4,
+          "tier2Plus": 2,
+          "maxBoards": 5,
+          "boardsSum": 9,
+          "rungs": 2,
+          "leaderSymbol": "000005.XSHE",
+          "score": 59.999999999999986,
+          "rank": 2
+        },
+        {
+          "theme": "F",
+          "limitUpCount": 3,
+          "tier2Plus": 2,
+          "maxBoards": 5,
+          "boardsSum": 8,
+          "rungs": 2,
+          "leaderSymbol": "600001.XSHG",
+          "score": 42.5,
+          "rank": 3
+        },
+        {
+          "theme": "D",
+          "limitUpCount": 3,
+          "tier2Plus": 1,
+          "maxBoards": 2,
+          "boardsSum": 4,
+          "rungs": 1,
+          "leaderSymbol": "000010.XSHE",
+          "score": 5.833333333333333,
+          "rank": 4
+        }
+      ]
+    },
+    {
+      "date": "2026-11-03",
+      "stocks": null,
+      "missing": "装机前没有存档",
+      "expected": null
+    },
+    {
+      "date": "2026-11-04",
+      "stocks": [
+        {
+          "symbol": "000001.XSHE",
+          "name": "甲一",
+          "streak": 2,
+          "amount": 100000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000002.XSHE",
+          "name": "甲二",
+          "streak": 2,
+          "amount": 200000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000003.XSHE",
+          "name": "甲三",
+          "streak": 3,
+          "amount": 300000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000005.XSHE",
+          "name": "甲五",
+          "streak": 6,
+          "amount": 500000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "600001.XSHG",
+          "name": "己一",
+          "streak": 6,
+          "amount": 900000000.0,
+          "themes": ["F"]
+        },
+        {
+          "symbol": "600002.XSHG",
+          "name": "己二",
+          "streak": 3,
+          "amount": 800000000.0,
+          "themes": ["F"]
+        },
+        {
+          "symbol": "600005.XSHG",
+          "name": "己五",
+          "streak": 1,
+          "amount": 100000000.0,
+          "themes": ["F"]
+        },
+        {
+          "symbol": "300001.XSHE",
+          "name": "辛一",
+          "streak": 1,
+          "amount": 100000000.0,
+          "themes": ["G"]
+        },
+        {
+          "symbol": "300002.XSHE",
+          "name": "辛二",
+          "streak": 1,
+          "amount": 200000000.0,
+          "themes": ["G"]
+        },
+        {
+          "symbol": "300003.XSHE",
+          "name": "辛三",
+          "streak": 2,
+          "amount": 300000000.0,
+          "themes": ["G"]
+        },
+        {
+          "symbol": "300004.XSHE",
+          "name": "壬一",
+          "streak": 1,
+          "amount": 150000000.0,
+          "themes": ["H"]
+        },
+        {
+          "symbol": "300005.XSHE",
+          "name": "壬二",
+          "streak": 1,
+          "amount": 250000000.0,
+          "themes": ["H"]
+        },
+        {
+          "symbol": "300006.XSHE",
+          "name": "壬三",
+          "streak": 2,
+          "amount": 350000000.0,
+          "themes": ["H"]
+        }
+      ],
+      "expected": [
+        {
+          "theme": "A",
+          "limitUpCount": 4,
+          "tier2Plus": 4,
+          "maxBoards": 6,
+          "boardsSum": 13,
+          "rungs": 3,
+          "leaderSymbol": "000005.XSHE",
+          "score": 95.83333333333334,
+          "rank": 1
+        },
+        {
+          "theme": "F",
+          "limitUpCount": 3,
+          "tier2Plus": 2,
+          "maxBoards": 6,
+          "boardsSum": 10,
+          "rungs": 2,
+          "leaderSymbol": "600001.XSHG",
+          "score": 59.166666666666664,
+          "rank": 2
+        },
+        {
+          "theme": "G",
+          "limitUpCount": 3,
+          "tier2Plus": 1,
+          "maxBoards": 2,
+          "boardsSum": 4,
+          "rungs": 1,
+          "leaderSymbol": "300003.XSHE",
+          "score": 22.499999999999996,
+          "rank": 3
+        },
+        {
+          "theme": "H",
+          "limitUpCount": 3,
+          "tier2Plus": 1,
+          "maxBoards": 2,
+          "boardsSum": 4,
+          "rungs": 1,
+          "leaderSymbol": "300006.XSHE",
+          "score": 22.499999999999996,
+          "rank": 4
+        }
+      ]
+    },
+    {
+      "date": "2026-11-05",
+      "stocks": [
+        {
+          "symbol": "000001.XSHE",
+          "name": "甲一",
+          "streak": 1,
+          "amount": 100000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000002.XSHE",
+          "name": "甲二",
+          "streak": 1,
+          "amount": 200000000.0,
+          "themes": ["A", "B"]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "date": "2026-11-06",
+      "stocks": [
+        {
+          "symbol": "600101.XSHG",
+          "name": "票1",
+          "streak": 1,
+          "amount": 755396899.92,
+          "themes": ["题材00", "题材35"]
+        },
+        {
+          "symbol": "600102.XSHG",
+          "name": "票2",
+          "streak": 1,
+          "amount": 941937955.72,
+          "themes": ["题材00"]
+        },
+        {
+          "symbol": "600103.XSHG",
+          "name": "票3",
+          "streak": 2,
+          "amount": 511964830.22,
+          "themes": ["题材00"]
+        },
+        {
+          "symbol": "600104.XSHG",
+          "name": "票4",
+          "streak": 6,
+          "amount": 499242798.16,
+          "themes": ["题材00", "题材13"]
+        },
+        {
+          "symbol": "600105.XSHG",
+          "name": "票5",
+          "streak": 1,
+          "amount": 132606905.91,
+          "themes": ["题材00"]
+        },
+        {
+          "symbol": "600106.XSHG",
+          "name": "票6",
+          "streak": 2,
+          "amount": 661952391.55,
+          "themes": ["题材00"]
+        },
+        {
+          "symbol": "600107.XSHG",
+          "name": "票7",
+          "streak": 1,
+          "amount": 8888809.52,
+          "themes": ["题材00"]
+        },
+        {
+          "symbol": "600108.XSHG",
+          "name": "票8",
+          "streak": 2,
+          "amount": 26848590.11,
+          "themes": ["题材00", "题材00"]
+        },
+        {
+          "symbol": "600109.XSHG",
+          "name": "票9",
+          "streak": 6,
+          "amount": 828056230.5,
+          "themes": ["题材00", "题材14"]
+        },
+        {
+          "symbol": "600110.XSHG",
+          "name": "票10",
+          "streak": 1,
+          "amount": 93609889.03,
+          "themes": ["题材00"]
+        },
+        {
+          "symbol": "600111.XSHG",
+          "name": "票11",
+          "streak": 2,
+          "amount": 408195500.34,
+          "themes": ["题材00"]
+        },
+        {
+          "symbol": "600112.XSHG",
+          "name": "票12",
+          "streak": 1,
+          "amount": 867321161.33,
+          "themes": ["题材01"]
+        },
+        {
+          "symbol": "600113.XSHG",
+          "name": "票13",
+          "streak": 2,
+          "amount": 310682362.38,
+          "themes": ["题材01"]
+        },
+        {
+          "symbol": "600114.XSHG",
+          "name": "票14",
+          "streak": 6,
+          "amount": 701411457.79,
+          "themes": ["题材01"]
+        },
+        {
+          "symbol": "600115.XSHG",
+          "name": "票15",
+          "streak": 3,
+          "amount": 55040563.59,
+          "themes": ["题材01", "题材19"]
+        },
+        {
+          "symbol": "600116.XSHG",
+          "name": "票16",
+          "streak": 4,
+          "amount": 998399998.47,
+          "themes": ["题材01"]
+        },
+        {
+          "symbol": "600117.XSHG",
+          "name": "票17",
+          "streak": 2,
+          "amount": 728245673.63,
+          "themes": ["题材01", "题材23"]
+        },
+        {
+          "symbol": "600118.XSHG",
+          "name": "票18",
+          "streak": 1,
+          "amount": 295559814.73,
+          "themes": ["题材01", "题材23"]
+        },
+        {
+          "symbol": "600119.XSHG",
+          "name": "票19",
+          "streak": 1,
+          "amount": 651886317.21,
+          "themes": ["题材02"]
+        },
+        {
+          "symbol": "600120.XSHG",
+          "name": "票20",
+          "streak": 2,
+          "amount": 859593289.56,
+          "themes": ["题材02", "题材33"]
+        },
+        {
+          "symbol": "600121.XSHG",
+          "name": "票21",
+          "streak": 1,
+          "amount": 660026926.74,
+          "themes": ["题材02", "题材13"]
+        },
+        {
+          "symbol": "600122.XSHG",
+          "name": "票22",
+          "streak": 4,
+          "amount": 800677734.42,
+          "themes": ["题材03"]
+        },
+        {
+          "symbol": "600123.XSHG",
+          "name": "票23",
+          "streak": 1,
+          "amount": 26705476.35,
+          "themes": ["题材03"]
+        },
+        {
+          "symbol": "600124.XSHG",
+          "name": "票24",
+          "streak": 4,
+          "amount": 898985912.77,
+          "themes": ["题材03"]
+        },
+        {
+          "symbol": "600125.XSHG",
+          "name": "票25",
+          "streak": 2,
+          "amount": 77572791.69,
+          "themes": ["题材03"]
+        },
+        {
+          "symbol": "600126.XSHG",
+          "name": "票26",
+          "streak": 1,
+          "amount": 68637504.33,
+          "themes": ["题材03", "题材27"]
+        },
+        {
+          "symbol": "600127.XSHG",
+          "name": "票27",
+          "streak": 4,
+          "amount": 651812278.69,
+          "themes": ["题材03"]
+        },
+        {
+          "symbol": "600128.XSHG",
+          "name": "票28",
+          "streak": 2,
+          "amount": 287191373.74,
+          "themes": ["题材03", "题材26"]
+        },
+        {
+          "symbol": "600129.XSHG",
+          "name": "票29",
+          "streak": 2,
+          "amount": 968994088.3,
+          "themes": ["题材03", "题材09"]
+        },
+        {
+          "symbol": "600130.XSHG",
+          "name": "票30",
+          "streak": 4,
+          "amount": 84104891.21,
+          "themes": ["题材03"]
+        },
+        {
+          "symbol": "600131.XSHG",
+          "name": "票31",
+          "streak": 1,
+          "amount": 585793505.78,
+          "themes": ["题材03"]
+        },
+        {
+          "symbol": "600132.XSHG",
+          "name": "票32",
+          "streak": 6,
+          "amount": 175609778.2,
+          "themes": ["题材03"]
+        },
+        {
+          "symbol": "600133.XSHG",
+          "name": "票33",
+          "streak": 1,
+          "amount": 562781529.52,
+          "themes": ["题材04"]
+        },
+        {
+          "symbol": "600134.XSHG",
+          "name": "票34",
+          "streak": 2,
+          "amount": 187429376.42,
+          "themes": ["题材04"]
+        },
+        {
+          "symbol": "600135.XSHG",
+          "name": "票35",
+          "streak": 1,
+          "amount": 689384223.63,
+          "themes": ["题材04"]
+        },
+        {
+          "symbol": "600136.XSHG",
+          "name": "票36",
+          "streak": 3,
+          "amount": 226975908.31,
+          "themes": ["题材04", "题材15"]
+        },
+        {
+          "symbol": "600137.XSHG",
+          "name": "票37",
+          "streak": 4,
+          "amount": 377420458.08,
+          "themes": ["题材04"]
+        },
+        {
+          "symbol": "600138.XSHG",
+          "name": "票38",
+          "streak": 2,
+          "amount": 12848660.51,
+          "themes": ["题材04", "题材16"]
+        },
+        {
+          "symbol": "600139.XSHG",
+          "name": "*ST票39",
+          "streak": 1,
+          "amount": 116935048.17,
+          "themes": ["题材05", "题材10"]
+        },
+        {
+          "symbol": "600140.XSHG",
+          "name": "票40",
+          "streak": 4,
+          "amount": 938174469.4,
+          "themes": ["题材05", "题材28"]
+        },
+        {
+          "symbol": "600141.XSHG",
+          "name": "票41",
+          "streak": 2,
+          "amount": 24710997.82,
+          "themes": ["题材05", "题材17"]
+        },
+        {
+          "symbol": "600142.XSHG",
+          "name": "票42",
+          "streak": 1,
+          "amount": 776039997.41,
+          "themes": ["题材05", "题材21"]
+        },
+        {
+          "symbol": "600143.XSHG",
+          "name": "票43",
+          "streak": 2,
+          "amount": 999519000.27,
+          "themes": ["题材05", "题材06"]
+        },
+        {
+          "symbol": "600144.XSHG",
+          "name": "票44",
+          "streak": 4,
+          "amount": 439903934.17,
+          "themes": ["题材05"]
+        },
+        {
+          "symbol": "600145.XSHG",
+          "name": "票45",
+          "streak": 1,
+          "amount": 184633744.28,
+          "themes": ["题材05"]
+        },
+        {
+          "symbol": "600146.XSHG",
+          "name": "票46",
+          "streak": 1,
+          "amount": 126572385.07,
+          "themes": ["题材05"]
+        },
+        {
+          "symbol": "600147.XSHG",
+          "name": "票47",
+          "streak": 6,
+          "amount": 118582211.62,
+          "themes": ["题材05", "题材07"]
+        },
+        {
+          "symbol": "600148.XSHG",
+          "name": "票48",
+          "streak": 1,
+          "amount": 619060496.75,
+          "themes": ["题材05", "题材16"]
+        },
+        {
+          "symbol": "600149.XSHG",
+          "name": "票49",
+          "streak": 4,
+          "amount": 413528461.09,
+          "themes": ["题材05", "题材09"]
+        },
+        {
+          "symbol": "600150.XSHG",
+          "name": "票50",
+          "streak": 3,
+          "amount": 996555762.24,
+          "themes": ["题材05"]
+        },
+        {
+          "symbol": "600151.XSHG",
+          "name": "票51",
+          "streak": 1,
+          "amount": 774934968.83,
+          "themes": ["题材06"]
+        },
+        {
+          "symbol": "600152.XSHG",
+          "name": "票52",
+          "streak": 1,
+          "amount": 307361599.49,
+          "themes": ["题材06"]
+        },
+        {
+          "symbol": "600153.XSHG",
+          "name": "票53",
+          "streak": 1,
+          "amount": 470761652.88,
+          "themes": ["题材06"]
+        },
+        {
+          "symbol": "600154.XSHG",
+          "name": "票54",
+          "streak": 1,
+          "amount": 120369298.14,
+          "themes": ["题材06"]
+        },
+        {
+          "symbol": "600155.XSHG",
+          "name": "票55",
+          "streak": 1,
+          "amount": 162921494.47,
+          "themes": ["题材06"]
+        },
+        {
+          "symbol": "600156.XSHG",
+          "name": "票56",
+          "streak": 3,
+          "amount": 897956419.3,
+          "themes": ["题材07", "题材04"]
+        },
+        {
+          "symbol": "600157.XSHG",
+          "name": "票57",
+          "streak": 4,
+          "amount": 283246078.55,
+          "themes": ["题材07"]
+        },
+        {
+          "symbol": "600158.XSHG",
+          "name": "*ST票58",
+          "streak": 1,
+          "amount": 447674327.19,
+          "themes": ["题材07"]
+        },
+        {
+          "symbol": "600159.XSHG",
+          "name": "票59",
+          "streak": 6,
+          "amount": 73691064.75,
+          "themes": ["题材08"]
+        },
+        {
+          "symbol": "600160.XSHG",
+          "name": "票60",
+          "streak": 1,
+          "amount": 915438490.3,
+          "themes": ["题材08", "题材27"]
+        },
+        {
+          "symbol": "600161.XSHG",
+          "name": "票61",
+          "streak": 1,
+          "amount": 942204212.12,
+          "themes": ["题材08", "题材00"]
+        },
+        {
+          "symbol": "600162.XSHG",
+          "name": "票62",
+          "streak": 1,
+          "amount": 161306169.0,
+          "themes": ["题材08", "题材16"]
+        },
+        {
+          "symbol": "600163.XSHG",
+          "name": "票63",
+          "streak": 4,
+          "amount": 687159916.62,
+          "themes": ["题材08"]
+        },
+        {
+          "symbol": "600164.XSHG",
+          "name": "票64",
+          "streak": 1,
+          "amount": 747843519.3,
+          "themes": ["题材08", "题材24"]
+        },
+        {
+          "symbol": "600165.XSHG",
+          "name": "票65",
+          "streak": 3,
+          "amount": 994974105.62,
+          "themes": ["题材08"]
+        },
+        {
+          "symbol": "600166.XSHG",
+          "name": "票66",
+          "streak": 2,
+          "amount": 446077612.64,
+          "themes": ["题材08"]
+        },
+        {
+          "symbol": "600167.XSHG",
+          "name": "票67",
+          "streak": 2,
+          "amount": 706618782.13,
+          "themes": ["题材08"]
+        },
+        {
+          "symbol": "600168.XSHG",
+          "name": "票68",
+          "streak": 4,
+          "amount": 222692627.21,
+          "themes": ["题材08"]
+        },
+        {
+          "symbol": "600169.XSHG",
+          "name": "票69",
+          "streak": 1,
+          "amount": 818377963.63,
+          "themes": ["题材08"]
+        },
+        {
+          "symbol": "600170.XSHG",
+          "name": "票70",
+          "streak": 4,
+          "amount": 175457752.64,
+          "themes": ["题材08"]
+        },
+        {
+          "symbol": "600171.XSHG",
+          "name": "票71",
+          "streak": 2,
+          "amount": 159653786.42,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600172.XSHG",
+          "name": "票72",
+          "streak": 1,
+          "amount": 841915577.88,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600173.XSHG",
+          "name": "票73",
+          "streak": 3,
+          "amount": 702850911.17,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600174.XSHG",
+          "name": "票74",
+          "streak": 1,
+          "amount": 248785607.74,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600175.XSHG",
+          "name": "票75",
+          "streak": 1,
+          "amount": 365570352.86,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600176.XSHG",
+          "name": "票76",
+          "streak": 2,
+          "amount": 526103285.14,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600177.XSHG",
+          "name": "票77",
+          "streak": 2,
+          "amount": 471884263.98,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600178.XSHG",
+          "name": "票78",
+          "streak": 4,
+          "amount": 158442529.74,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600179.XSHG",
+          "name": "票79",
+          "streak": 3,
+          "amount": 406933490.28,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600180.XSHG",
+          "name": "票80",
+          "streak": 6,
+          "amount": 207385881.38,
+          "themes": ["题材09"]
+        },
+        {
+          "symbol": "600181.XSHG",
+          "name": "*ST票81",
+          "streak": 1,
+          "amount": 457828348.73,
+          "themes": ["题材10"]
+        },
+        {
+          "symbol": "600182.XSHG",
+          "name": "票82",
+          "streak": 2,
+          "amount": 270608754.18,
+          "themes": ["题材10", "题材35"]
+        },
+        {
+          "symbol": "600183.XSHG",
+          "name": "票83",
+          "streak": 3,
+          "amount": 869066617.56,
+          "themes": ["题材10"]
+        },
+        {
+          "symbol": "600184.XSHG",
+          "name": "票84",
+          "streak": 1,
+          "amount": 678469378.88,
+          "themes": ["题材10"]
+        },
+        {
+          "symbol": "600185.XSHG",
+          "name": "票85",
+          "streak": 1,
+          "amount": 959235364.66,
+          "themes": ["题材10", "题材39"]
+        },
+        {
+          "symbol": "600186.XSHG",
+          "name": "票86",
+          "streak": 2,
+          "amount": 496597735.43,
+          "themes": ["题材10"]
+        },
+        {
+          "symbol": "600187.XSHG",
+          "name": "票87",
+          "streak": 1,
+          "amount": 861496215.66,
+          "themes": ["题材10"]
+        },
+        {
+          "symbol": "600188.XSHG",
+          "name": "票88",
+          "streak": 1,
+          "amount": 137039788.97,
+          "themes": ["题材10", "题材04"]
+        },
+        {
+          "symbol": "600189.XSHG",
+          "name": "票89",
+          "streak": 2,
+          "amount": 908057851.01,
+          "themes": ["题材10"]
+        },
+        {
+          "symbol": "600190.XSHG",
+          "name": "票90",
+          "streak": 3,
+          "amount": 535593889.4,
+          "themes": ["题材10"]
+        },
+        {
+          "symbol": "600191.XSHG",
+          "name": "票91",
+          "streak": 1,
+          "amount": 757123348.61,
+          "themes": ["题材11", "题材27"]
+        },
+        {
+          "symbol": "600192.XSHG",
+          "name": "票92",
+          "streak": 6,
+          "amount": 987285234.68,
+          "themes": ["题材11"]
+        },
+        {
+          "symbol": "600193.XSHG",
+          "name": "票93",
+          "streak": 2,
+          "amount": 669274259.51,
+          "themes": ["题材11"]
+        },
+        {
+          "symbol": "600194.XSHG",
+          "name": "票94",
+          "streak": 3,
+          "amount": 319783880.27,
+          "themes": ["题材12"]
+        },
+        {
+          "symbol": "600195.XSHG",
+          "name": "票95",
+          "streak": 4,
+          "amount": 866852081.64,
+          "themes": ["题材12", "题材08"]
+        },
+        {
+          "symbol": "600196.XSHG",
+          "name": "票96",
+          "streak": 1,
+          "amount": 675423461.07,
+          "themes": ["题材12"]
+        },
+        {
+          "symbol": "600197.XSHG",
+          "name": "票97",
+          "streak": 4,
+          "amount": 908984564.71,
+          "themes": ["题材12"]
+        },
+        {
+          "symbol": "600198.XSHG",
+          "name": "票98",
+          "streak": 4,
+          "amount": 975364552.66,
+          "themes": ["题材12"]
+        },
+        {
+          "symbol": "600199.XSHG",
+          "name": "票99",
+          "streak": 1,
+          "amount": 604635144.87,
+          "themes": ["题材12"]
+        },
+        {
+          "symbol": "600200.XSHG",
+          "name": "票100",
+          "streak": 4,
+          "amount": 413649642.86,
+          "themes": ["题材12"]
+        },
+        {
+          "symbol": "600201.XSHG",
+          "name": "票101",
+          "streak": 6,
+          "amount": 784273648.34,
+          "themes": ["题材12", "题材11"]
+        },
+        {
+          "symbol": "600202.XSHG",
+          "name": "票102",
+          "streak": 1,
+          "amount": 785628365.27,
+          "themes": ["题材12"]
+        },
+        {
+          "symbol": "600203.XSHG",
+          "name": "票103",
+          "streak": 1,
+          "amount": 800802136.73,
+          "themes": ["题材12"]
+        },
+        {
+          "symbol": "600204.XSHG",
+          "name": "票104",
+          "streak": 1,
+          "amount": 99345619.15,
+          "themes": ["题材12"]
+        },
+        {
+          "symbol": "600205.XSHG",
+          "name": "票105",
+          "streak": 1,
+          "amount": 932707424.1,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600206.XSHG",
+          "name": "票106",
+          "streak": 1,
+          "amount": 390877476.25,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600207.XSHG",
+          "name": "*ST票107",
+          "streak": 4,
+          "amount": 520150578.12,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600208.XSHG",
+          "name": "票108",
+          "streak": 1,
+          "amount": 641936787.31,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600209.XSHG",
+          "name": "票109",
+          "streak": 1,
+          "amount": 721841297.66,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600210.XSHG",
+          "name": "票110",
+          "streak": 1,
+          "amount": 193483730.24,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600211.XSHG",
+          "name": "票111",
+          "streak": 1,
+          "amount": 678778734.31,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600212.XSHG",
+          "name": "票112",
+          "streak": 1,
+          "amount": 930898400.14,
+          "themes": ["题材13", "题材13"]
+        },
+        {
+          "symbol": "600213.XSHG",
+          "name": "票113",
+          "streak": 1,
+          "amount": 638768324.48,
+          "themes": ["题材13", "题材37"]
+        },
+        {
+          "symbol": "600214.XSHG",
+          "name": "票114",
+          "streak": 3,
+          "amount": 947483769.09,
+          "themes": ["题材13", "题材10"]
+        },
+        {
+          "symbol": "600215.XSHG",
+          "name": "票115",
+          "streak": 1,
+          "amount": 665674442.21,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600216.XSHG",
+          "name": "票116",
+          "streak": 1,
+          "amount": 383575784.39,
+          "themes": ["题材13", "题材39"]
+        },
+        {
+          "symbol": "600217.XSHG",
+          "name": "票117",
+          "streak": 3,
+          "amount": 964772816.72,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600218.XSHG",
+          "name": "票118",
+          "streak": 4,
+          "amount": 971395600.57,
+          "themes": ["题材13"]
+        },
+        {
+          "symbol": "600219.XSHG",
+          "name": "票119",
+          "streak": 4,
+          "amount": 985129803.39,
+          "themes": ["题材14"]
+        },
+        {
+          "symbol": "600220.XSHG",
+          "name": "票120",
+          "streak": 1,
+          "amount": 762866932.9,
+          "themes": ["题材14"]
+        },
+        {
+          "symbol": "600221.XSHG",
+          "name": "票121",
+          "streak": 1,
+          "amount": 945274557.94,
+          "themes": ["题材14"]
+        },
+        {
+          "symbol": "600222.XSHG",
+          "name": "票122",
+          "streak": 3,
+          "amount": 685107872.9,
+          "themes": ["题材14", "题材14"]
+        },
+        {
+          "symbol": "600223.XSHG",
+          "name": "票123",
+          "streak": 2,
+          "amount": 825707095.11,
+          "themes": ["题材14"]
+        },
+        {
+          "symbol": "600224.XSHG",
+          "name": "票124",
+          "streak": 1,
+          "amount": 437190072.35,
+          "themes": ["题材14", "题材20"]
+        },
+        {
+          "symbol": "600225.XSHG",
+          "name": "票125",
+          "streak": 1,
+          "amount": 603490679.04,
+          "themes": ["题材14"]
+        },
+        {
+          "symbol": "600226.XSHG",
+          "name": "票126",
+          "streak": 2,
+          "amount": 899367033.09,
+          "themes": ["题材15"]
+        },
+        {
+          "symbol": "600227.XSHG",
+          "name": "票127",
+          "streak": 2,
+          "amount": 984105608.65,
+          "themes": ["题材15"]
+        },
+        {
+          "symbol": "600228.XSHG",
+          "name": "票128",
+          "streak": 3,
+          "amount": 233516182.59,
+          "themes": ["题材15"]
+        },
+        {
+          "symbol": "600229.XSHG",
+          "name": "票129",
+          "streak": 4,
+          "amount": 681512737.93,
+          "themes": ["题材15"]
+        },
+        {
+          "symbol": "600230.XSHG",
+          "name": "票130",
+          "streak": 1,
+          "amount": 653973667.22,
+          "themes": ["题材15"]
+        },
+        {
+          "symbol": "600231.XSHG",
+          "name": "票131",
+          "streak": 1,
+          "amount": 191589598.09,
+          "themes": ["题材15"]
+        },
+        {
+          "symbol": "600232.XSHG",
+          "name": "票132",
+          "streak": 2,
+          "amount": 596349499.8,
+          "themes": ["题材15"]
+        },
+        {
+          "symbol": "600233.XSHG",
+          "name": "票133",
+          "streak": 1,
+          "amount": 247480214.78,
+          "themes": ["题材15"]
+        },
+        {
+          "symbol": "600234.XSHG",
+          "name": "票134",
+          "streak": 3,
+          "amount": 192072050.45,
+          "themes": ["题材15", "题材08"]
+        },
+        {
+          "symbol": "600235.XSHG",
+          "name": "票135",
+          "streak": 1,
+          "amount": 408040723.2,
+          "themes": ["题材16", "题材22"]
+        },
+        {
+          "symbol": "600236.XSHG",
+          "name": "票136",
+          "streak": 1,
+          "amount": 736607999.1,
+          "themes": ["题材16", "题材26"]
+        },
+        {
+          "symbol": "600237.XSHG",
+          "name": "票137",
+          "streak": 2,
+          "amount": 75070492.11,
+          "themes": ["题材16"]
+        },
+        {
+          "symbol": "600238.XSHG",
+          "name": "票138",
+          "streak": 1,
+          "amount": 390936139.51,
+          "themes": ["题材16"]
+        },
+        {
+          "symbol": "600239.XSHG",
+          "name": "票139",
+          "streak": 1,
+          "amount": 732905950.96,
+          "themes": ["题材16"]
+        },
+        {
+          "symbol": "600240.XSHG",
+          "name": "票140",
+          "streak": 2,
+          "amount": 772580966.93,
+          "themes": ["题材16", "题材35"]
+        },
+        {
+          "symbol": "600241.XSHG",
+          "name": "票141",
+          "streak": 2,
+          "amount": 990160313.45,
+          "themes": ["题材16"]
+        },
+        {
+          "symbol": "600242.XSHG",
+          "name": "票142",
+          "streak": 6,
+          "amount": 514115691.97,
+          "themes": ["题材17", "题材18"]
+        },
+        {
+          "symbol": "600243.XSHG",
+          "name": "票143",
+          "streak": 4,
+          "amount": 318295092.35,
+          "themes": ["题材17", "题材32"]
+        },
+        {
+          "symbol": "600244.XSHG",
+          "name": "票144",
+          "streak": 6,
+          "amount": 805342587.31,
+          "themes": ["题材17"]
+        },
+        {
+          "symbol": "600245.XSHG",
+          "name": "票145",
+          "streak": 1,
+          "amount": 781504374.47,
+          "themes": ["题材17"]
+        },
+        {
+          "symbol": "600246.XSHG",
+          "name": "票146",
+          "streak": 1,
+          "amount": 903915942.89,
+          "themes": ["题材17", "题材37"]
+        },
+        {
+          "symbol": "600247.XSHG",
+          "name": "票147",
+          "streak": 1,
+          "amount": 452846967.39,
+          "themes": ["题材17"]
+        },
+        {
+          "symbol": "600248.XSHG",
+          "name": "票148",
+          "streak": 4,
+          "amount": 663616424.38,
+          "themes": ["题材17"]
+        },
+        {
+          "symbol": "600249.XSHG",
+          "name": "票149",
+          "streak": 3,
+          "amount": 269495662.57,
+          "themes": ["题材17"]
+        },
+        {
+          "symbol": "600250.XSHG",
+          "name": "*ST票150",
+          "streak": 3,
+          "amount": 814225153.83,
+          "themes": ["题材17", "题材01"]
+        },
+        {
+          "symbol": "600251.XSHG",
+          "name": "票151",
+          "streak": 1,
+          "amount": 973503383.88,
+          "themes": ["题材18"]
+        },
+        {
+          "symbol": "600252.XSHG",
+          "name": "票152",
+          "streak": 3,
+          "amount": 244727292.75,
+          "themes": ["题材18"]
+        },
+        {
+          "symbol": "600253.XSHG",
+          "name": "票153",
+          "streak": 1,
+          "amount": 757806858.41,
+          "themes": ["题材18"]
+        },
+        {
+          "symbol": "600254.XSHG",
+          "name": "票154",
+          "streak": 1,
+          "amount": 296636857.53,
+          "themes": ["题材18", "题材22"]
+        },
+        {
+          "symbol": "600255.XSHG",
+          "name": "*ST票155",
+          "streak": 1,
+          "amount": 750715284.19,
+          "themes": ["题材18"]
+        },
+        {
+          "symbol": "600256.XSHG",
+          "name": "票156",
+          "streak": 1,
+          "amount": 288625692.94,
+          "themes": ["题材18"]
+        },
+        {
+          "symbol": "600257.XSHG",
+          "name": "票157",
+          "streak": 6,
+          "amount": 674547011.3,
+          "themes": ["题材18"]
+        },
+        {
+          "symbol": "600258.XSHG",
+          "name": "票158",
+          "streak": 3,
+          "amount": 900916793.38,
+          "themes": ["题材18"]
+        },
+        {
+          "symbol": "600259.XSHG",
+          "name": "票159",
+          "streak": 6,
+          "amount": 406029511.77,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600260.XSHG",
+          "name": "票160",
+          "streak": 1,
+          "amount": 57221798.91,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600261.XSHG",
+          "name": "票161",
+          "streak": 2,
+          "amount": 698616884.03,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600262.XSHG",
+          "name": "票162",
+          "streak": 1,
+          "amount": 738144642.15,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600263.XSHG",
+          "name": "票163",
+          "streak": 2,
+          "amount": 864022232.09,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600264.XSHG",
+          "name": "票164",
+          "streak": 4,
+          "amount": 975552775.13,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600265.XSHG",
+          "name": "票165",
+          "streak": 1,
+          "amount": 673610844.17,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600266.XSHG",
+          "name": "票166",
+          "streak": 6,
+          "amount": 227793963.91,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600267.XSHG",
+          "name": "票167",
+          "streak": 1,
+          "amount": 768567292.77,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600268.XSHG",
+          "name": "票168",
+          "streak": 6,
+          "amount": 896286041.75,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600269.XSHG",
+          "name": "票169",
+          "streak": 1,
+          "amount": 536839521.64,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600270.XSHG",
+          "name": "票170",
+          "streak": 2,
+          "amount": 428718311.15,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600271.XSHG",
+          "name": "票171",
+          "streak": 4,
+          "amount": 600778822.35,
+          "themes": ["题材19"]
+        },
+        {
+          "symbol": "600272.XSHG",
+          "name": "票172",
+          "streak": 2,
+          "amount": 513490856.39,
+          "themes": ["题材20"]
+        },
+        {
+          "symbol": "600273.XSHG",
+          "name": "票173",
+          "streak": 1,
+          "amount": 549307274.84,
+          "themes": ["题材20"]
+        },
+        {
+          "symbol": "600274.XSHG",
+          "name": "票174",
+          "streak": 2,
+          "amount": 999602167.21,
+          "themes": ["题材20"]
+        },
+        {
+          "symbol": "600275.XSHG",
+          "name": "票175",
+          "streak": 3,
+          "amount": 131506377.55,
+          "themes": ["题材20"]
+        },
+        {
+          "symbol": "600276.XSHG",
+          "name": "票176",
+          "streak": 2,
+          "amount": 74458101.28,
+          "themes": ["题材20"]
+        },
+        {
+          "symbol": "600277.XSHG",
+          "name": "票177",
+          "streak": 1,
+          "amount": 773853470.16,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600278.XSHG",
+          "name": "票178",
+          "streak": 1,
+          "amount": 216492557.29,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600279.XSHG",
+          "name": "票179",
+          "streak": 1,
+          "amount": 963250604.07,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600280.XSHG",
+          "name": "票180",
+          "streak": 1,
+          "amount": 321823458.94,
+          "themes": ["题材21", "题材18"]
+        },
+        {
+          "symbol": "600281.XSHG",
+          "name": "票181",
+          "streak": 1,
+          "amount": 698329563.39,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600282.XSHG",
+          "name": "票182",
+          "streak": 6,
+          "amount": 248360687.25,
+          "themes": ["题材21", "题材07"]
+        },
+        {
+          "symbol": "600283.XSHG",
+          "name": "*ST票183",
+          "streak": 2,
+          "amount": 560429585.14,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600284.XSHG",
+          "name": "票184",
+          "streak": 1,
+          "amount": 79788270.34,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600285.XSHG",
+          "name": "票185",
+          "streak": 1,
+          "amount": 534949212.4,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600286.XSHG",
+          "name": "票186",
+          "streak": 1,
+          "amount": 260165701.7,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600287.XSHG",
+          "name": "*ST票187",
+          "streak": 4,
+          "amount": 446260754.16,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600288.XSHG",
+          "name": "票188",
+          "streak": 1,
+          "amount": 447012463.14,
+          "themes": ["题材21", "题材16"]
+        },
+        {
+          "symbol": "600289.XSHG",
+          "name": "票189",
+          "streak": 1,
+          "amount": 216157441.1,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600290.XSHG",
+          "name": "票190",
+          "streak": 2,
+          "amount": 192454157.63,
+          "themes": ["题材21"]
+        },
+        {
+          "symbol": "600291.XSHG",
+          "name": "*ST票191",
+          "streak": 6,
+          "amount": 657580931.34,
+          "themes": ["题材22"]
+        },
+        {
+          "symbol": "600292.XSHG",
+          "name": "票192",
+          "streak": 1,
+          "amount": 875313878.62,
+          "themes": ["题材22", "题材22"]
+        },
+        {
+          "symbol": "600293.XSHG",
+          "name": "票193",
+          "streak": 1,
+          "amount": 879961486.36,
+          "themes": ["题材22"]
+        },
+        {
+          "symbol": "600294.XSHG",
+          "name": "票194",
+          "streak": 2,
+          "amount": 772051374.8,
+          "themes": ["题材22"]
+        },
+        {
+          "symbol": "600295.XSHG",
+          "name": "票195",
+          "streak": 6,
+          "amount": 298513170.69,
+          "themes": ["题材22"]
+        },
+        {
+          "symbol": "600296.XSHG",
+          "name": "票196",
+          "streak": 6,
+          "amount": 91600651.76,
+          "themes": ["题材22"]
+        },
+        {
+          "symbol": "600297.XSHG",
+          "name": "票197",
+          "streak": 6,
+          "amount": 242976579.6,
+          "themes": ["题材22", "题材05"]
+        },
+        {
+          "symbol": "600298.XSHG",
+          "name": "票198",
+          "streak": 1,
+          "amount": 215878612.22,
+          "themes": ["题材22"]
+        },
+        {
+          "symbol": "600299.XSHG",
+          "name": "票199",
+          "streak": 1,
+          "amount": 78036466.99,
+          "themes": ["题材22"]
+        },
+        {
+          "symbol": "600300.XSHG",
+          "name": "票200",
+          "streak": 6,
+          "amount": 415198494.47,
+          "themes": ["题材22"]
+        },
+        {
+          "symbol": "600301.XSHG",
+          "name": "票201",
+          "streak": 2,
+          "amount": 740317237.75,
+          "themes": ["题材22"]
+        },
+        {
+          "symbol": "600302.XSHG",
+          "name": "票202",
+          "streak": 6,
+          "amount": 167547661.37,
+          "themes": ["题材23"]
+        },
+        {
+          "symbol": "600303.XSHG",
+          "name": "票203",
+          "streak": 1,
+          "amount": 58077161.4,
+          "themes": ["题材23"]
+        },
+        {
+          "symbol": "600304.XSHG",
+          "name": "票204",
+          "streak": 1,
+          "amount": 390441666.02,
+          "themes": ["题材23"]
+        },
+        {
+          "symbol": "600305.XSHG",
+          "name": "票205",
+          "streak": 1,
+          "amount": 405750173.08,
+          "themes": ["题材23", "题材22"]
+        },
+        {
+          "symbol": "600306.XSHG",
+          "name": "票206",
+          "streak": 6,
+          "amount": 476085353.28,
+          "themes": ["题材23", "题材25"]
+        },
+        {
+          "symbol": "600307.XSHG",
+          "name": "票207",
+          "streak": 3,
+          "amount": 610010794.56,
+          "themes": ["题材24", "题材30"]
+        },
+        {
+          "symbol": "600308.XSHG",
+          "name": "*ST票208",
+          "streak": 2,
+          "amount": 294857519.18,
+          "themes": ["题材24"]
+        },
+        {
+          "symbol": "600309.XSHG",
+          "name": "票209",
+          "streak": 1,
+          "amount": 118525597.94,
+          "themes": ["题材24", "题材25"]
+        },
+        {
+          "symbol": "600310.XSHG",
+          "name": "票210",
+          "streak": 1,
+          "amount": 731301120.88,
+          "themes": ["题材24", "题材36"]
+        },
+        {
+          "symbol": "600311.XSHG",
+          "name": "票211",
+          "streak": 1,
+          "amount": 942729199.89,
+          "themes": ["题材24"]
+        },
+        {
+          "symbol": "600312.XSHG",
+          "name": "票212",
+          "streak": 6,
+          "amount": 780561436.39,
+          "themes": ["题材24"]
+        },
+        {
+          "symbol": "600313.XSHG",
+          "name": "票213",
+          "streak": 2,
+          "amount": 936963326.08,
+          "themes": ["题材24"]
+        },
+        {
+          "symbol": "600314.XSHG",
+          "name": "票214",
+          "streak": 1,
+          "amount": 608769561.2,
+          "themes": ["题材24", "题材39"]
+        },
+        {
+          "symbol": "600315.XSHG",
+          "name": "票215",
+          "streak": 2,
+          "amount": 344555514.02,
+          "themes": ["题材25"]
+        },
+        {
+          "symbol": "600316.XSHG",
+          "name": "票216",
+          "streak": 1,
+          "amount": 963168458.2,
+          "themes": ["题材25", "题材16"]
+        },
+        {
+          "symbol": "600317.XSHG",
+          "name": "票217",
+          "streak": 4,
+          "amount": 8281688.94,
+          "themes": ["题材25", "题材28"]
+        },
+        {
+          "symbol": "600318.XSHG",
+          "name": "票218",
+          "streak": 6,
+          "amount": 334949488.16,
+          "themes": ["题材26"]
+        },
+        {
+          "symbol": "600319.XSHG",
+          "name": "票219",
+          "streak": 1,
+          "amount": 362097074.82,
+          "themes": ["题材26"]
+        },
+        {
+          "symbol": "600320.XSHG",
+          "name": "票220",
+          "streak": 1,
+          "amount": 813322132.95,
+          "themes": ["题材26"]
+        },
+        {
+          "symbol": "600321.XSHG",
+          "name": "票221",
+          "streak": 2,
+          "amount": 290908348.13,
+          "themes": ["题材26"]
+        },
+        {
+          "symbol": "600322.XSHG",
+          "name": "票222",
+          "streak": 6,
+          "amount": 905293526.27,
+          "themes": ["题材26"]
+        },
+        {
+          "symbol": "600323.XSHG",
+          "name": "票223",
+          "streak": 4,
+          "amount": 973259708.54,
+          "themes": ["题材26", "题材34"]
+        },
+        {
+          "symbol": "600324.XSHG",
+          "name": "票224",
+          "streak": 2,
+          "amount": 935071005.07,
+          "themes": ["题材26", "题材04"]
+        },
+        {
+          "symbol": "600325.XSHG",
+          "name": "*ST票225",
+          "streak": 1,
+          "amount": 233097422.85,
+          "themes": ["题材26", "题材21"]
+        },
+        {
+          "symbol": "600326.XSHG",
+          "name": "票226",
+          "streak": 2,
+          "amount": 61137758.87,
+          "themes": ["题材26"]
+        },
+        {
+          "symbol": "600327.XSHG",
+          "name": "票227",
+          "streak": 4,
+          "amount": 658067164.22,
+          "themes": ["题材26"]
+        },
+        {
+          "symbol": "600328.XSHG",
+          "name": "票228",
+          "streak": 1,
+          "amount": 719349008.2,
+          "themes": ["题材26", "题材32"]
+        },
+        {
+          "symbol": "600329.XSHG",
+          "name": "票229",
+          "streak": 4,
+          "amount": 867507881.11,
+          "themes": ["题材26"]
+        },
+        {
+          "symbol": "600330.XSHG",
+          "name": "票230",
+          "streak": 6,
+          "amount": 170844658.55,
+          "themes": ["题材27", "题材21"]
+        },
+        {
+          "symbol": "600331.XSHG",
+          "name": "票231",
+          "streak": 1,
+          "amount": 350171102.38,
+          "themes": ["题材27"]
+        },
+        {
+          "symbol": "600332.XSHG",
+          "name": "票232",
+          "streak": 2,
+          "amount": 319838252.49,
+          "themes": ["题材27"]
+        },
+        {
+          "symbol": "600333.XSHG",
+          "name": "*ST票233",
+          "streak": 4,
+          "amount": 932398706.27,
+          "themes": ["题材27", "题材26"]
+        },
+        {
+          "symbol": "600334.XSHG",
+          "name": "票234",
+          "streak": 6,
+          "amount": 502827792.18,
+          "themes": ["题材27"]
+        },
+        {
+          "symbol": "600335.XSHG",
+          "name": "*ST票235",
+          "streak": 2,
+          "amount": 267922888.21,
+          "themes": ["题材27", "题材26"]
+        },
+        {
+          "symbol": "600336.XSHG",
+          "name": "票236",
+          "streak": 1,
+          "amount": 279724144.04,
+          "themes": ["题材27"]
+        },
+        {
+          "symbol": "600337.XSHG",
+          "name": "票237",
+          "streak": 1,
+          "amount": 671985219.34,
+          "themes": ["题材27"]
+        },
+        {
+          "symbol": "600338.XSHG",
+          "name": "票238",
+          "streak": 2,
+          "amount": 422062876.61,
+          "themes": ["题材28"]
+        },
+        {
+          "symbol": "600339.XSHG",
+          "name": "票239",
+          "streak": 1,
+          "amount": 850646103.85,
+          "themes": ["题材28"]
+        },
+        {
+          "symbol": "600340.XSHG",
+          "name": "票240",
+          "streak": 2,
+          "amount": 6951481.1,
+          "themes": ["题材28"]
+        },
+        {
+          "symbol": "600341.XSHG",
+          "name": "票241",
+          "streak": 2,
+          "amount": 824693093.17,
+          "themes": ["题材28"]
+        },
+        {
+          "symbol": "600342.XSHG",
+          "name": "票242",
+          "streak": 1,
+          "amount": 305276573.76,
+          "themes": ["题材28"]
+        },
+        {
+          "symbol": "600343.XSHG",
+          "name": "票243",
+          "streak": 2,
+          "amount": 179118793.1,
+          "themes": ["题材28"]
+        },
+        {
+          "symbol": "600344.XSHG",
+          "name": "票244",
+          "streak": 4,
+          "amount": 632061405.17,
+          "themes": ["题材28"]
+        },
+        {
+          "symbol": "600345.XSHG",
+          "name": "票245",
+          "streak": 1,
+          "amount": 722379970.71,
+          "themes": ["题材28", "题材05"]
+        },
+        {
+          "symbol": "600346.XSHG",
+          "name": "票246",
+          "streak": 1,
+          "amount": 695793976.69,
+          "themes": ["题材28", "题材28"]
+        },
+        {
+          "symbol": "600347.XSHG",
+          "name": "票247",
+          "streak": 2,
+          "amount": 296956342.88,
+          "themes": ["题材29"]
+        },
+        {
+          "symbol": "600348.XSHG",
+          "name": "票248",
+          "streak": 2,
+          "amount": 235281702.67,
+          "themes": ["题材29"]
+        },
+        {
+          "symbol": "600349.XSHG",
+          "name": "票249",
+          "streak": 4,
+          "amount": 321534998.5,
+          "themes": ["题材29"]
+        },
+        {
+          "symbol": "600350.XSHG",
+          "name": "票250",
+          "streak": 1,
+          "amount": 367959632.87,
+          "themes": ["题材29"]
+        },
+        {
+          "symbol": "600351.XSHG",
+          "name": "票251",
+          "streak": 1,
+          "amount": 342838385.91,
+          "themes": ["题材29"]
+        },
+        {
+          "symbol": "600352.XSHG",
+          "name": "票252",
+          "streak": 1,
+          "amount": 593103999.92,
+          "themes": ["题材29", "题材35"]
+        },
+        {
+          "symbol": "600353.XSHG",
+          "name": "票253",
+          "streak": 4,
+          "amount": 611326249.11,
+          "themes": ["题材29"]
+        },
+        {
+          "symbol": "600354.XSHG",
+          "name": "票254",
+          "streak": 3,
+          "amount": 68542421.67,
+          "themes": ["题材29"]
+        },
+        {
+          "symbol": "600355.XSHG",
+          "name": "票255",
+          "streak": 1,
+          "amount": 394187695.38,
+          "themes": ["题材29", "题材35"]
+        },
+        {
+          "symbol": "600356.XSHG",
+          "name": "票256",
+          "streak": 1,
+          "amount": 251637521.54,
+          "themes": ["题材30"]
+        },
+        {
+          "symbol": "600357.XSHG",
+          "name": "票257",
+          "streak": 1,
+          "amount": 98988505.39,
+          "themes": ["题材30"]
+        },
+        {
+          "symbol": "600358.XSHG",
+          "name": "票258",
+          "streak": 4,
+          "amount": 618785073.33,
+          "themes": ["题材30"]
+        },
+        {
+          "symbol": "600359.XSHG",
+          "name": "票259",
+          "streak": 6,
+          "amount": 478159222.88,
+          "themes": ["题材30"]
+        },
+        {
+          "symbol": "600360.XSHG",
+          "name": "票260",
+          "streak": 3,
+          "amount": 717280543.6,
+          "themes": ["题材30"]
+        },
+        {
+          "symbol": "600361.XSHG",
+          "name": "票261",
+          "streak": 1,
+          "amount": 819974436.83,
+          "themes": ["题材30"]
+        },
+        {
+          "symbol": "600362.XSHG",
+          "name": "票262",
+          "streak": 1,
+          "amount": 408863072.97,
+          "themes": ["题材30"]
+        },
+        {
+          "symbol": "600363.XSHG",
+          "name": "票263",
+          "streak": 2,
+          "amount": 517572478.39,
+          "themes": ["题材30"]
+        },
+        {
+          "symbol": "600364.XSHG",
+          "name": "票264",
+          "streak": 1,
+          "amount": 836962998.09,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600365.XSHG",
+          "name": "票265",
+          "streak": 1,
+          "amount": 95633037.53,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600366.XSHG",
+          "name": "票266",
+          "streak": 1,
+          "amount": 400181011.98,
+          "themes": ["题材31", "题材29"]
+        },
+        {
+          "symbol": "600367.XSHG",
+          "name": "票267",
+          "streak": 2,
+          "amount": 176613087.96,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600368.XSHG",
+          "name": "票268",
+          "streak": 1,
+          "amount": 579499108.89,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600369.XSHG",
+          "name": "票269",
+          "streak": 1,
+          "amount": 922951455.43,
+          "themes": ["题材31", "题材19"]
+        },
+        {
+          "symbol": "600370.XSHG",
+          "name": "票270",
+          "streak": 1,
+          "amount": 364516329.77,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600371.XSHG",
+          "name": "*ST票271",
+          "streak": 2,
+          "amount": 591646911.74,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600372.XSHG",
+          "name": "*ST票272",
+          "streak": 6,
+          "amount": 78564756.6,
+          "themes": ["题材31", "题材32"]
+        },
+        {
+          "symbol": "600373.XSHG",
+          "name": "票273",
+          "streak": 1,
+          "amount": 279194200.12,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600374.XSHG",
+          "name": "票274",
+          "streak": 1,
+          "amount": 115906868.39,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600375.XSHG",
+          "name": "票275",
+          "streak": 1,
+          "amount": 111219913.98,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600376.XSHG",
+          "name": "票276",
+          "streak": 4,
+          "amount": 69251142.38,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600377.XSHG",
+          "name": "票277",
+          "streak": 6,
+          "amount": 772330228.34,
+          "themes": ["题材31"]
+        },
+        {
+          "symbol": "600378.XSHG",
+          "name": "票278",
+          "streak": 1,
+          "amount": 289931521.23,
+          "themes": ["题材32", "题材30"]
+        },
+        {
+          "symbol": "600379.XSHG",
+          "name": "票279",
+          "streak": 3,
+          "amount": 675821637.22,
+          "themes": ["题材32"]
+        },
+        {
+          "symbol": "600380.XSHG",
+          "name": "票280",
+          "streak": 4,
+          "amount": 167874274.58,
+          "themes": ["题材32", "题材33"]
+        },
+        {
+          "symbol": "600381.XSHG",
+          "name": "票281",
+          "streak": 6,
+          "amount": 414701723.73,
+          "themes": ["题材32"]
+        },
+        {
+          "symbol": "600382.XSHG",
+          "name": "票282",
+          "streak": 2,
+          "amount": 113964102.44,
+          "themes": ["题材32"]
+        },
+        {
+          "symbol": "600383.XSHG",
+          "name": "票283",
+          "streak": 4,
+          "amount": 692048090.4,
+          "themes": ["题材32"]
+        },
+        {
+          "symbol": "600384.XSHG",
+          "name": "票284",
+          "streak": 2,
+          "amount": 749291050.7,
+          "themes": ["题材32"]
+        },
+        {
+          "symbol": "600385.XSHG",
+          "name": "票285",
+          "streak": 1,
+          "amount": 661850383.97,
+          "themes": ["题材32"]
+        },
+        {
+          "symbol": "600386.XSHG",
+          "name": "票286",
+          "streak": 2,
+          "amount": 859053753.76,
+          "themes": ["题材32"]
+        },
+        {
+          "symbol": "600387.XSHG",
+          "name": "票287",
+          "streak": 4,
+          "amount": 246875890.97,
+          "themes": ["题材32"]
+        },
+        {
+          "symbol": "600388.XSHG",
+          "name": "票288",
+          "streak": 2,
+          "amount": 953338876.24,
+          "themes": ["题材32"]
+        },
+        {
+          "symbol": "600389.XSHG",
+          "name": "票289",
+          "streak": 4,
+          "amount": 709496182.4,
+          "themes": ["题材33", "题材29"]
+        },
+        {
+          "symbol": "600390.XSHG",
+          "name": "票290",
+          "streak": 2,
+          "amount": 314752504.79,
+          "themes": ["题材33"]
+        },
+        {
+          "symbol": "600391.XSHG",
+          "name": "票291",
+          "streak": 1,
+          "amount": 486134884.15,
+          "themes": ["题材33", "题材03"]
+        },
+        {
+          "symbol": "600392.XSHG",
+          "name": "票292",
+          "streak": 1,
+          "amount": 279813141.85,
+          "themes": ["题材34"]
+        },
+        {
+          "symbol": "600393.XSHG",
+          "name": "票293",
+          "streak": 6,
+          "amount": 558978787.38,
+          "themes": ["题材34"]
+        },
+        {
+          "symbol": "600394.XSHG",
+          "name": "票294",
+          "streak": 1,
+          "amount": 605012243.85,
+          "themes": ["题材34", "题材05"]
+        },
+        {
+          "symbol": "600395.XSHG",
+          "name": "票295",
+          "streak": 2,
+          "amount": 691277043.99,
+          "themes": ["题材34"]
+        },
+        {
+          "symbol": "600396.XSHG",
+          "name": "票296",
+          "streak": 1,
+          "amount": 414962409.36,
+          "themes": ["题材35", "题材17"]
+        },
+        {
+          "symbol": "600397.XSHG",
+          "name": "票297",
+          "streak": 1,
+          "amount": 131237143.99,
+          "themes": ["题材35"]
+        },
+        {
+          "symbol": "600398.XSHG",
+          "name": "票298",
+          "streak": 3,
+          "amount": 469875158.23,
+          "themes": ["题材35"]
+        },
+        {
+          "symbol": "600399.XSHG",
+          "name": "票299",
+          "streak": 1,
+          "amount": 341586121.43,
+          "themes": ["题材35"]
+        },
+        {
+          "symbol": "600400.XSHG",
+          "name": "票300",
+          "streak": 4,
+          "amount": 79628973.82,
+          "themes": ["题材35"]
+        },
+        {
+          "symbol": "600401.XSHG",
+          "name": "票301",
+          "streak": 1,
+          "amount": 62736100.84,
+          "themes": ["题材35"]
+        },
+        {
+          "symbol": "600402.XSHG",
+          "name": "票302",
+          "streak": 2,
+          "amount": 24877299.6,
+          "themes": ["题材35"]
+        },
+        {
+          "symbol": "600403.XSHG",
+          "name": "*ST票303",
+          "streak": 4,
+          "amount": 933321886.84,
+          "themes": ["题材36", "题材35"]
+        },
+        {
+          "symbol": "600404.XSHG",
+          "name": "票304",
+          "streak": 2,
+          "amount": 916992398.24,
+          "themes": ["题材36", "题材39"]
+        },
+        {
+          "symbol": "600405.XSHG",
+          "name": "票305",
+          "streak": 6,
+          "amount": 603993420.78,
+          "themes": ["题材36"]
+        },
+        {
+          "symbol": "600406.XSHG",
+          "name": "票306",
+          "streak": 1,
+          "amount": 719008623.22,
+          "themes": ["题材36"]
+        },
+        {
+          "symbol": "600407.XSHG",
+          "name": "票307",
+          "streak": 1,
+          "amount": 155822525.09,
+          "themes": ["题材36"]
+        },
+        {
+          "symbol": "600408.XSHG",
+          "name": "*ST票308",
+          "streak": 3,
+          "amount": 908628587.1,
+          "themes": ["题材36", "题材09"]
+        },
+        {
+          "symbol": "600409.XSHG",
+          "name": "票309",
+          "streak": 1,
+          "amount": 624948592.22,
+          "themes": ["题材36"]
+        },
+        {
+          "symbol": "600410.XSHG",
+          "name": "票310",
+          "streak": 6,
+          "amount": 287598485.31,
+          "themes": ["题材36"]
+        },
+        {
+          "symbol": "600411.XSHG",
+          "name": "票311",
+          "streak": 1,
+          "amount": 835130821.95,
+          "themes": ["题材36"]
+        },
+        {
+          "symbol": "600412.XSHG",
+          "name": "票312",
+          "streak": 3,
+          "amount": 453111710.01,
+          "themes": ["题材37"]
+        },
+        {
+          "symbol": "600413.XSHG",
+          "name": "票313",
+          "streak": 3,
+          "amount": 710332378.2,
+          "themes": ["题材37"]
+        },
+        {
+          "symbol": "600414.XSHG",
+          "name": "票314",
+          "streak": 1,
+          "amount": 815351589.36,
+          "themes": ["题材37", "题材05"]
+        },
+        {
+          "symbol": "600415.XSHG",
+          "name": "票315",
+          "streak": 1,
+          "amount": 804249492.65,
+          "themes": ["题材37"]
+        },
+        {
+          "symbol": "600416.XSHG",
+          "name": "票316",
+          "streak": 1,
+          "amount": 987265278.93,
+          "themes": ["题材37"]
+        },
+        {
+          "symbol": "600417.XSHG",
+          "name": "票317",
+          "streak": 1,
+          "amount": 644784611.79,
+          "themes": ["题材37", "题材02"]
+        },
+        {
+          "symbol": "600418.XSHG",
+          "name": "票318",
+          "streak": 2,
+          "amount": 607805946.96,
+          "themes": ["题材38"]
+        },
+        {
+          "symbol": "600419.XSHG",
+          "name": "票319",
+          "streak": 2,
+          "amount": 173443949.42,
+          "themes": ["题材38", "题材00"]
+        },
+        {
+          "symbol": "600420.XSHG",
+          "name": "票320",
+          "streak": 1,
+          "amount": 551788911.77,
+          "themes": ["题材38"]
+        },
+        {
+          "symbol": "600421.XSHG",
+          "name": "票321",
+          "streak": 1,
+          "amount": 474905243.69,
+          "themes": ["题材38", "题材39"]
+        },
+        {
+          "symbol": "600422.XSHG",
+          "name": "票322",
+          "streak": 2,
+          "amount": 609816354.12,
+          "themes": ["题材38", "题材29"]
+        },
+        {
+          "symbol": "600423.XSHG",
+          "name": "票323",
+          "streak": 1,
+          "amount": 391434121.03,
+          "themes": ["题材38"]
+        },
+        {
+          "symbol": "600424.XSHG",
+          "name": "票324",
+          "streak": 3,
+          "amount": 21741087.71,
+          "themes": ["题材38", "题材07"]
+        },
+        {
+          "symbol": "600425.XSHG",
+          "name": "票325",
+          "streak": 1,
+          "amount": 125161768.58,
+          "themes": ["题材38"]
+        },
+        {
+          "symbol": "600426.XSHG",
+          "name": "票326",
+          "streak": 1,
+          "amount": 189570258.4,
+          "themes": ["题材38", "题材19"]
+        },
+        {
+          "symbol": "600427.XSHG",
+          "name": "票327",
+          "streak": 6,
+          "amount": 329677056.43,
+          "themes": ["题材38"]
+        },
+        {
+          "symbol": "600428.XSHG",
+          "name": "票328",
+          "streak": 1,
+          "amount": 353185938.85,
+          "themes": ["题材38"]
+        },
+        {
+          "symbol": "600429.XSHG",
+          "name": "票329",
+          "streak": 3,
+          "amount": 968919745.62,
+          "themes": ["题材38"]
+        },
+        {
+          "symbol": "600430.XSHG",
+          "name": "票330",
+          "streak": 2,
+          "amount": 295992825.21,
+          "themes": ["题材38"]
+        },
+        {
+          "symbol": "600431.XSHG",
+          "name": "票331",
+          "streak": 1,
+          "amount": 557980709.9,
+          "themes": ["题材38"]
+        },
+        {
+          "symbol": "600432.XSHG",
+          "name": "票332",
+          "streak": 6,
+          "amount": 256210581.5,
+          "themes": ["题材39"]
+        },
+        {
+          "symbol": "600433.XSHG",
+          "name": "票333",
+          "streak": 4,
+          "amount": 130149677.35,
+          "themes": ["题材39", "题材19"]
+        },
+        {
+          "symbol": "600434.XSHG",
+          "name": "票334",
+          "streak": 6,
+          "amount": 305619130.94,
+          "themes": ["题材39"]
+        },
+        {
+          "symbol": "600435.XSHG",
+          "name": "票335",
+          "streak": 1,
+          "amount": 739936571.55,
+          "themes": ["题材39", "题材21"]
+        },
+        {
+          "symbol": "600436.XSHG",
+          "name": "票336",
+          "streak": 1,
+          "amount": 213657870.47,
+          "themes": ["题材39", "题材03"]
+        },
+        {
+          "symbol": "600437.XSHG",
+          "name": "票337",
+          "streak": 4,
+          "amount": 582985683.5,
+          "themes": ["题材39"]
+        },
+        {
+          "symbol": "600438.XSHG",
+          "name": "票338",
+          "streak": 2,
+          "amount": 519174722.27,
+          "themes": ["题材39"]
+        },
+        {
+          "symbol": "600439.XSHG",
+          "name": "票339",
+          "streak": 4,
+          "amount": 623887617.98,
+          "themes": ["题材39"]
+        },
+        {
+          "symbol": "600440.XSHG",
+          "name": "票340",
+          "streak": 2,
+          "amount": 415977236.57,
+          "themes": ["题材39", "题材36"]
+        },
+        {
+          "symbol": "600441.XSHG",
+          "name": "票341",
+          "streak": 4,
+          "amount": 118545770.63,
+          "themes": ["题材39", "题材30"]
+        },
+        {
+          "symbol": "600442.XSHG",
+          "name": "票342",
+          "streak": 1,
+          "amount": 388954629.93,
+          "themes": ["题材39", "题材08"]
+        },
+        {
+          "symbol": "600443.XSHG",
+          "name": "票343",
+          "streak": 1,
+          "amount": 518571867.56,
+          "themes": ["题材39", "题材10"]
+        },
+        {
+          "symbol": "600444.XSHG",
+          "name": "票344",
+          "streak": 1,
+          "amount": 123119483.57,
+          "themes": ["题材39"]
+        },
+        {
+          "symbol": "600445.XSHG",
+          "name": "票345",
+          "streak": 2,
+          "amount": 987762075.83,
+          "themes": ["题材39", "题材11"]
+        }
+      ],
+      "expected": [
+        {
+          "theme": "题材19",
+          "limitUpCount": 17,
+          "tier2Plus": 10,
+          "maxBoards": 6,
+          "boardsSum": 46,
+          "rungs": 4,
+          "leaderSymbol": "600268.XSHG",
+          "score": 87.5,
+          "rank": 1
+        },
+        {
+          "theme": "题材08",
+          "limitUpCount": 15,
+          "tier2Plus": 9,
+          "maxBoards": 6,
+          "boardsSum": 38,
+          "rungs": 4,
+          "leaderSymbol": "600159.XSHG",
+          "score": 84.10256410256409,
+          "rank": 2
+        },
+        {
+          "theme": "题材05",
+          "limitUpCount": 15,
+          "tier2Plus": 8,
+          "maxBoards": 6,
+          "boardsSum": 38,
+          "rungs": 4,
+          "leaderSymbol": "600297.XSHG",
+          "score": 83.14102564102564,
+          "rank": 3
+        },
+        {
+          "theme": "题材39",
+          "limitUpCount": 19,
+          "tier2Plus": 10,
+          "maxBoards": 6,
+          "boardsSum": 45,
+          "rungs": 3,
+          "leaderSymbol": "600434.XSHG",
+          "score": 80.7051282051282,
+          "rank": 4
+        },
+        {
+          "theme": "题材32",
+          "limitUpCount": 13,
+          "tier2Plus": 10,
+          "maxBoards": 6,
+          "boardsSum": 36,
+          "rungs": 4,
+          "leaderSymbol": "600381.XSHG",
+          "score": 80.32051282051282,
+          "rank": 5
+        },
+        {
+          "theme": "题材09",
+          "limitUpCount": 12,
+          "tier2Plus": 9,
+          "maxBoards": 6,
+          "boardsSum": 31,
+          "rungs": 4,
+          "leaderSymbol": "600180.XSHG",
+          "score": 74.67948717948718,
+          "rank": 6
+        },
+        {
+          "theme": "题材38",
+          "limitUpCount": 14,
+          "tier2Plus": 7,
+          "maxBoards": 6,
+          "boardsSum": 27,
+          "rungs": 3,
+          "leaderSymbol": "600427.XSHG",
+          "score": 71.85897435897436,
+          "rank": 7
+        },
+        {
+          "theme": "题材26",
+          "limitUpCount": 13,
+          "tier2Plus": 9,
+          "maxBoards": 6,
+          "boardsSum": 36,
+          "rungs": 3,
+          "leaderSymbol": "600322.XSHG",
+          "score": 71.47435897435898,
+          "rank": 8
+        },
+        {
+          "theme": "题材03",
+          "limitUpCount": 13,
+          "tier2Plus": 8,
+          "maxBoards": 6,
+          "boardsSum": 33,
+          "rungs": 3,
+          "leaderSymbol": "600132.XSHG",
+          "score": 70.51282051282051,
+          "rank": 9
+        },
+        {
+          "theme": "题材13",
+          "limitUpCount": 15,
+          "tier2Plus": 4,
+          "maxBoards": 6,
+          "boardsSum": 27,
+          "rungs": 3,
+          "leaderSymbol": "600104.XSHG",
+          "score": 68.14102564102565,
+          "rank": 10
+        },
+        {
+          "theme": "题材30",
+          "limitUpCount": 11,
+          "tier2Plus": 6,
+          "maxBoards": 6,
+          "boardsSum": 27,
+          "rungs": 4,
+          "leaderSymbol": "600359.XSHG",
+          "score": 66.21794871794872,
+          "rank": 11
+        },
+        {
+          "theme": "题材17",
+          "limitUpCount": 10,
+          "tier2Plus": 6,
+          "maxBoards": 6,
+          "boardsSum": 29,
+          "rungs": 4,
+          "leaderSymbol": "600244.XSHG",
+          "score": 63.52564102564102,
+          "rank": 12
+        },
+        {
+          "theme": "题材00",
+          "limitUpCount": 13,
+          "tier2Plus": 7,
+          "maxBoards": 6,
+          "boardsSum": 28,
+          "rungs": 2,
+          "leaderSymbol": "600109.XSHG",
+          "score": 60.51282051282052,
+          "rank": 13
+        },
+        {
+          "theme": "题材12",
+          "limitUpCount": 11,
+          "tier2Plus": 6,
+          "maxBoards": 6,
+          "boardsSum": 30,
+          "rungs": 3,
+          "leaderSymbol": "600201.XSHG",
+          "score": 58.52564102564103,
+          "rank": 14
+        },
+        {
+          "theme": "题材22",
+          "limitUpCount": 13,
+          "tier2Plus": 6,
+          "maxBoards": 6,
+          "boardsSum": 35,
+          "rungs": 2,
+          "leaderSymbol": "600300.XSHG",
+          "score": 58.3974358974359,
+          "rank": 15
+        },
+        {
+          "theme": "题材21",
+          "limitUpCount": 15,
+          "tier2Plus": 3,
+          "maxBoards": 6,
+          "boardsSum": 26,
+          "rungs": 2,
+          "leaderSymbol": "600282.XSHG",
+          "score": 56.6025641025641,
+          "rank": 16
+        },
+        {
+          "theme": "题材31",
+          "limitUpCount": 12,
+          "tier2Plus": 3,
+          "maxBoards": 6,
+          "boardsSum": 21,
+          "rungs": 3,
+          "leaderSymbol": "600377.XSHG",
+          "score": 55.833333333333336,
+          "rank": 17
+        },
+        {
+          "theme": "题材14",
+          "limitUpCount": 8,
+          "tier2Plus": 4,
+          "maxBoards": 6,
+          "boardsSum": 19,
+          "rungs": 4,
+          "leaderSymbol": "600109.XSHG",
+          "score": 53.846153846153854,
+          "rank": 18
+        },
+        {
+          "theme": "题材29",
+          "limitUpCount": 12,
+          "tier2Plus": 7,
+          "maxBoards": 4,
+          "boardsSum": 26,
+          "rungs": 3,
+          "leaderSymbol": "600389.XSHG",
+          "score": 53.78205128205129,
+          "rank": 19
+        },
+        {
+          "theme": "题材01",
+          "limitUpCount": 7,
+          "tier2Plus": 5,
+          "maxBoards": 6,
+          "boardsSum": 19,
+          "rungs": 4,
+          "leaderSymbol": "600114.XSHG",
+          "score": 53.717948717948715,
+          "rank": 20
+        },
+        {
+          "theme": "题材35",
+          "limitUpCount": 12,
+          "tier2Plus": 5,
+          "maxBoards": 4,
+          "boardsSum": 20,
+          "rungs": 3,
+          "leaderSymbol": "600400.XSHG",
+          "score": 49.93589743589744,
+          "rank": 21
+        },
+        {
+          "theme": "题材15",
+          "limitUpCount": 10,
+          "tier2Plus": 7,
+          "maxBoards": 4,
+          "boardsSum": 22,
+          "rungs": 3,
+          "leaderSymbol": "600229.XSHG",
+          "score": 47.05128205128205,
+          "rank": 22
+        },
+        {
+          "theme": "题材24",
+          "limitUpCount": 8,
+          "tier2Plus": 3,
+          "maxBoards": 6,
+          "boardsSum": 16,
+          "rungs": 3,
+          "leaderSymbol": "600312.XSHG",
+          "score": 43.269230769230774,
+          "rank": 23
+        },
+        {
+          "theme": "题材04",
+          "limitUpCount": 9,
+          "tier2Plus": 6,
+          "maxBoards": 4,
+          "boardsSum": 19,
+          "rungs": 3,
+          "leaderSymbol": "600137.XSHG",
+          "score": 42.24358974358975,
+          "rank": 24
+        },
+        {
+          "theme": "题材07",
+          "limitUpCount": 5,
+          "tier2Plus": 5,
+          "maxBoards": 6,
+          "boardsSum": 22,
+          "rungs": 3,
+          "leaderSymbol": "600282.XSHG",
+          "score": 41.08974358974359,
+          "rank": 25
+        },
+        {
+          "theme": "题材28",
+          "limitUpCount": 11,
+          "tier2Plus": 7,
+          "maxBoards": 4,
+          "boardsSum": 24,
+          "rungs": 2,
+          "leaderSymbol": "600140.XSHG",
+          "score": 41.08974358974359,
+          "rank": 26
+        },
+        {
+          "theme": "题材18",
+          "limitUpCount": 9,
+          "tier2Plus": 4,
+          "maxBoards": 6,
+          "boardsSum": 23,
+          "rungs": 2,
+          "leaderSymbol": "600257.XSHG",
+          "score": 40.64102564102564,
+          "rank": 27
+        },
+        {
+          "theme": "题材36",
+          "limitUpCount": 9,
+          "tier2Plus": 4,
+          "maxBoards": 6,
+          "boardsSum": 21,
+          "rungs": 2,
+          "leaderSymbol": "600405.XSHG",
+          "score": 40.64102564102564,
+          "rank": 28
+        },
+        {
+          "theme": "题材27",
+          "limitUpCount": 9,
+          "tier2Plus": 3,
+          "maxBoards": 6,
+          "boardsSum": 20,
+          "rungs": 2,
+          "leaderSymbol": "600334.XSHG",
+          "score": 37.756410256410255,
+          "rank": 29
+        },
+        {
+          "theme": "题材10",
+          "limitUpCount": 11,
+          "tier2Plus": 6,
+          "maxBoards": 3,
+          "boardsSum": 20,
+          "rungs": 2,
+          "leaderSymbol": "600214.XSHG",
+          "score": 36.08974358974359,
+          "rank": 30
+        }
+      ]
+    },
+    {
+      "date": "2026-11-09",
+      "stocks": [
+        {
+          "symbol": "000001.XSHE",
+          "name": "甲一",
+          "streak": 3,
+          "amount": 100000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000002.XSHE",
+          "name": "甲二",
+          "streak": 3,
+          "amount": 200000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000003.XSHE",
+          "name": "甲三",
+          "streak": 4,
+          "amount": 300000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "000005.XSHE",
+          "name": "甲五",
+          "streak": 7,
+          "amount": 500000000.0,
+          "themes": ["A"]
+        },
+        {
+          "symbol": "600001.XSHG",
+          "name": "己一",
+          "streak": 1,
+          "amount": 900000000.0,
+          "themes": ["F"]
+        },
+        {
+          "symbol": "600002.XSHG",
+          "name": "己二",
+          "streak": 1,
+          "amount": 800000000.0,
+          "themes": ["F"]
+        },
+        {
+          "symbol": "600006.XSHG",
+          "name": "己六",
+          "streak": 1,
+          "amount": 100000000.0,
+          "themes": ["F"]
+        }
+      ],
+      "expected": [
+        {
+          "theme": "A",
+          "limitUpCount": 4,
+          "tier2Plus": 4,
+          "maxBoards": 7,
+          "boardsSum": 17,
+          "rungs": 3,
+          "leaderSymbol": "000005.XSHE",
+          "score": 100.0,
+          "rank": 1
+        },
+        {
+          "theme": "F",
+          "limitUpCount": 3,
+          "tier2Plus": 0,
+          "maxBoards": 1,
+          "boardsSum": 3,
+          "rungs": 0,
+          "leaderSymbol": "600001.XSHG",
+          "score": 0.0,
+          "rank": 2
+        }
+      ]
+    }
+  ],
+  "ranking": [
+    {
+      "theme": "A",
+      "top1Days": 3,
+      "avgScore": 95.83333333333333,
+      "daysOnList": 3,
+      "scoreSum": 287.5,
+      "streakDays": 1,
+      "maxBoards": 7,
+      "todayCount": 4,
+      "score": 100.0,
+      "ranks": [1, null, 1, null, null, 1]
+    },
+    {
+      "theme": "题材19",
+      "top1Days": 1,
+      "avgScore": 87.5,
+      "daysOnList": 1,
+      "scoreSum": 87.5,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 1, null]
+    },
+    {
+      "theme": "F",
+      "top1Days": 0,
+      "avgScore": 33.89,
+      "daysOnList": 3,
+      "scoreSum": 101.67,
+      "streakDays": 1,
+      "maxBoards": 6,
+      "todayCount": 3,
+      "score": 0.0,
+      "ranks": [3, null, 2, null, null, 2]
+    },
+    {
+      "theme": "题材08",
+      "top1Days": 0,
+      "avgScore": 84.1,
+      "daysOnList": 1,
+      "scoreSum": 84.1,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 2, null]
+    },
+    {
+      "theme": "题材05",
+      "top1Days": 0,
+      "avgScore": 83.14,
+      "daysOnList": 1,
+      "scoreSum": 83.14,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 3, null]
+    },
+    {
+      "theme": "题材39",
+      "top1Days": 0,
+      "avgScore": 80.71,
+      "daysOnList": 1,
+      "scoreSum": 80.71,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 4, null]
+    },
+    {
+      "theme": "题材32",
+      "top1Days": 0,
+      "avgScore": 80.32,
+      "daysOnList": 1,
+      "scoreSum": 80.32,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 5, null]
+    },
+    {
+      "theme": "题材09",
+      "top1Days": 0,
+      "avgScore": 74.68,
+      "daysOnList": 1,
+      "scoreSum": 74.68,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 6, null]
+    },
+    {
+      "theme": "题材38",
+      "top1Days": 0,
+      "avgScore": 71.86,
+      "daysOnList": 1,
+      "scoreSum": 71.86,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 7, null]
+    },
+    {
+      "theme": "题材26",
+      "top1Days": 0,
+      "avgScore": 71.47,
+      "daysOnList": 1,
+      "scoreSum": 71.47,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 8, null]
+    },
+    {
+      "theme": "题材03",
+      "top1Days": 0,
+      "avgScore": 70.51,
+      "daysOnList": 1,
+      "scoreSum": 70.51,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 9, null]
+    },
+    {
+      "theme": "题材13",
+      "top1Days": 0,
+      "avgScore": 68.14,
+      "daysOnList": 1,
+      "scoreSum": 68.14,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 10, null]
+    },
+    {
+      "theme": "题材30",
+      "top1Days": 0,
+      "avgScore": 66.22,
+      "daysOnList": 1,
+      "scoreSum": 66.22,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 11, null]
+    },
+    {
+      "theme": "题材17",
+      "top1Days": 0,
+      "avgScore": 63.53,
+      "daysOnList": 1,
+      "scoreSum": 63.53,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 12, null]
+    },
+    {
+      "theme": "题材00",
+      "top1Days": 0,
+      "avgScore": 60.51,
+      "daysOnList": 1,
+      "scoreSum": 60.51,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 13, null]
+    },
+    {
+      "theme": "B",
+      "top1Days": 0,
+      "avgScore": 60.0,
+      "daysOnList": 1,
+      "scoreSum": 60.0,
+      "streakDays": 0,
+      "maxBoards": 5,
+      "todayCount": null,
+      "score": null,
+      "ranks": [2, null, null, null, null, null]
+    },
+    {
+      "theme": "题材12",
+      "top1Days": 0,
+      "avgScore": 58.53,
+      "daysOnList": 1,
+      "scoreSum": 58.53,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 14, null]
+    },
+    {
+      "theme": "题材22",
+      "top1Days": 0,
+      "avgScore": 58.4,
+      "daysOnList": 1,
+      "scoreSum": 58.4,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 15, null]
+    },
+    {
+      "theme": "题材21",
+      "top1Days": 0,
+      "avgScore": 56.6,
+      "daysOnList": 1,
+      "scoreSum": 56.6,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 16, null]
+    },
+    {
+      "theme": "题材31",
+      "top1Days": 0,
+      "avgScore": 55.83,
+      "daysOnList": 1,
+      "scoreSum": 55.83,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 17, null]
+    },
+    {
+      "theme": "题材14",
+      "top1Days": 0,
+      "avgScore": 53.85,
+      "daysOnList": 1,
+      "scoreSum": 53.85,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 18, null]
+    },
+    {
+      "theme": "题材29",
+      "top1Days": 0,
+      "avgScore": 53.78,
+      "daysOnList": 1,
+      "scoreSum": 53.78,
+      "streakDays": 0,
+      "maxBoards": 4,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 19, null]
+    },
+    {
+      "theme": "题材01",
+      "top1Days": 0,
+      "avgScore": 53.72,
+      "daysOnList": 1,
+      "scoreSum": 53.72,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 20, null]
+    },
+    {
+      "theme": "题材35",
+      "top1Days": 0,
+      "avgScore": 49.94,
+      "daysOnList": 1,
+      "scoreSum": 49.94,
+      "streakDays": 0,
+      "maxBoards": 4,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 21, null]
+    },
+    {
+      "theme": "题材15",
+      "top1Days": 0,
+      "avgScore": 47.05,
+      "daysOnList": 1,
+      "scoreSum": 47.05,
+      "streakDays": 0,
+      "maxBoards": 4,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 22, null]
+    },
+    {
+      "theme": "题材24",
+      "top1Days": 0,
+      "avgScore": 43.27,
+      "daysOnList": 1,
+      "scoreSum": 43.27,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 23, null]
+    },
+    {
+      "theme": "题材04",
+      "top1Days": 0,
+      "avgScore": 42.24,
+      "daysOnList": 1,
+      "scoreSum": 42.24,
+      "streakDays": 0,
+      "maxBoards": 4,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 24, null]
+    },
+    {
+      "theme": "题材07",
+      "top1Days": 0,
+      "avgScore": 41.09,
+      "daysOnList": 1,
+      "scoreSum": 41.09,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 25, null]
+    },
+    {
+      "theme": "题材28",
+      "top1Days": 0,
+      "avgScore": 41.09,
+      "daysOnList": 1,
+      "scoreSum": 41.09,
+      "streakDays": 0,
+      "maxBoards": 4,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 26, null]
+    },
+    {
+      "theme": "题材18",
+      "top1Days": 0,
+      "avgScore": 40.64,
+      "daysOnList": 1,
+      "scoreSum": 40.64,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 27, null]
+    },
+    {
+      "theme": "题材36",
+      "top1Days": 0,
+      "avgScore": 40.64,
+      "daysOnList": 1,
+      "scoreSum": 40.64,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 28, null]
+    },
+    {
+      "theme": "题材27",
+      "top1Days": 0,
+      "avgScore": 37.76,
+      "daysOnList": 1,
+      "scoreSum": 37.76,
+      "streakDays": 0,
+      "maxBoards": 6,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 29, null]
+    },
+    {
+      "theme": "题材10",
+      "top1Days": 0,
+      "avgScore": 36.09,
+      "daysOnList": 1,
+      "scoreSum": 36.09,
+      "streakDays": 0,
+      "maxBoards": 3,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, null, null, 30, null]
+    },
+    {
+      "theme": "G",
+      "top1Days": 0,
+      "avgScore": 22.5,
+      "daysOnList": 1,
+      "scoreSum": 22.5,
+      "streakDays": 0,
+      "maxBoards": 2,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, 3, null, null, null]
+    },
+    {
+      "theme": "H",
+      "top1Days": 0,
+      "avgScore": 22.5,
+      "daysOnList": 1,
+      "scoreSum": 22.5,
+      "streakDays": 0,
+      "maxBoards": 2,
+      "todayCount": null,
+      "score": null,
+      "ranks": [null, null, 4, null, null, null]
+    },
+    {
+      "theme": "D",
+      "top1Days": 0,
+      "avgScore": 5.83,
+      "daysOnList": 1,
+      "scoreSum": 5.83,
+      "streakDays": 0,
+      "maxBoards": 2,
+      "todayCount": null,
+      "score": null,
+      "ranks": [4, null, null, null, null, null]
+    }
+  ]
+}

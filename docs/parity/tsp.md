@@ -76,10 +76,10 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | E06 | 情绪周期阶段 | 冰点 / 启动 / 主升 / 高潮 / 退潮 / 修复 6 个阶段，由连板高度、宽度、晋级率、梯队完整度判定 | 没有 | 分析工具「情绪周期」（占位面板已删，#445）；`cn.sentiment` 有最高连板、2 板以上数、晋级率、昨日涨停表现，但 TSP 的 6 阶段判定没有搬；阶段规则要先定出处再做 | [#2167] | `docs/market-phase.md:36-58`；`pages/Regime.tsx:768-774` |
 | E07 | 阶段规律与时间轴 | 各阶段区间、平均段长、持续天数超均值提示 | 等后端 | 同 E06；时间轴视图见 E03 | [#2167] | `pages/Regime.tsx:807-843` |
 | E08 | 梯队五项指标 | 市场高度、首板宽度、2 板以上宽度、晋级率、梯队完整度，各带历史分位 | 部分 | 内置工具「涨停梯队」有最高板、2 板及以上只数、1 进 2 与 2 进 3 晋级率的读数（`cn.sentiment`）；首板宽度、梯队完整度与历史分位没有 | [#2167] | `pages/Regime.tsx:768-779`；`docs/market-phase.md:26-34` |
-| E09 | 主线排行 | 概念、行业按涨停聚合排名，看 top1 天数、日均分、最高板 | 部分 | 内置工具「题材热点」（`cn-themes`：当天涨停按题材归并，带涨停只数、最高板、龙头）与「题材轮动」（`cn-theme-rotation`：题材 × 最近 5 个交易日的涨停只数，`cn.themeMatrix`），#2149；没有「top1 天数、日均分」，没有行业主线，历史只有 5 个交易日 | [#2167] | `pages/Regime.tsx:960-1007`；`docs/market-phase.md:59-67` |
+| E09 | 主线排行 | 概念、行业按涨停聚合排名，看 top1 天数、日均分、最高板 | 有 | 内置工具「主线排行」（`cn-mainline`，#2688，数据集 `cn.mainline`）：每天按题材聚合涨停梯队，主线分口径照 TSP `market_mainline.py`（四项截面排名加权 35/25/25/15、当天不足 3 家不参与、剔 ST、每天前 30 名，金样例由 TSP 实现跑出）；近 5 / 10 / 20 / 30 个交易日的排行列榜首天数、日均分、连榜天数、最高板、今日涨停，加题材 × 交易日热力条，点一行看当天的涨停个股；往日回放只用那天及以前的数据。题材是当天的涨停原因（同花顺原文），不是概念成分；没有行业主线；真实数据源未验证（只在模拟源下跑过） | [#2688] | `pages/Regime.tsx:960-1007`；`docs/market-phase.md:59-67`；`backend/app/services/market_mainline.py` |
 | E10 | 阶段 × 主线 | 每个阶段里领涨的主线 | 等后端 | 同 E09 | [#2167] | `pages/Regime.tsx:899-956` |
 | E11 | 主线过滤面板 | 成员数上下限、名称黑名单、ST 剔除，保存后重算 | 没有 | 建议不做重算：计算在 TSP 服务端，我们只显示结果；视图上的「隐藏某些行」另算 | [#171] | `pages/Regime.tsx:1171-1276`；`docs/market-phase.md:68-77` |
-| E12 | 口径提示 | 概念成分是当前快照回看历史，主线早年有归属漂移，页面显示说明 | 部分 | 原数视图写来源、备源口径差与数据时点；概念成分是当前快照、历史有归属漂移这类说明没有 | [#2167] | `docs/market-phase.md:78-81`；`pages/Regime.tsx:1171-1197` |
+| E12 | 口径提示 | 概念成分是当前快照回看历史，主线早年有归属漂移，页面显示说明 | 有 | 「主线排行」下面一行口径：题材是每只票当天的涨停原因，没有归属漂移（TSP 那条提示的问题我们没有）；上游涨停原因只留约 30 天，装机前与没存下的日子写「—」不补；缺日在件里单列一行、格子画斜线（#2688）。别的工具的原数视图写来源、备源口径差与数据时点 | [#2688] | `docs/market-phase.md:78-81`；`pages/Regime.tsx:1171-1197` |
 
 ## 2. 自选（列表、列、筛选、分组、导入）
 
@@ -437,6 +437,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
+[#2688]: https://github.com/XartLab/KATANAview/issues/2688
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
 [#2170]: https://github.com/XartLab/KATANAview/issues/2170

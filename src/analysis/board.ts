@@ -597,7 +597,8 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动`,
     () => [
       MASTHEAD(),
-      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation'], 'lead'),
+      // 主线排行（#2688）跟题材轮动放一格：一个看近 5 天的只数，一个看近 N 天的主线分与连榜。
+      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation', 'cn-mainline'], 'lead'),
       tile('ladder', [13, 2, 17, 13], ['cn-ladder-groups'], 'lead'),
       tile('changes', [30, 2, 10, 22], ['cn-market-changes']),
       tile('breadth', [0, 15, 10, 9], ['cn-market-breadth', 'cn-indices']),
@@ -658,7 +659,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           MASTHEAD('after-masthead'),
           tile('after-recap', [0, 2, 10, 11], ['cn-recap'], 'lead'),
           tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth']),
-          tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'lead'),
+          tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-mainline', 'cn-board-rank'], 'lead'),
           tile('after-ladder', [30, 2, 10, 11], ['cn-ladder-groups']),
           tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),
           tile('after-loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
