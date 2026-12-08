@@ -150,7 +150,7 @@ msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "净利润"
-msgstr ""
+msgstr "Net income"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "净盈亏"
@@ -195,7 +195,7 @@ msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "口径"
-msgstr ""
+msgstr "Basis"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
