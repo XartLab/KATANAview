@@ -134,13 +134,13 @@
   color: var(--pnl-down);
 }
 .kc-fin-card-value.is-missing {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 /* 上游没给、按报表推算的：名字后面一个小字「推算」，悬停说怎么推的。 */
 .kc-fin-card-note {
   flex: none;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
   letter-spacing: var(--text-micro-tracking);
   cursor: help;
@@ -219,7 +219,7 @@ thead .kc-fin-item {
 }
 .kc-fin-item small {
   margin-left: var(--space-1);
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-fin-col {
@@ -236,7 +236,7 @@ thead .kc-fin-item {
 }
 .kc-fin-col-date {
   display: block;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-num);
 }
 /* 对比的差额、变化率两列前画一条细线，跟各期的值分开。 */
@@ -255,14 +255,14 @@ thead .kc-fin-item {
 }
 .kc-fin-dash {
   display: block;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-data) var(--font-num);
   cursor: help;
 }
 .kc-fin-yoy {
   display: block;
   min-height: 1lh;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-num);
 }
 .kc-fin-yoy.is-up,
@@ -324,7 +324,7 @@ thead .kc-fin-item {
   cursor: not-allowed;
 }
 .kc-fin-pick[aria-disabled='true']:not([aria-pressed='true']) {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 
 .kc-fin-notes {
