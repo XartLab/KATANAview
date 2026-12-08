@@ -1229,7 +1229,6 @@ html.is-pane-dragging * {
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .kc-manager-row:not(.is-head):hover {
   background: rgba(255, 255, 255, 0.04);
@@ -1307,7 +1306,6 @@ html.is-pane-dragging * {
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .kc-mine-row:not(.is-head):hover,
 .kc-mine-row:not(.is-head):focus-within {
