@@ -245,6 +245,8 @@ CI 跑同样的几项。少过一项都不算完成。
   领到设计没定的票，在 issue 上留言退回，不自己定方向。
 - **枢纽文件串行（2026-11-21 用户定，《人月神话》Brooks 定律：并行的人越多，沟通与冲突按平方涨）。** 枢纽文件 = 被很多文件依赖的那几个：`packages/market/src/wire/` 的总出口与它导出的契约、`src/analysis/definition.ts`、`src/analysis/katana-catalog.tsx`、`src/analysis/board.ts`、`src/panels/kit/types.ts`、`src/workspace/model.ts`；判据是 `pnpm test:quick` 说它超了预算（#2232）。同一时间只有一张在做的票改它们：派活前查开着的 PR 碰没碰（`gh api` 列 PR 的文件），碰了就在 issue 上挂 blocked by，排队。
 - **不叠 PR（同日定）。** 依赖的 PR 先合，再从最新 main 切分支。真要并行，就从依赖的分支切、PR 的 base 写 `main` 并注明叠在哪个上；依赖合了以后用 `pnpm merge:main` 把 main 合进来（不 rebase、不强推）。来由：2026-11-21 #2228 叠在 #2227 上，#2227 squash 合并后冲突 4 个文件，手工解。
+- **限制在做的 PR 数（2026-12-08 用户定，《人月神话》：在制品多了，合并与解冲突的成本按平方涨）。** 开着的 PR（不算 renovate / dependabot）超过 20 个时，不派新功能，不开新功能 PR：先合，再写。派活前用 `gh api 'repos/XartLab/KATANAview/pulls?state=open&per_page=100' --jq length` 数一下。修 main、修 CI、解别的 PR 冲突的活不受限。工厂与别的派活线程同样照这条。来由：2026-12-08 开着 138 个 PR，12-01 起只合进 2 个；main 红着 6 天，每天还在新开十几个。
+- **积压按批合（同日定）。** 积压的 PR 按批合：从最新 main 起分支，用 `merge:main`（`node scripts/merge/merge-main.mjs refs/pr/<号> --no-fetch --no-checks`）把一批 PR 依次合进来，机械冲突自动解，真冲突的跳过、留给下一批，最后跑一次 `pnpm i18n:extract`。推成草稿 PR，CI 只在这一批上跑一次；绿了就 squash 合进 main，把批内的 PR 逐个关掉，注明合在了哪一批。门禁绿了就合，每批由没写这份代码的 Claude 抽查 2–3 个看得见的功能，代替逐个独立审；抽查发现的问题合后开修复票。合之前查一遍批次分支里没有冲突标记（`git grep -lE '^<<<<<<< '`）：2026-12-08 #1805 的分支自己就提交了带冲突标记的文件。
 
 ## Agent skills
 
