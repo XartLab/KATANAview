@@ -3,9 +3,14 @@
   "description": [
     "不设冷却期，漏洞修复立即开 PR（Curry 2026-10-28）；只经合并机器人合，不自动合；跑门禁的机器内存紧，最多同时开 3 个、每小时 2 个（k-atana #1232）"
   ],
-  "extends": ["config:recommended", ":dependencyDashboard"],
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard"
+  ],
   "timezone": "Asia/Shanghai",
-  "schedule": ["* 0-8 * * 1"],
+  "schedule": [
+    "* 0-8 * * 1"
+  ],
   "osvVulnerabilityAlerts": true,
   "prConcurrentLimit": 3,
   "prHourlyLimit": 2,
@@ -13,32 +18,59 @@
   "prHeader": "作者: renovate",
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["* 0-8 * * 1"]
+    "schedule": [
+      "* 0-8 * * 1"
+    ]
   },
   "packageRules": [
     {
       "description": "patch 按生态分组，一组一个 PR",
-      "matchUpdateTypes": ["patch", "digest", "pin"],
+      "matchUpdateTypes": [
+        "patch",
+        "digest",
+        "pin"
+      ],
       "groupName": "{{manager}} non-major",
       "groupSlug": "{{manager}}-non-major"
     },
     {
       "description": "minor 只在 >=1.0 时进组；0.x 的 minor 按 semver 是破坏性的，单独开 PR",
-      "matchUpdateTypes": ["minor"],
+      "matchUpdateTypes": [
+        "minor"
+      ],
       "matchCurrentVersion": "!/^v?0\\./",
       "groupName": "{{manager}} non-major",
       "groupSlug": "{{manager}}-non-major"
     },
     {
       "description": "应用与开发依赖钉确切版本（CONTRIBUTING：开发依赖、应用依赖写死确切版本）",
-      "matchDepTypes": ["dependencies", "devDependencies"],
+      "matchDepTypes": [
+        "dependencies",
+        "devDependencies"
+      ],
       "rangeStrategy": "pin"
     },
     {
       "description": "发布到 npm 的包（chart、market）的运行时依赖保持 ^ 区间，确切版本由 pnpm-lock.yaml 锁",
-      "matchFileNames": ["packages/chart/package.json", "packages/market/package.json"],
-      "matchDepTypes": ["dependencies"],
+      "matchFileNames": [
+        "packages/chart/package.json",
+        "packages/market/package.json"
+      ],
+      "matchDepTypes": [
+        "dependencies"
+      ],
       "rangeStrategy": "auto"
+    },
+    {
+      "description": "Playwright 的 npm 包和 CI 容器镜像（mcr.microsoft.com/playwright，ci.yml、update-screenshots.yml）一起升、同一个 PR：只升 npm 包时镜像里没有新版本的浏览器，浏览器测试全部启动失败（2026-12-08 renovate/npm-non-major 运行 47975842625：159 条 Executable doesn't exist）",
+      "matchPackageNames": [
+        "@playwright/test",
+        "playwright",
+        "playwright-core",
+        "mcr.microsoft.com/playwright"
+      ],
+      "groupName": "playwright",
+      "groupSlug": "playwright"
     }
   ]
 }
