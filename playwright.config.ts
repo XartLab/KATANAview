@@ -125,8 +125,11 @@ export default defineConfig({
   // blob 里的附件只在失败时才有（trace、视频、截图都没开）；成功的一片两套加起来约 0.4 MB（#383 实测），自托管 runner 出境很慢，上传要小。
   reporter: process.env.CI ? [['list'], ['github'], ['blob']] : [['list']],
   // CI 上并行数写死：Playwright 默认按核数取一半，同一份套件在不同核数的机器上负载不一样，偶发的画面不稳（等不到画完就读像素）
-  // 也就跟着机器变。取 8：#383 调研里 8 个 worker 的机器跑得不比 16 个 worker 的慢（不同机器的旁证，没做同机对照）。本地不设，按核数。
-  workers: process.env.CI ? 8 : undefined,
+  // 也就跟着机器变。原来取 8（#383：8 个 worker 的机器跑得不比 16 个 worker 的慢），前提是一个分片独占一台机器。
+  // 现在四个分片的 runner（au-5090、kc2、kc3、kc4）在同一台机器上，一次运行就是 4 × 8 = 32 个浏览器 worker，两三个 PR 同时跑就成倍：
+  // 2026-11-27 main 在只改文档的提交 c6038a4 上红，分片里成批 30 秒超时、每轮红的用例不同（#2366、#2375）。
+  // 改成 4（一次运行 16 个）。依据：待定，起始值，取保守一边（慢但不超时）；同机对照的测量在 #2366。E2E_WORKERS 可覆盖，给那张票量的时候用。本地不设，按核数。
+  workers: process.env.CI ? Number(process.env.E2E_WORKERS) || 4 : undefined,
   // CI 上失败的用例重试 1 次：重试后过的会在报告里标成 flaky（不是静默变绿），仍然红的才算红。
   // 依据（2026-11-10 读 CI 日志）：main 的 run 42806567090 红 3 条（indicator-pivot-points、close-confirm、chart-context-menu，都在 dpr-1.75），
   // PR 的 run 42800919691、42800927160 各红 1 到 3 条，每次是不同的用例，没有哪条连续两次红；根因在 #1728 里逐个找，这里先不让随机的一条挡住合并。待定：#1728 清完后改回 0。
