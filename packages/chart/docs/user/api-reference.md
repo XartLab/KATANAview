@@ -110,7 +110,7 @@
 | `movePane(id, delta)` | 指标副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾、主图或序列副图都不移动。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
-内置 36 个：SMA、EMA、布林带、VWAP（按日、周、月重置，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
+内置 36 个：SMA、EMA、布林带、VWAP（按日、周、月重置，换周期时线和带子断开，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
 ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
 成交速度、日内累计成交量、集群统计，以及成交量分布（可见范围、按时段）；照 TradingView 的标准枢轴点（`pivots`，六种算法）、高低点枢轴（`pivots-high-low`）、
 之字转向（`zigzag`）、缺口（`gaps`）。计算用 MIT 的 `@ixjb94/indicators`，
