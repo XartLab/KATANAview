@@ -906,3 +906,154 @@ describe('文字、表格、图片', () => {
     expect(layer.drawings()[0].anchored).toBeUndefined()
   })
 })
+
+describe('橡皮擦、删一档斐波那契（#836、#692）', () => {
+  it('橡皮擦：点到的删掉、锁定的不删；绘图上不带拖动、不给自己的指针，空白处不拦；双击不开编辑；关掉后单击回到选中', () => {
+    const { layer, paint } = setup()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 200 })
+    const [low, high] = layer.drawings()
+    layer.setDrawingLocked(high.id, true)
+    layer.setEraser(true)
+    paint()
+    expect(layer.selection()).toEqual([])
+    const over = layer.hitTest!(200, 300)
+    expect(over?.id).toBe(`drawing:${low.id}`)
+    expect(over?.cursor).toBeUndefined()
+    expect(over?.drag).toBeUndefined()
+    // 空白处不报命中：右键拖、下面的价格线照旧。
+    expect(layer.hitTest!(200, 50)).toBeNull()
+    expect(layer.hitTest!(200, 200)?.cursor).toBe('not-allowed')
+    // 双击锁定的那条：用掉这次双击（宿主不开设置窗），也不开文字编辑。
+    expect(layer.doubleClick({ x: 200, y: 200 })).toBe(true)
+    expect(layer.click({ x: 200, y: 200 })).toBe(true)
+    expect(layer.drawings().map((d) => d.id)).toEqual([low.id, high.id])
+    expect(layer.click({ x: 200, y: 300 })).toBe(true)
+    expect(layer.drawings().map((d) => d.id)).toEqual([high.id])
+    layer.setEraser(false)
+    paint()
+    layer.click({ x: 200, y: 200 })
+    expect(layer.selection()).toEqual([high.id])
+  })
+
+  it('橡皮擦开着时从对象树选中一个再擦掉它：选中里不留已删的 id，之后换周期不出错（#2021 审查）', () => {
+    const { layer, paint, selections } = setup()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    const [line] = layer.drawings()
+    layer.setEraser(true)
+    paint()
+    expect(layer.select(line.id)).toBe(true)
+    expect(layer.selection()).toEqual([line.id])
+    expect(layer.click({ x: 200, y: 300 })).toBe(true)
+    expect(layer.drawings()).toEqual([])
+    expect(layer.selection()).toEqual([])
+    expect(selections.at(-1)).toEqual([])
+    expect(() => layer.setInterval('1D')).not.toThrow()
+  })
+
+  it('橡皮擦开着时 Ctrl 在空白处拖不框选（这个模式下绘图不能选中，#2021 审查）', () => {
+    const { layer, paint } = setup()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    layer.select(null)
+    layer.setEraser(true)
+    layer.setModifiers({ ctrl: true })
+    paint()
+    expect(layer.hitTest!(200, 50)).toBeNull()
+    layer.setEraser(false)
+    paint()
+    expect(layer.hitTest!(200, 50)?.drag).toBeDefined()
+    layer.setModifiers({ ctrl: false })
+  })
+
+  it('宿主把选中的图形换成隐藏的（对象树整组隐藏）：它们退出选中，Delete 不删看不见的（#2021 第三轮审查）', () => {
+    const { layer } = setup()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 200 })
+    const ids = layer.drawings().map((d) => d.id)
+    layer.select(ids)
+    expect(layer.selection()).toEqual(ids)
+    layer.setDrawings(layer.drawings().map((d) => ({ ...d, hidden: true })))
+    expect(layer.selection()).toEqual([])
+    expect(layer.removeSelected()).toBe(false)
+    expect(layer.drawings()).toHaveLength(2)
+  })
+
+  it('拿着工具时橡皮擦让位给落点', () => {
+    const { layer } = setup()
+    layer.setEraser(true)
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    expect(layer.drawings()).toHaveLength(1)
+  })
+
+  it('Ctrl + 中键删一档：点在 0.5 那一档（价 150，y = 350）上，只有那一档的勾去掉；别处、锁定的不动', () => {
+    // 回撤从 200（第 10 根）拉到 100（第 30 根）：c 档的价 = 100 + c × (200 − 100)，0.5 档 150 → y = 350，0.382 档 138.2 → y = 361.8。
+    // 档位文字要量字宽：Node 里没有 document，给一个拿不到画布的替身，量字退回按字号估。
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) })
+    const { layer, paint } = setup()
+    layer.setTool('fib-retracement')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 400 })
+    paint()
+    expect(layer.hideLevelAt({ x: 200, y: 20 })).toBe(false)
+    expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(true)
+    const levels = layer.drawings()[0].style.levels!
+    expect(levels.filter((level) => !level.visible).map((level) => level.coeff)).toContain(0.5)
+    expect(levels.find((level) => level.coeff === 0.382)?.visible).toBe(true)
+    expect(levels.find((level) => level.coeff === 0.618)?.visible).toBe(true)
+    // 隐藏了的那一档不再命中。
+    expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(false)
+    layer.setDrawingLocked(layer.drawings()[0].id, true)
+    expect(layer.hideLevelAt({ x: 200, y: 361.8 })).toBe(false)
+    vi.unstubAllGlobals()
+  })
+
+  it('锁定的水平线压在回撤的 0.5 档上：Ctrl + 中键点重合处不改下面的回撤（#2021 第三轮审查）', () => {
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) })
+    const { layer, paint } = setup()
+    layer.setTool('fib-retracement')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 400 })
+    const [fib] = layer.drawings()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 200, y: 350 })
+    const line = layer.drawings()[1]
+    layer.setDrawingLocked(line.id, true)
+    paint()
+    expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(false)
+    const half = layer
+      .drawings()
+      .find((d) => d.id === fib.id)!
+      .style.levels?.find((level) => level.coeff === 0.5)
+    expect(half?.visible ?? true).toBe(true)
+    vi.unstubAllGlobals()
+  })
+
+  it('两个回撤叠在一起、上面那个锁着：Ctrl + 中键不穿过它改下面那个（#2021 审查）', () => {
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) })
+    const { layer, paint } = setup()
+    for (let i = 0; i < 2; i++) {
+      layer.setTool('fib-retracement')
+      layer.click({ x: 100, y: 300 })
+      layer.click({ x: 300, y: 400 })
+    }
+    const [below, above] = layer.drawings()
+    layer.setDrawingLocked(above.id, true)
+    paint()
+    expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(false)
+    const visible = (id: string) =>
+      layer
+        .drawings()
+        .find((d) => d.id === id)!
+        .style.levels?.find((level) => level.coeff === 0.5)?.visible ?? true
+    expect(visible(below.id)).toBe(true)
+    expect(visible(above.id)).toBe(true)
+    vi.unstubAllGlobals()
+  })
+})

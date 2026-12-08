@@ -2372,6 +2372,17 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font-size: var(--text-micro-size);
 }
+/* 绘图分组（#896）：组名一行带文件夹图标，组员缩进一格排在下面。 */
+.kc-object-group-icon {
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--ink-300);
+}
+.kc-object-group-rows .kc-object-row {
+  padding-left: 24px;
+}
 
 /* 市场深度（DOM）：列头照 OpenMarket（主动买、主动卖的列名带买卖色），行画在 canvas 上。 */
 .kc-dom {

@@ -161,6 +161,7 @@ export {
   positionLevels,
   positionRiskSize,
   positionStatOn,
+  reversePosition,
 } from './drawings/kinds/position'
 export { DEFAULT_VISIBILITY } from './drawings/types'
 export type { Coords } from './drawings/coords'

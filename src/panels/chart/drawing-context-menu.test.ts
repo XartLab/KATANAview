@@ -77,7 +77,7 @@ function setup(panel: string, list: Drawing[]) {
 }
 
 describe('画图那一节', () => {
-  it('从上到下：层次 ｜ 克隆 复制 ｜ 锁定 隐藏 删除 ｜ 绘图设置', () => {
+  it('从上到下：层次 ｜ 克隆 复制 ｜ 锁定 隐藏 删除 ｜ 创建分组 ｜ 绘图设置', () => {
     const { ctx } = setup('m1', [line('a')])
     const a = liveDrawings('m1')[0]
     expect(outline(drawingEntries(ctx, { clicked: a, selected: [a] }))).toEqual([
@@ -90,8 +90,50 @@ describe('画图那一节', () => {
       '隐藏',
       '删除',
       '——',
+      '创建分组',
+      '——',
       '绘图设置…',
     ])
+  })
+
+  it('仓位反转：只对多头 / 空头仓位出现；多头变空头，目标与止损对调（照 TradingView 的 Reverse）', () => {
+    const position = parseDrawings([
+      {
+        id: 'p',
+        kind: 'long-position',
+        points: [
+          { time: 1000, price: 100 },
+          { time: 2000, price: 100 },
+        ],
+        style: { color: '#2962ff', width: 1, stopLevel: 5, profitLevel: 10 },
+      },
+    ])[0]
+    const { ctx, layer } = setup('m1r', [position, line('a')])
+    const [p, a] = liveDrawings('m1r')
+    expect(outline(drawingEntries(ctx, { clicked: a, selected: [a] }))).not.toContain('反转')
+    expect(outline(drawingEntries(ctx, { clicked: p, selected: [p, a] }))).not.toContain('反转')
+    // 绘图层还没画过、拿不到最小价位：不反转，不拿猜的价位写回去（#2021 审查）。
+    item(drawingEntries(ctx, { clicked: p, selected: [p] }), '反转').onSelect()
+    expect(liveDrawings('m1r')[0].kind).toBe('long-position')
+    // 画过以后坐标桥给出最小价位（这里只替身 pipSize）。
+    layer.coords = () => ({ pipSize: () => 0.01 }) as unknown as ReturnType<typeof layer.coords>
+    item(drawingEntries(ctx, { clicked: p, selected: [p] }), '反转').onSelect()
+    const reversed = liveDrawings('m1r')[0]
+    expect(reversed.kind).toBe('short-position')
+    expect([reversed.style.stopLevel, reversed.style.profitLevel]).toEqual([10, 5])
+  })
+
+  it('分组：创建分组给选中的起「分组 N」，再建一组 N 加一；移出分组只在组员上出现', () => {
+    const { ctx } = setup('m1g', [line('a'), line('b'), line('c')])
+    const [a, b, c] = liveDrawings('m1g')
+    item(drawingEntries(ctx, { clicked: a, selected: [a, b] }), '创建分组').onSelect()
+    expect(liveDrawings('m1g').map((d) => d.group)).toEqual(['分组 1', '分组 1', undefined])
+    expect(outline(drawingEntries(ctx, { clicked: c, selected: [c] }))).not.toContain('移出分组')
+    item(drawingEntries(ctx, { clicked: c, selected: [c] }), '创建分组').onSelect()
+    expect(liveDrawings('m1g')[2].group).toBe('分组 2')
+    const grouped = liveDrawings('m1g')[0]
+    item(drawingEntries(ctx, { clicked: grouped, selected: [grouped] }), '移出分组').onSelect()
+    expect(liveDrawings('m1g').map((d) => d.group)).toEqual([undefined, '分组 1', '分组 2'])
   })
 
   it('并进图表菜单：最前面是画图那一节，然后一条分隔线，接图表自己的项；不在绘图上时没有这一节', () => {
@@ -201,5 +243,62 @@ describe('画图那一节', () => {
     expect(item(entries, '绘图设置…').disabled).toBeUndefined()
     item(entries, '绘图设置…').onSelect()
     expect(dialogs).toEqual(['drawingSettings'])
+  })
+})
+
+describe('对象树分组的动作（#896）', () => {
+  it('改名换掉全部组员的名字（留空、撞名不改）；整组隐藏、锁定、选中、删除、解散', async () => {
+    const { drawingOps } = await import('./use-publish-objects')
+    const { groupDrawings } = await import('./chart-drawings')
+    setup('g1', [line('a'), line('b'), line('c')])
+    groupDrawings('g1', ['a', 'b'], '分组 1')
+    groupDrawings('g1', ['c'], '分组 2')
+    const { groups } = drawingOps('g1', false)
+    expect(groups.rename('分组 1', '  ')).toBe(false)
+    expect(groups.rename('分组 1', '分组 2')).toBe(false)
+    expect(groups.rename('分组 1', '突破')).toBe(true)
+    expect(liveDrawings('g1').map((d) => d.group)).toEqual(['突破', '突破', '分组 2'])
+    groups.patch('突破', { hidden: true })
+    expect(liveDrawings('g1').map((d) => d.hidden === true)).toEqual([true, true, false])
+    groups.patch('突破', { hidden: false, locked: true })
+    groups.select('突破')
+    expect(selectedDrawings('g1').map((d) => d.id)).toEqual(['a', 'b'])
+    // 锁着的组员不删；解锁后整组删掉。
+    groups.remove('突破')
+    expect(order('g1')).toEqual(['a', 'b', 'c'])
+    groups.patch('突破', { locked: false })
+    groups.dissolve('分组 2')
+    expect(liveDrawings('g1')[2].group).toBeUndefined()
+    groups.remove('突破')
+    expect(order('g1')).toEqual(['c'])
+  })
+
+  it('图上开着「锁定全部绘图」：对象树删单个、删整组都不做，组名一行的移除灰掉（#2021 审查）', async () => {
+    const { drawingOps } = await import('./use-publish-objects')
+    const { groupDrawings } = await import('./chart-drawings')
+    setup('g2', [line('a'), line('b'), line('c')])
+    groupDrawings('g2', ['a', 'b'], '分组 1')
+    const ops = drawingOps('g2', true)
+    expect(ops.groups.canRemove()).toBe(false)
+    ops.groups.remove('分组 1')
+    ops.remove('c')
+    expect(order('g2')).toEqual(['a', 'b', 'c'])
+    expect(drawingOps('g2', false).groups.canRemove()).toBe(true)
+  })
+
+  it('图没挂绘图层（拿不到全部绘图、避不开已有组名）时不出「创建分组」', async () => {
+    const { positionAndGroupEntries } = await import('./drawing-context-menu')
+    const [a] = parseDrawings([
+      {
+        id: 'a',
+        kind: 'trend-line',
+        points: [
+          { time: 1000, price: 1 },
+          { time: 2000, price: 2 },
+        ],
+        style: { color: '#fff', lineWidth: 1 },
+      },
+    ])
+    expect(outline(positionAndGroupEntries('no-layer', [a]))).not.toContain('创建分组')
   })
 })

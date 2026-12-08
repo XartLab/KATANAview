@@ -96,7 +96,7 @@ export default defineConfig({
   run: {
     tasks: {
       'g:check': { command: 'vp check' },
-      'g:lsl': { command: 'ls-lint', cache: { input: [{ auto: true }, '!node_modules/**'] } },
+      'g:lsl': { command: 'node scripts/ls-lint.mjs', cache: { input: [{ auto: true }, '!node_modules/**'] } },
       'g:depcruise': { command: 'depcruise src packages --config .dependency-cruiser.cjs --ignore-known' },
       'g:components': { command: 'node scripts/check-components.mjs src' },
       'g:typography': { command: 'node scripts/check-typography.mjs' },
