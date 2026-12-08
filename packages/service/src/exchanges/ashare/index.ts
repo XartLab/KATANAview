@@ -63,6 +63,8 @@ import { createRoutingStore, type AshareProvider, type AshareProviderSet, type R
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
+import type { DailyArchive } from '../../research/market-data.ts'
+import { createDailyArchive } from './research-archive.ts'
 import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
 import {
   buildMatrix,
@@ -249,7 +251,12 @@ async function withReason(run: () => Promise<DatasetTable>): Promise<DatasetTabl
 }
 
 /** 内置的 A 股公开数据：provider 声明它给哪些能力，数据集的取表另给（不跟能力路由走）。 */
-type AshareBuiltin = { provider: AshareProvider; query: NonNullable<ServedSource['query']> }
+type AshareBuiltin = {
+  provider: AshareProvider
+  query: NonNullable<ServedSource['query']>
+  /** 全市场日线存档给脚本扫描的读口（research-archive.ts）。 */
+  dailyArchive: DailyArchive
+}
 
 function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const endpoints = options.endpoints ?? ASHARE_ENDPOINTS
@@ -696,7 +703,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date))
     throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
   }
-  return { provider, query }
+  return { provider, query, dailyArchive: createDailyArchive(matrixOf) }
 }
 
 /**
@@ -704,11 +711,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
  * 默认全是内置的，行为同路由出现之前。路由的控制在 .routing（设置页的 HTTP 接口用）。
  */
 export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
-  const { provider, query } = ashareBuiltin(options)
+  const { provider, query, dailyArchive } = ashareBuiltin(options)
   return createAshareRouter({
     base: ashareInfo(),
     builtin: provider,
     query,
+    dailyArchive,
     providers: options.providers,
     store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log }),
   })

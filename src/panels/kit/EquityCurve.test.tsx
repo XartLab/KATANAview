@@ -91,3 +91,50 @@ describe('EquityCurve 的画法（组件卡 EquityCurve）', () => {
     expect(render([])).toBe('')
   })
 })
+
+describe('EquityCurve 的对照曲线（#2170）', () => {
+  const points = [point(100, 0, 0), point(110, 0, 1), point(105, -5, 2)]
+  const references = [
+    { id: 'buyHold', name: '买入持有', values: [100, 103, 120], texts: ['100.00', '103.00', '120.00'] },
+    { id: 'bench', name: '沪深 300', values: [null, 100, 90], texts: ['—', '100.00', '90.00'] },
+  ]
+
+  it('每条对照线一条路径，null 处断开（从 M 重新起笔），图例里有名字', () => {
+    const html = renderToStaticMarkup(
+      <EquityCurve
+        points={points}
+        title="权益曲线"
+        name="权益"
+        axis={axis}
+        label="曲线"
+        zone="utc"
+        references={references}
+      />,
+    )
+    expect(html).toContain('data-reference="buyHold"')
+    expect(html).toContain('沪深 300')
+    const bench =
+      /<path[^>]*data-reference="bench"[^>]*d="([^"]*)"/.exec(html) ??
+      /d="([^"]*)"[^>]*data-reference="bench"/.exec(html)
+    // 第一点没有值：路径只有一次起笔，后面接线。
+    expect(bench?.[1].match(/M/g)?.length).toBe(1)
+    expect(bench?.[1].match(/L/g)?.length).toBe(1)
+  })
+
+  it('纵轴范围把对照线算进去（买入持有到 120，高于权益的最高 110）', () => {
+    const html = (refs: typeof references) =>
+      renderToStaticMarkup(
+        <EquityCurve
+          points={points}
+          title="权益曲线"
+          name="权益"
+          axis={axis}
+          label="曲线"
+          zone="utc"
+          references={refs}
+        />,
+      )
+    expect(html(references)).toContain('120.00')
+    expect(html([])).not.toContain('120.00')
+  })
+})
