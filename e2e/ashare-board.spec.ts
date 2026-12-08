@@ -290,7 +290,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   }
   // 候选：原来的表格标「默认」排第一，后面按目录顺序。
   await pool.getByRole('button', { name: '「涨停池」的画法' }).click()
-  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '分组列表', '条形榜'])
+  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '分组列表', '条形榜', '矩形树'])
   await expect(page.getByRole('menuitemradio', { name: '表格（默认）' })).toBeChecked()
   await page.getByRole('menuitemradio', { name: '条形榜' }).click()
 
@@ -317,11 +317,22 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(pool.locator('[role="columnheader"]').first()).toBeVisible()
   await expect(pool.locator('.kc-an-barlist')).toHaveCount(0)
 
-  // 矩形树与贡献条不出：字段角色区分不了能相加的量与价格，按「第一个 value」会绑到现价上。
+  // 矩形树有、贡献条没有（#2231）：大小只从数据集标了「可相加」的字段里挑（成交额、市值），按「第一个 value」会绑到现价上；
+  // 贡献条要能正能负的量，可相加区分不了，仍不出。
   await pool.getByRole('button', { name: '「涨停池」的画法' }).click()
-  await expect(page.getByRole('menuitemradio', { name: '矩形树' })).toHaveCount(0)
   await expect(page.getByRole('menuitemradio', { name: '贡献条' })).toHaveCount(0)
+  await page.getByRole('menuitemradio', { name: '矩形树' }).click()
+  await expect(pool.locator('[role="columnheader"]')).toHaveCount(0)
+  const sizes = pool.getByRole('combobox', { name: '大小来自' })
+  await expect(sizes).toBeVisible()
+  await expect(sizes).toHaveText(/成交额/)
+  await sizes.click()
+  const sizeOptions = page.getByRole('option')
+  await expect(sizeOptions.filter({ hasText: '成交额' })).toHaveCount(1)
+  await expect(sizeOptions.filter({ hasText: /现价|价格/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await choose(pool, '涨停池', '表格（默认）')
+  await expect(pool.locator('[role="columnheader"]').first()).toBeVisible()
 
   // 快讯：右边栏的「大盘直播」，消息流换成时间线；换的是这一个页签，别的页签不动。
   const rail = board(page).locator('.kc-board-tile.is-rail')
@@ -354,7 +365,7 @@ test('分析面板换画法：涨幅榜换成条形榜，刷新后保持，换�
   await expect(pane.locator('[data-row]').first()).toBeVisible({ timeout: 40_000 })
 
   await pane.getByRole('button', { name: '「涨幅榜」的画法' }).click()
-  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '条形榜', '分组列表'])
+  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '条形榜', '分组列表', '矩形树'])
   await page.getByRole('menuitemradio', { name: '条形榜' }).click()
   await expect(pane.locator('[role="columnheader"]')).toHaveCount(0)
   await expect(pane.locator('.kc-an-barlist li').first()).toBeVisible()
