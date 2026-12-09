@@ -233,7 +233,6 @@
   font: var(--text-micro) var(--font-sans);
   line-height: 1.4;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .k-help {
   color: var(--ink-300);
@@ -523,4 +522,317 @@
   padding-inline-start: 20px;
   color: var(--ink-300);
   overflow-wrap: anywhere;
+}
+
+/* 分格缩略图（CellThumb，#2723 模板库）：按真实分格画小矩形，格间距 2px（每格内缩 1px），细描边；格子够大时写短名，小了不写（容器查询）。
+   颜色只用语义 token：格子底是凹面、描边是次级分隔线、字是三级文字。 */
+.kc-cell-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  background: var(--k-surface-sunken-background);
+  overflow: hidden;
+}
+.kc-cell-thumb.is-sm {
+  width: 40px;
+  flex: none;
+}
+.kc-cell-thumb-cell {
+  position: absolute;
+  container-type: size;
+}
+/* 内缩 1px：相邻两格之间留 2px 的缝。 */
+.kc-cell-thumb-box {
+  position: absolute;
+  inset: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 1px solid var(--k-separable-secondary-borderColor);
+  border-radius: 2px;
+  background: var(--k-container-secondary-background);
+  overflow: hidden;
+}
+.kc-cell-thumb.is-sm .kc-cell-thumb-box {
+  border-radius: 1px;
+}
+.kc-cell-thumb-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-num-sm) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 太窄、太矮的格子不写字：只露一两个字加省略号（「市…」）什么也没说，不如不写。
+   宽 52px 是 10px 字号四个汉字（约 40px）加左右内边距与描边（多数面板名四个字以内，少于它的格子写出来多半只剩「热门…」）；高 13px 是一行 12px 行高加描边。第一轮截图里精选窄卡的格子写成「热门…」「连…」后改的。 */
+@container (max-width: 52px) or (max-height: 13px) {
+  .kc-cell-thumb-label {
+    display: none;
+  }
+}
+
+/* 模板卡片（TemplateCard，#2723）：缩略图、名字（带星）、说明（固定两行）、标签与工具数一行；整卡等高，标签与工具数落在同一基线。
+   名字按钮的 ::after 撑满整卡接点击；星与删除钮叠在它上面。悬停只换底色与描边（--dur-hover / --ease-hover）：卡片间来回移动一天几十次，不做位移与缩放。 */
+.kc-tcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 8px 12px;
+  border: 1px solid var(--k-separable-subtle-borderColor);
+  border-radius: var(--radius-overlay);
+  background: var(--k-container-primary-background);
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    border-color var(--dur-hover) var(--ease-hover);
+}
+@media (hover: hover) {
+  .kc-tcard:hover {
+    border-color: var(--k-separable-primary-borderColor);
+    background: var(--k-selectable-background-hover);
+  }
+}
+.kc-tcard.is-current,
+.kc-tcard:has(.kc-tcard-main:focus-visible) {
+  border-color: var(--k-separable-bold-borderColor);
+  background: var(--k-selectable-background-hover);
+}
+.kc-tcard:has(.kc-tcard-main:focus-visible) {
+  outline: var(--k-focused-outlineWidth, 2px) solid var(--k-focused-outlineColor);
+  outline-offset: 1px;
+}
+.kc-tcard-thumb {
+  display: block;
+  margin-bottom: 6px;
+}
+.kc-tcard-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+  padding-left: 2px;
+}
+.kc-tcard-main {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+.kc-tcard-main::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+/* 说明固定两行高：短的也占两行，卡片等高。 */
+.kc-tcard-desc {
+  display: flex;
+  flex-direction: column;
+  height: 32px;
+  padding: 0 2px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-tcard-desc-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.kc-tcard-desc.has-hint .kc-tcard-desc-text {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.kc-tcard-hint {
+  overflow: hidden;
+  color: var(--k-status-warn-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-tcard-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 0 2px;
+}
+/* 标签只占一行：放不下的整个折到看不见的第二行，不在字中间截断（第三轮截图里窄屏两列时「不限市场」被截成半个字）。
+   高 18px 是一行说明字（16px 行高）加上下描边。 */
+.kc-tcard-tags {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  height: 18px;
+  overflow: hidden;
+}
+.kc-tcard-tag {
+  flex: none;
+  max-width: 100%;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--k-separable-subtle-borderColor);
+  border-radius: var(--radius-sm);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-tcard-count {
+  flex: none;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+/* 窄卡（精选一排）：不写说明与标签，数挪到名字下面一行。 */
+.kc-tcard.is-compact .kc-tcard-desc {
+  display: none;
+}
+.kc-tcard.is-compact .kc-tcard-tags {
+  display: none;
+}
+.kc-tcard.is-compact .kc-tcard-foot {
+  margin-top: 0;
+}
+.kc-tcard-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.kc-tcard-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--k-content-tertiary-foreground);
+  cursor: pointer;
+  transition:
+    color var(--dur-hover) var(--ease-hover),
+    background-color var(--dur-hover) var(--ease-hover),
+    opacity var(--dur-hover) var(--ease-hover);
+}
+.kc-tcard-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-tcard-icon:hover {
+  background: var(--k-actionable-subtle-background-hover);
+  color: var(--k-content-primary-foreground);
+}
+.kc-tcard-icon:focus-visible {
+  outline: var(--k-focused-outlineWidth, 2px) solid var(--k-focused-outlineColor);
+  outline-offset: 0;
+}
+.kc-tcard-star[aria-pressed='true'] {
+  color: var(--k-status-warn-foreground);
+}
+.kc-tcard-star[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+/* 没收藏的星与删除钮平时淡出：悬停、键盘移到这张时才显。 */
+.kc-tcard:not(:hover, :focus-within, .is-current) .kc-tcard-icon[aria-pressed='false'],
+.kc-tcard:not(:hover, :focus-within, .is-current) .kc-tcard-remove {
+  opacity: 0;
+}
+
+/* 行情新鲜度徽标（#2720，FreshnessBadge）：格头上一枚小灯 + 「3 秒前」，跟格头的小按钮一个高度（20px），字用数据字号的等宽数字，读数走动时不跳宽。
+   读数每秒在变，不加装饰动效；只在按下时轻缩（时长用 motion token 的 --dur-hover）。实时只亮灯不染字，延迟、停更把字也染成状态色，一眼看得出。 */
+.kc-fresh {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--dur-hover) var(--ease-hover);
+}
+.kc-fresh:hover {
+  background: var(--bg-300);
+  color: var(--ink-100);
+}
+.kc-fresh:active:not([aria-disabled='true']) {
+  transform: scale(0.96);
+}
+.kc-fresh[aria-disabled='true'] {
+  cursor: default;
+}
+.kc-fresh:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--signal-orange-dim);
+}
+.kc-fresh[data-tone='warn'] {
+  color: var(--k-status-warn-foreground);
+}
+.kc-fresh[data-tone='danger'] {
+  color: var(--k-status-danger-foreground);
+}
+/* 提示框底座是一行横排（inline-flex、居中）：悬停卡要竖着排三块（状态、几行名值、提示），两个类压过底座的那一个。 */
+.k-tip.kc-fresh-card {
+  display: grid;
+  align-items: start;
+  justify-items: start;
+  gap: 4px;
+  max-width: 320px;
+}
+.kc-fresh-card-status[data-tone='ok'] {
+  color: var(--k-status-ok-foreground);
+}
+.kc-fresh-card-status[data-tone='warn'] {
+  color: var(--k-status-warn-foreground);
+}
+.kc-fresh-card-status[data-tone='danger'] {
+  color: var(--k-status-danger-foreground);
+}
+.kc-fresh-card dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 0;
+}
+.kc-fresh-card dl > div {
+  display: contents;
+}
+.kc-fresh-card dt {
+  color: var(--ink-300);
+}
+.kc-fresh-card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.kc-fresh-card-hint {
+  color: var(--ink-300);
 }

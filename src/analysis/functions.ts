@@ -513,7 +513,10 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
         if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
       }
       function load() {
-        const registered = env.fetching?.begin({ name: spec.name, source: provider!.name ?? null }, { key, dataset })
+        const registered = env.fetching?.begin(
+          { name: spec.name, source: provider!.name ?? null },
+          { key, dataset, periodMs: seconds === null ? null : seconds * 1000 },
+        )
         // 查询销毁之后才回来的结果不报：它已经从登记表撤掉了，不能再算进去。
         const done = (outcome: FetchOutcome) => registered?.(controller.signal.aborted ? undefined : outcome)
         provider!

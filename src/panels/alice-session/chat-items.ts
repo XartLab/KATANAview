@@ -21,6 +21,8 @@ export type ChatBlock =
       durationMs: number | null
       /** 读数据集的结果交回了几行（datasets.read 的 rowCount 与 totalRows）；别的工具、结果读不出来是 null。 */
       rows: { shown: number; total: number } | null
+      /** 按品种查遍数据集（datasets.lookup）有这只票的表几张、没扫的几张；别的工具、结果读不出来是 null。 */
+      lookup: { tables: number; skipped: number } | null
     }
   | { kind: 'data'; json: string }
 
@@ -90,23 +92,105 @@ function blocksOf(content: readonly ChatContentPart[]): ChatBlock[] {
           failed: false,
           durationMs: null,
           rows: null,
+          lookup: null,
         },
       ]
     return [{ kind: 'data', json: json(part.value) }]
   })
 }
 
-/** 结果是不是读数据集的返回（有 rowCount 与 totalRows）：是就取出行数。结果被截断成读不出的 JSON、别的工具都是 null。 */
-export function rowsOf(result: string | null): { shown: number; total: number } | null {
-  if (result === null || !result.startsWith('{')) return null
+/** 工具结果读成对象：不是 JSON 对象（别的工具、被截断成读不出的 JSON）是 null。 */
+const parsed = (text: string | null): Record<string, unknown> | null => {
+  if (text === null || !text.startsWith('{')) return null
   try {
-    const value: unknown = JSON.parse(result)
-    if (typeof value !== 'object' || value === null) return null
-    const { rowCount, totalRows } = value as { rowCount?: unknown; totalRows?: unknown }
-    return typeof rowCount === 'number' && typeof totalRows === 'number' ? { shown: rowCount, total: totalRows } : null
+    const value: unknown = JSON.parse(text)
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null
   } catch {
     return null
   }
+}
+
+/** 结果是不是读数据集的返回（有 rowCount 与 totalRows）：是就取出行数。结果被截断成读不出的 JSON、别的工具都是 null。 */
+export function rowsOf(result: string | null): { shown: number; total: number } | null {
+  const value = parsed(result)
+  const { rowCount, totalRows } = value ?? {}
+  return typeof rowCount === 'number' && typeof totalRows === 'number' ? { shown: rowCount, total: totalRows } : null
+}
+
+/** 结果是不是按品种查遍的返回（ok、tables、skipped）：是就数有这只票的表与没扫的表。 */
+function lookupOf(result: string | null): { tables: number; skipped: number } | null {
+  const value = parsed(result)
+  if (value?.ok !== true || !Array.isArray(value.tables) || !Array.isArray(value.skipped)) return null
+  return { tables: value.tables.length, skipped: value.skipped.length }
+}
+
+/**
+ * 回答尾注「数据口径」的一项（#2773，TSP H07）：这一轮实际调用过的数据集工具读到的数据集编号、来源（上游）、数据时刻。
+ * 时刻取不到的写明为什么：failed 是读的时候就没取到（ok: false），unreadable 是结果读不出（被截断成不完整的 JSON）。
+ */
+export type BasisEntry = {
+  dataset: string
+  provider: string | null
+  asOf: number | null
+  missing: 'failed' | 'unreadable' | null
+}
+
+/** 自带助手里叫 datasets_read / datasets_lookup；MCP 的命令行 Agent 会在前面加服务器名（mcp__katana__datasets_read），只认结尾。 */
+const DATASET_TOOL = /(?:^|_)datasets_(read|lookup)$/
+
+/** 工具参数里的第一个位置参数（{ args: ['cn.ladder', …] }）。 */
+function firstArg(input: string): string | null {
+  const args = parsed(input)?.args
+  return Array.isArray(args) && typeof args[0] === 'string' ? args[0] : null
+}
+
+function sourceOf(value: Record<string, unknown>): string | null {
+  const source = value.source as { provider?: unknown } | undefined
+  return typeof source?.provider === 'string' ? source.provider : null
+}
+
+/**
+ * 这一轮的数据口径：按调用记录写，不靠模型。读（datasets_read）一次一项；按品种查遍（datasets_lookup）有这只票的每张表一项。
+ * 还没回结果的不算；lookup 整个没取到（认不出代码）没有数据集可写，也不算。同一数据集、来源、时刻只写一次，按第一次出现的顺序。
+ */
+export function datasetBasis(blocks: readonly ChatBlock[]): BasisEntry[] {
+  const out = new Map<string, BasisEntry>()
+  const add = (entry: BasisEntry) => {
+    const key = `${entry.dataset}|${entry.provider}|${entry.asOf}|${entry.missing}`
+    if (!out.has(key)) out.set(key, entry)
+  }
+  for (const block of blocks) {
+    if (block.kind !== 'tool' || block.result === null) continue
+    const kind = DATASET_TOOL.exec(block.name)?.[1]
+    if (!kind) continue
+    const value = parsed(block.result)
+    if (kind === 'lookup') {
+      if (value?.ok !== true || !Array.isArray(value.tables)) continue
+      for (const table of value.tables as Record<string, unknown>[])
+        if (typeof table.dataset === 'string')
+          add({
+            dataset: table.dataset,
+            provider: sourceOf(table),
+            asOf: typeof table.asOf === 'number' ? table.asOf : null,
+            missing: typeof table.asOf === 'number' ? null : 'unreadable',
+          })
+      continue
+    }
+    const dataset = typeof value?.dataset === 'string' ? value.dataset : firstArg(block.input)
+    if (dataset === null) continue
+    if (value === null) add({ dataset, provider: null, asOf: null, missing: 'unreadable' })
+    else if (value.ok !== true) add({ dataset, provider: null, asOf: null, missing: 'failed' })
+    else
+      add({
+        dataset,
+        provider: sourceOf(value),
+        asOf: typeof value.asOf === 'number' ? value.asOf : null,
+        missing: typeof value.asOf === 'number' ? null : 'unreadable',
+      })
+  }
+  return [...out.values()]
 }
 
 /**
@@ -126,6 +210,7 @@ function measureTools(turn: Extract<ChatItem, { kind: 'assistant' }>) {
     if (span && span.status !== 'running' && !span.startShared && !span.includesModel)
       block.durationMs = span.startedAt !== null && span.endedAt !== undefined ? span.endedAt - span.startedAt : null
     block.rows = rowsOf(block.result)
+    block.lookup = lookupOf(block.result)
   }
 }
 
@@ -186,6 +271,7 @@ export function chatItems(
           failed: message.isError,
           durationMs: null,
           rows: null,
+          lookup: null,
         })
       return
     }

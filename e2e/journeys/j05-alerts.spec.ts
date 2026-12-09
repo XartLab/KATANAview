@@ -146,4 +146,29 @@ test('J05 提醒', async ({ page, lane }) => {
     await expect(rows.filter({ hasText: '99,500' })).toHaveCount(0)
     await expect.poll(() => picture(page)).not.toBe(moved)
   })
+
+  await test.step('5. 品种详情的关键价位：现价两侧各 3 条，点一条用它的价建提醒。', async () => {
+    const levels = page.getByRole('region', { name: /^品种详情/ }).getByTestId('sd-levels')
+    await expect(levels).toHaveAttribute('data-state', 'ready')
+    const buttons = levels.getByRole('button')
+    await expect(buttons).toHaveCount(6)
+    await expect(levels.locator('[data-side="above"]')).toHaveCount(3)
+    await expect(levels.locator('[data-side="below"]')).toHaveCount(3)
+    // 每条都写了价、离现价的百分比、名字与来源组：现价之上的百分比是正的、之下的是负的。
+    await expect(levels.locator('[data-side="above"] .kc-sd-level-distance').first()).toHaveText(/^\+/)
+    await expect(levels.locator('[data-side="below"] .kc-sd-level-distance').first()).toHaveText(/^[-−]/)
+    // 离现价最近的一条在现价那条分隔线的上面一行（上侧远的在最上，近的贴着现价）。
+    const nearest = levels.locator('[data-side="above"]').last()
+    const text = (await nearest.locator('.kc-sd-level-price').innerText()).replaceAll(',', '')
+    await nearest.click()
+    const dialog = page.getByRole('dialog', { name: '新建提醒' })
+    await expect(dialog).toContainText(/现价 \d/)
+    await expect(dialog.getByRole('spinbutton', { name: '价格' })).toHaveValue(String(Number(text)))
+    await dialog.getByRole('button', { name: '创建提醒' }).click()
+    await expect(dialog).toHaveCount(0)
+    // 告警中心多了这一条（读回的第二个地方）。
+    await expect(
+      rows.filter({ hasText: Number(text).toLocaleString('en-US', { maximumFractionDigits: 10 }) }),
+    ).toBeVisible()
+  })
 })
