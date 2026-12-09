@@ -1715,7 +1715,7 @@
   background: transparent;
 }
 .kc-intraday-bar .k-seg.sm .k-seg-pill {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-10);
 }
 .kc-intraday-bar .k-seg.sm button[data-state='on'],
 .kc-intraday-bar .k-seg.sm button[data-state='on']:hover {
