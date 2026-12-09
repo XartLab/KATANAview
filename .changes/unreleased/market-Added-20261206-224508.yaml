@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**Financial statements dataset and point-in-time helpers.** Adds the standard dataset cn.financials (one row per report version with period end, announcement date and the main statement items) and pure functions to pick what was visible on a trading day, convert year-to-date figures to quarters, compute year-over-year change and key ratios, with golden vectors from a Python reference implementation.'
+time: 2026-12-06T22:45:08.345518308+08:00

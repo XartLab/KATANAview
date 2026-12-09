@@ -28,21 +28,24 @@ export const CN_SNAPSHOT = {
     { name: 'board', label: 'Board', type: 'text', role: 'category' },
     { name: 'last', label: 'Last', type: 'number', unit: 'CNY', role: 'value' },
     { name: 'changePercent', label: 'Change', type: 'number', unit: '%', role: 'percent' },
-    { name: 'amount', label: 'Turnover', type: 'number', unit: 'CNY', role: 'value' },
-    { name: 'volume', label: 'Volume', type: 'number', unit: 'shares', role: 'value' },
+    { name: 'amount', label: 'Turnover', type: 'number', unit: 'CNY', role: 'value', additive: true },
+    { name: 'volume', label: 'Volume', type: 'number', unit: 'shares', role: 'value', additive: true },
     { name: 'turnoverRate', label: 'Turnover rate', type: 'number', unit: '%', role: 'percent' },
     { name: 'volumeRatio', label: 'Volume ratio', type: 'number', role: 'value' },
-    { name: 'marketCap', label: 'Market cap', type: 'number', unit: 'CNY', role: 'value' },
-    { name: 'floatMarketCap', label: 'Float market cap', type: 'number', unit: 'CNY', role: 'value' },
+    { name: 'marketCap', label: 'Market cap', type: 'number', unit: 'CNY', role: 'value', additive: true },
+    { name: 'floatMarketCap', label: 'Float market cap', type: 'number', unit: 'CNY', role: 'value', additive: true },
   ],
 } as const satisfies DatasetDefinition
 
-/** 主要指数的最新行情：上证、深证成指、创业板指、科创 50、沪深 300、中证 500、中证 1000、上证 50、北证 50。 */
+/**
+ * 主要指数的最新行情：上证、深证成指、创业板指、科创 50、沪深 300、中证 500、中证 1000、上证 50、北证 50。
+ * 写了交易日（date）是那天的日 K：收盘点位、涨跌幅（对前一根日 K 的收盘）、成交额（上游日 K 不给额时空着），明日验证按它判（#2755）。
+ */
 export const CN_INDICES = {
   id: 'cn.indices',
   name: 'A-share major indices',
   shape: 'table',
-  params: z.object({}).strict(),
+  params: cnTradeDateParams,
   fields: [
     { name: 'symbol', label: 'Symbol', type: 'text', role: 'key' },
     { name: 'name', label: 'Name', type: 'text', role: 'label' },

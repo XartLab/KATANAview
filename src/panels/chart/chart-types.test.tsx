@@ -86,19 +86,22 @@ describe('图型下拉', () => {
     ])
   })
 
-  it('最后一项「分时」是一组设置的快捷入口：基线图、昨收为基准、关倒计时、加 VWAP 均价线，再摆区间 1 天', () => {
+  it('最后一项「分时」是一组设置的快捷入口：基线图、昨收为基准、关倒计时、加 VWAP 均价线（不带标准差带），周期换成 1 分钟', () => {
     const { ctx, actions } = fakeCtx()
     Object.assign(ctx, { instance: { id: 'p1', symbol: null, config: { layers: [] } } })
     const entry = menuOf('chartType', ctx).entries.find(
       (item): item is Item => item.type === 'item' && item.label === PRESET,
     )!
     entry.onSelect!()
-    expect(actions.slice(0, 5)).toEqual([
+    // 看几天、看哪一天由 use-intraday-window.ts 摆可见范围（K16），预设不再摆区间。
+    expect(actions).toEqual([
       { type: 'set', key: 'barType', value: 'time' },
       { type: 'set', key: 'chartType', value: 'baseline' },
       { type: 'set', key: 'baselineAtPrevClose', value: true },
       { type: 'set', key: 'axisCountdown', value: 'off' },
-      { type: 'addLayer', ref: 'vwap-twap' },
+      { type: 'addLayer', ref: 'vwap-twap', params: { band1: 0, band2: 0 } },
+      { type: 'set', key: 'barType', value: 'time' },
+      { type: 'set', key: 'timeframe', value: 'M1' },
     ])
   })
 

@@ -260,6 +260,10 @@ function drawHlcArea(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
   }
 }
 
+/** 基线图填充的不透明度：离基准最远处与贴着基准处（依据见 drawBaseline 里的注释）。 */
+const BASELINE_FILL_FAR = 0.14
+const BASELINE_FILL_NEAR = 0.02
+
 function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
   const { dpr, paneWidth, paneHeight } = frame.layout
   const range = padded(frame, extent)
@@ -276,7 +280,13 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
     ctx.beginPath()
     ctx.rect(0, above ? 0 : baseY, paneWidth * dpr, above ? baseY : paneHeight * dpr - baseY)
     ctx.clip()
-    ctx.fillStyle = withAlpha(color, 0.18)
+    // 淡填充：离基准越远越浓（远端 BASELINE_FILL_FAR，贴着基准 BASELINE_FILL_NEAR），照 lightweight-charts 基线图默认的渐变形状
+    // （topFillColor1/2 是 0.28 → 0.05，2026-12-05 凭其文档的默认值，版本待核对），整体压到一半左右：原来整块 0.18 的实色在分时多日图里
+    // 基准离价格远时盖住整张图、抢了价格线（K16 截图评审）。
+    const gradient = ctx.createLinearGradient(0, above ? 0 : paneHeight * dpr, 0, baseY)
+    gradient.addColorStop(0, withAlpha(color, BASELINE_FILL_FAR))
+    gradient.addColorStop(1, withAlpha(color, BASELINE_FILL_NEAR))
+    ctx.fillStyle = gradient
     ctx.beginPath()
     closePath(ctx, frame, range, (bar) => bar.close)
     ctx.lineTo(frame.time.xOf(range.to) * dpr, baseY)
