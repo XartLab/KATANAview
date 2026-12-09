@@ -19,6 +19,7 @@ import { BADGE_TONES, tableData, type TableRow } from './table-rows'
 import type { HoverInfo } from './adapters/HoverLayer'
 import { TableLoading } from './views/TableLoading'
 import { PulseView } from './adapters/PulseView'
+import { FearGreedBoardView } from './adapters/FearGreedBoardView'
 import { RpsBoardView } from './adapters/RpsBoardView'
 import { rpsParams } from './rps-model'
 import { SentimentView } from './adapters/SentimentView'
@@ -26,6 +27,7 @@ import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
 import { createFormulaComponents } from './formula-catalog'
+import { createFinancialsComponents } from './financials-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -179,6 +181,20 @@ const RpsBoardApi = {
       scope: RPS_PARAM,
       listed: RPS_PARAM,
       view: RPS_PARAM,
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/**
+ * 恐贪指数的整格（#2679）：读数、对照、逐日走势与成分拆解都在件里现算（市场包 cn-fear-greed.ts），定义只给情绪走势的表与交易日。
+ * 点走势上的一天经 link 改交易日。只给内置工具用，不写进 Agent 的说明（agent-guide.ts 的 BUILT_IN_ONLY）。
+ */
+const FearGreedBoardApi = {
+  name: 'FearGreedBoard',
+  schema: z
+    .object({
+      rows: VALUE.describe('cn.sentimentHistory 的表（days 取 400）'),
+      date: DynamicStringSchema.optional().describe('交易日，绑 /tradeDate；空是最近一个交易日'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -422,9 +438,20 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         </TableLoading>
       )
     }),
+    createComponentImplementation(FearGreedBoardApi, ({ props }) => {
+      const data = useMemo(() => tableData(props.rows), [props.rows])
+      const date = typeof props.date === 'string' && props.date !== '' ? props.date : null
+      return (
+        <TableLoading pending={props.rows === undefined} fetching={env.fetching} onRetry={env.retry}>
+          <FearGreedBoardView data={data} asOf={date} onPick={(day) => env.link('tradeDate', day)} />
+        </TableLoading>
+      )
+    }),
     // 板块盘中轮动（BoardRotation）：登记与实现在 board-rotation-catalog.tsx。
     ...createBoardRotationComponents(env),
     // 选股公式（FormulaScreen）：登记与实现在 formula-catalog.tsx。
     ...createFormulaComponents(env),
+    // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
+    ...createFinancialsComponents(),
   ]
 }

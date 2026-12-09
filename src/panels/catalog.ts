@@ -903,6 +903,16 @@ export const CATALOG: readonly CatalogEntry[] = [
               'KATANA 内置分析工具 · 18 条选股公式的卡片、策略池与合并结果，看每只票为什么命中（照复盘吧公式库与 tick-stock-panel 策略卡片，数据由本机存的全市场日线算）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-financials.title', message: '财务分析' }),
+        'cn-financials',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-financials.reference',
+            message:
+              'KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（照 TSP 财务分析，数据来自东方财富 F10 或自接的同形数据）',
+          }),
+      ),
     ],
   ),
   group(

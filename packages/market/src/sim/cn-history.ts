@@ -11,7 +11,7 @@ import { WireError } from '../wire/protocol'
 // 模拟 A 股的盘面补齐数据（#2167）：区间涨跌、RPS、百日新高、板块成分、情绪走势。板块成分认的板块就是模拟板块排行与资金流向（cn-boards.ts）里的那批，点哪一行都查得到。
 // 只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。和真实源同样的编号与字段（market wire/cn/history.ts）：
 // 数全是由（交易日、品种种子）算出来的固定值，同一天取两次逐项相等；名字用英文（这个文件不进翻译）。
-// 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年），池回溯里有一天整天缺档，另有两只最坏形状的票（RPS_EXTRA）；情绪走势里中间有一天什么都没存（各列 null、missing 写原因），横轴不少那一天。
+// 故意留的形状（给界面测试用）：RPS 里有一只票 rps250 是 null（上市不满一年），池回溯里有一天整天缺档，另有两只最坏形状的票（RPS_EXTRA）；情绪走势里中间有一天什么都没存（各列 null、missing 写原因），横轴不少那一天；存档只回到最近 260 个交易日（更早的行全是 null）。
 
 const PROVIDER = 'sim'
 const DAY = 86_400_000
@@ -228,12 +228,19 @@ function boardMembers(board: string, now: number): DatasetRow[] {
     .map((row, index) => ({ ...row, rank: index + 1 }))
 }
 
-/** 情绪走势：最近 days 个交易日（含终点），从早到晚；倒数第二天（days ≥ 3 时）什么都没存。 */
-function sentimentHistory(end: string, days: number): DatasetRow[] {
+/**
+ * 模拟存档从多少个交易日以前开始：最近一个交易日往前 260 个交易日（同真实服务日线存档的深度，sentiment-history.ts）；更早的日子什么都没存。
+ * 给恐贪指数（#2679）翻到很早的日子时看「校准样本不足」用。
+ */
+const SIM_ARCHIVE_DAYS = 260
+
+/** 情绪走势：最近 days 个交易日（含终点），从早到晚；倒数第二天（days ≥ 3 时）什么都没存，存档头 head 以前也没存。 */
+function sentimentHistory(end: string, days: number, head: string): DatasetRow[] {
   const dates: string[] = [end]
   while (dates.length < days) dates.unshift(previousTradingDay(dates[0], 'cn'))
   return dates.map((date, index): DatasetRow => {
-    const gap = days >= 3 && index === dates.length - 2
+    const before = date < head
+    const gap = before || (days >= 3 && index === dates.length - 2)
     const n = dayIndex(date)
     const limitUp = 20 + ((n * 7) % 40)
     const broken = 8 + ((n * 3) % 15)
@@ -258,7 +265,7 @@ function sentimentHistory(end: string, days: number): DatasetRow[] {
       risingShare: gap ? null : round((rising / (rising + falling + 150)) * 100),
       amount: gap ? null : 1.1e12 + (n % 10) * 5e10,
       newHigh100: gap ? null : 20 + ((n * 17) % 100),
-      missing: gap ? 'No archive for this day (simulated gap)' : null,
+      missing: before ? 'Before the simulated archive starts' : gap ? 'No archive for this day (simulated gap)' : null,
     }
     return row
   })
@@ -290,7 +297,11 @@ export async function querySimCnHistory(
       break
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, input.date)
-      rows = sentimentHistory(end, typeof input.days === 'number' ? input.days : 30)
+      rows = sentimentHistory(
+        end,
+        typeof input.days === 'number' ? input.days : 30,
+        windowStart(simTradeDate(now, undefined), SIM_ARCHIVE_DAYS),
+      )
       break
     }
     default: {

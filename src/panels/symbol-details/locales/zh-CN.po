@@ -15,6 +15,26 @@ msgstr "{board}但没封死：{board}价上还有 {qty} 挂单没清"
 msgid "{board}封死"
 msgstr "{board}封死"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "{count} 日新低"
+msgstr "{count} 日新低"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "{count} 日新高"
+msgstr "{count} 日新高"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "{group}上轨"
+msgstr "{group}上轨"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "{group}下轨"
+msgstr "{group}下轨"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "{name} {price}（{group}）：建提醒"
+msgstr "{name} {price}（{group}）：建提醒"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "1 个月"
 msgstr "1 个月"
@@ -47,6 +67,54 @@ msgstr "6 个月"
 msgid "A 股快照里没有这只品种"
 msgstr "A 股快照里没有这只品种"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 上轨 +1.5"
+msgstr "ATR 上轨 +1.5"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 上轨 +2"
+msgstr "ATR 上轨 +2"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 下轨 −1.5"
+msgstr "ATR 下轨 −1.5"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 下轨 −2"
+msgstr "ATR 下轨 −2"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "ATR 波动通道"
+msgstr "ATR 波动通道"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "Keltner 中期"
+msgstr "Keltner 中期"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "Keltner 短期"
+msgstr "Keltner 短期"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "Keltner 长期"
+msgstr "Keltner 长期"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "上一只"
+msgstr "上一只"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "上一只（[）"
+msgstr "上一只（[）"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "下一只"
+msgstr "下一只"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "下一只（]）"
+msgstr "下一只（]）"
+
 #. placeholder {0}: index + 1
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "买{0}"
@@ -73,6 +141,10 @@ msgid "价格区间"
 msgstr "价格区间"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "关键价位"
+msgstr "关键价位"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "关键统计"
 msgstr "关键统计"
 
@@ -84,14 +156,46 @@ msgstr "写笔记"
 msgid "切换封单量与封单额"
 msgstr "切换封单量与封单额"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "前低"
+msgstr "前低"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "前高"
+msgstr "前高"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "前高前低"
+msgstr "前高前低"
+
 #. placeholder {0}: asks.length - index
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "卖{0}"
 msgstr "卖{0}"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "压力位 {id}"
+msgstr "压力位 {id}"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "向上缺口"
+msgstr "向上缺口"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "向下缺口"
+msgstr "向下缺口"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种详情不显示任何数字"
 msgstr "品种详情不显示任何数字"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "在 {price} 建价格提醒"
+msgstr "在 {price} 建价格提醒"
+
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "在「{name}」里切换品种"
+msgstr "在「{name}」里切换品种"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
@@ -105,6 +209,22 @@ msgstr "封单额"
 msgid "市值、财报要基本面数据，还没有数据源"
 msgstr "市值、财报要基本面数据，还没有数据源"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "布林上轨"
+msgstr "布林上轨"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "布林下轨"
+msgstr "布林下轨"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "布林中轨"
+msgstr "布林中轨"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "布林带"
+msgstr "布林带"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "当日"
 msgstr "当日"
@@ -112,6 +232,14 @@ msgstr "当日"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "总市值"
 msgstr "总市值"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "成交密集区"
+msgstr "成交密集区"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "成交密集区 POC"
+msgstr "成交密集区 POC"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "成交量"
@@ -124,6 +252,22 @@ msgstr "成交量 {volumeText}，30 日均量 {averageText}"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "换手率"
 msgstr "换手率"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "支撑位 {id}"
+msgstr "支撑位 {id}"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "整数关口"
+msgstr "整数关口"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "斐波那契"
+msgstr "斐波那契"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "斐波那契 {percent}%"
+msgstr "斐波那契 {percent}%"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "新闻"
@@ -140,6 +284,14 @@ msgstr "未实装"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "未接数据源"
 msgstr "未接数据源"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "枢轴位 P"
+msgstr "枢轴位 P"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "枢轴点"
+msgstr "枢轴点"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取 A 股快照…"
@@ -165,6 +317,16 @@ msgstr "没在涨停或跌停价上"
 msgid "没有涨停原因"
 msgstr "没有涨停原因"
 
+#. placeholder {0}: known.spec.name
+#. placeholder {1}: known.source
+#: src/panels/symbol-details/use-financials.ts
+msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+msgstr "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+
+#: src/panels/symbol-details/use-financials.ts
+msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
+msgstr "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "流通市值"
 msgstr "流通市值"
@@ -177,9 +339,25 @@ msgstr "涨停"
 msgid "涨停与题材"
 msgstr "涨停与题材"
 
+#: src/panels/symbol-details/key-level-names.ts
+msgid "涨停价"
+msgstr "涨停价"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "涨跌停价"
+msgstr "涨跌停价"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "现价 {current}"
+msgstr "现价 {current}"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "现价在{board}价上，盘口里没看到封单：不下结论"
 msgstr "现价在{board}价上，盘口里没看到封单：不下结论"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "现价附近没有价位"
+msgstr "现价附近没有价位"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "盘口断开"
@@ -197,21 +375,29 @@ msgstr "盘口没在实时推送：这是断开前最后一次收到的盘口算
 msgid "笔记"
 msgstr "笔记"
 
+#: src/panels/symbol-details/SequenceNav.tsx
+msgid "第 {at} / {total} 只"
+msgstr "第 {at} / {total} 只"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "绩效"
 msgstr "绩效"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "缺口位"
+msgstr "缺口位"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
 msgstr "财务"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
-msgstr "财报数据集（报告期对比、按公告日对齐）还没有数据源：来源待实测，必须带公告日"
-
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "跌停"
+
+#: src/panels/symbol-details/key-level-names.ts
+msgid "跌停价"
+msgstr "跌停价"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "还没有新闻数据源"

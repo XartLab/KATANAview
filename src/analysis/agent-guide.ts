@@ -123,10 +123,11 @@ let cached: string | null = null
 
 /**
  * 只给内置工具用、不写进说明的组件（#2674）：RpsBoard 是「RPS 强度」整格的件，只认 cn.rps 一张表，Agent 要看 RPS 用 Table 配 query 就够；
+ * FearGreedBoard（#2679）同理：「恐贪指数」整格，只认 cn.sentimentHistory。
  * FormulaScreen（#2733）同理：「选股公式」整格的件，Agent 看命中用 Table 配 cn.formulaHits。
  * 写进说明每个新对话都要多带它的属性（说明的预算见 agent-guide.test.ts）。定义里照样能用（checkDefinition 认它）。
  */
-const BUILT_IN_ONLY: ReadonlySet<string> = new Set(['RpsBoard', 'FormulaScreen'])
+const BUILT_IN_ONLY: ReadonlySet<string> = new Set(['RpsBoard', 'FearGreedBoard', 'FormulaScreen'])
 
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */
 export function analysisGuide(): string {
