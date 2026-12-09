@@ -1,0 +1,1517 @@
+{
+  "source": "tick-stock-panel 51f0929 backend/app/price_limits.py + backend/app/indicators/pipeline.py:927-990（连板数口径），2026-12-05 生成",
+  "priceLimitPercent": [
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": [],
+      "date": "2019-07-19",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2019-07-19",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": [],
+      "date": "2019-07-22",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2019-07-22",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": [],
+      "date": "2020-08-21",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2020-08-21",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": [],
+      "date": "2020-08-24",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2020-08-24",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": [],
+      "date": "2023-02-16",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2023-02-16",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": [],
+      "date": "2023-02-17",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2023-02-17",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": [],
+      "date": "2026-07-03",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2026-07-03",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": [],
+      "date": "2026-07-06",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2026-07-06",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": [],
+      "date": "2026-10-21",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2026-10-21",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": [],
+      "date": "2019-07-19",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2019-07-19",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": [],
+      "date": "2019-07-22",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2019-07-22",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": [],
+      "date": "2020-08-21",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2020-08-21",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": [],
+      "date": "2020-08-24",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2020-08-24",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": [],
+      "date": "2023-02-16",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2023-02-16",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": [],
+      "date": "2023-02-17",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2023-02-17",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": [],
+      "date": "2026-07-03",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2026-07-03",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": [],
+      "date": "2026-07-06",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2026-07-06",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": [],
+      "date": "2026-10-21",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "flags": ["st"],
+      "date": "2026-10-21",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2019-07-19",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2019-07-19",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2019-07-22",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2019-07-22",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2020-08-21",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2020-08-21",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2020-08-24",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2020-08-24",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2023-02-16",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2023-02-16",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2023-02-17",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2023-02-17",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2026-07-03",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2026-07-03",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2026-07-06",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2026-07-06",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2026-10-21",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2026-10-21",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2019-07-19",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2019-07-19",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2019-07-22",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2019-07-22",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2020-08-21",
+      "priceLimitPercent": 10.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2020-08-21",
+      "priceLimitPercent": 5.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2020-08-24",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2020-08-24",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2023-02-16",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2023-02-16",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2023-02-17",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2023-02-17",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2026-07-03",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2026-07-03",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2026-07-06",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2026-07-06",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": [],
+      "date": "2026-10-21",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "flags": ["st"],
+      "date": "2026-10-21",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": [],
+      "date": "2019-07-19",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": ["st"],
+      "date": "2019-07-19",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": [],
+      "date": "2019-07-22",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": ["st"],
+      "date": "2019-07-22",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": [],
+      "date": "2020-08-21",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": ["st"],
+      "date": "2020-08-21",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": [],
+      "date": "2020-08-24",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": ["st"],
+      "date": "2020-08-24",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": [],
+      "date": "2023-02-16",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": ["st"],
+      "date": "2023-02-16",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": [],
+      "date": "2023-02-17",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": ["st"],
+      "date": "2023-02-17",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": [],
+      "date": "2026-07-03",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": ["st"],
+      "date": "2026-07-03",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": [],
+      "date": "2026-07-06",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": ["st"],
+      "date": "2026-07-06",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": [],
+      "date": "2026-10-21",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "flags": ["st"],
+      "date": "2026-10-21",
+      "priceLimitPercent": 20.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": [],
+      "date": "2019-07-19",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": ["st"],
+      "date": "2019-07-19",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": [],
+      "date": "2019-07-22",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": ["st"],
+      "date": "2019-07-22",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": [],
+      "date": "2020-08-21",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": ["st"],
+      "date": "2020-08-21",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": [],
+      "date": "2020-08-24",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": ["st"],
+      "date": "2020-08-24",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": [],
+      "date": "2023-02-16",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": ["st"],
+      "date": "2023-02-16",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": [],
+      "date": "2023-02-17",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": ["st"],
+      "date": "2023-02-17",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": [],
+      "date": "2026-07-03",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": ["st"],
+      "date": "2026-07-03",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": [],
+      "date": "2026-07-06",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": ["st"],
+      "date": "2026-07-06",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": [],
+      "date": "2026-10-21",
+      "priceLimitPercent": 30.0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "flags": ["st"],
+      "date": "2026-10-21",
+      "priceLimitPercent": 30.0
+    }
+  ],
+  "noLimitListingDays": [
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "listedOn": "2019-07-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "listedOn": "2019-07-22",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "listedOn": "2020-08-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "listedOn": "2020-08-24",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "listedOn": "2021-11-12",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "listedOn": "2021-11-15",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "listedOn": "2023-02-16",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "listedOn": "2023-02-17",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "600519",
+      "venue": "XSHG",
+      "board": "main",
+      "listedOn": "2026-03-02",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "listedOn": "2019-07-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "listedOn": "2019-07-22",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "listedOn": "2020-08-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "listedOn": "2020-08-24",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "listedOn": "2021-11-12",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "listedOn": "2021-11-15",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "listedOn": "2023-02-16",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "listedOn": "2023-02-17",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "000001",
+      "venue": "XSHE",
+      "board": "main",
+      "listedOn": "2026-03-02",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2019-07-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2019-07-22",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2020-08-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2020-08-24",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2021-11-12",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2021-11-15",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2023-02-16",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2023-02-17",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "300750",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2026-03-02",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2019-07-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2019-07-22",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2020-08-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2020-08-24",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2021-11-12",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2021-11-15",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2023-02-16",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2023-02-17",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "301001",
+      "venue": "XSHE",
+      "board": "chinext",
+      "listedOn": "2026-03-02",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "listedOn": "2019-07-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "listedOn": "2019-07-22",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "listedOn": "2020-08-21",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "listedOn": "2020-08-24",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "listedOn": "2021-11-12",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "listedOn": "2021-11-15",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "listedOn": "2023-02-16",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "listedOn": "2023-02-17",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "688981",
+      "venue": "XSHG",
+      "board": "star",
+      "listedOn": "2026-03-02",
+      "noLimitListingDays": 5
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "listedOn": "2019-07-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "listedOn": "2019-07-22",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "listedOn": "2020-08-21",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "listedOn": "2020-08-24",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "listedOn": "2021-11-12",
+      "noLimitListingDays": 0
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "listedOn": "2021-11-15",
+      "noLimitListingDays": 1
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "listedOn": "2023-02-16",
+      "noLimitListingDays": 1
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "listedOn": "2023-02-17",
+      "noLimitListingDays": 1
+    },
+    {
+      "code": "920001",
+      "venue": "BJSE",
+      "board": "bse",
+      "listedOn": "2026-03-02",
+      "noLimitListingDays": 1
+    }
+  ],
+  "limitPrices": [
+    {
+      "prevClose": 10.05,
+      "priceLimitPercent": 5,
+      "tickSize": 0.01,
+      "up": 10.55,
+      "down": 9.55
+    },
+    {
+      "prevClose": 10.05,
+      "priceLimitPercent": 10,
+      "tickSize": 0.01,
+      "up": 11.06,
+      "down": 9.05
+    },
+    {
+      "prevClose": 10.05,
+      "priceLimitPercent": 20,
+      "tickSize": 0.01,
+      "up": 12.06,
+      "down": 8.04
+    },
+    {
+      "prevClose": 10.05,
+      "priceLimitPercent": 30,
+      "tickSize": 0.01,
+      "up": 13.07,
+      "down": 7.04
+    },
+    {
+      "prevClose": 9.99,
+      "priceLimitPercent": 5,
+      "tickSize": 0.01,
+      "up": 10.49,
+      "down": 9.49
+    },
+    {
+      "prevClose": 9.99,
+      "priceLimitPercent": 10,
+      "tickSize": 0.01,
+      "up": 10.99,
+      "down": 8.99
+    },
+    {
+      "prevClose": 9.99,
+      "priceLimitPercent": 20,
+      "tickSize": 0.01,
+      "up": 11.99,
+      "down": 7.99
+    },
+    {
+      "prevClose": 9.99,
+      "priceLimitPercent": 30,
+      "tickSize": 0.01,
+      "up": 12.99,
+      "down": 6.99
+    },
+    {
+      "prevClose": 3.33,
+      "priceLimitPercent": 5,
+      "tickSize": 0.01,
+      "up": 3.5,
+      "down": 3.16
+    },
+    {
+      "prevClose": 3.33,
+      "priceLimitPercent": 10,
+      "tickSize": 0.01,
+      "up": 3.66,
+      "down": 3.0
+    },
+    {
+      "prevClose": 3.33,
+      "priceLimitPercent": 20,
+      "tickSize": 0.01,
+      "up": 4.0,
+      "down": 2.66
+    },
+    {
+      "prevClose": 3.33,
+      "priceLimitPercent": 30,
+      "tickSize": 0.01,
+      "up": 4.33,
+      "down": 2.33
+    },
+    {
+      "prevClose": 25.6,
+      "priceLimitPercent": 5,
+      "tickSize": 0.01,
+      "up": 26.88,
+      "down": 24.32
+    },
+    {
+      "prevClose": 25.6,
+      "priceLimitPercent": 10,
+      "tickSize": 0.01,
+      "up": 28.16,
+      "down": 23.04
+    },
+    {
+      "prevClose": 25.6,
+      "priceLimitPercent": 20,
+      "tickSize": 0.01,
+      "up": 30.72,
+      "down": 20.48
+    },
+    {
+      "prevClose": 25.6,
+      "priceLimitPercent": 30,
+      "tickSize": 0.01,
+      "up": 33.28,
+      "down": 17.92
+    },
+    {
+      "prevClose": 102.37,
+      "priceLimitPercent": 5,
+      "tickSize": 0.01,
+      "up": 107.49,
+      "down": 97.25
+    },
+    {
+      "prevClose": 102.37,
+      "priceLimitPercent": 10,
+      "tickSize": 0.01,
+      "up": 112.61,
+      "down": 92.13
+    },
+    {
+      "prevClose": 102.37,
+      "priceLimitPercent": 20,
+      "tickSize": 0.01,
+      "up": 122.84,
+      "down": 81.9
+    },
+    {
+      "prevClose": 102.37,
+      "priceLimitPercent": 30,
+      "tickSize": 0.01,
+      "up": 133.08,
+      "down": 71.66
+    },
+    {
+      "prevClose": 1.11,
+      "priceLimitPercent": 5,
+      "tickSize": 0.01,
+      "up": 1.17,
+      "down": 1.05
+    },
+    {
+      "prevClose": 1.11,
+      "priceLimitPercent": 10,
+      "tickSize": 0.01,
+      "up": 1.22,
+      "down": 1.0
+    },
+    {
+      "prevClose": 1.11,
+      "priceLimitPercent": 20,
+      "tickSize": 0.01,
+      "up": 1.33,
+      "down": 0.89
+    },
+    {
+      "prevClose": 1.11,
+      "priceLimitPercent": 30,
+      "tickSize": 0.01,
+      "up": 1.44,
+      "down": 0.78
+    },
+    {
+      "prevClose": 7.77,
+      "priceLimitPercent": 5,
+      "tickSize": 0.01,
+      "up": 8.16,
+      "down": 7.38
+    },
+    {
+      "prevClose": 7.77,
+      "priceLimitPercent": 10,
+      "tickSize": 0.01,
+      "up": 8.55,
+      "down": 6.99
+    },
+    {
+      "prevClose": 7.77,
+      "priceLimitPercent": 20,
+      "tickSize": 0.01,
+      "up": 9.32,
+      "down": 6.22
+    },
+    {
+      "prevClose": 7.77,
+      "priceLimitPercent": 30,
+      "tickSize": 0.01,
+      "up": 10.1,
+      "down": 5.44
+    },
+    {
+      "prevClose": 15.0,
+      "priceLimitPercent": 5,
+      "tickSize": 0.01,
+      "up": 15.75,
+      "down": 14.25
+    },
+    {
+      "prevClose": 15.0,
+      "priceLimitPercent": 10,
+      "tickSize": 0.01,
+      "up": 16.5,
+      "down": 13.5
+    },
+    {
+      "prevClose": 15.0,
+      "priceLimitPercent": 20,
+      "tickSize": 0.01,
+      "up": 18.0,
+      "down": 12.0
+    },
+    {
+      "prevClose": 15.0,
+      "priceLimitPercent": 30,
+      "tickSize": 0.01,
+      "up": 19.5,
+      "down": 10.5
+    }
+  ],
+  "streaks": [
+    {
+      "name": "主板三连板后断板",
+      "priceLimitPercent": 10,
+      "closes": [10.0, 11.0, 12.1, 13.31, 13.71, 15.08],
+      "noLimit": [false, false, false, false, false, false],
+      "limitUpStreak": [0, 1, 2, 3, 0, 1],
+      "limitDownStreak": [0, 0, 0, 0, 0, 0]
+    },
+    {
+      "name": "创业板两连跌停再翻红",
+      "priceLimitPercent": 20,
+      "closes": [10.0, 8.0, 6.4, 6.72, 5.38],
+      "noLimit": [false, false, false, false, false],
+      "limitUpStreak": [0, 0, 0, 0, 0],
+      "limitDownStreak": [0, 1, 2, 0, 1]
+    },
+    {
+      "name": "差一分不算涨停",
+      "priceLimitPercent": 10,
+      "closes": [10.0, 11.0, 12.09],
+      "noLimit": [false, false, false],
+      "limitUpStreak": [0, 1, 0],
+      "limitDownStreak": [0, 0, 0]
+    },
+    {
+      "name": "新股前5日不设涨跌幅不计连板",
+      "priceLimitPercent": 10,
+      "closes": [10.0, 14.4, 15.84, 17.42, 19.16, 21.08, 23.19, 25.51],
+      "noLimit": [false, true, true, true, true, true, false, false],
+      "limitUpStreak": [0, 0, 0, 0, 0, 0, 1, 2],
+      "limitDownStreak": [0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "name": "ST 5% 三连板",
+      "priceLimitPercent": 5,
+      "closes": [10.0, 10.5, 11.03, 11.58],
+      "noLimit": [false, false, false, false],
+      "limitUpStreak": [0, 1, 2, 3],
+      "limitDownStreak": [0, 0, 0, 0]
+    }
+  ]
+}

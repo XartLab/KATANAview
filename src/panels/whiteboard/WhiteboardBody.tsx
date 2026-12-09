@@ -14,6 +14,7 @@ import type { PanelContext } from '../kit/types'
 import { EMPTY_BOARD, type BoardElement, type Proposal } from '../kit/whiteboard-model'
 import { freshIds, plain, resolveProposal, sceneWith } from './whiteboard-convert'
 import type { CanvasControl } from './WhiteboardCanvas'
+import { BoardNodeView } from './BoardNodeView'
 import { bounds, noteSkeleton } from './whiteboard-scene'
 
 // 研究白板：无限画布（Excalidraw，MIT）。人直接画；Agent 经 window.katana 的 exec 交 propose，画布上以虚线半透明的「建议」显示，
@@ -109,6 +110,7 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
           accepted={board.elements}
           langCode={i18n.locale === 'en' ? 'en' : 'zh-CN'}
           onElements={save}
+          renderNode={(element) => <BoardNodeView element={element} ctx={ctx} />}
         />
       </LoadingBoundary>
       {empty && (

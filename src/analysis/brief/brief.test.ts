@@ -3,7 +3,7 @@ import { setupI18n } from '@lingui/core'
 import { querySimCnPool, simCnPoolSpecs } from '@katanaview/market/sim'
 import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
-import { sentenceSegments, sentenceSources } from './display'
+import { checkValueText, cnAmountShort, diffText, sentenceSegments, sentenceSources } from './display'
 import { BRIEF_FENCE, hasLiteralNumber, parseBrief, type BriefDoc } from './doc'
 import { isLate, judgeCheck, nextTradingDay, score, settledAt } from './judge'
 import { briefMarkdown } from './markdown'
@@ -254,7 +254,7 @@ describe('明日验证（#1802）', () => {
       {
         text: '指数收红',
         slots: {},
-        subject: { dataset: 'cn.indices', column: 'changePercent' },
+        subject: { dataset: 'cn.snapshot', column: 'changePercent' },
         op: '>',
         value: 0,
         basis: ['s'],
@@ -271,7 +271,7 @@ describe('明日验证（#1802）', () => {
     ])
     expect(resolved.checks).toEqual([])
     const reasons = resolved.hidden.map((item) => item.reasons.map((reason) => i18n._(reason)))
-    expect(reasons[0][0]).toMatch(/^数据集 cn\.indices 不能事后核/)
+    expect(reasons[0][0]).toMatch(/^数据集 cn\.snapshot 不能事后核/)
     expect(reasons[1]).toEqual(['条件要写比较（>=、<=、>、<、==、!=）', '条件要写阈值'])
     expect(reasons[2]).toEqual(['没有引用'])
   })
@@ -320,5 +320,18 @@ describe('导出 Markdown（#2165）', () => {
     expect(md).toMatch(/\[\^1\]: cn\.sentiment \{"date":"2026-11-12"\} · 引的是 2026-11-12 这一行 · 数据时点 \d{4}-/)
     expect(md).not.toContain('数是手写的')
     expect(md).toContain('3 句没显示。')
+  })
+})
+
+describe('明日验证的金额与差多少（#2755）', () => {
+  it('整数亿不带 .00，有小数照两位；阈值、实际数、差多少同一个写法', () => {
+    expect(cnAmountShort(3e11)).toBe('3,000亿')
+    expect(cnAmountShort(123_456_000_000)).toBe('1,234.56亿')
+    expect(cnAmountShort(1.1e12)).toBe('1.10万亿')
+    const check = { percent: false, unit: 'CNY', subject: { dataset: 'cn.indices', column: 'amount' } }
+    expect(checkValueText(3e11, check)).toBe('3,000亿')
+    expect(i18n._(diffText(1e11, check))).toBe('比阈值高 1,000亿')
+    const sentence = sentenceSegments('成交额不低于 {n}', { n: { threshold: true, format: 'cnAmount' } }, {}, 2e11)
+    expect(text(sentence)).toBe('成交额不低于 2,000亿')
   })
 })
