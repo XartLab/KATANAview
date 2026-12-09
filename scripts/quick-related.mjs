@@ -16,7 +16,7 @@ export const readBudget = (env) => {
   return Number(raw.trim())
 }
 
-const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+export const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
 // `x.test.ts`、`x.spec.tsx` 这类测试文件对应的源文件主名：`x`。
 const testStem = (file) => basename(file).replace(/\.(?:test|spec)\.[cm]?[jt]sx?$/, '')
@@ -43,6 +43,60 @@ export const pickQuickTests = (perFile, budget) => {
     hubs.push({ file, related: related.length, kept: near.length })
   }
   return { files: [...files].sort(byName), total, hubs, partial: hubs.length > 0 }
+}
+
+// 交给 vitest 的路径一律正斜杠：它的模块图按 `E:/x/y.ts` 存，传 `E:\x\y.ts` 一个都对不上，
+// Windows 上 test:quick 因此从来没跑过相关单测（#2294，2026-12-09 实测同一文件反斜杠 0 个、正斜杠 1 个）。
+export const toPosix = (file) => file.replaceAll('\\', '/')
+
+const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
+
+// 自检：改动里的测试文件，vitest 至少要认出它自己。认不出说明列举坏了（路径写法、配置没收这个文件……），
+// 这时报出来，不能当成「没有相关测试」放过。只查 vitest 会收的测试（include 之外的 e2e spec 不算）。
+export const brokenListing = (perFile, isIncluded) =>
+  Object.entries(perFile)
+    .filter(([file, related]) => TEST_FILE.test(file) && isIncluded(file) && !related.includes(file))
+    .map(([file]) => file)
+
+// 怎么调 pnpm（#2294 一并修）：Windows 上 `pnpm` 是 pnpm.cmd，不经 shell 起不来（ENOENT）；经 shell 又会把参数里的
+// `>`、`|`、`&` 当成重定向和管道。`pnpm test:quick` 启动时 pnpm 把自己的路径放进 npm_execpath（独立安装是 pnpm.exe，
+// npm 装的是 pnpm.cjs），直接调它。只认文件名：pnpm 管理的 Node 里 npm 的路径也带 pnpm 字样。
+// 拿不到时 Linux / macOS 照旧按 PATH 找 pnpm；Windows 上返回 null，由调用方说清楚怎么启动。
+export const pnpmCommand = (env, platform, execPath) => {
+  const self = env.npm_execpath
+  const name = self ? toPosix(self).split('/').pop() : ''
+  if (/^pnpm(?:\.[cm]?js|\.exe)?$/i.test(name)) return /\.[cm]?js$/i.test(name) ? [execPath, self] : [self]
+  return platform === 'win32' ? null : ['pnpm']
+}
+
+// 改动文件多时（基准选错、大合并）一次塞进命令行会超长，按长度分批。
+// Windows 上 `pnpm exec vp` 经 node_modules/.bin/vp.cmd 垫片走 cmd.exe，上限 8191 个字符：
+// 2026-12-09 实测 2869 个文件按 24000 分批，vp 报「命令行太长」。留 1 KB 给垫片展开的 node 与脚本路径和其余参数。
+// Linux 的参数总长上限（ARG_MAX）通常是 2 MB，取 100000 足够保守。
+export const argChars = (platform) => (platform === 'win32' ? 7_000 : 100_000)
+const ARG_CHARS = argChars(process.platform)
+export const chunkArgs = (items, max = ARG_CHARS) => {
+  const chunks = []
+  let current = []
+  let size = 0
+  for (const item of items) {
+    if (current.length && size + item.length + 1 > max) {
+      chunks.push(current)
+      current = []
+      size = 0
+    }
+    current.push(item)
+    size += item.length + 1
+  }
+  if (current.length) chunks.push(current)
+  return chunks
+}
+
+// 基准默认是主干仓库的 main。远端名各机器不一样（本机 origin 指向镜像、主干叫 xart），按地址认，认不出才退回 origin。
+const MAIN_REPO = /github\.com[/:]XartLab\/KATANAview(?:\.git)?$/i
+export const mainRemoteRef = (remotes) => {
+  const hit = remotes.find((r) => MAIN_REPO.test(r.url.trim()))
+  return `${hit?.name ?? 'origin'}/main`
 }
 
 export const hubNotice = (hub) =>
