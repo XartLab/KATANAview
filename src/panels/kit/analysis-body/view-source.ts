@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
-import type { ViewSource } from '../../analysis/view-switch'
-import { openSourceIds } from '../../connections/connection'
-import { useServiceSources } from '../../connections/data-sources'
-import { datasetProvider } from '../../connections/sources'
-import { usePanelHost } from '../kit/host'
+import type { ViewSource } from '../../../analysis/view-switch'
+import { openSourceIds } from '../../../connections/connection'
+import { useServiceSources } from '../../../connections/data-sources'
+import { datasetProvider } from '../../../connections/sources'
+import { usePanelHost } from '../host'
 
 /**
  * 换画法要的数据集说明：现在由哪个连接提供它就用哪个的（跟取数同一个来源，字段与形状不会跟实际取到的对不上）；没有来源提供的查不到，那一格也没有数可换。

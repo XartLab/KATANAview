@@ -120,6 +120,10 @@ export type Prefs = {
   screens: Screen[]
   /** 我的模板（#2279）：工作区标签右键「存为模板…」存下的工作区，「从模板新建」的「我的模板」里再建。旧的偏好里没有这一项。 */
   workspaceTemplates?: MyWorkspaceTemplate[]
+  /** 模板库里收藏的模板（#2723）：模板 id，新收藏的在前。旧的偏好里没有这一项。 */
+  templateFavorites?: string[]
+  /** 模板库的「最近用过」（#2723）：模板 id → 最近一次用它建工作区的时间（毫秒）。旧的偏好里没有这一项。 */
+  templateRecents?: Record<string, number>
 }
 
 /**

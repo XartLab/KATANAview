@@ -28,6 +28,7 @@ import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { ExecutionsPage } from './ExecutionsPage'
 import { JournalFilterBar } from './JournalFilterBar'
 import { JournalTable } from './JournalTable'
+import { NavPage } from './NavPage'
 import { annualDaysOf, filterOf, isPage, PAGES, pickStats, type JournalPage } from '../ledger-tables/journal-view'
 import { textOptions } from '../../i18n/text'
 import { OrdersPage } from './OrdersPage'
@@ -415,6 +416,10 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         annualDays={annualDays}
         act={act}
       />
+    )
+  else if (page === 'nav')
+    content = (
+      <NavPage ctx={ctx} accounts={data.accounts} trades={data.trades} now={now} filteredAccount={filter.account} />
     )
   else if (page === 'orders') content = <OrdersPage ctx={ctx} orders={shownOrders} accounts={data.accounts} />
   else content = <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} />

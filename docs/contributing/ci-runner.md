@@ -224,8 +224,9 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 - **分片切法。** `pnpm test:e2e` 是 `scripts/e2e.mjs`：图表包、面板组、整个应用组依次各跑一遍（面板和整个应用是同一份配置，`E2E_GROUP` 选组，每组只起自己要的开发服务器，#1171），命令行参数原样交给每一组，所以 `--shard=2/4`
   对三组都生效。Playwright 的 `--shard` 在 `fullyParallel` 下按用例连续切块，每个用例只属于一片，每组各自切成 4 份。
   三组都跑完再以退出码 1 报失败（不是前一组挂了就不跑后一组），分片的 blob 报告才完整。
-- **并行数写死 8。** 两个 `playwright.config.ts` 在 CI（`CI` 环境变量）下 `workers: 8`，不再按机器核数取一半：同一套件在不同核数的机器上负载不同，
-  偶发的画面不稳也就跟着机器变。要调就改这两处配置。一台机器上同时跑 K 个分片（多个 runner 实例）时，总 worker 数是 8 × K，实例数要按核数和内存定。
+- **并行数默认 4。** 两个 `playwright.config.ts` 在 CI（`CI` 环境变量）下 `workers` 取 `E2E_WORKERS`，没设就是 4，不按机器核数取一半：同一套件在不同核数的机器上负载不同，
+  偶发的画面不稳也就跟着机器变。原来是 8，前提是一个分片独占一台机器；现在四个分片的 runner 在同一台机器上，改成 4（起始值，同机对照的测量在 #2366）。
+  临时调用 `E2E_WORKERS`，改默认值就改这两处配置。一台机器上同时跑 K 个分片（多个 runner 实例）时，总 worker 数是 workers × K（默认 4 × K），实例数要按核数和内存定。
 - **blob 报告。** CI 下报告器是 `list` + `github` + `blob`。每片写 `blob-report/`（面板）、`blob-report/app/`（整个应用）和 `packages/chart/blob-report/`（图表包）各一个 `report-<片号>.zip`，
   合起来作为 artifact `blob-report-<片号>` 传出，保留 1 天，只给汇总任务用。成功的分片里只有结果；比对不过的图这类附件只在失败时才有
   （配置里 trace、视频、截图附件都没开）。自托管 runner 出境只有约 0.2 MB/s，所以只传这一份，不另传 `test-results`。
@@ -236,7 +237,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 - **在本地复现某一片。** 在 Playwright 官方镜像里（浏览器测试不比截图，别处也能跑）：
 
   ```sh
-  CI=1 pnpm test:e2e --shard=2/4        # 跟 CI 同一片、同样 8 个 worker；三个 blob 目录里各有 report-2.zip
+  CI=1 pnpm test:e2e --shard=2/4        # 跟 CI 同一片、同样 4 个 worker；三个 blob 目录里各有 report-2.zip
   pnpm test:e2e --shard=2/4 --workers=2 # 机器核数少时降并行度；不设 CI 就不写 blob，只在终端出报告
   ```
 
@@ -244,7 +245,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 
 ## 注意
 
-- **一台 runner（实例）一次只跑一个 job。** 门禁、4 个浏览器分片和汇总任务共 6 个 job，池里有几个空闲实例就并行几个，只有一个就依次跑；每个分片里 Playwright 开 8 个 worker（下一节）。
+- **一台 runner（实例）一次只跑一个 job。** 门禁、4 个浏览器分片和汇总任务共 6 个 job，池里有几个空闲实例就并行几个，只有一个就依次跑；每个分片里 Playwright 开 4 个 worker（下一节）。
 - **fork 来的 PR 一律走 `ubuntu-latest`（#767）。** 自托管 runner 会执行 PR 里的代码，公开仓库谁都能提 PR，所以 workflow 里
   每个 `runs-on` 都先判「是不是 fork 的 PR」，是就走 GitHub 托管机器、装包走 npm 官方源，不管仓库变量怎么设；
   `scripts/ci-routing.test.ts` 检查这一点。本仓库分支开的 PR 和 main 照旧按变量走自托管。公开仓库用 GitHub 的标准机器不收费。`runner` 在 `docker` 组里，等于在 archlinux 里有 root 权限。

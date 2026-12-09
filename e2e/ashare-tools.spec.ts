@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { fearGreedSeries, type FearGreedInputRow } from '../packages/market/src/cn-fear-greed.ts'
 import { querySimCnHistory } from '../packages/market/src/sim/index.ts'
 import { openPanel } from './support'
 
@@ -365,6 +366,61 @@ test('ashare-tools-sentiment-history', async ({ page }) => {
   await choose(page, '区间', '近 90 个交易日')
   await expect(rows).toHaveCount(90)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 恐贪指数（#2679）：读数、五档、对照、成分拆解都由模拟情绪走势现算，期望值用同一个纯函数从夹具算（不是从界面抄）；
+// 悬停走势出那天的小卡，点一下交易日翻到那天，读数换成那天的；窄格读数还在、原始值一列收掉。
+test('ashare-tools-fear-greed', async ({ page }) => {
+  await open(page, 'cn-fear-greed', { width: 1100, height: 900 })
+  const series = fearGreedSeries((await simRows('cn.sentimentHistory', { days: 400 })) as FearGreedInputRow[])
+  const today = series.at(-1)!
+  expect(today.score).not.toBeNull()
+  const score = page.locator('.kc-an-fg-score')
+  await expect(score).toHaveText(String(Math.round(today.score!)))
+  await expect(page.locator('.kc-an-fg-band-name')).toHaveText(
+    ['极度恐慌', '恐慌', '中性', '贪婪', '极度贪婪'][today.band!]!,
+  )
+  await expect(page.locator('.kc-an-fg-date')).toHaveText(today.date)
+  // 对照：一周前 = 往回 5 个交易日；昨天模拟源没存档，写那天没有读数，不写 0。
+  const week = series.at(-6)!
+  await expect(page.locator('[data-ago="week"] b')).toHaveText(String(Math.round(week.score!)))
+  await expect(page.locator('[data-ago="day"]')).toContainText('没有读数')
+  // 成分拆解七行，分位与贡献是夹具算出来的数；贡献按正负着色。
+  const parts = page.locator('.kc-an-fg-parts tbody tr')
+  await expect(parts).toHaveCount(7)
+  for (const part of today.parts) {
+    const row = page.locator(`.kc-an-fg-parts tr[data-key="${part.key}"]`)
+    await expect(row.locator('.kc-an-fg-pct-value')).toHaveText(String(Math.round(part.percentile!)))
+    const sign = part.contribution! > 0 ? '+' : ''
+    await expect(row.locator('td').last()).toHaveText(`${sign}${part.contribution!.toFixed(1)}`)
+  }
+  // 走势：停在图的中间出小卡（那天的日期与读数），点一下交易日翻到那天。
+  const svg = page.locator('.kc-an-fg-trend svg')
+  await svg.scrollIntoViewIfNeeded()
+  const box = (await svg.boundingBox())!
+  const middle = { x: Math.round(box.width * 0.5), y: Math.round(box.height / 2) }
+  await svg.hover({ position: middle })
+  const tip = page.locator('.kc-an-fg-tip')
+  await expect(tip).toBeVisible()
+  const picked = (await tip.locator('.kc-an-fg-tip-head span').first().textContent())!
+  expect(picked).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  await svg.click({ position: middle })
+  await expect(page.locator('.kc-an-fg-date')).toHaveText(picked)
+  // 翻到往日只用那天及以前的行（PIT）：读数等于把夹具截到那天再算。
+  const past = fearGreedSeries(
+    (await simRows('cn.sentimentHistory', { days: 400, date: picked })) as FearGreedInputRow[],
+  ).at(-1)!
+  await expect(score).toHaveText(past.score === null ? '—' : String(Math.round(past.score)))
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-fear-greed-narrow', async ({ page }) => {
+  await open(page, 'cn-fear-greed', { width: 520, height: 900 })
+  await expect(page.locator('.kc-an-fg-score')).toHaveText(/^\d{1,3}$/)
+  const box = (await page.locator('.kc-an-fg-score').boundingBox())!
+  expect(box.width).toBeGreaterThan(0)
+  await expect(page.locator('.kc-an-fg-parts thead .is-raw')).toBeHidden()
+  await expect(page.locator('.kc-an-fg-trend svg')).toBeVisible()
 })
 
 test('ashare-tools-period-rank', async ({ page }) => {
