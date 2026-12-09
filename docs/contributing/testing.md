@@ -10,6 +10,7 @@
   （经 `export *` 总出口导出的文件会让 `vitest related` 退化成近全量，2026-11-21 实测 `packages/market/src/wire/dataset.ts` 是 340 个、494 s）只跑同目录与同名的测试，汇总标「部分（超预算）」，并打印被削的枢纽文件；
   其余改动文件照旧全跑相关测试。`TEST_QUICK_BUDGET=<n>` 覆盖预算，`0` 不设预算。
   **不许假绿（#2294）**：改动的测试文件不论预算都跑；改动的测试文件在列举里认不出它自己算失败（列举坏了，原来 Windows 上的反斜杠路径就是这样一个都对不上、报「跳过」）；
+  列不出相关测试算失败（不再退回 `vitest related --passWithNoTests`）；基准找不到、git 出错直接停（不再退回只看未提交的改动）；
   没有单测引到的改动文件会点名列出。文件多时按命令行长度分批（Windows 经 `vp.cmd` 走 cmd.exe，上限 8191 字符）。
   Windows 上要用 `pnpm test:quick` 启动（直接 `node scripts/test-quick.mjs` 拿不到 pnpm 的路径，会直接退出说明）。
 - **单测的隔离**：`vite.config.ts` 的 `test.projects` 分两个 project。`shared` 不隔离（同一 worker 里的文件共用已求值的模块，全量约省三分之一时间），

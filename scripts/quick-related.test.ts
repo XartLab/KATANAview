@@ -8,7 +8,9 @@ import {
   hubNotice,
   mainRemoteRef,
   nearTests,
+  parseRemotes,
   pickQuickTests,
+  planRun,
   pnpmCommand,
   readBudget,
   toPosix,
@@ -145,5 +147,45 @@ describe('test:quick 在两个平台上都要真查', () => {
     expect(mainRemoteRef([{ name: 'up', url: 'git@github.com:XartLab/KATANAview.git' }])).toBe('up/main')
     expect(mainRemoteRef([{ name: 'origin', url: 'https://example.com/fork.git' }])).toBe('origin/main')
     expect(mainRemoteRef([])).toBe('origin/main')
+    expect(mainRemoteRef([{ name: 'up', url: 'https://github.com/XartLab/KATANAview/' }])).toBe('up/main')
+  })
+
+  it('git remote -v 只取拉取地址：推送地址另配时不算（<远端>/main 跟踪的是拉取那边）', () => {
+    const text = [
+      'origin\thttps://github.com/someone/KATANAview-fork.git (fetch)',
+      'origin\thttps://github.com/XartLab/KATANAview.git (push)',
+      'xart\thttps://github.com/XartLab/KATANAview.git (fetch) [blob:none]',
+      'xart\thttps://github.com/XartLab/KATANAview.git (push)',
+      '',
+    ].join('\n')
+    const remotes = parseRemotes(text)
+    expect(remotes).toEqual([
+      { name: 'origin', url: 'https://github.com/someone/KATANAview-fork.git' },
+      { name: 'xart', url: 'https://github.com/XartLab/KATANAview.git' },
+    ])
+    expect(mainRemoteRef(remotes)).toBe('xart/main')
+    expect(parseRemotes(text.replaceAll('\n', '\r\n'))).toHaveLength(2)
+  })
+
+  it('跑哪些：改动的测试文件不论预算都跑；认不出自己算坏；没单测引到的改动文件点名', () => {
+    const hub = Array.from({ length: 5 }, (_, i) => `src/far/t${i}.test.ts`)
+    const plan = planRun({
+      related: {
+        'src/wire/hub.ts': hub,
+        'scripts/a.test.ts': [],
+        'scripts/b.test.ts': ['scripts/b.test.ts'],
+        'src/lonely.ts': [],
+      },
+      testFiles: ['scripts/a.test.ts', 'scripts/b.test.ts'],
+      budget: 2,
+    })
+    expect(plan.partial).toBe(true)
+    expect(plan.files).toContain('scripts/a.test.ts')
+    expect(plan.files).toContain('scripts/b.test.ts')
+    expect(plan.files.some((f) => f.startsWith('src/far/'))).toBe(false)
+    expect(plan.broken).toEqual(['scripts/a.test.ts'])
+    expect(plan.untested).toEqual(['scripts/a.test.ts', 'src/lonely.ts'])
+    // 预算 0 = 不设预算：全跑。
+    expect(planRun({ related: { 'src/wire/hub.ts': hub }, testFiles: [], budget: 0 }).files).toEqual(hub)
   })
 })

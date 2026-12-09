@@ -8,12 +8,11 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import {
-  brokenListing,
-  byName,
   chunkArgs,
   hubNotice,
   mainRemoteRef,
-  pickQuickTests,
+  parseRemotes,
+  planRun,
   pnpmCommand,
   readBudget,
 } from './quick-related.mjs'
@@ -21,30 +20,38 @@ import {
 const CODE = /\.(?:[cm]?[jt]sx?|json)$/
 const TESTED = /^(?:src|packages\/[^/]+\/(?:src|scripts|ds)|scripts)\/.*\.(?:[cm]?[jt]sx?)$/
 
-const out = (cmd, args) => {
-  const r = spawnSync(cmd, args, { encoding: 'utf8' })
-  return r.status === 0 ? r.stdout.split('\n').filter(Boolean) : null
+// git 失败就停（基准找不到、不在仓库里……）：失败时输出是空的，不停就成了「改动 0 个」的假绿（#2294）。
+// -z 加 core.quotepath=false：非 ASCII 路径不被加引号转八进制，原样拿到。
+const git = (args) => {
+  const r = spawnSync('git', ['-c', 'core.quotepath=false', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  if (r.status !== 0) {
+    console.error(
+      `git ${args.join(' ')} 失败（退出码 ${r.status}）：${(r.stderr || r.error?.message || '').trim().split('\n')[0]}`,
+    )
+    process.exit(2)
+  }
+  return r.stdout
 }
+const paths = (stdout) => stdout.split('\0').filter(Boolean)
 
 // 基准：主干仓库的 main，按远端地址认（本机 origin 可能是镜像，#2294）；TEST_QUICK_BASE 换基准（例：HEAD 只看还没提交的改动）。
-const remotes = (out('git', ['remote', '-v']) ?? []).map((line) => {
-  const [name, url = ''] = line.split(/\s+/)
-  return { name, url }
-})
-const want = process.env.TEST_QUICK_BASE ?? mainRemoteRef(remotes)
+const want = process.env.TEST_QUICK_BASE ?? mainRemoteRef(parseRemotes(git(['remote', '-v'])))
+// 基准找不到就停，不退回只看未提交的改动：那样已提交的改动全丢，照样报绿。
+if (spawnSync('git', ['rev-parse', '--verify', '--quiet', `${want}^{commit}`]).status !== 0) {
+  console.error(
+    `找不到基准 ${want}：先 git fetch 对应的远端，或用 TEST_QUICK_BASE=<提交> 指定（TEST_QUICK_BASE=HEAD 只看未提交的改动）。`,
+  )
+  process.exit(2)
+}
 // 跟分叉点比，不跟基准的最新一版比：分支落后 main 时，main 上别人的改动不算进这次的改动。
-const base = out('git', ['rev-parse', '--verify', '--quiet', want])
-  ? (out('git', ['merge-base', 'HEAD', want])?.[0] ?? null)
-  : null
-const tracked = base
-  ? out('git', ['diff', '--name-only', '--diff-filter=d', base])
-  : out('git', ['diff', '--name-only', 'HEAD'])
-const untracked = out('git', ['ls-files', '--others', '--exclude-standard']) ?? []
-const changed = [...new Set([...(tracked ?? []), ...untracked])].filter((f) => existsSync(f))
+const base = git(['merge-base', 'HEAD', want]).trim()
+const tracked = paths(git(['diff', '--name-only', '--diff-filter=d', '-z', base]))
+const untracked = paths(git(['ls-files', '--others', '--exclude-standard', '-z']))
+const changed = [...new Set([...tracked, ...untracked])].filter((f) => existsSync(f))
 const code = changed.filter((f) => CODE.test(f))
 const tested = changed.filter((f) => TESTED.test(f))
 
-console.log(`改动文件 ${changed.length} 个（基准 ${base ? `${want} 的分叉点` : `HEAD，未找到 ${want}`}）`)
+console.log(`改动文件 ${changed.length} 个（基准 ${want} 的分叉点）`)
 
 // 怎么调 pnpm 见 quick-related.mjs 的 pnpmCommand：不经 shell，Windows 上只认 pnpm 自己传进来的路径。
 const pnpm = pnpmCommand(process.env, process.platform, process.execPath)
@@ -85,7 +92,7 @@ const fail = (name, why) => {
 }
 
 // 只列不跑：每个改动文件各自的相关测试文件，加上其中哪些本身是 vitest 会收的测试。文件清单走 stdin，不受命令行长度限制。
-// 起不来或输出读不出时返回 null，调用方退回照旧的 vitest related。
+// 起不来或输出读不出时返回 null，调用方记失败：列不出就不知道该跑什么，不能当没有相关测试。
 const listRelated = (files) => {
   const r = spawnSync(process.execPath, ['scripts/list-related-tests.mjs'], {
     input: JSON.stringify(files),
@@ -116,40 +123,40 @@ step('结构检查（ls-lint、依赖方向、组件文件、排版）', ['lint:
 // 静态扫浏览器测试，零点几秒：新写的测试不许再有固定等待、一次性读、按位置定位（旧账只许减）。
 step('浏览器测试写法（固定等待、一次性读、按位置定位）', ['lint:browser-practice'])
 
-const relatedAll = () =>
-  step('相关单测（vitest related）', ['exec', 'vp', 'test', 'related'], tested, ['--run', '--passWithNoTests'])
 if (tested.length === 0) skip('相关单测', '没有代码文件改动')
-else if (budget <= 0) relatedAll()
 else {
   const t = Date.now()
   const listing = listRelated(tested)
-  if (!listing) relatedAll()
+  if (!listing) fail('相关单测（列举）', '列不出相关测试，不知道该跑什么')
   else {
-    const { related, testFiles } = listing
+    const plan = planRun({ ...listing, budget })
     // 自检：改动的测试文件要认出它自己，认不出就是列举坏了（#2294 的路径写法就是这样），不许当「没有相关测试」放过。
-    const broken = brokenListing(related, (file) => testFiles.includes(file))
-    if (broken.length) fail('相关单测（列举自检）', `改动的测试文件没被认出：${broken.join('、')}，列举坏了`)
-    const pick = pickQuickTests(related, budget)
-    // 改动的测试文件不论预算都跑：改了测试却不跑它，等于没查。
-    const files = [...new Set([...pick.files, ...testFiles])].sort(byName)
+    if (plan.broken.length) fail('相关单测（列举自检）', `改动的测试文件没被认出：${plan.broken.join('、')}，列举坏了`)
     console.log(
-      `\n相关测试文件 ${pick.total.length} 个（预算 ${budget}，列出用 ${((Date.now() - t) / 1000).toFixed(1)}s）`,
+      `\n相关测试文件 ${plan.total.length} 个（预算 ${budget || '不设'}，列出用 ${((Date.now() - t) / 1000).toFixed(1)}s）`,
     )
-    for (const hub of pick.hubs) console.log(hubNotice(hub))
-    const untested = tested.filter((file) => related[file]?.length === 0)
-    if (untested.length) console.log(`没有单测引到：${untested.join('、')}`)
-    if (files.length === 0) {
-      if (pick.partial)
-        rows.push({ name: '相关单测', ok: true, sec: '0.0', partial: '部分（超预算，近旁没有测试，一个没跑）' })
+    for (const hub of plan.hubs) console.log(hubNotice(hub))
+    if (plan.untested.length) console.log(`没有单测引到：${plan.untested.join('、')}`)
+    const uncovered = plan.untested.length ? `，${plan.untested.length} 个改动文件没有单测引到` : ''
+    if (plan.files.length === 0) {
+      if (plan.partial)
+        rows.push({
+          name: '相关单测',
+          ok: true,
+          sec: '0.0',
+          partial: `部分（超预算，近旁没有测试，一个没跑${uncovered}）`,
+        })
       else skip('相关单测', `没找到相关测试（${tested.length} 个改动文件都没有单测引到）`)
     } else {
+      // 不带 --passWithNoTests：给了文件却一个没匹配上，说明路径写法又坏了，要红。
       step(
-        `相关单测（${pick.partial ? `${files.length}/${pick.total.length} 个，超预算` : `${files.length} 个`}）`,
+        `相关单测（${plan.partial ? `${plan.files.length}/${plan.total.length} 个，超预算` : `${plan.files.length} 个`}）`,
         ['exec', 'vp', 'test', 'run'],
-        files,
-        ['--passWithNoTests'],
+        plan.files,
       )
-      if (pick.partial) rows[rows.length - 1].partial = '部分（超预算）'
+      const row = rows[rows.length - 1]
+      if (row.ok && plan.partial) row.partial = `部分（超预算${uncovered}）`
+      else if (row.ok && uncovered) row.partial = `通过${uncovered}`
     }
   }
 }

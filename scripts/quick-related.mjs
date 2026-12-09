@@ -93,10 +93,30 @@ export const chunkArgs = (items, max = ARG_CHARS) => {
 }
 
 // 基准默认是主干仓库的 main。远端名各机器不一样（本机 origin 指向镜像、主干叫 xart），按地址认，认不出才退回 origin。
-const MAIN_REPO = /github\.com[/:]XartLab\/KATANAview(?:\.git)?$/i
+const MAIN_REPO = /github\.com[/:]XartLab\/KATANAview(?:\.git)?\/?$/i
 export const mainRemoteRef = (remotes) => {
   const hit = remotes.find((r) => MAIN_REPO.test(r.url.trim()))
   return `${hit?.name ?? 'origin'}/main`
+}
+
+// `git remote -v` 的输出只取 (fetch) 行：<远端>/main 跟踪的是拉取地址，推送地址可能另配。
+export const parseRemotes = (text) =>
+  text
+    .split('\n')
+    .map((line) => /^(\S+)\s+(\S+)\s+\(fetch\)/.exec(line))
+    .filter(Boolean)
+    .map(([, name, url]) => ({ name, url }))
+
+// 相关单测跑哪些：预算内的相关测试，加上改动的测试文件本身（改了测试却不跑它，等于没查）。
+// broken：改动的测试文件在列举里没认出它自己（列举坏了，#2294）；untested：没有任何单测引到的改动文件（汇总要写出来）。
+export const planRun = ({ related, testFiles, budget }) => {
+  const pick = pickQuickTests(related, budget)
+  return {
+    ...pick,
+    files: [...new Set([...pick.files, ...testFiles])].sort(byName),
+    broken: brokenListing(related, (file) => testFiles.includes(file)),
+    untested: Object.keys(related).filter((file) => related[file].length === 0),
+  }
 }
 
 export const hubNotice = (hub) =>
