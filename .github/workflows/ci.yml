@@ -36,6 +36,10 @@ jobs:
     outputs:
       ui: ${{ steps.scopes.outputs.ui }}
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    # 技能回执检查要读 PR 的最新正文（改正文后重跑不用再推提交）。
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON) && 'katana-light' || 'ubuntu-latest') }}
     steps:
       - uses: actions/checkout@v7
@@ -71,6 +75,21 @@ jobs:
         run: |
           git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
           node scripts/ci/check-dco.mjs "$(git merge-base "origin/${BASE_REF}" "${HEAD_SHA}")" "${HEAD_SHA}"
+      # 技能回执：改界面要截图、数据展示面板要 break-ui、新增动效要 review-animations（k-atana#2781）。
+      # 正文、标题经环境变量传，不拼进脚本。
+      - name: Skill receipts (screenshot, break-ui, review-animations)
+        shell: bash
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/ci/check-skill-receipts.mjs "$(git merge-base "origin/${BASE_REF}" "${HEAD_SHA}")" "${HEAD_SHA}"
 
   gate:
     name: Structure, docs, unit tests, types, build

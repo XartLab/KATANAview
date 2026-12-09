@@ -131,6 +131,8 @@ PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main
 
 CI 跑同样的几项。少过一项都不算完成。
 
+**技能回执（k-atana#2781，2026-12-09）。** 改了界面代码的 PR，正文要有点过之后的截图加提交号；改了 `src/panels/` 下的 `.tsx`，要有 `break-ui:` 一行；新增动效代码，要有 `review-animations: Approve`。写不适用就写 `不适用: <理由>`。缺了 CI 的 DCO 任务里的「Skill receipts」一步变红（`scripts/ci/check-skill-receipts.mjs`），错误信息写明怎么补；补完正文重跑即可。机器人作者、`docs:`/`chore:`/`test:`/`ci:`/`batch:` 标题与 2026-12-10 之前开的 PR 豁免。
+
 ---
 
 ## 测试与验证
