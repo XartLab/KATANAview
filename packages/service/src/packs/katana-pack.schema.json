@@ -134,6 +134,10 @@
                             "role": {
                               "type": "string",
                               "enum": ["key", "label", "time", "value", "percent", "category"]
+                            },
+                            "additive": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": ["name", "label", "type", "role"],

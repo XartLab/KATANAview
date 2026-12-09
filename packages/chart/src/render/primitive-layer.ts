@@ -3,7 +3,7 @@ import type { ChartPrimitive, PrimitiveLayer, PrimitiveScope, StudyShapeBox } fr
 import { wickWidth } from './candle-geometry'
 import { px, type Ctx } from './canvas'
 import { scoped, visibleExtent, type Frame, type PaneView } from './frame'
-import { shapeBoxes } from './study-marks'
+import { lineBoxes, shapeBoxes } from './study-marks'
 
 // 可画层的调度：按窗格、按叠放层调各个可画层的 draw，给它们窗格里的视图（PrimitiveScope）。
 
@@ -30,6 +30,15 @@ function studyShapes(ctx: Ctx, frame: Frame, pane: PaneView): StudyShapeBox[] {
     .filter((study) => study.visible && study.output.marks)
     .map((study) => ({ owner: study.id, marks: study.output.marks! }))
   const out: StudyShapeBox[] = []
+  // 水平线（MarkLine.id）先放进去：命中从后往前找，同一处形状标注排在线的后面、先命中。命中带一样走 scope.studyShapes；index 取线的起点（夹在已有的柱里），value 是线的价。
+  for (const { owner, line, box } of lineBoxes(scoped(frame, pane), owners, visibleExtent(frame), pane.height))
+    out.push({
+      id: `${owner}:${line.id}`,
+      index: Math.min(Math.max(line.from, 0), frame.bars.length - 1),
+      box,
+      value: line.price,
+      ...(line.tooltip === undefined ? {} : { tooltip: line.tooltip }),
+    })
   // 量字要换字体：别把调用方（可画层）正在用的字体带走。
   ctx.save()
   const placed = shapeBoxes(ctx, scoped(frame, pane), owners, visibleExtent(frame))

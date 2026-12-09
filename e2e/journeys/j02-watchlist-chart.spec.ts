@@ -215,7 +215,9 @@ test('J02 自选与看图', async ({ page, lane }) => {
     const details = page.getByRole('region', { name: /^品种详情/ })
     await expect(details.getByTestId('sd-depth')).toHaveAttribute('data-state', 'ready')
     await expect(details.getByTestId('sd-depth').getByRole('row')).toHaveCount(10)
-    await expect(details.getByTestId('sd-financials')).toContainText('未接数据源')
+    // 财务块接上了模拟源的财务数据集（#2756）：写出按公告日对齐，不再是「未接数据源」
+    await expect(details.getByTestId('sd-financials')).toContainText('按公告日对齐')
+    await expect(details.getByTestId('sd-financials')).not.toContainText('未接数据源')
     await expect(details.getByTestId('sd-stats')).toContainText('总市值')
   })
 

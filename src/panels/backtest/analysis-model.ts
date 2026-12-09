@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { BacktestResult } from '../../connections/research'
+import type { StrategyRun } from '../kit/strategy-runs'
+import {
+  benchmarkCurve,
+  buyAndHold,
+  curveStats,
+  dailyReturns,
+  periodsPerYear,
+  riskStats,
+  sampleSize,
+  type RiskStats,
+  type SampleSize,
+} from './risk-model'
+
+// 策略报告里「策略 / 买入持有 / 沪深 300」三列的读数（#2170）：把 risk-model 的纯函数按一次回测的结果接起来。口径在 risk-model.ts 头注释（R1–R7）。
+
+export type CurveReading = RiskStats & { totalReturn: number | null }
+
+export type BenchmarkReading =
+  | { kind: 'none' }
+  | { kind: 'error'; symbol: string; error: string; message?: string }
+  | {
+      kind: 'ok'
+      symbol: string
+      mode: 'same-day' | 'previous-close'
+      /** 与权益曲线逐点对齐，起点之前是 null。 */
+      curve: (number | null)[]
+      reading: CurveReading
+    }
+
+export type Analysis = {
+  /** 按 A 股交易日历数一年的期数（R3）。 */
+  ashare: boolean
+  /** 是否有日频收益可算日频年化、夏普、索提诺；周线/月线为 false。 */
+  dailyMetrics: boolean
+  strategy: CurveReading
+  buyHold: { curve: number[]; reading: CurveReading } | null
+  benchmark: BenchmarkReading
+  /** 策略区间收益减沪深 300 区间收益；任一边没有是 null。 */
+  excess: number | null
+  /** 样本：交易笔数、有持仓的天数、够不够（R8）。 */
+  sample: SampleSize
+}
+
+export function analyze(
+  run: Pick<StrategyRun, 'times' | 'initialCapital' | 'prices' | 'benchmarkSymbol' | 'cadence'>,
+  result: Pick<BacktestResult, 'equity' | 'benchmark'> & {
+    trades?: Pick<BacktestResult['trades'][number], 'entryBar' | 'exitBar'>[]
+  },
+  riskFreePercent: number,
+): Analysis {
+  const ashare = run.benchmarkSymbol !== undefined
+  const dailyMetrics = run.cadence !== 'coarse'
+  const perYear = periodsPerYear(run.times, ashare)
+  const initial = run.initialCapital
+  const equity = result.equity
+  const final = equity.at(-1) ?? initial
+  const strategy: CurveReading = dailyMetrics
+    ? {
+        ...riskStats(
+          dailyReturns(run.times, equity, initial),
+          initial > 0 ? final / initial : 0,
+          perYear,
+          riskFreePercent,
+        ),
+        totalReturn: initial > 0 ? final / initial - 1 : null,
+      }
+    : {
+        periods: 0,
+        perYear,
+        annualReturn: null,
+        sharpe: null,
+        sortino: null,
+        totalReturn: initial > 0 ? final / initial - 1 : null,
+      }
+  let buyHold: Analysis['buyHold'] = null
+  if (run.prices && run.prices.closes.length === equity.length && run.prices.firstOpen > 0) {
+    const curve = buyAndHold(run.prices.firstOpen, run.prices.closes, initial)
+    buyHold = {
+      curve,
+      reading: curveStats(run.times, curve, initial, perYear, riskFreePercent, 'initial', dailyMetrics),
+    }
+  }
+  let benchmark: BenchmarkReading = { kind: 'none' }
+  const given = result.benchmark
+  if (given && 'error' in given)
+    benchmark = {
+      kind: 'error',
+      symbol: given.symbol,
+      error: given.error,
+      ...(given.message ? { message: given.message } : {}),
+    }
+  else if (given) {
+    const curve = benchmarkCurve(given.closes, initial)
+    benchmark = {
+      kind: 'ok',
+      symbol: given.symbol,
+      mode: given.mode,
+      curve,
+      reading: curveStats(run.times, curve, initial, perYear, riskFreePercent, 'first', dailyMetrics),
+    }
+  }
+  const excess =
+    benchmark.kind === 'ok' && strategy.totalReturn !== null && benchmark.reading.totalReturn !== null
+      ? strategy.totalReturn - benchmark.reading.totalReturn
+      : null
+  return {
+    ashare,
+    dailyMetrics,
+    strategy,
+    buyHold,
+    benchmark,
+    excess,
+    sample: sampleSize(run.times, result.trades ?? []),
+  }
+}
