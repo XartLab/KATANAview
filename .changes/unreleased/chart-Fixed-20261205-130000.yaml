@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: "**VWAP no longer draws a line across period boundaries.** When the anchor period resets (every day by default), the VWAP line and its bands now start a new segment instead of joining the previous day's last value with a vertical jump."
+time: 2026-12-05T13:00:00Z

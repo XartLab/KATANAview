@@ -18,6 +18,9 @@ import type { PanelContext } from '../kit/types'
 import { BriefBody } from './BriefBody'
 import { briefDate, briefRequest } from './brief-request'
 import { NextDayBody } from './NextDayBody'
+// 稿件格画的是分析组件的样式（kc-an-*）。那份样式按需加载，平常由同一块看板里的 A2UI 格（AnalysisSurface）带进来；
+// 看板里只有稿件格时没人带，字号、间距全掉回浏览器默认（#2755 截图发现），所以这里自己引一次（同一份 CSS 只进一次）。
+import '../../styles/analysis.css'
 
 // A 股看板的稿件格（规格 #1802）：早报、复盘总结、明日验证。不走 A2UI：稿的状态（草稿、已接受、等 Agent 写）与接受、改、退回要交互，
 // 画法用分析组件已有的件与样式（结论句的分段、来源角标、读数字体、状态灯），不另加样式（已定：先用现有的看板组件）。

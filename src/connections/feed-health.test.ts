@@ -144,6 +144,7 @@ describe('写进日志的事件', () => {
     detail: '已连接',
     subscriptions: 1,
     lastDataAt: 99_000,
+    freshness: 'live',
     stale: false,
     ...patch,
   })

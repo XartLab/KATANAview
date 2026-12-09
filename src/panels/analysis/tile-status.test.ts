@@ -10,6 +10,7 @@ const summary = (patch: Partial<FetchSummary>): FetchSummary => ({
   rows: 0,
   error: null,
   asOf: {},
+  queries: [],
   ...patch,
 })
 

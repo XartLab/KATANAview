@@ -16,6 +16,27 @@ export type StrategyRunStatus =
   /** 没连上本机服务：策略在服务里跑，空态。 */
   | { kind: 'absent' }
 
+/**
+ * A 股约束这一次有没有用上（#2170）：applied 是用上了（规则的数值与来源写在报告里）；off 写原因：
+ * not-ashare 品种不是 A 股（没有交易所规则）、user 用户在回测面板里关了、engine 这个引擎（Pine，外部 WASM）不支持。
+ */
+export type RunConstraints =
+  | {
+      kind: 'applied'
+      settlement: 'T+0' | 'T+1'
+      /** 最后一根适用的涨跌幅。 */
+      priceLimitPercent: number | null
+      /** 涨跌幅随日期变化的分段（按规则表的日期分层，如 ST 主板 2026-07-06 起由 5% 改 10%）；一段都没有是整段同一个幅度。 */
+      limitSchedule: { from: number; percent: number | null }[]
+      lot: { min: number; step: number }
+      /** 图上的价格是复权价：涨跌停价按复权价算，会偏（报告里写明）。 */
+      adjusted: boolean
+    }
+  | { kind: 'off'; reason: 'not-ashare' | 'user' | 'engine' }
+
+/** 回测面板里改的、图上重跑要用的选项（面板之间不互相引入，经这一层）。 */
+export type StrategyOptions = { ashare: boolean }
+
 export type StrategyRun = {
   /** `${图表面板 id}:${图层 id}`。 */
   key: string
@@ -34,6 +55,13 @@ export type StrategyRun = {
   signals: readonly string[]
   /** 跑的那段 K 线每根的开盘时刻（权益曲线的横轴）。 */
   times: readonly number[]
+  /** 买入持有的基准要的价格：第一根的开盘、每根的收盘。 */
+  prices?: { firstOpen: number; closes: readonly number[] }
+  constraints?: RunConstraints
+  /** 日线基准（沪深 300）的品种；没有是这个品种没有对应的基准。 */
+  benchmarkSymbol?: string
+  /** 图表周期的粗细：intraday 日内，daily 日线，coarse 周线及更粗（没有日频收益，日频年化、夏普、索提诺不算）。没给按日线看。 */
+  cadence?: 'intraday' | 'daily' | 'coarse'
   status: StrategyRunStatus
 }
 
@@ -71,6 +99,27 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 const snapshot = () => runs
+
+let options: StrategyOptions = { ashare: true }
+const optionListeners = new Set<() => void>()
+
+/** 回测面板把选项登在这里，图上的策略跟着重跑（只在值变了才通知）。 */
+export function setStrategyOptions(next: StrategyOptions) {
+  if (next.ashare === options.ashare) return
+  options = next
+  for (const listener of optionListeners) listener()
+}
+
+export function useStrategyOptions(): StrategyOptions {
+  return useSyncExternalStore(
+    (listener) => {
+      optionListeners.add(listener)
+      return () => optionListeners.delete(listener)
+    },
+    () => options,
+    () => options,
+  )
+}
 
 export function useStrategyRuns(): readonly StrategyRun[] {
   const map = useSyncExternalStore(subscribe, snapshot, snapshot)

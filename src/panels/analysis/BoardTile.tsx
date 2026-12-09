@@ -13,16 +13,17 @@ import { datasetName } from '../../connections/dataset-names'
 import { knownDataset } from '../../connections/sources'
 import { renderProblem } from '../../i18n/problem'
 import { Tooltip } from '../../ui/Tooltip'
+import { FreshnessIndicator } from '../kit/FreshnessIndicator'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { BRIEF_TOOLS } from '../../analysis/brief/doc'
 import { BoardCellContext } from '../../analysis/adapters/board-cell'
-import { AnalysisBody } from './AnalysisBody'
+import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
 import { BriefTile } from './BriefTile'
 import { boardToolIcon } from './board-tool-icon'
 import { boardToolName } from './board-tool-name'
 import { ViewSwitch } from './ViewSwitch'
-import { useViewSource } from './view-source'
+import { useViewSource } from '../kit/analysis-body/view-source'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
@@ -154,6 +155,10 @@ export function BoardTile({
               <Info aria-hidden="true" />
             </button>
           </Tooltip>
+        ) : null}
+        {/* 新鲜度徽标（#2720）：一直在，不随格头控件藏起来；点一下跟「重试」同一条路（整块重建、重新取）。 */}
+        {!brief && !pending && fetch.summary && fetch.summary.queries.length > 0 ? (
+          <FreshnessIndicator sources={fetch.summary.queries} onReload={fetch.retry} />
         ) : null}
         <span className="kc-board-ctls">
           {edit ? (

@@ -13,7 +13,7 @@ import {
   type Compare,
   type Slot,
 } from './doc'
-import { JUDGEABLE, nextTradingDay } from './judge'
+import { JUDGEABLE, nextTradingDay, subjectParamsProblem } from './judge'
 
 // 收稿（规格 #1802）：按稿里的引用取数、冻结被引的那几行，逐句判能不能显示。
 // - 每处引用由我们自己取（同一个数据集 + 参数只取一次），取到的表只留被引的那一行（或整表的行数），连同时点与来源冻结进稿里：
@@ -60,6 +60,8 @@ export type StoredCheck = {
   thresholdFrom: string | null
   /** 比的那一列单位是 %：阈值与实际值都是数据源的原值（50 是 50%），写成百分比时换成小数。 */
   percent: boolean
+  /** 比的那一列的单位（CNY 是金额，按万 / 亿写；没有单位不写）。#2755 之前存的条件没有这一项。 */
+  unit?: string
 }
 
 export type ResolvedBrief = {
@@ -205,6 +207,8 @@ function resolveCheck(
   if (!JUDGEABLE.has(subject.dataset))
     problems.push(msg`数据集 ${subject.dataset} 不能事后核：它没有按交易日存档，第二天取不回那天的数`)
   else if (!provider) problems.push(msg`没有连接提供数据集 ${subject.dataset}`)
+  const missing = subjectParamsProblem(subject)
+  if (missing) problems.push(missing)
   const exists = subject.exists !== undefined
   if (exists && subject.column !== undefined) problems.push(msg`条件只能二选一：比某一列，或看那一行在不在`)
   if (!exists && subject.column === undefined) problems.push(msg`条件要写比哪一列，或写 exists`)
@@ -244,9 +248,13 @@ function resolveCheck(
       threshold,
       thresholdFrom,
       percent: provider?.spec.fields.find((field) => field.name === subject.column)?.unit === '%',
+      ...unitOf(provider?.spec.fields.find((field) => field.name === subject.column)?.unit),
     },
   }
 }
+
+/** 列的单位进条件（%、CNY）；没有就不写这一项。 */
+export const unitOf = (unit: string | undefined): { unit?: string } => (unit ? { unit } : {})
 
 /** 收稿：取数、冻结、逐句判。取数失败不抛，写进那几句的原因。 */
 export async function resolveBrief(doc: BriefDoc, lookup: BriefLookup): Promise<ResolvedBrief> {
