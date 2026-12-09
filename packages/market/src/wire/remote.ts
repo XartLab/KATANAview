@@ -6,6 +6,7 @@ import type {
   DepthSnapshot,
   DepthUpdate,
   Liquidation,
+  OrderEvent,
   PriceVolume,
   Trade,
 } from '@katanaview/chart/datafeed'
@@ -262,6 +263,35 @@ function remoteFeed(
             onLiquidations(items)
           },
           onStatus,
+          since: () => since,
+          adopt: (given) => void (since ??= given),
+        },
+        asArray,
+      )
+    }
+  }
+  if (hasCapability(info, 'orders')) {
+    feed.getOrderEvents = async ({ symbol, start, end, limit, signal }) =>
+      (await request(
+        link,
+        'orders.get',
+        { ...base, symbol, start, end, limit: wireLimit(limit) },
+        signal,
+      )) as OrderEvent[]
+    feed.subscribeOrderEvents = ({ symbol }, onEvents, onStatus, onResetNeeded) => {
+      let since: Stamp | undefined
+      return subscribe<'orders.subscribe', OrderEvent>(
+        link,
+        translate,
+        'orders.subscribe',
+        { ...base, symbol },
+        {
+          onData: (events) => {
+            since = lastStamp(events, since)
+            onEvents(events)
+          },
+          onStatus,
+          onReset: onResetNeeded,
           since: () => since,
           adopt: (given) => void (since ??= given),
         },

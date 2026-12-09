@@ -3020,6 +3020,17 @@ button.kc-object-name:hover {
   position: absolute;
   inset: 0;
 }
+/* 逐笔委托盘口不可用（重建中、有缺口、历史没取到，#2638）：画布上还留着旧的热力，整块盖住（含图例），不让残缺盘口和说明叠在一起。 */
+.kc-heatmap-unavailable {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--bg-100);
+}
+.kc-heatmap-unavailable > .kc-panel-state {
+  position: absolute;
+  inset: 0;
+}
 
 /* 热力图图例：盖在画布左下角、成交量条与 CVD 条的上面（bottom 由组件按画着哪条算出来，内联；3D 贴底），半透明底；
    整块不接指针，只有标题与关闭钮接，图例底下的十字线、拖动照常。每段一行，高约 72px、宽不过 220px。 */

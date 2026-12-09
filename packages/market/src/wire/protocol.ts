@@ -32,6 +32,8 @@ export const MAX_CLIENT_FRAME_BYTES = 64 * 1024
 /** 续传：断线重订柱时最多补推多少根；逐笔、强平最多补推多久（毫秒）。沿用模拟市场原来的补推上限。 */
 export const BARS_SINCE_MAX = 2000
 export const STREAM_SINCE_MS = 10 * 60_000
+/** 续传：逐笔委托断线重订时最多补推多少条，取满就当补不全、叫前端重建（#2638）。依据: 沿用逐笔、强平续传每次取的条数上限（serve.ts 的 100_000）。 */
+export const ORDERS_SINCE_MAX = 100_000
 
 // ---- 能力声明 ----
 
@@ -42,6 +44,8 @@ export const CAPABILITY_IDS = [
   'trades',
   'tradeQuotes',
   'liquidations',
+  /** 逐笔委托（A 股 L2 委托级：加单、撤单、成交带双方委托号，KATANAview #2637）。 */
+  'orders',
   'depth',
   'depthHistory',
   'volumeAtPrice',
@@ -272,6 +276,12 @@ export const OPS = {
     capability: 'liquidations',
     params: z.object({ ...sourceShape, symbol: text(64), since: sinceTrade.optional() }).strict(),
   },
+  'orders.get': { kind: 'request', capability: 'orders', params: z.object(historyShape).strict() },
+  'orders.subscribe': {
+    kind: 'stream',
+    capability: 'orders',
+    params: z.object({ ...sourceShape, symbol: text(64), since: sinceTrade.optional() }).strict(),
+  },
   'depth.subscribe': {
     kind: 'stream',
     capability: 'depth',
@@ -377,7 +387,7 @@ export type ServerFrame =
   | { type: 'hello'; protocol: number; version: string }
   | { type: 'data'; id: string; body: unknown }
   | { type: 'status'; id: string; live: boolean; message?: Text }
-  /** 订阅的续传补不全（断得比 BARS_SINCE_MAX 根还久）：请前端丢掉缓存重取。只有 bars.subscribe 会发。 */
+  /** 订阅的续传补不全：请前端丢掉缓存重取。bars.subscribe（断得比 BARS_SINCE_MAX 根还久）与 orders.subscribe（比 STREAM_SINCE_MS 久或取满 ORDERS_SINCE_MAX，#2638）会发。 */
   | { type: 'reset'; id: string }
   | { type: 'done'; id: string }
   | {

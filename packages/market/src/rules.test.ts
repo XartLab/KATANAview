@@ -12,6 +12,8 @@ import {
   rulesFor,
   sellableQty,
   sessionOf,
+  tradingDayClockOf,
+  tradingDayOpen,
 } from './rules'
 import type { InstrumentFlag } from './rules'
 import vectors from './cn-limits.vectors.json'
@@ -210,6 +212,29 @@ describe('可卖数量（#461）', () => {
   it('交易所没有规则时是 null', () => {
     const btc = stock({ symbol: 'BTCUSDT', venue: 'BINANCE', category: 'crypto' })
     expect(sellableQty(btc, DAY, 1, buys)).toBeNull()
+  })
+})
+
+describe('交易日的开盘时刻（逐笔委托从这里重放，#2638）', () => {
+  const day = tradingDayClockOf(MAOTAI, DAY)!
+
+  it('沪深从 09:15 开盘集合竞价算起；当天开过盘取当天，盘前取上一个交易日', () => {
+    expect(day).toEqual({ timeZone: 'Asia/Shanghai', calendar: 'cn', open: '09:15' })
+    expect(tradingDayOpen(day, at('2026-10-21', '10:00'))).toBe(at('2026-10-21', '09:15'))
+    expect(tradingDayOpen(day, at('2026-10-21', '09:15'))).toBe(at('2026-10-21', '09:15'))
+    expect(tradingDayOpen(day, at('2026-10-21', '09:14'))).toBe(at('2026-10-20', '09:15'))
+  })
+
+  it('休市时取最近一个交易日：次日凌晨、周末、长假', () => {
+    // 周五夜里、周六凌晨 04:00（固定回看 18 小时会从周五 10:00 起，丢掉早盘）
+    expect(tradingDayOpen(day, at('2026-11-21', '04:00'))).toBe(at('2026-11-20', '09:15'))
+    expect(tradingDayOpen(day, at('2026-11-23', '08:00'))).toBe(at('2026-11-20', '09:15'))
+    // 国庆休市（上证公告〔2025〕45号）：10-06 取节前最后一个交易日 09-30
+    expect(tradingDayOpen(day, at('2026-10-06', '11:00'))).toBe(at('2026-09-30', '09:15'))
+  })
+
+  it('交易所没有规则（7×24）是 null', () => {
+    expect(tradingDayClockOf(stock({ symbol: 'BTCUSDT', venue: 'BINANCE' }), DAY)).toBeNull()
   })
 })
 
