@@ -124,6 +124,12 @@ msgstr "{0} size must be an integer from {MIN_SIZE} to {1}"
 msgid "{0} 的线"
 msgstr "{0} line"
 
+#. placeholder {0}: shortDay(first.date, [], year)
+#. placeholder {1}: shortDay(last.date, [], year)
+#: src/panels/chart/IntradayBar.tsx
+msgid "{0} 至 {1}"
+msgstr "{0} – {1}"
+
 #. placeholder {0}: labelOf(CHART_TYPES, chartType)
 #: src/panels/chart/ChartBody.tsx
 msgid "{0} 要逐笔成交，下一步做；先按蜡烛画"
@@ -213,6 +219,18 @@ msgstr "{code} {frame}: not connected"
 #: src/panels/chart/go-to.ts
 msgid "{count, plural, other {这一段的柱多得面板放不下，只显示最近的约 # 根}}"
 msgstr "{count, plural, one {This range has too many bars for the panel; only the latest ~# bar is shown} other {This range has too many bars for the panel; only the latest ~# bars are shown}}"
+
+#: src/panels/chart/IntradayBar.tsx
+msgid "{days}日"
+msgstr "{days}D"
+
+#: src/panels/chart/intraday-runner.ts
+msgid "{goalText} 没有分钟线"
+msgstr "No 1-minute bars for {goalText}"
+
+#: src/panels/chart/intraday-runner.ts
+msgid "{goalText} 的分钟线取不到"
+msgstr "1-minute bars for {goalText} are not available"
 
 #: src/panels/chart/trade-menu.ts
 msgid "{label} {qty}{where} 止损"
@@ -430,9 +448,17 @@ msgstr "1 hour"
 msgid "study.volume-profile-tpo.input.period.option.h1"
 msgstr "1 hour"
 
+#: src/panels/chart/spec.tsx
+msgid "1 日"
+msgstr "1 day"
+
 #: src/panels/chart/shared.ts
 msgid "10 个"
 msgstr "10 ticks"
+
+#: src/panels/chart/spec.tsx
+msgid "10 日"
+msgstr "10 days"
 
 #: src/panels/chart/shared.ts
 msgid "100 个"
@@ -455,6 +481,10 @@ msgstr "2 ticks"
 msgid "study.volume-profile-tpo.input.period.option.h2"
 msgstr "2 hours"
 
+#: src/panels/chart/spec.tsx
+msgid "20 日"
+msgstr "20 days"
+
 #: src/panels/chart/time-axis.ts
 msgid "24 小时"
 msgstr "24-hour"
@@ -470,6 +500,10 @@ msgstr "24H turnover"
 #: src/panels/chart/shared.ts
 msgid "25 个"
 msgstr "25 ticks"
+
+#: src/panels/chart/spec.tsx
+msgid "3 日"
+msgstr "3 days"
 
 #: src/panels/chart/shared.ts
 msgid "30 分钟"
@@ -487,6 +521,10 @@ msgstr "5 ticks"
 #: src/panels/chart/shared.ts
 msgid "5 分钟"
 msgstr "5 minutes"
+
+#: src/panels/chart/spec.tsx
+msgid "5 日"
+msgstr "5 days"
 
 #: src/panels/chart/shared.ts
 msgid "50 个"
@@ -537,6 +575,16 @@ msgstr "Ask (from highest price down)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.atr-upper"
+msgstr "ATR band +2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.atr-lower"
+msgstr "ATR band -2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.chandelier-exit.input.multiplier"
 msgstr "ATR multiplier"
 
@@ -544,6 +592,11 @@ msgstr "ATR multiplier"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.block-ma.input.period"
 msgstr "ATR length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showAtr"
+msgstr "ATR bands"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -828,6 +881,51 @@ msgstr "Kaufman's Adaptive Moving Average (KAMA)"
 #: src/panels/chart/indicators.ts
 msgid "study.kdj.title"
 msgstr "KDJ"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showKeltnerM"
+msgstr "Keltner mid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-m-upper"
+msgstr "Keltner mid upper"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-m-lower"
+msgstr "Keltner mid lower"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showKeltnerS"
+msgstr "Keltner short"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-s-upper"
+msgstr "Keltner short upper"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-s-lower"
+msgstr "Keltner short lower"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showKeltnerL"
+msgstr "Keltner long"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-l-upper"
+msgstr "Keltner long upper"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.keltner-l-lower"
+msgstr "Keltner long lower"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1700,6 +1798,10 @@ msgstr "Exchange logo"
 msgid "交易所：{0}，换品种"
 msgstr "Exchange: {0}, change instrument"
 
+#: src/panels/chart/spec.tsx
+msgid "交易日"
+msgstr "Trade date"
+
 #: src/panels/chart/time-axis-menu.ts
 msgid "交易日间隔"
 msgstr "Session breaks"
@@ -1844,6 +1946,11 @@ msgstr "A moving average with bands set by the Average True Range, so the channe
 #: src/panels/chart/spec.tsx
 msgid "价位合并"
 msgstr "Price level grouping"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.short"
+msgstr "Key level groups"
 
 #: src/panels/chart/spec.tsx
 msgid "价值区"
@@ -2016,7 +2123,7 @@ msgstr "Price note"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "价格的字号"
-msgstr "{0} price font size"
+msgstr "Price font size"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "价格的颜色"
@@ -2328,6 +2435,10 @@ msgstr "Deviation"
 msgid "study.auto-fib-retracement.input.deviation"
 msgstr "Deviation"
 
+#: src/panels/chart/intraday-runner.ts
+msgid "停牌，或数据源缺这一天"
+msgstr "Trading was halted, or the data source is missing this day"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ichimoku.plot.spanA"
@@ -2477,6 +2588,11 @@ msgstr "Used when auto row height is off"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.auto-key-levels.short"
 msgstr "Key levels"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.key-levels.title"
+msgstr "Key Level Groups"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -3014,9 +3130,18 @@ msgstr "Separate (buys and sells apart)"
 msgid "study.pine-williams-fractals.description"
 msgstr "A fractal is a bar whose high (or low) is the highest (lowest) of the bars either side of it. Each is confirmed after those bars close, and the mark is placed back on the bar. Fractals are often used as support, resistance and stop levels."
 
+#: src/panels/chart/IntradayBar.tsx
+msgid "分时"
+msgstr "Intraday"
+
 #: src/panels/chart/chart-type-menu.tsx
 msgid "分时（昨收为基准）"
 msgstr "Intraday (previous close as base)"
+
+#: src/panels/chart/IntradayBar.tsx
+#: src/panels/chart/spec.tsx
+msgid "分时天数"
+msgstr "Intraday days"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "分类"
@@ -3125,6 +3250,15 @@ msgstr "Trades of at least this size are drawn as large circles showing the size
 msgid "study.pattern-piercing.title"
 msgstr "Piercing - Bullish"
 
+#: src/panels/chart/IntradayBar.tsx
+msgid "前一个交易日"
+msgstr "Previous trading day"
+
+#: src/panels/chart/IntradayBar.tsx
+msgctxt "tooltip"
+msgid "前一个交易日"
+msgstr "Previous trading day"
+
 #: src/panels/chart/style-appearance.ts
 msgctxt "tooltip"
 msgid "前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有"
@@ -3161,6 +3295,11 @@ msgstr "Step forward one bar"
 #: src/panels/chart/ReplayBar.tsx
 msgid "前进一根（一个回放周期：{0}） {1}"
 msgstr "Step forward one bar (one replay step: {0}) {1}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showExtreme"
+msgstr "Prior highs and lows"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "副图"
@@ -3675,6 +3814,10 @@ msgstr "Overlay second footprint"
 msgid "另一张图正在回放"
 msgstr "Another chart is in replay"
 
+#: src/panels/chart/intraday-runner.ts
+msgid "只取到 {shown} 日：{why}"
+msgstr "Only {shown} days available: {why}"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "只影响画图落点的吸附，十字线不变"
@@ -3909,6 +4052,16 @@ msgstr "Name: writes the instrument name on the price scale (checked with Value 
 #: src/panels/chart/axis-values.ts
 msgid "名称：价格轴上写指标名（跟「值」一起勾写在值标签的左边，只勾名称就是一块只写指标名的标签）；值：指标各条线最新一根的值。都不选就是隐藏"
 msgstr "Name: show the indicator name on the price scale (with Value also selected it goes to the left of the value label; with Name alone it is a label showing only the name); Value: the latest value of each indicator line. Select neither to hide"
+
+#: src/panels/chart/IntradayBar.tsx
+#: src/panels/chart/IntradayLimit.tsx
+msgid "后一个交易日"
+msgstr "Next trading day"
+
+#: src/panels/chart/IntradayBar.tsx
+msgctxt "tooltip"
+msgid "后一个交易日"
+msgstr "Next trading day"
 
 #: src/panels/chart/spec.tsx
 msgid "后复权"
@@ -4195,6 +4348,11 @@ msgstr "Donchian Channels (Pine)"
 #: src/panels/chart/style-appearance.ts
 msgid "商品代码"
 msgstr "Symbol"
+
+#: src/panels/chart/IntradayBar.tsx
+#: src/panels/chart/IntradayLimit.tsx
+msgid "回到今天"
+msgstr "Back to today"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -4736,6 +4894,26 @@ msgstr "Vertical"
 #: src/panels/chart/drawings.ts
 msgid "drawing.vertical-line.title"
 msgstr "Vertical line"
+
+#: src/panels/chart/use-prev-close-base.ts
+msgid "基准"
+msgstr "Base"
+
+#: src/panels/chart/intraday-view.ts
+msgid "基准：昨收 {price}"
+msgstr "Base: previous close {price}"
+
+#: src/panels/chart/intraday-view.ts
+msgid "基准：昨收 {price}（{from} 收盘）"
+msgstr "Base: previous close {price} ({from} close)"
+
+#: src/panels/chart/intraday-view.ts
+msgid "基准：首日昨收 {price}"
+msgstr "Base: first day's previous close {price}"
+
+#: src/panels/chart/intraday-view.ts
+msgid "基准：首日昨收 {price}（{from} 收盘）"
+msgstr "Base: first day's previous close {price} ({from} close)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -5419,6 +5597,11 @@ msgstr "Smoothing upper band"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.boll-upper"
+msgstr "BB upper"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.rsi.plot.smoothingUpper"
 msgstr "Smoothing upper band"
 
@@ -5444,6 +5627,11 @@ msgstr "Smoothing lower band"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.boll-lower"
+msgstr "BB lower"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.rsi.plot.smoothingLower"
 msgstr "Smoothing lower band"
 
@@ -5453,9 +5641,19 @@ msgid "study.sma.plot.smoothingLower"
 msgstr "Smoothing lower band"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.plot.boll-basis"
+msgstr "BB basis"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.bollinger.title"
 msgstr "Bollinger Bands"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showBoll"
+msgstr "Bollinger bands"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -6108,6 +6306,11 @@ msgstr "Trades"
 #: src/panels/chart/spec.tsx
 msgid "成交与委托账户"
 msgstr "Executions and orders account"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showSr"
+msgstr "Volume nodes"
 
 #: src/panels/chart/spec.tsx
 msgid "成交标签"
@@ -6874,8 +7077,10 @@ msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only ha
 msgid "数据源"
 msgstr "Data source"
 
+#. placeholder {0}: shortDay(days[0].date, weekdays, year)
 #. placeholder {0}: showTime(first, view.zone, view.frame)
 #: src/panels/chart/go-to.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "数据源最早只到 {0}"
 msgstr "The data source only goes back to {0}"
 
@@ -6933,6 +7138,11 @@ msgstr "Full circle"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "整数"
 msgstr "Integer"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showRound"
+msgstr "Round numbers"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -7005,6 +7215,11 @@ msgstr "Fibonacci"
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.section.fib.title"
+msgstr "Fibonacci"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showFib"
 msgstr "Fibonacci"
 
 #. js-lingui-explicit-id
@@ -7864,8 +8079,18 @@ msgstr "Pivot bars each side"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showPivot"
+msgstr "Pivot points"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.pivots.short"
 msgstr "Pivots"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.pivotRank"
+msgstr "Pivot tiers shown"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -8351,6 +8576,15 @@ msgstr "Building today's bars from trades · {0}%"
 #: src/panels/chart/ChartBody.tsx
 msgid "正在用逐笔补更早的柱…"
 msgstr "Backfilling earlier bars from trades…"
+
+#. placeholder {0}: view.target
+#: src/panels/chart/intraday-view.ts
+msgid "正在补 {0} 前后的分钟线…"
+msgstr "Loading 1-minute bars around {0}…"
+
+#: src/panels/chart/intraday-view.ts
+msgid "正在补前几日的分钟线…"
+msgstr "Loading earlier days of 1-minute bars…"
 
 #: src/panels/chart/GoToDateDialog.tsx
 msgid "正在补历史…"
@@ -9176,6 +9410,11 @@ msgstr "Relative Vigor Index"
 #: src/panels/chart/indicators.ts
 msgid "study.preset.delta-divergence.description"
 msgstr "See whether aggressive buying and selling confirm new price highs and lows"
+
+#. placeholder {0}: shortDay(earliest, weekdayNames(intlLocale()), newest?.slice(0, 4))
+#: src/panels/chart/IntradayLimit.tsx
+msgid "看最早的 {0}"
+msgstr "Show earliest ({0})"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -10016,6 +10255,11 @@ msgstr "Gaps"
 msgid "study.gaps.title"
 msgstr "Gaps"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.key-levels.input.showGap"
+msgstr "Gaps"
+
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 #: src/panels/chart/spec.tsx
 msgid "网格"
@@ -10604,12 +10848,17 @@ msgstr "Rows / ticks per row"
 msgid "study.cluster-statistics.input.rowOrder"
 msgstr "Row order"
 
+#: src/panels/chart/intraday-runner.ts
+msgid "补到十万根的上限就停了"
+msgstr "stopped at the 100,000-bar limit"
+
 #: src/panels/chart/go-to.ts
 msgid "补到十万根的上限就停了，更早的没补"
 msgstr "Backfill stopped at the 100,000-bar limit; earlier bars were not loaded"
 
 #. placeholder {0}: loaded.error
 #: src/panels/chart/go-to.ts
+#: src/panels/chart/intraday-runner.ts
 msgid "补历史没成（{0}）"
 msgstr "Backfill failed ({0})"
 
@@ -11306,6 +11555,10 @@ msgstr "This chart builds bars from trades, so adjustment doesn't apply"
 msgid "这张图的柱是逐笔建的，只有 {0} 起的；调大「加载天数」能看更早的"
 msgstr "Bars on this chart are built from ticks and only go back to {0}; raise Days to load to see earlier ones"
 
+#: src/panels/chart/intraday-runner.ts
+msgid "这张图的柱是逐笔建的，补不了更早的"
+msgstr "this chart builds its bars from trades and cannot load earlier ones"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "This bar can't be saved as a template: the start must be before the latest bar, and the data source must be connected."
@@ -11910,6 +12163,11 @@ msgstr "Aroon (Pine)"
 msgid "study.aroon-oscillator.title"
 msgstr "Aroon Oscillator"
 
+#: src/panels/chart/IntradayLimit.tsx
+msgctxt "状态"
+msgid "限制"
+msgstr "Limit"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gaps.input.limitTrail"
@@ -12125,6 +12383,10 @@ msgstr "Risk amount"
 #: src/panels/chart/FontIconPicker.tsx
 msgid "食物与饮料"
 msgstr "Food & drink"
+
+#: src/panels/chart/intraday-view.ts
+msgid "首日之前没有柱，没有昨收：纵轴按可见范围"
+msgstr "No bars before the first day, so no previous close: the price axis fits the visible range"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "高"

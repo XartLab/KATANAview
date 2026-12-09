@@ -651,7 +651,6 @@
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1366,7 +1365,6 @@
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .kc-service-connections {
   min-height: 0;
@@ -1701,6 +1699,64 @@
   height: 12px;
   margin: 0 4px;
   background: var(--alpha-white-9);
+}
+/* 分时模式下的底栏（IntradayBar，K16）：「分时」名、天数分段、‹ 日期 ›、回到今天。分段跟工具条上的小号分段同一套皮（透明底、淡色选中块）。
+   日期用等宽数字，挪一天时宽度不跳；窄格里日期可以截断，按钮不缩。 */
+.kc-intraday-name {
+  flex: none;
+  margin: 0 6px 0 2px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-intraday-bar .k-seg.sm {
+  flex: none;
+  padding: 0;
+  background: transparent;
+}
+.kc-intraday-bar .k-seg.sm .k-seg-pill {
+  background: rgba(255, 255, 255, 0.1);
+}
+.kc-intraday-bar .k-seg.sm button[data-state='on'],
+.kc-intraday-bar .k-seg.sm button[data-state='on']:hover {
+  color: var(--ink-100);
+}
+.kc-intraday-step {
+  padding: 0 4px;
+}
+.kc-intraday-date {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 格子小、边栏自动收起时（data-small）区间条不画，但分时的这一条留着：看几天、换交易日只有这里能改。边栏设成「都收起」（bare）时照收。 */
+.kc-chart[data-chrome='auto'][data-small] .kc-range-bar.kc-intraday-bar {
+  display: flex;
+}
+/* 窄时先收「分时」二字，日期再截断，按钮不缩。阈值：五档天数、‹ ›、「回到今天」加「11-27 至 12-01」实测约 470px
+   （2026-12-05，本机 Chromium，820×640 视口里两格并排时条宽约 450px，日期被截断），收掉「分时」省约 36px。 */
+@container (max-width: 470px) {
+  .kc-intraday-name {
+    display: none;
+  }
+}
+.kc-intraday-today {
+  margin-left: 4px;
+  color: var(--signal-orange);
+}
+/* 分时取不到那一天时的限制态（IntradayLimit）：盖住整个绘图区，后面摆着的别的时段不露出来。 */
+.kc-intraday-limit {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg-100) 88%, transparent);
 }
 /* 转到日期对话框（GoToDateDialog） */
 .kc-goto-form {

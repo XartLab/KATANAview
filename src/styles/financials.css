@@ -1,0 +1,352 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 财务分析件（FinancialsView.tsx，#2756）：品种详情的「财务」与看板「财务分析」共用。颜色只用 token；涨跌色走 --pnl-up / --pnl-down（跟红涨绿跌设置走）。
+   块与块之间靠细线和留白分开、卡片不描边（decisions.md 2026-11-11、#2553）；数字等宽右对齐，文字左对齐（KatanaUI 排版页）。
+   大字档只给报头（0059）：指标卡的数用 title 档。行情类的面不加装饰动效。
+   窄格降级用容器查询：容器宽 ≤ 420px（看板 380px 的格、品种详情）时指标卡两列、表字小一档。 */
+
+.kc-fin {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-fin-stale {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 0;
+}
+.kc-fin-empty {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 报头：哪一期、报告期末、公告日；右边是点时说明（对齐到哪天）。 */
+.kc-fin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.kc-fin-period {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-fin-period b {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+.kc-fin-pit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: help;
+}
+.kc-fin-pit::before {
+  content: '';
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--signal-blue);
+}
+.kc-fin-pit-date {
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-fin-tag {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--bg-300);
+  color: var(--signal-amber);
+  font: var(--text-tag) var(--font-sans);
+  letter-spacing: var(--text-tag-tracking);
+  white-space: nowrap;
+}
+
+/* 九张核心指标卡：一格一行「名字 … 数」，三列三排（宽格一排九个）；不描边，靠浅底分块。
+   一格一行是 2026-12-06 第一轮看图改的：上下两行的卡在看板 300px 高的格里吃掉一大半，表格露不出来。 */
+.kc-fin-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-fin-card {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-inner);
+  background: var(--bg-200);
+}
+.kc-fin-card-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-fin-card-value {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--space-hair);
+  font: var(--text-data) var(--font-num);
+  font-size: var(--text-title-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-fin-card-value small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-fin-card-value.is-up {
+  color: var(--pnl-up);
+}
+.kc-fin-card-value.is-down {
+  color: var(--pnl-down);
+}
+.kc-fin-card-value.is-missing {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 上游没给、按报表推算的：名字后面一个小字「推算」，悬停说怎么推的。 */
+.kc-fin-card-note {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+  cursor: help;
+}
+
+@container (min-width: 980px) {
+  .kc-fin-cards {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+  .kc-fin-card {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+@container (max-width: 330px) {
+  .kc-fin-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kc-fin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* 表：报告期为列、科目为行；首列与表头冻结，横向滚。 */
+.kc-fin-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* 品种详情里整块跟着面板滚：表自己限高、自己滚，表头才冻得住。360px 约八行科目（每行两行字），是在 1600×900 的交易布局里看着定的，没有逐格实测。 */
+.kc-fin.is-bounded .kc-fin-scroll {
+  max-height: 360px;
+}
+.kc-fin-scroll:focus-visible {
+  outline: 1px solid var(--line-200);
+  outline-offset: -1px;
+}
+.kc-fin-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.kc-fin-table th,
+.kc-fin-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  white-space: nowrap;
+}
+.kc-fin-table thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--bg-100);
+  vertical-align: bottom;
+}
+.kc-fin-item {
+  position: sticky;
+  z-index: 2;
+  left: 0;
+  min-width: 9em;
+  background: var(--bg-100);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+}
+thead .kc-fin-item {
+  z-index: 3;
+  color: var(--ink-300);
+}
+.kc-fin-item small {
+  margin-left: var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-fin-col {
+  color: var(--ink-300);
+  text-align: right;
+}
+.kc-fin-col-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-fin-col-date {
+  display: block;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+}
+/* 对比的差额、变化率两列前画一条细线，跟各期的值分开。 */
+.kc-fin-table .is-delta-start {
+  border-left: 1px solid var(--line-200);
+}
+.kc-fin-num {
+  min-width: 6.5em;
+  text-align: right;
+  vertical-align: top;
+}
+.kc-fin-val {
+  display: block;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-num);
+}
+.kc-fin-dash {
+  display: block;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-num);
+  cursor: help;
+}
+.kc-fin-yoy {
+  display: block;
+  min-height: 1lh;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+}
+.kc-fin-yoy.is-up,
+.kc-fin-num.is-delta.is-up {
+  color: var(--pnl-up);
+}
+.kc-fin-yoy.is-down,
+.kc-fin-num.is-delta.is-down {
+  color: var(--pnl-down);
+}
+.kc-fin-num.is-delta {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-num);
+  vertical-align: middle;
+}
+.kc-fin-table tr.is-strong .kc-fin-item,
+.kc-fin-table tr.is-strong .kc-fin-val {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-fin-table tr.is-indent .kc-fin-item span {
+  padding-left: var(--space-3);
+}
+.kc-fin-table.is-compare .kc-fin-num:not(.is-delta) {
+  vertical-align: middle;
+}
+
+/* 报告期对比的期：一排可横滚的小钮，选中的亮底。 */
+.kc-fin-picks {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-bottom: var(--space-hair);
+  overflow-x: auto;
+}
+.kc-fin-pick {
+  flex: none;
+  height: var(--row-tight);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--bg-200);
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-num);
+  cursor: pointer;
+}
+.kc-fin-pick:hover {
+  color: var(--ink-100);
+}
+.kc-fin-pick:active {
+  transform: scale(0.97);
+}
+.kc-fin-pick[aria-pressed='true'] {
+  background: var(--k-selectable-background-selected);
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-fin-pick[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.kc-fin-pick[aria-disabled='true']:not([aria-pressed='true']) {
+  color: var(--ink-300);
+}
+
+.kc-fin-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  margin: 0;
+  padding: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  list-style: none;
+}
+
+@container (max-width: 420px) {
+  .kc-fin-item {
+    min-width: 7.5em;
+  }
+  .kc-fin-num {
+    min-width: 5.5em;
+  }
+  .kc-fin-table th,
+  .kc-fin-table td {
+    padding: var(--space-hair) var(--space-1);
+  }
+}

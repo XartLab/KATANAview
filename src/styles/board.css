@@ -207,6 +207,13 @@
   height: 22px;
   padding: 0 12px;
 }
+/* 格头的新鲜度徽标（#2720）：靠右、在格头控件前面，一直显示（控件平时藏着，徽标不藏）。 */
+.kc-board-tile-head > .kc-fresh {
+  margin-left: auto;
+}
+.kc-board-tile-head > .kc-fresh + .kc-board-ctls {
+  margin-left: 0;
+}
 /* 格头的控件平时不显示，指到这一格、焦点进来、放大着、编辑布局时才出。 */
 .kc-board-ctls {
   display: flex;

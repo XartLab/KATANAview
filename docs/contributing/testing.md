@@ -50,6 +50,7 @@
 | `connect-from-empty.spec.ts` | 下单前的那一段：账户空态 → 连接窗口 → 填密钥 → 连上交易账户（对着本机的假 OKX） |
 | `settings-window.spec.ts` | 设置窗口打得开、换页、关掉、记得上次那一页 |
 | `appearance-paper.spec.ts` | 设置里切到浅色主题 Paper，整个应用变浅、看板格子的正文字对比度够 4.5:1，切回 Graphite 回到深色（#2734：票的判定命令要量颜色，是「不量颜色」的例外） |
+| `template-library.spec.ts` | 模板库（#2723）：新建 › 从模板新建 › 浏览全部模板…，搜模板里的工具名、收藏后刷新还在「已收藏」、键盘 Enter 照它新建 |
 
 **加不加新的。** 冒烟集不随功能长：新功能默认不加浏览器测试。只有新出现一条「走不通就等于产品不能用」的流程，才加一条或并进已有的流程，并在上表登记它守什么；总数保持在 10 条左右，超了先删再加。
 不写的：单个控件的状态、设置项逐个点、像素与颜色、键盘走查、无障碍扫描。这些要么是单测的事，要么是 pixelgate 的事。
@@ -65,13 +66,31 @@ pnpm test:journeys                                   # 只跑 journeys/，跑完
 - 冒烟集走完整界面：`playwright.config.ts` 起本机服务（`packages/service/src/standalone.ts`，测试车道，时间固定）和整个应用的打包产物预览（先 `scripts/e2e-build.mjs app` 打包，源码哈希没变就跳过，`E2E_REBUILD=1` 强制重打；#1678）。
   `E2E_DEV=1` 改连开发服务器，本地改一点跑一条时不必先打包。端口默认 5330 起连用三个，同一台机器上几个工作副本同时跑各设一个 `E2E_PORT`。
 - 行情只走本机服务的测试车道（`e2e/lanes.ts`、`e2e/journeys/app.ts` 的 `lane` 夹具）：每条用例一条车道，自己的 token 与时钟，不往存储里预先塞工作区，不连外网。
-- 只跑 1 倍缩放（`E2E_DPR` 可以另给）。CI 上 8 个 worker、失败重试 1 次（重试后过的在报告里标 flaky）。
+- 只跑 1 倍缩放（`E2E_DPR` 可以另给）。CI 上 4 个 worker（`E2E_WORKERS` 可覆盖，起始值，#2366）、失败重试 1 次（重试后过的在报告里标 flaky）。
 - `scripts/e2e.mjs` 仍按图表包、面板组、整个应用组三组分派（`scripts/e2e-route.mjs`、`e2e/app-specs.ts`），没有用例的组不跑。现在面板组没有用例，跑的是图表包和整个应用组。
 - 面板测试台（`e2e/harness/`，`panel.html` 挂单个面板）留着没删：它不再有浏览器测试，但出截图时可以用它单独打开一个面板。要不要删另议。
 - **不用固定等待（#1858）。** 不写 `page.waitForTimeout`（`pnpm lint:browser-practice` 查）：等状态用可重试断言（`expect(locator)`、`expect.poll`）、`waitForFunction`、`waitForResponse`。
   没有状态可等的才保留，并在上一行写 `// browser-practice-allow fixed-wait: <理由>`。
 
 CI 怎么分片、怎么汇总报告见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。冒烟集一片就跑得完，分片数待基础设施的主人改（#2135 的 PR 里有建议）。
+
+## 视觉回归（pixelgate 试点，只报告）
+
+2026-11-17 的试用例外（[decisions.md](../decisions.md)）：应用外壳的 5 张 DOM 截图（工作区首屏、主菜单、连接窗、设置窗、账户空态），用 pixelgate 比对，不含行情，不拦合并。
+画布上画的东西仍然只用像素断言，不进这里。
+
+- **文件**：`e2e/visual/shell.visual.ts`（后缀是 `.visual.ts`，默认的 testMatch 与 CI 的 4 个分片不跑它）；`playwright.config.ts` 的 `E2E_GROUP=visual` 起整个应用与本机服务，只有一个项目 `visual`。
+- **跑**：`pnpm test:visual`（参数原样交给 `playwright test`，例如 `--grep 主菜单`）。本地第一次跑会把本机平台的基线写进 `e2e/visual/pixelgate/baseline/visual-win32/`（或 `-darwin`），报告在 `e2e/visual/pixelgate/report/index.html`；这些与 `current/`、`diff/` 都被 git 忽略。CI 环境变量下 pixelgate 不写基线。
+- **基线只提交 Linux 的**：`baseline/visual-linux/`，来自 `.github/workflows/visual.yml` 的容器（跟浏览器测试同一个 Playwright 镜像，字体光栅化一致）。你本机的截图跟它对不上，不要拿本机的当基线。
+- **接受一次变化**（或第一次生成基线）：等 Visual 工作流跑完，从那次运行下载产物，再批准：
+
+  ```sh
+  d=$(mktemp -d) && gh run download <run-id> -R XartLab/KATANAview -n pixelgate-visual -D "$d"
+  pnpm visual:approve --from "$d"
+  ```
+
+  它把产物里 `changed` 与 `added` 的截图拷进 `baseline/visual-linux/`；逐张看过 `report/index.html` 再提交基线。
+- **加一张截图**：在 `shell.visual.ts` 里照已有的写，`pixelgate.screenshot('<唯一的名字>')`；会随时间或版本变的文字用 `mask` 盖住。新加的在 CI 上第一次报 `added`，照上面批准。
 
 ## 改了界面：自己点一遍，贴截图
 

@@ -188,6 +188,10 @@ describe('数据集的通用工具', () => {
     for (const names of [host.specs(AGENT), host.specs(undefined), host.allSpecs()]) {
       const byName = Object.fromEntries(names.map((spec) => [spec.name, spec]))
       expect(byName).toHaveProperty('datasets_list')
+      // #2773：按品种查遍与数据健康，同一张表生成，两边都有、默认就是读
+      expect(byName.datasets_lookup.description).toContain('read-only')
+      expect(byName.datasets_lookup.description).toContain('skipped')
+      expect(byName.datasets_health.description).toContain('trading days')
       expect(byName.datasets_read.description).toContain('datasets_list')
       expect(byName.datasets_read.description).toContain('source')
       expect(byName.datasets_read.description).toContain('read-only')

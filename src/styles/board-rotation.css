@@ -164,7 +164,7 @@
   font: var(--text-data) var(--font-num);
 }
 .kc-br-tip-hint {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-br-tip ol {
@@ -199,7 +199,7 @@
   white-space: nowrap;
 }
 .kc-br-tip-rank {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-family: var(--font-num);
 }
 .kc-br-tip-value {
@@ -242,7 +242,7 @@
 }
 .kc-br-rot-note {
   margin: 0;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-br-rank {
@@ -348,6 +348,6 @@
 }
 .kc-br-rank-note {
   margin: 0;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }

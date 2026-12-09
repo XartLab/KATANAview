@@ -102,3 +102,65 @@
 .kc-whiteboard[data-lang='zh-CN'] .HintViewer {
   display: none;
 }
+/* 白板节点（#2402）：画在 Excalidraw 的 embeddable 框里。块与块靠细线与留白分开；建议态整块半透明（同建议元素的 50%）。 */
+.kc-board-node {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line-200);
+  border-radius: 6px;
+  background: var(--bg-200);
+  color: var(--ink-100);
+  font-size: var(--text-micro-size);
+}
+.kc-board-node[data-suggested='true'] {
+  border-style: dashed;
+  opacity: 0.5;
+}
+.kc-board-node-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line-200);
+  color: var(--ink-300);
+}
+.kc-board-node-title {
+  flex: 1;
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-board-node-tag {
+  color: var(--ink-300);
+}
+.kc-board-node-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-board-node-text {
+  margin: 8px;
+  font-size: var(--text-caption-size);
+  line-height: 1.5;
+}
+.kc-board-node-sources {
+  margin: 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-300);
+}
+.kc-board-node-sources code {
+  font-size: inherit;
+  word-break: break-all;
+}
+.kc-board-node-meta {
+  margin: auto 8px 6px;
+  color: var(--ink-300);
+}

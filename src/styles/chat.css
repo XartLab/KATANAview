@@ -53,7 +53,6 @@
   margin: 4px 0 2px 16px;
   color: var(--ink-300);
   font: var(--text-body) var(--font-sans);
-  font-style: italic;
   line-height: 1.55;
   white-space: pre-wrap;
 }
@@ -97,8 +96,9 @@
 }
 .kc-chat-step > summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0 6px;
   width: fit-content;
   max-width: 100%;
   padding: 2px 6px 2px 2px;
@@ -159,11 +159,53 @@
   font: var(--text-caption) var(--font-mono);
   white-space: nowrap;
 }
-/* 每条回答写完以后底部固定的一行提示（H07）：不随内容变，比正文小一档、灰一档。 */
+/* 每条回答写完以后底部固定的一行提示（H07）：不随内容变，比正文小一档、灰一档。
+   跟下面的数据口径行同一套：语义 token（--k-content-secondary-foreground，即原来的 --ink-300）与 caption 字档。 */
 .kc-chat-disclaimer {
   margin: 4px 0 0;
-  color: var(--ink-300);
+  color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
+}
+/* 数据口径（H07，#2773）：合规行下面一行小字，同一个前景色与字档；标签一列，后面的清单折行时对齐在标签右边（悬挂缩进）。
+   数据集编号用等宽、不断开；组与组之间可以折行。 */
+.kc-chat-basis {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--k-spacing-150);
+  margin: 2px 0 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-chat-basis-list {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-chat-basis-group code {
+  font: var(--text-caption) var(--font-mono);
+  white-space: nowrap;
+}
+.kc-chat-basis-tail {
+  white-space: nowrap;
+}
+.kc-chat-basis-group .is-missing {
+  color: var(--k-status-warn-foreground);
+}
+.kc-chat-basis-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--k-actionable-subtle-foreground);
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.kc-chat-basis-more:hover {
+  color: var(--k-actionable-subtle-foreground-hover);
+}
+.kc-chat-basis-more:focus-visible {
+  outline: var(--k-focused-outlineWidth) solid var(--k-focused-outlineColor);
+  outline-offset: var(--k-focused-outlineOffset);
 }
 .kc-chat-step-label {
   margin: 6px 0 2px 16px;
