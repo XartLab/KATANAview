@@ -248,7 +248,8 @@ describe('按配置接的数据源：写给人看的', () => {
   it('标准数据集的参数名；没填的参数不带', () => {
     expect(datasetParamKeys(CN_POOLS[0])).toEqual(['date'])
     expect(datasetParamKeys(CN_ADJUST_FACTORS)).toEqual(['symbol'])
-    expect(datasetParamKeys(CN_INDICES)).toEqual([])
+    // 指数数据集认交易日参数（#2757 / #2755：写了 date 取那天的日 K）。
+    expect(datasetParamKeys(CN_INDICES)).toEqual(['date'])
     expect(previewParams({ date: ' 2026-10-23 ', symbol: '' })).toEqual({ date: '2026-10-23' })
   })
 

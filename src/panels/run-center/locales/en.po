@@ -216,7 +216,7 @@ msgstr "Price"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "价格告警"
-msgstr ""
+msgstr "Price alerts"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "价格提醒"
@@ -232,7 +232,7 @@ msgstr ""
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
-msgstr ""
+msgstr "Task"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "任务名称"
@@ -551,7 +551,7 @@ msgstr "Description"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "告警"
-msgstr ""
+msgstr "Alert"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "告警与通知渠道"
@@ -1099,7 +1099,7 @@ msgstr "Side"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "无人值守任务"
-msgstr ""
+msgstr "Unattended tasks"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "无人值守任务：到点由本机服务里的助手跑，写好的报告放进收件箱"
@@ -1154,7 +1154,7 @@ msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
-msgstr ""
+msgstr "Has gaps"
 
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
@@ -1413,7 +1413,7 @@ msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "监控规则"
-msgstr ""
+msgstr "Health rules"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
