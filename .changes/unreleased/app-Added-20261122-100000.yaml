@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Treemap is back in the view switcher.** Data tools whose dataset has an additive column, such as the limit-up pools, can be switched to a treemap again. Tile size comes from turnover or market capitalisation (never from the price) and tile colour from the percentage change; you can pick another size column from the treemap's own menu. Datasets with no additive column still don't offer it."
+time: 2026-11-22T10:00:00Z

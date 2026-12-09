@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Paper accounts get a NAV page, and round trips can be pinned on the NAV chart.** The trade journal has a new NAV tab: pick a paper account (or a replay account with starting cash) to see its daily NAV settled at each close (15:05 Beijing time for A-shares, UTC midnight for crypto) against a benchmark — CSI 300 for A-shares and BTC for crypto by default — with cumulative and annualized return, excess return and the maximum drawdown with its peak-to-trough range. A settled day is never rewritten: a fill recorded or deleted after the close is listed as a correction with the old and new value. The round-trip table now also shows expectancy, the longest losing streak and each round's worst open loss, and clicking a round marks its holding period under the chart; the replay overview gets the same table and markers."
+time: 2026-12-06T09:00:00Z

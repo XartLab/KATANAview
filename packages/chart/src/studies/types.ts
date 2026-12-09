@@ -59,6 +59,11 @@ export type Plot = {
   width?: number
   /** 往右（正）或往左（负）平移几根，一目均衡表的云要画到未来。 */
   offset?: number
+  /**
+   * 线从这些根起另起一段，不跟前一根连（序号同 values）：按周期清零的线（VWAP 每天重算）在周期之间是断开的，
+   * 连起来会在日界画一道竖着的假走势（照 TradingView 内置 VWAP 换锚点时断线，2026-12-05 在多日分时里看到的问题，K16）。
+   */
+  breaks?: readonly number[]
 }
 
 export type Band = { upper: string; lower: string; color: string }
@@ -111,6 +116,12 @@ export type MarkLine = {
   text?: string
   textSide?: 'left' | 'right'
   dash?: 'dashed' | 'dotted'
+  /**
+   * 悬停与右键的挂点（同 MarkShape.id）：给了 id（指标内唯一）的线能被指针命中，光标变手指，右键「对这个条件挂告警」用它的价（price）。
+   * 线的命中区是线上下各几像素、从起点到终点的一条带；tooltip 是悬停时出的一句话。
+   */
+  id?: string
+  tooltip?: string
 }
 /**
  * 价位格子（照 ATAS PriceSelectionValue 的 PriceSelectionColor）：第 index 根足迹在 price 那一档的格子涂 color，涂在格子底色之上、

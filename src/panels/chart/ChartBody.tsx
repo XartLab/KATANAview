@@ -156,6 +156,9 @@ import { ZoomBox } from './ZoomBox'
 import { contextEntries, indicatorLayers, removeDrawingsAndIndicators } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
+import { IntradayLimit } from './IntradayLimit'
+import { stepPickedDay } from './use-trade-day-pick'
+import { intradayCaption, isIntradayMode, useIntradayView } from './intraday-view'
 import { useSmallChart } from './use-small-chart'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
@@ -1243,10 +1246,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return needsLive(() => chart()?.scrollPage(-1))
       case 'chart.readout.forward10':
         return needsLive(() => chart()?.scrollPage(1))
+      // 日线图上选了交易日（K16）：←/→ 挪选中的那天，同组的分时跟着换。
       case 'chart.scrollLeft':
-        return needsLive(() => chart()?.scrollBars(-1))
+        return needsLive(() => stepPickedDay(ctx, chart(), -1) || chart()?.scrollBars(-1))
       case 'chart.scrollRight':
-        return needsLive(() => chart()?.scrollBars(1))
+        return needsLive(() => stepPickedDay(ctx, chart(), 1) || chart()?.scrollBars(1))
       case 'chart.scrollLeftFar':
         return needsLive(() => chart()?.scrollBars(-10))
       case 'chart.scrollRightFar':
@@ -1547,6 +1551,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     <p>{timeBars ? t`换个周期试试。` : t`今天还没有成交；有成交了柱会接着出来。`}</p>
                   </PanelState>
                 ) : null}
+                {live && resolved.state === 'ready' && status?.state === 'ready' && <IntradayLimit ctx={ctx} />}
                 {live && (
                   <ChartBadges ctx={ctx} status={status} nativeBars={ready?.source.nativeBars} onRoot={setBadgesNote} />
                 )}
@@ -1639,6 +1644,7 @@ function ChartBadges({
   const { t } = useLingui()
   const { settings } = ctx
   const viewNote = useViewNote(ctx.instance.id)
+  const intraday = useIntradayView(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
   const zone = useChartZone(ctx)
   const chartType = settings.chartType
@@ -1653,6 +1659,8 @@ function ChartBadges({
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
   if (viewNote) notes.push(viewNote)
+  // 分时（K16）：纵轴的基准是哪一天的昨收、只取到几日，常驻在图头。
+  if (intraday && isIntradayMode(settings)) notes.push(...intradayCaption(intraday))
   if (!isNativeSeries(chartType)) notes.push(t`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   const trades = tradesFor(settings, ctx.instance.config.layers)
   if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))

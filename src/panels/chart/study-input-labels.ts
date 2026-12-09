@@ -644,6 +644,40 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.kdj.input.lower': () => i18n._({ id: 'study.kdj.input.lower', message: '超卖线' }),
   'study.kdj.input.slow': () => i18n._({ id: 'study.kdj.input.slow', message: '慢 %D 周期' }),
   'study.kdj.input.upper': () => i18n._({ id: 'study.kdj.input.upper', message: '超买线' }),
+  'study.key-levels.input.showSr': () => i18n._({ id: 'study.key-levels.input.showSr', message: '成交密集区' }),
+  'study.key-levels.input.showPivot': () => i18n._({ id: 'study.key-levels.input.showPivot', message: '枢轴点' }),
+  'study.key-levels.input.showExtreme': () => i18n._({ id: 'study.key-levels.input.showExtreme', message: '前高前低' }),
+  'study.key-levels.input.showBoll': () => i18n._({ id: 'study.key-levels.input.showBoll', message: '布林带' }),
+  'study.key-levels.input.showKeltnerS': () =>
+    i18n._({ id: 'study.key-levels.input.showKeltnerS', message: 'Keltner 短期' }),
+  'study.key-levels.input.showKeltnerM': () =>
+    i18n._({ id: 'study.key-levels.input.showKeltnerM', message: 'Keltner 中期' }),
+  'study.key-levels.input.showKeltnerL': () =>
+    i18n._({ id: 'study.key-levels.input.showKeltnerL', message: 'Keltner 长期' }),
+  'study.key-levels.input.showAtr': () => i18n._({ id: 'study.key-levels.input.showAtr', message: 'ATR 波动通道' }),
+  'study.key-levels.input.showGap': () => i18n._({ id: 'study.key-levels.input.showGap', message: '缺口位' }),
+  'study.key-levels.input.showFib': () => i18n._({ id: 'study.key-levels.input.showFib', message: '斐波那契' }),
+  'study.key-levels.input.showRound': () => i18n._({ id: 'study.key-levels.input.showRound', message: '整数关口' }),
+  'study.key-levels.input.pivotRank': () =>
+    i18n._({ id: 'study.key-levels.input.pivotRank', message: '枢轴点画到第几档' }),
+  'study.key-levels.short': () => i18n._({ id: 'study.key-levels.short', message: '价位组' }),
+  'study.key-levels.plot.boll-upper': () => i18n._({ id: 'study.key-levels.plot.boll-upper', message: '布林上轨' }),
+  'study.key-levels.plot.boll-basis': () => i18n._({ id: 'study.key-levels.plot.boll-basis', message: '布林中轨' }),
+  'study.key-levels.plot.boll-lower': () => i18n._({ id: 'study.key-levels.plot.boll-lower', message: '布林下轨' }),
+  'study.key-levels.plot.keltner-s-upper': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-s-upper', message: 'Keltner 短期上轨' }),
+  'study.key-levels.plot.keltner-s-lower': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-s-lower', message: 'Keltner 短期下轨' }),
+  'study.key-levels.plot.keltner-m-upper': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-m-upper', message: 'Keltner 中期上轨' }),
+  'study.key-levels.plot.keltner-m-lower': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-m-lower', message: 'Keltner 中期下轨' }),
+  'study.key-levels.plot.keltner-l-upper': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-l-upper', message: 'Keltner 长期上轨' }),
+  'study.key-levels.plot.keltner-l-lower': () =>
+    i18n._({ id: 'study.key-levels.plot.keltner-l-lower', message: 'Keltner 长期下轨' }),
+  'study.key-levels.plot.atr-upper': () => i18n._({ id: 'study.key-levels.plot.atr-upper', message: 'ATR 上轨 +2' }),
+  'study.key-levels.plot.atr-lower': () => i18n._({ id: 'study.key-levels.plot.atr-lower', message: 'ATR 下轨 −2' }),
   'study.linear-regression.input.count': () => i18n._({ id: 'study.linear-regression.input.count', message: '根数' }),
   'study.linear-regression.input.lowerDeviation': () =>
     i18n._({ id: 'study.linear-regression.input.lowerDeviation', message: '下轨偏差' }),

@@ -5,6 +5,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -105,6 +106,7 @@ export function AddMenu({
   onPin,
   onCreate,
   onTemplate,
+  onBrowseTemplates,
   market,
   myTemplates,
   onRemoveTemplate,
@@ -122,6 +124,8 @@ export function AddMenu({
   onCreate: () => void
   /** 从模板新建一个工作区（templates.ts）。 */
   onTemplate: (templateId: string) => void
+  /** 打开模板库（#2723）：搜索、筛选、收藏全部模板。 */
+  onBrowseTemplates: () => void
   /** 当前工作区的市场：对口的模板组排在前面（#2279）。 */
   market: MarketScope
   /** 我的模板（个人偏好里存的），排在最前面。 */
@@ -185,6 +189,10 @@ export function AddMenu({
                 </DropdownMenuGroup>
               )
             })}
+            {/* 模板库（#2723）：几十份模板按名字翻不好找，这一项打开能搜、能筛、能收藏的库；放在清单最后，
+                上面原来的分组清单次序不变（监控、交易排最前，J01 守着），熟手照旧直接点。 */}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onBrowseTemplates}>{t`浏览全部模板…`}</DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuItem onSelect={onNewWindow}>{t`新窗口`}</DropdownMenuItem>

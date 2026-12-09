@@ -589,6 +589,13 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'TradingView',
   ),
   def(
+    'key-levels',
+    () => i18n._({ id: 'study.key-levels.title', message: '关键价位组' }),
+    'technical',
+    'overlay',
+    'TradingView',
+  ),
+  def(
     'ma-channel',
     () => i18n._({ id: 'study.ma-channel.title', message: '均线通道' }),
     'technical',
