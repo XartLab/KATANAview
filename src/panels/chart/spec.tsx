@@ -5,6 +5,7 @@ import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
 import {
   CalendarDays,
+  Bell,
   Camera,
   Copy,
   Download,
@@ -15,6 +16,8 @@ import {
   Link2,
   LayoutTemplate,
   ListTree,
+  Maximize,
+  Minimize,
   MousePointer2,
   PanelRight,
   Pencil,
@@ -143,6 +146,14 @@ const BUTTON_MODES = [
   ['always', msg`总是`],
   ['hover', msg`悬停`],
   ['hidden', msg`隐藏`],
+] as const
+
+const INTRADAY_DAY_OPTIONS = [
+  ['1', msg`1 日`],
+  ['3', msg`3 日`],
+  ['5', msg`5 日`],
+  ['10', msg`10 日`],
+  ['20', msg`20 日`],
 ] as const
 
 const fields: FieldSpec[] = [
@@ -384,6 +395,26 @@ const fields: FieldSpec[] = [
   },
 
   { key: 'chartType', label: msg`图表类型`, tab: 'style', type: 'enum', default: 'candles', options: CHART_TYPES },
+  // 分时看几个交易日（K16，#2671）：只在分时模式下起作用，在底栏的「1日 / 3日 / 5日」里改，设置页里不列。
+  {
+    key: 'intradayDays',
+    label: msg`分时天数`,
+    tab: 'interval',
+    type: 'enum',
+    default: '1',
+    options: INTRADAY_DAY_OPTIONS,
+  },
+  // 看哪一个交易日（YYYY-MM-DD，空串是最近一个交易日）：日线图上点一根 K 线写它，分时图转到那一天；
+  // 走 tradeDate 同步通道，同一联动组的图表跟着换（跟 A 股看板的交易日是同一个通道，各按自己的种类同步）。
+  {
+    key: 'tradeDate',
+    label: msg`交易日`,
+    tab: 'interval',
+    type: 'text',
+    default: '',
+    maxLength: 10,
+    sync: 'tradeDate',
+  },
   {
     key: 'favoriteChartTypes',
     label: msg`收藏的图表类型`,
@@ -470,7 +501,7 @@ const fields: FieldSpec[] = [
     options: CURSORS,
     tip: msg({
       message:
-        '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）',
+        '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头；橡皮擦：点哪个绘图删哪个。圆点、箭头与橡皮擦都不画十字线（图例仍跟着指到的那根柱）',
       context: 'tooltip',
     }),
   },
@@ -1087,7 +1118,7 @@ const fields: FieldSpec[] = [
     ],
     tip: msg({
       message:
-        '左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图；都收起：一直只留图。收起后画线工具从标题栏的「绘制对象」进。',
+        '左侧绘图栏和底部区间条占的地方。自动：图表这一格小的时候收起，只留图，再小一档标题栏的工具也收进「»」；都收起：一直不画这两条。收起后画线工具从标题栏的「绘制对象」进。',
       context: 'tooltip',
     }),
   },
@@ -1238,6 +1269,16 @@ const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
 ]
 
 /** 工具条上的市场统计（OpenMarket）：按市场显示，没数据一律「—」。 */
+
+/**
+ * 工具条的「提醒」：开建提醒窗，只带品种，价由窗自己按现价填。不拿图上最后一根的收盘去填：
+ * 后复权的图上那是乘过因子的价（#460），提醒是按真实成交价判的。
+ */
+function openNewAlert(ctx: PanelContext) {
+  const symbol = ctx.instance.symbol
+  if (symbol !== null) ctx.openDialog({ type: 'alert', symbol })
+}
+
 const tools: ToolSpec[] = [
   { ...groupTool, cluster: 'symbol' },
   { ...symbolTool, cluster: 'symbol' },
@@ -1400,6 +1441,35 @@ const tools: ToolSpec[] = [
       />
     ),
     menuItems: (ctx) => overlayEntries(ctx),
+  },
+  // 提醒：照 TradingView 顶栏「指标」后面的 Alert（2026-12-02 在用户的 Chrome 里实看），点开建提醒窗，价由窗按现价填。
+  {
+    id: 'alert',
+    label: msg`提醒`,
+    side: 'left',
+    cluster: 'analyze',
+    fold: 3,
+    render: (ctx) => (
+      <ToolButton
+        label={t`提醒`}
+        title={
+          ctx.instance.symbol === null
+            ? t({ message: `新建提醒（${noData()}）`, context: 'tooltip' })
+            : t({ message: '新建提醒', context: 'tooltip' })
+        }
+        disabled={ctx.instance.symbol === null}
+        onClick={() => openNewAlert(ctx)}
+      >
+        <Bell />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: t`新建提醒`,
+      disabled: ctx.instance.symbol === null,
+      hint: ctx.instance.symbol === null ? noData() : undefined,
+      onSelect: () => openNewAlert(ctx),
+    }),
   },
   {
     id: 'replay',
@@ -1651,6 +1721,29 @@ const tools: ToolSpec[] = [
       ctx.instance.symbol === null
         ? { type: 'item', label: t`截图`, hint: noData(), disabled: true, onSelect: () => {} }
         : { type: 'submenu', label: t`截图`, entries: screenshotEntries(ctx) },
+  },
+  // 全屏：照 TradingView 顶栏最右的全屏钮（2026-12-02 用户定「就照 TradingView 那个做」）：这一格占满整个屏幕，Esc 或再点一次退出。
+  // 格子越小越想放大看，所以它比同组的截图晚收。
+  {
+    id: 'fullscreen',
+    label: msg`全屏`,
+    side: 'right',
+    cluster: 'capture',
+    fold: 2,
+    render: (ctx) => (
+      <ToolButton
+        label={ctx.pane.fullscreen ? t`退出全屏` : t`全屏`}
+        pressed={ctx.pane.fullscreen}
+        onClick={ctx.pane.toggleFullscreen}
+      >
+        {ctx.pane.fullscreen ? <Minimize /> : <Maximize />}
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: ctx.pane.fullscreen ? t`退出全屏` : t`全屏`,
+      onSelect: ctx.pane.toggleFullscreen,
+    }),
   },
   {
     id: 'goToDate',

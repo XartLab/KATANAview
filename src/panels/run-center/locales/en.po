@@ -1154,7 +1154,7 @@ msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
-msgstr ""
+msgstr "Has gaps"
 
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx

@@ -11,6 +11,7 @@ import { MenuEntries } from './MenuEntries'
 import { usePanelMenu } from './panel-menu-context'
 import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
 import { SEP_WIDTH, fitTools, overflowEntries, separatorIds } from './toolbar-fit'
+import { useToolbarCompact } from './toolbar-compact'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 // 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……）。
@@ -31,6 +32,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     .map((entry) => entry.tool)
   const left = visible.filter((tool) => tool.side === 'left')
   const right = visible.filter((tool) => tool.side === 'right')
+  const compact = useToolbarCompact(ctx.instance.id)
   const ref = useRef<HTMLDivElement>(null)
   const widths = useRef(new Map<string, number>())
   // 收起来的工具 id（逗号连起来，好比较）。
@@ -66,7 +68,8 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
         const base = widths.current.get(tool.id) ?? FALLBACK_WIDTH
         return base === 0 ? 0 : base + (starts.has(tool.id) ? SEP_WIDTH : 0)
       }
-      const next = fitTools(all, width, element.clientWidth)
+      // 面板说这一格很小（toolbar-compact.ts）：当作一点宽度都没有，工具全收进「»」。
+      const next = fitTools(all, width, compact ? 0 : element.clientWidth)
       const key = [...next].sort().join(',')
       setFoldedKey((current) => (current === key ? current : key))
     }

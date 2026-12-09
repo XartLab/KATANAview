@@ -152,7 +152,9 @@ export function drawAxes(
   ctx.textAlign = 'center'
   for (const tick of timeTicks) {
     const x = time.xOf(tick.index)
-    if (x < 0 || x > layout.paneWidth) continue
+    // 居中写的字伸出绘图区左右边就整个不写，不画被裁掉一半的字（分时最左那天的「2日」只剩「日」，K16 截图评审）。
+    const half = ctx.measureText(tick.label).width / dpr / 2
+    if (x - half < 0 || x + half > layout.paneWidth) continue
     ctx.globalAlpha = tick.alpha
     ctx.fillText(tick.label, px(x, dpr), px(layout.paneHeight + layout.axisHeight / 2, dpr))
   }

@@ -38,7 +38,7 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
   await page.getByRole('menuitemcheckbox', { name: 'A 股' }).click()
 
   // 新建 › 新标签：落在 A 股首屏。
-  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: '新标签', exact: true }).click()
   await expect(tabs.getByRole('link')).toHaveCount(2)
   await expect(page.locator('.kc-board')).toBeVisible({ timeout: 30_000 })
@@ -48,7 +48,7 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
   await page.screenshot({ path: testInfo.outputPath('cn-first-screen.png') })
 
   // 交易模板还在：从模板新建后有图表、自选、盘口梯。
-  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
   await expect(page.locator('.kc-pane').getByRole('heading', { name: '市场深度' })).toBeVisible({ timeout: 30_000 })

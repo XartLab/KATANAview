@@ -22,6 +22,7 @@ export const CELL_ITEMS = [
   'seats',
   'spark',
   'symbol',
+  'dayStrip',
 ] as const
 export type CellItem = (typeof CELL_ITEMS)[number]
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
@@ -52,6 +53,8 @@ export type TableColumn = {
   codeKey?: string
   /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
   pin?: boolean
+  /** 文字列最宽多少像素（超出省略号，全名在悬停提示里）；不给是表格统一的文字列上限。只给内置工具用，目录的 schema 不收。 */
+  maxWidth?: number
   /**
    * 规则上色（#2194，学 OpenBB Workspace 的 columnsDefs colorRules：#2194 的补充评论引它的 widgets.json 文档，2026-11-21 读，只学契约，没抄代码）：按这一格的数，第一条满足的生效，
    * 字用语义色调（涨、跌、弱），fill 为真时整格铺底色。不收色值。只用在数列上。

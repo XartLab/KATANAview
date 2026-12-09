@@ -56,6 +56,8 @@ import {
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
+import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from '@katanaview/market/sim'
+import { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs } from '@katanaview/market/sim'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -112,6 +114,8 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnHistorySpecs(),
       ...simCnAttentionSpecs(),
       ...simCnIntradaySpecs(),
+      ...simCnBoardIntradaySpecs(),
+      ...simCnFinancialsSpecs(),
     ],
   }
 }
@@ -156,6 +160,10 @@ export function simAdapter({
           const { code, text } = fault.reason
           throw new WireError('source_error', textOf(text), { code, text })
         }
+        // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
+        if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
+        // 财务报表（cn-financials.ts）：只给到服务时钟那天为止已经公告的版本。
+        if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params)
           : isSimCnChanges(dataset)

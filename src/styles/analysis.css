@@ -1213,3 +1213,772 @@
   > * {
   flex: 1 1 auto;
 }
+
+/* ---- RPS 强度（#2674）：池回溯小格、汇总条、悬停卡、情绪趋势线 ---- */
+
+/* 逐日小格（dayStrip 列）：格 4px、间隔 2px（间距刻度里最小的一档；cn-columns.tsx 的 DAY_STRIP_STEP 跟着它，30 天 180px）。实格在池（涨色，跟涨跌配色走），
+   淡格不在池，虚线框是那天判不了（存档缺、没行情），跟「不在池」分得开。最后一格（当天）高一点，一眼找到今天。 */
+.kc-an-daystrip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+  vertical-align: middle;
+}
+.kc-an-daystrip-day {
+  flex: none;
+  width: 4px;
+  height: 10px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--k-content-tertiary-foreground) 30%, transparent);
+}
+.kc-an-daystrip-day.is-in {
+  background: var(--pnl-up);
+}
+.kc-an-daystrip-day.is-missing {
+  background: transparent;
+  outline: 1px dashed var(--k-content-secondary-foreground);
+  outline-offset: -1px;
+}
+.kc-an-daystrip-day:last-child {
+  height: 12px;
+}
+
+.kc-an-rps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-rps-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.kc-an-rps-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-rps-sum {
+  min-width: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rps-sum b {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.kc-an-rps-notice {
+  margin-left: auto;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-rps-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-an-rps-more {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+.kc-an-rps-trend-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-an-rps-trend-caption {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rps-trend {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+.kc-an-rps-trend polyline {
+  fill: none;
+  stroke: var(--k-content-secondary-foreground);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.kc-an-rps-trend .is-gap {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 悬停卡：宽 304px（RpsHoverCard.tsx 的 CARD_WIDTH），浮层的边与影用 overlay 的 token；出场只淡入加 4px 上移，
+   时长与曲线用 motion token 的 hover 档（120ms、ease-out 型）：扫表时一直在出，取最短的一档（Emil Kowalski：越常用越短）。 */
+.kc-an-rps-card {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 304px;
+  padding: var(--space-3);
+  border: 1px solid var(--k-overlay-border);
+  border-radius: var(--radius-overlay);
+  background: var(--k-container-secondary-background);
+  box-shadow: var(--k-overlay-shadow);
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+  pointer-events: none;
+  animation: kc-an-rps-card-in var(--dur-hover) var(--ease-hover);
+}
+@keyframes kc-an-rps-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.kc-an-rps-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-rps-card-name {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-title) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-rps-card-code {
+  flex: none;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-an-rps-card-last {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rps-card-last.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-rps-card-last.is-down {
+  color: var(--pnl-down);
+}
+.kc-an-rps-card-label {
+  margin-top: var(--space-1);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-rps-card-k {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+.kc-an-rps-card-m {
+  height: 56px;
+}
+.kc-an-rps-card-m svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kc-an-rps-card-empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 恐贪指数（#2679）：档位色同 KatanaUI 情绪温度的五段（恐慌偏跌色、贪婪偏涨色，A 股涨红跌绿），中性取三级墨色。
+   宽格（≥ 880px）分两列：左列读数、对照与拆解，右列走势占满高；窄于 880px 上下排（读数 → 对照 → 走势 → 拆解），
+   窄于 560px（看板窄格约 520px）拆解收掉原始值一列。不加动效：读数随交易日整块换。 */
+.kc-an-fg {
+  --fg-0: var(--pnl-down);
+  --fg-1: color-mix(in srgb, var(--pnl-down) 55%, var(--k-content-tertiary-foreground));
+  --fg-2: var(--k-content-tertiary-foreground);
+  --fg-text-2: var(--k-content-secondary-foreground);
+  --fg-3: color-mix(in srgb, var(--pnl-up) 55%, var(--k-content-tertiary-foreground));
+  --fg-4: var(--pnl-up);
+  min-width: 0;
+  container-type: inline-size;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-an-fg-body {
+  display: grid;
+  grid-template-areas: 'top' 'trend' 'parts';
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+}
+.kc-an-fg [data-band='0'] {
+  --fg: var(--fg-0);
+}
+.kc-an-fg [data-band='1'] {
+  --fg: var(--fg-1);
+}
+.kc-an-fg [data-band='2'] {
+  --fg: var(--fg-2);
+}
+/* 中性档的字用二级墨色：三级墨色只够当底带与刻度，当大号数字太淡。 */
+.kc-an-fg-score[data-band='2'],
+.kc-an-fg-band-name[data-band='2'],
+.kc-an-fg-compare b[data-band='2'],
+.kc-an-fg-tip-head b[data-band='2'],
+.kc-an-fg-today[data-band='2'] {
+  --fg: var(--fg-text-2);
+}
+.kc-an-fg [data-band='3'] {
+  --fg: var(--fg-3);
+}
+.kc-an-fg [data-band='4'] {
+  --fg: var(--fg-4);
+}
+.kc-an-fg [data-tone='up'] {
+  color: var(--pnl-up);
+}
+.kc-an-fg [data-tone='down'] {
+  color: var(--pnl-down);
+}
+.kc-an-fg-empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-body) var(--font-sans);
+}
+
+.kc-an-fg-top {
+  display: flex;
+  grid-area: top;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.kc-an-fg-section.is-trend {
+  grid-area: trend;
+}
+.kc-an-fg-section.is-parts {
+  grid-area: parts;
+}
+.kc-an-fg-reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-fg-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.kc-an-fg-score {
+  color: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-display-dense) var(--font-num);
+  letter-spacing: var(--text-display-dense-tracking);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-level {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-an-fg-band-name {
+  color: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-title) var(--font-sans);
+}
+.kc-an-fg-date {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-scale {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  height: 8px;
+  margin-top: var(--space-1);
+}
+.kc-an-fg-scale > span {
+  background: var(--fg);
+  opacity: 0.3;
+}
+.kc-an-fg-scale > span[data-current='true'] {
+  opacity: 1;
+}
+.kc-an-fg-marker,
+.kc-an-fg-ghost {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 16px;
+  translate: -1px 0;
+  background: var(--k-content-primary-foreground);
+}
+.kc-an-fg-ghost {
+  top: -2px;
+  height: 12px;
+  background: var(--k-content-tertiary-foreground);
+}
+.kc-an-fg-scale-names {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  text-align: center;
+}
+.kc-an-fg-basis {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-warn {
+  color: var(--k-status-warn-foreground);
+}
+
+.kc-an-fg-compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.kc-an-fg-compare > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--k-container-track-background);
+}
+.kc-an-fg-compare dt {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-compare dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+}
+.kc-an-fg-compare b {
+  color: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-title) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-compare-band {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-delta {
+  min-height: 16px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-an-fg-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-fg-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-an-fg-title > span {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+.kc-an-fg-trend {
+  position: relative;
+  min-width: 0;
+  height: 168px;
+}
+.kc-an-fg-trend svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  cursor: crosshair;
+  outline: none;
+}
+.kc-an-fg-trend svg:focus-visible {
+  outline: 1px solid var(--k-content-secondary-foreground);
+  outline-offset: 2px;
+}
+.kc-an-fg-band {
+  fill: var(--fg);
+  opacity: 0.12;
+}
+.kc-an-fg-grid line {
+  stroke: var(--k-container-track-background);
+}
+/* 极度恐慌 / 极度贪婪的边界（20、80）比中间两条重一档，一眼认得出进没进极端档。 */
+.kc-an-fg-grid.is-edge line {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-opacity: 0.6;
+}
+.kc-an-fg-grid text,
+.kc-an-fg-x {
+  fill: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-lead {
+  fill: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-mid {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 2 3;
+}
+.kc-an-fg-line {
+  fill: none;
+  stroke: var(--k-content-secondary-foreground);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.kc-an-fg-line.is-thin {
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 3 3;
+}
+/* 线平时用二级墨色（读数才是主角），十字线悬停时提亮一档。 */
+.kc-an-fg-trend svg[data-hover='true'] .kc-an-fg-line {
+  stroke: var(--k-content-primary-foreground);
+}
+.kc-an-fg-trend svg[data-hover='true'] .kc-an-fg-line.is-thin {
+  stroke: var(--k-content-secondary-foreground);
+}
+.kc-an-fg-gap rect {
+  fill: var(--k-content-tertiary-foreground);
+  fill-opacity: 0.12;
+  stroke: var(--k-content-tertiary-foreground);
+  stroke-dasharray: 2 3;
+  stroke-opacity: 0.7;
+}
+.kc-an-fg-gap text {
+  fill: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-ring {
+  fill: none;
+  stroke: var(--fg, var(--k-content-primary-foreground));
+  stroke-width: 1.5;
+  stroke-opacity: 0.6;
+}
+.kc-an-fg-today text {
+  fill: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-dot,
+.kc-an-fg-cross circle {
+  fill: var(--fg, var(--k-content-primary-foreground));
+  stroke: var(--k-container-primary-background);
+  stroke-width: 1.5;
+}
+.kc-an-fg-cross line {
+  stroke: var(--k-content-secondary-foreground);
+  stroke-dasharray: 2 2;
+}
+.kc-an-fg-tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 248px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--k-overlay-border);
+  border-radius: var(--radius-overlay);
+  background: var(--k-container-secondary-background);
+  box-shadow: var(--k-overlay-shadow);
+  pointer-events: none;
+}
+.kc-an-fg-tip-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-tip-head b {
+  margin-left: auto;
+  color: var(--fg, var(--k-content-primary-foreground));
+  font: var(--text-title) var(--font-num);
+}
+.kc-an-fg-tip-warn {
+  color: var(--k-status-warn-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-tip-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px var(--space-3);
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-tip-parts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-an-fg-tip-parts dt {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-an-fg-tip-parts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-an-fg-parts {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-fg-parts th,
+.kc-an-fg-parts td {
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--k-container-track-background);
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-an-fg-parts thead th {
+  height: 24px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-parts tbody th {
+  font-weight: 500;
+}
+.kc-an-fg-parts th:first-child,
+.kc-an-fg-parts td:first-child {
+  padding-left: 0;
+}
+.kc-an-fg-parts th:last-child,
+.kc-an-fg-parts td:last-child {
+  padding-right: 0;
+}
+.kc-an-fg-parts .is-num {
+  width: 1%;
+  text-align: right;
+}
+.kc-an-fg-parts tr[data-out='true'] th,
+.kc-an-fg-parts tr[data-out='true'] .is-raw {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-an-fg-out {
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-fg-pct {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-an-fg-pct-track {
+  position: relative;
+  flex: 1;
+  min-width: 64px;
+  height: 6px;
+  background: var(--k-container-track-background);
+}
+.kc-an-fg-pct-track::after {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 1px;
+  height: 10px;
+  background: var(--k-content-tertiary-foreground);
+  content: '';
+}
+.kc-an-fg-pct-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--k-content-tertiary-foreground);
+}
+.kc-an-fg-pct-track i[data-tone='up'] {
+  background: var(--pnl-up);
+}
+.kc-an-fg-pct-track i[data-tone='down'] {
+  background: var(--pnl-down);
+}
+.kc-an-fg-pct-value {
+  width: 2.5em;
+  text-align: right;
+}
+.kc-an-fg-foot {
+  margin: 0;
+  color: var(--k-content-tertiary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+
+@container (min-width: 880px) {
+  .kc-an-fg-body {
+    grid-template-areas: 'top trend' 'parts trend';
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
+    gap: var(--space-5) var(--space-6);
+  }
+  .kc-an-fg-section.is-trend .kc-an-fg-trend {
+    flex: 1;
+    height: auto;
+    min-height: 168px;
+    max-height: 420px;
+  }
+}
+@container (max-width: 560px) {
+  .kc-an-fg-parts .is-raw {
+    display: none;
+  }
+}
+
+/* 明日验证的一条（#2755）：左边一列判定图形，右边两行——第一行那句话与来源，第二行判定的字、实际数、差多少、那天那一行的角标、原因。
+   图形列定宽，几条上下对齐；字放第二行开头，窄格里不多占一列。第二行字小一档。块之间靠留白分开，不加框（decisions.md 2026-11-11）。 */
+.kc-check {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-items: start;
+  min-width: 0;
+  padding-block: 2px;
+}
+/* 事后的那条降一级：字退成辅助色（不用整行 opacity，理由同上面组尾淡的那一段：对比度会掉到 4.5:1 以下）；判定的图形与字照旧。 */
+.kc-check.is-late .kc-check-sentence,
+.kc-check.is-late .kc-check-number {
+  color: var(--ink-300);
+}
+.kc-check-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-check-line,
+.kc-check-meta {
+  /* 句子里的阈值和第二行的实际数、差多少同一种字（正文字体），数字等宽（#2757 审：原来实际数用读数字体，同一行混了两种字）。 */
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  row-gap: 2px;
+  min-width: 0;
+}
+.kc-check-sentence {
+  min-width: 0;
+}
+.kc-check-meta {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  line-height: 16px;
+}
+.kc-check-actual {
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.kc-check-number {
+  color: var(--ink-100);
+}
+.kc-check-number.is-up {
+  color: var(--pnl-up);
+}
+.kc-check-number.is-down {
+  color: var(--pnl-down);
+}
+.kc-check-note {
+  flex-basis: 100%;
+}
+
+/* 判定：图形 + 字。对是信息蓝、错是正文色、无法核对是琥珀、待核是次要色；不用红绿（红绿在 A 股是涨跌）。 */
+.kc-verdict {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  font-size: var(--text-tag-size);
+  font-weight: 700;
+  line-height: 1;
+}
+.kc-verdict-word {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-verdict.is-hit,
+.kc-verdict-word.is-hit {
+  color: var(--signal-blue);
+}
+.kc-verdict.is-hit {
+  background: color-mix(in srgb, var(--signal-blue) 18%, transparent);
+}
+.kc-verdict.is-miss,
+.kc-verdict-word.is-miss {
+  color: var(--ink-100);
+}
+.kc-verdict.is-void,
+.kc-verdict-word.is-void {
+  color: var(--signal-amber);
+}
+.kc-verdict.is-pending,
+.kc-verdict-word.is-pending {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+.kc-verdict.is-pending {
+  border-style: dashed;
+}
+
+/* 手写一条明日验证的表单（#2755）：一行一组（判什么 / 判哪个与字段 / 比较、阈值、判哪天 / 将写下 / 按钮），窄格里各组自己折行。 */
+.kc-check-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-block: var(--space-1) var(--space-2);
+}
+.kc-check-form > .k-seg {
+  align-self: flex-start;
+}
+.kc-check-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-check-form-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.kc-check-form-preview {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-search-select-text {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -83,6 +83,11 @@ msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
 msgstr "{0}: click to sort, click again to reverse"
 
+#. placeholder {0}: tool.description
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "{0}。"
+msgstr "{0}."
+
 #. placeholder {0}: textOf(spec.label)
 #: src/panels/kit/SettingsContent.tsx
 msgid "{0}宽度"
@@ -334,6 +339,10 @@ msgstr "Unlinked: this panel changes symbol on its own and does not move other p
 msgid "不认识的旗标颜色"
 msgstr "Unknown flag color"
 
+#: src/panels/kit/provider-name.ts
+msgid "东方财富"
+msgstr "Eastmoney"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "丢弃并应用"
 msgstr "Discard and apply"
@@ -534,6 +543,14 @@ msgstr "Recent"
 msgid "最近品种"
 msgstr ""
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近成功"
+msgstr "Last success"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "最近错误"
+msgstr "Last error"
+
 #: src/panels/kit/common-tools.tsx
 #: src/panels/kit/FreezeTool.tsx
 msgid "冻结"
@@ -553,6 +570,14 @@ msgstr "Freeze: display stops, trades keep being recorded"
 msgid "出错"
 msgstr "Faulted"
 
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "分析组件"
+msgstr "analysis panel"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "分析组件的数都由行情现算，没连接时不显示任何数字。"
+msgstr "Analysis panel numbers are computed live from quotes; with no connection no numbers are shown."
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "分类"
 msgstr "Categories"
@@ -562,9 +587,18 @@ msgctxt "newdata"
 msgid "分组 {n}"
 msgstr "Group {n}"
 
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "分组 {name}"
+msgstr "Group {name}"
+
 #: src/panels/kit/watchlists.ts
 msgid "分组不存在"
 msgstr "Group not found"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgctxt "绘图分组"
+msgid "分组名"
+msgstr "Group name"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "列"
@@ -612,6 +646,10 @@ msgstr "Delete: {name}"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除「{name}」？不可撤销。"
 msgstr "Delete \"{name}\"? This can't be undone."
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "刷新周期"
+msgstr "Refresh period"
 
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
@@ -708,6 +746,10 @@ msgstr "Remove as default for new panels: {name}"
 msgid "另存为新模板…"
 msgstr "Save as new template…"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "只取一次（不定时刷新）"
+msgstr "Fetched once (no scheduled refresh)"
+
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
 msgstr "A private note only you can see. It follows your account across workspaces. Clear it and save to delete it."
@@ -733,6 +775,10 @@ msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "Charts in the same link group change together (the \"Interval\" sync switch in the workspace)"
 
+#: src/panels/kit/provider-name.ts
+msgid "同花顺"
+msgstr "Tonghuashun"
+
 #: src/panels/kit/order-ticket-qty.ts
 msgctxt "qty unit"
 msgid "名义价值"
@@ -741,6 +787,10 @@ msgstr "Notional"
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
 msgstr "Name can't be empty"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "名字不能留空，也不能跟别的分组重名"
+msgstr "The name can't be empty or the same as another group"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字最多 {MAX_WATCHLIST_NAME} 字"
@@ -837,6 +887,10 @@ msgstr "Search other markets"
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
 msgstr "Show on chart"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
+msgstr "Add instruments to this list in the Watchlist panel and they are computed here."
 
 #: src/panels/kit/alerts.ts
 msgid "在通道内"
@@ -1300,6 +1354,10 @@ msgstr "Less"
 msgid "收起 {name}"
 msgstr "Collapse {name}"
 
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "改名"
+msgstr "Rename"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "改名"
@@ -1312,6 +1370,10 @@ msgstr "Rename: {name}"
 #: src/panels/kit/targets.ts
 msgid "数值不对"
 msgstr "Invalid value"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "数据"
+msgstr "Data"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
@@ -1329,6 +1391,14 @@ msgstr "The data source is not connected."
 #: src/panels/kit/sound-events.ts
 msgid "数据源连上"
 msgstr "Data source connected"
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "数据集"
+msgstr "Datasets"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
+msgstr "Dataset {missing} is set to come from \"{name}\", which is not connected now or no longer provides this dataset. Connect it in the Connections window, or set it back to Auto under \"Dataset sources\"."
 
 #: src/panels/kit/table-appearance.ts
 msgid "数量小数位"
@@ -1397,11 +1467,16 @@ msgstr "New-panel default"
 msgid "新模板名字"
 msgstr "New template name"
 
+#: src/panels/kit/provider-name.ts
+msgid "新浪"
+msgstr "Sina"
+
 #: src/panels/kit/watchlists.ts
 msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "Flag list names follow the color and can't be changed"
 
 #: src/panels/kit/ask-text.ts
+#: src/panels/kit/FreshnessIndicator.tsx
 msgid "无"
 msgstr "None"
 
@@ -1472,6 +1547,14 @@ msgstr "Not built"
 msgid "未激活"
 msgstr "Inactive"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "未知"
+msgstr "Unknown"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "未连接"
+msgstr "Not connected"
+
 #: src/panels/kit/common-tools.tsx
 msgid "未选择"
 msgstr "None selected"
@@ -1479,6 +1562,10 @@ msgstr "None selected"
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
 msgstr "Local service disconnected"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "本机服务的连接里没有这个数据集。"
+msgstr "No local service connection provides this dataset."
 
 #: src/panels/kit/sound-events.ts
 msgid "本机服务连上"
@@ -1502,6 +1589,7 @@ msgctxt "order"
 msgid "条件"
 msgstr "Conditional"
 
+#: src/panels/kit/FreshnessIndicator.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "Source"
@@ -1537,6 +1625,10 @@ msgstr "Model call"
 #: src/panels/kit/targets.ts
 msgid "模式不对"
 msgstr "Invalid mode"
+
+#: src/panels/kit/provider-name.ts
+msgid "模拟行情"
+msgstr "Simulated feed"
 
 #: src/panels/kit/SettingsFooter.tsx
 #: src/panels/kit/TemplatesDialog.tsx
@@ -1574,9 +1666,18 @@ msgstr "Loading instrument details"
 msgid "正在取品种目录"
 msgstr "Loading instrument list"
 
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "正在载入分析组件"
+msgstr "Loading analysis panel"
+
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "Step"
+
+#. placeholder {0}: Math.round(source.periodMs / 1000)
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "每 {0} 秒"
+msgstr "Every {0} s"
 
 #: src/panels/kit/alerts.ts
 msgid "每分钟"
@@ -1636,6 +1737,10 @@ msgstr "No template {name}"
 msgid "没有结果：这一轮结束时它还没回来。"
 msgstr "No result: it had not returned when this turn ended."
 
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "没有行情"
+msgstr "No quotes"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noTab"
@@ -1664,6 +1769,11 @@ msgstr "No such screen"
 msgid "paint.noPainter"
 msgstr "No painter for this panel kind: {kind}"
 
+#. placeholder {0}: datasetName(i18n, missing, known.spec.name)
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "没有连接提供「{0}」"
+msgstr "No connection provides \"{0}\""
+
 #. placeholder {0}: known.spec.name
 #. placeholder {1}: known.source
 #: src/panels/kit/use-cn-columns.ts
@@ -1673,6 +1783,10 @@ msgstr "No connection provides \"{0}\" ({1} has it, but it is not connected or r
 #: src/panels/kit/use-cn-columns.ts
 msgid "没有连接提供数据集 {dataset}"
 msgstr "No connection provides dataset {dataset}"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "没有连接提供数据集 {missing}"
+msgstr "No connection provides dataset {missing}"
 
 #: src/panels/kit/SymbolBlock.tsx
 msgctxt "button"
@@ -1877,6 +1991,10 @@ msgstr "Background"
 msgid "config.scriptTooLong"
 msgstr "Script too long (up to {max} characters)"
 
+#: src/panels/kit/provider-name.ts
+msgid "腾讯"
+msgstr "Tencent"
+
 #: src/panels/kit/GroupingTool.tsx
 #: src/panels/kit/SettingsContent.tsx
 #: src/panels/kit/table-appearance.ts
@@ -1904,6 +2022,11 @@ msgctxt "tooltip"
 msgid "自选列表：{0}"
 msgstr "Watchlist: {0}"
 
+#. placeholder {0}: watchlistName(list)
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "自选列表「{0}」里还没有品种"
+msgstr "Watchlist \"{0}\" has no instruments yet"
+
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
 msgid "至少比字号高 {ROW_GAP}px"
@@ -1929,6 +2052,10 @@ msgstr "Header text"
 #: src/panels/kit/table-appearance.ts
 msgid "表头背景"
 msgstr "Header background"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "解散分组"
+msgstr "Ungroup"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
@@ -2014,6 +2141,10 @@ msgstr "Output"
 msgid "运行时间线"
 msgstr "Run timeline"
 
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "还没取到"
+msgstr "Not fetched yet"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "还没有模板"
 msgstr "No templates yet"
@@ -2021,6 +2152,15 @@ msgstr "No templates yet"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "还没有模板。填个名字，把当前设置存成第一个。"
 msgstr "No templates yet. Enter a name to save the current settings as the first one."
+
+#: src/panels/kit/FreshnessIndicator.tsx
+msgid "这一格共 {datasets} 个，徽标写最不新鲜的一个"
+msgstr "{datasets} in this tile; the badge shows the least fresh one"
+
+#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "这一格要「{0}」，没有数据源提供"
+msgstr "This cell needs \"{0}\", which no data source provides"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
@@ -2073,6 +2213,11 @@ msgstr "This panel's entry is in place; the interface isn't built yet."
 msgid "这些词可以直接输入，顺序不限"
 msgstr "These words can be typed directly, in any order"
 
+#. placeholder {0}: known.source
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
+msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the Connections window."
+
 #: src/panels/kit/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "This order"
@@ -2099,6 +2244,10 @@ msgstr "Once connected, the first instrument opens directly."
 msgid "连上行情后显示"
 msgstr "Shown once market data is connected"
 
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "连接…"
+msgstr "Connections…"
+
 #: src/panels/kit/SymbolState.tsx
 msgctxt "button"
 msgid "连接…"
@@ -2118,6 +2267,17 @@ msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "When the connected local service disconnects"
 
+#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "选定的来源取不到「{0}」"
+msgstr "The selected source cannot provide \"{0}\""
+
+#. placeholder {0}: tool.name
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "选择一个品种看「{0}」"
+msgstr "Select an instrument to see \"{0}\""
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgid "选择品种"

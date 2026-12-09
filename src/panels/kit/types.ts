@@ -263,6 +263,8 @@ export type PanelContext = {
   openDialog: (dialog: ShellDialog) => void
   /** 打开面板自己声明的对话框（spec.dialogs）；params 原样交给那个对话框的 params 属性（例：仓位簿的平仓确认框要平哪几条）。 */
   openPanelDialog: (name: string, params?: unknown) => void
+  /** 这个面板所在的格子：现在是不是全屏着，以及切换全屏（这一格占满整个屏幕；workspace/pane-fullscreen.ts）。 */
+  pane: { fullscreen: boolean; toggleFullscreen: () => void }
 }
 
 /** 「连接」窗的三块。 */

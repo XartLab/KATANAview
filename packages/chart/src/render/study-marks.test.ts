@@ -4,7 +4,7 @@ import { PriceScale } from '../model/price-scale'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from '../model/types'
 import type { Frame } from './frame'
-import { barPaint, cellsByBar, drawMarks, drawRects, edgeLabels } from './study-marks'
+import { barPaint, cellsByBar, drawMarks, drawRects, edgeLabels, lineBoxes } from './study-marks'
 
 type Call = { op: string; args: number[]; fill?: unknown; stroke?: unknown; font?: unknown; align?: unknown }
 /** 记录型画布：量字宽按字号的 0.6 倍一个字。 */
@@ -227,6 +227,34 @@ describe('主图标注（指标的 marks）', () => {
     ])
     expect(p.args[2]).toBeLessThan(f.price.yOf(102))
     expect([s1.args[0], s1.args[1], s1.align, s1.fill]).toEqual(['S1', Math.round(f.time.xOf(2)) - 2, 'right', 'blue'])
+  })
+
+  // 手算：价格轴高 200 像素、autoFit(90, 110) 把 90–110 摆满；价 100 在正中，y = 100 左右（用 f.price.yOf 读，不另写死）。
+  // 线从第 1 根的中线到第 2 根的中线：命中带的左右就是这两根的 xOf，上下各 3 像素。
+  it('给了 id 的水平线有命中带：起点到终点、价上下各 3 像素；没给 id 的、价在视口外的不算', () => {
+    const f = frame()
+    const owners = [
+      {
+        owner: 'k',
+        marks: {
+          lines: [
+            { from: 1, to: 2, price: 100, color: 'red', width: 1, id: 'a' },
+            { from: 1, to: null, price: 102, color: 'red', width: 1, id: 'b' },
+            { from: 0, to: null, price: 98, color: 'red', width: 1 },
+            { from: 0, to: null, price: 5000, color: 'red', width: 1, id: 'far' },
+          ],
+        },
+      },
+    ]
+    const boxes = lineBoxes(f, owners, extent, 200)
+    expect(boxes.map((item) => item.line.id)).toEqual(['a', 'b'])
+    const [a, b] = boxes
+    expect(a.box.left).toBe(f.time.xOf(1))
+    expect(a.box.right).toBe(f.time.xOf(2))
+    expect(a.box.top).toBeCloseTo(f.price.yOf(100) - 3, 9)
+    expect(a.box.bottom).toBeCloseTo(f.price.yOf(100) + 3, 9)
+    // 没有终点的线一直到图的右边。
+    expect(b.box.right).toBe(f.layout.paneWidth)
   })
 
   it('below 的区间框：drawRects 画在 K 线下面，drawMarks 不再画；上下边按价格轴', () => {
