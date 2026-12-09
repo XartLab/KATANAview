@@ -11,6 +11,7 @@ import { withAdjustment } from '@katanaview/market/adjust'
 import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { WireError, type Capability, type Reason, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/source'
+import type { DailyArchive, ResearchSource } from '../../research/market-data.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { NATIVE_INTERVALS } from './periods.ts'
@@ -54,6 +55,8 @@ export type RouterOptions = {
   builtin: AshareProvider
   /** 数据集（query.get）一直由内置的取：它们是标准数据集，选源另有一套（偏好 datasetSources），不跟能力路由走。 */
   query: NonNullable<ServedSource['query']>
+  /** 全市场日线存档的读口：挂在数据源对象上给脚本扫描用（research/market-data.ts），不进线上协议；跟日K 的路由无关，读的就是本机存档。 */
+  dailyArchive?: DailyArchive
   /** 内置之外的 provider（开发入口的模拟行情、本地通达信目录、按配置接的行情源）。 */
   providers?: AshareProviderSet
   store: RoutingStore
@@ -188,7 +191,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         for (const stop of stops) stop()
       }
     },
-    open(clock) {
+    open(clock): ResearchSource {
       // 同一个（provider，时钟）只造一份取数方法；按 provider 对象记，按配置接的那组换掉一个源时旧的跟着作废。
       const opened = new WeakMap<AshareProvider, AshareProviderSource>()
       const route = (capability: AshareCapabilityId): AshareProviderSource => {
@@ -250,6 +253,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
           return subscribeQuotes(refs, onQuotes)
         },
         query: options.query,
+        dailyArchive: options.dailyArchive,
       }
     },
   }

@@ -56,15 +56,45 @@ export const BSE_RULES: TradingRules = {
 export const RULE_LAYERS: readonly RuleLayer[] = [
   {
     when: { boards: ['chinext'] },
+    from: '2020-08-24',
     rules: { priceLimitPercent: 20, lot: { min: 100, step: 100, max: 300_000 } },
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
-    source: '深交所《交易规则（2026年修订）》3.3.13（20%）、3.3.9（创业板限价单笔 30 万股）',
+    source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+      '深交所《交易规则（2026年修订）》3.3.13（20%）、3.3.9（创业板限价单笔 30 万股）；2020-08-24 注册制改革起（TSP price_limits.py，2026-12-05 读）',
+  },
+  // 创业板 2020-08-24 以前：ST 与 *ST 是 5%（TSP price_limits.py，2026-12-05 读）；非 ST 的 10% 由交易所默认值给。
+  {
+    when: { boards: ['chinext'], flags: ['st', 'delist_risk'] },
+    until: '2020-08-24',
+    rules: { priceLimitPercent: 5 },
+    source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+      '创业板注册制改革前（2020-08-24 以前）的 ST、*ST 为 5%，非 ST 为 10%（TSP backend/app/price_limits.py，条号待核对）',
+  },
+  {
+    when: { boards: ['chinext'], listedBefore: '2020-08-24' },
+    rules: { noLimitListingDays: 0 },
+    source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+      '创业板注册制首批 2020-08-24 起才有上市初期不设涨跌幅的窗口；更早上市的老股不适用（TSP price_limits.py，2026-12-05 读）',
   },
   {
     when: { boards: ['star'] },
     rules: { priceLimitPercent: 20, lot: { min: 200, step: 1, max: 100_000 } },
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
     source: '科创板 20%；限价 200 股起、超出部分 1 股递增、单笔 10 万股（上交所投教，2019 规则；2026 版条号待核对）',
+  },
+  {
+    when: { boards: ['star'], listedBefore: '2019-07-22' },
+    rules: { noLimitListingDays: 0 },
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+    source: '科创板开板即注册制，2019-07-22 起才有上市初期不设涨跌幅的窗口（TSP price_limits.py，2026-12-05 读）',
+  },
+  {
+    when: { boards: ['main'], listedBefore: '2023-02-17' },
+    rules: { noLimitListingDays: 0 },
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+    source: '沪深主板 2023-02-17 全面注册制起才有上市初期不设涨跌幅的窗口（TSP price_limits.py，2026-12-05 读）',
   },
   // 主板 ST：2026-07-06 起 5% → 10%（三所 2026-04-24 定稿）；创业板、科创板、北交所的 ST 不变。
   {
@@ -73,6 +103,13 @@ export const RULE_LAYERS: readonly RuleLayer[] = [
     rules: { priceLimitPercent: 5 },
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
     source: '上证发〔2026〕41号、深交所《交易规则（2026年修订）》10.9（2026-07-06 施行）',
+  },
+  {
+    when: { boards: ['bse'], listedBefore: '2021-11-15' },
+    rules: { noLimitListingDays: 0 },
+    source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+      '北交所 2021-11-15 开市即注册制才有上市首日不设涨跌幅；更早上市的老股不适用（TSP price_limits.py，2026-12-05 读）',
   },
   {
     when: { kinds: ['fund'] },

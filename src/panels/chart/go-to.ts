@@ -244,6 +244,15 @@ async function loadBack(id: string, time: number): Promise<Loaded> {
   return { ...loaded, gone: histories.get(id) !== history }
 }
 
+/**
+ * 给分时的多日拼接（use-intraday-window.ts）用：把这张图补到最早一根不晚于 time，带回补到哪、出的错、连接换没换；
+ * 这张图的柱是逐笔建的（没有补历史的把手）时 history 为 false。
+ */
+export async function loadChartHistory(id: string, time: number): Promise<Loaded & { history: boolean }> {
+  const history = histories.has(id)
+  return { ...(await loadBack(id, time)), history }
+}
+
 /** 补到上限（十万根）为止的说明。 */
 const capped = () => t`补到十万根的上限就停了，更早的没补`
 

@@ -26,6 +26,8 @@ import {
   tripsColumnSpecs,
 } from '../ledger-tables/journal-columns'
 import { FILLS_OPTIONS, PAGES } from '../ledger-tables/journal-view'
+import { BENCHMARKS, ROUND_SORT } from '../ledger-tables/nav-view'
+import { roundColumnSpecs } from '../ledger-tables/round-columns'
 import { messageText, PERIODS } from '@katanaview/ledger'
 
 // 交易日志：目录「表格」组的「交易日志」（照 ATAS X 新小部件 › 表格 › Trading Journal，#232 实测，#238）。
@@ -64,6 +66,9 @@ const fields: FieldSpec[] = [
   { key: 'sortJournal', label: msg`日志表排序`, tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
   { key: 'sortOrders', label: msg`订单表排序`, tab: 'view', type: 'text', default: ORDERS_SORT, maxLength: 40 },
   { key: 'sortExecutions', label: msg`成交表排序`, tab: 'view', type: 'text', default: EXECUTIONS_SORT, maxLength: 40 },
+  { key: 'navAccount', label: msg`净值页的账户`, tab: 'view', type: 'text', default: '', maxLength: 80 },
+  { key: 'benchmark', label: msg`净值的基准`, tab: 'view', type: 'enum', default: 'auto', options: BENCHMARKS },
+  { key: 'sortRounds', label: msg`回合排序`, tab: 'view', type: 'text', default: ROUND_SORT, maxLength: 40 },
   {
     key: 'annualDays',
     label: msg`夏普的年化天数`,
@@ -102,7 +107,13 @@ export const journalSpec: PanelSpec = {
   settingsTitle: msg`交易日志`,
   tabs: [['stats', msg`统计`]],
   fields,
-  columns: [...tripsColumnSpecs, ...journalColumnSpecs, ...ordersColumnSpecs, ...executionsColumnSpecs],
+  columns: [
+    ...tripsColumnSpecs,
+    ...journalColumnSpecs,
+    ...ordersColumnSpecs,
+    ...executionsColumnSpecs,
+    ...roundColumnSpecs,
+  ],
   tools: [groupTool, pendingTool, addExecutionTool, importCsvTool, exportTradesTool, dataTool, tableSettingsTool],
   Body: JournalBody,
   dialogs: { ...LEDGER_DIALOGS, exportTrades: ExportDialog },
