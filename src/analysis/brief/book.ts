@@ -3,11 +3,11 @@ import { msg, t } from '@lingui/core/macro'
 import { createStore, type Store } from '@tanstack/react-store'
 import { isTradingDay } from '@katanaview/market/rules'
 import { WireError } from '@katanaview/market/wire/protocol'
-import { type DatasetSpec } from '@katanaview/market/wire/dataset'
+import { type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { log } from '../../logging/log'
 import type { Problem } from '../../i18n/problem'
 import { parseBrief, placeholdersOf, type BriefDoc, type BriefModule, type Compare } from './doc'
-import { JUDGEABLE, judgeCheck, settledAt, type CheckResult } from './judge'
+import { JUDGEABLE, judgeCheck, settledAt, subjectParamsProblem, type CheckResult } from './judge'
 import {
   pickCites,
   resolveBrief,
@@ -19,6 +19,7 @@ import {
   type HiddenSentence,
   type StoredCheck,
   type StoredSection,
+  unitOf,
 } from './resolve'
 
 // 稿件库（规格 #1802）：三个模块各交易日的稿（各个版本）与明日验证的条件、判定结果。
@@ -139,6 +140,8 @@ export type BriefAction =
       writtenOn: string
       target: string
       dataset: string
+      /** 除交易日以外的参数（板块的 type）。 */
+      params?: Record<string, string>
       key: string | null
       column: string
       op: Compare
@@ -166,6 +169,8 @@ export type BriefBook = {
   ): Promise<{ ok: true; doc: BriefDoc; resolved: ResolvedBrief } | { ok: false; problems: Problem[] }>
   /** 现在有连接提供的那个数据集的描述（手写条件的表单按它列可选的列）；没有连接提供时是 null。 */
   specOf(dataset: string): DatasetSpec | null
+  /** 此刻取一张表（手写条件的表单列可选的板块用，#2755）；没有连接提供时是 null。 */
+  table(dataset: string, params: Record<string, unknown>, signal: AbortSignal): Promise<DatasetTable> | null
   /** 判到点了的条件（目标日 15:05 以后、接受了、还没判的）。 */
   judge(): Promise<void>
 }
@@ -418,6 +423,8 @@ export function createBriefBook({
     else if (!provider) problems.push(msg`没有连接提供数据集 ${dataset}`)
     else if (!field) problems.push(msg`数据集 ${dataset} 没有字段 ${column}`)
     else if (field.type !== 'number') problems.push(msg`那一列不是数，比不了`)
+    const missing = subjectParamsProblem({ dataset, params: action.params })
+    if (missing) problems.push(missing)
     if (!DATE.test(target) || !isTradingDay(target, 'cn')) problems.push(msg`${target} 不是交易日`)
     else if (target <= writtenOn) problems.push(msg`目标交易日要在 ${writtenOn} 之后`)
     if (!Number.isFinite(action.value)) problems.push(msg`阈值要是一个数`)
@@ -440,13 +447,29 @@ export function createBriefBook({
       edited: false,
       check: {
         text: action.text,
-        slots: { n: { threshold: true } },
+        // 阈值按那一列的单位写：% 列写成百分比、金额写万 / 亿（#2755），别的照数写。
+        slots: {
+          n: {
+            threshold: true,
+            ...(field.unit === '%'
+              ? { format: 'percent' as const }
+              : field.unit === 'CNY'
+                ? { format: 'cnAmount' as const }
+                : {}),
+          },
+        },
         cites: [],
-        subject: { dataset, column, ...(key ? { key } : {}) },
+        subject: {
+          dataset,
+          ...(action.params && Object.keys(action.params).length > 0 ? { params: action.params } : {}),
+          column,
+          ...(key ? { key } : {}),
+        },
         op: action.op,
         threshold: action.value,
         thresholdFrom: null,
         percent: field.unit === '%',
+        ...unitOf(field.unit),
       },
       cites: {},
       result: null,
@@ -471,7 +494,8 @@ export function createBriefBook({
         continue
       }
       try {
-        const table = await provider.query({ date: check.target }, new AbortController().signal)
+        const params = { ...check.check.subject.params, date: check.target }
+        const table = await provider.query(params, new AbortController().signal)
         const result = judgeCheck(check.check, check.target, table, provider.spec, now())
         putCheck({ ...check, result })
       } catch (error) {
@@ -480,7 +504,14 @@ export function createBriefBook({
             ...check,
             result: { verdict: 'void', actual: null, at: now(), reason: msg`那天不是交易日`, cite: null },
           })
-        else {
+        // 上游只给当天、服务那天没存下（板块、涨跌分布，#2755）：再等也不会有，判「无法核对」，原因照服务写的（哪天、为什么没存）。
+        else if (error instanceof WireError && error.reason?.code === 'source_unsupported') {
+          const reason = error.message
+          putCheck({
+            ...check,
+            result: { verdict: 'void', actual: null, at: now(), reason: msg`没有那天的数：${reason}`, cite: null },
+          })
+        } else {
           const reason = error instanceof Error ? error.message : String(error)
           pending[check.id] = msg`取数失败，下次再判：${reason}`
         }
@@ -495,6 +526,7 @@ export function createBriefBook({
     receive,
     act,
     specOf: (dataset) => lookup(dataset)?.spec ?? null,
+    table: (dataset, params, signal) => lookup(dataset)?.query(params, signal) ?? null,
     preview: async (source) => {
       const parsed = parseBrief(source)
       if (!parsed.ok) return parsed

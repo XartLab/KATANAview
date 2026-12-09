@@ -11,7 +11,9 @@ import '../../styles/equity-curve.css'
 // 网格 chart-grid，轴文字 chart-axis；没有外边框；十字线 + LCD 式提示窗（序号时刻 / 权益 / 回撤）。
 // 横轴是时间（照 TradingView Strategy Tester 的权益曲线，#725）：点按自己的时刻摆，间隔不同间距就不同；刻度用图表包的时间轴刻度（TimeMarks），
 // 按调用方给的显示时区写。图表包只有一条价格轴，画不了两个区，所以这里自己画 SVG。
-// 组件卡里这几样还没做：基准线（没有基准数据）、多策略、刷选、对数轴、首次出现的画线动效。
+// 基准线（#2170）：points 之外可以再给几条对照曲线（买入持有、沪深 300），每条一个值数组、与 points 一一对应，null 是这一点没有值（起点之前），
+// 线在 null 处断开；颜色走 series-2、series-3（--eq-ref-n），提示窗里按名字各写一行。
+// 组件卡里这几样还没做：多策略、刷选、对数轴、首次出现的画线动效。
 
 export type EquityCurvePoint = {
   /** 这一点的时刻（毫秒）：横轴按它摆。 */
@@ -24,6 +26,14 @@ export type EquityCurvePoint = {
   /** 已按币种位数格式化的文字；组件不格式化数值。 */
   equityText: string
   drawdownText: string
+}
+
+/** 一条对照曲线：values 与 points 对齐（权益的单位）；texts 是提示窗里的写法。 */
+export type EquityReference = {
+  id: string
+  name: string
+  values: readonly (number | null)[]
+  texts: readonly string[]
 }
 
 const HEIGHT = 208
@@ -89,6 +99,7 @@ export function EquityCurve({
   axis,
   label,
   zone,
+  references = [],
 }: {
   points: readonly EquityCurvePoint[]
   /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
@@ -102,6 +113,8 @@ export function EquityCurve({
   label: string
   /** 横轴刻度按哪个时区写（显示时区，决策记录 0023）。 */
   zone: TimeZoneMode
+  /** 对照曲线（买入持有、沪深 300）。 */
+  references?: readonly EquityReference[]
 }) {
   const host = useRef<HTMLDivElement>(null)
   const { t } = useLingui()
@@ -119,7 +132,10 @@ export function EquityCurve({
 
   const count = points.length
   if (count === 0) return null
-  const equities = points.map((point) => point.equity)
+  const referenceValues = references.flatMap((reference) =>
+    reference.values.filter((value): value is number => value !== null),
+  )
+  const equities = [...points.map((point) => point.equity), ...referenceValues]
   const lowest = Math.min(...equities)
   const highest = Math.max(...equities)
   // 一条平线（还没有盈亏）：上下各留一格，线画在中间
@@ -145,6 +161,21 @@ export function EquityCurve({
   const zero = DRAWDOWN_TOP
   const yDrawdown = (value: number) => (deepest === 0 ? zero : zero + (value / deepest) * DRAWDOWN_HEIGHT)
   const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index)} ${yEquity(point.equity)}`).join(' ')
+  // 对照线在 null 处断开：每一段从 M 起笔。
+  const referencePath = (values: readonly (number | null)[]) => {
+    let pen = 'M'
+    return values
+      .map((value, index) => {
+        if (value === null || index >= count) {
+          pen = 'M'
+          return ''
+        }
+        const segment = `${pen}${x(index)} ${yEquity(value)}`
+        pen = 'L'
+        return segment
+      })
+      .join(' ')
+  }
   const area =
     deepest === 0
       ? ''
@@ -176,6 +207,12 @@ export function EquityCurve({
           <i className="k-eq-key-dots" />
           {t`回撤`}
         </span>
+        {references.map((reference, index) => (
+          <span key={reference.id} data-reference={reference.id}>
+            <i className={`k-eq-key-line k-eq-ref-${(index % 2) + 1}`} />
+            {reference.name}
+          </span>
+        ))}
       </div>
       <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={label}>
         <defs>
@@ -209,6 +246,14 @@ export function EquityCurve({
           ))}
         </g>
         {area && <path className="k-eq-dd" d={area} fill={`url(#${patternId})`} />}
+        {references.map((reference, index) => (
+          <path
+            key={reference.id}
+            className={`k-eq-ref k-eq-ref-${(index % 2) + 1}`}
+            data-reference={reference.id}
+            d={referencePath(reference.values)}
+          />
+        ))}
         <path className="k-eq-line" d={line} />
         {shown && (
           <>
@@ -243,6 +288,11 @@ export function EquityCurve({
           <div>
             {t`回撤`} <b className="k-eq-tip-dd">{shown.drawdownText}</b>
           </div>
+          {references.map((reference) => (
+            <div key={reference.id}>
+              {reference.name} <b>{reference.texts[Math.min(hover ?? 0, count - 1)] ?? '—'}</b>
+            </div>
+          ))}
         </div>
       )}
     </div>

@@ -117,6 +117,18 @@ builder 按它测，approver 按它查，所以每条都要只拿着仓库就能
 - 主检出 `factory/config.json` 的 `holdout_required` 为 `true` 时必须写；为 `false` 时：修 bug、加功能的单尽量写，
   `intake.md` 是 `RISK: low`、只改文档、配置或提示词的单**不写**（门禁里的检查就够，留出验收只多花时间）。
 
+## 改动范围
+
+主检出 `factory/config.json` 的 `scope_lock` 为 `true` 时必须写：列出这张单**允许**改动的路径（fnmatch 模式，`*` 也匹配 `/`）。
+分支改动了任何不在清单里的文件，门禁判失败（`scope`），不论测试与检查是否通过。
+
+```markdown
+## 改动范围
+- `<路径或 fnmatch 模式>`：为什么这些文件要改
+```
+
+只列真要改的；要扩范围就回到 spec 改清单，不要让 builder 顺手改别处。`factory/bin/job` 进 build 时把清单记进 `job.json`，之后改 spec.md 不起作用。
+
 ## 允许修改的测试
 
 `factory/config.json` 的 `test_globs` 匹配的已有测试默认只读：分支改动或删除它们，门禁判失败（`protected-path`）。

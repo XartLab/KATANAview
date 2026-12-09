@@ -181,7 +181,6 @@
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
   cursor: pointer;
 }
 .kc-tf-head:hover {
@@ -800,7 +799,6 @@
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 .kc-list-row small {
   margin-left: 8px;
@@ -5310,7 +5308,6 @@ button.kc-object-name:hover {
   font: var(--text-tag-md) var(--font-dot);
   line-height: 1;
   letter-spacing: 0;
-  text-transform: uppercase;
 }
 /* 自选的管理列表窗多一个「导入」按钮，排在同一行。 */
 .kc-tm-new.kc-wl-new {

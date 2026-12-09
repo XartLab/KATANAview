@@ -15,6 +15,8 @@ import {
   tradingDayClockOf,
   tradingDayOpen,
 } from './rules'
+import type { InstrumentFlag } from './rules'
+import vectors from './cn-limits.vectors.json'
 
 // 金样例的出处见 rules-cn.ts 各表旁的条号（深交所《交易规则（2026年修订）》为主，#454 调研笔记 2026-10-21 读）。
 
@@ -233,5 +235,47 @@ describe('交易日的开盘时刻（逐笔委托从这里重放，#2638）', ()
 
   it('交易所没有规则（7×24）是 null', () => {
     expect(tradingDayClockOf(stock({ symbol: 'BTCUSDT', venue: 'BINANCE' }), DAY)).toBeNull()
+  })
+})
+
+describe('涨跌幅沿革与上市初期窗口（金样例，TSP price_limits.py 逐位一致）', () => {
+  const vectorInstrument = (row: { code: string; venue: string; board: string; flags?: string[]; listedOn?: string }) =>
+    stock({
+      symbol: row.code,
+      venue: row.venue,
+      board: row.board as Instrument['board'],
+      flags: (row.flags ?? []) as InstrumentFlag[],
+      listedOn: row.listedOn,
+    })
+
+  it.each(vectors.priceLimitPercent)('$code $board 在 $date（ST=$flags）涨跌幅 $priceLimitPercent%', (row) => {
+    const instrument = vectorInstrument(row)
+    expect(rulesFor(instrument, at(row.date, '10:00'))!.priceLimitPercent).toBe(row.priceLimitPercent)
+  })
+
+  it.each(vectors.noLimitListingDays)('$code $board 上市于 $listedOn：窗口 $noLimitListingDays 个交易日', (row) => {
+    const instrument = vectorInstrument(row)
+    const limit = rulesFor(instrument, at(row.listedOn, '10:00'))!.priceLimitPercent
+    expect(limit === null).toBe(row.noLimitListingDays > 0)
+  })
+
+  it.each(vectors.limitPrices)('前收 $prevClose、涨跌幅 $priceLimitPercent% 的涨跌停价', (row) => {
+    expect(limitPrices({ priceLimitPercent: row.priceLimitPercent }, row.prevClose, row.tickSize)).toEqual({
+      up: row.up,
+      down: row.down,
+    })
+  })
+
+  it('创业板 2020-08-24 以前：非 ST 10%，ST 与 *ST 5%；之后 20%', () => {
+    const gem = (flags: InstrumentFlag[] = []) => ({ ...CHINEXT, flags })
+    expect(rulesFor(gem(), at('2020-08-21', '10:00'))!.priceLimitPercent).toBe(10)
+    expect(rulesFor(gem(['st']), at('2020-08-21', '10:00'))!.priceLimitPercent).toBe(5)
+    expect(rulesFor(gem(['delist_risk']), at('2020-08-21', '10:00'))!.priceLimitPercent).toBe(5)
+    expect(rulesFor(gem(), at('2020-08-24', '10:00'))!.priceLimitPercent).toBe(20)
+  })
+
+  it('没有 listedOn 的品种不匹配 listedBefore 层：窗口仍是默认的 5 天（rulesFor 只在有上市日时才数窗口）', () => {
+    expect(rulesFor(MAOTAI, at('2019-07-22', '10:00'))!.noLimitListingDays).toBe(5)
+    expect(rulesFor(MAOTAI, at('2019-07-22', '10:00'))!.priceLimitPercent).toBe(10)
   })
 })

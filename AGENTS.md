@@ -17,6 +17,10 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 3. **范围。** 只改这个仓库。读邻近的代码可以；改别的仓库要用户明确同意。
 4. **先读。** 这件事的 issue 与相关 PR（上下文都在那里）、[docs/product/README.md](docs/product/README.md)（产品设计：要做什么、为什么，以它为准；没定的在它最后的「待定」，别当成已定去做）、
    [docs/index.md](docs/index.md) 的阅读路线、[decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
+5. **用户提新想法、新的参照产品，或问「还缺什么」时，先查再答。** 搜一遍票，看跟踪单 #2031（清单、寄存处、等用户定的）与
+   [补全计划](docs/product/completion-plan.md)（12 条流程、「12/12 之前不再加参照产品」），一行答完：有没有票、在哪张、排第几；没有的往 #2031 的寄存处记一行。
+   不新开对照表、不另立方向、不展开成规格，除非用户明说改方向。来由：2026-11-30 同一个问题第三次被从头回答（11-09、11-15 各做过一次），
+   当天还新加了两张对照表、另立了一个方向，都没先读这两份。
 
 ## 回答风格
 
@@ -111,7 +115,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   本地改一点跑一个 spec 时设 `E2E_DEV=1` 连开发服务器，免得先打包（#1678）。
   不比截图基线（2026-10-28 用户定）。`e2e/` 的冒烟集只管流程走不走得通，不读画布像素；样子变没变交给 pixelgate（视觉回归，试点 #2130；2026-11-17 用户定）。
 
-开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
+开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对主干 main（远端按地址认 `XartLab/KATANAview`，#2294）的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
 不跑 knip、文档链接、许可证、内部名、国际化、包打包。它就是每个 PR 推送前的单测门禁；全量 `pnpm test` 留给整批合并前的 `pnpm merge:batch`，CI 也跑全量。
 相关单测有预算（#2232）：先只列不跑，相关测试文件超过 `QUICK_TEST_FILE_BUDGET`（100）个的改动文件（经总出口导出的枢纽文件，如 `packages/market/src/wire/dataset.ts`，`vitest related` 会找出约 340 个）只跑它同目录与同名的测试，
 汇总里标「部分（超预算）」而不是「通过」；其余改动文件照旧跑各自的全部相关测试。`TEST_QUICK_BUDGET=<n>` 覆盖预算，`0` 表示不设预算（全跑）。「部分」不等于跑全了，枢纽文件的全量留给 `pnpm merge:batch` 与 CI。
@@ -245,6 +249,8 @@ CI 跑同样的几项。少过一项都不算完成。
   领到设计没定的票，在 issue 上留言退回，不自己定方向。
 - **枢纽文件串行（2026-11-21 用户定，《人月神话》Brooks 定律：并行的人越多，沟通与冲突按平方涨）。** 枢纽文件 = 被很多文件依赖的那几个：`packages/market/src/wire/` 的总出口与它导出的契约、`src/analysis/definition.ts`、`src/analysis/katana-catalog.tsx`、`src/analysis/board.ts`、`src/panels/kit/types.ts`、`src/workspace/model.ts`；判据是 `pnpm test:quick` 说它超了预算（#2232）。同一时间只有一张在做的票改它们：派活前查开着的 PR 碰没碰（`gh api` 列 PR 的文件），碰了就在 issue 上挂 blocked by，排队。
 - **不叠 PR（同日定）。** 依赖的 PR 先合，再从最新 main 切分支。真要并行，就从依赖的分支切、PR 的 base 写 `main` 并注明叠在哪个上；依赖合了以后用 `pnpm merge:main` 把 main 合进来（不 rebase、不强推）。来由：2026-11-21 #2228 叠在 #2227 上，#2227 squash 合并后冲突 4 个文件，手工解。
+- **限制在做的 PR 数（2026-12-08 用户定，《人月神话》：在制品多了，合并与解冲突的成本按平方涨）。** 开着的 PR（不算 renovate / dependabot）超过 20 个时，不派新功能，不开新功能 PR：先合，再写。派活前用 `gh api 'repos/XartLab/KATANAview/pulls?state=open&per_page=100' --jq length` 数一下。修 main、修 CI、解别的 PR 冲突的活不受限。工厂与别的派活线程同样照这条。来由：2026-12-08 开着 138 个 PR，12-01 起只合进 2 个；main 红着 6 天，每天还在新开十几个。
+- **积压按批合（同日定）。** 积压的 PR 按批合：从最新 main 起分支，用 `merge:main`（`node scripts/merge/merge-main.mjs refs/pr/<号> --no-fetch --no-checks`）把一批 PR 依次合进来，机械冲突自动解，真冲突的跳过、留给下一批，最后跑一次 `pnpm i18n:extract`。推成草稿 PR，CI 只在这一批上跑一次；绿了就 squash 合进 main，把批内的 PR 逐个关掉，注明合在了哪一批。门禁绿了就合，每批由没写这份代码的 Claude 抽查 2–3 个看得见的功能，代替逐个独立审；抽查发现的问题合后开修复票。合之前查一遍批次分支里没有冲突标记（`git grep -lE '^<<<<<<< '`）：2026-12-08 #1805 的分支自己就提交了带冲突标记的文件。
 
 ## Agent skills
 

@@ -26,7 +26,7 @@ export const useServiceSources = (): readonly DataSource[] =>
 export const anyConnected = (connections: readonly string[]): boolean => activeSources(connections).length > 0
 
 /** 这个线程里现在的回放（变了重新渲染）。 */
-export const useReplay = (): Replay | null => useSyncExternalStore(subscribeReplay, currentReplay)
+export const useReplay = (): Replay | null => useSyncExternalStore(subscribeReplay, currentReplay, currentReplay)
 
 /** 品种目录没取到的一个数据源（决策记录 0037：一个源坏了只坏它自己，别的源照常能搜）。 */
 export type DirectoryFailure = {
@@ -181,7 +181,7 @@ export function unknownSymbol(ref: string, connections: readonly string[]): stri
 
 /** 连上时返回目录（自动拉取），没连返回 null。 */
 export function useDirectory(connections: readonly string[]): DirectoryState | null {
-  const state = useSyncExternalStore(subscribe, currentDirectory)
+  const state = useSyncExternalStore(subscribe, currentDirectory, currentDirectory)
   const replay = useReplay()
   const service = useServiceSources()
   const connected = anyConnected(connections)
