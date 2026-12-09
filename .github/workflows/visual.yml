@@ -1,0 +1,65 @@
+# 视觉回归试点（pixelgate，docs/decisions.md 2026-11-17）：只报告，不拦合并。
+# 在跟 ci.yml「浏览器测试」同一批自托管 runner、同一个 Playwright 官方镜像里跑 `pnpm test:visual`（e2e/visual/*.visual.ts 的 5 张外壳截图），
+# 基线（e2e/visual/pixelgate/baseline/visual-linux/）只来自这个任务的容器：字体光栅化随系统库变，换台机器就会差像素。
+# 这个文件放在 .github/ 里是用户 2026-11-17 对「.github/ 只归一个人维护」开的试点例外，试点撤时一起删。
+# runs-on、容器镜像、checkout、pnpm、node、装包那几步逐字抄自 ci.yml 的 browser-shard；fork 的 PR 不跑（自托管 runner 不执行外部代码，#767）。
+# 镜像版本跟 @playwright/test 一致，升级时与 ci.yml、update-screenshots.yml 一起改。
+name: Visual
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  visual:
+    name: Visual regression (report only)
+    if: ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER) }}
+    env:
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      # 只报告：没过也不让任务红（continue-on-error），结果看下面的摘要与 pixelgate-visual 产物。CI 环境变量下 pixelgate 不写基线，
+      # 缺基线的（第一次跑、新加的截图）报 added 并算失败，这是预期：从产物里 approve 后提交（docs/contributing/testing.md「视觉回归」）。
+      - name: pnpm test:visual
+        run: pnpm test:visual
+        continue-on-error: true
+      - name: Summary
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: pnpm exec pixelgate summary --out-dir e2e/visual/pixelgate >> "$GITHUB_STEP_SUMMARY"
+      # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理（同 ci.yml）。
+      - if: ${{ !cancelled() }}
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
+      # 产物的根目录就是 pixelgate 的 outDir（current/、diff/、report/），`pixelgate approve --from <解压目录>` 直接认。
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pixelgate-visual
+          path: |
+            e2e/visual/pixelgate/current
+            e2e/visual/pixelgate/diff
+            e2e/visual/pixelgate/report
+          retention-days: 7
+          if-no-files-found: warn

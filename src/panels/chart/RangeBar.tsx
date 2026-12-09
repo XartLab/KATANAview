@@ -12,6 +12,8 @@ import type { PanelContext } from '../kit/types'
 import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
 import { showPreset } from './go-to'
 import { adjustBlocked, adjustSetting, toggledAdjust } from './adjust-mode'
+import { IntradayBar } from './IntradayBar'
+import { isIntradayMode } from './intraday-view'
 
 // 图下方的区间快捷键条，照 TradingView 图下方的那一排（1D 5D 1M 3M 6M YTD 1Y 5Y All + Go to）：
 // 点一个，可见范围与周期一起变（区间 → 周期的对应表在 go-to-date.ts）；按钮的提示照 TradingView 悬停提示的意思写成中文（「最近 1 年，日线」）。「转到」打开转到日期的对话框（Alt+G）。
@@ -54,6 +56,8 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
     setLast(preset.id)
     showPreset(ctx, preset)
   }
+  // 分时模式（K16）：换成分时自己的那一条（看几天、换交易日）。
+  if (isIntradayMode(ctx.settings)) return <IntradayBar ctx={ctx} />
   return (
     <div className={`kc-range-bar${adjustable ? ' has-adj' : ''}`} role="group" aria-label={t`区间`}>
       <div className="kc-range-presets">

@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { openSourceIds } from '../../connections/connection'
 import { ageLabel, feedStateLabel, type FeedRow } from '../../connections/feed-health'
+import { freshnessLabel } from '../../connections/freshness'
 import { useFeedHealth } from '../../connections/use-feed-health'
 import { feedSourceId } from '../../logging/log'
 import { Led } from '../../ui/Led'
@@ -33,6 +34,7 @@ function Feed({ row, now, ctx }: { row: FeedRow; now: number; ctx: PanelContext 
         className={`kc-logs-feed${on ? ' is-on' : ''}`}
         data-state={row.state}
         data-stale={row.stale ? 'true' : undefined}
+        data-freshness={row.freshness ?? undefined}
         aria-pressed={on}
         title={on ? t`显示全部来源的日志` : t`只看${row.name}的日志：${row.detail}`}
         onClick={() => ctx.dispatch({ type: 'set', key: 'source', value: on ? 'all' : source })}
@@ -44,11 +46,16 @@ function Feed({ row, now, ctx }: { row: FeedRow; now: number; ctx: PanelContext 
         </span>
         <span className="kc-logs-feed-meta">{subscriptions}</span>
         <span className="kc-logs-feed-meta">{lastData}</span>
-        {row.stale && (
+        {/* 延迟、停更跟徽标读同一份新鲜度（connections/freshness.ts，#2720）：停更就是原来的「没在更新」。 */}
+        {row.freshness === 'stalled' ? (
           <span className="kc-logs-feed-stale" role="status">
             {t`没在更新`}
           </span>
-        )}
+        ) : row.freshness === 'delayed' ? (
+          <span className="kc-logs-feed-stale is-delayed" role="status">
+            {freshnessLabel('delayed')}
+          </span>
+        ) : null}
       </button>
     </li>
   )
